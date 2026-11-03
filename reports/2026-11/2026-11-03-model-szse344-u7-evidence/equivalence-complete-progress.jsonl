@@ -1,0 +1,6 @@
+{"evaluation_workers": 0, "id": "morning:R1-a0-full_no_decay", "iteration": 460, "stop_reason": "complete_oof_patience", "elapsed_seconds": 483.0541613101959}
+{"evaluation_workers": 0, "id": "close:R3-a0-rolling_252", "iteration": 1000, "stop_reason": "round_ceiling", "elapsed_seconds": 1056.2143839281052}
+{"evaluation_workers": 0, "id": "morning:R5-a1-full_no_decay", "iteration": 1000, "stop_reason": "round_ceiling", "elapsed_seconds": 1070.202666817233}
+{"evaluation_workers": 8, "id": "morning:R1-a0-full_no_decay", "iteration": 460, "stop_reason": "complete_oof_patience", "elapsed_seconds": 1311.8033285588026}
+{"evaluation_workers": 8, "id": "close:R3-a0-rolling_252", "iteration": 1000, "stop_reason": "round_ceiling", "elapsed_seconds": 1585.3939334657043}
+{"evaluation_workers": 8, "id": "morning:R5-a1-full_no_decay", "iteration": 1000, "stop_reason": "round_ceiling", "elapsed_seconds": 1588.0224733278155}

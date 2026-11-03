@@ -1,0 +1,15 @@
+{
+  "model_files_generated": 0,
+  "plan_sha256": "ecf96eff659f27e9a2dae4da852cfba8e455321e81cc67b8afdd0b250a45dbca",
+  "removed_file_allocation_bytes": 4246577152,
+  "removed_files": 34,
+  "removed_logical_bytes": 4246474635,
+  "retained_input": "/tmp/wangly-szse344-b45-20261103-01a1901d/inputs.json",
+  "retained_input_sha256": "58d62d684e50c19cef59b1a6bb043905b081196842b56f075fefdcc1ca0a0b2c",
+  "retained_publication_sha256": "e20f385a6e0eb313fcad72541a26a21ee333811410005c149686bfe70aebd785",
+  "root": "/tmp/wangly-szse344-u7-20261103-01a1a062",
+  "schema": "szse344-u7-release-v1",
+  "storage": "tmpfs；不计ext4或S3空间信用",
+  "utc": "2026-11-03T10:20:47.595035+00:00",
+  "verified_absent": true
+}

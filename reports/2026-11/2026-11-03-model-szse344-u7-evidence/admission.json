@@ -1,0 +1,92 @@
+{
+  "capacity": {
+    "account": {
+      "access": {
+        "read": true,
+        "write": true
+      },
+      "created": "2026-07-13T10:39:32.326832512Z",
+      "details": {
+        "locking": false,
+        "quota": {
+          "quota": 500000000000,
+          "quotatype": "hard",
+          "rate": 0,
+          "requests": 0,
+          "size": 0
+        },
+        "replication": false,
+        "tags": null,
+        "versioning": false,
+        "versioningSuspended": false
+      },
+      "name": "wangly",
+      "objectHistogram": {
+        "BETWEEN_1024B_AND_1_MB": 182295,
+        "BETWEEN_1024_B_AND_64_KB": 116663,
+        "BETWEEN_10_MB_AND_64_MB": 4944,
+        "BETWEEN_128_MB_AND_512_MB": 109,
+        "BETWEEN_1_MB_AND_10_MB": 35819,
+        "BETWEEN_256_KB_AND_512_KB": 6101,
+        "BETWEEN_512_KB_AND_1_MB": 32604,
+        "BETWEEN_64_KB_AND_256_KB": 26927,
+        "BETWEEN_64_MB_AND_128_MB": 140,
+        "GREATER_THAN_512_MB": 4,
+        "LESS_THAN_1024_B": 174381
+      },
+      "objects": 397692,
+      "objectsVersionsHistogram": {
+        "BETWEEN_1000_AND_10000": 0,
+        "BETWEEN_100_AND_1000": 0,
+        "BETWEEN_10_AND_100": 0,
+        "BETWEEN_2_AND_10": 0,
+        "GREATER_THAN_10000": 0,
+        "SINGLE_VERSION": 0,
+        "UNVERSIONED": 397692
+      },
+      "prefixUsage": {
+        ".venvs": 5701454722,
+        ".venvs/": 0,
+        "_write_test": 0,
+        "build_snapshot_100ms.py": 16623,
+        "home": 0,
+        "home/": 0,
+        "outputs": 296543877611,
+        "outputs/": 0,
+        "read_day_parquet.py": 5896,
+        "scratch": 17784517,
+        "scratch/": 0
+      },
+      "size": 302300438652
+    },
+    "covered_credit": 0,
+    "failure_reserve_bytes": 20000000000,
+    "fixed_production_baseline": 410773425621,
+    "imported_bytes": 10465645066,
+    "other_pending_bytes": 7516192768,
+    "own_envelope_bytes": 10737418240,
+    "own_inventory_receipt": {
+      "basis": "complete_b4_inventory_no_parent_s3_writes_during_cost_trials",
+      "path": "/home/wangly/.local/state/sirui/szse344-b45-20261103-01a1901d/capacity-20261103T000527491019.json",
+      "sha256": "8d2f9d7c2f1ee1a1d36ddaf376d405b4e8c2e59211dbac5c2be4c1818d8ec409"
+    },
+    "own_kept_bytes": 6877965253,
+    "projected_bytes": 489081720087,
+    "quota": "Disk quotas for user wangly (uid 1007): \n     Filesystem  blocks   quota   limit   grace   files   quota   limit   grace\n      /dev/sdi2 6589492  10000000 10000000           89784       0       0        \n",
+    "receiving_existing_floor": 433484498760,
+    "release_credit": 22340040720
+  },
+  "contract_hash": "860fdaf3bb6df39c88b655af9582834e502767246f60af865ae9ff8f7d6b5cc7",
+  "hot_budget_bytes": 8589934592,
+  "input_sha256": "58d62d684e50c19cef59b1a6bb043905b081196842b56f075fefdcc1ca0a0b2c",
+  "interpreter": "/tmp/wangly-sirui-server-environment/ca84a8498b019bf0/venv/bin/python",
+  "library_path": "/tmp/wangly-sirui-server-environment/ca84a8498b019bf0/venv/lib/python3.14/site-packages/lightgbm/lib/lib_lightgbm.so",
+  "library_sha256": "573d57e8a2c6290c2271b99b87afa7a802e796eafc9e8d66aefa0913cbc1616a",
+  "lightgbm_version": "4.7.0",
+  "new_persistent_budget_bytes": 67108864,
+  "projected_bytes": 489148828951,
+  "revision": "688a37a9e4e24ccaaa40b240b250bf609606bad6",
+  "subset_sha256": "b28c6b1a2174342fb1815be36b8a58b52791f26f4d4891c27b91c266bbe0c235",
+  "temporary_filesystem": "Filesystem     Type  1K-blocks     Used Available Use% Mounted on\ntmpfs          tmpfs 393808360 73168568 320639792  19% /tmp\n",
+  "utc": "2026-11-03T08:39:05.600046+00:00"
+}

@@ -1,0 +1,64 @@
+{
+  "first_commit_only_plan": true,
+  "commits": [
+    {
+      "sha": "88081455a00b82fd3efc9d680df2c40b187ad20e",
+      "subject": "记录U7调度空闲归因与同子集复测要求"
+    },
+    {
+      "sha": "d163b2331738222b7e836886dba7500d5b9ec8b6",
+      "subject": "增加B5b调度阶段计时与有界栈采样"
+    },
+    {
+      "sha": "2dbd2e2322e06b189f201ea41a6bf6f52862b752",
+      "subject": "将共同检查点评价分派至独立进程并共享16核预算"
+    },
+    {
+      "sha": "e6d8b628bbc6653b1b3a8e354565caa1fda4c64b",
+      "subject": "校验U7每个阶段使用服务器实际完整版本"
+    },
+    {
+      "sha": "e5f0d40f88be44ea8a428cebe7d57392e3e67988",
+      "subject": "按队列状态分摊空槽并独立记录固定分钟资源"
+    },
+    {
+      "sha": "62e86e91871f01762d03428aa2e83494d3588a3c",
+      "subject": "在成本记录绑定评价进程数量"
+    },
+    {
+      "sha": "251eb331c8190603ab13101caa0b8caf3008eb04",
+      "subject": "登记U7原库逐位核对和两小时复测准入范围"
+    },
+    {
+      "sha": "688a37a9e4e24ccaaa40b240b250bf609606bad6",
+      "subject": "在U7入口限定wangly账户和Arrow线程预算"
+    },
+    {
+      "sha": "b51b44a267d93f99f5da45eafad9571770fb62b6",
+      "subject": "发布U7压缩成本证据并核对共同停止轮次"
+    },
+    {
+      "sha": "77977b6ac145bbfb589932a45e8032c9debe827f",
+      "subject": "限定U7诊断入口负责准入与测量"
+    },
+    {
+      "sha": "fb1e4a20ef3867c26773d0497687df2a295dd51a",
+      "subject": "以成功退出的guard绑定U7成本发布凭证"
+    },
+    {
+      "sha": "2786be8aa953bbbf287db91cb20a5f08556d28d8",
+      "subject": "核对固定三单元完整M10终态模型与预测字节"
+    },
+    {
+      "sha": "533eb9eedb26e0a8e640219712b74fede41e9115",
+      "subject": "将完整终态逐位核对纳入U7成本发布前置条件"
+    },
+    {
+      "sha": "baaec1b0561e22ccc4cbab91352c1583a2163d05",
+      "subject": "在成本发布scope内生成复测阶段空槽统计"
+    }
+  ],
+  "retest_revision": "688a37a9e4e24ccaaa40b240b250bf609606bad6",
+  "complete_equivalence_revision": "2786be8aa953bbbf287db91cb20a5f08556d28d8",
+  "publication_revision": "baaec1b0561e22ccc4cbab91352c1583a2163d05"
+}

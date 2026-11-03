@@ -1,0 +1,95 @@
+{
+  "batches": [
+    {
+      "record": {
+        "started_at": "2026-11-03T08:11:44.624446+00:00",
+        "command": [
+          "C:\\Python313\\python.exe",
+          "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\scripts\\run_windows_pytest.py",
+          "--worker",
+          "scripts/tests/test_cohort_evaluation_workers.py",
+          "scripts/tests/test_measure_szse344_cohort_queue.py",
+          "scripts/tests/test_summarize_szse344_cohort_costs.py",
+          "--basetemp",
+          "D:\\MG\\_TaskRuntime\\sirui\\szse344-u7-20261103-01a1a062\\evaluation-final",
+          "-q",
+          "--tb=short"
+        ],
+        "cwd": "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research",
+        "timeout_seconds": 300.0,
+        "timed_out": false,
+        "creation_flags": [
+          "CREATE_NO_WINDOW",
+          "CREATE_NEW_PROCESS_GROUP"
+        ],
+        "pid": 52896,
+        "exit_code": 0,
+        "wall_seconds": 30.111069799997495
+      },
+      "record_sha256": "16f21e47d35e2549e0ba32743df4abc8152a6c3cb3cd126580896af24f624dca",
+      "log_sha256": "88bc1ccc1cdeb3cb13c82ca1809b893f08a1640e436fe439206df61144c6f396",
+      "stdout": "{\"console_isolated\": true, \"console_pids\": [52896], \"pid\": 52896, \"console_signal_audit\": true}\n......s..                                                                [100%]\n8 passed, 1 skipped in 28.63s\n"
+    },
+    {
+      "record": {
+        "started_at": "2026-11-03T08:25:09.502826+00:00",
+        "command": [
+          "C:\\Python313\\python.exe",
+          "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\scripts\\run_windows_pytest.py",
+          "--worker",
+          "scripts/tests/test_observe_szse344_queue_scope.py",
+          "scripts/tests/test_analyze_szse344_queue_idle.py",
+          "--basetemp",
+          "D:\\MG\\_TaskRuntime\\sirui\\szse344-u7-20261103-01a1a062\\observer-pytest",
+          "-q",
+          "--tb=short"
+        ],
+        "cwd": "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research",
+        "timeout_seconds": 120.0,
+        "timed_out": false,
+        "creation_flags": [
+          "CREATE_NO_WINDOW",
+          "CREATE_NEW_PROCESS_GROUP"
+        ],
+        "pid": 11276,
+        "exit_code": 0,
+        "wall_seconds": 1.4435815000033472
+      },
+      "record_sha256": "ffab8ac34f7d2bea3538f6a31e13fd34aa5be3f84699096bac573f3a86d88cce",
+      "log_sha256": "eda1ad39454698d31bb74d73e590a843c75446d58275e7854789b406cd5c4491",
+      "stdout": "{\"console_isolated\": true, \"console_pids\": [11276], \"pid\": 11276, \"console_signal_audit\": true}\n...                                                                      [100%]\n3 passed in 0.48s\n"
+    },
+    {
+      "record": {
+        "started_at": "2026-11-03T09:16:38.489014+00:00",
+        "command": [
+          "C:\\Python313\\python.exe",
+          "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\scripts\\run_windows_pytest.py",
+          "--worker",
+          "scripts/tests/test_publish_szse344_queue_costs.py",
+          "--basetemp",
+          "D:\\MG\\_TaskRuntime\\sirui\\szse344-u7-20261103-01a1a062\\publication-guard-pytest",
+          "-q",
+          "--tb=short"
+        ],
+        "cwd": "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research",
+        "timeout_seconds": 120.0,
+        "timed_out": false,
+        "creation_flags": [
+          "CREATE_NO_WINDOW",
+          "CREATE_NEW_PROCESS_GROUP"
+        ],
+        "pid": 29368,
+        "exit_code": 0,
+        "wall_seconds": 7.849740899997414
+      },
+      "record_sha256": "9e6f2dff9a858b2c21260b72bc80cb554320f5a2a93de409d0a7df30b710a5be",
+      "log_sha256": "cf8b2aa486a10dabb070f32de3e6ed5039ceec17748bfa1132d8523b03eecfa1",
+      "stdout": "{\"console_isolated\": true, \"console_pids\": [29368], \"pid\": 29368, \"console_signal_audit\": true}\n...                                                                      [100%]\n3 passed in 6.49s\n"
+    }
+  ],
+  "unique_passed": 14,
+  "skipped_missing_lightgbm": 1,
+  "native_checkpoint_comparisons": 45,
+  "native_terminal_comparisons": 15
+}

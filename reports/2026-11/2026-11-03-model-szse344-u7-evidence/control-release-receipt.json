@@ -1,0 +1,11 @@
+{
+  "plan_sha256": "fc26e4203d42e32136ddac6dd44e58ddcb94e640fef645a2297c22c30247ce9e",
+  "quota_after": "Disk quotas for user wangly (uid 1007): \n     Filesystem  blocks   quota   limit   grace   files   quota   limit   grace\n      /dev/sdi2 6590112  10000000 10000000           89951       0       0        \n",
+  "quota_before": "Disk quotas for user wangly (uid 1007): \n     Filesystem  blocks   quota   limit   grace   files   quota   limit   grace\n      /dev/sdi2 6622904  10000000 10000000           89978       0       0        \n",
+  "remaining_targets": [],
+  "removed_file_allocation_bytes": 33574912,
+  "removed_files": 24,
+  "removed_logical_bytes": 33488876,
+  "retained_publication_sha256": "e20f385a6e0eb313fcad72541a26a21ee333811410005c149686bfe70aebd785",
+  "schema": "szse344-u7-control-release-v1"
+}

@@ -1,0 +1,98 @@
+{
+  "window_seconds": 581.7622537333518,
+  "model_slot_capacity_seconds": 9308.19605973363,
+  "occupied_model_slot_seconds": 2205.4153989758343,
+  "idle_model_slot_seconds": 7102.780660757801,
+  "idle_allocation": [
+    {
+      "phase": "bookkeeping",
+      "slot_seconds": 679.3683499623671,
+      "percent": 9.564822319740403
+    },
+    {
+      "phase": "checkpoint_evaluation",
+      "slot_seconds": 3980.4563112438154,
+      "percent": 56.040816989259774
+    },
+    {
+      "phase": "dispatch_or_slot_budget",
+      "slot_seconds": 2.378335976973176,
+      "percent": 0.03348457583821023
+    },
+    {
+      "phase": "drain_or_unidentified",
+      "slot_seconds": 4.757801562547684,
+      "percent": 0.06698505542813805
+    },
+    {
+      "phase": "five_fold_barrier",
+      "slot_seconds": 12.404307879052425,
+      "percent": 0.1746401651903045
+    },
+    {
+      "phase": "initialization",
+      "slot_seconds": 1783.0467797189833,
+      "percent": 25.10350333032456
+    },
+    {
+      "phase": "input_fill",
+      "slot_seconds": 640.3687744140625,
+      "percent": 9.015747564218618
+    }
+  ],
+  "phase_costs": {
+    "check_memory": {
+      "calls": 216,
+      "wall": 504.6719695236534,
+      "cpu": 31.56764871499997
+    },
+    "initialize": {
+      "calls": 40,
+      "wall": 310.126256249845,
+      "cpu": 105.24136741099997
+    },
+    "advance": {
+      "calls": 640,
+      "wall": 1894.3895293958485,
+      "cpu": 1837.937369223999
+    },
+    "evaluate_checkpoint": {
+      "calls": 640,
+      "wall": 1619.971543168649,
+      "cpu": 466.47702216499977
+    },
+    "checkpoint_summary": {
+      "calls": 128,
+      "wall": 0.07859639264643192,
+      "cpu": 0.0785492959999976
+    },
+    "close": {
+      "calls": 40,
+      "wall": 0.09826790541410446,
+      "cpu": 0.06480990900000139
+    }
+  },
+  "method": "空槽先分给已排队未执行的模型；其余按已驻留、未排队模型的阻塞状态比例分摊；无驻留模型时归输入填充或初始化。",
+  "limits": [
+    "这是模型执行池槽秒的描述性分摊，评价CPU可在池外执行；不等于cgroup未用CPU秒，也不是各原因的独立反事实损失。",
+    "五折按本次冻结清单固定为5；缺少事件的旧B5b全程不按短采样比例回填。"
+  ],
+  "resources": {
+    "cpu_seconds": 2663.463192,
+    "effective_cores": 4.578290100867137,
+    "memory_events": {
+      "high": 0,
+      "low": 0,
+      "max": 0,
+      "oom": 0,
+      "oom_group_kill": 0,
+      "oom_kill": 0,
+      "sock_throttled": 0
+    },
+    "memory_peak_bytes": 34840219648,
+    "minute_count": 9,
+    "swap_bytes": 0,
+    "wall_seconds": 581.7593759503216
+  },
+  "cgroup_unused_cpu_seconds": 6644.686823205145
+}

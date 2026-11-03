@@ -1,0 +1,77 @@
+{
+  "account": {
+    "access": {
+      "read": true,
+      "write": true
+    },
+    "created": "2026-07-13T10:39:32.326832512Z",
+    "details": {
+      "locking": false,
+      "quota": {
+        "quota": 500000000000,
+        "quotatype": "hard",
+        "rate": 0,
+        "requests": 0,
+        "size": 0
+      },
+      "replication": false,
+      "tags": null,
+      "versioning": false,
+      "versioningSuspended": false
+    },
+    "name": "wangly",
+    "objectHistogram": {
+      "BETWEEN_1024B_AND_1_MB": 182381,
+      "BETWEEN_1024_B_AND_64_KB": 116352,
+      "BETWEEN_10_MB_AND_64_MB": 4912,
+      "BETWEEN_128_MB_AND_512_MB": 109,
+      "BETWEEN_1_MB_AND_10_MB": 35057,
+      "BETWEEN_256_KB_AND_512_KB": 6133,
+      "BETWEEN_512_KB_AND_1_MB": 32969,
+      "BETWEEN_64_KB_AND_256_KB": 26927,
+      "BETWEEN_64_MB_AND_128_MB": 140,
+      "GREATER_THAN_512_MB": 4,
+      "LESS_THAN_1024_B": 174193
+    },
+    "objects": 396796,
+    "objectsVersionsHistogram": {
+      "BETWEEN_1000_AND_10000": 0,
+      "BETWEEN_100_AND_1000": 0,
+      "BETWEEN_10_AND_100": 0,
+      "BETWEEN_2_AND_10": 0,
+      "GREATER_THAN_10000": 0,
+      "SINGLE_VERSION": 0,
+      "UNVERSIONED": 396796
+    },
+    "prefixUsage": {
+      ".venvs": 5701454722,
+      ".venvs/": 0,
+      "_write_test": 0,
+      "build_snapshot_100ms.py": 16623,
+      "home": 0,
+      "home/": 0,
+      "outputs": 294604160474,
+      "outputs/": 0,
+      "read_day_parquet.py": 5896,
+      "scratch": 17784517,
+      "scratch/": 0
+    },
+    "size": 300323422232
+  },
+  "covered_credit": 0,
+  "failure_reserve_bytes": 20000000000,
+  "fixed_production_baseline": 410773425621,
+  "imported_bytes": 10465645066,
+  "other_pending_bytes": 7516192768,
+  "own_envelope_bytes": 10737418240,
+  "own_inventory_receipt": {
+    "basis": "complete_b4_inventory_no_parent_s3_writes_during_cost_trials",
+    "path": "/home/wangly/.local/state/sirui/szse344-b45-20261103-01a1901d/capacity-20261103T000527491019.json",
+    "sha256": "8d2f9d7c2f1ee1a1d36ddaf376d405b4e8c2e59211dbac5c2be4c1818d8ec409"
+  },
+  "own_kept_bytes": 6877965253,
+  "projected_bytes": 489081720087,
+  "quota": "Disk quotas for user wangly (uid 1007): \n     Filesystem  blocks   quota   limit   grace   files   quota   limit   grace\n      /dev/sdi2 6620612  10000000 10000000           89964       0       0        \n",
+  "receiving_existing_floor": 433484498760,
+  "release_credit": 22340040720
+}

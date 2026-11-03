@@ -1,0 +1,295 @@
+{
+  "files": [
+    {
+      "bytes": 3567,
+      "path": "/home/wangly/hdd-store/outputs/sirui/model-szse344-b/20261102-01a1901d/u7-20261103/baseline-warm-r02/admission.json",
+      "sha256": "bfe1fb6d2f05538fa99e283168791636ed4707d35f8b7dd30ce93792947d4de7"
+    },
+    {
+      "bytes": 122,
+      "path": "/home/wangly/hdd-store/outputs/sirui/model-szse344-b/20261102-01a1901d/u7-20261103/baseline-warm-r02/budget.json",
+      "sha256": "f8a405f8822974b628cff797fffae074d75bfc6af4e1fadc2fc7b2cdcc9667e4"
+    },
+    {
+      "bytes": 182,
+      "path": "/home/wangly/hdd-store/outputs/sirui/model-szse344-b/20261102-01a1901d/u7-20261103/baseline-warm-r02/exit.json",
+      "sha256": "f8e17dc7034f6f036807ebc3302c142bf651135ae9a91d0331c05f335c85c543"
+    },
+    {
+      "bytes": 885,
+      "path": "/home/wangly/hdd-store/outputs/sirui/model-szse344-b/20261102-01a1901d/u7-20261103/baseline-warm-r02/halfhour.jsonl",
+      "sha256": "62d22e3b4aad9b58bf4485307794307294790bd9936d2f9498ea431555131375"
+    },
+    {
+      "bytes": 2704,
+      "path": "/home/wangly/hdd-store/outputs/sirui/model-szse344-b/20261102-01a1901d/u7-20261103/baseline-warm-r02/idle.json",
+      "sha256": "103a8dbbbdfee63f49ce101185488bf35448eb1a5bb2952ec05f685cce834fc6"
+    },
+    {
+      "bytes": 2104,
+      "path": "/home/wangly/hdd-store/outputs/sirui/model-szse344-b/20261102-01a1901d/u7-20261103/baseline-warm-r02/launch.json",
+      "sha256": "dcc0216851d9c28b81791b2193a3bbd7937fff77cfa65d171b0c7f00481e1ca7"
+    },
+    {
+      "bytes": 21048,
+      "path": "/home/wangly/hdd-store/outputs/sirui/model-szse344-b/20261102-01a1901d/u7-20261103/baseline-warm-r02/measurement.json",
+      "sha256": "747b828d17e86060c36c2976fdb7d770fc5bc3be1efffed05b3ab00369b98b3a"
+    },
+    {
+      "bytes": 4070,
+      "path": "/home/wangly/hdd-store/outputs/sirui/model-szse344-b/20261102-01a1901d/u7-20261103/baseline-warm-r02/minute.jsonl",
+      "sha256": "5da945c7af53b457e50f32dc20659097cd461bdd2fcdc484f486bdea74527cc0"
+    },
+    {
+      "bytes": 627,
+      "path": "/home/wangly/hdd-store/outputs/sirui/model-szse344-b/20261102-01a1901d/u7-20261103/baseline-warm-r02/phase-totals.json",
+      "sha256": "bfebcf0c4c26ad5fd32a0307c158ffe0fc36f337a8a75198bfe4d85ae44c2ae0"
+    },
+    {
+      "bytes": 82007,
+      "path": "/home/wangly/hdd-store/outputs/sirui/model-szse344-b/20261102-01a1901d/u7-20261103/baseline-warm-r02/phases.jsonl.gz",
+      "sha256": "fa59fe8a26755281c7a0ce66c6b05dc244fe26fceb9bc2bb6875ea7448833c11"
+    },
+    {
+      "bytes": 1942,
+      "path": "/home/wangly/hdd-store/outputs/sirui/model-szse344-b/20261102-01a1901d/u7-20261103/baseline-warm-r02/request.json",
+      "sha256": "07cfccd6e80474f5878e81002c57ae63815563f62b5f049eae3c165e2cd2ad1e"
+    },
+    {
+      "bytes": 27480,
+      "path": "/home/wangly/hdd-store/outputs/sirui/model-szse344-b/20261102-01a1901d/u7-20261103/baseline-warm-r02/stacks.txt.gz",
+      "sha256": "77657869db304bc728e378b570b0a6a1ba882b03e881fa59d5bf8de296d9d3bd"
+    },
+    {
+      "bytes": 15104,
+      "path": "/home/wangly/hdd-store/outputs/sirui/model-szse344-b/20261102-01a1901d/u7-20261103/baseline-warm-r02/units.jsonl",
+      "sha256": "392e40647f1e3c58629f311f74937082153291f73625ffe7932aaaafc16e817a"
+    },
+    {
+      "bytes": 3567,
+      "path": "/home/wangly/hdd-store/outputs/sirui/model-szse344-b/20261102-01a1901d/u7-20261103/baseline/admission.json",
+      "sha256": "0a93892e2328b0309d9c276910074838e7a35c9e599afbfed2e2fcc5fe03a5db"
+    },
+    {
+      "bytes": 122,
+      "path": "/home/wangly/hdd-store/outputs/sirui/model-szse344-b/20261102-01a1901d/u7-20261103/baseline/budget.json",
+      "sha256": "b82af5fe3344d8bec6f3902f730bcd6ea9d6b02c7544a958fe3070c6ddf762bf"
+    },
+    {
+      "bytes": 182,
+      "path": "/home/wangly/hdd-store/outputs/sirui/model-szse344-b/20261102-01a1901d/u7-20261103/baseline/exit.json",
+      "sha256": "5266bc7a50f26972ceee1f569d9075d04e6cfbc681e9793866c73b1603c6b976"
+    },
+    {
+      "bytes": 883,
+      "path": "/home/wangly/hdd-store/outputs/sirui/model-szse344-b/20261102-01a1901d/u7-20261103/baseline/halfhour.jsonl",
+      "sha256": "a6c25081f2b8bb27aff9688295efe6cbdf7aff03f530232be25114b6bdb67fba"
+    },
+    {
+      "bytes": 2045,
+      "path": "/home/wangly/hdd-store/outputs/sirui/model-szse344-b/20261102-01a1901d/u7-20261103/baseline/launch.json",
+      "sha256": "0cb88866836a50875e3f4ed2e3a5d1cf4234f1b0144b0306a2e84411d938cf04"
+    },
+    {
+      "bytes": 20147,
+      "path": "/home/wangly/hdd-store/outputs/sirui/model-szse344-b/20261102-01a1901d/u7-20261103/baseline/measurement.json",
+      "sha256": "0ebbff636e23fb4d7e795902b787d8953a6f778e9b987f15849c03a3b0c2b6ef"
+    },
+    {
+      "bytes": 4489,
+      "path": "/home/wangly/hdd-store/outputs/sirui/model-szse344-b/20261102-01a1901d/u7-20261103/baseline/minute.jsonl",
+      "sha256": "691278b20e90536a7a2eedec2467e75156ebe232444e0f143c0de14dbca39d2b"
+    },
+    {
+      "bytes": 624,
+      "path": "/home/wangly/hdd-store/outputs/sirui/model-szse344-b/20261102-01a1901d/u7-20261103/baseline/phase-totals.json",
+      "sha256": "5a51f5c145bda8e57f481e57c14f576137283cf33299a9f692916bd0efc88de6"
+    },
+    {
+      "bytes": 41533,
+      "path": "/home/wangly/hdd-store/outputs/sirui/model-szse344-b/20261102-01a1901d/u7-20261103/baseline/phases.jsonl.gz",
+      "sha256": "21fb95bdc7d440104d2e4e75757ba6d31b1891f21eb5fdd228a49700e66c29f1"
+    },
+    {
+      "bytes": 1883,
+      "path": "/home/wangly/hdd-store/outputs/sirui/model-szse344-b/20261102-01a1901d/u7-20261103/baseline/request.json",
+      "sha256": "5504ace2e1a2f8556df1730a114da0ebaf3ef14bfbff69a1f49ad59709486d68"
+    },
+    {
+      "bytes": 14573,
+      "path": "/home/wangly/hdd-store/outputs/sirui/model-szse344-b/20261102-01a1901d/u7-20261103/baseline/stacks.txt.gz",
+      "sha256": "4d82316e6006f853a7c015538ecc85c94fe2c4621e214172dc16ebb0de22920c"
+    },
+    {
+      "bytes": 14546,
+      "path": "/home/wangly/hdd-store/outputs/sirui/model-szse344-b/20261102-01a1901d/u7-20261103/baseline/units.jsonl",
+      "sha256": "43164d0b9e86a2c735822c85770f8ce2c5775e4fddb14dd23a98c25607d72596"
+    },
+    {
+      "bytes": 2122,
+      "path": "/home/wangly/hdd-store/outputs/sirui/model-szse344-b/20261102-01a1901d/u7-20261103/common-stops.json",
+      "sha256": "106337b893d1013e8222ffb0a94866cb6c0f37f3c1f4e8cbdde6ad09972bc9fa"
+    },
+    {
+      "bytes": 11504,
+      "path": "/home/wangly/hdd-store/outputs/sirui/model-szse344-b/20261102-01a1901d/u7-20261103/control-release-plan.json",
+      "sha256": "fc26e4203d42e32136ddac6dd44e58ddcb94e640fef645a2297c22c30247ce9e"
+    },
+    {
+      "bytes": 823,
+      "path": "/home/wangly/hdd-store/outputs/sirui/model-szse344-b/20261102-01a1901d/u7-20261103/control-release-receipt.json",
+      "sha256": "10d70b715a775a005eaaef928cc79415db506fa2d97ed11c61887048c00f3244"
+    },
+    {
+      "bytes": 922,
+      "path": "/home/wangly/hdd-store/outputs/sirui/model-szse344-b/20261102-01a1901d/u7-20261103/equivalence-complete/progress.jsonl",
+      "sha256": "5a81f1137abda6f0eacbca8071eb1a6572eca8e43dfb57b55f3986ebbfacfa60"
+    },
+    {
+      "bytes": 23075,
+      "path": "/home/wangly/hdd-store/outputs/sirui/model-szse344-b/20261102-01a1901d/u7-20261103/equivalence-complete/verified.json",
+      "sha256": "18026a1e061042a160fa964d87f3a04f79da9912a93e5204c8dce01a8d4183ec"
+    },
+    {
+      "bytes": 67786,
+      "path": "/home/wangly/hdd-store/outputs/sirui/model-szse344-b/20261102-01a1901d/u7-20261103/equivalence/verified.json",
+      "sha256": "b6a27baa268aba9b3c301d8718b758ade6cdebbeab59a690bd8707455e48c4b0"
+    },
+    {
+      "bytes": 2417,
+      "path": "/home/wangly/hdd-store/outputs/sirui/model-szse344-b/20261102-01a1901d/u7-20261103/publication-capacity.json",
+      "sha256": "d94f2c0b54dcd605a1852ed4f6c6de3ac39b0f52e3c35bcbda75470071b3ce66"
+    },
+    {
+      "bytes": 15072,
+      "path": "/home/wangly/hdd-store/outputs/sirui/model-szse344-b/20261102-01a1901d/u7-20261103/publication.json",
+      "sha256": "e20f385a6e0eb313fcad72541a26a21ee333811410005c149686bfe70aebd785"
+    },
+    {
+      "bytes": 16726,
+      "path": "/home/wangly/hdd-store/outputs/sirui/model-szse344-b/20261102-01a1901d/u7-20261103/release-plan.json",
+      "sha256": "ecf96eff659f27e9a2dae4da852cfba8e455321e81cc67b8afdd0b250a45dbca"
+    },
+    {
+      "bytes": 715,
+      "path": "/home/wangly/hdd-store/outputs/sirui/model-szse344-b/20261102-01a1901d/u7-20261103/release-receipt.json",
+      "sha256": "97701a11fa9f68f027b0c33b0ff8ff4aea0d92adf705a31b58d1733b109099ac"
+    },
+    {
+      "bytes": 3567,
+      "path": "/home/wangly/hdd-store/outputs/sirui/model-szse344-b/20261102-01a1901d/u7-20261103/retest/admission.json",
+      "sha256": "2b85edf9b390e4dd25c66ed345ddd038b256c00c069524301e435a26fc2e72f4"
+    },
+    {
+      "bytes": 123,
+      "path": "/home/wangly/hdd-store/outputs/sirui/model-szse344-b/20261102-01a1901d/u7-20261103/retest/budget.json",
+      "sha256": "19f2301664ec21c95ac6223223a0d174591026f61e60969a227d8823c14ed4b0"
+    },
+    {
+      "bytes": 182,
+      "path": "/home/wangly/hdd-store/outputs/sirui/model-szse344-b/20261102-01a1901d/u7-20261103/retest/exit.json",
+      "sha256": "fb06ad15750e2527367949c15724f9249d40a774e08c4316e44fe6f6c7dc0586"
+    },
+    {
+      "bytes": 1706,
+      "path": "/home/wangly/hdd-store/outputs/sirui/model-szse344-b/20261102-01a1901d/u7-20261103/retest/halfhour.jsonl",
+      "sha256": "852a7cd5c7abae4309ddd651740fc425969ac622c910106cfdd4df176c627d94"
+    },
+    {
+      "bytes": 2850,
+      "path": "/home/wangly/hdd-store/outputs/sirui/model-szse344-b/20261102-01a1901d/u7-20261103/retest/idle.json",
+      "sha256": "2a3f974c838b289c6a46b398cbe461309907a57a4abccfb4807b6fec34096e6d"
+    },
+    {
+      "bytes": 2030,
+      "path": "/home/wangly/hdd-store/outputs/sirui/model-szse344-b/20261102-01a1901d/u7-20261103/retest/launch.json",
+      "sha256": "a5eac714709c9c4db1cfe325f85a049675e482d47ce069d454992dca6ef10f1f"
+    },
+    {
+      "bytes": 35804,
+      "path": "/home/wangly/hdd-store/outputs/sirui/model-szse344-b/20261102-01a1901d/u7-20261103/retest/measurement.json",
+      "sha256": "09dbc39fcf11a1cb6d21815049ec5353c2a2b6f1b42d04c15937377ff37e3b26"
+    },
+    {
+      "bytes": 32339,
+      "path": "/home/wangly/hdd-store/outputs/sirui/model-szse344-b/20261102-01a1901d/u7-20261103/retest/minute.jsonl",
+      "sha256": "228c1dd41e3dcbfd45910875811c6d6003962e3790502dc53d4edaafe440d1f4"
+    },
+    {
+      "bytes": 21049,
+      "path": "/home/wangly/hdd-store/outputs/sirui/model-szse344-b/20261102-01a1901d/u7-20261103/retest/operator-minute.jsonl",
+      "sha256": "a31c9594634a674482f3f6e4f39d2d42e45706326b04c52ac6bc53861d78c7fd"
+    },
+    {
+      "bytes": 520,
+      "path": "/home/wangly/hdd-store/outputs/sirui/model-szse344-b/20261102-01a1901d/u7-20261103/retest/phase-totals.json",
+      "sha256": "7316c2016ac1fe754ac2e9bdfa71f1561a4fc825a4132b5ea996795bce411c77"
+    },
+    {
+      "bytes": 1809309,
+      "path": "/home/wangly/hdd-store/outputs/sirui/model-szse344-b/20261102-01a1901d/u7-20261103/retest/phases.jsonl.gz",
+      "sha256": "580f8e817d441a634168f0cba10cd0577dd67cd4580a2f40a0fd9b3d6ed1012b"
+    },
+    {
+      "bytes": 1868,
+      "path": "/home/wangly/hdd-store/outputs/sirui/model-szse344-b/20261102-01a1901d/u7-20261103/retest/request.json",
+      "sha256": "67da397acc0601db949653c4fa81a8f05b44d78cb503b41c142f51155fb7c0eb"
+    },
+    {
+      "bytes": 285545,
+      "path": "/home/wangly/hdd-store/outputs/sirui/model-szse344-b/20261102-01a1901d/u7-20261103/retest/stacks.txt.gz",
+      "sha256": "ff2813a769d0773f2b2b2a823aa05771e09d4a649e52fdb41b5e0992a47efc9e"
+    },
+    {
+      "bytes": 24359,
+      "path": "/home/wangly/hdd-store/outputs/sirui/model-szse344-b/20261102-01a1901d/u7-20261103/retest/units.jsonl",
+      "sha256": "5bd8d36fa8b9dc637300f01845017810e73fefe03f987a143f2755bd94e3e82f"
+    }
+  ],
+  "guard_bytes": 38796,
+  "guards": [
+    {
+      "bytes": 6526,
+      "path": "/home/wangly/hdd-store/outputs/sirui/algobench/reports/guard/szse344-u7-baseline_20261103T080030Z_11332a306a1d457cb0863d67a8dcebed.json",
+      "sha256": "8a93c425fded94564c6505b5c2bb149396ede9b0e3ed75a034ea719dbf96415a"
+    },
+    {
+      "bytes": 6537,
+      "path": "/home/wangly/hdd-store/outputs/sirui/algobench/reports/guard/szse344-u7-warm_20261103T081729Z_7ffc939b48e74befbc3f87f0c466dd24.json",
+      "sha256": "d927d450ec076c96d1b6fe8b8ac13be3976066ca050e807bb69a4eb8bc53e1b1"
+    },
+    {
+      "bytes": 6392,
+      "path": "/home/wangly/hdd-store/outputs/sirui/algobench/reports/guard/szse344-u7-equivalence_20261103T082811Z_45e1fa3f097f4cd4b0f6975fd84f05a3.json",
+      "sha256": "65b8fc2a46f3c5d81acf2cee8d85c6a49f9a65af95c77fa035a4767570b2616f"
+    },
+    {
+      "bytes": 6528,
+      "path": "/home/wangly/hdd-store/outputs/sirui/algobench/reports/guard/szse344-u7-retest_20261103T083905Z_c9375a676cd845c7a3522a23ee54e466.json",
+      "sha256": "a93061915f6408d779e037f865085c16676ab44b2b4efe2287a1fac91c98c370"
+    },
+    {
+      "bytes": 6466,
+      "path": "/home/wangly/hdd-store/outputs/sirui/algobench/reports/guard/szse344-u7-complete-equivalence_20261103T094031Z_1f08fa25904f4c6b85f060a16979a594.json",
+      "sha256": "b915f9e9e155449cb48ab6256f0bab1e34b461fc1065d719d71b7f81eca9ad43"
+    },
+    {
+      "bytes": 6347,
+      "path": "/home/wangly/hdd-store/outputs/sirui/algobench/reports/guard/szse344-u7-publish_20261103T101157Z_0a0b549c9037415499a501424691351a.json",
+      "sha256": "bc276dc3815dac899878ac8af6b3157a98cbd56a6ca7f301ba33f30130fa4178"
+    }
+  ],
+  "hot_root_absent": true,
+  "object_count": 50,
+  "prefix_bytes_before_seal": 2628849,
+  "projected_bytes": 489148828951,
+  "quota_bytes": 500000000000,
+  "retained_control_bytes": 428591,
+  "retained_input_sha256": "58d62d684e50c19cef59b1a6bb043905b081196842b56f075fefdcc1ca0a0b2c",
+  "s3_deleted_bytes": 0,
+  "schema": "szse344-u7-storage-seal-v1",
+  "seal_bytes": 14041,
+  "timers_remaining": [],
+  "total_s3_bytes": 2681686,
+  "utc": "2026-11-03T10:24:37.537001+00:00"
+}

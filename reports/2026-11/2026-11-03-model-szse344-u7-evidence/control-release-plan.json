@@ -1,0 +1,280 @@
+{
+  "allocated_bytes": 33574912,
+  "dirs": [
+    "/home/wangly/.local/state/sirui/szse344-u7-20261103-01a1a062/publication/baseline-warm-r02",
+    "/home/wangly/.local/state/sirui/szse344-u7-20261103-01a1a062/publication/baseline",
+    "/home/wangly/.local/state/sirui/szse344-u7-20261103-01a1a062/publication/retest",
+    "/home/wangly/.local/state/sirui/szse344-u7-20261103-01a1a062/publication"
+  ],
+  "file_count": 24,
+  "files": [
+    {
+      "allocated": 12288,
+      "bytes": 9993,
+      "device": "2178",
+      "ino": "3681153",
+      "mtime_ns": "1793693405395389220",
+      "path": "/home/wangly/.local/state/sirui/szse344-u7-20261103-01a1a062/baseline/guard.log",
+      "purpose": "成功阶段标准输出到期；guard身份、资源及专用成本记录已保留",
+      "sha256": "a7f214ef18db7953a0162ce1ad55e06149de8a68e6534caf93217894cb0323ac",
+      "uid": 1007
+    },
+    {
+      "allocated": 274432,
+      "bytes": 266698,
+      "device": "2178",
+      "ino": "3681156",
+      "mtime_ns": "1793693405105378558",
+      "path": "/home/wangly/.local/state/sirui/szse344-u7-20261103-01a1a062/baseline/phases.jsonl",
+      "purpose": "S3原字节可恢复压缩源已完整回读",
+      "sha256": "719028c79aaea2a22947bcd892bf476474baa3f3f2002e07541dc09d8d15479e",
+      "uid": 1007
+    },
+    {
+      "allocated": 905216,
+      "bytes": 903542,
+      "device": "2178",
+      "ino": "3681157",
+      "mtime_ns": "1793693401219235693",
+      "path": "/home/wangly/.local/state/sirui/szse344-u7-20261103-01a1a062/baseline/stacks.txt",
+      "purpose": "S3原字节可恢复压缩源已完整回读",
+      "sha256": "65d52057db48cd5404a442b56f111893065b6965c7cbfc429c7ee66274a1c83f",
+      "uid": 1007
+    },
+    {
+      "allocated": 12288,
+      "bytes": 10144,
+      "device": "2178",
+      "ino": "3681147",
+      "mtime_ns": "1793693407899100164",
+      "path": "/home/wangly/.local/state/sirui/szse344-u7-20261103-01a1a062/baseline/supervisor.log",
+      "purpose": "成功阶段标准输出到期；guard身份、资源及专用成本记录已保留",
+      "sha256": "0673367b380a5d2f44731b36cb0107f46c54f03d80a56d790b21b4c6a79d3773",
+      "uid": 1007
+    },
+    {
+      "allocated": 12288,
+      "bytes": 9125,
+      "device": "2178",
+      "ino": "3681183",
+      "mtime_ns": "1793694432054056407",
+      "path": "/home/wangly/.local/state/sirui/szse344-u7-20261103-01a1a062/baseline-warm-r02/guard.log",
+      "purpose": "成功阶段标准输出到期；guard身份、资源及专用成本记录已保留",
+      "sha256": "7f076d796eb9d2534110a5a436c1e1ebc992247ec6096d8641d87b37650f4b57",
+      "uid": 1007
+    },
+    {
+      "allocated": 638976,
+      "bytes": 632056,
+      "device": "2178",
+      "ino": "3681186",
+      "mtime_ns": "1793694431766045802",
+      "path": "/home/wangly/.local/state/sirui/szse344-u7-20261103-01a1a062/baseline-warm-r02/phases.jsonl",
+      "purpose": "S3原字节可恢复压缩源已完整回读",
+      "sha256": "7069c3c1cc49940978ccc3d8ac01cdee2ea0113cbbd114671c6f661fe51ef581",
+      "uid": 1007
+    },
+    {
+      "allocated": 1507328,
+      "bytes": 1502555,
+      "device": "2178",
+      "ino": "3681187",
+      "mtime_ns": "1793694430301991894",
+      "path": "/home/wangly/.local/state/sirui/szse344-u7-20261103-01a1a062/baseline-warm-r02/stacks.txt",
+      "purpose": "S3原字节可恢复压缩源已完整回读",
+      "sha256": "8d4b0505afce9305683c4df5d94e2384115a9cfae7edac87f2c2c6b9f0c5196b",
+      "uid": 1007
+    },
+    {
+      "allocated": 12288,
+      "bytes": 9272,
+      "device": "2178",
+      "ino": "3681177",
+      "mtime_ns": "1793694434923333286",
+      "path": "/home/wangly/.local/state/sirui/szse344-u7-20261103-01a1a062/baseline-warm-r02/supervisor.log",
+      "purpose": "成功阶段标准输出到期；guard身份、资源及专用成本记录已保留",
+      "sha256": "971cf5d321561ce1a18584bb34be4d4213a97d7a7df65178afcbd129a5512e54",
+      "uid": 1007
+    },
+    {
+      "allocated": 45056,
+      "bytes": 41533,
+      "device": "2178",
+      "ino": "3681324",
+      "mtime_ns": "1793700726691213652",
+      "path": "/home/wangly/.local/state/sirui/szse344-u7-20261103-01a1a062/publication/baseline/phases.jsonl.gz",
+      "purpose": "S3原字节可恢复压缩源已完整回读",
+      "sha256": "21fb95bdc7d440104d2e4e75757ba6d31b1891f21eb5fdd228a49700e66c29f1",
+      "uid": 1007
+    },
+    {
+      "allocated": 16384,
+      "bytes": 14573,
+      "device": "2178",
+      "ino": "3681325",
+      "mtime_ns": "1793700726698213910",
+      "path": "/home/wangly/.local/state/sirui/szse344-u7-20261103-01a1a062/publication/baseline/stacks.txt.gz",
+      "purpose": "S3原字节可恢复压缩源已完整回读",
+      "sha256": "4d82316e6006f853a7c015538ecc85c94fe2c4621e214172dc16ebb0de22920c",
+      "uid": 1007
+    },
+    {
+      "allocated": 86016,
+      "bytes": 82007,
+      "device": "2178",
+      "ino": "3681327",
+      "mtime_ns": "1793700726721214756",
+      "path": "/home/wangly/.local/state/sirui/szse344-u7-20261103-01a1a062/publication/baseline-warm-r02/phases.jsonl.gz",
+      "purpose": "S3原字节可恢复压缩源已完整回读",
+      "sha256": "fa59fe8a26755281c7a0ce66c6b05dc244fe26fceb9bc2bb6875ea7448833c11",
+      "uid": 1007
+    },
+    {
+      "allocated": 28672,
+      "bytes": 27480,
+      "device": "2178",
+      "ino": "3681328",
+      "mtime_ns": "1793700726735215270",
+      "path": "/home/wangly/.local/state/sirui/szse344-u7-20261103-01a1a062/publication/baseline-warm-r02/stacks.txt.gz",
+      "purpose": "S3原字节可恢复压缩源已完整回读",
+      "sha256": "77657869db304bc728e378b570b0a6a1ba882b03e881fa59d5bf8de296d9d3bd",
+      "uid": 1007
+    },
+    {
+      "allocated": 1810432,
+      "bytes": 1809309,
+      "device": "2178",
+      "ino": "3681330",
+      "mtime_ns": "1793700727216232960",
+      "path": "/home/wangly/.local/state/sirui/szse344-u7-20261103-01a1a062/publication/retest/phases.jsonl.gz",
+      "purpose": "S3原字节可恢复压缩源已完整回读",
+      "sha256": "580f8e817d441a634168f0cba10cd0577dd67cd4580a2f40a0fd9b3d6ed1012b",
+      "uid": 1007
+    },
+    {
+      "allocated": 286720,
+      "bytes": 285545,
+      "device": "2178",
+      "ino": "3681331",
+      "mtime_ns": "1793700727345237704",
+      "path": "/home/wangly/.local/state/sirui/szse344-u7-20261103-01a1a062/publication/retest/stacks.txt.gz",
+      "purpose": "S3原字节可恢复压缩源已完整回读",
+      "sha256": "ff2813a769d0773f2b2b2a823aa05771e09d4a649e52fdb41b5e0992a47efc9e",
+      "uid": 1007
+    },
+    {
+      "allocated": 4096,
+      "bytes": 234,
+      "device": "2178",
+      "ino": "3681316",
+      "mtime_ns": "1793700733430461482",
+      "path": "/home/wangly/.local/state/sirui/szse344-u7-20261103-01a1a062/publishing/guard.log",
+      "purpose": "成功阶段标准输出到期；guard身份、资源及专用成本记录已保留",
+      "sha256": "d262976eb78eacd77ad77b2b584ce48470ab58527a78b2345bd80ace55853852",
+      "uid": 1007
+    },
+    {
+      "allocated": 4096,
+      "bytes": 384,
+      "device": "2178",
+      "ino": "3681310",
+      "mtime_ns": "1793700734685481223",
+      "path": "/home/wangly/.local/state/sirui/szse344-u7-20261103-01a1a062/publishing/supervisor.log",
+      "purpose": "成功阶段标准输出到期；guard身份、资源及专用成本记录已保留",
+      "sha256": "de531239b8a12abbe945406ffe6d80b58010a0e20346523844e62494270aedf2",
+      "uid": 1007
+    },
+    {
+      "allocated": 45056,
+      "bytes": 39128,
+      "device": "2178",
+      "ino": "3681237",
+      "mtime_ns": "1793698497772092942",
+      "path": "/home/wangly/.local/state/sirui/szse344-u7-20261103-01a1a062/retest/guard.log",
+      "purpose": "成功阶段标准输出到期；guard身份、资源及专用成本记录已保留",
+      "sha256": "8bb8e2c153f0e4eea8d3129edd4467e1b6ca8d03b46b9062f0690af83b5b10c2",
+      "uid": 1007
+    },
+    {
+      "allocated": 13996032,
+      "bytes": 13990000,
+      "device": "2178",
+      "ino": "3681240",
+      "mtime_ns": "1793698496587049359",
+      "path": "/home/wangly/.local/state/sirui/szse344-u7-20261103-01a1a062/retest/phases.jsonl",
+      "purpose": "S3原字节可恢复压缩源已完整回读",
+      "sha256": "c128aa7370f1d01e0876901eec3dfeb1de9e4ef4793354e219d8ffae03f984b3",
+      "uid": 1007
+    },
+    {
+      "allocated": 13815808,
+      "bytes": 13809162,
+      "device": "2178",
+      "ino": "3681241",
+      "mtime_ns": "1793698497799093935",
+      "path": "/home/wangly/.local/state/sirui/szse344-u7-20261103-01a1a062/retest/stacks.txt",
+      "purpose": "S3原字节可恢复压缩源已完整回读",
+      "sha256": "def298037d575515ecad54a9491736725c1e8f66358e9a03bcfbba1d672e3067",
+      "uid": 1007
+    },
+    {
+      "allocated": 45056,
+      "bytes": 39277,
+      "device": "2178",
+      "ino": "3681229",
+      "mtime_ns": "1793698501494880305",
+      "path": "/home/wangly/.local/state/sirui/szse344-u7-20261103-01a1a062/retest/supervisor.log",
+      "purpose": "成功阶段标准输出到期；guard身份、资源及专用成本记录已保留",
+      "sha256": "e3d215ae6422b85e48df1b6635a1050d664ab714249bea0ddd6e3e5c56b1fc33",
+      "uid": 1007
+    },
+    {
+      "allocated": 4096,
+      "bytes": 1223,
+      "device": "2178",
+      "ino": "3681214",
+      "mtime_ns": "1793694719599635887",
+      "path": "/home/wangly/.local/state/sirui/szse344-u7-20261103-01a1a062/verification/guard.log",
+      "purpose": "成功阶段标准输出到期；guard身份、资源及专用成本记录已保留",
+      "sha256": "83719bc468d69f50d305a860a0fe040ca65bc3ed8f168d32fda37122c60034d9",
+      "uid": 1007
+    },
+    {
+      "allocated": 4096,
+      "bytes": 1377,
+      "device": "2178",
+      "ino": "3681208",
+      "mtime_ns": "1793694737908746405",
+      "path": "/home/wangly/.local/state/sirui/szse344-u7-20261103-01a1a062/verification/supervisor.log",
+      "purpose": "成功阶段标准输出到期；guard身份、资源及专用成本记录已保留",
+      "sha256": "11f868047254946d3c36812385c326bc62017573b63dd7372fdf64f9566f7c28",
+      "uid": 1007
+    },
+    {
+      "allocated": 4096,
+      "bytes": 2048,
+      "device": "2178",
+      "ino": "3681288",
+      "mtime_ns": "1793700420448951872",
+      "path": "/home/wangly/.local/state/sirui/szse344-u7-20261103-01a1a062/verification-complete/guard.log",
+      "purpose": "成功阶段标准输出到期；guard身份、资源及专用成本记录已保留",
+      "sha256": "69b4ec8f773bf675de1f8683a4d1f67bda39d9b92910825df2f1690c46d32a49",
+      "uid": 1007
+    },
+    {
+      "allocated": 4096,
+      "bytes": 2211,
+      "device": "2178",
+      "ino": "3681282",
+      "mtime_ns": "1793700422893812597",
+      "path": "/home/wangly/.local/state/sirui/szse344-u7-20261103-01a1a062/verification-complete/supervisor.log",
+      "purpose": "成功阶段标准输出到期；guard身份、资源及专用成本记录已保留",
+      "sha256": "664d11050503cd7789711673b2593a57ec696d7dd70f2ca5a4192972ad24f2dd",
+      "uid": 1007
+    }
+  ],
+  "logical_bytes": 33488876,
+  "publication_sha256": "e20f385a6e0eb313fcad72541a26a21ee333811410005c149686bfe70aebd785",
+  "quota_before": "Disk quotas for user wangly (uid 1007): \n     Filesystem  blocks   quota   limit   grace   files   quota   limit   grace\n      /dev/sdi2 6622904  10000000 10000000           89978       0       0        \n",
+  "root": "/home/wangly/.local/state/sirui/szse344-u7-20261103-01a1a062"
+}

@@ -1,0 +1,3517 @@
+{
+  "schema": "szse344-b5b-revised-cost-v1",
+  "approved": false,
+  "input_hash": "b8e4e7e7aa8a2823f9d1732edc28b5626f6d4bb95af8988dde50459cd99aefd9",
+  "contract_hash": "860fdaf3bb6df39c88b655af9582834e502767246f60af865ae9ff8f7d6b5cc7",
+  "stopping": {
+    "completed": 30,
+    "censored": 0,
+    "unstarted": 0,
+    "completed_mean": 0.9143333333333333,
+    "completed_median": 1.0,
+    "completed_min": 0.46,
+    "completed_max": 1.0,
+    "lower_mean": 0.9143333333333333,
+    "upper_mean": 0.9143333333333333,
+    "point_fraction": 0.9143333333333333,
+    "point_censoring_policy": "unfinished_units_use_original_ceiling",
+    "source_scope": "30_structurally_stratified_method_horizon_units_fast_tree_five_folds"
+  },
+  "resources": {
+    "cpu_seconds": 48267.115808,
+    "effective_cores": 14.403921483772393,
+    "memory_events": {
+      "high": 0,
+      "low": 0,
+      "max": 0,
+      "oom": 0,
+      "oom_group_kill": 0,
+      "oom_kill": 0,
+      "sock_throttled": 0
+    },
+    "memory_peak_bytes": 72883716096,
+    "minute_count": 56,
+    "swap_bytes": 0,
+    "wall_seconds": 3350.970488306135
+  },
+  "model_rounds": 137150,
+  "model_rounds_per_second": 40.928441619707385,
+  "point": {
+    "schema": "szse344-b5-cost-proposal-v1",
+    "approved": false,
+    "input_hash": "b8e4e7e7aa8a2823f9d1732edc28b5626f6d4bb95af8988dde50459cd99aefd9",
+    "contract_hash": "860fdaf3bb6df39c88b655af9582834e502767246f60af865ae9ff8f7d6b5cc7",
+    "options": [
+      {
+        "id": "A",
+        "levers": [
+          "L1",
+          "L2",
+          "L3",
+          "L4"
+        ],
+        "first_stage_k": 1,
+        "first_stage_tree_ids": [
+          "t330-a128af1774384992"
+        ],
+        "first_stage_horizons": [
+          "morning",
+          "close"
+        ],
+        "first_stage_methods": 105,
+        "first_stage_folds": [
+          2,
+          5,
+          8,
+          11,
+          14
+        ],
+        "second_stage_regression_slots_per_horizon": 1,
+        "second_stage_ranking_slots_per_horizon": 0,
+        "second_stage_tree_ids": [
+          "t330-e1cfb132843d4f88",
+          "t330-dc057b40c7e058c1",
+          "t330-bb1868a2e27efe57",
+          "t330-0fbf3d0f8aa481b1",
+          "t330-712635238aaace68",
+          "t330-451e3977b938350b",
+          "t330-570cbc472b6cddaa",
+          "t330-60e593fd7aab0093",
+          "t330-bc7be7953bd62193",
+          "t330-7287401ca48f3cf3",
+          "t330-7c61e1e9b88698fd",
+          "t330-558e52d3020e739d"
+        ],
+        "second_stage_folds": [
+          0,
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7,
+          8,
+          9,
+          10,
+          11,
+          12,
+          13,
+          14
+        ],
+        "halving_progress": [
+          3.0,
+          6.0,
+          12.0,
+          20.0
+        ],
+        "halving_tree_counts": [
+          12,
+          6,
+          3,
+          2,
+          1
+        ],
+        "halving_rounds": {
+          "t330-e1cfb132843d4f88": [
+            300,
+            600,
+            1200,
+            2000
+          ],
+          "t330-dc057b40c7e058c1": [
+            102,
+            204,
+            408,
+            680
+          ],
+          "t330-bb1868a2e27efe57": [
+            60,
+            120,
+            240,
+            400
+          ],
+          "t330-0fbf3d0f8aa481b1": [
+            30,
+            60,
+            120,
+            200
+          ],
+          "t330-712635238aaace68": [
+            300,
+            600,
+            1200,
+            2000
+          ],
+          "t330-451e3977b938350b": [
+            102,
+            204,
+            408,
+            680
+          ],
+          "t330-570cbc472b6cddaa": [
+            60,
+            120,
+            240,
+            400
+          ],
+          "t330-60e593fd7aab0093": [
+            30,
+            60,
+            120,
+            200
+          ],
+          "t330-bc7be7953bd62193": [
+            300,
+            600,
+            1200,
+            2000
+          ],
+          "t330-7287401ca48f3cf3": [
+            102,
+            204,
+            408,
+            680
+          ],
+          "t330-7c61e1e9b88698fd": [
+            60,
+            120,
+            240,
+            400
+          ],
+          "t330-558e52d3020e739d": [
+            30,
+            60,
+            120,
+            200
+          ]
+        },
+        "first_stage_cpu_seconds": 373176.92149975605,
+        "second_stage_cpu_seconds": 86731.0822596612,
+        "first_stage_wall_hours": 7.196669052170215,
+        "second_stage_wall_hours": 1.6725977936975422,
+        "m10_policy": "refit_selected_method_tree_on_m10_with_original_m10_stopping",
+        "m10_refit_cpu_seconds": 48332.39037916662,
+        "m10_supplement_wall_hours": 0.932083947370752,
+        "reserve_hours": 1.0,
+        "total_wall_hours": 10.801350793238507,
+        "stress_hours": 60.60035631717378,
+        "under_twelve_hours": true,
+        "approved": false,
+        "max_regression_slots_per_horizon_in_twelve_hours": 1
+      },
+      {
+        "id": "B",
+        "levers": [
+          "L1",
+          "L2",
+          "L3",
+          "L4"
+        ],
+        "first_stage_k": 1,
+        "first_stage_tree_ids": [
+          "t330-a128af1774384992"
+        ],
+        "first_stage_horizons": [
+          "morning",
+          "close"
+        ],
+        "first_stage_methods": 105,
+        "first_stage_folds": [
+          2,
+          5,
+          8,
+          11,
+          14
+        ],
+        "second_stage_regression_slots_per_horizon": 1,
+        "second_stage_ranking_slots_per_horizon": 0,
+        "second_stage_tree_ids": [
+          "t330-e1cfb132843d4f88",
+          "t330-dc057b40c7e058c1",
+          "t330-bb1868a2e27efe57",
+          "t330-0fbf3d0f8aa481b1",
+          "t330-712635238aaace68",
+          "t330-451e3977b938350b",
+          "t330-570cbc472b6cddaa",
+          "t330-60e593fd7aab0093",
+          "t330-bc7be7953bd62193",
+          "t330-7287401ca48f3cf3",
+          "t330-7c61e1e9b88698fd",
+          "t330-558e52d3020e739d"
+        ],
+        "second_stage_folds": [
+          0,
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7,
+          8,
+          9,
+          10,
+          11,
+          12,
+          13,
+          14
+        ],
+        "halving_progress": [
+          5.0,
+          10.0,
+          15.0,
+          20.0
+        ],
+        "halving_tree_counts": [
+          12,
+          6,
+          3,
+          2,
+          1
+        ],
+        "halving_rounds": {
+          "t330-e1cfb132843d4f88": [
+            500,
+            1000,
+            1500,
+            2000
+          ],
+          "t330-dc057b40c7e058c1": [
+            170,
+            340,
+            510,
+            680
+          ],
+          "t330-bb1868a2e27efe57": [
+            100,
+            200,
+            300,
+            400
+          ],
+          "t330-0fbf3d0f8aa481b1": [
+            50,
+            100,
+            150,
+            200
+          ],
+          "t330-712635238aaace68": [
+            500,
+            1000,
+            1500,
+            2000
+          ],
+          "t330-451e3977b938350b": [
+            170,
+            340,
+            510,
+            680
+          ],
+          "t330-570cbc472b6cddaa": [
+            100,
+            200,
+            300,
+            400
+          ],
+          "t330-60e593fd7aab0093": [
+            50,
+            100,
+            150,
+            200
+          ],
+          "t330-bc7be7953bd62193": [
+            500,
+            1000,
+            1500,
+            2000
+          ],
+          "t330-7287401ca48f3cf3": [
+            170,
+            340,
+            510,
+            680
+          ],
+          "t330-7c61e1e9b88698fd": [
+            100,
+            200,
+            300,
+            400
+          ],
+          "t330-558e52d3020e739d": [
+            50,
+            100,
+            150,
+            200
+          ]
+        },
+        "first_stage_cpu_seconds": 373176.92149975605,
+        "second_stage_cpu_seconds": 100433.63389433817,
+        "first_stage_wall_hours": 7.196669052170215,
+        "second_stage_wall_hours": 1.936849743921931,
+        "m10_policy": "refit_selected_method_tree_on_m10_with_original_m10_stopping",
+        "m10_refit_cpu_seconds": 48332.39037916662,
+        "m10_supplement_wall_hours": 0.932083947370752,
+        "reserve_hours": 1.0,
+        "total_wall_hours": 11.065602743462899,
+        "stress_hours": 61.406312911394934,
+        "under_twelve_hours": true,
+        "approved": false,
+        "max_regression_slots_per_horizon_in_twelve_hours": 1
+      },
+      {
+        "id": "C",
+        "levers": [
+          "L1",
+          "L2",
+          "L3",
+          "L4"
+        ],
+        "first_stage_k": 1,
+        "first_stage_tree_ids": [
+          "t330-a128af1774384992"
+        ],
+        "first_stage_horizons": [
+          "morning",
+          "close"
+        ],
+        "first_stage_methods": 105,
+        "first_stage_folds": [
+          2,
+          5,
+          8,
+          11,
+          14
+        ],
+        "second_stage_regression_slots_per_horizon": 2,
+        "second_stage_ranking_slots_per_horizon": 0,
+        "second_stage_tree_ids": [
+          "t330-e1cfb132843d4f88",
+          "t330-dc057b40c7e058c1",
+          "t330-bb1868a2e27efe57",
+          "t330-0fbf3d0f8aa481b1",
+          "t330-712635238aaace68",
+          "t330-451e3977b938350b",
+          "t330-570cbc472b6cddaa",
+          "t330-60e593fd7aab0093",
+          "t330-bc7be7953bd62193",
+          "t330-7287401ca48f3cf3",
+          "t330-7c61e1e9b88698fd",
+          "t330-558e52d3020e739d"
+        ],
+        "second_stage_folds": [
+          0,
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7,
+          8,
+          9,
+          10,
+          11,
+          12,
+          13,
+          14
+        ],
+        "halving_progress": [
+          5.0,
+          10.0,
+          15.0,
+          20.0
+        ],
+        "halving_tree_counts": [
+          12,
+          6,
+          3,
+          2,
+          1
+        ],
+        "halving_rounds": {
+          "t330-e1cfb132843d4f88": [
+            500,
+            1000,
+            1500,
+            2000
+          ],
+          "t330-dc057b40c7e058c1": [
+            170,
+            340,
+            510,
+            680
+          ],
+          "t330-bb1868a2e27efe57": [
+            100,
+            200,
+            300,
+            400
+          ],
+          "t330-0fbf3d0f8aa481b1": [
+            50,
+            100,
+            150,
+            200
+          ],
+          "t330-712635238aaace68": [
+            500,
+            1000,
+            1500,
+            2000
+          ],
+          "t330-451e3977b938350b": [
+            170,
+            340,
+            510,
+            680
+          ],
+          "t330-570cbc472b6cddaa": [
+            100,
+            200,
+            300,
+            400
+          ],
+          "t330-60e593fd7aab0093": [
+            50,
+            100,
+            150,
+            200
+          ],
+          "t330-bc7be7953bd62193": [
+            500,
+            1000,
+            1500,
+            2000
+          ],
+          "t330-7287401ca48f3cf3": [
+            170,
+            340,
+            510,
+            680
+          ],
+          "t330-7c61e1e9b88698fd": [
+            100,
+            200,
+            300,
+            400
+          ],
+          "t330-558e52d3020e739d": [
+            50,
+            100,
+            150,
+            200
+          ]
+        },
+        "first_stage_cpu_seconds": 373176.92149975605,
+        "second_stage_cpu_seconds": 200867.26778867634,
+        "first_stage_wall_hours": 7.196669052170215,
+        "second_stage_wall_hours": 3.873699487843862,
+        "m10_policy": "refit_selected_method_tree_on_m10_with_original_m10_stopping",
+        "m10_refit_cpu_seconds": 96664.78075833325,
+        "m10_supplement_wall_hours": 1.864167894741504,
+        "reserve_hours": 1.0,
+        "total_wall_hours": 13.934536434755579,
+        "stress_hours": 95.89756182975124,
+        "under_twelve_hours": false,
+        "approved": false,
+        "max_regression_slots_per_horizon_in_twelve_hours": 1
+      }
+    ],
+    "counterfactuals": {
+      "m10_first_stage": {
+        "id": "m10_first_stage",
+        "levers": [
+          "L2",
+          "L3",
+          "L4"
+        ],
+        "first_stage_k": 1,
+        "first_stage_tree_ids": [
+          "t330-a128af1774384992"
+        ],
+        "first_stage_horizons": [
+          "morning",
+          "close",
+          "m10"
+        ],
+        "first_stage_methods": 105,
+        "first_stage_folds": [
+          2,
+          5,
+          8,
+          11,
+          14
+        ],
+        "second_stage_regression_slots_per_horizon": 2,
+        "second_stage_ranking_slots_per_horizon": 0,
+        "second_stage_tree_ids": [
+          "t330-e1cfb132843d4f88",
+          "t330-dc057b40c7e058c1",
+          "t330-bb1868a2e27efe57",
+          "t330-0fbf3d0f8aa481b1",
+          "t330-712635238aaace68",
+          "t330-451e3977b938350b",
+          "t330-570cbc472b6cddaa",
+          "t330-60e593fd7aab0093",
+          "t330-bc7be7953bd62193",
+          "t330-7287401ca48f3cf3",
+          "t330-7c61e1e9b88698fd",
+          "t330-558e52d3020e739d"
+        ],
+        "second_stage_folds": [
+          0,
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7,
+          8,
+          9,
+          10,
+          11,
+          12,
+          13,
+          14
+        ],
+        "halving_progress": [
+          5.0,
+          10.0,
+          15.0,
+          20.0
+        ],
+        "halving_tree_counts": [
+          12,
+          6,
+          3,
+          2,
+          1
+        ],
+        "halving_rounds": {
+          "t330-e1cfb132843d4f88": [
+            500,
+            1000,
+            1500,
+            2000
+          ],
+          "t330-dc057b40c7e058c1": [
+            170,
+            340,
+            510,
+            680
+          ],
+          "t330-bb1868a2e27efe57": [
+            100,
+            200,
+            300,
+            400
+          ],
+          "t330-0fbf3d0f8aa481b1": [
+            50,
+            100,
+            150,
+            200
+          ],
+          "t330-712635238aaace68": [
+            500,
+            1000,
+            1500,
+            2000
+          ],
+          "t330-451e3977b938350b": [
+            170,
+            340,
+            510,
+            680
+          ],
+          "t330-570cbc472b6cddaa": [
+            100,
+            200,
+            300,
+            400
+          ],
+          "t330-60e593fd7aab0093": [
+            50,
+            100,
+            150,
+            200
+          ],
+          "t330-bc7be7953bd62193": [
+            500,
+            1000,
+            1500,
+            2000
+          ],
+          "t330-7287401ca48f3cf3": [
+            170,
+            340,
+            510,
+            680
+          ],
+          "t330-7c61e1e9b88698fd": [
+            100,
+            200,
+            300,
+            400
+          ],
+          "t330-558e52d3020e739d": [
+            50,
+            100,
+            150,
+            200
+          ]
+        },
+        "first_stage_cpu_seconds": 562402.6218860726,
+        "second_stage_cpu_seconds": 200867.26778867634,
+        "first_stage_wall_hours": 10.845862406283695,
+        "second_stage_wall_hours": 3.873699487843862,
+        "m10_policy": "first_stage_search",
+        "m10_refit_cpu_seconds": 0,
+        "m10_supplement_wall_hours": 0.0,
+        "reserve_hours": 1.0,
+        "total_wall_hours": 15.719561894127557,
+        "stress_hours": 79.6941684483988,
+        "under_twelve_hours": false,
+        "approved": false
+      }
+    },
+    "effective_cores_input": 14.403921483772393,
+    "stop_fraction_input": 0.9143333333333333,
+    "first_stage_regression_cpu": {
+      "close": 171811.1316796871,
+      "morning": 201365.78982006898,
+      "m10": 189225.70038631652
+    },
+    "first_stage_ranking_cpu": {
+      "close": 166623.40292896124,
+      "morning": 194579.30097722122,
+      "m10": 183448.88739362953
+    },
+    "second_stage_r1_twelve": {
+      "cpu_seconds": 56052.24114282662,
+      "stages": [
+        {
+          "start": 0.0,
+          "end": 5.0,
+          "tree_count": 12,
+          "cpu_seconds": 12123.856045382716
+        },
+        {
+          "start": 5.0,
+          "end": 10.0,
+          "tree_count": 6,
+          "cpu_seconds": 6061.928022691358
+        },
+        {
+          "start": 10.0,
+          "end": 20.0,
+          "tree_count": 3,
+          "cpu_seconds": 6061.928022691358
+        },
+        {
+          "start": 20.0,
+          "end": null,
+          "tree_count": 2,
+          "cpu_seconds": 30107.594549785554
+        }
+      ]
+    },
+    "second_stage_r1_full54": {
+      "cpu_seconds": 216637.79384502652,
+      "stages": [
+        {
+          "start": 0.0,
+          "end": 5.0,
+          "tree_count": 54,
+          "cpu_seconds": 53100.304147863535
+        },
+        {
+          "start": 5.0,
+          "end": 10.0,
+          "tree_count": 27,
+          "cpu_seconds": 26550.152073931768
+        },
+        {
+          "start": 10.0,
+          "end": 20.0,
+          "tree_count": 14,
+          "cpu_seconds": 27533.491039632943
+        },
+        {
+          "start": 20.0,
+          "end": null,
+          "tree_count": 7,
+          "cpu_seconds": 100215.2504731063
+        }
+      ]
+    },
+    "full_fold_cost_correction": 1.129397060117044,
+    "horizon_cost_factors": {
+      "close": 1.0,
+      "morning": 1.1903483334317866,
+      "m10": 1.1030004117856105
+    },
+    "five_fold_cpu": 373176.92149975605,
+    "full_fold_cpu": 1172429.04099004,
+    "leave_one_tree_out": [
+      {
+        "tree_id": "t330-e1cfb132843d4f88",
+        "actual_cpu": 714.410328851241,
+        "predicted_cpu": 1698.6619397440356,
+        "relative_error": 1.3777118990922954
+      },
+      {
+        "tree_id": "t330-dc057b40c7e058c1",
+        "actual_cpu": 957.2659144596308,
+        "predicted_cpu": 429.60650822875294,
+        "relative_error": -0.5512150785487202
+      },
+      {
+        "tree_id": "t330-bb1868a2e27efe57",
+        "actual_cpu": 1225.7286577810526,
+        "predicted_cpu": 599.7060344412871,
+        "relative_error": -0.5107350793878473
+      },
+      {
+        "tree_id": "t330-0fbf3d0f8aa481b1",
+        "actual_cpu": 956.8264186045697,
+        "predicted_cpu": 705.6564410712663,
+        "relative_error": -0.2625031799389572
+      },
+      {
+        "tree_id": "t330-712635238aaace68",
+        "actual_cpu": 1102.9494567836864,
+        "predicted_cpu": 616.3837612771385,
+        "relative_error": -0.44114958533587134
+      },
+      {
+        "tree_id": "t330-451e3977b938350b",
+        "actual_cpu": 964.2057289914457,
+        "predicted_cpu": 925.9749502950034,
+        "relative_error": -0.03965002234163395
+      },
+      {
+        "tree_id": "t330-570cbc472b6cddaa",
+        "actual_cpu": 1067.6933689020661,
+        "predicted_cpu": 1114.813729681098,
+        "relative_error": 0.044132858882028
+      },
+      {
+        "tree_id": "t330-60e593fd7aab0093",
+        "actual_cpu": 1091.69097273698,
+        "predicted_cpu": 1918.9315027248654,
+        "relative_error": 0.757760713101721
+      },
+      {
+        "tree_id": "t330-bc7be7953bd62193",
+        "actual_cpu": 1123.0925633714955,
+        "predicted_cpu": 1487.570015878337,
+        "relative_error": 0.32453019848398723
+      },
+      {
+        "tree_id": "t330-7287401ca48f3cf3",
+        "actual_cpu": 983.8833973259518,
+        "predicted_cpu": 1344.6124940560205,
+        "relative_error": 0.36663805661369686
+      },
+      {
+        "tree_id": "t330-7c61e1e9b88698fd",
+        "actual_cpu": 1014.0238205661393,
+        "predicted_cpu": 1055.6752336912207,
+        "relative_error": 0.0410753793750398
+      },
+      {
+        "tree_id": "t330-558e52d3020e739d",
+        "actual_cpu": 850.9954557189524,
+        "predicted_cpu": 1394.8955127177865,
+        "relative_error": 0.6391339146920911
+      }
+    ],
+    "absolute_relative_error_median": 0.4038938209747841,
+    "absolute_relative_error_max": 1.3777118990922954,
+    "censored_cases": [
+      "reg-full-close",
+      "reg-five-close",
+      "reg-five-morning",
+      "reg-five-m10",
+      "rank-five-long20",
+      "rank-five-pair10",
+      "r2-five-weighted",
+      "r4-five-rolling",
+      "r5-five-weighted",
+      "stage2-tree-00",
+      "stage2-tree-01",
+      "stage2-tree-02",
+      "stage2-tree-03",
+      "stage2-tree-04",
+      "stage2-tree-05",
+      "stage2-tree-06",
+      "stage2-tree-07",
+      "stage2-tree-08",
+      "stage2-tree-09",
+      "stage2-tree-10",
+      "stage2-tree-11"
+    ],
+    "profiles": {
+      "reg-full-close": {
+        "fixed_cpu": 78.17339867400001,
+        "cpu_per_progress": 48.15766662059999,
+        "input_cpu": 44.063711686000005,
+        "initialization_cpu": 34.10965975800001,
+        "serialization_cpu": 2.723000000059983e-05,
+        "native_cpu_per_progress": 40.14198624,
+        "evaluation_cpu_per_progress": 8.015680380599992,
+        "observed_progress": 5.0,
+        "stop_progress": 91.43333333333334,
+        "ceiling_progress": 100.0,
+        "checkpoint_progress_step": 1.0,
+        "censored": true,
+        "fixed_cpu_basis": "measured_setup_advance_and_evaluation_cpu"
+      },
+      "reg-five-close": {
+        "fixed_cpu": 42.062152292,
+        "cpu_per_progress": 15.18349259638889,
+        "input_cpu": 32.040903875,
+        "initialization_cpu": 10.021229066999998,
+        "serialization_cpu": 1.9350000002305023e-05,
+        "native_cpu_per_progress": 12.320919285888888,
+        "evaluation_cpu_per_progress": 2.8625733105000015,
+        "observed_progress": 18.0,
+        "stop_progress": 91.43333333333334,
+        "ceiling_progress": 100.0,
+        "checkpoint_progress_step": 1.0,
+        "censored": true,
+        "fixed_cpu_basis": "measured_setup_advance_and_evaluation_cpu"
+      },
+      "reg-five-morning": {
+        "fixed_cpu": 174.11121292500002,
+        "cpu_per_progress": 16.351875228442367,
+        "input_cpu": 26.829661045999984,
+        "initialization_cpu": 147.23589037600001,
+        "serialization_cpu": 0.045661503000019366,
+        "native_cpu_per_progress": 13.331249319719625,
+        "evaluation_cpu_per_progress": 3.0206259087227414,
+        "observed_progress": 32.1,
+        "stop_progress": 91.43333333333334,
+        "ceiling_progress": 100.0,
+        "checkpoint_progress_step": 1.0,
+        "censored": true,
+        "fixed_cpu_basis": "measured_setup_advance_and_evaluation_cpu"
+      },
+      "reg-five-m10": {
+        "fixed_cpu": 170.90048827900003,
+        "cpu_per_progress": 15.352914544074071,
+        "input_cpu": 21.487447508000002,
+        "initialization_cpu": 149.413007201,
+        "serialization_cpu": 3.357000002779387e-05,
+        "native_cpu_per_progress": 12.322599700987654,
+        "evaluation_cpu_per_progress": 3.0303148430864164,
+        "observed_progress": 8.1,
+        "stop_progress": 91.43333333333334,
+        "ceiling_progress": 100.0,
+        "checkpoint_progress_step": 1.0,
+        "censored": true,
+        "fixed_cpu_basis": "measured_setup_advance_and_evaluation_cpu"
+      },
+      "rank-five-long20": {
+        "fixed_cpu": 164.327905779,
+        "cpu_per_progress": 87.41940255000002,
+        "input_cpu": 22.265592601999998,
+        "initialization_cpu": 142.062256598,
+        "serialization_cpu": 5.657899998823268e-05,
+        "native_cpu_per_progress": 85.30545829210526,
+        "evaluation_cpu_per_progress": 2.1139442578947563,
+        "observed_progress": 1.9000000000000001,
+        "stop_progress": 91.43333333333334,
+        "ceiling_progress": 100.0,
+        "checkpoint_progress_step": 1.0,
+        "censored": true,
+        "fixed_cpu_basis": "measured_setup_advance_and_evaluation_cpu"
+      },
+      "rank-five-pair10": {
+        "fixed_cpu": 162.433163819,
+        "cpu_per_progress": 109.657408921,
+        "input_cpu": 20.483400597000013,
+        "initialization_cpu": 141.94971657199997,
+        "serialization_cpu": 4.665000000159125e-05,
+        "native_cpu_per_progress": 107.07405011499999,
+        "evaluation_cpu_per_progress": 2.5833588059999975,
+        "observed_progress": 3.0,
+        "stop_progress": 91.43333333333334,
+        "ceiling_progress": 100.0,
+        "checkpoint_progress_step": 1.0,
+        "censored": true,
+        "fixed_cpu_basis": "measured_setup_advance_and_evaluation_cpu"
+      },
+      "r2-five-weighted": {
+        "fixed_cpu": 136.75346824499997,
+        "cpu_per_progress": 18.52605069053435,
+        "input_cpu": 21.512727086999973,
+        "initialization_cpu": 115.240719259,
+        "serialization_cpu": 2.1898999989389267e-05,
+        "native_cpu_per_progress": 15.520365093893128,
+        "evaluation_cpu_per_progress": 3.0056855966412224,
+        "observed_progress": 13.100000000000001,
+        "stop_progress": 91.43333333333334,
+        "ceiling_progress": 100.0,
+        "checkpoint_progress_step": 1.0,
+        "censored": true,
+        "fixed_cpu_basis": "measured_setup_advance_and_evaluation_cpu"
+      },
+      "r4-five-rolling": {
+        "fixed_cpu": 97.79672427199998,
+        "cpu_per_progress": 11.293501761944446,
+        "input_cpu": 24.772023575999995,
+        "initialization_cpu": 73.024678146,
+        "serialization_cpu": 2.2549999982857116e-05,
+        "native_cpu_per_progress": 6.650057869277778,
+        "evaluation_cpu_per_progress": 4.643443892666667,
+        "observed_progress": 18.0,
+        "stop_progress": 91.43333333333334,
+        "ceiling_progress": 100.0,
+        "checkpoint_progress_step": 1.0,
+        "censored": true,
+        "fixed_cpu_basis": "measured_setup_advance_and_evaluation_cpu"
+      },
+      "r5-five-weighted": {
+        "fixed_cpu": 59.23722074000002,
+        "cpu_per_progress": 18.305030272644625,
+        "input_cpu": 45.796920978,
+        "initialization_cpu": 13.440257322000003,
+        "serialization_cpu": 4.2440000015631085e-05,
+        "native_cpu_per_progress": 15.344407693057848,
+        "evaluation_cpu_per_progress": 2.9606225795867758,
+        "observed_progress": 12.100000000000001,
+        "stop_progress": 91.43333333333334,
+        "ceiling_progress": 100.0,
+        "checkpoint_progress_step": 1.0,
+        "censored": true,
+        "fixed_cpu_basis": "measured_setup_advance_and_evaluation_cpu"
+      },
+      "stage2-tree-00": {
+        "fixed_cpu": 62.39546411000001,
+        "cpu_per_progress": 61.92758588550001,
+        "input_cpu": 54.03954509500001,
+        "initialization_cpu": 8.355874574999998,
+        "serialization_cpu": 4.444000001058157e-05,
+        "native_cpu_per_progress": 60.276877403,
+        "evaluation_cpu_per_progress": 1.6507084825000078,
+        "observed_progress": 2.0,
+        "stop_progress": 91.43333333333334,
+        "ceiling_progress": 100.0,
+        "checkpoint_progress_step": 1.0,
+        "censored": true,
+        "fixed_cpu_basis": "measured_setup_advance_and_evaluation_cpu"
+      },
+      "stage2-tree-01": {
+        "fixed_cpu": 155.812601038,
+        "cpu_per_progress": 34.37627448452381,
+        "input_cpu": 27.45014834899999,
+        "initialization_cpu": 128.36241694,
+        "serialization_cpu": 3.5749000005580456e-05,
+        "native_cpu_per_progress": 32.74412457916667,
+        "evaluation_cpu_per_progress": 1.6321499053571387,
+        "observed_progress": 1.68,
+        "stop_progress": 109.72,
+        "ceiling_progress": 120.0,
+        "checkpoint_progress_step": 1.02,
+        "censored": true,
+        "fixed_cpu_basis": "measured_setup_advance_and_evaluation_cpu"
+      },
+      "stage2-tree-02": {
+        "fixed_cpu": 108.94463333700003,
+        "cpu_per_progress": 23.565121169090908,
+        "input_cpu": 23.557693650999994,
+        "initialization_cpu": 85.386899016,
+        "serialization_cpu": 4.067000003260546e-05,
+        "native_cpu_per_progress": 21.025604384999998,
+        "evaluation_cpu_per_progress": 2.5395167840909103,
+        "observed_progress": 6.6000000000000005,
+        "stop_progress": 91.43333333333334,
+        "ceiling_progress": 100.0,
+        "checkpoint_progress_step": 1.0,
+        "censored": true,
+        "fixed_cpu_basis": "measured_setup_advance_and_evaluation_cpu"
+      },
+      "stage2-tree-03": {
+        "fixed_cpu": 29.395863745999996,
+        "cpu_per_progress": 15.25500113159664,
+        "input_cpu": 23.743277301,
+        "initialization_cpu": 5.652530106000002,
+        "serialization_cpu": 5.63389999967967e-05,
+        "native_cpu_per_progress": 13.402944949999998,
+        "evaluation_cpu_per_progress": 1.8520561815966416,
+        "observed_progress": 11.9,
+        "stop_progress": 91.43333333333334,
+        "ceiling_progress": 100.0,
+        "checkpoint_progress_step": 1.0,
+        "censored": true,
+        "fixed_cpu_basis": "measured_setup_advance_and_evaluation_cpu"
+      },
+      "stage2-tree-04": {
+        "fixed_cpu": 24.279084508999997,
+        "cpu_per_progress": 106.00993255249999,
+        "input_cpu": 19.413452941,
+        "initialization_cpu": 4.865610717999999,
+        "serialization_cpu": 2.0849999998517887e-05,
+        "native_cpu_per_progress": 104.370358786,
+        "evaluation_cpu_per_progress": 1.6395737664999928,
+        "observed_progress": 2.0,
+        "stop_progress": 91.43333333333334,
+        "ceiling_progress": 100.0,
+        "checkpoint_progress_step": 1.0,
+        "censored": true,
+        "fixed_cpu_basis": "measured_setup_advance_and_evaluation_cpu"
+      },
+      "stage2-tree-05": {
+        "fixed_cpu": 28.84408480100001,
+        "cpu_per_progress": 19.719680767529667,
+        "input_cpu": 22.936128708,
+        "initialization_cpu": 5.907908463,
+        "serialization_cpu": 4.763000001162254e-05,
+        "native_cpu_per_progress": 17.917926521143478,
+        "evaluation_cpu_per_progress": 1.8017542463861898,
+        "observed_progress": 9.27,
+        "stop_progress": 109.72,
+        "ceiling_progress": 120.0,
+        "checkpoint_progress_step": 1.02,
+        "censored": true,
+        "fixed_cpu_basis": "measured_setup_advance_and_evaluation_cpu"
+      },
+      "stage2-tree-06": {
+        "fixed_cpu": 25.81988400299998,
+        "cpu_per_progress": 20.95052630474227,
+        "input_cpu": 18.789510122999996,
+        "initialization_cpu": 7.03033474,
+        "serialization_cpu": 3.913999998417239e-05,
+        "native_cpu_per_progress": 19.211600447010305,
+        "evaluation_cpu_per_progress": 1.7389258577319615,
+        "observed_progress": 9.700000000000001,
+        "stop_progress": 91.43333333333334,
+        "ceiling_progress": 100.0,
+        "checkpoint_progress_step": 1.0,
+        "censored": true,
+        "fixed_cpu_basis": "measured_setup_advance_and_evaluation_cpu"
+      },
+      "stage2-tree-07": {
+        "fixed_cpu": 26.66705846599999,
+        "cpu_per_progress": 8.382873035000001,
+        "input_cpu": 20.992817504,
+        "initialization_cpu": 5.674209301999998,
+        "serialization_cpu": 3.1659999990552024e-05,
+        "native_cpu_per_progress": 6.538318446959998,
+        "evaluation_cpu_per_progress": 1.8445545880400027,
+        "observed_progress": 25.0,
+        "stop_progress": 91.43333333333334,
+        "ceiling_progress": 100.0,
+        "checkpoint_progress_step": 1.0,
+        "censored": true,
+        "fixed_cpu_basis": "measured_setup_advance_and_evaluation_cpu"
+      },
+      "stage2-tree-08": {
+        "fixed_cpu": 28.290297402,
+        "cpu_per_progress": 134.76421314339623,
+        "input_cpu": 22.21773401,
+        "initialization_cpu": 6.072529101999997,
+        "serialization_cpu": 3.4290000002101806e-05,
+        "native_cpu_per_progress": 132.91386278050314,
+        "evaluation_cpu_per_progress": 1.8503503628930913,
+        "observed_progress": 1.59,
+        "stop_progress": 91.43333333333334,
+        "ceiling_progress": 100.0,
+        "checkpoint_progress_step": 1.0,
+        "censored": true,
+        "fixed_cpu_basis": "measured_setup_advance_and_evaluation_cpu"
+      },
+      "stage2-tree-09": {
+        "fixed_cpu": 29.570110457999984,
+        "cpu_per_progress": 36.42601494392157,
+        "input_cpu": 22.843430355000002,
+        "initialization_cpu": 6.726656372999999,
+        "serialization_cpu": 2.372999998101477e-05,
+        "native_cpu_per_progress": 34.65180647196079,
+        "evaluation_cpu_per_progress": 1.774208471960784,
+        "observed_progress": 5.1,
+        "stop_progress": 109.72,
+        "ceiling_progress": 120.0,
+        "checkpoint_progress_step": 1.02,
+        "censored": true,
+        "fixed_cpu_basis": "measured_setup_advance_and_evaluation_cpu"
+      },
+      "stage2-tree-10": {
+        "fixed_cpu": 26.95678806300002,
+        "cpu_per_progress": 11.407936475411763,
+        "input_cpu": 21.611049432999998,
+        "initialization_cpu": 5.3457165,
+        "serialization_cpu": 2.2130000019160434e-05,
+        "native_cpu_per_progress": 9.510275216882354,
+        "evaluation_cpu_per_progress": 1.8976612585294088,
+        "observed_progress": 17.0,
+        "stop_progress": 91.43333333333334,
+        "ceiling_progress": 100.0,
+        "checkpoint_progress_step": 1.0,
+        "censored": true,
+        "fixed_cpu_basis": "measured_setup_advance_and_evaluation_cpu"
+      },
+      "stage2-tree-11": {
+        "fixed_cpu": 45.67337388499999,
+        "cpu_per_progress": 11.07811861468085,
+        "input_cpu": 38.812498747999996,
+        "initialization_cpu": 6.860841378,
+        "serialization_cpu": 3.375899999014109e-05,
+        "native_cpu_per_progress": 9.29525148248227,
+        "evaluation_cpu_per_progress": 1.7828671321985803,
+        "observed_progress": 14.100000000000001,
+        "stop_progress": 91.43333333333334,
+        "ceiling_progress": 100.0,
+        "checkpoint_progress_step": 1.0,
+        "censored": true,
+        "fixed_cpu_basis": "measured_setup_advance_and_evaluation_cpu"
+      }
+    },
+    "assumptions": [
+      "点估计按输入的全流程平均14.403921个有效核；B6完整阶段切换与尾部排空尚未验收",
+      "CPU按实测公共准备、模型初始化、原生推进、检查点评价与调度分解；旧样本缺少分项时用墙钟代理，并在profiles中标明",
+      "公共读入按单元保留，训练初始化与原生推进按纳入训练行数缩放，评价按验证股票日缩放，序列化按折数缩放；各轮成本随累计学习率进度线性外推",
+      "轮数输入为B5b实测停止比例0.91433333；迁移至第二段不同树、15折及10分钟属于未覆盖假设，须另看原轮数上限情景",
+      "R3在R2和R4间插值；未测日期权重和半衰期复用同族成本；排序行数近似用有效标签数",
+      "第二段点估计假设入选方法成本等于105种回归平均，树幸存者成本均匀；压力情景使用最重方法和最慢树、轮数上限及4个有效核",
+      "减半位置按累计学习率进度登记，并逐树向上对齐原M10检查点；halving_rounds给出固定实际轮次",
+      "收盘以外的第二段树成本按第一段实测周期比例外推；完整54树的42个未测树采用最近参数插值",
+      "预留1小时由45分钟交易冻结及15分钟筛选、发布、恢复组成；这是预算预留，未当作完整实测",
+      "10分钟补算对来源周期末端幸存的方法和树重新拟合，沿用原M10检查点与停止规则；10分钟指标不参与方法或树的筛选",
+      "10分钟重新拟合按正式10分钟训练成本和停止进度相对收盘的比例外推，截到原轮数上限；未计来源配置重复时的去重收益",
+      "冷模型载入及预测另作恢复压力诊断，按原轮数上限/样本实际树数放大，不含持久模型下载，不代替10分钟重新拟合成本",
+      "留一树误差是有限样本诊断，不是置信区间或确定上界；方案尚未获用户批准"
+    ]
+  },
+  "censoring_lower_scenario": {
+    "schema": "szse344-b5-cost-proposal-v1",
+    "approved": false,
+    "input_hash": "b8e4e7e7aa8a2823f9d1732edc28b5626f6d4bb95af8988dde50459cd99aefd9",
+    "contract_hash": "860fdaf3bb6df39c88b655af9582834e502767246f60af865ae9ff8f7d6b5cc7",
+    "options": [
+      {
+        "id": "A",
+        "levers": [
+          "L1",
+          "L2",
+          "L3",
+          "L4"
+        ],
+        "first_stage_k": 1,
+        "first_stage_tree_ids": [
+          "t330-a128af1774384992"
+        ],
+        "first_stage_horizons": [
+          "morning",
+          "close"
+        ],
+        "first_stage_methods": 105,
+        "first_stage_folds": [
+          2,
+          5,
+          8,
+          11,
+          14
+        ],
+        "second_stage_regression_slots_per_horizon": 1,
+        "second_stage_ranking_slots_per_horizon": 0,
+        "second_stage_tree_ids": [
+          "t330-e1cfb132843d4f88",
+          "t330-dc057b40c7e058c1",
+          "t330-bb1868a2e27efe57",
+          "t330-0fbf3d0f8aa481b1",
+          "t330-712635238aaace68",
+          "t330-451e3977b938350b",
+          "t330-570cbc472b6cddaa",
+          "t330-60e593fd7aab0093",
+          "t330-bc7be7953bd62193",
+          "t330-7287401ca48f3cf3",
+          "t330-7c61e1e9b88698fd",
+          "t330-558e52d3020e739d"
+        ],
+        "second_stage_folds": [
+          0,
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7,
+          8,
+          9,
+          10,
+          11,
+          12,
+          13,
+          14
+        ],
+        "halving_progress": [
+          3.0,
+          6.0,
+          12.0,
+          20.0
+        ],
+        "halving_tree_counts": [
+          12,
+          6,
+          3,
+          2,
+          1
+        ],
+        "halving_rounds": {
+          "t330-e1cfb132843d4f88": [
+            300,
+            600,
+            1200,
+            2000
+          ],
+          "t330-dc057b40c7e058c1": [
+            102,
+            204,
+            408,
+            680
+          ],
+          "t330-bb1868a2e27efe57": [
+            60,
+            120,
+            240,
+            400
+          ],
+          "t330-0fbf3d0f8aa481b1": [
+            30,
+            60,
+            120,
+            200
+          ],
+          "t330-712635238aaace68": [
+            300,
+            600,
+            1200,
+            2000
+          ],
+          "t330-451e3977b938350b": [
+            102,
+            204,
+            408,
+            680
+          ],
+          "t330-570cbc472b6cddaa": [
+            60,
+            120,
+            240,
+            400
+          ],
+          "t330-60e593fd7aab0093": [
+            30,
+            60,
+            120,
+            200
+          ],
+          "t330-bc7be7953bd62193": [
+            300,
+            600,
+            1200,
+            2000
+          ],
+          "t330-7287401ca48f3cf3": [
+            102,
+            204,
+            408,
+            680
+          ],
+          "t330-7c61e1e9b88698fd": [
+            60,
+            120,
+            240,
+            400
+          ],
+          "t330-558e52d3020e739d": [
+            30,
+            60,
+            120,
+            200
+          ]
+        },
+        "first_stage_cpu_seconds": 373176.92149975605,
+        "second_stage_cpu_seconds": 86731.0822596612,
+        "first_stage_wall_hours": 7.196669052170215,
+        "second_stage_wall_hours": 1.6725977936975422,
+        "m10_policy": "refit_selected_method_tree_on_m10_with_original_m10_stopping",
+        "m10_refit_cpu_seconds": 48332.39037916662,
+        "m10_supplement_wall_hours": 0.932083947370752,
+        "reserve_hours": 1.0,
+        "total_wall_hours": 10.801350793238507,
+        "stress_hours": 60.60035631717378,
+        "under_twelve_hours": true,
+        "approved": false,
+        "max_regression_slots_per_horizon_in_twelve_hours": 1
+      },
+      {
+        "id": "B",
+        "levers": [
+          "L1",
+          "L2",
+          "L3",
+          "L4"
+        ],
+        "first_stage_k": 1,
+        "first_stage_tree_ids": [
+          "t330-a128af1774384992"
+        ],
+        "first_stage_horizons": [
+          "morning",
+          "close"
+        ],
+        "first_stage_methods": 105,
+        "first_stage_folds": [
+          2,
+          5,
+          8,
+          11,
+          14
+        ],
+        "second_stage_regression_slots_per_horizon": 1,
+        "second_stage_ranking_slots_per_horizon": 0,
+        "second_stage_tree_ids": [
+          "t330-e1cfb132843d4f88",
+          "t330-dc057b40c7e058c1",
+          "t330-bb1868a2e27efe57",
+          "t330-0fbf3d0f8aa481b1",
+          "t330-712635238aaace68",
+          "t330-451e3977b938350b",
+          "t330-570cbc472b6cddaa",
+          "t330-60e593fd7aab0093",
+          "t330-bc7be7953bd62193",
+          "t330-7287401ca48f3cf3",
+          "t330-7c61e1e9b88698fd",
+          "t330-558e52d3020e739d"
+        ],
+        "second_stage_folds": [
+          0,
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7,
+          8,
+          9,
+          10,
+          11,
+          12,
+          13,
+          14
+        ],
+        "halving_progress": [
+          5.0,
+          10.0,
+          15.0,
+          20.0
+        ],
+        "halving_tree_counts": [
+          12,
+          6,
+          3,
+          2,
+          1
+        ],
+        "halving_rounds": {
+          "t330-e1cfb132843d4f88": [
+            500,
+            1000,
+            1500,
+            2000
+          ],
+          "t330-dc057b40c7e058c1": [
+            170,
+            340,
+            510,
+            680
+          ],
+          "t330-bb1868a2e27efe57": [
+            100,
+            200,
+            300,
+            400
+          ],
+          "t330-0fbf3d0f8aa481b1": [
+            50,
+            100,
+            150,
+            200
+          ],
+          "t330-712635238aaace68": [
+            500,
+            1000,
+            1500,
+            2000
+          ],
+          "t330-451e3977b938350b": [
+            170,
+            340,
+            510,
+            680
+          ],
+          "t330-570cbc472b6cddaa": [
+            100,
+            200,
+            300,
+            400
+          ],
+          "t330-60e593fd7aab0093": [
+            50,
+            100,
+            150,
+            200
+          ],
+          "t330-bc7be7953bd62193": [
+            500,
+            1000,
+            1500,
+            2000
+          ],
+          "t330-7287401ca48f3cf3": [
+            170,
+            340,
+            510,
+            680
+          ],
+          "t330-7c61e1e9b88698fd": [
+            100,
+            200,
+            300,
+            400
+          ],
+          "t330-558e52d3020e739d": [
+            50,
+            100,
+            150,
+            200
+          ]
+        },
+        "first_stage_cpu_seconds": 373176.92149975605,
+        "second_stage_cpu_seconds": 100433.63389433817,
+        "first_stage_wall_hours": 7.196669052170215,
+        "second_stage_wall_hours": 1.936849743921931,
+        "m10_policy": "refit_selected_method_tree_on_m10_with_original_m10_stopping",
+        "m10_refit_cpu_seconds": 48332.39037916662,
+        "m10_supplement_wall_hours": 0.932083947370752,
+        "reserve_hours": 1.0,
+        "total_wall_hours": 11.065602743462899,
+        "stress_hours": 61.406312911394934,
+        "under_twelve_hours": true,
+        "approved": false,
+        "max_regression_slots_per_horizon_in_twelve_hours": 1
+      },
+      {
+        "id": "C",
+        "levers": [
+          "L1",
+          "L2",
+          "L3",
+          "L4"
+        ],
+        "first_stage_k": 1,
+        "first_stage_tree_ids": [
+          "t330-a128af1774384992"
+        ],
+        "first_stage_horizons": [
+          "morning",
+          "close"
+        ],
+        "first_stage_methods": 105,
+        "first_stage_folds": [
+          2,
+          5,
+          8,
+          11,
+          14
+        ],
+        "second_stage_regression_slots_per_horizon": 2,
+        "second_stage_ranking_slots_per_horizon": 0,
+        "second_stage_tree_ids": [
+          "t330-e1cfb132843d4f88",
+          "t330-dc057b40c7e058c1",
+          "t330-bb1868a2e27efe57",
+          "t330-0fbf3d0f8aa481b1",
+          "t330-712635238aaace68",
+          "t330-451e3977b938350b",
+          "t330-570cbc472b6cddaa",
+          "t330-60e593fd7aab0093",
+          "t330-bc7be7953bd62193",
+          "t330-7287401ca48f3cf3",
+          "t330-7c61e1e9b88698fd",
+          "t330-558e52d3020e739d"
+        ],
+        "second_stage_folds": [
+          0,
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7,
+          8,
+          9,
+          10,
+          11,
+          12,
+          13,
+          14
+        ],
+        "halving_progress": [
+          5.0,
+          10.0,
+          15.0,
+          20.0
+        ],
+        "halving_tree_counts": [
+          12,
+          6,
+          3,
+          2,
+          1
+        ],
+        "halving_rounds": {
+          "t330-e1cfb132843d4f88": [
+            500,
+            1000,
+            1500,
+            2000
+          ],
+          "t330-dc057b40c7e058c1": [
+            170,
+            340,
+            510,
+            680
+          ],
+          "t330-bb1868a2e27efe57": [
+            100,
+            200,
+            300,
+            400
+          ],
+          "t330-0fbf3d0f8aa481b1": [
+            50,
+            100,
+            150,
+            200
+          ],
+          "t330-712635238aaace68": [
+            500,
+            1000,
+            1500,
+            2000
+          ],
+          "t330-451e3977b938350b": [
+            170,
+            340,
+            510,
+            680
+          ],
+          "t330-570cbc472b6cddaa": [
+            100,
+            200,
+            300,
+            400
+          ],
+          "t330-60e593fd7aab0093": [
+            50,
+            100,
+            150,
+            200
+          ],
+          "t330-bc7be7953bd62193": [
+            500,
+            1000,
+            1500,
+            2000
+          ],
+          "t330-7287401ca48f3cf3": [
+            170,
+            340,
+            510,
+            680
+          ],
+          "t330-7c61e1e9b88698fd": [
+            100,
+            200,
+            300,
+            400
+          ],
+          "t330-558e52d3020e739d": [
+            50,
+            100,
+            150,
+            200
+          ]
+        },
+        "first_stage_cpu_seconds": 373176.92149975605,
+        "second_stage_cpu_seconds": 200867.26778867634,
+        "first_stage_wall_hours": 7.196669052170215,
+        "second_stage_wall_hours": 3.873699487843862,
+        "m10_policy": "refit_selected_method_tree_on_m10_with_original_m10_stopping",
+        "m10_refit_cpu_seconds": 96664.78075833325,
+        "m10_supplement_wall_hours": 1.864167894741504,
+        "reserve_hours": 1.0,
+        "total_wall_hours": 13.934536434755579,
+        "stress_hours": 95.89756182975124,
+        "under_twelve_hours": false,
+        "approved": false,
+        "max_regression_slots_per_horizon_in_twelve_hours": 1
+      }
+    ],
+    "counterfactuals": {
+      "m10_first_stage": {
+        "id": "m10_first_stage",
+        "levers": [
+          "L2",
+          "L3",
+          "L4"
+        ],
+        "first_stage_k": 1,
+        "first_stage_tree_ids": [
+          "t330-a128af1774384992"
+        ],
+        "first_stage_horizons": [
+          "morning",
+          "close",
+          "m10"
+        ],
+        "first_stage_methods": 105,
+        "first_stage_folds": [
+          2,
+          5,
+          8,
+          11,
+          14
+        ],
+        "second_stage_regression_slots_per_horizon": 2,
+        "second_stage_ranking_slots_per_horizon": 0,
+        "second_stage_tree_ids": [
+          "t330-e1cfb132843d4f88",
+          "t330-dc057b40c7e058c1",
+          "t330-bb1868a2e27efe57",
+          "t330-0fbf3d0f8aa481b1",
+          "t330-712635238aaace68",
+          "t330-451e3977b938350b",
+          "t330-570cbc472b6cddaa",
+          "t330-60e593fd7aab0093",
+          "t330-bc7be7953bd62193",
+          "t330-7287401ca48f3cf3",
+          "t330-7c61e1e9b88698fd",
+          "t330-558e52d3020e739d"
+        ],
+        "second_stage_folds": [
+          0,
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7,
+          8,
+          9,
+          10,
+          11,
+          12,
+          13,
+          14
+        ],
+        "halving_progress": [
+          5.0,
+          10.0,
+          15.0,
+          20.0
+        ],
+        "halving_tree_counts": [
+          12,
+          6,
+          3,
+          2,
+          1
+        ],
+        "halving_rounds": {
+          "t330-e1cfb132843d4f88": [
+            500,
+            1000,
+            1500,
+            2000
+          ],
+          "t330-dc057b40c7e058c1": [
+            170,
+            340,
+            510,
+            680
+          ],
+          "t330-bb1868a2e27efe57": [
+            100,
+            200,
+            300,
+            400
+          ],
+          "t330-0fbf3d0f8aa481b1": [
+            50,
+            100,
+            150,
+            200
+          ],
+          "t330-712635238aaace68": [
+            500,
+            1000,
+            1500,
+            2000
+          ],
+          "t330-451e3977b938350b": [
+            170,
+            340,
+            510,
+            680
+          ],
+          "t330-570cbc472b6cddaa": [
+            100,
+            200,
+            300,
+            400
+          ],
+          "t330-60e593fd7aab0093": [
+            50,
+            100,
+            150,
+            200
+          ],
+          "t330-bc7be7953bd62193": [
+            500,
+            1000,
+            1500,
+            2000
+          ],
+          "t330-7287401ca48f3cf3": [
+            170,
+            340,
+            510,
+            680
+          ],
+          "t330-7c61e1e9b88698fd": [
+            100,
+            200,
+            300,
+            400
+          ],
+          "t330-558e52d3020e739d": [
+            50,
+            100,
+            150,
+            200
+          ]
+        },
+        "first_stage_cpu_seconds": 562402.6218860726,
+        "second_stage_cpu_seconds": 200867.26778867634,
+        "first_stage_wall_hours": 10.845862406283695,
+        "second_stage_wall_hours": 3.873699487843862,
+        "m10_policy": "first_stage_search",
+        "m10_refit_cpu_seconds": 0,
+        "m10_supplement_wall_hours": 0.0,
+        "reserve_hours": 1.0,
+        "total_wall_hours": 15.719561894127557,
+        "stress_hours": 79.6941684483988,
+        "under_twelve_hours": false,
+        "approved": false
+      }
+    },
+    "effective_cores_input": 14.403921483772393,
+    "stop_fraction_input": 0.9143333333333333,
+    "first_stage_regression_cpu": {
+      "close": 171811.1316796871,
+      "morning": 201365.78982006898,
+      "m10": 189225.70038631652
+    },
+    "first_stage_ranking_cpu": {
+      "close": 166623.40292896124,
+      "morning": 194579.30097722122,
+      "m10": 183448.88739362953
+    },
+    "second_stage_r1_twelve": {
+      "cpu_seconds": 56052.24114282662,
+      "stages": [
+        {
+          "start": 0.0,
+          "end": 5.0,
+          "tree_count": 12,
+          "cpu_seconds": 12123.856045382716
+        },
+        {
+          "start": 5.0,
+          "end": 10.0,
+          "tree_count": 6,
+          "cpu_seconds": 6061.928022691358
+        },
+        {
+          "start": 10.0,
+          "end": 20.0,
+          "tree_count": 3,
+          "cpu_seconds": 6061.928022691358
+        },
+        {
+          "start": 20.0,
+          "end": null,
+          "tree_count": 2,
+          "cpu_seconds": 30107.594549785554
+        }
+      ]
+    },
+    "second_stage_r1_full54": {
+      "cpu_seconds": 216637.79384502652,
+      "stages": [
+        {
+          "start": 0.0,
+          "end": 5.0,
+          "tree_count": 54,
+          "cpu_seconds": 53100.304147863535
+        },
+        {
+          "start": 5.0,
+          "end": 10.0,
+          "tree_count": 27,
+          "cpu_seconds": 26550.152073931768
+        },
+        {
+          "start": 10.0,
+          "end": 20.0,
+          "tree_count": 14,
+          "cpu_seconds": 27533.491039632943
+        },
+        {
+          "start": 20.0,
+          "end": null,
+          "tree_count": 7,
+          "cpu_seconds": 100215.2504731063
+        }
+      ]
+    },
+    "full_fold_cost_correction": 1.129397060117044,
+    "horizon_cost_factors": {
+      "close": 1.0,
+      "morning": 1.1903483334317866,
+      "m10": 1.1030004117856105
+    },
+    "five_fold_cpu": 373176.92149975605,
+    "full_fold_cpu": 1172429.04099004,
+    "leave_one_tree_out": [
+      {
+        "tree_id": "t330-e1cfb132843d4f88",
+        "actual_cpu": 714.410328851241,
+        "predicted_cpu": 1698.6619397440356,
+        "relative_error": 1.3777118990922954
+      },
+      {
+        "tree_id": "t330-dc057b40c7e058c1",
+        "actual_cpu": 957.2659144596308,
+        "predicted_cpu": 429.60650822875294,
+        "relative_error": -0.5512150785487202
+      },
+      {
+        "tree_id": "t330-bb1868a2e27efe57",
+        "actual_cpu": 1225.7286577810526,
+        "predicted_cpu": 599.7060344412871,
+        "relative_error": -0.5107350793878473
+      },
+      {
+        "tree_id": "t330-0fbf3d0f8aa481b1",
+        "actual_cpu": 956.8264186045697,
+        "predicted_cpu": 705.6564410712663,
+        "relative_error": -0.2625031799389572
+      },
+      {
+        "tree_id": "t330-712635238aaace68",
+        "actual_cpu": 1102.9494567836864,
+        "predicted_cpu": 616.3837612771385,
+        "relative_error": -0.44114958533587134
+      },
+      {
+        "tree_id": "t330-451e3977b938350b",
+        "actual_cpu": 964.2057289914457,
+        "predicted_cpu": 925.9749502950034,
+        "relative_error": -0.03965002234163395
+      },
+      {
+        "tree_id": "t330-570cbc472b6cddaa",
+        "actual_cpu": 1067.6933689020661,
+        "predicted_cpu": 1114.813729681098,
+        "relative_error": 0.044132858882028
+      },
+      {
+        "tree_id": "t330-60e593fd7aab0093",
+        "actual_cpu": 1091.69097273698,
+        "predicted_cpu": 1918.9315027248654,
+        "relative_error": 0.757760713101721
+      },
+      {
+        "tree_id": "t330-bc7be7953bd62193",
+        "actual_cpu": 1123.0925633714955,
+        "predicted_cpu": 1487.570015878337,
+        "relative_error": 0.32453019848398723
+      },
+      {
+        "tree_id": "t330-7287401ca48f3cf3",
+        "actual_cpu": 983.8833973259518,
+        "predicted_cpu": 1344.6124940560205,
+        "relative_error": 0.36663805661369686
+      },
+      {
+        "tree_id": "t330-7c61e1e9b88698fd",
+        "actual_cpu": 1014.0238205661393,
+        "predicted_cpu": 1055.6752336912207,
+        "relative_error": 0.0410753793750398
+      },
+      {
+        "tree_id": "t330-558e52d3020e739d",
+        "actual_cpu": 850.9954557189524,
+        "predicted_cpu": 1394.8955127177865,
+        "relative_error": 0.6391339146920911
+      }
+    ],
+    "absolute_relative_error_median": 0.4038938209747841,
+    "absolute_relative_error_max": 1.3777118990922954,
+    "censored_cases": [
+      "reg-full-close",
+      "reg-five-close",
+      "reg-five-morning",
+      "reg-five-m10",
+      "rank-five-long20",
+      "rank-five-pair10",
+      "r2-five-weighted",
+      "r4-five-rolling",
+      "r5-five-weighted",
+      "stage2-tree-00",
+      "stage2-tree-01",
+      "stage2-tree-02",
+      "stage2-tree-03",
+      "stage2-tree-04",
+      "stage2-tree-05",
+      "stage2-tree-06",
+      "stage2-tree-07",
+      "stage2-tree-08",
+      "stage2-tree-09",
+      "stage2-tree-10",
+      "stage2-tree-11"
+    ],
+    "profiles": {
+      "reg-full-close": {
+        "fixed_cpu": 78.17339867400001,
+        "cpu_per_progress": 48.15766662059999,
+        "input_cpu": 44.063711686000005,
+        "initialization_cpu": 34.10965975800001,
+        "serialization_cpu": 2.723000000059983e-05,
+        "native_cpu_per_progress": 40.14198624,
+        "evaluation_cpu_per_progress": 8.015680380599992,
+        "observed_progress": 5.0,
+        "stop_progress": 91.43333333333334,
+        "ceiling_progress": 100.0,
+        "checkpoint_progress_step": 1.0,
+        "censored": true,
+        "fixed_cpu_basis": "measured_setup_advance_and_evaluation_cpu"
+      },
+      "reg-five-close": {
+        "fixed_cpu": 42.062152292,
+        "cpu_per_progress": 15.18349259638889,
+        "input_cpu": 32.040903875,
+        "initialization_cpu": 10.021229066999998,
+        "serialization_cpu": 1.9350000002305023e-05,
+        "native_cpu_per_progress": 12.320919285888888,
+        "evaluation_cpu_per_progress": 2.8625733105000015,
+        "observed_progress": 18.0,
+        "stop_progress": 91.43333333333334,
+        "ceiling_progress": 100.0,
+        "checkpoint_progress_step": 1.0,
+        "censored": true,
+        "fixed_cpu_basis": "measured_setup_advance_and_evaluation_cpu"
+      },
+      "reg-five-morning": {
+        "fixed_cpu": 174.11121292500002,
+        "cpu_per_progress": 16.351875228442367,
+        "input_cpu": 26.829661045999984,
+        "initialization_cpu": 147.23589037600001,
+        "serialization_cpu": 0.045661503000019366,
+        "native_cpu_per_progress": 13.331249319719625,
+        "evaluation_cpu_per_progress": 3.0206259087227414,
+        "observed_progress": 32.1,
+        "stop_progress": 91.43333333333334,
+        "ceiling_progress": 100.0,
+        "checkpoint_progress_step": 1.0,
+        "censored": true,
+        "fixed_cpu_basis": "measured_setup_advance_and_evaluation_cpu"
+      },
+      "reg-five-m10": {
+        "fixed_cpu": 170.90048827900003,
+        "cpu_per_progress": 15.352914544074071,
+        "input_cpu": 21.487447508000002,
+        "initialization_cpu": 149.413007201,
+        "serialization_cpu": 3.357000002779387e-05,
+        "native_cpu_per_progress": 12.322599700987654,
+        "evaluation_cpu_per_progress": 3.0303148430864164,
+        "observed_progress": 8.1,
+        "stop_progress": 91.43333333333334,
+        "ceiling_progress": 100.0,
+        "checkpoint_progress_step": 1.0,
+        "censored": true,
+        "fixed_cpu_basis": "measured_setup_advance_and_evaluation_cpu"
+      },
+      "rank-five-long20": {
+        "fixed_cpu": 164.327905779,
+        "cpu_per_progress": 87.41940255000002,
+        "input_cpu": 22.265592601999998,
+        "initialization_cpu": 142.062256598,
+        "serialization_cpu": 5.657899998823268e-05,
+        "native_cpu_per_progress": 85.30545829210526,
+        "evaluation_cpu_per_progress": 2.1139442578947563,
+        "observed_progress": 1.9000000000000001,
+        "stop_progress": 91.43333333333334,
+        "ceiling_progress": 100.0,
+        "checkpoint_progress_step": 1.0,
+        "censored": true,
+        "fixed_cpu_basis": "measured_setup_advance_and_evaluation_cpu"
+      },
+      "rank-five-pair10": {
+        "fixed_cpu": 162.433163819,
+        "cpu_per_progress": 109.657408921,
+        "input_cpu": 20.483400597000013,
+        "initialization_cpu": 141.94971657199997,
+        "serialization_cpu": 4.665000000159125e-05,
+        "native_cpu_per_progress": 107.07405011499999,
+        "evaluation_cpu_per_progress": 2.5833588059999975,
+        "observed_progress": 3.0,
+        "stop_progress": 91.43333333333334,
+        "ceiling_progress": 100.0,
+        "checkpoint_progress_step": 1.0,
+        "censored": true,
+        "fixed_cpu_basis": "measured_setup_advance_and_evaluation_cpu"
+      },
+      "r2-five-weighted": {
+        "fixed_cpu": 136.75346824499997,
+        "cpu_per_progress": 18.52605069053435,
+        "input_cpu": 21.512727086999973,
+        "initialization_cpu": 115.240719259,
+        "serialization_cpu": 2.1898999989389267e-05,
+        "native_cpu_per_progress": 15.520365093893128,
+        "evaluation_cpu_per_progress": 3.0056855966412224,
+        "observed_progress": 13.100000000000001,
+        "stop_progress": 91.43333333333334,
+        "ceiling_progress": 100.0,
+        "checkpoint_progress_step": 1.0,
+        "censored": true,
+        "fixed_cpu_basis": "measured_setup_advance_and_evaluation_cpu"
+      },
+      "r4-five-rolling": {
+        "fixed_cpu": 97.79672427199998,
+        "cpu_per_progress": 11.293501761944446,
+        "input_cpu": 24.772023575999995,
+        "initialization_cpu": 73.024678146,
+        "serialization_cpu": 2.2549999982857116e-05,
+        "native_cpu_per_progress": 6.650057869277778,
+        "evaluation_cpu_per_progress": 4.643443892666667,
+        "observed_progress": 18.0,
+        "stop_progress": 91.43333333333334,
+        "ceiling_progress": 100.0,
+        "checkpoint_progress_step": 1.0,
+        "censored": true,
+        "fixed_cpu_basis": "measured_setup_advance_and_evaluation_cpu"
+      },
+      "r5-five-weighted": {
+        "fixed_cpu": 59.23722074000002,
+        "cpu_per_progress": 18.305030272644625,
+        "input_cpu": 45.796920978,
+        "initialization_cpu": 13.440257322000003,
+        "serialization_cpu": 4.2440000015631085e-05,
+        "native_cpu_per_progress": 15.344407693057848,
+        "evaluation_cpu_per_progress": 2.9606225795867758,
+        "observed_progress": 12.100000000000001,
+        "stop_progress": 91.43333333333334,
+        "ceiling_progress": 100.0,
+        "checkpoint_progress_step": 1.0,
+        "censored": true,
+        "fixed_cpu_basis": "measured_setup_advance_and_evaluation_cpu"
+      },
+      "stage2-tree-00": {
+        "fixed_cpu": 62.39546411000001,
+        "cpu_per_progress": 61.92758588550001,
+        "input_cpu": 54.03954509500001,
+        "initialization_cpu": 8.355874574999998,
+        "serialization_cpu": 4.444000001058157e-05,
+        "native_cpu_per_progress": 60.276877403,
+        "evaluation_cpu_per_progress": 1.6507084825000078,
+        "observed_progress": 2.0,
+        "stop_progress": 91.43333333333334,
+        "ceiling_progress": 100.0,
+        "checkpoint_progress_step": 1.0,
+        "censored": true,
+        "fixed_cpu_basis": "measured_setup_advance_and_evaluation_cpu"
+      },
+      "stage2-tree-01": {
+        "fixed_cpu": 155.812601038,
+        "cpu_per_progress": 34.37627448452381,
+        "input_cpu": 27.45014834899999,
+        "initialization_cpu": 128.36241694,
+        "serialization_cpu": 3.5749000005580456e-05,
+        "native_cpu_per_progress": 32.74412457916667,
+        "evaluation_cpu_per_progress": 1.6321499053571387,
+        "observed_progress": 1.68,
+        "stop_progress": 109.72,
+        "ceiling_progress": 120.0,
+        "checkpoint_progress_step": 1.02,
+        "censored": true,
+        "fixed_cpu_basis": "measured_setup_advance_and_evaluation_cpu"
+      },
+      "stage2-tree-02": {
+        "fixed_cpu": 108.94463333700003,
+        "cpu_per_progress": 23.565121169090908,
+        "input_cpu": 23.557693650999994,
+        "initialization_cpu": 85.386899016,
+        "serialization_cpu": 4.067000003260546e-05,
+        "native_cpu_per_progress": 21.025604384999998,
+        "evaluation_cpu_per_progress": 2.5395167840909103,
+        "observed_progress": 6.6000000000000005,
+        "stop_progress": 91.43333333333334,
+        "ceiling_progress": 100.0,
+        "checkpoint_progress_step": 1.0,
+        "censored": true,
+        "fixed_cpu_basis": "measured_setup_advance_and_evaluation_cpu"
+      },
+      "stage2-tree-03": {
+        "fixed_cpu": 29.395863745999996,
+        "cpu_per_progress": 15.25500113159664,
+        "input_cpu": 23.743277301,
+        "initialization_cpu": 5.652530106000002,
+        "serialization_cpu": 5.63389999967967e-05,
+        "native_cpu_per_progress": 13.402944949999998,
+        "evaluation_cpu_per_progress": 1.8520561815966416,
+        "observed_progress": 11.9,
+        "stop_progress": 91.43333333333334,
+        "ceiling_progress": 100.0,
+        "checkpoint_progress_step": 1.0,
+        "censored": true,
+        "fixed_cpu_basis": "measured_setup_advance_and_evaluation_cpu"
+      },
+      "stage2-tree-04": {
+        "fixed_cpu": 24.279084508999997,
+        "cpu_per_progress": 106.00993255249999,
+        "input_cpu": 19.413452941,
+        "initialization_cpu": 4.865610717999999,
+        "serialization_cpu": 2.0849999998517887e-05,
+        "native_cpu_per_progress": 104.370358786,
+        "evaluation_cpu_per_progress": 1.6395737664999928,
+        "observed_progress": 2.0,
+        "stop_progress": 91.43333333333334,
+        "ceiling_progress": 100.0,
+        "checkpoint_progress_step": 1.0,
+        "censored": true,
+        "fixed_cpu_basis": "measured_setup_advance_and_evaluation_cpu"
+      },
+      "stage2-tree-05": {
+        "fixed_cpu": 28.84408480100001,
+        "cpu_per_progress": 19.719680767529667,
+        "input_cpu": 22.936128708,
+        "initialization_cpu": 5.907908463,
+        "serialization_cpu": 4.763000001162254e-05,
+        "native_cpu_per_progress": 17.917926521143478,
+        "evaluation_cpu_per_progress": 1.8017542463861898,
+        "observed_progress": 9.27,
+        "stop_progress": 109.72,
+        "ceiling_progress": 120.0,
+        "checkpoint_progress_step": 1.02,
+        "censored": true,
+        "fixed_cpu_basis": "measured_setup_advance_and_evaluation_cpu"
+      },
+      "stage2-tree-06": {
+        "fixed_cpu": 25.81988400299998,
+        "cpu_per_progress": 20.95052630474227,
+        "input_cpu": 18.789510122999996,
+        "initialization_cpu": 7.03033474,
+        "serialization_cpu": 3.913999998417239e-05,
+        "native_cpu_per_progress": 19.211600447010305,
+        "evaluation_cpu_per_progress": 1.7389258577319615,
+        "observed_progress": 9.700000000000001,
+        "stop_progress": 91.43333333333334,
+        "ceiling_progress": 100.0,
+        "checkpoint_progress_step": 1.0,
+        "censored": true,
+        "fixed_cpu_basis": "measured_setup_advance_and_evaluation_cpu"
+      },
+      "stage2-tree-07": {
+        "fixed_cpu": 26.66705846599999,
+        "cpu_per_progress": 8.382873035000001,
+        "input_cpu": 20.992817504,
+        "initialization_cpu": 5.674209301999998,
+        "serialization_cpu": 3.1659999990552024e-05,
+        "native_cpu_per_progress": 6.538318446959998,
+        "evaluation_cpu_per_progress": 1.8445545880400027,
+        "observed_progress": 25.0,
+        "stop_progress": 91.43333333333334,
+        "ceiling_progress": 100.0,
+        "checkpoint_progress_step": 1.0,
+        "censored": true,
+        "fixed_cpu_basis": "measured_setup_advance_and_evaluation_cpu"
+      },
+      "stage2-tree-08": {
+        "fixed_cpu": 28.290297402,
+        "cpu_per_progress": 134.76421314339623,
+        "input_cpu": 22.21773401,
+        "initialization_cpu": 6.072529101999997,
+        "serialization_cpu": 3.4290000002101806e-05,
+        "native_cpu_per_progress": 132.91386278050314,
+        "evaluation_cpu_per_progress": 1.8503503628930913,
+        "observed_progress": 1.59,
+        "stop_progress": 91.43333333333334,
+        "ceiling_progress": 100.0,
+        "checkpoint_progress_step": 1.0,
+        "censored": true,
+        "fixed_cpu_basis": "measured_setup_advance_and_evaluation_cpu"
+      },
+      "stage2-tree-09": {
+        "fixed_cpu": 29.570110457999984,
+        "cpu_per_progress": 36.42601494392157,
+        "input_cpu": 22.843430355000002,
+        "initialization_cpu": 6.726656372999999,
+        "serialization_cpu": 2.372999998101477e-05,
+        "native_cpu_per_progress": 34.65180647196079,
+        "evaluation_cpu_per_progress": 1.774208471960784,
+        "observed_progress": 5.1,
+        "stop_progress": 109.72,
+        "ceiling_progress": 120.0,
+        "checkpoint_progress_step": 1.02,
+        "censored": true,
+        "fixed_cpu_basis": "measured_setup_advance_and_evaluation_cpu"
+      },
+      "stage2-tree-10": {
+        "fixed_cpu": 26.95678806300002,
+        "cpu_per_progress": 11.407936475411763,
+        "input_cpu": 21.611049432999998,
+        "initialization_cpu": 5.3457165,
+        "serialization_cpu": 2.2130000019160434e-05,
+        "native_cpu_per_progress": 9.510275216882354,
+        "evaluation_cpu_per_progress": 1.8976612585294088,
+        "observed_progress": 17.0,
+        "stop_progress": 91.43333333333334,
+        "ceiling_progress": 100.0,
+        "checkpoint_progress_step": 1.0,
+        "censored": true,
+        "fixed_cpu_basis": "measured_setup_advance_and_evaluation_cpu"
+      },
+      "stage2-tree-11": {
+        "fixed_cpu": 45.67337388499999,
+        "cpu_per_progress": 11.07811861468085,
+        "input_cpu": 38.812498747999996,
+        "initialization_cpu": 6.860841378,
+        "serialization_cpu": 3.375899999014109e-05,
+        "native_cpu_per_progress": 9.29525148248227,
+        "evaluation_cpu_per_progress": 1.7828671321985803,
+        "observed_progress": 14.100000000000001,
+        "stop_progress": 91.43333333333334,
+        "ceiling_progress": 100.0,
+        "checkpoint_progress_step": 1.0,
+        "censored": true,
+        "fixed_cpu_basis": "measured_setup_advance_and_evaluation_cpu"
+      }
+    },
+    "assumptions": [
+      "点估计按输入的全流程平均14.403921个有效核；B6完整阶段切换与尾部排空尚未验收",
+      "CPU按实测公共准备、模型初始化、原生推进、检查点评价与调度分解；旧样本缺少分项时用墙钟代理，并在profiles中标明",
+      "公共读入按单元保留，训练初始化与原生推进按纳入训练行数缩放，评价按验证股票日缩放，序列化按折数缩放；各轮成本随累计学习率进度线性外推",
+      "轮数输入为B5b实测停止比例0.91433333；迁移至第二段不同树、15折及10分钟属于未覆盖假设，须另看原轮数上限情景",
+      "R3在R2和R4间插值；未测日期权重和半衰期复用同族成本；排序行数近似用有效标签数",
+      "第二段点估计假设入选方法成本等于105种回归平均，树幸存者成本均匀；压力情景使用最重方法和最慢树、轮数上限及4个有效核",
+      "减半位置按累计学习率进度登记，并逐树向上对齐原M10检查点；halving_rounds给出固定实际轮次",
+      "收盘以外的第二段树成本按第一段实测周期比例外推；完整54树的42个未测树采用最近参数插值",
+      "预留1小时由45分钟交易冻结及15分钟筛选、发布、恢复组成；这是预算预留，未当作完整实测",
+      "10分钟补算对来源周期末端幸存的方法和树重新拟合，沿用原M10检查点与停止规则；10分钟指标不参与方法或树的筛选",
+      "10分钟重新拟合按正式10分钟训练成本和停止进度相对收盘的比例外推，截到原轮数上限；未计来源配置重复时的去重收益",
+      "冷模型载入及预测另作恢复压力诊断，按原轮数上限/样本实际树数放大，不含持久模型下载，不代替10分钟重新拟合成本",
+      "留一树误差是有限样本诊断，不是置信区间或确定上界；方案尚未获用户批准"
+    ]
+  },
+  "original_round_ceiling_scenario": {
+    "schema": "szse344-b5-cost-proposal-v1",
+    "approved": false,
+    "input_hash": "b8e4e7e7aa8a2823f9d1732edc28b5626f6d4bb95af8988dde50459cd99aefd9",
+    "contract_hash": "860fdaf3bb6df39c88b655af9582834e502767246f60af865ae9ff8f7d6b5cc7",
+    "options": [
+      {
+        "id": "A",
+        "levers": [
+          "L1",
+          "L2",
+          "L3",
+          "L4"
+        ],
+        "first_stage_k": 1,
+        "first_stage_tree_ids": [
+          "t330-a128af1774384992"
+        ],
+        "first_stage_horizons": [
+          "morning",
+          "close"
+        ],
+        "first_stage_methods": 105,
+        "first_stage_folds": [
+          2,
+          5,
+          8,
+          11,
+          14
+        ],
+        "second_stage_regression_slots_per_horizon": 1,
+        "second_stage_ranking_slots_per_horizon": 0,
+        "second_stage_tree_ids": [
+          "t330-e1cfb132843d4f88",
+          "t330-dc057b40c7e058c1",
+          "t330-bb1868a2e27efe57",
+          "t330-0fbf3d0f8aa481b1",
+          "t330-712635238aaace68",
+          "t330-451e3977b938350b",
+          "t330-570cbc472b6cddaa",
+          "t330-60e593fd7aab0093",
+          "t330-bc7be7953bd62193",
+          "t330-7287401ca48f3cf3",
+          "t330-7c61e1e9b88698fd",
+          "t330-558e52d3020e739d"
+        ],
+        "second_stage_folds": [
+          0,
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7,
+          8,
+          9,
+          10,
+          11,
+          12,
+          13,
+          14
+        ],
+        "halving_progress": [
+          3.0,
+          6.0,
+          12.0,
+          20.0
+        ],
+        "halving_tree_counts": [
+          12,
+          6,
+          3,
+          2,
+          1
+        ],
+        "halving_rounds": {
+          "t330-e1cfb132843d4f88": [
+            300,
+            600,
+            1200,
+            2000
+          ],
+          "t330-dc057b40c7e058c1": [
+            102,
+            204,
+            408,
+            680
+          ],
+          "t330-bb1868a2e27efe57": [
+            60,
+            120,
+            240,
+            400
+          ],
+          "t330-0fbf3d0f8aa481b1": [
+            30,
+            60,
+            120,
+            200
+          ],
+          "t330-712635238aaace68": [
+            300,
+            600,
+            1200,
+            2000
+          ],
+          "t330-451e3977b938350b": [
+            102,
+            204,
+            408,
+            680
+          ],
+          "t330-570cbc472b6cddaa": [
+            60,
+            120,
+            240,
+            400
+          ],
+          "t330-60e593fd7aab0093": [
+            30,
+            60,
+            120,
+            200
+          ],
+          "t330-bc7be7953bd62193": [
+            300,
+            600,
+            1200,
+            2000
+          ],
+          "t330-7287401ca48f3cf3": [
+            102,
+            204,
+            408,
+            680
+          ],
+          "t330-7c61e1e9b88698fd": [
+            60,
+            120,
+            240,
+            400
+          ],
+          "t330-558e52d3020e739d": [
+            30,
+            60,
+            120,
+            200
+          ]
+        },
+        "first_stage_cpu_seconds": 404380.06765855313,
+        "second_stage_cpu_seconds": 90609.28077574048,
+        "first_stage_wall_hours": 7.798417722449401,
+        "second_stage_wall_hours": 1.747388354503587,
+        "m10_policy": "refit_selected_method_tree_on_m10_with_original_m10_stopping",
+        "m10_refit_cpu_seconds": 52309.49769487115,
+        "m10_supplement_wall_hours": 1.0087819516874772,
+        "reserve_hours": 1.0,
+        "total_wall_hours": 11.554588028640467,
+        "stress_hours": 62.509775988521596,
+        "under_twelve_hours": true,
+        "approved": false,
+        "max_regression_slots_per_horizon_in_twelve_hours": 1
+      },
+      {
+        "id": "B",
+        "levers": [
+          "L1",
+          "L2",
+          "L3",
+          "L4"
+        ],
+        "first_stage_k": 1,
+        "first_stage_tree_ids": [
+          "t330-a128af1774384992"
+        ],
+        "first_stage_horizons": [
+          "morning",
+          "close"
+        ],
+        "first_stage_methods": 105,
+        "first_stage_folds": [
+          2,
+          5,
+          8,
+          11,
+          14
+        ],
+        "second_stage_regression_slots_per_horizon": 1,
+        "second_stage_ranking_slots_per_horizon": 0,
+        "second_stage_tree_ids": [
+          "t330-e1cfb132843d4f88",
+          "t330-dc057b40c7e058c1",
+          "t330-bb1868a2e27efe57",
+          "t330-0fbf3d0f8aa481b1",
+          "t330-712635238aaace68",
+          "t330-451e3977b938350b",
+          "t330-570cbc472b6cddaa",
+          "t330-60e593fd7aab0093",
+          "t330-bc7be7953bd62193",
+          "t330-7287401ca48f3cf3",
+          "t330-7c61e1e9b88698fd",
+          "t330-558e52d3020e739d"
+        ],
+        "second_stage_folds": [
+          0,
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7,
+          8,
+          9,
+          10,
+          11,
+          12,
+          13,
+          14
+        ],
+        "halving_progress": [
+          5.0,
+          10.0,
+          15.0,
+          20.0
+        ],
+        "halving_tree_counts": [
+          12,
+          6,
+          3,
+          2,
+          1
+        ],
+        "halving_rounds": {
+          "t330-e1cfb132843d4f88": [
+            500,
+            1000,
+            1500,
+            2000
+          ],
+          "t330-dc057b40c7e058c1": [
+            170,
+            340,
+            510,
+            680
+          ],
+          "t330-bb1868a2e27efe57": [
+            100,
+            200,
+            300,
+            400
+          ],
+          "t330-0fbf3d0f8aa481b1": [
+            50,
+            100,
+            150,
+            200
+          ],
+          "t330-712635238aaace68": [
+            500,
+            1000,
+            1500,
+            2000
+          ],
+          "t330-451e3977b938350b": [
+            170,
+            340,
+            510,
+            680
+          ],
+          "t330-570cbc472b6cddaa": [
+            100,
+            200,
+            300,
+            400
+          ],
+          "t330-60e593fd7aab0093": [
+            50,
+            100,
+            150,
+            200
+          ],
+          "t330-bc7be7953bd62193": [
+            500,
+            1000,
+            1500,
+            2000
+          ],
+          "t330-7287401ca48f3cf3": [
+            170,
+            340,
+            510,
+            680
+          ],
+          "t330-7c61e1e9b88698fd": [
+            100,
+            200,
+            300,
+            400
+          ],
+          "t330-558e52d3020e739d": [
+            50,
+            100,
+            150,
+            200
+          ]
+        },
+        "first_stage_cpu_seconds": 404380.06765855313,
+        "second_stage_cpu_seconds": 104219.42187603356,
+        "first_stage_wall_hours": 7.798417722449401,
+        "second_stage_wall_hours": 2.009858179428742,
+        "m10_policy": "refit_selected_method_tree_on_m10_with_original_m10_stopping",
+        "m10_refit_cpu_seconds": 52309.49769487115,
+        "m10_supplement_wall_hours": 1.0087819516874772,
+        "reserve_hours": 1.0,
+        "total_wall_hours": 11.81705785356562,
+        "stress_hours": 63.30834084134243,
+        "under_twelve_hours": true,
+        "approved": false,
+        "max_regression_slots_per_horizon_in_twelve_hours": 1
+      },
+      {
+        "id": "C",
+        "levers": [
+          "L1",
+          "L2",
+          "L3",
+          "L4"
+        ],
+        "first_stage_k": 1,
+        "first_stage_tree_ids": [
+          "t330-a128af1774384992"
+        ],
+        "first_stage_horizons": [
+          "morning",
+          "close"
+        ],
+        "first_stage_methods": 105,
+        "first_stage_folds": [
+          2,
+          5,
+          8,
+          11,
+          14
+        ],
+        "second_stage_regression_slots_per_horizon": 2,
+        "second_stage_ranking_slots_per_horizon": 0,
+        "second_stage_tree_ids": [
+          "t330-e1cfb132843d4f88",
+          "t330-dc057b40c7e058c1",
+          "t330-bb1868a2e27efe57",
+          "t330-0fbf3d0f8aa481b1",
+          "t330-712635238aaace68",
+          "t330-451e3977b938350b",
+          "t330-570cbc472b6cddaa",
+          "t330-60e593fd7aab0093",
+          "t330-bc7be7953bd62193",
+          "t330-7287401ca48f3cf3",
+          "t330-7c61e1e9b88698fd",
+          "t330-558e52d3020e739d"
+        ],
+        "second_stage_folds": [
+          0,
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7,
+          8,
+          9,
+          10,
+          11,
+          12,
+          13,
+          14
+        ],
+        "halving_progress": [
+          5.0,
+          10.0,
+          15.0,
+          20.0
+        ],
+        "halving_tree_counts": [
+          12,
+          6,
+          3,
+          2,
+          1
+        ],
+        "halving_rounds": {
+          "t330-e1cfb132843d4f88": [
+            500,
+            1000,
+            1500,
+            2000
+          ],
+          "t330-dc057b40c7e058c1": [
+            170,
+            340,
+            510,
+            680
+          ],
+          "t330-bb1868a2e27efe57": [
+            100,
+            200,
+            300,
+            400
+          ],
+          "t330-0fbf3d0f8aa481b1": [
+            50,
+            100,
+            150,
+            200
+          ],
+          "t330-712635238aaace68": [
+            500,
+            1000,
+            1500,
+            2000
+          ],
+          "t330-451e3977b938350b": [
+            170,
+            340,
+            510,
+            680
+          ],
+          "t330-570cbc472b6cddaa": [
+            100,
+            200,
+            300,
+            400
+          ],
+          "t330-60e593fd7aab0093": [
+            50,
+            100,
+            150,
+            200
+          ],
+          "t330-bc7be7953bd62193": [
+            500,
+            1000,
+            1500,
+            2000
+          ],
+          "t330-7287401ca48f3cf3": [
+            170,
+            340,
+            510,
+            680
+          ],
+          "t330-7c61e1e9b88698fd": [
+            100,
+            200,
+            300,
+            400
+          ],
+          "t330-558e52d3020e739d": [
+            50,
+            100,
+            150,
+            200
+          ]
+        },
+        "first_stage_cpu_seconds": 404380.06765855313,
+        "second_stage_cpu_seconds": 208438.84375206713,
+        "first_stage_wall_hours": 7.798417722449401,
+        "second_stage_wall_hours": 4.019716358857484,
+        "m10_policy": "refit_selected_method_tree_on_m10_with_original_m10_stopping",
+        "m10_refit_cpu_seconds": 104618.9953897423,
+        "m10_supplement_wall_hours": 2.0175639033749544,
+        "reserve_hours": 1.0,
+        "total_wall_hours": 14.835697984681838,
+        "stress_hours": 97.53473253972977,
+        "under_twelve_hours": false,
+        "approved": false,
+        "max_regression_slots_per_horizon_in_twelve_hours": 1
+      }
+    ],
+    "counterfactuals": {
+      "m10_first_stage": {
+        "id": "m10_first_stage",
+        "levers": [
+          "L2",
+          "L3",
+          "L4"
+        ],
+        "first_stage_k": 1,
+        "first_stage_tree_ids": [
+          "t330-a128af1774384992"
+        ],
+        "first_stage_horizons": [
+          "morning",
+          "close",
+          "m10"
+        ],
+        "first_stage_methods": 105,
+        "first_stage_folds": [
+          2,
+          5,
+          8,
+          11,
+          14
+        ],
+        "second_stage_regression_slots_per_horizon": 2,
+        "second_stage_ranking_slots_per_horizon": 0,
+        "second_stage_tree_ids": [
+          "t330-e1cfb132843d4f88",
+          "t330-dc057b40c7e058c1",
+          "t330-bb1868a2e27efe57",
+          "t330-0fbf3d0f8aa481b1",
+          "t330-712635238aaace68",
+          "t330-451e3977b938350b",
+          "t330-570cbc472b6cddaa",
+          "t330-60e593fd7aab0093",
+          "t330-bc7be7953bd62193",
+          "t330-7287401ca48f3cf3",
+          "t330-7c61e1e9b88698fd",
+          "t330-558e52d3020e739d"
+        ],
+        "second_stage_folds": [
+          0,
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7,
+          8,
+          9,
+          10,
+          11,
+          12,
+          13,
+          14
+        ],
+        "halving_progress": [
+          5.0,
+          10.0,
+          15.0,
+          20.0
+        ],
+        "halving_tree_counts": [
+          12,
+          6,
+          3,
+          2,
+          1
+        ],
+        "halving_rounds": {
+          "t330-e1cfb132843d4f88": [
+            500,
+            1000,
+            1500,
+            2000
+          ],
+          "t330-dc057b40c7e058c1": [
+            170,
+            340,
+            510,
+            680
+          ],
+          "t330-bb1868a2e27efe57": [
+            100,
+            200,
+            300,
+            400
+          ],
+          "t330-0fbf3d0f8aa481b1": [
+            50,
+            100,
+            150,
+            200
+          ],
+          "t330-712635238aaace68": [
+            500,
+            1000,
+            1500,
+            2000
+          ],
+          "t330-451e3977b938350b": [
+            170,
+            340,
+            510,
+            680
+          ],
+          "t330-570cbc472b6cddaa": [
+            100,
+            200,
+            300,
+            400
+          ],
+          "t330-60e593fd7aab0093": [
+            50,
+            100,
+            150,
+            200
+          ],
+          "t330-bc7be7953bd62193": [
+            500,
+            1000,
+            1500,
+            2000
+          ],
+          "t330-7287401ca48f3cf3": [
+            170,
+            340,
+            510,
+            680
+          ],
+          "t330-7c61e1e9b88698fd": [
+            100,
+            200,
+            300,
+            400
+          ],
+          "t330-558e52d3020e739d": [
+            50,
+            100,
+            150,
+            200
+          ]
+        },
+        "first_stage_cpu_seconds": 608744.4119704156,
+        "second_stage_cpu_seconds": 208438.84375206713,
+        "first_stage_wall_hours": 11.739557882364677,
+        "second_stage_wall_hours": 4.019716358857484,
+        "m10_policy": "first_stage_search",
+        "m10_refit_cpu_seconds": 0,
+        "m10_supplement_wall_hours": 0.0,
+        "reserve_hours": 1.0,
+        "total_wall_hours": 16.75927424122216,
+        "stress_hours": 82.54880884907584,
+        "under_twelve_hours": false,
+        "approved": false
+      }
+    },
+    "effective_cores_input": 14.403921483772393,
+    "stop_fraction_input": 1.0,
+    "first_stage_regression_cpu": {
+      "close": 186826.23060584962,
+      "morning": 217553.83705270354,
+      "m10": 204364.3443118624
+    },
+    "first_stage_ranking_cpu": {
+      "close": 181942.00224511282,
+      "morning": 211100.52001161384,
+      "m10": 198953.0574714952
+    },
+    "second_stage_r1_twelve": {
+      "cpu_seconds": 59630.393701486406,
+      "stages": [
+        {
+          "start": 0.0,
+          "end": 5.0,
+          "tree_count": 12,
+          "cpu_seconds": 12123.856045382716
+        },
+        {
+          "start": 5.0,
+          "end": 10.0,
+          "tree_count": 6,
+          "cpu_seconds": 6061.928022691358
+        },
+        {
+          "start": 10.0,
+          "end": 20.0,
+          "tree_count": 3,
+          "cpu_seconds": 6061.928022691358
+        },
+        {
+          "start": 20.0,
+          "end": null,
+          "tree_count": 2,
+          "cpu_seconds": 33685.747108445335
+        }
+      ]
+    },
+    "second_stage_r1_full54": {
+      "cpu_seconds": 227730.7897813219,
+      "stages": [
+        {
+          "start": 0.0,
+          "end": 5.0,
+          "tree_count": 54,
+          "cpu_seconds": 53100.304147863535
+        },
+        {
+          "start": 5.0,
+          "end": 10.0,
+          "tree_count": 27,
+          "cpu_seconds": 26550.152073931768
+        },
+        {
+          "start": 10.0,
+          "end": 20.0,
+          "tree_count": 14,
+          "cpu_seconds": 27533.491039632943
+        },
+        {
+          "start": 20.0,
+          "end": null,
+          "tree_count": 7,
+          "cpu_seconds": 111308.24640940165
+        }
+      ]
+    },
+    "full_fold_cost_correction": 1.129170027002676,
+    "horizon_cost_factors": {
+      "close": 1.0,
+      "morning": 1.18269125659991,
+      "m10": 1.0955050764778926
+    },
+    "five_fold_cpu": 404380.06765855313,
+    "full_fold_cpu": 1270206.1727676736,
+    "leave_one_tree_out": [
+      {
+        "tree_id": "t330-e1cfb132843d4f88",
+        "actual_cpu": 714.410328851241,
+        "predicted_cpu": 1698.6619397440356,
+        "relative_error": 1.3777118990922954
+      },
+      {
+        "tree_id": "t330-dc057b40c7e058c1",
+        "actual_cpu": 957.2659144596308,
+        "predicted_cpu": 429.60650822875294,
+        "relative_error": -0.5512150785487202
+      },
+      {
+        "tree_id": "t330-bb1868a2e27efe57",
+        "actual_cpu": 1225.7286577810526,
+        "predicted_cpu": 599.7060344412871,
+        "relative_error": -0.5107350793878473
+      },
+      {
+        "tree_id": "t330-0fbf3d0f8aa481b1",
+        "actual_cpu": 956.8264186045697,
+        "predicted_cpu": 705.6564410712663,
+        "relative_error": -0.2625031799389572
+      },
+      {
+        "tree_id": "t330-712635238aaace68",
+        "actual_cpu": 1102.9494567836864,
+        "predicted_cpu": 616.3837612771385,
+        "relative_error": -0.44114958533587134
+      },
+      {
+        "tree_id": "t330-451e3977b938350b",
+        "actual_cpu": 964.2057289914457,
+        "predicted_cpu": 925.9749502950034,
+        "relative_error": -0.03965002234163395
+      },
+      {
+        "tree_id": "t330-570cbc472b6cddaa",
+        "actual_cpu": 1067.6933689020661,
+        "predicted_cpu": 1114.813729681098,
+        "relative_error": 0.044132858882028
+      },
+      {
+        "tree_id": "t330-60e593fd7aab0093",
+        "actual_cpu": 1091.69097273698,
+        "predicted_cpu": 1918.9315027248654,
+        "relative_error": 0.757760713101721
+      },
+      {
+        "tree_id": "t330-bc7be7953bd62193",
+        "actual_cpu": 1123.0925633714955,
+        "predicted_cpu": 1487.570015878337,
+        "relative_error": 0.32453019848398723
+      },
+      {
+        "tree_id": "t330-7287401ca48f3cf3",
+        "actual_cpu": 983.8833973259518,
+        "predicted_cpu": 1344.6124940560205,
+        "relative_error": 0.36663805661369686
+      },
+      {
+        "tree_id": "t330-7c61e1e9b88698fd",
+        "actual_cpu": 1014.0238205661393,
+        "predicted_cpu": 1055.6752336912207,
+        "relative_error": 0.0410753793750398
+      },
+      {
+        "tree_id": "t330-558e52d3020e739d",
+        "actual_cpu": 850.9954557189524,
+        "predicted_cpu": 1394.8955127177865,
+        "relative_error": 0.6391339146920911
+      }
+    ],
+    "absolute_relative_error_median": 0.4038938209747841,
+    "absolute_relative_error_max": 1.3777118990922954,
+    "censored_cases": [
+      "reg-full-close",
+      "reg-five-close",
+      "reg-five-morning",
+      "reg-five-m10",
+      "rank-five-long20",
+      "rank-five-pair10",
+      "r2-five-weighted",
+      "r4-five-rolling",
+      "r5-five-weighted",
+      "stage2-tree-00",
+      "stage2-tree-01",
+      "stage2-tree-02",
+      "stage2-tree-03",
+      "stage2-tree-04",
+      "stage2-tree-05",
+      "stage2-tree-06",
+      "stage2-tree-07",
+      "stage2-tree-08",
+      "stage2-tree-09",
+      "stage2-tree-10",
+      "stage2-tree-11"
+    ],
+    "profiles": {
+      "reg-full-close": {
+        "fixed_cpu": 78.17339867400001,
+        "cpu_per_progress": 48.15766662059999,
+        "input_cpu": 44.063711686000005,
+        "initialization_cpu": 34.10965975800001,
+        "serialization_cpu": 2.723000000059983e-05,
+        "native_cpu_per_progress": 40.14198624,
+        "evaluation_cpu_per_progress": 8.015680380599992,
+        "observed_progress": 5.0,
+        "stop_progress": 100.0,
+        "ceiling_progress": 100.0,
+        "checkpoint_progress_step": 1.0,
+        "censored": true,
+        "fixed_cpu_basis": "measured_setup_advance_and_evaluation_cpu"
+      },
+      "reg-five-close": {
+        "fixed_cpu": 42.062152292,
+        "cpu_per_progress": 15.18349259638889,
+        "input_cpu": 32.040903875,
+        "initialization_cpu": 10.021229066999998,
+        "serialization_cpu": 1.9350000002305023e-05,
+        "native_cpu_per_progress": 12.320919285888888,
+        "evaluation_cpu_per_progress": 2.8625733105000015,
+        "observed_progress": 18.0,
+        "stop_progress": 100.0,
+        "ceiling_progress": 100.0,
+        "checkpoint_progress_step": 1.0,
+        "censored": true,
+        "fixed_cpu_basis": "measured_setup_advance_and_evaluation_cpu"
+      },
+      "reg-five-morning": {
+        "fixed_cpu": 174.11121292500002,
+        "cpu_per_progress": 16.351875228442367,
+        "input_cpu": 26.829661045999984,
+        "initialization_cpu": 147.23589037600001,
+        "serialization_cpu": 0.045661503000019366,
+        "native_cpu_per_progress": 13.331249319719625,
+        "evaluation_cpu_per_progress": 3.0206259087227414,
+        "observed_progress": 32.1,
+        "stop_progress": 100.0,
+        "ceiling_progress": 100.0,
+        "checkpoint_progress_step": 1.0,
+        "censored": true,
+        "fixed_cpu_basis": "measured_setup_advance_and_evaluation_cpu"
+      },
+      "reg-five-m10": {
+        "fixed_cpu": 170.90048827900003,
+        "cpu_per_progress": 15.352914544074071,
+        "input_cpu": 21.487447508000002,
+        "initialization_cpu": 149.413007201,
+        "serialization_cpu": 3.357000002779387e-05,
+        "native_cpu_per_progress": 12.322599700987654,
+        "evaluation_cpu_per_progress": 3.0303148430864164,
+        "observed_progress": 8.1,
+        "stop_progress": 100.0,
+        "ceiling_progress": 100.0,
+        "checkpoint_progress_step": 1.0,
+        "censored": true,
+        "fixed_cpu_basis": "measured_setup_advance_and_evaluation_cpu"
+      },
+      "rank-five-long20": {
+        "fixed_cpu": 164.327905779,
+        "cpu_per_progress": 87.41940255000002,
+        "input_cpu": 22.265592601999998,
+        "initialization_cpu": 142.062256598,
+        "serialization_cpu": 5.657899998823268e-05,
+        "native_cpu_per_progress": 85.30545829210526,
+        "evaluation_cpu_per_progress": 2.1139442578947563,
+        "observed_progress": 1.9000000000000001,
+        "stop_progress": 100.0,
+        "ceiling_progress": 100.0,
+        "checkpoint_progress_step": 1.0,
+        "censored": true,
+        "fixed_cpu_basis": "measured_setup_advance_and_evaluation_cpu"
+      },
+      "rank-five-pair10": {
+        "fixed_cpu": 162.433163819,
+        "cpu_per_progress": 109.657408921,
+        "input_cpu": 20.483400597000013,
+        "initialization_cpu": 141.94971657199997,
+        "serialization_cpu": 4.665000000159125e-05,
+        "native_cpu_per_progress": 107.07405011499999,
+        "evaluation_cpu_per_progress": 2.5833588059999975,
+        "observed_progress": 3.0,
+        "stop_progress": 100.0,
+        "ceiling_progress": 100.0,
+        "checkpoint_progress_step": 1.0,
+        "censored": true,
+        "fixed_cpu_basis": "measured_setup_advance_and_evaluation_cpu"
+      },
+      "r2-five-weighted": {
+        "fixed_cpu": 136.75346824499997,
+        "cpu_per_progress": 18.52605069053435,
+        "input_cpu": 21.512727086999973,
+        "initialization_cpu": 115.240719259,
+        "serialization_cpu": 2.1898999989389267e-05,
+        "native_cpu_per_progress": 15.520365093893128,
+        "evaluation_cpu_per_progress": 3.0056855966412224,
+        "observed_progress": 13.100000000000001,
+        "stop_progress": 100.0,
+        "ceiling_progress": 100.0,
+        "checkpoint_progress_step": 1.0,
+        "censored": true,
+        "fixed_cpu_basis": "measured_setup_advance_and_evaluation_cpu"
+      },
+      "r4-five-rolling": {
+        "fixed_cpu": 97.79672427199998,
+        "cpu_per_progress": 11.293501761944446,
+        "input_cpu": 24.772023575999995,
+        "initialization_cpu": 73.024678146,
+        "serialization_cpu": 2.2549999982857116e-05,
+        "native_cpu_per_progress": 6.650057869277778,
+        "evaluation_cpu_per_progress": 4.643443892666667,
+        "observed_progress": 18.0,
+        "stop_progress": 100.0,
+        "ceiling_progress": 100.0,
+        "checkpoint_progress_step": 1.0,
+        "censored": true,
+        "fixed_cpu_basis": "measured_setup_advance_and_evaluation_cpu"
+      },
+      "r5-five-weighted": {
+        "fixed_cpu": 59.23722074000002,
+        "cpu_per_progress": 18.305030272644625,
+        "input_cpu": 45.796920978,
+        "initialization_cpu": 13.440257322000003,
+        "serialization_cpu": 4.2440000015631085e-05,
+        "native_cpu_per_progress": 15.344407693057848,
+        "evaluation_cpu_per_progress": 2.9606225795867758,
+        "observed_progress": 12.100000000000001,
+        "stop_progress": 100.0,
+        "ceiling_progress": 100.0,
+        "checkpoint_progress_step": 1.0,
+        "censored": true,
+        "fixed_cpu_basis": "measured_setup_advance_and_evaluation_cpu"
+      },
+      "stage2-tree-00": {
+        "fixed_cpu": 62.39546411000001,
+        "cpu_per_progress": 61.92758588550001,
+        "input_cpu": 54.03954509500001,
+        "initialization_cpu": 8.355874574999998,
+        "serialization_cpu": 4.444000001058157e-05,
+        "native_cpu_per_progress": 60.276877403,
+        "evaluation_cpu_per_progress": 1.6507084825000078,
+        "observed_progress": 2.0,
+        "stop_progress": 100.0,
+        "ceiling_progress": 100.0,
+        "checkpoint_progress_step": 1.0,
+        "censored": true,
+        "fixed_cpu_basis": "measured_setup_advance_and_evaluation_cpu"
+      },
+      "stage2-tree-01": {
+        "fixed_cpu": 155.812601038,
+        "cpu_per_progress": 34.37627448452381,
+        "input_cpu": 27.45014834899999,
+        "initialization_cpu": 128.36241694,
+        "serialization_cpu": 3.5749000005580456e-05,
+        "native_cpu_per_progress": 32.74412457916667,
+        "evaluation_cpu_per_progress": 1.6321499053571387,
+        "observed_progress": 1.68,
+        "stop_progress": 120.0,
+        "ceiling_progress": 120.0,
+        "checkpoint_progress_step": 1.02,
+        "censored": true,
+        "fixed_cpu_basis": "measured_setup_advance_and_evaluation_cpu"
+      },
+      "stage2-tree-02": {
+        "fixed_cpu": 108.94463333700003,
+        "cpu_per_progress": 23.565121169090908,
+        "input_cpu": 23.557693650999994,
+        "initialization_cpu": 85.386899016,
+        "serialization_cpu": 4.067000003260546e-05,
+        "native_cpu_per_progress": 21.025604384999998,
+        "evaluation_cpu_per_progress": 2.5395167840909103,
+        "observed_progress": 6.6000000000000005,
+        "stop_progress": 100.0,
+        "ceiling_progress": 100.0,
+        "checkpoint_progress_step": 1.0,
+        "censored": true,
+        "fixed_cpu_basis": "measured_setup_advance_and_evaluation_cpu"
+      },
+      "stage2-tree-03": {
+        "fixed_cpu": 29.395863745999996,
+        "cpu_per_progress": 15.25500113159664,
+        "input_cpu": 23.743277301,
+        "initialization_cpu": 5.652530106000002,
+        "serialization_cpu": 5.63389999967967e-05,
+        "native_cpu_per_progress": 13.402944949999998,
+        "evaluation_cpu_per_progress": 1.8520561815966416,
+        "observed_progress": 11.9,
+        "stop_progress": 100.0,
+        "ceiling_progress": 100.0,
+        "checkpoint_progress_step": 1.0,
+        "censored": true,
+        "fixed_cpu_basis": "measured_setup_advance_and_evaluation_cpu"
+      },
+      "stage2-tree-04": {
+        "fixed_cpu": 24.279084508999997,
+        "cpu_per_progress": 106.00993255249999,
+        "input_cpu": 19.413452941,
+        "initialization_cpu": 4.865610717999999,
+        "serialization_cpu": 2.0849999998517887e-05,
+        "native_cpu_per_progress": 104.370358786,
+        "evaluation_cpu_per_progress": 1.6395737664999928,
+        "observed_progress": 2.0,
+        "stop_progress": 100.0,
+        "ceiling_progress": 100.0,
+        "checkpoint_progress_step": 1.0,
+        "censored": true,
+        "fixed_cpu_basis": "measured_setup_advance_and_evaluation_cpu"
+      },
+      "stage2-tree-05": {
+        "fixed_cpu": 28.84408480100001,
+        "cpu_per_progress": 19.719680767529667,
+        "input_cpu": 22.936128708,
+        "initialization_cpu": 5.907908463,
+        "serialization_cpu": 4.763000001162254e-05,
+        "native_cpu_per_progress": 17.917926521143478,
+        "evaluation_cpu_per_progress": 1.8017542463861898,
+        "observed_progress": 9.27,
+        "stop_progress": 120.0,
+        "ceiling_progress": 120.0,
+        "checkpoint_progress_step": 1.02,
+        "censored": true,
+        "fixed_cpu_basis": "measured_setup_advance_and_evaluation_cpu"
+      },
+      "stage2-tree-06": {
+        "fixed_cpu": 25.81988400299998,
+        "cpu_per_progress": 20.95052630474227,
+        "input_cpu": 18.789510122999996,
+        "initialization_cpu": 7.03033474,
+        "serialization_cpu": 3.913999998417239e-05,
+        "native_cpu_per_progress": 19.211600447010305,
+        "evaluation_cpu_per_progress": 1.7389258577319615,
+        "observed_progress": 9.700000000000001,
+        "stop_progress": 100.0,
+        "ceiling_progress": 100.0,
+        "checkpoint_progress_step": 1.0,
+        "censored": true,
+        "fixed_cpu_basis": "measured_setup_advance_and_evaluation_cpu"
+      },
+      "stage2-tree-07": {
+        "fixed_cpu": 26.66705846599999,
+        "cpu_per_progress": 8.382873035000001,
+        "input_cpu": 20.992817504,
+        "initialization_cpu": 5.674209301999998,
+        "serialization_cpu": 3.1659999990552024e-05,
+        "native_cpu_per_progress": 6.538318446959998,
+        "evaluation_cpu_per_progress": 1.8445545880400027,
+        "observed_progress": 25.0,
+        "stop_progress": 100.0,
+        "ceiling_progress": 100.0,
+        "checkpoint_progress_step": 1.0,
+        "censored": true,
+        "fixed_cpu_basis": "measured_setup_advance_and_evaluation_cpu"
+      },
+      "stage2-tree-08": {
+        "fixed_cpu": 28.290297402,
+        "cpu_per_progress": 134.76421314339623,
+        "input_cpu": 22.21773401,
+        "initialization_cpu": 6.072529101999997,
+        "serialization_cpu": 3.4290000002101806e-05,
+        "native_cpu_per_progress": 132.91386278050314,
+        "evaluation_cpu_per_progress": 1.8503503628930913,
+        "observed_progress": 1.59,
+        "stop_progress": 100.0,
+        "ceiling_progress": 100.0,
+        "checkpoint_progress_step": 1.0,
+        "censored": true,
+        "fixed_cpu_basis": "measured_setup_advance_and_evaluation_cpu"
+      },
+      "stage2-tree-09": {
+        "fixed_cpu": 29.570110457999984,
+        "cpu_per_progress": 36.42601494392157,
+        "input_cpu": 22.843430355000002,
+        "initialization_cpu": 6.726656372999999,
+        "serialization_cpu": 2.372999998101477e-05,
+        "native_cpu_per_progress": 34.65180647196079,
+        "evaluation_cpu_per_progress": 1.774208471960784,
+        "observed_progress": 5.1,
+        "stop_progress": 120.0,
+        "ceiling_progress": 120.0,
+        "checkpoint_progress_step": 1.02,
+        "censored": true,
+        "fixed_cpu_basis": "measured_setup_advance_and_evaluation_cpu"
+      },
+      "stage2-tree-10": {
+        "fixed_cpu": 26.95678806300002,
+        "cpu_per_progress": 11.407936475411763,
+        "input_cpu": 21.611049432999998,
+        "initialization_cpu": 5.3457165,
+        "serialization_cpu": 2.2130000019160434e-05,
+        "native_cpu_per_progress": 9.510275216882354,
+        "evaluation_cpu_per_progress": 1.8976612585294088,
+        "observed_progress": 17.0,
+        "stop_progress": 100.0,
+        "ceiling_progress": 100.0,
+        "checkpoint_progress_step": 1.0,
+        "censored": true,
+        "fixed_cpu_basis": "measured_setup_advance_and_evaluation_cpu"
+      },
+      "stage2-tree-11": {
+        "fixed_cpu": 45.67337388499999,
+        "cpu_per_progress": 11.07811861468085,
+        "input_cpu": 38.812498747999996,
+        "initialization_cpu": 6.860841378,
+        "serialization_cpu": 3.375899999014109e-05,
+        "native_cpu_per_progress": 9.29525148248227,
+        "evaluation_cpu_per_progress": 1.7828671321985803,
+        "observed_progress": 14.100000000000001,
+        "stop_progress": 100.0,
+        "ceiling_progress": 100.0,
+        "checkpoint_progress_step": 1.0,
+        "censored": true,
+        "fixed_cpu_basis": "measured_setup_advance_and_evaluation_cpu"
+      }
+    },
+    "assumptions": [
+      "点估计按输入的全流程平均14.403921个有效核；B6完整阶段切换与尾部排空尚未验收",
+      "CPU按实测公共准备、模型初始化、原生推进、检查点评价与调度分解；旧样本缺少分项时用墙钟代理，并在profiles中标明",
+      "公共读入按单元保留，训练初始化与原生推进按纳入训练行数缩放，评价按验证股票日缩放，序列化按折数缩放；各轮成本随累计学习率进度线性外推",
+      "轮数输入为B5b实测停止比例1.00000000；迁移至第二段不同树、15折及10分钟属于未覆盖假设，须另看原轮数上限情景",
+      "R3在R2和R4间插值；未测日期权重和半衰期复用同族成本；排序行数近似用有效标签数",
+      "第二段点估计假设入选方法成本等于105种回归平均，树幸存者成本均匀；压力情景使用最重方法和最慢树、轮数上限及4个有效核",
+      "减半位置按累计学习率进度登记，并逐树向上对齐原M10检查点；halving_rounds给出固定实际轮次",
+      "收盘以外的第二段树成本按第一段实测周期比例外推；完整54树的42个未测树采用最近参数插值",
+      "预留1小时由45分钟交易冻结及15分钟筛选、发布、恢复组成；这是预算预留，未当作完整实测",
+      "10分钟补算对来源周期末端幸存的方法和树重新拟合，沿用原M10检查点与停止规则；10分钟指标不参与方法或树的筛选",
+      "10分钟重新拟合按正式10分钟训练成本和停止进度相对收盘的比例外推，截到原轮数上限；未计来源配置重复时的去重收益",
+      "冷模型载入及预测另作恢复压力诊断，按原轮数上限/样本实际树数放大，不含持久模型下载，不代替10分钟重新拟合成本",
+      "留一树误差是有限样本诊断，不是置信区间或确定上界；方案尚未获用户批准"
+    ]
+  },
+  "suggested_option": "B",
+  "throughput_basis": "actual_native_booster_update_calls",
+  "natural_drain_observed": true,
+  "scope_limits": [
+    "平均停止比例按冻结子集等权估计；仅覆盖结构边际，未覆盖完整210个方法×周期组合",
+    "删失低高情景仅来自冻结子集的未完成轮次范围，不是总体置信区间或全期工期上下界",
+    "完整原M10内部评价只用于共同停止，未输出选股收益、方法排名或筛选结果",
+    "点估计沿用B5算法，只替换停止比例和有效核；未用新样本改写单位CPU、行数缩放、减半检查点或一小时预留",
+    "第一段快速树五折的停止比例迁移到第二段不同树、完整十五折和十分钟周期仍未实测；原轮数上限情景单列",
+    "有效核包含本次有效队列的读入、填充、推进和结束关闭；启动准入及恢复间隔另计累计历时",
+    "样本末端排空可能大于完整1050模型队列的相对排空；未将其比例从点估计中扣除",
+    "未改变B5对最慢方法、幸存树和四个有效核的压力情景；该情景与实测点估计分别报告",
+    "建议只依据成本和预登记规模，仍须用户批准后才能运行B6"
+  ],
+  "sources": {
+    "measurement": {
+      "path": "reports\\2026-11\\2026-11-03-model-szse344-u7-evidence\\measurement.json",
+      "sha256": "09dbc39fcf11a1cb6d21815049ec5353c2a2b6f1b42d04c15937377ff37e3b26"
+    },
+    "baseline": {
+      "path": "reports\\2026-11\\2026-11-03-model-szse344-b45-evidence\\b5-measurements.json",
+      "sha256": "23c756ef2ab64cc537f03af1ec8b2a3fe25cfe7b0beec57eee7fd4fffd4e1343"
+    },
+    "audit": {
+      "path": "reports\\2026-11\\2026-11-03-model-szse344-b45-evidence\\label-audit.parquet",
+      "sha256": "31695f12ad5dfd348f1751546257714010063bb2c369064d256cd098d168d25d"
+    }
+  }
+}

@@ -1,0 +1,8 @@
+{
+  "resident_at_least_16_seconds": 373.4244429897517,
+  "requested_at_least_16_seconds": 49.38376464135945,
+  "window_seconds": 581.7593759503216,
+  "max_requested": 35,
+  "max_resident": 40,
+  "method": "事件积分：resident为已初始化且未结束模型，requested为推进已排队而未完成模型（含正在执行），按原始单调时间戳。"
+}

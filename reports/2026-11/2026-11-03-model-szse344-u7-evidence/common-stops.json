@@ -1,0 +1,90 @@
+{
+  "common_stops_bitwise_equal": true,
+  "comparisons": 16,
+  "measurement_sha256": "09dbc39fcf11a1cb6d21815049ec5353c2a2b6f1b42d04c15937377ff37e3b26",
+  "new_completed": 30,
+  "old_completed": 16,
+  "original_sha256": "548ea0c8be95bf800c441bd62f52583b7476f858488ad6f3a84e39bb2ad208eb",
+  "rows": [
+    {
+      "id": "close:R1-a0-full_no_decay",
+      "iteration": 780,
+      "reason": "complete_oof_patience"
+    },
+    {
+      "id": "close:R1-a0p5-full_hl20",
+      "iteration": 560,
+      "reason": "complete_oof_patience"
+    },
+    {
+      "id": "close:R1-a1-full_hl60",
+      "iteration": 680,
+      "reason": "complete_oof_patience"
+    },
+    {
+      "id": "close:R2-a0-full_hl120",
+      "iteration": 1000,
+      "reason": "round_ceiling"
+    },
+    {
+      "id": "close:R2-a0p5-full_hl252",
+      "iteration": 1000,
+      "reason": "round_ceiling"
+    },
+    {
+      "id": "close:R2-a1-rolling_120",
+      "iteration": 1000,
+      "reason": "round_ceiling"
+    },
+    {
+      "id": "close:R3-a0-rolling_252",
+      "iteration": 1000,
+      "reason": "round_ceiling"
+    },
+    {
+      "id": "close:R3-a0p5-full_no_decay",
+      "iteration": 1000,
+      "reason": "round_ceiling"
+    },
+    {
+      "id": "morning:R1-a0-full_no_decay",
+      "iteration": 460,
+      "reason": "complete_oof_patience"
+    },
+    {
+      "id": "morning:R1-a0p5-full_hl20",
+      "iteration": 670,
+      "reason": "complete_oof_patience"
+    },
+    {
+      "id": "morning:R1-a1-full_hl60",
+      "iteration": 680,
+      "reason": "complete_oof_patience"
+    },
+    {
+      "id": "morning:R2-a0-full_hl120",
+      "iteration": 1000,
+      "reason": "round_ceiling"
+    },
+    {
+      "id": "morning:R2-a0p5-full_hl252",
+      "iteration": 1000,
+      "reason": "round_ceiling"
+    },
+    {
+      "id": "morning:R2-a1-rolling_120",
+      "iteration": 840,
+      "reason": "complete_oof_patience"
+    },
+    {
+      "id": "morning:R3-a0-rolling_252",
+      "iteration": 1000,
+      "reason": "round_ceiling"
+    },
+    {
+      "id": "morning:R3-a0p5-full_no_decay",
+      "iteration": 1000,
+      "reason": "round_ceiling"
+    }
+  ]
+}

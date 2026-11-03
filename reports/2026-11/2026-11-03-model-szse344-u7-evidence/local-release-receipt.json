@@ -1,0 +1,14 @@
+{
+  "schema": "szse344-u7-local-release-receipt-v1",
+  "root": "D:\\MG\\_TaskRuntime\\sirui\\szse344-u7-20261103-01a1a062",
+  "utc": "2026-11-03T10:37:24.890948+00:00",
+  "plan_sha256": "d2c96fbd43a6b361cc17a2a923682fc179cbe9b8f3e6d990f01878dd7f41be9d",
+  "removed_files": 60,
+  "removed_logical_bytes": 800670,
+  "verified_absent": true,
+  "remaining_targets": [],
+  "physical_allocation_bytes": null,
+  "allocation_note": "Logical bytes only; Windows allocated-space change was not measured",
+  "preserved_evidence": "reports/2026-11/2026-11-03-model-szse344-u7-evidence",
+  "new_local_archive_bytes": 0
+}
