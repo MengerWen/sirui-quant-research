@@ -358,6 +358,7 @@ def run(args):
         raise ValueError('pilot extrapolation exceeds thirty-minute admission; full-history gate required')
     primitives, pairs, source_files, telemetry = extract_days(args, days)
     stock, market, market_input, stock_cpu = compute_features(primitives, pairs, raw, all_days, pool, selected=selected)
+    overlap = []
     for r in pilot['records']:
         c = r['variant_id']
         if r['scope'] == 'market':
@@ -370,12 +371,19 @@ def run(args):
             expected = np.concatenate([base.read_checked(x)[r['market_columns'][Path(x['path']).name.split('-')[0]]].to_numpy()
                 for x in sorted(pilot['files'], key=lambda x:Path(x['path']).name) if not Path(x['path']).name.startswith('market-')])
         np.testing.assert_allclose(old, expected, rtol=1e-6, atol=1e-8, equal_nan=True)
+        valid = np.isfinite(old)&np.isfinite(expected)
+        overlap.append(dict(variant=c,rows=len(old),finite_pairs=int(valid.sum()),passed=True,
+            exact_values=bool(np.array_equal(old,expected,equal_nan=True)),
+            max_abs_error=float(np.max(np.abs(old[valid]-expected[valid]))) if valid.any() else None))
     manifest = write_values(args.root/('values'+suffix), pre, stock, market, args, 'full')
     from verify_factor_candidates_batch2 import verify
     acceptance = verify(args, manifest, stock, market, primitives, pairs, raw, all_days, pool, market_input)
     acceptance.update(account='wangly', revision=args.revision, start=started, end=datetime.now(BEIJING).isoformat(),
         wall_seconds=time.perf_counter()-wall, stock_cpu_seconds=stock_cpu, minute_telemetry=telemetry,
-        input_sources=list(source_files.values()), suspension_proof=suspension_proof)
+        input_sources=list(source_files.values()), suspension_proof=suspension_proof,
+        pilot_overlap=overlap,pilot_missing=missing,
+        pilot_manifest=dict(path=str(args.root/('pilot'+suffix)/'manifest.json'),
+                            sha256=_sha256_file(args.root/('pilot'+suffix)/'manifest.json')))
     path = args.root/('acceptance'+suffix+'.json')
     if path.exists():
         raise ValueError('accepted attempt receipt cannot be overwritten')
