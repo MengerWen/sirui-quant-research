@@ -6,6 +6,7 @@ from collections import defaultdict
 import faulthandler
 import json
 from pathlib import Path
+import subprocess
 import threading
 import time
 
@@ -60,10 +61,13 @@ def configure(stage, seconds):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('phase', choices=('prepare', 'measure', 'publish'))
-    parser.add_argument('--stage', choices=('baseline', 'baseline-warm', 'retest'), required=True)
+    parser.add_argument('--stage', choices=('baseline', 'baseline-warm', 'baseline-warm-r02', 'retest'), required=True)
     parser.add_argument('--seconds', type=int, required=True)
     parser.add_argument('--revision', required=True)
     args = parser.parse_args()
+    actual = subprocess.check_output(['git','rev-parse','HEAD'],cwd=trial.design.inputs.REPO,text=True).strip()
+    if actual != args.revision:
+        raise ValueError('U7执行SHA必须等于服务器实际完整SHA')
     if args.stage.startswith('baseline') and args.seconds != 600 or args.stage == 'retest' and args.seconds != 7200:
         raise ValueError('U7采样600秒，正式复测7200秒')
     configure(args.stage, args.seconds)
