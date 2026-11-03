@@ -206,12 +206,14 @@ class Campaign(StockPreparation):
         return self.load_inventory(days)
 
     def advance(self):
-        accepted=set(self.accepted_dates());paired_boards=set();binding=None
+        accepted=set(self.accepted_dates());paired_boards=set();binding=None;ordinary_checked=False
         for number,window in enumerate(bounded_dates(self.days,2)):
             days=[day for day in window if day not in accepted]
             if not days:continue
             label=f'w{number:03}'
             inventory=self.window_inventory(days,label)
+            if not ordinary_checked:
+                self.compare_ordinary(inventory);ordinary_checked=True
             for row in inventory['tails']:self.stock(row)
             for board,row in inventory['paired_new_stocks'].items():
                 if board not in paired_boards:
@@ -224,6 +226,18 @@ class Campaign(StockPreparation):
         if binding is None:
             raise ValueError('全部日期已有签收；请使用已有最终计算guard执行收尾')
         self.finish(binding)
+
+    def compare_ordinary(self,inventory):
+        tails={(row['date'],row['code']) for row in inventory['tails']}
+        for day,reference in inventory['day_references'].items():
+            descriptor=self.pub.read_json(Path(reference['path']))
+            candidates=[row for row in descriptor['stocks'] if row['status']=='described'
+                and 80_000<=row['input_rows']<=250_000 and (day,row['code']) not in tails]
+            if candidates:
+                row=min(candidates,key=lambda row:(abs(row['input_rows']-120_000),row['code']))
+                self.stock(dict(row,date=day,require_paired_comparison=True))
+                return
+        raise ValueError('首批缺少覆盖普通股串行门槛的代表样本')
 
 
 def main():

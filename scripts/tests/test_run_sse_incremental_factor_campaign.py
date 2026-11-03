@@ -122,6 +122,7 @@ def test_trade_side_deferrals_preserve_requested_scope_and_require_source_eviden
 def test_ready_dates_are_produced_before_describing_the_next_window(tmp_path):
     value=fake_campaign(tmp_path);value.days=value.days[:5];events=[]
     value.accepted_dates=lambda:[]
+    value.compare_ordinary=lambda inventory:None
     value.window_inventory=lambda days,label:(events.append(('describe',days)) or
         dict(tails=[],paired_new_stocks={}))
     value.prepare_normal=lambda label:events.append(('prepare',label))
@@ -137,6 +138,7 @@ def test_ready_dates_are_produced_before_describing_the_next_window(tmp_path):
 def test_resumed_windows_preserve_completed_days_and_prepare_tails_before_ordinary_stocks(tmp_path):
     value=fake_campaign(tmp_path);value.days=value.days[:5];events=[]
     value.accepted_dates=lambda:value.days[:2]
+    value.compare_ordinary=lambda inventory:None
     heavy=dict(date=value.days[2],code='600000')
     paired=dict(date=value.days[2],code='688001',require_paired_comparison=True)
     value.window_inventory=lambda days,label:(events.append(('describe',days)) or
