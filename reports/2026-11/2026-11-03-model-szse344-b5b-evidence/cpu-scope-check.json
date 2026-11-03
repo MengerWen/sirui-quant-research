@@ -1,0 +1,10 @@
+{
+  "monotonic": 9489804.157775376,
+  "scope": "/sys/fs/cgroup/user.slice/user-1007.slice/user@1007.service/app.slice/guard-szse344-b5b-measure-r03-b8bc93b4.scope",
+  "scope_cpu_max": "1600000 100000",
+  "account_cpu_max": "1600000 100000",
+  "cpu.stat": "usage_usec 15219904348\nuser_usec 14685418715\nsystem_usec 534485632\nnice_usec 0\ncore_sched.force_idle_usec 0\nnr_periods 30042\nnr_throttled 4117\nthrottled_usec 37184901\nnr_bursts 0\nburst_usec 0",
+  "cpu.pressure": "some avg10=0.19 avg60=0.08 avg300=0.07 total=9631864\nfull avg10=0.19 avg60=0.08 avg300=0.07 total=9553839",
+  "io.pressure": "some avg10=0.00 avg60=0.00 avg300=0.00 total=4436\nfull avg10=0.00 avg60=0.00 avg300=0.00 total=4436",
+  "memory.pressure": "some avg10=0.00 avg60=0.00 avg300=0.29 total=23775131\nfull avg10=0.00 avg60=0.00 avg300=0.29 total=23775125"
+}

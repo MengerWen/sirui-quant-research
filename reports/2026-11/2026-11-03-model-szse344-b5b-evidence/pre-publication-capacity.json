@@ -1,0 +1,78 @@
+{
+  "account": {
+    "name": "wangly",
+    "size": 309997121057,
+    "objects": 389019,
+    "objectHistogram": {
+      "BETWEEN_1024B_AND_1_MB": 175837,
+      "BETWEEN_1024_B_AND_64_KB": 111993,
+      "BETWEEN_10_MB_AND_64_MB": 5309,
+      "BETWEEN_128_MB_AND_512_MB": 109,
+      "BETWEEN_1_MB_AND_10_MB": 37049,
+      "BETWEEN_256_KB_AND_512_KB": 5722,
+      "BETWEEN_512_KB_AND_1_MB": 30960,
+      "BETWEEN_64_KB_AND_256_KB": 27162,
+      "BETWEEN_64_MB_AND_128_MB": 140,
+      "GREATER_THAN_512_MB": 4,
+      "LESS_THAN_1024_B": 170571
+    },
+    "objectsVersionsHistogram": {
+      "BETWEEN_1000_AND_10000": 0,
+      "BETWEEN_100_AND_1000": 0,
+      "BETWEEN_10_AND_100": 0,
+      "BETWEEN_2_AND_10": 0,
+      "GREATER_THAN_10000": 0,
+      "SINGLE_VERSION": 0,
+      "UNVERSIONED": 389019
+    },
+    "details": {
+      "versioning": false,
+      "versioningSuspended": false,
+      "locking": false,
+      "replication": false,
+      "tags": null,
+      "quota": {
+        "quota": 500000000000,
+        "size": 0,
+        "rate": 0,
+        "requests": 0,
+        "quotatype": "hard"
+      }
+    },
+    "prefixUsage": {
+      ".venvs": 5701454722,
+      ".venvs/": 0,
+      "_write_test": 0,
+      "build_snapshot_100ms.py": 16623,
+      "home": 0,
+      "home/": 0,
+      "outputs": 304277859299,
+      "outputs/": 0,
+      "read_day_parquet.py": 5896,
+      "scratch": 17784517,
+      "scratch/": 0
+    },
+    "created": "2026-07-13T10:39:32.326832512Z",
+    "access": {
+      "read": true,
+      "write": true
+    }
+  },
+  "quota": "Disk quotas for user wangly (uid 1007): \n     Filesystem  blocks   quota   limit   grace   files   quota   limit   grace\n      /dev/sdi2 6584296  10000000 10000000           89592       0       0        \n",
+  "fixed_production_baseline": 410773425621,
+  "release_credit": 22340040720,
+  "receiving_existing_floor": 433484498760,
+  "own_kept_bytes": 6877965253,
+  "imported_bytes": 10465645066,
+  "projected_bytes": 489081720087,
+  "own_envelope_bytes": 10737418240,
+  "covered_credit": 0,
+  "other_pending_bytes": 7516192768,
+  "failure_reserve_bytes": 20000000000,
+  "own_inventory_receipt": {
+    "path": "/home/wangly/.local/state/sirui/szse344-b45-20261103-01a1901d/capacity-20261103T000527491019.json",
+    "sha256": "8d2f9d7c2f1ee1a1d36ddaf376d405b4e8c2e59211dbac5c2be4c1818d8ec409",
+    "basis": "complete_b4_inventory_no_parent_s3_writes_during_cost_trials"
+  },
+  "b5b_total_projected_bytes": 489148828951
+}

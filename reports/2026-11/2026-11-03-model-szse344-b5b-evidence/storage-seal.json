@@ -1,0 +1,80 @@
+{
+  "cost_object_bytes": 134292,
+  "cost_objects": [
+    {
+      "bytes": 3567,
+      "etag": "\"00ac70ba75cabc675dfae5916e661f1a\"",
+      "key": "outputs/sirui/model-szse344-b/20261102-01a1901d/b5b-20261103/admission.json",
+      "modified": "2026-11-03T05:48:03.433Z"
+    },
+    {
+      "bytes": 123,
+      "etag": "\"95da10acf4a82f492d9db72cd3f707e8\"",
+      "key": "outputs/sirui/model-szse344-b/20261102-01a1901d/b5b-20261103/budget.json",
+      "modified": "2026-11-03T05:48:03.525Z"
+    },
+    {
+      "bytes": 3150,
+      "etag": "\"8b1f03af9eac0c114bdf654cf85dd774\"",
+      "key": "outputs/sirui/model-szse344-b/20261102-01a1901d/b5b-20261103/halfhour.jsonl",
+      "modified": "2026-11-03T05:48:04.754Z"
+    },
+    {
+      "bytes": 31420,
+      "etag": "\"12e76f2d460e3d7f3c2d9190d0724469\"",
+      "key": "outputs/sirui/model-szse344-b/20261102-01a1901d/b5b-20261103/measurement.json",
+      "modified": "2026-11-03T05:48:03.621Z"
+    },
+    {
+      "bytes": 37305,
+      "etag": "\"f423dced7d297e38aa9f9a807c7558cf\"",
+      "key": "outputs/sirui/model-szse344-b/20261102-01a1901d/b5b-20261103/minute.jsonl",
+      "modified": "2026-11-03T05:48:03.966Z"
+    },
+    {
+      "bytes": 27951,
+      "etag": "\"bd3473be3e183fdf376bbccc704b9e30\"",
+      "key": "outputs/sirui/model-szse344-b/20261102-01a1901d/b5b-20261103/operator-minute.jsonl",
+      "modified": "2026-11-03T05:48:04.527Z"
+    },
+    {
+      "bytes": 1257,
+      "etag": "\"f50c8662270f5bbae573fb9487a3c352\"",
+      "key": "outputs/sirui/model-szse344-b/20261102-01a1901d/b5b-20261103/release-receipt.json",
+      "modified": "2026-11-03T05:54:45.026Z"
+    },
+    {
+      "bytes": 890,
+      "etag": "\"3925a47b99935aa727b35b82b7ee5cc8\"",
+      "key": "outputs/sirui/model-szse344-b/20261102-01a1901d/b5b-20261103/resource-admission-stop.json",
+      "modified": "2026-11-03T05:48:04.872Z"
+    },
+    {
+      "bytes": 163,
+      "etag": "\"334759f0cf835aca0d1c35be9fd80542\"",
+      "key": "outputs/sirui/model-szse344-b/20261102-01a1901d/b5b-20261103/resource-stop-operation.json",
+      "modified": "2026-11-03T05:48:04.928Z"
+    },
+    {
+      "bytes": 6867,
+      "etag": "\"184335b2852a0a6ee5083544df831b1c\"",
+      "key": "outputs/sirui/model-szse344-b/20261102-01a1901d/b5b-20261103/subset.json",
+      "modified": "2026-11-03T05:48:02.402Z"
+    },
+    {
+      "bytes": 21599,
+      "etag": "\"c2c9c03af375032435d63f557de36ae1\"",
+      "key": "outputs/sirui/model-szse344-b/20261102-01a1901d/b5b-20261103/units.jsonl",
+      "modified": "2026-11-03T05:48:04.380Z"
+    }
+  ],
+  "ext4_deleted_bytes": 0,
+  "further_s3_writes_authorized": false,
+  "guard_object_bytes": 37254,
+  "hot_absent": true,
+  "s3_deleted_bytes": 0,
+  "s3_objects": 17,
+  "source_sealed": true,
+  "task_control_bytes": 353643,
+  "total_new_s3_bytes": 171546
+}

@@ -1,0 +1,50 @@
+[
+  {
+    "sha": "b1159d734f3f8364709d8edea6e6a2701bc007e2",
+    "purpose": "补充B5b停止比例与16路调度实测要求"
+  },
+  {
+    "sha": "6aec400efb4e4642193e89b4857001a664c57342",
+    "purpose": "增加复用原M10的跨单元16路成本调度"
+  },
+  {
+    "sha": "25c7fd884f0c6b4ab30e6a454063a77dee0398e6",
+    "purpose": "允许以实测停止比例和有效核更新三方案成本"
+  },
+  {
+    "sha": "3d8e3675d575d7cf0ede9b638b31a7adf634970b",
+    "purpose": "保存单一资源时间戳并恢复B5b累计预算"
+  },
+  {
+    "sha": "d624a184a512aae0fc77ef73d2163203d8ad20e7",
+    "purpose": "冻结B5b分层清单并记录容量与执行准入"
+  },
+  {
+    "sha": "d391eb42acfaeeddadfc84048fb7403166fd8277",
+    "purpose": "汇总B5b停止删失边界并复用原成本外推"
+  },
+  {
+    "sha": "2fb31c768ab518d2430542495bb8a8f5a014bc56",
+    "purpose": "按完整折组初始化模型并限制队列驻留"
+  },
+  {
+    "sha": "2b0f384ebfe7a8cf6525e4f212ace48fe5882c09",
+    "purpose": "从scope外独立记录B5b分钟资源"
+  },
+  {
+    "sha": "8a3391fc37eadd10f8ffe58809a4a170ee3179a4",
+    "purpose": "登记B5b驻留准入与累计运行边界"
+  },
+  {
+    "sha": "7e7ced55b36352af5308f95da058f96de4cd335d",
+    "purpose": "持久保存B5b完整分钟与资源准入证据"
+  },
+  {
+    "sha": "beaded93a7b3745225723c13ee943b9043c525a7",
+    "purpose": "分列B5b删失低高成本情景与吞吐口径"
+  },
+  {
+    "sha": "443efe05ab25cc088667c8d6d7adf78727e8fdf9",
+    "purpose": "区分未启动单元与训练删失并说明排空覆盖"
+  }
+]

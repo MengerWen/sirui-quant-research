@@ -1,0 +1,21 @@
+{
+  "model_files_generated": 0,
+  "models_reused_by_b6": false,
+  "plan_sha256": "faf31594bc4fbf2ca9472dd31f281e1d9569e08f58620ff3ee8dff3176629d10",
+  "publication_sha256": "a995d3a891f03ac6d7fa11d12df06e28509f19644b72f174eac305656f186213",
+  "quota_after": "Disk quotas for user wangly (uid 1007): \n     Filesystem  blocks   quota   limit   grace   files   quota   limit   grace\n      /dev/sdi2 6584356  10000000 10000000           89603       0       0        \n",
+  "recovery": "cost evidence and formal inputs retained; temporary native bins and in-memory trial models are retired and not byte-recoverable",
+  "removed_file_allocation_bytes": 4246589440,
+  "removed_files": 35,
+  "removed_logical_bytes": 4246483091,
+  "removed_symlinks": 1,
+  "retained_control": "/home/wangly/.local/state/sirui/szse344-b5b-20261103-01a19f6f",
+  "retained_input": "/tmp/wangly-szse344-b45-20261103-01a1901d/inputs.json",
+  "retained_input_sha256": "58d62d684e50c19cef59b1a6bb043905b081196842b56f075fefdcc1ca0a0b2c",
+  "review_date": "2026-11-10",
+  "root": "/tmp/wangly-szse344-b5b-20261103-01a19f6f",
+  "schema": "szse344-b5b-release-v1",
+  "storage": "tmpfs; no ext4 or S3 deletion credit",
+  "utc": "2026-11-03T05:54:45.019769+00:00",
+  "verified_absent": true
+}

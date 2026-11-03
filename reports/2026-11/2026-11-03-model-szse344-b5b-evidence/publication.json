@@ -1,0 +1,55 @@
+{
+  "bytes": 133035,
+  "files": [
+    {
+      "bytes": 6867,
+      "path": "/home/wangly/hdd-store/outputs/sirui/model-szse344-b/20261102-01a1901d/b5b-20261103/subset.json",
+      "sha256": "b28c6b1a2174342fb1815be36b8a58b52791f26f4d4891c27b91c266bbe0c235"
+    },
+    {
+      "bytes": 3567,
+      "path": "/home/wangly/hdd-store/outputs/sirui/model-szse344-b/20261102-01a1901d/b5b-20261103/admission.json",
+      "sha256": "c54cefc6af5ba1a01dadb872d62d807b9ceac0fd9c6dd1d4805d1f42fa80dbaa"
+    },
+    {
+      "bytes": 123,
+      "path": "/home/wangly/hdd-store/outputs/sirui/model-szse344-b/20261102-01a1901d/b5b-20261103/budget.json",
+      "sha256": "bdcd09495eeb7103cd75ed91085e84f1092aabf5eb50024db446a4ba385bf99d"
+    },
+    {
+      "bytes": 31420,
+      "path": "/home/wangly/hdd-store/outputs/sirui/model-szse344-b/20261102-01a1901d/b5b-20261103/measurement.json",
+      "sha256": "548ea0c8be95bf800c441bd62f52583b7476f858488ad6f3a84e39bb2ad208eb"
+    },
+    {
+      "bytes": 37305,
+      "path": "/home/wangly/hdd-store/outputs/sirui/model-szse344-b/20261102-01a1901d/b5b-20261103/minute.jsonl",
+      "sha256": "6cff3518193d9abeb783406e8c663885d076eb5572b780f8b3045c20adefa696"
+    },
+    {
+      "bytes": 21599,
+      "path": "/home/wangly/hdd-store/outputs/sirui/model-szse344-b/20261102-01a1901d/b5b-20261103/units.jsonl",
+      "sha256": "ba19696f7fe368b835572a19b11641efa079aa42df6c383704b52b5e81398054"
+    },
+    {
+      "bytes": 27951,
+      "path": "/home/wangly/hdd-store/outputs/sirui/model-szse344-b/20261102-01a1901d/b5b-20261103/operator-minute.jsonl",
+      "sha256": "2a8631d91339a2862249637a492c7a28772c4f86b7bbfcde4eae27a21a565b1e"
+    },
+    {
+      "bytes": 3150,
+      "path": "/home/wangly/hdd-store/outputs/sirui/model-szse344-b/20261102-01a1901d/b5b-20261103/halfhour.jsonl",
+      "sha256": "6bac56e9db1a2b27a32f188b0f2096c520e964b3f05500bb28b6c8e85b36d880"
+    },
+    {
+      "bytes": 890,
+      "path": "/home/wangly/hdd-store/outputs/sirui/model-szse344-b/20261102-01a1901d/b5b-20261103/resource-admission-stop.json",
+      "sha256": "396875775a2c8cf8d6958769c4db025f10579ba0e7886864243ded53df7febf3"
+    },
+    {
+      "bytes": 163,
+      "path": "/home/wangly/hdd-store/outputs/sirui/model-szse344-b/20261102-01a1901d/b5b-20261103/resource-stop-operation.json",
+      "sha256": "ea7374dd666d998345ef2c717da4ea010d0992305033eba270418edf67a0c64b"
+    }
+  ]
+}

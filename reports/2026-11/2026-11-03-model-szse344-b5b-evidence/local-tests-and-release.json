@@ -1,0 +1,262 @@
+{
+  "tests": [
+    {
+      "record": {
+        "started_at": "2026-11-03T05:24:34.936729+00:00",
+        "command": [
+          "C:\\Python313\\python.exe",
+          "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\scripts\\run_windows_pytest.py",
+          "--worker",
+          "scripts/tests/test_summarize_szse344_cohort_costs.py",
+          "--basetemp",
+          "D:/MG/_TaskRuntime/sirui/szse344-model-b5b-20261103/pytest-temp-censor-r01",
+          "-q",
+          "--tb=short"
+        ],
+        "cwd": "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research",
+        "timeout_seconds": 300.0,
+        "timed_out": false,
+        "creation_flags": [
+          "CREATE_NO_WINDOW",
+          "CREATE_NEW_PROCESS_GROUP"
+        ],
+        "pid": 23944,
+        "exit_code": 0,
+        "wall_seconds": 8.72982619999675
+      },
+      "record_sha256": "e289c1d0767b3fe8504053c356e69c7e5ce0a81dc510c19d97834256300145c9",
+      "log_path": "D:\\MG\\_TaskRuntime\\sirui\\szse344-model-b5b-20261103\\pytest-censor-classification-r01.log",
+      "log_sha256": "193d8ca2374bce28cadc14ebb20ce1000e0d10c0be02c1339e6d581bfc1451ac",
+      "tail": "{\"console_isolated\": true, \"console_pids\": [23944], \"pid\": 23944, \"console_signal_audit\": true}\n..                                                                       [100%]\n2 passed in 7.22s\n"
+    },
+    {
+      "record": {
+        "started_at": "2026-11-03T05:01:43.972923+00:00",
+        "command": [
+          "C:\\Python313\\python.exe",
+          "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\scripts\\run_windows_pytest.py",
+          "--worker",
+          "scripts/tests/test_summarize_szse344_cohort_costs.py",
+          "--basetemp",
+          "D:/MG/_TaskRuntime/sirui/szse344-model-b5b-20261103/pytest-temp-bounds-r01",
+          "-q",
+          "--tb=short"
+        ],
+        "cwd": "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research",
+        "timeout_seconds": 300.0,
+        "timed_out": false,
+        "creation_flags": [
+          "CREATE_NO_WINDOW",
+          "CREATE_NEW_PROCESS_GROUP"
+        ],
+        "pid": 72404,
+        "exit_code": 0,
+        "wall_seconds": 7.157334500006982
+      },
+      "record_sha256": "5d9236ae387c24af8bf4276873980ecd943d68f5e4fc6b29e0c0a8f7c97ed511",
+      "log_path": "D:\\MG\\_TaskRuntime\\sirui\\szse344-model-b5b-20261103\\pytest-cost-bounds-r01.log",
+      "log_sha256": "7dbadf207c740236143479d81cb264eaf7678aedf23fda601a68367a516c67ba",
+      "tail": "{\"console_isolated\": true, \"console_pids\": [72404], \"pid\": 72404, \"console_signal_audit\": true}\n..                                                                       [100%]\n2 passed in 5.76s\n"
+    },
+    {
+      "record": {
+        "started_at": "2026-11-03T03:50:01.209297+00:00",
+        "command": [
+          "C:\\Python313\\python.exe",
+          "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\scripts\\run_windows_pytest.py",
+          "--worker",
+          "scripts/tests/test_summarize_szse344_cohort_costs.py",
+          "--basetemp",
+          "D:/MG/_TaskRuntime/sirui/szse344-model-b5b-20261103/pytest-temp-summary-r01",
+          "-q",
+          "--tb=short"
+        ],
+        "cwd": "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research",
+        "timeout_seconds": 300.0,
+        "timed_out": false,
+        "creation_flags": [
+          "CREATE_NO_WINDOW",
+          "CREATE_NEW_PROCESS_GROUP"
+        ],
+        "pid": 47244,
+        "exit_code": 0,
+        "wall_seconds": 6.897621800002526
+      },
+      "record_sha256": "e3e5f76497b714948303f836c07bc40854cd12f57c12c5e31b80f82baaaa0491",
+      "log_path": "D:\\MG\\_TaskRuntime\\sirui\\szse344-model-b5b-20261103\\pytest-cost-summary-r01.log",
+      "log_sha256": "8851d419e7ef4dbe5ceb05ca0e5daf648aa608488788010f9a6e065b25a6d787",
+      "tail": "{\"console_isolated\": true, \"console_pids\": [47244], \"pid\": 47244, \"console_signal_audit\": true}\n..                                                                       [100%]\n2 passed in 5.61s\n"
+    },
+    {
+      "record": {
+        "started_at": "2026-11-03T03:53:31.586571+00:00",
+        "command": [
+          "C:\\Python313\\python.exe",
+          "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\scripts\\run_windows_pytest.py",
+          "--worker",
+          "scripts/tests/test_measure_szse344_cohort_queue.py",
+          "--basetemp",
+          "D:/MG/_TaskRuntime/sirui/szse344-model-b5b-20261103/pytest-temp-init-r01",
+          "-q",
+          "--tb=short"
+        ],
+        "cwd": "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research",
+        "timeout_seconds": 300.0,
+        "timed_out": false,
+        "creation_flags": [
+          "CREATE_NO_WINDOW",
+          "CREATE_NEW_PROCESS_GROUP"
+        ],
+        "pid": 51452,
+        "exit_code": 0,
+        "wall_seconds": 8.3425203999941
+      },
+      "record_sha256": "23d257930569ec936ffac54d56bdac29c7b44f56c02efc5ee0303273976673f6",
+      "log_path": "D:\\MG\\_TaskRuntime\\sirui\\szse344-model-b5b-20261103\\pytest-init-queue-r01.log",
+      "log_sha256": "f9b8c7300629a13e9c3b6b9cbbe415b8f0344fdc268fd55cd9769b226bf4abf9",
+      "tail": "{\"console_isolated\": true, \"console_pids\": [51452], \"pid\": 51452, \"console_signal_audit\": true}\n....s                                                                    [100%]\n4 passed, 1 skipped in 6.92s\n"
+    },
+    {
+      "record": {
+        "started_at": "2026-11-03T03:42:40.297482+00:00",
+        "command": [
+          "C:\\Python313\\python.exe",
+          "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\scripts\\run_windows_pytest.py",
+          "--worker",
+          "scripts/tests/test_measure_szse344_cohort_queue.py",
+          "--basetemp",
+          "D:/MG/_TaskRuntime/sirui/szse344-model-b5b-20261103/pytest-temp-monitor-r01",
+          "-q",
+          "--tb=short"
+        ],
+        "cwd": "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research",
+        "timeout_seconds": 300.0,
+        "timed_out": false,
+        "creation_flags": [
+          "CREATE_NO_WINDOW",
+          "CREATE_NEW_PROCESS_GROUP"
+        ],
+        "pid": 22024,
+        "exit_code": 0,
+        "wall_seconds": 8.222107900000992
+      },
+      "record_sha256": "4db85da46c13f7aec504643b879c7d9135f02d50b857293925a17c047b053fe8",
+      "log_path": "D:\\MG\\_TaskRuntime\\sirui\\szse344-model-b5b-20261103\\pytest-monitor-r01.log",
+      "log_sha256": "6c51a79268a9dae94b09f0883866ead0b486d1305426fd9ee5b322e53902f6dc",
+      "tail": "{\"console_isolated\": true, \"console_pids\": [22024], \"pid\": 22024, \"console_signal_audit\": true}\n....s                                                                    [100%]\n4 passed, 1 skipped in 6.91s\n"
+    },
+    {
+      "record": {
+        "started_at": "2026-11-03T03:38:27.838349+00:00",
+        "command": [
+          "C:\\Python313\\python.exe",
+          "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\scripts\\run_windows_pytest.py",
+          "--worker",
+          "scripts/tests/test_propose_szse344_search_design.py",
+          "--basetemp",
+          "D:/MG/_TaskRuntime/sirui/szse344-model-b5b-20261103/pytest-temp-proposal-r01",
+          "-q",
+          "--tb=short"
+        ],
+        "cwd": "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research",
+        "timeout_seconds": 300.0,
+        "timed_out": false,
+        "creation_flags": [
+          "CREATE_NO_WINDOW",
+          "CREATE_NEW_PROCESS_GROUP"
+        ],
+        "pid": 43412,
+        "exit_code": 1,
+        "wall_seconds": 9.685694899992086
+      },
+      "record_sha256": "cf2cf6719a71e9616154b93a95038d190b1e5e801cb71bf12585d23239ca409e",
+      "log_path": "D:\\MG\\_TaskRuntime\\sirui\\szse344-model-b5b-20261103\\pytest-proposal-r01.log",
+      "log_sha256": "c903aacb417220a0a3deccc504b3c900235b91477d9234471968ef422181a2ff",
+      "tail": "\nscripts\\tests\\test_propose_szse344_search_design.py:105: in test_proposal_routes_all_registered_cases_without_approving_or_choosing_methods\n    assert changed['first_stage_cpu_seconds']<original['first_stage_cpu_seconds']\nE   assert 84000.0 < 21000.0\n=========================== short test summary info ===========================\nFAILED scripts/tests/test_propose_szse344_search_design.py::test_proposal_routes_all_registered_cases_without_approving_or_choosing_methods\n1 failed, 7 passed in 8.19s\n"
+    },
+    {
+      "record": {
+        "started_at": "2026-11-03T03:39:48.635310+00:00",
+        "command": [
+          "C:\\Python313\\python.exe",
+          "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\scripts\\run_windows_pytest.py",
+          "--worker",
+          "scripts/tests/test_propose_szse344_search_design.py",
+          "--basetemp",
+          "D:/MG/_TaskRuntime/sirui/szse344-model-b5b-20261103/pytest-temp-proposal-r02",
+          "-q",
+          "--tb=short"
+        ],
+        "cwd": "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research",
+        "timeout_seconds": 300.0,
+        "timed_out": false,
+        "creation_flags": [
+          "CREATE_NO_WINDOW",
+          "CREATE_NEW_PROCESS_GROUP"
+        ],
+        "pid": 8568,
+        "exit_code": 0,
+        "wall_seconds": 7.876461300009396
+      },
+      "record_sha256": "6f585573cfaa72f4257c9f11f560fe0eb18829dfed65ced36c54648320e50b64",
+      "log_path": "D:\\MG\\_TaskRuntime\\sirui\\szse344-model-b5b-20261103\\pytest-proposal-r02.log",
+      "log_sha256": "8c5d733cc62ff195ba7fea9824e1f13d64110ae9f98ce592c3f7ffef2c06b234",
+      "tail": "{\"console_isolated\": true, \"console_pids\": [8568], \"pid\": 8568, \"console_signal_audit\": true}\n........                                                                 [100%]\n8 passed in 6.51s\n"
+    },
+    {
+      "record": {
+        "started_at": "2026-11-03T03:36:23.470246+00:00",
+        "command": [
+          "C:\\Python313\\python.exe",
+          "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\scripts\\run_windows_pytest.py",
+          "--worker",
+          "scripts/tests/test_measure_szse344_cohort_queue.py",
+          "scripts/tests/test_measure_szse344_search_design.py",
+          "因子/algobench/tests/test_szse344_multih.py",
+          "--basetemp",
+          "D:/MG/_TaskRuntime/sirui/szse344-model-b5b-20261103/pytest-temp-r01",
+          "-q",
+          "--tb=short"
+        ],
+        "cwd": "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research",
+        "timeout_seconds": 300.0,
+        "timed_out": false,
+        "creation_flags": [
+          "CREATE_NO_WINDOW",
+          "CREATE_NEW_PROCESS_GROUP"
+        ],
+        "pid": 67272,
+        "exit_code": 0,
+        "wall_seconds": 78.66636550000112
+      },
+      "record_sha256": "800659de919e9188c801d1ac5f42078de6b3d2f5b3c21847fbc32cc67ecbc882",
+      "log_path": "D:\\MG\\_TaskRuntime\\sirui\\szse344-model-b5b-20261103\\pytest-queue-r01.log",
+      "log_sha256": "89ac74bbe07f219dd7c73759caf5bf1eef8a571c4bfe3b038aa2236238e8531c",
+      "tail": "{\"console_isolated\": true, \"console_pids\": [67272], \"pid\": 67272, \"console_signal_audit\": true}\n...s...s...............................................                  [100%]\n53 passed, 2 skipped in 77.14s (0:01:17)\n"
+    }
+  ],
+  "release": {
+    "targets": [
+      "D:\\MG\\_TaskRuntime\\sirui\\szse344-model-b5b-20261103\\pytest-temp-init-r01",
+      "D:\\MG\\_TaskRuntime\\sirui\\szse344-model-b5b-20261103\\pytest-temp-monitor-r01",
+      "D:\\MG\\_TaskRuntime\\sirui\\szse344-model-b5b-20261103\\pytest-temp-r01"
+    ],
+    "removed_files": 2408,
+    "removed_logical_bytes": 14244956.0,
+    "retained": "versioned source and bounded pytest logs",
+    "archive_added_bytes": 0,
+    "remaining": []
+  },
+  "additional_local_deletions": [
+    {
+      "path": "reports/2026-11/2026-11-03-model-szse344-b5b-evidence/historical-guards.json",
+      "bytes": 21556,
+      "replacement": "all-guards.json; same original guard documents and SHA verified"
+    },
+    {
+      "path": "D:/MG/_TaskRuntime/sirui/szse344-model-b5b-20261103/report_builder.py",
+      "bytes": 15385,
+      "purpose_expired": "one-off report creation finished; report is versioned; no original script byte recovery obligation"
+    }
+  ]
+}
