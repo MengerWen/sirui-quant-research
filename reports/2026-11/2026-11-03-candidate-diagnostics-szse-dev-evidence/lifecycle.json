@@ -1,0 +1,17 @@
+{
+  "status": "report ready; artifact release follows remote verification",
+  "retained_source": "repository report and evidence; restore_summary reconstructs all daily sequences",
+  "server_temporary_root": "/tmp/wangly-fcdiag-20261103-r01",
+  "server_audit_root": "/home/wangly/.local/state/sirui/fcdiag-szse-dev-20261103-r01",
+  "s3_new_bytes": 0,
+  "s3_write_probe": "not attempted; S3 output not admitted",
+  "local_runtime": "D:/MG/_TaskRuntime/sirui/fcdiag-szse-dev-20261103",
+  "test_payload_released_files": 27,
+  "test_payload_released_logical_bytes": 122041,
+  "pending_results_links": "16 family links pending the separate results commit",
+  "unperformed": [
+    "SSE Development (F), awaiting user notice",
+    "test statistics, awaiting user notice"
+  ],
+  "recheck_by": "2026-11-09"
+}

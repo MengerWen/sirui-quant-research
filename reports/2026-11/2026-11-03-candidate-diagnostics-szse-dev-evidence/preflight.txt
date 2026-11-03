@@ -1,0 +1,40 @@
+quota: Cannot stat() mounted device tmpfs: No such file or directory
+quota: Cannot stat() mounted device tmpfs: No such file or directory
+{"kind": "capacity", "utc": "2026-11-03T10:24:53.627998+00:00", "account": {"name": "wangly", "size": 300323422232, "objects": 396796, "objectHistogram": {"BETWEEN_1024B_AND_1_MB": 182381, "BETWEEN_1024_B_AND_64_KB": 116352, "BETWEEN_10_MB_AND_64_MB": 4912, "BETWEEN_128_MB_AND_512_MB": 109, "BETWEEN_1_MB_AND_10_MB": 35057, "BETWEEN_256_KB_AND_512_KB": 6133, "BETWEEN_512_KB_AND_1_MB": 32969, "BETWEEN_64_KB_AND_256_KB": 26927, "BETWEEN_64_MB_AND_128_MB": 140, "GREATER_THAN_512_MB": 4, "LESS_THAN_1024_B": 174193}, "objectsVersionsHistogram": {"BETWEEN_1000_AND_10000": 0, "BETWEEN_100_AND_1000": 0, "BETWEEN_10_AND_100": 0, "BETWEEN_2_AND_10": 0, "GREATER_THAN_10000": 0, "SINGLE_VERSION": 0, "UNVERSIONED": 396796}, "details": {"versioning": false, "versioningSuspended": false, "locking": false, "replication": false, "tags": null, "quota": {"quota": 500000000000, "size": 0, "rate": 0, "requests": 0, "quotatype": "hard"}}, "prefixUsage": {".venvs": 5701454722, ".venvs/": 0, "_write_test": 0, "build_snapshot_100ms.py": 16623, "home": 0, "home/": 0, "outputs": 294604160474, "outputs/": 0, "read_day_parquet.py": 5896, "scratch": 17784517, "scratch/": 0}, "created": "2026-07-13T10:39:32.326832512Z", "access": {"read": true, "write": true}}, "system_free_reserve_bytes": 1073741824, "interpreter": "/tmp/wangly-sirui-server-environment/ca84a8498b019bf0/venv/bin/python"}
+Disk quotas for user wangly (uid 1007): 
+     Filesystem  blocks   quota   limit   grace   files   quota   limit   grace
+      /dev/sdi2 6590132  10000000 10000000           89953       0       0        
+
+Filesystem        1B-blocks        Used    Available Use% Mounted on
+tmpfs          403259760640 71876575232 331383185408  18% /tmp
+
+    PID    PPID %CPU   RSS     ELAPSED COMMAND
+1310551 1310545 66.6 29832       00:00 python -
+ 531847       1  0.0 11920 50-01:12:08 /usr/lib/systemd/systemd --user --deserialize=11
+ 532229       1  0.0  8752 50-01:11:57 /home/wangly/.vscode-server/code-645f29cc3176500b4b5762ba887cf2a7f0ffdf2c --cli-data-dir /home/wangly/.vscode-server/cli agent host
+ 353476  531847  0.0  3268 24-23:46:50 /usr/bin/dbus-daemon --session --address=systemd: --nofork --nopidfile --systemd-activation --syslog-only
+ 531849  531847  0.0  2548 50-01:12:08 (sd-pam)
+1310544 1310488  0.0  7560       00:00 sshd-session: wangly@notty
+1310545 1310544  0.0  4108       00:00 bash -s
+1310554 1310551  0.0  5488       00:00 ps -u wangly -o pid,ppid,pcpu,rss,etime,args --sort=-pcpu
+
+memory.current 13986070528
+memory.high 128849018880
+memory.max 137438953472
+repository git@github.com:MengerWen/sirui-quant-research.git
+branch main
+revision baaec1b0561e22ccc4cbab91352c1583a2163d05
+status 
+worktrees worktree /home/wangly/src/sirui-quant-research
+HEAD baaec1b0561e22ccc4cbab91352c1583a2163d05
+branch refs/heads/main
+
+worktree /tmp/wangly-fc-round12-a-01a1a09a
+HEAD d40153039fc86c7d4471b79cc2fca16ef7c9762a
+detached
+
+worktree /tmp/wangly-storage-cleanup-20261103-01a19d05/repo
+HEAD e3005cef462c22108ca96d9e776bee8036665836
+detached
+
+

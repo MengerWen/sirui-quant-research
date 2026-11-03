@@ -162,7 +162,8 @@ def render(evidence, output):
         p=run['postprocessing']
         lines.extend(['',f"计算 guard 退出码为 {p['source_guard_exit_code']}，触发项为 30 MB 证据体积检查。控制项逐日差值通过原 IC 和残差 IC 精确重建，全部统计量及逐日序列的规范内容 SHA 为 `{p['scientific_content_sha256']}`。使用 `candidate_diagnostic_statistics.restore_summary` 读取完整结构；没有重跑诊断计算。"])
     if guard is not None:
-        lines.extend(['','guard 实际资源记录：','', '```json',json.dumps(guard.get('resource_usage',guard.get('command_resource_usage',{})),ensure_ascii=False,indent=2),'```'])
+        usage=guard.get('resource_usage',guard.get('command_resource_usage',{}))
+        lines.extend(['',f"guard 端到端吞吐 {number(run['stock_days']/usage['wall_seconds'])} 股票日/秒，内存峰值 {number(usage['memory_peak_bytes']/1024**3)} GiB。逐日阶段包含签收回读与计算，现有计时没有拆分两者；平均有效核是混合阶段的指标，未达到 16 核满载。",'', 'guard 实际资源记录：','', '```json',json.dumps(usage,ensure_ascii=False,indent=2),'```'])
     lines.extend(['','容量记录：','','```json',json.dumps(run['capacity'],ensure_ascii=False,indent=2),'```','',
         '检查按短计算缩减：不做进程数对照、恢复矩阵和速度门。保留静态身份与逐日键检查、计数守恒、各角色独立复算；容差 1e-10。检查结果、适用日期和变体见 run.json。','','## 保留、清理和未完成项','','```json',json.dumps(lifecycle,ensure_ascii=False,indent=2),'```'])
     output.write_text('\n'.join(lines)+'\n',encoding='utf-8')
