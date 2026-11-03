@@ -1,0 +1,4373 @@
+{
+  "approved": false,
+  "cache_archived": false,
+  "capacity": {
+    "account": {
+      "access": {
+        "read": true,
+        "write": true
+      },
+      "created": "2026-07-13T10:39:32.326832512Z",
+      "details": {
+        "locking": false,
+        "quota": {
+          "quota": 500000000000,
+          "quotatype": "hard",
+          "rate": 0,
+          "requests": 0,
+          "size": 0
+        },
+        "replication": false,
+        "tags": null,
+        "versioning": false,
+        "versioningSuspended": false
+      },
+      "name": "wangly",
+      "objectHistogram": {
+        "BETWEEN_1024B_AND_1_MB": 175837,
+        "BETWEEN_1024_B_AND_64_KB": 111993,
+        "BETWEEN_10_MB_AND_64_MB": 5309,
+        "BETWEEN_128_MB_AND_512_MB": 109,
+        "BETWEEN_1_MB_AND_10_MB": 37049,
+        "BETWEEN_256_KB_AND_512_KB": 5722,
+        "BETWEEN_512_KB_AND_1_MB": 30960,
+        "BETWEEN_64_KB_AND_256_KB": 27162,
+        "BETWEEN_64_MB_AND_128_MB": 140,
+        "GREATER_THAN_512_MB": 4,
+        "LESS_THAN_1024_B": 170571
+      },
+      "objects": 389019,
+      "objectsVersionsHistogram": {
+        "BETWEEN_1000_AND_10000": 0,
+        "BETWEEN_100_AND_1000": 0,
+        "BETWEEN_10_AND_100": 0,
+        "BETWEEN_2_AND_10": 0,
+        "GREATER_THAN_10000": 0,
+        "SINGLE_VERSION": 0,
+        "UNVERSIONED": 389019
+      },
+      "prefixUsage": {
+        ".venvs": 5701454722,
+        ".venvs/": 0,
+        "_write_test": 0,
+        "build_snapshot_100ms.py": 16623,
+        "home": 0,
+        "home/": 0,
+        "outputs": 304277859299,
+        "outputs/": 0,
+        "read_day_parquet.py": 5896,
+        "scratch": 17784517,
+        "scratch/": 0
+      },
+      "size": 309997121057
+    },
+    "covered_credit": 0,
+    "failure_reserve_bytes": 20000000000,
+    "fixed_production_baseline": 410773425621,
+    "imported_bytes": 10465645066,
+    "other_pending_bytes": 7516192768,
+    "own_envelope_bytes": 10737418240,
+    "own_inventory_receipt": {
+      "basis": "complete_b4_inventory_no_parent_s3_writes_during_cost_trials",
+      "path": "/home/wangly/.local/state/sirui/szse344-b45-20261103-01a1901d/capacity-20261103T000527491019.json",
+      "sha256": "8d2f9d7c2f1ee1a1d36ddaf376d405b4e8c2e59211dbac5c2be4c1818d8ec409"
+    },
+    "own_kept_bytes": 6877965253,
+    "projected_bytes": 489081720087,
+    "quota": "Disk quotas for user wangly (uid 1007): \n     Filesystem  blocks   quota   limit   grace   files   quota   limit   grace\n      /dev/sdi2 5921708  10000000 10000000           84933       0       0        \n",
+    "receiving_existing_floor": 433484498760,
+    "release_credit": 22340040720
+  },
+  "closeout": {
+    "boot_id": "e2e28d64-f1be-4d57-a6a4-fb75b238bcc8",
+    "closed_monotonic": 9482964.295057,
+    "elapsed_seconds": 10695.989368112758,
+    "end_source": "same-boot systemd journal scope consumption record; monotonic microseconds",
+    "final_suite": "b5-suite-r11",
+    "further_measurement_authorized": false,
+    "recorded_monotonic": 9483276.85112796,
+    "remaining_seconds": 104.0106318872422,
+    "scope": "guard-szse344-b5-suite-r11-90c84f56.scope",
+    "started_monotonic": 9472268.305688888,
+    "utc": "2026-11-03T02:58:26.689247+00:00"
+  },
+  "control_archive": {
+    "bytes": 2723840,
+    "path": "/tmp/wangly-szse344-b45-20261103-01a1901d/b5-publication-r01/control-evidence.tar",
+    "persistent_path": "/home/wangly/hdd-store/outputs/sirui/model-szse344-b/20261102-01a1901d/b45-20261103/b5/control-evidence.tar",
+    "sha256": "abe9a5d105aa5deb97dae3e1038ac30271f2e8380b3bc128e40a5e003b30093c"
+  },
+  "control_members": [
+    {
+      "allocated_bytes": 0,
+      "bytes": 4600,
+      "device": 36,
+      "gid": 1008,
+      "inode": 84988889,
+      "kind": "d",
+      "mode": 509,
+      "mtime_ns": 1793674723926555748,
+      "nlink": 2,
+      "path": "",
+      "uid": 1007
+    },
+    {
+      "allocated_bytes": 155648,
+      "bytes": 154398,
+      "device": 36,
+      "gid": 1008,
+      "inode": 84988890,
+      "kind": "f",
+      "mode": 436,
+      "mtime_ns": 1793674371343661953,
+      "nlink": 1,
+      "path": "b3-monitor-minute.jsonl",
+      "sha256": "ecea6209bbbc9442d319d5e19d809fdb924a00d1fcfbe2c89fa3cdfc875cfe25",
+      "uid": 1007
+    },
+    {
+      "allocated_bytes": 28672,
+      "bytes": 27453,
+      "device": 36,
+      "gid": 1008,
+      "inode": 84988891,
+      "kind": "f",
+      "mode": 436,
+      "mtime_ns": 1793674092741510727,
+      "nlink": 1,
+      "path": "b3-progress-halfhour.jsonl",
+      "sha256": "77b5bde105ae08e312812b18fc37a4224a5e905f236605d5165dfacec7f6ff2f",
+      "uid": 1007
+    },
+    {
+      "allocated_bytes": 20480,
+      "bytes": 18118,
+      "device": 36,
+      "gid": 1008,
+      "inode": 84988892,
+      "kind": "f",
+      "mode": 436,
+      "mtime_ns": 1793642169344793013,
+      "nlink": 1,
+      "path": "b4-control-archive.json",
+      "sha256": "ccb6f3b3ceda9e5f5c407676ded47e04b481ed66065c6b4ff98bfbf460f97f5f",
+      "uid": 1007
+    },
+    {
+      "allocated_bytes": 4096,
+      "bytes": 182,
+      "device": 36,
+      "gid": 1008,
+      "inode": 84988893,
+      "kind": "f",
+      "mode": 436,
+      "mtime_ns": 1793637638464431401,
+      "nlink": 1,
+      "path": "b4-features-r01-exit.json",
+      "sha256": "039c3a31f28f19ff2043cea8a36d7903d8a02719d59e5a1327ee5fce9ac8e51b",
+      "uid": 1007
+    },
+    {
+      "allocated_bytes": 4096,
+      "bytes": 111,
+      "device": 36,
+      "gid": 1008,
+      "inode": 84988894,
+      "kind": "f",
+      "mode": 436,
+      "mtime_ns": 1793637615280029446,
+      "nlink": 1,
+      "path": "b4-features-r01-guard.log",
+      "sha256": "396053e5ff50de706cc7d8c1f8ebfd84193a8ea8b24b17ec6603f6ed2f1b1c14",
+      "uid": 1007
+    },
+    {
+      "allocated_bytes": 4096,
+      "bytes": 140,
+      "device": 36,
+      "gid": 1008,
+      "inode": 84988895,
+      "kind": "f",
+      "mode": 436,
+      "mtime_ns": 1793637638455235929,
+      "nlink": 1,
+      "path": "b4-features-r01-guard.path",
+      "sha256": "d81ff9a40c1482879fe02d41a66de8fc0927668e535a8c2a5fb40065bbef4317",
+      "uid": 1007
+    },
+    {
+      "allocated_bytes": 4096,
+      "bytes": 3470,
+      "device": 36,
+      "gid": 1008,
+      "inode": 84988896,
+      "kind": "f",
+      "mode": 436,
+      "mtime_ns": 1793637637222399120,
+      "nlink": 1,
+      "path": "b4-features-r01-invalidation.json",
+      "sha256": "a2ab18d2f96f1c36d0c0724efa83b4c80b9ed5daa0efb37a35f73f0e5e3da0dc",
+      "uid": 1007
+    },
+    {
+      "allocated_bytes": 4096,
+      "bytes": 2056,
+      "device": 36,
+      "gid": 1008,
+      "inode": 84988897,
+      "kind": "f",
+      "mode": 436,
+      "mtime_ns": 1793637615189985080,
+      "nlink": 1,
+      "path": "b4-features-r01-launch.json",
+      "sha256": "db75d80fb329b577858efbf156686b152649648d3b6da5e8293bb3b5855d130b",
+      "uid": 1007
+    },
+    {
+      "allocated_bytes": 4096,
+      "bytes": 321,
+      "device": 36,
+      "gid": 1008,
+      "inode": 84988898,
+      "kind": "f",
+      "mode": 436,
+      "mtime_ns": 1793637615128570185,
+      "nlink": 1,
+      "path": "b4-features-r01-launch.supervisor.json",
+      "sha256": "15caa69633f70e52ed097da2882d6769fea0e2d26098a61dea03740bed3111dd",
+      "uid": 1007
+    },
+    {
+      "allocated_bytes": 4096,
+      "bytes": 1893,
+      "device": 36,
+      "gid": 1008,
+      "inode": 84988899,
+      "kind": "f",
+      "mode": 436,
+      "mtime_ns": 1793637610074008102,
+      "nlink": 1,
+      "path": "b4-features-r01-request.json",
+      "sha256": "0fb34799c075cfcb1579307eab2c3d459aeadef6d47bb566c47be54308289f3e",
+      "uid": 1007
+    },
+    {
+      "allocated_bytes": 4096,
+      "bytes": 266,
+      "device": 36,
+      "gid": 1008,
+      "inode": 84988900,
+      "kind": "f",
+      "mode": 436,
+      "mtime_ns": 1793637638455235929,
+      "nlink": 1,
+      "path": "b4-features-r01-supervisor.log",
+      "sha256": "c744f8fb98e6f633d07bd77752bb20d4287e3231e58ddca6bfde1120aa38d145",
+      "uid": 1007
+    },
+    {
+      "allocated_bytes": 4096,
+      "bytes": 182,
+      "device": 36,
+      "gid": 1008,
+      "inode": 84988901,
+      "kind": "f",
+      "mode": 436,
+      "mtime_ns": 1793638083967550632,
+      "nlink": 1,
+      "path": "b4-features-r02-exit.json",
+      "sha256": "58cf24ac1fc432d4795bb30df0359ec7d4bb8cbd6a4708f65a375eb160267a53",
+      "uid": 1007
+    },
+    {
+      "allocated_bytes": 40960,
+      "bytes": 37067,
+      "device": 36,
+      "gid": 1008,
+      "inode": 84988902,
+      "kind": "f",
+      "mode": 436,
+      "mtime_ns": 1793638080988100278,
+      "nlink": 1,
+      "path": "b4-features-r02-guard.log",
+      "sha256": "76b962a3b99a0dda92c5efba637fb89a45a07108cd52da897f311e547686c4df",
+      "uid": 1007
+    },
+    {
+      "allocated_bytes": 4096,
+      "bytes": 140,
+      "device": 36,
+      "gid": 1008,
+      "inode": 84988903,
+      "kind": "f",
+      "mode": 436,
+      "mtime_ns": 1793638083957764334,
+      "nlink": 1,
+      "path": "b4-features-r02-guard.path",
+      "sha256": "1b8abe611dc4091c7713101b28014b9445cae43c82e469b3f5bc0dbfe3dde806",
+      "uid": 1007
+    },
+    {
+      "allocated_bytes": 4096,
+      "bytes": 1264,
+      "device": 36,
+      "gid": 1008,
+      "inode": 84988904,
+      "kind": "f",
+      "mode": 436,
+      "mtime_ns": 1793638083152585134,
+      "nlink": 1,
+      "path": "b4-features-r02-invalidation.json",
+      "sha256": "6c9d19c80beaffeea337e56bbaabc7d9a966dfbf3a57d0808d7d32e2a9125a00",
+      "uid": 1007
+    },
+    {
+      "allocated_bytes": 4096,
+      "bytes": 2056,
+      "device": 36,
+      "gid": 1008,
+      "inode": 84988905,
+      "kind": "f",
+      "mode": 436,
+      "mtime_ns": 1793637863095583658,
+      "nlink": 1,
+      "path": "b4-features-r02-launch.json",
+      "sha256": "8dd94ad38af032932de4c53195c79f4aab8e1834a7db5423aa9df6c5ec88228c",
+      "uid": 1007
+    },
+    {
+      "allocated_bytes": 4096,
+      "bytes": 321,
+      "device": 36,
+      "gid": 1008,
+      "inode": 84988906,
+      "kind": "f",
+      "mode": 436,
+      "mtime_ns": 1793637863007909708,
+      "nlink": 1,
+      "path": "b4-features-r02-launch.supervisor.json",
+      "sha256": "ac6b28559999eb1759ef271c460fd4bceff616896cc384e963d4df9f76297b4b",
+      "uid": 1007
+    },
+    {
+      "allocated_bytes": 4096,
+      "bytes": 1893,
+      "device": 36,
+      "gid": 1008,
+      "inode": 84988907,
+      "kind": "f",
+      "mode": 436,
+      "mtime_ns": 1793637857953705016,
+      "nlink": 1,
+      "path": "b4-features-r02-request.json",
+      "sha256": "ce43378a1653499cddc4df3f775f7d38db11c483039ca59524184679ff9b508c",
+      "uid": 1007
+    },
+    {
+      "allocated_bytes": 40960,
+      "bytes": 37222,
+      "device": 36,
+      "gid": 1008,
+      "inode": 84988908,
+      "kind": "f",
+      "mode": 436,
+      "mtime_ns": 1793638083957764334,
+      "nlink": 1,
+      "path": "b4-features-r02-supervisor.log",
+      "sha256": "ce969f31db1d4951ccb3ac6c8a26a0ed7244c3df5cb6502dcfb2aac67386222c",
+      "uid": 1007
+    },
+    {
+      "allocated_bytes": 4096,
+      "bytes": 182,
+      "device": 36,
+      "gid": 1008,
+      "inode": 84988909,
+      "kind": "f",
+      "mode": 436,
+      "mtime_ns": 1793639095658208418,
+      "nlink": 1,
+      "path": "b4-features-r03-exit.json",
+      "sha256": "1751b22005ce218800e792ee93d4431c9eb625bc95890aaca8f487f32e53f29a",
+      "uid": 1007
+    },
+    {
+      "allocated_bytes": 86016,
+      "bytes": 83427,
+      "device": 36,
+      "gid": 1008,
+      "inode": 84988910,
+      "kind": "f",
+      "mode": 436,
+      "mtime_ns": 1793639093458254113,
+      "nlink": 1,
+      "path": "b4-features-r03-guard.log",
+      "sha256": "e6549d63a40338b1177262699e615154e41f775ae3bc7d48c773dcc516846227",
+      "uid": 1007
+    },
+    {
+      "allocated_bytes": 4096,
+      "bytes": 140,
+      "device": 36,
+      "gid": 1008,
+      "inode": 84988911,
+      "kind": "f",
+      "mode": 436,
+      "mtime_ns": 1793639095643865053,
+      "nlink": 1,
+      "path": "b4-features-r03-guard.path",
+      "sha256": "bb8553853aa8b06b6d7b8844d6c2368c4864820d151bb265faed1e6d06e077f3",
+      "uid": 1007
+    },
+    {
+      "allocated_bytes": 4096,
+      "bytes": 2055,
+      "device": 36,
+      "gid": 1008,
+      "inode": 84988912,
+      "kind": "f",
+      "mode": 436,
+      "mtime_ns": 1793638571309652073,
+      "nlink": 1,
+      "path": "b4-features-r03-launch.json",
+      "sha256": "08e17497e06bfd612f219111f01d3aeafb7e41a4ad7da0d9eca28b2f884c6a4d",
+      "uid": 1007
+    },
+    {
+      "allocated_bytes": 4096,
+      "bytes": 321,
+      "device": 36,
+      "gid": 1008,
+      "inode": 84988913,
+      "kind": "f",
+      "mode": 436,
+      "mtime_ns": 1793638571216006391,
+      "nlink": 1,
+      "path": "b4-features-r03-launch.supervisor.json",
+      "sha256": "12e58552d463dbaa44164f51ae9aaf62cb21579fec270463c0c5578ca68c3d17",
+      "uid": 1007
+    },
+    {
+      "allocated_bytes": 4096,
+      "bytes": 1892,
+      "device": 36,
+      "gid": 1008,
+      "inode": 84988914,
+      "kind": "f",
+      "mode": 436,
+      "mtime_ns": 1793638566158885103,
+      "nlink": 1,
+      "path": "b4-features-r03-request.json",
+      "sha256": "b787258fe84633337dfd608e230034b62e2063ad8746c4922d8149189b4abfe1",
+      "uid": 1007
+    },
+    {
+      "allocated_bytes": 86016,
+      "bytes": 83582,
+      "device": 36,
+      "gid": 1008,
+      "inode": 84988915,
+      "kind": "f",
+      "mode": 436,
+      "mtime_ns": 1793639095643865053,
+      "nlink": 1,
+      "path": "b4-features-r03-supervisor.log",
+      "sha256": "73c4769ce9e98fc13036bb2fc25716c242fe9588e65f60217ba9d7d79ca4a1b2",
+      "uid": 1007
+    },
+    {
+      "allocated_bytes": 4096,
+      "bytes": 182,
+      "device": 36,
+      "gid": 1008,
+      "inode": 84988916,
+      "kind": "f",
+      "mode": 436,
+      "mtime_ns": 1793639871556729683,
+      "nlink": 1,
+      "path": "b4-halts-r02-exit.json",
+      "sha256": "616a35c04597629e79b19990ab9f0e009eb6d521694cba5da4140cd24e672846",
+      "uid": 1007
+    },
+    {
+      "allocated_bytes": 8192,
+      "bytes": 5279,
+      "device": 36,
+      "gid": 1008,
+      "inode": 84988917,
+      "kind": "f",
+      "mode": 436,
+      "mtime_ns": 1793639869375706834,
+      "nlink": 1,
+      "path": "b4-halts-r02-guard.log",
+      "sha256": "dadd478679b373bd7d2be9150654e9ee0377f8005256fe9cb45fb746870c20da",
+      "uid": 1007
+    },
+    {
+      "allocated_bytes": 4096,
+      "bytes": 137,
+      "device": 36,
+      "gid": 1008,
+      "inode": 84988918,
+      "kind": "f",
+      "mode": 436,
+      "mtime_ns": 1793639871548098535,
+      "nlink": 1,
+      "path": "b4-halts-r02-guard.path",
+      "sha256": "a12fa0ba4d3ba2ac67acede7ea20761d493719881055305f6ec6f4fae5c0b022",
+      "uid": 1007
+    },
+    {
+      "allocated_bytes": 4096,
+      "bytes": 2040,
+      "device": 36,
+      "gid": 1008,
+      "inode": 84988919,
+      "kind": "f",
+      "mode": 436,
+      "mtime_ns": 1793639862490237370,
+      "nlink": 1,
+      "path": "b4-halts-r02-launch.json",
+      "sha256": "3d3cda5b996ea7e9a8e1a5005af3a6775cc601b92db1ee42e5ab52d490221c5e",
+      "uid": 1007
+    },
+    {
+      "allocated_bytes": 4096,
+      "bytes": 315,
+      "device": 36,
+      "gid": 1008,
+      "inode": 84988920,
+      "kind": "f",
+      "mode": 436,
+      "mtime_ns": 1793639862437646037,
+      "nlink": 1,
+      "path": "b4-halts-r02-launch.supervisor.json",
+      "sha256": "e428698999725e229898dbae555c26b0e53331c14e15fd50965da1c73e40a6c3",
+      "uid": 1007
+    },
+    {
+      "allocated_bytes": 4096,
+      "bytes": 1878,
+      "device": 36,
+      "gid": 1008,
+      "inode": 84988921,
+      "kind": "f",
+      "mode": 436,
+      "mtime_ns": 1793639862407728279,
+      "nlink": 1,
+      "path": "b4-halts-r02-request.json",
+      "sha256": "a13e91e6a5d4d7711fc0838d5e73d4981f48d3e12c3f8abb44b1d30049e2d9d3",
+      "uid": 1007
+    },
+    {
+      "allocated_bytes": 8192,
+      "bytes": 5431,
+      "device": 36,
+      "gid": 1008,
+      "inode": 84988922,
+      "kind": "f",
+      "mode": 436,
+      "mtime_ns": 1793639871548098535,
+      "nlink": 1,
+      "path": "b4-halts-r02-supervisor.log",
+      "sha256": "c5b88a764a9c911afff7f9c4018b33e5999fc22a9ab5011c8aa8ab85467778cd",
+      "uid": 1007
+    },
+    {
+      "allocated_bytes": 4096,
+      "bytes": 182,
+      "device": 36,
+      "gid": 1008,
+      "inode": 84988923,
+      "kind": "f",
+      "mode": 436,
+      "mtime_ns": 1793640136687985155,
+      "nlink": 1,
+      "path": "b4-halts-r03-exit.json",
+      "sha256": "e36f81afdf63ce013991dd44da3151d074e05ddd050eb3263640b800877e729e",
+      "uid": 1007
+    },
+    {
+      "allocated_bytes": 65536,
+      "bytes": 62943,
+      "device": 36,
+      "gid": 1008,
+      "inode": 84988924,
+      "kind": "f",
+      "mode": 436,
+      "mtime_ns": 1793640135774478750,
+      "nlink": 1,
+      "path": "b4-halts-r03-guard.log",
+      "sha256": "ed864a5b8019ef7bbfa8dcdedb7050376ce8fb407b8ea42d614be25032421532",
+      "uid": 1007
+    },
+    {
+      "allocated_bytes": 4096,
+      "bytes": 137,
+      "device": 36,
+      "gid": 1008,
+      "inode": 84988925,
+      "kind": "f",
+      "mode": 436,
+      "mtime_ns": 1793640136679772336,
+      "nlink": 1,
+      "path": "b4-halts-r03-guard.path",
+      "sha256": "7dcbeb35b8f8a717f35b1fa03e975a5658d2c8de26c5cec2aeed9adf534a8119",
+      "uid": 1007
+    },
+    {
+      "allocated_bytes": 4096,
+      "bytes": 2040,
+      "device": 36,
+      "gid": 1008,
+      "inode": 84988926,
+      "kind": "f",
+      "mode": 436,
+      "mtime_ns": 1793640055341842552,
+      "nlink": 1,
+      "path": "b4-halts-r03-launch.json",
+      "sha256": "69d8646700b0f453299aa97ecf8a144fb0bc1b34e6733d83661e91b9058beee4",
+      "uid": 1007
+    },
+    {
+      "allocated_bytes": 4096,
+      "bytes": 315,
+      "device": 36,
+      "gid": 1008,
+      "inode": 84988927,
+      "kind": "f",
+      "mode": 436,
+      "mtime_ns": 1793640055292841740,
+      "nlink": 1,
+      "path": "b4-halts-r03-launch.supervisor.json",
+      "sha256": "aa3a7a0a3e9ded9ec7dc83eb454438214fadc1e3b1db705857aac134173b979a",
+      "uid": 1007
+    },
+    {
+      "allocated_bytes": 4096,
+      "bytes": 1878,
+      "device": 36,
+      "gid": 1008,
+      "inode": 84988928,
+      "kind": "f",
+      "mode": 436,
+      "mtime_ns": 1793640055263158158,
+      "nlink": 1,
+      "path": "b4-halts-r03-request.json",
+      "sha256": "ec8e8775d87800ec71f942711647d1891552b5713c6c3a9ee3145be2a11cf086",
+      "uid": 1007
+    },
+    {
+      "allocated_bytes": 65536,
+      "bytes": 63095,
+      "device": 36,
+      "gid": 1008,
+      "inode": 84988929,
+      "kind": "f",
+      "mode": 436,
+      "mtime_ns": 1793640136679772336,
+      "nlink": 1,
+      "path": "b4-halts-r03-supervisor.log",
+      "sha256": "751d607a80590436176ab01e038448bf788398c00531583612da1e85d273d220",
+      "uid": 1007
+    },
+    {
+      "allocated_bytes": 4096,
+      "bytes": 182,
+      "device": 36,
+      "gid": 1008,
+      "inode": 84988930,
+      "kind": "f",
+      "mode": 436,
+      "mtime_ns": 1793640443450528461,
+      "nlink": 1,
+      "path": "b4-halts-r04-exit.json",
+      "sha256": "ea9df547e797c5f5494a627a6e929407e90f254922d7a883d46483e6cdb3c93e",
+      "uid": 1007
+    },
+    {
+      "allocated_bytes": 98304,
+      "bytes": 96534,
+      "device": 36,
+      "gid": 1008,
+      "inode": 84988931,
+      "kind": "f",
+      "mode": 436,
+      "mtime_ns": 1793640442556731994,
+      "nlink": 1,
+      "path": "b4-halts-r04-guard.log",
+      "sha256": "a2d1131e90c5bce1e68fb2ab24a14ffd6e06068eee1c8f5012c5b69a5a551839",
+      "uid": 1007
+    },
+    {
+      "allocated_bytes": 4096,
+      "bytes": 137,
+      "device": 36,
+      "gid": 1008,
+      "inode": 84988932,
+      "kind": "f",
+      "mode": 436,
+      "mtime_ns": 1793640443442208330,
+      "nlink": 1,
+      "path": "b4-halts-r04-guard.path",
+      "sha256": "dfcd2c789ffd1294a37f530f61b5267c4953f95c5f8c58ebb490ae3609193e95",
+      "uid": 1007
+    },
+    {
+      "allocated_bytes": 4096,
+      "bytes": 2040,
+      "device": 36,
+      "gid": 1008,
+      "inode": 84988933,
+      "kind": "f",
+      "mode": 436,
+      "mtime_ns": 1793640347410868298,
+      "nlink": 1,
+      "path": "b4-halts-r04-launch.json",
+      "sha256": "2d8c0c7b029aa654bf4deb2a63634a89386cfbeb478470f28412de95c643dcd6",
+      "uid": 1007
+    },
+    {
+      "allocated_bytes": 4096,
+      "bytes": 315,
+      "device": 36,
+      "gid": 1008,
+      "inode": 84988934,
+      "kind": "f",
+      "mode": 436,
+      "mtime_ns": 1793640347362221165,
+      "nlink": 1,
+      "path": "b4-halts-r04-launch.supervisor.json",
+      "sha256": "925296eb4d2a2817a5357bf0ab977082293e6068c4a23f19d01943f25da32251",
+      "uid": 1007
+    },
+    {
+      "allocated_bytes": 4096,
+      "bytes": 1878,
+      "device": 36,
+      "gid": 1008,
+      "inode": 84988935,
+      "kind": "f",
+      "mode": 436,
+      "mtime_ns": 1793640347333491947,
+      "nlink": 1,
+      "path": "b4-halts-r04-request.json",
+      "sha256": "20e43c6d132470871b0d60480475537b3e02ca6b7a8e73f4a42b7c008c4918f6",
+      "uid": 1007
+    },
+    {
+      "allocated_bytes": 98304,
+      "bytes": 96686,
+      "device": 36,
+      "gid": 1008,
+      "inode": 84988936,
+      "kind": "f",
+      "mode": 436,
+      "mtime_ns": 1793640443442208330,
+      "nlink": 1,
+      "path": "b4-halts-r04-supervisor.log",
+      "sha256": "e2adef2d02973316b90518ea33fdff6de6c3f9661d880bf84fb0fe10913ef53c",
+      "uid": 1007
+    },
+    {
+      "allocated_bytes": 4096,
+      "bytes": 182,
+      "device": 36,
+      "gid": 1008,
+      "inode": 84988937,
+      "kind": "f",
+      "mode": 436,
+      "mtime_ns": 1793640780199479993,
+      "nlink": 1,
+      "path": "b4-labels-r01-exit.json",
+      "sha256": "4c18f689ecffedc174f3d01b2e6cca893c7838d15a3d8c1b89fa0aebd26e6f53",
+      "uid": 1007
+    },
+    {
+      "allocated_bytes": 4096,
+      "bytes": 2592,
+      "device": 36,
+      "gid": 1008,
+      "inode": 84988938,
+      "kind": "f",
+      "mode": 436,
+      "mtime_ns": 1793640779094076751,
+      "nlink": 1,
+      "path": "b4-labels-r01-guard.log",
+      "sha256": "4990d393e5156cc64e1d5bcf443e794aaea6d295cb65bf234a2c4696a1ffc871",
+      "uid": 1007
+    },
+    {
+      "allocated_bytes": 4096,
+      "bytes": 138,
+      "device": 36,
+      "gid": 1008,
+      "inode": 84988939,
+      "kind": "f",
+      "mode": 436,
+      "mtime_ns": 1793640780190766582,
+      "nlink": 1,
+      "path": "b4-labels-r01-guard.path",
+      "sha256": "c0b05a38592177067c65b6ea37153fd79e7b99e85a70dc59a197b33477e7927a",
+      "uid": 1007
+    },
+    {
+      "allocated_bytes": 4096,
+      "bytes": 2038,
+      "device": 36,
+      "gid": 1008,
+      "inode": 84988940,
+      "kind": "f",
+      "mode": 436,
+      "mtime_ns": 1793640771318316158,
+      "nlink": 1,
+      "path": "b4-labels-r01-launch.json",
+      "sha256": "28af7dffb94b17bcc7187ddab045f04dd8af01a9a783e4249c4221bd0d355ef5",
+      "uid": 1007
+    },
+    {
+      "allocated_bytes": 4096,
+      "bytes": 317,
+      "device": 36,
+      "gid": 1008,
+      "inode": 84988941,
+      "kind": "f",
+      "mode": 436,
+      "mtime_ns": 1793640771264094023,
+      "nlink": 1,
+      "path": "b4-labels-r01-launch.supervisor.json",
+      "sha256": "f16c5b20773f1f8c48c3b277d364952dee207d8bc1aaa08086629295ab00d0bd",
+      "uid": 1007
+    },
+    {
+      "allocated_bytes": 4096,
+      "bytes": 1876,
+      "device": 36,
+      "gid": 1008,
+      "inode": 84988942,
+      "kind": "f",
+      "mode": 436,
+      "mtime_ns": 1793640771234778040,
+      "nlink": 1,
+      "path": "b4-labels-r01-request.json",
+      "sha256": "685f7ead5ff1b52dbfe1725be5504945680c3b4d8618ce8dcc0604910922835d",
+      "uid": 1007
+    },
+    {
+      "allocated_bytes": 4096,
+      "bytes": 2745,
+      "device": 36,
+      "gid": 1008,
+      "inode": 84988943,
+      "kind": "f",
+      "mode": 436,
+      "mtime_ns": 1793640780190766582,
+      "nlink": 1,
+      "path": "b4-labels-r01-supervisor.log",
+      "sha256": "bffbe271fe44ad188f6d345338525d447b501c30a44b1ef717b5ca792223e6a2",
+      "uid": 1007
+    },
+    {
+      "allocated_bytes": 4096,
+      "bytes": 182,
+      "device": 36,
+      "gid": 1008,
+      "inode": 84988944,
+      "kind": "f",
+      "mode": 436,
+      "mtime_ns": 1793641304373854449,
+      "nlink": 1,
+      "path": "b4-labels-r02-exit.json",
+      "sha256": "17a3e721b5f35c8299503ce0df8ae3144c74dfc7e0bd0fa3c0de5d3674803723",
+      "uid": 1007
+    },
+    {
+      "allocated_bytes": 57344,
+      "bytes": 56734,
+      "device": 36,
+      "gid": 1008,
+      "inode": 84988945,
+      "kind": "f",
+      "mode": 436,
+      "mtime_ns": 1793641303334311929,
+      "nlink": 1,
+      "path": "b4-labels-r02-guard.log",
+      "sha256": "e8e9e257c55f2445a3e79fd7fe958dafd925302282cb1464ae2020be883dfd5a",
+      "uid": 1007
+    },
+    {
+      "allocated_bytes": 4096,
+      "bytes": 138,
+      "device": 36,
+      "gid": 1008,
+      "inode": 84988946,
+      "kind": "f",
+      "mode": 436,
+      "mtime_ns": 1793641304357392932,
+      "nlink": 1,
+      "path": "b4-labels-r02-guard.path",
+      "sha256": "b32a3ef2a62e4cfd314a8c772588cd3818be03c808523c383137e9cae977443f",
+      "uid": 1007
+    },
+    {
+      "allocated_bytes": 4096,
+      "bytes": 2038,
+      "device": 36,
+      "gid": 1008,
+      "inode": 84988947,
+      "kind": "f",
+      "mode": 436,
+      "mtime_ns": 1793640894238235937,
+      "nlink": 1,
+      "path": "b4-labels-r02-launch.json",
+      "sha256": "088ce347894af73f260928b9a6c3063ebe593a261395b7af96f0af991c240ccb",
+      "uid": 1007
+    },
+    {
+      "allocated_bytes": 4096,
+      "bytes": 317,
+      "device": 36,
+      "gid": 1008,
+      "inode": 84988948,
+      "kind": "f",
+      "mode": 436,
+      "mtime_ns": 1793640894175644030,
+      "nlink": 1,
+      "path": "b4-labels-r02-launch.supervisor.json",
+      "sha256": "2df9216b5c14fdbff2d71f5ab149885eb429081f95e0a4ff4a0c1a347c376f1d",
+      "uid": 1007
+    },
+    {
+      "allocated_bytes": 4096,
+      "bytes": 1876,
+      "device": 36,
+      "gid": 1008,
+      "inode": 84988949,
+      "kind": "f",
+      "mode": 436,
+      "mtime_ns": 1793640894145909666,
+      "nlink": 1,
+      "path": "b4-labels-r02-request.json",
+      "sha256": "b7196af50f5d455d993d3af68f8c2d27472e06534a4c8ecd65a1d07b84bb0790",
+      "uid": 1007
+    },
+    {
+      "allocated_bytes": 57344,
+      "bytes": 56887,
+      "device": 36,
+      "gid": 1008,
+      "inode": 84988950,
+      "kind": "f",
+      "mode": 436,
+      "mtime_ns": 1793641304357392932,
+      "nlink": 1,
+      "path": "b4-labels-r02-supervisor.log",
+      "sha256": "a4fac28a0faaae4f05b61d412a5a9e95f03e6e8b913d0f27392e7f253c9d94de",
+      "uid": 1007
+    },
+    {
+      "allocated_bytes": 4096,
+      "bytes": 182,
+      "device": 36,
+      "gid": 1008,
+      "inode": 84988951,
+      "kind": "f",
+      "mode": 436,
+      "mtime_ns": 1793641604349383556,
+      "nlink": 1,
+      "path": "b4-labels-r03-exit.json",
+      "sha256": "65e22836146756ec3cfd47f31925c1ad3c2591f6895bfde0b823e27e88300932",
+      "uid": 1007
+    },
+    {
+      "allocated_bytes": 81920,
+      "bytes": 79649,
+      "device": 36,
+      "gid": 1008,
+      "inode": 84988952,
+      "kind": "f",
+      "mode": 436,
+      "mtime_ns": 1793641602991306807,
+      "nlink": 1,
+      "path": "b4-labels-r03-guard.log",
+      "sha256": "0ad7e6f8c941a1ff5c2627f714e44be4882f9242258ebbe742ba6fc5b54a1aa9",
+      "uid": 1007
+    },
+    {
+      "allocated_bytes": 4096,
+      "bytes": 138,
+      "device": 36,
+      "gid": 1008,
+      "inode": 84988953,
+      "kind": "f",
+      "mode": 436,
+      "mtime_ns": 1793641604338314666,
+      "nlink": 1,
+      "path": "b4-labels-r03-guard.path",
+      "sha256": "6d9a89a6e71a92acc345dc7115be5a2351f94e601d0314e1761902a7ca05125a",
+      "uid": 1007
+    },
+    {
+      "allocated_bytes": 4096,
+      "bytes": 2038,
+      "device": 36,
+      "gid": 1008,
+      "inode": 84988954,
+      "kind": "f",
+      "mode": 436,
+      "mtime_ns": 1793641426118085694,
+      "nlink": 1,
+      "path": "b4-labels-r03-launch.json",
+      "sha256": "fc6a71bad1ae106cc441eb3eefebd0c0a8b3d6fe120217bf39877939c03c9201",
+      "uid": 1007
+    },
+    {
+      "allocated_bytes": 4096,
+      "bytes": 317,
+      "device": 36,
+      "gid": 1008,
+      "inode": 84988955,
+      "kind": "f",
+      "mode": 436,
+      "mtime_ns": 1793641426068108046,
+      "nlink": 1,
+      "path": "b4-labels-r03-launch.supervisor.json",
+      "sha256": "1f360bfd3da6fb195112080b2c08cb77042ce01212c00c43897423e7526b0289",
+      "uid": 1007
+    },
+    {
+      "allocated_bytes": 4096,
+      "bytes": 1876,
+      "device": 36,
+      "gid": 1008,
+      "inode": 84988956,
+      "kind": "f",
+      "mode": 436,
+      "mtime_ns": 1793641426036959656,
+      "nlink": 1,
+      "path": "b4-labels-r03-request.json",
+      "sha256": "c6ca2a9dd6c3f7df77399c95588e4bcf4fc003b84fb59d2a1e2c7d6a9ed10932",
+      "uid": 1007
+    },
+    {
+      "allocated_bytes": 81920,
+      "bytes": 79802,
+      "device": 36,
+      "gid": 1008,
+      "inode": 84988957,
+      "kind": "f",
+      "mode": 436,
+      "mtime_ns": 1793641604338314666,
+      "nlink": 1,
+      "path": "b4-labels-r03-supervisor.log",
+      "sha256": "74ff9d2ce943a7cd49ff40fbf5d2b568f81a8c93eb4c23591c2512903801d422",
+      "uid": 1007
+    },
+    {
+      "allocated_bytes": 4096,
+      "bytes": 182,
+      "device": 36,
+      "gid": 1008,
+      "inode": 84988958,
+      "kind": "f",
+      "mode": 436,
+      "mtime_ns": 1793663584904459861,
+      "nlink": 1,
+      "path": "b4-labels-u4-r01-exit.json",
+      "sha256": "665a7ead52767da9658abb4a252b1dc43cd388af0707efbe74a76b6a5d9fd9ee",
+      "uid": 1007
+    },
+    {
+      "allocated_bytes": 98304,
+      "bytes": 97261,
+      "device": 36,
+      "gid": 1008,
+      "inode": 84988959,
+      "kind": "f",
+      "mode": 436,
+      "mtime_ns": 1793663583920185829,
+      "nlink": 1,
+      "path": "b4-labels-u4-r01-guard.log",
+      "sha256": "02ba0e73821ef9e6c10baad6508e312b774200beeeff51e46e005cc80bfbae5f",
+      "uid": 1007
+    },
+    {
+      "allocated_bytes": 4096,
+      "bytes": 141,
+      "device": 36,
+      "gid": 1008,
+      "inode": 84988960,
+      "kind": "f",
+      "mode": 436,
+      "mtime_ns": 1793663584894831837,
+      "nlink": 1,
+      "path": "b4-labels-u4-r01-guard.path",
+      "sha256": "b602ee85af215714341fc82f6864491e7770f754f9817f90e95c09ca0b8beadc",
+      "uid": 1007
+    },
+    {
+      "allocated_bytes": 4096,
+      "bytes": 2040,
+      "device": 36,
+      "gid": 1008,
+      "inode": 84988961,
+      "kind": "f",
+      "mode": 436,
+      "mtime_ns": 1793663426582622400,
+      "nlink": 1,
+      "path": "b4-labels-u4-r01-launch.json",
+      "sha256": "768591b69b6da01c9fdf20ac56480c550d8c8ce8c7bfe2c967812c5d1cdd7af0",
+      "uid": 1007
+    },
+    {
+      "allocated_bytes": 4096,
+      "bytes": 323,
+      "device": 36,
+      "gid": 1008,
+      "inode": 84988962,
+      "kind": "f",
+      "mode": 436,
+      "mtime_ns": 1793663426470781239,
+      "nlink": 1,
+      "path": "b4-labels-u4-r01-launch.supervisor.json",
+      "sha256": "600c547efaee1cad1465a9bb851b911422284d6efedb2b63147aa06b747b1090",
+      "uid": 1007
+    },
+    {
+      "allocated_bytes": 4096,
+      "bytes": 1877,
+      "device": 36,
+      "gid": 1008,
+      "inode": 84988963,
+      "kind": "f",
+      "mode": 436,
+      "mtime_ns": 1793663426437931025,
+      "nlink": 1,
+      "path": "b4-labels-u4-r01-request.json",
+      "sha256": "bb943b5cad9370894d6bbe9c5b95c92b6b65b0ba4be8b173b8aaa9ccde73942b",
+      "uid": 1007
+    },
+    {
+      "allocated_bytes": 98304,
+      "bytes": 97417,
+      "device": 36,
+      "gid": 1008,
+      "inode": 84988964,
+      "kind": "f",
+      "mode": 436,
+      "mtime_ns": 1793663584894831837,
+      "nlink": 1,
+      "path": "b4-labels-u4-r01-supervisor.log",
+      "sha256": "c429afc3efc75d35fcc08f371dcaaabac00c8227634d44c970380821a0f4fd9d",
+      "uid": 1007
+    },
+    {
+      "allocated_bytes": 4096,
+      "bytes": 182,
+      "device": 36,
+      "gid": 1008,
+      "inode": 84988965,
+      "kind": "f",
+      "mode": 436,
+      "mtime_ns": 1793638385475172035,
+      "nlink": 1,
+      "path": "b4-reference-inspection-r01-exit.json",
+      "sha256": "c235684b9cabcecd0c914df900683658a99ad034fc8b5782e6f34b1b22fe5791",
+      "uid": 1007
+    },
+    {
+      "allocated_bytes": 4096,
+      "bytes": 1612,
+      "device": 36,
+      "gid": 1008,
+      "inode": 84988966,
+      "kind": "f",
+      "mode": 436,
+      "mtime_ns": 1793638384243216650,
+      "nlink": 1,
+      "path": "b4-reference-inspection-r01-guard.log",
+      "sha256": "c228b93534565beaae518ccf5eb99b607277177dd2027ebf26a718fb5f121193",
+      "uid": 1007
+    },
+    {
+      "allocated_bytes": 4096,
+      "bytes": 152,
+      "device": 36,
+      "gid": 1008,
+      "inode": 84988967,
+      "kind": "f",
+      "mode": 436,
+      "mtime_ns": 1793638385463779067,
+      "nlink": 1,
+      "path": "b4-reference-inspection-r01-guard.path",
+      "sha256": "16ffc29c6891c644009e89ff5b6ebeba0313831bf348be54c8f6f1b903b91793",
+      "uid": 1007
+    },
+    {
+      "allocated_bytes": 4096,
+      "bytes": 2136,
+      "device": 36,
+      "gid": 1008,
+      "inode": 84988968,
+      "kind": "f",
+      "mode": 436,
+      "mtime_ns": 1793638365782477089,
+      "nlink": 1,
+      "path": "b4-reference-inspection-r01-launch.json",
+      "sha256": "100e921971c2751af72807e3518fff865ecbec64ca21a646ad0cc4ff440b40d6",
+      "uid": 1007
+    },
+    {
+      "allocated_bytes": 4096,
+      "bytes": 345,
+      "device": 36,
+      "gid": 1008,
+      "inode": 84988969,
+      "kind": "f",
+      "mode": 436,
+      "mtime_ns": 1793638365720652534,
+      "nlink": 1,
+      "path": "b4-reference-inspection-r01-launch.supervisor.json",
+      "sha256": "df4e3bd973831590a598a5379f362b7d0c46ef345c4b010f288d4a7b1d26b214",
+      "uid": 1007
+    },
+    {
+      "allocated_bytes": 4096,
+      "bytes": 1973,
+      "device": 36,
+      "gid": 1008,
+      "inode": 84988970,
+      "kind": "f",
+      "mode": 436,
+      "mtime_ns": 1793638365689060534,
+      "nlink": 1,
+      "path": "b4-reference-inspection-r01-request.json",
+      "sha256": "394393cb6d16457dab9885f0abd17aa91f38ed7e418754731035e62977913845",
+      "uid": 1007
+    },
+    {
+      "allocated_bytes": 4096,
+      "bytes": 1779,
+      "device": 36,
+      "gid": 1008,
+      "inode": 84988971,
+      "kind": "f",
+      "mode": 436,
+      "mtime_ns": 1793638385463779067,
+      "nlink": 1,
+      "path": "b4-reference-inspection-r01-supervisor.log",
+      "sha256": "709ed89bbfe924a31ea8008b978741fc6a072a4364483194fc8b8d9c59484837",
+      "uid": 1007
+    },
+    {
+      "allocated_bytes": 4096,
+      "bytes": 182,
+      "device": 36,
+      "gid": 1008,
+      "inode": 84988972,
+      "kind": "f",
+      "mode": 436,
+      "mtime_ns": 1793640690582681090,
+      "nlink": 1,
+      "path": "b4-reference-supplements-r01-exit.json",
+      "sha256": "cb27e83609ace554c322505902d93f37029c2c73c9f39329e8a18d86002938dd",
+      "uid": 1007
+    },
+    {
+      "allocated_bytes": 24576,
+      "bytes": 22173,
+      "device": 36,
+      "gid": 1008,
+      "inode": 84988973,
+      "kind": "f",
+      "mode": 436,
+      "mtime_ns": 1793640688987771464,
+      "nlink": 1,
+      "path": "b4-reference-supplements-r01-guard.log",
+      "sha256": "a0466492e1443c9b9ba3a5a9387b5241002909af52317f178cc725c05d78adbc",
+      "uid": 1007
+    },
+    {
+      "allocated_bytes": 4096,
+      "bytes": 153,
+      "device": 36,
+      "gid": 1008,
+      "inode": 84988974,
+      "kind": "f",
+      "mode": 436,
+      "mtime_ns": 1793640690572555853,
+      "nlink": 1,
+      "path": "b4-reference-supplements-r01-guard.path",
+      "sha256": "04b08528ee85491bf30577c1a6d766a1ff2f670bb90c92a5e9baf66a74db472a",
+      "uid": 1007
+    },
+    {
+      "allocated_bytes": 4096,
+      "bytes": 2146,
+      "device": 36,
+      "gid": 1008,
+      "inode": 84988975,
+      "kind": "f",
+      "mode": 436,
+      "mtime_ns": 1793640593645010043,
+      "nlink": 1,
+      "path": "b4-reference-supplements-r01-launch.json",
+      "sha256": "8a1cb110128b52ccfe805bfbb6d9b919bfee1fe87ecbcf331ccd9d5ac95e85a8",
+      "uid": 1007
+    },
+    {
+      "allocated_bytes": 4096,
+      "bytes": 347,
+      "device": 36,
+      "gid": 1008,
+      "inode": 84988976,
+      "kind": "f",
+      "mode": 436,
+      "mtime_ns": 1793640593592423380,
+      "nlink": 1,
+      "path": "b4-reference-supplements-r01-launch.supervisor.json",
+      "sha256": "41401c4f7898407afe88b24cc7b05a115cad4d0adcdb3724c5cbfce37e8a129b",
+      "uid": 1007
+    },
+    {
+      "allocated_bytes": 4096,
+      "bytes": 1984,
+      "device": 36,
+      "gid": 1008,
+      "inode": 84988977,
+      "kind": "f",
+      "mode": 436,
+      "mtime_ns": 1793640593562297017,
+      "nlink": 1,
+      "path": "b4-reference-supplements-r01-request.json",
+      "sha256": "b40692bed68a4fd1596de541eddb1180cdbe3885ecfba9f81c11a8aa3dd73f06",
+      "uid": 1007
+    },
+    {
+      "allocated_bytes": 24576,
+      "bytes": 22341,
+      "device": 36,
+      "gid": 1008,
+      "inode": 84988978,
+      "kind": "f",
+      "mode": 436,
+      "mtime_ns": 1793640690572555853,
+      "nlink": 1,
+      "path": "b4-reference-supplements-r01-supervisor.log",
+      "sha256": "650d73634b112e4acf001179f844a70c49979675816b89c0e233818a95df7aee",
+      "uid": 1007
+    },
+    {
+      "allocated_bytes": 4096,
+      "bytes": 182,
+      "device": 36,
+      "gid": 1008,
+      "inode": 84988979,
+      "kind": "f",
+      "mode": 436,
+      "mtime_ns": 1793639758867534937,
+      "nlink": 1,
+      "path": "b4-source-checks-r01-exit.json",
+      "sha256": "e6040c478d779283f836b416fd0e52091f663f8949cf8537c4a448a6dec437b3",
+      "uid": 1007
+    },
+    {
+      "allocated_bytes": 114688,
+      "bytes": 111280,
+      "device": 36,
+      "gid": 1008,
+      "inode": 84988980,
+      "kind": "f",
+      "mode": 436,
+      "mtime_ns": 1793639757836615408,
+      "nlink": 1,
+      "path": "b4-source-checks-r01-guard.log",
+      "sha256": "475e61c36f31729eb478a8fb50fb262a90fa7423c64862653422c7b60f09150b",
+      "uid": 1007
+    },
+    {
+      "allocated_bytes": 4096,
+      "bytes": 145,
+      "device": 36,
+      "gid": 1008,
+      "inode": 84988981,
+      "kind": "f",
+      "mode": 436,
+      "mtime_ns": 1793639758858070817,
+      "nlink": 1,
+      "path": "b4-source-checks-r01-guard.path",
+      "sha256": "b4f2552027aa357a9fb8dbb7de93b65fe80ef8020228d069360a306d3280ff40",
+      "uid": 1007
+    },
+    {
+      "allocated_bytes": 4096,
+      "bytes": 2094,
+      "device": 36,
+      "gid": 1008,
+      "inode": 84988982,
+      "kind": "f",
+      "mode": 436,
+      "mtime_ns": 1793639254020206787,
+      "nlink": 1,
+      "path": "b4-source-checks-r01-launch.json",
+      "sha256": "cf18f6974743a497b48ed95d1c37fc6de410042108f5eb777e89ac80d312b7cd",
+      "uid": 1007
+    },
+    {
+      "allocated_bytes": 4096,
+      "bytes": 331,
+      "device": 36,
+      "gid": 1008,
+      "inode": 84988983,
+      "kind": "f",
+      "mode": 436,
+      "mtime_ns": 1793639253966380574,
+      "nlink": 1,
+      "path": "b4-source-checks-r01-launch.supervisor.json",
+      "sha256": "0bf000d9bfcbd920c3e5f2cafe8439fc9e7fb19f3088dab5c5fdd725e98511a7",
+      "uid": 1007
+    },
+    {
+      "allocated_bytes": 4096,
+      "bytes": 1931,
+      "device": 36,
+      "gid": 1008,
+      "inode": 84988984,
+      "kind": "f",
+      "mode": 436,
+      "mtime_ns": 1793639253937772989,
+      "nlink": 1,
+      "path": "b4-source-checks-r01-request.json",
+      "sha256": "9f20eebae84c81e44b38cd0ad8be7d5d2c2fc5a88a0a23ada8a30bda3c2194bc",
+      "uid": 1007
+    },
+    {
+      "allocated_bytes": 114688,
+      "bytes": 111440,
+      "device": 36,
+      "gid": 1008,
+      "inode": 84988985,
+      "kind": "f",
+      "mode": 436,
+      "mtime_ns": 1793639758858070817,
+      "nlink": 1,
+      "path": "b4-source-checks-r01-supervisor.log",
+      "sha256": "99e602d2a1e3069161222ee2a857ffe72d76cd2922590d7fa8094383abd0e92e",
+      "uid": 1007
+    },
+    {
+      "allocated_bytes": 28672,
+      "bytes": 27788,
+      "device": 36,
+      "gid": 1008,
+      "inode": 84988986,
+      "kind": "f",
+      "mode": 436,
+      "mtime_ns": 1793641733199821526,
+      "nlink": 1,
+      "path": "b4-summary.json",
+      "sha256": "ac3caa8a1a27656fba4ed2f4d5c4ea950b988403da3d7ee917648711cfe40853",
+      "uid": 1007
+    },
+    {
+      "allocated_bytes": 4096,
+      "bytes": 2900,
+      "device": 36,
+      "gid": 1008,
+      "inode": 84988987,
+      "kind": "f",
+      "mode": 436,
+      "mtime_ns": 1793671008058190431,
+      "nlink": 1,
+      "path": "b5-admission-r08.json",
+      "sha256": "6bcdfbd2cd890a4c9e2da7c5754ce8cab0302b7cd32210e1b899d745cb73bb9b",
+      "uid": 1007
+    },
+    {
+      "allocated_bytes": 4096,
+      "bytes": 2900,
+      "device": 36,
+      "gid": 1008,
+      "inode": 84988988,
+      "kind": "f",
+      "mode": 436,
+      "mtime_ns": 1793671211176837172,
+      "nlink": 1,
+      "path": "b5-admission-r09.json",
+      "sha256": "e3b11b81878722d215b49bcb7d25a771d831ec3a632027b9a10c8c74f8b11be8",
+      "uid": 1007
+    },
+    {
+      "allocated_bytes": 4096,
+      "bytes": 2899,
+      "device": 36,
+      "gid": 1008,
+      "inode": 84988989,
+      "kind": "f",
+      "mode": 436,
+      "mtime_ns": 1793672560055845447,
+      "nlink": 1,
+      "path": "b5-admission-r10.json",
+      "sha256": "03cce1761b9578e9fcfdf7984eb97f8425356569270ac826264130e72ec48e26",
+      "uid": 1007
+    },
+    {
+      "allocated_bytes": 4096,
+      "bytes": 2899,
+      "device": 36,
+      "gid": 1008,
+      "inode": 84988990,
+      "kind": "f",
+      "mode": 436,
+      "mtime_ns": 1793674142220483228,
+      "nlink": 1,
+      "path": "b5-admission-r11.json",
+      "sha256": "fc36713e9afa66bbe001e58316437414e0d4fd6a100f20f39d1735d4cb2943ba",
+      "uid": 1007
+    },
+    {
+      "allocated_bytes": 4096,
+      "bytes": 124,
+      "device": 36,
+      "gid": 1008,
+      "inode": 84988991,
+      "kind": "f",
+      "mode": 436,
+      "mtime_ns": 1793663698143953287,
+      "nlink": 1,
+      "path": "b5-budget.json",
+      "sha256": "0e2eec05e0bd7e7915beb4b8c5d7d35d22d123a8961749f11764f5c152654424",
+      "uid": 1007
+    },
+    {
+      "allocated_bytes": 8192,
+      "bytes": 4698,
+      "device": 36,
+      "gid": 1008,
+      "inode": 84988992,
+      "kind": "f",
+      "mode": 436,
+      "mtime_ns": 1793674706689486692,
+      "nlink": 1,
+      "path": "b5-final-scope-journal.json",
+      "sha256": "981db5ab0e23a86683412a8d89622cb10ca374aec70ade66cbad6011df5cfbbc",
+      "uid": 1007
+    },
+    {
+      "allocated_bytes": 4096,
+      "bytes": 531,
+      "device": 36,
+      "gid": 1008,
+      "inode": 84988993,
+      "kind": "f",
+      "mode": 436,
+      "mtime_ns": 1793674706689574624,
+      "nlink": 1,
+      "path": "b5-measurement-closeout.json",
+      "sha256": "83d93d3fd2439f98171f62a68b60c45291e0c355cf60fe058ec3a01e6d0c162a",
+      "uid": 1007
+    },
+    {
+      "allocated_bytes": 4096,
+      "bytes": 182,
+      "device": 36,
+      "gid": 1008,
+      "inode": 84988994,
+      "kind": "f",
+      "mode": 436,
+      "mtime_ns": 1793663805648769344,
+      "nlink": 1,
+      "path": "b5-suite-r01-exit.json",
+      "sha256": "361b63c692004802cabf24f64feec37df67cc82a01c45f21d5b6da362f2b7501",
+      "uid": 1007
+    },
+    {
+      "allocated_bytes": 4096,
+      "bytes": 3507,
+      "device": 36,
+      "gid": 1008,
+      "inode": 84988995,
+      "kind": "f",
+      "mode": 436,
+      "mtime_ns": 1793663698142381677,
+      "nlink": 1,
+      "path": "b5-suite-r01-guard.log",
+      "sha256": "e80742ad5a85cadd05382f9d43de5b7d904e698baf40f8c1353cce3dfca35623",
+      "uid": 1007
+    },
+    {
+      "allocated_bytes": 4096,
+      "bytes": 137,
+      "device": 36,
+      "gid": 1008,
+      "inode": 84988996,
+      "kind": "f",
+      "mode": 436,
+      "mtime_ns": 1793663805638645417,
+      "nlink": 1,
+      "path": "b5-suite-r01-guard.path",
+      "sha256": "b2a2b03790fc4192d63c57e08cbd029489aafac105795b6b83a225d3d544600b",
+      "uid": 1007
+    },
+    {
+      "allocated_bytes": 4096,
+      "bytes": 1237,
+      "device": 36,
+      "gid": 1008,
+      "inode": 84988997,
+      "kind": "f",
+      "mode": 436,
+      "mtime_ns": 1793663805472101097,
+      "nlink": 1,
+      "path": "b5-suite-r01-invalidation.json",
+      "sha256": "b1542fc59e60d858f2a6427ac5dc6077ac9be99ce9c2bfa70a6eb57f69f9d645",
+      "uid": 1007
+    },
+    {
+      "allocated_bytes": 4096,
+      "bytes": 2011,
+      "device": 36,
+      "gid": 1008,
+      "inode": 84988998,
+      "kind": "f",
+      "mode": 436,
+      "mtime_ns": 1793663697287393699,
+      "nlink": 1,
+      "path": "b5-suite-r01-launch.json",
+      "sha256": "c55dd4417dcf50296bd04e60d9b3188460fee4bac0c7ad86b65397d227b0520d",
+      "uid": 1007
+    },
+    {
+      "allocated_bytes": 4096,
+      "bytes": 315,
+      "device": 36,
+      "gid": 1008,
+      "inode": 84988999,
+      "kind": "f",
+      "mode": 436,
+      "mtime_ns": 1793663697237595944,
+      "nlink": 1,
+      "path": "b5-suite-r01-launch.supervisor.json",
+      "sha256": "c29d2fad43033b6b3558797040073d90ccc3132a72375b2f8bdb070571b4eb52",
+      "uid": 1007
+    },
+    {
+      "allocated_bytes": 4096,
+      "bytes": 1848,
+      "device": 36,
+      "gid": 1008,
+      "inode": 84989000,
+      "kind": "f",
+      "mode": 436,
+      "mtime_ns": 1793663697207828488,
+      "nlink": 1,
+      "path": "b5-suite-r01-request.json",
+      "sha256": "45bc02869625020bdd5a307acab9f00a368ad3f00a8a1661c91ffea0a5822fed",
+      "uid": 1007
+    },
+    {
+      "allocated_bytes": 4096,
+      "bytes": 3659,
+      "device": 36,
+      "gid": 1008,
+      "inode": 84989001,
+      "kind": "f",
+      "mode": 436,
+      "mtime_ns": 1793663805638645417,
+      "nlink": 1,
+      "path": "b5-suite-r01-supervisor.log",
+      "sha256": "01471abd04af4b9a2bc3b82c703f0763861b09149d0a52c805d4e4f26486896b",
+      "uid": 1007
+    },
+    {
+      "allocated_bytes": 4096,
+      "bytes": 182,
+      "device": 36,
+      "gid": 1008,
+      "inode": 84989002,
+      "kind": "f",
+      "mode": 436,
+      "mtime_ns": 1793663865607031076,
+      "nlink": 1,
+      "path": "b5-suite-r02-exit.json",
+      "sha256": "6f4d5e2c52af8f2d916ee369bc45b6da5f93b07252df1a3515b3854225cfb6ac",
+      "uid": 1007
+    },
+    {
+      "allocated_bytes": 4096,
+      "bytes": 3507,
+      "device": 36,
+      "gid": 1008,
+      "inode": 84989003,
+      "kind": "f",
+      "mode": 436,
+      "mtime_ns": 1793663859704316509,
+      "nlink": 1,
+      "path": "b5-suite-r02-guard.log",
+      "sha256": "ff293aa95cb43b53e26ae8c046ea35aaa1be33fc463670b47f768d96c2929dba",
+      "uid": 1007
+    },
+    {
+      "allocated_bytes": 4096,
+      "bytes": 137,
+      "device": 36,
+      "gid": 1008,
+      "inode": 84989004,
+      "kind": "f",
+      "mode": 436,
+      "mtime_ns": 1793663865595088973,
+      "nlink": 1,
+      "path": "b5-suite-r02-guard.path",
+      "sha256": "f339c050c952eeebd6e32bdfc382277967b7e759c08938c24dcb0dfa60e96a38",
+      "uid": 1007
+    },
+    {
+      "allocated_bytes": 4096,
+      "bytes": 2522,
+      "device": 36,
+      "gid": 1008,
+      "inode": 84989005,
+      "kind": "f",
+      "mode": 436,
+      "mtime_ns": 1793663865209722404,
+      "nlink": 1,
+      "path": "b5-suite-r02-invalidation.json",
+      "sha256": "e1c162f65dcea31a5692fa7e07bc0015ef9f9d51522285256617bea78d9206b6",
+      "uid": 1007
+    },
+    {
+      "allocated_bytes": 4096,
+      "bytes": 2037,
+      "device": 36,
+      "gid": 1008,
+      "inode": 84989006,
+      "kind": "f",
+      "mode": 436,
+      "mtime_ns": 1793663858836284622,
+      "nlink": 1,
+      "path": "b5-suite-r02-launch.json",
+      "sha256": "9f8fe80f8f5354b34974701ba71e073cbc40ea77f7ffff4efa8d2bf8b169912c",
+      "uid": 1007
+    },
+    {
+      "allocated_bytes": 4096,
+      "bytes": 315,
+      "device": 36,
+      "gid": 1008,
+      "inode": 84989007,
+      "kind": "f",
+      "mode": 436,
+      "mtime_ns": 1793663858732784492,
+      "nlink": 1,
+      "path": "b5-suite-r02-launch.supervisor.json",
+      "sha256": "26cad86745bba51a1be082a047a41d9dd9ffe4bf5742b9a23b4e4be2c555aad8",
+      "uid": 1007
+    },
+    {
+      "allocated_bytes": 4096,
+      "bytes": 1874,
+      "device": 36,
+      "gid": 1008,
+      "inode": 84989008,
+      "kind": "f",
+      "mode": 436,
+      "mtime_ns": 1793663858699324082,
+      "nlink": 1,
+      "path": "b5-suite-r02-request.json",
+      "sha256": "ba7ba63cfeee62a8cacae5636fd089c9abff4479690628e54b821b27d1d9a57c",
+      "uid": 1007
+    },
+    {
+      "allocated_bytes": 4096,
+      "bytes": 3659,
+      "device": 36,
+      "gid": 1008,
+      "inode": 84989009,
+      "kind": "f",
+      "mode": 436,
+      "mtime_ns": 1793663865595088973,
+      "nlink": 1,
+      "path": "b5-suite-r02-supervisor.log",
+      "sha256": "5da12f9d571c59230f7c0bf0ee2355ef0f32f0d0e3f0c9b1ef90b01e6e8dfb03",
+      "uid": 1007
+    },
+    {
+      "allocated_bytes": 4096,
+      "bytes": 182,
+      "device": 36,
+      "gid": 1008,
+      "inode": 84989010,
+      "kind": "f",
+      "mode": 436,
+      "mtime_ns": 1793664132604533829,
+      "nlink": 1,
+      "path": "b5-suite-r03-exit.json",
+      "sha256": "d0462031127925323079cc9d71b0d13c5182ac4edb11d990216420763202f03b",
+      "uid": 1007
+    },
+    {
+      "allocated_bytes": 8192,
+      "bytes": 6730,
+      "device": 36,
+      "gid": 1008,
+      "inode": 84989011,
+      "kind": "f",
+      "mode": 436,
+      "mtime_ns": 1793664118265883233,
+      "nlink": 1,
+      "path": "b5-suite-r03-guard.log",
+      "sha256": "4ffa68a58af99f9bc966adf6557f2f91ab1018727baf51ebc3e3af6f073db361",
+      "uid": 1007
+    },
+    {
+      "allocated_bytes": 4096,
+      "bytes": 137,
+      "device": 36,
+      "gid": 1008,
+      "inode": 84989012,
+      "kind": "f",
+      "mode": 436,
+      "mtime_ns": 1793664132592794001,
+      "nlink": 1,
+      "path": "b5-suite-r03-guard.path",
+      "sha256": "3484b3711bcd73850213c630953003e5536a400622afadc1b61a024388f19e92",
+      "uid": 1007
+    },
+    {
+      "allocated_bytes": 4096,
+      "bytes": 1249,
+      "device": 36,
+      "gid": 1008,
+      "inode": 84989013,
+      "kind": "f",
+      "mode": 436,
+      "mtime_ns": 1793664132296847905,
+      "nlink": 1,
+      "path": "b5-suite-r03-invalidation.json",
+      "sha256": "9f3ef4c38e1a557148142a61345fe87ae7d632ed8fbf658ea7e4377146f3fb3f",
+      "uid": 1007
+    },
+    {
+      "allocated_bytes": 4096,
+      "bytes": 2037,
+      "device": 36,
+      "gid": 1008,
+      "inode": 84989014,
+      "kind": "f",
+      "mode": 436,
+      "mtime_ns": 1793663903907455751,
+      "nlink": 1,
+      "path": "b5-suite-r03-launch.json",
+      "sha256": "fc6d84933d71e96a7c45387212c1cd5796234ac5e53f01d402a9a96366852a5a",
+      "uid": 1007
+    },
+    {
+      "allocated_bytes": 4096,
+      "bytes": 315,
+      "device": 36,
+      "gid": 1008,
+      "inode": 84989015,
+      "kind": "f",
+      "mode": 436,
+      "mtime_ns": 1793663903859354849,
+      "nlink": 1,
+      "path": "b5-suite-r03-launch.supervisor.json",
+      "sha256": "78ed6069c7e68755f94e1f8944fd0a375b0697b537362c57b04476bc7f7a63f5",
+      "uid": 1007
+    },
+    {
+      "allocated_bytes": 4096,
+      "bytes": 1874,
+      "device": 36,
+      "gid": 1008,
+      "inode": 84989016,
+      "kind": "f",
+      "mode": 436,
+      "mtime_ns": 1793663903828639229,
+      "nlink": 1,
+      "path": "b5-suite-r03-request.json",
+      "sha256": "8deea0498613060b81a5b0dee10d62e918970582f253cee1f2387a83d922346a",
+      "uid": 1007
+    },
+    {
+      "allocated_bytes": 8192,
+      "bytes": 6882,
+      "device": 36,
+      "gid": 1008,
+      "inode": 84989017,
+      "kind": "f",
+      "mode": 436,
+      "mtime_ns": 1793664132592794001,
+      "nlink": 1,
+      "path": "b5-suite-r03-supervisor.log",
+      "sha256": "a59136226d3b274ff2edf2e35d72386daa7cdfbd3c1eb955be73d1ffd141d695",
+      "uid": 1007
+    },
+    {
+      "allocated_bytes": 4096,
+      "bytes": 182,
+      "device": 36,
+      "gid": 1008,
+      "inode": 84989018,
+      "kind": "f",
+      "mode": 436,
+      "mtime_ns": 1793664707719021685,
+      "nlink": 1,
+      "path": "b5-suite-r04-exit.json",
+      "sha256": "f476b4675c4366c06d8d8644958080533b4b41f976169e357a73722faaaa0e45",
+      "uid": 1007
+    },
+    {
+      "allocated_bytes": 12288,
+      "bytes": 11580,
+      "device": 36,
+      "gid": 1008,
+      "inode": 84989019,
+      "kind": "f",
+      "mode": 436,
+      "mtime_ns": 1793664692000097215,
+      "nlink": 1,
+      "path": "b5-suite-r04-guard.log",
+      "sha256": "2f9ed9eb59257186cf82be2c8ec21a718d3c2b530519ebb38bbe842910f381ab",
+      "uid": 1007
+    },
+    {
+      "allocated_bytes": 4096,
+      "bytes": 137,
+      "device": 36,
+      "gid": 1008,
+      "inode": 84989020,
+      "kind": "f",
+      "mode": 436,
+      "mtime_ns": 1793664707709550134,
+      "nlink": 1,
+      "path": "b5-suite-r04-guard.path",
+      "sha256": "94371a5f8d9be93267c45bb65e33846a385842369c7b5481eb47ca19c7fdc291",
+      "uid": 1007
+    },
+    {
+      "allocated_bytes": 4096,
+      "bytes": 1249,
+      "device": 36,
+      "gid": 1008,
+      "inode": 84989021,
+      "kind": "f",
+      "mode": 436,
+      "mtime_ns": 1793664707474686748,
+      "nlink": 1,
+      "path": "b5-suite-r04-invalidation.json",
+      "sha256": "b752c82a17358cb883b0807fc747838da5ab6eed859a475088fe9671184d9b05",
+      "uid": 1007
+    },
+    {
+      "allocated_bytes": 4096,
+      "bytes": 2037,
+      "device": 36,
+      "gid": 1008,
+      "inode": 84989022,
+      "kind": "f",
+      "mode": 436,
+      "mtime_ns": 1793664325346577133,
+      "nlink": 1,
+      "path": "b5-suite-r04-launch.json",
+      "sha256": "a0e1dc952149df5f3aa0ebb95cb84014016a64a1e6b9ca226333101a06e89b35",
+      "uid": 1007
+    },
+    {
+      "allocated_bytes": 4096,
+      "bytes": 315,
+      "device": 36,
+      "gid": 1008,
+      "inode": 84989023,
+      "kind": "f",
+      "mode": 436,
+      "mtime_ns": 1793664325241358894,
+      "nlink": 1,
+      "path": "b5-suite-r04-launch.supervisor.json",
+      "sha256": "1f4ea4f4a21ce9d1ba95396b1207fd92d27509e7c1fdcc83b7ae3056b6a6d4ae",
+      "uid": 1007
+    },
+    {
+      "allocated_bytes": 4096,
+      "bytes": 1874,
+      "device": 36,
+      "gid": 1008,
+      "inode": 84989024,
+      "kind": "f",
+      "mode": 436,
+      "mtime_ns": 1793664325208809479,
+      "nlink": 1,
+      "path": "b5-suite-r04-request.json",
+      "sha256": "a8d7a5b2e69fa5ded14491c78e06c4f294f20fff7bb9b758e48eec0481bd839d",
+      "uid": 1007
+    },
+    {
+      "allocated_bytes": 12288,
+      "bytes": 11732,
+      "device": 36,
+      "gid": 1008,
+      "inode": 84989025,
+      "kind": "f",
+      "mode": 436,
+      "mtime_ns": 1793664707709550134,
+      "nlink": 1,
+      "path": "b5-suite-r04-supervisor.log",
+      "sha256": "0684ee2aa9159b1d7fab8cadc60ca39c4f153dd7b60a98d6596f3710683bdcf2",
+      "uid": 1007
+    },
+    {
+      "allocated_bytes": 4096,
+      "bytes": 184,
+      "device": 36,
+      "gid": 1008,
+      "inode": 84989026,
+      "kind": "f",
+      "mode": 436,
+      "mtime_ns": 1793667676141358612,
+      "nlink": 1,
+      "path": "b5-suite-r05-exit.json",
+      "sha256": "d876950a28e8f587e44980711e0043f3b1c9bf74b48ee61dc258a7f837403f7b",
+      "uid": 1007
+    },
+    {
+      "allocated_bytes": 4096,
+      "bytes": 137,
+      "device": 36,
+      "gid": 1008,
+      "inode": 84989027,
+      "kind": "f",
+      "mode": 436,
+      "mtime_ns": 1793667676131436450,
+      "nlink": 1,
+      "path": "b5-suite-r05-guard.path",
+      "sha256": "cbee4eb4208d954f0f3715cb3c9a7f2305cbc9fbd123189b40661c9130bdded8",
+      "uid": 1007
+    },
+    {
+      "allocated_bytes": 4096,
+      "bytes": 2069,
+      "device": 36,
+      "gid": 1008,
+      "inode": 84989028,
+      "kind": "f",
+      "mode": 436,
+      "mtime_ns": 1793667223183653907,
+      "nlink": 1,
+      "path": "b5-suite-r05-launch.json",
+      "sha256": "d7eecea81bcdf78ae02e17779facb13874f9d2f5616ad4089246b344d130a1e7",
+      "uid": 1007
+    },
+    {
+      "allocated_bytes": 4096,
+      "bytes": 315,
+      "device": 36,
+      "gid": 1008,
+      "inode": 84989029,
+      "kind": "f",
+      "mode": 436,
+      "mtime_ns": 1793667223081767268,
+      "nlink": 1,
+      "path": "b5-suite-r05-launch.supervisor.json",
+      "sha256": "d3f2f74e6e636e07ceb91ba39b0b8f52972a3b4e0093817a46547d77f1239ddd",
+      "uid": 1007
+    },
+    {
+      "allocated_bytes": 4096,
+      "bytes": 1906,
+      "device": 36,
+      "gid": 1008,
+      "inode": 84989030,
+      "kind": "f",
+      "mode": 436,
+      "mtime_ns": 1793666980077714908,
+      "nlink": 1,
+      "path": "b5-suite-r05-request.json",
+      "sha256": "902c4fe0d5842a0f3f5448daf17fe0e284d232da6a24793d38ea39f80f97f430",
+      "uid": 1007
+    },
+    {
+      "allocated_bytes": 4096,
+      "bytes": 218,
+      "device": 36,
+      "gid": 1008,
+      "inode": 84989031,
+      "kind": "f",
+      "mode": 436,
+      "mtime_ns": 1793667675359603096,
+      "nlink": 1,
+      "path": "b5-suite-r05-reschedule.json",
+      "sha256": "7a14eef8a14b6d05761ec8fe4bfd7805f1ea4dbd445cb79894e9a9f58ee6b35f",
+      "uid": 1007
+    },
+    {
+      "allocated_bytes": 4096,
+      "bytes": 200,
+      "device": 36,
+      "gid": 1008,
+      "inode": 84989032,
+      "kind": "f",
+      "mode": 436,
+      "mtime_ns": 1793667676131436450,
+      "nlink": 1,
+      "path": "b5-suite-r05-supervisor.log",
+      "sha256": "ab5f794333226cd41b447e02bd769c55681f878227177ff548f98820084c8882",
+      "uid": 1007
+    },
+    {
+      "allocated_bytes": 4096,
+      "bytes": 182,
+      "device": 36,
+      "gid": 1008,
+      "inode": 84989033,
+      "kind": "f",
+      "mode": 436,
+      "mtime_ns": 1793669895693235609,
+      "nlink": 1,
+      "path": "b5-suite-r06-exit.json",
+      "sha256": "fe74f34144ffcfb754a885a7f1241bfcfdcccd9b061c00a92cb051c7c5f59f09",
+      "uid": 1007
+    },
+    {
+      "allocated_bytes": 8192,
+      "bytes": 5978,
+      "device": 36,
+      "gid": 1008,
+      "inode": 84989034,
+      "kind": "f",
+      "mode": 436,
+      "mtime_ns": 1793669894638196773,
+      "nlink": 1,
+      "path": "b5-suite-r06-guard.log",
+      "sha256": "66b5a92db94c92b8b3ac4906c1d6030f7aef076b6681821de5c7f67837062749",
+      "uid": 1007
+    },
+    {
+      "allocated_bytes": 4096,
+      "bytes": 137,
+      "device": 36,
+      "gid": 1008,
+      "inode": 84989035,
+      "kind": "f",
+      "mode": 436,
+      "mtime_ns": 1793669895684057157,
+      "nlink": 1,
+      "path": "b5-suite-r06-guard.path",
+      "sha256": "156c4657fd05a0e21ba1b12ac11504bff3cd9b5581ee43d8345f143d255eaf7d",
+      "uid": 1007
+    },
+    {
+      "allocated_bytes": 4096,
+      "bytes": 2069,
+      "device": 36,
+      "gid": 1008,
+      "inode": 84989036,
+      "kind": "f",
+      "mode": 436,
+      "mtime_ns": 1793669831933904753,
+      "nlink": 1,
+      "path": "b5-suite-r06-launch.json",
+      "sha256": "b9b6482beb3e2de7888a2682069e5a33ebc080497ce39170cb68b69cc55c8423",
+      "uid": 1007
+    },
+    {
+      "allocated_bytes": 4096,
+      "bytes": 315,
+      "device": 36,
+      "gid": 1008,
+      "inode": 84989037,
+      "kind": "f",
+      "mode": 436,
+      "mtime_ns": 1793669831886345621,
+      "nlink": 1,
+      "path": "b5-suite-r06-launch.supervisor.json",
+      "sha256": "df232f7e3b3c92bbde4e4fa64701b312324e879f22ef64d84cd79a876245706e",
+      "uid": 1007
+    },
+    {
+      "allocated_bytes": 4096,
+      "bytes": 1906,
+      "device": 36,
+      "gid": 1008,
+      "inode": 84989038,
+      "kind": "f",
+      "mode": 436,
+      "mtime_ns": 1793669831855829443,
+      "nlink": 1,
+      "path": "b5-suite-r06-request.json",
+      "sha256": "aea0ee49b830b66bbfbb2d4e0f61155de6f44e93c480a3cc5aead5de876ffc80",
+      "uid": 1007
+    },
+    {
+      "allocated_bytes": 8192,
+      "bytes": 6130,
+      "device": 36,
+      "gid": 1008,
+      "inode": 84989039,
+      "kind": "f",
+      "mode": 436,
+      "mtime_ns": 1793669895684057157,
+      "nlink": 1,
+      "path": "b5-suite-r06-supervisor.log",
+      "sha256": "d9827910aa12d538656b8768c061b289d98a24fa84fed7f5d8f9684df763257e",
+      "uid": 1007
+    },
+    {
+      "allocated_bytes": 4096,
+      "bytes": 182,
+      "device": 36,
+      "gid": 1008,
+      "inode": 84989040,
+      "kind": "f",
+      "mode": 436,
+      "mtime_ns": 1793670220010173652,
+      "nlink": 1,
+      "path": "b5-suite-r07-exit.json",
+      "sha256": "574ed297e85cc31e8239c6a8724c4851e4b78e9e2c1920b8adaa1d1f755defc2",
+      "uid": 1007
+    },
+    {
+      "allocated_bytes": 8192,
+      "bytes": 5978,
+      "device": 36,
+      "gid": 1008,
+      "inode": 84989041,
+      "kind": "f",
+      "mode": 436,
+      "mtime_ns": 1793670219122140964,
+      "nlink": 1,
+      "path": "b5-suite-r07-guard.log",
+      "sha256": "63e3ad9b259cf24dd23c19e3a54252d68933c805cf3ac369733d06023fdcd545",
+      "uid": 1007
+    },
+    {
+      "allocated_bytes": 4096,
+      "bytes": 137,
+      "device": 36,
+      "gid": 1008,
+      "inode": 84989042,
+      "kind": "f",
+      "mode": 436,
+      "mtime_ns": 1793670220000735347,
+      "nlink": 1,
+      "path": "b5-suite-r07-guard.path",
+      "sha256": "7b5930d522a99bd69f44aa8b6d5de31d8ef6add214eca79a05f0fa1a0c96152d",
+      "uid": 1007
+    },
+    {
+      "allocated_bytes": 4096,
+      "bytes": 2069,
+      "device": 36,
+      "gid": 1008,
+      "inode": 84989043,
+      "kind": "f",
+      "mode": 436,
+      "mtime_ns": 1793670154315552214,
+      "nlink": 1,
+      "path": "b5-suite-r07-launch.json",
+      "sha256": "6428e3b561e36870868a583f02fb3913113c5432c86e714511a1088f43ab1b04",
+      "uid": 1007
+    },
+    {
+      "allocated_bytes": 4096,
+      "bytes": 315,
+      "device": 36,
+      "gid": 1008,
+      "inode": 84989044,
+      "kind": "f",
+      "mode": 436,
+      "mtime_ns": 1793670154239701891,
+      "nlink": 1,
+      "path": "b5-suite-r07-launch.supervisor.json",
+      "sha256": "eea31e2e955cb267716c16482e12efd244a5e532882bdb9e69f22ffb2c595ae1",
+      "uid": 1007
+    },
+    {
+      "allocated_bytes": 4096,
+      "bytes": 1906,
+      "device": 36,
+      "gid": 1008,
+      "inode": 84989045,
+      "kind": "f",
+      "mode": 436,
+      "mtime_ns": 1793670154209510382,
+      "nlink": 1,
+      "path": "b5-suite-r07-request.json",
+      "sha256": "d715b66372424d932bdb06c6b871f66485d58378c6d9c67528f2d58baf4719fb",
+      "uid": 1007
+    },
+    {
+      "allocated_bytes": 8192,
+      "bytes": 6130,
+      "device": 36,
+      "gid": 1008,
+      "inode": 84989046,
+      "kind": "f",
+      "mode": 436,
+      "mtime_ns": 1793670220000735347,
+      "nlink": 1,
+      "path": "b5-suite-r07-supervisor.log",
+      "sha256": "1d5547a60f3a3529959fd246e944878b1a79aa4ab21ab6286283767ffa6c4348",
+      "uid": 1007
+    },
+    {
+      "allocated_bytes": 4096,
+      "bytes": 182,
+      "device": 36,
+      "gid": 1008,
+      "inode": 84989047,
+      "kind": "f",
+      "mode": 436,
+      "mtime_ns": 1793671180308228493,
+      "nlink": 1,
+      "path": "b5-suite-r08-exit.json",
+      "sha256": "3b2b33096662281aa5e1128df078f926d737f957a3a7d1e306843c3a91f08cf5",
+      "uid": 1007
+    },
+    {
+      "allocated_bytes": 8192,
+      "bytes": 4951,
+      "device": 36,
+      "gid": 1008,
+      "inode": 84989048,
+      "kind": "f",
+      "mode": 436,
+      "mtime_ns": 1793671133931689071,
+      "nlink": 1,
+      "path": "b5-suite-r08-guard.log",
+      "sha256": "003c9daee534c61ca7d388f1f543639a525c34731e740c84c1a5c630a1b9139c",
+      "uid": 1007
+    },
+    {
+      "allocated_bytes": 4096,
+      "bytes": 137,
+      "device": 36,
+      "gid": 1008,
+      "inode": 84989049,
+      "kind": "f",
+      "mode": 436,
+      "mtime_ns": 1793671180299351098,
+      "nlink": 1,
+      "path": "b5-suite-r08-guard.path",
+      "sha256": "6dc716201a39ce135b948b4d79ab8f0e49153fea6df3322f25209cf598328e61",
+      "uid": 1007
+    },
+    {
+      "allocated_bytes": 4096,
+      "bytes": 396,
+      "device": 36,
+      "gid": 1008,
+      "inode": 84989050,
+      "kind": "f",
+      "mode": 436,
+      "mtime_ns": 1793671179269453185,
+      "nlink": 1,
+      "path": "b5-suite-r08-invalidation.json",
+      "sha256": "8a90d2550d27f570a0bf5585477ebaba22c85a7d872ca89a321c4f69d4c89d35",
+      "uid": 1007
+    },
+    {
+      "allocated_bytes": 4096,
+      "bytes": 2069,
+      "device": 36,
+      "gid": 1008,
+      "inode": 84989051,
+      "kind": "f",
+      "mode": 436,
+      "mtime_ns": 1793670994811620717,
+      "nlink": 1,
+      "path": "b5-suite-r08-launch.json",
+      "sha256": "00fdf8415dc5e92490ed491ef8b39cad00e5f42f31178838cbfd815195de08a6",
+      "uid": 1007
+    },
+    {
+      "allocated_bytes": 4096,
+      "bytes": 315,
+      "device": 36,
+      "gid": 1008,
+      "inode": 84989052,
+      "kind": "f",
+      "mode": 436,
+      "mtime_ns": 1793670994758701477,
+      "nlink": 1,
+      "path": "b5-suite-r08-launch.supervisor.json",
+      "sha256": "d42830cb189d61f51f24c9b0bc37a34bf60ad4a7230c9e4a1300a5daa6a73b1f",
+      "uid": 1007
+    },
+    {
+      "allocated_bytes": 4096,
+      "bytes": 1907,
+      "device": 36,
+      "gid": 1008,
+      "inode": 84989053,
+      "kind": "f",
+      "mode": 436,
+      "mtime_ns": 1793670994727288171,
+      "nlink": 1,
+      "path": "b5-suite-r08-request.json",
+      "sha256": "8b57a08ebee1a0243ce1743910a98337abbb660ffaff7e73a12de744bed80f6e",
+      "uid": 1007
+    },
+    {
+      "allocated_bytes": 8192,
+      "bytes": 5103,
+      "device": 36,
+      "gid": 1008,
+      "inode": 84989054,
+      "kind": "f",
+      "mode": 436,
+      "mtime_ns": 1793671180299351098,
+      "nlink": 1,
+      "path": "b5-suite-r08-supervisor.log",
+      "sha256": "8a5c942d29cf98bcbdda7b374b21304937a796540a41e21305f823ad2e50c83f",
+      "uid": 1007
+    },
+    {
+      "allocated_bytes": 4096,
+      "bytes": 182,
+      "device": 36,
+      "gid": 1008,
+      "inode": 84989055,
+      "kind": "f",
+      "mode": 436,
+      "mtime_ns": 1793672286324693364,
+      "nlink": 1,
+      "path": "b5-suite-r09-exit.json",
+      "sha256": "374a732d6a8bae36844a83505540d0e8f119e82c4b94f27a4b994efda68478b8",
+      "uid": 1007
+    },
+    {
+      "allocated_bytes": 20480,
+      "bytes": 17280,
+      "device": 36,
+      "gid": 1008,
+      "inode": 84989056,
+      "kind": "f",
+      "mode": 436,
+      "mtime_ns": 1793672285444661319,
+      "nlink": 1,
+      "path": "b5-suite-r09-guard.log",
+      "sha256": "379082dc090362ada436cd89596b208351229789659ac6af56ad5cb6e036135d",
+      "uid": 1007
+    },
+    {
+      "allocated_bytes": 4096,
+      "bytes": 137,
+      "device": 36,
+      "gid": 1008,
+      "inode": 84989057,
+      "kind": "f",
+      "mode": 436,
+      "mtime_ns": 1793672286313496334,
+      "nlink": 1,
+      "path": "b5-suite-r09-guard.path",
+      "sha256": "f662d20d1f0598375446999fd0c9ae1ee4b7e8b588bb8449e3fc4a71d5a70fc3",
+      "uid": 1007
+    },
+    {
+      "allocated_bytes": 4096,
+      "bytes": 2069,
+      "device": 36,
+      "gid": 1008,
+      "inode": 84989058,
+      "kind": "f",
+      "mode": 436,
+      "mtime_ns": 1793671200488410890,
+      "nlink": 1,
+      "path": "b5-suite-r09-launch.json",
+      "sha256": "c0609f2937141a24311ac12fcef63d815f7c4c3418d45cfc84ca93199ed27dbe",
+      "uid": 1007
+    },
+    {
+      "allocated_bytes": 4096,
+      "bytes": 315,
+      "device": 36,
+      "gid": 1008,
+      "inode": 84989059,
+      "kind": "f",
+      "mode": 436,
+      "mtime_ns": 1793671200387636497,
+      "nlink": 1,
+      "path": "b5-suite-r09-launch.supervisor.json",
+      "sha256": "cd12c5882ce10e7017e2842491d233bcbe0f176e9e879aa0abe62a5d09046f89",
+      "uid": 1007
+    },
+    {
+      "allocated_bytes": 4096,
+      "bytes": 1907,
+      "device": 36,
+      "gid": 1008,
+      "inode": 84989060,
+      "kind": "f",
+      "mode": 436,
+      "mtime_ns": 1793671200357712969,
+      "nlink": 1,
+      "path": "b5-suite-r09-request.json",
+      "sha256": "ae8fd67ef3b568bc5d8b36d0911b861b41abc9863d3c7885766cf65269519598",
+      "uid": 1007
+    },
+    {
+      "allocated_bytes": 20480,
+      "bytes": 17432,
+      "device": 36,
+      "gid": 1008,
+      "inode": 84989061,
+      "kind": "f",
+      "mode": 436,
+      "mtime_ns": 1793672286313496334,
+      "nlink": 1,
+      "path": "b5-suite-r09-supervisor.log",
+      "sha256": "a3bbb3144ff568ce94e5c37c631cfc91ae2b7cc0bc3f06fe2cffb65eafa1eee1",
+      "uid": 1007
+    },
+    {
+      "allocated_bytes": 4096,
+      "bytes": 182,
+      "device": 36,
+      "gid": 1008,
+      "inode": 84989062,
+      "kind": "f",
+      "mode": 436,
+      "mtime_ns": 1793674020820212503,
+      "nlink": 1,
+      "path": "b5-suite-r10-exit.json",
+      "sha256": "f437286e5c068b3fdcd133acd99f111714adca923221c78f16d03336c281d3fe",
+      "uid": 1007
+    },
+    {
+      "allocated_bytes": 155648,
+      "bytes": 153257,
+      "device": 36,
+      "gid": 1008,
+      "inode": 84989063,
+      "kind": "f",
+      "mode": 436,
+      "mtime_ns": 1793674019536866017,
+      "nlink": 1,
+      "path": "b5-suite-r10-guard.log",
+      "sha256": "306c5fc68ab3265685c0afc6caa7597f2317ec6323d7c9ddac41ce157441772a",
+      "uid": 1007
+    },
+    {
+      "allocated_bytes": 4096,
+      "bytes": 137,
+      "device": 36,
+      "gid": 1008,
+      "inode": 84989064,
+      "kind": "f",
+      "mode": 436,
+      "mtime_ns": 1793674020807023262,
+      "nlink": 1,
+      "path": "b5-suite-r10-guard.path",
+      "sha256": "81bcacee938efb791288115e4a4e4f7e99e82f10acf089862a7000a2ce879d4c",
+      "uid": 1007
+    },
+    {
+      "allocated_bytes": 4096,
+      "bytes": 2070,
+      "device": 36,
+      "gid": 1008,
+      "inode": 84989065,
+      "kind": "f",
+      "mode": 436,
+      "mtime_ns": 1793672546332573377,
+      "nlink": 1,
+      "path": "b5-suite-r10-launch.json",
+      "sha256": "b0ec2b4a47640b676e8e3291e03727e5636e603c4ad5016d9fcc19d204ddeda2",
+      "uid": 1007
+    },
+    {
+      "allocated_bytes": 4096,
+      "bytes": 315,
+      "device": 36,
+      "gid": 1008,
+      "inode": 84989066,
+      "kind": "f",
+      "mode": 436,
+      "mtime_ns": 1793672546235314535,
+      "nlink": 1,
+      "path": "b5-suite-r10-launch.supervisor.json",
+      "sha256": "0f53dc0b521d26eb8284ca9ba4cca859da7b8f8dd53199a58e085f8f5f1d83d9",
+      "uid": 1007
+    },
+    {
+      "allocated_bytes": 4096,
+      "bytes": 1908,
+      "device": 36,
+      "gid": 1008,
+      "inode": 84989067,
+      "kind": "f",
+      "mode": 436,
+      "mtime_ns": 1793672546205474666,
+      "nlink": 1,
+      "path": "b5-suite-r10-request.json",
+      "sha256": "88770848db0d98e316e9fe58be904959a9d763450ca6eda17f80fec318071062",
+      "uid": 1007
+    },
+    {
+      "allocated_bytes": 155648,
+      "bytes": 153409,
+      "device": 36,
+      "gid": 1008,
+      "inode": 84989068,
+      "kind": "f",
+      "mode": 436,
+      "mtime_ns": 1793674020807023262,
+      "nlink": 1,
+      "path": "b5-suite-r10-supervisor.log",
+      "sha256": "fbadd950a07eb9b249f0c844a46177ecfb3513ea51cabed26472c9d730b5fb97",
+      "uid": 1007
+    },
+    {
+      "allocated_bytes": 8192,
+      "bytes": 6798,
+      "device": 36,
+      "gid": 1008,
+      "inode": 84989069,
+      "kind": "f",
+      "mode": 436,
+      "mtime_ns": 1793674019536866017,
+      "nlink": 1,
+      "path": "b5-suite-r10.json",
+      "sha256": "f390d9fd75ac16ad52545bc35c1c8ec21fb32311dc6cf6b4b0ced7447301593f",
+      "uid": 1007
+    },
+    {
+      "allocated_bytes": 4096,
+      "bytes": 182,
+      "device": 36,
+      "gid": 1008,
+      "inode": 84989070,
+      "kind": "f",
+      "mode": 436,
+      "mtime_ns": 1793674394454248872,
+      "nlink": 1,
+      "path": "b5-suite-r11-exit.json",
+      "sha256": "a945ad6cf002eb018eb8e95277d23a317dd0efeb1a4756a1b4c29d31355fadc8",
+      "uid": 1007
+    },
+    {
+      "allocated_bytes": 12288,
+      "bytes": 10638,
+      "device": 36,
+      "gid": 1008,
+      "inode": 84989071,
+      "kind": "f",
+      "mode": 436,
+      "mtime_ns": 1793674393338728109,
+      "nlink": 1,
+      "path": "b5-suite-r11-guard.log",
+      "sha256": "32ad49cc7f3646dd9f87f2e69fad76e7181bc13351c2282f9ded709ecfbedd30",
+      "uid": 1007
+    },
+    {
+      "allocated_bytes": 4096,
+      "bytes": 137,
+      "device": 36,
+      "gid": 1008,
+      "inode": 84989072,
+      "kind": "f",
+      "mode": 436,
+      "mtime_ns": 1793674394446243011,
+      "nlink": 1,
+      "path": "b5-suite-r11-guard.path",
+      "sha256": "e58f53df26f3326da1dec6863ea2a7cea891e339498765e317a899c1eb0ff54e",
+      "uid": 1007
+    },
+    {
+      "allocated_bytes": 4096,
+      "bytes": 2113,
+      "device": 36,
+      "gid": 1008,
+      "inode": 84989073,
+      "kind": "f",
+      "mode": 436,
+      "mtime_ns": 1793674127020873207,
+      "nlink": 1,
+      "path": "b5-suite-r11-launch.json",
+      "sha256": "27a426d926b7f86665964676f1b18df88b814d62c9797cfdad6afc241b4f4d76",
+      "uid": 1007
+    },
+    {
+      "allocated_bytes": 4096,
+      "bytes": 315,
+      "device": 36,
+      "gid": 1008,
+      "inode": 84989074,
+      "kind": "f",
+      "mode": 436,
+      "mtime_ns": 1793674126922197459,
+      "nlink": 1,
+      "path": "b5-suite-r11-launch.supervisor.json",
+      "sha256": "9685604dc7513ac84ebe45518e6579046b96af248e0ece05f2fd6d26330fe826",
+      "uid": 1007
+    },
+    {
+      "allocated_bytes": 4096,
+      "bytes": 1951,
+      "device": 36,
+      "gid": 1008,
+      "inode": 84989075,
+      "kind": "f",
+      "mode": 436,
+      "mtime_ns": 1793674126891804206,
+      "nlink": 1,
+      "path": "b5-suite-r11-request.json",
+      "sha256": "e81e47a53823c7c83a03d40ef34265fa85bf288654dbea47eb6f398001202c8f",
+      "uid": 1007
+    },
+    {
+      "allocated_bytes": 12288,
+      "bytes": 10790,
+      "device": 36,
+      "gid": 1008,
+      "inode": 84989076,
+      "kind": "f",
+      "mode": 436,
+      "mtime_ns": 1793674394446243011,
+      "nlink": 1,
+      "path": "b5-suite-r11-supervisor.log",
+      "sha256": "64dde3e9ed53c07c5584e97486998593d121a8946f602b3ea1e9c6ae7b54abcc",
+      "uid": 1007
+    },
+    {
+      "allocated_bytes": 8192,
+      "bytes": 7040,
+      "device": 36,
+      "gid": 1008,
+      "inode": 84989077,
+      "kind": "f",
+      "mode": 436,
+      "mtime_ns": 1793674393338728109,
+      "nlink": 1,
+      "path": "b5-suite-r11.json",
+      "sha256": "db67ccfb9b73f6e10c70fc1b2505b092a605a44e254262132254dd0ec731c6d5",
+      "uid": 1007
+    },
+    {
+      "allocated_bytes": 4096,
+      "bytes": 1959,
+      "device": 36,
+      "gid": 1008,
+      "inode": 84989078,
+      "kind": "f",
+      "mode": 436,
+      "mtime_ns": 1793672476360041483,
+      "nlink": 1,
+      "path": "b5-weight-check-r01-request.json",
+      "sha256": "a5d4eef4c97f88d7482c780e9cf47501f286a527e81419790b2e114b08349afd",
+      "uid": 1007
+    },
+    {
+      "allocated_bytes": 4096,
+      "bytes": 182,
+      "device": 36,
+      "gid": 1008,
+      "inode": 84989079,
+      "kind": "f",
+      "mode": 436,
+      "mtime_ns": 1793672526491189606,
+      "nlink": 1,
+      "path": "b5-weight-check-r02-exit.json",
+      "sha256": "6fcd93ce793a112d605a7bf8a0cec2267307eac6e82cbf99dc10b1f43cc69a02",
+      "uid": 1007
+    },
+    {
+      "allocated_bytes": 4096,
+      "bytes": 213,
+      "device": 36,
+      "gid": 1008,
+      "inode": 84989080,
+      "kind": "f",
+      "mode": 436,
+      "mtime_ns": 1793672525336574102,
+      "nlink": 1,
+      "path": "b5-weight-check-r02-guard.log",
+      "sha256": "3828876fe75fb2505d7ae9469720a3f5f40d8bd1aa18b491de7ed7c2de533d77",
+      "uid": 1007
+    },
+    {
+      "allocated_bytes": 4096,
+      "bytes": 144,
+      "device": 36,
+      "gid": 1008,
+      "inode": 84989081,
+      "kind": "f",
+      "mode": 436,
+      "mtime_ns": 1793672526482568040,
+      "nlink": 1,
+      "path": "b5-weight-check-r02-guard.path",
+      "sha256": "c9ace743ee26536ec6ab8da8be5507f37b90ce1a3b2faf79495bcdb4aeab29c2",
+      "uid": 1007
+    },
+    {
+      "allocated_bytes": 4096,
+      "bytes": 2067,
+      "device": 36,
+      "gid": 1008,
+      "inode": 84989082,
+      "kind": "f",
+      "mode": 436,
+      "mtime_ns": 1793672524442898669,
+      "nlink": 1,
+      "path": "b5-weight-check-r02-launch.json",
+      "sha256": "a72a0dc113f1886decc2c05feab84ade477abee1ebc1284b2d789a995352f547",
+      "uid": 1007
+    },
+    {
+      "allocated_bytes": 4096,
+      "bytes": 329,
+      "device": 36,
+      "gid": 1008,
+      "inode": 84989083,
+      "kind": "f",
+      "mode": 436,
+      "mtime_ns": 1793672524346631632,
+      "nlink": 1,
+      "path": "b5-weight-check-r02-launch.supervisor.json",
+      "sha256": "ce19373203c217de28b0421527f993d164b61932e7f943b75f50d5b6737cf83b",
+      "uid": 1007
+    },
+    {
+      "allocated_bytes": 4096,
+      "bytes": 1905,
+      "device": 36,
+      "gid": 1008,
+      "inode": 84989084,
+      "kind": "f",
+      "mode": 436,
+      "mtime_ns": 1793672524315209793,
+      "nlink": 1,
+      "path": "b5-weight-check-r02-request.json",
+      "sha256": "04c9c97fdace81f043a2d3820d9bd670b526fb2eca7308fa986ad575e2c6c02d",
+      "uid": 1007
+    },
+    {
+      "allocated_bytes": 4096,
+      "bytes": 372,
+      "device": 36,
+      "gid": 1008,
+      "inode": 84989085,
+      "kind": "f",
+      "mode": 436,
+      "mtime_ns": 1793672526482568040,
+      "nlink": 1,
+      "path": "b5-weight-check-r02-supervisor.log",
+      "sha256": "6aaf15a2846f3266fa341507f8314c410559b9dea801ff9515496ed078d20513",
+      "uid": 1007
+    },
+    {
+      "allocated_bytes": 4096,
+      "bytes": 2111,
+      "device": 36,
+      "gid": 1008,
+      "inode": 84989086,
+      "kind": "f",
+      "mode": 436,
+      "mtime_ns": 1793637868216569572,
+      "nlink": 1,
+      "path": "capacity-20261102T164428216335.json",
+      "sha256": "558a6c72e49266ecfe09ac382d53bcb9449374c9799707c6bd2b4231a4b371ce",
+      "uid": 1007
+    },
+    {
+      "allocated_bytes": 4096,
+      "bytes": 2112,
+      "device": 36,
+      "gid": 1008,
+      "inode": 84989087,
+      "kind": "f",
+      "mode": 436,
+      "mtime_ns": 1793638383897602495,
+      "nlink": 1,
+      "path": "capacity-20261102T165303897288.json",
+      "sha256": "0717a4eec5408accbbb0a8c21665d2f2f54481ceb33946baceba48743e6f9ddb",
+      "uid": 1007
+    },
+    {
+      "allocated_bytes": 4096,
+      "bytes": 2112,
+      "device": 36,
+      "gid": 1008,
+      "inode": 84989088,
+      "kind": "f",
+      "mode": 436,
+      "mtime_ns": 1793638576362769948,
+      "nlink": 1,
+      "path": "capacity-20261102T165616362529.json",
+      "sha256": "1f6e287f499a52cc830d5b681b8c5a858ed9dd547dfd583b5c7e729456841ae1",
+      "uid": 1007
+    },
+    {
+      "allocated_bytes": 4096,
+      "bytes": 2112,
+      "device": 36,
+      "gid": 1008,
+      "inode": 84989089,
+      "kind": "f",
+      "mode": 436,
+      "mtime_ns": 1793639271837076777,
+      "nlink": 1,
+      "path": "capacity-20261102T170751836866.json",
+      "sha256": "d6a5409409eb3073509a8a6b8e274d2b2d29585c552a73fd9d2c463955091de1",
+      "uid": 1007
+    },
+    {
+      "allocated_bytes": 4096,
+      "bytes": 2112,
+      "device": 36,
+      "gid": 1008,
+      "inode": 84989090,
+      "kind": "f",
+      "mode": 436,
+      "mtime_ns": 1793639864804646417,
+      "nlink": 1,
+      "path": "capacity-20261102T171744804431.json",
+      "sha256": "ef294f90543255ade682ae1b34ceb605f4add41bda83e06db941faa39516b967",
+      "uid": 1007
+    },
+    {
+      "allocated_bytes": 4096,
+      "bytes": 2112,
+      "device": 36,
+      "gid": 1008,
+      "inode": 84989091,
+      "kind": "f",
+      "mode": 436,
+      "mtime_ns": 1793640058533027784,
+      "nlink": 1,
+      "path": "capacity-20261102T172058532824.json",
+      "sha256": "bc4a6c332ced74cda326fbe6a1ae822249f59af765e20b55d357d3ad25b93c16",
+      "uid": 1007
+    },
+    {
+      "allocated_bytes": 4096,
+      "bytes": 2112,
+      "device": 36,
+      "gid": 1008,
+      "inode": 84989092,
+      "kind": "f",
+      "mode": 436,
+      "mtime_ns": 1793640364673312597,
+      "nlink": 1,
+      "path": "capacity-20261102T172604673101.json",
+      "sha256": "54ccc0ca67d338b86de69765dceb7553ede873cda9c73d0fbd77981730f11694",
+      "uid": 1007
+    },
+    {
+      "allocated_bytes": 4096,
+      "bytes": 2112,
+      "device": 36,
+      "gid": 1008,
+      "inode": 84989093,
+      "kind": "f",
+      "mode": 436,
+      "mtime_ns": 1793640614170883286,
+      "nlink": 1,
+      "path": "capacity-20261102T173014170681.json",
+      "sha256": "248cb244d6dfc1f2e07ccdf7acb4acca8a4818746113873b112d5f877517ef9b",
+      "uid": 1007
+    },
+    {
+      "allocated_bytes": 4096,
+      "bytes": 2112,
+      "device": 36,
+      "gid": 1008,
+      "inode": 84989094,
+      "kind": "f",
+      "mode": 436,
+      "mtime_ns": 1793640773335201383,
+      "nlink": 1,
+      "path": "capacity-20261102T173253334970.json",
+      "sha256": "4495a33c65bcd8f297edd1b80de85bcf5a4ad8422677de7eb3373094e517d103",
+      "uid": 1007
+    },
+    {
+      "allocated_bytes": 4096,
+      "bytes": 2112,
+      "device": 36,
+      "gid": 1008,
+      "inode": 84989095,
+      "kind": "f",
+      "mode": 436,
+      "mtime_ns": 1793640904104901182,
+      "nlink": 1,
+      "path": "capacity-20261102T173504104647.json",
+      "sha256": "8be9dc7a2834ce267af32e84594eb44aa767ce3bb93e3e3c6b1b7e27feb5f106",
+      "uid": 1007
+    },
+    {
+      "allocated_bytes": 4096,
+      "bytes": 2112,
+      "device": 36,
+      "gid": 1008,
+      "inode": 84989096,
+      "kind": "f",
+      "mode": 436,
+      "mtime_ns": 1793641432650572498,
+      "nlink": 1,
+      "path": "capacity-20261102T174352650328.json",
+      "sha256": "da6af1d60f01738502a4fbafa150aca5f6ffd4772c14c40f081c0093aaceae18",
+      "uid": 1007
+    },
+    {
+      "allocated_bytes": 4096,
+      "bytes": 2112,
+      "device": 36,
+      "gid": 1008,
+      "inode": 84989097,
+      "kind": "f",
+      "mode": 436,
+      "mtime_ns": 1793641733121439838,
+      "nlink": 1,
+      "path": "capacity-20261102T174853121228.json",
+      "sha256": "9e856a0aef1ffa28b0a26c188290b08c5624b04460403dda239f06773d4609bb",
+      "uid": 1007
+    },
+    {
+      "allocated_bytes": 4096,
+      "bytes": 2112,
+      "device": 36,
+      "gid": 1008,
+      "inode": 84989098,
+      "kind": "f",
+      "mode": 436,
+      "mtime_ns": 1793663353730640625,
+      "nlink": 1,
+      "path": "capacity-20261102T234913729959.json",
+      "sha256": "e3f26fb6e294287e31742d700acfe5d1081ef327193fdc59cd4a5d97d52eddf7",
+      "uid": 1007
+    },
+    {
+      "allocated_bytes": 4096,
+      "bytes": 2112,
+      "device": 36,
+      "gid": 1008,
+      "inode": 84989099,
+      "kind": "f",
+      "mode": 436,
+      "mtime_ns": 1793663428293752435,
+      "nlink": 1,
+      "path": "capacity-20261102T235028293543.json",
+      "sha256": "14bdbb62b1757530ca9fceb99827c9abb7649381e6a7dd4285e8d70fc4d06db0",
+      "uid": 1007
+    },
+    {
+      "allocated_bytes": 4096,
+      "bytes": 2112,
+      "device": 36,
+      "gid": 1008,
+      "inode": 84989100,
+      "kind": "f",
+      "mode": 436,
+      "mtime_ns": 1793663699395860757,
+      "nlink": 1,
+      "path": "capacity-20261102T235459395647.json",
+      "sha256": "b98f2beca083b4ca4e1418231d91e6ec15f03cd9ad8e6914c2d9a8494ad03ecf",
+      "uid": 1007
+    },
+    {
+      "allocated_bytes": 4096,
+      "bytes": 2112,
+      "device": 36,
+      "gid": 1008,
+      "inode": 84989101,
+      "kind": "f",
+      "mode": 436,
+      "mtime_ns": 1793663861047762685,
+      "nlink": 1,
+      "path": "capacity-20261102T235741047379.json",
+      "sha256": "38ba00c5f15f01b3e5fdc771e81ee235fadce94b2788bb85cb765a7d5fa2c84c",
+      "uid": 1007
+    },
+    {
+      "allocated_bytes": 4096,
+      "bytes": 2112,
+      "device": 36,
+      "gid": 1008,
+      "inode": 84989102,
+      "kind": "f",
+      "mode": 436,
+      "mtime_ns": 1793663906035337502,
+      "nlink": 1,
+      "path": "capacity-20261102T235826035145.json",
+      "sha256": "37316ad66f26ee271f443d913cbc6e3ef240511803bb3c6d00eaa57ab67f373f",
+      "uid": 1007
+    },
+    {
+      "allocated_bytes": 4096,
+      "bytes": 2112,
+      "device": 36,
+      "gid": 1008,
+      "inode": 84989103,
+      "kind": "f",
+      "mode": 436,
+      "mtime_ns": 1793664327491212484,
+      "nlink": 1,
+      "path": "capacity-20261103T000527491019.json",
+      "sha256": "8d2f9d7c2f1ee1a1d36ddaf376d405b4e8c2e59211dbac5c2be4c1818d8ec409",
+      "uid": 1007
+    },
+    {
+      "allocated_bytes": 4096,
+      "bytes": 2417,
+      "device": 36,
+      "gid": 1008,
+      "inode": 84989104,
+      "kind": "f",
+      "mode": 436,
+      "mtime_ns": 1793671008053073351,
+      "nlink": 1,
+      "path": "capacity-20261103T015648052734.json",
+      "sha256": "c99ab69ec048389d98328158060b8af72c42002cc0b4f2b2067ed430ef9dbb6e",
+      "uid": 1007
+    },
+    {
+      "allocated_bytes": 4096,
+      "bytes": 2417,
+      "device": 36,
+      "gid": 1008,
+      "inode": 84989105,
+      "kind": "f",
+      "mode": 436,
+      "mtime_ns": 1793671211173175760,
+      "nlink": 1,
+      "path": "capacity-20261103T020011172988.json",
+      "sha256": "24cd20a9dd03146f3b2eb3a05902a1989b7faff7382a224d7d914faea5f3f841",
+      "uid": 1007
+    },
+    {
+      "allocated_bytes": 4096,
+      "bytes": 2417,
+      "device": 36,
+      "gid": 1008,
+      "inode": 84989106,
+      "kind": "f",
+      "mode": 436,
+      "mtime_ns": 1793672476355071468,
+      "nlink": 1,
+      "path": "capacity-20261103T022116354705.json",
+      "sha256": "0952b8aff058ba7dacde0dfa7004aac8f09212c7ed769a221d405f19d4b639d1",
+      "uid": 1007
+    },
+    {
+      "allocated_bytes": 4096,
+      "bytes": 2417,
+      "device": 36,
+      "gid": 1008,
+      "inode": 84989107,
+      "kind": "f",
+      "mode": 436,
+      "mtime_ns": 1793672560051623281,
+      "nlink": 1,
+      "path": "capacity-20261103T022240051383.json",
+      "sha256": "b01594ddff6259319ff6f3414c33f97bc3a7b8c32d81ded6aad6882ba563f3c6",
+      "uid": 1007
+    },
+    {
+      "allocated_bytes": 4096,
+      "bytes": 2417,
+      "device": 36,
+      "gid": 1008,
+      "inode": 84989108,
+      "kind": "f",
+      "mode": 436,
+      "mtime_ns": 1793674142216471107,
+      "nlink": 1,
+      "path": "capacity-20261103T024902216166.json",
+      "sha256": "5148537a2eb81877be05f274defd77ef61f96744da40d54f1d4de21ecfec197e",
+      "uid": 1007
+    },
+    {
+      "allocated_bytes": 4096,
+      "bytes": 2417,
+      "device": 36,
+      "gid": 1008,
+      "inode": 84989109,
+      "kind": "f",
+      "mode": 436,
+      "mtime_ns": 1793674718258580253,
+      "nlink": 1,
+      "path": "capacity-20261103T025838258330.json",
+      "sha256": "55c66df8d65a33f5e235546ab80756f25237acad51037dc6ed48ae67287ac007",
+      "uid": 1007
+    },
+    {
+      "allocated_bytes": 24576,
+      "bytes": 21218,
+      "device": 36,
+      "gid": 1008,
+      "inode": 84989110,
+      "kind": "f",
+      "mode": 436,
+      "mtime_ns": 1793640481085408553,
+      "nlink": 1,
+      "path": "halt-differences.json",
+      "sha256": "507ab563e03652c51d54f3d8798434fa574181c623d9a762ba2a3627cff2ad5b",
+      "uid": 1007
+    },
+    {
+      "allocated_bytes": 81920,
+      "bytes": 81655,
+      "device": 36,
+      "gid": 1008,
+      "inode": 84989118,
+      "kind": "f",
+      "mode": 436,
+      "mtime_ns": 1793674723927964196,
+      "nlink": 1,
+      "path": "native-guards.json",
+      "sha256": "8ad306899443c0f7d3c324aafaf60c742c03b7bcf9060d1b696aeca72bb413e1",
+      "uid": 1007
+    },
+    {
+      "allocated_bytes": 4096,
+      "bytes": 900,
+      "device": 36,
+      "gid": 1008,
+      "inode": 84989111,
+      "kind": "f",
+      "mode": 436,
+      "mtime_ns": 1793641269748922308,
+      "nlink": 1,
+      "path": "prediction-consumer-accepted.json",
+      "sha256": "ba9f432292ff2ecb718d32f0cb17f9ae56d9e5b1d6d44544682c1fd01540ed54",
+      "uid": 1007
+    },
+    {
+      "allocated_bytes": 4096,
+      "bytes": 955,
+      "device": 36,
+      "gid": 1008,
+      "inode": 84989112,
+      "kind": "f",
+      "mode": 436,
+      "mtime_ns": 1793641920795749632,
+      "nlink": 1,
+      "path": "raw-source-release-plan-r01.json",
+      "sha256": "4565e88443966c72d61b06a736f3e960d2844c0a1474a5c4cbc68e7a8a5c55c5",
+      "uid": 1007
+    },
+    {
+      "allocated_bytes": 4096,
+      "bytes": 395,
+      "device": 36,
+      "gid": 1008,
+      "inode": 84989113,
+      "kind": "f",
+      "mode": 436,
+      "mtime_ns": 1793642043384153547,
+      "nlink": 1,
+      "path": "raw-source-release-receipt-r01.json",
+      "sha256": "4a6e015fdaf4c530728010262759a8750f8f2c2f46ff4ebc6e86c33963497715",
+      "uid": 1007
+    },
+    {
+      "allocated_bytes": 4096,
+      "bytes": 436,
+      "device": 36,
+      "gid": 1008,
+      "inode": 84989114,
+      "kind": "f",
+      "mode": 436,
+      "mtime_ns": 1793642202079338214,
+      "nlink": 1,
+      "path": "restore-proof-release-plan.json",
+      "sha256": "d2a105eb5e94d5827568a3446b1992a3df775148a31db453d55c4458d16986d2",
+      "uid": 1007
+    },
+    {
+      "allocated_bytes": 4096,
+      "bytes": 492,
+      "device": 36,
+      "gid": 1008,
+      "inode": 84989115,
+      "kind": "f",
+      "mode": 436,
+      "mtime_ns": 1793642215038961585,
+      "nlink": 1,
+      "path": "restore-proof-release-receipt.json",
+      "sha256": "505cf02779c815f005637edac65c5c4b41709ee7163bff2b1d5f9f9413d6d4b3",
+      "uid": 1007
+    },
+    {
+      "allocated_bytes": 4096,
+      "bytes": 89,
+      "device": 36,
+      "gid": 1008,
+      "inode": 84989116,
+      "kind": "f",
+      "mode": 436,
+      "mtime_ns": 1793639757834858210,
+      "nlink": 1,
+      "path": "source-errors-20261102T171557834581.json",
+      "sha256": "069a21d973d5b121569fecabcc71fa9f1305b95cda5b951cbfe76b638530d285",
+      "uid": 1007
+    }
+  ],
+  "control_snapshot": [
+    {
+      "name": "b3-monitor-minute.jsonl",
+      "sha256": "ecea6209bbbc9442d319d5e19d809fdb924a00d1fcfbe2c89fa3cdfc875cfe25"
+    },
+    {
+      "name": "b3-progress-halfhour.jsonl",
+      "sha256": "77b5bde105ae08e312812b18fc37a4224a5e905f236605d5165dfacec7f6ff2f"
+    },
+    {
+      "name": "b4-control-archive.json",
+      "sha256": "ccb6f3b3ceda9e5f5c407676ded47e04b481ed66065c6b4ff98bfbf460f97f5f"
+    },
+    {
+      "name": "b4-features-r01-exit.json",
+      "sha256": "039c3a31f28f19ff2043cea8a36d7903d8a02719d59e5a1327ee5fce9ac8e51b"
+    },
+    {
+      "name": "b4-features-r01-guard.log",
+      "sha256": "396053e5ff50de706cc7d8c1f8ebfd84193a8ea8b24b17ec6603f6ed2f1b1c14"
+    },
+    {
+      "name": "b4-features-r01-guard.path",
+      "sha256": "d81ff9a40c1482879fe02d41a66de8fc0927668e535a8c2a5fb40065bbef4317"
+    },
+    {
+      "name": "b4-features-r01-invalidation.json",
+      "sha256": "a2ab18d2f96f1c36d0c0724efa83b4c80b9ed5daa0efb37a35f73f0e5e3da0dc"
+    },
+    {
+      "name": "b4-features-r01-launch.json",
+      "sha256": "db75d80fb329b577858efbf156686b152649648d3b6da5e8293bb3b5855d130b"
+    },
+    {
+      "name": "b4-features-r01-launch.supervisor.json",
+      "sha256": "15caa69633f70e52ed097da2882d6769fea0e2d26098a61dea03740bed3111dd"
+    },
+    {
+      "name": "b4-features-r01-request.json",
+      "sha256": "0fb34799c075cfcb1579307eab2c3d459aeadef6d47bb566c47be54308289f3e"
+    },
+    {
+      "name": "b4-features-r01-supervisor.log",
+      "sha256": "c744f8fb98e6f633d07bd77752bb20d4287e3231e58ddca6bfde1120aa38d145"
+    },
+    {
+      "name": "b4-features-r02-exit.json",
+      "sha256": "58cf24ac1fc432d4795bb30df0359ec7d4bb8cbd6a4708f65a375eb160267a53"
+    },
+    {
+      "name": "b4-features-r02-guard.log",
+      "sha256": "76b962a3b99a0dda92c5efba637fb89a45a07108cd52da897f311e547686c4df"
+    },
+    {
+      "name": "b4-features-r02-guard.path",
+      "sha256": "1b8abe611dc4091c7713101b28014b9445cae43c82e469b3f5bc0dbfe3dde806"
+    },
+    {
+      "name": "b4-features-r02-invalidation.json",
+      "sha256": "6c9d19c80beaffeea337e56bbaabc7d9a966dfbf3a57d0808d7d32e2a9125a00"
+    },
+    {
+      "name": "b4-features-r02-launch.json",
+      "sha256": "8dd94ad38af032932de4c53195c79f4aab8e1834a7db5423aa9df6c5ec88228c"
+    },
+    {
+      "name": "b4-features-r02-launch.supervisor.json",
+      "sha256": "ac6b28559999eb1759ef271c460fd4bceff616896cc384e963d4df9f76297b4b"
+    },
+    {
+      "name": "b4-features-r02-request.json",
+      "sha256": "ce43378a1653499cddc4df3f775f7d38db11c483039ca59524184679ff9b508c"
+    },
+    {
+      "name": "b4-features-r02-supervisor.log",
+      "sha256": "ce969f31db1d4951ccb3ac6c8a26a0ed7244c3df5cb6502dcfb2aac67386222c"
+    },
+    {
+      "name": "b4-features-r03-exit.json",
+      "sha256": "1751b22005ce218800e792ee93d4431c9eb625bc95890aaca8f487f32e53f29a"
+    },
+    {
+      "name": "b4-features-r03-guard.log",
+      "sha256": "e6549d63a40338b1177262699e615154e41f775ae3bc7d48c773dcc516846227"
+    },
+    {
+      "name": "b4-features-r03-guard.path",
+      "sha256": "bb8553853aa8b06b6d7b8844d6c2368c4864820d151bb265faed1e6d06e077f3"
+    },
+    {
+      "name": "b4-features-r03-launch.json",
+      "sha256": "08e17497e06bfd612f219111f01d3aeafb7e41a4ad7da0d9eca28b2f884c6a4d"
+    },
+    {
+      "name": "b4-features-r03-launch.supervisor.json",
+      "sha256": "12e58552d463dbaa44164f51ae9aaf62cb21579fec270463c0c5578ca68c3d17"
+    },
+    {
+      "name": "b4-features-r03-request.json",
+      "sha256": "b787258fe84633337dfd608e230034b62e2063ad8746c4922d8149189b4abfe1"
+    },
+    {
+      "name": "b4-features-r03-supervisor.log",
+      "sha256": "73c4769ce9e98fc13036bb2fc25716c242fe9588e65f60217ba9d7d79ca4a1b2"
+    },
+    {
+      "name": "b4-halts-r02-exit.json",
+      "sha256": "616a35c04597629e79b19990ab9f0e009eb6d521694cba5da4140cd24e672846"
+    },
+    {
+      "name": "b4-halts-r02-guard.log",
+      "sha256": "dadd478679b373bd7d2be9150654e9ee0377f8005256fe9cb45fb746870c20da"
+    },
+    {
+      "name": "b4-halts-r02-guard.path",
+      "sha256": "a12fa0ba4d3ba2ac67acede7ea20761d493719881055305f6ec6f4fae5c0b022"
+    },
+    {
+      "name": "b4-halts-r02-launch.json",
+      "sha256": "3d3cda5b996ea7e9a8e1a5005af3a6775cc601b92db1ee42e5ab52d490221c5e"
+    },
+    {
+      "name": "b4-halts-r02-launch.supervisor.json",
+      "sha256": "e428698999725e229898dbae555c26b0e53331c14e15fd50965da1c73e40a6c3"
+    },
+    {
+      "name": "b4-halts-r02-request.json",
+      "sha256": "a13e91e6a5d4d7711fc0838d5e73d4981f48d3e12c3f8abb44b1d30049e2d9d3"
+    },
+    {
+      "name": "b4-halts-r02-supervisor.log",
+      "sha256": "c5b88a764a9c911afff7f9c4018b33e5999fc22a9ab5011c8aa8ab85467778cd"
+    },
+    {
+      "name": "b4-halts-r03-exit.json",
+      "sha256": "e36f81afdf63ce013991dd44da3151d074e05ddd050eb3263640b800877e729e"
+    },
+    {
+      "name": "b4-halts-r03-guard.log",
+      "sha256": "ed864a5b8019ef7bbfa8dcdedb7050376ce8fb407b8ea42d614be25032421532"
+    },
+    {
+      "name": "b4-halts-r03-guard.path",
+      "sha256": "7dcbeb35b8f8a717f35b1fa03e975a5658d2c8de26c5cec2aeed9adf534a8119"
+    },
+    {
+      "name": "b4-halts-r03-launch.json",
+      "sha256": "69d8646700b0f453299aa97ecf8a144fb0bc1b34e6733d83661e91b9058beee4"
+    },
+    {
+      "name": "b4-halts-r03-launch.supervisor.json",
+      "sha256": "aa3a7a0a3e9ded9ec7dc83eb454438214fadc1e3b1db705857aac134173b979a"
+    },
+    {
+      "name": "b4-halts-r03-request.json",
+      "sha256": "ec8e8775d87800ec71f942711647d1891552b5713c6c3a9ee3145be2a11cf086"
+    },
+    {
+      "name": "b4-halts-r03-supervisor.log",
+      "sha256": "751d607a80590436176ab01e038448bf788398c00531583612da1e85d273d220"
+    },
+    {
+      "name": "b4-halts-r04-exit.json",
+      "sha256": "ea9df547e797c5f5494a627a6e929407e90f254922d7a883d46483e6cdb3c93e"
+    },
+    {
+      "name": "b4-halts-r04-guard.log",
+      "sha256": "a2d1131e90c5bce1e68fb2ab24a14ffd6e06068eee1c8f5012c5b69a5a551839"
+    },
+    {
+      "name": "b4-halts-r04-guard.path",
+      "sha256": "dfcd2c789ffd1294a37f530f61b5267c4953f95c5f8c58ebb490ae3609193e95"
+    },
+    {
+      "name": "b4-halts-r04-launch.json",
+      "sha256": "2d8c0c7b029aa654bf4deb2a63634a89386cfbeb478470f28412de95c643dcd6"
+    },
+    {
+      "name": "b4-halts-r04-launch.supervisor.json",
+      "sha256": "925296eb4d2a2817a5357bf0ab977082293e6068c4a23f19d01943f25da32251"
+    },
+    {
+      "name": "b4-halts-r04-request.json",
+      "sha256": "20e43c6d132470871b0d60480475537b3e02ca6b7a8e73f4a42b7c008c4918f6"
+    },
+    {
+      "name": "b4-halts-r04-supervisor.log",
+      "sha256": "e2adef2d02973316b90518ea33fdff6de6c3f9661d880bf84fb0fe10913ef53c"
+    },
+    {
+      "name": "b4-labels-r01-exit.json",
+      "sha256": "4c18f689ecffedc174f3d01b2e6cca893c7838d15a3d8c1b89fa0aebd26e6f53"
+    },
+    {
+      "name": "b4-labels-r01-guard.log",
+      "sha256": "4990d393e5156cc64e1d5bcf443e794aaea6d295cb65bf234a2c4696a1ffc871"
+    },
+    {
+      "name": "b4-labels-r01-guard.path",
+      "sha256": "c0b05a38592177067c65b6ea37153fd79e7b99e85a70dc59a197b33477e7927a"
+    },
+    {
+      "name": "b4-labels-r01-launch.json",
+      "sha256": "28af7dffb94b17bcc7187ddab045f04dd8af01a9a783e4249c4221bd0d355ef5"
+    },
+    {
+      "name": "b4-labels-r01-launch.supervisor.json",
+      "sha256": "f16c5b20773f1f8c48c3b277d364952dee207d8bc1aaa08086629295ab00d0bd"
+    },
+    {
+      "name": "b4-labels-r01-request.json",
+      "sha256": "685f7ead5ff1b52dbfe1725be5504945680c3b4d8618ce8dcc0604910922835d"
+    },
+    {
+      "name": "b4-labels-r01-supervisor.log",
+      "sha256": "bffbe271fe44ad188f6d345338525d447b501c30a44b1ef717b5ca792223e6a2"
+    },
+    {
+      "name": "b4-labels-r02-exit.json",
+      "sha256": "17a3e721b5f35c8299503ce0df8ae3144c74dfc7e0bd0fa3c0de5d3674803723"
+    },
+    {
+      "name": "b4-labels-r02-guard.log",
+      "sha256": "e8e9e257c55f2445a3e79fd7fe958dafd925302282cb1464ae2020be883dfd5a"
+    },
+    {
+      "name": "b4-labels-r02-guard.path",
+      "sha256": "b32a3ef2a62e4cfd314a8c772588cd3818be03c808523c383137e9cae977443f"
+    },
+    {
+      "name": "b4-labels-r02-launch.json",
+      "sha256": "088ce347894af73f260928b9a6c3063ebe593a261395b7af96f0af991c240ccb"
+    },
+    {
+      "name": "b4-labels-r02-launch.supervisor.json",
+      "sha256": "2df9216b5c14fdbff2d71f5ab149885eb429081f95e0a4ff4a0c1a347c376f1d"
+    },
+    {
+      "name": "b4-labels-r02-request.json",
+      "sha256": "b7196af50f5d455d993d3af68f8c2d27472e06534a4c8ecd65a1d07b84bb0790"
+    },
+    {
+      "name": "b4-labels-r02-supervisor.log",
+      "sha256": "a4fac28a0faaae4f05b61d412a5a9e95f03e6e8b913d0f27392e7f253c9d94de"
+    },
+    {
+      "name": "b4-labels-r03-exit.json",
+      "sha256": "65e22836146756ec3cfd47f31925c1ad3c2591f6895bfde0b823e27e88300932"
+    },
+    {
+      "name": "b4-labels-r03-guard.log",
+      "sha256": "0ad7e6f8c941a1ff5c2627f714e44be4882f9242258ebbe742ba6fc5b54a1aa9"
+    },
+    {
+      "name": "b4-labels-r03-guard.path",
+      "sha256": "6d9a89a6e71a92acc345dc7115be5a2351f94e601d0314e1761902a7ca05125a"
+    },
+    {
+      "name": "b4-labels-r03-launch.json",
+      "sha256": "fc6a71bad1ae106cc441eb3eefebd0c0a8b3d6fe120217bf39877939c03c9201"
+    },
+    {
+      "name": "b4-labels-r03-launch.supervisor.json",
+      "sha256": "1f360bfd3da6fb195112080b2c08cb77042ce01212c00c43897423e7526b0289"
+    },
+    {
+      "name": "b4-labels-r03-request.json",
+      "sha256": "c6ca2a9dd6c3f7df77399c95588e4bcf4fc003b84fb59d2a1e2c7d6a9ed10932"
+    },
+    {
+      "name": "b4-labels-r03-supervisor.log",
+      "sha256": "74ff9d2ce943a7cd49ff40fbf5d2b568f81a8c93eb4c23591c2512903801d422"
+    },
+    {
+      "name": "b4-labels-u4-r01-exit.json",
+      "sha256": "665a7ead52767da9658abb4a252b1dc43cd388af0707efbe74a76b6a5d9fd9ee"
+    },
+    {
+      "name": "b4-labels-u4-r01-guard.log",
+      "sha256": "02ba0e73821ef9e6c10baad6508e312b774200beeeff51e46e005cc80bfbae5f"
+    },
+    {
+      "name": "b4-labels-u4-r01-guard.path",
+      "sha256": "b602ee85af215714341fc82f6864491e7770f754f9817f90e95c09ca0b8beadc"
+    },
+    {
+      "name": "b4-labels-u4-r01-launch.json",
+      "sha256": "768591b69b6da01c9fdf20ac56480c550d8c8ce8c7bfe2c967812c5d1cdd7af0"
+    },
+    {
+      "name": "b4-labels-u4-r01-launch.supervisor.json",
+      "sha256": "600c547efaee1cad1465a9bb851b911422284d6efedb2b63147aa06b747b1090"
+    },
+    {
+      "name": "b4-labels-u4-r01-request.json",
+      "sha256": "bb943b5cad9370894d6bbe9c5b95c92b6b65b0ba4be8b173b8aaa9ccde73942b"
+    },
+    {
+      "name": "b4-labels-u4-r01-supervisor.log",
+      "sha256": "c429afc3efc75d35fcc08f371dcaaabac00c8227634d44c970380821a0f4fd9d"
+    },
+    {
+      "name": "b4-reference-inspection-r01-exit.json",
+      "sha256": "c235684b9cabcecd0c914df900683658a99ad034fc8b5782e6f34b1b22fe5791"
+    },
+    {
+      "name": "b4-reference-inspection-r01-guard.log",
+      "sha256": "c228b93534565beaae518ccf5eb99b607277177dd2027ebf26a718fb5f121193"
+    },
+    {
+      "name": "b4-reference-inspection-r01-guard.path",
+      "sha256": "16ffc29c6891c644009e89ff5b6ebeba0313831bf348be54c8f6f1b903b91793"
+    },
+    {
+      "name": "b4-reference-inspection-r01-launch.json",
+      "sha256": "100e921971c2751af72807e3518fff865ecbec64ca21a646ad0cc4ff440b40d6"
+    },
+    {
+      "name": "b4-reference-inspection-r01-launch.supervisor.json",
+      "sha256": "df4e3bd973831590a598a5379f362b7d0c46ef345c4b010f288d4a7b1d26b214"
+    },
+    {
+      "name": "b4-reference-inspection-r01-request.json",
+      "sha256": "394393cb6d16457dab9885f0abd17aa91f38ed7e418754731035e62977913845"
+    },
+    {
+      "name": "b4-reference-inspection-r01-supervisor.log",
+      "sha256": "709ed89bbfe924a31ea8008b978741fc6a072a4364483194fc8b8d9c59484837"
+    },
+    {
+      "name": "b4-reference-supplements-r01-exit.json",
+      "sha256": "cb27e83609ace554c322505902d93f37029c2c73c9f39329e8a18d86002938dd"
+    },
+    {
+      "name": "b4-reference-supplements-r01-guard.log",
+      "sha256": "a0466492e1443c9b9ba3a5a9387b5241002909af52317f178cc725c05d78adbc"
+    },
+    {
+      "name": "b4-reference-supplements-r01-guard.path",
+      "sha256": "04b08528ee85491bf30577c1a6d766a1ff2f670bb90c92a5e9baf66a74db472a"
+    },
+    {
+      "name": "b4-reference-supplements-r01-launch.json",
+      "sha256": "8a1cb110128b52ccfe805bfbb6d9b919bfee1fe87ecbcf331ccd9d5ac95e85a8"
+    },
+    {
+      "name": "b4-reference-supplements-r01-launch.supervisor.json",
+      "sha256": "41401c4f7898407afe88b24cc7b05a115cad4d0adcdb3724c5cbfce37e8a129b"
+    },
+    {
+      "name": "b4-reference-supplements-r01-request.json",
+      "sha256": "b40692bed68a4fd1596de541eddb1180cdbe3885ecfba9f81c11a8aa3dd73f06"
+    },
+    {
+      "name": "b4-reference-supplements-r01-supervisor.log",
+      "sha256": "650d73634b112e4acf001179f844a70c49979675816b89c0e233818a95df7aee"
+    },
+    {
+      "name": "b4-source-checks-r01-exit.json",
+      "sha256": "e6040c478d779283f836b416fd0e52091f663f8949cf8537c4a448a6dec437b3"
+    },
+    {
+      "name": "b4-source-checks-r01-guard.log",
+      "sha256": "475e61c36f31729eb478a8fb50fb262a90fa7423c64862653422c7b60f09150b"
+    },
+    {
+      "name": "b4-source-checks-r01-guard.path",
+      "sha256": "b4f2552027aa357a9fb8dbb7de93b65fe80ef8020228d069360a306d3280ff40"
+    },
+    {
+      "name": "b4-source-checks-r01-launch.json",
+      "sha256": "cf18f6974743a497b48ed95d1c37fc6de410042108f5eb777e89ac80d312b7cd"
+    },
+    {
+      "name": "b4-source-checks-r01-launch.supervisor.json",
+      "sha256": "0bf000d9bfcbd920c3e5f2cafe8439fc9e7fb19f3088dab5c5fdd725e98511a7"
+    },
+    {
+      "name": "b4-source-checks-r01-request.json",
+      "sha256": "9f20eebae84c81e44b38cd0ad8be7d5d2c2fc5a88a0a23ada8a30bda3c2194bc"
+    },
+    {
+      "name": "b4-source-checks-r01-supervisor.log",
+      "sha256": "99e602d2a1e3069161222ee2a857ffe72d76cd2922590d7fa8094383abd0e92e"
+    },
+    {
+      "name": "b4-summary.json",
+      "sha256": "ac3caa8a1a27656fba4ed2f4d5c4ea950b988403da3d7ee917648711cfe40853"
+    },
+    {
+      "name": "b5-admission-r08.json",
+      "sha256": "6bcdfbd2cd890a4c9e2da7c5754ce8cab0302b7cd32210e1b899d745cb73bb9b"
+    },
+    {
+      "name": "b5-admission-r09.json",
+      "sha256": "e3b11b81878722d215b49bcb7d25a771d831ec3a632027b9a10c8c74f8b11be8"
+    },
+    {
+      "name": "b5-admission-r10.json",
+      "sha256": "03cce1761b9578e9fcfdf7984eb97f8425356569270ac826264130e72ec48e26"
+    },
+    {
+      "name": "b5-admission-r11.json",
+      "sha256": "fc36713e9afa66bbe001e58316437414e0d4fd6a100f20f39d1735d4cb2943ba"
+    },
+    {
+      "name": "b5-budget.json",
+      "sha256": "0e2eec05e0bd7e7915beb4b8c5d7d35d22d123a8961749f11764f5c152654424"
+    },
+    {
+      "name": "b5-final-scope-journal.json",
+      "sha256": "981db5ab0e23a86683412a8d89622cb10ca374aec70ade66cbad6011df5cfbbc"
+    },
+    {
+      "name": "b5-measurement-closeout.json",
+      "sha256": "83d93d3fd2439f98171f62a68b60c45291e0c355cf60fe058ec3a01e6d0c162a"
+    },
+    {
+      "name": "b5-suite-r01-exit.json",
+      "sha256": "361b63c692004802cabf24f64feec37df67cc82a01c45f21d5b6da362f2b7501"
+    },
+    {
+      "name": "b5-suite-r01-guard.log",
+      "sha256": "e80742ad5a85cadd05382f9d43de5b7d904e698baf40f8c1353cce3dfca35623"
+    },
+    {
+      "name": "b5-suite-r01-guard.path",
+      "sha256": "b2a2b03790fc4192d63c57e08cbd029489aafac105795b6b83a225d3d544600b"
+    },
+    {
+      "name": "b5-suite-r01-invalidation.json",
+      "sha256": "b1542fc59e60d858f2a6427ac5dc6077ac9be99ce9c2bfa70a6eb57f69f9d645"
+    },
+    {
+      "name": "b5-suite-r01-launch.json",
+      "sha256": "c55dd4417dcf50296bd04e60d9b3188460fee4bac0c7ad86b65397d227b0520d"
+    },
+    {
+      "name": "b5-suite-r01-launch.supervisor.json",
+      "sha256": "c29d2fad43033b6b3558797040073d90ccc3132a72375b2f8bdb070571b4eb52"
+    },
+    {
+      "name": "b5-suite-r01-request.json",
+      "sha256": "45bc02869625020bdd5a307acab9f00a368ad3f00a8a1661c91ffea0a5822fed"
+    },
+    {
+      "name": "b5-suite-r01-supervisor.log",
+      "sha256": "01471abd04af4b9a2bc3b82c703f0763861b09149d0a52c805d4e4f26486896b"
+    },
+    {
+      "name": "b5-suite-r02-exit.json",
+      "sha256": "6f4d5e2c52af8f2d916ee369bc45b6da5f93b07252df1a3515b3854225cfb6ac"
+    },
+    {
+      "name": "b5-suite-r02-guard.log",
+      "sha256": "ff293aa95cb43b53e26ae8c046ea35aaa1be33fc463670b47f768d96c2929dba"
+    },
+    {
+      "name": "b5-suite-r02-guard.path",
+      "sha256": "f339c050c952eeebd6e32bdfc382277967b7e759c08938c24dcb0dfa60e96a38"
+    },
+    {
+      "name": "b5-suite-r02-invalidation.json",
+      "sha256": "e1c162f65dcea31a5692fa7e07bc0015ef9f9d51522285256617bea78d9206b6"
+    },
+    {
+      "name": "b5-suite-r02-launch.json",
+      "sha256": "9f8fe80f8f5354b34974701ba71e073cbc40ea77f7ffff4efa8d2bf8b169912c"
+    },
+    {
+      "name": "b5-suite-r02-launch.supervisor.json",
+      "sha256": "26cad86745bba51a1be082a047a41d9dd9ffe4bf5742b9a23b4e4be2c555aad8"
+    },
+    {
+      "name": "b5-suite-r02-request.json",
+      "sha256": "ba7ba63cfeee62a8cacae5636fd089c9abff4479690628e54b821b27d1d9a57c"
+    },
+    {
+      "name": "b5-suite-r02-supervisor.log",
+      "sha256": "5da12f9d571c59230f7c0bf0ee2355ef0f32f0d0e3f0c9b1ef90b01e6e8dfb03"
+    },
+    {
+      "name": "b5-suite-r03-exit.json",
+      "sha256": "d0462031127925323079cc9d71b0d13c5182ac4edb11d990216420763202f03b"
+    },
+    {
+      "name": "b5-suite-r03-guard.log",
+      "sha256": "4ffa68a58af99f9bc966adf6557f2f91ab1018727baf51ebc3e3af6f073db361"
+    },
+    {
+      "name": "b5-suite-r03-guard.path",
+      "sha256": "3484b3711bcd73850213c630953003e5536a400622afadc1b61a024388f19e92"
+    },
+    {
+      "name": "b5-suite-r03-invalidation.json",
+      "sha256": "9f3ef4c38e1a557148142a61345fe87ae7d632ed8fbf658ea7e4377146f3fb3f"
+    },
+    {
+      "name": "b5-suite-r03-launch.json",
+      "sha256": "fc6d84933d71e96a7c45387212c1cd5796234ac5e53f01d402a9a96366852a5a"
+    },
+    {
+      "name": "b5-suite-r03-launch.supervisor.json",
+      "sha256": "78ed6069c7e68755f94e1f8944fd0a375b0697b537362c57b04476bc7f7a63f5"
+    },
+    {
+      "name": "b5-suite-r03-request.json",
+      "sha256": "8deea0498613060b81a5b0dee10d62e918970582f253cee1f2387a83d922346a"
+    },
+    {
+      "name": "b5-suite-r03-supervisor.log",
+      "sha256": "a59136226d3b274ff2edf2e35d72386daa7cdfbd3c1eb955be73d1ffd141d695"
+    },
+    {
+      "name": "b5-suite-r04-exit.json",
+      "sha256": "f476b4675c4366c06d8d8644958080533b4b41f976169e357a73722faaaa0e45"
+    },
+    {
+      "name": "b5-suite-r04-guard.log",
+      "sha256": "2f9ed9eb59257186cf82be2c8ec21a718d3c2b530519ebb38bbe842910f381ab"
+    },
+    {
+      "name": "b5-suite-r04-guard.path",
+      "sha256": "94371a5f8d9be93267c45bb65e33846a385842369c7b5481eb47ca19c7fdc291"
+    },
+    {
+      "name": "b5-suite-r04-invalidation.json",
+      "sha256": "b752c82a17358cb883b0807fc747838da5ab6eed859a475088fe9671184d9b05"
+    },
+    {
+      "name": "b5-suite-r04-launch.json",
+      "sha256": "a0e1dc952149df5f3aa0ebb95cb84014016a64a1e6b9ca226333101a06e89b35"
+    },
+    {
+      "name": "b5-suite-r04-launch.supervisor.json",
+      "sha256": "1f4ea4f4a21ce9d1ba95396b1207fd92d27509e7c1fdcc83b7ae3056b6a6d4ae"
+    },
+    {
+      "name": "b5-suite-r04-request.json",
+      "sha256": "a8d7a5b2e69fa5ded14491c78e06c4f294f20fff7bb9b758e48eec0481bd839d"
+    },
+    {
+      "name": "b5-suite-r04-supervisor.log",
+      "sha256": "0684ee2aa9159b1d7fab8cadc60ca39c4f153dd7b60a98d6596f3710683bdcf2"
+    },
+    {
+      "name": "b5-suite-r05-exit.json",
+      "sha256": "d876950a28e8f587e44980711e0043f3b1c9bf74b48ee61dc258a7f837403f7b"
+    },
+    {
+      "name": "b5-suite-r05-guard.path",
+      "sha256": "cbee4eb4208d954f0f3715cb3c9a7f2305cbc9fbd123189b40661c9130bdded8"
+    },
+    {
+      "name": "b5-suite-r05-launch.json",
+      "sha256": "d7eecea81bcdf78ae02e17779facb13874f9d2f5616ad4089246b344d130a1e7"
+    },
+    {
+      "name": "b5-suite-r05-launch.supervisor.json",
+      "sha256": "d3f2f74e6e636e07ceb91ba39b0b8f52972a3b4e0093817a46547d77f1239ddd"
+    },
+    {
+      "name": "b5-suite-r05-request.json",
+      "sha256": "902c4fe0d5842a0f3f5448daf17fe0e284d232da6a24793d38ea39f80f97f430"
+    },
+    {
+      "name": "b5-suite-r05-reschedule.json",
+      "sha256": "7a14eef8a14b6d05761ec8fe4bfd7805f1ea4dbd445cb79894e9a9f58ee6b35f"
+    },
+    {
+      "name": "b5-suite-r05-supervisor.log",
+      "sha256": "ab5f794333226cd41b447e02bd769c55681f878227177ff548f98820084c8882"
+    },
+    {
+      "name": "b5-suite-r06-exit.json",
+      "sha256": "fe74f34144ffcfb754a885a7f1241bfcfdcccd9b061c00a92cb051c7c5f59f09"
+    },
+    {
+      "name": "b5-suite-r06-guard.log",
+      "sha256": "66b5a92db94c92b8b3ac4906c1d6030f7aef076b6681821de5c7f67837062749"
+    },
+    {
+      "name": "b5-suite-r06-guard.path",
+      "sha256": "156c4657fd05a0e21ba1b12ac11504bff3cd9b5581ee43d8345f143d255eaf7d"
+    },
+    {
+      "name": "b5-suite-r06-launch.json",
+      "sha256": "b9b6482beb3e2de7888a2682069e5a33ebc080497ce39170cb68b69cc55c8423"
+    },
+    {
+      "name": "b5-suite-r06-launch.supervisor.json",
+      "sha256": "df232f7e3b3c92bbde4e4fa64701b312324e879f22ef64d84cd79a876245706e"
+    },
+    {
+      "name": "b5-suite-r06-request.json",
+      "sha256": "aea0ee49b830b66bbfbb2d4e0f61155de6f44e93c480a3cc5aead5de876ffc80"
+    },
+    {
+      "name": "b5-suite-r06-supervisor.log",
+      "sha256": "d9827910aa12d538656b8768c061b289d98a24fa84fed7f5d8f9684df763257e"
+    },
+    {
+      "name": "b5-suite-r07-exit.json",
+      "sha256": "574ed297e85cc31e8239c6a8724c4851e4b78e9e2c1920b8adaa1d1f755defc2"
+    },
+    {
+      "name": "b5-suite-r07-guard.log",
+      "sha256": "63e3ad9b259cf24dd23c19e3a54252d68933c805cf3ac369733d06023fdcd545"
+    },
+    {
+      "name": "b5-suite-r07-guard.path",
+      "sha256": "7b5930d522a99bd69f44aa8b6d5de31d8ef6add214eca79a05f0fa1a0c96152d"
+    },
+    {
+      "name": "b5-suite-r07-launch.json",
+      "sha256": "6428e3b561e36870868a583f02fb3913113c5432c86e714511a1088f43ab1b04"
+    },
+    {
+      "name": "b5-suite-r07-launch.supervisor.json",
+      "sha256": "eea31e2e955cb267716c16482e12efd244a5e532882bdb9e69f22ffb2c595ae1"
+    },
+    {
+      "name": "b5-suite-r07-request.json",
+      "sha256": "d715b66372424d932bdb06c6b871f66485d58378c6d9c67528f2d58baf4719fb"
+    },
+    {
+      "name": "b5-suite-r07-supervisor.log",
+      "sha256": "1d5547a60f3a3529959fd246e944878b1a79aa4ab21ab6286283767ffa6c4348"
+    },
+    {
+      "name": "b5-suite-r08-exit.json",
+      "sha256": "3b2b33096662281aa5e1128df078f926d737f957a3a7d1e306843c3a91f08cf5"
+    },
+    {
+      "name": "b5-suite-r08-guard.log",
+      "sha256": "003c9daee534c61ca7d388f1f543639a525c34731e740c84c1a5c630a1b9139c"
+    },
+    {
+      "name": "b5-suite-r08-guard.path",
+      "sha256": "6dc716201a39ce135b948b4d79ab8f0e49153fea6df3322f25209cf598328e61"
+    },
+    {
+      "name": "b5-suite-r08-invalidation.json",
+      "sha256": "8a90d2550d27f570a0bf5585477ebaba22c85a7d872ca89a321c4f69d4c89d35"
+    },
+    {
+      "name": "b5-suite-r08-launch.json",
+      "sha256": "00fdf8415dc5e92490ed491ef8b39cad00e5f42f31178838cbfd815195de08a6"
+    },
+    {
+      "name": "b5-suite-r08-launch.supervisor.json",
+      "sha256": "d42830cb189d61f51f24c9b0bc37a34bf60ad4a7230c9e4a1300a5daa6a73b1f"
+    },
+    {
+      "name": "b5-suite-r08-request.json",
+      "sha256": "8b57a08ebee1a0243ce1743910a98337abbb660ffaff7e73a12de744bed80f6e"
+    },
+    {
+      "name": "b5-suite-r08-supervisor.log",
+      "sha256": "8a5c942d29cf98bcbdda7b374b21304937a796540a41e21305f823ad2e50c83f"
+    },
+    {
+      "name": "b5-suite-r09-exit.json",
+      "sha256": "374a732d6a8bae36844a83505540d0e8f119e82c4b94f27a4b994efda68478b8"
+    },
+    {
+      "name": "b5-suite-r09-guard.log",
+      "sha256": "379082dc090362ada436cd89596b208351229789659ac6af56ad5cb6e036135d"
+    },
+    {
+      "name": "b5-suite-r09-guard.path",
+      "sha256": "f662d20d1f0598375446999fd0c9ae1ee4b7e8b588bb8449e3fc4a71d5a70fc3"
+    },
+    {
+      "name": "b5-suite-r09-launch.json",
+      "sha256": "c0609f2937141a24311ac12fcef63d815f7c4c3418d45cfc84ca93199ed27dbe"
+    },
+    {
+      "name": "b5-suite-r09-launch.supervisor.json",
+      "sha256": "cd12c5882ce10e7017e2842491d233bcbe0f176e9e879aa0abe62a5d09046f89"
+    },
+    {
+      "name": "b5-suite-r09-request.json",
+      "sha256": "ae8fd67ef3b568bc5d8b36d0911b861b41abc9863d3c7885766cf65269519598"
+    },
+    {
+      "name": "b5-suite-r09-supervisor.log",
+      "sha256": "a3bbb3144ff568ce94e5c37c631cfc91ae2b7cc0bc3f06fe2cffb65eafa1eee1"
+    },
+    {
+      "name": "b5-suite-r10-exit.json",
+      "sha256": "f437286e5c068b3fdcd133acd99f111714adca923221c78f16d03336c281d3fe"
+    },
+    {
+      "name": "b5-suite-r10-guard.log",
+      "sha256": "306c5fc68ab3265685c0afc6caa7597f2317ec6323d7c9ddac41ce157441772a"
+    },
+    {
+      "name": "b5-suite-r10-guard.path",
+      "sha256": "81bcacee938efb791288115e4a4e4f7e99e82f10acf089862a7000a2ce879d4c"
+    },
+    {
+      "name": "b5-suite-r10-launch.json",
+      "sha256": "b0ec2b4a47640b676e8e3291e03727e5636e603c4ad5016d9fcc19d204ddeda2"
+    },
+    {
+      "name": "b5-suite-r10-launch.supervisor.json",
+      "sha256": "0f53dc0b521d26eb8284ca9ba4cca859da7b8f8dd53199a58e085f8f5f1d83d9"
+    },
+    {
+      "name": "b5-suite-r10-request.json",
+      "sha256": "88770848db0d98e316e9fe58be904959a9d763450ca6eda17f80fec318071062"
+    },
+    {
+      "name": "b5-suite-r10-supervisor.log",
+      "sha256": "fbadd950a07eb9b249f0c844a46177ecfb3513ea51cabed26472c9d730b5fb97"
+    },
+    {
+      "name": "b5-suite-r10.json",
+      "sha256": "f390d9fd75ac16ad52545bc35c1c8ec21fb32311dc6cf6b4b0ced7447301593f"
+    },
+    {
+      "name": "b5-suite-r11-exit.json",
+      "sha256": "a945ad6cf002eb018eb8e95277d23a317dd0efeb1a4756a1b4c29d31355fadc8"
+    },
+    {
+      "name": "b5-suite-r11-guard.log",
+      "sha256": "32ad49cc7f3646dd9f87f2e69fad76e7181bc13351c2282f9ded709ecfbedd30"
+    },
+    {
+      "name": "b5-suite-r11-guard.path",
+      "sha256": "e58f53df26f3326da1dec6863ea2a7cea891e339498765e317a899c1eb0ff54e"
+    },
+    {
+      "name": "b5-suite-r11-launch.json",
+      "sha256": "27a426d926b7f86665964676f1b18df88b814d62c9797cfdad6afc241b4f4d76"
+    },
+    {
+      "name": "b5-suite-r11-launch.supervisor.json",
+      "sha256": "9685604dc7513ac84ebe45518e6579046b96af248e0ece05f2fd6d26330fe826"
+    },
+    {
+      "name": "b5-suite-r11-request.json",
+      "sha256": "e81e47a53823c7c83a03d40ef34265fa85bf288654dbea47eb6f398001202c8f"
+    },
+    {
+      "name": "b5-suite-r11-supervisor.log",
+      "sha256": "64dde3e9ed53c07c5584e97486998593d121a8946f602b3ea1e9c6ae7b54abcc"
+    },
+    {
+      "name": "b5-suite-r11.json",
+      "sha256": "db67ccfb9b73f6e10c70fc1b2505b092a605a44e254262132254dd0ec731c6d5"
+    },
+    {
+      "name": "b5-weight-check-r01-request.json",
+      "sha256": "a5d4eef4c97f88d7482c780e9cf47501f286a527e81419790b2e114b08349afd"
+    },
+    {
+      "name": "b5-weight-check-r02-exit.json",
+      "sha256": "6fcd93ce793a112d605a7bf8a0cec2267307eac6e82cbf99dc10b1f43cc69a02"
+    },
+    {
+      "name": "b5-weight-check-r02-guard.log",
+      "sha256": "3828876fe75fb2505d7ae9469720a3f5f40d8bd1aa18b491de7ed7c2de533d77"
+    },
+    {
+      "name": "b5-weight-check-r02-guard.path",
+      "sha256": "c9ace743ee26536ec6ab8da8be5507f37b90ce1a3b2faf79495bcdb4aeab29c2"
+    },
+    {
+      "name": "b5-weight-check-r02-launch.json",
+      "sha256": "a72a0dc113f1886decc2c05feab84ade477abee1ebc1284b2d789a995352f547"
+    },
+    {
+      "name": "b5-weight-check-r02-launch.supervisor.json",
+      "sha256": "ce19373203c217de28b0421527f993d164b61932e7f943b75f50d5b6737cf83b"
+    },
+    {
+      "name": "b5-weight-check-r02-request.json",
+      "sha256": "04c9c97fdace81f043a2d3820d9bd670b526fb2eca7308fa986ad575e2c6c02d"
+    },
+    {
+      "name": "b5-weight-check-r02-supervisor.log",
+      "sha256": "6aaf15a2846f3266fa341507f8314c410559b9dea801ff9515496ed078d20513"
+    },
+    {
+      "name": "capacity-20261102T164428216335.json",
+      "sha256": "558a6c72e49266ecfe09ac382d53bcb9449374c9799707c6bd2b4231a4b371ce"
+    },
+    {
+      "name": "capacity-20261102T165303897288.json",
+      "sha256": "0717a4eec5408accbbb0a8c21665d2f2f54481ceb33946baceba48743e6f9ddb"
+    },
+    {
+      "name": "capacity-20261102T165616362529.json",
+      "sha256": "1f6e287f499a52cc830d5b681b8c5a858ed9dd547dfd583b5c7e729456841ae1"
+    },
+    {
+      "name": "capacity-20261102T170751836866.json",
+      "sha256": "d6a5409409eb3073509a8a6b8e274d2b2d29585c552a73fd9d2c463955091de1"
+    },
+    {
+      "name": "capacity-20261102T171744804431.json",
+      "sha256": "ef294f90543255ade682ae1b34ceb605f4add41bda83e06db941faa39516b967"
+    },
+    {
+      "name": "capacity-20261102T172058532824.json",
+      "sha256": "bc4a6c332ced74cda326fbe6a1ae822249f59af765e20b55d357d3ad25b93c16"
+    },
+    {
+      "name": "capacity-20261102T172604673101.json",
+      "sha256": "54ccc0ca67d338b86de69765dceb7553ede873cda9c73d0fbd77981730f11694"
+    },
+    {
+      "name": "capacity-20261102T173014170681.json",
+      "sha256": "248cb244d6dfc1f2e07ccdf7acb4acca8a4818746113873b112d5f877517ef9b"
+    },
+    {
+      "name": "capacity-20261102T173253334970.json",
+      "sha256": "4495a33c65bcd8f297edd1b80de85bcf5a4ad8422677de7eb3373094e517d103"
+    },
+    {
+      "name": "capacity-20261102T173504104647.json",
+      "sha256": "8be9dc7a2834ce267af32e84594eb44aa767ce3bb93e3e3c6b1b7e27feb5f106"
+    },
+    {
+      "name": "capacity-20261102T174352650328.json",
+      "sha256": "da6af1d60f01738502a4fbafa150aca5f6ffd4772c14c40f081c0093aaceae18"
+    },
+    {
+      "name": "capacity-20261102T174853121228.json",
+      "sha256": "9e856a0aef1ffa28b0a26c188290b08c5624b04460403dda239f06773d4609bb"
+    },
+    {
+      "name": "capacity-20261102T234913729959.json",
+      "sha256": "e3f26fb6e294287e31742d700acfe5d1081ef327193fdc59cd4a5d97d52eddf7"
+    },
+    {
+      "name": "capacity-20261102T235028293543.json",
+      "sha256": "14bdbb62b1757530ca9fceb99827c9abb7649381e6a7dd4285e8d70fc4d06db0"
+    },
+    {
+      "name": "capacity-20261102T235459395647.json",
+      "sha256": "b98f2beca083b4ca4e1418231d91e6ec15f03cd9ad8e6914c2d9a8494ad03ecf"
+    },
+    {
+      "name": "capacity-20261102T235741047379.json",
+      "sha256": "38ba00c5f15f01b3e5fdc771e81ee235fadce94b2788bb85cb765a7d5fa2c84c"
+    },
+    {
+      "name": "capacity-20261102T235826035145.json",
+      "sha256": "37316ad66f26ee271f443d913cbc6e3ef240511803bb3c6d00eaa57ab67f373f"
+    },
+    {
+      "name": "capacity-20261103T000527491019.json",
+      "sha256": "8d2f9d7c2f1ee1a1d36ddaf376d405b4e8c2e59211dbac5c2be4c1818d8ec409"
+    },
+    {
+      "name": "capacity-20261103T015648052734.json",
+      "sha256": "c99ab69ec048389d98328158060b8af72c42002cc0b4f2b2067ed430ef9dbb6e"
+    },
+    {
+      "name": "capacity-20261103T020011172988.json",
+      "sha256": "24cd20a9dd03146f3b2eb3a05902a1989b7faff7382a224d7d914faea5f3f841"
+    },
+    {
+      "name": "capacity-20261103T022116354705.json",
+      "sha256": "0952b8aff058ba7dacde0dfa7004aac8f09212c7ed769a221d405f19d4b639d1"
+    },
+    {
+      "name": "capacity-20261103T022240051383.json",
+      "sha256": "b01594ddff6259319ff6f3414c33f97bc3a7b8c32d81ded6aad6882ba563f3c6"
+    },
+    {
+      "name": "capacity-20261103T024902216166.json",
+      "sha256": "5148537a2eb81877be05f274defd77ef61f96744da40d54f1d4de21ecfec197e"
+    },
+    {
+      "name": "capacity-20261103T025838258330.json",
+      "sha256": "55c66df8d65a33f5e235546ab80756f25237acad51037dc6ed48ae67287ac007"
+    },
+    {
+      "name": "halt-differences.json",
+      "sha256": "507ab563e03652c51d54f3d8798434fa574181c623d9a762ba2a3627cff2ad5b"
+    },
+    {
+      "name": "prediction-consumer-accepted.json",
+      "sha256": "ba9f432292ff2ecb718d32f0cb17f9ae56d9e5b1d6d44544682c1fd01540ed54"
+    },
+    {
+      "name": "raw-source-release-plan-r01.json",
+      "sha256": "4565e88443966c72d61b06a736f3e960d2844c0a1474a5c4cbc68e7a8a5c55c5"
+    },
+    {
+      "name": "raw-source-release-receipt-r01.json",
+      "sha256": "4a6e015fdaf4c530728010262759a8750f8f2c2f46ff4ebc6e86c33963497715"
+    },
+    {
+      "name": "restore-proof-release-plan.json",
+      "sha256": "d2a105eb5e94d5827568a3446b1992a3df775148a31db453d55c4458d16986d2"
+    },
+    {
+      "name": "restore-proof-release-receipt.json",
+      "sha256": "505cf02779c815f005637edac65c5c4b41709ee7163bff2b1d5f9f9413d6d4b3"
+    },
+    {
+      "name": "source-errors-20261102T171557834581.json",
+      "sha256": "069a21d973d5b121569fecabcc71fa9f1305b95cda5b951cbfe76b638530d285"
+    }
+  ],
+  "measurement_revisions": [
+    "015801b6c2a4deeda1b3a0a40489616cea262845",
+    "42b2d0cb4eb959abdbc01c00dec9af3f4338b035",
+    "5b67cd3ac81ac2163fbfca59788c81c8b1d95549",
+    "787f54232143276e5371c71ff1ee5fa42519f1bb",
+    "a1f8155980a88d9d6988d741da9477e326ab98c5",
+    "d0ae58e73565706483fa53e2a1b97b4419636d41"
+  ],
+  "measurements": [
+    {
+      "bytes": 51938,
+      "path": "/tmp/wangly-szse344-b45-20261103-01a1901d/b5/reg-full-close-r08/measurement.json",
+      "persistent_path": "/home/wangly/hdd-store/outputs/sirui/model-szse344-b/20261102-01a1901d/b45-20261103/b5/measurements/reg-full-close-r08.json",
+      "sha256": "d1619801d1cbf2bbaba3ecd98553007f1ed3c3b57f53cc5058e1afd06bc340ef"
+    },
+    {
+      "bytes": 49470,
+      "path": "/tmp/wangly-szse344-b45-20261103-01a1901d/b5/reg-five-close-r09/measurement.json",
+      "persistent_path": "/home/wangly/hdd-store/outputs/sirui/model-szse344-b/20261102-01a1901d/b45-20261103/b5/measurements/reg-five-close-r09.json",
+      "sha256": "6bd907c11dc60711c71f799f86a9e2ecc7b9fd05c9fa2ff597ac0bbef0fc6ac0"
+    },
+    {
+      "bytes": 86769,
+      "path": "/tmp/wangly-szse344-b45-20261103-01a1901d/b5/reg-five-morning-r11/measurement.json",
+      "persistent_path": "/home/wangly/hdd-store/outputs/sirui/model-szse344-b/20261102-01a1901d/b45-20261103/b5/measurements/reg-five-morning-r11.json",
+      "sha256": "5b8ea7064c81434db044c1835aa75f026e800f755428b1fe4f0c88c95ae6bdde"
+    },
+    {
+      "bytes": 27502,
+      "path": "/tmp/wangly-szse344-b45-20261103-01a1901d/b5/reg-five-m10-r09/measurement.json",
+      "persistent_path": "/home/wangly/hdd-store/outputs/sirui/model-szse344-b/20261102-01a1901d/b45-20261103/b5/measurements/reg-five-m10-r09.json",
+      "sha256": "a939df98881af07aae5bb9f2545961285f52f77baa352fba9802bb07cbf11fd0"
+    },
+    {
+      "bytes": 11005,
+      "path": "/tmp/wangly-szse344-b45-20261103-01a1901d/b5/rank-five-long20-r09/measurement.json",
+      "persistent_path": "/home/wangly/hdd-store/outputs/sirui/model-szse344-b/20261102-01a1901d/b45-20261103/b5/measurements/rank-five-long20-r09.json",
+      "sha256": "8b7f03de96d9ca94b8a2b93c8872d2a9478feb7353da3856d31708f336913dc9"
+    },
+    {
+      "bytes": 22184,
+      "path": "/tmp/wangly-szse344-b45-20261103-01a1901d/b5/rank-five-pair10-r09/measurement.json",
+      "persistent_path": "/home/wangly/hdd-store/outputs/sirui/model-szse344-b/20261102-01a1901d/b45-20261103/b5/measurements/rank-five-pair10-r09.json",
+      "sha256": "f10990137cbeeed2b934f0f729a4fdefe1616ad2be67d6e579e2e0f298bef071"
+    },
+    {
+      "bytes": 39993,
+      "path": "/tmp/wangly-szse344-b45-20261103-01a1901d/b5/r2-five-weighted-r09/measurement.json",
+      "persistent_path": "/home/wangly/hdd-store/outputs/sirui/model-szse344-b/20261102-01a1901d/b45-20261103/b5/measurements/r2-five-weighted-r09.json",
+      "sha256": "2bd8b8de9924632f2f1616e8d7abbe91433f9fc51cbb97adbeeb7904f10f693e"
+    },
+    {
+      "bytes": 49509,
+      "path": "/tmp/wangly-szse344-b45-20261103-01a1901d/b5/r4-five-rolling-r09/measurement.json",
+      "persistent_path": "/home/wangly/hdd-store/outputs/sirui/model-szse344-b/20261102-01a1901d/b45-20261103/b5/measurements/r4-five-rolling-r09.json",
+      "sha256": "60d534be74bea3ab8be14149099930e7c706d988cbfc530e8dfa1cc055a2b95d"
+    },
+    {
+      "bytes": 37621,
+      "path": "/tmp/wangly-szse344-b45-20261103-01a1901d/b5/r5-five-weighted-r09/measurement.json",
+      "persistent_path": "/home/wangly/hdd-store/outputs/sirui/model-szse344-b/20261102-01a1901d/b45-20261103/b5/measurements/r5-five-weighted-r09.json",
+      "sha256": "659cdda72285dd5d5a5c7211ea6bf3bf66d3dae63f9b0c1e530e4dce79100822"
+    },
+    {
+      "bytes": 7620,
+      "path": "/tmp/wangly-szse344-b45-20261103-01a1901d/b5/stage2-tree-00-r10/measurement.json",
+      "persistent_path": "/home/wangly/hdd-store/outputs/sirui/model-szse344-b/20261102-01a1901d/b45-20261103/b5/measurements/stage2-tree-00-r10.json",
+      "sha256": "fdb1ea93563b7d016030f97712ca8e66a8bac673b737ca927b3f415485e2517a"
+    },
+    {
+      "bytes": 7095,
+      "path": "/tmp/wangly-szse344-b45-20261103-01a1901d/b5/stage2-tree-01-r10/measurement.json",
+      "persistent_path": "/home/wangly/hdd-store/outputs/sirui/model-szse344-b/20261102-01a1901d/b45-20261103/b5/measurements/stage2-tree-01-r10.json",
+      "sha256": "f2ee98c470a6ae90b3acc71ad2d18a9d5fcb8c5f93fa02ab7e9c9e6b0898f245"
+    },
+    {
+      "bytes": 14467,
+      "path": "/tmp/wangly-szse344-b45-20261103-01a1901d/b5/stage2-tree-02-r10/measurement.json",
+      "persistent_path": "/home/wangly/hdd-store/outputs/sirui/model-szse344-b/20261102-01a1901d/b45-20261103/b5/measurements/stage2-tree-02-r10.json",
+      "sha256": "6211c0932907d3094fb5a0d46442a67790fc7c845fd65a60ca296720026b10c8"
+    },
+    {
+      "bytes": 21717,
+      "path": "/tmp/wangly-szse344-b45-20261103-01a1901d/b5/stage2-tree-03-r10/measurement.json",
+      "persistent_path": "/home/wangly/hdd-store/outputs/sirui/model-szse344-b/20261102-01a1901d/b45-20261103/b5/measurements/stage2-tree-03-r10.json",
+      "sha256": "e840ae20e176750afe3ee5c96eef2b9ce78ddde029697aca0926bc745a4400a0"
+    },
+    {
+      "bytes": 7606,
+      "path": "/tmp/wangly-szse344-b45-20261103-01a1901d/b5/stage2-tree-04-r10/measurement.json",
+      "persistent_path": "/home/wangly/hdd-store/outputs/sirui/model-szse344-b/20261102-01a1901d/b45-20261103/b5/measurements/stage2-tree-04-r10.json",
+      "sha256": "8517275b4943d4741ab145c60a09b7054217002f10db0216f798fb609715bef9"
+    },
+    {
+      "bytes": 19344,
+      "path": "/tmp/wangly-szse344-b45-20261103-01a1901d/b5/stage2-tree-05-r10/measurement.json",
+      "persistent_path": "/home/wangly/hdd-store/outputs/sirui/model-szse344-b/20261102-01a1901d/b45-20261103/b5/measurements/stage2-tree-05-r10.json",
+      "sha256": "e93e3958d71e2386236286258f88ab785b75d013f0ad9699de5228f9c58d49ac"
+    },
+    {
+      "bytes": 18865,
+      "path": "/tmp/wangly-szse344-b45-20261103-01a1901d/b5/stage2-tree-06-r10/measurement.json",
+      "persistent_path": "/home/wangly/hdd-store/outputs/sirui/model-szse344-b/20261102-01a1901d/b45-20261103/b5/measurements/stage2-tree-06-r10.json",
+      "sha256": "4ffa34c276e8c4557481e79bf9134d9f3cad1771f62da0e79bf75a7c287ec8e3"
+    },
+    {
+      "bytes": 40672,
+      "path": "/tmp/wangly-szse344-b45-20261103-01a1901d/b5/stage2-tree-07-r10/measurement.json",
+      "persistent_path": "/home/wangly/hdd-store/outputs/sirui/model-szse344-b/20261102-01a1901d/b45-20261103/b5/measurements/stage2-tree-07-r10.json",
+      "sha256": "723f2c9faf0e1bb9488f413150ef6c541ea2092c305ddfcffabfdf369b659492"
+    },
+    {
+      "bytes": 7509,
+      "path": "/tmp/wangly-szse344-b45-20261103-01a1901d/b5/stage2-tree-08-r10/measurement.json",
+      "persistent_path": "/home/wangly/hdd-store/outputs/sirui/model-szse344-b/20261102-01a1901d/b45-20261103/b5/measurements/stage2-tree-08-r10.json",
+      "sha256": "6f615bddbb0ac2de997fb48752599841edb717ffbc3984a75a394250ae713b49"
+    },
+    {
+      "bytes": 11691,
+      "path": "/tmp/wangly-szse344-b45-20261103-01a1901d/b5/stage2-tree-09-r10/measurement.json",
+      "persistent_path": "/home/wangly/hdd-store/outputs/sirui/model-szse344-b/20261102-01a1901d/b45-20261103/b5/measurements/stage2-tree-09-r10.json",
+      "sha256": "6296805a832dd47956170857ee214d8c863854f17952dc1bbdb1636b24540599"
+    },
+    {
+      "bytes": 29388,
+      "path": "/tmp/wangly-szse344-b45-20261103-01a1901d/b5/stage2-tree-10-r10/measurement.json",
+      "persistent_path": "/home/wangly/hdd-store/outputs/sirui/model-szse344-b/20261102-01a1901d/b45-20261103/b5/measurements/stage2-tree-10-r10.json",
+      "sha256": "0dd4026a6d39e046f1bd8261caffa3e64ee03239db31fc7f50c4f5e477b83287"
+    },
+    {
+      "bytes": 26029,
+      "path": "/tmp/wangly-szse344-b45-20261103-01a1901d/b5/stage2-tree-11-r10/measurement.json",
+      "persistent_path": "/home/wangly/hdd-store/outputs/sirui/model-szse344-b/20261102-01a1901d/b45-20261103/b5/measurements/stage2-tree-11-r10.json",
+      "sha256": "6e47ee677f94487b7506346a6279b9fca6674734fb439744bff66f3c90d0a246"
+    },
+    {
+      "bytes": 21000,
+      "path": "/tmp/wangly-szse344-b45-20261103-01a1901d/b5/reg-five-morning-r09/measurement.json",
+      "persistent_path": "/home/wangly/hdd-store/outputs/sirui/model-szse344-b/20261102-01a1901d/b45-20261103/b5/measurements/reg-five-morning-r09.json",
+      "sha256": "3ee9f6a12f946353a90d4690e12812c890302f10af8b0e4d0fe5cdf194f9744d"
+    }
+  ],
+  "models_archived": false,
+  "new_objects_within_envelope_bytes": 4034589,
+  "purpose": "formal_label_capacity_trial_only",
+  "reproduction": "保留正式输入、源码、参数、逐轮成本和控制原字节；模型和分箱可重建，不承诺原模型容器字节恢复",
+  "restored_equal": true,
+  "revision": "a1f8155980a88d9d6988d741da9477e326ab98c5",
+  "schema": "szse344-b5-retention-v1",
+  "summary": {
+    "bytes": 701755,
+    "path": "/tmp/wangly-szse344-b45-20261103-01a1901d/b5-publication-r01/measurements.json",
+    "persistent_path": "/home/wangly/hdd-store/outputs/sirui/model-szse344-b/20261102-01a1901d/b45-20261103/b5/measurements.json",
+    "sha256": "23c756ef2ab64cc537f03af1ec8b2a3fe25cfe7b0beec57eee7fd4fffd4e1343"
+  },
+  "utc": "2026-11-03T02:58:44.476095+00:00"
+}

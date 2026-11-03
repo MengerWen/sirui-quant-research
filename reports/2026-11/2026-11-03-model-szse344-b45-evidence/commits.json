@@ -1,0 +1,78 @@
+[
+  {
+    "sha": "c4816da55b96ac4e0ffca9ffa95f4a7cf00f23f2",
+    "title": "明确参考缺项排除和退市诊断口径"
+  },
+  {
+    "sha": "e603774d58162f2c636a633e76ab5c6a1b041417",
+    "title": "按已签收缺项名单排除未知参考标签与选股"
+  },
+  {
+    "sha": "787f54232143276e5371c71ff1ee5fa42519f1bb",
+    "title": "为四杠杆实测分配单项时限并共用三小时预算"
+  },
+  {
+    "sha": "10eaaec25a255a5fe12e6c637a2e6ad076c5664e",
+    "title": "签收683日完整输入和参考缺项排除证据"
+  },
+  {
+    "sha": "2d550c8c9b021a33763f22531a70674937faeaa9",
+    "title": "报告完整标签逐日核对和成本测量现场状态"
+  },
+  {
+    "sha": "c3364a1cd2cb34336939741f04a089aad00ad606",
+    "title": "从正式成本样本外推删失训练和逐步减半规模"
+  },
+  {
+    "sha": "58a8bf97dad7dcb1a96a586a81b51ce1974bd7e0",
+    "title": "恢复独立成本项并测量重载模型的跨标签预测"
+  },
+  {
+    "sha": "ec782db1952e9631815ce326bb771c21763bd0ca",
+    "title": "在成本轨迹中分开记录交易冻结和有效耗时"
+  },
+  {
+    "sha": "099b4ed94de9b243be58dad921c2e6ac022899b4",
+    "title": "按共同停止轮次外推自然终止树的成本"
+  },
+  {
+    "sha": "3e2d4c82d594a808bb883c6966f324f781b2c694",
+    "title": "分解正式训练成本并计入10分钟标签重新拟合"
+  },
+  {
+    "sha": "5b67cd3ac81ac2163fbfca59788c81c8b1d95549",
+    "title": "Bind cost trials to the complete B4 capacity inventory"
+  },
+  {
+    "sha": "1b433fdad864c4cc7c844b959b735a735e8dd794",
+    "title": "Align search cost halving to native M10 checkpoint rounds"
+  },
+  {
+    "sha": "50cbcb4d84625ea6bc9ad028da24e54778764104",
+    "title": "Rebind formal trial weights and recover independently signed costs"
+  },
+  {
+    "sha": "d0ae58e73565706483fa53e2a1b97b4419636d41",
+    "title": "Expose guarded native weight equivalence check"
+  },
+  {
+    "sha": "64fc6ce794c5fa64743c8312303c183543c36485",
+    "title": "Publish signed B5 costs with recoverable native control evidence"
+  },
+  {
+    "sha": "51581f7cba848aa72428319cad7cc9e6350f98fc",
+    "title": "Resume B5 evidence publication from verified original bytes"
+  },
+  {
+    "sha": "cc04810ece76b3095eaceee1d556e81570d5756c",
+    "title": "Freeze complete B5 control snapshots before archive recovery"
+  },
+  {
+    "sha": "066903898ad63dd4f3705ee55745a11cbd47c321",
+    "title": "Extend registered cost probes within the shared three-hour budget"
+  },
+  {
+    "sha": "a1f8155980a88d9d6988d741da9477e326ab98c5",
+    "title": "Present three cost proposals with a matched L1 counterfactual"
+  }
+]

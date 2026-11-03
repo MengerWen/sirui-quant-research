@@ -1,0 +1,208 @@
+{
+  "tests": [
+    {
+      "log": "D:\\MG\\_TaskRuntime\\sirui\\szse344-model-b45-20261103\\pytest-final-cost-entry-r01.log",
+      "sha256": "acf15230b5840f2eb041b5b454200cb0cbb44757e497e989f338cc6cc9b17a83",
+      "execution": {
+        "started_at": "2026-11-03T02:35:20.626583+00:00",
+        "command": [
+          "C:\\Python313\\python.exe",
+          "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\scripts\\run_windows_pytest.py",
+          "--worker",
+          "scripts/tests/test_measure_szse344_search_design.py",
+          "scripts/tests/test_publish_szse344_design_measurements.py",
+          "scripts/tests/test_propose_szse344_search_design.py",
+          "-q",
+          "--basetemp=D:/MG/_TaskRuntime/sirui/szse344-model-b45-20261103/pytest-final-cost-entry-r01"
+        ],
+        "cwd": "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research",
+        "timeout_seconds": 120.0,
+        "timed_out": false,
+        "creation_flags": [
+          "CREATE_NO_WINDOW",
+          "CREATE_NEW_PROCESS_GROUP"
+        ],
+        "pid": 40364,
+        "exit_code": 0,
+        "wall_seconds": 8.21265119999589
+      },
+      "tail": [
+        "{\"console_isolated\": true, \"console_pids\": [40364], \"pid\": 40364, \"console_signal_audit\": true}",
+        "...s.............                                                        [100%]",
+        "16 passed, 1 skipped in 6.91s"
+      ]
+    },
+    {
+      "log": "D:\\MG\\_TaskRuntime\\sirui\\szse344-model-b45-20261103\\pytest-three-proposals-r02.log",
+      "sha256": "55ce23b3a65b51ccbc801398c3acf2a3a106abe2618b1fda0316e456e2159e56",
+      "execution": {
+        "started_at": "2026-11-03T02:40:27.356050+00:00",
+        "command": [
+          "C:\\Python313\\python.exe",
+          "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\scripts\\run_windows_pytest.py",
+          "--worker",
+          "scripts/tests/test_propose_szse344_search_design.py",
+          "-q",
+          "--basetemp=D:/MG/_TaskRuntime/sirui/szse344-model-b45-20261103/pytest-three-proposals-r02"
+        ],
+        "cwd": "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research",
+        "timeout_seconds": 120.0,
+        "timed_out": false,
+        "creation_flags": [
+          "CREATE_NO_WINDOW",
+          "CREATE_NEW_PROCESS_GROUP"
+        ],
+        "pid": 45016,
+        "exit_code": 0,
+        "wall_seconds": 7.1337556000071345
+      },
+      "tail": [
+        "{\"console_isolated\": true, \"console_pids\": [45016], \"pid\": 45016, \"console_signal_audit\": true}",
+        "........                                                                 [100%]",
+        "8 passed in 5.84s"
+      ]
+    },
+    {
+      "log": "D:\\MG\\_TaskRuntime\\sirui\\szse344-model-b45-20261103\\pytest-u4-r02.log",
+      "sha256": "0be92b1ffe158f555c252d8a70909385469f86de67425e0042aaead996a137ae",
+      "execution": {
+        "started_at": "2026-11-02T23:47:39.208693+00:00",
+        "command": [
+          "C:\\Python313\\python.exe",
+          "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\scripts\\run_windows_pytest.py",
+          "--worker",
+          "scripts/tests/test_prepare_szse344_labels.py",
+          "--basetemp",
+          "D:/MG/_TaskRuntime/sirui/szse344-model-b45-20261103/pytest-u4-r02",
+          "-v",
+          "--tb=short"
+        ],
+        "cwd": "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research",
+        "timeout_seconds": 300.0,
+        "timed_out": false,
+        "creation_flags": [
+          "CREATE_NO_WINDOW",
+          "CREATE_NEW_PROCESS_GROUP"
+        ],
+        "pid": 41528,
+        "exit_code": 0,
+        "wall_seconds": 7.314526799993473
+      },
+      "tail": [
+        "scripts/tests/test_prepare_szse344_labels.py::test_s9_compares_only_both_valid_and_retains_exact_cause PASSED [ 83%]",
+        "scripts/tests/test_prepare_szse344_labels.py::test_prior_coverage_unknown_count_requires_signed_prior_and_complete_actual_day PASSED [100%]",
+        "",
+        "============================== 6 passed in 5.95s =============================="
+      ]
+    }
+  ],
+  "native_weight_guard": "b5-weight-check-r02",
+  "local_releases": [
+    {
+      "file": "local-test-release-receipt-u4-b5.json",
+      "receipt": {
+        "root": "D:\\MG\\_TaskRuntime\\sirui\\szse344-model-b45-20261103\\pytest-b5-suite-r01",
+        "removed_files": 1,
+        "removed_logical_bytes": 85,
+        "absent": true,
+        "retained": "源码、9项通过的日志和执行记录、删除清单",
+        "archive_added_bytes": 0
+      }
+    },
+    {
+      "file": "local-test-release-receipt-costs.json",
+      "receipt": {
+        "targets": [
+          {
+            "path": "D:\\MG\\_TaskRuntime\\sirui\\szse344-model-b45-20261103\\pytest-budget-recovery-r01",
+            "absent": true,
+            "files": 4,
+            "bytes": 334.0
+          },
+          {
+            "path": "D:\\MG\\_TaskRuntime\\sirui\\szse344-model-b45-20261103\\pytest-cold-supplement-r01",
+            "absent": true,
+            "files": 4,
+            "bytes": 334.0
+          },
+          {
+            "path": "D:\\MG\\_TaskRuntime\\sirui\\szse344-model-b45-20261103\\pytest-measurement-final-r01",
+            "absent": true,
+            "files": 4,
+            "bytes": 334.0
+          },
+          {
+            "path": "D:\\MG\\_TaskRuntime\\sirui\\szse344-model-b45-20261103\\pytest-active-cost-clock-r01",
+            "absent": true,
+            "files": 4,
+            "bytes": 334.0
+          }
+        ],
+        "removed_files": 16.0,
+        "removed_logical_bytes": 1336.0,
+        "archive_added_bytes": 0,
+        "retained": "已推送源码、运行日志和删除清单"
+      }
+    },
+    {
+      "file": "local-test-release-receipt-final.json",
+      "receipt": {
+        "targets": [
+          "pytest-phase-cost-r01",
+          "pytest-capacity-proof-r01"
+        ],
+        "verified_absent": true,
+        "removed_files": 9,
+        "removed_logical_bytes": 670,
+        "archive_added_bytes": 0,
+        "retained": "test logs, source, SHA manifest",
+        "failures": []
+      }
+    },
+    {
+      "file": "local-test-release-receipt-final-costs.json",
+      "receipt": {
+        "targets": [
+          "D:\\MG\\_TaskRuntime\\sirui\\szse344-model-b45-20261103\\pytest-weight-rebind-r01",
+          "D:\\MG\\_TaskRuntime\\sirui\\szse344-model-b45-20261103\\pytest-weight-recovery-r02",
+          "D:\\MG\\_TaskRuntime\\sirui\\szse344-model-b45-20261103\\pytest-publication-snapshot-r01",
+          "D:\\MG\\_TaskRuntime\\sirui\\szse344-model-b45-20261103\\pytest-final-cost-entry-r01"
+        ],
+        "verified_absent": true,
+        "removed_files": 31,
+        "removed_logical_bytes": 1882,
+        "archive_added_bytes": 0,
+        "failures": [],
+        "retained": "source, pytest logs, hash inventory"
+      }
+    },
+    {
+      "file": "local-cost-copy-release-receipt.json",
+      "receipt": {
+        "verified_absent": [
+          "D:\\MG\\_TaskRuntime\\sirui\\szse344-model-b45-20261103\\b5-native",
+          "D:\\MG\\_TaskRuntime\\sirui\\szse344-model-b45-20261103\\b5-baseline-measurements.json",
+          "D:\\MG\\_TaskRuntime\\sirui\\szse344-model-b45-20261103\\b5-baseline-proposals.json"
+        ],
+        "removed_files": 23,
+        "removed_logical_bytes": 1175320,
+        "archive_added_bytes": 0,
+        "canonical_manifest_sha256": "be780f58ea4723981d170fcaf5efa74ccc876ecfad4c0571c23cd8d4f9711240"
+      }
+    }
+  ],
+  "release_message_model_audit": {
+    "thread_id": "01a19d0e-2c7d-7722-bfec-cf3c0667205c",
+    "model": "gpt-6.1-sol",
+    "effort": "xhigh",
+    "basis": "latest three raw turn_context records checked after release message",
+    "storage_message": "archived; delivery failed; archive state retained"
+  },
+  "monitor_original": {
+    "path": "D:\\MG\\_TaskRuntime\\sirui\\szse344-model-b45-20261103\\watch_b45.py",
+    "sha256": "fc921547158fa1995f67f9808e8716c043fbd2e3e77e28cabfc305c9b3ab1e9a"
+  },
+  "local_budget_bytes": 104857600,
+  "local_budget_files": 3000,
+  "review_date": "2026-11-04"
+}

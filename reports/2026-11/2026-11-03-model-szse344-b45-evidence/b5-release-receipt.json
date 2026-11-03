@@ -1,0 +1,24 @@
+{
+  "cache_cleanup_archive_added_bytes": 0,
+  "cache_model_original_bytes_retired": true,
+  "canonical_manifest": "/home/wangly/hdd-store/outputs/sirui/model-szse344-b/20261102-01a1901d/b45-20261103/b5/manifest.json",
+  "canonical_manifest_sha256": "be780f58ea4723981d170fcaf5efa74ccc876ecfad4c0571c23cd8d4f9711240",
+  "free_bytes_after": 347207200768,
+  "free_bytes_before": 342910537728,
+  "kept_control_bytes": 2384586,
+  "kept_hot_bytes": 6308610712,
+  "removed_allocated_block_bytes": 4298833920,
+  "removed_files": 525,
+  "removed_links": 1,
+  "removed_logical_bytes": 4297422006,
+  "retained_consumers": "formal features and labels for pending B6 choice; control originals for signed cost audit; no running task or monitor",
+  "review_date": "2026-11-04",
+  "s3_cleanup_credit": 0,
+  "s3_projected_bytes": 489081720087,
+  "verified_absent": [
+    "/tmp/wangly-szse344-b45-20261103-01a1901d/b5-bins",
+    "/tmp/wangly-szse344-b45-20261103-01a1901d/b5",
+    "/tmp/wangly-szse344-b45-20261103-01a1901d/b5-native-weight-check-r01",
+    "/tmp/wangly-szse344-b45-20261103-01a1901d/b5-publication-r01"
+  ]
+}
