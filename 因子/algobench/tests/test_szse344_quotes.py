@@ -79,6 +79,12 @@ def test_uncovered_start_never_backfills_from_future_quote():
     assert row.mid_mean == 11.
 
 
+def test_disjoint_query_windows_do_not_supply_unobserved_prestart_context():
+    rows = summarize(pd.DataFrame([quote('09:35:00'), quote('09:45:03')]))
+    assert rows.loc['m10', 'uncovered_seconds'] == 3.
+    assert np.isnan(rows.loc['m10', 'bid_mean'])
+
+
 def test_grid_crossed_quote_and_duplicate_diagnostics():
     frame = pd.DataFrame([quote('09:35:01', 12., 10.)])
     row = summarize(frame).loc['entry']

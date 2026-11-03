@@ -80,9 +80,11 @@ def minute_capacity(bars, codes, *, day):
     return pd.concat(rows, ignore_index=True)
 
 
-def summarize_stock_quotes(frame, reference, *, day, code):
+def summarize_stock_quotes(frame, reference, *, day, code, diagnostic_sink=None):
     """对单股有界四窗归约；未覆盖时段明确留空，不延伸首张报价。"""
     work = normalize_quotes(frame, day=day, codes=[code])
+    if diagnostic_sink is not None:
+        diagnostic_sink(work)
     stamps = work.source_event_time.to_numpy(dtype='datetime64[ns]').astype(np.int64)
     rows = []
     for window, (start, end) in WINDOWS.items():
@@ -99,6 +101,8 @@ def summarize_stock_quotes(frame, reference, *, day, code):
             rows.append(row)
             continue
         first = max(0, int(np.searchsorted(stamps, left, side='right')) - 1)
+        if stamps[first] < left - 3_000_000_000:
+            first = int(np.searchsorted(stamps, left, side='left'))
         stop = int(np.searchsorted(stamps, right, side='left'))
         selected = work.iloc[first:stop]
         times = stamps[first:stop]
@@ -168,7 +172,7 @@ def build_quote_labels(summaries, reference, codes, *, day, enforce_floor=True):
     return result
 
 
-def iter_snapshot_summaries(day, codes, reference, *, telemetry_sink=None):
+def iter_snapshot_summaries(day, codes, reference, *, telemetry_sink=None, diagnostic_sink=None):
     from snapshot.external_snapshot import external_gateway
     from snapshot.query_plan import QueryPlan, iter_raw_day_by_code
     lookup = reference.set_index('code')
@@ -177,4 +181,5 @@ def iter_snapshot_summaries(day, codes, reference, *, telemetry_sink=None):
             columns_by_table={'snapshot': SNAPSHOT_COLUMNS},
             data_time_intervals_by_table={'snapshot': snapshot_intervals(day)})
         for stock in iter_raw_day_by_code(plan, arrow_threads=4, telemetry_sink=telemetry_sink):
-            yield summarize_stock_quotes(stock.snapshot, lookup.loc[stock.code], day=day, code=stock.code)
+            yield summarize_stock_quotes(stock.snapshot, lookup.loc[stock.code], day=day, code=stock.code,
+                                         diagnostic_sink=diagnostic_sink)
