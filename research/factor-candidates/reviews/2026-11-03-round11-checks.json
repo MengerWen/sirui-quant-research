@@ -28903,7 +28903,866 @@
     }
   },
   "D1": {
-    "status": "pending_server_window"
+    "status": "to_check",
+    "receipt": {
+      "stage": "boundaries",
+      "account": "wangly",
+      "revision": "3ce0b11fdfc8aeb6cacd646d4c4542a6f43d9312",
+      "start": "2026-11-03T11:12:52.133098+08:00",
+      "end": "2026-11-03T11:12:55.638490+08:00",
+      "admission": {
+        "proof": {
+          "status": "passed",
+          "at": "2026-11-03T11:12:48.789470+08:00",
+          "revision": "3ce0b11fdfc8aeb6cacd646d4c4542a6f43d9312",
+          "cpu": 4,
+          "peers": [],
+          "s3_current_bytes": 309997121057,
+          "s3_quota_bytes": 500000000000,
+          "projected_peak_bytes": 345917140513,
+          "task_budget_bytes": 486539264,
+          "other_growth_envelope_bytes": 34359738368,
+          "other_growth_note": "conservative 32GiB envelope; not a measured pending-write total",
+          "failure_reserve_bytes": 1073741824,
+          "system_used_bytes": 6062342144,
+          "system_quota_bytes": 10240000000,
+          "environment_receipt": "/tmp/wangly-sirui-server-environment/ca84a8498b019bf0/COMPLETE.json",
+          "environment_lock_sha256": "ca84a8498b019bf0d0553f536c9e98cd8f40ad626b9f48f7d52014e5bc3c1a44",
+          "python": "/tmp/wangly-sirui-server-environment/ca84a8498b019bf0/venv/bin/python",
+          "scientific": "signed r01/r02 and frozen preregister; approved review; focused tests recorded in Git",
+          "scale": "3,928,502 stock-days; <=464MiB new output; stages sequential; <=12GiB expected residence",
+          "stability": "existing bounded signed IO and per-stock vector path; actual full stage measured",
+          "recovery": "new RUN_ID; immutable inputs; no accepted outputs overwritten; partial output cannot count complete",
+          "duration": "each remaining business stage <30min; no repeated speed gate"
+        },
+        "rechecked_scopes": [
+          {
+            "unit": "guard-fc-round11-D1-30facb0f.scope",
+            "group": "/user.slice/user-1007.slice/user@1007.service/app.slice/guard-fc-round11-D1-30facb0f.scope",
+            "cpu": 4.0
+          }
+        ],
+        "rechecked_at": "2026-11-03T11:12:52.149836+08:00"
+      },
+      "result": {
+        "status": "to_check",
+        "samples": [
+          {
+            "snapshot_before_1456": "2026-06-29 14:55:57",
+            "snapshot_before_1457": "2026-06-29 14:56:57",
+            "minute_1457_volume": 240000,
+            "minute_1458_volume": 49900,
+            "expected_1457_volume": 239000,
+            "expected_1458_volume": 50900,
+            "match_1457": false,
+            "match_1458": false,
+            "pre_closing_match_trade_rows": 0,
+            "passed": false,
+            "code": "000001",
+            "date": "2026-06-29",
+            "market": "XSHE",
+            "trade_rows": 1130,
+            "snapshot_rows": 61,
+            "clock_offset_hours": [
+              0
+            ],
+            "minute_reference": "/home/wenjie/hdd-store/outputs/sirui/published/rqdata-1m/rq1m-szse-signal-20261029-r01/stocks/2026-06-29.parquet",
+            "minute_sha256": "085a681500245f625f6c1ddfb72ea88d8019d6664bc83acf2249e43370353ffe"
+          },
+          {
+            "snapshot_before_1456": "2026-06-29 14:55:57",
+            "snapshot_before_1457": "2026-06-29 14:56:57",
+            "minute_1457_volume": 658100,
+            "minute_1458_volume": 1700,
+            "expected_1457_volume": 658100,
+            "expected_1458_volume": 1700,
+            "match_1457": true,
+            "match_1458": true,
+            "pre_closing_match_trade_rows": 0,
+            "passed": true,
+            "code": "000002",
+            "date": "2026-06-29",
+            "market": "XSHE",
+            "trade_rows": 847,
+            "snapshot_rows": 61,
+            "clock_offset_hours": [
+              0
+            ],
+            "minute_reference": "/home/wenjie/hdd-store/outputs/sirui/published/rqdata-1m/rq1m-szse-signal-20261029-r01/stocks/2026-06-29.parquet",
+            "minute_sha256": "085a681500245f625f6c1ddfb72ea88d8019d6664bc83acf2249e43370353ffe"
+          },
+          {
+            "snapshot_before_1456": "2026-06-29 14:55:59",
+            "snapshot_before_1457": "2026-06-29 14:56:59",
+            "minute_1457_volume": 16595,
+            "minute_1458_volume": 200,
+            "expected_1457_volume": 16495,
+            "expected_1458_volume": 300,
+            "match_1457": false,
+            "match_1458": false,
+            "pre_closing_match_trade_rows": 0,
+            "passed": false,
+            "code": "600519",
+            "date": "2026-06-29",
+            "market": "XSHG",
+            "trade_rows": 617,
+            "snapshot_rows": 100,
+            "clock_offset_hours": [
+              0
+            ],
+            "minute_reference": "/home/wenjie/hdd-store/outputs/sirui/published/rqdata-1m/rq1m-full-20261031-r01/stocks/XSHG/001/2026-06-29.parquet",
+            "minute_sha256": "79209c568db037631c4413809c2c88d87b495773e2a6c11f7113ec16caaced9a"
+          },
+          {
+            "snapshot_before_1456": "2026-06-30 14:55:57",
+            "snapshot_before_1457": "2026-06-30 14:56:57",
+            "minute_1457_volume": 980918,
+            "minute_1458_volume": 6700,
+            "expected_1457_volume": 982618,
+            "expected_1458_volume": 6700,
+            "match_1457": false,
+            "match_1458": true,
+            "pre_closing_match_trade_rows": 0,
+            "passed": false,
+            "code": "000001",
+            "date": "2026-06-30",
+            "market": "XSHE",
+            "trade_rows": 1891,
+            "snapshot_rows": 61,
+            "clock_offset_hours": [
+              0
+            ],
+            "minute_reference": "/home/wenjie/hdd-store/outputs/sirui/published/rqdata-1m/rq1m-szse-signal-20261029-r01/stocks/2026-06-30.parquet",
+            "minute_sha256": "5bb10ad096497ce0a052b95fcddfd69d2b675d30056fe50afa42ed1c3d96fc3f"
+          },
+          {
+            "snapshot_before_1456": "2026-06-30 14:55:57",
+            "snapshot_before_1457": "2026-06-30 14:56:57",
+            "minute_1457_volume": 1085500,
+            "minute_1458_volume": 11400,
+            "expected_1457_volume": 1082100,
+            "expected_1458_volume": 14800,
+            "match_1457": false,
+            "match_1458": false,
+            "pre_closing_match_trade_rows": 0,
+            "passed": false,
+            "code": "000002",
+            "date": "2026-06-30",
+            "market": "XSHE",
+            "trade_rows": 1032,
+            "snapshot_rows": 61,
+            "clock_offset_hours": [
+              0
+            ],
+            "minute_reference": "/home/wenjie/hdd-store/outputs/sirui/published/rqdata-1m/rq1m-szse-signal-20261029-r01/stocks/2026-06-30.parquet",
+            "minute_sha256": "5bb10ad096497ce0a052b95fcddfd69d2b675d30056fe50afa42ed1c3d96fc3f"
+          }
+        ],
+        "telemetry": [
+          {
+            "code": "000001",
+            "date": "2026-06-29",
+            "table": "trade",
+            "rows": 1130,
+            "read_rows": 1130,
+            "retained_rows": 1130,
+            "discarded_rows": 0,
+            "bytes_read": 55757,
+            "first_row_seconds": 0.018187390640378,
+            "elapsed_seconds": 0.023082397878170013,
+            "peak_rss_bytes": 273059840,
+            "query_count": 1,
+            "drain_seconds": 0.01960725709795952,
+            "sql_lock_wait_seconds": 0.00010147131979465485,
+            "trading_window_wait_seconds": 2.5991350412368774e-05,
+            "sql_first_byte_seconds": 0.016774674877524376,
+            "transfer_after_first_byte_seconds": 0.0011396296322345734,
+            "parse_seconds": 0.0012780744582414627,
+            "grouping_seconds": 0.001910470426082611,
+            "max_completed_query_rows": 1130,
+            "max_completed_query_bytes": 55757
+          },
+          {
+            "code": "000001",
+            "date": "2026-06-29",
+            "table": "snapshot",
+            "rows": 61,
+            "read_rows": 61,
+            "retained_rows": 61,
+            "discarded_rows": 0,
+            "bytes_read": 4941,
+            "first_row_seconds": 0.01795697584748268,
+            "elapsed_seconds": 0.023197263479232788,
+            "peak_rss_bytes": 274124800,
+            "query_count": 1,
+            "drain_seconds": 0.02027001604437828,
+            "sql_lock_wait_seconds": 8.41040164232254e-05,
+            "trading_window_wait_seconds": 2.5259330868721008e-05,
+            "sql_first_byte_seconds": 0.016409466043114662,
+            "transfer_after_first_byte_seconds": 0.0020593516528606415,
+            "parse_seconds": 0.0010193157941102982,
+            "grouping_seconds": 0.0016335230320692062,
+            "max_completed_query_rows": 61,
+            "max_completed_query_bytes": 4941
+          },
+          {
+            "code": "000002",
+            "date": "2026-06-29",
+            "table": "trade",
+            "rows": 847,
+            "read_rows": 847,
+            "retained_rows": 847,
+            "discarded_rows": 0,
+            "bytes_read": 41842,
+            "first_row_seconds": 0.016278501600027084,
+            "elapsed_seconds": 0.021392323076725006,
+            "peak_rss_bytes": 305733632,
+            "query_count": 1,
+            "drain_seconds": 0.01856353133916855,
+            "sql_lock_wait_seconds": 9.875372052192688e-05,
+            "trading_window_wait_seconds": 2.711080014705658e-05,
+            "sql_first_byte_seconds": 0.014989808201789856,
+            "transfer_after_first_byte_seconds": 0.0020719245076179504,
+            "parse_seconds": 0.0009136572480201721,
+            "grouping_seconds": 0.0016086511313915253,
+            "max_completed_query_rows": 847,
+            "max_completed_query_bytes": 41842
+          },
+          {
+            "code": "000002",
+            "date": "2026-06-29",
+            "table": "snapshot",
+            "rows": 61,
+            "read_rows": 61,
+            "retained_rows": 61,
+            "discarded_rows": 0,
+            "bytes_read": 4941,
+            "first_row_seconds": 0.019622839987277985,
+            "elapsed_seconds": 0.024283520877361298,
+            "peak_rss_bytes": 305733632,
+            "query_count": 1,
+            "drain_seconds": 0.02073635719716549,
+            "sql_lock_wait_seconds": 0.00011892244219779968,
+            "trading_window_wait_seconds": 3.1771138310432434e-05,
+            "sql_first_byte_seconds": 0.018456241115927696,
+            "transfer_after_first_byte_seconds": 0.0009072721004486084,
+            "parse_seconds": 0.0011727213859558105,
+            "grouping_seconds": 0.0020130109041929245,
+            "max_completed_query_rows": 61,
+            "max_completed_query_bytes": 4941
+          },
+          {
+            "code": "600519",
+            "date": "2026-06-29",
+            "table": "trade",
+            "rows": 617,
+            "read_rows": 617,
+            "retained_rows": 617,
+            "discarded_rows": 0,
+            "bytes_read": 28272,
+            "first_row_seconds": 0.019174395129084587,
+            "elapsed_seconds": 0.02306702733039856,
+            "peak_rss_bytes": 307851264,
+            "query_count": 1,
+            "drain_seconds": 0.020144959911704063,
+            "sql_lock_wait_seconds": 0.00011430308222770691,
+            "trading_window_wait_seconds": 2.9239803552627563e-05,
+            "sql_first_byte_seconds": 0.01797947660088539,
+            "transfer_after_first_byte_seconds": 0.0007112883031368256,
+            "parse_seconds": 0.0009919460862874985,
+            "grouping_seconds": 0.0016242209821939468,
+            "max_completed_query_rows": 617,
+            "max_completed_query_bytes": 28272
+          },
+          {
+            "code": "600519",
+            "date": "2026-06-29",
+            "table": "snapshot",
+            "rows": 100,
+            "read_rows": 100,
+            "retained_rows": 100,
+            "discarded_rows": 0,
+            "bytes_read": 7900,
+            "first_row_seconds": 0.01781708560883999,
+            "elapsed_seconds": 0.020543942227959633,
+            "peak_rss_bytes": 307851264,
+            "query_count": 1,
+            "drain_seconds": 0.01866808719933033,
+            "sql_lock_wait_seconds": 9.067170321941376e-05,
+            "trading_window_wait_seconds": 2.9459595680236816e-05,
+            "sql_first_byte_seconds": 0.016973672434687614,
+            "transfer_after_first_byte_seconds": 0.0007294993847608566,
+            "parse_seconds": 0.0005840938538312912,
+            "grouping_seconds": 0.001065727323293686,
+            "max_completed_query_rows": 100,
+            "max_completed_query_bytes": 7900
+          },
+          {
+            "code": "000001",
+            "date": "2026-06-30",
+            "table": "trade",
+            "rows": 1891,
+            "read_rows": 1891,
+            "retained_rows": 1891,
+            "discarded_rows": 0,
+            "bytes_read": 93597,
+            "first_row_seconds": 0.019971570000052452,
+            "elapsed_seconds": 0.025272423401474953,
+            "peak_rss_bytes": 326086656,
+            "query_count": 1,
+            "drain_seconds": 0.021861938759684563,
+            "sql_lock_wait_seconds": 9.613111615180969e-05,
+            "trading_window_wait_seconds": 2.3130327463150024e-05,
+            "sql_first_byte_seconds": 0.01871698722243309,
+            "transfer_after_first_byte_seconds": 0.001644020900130272,
+            "parse_seconds": 0.0016207043081521988,
+            "grouping_seconds": 0.0014976784586906433,
+            "max_completed_query_rows": 1891,
+            "max_completed_query_bytes": 93597
+          },
+          {
+            "code": "000001",
+            "date": "2026-06-30",
+            "table": "snapshot",
+            "rows": 61,
+            "read_rows": 61,
+            "retained_rows": 61,
+            "discarded_rows": 0,
+            "bytes_read": 4941,
+            "first_row_seconds": 0.020502960309386253,
+            "elapsed_seconds": 0.02356543205678463,
+            "peak_rss_bytes": 326086656,
+            "query_count": 1,
+            "drain_seconds": 0.021408434957265854,
+            "sql_lock_wait_seconds": 8.595176041126251e-05,
+            "trading_window_wait_seconds": 2.514757215976715e-05,
+            "sql_first_byte_seconds": 0.01945316419005394,
+            "transfer_after_first_byte_seconds": 0.000764019787311554,
+            "parse_seconds": 0.0006633065640926361,
+            "grouping_seconds": 0.0012508407235145569,
+            "max_completed_query_rows": 61,
+            "max_completed_query_bytes": 4941
+          },
+          {
+            "code": "000002",
+            "date": "2026-06-30",
+            "table": "trade",
+            "rows": 1032,
+            "read_rows": 1032,
+            "retained_rows": 1032,
+            "discarded_rows": 0,
+            "bytes_read": 51350,
+            "first_row_seconds": 0.01684477925300598,
+            "elapsed_seconds": 0.020315436646342278,
+            "peak_rss_bytes": 326086656,
+            "query_count": 1,
+            "drain_seconds": 0.018234021961688995,
+            "sql_lock_wait_seconds": 8.409842848777771e-05,
+            "trading_window_wait_seconds": 2.2580847144126892e-05,
+            "sql_first_byte_seconds": 0.01593455672264099,
+            "transfer_after_first_byte_seconds": 0.001187749207019806,
+            "parse_seconds": 0.0006547160446643829,
+            "grouping_seconds": 0.0011978428810834885,
+            "max_completed_query_rows": 1032,
+            "max_completed_query_bytes": 51350
+          },
+          {
+            "code": "000002",
+            "date": "2026-06-30",
+            "table": "snapshot",
+            "rows": 61,
+            "read_rows": 61,
+            "retained_rows": 61,
+            "discarded_rows": 0,
+            "bytes_read": 4941,
+            "first_row_seconds": 0.014779290184378624,
+            "elapsed_seconds": 0.01729496754705906,
+            "peak_rss_bytes": 326086656,
+            "query_count": 1,
+            "drain_seconds": 0.01573234796524048,
+            "sql_lock_wait_seconds": 6.922334432601929e-05,
+            "trading_window_wait_seconds": 2.0090490579605103e-05,
+            "sql_first_byte_seconds": 0.013925299048423767,
+            "transfer_after_first_byte_seconds": 0.0008207820355892181,
+            "parse_seconds": 0.0004751235246658325,
+            "grouping_seconds": 0.0009063631296157837,
+            "max_completed_query_rows": 61,
+            "max_completed_query_bytes": 4941
+          }
+        ],
+        "source_files": {
+          "/home/wangly/hdd-store/outputs/sirui/imported/wenjie/rqdata-1m/rq1m-szse-signal-20261029-r01/stocks/2026-06-29.parquet": "085a681500245f625f6c1ddfb72ea88d8019d6664bc83acf2249e43370353ffe",
+          "/home/wangly/hdd-store/outputs/sirui/imported/wenjie/rqdata-1m/rq1m-full-20261031-r01/stocks/XSHG/001/2026-06-29.parquet": "79209c568db037631c4413809c2c88d87b495773e2a6c11f7113ec16caaced9a",
+          "/home/wangly/hdd-store/outputs/sirui/imported/wenjie/rqdata-1m/rq1m-szse-signal-20261029-r01/stocks/2026-06-30.parquet": "5bb10ad096497ce0a052b95fcddfd69d2b675d30056fe50afa42ed1c3d96fc3f"
+        },
+        "account_shared_sql_limit": 2,
+        "queries": 10,
+        "raw_rows_persisted": 0,
+        "new_rq_downloads": 0,
+        "batch2_metadata": [
+          {
+            "name": "minutes",
+            "status": "signed_metadata_verified",
+            "root": "/home/wangly/hdd-store/outputs/sirui/imported/wenjie/rqdata-1m/rq1m-full-20261031-r01",
+            "manifest_sha256": "213a273157b8a35dbc218afc474958fb69e532d6d80a2c1536a8faf8509902ed",
+            "transfer_sha256": "1fdbbf7df987e24e99b07b9eafec37125f2d88bdb9a4aa518232fe56ccc8bc4f",
+            "import_marker": {
+              "git_revision": "32913a3c8cc27ce0909804b61769880986f14d64",
+              "manifest_sha256": "1fdbbf7df987e24e99b07b9eafec37125f2d88bdb9a4aa518232fe56ccc8bc4f",
+              "producer": "wenjie",
+              "producer_host": "dataserver-1",
+              "run_id": "rq1m-full-20261031-r01",
+              "schema_version": 1,
+              "verified_at_utc": "2026-11-02T12:33:05.620835Z"
+            },
+            "fields": [
+              "schema",
+              "codes_sha256",
+              "dates_sha256",
+              "daily_universes_sha256",
+              "prior_coverage_sha256",
+              "prior_identity",
+              "cutoff_date",
+              "rqdatac_version",
+              "adjust_type",
+              "index_codes",
+              "future_symbols",
+              "run_id",
+              "revision",
+              "complete",
+              "files",
+              "generated_at",
+              "timestamp_note",
+              "retention_review"
+            ],
+            "scalar": {
+              "schema": "rqdata-minute-daily-universe-v1",
+              "codes_sha256": "230ea297361ce1caffce02792b76bf3831288606f577375386099b00e0db47ec",
+              "dates_sha256": "4725e2aa3dd61177b552f33cc026c6d036be71957535344bf941fa1e61854877",
+              "daily_universes_sha256": "655c75c51c2584d12e5f68346832bca1cad68f3151ca5f548bcbe4c243a25800",
+              "prior_coverage_sha256": "3a2efa487c6eb0848ad2acdb68be1e5d84bee6d54db7fb5c26eb94a6ab49d714",
+              "cutoff_date": "2026-10-30",
+              "rqdatac_version": "3.5.3.1",
+              "adjust_type": "none",
+              "run_id": "rq1m-full-20261031-r01",
+              "revision": "32913a3c8cc27ce0909804b61769880986f14d64",
+              "complete": true,
+              "generated_at": "2026-11-02T16:33:09.995902+08:00",
+              "timestamp_note": "供应商原始时间戳；使用方式由 K2 对照与首日证据确定",
+              "retention_review": "2026-12-31"
+            },
+            "calendar_summary": {
+              "count": 0,
+              "first": null,
+              "last": null
+            }
+          },
+          {
+            "name": "components",
+            "status": "signed_metadata_verified",
+            "root": "/home/wangly/hdd-store/outputs/sirui/imported/wenjie/rqdata-index-components/rq-components-202312-202610-r01",
+            "manifest_sha256": "a1d39b5c89a7bb7194767f7aa3926e8dec2c349777b30fcafe66a532c228e41d",
+            "transfer_sha256": "c939bf4d07b17cdb3b996dc4ef7f2ca521a7bc612a205cfae7b1b954be3f13a2",
+            "import_marker": {
+              "git_revision": "32913a3c8cc27ce0909804b61769880986f14d64",
+              "manifest_sha256": "c939bf4d07b17cdb3b996dc4ef7f2ca521a7bc612a205cfae7b1b954be3f13a2",
+              "producer": "wenjie",
+              "producer_host": "dataserver-1",
+              "run_id": "rq-components-202312-202610-r01",
+              "schema_version": 1,
+              "verified_at_utc": "2026-11-02T08:59:14.631973Z"
+            },
+            "fields": [
+              "schema",
+              "dates",
+              "indexes",
+              "markets",
+              "minute_run_id",
+              "minute_transfer_manifest_sha256",
+              "revision",
+              "complete",
+              "files",
+              "retention_review"
+            ],
+            "scalar": {
+              "schema": "rqdata-month-end-index-components-v1",
+              "minute_run_id": "rq1m-full-20261031-r01",
+              "minute_transfer_manifest_sha256": "1fdbbf7df987e24e99b07b9eafec37125f2d88bdb9a4aa518232fe56ccc8bc4f",
+              "revision": "32913a3c8cc27ce0909804b61769880986f14d64",
+              "complete": true,
+              "retention_review": "2026-12-31"
+            },
+            "calendar_summary": {
+              "count": 35,
+              "first": "2023-12-29",
+              "last": "2026-10-30"
+            }
+          },
+          {
+            "name": "contracts",
+            "status": "signed_metadata_verified",
+            "root": "/home/wangly/hdd-store/outputs/sirui/imported/wenjie/rqdata-futures-contracts/rq-futures-contracts-20261102-r01",
+            "manifest_sha256": "8b23e7892546ad62f3165021b028853dbb578188cfd461598abed91406a3ac7d",
+            "transfer_sha256": "121199cdfd45bd31205e811183f4e9cd1a9330bea169f39c53f81e42594933ee",
+            "import_marker": {
+              "git_revision": "0a55f665e40471d9f65cbe22dccf349ebd5dcd28",
+              "manifest_sha256": "121199cdfd45bd31205e811183f4e9cd1a9330bea169f39c53f81e42594933ee",
+              "producer": "wenjie",
+              "producer_host": "dataserver-1",
+              "run_id": "rq-futures-contracts-20261102-r01",
+              "schema_version": 1,
+              "verified_at_utc": "2026-11-02T12:39:12.294189Z"
+            },
+            "fields": [
+              "schema",
+              "run_id",
+              "start",
+              "end",
+              "dates",
+              "symbols",
+              "information_sha256",
+              "source",
+              "daily_fields",
+              "minute_fields",
+              "selection",
+              "units",
+              "revision",
+              "complete",
+              "checks",
+              "files",
+              "retention_review",
+              "field_coverage"
+            ],
+            "scalar": {
+              "schema": "rqdata-futures-contracts-v1",
+              "run_id": "rq-futures-contracts-20261102-r01",
+              "start": "2023-12-01",
+              "end": "2026-10-30",
+              "information_sha256": "844ea9fdc249e152121ebe7fa9ff5c859f235c87b31bdfb3d23b11cd0250c46e",
+              "selection": "nearest two inclusive live expiries before open",
+              "revision": "0a55f665e40471d9f65cbe22dccf349ebd5dcd28",
+              "complete": true,
+              "retention_review": "2026-12-31",
+              "field_coverage": "coverage.parquet"
+            },
+            "calendar_summary": {
+              "count": 704,
+              "first": "2023-12-01",
+              "last": "2026-10-30"
+            }
+          },
+          {
+            "name": "industry_reference",
+            "status": "signed_metadata_verified",
+            "root": "/home/wangly/hdd-store/outputs/sirui/imported/wenjie/factor-candidates-reference/fc-batch1a-rq-20261102-r01",
+            "manifest_sha256": "1abaae96ad2a2d604b84801a0468b77ceade80d0e4df2ce559534137ebdcc0db",
+            "transfer_sha256": "eb361c5b593d7d32b6855c194a6e83222098d5244edc12b436d06b4443cf58cb",
+            "import_marker": {
+              "git_revision": "16f743a473ceb27f6ed114e6d5185de4e99520ff",
+              "manifest_sha256": "eb361c5b593d7d32b6855c194a6e83222098d5244edc12b436d06b4443cf58cb",
+              "producer": "wenjie",
+              "producer_host": "dataserver-1",
+              "run_id": "fc-batch1a-rq-20261102-r01",
+              "schema_version": 1,
+              "verified_at_utc": "2026-11-02T02:08:17.393663Z"
+            },
+            "fields": [
+              "schema",
+              "complete",
+              "account",
+              "revision",
+              "rqdatac_version",
+              "started_at",
+              "warmup_start",
+              "cutoff",
+              "cutoff_scope",
+              "cutoff_source",
+              "industry_rule",
+              "old_industry_source",
+              "files",
+              "storage",
+              "quota_before",
+              "execution_revisions",
+              "completed_at",
+              "quota_after",
+              "network",
+              "total_value_bytes",
+              "calendar_sha256",
+              "request_log_sha256"
+            ],
+            "scalar": {
+              "schema": "factor-candidates-rq-reference-v1",
+              "complete": true,
+              "account": "wenjie",
+              "revision": "7d2baa0dd9a200c36cd274898a72f9a6d8dd33eb",
+              "rqdatac_version": "3.5.3.1",
+              "started_at": "2026-11-02T09:53:12.467639+08:00",
+              "warmup_start": "2023-08-31",
+              "cutoff": "2026-10-30",
+              "cutoff_scope": "RQData reference coverage only; Doris not queried",
+              "industry_rule": "D日使用D-1之前最近一个历史月末快照；无latest回填",
+              "completed_at": "2026-11-02T10:06:13.243915+08:00",
+              "total_value_bytes": 1298478,
+              "calendar_sha256": "c95fb30b60fe739547bad8f2c763100ddb67d834b5dc30b36a136655502f6627",
+              "request_log_sha256": "84c4da2f2253d4cb86dc825a71b4d7f2f5cdffe04e58493b4cb1d8607d9687e9"
+            },
+            "calendar_summary": {
+              "count": 0,
+              "first": null,
+              "last": null
+            }
+          }
+        ],
+        "clock_projection": "Each returned source row independently checked with existing clock_offset; native 0h/8h ranges normalize to one authorized event interval"
+      },
+      "wall_seconds": 3.5053649600595236,
+      "cpu_seconds": 0.3595164110000001,
+      "factor_outputs_written": 0,
+      "new_rq_downloads": 0
+    },
+    "guard": {
+      "argv": [
+        "/tmp/wangly-sirui-server-environment/ca84a8498b019bf0/venv/bin/python",
+        "scripts/check_factor_candidates_round11.py",
+        "boundaries",
+        "--root",
+        "/home/wangly/hdd-store/outputs/sirui/factor-candidates/round11/fc-round11-checks-20261103-r01/D1",
+        "--revision",
+        "3ce0b11fdfc8aeb6cacd646d4c4542a6f43d9312"
+      ],
+      "business_command_timing": {
+        "active_wall_seconds": 4.6540466491132975,
+        "boundary": "before child process creation through command exit; active clock excludes confirmed trading freezes",
+        "command": [
+          "/tmp/wangly-sirui-server-environment/ca84a8498b019bf0/venv/bin/python",
+          "scripts/check_factor_candidates_round11.py",
+          "boundaries",
+          "--root",
+          "/home/wangly/hdd-store/outputs/sirui/factor-candidates/round11/fc-round11-checks-20261103-r01/D1",
+          "--revision",
+          "3ce0b11fdfc8aeb6cacd646d4c4542a6f43d9312"
+        ],
+        "end_epoch": 1793675576.2241316,
+        "exit_code": 0,
+        "raw_wall_seconds": 4.654030861333013,
+        "schema_version": "guard-business-command-timing-v1",
+        "start_epoch": 1793675571.5700982
+      },
+      "cleanup_elapsed_seconds": 0.0,
+      "cpu_quota": "400%",
+      "end_ts": "2026-11-03T03:12:57.209472Z",
+      "exit_code": 0,
+      "git_revision": "3ce0b11fdfc8aeb6cacd646d4c4542a6f43d9312",
+      "guard_error": null,
+      "hostname": "dataserver-2",
+      "killed_by_guard": false,
+      "lock_name": "fc-round11",
+      "memory_high": "14G",
+      "memory_max": "16G",
+      "memory_swap_max": "0",
+      "mode": "systemd",
+      "name": "fc-round11-D1",
+      "parent_slice": {
+        "events_delta": {
+          "high": 0,
+          "low": 0,
+          "max": 0,
+          "oom": 0,
+          "oom_group_kill": 0,
+          "oom_kill": 0,
+          "sock_throttled": 0
+        },
+        "events_end": {
+          "high": 0,
+          "low": 0,
+          "max": 0,
+          "oom": 0,
+          "oom_group_kill": 0,
+          "oom_kill": 0,
+          "sock_throttled": 0
+        },
+        "events_source": "memory.events.local",
+        "events_start": {
+          "high": 0,
+          "low": 0,
+          "max": 0,
+          "oom": 0,
+          "oom_group_kill": 0,
+          "oom_kill": 0,
+          "sock_throttled": 0
+        },
+        "high": 128849018880,
+        "max": 137438953472,
+        "path": "/sys/fs/cgroup/user.slice/user-1007.slice",
+        "peak_bytes": 14272552960
+      },
+      "peak_source": "memory.peak",
+      "psi_memory": {
+        "end": "some avg10=0.00 avg60=0.03 avg300=0.09 total=56398300335\nfull avg10=0.00 avg60=0.03 avg300=0.09 total=56049561683",
+        "start": "some avg10=0.00 avg60=0.04 avg300=0.09 total=56398295090\nfull avg10=0.00 avg60=0.04 avg300=0.09 total=56049556470"
+      },
+      "resource_evidence": {
+        "average_effective_cores": {
+          "source": "cgroup_v2",
+          "status": "observed"
+        },
+        "cpu_system_seconds": {
+          "source": "cgroup_v2",
+          "status": "observed"
+        },
+        "cpu_throttled_seconds": {
+          "source": "cgroup_v2",
+          "status": "observed"
+        },
+        "cpu_usage_seconds": {
+          "source": "cgroup_v2",
+          "status": "observed"
+        },
+        "cpu_user_seconds": {
+          "source": "cgroup_v2",
+          "status": "observed"
+        },
+        "io_read_bytes": {
+          "source": "procfs_cgroup_processes",
+          "status": "observed"
+        },
+        "io_read_operations": {
+          "source": "procfs_cgroup_processes",
+          "status": "observed"
+        },
+        "io_write_bytes": {
+          "source": "procfs_cgroup_processes",
+          "status": "observed"
+        },
+        "io_write_operations": {
+          "source": "procfs_cgroup_processes",
+          "status": "observed"
+        },
+        "memory_current_end_bytes": {
+          "source": "cgroup_v2",
+          "status": "observed"
+        },
+        "memory_peak_bytes": {
+          "source": "cgroup_v2",
+          "status": "observed"
+        },
+        "swap_peak_bytes": {
+          "source": "cgroup_v2",
+          "status": "observed"
+        },
+        "wall_seconds": {
+          "source": "guard_monotonic_clock",
+          "status": "observed"
+        }
+      },
+      "resource_usage": {
+        "average_effective_cores": 0.18805043346377967,
+        "cpu_system_seconds": 0.214883,
+        "cpu_throttled_seconds": 0.0,
+        "cpu_usage_seconds": 1.182677,
+        "cpu_user_seconds": 0.967794,
+        "io_read_bytes": 1105920,
+        "io_read_operations": 6709,
+        "io_write_bytes": 48582,
+        "io_write_operations": 351,
+        "memory_current_end_bytes": 26488832,
+        "memory_peak_bytes": 308527104,
+        "swap_peak_bytes": 0,
+        "wall_seconds": 6.289147960022092
+      },
+      "scope": {
+        "events_delta": {
+          "high": 0,
+          "low": 0,
+          "max": 0,
+          "oom": 0,
+          "oom_group_kill": 0,
+          "oom_kill": 0,
+          "sock_throttled": 0
+        },
+        "events_end": {
+          "high": 0,
+          "low": 0,
+          "max": 0,
+          "oom": 0,
+          "oom_group_kill": 0,
+          "oom_kill": 0,
+          "sock_throttled": 0
+        },
+        "events_source": "memory.events",
+        "events_start": {
+          "high": 0,
+          "low": 0,
+          "max": 0,
+          "oom": 0,
+          "oom_group_kill": 0,
+          "oom_kill": 0,
+          "sock_throttled": 0
+        }
+      },
+      "scope_cleanup_by_guard": false,
+      "scope_empty_after_cleanup": null,
+      "scope_kill_escalated": false,
+      "scope_memory_peak_bytes": 308527104,
+      "scope_unit": "guard-fc-round11-D1-30facb0f.scope",
+      "sentinel_exit_code": 0,
+      "start_ts": "2026-11-03T03:12:50.051931Z",
+      "termination_reason": null,
+      "trading_window": {
+        "active_wall_seconds": 6.289147960022092,
+        "backup": {
+          "attempts": [],
+          "check_failures": 0,
+          "checkpoints": {
+            "missing_requested": "2026-11-03T08:57:00+08:00",
+            "missing_started": "2026-11-03T08:52:00+08:00",
+            "thaw": "2026-11-03T09:36:00+08:00"
+          },
+          "errors": [],
+          "last_check_error": null,
+          "retry_seconds": 30
+        },
+        "freeze_intervals": [],
+        "frozen_seconds": 0,
+        "helper_event_log": "/tmp/wangly-fc-round10-runtime-01a19d0e/trading-events/guard-fc-round11-D1-30facb0f.scope.jsonl",
+        "helper_events": [],
+        "helper_python": "/usr/bin/python3.14",
+        "policy": "freeze",
+        "start_wait_seconds": 7.1e-05,
+        "test_override": null,
+        "test_pause_grace_seconds": null,
+        "test_skipped_timers": []
+      },
+      "watchdog": {
+        "check_interval_seconds": 60.0,
+        "cpu_progress": {
+          "enabled": false,
+          "last_observed_delta_usec": null,
+          "marks": 0,
+          "min_delta_usec": null,
+          "usage_baseline_usec": null
+        },
+        "enabled": true,
+        "idle_seconds": 1.1448434796184301,
+        "last_progress_source": "guard_log",
+        "last_progress_ts": "2026-11-03T03:12:56.044689Z",
+        "paths": [],
+        "termination_reason": null,
+        "timeout_seconds": 7200.0,
+        "trigger_ts": null,
+        "triggered": false
+      }
+    },
+    "result_sha256": "35b0b1a26a6824c5a953a63a08cd0958f2f982c637c66c16ad0f7bddd0ecef45",
+    "actual_beijing_start": "2026-11-03T11:11:34.115393+08:00",
+    "actual_beijing_end": "2026-11-03T11:11:37.620785+08:00",
+    "pending_variants": [
+      "VAR-PREV-CLOSE-001-01",
+      "VAR-PREV-CLOSE-001-02",
+      "VAR-PREV-CLOSE-001-03",
+      "CLOSE-CONCENTRATION direction participation"
+    ],
+    "decision": "one sample passed, four failed; preserve evidence and stop; no extra queries or speculative clock tolerance"
   },
   "clock": {
     "server_epoch": 1793675080.6576881,
