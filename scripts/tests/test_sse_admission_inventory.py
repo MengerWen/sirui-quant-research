@@ -248,3 +248,23 @@ def test_monthly_reconciliation_checks_every_commit_before_writing(monkeypatch):
     missing[0]=False
     assert reconciliation.reconcile(store)['months']==['2026-07','2026-08']
     assert calls==days
+
+
+def test_monthly_cutoff_preserves_bank_identity_and_does_not_require_removed_date(monkeypatch):
+    calls=[];views=[]
+    class Journal:
+        market='XSHG'
+        def __init__(self,view):views.append(view)
+        def record(self,day):calls.append(day)
+    monkeypatch.setattr(reconciliation,'ProductionAuditJournal',Journal)
+    canonical=['2026-10-30','2026-11-02']
+    def load(day,source):
+        assert day=='2026-10-30'
+        return dict(completion_timing={'finalization_pending':False})
+    store=SimpleNamespace(identity={'canonical_dates':canonical},identity_hash='unchanged',
+        manifest={'scope_sha256':'scope'},root=Path('/bank'),publisher=None,load=load,write_json=lambda *a:None)
+    result=reconciliation.reconcile(store,['2026-10-30'])
+    assert result['dates']==calls==['2026-10-30']
+    assert store.identity['canonical_dates']==canonical
+    assert views[0].identity_hash=='unchanged' and views[0].identity['canonical_dates']==['2026-10-30']
+    with pytest.raises(ValueError):reconciliation.reconcile(store,['2026-11-03'])

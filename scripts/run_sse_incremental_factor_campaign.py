@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import argparse
+from datetime import date
 import json
 from pathlib import Path
 import sys
@@ -78,8 +79,10 @@ class Campaign(StockPreparation):
         self.dates_path=args.control/'dates-A.json';durable_json(self.dates_path,self.days)
 
     def state(self,stage,**extra):
-        super().state(stage,pending_compute_dates=sorted(self.deferred_days),
-            source_deferrals=self.deferral_reference,**extra)
+        scope=dict(pending_compute_dates=sorted(self.deferred_days),source_deferrals=self.deferral_reference,
+            target_end_date=getattr(self.args,'end_date',None),active_compute_dates=self.target_dates(),
+            excluded_dates=[day for day in self.days if day not in self.target_dates()])
+        super().state(stage,**{**scope,**extra})
 
     def normal(self):
         argv=self.common('A',[])
@@ -165,16 +168,34 @@ class Campaign(StockPreparation):
 
     def finish(self,binding):
         args=self.args
-        self.guarded('monthly-reconciliation',[sys.executable,'scripts/reconcile_sse_factor_audits.py',
+        selected=self.target_dates()
+        command=[sys.executable,'scripts/reconcile_sse_factor_audits.py',
             '--expected-revision',args.expected_revision,'--bank',str(args.output/'A/factor-bank'),
             '--control',str(args.control/'monthly-reconciliation'),'--hot',str(args.hot/'monthly-reconciliation'),
-            '--output',str(args.output/'monthly-reconciliation')])
-        self.verify('final-acceptance',binding)
-        self.state('available_dates_complete' if self.deferred_days else 'complete',accepted_count=len(self.days),
-            pending_phase_dates=self.inputs.get('pending_dates',[]),
-            requested_dates=len(self.inputs.get('requested_dates',self.days)),
+            '--output',str(args.output/'monthly-reconciliation')]
+        subset=selected!=self.days
+        if subset:
+            path=args.control/'final-dates.json';durable_json(path,selected)
+            command+=['--date-file',str(path)]
+        self.guarded('monthly-reconciliation',command)
+        self.verify('final-acceptance',binding,selected if subset else None)
+        cutoff=getattr(args,'end_date',None)
+        included=lambda days:[day for day in days if cutoff is None or day<=cutoff]
+        self.state('available_dates_complete' if self.deferred_days else 'complete',accepted_count=len(selected),
+            pending_phase_dates=included(self.inputs.get('pending_dates',[])),
+            requested_dates=len(included(self.inputs.get('requested_dates',self.days))),
+            target_end_date=cutoff,excluded_dates=[day for day in self.days if day not in selected],
             next_step='resolve_pending_trade_sides' if self.deferred_days else
                 'resolve_pending_phase_sources' if self.inputs.get('pending_dates') else 'combine_original_and_incremental_banks')
+
+    def target_dates(self):
+        cutoff=getattr(self.args,'end_date',None)
+        if cutoff is None:return self.days
+        if date.fromisoformat(cutoff).isoformat()!=cutoff or cutoff>self.days[-1]:
+            raise ValueError('派发截止日必须为冻结日历范围内的ISO日期')
+        selected=[day for day in self.days if day<=cutoff]
+        if not selected:raise ValueError('派发截止日没有留下可计算日期')
+        return selected
 
     def accepted_dates(self):
         from algobench.formal_factor_run_schedule import ReceiptStore
@@ -208,8 +229,9 @@ class Campaign(StockPreparation):
 
     def advance(self):
         accepted=set(self.accepted_dates());paired_boards=set();binding=None;ordinary_checked=bool(accepted)
+        target=set(self.target_dates())
         for number,window in enumerate(bounded_dates(self.days,2)):
-            days=[day for day in window if day not in accepted]
+            days=[day for day in window if day in target and day not in accepted]
             if not days:continue
             label=f'w{number:03}'
             inventory=self.window_inventory(days,label)
@@ -222,7 +244,8 @@ class Campaign(StockPreparation):
             self.prepare_normal(label+'-production-ready')
             binding=self.run_dates(days,label)
             accepted.update(days)
-            self.state('batch_complete',accepted_dates=sorted(accepted),accepted_count=len(accepted),
+            self.state('batch_complete',accepted_dates=sorted(accepted&target),accepted_count=len(accepted&target),
+                preserved_outside_target=sorted(accepted-target),target_end_date=getattr(self.args,'end_date',None),
                 next_step='produce_next_ready_window')
         if binding is None:
             raise ValueError('全部日期已有签收；请使用已有最终计算guard执行收尾')
@@ -252,11 +275,15 @@ def main():
     p.add_argument('--execution-compatibility',type=Path)
     p.add_argument('--source-deferrals',type=Path)
     p.add_argument('--date-file',type=Path,help='完整输入内独立追加批次的显式日期')
+    p.add_argument('--end-date',help='advance只派发截止日及以前日期，保留既有银行身份及所有签收结果')
     p.add_argument('--trade-side-recovery',type=Path)
     p.add_argument('--resource-config',type=Path)
     p.add_argument('--f40-cache-root',type=Path,action='append')
     p.add_argument('--stock-result-root',type=Path,action='append')
-    args=p.parse_args();campaign=Campaign(args)
+    args=p.parse_args()
+    if args.end_date is not None and args.stage!='advance':
+        p.error('--end-date仅用于按断点分批派发的advance阶段')
+    campaign=Campaign(args)
     getattr(campaign,args.stage)()
 
 

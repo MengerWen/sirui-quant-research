@@ -164,3 +164,27 @@ def test_each_recovery_attempt_keeps_existing_inventory_references_immutable(tmp
     value.window_inventory(value.days[:2],'w000')
     second=commands[-1][commands[-1].index('--publish')+1]
     assert first!=second
+
+
+def test_cutoff_keeps_canonical_identity_and_never_dispatches_preserved_later_results(tmp_path):
+    value=fake_campaign(tmp_path);value.days=['2026-10-29','2026-10-30','2026-11-02']
+    value.args.end_date='2026-10-30';value.accepted_dates=lambda:['2026-11-02']
+    calls=[]
+    value.window_inventory=lambda days,label:(calls.append(('describe',days)) or dict(tails=[],paired_new_stocks={}))
+    value.compare_ordinary=lambda inventory:None;value.prepare_normal=lambda label:None
+    value.run_dates=lambda days,label:(calls.append(('run',days)) or {'label':label})
+    value.finish=lambda binding:None
+    value.advance()
+    assert calls==[('describe',value.days[:2]),('run',value.days[:2])]
+    assert value.days==['2026-10-29','2026-10-30','2026-11-02']
+
+
+def test_cutoff_is_applied_to_monthly_audit_and_final_acceptance(tmp_path):
+    value=fake_campaign(tmp_path);value.days=['2026-10-30','2026-11-02'];value.args.end_date='2026-10-30'
+    value.inputs={'requested_dates':value.days};value.deferred_days={};commands=[];verified=[]
+    value.guarded=lambda label,command:commands.append(command)
+    value.verify=lambda label,binding,days=None:verified.append(days)
+    value.finish({'manifest':'unused'})
+    path=Path(commands[0][commands[0].index('--date-file')+1])
+    assert json.loads(path.read_bytes())==['2026-10-30']
+    assert verified==[['2026-10-30']]
