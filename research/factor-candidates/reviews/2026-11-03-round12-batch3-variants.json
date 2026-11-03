@@ -1,0 +1,4102 @@
+{
+  "schema": "round12_batch3_review_v1",
+  "status": "draft_for_review",
+  "executed_on": "2026-11-03",
+  "generated_at": "2026-11-03T17:18:50.477504+08:00",
+  "source_code_commit": "1c246bced7b4d7b85f517486cff11da3eeaa8372",
+  "prerequisite": {
+    "commit": "dbd17402e1b2bf1fbdf2a5ba9e4dc4e2ecfb8c15",
+    "remote_observed": "b51b44a267d93f99f5da45eafad9571770fb62b6",
+    "is_remote_ancestor": true
+  },
+  "counts": {
+    "total": 42,
+    "market": 13,
+    "categorical": 0,
+    "families": 9,
+    "registered_draft_families": 8,
+    "blocked_families": 1
+  },
+  "families": [
+    {
+      "family_id": "FAM-AUCTION-IMBALANCE-001",
+      "scope": "stock",
+      "source_file": "research/factor-candidates/families/FAM-AUCTION-IMBALANCE-001.yaml",
+      "source_sha256": "73cf707ecbcb16541cd1a268634c39d46c11c902aaf137402f543974643d437e",
+      "source_observation": "主定义取9:25撮合前最后一张集合竞价快照（深市样本约09:24:57、沪市约09:24:59）。沪市字段称集合竞价虚拟参考价格、虚拟匹配量、虚拟未匹配量（沪5.2.1）；深市称集合竞价参考价、匹配量、未匹配量（深5.2.1）。按已核字段合同，一档同价同量对应参考价及匹配量；二档买侧数量减卖侧数量为带符号未匹配量。主量为带符号未匹配量除以同张快照的匹配量加未匹配量绝对值；分母为0时缺失，二档两侧均0且匹配量正时为0。实际开盘集合竞价成交价量只作独立核对，不称为快照的最终状态。",
+      "source_computed_forms": [
+        "raw",
+        "ratio_to_adv",
+        "ratio_to_float_cap",
+        "cs_rank",
+        "industry_relative",
+        "other",
+        "ratio_to_depth",
+        "ts_zscore_own_history"
+      ],
+      "variants": [
+        {
+          "variant_id": "VAR-AUCTION-IMBALANCE-001-01",
+          "family_id": "FAM-AUCTION-IMBALANCE-001",
+          "definition": "T日09:25撮合前最后可见状态的U/(M+abs(U))，买正卖负；分母0缺失，M>0且买二卖二均0时为0。 开盘集合竞价9:15–9:20接受申报和撤单，9:20–9:25接受申报、不接受撤单，9:25一次撮合，9:25–9:30不接受申报。沪市称集合竞价虚拟参考价格、虚拟匹配量、虚拟未匹配量（沪5.2.1）；深市称集合竞价参考价、匹配量、未匹配量（深5.2.1）。一档同价同量为参考价格和匹配量M，买二量减卖二量为带符号未匹配量U；二档两侧均零表示U=0，不把空值当零。撮合前最后一张快照只称撮合前最后可见状态，不当最终撮合结果。依据沪2.4.2、3.3.1、深2.3.2、3.3.1及两所5.2.1；实际开盘价另按沪4.1.1–4.1.2、3.5.2和深4.2.1–4.2.2、3.4.3。 T日仅用事件时刻严格早于09:35:00的信息；不把数据到达或计算延迟变成提前截短规则。",
+          "inputs": [
+            "Doris l2.snapshot T日[09:15,09:25)事件时刻和来源身份、bid_price_1/ask_price_1、bid_qty_1/ask_qty_1、bid_qty_2/ask_qty_2",
+            "历史同窗快照：只用T−1及以前；原始钟按已核source_time_basis与run_id恢复"
+          ],
+          "computed_form": "raw",
+          "basis": "research/factor-candidates/families/FAM-AUCTION-IMBALANCE-001.yaml#logic.observation；computed_forms；computed_forms_note；第12轮PLAN F1–F2；第11轮PLAN D2/第3轮审核2.1通用规则"
+        },
+        {
+          "variant_id": "VAR-AUCTION-IMBALANCE-001-02",
+          "family_id": "FAM-AUCTION-IMBALANCE-001",
+          "definition": "同一末帧U按族列出的ratio_to_adv登记；保留正负方向，ADV截止T−1、20交易日/至少15有效日，金额与股数的统一单位按P01待审。 开盘集合竞价9:15–9:20接受申报和撤单，9:20–9:25接受申报、不接受撤单，9:25一次撮合，9:25–9:30不接受申报。沪市称集合竞价虚拟参考价格、虚拟匹配量、虚拟未匹配量（沪5.2.1）；深市称集合竞价参考价、匹配量、未匹配量（深5.2.1）。一档同价同量为参考价格和匹配量M，买二量减卖二量为带符号未匹配量U；二档两侧均零表示U=0，不把空值当零。撮合前最后一张快照只称撮合前最后可见状态，不当最终撮合结果。依据沪2.4.2、3.3.1、深2.3.2、3.3.1及两所5.2.1；实际开盘价另按沪4.1.1–4.1.2、3.5.2和深4.2.1–4.2.2、3.4.3。 T日仅用事件时刻严格早于09:35:00的信息；不把数据到达或计算延迟变成提前截短规则。 未定项P01按本报告待定参数表交审核，未赋默认值。",
+          "inputs": [
+            "Doris l2.snapshot T日[09:15,09:25)事件时刻和来源身份、bid_price_1/ask_price_1、bid_qty_1/ask_qty_1、bid_qty_2/ask_qty_2",
+            "历史同窗快照：只用T−1及以前；原始钟按已核source_time_basis与run_id恢复",
+            "T−20至T−1同口径日成交量额及必要参考价格"
+          ],
+          "computed_form": "ratio_to_adv",
+          "basis": "research/factor-candidates/families/FAM-AUCTION-IMBALANCE-001.yaml#logic.observation；computed_forms；computed_forms_note；第12轮PLAN F1–F2；第11轮PLAN D2/第3轮审核2.1通用规则"
+        },
+        {
+          "variant_id": "VAR-AUCTION-IMBALANCE-001-03",
+          "family_id": "FAM-AUCTION-IMBALANCE-001",
+          "definition": "同一末帧U按族列出的ratio_to_float_cap登记；流通规模使用09:35前已知的PIT股本或市值，分母非正则缺失，单位及估值价按P01待审。 开盘集合竞价9:15–9:20接受申报和撤单，9:20–9:25接受申报、不接受撤单，9:25一次撮合，9:25–9:30不接受申报。沪市称集合竞价虚拟参考价格、虚拟匹配量、虚拟未匹配量（沪5.2.1）；深市称集合竞价参考价、匹配量、未匹配量（深5.2.1）。一档同价同量为参考价格和匹配量M，买二量减卖二量为带符号未匹配量U；二档两侧均零表示U=0，不把空值当零。撮合前最后一张快照只称撮合前最后可见状态，不当最终撮合结果。依据沪2.4.2、3.3.1、深2.3.2、3.3.1及两所5.2.1；实际开盘价另按沪4.1.1–4.1.2、3.5.2和深4.2.1–4.2.2、3.4.3。 T日仅用事件时刻严格早于09:35:00的信息；不把数据到达或计算延迟变成提前截短规则。 未定项P01按本报告待定参数表交审核，未赋默认值。",
+          "inputs": [
+            "Doris l2.snapshot T日[09:15,09:25)事件时刻和来源身份、bid_price_1/ask_price_1、bid_qty_1/ask_qty_1、bid_qty_2/ask_qty_2",
+            "历史同窗快照：只用T−1及以前；原始钟按已核source_time_basis与run_id恢复",
+            "截至T日09:35前已知的流通股本/流通市值与公司行动参考"
+          ],
+          "computed_form": "ratio_to_float_cap",
+          "basis": "research/factor-candidates/families/FAM-AUCTION-IMBALANCE-001.yaml#logic.observation；computed_forms；computed_forms_note；第12轮PLAN F1–F2；第11轮PLAN D2/第3轮审核2.1通用规则"
+        },
+        {
+          "variant_id": "VAR-AUCTION-IMBALANCE-001-04",
+          "family_id": "FAM-AUCTION-IMBALANCE-001",
+          "definition": "同一末帧U相对盘口深度的尺度形式；集合竞价不揭示五档，不能把匹配量冒充连续竞价盘口深度。参考盘口使用哪一日、哪一窗口、档位和买卖侧均按P02待审，全部参考信息须在T日09:35前已知。 开盘集合竞价9:15–9:20接受申报和撤单，9:20–9:25接受申报、不接受撤单，9:25一次撮合，9:25–9:30不接受申报。沪市称集合竞价虚拟参考价格、虚拟匹配量、虚拟未匹配量（沪5.2.1）；深市称集合竞价参考价、匹配量、未匹配量（深5.2.1）。一档同价同量为参考价格和匹配量M，买二量减卖二量为带符号未匹配量U；二档两侧均零表示U=0，不把空值当零。撮合前最后一张快照只称撮合前最后可见状态，不当最终撮合结果。依据沪2.4.2、3.3.1、深2.3.2、3.3.1及两所5.2.1；实际开盘价另按沪4.1.1–4.1.2、3.5.2和深4.2.1–4.2.2、3.4.3。 T日仅用事件时刻严格早于09:35:00的信息；不把数据到达或计算延迟变成提前截短规则。 未定项P02按本报告待定参数表交审核，未赋默认值。",
+          "inputs": [
+            "Doris l2.snapshot T日[09:15,09:25)事件时刻和来源身份、bid_price_1/ask_price_1、bid_qty_1/ask_qty_1、bid_qty_2/ask_qty_2",
+            "历史同窗快照：只用T−1及以前；原始钟按已核source_time_basis与run_id恢复",
+            "09:35前已知的参考盘口；交易日、窗口、侧别和档位均待P02，不先绑定为T日盘口"
+          ],
+          "computed_form": "ratio_to_depth",
+          "basis": "research/factor-candidates/families/FAM-AUCTION-IMBALANCE-001.yaml#logic.observation；computed_forms；computed_forms_note；第12轮PLAN F1–F2；第11轮PLAN D2/第3轮审核2.1通用规则"
+        },
+        {
+          "variant_id": "VAR-AUCTION-IMBALANCE-001-05",
+          "family_id": "FAM-AUCTION-IMBALANCE-001",
+          "definition": "T日09:25撮合前最后可见状态的U/(M+abs(U))，买正卖负；分母0缺失，M>0且买二卖二均0时为0。 再计算当日行业相对值。 开盘集合竞价9:15–9:20接受申报和撤单，9:20–9:25接受申报、不接受撤单，9:25一次撮合，9:25–9:30不接受申报。沪市称集合竞价虚拟参考价格、虚拟匹配量、虚拟未匹配量（沪5.2.1）；深市称集合竞价参考价、匹配量、未匹配量（深5.2.1）。一档同价同量为参考价格和匹配量M，买二量减卖二量为带符号未匹配量U；二档两侧均零表示U=0，不把空值当零。撮合前最后一张快照只称撮合前最后可见状态，不当最终撮合结果。依据沪2.4.2、3.3.1、深2.3.2、3.3.1及两所5.2.1；实际开盘价另按沪4.1.1–4.1.2、3.5.2和深4.2.1–4.2.2、3.4.3。 行业用快照日期早于D−1的最近月末申万一级映射；行业相对减去剔除本股后至少5个其他有效成员的中位数；industry层不做industry_relative。 T日仅用事件时刻严格早于09:35:00的信息；不把数据到达或计算延迟变成提前截短规则。",
+          "inputs": [
+            "Doris l2.snapshot T日[09:15,09:25)事件时刻和来源身份、bid_price_1/ask_price_1、bid_qty_1/ask_qty_1、bid_qty_2/ask_qty_2",
+            "历史同窗快照：只用T−1及以前；原始钟按已核source_time_basis与run_id恢复",
+            "严格滞后的月末申万一级映射"
+          ],
+          "computed_form": "industry_relative",
+          "basis": "research/factor-candidates/families/FAM-AUCTION-IMBALANCE-001.yaml#logic.observation；computed_forms；computed_forms_note；第12轮PLAN F1–F2；第11轮PLAN D2/第3轮审核2.1通用规则"
+        },
+        {
+          "variant_id": "VAR-AUCTION-IMBALANCE-001-06",
+          "family_id": "FAM-AUCTION-IMBALANCE-001",
+          "definition": "T日09:25撮合前最后可见状态的U/(M+abs(U))，买正卖负；分母0缺失，M>0且买二卖二均0时为0。 再按同口径历史标准化。 开盘集合竞价9:15–9:20接受申报和撤单，9:20–9:25接受申报、不接受撤单，9:25一次撮合，9:25–9:30不接受申报。沪市称集合竞价虚拟参考价格、虚拟匹配量、虚拟未匹配量（沪5.2.1）；深市称集合竞价参考价、匹配量、未匹配量（深5.2.1）。一档同价同量为参考价格和匹配量M，买二量减卖二量为带符号未匹配量U；二档两侧均零表示U=0，不把空值当零。撮合前最后一张快照只称撮合前最后可见状态，不当最终撮合结果。依据沪2.4.2、3.3.1、深2.3.2、3.3.1及两所5.2.1；实际开盘价另按沪4.1.1–4.1.2、3.5.2和深4.2.1–4.2.2、3.4.3。 自身历史标准化对当前主量，使用此前60个同口径观测、至少40个有效值和样本标准差；标准差为零则缺失。有符号量和比例不取对数；正的金额、深度等规模量先取自然对数。 T日仅用事件时刻严格早于09:35:00的信息；不把数据到达或计算延迟变成提前截短规则。",
+          "inputs": [
+            "Doris l2.snapshot T日[09:15,09:25)事件时刻和来源身份、bid_price_1/ask_price_1、bid_qty_1/ask_qty_1、bid_qty_2/ask_qty_2",
+            "历史同窗快照：只用T−1及以前；原始钟按已核source_time_basis与run_id恢复"
+          ],
+          "computed_form": "ts_zscore_own_history",
+          "basis": "research/factor-candidates/families/FAM-AUCTION-IMBALANCE-001.yaml#logic.observation；computed_forms；computed_forms_note；第12轮PLAN F1–F2；第11轮PLAN D2/第3轮审核2.1通用规则"
+        },
+        {
+          "variant_id": "VAR-AUCTION-IMBALANCE-001-07",
+          "family_id": "FAM-AUCTION-IMBALANCE-001",
+          "definition": "U除以实际开盘集合竞价最终匹配量；后者取09:25开盘集合竞价成交的合计，不取末帧M。最终匹配量为0、无可识别竞价成交或字段未签收时缺失；不把主量改成最终残余。 开盘集合竞价9:15–9:20接受申报和撤单，9:20–9:25接受申报、不接受撤单，9:25一次撮合，9:25–9:30不接受申报。沪市称集合竞价虚拟参考价格、虚拟匹配量、虚拟未匹配量（沪5.2.1）；深市称集合竞价参考价、匹配量、未匹配量（深5.2.1）。一档同价同量为参考价格和匹配量M，买二量减卖二量为带符号未匹配量U；二档两侧均零表示U=0，不把空值当零。撮合前最后一张快照只称撮合前最后可见状态，不当最终撮合结果。依据沪2.4.2、3.3.1、深2.3.2、3.3.1及两所5.2.1；实际开盘价另按沪4.1.1–4.1.2、3.5.2和深4.2.1–4.2.2、3.4.3。 T日仅用事件时刻严格早于09:35:00的信息；不把数据到达或计算延迟变成提前截短规则。",
+          "inputs": [
+            "Doris l2.snapshot T日[09:15,09:25)事件时刻和来源身份、bid_price_1/ask_price_1、bid_qty_1/ask_qty_1、bid_qty_2/ask_qty_2",
+            "历史同窗快照：只用T−1及以前；原始钟按已核source_time_basis与run_id恢复",
+            "Doris l2.trade T日开盘集合竞价实际成交合计；沪市发布时戳可能晚于09:25:00，不用过窄一秒窗口"
+          ],
+          "computed_form": "other",
+          "basis": "research/factor-candidates/families/FAM-AUCTION-IMBALANCE-001.yaml#logic.observation；computed_forms；computed_forms_note；第12轮PLAN F1–F2；第11轮PLAN D2/第3轮审核2.1通用规则"
+        }
+      ],
+      "variant_readiness": {
+        "VAR-AUCTION-IMBALANCE-001-01": {
+          "name": "末帧相对未匹配量",
+          "status": "to_check",
+          "parameter_ids": [],
+          "required_data": [
+            "Doris l2.snapshot T日[09:15,09:25)事件时刻和来源身份、bid_price_1/ask_price_1、bid_qty_1/ask_qty_1、bid_qty_2/ask_qty_2",
+            "历史同窗快照：只用T−1及以前；原始钟按已核source_time_basis与run_id恢复"
+          ],
+          "coverage": "所需字段及交易阶段的2024-01-02至2026-10-30逐日签收缺失；已有存在性/样本证据不能代替全期签收。",
+          "evidence_refs": [
+            "data_readiness.opening_auction",
+            "data_readiness.reference_manifest",
+            "server_snapshot_evidence"
+          ]
+        },
+        "VAR-AUCTION-IMBALANCE-001-02": {
+          "name": "末帧未匹配量/ADV",
+          "status": "to_check",
+          "parameter_ids": [
+            "P01"
+          ],
+          "required_data": [
+            "Doris l2.snapshot T日[09:15,09:25)事件时刻和来源身份、bid_price_1/ask_price_1、bid_qty_1/ask_qty_1、bid_qty_2/ask_qty_2",
+            "历史同窗快照：只用T−1及以前；原始钟按已核source_time_basis与run_id恢复",
+            "T−20至T−1同口径日成交量额及必要参考价格"
+          ],
+          "coverage": "所需字段及交易阶段的2024-01-02至2026-10-30逐日签收缺失；已有存在性/样本证据不能代替全期签收。",
+          "evidence_refs": [
+            "data_readiness.opening_auction",
+            "data_readiness.reference_manifest",
+            "server_snapshot_evidence"
+          ]
+        },
+        "VAR-AUCTION-IMBALANCE-001-03": {
+          "name": "末帧未匹配量/流通规模",
+          "status": "to_check",
+          "parameter_ids": [
+            "P01"
+          ],
+          "required_data": [
+            "Doris l2.snapshot T日[09:15,09:25)事件时刻和来源身份、bid_price_1/ask_price_1、bid_qty_1/ask_qty_1、bid_qty_2/ask_qty_2",
+            "历史同窗快照：只用T−1及以前；原始钟按已核source_time_basis与run_id恢复",
+            "截至T日09:35前已知的流通股本/流通市值与公司行动参考"
+          ],
+          "coverage": "所需字段及交易阶段的2024-01-02至2026-10-30逐日签收缺失；已有存在性/样本证据不能代替全期签收。",
+          "evidence_refs": [
+            "data_readiness.opening_auction",
+            "data_readiness.reference_manifest",
+            "server_snapshot_evidence"
+          ]
+        },
+        "VAR-AUCTION-IMBALANCE-001-04": {
+          "name": "末帧未匹配量/盘口深度",
+          "status": "to_check",
+          "parameter_ids": [
+            "P02"
+          ],
+          "required_data": [
+            "Doris l2.snapshot T日[09:15,09:25)事件时刻和来源身份、bid_price_1/ask_price_1、bid_qty_1/ask_qty_1、bid_qty_2/ask_qty_2",
+            "历史同窗快照：只用T−1及以前；原始钟按已核source_time_basis与run_id恢复",
+            "09:35前已知的参考盘口；交易日、窗口、侧别和档位均待P02，不先绑定为T日盘口"
+          ],
+          "coverage": "所需字段及交易阶段的2024-01-02至2026-10-30逐日签收缺失；已有存在性/样本证据不能代替全期签收。",
+          "evidence_refs": [
+            "data_readiness.opening_auction",
+            "data_readiness.reference_manifest",
+            "server_snapshot_evidence"
+          ]
+        },
+        "VAR-AUCTION-IMBALANCE-001-05": {
+          "name": "末帧主量行业相对",
+          "status": "to_check",
+          "parameter_ids": [],
+          "required_data": [
+            "Doris l2.snapshot T日[09:15,09:25)事件时刻和来源身份、bid_price_1/ask_price_1、bid_qty_1/ask_qty_1、bid_qty_2/ask_qty_2",
+            "历史同窗快照：只用T−1及以前；原始钟按已核source_time_basis与run_id恢复",
+            "严格滞后的月末申万一级映射"
+          ],
+          "coverage": "所需字段及交易阶段的2024-01-02至2026-10-30逐日签收缺失；已有存在性/样本证据不能代替全期签收。",
+          "evidence_refs": [
+            "data_readiness.opening_auction",
+            "data_readiness.reference_manifest",
+            "server_snapshot_evidence"
+          ]
+        },
+        "VAR-AUCTION-IMBALANCE-001-06": {
+          "name": "末帧主量自身历史标准化",
+          "status": "to_check",
+          "parameter_ids": [],
+          "required_data": [
+            "Doris l2.snapshot T日[09:15,09:25)事件时刻和来源身份、bid_price_1/ask_price_1、bid_qty_1/ask_qty_1、bid_qty_2/ask_qty_2",
+            "历史同窗快照：只用T−1及以前；原始钟按已核source_time_basis与run_id恢复"
+          ],
+          "coverage": "所需字段及交易阶段的2024-01-02至2026-10-30逐日签收缺失；已有存在性/样本证据不能代替全期签收。",
+          "evidence_refs": [
+            "data_readiness.opening_auction",
+            "data_readiness.reference_manifest",
+            "server_snapshot_evidence"
+          ]
+        },
+        "VAR-AUCTION-IMBALANCE-001-07": {
+          "name": "末帧未匹配量/最终匹配量",
+          "status": "to_check",
+          "parameter_ids": [],
+          "required_data": [
+            "Doris l2.snapshot T日[09:15,09:25)事件时刻和来源身份、bid_price_1/ask_price_1、bid_qty_1/ask_qty_1、bid_qty_2/ask_qty_2",
+            "历史同窗快照：只用T−1及以前；原始钟按已核source_time_basis与run_id恢复",
+            "Doris l2.trade T日开盘集合竞价实际成交合计；沪市发布时戳可能晚于09:25:00，不用过窄一秒窗口"
+          ],
+          "coverage": "所需字段及交易阶段的2024-01-02至2026-10-30逐日签收缺失；已有存在性/样本证据不能代替全期签收。 最终匹配量还需逐日l2.trade开盘集合竞价合计，未签收全期。",
+          "evidence_refs": [
+            "data_readiness.opening_auction",
+            "data_readiness.reference_manifest",
+            "server_snapshot_evidence"
+          ]
+        }
+      },
+      "categorical_variables": [],
+      "rules": [
+        "沪2.4.2、3.3.1、5.2.1、3.5.2、4.1.1–4.1.2",
+        "深2.3.2、3.3.1、5.2.1、3.4.3、4.2.1–4.2.2"
+      ],
+      "requirements": [
+        "Doris l2.snapshot T日[09:15,09:25)事件时刻和来源身份、bid_price_1/ask_price_1、bid_qty_1/ask_qty_1、bid_qty_2/ask_qty_2",
+        "历史同窗快照：只用T−1及以前；原始钟按已核source_time_basis与run_id恢复"
+      ],
+      "registration_status": "draft_for_review",
+      "counts": {
+        "total": 7,
+        "market": 0,
+        "categorical": 0
+      }
+    },
+    {
+      "family_id": "FAM-AUCTION-INSTABILITY-001",
+      "scope": "stock",
+      "source_file": "research/factor-candidates/families/FAM-AUCTION-INSTABILITY-001.yaml",
+      "source_sha256": "a06c1f05d8819dba6be5b3d3baceb56fd65c8a7bdac926f31ad8180bb216df7e",
+      "source_observation": "报告a：\n将09:20至09:25之前的有效虚拟参考价按5秒网格向后对齐，只使用该网格时点之前已到达且不超过15秒的报价，取相邻价格变化绝对值之和减首尾净变化绝对值，转为bp；再除以过去20个有效交易日同窗、同样以各日起始虚拟价换算为bp的总绝对价变中位数。最后一笔实际竞价成交价只作独立终点核验，不与虚拟价重复采样；覆盖不足80%、中间缺口超过15秒或历史分母为零时缺失。\n\n报告b：\n使用 09:20–09:25 的虚拟/指示价格序列，量化最终开盘价之前的符号翻转次数、最后若干帧价格离散度。",
+      "source_computed_forms": [
+        "raw",
+        "ts_zscore_own_history",
+        "cs_rank",
+        "other",
+        "industry_relative"
+      ],
+      "variants": [
+        {
+          "variant_id": "VAR-AUCTION-INSTABILITY-001-01",
+          "family_id": "FAM-AUCTION-INSTABILITY-001",
+          "definition": "将T日09:20至09:25之前有效参考价格按5秒网格向后对齐，网格只用其之前且不陈旧于15秒的报价；相邻价变绝对值之和减首尾净变绝对值，以起始参考价换算bp，再除以此前20个有效交易日同窗、各自以起始参考价换算的总绝对价变中位数。覆盖<80%、中间缺口>15秒、历史分母0时缺失；实际竞价成交价不重复采样；单边平稳变化为0。 开盘集合竞价9:15–9:20接受申报和撤单，9:20–9:25接受申报、不接受撤单，9:25一次撮合，9:25–9:30不接受申报。沪市称集合竞价虚拟参考价格、虚拟匹配量、虚拟未匹配量（沪5.2.1）；深市称集合竞价参考价、匹配量、未匹配量（深5.2.1）。一档同价同量为参考价格和匹配量M，买二量减卖二量为带符号未匹配量U；二档两侧均零表示U=0，不把空值当零。撮合前最后一张快照只称撮合前最后可见状态，不当最终撮合结果。依据沪2.4.2、3.3.1、深2.3.2、3.3.1及两所5.2.1；实际开盘价另按沪4.1.1–4.1.2、3.5.2和深4.2.1–4.2.2、3.4.3。 T日仅用事件时刻严格早于09:35:00的信息；不把数据到达或计算延迟变成提前截短规则。",
+          "inputs": [
+            "Doris l2.snapshot T日[09:15,09:25)事件时刻和来源身份、bid_price_1/ask_price_1、bid_qty_1/ask_qty_1、bid_qty_2/ask_qty_2",
+            "历史同窗快照：只用T−1及以前；原始钟按已核source_time_basis与run_id恢复",
+            "截至T−1过去20个有效交易日09:20至09:25之前的同窗参考价格；实际开盘价只作独立终点核验"
+          ],
+          "computed_form": "raw",
+          "basis": "research/factor-candidates/families/FAM-AUCTION-INSTABILITY-001.yaml#logic.observation；computed_forms；computed_forms_note；第12轮PLAN F1–F2；第11轮PLAN D2/第3轮审核2.1通用规则"
+        },
+        {
+          "variant_id": "VAR-AUCTION-INSTABILITY-001-02",
+          "family_id": "FAM-AUCTION-INSTABILITY-001",
+          "definition": "将T日09:20至09:25之前有效参考价格按5秒网格向后对齐，网格只用其之前且不陈旧于15秒的报价；相邻价变绝对值之和减首尾净变绝对值，以起始参考价换算bp，再除以此前20个有效交易日同窗、各自以起始参考价换算的总绝对价变中位数。覆盖<80%、中间缺口>15秒、历史分母0时缺失；实际竞价成交价不重复采样；单边平稳变化为0。 对主量作行业相对。 开盘集合竞价9:15–9:20接受申报和撤单，9:20–9:25接受申报、不接受撤单，9:25一次撮合，9:25–9:30不接受申报。沪市称集合竞价虚拟参考价格、虚拟匹配量、虚拟未匹配量（沪5.2.1）；深市称集合竞价参考价、匹配量、未匹配量（深5.2.1）。一档同价同量为参考价格和匹配量M，买二量减卖二量为带符号未匹配量U；二档两侧均零表示U=0，不把空值当零。撮合前最后一张快照只称撮合前最后可见状态，不当最终撮合结果。依据沪2.4.2、3.3.1、深2.3.2、3.3.1及两所5.2.1；实际开盘价另按沪4.1.1–4.1.2、3.5.2和深4.2.1–4.2.2、3.4.3。 行业用快照日期早于D−1的最近月末申万一级映射；行业相对减去剔除本股后至少5个其他有效成员的中位数；industry层不做industry_relative。 T日仅用事件时刻严格早于09:35:00的信息；不把数据到达或计算延迟变成提前截短规则。",
+          "inputs": [
+            "Doris l2.snapshot T日[09:15,09:25)事件时刻和来源身份、bid_price_1/ask_price_1、bid_qty_1/ask_qty_1、bid_qty_2/ask_qty_2",
+            "历史同窗快照：只用T−1及以前；原始钟按已核source_time_basis与run_id恢复",
+            "截至T−1过去20个有效交易日09:20至09:25之前的同窗参考价格；实际开盘价只作独立终点核验",
+            "严格滞后的月末申万一级映射"
+          ],
+          "computed_form": "industry_relative",
+          "basis": "research/factor-candidates/families/FAM-AUCTION-INSTABILITY-001.yaml#logic.observation；computed_forms；computed_forms_note；第12轮PLAN F1–F2；第11轮PLAN D2/第3轮审核2.1通用规则"
+        },
+        {
+          "variant_id": "VAR-AUCTION-INSTABILITY-001-03",
+          "family_id": "FAM-AUCTION-INSTABILITY-001",
+          "definition": "将T日09:20至09:25之前有效参考价格按5秒网格向后对齐，网格只用其之前且不陈旧于15秒的报价；相邻价变绝对值之和减首尾净变绝对值，以起始参考价换算bp，再除以此前20个有效交易日同窗、各自以起始参考价换算的总绝对价变中位数。覆盖<80%、中间缺口>15秒、历史分母0时缺失；实际竞价成交价不重复采样；单边平稳变化为0。 对主量作自身历史标准化；该比率不是正规模金额，不先取对数。 开盘集合竞价9:15–9:20接受申报和撤单，9:20–9:25接受申报、不接受撤单，9:25一次撮合，9:25–9:30不接受申报。沪市称集合竞价虚拟参考价格、虚拟匹配量、虚拟未匹配量（沪5.2.1）；深市称集合竞价参考价、匹配量、未匹配量（深5.2.1）。一档同价同量为参考价格和匹配量M，买二量减卖二量为带符号未匹配量U；二档两侧均零表示U=0，不把空值当零。撮合前最后一张快照只称撮合前最后可见状态，不当最终撮合结果。依据沪2.4.2、3.3.1、深2.3.2、3.3.1及两所5.2.1；实际开盘价另按沪4.1.1–4.1.2、3.5.2和深4.2.1–4.2.2、3.4.3。 自身历史标准化对当前主量，使用此前60个同口径观测、至少40个有效值和样本标准差；标准差为零则缺失。有符号量和比例不取对数；正的金额、深度等规模量先取自然对数。 T日仅用事件时刻严格早于09:35:00的信息；不把数据到达或计算延迟变成提前截短规则。",
+          "inputs": [
+            "Doris l2.snapshot T日[09:15,09:25)事件时刻和来源身份、bid_price_1/ask_price_1、bid_qty_1/ask_qty_1、bid_qty_2/ask_qty_2",
+            "历史同窗快照：只用T−1及以前；原始钟按已核source_time_basis与run_id恢复",
+            "截至T−1过去20个有效交易日09:20至09:25之前的同窗参考价格；实际开盘价只作独立终点核验"
+          ],
+          "computed_form": "ts_zscore_own_history",
+          "basis": "research/factor-candidates/families/FAM-AUCTION-INSTABILITY-001.yaml#logic.observation；computed_forms；computed_forms_note；第12轮PLAN F1–F2；第11轮PLAN D2/第3轮审核2.1通用规则"
+        },
+        {
+          "variant_id": "VAR-AUCTION-INSTABILITY-001-04",
+          "family_id": "FAM-AUCTION-INSTABILITY-001",
+          "definition": "T日09:20至09:25之前参考价格序列的符号翻转次数；不混入9:25实际成交价，翻转参照、零变化和缺口处理依P03。 开盘集合竞价9:15–9:20接受申报和撤单，9:20–9:25接受申报、不接受撤单，9:25一次撮合，9:25–9:30不接受申报。沪市称集合竞价虚拟参考价格、虚拟匹配量、虚拟未匹配量（沪5.2.1）；深市称集合竞价参考价、匹配量、未匹配量（深5.2.1）。一档同价同量为参考价格和匹配量M，买二量减卖二量为带符号未匹配量U；二档两侧均零表示U=0，不把空值当零。撮合前最后一张快照只称撮合前最后可见状态，不当最终撮合结果。依据沪2.4.2、3.3.1、深2.3.2、3.3.1及两所5.2.1；实际开盘价另按沪4.1.1–4.1.2、3.5.2和深4.2.1–4.2.2、3.4.3。 T日仅用事件时刻严格早于09:35:00的信息；不把数据到达或计算延迟变成提前截短规则。 未定项P03按本报告待定参数表交审核，未赋默认值。",
+          "inputs": [
+            "Doris l2.snapshot T日[09:15,09:25)事件时刻和来源身份、bid_price_1/ask_price_1、bid_qty_1/ask_qty_1、bid_qty_2/ask_qty_2",
+            "历史同窗快照：只用T−1及以前；原始钟按已核source_time_basis与run_id恢复",
+            "截至T−1过去20个有效交易日09:20至09:25之前的同窗参考价格；实际开盘价只作独立终点核验"
+          ],
+          "computed_form": "other",
+          "basis": "research/factor-candidates/families/FAM-AUCTION-INSTABILITY-001.yaml#logic.observation；computed_forms；computed_forms_note；第12轮PLAN F1–F2；第11轮PLAN D2/第3轮审核2.1通用规则"
+        },
+        {
+          "variant_id": "VAR-AUCTION-INSTABILITY-001-05",
+          "family_id": "FAM-AUCTION-INSTABILITY-001",
+          "definition": "T日09:25撮合前最后若干帧参考价格的离散度；尾段长度、统计量和量纲依P04，不能用固定20日替代日内参数。 开盘集合竞价9:15–9:20接受申报和撤单，9:20–9:25接受申报、不接受撤单，9:25一次撮合，9:25–9:30不接受申报。沪市称集合竞价虚拟参考价格、虚拟匹配量、虚拟未匹配量（沪5.2.1）；深市称集合竞价参考价、匹配量、未匹配量（深5.2.1）。一档同价同量为参考价格和匹配量M，买二量减卖二量为带符号未匹配量U；二档两侧均零表示U=0，不把空值当零。撮合前最后一张快照只称撮合前最后可见状态，不当最终撮合结果。依据沪2.4.2、3.3.1、深2.3.2、3.3.1及两所5.2.1；实际开盘价另按沪4.1.1–4.1.2、3.5.2和深4.2.1–4.2.2、3.4.3。 T日仅用事件时刻严格早于09:35:00的信息；不把数据到达或计算延迟变成提前截短规则。 未定项P04按本报告待定参数表交审核，未赋默认值。",
+          "inputs": [
+            "Doris l2.snapshot T日[09:15,09:25)事件时刻和来源身份、bid_price_1/ask_price_1、bid_qty_1/ask_qty_1、bid_qty_2/ask_qty_2",
+            "历史同窗快照：只用T−1及以前；原始钟按已核source_time_basis与run_id恢复",
+            "截至T−1过去20个有效交易日09:20至09:25之前的同窗参考价格；实际开盘价只作独立终点核验"
+          ],
+          "computed_form": "other",
+          "basis": "research/factor-candidates/families/FAM-AUCTION-INSTABILITY-001.yaml#logic.observation；computed_forms；computed_forms_note；第12轮PLAN F1–F2；第11轮PLAN D2/第3轮审核2.1通用规则"
+        },
+        {
+          "variant_id": "VAR-AUCTION-INSTABILITY-001-06",
+          "family_id": "FAM-AUCTION-INSTABILITY-001",
+          "definition": "族computed_forms_note明确列出的最终价偏离；最终实际开盘价与撮合前价格的差异不是末帧最终匹配量，具体价格中心、分母和方向依P05。 开盘集合竞价9:15–9:20接受申报和撤单，9:20–9:25接受申报、不接受撤单，9:25一次撮合，9:25–9:30不接受申报。沪市称集合竞价虚拟参考价格、虚拟匹配量、虚拟未匹配量（沪5.2.1）；深市称集合竞价参考价、匹配量、未匹配量（深5.2.1）。一档同价同量为参考价格和匹配量M，买二量减卖二量为带符号未匹配量U；二档两侧均零表示U=0，不把空值当零。撮合前最后一张快照只称撮合前最后可见状态，不当最终撮合结果。依据沪2.4.2、3.3.1、深2.3.2、3.3.1及两所5.2.1；实际开盘价另按沪4.1.1–4.1.2、3.5.2和深4.2.1–4.2.2、3.4.3。 T日仅用事件时刻严格早于09:35:00的信息；不把数据到达或计算延迟变成提前截短规则。 未定项P05按本报告待定参数表交审核，未赋默认值。",
+          "inputs": [
+            "Doris l2.snapshot T日[09:15,09:25)事件时刻和来源身份、bid_price_1/ask_price_1、bid_qty_1/ask_qty_1、bid_qty_2/ask_qty_2",
+            "历史同窗快照：只用T−1及以前；原始钟按已核source_time_basis与run_id恢复",
+            "截至T−1过去20个有效交易日09:20至09:25之前的同窗参考价格；实际开盘价只作独立终点核验",
+            "T日09:35前已形成的实际开盘集合竞价成交价"
+          ],
+          "computed_form": "other",
+          "basis": "research/factor-candidates/families/FAM-AUCTION-INSTABILITY-001.yaml#logic.observation；computed_forms；computed_forms_note；第12轮PLAN F1–F2；第11轮PLAN D2/第3轮审核2.1通用规则"
+        }
+      ],
+      "variant_readiness": {
+        "VAR-AUCTION-INSTABILITY-001-01": {
+          "name": "主反复程度",
+          "status": "to_check",
+          "parameter_ids": [],
+          "required_data": [
+            "Doris l2.snapshot T日[09:15,09:25)事件时刻和来源身份、bid_price_1/ask_price_1、bid_qty_1/ask_qty_1、bid_qty_2/ask_qty_2",
+            "历史同窗快照：只用T−1及以前；原始钟按已核source_time_basis与run_id恢复",
+            "截至T−1过去20个有效交易日09:20至09:25之前的同窗参考价格；实际开盘价只作独立终点核验"
+          ],
+          "coverage": "所需字段及交易阶段的2024-01-02至2026-10-30逐日签收缺失；已有存在性/样本证据不能代替全期签收。",
+          "evidence_refs": [
+            "data_readiness.opening_auction",
+            "data_readiness.reference_manifest",
+            "server_snapshot_evidence"
+          ]
+        },
+        "VAR-AUCTION-INSTABILITY-001-02": {
+          "name": "主反复程度行业相对",
+          "status": "to_check",
+          "parameter_ids": [],
+          "required_data": [
+            "Doris l2.snapshot T日[09:15,09:25)事件时刻和来源身份、bid_price_1/ask_price_1、bid_qty_1/ask_qty_1、bid_qty_2/ask_qty_2",
+            "历史同窗快照：只用T−1及以前；原始钟按已核source_time_basis与run_id恢复",
+            "截至T−1过去20个有效交易日09:20至09:25之前的同窗参考价格；实际开盘价只作独立终点核验",
+            "严格滞后的月末申万一级映射"
+          ],
+          "coverage": "所需字段及交易阶段的2024-01-02至2026-10-30逐日签收缺失；已有存在性/样本证据不能代替全期签收。",
+          "evidence_refs": [
+            "data_readiness.opening_auction",
+            "data_readiness.reference_manifest",
+            "server_snapshot_evidence"
+          ]
+        },
+        "VAR-AUCTION-INSTABILITY-001-03": {
+          "name": "主反复程度自身历史标准化",
+          "status": "to_check",
+          "parameter_ids": [],
+          "required_data": [
+            "Doris l2.snapshot T日[09:15,09:25)事件时刻和来源身份、bid_price_1/ask_price_1、bid_qty_1/ask_qty_1、bid_qty_2/ask_qty_2",
+            "历史同窗快照：只用T−1及以前；原始钟按已核source_time_basis与run_id恢复",
+            "截至T−1过去20个有效交易日09:20至09:25之前的同窗参考价格；实际开盘价只作独立终点核验"
+          ],
+          "coverage": "所需字段及交易阶段的2024-01-02至2026-10-30逐日签收缺失；已有存在性/样本证据不能代替全期签收。",
+          "evidence_refs": [
+            "data_readiness.opening_auction",
+            "data_readiness.reference_manifest",
+            "server_snapshot_evidence"
+          ]
+        },
+        "VAR-AUCTION-INSTABILITY-001-04": {
+          "name": "竞价符号翻转次数",
+          "status": "to_check",
+          "parameter_ids": [
+            "P03"
+          ],
+          "required_data": [
+            "Doris l2.snapshot T日[09:15,09:25)事件时刻和来源身份、bid_price_1/ask_price_1、bid_qty_1/ask_qty_1、bid_qty_2/ask_qty_2",
+            "历史同窗快照：只用T−1及以前；原始钟按已核source_time_basis与run_id恢复",
+            "截至T−1过去20个有效交易日09:20至09:25之前的同窗参考价格；实际开盘价只作独立终点核验"
+          ],
+          "coverage": "所需字段及交易阶段的2024-01-02至2026-10-30逐日签收缺失；已有存在性/样本证据不能代替全期签收。",
+          "evidence_refs": [
+            "data_readiness.opening_auction",
+            "data_readiness.reference_manifest",
+            "server_snapshot_evidence"
+          ]
+        },
+        "VAR-AUCTION-INSTABILITY-001-05": {
+          "name": "最后若干帧价格离散度",
+          "status": "to_check",
+          "parameter_ids": [
+            "P04"
+          ],
+          "required_data": [
+            "Doris l2.snapshot T日[09:15,09:25)事件时刻和来源身份、bid_price_1/ask_price_1、bid_qty_1/ask_qty_1、bid_qty_2/ask_qty_2",
+            "历史同窗快照：只用T−1及以前；原始钟按已核source_time_basis与run_id恢复",
+            "截至T−1过去20个有效交易日09:20至09:25之前的同窗参考价格；实际开盘价只作独立终点核验"
+          ],
+          "coverage": "所需字段及交易阶段的2024-01-02至2026-10-30逐日签收缺失；已有存在性/样本证据不能代替全期签收。",
+          "evidence_refs": [
+            "data_readiness.opening_auction",
+            "data_readiness.reference_manifest",
+            "server_snapshot_evidence"
+          ]
+        },
+        "VAR-AUCTION-INSTABILITY-001-06": {
+          "name": "最终价偏离",
+          "status": "to_check",
+          "parameter_ids": [
+            "P05"
+          ],
+          "required_data": [
+            "Doris l2.snapshot T日[09:15,09:25)事件时刻和来源身份、bid_price_1/ask_price_1、bid_qty_1/ask_qty_1、bid_qty_2/ask_qty_2",
+            "历史同窗快照：只用T−1及以前；原始钟按已核source_time_basis与run_id恢复",
+            "截至T−1过去20个有效交易日09:20至09:25之前的同窗参考价格；实际开盘价只作独立终点核验",
+            "T日09:35前已形成的实际开盘集合竞价成交价"
+          ],
+          "coverage": "所需字段及交易阶段的2024-01-02至2026-10-30逐日签收缺失；已有存在性/样本证据不能代替全期签收。",
+          "evidence_refs": [
+            "data_readiness.opening_auction",
+            "data_readiness.reference_manifest",
+            "server_snapshot_evidence"
+          ]
+        }
+      },
+      "categorical_variables": [],
+      "rules": [
+        "沪2.4.2、3.3.1、5.2.1、3.5.2、4.1.1–4.1.2",
+        "深2.3.2、3.3.1、5.2.1、3.4.3、4.2.1–4.2.2"
+      ],
+      "requirements": [
+        "Doris l2.snapshot T日[09:15,09:25)事件时刻和来源身份、bid_price_1/ask_price_1、bid_qty_1/ask_qty_1、bid_qty_2/ask_qty_2",
+        "历史同窗快照：只用T−1及以前；原始钟按已核source_time_basis与run_id恢复",
+        "截至T−1过去20个有效交易日09:20至09:25之前的同窗参考价格；实际开盘价只作独立终点核验"
+      ],
+      "registration_status": "draft_for_review",
+      "counts": {
+        "total": 6,
+        "market": 0,
+        "categorical": 0
+      }
+    },
+    {
+      "family_id": "FAM-AUCTION-REVISION-001",
+      "scope": "stock",
+      "source_file": "research/factor-candidates/families/FAM-AUCTION-REVISION-001.yaml",
+      "source_sha256": "59c88de6ac91b494b7006f6605577bb8994b3283041feeb9903c4ae073c05c97",
+      "source_observation": "报告a：\n以09:20之后30秒内的第一帧有效虚拟参考价为起点，以已确认09:25竞价成交价为终点，计算终点相对起点的价格变化bp，向上为正。起点无有效虚拟价、最终无竞价成交或字段语义未核时为缺失。历史标准化只用截至T-1的同口径序列；不以最终价相对昨收替代本量。\n\n报告b：\n使用 09:20–09:25 的虚拟/指示价格序列，量化最终开盘价之前的单向漂移比例，以及最终开盘价与 09:24–09:25 指示价中心的偏离。",
+      "source_computed_forms": [
+        "raw",
+        "cs_rank",
+        "industry_relative",
+        "ts_zscore_own_history",
+        "other"
+      ],
+      "variants": [
+        {
+          "variant_id": "VAR-AUCTION-REVISION-001-01",
+          "family_id": "FAM-AUCTION-REVISION-001",
+          "definition": "以T日09:20之后30秒内第一帧有效参考价格P0为起点，以已确认09:25开盘集合竞价成交价Popen为终点，计算10000*(Popen/P0−1)，向上为正；无有效起点、无实际竞价成交或字段语义不明则缺失，不用最终价相对前收替代。 开盘集合竞价9:15–9:20接受申报和撤单，9:20–9:25接受申报、不接受撤单，9:25一次撮合，9:25–9:30不接受申报。沪市称集合竞价虚拟参考价格、虚拟匹配量、虚拟未匹配量（沪5.2.1）；深市称集合竞价参考价、匹配量、未匹配量（深5.2.1）。一档同价同量为参考价格和匹配量M，买二量减卖二量为带符号未匹配量U；二档两侧均零表示U=0，不把空值当零。撮合前最后一张快照只称撮合前最后可见状态，不当最终撮合结果。依据沪2.4.2、3.3.1、深2.3.2、3.3.1及两所5.2.1；实际开盘价另按沪4.1.1–4.1.2、3.5.2和深4.2.1–4.2.2、3.4.3。 T日仅用事件时刻严格早于09:35:00的信息；不把数据到达或计算延迟变成提前截短规则。",
+          "inputs": [
+            "Doris l2.snapshot T日[09:15,09:25)事件时刻和来源身份、bid_price_1/ask_price_1、bid_qty_1/ask_qty_1、bid_qty_2/ask_qty_2",
+            "历史同窗快照：只用T−1及以前；原始钟按已核source_time_basis与run_id恢复",
+            "T日09:20后30秒内首个有效参考价格及09:25实际开盘集合竞价成交价，均事件时刻<09:35:00"
+          ],
+          "computed_form": "raw",
+          "basis": "research/factor-candidates/families/FAM-AUCTION-REVISION-001.yaml#logic.observation；computed_forms；computed_forms_note；第12轮PLAN F1–F2；第11轮PLAN D2/第3轮审核2.1通用规则"
+        },
+        {
+          "variant_id": "VAR-AUCTION-REVISION-001-02",
+          "family_id": "FAM-AUCTION-REVISION-001",
+          "definition": "以T日09:20之后30秒内第一帧有效参考价格P0为起点，以已确认09:25开盘集合竞价成交价Popen为终点，计算10000*(Popen/P0−1)，向上为正；无有效起点、无实际竞价成交或字段语义不明则缺失，不用最终价相对前收替代。 对主量作行业相对。 开盘集合竞价9:15–9:20接受申报和撤单，9:20–9:25接受申报、不接受撤单，9:25一次撮合，9:25–9:30不接受申报。沪市称集合竞价虚拟参考价格、虚拟匹配量、虚拟未匹配量（沪5.2.1）；深市称集合竞价参考价、匹配量、未匹配量（深5.2.1）。一档同价同量为参考价格和匹配量M，买二量减卖二量为带符号未匹配量U；二档两侧均零表示U=0，不把空值当零。撮合前最后一张快照只称撮合前最后可见状态，不当最终撮合结果。依据沪2.4.2、3.3.1、深2.3.2、3.3.1及两所5.2.1；实际开盘价另按沪4.1.1–4.1.2、3.5.2和深4.2.1–4.2.2、3.4.3。 行业用快照日期早于D−1的最近月末申万一级映射；行业相对减去剔除本股后至少5个其他有效成员的中位数；industry层不做industry_relative。 T日仅用事件时刻严格早于09:35:00的信息；不把数据到达或计算延迟变成提前截短规则。",
+          "inputs": [
+            "Doris l2.snapshot T日[09:15,09:25)事件时刻和来源身份、bid_price_1/ask_price_1、bid_qty_1/ask_qty_1、bid_qty_2/ask_qty_2",
+            "历史同窗快照：只用T−1及以前；原始钟按已核source_time_basis与run_id恢复",
+            "T日09:20后30秒内首个有效参考价格及09:25实际开盘集合竞价成交价，均事件时刻<09:35:00",
+            "严格滞后的月末申万一级映射"
+          ],
+          "computed_form": "industry_relative",
+          "basis": "research/factor-candidates/families/FAM-AUCTION-REVISION-001.yaml#logic.observation；computed_forms；computed_forms_note；第12轮PLAN F1–F2；第11轮PLAN D2/第3轮审核2.1通用规则"
+        },
+        {
+          "variant_id": "VAR-AUCTION-REVISION-001-03",
+          "family_id": "FAM-AUCTION-REVISION-001",
+          "definition": "以T日09:20之后30秒内第一帧有效参考价格P0为起点，以已确认09:25开盘集合竞价成交价Popen为终点，计算10000*(Popen/P0−1)，向上为正；无有效起点、无实际竞价成交或字段语义不明则缺失，不用最终价相对前收替代。 截至T−1同口径序列标准化。 开盘集合竞价9:15–9:20接受申报和撤单，9:20–9:25接受申报、不接受撤单，9:25一次撮合，9:25–9:30不接受申报。沪市称集合竞价虚拟参考价格、虚拟匹配量、虚拟未匹配量（沪5.2.1）；深市称集合竞价参考价、匹配量、未匹配量（深5.2.1）。一档同价同量为参考价格和匹配量M，买二量减卖二量为带符号未匹配量U；二档两侧均零表示U=0，不把空值当零。撮合前最后一张快照只称撮合前最后可见状态，不当最终撮合结果。依据沪2.4.2、3.3.1、深2.3.2、3.3.1及两所5.2.1；实际开盘价另按沪4.1.1–4.1.2、3.5.2和深4.2.1–4.2.2、3.4.3。 自身历史标准化对当前主量，使用此前60个同口径观测、至少40个有效值和样本标准差；标准差为零则缺失。有符号量和比例不取对数；正的金额、深度等规模量先取自然对数。 T日仅用事件时刻严格早于09:35:00的信息；不把数据到达或计算延迟变成提前截短规则。",
+          "inputs": [
+            "Doris l2.snapshot T日[09:15,09:25)事件时刻和来源身份、bid_price_1/ask_price_1、bid_qty_1/ask_qty_1、bid_qty_2/ask_qty_2",
+            "历史同窗快照：只用T−1及以前；原始钟按已核source_time_basis与run_id恢复",
+            "T日09:20后30秒内首个有效参考价格及09:25实际开盘集合竞价成交价，均事件时刻<09:35:00"
+          ],
+          "computed_form": "ts_zscore_own_history",
+          "basis": "research/factor-candidates/families/FAM-AUCTION-REVISION-001.yaml#logic.observation；computed_forms；computed_forms_note；第12轮PLAN F1–F2；第11轮PLAN D2/第3轮审核2.1通用规则"
+        },
+        {
+          "variant_id": "VAR-AUCTION-REVISION-001-04",
+          "family_id": "FAM-AUCTION-REVISION-001",
+          "definition": "T日09:20至09:25之前参考价格路径的单向漂移比例；分子、分母、零价变及是否沿用5秒网格依P06。 开盘集合竞价9:15–9:20接受申报和撤单，9:20–9:25接受申报、不接受撤单，9:25一次撮合，9:25–9:30不接受申报。沪市称集合竞价虚拟参考价格、虚拟匹配量、虚拟未匹配量（沪5.2.1）；深市称集合竞价参考价、匹配量、未匹配量（深5.2.1）。一档同价同量为参考价格和匹配量M，买二量减卖二量为带符号未匹配量U；二档两侧均零表示U=0，不把空值当零。撮合前最后一张快照只称撮合前最后可见状态，不当最终撮合结果。依据沪2.4.2、3.3.1、深2.3.2、3.3.1及两所5.2.1；实际开盘价另按沪4.1.1–4.1.2、3.5.2和深4.2.1–4.2.2、3.4.3。 T日仅用事件时刻严格早于09:35:00的信息；不把数据到达或计算延迟变成提前截短规则。 未定项P06按本报告待定参数表交审核，未赋默认值。",
+          "inputs": [
+            "Doris l2.snapshot T日[09:15,09:25)事件时刻和来源身份、bid_price_1/ask_price_1、bid_qty_1/ask_qty_1、bid_qty_2/ask_qty_2",
+            "历史同窗快照：只用T−1及以前；原始钟按已核source_time_basis与run_id恢复",
+            "T日09:20后30秒内首个有效参考价格及09:25实际开盘集合竞价成交价，均事件时刻<09:35:00"
+          ],
+          "computed_form": "other",
+          "basis": "research/factor-candidates/families/FAM-AUCTION-REVISION-001.yaml#logic.observation；computed_forms；computed_forms_note；第12轮PLAN F1–F2；第11轮PLAN D2/第3轮审核2.1通用规则"
+        },
+        {
+          "variant_id": "VAR-AUCTION-REVISION-001-05",
+          "family_id": "FAM-AUCTION-REVISION-001",
+          "definition": "实际开盘集合竞价成交价相对T日[09:24,09:25)参考价格中心的偏离，中心统计量、方向和分母依P05。 开盘集合竞价9:15–9:20接受申报和撤单，9:20–9:25接受申报、不接受撤单，9:25一次撮合，9:25–9:30不接受申报。沪市称集合竞价虚拟参考价格、虚拟匹配量、虚拟未匹配量（沪5.2.1）；深市称集合竞价参考价、匹配量、未匹配量（深5.2.1）。一档同价同量为参考价格和匹配量M，买二量减卖二量为带符号未匹配量U；二档两侧均零表示U=0，不把空值当零。撮合前最后一张快照只称撮合前最后可见状态，不当最终撮合结果。依据沪2.4.2、3.3.1、深2.3.2、3.3.1及两所5.2.1；实际开盘价另按沪4.1.1–4.1.2、3.5.2和深4.2.1–4.2.2、3.4.3。 T日仅用事件时刻严格早于09:35:00的信息；不把数据到达或计算延迟变成提前截短规则。 未定项P05按本报告待定参数表交审核，未赋默认值。",
+          "inputs": [
+            "Doris l2.snapshot T日[09:15,09:25)事件时刻和来源身份、bid_price_1/ask_price_1、bid_qty_1/ask_qty_1、bid_qty_2/ask_qty_2",
+            "历史同窗快照：只用T−1及以前；原始钟按已核source_time_basis与run_id恢复",
+            "T日09:20后30秒内首个有效参考价格及09:25实际开盘集合竞价成交价，均事件时刻<09:35:00"
+          ],
+          "computed_form": "other",
+          "basis": "research/factor-candidates/families/FAM-AUCTION-REVISION-001.yaml#logic.observation；computed_forms；computed_forms_note；第12轮PLAN F1–F2；第11轮PLAN D2/第3轮审核2.1通用规则"
+        }
+      ],
+      "variant_readiness": {
+        "VAR-AUCTION-REVISION-001-01": {
+          "name": "竞价后段修正bp",
+          "status": "to_check",
+          "parameter_ids": [],
+          "required_data": [
+            "Doris l2.snapshot T日[09:15,09:25)事件时刻和来源身份、bid_price_1/ask_price_1、bid_qty_1/ask_qty_1、bid_qty_2/ask_qty_2",
+            "历史同窗快照：只用T−1及以前；原始钟按已核source_time_basis与run_id恢复",
+            "T日09:20后30秒内首个有效参考价格及09:25实际开盘集合竞价成交价，均事件时刻<09:35:00"
+          ],
+          "coverage": "所需字段及交易阶段的2024-01-02至2026-10-30逐日签收缺失；已有存在性/样本证据不能代替全期签收。",
+          "evidence_refs": [
+            "data_readiness.opening_auction",
+            "data_readiness.reference_manifest",
+            "server_snapshot_evidence"
+          ]
+        },
+        "VAR-AUCTION-REVISION-001-02": {
+          "name": "竞价后段修正行业相对",
+          "status": "to_check",
+          "parameter_ids": [],
+          "required_data": [
+            "Doris l2.snapshot T日[09:15,09:25)事件时刻和来源身份、bid_price_1/ask_price_1、bid_qty_1/ask_qty_1、bid_qty_2/ask_qty_2",
+            "历史同窗快照：只用T−1及以前；原始钟按已核source_time_basis与run_id恢复",
+            "T日09:20后30秒内首个有效参考价格及09:25实际开盘集合竞价成交价，均事件时刻<09:35:00",
+            "严格滞后的月末申万一级映射"
+          ],
+          "coverage": "所需字段及交易阶段的2024-01-02至2026-10-30逐日签收缺失；已有存在性/样本证据不能代替全期签收。",
+          "evidence_refs": [
+            "data_readiness.opening_auction",
+            "data_readiness.reference_manifest",
+            "server_snapshot_evidence"
+          ]
+        },
+        "VAR-AUCTION-REVISION-001-03": {
+          "name": "竞价后段修正自身历史标准化",
+          "status": "to_check",
+          "parameter_ids": [],
+          "required_data": [
+            "Doris l2.snapshot T日[09:15,09:25)事件时刻和来源身份、bid_price_1/ask_price_1、bid_qty_1/ask_qty_1、bid_qty_2/ask_qty_2",
+            "历史同窗快照：只用T−1及以前；原始钟按已核source_time_basis与run_id恢复",
+            "T日09:20后30秒内首个有效参考价格及09:25实际开盘集合竞价成交价，均事件时刻<09:35:00"
+          ],
+          "coverage": "所需字段及交易阶段的2024-01-02至2026-10-30逐日签收缺失；已有存在性/样本证据不能代替全期签收。",
+          "evidence_refs": [
+            "data_readiness.opening_auction",
+            "data_readiness.reference_manifest",
+            "server_snapshot_evidence"
+          ]
+        },
+        "VAR-AUCTION-REVISION-001-04": {
+          "name": "单向漂移比例",
+          "status": "to_check",
+          "parameter_ids": [
+            "P06"
+          ],
+          "required_data": [
+            "Doris l2.snapshot T日[09:15,09:25)事件时刻和来源身份、bid_price_1/ask_price_1、bid_qty_1/ask_qty_1、bid_qty_2/ask_qty_2",
+            "历史同窗快照：只用T−1及以前；原始钟按已核source_time_basis与run_id恢复",
+            "T日09:20后30秒内首个有效参考价格及09:25实际开盘集合竞价成交价，均事件时刻<09:35:00"
+          ],
+          "coverage": "所需字段及交易阶段的2024-01-02至2026-10-30逐日签收缺失；已有存在性/样本证据不能代替全期签收。",
+          "evidence_refs": [
+            "data_readiness.opening_auction",
+            "data_readiness.reference_manifest",
+            "server_snapshot_evidence"
+          ]
+        },
+        "VAR-AUCTION-REVISION-001-05": {
+          "name": "最终价相对09:24–09:25中心偏离",
+          "status": "to_check",
+          "parameter_ids": [
+            "P05"
+          ],
+          "required_data": [
+            "Doris l2.snapshot T日[09:15,09:25)事件时刻和来源身份、bid_price_1/ask_price_1、bid_qty_1/ask_qty_1、bid_qty_2/ask_qty_2",
+            "历史同窗快照：只用T−1及以前；原始钟按已核source_time_basis与run_id恢复",
+            "T日09:20后30秒内首个有效参考价格及09:25实际开盘集合竞价成交价，均事件时刻<09:35:00"
+          ],
+          "coverage": "所需字段及交易阶段的2024-01-02至2026-10-30逐日签收缺失；已有存在性/样本证据不能代替全期签收。",
+          "evidence_refs": [
+            "data_readiness.opening_auction",
+            "data_readiness.reference_manifest",
+            "server_snapshot_evidence"
+          ]
+        }
+      },
+      "categorical_variables": [],
+      "rules": [
+        "沪2.4.2、3.3.1、5.2.1、3.5.2、4.1.1–4.1.2",
+        "深2.3.2、3.3.1、5.2.1、3.4.3、4.2.1–4.2.2"
+      ],
+      "requirements": [
+        "Doris l2.snapshot T日[09:15,09:25)事件时刻和来源身份、bid_price_1/ask_price_1、bid_qty_1/ask_qty_1、bid_qty_2/ask_qty_2",
+        "历史同窗快照：只用T−1及以前；原始钟按已核source_time_basis与run_id恢复",
+        "T日09:20后30秒内首个有效参考价格及09:25实际开盘集合竞价成交价，均事件时刻<09:35:00"
+      ],
+      "registration_status": "draft_for_review",
+      "counts": {
+        "total": 5,
+        "market": 0,
+        "categorical": 0
+      }
+    },
+    {
+      "family_id": "FAM-ETF-PRESSURE-001",
+      "scope": "stock",
+      "source_file": "research/factor-candidates/families/FAM-ETF-PRESSURE-001.yaml",
+      "source_sha256": "757df73f18e6e75fde1467045a078a0334e2d6664b2fa599c4023f016a304b3c",
+      "source_observation": "报告a：\n对每只可核历史成分的境内A股ETF，在[09:30,09:35)把主动买入成交金额减主动卖出成交金额，逐成交只计一次。对股票i，将各ETF差额乘i在该ETF中决策前最新公开且已生效的披露权益权重后求和，再除以i过去20个交易日平均成交额。分类不明成交不强分买卖；同时保留可分类成交覆盖率。股票不属于任何被覆盖ETF时记0，成分历史未知时记缺失。 权重只是披露暴露映射，不是当日PCF买入量；只有名单而没有同口径历史权重时缺失。\n\n报告b：\n对目标股所属 ETF，将各 ETF 09:30–09:35 的主动成交压力、订单失衡和算法式拆单方向按“目标股在 ETF 中的权重 × ETF 同时段成交活跃度”加权，得到股票层面的 ETF 隐含篮子方向；再量化它与目标股算法方向的一致程度。 ETF到跟踪指数使用米筐当前映射，仅覆盖2024年以前上市的主要宽基和行业ETF；“主要”的具体名单在第3批计算PLAN冻结。权重采用跟踪指数index_weights；D在M月，只用M-2月末或更早的最新历史权重，不用当前权重回填。（第3轮审核修改，用户2026-10-31确认）",
+      "source_computed_forms": [
+        "raw",
+        "ratio_to_adv",
+        "cs_rank",
+        "industry_relative",
+        "ts_zscore_own_history",
+        "other"
+      ],
+      "variants": [
+        {
+          "variant_id": "VAR-ETF-PRESSURE-001-01",
+          "family_id": "FAM-ETF-PRESSURE-001",
+          "definition": "对各ETF在T日[09:30,09:35)的主动买入成交金额减主动卖出金额，逐成交只计一次，按个股在跟踪指数滞后权重加权求和，再除个股截至T−1的20日平均成交额、至少15有效日；分类不明成交不强分且保留覆盖率，P07决定分类与覆盖门。股票确定不属于任何覆盖ETF时为0，成分历史未知时缺失；指数权重只映射披露暴露，不是已确认股票母单或当日PCF量。 ETF到跟踪指数用米筐当前映射，仅限2024年以前上市的主要宽基和行业ETF；名单本轮只提案。D在M月，跟踪指数index_weights只用M−2月末或更早的最新一条，不用当前权重回填，不把指数权重当申赎清单。 股票连续竞价时段按沪2.4.2、3.3.1、深2.3.2、3.3.1；BBO与五档行情按两所5.2.2。研究中的[09:30:00,09:35:00)是连续竞价的一段，不另起交易阶段名称。 T日仅用事件时刻严格早于09:35:00的信息；不把数据到达或计算延迟变成提前截短规则。 未定项P07按本报告待定参数表交审核，未赋默认值。",
+          "inputs": [
+            "米筐当前ETF→指数映射；仅2024年前上市候选ETF，名单待审核",
+            "跟踪指数index_weights历史权重：M−2月末或更早的最新一条；需有效日期和可恢复快照",
+            "ETF和成分股票T日事件时刻<09:35:00的行情；现有股票/指数1m封存不等于ETF L2就绪",
+            "Doris ETF l2.trade [09:30,09:35)逐成交身份、价格、数量及当时可见方向/报价；T−1以前20/15股票ADV"
+          ],
+          "computed_form": "raw",
+          "basis": "research/factor-candidates/families/FAM-ETF-PRESSURE-001.yaml#logic.observation；computed_forms；computed_forms_note；第12轮PLAN F1–F2；第11轮PLAN D2/第3轮审核2.1通用规则"
+        },
+        {
+          "variant_id": "VAR-ETF-PRESSURE-001-02",
+          "family_id": "FAM-ETF-PRESSURE-001",
+          "definition": "对各ETF在T日[09:30,09:35)的主动买入成交金额减主动卖出金额，逐成交只计一次，按个股在跟踪指数滞后权重加权求和，再除个股截至T−1的20日平均成交额、至少15有效日；分类不明成交不强分且保留覆盖率，P07决定分类与覆盖门。股票确定不属于任何覆盖ETF时为0，成分历史未知时缺失；指数权重只映射披露暴露，不是已确认股票母单或当日PCF量。 再算主量行业相对。 ETF到跟踪指数用米筐当前映射，仅限2024年以前上市的主要宽基和行业ETF；名单本轮只提案。D在M月，跟踪指数index_weights只用M−2月末或更早的最新一条，不用当前权重回填，不把指数权重当申赎清单。 股票连续竞价时段按沪2.4.2、3.3.1、深2.3.2、3.3.1；BBO与五档行情按两所5.2.2。研究中的[09:30:00,09:35:00)是连续竞价的一段，不另起交易阶段名称。 行业用快照日期早于D−1的最近月末申万一级映射；行业相对减去剔除本股后至少5个其他有效成员的中位数；industry层不做industry_relative。 T日仅用事件时刻严格早于09:35:00的信息；不把数据到达或计算延迟变成提前截短规则。 未定项P07按本报告待定参数表交审核，未赋默认值。",
+          "inputs": [
+            "米筐当前ETF→指数映射；仅2024年前上市候选ETF，名单待审核",
+            "跟踪指数index_weights历史权重：M−2月末或更早的最新一条；需有效日期和可恢复快照",
+            "ETF和成分股票T日事件时刻<09:35:00的行情；现有股票/指数1m封存不等于ETF L2就绪",
+            "Doris ETF l2.trade [09:30,09:35)逐成交身份、价格、数量及当时可见方向/报价；T−1以前20/15股票ADV",
+            "严格滞后的月末申万一级映射"
+          ],
+          "computed_form": "industry_relative",
+          "basis": "research/factor-candidates/families/FAM-ETF-PRESSURE-001.yaml#logic.observation；computed_forms；computed_forms_note；第12轮PLAN F1–F2；第11轮PLAN D2/第3轮审核2.1通用规则"
+        },
+        {
+          "variant_id": "VAR-ETF-PRESSURE-001-03",
+          "family_id": "FAM-ETF-PRESSURE-001",
+          "definition": "对各ETF在T日[09:30,09:35)的主动买入成交金额减主动卖出金额，逐成交只计一次，按个股在跟踪指数滞后权重加权求和，再除个股截至T−1的20日平均成交额、至少15有效日；分类不明成交不强分且保留覆盖率，P07决定分类与覆盖门。股票确定不属于任何覆盖ETF时为0，成分历史未知时缺失；指数权重只映射披露暴露，不是已确认股票母单或当日PCF量。 再按同口径历史标准化，不对有符号压力取对数。 ETF到跟踪指数用米筐当前映射，仅限2024年以前上市的主要宽基和行业ETF；名单本轮只提案。D在M月，跟踪指数index_weights只用M−2月末或更早的最新一条，不用当前权重回填，不把指数权重当申赎清单。 股票连续竞价时段按沪2.4.2、3.3.1、深2.3.2、3.3.1；BBO与五档行情按两所5.2.2。研究中的[09:30:00,09:35:00)是连续竞价的一段，不另起交易阶段名称。 自身历史标准化对当前主量，使用此前60个同口径观测、至少40个有效值和样本标准差；标准差为零则缺失。有符号量和比例不取对数；正的金额、深度等规模量先取自然对数。 T日仅用事件时刻严格早于09:35:00的信息；不把数据到达或计算延迟变成提前截短规则。 未定项P07按本报告待定参数表交审核，未赋默认值。",
+          "inputs": [
+            "米筐当前ETF→指数映射；仅2024年前上市候选ETF，名单待审核",
+            "跟踪指数index_weights历史权重：M−2月末或更早的最新一条；需有效日期和可恢复快照",
+            "ETF和成分股票T日事件时刻<09:35:00的行情；现有股票/指数1m封存不等于ETF L2就绪",
+            "Doris ETF l2.trade [09:30,09:35)逐成交身份、价格、数量及当时可见方向/报价；T−1以前20/15股票ADV"
+          ],
+          "computed_form": "ts_zscore_own_history",
+          "basis": "research/factor-candidates/families/FAM-ETF-PRESSURE-001.yaml#logic.observation；computed_forms；computed_forms_note；第12轮PLAN F1–F2；第11轮PLAN D2/第3轮审核2.1通用规则"
+        },
+        {
+          "variant_id": "VAR-ETF-PRESSURE-001-04",
+          "family_id": "FAM-ETF-PRESSURE-001",
+          "definition": "族报告b明确的ETF订单失衡，按个股在ETF中的滞后权重×ETF同窗成交活跃度加权映射；订单失衡、活跃度和跨ETF归一方案依P08。 ETF到跟踪指数用米筐当前映射，仅限2024年以前上市的主要宽基和行业ETF；名单本轮只提案。D在M月，跟踪指数index_weights只用M−2月末或更早的最新一条，不用当前权重回填，不把指数权重当申赎清单。 股票连续竞价时段按沪2.4.2、3.3.1、深2.3.2、3.3.1；BBO与五档行情按两所5.2.2。研究中的[09:30:00,09:35:00)是连续竞价的一段，不另起交易阶段名称。 T日仅用事件时刻严格早于09:35:00的信息；不把数据到达或计算延迟变成提前截短规则。 未定项P08按本报告待定参数表交审核，未赋默认值。",
+          "inputs": [
+            "米筐当前ETF→指数映射；仅2024年前上市候选ETF，名单待审核",
+            "跟踪指数index_weights历史权重：M−2月末或更早的最新一条；需有效日期和可恢复快照",
+            "ETF和成分股票T日事件时刻<09:35:00的行情；现有股票/指数1m封存不等于ETF L2就绪",
+            "Doris ETF l2.trade [09:30,09:35)逐成交身份、价格、数量及当时可见方向/报价；T−1以前20/15股票ADV",
+            "ETF同窗逐笔委托、撤单、成交及必要盘口；不可由股票分钟线替代"
+          ],
+          "computed_form": "other",
+          "basis": "research/factor-candidates/families/FAM-ETF-PRESSURE-001.yaml#logic.observation；computed_forms；computed_forms_note；第12轮PLAN F1–F2；第11轮PLAN D2/第3轮审核2.1通用规则"
+        },
+        {
+          "variant_id": "VAR-ETF-PRESSURE-001-05",
+          "family_id": "FAM-ETF-PRESSURE-001",
+          "definition": "族报告b明确的ETF算法式拆单方向，按个股在ETF中的滞后权重×ETF同窗活跃度映射；ETF识别量及成熟截止依P09，活动度依P08，不把快照直接认作算法母单。 ETF到跟踪指数用米筐当前映射，仅限2024年以前上市的主要宽基和行业ETF；名单本轮只提案。D在M月，跟踪指数index_weights只用M−2月末或更早的最新一条，不用当前权重回填，不把指数权重当申赎清单。 股票连续竞价时段按沪2.4.2、3.3.1、深2.3.2、3.3.1；BBO与五档行情按两所5.2.2。研究中的[09:30:00,09:35:00)是连续竞价的一段，不另起交易阶段名称。 T日仅用事件时刻严格早于09:35:00的信息；不把数据到达或计算延迟变成提前截短规则。 未定项P08,P09按本报告待定参数表交审核，未赋默认值。",
+          "inputs": [
+            "米筐当前ETF→指数映射；仅2024年前上市候选ETF，名单待审核",
+            "跟踪指数index_weights历史权重：M−2月末或更早的最新一条；需有效日期和可恢复快照",
+            "ETF和成分股票T日事件时刻<09:35:00的行情；现有股票/指数1m封存不等于ETF L2就绪",
+            "Doris ETF l2.trade [09:30,09:35)逐成交身份、价格、数量及当时可见方向/报价；T−1以前20/15股票ADV",
+            "ETF [09:30,09:35)订单级算法归因工件；尚无签收"
+          ],
+          "computed_form": "other",
+          "basis": "research/factor-candidates/families/FAM-ETF-PRESSURE-001.yaml#logic.observation；computed_forms；computed_forms_note；第12轮PLAN F1–F2；第11轮PLAN D2/第3轮审核2.1通用规则"
+        },
+        {
+          "variant_id": "VAR-ETF-PRESSURE-001-06",
+          "family_id": "FAM-ETF-PRESSURE-001",
+          "definition": "族报告b明确的ETF隐含篮子方向与目标股算法方向的一致程度；篮子组成、两边方向取值和一致程度映射依P09，活动度依P08。不预先指定相关系数或方向乘积。 ETF到跟踪指数用米筐当前映射，仅限2024年以前上市的主要宽基和行业ETF；名单本轮只提案。D在M月，跟踪指数index_weights只用M−2月末或更早的最新一条，不用当前权重回填，不把指数权重当申赎清单。 股票连续竞价时段按沪2.4.2、3.3.1、深2.3.2、3.3.1；BBO与五档行情按两所5.2.2。研究中的[09:30:00,09:35:00)是连续竞价的一段，不另起交易阶段名称。 T日仅用事件时刻严格早于09:35:00的信息；不把数据到达或计算延迟变成提前截短规则。 未定项P07,P08,P09按本报告待定参数表交审核，未赋默认值。",
+          "inputs": [
+            "米筐当前ETF→指数映射；仅2024年前上市候选ETF，名单待审核",
+            "跟踪指数index_weights历史权重：M−2月末或更早的最新一条；需有效日期和可恢复快照",
+            "ETF和成分股票T日事件时刻<09:35:00的行情；现有股票/指数1m封存不等于ETF L2就绪",
+            "Doris ETF l2.trade [09:30,09:35)逐成交身份、价格、数量及当时可见方向/报价；T−1以前20/15股票ADV",
+            "目标股T日[09:30,09:35)算法方向及其现有列/成熟合同；本轮不猜列名"
+          ],
+          "computed_form": "other",
+          "basis": "research/factor-candidates/families/FAM-ETF-PRESSURE-001.yaml#logic.observation；computed_forms；computed_forms_note；第12轮PLAN F1–F2；第11轮PLAN D2/第3轮审核2.1通用规则"
+        }
+      ],
+      "variant_readiness": {
+        "VAR-ETF-PRESSURE-001-01": {
+          "name": "主动成交映射压力/ADV",
+          "status": "to_check",
+          "parameter_ids": [
+            "P07"
+          ],
+          "required_data": [
+            "米筐当前ETF→指数映射；仅2024年前上市候选ETF，名单待审核",
+            "跟踪指数index_weights历史权重：M−2月末或更早的最新一条；需有效日期和可恢复快照",
+            "ETF和成分股票T日事件时刻<09:35:00的行情；现有股票/指数1m封存不等于ETF L2就绪",
+            "Doris ETF l2.trade [09:30,09:35)逐成交身份、价格、数量及当时可见方向/报价；T−1以前20/15股票ADV"
+          ],
+          "coverage": "所需字段及交易阶段的2024-01-02至2026-10-30逐日签收缺失；已有存在性/样本证据不能代替全期签收。 本轮4个ETF日路径均0行，不能签收ETF L2。",
+          "evidence_refs": [
+            "data_readiness.etf_l2",
+            "data_readiness.index_weights",
+            "server_snapshot_evidence"
+          ]
+        },
+        "VAR-ETF-PRESSURE-001-02": {
+          "name": "映射压力行业相对",
+          "status": "to_check",
+          "parameter_ids": [
+            "P07"
+          ],
+          "required_data": [
+            "米筐当前ETF→指数映射；仅2024年前上市候选ETF，名单待审核",
+            "跟踪指数index_weights历史权重：M−2月末或更早的最新一条；需有效日期和可恢复快照",
+            "ETF和成分股票T日事件时刻<09:35:00的行情；现有股票/指数1m封存不等于ETF L2就绪",
+            "Doris ETF l2.trade [09:30,09:35)逐成交身份、价格、数量及当时可见方向/报价；T−1以前20/15股票ADV",
+            "严格滞后的月末申万一级映射"
+          ],
+          "coverage": "所需字段及交易阶段的2024-01-02至2026-10-30逐日签收缺失；已有存在性/样本证据不能代替全期签收。 本轮4个ETF日路径均0行，不能签收ETF L2。",
+          "evidence_refs": [
+            "data_readiness.etf_l2",
+            "data_readiness.index_weights",
+            "server_snapshot_evidence"
+          ]
+        },
+        "VAR-ETF-PRESSURE-001-03": {
+          "name": "映射压力自身历史标准化",
+          "status": "to_check",
+          "parameter_ids": [
+            "P07"
+          ],
+          "required_data": [
+            "米筐当前ETF→指数映射；仅2024年前上市候选ETF，名单待审核",
+            "跟踪指数index_weights历史权重：M−2月末或更早的最新一条；需有效日期和可恢复快照",
+            "ETF和成分股票T日事件时刻<09:35:00的行情；现有股票/指数1m封存不等于ETF L2就绪",
+            "Doris ETF l2.trade [09:30,09:35)逐成交身份、价格、数量及当时可见方向/报价；T−1以前20/15股票ADV"
+          ],
+          "coverage": "所需字段及交易阶段的2024-01-02至2026-10-30逐日签收缺失；已有存在性/样本证据不能代替全期签收。 本轮4个ETF日路径均0行，不能签收ETF L2。",
+          "evidence_refs": [
+            "data_readiness.etf_l2",
+            "data_readiness.index_weights",
+            "server_snapshot_evidence"
+          ]
+        },
+        "VAR-ETF-PRESSURE-001-04": {
+          "name": "ETF订单失衡映射方向",
+          "status": "to_check",
+          "parameter_ids": [
+            "P08"
+          ],
+          "required_data": [
+            "米筐当前ETF→指数映射；仅2024年前上市候选ETF，名单待审核",
+            "跟踪指数index_weights历史权重：M−2月末或更早的最新一条；需有效日期和可恢复快照",
+            "ETF和成分股票T日事件时刻<09:35:00的行情；现有股票/指数1m封存不等于ETF L2就绪",
+            "Doris ETF l2.trade [09:30,09:35)逐成交身份、价格、数量及当时可见方向/报价；T−1以前20/15股票ADV",
+            "ETF同窗逐笔委托、撤单、成交及必要盘口；不可由股票分钟线替代"
+          ],
+          "coverage": "所需字段及交易阶段的2024-01-02至2026-10-30逐日签收缺失；已有存在性/样本证据不能代替全期签收。 委托/撤单或订单级算法归因未签收，不能作为纯快照C2形式交付；如需回放须另批授权。 本轮4个ETF日路径均0行，不能签收ETF L2。",
+          "evidence_refs": [
+            "data_readiness.etf_l2",
+            "data_readiness.index_weights",
+            "server_snapshot_evidence"
+          ]
+        },
+        "VAR-ETF-PRESSURE-001-05": {
+          "name": "ETF算法式拆单映射方向",
+          "status": "to_check",
+          "parameter_ids": [
+            "P08",
+            "P09"
+          ],
+          "required_data": [
+            "米筐当前ETF→指数映射；仅2024年前上市候选ETF，名单待审核",
+            "跟踪指数index_weights历史权重：M−2月末或更早的最新一条；需有效日期和可恢复快照",
+            "ETF和成分股票T日事件时刻<09:35:00的行情；现有股票/指数1m封存不等于ETF L2就绪",
+            "Doris ETF l2.trade [09:30,09:35)逐成交身份、价格、数量及当时可见方向/报价；T−1以前20/15股票ADV",
+            "ETF [09:30,09:35)订单级算法归因工件；尚无签收"
+          ],
+          "coverage": "所需字段及交易阶段的2024-01-02至2026-10-30逐日签收缺失；已有存在性/样本证据不能代替全期签收。 委托/撤单或订单级算法归因未签收，不能作为纯快照C2形式交付；如需回放须另批授权。 本轮4个ETF日路径均0行，不能签收ETF L2。",
+          "evidence_refs": [
+            "data_readiness.etf_l2",
+            "data_readiness.index_weights",
+            "server_snapshot_evidence"
+          ]
+        },
+        "VAR-ETF-PRESSURE-001-06": {
+          "name": "ETF篮子方向与目标股算法方向一致程度",
+          "status": "to_check",
+          "parameter_ids": [
+            "P07",
+            "P08",
+            "P09"
+          ],
+          "required_data": [
+            "米筐当前ETF→指数映射；仅2024年前上市候选ETF，名单待审核",
+            "跟踪指数index_weights历史权重：M−2月末或更早的最新一条；需有效日期和可恢复快照",
+            "ETF和成分股票T日事件时刻<09:35:00的行情；现有股票/指数1m封存不等于ETF L2就绪",
+            "Doris ETF l2.trade [09:30,09:35)逐成交身份、价格、数量及当时可见方向/报价；T−1以前20/15股票ADV",
+            "目标股T日[09:30,09:35)算法方向及其现有列/成熟合同；本轮不猜列名"
+          ],
+          "coverage": "所需字段及交易阶段的2024-01-02至2026-10-30逐日签收缺失；已有存在性/样本证据不能代替全期签收。 委托/撤单或订单级算法归因未签收，不能作为纯快照C2形式交付；如需回放须另批授权。 本轮4个ETF日路径均0行，不能签收ETF L2。",
+          "evidence_refs": [
+            "data_readiness.etf_l2",
+            "data_readiness.index_weights",
+            "server_snapshot_evidence"
+          ]
+        }
+      },
+      "categorical_variables": [],
+      "rules": [
+        "股票连续竞价：沪2.4.2、3.3.1，深2.3.2、3.3.1；即时行情两所5.2.2",
+        "ETF的2023/2026时段差异：摘要第9节沪2.4.2、4.1.3；回转品种见两所3.1.4–3.1.5，不外推全部ETF为T+0"
+      ],
+      "requirements": [
+        "米筐当前ETF→指数映射；仅2024年前上市候选ETF，名单待审核",
+        "跟踪指数index_weights历史权重：M−2月末或更早的最新一条；需有效日期和可恢复快照",
+        "ETF和成分股票T日事件时刻<09:35:00的行情；现有股票/指数1m封存不等于ETF L2就绪",
+        "Doris ETF l2.trade [09:30,09:35)逐成交身份、价格、数量及当时可见方向/报价；T−1以前20/15股票ADV"
+      ],
+      "registration_status": "draft_for_review",
+      "counts": {
+        "total": 6,
+        "market": 0,
+        "categorical": 0
+      }
+    },
+    {
+      "family_id": "FAM-ETF-LEAD-001",
+      "scope": "stock",
+      "source_file": "research/factor-candidates/families/FAM-ETF-LEAD-001.yaml",
+      "source_sha256": "e3f0bc0a9cb6489c3a9192355833c429d6f0d917804e33fc28beed68ce516685",
+      "source_observation": "统一使用有效双边报价中点，以09:31:00前最近已见快照为起点、09:35前最后一个共同可用3秒网格为终点，计算ETF简单收益减可见成分股票简单收益的固定权重加权均值，单位bp。成分使用决策前已公开且已生效的同一种披露权益权重；覆盖比例为两端都有新鲜报价的成分权重之和除完整已知权益权重之和，至少95%，覆盖部分重新归一，不给缺失成分填零收益。每个端点距原始报价更新时间不得超过60秒。对股票固定选其所属、T-1及更早20日开盘五分钟平均成交额最大的ETF；至少15个有效日，并列取代码最小者。成分或权重不明、两端无共同新鲜时刻则缺失。 做前日变化或历史标准化时，固定使用本日所选ETF回看其同口径历史，避免ETF映射切换制造伪变化。 ETF到跟踪指数使用米筐当前映射，仅覆盖2024年以前上市的主要宽基和行业ETF；“主要”的具体名单在第3批计算PLAN冻结。权重采用跟踪指数index_weights；D在M月，只用M-2月末或更早的最新历史权重，不用当前权重回填。（第3轮审核修改，用户2026-10-31确认）",
+      "source_computed_forms": [
+        "raw",
+        "ts_zscore_own_history",
+        "change_vs_prev_day",
+        "other"
+      ],
+      "variants": [
+        {
+          "variant_id": "VAR-ETF-LEAD-001-01",
+          "family_id": "FAM-ETF-LEAD-001",
+          "definition": "统一用有效双边报价中点；起点为09:31:00前最近已见快照，终点为严格早于09:35:00的最后共同可用3秒网格。10000*(ETF简单收益−成分股简单收益按固定滞后指数权重的加权均值)。两端都有新鲜报价的成分权重/完整已知权重至少95%，覆盖部分重新归一，缺失成分不填零；各端点距原始报价更新时间≤60秒。个股选截至T−1过去20交易日开盘五分钟平均成交额最大所属ETF，至少15有效日，并列取代码最小者；未知成分/权重或无共同新鲜端点则缺失。 ETF到跟踪指数用米筐当前映射，仅限2024年以前上市的主要宽基和行业ETF；名单本轮只提案。D在M月，跟踪指数index_weights只用M−2月末或更早的最新一条，不用当前权重回填，不把指数权重当申赎清单。 股票连续竞价时段按沪2.4.2、3.3.1、深2.3.2、3.3.1；BBO与五档行情按两所5.2.2。研究中的[09:30:00,09:35:00)是连续竞价的一段，不另起交易阶段名称。 T日仅用事件时刻严格早于09:35:00的信息；不把数据到达或计算延迟变成提前截短规则。",
+          "inputs": [
+            "米筐当前ETF→指数映射；仅2024年前上市候选ETF，名单待审核",
+            "跟踪指数index_weights历史权重：M−2月末或更早的最新一条；需有效日期和可恢复快照",
+            "ETF和成分股票T日事件时刻<09:35:00的行情；现有股票/指数1m封存不等于ETF L2就绪",
+            "Doris官方快照ETF与成分股票有效双边bid1/ask1及其真实更新时间；T−1以前20日开盘五分钟ETF成交额、至少15有效日"
+          ],
+          "computed_form": "raw",
+          "basis": "research/factor-candidates/families/FAM-ETF-LEAD-001.yaml#logic.observation；computed_forms；computed_forms_note；第12轮PLAN F1–F2；第11轮PLAN D2/第3轮审核2.1通用规则"
+        },
+        {
+          "variant_id": "VAR-ETF-LEAD-001-02",
+          "family_id": "FAM-ETF-LEAD-001",
+          "definition": "统一用有效双边报价中点；起点为09:31:00前最近已见快照，终点为严格早于09:35:00的最后共同可用3秒网格。10000*(ETF简单收益−成分股简单收益按固定滞后指数权重的加权均值)。两端都有新鲜报价的成分权重/完整已知权重至少95%，覆盖部分重新归一，缺失成分不填零；各端点距原始报价更新时间≤60秒。个股选截至T−1过去20交易日开盘五分钟平均成交额最大所属ETF，至少15有效日，并列取代码最小者；未知成分/权重或无共同新鲜端点则缺失。 固定本日选择的ETF回看其同口径历史，不让ETF映射切换产生伪变化。 ETF到跟踪指数用米筐当前映射，仅限2024年以前上市的主要宽基和行业ETF；名单本轮只提案。D在M月，跟踪指数index_weights只用M−2月末或更早的最新一条，不用当前权重回填，不把指数权重当申赎清单。 股票连续竞价时段按沪2.4.2、3.3.1、深2.3.2、3.3.1；BBO与五档行情按两所5.2.2。研究中的[09:30:00,09:35:00)是连续竞价的一段，不另起交易阶段名称。 自身历史标准化对当前主量，使用此前60个同口径观测、至少40个有效值和样本标准差；标准差为零则缺失。有符号量和比例不取对数；正的金额、深度等规模量先取自然对数。 T日仅用事件时刻严格早于09:35:00的信息；不把数据到达或计算延迟变成提前截短规则。",
+          "inputs": [
+            "米筐当前ETF→指数映射；仅2024年前上市候选ETF，名单待审核",
+            "跟踪指数index_weights历史权重：M−2月末或更早的最新一条；需有效日期和可恢复快照",
+            "ETF和成分股票T日事件时刻<09:35:00的行情；现有股票/指数1m封存不等于ETF L2就绪",
+            "Doris官方快照ETF与成分股票有效双边bid1/ask1及其真实更新时间；T−1以前20日开盘五分钟ETF成交额、至少15有效日"
+          ],
+          "computed_form": "ts_zscore_own_history",
+          "basis": "research/factor-candidates/families/FAM-ETF-LEAD-001.yaml#logic.observation；computed_forms；computed_forms_note；第12轮PLAN F1–F2；第11轮PLAN D2/第3轮审核2.1通用规则"
+        },
+        {
+          "variant_id": "VAR-ETF-LEAD-001-03",
+          "family_id": "FAM-ETF-LEAD-001",
+          "definition": "统一用有效双边报价中点；起点为09:31:00前最近已见快照，终点为严格早于09:35:00的最后共同可用3秒网格。10000*(ETF简单收益−成分股简单收益按固定滞后指数权重的加权均值)。两端都有新鲜报价的成分权重/完整已知权重至少95%，覆盖部分重新归一，缺失成分不填零；各端点距原始报价更新时间≤60秒。个股选截至T−1过去20交易日开盘五分钟平均成交额最大所属ETF，至少15有效日，并列取代码最小者；未知成分/权重或无共同新鲜端点则缺失。 固定本日选定ETF计算本日与前一交易日的同口径bp之差，两日任一缺失则缺失；有符号收益差不取对数差。 ETF到跟踪指数用米筐当前映射，仅限2024年以前上市的主要宽基和行业ETF；名单本轮只提案。D在M月，跟踪指数index_weights只用M−2月末或更早的最新一条，不用当前权重回填，不把指数权重当申赎清单。 股票连续竞价时段按沪2.4.2、3.3.1、深2.3.2、3.3.1；BBO与五档行情按两所5.2.2。研究中的[09:30:00,09:35:00)是连续竞价的一段，不另起交易阶段名称。 T日仅用事件时刻严格早于09:35:00的信息；不把数据到达或计算延迟变成提前截短规则。",
+          "inputs": [
+            "米筐当前ETF→指数映射；仅2024年前上市候选ETF，名单待审核",
+            "跟踪指数index_weights历史权重：M−2月末或更早的最新一条；需有效日期和可恢复快照",
+            "ETF和成分股票T日事件时刻<09:35:00的行情；现有股票/指数1m封存不等于ETF L2就绪",
+            "Doris官方快照ETF与成分股票有效双边bid1/ask1及其真实更新时间；T−1以前20日开盘五分钟ETF成交额、至少15有效日"
+          ],
+          "computed_form": "change_vs_prev_day",
+          "basis": "research/factor-candidates/families/FAM-ETF-LEAD-001.yaml#logic.observation；computed_forms；computed_forms_note；第12轮PLAN F1–F2；第11轮PLAN D2/第3轮审核2.1通用规则"
+        }
+      ],
+      "variant_readiness": {
+        "VAR-ETF-LEAD-001-01": {
+          "name": "ETF相对篮子领先bp",
+          "status": "to_check",
+          "parameter_ids": [],
+          "required_data": [
+            "米筐当前ETF→指数映射；仅2024年前上市候选ETF，名单待审核",
+            "跟踪指数index_weights历史权重：M−2月末或更早的最新一条；需有效日期和可恢复快照",
+            "ETF和成分股票T日事件时刻<09:35:00的行情；现有股票/指数1m封存不等于ETF L2就绪",
+            "Doris官方快照ETF与成分股票有效双边bid1/ask1及其真实更新时间；T−1以前20日开盘五分钟ETF成交额、至少15有效日"
+          ],
+          "coverage": "所需字段及交易阶段的2024-01-02至2026-10-30逐日签收缺失；已有存在性/样本证据不能代替全期签收。 本轮4个ETF日路径均0行，不能签收ETF L2。",
+          "evidence_refs": [
+            "data_readiness.etf_l2",
+            "data_readiness.index_weights",
+            "server_snapshot_evidence"
+          ]
+        },
+        "VAR-ETF-LEAD-001-02": {
+          "name": "领先bp自身历史标准化",
+          "status": "to_check",
+          "parameter_ids": [],
+          "required_data": [
+            "米筐当前ETF→指数映射；仅2024年前上市候选ETF，名单待审核",
+            "跟踪指数index_weights历史权重：M−2月末或更早的最新一条；需有效日期和可恢复快照",
+            "ETF和成分股票T日事件时刻<09:35:00的行情；现有股票/指数1m封存不等于ETF L2就绪",
+            "Doris官方快照ETF与成分股票有效双边bid1/ask1及其真实更新时间；T−1以前20日开盘五分钟ETF成交额、至少15有效日"
+          ],
+          "coverage": "所需字段及交易阶段的2024-01-02至2026-10-30逐日签收缺失；已有存在性/样本证据不能代替全期签收。 本轮4个ETF日路径均0行，不能签收ETF L2。",
+          "evidence_refs": [
+            "data_readiness.etf_l2",
+            "data_readiness.index_weights",
+            "server_snapshot_evidence"
+          ]
+        },
+        "VAR-ETF-LEAD-001-03": {
+          "name": "领先bp相对前日变化",
+          "status": "to_check",
+          "parameter_ids": [],
+          "required_data": [
+            "米筐当前ETF→指数映射；仅2024年前上市候选ETF，名单待审核",
+            "跟踪指数index_weights历史权重：M−2月末或更早的最新一条；需有效日期和可恢复快照",
+            "ETF和成分股票T日事件时刻<09:35:00的行情；现有股票/指数1m封存不等于ETF L2就绪",
+            "Doris官方快照ETF与成分股票有效双边bid1/ask1及其真实更新时间；T−1以前20日开盘五分钟ETF成交额、至少15有效日"
+          ],
+          "coverage": "所需字段及交易阶段的2024-01-02至2026-10-30逐日签收缺失；已有存在性/样本证据不能代替全期签收。 本轮4个ETF日路径均0行，不能签收ETF L2。",
+          "evidence_refs": [
+            "data_readiness.etf_l2",
+            "data_readiness.index_weights",
+            "server_snapshot_evidence"
+          ]
+        }
+      },
+      "categorical_variables": [],
+      "rules": [
+        "股票连续竞价：沪2.4.2、3.3.1，深2.3.2、3.3.1；即时行情两所5.2.2",
+        "ETF的2023/2026时段差异：摘要第9节沪2.4.2、4.1.3；回转品种见两所3.1.4–3.1.5，不外推全部ETF为T+0"
+      ],
+      "requirements": [
+        "米筐当前ETF→指数映射；仅2024年前上市候选ETF，名单待审核",
+        "跟踪指数index_weights历史权重：M−2月末或更早的最新一条；需有效日期和可恢复快照",
+        "ETF和成分股票T日事件时刻<09:35:00的行情；现有股票/指数1m封存不等于ETF L2就绪",
+        "Doris官方快照ETF与成分股票有效双边bid1/ask1及其真实更新时间；T−1以前20日开盘五分钟ETF成交额、至少15有效日"
+      ],
+      "registration_status": "draft_for_review",
+      "counts": {
+        "total": 3,
+        "market": 0,
+        "categorical": 0
+      }
+    },
+    {
+      "family_id": "FAM-BREADTH-CONSTRAINT-001",
+      "scope": "market",
+      "source_file": "research/factor-candidates/families/FAM-BREADTH-CONSTRAINT-001.yaml",
+      "source_sha256": "4ff7302a46d15b6af86a0d7d65ca1f5136e3c623c329ca0162bf0b49b293d224",
+      "source_observation": "对T−1已确定的沪深A股名单，在09:34:00至09:35:00之前的固定3秒网格， 计算“有效卖一价等于当日真实跌停价、卖一量为正、买侧无可成交报价”的股票数， 除以同一网格行情有效且当日存在价格下限的可交易股票数，再对网格取均值。 停牌、无涨跌幅限制、行情缺失不能记为未跌停；必须能区分真实空买侧与缺报。 同时保存有效股票数和网格覆盖率，覆盖不足时主量缺失。 （P1a 审核修改，用户 2026-11-02 确认）",
+      "source_computed_forms": [
+        "raw",
+        "ts_zscore_own_history",
+        "vs_prior_window",
+        "other",
+        "change_vs_prev_day"
+      ],
+      "variants": [
+        {
+          "variant_id": "VAR-BREADTH-CONSTRAINT-001-01",
+          "family_id": "FAM-BREADTH-CONSTRAINT-001",
+          "definition": "对T−1已确定沪深A股池，在T日[09:34:00,09:35:00)固定3秒网格，计算卖一价=当日真实跌停价、卖一量>0且买侧无可成交报价的股票数/同网格行情有效且存在价格下限的可交易股票数，再取网格均值。真实空买侧须能和缺报区分；停牌、无价格下限、缺报不记未跌停；有效覆盖不足90%则缺失，保存有效股票数和网格覆盖率。 连续竞价使用固定3秒网格，最多前填两个正常发布间隔；市场/行业聚合有效覆盖至少90%，停牌、封板、无涨跌幅限制及缺报按本量的有效集分别处理，缺报不当正常行情。 股票连续竞价时段按沪2.4.2、3.3.1、深2.3.2、3.3.1；BBO与五档行情按两所5.2.2。研究中的[09:30:00,09:35:00)是连续竞价的一段，不另起交易阶段名称。 T日仅用事件时刻严格早于09:35:00的信息；不把数据到达或计算延迟变成提前截短规则。",
+          "inputs": [
+            "Doris l2.snapshot股票[09:30,09:35)事件时刻、来源身份、有效双边/空侧状态及一至五档价量；历史同窗止于T−1",
+            "T−1确定的沪深A股池；T日09:35前已知交易状态、板块及真实涨跌幅限制价格；不以T日全天成交量推定当时状态"
+          ],
+          "computed_form": "raw",
+          "basis": "research/factor-candidates/families/FAM-BREADTH-CONSTRAINT-001.yaml#logic.observation；computed_forms；computed_forms_note；第12轮PLAN F1–F2；第11轮PLAN D2/第3轮审核2.1通用规则"
+        },
+        {
+          "variant_id": "VAR-BREADTH-CONSTRAINT-001-02",
+          "family_id": "FAM-BREADTH-CONSTRAINT-001",
+          "definition": "对T−1已确定沪深A股池，在T日[09:34:00,09:35:00)固定3秒网格，计算卖一价=当日真实跌停价、卖一量>0且买侧无可成交报价的股票数/同网格行情有效且存在价格下限的可交易股票数，再取网格均值。真实空买侧须能和缺报区分；停牌、无价格下限、缺报不记未跌停；有效覆盖不足90%则缺失，保存有效股票数和网格覆盖率。 对比例作自身历史标准化；市场层每天全沪深A股同值，不作截面标准化。 连续竞价使用固定3秒网格，最多前填两个正常发布间隔；市场/行业聚合有效覆盖至少90%，停牌、封板、无涨跌幅限制及缺报按本量的有效集分别处理，缺报不当正常行情。 股票连续竞价时段按沪2.4.2、3.3.1、深2.3.2、3.3.1；BBO与五档行情按两所5.2.2。研究中的[09:30:00,09:35:00)是连续竞价的一段，不另起交易阶段名称。 自身历史标准化对当前主量，使用此前60个同口径观测、至少40个有效值和样本标准差；标准差为零则缺失。有符号量和比例不取对数；正的金额、深度等规模量先取自然对数。 T日仅用事件时刻严格早于09:35:00的信息；不把数据到达或计算延迟变成提前截短规则。",
+          "inputs": [
+            "Doris l2.snapshot股票[09:30,09:35)事件时刻、来源身份、有效双边/空侧状态及一至五档价量；历史同窗止于T−1",
+            "T−1确定的沪深A股池；T日09:35前已知交易状态、板块及真实涨跌幅限制价格；不以T日全天成交量推定当时状态"
+          ],
+          "computed_form": "ts_zscore_own_history",
+          "basis": "research/factor-candidates/families/FAM-BREADTH-CONSTRAINT-001.yaml#logic.observation；computed_forms；computed_forms_note；第12轮PLAN F1–F2；第11轮PLAN D2/第3轮审核2.1通用规则"
+        },
+        {
+          "variant_id": "VAR-BREADTH-CONSTRAINT-001-03",
+          "family_id": "FAM-BREADTH-CONSTRAINT-001",
+          "definition": "报告b明确列出的上涨边界触板统计，使用当日真实限制价格和09:35前信息；触板事件定义、窗口和有效集依P10；不与报告a跌停阻塞主量相加相减。 连续竞价使用固定3秒网格，最多前填两个正常发布间隔；市场/行业聚合有效覆盖至少90%，停牌、封板、无涨跌幅限制及缺报按本量的有效集分别处理，缺报不当正常行情。 股票连续竞价时段按沪2.4.2、3.3.1、深2.3.2、3.3.1；BBO与五档行情按两所5.2.2。研究中的[09:30:00,09:35:00)是连续竞价的一段，不另起交易阶段名称。 T日仅用事件时刻严格早于09:35:00的信息；不把数据到达或计算延迟变成提前截短规则。 未定项P10按本报告待定参数表交审核，未赋默认值。",
+          "inputs": [
+            "Doris l2.snapshot股票[09:30,09:35)事件时刻、来源身份、有效双边/空侧状态及一至五档价量；历史同窗止于T−1",
+            "T−1确定的沪深A股池；T日09:35前已知交易状态、板块及真实涨跌幅限制价格；不以T日全天成交量推定当时状态"
+          ],
+          "computed_form": "raw",
+          "basis": "research/factor-candidates/families/FAM-BREADTH-CONSTRAINT-001.yaml#logic.observation；computed_forms；computed_forms_note；第12轮PLAN F1–F2；第11轮PLAN D2/第3轮审核2.1通用规则"
+        },
+        {
+          "variant_id": "VAR-BREADTH-CONSTRAINT-001-04",
+          "family_id": "FAM-BREADTH-CONSTRAINT-001",
+          "definition": "报告b明确列出的下跌边界触板统计，使用当日真实限制价格和09:35前信息；触板事件定义、窗口和有效集依P10；不与报告a跌停阻塞主量相加相减。 连续竞价使用固定3秒网格，最多前填两个正常发布间隔；市场/行业聚合有效覆盖至少90%，停牌、封板、无涨跌幅限制及缺报按本量的有效集分别处理，缺报不当正常行情。 股票连续竞价时段按沪2.4.2、3.3.1、深2.3.2、3.3.1；BBO与五档行情按两所5.2.2。研究中的[09:30:00,09:35:00)是连续竞价的一段，不另起交易阶段名称。 T日仅用事件时刻严格早于09:35:00的信息；不把数据到达或计算延迟变成提前截短规则。 未定项P10按本报告待定参数表交审核，未赋默认值。",
+          "inputs": [
+            "Doris l2.snapshot股票[09:30,09:35)事件时刻、来源身份、有效双边/空侧状态及一至五档价量；历史同窗止于T−1",
+            "T−1确定的沪深A股池；T日09:35前已知交易状态、板块及真实涨跌幅限制价格；不以T日全天成交量推定当时状态"
+          ],
+          "computed_form": "raw",
+          "basis": "research/factor-candidates/families/FAM-BREADTH-CONSTRAINT-001.yaml#logic.observation；computed_forms；computed_forms_note；第12轮PLAN F1–F2；第11轮PLAN D2/第3轮审核2.1通用规则"
+        },
+        {
+          "variant_id": "VAR-BREADTH-CONSTRAINT-001-05",
+          "family_id": "FAM-BREADTH-CONSTRAINT-001",
+          "definition": "报告b明确列出的上涨触板率减下跌触板率触板统计，使用当日真实限制价格和09:35前信息；触板事件定义、窗口和有效集依P10；不与报告a跌停阻塞主量相加相减。 连续竞价使用固定3秒网格，最多前填两个正常发布间隔；市场/行业聚合有效覆盖至少90%，停牌、封板、无涨跌幅限制及缺报按本量的有效集分别处理，缺报不当正常行情。 股票连续竞价时段按沪2.4.2、3.3.1、深2.3.2、3.3.1；BBO与五档行情按两所5.2.2。研究中的[09:30:00,09:35:00)是连续竞价的一段，不另起交易阶段名称。 T日仅用事件时刻严格早于09:35:00的信息；不把数据到达或计算延迟变成提前截短规则。 未定项P10按本报告待定参数表交审核，未赋默认值。",
+          "inputs": [
+            "Doris l2.snapshot股票[09:30,09:35)事件时刻、来源身份、有效双边/空侧状态及一至五档价量；历史同窗止于T−1",
+            "T−1确定的沪深A股池；T日09:35前已知交易状态、板块及真实涨跌幅限制价格；不以T日全天成交量推定当时状态"
+          ],
+          "computed_form": "raw",
+          "basis": "research/factor-candidates/families/FAM-BREADTH-CONSTRAINT-001.yaml#logic.observation；computed_forms；computed_forms_note；第12轮PLAN F1–F2；第11轮PLAN D2/第3轮审核2.1通用规则"
+        },
+        {
+          "variant_id": "VAR-BREADTH-CONSTRAINT-001-06",
+          "family_id": "FAM-BREADTH-CONSTRAINT-001",
+          "definition": "报告b明确列出的上涨触板率加下跌触板率触板统计，使用当日真实限制价格和09:35前信息；触板事件定义、窗口和有效集依P10；不与报告a跌停阻塞主量相加相减。 连续竞价使用固定3秒网格，最多前填两个正常发布间隔；市场/行业聚合有效覆盖至少90%，停牌、封板、无涨跌幅限制及缺报按本量的有效集分别处理，缺报不当正常行情。 股票连续竞价时段按沪2.4.2、3.3.1、深2.3.2、3.3.1；BBO与五档行情按两所5.2.2。研究中的[09:30:00,09:35:00)是连续竞价的一段，不另起交易阶段名称。 T日仅用事件时刻严格早于09:35:00的信息；不把数据到达或计算延迟变成提前截短规则。 未定项P10按本报告待定参数表交审核，未赋默认值。",
+          "inputs": [
+            "Doris l2.snapshot股票[09:30,09:35)事件时刻、来源身份、有效双边/空侧状态及一至五档价量；历史同窗止于T−1",
+            "T−1确定的沪深A股池；T日09:35前已知交易状态、板块及真实涨跌幅限制价格；不以T日全天成交量推定当时状态"
+          ],
+          "computed_form": "raw",
+          "basis": "research/factor-candidates/families/FAM-BREADTH-CONSTRAINT-001.yaml#logic.observation；computed_forms；computed_forms_note；第12轮PLAN F1–F2；第11轮PLAN D2/第3轮审核2.1通用规则"
+        },
+        {
+          "variant_id": "VAR-BREADTH-CONSTRAINT-001-07",
+          "family_id": "FAM-BREADTH-CONSTRAINT-001",
+          "definition": "报告a明确的上限阻塞比例，作为约束方向变体单独保留，不继承下限阻塞主量的负方向；对称判据和有效集依P11。 连续竞价使用固定3秒网格，最多前填两个正常发布间隔；市场/行业聚合有效覆盖至少90%，停牌、封板、无涨跌幅限制及缺报按本量的有效集分别处理，缺报不当正常行情。 股票连续竞价时段按沪2.4.2、3.3.1、深2.3.2、3.3.1；BBO与五档行情按两所5.2.2。研究中的[09:30:00,09:35:00)是连续竞价的一段，不另起交易阶段名称。 T日仅用事件时刻严格早于09:35:00的信息；不把数据到达或计算延迟变成提前截短规则。 未定项P11按本报告待定参数表交审核，未赋默认值。",
+          "inputs": [
+            "Doris l2.snapshot股票[09:30,09:35)事件时刻、来源身份、有效双边/空侧状态及一至五档价量；历史同窗止于T−1",
+            "T−1确定的沪深A股池；T日09:35前已知交易状态、板块及真实涨跌幅限制价格；不以T日全天成交量推定当时状态"
+          ],
+          "computed_form": "raw",
+          "basis": "research/factor-candidates/families/FAM-BREADTH-CONSTRAINT-001.yaml#logic.observation；computed_forms；computed_forms_note；第12轮PLAN F1–F2；第11轮PLAN D2/第3轮审核2.1通用规则"
+        },
+        {
+          "variant_id": "VAR-BREADTH-CONSTRAINT-001-08",
+          "family_id": "FAM-BREADTH-CONSTRAINT-001",
+          "definition": "报告a明确的触板但未锁定比例，触板和锁定是两个判据，不能以报价缺失代替空侧；触板依P10，锁定和分母依P11。 连续竞价使用固定3秒网格，最多前填两个正常发布间隔；市场/行业聚合有效覆盖至少90%，停牌、封板、无涨跌幅限制及缺报按本量的有效集分别处理，缺报不当正常行情。 股票连续竞价时段按沪2.4.2、3.3.1、深2.3.2、3.3.1；BBO与五档行情按两所5.2.2。研究中的[09:30:00,09:35:00)是连续竞价的一段，不另起交易阶段名称。 T日仅用事件时刻严格早于09:35:00的信息；不把数据到达或计算延迟变成提前截短规则。 未定项P10,P11按本报告待定参数表交审核，未赋默认值。",
+          "inputs": [
+            "Doris l2.snapshot股票[09:30,09:35)事件时刻、来源身份、有效双边/空侧状态及一至五档价量；历史同窗止于T−1",
+            "T−1确定的沪深A股池；T日09:35前已知交易状态、板块及真实涨跌幅限制价格；不以T日全天成交量推定当时状态"
+          ],
+          "computed_form": "raw",
+          "basis": "research/factor-candidates/families/FAM-BREADTH-CONSTRAINT-001.yaml#logic.observation；computed_forms；computed_forms_note；第12轮PLAN F1–F2；第11轮PLAN D2/第3轮审核2.1通用规则"
+        }
+      ],
+      "variant_readiness": {
+        "VAR-BREADTH-CONSTRAINT-001-01": {
+          "name": "跌停阻塞比例",
+          "status": "to_check",
+          "parameter_ids": [],
+          "required_data": [
+            "Doris l2.snapshot股票[09:30,09:35)事件时刻、来源身份、有效双边/空侧状态及一至五档价量；历史同窗止于T−1",
+            "T−1确定的沪深A股池；T日09:35前已知交易状态、板块及真实涨跌幅限制价格；不以T日全天成交量推定当时状态"
+          ],
+          "coverage": "所需字段及交易阶段的2024-01-02至2026-10-30逐日签收缺失；已有存在性/样本证据不能代替全期签收。",
+          "evidence_refs": [
+            "data_readiness.continuous",
+            "data_readiness.reference_manifest",
+            "server_snapshot_evidence"
+          ]
+        },
+        "VAR-BREADTH-CONSTRAINT-001-02": {
+          "name": "跌停阻塞比例自身历史标准化",
+          "status": "to_check",
+          "parameter_ids": [],
+          "required_data": [
+            "Doris l2.snapshot股票[09:30,09:35)事件时刻、来源身份、有效双边/空侧状态及一至五档价量；历史同窗止于T−1",
+            "T−1确定的沪深A股池；T日09:35前已知交易状态、板块及真实涨跌幅限制价格；不以T日全天成交量推定当时状态"
+          ],
+          "coverage": "所需字段及交易阶段的2024-01-02至2026-10-30逐日签收缺失；已有存在性/样本证据不能代替全期签收。",
+          "evidence_refs": [
+            "data_readiness.continuous",
+            "data_readiness.reference_manifest",
+            "server_snapshot_evidence"
+          ]
+        },
+        "VAR-BREADTH-CONSTRAINT-001-03": {
+          "name": "涨停触板率",
+          "status": "to_check",
+          "parameter_ids": [
+            "P10"
+          ],
+          "required_data": [
+            "Doris l2.snapshot股票[09:30,09:35)事件时刻、来源身份、有效双边/空侧状态及一至五档价量；历史同窗止于T−1",
+            "T−1确定的沪深A股池；T日09:35前已知交易状态、板块及真实涨跌幅限制价格；不以T日全天成交量推定当时状态"
+          ],
+          "coverage": "所需字段及交易阶段的2024-01-02至2026-10-30逐日签收缺失；已有存在性/样本证据不能代替全期签收。",
+          "evidence_refs": [
+            "data_readiness.continuous",
+            "data_readiness.reference_manifest",
+            "server_snapshot_evidence"
+          ]
+        },
+        "VAR-BREADTH-CONSTRAINT-001-04": {
+          "name": "跌停触板率",
+          "status": "to_check",
+          "parameter_ids": [
+            "P10"
+          ],
+          "required_data": [
+            "Doris l2.snapshot股票[09:30,09:35)事件时刻、来源身份、有效双边/空侧状态及一至五档价量；历史同窗止于T−1",
+            "T−1确定的沪深A股池；T日09:35前已知交易状态、板块及真实涨跌幅限制价格；不以T日全天成交量推定当时状态"
+          ],
+          "coverage": "所需字段及交易阶段的2024-01-02至2026-10-30逐日签收缺失；已有存在性/样本证据不能代替全期签收。",
+          "evidence_refs": [
+            "data_readiness.continuous",
+            "data_readiness.reference_manifest",
+            "server_snapshot_evidence"
+          ]
+        },
+        "VAR-BREADTH-CONSTRAINT-001-05": {
+          "name": "涨跌触板率之差",
+          "status": "to_check",
+          "parameter_ids": [
+            "P10"
+          ],
+          "required_data": [
+            "Doris l2.snapshot股票[09:30,09:35)事件时刻、来源身份、有效双边/空侧状态及一至五档价量；历史同窗止于T−1",
+            "T−1确定的沪深A股池；T日09:35前已知交易状态、板块及真实涨跌幅限制价格；不以T日全天成交量推定当时状态"
+          ],
+          "coverage": "所需字段及交易阶段的2024-01-02至2026-10-30逐日签收缺失；已有存在性/样本证据不能代替全期签收。",
+          "evidence_refs": [
+            "data_readiness.continuous",
+            "data_readiness.reference_manifest",
+            "server_snapshot_evidence"
+          ]
+        },
+        "VAR-BREADTH-CONSTRAINT-001-06": {
+          "name": "涨跌触板率合计",
+          "status": "to_check",
+          "parameter_ids": [
+            "P10"
+          ],
+          "required_data": [
+            "Doris l2.snapshot股票[09:30,09:35)事件时刻、来源身份、有效双边/空侧状态及一至五档价量；历史同窗止于T−1",
+            "T−1确定的沪深A股池；T日09:35前已知交易状态、板块及真实涨跌幅限制价格；不以T日全天成交量推定当时状态"
+          ],
+          "coverage": "所需字段及交易阶段的2024-01-02至2026-10-30逐日签收缺失；已有存在性/样本证据不能代替全期签收。",
+          "evidence_refs": [
+            "data_readiness.continuous",
+            "data_readiness.reference_manifest",
+            "server_snapshot_evidence"
+          ]
+        },
+        "VAR-BREADTH-CONSTRAINT-001-07": {
+          "name": "上限阻塞比例",
+          "status": "to_check",
+          "parameter_ids": [
+            "P11"
+          ],
+          "required_data": [
+            "Doris l2.snapshot股票[09:30,09:35)事件时刻、来源身份、有效双边/空侧状态及一至五档价量；历史同窗止于T−1",
+            "T−1确定的沪深A股池；T日09:35前已知交易状态、板块及真实涨跌幅限制价格；不以T日全天成交量推定当时状态"
+          ],
+          "coverage": "所需字段及交易阶段的2024-01-02至2026-10-30逐日签收缺失；已有存在性/样本证据不能代替全期签收。",
+          "evidence_refs": [
+            "data_readiness.continuous",
+            "data_readiness.reference_manifest",
+            "server_snapshot_evidence"
+          ]
+        },
+        "VAR-BREADTH-CONSTRAINT-001-08": {
+          "name": "触板但未锁定比例",
+          "status": "to_check",
+          "parameter_ids": [
+            "P10",
+            "P11"
+          ],
+          "required_data": [
+            "Doris l2.snapshot股票[09:30,09:35)事件时刻、来源身份、有效双边/空侧状态及一至五档价量；历史同窗止于T−1",
+            "T−1确定的沪深A股池；T日09:35前已知交易状态、板块及真实涨跌幅限制价格；不以T日全天成交量推定当时状态"
+          ],
+          "coverage": "所需字段及交易阶段的2024-01-02至2026-10-30逐日签收缺失；已有存在性/样本证据不能代替全期签收。",
+          "evidence_refs": [
+            "data_readiness.continuous",
+            "data_readiness.reference_manifest",
+            "server_snapshot_evidence"
+          ]
+        }
+      },
+      "categorical_variables": [],
+      "rules": [
+        "沪2.4.2、3.3.1、5.2.2，深2.3.2、3.3.1、5.2.2",
+        "实际价格限制：沪3.3.13、3.3.17、4.3.3及科创板2023版6.1.6/2026版6.6；深3.3.14–3.3.15、3.3.19、4.4.3；停牌沪4.2.5–4.2.7、深4.3.5–4.3.6；风险警示及未股改特别安排见摘要第3、9节"
+      ],
+      "requirements": [
+        "Doris l2.snapshot股票[09:30,09:35)事件时刻、来源身份、有效双边/空侧状态及一至五档价量；历史同窗止于T−1",
+        "T−1确定的沪深A股池；T日09:35前已知交易状态、板块及真实涨跌幅限制价格；不以T日全天成交量推定当时状态"
+      ],
+      "registration_status": "draft_for_review",
+      "counts": {
+        "total": 8,
+        "market": 8,
+        "categorical": 0
+      }
+    },
+    {
+      "family_id": "FAM-LIQUIDITY-COMMON-001",
+      "scope": "market",
+      "source_file": "research/factor-candidates/families/FAM-LIQUIDITY-COMMON-001.yaml",
+      "source_sha256": "baeee5cae31c7294a73f6948578a615ff8cfe5b60a652f8c43f8472d95829bc7",
+      "source_observation": "每股在09:30至09:35之前的有效固定3秒快照上，计算双边前五档挂单金额的时间中位数。 与该股截至T−1前20个交易日（至少15个有效日）的相同窗口比较，当日深度低于自身历史10%分位记为供给收缩。 主量为此类股票数除以行情有效、非封板且历史至少15个有效日的股票数。 相对买卖价差高于自身历史90%分位的股票比例可作为同族报价供给测量变体单独保留， 不把价差异常与深度异常手工做AND或相乘，交互由树学习；阈值不按收益调优。 （P1a 审核修改，用户 2026-11-02 确认）",
+      "source_computed_forms": [
+        "raw",
+        "ts_zscore_own_history",
+        "vs_prior_window",
+        "other",
+        "change_vs_prev_day"
+      ],
+      "variants": [
+        {
+          "variant_id": "VAR-LIQUIDITY-COMMON-001-01",
+          "family_id": "FAM-LIQUIDITY-COMMON-001",
+          "definition": "每股T日[09:30,09:35)有效3秒网格的双边前五档挂单金额之和取时间中位数；与截至T−1前20交易日、至少15有效日同窗深度的线性插值10%分位比较，低于阈值记收缩；主量=收缩股票数/行情有效、非封板、历史足够股票数。覆盖至少90%，不与价差异常作AND或乘积。 连续竞价使用固定3秒网格，最多前填两个正常发布间隔；市场/行业聚合有效覆盖至少90%，停牌、封板、无涨跌幅限制及缺报按本量的有效集分别处理，缺报不当正常行情。 股票连续竞价时段按沪2.4.2、3.3.1、深2.3.2、3.3.1；BBO与五档行情按两所5.2.2。研究中的[09:30:00,09:35:00)是连续竞价的一段，不另起交易阶段名称。 T日仅用事件时刻严格早于09:35:00的信息；不把数据到达或计算延迟变成提前截短规则。",
+          "inputs": [
+            "Doris l2.snapshot股票[09:30,09:35)事件时刻、来源身份、有效双边/空侧状态及一至五档价量；历史同窗止于T−1",
+            "T−1确定的沪深A股池；T日09:35前已知交易状态、板块及真实涨跌幅限制价格；不以T日全天成交量推定当时状态"
+          ],
+          "computed_form": "raw",
+          "basis": "research/factor-candidates/families/FAM-LIQUIDITY-COMMON-001.yaml#logic.observation；computed_forms；computed_forms_note；第12轮PLAN F1–F2；第11轮PLAN D2/第3轮审核2.1通用规则"
+        },
+        {
+          "variant_id": "VAR-LIQUIDITY-COMMON-001-02",
+          "family_id": "FAM-LIQUIDITY-COMMON-001",
+          "definition": "每股T日[09:30,09:35)有效3秒网格的双边前五档挂单金额之和取时间中位数；与截至T−1前20交易日、至少15有效日同窗深度的线性插值10%分位比较，低于阈值记收缩；主量=收缩股票数/行情有效、非封板、历史足够股票数。覆盖至少90%，不与价差异常作AND或乘积。 对每日共同值作自身历史标准化；比例不取规模对数，不作截面标准化。 连续竞价使用固定3秒网格，最多前填两个正常发布间隔；市场/行业聚合有效覆盖至少90%，停牌、封板、无涨跌幅限制及缺报按本量的有效集分别处理，缺报不当正常行情。 股票连续竞价时段按沪2.4.2、3.3.1、深2.3.2、3.3.1；BBO与五档行情按两所5.2.2。研究中的[09:30:00,09:35:00)是连续竞价的一段，不另起交易阶段名称。 自身历史标准化对当前主量，使用此前60个同口径观测、至少40个有效值和样本标准差；标准差为零则缺失。有符号量和比例不取对数；正的金额、深度等规模量先取自然对数。 T日仅用事件时刻严格早于09:35:00的信息；不把数据到达或计算延迟变成提前截短规则。",
+          "inputs": [
+            "Doris l2.snapshot股票[09:30,09:35)事件时刻、来源身份、有效双边/空侧状态及一至五档价量；历史同窗止于T−1",
+            "T−1确定的沪深A股池；T日09:35前已知交易状态、板块及真实涨跌幅限制价格；不以T日全天成交量推定当时状态"
+          ],
+          "computed_form": "ts_zscore_own_history",
+          "basis": "research/factor-candidates/families/FAM-LIQUIDITY-COMMON-001.yaml#logic.observation；computed_forms；computed_forms_note；第12轮PLAN F1–F2；第11轮PLAN D2/第3轮审核2.1通用规则"
+        },
+        {
+          "variant_id": "VAR-LIQUIDITY-COMMON-001-03",
+          "family_id": "FAM-LIQUIDITY-COMMON-001",
+          "definition": "T日同窗每股相对买卖价差高于截至T−1前20交易日、至少15有效日自身同窗90%线性分位的股票占有效、非封板、历史足够股票的比例；相对价差分母与日内统计依P12。不与深度异常合成。 连续竞价使用固定3秒网格，最多前填两个正常发布间隔；市场/行业聚合有效覆盖至少90%，停牌、封板、无涨跌幅限制及缺报按本量的有效集分别处理，缺报不当正常行情。 股票连续竞价时段按沪2.4.2、3.3.1、深2.3.2、3.3.1；BBO与五档行情按两所5.2.2。研究中的[09:30:00,09:35:00)是连续竞价的一段，不另起交易阶段名称。 T日仅用事件时刻严格早于09:35:00的信息；不把数据到达或计算延迟变成提前截短规则。 未定项P12按本报告待定参数表交审核，未赋默认值。",
+          "inputs": [
+            "Doris l2.snapshot股票[09:30,09:35)事件时刻、来源身份、有效双边/空侧状态及一至五档价量；历史同窗止于T−1",
+            "T−1确定的沪深A股池；T日09:35前已知交易状态、板块及真实涨跌幅限制价格；不以T日全天成交量推定当时状态"
+          ],
+          "computed_form": "raw",
+          "basis": "research/factor-candidates/families/FAM-LIQUIDITY-COMMON-001.yaml#logic.observation；computed_forms；computed_forms_note；第12轮PLAN F1–F2；第11轮PLAN D2/第3轮审核2.1通用规则"
+        },
+        {
+          "variant_id": "VAR-LIQUIDITY-COMMON-001-04",
+          "family_id": "FAM-LIQUIDITY-COMMON-001",
+          "definition": "报告b明确的各股相对价差比的截面中位数；先各股相对自身截至T−1的20/15同窗历史，再在全沪深A股有效集取中位数，不平均名义原始价差。比值历史基准和日内统计依P12。 连续竞价使用固定3秒网格，最多前填两个正常发布间隔；市场/行业聚合有效覆盖至少90%，停牌、封板、无涨跌幅限制及缺报按本量的有效集分别处理，缺报不当正常行情。 股票连续竞价时段按沪2.4.2、3.3.1、深2.3.2、3.3.1；BBO与五档行情按两所5.2.2。研究中的[09:30:00,09:35:00)是连续竞价的一段，不另起交易阶段名称。 T日仅用事件时刻严格早于09:35:00的信息；不把数据到达或计算延迟变成提前截短规则。 未定项P12按本报告待定参数表交审核，未赋默认值。",
+          "inputs": [
+            "Doris l2.snapshot股票[09:30,09:35)事件时刻、来源身份、有效双边/空侧状态及一至五档价量；历史同窗止于T−1",
+            "T−1确定的沪深A股池；T日09:35前已知交易状态、板块及真实涨跌幅限制价格；不以T日全天成交量推定当时状态"
+          ],
+          "computed_form": "raw",
+          "basis": "research/factor-candidates/families/FAM-LIQUIDITY-COMMON-001.yaml#logic.observation；computed_forms；computed_forms_note；第12轮PLAN F1–F2；第11轮PLAN D2/第3轮审核2.1通用规则"
+        },
+        {
+          "variant_id": "VAR-LIQUIDITY-COMMON-001-05",
+          "family_id": "FAM-LIQUIDITY-COMMON-001",
+          "definition": "报告b明确的各股深度比的截面中位数；先各股相对自身截至T−1的20/15同窗历史，再取市场有效集中位数。五档金额的日内时间中位数沿主量，历史比值基准统计量依P12，不与价差比合成。 连续竞价使用固定3秒网格，最多前填两个正常发布间隔；市场/行业聚合有效覆盖至少90%，停牌、封板、无涨跌幅限制及缺报按本量的有效集分别处理，缺报不当正常行情。 股票连续竞价时段按沪2.4.2、3.3.1、深2.3.2、3.3.1；BBO与五档行情按两所5.2.2。研究中的[09:30:00,09:35:00)是连续竞价的一段，不另起交易阶段名称。 T日仅用事件时刻严格早于09:35:00的信息；不把数据到达或计算延迟变成提前截短规则。 未定项P12按本报告待定参数表交审核，未赋默认值。",
+          "inputs": [
+            "Doris l2.snapshot股票[09:30,09:35)事件时刻、来源身份、有效双边/空侧状态及一至五档价量；历史同窗止于T−1",
+            "T−1确定的沪深A股池；T日09:35前已知交易状态、板块及真实涨跌幅限制价格；不以T日全天成交量推定当时状态"
+          ],
+          "computed_form": "raw",
+          "basis": "research/factor-candidates/families/FAM-LIQUIDITY-COMMON-001.yaml#logic.observation；computed_forms；computed_forms_note；第12轮PLAN F1–F2；第11轮PLAN D2/第3轮审核2.1通用规则"
+        }
+      ],
+      "variant_readiness": {
+        "VAR-LIQUIDITY-COMMON-001-01": {
+          "name": "五档深度收缩股票比例",
+          "status": "to_check",
+          "parameter_ids": [],
+          "required_data": [
+            "Doris l2.snapshot股票[09:30,09:35)事件时刻、来源身份、有效双边/空侧状态及一至五档价量；历史同窗止于T−1",
+            "T−1确定的沪深A股池；T日09:35前已知交易状态、板块及真实涨跌幅限制价格；不以T日全天成交量推定当时状态"
+          ],
+          "coverage": "所需字段及交易阶段的2024-01-02至2026-10-30逐日签收缺失；已有存在性/样本证据不能代替全期签收。",
+          "evidence_refs": [
+            "data_readiness.continuous",
+            "data_readiness.reference_manifest",
+            "server_snapshot_evidence"
+          ]
+        },
+        "VAR-LIQUIDITY-COMMON-001-02": {
+          "name": "深度收缩比例自身历史标准化",
+          "status": "to_check",
+          "parameter_ids": [],
+          "required_data": [
+            "Doris l2.snapshot股票[09:30,09:35)事件时刻、来源身份、有效双边/空侧状态及一至五档价量；历史同窗止于T−1",
+            "T−1确定的沪深A股池；T日09:35前已知交易状态、板块及真实涨跌幅限制价格；不以T日全天成交量推定当时状态"
+          ],
+          "coverage": "所需字段及交易阶段的2024-01-02至2026-10-30逐日签收缺失；已有存在性/样本证据不能代替全期签收。",
+          "evidence_refs": [
+            "data_readiness.continuous",
+            "data_readiness.reference_manifest",
+            "server_snapshot_evidence"
+          ]
+        },
+        "VAR-LIQUIDITY-COMMON-001-03": {
+          "name": "价差异常股票比例",
+          "status": "to_check",
+          "parameter_ids": [
+            "P12"
+          ],
+          "required_data": [
+            "Doris l2.snapshot股票[09:30,09:35)事件时刻、来源身份、有效双边/空侧状态及一至五档价量；历史同窗止于T−1",
+            "T−1确定的沪深A股池；T日09:35前已知交易状态、板块及真实涨跌幅限制价格；不以T日全天成交量推定当时状态"
+          ],
+          "coverage": "所需字段及交易阶段的2024-01-02至2026-10-30逐日签收缺失；已有存在性/样本证据不能代替全期签收。",
+          "evidence_refs": [
+            "data_readiness.continuous",
+            "data_readiness.reference_manifest",
+            "server_snapshot_evidence"
+          ]
+        },
+        "VAR-LIQUIDITY-COMMON-001-04": {
+          "name": "各股相对价差比的截面中位数",
+          "status": "to_check",
+          "parameter_ids": [
+            "P12"
+          ],
+          "required_data": [
+            "Doris l2.snapshot股票[09:30,09:35)事件时刻、来源身份、有效双边/空侧状态及一至五档价量；历史同窗止于T−1",
+            "T−1确定的沪深A股池；T日09:35前已知交易状态、板块及真实涨跌幅限制价格；不以T日全天成交量推定当时状态"
+          ],
+          "coverage": "所需字段及交易阶段的2024-01-02至2026-10-30逐日签收缺失；已有存在性/样本证据不能代替全期签收。",
+          "evidence_refs": [
+            "data_readiness.continuous",
+            "data_readiness.reference_manifest",
+            "server_snapshot_evidence"
+          ]
+        },
+        "VAR-LIQUIDITY-COMMON-001-05": {
+          "name": "各股深度比的截面中位数",
+          "status": "to_check",
+          "parameter_ids": [
+            "P12"
+          ],
+          "required_data": [
+            "Doris l2.snapshot股票[09:30,09:35)事件时刻、来源身份、有效双边/空侧状态及一至五档价量；历史同窗止于T−1",
+            "T−1确定的沪深A股池；T日09:35前已知交易状态、板块及真实涨跌幅限制价格；不以T日全天成交量推定当时状态"
+          ],
+          "coverage": "所需字段及交易阶段的2024-01-02至2026-10-30逐日签收缺失；已有存在性/样本证据不能代替全期签收。",
+          "evidence_refs": [
+            "data_readiness.continuous",
+            "data_readiness.reference_manifest",
+            "server_snapshot_evidence"
+          ]
+        }
+      },
+      "categorical_variables": [],
+      "rules": [
+        "沪2.4.2、3.3.1、5.2.2，深2.3.2、3.3.1、5.2.2",
+        "实际价格限制：沪3.3.13、3.3.17、4.3.3及科创板2023版6.1.6/2026版6.6；深3.3.14–3.3.15、3.3.19、4.4.3；停牌沪4.2.5–4.2.7、深4.3.5–4.3.6；风险警示及未股改特别安排见摘要第3、9节"
+      ],
+      "requirements": [
+        "Doris l2.snapshot股票[09:30,09:35)事件时刻、来源身份、有效双边/空侧状态及一至五档价量；历史同窗止于T−1",
+        "T−1确定的沪深A股池；T日09:35前已知交易状态、板块及真实涨跌幅限制价格；不以T日全天成交量推定当时状态"
+      ],
+      "registration_status": "draft_for_review",
+      "counts": {
+        "total": 5,
+        "market": 5,
+        "categorical": 0
+      }
+    },
+    {
+      "family_id": "FAM-LIQCOMMON-INDUSTRY-002",
+      "scope": "industry",
+      "source_file": "research/factor-candidates/families/FAM-LIQCOMMON-INDUSTRY-002.yaml",
+      "source_sha256": "12d9355eced1934fa80bd11e75b48fa97dc9c33f5a6fbace74a9544493861469",
+      "source_observation": "对每个申万一级行业，取行业成员09:30–09:35相对价差扩大和五档深度下降的历史标准化中位数， 再减全市场同口径中位数；每个行业当日得到一个共同值。\n",
+      "source_computed_forms": [
+        "raw",
+        "ts_zscore_own_history",
+        "change_vs_prev_day"
+      ],
+      "variants": [
+        {
+          "variant_id": "VAR-LIQCOMMON-INDUSTRY-002-01",
+          "family_id": "FAM-LIQCOMMON-INDUSTRY-002",
+          "definition": "按申万一级行业，对成员T日[09:30,09:35)相对价差扩大和五档深度下降的单股自身历史标准化量取中位数，再减全市场同口径中位数，每行业当日一个共同值。单股标准化用T−1以前60同口径观测、至少40有效值和样本标准差；正的规模量先log，有符号量及比例不套规模对数，具体输入依P13。两项如何形成一个共同值、日内统计和方向依P13，不擅自合成或拆新量。 连续竞价使用固定3秒网格，最多前填两个正常发布间隔；市场/行业聚合有效覆盖至少90%，停牌、封板、无涨跌幅限制及缺报按本量的有效集分别处理，缺报不当正常行情。 行业用快照日期早于D−1的最近月末申万一级映射；行业相对减去剔除本股后至少5个其他有效成员的中位数；industry层不做industry_relative。 股票连续竞价时段按沪2.4.2、3.3.1、深2.3.2、3.3.1；BBO与五档行情按两所5.2.2。研究中的[09:30:00,09:35:00)是连续竞价的一段，不另起交易阶段名称。 T日仅用事件时刻严格早于09:35:00的信息；不把数据到达或计算延迟变成提前截短规则。 未定项P13按本报告待定参数表交审核，未赋默认值。",
+          "inputs": [
+            "Doris l2.snapshot股票[09:30,09:35)事件时刻、来源身份、有效双边/空侧状态及一至五档价量；历史同窗止于T−1",
+            "T−1确定的沪深A股池；T日09:35前已知交易状态、板块及真实涨跌幅限制价格；不以T日全天成交量推定当时状态",
+            "快照日期<D−1的最近月末申万一级映射；至少90%行业及全市场有效成员覆盖"
+          ],
+          "computed_form": "raw",
+          "basis": "research/factor-candidates/families/FAM-LIQCOMMON-INDUSTRY-002.yaml#logic.observation；computed_forms；computed_forms_note；第12轮PLAN F1–F2；第11轮PLAN D2/第3轮审核2.1通用规则"
+        },
+        {
+          "variant_id": "VAR-LIQCOMMON-INDUSTRY-002-02",
+          "family_id": "FAM-LIQCOMMON-INDUSTRY-002",
+          "definition": "按申万一级行业，对成员T日[09:30,09:35)相对价差扩大和五档深度下降的单股自身历史标准化量取中位数，再减全市场同口径中位数，每行业当日一个共同值。单股标准化用T−1以前60同口径观测、至少40有效值和样本标准差；正的规模量先log，有符号量及比例不套规模对数，具体输入依P13。两项如何形成一个共同值、日内统计和方向依P13，不擅自合成或拆新量。 对所得行业共同值再作自身历史标准化；行业同日同值，不再做industry_relative。 连续竞价使用固定3秒网格，最多前填两个正常发布间隔；市场/行业聚合有效覆盖至少90%，停牌、封板、无涨跌幅限制及缺报按本量的有效集分别处理，缺报不当正常行情。 行业用快照日期早于D−1的最近月末申万一级映射；行业相对减去剔除本股后至少5个其他有效成员的中位数；industry层不做industry_relative。 股票连续竞价时段按沪2.4.2、3.3.1、深2.3.2、3.3.1；BBO与五档行情按两所5.2.2。研究中的[09:30:00,09:35:00)是连续竞价的一段，不另起交易阶段名称。 自身历史标准化对当前主量，使用此前60个同口径观测、至少40个有效值和样本标准差；标准差为零则缺失。有符号量和比例不取对数；正的金额、深度等规模量先取自然对数。 T日仅用事件时刻严格早于09:35:00的信息；不把数据到达或计算延迟变成提前截短规则。 未定项P13按本报告待定参数表交审核，未赋默认值。",
+          "inputs": [
+            "Doris l2.snapshot股票[09:30,09:35)事件时刻、来源身份、有效双边/空侧状态及一至五档价量；历史同窗止于T−1",
+            "T−1确定的沪深A股池；T日09:35前已知交易状态、板块及真实涨跌幅限制价格；不以T日全天成交量推定当时状态",
+            "快照日期<D−1的最近月末申万一级映射；至少90%行业及全市场有效成员覆盖"
+          ],
+          "computed_form": "ts_zscore_own_history",
+          "basis": "research/factor-candidates/families/FAM-LIQCOMMON-INDUSTRY-002.yaml#logic.observation；computed_forms；computed_forms_note；第12轮PLAN F1–F2；第11轮PLAN D2/第3轮审核2.1通用规则"
+        }
+      ],
+      "variant_readiness": {
+        "VAR-LIQCOMMON-INDUSTRY-002-01": {
+          "name": "行业相对共同流动性",
+          "status": "to_check",
+          "parameter_ids": [
+            "P13"
+          ],
+          "required_data": [
+            "Doris l2.snapshot股票[09:30,09:35)事件时刻、来源身份、有效双边/空侧状态及一至五档价量；历史同窗止于T−1",
+            "T−1确定的沪深A股池；T日09:35前已知交易状态、板块及真实涨跌幅限制价格；不以T日全天成交量推定当时状态",
+            "快照日期<D−1的最近月末申万一级映射；至少90%行业及全市场有效成员覆盖"
+          ],
+          "coverage": "所需字段及交易阶段的2024-01-02至2026-10-30逐日签收缺失；已有存在性/样本证据不能代替全期签收。",
+          "evidence_refs": [
+            "data_readiness.continuous",
+            "data_readiness.reference_manifest",
+            "server_snapshot_evidence"
+          ]
+        },
+        "VAR-LIQCOMMON-INDUSTRY-002-02": {
+          "name": "行业共同值自身历史标准化",
+          "status": "to_check",
+          "parameter_ids": [
+            "P13"
+          ],
+          "required_data": [
+            "Doris l2.snapshot股票[09:30,09:35)事件时刻、来源身份、有效双边/空侧状态及一至五档价量；历史同窗止于T−1",
+            "T−1确定的沪深A股池；T日09:35前已知交易状态、板块及真实涨跌幅限制价格；不以T日全天成交量推定当时状态",
+            "快照日期<D−1的最近月末申万一级映射；至少90%行业及全市场有效成员覆盖"
+          ],
+          "coverage": "所需字段及交易阶段的2024-01-02至2026-10-30逐日签收缺失；已有存在性/样本证据不能代替全期签收。",
+          "evidence_refs": [
+            "data_readiness.continuous",
+            "data_readiness.reference_manifest",
+            "server_snapshot_evidence"
+          ]
+        }
+      },
+      "categorical_variables": [],
+      "rules": [
+        "沪2.4.2、3.3.1、5.2.2，深2.3.2、3.3.1、5.2.2",
+        "实际价格限制：沪3.3.13、3.3.17、4.3.3及科创板2023版6.1.6/2026版6.6；深3.3.14–3.3.15、3.3.19、4.4.3；停牌沪4.2.5–4.2.7、深4.3.5–4.3.6；风险警示及未股改特别安排见摘要第3、9节"
+      ],
+      "requirements": [
+        "Doris l2.snapshot股票[09:30,09:35)事件时刻、来源身份、有效双边/空侧状态及一至五档价量；历史同窗止于T−1",
+        "T−1确定的沪深A股池；T日09:35前已知交易状态、板块及真实涨跌幅限制价格；不以T日全天成交量推定当时状态",
+        "快照日期<D−1的最近月末申万一级映射；至少90%行业及全市场有效成员覆盖"
+      ],
+      "registration_status": "draft_for_review",
+      "counts": {
+        "total": 2,
+        "market": 0,
+        "categorical": 0
+      }
+    },
+    {
+      "family_id": "FAM-CLOSEAUC-RESID-002",
+      "scope": "stock",
+      "source_file": "research/factor-candidates/families/FAM-CLOSEAUC-RESID-002.yaml",
+      "source_sha256": "f26a8254a64bee9d56e23527833bb3af18ab975ddd702614c9044061e297bd21",
+      "source_observation": "用T−1 15:00撮合后最后一张合格快照的买一量减卖一量，除以收盘集合竞价成交量，买正卖负。在[15:00,15:05)内取最新价按人民币整数分钱等于收盘价、累计成交量等于240根分钟线成交量之和、买卖价不交叉（允许一侧无报价）的最后一张快照；不能确认时缺失。申报当日有效（沪3.3.18、深3.3.21），当日未成交申报不会跨日保留，因此本量是昨日未完成需求的代理。盘后固定价格交易须另行提交申报，沪市称收盘定价申报、深市称盘后固定价格申报；普通竞价申报不会自动转入（沪3.7.3、深3.6.3）；一部分未完成需求可能在15:05–15:30成交。[15:00,15:05)即时行情不含盘后申报，取帧窗口保持不变。",
+      "source_computed_forms": [
+        "raw",
+        "ratio_to_adv",
+        "ratio_to_float_cap",
+        "cs_rank",
+        "industry_relative",
+        "ts_zscore_own_history"
+      ],
+      "variants": [],
+      "variant_readiness": {},
+      "categorical_variables": [],
+      "rules": [
+        "沪2.4.2、3.3.1、5.2.1–5.2.2、3.3.18、3.4.2、3.7.3、3.7.10",
+        "深2.3.2、3.3.1、5.2.1–5.2.2、3.3.21、3.6.3、3.6.10；2023版沪6.2.1/6.2.10、深3.6.1/3.6.9"
+      ],
+      "requirements": [
+        "T−1收盘集合竞价末帧口径待C01审核；所需撮合前/后字段合同和阶段覆盖不同"
+      ],
+      "registration_status": "blocked_definition_conflict",
+      "blocker": "C01：撮合前末帧的虚拟未匹配量不等于撮合后盘口未成交申报；不赋variant_id，不写任一版本定义。原族raw/ADV/流通股本/行业相对/自身历史和封板子集候选全部停在该族；最终订单残余仍属第4批。",
+      "counts": {
+        "total": 0,
+        "market": 0,
+        "categorical": 0
+      }
+    }
+  ],
+  "parameters": [
+    {
+      "parameter_id": "P01",
+      "families": [
+        "FAM-AUCTION-IMBALANCE-001"
+      ],
+      "question": "未匹配量的ADV和流通规模形式：用股数/历史成交股数，还是按哪一价格换成金额/ADV20或流通市值；族列了形式，但未给单位转换公式。",
+      "basis": "computed_forms: ratio_to_adv、ratio_to_float_cap"
+    },
+    {
+      "parameter_id": "P02",
+      "families": [
+        "FAM-AUCTION-IMBALANCE-001"
+      ],
+      "question": "ratio_to_depth所用盘口的时点、档位、买卖侧、时间聚合和零深度处理；集合竞价不揭示五档，不能把一档匹配量称连续竞价深度。",
+      "basis": "computed_forms: ratio_to_depth；规则摘要第1节第3条"
+    },
+    {
+      "parameter_id": "P03",
+      "families": [
+        "FAM-AUCTION-INSTABILITY-001"
+      ],
+      "question": "符号翻转的参照量是相邻参考价变化还是相对某基准的偏移；零变化如何处理、缺口如何影响计数。",
+      "basis": "logic.observation 报告b：符号翻转次数"
+    },
+    {
+      "parameter_id": "P04",
+      "families": [
+        "FAM-AUCTION-INSTABILITY-001"
+      ],
+      "question": "最后若干帧的帧数或时间长度、价格离散度统计量及量纲。原文未给数值，不能套通用20日替代日内尾段。",
+      "basis": "logic.observation 报告b：最后若干帧价格离散度"
+    },
+    {
+      "parameter_id": "P05",
+      "families": [
+        "FAM-AUCTION-INSTABILITY-001",
+        "FAM-AUCTION-REVISION-001"
+      ],
+      "question": "最终成交价偏离的价格中心、统计量、符号和分母；REVISION明确09:24–09:25，但未指明均值/中位数。两族描述可能同义，审核确定归属后再比较，不自行删族或合并。",
+      "basis": "两族computed_forms_note；REVISION.logic.observation报告b"
+    },
+    {
+      "parameter_id": "P06",
+      "families": [
+        "FAM-AUCTION-REVISION-001"
+      ],
+      "question": "单向漂移比例的分子、分母、零价变和反向价变处理，是否沿用INSTABILITY的5秒网格。",
+      "basis": "logic.observation 报告b：单向漂移比例"
+    },
+    {
+      "parameter_id": "P07",
+      "families": [
+        "FAM-ETF-PRESSURE-001"
+      ],
+      "question": "ETF主动买卖成交分类规则、无法分类部分的最低覆盖率；族只要求不强分和保留覆盖率。不得自选tick rule或Lee–Ready。",
+      "basis": "logic.observation报告a、data[0]"
+    },
+    {
+      "parameter_id": "P08",
+      "families": [
+        "FAM-ETF-PRESSURE-001"
+      ],
+      "question": "订单失衡的委托/撤单/存量口径、跨ETF活跃度权重和零成交处理。",
+      "basis": "logic.observation报告b、computed_forms_note"
+    },
+    {
+      "parameter_id": "P09",
+      "families": [
+        "FAM-ETF-PRESSURE-001"
+      ],
+      "question": "ETF算法式拆单方向所用识别量、成熟截止、跨ETF加权及目标股算法方向的一致程度公式；原文未绑定现有列，不能猜列名。",
+      "basis": "logic.observation报告b、availability.inputs"
+    },
+    {
+      "parameter_id": "P10",
+      "families": [
+        "FAM-BREADTH-CONSTRAINT-001"
+      ],
+      "question": "触板率按最新成交价、窗口内曾成交触板还是报价触板；有效集、上/下触板可重叠时差值与合计的含义。不得把触板直接当封板。",
+      "basis": "computed_forms_note 报告b四个触板候选"
+    },
+    {
+      "parameter_id": "P11",
+      "families": [
+        "FAM-BREADTH-CONSTRAINT-001"
+      ],
+      "question": "上限阻塞及触板未锁定的对称性、分母和有效报价判据；原文仅给下限阻塞主量的精确定义。",
+      "basis": "computed_forms_note 报告a：上限阻塞、触板但未锁定比例"
+    },
+    {
+      "parameter_id": "P12",
+      "families": [
+        "FAM-LIQUIDITY-COMMON-001"
+      ],
+      "question": "相对买卖价差的分母及日内聚合统计量；当前/历史价差比、深度比的历史基准统计量。主量五档金额的时间中位数、20/15和10%阈值已定，不能连这些一起列待定。",
+      "basis": "logic.observation、computed_forms_note报告b"
+    },
+    {
+      "parameter_id": "P13",
+      "families": [
+        "FAM-LIQCOMMON-INDUSTRY-002"
+      ],
+      "question": "价差扩大和深度下降的日内统计、单股历史标准化方向，以及两项如何形成原文所称一个共同值。没有授权合成公式，不擅自求和、AND或另拆两个新主量。",
+      "basis": "logic.observation；computed_forms_note通用规则"
+    },
+    {
+      "parameter_id": "C01",
+      "families": [
+        "FAM-CLOSEAUC-RESID-002"
+      ],
+      "question": "F2指定T−1 15:00撮合前末帧；现有已审核族定义及第6轮PLAN A5指定撮合后[15:00,15:05)合格末帧。两者不是同一量；本族暂停登记，待审核消除冲突。",
+      "basis": "第12轮PLAN F2；族logic.observation；第6轮PLAN A5"
+    }
+  ],
+  "etf_candidates": [
+    {
+      "code": "510050",
+      "name": "华夏上证50ETF",
+      "listed_date": "2005-02-23",
+      "tracking_index": "000016.XSHG",
+      "category": "宽基",
+      "index_weights_documented": true,
+      "index_weights_sample_verified": true,
+      "weights_full_history_status": "to_check",
+      "rq_current_mapping_sample_verified": false,
+      "average_daily_turnover_2023_yuan": 1848647272.7272727,
+      "annual_turnover_2023_yuan": 447372640000.0,
+      "trading_days": 242,
+      "turnover_source": "上交所统计年鉴2024卷PDF第233页：成交金额（百万元）",
+      "listing_source": "上交所统计年鉴2024卷PDF第207页：上市日期",
+      "selection_status": "proposed_not_frozen",
+      "l2_full_history_status": "to_check"
+    },
+    {
+      "code": "510300",
+      "name": "华泰柏瑞沪深300ETF",
+      "listed_date": "2012-05-28",
+      "tracking_index": "000300.XSHG",
+      "category": "宽基",
+      "index_weights_documented": true,
+      "index_weights_sample_verified": true,
+      "weights_full_history_status": "to_check",
+      "rq_current_mapping_sample_verified": true,
+      "average_daily_turnover_2023_yuan": 3026532231.4049587,
+      "annual_turnover_2023_yuan": 732420800000.0,
+      "trading_days": 242,
+      "turnover_source": "上交所统计年鉴2024卷PDF第233页：成交金额（百万元）",
+      "listing_source": "上交所统计年鉴2024卷PDF第208页：上市日期",
+      "selection_status": "proposed_not_frozen",
+      "l2_full_history_status": "to_check"
+    },
+    {
+      "code": "510500",
+      "name": "南方中证500ETF",
+      "listed_date": "2013-03-15",
+      "tracking_index": "000905.XSHG",
+      "category": "宽基",
+      "index_weights_documented": true,
+      "index_weights_sample_verified": true,
+      "weights_full_history_status": "to_check",
+      "rq_current_mapping_sample_verified": false,
+      "average_daily_turnover_2023_yuan": 1497091652.892562,
+      "annual_turnover_2023_yuan": 362296180000.0,
+      "trading_days": 242,
+      "turnover_source": "上交所统计年鉴2024卷PDF第233页：成交金额（百万元）",
+      "listing_source": "上交所统计年鉴2024卷PDF第208页：上市日期",
+      "selection_status": "proposed_not_frozen",
+      "l2_full_history_status": "to_check"
+    },
+    {
+      "code": "512100",
+      "name": "南方中证1000ETF",
+      "listed_date": "2016-11-04",
+      "tracking_index": "000852.XSHG",
+      "category": "宽基",
+      "index_weights_documented": true,
+      "index_weights_sample_verified": true,
+      "weights_full_history_status": "to_check",
+      "rq_current_mapping_sample_verified": false,
+      "average_daily_turnover_2023_yuan": 1203944297.520661,
+      "annual_turnover_2023_yuan": 291354520000.0,
+      "trading_days": 242,
+      "turnover_source": "上交所统计年鉴2024卷PDF第235页：成交金额（百万元）",
+      "listing_source": "上交所统计年鉴2024卷PDF第209页：上市日期",
+      "selection_status": "proposed_not_frozen",
+      "l2_full_history_status": "to_check"
+    },
+    {
+      "code": "159915",
+      "name": "易方达创业板ETF",
+      "listed_date": "2011-12-09",
+      "tracking_index": "399006.XSHE",
+      "category": "宽基",
+      "index_weights_documented": true,
+      "index_weights_sample_verified": true,
+      "weights_full_history_status": "to_check",
+      "rq_current_mapping_sample_verified": true,
+      "average_daily_turnover_2023_yuan": 1416727752.892562,
+      "annual_turnover_2023_yuan": 342848116200.0,
+      "trading_days": 242,
+      "turnover_source": "深交所2023年12月ETF证券成交统计：2023全年成交额34284811.62万元",
+      "listing_source": "深交所披露的159915产品资料概要",
+      "selection_status": "proposed_not_frozen",
+      "l2_full_history_status": "to_check"
+    },
+    {
+      "code": "588000",
+      "name": "华夏科创50ETF",
+      "listed_date": "2020-11-16",
+      "tracking_index": "000688.XSHG",
+      "category": "宽基",
+      "index_weights_documented": true,
+      "index_weights_sample_verified": true,
+      "weights_full_history_status": "to_check",
+      "rq_current_mapping_sample_verified": false,
+      "average_daily_turnover_2023_yuan": 2587604752.066116,
+      "annual_turnover_2023_yuan": 626200350000.0,
+      "trading_days": 242,
+      "turnover_source": "上交所统计年鉴2024卷PDF第253页：成交金额（百万元）",
+      "listing_source": "上交所统计年鉴2024卷PDF第217页：上市日期",
+      "selection_status": "proposed_not_frozen",
+      "l2_full_history_status": "to_check"
+    },
+    {
+      "code": "512800",
+      "name": "华宝中证银行ETF",
+      "listed_date": "2017-08-03",
+      "tracking_index": "399986.XSHE",
+      "category": "行业",
+      "index_weights_documented": true,
+      "index_weights_sample_verified": true,
+      "weights_full_history_status": "to_check",
+      "rq_current_mapping_sample_verified": true,
+      "average_daily_turnover_2023_yuan": 219262148.7603306,
+      "annual_turnover_2023_yuan": 53061440000.0,
+      "trading_days": 242,
+      "turnover_source": "上交所统计年鉴2024卷PDF第237页：成交金额（百万元）",
+      "listing_source": "上交所统计年鉴2024卷PDF第210页：上市日期",
+      "selection_status": "proposed_not_frozen",
+      "l2_full_history_status": "to_check"
+    },
+    {
+      "code": "512880",
+      "name": "国泰中证全指证券公司ETF",
+      "listed_date": "2016-08-08",
+      "tracking_index": "399975.XSHE",
+      "category": "行业",
+      "index_weights_documented": true,
+      "index_weights_sample_verified": false,
+      "weights_full_history_status": "to_check",
+      "rq_current_mapping_sample_verified": false,
+      "average_daily_turnover_2023_yuan": 1128497066.1157024,
+      "annual_turnover_2023_yuan": 273096289999.99997,
+      "trading_days": 242,
+      "turnover_source": "上交所统计年鉴2024卷PDF第237页：成交金额（百万元）",
+      "listing_source": "上交所统计年鉴2024卷PDF第210页：上市日期",
+      "selection_status": "proposed_not_frozen",
+      "l2_full_history_status": "to_check"
+    },
+    {
+      "code": "512480",
+      "name": "国联安中证全指半导体产品与设备ETF",
+      "listed_date": "2019-06-12",
+      "tracking_index": "H30184.XSHG",
+      "category": "行业",
+      "index_weights_documented": true,
+      "index_weights_sample_verified": false,
+      "weights_full_history_status": "to_check",
+      "rq_current_mapping_sample_verified": false,
+      "average_daily_turnover_2023_yuan": 1309984173.553719,
+      "annual_turnover_2023_yuan": 317016170000.0,
+      "trading_days": 242,
+      "turnover_source": "上交所统计年鉴2024卷PDF第237页：成交金额（百万元）",
+      "listing_source": "上交所统计年鉴2024卷PDF第210页：上市日期",
+      "selection_status": "proposed_not_frozen",
+      "l2_full_history_status": "to_check"
+    },
+    {
+      "code": "512170",
+      "name": "华宝中证医疗ETF",
+      "listed_date": "2019-06-17",
+      "tracking_index": "399989.XSHE",
+      "category": "行业",
+      "index_weights_documented": true,
+      "index_weights_sample_verified": false,
+      "weights_full_history_status": "to_check",
+      "rq_current_mapping_sample_verified": false,
+      "average_daily_turnover_2023_yuan": 486108719.0082645,
+      "annual_turnover_2023_yuan": 117638310000.0,
+      "trading_days": 242,
+      "turnover_source": "上交所统计年鉴2024卷PDF第237页：成交金额（百万元）",
+      "listing_source": "上交所统计年鉴2024卷PDF第209页：上市日期",
+      "selection_status": "proposed_not_frozen",
+      "l2_full_history_status": "to_check"
+    }
+  ],
+  "etf_selection": {
+    "status": "proposal_not_frozen",
+    "criteria": [
+      "2024-01-01以前已上市、境内A股宽基或行业指数ETF；排除债券、货币、黄金、商品、跨境及不明复制关系产品",
+      "建议2023全年日均成交额：宽基≥5亿元、行业≥1亿元；年度成交额/242交易日，含正常交易日无成交为0，不用2024年以后成交排名",
+      "跟踪指数在米筐文档支持index_weights，且需补签M−2滞后所需的历史月末权重；当前映射逐产品核对后才可冻结",
+      "候选池只是10只代表产品的起始提案，未声称全市场筛选或每指数成交第一；正式名单和阈值均交审核"
+    ],
+    "weights_policy": "ETF到跟踪指数用米筐当前映射，仅限2024年以前上市的主要宽基和行业ETF；名单本轮只提案。D在M月，跟踪指数index_weights只用M−2月末或更早的最新一条，不用当前权重回填，不把指数权重当申赎清单。"
+  },
+  "source_files": {
+    "PLAN/2026-11-03-factor-candidates-round12.md": "01deffbf6fb99b7c68a9240e817f21034cf1430bb3d6962ebc180b6c7fb24b2e",
+    "PLAN/2026-11-03-factor-candidates-round11.md": "3e397cbaa227359ef8cd9275a75e9648a855b4922abe7bd239c1c04d1a9555eb",
+    "PLAN/2026-10-31-factor-candidates-round4.md": "678cd0490aaaf2b0d1e0114c42feb20bd3049f1bb689d4a3bc42fd817d712b19",
+    "PLAN/2026-10-31-factor-candidates-round5.md": "035203207a9f47f5386ca9a19d9929b566cf9294025adcecc05716340fcdbc10",
+    "PLAN/2026-11-02-factor-candidates-round6.md": "2109f19bbbf249b391861e925c8a319ca2c50f2cc2fabffc7e7f9545e557ab77",
+    "research/factor-candidates/README.md": "7f4c075d3235ba352b3eef7ec5d1bef7443dcd1c21a2c6944cc32d07f0b741a1",
+    "docs/trading-rules.md": "8f627a5c259c1bf63858f438c66197eeef7494993d2d79c3d8a92f93857daf5a",
+    "research/factor-candidates/reviews/2026-11-03-round11-claude-review.md": "5eef4fb1cb03fa8544215e9b8a92f01e42ad25737d693a1350e28801ab0db39c",
+    "research/factor-candidates/reviews/2026-11-03-round11-integration.md": "2f35f79abb89fc397a423bc9e206eee751fdcc4ced97939c005f993f15f5cb4e",
+    "research/factor-candidates/reviews/2026-11-03-round11-checks.md": "54e427bdf8166aa29bb53287d1d51112dcb34919649a850a88813f8c55b865fb",
+    "research/factor-candidates/reviews/2026-11-03-round11-batch2-variants.md": "bcb3864f5d36fdf90a80759cb3d0f592a0dd85754d851597407f2535785eed70",
+    "research/factor-candidates/reviews/2026-11-03-round11-batch2-variants.json": "7641ab97b66885d8298abab1ae2d2c83c868aacce11e66dc59a3a66aa862b2c1",
+    "research/factor-candidates/reviews/2026-10-31-round3-feasibility.json": "a3eb345ec4ed42c88b849f2ecb602035702fbc12d70e0149fc5117430b2513a5",
+    "research/factor-candidates/reviews/2026-10-31-round4-checks.json": "65c818337f30763c24558e039313c0b7679de79d76af54f33383ad07ac876121",
+    "research/factor-candidates/reviews/2026-11-02-batch1a-gap-acceptance.json": "fa81821cde81920d5b74d5db93bd5ca3e0ef0d1ffc03e284c393bdcc8322124b"
+  },
+  "official_documents": {
+    "sse-2024-annual-batch3.pdf": {
+      "url": "https://www.sse.com.cn/aboutus/publication/yearly/documents/c/10764669/files/d712ddc42b2a460483be185fbbb52ea2.pdf",
+      "bytes": 16607318,
+      "sha256": "f1bdf5dca340c85a475f9131e501d16057ccc2ade03347e0a995bf45b552c023"
+    },
+    "szse-202312-etf-batch3.html": {
+      "url": "https://docs.static.szse.cn/www/market/periodical/month/W020240115343587543483.html",
+      "bytes": 177770,
+      "sha256": "418a6d836d5ff4ca26cfdd31f5ee5bc14d53cfcfb82c3860983b705e8b363f77"
+    },
+    "rq-stock-mod-batch3.html": {
+      "url": "https://www.ricequant.com/doc/rqdata/python/stock-mod",
+      "bytes": 1019347,
+      "sha256": "83524ead104285dec293dd15873dcd2d0f58681e299e42006ad81c044084840c"
+    },
+    "rq-indices-mod-batch3.html": {
+      "url": "https://www.ricequant.com/doc/rqdata/python/indices-mod",
+      "bytes": 1604777,
+      "sha256": "ea592bc57fec9b0b588560c6183abac5b75b641979a9658e2eb464b49fb39779"
+    }
+  },
+  "exclusions": [
+    "FAM-ETF-ARB-002：已定parked，不登记",
+    "FAM-AUCTION-WITHDRAWAL-001：从09:15起订单回放，第4批",
+    "EVENT-AGE、EVENT-CONGESTION：只核数据，不登记",
+    "cs_rank均不单列；market层vs_prior_window/other和无逻辑支持的逐日变化不登记；industry不做industry_relative",
+    "ETF-PRESSURE ratio_to_adv与主量已经除ADV的同一公式只记一个ID，不对同一公式重复登记；其余方向/订单候选保留数据和参数阻塞",
+    "ETF-LEAD other没有具体独立形式，不扩成新列；LIQCOMMON-INDUSTRY仅computed_forms列change_vs_prev_day、逻辑未给逐日变化，不登记"
+  ],
+  "local_artifacts": {
+    "root": "D:\\MG\\_TaskRuntime\\sirui\\factor-candidates-round12-batch3-20261103-01a1a09c",
+    "consumer": "本轮审核及官方原件身份复核",
+    "budget_bytes": 67108864,
+    "budget_files": 3000,
+    "recheck_date": "2026-11-04",
+    "retained": [
+      "官方4份原件及SHA清单",
+      "末轮11项测试日志/退出凭证",
+      "42变体目录副本校验结果",
+      "本轮wangly准入、查询统计、原生guard和清理凭证",
+      "年度ETF表格必要提取，供本轮审核"
+    ],
+    "release": "临时目录校验副本和合成pytest载荷在内容核对后按明确清单普通删除；无worktree",
+    "lost_capability_after_test_cleanup": "只删除可由代码测试再生的合成载荷，不影响原文证据或报告复核",
+    "cleanup": {
+      "removed_files": 377,
+      "removed_empty_directories": 74,
+      "removed_logical_bytes": 3204962,
+      "remaining_targets": [],
+      "original_sources_readable_hashes_match": true,
+      "physical_ntfs_allocation_delta": "not_measured",
+      "first_stage": {
+        "removed_files": 374,
+        "removed_empty_directories": 74,
+        "removed_logical_bytes": 3153651,
+        "remaining_targets": [],
+        "original_sources_readable_hashes_match": true,
+        "physical_ntfs_allocation_delta": "not_measured",
+        "prepared_manifest_sha256": "fdaac19e21e1f25c8fdaebed68bf67b1f1e399fbbd3d38ec2f9038642cad5d63"
+      },
+      "final_stage": {
+        "removed_files": 3,
+        "removed_logical_bytes": 51311,
+        "manifest_sha256": "96814ab064e274948e8455a4a8587a4a39d9a76ee3df92b91d5d4a62f5868315"
+      },
+      "restore": "正式代码、42个草稿及MD从Git恢复；一次性文档生成脚本不保留原字节，不是正式运行依赖。"
+    },
+    "server_retained": {
+      "root": "/home/wangly/.local/state/sirui/fc-round12-batch3-20261103-01a1a09c",
+      "bytes": 79412,
+      "purpose": "本轮审核，保留查询统计、资源/代码身份、工作树清理和guard迁移原字节",
+      "recheck_date": "2026-11-04",
+      "s3_new_bytes": 0,
+      "raw_company_rows": 0
+    },
+    "actual_retained_file_count": 26,
+    "actual_retained_logical_bytes": 19649286,
+    "no_runtime_python_helpers_retained": true
+  },
+  "reuse": [
+    {
+      "function": "validate_factor_candidates.load_catalog / Checks / CandidateLoader",
+      "decision": "直接复用；仅在仓库外副本挂载草稿，并补查必填definition/inputs/computed_form/basis；共享校验器本身不改",
+      "evidence": "原目录72维度64族；既有scripts/tests/test_factor_candidates.py；本轮11测试"
+    },
+    {
+      "function": "snapshot.external_snapshot.external_gateway / event_time_sql；QueryPlan.for_research；snapshot.io.load_table_code_range",
+      "decision": "直接复用单日代码区间、原始列投影、账户共享SQL、原生事件钟和有界页；新增仅8个固定样本和统计消费函数",
+      "evidence": "第4轮3673帧；第11轮10条边界查询3.505秒；单次性能不外推全期"
+    },
+    {
+      "function": "algobench.factor_candidates_gap.normalized_snapshots；已签收clock-map.json",
+      "decision": "直接复用，不新猜时区或对未知批次回填；新样本若批次未知则停止",
+      "evidence": "1a补签1528小查询、116来源/批次规则，106个0小时、10个8小时；完整SHA绑定"
+    },
+    {
+      "function": "factor_candidates_round10_support.scopes",
+      "decision": "复用实际scope配额合计；旧preflight固定3,928,502股票日/464MiB及旧科学身份不适用本轮，不照搬；本轮最多1核/小样本，无16核CPU重阶段",
+      "evidence": "当前模型测量scope cpu.max=1600000/100000，未释放时不准入"
+    }
+  ],
+  "source_basis_commit": "fb1e4a20ef3867c26773d0497687df2a295dd51a",
+  "source_last_commits": {
+    "PLAN/2026-11-03-factor-candidates-round12.md": "dbd17402e1b2bf1fbdf2a5ba9e4dc4e2ecfb8c15",
+    "PLAN/2026-11-03-factor-candidates-round11.md": "32bd1067532ecd83871d9c8a9803d4a9ac216c20",
+    "PLAN/2026-10-31-factor-candidates-round4.md": "e7c51cc4f36aa6c75defd6b915d75e0d5c62ce24",
+    "PLAN/2026-10-31-factor-candidates-round5.md": "07a30414920c12a372d57eb9ac8d058f93ed8453",
+    "PLAN/2026-11-02-factor-candidates-round6.md": "b57842adc5540a1f6b0a72685fcced87ed123061",
+    "research/factor-candidates/README.md": "8369f8255d823f8ebab65869b125f2734477e7a7",
+    "docs/trading-rules.md": "d2dc741e61d787406b0ad385734f643a0a612d59",
+    "research/factor-candidates/reviews/2026-11-03-round11-claude-review.md": "dbd17402e1b2bf1fbdf2a5ba9e4dc4e2ecfb8c15",
+    "research/factor-candidates/reviews/2026-11-03-round11-integration.md": "f9d1ac83f6a87698af21709a70dd341bfc9796ef",
+    "research/factor-candidates/reviews/2026-11-03-round11-checks.md": "85ada8db3ffc861e648c71a0d2248d32b7bb297d",
+    "research/factor-candidates/reviews/2026-11-03-round11-batch2-variants.md": "a5c18f3bf2b67ddbe52f00fcf5f52a22152d09b2",
+    "research/factor-candidates/reviews/2026-11-03-round11-batch2-variants.json": "a5c18f3bf2b67ddbe52f00fcf5f52a22152d09b2",
+    "research/factor-candidates/reviews/2026-10-31-round3-feasibility.json": "ffda5622c9ff0e5ecf0868f72e0480d963afc315",
+    "research/factor-candidates/reviews/2026-10-31-round4-checks.json": "25f249b122b0c293dd597e94b319291ca5622e39",
+    "research/factor-candidates/reviews/2026-11-02-batch1a-gap-acceptance.json": "47103cbab15c68ceaa68b23aad4835a6e6d61940"
+  },
+  "server_preflight": {
+    "local_start": "2026-11-03T09:17:14.7226567+00:00",
+    "local_end": "2026-11-03T09:17:16.8696339+00:00",
+    "remote": {
+      "server_now": "2026-11-03T17:18:34.563203+08:00",
+      "account": "wangly",
+      "revision": "688a37a9e4e24ccaaa40b240b250bf609606bad6",
+      "scopes": [
+        {
+          "unit": "guard-szse344-u7-retest-83e4ae39.scope",
+          "group": "/user.slice/user-1007.slice/user@1007.service/app.slice/guard-szse344-u7-retest-83e4ae39.scope",
+          "cpu_max": "1600000 100000",
+          "memory_current": "61620690944"
+        }
+      ],
+      "metadata": [
+        {
+          "path": "/home/wangly/hdd-store/outputs/sirui/factor-candidates/batch1a/fc-batch1a-20261102-r02/values/manifest.json",
+          "exists": true,
+          "bytes": 88054,
+          "sha256": "ea8d7e1774a0bae7c06729a339016be6b60e78946104fbae9c83ff66f9f61a6b",
+          "keys": [
+            "schema",
+            "status",
+            "complete",
+            "cutoff",
+            "calendar",
+            "stock_days",
+            "code_sha",
+            "files",
+            "openings",
+            "coverage",
+            "records",
+            "source_contract",
+            "source_manifest_sha256",
+            "r01_manifest_sha256",
+            "preregister_sha256",
+            "reference_manifest_sha256",
+            "composition",
+            "gate_source_by_date",
+            "acceptance_sha256"
+          ],
+          "scalar_metadata": {
+            "schema": "factor-candidates-gap-v2",
+            "status": "accepted",
+            "complete": true,
+            "cutoff": "2026-10-30",
+            "stock_days": 3928502,
+            "code_sha": "1290c9776bca6fa270865d4dda5afcedefbf0831",
+            "source_manifest_sha256": "4fcc75091d0fe2c429b7bdefb797c5fe6527716fa5f446d99a38fe4753a7f020",
+            "r01_manifest_sha256": "480988fbf42ebdc55ab908060d4132a37afcc33e61bcb9ed0f93ccec9fc93d45",
+            "preregister_sha256": "b3aba68fb12e0c00848c8894a01a72c2bbd438074a250eaa1f44eed1f106a1c7",
+            "reference_manifest_sha256": "1abaae96ad2a2d604b84801a0468b77ceade80d0e4df2ce559534137ebdcc0db",
+            "acceptance_sha256": "cb2c1a2c47a094898cfc6babfc60ab70b185eb0ce7e7ffcbb2c35aa996849c2a"
+          }
+        },
+        {
+          "path": "/home/wangly/hdd-store/outputs/sirui/imported/wenjie/factor-candidates-reference/fc-batch1a-rq-20261102-r01/manifest.json",
+          "exists": true,
+          "bytes": 17298,
+          "sha256": "1abaae96ad2a2d604b84801a0468b77ceade80d0e4df2ce559534137ebdcc0db",
+          "keys": [
+            "schema",
+            "complete",
+            "account",
+            "revision",
+            "rqdatac_version",
+            "started_at",
+            "warmup_start",
+            "cutoff",
+            "cutoff_scope",
+            "cutoff_source",
+            "industry_rule",
+            "old_industry_source",
+            "files",
+            "storage",
+            "quota_before",
+            "execution_revisions",
+            "completed_at",
+            "quota_after",
+            "network",
+            "total_value_bytes",
+            "calendar_sha256",
+            "request_log_sha256"
+          ],
+          "scalar_metadata": {
+            "schema": "factor-candidates-rq-reference-v1",
+            "complete": true,
+            "account": "wenjie",
+            "revision": "7d2baa0dd9a200c36cd274898a72f9a6d8dd33eb",
+            "rqdatac_version": "3.5.3.1",
+            "started_at": "2026-11-02T09:53:12.467639+08:00",
+            "warmup_start": "2023-08-31",
+            "cutoff": "2026-10-30",
+            "cutoff_scope": "RQData reference coverage only; Doris not queried",
+            "industry_rule": "D日使用D-1之前最近一个历史月末快照；无latest回填",
+            "completed_at": "2026-11-02T10:06:13.243915+08:00",
+            "total_value_bytes": 1298478,
+            "calendar_sha256": "c95fb30b60fe739547bad8f2c763100ddb67d834b5dc30b36a136655502f6627",
+            "request_log_sha256": "84c4da2f2253d4cb86dc825a71b4d7f2f5cdffe04e58493b4cb1d8607d9687e9"
+          }
+        },
+        {
+          "path": "/home/wangly/hdd-store/outputs/sirui/imported/wenjie/rqdata-index-components/rq-components-202312-202610-r01/manifest.json",
+          "exists": true,
+          "bytes": 19391,
+          "sha256": "a1d39b5c89a7bb7194767f7aa3926e8dec2c349777b30fcafe66a532c228e41d",
+          "keys": [
+            "schema",
+            "dates",
+            "indexes",
+            "markets",
+            "minute_run_id",
+            "minute_transfer_manifest_sha256",
+            "revision",
+            "complete",
+            "files",
+            "retention_review"
+          ],
+          "scalar_metadata": {
+            "schema": "rqdata-month-end-index-components-v1",
+            "minute_run_id": "rq1m-full-20261031-r01",
+            "minute_transfer_manifest_sha256": "1fdbbf7df987e24e99b07b9eafec37125f2d88bdb9a4aa518232fe56ccc8bc4f",
+            "revision": "32913a3c8cc27ce0909804b61769880986f14d64",
+            "complete": true,
+            "retention_review": "2026-12-31"
+          }
+        }
+      ]
+    }
+  },
+  "validation": {
+    "status": "passed",
+    "dimensions": 72,
+    "families": 64,
+    "draft_variants": 42,
+    "validator_sha256": "8f42239c73eaabac0f8fb5062bcd3e87dfa98d2fa9212764b433d9398a759ca6",
+    "scratch": "D:\\MG\\_TaskRuntime\\sirui\\factor-candidates-round12-batch3-20261103-01a1a09c\\catalog-batch3-r02",
+    "test_summary": "11 passed in 2.87s",
+    "test_runner_receipt": {
+      "started_at": "2026-11-03T09:05:48.264473+00:00",
+      "command": [
+        "C:\\Python313\\python.exe",
+        "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\scripts\\run_windows_pytest.py",
+        "--worker",
+        "scripts/tests/test_factor_candidates_batch3.py",
+        "--basetemp=D:/MG/_TaskRuntime/sirui/factor-candidates-round12-batch3-20261103-01a1a09c/pytest-batch3-r02",
+        "-p",
+        "no:cacheprovider",
+        "-v",
+        "--tb=short"
+      ],
+      "cwd": "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research",
+      "timeout_seconds": 300.0,
+      "timed_out": false,
+      "creation_flags": [
+        "CREATE_NO_WINDOW",
+        "CREATE_NEW_PROCESS_GROUP"
+      ],
+      "pid": 62908,
+      "exit_code": 0,
+      "wall_seconds": 4.1229741999995895
+    },
+    "definition_complete_variants": 17,
+    "parameter_affected_variants": 25,
+    "test_log_sha256": "32d85a9af596b0c09ed0f286153627b3a174a105701c7250aeb29bf9817367a0"
+  },
+  "announcements": {
+    "official_api_url": "https://www.ricequant.com/doc/rqdata/python/stock-mod",
+    "fields": [
+      {
+        "name": "info_date",
+        "document_semantics": "发布日期",
+        "document_type": "pandas.Timestamp",
+        "observed_precision": "日；第3轮9条均00:00",
+        "is_first_publication_time": false
+      },
+      {
+        "name": "create_tm",
+        "document_semantics": "入库时间",
+        "document_type": "pandas.Timestamp",
+        "observed_precision": "秒；仅已核样本",
+        "is_first_publication_time": false
+      },
+      {
+        "name": "rice_create_tm",
+        "document_semantics": "get_announcement当前返回字段表未列；第3轮客户端/返回曾有",
+        "observed_precision": "秒；第3轮样本",
+        "is_first_publication_time": "未获供应商首发语义确认，不当首发时间"
+      }
+    ],
+    "first_publication_field_status": "当前官方get_announcement返回表没有独立首次公开分钟时点字段；不是证明所有米筐产品均无该能力",
+    "point_in_time_revision_policy": "官方公告接口没有给as-of参数、版本ID或历史不改写承诺；本轮无法证明首次发布后是否被覆盖，状态to_check",
+    "coverage": "官方文档示例为000001.XSHE 2022-10-09至10-10；项目旧核验000001/2026-04-30全字段9条，另300只股票×2026-04-29、08-28、10-29日期样本；都不代表2024-01-02至2026-10-30全市场完整公告覆盖",
+    "future_registration": {
+      "EVENT-AGE": "已批准的info_date交易日年龄+create_tm<T日09:35可作为以后登记的保守日期规格；需补全期覆盖、事件去重和当时版本证据。精确分钟首发年龄不能登记。",
+      "EVENT-CONGESTION": "已批准info_date属于前一交易日至当日且create_tm<T日09:35的日期窗口规格可待覆盖合同补齐后登记；不能还原前日15:00后的分钟首发窗口。"
+    },
+    "conflicts": "两族logic.observation已用用户确认的日期粒度，但computed_forms_note仍保留分钟首发与15:00窗口文字；须在后续获批改族时一致化，本轮不改。",
+    "new_rqdata_calls": 0,
+    "new_rqdata_calls_status": "deferred_protected_wenjie",
+    "reason": "第5轮PLAN及旧原始凭证表明米筐只配置在wenjie；用户禁止其沪市续算结束前接入，当前相关会话原始记录仍在生产。新版本全字段和历史改写策略未复验，不能以旧签收代替。",
+    "wenjie_accesses": 0,
+    "small_call_limit": 5,
+    "pending_probe": "wenjie续算完成后，单日几只股票全字段小调用最多5次，比较字段/精度/稳定事件身份；小调用本身仍不能证明历史永不改写，需供应商版本合同。"
+  },
+  "rules_supplements": [
+    "补充ETF逐品种及按版本的时段表，明确2023版沪市基金13:00–15:00连续竞价及其收盘价口径（沪2.4.2、4.1.3；摘要第9节已有差异），不能把A股14:57–15:00收盘集合竞价复制给全部历史ETF。",
+    "补充ETF申报最小价位、价格限制/有效申报价格范围及跟踪指数相关条件；现摘要第3节的A股0.01元及主板10%不能直接当ETF规则。条款须从对应版本原文取得后补，不在本报告猜数值。",
+    "ETF回转交易按两所3.1.4–3.1.5区分；本轮国内股票ETF名单不因ETF名称自动视为当日回转。",
+    "补充ETF二级成交、基金申购赎回与篮子对冲的区别、指数披露权重不等于当日PCF；具体业务条款尚需专门规则原文，不据成交压力声称已发生申赎。",
+    "C01应先澄清撮合前参考字段和撮合后盘口的不同观测对象，再确定CLOSEAUC最后可见版。撮合14:57–15:00/15:00一次（沪2.4.2、3.3.1；深2.3.2、3.3.1）、当日有效（沪3.3.18、深3.3.21）及盘后另报（沪3.7.3、深3.6.3）保留。"
+  ],
+  "data_readiness": {
+    "formal_period": [
+      "2024-01-02",
+      "2026-10-30"
+    ],
+    "opening_auction": {
+      "stock_existing_evidence": "第4轮30股票日3673帧[09:15,09:25)；一档同价同量3673，二档双正0、双零19；仅样本和字段格式，末帧不是最终撮合。",
+      "new_version_after_20260706": "本轮000001/600000×2026-07-03、07-06，共511帧，一至五档原始字段非空；509帧一档同价且参考价正、511帧匹配量两侧相等，二档双正0、双零2。沪市各有一张零参考价帧，不作为有效参考价格；不把字段存在扩成全期签收。",
+      "full_period_status": "to_check"
+    },
+    "continuous": {
+      "existing_evidence": "1a补签覆盖764日、两市小代码段存在性；[09:34,09:35)末状态与补窗支持开盘有效性，不含完整五分钟逐网格盘口或五档深度历史签收。",
+      "full_period_status": "to_check",
+      "new_sample": "本轮四股票日[09:30,09:35)各100帧，共400帧；一至五档价量均非空且正。只确认样本字段和行数，未签收683日或真实报价更新时间/缺报分类。"
+    },
+    "closing_auction": {
+      "existing_evidence": "既有第6轮末帧签收针对15:00之后，不能代替F2要求的14:57–15:00撮合前字段和683日覆盖。",
+      "full_period_status": "to_check",
+      "definition_blocker": "C01",
+      "new_sample": "本轮四股票日[14:57,15:00)共158帧；有参考字段但不能解决C01定义冲突，未计算残余。"
+    },
+    "etf_l2": {
+      "existing_evidence": "第4轮510300/2026-06-25历史路径[09:30,09:35)为0行，不能据此证明当前官方snapshot或全ETF无数据；本轮未完成字段/时段全期签收",
+      "status": "to_check",
+      "new_sample": "本轮159915、510300×2026-07-03/07-06四条l2.snapshot单日查询，在三个指定时间窗均0行。仅证明所查路径/股票日没有返回所需ETF输入，不推出全历史、全公司无ETF数据。"
+    },
+    "index_weights": {
+      "existing_evidence": "第3轮7指数2026-06-30样本共2042个成分记录；当前官方指数列表10个候选跟踪指数均标权重有；仅证明支持，不证明本账户历史分片已签收",
+      "needed_earliest_reference": "支持2024年1月需2023-11月末或更早的最新权重；现有2023-12起两指数成分清单不是权重，也不能满足本批10指数滞后合同",
+      "status": "to_check"
+    },
+    "reference_manifest": "wangly本轮原生manifest SHA与1a签收相符；只签收元数据读取，不重新签收载荷。行业39月末2023-07-31至2026-09-30，可按snapshot_date<D−1选择；两指数成分35月末2023-12至2026-10不是ETF权重。",
+    "cache_policy": "其他因子生产缓存不扫描、不签收；目录存在、仅开盘有效性字段、其他阶段或不含ETF的缓存，均不等于本批数据就绪。"
+  },
+  "server_execution": {
+    "account": "wangly",
+    "doris_queries": 8,
+    "rqdata_calls": 0,
+    "own_guard_runs": 1,
+    "code_commit": "1c246bced7b4d7b85f517486cff11da3eeaa8372",
+    "rows": 1069,
+    "bytes_read": 314453,
+    "server_raw_started_at": "2026-11-03T17:38:59.923222+08:00",
+    "server_raw_completed_at": "2026-11-03T17:39:05.818221+08:00",
+    "actual_beijing_transport_interval": [
+      "2026-11-03T17:37:40.481310+08:00",
+      "2026-11-03T17:37:48.689108+08:00"
+    ],
+    "time_note": "actual query interval lies inside this local SSH interval; server clock is about79s ahead, not used to shift historical market events",
+    "business_wall_seconds": 6.6982103660702705,
+    "probe_wall_seconds": 5.894811352714896,
+    "guard_usage": {
+      "average_effective_cores": 0.09702174297460128,
+      "cpu_system_seconds": 0.148389,
+      "cpu_throttled_seconds": 0.0,
+      "cpu_usage_seconds": 0.681208,
+      "cpu_user_seconds": 0.532819,
+      "io_read_bytes": 290816,
+      "io_read_operations": 5331,
+      "io_write_bytes": 770048,
+      "io_write_operations": 427,
+      "memory_current_end_bytes": 18649088,
+      "memory_peak_bytes": 113152000,
+      "swap_peak_bytes": 0,
+      "wall_seconds": 7.02118905633688
+    },
+    "server_control_root": "/home/wangly/.local/state/sirui/fc-round12-batch3-20261103-01a1a09c",
+    "server_retained_bytes": 79412,
+    "own_server_checkouts_created": 1,
+    "own_server_checkouts_remaining": 0,
+    "main_checkout_updated": false,
+    "code_pushed": true,
+    "code_synchronized_for_business": true,
+    "business_code_executed": true,
+    "status": "completed_bounded_samples_only",
+    "wenjie_accesses": 0,
+    "raw_company_rows_persisted": false
+  },
+  "preflight_matrix": {
+    "scientific_correctness": "11合成测试与42草稿目录校验通过；本轮股票样本字段核对，不代替683日网格/状态/因子计算签收",
+    "execution_identity": "已推送1c246bce在独立detached检出运行；默认环境COMPLETE与锁SHA匹配；1核guard，开始前无peer业务scope；既有main保持688a37a9",
+    "full_scale": "固定8单日单证券样本，硬上限10尝试；实际8、1069行、314453字节；未批量取数，不输出因子",
+    "continuous_stability": "不适用长期计算；本轮guard单次正常退出，无OOM/swap/杀进程，不外推长期稳定性",
+    "recovery_capacity": "系统盘3.46GB余量，控制预算1MiB/实际79412B；tmp预算1100MiB/已删除816852992分配字节；统计与guard原字节回读SHA一致",
+    "duration": "probe5.894811s、完整业务6.698210s、guard7.021189s；此为8个小查询，不外推全期"
+  },
+  "limitations": [
+    "8条小查询只确认四股票日字段；四ETF日请求均为0行，ETF输入未就绪，683日全期时段/字段覆盖仍缺。",
+    "公告新调用因wenjie保护约束延期；首次公开分钟字段和不改写历史合同未取得",
+    "CLOSEAUC撮合前/后口径冲突暂停，不替用户决定",
+    "ETF候选标准及名单未冻结，月末index_weights及ETF L2全期未签收",
+    "25个变体有P01–P13依赖；全部42个均没有本批全期输入签收"
+  ],
+  "web_readers": {
+    "agent_reach": "Exa search succeeded",
+    "autoglm_open_link": "local token service refused connection; no page content returned",
+    "fallback": "official pages read using web and one bounded local copy of the SSE yearbook; no browser or computer-use"
+  },
+  "server_snapshot_evidence": {
+    "account": "wangly",
+    "revision": "1c246bced7b4d7b85f517486cff11da3eeaa8372",
+    "started_at": "2026-11-03T17:38:59.923222+08:00",
+    "clock_map_sha256": "c3a6769982316c6ea8b5326acf013beb2080de96712174a875afa6f5fe4258c7",
+    "cpu_limit": 1,
+    "peers": [
+      {
+        "unit": "guard-fc-round12-batch3-5e20a42e.scope",
+        "group": "/user.slice/user-1007.slice/user@1007.service/app.slice/guard-fc-round12-batch3-5e20a42e.scope",
+        "cpu": 1.0
+      }
+    ],
+    "shared_sql_limit": 2,
+    "query_attempts": 8,
+    "samples": [
+      {
+        "date": "2026-07-03",
+        "code": "000001",
+        "telemetry": {
+          "rows": 180,
+          "read_rows": 180,
+          "retained_rows": 180,
+          "discarded_rows": 0,
+          "bytes_read": 54910,
+          "first_row_seconds": 1.5202704519033432,
+          "elapsed_seconds": 1.530184706673026,
+          "peak_rss_bytes": 143183872,
+          "query_count": 1,
+          "drain_seconds": 1.5224556811153889,
+          "sql_lock_wait_seconds": 7.99521803855896e-05,
+          "trading_window_wait_seconds": 3.079138696193695e-05,
+          "sql_first_byte_seconds": 1.5031675826758146,
+          "transfer_after_first_byte_seconds": 0.001742526888847351,
+          "parse_seconds": 0.0043822117149829865,
+          "grouping_seconds": 0.0026123356074094772,
+          "max_completed_query_rows": 180,
+          "max_completed_query_bytes": 54910
+        },
+        "fields": {
+          "091500_092500": {
+            "rows": 60,
+            "non_null": {
+              "bid_price_1": 60,
+              "bid_price_2": 60,
+              "bid_price_3": 60,
+              "bid_price_4": 60,
+              "bid_price_5": 60,
+              "bid_qty_1": 60,
+              "bid_qty_2": 60,
+              "bid_qty_3": 60,
+              "bid_qty_4": 60,
+              "bid_qty_5": 60,
+              "ask_price_1": 60,
+              "ask_price_2": 60,
+              "ask_price_3": 60,
+              "ask_price_4": 60,
+              "ask_price_5": 60,
+              "ask_qty_1": 60,
+              "ask_qty_2": 60,
+              "ask_qty_3": 60,
+              "ask_qty_4": 60,
+              "ask_qty_5": 60
+            },
+            "positive": {
+              "bid_price_1": 60,
+              "bid_price_2": 0,
+              "bid_price_3": 0,
+              "bid_price_4": 0,
+              "bid_price_5": 0,
+              "bid_qty_1": 60,
+              "bid_qty_2": 52,
+              "bid_qty_3": 0,
+              "bid_qty_4": 0,
+              "bid_qty_5": 0,
+              "ask_price_1": 60,
+              "ask_price_2": 0,
+              "ask_price_3": 0,
+              "ask_price_4": 0,
+              "ask_price_5": 0,
+              "ask_qty_1": 60,
+              "ask_qty_2": 8,
+              "ask_qty_3": 0,
+              "ask_qty_4": 0,
+              "ask_qty_5": 0
+            },
+            "complete_layout_rows": 60,
+            "same_positive_price_rows": 60,
+            "equal_matched_quantity_rows": 60,
+            "both_unmatched_positive_rows": 0,
+            "both_unmatched_zero_rows": 0
+          },
+          "093000_093500": {
+            "rows": 100,
+            "non_null": {
+              "bid_price_1": 100,
+              "bid_price_2": 100,
+              "bid_price_3": 100,
+              "bid_price_4": 100,
+              "bid_price_5": 100,
+              "bid_qty_1": 100,
+              "bid_qty_2": 100,
+              "bid_qty_3": 100,
+              "bid_qty_4": 100,
+              "bid_qty_5": 100,
+              "ask_price_1": 100,
+              "ask_price_2": 100,
+              "ask_price_3": 100,
+              "ask_price_4": 100,
+              "ask_price_5": 100,
+              "ask_qty_1": 100,
+              "ask_qty_2": 100,
+              "ask_qty_3": 100,
+              "ask_qty_4": 100,
+              "ask_qty_5": 100
+            },
+            "positive": {
+              "bid_price_1": 100,
+              "bid_price_2": 100,
+              "bid_price_3": 100,
+              "bid_price_4": 100,
+              "bid_price_5": 100,
+              "bid_qty_1": 100,
+              "bid_qty_2": 100,
+              "bid_qty_3": 100,
+              "bid_qty_4": 100,
+              "bid_qty_5": 100,
+              "ask_price_1": 100,
+              "ask_price_2": 100,
+              "ask_price_3": 100,
+              "ask_price_4": 100,
+              "ask_price_5": 100,
+              "ask_qty_1": 100,
+              "ask_qty_2": 100,
+              "ask_qty_3": 100,
+              "ask_qty_4": 100,
+              "ask_qty_5": 100
+            }
+          },
+          "145700_150000": {
+            "rows": 20,
+            "non_null": {
+              "bid_price_1": 20,
+              "bid_price_2": 20,
+              "bid_price_3": 20,
+              "bid_price_4": 20,
+              "bid_price_5": 20,
+              "bid_qty_1": 20,
+              "bid_qty_2": 20,
+              "bid_qty_3": 20,
+              "bid_qty_4": 20,
+              "bid_qty_5": 20,
+              "ask_price_1": 20,
+              "ask_price_2": 20,
+              "ask_price_3": 20,
+              "ask_price_4": 20,
+              "ask_price_5": 20,
+              "ask_qty_1": 20,
+              "ask_qty_2": 20,
+              "ask_qty_3": 20,
+              "ask_qty_4": 20,
+              "ask_qty_5": 20
+            },
+            "positive": {
+              "bid_price_1": 19,
+              "bid_price_2": 0,
+              "bid_price_3": 0,
+              "bid_price_4": 0,
+              "bid_price_5": 0,
+              "bid_qty_1": 19,
+              "bid_qty_2": 19,
+              "bid_qty_3": 0,
+              "bid_qty_4": 0,
+              "bid_qty_5": 0,
+              "ask_price_1": 19,
+              "ask_price_2": 0,
+              "ask_price_3": 0,
+              "ask_price_4": 0,
+              "ask_price_5": 0,
+              "ask_qty_1": 19,
+              "ask_qty_2": 0,
+              "ask_qty_3": 0,
+              "ask_qty_4": 0,
+              "ask_qty_5": 0
+            },
+            "complete_layout_rows": 20,
+            "same_positive_price_rows": 19,
+            "equal_matched_quantity_rows": 20,
+            "both_unmatched_positive_rows": 0,
+            "both_unmatched_zero_rows": 1
+          }
+        }
+      },
+      {
+        "date": "2026-07-03",
+        "code": "159915",
+        "telemetry": {
+          "rows": 0,
+          "read_rows": 0,
+          "retained_rows": 0,
+          "discarded_rows": 0,
+          "bytes_read": 0,
+          "first_row_seconds": 0.0,
+          "elapsed_seconds": 0.12069555558264256,
+          "peak_rss_bytes": 144248832,
+          "query_count": 1,
+          "drain_seconds": 0.12041532434523106,
+          "sql_lock_wait_seconds": 0.0001014508306980133,
+          "trading_window_wait_seconds": 2.9962509870529175e-05,
+          "sql_first_byte_seconds": 0,
+          "transfer_after_first_byte_seconds": 0,
+          "parse_seconds": 0.0,
+          "grouping_seconds": 0.0,
+          "max_completed_query_rows": 0,
+          "max_completed_query_bytes": 0
+        },
+        "fields": {
+          "091500_092500": {
+            "rows": 0,
+            "non_null": {
+              "bid_price_1": 0,
+              "bid_price_2": 0,
+              "bid_price_3": 0,
+              "bid_price_4": 0,
+              "bid_price_5": 0,
+              "bid_qty_1": 0,
+              "bid_qty_2": 0,
+              "bid_qty_3": 0,
+              "bid_qty_4": 0,
+              "bid_qty_5": 0,
+              "ask_price_1": 0,
+              "ask_price_2": 0,
+              "ask_price_3": 0,
+              "ask_price_4": 0,
+              "ask_price_5": 0,
+              "ask_qty_1": 0,
+              "ask_qty_2": 0,
+              "ask_qty_3": 0,
+              "ask_qty_4": 0,
+              "ask_qty_5": 0
+            },
+            "positive": {
+              "bid_price_1": 0,
+              "bid_price_2": 0,
+              "bid_price_3": 0,
+              "bid_price_4": 0,
+              "bid_price_5": 0,
+              "bid_qty_1": 0,
+              "bid_qty_2": 0,
+              "bid_qty_3": 0,
+              "bid_qty_4": 0,
+              "bid_qty_5": 0,
+              "ask_price_1": 0,
+              "ask_price_2": 0,
+              "ask_price_3": 0,
+              "ask_price_4": 0,
+              "ask_price_5": 0,
+              "ask_qty_1": 0,
+              "ask_qty_2": 0,
+              "ask_qty_3": 0,
+              "ask_qty_4": 0,
+              "ask_qty_5": 0
+            },
+            "complete_layout_rows": 0,
+            "same_positive_price_rows": 0,
+            "equal_matched_quantity_rows": 0,
+            "both_unmatched_positive_rows": 0,
+            "both_unmatched_zero_rows": 0
+          },
+          "093000_093500": {
+            "rows": 0,
+            "non_null": {
+              "bid_price_1": 0,
+              "bid_price_2": 0,
+              "bid_price_3": 0,
+              "bid_price_4": 0,
+              "bid_price_5": 0,
+              "bid_qty_1": 0,
+              "bid_qty_2": 0,
+              "bid_qty_3": 0,
+              "bid_qty_4": 0,
+              "bid_qty_5": 0,
+              "ask_price_1": 0,
+              "ask_price_2": 0,
+              "ask_price_3": 0,
+              "ask_price_4": 0,
+              "ask_price_5": 0,
+              "ask_qty_1": 0,
+              "ask_qty_2": 0,
+              "ask_qty_3": 0,
+              "ask_qty_4": 0,
+              "ask_qty_5": 0
+            },
+            "positive": {
+              "bid_price_1": 0,
+              "bid_price_2": 0,
+              "bid_price_3": 0,
+              "bid_price_4": 0,
+              "bid_price_5": 0,
+              "bid_qty_1": 0,
+              "bid_qty_2": 0,
+              "bid_qty_3": 0,
+              "bid_qty_4": 0,
+              "bid_qty_5": 0,
+              "ask_price_1": 0,
+              "ask_price_2": 0,
+              "ask_price_3": 0,
+              "ask_price_4": 0,
+              "ask_price_5": 0,
+              "ask_qty_1": 0,
+              "ask_qty_2": 0,
+              "ask_qty_3": 0,
+              "ask_qty_4": 0,
+              "ask_qty_5": 0
+            }
+          },
+          "145700_150000": {
+            "rows": 0,
+            "non_null": {
+              "bid_price_1": 0,
+              "bid_price_2": 0,
+              "bid_price_3": 0,
+              "bid_price_4": 0,
+              "bid_price_5": 0,
+              "bid_qty_1": 0,
+              "bid_qty_2": 0,
+              "bid_qty_3": 0,
+              "bid_qty_4": 0,
+              "bid_qty_5": 0,
+              "ask_price_1": 0,
+              "ask_price_2": 0,
+              "ask_price_3": 0,
+              "ask_price_4": 0,
+              "ask_price_5": 0,
+              "ask_qty_1": 0,
+              "ask_qty_2": 0,
+              "ask_qty_3": 0,
+              "ask_qty_4": 0,
+              "ask_qty_5": 0
+            },
+            "positive": {
+              "bid_price_1": 0,
+              "bid_price_2": 0,
+              "bid_price_3": 0,
+              "bid_price_4": 0,
+              "bid_price_5": 0,
+              "bid_qty_1": 0,
+              "bid_qty_2": 0,
+              "bid_qty_3": 0,
+              "bid_qty_4": 0,
+              "bid_qty_5": 0,
+              "ask_price_1": 0,
+              "ask_price_2": 0,
+              "ask_price_3": 0,
+              "ask_price_4": 0,
+              "ask_price_5": 0,
+              "ask_qty_1": 0,
+              "ask_qty_2": 0,
+              "ask_qty_3": 0,
+              "ask_qty_4": 0,
+              "ask_qty_5": 0
+            },
+            "complete_layout_rows": 0,
+            "same_positive_price_rows": 0,
+            "equal_matched_quantity_rows": 0,
+            "both_unmatched_positive_rows": 0,
+            "both_unmatched_zero_rows": 0
+          }
+        }
+      },
+      {
+        "date": "2026-07-03",
+        "code": "600000",
+        "telemetry": {
+          "rows": 354,
+          "read_rows": 354,
+          "retained_rows": 354,
+          "discarded_rows": 0,
+          "bytes_read": 102397,
+          "first_row_seconds": 1.5193695798516273,
+          "elapsed_seconds": 1.5263845827430487,
+          "peak_rss_bytes": 148721664,
+          "query_count": 1,
+          "drain_seconds": 1.522054659202695,
+          "sql_lock_wait_seconds": 8.44411551952362e-05,
+          "trading_window_wait_seconds": 2.43503600358963e-05,
+          "sql_first_byte_seconds": 1.5035375263541937,
+          "transfer_after_first_byte_seconds": 0.0024418719112873077,
+          "parse_seconds": 0.001871338114142418,
+          "grouping_seconds": 0.0021306127309799194,
+          "max_completed_query_rows": 354,
+          "max_completed_query_bytes": 102397
+        },
+        "fields": {
+          "091500_092500": {
+            "rows": 195,
+            "non_null": {
+              "bid_price_1": 195,
+              "bid_price_2": 195,
+              "bid_price_3": 195,
+              "bid_price_4": 195,
+              "bid_price_5": 195,
+              "bid_qty_1": 195,
+              "bid_qty_2": 195,
+              "bid_qty_3": 195,
+              "bid_qty_4": 195,
+              "bid_qty_5": 195,
+              "ask_price_1": 195,
+              "ask_price_2": 195,
+              "ask_price_3": 195,
+              "ask_price_4": 195,
+              "ask_price_5": 195,
+              "ask_qty_1": 195,
+              "ask_qty_2": 195,
+              "ask_qty_3": 195,
+              "ask_qty_4": 195,
+              "ask_qty_5": 195
+            },
+            "positive": {
+              "bid_price_1": 194,
+              "bid_price_2": 0,
+              "bid_price_3": 0,
+              "bid_price_4": 0,
+              "bid_price_5": 0,
+              "bid_qty_1": 194,
+              "bid_qty_2": 162,
+              "bid_qty_3": 0,
+              "bid_qty_4": 0,
+              "bid_qty_5": 0,
+              "ask_price_1": 194,
+              "ask_price_2": 0,
+              "ask_price_3": 0,
+              "ask_price_4": 0,
+              "ask_price_5": 0,
+              "ask_qty_1": 194,
+              "ask_qty_2": 32,
+              "ask_qty_3": 0,
+              "ask_qty_4": 0,
+              "ask_qty_5": 0
+            },
+            "complete_layout_rows": 195,
+            "same_positive_price_rows": 194,
+            "equal_matched_quantity_rows": 195,
+            "both_unmatched_positive_rows": 0,
+            "both_unmatched_zero_rows": 1
+          },
+          "093000_093500": {
+            "rows": 100,
+            "non_null": {
+              "bid_price_1": 100,
+              "bid_price_2": 100,
+              "bid_price_3": 100,
+              "bid_price_4": 100,
+              "bid_price_5": 100,
+              "bid_qty_1": 100,
+              "bid_qty_2": 100,
+              "bid_qty_3": 100,
+              "bid_qty_4": 100,
+              "bid_qty_5": 100,
+              "ask_price_1": 100,
+              "ask_price_2": 100,
+              "ask_price_3": 100,
+              "ask_price_4": 100,
+              "ask_price_5": 100,
+              "ask_qty_1": 100,
+              "ask_qty_2": 100,
+              "ask_qty_3": 100,
+              "ask_qty_4": 100,
+              "ask_qty_5": 100
+            },
+            "positive": {
+              "bid_price_1": 100,
+              "bid_price_2": 100,
+              "bid_price_3": 100,
+              "bid_price_4": 100,
+              "bid_price_5": 100,
+              "bid_qty_1": 100,
+              "bid_qty_2": 100,
+              "bid_qty_3": 100,
+              "bid_qty_4": 100,
+              "bid_qty_5": 100,
+              "ask_price_1": 100,
+              "ask_price_2": 100,
+              "ask_price_3": 100,
+              "ask_price_4": 100,
+              "ask_price_5": 100,
+              "ask_qty_1": 100,
+              "ask_qty_2": 100,
+              "ask_qty_3": 100,
+              "ask_qty_4": 100,
+              "ask_qty_5": 100
+            }
+          },
+          "145700_150000": {
+            "rows": 59,
+            "non_null": {
+              "bid_price_1": 59,
+              "bid_price_2": 59,
+              "bid_price_3": 59,
+              "bid_price_4": 59,
+              "bid_price_5": 59,
+              "bid_qty_1": 59,
+              "bid_qty_2": 59,
+              "bid_qty_3": 59,
+              "bid_qty_4": 59,
+              "bid_qty_5": 59,
+              "ask_price_1": 59,
+              "ask_price_2": 59,
+              "ask_price_3": 59,
+              "ask_price_4": 59,
+              "ask_price_5": 59,
+              "ask_qty_1": 59,
+              "ask_qty_2": 59,
+              "ask_qty_3": 59,
+              "ask_qty_4": 59,
+              "ask_qty_5": 59
+            },
+            "positive": {
+              "bid_price_1": 58,
+              "bid_price_2": 0,
+              "bid_price_3": 0,
+              "bid_price_4": 0,
+              "bid_price_5": 0,
+              "bid_qty_1": 58,
+              "bid_qty_2": 46,
+              "bid_qty_3": 0,
+              "bid_qty_4": 0,
+              "bid_qty_5": 0,
+              "ask_price_1": 58,
+              "ask_price_2": 0,
+              "ask_price_3": 0,
+              "ask_price_4": 0,
+              "ask_price_5": 0,
+              "ask_qty_1": 58,
+              "ask_qty_2": 12,
+              "ask_qty_3": 0,
+              "ask_qty_4": 0,
+              "ask_qty_5": 0
+            },
+            "complete_layout_rows": 59,
+            "same_positive_price_rows": 58,
+            "equal_matched_quantity_rows": 59,
+            "both_unmatched_positive_rows": 0,
+            "both_unmatched_zero_rows": 1
+          }
+        }
+      },
+      {
+        "date": "2026-07-03",
+        "code": "510300",
+        "telemetry": {
+          "rows": 0,
+          "read_rows": 0,
+          "retained_rows": 0,
+          "discarded_rows": 0,
+          "bytes_read": 0,
+          "first_row_seconds": 0.0,
+          "elapsed_seconds": 0.12272409722208977,
+          "peak_rss_bytes": 148721664,
+          "query_count": 1,
+          "drain_seconds": 0.12248156033456326,
+          "sql_lock_wait_seconds": 9.374134242534637e-05,
+          "trading_window_wait_seconds": 2.5248154997825623e-05,
+          "sql_first_byte_seconds": 0,
+          "transfer_after_first_byte_seconds": 0,
+          "parse_seconds": 0.0,
+          "grouping_seconds": 0.0,
+          "max_completed_query_rows": 0,
+          "max_completed_query_bytes": 0
+        },
+        "fields": {
+          "091500_092500": {
+            "rows": 0,
+            "non_null": {
+              "bid_price_1": 0,
+              "bid_price_2": 0,
+              "bid_price_3": 0,
+              "bid_price_4": 0,
+              "bid_price_5": 0,
+              "bid_qty_1": 0,
+              "bid_qty_2": 0,
+              "bid_qty_3": 0,
+              "bid_qty_4": 0,
+              "bid_qty_5": 0,
+              "ask_price_1": 0,
+              "ask_price_2": 0,
+              "ask_price_3": 0,
+              "ask_price_4": 0,
+              "ask_price_5": 0,
+              "ask_qty_1": 0,
+              "ask_qty_2": 0,
+              "ask_qty_3": 0,
+              "ask_qty_4": 0,
+              "ask_qty_5": 0
+            },
+            "positive": {
+              "bid_price_1": 0,
+              "bid_price_2": 0,
+              "bid_price_3": 0,
+              "bid_price_4": 0,
+              "bid_price_5": 0,
+              "bid_qty_1": 0,
+              "bid_qty_2": 0,
+              "bid_qty_3": 0,
+              "bid_qty_4": 0,
+              "bid_qty_5": 0,
+              "ask_price_1": 0,
+              "ask_price_2": 0,
+              "ask_price_3": 0,
+              "ask_price_4": 0,
+              "ask_price_5": 0,
+              "ask_qty_1": 0,
+              "ask_qty_2": 0,
+              "ask_qty_3": 0,
+              "ask_qty_4": 0,
+              "ask_qty_5": 0
+            },
+            "complete_layout_rows": 0,
+            "same_positive_price_rows": 0,
+            "equal_matched_quantity_rows": 0,
+            "both_unmatched_positive_rows": 0,
+            "both_unmatched_zero_rows": 0
+          },
+          "093000_093500": {
+            "rows": 0,
+            "non_null": {
+              "bid_price_1": 0,
+              "bid_price_2": 0,
+              "bid_price_3": 0,
+              "bid_price_4": 0,
+              "bid_price_5": 0,
+              "bid_qty_1": 0,
+              "bid_qty_2": 0,
+              "bid_qty_3": 0,
+              "bid_qty_4": 0,
+              "bid_qty_5": 0,
+              "ask_price_1": 0,
+              "ask_price_2": 0,
+              "ask_price_3": 0,
+              "ask_price_4": 0,
+              "ask_price_5": 0,
+              "ask_qty_1": 0,
+              "ask_qty_2": 0,
+              "ask_qty_3": 0,
+              "ask_qty_4": 0,
+              "ask_qty_5": 0
+            },
+            "positive": {
+              "bid_price_1": 0,
+              "bid_price_2": 0,
+              "bid_price_3": 0,
+              "bid_price_4": 0,
+              "bid_price_5": 0,
+              "bid_qty_1": 0,
+              "bid_qty_2": 0,
+              "bid_qty_3": 0,
+              "bid_qty_4": 0,
+              "bid_qty_5": 0,
+              "ask_price_1": 0,
+              "ask_price_2": 0,
+              "ask_price_3": 0,
+              "ask_price_4": 0,
+              "ask_price_5": 0,
+              "ask_qty_1": 0,
+              "ask_qty_2": 0,
+              "ask_qty_3": 0,
+              "ask_qty_4": 0,
+              "ask_qty_5": 0
+            }
+          },
+          "145700_150000": {
+            "rows": 0,
+            "non_null": {
+              "bid_price_1": 0,
+              "bid_price_2": 0,
+              "bid_price_3": 0,
+              "bid_price_4": 0,
+              "bid_price_5": 0,
+              "bid_qty_1": 0,
+              "bid_qty_2": 0,
+              "bid_qty_3": 0,
+              "bid_qty_4": 0,
+              "bid_qty_5": 0,
+              "ask_price_1": 0,
+              "ask_price_2": 0,
+              "ask_price_3": 0,
+              "ask_price_4": 0,
+              "ask_price_5": 0,
+              "ask_qty_1": 0,
+              "ask_qty_2": 0,
+              "ask_qty_3": 0,
+              "ask_qty_4": 0,
+              "ask_qty_5": 0
+            },
+            "positive": {
+              "bid_price_1": 0,
+              "bid_price_2": 0,
+              "bid_price_3": 0,
+              "bid_price_4": 0,
+              "bid_price_5": 0,
+              "bid_qty_1": 0,
+              "bid_qty_2": 0,
+              "bid_qty_3": 0,
+              "bid_qty_4": 0,
+              "bid_qty_5": 0,
+              "ask_price_1": 0,
+              "ask_price_2": 0,
+              "ask_price_3": 0,
+              "ask_price_4": 0,
+              "ask_price_5": 0,
+              "ask_qty_1": 0,
+              "ask_qty_2": 0,
+              "ask_qty_3": 0,
+              "ask_qty_4": 0,
+              "ask_qty_5": 0
+            },
+            "complete_layout_rows": 0,
+            "same_positive_price_rows": 0,
+            "equal_matched_quantity_rows": 0,
+            "both_unmatched_positive_rows": 0,
+            "both_unmatched_zero_rows": 0
+          }
+        }
+      },
+      {
+        "date": "2026-07-06",
+        "code": "000001",
+        "telemetry": {
+          "rows": 180,
+          "read_rows": 180,
+          "retained_rows": 180,
+          "discarded_rows": 0,
+          "bytes_read": 54809,
+          "first_row_seconds": 1.0652093682438135,
+          "elapsed_seconds": 1.070101184770465,
+          "peak_rss_bytes": 148721664,
+          "query_count": 1,
+          "drain_seconds": 1.0667761974036694,
+          "sql_lock_wait_seconds": 9.308196604251862e-05,
+          "trading_window_wait_seconds": 2.7339905500411987e-05,
+          "sql_first_byte_seconds": 1.0490540247410536,
+          "transfer_after_first_byte_seconds": 0.0013066940009593964,
+          "parse_seconds": 0.0013386830687522888,
+          "grouping_seconds": 0.0016764942556619644,
+          "max_completed_query_rows": 180,
+          "max_completed_query_bytes": 54809
+        },
+        "fields": {
+          "091500_092500": {
+            "rows": 60,
+            "non_null": {
+              "bid_price_1": 60,
+              "bid_price_2": 60,
+              "bid_price_3": 60,
+              "bid_price_4": 60,
+              "bid_price_5": 60,
+              "bid_qty_1": 60,
+              "bid_qty_2": 60,
+              "bid_qty_3": 60,
+              "bid_qty_4": 60,
+              "bid_qty_5": 60,
+              "ask_price_1": 60,
+              "ask_price_2": 60,
+              "ask_price_3": 60,
+              "ask_price_4": 60,
+              "ask_price_5": 60,
+              "ask_qty_1": 60,
+              "ask_qty_2": 60,
+              "ask_qty_3": 60,
+              "ask_qty_4": 60,
+              "ask_qty_5": 60
+            },
+            "positive": {
+              "bid_price_1": 60,
+              "bid_price_2": 0,
+              "bid_price_3": 0,
+              "bid_price_4": 0,
+              "bid_price_5": 0,
+              "bid_qty_1": 60,
+              "bid_qty_2": 29,
+              "bid_qty_3": 0,
+              "bid_qty_4": 0,
+              "bid_qty_5": 0,
+              "ask_price_1": 60,
+              "ask_price_2": 0,
+              "ask_price_3": 0,
+              "ask_price_4": 0,
+              "ask_price_5": 0,
+              "ask_qty_1": 60,
+              "ask_qty_2": 31,
+              "ask_qty_3": 0,
+              "ask_qty_4": 0,
+              "ask_qty_5": 0
+            },
+            "complete_layout_rows": 60,
+            "same_positive_price_rows": 60,
+            "equal_matched_quantity_rows": 60,
+            "both_unmatched_positive_rows": 0,
+            "both_unmatched_zero_rows": 0
+          },
+          "093000_093500": {
+            "rows": 100,
+            "non_null": {
+              "bid_price_1": 100,
+              "bid_price_2": 100,
+              "bid_price_3": 100,
+              "bid_price_4": 100,
+              "bid_price_5": 100,
+              "bid_qty_1": 100,
+              "bid_qty_2": 100,
+              "bid_qty_3": 100,
+              "bid_qty_4": 100,
+              "bid_qty_5": 100,
+              "ask_price_1": 100,
+              "ask_price_2": 100,
+              "ask_price_3": 100,
+              "ask_price_4": 100,
+              "ask_price_5": 100,
+              "ask_qty_1": 100,
+              "ask_qty_2": 100,
+              "ask_qty_3": 100,
+              "ask_qty_4": 100,
+              "ask_qty_5": 100
+            },
+            "positive": {
+              "bid_price_1": 100,
+              "bid_price_2": 100,
+              "bid_price_3": 100,
+              "bid_price_4": 100,
+              "bid_price_5": 100,
+              "bid_qty_1": 100,
+              "bid_qty_2": 100,
+              "bid_qty_3": 100,
+              "bid_qty_4": 100,
+              "bid_qty_5": 100,
+              "ask_price_1": 100,
+              "ask_price_2": 100,
+              "ask_price_3": 100,
+              "ask_price_4": 100,
+              "ask_price_5": 100,
+              "ask_qty_1": 100,
+              "ask_qty_2": 100,
+              "ask_qty_3": 100,
+              "ask_qty_4": 100,
+              "ask_qty_5": 100
+            }
+          },
+          "145700_150000": {
+            "rows": 20,
+            "non_null": {
+              "bid_price_1": 20,
+              "bid_price_2": 20,
+              "bid_price_3": 20,
+              "bid_price_4": 20,
+              "bid_price_5": 20,
+              "bid_qty_1": 20,
+              "bid_qty_2": 20,
+              "bid_qty_3": 20,
+              "bid_qty_4": 20,
+              "bid_qty_5": 20,
+              "ask_price_1": 20,
+              "ask_price_2": 20,
+              "ask_price_3": 20,
+              "ask_price_4": 20,
+              "ask_price_5": 20,
+              "ask_qty_1": 20,
+              "ask_qty_2": 20,
+              "ask_qty_3": 20,
+              "ask_qty_4": 20,
+              "ask_qty_5": 20
+            },
+            "positive": {
+              "bid_price_1": 19,
+              "bid_price_2": 0,
+              "bid_price_3": 0,
+              "bid_price_4": 0,
+              "bid_price_5": 0,
+              "bid_qty_1": 19,
+              "bid_qty_2": 18,
+              "bid_qty_3": 0,
+              "bid_qty_4": 0,
+              "bid_qty_5": 0,
+              "ask_price_1": 19,
+              "ask_price_2": 0,
+              "ask_price_3": 0,
+              "ask_price_4": 0,
+              "ask_price_5": 0,
+              "ask_qty_1": 19,
+              "ask_qty_2": 1,
+              "ask_qty_3": 0,
+              "ask_qty_4": 0,
+              "ask_qty_5": 0
+            },
+            "complete_layout_rows": 20,
+            "same_positive_price_rows": 19,
+            "equal_matched_quantity_rows": 20,
+            "both_unmatched_positive_rows": 0,
+            "both_unmatched_zero_rows": 1
+          }
+        }
+      },
+      {
+        "date": "2026-07-06",
+        "code": "159915",
+        "telemetry": {
+          "rows": 0,
+          "read_rows": 0,
+          "retained_rows": 0,
+          "discarded_rows": 0,
+          "bytes_read": 0,
+          "first_row_seconds": 0.0,
+          "elapsed_seconds": 0.1250034924596548,
+          "peak_rss_bytes": 148721664,
+          "query_count": 1,
+          "drain_seconds": 0.12479229085147381,
+          "sql_lock_wait_seconds": 9.515322744846344e-05,
+          "trading_window_wait_seconds": 2.142973244190216e-05,
+          "sql_first_byte_seconds": 0,
+          "transfer_after_first_byte_seconds": 0,
+          "parse_seconds": 0.0,
+          "grouping_seconds": 0.0,
+          "max_completed_query_rows": 0,
+          "max_completed_query_bytes": 0
+        },
+        "fields": {
+          "091500_092500": {
+            "rows": 0,
+            "non_null": {
+              "bid_price_1": 0,
+              "bid_price_2": 0,
+              "bid_price_3": 0,
+              "bid_price_4": 0,
+              "bid_price_5": 0,
+              "bid_qty_1": 0,
+              "bid_qty_2": 0,
+              "bid_qty_3": 0,
+              "bid_qty_4": 0,
+              "bid_qty_5": 0,
+              "ask_price_1": 0,
+              "ask_price_2": 0,
+              "ask_price_3": 0,
+              "ask_price_4": 0,
+              "ask_price_5": 0,
+              "ask_qty_1": 0,
+              "ask_qty_2": 0,
+              "ask_qty_3": 0,
+              "ask_qty_4": 0,
+              "ask_qty_5": 0
+            },
+            "positive": {
+              "bid_price_1": 0,
+              "bid_price_2": 0,
+              "bid_price_3": 0,
+              "bid_price_4": 0,
+              "bid_price_5": 0,
+              "bid_qty_1": 0,
+              "bid_qty_2": 0,
+              "bid_qty_3": 0,
+              "bid_qty_4": 0,
+              "bid_qty_5": 0,
+              "ask_price_1": 0,
+              "ask_price_2": 0,
+              "ask_price_3": 0,
+              "ask_price_4": 0,
+              "ask_price_5": 0,
+              "ask_qty_1": 0,
+              "ask_qty_2": 0,
+              "ask_qty_3": 0,
+              "ask_qty_4": 0,
+              "ask_qty_5": 0
+            },
+            "complete_layout_rows": 0,
+            "same_positive_price_rows": 0,
+            "equal_matched_quantity_rows": 0,
+            "both_unmatched_positive_rows": 0,
+            "both_unmatched_zero_rows": 0
+          },
+          "093000_093500": {
+            "rows": 0,
+            "non_null": {
+              "bid_price_1": 0,
+              "bid_price_2": 0,
+              "bid_price_3": 0,
+              "bid_price_4": 0,
+              "bid_price_5": 0,
+              "bid_qty_1": 0,
+              "bid_qty_2": 0,
+              "bid_qty_3": 0,
+              "bid_qty_4": 0,
+              "bid_qty_5": 0,
+              "ask_price_1": 0,
+              "ask_price_2": 0,
+              "ask_price_3": 0,
+              "ask_price_4": 0,
+              "ask_price_5": 0,
+              "ask_qty_1": 0,
+              "ask_qty_2": 0,
+              "ask_qty_3": 0,
+              "ask_qty_4": 0,
+              "ask_qty_5": 0
+            },
+            "positive": {
+              "bid_price_1": 0,
+              "bid_price_2": 0,
+              "bid_price_3": 0,
+              "bid_price_4": 0,
+              "bid_price_5": 0,
+              "bid_qty_1": 0,
+              "bid_qty_2": 0,
+              "bid_qty_3": 0,
+              "bid_qty_4": 0,
+              "bid_qty_5": 0,
+              "ask_price_1": 0,
+              "ask_price_2": 0,
+              "ask_price_3": 0,
+              "ask_price_4": 0,
+              "ask_price_5": 0,
+              "ask_qty_1": 0,
+              "ask_qty_2": 0,
+              "ask_qty_3": 0,
+              "ask_qty_4": 0,
+              "ask_qty_5": 0
+            }
+          },
+          "145700_150000": {
+            "rows": 0,
+            "non_null": {
+              "bid_price_1": 0,
+              "bid_price_2": 0,
+              "bid_price_3": 0,
+              "bid_price_4": 0,
+              "bid_price_5": 0,
+              "bid_qty_1": 0,
+              "bid_qty_2": 0,
+              "bid_qty_3": 0,
+              "bid_qty_4": 0,
+              "bid_qty_5": 0,
+              "ask_price_1": 0,
+              "ask_price_2": 0,
+              "ask_price_3": 0,
+              "ask_price_4": 0,
+              "ask_price_5": 0,
+              "ask_qty_1": 0,
+              "ask_qty_2": 0,
+              "ask_qty_3": 0,
+              "ask_qty_4": 0,
+              "ask_qty_5": 0
+            },
+            "positive": {
+              "bid_price_1": 0,
+              "bid_price_2": 0,
+              "bid_price_3": 0,
+              "bid_price_4": 0,
+              "bid_price_5": 0,
+              "bid_qty_1": 0,
+              "bid_qty_2": 0,
+              "bid_qty_3": 0,
+              "bid_qty_4": 0,
+              "bid_qty_5": 0,
+              "ask_price_1": 0,
+              "ask_price_2": 0,
+              "ask_price_3": 0,
+              "ask_price_4": 0,
+              "ask_price_5": 0,
+              "ask_qty_1": 0,
+              "ask_qty_2": 0,
+              "ask_qty_3": 0,
+              "ask_qty_4": 0,
+              "ask_qty_5": 0
+            },
+            "complete_layout_rows": 0,
+            "same_positive_price_rows": 0,
+            "equal_matched_quantity_rows": 0,
+            "both_unmatched_positive_rows": 0,
+            "both_unmatched_zero_rows": 0
+          }
+        }
+      },
+      {
+        "date": "2026-07-06",
+        "code": "600000",
+        "telemetry": {
+          "rows": 355,
+          "read_rows": 355,
+          "retained_rows": 355,
+          "discarded_rows": 0,
+          "bytes_read": 102337,
+          "first_row_seconds": 1.1783409491181374,
+          "elapsed_seconds": 1.1848615482449532,
+          "peak_rss_bytes": 148721664,
+          "query_count": 1,
+          "drain_seconds": 1.1805842872709036,
+          "sql_lock_wait_seconds": 7.978081703186035e-05,
+          "trading_window_wait_seconds": 2.5101006031036377e-05,
+          "sql_first_byte_seconds": 1.1632218025624752,
+          "transfer_after_first_byte_seconds": 0.0019844695925712585,
+          "parse_seconds": 0.0016412120312452316,
+          "grouping_seconds": 0.002282939851284027,
+          "max_completed_query_rows": 355,
+          "max_completed_query_bytes": 102337
+        },
+        "fields": {
+          "091500_092500": {
+            "rows": 196,
+            "non_null": {
+              "bid_price_1": 196,
+              "bid_price_2": 196,
+              "bid_price_3": 196,
+              "bid_price_4": 196,
+              "bid_price_5": 196,
+              "bid_qty_1": 196,
+              "bid_qty_2": 196,
+              "bid_qty_3": 196,
+              "bid_qty_4": 196,
+              "bid_qty_5": 196,
+              "ask_price_1": 196,
+              "ask_price_2": 196,
+              "ask_price_3": 196,
+              "ask_price_4": 196,
+              "ask_price_5": 196,
+              "ask_qty_1": 196,
+              "ask_qty_2": 196,
+              "ask_qty_3": 196,
+              "ask_qty_4": 196,
+              "ask_qty_5": 196
+            },
+            "positive": {
+              "bid_price_1": 195,
+              "bid_price_2": 0,
+              "bid_price_3": 0,
+              "bid_price_4": 0,
+              "bid_price_5": 0,
+              "bid_qty_1": 195,
+              "bid_qty_2": 121,
+              "bid_qty_3": 0,
+              "bid_qty_4": 0,
+              "bid_qty_5": 0,
+              "ask_price_1": 195,
+              "ask_price_2": 0,
+              "ask_price_3": 0,
+              "ask_price_4": 0,
+              "ask_price_5": 0,
+              "ask_qty_1": 195,
+              "ask_qty_2": 74,
+              "ask_qty_3": 0,
+              "ask_qty_4": 0,
+              "ask_qty_5": 0
+            },
+            "complete_layout_rows": 196,
+            "same_positive_price_rows": 195,
+            "equal_matched_quantity_rows": 196,
+            "both_unmatched_positive_rows": 0,
+            "both_unmatched_zero_rows": 1
+          },
+          "093000_093500": {
+            "rows": 100,
+            "non_null": {
+              "bid_price_1": 100,
+              "bid_price_2": 100,
+              "bid_price_3": 100,
+              "bid_price_4": 100,
+              "bid_price_5": 100,
+              "bid_qty_1": 100,
+              "bid_qty_2": 100,
+              "bid_qty_3": 100,
+              "bid_qty_4": 100,
+              "bid_qty_5": 100,
+              "ask_price_1": 100,
+              "ask_price_2": 100,
+              "ask_price_3": 100,
+              "ask_price_4": 100,
+              "ask_price_5": 100,
+              "ask_qty_1": 100,
+              "ask_qty_2": 100,
+              "ask_qty_3": 100,
+              "ask_qty_4": 100,
+              "ask_qty_5": 100
+            },
+            "positive": {
+              "bid_price_1": 100,
+              "bid_price_2": 100,
+              "bid_price_3": 100,
+              "bid_price_4": 100,
+              "bid_price_5": 100,
+              "bid_qty_1": 100,
+              "bid_qty_2": 100,
+              "bid_qty_3": 100,
+              "bid_qty_4": 100,
+              "bid_qty_5": 100,
+              "ask_price_1": 100,
+              "ask_price_2": 100,
+              "ask_price_3": 100,
+              "ask_price_4": 100,
+              "ask_price_5": 100,
+              "ask_qty_1": 100,
+              "ask_qty_2": 100,
+              "ask_qty_3": 100,
+              "ask_qty_4": 100,
+              "ask_qty_5": 100
+            }
+          },
+          "145700_150000": {
+            "rows": 59,
+            "non_null": {
+              "bid_price_1": 59,
+              "bid_price_2": 59,
+              "bid_price_3": 59,
+              "bid_price_4": 59,
+              "bid_price_5": 59,
+              "bid_qty_1": 59,
+              "bid_qty_2": 59,
+              "bid_qty_3": 59,
+              "bid_qty_4": 59,
+              "bid_qty_5": 59,
+              "ask_price_1": 59,
+              "ask_price_2": 59,
+              "ask_price_3": 59,
+              "ask_price_4": 59,
+              "ask_price_5": 59,
+              "ask_qty_1": 59,
+              "ask_qty_2": 59,
+              "ask_qty_3": 59,
+              "ask_qty_4": 59,
+              "ask_qty_5": 59
+            },
+            "positive": {
+              "bid_price_1": 59,
+              "bid_price_2": 0,
+              "bid_price_3": 0,
+              "bid_price_4": 0,
+              "bid_price_5": 0,
+              "bid_qty_1": 59,
+              "bid_qty_2": 32,
+              "bid_qty_3": 0,
+              "bid_qty_4": 0,
+              "bid_qty_5": 0,
+              "ask_price_1": 59,
+              "ask_price_2": 0,
+              "ask_price_3": 0,
+              "ask_price_4": 0,
+              "ask_price_5": 0,
+              "ask_qty_1": 59,
+              "ask_qty_2": 27,
+              "ask_qty_3": 0,
+              "ask_qty_4": 0,
+              "ask_qty_5": 0
+            },
+            "complete_layout_rows": 59,
+            "same_positive_price_rows": 59,
+            "equal_matched_quantity_rows": 59,
+            "both_unmatched_positive_rows": 0,
+            "both_unmatched_zero_rows": 0
+          }
+        }
+      },
+      {
+        "date": "2026-07-06",
+        "code": "510300",
+        "telemetry": {
+          "rows": 0,
+          "read_rows": 0,
+          "retained_rows": 0,
+          "discarded_rows": 0,
+          "bytes_read": 0,
+          "first_row_seconds": 0.0,
+          "elapsed_seconds": 0.1227568369358778,
+          "peak_rss_bytes": 148721664,
+          "query_count": 1,
+          "drain_seconds": 0.12254605256021023,
+          "sql_lock_wait_seconds": 9.498372673988342e-05,
+          "trading_window_wait_seconds": 2.6671215891838074e-05,
+          "sql_first_byte_seconds": 0,
+          "transfer_after_first_byte_seconds": 0,
+          "parse_seconds": 0.0,
+          "grouping_seconds": 0.0,
+          "max_completed_query_rows": 0,
+          "max_completed_query_bytes": 0
+        },
+        "fields": {
+          "091500_092500": {
+            "rows": 0,
+            "non_null": {
+              "bid_price_1": 0,
+              "bid_price_2": 0,
+              "bid_price_3": 0,
+              "bid_price_4": 0,
+              "bid_price_5": 0,
+              "bid_qty_1": 0,
+              "bid_qty_2": 0,
+              "bid_qty_3": 0,
+              "bid_qty_4": 0,
+              "bid_qty_5": 0,
+              "ask_price_1": 0,
+              "ask_price_2": 0,
+              "ask_price_3": 0,
+              "ask_price_4": 0,
+              "ask_price_5": 0,
+              "ask_qty_1": 0,
+              "ask_qty_2": 0,
+              "ask_qty_3": 0,
+              "ask_qty_4": 0,
+              "ask_qty_5": 0
+            },
+            "positive": {
+              "bid_price_1": 0,
+              "bid_price_2": 0,
+              "bid_price_3": 0,
+              "bid_price_4": 0,
+              "bid_price_5": 0,
+              "bid_qty_1": 0,
+              "bid_qty_2": 0,
+              "bid_qty_3": 0,
+              "bid_qty_4": 0,
+              "bid_qty_5": 0,
+              "ask_price_1": 0,
+              "ask_price_2": 0,
+              "ask_price_3": 0,
+              "ask_price_4": 0,
+              "ask_price_5": 0,
+              "ask_qty_1": 0,
+              "ask_qty_2": 0,
+              "ask_qty_3": 0,
+              "ask_qty_4": 0,
+              "ask_qty_5": 0
+            },
+            "complete_layout_rows": 0,
+            "same_positive_price_rows": 0,
+            "equal_matched_quantity_rows": 0,
+            "both_unmatched_positive_rows": 0,
+            "both_unmatched_zero_rows": 0
+          },
+          "093000_093500": {
+            "rows": 0,
+            "non_null": {
+              "bid_price_1": 0,
+              "bid_price_2": 0,
+              "bid_price_3": 0,
+              "bid_price_4": 0,
+              "bid_price_5": 0,
+              "bid_qty_1": 0,
+              "bid_qty_2": 0,
+              "bid_qty_3": 0,
+              "bid_qty_4": 0,
+              "bid_qty_5": 0,
+              "ask_price_1": 0,
+              "ask_price_2": 0,
+              "ask_price_3": 0,
+              "ask_price_4": 0,
+              "ask_price_5": 0,
+              "ask_qty_1": 0,
+              "ask_qty_2": 0,
+              "ask_qty_3": 0,
+              "ask_qty_4": 0,
+              "ask_qty_5": 0
+            },
+            "positive": {
+              "bid_price_1": 0,
+              "bid_price_2": 0,
+              "bid_price_3": 0,
+              "bid_price_4": 0,
+              "bid_price_5": 0,
+              "bid_qty_1": 0,
+              "bid_qty_2": 0,
+              "bid_qty_3": 0,
+              "bid_qty_4": 0,
+              "bid_qty_5": 0,
+              "ask_price_1": 0,
+              "ask_price_2": 0,
+              "ask_price_3": 0,
+              "ask_price_4": 0,
+              "ask_price_5": 0,
+              "ask_qty_1": 0,
+              "ask_qty_2": 0,
+              "ask_qty_3": 0,
+              "ask_qty_4": 0,
+              "ask_qty_5": 0
+            }
+          },
+          "145700_150000": {
+            "rows": 0,
+            "non_null": {
+              "bid_price_1": 0,
+              "bid_price_2": 0,
+              "bid_price_3": 0,
+              "bid_price_4": 0,
+              "bid_price_5": 0,
+              "bid_qty_1": 0,
+              "bid_qty_2": 0,
+              "bid_qty_3": 0,
+              "bid_qty_4": 0,
+              "bid_qty_5": 0,
+              "ask_price_1": 0,
+              "ask_price_2": 0,
+              "ask_price_3": 0,
+              "ask_price_4": 0,
+              "ask_price_5": 0,
+              "ask_qty_1": 0,
+              "ask_qty_2": 0,
+              "ask_qty_3": 0,
+              "ask_qty_4": 0,
+              "ask_qty_5": 0
+            },
+            "positive": {
+              "bid_price_1": 0,
+              "bid_price_2": 0,
+              "bid_price_3": 0,
+              "bid_price_4": 0,
+              "bid_price_5": 0,
+              "bid_qty_1": 0,
+              "bid_qty_2": 0,
+              "bid_qty_3": 0,
+              "bid_qty_4": 0,
+              "bid_qty_5": 0,
+              "ask_price_1": 0,
+              "ask_price_2": 0,
+              "ask_price_3": 0,
+              "ask_price_4": 0,
+              "ask_price_5": 0,
+              "ask_qty_1": 0,
+              "ask_qty_2": 0,
+              "ask_qty_3": 0,
+              "ask_qty_4": 0,
+              "ask_qty_5": 0
+            },
+            "complete_layout_rows": 0,
+            "same_positive_price_rows": 0,
+            "equal_matched_quantity_rows": 0,
+            "both_unmatched_positive_rows": 0,
+            "both_unmatched_zero_rows": 0
+          }
+        }
+      }
+    ],
+    "status": "completed_samples_only",
+    "completed_at": "2026-11-03T17:39:05.818221+08:00",
+    "wall_seconds": 5.894811352714896,
+    "cpu_seconds": 0.16804206900000002,
+    "raw_rows_persisted": false
+  },
+  "server_run_preflight": {
+    "status": "passed",
+    "account": "wangly",
+    "revision": "1c246bced7b4d7b85f517486cff11da3eeaa8372",
+    "server_at": "2026-11-03T17:38:59.067579+08:00",
+    "peers": [],
+    "system_used_bytes": 6779654144,
+    "system_limit_bytes": 10240000000,
+    "system_reserve_bytes": 1073741824,
+    "tmp_checkout": "/tmp/wangly-fc-round12-f-01a1a09c",
+    "tmp_checkout_logical_bytes": 788689396,
+    "temporary_budget_bytes": 1153433600,
+    "control_budget_bytes": 1048576,
+    "cpu_quota": 1,
+    "memory_max_bytes": 2147483648,
+    "samples": "8 fixed single-day snapshot pages; <=10 attempts; <=20k rows/8MiB/60s per page",
+    "outputs": "bounded statistics and guard/control evidence only; raw rows stay in memory; Git report is durable conclusion",
+    "retention": "audit evidence retained here; source worktree removed after readback; recheck 2026-11-04",
+    "environment_receipt": "/tmp/wangly-sirui-server-environment/ca84a8498b019bf0/COMPLETE.json",
+    "lock_sha256": "ca84a8498b019bf0d0553f536c9e98cd8f40ad626b9f48f7d52014e5bc3c1a44"
+  },
+  "server_guard": {
+    "argv": [
+      "/tmp/wangly-sirui-server-environment/ca84a8498b019bf0/venv/bin/python",
+      "scripts/check_factor_candidates_batch3.py",
+      "snapshots",
+      "--revision",
+      "1c246bced7b4d7b85f517486cff11da3eeaa8372",
+      "--output",
+      "/home/wangly/.local/state/sirui/fc-round12-batch3-20261103-01a1a09c/snapshots-batch3.json"
+    ],
+    "business_command_timing": {
+      "active_wall_seconds": 6.6982103660702705,
+      "boundary": "before child process creation through command exit; active clock excludes confirmed trading freezes",
+      "command": [
+        "/tmp/wangly-sirui-server-environment/ca84a8498b019bf0/venv/bin/python",
+        "scripts/check_factor_candidates_batch3.py",
+        "snapshots",
+        "--revision",
+        "1c246bced7b4d7b85f517486cff11da3eeaa8372",
+        "--output",
+        "/home/wangly/.local/state/sirui/fc-round12-batch3-20261103-01a1a09c/snapshots-batch3.json"
+      ],
+      "end_epoch": 1793698745.9099317,
+      "exit_code": 0,
+      "raw_wall_seconds": 6.698172526434064,
+      "schema_version": "guard-business-command-timing-v1",
+      "start_epoch": 1793698739.2117577
+    },
+    "cleanup_elapsed_seconds": 0.0,
+    "cpu_quota": "100%",
+    "end_ts": "2026-11-03T09:39:06.357379Z",
+    "exit_code": 0,
+    "git_revision": "1c246bced7b4d7b85f517486cff11da3eeaa8372",
+    "guard_error": null,
+    "hostname": "dataserver-2",
+    "killed_by_guard": false,
+    "lock_name": "fc-round12-batch3",
+    "memory_high": "1536M",
+    "memory_max": "2G",
+    "memory_swap_max": "0",
+    "mode": "systemd",
+    "name": "fc-round12-batch3",
+    "parent_slice": {
+      "events_delta": {
+        "high": 0,
+        "low": 0,
+        "max": 0,
+        "oom": 0,
+        "oom_group_kill": 0,
+        "oom_kill": 0,
+        "sock_throttled": 0
+      },
+      "events_end": {
+        "high": 0,
+        "low": 0,
+        "max": 0,
+        "oom": 0,
+        "oom_group_kill": 0,
+        "oom_kill": 0,
+        "sock_throttled": 0
+      },
+      "events_source": "memory.events.local",
+      "events_start": {
+        "high": 0,
+        "low": 0,
+        "max": 0,
+        "oom": 0,
+        "oom_group_kill": 0,
+        "oom_kill": 0,
+        "sock_throttled": 0
+      },
+      "high": 128849018880,
+      "max": 137438953472,
+      "path": "/sys/fs/cgroup/user.slice/user-1007.slice",
+      "peak_bytes": 19512958976
+    },
+    "peak_source": "memory.peak",
+    "psi_memory": {
+      "end": "some avg10=0.00 avg60=0.00 avg300=0.00 total=56442791293\nfull avg10=0.00 avg60=0.00 avg300=0.00 total=56093797913",
+      "start": "some avg10=0.00 avg60=0.00 avg300=0.00 total=56442788053\nfull avg10=0.00 avg60=0.00 avg300=0.00 total=56093794673"
+    },
+    "resource_evidence": {
+      "average_effective_cores": {
+        "source": "cgroup_v2",
+        "status": "observed"
+      },
+      "cpu_system_seconds": {
+        "source": "cgroup_v2",
+        "status": "observed"
+      },
+      "cpu_throttled_seconds": {
+        "source": "cgroup_v2",
+        "status": "observed"
+      },
+      "cpu_usage_seconds": {
+        "source": "cgroup_v2",
+        "status": "observed"
+      },
+      "cpu_user_seconds": {
+        "source": "cgroup_v2",
+        "status": "observed"
+      },
+      "io_read_bytes": {
+        "source": "procfs_cgroup_processes",
+        "status": "observed"
+      },
+      "io_read_operations": {
+        "source": "procfs_cgroup_processes",
+        "status": "observed"
+      },
+      "io_write_bytes": {
+        "source": "procfs_cgroup_processes",
+        "status": "observed"
+      },
+      "io_write_operations": {
+        "source": "procfs_cgroup_processes",
+        "status": "observed"
+      },
+      "memory_current_end_bytes": {
+        "source": "cgroup_v2",
+        "status": "observed"
+      },
+      "memory_peak_bytes": {
+        "source": "cgroup_v2",
+        "status": "observed"
+      },
+      "swap_peak_bytes": {
+        "source": "cgroup_v2",
+        "status": "observed"
+      },
+      "wall_seconds": {
+        "source": "guard_monotonic_clock",
+        "status": "observed"
+      }
+    },
+    "resource_usage": {
+      "average_effective_cores": 0.09702174297460128,
+      "cpu_system_seconds": 0.148389,
+      "cpu_throttled_seconds": 0.0,
+      "cpu_usage_seconds": 0.681208,
+      "cpu_user_seconds": 0.532819,
+      "io_read_bytes": 290816,
+      "io_read_operations": 5331,
+      "io_write_bytes": 770048,
+      "io_write_operations": 427,
+      "memory_current_end_bytes": 18649088,
+      "memory_peak_bytes": 113152000,
+      "swap_peak_bytes": 0,
+      "wall_seconds": 7.02118905633688
+    },
+    "scope": {
+      "events_delta": {
+        "high": 0,
+        "low": 0,
+        "max": 0,
+        "oom": 0,
+        "oom_group_kill": 0,
+        "oom_kill": 0,
+        "sock_throttled": 0
+      },
+      "events_end": {
+        "high": 0,
+        "low": 0,
+        "max": 0,
+        "oom": 0,
+        "oom_group_kill": 0,
+        "oom_kill": 0,
+        "sock_throttled": 0
+      },
+      "events_source": "memory.events",
+      "events_start": {
+        "high": 0,
+        "low": 0,
+        "max": 0,
+        "oom": 0,
+        "oom_group_kill": 0,
+        "oom_kill": 0,
+        "sock_throttled": 0
+      }
+    },
+    "scope_cleanup_by_guard": false,
+    "scope_empty_after_cleanup": null,
+    "scope_kill_escalated": false,
+    "scope_memory_peak_bytes": 113152000,
+    "scope_unit": "guard-fc-round12-batch3-5e20a42e.scope",
+    "sentinel_exit_code": 0,
+    "start_ts": "2026-11-03T09:38:59.121119Z",
+    "termination_reason": null,
+    "trading_window": {
+      "active_wall_seconds": 7.02118905633688,
+      "backup": {
+        "attempts": [],
+        "check_failures": 0,
+        "checkpoints": {
+          "missing_requested": "2026-11-03T08:57:00+08:00",
+          "missing_started": "2026-11-03T08:52:00+08:00",
+          "thaw": "2026-11-03T09:36:00+08:00"
+        },
+        "errors": [],
+        "last_check_error": null,
+        "retry_seconds": 30
+      },
+      "freeze_intervals": [],
+      "frozen_seconds": 0,
+      "helper_event_log": "/home/wangly/.local/state/sirui/fc-round12-batch3-20261103-01a1a09c/guard-runtime/trading-events/guard-fc-round12-batch3-5e20a42e.scope.jsonl",
+      "helper_events": [],
+      "helper_python": "/usr/bin/python3.14",
+      "policy": "freeze",
+      "start_wait_seconds": 0.000128,
+      "test_override": null,
+      "test_pause_grace_seconds": null,
+      "test_skipped_timers": []
+    },
+    "watchdog": {
+      "check_interval_seconds": 60.0,
+      "cpu_progress": {
+        "enabled": false,
+        "last_observed_delta_usec": null,
+        "marks": 0,
+        "min_delta_usec": null,
+        "usage_baseline_usec": null
+      },
+      "enabled": true,
+      "idle_seconds": 0.5196697451174259,
+      "last_progress_source": "guard_log",
+      "last_progress_ts": "2026-11-03T09:39:05.820168Z",
+      "paths": [],
+      "termination_reason": null,
+      "timeout_seconds": 700.0,
+      "trigger_ts": null,
+      "triggered": false
+    }
+  },
+  "server_guard_relocation": {
+    "original": "/tmp/wangly-fc-round12-f-01a1a09c/.local-output/outputs/algobench/reports/guard/fc-round12-batch3_20261103T093859Z_73c2c2d5ca014bf9b3d075b467b1cc67.json",
+    "retained": "/home/wangly/.local/state/sirui/fc-round12-batch3-20261103-01a1a09c/guard-record-batch3.json",
+    "sha256": "ab4cbe2c20e6bbebaad01fe350dbf3f278dc9bc477417b0487a9f15d9a2d9a3e",
+    "bytes": 6534,
+    "original_pointer_retained": "/home/wangly/.local/state/sirui/fc-round12-batch3-20261103-01a1a09c/guard-batch3.json",
+    "reason": "temporary code worktree reaches end of life after bounded field checks; audit bytes retained outside it",
+    "restoration": "source checkout from Git commit 1c246bced7b4d7b85f517486cff11da3eeaa8372; guard bytes read from retained path"
+  },
+  "server_cleanup": {
+    "prepared": {
+      "target": "/tmp/wangly-fc-round12-f-01a1a09c",
+      "owner_uid": 1007,
+      "code_sha": "1c246bced7b4d7b85f517486cff11da3eeaa8372",
+      "git_clean_tracked_and_untracked": true,
+      "reachable_from_origin_main": true,
+      "no_process_references": true,
+      "own_scope_and_timers_absent": true,
+      "files": 12055,
+      "logical_bytes": 788695930,
+      "allocated_bytes": 816852992,
+      "preserved_guard": {
+        "original": "/tmp/wangly-fc-round12-f-01a1a09c/.local-output/outputs/algobench/reports/guard/fc-round12-batch3_20261103T093859Z_73c2c2d5ca014bf9b3d075b467b1cc67.json",
+        "retained": "/home/wangly/.local/state/sirui/fc-round12-batch3-20261103-01a1a09c/guard-record-batch3.json",
+        "sha256": "ab4cbe2c20e6bbebaad01fe350dbf3f278dc9bc477417b0487a9f15d9a2d9a3e",
+        "bytes": 6534,
+        "original_pointer_retained": "/home/wangly/.local/state/sirui/fc-round12-batch3-20261103-01a1a09c/guard-batch3.json",
+        "reason": "temporary code worktree reaches end of life after bounded field checks; audit bytes retained outside it",
+        "restoration": "source checkout from Git commit 1c246bced7b4d7b85f517486cff11da3eeaa8372; guard bytes read from retained path"
+      },
+      "preserved_snapshot_sha256": "3066a30e16633c2ade23b7c0cd7cce05fe5a28af1bc329215d556dd7fb8fb5bd",
+      "deletion_method": "git worktree remove; no force; only this task checkout"
+    },
+    "completed": {
+      "removed_target": "/tmp/wangly-fc-round12-f-01a1a09c",
+      "path_absent": true,
+      "worktree_registration_absent": true,
+      "source_recoverable_commit": "1c246bced7b4d7b85f517486cff11da3eeaa8372",
+      "removed_files": 12055,
+      "removed_logical_bytes": 788695930,
+      "removed_file_allocated_bytes": 816852992,
+      "filesystem": "tmpfs; this is hot tmp storage, not ext4/S3 release",
+      "retained_guard_readback_sha256": "ab4cbe2c20e6bbebaad01fe350dbf3f278dc9bc477417b0487a9f15d9a2d9a3e",
+      "retained_snapshot_sha256": "3066a30e16633c2ade23b7c0cd7cce05fe5a28af1bc329215d556dd7fb8fb5bd",
+      "no_force": true,
+      "no_leftover_worktree": true
+    },
+    "files": [
+      {
+        "path": "/home/wangly/.local/state/sirui/fc-round12-batch3-20261103-01a1a09c/checkout-cleanup-batch3-complete.json",
+        "bytes": 631,
+        "sha256": "4bcd761b0f7552a9cd1d9e946d0dfd72fe340f77dcca5e9e7a00e3f81043da1c"
+      },
+      {
+        "path": "/home/wangly/.local/state/sirui/fc-round12-batch3-20261103-01a1a09c/checkout-cleanup-batch3-prepared.json",
+        "bytes": 1328,
+        "sha256": "f1a0e12dffd2e71ecd9aa7915d5985a5fa81d288ea2753b08b993bbd78ffb184"
+      },
+      {
+        "path": "/home/wangly/.local/state/sirui/fc-round12-batch3-20261103-01a1a09c/guard-batch3.json",
+        "bytes": 153,
+        "sha256": "786bbf7d68914e776cd0a23c787f8c8da6e188f24c4d2bb1d94570f30f196563"
+      },
+      {
+        "path": "/home/wangly/.local/state/sirui/fc-round12-batch3-20261103-01a1a09c/guard-record-batch3.json",
+        "bytes": 6534,
+        "sha256": "ab4cbe2c20e6bbebaad01fe350dbf3f278dc9bc477417b0487a9f15d9a2d9a3e"
+      },
+      {
+        "path": "/home/wangly/.local/state/sirui/fc-round12-batch3-20261103-01a1a09c/guard-relocation-batch3.json",
+        "bytes": 748,
+        "sha256": "bb804227a4996bc104443402fa470ae32f7c03799f17ab12512546c0705f9398"
+      },
+      {
+        "path": "/home/wangly/.local/state/sirui/fc-round12-batch3-20261103-01a1a09c/preflight-batch3.json",
+        "bytes": 1015,
+        "sha256": "3ffd20b68402d555c2589a87ffc5ba4b4b44d2946fcb2c295fa0dea6aa983022"
+      },
+      {
+        "path": "/home/wangly/.local/state/sirui/fc-round12-batch3-20261103-01a1a09c/snapshots-batch3.json",
+        "bytes": 42282,
+        "sha256": "3066a30e16633c2ade23b7c0cd7cce05fe5a28af1bc329215d556dd7fb8fb5bd"
+      },
+      {
+        "path": "/home/wangly/.local/state/sirui/fc-round12-batch3-20261103-01a1a09c/stdout-batch3.log",
+        "bytes": 26721,
+        "sha256": "6715e99b7ed8f9d63ebcb5cc643bc606092769f91910455af1383dee4177e7f8"
+      }
+    ],
+    "retained_bytes": 79412
+  },
+  "server_transport": {
+    "local_start": "2026-11-03T09:37:40.4813104+00:00",
+    "local_end": "2026-11-03T09:37:48.6891082+00:00",
+    "ssh_exit_code": 0
+  }
+}
