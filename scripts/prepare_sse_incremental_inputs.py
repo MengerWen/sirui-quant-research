@@ -50,7 +50,14 @@ def capacity(args):
             raise ValueError('增量输入准备需要原601日完整科学签收')
         options=SimpleNamespace(output=args.parent_output,formal_production=True,
             hot=args.hot/'parent-capacity',control=args.control/'parent-capacity',attempt='incremental-parent-footprint')
-        measured=production.formal_capacity(options,account)
+        storage=production.check_storage(options)
+        retained=storage['persistent_bytes']
+        # 父成果不在本轮重用载荷，容量保守计入全部对象，不领取签收抵扣。
+        peak=production.capacity_projection(account['size'],parent,retained,0,60_000_000_000)
+        measured=dict(baseline=parent,retained_bytes=retained,reusable_signed_artifact_bytes=0,
+            remaining_envelope_bytes=60_000_000_000,conservative_peak_bytes=peak,
+            objects=storage['persistent_objects'],signed_capacity_credit_claimed=False,
+            admitted=retained<=60_000_000_000 and peak<=parent['quota_bytes'])
         if not measured['admitted']:
             raise ValueError('原601日容量核对未通过')
         args._parent_capacity=dict(measured,acceptance_path=str(args.parent_acceptance),acceptance_sha256=acceptance_sha)

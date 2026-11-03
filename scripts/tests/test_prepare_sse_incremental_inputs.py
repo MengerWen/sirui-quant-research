@@ -110,15 +110,20 @@ def test_capacity_carries_parent_recovery_bytes_and_rechecks_account_growth(tmp_
     monkeypatch.setattr(entry.production,'publication',lambda:SimpleNamespace(read_json=read))
     monkeypatch.setattr(cleanup_s3_retired_trials,'client',lambda _:SimpleNamespace(account=lambda:account))
     calls=[]
-    def parent_capacity(*args):
+    def parent_storage(*args):
         calls.append(1)
-        return dict(admitted=True,retained_bytes=20_000_000_000,reusable_signed_artifact_bytes=9_000_000_000)
-    monkeypatch.setattr(entry.production,'formal_capacity',parent_capacity)
+        return dict(persistent_bytes=20_000_000_000,persistent_objects=100,hot_bytes=0)
+    monkeypatch.setattr(entry.production,'check_storage',parent_storage)
+    def reject_payload_scan(*args):
+        raise AssertionError('父成果空间核对只需要对象大小，不读取签收载荷')
+    monkeypatch.setattr(entry.production,'formal_capacity',reject_payload_scan)
     monkeypatch.setattr(entry,'quota',lambda:dict(available_bytes=3*1024**3))
     args=SimpleNamespace(parent_output=tmp_path/'parent',parent_acceptance=tmp_path/'accepted.json',
         hot=tmp_path/'hot',control=tmp_path/'control',expected_parent_acceptance_sha256='accepted-sha')
     value=entry.capacity(args)
-    assert value['carried_baseline_bytes']==baseline['baseline_account_bytes']+71_000_000_000
+    assert value['carried_baseline_bytes']==baseline['baseline_account_bytes']+80_000_000_000
+    assert value['parent_capacity']['reusable_signed_artifact_bytes']==0
+    assert value['parent_capacity']['signed_capacity_credit_claimed'] is False
     assert entry.capacity(args)['carried_baseline_bytes']==value['carried_baseline_bytes'] and len(calls)==1
     args.campaign_output=tmp_path/'incremental'
     fixed=dict(root=str(args.campaign_output),parent_baseline_sha256=baseline['content_sha256'],

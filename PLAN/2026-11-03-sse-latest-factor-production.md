@@ -12,7 +12,7 @@
 
 | 函数/入口 | 本次决定 |
 | --- | --- |
-| `prepare_sse_incremental_inputs.prepare/capacity` | 直接复用。`--end`支持11月2日，官方日历得到83日，无须改科学代码。单日分页L1及已认证阶段投影；月级断点、固定容量基数和父成果K-C均继承。 |
+| `prepare_sse_incremental_inputs.prepare/capacity` | 复用日期、输入与固定基数；父成果空间核对改用既有`check_storage`的原生对象大小盘点，不领取签收抵扣，全部父对象均按包络外保留计入。`--end`支持11月2日，官方日历得到83日。单日分页L1及已认证阶段投影、月级断点保持原合同。 |
 | `formal_sse_incremental.validate_inputs/additional_metadata/scoring_binding` | 直接复用。日期合同不写死82日，新股只沿用冻结Main/STAR/global元数据。 |
 | `Campaign.describe/load_inventory/qualify/run` | 直接复用。全期描述用于发现实际候选边数和F40内存长尾，资格日直接产生正式结果；描述进程4日、生产进程2日，结束后从签收复用。 |
 | `StockPreparation.stock`、`collect_stock_rows`、`DailyScheduler`、`SharedCompute` | 直接复用。超大股先独占准备F40/BBO并保存可复用结果，普通股回填；重股许可一次一只、股内最多4片，共享16核与80GiB账本。 |
@@ -46,3 +46,5 @@
 新控制根`/home/wenjie/.local/state/sirui/sse-latest-20261103-01a19eb6`；热根`/tmp/wenjie-sse-latest-20261103-01a19eb6`；持久根`/home/wenjie/hdd-store/outputs/sirui/sse-latest-20261103-01a19eb6`。原任务及被暂停历史复核均保持原身份，不清理其他会话产物。
 
 本地只保存小型运行证据，目录`D:/MG/_TaskRuntime/sirui/sse-latest-01a19eb6/`，预算64MiB；不建worktree、环境或全量数据副本。正式来源为已推送源码、服务器签收和证据引用。临时材料在最后消费者结束后按清单普通删除；恢复材料复查日2026-11-09。本轮启动时删除量为0，既有其他任务文件保留。
+
+父成果容量只需要对象总大小，原`formal_capacity`通过`ReceiptStore.load`顺带重读601日载荷；现场已定位到历史`audit.parquet`。本轮改用`check_storage`完整原生分页盘点，签收容量抵扣固定为0，因此不依赖正文校验推导容量。原60GB包络和全部保留对象同时计入，预算比按K-C计量更保守；最终父凭证身份和新增计算科学合同继续完整核对。针对性测试禁止调用正文扫描，核对保守公式、恢复固定基数及账户增长拒绝，不另跑历史因子。
