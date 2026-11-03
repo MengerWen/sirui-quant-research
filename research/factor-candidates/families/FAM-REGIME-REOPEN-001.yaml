@@ -163,6 +163,13 @@ review:
   verdict: pass
   commit: 6bbc82033fd0901a8e00ba7022b805ffa474e477
   comments: 第8轮C离线验收通过，01–04共3928502股票日，T日全天停牌8873个不给值；停牌序列完整签收、10个真实样本一致，逐列10样本独立复算和未来信息检查通过。用户允许的T日标志仅作资格掩码，不声称09:35可知；实盘状态仍待核。族改为computed，冻结预注册和r01保持。
+- round: 9
+  reviewer: Codex
+  date: '2026-11-03'
+  verdict: pass
+  comments: 按用户确认的第9轮T日复牌边界完成120交易日窗口；40项独立复算通过，137425个完整窗口内复牌股票日的01/02与r02无差异，正式期未知0。见reviews/2026-11-03-batch1c-reopen-w120-acceptance.md。
+  commit: 2e61959a575ba0568632233e5f564e4f5721602a
+
 status: computed
 variants:
 - variant_id: VAR-REGIME-REOPEN-001-01
