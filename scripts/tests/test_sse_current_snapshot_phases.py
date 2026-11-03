@@ -48,6 +48,14 @@ def test_current_phase_projection_rejects_unknown_phase(phase):
         source.project_current_sse_phases(pd.DataFrame([snapshot(phase=phase)]),'2026-08-10')
 
 
+def test_disk_phase_uses_business_time_independently_of_sending_time():
+    row=snapshot()
+    decoded=json.loads(row['decoded_json']);decoded['sending_time']='20260810093003'
+    row['decoded_json']=json.dumps(decoded)
+    projected=source.project_current_sse_phases(pd.DataFrame([row]),'2026-08-10')
+    assert projected.mdtime.tolist()==[93002000]
+
+
 @pytest.mark.parametrize('field,value',[('securityID','600519'),('exchangeID','2'),('timeStamp','93003')])
 def test_native_phase_projection_rejects_payload_identity_mismatch(field,value):
     row=snapshot('native')

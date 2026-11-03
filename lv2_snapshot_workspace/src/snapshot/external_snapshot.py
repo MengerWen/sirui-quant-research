@@ -83,8 +83,6 @@ def project_current_sse_phases(frame, day):
         if (row.mapping_status=='SSE_HEAD_V2_FULL_STOCK'
                 and row.schema_version=='disk-snapshot-import/v1'
                 and row.source_time_basis=='DISK_SSE_BUSINESS_DATETIME_SECONDS'):
-            if decoded.get('sending_time')!=stamp.strftime('%Y%m%d%H%M%S'):
-                raise ValueError('磁盘沪市阶段源的业务时间与发送时间不一致')
             phase=decoded.get('trading_phase')
         elif (row.mapping_status=='SSE72_EMPIRICAL_V1' and row.schema_version=='native-snapshot-v1'
                 and row.source_time_basis=='SSE_VENDOR_RECEIVE_DATE_PLUS_HHMMSS'):
