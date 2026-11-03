@@ -14,7 +14,7 @@ import time
 import evaluate_szse_model328_factors as core
 from build_factor_result_collection import load_collection
 from szse683_atlas_prices import CONTRACT, HORIZONS, sha
-from atlas_market import market_settings, market_metadata
+from atlas_market import market_settings, market_metadata, evaluation_manifest_sha256
 from algobench.formal_corrected344_manifest import CURRENT_METHOD_REGISTRY, CURRENT_METHOD_SCOPE, load_corrected344_manifest
 from algobench.formal_factor_collection import validate_factor_panel
 from algobench.formal_model328_sources import source_panel_frame
@@ -68,6 +68,9 @@ def matrix_day(i):
             or not receipt['business_correctness_passed'] or not receipt['resource_passed']):
         raise ValueError('accepted panel receipt identity differs')
     artifact, = [r for r in receipt['artifacts'] if r['role'] == 'panel']
+    historical = getattr(collection, 'campaign_days', {}).get(day)
+    if historical and (receipt_sha != historical['receipt_sha256'] or artifact['sha256'] != historical['panel_sha256']):
+        raise ValueError('沪市历史收据或面板与联合凭证不同')
     target = scratch / 'matrix-days' / f'{day}.json'
     matrix = np.load(scratch / 'matrix.npy', mmap_mode='r+')
     if target.exists():
@@ -81,6 +84,8 @@ def matrix_day(i):
         day=day, stock_keys_sha256=store.identity['stock_keys_sha256'][day])
     if len(panel) > slots:
         raise ValueError('daily matrix capacity exceeded')
+    if historical and len(panel) != historical['stock_days']:
+        raise ValueError('沪市历史股票日数量与联合凭证不同')
     x = panel[collection.columns].to_numpy(float)
     matrix[i*slots:i*slots+len(panel)] = x
     matrix.flush()
@@ -314,7 +319,7 @@ def main():
         del arrays
     proof = dict(passed=True, dates=len(dates), columns=ncol, stock_days=sum(r['rows'] for r in rows),
         datasets=datasets, collection_sha256=collection_sha, label_manifest_sha256=sha((a.prices/'labels.json').read_bytes()),
-        feature_manifest_sha256=collection.science['feature_manifest_sha256'], scientific_identity=collection.science,
+        feature_manifest_sha256=evaluation_manifest_sha256(a.exchange,collection.science), scientific_identity=collection.science,
         price_acceptance=price_acceptance,
         code_revision=subprocess.check_output(['git','rev-parse','HEAD'],text=True).strip(),
         independent_daily_ic_checks={h:sum(r['checks'][h] for r in rows) for h in HORIZONS},

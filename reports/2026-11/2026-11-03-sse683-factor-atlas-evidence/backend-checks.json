@@ -1,11 +1,11 @@
 {
   "schema": "sse683-atlas-backend-checks-v1",
   "passed": true,
-  "tests": 14,
-  "log_path": "D:\\MG\\_TaskRuntime\\sirui\\sse683-atlas-20261104-01a1a07e\\backend-r02.log",
-  "log_sha256": "f934047dc09a4208e4daf61846c0687c3665a8663178169a1506597e379a427f",
+  "tests": 15,
+  "log_path": "D:\\MG\\_TaskRuntime\\sirui\\sse683-atlas-20261104-01a1a07e\\backend-r04.log",
+  "log_sha256": "6270c639fab2069be970e3f18c20ff76264fd48aeb8008c57b1c01c535471a35",
   "windows_runner": {
-    "started_at": "2026-11-03T16:12:58.179017+00:00",
+    "started_at": "2026-11-03T16:42:23.015602+00:00",
     "command": [
       "C:\\Python313\\python.exe",
       "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\scripts\\run_windows_pytest.py",
@@ -14,26 +14,27 @@
       "scripts/tests/test_evaluate_szse683_atlas.py",
       "scripts/tests/test_szse683_atlas_prices.py",
       "--basetemp",
-      "D:/MG/_TaskRuntime/sirui/sse683-atlas-20261104-01a1a07e/backend-r02-pytest",
-      "-v",
-      "--tb=short"
+      "D:\\MG\\_TaskRuntime\\sirui\\sse683-atlas-20261104-01a1a07e\\backend-r04-pytest",
+      "-q"
     ],
     "cwd": "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research",
-    "timeout_seconds": 300.0,
+    "timeout_seconds": 180.0,
     "timed_out": false,
     "creation_flags": [
       "CREATE_NO_WINDOW",
       "CREATE_NEW_PROCESS_GROUP"
     ],
-    "pid": 41724,
+    "pid": 76956,
     "exit_code": 0,
-    "wall_seconds": 10.218454600020777
+    "wall_seconds": 7.831539899983909
   },
   "szse_price_source_sha256": "ddbced9f0dcd528cdb7fa4f988bf07001afca737e31adbb0acd7d81a53895b42",
   "szse_contract_sha256": "bf6acdbeff11d6b589f8520c08858e623e9a681da842417a2df762f9b8ee8c74",
-  "linux_execution": "not_started_production_has_priority",
+  "linux_execution": "checkout_preflight_in_progress",
   "trial_execution": "not_started",
   "local_budget_bytes": 104857600,
   "local_consumer": "backend verification; retain small logs; release fixtures after handoff",
-  "review_after": "2026-11-09"
+  "review_after": "2026-11-09",
+  "sse_manifest_binding": "集合按scope/runtime保存科学身份；评价清单SHA由同scope的production_manifest派生，原集合身份保留",
+  "historical_receipt_binding": "矩阵入口核对601日联合凭证的逐日receipt/panel SHA及股票日数；不重新读取旧四来源审计"
 }

@@ -8,7 +8,7 @@ import pandas as pd
 import pytest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from atlas_market import market_settings, market_metadata, SSE_CONTRACT
+from atlas_market import market_settings, market_metadata, SSE_CONTRACT, evaluation_manifest_sha256
 from szse683_atlas_prices import CONTRACT, CLOCKS
 from prepare_sse683_atlas_prices import (coverage_sources, labels_for_coverage,
                                         factor_price_coverage, safe_member)
@@ -27,6 +27,15 @@ def test_market_binding_preserves_signed_szse_contract():
         k:v for k,v in CONTRACT.items() if k != 'schema'}
     sse['contract']['exits']['10m'] = 'changed'
     assert CONTRACT['exits']['10m'] == SSE_CONTRACT['exits']['10m'] == '09:46 VWAP'
+
+
+def test_evaluation_manifest_binds_sse_collection_scope():
+    from algobench.formal_sse_production import production_manifest
+    manifest = production_manifest()
+    assert evaluation_manifest_sha256('XSHG',dict(scope_sha256=manifest['scope_sha256'],runtime_sha256='runtime')) == manifest['content_sha256']
+    assert evaluation_manifest_sha256('XSHE',dict(feature_manifest_sha256='existing')) == 'existing'
+    with pytest.raises(ValueError,match='scope'):
+        evaluation_manifest_sha256('XSHG',dict(scope_sha256='changed'))
 
 
 def test_sse_metadata_follows_frozen_scope_and_shared_szse_metadata():
@@ -121,3 +130,5 @@ def test_matrix_day_uses_market_slots_and_exchange(tmp_path, monkeypatch):
     assert atlas.matrix_day(1)['rows'] == 2
     result = np.load(tmp_path/'matrix.npy')[:, 0]
     np.testing.assert_equal(result, [np.nan, np.nan, np.nan, 1., 2., np.nan])
+    atlas.STATE['collection'].campaign_days={day:dict(receipt_sha256='changed',panel_sha256='panel',stock_days=2)}
+    with pytest.raises(ValueError,match='联合凭证'):atlas.matrix_day(1)

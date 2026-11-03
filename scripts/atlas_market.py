@@ -8,6 +8,18 @@ SZSE_COLLECTION_SHA = '3837fdfe461bf053eeb1f59d6aef8f6e2d550dfe3c11aac2875cd802b
 SSE_CONTRACT = {**deepcopy(CONTRACT), 'schema': 'sse683-observational-returns-v1'}
 
 
+def evaluation_manifest_sha256(exchange, science):
+    if exchange == 'XSHE':
+        return science['feature_manifest_sha256']
+    if exchange != 'XSHG':
+        raise ValueError('未知交易所')
+    from algobench.formal_sse_production import production_manifest
+    manifest = production_manifest()
+    if science.get('scope_sha256') != manifest['scope_sha256']:
+        raise ValueError('沪市集合与生产scope身份不同')
+    return manifest['content_sha256']
+
+
 def market_settings(exchange, collection_sha=None):
     if exchange == 'XSHE':
         if collection_sha not in (None, SZSE_COLLECTION_SHA):
