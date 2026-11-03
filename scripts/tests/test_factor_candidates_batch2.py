@@ -193,3 +193,31 @@ def test_compute_pipeline_keeps_pool_keys_and_same_day_future_outcomes_out(monke
                                   stock2.loc[stock2.date.eq(target)].reset_index(drop=True))
     pd.testing.assert_frame_equal(market.loc[market.date.eq(target)].reset_index(drop=True),
                                   market2.loc[market2.date.eq(target)].reset_index(drop=True))
+
+
+def test_published_partition_recovery_reuses_bytes_and_rejects_tampering(tmp_path,monkeypatch):
+    import run_factor_candidates_batch2 as runner
+    from types import SimpleNamespace
+    root = tmp_path/'result'
+    raw_root = tmp_path/'raw'
+    (raw_root/'inputs').mkdir(parents=True)
+    (raw_root/'inputs/manifest.json').write_text('{}',encoding='utf-8')
+    preregister = tmp_path/'preregister.yaml'
+    preregister.write_text('schema_version: factor_preregister_v1\n',encoding='utf-8')
+    monkeypatch.setattr(runner,'RAW',raw_root)
+    monkeypatch.setattr(runner,'PRE',preregister)
+    monkeypatch.setattr(runner,'native_readback',lambda *args:[])
+    a,b = f.vid('CLOSE-CONCENTRATION',1),f.vid('FUTLEAD-DOMINANCE',1)
+    pre = dict(records=[dict(variant_id=a,scope='stock',market_columns={'szse':'stock_value'}),
+                        dict(variant_id=b,scope='market',shared_market_column='market_value')])
+    stock = pd.DataFrame(dict(date=['2024-03-15']*2,code=['000001','000002'],market='szse',**{a:[.1,.2]}))
+    market = pd.DataFrame(dict(date=['2024-03-15'],**{b:[.01]}))
+    first = runner.write_values(root,pre,stock,market,SimpleNamespace(revision='first'),'full')
+    paths = [Path(r['path']) for r in first['files']]+[root/'manifest.json']
+    original = [(p.read_bytes(),p.stat().st_mtime_ns) for p in paths]
+    restored = runner.write_values(root,pre,stock,market,SimpleNamespace(revision='second'),'full')
+    assert restored['code_sha']=='first'
+    assert [(p.read_bytes(),p.stat().st_mtime_ns) for p in paths]==original
+    paths[0].write_bytes(paths[0].read_bytes()+b'corrupt')
+    with pytest.raises(ValueError,match='content differs'):
+        runner.write_values(root,pre,stock,market,SimpleNamespace(revision='second'),'full')
