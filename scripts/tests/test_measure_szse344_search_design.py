@@ -1,6 +1,11 @@
 """成本试验的结构性范围不等于正式搜索授权。"""
 from pathlib import Path
 import sys
+import json
+import os
+from datetime import datetime,timezone
+from types import SimpleNamespace
+import numpy as np
 import pytest
 
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]))
@@ -44,3 +49,46 @@ def test_probes_cover_four_levers_without_selecting_methods_by_results():
     units=training_units(dict(horizon=pair['horizon'],stage=1,input_hash='measurement',candidates=candidates))
     assert len(units)==1 and len(units[0]['candidates'])==2
     assert len(list(contract.science.methods.method_candidates()))==133
+
+
+def test_resume_accepts_only_completed_measurements_before_external_detection_interval(tmp_path,monkeypatch):
+    hot=tmp_path/'hot';control=tmp_path/'control';control.mkdir();(hot/'b5/probe-r01').mkdir(parents=True)
+    monkeypatch.setattr(design.inputs,'HOT',hot);monkeypatch.setattr(design.inputs,'CONTROL',control)
+    case=dict(id='probe');identity=dict(input_hash='input',contract_hash='native')
+    (hot/'inputs.json').write_text(json.dumps(identity))
+    path=hot/'b5/probe-r01/measurement.json'
+    path.write_text(json.dumps(dict(case=case,purpose=design.PURPOSE,status='time_limit',**identity)))
+    stamp=datetime(2026,11,3,tzinfo=timezone.utc).timestamp()
+    (control/'b5-suite-r01-invalidation.json').write_text(json.dumps(dict(
+        utc=datetime.fromtimestamp(stamp,timezone.utc).isoformat(),interval=5.)))
+    os.utime(path,(stamp-7,stamp-7))
+    assert design.reusable_measurement(case,2)[0]==path
+    os.utime(path,(stamp-2,stamp-2))
+    assert design.reusable_measurement(case,2) is None
+    os.utime(path,(stamp-7,stamp-7))
+    changed=dict(id='probe',horizon='different')
+    with pytest.raises(design.ContractError,match='身份不同'):design.reusable_measurement(changed,2)
+
+
+def test_m10_cost_uses_current_source_rounds_without_training_or_selection(monkeypatch):
+    blocks={d:SimpleNamespace(stock_codes=np.array(['000001'])) for d in ('2024-07-01','2024-07-02')}
+    data=SimpleNamespace(block=lambda d:blocks[d]);folds=[SimpleNamespace(validation_dates=[d]) for d in blocks]
+    called=[]
+    class PathProbe:
+        def __init__(self,iteration):
+            self.iteration=iteration
+            self.booster=SimpleNamespace(current_iteration=lambda:iteration,model_to_string=lambda:str(iteration))
+        def advance(self,iteration):
+            assert iteration==self.iteration;called.append(iteration);return [np.array([1.])]
+    paths=[PathProbe(17),PathProbe(23)]
+    class Reloaded:
+        def __init__(self,model_str):called.append(int(model_str))
+        def predict(self,features,**kwargs):
+            assert kwargs['num_threads']==1 and kwargs['raw_score'];return np.array([1.])
+    monkeypatch.setitem(sys.modules,'lightgbm',SimpleNamespace(Booster=Reloaded))
+    for block in blocks.values():block.features=np.array([[1.]])
+    monkeypatch.setattr(design,'PreparedInputs',lambda *a,**k:data)
+    monkeypatch.setattr(design,'evaluate_checkpoint',lambda *a,**k:(None,[1,2]))
+    result=design.measure_m10_supplement(None,folds,paths,data,{},None,source_completed=False)
+    assert called==[17,23] and result['source_iterations']==[17,23]
+    assert result['records']==4 and not result['source_completed'] and not result['selected_configuration']

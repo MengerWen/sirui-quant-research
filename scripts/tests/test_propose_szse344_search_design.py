@@ -22,6 +22,14 @@ def test_censored_measurement_uses_round_ceiling_without_claiming_m10_stop():
     with pytest.raises(ContractError,match='训练轨迹'):progress_profile(record,tree)
 
 
+def test_io_wait_in_initialization_cannot_erase_measured_training_cpu():
+    record=dict(cpu_seconds=100.,path_timings=[dict(rounds=100,assemble=120.,binning=10.)],
+        path_checkpoints=[[dict(cpu_seconds=50.)]],status='time_limit')
+    profile=progress_profile(record,dict(learning_rate=.1,max_boost_round=1000))
+    assert profile['fixed_cpu']==50
+    assert profile_cpu(profile,profile['stop_progress'])==550
+
+
 def test_halving_keeps_ceiling_half_and_charges_initialization_for_every_tree():
     profiles=[dict(fixed_cpu=1.,cpu_per_progress=1.,stop_progress=40.,ceiling_progress=100.) for _ in range(4)]
     actual=halving_work(profiles)
@@ -52,7 +60,8 @@ def test_proposal_routes_all_registered_cases_without_approving_or_choosing_meth
     measurements=[dict(case=c,status='completed',cpu_seconds=100.,wall_seconds=30.,
         input_hash='input',contract_hash='native',valid_cost_sample=True,
         path_timings=[dict(rounds=100,assemble=2.,binning=3.)]*len(c['fold_indices']),
-        result=dict(stopped_iteration=100),m10_supplement=dict(wall_seconds=1.)) for c in registered]
+        result=dict(stopped_iteration=100),m10_supplement=dict(wall_seconds=1.,model_load_wall_seconds=.1,
+            prediction_wall_seconds=.1,source_actual_trees=[100])) for c in registered]
     audit=pd.DataFrame([dict(date=str(d),horizon=h,valid=1000) for d in days for h in ('m10','morning','close')])
     summary=dict(measurements=measurements,input_hash='input',contract_hash='native')
     result=proposal.run(summary,audit)

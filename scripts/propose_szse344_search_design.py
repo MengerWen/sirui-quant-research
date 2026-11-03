@@ -21,14 +21,18 @@ def progress_profile(record,tree):
     """超时样本保留删失状态，剩余训练按原轮数上限外推。"""
     rounds=[r.get('rounds',0) for r in record['path_timings']]
     observed=statistics.median(rounds)*tree['learning_rate']
-    if observed<=0 or record['cpu_seconds']<=0:raise ContractError('样本尚无有效训练轨迹')
-    fixed=min(record['cpu_seconds'],sum(r.get('assemble',0)+r.get('binning',0) for r in record['path_timings']))
+    cpu=record['cpu_seconds']-record.get('m10_supplement',{}).get('cpu_seconds',0)
+    if observed<=0 or cpu<=0:raise ContractError('样本尚无有效训练轨迹')
+    fixed_proxy=min(cpu,sum(r.get('assemble',0)+r.get('binning',0) for r in record['path_timings']))
+    advance_cpu=sum(e['cpu_seconds'] for path in record.get('path_checkpoints',[]) for e in path)
+    variable=min(cpu,max(advance_cpu,cpu-fixed_proxy))
+    fixed=cpu-variable
     cap=tree['max_boost_round']*tree['learning_rate']
     completed=record['status']=='completed'
     stop=record['result']['stopped_iteration']*tree['learning_rate'] if completed else cap
-    return dict(fixed_cpu=fixed,cpu_per_progress=(record['cpu_seconds']-fixed)/observed,
+    return dict(fixed_cpu=fixed,cpu_per_progress=(cpu-fixed)/observed,
         observed_progress=observed,stop_progress=stop,ceiling_progress=cap,censored=not completed,
-        fixed_cpu_basis='assemble_and_binning_wall_proxy_capped_at_total_cpu')
+        fixed_cpu_basis='phase_wall_proxy_with_measured_thread_cpu_floor')
 
 
 def profile_cpu(profile,progress):
@@ -100,7 +104,9 @@ def run(summary,audit):
     ranks={h:sum(method_cpu(m,h,FIVE) for m in ranking) for h in r1_cost}
     supplement=measurements['reg-five-morning'].get('m10_supplement')
     if not supplement:raise ContractError('尚无10分钟补算评价成本')
-    supplemental_seconds=supplement['wall_seconds']*308/104
+    scalable=supplement['model_load_wall_seconds']+supplement['prediction_wall_seconds']
+    tree_scale=max(1.,trees[FAST]['max_boost_round']/min(supplement['source_actual_trees']))
+    supplemental_seconds=(supplement['wall_seconds']-scalable+scalable*tree_scale)*308/104
     def option(name,quota,*,m10_search=False):
         hs=('morning','close','m10') if m10_search else ('morning','close')
         first=sum(stage1[h] for h in hs)
@@ -157,6 +163,7 @@ def run(summary,audit):
             '收盘以外的第二段树成本按第一段实测周期比例外推；完整54树的42个未测树采用最近参数插值',
             '预留1小时由45分钟交易冻结及15分钟筛选、发布、恢复组成；这是预算预留，未当作完整实测',
             '10分钟补算按每周期每方法末端两树、每树最多四个源检查点估算，实际重复配置可去重',
+            '10分钟补算从序列化模型重新载入和预测；模型载入及预测按原轮数上限/样本实际树数放大，不含持久模型下载',
             '留一树误差是有限样本诊断，不是置信区间或确定上界；方案尚未获用户批准'])
 
 

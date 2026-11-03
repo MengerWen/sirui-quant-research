@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import argparse
 from collections import defaultdict
+from datetime import datetime,timezone
 from functools import lru_cache
 import json
 import math
@@ -85,6 +86,57 @@ def cases(contract):
         for name,tree,methods,horizon,folds in plan]
 
 
+def reusable_measurement(case,attempt):
+    """重叠发生前已签收的成本项可复用，检测区间内完成的项作废。"""
+    for prior in range(attempt-1,0,-1):
+        path=inputs.HOT/'b5'/(case['id']+f'-r{prior:02}')/'measurement.json'
+        if not path.exists():continue
+        invalid=inputs.CONTROL/f'b5-suite-r{prior:02}-invalidation.json'
+        exited=inputs.CONTROL/f'b5-suite-r{prior:02}-exit.json'
+        value=json.loads(path.read_text())
+        if invalid.exists():
+            event=json.loads(invalid.read_text())
+            safe_before=datetime.fromisoformat(event['utc']).timestamp()-event['interval']-1
+            if path.stat().st_mtime>safe_before:continue
+        elif not exited.exists() or json.loads(exited.read_text())['exit_codes']!=[0]:continue
+        identity=json.loads((inputs.HOT/'inputs.json').read_text())
+        if (value['case']!=case or value.get('purpose')!=PURPOSE
+                or value['input_hash']!=identity['input_hash'] or value['contract_hash']!=identity['contract_hash']):
+            raise ContractError('恢复成本项身份不同')
+        if value.get('status') not in ('completed','time_limit'):continue
+        if case['id']=='reg-five-morning' and not value.get('m10_supplement'):continue
+        return path,value
+    return None
+
+
+def measure_m10_supplement(contract,folds,paths,data,candidate,subset,*,source_completed):
+    """在原源模型当前轮次测跨标签评价，不增加树或选择配置。"""
+    import lightgbm as lgb
+    transfer=PreparedInputs(contract,inputs.HOT/'inputs.json','m10',cache_days=425)
+    t=time.perf_counter();c=time.process_time();daily_count=0;iterations=[];actual_trees=[]
+    load_seconds=prediction_seconds=0.
+    if len(paths)!=len(folds):raise ContractError('补算评价的源模型不完整')
+    for fold,path in zip(folds,paths,strict=True):
+        original=[data.block(d) for d in fold.validation_dates]
+        alternate=[transfer.block(d) for d in fold.validation_dates]
+        if any(not np.array_equal(a.stock_codes,b.stock_codes) for a,b in zip(original,alternate,strict=True)):
+            raise ContractError('补算评价的候选股票池不同')
+        iteration=path.iteration;trees=path.booster.current_iteration()
+        start=time.perf_counter();model=lgb.Booster(model_str=path.booster.model_to_string())
+        load_seconds+=time.perf_counter()-start
+        start=time.perf_counter()
+        scores=[np.asarray(model.predict(block.features,raw_score=True,num_threads=1,num_iteration=trees)) for block in alternate]
+        prediction_seconds+=time.perf_counter()-start
+        _,daily=evaluate_checkpoint(candidate,scores,alternate,subsets=subset)
+        daily_count+=len(daily);iterations.append(iteration);actual_trees.append(trees)
+        if path.iteration!=iteration:raise ContractError('补算评价改变源模型轮数')
+    return dict(wall_seconds=time.perf_counter()-t,cpu_seconds=time.process_time()-c,
+        source_configuration='pre_registered_morning_probe',selected_configuration=False,
+        source_completed=source_completed,source_iterations=iterations,source_actual_trees=actual_trees,
+        model_load_wall_seconds=load_seconds,prediction_wall_seconds=prediction_seconds,
+        model_loading='serialized_text_reload_in_memory',records=daily_count)
+
+
 def measure(case,output,*,deadline,max_seconds=1800):
     contract=load_contract();started=time.perf_counter();cpu=time.process_time()
     output.mkdir(parents=True,exist_ok=False)
@@ -134,28 +186,24 @@ def measure(case,output,*,deadline,max_seconds=1800):
                 target=output/(fold.fold_id+'-'+str(i)+'.txt')
                 models.append(dict(path=str(target),**path.save(target),sha256=sha256(target)))
         record['models']=models
-        if case['id']=='reg-five-morning':
-            # 仅测量预先指定配置的跨标签评价成本，不选配置或检查点。
-            transfer=PreparedInputs(contract,inputs.HOT/'inputs.json','m10',cache_days=425)
-            t=time.perf_counter();c=time.process_time();daily_count=0
-            for fold,blocks,fold_paths in states:
-                alternate=[transfer.block(d) for d in fold.validation_dates]
-                if any(not np.array_equal(a.stock_codes,b.stock_codes) for a,b in zip(blocks,alternate,strict=True)):
-                    raise ContractError('补算评价的候选股票池不同')
-                scores=fold_paths[0].advance(result['stopped_iteration'])
-                _,daily=evaluate_checkpoint(candidates[0],scores,alternate,subsets=subset)
-                daily_count+=len(daily)
-            record['m10_supplement']=dict(wall_seconds=time.perf_counter()-t,cpu_seconds=time.process_time()-c,
-                source_configuration='pre_registered_morning_probe',selected_configuration=False,records=daily_count)
     except TimeLimit as error:
         record.update(status='time_limit',message=str(error))
     finally:
+        supplement_error=None
+        if case['id']=='reg-five-morning' and len(paths)==len(folds):
+            try:
+                record['m10_supplement']=measure_m10_supplement(contract,folds,paths,data,candidates[0],subset,
+                    source_completed=record.get('status')=='completed')
+            except Exception as error:
+                supplement_error=error
+                record.update(status='supplement_error',supplement_error=dict(type=type(error).__name__,message=str(error)))
         record.update(wall_seconds=time.perf_counter()-started,cpu_seconds=time.process_time()-cpu,
             path_timings=[dict(r) for r in timings],path_checkpoints=timelines,
-            round_progress=round_progress,dataset_cache=cache.summary())
+            round_progress=round_progress,dataset_cache=cache.summary(),finished_utc=datetime.now(timezone.utc).isoformat())
         for path in paths:path.close()
         cache.close()
         immutable_json(output/'measurement.json',record)
+        if supplement_error is not None:raise ContractError('10分钟补算成本失败，源记录已保留') from supplement_error
     return record
 
 
@@ -173,14 +221,22 @@ def main():
     contract=load_contract()
     if args.suite:
         plan=cases(contract);completed=[]
-        inputs.emit('measurement_suite',cases=plan,first_four_limit_seconds=600,other_limit_seconds=300)
+        inputs.emit('measurement_suite',cases=plan,first_four_limit_seconds=600,other_limit_seconds=300,
+            per_case_cap_seconds=args.max_seconds)
         for i,row in enumerate(plan):
+            reused=reusable_measurement(row,args.attempt)
+            if reused is not None:
+                measured,value=reused
+                completed.append(dict(case=row['id'],status=value['status'],wall_seconds=value['wall_seconds'],
+                    measurement=str(measured),sha256=sha256(measured),reused=True))
+                inputs.emit('measurement_reused',case=row['id'],path=str(measured))
+                continue
             remaining=remaining_budget(inputs.CONTROL/'b5-budget.json',now=time.monotonic(),
                 boot_id=Path('/proc/sys/kernel/random/boot_id').read_text().strip())
             if remaining<120:
                 inputs.emit('measurement_budget_exhausted',remaining=remaining,unmeasured=[r['id'] for r in plan[i:]])
                 break
-            maximum=min(600 if i<4 else 300,int(remaining-60))
+            maximum=min(600 if i<4 else 300,args.max_seconds,int(remaining-60))
             subprocess.run([sys.executable,str(Path(__file__).resolve()),'--revision',args.revision,
                 '--case',row['id'],'--attempt',str(args.attempt),'--max-seconds',str(maximum)],check=True)
             measured=inputs.HOT/'b5'/(row['id']+f'-r{args.attempt:02}')/'measurement.json'
