@@ -1,0 +1,197 @@
+{
+  "schema": "factor-candidates-round11-integration-v1",
+  "date": "2026-11-03",
+  "status": "completed_with_review_items",
+  "model": "gpt-6.1-sol/xhigh",
+  "prior_commits": [
+    {
+      "sha": "32bd1067532ecd83871d9c8a9803d4a9ac216c20",
+      "subject": "保存第11轮执行计划与已确认的第10轮审核"
+    },
+    {
+      "sha": "632ab808d3c7af6293ccf9a7a0b134be8a34461a",
+      "subject": "明确本账户会话进程引用核对与临时检出恢复边界"
+    },
+    {
+      "sha": "50c9c7c4e4ee34377160b02916da489f9e22c3e9",
+      "subject": "完成第10轮本机到期材料与空测试目录清理"
+    },
+    {
+      "sha": "6976e5fb452a3d5422e02ddd7751f098811e1e35",
+      "subject": "增加停牌日风险警示变化与分钟边界有界核对"
+    },
+    {
+      "sha": "015801b6c2a4deeda1b3a0a40489616cea262845",
+      "subject": "绑定第2批数据就绪核对的封存与导入元数据"
+    },
+    {
+      "sha": "3ce0b11fdfc8aeb6cacd646d4c4542a6f43d9312",
+      "subject": "保留ST核对的完整池键并按连续交易日划分反向样本"
+    },
+    {
+      "sha": "ad154ab1a82a11fc17992372394afb8fab4a865e",
+      "subject": "核实全期501次ST变化并列明上市规则原文缺口"
+    },
+    {
+      "sha": "148998a8f74929f72ed9d6da02f87297b79f615c",
+      "subject": "记录五个分钟边界样本对照并保留四例待核差异"
+    },
+    {
+      "sha": "a5c18f3bf2b67ddbe52f00fcf5f52a22152d09b2",
+      "subject": "登记第2批七族30个变体并绑定封存数据与待审项"
+    },
+    {
+      "sha": "85ada8db3ffc861e648c71a0d2248d32b7bb297d",
+      "subject": "签收本任务临时检出和失败数据清理的原生证据"
+    },
+    {
+      "sha": "6511001eef0c3cebd9111e2e096ea313bfcb8c7b",
+      "subject": "明确上市规则缺口触发的摘要保留状态"
+    }
+  ],
+  "checks": "2026-11-03-round11-checks.json",
+  "batch2": "2026-11-03-round11-batch2-variants.json",
+  "family_states": {
+    "computed": 16,
+    "rejected": 1,
+    "reviewed": 36,
+    "parked": 1,
+    "idea": 2,
+    "in_model": 8
+  },
+  "one_c_closed": false,
+  "one_c_reason": "full audit complete and C cleanup complete; global all-T-suspended condition not established; conditional RULESET note and formal closure require review",
+  "model_plan_requirement": "exclude full-day suspended stock-days from model samples",
+  "review_items": [
+    "B: 501 changes, 105 suspended and 396 trading; 76 mainboard mismatch cases are suspended but global all-T hypothesis false; no trading-day mismatch. Approved conditional note not rewritten or asserted as universal.",
+    "Official SSE 2023-08 listing rule original missing; docs/trading-rules.md unchanged.",
+    "D1: four of five volume interval comparisons differ; PREV three and CLOSE direction remain pending; no extra queries.",
+    "D2: P01 minute return construction, P02 VAR/regression lag/estimator/metric, P03 direction participation formula, P04 valid-day counting boundary pending."
+  ],
+  "server_runs": [
+    {
+      "stage": "B initial audit",
+      "account": "wangly",
+      "revision": "015801b6c2a4deeda1b3a0a40489616cea262845",
+      "actual_beijing_start": "11:04:25.401",
+      "actual_beijing_end": "11:04:54.548",
+      "raw_start": "2026-11-03T11:05:43.418907+08:00",
+      "raw_end": "2026-11-03T11:06:12.566186+08:00",
+      "business_seconds": 29.147389743477106,
+      "scope_seconds": 31.798671515658498,
+      "average_cores": 0.7237248885906304,
+      "peak_memory_bytes": 2592096256,
+      "output_bytes": 765222
+    },
+    {
+      "stage": "B",
+      "account": "wangly",
+      "revision": "3ce0b11fdfc8aeb6cacd646d4c4542a6f43d9312",
+      "actual_beijing_start": "11:08:30.457",
+      "actual_beijing_end": "11:09:00.903",
+      "raw_start": "2026-11-03T11:09:48.475519+08:00",
+      "raw_end": "2026-11-03T11:10:18.920938+08:00",
+      "business_seconds": 30.44544420018792,
+      "scope_seconds": 32.8156312815845,
+      "average_cores": 0.8555511170603444,
+      "peak_memory_bytes": 2568867840,
+      "output_bytes": 764708
+    },
+    {
+      "stage": "D1",
+      "account": "wangly",
+      "revision": "3ce0b11fdfc8aeb6cacd646d4c4542a6f43d9312",
+      "actual_beijing_start": "11:11:34.115",
+      "actual_beijing_end": "11:11:37.620",
+      "raw_start": "2026-11-03T11:12:52.133098+08:00",
+      "raw_end": "2026-11-03T11:12:55.638490+08:00",
+      "business_seconds": 3.5053649600595236,
+      "scope_seconds": 6.289147960022092,
+      "average_cores": 0.18805043346377967,
+      "peak_memory_bytes": 308527104,
+      "output_bytes": 33799
+    }
+  ],
+  "protected_files": [
+    {
+      "path": "research/factor-candidates/README.md",
+      "sha256": "7f4c075d3235ba352b3eef7ec5d1bef7443dcd1c21a2c6944cc32d07f0b741a1",
+      "unchanged": true
+    },
+    {
+      "path": "docs/trading-rules.md",
+      "sha256": "33673fe8bbccbe9c21a255ce523e955090160889159e8726862b739b88a5ce74",
+      "unchanged": true
+    },
+    {
+      "path": "research/factor-candidates/families/FAM-REGIME-RULESET-001.yaml",
+      "sha256": "a5ae73040822956e72108564a08c70e0966adcacbf3af15ab47b788b73ed9780",
+      "unchanged": true
+    },
+    {
+      "path": "PLAN/factor_preregister_candidates_batch1_v1.yaml",
+      "sha256": "b3aba68fb12e0c00848c8894a01a72c2bbd438074a250eaa1f44eed1f106a1c7",
+      "unchanged": true
+    },
+    {
+      "path": "PLAN/factor_preregister_candidates_batch1c_v1.yaml",
+      "sha256": "17531cea56947407f07100331e0bef4dfe431266536f9ee25b479f2f055e1540",
+      "unchanged": true
+    },
+    {
+      "path": "PLAN/factor_preregister_candidates_batch1c_round10_v1.yaml",
+      "sha256": "538df2727b8c8ce6011ba2ea291365ecd23eacfcb0038fc50e256d35e381ee10",
+      "unchanged": true
+    }
+  ],
+  "storage": {
+    "objects": 44,
+    "payload_files": 26,
+    "directory_markers": 18,
+    "bytes": 1650893,
+    "groups": {
+      "B": {
+        "files": 6,
+        "bytes": 765222
+      },
+      "B-r02": {
+        "files": 6,
+        "bytes": 764708
+      },
+      "C": {
+        "files": 6,
+        "bytes": 44181
+      },
+      "D1": {
+        "files": 6,
+        "bytes": 33799
+      },
+      "D2": {
+        "files": 2,
+        "bytes": 42983
+      }
+    },
+    "s3_net_logical_reduction_bytes": 463185,
+    "calculation": "2115764 deleted data - 1686 retirement note - 1650893 all new round11 persistent output/control evidence"
+  },
+  "temporary_checkouts_remaining": [],
+  "new_rq_downloads": 0,
+  "new_doris_queries": 10,
+  "new_factor_values": 0,
+  "batch2_preregister_written": false,
+  "batch2_variants": 30,
+  "market_variants": 16,
+  "categorical_variants": 0,
+  "appendix_families": 16,
+  "readiness_counts": {
+    "signed_inputs_verified_registration_for_review": 18,
+    "pending_parameter_or_D1_review": 12
+  },
+  "tests": {
+    "focused": "12 passed; tests-r05.log",
+    "previous": "22 passed; 4 passed; catalog209 passed",
+    "windows_entry": "scripts/run_windows_pytest.py",
+    "pytest_serial": true,
+    "r04": "11 passed, one fixture setup permission error at shared default temp; r05 used unique task basetemp"
+  }
+}

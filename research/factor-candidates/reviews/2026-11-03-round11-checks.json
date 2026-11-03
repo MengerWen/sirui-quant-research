@@ -28655,7 +28655,7 @@
       "force": false,
       "source_rule": "PLAN C.5 nonrecursive native directory deletion and C.6 expired audit material; canonical evidence in Git/S3"
     },
-    "server_status": "pending_B5_window_release",
+    "server_status": "removed_and_verified",
     "round9": {
       "path": "/tmp/wangly-fc-round9-01a19d0e",
       "head": "69248baf06cf9a3d1a085624cb829d886f1b760b",
