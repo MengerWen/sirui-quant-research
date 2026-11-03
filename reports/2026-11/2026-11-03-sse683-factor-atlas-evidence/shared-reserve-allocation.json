@@ -1,0 +1,136 @@
+{
+  "schema": "sse683-atlas-shared-reserve-allocation-v1",
+  "user_decision_date": "2026-11-03",
+  "observed_at": "2026-11-04T00:05:00.680196",
+  "rows": [
+    {
+      "task": "rqdata-full-minute",
+      "allocated_bytes": 16000000000,
+      "basis": "2026-10-30-rqdata-minute-full-history.md:154; includes existing old 176-day source conservatively",
+      "retained_or_planned": true,
+      "source": "reports/2026-10/2026-10-30-rqdata-minute-full-history.md",
+      "source_document_sha256": "1ad84410870bd9451cb14b092bb3d8120d4f11696f4ca458158524ab02f6ca51"
+    },
+    {
+      "task": "rqdata-month-end-components",
+      "allocated_bytes": 67108864,
+      "basis": "same precedent: 64MiB; sealed retained 842020 payload bytes",
+      "source": "reports/2026-10/2026-10-30-rqdata-minute-full-history.md",
+      "source_document_sha256": "1ad84410870bd9451cb14b092bb3d8120d4f11696f4ca458158524ab02f6ca51"
+    },
+    {
+      "task": "rqdata-futures-contracts",
+      "allocated_bytes": 67108864,
+      "basis": "sealed retained 53915348 bytes including controls; round up to64MiB",
+      "source": "reports/2026-10/2026-10-30-rqdata-minute-full-history.md",
+      "source_document_sha256": "1ad84410870bd9451cb14b092bb3d8120d4f11696f4ca458158524ab02f6ca51"
+    },
+    {
+      "task": "factor-candidates-1a-reference",
+      "allocated_bytes": 3221225472,
+      "basis": "same precedent:3GiB covers reference/industry roots, actual published reference3694107B; no separate duplicate allocation",
+      "source": "reports/2026-10/2026-10-30-rqdata-minute-full-history.md",
+      "source_document_sha256": "1ad84410870bd9451cb14b092bb3d8120d4f11696f4ca458158524ab02f6ca51"
+    },
+    {
+      "task": "szse683-prices",
+      "allocated_bytes": 157286400,
+      "basis": "683 signed labels payload120655746B plus4108583B manifest and receipts; retain original150MiB envelope",
+      "source": "PLAN/2026-11-02-szse683-factor-atlas.md",
+      "source_document_sha256": "ea3e1a5c0b6d32a5c8af008bf0334b033d9cbf9b7727dbb28de9f2d008a83d7d"
+    },
+    {
+      "task": "szse683-shared-63day-minute-source",
+      "allocated_bytes": 1610612736,
+      "basis": "retained source544808771B; original1.5GiB envelope",
+      "source": "PLAN/2026-11-02-szse683-factor-atlas.md",
+      "source_document_sha256": "ea3e1a5c0b6d32a5c8af008bf0334b033d9cbf9b7727dbb28de9f2d008a83d7d"
+    },
+    {
+      "task": "sse683-atlas-4b",
+      "allocated_bytes": 1449551463,
+      "basis": "user decision2026-11-03: allocation within110GB",
+      "source": "PLAN/2026-11-03-sse683-factor-atlas.md",
+      "source_document_sha256": "fd087cecbd796fd0685238eebf2d44d230cbd89eb78c532abc8fbe845927082b"
+    },
+    {
+      "task": "factor-candidates-round8-controls",
+      "allocated_bytes": 26719,
+      "actual_retained_bytes": 26719,
+      "pending_bytes": 0,
+      "prefix": "outputs/sirui/factor-candidates/",
+      "basis": "native complete bounded prefix inventory; no active writer observed; re-admission required for future growth",
+      "source": "PLAN/2026-11-02-factor-candidates-round8.md",
+      "inventory_sha256": "43248fb4a5860f11b9f765c90e0efcb75bf573329e5168902c4ec4e6e8c3a6bf",
+      "source_document_sha256": "dedf80cd8021d80e47d581615b977856349fed0099f32ace68ce7bf723e8981a"
+    },
+    {
+      "task": "storage-cleanup-completed",
+      "allocated_bytes": 134577564,
+      "actual_retained_bytes": 134577564,
+      "pending_bytes": 0,
+      "prefix": "outputs/sirui/storage-cleanup/2026-11-03-production-storage/",
+      "basis": "native complete bounded prefix inventory; no active writer observed; re-admission required for future growth",
+      "source": "PLAN/2026-11-03-two-account-storage-cleanup.md",
+      "inventory_sha256": "822e2b4e943e4e4118ccc12c07a3edc0939a08799bcee5ced630175234b12c98",
+      "source_document_sha256": "82cc02b782e3a2f245526d674f9894e4fae54d5001544f84cdde8ca0a89c2e6e"
+    },
+    {
+      "task": "sse-incremental-earlier-retained",
+      "allocated_bytes": 290171593,
+      "actual_retained_bytes": 290171593,
+      "pending_bytes": 0,
+      "prefix": "outputs/sirui/sse-incremental-production-20261103-01a19b6a/",
+      "basis": "native complete bounded prefix inventory; no active writer observed; re-admission required for future growth",
+      "source": "PLAN/2026-11-02-sse683-factor-production.md",
+      "inventory_sha256": "0a7db6af7a4a491d570ef39aeeb0ded703d602ead119385f3c5acba67656f518",
+      "source_document_sha256": "991958ff8110d0ed46cca40355cc0a62aff9a42a6c38962b61194749b271ca6f"
+    },
+    {
+      "task": "sse-optimization-retained",
+      "allocated_bytes": 366979428,
+      "actual_retained_bytes": 366979428,
+      "pending_bytes": 0,
+      "prefix": "outputs/sirui/sse-optimization-20261102-01a19b08/",
+      "basis": "native complete bounded prefix inventory; no active writer observed; re-admission required for future growth",
+      "source": "PLAN/2026-11-02-sse-production-optimization.md",
+      "inventory_sha256": "4cc2f0c3e86bdf2291956ba8405e765502d1ff12edd94d95f1426caab048469f",
+      "source_document_sha256": "210a629e97d8d452d3836fddd573cc801876c0c262bb8fa0da354201f6696603"
+    },
+    {
+      "task": "model-b45-wenjie",
+      "allocated_bytes": 0,
+      "actual_retained_bytes": 0,
+      "pending_bytes": 0,
+      "prefix": "outputs/sirui/published/model-szse344-b45/",
+      "basis": "native complete bounded prefix inventory; no active writer observed; re-admission required for future growth",
+      "source": "PLAN/2026-11-02-model-szse344-b-run.md",
+      "inventory_sha256": "aa16e75a9dd66043c7e8ed0975778a16ba3fc485119c3822a321d04b2d3ebe5b",
+      "source_document_sha256": "7fd729cf212110a566e4b59acc3d180cd72f61ad865219844ae89d2b9e4b7f8a"
+    }
+  ],
+  "allocated_bytes": 23364649103,
+  "reserve_bytes": 110000000000,
+  "unallocated_reserve_bytes": 86635350897,
+  "account_summary_bytes": 234159621573,
+  "direction_recovery_fixed_base_bytes": 447580137715,
+  "direction_recovery_envelope_bytes": 12000000000,
+  "migration_peak_bytes": 9663676416,
+  "fault_reserve_bytes": 64000000000,
+  "projected_peak_bytes": 643243814131,
+  "quota_bytes": 644245094400,
+  "quota_headroom_bytes": 1001280269,
+  "passed": true,
+  "production_files_modified": false,
+  "active_business_tasks": [
+    "SSE incremental production; included in the production base/envelope"
+  ],
+  "deferred_without_wenjie_write_assignment": [
+    "labels-v2: controller assigns account/window; no active wenjie writer observed"
+  ],
+  "inventory_limitations": [
+    "full minute-prefix listing timed out; replaced with sealed native TRANSFER_MANIFEST readback and original16GB allocation; no payload scan",
+    "actual bytes below envelope do not release envelope",
+    "old stored artifacts already within fixed base are not new reserve claims"
+  ]
+}
