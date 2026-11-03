@@ -72,7 +72,7 @@ def source_admission(hot):
                            ('full', 'stocks/XSHG/001/2024-03-15.parquet'),
                            ('prior', 'stocks/2026-06-29.parquet')):
         source = SignedMinutes(name, hot)
-        frame = source.frame(relative, columns=['rq_code', 'timestamp'], codes=[])
+        frame = source.frame(relative, columns=[])
         evidence.append(dict(source.record(relative), columns=frame.attrs['source_columns']))
     return dict(accepted_columns=25, blocked_columns=5, schema_evidence=evidence,
         blocked_family='FAM-TPLUSONE-GAINMASS-001',
