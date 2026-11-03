@@ -13,7 +13,7 @@
         "name": "sse-main-2024",
         "document": {
           "url": "https://www.sse.com.cn/lawandrules/sselawsrules2025/repeal/rules/c/10785259/files/50bc3d26529d44679cc3e8c94118db0e.docx",
-          "title": "1.上海证券交易所股票上市规则（2024年4月修订）",
+          "title": "上海证券交易所股票上市规则（2024年4月修订）",
           "path": "D:\\MG\\_TaskRuntime\\sirui\\factor-candidates-round11-20261103-01a19d0e\\sse-main-2024.docx",
           "bytes": 152329,
           "sha256": "258f8d39ef06ff4c0881a071cb7b36458116f40329fd2d9e42776553868926d7"
@@ -103,5 +103,5464 @@
     "file_limit": 3000,
     "review_date": "2026-11-04",
     "unique_source": "official originals stay in verified round11 root; code and reports in Git"
+  },
+  "C": {
+    "status": "passed",
+    "run": {
+      "account": "wangly",
+      "revision": "d40153039fc86c7d4471b79cc2fca16ef7c9762a",
+      "start": "2026-11-03T18:27:10.224461+08:00",
+      "end": "2026-11-03T18:27:14.458888+08:00",
+      "wall_seconds": 4.234431290999055,
+      "cpu_seconds": 1.5732354339999999,
+      "admission": {
+        "proof": {
+          "status": "passed",
+          "at": "2026-11-03T18:27:07.488079+08:00",
+          "revision": "d40153039fc86c7d4471b79cc2fca16ef7c9762a",
+          "cpu": 4,
+          "peers": [],
+          "s3_current_bytes": 300323422232,
+          "s3_quota_bytes": 500000000000,
+          "projected_peak_bytes": 336243441688,
+          "task_budget_bytes": 486539264,
+          "other_growth_envelope_bytes": 34359738368,
+          "other_growth_note": "conservative 32GiB envelope; not a measured pending-write total",
+          "failure_reserve_bytes": 1073741824,
+          "system_used_bytes": 6750367744,
+          "system_quota_bytes": 10240000000,
+          "environment_receipt": "/tmp/wangly-sirui-server-environment/ca84a8498b019bf0/COMPLETE.json",
+          "environment_lock_sha256": "ca84a8498b019bf0d0553f536c9e98cd8f40ad626b9f48f7d52014e5bc3c1a44",
+          "python": "/tmp/wangly-sirui-server-environment/ca84a8498b019bf0/venv/bin/python",
+          "scientific": "signed r01/r02 and frozen preregister; approved review; focused tests recorded in Git",
+          "scale": "3,928,502 stock-days; <=464MiB new output; stages sequential; <=12GiB expected residence",
+          "stability": "existing bounded signed IO and per-stock vector path; actual full stage measured",
+          "recovery": "new RUN_ID; immutable inputs; no accepted outputs overwritten; partial output cannot count complete",
+          "duration": "each remaining business stage <30min; no repeated speed gate"
+        },
+        "rechecked_scopes": [
+          {
+            "unit": "guard-fc-round12-C-r02-fee8bb83.scope",
+            "group": "/user.slice/user-1007.slice/user@1007.service/app.slice/guard-fc-round12-C-r02-fee8bb83.scope",
+            "cpu": 4.0
+          }
+        ],
+        "rechecked_at": "2026-11-03T18:27:10.224449+08:00"
+      },
+      "result": {
+        "samples": [
+          {
+            "price_check": null,
+            "trade_rows": 148903,
+            "all_day_passed": 239,
+            "all_day_total": 240,
+            "date": "2024-03-15",
+            "code": "000001",
+            "decisive": [
+              {
+                "boundary": "09:31",
+                "volume": 63094842,
+                "close": 10.55,
+                "cumulative_volume": 63094842,
+                "prefix_match": true,
+                "before_boundary": true,
+                "close_match": true,
+                "passed": true,
+                "last_trade": {
+                  "time": "2024-03-15 09:30:57.100000",
+                  "seq": 1450885,
+                  "price": 10.55
+                }
+              },
+              {
+                "boundary": "09:32",
+                "volume": 18904518,
+                "close": 10.55,
+                "cumulative_volume": 81999360,
+                "prefix_match": true,
+                "before_boundary": true,
+                "close_match": true,
+                "passed": true,
+                "last_trade": {
+                  "time": "2024-03-15 09:31:57.100000",
+                  "seq": 1919302,
+                  "price": 10.55
+                }
+              },
+              {
+                "boundary": "09:33",
+                "volume": 8254775,
+                "close": 10.56,
+                "cumulative_volume": 90254135,
+                "prefix_match": true,
+                "before_boundary": true,
+                "close_match": true,
+                "passed": true,
+                "last_trade": {
+                  "time": "2024-03-15 09:32:57.130000",
+                  "seq": 2379067,
+                  "price": 10.56
+                }
+              },
+              {
+                "boundary": "09:34",
+                "volume": 6208310,
+                "close": 10.54,
+                "cumulative_volume": 96462445,
+                "prefix_match": true,
+                "before_boundary": true,
+                "close_match": true,
+                "passed": true,
+                "last_trade": {
+                  "time": "2024-03-15 09:33:57.030000",
+                  "seq": 2770953,
+                  "price": 10.54
+                }
+              },
+              {
+                "boundary": "09:35",
+                "volume": 6304841,
+                "close": 10.53,
+                "cumulative_volume": 102767286,
+                "prefix_match": true,
+                "before_boundary": true,
+                "close_match": true,
+                "passed": true,
+                "last_trade": {
+                  "time": "2024-03-15 09:34:57.140000",
+                  "seq": 3107995,
+                  "price": 10.53
+                }
+              },
+              {
+                "boundary": "14:58",
+                "volume": 76700,
+                "close": 10.58,
+                "cumulative_volume": 366748389,
+                "prefix_match": true,
+                "before_boundary": true,
+                "close_match": true,
+                "passed": true,
+                "last_trade": {
+                  "time": "2024-03-15 14:56:59.710000",
+                  "seq": 34606273,
+                  "price": 10.58
+                }
+              },
+              {
+                "boundary": "14:59",
+                "volume": 0,
+                "close": 10.58,
+                "cumulative_volume": 366748389,
+                "prefix_match": true,
+                "before_boundary": true,
+                "close_match": true,
+                "passed": true,
+                "last_trade": {
+                  "time": "2024-03-15 14:56:59.710000",
+                  "seq": 34606273,
+                  "price": 10.58
+                }
+              }
+            ],
+            "diagnostic_failures": [
+              {
+                "boundary": "15:00",
+                "volume": 8272400,
+                "close": 10.6,
+                "cumulative_volume": 375020789,
+                "prefix_match": true,
+                "before_boundary": false,
+                "close_match": true,
+                "passed": false,
+                "last_trade": {
+                  "time": "2024-03-15 15:00:00",
+                  "seq": 34755714,
+                  "price": 10.6
+                },
+                "boundary_trades": [
+                  {
+                    "data_time": "2024-03-15T14:56:59.220",
+                    "seq": 34604921,
+                    "channel_no": 2014,
+                    "price": 10.58,
+                    "qty": 100
+                  },
+                  {
+                    "data_time": "2024-03-15T14:56:59.320",
+                    "seq": 34605246,
+                    "channel_no": 2014,
+                    "price": 10.58,
+                    "qty": 1000
+                  },
+                  {
+                    "data_time": "2024-03-15T14:56:59.520",
+                    "seq": 34605772,
+                    "channel_no": 2014,
+                    "price": 10.58,
+                    "qty": 100
+                  },
+                  {
+                    "data_time": "2024-03-15T14:56:59.640",
+                    "seq": 34606114,
+                    "channel_no": 2014,
+                    "price": 10.58,
+                    "qty": 20000
+                  },
+                  {
+                    "data_time": "2024-03-15T14:56:59.710",
+                    "seq": 34606273,
+                    "channel_no": 2014,
+                    "price": 10.58,
+                    "qty": 1000
+                  },
+                  {
+                    "data_time": "2024-03-15T15:00:00.000",
+                    "seq": 34754331,
+                    "channel_no": 2014,
+                    "price": 10.6,
+                    "qty": 600
+                  },
+                  {
+                    "data_time": "2024-03-15T15:00:00.000",
+                    "seq": 34754332,
+                    "channel_no": 2014,
+                    "price": 10.6,
+                    "qty": 600
+                  },
+                  {
+                    "data_time": "2024-03-15T15:00:00.000",
+                    "seq": 34754333,
+                    "channel_no": 2014,
+                    "price": 10.6,
+                    "qty": 1000
+                  },
+                  {
+                    "data_time": "2024-03-15T15:00:00.000",
+                    "seq": 34754334,
+                    "channel_no": 2014,
+                    "price": 10.6,
+                    "qty": 600
+                  },
+                  {
+                    "data_time": "2024-03-15T15:00:00.000",
+                    "seq": 34754335,
+                    "channel_no": 2014,
+                    "price": 10.6,
+                    "qty": 100
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "price_check": null,
+            "trade_rows": 128212,
+            "all_day_passed": 239,
+            "all_day_total": 240,
+            "date": "2024-03-15",
+            "code": "300750",
+            "decisive": [
+              {
+                "boundary": "09:31",
+                "volume": 638802,
+                "close": 182.81,
+                "cumulative_volume": 638802,
+                "prefix_match": true,
+                "before_boundary": true,
+                "close_match": true,
+                "passed": true,
+                "last_trade": {
+                  "time": "2024-03-15 09:30:58.200000",
+                  "seq": 1423478,
+                  "price": 182.81
+                }
+              },
+              {
+                "boundary": "09:32",
+                "volume": 243791,
+                "close": 182.7,
+                "cumulative_volume": 882593,
+                "prefix_match": true,
+                "before_boundary": true,
+                "close_match": true,
+                "passed": true,
+                "last_trade": {
+                  "time": "2024-03-15 09:31:58.170000",
+                  "seq": 1871143,
+                  "price": 182.7
+                }
+              },
+              {
+                "boundary": "09:33",
+                "volume": 229215,
+                "close": 183.29,
+                "cumulative_volume": 1111808,
+                "prefix_match": true,
+                "before_boundary": true,
+                "close_match": true,
+                "passed": true,
+                "last_trade": {
+                  "time": "2024-03-15 09:32:58.080000",
+                  "seq": 2318241,
+                  "price": 183.29
+                }
+              },
+              {
+                "boundary": "09:34",
+                "volume": 223999,
+                "close": 182.98,
+                "cumulative_volume": 1335807,
+                "prefix_match": true,
+                "before_boundary": true,
+                "close_match": true,
+                "passed": true,
+                "last_trade": {
+                  "time": "2024-03-15 09:33:58.320000",
+                  "seq": 2707137,
+                  "price": 182.98
+                }
+              },
+              {
+                "boundary": "09:35",
+                "volume": 183903,
+                "close": 182.81,
+                "cumulative_volume": 1519710,
+                "prefix_match": true,
+                "before_boundary": true,
+                "close_match": true,
+                "passed": true,
+                "last_trade": {
+                  "time": "2024-03-15 09:34:58.030000",
+                  "seq": 3023478,
+                  "price": 182.81
+                }
+              },
+              {
+                "boundary": "14:58",
+                "volume": 700,
+                "close": 181.52,
+                "cumulative_volume": 34710963,
+                "prefix_match": true,
+                "before_boundary": true,
+                "close_match": true,
+                "passed": true,
+                "last_trade": {
+                  "time": "2024-03-15 14:56:59.710000",
+                  "seq": 34160738,
+                  "price": 181.52
+                }
+              },
+              {
+                "boundary": "14:59",
+                "volume": 0,
+                "close": 181.52,
+                "cumulative_volume": 34710963,
+                "prefix_match": true,
+                "before_boundary": true,
+                "close_match": true,
+                "passed": true,
+                "last_trade": {
+                  "time": "2024-03-15 14:56:59.710000",
+                  "seq": 34160738,
+                  "price": 181.52
+                }
+              }
+            ],
+            "diagnostic_failures": [
+              {
+                "boundary": "15:00",
+                "volume": 772681,
+                "close": 181.0,
+                "cumulative_volume": 35483644,
+                "prefix_match": true,
+                "before_boundary": false,
+                "close_match": true,
+                "passed": false,
+                "last_trade": {
+                  "time": "2024-03-15 15:00:00",
+                  "seq": 34394949,
+                  "price": 181.0
+                },
+                "boundary_trades": [
+                  {
+                    "data_time": "2024-03-15T14:56:58.870",
+                    "seq": 34158714,
+                    "channel_no": 2011,
+                    "price": 181.52,
+                    "qty": 200
+                  },
+                  {
+                    "data_time": "2024-03-15T14:56:59.490",
+                    "seq": 34160324,
+                    "channel_no": 2011,
+                    "price": 181.55,
+                    "qty": 100
+                  },
+                  {
+                    "data_time": "2024-03-15T14:56:59.530",
+                    "seq": 34160400,
+                    "channel_no": 2011,
+                    "price": 181.52,
+                    "qty": 100
+                  },
+                  {
+                    "data_time": "2024-03-15T14:56:59.660",
+                    "seq": 34160649,
+                    "channel_no": 2011,
+                    "price": 181.52,
+                    "qty": 100
+                  },
+                  {
+                    "data_time": "2024-03-15T14:56:59.710",
+                    "seq": 34160738,
+                    "channel_no": 2011,
+                    "price": 181.52,
+                    "qty": 100
+                  },
+                  {
+                    "data_time": "2024-03-15T15:00:00.000",
+                    "seq": 34394138,
+                    "channel_no": 2011,
+                    "price": 181.0,
+                    "qty": 300
+                  },
+                  {
+                    "data_time": "2024-03-15T15:00:00.000",
+                    "seq": 34394139,
+                    "channel_no": 2011,
+                    "price": 181.0,
+                    "qty": 100
+                  },
+                  {
+                    "data_time": "2024-03-15T15:00:00.000",
+                    "seq": 34394140,
+                    "channel_no": 2011,
+                    "price": 181.0,
+                    "qty": 200
+                  },
+                  {
+                    "data_time": "2024-03-15T15:00:00.000",
+                    "seq": 34394141,
+                    "channel_no": 2011,
+                    "price": 181.0,
+                    "qty": 2314
+                  },
+                  {
+                    "data_time": "2024-03-15T15:00:00.000",
+                    "seq": 34394142,
+                    "channel_no": 2011,
+                    "price": 181.0,
+                    "qty": 4824
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "price_check": null,
+            "trade_rows": 14223,
+            "all_day_passed": 239,
+            "all_day_total": 240,
+            "date": "2024-03-15",
+            "code": "600519",
+            "decisive": [
+              {
+                "boundary": "09:31",
+                "volume": 45230,
+                "close": 1716.99,
+                "cumulative_volume": 45230,
+                "prefix_match": true,
+                "before_boundary": true,
+                "close_match": true,
+                "passed": true,
+                "last_trade": {
+                  "time": "2024-03-15 09:30:56.290000",
+                  "seq": 697352,
+                  "price": 1716.99
+                }
+              },
+              {
+                "boundary": "09:32",
+                "volume": 11100,
+                "close": 1719.0,
+                "cumulative_volume": 56330,
+                "prefix_match": true,
+                "before_boundary": true,
+                "close_match": true,
+                "passed": true,
+                "last_trade": {
+                  "time": "2024-03-15 09:31:58.960000",
+                  "seq": 905083,
+                  "price": 1719.0
+                }
+              },
+              {
+                "boundary": "09:33",
+                "volume": 18000,
+                "close": 1721.0,
+                "cumulative_volume": 74330,
+                "prefix_match": true,
+                "before_boundary": true,
+                "close_match": true,
+                "passed": true,
+                "last_trade": {
+                  "time": "2024-03-15 09:32:59.060000",
+                  "seq": 1100246,
+                  "price": 1721.0
+                }
+              },
+              {
+                "boundary": "09:34",
+                "volume": 16498,
+                "close": 1721.89,
+                "cumulative_volume": 90828,
+                "prefix_match": true,
+                "before_boundary": true,
+                "close_match": true,
+                "passed": true,
+                "last_trade": {
+                  "time": "2024-03-15 09:33:59.050000",
+                  "seq": 1272128,
+                  "price": 1721.89
+                }
+              },
+              {
+                "boundary": "09:35",
+                "volume": 39200,
+                "close": 1728.13,
+                "cumulative_volume": 130028,
+                "prefix_match": true,
+                "before_boundary": true,
+                "close_match": true,
+                "passed": true,
+                "last_trade": {
+                  "time": "2024-03-15 09:34:59.150000",
+                  "seq": 1416403,
+                  "price": 1728.13
+                }
+              },
+              {
+                "boundary": "14:58",
+                "volume": 100,
+                "close": 1721.9,
+                "cumulative_volume": 1665524,
+                "prefix_match": true,
+                "before_boundary": true,
+                "close_match": true,
+                "passed": true,
+                "last_trade": {
+                  "time": "2024-03-15 14:56:59.260000",
+                  "seq": 19160215,
+                  "price": 1721.9
+                }
+              },
+              {
+                "boundary": "14:59",
+                "volume": 0,
+                "close": 1721.9,
+                "cumulative_volume": 1665524,
+                "prefix_match": true,
+                "before_boundary": true,
+                "close_match": true,
+                "passed": true,
+                "last_trade": {
+                  "time": "2024-03-15 14:56:59.260000",
+                  "seq": 19160215,
+                  "price": 1721.9
+                }
+              }
+            ],
+            "diagnostic_failures": [
+              {
+                "boundary": "15:00",
+                "volume": 117834,
+                "close": 1717.49,
+                "cumulative_volume": 1783358,
+                "prefix_match": true,
+                "before_boundary": false,
+                "close_match": true,
+                "passed": false,
+                "last_trade": {
+                  "time": "2024-03-15 15:00:00.320000",
+                  "seq": 19221873,
+                  "price": 1717.49
+                },
+                "boundary_trades": [
+                  {
+                    "data_time": "2024-03-15T14:56:49.350",
+                    "seq": 19146308,
+                    "channel_no": 6,
+                    "price": 1721.89,
+                    "qty": 100
+                  },
+                  {
+                    "data_time": "2024-03-15T14:56:50.640",
+                    "seq": 19148501,
+                    "channel_no": 6,
+                    "price": 1721.53,
+                    "qty": 100
+                  },
+                  {
+                    "data_time": "2024-03-15T14:56:51.270",
+                    "seq": 19149268,
+                    "channel_no": 6,
+                    "price": 1721.52,
+                    "qty": 100
+                  },
+                  {
+                    "data_time": "2024-03-15T14:56:52.200",
+                    "seq": 19150522,
+                    "channel_no": 6,
+                    "price": 1721.5,
+                    "qty": 200
+                  },
+                  {
+                    "data_time": "2024-03-15T14:56:59.260",
+                    "seq": 19160215,
+                    "channel_no": 6,
+                    "price": 1721.9,
+                    "qty": 100
+                  },
+                  {
+                    "data_time": "2024-03-15T15:00:00.320",
+                    "seq": 19221583,
+                    "channel_no": 6,
+                    "price": 1717.49,
+                    "qty": 100
+                  },
+                  {
+                    "data_time": "2024-03-15T15:00:00.320",
+                    "seq": 19221584,
+                    "channel_no": 6,
+                    "price": 1717.49,
+                    "qty": 100
+                  },
+                  {
+                    "data_time": "2024-03-15T15:00:00.320",
+                    "seq": 19221585,
+                    "channel_no": 6,
+                    "price": 1717.49,
+                    "qty": 100
+                  },
+                  {
+                    "data_time": "2024-03-15T15:00:00.320",
+                    "seq": 19221586,
+                    "channel_no": 6,
+                    "price": 1717.49,
+                    "qty": 100
+                  },
+                  {
+                    "data_time": "2024-03-15T15:00:00.320",
+                    "seq": 19221587,
+                    "channel_no": 6,
+                    "price": 1717.49,
+                    "qty": 100
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "price_check": null,
+            "trade_rows": 26456,
+            "all_day_passed": 239,
+            "all_day_total": 240,
+            "date": "2024-03-15",
+            "code": "688981",
+            "decisive": [
+              {
+                "boundary": "09:31",
+                "volume": 278217,
+                "close": 46.71,
+                "cumulative_volume": 278217,
+                "prefix_match": true,
+                "before_boundary": true,
+                "close_match": true,
+                "passed": true,
+                "last_trade": {
+                  "time": "2024-03-15 09:30:57.760000",
+                  "seq": 714812,
+                  "price": 46.71
+                }
+              },
+              {
+                "boundary": "09:32",
+                "volume": 108728,
+                "close": 46.8,
+                "cumulative_volume": 386945,
+                "prefix_match": true,
+                "before_boundary": true,
+                "close_match": true,
+                "passed": true,
+                "last_trade": {
+                  "time": "2024-03-15 09:31:57.820000",
+                  "seq": 914598,
+                  "price": 46.8
+                }
+              },
+              {
+                "boundary": "09:33",
+                "volume": 131988,
+                "close": 46.72,
+                "cumulative_volume": 518933,
+                "prefix_match": true,
+                "before_boundary": true,
+                "close_match": true,
+                "passed": true,
+                "last_trade": {
+                  "time": "2024-03-15 09:32:57.880000",
+                  "seq": 1110997,
+                  "price": 46.72
+                }
+              },
+              {
+                "boundary": "09:34",
+                "volume": 129836,
+                "close": 46.7,
+                "cumulative_volume": 648769,
+                "prefix_match": true,
+                "before_boundary": true,
+                "close_match": true,
+                "passed": true,
+                "last_trade": {
+                  "time": "2024-03-15 09:33:57.730000",
+                  "seq": 1286114,
+                  "price": 46.7
+                }
+              },
+              {
+                "boundary": "09:35",
+                "volume": 68903,
+                "close": 46.69,
+                "cumulative_volume": 717672,
+                "prefix_match": true,
+                "before_boundary": true,
+                "close_match": true,
+                "passed": true,
+                "last_trade": {
+                  "time": "2024-03-15 09:34:56.590000",
+                  "seq": 1428246,
+                  "price": 46.69
+                }
+              },
+              {
+                "boundary": "14:58",
+                "volume": 6190,
+                "close": 46.68,
+                "cumulative_volume": 15944856,
+                "prefix_match": true,
+                "before_boundary": true,
+                "close_match": true,
+                "passed": true,
+                "last_trade": {
+                  "time": "2024-03-15 14:56:59.580000",
+                  "seq": 17858319,
+                  "price": 46.68
+                }
+              },
+              {
+                "boundary": "14:59",
+                "volume": 0,
+                "close": 46.68,
+                "cumulative_volume": 15944856,
+                "prefix_match": true,
+                "before_boundary": true,
+                "close_match": true,
+                "passed": true,
+                "last_trade": {
+                  "time": "2024-03-15 14:56:59.580000",
+                  "seq": 17858319,
+                  "price": 46.68
+                }
+              }
+            ],
+            "diagnostic_failures": [
+              {
+                "boundary": "15:00",
+                "volume": 251101,
+                "close": 46.67,
+                "cumulative_volume": 16195957,
+                "prefix_match": true,
+                "before_boundary": false,
+                "close_match": true,
+                "passed": false,
+                "last_trade": {
+                  "time": "2024-03-15 15:00:00.730000",
+                  "seq": 17966538,
+                  "price": 46.67
+                },
+                "boundary_trades": [
+                  {
+                    "data_time": "2024-03-15T14:56:57.310",
+                    "seq": 17855699,
+                    "channel_no": 3,
+                    "price": 46.68,
+                    "qty": 400
+                  },
+                  {
+                    "data_time": "2024-03-15T14:56:58.060",
+                    "seq": 17856685,
+                    "channel_no": 3,
+                    "price": 46.69,
+                    "qty": 200
+                  },
+                  {
+                    "data_time": "2024-03-15T14:56:59.040",
+                    "seq": 17857768,
+                    "channel_no": 3,
+                    "price": 46.68,
+                    "qty": 1000
+                  },
+                  {
+                    "data_time": "2024-03-15T14:56:59.580",
+                    "seq": 17858318,
+                    "channel_no": 3,
+                    "price": 46.68,
+                    "qty": 1261
+                  },
+                  {
+                    "data_time": "2024-03-15T14:56:59.580",
+                    "seq": 17858319,
+                    "channel_no": 3,
+                    "price": 46.68,
+                    "qty": 3729
+                  },
+                  {
+                    "data_time": "2024-03-15T15:00:00.730",
+                    "seq": 17966306,
+                    "channel_no": 3,
+                    "price": 46.67,
+                    "qty": 100
+                  },
+                  {
+                    "data_time": "2024-03-15T15:00:00.730",
+                    "seq": 17966307,
+                    "channel_no": 3,
+                    "price": 46.67,
+                    "qty": 300
+                  },
+                  {
+                    "data_time": "2024-03-15T15:00:00.730",
+                    "seq": 17966308,
+                    "channel_no": 3,
+                    "price": 46.67,
+                    "qty": 2350
+                  },
+                  {
+                    "data_time": "2024-03-15T15:00:00.730",
+                    "seq": 17966309,
+                    "channel_no": 3,
+                    "price": 46.67,
+                    "qty": 200
+                  },
+                  {
+                    "data_time": "2024-03-15T15:00:00.730",
+                    "seq": 17966310,
+                    "channel_no": 3,
+                    "price": 46.67,
+                    "qty": 1370
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "price_check": null,
+            "trade_rows": 215449,
+            "all_day_passed": 239,
+            "all_day_total": 240,
+            "date": "2025-03-17",
+            "code": "000001",
+            "decisive": [
+              {
+                "boundary": "09:31",
+                "volume": 55665100,
+                "close": 11.59,
+                "cumulative_volume": 55665100,
+                "prefix_match": true,
+                "before_boundary": true,
+                "close_match": true,
+                "passed": true,
+                "last_trade": {
+                  "time": "2025-03-17 09:30:57.100000",
+                  "seq": 2021327,
+                  "price": 11.59
+                }
+              },
+              {
+                "boundary": "09:32",
+                "volume": 6872000,
+                "close": 11.64,
+                "cumulative_volume": 62537100,
+                "prefix_match": true,
+                "before_boundary": true,
+                "close_match": true,
+                "passed": true,
+                "last_trade": {
+                  "time": "2025-03-17 09:31:57.060000",
+                  "seq": 2728457,
+                  "price": 11.64
+                }
+              },
+              {
+                "boundary": "09:33",
+                "volume": 10872200,
+                "close": 11.61,
+                "cumulative_volume": 73409300,
+                "prefix_match": true,
+                "before_boundary": true,
+                "close_match": true,
+                "passed": true,
+                "last_trade": {
+                  "time": "2025-03-17 09:32:57.130000",
+                  "seq": 3365655,
+                  "price": 11.61
+                }
+              },
+              {
+                "boundary": "09:34",
+                "volume": 12599600,
+                "close": 11.58,
+                "cumulative_volume": 86008900,
+                "prefix_match": true,
+                "before_boundary": true,
+                "close_match": true,
+                "passed": true,
+                "last_trade": {
+                  "time": "2025-03-17 09:33:57.140000",
+                  "seq": 3916260,
+                  "price": 11.58
+                }
+              },
+              {
+                "boundary": "09:35",
+                "volume": 14058900,
+                "close": 11.56,
+                "cumulative_volume": 100067800,
+                "prefix_match": true,
+                "before_boundary": true,
+                "close_match": true,
+                "passed": true,
+                "last_trade": {
+                  "time": "2025-03-17 09:34:57.090000",
+                  "seq": 4403838,
+                  "price": 11.56
+                }
+              },
+              {
+                "boundary": "14:58",
+                "volume": 11028,
+                "close": 11.52,
+                "cumulative_volume": 453331850,
+                "prefix_match": true,
+                "before_boundary": true,
+                "close_match": true,
+                "passed": true,
+                "last_trade": {
+                  "time": "2025-03-17 14:56:58.310000",
+                  "seq": 36184072,
+                  "price": 11.52
+                }
+              },
+              {
+                "boundary": "14:59",
+                "volume": 0,
+                "close": 11.52,
+                "cumulative_volume": 453331850,
+                "prefix_match": true,
+                "before_boundary": true,
+                "close_match": true,
+                "passed": true,
+                "last_trade": {
+                  "time": "2025-03-17 14:56:58.310000",
+                  "seq": 36184072,
+                  "price": 11.52
+                }
+              }
+            ],
+            "diagnostic_failures": [
+              {
+                "boundary": "15:00",
+                "volume": 7029360,
+                "close": 11.5,
+                "cumulative_volume": 460361210,
+                "prefix_match": true,
+                "before_boundary": false,
+                "close_match": true,
+                "passed": false,
+                "last_trade": {
+                  "time": "2025-03-17 15:00:00",
+                  "seq": 36332855,
+                  "price": 11.5
+                },
+                "boundary_trades": [
+                  {
+                    "data_time": "2025-03-17T14:56:56.880",
+                    "seq": 36179099,
+                    "channel_no": 2015,
+                    "price": 11.52,
+                    "qty": 1000
+                  },
+                  {
+                    "data_time": "2025-03-17T14:56:57.430",
+                    "seq": 36180840,
+                    "channel_no": 2015,
+                    "price": 11.52,
+                    "qty": 300
+                  },
+                  {
+                    "data_time": "2025-03-17T14:56:57.520",
+                    "seq": 36181060,
+                    "channel_no": 2015,
+                    "price": 11.51,
+                    "qty": 3200
+                  },
+                  {
+                    "data_time": "2025-03-17T14:56:58.030",
+                    "seq": 36183094,
+                    "channel_no": 2015,
+                    "price": 11.51,
+                    "qty": 28
+                  },
+                  {
+                    "data_time": "2025-03-17T14:56:58.310",
+                    "seq": 36184072,
+                    "channel_no": 2015,
+                    "price": 11.52,
+                    "qty": 7500
+                  },
+                  {
+                    "data_time": "2025-03-17T15:00:00.000",
+                    "seq": 36330261,
+                    "channel_no": 2015,
+                    "price": 11.5,
+                    "qty": 100
+                  },
+                  {
+                    "data_time": "2025-03-17T15:00:00.000",
+                    "seq": 36330262,
+                    "channel_no": 2015,
+                    "price": 11.5,
+                    "qty": 100
+                  },
+                  {
+                    "data_time": "2025-03-17T15:00:00.000",
+                    "seq": 36330263,
+                    "channel_no": 2015,
+                    "price": 11.5,
+                    "qty": 500
+                  },
+                  {
+                    "data_time": "2025-03-17T15:00:00.000",
+                    "seq": 36330264,
+                    "channel_no": 2015,
+                    "price": 11.5,
+                    "qty": 100
+                  },
+                  {
+                    "data_time": "2025-03-17T15:00:00.000",
+                    "seq": 36330265,
+                    "channel_no": 2015,
+                    "price": 11.5,
+                    "qty": 500
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "price_check": null,
+            "trade_rows": 147608,
+            "all_day_passed": 239,
+            "all_day_total": 240,
+            "date": "2025-03-17",
+            "code": "300750",
+            "decisive": [
+              {
+                "boundary": "09:31",
+                "volume": 1898533,
+                "close": 263.31,
+                "cumulative_volume": 1898533,
+                "prefix_match": true,
+                "before_boundary": true,
+                "close_match": true,
+                "passed": true,
+                "last_trade": {
+                  "time": "2025-03-17 09:30:58.330000",
+                  "seq": 2167522,
+                  "price": 263.31
+                }
+              },
+              {
+                "boundary": "09:32",
+                "volume": 655500,
+                "close": 262.22,
+                "cumulative_volume": 2554033,
+                "prefix_match": true,
+                "before_boundary": true,
+                "close_match": true,
+                "passed": true,
+                "last_trade": {
+                  "time": "2025-03-17 09:31:58.130000",
+                  "seq": 2918648,
+                  "price": 262.22
+                }
+              },
+              {
+                "boundary": "09:33",
+                "volume": 516500,
+                "close": 262.4,
+                "cumulative_volume": 3070533,
+                "prefix_match": true,
+                "before_boundary": true,
+                "close_match": true,
+                "passed": true,
+                "last_trade": {
+                  "time": "2025-03-17 09:32:58.120000",
+                  "seq": 3572358,
+                  "price": 262.4
+                }
+              },
+              {
+                "boundary": "09:34",
+                "volume": 366800,
+                "close": 262.95,
+                "cumulative_volume": 3437333,
+                "prefix_match": true,
+                "before_boundary": true,
+                "close_match": true,
+                "passed": true,
+                "last_trade": {
+                  "time": "2025-03-17 09:33:58.160000",
+                  "seq": 4170868,
+                  "price": 262.95
+                }
+              },
+              {
+                "boundary": "09:35",
+                "volume": 258300,
+                "close": 262.37,
+                "cumulative_volume": 3695633,
+                "prefix_match": true,
+                "before_boundary": true,
+                "close_match": true,
+                "passed": true,
+                "last_trade": {
+                  "time": "2025-03-17 09:34:58.140000",
+                  "seq": 4712577,
+                  "price": 262.37
+                }
+              },
+              {
+                "boundary": "14:58",
+                "volume": 800,
+                "close": 256.13,
+                "cumulative_volume": 33081516,
+                "prefix_match": true,
+                "before_boundary": true,
+                "close_match": true,
+                "passed": true,
+                "last_trade": {
+                  "time": "2025-03-17 14:56:59.420000",
+                  "seq": 41080391,
+                  "price": 256.13
+                }
+              },
+              {
+                "boundary": "14:59",
+                "volume": 0,
+                "close": 256.13,
+                "cumulative_volume": 33081516,
+                "prefix_match": true,
+                "before_boundary": true,
+                "close_match": true,
+                "passed": true,
+                "last_trade": {
+                  "time": "2025-03-17 14:56:59.420000",
+                  "seq": 41080391,
+                  "price": 256.13
+                }
+              }
+            ],
+            "diagnostic_failures": [
+              {
+                "boundary": "15:00",
+                "volume": 433970,
+                "close": 256.0,
+                "cumulative_volume": 33515486,
+                "prefix_match": true,
+                "before_boundary": false,
+                "close_match": true,
+                "passed": false,
+                "last_trade": {
+                  "time": "2025-03-17 15:00:00",
+                  "seq": 41399288,
+                  "price": 256.0
+                },
+                "boundary_trades": [
+                  {
+                    "data_time": "2025-03-17T14:56:58.380",
+                    "seq": 41076042,
+                    "channel_no": 2011,
+                    "price": 256.13,
+                    "qty": 100
+                  },
+                  {
+                    "data_time": "2025-03-17T14:56:58.480",
+                    "seq": 41076414,
+                    "channel_no": 2011,
+                    "price": 256.14,
+                    "qty": 200
+                  },
+                  {
+                    "data_time": "2025-03-17T14:56:58.570",
+                    "seq": 41076892,
+                    "channel_no": 2011,
+                    "price": 256.14,
+                    "qty": 200
+                  },
+                  {
+                    "data_time": "2025-03-17T14:56:58.810",
+                    "seq": 41077949,
+                    "channel_no": 2011,
+                    "price": 256.14,
+                    "qty": 100
+                  },
+                  {
+                    "data_time": "2025-03-17T14:56:59.420",
+                    "seq": 41080391,
+                    "channel_no": 2011,
+                    "price": 256.13,
+                    "qty": 200
+                  },
+                  {
+                    "data_time": "2025-03-17T15:00:00.000",
+                    "seq": 41398061,
+                    "channel_no": 2011,
+                    "price": 256.0,
+                    "qty": 1200
+                  },
+                  {
+                    "data_time": "2025-03-17T15:00:00.000",
+                    "seq": 41398062,
+                    "channel_no": 2011,
+                    "price": 256.0,
+                    "qty": 200
+                  },
+                  {
+                    "data_time": "2025-03-17T15:00:00.000",
+                    "seq": 41398063,
+                    "channel_no": 2011,
+                    "price": 256.0,
+                    "qty": 3500
+                  },
+                  {
+                    "data_time": "2025-03-17T15:00:00.000",
+                    "seq": 41398064,
+                    "channel_no": 2011,
+                    "price": 256.0,
+                    "qty": 200
+                  },
+                  {
+                    "data_time": "2025-03-17T15:00:00.000",
+                    "seq": 41398065,
+                    "channel_no": 2011,
+                    "price": 256.0,
+                    "qty": 100
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "price_check": null,
+            "trade_rows": 38419,
+            "all_day_passed": 239,
+            "all_day_total": 240,
+            "date": "2025-03-17",
+            "code": "600519",
+            "decisive": [
+              {
+                "boundary": "09:31",
+                "volume": 519104,
+                "close": 1645.15,
+                "cumulative_volume": 519104,
+                "prefix_match": true,
+                "before_boundary": true,
+                "close_match": true,
+                "passed": true,
+                "last_trade": {
+                  "time": "2025-03-17 09:30:57.810000",
+                  "seq": 1134831,
+                  "price": 1645.15
+                }
+              },
+              {
+                "boundary": "09:32",
+                "volume": 205410,
+                "close": 1645.0,
+                "cumulative_volume": 724514,
+                "prefix_match": true,
+                "before_boundary": true,
+                "close_match": true,
+                "passed": true,
+                "last_trade": {
+                  "time": "2025-03-17 09:31:57.950000",
+                  "seq": 1548446,
+                  "price": 1645.0
+                }
+              },
+              {
+                "boundary": "09:33",
+                "volume": 134165,
+                "close": 1646.99,
+                "cumulative_volume": 858679,
+                "prefix_match": true,
+                "before_boundary": true,
+                "close_match": true,
+                "passed": true,
+                "last_trade": {
+                  "time": "2025-03-17 09:32:57.280000",
+                  "seq": 1922987,
+                  "price": 1646.99
+                }
+              },
+              {
+                "boundary": "09:34",
+                "volume": 99418,
+                "close": 1652.0,
+                "cumulative_volume": 958097,
+                "prefix_match": true,
+                "before_boundary": true,
+                "close_match": true,
+                "passed": true,
+                "last_trade": {
+                  "time": "2025-03-17 09:33:57.950000",
+                  "seq": 2245753,
+                  "price": 1652.0
+                }
+              },
+              {
+                "boundary": "09:35",
+                "volume": 99130,
+                "close": 1656.8,
+                "cumulative_volume": 1057227,
+                "prefix_match": true,
+                "before_boundary": true,
+                "close_match": true,
+                "passed": true,
+                "last_trade": {
+                  "time": "2025-03-17 09:34:57.690000",
+                  "seq": 2523981,
+                  "price": 1656.8
+                }
+              },
+              {
+                "boundary": "14:58",
+                "volume": 0,
+                "close": 1637.21,
+                "cumulative_volume": 5421113,
+                "prefix_match": true,
+                "before_boundary": true,
+                "close_match": true,
+                "passed": true,
+                "last_trade": {
+                  "time": "2025-03-17 14:56:56.560000",
+                  "seq": 23757954,
+                  "price": 1637.21
+                }
+              },
+              {
+                "boundary": "14:59",
+                "volume": 0,
+                "close": 1637.21,
+                "cumulative_volume": 5421113,
+                "prefix_match": true,
+                "before_boundary": true,
+                "close_match": true,
+                "passed": true,
+                "last_trade": {
+                  "time": "2025-03-17 14:56:56.560000",
+                  "seq": 23757954,
+                  "price": 1637.21
+                }
+              }
+            ],
+            "diagnostic_failures": [
+              {
+                "boundary": "15:00",
+                "volume": 47800,
+                "close": 1637.86,
+                "cumulative_volume": 5468913,
+                "prefix_match": true,
+                "before_boundary": false,
+                "close_match": true,
+                "passed": false,
+                "last_trade": {
+                  "time": "2025-03-17 15:00:00.660000",
+                  "seq": 23861010,
+                  "price": 1637.86
+                },
+                "boundary_trades": [
+                  {
+                    "data_time": "2025-03-17T14:56:53.600",
+                    "seq": 23751041,
+                    "channel_no": 6,
+                    "price": 1637.21,
+                    "qty": 100
+                  },
+                  {
+                    "data_time": "2025-03-17T14:56:54.470",
+                    "seq": 23752932,
+                    "channel_no": 6,
+                    "price": 1637.21,
+                    "qty": 100
+                  },
+                  {
+                    "data_time": "2025-03-17T14:56:55.260",
+                    "seq": 23754639,
+                    "channel_no": 6,
+                    "price": 1637.21,
+                    "qty": 300
+                  },
+                  {
+                    "data_time": "2025-03-17T14:56:56.460",
+                    "seq": 23757752,
+                    "channel_no": 6,
+                    "price": 1637.78,
+                    "qty": 100
+                  },
+                  {
+                    "data_time": "2025-03-17T14:56:56.560",
+                    "seq": 23757954,
+                    "channel_no": 6,
+                    "price": 1637.21,
+                    "qty": 100
+                  },
+                  {
+                    "data_time": "2025-03-17T15:00:00.660",
+                    "seq": 23860660,
+                    "channel_no": 6,
+                    "price": 1637.86,
+                    "qty": 100
+                  },
+                  {
+                    "data_time": "2025-03-17T15:00:00.660",
+                    "seq": 23860661,
+                    "channel_no": 6,
+                    "price": 1637.86,
+                    "qty": 100
+                  },
+                  {
+                    "data_time": "2025-03-17T15:00:00.660",
+                    "seq": 23860662,
+                    "channel_no": 6,
+                    "price": 1637.86,
+                    "qty": 100
+                  },
+                  {
+                    "data_time": "2025-03-17T15:00:00.660",
+                    "seq": 23860663,
+                    "channel_no": 6,
+                    "price": 1637.86,
+                    "qty": 100
+                  },
+                  {
+                    "data_time": "2025-03-17T15:00:00.660",
+                    "seq": 23860664,
+                    "channel_no": 6,
+                    "price": 1637.86,
+                    "qty": 100
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "price_check": null,
+            "trade_rows": 62779,
+            "all_day_passed": 239,
+            "all_day_total": 240,
+            "date": "2025-03-17",
+            "code": "688981",
+            "decisive": [
+              {
+                "boundary": "09:31",
+                "volume": 825488,
+                "close": 94.33,
+                "cumulative_volume": 825488,
+                "prefix_match": true,
+                "before_boundary": true,
+                "close_match": true,
+                "passed": true,
+                "last_trade": {
+                  "time": "2025-03-17 09:30:56.520000",
+                  "seq": 1181735,
+                  "price": 94.33
+                }
+              },
+              {
+                "boundary": "09:32",
+                "volume": 435808,
+                "close": 94.07,
+                "cumulative_volume": 1261296,
+                "prefix_match": true,
+                "before_boundary": true,
+                "close_match": true,
+                "passed": true,
+                "last_trade": {
+                  "time": "2025-03-17 09:31:56.730000",
+                  "seq": 1594917,
+                  "price": 94.07
+                }
+              },
+              {
+                "boundary": "09:33",
+                "volume": 638014,
+                "close": 94.05,
+                "cumulative_volume": 1899310,
+                "prefix_match": true,
+                "before_boundary": true,
+                "close_match": true,
+                "passed": true,
+                "last_trade": {
+                  "time": "2025-03-17 09:32:56.780000",
+                  "seq": 1969951,
+                  "price": 94.05
+                }
+              },
+              {
+                "boundary": "09:34",
+                "volume": 338331,
+                "close": 94.15,
+                "cumulative_volume": 2237641,
+                "prefix_match": true,
+                "before_boundary": true,
+                "close_match": true,
+                "passed": true,
+                "last_trade": {
+                  "time": "2025-03-17 09:33:56.890000",
+                  "seq": 2285038,
+                  "price": 94.15
+                }
+              },
+              {
+                "boundary": "09:35",
+                "volume": 191577,
+                "close": 94.32,
+                "cumulative_volume": 2429218,
+                "prefix_match": true,
+                "before_boundary": true,
+                "close_match": true,
+                "passed": true,
+                "last_trade": {
+                  "time": "2025-03-17 09:34:56.920000",
+                  "seq": 2575031,
+                  "price": 94.32
+                }
+              },
+              {
+                "boundary": "14:58",
+                "volume": 3300,
+                "close": 93.37,
+                "cumulative_volume": 30978141,
+                "prefix_match": true,
+                "before_boundary": true,
+                "close_match": true,
+                "passed": true,
+                "last_trade": {
+                  "time": "2025-03-17 14:56:57.920000",
+                  "seq": 23047767,
+                  "price": 93.37
+                }
+              },
+              {
+                "boundary": "14:59",
+                "volume": 0,
+                "close": 93.37,
+                "cumulative_volume": 30978141,
+                "prefix_match": true,
+                "before_boundary": true,
+                "close_match": true,
+                "passed": true,
+                "last_trade": {
+                  "time": "2025-03-17 14:56:57.920000",
+                  "seq": 23047767,
+                  "price": 93.37
+                }
+              }
+            ],
+            "diagnostic_failures": [
+              {
+                "boundary": "15:00",
+                "volume": 227040,
+                "close": 93.37,
+                "cumulative_volume": 31205181,
+                "prefix_match": true,
+                "before_boundary": false,
+                "close_match": true,
+                "passed": false,
+                "last_trade": {
+                  "time": "2025-03-17 15:00:00.210000",
+                  "seq": 23101770,
+                  "price": 93.37
+                },
+                "boundary_trades": [
+                  {
+                    "data_time": "2025-03-17T14:56:57.500",
+                    "seq": 23047054,
+                    "channel_no": 3,
+                    "price": 93.37,
+                    "qty": 800
+                  },
+                  {
+                    "data_time": "2025-03-17T14:56:57.500",
+                    "seq": 23047055,
+                    "channel_no": 3,
+                    "price": 93.36,
+                    "qty": 1200
+                  },
+                  {
+                    "data_time": "2025-03-17T14:56:57.700",
+                    "seq": 23047361,
+                    "channel_no": 3,
+                    "price": 93.36,
+                    "qty": 600
+                  },
+                  {
+                    "data_time": "2025-03-17T14:56:57.700",
+                    "seq": 23047362,
+                    "channel_no": 3,
+                    "price": 93.36,
+                    "qty": 400
+                  },
+                  {
+                    "data_time": "2025-03-17T14:56:57.920",
+                    "seq": 23047767,
+                    "channel_no": 3,
+                    "price": 93.37,
+                    "qty": 300
+                  },
+                  {
+                    "data_time": "2025-03-17T15:00:00.210",
+                    "seq": 23101250,
+                    "channel_no": 3,
+                    "price": 93.37,
+                    "qty": 7
+                  },
+                  {
+                    "data_time": "2025-03-17T15:00:00.210",
+                    "seq": 23101251,
+                    "channel_no": 3,
+                    "price": 93.37,
+                    "qty": 300
+                  },
+                  {
+                    "data_time": "2025-03-17T15:00:00.210",
+                    "seq": 23101252,
+                    "channel_no": 3,
+                    "price": 93.37,
+                    "qty": 93
+                  },
+                  {
+                    "data_time": "2025-03-17T15:00:00.210",
+                    "seq": 23101253,
+                    "channel_no": 3,
+                    "price": 93.37,
+                    "qty": 200
+                  },
+                  {
+                    "data_time": "2025-03-17T15:00:00.210",
+                    "seq": 23101254,
+                    "channel_no": 3,
+                    "price": 93.37,
+                    "qty": 7
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "price_check": {
+              "minute": "14:58",
+              "actual": 10.23,
+              "expected": 10.23,
+              "passed": true,
+              "final_trade": {
+                "time": "2026-06-29 14:56:59.510000",
+                "seq": 62648148,
+                "price": 10.23
+              }
+            },
+            "trade_rows": 86539,
+            "all_day_passed": 239,
+            "all_day_total": 240,
+            "date": "2026-06-29",
+            "code": "000001",
+            "decisive": [
+              {
+                "boundary": "09:31",
+                "volume": 4250700,
+                "close": 10.14,
+                "cumulative_volume": 4250700,
+                "prefix_match": true,
+                "before_boundary": true,
+                "close_match": true,
+                "passed": true,
+                "last_trade": {
+                  "time": "2026-06-29 09:30:57.140000",
+                  "seq": 2325052,
+                  "price": 10.14
+                }
+              },
+              {
+                "boundary": "09:32",
+                "volume": 3158500,
+                "close": 10.11,
+                "cumulative_volume": 7409200,
+                "prefix_match": true,
+                "before_boundary": true,
+                "close_match": true,
+                "passed": true,
+                "last_trade": {
+                  "time": "2026-06-29 09:31:56.730000",
+                  "seq": 3612825,
+                  "price": 10.11
+                }
+              },
+              {
+                "boundary": "09:33",
+                "volume": 1865400,
+                "close": 10.09,
+                "cumulative_volume": 9274600,
+                "prefix_match": true,
+                "before_boundary": true,
+                "close_match": true,
+                "passed": true,
+                "last_trade": {
+                  "time": "2026-06-29 09:32:57.130000",
+                  "seq": 4488423,
+                  "price": 10.09
+                }
+              },
+              {
+                "boundary": "09:34",
+                "volume": 2149500,
+                "close": 10.08,
+                "cumulative_volume": 11424100,
+                "prefix_match": true,
+                "before_boundary": true,
+                "close_match": true,
+                "passed": true,
+                "last_trade": {
+                  "time": "2026-06-29 09:33:57.010000",
+                  "seq": 5241600,
+                  "price": 10.08
+                }
+              },
+              {
+                "boundary": "09:35",
+                "volume": 2708760,
+                "close": 10.07,
+                "cumulative_volume": 14132860,
+                "prefix_match": true,
+                "before_boundary": true,
+                "close_match": true,
+                "passed": true,
+                "last_trade": {
+                  "time": "2026-06-29 09:34:57.090000",
+                  "seq": 5929706,
+                  "price": 10.07
+                }
+              },
+              {
+                "boundary": "14:56",
+                "volume": 583224,
+                "close": 10.23,
+                "cumulative_volume": 111383778,
+                "prefix_match": true,
+                "before_boundary": true,
+                "close_match": true,
+                "passed": true,
+                "last_trade": {
+                  "time": "2026-06-29 14:55:56.840000",
+                  "seq": 62298299,
+                  "price": 10.23
+                }
+              },
+              {
+                "boundary": "14:57",
+                "volume": 240000,
+                "close": 10.23,
+                "cumulative_volume": 111623778,
+                "prefix_match": true,
+                "before_boundary": true,
+                "close_match": true,
+                "passed": true,
+                "last_trade": {
+                  "time": "2026-06-29 14:56:57.080000",
+                  "seq": 62639139,
+                  "price": 10.23
+                }
+              },
+              {
+                "boundary": "14:58",
+                "volume": 49900,
+                "close": 10.23,
+                "cumulative_volume": 111673678,
+                "prefix_match": true,
+                "before_boundary": true,
+                "close_match": true,
+                "passed": true,
+                "last_trade": {
+                  "time": "2026-06-29 14:56:59.510000",
+                  "seq": 62648148,
+                  "price": 10.23
+                }
+              },
+              {
+                "boundary": "14:59",
+                "volume": 0,
+                "close": 10.23,
+                "cumulative_volume": 111673678,
+                "prefix_match": true,
+                "before_boundary": true,
+                "close_match": true,
+                "passed": true,
+                "last_trade": {
+                  "time": "2026-06-29 14:56:59.510000",
+                  "seq": 62648148,
+                  "price": 10.23
+                }
+              }
+            ],
+            "diagnostic_failures": [
+              {
+                "boundary": "15:00",
+                "volume": 740300,
+                "close": 10.24,
+                "cumulative_volume": 112413978,
+                "prefix_match": true,
+                "before_boundary": false,
+                "close_match": true,
+                "passed": false,
+                "last_trade": {
+                  "time": "2026-06-29 15:00:00",
+                  "seq": 62813528,
+                  "price": 10.24
+                },
+                "boundary_trades": [
+                  {
+                    "data_time": "2026-06-29T14:56:57.080",
+                    "seq": 62639139,
+                    "channel_no": 2011,
+                    "price": 10.23,
+                    "qty": 1000
+                  },
+                  {
+                    "data_time": "2026-06-29T14:56:57.870",
+                    "seq": 62642291,
+                    "channel_no": 2011,
+                    "price": 10.23,
+                    "qty": 41300
+                  },
+                  {
+                    "data_time": "2026-06-29T14:56:57.950",
+                    "seq": 62642697,
+                    "channel_no": 2011,
+                    "price": 10.23,
+                    "qty": 7900
+                  },
+                  {
+                    "data_time": "2026-06-29T14:56:58.220",
+                    "seq": 62643716,
+                    "channel_no": 2011,
+                    "price": 10.22,
+                    "qty": 200
+                  },
+                  {
+                    "data_time": "2026-06-29T14:56:59.510",
+                    "seq": 62648148,
+                    "channel_no": 2011,
+                    "price": 10.23,
+                    "qty": 500
+                  },
+                  {
+                    "data_time": "2026-06-29T15:00:00.000",
+                    "seq": 62813230,
+                    "channel_no": 2011,
+                    "price": 10.24,
+                    "qty": 1200
+                  },
+                  {
+                    "data_time": "2026-06-29T15:00:00.000",
+                    "seq": 62813231,
+                    "channel_no": 2011,
+                    "price": 10.24,
+                    "qty": 3700
+                  },
+                  {
+                    "data_time": "2026-06-29T15:00:00.000",
+                    "seq": 62813232,
+                    "channel_no": 2011,
+                    "price": 10.24,
+                    "qty": 2100
+                  },
+                  {
+                    "data_time": "2026-06-29T15:00:00.000",
+                    "seq": 62813233,
+                    "channel_no": 2011,
+                    "price": 10.24,
+                    "qty": 1000
+                  },
+                  {
+                    "data_time": "2026-06-29T15:00:00.000",
+                    "seq": 62813234,
+                    "channel_no": 2011,
+                    "price": 10.24,
+                    "qty": 500
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "price_check": {
+              "minute": "14:58",
+              "actual": 3.04,
+              "expected": 3.04,
+              "passed": true,
+              "final_trade": {
+                "time": "2026-06-29 14:56:58.720000",
+                "seq": 60759157,
+                "price": 3.04
+              }
+            },
+            "trade_rows": 49571,
+            "all_day_passed": 239,
+            "all_day_total": 240,
+            "date": "2026-06-29",
+            "code": "000002",
+            "decisive": [
+              {
+                "boundary": "09:31",
+                "volume": 9837900,
+                "close": 2.96,
+                "cumulative_volume": 9837900,
+                "prefix_match": true,
+                "before_boundary": true,
+                "close_match": true,
+                "passed": true,
+                "last_trade": {
+                  "time": "2026-06-29 09:30:57.010000",
+                  "seq": 2082467,
+                  "price": 2.96
+                }
+              },
+              {
+                "boundary": "09:32",
+                "volume": 4106800,
+                "close": 2.96,
+                "cumulative_volume": 13944700,
+                "prefix_match": true,
+                "before_boundary": true,
+                "close_match": true,
+                "passed": true,
+                "last_trade": {
+                  "time": "2026-06-29 09:31:56.640000",
+                  "seq": 3240842,
+                  "price": 2.96
+                }
+              },
+              {
+                "boundary": "09:33",
+                "volume": 1687300,
+                "close": 2.96,
+                "cumulative_volume": 15632000,
+                "prefix_match": true,
+                "before_boundary": true,
+                "close_match": true,
+                "passed": true,
+                "last_trade": {
+                  "time": "2026-06-29 09:32:56.200000",
+                  "seq": 4048551,
+                  "price": 2.96
+                }
+              },
+              {
+                "boundary": "09:34",
+                "volume": 2971500,
+                "close": 2.95,
+                "cumulative_volume": 18603500,
+                "prefix_match": true,
+                "before_boundary": true,
+                "close_match": true,
+                "passed": true,
+                "last_trade": {
+                  "time": "2026-06-29 09:33:56.170000",
+                  "seq": 4789713,
+                  "price": 2.95
+                }
+              },
+              {
+                "boundary": "09:35",
+                "volume": 1012800,
+                "close": 2.96,
+                "cumulative_volume": 19616300,
+                "prefix_match": true,
+                "before_boundary": true,
+                "close_match": true,
+                "passed": true,
+                "last_trade": {
+                  "time": "2026-06-29 09:34:56.950000",
+                  "seq": 5469989,
+                  "price": 2.96
+                }
+              },
+              {
+                "boundary": "14:58",
+                "volume": 1700,
+                "close": 3.04,
+                "cumulative_volume": 155223853,
+                "prefix_match": true,
+                "before_boundary": true,
+                "close_match": true,
+                "passed": true,
+                "last_trade": {
+                  "time": "2026-06-29 14:56:58.720000",
+                  "seq": 60759157,
+                  "price": 3.04
+                }
+              },
+              {
+                "boundary": "14:59",
+                "volume": 0,
+                "close": 3.04,
+                "cumulative_volume": 155223853,
+                "prefix_match": true,
+                "before_boundary": true,
+                "close_match": true,
+                "passed": true,
+                "last_trade": {
+                  "time": "2026-06-29 14:56:58.720000",
+                  "seq": 60759157,
+                  "price": 3.04
+                }
+              }
+            ],
+            "diagnostic_failures": [
+              {
+                "boundary": "15:00",
+                "volume": 629600,
+                "close": 3.04,
+                "cumulative_volume": 155853453,
+                "prefix_match": true,
+                "before_boundary": false,
+                "close_match": true,
+                "passed": false,
+                "last_trade": {
+                  "time": "2026-06-29 15:00:00",
+                  "seq": 60915372,
+                  "price": 3.04
+                },
+                "boundary_trades": [
+                  {
+                    "data_time": "2026-06-29T14:56:54.630",
+                    "seq": 60740641,
+                    "channel_no": 2015,
+                    "price": 3.04,
+                    "qty": 2200
+                  },
+                  {
+                    "data_time": "2026-06-29T14:56:56.630",
+                    "seq": 60751298,
+                    "channel_no": 2015,
+                    "price": 3.03,
+                    "qty": 3300
+                  },
+                  {
+                    "data_time": "2026-06-29T14:56:57.170",
+                    "seq": 60753465,
+                    "channel_no": 2015,
+                    "price": 3.03,
+                    "qty": 800
+                  },
+                  {
+                    "data_time": "2026-06-29T14:56:57.860",
+                    "seq": 60756054,
+                    "channel_no": 2015,
+                    "price": 3.04,
+                    "qty": 800
+                  },
+                  {
+                    "data_time": "2026-06-29T14:56:58.720",
+                    "seq": 60759157,
+                    "channel_no": 2015,
+                    "price": 3.04,
+                    "qty": 100
+                  },
+                  {
+                    "data_time": "2026-06-29T15:00:00.000",
+                    "seq": 60915174,
+                    "channel_no": 2015,
+                    "price": 3.04,
+                    "qty": 600
+                  },
+                  {
+                    "data_time": "2026-06-29T15:00:00.000",
+                    "seq": 60915175,
+                    "channel_no": 2015,
+                    "price": 3.04,
+                    "qty": 200
+                  },
+                  {
+                    "data_time": "2026-06-29T15:00:00.000",
+                    "seq": 60915176,
+                    "channel_no": 2015,
+                    "price": 3.04,
+                    "qty": 400
+                  },
+                  {
+                    "data_time": "2026-06-29T15:00:00.000",
+                    "seq": 60915177,
+                    "channel_no": 2015,
+                    "price": 3.04,
+                    "qty": 7500
+                  },
+                  {
+                    "data_time": "2026-06-29T15:00:00.000",
+                    "seq": 60915178,
+                    "channel_no": 2015,
+                    "price": 3.04,
+                    "qty": 900
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "price_check": {
+              "minute": "14:57",
+              "actual": 8.72,
+              "expected": 8.72,
+              "passed": true,
+              "final_trade": {
+                "time": "2026-06-29 14:56:58.560000",
+                "seq": 46711448,
+                "price": 8.72
+              }
+            },
+            "trade_rows": 58076,
+            "all_day_passed": 239,
+            "all_day_total": 240,
+            "date": "2026-06-29",
+            "code": "600000",
+            "decisive": [
+              {
+                "boundary": "09:31",
+                "volume": 2269700,
+                "close": 8.66,
+                "cumulative_volume": 2269700,
+                "prefix_match": true,
+                "before_boundary": true,
+                "close_match": true,
+                "passed": true,
+                "last_trade": {
+                  "time": "2026-06-29 09:30:58.970000",
+                  "seq": 1307492,
+                  "price": 8.66
+                }
+              },
+              {
+                "boundary": "09:32",
+                "volume": 1498600,
+                "close": 8.63,
+                "cumulative_volume": 3768300,
+                "prefix_match": true,
+                "before_boundary": true,
+                "close_match": true,
+                "passed": true,
+                "last_trade": {
+                  "time": "2026-06-29 09:31:58.080000",
+                  "seq": 2283779,
+                  "price": 8.63
+                }
+              },
+              {
+                "boundary": "09:33",
+                "volume": 1409800,
+                "close": 8.59,
+                "cumulative_volume": 5178100,
+                "prefix_match": true,
+                "before_boundary": true,
+                "close_match": true,
+                "passed": true,
+                "last_trade": {
+                  "time": "2026-06-29 09:32:59.200000",
+                  "seq": 3054075,
+                  "price": 8.59
+                }
+              },
+              {
+                "boundary": "09:34",
+                "volume": 1289200,
+                "close": 8.61,
+                "cumulative_volume": 6467300,
+                "prefix_match": true,
+                "before_boundary": true,
+                "close_match": true,
+                "passed": true,
+                "last_trade": {
+                  "time": "2026-06-29 09:33:57.670000",
+                  "seq": 3643688,
+                  "price": 8.61
+                }
+              },
+              {
+                "boundary": "09:35",
+                "volume": 1141700,
+                "close": 8.59,
+                "cumulative_volume": 7609000,
+                "prefix_match": true,
+                "before_boundary": true,
+                "close_match": true,
+                "passed": true,
+                "last_trade": {
+                  "time": "2026-06-29 09:34:58.290000",
+                  "seq": 4192812,
+                  "price": 8.59
+                }
+              },
+              {
+                "boundary": "14:58",
+                "volume": 0,
+                "close": 8.72,
+                "cumulative_volume": 66283983,
+                "prefix_match": true,
+                "before_boundary": true,
+                "close_match": true,
+                "passed": true,
+                "last_trade": {
+                  "time": "2026-06-29 14:56:58.560000",
+                  "seq": 46711448,
+                  "price": 8.72
+                }
+              },
+              {
+                "boundary": "14:59",
+                "volume": 0,
+                "close": 8.72,
+                "cumulative_volume": 66283983,
+                "prefix_match": true,
+                "before_boundary": true,
+                "close_match": true,
+                "passed": true,
+                "last_trade": {
+                  "time": "2026-06-29 14:56:58.560000",
+                  "seq": 46711448,
+                  "price": 8.72
+                }
+              }
+            ],
+            "diagnostic_failures": [
+              {
+                "boundary": "15:00",
+                "volume": 1814373,
+                "close": 8.73,
+                "cumulative_volume": 68098356,
+                "prefix_match": true,
+                "before_boundary": false,
+                "close_match": true,
+                "passed": false,
+                "last_trade": {
+                  "time": "2026-06-29 15:00:00.010000",
+                  "seq": 46772584,
+                  "price": 8.73
+                },
+                "boundary_trades": [
+                  {
+                    "data_time": "2026-06-29T14:56:56.700",
+                    "seq": 46706174,
+                    "channel_no": 5,
+                    "price": 8.73,
+                    "qty": 500
+                  },
+                  {
+                    "data_time": "2026-06-29T14:56:56.700",
+                    "seq": 46706175,
+                    "channel_no": 5,
+                    "price": 8.73,
+                    "qty": 200
+                  },
+                  {
+                    "data_time": "2026-06-29T14:56:56.700",
+                    "seq": 46706176,
+                    "channel_no": 5,
+                    "price": 8.73,
+                    "qty": 8170
+                  },
+                  {
+                    "data_time": "2026-06-29T14:56:57.920",
+                    "seq": 46709675,
+                    "channel_no": 5,
+                    "price": 8.72,
+                    "qty": 300
+                  },
+                  {
+                    "data_time": "2026-06-29T14:56:58.560",
+                    "seq": 46711448,
+                    "channel_no": 5,
+                    "price": 8.72,
+                    "qty": 2500
+                  },
+                  {
+                    "data_time": "2026-06-29T15:00:00.010",
+                    "seq": 46772402,
+                    "channel_no": 5,
+                    "price": 8.73,
+                    "qty": 800
+                  },
+                  {
+                    "data_time": "2026-06-29T15:00:00.010",
+                    "seq": 46772403,
+                    "channel_no": 5,
+                    "price": 8.73,
+                    "qty": 100
+                  },
+                  {
+                    "data_time": "2026-06-29T15:00:00.010",
+                    "seq": 46772404,
+                    "channel_no": 5,
+                    "price": 8.73,
+                    "qty": 700
+                  },
+                  {
+                    "data_time": "2026-06-29T15:00:00.010",
+                    "seq": 46772405,
+                    "channel_no": 5,
+                    "price": 8.73,
+                    "qty": 600
+                  },
+                  {
+                    "data_time": "2026-06-29T15:00:00.010",
+                    "seq": 46772406,
+                    "channel_no": 5,
+                    "price": 8.73,
+                    "qty": 2100
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "price_check": {
+              "minute": "14:58",
+              "actual": 1194.99,
+              "expected": 1194.99,
+              "passed": true,
+              "final_trade": {
+                "time": "2026-06-29 14:56:59.910000",
+                "seq": 44055318,
+                "price": 1194.99
+              }
+            },
+            "trade_rows": 49566,
+            "all_day_passed": 239,
+            "all_day_total": 240,
+            "date": "2026-06-29",
+            "code": "600519",
+            "decisive": [
+              {
+                "boundary": "09:31",
+                "volume": 137500,
+                "close": 1161.6,
+                "cumulative_volume": 137500,
+                "prefix_match": true,
+                "before_boundary": true,
+                "close_match": true,
+                "passed": true,
+                "last_trade": {
+                  "time": "2026-06-29 09:30:59.360000",
+                  "seq": 1299233,
+                  "price": 1161.6
+                }
+              },
+              {
+                "boundary": "09:32",
+                "volume": 95100,
+                "close": 1157.0,
+                "cumulative_volume": 232600,
+                "prefix_match": true,
+                "before_boundary": true,
+                "close_match": true,
+                "passed": true,
+                "last_trade": {
+                  "time": "2026-06-29 09:31:59.340000",
+                  "seq": 2170160,
+                  "price": 1157.0
+                }
+              },
+              {
+                "boundary": "09:33",
+                "volume": 92733,
+                "close": 1155.37,
+                "cumulative_volume": 325333,
+                "prefix_match": true,
+                "before_boundary": true,
+                "close_match": true,
+                "passed": true,
+                "last_trade": {
+                  "time": "2026-06-29 09:32:59.670000",
+                  "seq": 2798672,
+                  "price": 1155.37
+                }
+              },
+              {
+                "boundary": "09:34",
+                "volume": 52864,
+                "close": 1154.95,
+                "cumulative_volume": 378197,
+                "prefix_match": true,
+                "before_boundary": true,
+                "close_match": true,
+                "passed": true,
+                "last_trade": {
+                  "time": "2026-06-29 09:33:59.100000",
+                  "seq": 3327676,
+                  "price": 1154.95
+                }
+              },
+              {
+                "boundary": "09:35",
+                "volume": 86244,
+                "close": 1153.01,
+                "cumulative_volume": 464441,
+                "prefix_match": true,
+                "before_boundary": true,
+                "close_match": true,
+                "passed": true,
+                "last_trade": {
+                  "time": "2026-06-29 09:34:59.650000",
+                  "seq": 3839354,
+                  "price": 1153.01
+                }
+              },
+              {
+                "boundary": "14:56",
+                "volume": 20900,
+                "close": 1195.05,
+                "cumulative_volume": 6601786,
+                "prefix_match": true,
+                "before_boundary": true,
+                "close_match": true,
+                "passed": true,
+                "last_trade": {
+                  "time": "2026-06-29 14:55:58.180000",
+                  "seq": 43855322,
+                  "price": 1195.05
+                }
+              },
+              {
+                "boundary": "14:57",
+                "volume": 16595,
+                "close": 1194.99,
+                "cumulative_volume": 6618381,
+                "prefix_match": true,
+                "before_boundary": true,
+                "close_match": true,
+                "passed": true,
+                "last_trade": {
+                  "time": "2026-06-29 14:56:59.370000",
+                  "seq": 44054193,
+                  "price": 1194.99
+                }
+              },
+              {
+                "boundary": "14:58",
+                "volume": 200,
+                "close": 1194.99,
+                "cumulative_volume": 6618581,
+                "prefix_match": true,
+                "before_boundary": true,
+                "close_match": true,
+                "passed": true,
+                "last_trade": {
+                  "time": "2026-06-29 14:56:59.910000",
+                  "seq": 44055318,
+                  "price": 1194.99
+                }
+              },
+              {
+                "boundary": "14:59",
+                "volume": 0,
+                "close": 1194.99,
+                "cumulative_volume": 6618581,
+                "prefix_match": true,
+                "before_boundary": true,
+                "close_match": true,
+                "passed": true,
+                "last_trade": {
+                  "time": "2026-06-29 14:56:59.910000",
+                  "seq": 44055318,
+                  "price": 1194.99
+                }
+              }
+            ],
+            "diagnostic_failures": [
+              {
+                "boundary": "15:00",
+                "volume": 69231,
+                "close": 1194.96,
+                "cumulative_volume": 6687812,
+                "prefix_match": true,
+                "before_boundary": false,
+                "close_match": true,
+                "passed": false,
+                "last_trade": {
+                  "time": "2026-06-29 15:00:00.120000",
+                  "seq": 44122064,
+                  "price": 1194.96
+                },
+                "boundary_trades": [
+                  {
+                    "data_time": "2026-06-29T14:56:58.030",
+                    "seq": 44051144,
+                    "channel_no": 6,
+                    "price": 1194.9,
+                    "qty": 100
+                  },
+                  {
+                    "data_time": "2026-06-29T14:56:58.480",
+                    "seq": 44052339,
+                    "channel_no": 6,
+                    "price": 1194.9,
+                    "qty": 100
+                  },
+                  {
+                    "data_time": "2026-06-29T14:56:59.370",
+                    "seq": 44054193,
+                    "channel_no": 6,
+                    "price": 1194.99,
+                    "qty": 100
+                  },
+                  {
+                    "data_time": "2026-06-29T14:56:59.740",
+                    "seq": 44054967,
+                    "channel_no": 6,
+                    "price": 1194.98,
+                    "qty": 100
+                  },
+                  {
+                    "data_time": "2026-06-29T14:56:59.910",
+                    "seq": 44055318,
+                    "channel_no": 6,
+                    "price": 1194.99,
+                    "qty": 100
+                  },
+                  {
+                    "data_time": "2026-06-29T15:00:00.120",
+                    "seq": 44121779,
+                    "channel_no": 6,
+                    "price": 1194.96,
+                    "qty": 100
+                  },
+                  {
+                    "data_time": "2026-06-29T15:00:00.120",
+                    "seq": 44121780,
+                    "channel_no": 6,
+                    "price": 1194.96,
+                    "qty": 100
+                  },
+                  {
+                    "data_time": "2026-06-29T15:00:00.120",
+                    "seq": 44121781,
+                    "channel_no": 6,
+                    "price": 1194.96,
+                    "qty": 200
+                  },
+                  {
+                    "data_time": "2026-06-29T15:00:00.120",
+                    "seq": 44121782,
+                    "channel_no": 6,
+                    "price": 1194.96,
+                    "qty": 100
+                  },
+                  {
+                    "data_time": "2026-06-29T15:00:00.120",
+                    "seq": 44121783,
+                    "channel_no": 6,
+                    "price": 1194.96,
+                    "qty": 100
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "price_check": {
+              "minute": "14:58",
+              "actual": 10.07,
+              "expected": 10.07,
+              "passed": true,
+              "final_trade": {
+                "time": "2026-06-30 14:56:59.790000",
+                "seq": 59318398,
+                "price": 10.07
+              }
+            },
+            "trade_rows": 100304,
+            "all_day_passed": 239,
+            "all_day_total": 240,
+            "date": "2026-06-30",
+            "code": "000001",
+            "decisive": [
+              {
+                "boundary": "09:31",
+                "volume": 2896938,
+                "close": 10.18,
+                "cumulative_volume": 2896938,
+                "prefix_match": true,
+                "before_boundary": true,
+                "close_match": true,
+                "passed": true,
+                "last_trade": {
+                  "time": "2026-06-30 09:30:56.690000",
+                  "seq": 2311168,
+                  "price": 10.18
+                }
+              },
+              {
+                "boundary": "09:32",
+                "volume": 457500,
+                "close": 10.19,
+                "cumulative_volume": 3354438,
+                "prefix_match": true,
+                "before_boundary": true,
+                "close_match": true,
+                "passed": true,
+                "last_trade": {
+                  "time": "2026-06-30 09:31:57.100000",
+                  "seq": 3446232,
+                  "price": 10.19
+                }
+              },
+              {
+                "boundary": "09:33",
+                "volume": 362200,
+                "close": 10.2,
+                "cumulative_volume": 3716638,
+                "prefix_match": true,
+                "before_boundary": true,
+                "close_match": true,
+                "passed": true,
+                "last_trade": {
+                  "time": "2026-06-30 09:32:56.900000",
+                  "seq": 4302921,
+                  "price": 10.2
+                }
+              },
+              {
+                "boundary": "09:34",
+                "volume": 723600,
+                "close": 10.19,
+                "cumulative_volume": 4440238,
+                "prefix_match": true,
+                "before_boundary": true,
+                "close_match": true,
+                "passed": true,
+                "last_trade": {
+                  "time": "2026-06-30 09:33:56.610000",
+                  "seq": 5114578,
+                  "price": 10.19
+                }
+              },
+              {
+                "boundary": "09:35",
+                "volume": 638900,
+                "close": 10.18,
+                "cumulative_volume": 5079138,
+                "prefix_match": true,
+                "before_boundary": true,
+                "close_match": true,
+                "passed": true,
+                "last_trade": {
+                  "time": "2026-06-30 09:34:56.830000",
+                  "seq": 5836442,
+                  "price": 10.18
+                }
+              },
+              {
+                "boundary": "14:56",
+                "volume": 986400,
+                "close": 10.07,
+                "cumulative_volume": 106941269,
+                "prefix_match": true,
+                "before_boundary": true,
+                "close_match": true,
+                "passed": true,
+                "last_trade": {
+                  "time": "2026-06-30 14:55:57.040000",
+                  "seq": 58950318,
+                  "price": 10.07
+                }
+              },
+              {
+                "boundary": "14:57",
+                "volume": 980918,
+                "close": 10.07,
+                "cumulative_volume": 107922187,
+                "prefix_match": true,
+                "before_boundary": true,
+                "close_match": true,
+                "passed": true,
+                "last_trade": {
+                  "time": "2026-06-30 14:56:55.870000",
+                  "seq": 59299650,
+                  "price": 10.07
+                }
+              },
+              {
+                "boundary": "14:58",
+                "volume": 6700,
+                "close": 10.07,
+                "cumulative_volume": 107928887,
+                "prefix_match": true,
+                "before_boundary": true,
+                "close_match": true,
+                "passed": true,
+                "last_trade": {
+                  "time": "2026-06-30 14:56:59.790000",
+                  "seq": 59318398,
+                  "price": 10.07
+                }
+              },
+              {
+                "boundary": "14:59",
+                "volume": 0,
+                "close": 10.07,
+                "cumulative_volume": 107928887,
+                "prefix_match": true,
+                "before_boundary": true,
+                "close_match": true,
+                "passed": true,
+                "last_trade": {
+                  "time": "2026-06-30 14:56:59.790000",
+                  "seq": 59318398,
+                  "price": 10.07
+                }
+              }
+            ],
+            "diagnostic_failures": [
+              {
+                "boundary": "15:00",
+                "volume": 3206394,
+                "close": 10.05,
+                "cumulative_volume": 111135281,
+                "prefix_match": true,
+                "before_boundary": false,
+                "close_match": true,
+                "passed": false,
+                "last_trade": {
+                  "time": "2026-06-30 15:00:00",
+                  "seq": 59500750,
+                  "price": 10.05
+                },
+                "boundary_trades": [
+                  {
+                    "data_time": "2026-06-30T14:56:59.530",
+                    "seq": 59317296,
+                    "channel_no": 2011,
+                    "price": 10.07,
+                    "qty": 200
+                  },
+                  {
+                    "data_time": "2026-06-30T14:56:59.530",
+                    "seq": 59317297,
+                    "channel_no": 2011,
+                    "price": 10.07,
+                    "qty": 200
+                  },
+                  {
+                    "data_time": "2026-06-30T14:56:59.530",
+                    "seq": 59317298,
+                    "channel_no": 2011,
+                    "price": 10.07,
+                    "qty": 1800
+                  },
+                  {
+                    "data_time": "2026-06-30T14:56:59.670",
+                    "seq": 59317872,
+                    "channel_no": 2011,
+                    "price": 10.07,
+                    "qty": 1500
+                  },
+                  {
+                    "data_time": "2026-06-30T14:56:59.790",
+                    "seq": 59318398,
+                    "channel_no": 2011,
+                    "price": 10.07,
+                    "qty": 100
+                  },
+                  {
+                    "data_time": "2026-06-30T15:00:00.000",
+                    "seq": 59499879,
+                    "channel_no": 2011,
+                    "price": 10.05,
+                    "qty": 6300
+                  },
+                  {
+                    "data_time": "2026-06-30T15:00:00.000",
+                    "seq": 59499880,
+                    "channel_no": 2011,
+                    "price": 10.05,
+                    "qty": 100
+                  },
+                  {
+                    "data_time": "2026-06-30T15:00:00.000",
+                    "seq": 59499881,
+                    "channel_no": 2011,
+                    "price": 10.05,
+                    "qty": 1600
+                  },
+                  {
+                    "data_time": "2026-06-30T15:00:00.000",
+                    "seq": 59499882,
+                    "channel_no": 2011,
+                    "price": 10.05,
+                    "qty": 300
+                  },
+                  {
+                    "data_time": "2026-06-30T15:00:00.000",
+                    "seq": 59499883,
+                    "channel_no": 2011,
+                    "price": 10.05,
+                    "qty": 1600
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "price_check": {
+              "minute": "14:58",
+              "actual": 2.96,
+              "expected": 2.96,
+              "passed": true,
+              "final_trade": {
+                "time": "2026-06-30 14:56:59.810000",
+                "seq": 58061535,
+                "price": 2.96
+              }
+            },
+            "trade_rows": 43022,
+            "all_day_passed": 239,
+            "all_day_total": 240,
+            "date": "2026-06-30",
+            "code": "000002",
+            "decisive": [
+              {
+                "boundary": "09:31",
+                "volume": 2687500,
+                "close": 3.02,
+                "cumulative_volume": 2687500,
+                "prefix_match": true,
+                "before_boundary": true,
+                "close_match": true,
+                "passed": true,
+                "last_trade": {
+                  "time": "2026-06-30 09:30:55.480000",
+                  "seq": 2333483,
+                  "price": 3.02
+                }
+              },
+              {
+                "boundary": "09:32",
+                "volume": 1468800,
+                "close": 3.02,
+                "cumulative_volume": 4156300,
+                "prefix_match": true,
+                "before_boundary": true,
+                "close_match": true,
+                "passed": true,
+                "last_trade": {
+                  "time": "2026-06-30 09:31:57.020000",
+                  "seq": 3566976,
+                  "price": 3.02
+                }
+              },
+              {
+                "boundary": "09:33",
+                "volume": 2308400,
+                "close": 3.01,
+                "cumulative_volume": 6464700,
+                "prefix_match": true,
+                "before_boundary": true,
+                "close_match": true,
+                "passed": true,
+                "last_trade": {
+                  "time": "2026-06-30 09:32:54.200000",
+                  "seq": 4386959,
+                  "price": 3.01
+                }
+              },
+              {
+                "boundary": "09:34",
+                "volume": 429600,
+                "close": 3.01,
+                "cumulative_volume": 6894300,
+                "prefix_match": true,
+                "before_boundary": true,
+                "close_match": true,
+                "passed": true,
+                "last_trade": {
+                  "time": "2026-06-30 09:33:56.940000",
+                  "seq": 5227502,
+                  "price": 3.01
+                }
+              },
+              {
+                "boundary": "09:35",
+                "volume": 1707500,
+                "close": 3.01,
+                "cumulative_volume": 8601800,
+                "prefix_match": true,
+                "before_boundary": true,
+                "close_match": true,
+                "passed": true,
+                "last_trade": {
+                  "time": "2026-06-30 09:34:56.320000",
+                  "seq": 5912855,
+                  "price": 3.01
+                }
+              },
+              {
+                "boundary": "14:56",
+                "volume": 1081000,
+                "close": 2.97,
+                "cumulative_volume": 106267667,
+                "prefix_match": true,
+                "before_boundary": true,
+                "close_match": true,
+                "passed": true,
+                "last_trade": {
+                  "time": "2026-06-30 14:55:56.450000",
+                  "seq": 57702063,
+                  "price": 2.97
+                }
+              },
+              {
+                "boundary": "14:57",
+                "volume": 1085500,
+                "close": 2.97,
+                "cumulative_volume": 107353167,
+                "prefix_match": true,
+                "before_boundary": true,
+                "close_match": true,
+                "passed": true,
+                "last_trade": {
+                  "time": "2026-06-30 14:56:57.140000",
+                  "seq": 58050161,
+                  "price": 2.97
+                }
+              },
+              {
+                "boundary": "14:58",
+                "volume": 11400,
+                "close": 2.96,
+                "cumulative_volume": 107364567,
+                "prefix_match": true,
+                "before_boundary": true,
+                "close_match": true,
+                "passed": true,
+                "last_trade": {
+                  "time": "2026-06-30 14:56:59.810000",
+                  "seq": 58061535,
+                  "price": 2.96
+                }
+              },
+              {
+                "boundary": "14:59",
+                "volume": 0,
+                "close": 2.96,
+                "cumulative_volume": 107364567,
+                "prefix_match": true,
+                "before_boundary": true,
+                "close_match": true,
+                "passed": true,
+                "last_trade": {
+                  "time": "2026-06-30 14:56:59.810000",
+                  "seq": 58061535,
+                  "price": 2.96
+                }
+              }
+            ],
+            "diagnostic_failures": [
+              {
+                "boundary": "15:00",
+                "volume": 2004060,
+                "close": 2.96,
+                "cumulative_volume": 109368627,
+                "prefix_match": true,
+                "before_boundary": false,
+                "close_match": true,
+                "passed": false,
+                "last_trade": {
+                  "time": "2026-06-30 15:00:00",
+                  "seq": 58236462,
+                  "price": 2.96
+                },
+                "boundary_trades": [
+                  {
+                    "data_time": "2026-06-30T14:56:56.600",
+                    "seq": 58046759,
+                    "channel_no": 2013,
+                    "price": 2.97,
+                    "qty": 600
+                  },
+                  {
+                    "data_time": "2026-06-30T14:56:57.140",
+                    "seq": 58050161,
+                    "channel_no": 2013,
+                    "price": 2.97,
+                    "qty": 3400
+                  },
+                  {
+                    "data_time": "2026-06-30T14:56:59.090",
+                    "seq": 58058830,
+                    "channel_no": 2013,
+                    "price": 2.97,
+                    "qty": 8300
+                  },
+                  {
+                    "data_time": "2026-06-30T14:56:59.410",
+                    "seq": 58060002,
+                    "channel_no": 2013,
+                    "price": 2.96,
+                    "qty": 1100
+                  },
+                  {
+                    "data_time": "2026-06-30T14:56:59.810",
+                    "seq": 58061535,
+                    "channel_no": 2013,
+                    "price": 2.96,
+                    "qty": 2000
+                  },
+                  {
+                    "data_time": "2026-06-30T15:00:00.000",
+                    "seq": 58236014,
+                    "channel_no": 2013,
+                    "price": 2.96,
+                    "qty": 1100
+                  },
+                  {
+                    "data_time": "2026-06-30T15:00:00.000",
+                    "seq": 58236015,
+                    "channel_no": 2013,
+                    "price": 2.96,
+                    "qty": 1100
+                  },
+                  {
+                    "data_time": "2026-06-30T15:00:00.000",
+                    "seq": 58236016,
+                    "channel_no": 2013,
+                    "price": 2.96,
+                    "qty": 2000
+                  },
+                  {
+                    "data_time": "2026-06-30T15:00:00.000",
+                    "seq": 58236017,
+                    "channel_no": 2013,
+                    "price": 2.96,
+                    "qty": 3600
+                  },
+                  {
+                    "data_time": "2026-06-30T15:00:00.000",
+                    "seq": 58236018,
+                    "channel_no": 2013,
+                    "price": 2.96,
+                    "qty": 1100
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "price_check": {
+              "minute": "14:57",
+              "actual": 8.58,
+              "expected": 8.58,
+              "passed": true,
+              "final_trade": {
+                "time": "2026-06-30 14:56:58.690000",
+                "seq": 45826249,
+                "price": 8.58
+              }
+            },
+            "trade_rows": 50558,
+            "all_day_passed": 239,
+            "all_day_total": 240,
+            "date": "2026-06-30",
+            "code": "600000",
+            "decisive": [
+              {
+                "boundary": "09:31",
+                "volume": 869200,
+                "close": 8.68,
+                "cumulative_volume": 869200,
+                "prefix_match": true,
+                "before_boundary": true,
+                "close_match": true,
+                "passed": true,
+                "last_trade": {
+                  "time": "2026-06-30 09:30:58.330000",
+                  "seq": 1286925,
+                  "price": 8.68
+                }
+              },
+              {
+                "boundary": "09:32",
+                "volume": 413400,
+                "close": 8.67,
+                "cumulative_volume": 1282600,
+                "prefix_match": true,
+                "before_boundary": true,
+                "close_match": true,
+                "passed": true,
+                "last_trade": {
+                  "time": "2026-06-30 09:31:58.960000",
+                  "seq": 2203097,
+                  "price": 8.67
+                }
+              },
+              {
+                "boundary": "09:33",
+                "volume": 275000,
+                "close": 8.68,
+                "cumulative_volume": 1557600,
+                "prefix_match": true,
+                "before_boundary": true,
+                "close_match": true,
+                "passed": true,
+                "last_trade": {
+                  "time": "2026-06-30 09:32:57.400000",
+                  "seq": 2792663,
+                  "price": 8.68
+                }
+              },
+              {
+                "boundary": "09:34",
+                "volume": 233600,
+                "close": 8.66,
+                "cumulative_volume": 1791200,
+                "prefix_match": true,
+                "before_boundary": true,
+                "close_match": true,
+                "passed": true,
+                "last_trade": {
+                  "time": "2026-06-30 09:33:56.130000",
+                  "seq": 3315718,
+                  "price": 8.66
+                }
+              },
+              {
+                "boundary": "09:35",
+                "volume": 359300,
+                "close": 8.65,
+                "cumulative_volume": 2150500,
+                "prefix_match": true,
+                "before_boundary": true,
+                "close_match": true,
+                "passed": true,
+                "last_trade": {
+                  "time": "2026-06-30 09:34:58.450000",
+                  "seq": 3797244,
+                  "price": 8.65
+                }
+              },
+              {
+                "boundary": "14:58",
+                "volume": 0,
+                "close": 8.58,
+                "cumulative_volume": 66437792,
+                "prefix_match": true,
+                "before_boundary": true,
+                "close_match": true,
+                "passed": true,
+                "last_trade": {
+                  "time": "2026-06-30 14:56:58.690000",
+                  "seq": 45826249,
+                  "price": 8.58
+                }
+              },
+              {
+                "boundary": "14:59",
+                "volume": 0,
+                "close": 8.58,
+                "cumulative_volume": 66437792,
+                "prefix_match": true,
+                "before_boundary": true,
+                "close_match": true,
+                "passed": true,
+                "last_trade": {
+                  "time": "2026-06-30 14:56:58.690000",
+                  "seq": 45826249,
+                  "price": 8.58
+                }
+              }
+            ],
+            "diagnostic_failures": [
+              {
+                "boundary": "15:00",
+                "volume": 1996300,
+                "close": 8.61,
+                "cumulative_volume": 68434092,
+                "prefix_match": true,
+                "before_boundary": false,
+                "close_match": true,
+                "passed": false,
+                "last_trade": {
+                  "time": "2026-06-30 15:00:00.170000",
+                  "seq": 45919838,
+                  "price": 8.61
+                },
+                "boundary_trades": [
+                  {
+                    "data_time": "2026-06-30T14:56:55.800",
+                    "seq": 45817407,
+                    "channel_no": 5,
+                    "price": 8.59,
+                    "qty": 700
+                  },
+                  {
+                    "data_time": "2026-06-30T14:56:57.670",
+                    "seq": 45823484,
+                    "channel_no": 5,
+                    "price": 8.58,
+                    "qty": 4700
+                  },
+                  {
+                    "data_time": "2026-06-30T14:56:58.120",
+                    "seq": 45824909,
+                    "channel_no": 5,
+                    "price": 8.58,
+                    "qty": 2200
+                  },
+                  {
+                    "data_time": "2026-06-30T14:56:58.690",
+                    "seq": 45826203,
+                    "channel_no": 5,
+                    "price": 8.58,
+                    "qty": 500
+                  },
+                  {
+                    "data_time": "2026-06-30T14:56:58.690",
+                    "seq": 45826249,
+                    "channel_no": 5,
+                    "price": 8.58,
+                    "qty": 500
+                  },
+                  {
+                    "data_time": "2026-06-30T15:00:00.170",
+                    "seq": 45919567,
+                    "channel_no": 5,
+                    "price": 8.61,
+                    "qty": 2200
+                  },
+                  {
+                    "data_time": "2026-06-30T15:00:00.170",
+                    "seq": 45919568,
+                    "channel_no": 5,
+                    "price": 8.61,
+                    "qty": 4800
+                  },
+                  {
+                    "data_time": "2026-06-30T15:00:00.170",
+                    "seq": 45919569,
+                    "channel_no": 5,
+                    "price": 8.61,
+                    "qty": 2300
+                  },
+                  {
+                    "data_time": "2026-06-30T15:00:00.170",
+                    "seq": 45919570,
+                    "channel_no": 5,
+                    "price": 8.61,
+                    "qty": 2200
+                  },
+                  {
+                    "data_time": "2026-06-30T15:00:00.170",
+                    "seq": 45919571,
+                    "channel_no": 5,
+                    "price": 8.61,
+                    "qty": 5200
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "price_check": {
+              "minute": "14:57",
+              "actual": 1186.01,
+              "expected": 1186.01,
+              "passed": true,
+              "final_trade": {
+                "time": "2026-06-30 14:56:58.150000",
+                "seq": 42622035,
+                "price": 1186.01
+              }
+            },
+            "trade_rows": 30908,
+            "all_day_passed": 239,
+            "all_day_total": 240,
+            "date": "2026-06-30",
+            "code": "600519",
+            "decisive": [
+              {
+                "boundary": "09:31",
+                "volume": 105040,
+                "close": 1189.0,
+                "cumulative_volume": 105040,
+                "prefix_match": true,
+                "before_boundary": true,
+                "close_match": true,
+                "passed": true,
+                "last_trade": {
+                  "time": "2026-06-30 09:30:58.180000",
+                  "seq": 1297050,
+                  "price": 1189.0
+                }
+              },
+              {
+                "boundary": "09:32",
+                "volume": 48462,
+                "close": 1189.66,
+                "cumulative_volume": 153502,
+                "prefix_match": true,
+                "before_boundary": true,
+                "close_match": true,
+                "passed": true,
+                "last_trade": {
+                  "time": "2026-06-30 09:31:58.100000",
+                  "seq": 2151564,
+                  "price": 1189.66
+                }
+              },
+              {
+                "boundary": "09:33",
+                "volume": 49738,
+                "close": 1187.3,
+                "cumulative_volume": 203240,
+                "prefix_match": true,
+                "before_boundary": true,
+                "close_match": true,
+                "passed": true,
+                "last_trade": {
+                  "time": "2026-06-30 09:32:58.330000",
+                  "seq": 2735730,
+                  "price": 1187.3
+                }
+              },
+              {
+                "boundary": "09:34",
+                "volume": 40806,
+                "close": 1189.96,
+                "cumulative_volume": 244046,
+                "prefix_match": true,
+                "before_boundary": true,
+                "close_match": true,
+                "passed": true,
+                "last_trade": {
+                  "time": "2026-06-30 09:33:58.110000",
+                  "seq": 3257184,
+                  "price": 1189.96
+                }
+              },
+              {
+                "boundary": "09:35",
+                "volume": 32400,
+                "close": 1187.97,
+                "cumulative_volume": 276446,
+                "prefix_match": true,
+                "before_boundary": true,
+                "close_match": true,
+                "passed": true,
+                "last_trade": {
+                  "time": "2026-06-30 09:34:58.330000",
+                  "seq": 3704297,
+                  "price": 1187.97
+                }
+              },
+              {
+                "boundary": "14:58",
+                "volume": 0,
+                "close": 1186.01,
+                "cumulative_volume": 3880803,
+                "prefix_match": true,
+                "before_boundary": true,
+                "close_match": true,
+                "passed": true,
+                "last_trade": {
+                  "time": "2026-06-30 14:56:58.150000",
+                  "seq": 42622035,
+                  "price": 1186.01
+                }
+              },
+              {
+                "boundary": "14:59",
+                "volume": 0,
+                "close": 1186.01,
+                "cumulative_volume": 3880803,
+                "prefix_match": true,
+                "before_boundary": true,
+                "close_match": true,
+                "passed": true,
+                "last_trade": {
+                  "time": "2026-06-30 14:56:58.150000",
+                  "seq": 42622035,
+                  "price": 1186.01
+                }
+              }
+            ],
+            "diagnostic_failures": [
+              {
+                "boundary": "15:00",
+                "volume": 79976,
+                "close": 1185.49,
+                "cumulative_volume": 3960779,
+                "prefix_match": true,
+                "before_boundary": false,
+                "close_match": true,
+                "passed": false,
+                "last_trade": {
+                  "time": "2026-06-30 15:00:00.540000",
+                  "seq": 42729207,
+                  "price": 1185.49
+                },
+                "boundary_trades": [
+                  {
+                    "data_time": "2026-06-30T14:56:55.810",
+                    "seq": 42616225,
+                    "channel_no": 6,
+                    "price": 1186.3,
+                    "qty": 100
+                  },
+                  {
+                    "data_time": "2026-06-30T14:56:57.810",
+                    "seq": 42621116,
+                    "channel_no": 6,
+                    "price": 1186.3,
+                    "qty": 100
+                  },
+                  {
+                    "data_time": "2026-06-30T14:56:57.860",
+                    "seq": 42621254,
+                    "channel_no": 6,
+                    "price": 1186.02,
+                    "qty": 100
+                  },
+                  {
+                    "data_time": "2026-06-30T14:56:58.050",
+                    "seq": 42621799,
+                    "channel_no": 6,
+                    "price": 1186.02,
+                    "qty": 100
+                  },
+                  {
+                    "data_time": "2026-06-30T14:56:58.150",
+                    "seq": 42622035,
+                    "channel_no": 6,
+                    "price": 1186.01,
+                    "qty": 100
+                  },
+                  {
+                    "data_time": "2026-06-30T15:00:00.540",
+                    "seq": 42728894,
+                    "channel_no": 6,
+                    "price": 1185.49,
+                    "qty": 200
+                  },
+                  {
+                    "data_time": "2026-06-30T15:00:00.540",
+                    "seq": 42728895,
+                    "channel_no": 6,
+                    "price": 1185.49,
+                    "qty": 100
+                  },
+                  {
+                    "data_time": "2026-06-30T15:00:00.540",
+                    "seq": 42728896,
+                    "channel_no": 6,
+                    "price": 1185.49,
+                    "qty": 100
+                  },
+                  {
+                    "data_time": "2026-06-30T15:00:00.540",
+                    "seq": 42728897,
+                    "channel_no": 6,
+                    "price": 1185.49,
+                    "qty": 100
+                  },
+                  {
+                    "data_time": "2026-06-30T15:00:00.540",
+                    "seq": 42728898,
+                    "channel_no": 6,
+                    "price": 1185.49,
+                    "qty": 100
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "price_check": null,
+            "trade_rows": 64754,
+            "all_day_passed": 239,
+            "all_day_total": 240,
+            "date": "2026-09-15",
+            "code": "000001",
+            "decisive": [
+              {
+                "boundary": "09:31",
+                "volume": 2021100,
+                "close": 11.82,
+                "cumulative_volume": 2021100,
+                "prefix_match": true,
+                "before_boundary": true,
+                "close_match": true,
+                "passed": true,
+                "last_trade": {
+                  "time": "2026-09-15 09:30:56.930000",
+                  "seq": 1754840,
+                  "price": 11.82
+                }
+              },
+              {
+                "boundary": "09:32",
+                "volume": 1454300,
+                "close": 11.84,
+                "cumulative_volume": 3475400,
+                "prefix_match": true,
+                "before_boundary": true,
+                "close_match": true,
+                "passed": true,
+                "last_trade": {
+                  "time": "2026-09-15 09:31:56.590000",
+                  "seq": 2468244,
+                  "price": 11.84
+                }
+              },
+              {
+                "boundary": "09:33",
+                "volume": 522000,
+                "close": 11.84,
+                "cumulative_volume": 3997400,
+                "prefix_match": true,
+                "before_boundary": true,
+                "close_match": true,
+                "passed": true,
+                "last_trade": {
+                  "time": "2026-09-15 09:32:56.980000",
+                  "seq": 3000107,
+                  "price": 11.84
+                }
+              },
+              {
+                "boundary": "09:34",
+                "volume": 579600,
+                "close": 11.8,
+                "cumulative_volume": 4577000,
+                "prefix_match": true,
+                "before_boundary": true,
+                "close_match": true,
+                "passed": true,
+                "last_trade": {
+                  "time": "2026-09-15 09:33:56.100000",
+                  "seq": 3447177,
+                  "price": 11.8
+                }
+              },
+              {
+                "boundary": "09:35",
+                "volume": 2702400,
+                "close": 11.79,
+                "cumulative_volume": 7279400,
+                "prefix_match": true,
+                "before_boundary": true,
+                "close_match": true,
+                "passed": true,
+                "last_trade": {
+                  "time": "2026-09-15 09:34:57.130000",
+                  "seq": 3872438,
+                  "price": 11.79
+                }
+              },
+              {
+                "boundary": "14:58",
+                "volume": 3500,
+                "close": 11.83,
+                "cumulative_volume": 74737546,
+                "prefix_match": true,
+                "before_boundary": true,
+                "close_match": true,
+                "passed": true,
+                "last_trade": {
+                  "time": "2026-09-15 14:56:59.770000",
+                  "seq": 35981201,
+                  "price": 11.83
+                }
+              },
+              {
+                "boundary": "14:59",
+                "volume": 0,
+                "close": 11.83,
+                "cumulative_volume": 74737546,
+                "prefix_match": true,
+                "before_boundary": true,
+                "close_match": true,
+                "passed": true,
+                "last_trade": {
+                  "time": "2026-09-15 14:56:59.770000",
+                  "seq": 35981201,
+                  "price": 11.83
+                }
+              }
+            ],
+            "diagnostic_failures": [
+              {
+                "boundary": "15:00",
+                "volume": 787600,
+                "close": 11.82,
+                "cumulative_volume": 75525146,
+                "prefix_match": true,
+                "before_boundary": false,
+                "close_match": true,
+                "passed": false,
+                "last_trade": {
+                  "time": "2026-09-15 15:00:00",
+                  "seq": 36090603,
+                  "price": 11.82
+                },
+                "boundary_trades": [
+                  {
+                    "data_time": "2026-09-15T14:56:57.090",
+                    "seq": 35973970,
+                    "channel_no": 2016,
+                    "price": 11.83,
+                    "qty": 1000
+                  },
+                  {
+                    "data_time": "2026-09-15T14:56:57.790",
+                    "seq": 35975911,
+                    "channel_no": 2016,
+                    "price": 11.84,
+                    "qty": 1300
+                  },
+                  {
+                    "data_time": "2026-09-15T14:56:59.120",
+                    "seq": 35979558,
+                    "channel_no": 2016,
+                    "price": 11.84,
+                    "qty": 200
+                  },
+                  {
+                    "data_time": "2026-09-15T14:56:59.770",
+                    "seq": 35981200,
+                    "channel_no": 2016,
+                    "price": 11.83,
+                    "qty": 1200
+                  },
+                  {
+                    "data_time": "2026-09-15T14:56:59.770",
+                    "seq": 35981201,
+                    "channel_no": 2016,
+                    "price": 11.83,
+                    "qty": 800
+                  },
+                  {
+                    "data_time": "2026-09-15T15:00:00.000",
+                    "seq": 36090338,
+                    "channel_no": 2016,
+                    "price": 11.82,
+                    "qty": 600
+                  },
+                  {
+                    "data_time": "2026-09-15T15:00:00.000",
+                    "seq": 36090339,
+                    "channel_no": 2016,
+                    "price": 11.82,
+                    "qty": 1600
+                  },
+                  {
+                    "data_time": "2026-09-15T15:00:00.000",
+                    "seq": 36090340,
+                    "channel_no": 2016,
+                    "price": 11.82,
+                    "qty": 200
+                  },
+                  {
+                    "data_time": "2026-09-15T15:00:00.000",
+                    "seq": 36090341,
+                    "channel_no": 2016,
+                    "price": 11.82,
+                    "qty": 1400
+                  },
+                  {
+                    "data_time": "2026-09-15T15:00:00.000",
+                    "seq": 36090342,
+                    "channel_no": 2016,
+                    "price": 11.82,
+                    "qty": 8400
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "price_check": null,
+            "trade_rows": 229443,
+            "all_day_passed": 239,
+            "all_day_total": 240,
+            "date": "2026-09-15",
+            "code": "300750",
+            "decisive": [
+              {
+                "boundary": "09:31",
+                "volume": 1307200,
+                "close": 333.9,
+                "cumulative_volume": 1307200,
+                "prefix_match": true,
+                "before_boundary": true,
+                "close_match": true,
+                "passed": true,
+                "last_trade": {
+                  "time": "2026-09-15 09:30:58.340000",
+                  "seq": 1578385,
+                  "price": 333.9
+                }
+              },
+              {
+                "boundary": "09:32",
+                "volume": 262500,
+                "close": 334.45,
+                "cumulative_volume": 1569700,
+                "prefix_match": true,
+                "before_boundary": true,
+                "close_match": true,
+                "passed": true,
+                "last_trade": {
+                  "time": "2026-09-15 09:31:58.030000",
+                  "seq": 2202828,
+                  "price": 334.45
+                }
+              },
+              {
+                "boundary": "09:33",
+                "volume": 203000,
+                "close": 334.47,
+                "cumulative_volume": 1772700,
+                "prefix_match": true,
+                "before_boundary": true,
+                "close_match": true,
+                "passed": true,
+                "last_trade": {
+                  "time": "2026-09-15 09:32:58.200000",
+                  "seq": 2707221,
+                  "price": 334.47
+                }
+              },
+              {
+                "boundary": "09:34",
+                "volume": 185300,
+                "close": 334.1,
+                "cumulative_volume": 1958000,
+                "prefix_match": true,
+                "before_boundary": true,
+                "close_match": true,
+                "passed": true,
+                "last_trade": {
+                  "time": "2026-09-15 09:33:57.980000",
+                  "seq": 3138680,
+                  "price": 334.1
+                }
+              },
+              {
+                "boundary": "09:35",
+                "volume": 239800,
+                "close": 333.73,
+                "cumulative_volume": 2197800,
+                "prefix_match": true,
+                "before_boundary": true,
+                "close_match": true,
+                "passed": true,
+                "last_trade": {
+                  "time": "2026-09-15 09:34:58.140000",
+                  "seq": 3531501,
+                  "price": 333.73
+                }
+              },
+              {
+                "boundary": "14:58",
+                "volume": 1300,
+                "close": 317.22,
+                "cumulative_volume": 47346127,
+                "prefix_match": true,
+                "before_boundary": true,
+                "close_match": true,
+                "passed": true,
+                "last_trade": {
+                  "time": "2026-09-15 14:56:59.550000",
+                  "seq": 33669928,
+                  "price": 317.22
+                }
+              },
+              {
+                "boundary": "14:59",
+                "volume": 0,
+                "close": 317.22,
+                "cumulative_volume": 47346127,
+                "prefix_match": true,
+                "before_boundary": true,
+                "close_match": true,
+                "passed": true,
+                "last_trade": {
+                  "time": "2026-09-15 14:56:59.550000",
+                  "seq": 33669928,
+                  "price": 317.22
+                }
+              }
+            ],
+            "diagnostic_failures": [
+              {
+                "boundary": "15:00",
+                "volume": 702170,
+                "close": 316.36,
+                "cumulative_volume": 48048297,
+                "prefix_match": true,
+                "before_boundary": false,
+                "close_match": true,
+                "passed": false,
+                "last_trade": {
+                  "time": "2026-09-15 15:00:00",
+                  "seq": 33842820,
+                  "price": 316.36
+                },
+                "boundary_trades": [
+                  {
+                    "data_time": "2026-09-15T14:56:59.130",
+                    "seq": 33668939,
+                    "channel_no": 2015,
+                    "price": 317.25,
+                    "qty": 100
+                  },
+                  {
+                    "data_time": "2026-09-15T14:56:59.340",
+                    "seq": 33669358,
+                    "channel_no": 2015,
+                    "price": 317.25,
+                    "qty": 100
+                  },
+                  {
+                    "data_time": "2026-09-15T14:56:59.340",
+                    "seq": 33669359,
+                    "channel_no": 2015,
+                    "price": 317.25,
+                    "qty": 100
+                  },
+                  {
+                    "data_time": "2026-09-15T14:56:59.340",
+                    "seq": 33669362,
+                    "channel_no": 2015,
+                    "price": 317.25,
+                    "qty": 200
+                  },
+                  {
+                    "data_time": "2026-09-15T14:56:59.550",
+                    "seq": 33669928,
+                    "channel_no": 2015,
+                    "price": 317.22,
+                    "qty": 100
+                  },
+                  {
+                    "data_time": "2026-09-15T15:00:00.000",
+                    "seq": 33840773,
+                    "channel_no": 2015,
+                    "price": 316.36,
+                    "qty": 100
+                  },
+                  {
+                    "data_time": "2026-09-15T15:00:00.000",
+                    "seq": 33840774,
+                    "channel_no": 2015,
+                    "price": 316.36,
+                    "qty": 600
+                  },
+                  {
+                    "data_time": "2026-09-15T15:00:00.000",
+                    "seq": 33840775,
+                    "channel_no": 2015,
+                    "price": 316.36,
+                    "qty": 100
+                  },
+                  {
+                    "data_time": "2026-09-15T15:00:00.000",
+                    "seq": 33840776,
+                    "channel_no": 2015,
+                    "price": 316.36,
+                    "qty": 100
+                  },
+                  {
+                    "data_time": "2026-09-15T15:00:00.000",
+                    "seq": 33840777,
+                    "channel_no": 2015,
+                    "price": 316.36,
+                    "qty": 100
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "price_check": null,
+            "trade_rows": 11502,
+            "all_day_passed": 239,
+            "all_day_total": 240,
+            "date": "2026-09-15",
+            "code": "600519",
+            "decisive": [
+              {
+                "boundary": "09:31",
+                "volume": 74500,
+                "close": 1281.86,
+                "cumulative_volume": 74500,
+                "prefix_match": true,
+                "before_boundary": true,
+                "close_match": true,
+                "passed": true,
+                "last_trade": {
+                  "time": "2026-09-15 09:30:58.020000",
+                  "seq": 1201342,
+                  "price": 1281.86
+                }
+              },
+              {
+                "boundary": "09:32",
+                "volume": 67200,
+                "close": 1281.02,
+                "cumulative_volume": 141700,
+                "prefix_match": true,
+                "before_boundary": true,
+                "close_match": true,
+                "passed": true,
+                "last_trade": {
+                  "time": "2026-09-15 09:31:57.860000",
+                  "seq": 1740888,
+                  "price": 1281.02
+                }
+              },
+              {
+                "boundary": "09:33",
+                "volume": 12800,
+                "close": 1278.02,
+                "cumulative_volume": 154500,
+                "prefix_match": true,
+                "before_boundary": true,
+                "close_match": true,
+                "passed": true,
+                "last_trade": {
+                  "time": "2026-09-15 09:32:57.500000",
+                  "seq": 2141172,
+                  "price": 1278.02
+                }
+              },
+              {
+                "boundary": "09:34",
+                "volume": 12100,
+                "close": 1277.4,
+                "cumulative_volume": 166600,
+                "prefix_match": true,
+                "before_boundary": true,
+                "close_match": true,
+                "passed": true,
+                "last_trade": {
+                  "time": "2026-09-15 09:33:57.800000",
+                  "seq": 2543792,
+                  "price": 1277.4
+                }
+              },
+              {
+                "boundary": "09:35",
+                "volume": 11300,
+                "close": 1275.3,
+                "cumulative_volume": 177900,
+                "prefix_match": true,
+                "before_boundary": true,
+                "close_match": true,
+                "passed": true,
+                "last_trade": {
+                  "time": "2026-09-15 09:34:56.550000",
+                  "seq": 2862446,
+                  "price": 1275.3
+                }
+              },
+              {
+                "boundary": "14:58",
+                "volume": 100,
+                "close": 1273.7,
+                "cumulative_volume": 1355682,
+                "prefix_match": true,
+                "before_boundary": true,
+                "close_match": true,
+                "passed": true,
+                "last_trade": {
+                  "time": "2026-09-15 14:56:59.990000",
+                  "seq": 30990567,
+                  "price": 1273.7
+                }
+              },
+              {
+                "boundary": "14:59",
+                "volume": 0,
+                "close": 1273.7,
+                "cumulative_volume": 1355682,
+                "prefix_match": true,
+                "before_boundary": true,
+                "close_match": true,
+                "passed": true,
+                "last_trade": {
+                  "time": "2026-09-15 14:56:59.990000",
+                  "seq": 30990567,
+                  "price": 1273.7
+                }
+              }
+            ],
+            "diagnostic_failures": [
+              {
+                "boundary": "15:00",
+                "volume": 20490,
+                "close": 1272.75,
+                "cumulative_volume": 1376172,
+                "prefix_match": true,
+                "before_boundary": false,
+                "close_match": true,
+                "passed": false,
+                "last_trade": {
+                  "time": "2026-09-15 15:00:00.570000",
+                  "seq": 31067942,
+                  "price": 1272.75
+                },
+                "boundary_trades": [
+                  {
+                    "data_time": "2026-09-15T14:56:50.880",
+                    "seq": 30972452,
+                    "channel_no": 6,
+                    "price": 1273.7,
+                    "qty": 100
+                  },
+                  {
+                    "data_time": "2026-09-15T14:56:54.080",
+                    "seq": 30978670,
+                    "channel_no": 6,
+                    "price": 1273.41,
+                    "qty": 100
+                  },
+                  {
+                    "data_time": "2026-09-15T14:56:55.000",
+                    "seq": 30980417,
+                    "channel_no": 6,
+                    "price": 1273.4,
+                    "qty": 100
+                  },
+                  {
+                    "data_time": "2026-09-15T14:56:55.190",
+                    "seq": 30980871,
+                    "channel_no": 6,
+                    "price": 1273.83,
+                    "qty": 100
+                  },
+                  {
+                    "data_time": "2026-09-15T14:56:59.990",
+                    "seq": 30990567,
+                    "channel_no": 6,
+                    "price": 1273.7,
+                    "qty": 100
+                  },
+                  {
+                    "data_time": "2026-09-15T15:00:00.570",
+                    "seq": 31067785,
+                    "channel_no": 6,
+                    "price": 1272.75,
+                    "qty": 100
+                  },
+                  {
+                    "data_time": "2026-09-15T15:00:00.570",
+                    "seq": 31067786,
+                    "channel_no": 6,
+                    "price": 1272.75,
+                    "qty": 100
+                  },
+                  {
+                    "data_time": "2026-09-15T15:00:00.570",
+                    "seq": 31067787,
+                    "channel_no": 6,
+                    "price": 1272.75,
+                    "qty": 100
+                  },
+                  {
+                    "data_time": "2026-09-15T15:00:00.570",
+                    "seq": 31067788,
+                    "channel_no": 6,
+                    "price": 1272.75,
+                    "qty": 200
+                  },
+                  {
+                    "data_time": "2026-09-15T15:00:00.570",
+                    "seq": 31067789,
+                    "channel_no": 6,
+                    "price": 1272.75,
+                    "qty": 100
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "price_check": null,
+            "trade_rows": 74505,
+            "all_day_passed": 239,
+            "all_day_total": 240,
+            "date": "2026-09-15",
+            "code": "688981",
+            "decisive": [
+              {
+                "boundary": "09:31",
+                "volume": 621964,
+                "close": 114.45,
+                "cumulative_volume": 621964,
+                "prefix_match": true,
+                "before_boundary": true,
+                "close_match": true,
+                "passed": true,
+                "last_trade": {
+                  "time": "2026-09-15 09:30:57.250000",
+                  "seq": 1265492,
+                  "price": 114.45
+                }
+              },
+              {
+                "boundary": "09:32",
+                "volume": 273838,
+                "close": 114.4,
+                "cumulative_volume": 895802,
+                "prefix_match": true,
+                "before_boundary": true,
+                "close_match": true,
+                "passed": true,
+                "last_trade": {
+                  "time": "2026-09-15 09:31:57.240000",
+                  "seq": 1933516,
+                  "price": 114.4
+                }
+              },
+              {
+                "boundary": "09:33",
+                "volume": 208360,
+                "close": 114.24,
+                "cumulative_volume": 1104162,
+                "prefix_match": true,
+                "before_boundary": true,
+                "close_match": true,
+                "passed": true,
+                "last_trade": {
+                  "time": "2026-09-15 09:32:57.010000",
+                  "seq": 2381360,
+                  "price": 114.24
+                }
+              },
+              {
+                "boundary": "09:34",
+                "volume": 248620,
+                "close": 114.44,
+                "cumulative_volume": 1352782,
+                "prefix_match": true,
+                "before_boundary": true,
+                "close_match": true,
+                "passed": true,
+                "last_trade": {
+                  "time": "2026-09-15 09:33:57.120000",
+                  "seq": 2816114,
+                  "price": 114.44
+                }
+              },
+              {
+                "boundary": "09:35",
+                "volume": 204130,
+                "close": 114.51,
+                "cumulative_volume": 1556912,
+                "prefix_match": true,
+                "before_boundary": true,
+                "close_match": true,
+                "passed": true,
+                "last_trade": {
+                  "time": "2026-09-15 09:34:56.960000",
+                  "seq": 3156940,
+                  "price": 114.51
+                }
+              },
+              {
+                "boundary": "14:58",
+                "volume": 4468,
+                "close": 114.87,
+                "cumulative_volume": 25328151,
+                "prefix_match": true,
+                "before_boundary": true,
+                "close_match": true,
+                "passed": true,
+                "last_trade": {
+                  "time": "2026-09-15 14:56:59.340000",
+                  "seq": 30960122,
+                  "price": 114.87
+                }
+              },
+              {
+                "boundary": "14:59",
+                "volume": 0,
+                "close": 114.87,
+                "cumulative_volume": 25328151,
+                "prefix_match": true,
+                "before_boundary": true,
+                "close_match": true,
+                "passed": true,
+                "last_trade": {
+                  "time": "2026-09-15 14:56:59.340000",
+                  "seq": 30960122,
+                  "price": 114.87
+                }
+              }
+            ],
+            "diagnostic_failures": [
+              {
+                "boundary": "15:00",
+                "volume": 192505,
+                "close": 114.86,
+                "cumulative_volume": 25520656,
+                "prefix_match": true,
+                "before_boundary": false,
+                "close_match": true,
+                "passed": false,
+                "last_trade": {
+                  "time": "2026-09-15 15:00:00.020000",
+                  "seq": 31071928,
+                  "price": 114.86
+                },
+                "boundary_trades": [
+                  {
+                    "data_time": "2026-09-15T14:56:59.270",
+                    "seq": 30959969,
+                    "channel_no": 3,
+                    "price": 114.86,
+                    "qty": 500
+                  },
+                  {
+                    "data_time": "2026-09-15T14:56:59.340",
+                    "seq": 30960115,
+                    "channel_no": 3,
+                    "price": 114.86,
+                    "qty": 49
+                  },
+                  {
+                    "data_time": "2026-09-15T14:56:59.340",
+                    "seq": 30960116,
+                    "channel_no": 3,
+                    "price": 114.87,
+                    "qty": 158
+                  },
+                  {
+                    "data_time": "2026-09-15T14:56:59.340",
+                    "seq": 30960117,
+                    "channel_no": 3,
+                    "price": 114.87,
+                    "qty": 193
+                  },
+                  {
+                    "data_time": "2026-09-15T14:56:59.340",
+                    "seq": 30960122,
+                    "channel_no": 3,
+                    "price": 114.87,
+                    "qty": 107
+                  },
+                  {
+                    "data_time": "2026-09-15T15:00:00.020",
+                    "seq": 31071577,
+                    "channel_no": 3,
+                    "price": 114.86,
+                    "qty": 200
+                  },
+                  {
+                    "data_time": "2026-09-15T15:00:00.020",
+                    "seq": 31071578,
+                    "channel_no": 3,
+                    "price": 114.86,
+                    "qty": 400
+                  },
+                  {
+                    "data_time": "2026-09-15T15:00:00.020",
+                    "seq": 31071579,
+                    "channel_no": 3,
+                    "price": 114.86,
+                    "qty": 200
+                  },
+                  {
+                    "data_time": "2026-09-15T15:00:00.020",
+                    "seq": 31071580,
+                    "channel_no": 3,
+                    "price": 114.86,
+                    "qty": 300
+                  },
+                  {
+                    "data_time": "2026-09-15T15:00:00.020",
+                    "seq": 31071581,
+                    "channel_no": 3,
+                    "price": 114.86,
+                    "qty": 300
+                  }
+                ]
+              }
+            ]
+          }
+        ],
+        "decision": {
+          "early_passed": true,
+          "late_passed": true,
+          "price_passed": true,
+          "defer_current_day_minutes": false,
+          "defer_previous_close": false
+        },
+        "telemetry": [
+          {
+            "date": "2024-03-15",
+            "code": "000001",
+            "rows": 148903,
+            "read_rows": 148903,
+            "retained_rows": 148903,
+            "discarded_rows": 0,
+            "bytes_read": 8488787,
+            "first_row_seconds": 0.030320659279823303,
+            "elapsed_seconds": 0.09541896358132362,
+            "peak_rss_bytes": 347389952,
+            "query_count": 1,
+            "drain_seconds": 0.06637690775096416,
+            "sql_lock_wait_seconds": 9.289197623729706e-05,
+            "trading_window_wait_seconds": 2.3892149329185486e-05,
+            "sql_first_byte_seconds": 0.029239732772111893,
+            "transfer_after_first_byte_seconds": 0.035802632570266724,
+            "parse_seconds": 0.009305877611041069,
+            "grouping_seconds": 0.017355332151055336,
+            "max_completed_query_rows": 148903,
+            "max_completed_query_bytes": 8488787
+          },
+          {
+            "date": "2024-03-15",
+            "code": "300750",
+            "rows": 128212,
+            "read_rows": 128212,
+            "retained_rows": 128212,
+            "discarded_rows": 0,
+            "bytes_read": 7391575,
+            "first_row_seconds": 0.09358368068933487,
+            "elapsed_seconds": 0.14335590600967407,
+            "peak_rss_bytes": 383041536,
+            "query_count": 1,
+            "drain_seconds": 0.12324824370443821,
+            "sql_lock_wait_seconds": 7.905066013336182e-05,
+            "trading_window_wait_seconds": 2.6660040020942688e-05,
+            "sql_first_byte_seconds": 0.09246990270912647,
+            "transfer_after_first_byte_seconds": 0.029439227655529976,
+            "parse_seconds": 0.007102761417627335,
+            "grouping_seconds": 0.010987509042024612,
+            "max_completed_query_rows": 128212,
+            "max_completed_query_bytes": 7391575
+          },
+          {
+            "date": "2024-03-15",
+            "code": "600519",
+            "rows": 14223,
+            "read_rows": 14223,
+            "retained_rows": 14223,
+            "discarded_rows": 0,
+            "bytes_read": 788509,
+            "first_row_seconds": 0.01895221136510372,
+            "elapsed_seconds": 0.030658237636089325,
+            "peak_rss_bytes": 391434240,
+            "query_count": 1,
+            "drain_seconds": 0.023275000974535942,
+            "sql_lock_wait_seconds": 5.990080535411835e-05,
+            "trading_window_wait_seconds": 2.0001083612442017e-05,
+            "sql_first_byte_seconds": 0.018063129857182503,
+            "transfer_after_first_byte_seconds": 0.0039447396993637085,
+            "parse_seconds": 0.0036917850375175476,
+            "grouping_seconds": 0.003216611221432686,
+            "max_completed_query_rows": 14223,
+            "max_completed_query_bytes": 788509
+          },
+          {
+            "date": "2024-03-15",
+            "code": "688981",
+            "rows": 26456,
+            "read_rows": 26456,
+            "retained_rows": 26456,
+            "discarded_rows": 0,
+            "bytes_read": 1417372,
+            "first_row_seconds": 0.022076532244682312,
+            "elapsed_seconds": 0.03672769479453564,
+            "peak_rss_bytes": 391434240,
+            "query_count": 1,
+            "drain_seconds": 0.029144691303372383,
+            "sql_lock_wait_seconds": 7.493048906326294e-05,
+            "trading_window_wait_seconds": 2.337247133255005e-05,
+            "sql_first_byte_seconds": 0.02078934758901596,
+            "transfer_after_first_byte_seconds": 0.006782291457056999,
+            "parse_seconds": 0.0024786144495010376,
+            "grouping_seconds": 0.004451856017112732,
+            "max_completed_query_rows": 26456,
+            "max_completed_query_bytes": 1417372
+          },
+          {
+            "date": "2025-03-17",
+            "code": "000001",
+            "rows": 215449,
+            "read_rows": 215449,
+            "retained_rows": 215449,
+            "discarded_rows": 0,
+            "bytes_read": 12294955,
+            "first_row_seconds": 0.10231135040521622,
+            "elapsed_seconds": 0.19535688869655132,
+            "peak_rss_bytes": 442687488,
+            "query_count": 1,
+            "drain_seconds": 0.15686790645122528,
+            "sql_lock_wait_seconds": 6.852485239505768e-05,
+            "trading_window_wait_seconds": 2.2571533918380737e-05,
+            "sql_first_byte_seconds": 0.1010539885610342,
+            "transfer_after_first_byte_seconds": 0.05420473776757717,
+            "parse_seconds": 0.010878408327698708,
+            "grouping_seconds": 0.024333568289875984,
+            "max_completed_query_rows": 215449,
+            "max_completed_query_bytes": 12294955
+          },
+          {
+            "date": "2025-03-17",
+            "code": "300750",
+            "rows": 147608,
+            "read_rows": 147608,
+            "retained_rows": 147608,
+            "discarded_rows": 0,
+            "bytes_read": 8535887,
+            "first_row_seconds": 0.0325467474758625,
+            "elapsed_seconds": 0.09491504170000553,
+            "peak_rss_bytes": 464879616,
+            "query_count": 1,
+            "drain_seconds": 0.07070401683449745,
+            "sql_lock_wait_seconds": 7.211975753307343e-05,
+            "trading_window_wait_seconds": 2.7241185307502747e-05,
+            "sql_first_byte_seconds": 0.031268056482076645,
+            "transfer_after_first_byte_seconds": 0.037913963198661804,
+            "parse_seconds": 0.008264059200882912,
+            "grouping_seconds": 0.01346128061413765,
+            "max_completed_query_rows": 147608,
+            "max_completed_query_bytes": 8535887
+          },
+          {
+            "date": "2025-03-17",
+            "code": "600519",
+            "rows": 38419,
+            "read_rows": 38419,
+            "retained_rows": 38419,
+            "discarded_rows": 0,
+            "bytes_read": 2127929,
+            "first_row_seconds": 0.07226200588047504,
+            "elapsed_seconds": 0.09192848950624466,
+            "peak_rss_bytes": 464879616,
+            "query_count": 1,
+            "drain_seconds": 0.08302648924291134,
+            "sql_lock_wait_seconds": 9.643286466598511e-05,
+            "trading_window_wait_seconds": 3.0701979994773865e-05,
+            "sql_first_byte_seconds": 0.07087833248078823,
+            "transfer_after_first_byte_seconds": 0.010492157191038132,
+            "parse_seconds": 0.003259953111410141,
+            "grouping_seconds": 0.004839761182665825,
+            "max_completed_query_rows": 38419,
+            "max_completed_query_bytes": 2127929
+          },
+          {
+            "date": "2025-03-17",
+            "code": "688981",
+            "rows": 62779,
+            "read_rows": 62779,
+            "retained_rows": 62779,
+            "discarded_rows": 0,
+            "bytes_read": 3358794,
+            "first_row_seconds": 0.028881844133138657,
+            "elapsed_seconds": 0.06014088913798332,
+            "peak_rss_bytes": 464879616,
+            "query_count": 1,
+            "drain_seconds": 0.04794370010495186,
+            "sql_lock_wait_seconds": 6.855092942714691e-05,
+            "trading_window_wait_seconds": 2.1960586309432983e-05,
+            "sql_first_byte_seconds": 0.028006302192807198,
+            "transfer_after_first_byte_seconds": 0.01884053833782673,
+            "parse_seconds": 0.005304023623466492,
+            "grouping_seconds": 0.005929069593548775,
+            "max_completed_query_rows": 62779,
+            "max_completed_query_bytes": 3358794
+          },
+          {
+            "date": "2026-06-29",
+            "code": "000001",
+            "rows": 86539,
+            "read_rows": 86539,
+            "retained_rows": 86539,
+            "discarded_rows": 0,
+            "bytes_read": 4943694,
+            "first_row_seconds": 0.027207551524043083,
+            "elapsed_seconds": 0.06375198066234589,
+            "peak_rss_bytes": 485580800,
+            "query_count": 1,
+            "drain_seconds": 0.048330020159482956,
+            "sql_lock_wait_seconds": 8.260086178779602e-05,
+            "trading_window_wait_seconds": 2.4313107132911682e-05,
+            "sql_first_byte_seconds": 0.026100512593984604,
+            "transfer_after_first_byte_seconds": 0.020748518407344818,
+            "parse_seconds": 0.006240839138627052,
+            "grouping_seconds": 0.007770927622914314,
+            "max_completed_query_rows": 86539,
+            "max_completed_query_bytes": 4943694
+          },
+          {
+            "date": "2026-06-29",
+            "code": "000002",
+            "rows": 49571,
+            "read_rows": 49571,
+            "retained_rows": 49571,
+            "discarded_rows": 0,
+            "bytes_read": 2795130,
+            "first_row_seconds": 0.024777639657258987,
+            "elapsed_seconds": 0.04891766421496868,
+            "peak_rss_bytes": 490029056,
+            "query_count": 1,
+            "drain_seconds": 0.038190290331840515,
+            "sql_lock_wait_seconds": 7.371976971626282e-05,
+            "trading_window_wait_seconds": 2.6481226086616516e-05,
+            "sql_first_byte_seconds": 0.02381729520857334,
+            "transfer_after_first_byte_seconds": 0.013129832223057747,
+            "parse_seconds": 0.00390859879553318,
+            "grouping_seconds": 0.005925042554736137,
+            "max_completed_query_rows": 49571,
+            "max_completed_query_bytes": 2795130
+          },
+          {
+            "date": "2026-06-29",
+            "code": "600000",
+            "rows": 58076,
+            "read_rows": 58076,
+            "retained_rows": 58076,
+            "discarded_rows": 0,
+            "bytes_read": 3082392,
+            "first_row_seconds": 0.0232671108096838,
+            "elapsed_seconds": 0.051050787791609764,
+            "peak_rss_bytes": 490029056,
+            "query_count": 1,
+            "drain_seconds": 0.03711536340415478,
+            "sql_lock_wait_seconds": 8.826330304145813e-05,
+            "trading_window_wait_seconds": 2.5823712348937988e-05,
+            "sql_first_byte_seconds": 0.02216697484254837,
+            "transfer_after_first_byte_seconds": 0.013494633138179779,
+            "parse_seconds": 0.007164351642131805,
+            "grouping_seconds": 0.005805645138025284,
+            "max_completed_query_rows": 58076,
+            "max_completed_query_bytes": 3082392
+          },
+          {
+            "date": "2026-06-29",
+            "code": "600519",
+            "rows": 49566,
+            "read_rows": 49566,
+            "retained_rows": 49566,
+            "discarded_rows": 0,
+            "bytes_read": 2766453,
+            "first_row_seconds": 0.023916056379675865,
+            "elapsed_seconds": 0.05093234404921532,
+            "peak_rss_bytes": 490029056,
+            "query_count": 1,
+            "drain_seconds": 0.03778667934238911,
+            "sql_lock_wait_seconds": 9.302236139774323e-05,
+            "trading_window_wait_seconds": 2.4652108550071716e-05,
+            "sql_first_byte_seconds": 0.022840000689029694,
+            "transfer_after_first_byte_seconds": 0.013563195243477821,
+            "parse_seconds": 0.003648051992058754,
+            "grouping_seconds": 0.00857078842818737,
+            "max_completed_query_rows": 49566,
+            "max_completed_query_bytes": 2766453
+          },
+          {
+            "date": "2026-06-30",
+            "code": "000001",
+            "rows": 100304,
+            "read_rows": 100304,
+            "retained_rows": 100304,
+            "discarded_rows": 0,
+            "bytes_read": 5735637,
+            "first_row_seconds": 0.02848019078373909,
+            "elapsed_seconds": 0.07723372243344784,
+            "peak_rss_bytes": 500912128,
+            "query_count": 1,
+            "drain_seconds": 0.05946129932999611,
+            "sql_lock_wait_seconds": 7.170438766479492e-05,
+            "trading_window_wait_seconds": 2.4728477001190186e-05,
+            "sql_first_byte_seconds": 0.027487928047776222,
+            "transfer_after_first_byte_seconds": 0.030729172751307487,
+            "parse_seconds": 0.007276562973856926,
+            "grouping_seconds": 0.008926976472139359,
+            "max_completed_query_rows": 100304,
+            "max_completed_query_bytes": 5735637
+          },
+          {
+            "date": "2026-06-30",
+            "code": "000002",
+            "rows": 43022,
+            "read_rows": 43022,
+            "retained_rows": 43022,
+            "discarded_rows": 0,
+            "bytes_read": 2426686,
+            "first_row_seconds": 0.0251817274838686,
+            "elapsed_seconds": 0.04944131709635258,
+            "peak_rss_bytes": 504778752,
+            "query_count": 1,
+            "drain_seconds": 0.03574397601187229,
+            "sql_lock_wait_seconds": 7.052160799503326e-05,
+            "trading_window_wait_seconds": 2.4722889065742493e-05,
+            "sql_first_byte_seconds": 0.024224603548645973,
+            "transfer_after_first_byte_seconds": 0.010315485298633575,
+            "parse_seconds": 0.008074454963207245,
+            "grouping_seconds": 0.004842972382903099,
+            "max_completed_query_rows": 43022,
+            "max_completed_query_bytes": 2426686
+          },
+          {
+            "date": "2026-06-30",
+            "code": "600000",
+            "rows": 50558,
+            "read_rows": 50558,
+            "retained_rows": 50558,
+            "discarded_rows": 0,
+            "bytes_read": 2689534,
+            "first_row_seconds": 0.022552544251084328,
+            "elapsed_seconds": 0.04483580030500889,
+            "peak_rss_bytes": 504848384,
+            "query_count": 1,
+            "drain_seconds": 0.035382186993956566,
+            "sql_lock_wait_seconds": 6.332248449325562e-05,
+            "trading_window_wait_seconds": 2.057105302810669e-05,
+            "sql_first_byte_seconds": 0.02166159264743328,
+            "transfer_after_first_byte_seconds": 0.01258060708642006,
+            "parse_seconds": 0.0035507697612047195,
+            "grouping_seconds": 0.005119740962982178,
+            "max_completed_query_rows": 50558,
+            "max_completed_query_bytes": 2689534
+          },
+          {
+            "date": "2026-06-30",
+            "code": "600519",
+            "rows": 30908,
+            "read_rows": 30908,
+            "retained_rows": 30908,
+            "discarded_rows": 0,
+            "bytes_read": 1723892,
+            "first_row_seconds": 0.020114131271839142,
+            "elapsed_seconds": 0.035522954538464546,
+            "peak_rss_bytes": 504848384,
+            "query_count": 1,
+            "drain_seconds": 0.028041882440447807,
+            "sql_lock_wait_seconds": 7.06203281879425e-05,
+            "trading_window_wait_seconds": 2.2530555725097656e-05,
+            "sql_first_byte_seconds": 0.019224170595407486,
+            "transfer_after_first_byte_seconds": 0.007617972791194916,
+            "parse_seconds": 0.0026733577251434326,
+            "grouping_seconds": 0.004182465374469757,
+            "max_completed_query_rows": 30908,
+            "max_completed_query_bytes": 1723892
+          },
+          {
+            "date": "2026-09-15",
+            "code": "000001",
+            "rows": 64754,
+            "read_rows": 64754,
+            "retained_rows": 64754,
+            "discarded_rows": 0,
+            "bytes_read": 3694699,
+            "first_row_seconds": 0.02566266432404518,
+            "elapsed_seconds": 0.054706159979104996,
+            "peak_rss_bytes": 504848384,
+            "query_count": 1,
+            "drain_seconds": 0.04228890500962734,
+            "sql_lock_wait_seconds": 6.22924417257309e-05,
+            "trading_window_wait_seconds": 2.1871179342269897e-05,
+            "sql_first_byte_seconds": 0.0245199054479599,
+            "transfer_after_first_byte_seconds": 0.016308993101119995,
+            "parse_seconds": 0.004998376592993736,
+            "grouping_seconds": 0.006384382024407387,
+            "max_completed_query_rows": 64754,
+            "max_completed_query_bytes": 3694699
+          },
+          {
+            "date": "2026-09-15",
+            "code": "300750",
+            "rows": 229443,
+            "read_rows": 229443,
+            "retained_rows": 229443,
+            "discarded_rows": 0,
+            "bytes_read": 13280420,
+            "first_row_seconds": 0.033576782792806625,
+            "elapsed_seconds": 0.13223771192133427,
+            "peak_rss_bytes": 538517504,
+            "query_count": 1,
+            "drain_seconds": 0.09385075606405735,
+            "sql_lock_wait_seconds": 6.129220128059387e-05,
+            "trading_window_wait_seconds": 2.014264464378357e-05,
+            "sql_first_byte_seconds": 0.0326377097517252,
+            "transfer_after_first_byte_seconds": 0.05997632443904877,
+            "parse_seconds": 0.01096286065876484,
+            "grouping_seconds": 0.023957159370183945,
+            "max_completed_query_rows": 229443,
+            "max_completed_query_bytes": 13280420
+          },
+          {
+            "date": "2026-09-15",
+            "code": "600519",
+            "rows": 11502,
+            "read_rows": 11502,
+            "retained_rows": 11502,
+            "discarded_rows": 0,
+            "bytes_read": 640024,
+            "first_row_seconds": 0.029379546642303467,
+            "elapsed_seconds": 0.03859708271920681,
+            "peak_rss_bytes": 538517504,
+            "query_count": 1,
+            "drain_seconds": 0.03390966169536114,
+            "sql_lock_wait_seconds": 7.764250040054321e-05,
+            "trading_window_wait_seconds": 2.5639310479164124e-05,
+            "sql_first_byte_seconds": 0.02824172005057335,
+            "transfer_after_first_byte_seconds": 0.004222827032208443,
+            "parse_seconds": 0.0015171580016613007,
+            "grouping_seconds": 0.0027164872735738754,
+            "max_completed_query_rows": 11502,
+            "max_completed_query_bytes": 640024
+          },
+          {
+            "date": "2026-09-15",
+            "code": "688981",
+            "rows": 74505,
+            "read_rows": 74505,
+            "retained_rows": 74505,
+            "discarded_rows": 0,
+            "bytes_read": 4072885,
+            "first_row_seconds": 0.0264383926987648,
+            "elapsed_seconds": 0.057188453152775764,
+            "peak_rss_bytes": 538517504,
+            "query_count": 1,
+            "drain_seconds": 0.04395765997469425,
+            "sql_lock_wait_seconds": 7.283315062522888e-05,
+            "trading_window_wait_seconds": 2.3847445845603943e-05,
+            "sql_first_byte_seconds": 0.025419943034648895,
+            "transfer_after_first_byte_seconds": 0.017197757959365845,
+            "parse_seconds": 0.005431341007351875,
+            "grouping_seconds": 0.00661875493824482,
+            "max_completed_query_rows": 74505,
+            "max_completed_query_bytes": 4072885
+          }
+        ],
+        "queries": 20,
+        "sources": [
+          {
+            "path": "/home/wangly/hdd-store/outputs/sirui/imported/wenjie/rqdata-1m/rq1m-full-20261031-r01/stocks/XSHE/000/2024-03-15.parquet",
+            "sha256": "c2aa5cdfe8afc805db965d7e66525a72dd728f2ff7225d70bfdfb6247913d928",
+            "bytes": 745829
+          },
+          {
+            "path": "/home/wangly/hdd-store/outputs/sirui/imported/wenjie/rqdata-1m/rq1m-full-20261031-r01/stocks/XSHE/008/2024-03-15.parquet",
+            "sha256": "39c44b36806482292e941812a808a3c653158e9fc402f4d984d49254dbbf3614",
+            "bytes": 872810
+          },
+          {
+            "path": "/home/wangly/hdd-store/outputs/sirui/imported/wenjie/rqdata-1m/rq1m-full-20261031-r01/stocks/XSHG/001/2024-03-15.parquet",
+            "sha256": "cdbc111cb3f14fff7e84edaebdc88feb5283e2332ffeeec7e41f194d214fbfeb",
+            "bytes": 758095
+          },
+          {
+            "path": "/home/wangly/hdd-store/outputs/sirui/imported/wenjie/rqdata-1m/rq1m-full-20261031-r01/stocks/XSHG/008/2024-03-15.parquet",
+            "sha256": "616e9076414d0c70bd218ac601cd84a3615d6eabf750b940b7e1032407302b9a",
+            "bytes": 852086
+          },
+          {
+            "path": "/home/wangly/hdd-store/outputs/sirui/imported/wenjie/rqdata-1m/rq1m-full-20261031-r01/stocks/XSHE/000/2025-03-17.parquet",
+            "sha256": "f4d47a43135882d6d8cad08ccd664b3cde45353ed601dd25158e2c889b367229",
+            "bytes": 749645
+          },
+          {
+            "path": "/home/wangly/hdd-store/outputs/sirui/imported/wenjie/rqdata-1m/rq1m-full-20261031-r01/stocks/XSHE/008/2025-03-17.parquet",
+            "sha256": "40b0ae46b7c420de1679cd098a22f36c2000f46f76b49c47ab51fd8b137b4132",
+            "bytes": 927739
+          },
+          {
+            "path": "/home/wangly/hdd-store/outputs/sirui/imported/wenjie/rqdata-1m/rq1m-full-20261031-r01/stocks/XSHG/001/2025-03-17.parquet",
+            "sha256": "1675fe0c80b8a6fe4a30ec4912bc14a343aecb0dd1088825c169ef695a814982",
+            "bytes": 767115
+          },
+          {
+            "path": "/home/wangly/hdd-store/outputs/sirui/imported/wenjie/rqdata-1m/rq1m-full-20261031-r01/stocks/XSHG/008/2025-03-17.parquet",
+            "sha256": "d9be1998df1fdf881997f358ded2cc6a70c13f8d01a766ae2866ff16c5be2250",
+            "bytes": 916760
+          },
+          {
+            "path": "/home/wangly/hdd-store/outputs/sirui/imported/wenjie/rqdata-1m/rq1m-szse-signal-20261029-r01/stocks/2026-06-29.parquet",
+            "sha256": "085a681500245f625f6c1ddfb72ea88d8019d6664bc83acf2249e43370353ffe",
+            "bytes": 8869606
+          },
+          {
+            "path": "/home/wangly/hdd-store/outputs/sirui/imported/wenjie/rqdata-1m/rq1m-full-20261031-r01/stocks/XSHG/000/2026-06-29.parquet",
+            "sha256": "2df33bbf88eb9bd3f03283561d5bf30cd6d4649bead1d0bf3695a2fa73182eca",
+            "bytes": 848185
+          },
+          {
+            "path": "/home/wangly/hdd-store/outputs/sirui/imported/wenjie/rqdata-1m/rq1m-full-20261031-r01/stocks/XSHG/001/2026-06-29.parquet",
+            "sha256": "79209c568db037631c4413809c2c88d87b495773e2a6c11f7113ec16caaced9a",
+            "bytes": 879430
+          },
+          {
+            "path": "/home/wangly/hdd-store/outputs/sirui/imported/wenjie/rqdata-1m/rq1m-szse-signal-20261029-r01/stocks/2026-06-30.parquet",
+            "sha256": "5bb10ad096497ce0a052b95fcddfd69d2b675d30056fe50afa42ed1c3d96fc3f",
+            "bytes": 8724235
+          },
+          {
+            "path": "/home/wangly/hdd-store/outputs/sirui/imported/wenjie/rqdata-1m/rq1m-full-20261031-r01/stocks/XSHG/000/2026-06-30.parquet",
+            "sha256": "afddb15221a66cf6ec342b40c2dca36848994c837a29ad348347b77170636bd7",
+            "bytes": 833266
+          },
+          {
+            "path": "/home/wangly/hdd-store/outputs/sirui/imported/wenjie/rqdata-1m/rq1m-full-20261031-r01/stocks/XSHG/001/2026-06-30.parquet",
+            "sha256": "901758f1b109afda370f1227cc574f6fffda768ec7577f18926d05cbbd91a94d",
+            "bytes": 861355
+          },
+          {
+            "path": "/home/wangly/hdd-store/outputs/sirui/imported/wenjie/rqdata-1m/rq1m-full-20261031-r01/stocks/XSHE/000/2026-09-15.parquet",
+            "sha256": "dab8b097c117c03729c0dd91c2764bb2ca96eed281e106fd1bd994e19a478042",
+            "bytes": 763252
+          },
+          {
+            "path": "/home/wangly/hdd-store/outputs/sirui/imported/wenjie/rqdata-1m/rq1m-full-20261031-r01/stocks/XSHE/008/2026-09-15.parquet",
+            "sha256": "963c0166eb417fc8e18e3bda0eea78657ce3d8ec47977317c63f2b18cc0b9509",
+            "bytes": 924754
+          },
+          {
+            "path": "/home/wangly/hdd-store/outputs/sirui/imported/wenjie/rqdata-1m/rq1m-full-20261031-r01/stocks/XSHG/001/2026-09-15.parquet",
+            "sha256": "afee16a2135c37f63c0a300fa743524a8dc776dc740e3c598a26b40d1d1463ae",
+            "bytes": 780737
+          },
+          {
+            "path": "/home/wangly/hdd-store/outputs/sirui/imported/wenjie/rqdata-1m/rq1m-full-20261031-r01/stocks/XSHG/009/2026-09-15.parquet",
+            "sha256": "c1f5193f607e173bce5d4d746faee489c73041e14d7ef97ecd8cf3e0ea4db521",
+            "bytes": 78221
+          }
+        ],
+        "full_import": {
+          "root": "/home/wangly/hdd-store/outputs/sirui/imported/wenjie/rqdata-1m/rq1m-full-20261031-r01",
+          "manifest_sha256": "1fdbbf7df987e24e99b07b9eafec37125f2d88bdb9a4aa518232fe56ccc8bc4f",
+          "marker_sha256": "024c77d357143f12365805f09c16ff78b42c1aab664dc9adb56e18bab091d323"
+        },
+        "prior_import": {
+          "root": "/home/wangly/hdd-store/outputs/sirui/imported/wenjie/rqdata-1m/rq1m-szse-signal-20261029-r01",
+          "manifest_sha256": "51bea75412779bda89d2752ceeaae7729a0a20969da188b45845f6939c7da3d2",
+          "marker_sha256": "13b3b3e2fcdd8c14a9b450922ef9865059f2e73b75172766a78fae1b239c6615"
+        },
+        "account_shared_sql_limit": 2,
+        "raw_rows_persisted": 0,
+        "new_rq_downloads": 0
+      }
+    },
+    "guard": {
+      "argv": [
+        "/tmp/wangly-sirui-server-environment/ca84a8498b019bf0/venv/bin/python",
+        "scripts/check_factor_candidates_round12.py",
+        "run",
+        "--root",
+        "/home/wangly/hdd-store/outputs/sirui/factor-candidates/round12/fc-round12-checks-20261103-r01/C-r02",
+        "--hot",
+        "/tmp/wangly-fc-round12-a-hot-01a1a09a/minutes",
+        "--revision",
+        "d40153039fc86c7d4471b79cc2fca16ef7c9762a"
+      ],
+      "business_command_timing": {
+        "active_wall_seconds": 5.656307116150856,
+        "boundary": "before child process creation through command exit; active clock excludes confirmed trading freezes",
+        "command": [
+          "/tmp/wangly-sirui-server-environment/ca84a8498b019bf0/venv/bin/python",
+          "scripts/check_factor_candidates_round12.py",
+          "run",
+          "--root",
+          "/home/wangly/hdd-store/outputs/sirui/factor-candidates/round12/fc-round12-checks-20261103-r01/C-r02",
+          "--hot",
+          "/tmp/wangly-fc-round12-a-hot-01a1a09a/minutes",
+          "--revision",
+          "d40153039fc86c7d4471b79cc2fca16ef7c9762a"
+        ],
+        "end_epoch": 1793701635.107142,
+        "exit_code": 0,
+        "raw_wall_seconds": 5.6562764048576355,
+        "schema_version": "guard-business-command-timing-v1",
+        "start_epoch": 1793701629.4508646
+      },
+      "cleanup_elapsed_seconds": 0.0,
+      "cpu_quota": "400%",
+      "end_ts": "2026-11-03T10:27:15.774383Z",
+      "exit_code": 0,
+      "git_revision": "d40153039fc86c7d4471b79cc2fca16ef7c9762a",
+      "guard_error": null,
+      "hostname": "dataserver-2",
+      "killed_by_guard": false,
+      "lock_name": "heavy_task",
+      "memory_high": null,
+      "memory_max": "100G",
+      "memory_swap_max": "0",
+      "mode": "systemd",
+      "name": "fc-round12-C-r02",
+      "parent_slice": {
+        "events_delta": {
+          "high": 0,
+          "low": 0,
+          "max": 0,
+          "oom": 0,
+          "oom_group_kill": 0,
+          "oom_kill": 0,
+          "sock_throttled": 0
+        },
+        "events_end": {
+          "high": 0,
+          "low": 0,
+          "max": 0,
+          "oom": 0,
+          "oom_group_kill": 0,
+          "oom_kill": 0,
+          "sock_throttled": 0
+        },
+        "events_source": "memory.events.local",
+        "events_start": {
+          "high": 0,
+          "low": 0,
+          "max": 0,
+          "oom": 0,
+          "oom_group_kill": 0,
+          "oom_kill": 0,
+          "sock_throttled": 0
+        },
+        "high": 128849018880,
+        "max": 137438953472,
+        "path": "/sys/fs/cgroup/user.slice/user-1007.slice",
+        "peak_bytes": 15538716672
+      },
+      "peak_source": "memory.peak",
+      "psi_memory": {
+        "end": "some avg10=0.00 avg60=0.00 avg300=0.05 total=56448093311\nfull avg10=0.00 avg60=0.00 avg300=0.05 total=56099097666",
+        "start": "some avg10=0.00 avg60=0.00 avg300=0.05 total=56448086791\nfull avg10=0.00 avg60=0.00 avg300=0.05 total=56099091146"
+      },
+      "resource_evidence": {
+        "average_effective_cores": {
+          "source": "cgroup_v2",
+          "status": "observed"
+        },
+        "cpu_system_seconds": {
+          "source": "cgroup_v2",
+          "status": "observed"
+        },
+        "cpu_throttled_seconds": {
+          "source": "cgroup_v2",
+          "status": "observed"
+        },
+        "cpu_usage_seconds": {
+          "source": "cgroup_v2",
+          "status": "observed"
+        },
+        "cpu_user_seconds": {
+          "source": "cgroup_v2",
+          "status": "observed"
+        },
+        "io_read_bytes": {
+          "source": "procfs_cgroup_processes",
+          "status": "observed"
+        },
+        "io_read_operations": {
+          "source": "procfs_cgroup_processes",
+          "status": "observed"
+        },
+        "io_write_bytes": {
+          "source": "procfs_cgroup_processes",
+          "status": "observed"
+        },
+        "io_write_operations": {
+          "source": "procfs_cgroup_processes",
+          "status": "observed"
+        },
+        "memory_current_end_bytes": {
+          "source": "cgroup_v2",
+          "status": "observed"
+        },
+        "memory_peak_bytes": {
+          "source": "cgroup_v2",
+          "status": "observed"
+        },
+        "swap_peak_bytes": {
+          "source": "cgroup_v2",
+          "status": "observed"
+        },
+        "wall_seconds": {
+          "source": "guard_monotonic_clock",
+          "status": "observed"
+        }
+      },
+      "resource_usage": {
+        "average_effective_cores": 0.46436674416255264,
+        "cpu_system_seconds": 0.456148,
+        "cpu_throttled_seconds": 0.0,
+        "cpu_usage_seconds": 3.140861,
+        "cpu_user_seconds": 2.684713,
+        "io_read_bytes": 8192,
+        "io_read_operations": 53790,
+        "io_write_bytes": 301846,
+        "io_write_operations": 47398,
+        "memory_current_end_bytes": 23072768,
+        "memory_peak_bytes": 485314560,
+        "swap_peak_bytes": 0,
+        "wall_seconds": 6.763750934973359
+      },
+      "scope": {
+        "events_delta": {
+          "high": 0,
+          "low": 0,
+          "max": 0,
+          "oom": 0,
+          "oom_group_kill": 0,
+          "oom_kill": 0,
+          "sock_throttled": 0
+        },
+        "events_end": {
+          "high": 0,
+          "low": 0,
+          "max": 0,
+          "oom": 0,
+          "oom_group_kill": 0,
+          "oom_kill": 0,
+          "sock_throttled": 0
+        },
+        "events_source": "memory.events",
+        "events_start": {
+          "high": 0,
+          "low": 0,
+          "max": 0,
+          "oom": 0,
+          "oom_group_kill": 0,
+          "oom_kill": 0,
+          "sock_throttled": 0
+        }
+      },
+      "scope_cleanup_by_guard": false,
+      "scope_empty_after_cleanup": null,
+      "scope_kill_escalated": false,
+      "scope_memory_peak_bytes": 485314560,
+      "scope_unit": "guard-fc-round12-C-r02-fee8bb83.scope",
+      "sentinel_exit_code": 0,
+      "start_ts": "2026-11-03T10:27:08.405685Z",
+      "termination_reason": null,
+      "trading_window": {
+        "active_wall_seconds": 6.763750934973359,
+        "backup": {
+          "attempts": [],
+          "check_failures": 0,
+          "checkpoints": {
+            "missing_requested": "2026-11-03T08:57:00+08:00",
+            "missing_started": "2026-11-03T08:52:00+08:00",
+            "thaw": "2026-11-03T09:36:00+08:00"
+          },
+          "errors": [],
+          "last_check_error": null,
+          "retry_seconds": 30
+        },
+        "freeze_intervals": [],
+        "frozen_seconds": 0,
+        "helper_event_log": "/tmp/wangly-fc-round12-a-hot-01a1a09a/guard-runtime/trading-events/guard-fc-round12-C-r02-fee8bb83.scope.jsonl",
+        "helper_events": [],
+        "helper_python": "/usr/bin/python3.14",
+        "policy": "freeze",
+        "start_wait_seconds": 0.000153,
+        "test_override": null,
+        "test_pause_grace_seconds": null,
+        "test_skipped_timers": []
+      },
+      "watchdog": {
+        "check_interval_seconds": 30.0,
+        "cpu_progress": {
+          "enabled": true,
+          "last_observed_delta_usec": 0,
+          "marks": 0,
+          "min_delta_usec": 1000000,
+          "usage_baseline_usec": 31961
+        },
+        "enabled": true,
+        "idle_seconds": 1.2888151723891497,
+        "last_progress_source": "guard_log",
+        "last_progress_ts": "2026-11-03T10:27:14.458969Z",
+        "paths": [],
+        "termination_reason": null,
+        "timeout_seconds": 600.0,
+        "trigger_ts": null,
+        "triggered": false
+      }
+    },
+    "failed_run_guard": {
+      "argv": [
+        "/tmp/wangly-sirui-server-environment/ca84a8498b019bf0/venv/bin/python",
+        "scripts/check_factor_candidates_round12.py",
+        "run",
+        "--root",
+        "/home/wangly/hdd-store/outputs/sirui/factor-candidates/round12/fc-round12-checks-20261103-r01/C",
+        "--hot",
+        "/tmp/wangly-fc-round12-a-hot-01a1a09a/minutes",
+        "--revision",
+        "d2dc741e61d787406b0ad385734f643a0a612d59"
+      ],
+      "business_command_timing": {
+        "active_wall_seconds": 15.141576560214162,
+        "boundary": "before child process creation through command exit; active clock excludes confirmed trading freezes",
+        "command": [
+          "/tmp/wangly-sirui-server-environment/ca84a8498b019bf0/venv/bin/python",
+          "scripts/check_factor_candidates_round12.py",
+          "run",
+          "--root",
+          "/home/wangly/hdd-store/outputs/sirui/factor-candidates/round12/fc-round12-checks-20261103-r01/C",
+          "--hot",
+          "/tmp/wangly-fc-round12-a-hot-01a1a09a/minutes",
+          "--revision",
+          "d2dc741e61d787406b0ad385734f643a0a612d59"
+        ],
+        "end_epoch": 1793698696.918857,
+        "exit_code": 1,
+        "raw_wall_seconds": 15.141535308212042,
+        "schema_version": "guard-business-command-timing-v1",
+        "start_epoch": 1793698681.7773206
+      },
+      "cleanup_elapsed_seconds": 0.0,
+      "cpu_quota": "400%",
+      "end_ts": "2026-11-03T09:38:17.965323Z",
+      "exit_code": 1,
+      "git_revision": "d2dc741e61d787406b0ad385734f643a0a612d59",
+      "guard_error": null,
+      "hostname": "dataserver-2",
+      "killed_by_guard": false,
+      "lock_name": "heavy_task",
+      "memory_high": null,
+      "memory_max": "100G",
+      "memory_swap_max": "0",
+      "mode": "systemd",
+      "name": "fc-round12-C",
+      "parent_slice": {
+        "events_delta": {
+          "high": 0,
+          "low": 0,
+          "max": 0,
+          "oom": 0,
+          "oom_group_kill": 0,
+          "oom_kill": 0,
+          "sock_throttled": 0
+        },
+        "events_end": {
+          "high": 0,
+          "low": 0,
+          "max": 0,
+          "oom": 0,
+          "oom_group_kill": 0,
+          "oom_kill": 0,
+          "sock_throttled": 0
+        },
+        "events_source": "memory.events.local",
+        "events_start": {
+          "high": 0,
+          "low": 0,
+          "max": 0,
+          "oom": 0,
+          "oom_group_kill": 0,
+          "oom_kill": 0,
+          "sock_throttled": 0
+        },
+        "high": 128849018880,
+        "max": 137438953472,
+        "path": "/sys/fs/cgroup/user.slice/user-1007.slice",
+        "peak_bytes": 19852697600
+      },
+      "peak_source": "memory.peak",
+      "psi_memory": {
+        "end": "some avg10=0.00 avg60=0.00 avg300=0.00 total=56442774708\nfull avg10=0.00 avg60=0.00 avg300=0.00 total=56093781328",
+        "start": "some avg10=0.00 avg60=0.00 avg300=0.00 total=56442769281\nfull avg10=0.00 avg60=0.00 avg300=0.00 total=56093776066"
+      },
+      "resource_evidence": {
+        "average_effective_cores": {
+          "source": "cgroup_v2",
+          "status": "observed"
+        },
+        "cpu_system_seconds": {
+          "source": "cgroup_v2",
+          "status": "observed"
+        },
+        "cpu_throttled_seconds": {
+          "source": "cgroup_v2",
+          "status": "observed"
+        },
+        "cpu_usage_seconds": {
+          "source": "cgroup_v2",
+          "status": "observed"
+        },
+        "cpu_user_seconds": {
+          "source": "cgroup_v2",
+          "status": "observed"
+        },
+        "io_read_bytes": {
+          "source": "procfs_cgroup_processes",
+          "status": "observed"
+        },
+        "io_read_operations": {
+          "source": "procfs_cgroup_processes",
+          "status": "observed"
+        },
+        "io_write_bytes": {
+          "source": "procfs_cgroup_processes",
+          "status": "observed"
+        },
+        "io_write_operations": {
+          "source": "procfs_cgroup_processes",
+          "status": "observed"
+        },
+        "memory_current_end_bytes": {
+          "source": "cgroup_v2",
+          "status": "observed"
+        },
+        "memory_peak_bytes": {
+          "source": "cgroup_v2",
+          "status": "observed"
+        },
+        "swap_peak_bytes": {
+          "source": "cgroup_v2",
+          "status": "observed"
+        },
+        "wall_seconds": {
+          "source": "guard_monotonic_clock",
+          "status": "observed"
+        }
+      },
+      "resource_usage": {
+        "average_effective_cores": 0.1929089341685523,
+        "cpu_system_seconds": 0.478963,
+        "cpu_throttled_seconds": 0.0,
+        "cpu_usage_seconds": 3.09966,
+        "cpu_user_seconds": 2.620697,
+        "io_read_bytes": 53248,
+        "io_read_operations": 53916,
+        "io_write_bytes": 0,
+        "io_write_operations": 46593,
+        "memory_current_end_bytes": 19079168,
+        "memory_peak_bytes": 476274688,
+        "swap_peak_bytes": 0,
+        "wall_seconds": 16.06799609027803
+      },
+      "scope": {
+        "events_delta": {
+          "high": 0,
+          "low": 0,
+          "max": 0,
+          "oom": 0,
+          "oom_group_kill": 0,
+          "oom_kill": 0,
+          "sock_throttled": 0
+        },
+        "events_end": {
+          "high": 0,
+          "low": 0,
+          "max": 0,
+          "oom": 0,
+          "oom_group_kill": 0,
+          "oom_kill": 0,
+          "sock_throttled": 0
+        },
+        "events_source": "memory.events",
+        "events_start": {
+          "high": 0,
+          "low": 0,
+          "max": 0,
+          "oom": 0,
+          "oom_group_kill": 0,
+          "oom_kill": 0,
+          "sock_throttled": 0
+        }
+      },
+      "scope_cleanup_by_guard": false,
+      "scope_empty_after_cleanup": null,
+      "scope_kill_escalated": false,
+      "scope_memory_peak_bytes": 476274688,
+      "scope_unit": "guard-fc-round12-C-e94a613b.scope",
+      "sentinel_exit_code": 1,
+      "start_ts": "2026-11-03T09:38:00.876286Z",
+      "termination_reason": "command_nonzero_exit",
+      "trading_window": {
+        "active_wall_seconds": 16.06799609027803,
+        "backup": {
+          "attempts": [],
+          "check_failures": 0,
+          "checkpoints": {
+            "missing_requested": "2026-11-03T08:57:00+08:00",
+            "missing_started": "2026-11-03T08:52:00+08:00",
+            "thaw": "2026-11-03T09:36:00+08:00"
+          },
+          "errors": [],
+          "last_check_error": null,
+          "retry_seconds": 30
+        },
+        "freeze_intervals": [],
+        "frozen_seconds": 0,
+        "helper_event_log": "/tmp/wangly-fc-round12-a-hot-01a1a09a/guard-runtime/trading-events/guard-fc-round12-C-e94a613b.scope.jsonl",
+        "helper_events": [],
+        "helper_python": "/usr/bin/python3.14",
+        "policy": "freeze",
+        "start_wait_seconds": 0.000127,
+        "test_override": null,
+        "test_pause_grace_seconds": null,
+        "test_skipped_timers": []
+      },
+      "watchdog": {
+        "check_interval_seconds": 30.0,
+        "cpu_progress": {
+          "enabled": true,
+          "last_observed_delta_usec": 0,
+          "marks": 0,
+          "min_delta_usec": 1000000,
+          "usage_baseline_usec": 32235
+        },
+        "enabled": true,
+        "idle_seconds": 1.2639996726065874,
+        "last_progress_source": "guard_log",
+        "last_progress_ts": "2026-11-03T09:38:16.679796Z",
+        "paths": [],
+        "termination_reason": null,
+        "timeout_seconds": 600.0,
+        "trigger_ts": null,
+        "triggered": false
+      }
+    },
+    "clock": {
+      "at": "2026-11-03T09:59:12.073711+00:00",
+      "local_start_epoch": 1793699951.2068298,
+      "local_end_epoch": 1793699952.073697,
+      "server_epoch": 1793700029.7734675,
+      "server_minus_local_seconds": 78.13320398330688,
+      "uncertainty_seconds": 0.4334336519241333
+    },
+    "corrected_start_beijing": "2026-11-03T18:25:52.091257+08:00",
+    "corrected_end_beijing": "2026-11-03T18:25:56.325684+08:00",
+    "decisive": {
+      "09:31": {
+        "total": 20,
+        "passed": 20
+      },
+      "09:32": {
+        "total": 20,
+        "passed": 20
+      },
+      "09:33": {
+        "total": 20,
+        "passed": 20
+      },
+      "09:34": {
+        "total": 20,
+        "passed": 20
+      },
+      "09:35": {
+        "total": 20,
+        "passed": 20
+      },
+      "14:58": {
+        "total": 20,
+        "passed": 20
+      },
+      "14:59": {
+        "total": 20,
+        "passed": 20
+      },
+      "14:56": {
+        "total": 4,
+        "passed": 4
+      },
+      "14:57": {
+        "total": 4,
+        "passed": 4
+      }
+    },
+    "all_day_diagnostic": {
+      "passed": 4780,
+      "total": 4800,
+      "failures_by_boundary": {
+        "15:00": 20
+      }
+    },
+    "price_checks": {
+      "total": 8,
+      "passed": 8,
+      "fallback_1457": 3
+    },
+    "handling": "All 30 registered variants remain eligible under C step 4; PREV-CLOSE 3 and CLOSE-CONCENTRATION-06 use the approved main definition",
+    "queries": {
+      "successful_receipt": 20,
+      "serialization_failure_run": 20,
+      "total": 40,
+      "new_rq_downloads": 0,
+      "raw_rows_persisted": 0
+    },
+    "serialization_failure": {
+      "reason": "NumPy boolean not JSON serializable",
+      "code_commit": "d40153039fc86c7d4471b79cc2fca16ef7c9762a",
+      "same_samples_repeated": true
+    },
+    "transfer": [
+      {
+        "name": "C-r02-result.json",
+        "path": "/home/wangly/hdd-store/outputs/sirui/factor-candidates/round12/fc-round12-checks-20261103-r01/C-r02/result.json",
+        "sha256": "a0afc7ca7ac146bd94bce809fd11f201379bf10325efad0834445a7f2daa3a62",
+        "bytes": 150923
+      },
+      {
+        "name": "C-r02-guard.json",
+        "path": "/home/wangly/hdd-store/outputs/sirui/algobench/reports/guard/fc-round12-C-r02_20261103T102708Z_00b839ab3a1e4d32a73d6c1bb26acfa0.json",
+        "sha256": "c147b72d9b66d838a16a8137f396751e33672af16994c1cde0e71a451f5323c5",
+        "bytes": 6637
+      },
+      {
+        "name": "C-r01-guard.json",
+        "path": "/home/wangly/hdd-store/outputs/sirui/algobench/reports/guard/fc-round12-C_20261103T093800Z_91ab6a74f7ba4070baf3998aab9c5b19.json",
+        "sha256": "21655ce74512aaafd28ef2f676e28a7bb0f7b20c9a729bf538e72881c5f7847a",
+        "bytes": 6630
+      }
+    ],
+    "capacity_note": "C reuses the legacy small-job resource admission; its generic scale text refers to the existing 1c pool, not the 20 authorized C samples. Actual sample count and query telemetry define this C run."
+  },
+  "scope_confirmation": {
+    "formal_days": 683,
+    "formal_rows": 3517578,
+    "warmup_days_excluded": 81,
+    "warmup_rows_excluded": 410924,
+    "decision": "用户2026-11-03确认正式683日、3,517,578行；沿用已签收池规则"
   }
 }
