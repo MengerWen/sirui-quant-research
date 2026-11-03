@@ -81,6 +81,9 @@ def test_descriptor_execution_compatibility_uses_actual_git_sources(tmp_path,mon
     transport=tmp_path/'lv2_snapshot_workspace/src/snapshot/bounded_page_io.py'
     transport.write_text('value=2\n');transport_changed=commit()
     assert inspector.descriptor_execution_compatible(source,transport_changed)
+    training=tmp_path/'因子/algobench/src/algobench/ml/cohort_scheduler.py'
+    training.parent.mkdir();training.write_text('value=1\n');training_added=commit()
+    assert inspector.descriptor_execution_compatible(source,training_added)
     path.write_text('def calculate():return 2\ndef checked_descriptor():return 2\n');changed=commit()
     assert not inspector.descriptor_execution_compatible(source,changed)
 

@@ -191,7 +191,18 @@ def _descriptor_execution_compatible(source_revision,target_revision):
             source_revision,target_revision,'--','因子/algobench/src','lv2_snapshot_workspace/src',
             'PLAN/factor_preregister_intraday_open5m_raw_bank_v7.yaml'],cwd=production.ROOT,text=True,encoding='utf-8').splitlines()
         # 取数分片不改变评分；生产仍逐股核对描述符中原始输入的完整SHA。
-        if set(changed)!={'lv2_snapshot_workspace/src/snapshot/bounded_page_io.py'}:return False
+        unused_training='因子/algobench/src/algobench/ml/cohort_scheduler.py'
+        if not set(changed)<={'lv2_snapshot_workspace/src/snapshot/bounded_page_io.py',unused_training}:return False
+        if unused_training in changed:
+            added=subprocess.check_output(['git','-c','core.quotepath=false','diff','--name-only','--diff-filter=A',
+                source_revision,target_revision,'--',unused_training],cwd=production.ROOT,text=True,encoding='utf-8').splitlines()
+            if added!=[unused_training]:return False
+            # 新增训练调度模块不在评分依赖中；其导入方若变化，仍会被源码比较拒绝。
+            check=subprocess.run(['git','grep','-I','-l','-F','cohort_scheduler',target_revision,'--',
+                '因子/algobench/src','lv2_snapshot_workspace/src','因子/lowlat/src',
+                'scripts/run_sse_public340_factor_production.py',':(exclude)'+unused_training],
+                cwd=production.ROOT,capture_output=True)
+            if check.returncode!=1:return False
     paths=['因子/lowlat/src',
         '因子/algobench/configs/sse_quote_tick_rules_v1.yaml']
     if subprocess.check_output(['git','diff','--name-only',source_revision,target_revision,'--',*paths],
