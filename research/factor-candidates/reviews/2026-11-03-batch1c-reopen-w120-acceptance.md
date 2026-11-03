@@ -42,4 +42,4 @@
 
 唯一签收结果根：`/home/wangly/hdd-store/outputs/sirui/factor-candidates/batch1c/fc-batch1c-reopen-w120-20261103-r02/`。8个年/市场Parquet合计2,115,764字节，连同manifest、acceptance、guard等当次3,107,870字节；失败r01为2,126,904字节，两轮都低于预算。Parquet逐值回读、所有数值及manifest/acceptance原生完整SHA均通过。
 
-签收输入仍为`fc-round8-suspensions-20261102-r01`的wangly副本，21片布尔覆盖无缺失、导入合同已复核；没有新下载或Doris查询。原r02值和池只读。结果、修订合同和运行证据供审核及离线后续读取，2026-11-04复查；临时检出在最后消费者结束后按引用检查清理。
+签收输入仍为`fc-round8-suspensions-20261102-r01`的wangly副本，21片布尔覆盖无缺失、导入合同已复核；没有新下载或Doris查询。原r02值和池只读。结果、修订合同和运行证据供审核及离线后续读取，2026-11-04复查；临时检出因同账户存活系统进程的cwd/fd/maps不可读而保留，2026-11-04复查；详见第10轮核对报告E节。

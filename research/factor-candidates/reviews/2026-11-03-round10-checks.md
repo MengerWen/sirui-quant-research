@@ -32,12 +32,24 @@ B/C共同数据核对在wangly执行，SHA1118acae24f2c994e1a6110ad79916c594d427
 
 没有核实为一天滞后，按停止条件不重算。24例的T至T+5 is_st均为0，比例为5%、随后5日均10%；反向514例中，下一日变0为0、仍1为488、不可用26。开始/撤销修正均0。完整144行前向轨迹、514行反向清单和字段分类见[RULESET-03状态报告](2026-11-03-batch1c-ruleset03-acceptance.md)及其JSON；不把这些候选当作已确认撤销日。
 
-## E：第9轮遗留检出
+## E：临时检出保留与引用限制
 
-已于2026-11-03 08:12:42北京时间确认移除`/tmp/wangly-fc-round9-01a19d0e`，使用所属仓库的普通`git worktree remove`，未加force。HEAD为69248baf06cf9a3d1a085624cb829d886f1b760b，工作区干净，无GitHub main之外的独有提交。3份ignored guard正文先与持久控制目录逐字节SHA核对；另一个ignored文件是无运行引用的零字节任务锁。
+最终保留下列3个目标。可读进程未发现cwd、argv、fd或maps引用；但仍有同账户存活进程无法读取cwd、fd、maps，按PLAN E.3及storage-lifecycle.md“仍存活的不可读进程阻止删除”保留，不计净释放。复查日期2026-11-04；不结束系统或登录进程，不修改权限，不强删。
 
-移除11,877个文件，逻辑778,279,457字节，目标文件原分配806,031,360字节，位于tmpfs；目录及worktree登记均已确认不存在。S3原结果和guard保留源未删除、未复制新归档，保留SHA再次一致。全局tmpfs可用量受并发任务影响，不据全局差值宣称本任务净释放。
+|目标|HEAD|文件数|逻辑字节|原分配字节|
+|---|---|---:|---:|---:|
+|`/tmp/wangly-fc-round9-01a19d0e`|69248baf06cf9a3d1a085624cb829d886f1b760b|11877|778279457|806031360|
+|`/tmp/wangly-fc-round10-01a19d0e`|2d737d681cd16a89e718c18a88296eaa89d7fd3e|11922|779779866|807657472|
+|`/tmp/wangly-fc-round10-runtime-01a19d0e`|空锁及目录|1|0|0|
 
-引用扫描复用cleanup_calibration_storage.no_references既有合同，没有添加忽略规则。PID531847为UID1007的systemd --user（PPid1、init.scope），531849为同账户sd-pam，另一个同账户sshd-session为本次登录进程；maps不可读是宿主机nondumpable权限限制。其cmd/status/cgroup经既有精确角色分支核对，其他可读进程的cwd、argv、fd和maps无本目录引用。PID、UID、cmd、完整status/cgroup和不可读原因保存在JSON。
+两个检出均为已发布main可达的detached HEAD，无工作区改动、独有提交或符号链接。原轮3份ignored guard已在持久目录保存且完整SHA一致；运行目录只有零字节锁。
 
-本轮第10轮检出仍是排队/运行REOPEN的必要来源，最后消费者结束后再检查和处理，不把它算作已清理；它的预算及复查日期见复用记录。
+|PID|UID|角色|读不到的引用|
+|---|---:|---|---|
+|531847|1007|systemd --user，PPid1，init.scope|cwd、fd、maps，PermissionError|
+|531849|1007|sd-pam，init.scope|cwd、fd、maps，PermissionError|
+|3383222|1007|sshd-session: wangly@notty|cwd、fd、maps，PermissionError|
+
+现有cleanup_calibration_storage.no_references的系统角色例外不足以满足本任务保留要求，最终检查不豁免上述PID。操作审计保留两次普通worktree移除收据，以及按原发布SHA恢复、回填原字节guard后的最终留存收据；目录、工作树身份和原文件计数已复核，最终净释放为0。持久结果和既有RUN_ID未删除、未覆盖。最终凭证为核对输出根下`cleanup-retained-final.json`，其SHA及完整PID/status/cgroup见[JSON](2026-11-03-round10-checks.json)的E_final；先前complete收据只表示当时的删除操作。
+
+本地3个pytest basetemp均为0文件、1个空子目录。运行测试的进程已退出，可读当前用户进程无引用；24个用户进程的cwd/open_files检查返回AccessDenied，目录保留，复查2026-11-04。官方原文、定义原文、测试日志和原始签收收据是本轮审核唯一字节来源，保留在任务目录，预算64MiB/3000文件，不进入Git；本轮没有额外归档包。完整本地产物清单见JSON，最终整合报告给出实际计数和字节。

@@ -438,5 +438,331 @@
       "new_round10_checkout": "retained for queued REOPEN job; remove after final consumer",
       "review_date": "2026-11-04"
     }
+  },
+  "E_current_checkout_history": {
+    "prepared": {
+      "at": "2026-11-03T08:25:37.874759+08:00",
+      "targets": [
+        {
+          "path": "/tmp/wangly-fc-round10-01a19d0e",
+          "files": 11922,
+          "logical_bytes": 779779866,
+          "allocated_bytes": 807657472,
+          "runtime_files": [],
+          "symlinks": []
+        },
+        {
+          "path": "/tmp/wangly-fc-round10-runtime-01a19d0e",
+          "files": 1,
+          "logical_bytes": 0,
+          "allocated_bytes": 0,
+          "runtime_files": [
+            {
+              "path": "/tmp/wangly-fc-round10-runtime-01a19d0e/scratch/locks/fc-round10.lock",
+              "bytes": 0,
+              "mtime_ns": 1793663853671094884,
+              "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+            }
+          ],
+          "symlinks": []
+        }
+      ],
+      "head": "2d737d681cd16a89e718c18a88296eaa89d7fd3e",
+      "status": "",
+      "ignored": "",
+      "unique_commits": "",
+      "reference_check": "passed",
+      "verified_system_processes": [
+        {
+          "pid": "531847",
+          "uid": 1007,
+          "cmd": "/usr/lib/systemd/systemd --user --deserialize=11 ",
+          "status": "Name:\tsystemd\nUmask:\t0002\nState:\tS (sleeping)\nTgid:\t531847\nNgid:\t0\nPid:\t531847\nPPid:\t1\nTracerPid:\t0\nUid:\t1007\t1007\t1007\t1007\nGid:\t1008\t1008\t1008\t1008\nFDSize:\t512\nGroups:\t1008 \nNStgid:\t531847\nNSpid:\t531847\nNSpgid:\t531847\nNSsid:\t531847\nKthread:\t0\nVmPeak:\t   24156 kB\nVmSize:\t   24120 kB\nVmLck:\t       0 kB\nVmPin:\t       0 kB\nVmHWM:\t   12588 kB\nVmRSS:\t   11920 kB\nRssAnon:\t    3816 kB\nRssFile:\t    8104 kB\nRssShmem:\t       0 kB\nVmData:\t    3480 kB\nVmStk:\t     132 kB\nVmExe:\t      64 kB\nVmLib:\t   12484 kB\nVmPTE:\t      92 kB\nVmSwap:\t       0 kB\nHugetlbPages:\t       0 kB\nCoreDumping:\t0\nTHP_enabled:\t1\nuntag_mask:\t0xffffffffffffffff\nThreads:\t1\nSigQ:\t0/2841781\nSigPnd:\t0000000000000000\nShdPnd:\t0000000000000000\nSigBlk:\t7fefc1fe28014a03\nSigIgn:\t0000000000001000\nSigCgt:\t0000000000000000\nCapInh:\t0000000800000000\nCapPrm:\t0000000800000000\nCapEff:\t0000000800000000\nCapBnd:\t000001ffffffffff\nCapAmb:\t0000000000000000\nNoNewPrivs:\t0\nSeccomp:\t0\nSeccomp_filters:\t0\nSpeculation_Store_Bypass:\tthread vulnerable\nSpeculationIndirectBranch:\tconditional enabled\nCpus_allowed:\tffffffff,ffffffff,ffffffff,ffffffff\nCpus_allowed_list:\t0-127\nMems_allowed:\t00000000,00000000,00000000,00000000,00000000,00000000,00000000,00000000,00000000,00000000,00000000,00000000,00000000,00000000,00000000,00000000,00000000,00000000,00000000,00000000,00000000,00000000,00000000,00000000,00000000,00000000,00000000,00000000,00000000,00000000,00000000,00000003\nMems_allowed_list:\t0-1\nvoluntary_ctxt_switches:\t102564\nnonvoluntary_ctxt_switches:\t850\nx86_Thread_features:\t\nx86_Thread_features_locked:\t\n",
+          "cgroup": "0::/user.slice/user-1007.slice/user@1007.service/init.scope\n",
+          "reason": "maps PermissionError; independently checked exact manager/PAM/SSH roles by existing no_references"
+        },
+        {
+          "pid": "531849",
+          "uid": 1007,
+          "cmd": "(sd-pam) ",
+          "status": "Name:\t(sd-pam)\nUmask:\t0002\nState:\tS (sleeping)\nTgid:\t531849\nNgid:\t0\nPid:\t531849\nPPid:\t531847\nTracerPid:\t0\nUid:\t1007\t1007\t1007\t1007\nGid:\t1008\t1008\t1008\t1008\nFDSize:\t128\nGroups:\t \nNStgid:\t531849\nNSpid:\t531849\nNSpgid:\t531847\nNSsid:\t531847\nKthread:\t0\nVmPeak:\t   23016 kB\nVmSize:\t   23016 kB\nVmLck:\t       0 kB\nVmPin:\t       0 kB\nVmHWM:\t    3328 kB\nVmRSS:\t    2548 kB\nRssAnon:\t    2016 kB\nRssFile:\t     532 kB\nRssShmem:\t       0 kB\nVmData:\t     732 kB\nVmStk:\t     280 kB\nVmExe:\t      84 kB\nVmLib:\t   13384 kB\nVmPTE:\t      80 kB\nVmSwap:\t       0 kB\nHugetlbPages:\t       0 kB\nCoreDumping:\t0\nTHP_enabled:\t1\nuntag_mask:\t0xffffffffffffffff\nThreads:\t1\nSigQ:\t0/2841781\nSigPnd:\t0000000000000000\nShdPnd:\t0000000000000000\nSigBlk:\t0000000000000000\nSigIgn:\t0000000000001000\nSigCgt:\t0000000000000000\nCapInh:\t0000000800000000\nCapPrm:\t0000000000000000\nCapEff:\t0000000000000000\nCapBnd:\t000001ffffffffff\nCapAmb:\t0000000000000000\nNoNewPrivs:\t0\nSeccomp:\t0\nSeccomp_filters:\t0\nSpeculation_Store_Bypass:\tthread vulnerable\nSpeculationIndirectBranch:\tconditional enabled\nCpus_allowed:\tffffffff,ffffffff,ffffffff,ffffffff\nCpus_allowed_list:\t0-127\nMems_allowed:\t00000000,00000000,00000000,00000000,00000000,00000000,00000000,00000000,00000000,00000000,00000000,00000000,00000000,00000000,00000000,00000000,00000000,00000000,00000000,00000000,00000000,00000000,00000000,00000000,00000000,00000000,00000000,00000000,00000000,00000000,00000000,00000003\nMems_allowed_list:\t0-1\nvoluntary_ctxt_switches:\t1\nnonvoluntary_ctxt_switches:\t0\nx86_Thread_features:\t\nx86_Thread_features_locked:\t\n",
+          "cgroup": "0::/user.slice/user-1007.slice/user@1007.service/init.scope\n",
+          "reason": "maps PermissionError; independently checked exact manager/PAM/SSH roles by existing no_references"
+        },
+        {
+          "pid": "3383222",
+          "uid": 1007,
+          "cmd": "sshd-session: wangly@notty               ",
+          "status": "Name:\tsshd-session\nUmask:\t0002\nState:\tS (sleeping)\nTgid:\t3383222\nNgid:\t0\nPid:\t3383222\nPPid:\t3383171\nTracerPid:\t0\nUid:\t1007\t1007\t1007\t1007\nGid:\t1008\t1008\t1008\t1008\nFDSize:\t64\nGroups:\t1008 \nNStgid:\t3383222\nNSpid:\t3383222\nNSpgid:\t3383171\nNSsid:\t3383171\nKthread:\t0\nVmPeak:\t   18688 kB\nVmSize:\t   18688 kB\nVmLck:\t       0 kB\nVmPin:\t       0 kB\nVmHWM:\t    7844 kB\nVmRSS:\t    7844 kB\nRssAnon:\t    2428 kB\nRssFile:\t    5416 kB\nRssShmem:\t       0 kB\nVmData:\t    1488 kB\nVmStk:\t     276 kB\nVmExe:\t     568 kB\nVmLib:\t   10176 kB\nVmPTE:\t      88 kB\nVmSwap:\t       0 kB\nHugetlbPages:\t       0 kB\nCoreDumping:\t0\nTHP_enabled:\t1\nuntag_mask:\t0xffffffffffffffff\nThreads:\t1\nSigQ:\t0/2841781\nSigPnd:\t0000000000000000\nShdPnd:\t0000000000000000\nSigBlk:\t0000000000000000\nSigIgn:\t0000000000001000\nSigCgt:\t0000000000010000\nCapInh:\t0000000000000000\nCapPrm:\t0000000000000000\nCapEff:\t0000000000000000\nCapBnd:\t000001ffffffffff\nCapAmb:\t0000000000000000\nNoNewPrivs:\t0\nSeccomp:\t0\nSeccomp_filters:\t0\nSpeculation_Store_Bypass:\tthread vulnerable\nSpeculationIndirectBranch:\tconditional enabled\nCpus_allowed:\tffffffff,ffffffff,ffffffff,ffffffff\nCpus_allowed_list:\t0-127\nMems_allowed:\t00000000,00000000,00000000,00000000,00000000,00000000,00000000,00000000,00000000,00000000,00000000,00000000,00000000,00000000,00000000,00000000,00000000,00000000,00000000,00000000,00000000,00000000,00000000,00000000,00000000,00000000,00000000,00000000,00000000,00000000,00000000,00000003\nMems_allowed_list:\t0-1\nvoluntary_ctxt_switches:\t74\nnonvoluntary_ctxt_switches:\t0\nx86_Thread_features:\t\nx86_Thread_features_locked:\t\n",
+          "cgroup": "0::/user.slice/user-1007.slice/session-61817.scope\n",
+          "reason": "maps PermissionError; independently checked exact manager/PAM/SSH roles by existing no_references"
+        }
+      ],
+      "persistent_proofs": [
+        {
+          "path": "/home/wangly/hdd-store/outputs/sirui/factor-candidates/round10/fc-round10-checks-20261103-r01/control/algobench/reports/guard/fc-round10-scan-01a19d0e_20261102T235733Z_8be73803997f4722aaf186278924c769.json",
+          "sha256": "908bd8ebfa106a0e268257794d96effa4b0d43cb445bc22685de08653b6f5e8c"
+        },
+        {
+          "path": "/home/wangly/hdd-store/outputs/sirui/factor-candidates/batch1c/fc-batch1c-reopen-w120-20261103-r01/control/algobench/reports/guard/fc-round10-reopen-01a19d0e_20261103T001323Z_ed01a1cd435a439caa55b9f217e38f7d.json",
+          "sha256": "f623fa9aa84c9a538d414a69b5c440fc4c419ce619182de2a03563eca127aad2"
+        },
+        {
+          "path": "/home/wangly/hdd-store/outputs/sirui/factor-candidates/batch1c/fc-batch1c-reopen-w120-20261103-r02/control/algobench/reports/guard/fc-round10-reopen2-01a19d0e_20261103T001724Z_88da8692778949e2be7a74e25ebed71a.json",
+          "sha256": "a4ac57b6dc51119deaff05cf908b0bc89dc93704ab3edd16867474a7711529b2"
+        },
+        {
+          "path": "/home/wangly/hdd-store/outputs/sirui/factor-candidates/batch1c/fc-batch1c-reopen-w120-20261103-r02/acceptance.json",
+          "sha256": "3cf92a7f90315ebb596813a6e232c6a66d962911feb936926f0cf21043328c59"
+        }
+      ],
+      "source_of_truth": "published Git main; signed persistent RUN_ID values and native receipts; no unique checkout results"
+    },
+    "prepared_sha256": "9b72a0ca5c406cea597498fe869520b2fc97c9ad6e63b46139e8b14c686db973",
+    "complete": {
+      "at": "2026-11-03T08:26:20.996467+08:00",
+      "absent_paths": [
+        "/tmp/wangly-fc-round10-01a19d0e",
+        "/tmp/wangly-fc-round10-runtime-01a19d0e"
+      ],
+      "registry_absent": true,
+      "retained_proofs_unchanged": true,
+      "removed_files": 11923,
+      "removed_logical_bytes": 779779866,
+      "removed_allocated_bytes": 807657472,
+      "archive_new_bytes": 0,
+      "force": false
+    },
+    "complete_sha256": "77289322fa0c0076c11cebb5388be225eb91cf64526af0a5996ea80ae1cd011f",
+    "roots": [
+      {
+        "root": "/home/wangly/hdd-store/outputs/sirui/factor-candidates/round10/fc-round10-checks-20261103-r01",
+        "files": 9,
+        "bytes": 224921
+      },
+      {
+        "root": "/home/wangly/hdd-store/outputs/sirui/factor-candidates/batch1c/fc-batch1c-reopen-w120-20261103-r01",
+        "files": 12,
+        "bytes": 2126904
+      },
+      {
+        "root": "/home/wangly/hdd-store/outputs/sirui/factor-candidates/batch1c/fc-batch1c-reopen-w120-20261103-r02",
+        "files": 14,
+        "bytes": 3107870
+      }
+    ],
+    "canonical_head": "28d1ed8da70c48a8cd345f5bc1264e90a2682382",
+    "canonical_branch": "main"
+  },
+  "E_final": {
+    "final": {
+      "at": "2026-11-03T08:29:09.874097+08:00",
+      "status": "retained_unreadable_process_references",
+      "targets": [
+        {
+          "path": "/tmp/wangly-fc-round9-01a19d0e",
+          "files": 11877,
+          "logical_bytes": 778279457,
+          "allocated_bytes": 806031360,
+          "head": "69248baf06cf9a3d1a085624cb829d886f1b760b",
+          "status": "",
+          "unique_commits": ""
+        },
+        {
+          "path": "/tmp/wangly-fc-round10-01a19d0e",
+          "files": 11922,
+          "logical_bytes": 779779866,
+          "allocated_bytes": 807657472,
+          "head": "2d737d681cd16a89e718c18a88296eaa89d7fd3e",
+          "status": "",
+          "unique_commits": ""
+        },
+        {
+          "path": "/tmp/wangly-fc-round10-runtime-01a19d0e",
+          "files": 1,
+          "logical_bytes": 0,
+          "allocated_bytes": 0
+        }
+      ],
+      "matched_readable_processes": [],
+      "unreadable_processes": [
+        {
+          "pid": 531847,
+          "uid": 1007,
+          "cmd": "/usr/lib/systemd/systemd --user --deserialize=11 ",
+          "errors": {
+            "cwd": "[Errno 13] Permission denied: '/proc/531847/cwd'",
+            "fd": "[Errno 13] Permission denied: '/proc/531847/fd/0'",
+            "maps": "[Errno 13] Permission denied: '/proc/531847/maps'"
+          },
+          "status": "Name:\tsystemd\nUmask:\t0002\nState:\tS (sleeping)\nTgid:\t531847\nNgid:\t0\nPid:\t531847\nPPid:\t1\nTracerPid:\t0\nUid:\t1007\t1007\t1007\t1007\nGid:\t1008\t1008\t1008\t1008\nFDSize:\t512\nGroups:\t1008 \nNStgid:\t531847\nNSpid:\t531847\nNSpgid:\t531847\nNSsid:\t531847\nKthread:\t0\nVmPeak:\t   24156 kB\nVmSize:\t   24120 kB\nVmLck:\t       0 kB\nVmPin:\t       0 kB\nVmHWM:\t   12588 kB\nVmRSS:\t   11920 kB\nRssAnon:\t    3816 kB\nRssFile:\t    8104 kB\nRssShmem:\t       0 kB\nVmData:\t    3480 kB\nVmStk:\t     132 kB\nVmExe:\t      64 kB\nVmLib:\t   12484 kB\nVmPTE:\t      92 kB\nVmSwap:\t       0 kB\nHugetlbPages:\t       0 kB\nCoreDumping:\t0\nTHP_enabled:\t1\nuntag_mask:\t0xffffffffffffffff\nThreads:\t1\nSigQ:\t0/2841781\nSigPnd:\t0000000000000000\nShdPnd:\t0000000000000000\nSigBlk:\t7fefc1fe28014a03\nSigIgn:\t0000000000001000\nSigCgt:\t0000000000000000\nCapInh:\t0000000800000000\nCapPrm:\t0000000800000000\nCapEff:\t0000000800000000\nCapBnd:\t000001ffffffffff\nCapAmb:\t0000000000000000\nNoNewPrivs:\t0\nSeccomp:\t0\nSeccomp_filters:\t0\nSpeculation_Store_Bypass:\tthread vulnerable\nSpeculationIndirectBranch:\tconditional enabled\nCpus_allowed:\tffffffff,ffffffff,ffffffff,ffffffff\nCpus_allowed_list:\t0-127\nMems_allowed:\t00000000,00000000,00000000,00000000,00000000,00000000,00000000,00000000,00000000,00000000,00000000,00000000,00000000,00000000,00000000,00000000,00000000,00000000,00000000,00000000,00000000,00000000,00000000,00000000,00000000,00000000,00000000,00000000,00000000,00000000,00000000,00000003\nMems_allowed_list:\t0-1\nvoluntary_ctxt_switches:\t102585\nnonvoluntary_ctxt_switches:\t850\nx86_Thread_features:\t\nx86_Thread_features_locked:\t\n",
+          "cgroup": "0::/user.slice/user-1007.slice/user@1007.service/init.scope\n"
+        },
+        {
+          "pid": 531849,
+          "uid": 1007,
+          "cmd": "(sd-pam) ",
+          "errors": {
+            "cwd": "[Errno 13] Permission denied: '/proc/531849/cwd'",
+            "fd": "[Errno 13] Permission denied: '/proc/531849/fd'",
+            "maps": "[Errno 13] Permission denied: '/proc/531849/maps'"
+          },
+          "status": "Name:\t(sd-pam)\nUmask:\t0002\nState:\tS (sleeping)\nTgid:\t531849\nNgid:\t0\nPid:\t531849\nPPid:\t531847\nTracerPid:\t0\nUid:\t1007\t1007\t1007\t1007\nGid:\t1008\t1008\t1008\t1008\nFDSize:\t128\nGroups:\t \nNStgid:\t531849\nNSpid:\t531849\nNSpgid:\t531847\nNSsid:\t531847\nKthread:\t0\nVmPeak:\t   23016 kB\nVmSize:\t   23016 kB\nVmLck:\t       0 kB\nVmPin:\t       0 kB\nVmHWM:\t    3328 kB\nVmRSS:\t    2548 kB\nRssAnon:\t    2016 kB\nRssFile:\t     532 kB\nRssShmem:\t       0 kB\nVmData:\t     732 kB\nVmStk:\t     280 kB\nVmExe:\t      84 kB\nVmLib:\t   13384 kB\nVmPTE:\t      80 kB\nVmSwap:\t       0 kB\nHugetlbPages:\t       0 kB\nCoreDumping:\t0\nTHP_enabled:\t1\nuntag_mask:\t0xffffffffffffffff\nThreads:\t1\nSigQ:\t0/2841781\nSigPnd:\t0000000000000000\nShdPnd:\t0000000000000000\nSigBlk:\t0000000000000000\nSigIgn:\t0000000000001000\nSigCgt:\t0000000000000000\nCapInh:\t0000000800000000\nCapPrm:\t0000000000000000\nCapEff:\t0000000000000000\nCapBnd:\t000001ffffffffff\nCapAmb:\t0000000000000000\nNoNewPrivs:\t0\nSeccomp:\t0\nSeccomp_filters:\t0\nSpeculation_Store_Bypass:\tthread vulnerable\nSpeculationIndirectBranch:\tconditional enabled\nCpus_allowed:\tffffffff,ffffffff,ffffffff,ffffffff\nCpus_allowed_list:\t0-127\nMems_allowed:\t00000000,00000000,00000000,00000000,00000000,00000000,00000000,00000000,00000000,00000000,00000000,00000000,00000000,00000000,00000000,00000000,00000000,00000000,00000000,00000000,00000000,00000000,00000000,00000000,00000000,00000000,00000000,00000000,00000000,00000000,00000000,00000003\nMems_allowed_list:\t0-1\nvoluntary_ctxt_switches:\t1\nnonvoluntary_ctxt_switches:\t0\nx86_Thread_features:\t\nx86_Thread_features_locked:\t\n",
+          "cgroup": "0::/user.slice/user-1007.slice/user@1007.service/init.scope\n"
+        },
+        {
+          "pid": 3383222,
+          "uid": 1007,
+          "cmd": "sshd-session: wangly@notty               ",
+          "errors": {
+            "cwd": "[Errno 13] Permission denied: '/proc/3383222/cwd'",
+            "fd": "[Errno 13] Permission denied: '/proc/3383222/fd'",
+            "maps": "[Errno 13] Permission denied: '/proc/3383222/maps'"
+          },
+          "status": "Name:\tsshd-session\nUmask:\t0002\nState:\tS (sleeping)\nTgid:\t3383222\nNgid:\t0\nPid:\t3383222\nPPid:\t3383171\nTracerPid:\t0\nUid:\t1007\t1007\t1007\t1007\nGid:\t1008\t1008\t1008\t1008\nFDSize:\t64\nGroups:\t1008 \nNStgid:\t3383222\nNSpid:\t3383222\nNSpgid:\t3383171\nNSsid:\t3383171\nKthread:\t0\nVmPeak:\t   18688 kB\nVmSize:\t   18688 kB\nVmLck:\t       0 kB\nVmPin:\t       0 kB\nVmHWM:\t    7860 kB\nVmRSS:\t    7860 kB\nRssAnon:\t    2444 kB\nRssFile:\t    5416 kB\nRssShmem:\t       0 kB\nVmData:\t    1488 kB\nVmStk:\t     276 kB\nVmExe:\t     568 kB\nVmLib:\t   10176 kB\nVmPTE:\t      88 kB\nVmSwap:\t       0 kB\nHugetlbPages:\t       0 kB\nCoreDumping:\t0\nTHP_enabled:\t1\nuntag_mask:\t0xffffffffffffffff\nThreads:\t1\nSigQ:\t0/2841781\nSigPnd:\t0000000000000000\nShdPnd:\t0000000000000000\nSigBlk:\t0000000000000000\nSigIgn:\t0000000000001000\nSigCgt:\t0000000000010000\nCapInh:\t0000000000000000\nCapPrm:\t0000000000000000\nCapEff:\t0000000000000000\nCapBnd:\t000001ffffffffff\nCapAmb:\t0000000000000000\nNoNewPrivs:\t0\nSeccomp:\t0\nSeccomp_filters:\t0\nSpeculation_Store_Bypass:\tthread vulnerable\nSpeculationIndirectBranch:\tconditional enabled\nCpus_allowed:\tffffffff,ffffffff,ffffffff,ffffffff\nCpus_allowed_list:\t0-127\nMems_allowed:\t00000000,00000000,00000000,00000000,00000000,00000000,00000000,00000000,00000000,00000000,00000000,00000000,00000000,00000000,00000000,00000000,00000000,00000000,00000000,00000000,00000000,00000000,00000000,00000000,00000000,00000000,00000000,00000000,00000000,00000000,00000000,00000003\nMems_allowed_list:\t0-1\nvoluntary_ctxt_switches:\t259\nnonvoluntary_ctxt_switches:\t0\nx86_Thread_features:\t\nx86_Thread_features_locked:\t\n",
+          "cgroup": "0::/user.slice/user-1007.slice/session-61817.scope\n"
+        }
+      ],
+      "review_date": "2026-11-04",
+      "net_checkout_logical_bytes_removed": 0,
+      "net_checkout_allocated_bytes_removed": 0,
+      "force": false,
+      "source_recovery": "published original detached HEADs and exact saved guard bodies; tracked trees clean; persistent outputs unchanged",
+      "audit_history": [
+        "cleanup-old-prepared.json",
+        "cleanup-old-complete.json",
+        "cleanup-current-prepared.json",
+        "cleanup-current-complete.json"
+      ],
+      "rule": "storage-lifecycle.md section cleanup: live unreadable process references block deletion; task PLAN E.3"
+    },
+    "receipt_sha256": "979904b0696a4fcca212a1527971ae116e4eed9d98ce10ea7e9d2ca309e228d4",
+    "authoritative_state": "retained; earlier removal receipts are operation history and do not establish final release"
+  },
+  "local_retention": {
+    "status": "retained_reference_visibility_limited",
+    "targets": [
+      {
+        "path": "D:\\MG\\_TaskRuntime\\sirui\\factor-candidates-round10-20261103-01a19d0e\\pytest-checks",
+        "files": 0,
+        "bytes": 0,
+        "directories": 1
+      },
+      {
+        "path": "D:\\MG\\_TaskRuntime\\sirui\\factor-candidates-round10-20261103-01a19d0e\\pytest-reopen",
+        "files": 0,
+        "bytes": 0,
+        "directories": 1
+      },
+      {
+        "path": "D:\\MG\\_TaskRuntime\\sirui\\factor-candidates-round10-20261103-01a19d0e\\pytest-reopen-r02",
+        "files": 0,
+        "bytes": 0,
+        "directories": 1
+      }
+    ],
+    "matches": [],
+    "unreadable_processes": [
+      {
+        "pid": 13108,
+        "name": "LZTray.exe"
+      },
+      {
+        "pid": 13736,
+        "name": "ChsIME.exe"
+      },
+      {
+        "pid": 14528,
+        "name": "Tobii.EyeX.Interaction.exe"
+      },
+      {
+        "pid": 15756,
+        "name": "ctfmon.exe"
+      },
+      {
+        "pid": 16116,
+        "name": "TabTip.exe"
+      },
+      {
+        "pid": 16180,
+        "name": "LenovoTray.exe"
+      },
+      {
+        "pid": 16824,
+        "name": "crashpad_handler.exe"
+      },
+      {
+        "pid": 17380,
+        "name": "SmartEngineHostN64.exe"
+      },
+      {
+        "pid": 20060,
+        "name": "ResScheduler.exe"
+      },
+      {
+        "pid": 21252,
+        "name": "LenovoInternetSoftwareFramework.exe"
+      },
+      {
+        "pid": 21656,
+        "name": "unsecapp.exe"
+      },
+      {
+        "pid": 22184,
+        "name": "Lsf.exe"
+      },
+      {
+        "pid": 24784,
+        "name": "FnHotkeyCapsLKNumLK.exe"
+      },
+      {
+        "pid": 25196,
+        "name": "crashpad_handler.exe"
+      },
+      {
+        "pid": 25824,
+        "name": "DefenderSessionHelper.exe"
+      },
+      {
+        "pid": 26968,
+        "name": "LegionZone.exe"
+      },
+      {
+        "pid": 27592,
+        "name": "crashpad_handler.exe"
+      },
+      {
+        "pid": 28840,
+        "name": "Spotify.exe"
+      },
+      {
+        "pid": 38908,
+        "name": "LeAppOM.exe"
+      },
+      {
+        "pid": 49648,
+        "name": "ImeService.exe"
+      },
+      {
+        "pid": 54304,
+        "name": "EMDriverAssist.exe"
+      },
+      {
+        "pid": 55448,
+        "name": "FMAudioMonitor.exe"
+      },
+      {
+        "pid": 59616,
+        "name": "chrome.exe"
+      },
+      {
+        "pid": 62664,
+        "name": "Weixin.exe"
+      }
+    ],
+    "reason": "psutil cwd/open_files returned AccessDenied for current-user processes; no deletion",
+    "review_date": "2026-11-04",
+    "removed_files": 0,
+    "removed_bytes": 0
   }
 }
