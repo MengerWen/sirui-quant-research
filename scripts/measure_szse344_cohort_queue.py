@@ -208,7 +208,8 @@ def publish():
     if value['elapsed_seconds']>LIMIT or (CONTROL/'invalidation.json').exists():raise ContractError('B5b成本不能签收')
     publication=ObjectPublication.for_path(OUTPUT)
     rows=[]
-    for name in ('subset.json','admission.json','budget.json','measurement.json','minute.jsonl','units.jsonl'):
+    for name in ('subset.json','admission.json','budget.json','measurement.json','minute.jsonl','units.jsonl',
+                 'operator-minute.jsonl','halfhour.jsonl','resource-admission-stop.json','resource-stop-operation.json'):
         path=CONTROL/name;target=OUTPUT/name
         publication.upload(path,target)
         if publication.readback_sha256(target)!=sha256(path):raise ContractError('B5b成本发布回读不同')
