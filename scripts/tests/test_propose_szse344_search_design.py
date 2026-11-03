@@ -24,10 +24,23 @@ def test_censored_measurement_uses_round_ceiling_without_claiming_m10_stop():
 
 def test_io_wait_in_initialization_cannot_erase_measured_training_cpu():
     record=dict(cpu_seconds=100.,path_timings=[dict(rounds=100,assemble=120.,binning=10.)],
-        path_checkpoints=[[dict(cpu_seconds=50.)]],status='time_limit')
+        path_checkpoints=[[dict(iteration=100,cpu_seconds=50.)]],status='time_limit')
     profile=progress_profile(record,dict(learning_rate=.1,max_boost_round=1000))
     assert profile['fixed_cpu']==50
     assert profile_cpu(profile,profile['stop_progress'])==550
+
+
+def test_naturally_terminal_tree_uses_logical_cohort_stopping_progress():
+    record=dict(cpu_seconds=100.,path_timings=[dict(rounds=3,assemble=10.,binning=5.)],
+        path_checkpoints=[[dict(iteration=210,cpu_seconds=2.)]],
+        status='completed',result=dict(stopped_iteration=210))
+    tree=dict(learning_rate=.1,max_boost_round=1000)
+    profile=progress_profile(record,tree)
+    assert profile['observed_progress']==21 and profile_cpu(profile,profile['stop_progress'])==100
+    record['status']='time_limit';record.pop('result')
+    profile=progress_profile(record,tree)
+    assert profile['observed_progress']==21
+    assert profile_cpu(profile,profile['stop_progress'])==pytest.approx(15+85*100/21)
 
 
 def test_halving_keeps_ceiling_half_and_charges_initialization_for_every_tree():

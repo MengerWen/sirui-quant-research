@@ -19,8 +19,14 @@ from measure_szse344_search_design import FAST,FIVE,design_catalog
 
 def progress_profile(record,tree):
     """超时样本保留删失状态，剩余训练按原轮数上限外推。"""
-    rounds=[r.get('rounds',0) for r in record['path_timings']]
-    observed=statistics.median(rounds)*tree['learning_rate']
+    completed=record['status']=='completed'
+    if completed:
+        observed=record['result']['stopped_iteration']*tree['learning_rate']
+    else:
+        traces=record.get('path_checkpoints',[])
+        rounds=[max(r.get('rounds',0),max((e['iteration'] for e in traces[i]),default=0) if i<len(traces) else 0)
+            for i,r in enumerate(record['path_timings'])]
+        observed=statistics.median(rounds)*tree['learning_rate']
     cpu=record['cpu_seconds']-record.get('m10_supplement',{}).get('cpu_seconds',0)
     if observed<=0 or cpu<=0:raise ContractError('样本尚无有效训练轨迹')
     fixed_proxy=min(cpu,sum(r.get('assemble',0)+r.get('binning',0) for r in record['path_timings']))
@@ -28,7 +34,6 @@ def progress_profile(record,tree):
     variable=min(cpu,max(advance_cpu,cpu-fixed_proxy))
     fixed=cpu-variable
     cap=tree['max_boost_round']*tree['learning_rate']
-    completed=record['status']=='completed'
     stop=record['result']['stopped_iteration']*tree['learning_rate'] if completed else cap
     return dict(fixed_cpu=fixed,cpu_per_progress=(cpu-fixed)/observed,
         observed_progress=observed,stop_progress=stop,ceiling_progress=cap,censored=not completed,
