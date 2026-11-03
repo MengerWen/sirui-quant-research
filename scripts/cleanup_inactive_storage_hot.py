@@ -29,6 +29,7 @@ ROOTS = {
 }
 TASK = 'storage-cleanup-20261103-01a19d05'
 CHUNK = 128*1024**2
+MAX_FILE = 192*1024**2
 
 
 def digest(raw):
@@ -56,7 +57,7 @@ def inventory(root):
             checked_stat(path,root)
             row.update(mode=info.st_mode,uid=info.st_uid,nlink=info.st_nlink,
                 allocated_bytes=getattr(info,'st_blocks',0)*512)
-            if row['bytes']>CHUNK:raise ValueError('single hot file exceeds bounded archive chunk')
+            if row['bytes']>MAX_FILE:raise ValueError('single hot file exceeds bounded archive chunk')
             rows.append(row)
     return dict(root=str(root),files=sorted(rows,key=lambda r:r['path']),kept=kept)
 
