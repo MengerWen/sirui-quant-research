@@ -142,3 +142,10 @@ def test_positional_index_changes_do_not_count_as_announcement_content_changes()
     result = etf.announcement_summary(frame)
     assert result['fields']['create_tm']['numeric_time_unit_unverified']
     assert result['row_sha256'] == etf.announcement_summary(frame.iloc[::-1].reset_index(drop=True))['row_sha256']
+
+
+def test_sse_completion_gate_tracks_producer_scopes_and_keeps_the_account_budget_separate():
+    assert etf.production_scope('guard-sse683-incremental-a-w034-run-000-tk12.scope')
+    assert etf.production_scope('guard-sse-latest-finalize.scope')
+    assert not etf.production_scope('guard-sse683-labels-01a1a07e.scope')
+    assert not etf.production_scope('guard-fc-round13-batch3b.scope')

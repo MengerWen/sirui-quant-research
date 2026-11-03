@@ -253,6 +253,11 @@ def announcement_summary(frame):
                 explicit_id_fields=[str(c) for c in data if str(c).lower() in ('id', 'announcement_id', 'event_id')])
 
 
+def production_scope(unit):
+    return unit.startswith('guard-sse') and 'label' not in unit and any(
+        role in unit for role in ('incremental', 'production', 'takeover', 'latest'))
+
+
 def require_wenjie_completion(path, revision):
     peers = admit('wenjie', revision)
     proof = json.loads(Path(path).read_text())
@@ -272,7 +277,7 @@ def require_wenjie_completion(path, revision):
         if any(s in command for s in ('run_sse_incremental_factor_campaign', 'run_sse_public340_factor_production',
                                       'run_sse_channel_production', 'run_sse_takeover', 'sse683-incremental')):
             raise ValueError('SSE production process is still present')
-    if any('sse683' in row['unit'] or 'sse-latest' in row['unit'] for row in peers):
+    if any(production_scope(row['unit']) for row in peers):
         raise ValueError('SSE production scope is still present')
 
 
