@@ -28141,7 +28141,8 @@
       },
       "client_result_sha256": "2f10aaf90007ded90b3e11e5dd958c3fcafe281feac8ce801ca48f558f0ac11f",
       "actual_beijing_start": "2026-11-03T11:08:30.457814+08:00",
-      "actual_beijing_end": "2026-11-03T11:09:00.903233+08:00"
+      "actual_beijing_end": "2026-11-03T11:09:00.903233+08:00",
+      "output_bytes": 764708
     },
     "official_rules": {
       "official_versions": [
@@ -28900,7 +28901,2517 @@
       "controls_unchanged": true,
       "tombstone_bytes": 1686,
       "net_failed_root_reduction_bytes": 2114078
-    }
+    },
+    "final_prepared": {
+      "head": "3ce0b11fdfc8aeb6cacd646d4c4542a6f43d9312",
+      "targets": [
+        {
+          "path": "/tmp/wangly-fc-round10-01a19d0e",
+          "files": 12026,
+          "logical_bytes": 783273660,
+          "allocated_bytes": 811372544,
+          "runtime_files": []
+        },
+        {
+          "path": "/tmp/wangly-fc-round10-runtime-01a19d0e",
+          "files": 2,
+          "logical_bytes": 0,
+          "allocated_bytes": 0,
+          "runtime_files": [
+            {
+              "path": "/tmp/wangly-fc-round10-runtime-01a19d0e/scratch/locks/fc-round11.lock",
+              "bytes": 0,
+              "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+            },
+            {
+              "path": "/tmp/wangly-fc-round10-runtime-01a19d0e/scratch/locks/fc-round10.lock",
+              "bytes": 0,
+              "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+            }
+          ]
+        }
+      ],
+      "clean": true,
+      "unique_commits": 0,
+      "reference_check": "passed",
+      "active_task_units": [],
+      "retained": [
+        {
+          "path": "/home/wangly/hdd-store/outputs/sirui/factor-candidates/round11/fc-round11-checks-20261103-r01/B-r02/business.log",
+          "bytes": 172,
+          "sha256": "b5a1df21061ef63537ea12eb758a5f98d45408ab5b72c1dde9f23110d37fabba"
+        },
+        {
+          "path": "/home/wangly/hdd-store/outputs/sirui/factor-candidates/round11/fc-round11-checks-20261103-r01/B-r02/guard-path.txt",
+          "bytes": 204,
+          "sha256": "e17eaf125a3400eed1674d0d256cad03b351e58a8ef7138703fa56548e574ed8"
+        },
+        {
+          "path": "/home/wangly/hdd-store/outputs/sirui/factor-candidates/round11/fc-round11-checks-20261103-r01/B-r02/preflight.json",
+          "bytes": 1325,
+          "sha256": "e9ceec280516ce20e484af9b445873a71db95b558bbc3731954a2083ff2fcf82"
+        },
+        {
+          "path": "/home/wangly/hdd-store/outputs/sirui/factor-candidates/round11/fc-round11-checks-20261103-r01/B-r02/result.json",
+          "bytes": 756122,
+          "sha256": "2f10aaf90007ded90b3e11e5dd958c3fcafe281feac8ce801ca48f558f0ac11f"
+        },
+        {
+          "path": "/home/wangly/hdd-store/outputs/sirui/factor-candidates/round11/fc-round11-checks-20261103-r01/B-r02/run.log",
+          "bytes": 391,
+          "sha256": "9cbae900f18cc594349c338bc199b091fc2a340b554732c904e5ca56303b297b"
+        },
+        {
+          "path": "/home/wangly/hdd-store/outputs/sirui/factor-candidates/round11/fc-round11-checks-20261103-r01/B/business.log",
+          "bytes": 169,
+          "sha256": "eb8fe668e42c4f2da5c92b7d5c1f297a606c7d26f99cd592a8bc275b9914c363"
+        },
+        {
+          "path": "/home/wangly/hdd-store/outputs/sirui/factor-candidates/round11/fc-round11-checks-20261103-r01/B/guard-path.txt",
+          "bytes": 196,
+          "sha256": "35ce89a998aa517b37239cac96567cf70201eff6b7f7725c4089673ee8616b5a"
+        },
+        {
+          "path": "/home/wangly/hdd-store/outputs/sirui/factor-candidates/round11/fc-round11-checks-20261103-r01/B/preflight.json",
+          "bytes": 1325,
+          "sha256": "30027c87537a707be3ae7cdcdf7bfe685b0cad8e346d3668e9456102a0255cbc"
+        },
+        {
+          "path": "/home/wangly/hdd-store/outputs/sirui/factor-candidates/round11/fc-round11-checks-20261103-r01/B/result.json",
+          "bytes": 756676,
+          "sha256": "ebd6a93366ef41a9c70bdfbdb8288a5da24f4806112fd9d86a10331b5b038bff"
+        },
+        {
+          "path": "/home/wangly/hdd-store/outputs/sirui/factor-candidates/round11/fc-round11-checks-20261103-r01/B/run.log",
+          "bytes": 380,
+          "sha256": "3aee746221fec03b7f8daa158dfa6d43bcf0646e824fdfeafd3b18ea16f50a98"
+        },
+        {
+          "path": "/home/wangly/hdd-store/outputs/sirui/factor-candidates/round11/fc-round11-checks-20261103-r01/C/failed-data-complete.json",
+          "bytes": 8329,
+          "sha256": "8753a5c66b4e12d62adb7e0a3e214503f79fa390ace8ef62abdeac1df9c49eb0"
+        },
+        {
+          "path": "/home/wangly/hdd-store/outputs/sirui/factor-candidates/round11/fc-round11-checks-20261103-r01/C/failed-data-prepared.json",
+          "bytes": 8157,
+          "sha256": "99b4f46aebbcfc0034a3274f686395f4fd597fe2c27c024558f5c7b955c3fa81"
+        },
+        {
+          "path": "/home/wangly/hdd-store/outputs/sirui/factor-candidates/round11/fc-round11-checks-20261103-r01/C/round9-complete.json",
+          "bytes": 7632,
+          "sha256": "883f6ebf6826c76470ca3568f6c02f75dd3712bef06406d283dfee72b73a7c7d"
+        },
+        {
+          "path": "/home/wangly/hdd-store/outputs/sirui/factor-candidates/round11/fc-round11-checks-20261103-r01/C/round9-prepared.json",
+          "bytes": 7501,
+          "sha256": "a6fb3bbfdb3749401c0943ab9a0f0cc373fd5f57f7fa75fda7286747173fde3c"
+        },
+        {
+          "path": "/home/wangly/hdd-store/outputs/sirui/factor-candidates/round11/fc-round11-checks-20261103-r01/D1/business.log",
+          "bytes": 642,
+          "sha256": "0f1b42d6e98875147f20ee0c68492b02861c8689c03f3f7302319fbe77f49284"
+        },
+        {
+          "path": "/home/wangly/hdd-store/outputs/sirui/factor-candidates/round11/fc-round11-checks-20261103-r01/D1/guard-path.txt",
+          "bytes": 198,
+          "sha256": "24e6d92bfa47535473664487ed04accb11337c0e7c8d4f1f501560f03e4a454c"
+        },
+        {
+          "path": "/home/wangly/hdd-store/outputs/sirui/factor-candidates/round11/fc-round11-checks-20261103-r01/D1/preflight.json",
+          "bytes": 1325,
+          "sha256": "4ba3e93488ffb744865433318ca735ebdc4409d4e906e7cd4ea0d0509b0d38b1"
+        },
+        {
+          "path": "/home/wangly/hdd-store/outputs/sirui/factor-candidates/round11/fc-round11-checks-20261103-r01/D1/result.json",
+          "bytes": 24291,
+          "sha256": "35b0b1a26a6824c5a953a63a08cd0958f2f982c637c66c16ad0f7bddd0ecef45"
+        },
+        {
+          "path": "/home/wangly/hdd-store/outputs/sirui/factor-candidates/round11/fc-round11-checks-20261103-r01/D1/run.log",
+          "bytes": 855,
+          "sha256": "ee7af61129d533e43c4fa55031613f39fee8dd4f3d91ea0f30df59e9ca839c2c"
+        },
+        {
+          "path": "/home/wangly/hdd-store/outputs/sirui/factor-candidates/round11/fc-round11-checks-20261103-r01/D2/metadata-r02.json",
+          "bytes": 17389,
+          "sha256": "9141912dbb5ea3bb18838db60c43d6bbd72b53abba032360643f1213ad2024aa"
+        },
+        {
+          "path": "/home/wangly/hdd-store/outputs/sirui/factor-candidates/round11/fc-round11-checks-20261103-r01/D2/metadata.json",
+          "bytes": 25594,
+          "sha256": "7b373c0e2f3860ede60bd8bbe9995cd5a6740fcaf3266082417b8c6f15a70d6e"
+        },
+        {
+          "path": "/home/wangly/hdd-store/outputs/sirui/factor-candidates/round11/fc-round11-checks-20261103-r01/D1/control/algobench/reports/guard/fc-round11-D1_20261103T031250Z_f50404dfa93b4429b69f92cd02c8e67b.json",
+          "bytes": 6488,
+          "sha256": "bd384e5d886caf9bc4a75c72ed4598db1c4a248c0007e5d5b064601d34058feb"
+        },
+        {
+          "path": "/home/wangly/hdd-store/outputs/sirui/factor-candidates/round11/fc-round11-checks-20261103-r01/B/control/algobench/reports/guard/fc-round11-B_20261103T030541Z_08fb3172ecab4f64ba281d45509ce3c3.json",
+          "bytes": 6476,
+          "sha256": "e4ad3f013a35a07dadb576f20e95bda2ca0fb515de2df1c8af129639a620d58c"
+        },
+        {
+          "path": "/home/wangly/hdd-store/outputs/sirui/factor-candidates/round11/fc-round11-checks-20261103-r01/B-r02/control/algobench/reports/guard/fc-round11-B-r02_20261103T030946Z_f0c6be00d78744beadc3d29ba8b1378a.json",
+          "bytes": 6494,
+          "sha256": "9bbec3c4c4e43a9f95d9883a449eadf2df78e635d50328f72d9290e3fe0f4791"
+        }
+      ],
+      "s3_account": {
+        "name": "wangly",
+        "size": 309997121057,
+        "objects": 389019,
+        "objectHistogram": {
+          "BETWEEN_1024B_AND_1_MB": 175837,
+          "BETWEEN_1024_B_AND_64_KB": 111993,
+          "BETWEEN_10_MB_AND_64_MB": 5309,
+          "BETWEEN_128_MB_AND_512_MB": 109,
+          "BETWEEN_1_MB_AND_10_MB": 37049,
+          "BETWEEN_256_KB_AND_512_KB": 5722,
+          "BETWEEN_512_KB_AND_1_MB": 30960,
+          "BETWEEN_64_KB_AND_256_KB": 27162,
+          "BETWEEN_64_MB_AND_128_MB": 140,
+          "GREATER_THAN_512_MB": 4,
+          "LESS_THAN_1024_B": 170571
+        },
+        "objectsVersionsHistogram": {
+          "BETWEEN_1000_AND_10000": 0,
+          "BETWEEN_100_AND_1000": 0,
+          "BETWEEN_10_AND_100": 0,
+          "BETWEEN_2_AND_10": 0,
+          "GREATER_THAN_10000": 0,
+          "SINGLE_VERSION": 0,
+          "UNVERSIONED": 389019
+        },
+        "details": {
+          "versioning": false,
+          "versioningSuspended": false,
+          "locking": false,
+          "replication": false,
+          "tags": null,
+          "quota": {
+            "quota": 500000000000,
+            "size": 0,
+            "rate": 0,
+            "requests": 0,
+            "quotatype": "hard"
+          }
+        },
+        "prefixUsage": {
+          ".venvs": 5701454722,
+          ".venvs/": 0,
+          "_write_test": 0,
+          "build_snapshot_100ms.py": 16623,
+          "home": 0,
+          "home/": 0,
+          "outputs": 304277859299,
+          "outputs/": 0,
+          "read_day_parquet.py": 5896,
+          "scratch": 17784517,
+          "scratch/": 0
+        },
+        "created": "2026-07-13T10:39:32.326832512Z",
+        "access": {
+          "read": true,
+          "write": true
+        }
+      },
+      "quota": "Disk quotas for user wangly (uid 1007): \n     Filesystem  blocks   quota   limit   grace   files   quota   limit   grace\n      /dev/sdi2 5921468  10000000 10000000           84993       0       0        \n",
+      "last_consumers_complete": true
+    },
+    "final_complete": {
+      "status": "removed",
+      "at_raw": "2026-11-03T03:19:30.854539+00:00",
+      "targets": [
+        {
+          "path": "/tmp/wangly-fc-round10-01a19d0e",
+          "files": 12026,
+          "logical_bytes": 783273660,
+          "allocated_bytes": 811372544,
+          "runtime_files": []
+        },
+        {
+          "path": "/tmp/wangly-fc-round10-runtime-01a19d0e",
+          "files": 2,
+          "logical_bytes": 0,
+          "allocated_bytes": 0,
+          "runtime_files": [
+            {
+              "path": "/tmp/wangly-fc-round10-runtime-01a19d0e/scratch/locks/fc-round11.lock",
+              "bytes": 0,
+              "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+            },
+            {
+              "path": "/tmp/wangly-fc-round10-runtime-01a19d0e/scratch/locks/fc-round10.lock",
+              "bytes": 0,
+              "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+            }
+          ]
+        }
+      ],
+      "removed_checkout_logical_bytes": 1561553117,
+      "removed_checkout_allocated_bytes": 1617403904,
+      "all_target_paths_absent": true,
+      "registrations_absent": true,
+      "retained_native_hashes_verified": true,
+      "failed_payload_objects_absent": true,
+      "successful_r02_unchanged": true,
+      "output_groups_before_final_receipt": {
+        "": {
+          "files": 1,
+          "bytes": 0
+        },
+        "B-r02": {
+          "files": 11,
+          "bytes": 764708
+        },
+        "B": {
+          "files": 11,
+          "bytes": 765222
+        },
+        "C": {
+          "files": 6,
+          "bytes": 40567
+        },
+        "D1": {
+          "files": 11,
+          "bytes": 33799
+        },
+        "D2": {
+          "files": 3,
+          "bytes": 42983
+        }
+      },
+      "output_bytes_before_final_receipt": 1647279,
+      "output_files_before_final_receipt": 43,
+      "s3_account": {
+        "name": "wangly",
+        "size": 309997121057,
+        "objects": 389019,
+        "objectHistogram": {
+          "BETWEEN_1024B_AND_1_MB": 175837,
+          "BETWEEN_1024_B_AND_64_KB": 111993,
+          "BETWEEN_10_MB_AND_64_MB": 5309,
+          "BETWEEN_128_MB_AND_512_MB": 109,
+          "BETWEEN_1_MB_AND_10_MB": 37049,
+          "BETWEEN_256_KB_AND_512_KB": 5722,
+          "BETWEEN_512_KB_AND_1_MB": 30960,
+          "BETWEEN_64_KB_AND_256_KB": 27162,
+          "BETWEEN_64_MB_AND_128_MB": 140,
+          "GREATER_THAN_512_MB": 4,
+          "LESS_THAN_1024_B": 170571
+        },
+        "objectsVersionsHistogram": {
+          "BETWEEN_1000_AND_10000": 0,
+          "BETWEEN_100_AND_1000": 0,
+          "BETWEEN_10_AND_100": 0,
+          "BETWEEN_2_AND_10": 0,
+          "GREATER_THAN_10000": 0,
+          "SINGLE_VERSION": 0,
+          "UNVERSIONED": 389019
+        },
+        "details": {
+          "versioning": false,
+          "versioningSuspended": false,
+          "locking": false,
+          "replication": false,
+          "tags": null,
+          "quota": {
+            "quota": 500000000000,
+            "size": 0,
+            "rate": 0,
+            "requests": 0,
+            "quotatype": "hard"
+          }
+        },
+        "prefixUsage": {
+          ".venvs": 5701454722,
+          ".venvs/": 0,
+          "_write_test": 0,
+          "build_snapshot_100ms.py": 16623,
+          "home": 0,
+          "home/": 0,
+          "outputs": 304277859299,
+          "outputs/": 0,
+          "read_day_parquet.py": 5896,
+          "scratch": 17784517,
+          "scratch/": 0
+        },
+        "created": "2026-07-13T10:39:32.326832512Z",
+        "access": {
+          "read": true,
+          "write": true
+        }
+      },
+      "quota": "Disk quotas for user wangly (uid 1007): \n     Filesystem  blocks   quota   limit   grace   files   quota   limit   grace\n      /dev/sdi2 5919680  10000000 10000000           84984       0       0        \n",
+      "tmp_filesystem": "tmpfs /tmp",
+      "method": "ordinary git worktree remove; exact zero lock unlink and empty rmdir; no force",
+      "canonical_head_unchanged": "a1f8155980a88d9d6988d741da9477e326ab98c5"
+    },
+    "final_complete_native_sha256": "0c3f6aff50f20175e476eb8062835d953e30526c4c009eba69d2372a3d637b7d",
+    "new_local_test_payload": {
+      "targets": [
+        {
+          "path": "D:\\MG\\_TaskRuntime\\sirui\\factor-candidates-round11-20261103-01a19d0e\\pytest-checks",
+          "files": [],
+          "bytes": 0
+        },
+        {
+          "path": "D:\\MG\\_TaskRuntime\\sirui\\factor-candidates-round11-20261103-01a19d0e\\pytest-checks-r02",
+          "files": [],
+          "bytes": 0
+        },
+        {
+          "path": "D:\\MG\\_TaskRuntime\\sirui\\factor-candidates-round11-20261103-01a19d0e\\pytest-catalog",
+          "files": [
+            {
+              "path": "D:\\MG\\_TaskRuntime\\sirui\\factor-candidates-round11-20261103-01a19d0e\\pytest-catalog\\test_b_route_cannot_contain_a_0\\dimensions.yaml",
+              "bytes": 300,
+              "sha256": "0bfad467c39591497809f95ded0cbaddc6e1df200a5c42ff20d6bde004aecc02"
+            },
+            {
+              "path": "D:\\MG\\_TaskRuntime\\sirui\\factor-candidates-round11-20261103-01a19d0e\\pytest-catalog\\test_b_route_cannot_contain_a_1\\dimensions.yaml",
+              "bytes": 300,
+              "sha256": "0bfad467c39591497809f95ded0cbaddc6e1df200a5c42ff20d6bde004aecc02"
+            },
+            {
+              "path": "D:\\MG\\_TaskRuntime\\sirui\\factor-candidates-round11-20261103-01a19d0e\\pytest-catalog\\test_b_route_cannot_contain_a_2\\dimensions.yaml",
+              "bytes": 300,
+              "sha256": "0bfad467c39591497809f95ded0cbaddc6e1df200a5c42ff20d6bde004aecc02"
+            },
+            {
+              "path": "D:\\MG\\_TaskRuntime\\sirui\\factor-candidates-round11-20261103-01a19d0e\\pytest-catalog\\test_checked_yes_no_remain_str0\\dimensions.yaml",
+              "bytes": 300,
+              "sha256": "0bfad467c39591497809f95ded0cbaddc6e1df200a5c42ff20d6bde004aecc02"
+            },
+            {
+              "path": "D:\\MG\\_TaskRuntime\\sirui\\factor-candidates-round11-20261103-01a19d0e\\pytest-catalog\\test_cli_success_and_missing_f0\\dimensions.yaml",
+              "bytes": 300,
+              "sha256": "0bfad467c39591497809f95ded0cbaddc6e1df200a5c42ff20d6bde004aecc02"
+            },
+            {
+              "path": "D:\\MG\\_TaskRuntime\\sirui\\factor-candidates-round11-20261103-01a19d0e\\pytest-catalog\\test_dimension_enumerations_ha0\\dimensions.yaml",
+              "bytes": 298,
+              "sha256": "a7bd1dfeffd37983443ac3d7f61f6241eb029097ae9687041006c1c22437b17d"
+            },
+            {
+              "path": "D:\\MG\\_TaskRuntime\\sirui\\factor-candidates-round11-20261103-01a19d0e\\pytest-catalog\\test_dimension_enumerations_ha1\\dimensions.yaml",
+              "bytes": 300,
+              "sha256": "ad2348d839753356e92d5da6b2bc476bf996b7c54e2898a4f80ff0a56c39b705"
+            },
+            {
+              "path": "D:\\MG\\_TaskRuntime\\sirui\\factor-candidates-round11-20261103-01a19d0e\\pytest-catalog\\test_dimension_enumerations_ha2\\dimensions.yaml",
+              "bytes": 300,
+              "sha256": "8f141d0354d7c99582b82e4e592eb9a90101b9958c1b2783310be08e7adc9681"
+            },
+            {
+              "path": "D:\\MG\\_TaskRuntime\\sirui\\factor-candidates-round11-20261103-01a19d0e\\pytest-catalog\\test_dimension_enumerations_ha3\\dimensions.yaml",
+              "bytes": 304,
+              "sha256": "353a561940e56fd0dde2a25976ed37907e26196121223ef5e1e77ea95c54ebb8"
+            },
+            {
+              "path": "D:\\MG\\_TaskRuntime\\sirui\\factor-candidates-round11-20261103-01a19d0e\\pytest-catalog\\test_dimension_enumerations_ha4\\dimensions.yaml",
+              "bytes": 299,
+              "sha256": "90465279b8a4d7d4ee54171c9bacb9cf272518dd2233339769e21d97192271df"
+            },
+            {
+              "path": "D:\\MG\\_TaskRuntime\\sirui\\factor-candidates-round11-20261103-01a19d0e\\pytest-catalog\\test_dimension_required_fields0\\dimensions.yaml",
+              "bytes": 274,
+              "sha256": "ac6381a6f99f7536cb56684a89e1bbbce7f77d60f9289361fb01ab34d77e521e"
+            },
+            {
+              "path": "D:\\MG\\_TaskRuntime\\sirui\\factor-candidates-round11-20261103-01a19d0e\\pytest-catalog\\test_dimension_required_fields1\\dimensions.yaml",
+              "bytes": 278,
+              "sha256": "e1ca49392f468a2a8de6a687d0d2eef6614d310be53a8dcd47656f1b08453192"
+            },
+            {
+              "path": "D:\\MG\\_TaskRuntime\\sirui\\factor-candidates-round11-20261103-01a19d0e\\pytest-catalog\\test_dimension_required_fields2\\dimensions.yaml",
+              "bytes": 269,
+              "sha256": "3d5b46b92d0de840b4be355f3793bfa12c522474f849275cfbe125f97f9c6b8f"
+            },
+            {
+              "path": "D:\\MG\\_TaskRuntime\\sirui\\factor-candidates-round11-20261103-01a19d0e\\pytest-catalog\\test_dimension_required_fields3\\dimensions.yaml",
+              "bytes": 273,
+              "sha256": "b17d488d5878f9be15f9bc5641fcd231e5c02f75eac436dcffaa02b0dab4bbef"
+            },
+            {
+              "path": "D:\\MG\\_TaskRuntime\\sirui\\factor-candidates-round11-20261103-01a19d0e\\pytest-catalog\\test_dimension_required_fields4\\dimensions.yaml",
+              "bytes": 281,
+              "sha256": "c2d5f76cbeb7bc624a2335e3dcdbad846243a5309af38056431a26a1c49a0251"
+            },
+            {
+              "path": "D:\\MG\\_TaskRuntime\\sirui\\factor-candidates-round11-20261103-01a19d0e\\pytest-catalog\\test_dimension_required_fields5\\dimensions.yaml",
+              "bytes": 203,
+              "sha256": "134cac814674a719068154ea65315ad8313c29076efb11e0b55e18471c76a6a2"
+            },
+            {
+              "path": "D:\\MG\\_TaskRuntime\\sirui\\factor-candidates-round11-20261103-01a19d0e\\pytest-catalog\\test_dimension_required_fields6\\dimensions.yaml",
+              "bytes": 284,
+              "sha256": "9f6deba588880ce85403a82ac951cdecb7a549308d31fd36a9a86502768c68e8"
+            },
+            {
+              "path": "D:\\MG\\_TaskRuntime\\sirui\\factor-candidates-round11-20261103-01a19d0e\\pytest-catalog\\test_dimension_required_fields7\\dimensions.yaml",
+              "bytes": 267,
+              "sha256": "370baeeacc86283f99ed0a4a2d8ba4a1fad42174f7c942f628d11fa48fa33613"
+            },
+            {
+              "path": "D:\\MG\\_TaskRuntime\\sirui\\factor-candidates-round11-20261103-01a19d0e\\pytest-catalog\\test_dimension_required_fields8\\dimensions.yaml",
+              "bytes": 284,
+              "sha256": "b529f7517190bd2d0f233f698b69ed71f8f6686c97cdce2d1de8a628f6f551fe"
+            },
+            {
+              "path": "D:\\MG\\_TaskRuntime\\sirui\\factor-candidates-round11-20261103-01a19d0e\\pytest-catalog\\test_dimension_terminal_reason0\\dimensions.yaml",
+              "bytes": 302,
+              "sha256": "e5d772a3344ceece436e669fc418b359e33cb4d66bf5cd158c81b9edb7888856"
+            },
+            {
+              "path": "D:\\MG\\_TaskRuntime\\sirui\\factor-candidates-round11-20261103-01a19d0e\\pytest-catalog\\test_dimension_terminal_reason1\\dimensions.yaml",
+              "bytes": 304,
+              "sha256": "f93f8cb483dd7ad4abaeb6ea5db74ad2bde4166c11f894f670e7440aaeae1a2a"
+            },
+            {
+              "path": "D:\\MG\\_TaskRuntime\\sirui\\factor-candidates-round11-20261103-01a19d0e\\pytest-catalog\\test_each_dimension_state_idea0\\dimensions.yaml",
+              "bytes": 331,
+              "sha256": "92205ee2f2e8972ab3eab12666efcf34d94b3069835345154a771f52b56f330f"
+            },
+            {
+              "path": "D:\\MG\\_TaskRuntime\\sirui\\factor-candidates-round11-20261103-01a19d0e\\pytest-catalog\\test_each_dimension_state_park0\\dimensions.yaml",
+              "bytes": 333,
+              "sha256": "e8b761feb0d8ce4aec93a75641b3f556410d5d2998eee8be62ae8cb7523b3794"
+            },
+            {
+              "path": "D:\\MG\\_TaskRuntime\\sirui\\factor-candidates-round11-20261103-01a19d0e\\pytest-catalog\\test_each_dimension_state_reje0\\dimensions.yaml",
+              "bytes": 335,
+              "sha256": "df201c8ddd105edf4376c85a4353a4e3c3515c7fb7bfd409803c7aec0502c2ed"
+            },
+            {
+              "path": "D:\\MG\\_TaskRuntime\\sirui\\factor-candidates-round11-20261103-01a19d0e\\pytest-catalog\\test_each_dimension_state_spec0\\dimensions.yaml",
+              "bytes": 336,
+              "sha256": "4280fdb7bbdb23bc8e5e5b7c1c7f87006906b32b93a85d5c2364a858854c38e7"
+            },
+            {
+              "path": "D:\\MG\\_TaskRuntime\\sirui\\factor-candidates-round11-20261103-01a19d0e\\pytest-catalog\\test_each_family_state_accepts0\\dimensions.yaml",
+              "bytes": 300,
+              "sha256": "0bfad467c39591497809f95ded0cbaddc6e1df200a5c42ff20d6bde004aecc02"
+            },
+            {
+              "path": "D:\\MG\\_TaskRuntime\\sirui\\factor-candidates-round11-20261103-01a19d0e\\pytest-catalog\\test_each_family_state_accepts1\\dimensions.yaml",
+              "bytes": 300,
+              "sha256": "0bfad467c39591497809f95ded0cbaddc6e1df200a5c42ff20d6bde004aecc02"
+            },
+            {
+              "path": "D:\\MG\\_TaskRuntime\\sirui\\factor-candidates-round11-20261103-01a19d0e\\pytest-catalog\\test_each_family_state_accepts2\\dimensions.yaml",
+              "bytes": 300,
+              "sha256": "0bfad467c39591497809f95ded0cbaddc6e1df200a5c42ff20d6bde004aecc02"
+            },
+            {
+              "path": "D:\\MG\\_TaskRuntime\\sirui\\factor-candidates-round11-20261103-01a19d0e\\pytest-catalog\\test_each_family_state_accepts3\\dimensions.yaml",
+              "bytes": 300,
+              "sha256": "0bfad467c39591497809f95ded0cbaddc6e1df200a5c42ff20d6bde004aecc02"
+            },
+            {
+              "path": "D:\\MG\\_TaskRuntime\\sirui\\factor-candidates-round11-20261103-01a19d0e\\pytest-catalog\\test_each_family_state_accepts4\\dimensions.yaml",
+              "bytes": 300,
+              "sha256": "0bfad467c39591497809f95ded0cbaddc6e1df200a5c42ff20d6bde004aecc02"
+            },
+            {
+              "path": "D:\\MG\\_TaskRuntime\\sirui\\factor-candidates-round11-20261103-01a19d0e\\pytest-catalog\\test_each_family_state_accepts5\\dimensions.yaml",
+              "bytes": 300,
+              "sha256": "0bfad467c39591497809f95ded0cbaddc6e1df200a5c42ff20d6bde004aecc02"
+            },
+            {
+              "path": "D:\\MG\\_TaskRuntime\\sirui\\factor-candidates-round11-20261103-01a19d0e\\pytest-catalog\\test_each_family_state_accepts6\\dimensions.yaml",
+              "bytes": 300,
+              "sha256": "0bfad467c39591497809f95ded0cbaddc6e1df200a5c42ff20d6bde004aecc02"
+            },
+            {
+              "path": "D:\\MG\\_TaskRuntime\\sirui\\factor-candidates-round11-20261103-01a19d0e\\pytest-catalog\\test_family_enumerations_have_0\\dimensions.yaml",
+              "bytes": 300,
+              "sha256": "0bfad467c39591497809f95ded0cbaddc6e1df200a5c42ff20d6bde004aecc02"
+            },
+            {
+              "path": "D:\\MG\\_TaskRuntime\\sirui\\factor-candidates-round11-20261103-01a19d0e\\pytest-catalog\\test_family_enumerations_have_1\\dimensions.yaml",
+              "bytes": 300,
+              "sha256": "0bfad467c39591497809f95ded0cbaddc6e1df200a5c42ff20d6bde004aecc02"
+            },
+            {
+              "path": "D:\\MG\\_TaskRuntime\\sirui\\factor-candidates-round11-20261103-01a19d0e\\pytest-catalog\\test_family_enumerations_have_10\\dimensions.yaml",
+              "bytes": 300,
+              "sha256": "0bfad467c39591497809f95ded0cbaddc6e1df200a5c42ff20d6bde004aecc02"
+            },
+            {
+              "path": "D:\\MG\\_TaskRuntime\\sirui\\factor-candidates-round11-20261103-01a19d0e\\pytest-catalog\\test_family_enumerations_have_11\\dimensions.yaml",
+              "bytes": 300,
+              "sha256": "0bfad467c39591497809f95ded0cbaddc6e1df200a5c42ff20d6bde004aecc02"
+            },
+            {
+              "path": "D:\\MG\\_TaskRuntime\\sirui\\factor-candidates-round11-20261103-01a19d0e\\pytest-catalog\\test_family_enumerations_have_2\\dimensions.yaml",
+              "bytes": 300,
+              "sha256": "0bfad467c39591497809f95ded0cbaddc6e1df200a5c42ff20d6bde004aecc02"
+            },
+            {
+              "path": "D:\\MG\\_TaskRuntime\\sirui\\factor-candidates-round11-20261103-01a19d0e\\pytest-catalog\\test_family_enumerations_have_3\\dimensions.yaml",
+              "bytes": 300,
+              "sha256": "0bfad467c39591497809f95ded0cbaddc6e1df200a5c42ff20d6bde004aecc02"
+            },
+            {
+              "path": "D:\\MG\\_TaskRuntime\\sirui\\factor-candidates-round11-20261103-01a19d0e\\pytest-catalog\\test_family_enumerations_have_4\\dimensions.yaml",
+              "bytes": 300,
+              "sha256": "0bfad467c39591497809f95ded0cbaddc6e1df200a5c42ff20d6bde004aecc02"
+            },
+            {
+              "path": "D:\\MG\\_TaskRuntime\\sirui\\factor-candidates-round11-20261103-01a19d0e\\pytest-catalog\\test_family_enumerations_have_5\\dimensions.yaml",
+              "bytes": 300,
+              "sha256": "0bfad467c39591497809f95ded0cbaddc6e1df200a5c42ff20d6bde004aecc02"
+            },
+            {
+              "path": "D:\\MG\\_TaskRuntime\\sirui\\factor-candidates-round11-20261103-01a19d0e\\pytest-catalog\\test_family_enumerations_have_6\\dimensions.yaml",
+              "bytes": 300,
+              "sha256": "0bfad467c39591497809f95ded0cbaddc6e1df200a5c42ff20d6bde004aecc02"
+            },
+            {
+              "path": "D:\\MG\\_TaskRuntime\\sirui\\factor-candidates-round11-20261103-01a19d0e\\pytest-catalog\\test_family_enumerations_have_7\\dimensions.yaml",
+              "bytes": 300,
+              "sha256": "0bfad467c39591497809f95ded0cbaddc6e1df200a5c42ff20d6bde004aecc02"
+            },
+            {
+              "path": "D:\\MG\\_TaskRuntime\\sirui\\factor-candidates-round11-20261103-01a19d0e\\pytest-catalog\\test_family_enumerations_have_8\\dimensions.yaml",
+              "bytes": 300,
+              "sha256": "0bfad467c39591497809f95ded0cbaddc6e1df200a5c42ff20d6bde004aecc02"
+            },
+            {
+              "path": "D:\\MG\\_TaskRuntime\\sirui\\factor-candidates-round11-20261103-01a19d0e\\pytest-catalog\\test_family_enumerations_have_9\\dimensions.yaml",
+              "bytes": 300,
+              "sha256": "0bfad467c39591497809f95ded0cbaddc6e1df200a5c42ff20d6bde004aecc02"
+            },
+            {
+              "path": "D:\\MG\\_TaskRuntime\\sirui\\factor-candidates-round11-20261103-01a19d0e\\pytest-catalog\\test_family_state_required_fie0\\dimensions.yaml",
+              "bytes": 300,
+              "sha256": "0bfad467c39591497809f95ded0cbaddc6e1df200a5c42ff20d6bde004aecc02"
+            },
+            {
+              "path": "D:\\MG\\_TaskRuntime\\sirui\\factor-candidates-round11-20261103-01a19d0e\\pytest-catalog\\test_family_state_required_fie1\\dimensions.yaml",
+              "bytes": 300,
+              "sha256": "0bfad467c39591497809f95ded0cbaddc6e1df200a5c42ff20d6bde004aecc02"
+            },
+            {
+              "path": "D:\\MG\\_TaskRuntime\\sirui\\factor-candidates-round11-20261103-01a19d0e\\pytest-catalog\\test_family_state_required_fie10\\dimensions.yaml",
+              "bytes": 300,
+              "sha256": "0bfad467c39591497809f95ded0cbaddc6e1df200a5c42ff20d6bde004aecc02"
+            },
+            {
+              "path": "D:\\MG\\_TaskRuntime\\sirui\\factor-candidates-round11-20261103-01a19d0e\\pytest-catalog\\test_family_state_required_fie11\\dimensions.yaml",
+              "bytes": 300,
+              "sha256": "0bfad467c39591497809f95ded0cbaddc6e1df200a5c42ff20d6bde004aecc02"
+            },
+            {
+              "path": "D:\\MG\\_TaskRuntime\\sirui\\factor-candidates-round11-20261103-01a19d0e\\pytest-catalog\\test_family_state_required_fie12\\dimensions.yaml",
+              "bytes": 300,
+              "sha256": "0bfad467c39591497809f95ded0cbaddc6e1df200a5c42ff20d6bde004aecc02"
+            },
+            {
+              "path": "D:\\MG\\_TaskRuntime\\sirui\\factor-candidates-round11-20261103-01a19d0e\\pytest-catalog\\test_family_state_required_fie13\\dimensions.yaml",
+              "bytes": 300,
+              "sha256": "0bfad467c39591497809f95ded0cbaddc6e1df200a5c42ff20d6bde004aecc02"
+            },
+            {
+              "path": "D:\\MG\\_TaskRuntime\\sirui\\factor-candidates-round11-20261103-01a19d0e\\pytest-catalog\\test_family_state_required_fie14\\dimensions.yaml",
+              "bytes": 300,
+              "sha256": "0bfad467c39591497809f95ded0cbaddc6e1df200a5c42ff20d6bde004aecc02"
+            },
+            {
+              "path": "D:\\MG\\_TaskRuntime\\sirui\\factor-candidates-round11-20261103-01a19d0e\\pytest-catalog\\test_family_state_required_fie15\\dimensions.yaml",
+              "bytes": 300,
+              "sha256": "0bfad467c39591497809f95ded0cbaddc6e1df200a5c42ff20d6bde004aecc02"
+            },
+            {
+              "path": "D:\\MG\\_TaskRuntime\\sirui\\factor-candidates-round11-20261103-01a19d0e\\pytest-catalog\\test_family_state_required_fie16\\dimensions.yaml",
+              "bytes": 300,
+              "sha256": "0bfad467c39591497809f95ded0cbaddc6e1df200a5c42ff20d6bde004aecc02"
+            },
+            {
+              "path": "D:\\MG\\_TaskRuntime\\sirui\\factor-candidates-round11-20261103-01a19d0e\\pytest-catalog\\test_family_state_required_fie17\\dimensions.yaml",
+              "bytes": 300,
+              "sha256": "0bfad467c39591497809f95ded0cbaddc6e1df200a5c42ff20d6bde004aecc02"
+            },
+            {
+              "path": "D:\\MG\\_TaskRuntime\\sirui\\factor-candidates-round11-20261103-01a19d0e\\pytest-catalog\\test_family_state_required_fie18\\dimensions.yaml",
+              "bytes": 300,
+              "sha256": "0bfad467c39591497809f95ded0cbaddc6e1df200a5c42ff20d6bde004aecc02"
+            },
+            {
+              "path": "D:\\MG\\_TaskRuntime\\sirui\\factor-candidates-round11-20261103-01a19d0e\\pytest-catalog\\test_family_state_required_fie19\\dimensions.yaml",
+              "bytes": 300,
+              "sha256": "0bfad467c39591497809f95ded0cbaddc6e1df200a5c42ff20d6bde004aecc02"
+            },
+            {
+              "path": "D:\\MG\\_TaskRuntime\\sirui\\factor-candidates-round11-20261103-01a19d0e\\pytest-catalog\\test_family_state_required_fie2\\dimensions.yaml",
+              "bytes": 300,
+              "sha256": "0bfad467c39591497809f95ded0cbaddc6e1df200a5c42ff20d6bde004aecc02"
+            },
+            {
+              "path": "D:\\MG\\_TaskRuntime\\sirui\\factor-candidates-round11-20261103-01a19d0e\\pytest-catalog\\test_family_state_required_fie20\\dimensions.yaml",
+              "bytes": 300,
+              "sha256": "0bfad467c39591497809f95ded0cbaddc6e1df200a5c42ff20d6bde004aecc02"
+            },
+            {
+              "path": "D:\\MG\\_TaskRuntime\\sirui\\factor-candidates-round11-20261103-01a19d0e\\pytest-catalog\\test_family_state_required_fie21\\dimensions.yaml",
+              "bytes": 300,
+              "sha256": "0bfad467c39591497809f95ded0cbaddc6e1df200a5c42ff20d6bde004aecc02"
+            },
+            {
+              "path": "D:\\MG\\_TaskRuntime\\sirui\\factor-candidates-round11-20261103-01a19d0e\\pytest-catalog\\test_family_state_required_fie22\\dimensions.yaml",
+              "bytes": 300,
+              "sha256": "0bfad467c39591497809f95ded0cbaddc6e1df200a5c42ff20d6bde004aecc02"
+            },
+            {
+              "path": "D:\\MG\\_TaskRuntime\\sirui\\factor-candidates-round11-20261103-01a19d0e\\pytest-catalog\\test_family_state_required_fie23\\dimensions.yaml",
+              "bytes": 300,
+              "sha256": "0bfad467c39591497809f95ded0cbaddc6e1df200a5c42ff20d6bde004aecc02"
+            },
+            {
+              "path": "D:\\MG\\_TaskRuntime\\sirui\\factor-candidates-round11-20261103-01a19d0e\\pytest-catalog\\test_family_state_required_fie24\\dimensions.yaml",
+              "bytes": 300,
+              "sha256": "0bfad467c39591497809f95ded0cbaddc6e1df200a5c42ff20d6bde004aecc02"
+            },
+            {
+              "path": "D:\\MG\\_TaskRuntime\\sirui\\factor-candidates-round11-20261103-01a19d0e\\pytest-catalog\\test_family_state_required_fie25\\dimensions.yaml",
+              "bytes": 300,
+              "sha256": "0bfad467c39591497809f95ded0cbaddc6e1df200a5c42ff20d6bde004aecc02"
+            },
+            {
+              "path": "D:\\MG\\_TaskRuntime\\sirui\\factor-candidates-round11-20261103-01a19d0e\\pytest-catalog\\test_family_state_required_fie26\\dimensions.yaml",
+              "bytes": 300,
+              "sha256": "0bfad467c39591497809f95ded0cbaddc6e1df200a5c42ff20d6bde004aecc02"
+            },
+            {
+              "path": "D:\\MG\\_TaskRuntime\\sirui\\factor-candidates-round11-20261103-01a19d0e\\pytest-catalog\\test_family_state_required_fie27\\dimensions.yaml",
+              "bytes": 300,
+              "sha256": "0bfad467c39591497809f95ded0cbaddc6e1df200a5c42ff20d6bde004aecc02"
+            },
+            {
+              "path": "D:\\MG\\_TaskRuntime\\sirui\\factor-candidates-round11-20261103-01a19d0e\\pytest-catalog\\test_family_state_required_fie28\\dimensions.yaml",
+              "bytes": 300,
+              "sha256": "0bfad467c39591497809f95ded0cbaddc6e1df200a5c42ff20d6bde004aecc02"
+            },
+            {
+              "path": "D:\\MG\\_TaskRuntime\\sirui\\factor-candidates-round11-20261103-01a19d0e\\pytest-catalog\\test_family_state_required_fie29\\dimensions.yaml",
+              "bytes": 300,
+              "sha256": "0bfad467c39591497809f95ded0cbaddc6e1df200a5c42ff20d6bde004aecc02"
+            },
+            {
+              "path": "D:\\MG\\_TaskRuntime\\sirui\\factor-candidates-round11-20261103-01a19d0e\\pytest-catalog\\test_family_state_required_fie3\\dimensions.yaml",
+              "bytes": 300,
+              "sha256": "0bfad467c39591497809f95ded0cbaddc6e1df200a5c42ff20d6bde004aecc02"
+            },
+            {
+              "path": "D:\\MG\\_TaskRuntime\\sirui\\factor-candidates-round11-20261103-01a19d0e\\pytest-catalog\\test_family_state_required_fie30\\dimensions.yaml",
+              "bytes": 300,
+              "sha256": "0bfad467c39591497809f95ded0cbaddc6e1df200a5c42ff20d6bde004aecc02"
+            },
+            {
+              "path": "D:\\MG\\_TaskRuntime\\sirui\\factor-candidates-round11-20261103-01a19d0e\\pytest-catalog\\test_family_state_required_fie31\\dimensions.yaml",
+              "bytes": 300,
+              "sha256": "0bfad467c39591497809f95ded0cbaddc6e1df200a5c42ff20d6bde004aecc02"
+            },
+            {
+              "path": "D:\\MG\\_TaskRuntime\\sirui\\factor-candidates-round11-20261103-01a19d0e\\pytest-catalog\\test_family_state_required_fie32\\dimensions.yaml",
+              "bytes": 300,
+              "sha256": "0bfad467c39591497809f95ded0cbaddc6e1df200a5c42ff20d6bde004aecc02"
+            },
+            {
+              "path": "D:\\MG\\_TaskRuntime\\sirui\\factor-candidates-round11-20261103-01a19d0e\\pytest-catalog\\test_family_state_required_fie33\\dimensions.yaml",
+              "bytes": 300,
+              "sha256": "0bfad467c39591497809f95ded0cbaddc6e1df200a5c42ff20d6bde004aecc02"
+            },
+            {
+              "path": "D:\\MG\\_TaskRuntime\\sirui\\factor-candidates-round11-20261103-01a19d0e\\pytest-catalog\\test_family_state_required_fie34\\dimensions.yaml",
+              "bytes": 300,
+              "sha256": "0bfad467c39591497809f95ded0cbaddc6e1df200a5c42ff20d6bde004aecc02"
+            },
+            {
+              "path": "D:\\MG\\_TaskRuntime\\sirui\\factor-candidates-round11-20261103-01a19d0e\\pytest-catalog\\test_family_state_required_fie35\\dimensions.yaml",
+              "bytes": 300,
+              "sha256": "0bfad467c39591497809f95ded0cbaddc6e1df200a5c42ff20d6bde004aecc02"
+            },
+            {
+              "path": "D:\\MG\\_TaskRuntime\\sirui\\factor-candidates-round11-20261103-01a19d0e\\pytest-catalog\\test_family_state_required_fie36\\dimensions.yaml",
+              "bytes": 300,
+              "sha256": "0bfad467c39591497809f95ded0cbaddc6e1df200a5c42ff20d6bde004aecc02"
+            },
+            {
+              "path": "D:\\MG\\_TaskRuntime\\sirui\\factor-candidates-round11-20261103-01a19d0e\\pytest-catalog\\test_family_state_required_fie37\\dimensions.yaml",
+              "bytes": 300,
+              "sha256": "0bfad467c39591497809f95ded0cbaddc6e1df200a5c42ff20d6bde004aecc02"
+            },
+            {
+              "path": "D:\\MG\\_TaskRuntime\\sirui\\factor-candidates-round11-20261103-01a19d0e\\pytest-catalog\\test_family_state_required_fie38\\dimensions.yaml",
+              "bytes": 300,
+              "sha256": "0bfad467c39591497809f95ded0cbaddc6e1df200a5c42ff20d6bde004aecc02"
+            },
+            {
+              "path": "D:\\MG\\_TaskRuntime\\sirui\\factor-candidates-round11-20261103-01a19d0e\\pytest-catalog\\test_family_state_required_fie39\\dimensions.yaml",
+              "bytes": 300,
+              "sha256": "0bfad467c39591497809f95ded0cbaddc6e1df200a5c42ff20d6bde004aecc02"
+            },
+            {
+              "path": "D:\\MG\\_TaskRuntime\\sirui\\factor-candidates-round11-20261103-01a19d0e\\pytest-catalog\\test_family_state_required_fie4\\dimensions.yaml",
+              "bytes": 300,
+              "sha256": "0bfad467c39591497809f95ded0cbaddc6e1df200a5c42ff20d6bde004aecc02"
+            },
+            {
+              "path": "D:\\MG\\_TaskRuntime\\sirui\\factor-candidates-round11-20261103-01a19d0e\\pytest-catalog\\test_family_state_required_fie5\\dimensions.yaml",
+              "bytes": 300,
+              "sha256": "0bfad467c39591497809f95ded0cbaddc6e1df200a5c42ff20d6bde004aecc02"
+            },
+            {
+              "path": "D:\\MG\\_TaskRuntime\\sirui\\factor-candidates-round11-20261103-01a19d0e\\pytest-catalog\\test_family_state_required_fie6\\dimensions.yaml",
+              "bytes": 300,
+              "sha256": "0bfad467c39591497809f95ded0cbaddc6e1df200a5c42ff20d6bde004aecc02"
+            },
+            {
+              "path": "D:\\MG\\_TaskRuntime\\sirui\\factor-candidates-round11-20261103-01a19d0e\\pytest-catalog\\test_family_state_required_fie7\\dimensions.yaml",
+              "bytes": 300,
+              "sha256": "0bfad467c39591497809f95ded0cbaddc6e1df200a5c42ff20d6bde004aecc02"
+            },
+            {
+              "path": "D:\\MG\\_TaskRuntime\\sirui\\factor-candidates-round11-20261103-01a19d0e\\pytest-catalog\\test_family_state_required_fie8\\dimensions.yaml",
+              "bytes": 300,
+              "sha256": "0bfad467c39591497809f95ded0cbaddc6e1df200a5c42ff20d6bde004aecc02"
+            },
+            {
+              "path": "D:\\MG\\_TaskRuntime\\sirui\\factor-candidates-round11-20261103-01a19d0e\\pytest-catalog\\test_family_state_required_fie9\\dimensions.yaml",
+              "bytes": 300,
+              "sha256": "0bfad467c39591497809f95ded0cbaddc6e1df200a5c42ff20d6bde004aecc02"
+            },
+            {
+              "path": "D:\\MG\\_TaskRuntime\\sirui\\factor-candidates-round11-20261103-01a19d0e\\pytest-catalog\\test_identity_uniqueness_filen0\\dimensions.yaml",
+              "bytes": 300,
+              "sha256": "0bfad467c39591497809f95ded0cbaddc6e1df200a5c42ff20d6bde004aecc02"
+            },
+            {
+              "path": "D:\\MG\\_TaskRuntime\\sirui\\factor-candidates-round11-20261103-01a19d0e\\pytest-catalog\\test_industry_forms_preserve_s0\\dimensions.yaml",
+              "bytes": 300,
+              "sha256": "0bfad467c39591497809f95ded0cbaddc6e1df200a5c42ff20d6bde004aecc02"
+            },
+            {
+              "path": "D:\\MG\\_TaskRuntime\\sirui\\factor-candidates-round11-20261103-01a19d0e\\pytest-catalog\\test_latest_review_must_pass_n0\\dimensions.yaml",
+              "bytes": 300,
+              "sha256": "0bfad467c39591497809f95ded0cbaddc6e1df200a5c42ff20d6bde004aecc02"
+            },
+            {
+              "path": "D:\\MG\\_TaskRuntime\\sirui\\factor-candidates-round11-20261103-01a19d0e\\pytest-catalog\\test_latest_review_must_pass_n1\\dimensions.yaml",
+              "bytes": 300,
+              "sha256": "0bfad467c39591497809f95ded0cbaddc6e1df200a5c42ff20d6bde004aecc02"
+            },
+            {
+              "path": "D:\\MG\\_TaskRuntime\\sirui\\factor-candidates-round11-20261103-01a19d0e\\pytest-catalog\\test_latest_review_must_pass_n2\\dimensions.yaml",
+              "bytes": 300,
+              "sha256": "0bfad467c39591497809f95ded0cbaddc6e1df200a5c42ff20d6bde004aecc02"
+            },
+            {
+              "path": "D:\\MG\\_TaskRuntime\\sirui\\factor-candidates-round11-20261103-01a19d0e\\pytest-catalog\\test_latest_review_must_pass_n3\\dimensions.yaml",
+              "bytes": 300,
+              "sha256": "0bfad467c39591497809f95ded0cbaddc6e1df200a5c42ff20d6bde004aecc02"
+            },
+            {
+              "path": "D:\\MG\\_TaskRuntime\\sirui\\factor-candidates-round11-20261103-01a19d0e\\pytest-catalog\\test_latest_review_must_pass_n4\\dimensions.yaml",
+              "bytes": 300,
+              "sha256": "0bfad467c39591497809f95ded0cbaddc6e1df200a5c42ff20d6bde004aecc02"
+            },
+            {
+              "path": "D:\\MG\\_TaskRuntime\\sirui\\factor-candidates-round11-20261103-01a19d0e\\pytest-catalog\\test_latest_review_must_pass_n5\\dimensions.yaml",
+              "bytes": 300,
+              "sha256": "0bfad467c39591497809f95ded0cbaddc6e1df200a5c42ff20d6bde004aecc02"
+            },
+            {
+              "path": "D:\\MG\\_TaskRuntime\\sirui\\factor-candidates-round11-20261103-01a19d0e\\pytest-catalog\\test_latest_review_must_pass_n6\\dimensions.yaml",
+              "bytes": 300,
+              "sha256": "0bfad467c39591497809f95ded0cbaddc6e1df200a5c42ff20d6bde004aecc02"
+            },
+            {
+              "path": "D:\\MG\\_TaskRuntime\\sirui\\factor-candidates-round11-20261103-01a19d0e\\pytest-catalog\\test_latest_review_must_pass_n7\\dimensions.yaml",
+              "bytes": 300,
+              "sha256": "0bfad467c39591497809f95ded0cbaddc6e1df200a5c42ff20d6bde004aecc02"
+            },
+            {
+              "path": "D:\\MG\\_TaskRuntime\\sirui\\factor-candidates-round11-20261103-01a19d0e\\pytest-catalog\\test_latest_review_must_pass_n8\\dimensions.yaml",
+              "bytes": 300,
+              "sha256": "0bfad467c39591497809f95ded0cbaddc6e1df200a5c42ff20d6bde004aecc02"
+            },
+            {
+              "path": "D:\\MG\\_TaskRuntime\\sirui\\factor-candidates-round11-20261103-01a19d0e\\pytest-catalog\\test_malformed_types_report_er0\\dimensions.yaml",
+              "bytes": 300,
+              "sha256": "0bfad467c39591497809f95ded0cbaddc6e1df200a5c42ff20d6bde004aecc02"
+            },
+            {
+              "path": "D:\\MG\\_TaskRuntime\\sirui\\factor-candidates-round11-20261103-01a19d0e\\pytest-catalog\\test_malformed_types_report_er1\\dimensions.yaml",
+              "bytes": 300,
+              "sha256": "0bfad467c39591497809f95ded0cbaddc6e1df200a5c42ff20d6bde004aecc02"
+            },
+            {
+              "path": "D:\\MG\\_TaskRuntime\\sirui\\factor-candidates-round11-20261103-01a19d0e\\pytest-catalog\\test_malformed_types_report_er10\\dimensions.yaml",
+              "bytes": 300,
+              "sha256": "0bfad467c39591497809f95ded0cbaddc6e1df200a5c42ff20d6bde004aecc02"
+            },
+            {
+              "path": "D:\\MG\\_TaskRuntime\\sirui\\factor-candidates-round11-20261103-01a19d0e\\pytest-catalog\\test_malformed_types_report_er11\\dimensions.yaml",
+              "bytes": 300,
+              "sha256": "0bfad467c39591497809f95ded0cbaddc6e1df200a5c42ff20d6bde004aecc02"
+            },
+            {
+              "path": "D:\\MG\\_TaskRuntime\\sirui\\factor-candidates-round11-20261103-01a19d0e\\pytest-catalog\\test_malformed_types_report_er12\\dimensions.yaml",
+              "bytes": 300,
+              "sha256": "0bfad467c39591497809f95ded0cbaddc6e1df200a5c42ff20d6bde004aecc02"
+            },
+            {
+              "path": "D:\\MG\\_TaskRuntime\\sirui\\factor-candidates-round11-20261103-01a19d0e\\pytest-catalog\\test_malformed_types_report_er13\\dimensions.yaml",
+              "bytes": 300,
+              "sha256": "0bfad467c39591497809f95ded0cbaddc6e1df200a5c42ff20d6bde004aecc02"
+            },
+            {
+              "path": "D:\\MG\\_TaskRuntime\\sirui\\factor-candidates-round11-20261103-01a19d0e\\pytest-catalog\\test_malformed_types_report_er14\\dimensions.yaml",
+              "bytes": 300,
+              "sha256": "0bfad467c39591497809f95ded0cbaddc6e1df200a5c42ff20d6bde004aecc02"
+            },
+            {
+              "path": "D:\\MG\\_TaskRuntime\\sirui\\factor-candidates-round11-20261103-01a19d0e\\pytest-catalog\\test_malformed_types_report_er15\\dimensions.yaml",
+              "bytes": 300,
+              "sha256": "0bfad467c39591497809f95ded0cbaddc6e1df200a5c42ff20d6bde004aecc02"
+            },
+            {
+              "path": "D:\\MG\\_TaskRuntime\\sirui\\factor-candidates-round11-20261103-01a19d0e\\pytest-catalog\\test_malformed_types_report_er16\\dimensions.yaml",
+              "bytes": 300,
+              "sha256": "0bfad467c39591497809f95ded0cbaddc6e1df200a5c42ff20d6bde004aecc02"
+            },
+            {
+              "path": "D:\\MG\\_TaskRuntime\\sirui\\factor-candidates-round11-20261103-01a19d0e\\pytest-catalog\\test_malformed_types_report_er17\\dimensions.yaml",
+              "bytes": 300,
+              "sha256": "0bfad467c39591497809f95ded0cbaddc6e1df200a5c42ff20d6bde004aecc02"
+            },
+            {
+              "path": "D:\\MG\\_TaskRuntime\\sirui\\factor-candidates-round11-20261103-01a19d0e\\pytest-catalog\\test_malformed_types_report_er18\\dimensions.yaml",
+              "bytes": 300,
+              "sha256": "0bfad467c39591497809f95ded0cbaddc6e1df200a5c42ff20d6bde004aecc02"
+            },
+            {
+              "path": "D:\\MG\\_TaskRuntime\\sirui\\factor-candidates-round11-20261103-01a19d0e\\pytest-catalog\\test_malformed_types_report_er19\\dimensions.yaml",
+              "bytes": 300,
+              "sha256": "0bfad467c39591497809f95ded0cbaddc6e1df200a5c42ff20d6bde004aecc02"
+            },
+            {
+              "path": "D:\\MG\\_TaskRuntime\\sirui\\factor-candidates-round11-20261103-01a19d0e\\pytest-catalog\\test_malformed_types_report_er2\\dimensions.yaml",
+              "bytes": 300,
+              "sha256": "0bfad467c39591497809f95ded0cbaddc6e1df200a5c42ff20d6bde004aecc02"
+            },
+            {
+              "path": "D:\\MG\\_TaskRuntime\\sirui\\factor-candidates-round11-20261103-01a19d0e\\pytest-catalog\\test_malformed_types_report_er20\\dimensions.yaml",
+              "bytes": 300,
+              "sha256": "0bfad467c39591497809f95ded0cbaddc6e1df200a5c42ff20d6bde004aecc02"
+            },
+            {
+              "path": "D:\\MG\\_TaskRuntime\\sirui\\factor-candidates-round11-20261103-01a19d0e\\pytest-catalog\\test_malformed_types_report_er21\\dimensions.yaml",
+              "bytes": 300,
+              "sha256": "0bfad467c39591497809f95ded0cbaddc6e1df200a5c42ff20d6bde004aecc02"
+            },
+            {
+              "path": "D:\\MG\\_TaskRuntime\\sirui\\factor-candidates-round11-20261103-01a19d0e\\pytest-catalog\\test_malformed_types_report_er22\\dimensions.yaml",
+              "bytes": 300,
+              "sha256": "0bfad467c39591497809f95ded0cbaddc6e1df200a5c42ff20d6bde004aecc02"
+            },
+            {
+              "path": "D:\\MG\\_TaskRuntime\\sirui\\factor-candidates-round11-20261103-01a19d0e\\pytest-catalog\\test_malformed_types_report_er23\\dimensions.yaml",
+              "bytes": 300,
+              "sha256": "0bfad467c39591497809f95ded0cbaddc6e1df200a5c42ff20d6bde004aecc02"
+            },
+            {
+              "path": "D:\\MG\\_TaskRuntime\\sirui\\factor-candidates-round11-20261103-01a19d0e\\pytest-catalog\\test_malformed_types_report_er24\\dimensions.yaml",
+              "bytes": 300,
+              "sha256": "0bfad467c39591497809f95ded0cbaddc6e1df200a5c42ff20d6bde004aecc02"
+            },
+            {
+              "path": "D:\\MG\\_TaskRuntime\\sirui\\factor-candidates-round11-20261103-01a19d0e\\pytest-catalog\\test_malformed_types_report_er25\\dimensions.yaml",
+              "bytes": 300,
+              "sha256": "0bfad467c39591497809f95ded0cbaddc6e1df200a5c42ff20d6bde004aecc02"
+            },
+            {
+              "path": "D:\\MG\\_TaskRuntime\\sirui\\factor-candidates-round11-20261103-01a19d0e\\pytest-catalog\\test_malformed_types_report_er26\\dimensions.yaml",
+              "bytes": 300,
+              "sha256": "0bfad467c39591497809f95ded0cbaddc6e1df200a5c42ff20d6bde004aecc02"
+            },
+            {
+              "path": "D:\\MG\\_TaskRuntime\\sirui\\factor-candidates-round11-20261103-01a19d0e\\pytest-catalog\\test_malformed_types_report_er27\\dimensions.yaml",
+              "bytes": 300,
+              "sha256": "0bfad467c39591497809f95ded0cbaddc6e1df200a5c42ff20d6bde004aecc02"
+            },
+            {
+              "path": "D:\\MG\\_TaskRuntime\\sirui\\factor-candidates-round11-20261103-01a19d0e\\pytest-catalog\\test_malformed_types_report_er28\\dimensions.yaml",
+              "bytes": 300,
+              "sha256": "0bfad467c39591497809f95ded0cbaddc6e1df200a5c42ff20d6bde004aecc02"
+            },
+            {
+              "path": "D:\\MG\\_TaskRuntime\\sirui\\factor-candidates-round11-20261103-01a19d0e\\pytest-catalog\\test_malformed_types_report_er29\\dimensions.yaml",
+              "bytes": 300,
+              "sha256": "0bfad467c39591497809f95ded0cbaddc6e1df200a5c42ff20d6bde004aecc02"
+            },
+            {
+              "path": "D:\\MG\\_TaskRuntime\\sirui\\factor-candidates-round11-20261103-01a19d0e\\pytest-catalog\\test_malformed_types_report_er3\\dimensions.yaml",
+              "bytes": 300,
+              "sha256": "0bfad467c39591497809f95ded0cbaddc6e1df200a5c42ff20d6bde004aecc02"
+            },
+            {
+              "path": "D:\\MG\\_TaskRuntime\\sirui\\factor-candidates-round11-20261103-01a19d0e\\pytest-catalog\\test_malformed_types_report_er30\\dimensions.yaml",
+              "bytes": 300,
+              "sha256": "0bfad467c39591497809f95ded0cbaddc6e1df200a5c42ff20d6bde004aecc02"
+            },
+            {
+              "path": "D:\\MG\\_TaskRuntime\\sirui\\factor-candidates-round11-20261103-01a19d0e\\pytest-catalog\\test_malformed_types_report_er31\\dimensions.yaml",
+              "bytes": 300,
+              "sha256": "0bfad467c39591497809f95ded0cbaddc6e1df200a5c42ff20d6bde004aecc02"
+            },
+            {
+              "path": "D:\\MG\\_TaskRuntime\\sirui\\factor-candidates-round11-20261103-01a19d0e\\pytest-catalog\\test_malformed_types_report_er32\\dimensions.yaml",
+              "bytes": 300,
+              "sha256": "0bfad467c39591497809f95ded0cbaddc6e1df200a5c42ff20d6bde004aecc02"
+            },
+            {
+              "path": "D:\\MG\\_TaskRuntime\\sirui\\factor-candidates-round11-20261103-01a19d0e\\pytest-catalog\\test_malformed_types_report_er33\\dimensions.yaml",
+              "bytes": 300,
+              "sha256": "0bfad467c39591497809f95ded0cbaddc6e1df200a5c42ff20d6bde004aecc02"
+            },
+            {
+              "path": "D:\\MG\\_TaskRuntime\\sirui\\factor-candidates-round11-20261103-01a19d0e\\pytest-catalog\\test_malformed_types_report_er34\\dimensions.yaml",
+              "bytes": 300,
+              "sha256": "0bfad467c39591497809f95ded0cbaddc6e1df200a5c42ff20d6bde004aecc02"
+            },
+            {
+              "path": "D:\\MG\\_TaskRuntime\\sirui\\factor-candidates-round11-20261103-01a19d0e\\pytest-catalog\\test_malformed_types_report_er35\\dimensions.yaml",
+              "bytes": 300,
+              "sha256": "0bfad467c39591497809f95ded0cbaddc6e1df200a5c42ff20d6bde004aecc02"
+            },
+            {
+              "path": "D:\\MG\\_TaskRuntime\\sirui\\factor-candidates-round11-20261103-01a19d0e\\pytest-catalog\\test_malformed_types_report_er36\\dimensions.yaml",
+              "bytes": 300,
+              "sha256": "0bfad467c39591497809f95ded0cbaddc6e1df200a5c42ff20d6bde004aecc02"
+            },
+            {
+              "path": "D:\\MG\\_TaskRuntime\\sirui\\factor-candidates-round11-20261103-01a19d0e\\pytest-catalog\\test_malformed_types_report_er37\\dimensions.yaml",
+              "bytes": 300,
+              "sha256": "0bfad467c39591497809f95ded0cbaddc6e1df200a5c42ff20d6bde004aecc02"
+            },
+            {
+              "path": "D:\\MG\\_TaskRuntime\\sirui\\factor-candidates-round11-20261103-01a19d0e\\pytest-catalog\\test_malformed_types_report_er38\\dimensions.yaml",
+              "bytes": 300,
+              "sha256": "0bfad467c39591497809f95ded0cbaddc6e1df200a5c42ff20d6bde004aecc02"
+            },
+            {
+              "path": "D:\\MG\\_TaskRuntime\\sirui\\factor-candidates-round11-20261103-01a19d0e\\pytest-catalog\\test_malformed_types_report_er39\\dimensions.yaml",
+              "bytes": 300,
+              "sha256": "0bfad467c39591497809f95ded0cbaddc6e1df200a5c42ff20d6bde004aecc02"
+            },
+            {
+              "path": "D:\\MG\\_TaskRuntime\\sirui\\factor-candidates-round11-20261103-01a19d0e\\pytest-catalog\\test_malformed_types_report_er4\\dimensions.yaml",
+              "bytes": 300,
+              "sha256": "0bfad467c39591497809f95ded0cbaddc6e1df200a5c42ff20d6bde004aecc02"
+            },
+            {
+              "path": "D:\\MG\\_TaskRuntime\\sirui\\factor-candidates-round11-20261103-01a19d0e\\pytest-catalog\\test_malformed_types_report_er40\\dimensions.yaml",
+              "bytes": 300,
+              "sha256": "0bfad467c39591497809f95ded0cbaddc6e1df200a5c42ff20d6bde004aecc02"
+            },
+            {
+              "path": "D:\\MG\\_TaskRuntime\\sirui\\factor-candidates-round11-20261103-01a19d0e\\pytest-catalog\\test_malformed_types_report_er41\\dimensions.yaml",
+              "bytes": 300,
+              "sha256": "0bfad467c39591497809f95ded0cbaddc6e1df200a5c42ff20d6bde004aecc02"
+            },
+            {
+              "path": "D:\\MG\\_TaskRuntime\\sirui\\factor-candidates-round11-20261103-01a19d0e\\pytest-catalog\\test_malformed_types_report_er43\\dimensions.yaml",
+              "bytes": 300,
+              "sha256": "0bfad467c39591497809f95ded0cbaddc6e1df200a5c42ff20d6bde004aecc02"
+            },
+            {
+              "path": "D:\\MG\\_TaskRuntime\\sirui\\factor-candidates-round11-20261103-01a19d0e\\pytest-catalog\\test_malformed_types_report_er44\\dimensions.yaml",
+              "bytes": 300,
+              "sha256": "0bfad467c39591497809f95ded0cbaddc6e1df200a5c42ff20d6bde004aecc02"
+            },
+            {
+              "path": "D:\\MG\\_TaskRuntime\\sirui\\factor-candidates-round11-20261103-01a19d0e\\pytest-catalog\\test_malformed_types_report_er45\\dimensions.yaml",
+              "bytes": 300,
+              "sha256": "0bfad467c39591497809f95ded0cbaddc6e1df200a5c42ff20d6bde004aecc02"
+            },
+            {
+              "path": "D:\\MG\\_TaskRuntime\\sirui\\factor-candidates-round11-20261103-01a19d0e\\pytest-catalog\\test_malformed_types_report_er46\\dimensions.yaml",
+              "bytes": 300,
+              "sha256": "0bfad467c39591497809f95ded0cbaddc6e1df200a5c42ff20d6bde004aecc02"
+            },
+            {
+              "path": "D:\\MG\\_TaskRuntime\\sirui\\factor-candidates-round11-20261103-01a19d0e\\pytest-catalog\\test_malformed_types_report_er48\\dimensions.yaml",
+              "bytes": 300,
+              "sha256": "0bfad467c39591497809f95ded0cbaddc6e1df200a5c42ff20d6bde004aecc02"
+            },
+            {
+              "path": "D:\\MG\\_TaskRuntime\\sirui\\factor-candidates-round11-20261103-01a19d0e\\pytest-catalog\\test_malformed_types_report_er49\\dimensions.yaml",
+              "bytes": 300,
+              "sha256": "0bfad467c39591497809f95ded0cbaddc6e1df200a5c42ff20d6bde004aecc02"
+            },
+            {
+              "path": "D:\\MG\\_TaskRuntime\\sirui\\factor-candidates-round11-20261103-01a19d0e\\pytest-catalog\\test_malformed_types_report_er5\\dimensions.yaml",
+              "bytes": 300,
+              "sha256": "0bfad467c39591497809f95ded0cbaddc6e1df200a5c42ff20d6bde004aecc02"
+            },
+            {
+              "path": "D:\\MG\\_TaskRuntime\\sirui\\factor-candidates-round11-20261103-01a19d0e\\pytest-catalog\\test_malformed_types_report_er50\\dimensions.yaml",
+              "bytes": 300,
+              "sha256": "0bfad467c39591497809f95ded0cbaddc6e1df200a5c42ff20d6bde004aecc02"
+            },
+            {
+              "path": "D:\\MG\\_TaskRuntime\\sirui\\factor-candidates-round11-20261103-01a19d0e\\pytest-catalog\\test_malformed_types_report_er51\\dimensions.yaml",
+              "bytes": 300,
+              "sha256": "0bfad467c39591497809f95ded0cbaddc6e1df200a5c42ff20d6bde004aecc02"
+            },
+            {
+              "path": "D:\\MG\\_TaskRuntime\\sirui\\factor-candidates-round11-20261103-01a19d0e\\pytest-catalog\\test_malformed_types_report_er52\\dimensions.yaml",
+              "bytes": 300,
+              "sha256": "0bfad467c39591497809f95ded0cbaddc6e1df200a5c42ff20d6bde004aecc02"
+            },
+            {
+              "path": "D:\\MG\\_TaskRuntime\\sirui\\factor-candidates-round11-20261103-01a19d0e\\pytest-catalog\\test_malformed_types_report_er53\\dimensions.yaml",
+              "bytes": 300,
+              "sha256": "0bfad467c39591497809f95ded0cbaddc6e1df200a5c42ff20d6bde004aecc02"
+            },
+            {
+              "path": "D:\\MG\\_TaskRuntime\\sirui\\factor-candidates-round11-20261103-01a19d0e\\pytest-catalog\\test_malformed_types_report_er54\\dimensions.yaml",
+              "bytes": 300,
+              "sha256": "0bfad467c39591497809f95ded0cbaddc6e1df200a5c42ff20d6bde004aecc02"
+            },
+            {
+              "path": "D:\\MG\\_TaskRuntime\\sirui\\factor-candidates-round11-20261103-01a19d0e\\pytest-catalog\\test_malformed_types_report_er55\\dimensions.yaml",
+              "bytes": 300,
+              "sha256": "0bfad467c39591497809f95ded0cbaddc6e1df200a5c42ff20d6bde004aecc02"
+            },
+            {
+              "path": "D:\\MG\\_TaskRuntime\\sirui\\factor-candidates-round11-20261103-01a19d0e\\pytest-catalog\\test_malformed_types_report_er56\\dimensions.yaml",
+              "bytes": 300,
+              "sha256": "0bfad467c39591497809f95ded0cbaddc6e1df200a5c42ff20d6bde004aecc02"
+            },
+            {
+              "path": "D:\\MG\\_TaskRuntime\\sirui\\factor-candidates-round11-20261103-01a19d0e\\pytest-catalog\\test_malformed_types_report_er57\\dimensions.yaml",
+              "bytes": 300,
+              "sha256": "0bfad467c39591497809f95ded0cbaddc6e1df200a5c42ff20d6bde004aecc02"
+            },
+            {
+              "path": "D:\\MG\\_TaskRuntime\\sirui\\factor-candidates-round11-20261103-01a19d0e\\pytest-catalog\\test_malformed_types_report_er58\\dimensions.yaml",
+              "bytes": 300,
+              "sha256": "0bfad467c39591497809f95ded0cbaddc6e1df200a5c42ff20d6bde004aecc02"
+            },
+            {
+              "path": "D:\\MG\\_TaskRuntime\\sirui\\factor-candidates-round11-20261103-01a19d0e\\pytest-catalog\\test_malformed_types_report_er59\\dimensions.yaml",
+              "bytes": 300,
+              "sha256": "0bfad467c39591497809f95ded0cbaddc6e1df200a5c42ff20d6bde004aecc02"
+            },
+            {
+              "path": "D:\\MG\\_TaskRuntime\\sirui\\factor-candidates-round11-20261103-01a19d0e\\pytest-catalog\\test_malformed_types_report_er6\\dimensions.yaml",
+              "bytes": 300,
+              "sha256": "0bfad467c39591497809f95ded0cbaddc6e1df200a5c42ff20d6bde004aecc02"
+            },
+            {
+              "path": "D:\\MG\\_TaskRuntime\\sirui\\factor-candidates-round11-20261103-01a19d0e\\pytest-catalog\\test_malformed_types_report_er60\\dimensions.yaml",
+              "bytes": 300,
+              "sha256": "0bfad467c39591497809f95ded0cbaddc6e1df200a5c42ff20d6bde004aecc02"
+            },
+            {
+              "path": "D:\\MG\\_TaskRuntime\\sirui\\factor-candidates-round11-20261103-01a19d0e\\pytest-catalog\\test_malformed_types_report_er61\\dimensions.yaml",
+              "bytes": 300,
+              "sha256": "0bfad467c39591497809f95ded0cbaddc6e1df200a5c42ff20d6bde004aecc02"
+            },
+            {
+              "path": "D:\\MG\\_TaskRuntime\\sirui\\factor-candidates-round11-20261103-01a19d0e\\pytest-catalog\\test_malformed_types_report_er62\\dimensions.yaml",
+              "bytes": 300,
+              "sha256": "0bfad467c39591497809f95ded0cbaddc6e1df200a5c42ff20d6bde004aecc02"
+            },
+            {
+              "path": "D:\\MG\\_TaskRuntime\\sirui\\factor-candidates-round11-20261103-01a19d0e\\pytest-catalog\\test_malformed_types_report_er63\\dimensions.yaml",
+              "bytes": 300,
+              "sha256": "0bfad467c39591497809f95ded0cbaddc6e1df200a5c42ff20d6bde004aecc02"
+            },
+            {
+              "path": "D:\\MG\\_TaskRuntime\\sirui\\factor-candidates-round11-20261103-01a19d0e\\pytest-catalog\\test_malformed_types_report_er64\\dimensions.yaml",
+              "bytes": 300,
+              "sha256": "0bfad467c39591497809f95ded0cbaddc6e1df200a5c42ff20d6bde004aecc02"
+            },
+            {
+              "path": "D:\\MG\\_TaskRuntime\\sirui\\factor-candidates-round11-20261103-01a19d0e\\pytest-catalog\\test_malformed_types_report_er7\\dimensions.yaml",
+              "bytes": 300,
+              "sha256": "0bfad467c39591497809f95ded0cbaddc6e1df200a5c42ff20d6bde004aecc02"
+            },
+            {
+              "path": "D:\\MG\\_TaskRuntime\\sirui\\factor-candidates-round11-20261103-01a19d0e\\pytest-catalog\\test_malformed_types_report_er8\\dimensions.yaml",
+              "bytes": 300,
+              "sha256": "0bfad467c39591497809f95ded0cbaddc6e1df200a5c42ff20d6bde004aecc02"
+            },
+            {
+              "path": "D:\\MG\\_TaskRuntime\\sirui\\factor-candidates-round11-20261103-01a19d0e\\pytest-catalog\\test_malformed_types_report_er9\\dimensions.yaml",
+              "bytes": 300,
+              "sha256": "0bfad467c39591497809f95ded0cbaddc6e1df200a5c42ff20d6bde004aecc02"
+            },
+            {
+              "path": "D:\\MG\\_TaskRuntime\\sirui\\factor-candidates-round11-20261103-01a19d0e\\pytest-catalog\\test_market_form_constraint_an0\\dimensions.yaml",
+              "bytes": 300,
+              "sha256": "0bfad467c39591497809f95ded0cbaddc6e1df200a5c42ff20d6bde004aecc02"
+            },
+            {
+              "path": "D:\\MG\\_TaskRuntime\\sirui\\factor-candidates-round11-20261103-01a19d0e\\pytest-catalog\\test_market_form_constraint_an1\\dimensions.yaml",
+              "bytes": 300,
+              "sha256": "0bfad467c39591497809f95ded0cbaddc6e1df200a5c42ff20d6bde004aecc02"
+            },
+            {
+              "path": "D:\\MG\\_TaskRuntime\\sirui\\factor-candidates-round11-20261103-01a19d0e\\pytest-catalog\\test_overview_bytes_independen0\\dimensions.yaml",
+              "bytes": 590,
+              "sha256": "c1265fd277279f1378adaa5a1ad9d7207cdac1838ae165a9cf362900cbecb439"
+            },
+            {
+              "path": "D:\\MG\\_TaskRuntime\\sirui\\factor-candidates-round11-20261103-01a19d0e\\pytest-catalog\\test_overview_bytes_independen0\\OVERVIEW.md",
+              "bytes": 1372,
+              "sha256": "863c5697aaa0c41c098afa2c700173742621593802bfaa3163bf6cf9aa3c679c"
+            },
+            {
+              "path": "D:\\MG\\_TaskRuntime\\sirui\\factor-candidates-round11-20261103-01a19d0e\\pytest-catalog\\test_overview_empty_catalog_an0\\dimensions.yaml",
+              "bytes": 16,
+              "sha256": "fce83a654d66da709fc909f3c357912b7a86a4fb29419f1fe96fad5104613795"
+            },
+            {
+              "path": "D:\\MG\\_TaskRuntime\\sirui\\factor-candidates-round11-20261103-01a19d0e\\pytest-catalog\\test_overview_empty_catalog_an0\\OVERVIEW.md",
+              "bytes": 849,
+              "sha256": "e0ba4293b1cbd14bef49d9a4b613a3ad7ebb48ac3df9f12a3367d59b2633134f"
+            },
+            {
+              "path": "D:\\MG\\_TaskRuntime\\sirui\\factor-candidates-round11-20261103-01a19d0e\\pytest-catalog\\test_overview_invalid_input_pr0\\dimensions.yaml",
+              "bytes": 300,
+              "sha256": "0bfad467c39591497809f95ded0cbaddc6e1df200a5c42ff20d6bde004aecc02"
+            },
+            {
+              "path": "D:\\MG\\_TaskRuntime\\sirui\\factor-candidates-round11-20261103-01a19d0e\\pytest-catalog\\test_overview_invalid_input_pr0\\OVERVIEW.md",
+              "bytes": 9,
+              "sha256": "0d8da7dc169a0c12f0a6f121b819ca38b055b6e2440830f3453bb6c17d3c3106"
+            },
+            {
+              "path": "D:\\MG\\_TaskRuntime\\sirui\\factor-candidates-round11-20261103-01a19d0e\\pytest-catalog\\test_overview_matrix_grouping_0\\dimensions.yaml",
+              "bytes": 641,
+              "sha256": "ae8ae349b3363c585eb192df2f8f4d86b353d09ceb5057c3b3dc174b1246289d"
+            },
+            {
+              "path": "D:\\MG\\_TaskRuntime\\sirui\\factor-candidates-round11-20261103-01a19d0e\\pytest-catalog\\test_reference_counts_and_stat0\\dimensions.yaml",
+              "bytes": 300,
+              "sha256": "0bfad467c39591497809f95ded0cbaddc6e1df200a5c42ff20d6bde004aecc02"
+            },
+            {
+              "path": "D:\\MG\\_TaskRuntime\\sirui\\factor-candidates-round11-20261103-01a19d0e\\pytest-catalog\\test_reference_counts_and_stat1\\dimensions.yaml",
+              "bytes": 300,
+              "sha256": "0bfad467c39591497809f95ded0cbaddc6e1df200a5c42ff20d6bde004aecc02"
+            },
+            {
+              "path": "D:\\MG\\_TaskRuntime\\sirui\\factor-candidates-round11-20261103-01a19d0e\\pytest-catalog\\test_reference_counts_and_stat2\\dimensions.yaml",
+              "bytes": 300,
+              "sha256": "0bfad467c39591497809f95ded0cbaddc6e1df200a5c42ff20d6bde004aecc02"
+            },
+            {
+              "path": "D:\\MG\\_TaskRuntime\\sirui\\factor-candidates-round11-20261103-01a19d0e\\pytest-catalog\\test_reference_counts_and_stat3\\dimensions.yaml",
+              "bytes": 300,
+              "sha256": "0bfad467c39591497809f95ded0cbaddc6e1df200a5c42ff20d6bde004aecc02"
+            },
+            {
+              "path": "D:\\MG\\_TaskRuntime\\sirui\\factor-candidates-round11-20261103-01a19d0e\\pytest-catalog\\test_reference_counts_and_stat4\\dimensions.yaml",
+              "bytes": 300,
+              "sha256": "0bfad467c39591497809f95ded0cbaddc6e1df200a5c42ff20d6bde004aecc02"
+            },
+            {
+              "path": "D:\\MG\\_TaskRuntime\\sirui\\factor-candidates-round11-20261103-01a19d0e\\pytest-catalog\\test_reference_fields_and_exce0\\dimensions.yaml",
+              "bytes": 300,
+              "sha256": "0bfad467c39591497809f95ded0cbaddc6e1df200a5c42ff20d6bde004aecc02"
+            },
+            {
+              "path": "D:\\MG\\_TaskRuntime\\sirui\\factor-candidates-round11-20261103-01a19d0e\\pytest-catalog\\test_reference_fields_and_exce1\\dimensions.yaml",
+              "bytes": 300,
+              "sha256": "0bfad467c39591497809f95ded0cbaddc6e1df200a5c42ff20d6bde004aecc02"
+            },
+            {
+              "path": "D:\\MG\\_TaskRuntime\\sirui\\factor-candidates-round11-20261103-01a19d0e\\pytest-catalog\\test_reference_fields_and_exce2\\dimensions.yaml",
+              "bytes": 300,
+              "sha256": "0bfad467c39591497809f95ded0cbaddc6e1df200a5c42ff20d6bde004aecc02"
+            },
+            {
+              "path": "D:\\MG\\_TaskRuntime\\sirui\\factor-candidates-round11-20261103-01a19d0e\\pytest-catalog\\test_reference_fields_and_exce3\\dimensions.yaml",
+              "bytes": 300,
+              "sha256": "0bfad467c39591497809f95ded0cbaddc6e1df200a5c42ff20d6bde004aecc02"
+            },
+            {
+              "path": "D:\\MG\\_TaskRuntime\\sirui\\factor-candidates-round11-20261103-01a19d0e\\pytest-catalog\\test_reference_fields_and_exce4\\dimensions.yaml",
+              "bytes": 300,
+              "sha256": "0bfad467c39591497809f95ded0cbaddc6e1df200a5c42ff20d6bde004aecc02"
+            },
+            {
+              "path": "D:\\MG\\_TaskRuntime\\sirui\\factor-candidates-round11-20261103-01a19d0e\\pytest-catalog\\test_reference_fields_and_exce5\\dimensions.yaml",
+              "bytes": 300,
+              "sha256": "0bfad467c39591497809f95ded0cbaddc6e1df200a5c42ff20d6bde004aecc02"
+            },
+            {
+              "path": "D:\\MG\\_TaskRuntime\\sirui\\factor-candidates-round11-20261103-01a19d0e\\pytest-catalog\\test_reference_fields_and_exce6\\dimensions.yaml",
+              "bytes": 300,
+              "sha256": "0bfad467c39591497809f95ded0cbaddc6e1df200a5c42ff20d6bde004aecc02"
+            },
+            {
+              "path": "D:\\MG\\_TaskRuntime\\sirui\\factor-candidates-round11-20261103-01a19d0e\\pytest-catalog\\test_structural_constraints_av0\\dimensions.yaml",
+              "bytes": 300,
+              "sha256": "0bfad467c39591497809f95ded0cbaddc6e1df200a5c42ff20d6bde004aecc02"
+            },
+            {
+              "path": "D:\\MG\\_TaskRuntime\\sirui\\factor-candidates-round11-20261103-01a19d0e\\pytest-catalog\\test_structural_constraints_av1\\dimensions.yaml",
+              "bytes": 300,
+              "sha256": "0bfad467c39591497809f95ded0cbaddc6e1df200a5c42ff20d6bde004aecc02"
+            },
+            {
+              "path": "D:\\MG\\_TaskRuntime\\sirui\\factor-candidates-round11-20261103-01a19d0e\\pytest-catalog\\test_structural_constraints_a_0\\dimensions.yaml",
+              "bytes": 300,
+              "sha256": "0bfad467c39591497809f95ded0cbaddc6e1df200a5c42ff20d6bde004aecc02"
+            },
+            {
+              "path": "D:\\MG\\_TaskRuntime\\sirui\\factor-candidates-round11-20261103-01a19d0e\\pytest-catalog\\test_structural_constraints_co0\\dimensions.yaml",
+              "bytes": 300,
+              "sha256": "0bfad467c39591497809f95ded0cbaddc6e1df200a5c42ff20d6bde004aecc02"
+            },
+            {
+              "path": "D:\\MG\\_TaskRuntime\\sirui\\factor-candidates-round11-20261103-01a19d0e\\pytest-catalog\\test_structural_constraints_da0\\dimensions.yaml",
+              "bytes": 300,
+              "sha256": "0bfad467c39591497809f95ded0cbaddc6e1df200a5c42ff20d6bde004aecc02"
+            },
+            {
+              "path": "D:\\MG\\_TaskRuntime\\sirui\\factor-candidates-round11-20261103-01a19d0e\\pytest-catalog\\test_structural_constraints_di0\\dimensions.yaml",
+              "bytes": 300,
+              "sha256": "0bfad467c39591497809f95ded0cbaddc6e1df200a5c42ff20d6bde004aecc02"
+            },
+            {
+              "path": "D:\\MG\\_TaskRuntime\\sirui\\factor-candidates-round11-20261103-01a19d0e\\pytest-catalog\\test_structural_constraints_di1\\dimensions.yaml",
+              "bytes": 300,
+              "sha256": "0bfad467c39591497809f95ded0cbaddc6e1df200a5c42ff20d6bde004aecc02"
+            },
+            {
+              "path": "D:\\MG\\_TaskRuntime\\sirui\\factor-candidates-round11-20261103-01a19d0e\\pytest-catalog\\test_structural_constraints_di2\\dimensions.yaml",
+              "bytes": 300,
+              "sha256": "0bfad467c39591497809f95ded0cbaddc6e1df200a5c42ff20d6bde004aecc02"
+            },
+            {
+              "path": "D:\\MG\\_TaskRuntime\\sirui\\factor-candidates-round11-20261103-01a19d0e\\pytest-catalog\\test_structural_constraints_fa0\\dimensions.yaml",
+              "bytes": 300,
+              "sha256": "0bfad467c39591497809f95ded0cbaddc6e1df200a5c42ff20d6bde004aecc02"
+            },
+            {
+              "path": "D:\\MG\\_TaskRuntime\\sirui\\factor-candidates-round11-20261103-01a19d0e\\pytest-catalog\\test_structural_constraints_lo0\\dimensions.yaml",
+              "bytes": 300,
+              "sha256": "0bfad467c39591497809f95ded0cbaddc6e1df200a5c42ff20d6bde004aecc02"
+            },
+            {
+              "path": "D:\\MG\\_TaskRuntime\\sirui\\factor-candidates-round11-20261103-01a19d0e\\pytest-catalog\\test_structural_constraints_ov0\\dimensions.yaml",
+              "bytes": 300,
+              "sha256": "0bfad467c39591497809f95ded0cbaddc6e1df200a5c42ff20d6bde004aecc02"
+            },
+            {
+              "path": "D:\\MG\\_TaskRuntime\\sirui\\factor-candidates-round11-20261103-01a19d0e\\pytest-catalog\\test_structural_constraints_re0\\dimensions.yaml",
+              "bytes": 300,
+              "sha256": "0bfad467c39591497809f95ded0cbaddc6e1df200a5c42ff20d6bde004aecc02"
+            },
+            {
+              "path": "D:\\MG\\_TaskRuntime\\sirui\\factor-candidates-round11-20261103-01a19d0e\\pytest-catalog\\test_structural_constraints_re1\\dimensions.yaml",
+              "bytes": 300,
+              "sha256": "0bfad467c39591497809f95ded0cbaddc6e1df200a5c42ff20d6bde004aecc02"
+            },
+            {
+              "path": "D:\\MG\\_TaskRuntime\\sirui\\factor-candidates-round11-20261103-01a19d0e\\pytest-catalog\\test_structural_constraints_re2\\dimensions.yaml",
+              "bytes": 300,
+              "sha256": "0bfad467c39591497809f95ded0cbaddc6e1df200a5c42ff20d6bde004aecc02"
+            },
+            {
+              "path": "D:\\MG\\_TaskRuntime\\sirui\\factor-candidates-round11-20261103-01a19d0e\\pytest-catalog\\test_variant_identity_and_pare0\\dimensions.yaml",
+              "bytes": 300,
+              "sha256": "0bfad467c39591497809f95ded0cbaddc6e1df200a5c42ff20d6bde004aecc02"
+            },
+            {
+              "path": "D:\\MG\\_TaskRuntime\\sirui\\factor-candidates-round11-20261103-01a19d0e\\pytest-catalog\\test_variant_identity_and_pare1\\dimensions.yaml",
+              "bytes": 300,
+              "sha256": "0bfad467c39591497809f95ded0cbaddc6e1df200a5c42ff20d6bde004aecc02"
+            },
+            {
+              "path": "D:\\MG\\_TaskRuntime\\sirui\\factor-candidates-round11-20261103-01a19d0e\\pytest-catalog\\test_variant_identity_and_pare2\\dimensions.yaml",
+              "bytes": 300,
+              "sha256": "0bfad467c39591497809f95ded0cbaddc6e1df200a5c42ff20d6bde004aecc02"
+            },
+            {
+              "path": "D:\\MG\\_TaskRuntime\\sirui\\factor-candidates-round11-20261103-01a19d0e\\pytest-catalog\\test_variant_identity_and_pare3\\dimensions.yaml",
+              "bytes": 300,
+              "sha256": "0bfad467c39591497809f95ded0cbaddc6e1df200a5c42ff20d6bde004aecc02"
+            },
+            {
+              "path": "D:\\MG\\_TaskRuntime\\sirui\\factor-candidates-round11-20261103-01a19d0e\\pytest-catalog\\test_variant_ids_unique0\\dimensions.yaml",
+              "bytes": 300,
+              "sha256": "0bfad467c39591497809f95ded0cbaddc6e1df200a5c42ff20d6bde004aecc02"
+            },
+            {
+              "path": "D:\\MG\\_TaskRuntime\\sirui\\factor-candidates-round11-20261103-01a19d0e\\pytest-catalog\\test_yaml_errors_have_file_fie0\\dimensions.yaml",
+              "bytes": 13,
+              "sha256": "f53e45ad5ab2d91e160e32e46effa6745e268ac63bbb3bd2db22ba56dd46cfc8"
+            },
+            {
+              "path": "D:\\MG\\_TaskRuntime\\sirui\\factor-candidates-round11-20261103-01a19d0e\\pytest-catalog\\test_yaml_errors_have_file_fie1\\dimensions.yaml",
+              "bytes": 30,
+              "sha256": "3fd92a0413251a400c538db96f1bd701ac867f9cf6a79be1c55633f151455114"
+            },
+            {
+              "path": "D:\\MG\\_TaskRuntime\\sirui\\factor-candidates-round11-20261103-01a19d0e\\pytest-catalog\\test_yaml_errors_have_file_fie2\\dimensions.yaml",
+              "bytes": 15,
+              "sha256": "1a0044bc4e3320cb960a684fc8e993eb9db2972db97f77de9bc58e2cfca01e39"
+            },
+            {
+              "path": "D:\\MG\\_TaskRuntime\\sirui\\factor-candidates-round11-20261103-01a19d0e\\pytest-catalog\\test_yaml_errors_have_file_fie3\\dimensions.yaml",
+              "bytes": 22,
+              "sha256": "2a6c16386e7c5173259cbabf1b5fc9e6243d50f591f1fa3f511bbf725880f5bd"
+            },
+            {
+              "path": "D:\\MG\\_TaskRuntime\\sirui\\factor-candidates-round11-20261103-01a19d0e\\pytest-catalog\\test_yaml_errors_have_file_fie4\\dimensions.yaml",
+              "bytes": 15,
+              "sha256": "f4e61154c5b793d0d0fba17deddc6059f2240c46a1c8c8af4811031ac33a39e9"
+            },
+            {
+              "path": "D:\\MG\\_TaskRuntime\\sirui\\factor-candidates-round11-20261103-01a19d0e\\pytest-catalog\\test_yaml_errors_have_file_fie5\\dimensions.yaml",
+              "bytes": 8,
+              "sha256": "5e3919808793ae5351c7ca63dc44350c2992b3ca60c82c0df5ee8912a616659c"
+            },
+            {
+              "path": "D:\\MG\\_TaskRuntime\\sirui\\factor-candidates-round11-20261103-01a19d0e\\pytest-catalog\\test_yaml_errors_have_file_fie6\\dimensions.yaml",
+              "bytes": 17,
+              "sha256": "069e80ed41c34c5d175c4bf58cb37b28b33cf0bddfe8fc2f1e49cfc5e67981c6"
+            },
+            {
+              "path": "D:\\MG\\_TaskRuntime\\sirui\\factor-candidates-round11-20261103-01a19d0e\\pytest-catalog\\test_yaml_errors_have_file_fie6\\families\\FAM-TEST-001.yaml",
+              "bytes": 208,
+              "sha256": "78bfaaa5beed8a03b1133b97531e23c0071714b2b7084d28240a18e6db6183cd"
+            },
+            {
+              "path": "D:\\MG\\_TaskRuntime\\sirui\\factor-candidates-round11-20261103-01a19d0e\\pytest-catalog\\test_yaml_errors_have_file_fie5\\families\\FAM-TEST-001.yaml",
+              "bytes": 208,
+              "sha256": "78bfaaa5beed8a03b1133b97531e23c0071714b2b7084d28240a18e6db6183cd"
+            },
+            {
+              "path": "D:\\MG\\_TaskRuntime\\sirui\\factor-candidates-round11-20261103-01a19d0e\\pytest-catalog\\test_yaml_errors_have_file_fie4\\families\\FAM-TEST-001.yaml",
+              "bytes": 208,
+              "sha256": "78bfaaa5beed8a03b1133b97531e23c0071714b2b7084d28240a18e6db6183cd"
+            },
+            {
+              "path": "D:\\MG\\_TaskRuntime\\sirui\\factor-candidates-round11-20261103-01a19d0e\\pytest-catalog\\test_yaml_errors_have_file_fie3\\families\\FAM-TEST-001.yaml",
+              "bytes": 208,
+              "sha256": "78bfaaa5beed8a03b1133b97531e23c0071714b2b7084d28240a18e6db6183cd"
+            },
+            {
+              "path": "D:\\MG\\_TaskRuntime\\sirui\\factor-candidates-round11-20261103-01a19d0e\\pytest-catalog\\test_yaml_errors_have_file_fie2\\families\\FAM-TEST-001.yaml",
+              "bytes": 208,
+              "sha256": "78bfaaa5beed8a03b1133b97531e23c0071714b2b7084d28240a18e6db6183cd"
+            },
+            {
+              "path": "D:\\MG\\_TaskRuntime\\sirui\\factor-candidates-round11-20261103-01a19d0e\\pytest-catalog\\test_yaml_errors_have_file_fie1\\families\\FAM-TEST-001.yaml",
+              "bytes": 208,
+              "sha256": "78bfaaa5beed8a03b1133b97531e23c0071714b2b7084d28240a18e6db6183cd"
+            },
+            {
+              "path": "D:\\MG\\_TaskRuntime\\sirui\\factor-candidates-round11-20261103-01a19d0e\\pytest-catalog\\test_yaml_errors_have_file_fie0\\families\\FAM-TEST-001.yaml",
+              "bytes": 208,
+              "sha256": "78bfaaa5beed8a03b1133b97531e23c0071714b2b7084d28240a18e6db6183cd"
+            },
+            {
+              "path": "D:\\MG\\_TaskRuntime\\sirui\\factor-candidates-round11-20261103-01a19d0e\\pytest-catalog\\test_variant_ids_unique0\\families\\FAM-TEST-001.yaml",
+              "bytes": 1097,
+              "sha256": "65fe59637b58cc1ed7e65e33cc73c68628f5da3542b505ad7c6b271d3a1db1f6"
+            },
+            {
+              "path": "D:\\MG\\_TaskRuntime\\sirui\\factor-candidates-round11-20261103-01a19d0e\\pytest-catalog\\test_variant_identity_and_pare3\\families\\FAM-REF-001.yaml",
+              "bytes": 180,
+              "sha256": "de662841406e2018b4935e26daec7c8994acb0335fef0ea7415128bc154eed66"
+            },
+            {
+              "path": "D:\\MG\\_TaskRuntime\\sirui\\factor-candidates-round11-20261103-01a19d0e\\pytest-catalog\\test_variant_identity_and_pare3\\families\\FAM-TEST-001.yaml",
+              "bytes": 1038,
+              "sha256": "f58d6a05f1775758ac6eade7876463ca01676b2a82788367e726f74084f3ea4b"
+            },
+            {
+              "path": "D:\\MG\\_TaskRuntime\\sirui\\factor-candidates-round11-20261103-01a19d0e\\pytest-catalog\\test_variant_identity_and_pare2\\families\\FAM-REF-001.yaml",
+              "bytes": 180,
+              "sha256": "de662841406e2018b4935e26daec7c8994acb0335fef0ea7415128bc154eed66"
+            },
+            {
+              "path": "D:\\MG\\_TaskRuntime\\sirui\\factor-candidates-round11-20261103-01a19d0e\\pytest-catalog\\test_variant_identity_and_pare2\\families\\FAM-TEST-001.yaml",
+              "bytes": 1042,
+              "sha256": "cd968112aaceb2e5161f9fb6940e57ca4eeb40df06ec7c90b374cf4fca5fac93"
+            },
+            {
+              "path": "D:\\MG\\_TaskRuntime\\sirui\\factor-candidates-round11-20261103-01a19d0e\\pytest-catalog\\test_variant_identity_and_pare1\\families\\FAM-REF-001.yaml",
+              "bytes": 180,
+              "sha256": "de662841406e2018b4935e26daec7c8994acb0335fef0ea7415128bc154eed66"
+            },
+            {
+              "path": "D:\\MG\\_TaskRuntime\\sirui\\factor-candidates-round11-20261103-01a19d0e\\pytest-catalog\\test_variant_identity_and_pare1\\families\\FAM-TEST-001.yaml",
+              "bytes": 1040,
+              "sha256": "25d5f37b35e32dddbc35d71d11cd9b9967fca3f2cab8c6b65c98897611add2f0"
+            },
+            {
+              "path": "D:\\MG\\_TaskRuntime\\sirui\\factor-candidates-round11-20261103-01a19d0e\\pytest-catalog\\test_variant_identity_and_pare0\\families\\FAM-REF-001.yaml",
+              "bytes": 180,
+              "sha256": "de662841406e2018b4935e26daec7c8994acb0335fef0ea7415128bc154eed66"
+            },
+            {
+              "path": "D:\\MG\\_TaskRuntime\\sirui\\factor-candidates-round11-20261103-01a19d0e\\pytest-catalog\\test_variant_identity_and_pare0\\families\\FAM-TEST-001.yaml",
+              "bytes": 1039,
+              "sha256": "29eaf665c4f9b010a023c20fd254e2d54f6c9e674be5326333604700c9c61505"
+            },
+            {
+              "path": "D:\\MG\\_TaskRuntime\\sirui\\factor-candidates-round11-20261103-01a19d0e\\pytest-catalog\\test_structural_constraints_re2\\families\\FAM-TEST-001.yaml",
+              "bytes": 962,
+              "sha256": "d788a93bc6a5aef782caa998bc3ded1b606d3f6208f54813f1e7332f5bafa8bf"
+            },
+            {
+              "path": "D:\\MG\\_TaskRuntime\\sirui\\factor-candidates-round11-20261103-01a19d0e\\pytest-catalog\\test_structural_constraints_re1\\families\\FAM-TEST-001.yaml",
+              "bytes": 925,
+              "sha256": "01719537c06282cb202528e8593ffb4cf6a882f7cc9385d365c8c340a09a6a76"
+            },
+            {
+              "path": "D:\\MG\\_TaskRuntime\\sirui\\factor-candidates-round11-20261103-01a19d0e\\pytest-catalog\\test_structural_constraints_re0\\families\\FAM-TEST-001.yaml",
+              "bytes": 818,
+              "sha256": "f8623a9dfdc250850cf7faf9e513b160e805e0ad0704486e27bf4ea1c717a9f7"
+            },
+            {
+              "path": "D:\\MG\\_TaskRuntime\\sirui\\factor-candidates-round11-20261103-01a19d0e\\pytest-catalog\\test_structural_constraints_ov0\\families\\FAM-TEST-001.yaml",
+              "bytes": 925,
+              "sha256": "ee98d96f7a7eb4768928a5f3f8b8b7543893feda30996c4891f7b9f8441648ba"
+            },
+            {
+              "path": "D:\\MG\\_TaskRuntime\\sirui\\factor-candidates-round11-20261103-01a19d0e\\pytest-catalog\\test_structural_constraints_lo0\\families\\FAM-TEST-001.yaml",
+              "bytes": 917,
+              "sha256": "7846fad409258e207d124cfd227269fe6db33d59a4bf842f85176563f12bc94c"
+            },
+            {
+              "path": "D:\\MG\\_TaskRuntime\\sirui\\factor-candidates-round11-20261103-01a19d0e\\pytest-catalog\\test_structural_constraints_fa0\\families\\FAM-test-001.yaml",
+              "bytes": 927,
+              "sha256": "bfdcde0067aa4ed58f70f090a3fac787a384deaa28af37859839b98ba9739d56"
+            },
+            {
+              "path": "D:\\MG\\_TaskRuntime\\sirui\\factor-candidates-round11-20261103-01a19d0e\\pytest-catalog\\test_structural_constraints_di2\\families\\FAM-TEST-001.yaml",
+              "bytes": 931,
+              "sha256": "9c283784fe6abd015210b52e3a0e262b1bb206ceb640a6e1a83744571224f140"
+            },
+            {
+              "path": "D:\\MG\\_TaskRuntime\\sirui\\factor-candidates-round11-20261103-01a19d0e\\pytest-catalog\\test_structural_constraints_di1\\families\\FAM-TEST-001.yaml",
+              "bytes": 930,
+              "sha256": "b289dfe9557417cfcffacff2d19ce5efbdb0e2d2a1d25301c32dddb755c05316"
+            },
+            {
+              "path": "D:\\MG\\_TaskRuntime\\sirui\\factor-candidates-round11-20261103-01a19d0e\\pytest-catalog\\test_structural_constraints_di0\\families\\FAM-TEST-001.yaml",
+              "bytes": 927,
+              "sha256": "a8429db076f514ea3d15c2449c961ca1ddb813fca3030b953cca85d2c8ee03d4"
+            },
+            {
+              "path": "D:\\MG\\_TaskRuntime\\sirui\\factor-candidates-round11-20261103-01a19d0e\\pytest-catalog\\test_structural_constraints_da0\\families\\FAM-TEST-001.yaml",
+              "bytes": 775,
+              "sha256": "c1b3d33affbb1ddf35dc7537857cfe4a8f78b33a4e5843721121fbcbf0b0b78f"
+            },
+            {
+              "path": "D:\\MG\\_TaskRuntime\\sirui\\factor-candidates-round11-20261103-01a19d0e\\pytest-catalog\\test_structural_constraints_co0\\families\\FAM-TEST-001.yaml",
+              "bytes": 929,
+              "sha256": "c255272359885eebe10209956bbc3d7fde235b8c8005c52dbc209936bcc0515c"
+            },
+            {
+              "path": "D:\\MG\\_TaskRuntime\\sirui\\factor-candidates-round11-20261103-01a19d0e\\pytest-catalog\\test_structural_constraints_a_0\\families\\FAM-TEST-001.yaml",
+              "bytes": 924,
+              "sha256": "86b6dcc8bd51a14296b0ee5acd6b358176da6849633b21b2992b93793dec124b"
+            },
+            {
+              "path": "D:\\MG\\_TaskRuntime\\sirui\\factor-candidates-round11-20261103-01a19d0e\\pytest-catalog\\test_structural_constraints_av1\\families\\FAM-TEST-001.yaml",
+              "bytes": 903,
+              "sha256": "9cb9867d5ec09f23ac0ba3f27d5476593f3b9bd53dab035fec3ab774b71654c6"
+            },
+            {
+              "path": "D:\\MG\\_TaskRuntime\\sirui\\factor-candidates-round11-20261103-01a19d0e\\pytest-catalog\\test_structural_constraints_av0\\families\\FAM-TEST-001.yaml",
+              "bytes": 927,
+              "sha256": "545a40e52907b7f5cbd1847115b6887380c67a7105ca5a9eb9e6dd5521b98560"
+            },
+            {
+              "path": "D:\\MG\\_TaskRuntime\\sirui\\factor-candidates-round11-20261103-01a19d0e\\pytest-catalog\\test_reference_fields_and_exce6\\families\\FAM-REF-001.yaml",
+              "bytes": 162,
+              "sha256": "1a6dfe763aab9aeee01fd8c6492783575487cd00f2a74f82582a116913d090d3"
+            },
+            {
+              "path": "D:\\MG\\_TaskRuntime\\sirui\\factor-candidates-round11-20261103-01a19d0e\\pytest-catalog\\test_reference_fields_and_exce5\\families\\FAM-REF-001.yaml",
+              "bytes": 162,
+              "sha256": "763142a6f1a39bf5dcc29be5f823ee0f9f5242f91e267903815832026e4a269e"
+            },
+            {
+              "path": "D:\\MG\\_TaskRuntime\\sirui\\factor-candidates-round11-20261103-01a19d0e\\pytest-catalog\\test_reference_fields_and_exce4\\families\\FAM-REF-001.yaml",
+              "bytes": 163,
+              "sha256": "8124f50cd4d769e38a1d901bce7acfbb7f9bddd89fae4395356298388f6dc599"
+            },
+            {
+              "path": "D:\\MG\\_TaskRuntime\\sirui\\factor-candidates-round11-20261103-01a19d0e\\pytest-catalog\\test_reference_fields_and_exce3\\families\\FAM-REF-001.yaml",
+              "bytes": 156,
+              "sha256": "d1581adf6d5e62d1a2bfd7ab43096750b197b09371a7a4ea05e6a7cecc50bb5a"
+            },
+            {
+              "path": "D:\\MG\\_TaskRuntime\\sirui\\factor-candidates-round11-20261103-01a19d0e\\pytest-catalog\\test_reference_fields_and_exce2\\families\\FAM-REF-001.yaml",
+              "bytes": 139,
+              "sha256": "b5a585504a30c3011c9565e612f81a9b9194ec73ba400d3d4e4f68636ab2a610"
+            },
+            {
+              "path": "D:\\MG\\_TaskRuntime\\sirui\\factor-candidates-round11-20261103-01a19d0e\\pytest-catalog\\test_reference_fields_and_exce1\\families\\FAM-REF-001.yaml",
+              "bytes": 160,
+              "sha256": "f54ca4e7d3798efe2d7f5bf026e3fe66721491f8ec1c762cdddb9a2f0b0432b9"
+            },
+            {
+              "path": "D:\\MG\\_TaskRuntime\\sirui\\factor-candidates-round11-20261103-01a19d0e\\pytest-catalog\\test_reference_fields_and_exce0\\families\\FAM-REF-001.yaml",
+              "bytes": 180,
+              "sha256": "de662841406e2018b4935e26daec7c8994acb0335fef0ea7415128bc154eed66"
+            },
+            {
+              "path": "D:\\MG\\_TaskRuntime\\sirui\\factor-candidates-round11-20261103-01a19d0e\\pytest-catalog\\test_reference_fields_and_exce0\\families\\invalid-0.yaml",
+              "bytes": 156,
+              "sha256": "9e12a0835a3b0cd96b9ab045f0ef0c66f2fa81fee26bc54e0f1caeb12f6883e6"
+            },
+            {
+              "path": "D:\\MG\\_TaskRuntime\\sirui\\factor-candidates-round11-20261103-01a19d0e\\pytest-catalog\\test_reference_counts_and_stat4\\families\\FAM-REF-001.yaml",
+              "bytes": 176,
+              "sha256": "83452a8a243cb92270f6a60995006634cccc7df99d4183010cfcd21e5151a151"
+            },
+            {
+              "path": "D:\\MG\\_TaskRuntime\\sirui\\factor-candidates-round11-20261103-01a19d0e\\pytest-catalog\\test_reference_counts_and_stat3\\families\\FAM-REF-001.yaml",
+              "bytes": 175,
+              "sha256": "f806834a3dd78cff657bbae095a935441231bd0c6b0d0b0912ac9cabe22743f3"
+            },
+            {
+              "path": "D:\\MG\\_TaskRuntime\\sirui\\factor-candidates-round11-20261103-01a19d0e\\pytest-catalog\\test_reference_counts_and_stat2\\families\\FAM-REF-001.yaml",
+              "bytes": 183,
+              "sha256": "ea8648070d4d7d1926306df4ae1e84a0652d4442071cc4ac654a302e98336823"
+            },
+            {
+              "path": "D:\\MG\\_TaskRuntime\\sirui\\factor-candidates-round11-20261103-01a19d0e\\pytest-catalog\\test_reference_counts_and_stat1\\families\\FAM-REF-001.yaml",
+              "bytes": 180,
+              "sha256": "52448f9253f1bdbe2244abb685fe2ac706be1b054540b8dcdba0db41fb8da2d7"
+            },
+            {
+              "path": "D:\\MG\\_TaskRuntime\\sirui\\factor-candidates-round11-20261103-01a19d0e\\pytest-catalog\\test_reference_counts_and_stat0\\families\\FAM-REF-001.yaml",
+              "bytes": 180,
+              "sha256": "77ef37e2df880f7c36a05e362adceea254ed2ce82bcd822267ca646d59d355fc"
+            },
+            {
+              "path": "D:\\MG\\_TaskRuntime\\sirui\\factor-candidates-round11-20261103-01a19d0e\\pytest-catalog\\test_overview_matrix_grouping_0\\families\\FAM-B-001.yaml",
+              "bytes": 851,
+              "sha256": "6286879390e5ffe82de6a9fa2d10e746027f13d34245af81fca405bc954733d5"
+            },
+            {
+              "path": "D:\\MG\\_TaskRuntime\\sirui\\factor-candidates-round11-20261103-01a19d0e\\pytest-catalog\\test_overview_matrix_grouping_0\\families\\FAM-REF-001.yaml",
+              "bytes": 180,
+              "sha256": "de662841406e2018b4935e26daec7c8994acb0335fef0ea7415128bc154eed66"
+            },
+            {
+              "path": "D:\\MG\\_TaskRuntime\\sirui\\factor-candidates-round11-20261103-01a19d0e\\pytest-catalog\\test_overview_matrix_grouping_0\\families\\FAM-TEST-001.yaml",
+              "bytes": 833,
+              "sha256": "ea6edd59112d6d4c5e97bdb1112184bdd63b32f991c1d0d4c135ef8eab4ee7c0"
+            },
+            {
+              "path": "D:\\MG\\_TaskRuntime\\sirui\\factor-candidates-round11-20261103-01a19d0e\\pytest-catalog\\test_overview_invalid_input_pr0\\families\\FAM-TEST-001.yaml",
+              "bytes": 211,
+              "sha256": "c8729c56a8861f5b9baa52a903fa53855038c065e22f4a54e967d5bbb8d779b2"
+            },
+            {
+              "path": "D:\\MG\\_TaskRuntime\\sirui\\factor-candidates-round11-20261103-01a19d0e\\pytest-catalog\\test_overview_bytes_independen0\\families\\FAM-TEST-001.yaml",
+              "bytes": 208,
+              "sha256": "78bfaaa5beed8a03b1133b97531e23c0071714b2b7084d28240a18e6db6183cd"
+            },
+            {
+              "path": "D:\\MG\\_TaskRuntime\\sirui\\factor-candidates-round11-20261103-01a19d0e\\pytest-catalog\\test_overview_bytes_independen0\\families\\FAM-TEST-002.yaml",
+              "bytes": 208,
+              "sha256": "c4c989951b045cde5d4754231f98237eccdf17a4898bfde9d2794bac8d6d1d34"
+            },
+            {
+              "path": "D:\\MG\\_TaskRuntime\\sirui\\factor-candidates-round11-20261103-01a19d0e\\pytest-catalog\\test_market_form_constraint_an1\\families\\FAM-TEST-001.yaml",
+              "bytes": 824,
+              "sha256": "1bbb61f4a9732a27fbd3ae50cdd7f71814b852c7182fb30c7ef81f3bb2f0ec0d"
+            },
+            {
+              "path": "D:\\MG\\_TaskRuntime\\sirui\\factor-candidates-round11-20261103-01a19d0e\\pytest-catalog\\test_market_form_constraint_an0\\families\\FAM-TEST-001.yaml",
+              "bytes": 814,
+              "sha256": "250c58df0a697c0665a78b64b217251de747a10d630c6663b777b0e2f8f5f562"
+            },
+            {
+              "path": "D:\\MG\\_TaskRuntime\\sirui\\factor-candidates-round11-20261103-01a19d0e\\pytest-catalog\\test_malformed_types_report_er9\\families\\FAM-TEST-001.yaml",
+              "bytes": 809,
+              "sha256": "9c79f9bca4610e1c1c209132e71a00f37ea072cce8b68e8e36080fde42fffa4c"
+            },
+            {
+              "path": "D:\\MG\\_TaskRuntime\\sirui\\factor-candidates-round11-20261103-01a19d0e\\pytest-catalog\\test_malformed_types_report_er8\\families\\FAM-TEST-001.yaml",
+              "bytes": 806,
+              "sha256": "7f6f7a3982d2962d3f072d4572ca4884e4c0ca4a322b4ed7320d4dd3fe5c0a54"
+            },
+            {
+              "path": "D:\\MG\\_TaskRuntime\\sirui\\factor-candidates-round11-20261103-01a19d0e\\pytest-catalog\\test_malformed_types_report_er7\\families\\FAM-TEST-001.yaml",
+              "bytes": 806,
+              "sha256": "f6e2b55bf699e8ad49d756d3455207aae3da4e10554239b412fd3ca191386ac9"
+            },
+            {
+              "path": "D:\\MG\\_TaskRuntime\\sirui\\factor-candidates-round11-20261103-01a19d0e\\pytest-catalog\\test_malformed_types_report_er64\\families\\FAM-TEST-001.yaml",
+              "bytes": 808,
+              "sha256": "6a18a1cd989efd5dc6d459de554338316e736c693c77f38f1c446e8c7173b90b"
+            },
+            {
+              "path": "D:\\MG\\_TaskRuntime\\sirui\\factor-candidates-round11-20261103-01a19d0e\\pytest-catalog\\test_malformed_types_report_er63\\families\\FAM-TEST-001.yaml",
+              "bytes": 805,
+              "sha256": "54521d0fce79b77dedadc068f17716a7562ce3d663d0a94104e65168c8c30252"
+            },
+            {
+              "path": "D:\\MG\\_TaskRuntime\\sirui\\factor-candidates-round11-20261103-01a19d0e\\pytest-catalog\\test_malformed_types_report_er62\\families\\FAM-TEST-001.yaml",
+              "bytes": 805,
+              "sha256": "a5ccff055ce33fbc3414fe558388b4e9a733deeca31535b6a4d026d6115f964c"
+            },
+            {
+              "path": "D:\\MG\\_TaskRuntime\\sirui\\factor-candidates-round11-20261103-01a19d0e\\pytest-catalog\\test_malformed_types_report_er61\\families\\FAM-TEST-001.yaml",
+              "bytes": 804,
+              "sha256": "a0214439d4b30e710df10d5339ec80eac9a01da9919d94970b8eb91d0ecfbef1"
+            },
+            {
+              "path": "D:\\MG\\_TaskRuntime\\sirui\\factor-candidates-round11-20261103-01a19d0e\\pytest-catalog\\test_malformed_types_report_er60\\families\\FAM-TEST-001.yaml",
+              "bytes": 807,
+              "sha256": "50e4806ca5fcc105577951f5eeac52072901be9c3aa11de2205124629bbf9872"
+            },
+            {
+              "path": "D:\\MG\\_TaskRuntime\\sirui\\factor-candidates-round11-20261103-01a19d0e\\pytest-catalog\\test_malformed_types_report_er6\\families\\FAM-TEST-001.yaml",
+              "bytes": 805,
+              "sha256": "c5ba84aebb24041ef493d59163ca6289e828b840157200d38288bcecc66fb066"
+            },
+            {
+              "path": "D:\\MG\\_TaskRuntime\\sirui\\factor-candidates-round11-20261103-01a19d0e\\pytest-catalog\\test_malformed_types_report_er59\\families\\FAM-TEST-001.yaml",
+              "bytes": 753,
+              "sha256": "9a521df48a6a991bdc24877da2752e12480ff688f2810d7c1562fa4b47bbc83a"
+            },
+            {
+              "path": "D:\\MG\\_TaskRuntime\\sirui\\factor-candidates-round11-20261103-01a19d0e\\pytest-catalog\\test_malformed_types_report_er58\\families\\FAM-TEST-001.yaml",
+              "bytes": 750,
+              "sha256": "bd8fb9b0a6a37dedb5aded38c8c872d86122ca78a5d04ec2e44656f71c8a9070"
+            },
+            {
+              "path": "D:\\MG\\_TaskRuntime\\sirui\\factor-candidates-round11-20261103-01a19d0e\\pytest-catalog\\test_malformed_types_report_er57\\families\\FAM-TEST-001.yaml",
+              "bytes": 750,
+              "sha256": "7d902bf849c5dd11a8816a4b7bb886a5e6ab7a846965c7024bc8a1a341c65f00"
+            },
+            {
+              "path": "D:\\MG\\_TaskRuntime\\sirui\\factor-candidates-round11-20261103-01a19d0e\\pytest-catalog\\test_malformed_types_report_er56\\families\\FAM-TEST-001.yaml",
+              "bytes": 749,
+              "sha256": "4b03774bcfe38cf52917eb4aa628bad08f30349981083075382ac5c8016e39c1"
+            },
+            {
+              "path": "D:\\MG\\_TaskRuntime\\sirui\\factor-candidates-round11-20261103-01a19d0e\\pytest-catalog\\test_malformed_types_report_er55\\families\\FAM-TEST-001.yaml",
+              "bytes": 752,
+              "sha256": "71cb7cccb870c7b61ae03569cd4f0def353c75ed0e984a0bdc8450cec49d20af"
+            },
+            {
+              "path": "D:\\MG\\_TaskRuntime\\sirui\\factor-candidates-round11-20261103-01a19d0e\\pytest-catalog\\test_malformed_types_report_er54\\families\\FAM-TEST-001.yaml",
+              "bytes": 765,
+              "sha256": "a18ab404063f4fe09a8c3036f9d51cdd5e65b37cddd6f7cd6af3f31d6d0621b2"
+            },
+            {
+              "path": "D:\\MG\\_TaskRuntime\\sirui\\factor-candidates-round11-20261103-01a19d0e\\pytest-catalog\\test_malformed_types_report_er53\\families\\FAM-TEST-001.yaml",
+              "bytes": 762,
+              "sha256": "3a58ee77232ed66d9b040ede43dd9d00656fb652a83c3293f8ad877a22a63367"
+            },
+            {
+              "path": "D:\\MG\\_TaskRuntime\\sirui\\factor-candidates-round11-20261103-01a19d0e\\pytest-catalog\\test_malformed_types_report_er52\\families\\FAM-TEST-001.yaml",
+              "bytes": 762,
+              "sha256": "f36f6a347a456467b2796677b6400a53da6696f4172bf57adb9485be2f32cec0"
+            },
+            {
+              "path": "D:\\MG\\_TaskRuntime\\sirui\\factor-candidates-round11-20261103-01a19d0e\\pytest-catalog\\test_malformed_types_report_er51\\families\\FAM-TEST-001.yaml",
+              "bytes": 761,
+              "sha256": "d1fc72e96055edac87253df0c94acd86d7310ec97b2dd5b1cfa70fcc62927c7d"
+            },
+            {
+              "path": "D:\\MG\\_TaskRuntime\\sirui\\factor-candidates-round11-20261103-01a19d0e\\pytest-catalog\\test_malformed_types_report_er50\\families\\FAM-TEST-001.yaml",
+              "bytes": 764,
+              "sha256": "907e336aa99edc96979e48edad1cb7df3e0bfed17081e82ed031590cb495d67d"
+            },
+            {
+              "path": "D:\\MG\\_TaskRuntime\\sirui\\factor-candidates-round11-20261103-01a19d0e\\pytest-catalog\\test_malformed_types_report_er5\\families\\FAM-TEST-001.yaml",
+              "bytes": 808,
+              "sha256": "b02424b66c6b1b4ebaa982677d46a78feb9051d63c4830a56da4251796373f22"
+            },
+            {
+              "path": "D:\\MG\\_TaskRuntime\\sirui\\factor-candidates-round11-20261103-01a19d0e\\pytest-catalog\\test_malformed_types_report_er49\\families\\FAM-TEST-001.yaml",
+              "bytes": 744,
+              "sha256": "ae37d24f2eee856c947605a13a59f903efe8693955a84c7192cec816faa923bb"
+            },
+            {
+              "path": "D:\\MG\\_TaskRuntime\\sirui\\factor-candidates-round11-20261103-01a19d0e\\pytest-catalog\\test_malformed_types_report_er48\\families\\FAM-TEST-001.yaml",
+              "bytes": 741,
+              "sha256": "cd2d2182a10712a5bea26fac5690978cce3d16d1711315c098fed6b137582ae8"
+            },
+            {
+              "path": "D:\\MG\\_TaskRuntime\\sirui\\factor-candidates-round11-20261103-01a19d0e\\pytest-catalog\\test_malformed_types_report_er46\\families\\FAM-TEST-001.yaml",
+              "bytes": 740,
+              "sha256": "83a07b1967d75b645204fba7aab0b3b2598aa6b8c82ef2da3695bc59190629b5"
+            },
+            {
+              "path": "D:\\MG\\_TaskRuntime\\sirui\\factor-candidates-round11-20261103-01a19d0e\\pytest-catalog\\test_malformed_types_report_er45\\families\\FAM-TEST-001.yaml",
+              "bytes": 743,
+              "sha256": "3eaa41676ba2828b9a3b972da946e40506bef4aa67577f43ad0487d6ee12e706"
+            },
+            {
+              "path": "D:\\MG\\_TaskRuntime\\sirui\\factor-candidates-round11-20261103-01a19d0e\\pytest-catalog\\test_malformed_types_report_er44\\families\\FAM-TEST-001.yaml",
+              "bytes": 812,
+              "sha256": "d14157bfb1fd3c8af6839a283189f3a04f3642e44f01c8f392d0ccac027a8e8f"
+            },
+            {
+              "path": "D:\\MG\\_TaskRuntime\\sirui\\factor-candidates-round11-20261103-01a19d0e\\pytest-catalog\\test_malformed_types_report_er43\\families\\FAM-TEST-001.yaml",
+              "bytes": 809,
+              "sha256": "f369c64fc333977aa71f2f1133c8fd478b8c089c1914988f3ab1c2cf2a175ee7"
+            },
+            {
+              "path": "D:\\MG\\_TaskRuntime\\sirui\\factor-candidates-round11-20261103-01a19d0e\\pytest-catalog\\test_malformed_types_report_er41\\families\\FAM-TEST-001.yaml",
+              "bytes": 808,
+              "sha256": "126a52f8510f5704368760e26e5d0498179caa75ca95f691903a97a71b9c71e6"
+            },
+            {
+              "path": "D:\\MG\\_TaskRuntime\\sirui\\factor-candidates-round11-20261103-01a19d0e\\pytest-catalog\\test_malformed_types_report_er40\\families\\FAM-TEST-001.yaml",
+              "bytes": 811,
+              "sha256": "5adc2682383684958c20c75067238081542574bef6044da14438772bf39676bc"
+            },
+            {
+              "path": "D:\\MG\\_TaskRuntime\\sirui\\factor-candidates-round11-20261103-01a19d0e\\pytest-catalog\\test_malformed_types_report_er4\\families\\FAM-TEST-001.yaml",
+              "bytes": 803,
+              "sha256": "7bb073238398df4abf13f3c2dea2307ec5c7e6a4c947bf546391e8648d357c62"
+            },
+            {
+              "path": "D:\\MG\\_TaskRuntime\\sirui\\factor-candidates-round11-20261103-01a19d0e\\pytest-catalog\\test_malformed_types_report_er39\\families\\FAM-TEST-001.yaml",
+              "bytes": 660,
+              "sha256": "14872a19d4a7bc33f1d45d1eced8d5ca16925a5539e043f436c5ab17afcb15ca"
+            },
+            {
+              "path": "D:\\MG\\_TaskRuntime\\sirui\\factor-candidates-round11-20261103-01a19d0e\\pytest-catalog\\test_malformed_types_report_er38\\families\\FAM-TEST-001.yaml",
+              "bytes": 657,
+              "sha256": "71e7a0195ba607c847d13c432308a9bc41a941e696aed58717caf5d2e1e88cf2"
+            },
+            {
+              "path": "D:\\MG\\_TaskRuntime\\sirui\\factor-candidates-round11-20261103-01a19d0e\\pytest-catalog\\test_malformed_types_report_er37\\families\\FAM-TEST-001.yaml",
+              "bytes": 657,
+              "sha256": "d274ef249b3e4a0171a92ed8127a8aa673f42fa3ffa4086940133aa2dc6f707e"
+            },
+            {
+              "path": "D:\\MG\\_TaskRuntime\\sirui\\factor-candidates-round11-20261103-01a19d0e\\pytest-catalog\\test_malformed_types_report_er36\\families\\FAM-TEST-001.yaml",
+              "bytes": 656,
+              "sha256": "78a346e5a90a75e06705ade03253cf935f65f51ad391a07f81c54ab94cc92845"
+            },
+            {
+              "path": "D:\\MG\\_TaskRuntime\\sirui\\factor-candidates-round11-20261103-01a19d0e\\pytest-catalog\\test_malformed_types_report_er35\\families\\FAM-TEST-001.yaml",
+              "bytes": 659,
+              "sha256": "e29beadb3952b381a86e156e2f5afe5ffa8e4b1a6223a419591eb683fe4797c1"
+            },
+            {
+              "path": "D:\\MG\\_TaskRuntime\\sirui\\factor-candidates-round11-20261103-01a19d0e\\pytest-catalog\\test_malformed_types_report_er34\\families\\FAM-TEST-001.yaml",
+              "bytes": 649,
+              "sha256": "bdd76037d51e58c6be99f53884e2e8a6572de7f0285289cbeb83980bb3f91c80"
+            },
+            {
+              "path": "D:\\MG\\_TaskRuntime\\sirui\\factor-candidates-round11-20261103-01a19d0e\\pytest-catalog\\test_malformed_types_report_er33\\families\\FAM-TEST-001.yaml",
+              "bytes": 646,
+              "sha256": "7ffb8cde5a50caafe1d175680a7adaa0f24394878f4804d34b09deade8691164"
+            },
+            {
+              "path": "D:\\MG\\_TaskRuntime\\sirui\\factor-candidates-round11-20261103-01a19d0e\\pytest-catalog\\test_malformed_types_report_er32\\families\\FAM-TEST-001.yaml",
+              "bytes": 646,
+              "sha256": "c82c249e84d860f5f264aae29e2ddc429c010e59c417f9e4bfdf94b9a2c0d115"
+            },
+            {
+              "path": "D:\\MG\\_TaskRuntime\\sirui\\factor-candidates-round11-20261103-01a19d0e\\pytest-catalog\\test_malformed_types_report_er31\\families\\FAM-TEST-001.yaml",
+              "bytes": 645,
+              "sha256": "4f6c25196e61c0721379da508e1b4242ff6b876fc392a44563615afa94d2b72e"
+            },
+            {
+              "path": "D:\\MG\\_TaskRuntime\\sirui\\factor-candidates-round11-20261103-01a19d0e\\pytest-catalog\\test_malformed_types_report_er30\\families\\FAM-TEST-001.yaml",
+              "bytes": 648,
+              "sha256": "42084751d8ec484790de234f126cb5bb38a359c1ef5b4123e41171b5855bf4f3"
+            },
+            {
+              "path": "D:\\MG\\_TaskRuntime\\sirui\\factor-candidates-round11-20261103-01a19d0e\\pytest-catalog\\test_malformed_types_report_er3\\families\\FAM-TEST-001.yaml",
+              "bytes": 800,
+              "sha256": "a00b4271fe6880c42c9e566dd0569412e5a713089f83e91c3295caf8243aefe9"
+            },
+            {
+              "path": "D:\\MG\\_TaskRuntime\\sirui\\factor-candidates-round11-20261103-01a19d0e\\pytest-catalog\\test_malformed_types_report_er29\\families\\FAM-TEST-001.yaml",
+              "bytes": 809,
+              "sha256": "8a1ae590c36285d7d193f9896acd028de1d869f3c6f12319b86bfcc05080e5d1"
+            },
+            {
+              "path": "D:\\MG\\_TaskRuntime\\sirui\\factor-candidates-round11-20261103-01a19d0e\\pytest-catalog\\test_malformed_types_report_er28\\families\\FAM-TEST-001.yaml",
+              "bytes": 806,
+              "sha256": "06eef221af9c86360ed3880f9ca7cbbf393335961a6aacd8e73213fdd724ff30"
+            },
+            {
+              "path": "D:\\MG\\_TaskRuntime\\sirui\\factor-candidates-round11-20261103-01a19d0e\\pytest-catalog\\test_malformed_types_report_er27\\families\\FAM-TEST-001.yaml",
+              "bytes": 806,
+              "sha256": "e4533db7903c4590c1ebab2a21ef86cc5876f2db937c1aedec2c64e99f8a2545"
+            },
+            {
+              "path": "D:\\MG\\_TaskRuntime\\sirui\\factor-candidates-round11-20261103-01a19d0e\\pytest-catalog\\test_malformed_types_report_er26\\families\\FAM-TEST-001.yaml",
+              "bytes": 805,
+              "sha256": "e26a48327cd95e0e64a44ceb3a725cae77f2c486f3a1f1e76092fb10cd03afa3"
+            },
+            {
+              "path": "D:\\MG\\_TaskRuntime\\sirui\\factor-candidates-round11-20261103-01a19d0e\\pytest-catalog\\test_malformed_types_report_er25\\families\\FAM-TEST-001.yaml",
+              "bytes": 808,
+              "sha256": "afd0c28d6dc1487c6e55b2c6e896ff7d9ffca1988aab1b9deb28be4c4ad35455"
+            },
+            {
+              "path": "D:\\MG\\_TaskRuntime\\sirui\\factor-candidates-round11-20261103-01a19d0e\\pytest-catalog\\test_malformed_types_report_er24\\families\\FAM-TEST-001.yaml",
+              "bytes": 805,
+              "sha256": "d3ebabdb74fb7a99c6604da2262657c5f011f1568dbe3c7d2e641a86521abc44"
+            },
+            {
+              "path": "D:\\MG\\_TaskRuntime\\sirui\\factor-candidates-round11-20261103-01a19d0e\\pytest-catalog\\test_malformed_types_report_er23\\families\\FAM-TEST-001.yaml",
+              "bytes": 802,
+              "sha256": "f5a6e9f7a58c979375289026c2184963decb4a3740877912b492a144a54c3e87"
+            },
+            {
+              "path": "D:\\MG\\_TaskRuntime\\sirui\\factor-candidates-round11-20261103-01a19d0e\\pytest-catalog\\test_malformed_types_report_er22\\families\\FAM-TEST-001.yaml",
+              "bytes": 802,
+              "sha256": "6e4f355e28f55c9210fa4656fa150bdd47b7cf074f65434e321aba527d68aa24"
+            },
+            {
+              "path": "D:\\MG\\_TaskRuntime\\sirui\\factor-candidates-round11-20261103-01a19d0e\\pytest-catalog\\test_malformed_types_report_er21\\families\\FAM-TEST-001.yaml",
+              "bytes": 801,
+              "sha256": "0982b8e3d7a42a7007708e08f8dc0f1f08f84518130c67405a627b09dfd1419d"
+            },
+            {
+              "path": "D:\\MG\\_TaskRuntime\\sirui\\factor-candidates-round11-20261103-01a19d0e\\pytest-catalog\\test_malformed_types_report_er20\\families\\FAM-TEST-001.yaml",
+              "bytes": 804,
+              "sha256": "8beb0b4df6046fc8bb6e87ef3edee403bcb39b8da4c4371cb3956ed8123428bd"
+            },
+            {
+              "path": "D:\\MG\\_TaskRuntime\\sirui\\factor-candidates-round11-20261103-01a19d0e\\pytest-catalog\\test_malformed_types_report_er2\\families\\FAM-TEST-001.yaml",
+              "bytes": 800,
+              "sha256": "fd69200f899d94603ab7f6f4f2020ea8049bba21011c711f4a8feb4b5adaea12"
+            },
+            {
+              "path": "D:\\MG\\_TaskRuntime\\sirui\\factor-candidates-round11-20261103-01a19d0e\\pytest-catalog\\test_malformed_types_report_er19\\families\\FAM-TEST-001.yaml",
+              "bytes": 813,
+              "sha256": "61568dd51c5b8c2ad18b7e625bed4dcf9f411a524595bc1f64cd7c9e9a2de15a"
+            },
+            {
+              "path": "D:\\MG\\_TaskRuntime\\sirui\\factor-candidates-round11-20261103-01a19d0e\\pytest-catalog\\test_malformed_types_report_er18\\families\\FAM-TEST-001.yaml",
+              "bytes": 810,
+              "sha256": "a0e0abaf2fd4100fb89442cb71a6e065231bfcd5c74684d3d46c23daa89b6a71"
+            },
+            {
+              "path": "D:\\MG\\_TaskRuntime\\sirui\\factor-candidates-round11-20261103-01a19d0e\\pytest-catalog\\test_malformed_types_report_er17\\families\\FAM-TEST-001.yaml",
+              "bytes": 810,
+              "sha256": "b60ce45fe4d13efead428fc18ad72e9e8842a4c969ac629206fcd127fb495d0e"
+            },
+            {
+              "path": "D:\\MG\\_TaskRuntime\\sirui\\factor-candidates-round11-20261103-01a19d0e\\pytest-catalog\\test_malformed_types_report_er16\\families\\FAM-TEST-001.yaml",
+              "bytes": 809,
+              "sha256": "ba80e7d8ae8b26dc1714d13fd4dbcac235ee83c5af8d0f619ee4f0e41fa35ef4"
+            },
+            {
+              "path": "D:\\MG\\_TaskRuntime\\sirui\\factor-candidates-round11-20261103-01a19d0e\\pytest-catalog\\test_malformed_types_report_er15\\families\\FAM-TEST-001.yaml",
+              "bytes": 812,
+              "sha256": "61242fa7105433ae2b97fefb18e77c1c60f4b68c8cca55c1b3df162233d960ea"
+            },
+            {
+              "path": "D:\\MG\\_TaskRuntime\\sirui\\factor-candidates-round11-20261103-01a19d0e\\pytest-catalog\\test_malformed_types_report_er14\\families\\FAM-TEST-001.yaml",
+              "bytes": 812,
+              "sha256": "ee70a85cee94d5ba9b3b1af13dafd17aa081ad0c7cfbd3423ffc40e13f92afb7"
+            },
+            {
+              "path": "D:\\MG\\_TaskRuntime\\sirui\\factor-candidates-round11-20261103-01a19d0e\\pytest-catalog\\test_malformed_types_report_er13\\families\\FAM-TEST-001.yaml",
+              "bytes": 809,
+              "sha256": "5dcdf33e077fb8f4501807c8c9e2469b2b696e1bd0ba7d4f679c844f2a1be0d0"
+            },
+            {
+              "path": "D:\\MG\\_TaskRuntime\\sirui\\factor-candidates-round11-20261103-01a19d0e\\pytest-catalog\\test_malformed_types_report_er12\\families\\FAM-TEST-001.yaml",
+              "bytes": 809,
+              "sha256": "08d6f366ca29031f567c00a2e4b16efe75e3337dc284b906a83b84974fca3da3"
+            },
+            {
+              "path": "D:\\MG\\_TaskRuntime\\sirui\\factor-candidates-round11-20261103-01a19d0e\\pytest-catalog\\test_malformed_types_report_er11\\families\\FAM-TEST-001.yaml",
+              "bytes": 808,
+              "sha256": "faf85d386b106282b4306c7c30ed42714df7f86e54e3f1c7cd8f8b210b24ecd6"
+            },
+            {
+              "path": "D:\\MG\\_TaskRuntime\\sirui\\factor-candidates-round11-20261103-01a19d0e\\pytest-catalog\\test_malformed_types_report_er10\\families\\FAM-TEST-001.yaml",
+              "bytes": 811,
+              "sha256": "1a0ff12f216fb5ffce7967fbd99d738fe37f4023bf50ea7d7d492e0923b3072d"
+            },
+            {
+              "path": "D:\\MG\\_TaskRuntime\\sirui\\factor-candidates-round11-20261103-01a19d0e\\pytest-catalog\\test_malformed_types_report_er1\\families\\FAM-TEST-001.yaml",
+              "bytes": 799,
+              "sha256": "d11f7ef2d78f0ff12ba40e49d50ae6c8c4fa881d5ac33a5714e5c6511c649f02"
+            },
+            {
+              "path": "D:\\MG\\_TaskRuntime\\sirui\\factor-candidates-round11-20261103-01a19d0e\\pytest-catalog\\test_malformed_types_report_er0\\families\\FAM-TEST-001.yaml",
+              "bytes": 802,
+              "sha256": "1b0585442ec156d9d88f1a2659ecc1d4e53dbe36b139441040d22cd2e77705fc"
+            },
+            {
+              "path": "D:\\MG\\_TaskRuntime\\sirui\\factor-candidates-round11-20261103-01a19d0e\\pytest-catalog\\test_latest_review_must_pass_n8\\families\\FAM-TEST-001.yaml",
+              "bytes": 950,
+              "sha256": "de9020ec522a2ca8a38da83be49d261ebb8e447d4e19fe558e9ccca4f7ee389a"
+            },
+            {
+              "path": "D:\\MG\\_TaskRuntime\\sirui\\factor-candidates-round11-20261103-01a19d0e\\pytest-catalog\\test_latest_review_must_pass_n7\\families\\FAM-TEST-001.yaml",
+              "bytes": 921,
+              "sha256": "9293bc03d226995995b87440574cab07856740c680e09e9d04e20a55abaff64d"
+            },
+            {
+              "path": "D:\\MG\\_TaskRuntime\\sirui\\factor-candidates-round11-20261103-01a19d0e\\pytest-catalog\\test_latest_review_must_pass_n6\\families\\FAM-TEST-001.yaml",
+              "bytes": 808,
+              "sha256": "b4fcd34382269eaadb85291dab1fff9f7ff6e4eab75673212fd8f32cd41aa829"
+            },
+            {
+              "path": "D:\\MG\\_TaskRuntime\\sirui\\factor-candidates-round11-20261103-01a19d0e\\pytest-catalog\\test_latest_review_must_pass_n5\\families\\FAM-TEST-001.yaml",
+              "bytes": 1191,
+              "sha256": "903190907e6ed87d61d17adcffda200a2a6ccb5c08c55e356561e715061fe873"
+            },
+            {
+              "path": "D:\\MG\\_TaskRuntime\\sirui\\factor-candidates-round11-20261103-01a19d0e\\pytest-catalog\\test_latest_review_must_pass_n4\\families\\FAM-TEST-001.yaml",
+              "bytes": 1162,
+              "sha256": "83045e1ba40d9e98976caa1d733ccccdf3b55fdf61b53f31c3f1c3becb6d446a"
+            },
+            {
+              "path": "D:\\MG\\_TaskRuntime\\sirui\\factor-candidates-round11-20261103-01a19d0e\\pytest-catalog\\test_latest_review_must_pass_n3\\families\\FAM-TEST-001.yaml",
+              "bytes": 1049,
+              "sha256": "59a5575a2712a8d525ad5ffce3b3c9fe1e44c3709007bbb4a9f6234c9a8c6992"
+            },
+            {
+              "path": "D:\\MG\\_TaskRuntime\\sirui\\factor-candidates-round11-20261103-01a19d0e\\pytest-catalog\\test_latest_review_must_pass_n2\\families\\FAM-TEST-001.yaml",
+              "bytes": 1191,
+              "sha256": "723ac762d8be14f419e2f87ca455c2083cf36e1b8c1eb70e9a1c2131ecd1fcd3"
+            },
+            {
+              "path": "D:\\MG\\_TaskRuntime\\sirui\\factor-candidates-round11-20261103-01a19d0e\\pytest-catalog\\test_latest_review_must_pass_n1\\families\\FAM-TEST-001.yaml",
+              "bytes": 1162,
+              "sha256": "ac8bbbe4833cf708c69b06615e846813f54d71dfe0d7817077ea59e20c079545"
+            },
+            {
+              "path": "D:\\MG\\_TaskRuntime\\sirui\\factor-candidates-round11-20261103-01a19d0e\\pytest-catalog\\test_latest_review_must_pass_n0\\families\\FAM-TEST-001.yaml",
+              "bytes": 1049,
+              "sha256": "2f2dcd5cd62250eb9854c6ce49e741411beee78a872f8b88e1859217debc6d41"
+            },
+            {
+              "path": "D:\\MG\\_TaskRuntime\\sirui\\factor-candidates-round11-20261103-01a19d0e\\pytest-catalog\\test_industry_forms_preserve_s0\\families\\FAM-TEST-001.yaml",
+              "bytes": 858,
+              "sha256": "21e96a286633a07f0bcb9394db2ce3a3f8a439bc813898cd9cd3275956b12114"
+            },
+            {
+              "path": "D:\\MG\\_TaskRuntime\\sirui\\factor-candidates-round11-20261103-01a19d0e\\pytest-catalog\\test_identity_uniqueness_filen0\\families\\FAM-OTHER-002.yaml",
+              "bytes": 208,
+              "sha256": "78bfaaa5beed8a03b1133b97531e23c0071714b2b7084d28240a18e6db6183cd"
+            },
+            {
+              "path": "D:\\MG\\_TaskRuntime\\sirui\\factor-candidates-round11-20261103-01a19d0e\\pytest-catalog\\test_identity_uniqueness_filen0\\families\\FAM-TEST-001.yaml",
+              "bytes": 208,
+              "sha256": "78bfaaa5beed8a03b1133b97531e23c0071714b2b7084d28240a18e6db6183cd"
+            },
+            {
+              "path": "D:\\MG\\_TaskRuntime\\sirui\\factor-candidates-round11-20261103-01a19d0e\\pytest-catalog\\test_family_state_required_fie9\\families\\FAM-TEST-001.yaml",
+              "bytes": 732,
+              "sha256": "5e95a647d48b25cd1741eda5b803e7416285f11809a3b910a600abd605f055a6"
+            },
+            {
+              "path": "D:\\MG\\_TaskRuntime\\sirui\\factor-candidates-round11-20261103-01a19d0e\\pytest-catalog\\test_family_state_required_fie8\\families\\FAM-TEST-001.yaml",
+              "bytes": 747,
+              "sha256": "76f1e5221c3862026fde9226a59ab863134842df41a3ba84c2ff17e9a97cc96f"
+            },
+            {
+              "path": "D:\\MG\\_TaskRuntime\\sirui\\factor-candidates-round11-20261103-01a19d0e\\pytest-catalog\\test_family_state_required_fie7\\families\\FAM-TEST-001.yaml",
+              "bytes": 795,
+              "sha256": "60a1bab22da02b9802eb1121adbee522e3e11b5f0213e4991ca8896b088031be"
+            },
+            {
+              "path": "D:\\MG\\_TaskRuntime\\sirui\\factor-candidates-round11-20261103-01a19d0e\\pytest-catalog\\test_family_state_required_fie6\\families\\FAM-TEST-001.yaml",
+              "bytes": 790,
+              "sha256": "1fa2bce96592d18e9e06a50a22017c4e49e028fa277a15814745fbab10292881"
+            },
+            {
+              "path": "D:\\MG\\_TaskRuntime\\sirui\\factor-candidates-round11-20261103-01a19d0e\\pytest-catalog\\test_family_state_required_fie5\\families\\FAM-TEST-001.yaml",
+              "bytes": 157,
+              "sha256": "c858920655081f142073ee0fd662f58cf4939b61e89aa3e6f832358bcf3edfbb"
+            },
+            {
+              "path": "D:\\MG\\_TaskRuntime\\sirui\\factor-candidates-round11-20261103-01a19d0e\\pytest-catalog\\test_family_state_required_fie4\\families\\FAM-TEST-001.yaml",
+              "bytes": 171,
+              "sha256": "a713890b830393814b9bff3658d29b34dde9009836b0d1b85af02c4f2ee4e0a1"
+            },
+            {
+              "path": "D:\\MG\\_TaskRuntime\\sirui\\factor-candidates-round11-20261103-01a19d0e\\pytest-catalog\\test_family_state_required_fie39\\families\\FAM-TEST-001.yaml",
+              "bytes": 212,
+              "sha256": "9edcf03292a18825ca8c41c15c192b26abccdb6232c814d4b21d9a5e061ab1e2"
+            },
+            {
+              "path": "D:\\MG\\_TaskRuntime\\sirui\\factor-candidates-round11-20261103-01a19d0e\\pytest-catalog\\test_family_state_required_fie38\\families\\FAM-TEST-001.yaml",
+              "bytes": 210,
+              "sha256": "907bff8b81ed2747af8c1fe05d981455213e0175786b79a4cc419bc08c562f66"
+            },
+            {
+              "path": "D:\\MG\\_TaskRuntime\\sirui\\factor-candidates-round11-20261103-01a19d0e\\pytest-catalog\\test_family_state_required_fie37\\families\\FAM-TEST-001.yaml",
+              "bytes": 1039,
+              "sha256": "a944cacf0d4d56110ec38a536a86fac9c1ad14a8a70d679ac8ed269beadb0e69"
+            },
+            {
+              "path": "D:\\MG\\_TaskRuntime\\sirui\\factor-candidates-round11-20261103-01a19d0e\\pytest-catalog\\test_family_state_required_fie36\\families\\FAM-TEST-001.yaml",
+              "bytes": 995,
+              "sha256": "6a5645284c63ed858ea0e48315b0580b8134b292d3ea29b325024de6370b4154"
+            },
+            {
+              "path": "D:\\MG\\_TaskRuntime\\sirui\\factor-candidates-round11-20261103-01a19d0e\\pytest-catalog\\test_family_state_required_fie35\\families\\FAM-TEST-001.yaml",
+              "bytes": 970,
+              "sha256": "b6e385df810cb342b985604617b7841e269aad09c96c70963f06fb86393e8f63"
+            },
+            {
+              "path": "D:\\MG\\_TaskRuntime\\sirui\\factor-candidates-round11-20261103-01a19d0e\\pytest-catalog\\test_family_state_required_fie34\\families\\FAM-TEST-001.yaml",
+              "bytes": 905,
+              "sha256": "5b757d2a2c7c20f19d5e474b9d8b610d8b4159aa00a1653498ef088ab5e36317"
+            },
+            {
+              "path": "D:\\MG\\_TaskRuntime\\sirui\\factor-candidates-round11-20261103-01a19d0e\\pytest-catalog\\test_family_state_required_fie33\\families\\FAM-TEST-001.yaml",
+              "bytes": 900,
+              "sha256": "adae2c6847c8dce39cdf8b3e60501369bcf78efed4a78e0cea5c1ae5f2c2669a"
+            },
+            {
+              "path": "D:\\MG\\_TaskRuntime\\sirui\\factor-candidates-round11-20261103-01a19d0e\\pytest-catalog\\test_family_state_required_fie32\\families\\FAM-TEST-001.yaml",
+              "bytes": 909,
+              "sha256": "7cd52afd3457a0f7cc943587854c998fa7a9839fb5cc4f90fb2767bd28a86757"
+            },
+            {
+              "path": "D:\\MG\\_TaskRuntime\\sirui\\factor-candidates-round11-20261103-01a19d0e\\pytest-catalog\\test_family_state_required_fie31\\families\\FAM-TEST-001.yaml",
+              "bytes": 904,
+              "sha256": "fc3fd02032f9dc546106dbdc347810b3cce2570c011fbceea04b5ac6884b4452"
+            },
+            {
+              "path": "D:\\MG\\_TaskRuntime\\sirui\\factor-candidates-round11-20261103-01a19d0e\\pytest-catalog\\test_family_state_required_fie30\\families\\FAM-TEST-001.yaml",
+              "bytes": 903,
+              "sha256": "6c9ef7d9d22e777df141c27ebda2ccb81a002e3f105c669e757a233e8d1c43e9"
+            },
+            {
+              "path": "D:\\MG\\_TaskRuntime\\sirui\\factor-candidates-round11-20261103-01a19d0e\\pytest-catalog\\test_family_state_required_fie3\\families\\FAM-TEST-001.yaml",
+              "bytes": 198,
+              "sha256": "3d9121d5e06b7c012e6fb38a14c32e6a64babaaf46fbb23e0045168d1f7e9220"
+            },
+            {
+              "path": "D:\\MG\\_TaskRuntime\\sirui\\factor-candidates-round11-20261103-01a19d0e\\pytest-catalog\\test_family_state_required_fie29\\families\\FAM-TEST-001.yaml",
+              "bytes": 914,
+              "sha256": "74e8e3013cc6d580f46c8232fbfb4a1ffed128691430a70f4128405b1413ecc3"
+            },
+            {
+              "path": "D:\\MG\\_TaskRuntime\\sirui\\factor-candidates-round11-20261103-01a19d0e\\pytest-catalog\\test_family_state_required_fie28\\families\\FAM-TEST-001.yaml",
+              "bytes": 789,
+              "sha256": "ed452fb565821149fe0883ade8a8d50f5ce05beb9204ff85e55a1f9eb019df8a"
+            },
+            {
+              "path": "D:\\MG\\_TaskRuntime\\sirui\\factor-candidates-round11-20261103-01a19d0e\\pytest-catalog\\test_family_state_required_fie27\\families\\FAM-TEST-001.yaml",
+              "bytes": 786,
+              "sha256": "0cc35aa3d51784bf5498329ebfa4c7f52e5de5e9e955e25ee2bb7e18cddf337f"
+            },
+            {
+              "path": "D:\\MG\\_TaskRuntime\\sirui\\factor-candidates-round11-20261103-01a19d0e\\pytest-catalog\\test_family_state_required_fie26\\families\\FAM-TEST-001.yaml",
+              "bytes": 790,
+              "sha256": "2f54387d28be5b2b52ce3730ecfa5c0468e1e700b25a6f2c23eb6dacabd741cf"
+            },
+            {
+              "path": "D:\\MG\\_TaskRuntime\\sirui\\factor-candidates-round11-20261103-01a19d0e\\pytest-catalog\\test_family_state_required_fie25\\families\\FAM-TEST-001.yaml",
+              "bytes": 779,
+              "sha256": "ec883141358d28042db99e2656f61ed53f028ea2b997d1e7f008d78211d86bb2"
+            },
+            {
+              "path": "D:\\MG\\_TaskRuntime\\sirui\\factor-candidates-round11-20261103-01a19d0e\\pytest-catalog\\test_family_state_required_fie24\\families\\FAM-TEST-001.yaml",
+              "bytes": 792,
+              "sha256": "c31f58ce1922800a99220e32f2432b53cf1b1753051cc0bfaca7ab91792fc46e"
+            },
+            {
+              "path": "D:\\MG\\_TaskRuntime\\sirui\\factor-candidates-round11-20261103-01a19d0e\\pytest-catalog\\test_family_state_required_fie23\\families\\FAM-TEST-001.yaml",
+              "bytes": 787,
+              "sha256": "4392402ff54a52feb1e3aba23767f4bc0e1998276db817fbaf4c54c4ca5cedc6"
+            },
+            {
+              "path": "D:\\MG\\_TaskRuntime\\sirui\\factor-candidates-round11-20261103-01a19d0e\\pytest-catalog\\test_family_state_required_fie22\\families\\FAM-TEST-001.yaml",
+              "bytes": 785,
+              "sha256": "0b75f919b605f706fdb671743e52f1185837e71b33befb05d659118e8e83b9e0"
+            },
+            {
+              "path": "D:\\MG\\_TaskRuntime\\sirui\\factor-candidates-round11-20261103-01a19d0e\\pytest-catalog\\test_family_state_required_fie21\\families\\FAM-TEST-001.yaml",
+              "bytes": 782,
+              "sha256": "ce538e39f58ace4544c2faae3e61d5c7c297b876619609dff4a73c0169e8bd97"
+            },
+            {
+              "path": "D:\\MG\\_TaskRuntime\\sirui\\factor-candidates-round11-20261103-01a19d0e\\pytest-catalog\\test_family_state_required_fie20\\families\\FAM-TEST-001.yaml",
+              "bytes": 779,
+              "sha256": "a7d0b95b68c0363beec81d06bae3def0aa0ffd5276b1a65fbe1e316b1125b4de"
+            },
+            {
+              "path": "D:\\MG\\_TaskRuntime\\sirui\\factor-candidates-round11-20261103-01a19d0e\\pytest-catalog\\test_family_state_required_fie2\\families\\FAM-TEST-001.yaml",
+              "bytes": 191,
+              "sha256": "d7411de16d80562e945ad94c908d0440638d770e9324ceb97d7b5c42d648d431"
+            },
+            {
+              "path": "D:\\MG\\_TaskRuntime\\sirui\\factor-candidates-round11-20261103-01a19d0e\\pytest-catalog\\test_family_state_required_fie19\\families\\FAM-TEST-001.yaml",
+              "bytes": 784,
+              "sha256": "04b7e860f9920f506d70127ac28870c417c898234636298ce1cb7dd2ccb8050d"
+            },
+            {
+              "path": "D:\\MG\\_TaskRuntime\\sirui\\factor-candidates-round11-20261103-01a19d0e\\pytest-catalog\\test_family_state_required_fie18\\families\\FAM-TEST-001.yaml",
+              "bytes": 781,
+              "sha256": "9a504523db1892f6e850633faad39163a8db05336cebce2e2b29b7cda1267d3b"
+            },
+            {
+              "path": "D:\\MG\\_TaskRuntime\\sirui\\factor-candidates-round11-20261103-01a19d0e\\pytest-catalog\\test_family_state_required_fie17\\families\\FAM-TEST-001.yaml",
+              "bytes": 780,
+              "sha256": "6b1cc8b2eff44a5f80264e004e809f40ed184de8304195ffe319c0767d53b3cd"
+            },
+            {
+              "path": "D:\\MG\\_TaskRuntime\\sirui\\factor-candidates-round11-20261103-01a19d0e\\pytest-catalog\\test_family_state_required_fie16\\families\\FAM-TEST-001.yaml",
+              "bytes": 782,
+              "sha256": "8b2fb29c3e3e85dadb9bb121c2fe4d670261c69ed90e46dc600a94534ce42bef"
+            },
+            {
+              "path": "D:\\MG\\_TaskRuntime\\sirui\\factor-candidates-round11-20261103-01a19d0e\\pytest-catalog\\test_family_state_required_fie15\\families\\FAM-TEST-001.yaml",
+              "bytes": 797,
+              "sha256": "b5b142ba1c4b06c0e3f1ce401751ea50ffdad916d7244d0ef2321e87310461c1"
+            },
+            {
+              "path": "D:\\MG\\_TaskRuntime\\sirui\\factor-candidates-round11-20261103-01a19d0e\\pytest-catalog\\test_family_state_required_fie14\\families\\FAM-TEST-001.yaml",
+              "bytes": 728,
+              "sha256": "a1ac10489816d3d17d4d77aa11d1ce810db96e461fdd0eb6ed318212a77e6ecb"
+            },
+            {
+              "path": "D:\\MG\\_TaskRuntime\\sirui\\factor-candidates-round11-20261103-01a19d0e\\pytest-catalog\\test_family_state_required_fie13\\families\\FAM-TEST-001.yaml",
+              "bytes": 785,
+              "sha256": "ac47d10eec88712f9ab625fae72ec67bb2a8dfb29d585f6d8e6cee616d20adb2"
+            },
+            {
+              "path": "D:\\MG\\_TaskRuntime\\sirui\\factor-candidates-round11-20261103-01a19d0e\\pytest-catalog\\test_family_state_required_fie12\\families\\FAM-TEST-001.yaml",
+              "bytes": 799,
+              "sha256": "5547f3f8a799977a1bfae68edaa4dd9000e00033b431d6a838c5d0fdd9367fe8"
+            },
+            {
+              "path": "D:\\MG\\_TaskRuntime\\sirui\\factor-candidates-round11-20261103-01a19d0e\\pytest-catalog\\test_family_state_required_fie11\\families\\FAM-TEST-001.yaml",
+              "bytes": 773,
+              "sha256": "9f57085f0978e3c170d0aaea888d1e963e1055a37a4a32219827cf0b9dbba20a"
+            },
+            {
+              "path": "D:\\MG\\_TaskRuntime\\sirui\\factor-candidates-round11-20261103-01a19d0e\\pytest-catalog\\test_family_state_required_fie10\\families\\FAM-TEST-001.yaml",
+              "bytes": 785,
+              "sha256": "3fabc904fe96702937faa106a56eaf6ece56d8eda2ac1ea088f0036d20314639"
+            },
+            {
+              "path": "D:\\MG\\_TaskRuntime\\sirui\\factor-candidates-round11-20261103-01a19d0e\\pytest-catalog\\test_family_state_required_fie1\\families\\FAM-TEST-001.yaml",
+              "bytes": 184,
+              "sha256": "4b5573ca3d6da31d5c7d847f846f3a4dd23dee956ad9107ec3b2879557cd73b4"
+            },
+            {
+              "path": "D:\\MG\\_TaskRuntime\\sirui\\factor-candidates-round11-20261103-01a19d0e\\pytest-catalog\\test_family_state_required_fie0\\families\\invalid-0.yaml",
+              "bytes": 183,
+              "sha256": "830641c1a54cb831ea3848b3510b814645e9863637398606748ba9fd351d9f63"
+            },
+            {
+              "path": "D:\\MG\\_TaskRuntime\\sirui\\factor-candidates-round11-20261103-01a19d0e\\pytest-catalog\\test_family_enumerations_have_9\\families\\FAM-TEST-001.yaml",
+              "bytes": 994,
+              "sha256": "231b625fb0be55f83c8047de406b0b6daf72f28e62f5821ceef501b1f3687c8a"
+            },
+            {
+              "path": "D:\\MG\\_TaskRuntime\\sirui\\factor-candidates-round11-20261103-01a19d0e\\pytest-catalog\\test_family_enumerations_have_8\\families\\FAM-TEST-001.yaml",
+              "bytes": 990,
+              "sha256": "8fec85b76eae5963ed08053dcca0071554e202558210e5e92acb332d4490df82"
+            },
+            {
+              "path": "D:\\MG\\_TaskRuntime\\sirui\\factor-candidates-round11-20261103-01a19d0e\\pytest-catalog\\test_family_enumerations_have_7\\families\\FAM-TEST-001.yaml",
+              "bytes": 991,
+              "sha256": "ada66f8e023bc212d650b4da29a031961456be334626e5a24932897470eefff5"
+            },
+            {
+              "path": "D:\\MG\\_TaskRuntime\\sirui\\factor-candidates-round11-20261103-01a19d0e\\pytest-catalog\\test_family_enumerations_have_6\\families\\FAM-TEST-001.yaml",
+              "bytes": 991,
+              "sha256": "7a18f06ac79160166632ec09e266c7432a2c5cc11c4fb65a5bdde5063faa0843"
+            },
+            {
+              "path": "D:\\MG\\_TaskRuntime\\sirui\\factor-candidates-round11-20261103-01a19d0e\\pytest-catalog\\test_family_enumerations_have_5\\families\\FAM-TEST-001.yaml",
+              "bytes": 989,
+              "sha256": "f5647fd82e7fc3eb8168836fee290b653c8cf8da1da6f9235f8c4887daa9ab9a"
+            },
+            {
+              "path": "D:\\MG\\_TaskRuntime\\sirui\\factor-candidates-round11-20261103-01a19d0e\\pytest-catalog\\test_family_enumerations_have_4\\families\\FAM-TEST-001.yaml",
+              "bytes": 986,
+              "sha256": "8c65057afafef5a3e730f7e426f889494e4e921b16c59604bf0e136cee5bd32b"
+            },
+            {
+              "path": "D:\\MG\\_TaskRuntime\\sirui\\factor-candidates-round11-20261103-01a19d0e\\pytest-catalog\\test_family_enumerations_have_3\\families\\FAM-TEST-001.yaml",
+              "bytes": 975,
+              "sha256": "cba4d15609f163301830e7b5af604a016ef555baab4ebf4a73793f33b4752414"
+            },
+            {
+              "path": "D:\\MG\\_TaskRuntime\\sirui\\factor-candidates-round11-20261103-01a19d0e\\pytest-catalog\\test_family_enumerations_have_2\\families\\FAM-TEST-001.yaml",
+              "bytes": 990,
+              "sha256": "0e55f602b97c664412f3df6e1f7403b11d4be1d47b2cfe4b4710380c69e6aa3b"
+            },
+            {
+              "path": "D:\\MG\\_TaskRuntime\\sirui\\factor-candidates-round11-20261103-01a19d0e\\pytest-catalog\\test_family_enumerations_have_11\\families\\FAM-TEST-001.yaml",
+              "bytes": 991,
+              "sha256": "3ae3bf0b42ab64011aa3302025de9c6e8eec9ef482881294769b1e8b8722d9e4"
+            },
+            {
+              "path": "D:\\MG\\_TaskRuntime\\sirui\\factor-candidates-round11-20261103-01a19d0e\\pytest-catalog\\test_family_enumerations_have_10\\families\\FAM-TEST-001.yaml",
+              "bytes": 971,
+              "sha256": "0a6b6b0c3be143f345d18d6570787d2c5061b8beed0f7619ba26713a08a93fec"
+            },
+            {
+              "path": "D:\\MG\\_TaskRuntime\\sirui\\factor-candidates-round11-20261103-01a19d0e\\pytest-catalog\\test_family_enumerations_have_1\\families\\FAM-TEST-001.yaml",
+              "bytes": 991,
+              "sha256": "c1d5940bdd82984aea8427fc66de821720d95361398d7833dd163e63e1700352"
+            },
+            {
+              "path": "D:\\MG\\_TaskRuntime\\sirui\\factor-candidates-round11-20261103-01a19d0e\\pytest-catalog\\test_family_enumerations_have_0\\families\\FAM-TEST-001.yaml",
+              "bytes": 988,
+              "sha256": "cf5f36b4dbb808f8d44f305a7e8f772d7a5560535e3a55309c0f3e6230716ada"
+            },
+            {
+              "path": "D:\\MG\\_TaskRuntime\\sirui\\factor-candidates-round11-20261103-01a19d0e\\pytest-catalog\\test_each_family_state_accepts6\\families\\FAM-TEST-001.yaml",
+              "bytes": 809,
+              "sha256": "4285f182443a63fc3a64e6aa76cb7023b51d45ae13f03cd491b1824c04952134"
+            },
+            {
+              "path": "D:\\MG\\_TaskRuntime\\sirui\\factor-candidates-round11-20261103-01a19d0e\\pytest-catalog\\test_each_family_state_accepts5\\families\\FAM-TEST-001.yaml",
+              "bytes": 926,
+              "sha256": "0f0a5571d821230449cfffe52ac208d170557e79d1df0f4f8c5014b272660fc0"
+            },
+            {
+              "path": "D:\\MG\\_TaskRuntime\\sirui\\factor-candidates-round11-20261103-01a19d0e\\pytest-catalog\\test_each_family_state_accepts4\\families\\FAM-TEST-001.yaml",
+              "bytes": 241,
+              "sha256": "1a68a898e9d75d0917d5915a2d1b8d4f1332be8310170d2161626cb89bb49a4b"
+            },
+            {
+              "path": "D:\\MG\\_TaskRuntime\\sirui\\factor-candidates-round11-20261103-01a19d0e\\pytest-catalog\\test_each_family_state_accepts3\\families\\FAM-TEST-001.yaml",
+              "bytes": 239,
+              "sha256": "ca82d7db8c7c4aa27616ef05c9425f2289f7ace36655de3946f7072ecd3c9c81"
+            },
+            {
+              "path": "D:\\MG\\_TaskRuntime\\sirui\\factor-candidates-round11-20261103-01a19d0e\\pytest-catalog\\test_each_family_state_accepts2\\families\\FAM-TEST-001.yaml",
+              "bytes": 1068,
+              "sha256": "f71d6c995cdf65c696193be77f605f81ea321f6ee0039b23f17982776988eca4"
+            },
+            {
+              "path": "D:\\MG\\_TaskRuntime\\sirui\\factor-candidates-round11-20261103-01a19d0e\\pytest-catalog\\test_each_family_state_accepts1\\families\\FAM-TEST-001.yaml",
+              "bytes": 208,
+              "sha256": "78bfaaa5beed8a03b1133b97531e23c0071714b2b7084d28240a18e6db6183cd"
+            },
+            {
+              "path": "D:\\MG\\_TaskRuntime\\sirui\\factor-candidates-round11-20261103-01a19d0e\\pytest-catalog\\test_each_family_state_accepts0\\families\\FAM-TEST-001.yaml",
+              "bytes": 1039,
+              "sha256": "2ac2e98bcf18635efdac847c21c8274f37e7a079255bfc2a20d4be00557a939e"
+            },
+            {
+              "path": "D:\\MG\\_TaskRuntime\\sirui\\factor-candidates-round11-20261103-01a19d0e\\pytest-catalog\\test_each_dimension_state_spec0\\families\\FAM-TEST-001.yaml",
+              "bytes": 208,
+              "sha256": "78bfaaa5beed8a03b1133b97531e23c0071714b2b7084d28240a18e6db6183cd"
+            },
+            {
+              "path": "D:\\MG\\_TaskRuntime\\sirui\\factor-candidates-round11-20261103-01a19d0e\\pytest-catalog\\test_each_dimension_state_reje0\\families\\FAM-TEST-001.yaml",
+              "bytes": 208,
+              "sha256": "78bfaaa5beed8a03b1133b97531e23c0071714b2b7084d28240a18e6db6183cd"
+            },
+            {
+              "path": "D:\\MG\\_TaskRuntime\\sirui\\factor-candidates-round11-20261103-01a19d0e\\pytest-catalog\\test_each_dimension_state_park0\\families\\FAM-TEST-001.yaml",
+              "bytes": 208,
+              "sha256": "78bfaaa5beed8a03b1133b97531e23c0071714b2b7084d28240a18e6db6183cd"
+            },
+            {
+              "path": "D:\\MG\\_TaskRuntime\\sirui\\factor-candidates-round11-20261103-01a19d0e\\pytest-catalog\\test_each_dimension_state_idea0\\families\\FAM-TEST-001.yaml",
+              "bytes": 208,
+              "sha256": "78bfaaa5beed8a03b1133b97531e23c0071714b2b7084d28240a18e6db6183cd"
+            },
+            {
+              "path": "D:\\MG\\_TaskRuntime\\sirui\\factor-candidates-round11-20261103-01a19d0e\\pytest-catalog\\test_dimension_terminal_reason1\\families\\FAM-TEST-001.yaml",
+              "bytes": 208,
+              "sha256": "78bfaaa5beed8a03b1133b97531e23c0071714b2b7084d28240a18e6db6183cd"
+            },
+            {
+              "path": "D:\\MG\\_TaskRuntime\\sirui\\factor-candidates-round11-20261103-01a19d0e\\pytest-catalog\\test_dimension_terminal_reason0\\families\\FAM-TEST-001.yaml",
+              "bytes": 208,
+              "sha256": "78bfaaa5beed8a03b1133b97531e23c0071714b2b7084d28240a18e6db6183cd"
+            },
+            {
+              "path": "D:\\MG\\_TaskRuntime\\sirui\\factor-candidates-round11-20261103-01a19d0e\\pytest-catalog\\test_dimension_required_fields8\\families\\FAM-TEST-001.yaml",
+              "bytes": 208,
+              "sha256": "78bfaaa5beed8a03b1133b97531e23c0071714b2b7084d28240a18e6db6183cd"
+            },
+            {
+              "path": "D:\\MG\\_TaskRuntime\\sirui\\factor-candidates-round11-20261103-01a19d0e\\pytest-catalog\\test_dimension_required_fields7\\families\\FAM-TEST-001.yaml",
+              "bytes": 208,
+              "sha256": "78bfaaa5beed8a03b1133b97531e23c0071714b2b7084d28240a18e6db6183cd"
+            },
+            {
+              "path": "D:\\MG\\_TaskRuntime\\sirui\\factor-candidates-round11-20261103-01a19d0e\\pytest-catalog\\test_dimension_required_fields6\\families\\FAM-TEST-001.yaml",
+              "bytes": 208,
+              "sha256": "78bfaaa5beed8a03b1133b97531e23c0071714b2b7084d28240a18e6db6183cd"
+            },
+            {
+              "path": "D:\\MG\\_TaskRuntime\\sirui\\factor-candidates-round11-20261103-01a19d0e\\pytest-catalog\\test_dimension_required_fields5\\families\\FAM-TEST-001.yaml",
+              "bytes": 208,
+              "sha256": "78bfaaa5beed8a03b1133b97531e23c0071714b2b7084d28240a18e6db6183cd"
+            },
+            {
+              "path": "D:\\MG\\_TaskRuntime\\sirui\\factor-candidates-round11-20261103-01a19d0e\\pytest-catalog\\test_dimension_required_fields4\\families\\FAM-TEST-001.yaml",
+              "bytes": 208,
+              "sha256": "78bfaaa5beed8a03b1133b97531e23c0071714b2b7084d28240a18e6db6183cd"
+            },
+            {
+              "path": "D:\\MG\\_TaskRuntime\\sirui\\factor-candidates-round11-20261103-01a19d0e\\pytest-catalog\\test_dimension_required_fields3\\families\\FAM-TEST-001.yaml",
+              "bytes": 208,
+              "sha256": "78bfaaa5beed8a03b1133b97531e23c0071714b2b7084d28240a18e6db6183cd"
+            },
+            {
+              "path": "D:\\MG\\_TaskRuntime\\sirui\\factor-candidates-round11-20261103-01a19d0e\\pytest-catalog\\test_dimension_required_fields2\\families\\FAM-TEST-001.yaml",
+              "bytes": 208,
+              "sha256": "78bfaaa5beed8a03b1133b97531e23c0071714b2b7084d28240a18e6db6183cd"
+            },
+            {
+              "path": "D:\\MG\\_TaskRuntime\\sirui\\factor-candidates-round11-20261103-01a19d0e\\pytest-catalog\\test_dimension_required_fields1\\families\\FAM-TEST-001.yaml",
+              "bytes": 208,
+              "sha256": "78bfaaa5beed8a03b1133b97531e23c0071714b2b7084d28240a18e6db6183cd"
+            },
+            {
+              "path": "D:\\MG\\_TaskRuntime\\sirui\\factor-candidates-round11-20261103-01a19d0e\\pytest-catalog\\test_dimension_required_fields0\\families\\FAM-TEST-001.yaml",
+              "bytes": 208,
+              "sha256": "78bfaaa5beed8a03b1133b97531e23c0071714b2b7084d28240a18e6db6183cd"
+            },
+            {
+              "path": "D:\\MG\\_TaskRuntime\\sirui\\factor-candidates-round11-20261103-01a19d0e\\pytest-catalog\\test_dimension_enumerations_ha4\\families\\FAM-TEST-001.yaml",
+              "bytes": 208,
+              "sha256": "78bfaaa5beed8a03b1133b97531e23c0071714b2b7084d28240a18e6db6183cd"
+            },
+            {
+              "path": "D:\\MG\\_TaskRuntime\\sirui\\factor-candidates-round11-20261103-01a19d0e\\pytest-catalog\\test_dimension_enumerations_ha3\\families\\FAM-TEST-001.yaml",
+              "bytes": 208,
+              "sha256": "78bfaaa5beed8a03b1133b97531e23c0071714b2b7084d28240a18e6db6183cd"
+            },
+            {
+              "path": "D:\\MG\\_TaskRuntime\\sirui\\factor-candidates-round11-20261103-01a19d0e\\pytest-catalog\\test_dimension_enumerations_ha2\\families\\FAM-TEST-001.yaml",
+              "bytes": 208,
+              "sha256": "78bfaaa5beed8a03b1133b97531e23c0071714b2b7084d28240a18e6db6183cd"
+            },
+            {
+              "path": "D:\\MG\\_TaskRuntime\\sirui\\factor-candidates-round11-20261103-01a19d0e\\pytest-catalog\\test_dimension_enumerations_ha1\\families\\FAM-TEST-001.yaml",
+              "bytes": 208,
+              "sha256": "78bfaaa5beed8a03b1133b97531e23c0071714b2b7084d28240a18e6db6183cd"
+            },
+            {
+              "path": "D:\\MG\\_TaskRuntime\\sirui\\factor-candidates-round11-20261103-01a19d0e\\pytest-catalog\\test_dimension_enumerations_ha0\\families\\FAM-TEST-001.yaml",
+              "bytes": 208,
+              "sha256": "78bfaaa5beed8a03b1133b97531e23c0071714b2b7084d28240a18e6db6183cd"
+            },
+            {
+              "path": "D:\\MG\\_TaskRuntime\\sirui\\factor-candidates-round11-20261103-01a19d0e\\pytest-catalog\\test_cli_unicode_paths_under_w1\\❗候选\\dimensions.yaml",
+              "bytes": 300,
+              "sha256": "0bfad467c39591497809f95ded0cbaddc6e1df200a5c42ff20d6bde004aecc02"
+            },
+            {
+              "path": "D:\\MG\\_TaskRuntime\\sirui\\factor-candidates-round11-20261103-01a19d0e\\pytest-catalog\\test_cli_unicode_paths_under_w1\\❗候选\\OVERVIEW.md",
+              "bytes": 1149,
+              "sha256": "cc31cdcf14b46af0b358be5cfeea152fe813686ddcc0e9889d33bdfe589ba2e2"
+            },
+            {
+              "path": "D:\\MG\\_TaskRuntime\\sirui\\factor-candidates-round11-20261103-01a19d0e\\pytest-catalog\\test_cli_unicode_paths_under_w1\\❗候选\\families\\FAM-TEST-001.yaml",
+              "bytes": 208,
+              "sha256": "78bfaaa5beed8a03b1133b97531e23c0071714b2b7084d28240a18e6db6183cd"
+            },
+            {
+              "path": "D:\\MG\\_TaskRuntime\\sirui\\factor-candidates-round11-20261103-01a19d0e\\pytest-catalog\\test_cli_unicode_paths_under_w0\\❗候选\\dimensions.yaml",
+              "bytes": 300,
+              "sha256": "0bfad467c39591497809f95ded0cbaddc6e1df200a5c42ff20d6bde004aecc02"
+            },
+            {
+              "path": "D:\\MG\\_TaskRuntime\\sirui\\factor-candidates-round11-20261103-01a19d0e\\pytest-catalog\\test_cli_unicode_paths_under_w0\\❗候选\\families\\FAM-TEST-001.yaml",
+              "bytes": 208,
+              "sha256": "78bfaaa5beed8a03b1133b97531e23c0071714b2b7084d28240a18e6db6183cd"
+            },
+            {
+              "path": "D:\\MG\\_TaskRuntime\\sirui\\factor-candidates-round11-20261103-01a19d0e\\pytest-catalog\\test_cli_success_and_missing_f0\\families\\FAM-TEST-001.yaml",
+              "bytes": 208,
+              "sha256": "78bfaaa5beed8a03b1133b97531e23c0071714b2b7084d28240a18e6db6183cd"
+            },
+            {
+              "path": "D:\\MG\\_TaskRuntime\\sirui\\factor-candidates-round11-20261103-01a19d0e\\pytest-catalog\\test_checked_yes_no_remain_str0\\families\\FAM-TEST-001.yaml",
+              "bytes": 809,
+              "sha256": "77c168dc6c959dae6669438c3a10b31fdad3d088c4d22d9c7b44ab6ab3a46044"
+            },
+            {
+              "path": "D:\\MG\\_TaskRuntime\\sirui\\factor-candidates-round11-20261103-01a19d0e\\pytest-catalog\\test_b_route_cannot_contain_a_2\\families\\FAM-TEST-001.yaml",
+              "bytes": 208,
+              "sha256": "637c3ba28491ec37a9e420bfc37545de5371778d775c1d466cc4ee8abb366a03"
+            },
+            {
+              "path": "D:\\MG\\_TaskRuntime\\sirui\\factor-candidates-round11-20261103-01a19d0e\\pytest-catalog\\test_b_route_cannot_contain_a_1\\families\\FAM-TEST-001.yaml",
+              "bytes": 205,
+              "sha256": "0ff2ac4bbb62beab37ffcd35a30c24d623b4410c497f3ef86963e85fce5e5cea"
+            },
+            {
+              "path": "D:\\MG\\_TaskRuntime\\sirui\\factor-candidates-round11-20261103-01a19d0e\\pytest-catalog\\test_b_route_cannot_contain_a_0\\families\\FAM-TEST-001.yaml",
+              "bytes": 207,
+              "sha256": "17304a3e7799e2355842a7188a52783da4291cc851ad88f3fd842e7d74607db7"
+            }
+          ],
+          "bytes": 198990
+        },
+        {
+          "path": "D:\\MG\\_TaskRuntime\\sirui\\factor-candidates-round11-20261103-01a19d0e\\pytest-r05",
+          "files": [],
+          "bytes": 0
+        }
+      ],
+      "test_creators_exited": true,
+      "purpose": "synthetic fixtures; tests passed; logs and source retained in Git; no recovery consumer",
+      "status": "removed",
+      "files": 420,
+      "logical_bytes": 198990,
+      "all_paths_absent": true,
+      "method": "Remove-Item -LiteralPath -Recurse; no Force"
+    },
+    "final_output_inventory": {
+      "objects": 44,
+      "payload_files": 26,
+      "directory_markers": 18,
+      "bytes": 1650893,
+      "groups": {
+        "B": {
+          "files": 6,
+          "bytes": 765222
+        },
+        "B-r02": {
+          "files": 6,
+          "bytes": 764708
+        },
+        "C": {
+          "files": 6,
+          "bytes": 44181
+        },
+        "D1": {
+          "files": 6,
+          "bytes": 33799
+        },
+        "D2": {
+          "files": 2,
+          "bytes": 42983
+        }
+      },
+      "s3_net_logical_reduction_bytes": 463185,
+      "calculation": "2115764 deleted data - 1686 retirement note - 1650893 all new round11 persistent output/control evidence"
+    },
+    "status": "complete"
   },
   "D1": {
     "status": "to_check",
@@ -29762,7 +32273,8 @@
       "VAR-PREV-CLOSE-001-03",
       "CLOSE-CONCENTRATION direction participation"
     ],
-    "decision": "one sample passed, four failed; preserve evidence and stop; no extra queries or speculative clock tolerance"
+    "decision": "one sample passed, four failed; preserve evidence and stop; no extra queries or speculative clock tolerance",
+    "output_bytes": 33799
   },
   "clock": {
     "server_epoch": 1793675080.6576881,
