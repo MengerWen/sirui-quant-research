@@ -27,3 +27,7 @@ docs/trading-rules.md只修改第3节表格的一行和第9节版本说明；没
 本机保留源为`D:/MG/_TaskRuntime/sirui/factor-candidates-round10-20261103-01a19d0e/`，用于审核原文；2026-11-04复查。源文件与原始核对回执的完整身份见[同名JSON](2026-11-03-round10-checks.json)。
 
 B/C共同数据核对在wangly执行，SHA1118acae24f2c994e1a6110ad79916c594d42718；成功预检后启动，业务13.629秒，零新增Doris查询、零米筐下载。输出根`/home/wangly/hdd-store/outputs/sirui/factor-candidates/round10/fc-round10-checks-20261103-r01/`，当次206,887逻辑字节；guard、准入和北京时间起止在JSON中。
+
+## C：日期滞后核实
+
+没有核实为一天滞后，按停止条件不重算。24例的T至T+5 is_st均为0，比例为5%、随后5日均10%；反向514例中，下一日变0为0、仍1为488、不可用26。开始/撤销修正均0。完整144行前向轨迹、514行反向清单和字段分类见[RULESET-03状态报告](2026-11-03-batch1c-ruleset03-acceptance.md)及其JSON；不把这些候选当作已确认撤销日。
