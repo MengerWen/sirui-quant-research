@@ -17,13 +17,19 @@ def snapshot(layout='disk',phase='T111'):
         return dict(base,mapping_status='SSE_HEAD_V2_FULL_STOCK',schema_version='disk-snapshot-import/v1',
             source_time_basis='DISK_SSE_BUSINESS_DATETIME_SECONDS',
             decoded_json=json.dumps(dict(sending_time='20260810093002',trading_phase=phase)))
+    if layout=='xtp':
+        return dict(base,mapping_status='mapped_rebuild_completeness_unproven',
+            schema_version='zt-xtp736-primary-20261016-v1',
+            source_time_basis='xtp_data_time;receiver_unavailable',decoded_json=json.dumps(dict(
+                provenance={},sdk=dict(ticker='600000',exchange_id=1,data_time=20260810093002000,
+                    ticker_status=phase))))
     return dict(base,mapping_status='SSE72_EMPIRICAL_V1',schema_version='native-snapshot-v1',
         source_time_basis='SSE_VENDOR_RECEIVE_DATE_PLUS_HHMMSS',decoded_json=json.dumps(dict(
             mapping='SSE72_EMPIRICAL_V1',classification='stock',
             RAW=dict(securityID='600000',exchangeID='1',timeStamp='93002',phase=phase))))
 
 
-@pytest.mark.parametrize('layout',['disk','native'])
+@pytest.mark.parametrize('layout',['disk','native','xtp'])
 def test_current_phase_projection_preserves_continuous_and_excluded_semantics(layout):
     frame=pd.DataFrame([snapshot(layout),snapshot(layout),snapshot(layout,'P001')])
     projected=source.project_current_sse_phases(frame,'2026-08-10')
@@ -61,6 +67,22 @@ def test_native_phase_projection_rejects_payload_identity_mismatch(field,value):
     row=snapshot('native')
     decoded=json.loads(row['decoded_json'])
     decoded['RAW'][field]=value
+    row['decoded_json']=json.dumps(decoded)
+    with pytest.raises(ValueError,match='身份不一致'):
+        source.project_current_sse_phases(pd.DataFrame([row]),'2026-08-10')
+
+
+def test_xtp_phase_preserves_business_milliseconds():
+    row=snapshot('xtp');row['source_event_time']='2026-08-10 09:30:02.123'
+    decoded=json.loads(row['decoded_json']);decoded['sdk']['data_time']=20260810093002123
+    row['decoded_json']=json.dumps(decoded)
+    result=source.project_current_sse_phases(pd.DataFrame([row]),'2026-08-10')
+    assert result.mdtime.tolist()==[93002123]
+
+
+@pytest.mark.parametrize('field,value',[('ticker','600519'),('exchange_id',2),('data_time',20260810093003000)])
+def test_xtp_phase_rejects_payload_identity_mismatch(field,value):
+    row=snapshot('xtp');decoded=json.loads(row['decoded_json']);decoded['sdk'][field]=value
     row['decoded_json']=json.dumps(decoded)
     with pytest.raises(ValueError,match='身份不一致'):
         source.project_current_sse_phases(pd.DataFrame([row]),'2026-08-10')

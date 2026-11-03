@@ -77,27 +77,37 @@ def project_current_sse_phases(frame, day):
     rows=[]
     for row in frame.itertuples(index=False):
         stamp=pd.Timestamp(row.source_event_time)
-        if pd.isna(stamp) or stamp.strftime('%Y-%m-%d')!=day or stamp.microsecond:
-            raise ValueError('当前沪市阶段源的日期或秒时间身份不一致')
+        if pd.isna(stamp) or stamp.strftime('%Y-%m-%d')!=day or stamp.microsecond%1000:
+            raise ValueError('当前沪市阶段源的日期或毫秒时间身份不一致')
         decoded=json.loads(row.decoded_json)
         if (row.mapping_status=='SSE_HEAD_V2_FULL_STOCK'
                 and row.schema_version=='disk-snapshot-import/v1'
                 and row.source_time_basis=='DISK_SSE_BUSINESS_DATETIME_SECONDS'):
+            if stamp.microsecond:raise ValueError('磁盘沪市阶段源的秒时间身份不一致')
             phase=decoded.get('trading_phase')
         elif (row.mapping_status=='SSE72_EMPIRICAL_V1' and row.schema_version=='native-snapshot-v1'
                 and row.source_time_basis=='SSE_VENDOR_RECEIVE_DATE_PLUS_HHMMSS'):
             raw=decoded.get('RAW',{})
-            if (decoded.get('mapping')!=row.mapping_status or decoded.get('classification')!='stock'
+            if (stamp.microsecond or decoded.get('mapping')!=row.mapping_status or decoded.get('classification')!='stock'
                     or raw.get('securityID')!=row.code or raw.get('exchangeID')!='1'
                     or str(raw.get('timeStamp'))!=str(int(stamp.strftime('%H%M%S')))):
                 raise ValueError('原生沪市阶段源的股票或业务时间身份不一致')
             phase=raw.get('phase')
+        elif (row.mapping_status=='mapped_rebuild_completeness_unproven'
+                and row.schema_version=='zt-xtp736-primary-20261016-v1'
+                and row.source_time_basis=='xtp_data_time;receiver_unavailable'):
+            sdk=decoded.get('sdk',{})
+            expected_time=stamp.strftime('%Y%m%d%H%M%S')+f'{stamp.microsecond//1000:03d}'
+            if (sdk.get('ticker')!=row.code or sdk.get('exchange_id')!=1
+                    or str(sdk.get('data_time'))!=expected_time):
+                raise ValueError('XTP沪市阶段源的股票或业务时间身份不一致')
+            phase=sdk.get('ticker_status')
         else:
             raise ValueError('当前沪市阶段源的布局或时间来源未登记')
         if (not isinstance(phase,str) or not 1<=len(phase)<=8 or phase[0] not in 'SCTBEPMNDU'
                 or any(c not in '01 ' for c in phase[1:4]) or phase[4:].strip()):
             raise ValueError('当前沪市阶段源缺少明确的交易阶段')
-        clock=(stamp.hour*10000+stamp.minute*100+stamp.second)*1000
+        clock=(stamp.hour*10000+stamp.minute*100+stamp.second)*1000+stamp.microsecond//1000
         rows.append((row.code,clock,3 if phase[0]=='T' else 0))
     return pd.DataFrame(rows,columns=('code','mdtime','tradingphasecode'))
 
