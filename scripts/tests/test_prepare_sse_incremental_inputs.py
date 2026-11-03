@@ -9,7 +9,8 @@ import pytest
 import prepare_sse_incremental_inputs as entry
 
 
-def test_input_preparation_signs_monthly_sources_and_reuses_completed_bytes(tmp_path,monkeypatch):
+@pytest.mark.parametrize('missing_phase',[False,True])
+def test_input_preparation_signs_monthly_sources_and_reuses_completed_bytes(tmp_path,monkeypatch,missing_phase):
     from algobench import artifact_io
     root=entry.production.ROOT
     raw=(root/'reports/2026-10/2026-10-29-sse-17e9a303-formal-calibration-evidence/runtime_parameters.json').read_bytes()
@@ -22,7 +23,7 @@ def test_input_preparation_signs_monthly_sources_and_reuses_completed_bytes(tmp_
     args=SimpleNamespace(expected_revision='a'*40,output=output,hot=hot,control=control,
         campaign_output=output.parent,parent_output=tmp_path/'parent',parent_preflight=seed,
         parent_acceptance=tmp_path/'parent/final-acceptance.json',expected_parent_acceptance_sha256='parent-sha',
-        start='2026-07-01',end='2026-07-02')
+        start='2026-07-01',end='2026-07-02',defer_empty_phase_days=missing_phase)
     documents,artifacts,calls={},{},[]
     class Files:
         def __init__(self,root,hot,pub,**kwargs):self.root=root;self.artifacts={}
@@ -67,8 +68,12 @@ def test_input_preparation_signs_monthly_sources_and_reuses_completed_bytes(tmp_
     monkeypatch.setattr(artifact_io,'publish_file',publish)
     monkeypatch.setattr(entry,'fetch_l1_day',fetch)
     monkeypatch.setattr(entry,'l2_readiness',lambda day,bars,**kwargs:dict(date=day))
-    monkeypatch.setattr(entry,'load_sse_phase_codes',lambda day,codes,**kwargs:(pd.DataFrame(dict(
-        code=codes,mdtime=[93000000]*len(codes),tradingphasecode=[3]*len(codes))),{}))
+    def phase_source(day,codes,**kwargs):
+        if missing_phase and day=='2026-07-02':
+            return pd.DataFrame(columns=['code','mdtime','tradingphasecode']),dict(date=day,
+                source='l2.snapshot',rows=0,pages=[dict(read_rows=0)],history_probe_pages=[dict(read_rows=0)])
+        return pd.DataFrame(dict(code=codes,mdtime=[93000000]*len(codes),tradingphasecode=[3]*len(codes))),{}
+    monkeypatch.setattr(entry,'load_sse_phase_codes',phase_source)
     monkeypatch.setattr(entry,'validate_sse_runtime',lambda _:dict(bundle=runtime['structural_calibration']))
     checked=entry.validate_inputs
     def validate(value,**kwargs):
@@ -81,7 +86,11 @@ def test_input_preparation_signs_monthly_sources_and_reuses_completed_bytes(tmp_
         return checked(copied,**kwargs)
     monkeypatch.setattr(entry,'validate_inputs',validate)
     result=entry.prepare(args)
-    assert result['dates']==['2026-07-01','2026-07-02'] and result['stock_days']==2
+    assert result['dates']==(['2026-07-01'] if missing_phase else ['2026-07-01','2026-07-02'])
+    assert result['stock_days']==(1 if missing_phase else 2)
+    assert result['requested_dates']==['2026-07-01','2026-07-02']
+    assert result['pending_dates']==(['2026-07-02'] if missing_phase else [])
+    assert result['requested_scope_complete'] is not missing_phase
     assert len(calls)==8 and result['additional_stock_metadata']=={}
     assert result['identity']['fetched_at']
     assert frozen.read_bytes()==raw
@@ -91,6 +100,10 @@ def test_input_preparation_signs_monthly_sources_and_reuses_completed_bytes(tmp_
     resumed=entry.prepare(args)
     assert resumed['dates']==result['dates'] and len(calls)==8
     assert entry.prepare(args)==resumed and len(calls)==8
+    if missing_phase:
+        args.defer_empty_phase_days=False
+        with pytest.raises(ValueError,match='阶段源缺口'):entry.prepare(args)
+        args.defer_empty_phase_days=True
     signed=Path(next(item['path'] for item in result['artifacts'] if item['path'].endswith('.parquet')))
     signed.write_text('changed')
     with pytest.raises(ValueError,match='signed input changed'):entry.prepare(args)

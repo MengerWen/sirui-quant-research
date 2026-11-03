@@ -57,6 +57,28 @@ def validate_inputs(value, *, runtime_sha256, scope_sha256):
             or value.get('parameters_reestimated') is not False):
         raise ValueError('沪市增量输入的冻结身份或完成凭证不一致')
     days = value['dates']
+    if 'requested_dates' in value:
+        requested,pending=value['requested_dates'],value.get('pending_dates',[])
+        gaps=value.get('source_gaps',[])
+        if (not requested or requested!=sorted(set(requested)) or pending!=sorted(set(pending))
+                or set(days)&set(pending) or sorted(days+pending)!=requested
+                or value.get('requested_scope_complete') is not (not pending)
+                or value.get('identity',{}).get('dates')!=requested
+                or [row['date'] for row in gaps]!=pending):
+            raise ValueError('沪市可计算日期与原请求、待补缺口不一致')
+        for row in gaps:
+            source=row.get('phase_source',{})
+            pages=[*source.get('pages',[]),*source.get('history_probe_pages',[])]
+            if (row.get('status')!='missing_phase_source' or source.get('date')!=row['date']
+                    or source.get('source')!='l2.snapshot' or source.get('rows')!=0
+                    or not source.get('pages') or not source.get('history_probe_pages')
+                    or any(page.get('read_rows')!=0 for page in pages)
+                    or type(row.get('requested_stocks')) is not int or row['requested_stocks']<=0
+                    or not re.fullmatch('[0-9a-f]{64}',row.get('stock_keys_sha256',''))):
+                raise ValueError('阶段源缺口缺少完整空页与股票池证据')
+        for day in pending:
+            if date.fromisoformat(day).isoformat()!=day or day<=value['parent_last_date']:
+                raise ValueError('待补阶段源日期不是父日历之后的规范日期')
     phase_root=PurePosixPath(value['phase_root'])
     if (not phase_root.is_relative_to('/home/wenjie/hdd-store/outputs/sirui')
             or '..' in phase_root.parts or phase_root.name!='phases'):

@@ -32,3 +32,23 @@ def test_incremental_input_acceptance_requires_exact_frozen_scope_and_coverage(c
     else:value['status']='changed'
     if change!='hash':value['content_sha256']=content_hash({k:v for k,v in value.items() if k!='content_sha256'})
     with pytest.raises(ValueError):validate_inputs(value,runtime_sha256='runtime',scope_sha256='scope')
+
+
+@pytest.mark.parametrize('change',[None,'overlap','claimed_complete','nonempty_page','missing_legacy_evidence','missing_gap'])
+def test_available_dates_keep_the_requested_calendar_and_proven_empty_source_gaps(change):
+    value=inputs();requested=list(value['dates']);pending=requested[-1]
+    value.update(dates=requested[:1],requested_dates=requested,pending_dates=[pending],
+        identity=dict(dates=requested),requested_scope_complete=False,stock_days=2,
+        source_gaps=[dict(date=pending,status='missing_phase_source',requested_stocks=2,
+            stock_keys_sha256=content_hash(['600000','688001']),phase_source=dict(date=pending,
+                source='l2.snapshot',rows=0,pages=[dict(read_rows=0)],history_probe_pages=[dict(read_rows=0)]))])
+    value['phase_catalog']['days'].pop(pending)
+    if change=='overlap':value['pending_dates']=[requested[0]]
+    elif change=='claimed_complete':value['requested_scope_complete']=True
+    elif change=='nonempty_page':value['source_gaps'][0]['phase_source']['pages'][0]['read_rows']=1
+    elif change=='missing_legacy_evidence':value['source_gaps'][0]['phase_source']['history_probe_pages']=[]
+    elif change=='missing_gap':value['source_gaps']=[]
+    value['content_sha256']=content_hash({k:v for k,v in value.items() if k!='content_sha256'})
+    if change is None:assert validate_inputs(value,runtime_sha256='runtime',scope_sha256='scope') is value
+    else:
+        with pytest.raises(ValueError):validate_inputs(value,runtime_sha256='runtime',scope_sha256='scope')

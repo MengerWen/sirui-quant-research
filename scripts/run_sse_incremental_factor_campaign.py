@@ -128,7 +128,9 @@ class Campaign(StockPreparation):
             '--control',str(args.control/'monthly-reconciliation'),'--hot',str(args.hot/'monthly-reconciliation'),
             '--output',str(args.output/'monthly-reconciliation')])
         self.verify('final-acceptance',binding)
-        self.state('complete',accepted_count=len(self.days),next_step='combine_original_and_incremental_banks')
+        self.state('complete',accepted_count=len(self.days),pending_phase_dates=self.inputs.get('pending_dates',[]),
+            requested_dates=len(self.inputs.get('requested_dates',self.days)),
+            next_step='resolve_pending_phase_sources' if self.inputs.get('pending_dates') else 'combine_original_and_incremental_banks')
 
 
 def main():

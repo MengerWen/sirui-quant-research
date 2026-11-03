@@ -142,6 +142,8 @@ def prepare(args):
         validate_inputs(retained,runtime_sha256=production.RUNTIME_SHA,scope_sha256=scope)
         if retained['identity'] != identity:
             raise ValueError('已完成增量输入范围改变')
+        if retained.get('pending_dates') and not getattr(args,'defer_empty_phase_days',False):
+            raise ValueError('输入保留了阶段源缺口，须显式启用延后缺失日期模式')
         files.keep_many(retained['artifacts'])
         print(json.dumps(dict(event='sse_incremental_inputs_reused',dates=len(days))),flush=True)
         return retained
@@ -181,7 +183,7 @@ def prepare(args):
     with local_parameter_sources(seed['sources']):
         binding = dict(validate_sse_runtime(runtime),benchmark_only=False)
     catalog = dict(identity=identity,days={})
-    months = {}
+    months = {};source_gaps=[]
     started = time.perf_counter()
     for month in sorted({day[:7] for day in days}):
         stage('month_restore',month=month)
@@ -191,13 +193,16 @@ def prepare(args):
         if record is not None:
             if record['dates'] != selected or record['identity_sha256'] != content_hash(identity):
                 raise ValueError('增量月级断点身份改变')
+            if record.get('source_gaps') and not getattr(args,'defer_empty_phase_days',False):
+                raise ValueError('月断点保留了阶段源缺口，须显式启用延后模式')
             files.keep_many(record['artifacts'])
             catalog['days'].update(record['phases'])
+            source_gaps.extend(record.get('source_gaps',[]))
             months[month] = record
             continue
         raw = {table:[] for table in TABLES}
         universes, phases, telemetry, readiness = [], {}, [], []
-        artifacts = []
+        artifacts = [];month_gaps=[]
         for day in selected:
             stage('day_sources',date=day)
             frames = {table:fetch_l1_day(table,day=day,telemetry=telemetry.append) for table in TABLES}
@@ -214,6 +219,18 @@ def prepare(args):
                 closing_trade_window_seconds=60))
             phase, metrics = load_sse_phase_codes(day,codes,current_snapshot_fallback=True)
             phase = canonical_phase(phase)
+            if phase.empty and getattr(args,'defer_empty_phase_days',False):
+                pages=[*metrics.get('pages',[]),*metrics.get('history_probe_pages',[])]
+                if (metrics.get('source')!='l2.snapshot' or not metrics.get('pages')
+                        or not metrics.get('history_probe_pages') or any(row['read_rows']!=0 for row in pages)):
+                    raise ValueError('阶段投影为空，但源页并非完整空结果：'+day)
+                gap=dict(date=day,status='missing_phase_source',phase_source=metrics,
+                    requested_stocks=len(codes),stock_keys_sha256=content_hash(codes))
+                ref=files.json(Path('source-gaps')/(day+'.json'),gap)
+                artifacts.append(ref);month_gaps.append(dict(gap,evidence=ref))
+                print(json.dumps(dict(event='sse_incremental_phase_gap',date=day,
+                    stocks=len(codes),reason='history_and_current_phase_sources_empty')),flush=True)
+                continue
             summary = projection_summary(phase,codes)
             ref = files.parquet(Path('phases')/day/'phases.parquet',phase)
             artifacts.append(ref)
@@ -225,12 +242,14 @@ def prepare(args):
             artifacts.append(files.parquet(Path('anchors/raw/reference')/table/(month+'.parquet'),
                 pd.concat(parts,ignore_index=True)))
         record = dict(identity_sha256=content_hash(identity),dates=selected,artifacts=artifacts,
-            phases=phases,telemetry=telemetry,readiness=readiness,provider='DorisL1')
+            phases=phases,telemetry=telemetry,readiness=readiness,provider='DorisL1',source_gaps=month_gaps)
         files.json(relative,record)
         catalog['days'].update(phases)
+        source_gaps.extend(month_gaps)
         months[month] = record
         capacity(args)
-    members = {day:catalog['days'][day]['requested_codes'] for day in days}
+    ready_days=sorted(catalog['days'])
+    members = {day:catalog['days'][day]['requested_codes'] for day in ready_days}
     metadata = additional_metadata(runtime,members)
     scoring = scoring_binding(binding,metadata)
     for day,codes in members.items():
@@ -238,6 +257,8 @@ def prepare(args):
             resolve_stock_structural_scales(scoring,code,date=day)
     catalog_ref = files.json(Path('phase-catalog.json'),catalog)
     value = dict(identity,identity=identity,status='complete',revision=args.expected_revision,
+        dates=ready_days,requested_dates=days,pending_dates=sorted(row['date'] for row in source_gaps),
+        source_gaps=source_gaps,requested_scope_complete=not source_gaps,
         phase_root=str(args.output/'phases'),phase_catalog=catalog,phase_catalog_reference=catalog_ref,
         stock_days=sum(map(len,members.values())),additional_stock_metadata=metadata,
         months=months,artifacts=list(files.artifacts.values()),storage_admission=admission,
@@ -247,7 +268,8 @@ def prepare(args):
     validate_inputs(value,runtime_sha256=production.RUNTIME_SHA,scope_sha256=scope)
     files.json(Path('INPUTS_COMPLETE.json'),value)
     production.durable_json(args.control/'complete.json',value)
-    print(json.dumps(dict(event='sse_incremental_inputs_complete',dates=len(days),
+    print(json.dumps(dict(event='sse_incremental_inputs_complete',dates=len(ready_days),
+        requested_dates=len(days),pending_dates=value['pending_dates'],
         stock_days=value['stock_days'],new_codes=len(metadata))),flush=True)
     return value
 
@@ -265,6 +287,8 @@ def main():
     p.add_argument('--expected-parent-acceptance-sha256',required=True)
     p.add_argument('--start',default='2026-07-01')
     p.add_argument('--end',default='2026-10-30')
+    p.add_argument('--defer-empty-phase-days',action='store_true',
+        help='仅延后两类阶段源均完整返回空的日期，保留原请求日历及缺口凭证')
     prepare(p.parse_args())
 
 
