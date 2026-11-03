@@ -19,6 +19,15 @@ def bounded_dates(days,size):
     return [days[offset:offset+size] for offset in range(0,len(days),size)]
 
 
+def campaign_dates(inputs,deferred,path=None):
+    available=[day for day in inputs['dates'] if day not in deferred]
+    if path is None:return available
+    selected=list(production.dates(json.loads(Path(path).read_bytes()),formal=True))
+    if not selected or not set(selected)<=set(available):
+        raise ValueError('追加日期必须属于完整输入中可计算的日期')
+    return selected
+
+
 def qualification_acceptance(value,inputs,inventory):
     if (value.get('status')!='accepted' or value.get('exchange')!='XSHG'
             or value.get('canonical_dates')!=inventory['qualification_dates']
@@ -58,8 +67,9 @@ class Campaign(StockPreparation):
             scope_sha256=production.production_manifest()['scope_sha256'])
         self.inputs=inputs;self.input_reference=dict(path=str(args.incremental_inputs),sha256=digest)
         self.deferred_days,self.deferral_reference=source_deferrals(getattr(args,'source_deferrals',None),inputs)
-        self.days=[d for d in inputs['dates'] if d not in self.deferred_days]
+        self.days=campaign_dates(inputs,self.deferred_days,getattr(args,'date_file',None))
         if not self.days:raise ValueError('没有可继续计算的完整日期')
+        self.recovery=production.trade_side_recovery(getattr(args,'trade_side_recovery',None),self.days)
         self.inventory_path=args.output/'admission-inventory.json'
         args.batch='A';args.task_name='sse683-incremental-01a19b6a';args.guard_prefix='sse683-incremental'
         args.clock_root=args.hot/'A/clocks';args.admission_inventory=None
@@ -105,6 +115,7 @@ class Campaign(StockPreparation):
             runtime_sha256=production.RUNTIME_SHA,manifest=production.production_manifest(),
             phase_catalog_sha256=self.inputs['phase_catalog_reference']['sha256'],
             incremental_inputs=self.input_reference,revision=self.args.expected_revision)
+        if self.recovery is not None:preflight['trade_side_recovery']=self.recovery
         validate_inventory(value,preflight)
         self.args.admission_inventory=self.inventory_path
         return value
@@ -171,6 +182,8 @@ def main():
     p.add_argument('--expected-parent-sha256',required=True)
     p.add_argument('--execution-compatibility',type=Path)
     p.add_argument('--source-deferrals',type=Path)
+    p.add_argument('--date-file',type=Path,help='完整输入内独立追加批次的显式日期')
+    p.add_argument('--trade-side-recovery',type=Path)
     p.add_argument('--resource-config',type=Path)
     p.add_argument('--f40-cache-root',type=Path,action='append')
     p.add_argument('--stock-result-root',type=Path,action='append')

@@ -93,6 +93,10 @@ def verify(args):
         guard=dict(path=str(args.guard_manifest),sha256=guard_sha),
         preflight_sha256=production.sha(args.preflight),all_stock_float_bits_verified=True,
         scientific_identity=scientific_identity(store,'XSHG'))
+    if preflight.get('trade_side_recovery'):
+        if identity.get('trade_side_recovery')!=preflight['trade_side_recovery']:
+            raise ValueError('因子银行与恢复政策不一致')
+        result['trade_side_recovery']=preflight['trade_side_recovery']
     if preflight.get('incremental_inputs'):
         ref=preflight['incremental_inputs']
         if pub.readback_sha256(Path(ref['path']))!=ref['sha256']:

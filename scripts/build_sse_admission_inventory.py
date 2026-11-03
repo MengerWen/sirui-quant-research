@@ -24,6 +24,7 @@ def validate_inventory(value,preflight):
             or value.get('scope_sha256')!=preflight['manifest']['scope_sha256']
             or value.get('phase_catalog_sha256')!=preflight['phase_catalog_sha256']
             or value.get('incremental_inputs')!=preflight.get('incremental_inputs')
+            or value.get('trade_side_recovery')!=preflight.get('trade_side_recovery')
             or value.get('execution_revision')!=preflight['revision']
             or value.get('content_sha256')!=production.content_hash({k:v for k,v in value.items() if k!='content_sha256'})
             or sorted(value.get('day_references',{}))!=days
@@ -100,6 +101,7 @@ def build(args):
             *(row['date'] for row in new_stocks.values())}),
         threshold_source=dict(path=str(args.parent_tail_inventory),sha256=args.expected_parent_sha256),
         factor_production_accepted=False,parameters_reestimated=False)
+    if preflight.get('trade_side_recovery'):value['trade_side_recovery']=preflight['trade_side_recovery']
     value['content_sha256']=production.content_hash(value)
     validate_inventory(value,preflight)
     if args.output.exists():raise ValueError('候选清单须使用独立新路径')

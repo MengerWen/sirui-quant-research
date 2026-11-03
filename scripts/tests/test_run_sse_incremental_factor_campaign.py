@@ -72,6 +72,18 @@ def test_campaign_forwards_the_explicit_raw_stock_resource_profile(tmp_path):
     assert parsed.resource_config==value.args.resource_config
 
 
+def test_append_campaign_selects_only_explicit_input_dates_and_forwards_recovery(tmp_path):
+    inputs=dict(dates=['2026-07-10','2026-07-13','2026-07-14','2026-07-15'])
+    path=tmp_path/'dates.json';path.write_text(json.dumps(['2026-07-13','2026-07-14']))
+    assert campaign.campaign_dates(inputs,{},path)==['2026-07-13','2026-07-14']
+    with pytest.raises(ValueError):campaign.campaign_dates(inputs,{'2026-07-13':{}},path)
+    path.write_text(json.dumps(['2026-07-14','2026-07-13']))
+    with pytest.raises(ValueError):campaign.campaign_dates(inputs,{},path)
+    value=fake_campaign(tmp_path);value.args.trade_side_recovery=tmp_path/'policy.json'
+    args=campaign.production.parser().parse_args(['prepare',*value.normal()])
+    assert args.trade_side_recovery==value.args.trade_side_recovery
+
+
 @pytest.mark.parametrize('change',['valid','source','coverage','float','guard','sha'])
 def test_bulk_dispatch_requires_accepted_same_input_qualification(change):
     inputs={'path':'inputs','sha256':'a'*64};inventory={'qualification_dates':['2026-07-01']}

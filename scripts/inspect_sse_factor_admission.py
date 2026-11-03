@@ -106,6 +106,8 @@ def describe_stock(item,phase,*,on_phase=None,**unused):
     state=scoring._WORKER
     basic=dict(date=item.date,code=item.code,input_rows=item.input_rows,
         input_sha256=production.stock_input_identity(item,phase))
+    marker=item.trade.attrs.get('sse_trade_side_recovery')
+    if marker is not None:basic['input_recovery']=marker
     empty=dict(candidate_edges=0,f40_maximum_side_edges=0,f40_retained_candidates=0,f40_sides=[])
     if phase.excluded or not item.input_rows:
         return dict(basic,**empty,status='excluded' if phase.excluded else 'no_evidence')
@@ -140,10 +142,12 @@ def initialize_descriptor_worker(*args):
 
 
 def day_identity(args,preflight,day):
-    return dict(schema_version=SCHEMA,execution_revision=args.expected_revision,date=day,
+    value=dict(schema_version=SCHEMA,execution_revision=args.expected_revision,date=day,
         runtime_sha256=preflight['runtime_sha256'],scope_sha256=preflight['manifest']['scope_sha256'],
         stock_keys_sha256=production.content_hash(preflight['members'][day]),
         phase_catalog_sha256=preflight['phase_catalog_sha256'],incremental_inputs=preflight.get('incremental_inputs'))
+    if preflight.get('trade_side_recovery'):value['trade_side_recovery']=preflight['trade_side_recovery']
+    return value
 
 
 def checked_descriptor(value,expected,codes):
@@ -315,7 +319,7 @@ def inspect(args,preflight):
                     queries=[]
                     rows,dispatch=production.collect_stock_rows(dict(preflight,stock_results={},tail_inventory=None,admission_inventory=None),
                         shared,day,codes,phases,clock,queries,tail)
-                    columns=('code','status','reason','input_rows','input_sha256','candidate_edges',
+                    columns=('code','status','reason','input_rows','input_sha256','input_recovery','candidate_edges',
                         'f40_maximum_side_edges','f40_retained_candidates','f40_sides','events','orders')
                     stocks=[]
                     for row in sorted(rows,key=lambda row:row['code']):

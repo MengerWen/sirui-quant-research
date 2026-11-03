@@ -84,6 +84,8 @@ def observed_score_stock(item, phase):
         record('failed',error_type=type(error).__name__,message=str(error))
         raise
     record('completed')
+    marker=getattr(getattr(item,'trade',None),'attrs',{}).get('sse_trade_side_recovery')
+    if marker is not None:value['input_recovery']=marker
     return value
 
 
@@ -327,9 +329,27 @@ def admission_calendar(catalog,selected,document):
     return dict(dates=list(accepted),members={day:catalog['days'][day]['requested_codes'] for day in accepted})
 
 
+def trade_side_recovery(path,selected):
+    if path is None:return None
+    from algobench.sse_trade_side_recovery import validate_policy,DATES
+    if not selected or not set(selected)<=set(DATES):
+        raise ValueError('成交方向恢复只能用于两个指定日期的独立追加批次')
+    raw=Path(path).read_bytes()
+    policy=validate_policy(json.loads(raw))
+    return dict(path=str(path),sha256=hashlib.sha256(raw).hexdigest(),policy=policy)
+
+
+def recovered_inputs(items,preflight):
+    recovery=preflight.get('trade_side_recovery')
+    if recovery is None:return items
+    from algobench.sse_trade_side_recovery import recover_stock
+    return (recover_stock(item,recovery['policy']) for item in items)
+
+
 def prepare(args):
     revision(args.expected_revision)
     selected = selected_dates(args)
+    recovery=trade_side_recovery(getattr(args,'trade_side_recovery',None),selected)
     args.control.mkdir(parents=True,exist_ok=True)
     args.hot.mkdir(parents=True,exist_ok=True)
     objects = client('wenjie')
@@ -430,6 +450,7 @@ def prepare(args):
         storage=dict(account_bytes=account['size'],conservative_peak_bytes=peak,quota=account['details']['quota']['quota'],
             campaign_capacity=capacity,
             system=system,retained_limit=output_limit(args),hot_limit=HOT_LIMIT),raw_three_tables_persisted=False)
+    if recovery is not None:value['trade_side_recovery']=recovery
     if getattr(args,'clock_root',None) is not None:
         value['shared_clock_root']=str(clock_root(args))
     if incremental_value is not None:
@@ -464,6 +485,10 @@ def load_preflight(args):
             or value['revision'] != args.expected_revision or sha(value['runtime_path']) != value['runtime_sha256']
             or sha(args.resource_config) != value['resource_config_sha256']):
         raise ValueError('沪市验收输入身份改变')
+    recovery_path=getattr(args,'trade_side_recovery',None)
+    if recovery_path is not None or value.get('trade_side_recovery'):
+        if trade_side_recovery(recovery_path,value['dates'])!=value.get('trade_side_recovery'):
+            raise ValueError('成交方向恢复政策与预检不一致')
     if bool(value.get('formal_production'))!=bool(getattr(args,'formal_production',False)):
         raise ValueError('正式生产用途与 preflight 不一致')
     requested_clock=getattr(args,'clock_root',None)
@@ -535,6 +560,8 @@ def ensure_clock(args, preflight, day, shared=None):
     if path.exists():
         proof = json.loads(path.read_text(encoding='utf-8'))
         if proof['date']!=day:raise ValueError('频道时钟日期不一致')
+        if proof.get('trade_side_recovery')!=preflight.get('trade_side_recovery'):
+            raise ValueError('频道时钟与成交方向恢复政策不一致')
         for entry in proof['indices'].values():
             ChannelSequenceIndex.load(directory/entry['name'],expected_clock=EQUITY_CLOCK,
                 expected_identity=entry['identity'])
@@ -547,12 +574,14 @@ def ensure_clock(args, preflight, day, shared=None):
     sample = counter()
     own_cpu = time.process_time()
     base = context_plan(day)
-    plan = QueryPlan.for_research(day,base.codes,tables=tuple(FIELDS),columns_by_table=clock_columns(),
+    columns=FIELDS if preflight.get('trade_side_recovery') else clock_columns()
+    plan = QueryPlan.for_research(day,base.codes,tables=tuple(FIELDS),columns_by_table=columns,
         data_time_upper_bound=day+' 09:35:00')
     from contextlib import nullcontext
     with shared.extraction(4) if shared else nullcontext():
         parts = []
-        for item in iter_raw_day_by_code(plan,arrow_threads=4,telemetry_sink=lambda row:telemetry.append(asdict(row))):
+        items=iter_raw_day_by_code(plan,arrow_threads=4,telemetry_sink=lambda row:telemetry.append(asdict(row)))
+        for item in recovered_inputs(items,preflight):
             if not item.input_rows:
                 continue
             if shared is None:
@@ -578,6 +607,8 @@ def ensure_clock(args, preflight, day, shared=None):
         entries[str(channel)] = dict(name=target.name,sha256=sha(target),identity=clock.identity)
     proof.update(indices=entries,measurement=delta(sample),queries=telemetry,
         coordinator_cpu_seconds=time.process_time()-own_cpu)
+    if preflight.get('trade_side_recovery'):
+        proof['trade_side_recovery']=preflight['trade_side_recovery']
     durable_json(path,proof)
     publish_file(path,args.output/'clocks'/day/'clock.json',object_publication=publication(),prepare_parent=False)
     print(json.dumps(dict(event='sse_clock_ready',date=day,**proof['measurement'])),flush=True)
@@ -616,7 +647,7 @@ def collect_stock_rows(preflight, shared, day, codes, phases, clock, queries, ta
     described={row['code']:row for row in descriptor['stocks']} if descriptor else {}
     cached=[]
     def loader(plan, **kwargs):
-        for item in read_stocks(day,codes,queries,priority_codes=priority):
+        for item in recovered_inputs(read_stocks(day,codes,queries,priority_codes=priority),preflight):
             if descriptor:validate_stock(item,phases[item.code],described[item.code])
             restored=accepted_stock_result(preflight,item,phases[item.code])
             if restored is not None:
@@ -708,7 +739,7 @@ def stock_probe(args, preflight):
         preflight.get('additional_stock_metadata'))
     records,queries = [],[]
     diagnostic = None
-    items = read_stocks(day,sorted(args.code),queries)
+    items = recovered_inputs(read_stocks(day,sorted(args.code),queries),preflight)
     from build_sse_admission_inventory import read_day as read_admission_day,validate_stock
     descriptor=read_admission_day(preflight,day)
     described={row['code']:row for row in descriptor['stocks']} if descriptor else {}
@@ -771,8 +802,11 @@ def stock_probe(args, preflight):
 
 def stock_input_identity(item,phase):
     from algobench.formal_exactness import frame_exactness_identity
-    return content_hash(dict(date=item.date,code=item.code,phase=asdict(phase),
-        frames={name:frame_exactness_identity(getattr(item,name)) for name in FIELDS}))
+    value=dict(date=item.date,code=item.code,phase=asdict(phase),
+        frames={name:frame_exactness_identity(getattr(item,name)) for name in FIELDS})
+    marker=item.trade.attrs.get('sse_trade_side_recovery')
+    if marker is not None:value['input_recovery']=marker
+    return content_hash(value)
 
 
 def scoring_sources_identity():
@@ -831,6 +865,8 @@ def save_stock_result(args,preflight,item,phase,result):
         runtime_sha256=preflight['runtime_sha256'],scope_sha256=preflight['manifest']['scope_sha256'],
         scoring_sources_sha256=scoring_sources_identity(),input_sha256=stock_input_identity(item,phase),
         result={**result,'values':result['values'].tolist()},revision=args.expected_revision))
+    marker=getattr(getattr(item,'trade',None),'attrs',{}).get('sse_trade_side_recovery')
+    if marker is not None:value['input_recovery']=marker
     value['content_sha256']=content_hash(value)
     ref=save(args,Path('stock_results')/(item.date+'-'+item.code+'.json'),value)
     index_path=args.output/'stock_results/index.json'
@@ -1013,6 +1049,8 @@ def run(args,preflight):
     if preflight.get('incremental_inputs'):
         identity['incremental_inputs']=preflight['incremental_inputs']
         identity['additional_stock_metadata_sha256']=content_hash(preflight['additional_stock_metadata'])
+    if preflight.get('trade_side_recovery'):
+        identity['trade_side_recovery']=preflight['trade_side_recovery']
     prior=publication().read_json(args.output/'factor-bank/run_identity.json',optional=True)
     if prior is not None:
         stable=lambda value:{key:value[key] for key in value if key not in ('revision','preflight_sha256','resources')}
@@ -1132,6 +1170,7 @@ def parser(*, commands=('prepare','stock','run')):
     result.add_argument('--date',action='append')
     result.add_argument('--date-file',type=Path,help='已签收输入日历内的显式 ISO 日期 JSON 列表')
     result.add_argument('--incremental-inputs',type=Path,help='独立增量输入的INPUTS_COMPLETE.json')
+    result.add_argument('--trade-side-recovery',type=Path,help='两个指定日期的正常日逐笔等价恢复凭证')
     result.add_argument('--admission-inventory',type=Path,help='完整候选描述符及尾部清单')
     result.add_argument('--formal-production',action='store_true')
     result.add_argument('--batch',choices=('A','B','assessment'),default='assessment')

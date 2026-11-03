@@ -100,7 +100,7 @@ class StockPreparation:
         for root in self.result_roots:argv+=['--stock-result-root',str(root)]
         if getattr(args,'execution_compatibility',None) is not None:
             argv+=['--execution-compatibility',str(args.execution_compatibility)]
-        for name in ('incremental_inputs','clock_root','admission_inventory','resource_config'):
+        for name in ('incremental_inputs','clock_root','admission_inventory','resource_config','trade_side_recovery'):
             value=getattr(args,name,None)
             if value is not None:argv+=['--'+name.replace('_','-'),str(value)]
         if formal:argv+=['--formal-production','--batch',args.batch,'--tail-inventory',str(args.output/'tail-schedule.json')]
