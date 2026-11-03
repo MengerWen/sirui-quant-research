@@ -1,0 +1,127 @@
+{
+  "schema": "fcdiag-local-tests-v1",
+  "batches": [
+    {
+      "started_at": "2026-11-03T08:32:04.192432+00:00",
+      "command": [
+        "C:\\Python313\\python.exe",
+        "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\scripts\\run_windows_pytest.py",
+        "--worker",
+        "scripts/tests/test_candidate_diagnostics.py",
+        "scripts/tests/test_evaluate_szse_model328_factors.py",
+        "因子/algobench/tests/test_formal_raw_bank_evaluation.py",
+        "-k",
+        "not registry_domains_and_scientific_plot_export",
+        "--basetemp",
+        "D:/MG/_TaskRuntime/sirui/fcdiag-szse-dev-20261103/pytest-r01",
+        "-v",
+        "--tb=short"
+      ],
+      "cwd": "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research",
+      "timeout_seconds": 300.0,
+      "timed_out": false,
+      "creation_flags": [
+        "CREATE_NO_WINDOW",
+        "CREATE_NEW_PROCESS_GROUP"
+      ],
+      "pid": 49088,
+      "exit_code": 0,
+      "wall_seconds": 11.919113700001617
+    },
+    {
+      "started_at": "2026-11-03T08:34:05.086814+00:00",
+      "command": [
+        "C:\\Python313\\python.exe",
+        "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\scripts\\run_windows_pytest.py",
+        "--worker",
+        "scripts/tests/test_candidate_diagnostics.py",
+        "--basetemp",
+        "D:/MG/_TaskRuntime/sirui/fcdiag-szse-dev-20261103/pytest-r02",
+        "-v",
+        "--tb=short"
+      ],
+      "cwd": "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research",
+      "timeout_seconds": 300.0,
+      "timed_out": false,
+      "creation_flags": [
+        "CREATE_NO_WINDOW",
+        "CREATE_NEW_PROCESS_GROUP"
+      ],
+      "pid": 74788,
+      "exit_code": 1,
+      "wall_seconds": 11.983123999991221
+    },
+    {
+      "started_at": "2026-11-03T08:35:04.512766+00:00",
+      "command": [
+        "C:\\Python313\\python.exe",
+        "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\scripts\\run_windows_pytest.py",
+        "--worker",
+        "scripts/tests/test_candidate_diagnostics.py",
+        "--basetemp",
+        "D:/MG/_TaskRuntime/sirui/fcdiag-szse-dev-20261103/pytest-r03",
+        "-v",
+        "--tb=short"
+      ],
+      "cwd": "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research",
+      "timeout_seconds": 300.0,
+      "timed_out": false,
+      "creation_flags": [
+        "CREATE_NO_WINDOW",
+        "CREATE_NEW_PROCESS_GROUP"
+      ],
+      "pid": 19036,
+      "exit_code": 0,
+      "wall_seconds": 11.055630800008657
+    },
+    {
+      "started_at": "2026-11-03T08:36:33.941993+00:00",
+      "command": [
+        "C:\\Python313\\python.exe",
+        "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\scripts\\run_windows_pytest.py",
+        "--worker",
+        "scripts/tests/test_candidate_diagnostics.py::test_signal_selection_uses_current_collection_names",
+        "--basetemp",
+        "D:/MG/_TaskRuntime/sirui/fcdiag-szse-dev-20261103/pytest-r04",
+        "-v",
+        "--tb=short"
+      ],
+      "cwd": "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research",
+      "timeout_seconds": 300.0,
+      "timed_out": false,
+      "creation_flags": [
+        "CREATE_NO_WINDOW",
+        "CREATE_NEW_PROCESS_GROUP"
+      ],
+      "pid": 77588,
+      "exit_code": 0,
+      "wall_seconds": 7.820758999994723
+    },
+    {
+      "started_at": "2026-11-03T08:37:22.818432+00:00",
+      "command": [
+        "C:\\Python313\\python.exe",
+        "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\scripts\\run_windows_pytest.py",
+        "--worker",
+        "scripts/tests/test_candidate_diagnostics.py::test_daily_pipeline_and_predictor_summary_share_row_order",
+        "--basetemp",
+        "D:/MG/_TaskRuntime/sirui/fcdiag-szse-dev-20261103/pytest-r05",
+        "-v",
+        "--tb=short"
+      ],
+      "cwd": "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research",
+      "timeout_seconds": 300.0,
+      "timed_out": false,
+      "creation_flags": [
+        "CREATE_NO_WINDOW",
+        "CREATE_NEW_PROCESS_GROUP"
+      ],
+      "pid": 59072,
+      "exit_code": 0,
+      "wall_seconds": 8.968793300009565
+    }
+  ],
+  "final_new_tests_passed": 15,
+  "shared_regression_tests_passed": 12,
+  "omitted": "Scientific plot export is outside the diagnostic code change."
+}

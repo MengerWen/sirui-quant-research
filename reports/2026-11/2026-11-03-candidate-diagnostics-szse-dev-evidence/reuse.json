@@ -1,0 +1,18 @@
+{
+  "scope": "61 accepted variants; SZSE Development 2024-01-02 through 2025-09-30",
+  "reviewed_before_implementation": true,
+  "functions": [
+    {"entry": "evaluate_szse_model328_factors.daily_arrays/factor_worker/statistics", "decision": "reuse", "contract": "30-name paired IC; tied average-rank groups; empty groups missing; daily equal means; Bartlett NW lag 1", "evidence": "scripts/tests/test_evaluate_szse_model328_factors.py; 2026-11-02-szse683-factor-atlas-evidence/evaluation-result.json", "cost": "six predictor columns only; factor_worker needs bounded matrix/label arrays for pooled diagnostics"},
+    {"entry": "evaluate_szse683_atlas.period_list", "decision": "reuse", "contract": "full/year/quarter/month over selected dates"},
+    {"entry": "algobench.interday_count_comparison.daily_cross_sectional_ics", "decision": "reuse", "contract": "same paired finite masks and min_names=30 for groups and residuals", "cost": "batch six signals and three labels per cross-section"},
+    {"entry": "algobench.formal_raw_bank_evaluation.quantile_groups", "decision": "extend accepted group counts to 3 and 5", "contract": "unchanged average percentile rank and ceil assignment; ties stay together", "evidence": "existing tests cover 10/40; new tests cover 3/5, constants, ties, conservation"},
+    {"entry": "build_factor_result_collection.load_collection/FactorCollection.read_day", "decision": "reuse", "contract": "native receipt and panel verification; select four signals after accepted daily read", "cost": "one bounded daily panel; no duplicate full-bank copy"},
+    {"entry": "run_factor_candidates_batch1a.read_checked; run_factor_candidates_round8.read_part/source_manifest", "decision": "reuse read_checked; adapt signed manifest selection", "contract": "complete file SHA before DataFrame read; exact signed snapshot and preregistration; Development filter before any statistics", "cost": "only SZSE 2024/2025 year shards and necessary market tables, shared by fork workers"},
+    {"entry": "szse683_atlas_prices.accepted_day", "decision": "reuse", "contract": "receipt SHA and observational return contract; selected dates only"},
+    {"entry": "run_guarded.py; scripts/server-env.sh", "decision": "reuse", "contract": "shared account lock, 16 CPU maximum, 100 GiB hard limit, zero swap, trading-window freeze"},
+    {"entry": "grouped signal IC; grouped-dummy residual IC; market time groups", "decision": "new reductions", "contract": "role-specific contracts in PLAN section 3; independent scipy/numpy checks within 1e-10", "reason": "existing raw-bank evaluator does not provide these three reductions"}
+  ],
+  "verification_budget_seconds": 900,
+  "performance_checks": "No process-count sweep, recovery matrix or speed gate: authorized short computation. Record actual wall/CPU/throughput/cgroup memory.",
+  "storage": "Repository evidence <=30 MB; task hot directory <=4 GiB; local task runtime <=200 MiB; S3 <=100 MiB only after admission. No per-stock daily outputs."
+}

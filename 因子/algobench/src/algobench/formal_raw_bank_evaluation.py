@@ -18,8 +18,8 @@ def mean_uncertainty(values, *, nw_lag=1):
 
 
 def quantile_groups(values, group_count):
-    if group_count not in (10, 40):
-        raise ValueError("formal group count must be 10 or 40")
+    if group_count not in (3, 5, 10, 40):
+        raise ValueError("formal group count must be 3, 5, 10 or 40")
     values = np.asarray(values, dtype=float)
     if not np.isfinite(values).all():
         raise ValueError("group input must use the finite factor/return mask")
