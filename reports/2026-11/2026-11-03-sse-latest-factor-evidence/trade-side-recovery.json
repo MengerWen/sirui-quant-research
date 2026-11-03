@@ -1,0 +1,95 @@
+{
+  "schema_version": "sse-trade-side-recovery-evidence-v1",
+  "normal_validation": {
+    "path": "/home/wenjie/.local/state/sirui/sse-latest-20261103-01a19eb6/side-recovery/2026-11-03-normal-validation-r01.json",
+    "sha256": "61a298e64bb2fded832e8a795eb1a5bde2108ce3e14272e6bcc456884515c046",
+    "content_sha256": "a3b45f0095c816b0dffc969b6e11a659f89a7f73a44db3bf08f952ee3b0ad8f1",
+    "summary": {
+      "status": "accepted",
+      "date": "2026-07-15",
+      "scope": "all_PIT_and_equity_context_before_0935",
+      "stocks_expected": 2307,
+      "stocks_checked": 2307,
+      "context_stocks_with_trades": 2308,
+      "trades": 6036220,
+      "source_missing": 0,
+      "mismatches": 0,
+      "unresolved": 0,
+      "universe_sha256": "f330875ccd494e05036c376efc54383b55c73b27aa44dc9b39f097a958122ba3",
+      "elapsed_seconds": 15.749511769041419
+    },
+    "execution_revision": "3e21f59a4a9054411d382886a0b40c0d7cde2ff9"
+  },
+  "policy": {
+    "schema_version": "sse-trade-side-recovery-policy-v1",
+    "policy": "sse-observed-native-a-leg-v1",
+    "allowed_dates": [
+      "2026-07-13",
+      "2026-07-14"
+    ],
+    "algorithm_sha256": "36af9a3b191f4e0e7e7739d14582b3fb0ce07f2856b33c88eba445d3f4ec6b55",
+    "requires_all_source_sides_missing": true,
+    "normal_validation": {
+      "status": "accepted",
+      "date": "2026-07-15",
+      "scope": "all_PIT_and_equity_context_before_0935",
+      "stocks_expected": 2307,
+      "stocks_checked": 2307,
+      "context_stocks_with_trades": 2308,
+      "trades": 6036220,
+      "source_missing": 0,
+      "mismatches": 0,
+      "unresolved": 0,
+      "universe_sha256": "f330875ccd494e05036c376efc54383b55c73b27aa44dc9b39f097a958122ba3",
+      "elapsed_seconds": 15.749511769041419
+    },
+    "normal_validation_reference": {
+      "path": "/home/wenjie/.local/state/sirui/sse-latest-20261103-01a19eb6/side-recovery/2026-11-03-normal-validation-r01.json",
+      "content_sha256": "a3b45f0095c816b0dffc969b6e11a659f89a7f73a44db3bf08f952ee3b0ad8f1"
+    },
+    "content_sha256": "dec1df40a0874e13176332a4391909874a076ac1b24e56f2f5b241527d5dfb7c"
+  },
+  "policy_sha256": "25058a9cf861aaf23b5c1b81608b8a1cc83b56a26797f84b9101fdb2708faa47",
+  "guard": {
+    "path": "/home/wenjie/hdd-store/outputs/sirui/algobench/reports/guard/sse-side-normal-01a19eb6-r01_20261103T050530Z_531d972802d848628d98c0f71550f4cc.json",
+    "exit_code": 0,
+    "resource_usage": {
+      "average_effective_cores": 2.1254584663352505,
+      "cpu_system_seconds": 3.429145,
+      "cpu_throttled_seconds": 0.0,
+      "cpu_usage_seconds": 37.618996,
+      "cpu_user_seconds": 34.189851,
+      "io_read_bytes": 507904,
+      "io_read_operations": 581614,
+      "io_write_bytes": 312432,
+      "io_write_operations": 798515,
+      "memory_current_end_bytes": 23543808,
+      "memory_peak_bytes": 1729949696,
+      "swap_peak_bytes": 0,
+      "wall_seconds": 17.699238350614905
+    }
+  },
+  "source": {
+    "path": "/tmp/wenjie-sse-latest-20261103-01a19eb6/direction-production-source",
+    "purpose": "two-day side-recovered factor append isolated from active 81-day source",
+    "revision": "fa4c977465f5f5eaef0277a058371a59908ade90",
+    "branch": "main",
+    "origin": "git@github.com:MengerWen/sirui-quant-research.git",
+    "bytes": 425586688,
+    "budget_bytes": 536870912,
+    "canonical_untouched": true,
+    "alternate_dependency": false,
+    "owner_thread": "01a19eb6-77fc-7bc2-af74-556eeea33097",
+    "created_epoch": 1793682610.8024442,
+    "retire_after": "two-day append accepted and no process or controller consumers"
+  },
+  "inputs": {
+    "path": "/home/wenjie/hdd-store/outputs/sirui/sse-latest-20261103-01a19eb6/inputs/INPUTS_COMPLETE-resolved.json",
+    "sha256": "5f915e93e6fda05dad60e83f224edfd99a33f9381f6a7ad9df114ef516cb639f"
+  },
+  "affected_dates": [
+    "2026-07-13",
+    "2026-07-14"
+  ],
+  "factor_append_status": "queued_after_current_normal_descriptor_guard"
+}
