@@ -1,0 +1,10 @@
+{
+  "before": "bb6794c06ac0983892de380fa8055c0d81a1114f",
+  "after": "fc16917b2995176ca14b0b40da9df33f82cb23cd",
+  "source_references_absent": true,
+  "branch": "main",
+  "status": "clean",
+  "scoring_and_entry_bytes_unchanged": true,
+  "business_started": false,
+  "observed_epoch": 1793662893.3725607
+}

@@ -1,1 +1,2 @@
 *.json -text whitespace=cr-at-eol
+*.log -text whitespace=cr-at-eol

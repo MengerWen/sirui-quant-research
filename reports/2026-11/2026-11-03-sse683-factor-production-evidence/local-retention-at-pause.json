@@ -1,0 +1,17 @@
+{
+  "status": "retained_for_user_requested_handoff",
+  "root": "D:/MG/_TaskRuntime/sirui/sse683-production-01a19b6a",
+  "regular_files": 1872,
+  "logical_bytes": 37113570.0,
+  "budget_bytes": 268435456,
+  "reparse_points": 0,
+  "active_local_consumers": [],
+  "released_this_pause_bytes": 0,
+  "retained_items": [
+    "text-fix-runtime detached worktree at a70ccd0e",
+    "test receipts and success/failure logs",
+    "synthetic test payloads and release manifests",
+    "B-complete observation"
+  ],
+  "review_date": "2026-11-09"
+}

@@ -1,0 +1,109 @@
+{
+  "reason": "user_requested_pause_and_new_chat_handoff",
+  "scopes": [
+    {
+      "unit": "guard-sse683-incremental-historical-run-r01-6ec01991.scope",
+      "pids": [
+        522786,
+        522792,
+        522818,
+        522851,
+        585811,
+        585814,
+        585815,
+        585816,
+        585817,
+        585818,
+        585819,
+        585820,
+        585821,
+        585822,
+        585823,
+        585824,
+        619564,
+        619566,
+        619567,
+        619568,
+        627979
+      ],
+      "control_group": "/user.slice/user-1005.slice/user@1005.service/app.slice/guard-sse683-incremental-historical-run-r01-6ec01991.scope",
+      "stopped_epoch": 1793663652.2298596,
+      "kill_returncode": 0,
+      "stop_returncode": 0
+    }
+  ],
+  "stopped_helpers": [
+    {
+      "unit": "trading-freeze-guard-sse683-incremental-historical-run-r01-6ec01991.service",
+      "returncode": 0
+    },
+    {
+      "unit": "trading-thaw-guard-sse683-incremental-historical-run-r01-6ec01991.service",
+      "returncode": 0
+    },
+    {
+      "unit": "trading-freeze-guard-sse683-incremental-historical-run-r01-6ec01991.timer",
+      "returncode": 0
+    },
+    {
+      "unit": "trading-thaw-guard-sse683-incremental-historical-run-r01-6ec01991.timer",
+      "returncode": 0
+    }
+  ],
+  "killed_guard_supervisors": [
+    {
+      "pid": 522783,
+      "created_epoch": 1793662934.97,
+      "command": [
+        "/tmp/wenjie-sirui-server-environment/ca84a8498b019bf0/venv/bin/python",
+        "/home/wenjie/src/sirui-quant-research/scripts/run_guarded.py",
+        "--name",
+        "sse683-incremental-historical-run-r01",
+        "--memory-max",
+        "100G",
+        "--memory-swap-max",
+        "0",
+        "--cpu-quota",
+        "1600%",
+        "--trading-window",
+        "freeze",
+        "--lock-name",
+        "heavy_task",
+        "--watchdog-timeout",
+        "7200",
+        "--watchdog-check-interval",
+        "30",
+        "--watchdog-cpu-progress",
+        "--watchdog-path",
+        "/home/wenjie/.local/state/sirui/sse-incremental-production-20261103-01a19b6a/qualification-r02/candidate",
+        "--manifest-out",
+        "/home/wenjie/.local/state/sirui/sse-incremental-production-20261103-01a19b6a/qualification-r02/historical-run-r01.guard.path",
+        "--log",
+        "/home/wenjie/.local/state/sirui/sse-incremental-production-20261103-01a19b6a/qualification-r02/historical-run-r01.business.log",
+        "--watchdog-path",
+        "/tmp/wenjie-sse-incremental-production-20261103-01a19b6a/qualification-r02/candidate",
+        "--",
+        "/tmp/wenjie-sirui-server-environment/ca84a8498b019bf0/venv/bin/python",
+        "/home/wenjie/src/sirui-quant-research/scripts/run_sse_public340_factor_production.py",
+        "run",
+        "--expected-revision",
+        "fc16917b2995176ca14b0b40da9df33f82cb23cd",
+        "--control",
+        "/home/wenjie/.local/state/sirui/sse-incremental-production-20261103-01a19b6a/qualification-r02/candidate",
+        "--hot",
+        "/tmp/wenjie-sse-incremental-production-20261103-01a19b6a/qualification-r02/candidate",
+        "--output",
+        "/home/wenjie/hdd-store/outputs/sirui/sse-incremental-production-20261103-01a19b6a/qualification-r02/candidate",
+        "--attempt",
+        "incremental-historical-proof-r01",
+        "--date",
+        "2024-02-22",
+        "--date",
+        "2024-10-29",
+        "--date",
+        "2026-03-12"
+      ]
+    }
+  ],
+  "observed_epoch": 1793663652.9397995
+}

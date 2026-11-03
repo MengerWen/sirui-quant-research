@@ -1,0 +1,126 @@
+{
+  "schema_version": "sse683-paused-handoff-v1",
+  "status": "paused_by_user",
+  "do_not_resume": true,
+  "owner_thread": "01a19b6a-1740-7280-b882-62c2817f331f",
+  "reason": "用户要求暂停所有工作并由新会话接续",
+  "paused_epoch": 1793663712.6300025,
+  "execution_revision": "fc16917b2995176ca14b0b40da9df33f82cb23cd",
+  "git_status": "",
+  "active_task_units": [],
+  "task_process_references_absent": true,
+  "original601": {
+    "accepted_dates": 601,
+    "stock_days": 1370521,
+    "columns": 340,
+    "scientific_complete": true,
+    "gaps": [],
+    "acceptance_sha256": "a41adac49a6b9e8678dd97dea0047fcfdfdefec9a07ba738eebb5eb00c400cd6"
+  },
+  "incremental82": {
+    "inputs_started": false,
+    "descriptors_started": false,
+    "qualification_started": false,
+    "production_started": false,
+    "dates": 82,
+    "end": "2026-10-30"
+  },
+  "historical_qualification_r02": {
+    "control": "/home/wenjie/.local/state/sirui/sse-incremental-production-20261103-01a19b6a/qualification-r02",
+    "output": "/home/wenjie/hdd-store/outputs/sirui/sse-incremental-production-20261103-01a19b6a/qualification-r02/candidate",
+    "signed_markers": [
+      {
+        "date": "2024-02-22",
+        "marker_sha256": "43ec35a4a837cd9b8c8bf316183d6e718e11e7cfe6e67caaf2a95c526103344f",
+        "receipt_sha256": "d6ef9b970cb471257dbf8e35ca20193bf228f7d0dcbfa3dbfb175f0144e58cc3"
+      },
+      {
+        "date": "2024-10-29",
+        "marker_sha256": "ecf835a7d5494292e95825096f8da715ac457b929a79a206105bc8eb8984dfed",
+        "receipt_sha256": "8c0bb55914c1a40f0efd86c4baa8789e04fd1c789113c20c74327f9018e07558"
+      }
+    ],
+    "exit_record": {
+      "exit_codes": [
+        -9
+      ],
+      "error": null,
+      "request_sha256": "4eab288ad8e002ed51c2e78964654f1859656e9eda26b2073e3b307350b43154",
+      "utc": "2026-11-02T23:54:12.933972+00:00"
+    },
+    "complete": null,
+    "accepted": false,
+    "reason": "user stopped run before full successful guard and comparison sequence"
+  },
+  "linux_checks": {
+    "command": [
+      "/tmp/wenjie-sirui-server-environment/ca84a8498b019bf0/venv/bin/python",
+      "scripts/run_guarded.py",
+      "--name",
+      "sse683-incremental-linux-unit-r02",
+      "--memory-max",
+      "100G",
+      "--memory-swap-max",
+      "0",
+      "--cpu-quota",
+      "1600%",
+      "--trading-window",
+      "freeze",
+      "--lock-name",
+      "heavy_task",
+      "--watchdog-timeout",
+      "7200",
+      "--watchdog-check-interval",
+      "30",
+      "--watchdog-cpu-progress",
+      "--watchdog-path",
+      "/home/wenjie/.local/state/sirui/sse-incremental-production-20261103-01a19b6a/qualification-r02",
+      "--watchdog-path",
+      "/tmp/wenjie-sse-incremental-production-20261103-01a19b6a/qualification-r02",
+      "--manifest-out",
+      "/home/wenjie/.local/state/sirui/sse-incremental-production-20261103-01a19b6a/qualification-r02/linux-unit-r02.guard.path",
+      "--log",
+      "/home/wenjie/.local/state/sirui/sse-incremental-production-20261103-01a19b6a/qualification-r02/linux-unit-r02.business.log",
+      "--",
+      "/tmp/wenjie-sirui-server-environment/ca84a8498b019bf0/venv/bin/python",
+      "-m",
+      "pytest",
+      "scripts/tests/test_prepare_sse_incremental_inputs.py",
+      "scripts/tests/test_run_sse_incremental_factor_campaign.py",
+      "scripts/tests/test_sse_admission_inventory.py",
+      "scripts/tests/test_run_sse_factor_batch.py",
+      "scripts/tests/test_sse_public340_factor_production.py",
+      "scripts/tests/test_verify_sse_factor_bank.py",
+      "scripts/tests/test_factor_computation_sse_phases.py",
+      "scripts/tests/test_verify_sse_factor_campaign.py",
+      "因子/algobench/tests/test_sse_factor_admission.py",
+      "因子/algobench/tests/test_sse_factor_production.py",
+      "因子/algobench/tests/test_sse_incremental_inputs.py",
+      "因子/algobench/tests/test_l1_fetch.py",
+      "--basetemp=/tmp/wenjie-sse-incremental-production-20261103-01a19b6a/qualification-r02/pytest-r02",
+      "-q"
+    ],
+    "execution_revision": "fc16917b2995176ca14b0b40da9df33f82cb23cd",
+    "started_epoch": 1793662918.0587738,
+    "environment": {
+      "python": "/tmp/wenjie-sirui-server-environment/ca84a8498b019bf0/venv/bin/python",
+      "version": "3.14.4 (main, Aug 20 2026, 10:41:58) [GCC 15.2.0]",
+      "pandas": "2.3.3",
+      "numpy": "2.4.6",
+      "pyarrow": "25.0.0",
+      "gil_enabled": true
+    },
+    "purpose": "bounded incremental input, admission and production regression; no SQL",
+    "exit_code": 0,
+    "finished_epoch": 1793662923.2408736
+  },
+  "stop_evidence": "/home/wenjie/.local/state/sirui/sse-incremental-production-20261103-01a19b6a/pause-stop-evidence-20261103.json",
+  "normalization_started": false,
+  "next_steps": [
+    "在新会话读取已推送交接报告并核对暂停状态、源码及存储",
+    "以独立新路径完成当前版本三日全新生产、逐位对照及描述符验收",
+    "原A/B银行规范化验收",
+    "准备新增82日输入，完成全期描述、资格批次和正式计算",
+    "完整回读并发布683日结果集合"
+  ]
+}

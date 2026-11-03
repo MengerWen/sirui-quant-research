@@ -1,0 +1,30 @@
+{
+  "passed": true,
+  "review": "retained historical descriptor versus actual scoring counts",
+  "days": [
+    {
+      "date": "2024-02-22",
+      "stocks": 2264,
+      "descriptor_sha256": "0147475aaecd789041fb0092884571e256572dd21d12fea53ffc6dc1b6f1b33e",
+      "actual_diagnostics_sha256": "b30f8131ea7e7036cfb3ddbd23798f7864d96e694095c3fdef24c2981c404a28",
+      "all_kernel_and_f40_counts_exact": true
+    },
+    {
+      "date": "2024-10-29",
+      "stocks": 2266,
+      "descriptor_sha256": "5f5bee3c162ac966673d377f560847b20c840987247db07fec430e3e32da1a03",
+      "actual_diagnostics_sha256": "bedfd6d2d9df78fc627d2b4cc38d704ed51013cddfea9e58563eb399901d183b",
+      "all_kernel_and_f40_counts_exact": true
+    },
+    {
+      "date": "2026-03-12",
+      "stocks": 2306,
+      "descriptor_sha256": "365ec064c4dec75e32255c8b7e6ff20c5e8a86a61d53b70bc46475af8b99ff24",
+      "actual_diagnostics_sha256": "2ab4cba9082f8e05d1bbcbbe9c2929d570f9bb524b9358f3421124bc0180710b",
+      "all_kernel_and_f40_counts_exact": true
+    }
+  ],
+  "stock_days": 6836,
+  "parameters_reestimated": false,
+  "observed_epoch": 1793662688.7177825
+}
