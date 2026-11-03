@@ -1,0 +1,15 @@
+{
+  "runtime": "D:\\MG\\_TaskRuntime\\sirui\\fcdiag-szse-dev-20261103",
+  "runtime_removed": true,
+  "cache_files_removed": 4,
+  "current_files_removed": 46,
+  "current_logical_bytes_removed": 30281225.0,
+  "previous_test_files_removed": 27.0,
+  "previous_test_logical_bytes_removed": 122041.0,
+  "total_files_removed": 73.0,
+  "total_logical_bytes_removed": 30403266.0,
+  "archive_added_bytes": 0,
+  "physical_volume_delta": "Not attributed: other tasks share the volume; figures are confirmed missing file logical bytes",
+  "remaining_exclusive_task_paths": [],
+  "shared_cache_policy": "Shared pytest caches and unrelated bytecode remain outside this exclusive cleanup scope"
+}

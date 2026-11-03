@@ -1,0 +1,15 @@
+{
+  "report_commit": "a3f7ef25d756b1e06d41e5aa92e7d5ea88d074c0",
+  "family_results_commit": "9ea1b1b39e68cb2a55a228fdab1c848340141d24",
+  "readback_passed": true,
+  "files": [
+    {
+      "path": "reports/2026-11/2026-11-03-candidate-diagnostics-szse-dev-evidence/summary.json.gz",
+      "sha256": "064af2c18eaa9407be6682a85fdac27b10b10afd98d641c7f49dec2606166ea1"
+    },
+    {
+      "path": "reports/2026-11/2026-11-03-candidate-diagnostics-szse-dev-evidence/variants.csv",
+      "sha256": "cb9d3681aa66b11e0740dcbda6d04c7f143c73e13ccf48d6aff0568a2f19e153"
+    }
+  ]
+}

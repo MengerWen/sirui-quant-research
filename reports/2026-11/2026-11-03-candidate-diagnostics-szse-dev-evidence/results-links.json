@@ -1,0 +1,87 @@
+{
+  "link": "reports/2026-11/2026-11-03-candidate-diagnostics-szse-dev.md",
+  "changed": [
+    {
+      "path": "research/factor-candidates/families/FAM-ACTIVITY-ATTENTION-001.yaml",
+      "before_sha256": "5d6a00bd387e5f53d3b71b95cb8eaec763db968c103541d87e93eeacb599143c",
+      "after_sha256": "d2cab315b90e3170ba95253a36a089707f272a503a3dd3180e231430d7ffe17e"
+    },
+    {
+      "path": "research/factor-candidates/families/FAM-ACTIVITY-CAPACITY-001.yaml",
+      "before_sha256": "8c41f8250e46b731285d94c4502fc4b51aefac0ec77be03eaa8d909a9f10dddd",
+      "after_sha256": "6396b4f75a6b458398b083bc01b1fd10458bb95fd5a58e1b4f1bc62dfb8409b0"
+    },
+    {
+      "path": "research/factor-candidates/families/FAM-ACTIVITY-GRAIN-001.yaml",
+      "before_sha256": "d7dbf4e25c5fb43d3cba1ff5e05e4f35760e44d6b459ed0ae6d8561314bb4dac",
+      "after_sha256": "a852124b970c576d47c03fe2b80f99a12573fd847d9df787bace463e6863e81c"
+    },
+    {
+      "path": "research/factor-candidates/families/FAM-FLOAT-SUPPLY-001.yaml",
+      "before_sha256": "6dba49b35a61c9d9842756a2eec0fd7fffce9ab8fa7e947d60da318fcfa5e9d5",
+      "after_sha256": "856c450386744b1da5b7a985a052d3282f683a3d5f93db0cb087c046a7ebb560"
+    },
+    {
+      "path": "research/factor-candidates/families/FAM-FUT-CURVESTATE-001.yaml",
+      "before_sha256": "bf4de68a6787a9dcb9e05ae11fe1e08814afb6b05e8d4dae1db4a233672f4020",
+      "after_sha256": "9569498f3e08bde1fc7a0d8e5a09528ecf03e23552af5b3c14be61043c724d06"
+    },
+    {
+      "path": "research/factor-candidates/families/FAM-FUT-EXPIRYCLOCK-001.yaml",
+      "before_sha256": "9e3a1dec1fa3fde5cb21fde076cc808e9ee959a3f9d4df93ba9bbbd9c6fceec6",
+      "after_sha256": "b4c3c125835520867a20233aab8b166c1038f47ab3c67153a0ab4d7b511d9398"
+    },
+    {
+      "path": "research/factor-candidates/families/FAM-FUT-OIMIGRATION-001.yaml",
+      "before_sha256": "2aebf6d698310e7aaceff887f6e8353e9cc06e2e18efe905a79f146203998d91",
+      "after_sha256": "ff68df120005feee2b007c4cfc1ed96811347f12e402ca10a5d0d8fa13024958"
+    },
+    {
+      "path": "research/factor-candidates/families/FAM-GAP-STATE-001.yaml",
+      "before_sha256": "b431345ac215a59f029d4bbb8f9ee307e9d45c8cb343c6ee2cca29c7825ddeb1",
+      "after_sha256": "2a6d00effad0ce1caae32824b9816c17f18759daca74e7b045611b33dc951ea9"
+    },
+    {
+      "path": "research/factor-candidates/families/FAM-MARKET-GAP-001.yaml",
+      "before_sha256": "a85e0027316b4ff4644132dc8f8d688e4ff00016b760e481dc4edc6f97cdbd8f",
+      "after_sha256": "8ad0e9e7b74ae9321401ee98e207fb62ad9ba09dbc17b3f67fa68dca53636ab7"
+    },
+    {
+      "path": "research/factor-candidates/families/FAM-PREV-LIMIT-001.yaml",
+      "before_sha256": "552feadb9a21ffa77b3062ec7e988adb5f125ec03ae42bbe508913c9915d0ade",
+      "after_sha256": "e6b55e85ff4a412a06e25db85da7c768876c95613627d85f902b0180fd6dbfd7"
+    },
+    {
+      "path": "research/factor-candidates/families/FAM-PREV-PATH-001.yaml",
+      "before_sha256": "7c45e1a83c64bb8c314298b1adf8f454ccba424601c857466118c5a79544cdd6",
+      "after_sha256": "19f77b4f10dfb9190be73f571bc5e8e35d82a18fe59c1cb2ed42d2ebe1a276fd"
+    },
+    {
+      "path": "research/factor-candidates/families/FAM-REGIME-LISTINGAGE-001.yaml",
+      "before_sha256": "21261655290a9f566471eb073ab66edb928c540df5f49f013442247718722f76",
+      "after_sha256": "439a36497a78c87811179998ec95f7b05553e5bf3f699023da5f03c857808493"
+    },
+    {
+      "path": "research/factor-candidates/families/FAM-REGIME-REOPEN-001.yaml",
+      "before_sha256": "660dd98da03c2a940fc010e97080149764ec29ffa4f9b000c18cd1fc1e7533ff",
+      "after_sha256": "cabb127f46feeb9a9701c58b1262ba638ffed7cab23de818fdd5a1ce0d5d6e37"
+    },
+    {
+      "path": "research/factor-candidates/families/FAM-REGIME-RULESET-001.yaml",
+      "before_sha256": "be2385e31a79ea73afd07a2f8507966caf15dcc424a6b1a8ef1278e58041a538",
+      "after_sha256": "cdd2d4c72dfafb60b698f5a85f5d0863ce4c33244f1fe1d71ec914ed85729541"
+    },
+    {
+      "path": "research/factor-candidates/families/FAM-TICK-DISCRETENESS-001.yaml",
+      "before_sha256": "7586f0afa36381312451835012a4dd870f1f75d577054d29b6f8a3990ea62b9b",
+      "after_sha256": "94058c4fbea2e3edf2b025f6e5fbfa6d6b689f1dccc1b951b6e8c9e365235d83"
+    },
+    {
+      "path": "research/factor-candidates/families/FAM-VOL-STATE-001.yaml",
+      "before_sha256": "26e6dec2e20067a7f1f1085744b00598ade54ed233aaa524b5a956ee1342993f",
+      "after_sha256": "4f5e9c4366987ef2ad91bdfc1908a43e7cd74e5cca3419cec379983eb3d592bf"
+    }
+  ],
+  "skipped": [],
+  "overview_changed_by_results": false
+}

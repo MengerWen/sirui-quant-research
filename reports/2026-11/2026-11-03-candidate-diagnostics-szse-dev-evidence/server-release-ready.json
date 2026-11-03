@@ -1,0 +1,42 @@
+{
+  "utc": "2026-11-03T10:53:54.050554+00:00",
+  "root": "/tmp/wangly-fcdiag-20261103-r01",
+  "code": "/tmp/wangly-fcdiag-20261103-r01/code",
+  "root_identity": {
+    "device": "36",
+    "inode": "85020646",
+    "uid": 1007
+  },
+  "tree_fingerprint": "cec016e02bd464e283cbcb1467ee12e69dd2d67973b727cbb37606b563651c86",
+  "files": 12501,
+  "logical_bytes": 907920430,
+  "allocated_bytes": 936542208,
+  "references": "no_references passed",
+  "worktree_clean": true,
+  "execution_sha": "4f085a4e54ef086395b3a2fc929b56e1bda75ed9",
+  "publication": {
+    "report_commit": "a3f7ef25d756b1e06d41e5aa92e7d5ea88d074c0",
+    "family_results_commit": "9ea1b1b39e68cb2a55a228fdab1c848340141d24",
+    "readback_passed": true,
+    "files": [
+      {
+        "path": "reports/2026-11/2026-11-03-candidate-diagnostics-szse-dev-evidence/summary.json.gz",
+        "sha256": "064af2c18eaa9407be6682a85fdac27b10b10afd98d641c7f49dec2606166ea1"
+      },
+      {
+        "path": "reports/2026-11/2026-11-03-candidate-diagnostics-szse-dev-evidence/variants.csv",
+        "sha256": "cb9d3681aa66b11e0740dcbda6d04c7f143c73e13ccf48d6aff0568a2f19e153"
+      }
+    ]
+  },
+  "s3_account_bytes": 300323422232,
+  "s3_quota_bytes": 500000000000,
+  "s3_task_prefix_page": {
+    "rows": [],
+    "children": [],
+    "complete": true,
+    "next_token": null
+  },
+  "system_quota": "quota: Cannot stat() mounted device tmpfs: No such file or directory\nquota: Cannot stat() mounted device tmpfs: No such file or directory\nDisk quotas for user wangly (uid 1007): \n     Filesystem  blocks   quota   limit   grace   files   quota   limit   grace\n      /dev/sdi2 6593188  10000000 10000000           90104       0       0        \n",
+  "tmp_df": "Filesystem        1B-blocks        Used    Available Use% Mounted on\ntmpfs          403259760640 72814419968 330445340672  19% /tmp\n"
+}

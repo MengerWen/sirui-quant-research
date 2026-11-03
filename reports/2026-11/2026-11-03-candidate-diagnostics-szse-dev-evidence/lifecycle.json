@@ -1,17 +1,66 @@
 {
-  "status": "report ready; artifact release follows remote verification",
-  "retained_source": "repository report and evidence; restore_summary reconstructs all daily sequences",
-  "server_temporary_root": "/tmp/wangly-fcdiag-20261103-r01",
-  "server_audit_root": "/home/wangly/.local/state/sirui/fcdiag-szse-dev-20261103-r01",
-  "s3_new_bytes": 0,
-  "s3_write_probe": "not attempted; S3 output not admitted",
-  "local_runtime": "D:/MG/_TaskRuntime/sirui/fcdiag-szse-dev-20261103",
-  "test_payload_released_files": 27,
-  "test_payload_released_logical_bytes": 122041,
-  "pending_results_links": "16 family links pending the separate results commit",
+  "status": "A-E complete; no exclusive temporary paths remain",
+  "unique_numerical_source": "Pushed repository summary.json.gz; restore_summary reconstructs every daily series exactly",
+  "statistics_report_commit": "a3f7ef25d756b1e06d41e5aa92e7d5ea88d074c0",
+  "family_results_commit": "9ea1b1b39e68cb2a55a228fdab1c848340141d24",
+  "results_links_added": 16,
+  "pending_results_links": [],
+  "overview_changed_by_results": false,
+  "server_release": {
+    "files": 12501,
+    "logical_bytes": 907920430,
+    "allocated_bytes": 936542208,
+    "filesystem": "tmpfs",
+    "worktree_registration_removed": true,
+    "scope_absent": true,
+    "timers_remaining": []
+  },
+  "server_audit_retained": {
+    "root": "/home/wangly/.local/state/sirui/fcdiag-szse-dev-20261103-r01",
+    "files": 10,
+    "logical_bytes": 141232,
+    "purpose": "Execution/guard audit; numerical source is pushed repository evidence",
+    "recheck_by": "2026-11-09"
+  },
+  "s3": {
+    "task_new_bytes": 0,
+    "task_prefix_empty": true,
+    "current_account_summary_bytes": 300323422232,
+    "quota_bytes": 500000000000,
+    "model_release_conservative_projection_approx_bytes": 489150000000,
+    "write_admission": false,
+    "write_probe": "not attempted"
+  },
+  "local_release": {
+    "runtime": "D:\\MG\\_TaskRuntime\\sirui\\fcdiag-szse-dev-20261103",
+    "runtime_removed": true,
+    "cache_files_removed": 4,
+    "current_files_removed": 46,
+    "current_logical_bytes_removed": 30281225.0,
+    "previous_test_files_removed": 27.0,
+    "previous_test_logical_bytes_removed": 122041.0,
+    "total_files_removed": 73.0,
+    "total_logical_bytes_removed": 30403266.0,
+    "archive_added_bytes": 0,
+    "physical_volume_delta": "Not attributed: other tasks share the volume; figures are confirmed missing file logical bytes",
+    "remaining_exclusive_task_paths": [],
+    "shared_cache_policy": "Shared pytest caches and unrelated bytecode remain outside this exclusive cleanup scope"
+  },
+  "inputs": {
+    "labels_preserved_sha256": "36b6c082cc96eb2e8d45b4d516ba8d08e4fde5173d5805775f8445f5b282ec31",
+    "accepted_candidate_outputs_unchanged": true
+  },
+  "server_distribution": {
+    "wangly_execution_sha": "4f085a4e54ef086395b3a2fc929b56e1bda75ed9",
+    "temporary_execution_worktree_removed": true,
+    "main_not_synchronized_by_this_task": true,
+    "wenjie": "not accessed; label transfer unnecessary"
+  },
   "unperformed": [
     "SSE Development (F), awaiting user notice",
     "test statistics, awaiting user notice"
   ],
-  "recheck_by": "2026-11-09"
+  "unverified": [
+    "Pure CPU / IO timing decomposition; no additional performance sweep for the authorized short computation"
+  ]
 }

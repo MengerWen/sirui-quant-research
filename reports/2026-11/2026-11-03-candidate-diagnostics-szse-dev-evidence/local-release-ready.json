@@ -1,0 +1,321 @@
+{
+  "runtime": "D:\\MG\\_TaskRuntime\\sirui\\fcdiag-szse-dev-20261103",
+  "runtime_files": 42,
+  "runtime_logical_bytes": 30120449.0,
+  "cache_files": 4,
+  "cache_logical_bytes": 160776.0,
+  "entries": [
+    {
+      "path": "D:\\MG\\_TaskRuntime\\sirui\\fcdiag-szse-dev-20261103\\capacity.json",
+      "bytes": 1700,
+      "sha256": "a381e23dab329bb7633a51346fbcf66320befc07a6a048405a90d9fcf667904b",
+      "attributes": "Archive"
+    },
+    {
+      "path": "D:\\MG\\_TaskRuntime\\sirui\\fcdiag-szse-dev-20261103\\checkout.txt",
+      "bytes": 2231,
+      "sha256": "f244678a52b0f03016ea44ac9092283912ed363b4b4d976bf8f2c6314f0e429e",
+      "attributes": "Archive"
+    },
+    {
+      "path": "D:\\MG\\_TaskRuntime\\sirui\\fcdiag-szse-dev-20261103\\launch-r02.txt",
+      "bytes": 1977,
+      "sha256": "01fd33f292336c917650659559288fd02629f64471fc0263ff5bb0d546a49772",
+      "attributes": "Archive"
+    },
+    {
+      "path": "D:\\MG\\_TaskRuntime\\sirui\\fcdiag-szse-dev-20261103\\launch.txt",
+      "bytes": 227,
+      "sha256": "9ed8574548ec846f3ebc885b752edfd2eb5833fd4309896c0d5f39af7ecbb801",
+      "attributes": "Archive"
+    },
+    {
+      "path": "D:\\MG\\_TaskRuntime\\sirui\\fcdiag-szse-dev-20261103\\ownership.txt",
+      "bytes": 430,
+      "sha256": "b18668c07861a38f8768e651c0dac20594e147f9b45cda3119ed88e38867c26b",
+      "attributes": "Archive"
+    },
+    {
+      "path": "D:\\MG\\_TaskRuntime\\sirui\\fcdiag-szse-dev-20261103\\repository-readback.json",
+      "bytes": 585,
+      "sha256": "35f732e751e4658e7809ffac7072b9a019cda9db2c4373aafc8196fb517dabe2",
+      "attributes": "Archive"
+    },
+    {
+      "path": "D:\\MG\\_TaskRuntime\\sirui\\fcdiag-szse-dev-20261103\\server-preflight.txt",
+      "bytes": 3163,
+      "sha256": "1d966eacccb93a722edbe5873330ad997a89e894c80f6f2e01410512a519f7c0",
+      "attributes": "Archive"
+    },
+    {
+      "path": "D:\\MG\\_TaskRuntime\\sirui\\fcdiag-szse-dev-20261103\\server-release-precheck-r02.txt",
+      "bytes": 363,
+      "sha256": "b46c5aea3da1ce6d0ee023f76d87157d44f5f5c92218e1d7f30a308883378562",
+      "attributes": "Archive"
+    },
+    {
+      "path": "D:\\MG\\_TaskRuntime\\sirui\\fcdiag-szse-dev-20261103\\server-release-precheck.txt",
+      "bytes": 140,
+      "sha256": "9959d878bc077d68dd0bbd5abb1e2b80da14bc2966cd576daa5259f9321fde66",
+      "attributes": "Archive"
+    },
+    {
+      "path": "D:\\MG\\_TaskRuntime\\sirui\\fcdiag-szse-dev-20261103\\source-run.json",
+      "bytes": 63798,
+      "sha256": "4f752ff68bf5da131135e5426f96c2dca6aeb4f54b0b1a2621be231bf841438c",
+      "attributes": "Archive"
+    },
+    {
+      "path": "D:\\MG\\_TaskRuntime\\sirui\\fcdiag-szse-dev-20261103\\source-summary.json.gz",
+      "bytes": 29324641,
+      "sha256": "bcfbbf25a3583886a09c2a67711d6440874557ed824fcc5f56a9796d7c73f784",
+      "attributes": "Archive"
+    },
+    {
+      "path": "D:\\MG\\_TaskRuntime\\sirui\\fcdiag-szse-dev-20261103\\source-variants.csv",
+      "bytes": 662759,
+      "sha256": "cb9d3681aa66b11e0740dcbda6d04c7f143c73e13ccf48d6aff0568a2f19e153",
+      "attributes": "Archive"
+    },
+    {
+      "path": "D:\\MG\\_TaskRuntime\\sirui\\fcdiag-szse-dev-20261103\\status-r01.txt",
+      "bytes": 3916,
+      "sha256": "2a549eb344d2468d52bd52d1bc6d4c8beb8652794e57056bb45ece4ff86ffe24",
+      "attributes": "Archive"
+    },
+    {
+      "path": "D:\\MG\\_TaskRuntime\\sirui\\fcdiag-szse-dev-20261103\\test-release-ready.json",
+      "bytes": 1388,
+      "sha256": "08d638ac9ec2c9ae9e90832fd032bc89f8322b32d1c3c5e6d0ef85df9e2c6274",
+      "attributes": "Archive"
+    },
+    {
+      "path": "D:\\MG\\_TaskRuntime\\sirui\\fcdiag-szse-dev-20261103\\test-release-result.json",
+      "bytes": 813,
+      "sha256": "55a20018bbb875224aa31bda8aac3e78ae0120a05f5f0f4fcc2332298771e5b6",
+      "attributes": "Archive"
+    },
+    {
+      "path": "D:\\MG\\_TaskRuntime\\sirui\\fcdiag-szse-dev-20261103\\tests-r01.log",
+      "bytes": 4025,
+      "sha256": "35b11dd99b5994e68a9f88bdb6b6fff054a8d55a839eb2344034cb2190957385",
+      "attributes": "Archive"
+    },
+    {
+      "path": "D:\\MG\\_TaskRuntime\\sirui\\fcdiag-szse-dev-20261103\\tests-r01.log.json",
+      "bytes": 946,
+      "sha256": "e86b5ad384b4d8033cfdf0cf80a6dd75a26b8685c396ae2395c39efeeb9d9f2d",
+      "attributes": "Archive"
+    },
+    {
+      "path": "D:\\MG\\_TaskRuntime\\sirui\\fcdiag-szse-dev-20261103\\tests-r02.log",
+      "bytes": 3298,
+      "sha256": "a1f3db0a8768a4e2ccbd322e03d0e758304b18109583d49ac4aac9e8579f6ecf",
+      "attributes": "Archive"
+    },
+    {
+      "path": "D:\\MG\\_TaskRuntime\\sirui\\fcdiag-szse-dev-20261103\\tests-r02.log.json",
+      "bytes": 752,
+      "sha256": "7c61fd5218b0d1d2eaec4932d023dfa1700bb09894f6bdbb4dd4bb8311a62e24",
+      "attributes": "Archive"
+    },
+    {
+      "path": "D:\\MG\\_TaskRuntime\\sirui\\fcdiag-szse-dev-20261103\\tests-r03.log",
+      "bytes": 2154,
+      "sha256": "11c8db9fdfd401e84df43407d1481942a08262677f18c1e472ba26db462c3099",
+      "attributes": "Archive"
+    },
+    {
+      "path": "D:\\MG\\_TaskRuntime\\sirui\\fcdiag-szse-dev-20261103\\tests-r03.log.json",
+      "bytes": 752,
+      "sha256": "30ee91178fbacd49dbbcb65c5f41c0e79605cdb10c9a829ac95a5a8e232e7ba8",
+      "attributes": "Archive"
+    },
+    {
+      "path": "D:\\MG\\_TaskRuntime\\sirui\\fcdiag-szse-dev-20261103\\tests-r04.log",
+      "bytes": 618,
+      "sha256": "538b5f02a97a334734933e1b0204adda4380ac2e17d09a23230970342726ccad",
+      "attributes": "Archive"
+    },
+    {
+      "path": "D:\\MG\\_TaskRuntime\\sirui\\fcdiag-szse-dev-20261103\\tests-r04.log.json",
+      "bytes": 804,
+      "sha256": "e9ccb87d1f16a95c2ed8db53333d4085f7f00c43150026176f5a36105116d09c",
+      "attributes": "Archive"
+    },
+    {
+      "path": "D:\\MG\\_TaskRuntime\\sirui\\fcdiag-szse-dev-20261103\\tests-r05.log",
+      "bytes": 624,
+      "sha256": "d05115bdefdb6cda81ea1bca981176ca2c59b70a4cba3127973b559d36b064bb",
+      "attributes": "Archive"
+    },
+    {
+      "path": "D:\\MG\\_TaskRuntime\\sirui\\fcdiag-szse-dev-20261103\\tests-r05.log.json",
+      "bytes": 810,
+      "sha256": "88239f0b48e7f2fd4d74351fc8cfb698b7ce687bfd52e255ff89dee93ec67bd2",
+      "attributes": "Archive"
+    },
+    {
+      "path": "D:\\MG\\_TaskRuntime\\sirui\\fcdiag-szse-dev-20261103\\tests-r06.log",
+      "bytes": 624,
+      "sha256": "7a5475fe6de46cbcb54059d77efa6385e0638de5566312e9e3c8b71dcb748d43",
+      "attributes": "Archive"
+    },
+    {
+      "path": "D:\\MG\\_TaskRuntime\\sirui\\fcdiag-szse-dev-20261103\\tests-r06.log.json",
+      "bytes": 810,
+      "sha256": "d832ca3f3cdf4d552e359f27d2040e2b1c5116a25f20e93fc5ce73a9412ac097",
+      "attributes": "Archive"
+    },
+    {
+      "path": "D:\\MG\\_TaskRuntime\\sirui\\fcdiag-szse-dev-20261103\\tests-r07.log",
+      "bytes": 638,
+      "sha256": "f9de752c82e3b635828ae3ad77f443a945e5662d33cbebb0a90a252aa122b04d",
+      "attributes": "Archive"
+    },
+    {
+      "path": "D:\\MG\\_TaskRuntime\\sirui\\fcdiag-szse-dev-20261103\\tests-r07.log.json",
+      "bytes": 825,
+      "sha256": "baf2436bb381968f80b02826f0d79fe2603a7b81174c03e55e4e58795d551269",
+      "attributes": "Archive"
+    },
+    {
+      "path": "D:\\MG\\_TaskRuntime\\sirui\\fcdiag-szse-dev-20261103\\tests-r08.log",
+      "bytes": 636,
+      "sha256": "a065359f67410563e0d9f387fbf8d3f8f45148cb0a10453e5f3a28a111098635",
+      "attributes": "Archive"
+    },
+    {
+      "path": "D:\\MG\\_TaskRuntime\\sirui\\fcdiag-szse-dev-20261103\\tests-r08.log.json",
+      "bytes": 823,
+      "sha256": "92a7903d28a06a9b2d1a84f9732c0721f33433f26f0556aa43fc96abc883c767",
+      "attributes": "Archive"
+    },
+    {
+      "path": "D:\\MG\\_TaskRuntime\\sirui\\fcdiag-szse-dev-20261103\\tests-r09.log",
+      "bytes": 742,
+      "sha256": "0bfa788acb2d86220723f0d9db2e683409aa6045d7fde25902e8e3269ba9898a",
+      "attributes": "Archive"
+    },
+    {
+      "path": "D:\\MG\\_TaskRuntime\\sirui\\fcdiag-szse-dev-20261103\\tests-r09.log.json",
+      "bytes": 919,
+      "sha256": "d3bfd552eb5dfaf55b9d95ae6ec2d19297d4c8918022723723271aad69ffc1b7",
+      "attributes": "Archive"
+    },
+    {
+      "path": "D:\\MG\\_TaskRuntime\\sirui\\fcdiag-szse-dev-20261103\\pytest-r08\\test_imported_labels_use_signe0\\import\\labels.json",
+      "bytes": 741,
+      "sha256": "e6591f543e09792244fec465691f311789b8ce1ccf458c1c885343590ad8b4cb",
+      "attributes": "Archive"
+    },
+    {
+      "path": "D:\\MG\\_TaskRuntime\\sirui\\fcdiag-szse-dev-20261103\\pytest-r08\\test_imported_labels_use_signe0\\import\\labels\\2024-01-02.parquet",
+      "bytes": 21,
+      "sha256": "a72d32d649b0597fc91dc25f755f88891592c9363984c2644e3be8458fcc6820",
+      "attributes": "Archive"
+    },
+    {
+      "path": "D:\\MG\\_TaskRuntime\\sirui\\fcdiag-szse-dev-20261103\\pytest-r08\\test_imported_labels_use_signe0\\receipts\\receipts\\2024-01-02.json",
+      "bytes": 394,
+      "sha256": "d3a16619666f8081b661c883088e9728e9a4c6629c457aee5b1a3b2b19f2f1fc",
+      "attributes": "Archive"
+    },
+    {
+      "path": "D:\\MG\\_TaskRuntime\\sirui\\fcdiag-szse-dev-20261103\\pytest-r09\\test_daily_pipeline_and_predic0\\2024-01-02.parquet",
+      "bytes": 9165,
+      "sha256": "f72723698bceb207b845535c8fcc6958642909910ac4259b893a4e8a874742f5",
+      "attributes": "Archive"
+    },
+    {
+      "path": "D:\\MG\\_TaskRuntime\\sirui\\fcdiag-szse-dev-20261103\\pytest-r09\\test_daily_pipeline_and_predic0\\2024-01-03.parquet",
+      "bytes": 9165,
+      "sha256": "786894372555a0039f2ded18c0846f70417908d95a46b0dbe16e0f51dc993d5b",
+      "attributes": "Archive"
+    },
+    {
+      "path": "D:\\MG\\_TaskRuntime\\sirui\\fcdiag-szse-dev-20261103\\pytest-r09\\test_daily_pipeline_and_predic0\\matrix.npy",
+      "bytes": 3008,
+      "sha256": "2cc6903f03473b31ee698985ed7b906e01daa4b744d4e9d9c6aa943d38f4c073",
+      "attributes": "Archive"
+    },
+    {
+      "path": "D:\\MG\\_TaskRuntime\\sirui\\fcdiag-szse-dev-20261103\\pytest-r09\\test_daily_pipeline_and_predic0\\predictor-labels-10m.npy",
+      "bytes": 3008,
+      "sha256": "7f7f7351c05b2f01afe0ab39e0180212f38a18338bb3f2b8e305879811ac9ce9",
+      "attributes": "Archive"
+    },
+    {
+      "path": "D:\\MG\\_TaskRuntime\\sirui\\fcdiag-szse-dev-20261103\\pytest-r09\\test_daily_pipeline_and_predic0\\predictor-labels-close.npy",
+      "bytes": 3008,
+      "sha256": "b17b4344e2c6e969ee402375c05340659a0efe5ce326703a601b655f11cdbba8",
+      "attributes": "Archive"
+    },
+    {
+      "path": "D:\\MG\\_TaskRuntime\\sirui\\fcdiag-szse-dev-20261103\\pytest-r09\\test_daily_pipeline_and_predic0\\predictor-labels-lunch.npy",
+      "bytes": 3008,
+      "sha256": "c878afc5bbe6dc9d79f38983630a478577684f2f48e3248fe46acf3132e774de",
+      "attributes": "Archive"
+    },
+    {
+      "path": "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\scripts\\__pycache__\\candidate_diagnostic_statistics.cpython-313.pyc",
+      "bytes": 21806,
+      "sha256": "d1b97b4b86127af3f11f22656b82d5db26fe4803b894eab143edfed0a779604c",
+      "attributes": "Archive"
+    },
+    {
+      "path": "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\scripts\\__pycache__\\evaluate_candidate_diagnostics.cpython-313.pyc",
+      "bytes": 58984,
+      "sha256": "f51bc3be84cb7259092ad0b0cc8c84a3c7dc8d07c0b9dd6f6b4207a32e4e0730",
+      "attributes": "Archive"
+    },
+    {
+      "path": "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\scripts\\__pycache__\\render_candidate_diagnostic_report.cpython-313.pyc",
+      "bytes": 19517,
+      "sha256": "e0cc35d02c0d880132bb3b08a33073307542f2c288f3048772385474581a132a",
+      "attributes": "Archive"
+    },
+    {
+      "path": "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\scripts\\tests\\__pycache__\\test_candidate_diagnostics.cpython-313-pytest-9.1.1.pyc",
+      "bytes": 60469,
+      "sha256": "8b55f4151a5ed9777c5e42be395bd6a9fe003916afcd3832094201cf93833cd8",
+      "attributes": "Archive"
+    }
+  ],
+  "previous_test_release": [
+    {
+      "path": "D:\\MG\\_TaskRuntime\\sirui\\fcdiag-szse-dev-20261103\\pytest-r02",
+      "deleted": true,
+      "files": 6,
+      "logical_bytes": 30362.0
+    },
+    {
+      "path": "D:\\MG\\_TaskRuntime\\sirui\\fcdiag-szse-dev-20261103\\pytest-r03",
+      "deleted": true,
+      "files": 6,
+      "logical_bytes": 30362.0
+    },
+    {
+      "path": "D:\\MG\\_TaskRuntime\\sirui\\fcdiag-szse-dev-20261103\\pytest-r05",
+      "deleted": true,
+      "files": 6,
+      "logical_bytes": 30362.0
+    },
+    {
+      "path": "D:\\MG\\_TaskRuntime\\sirui\\fcdiag-szse-dev-20261103\\pytest-r06",
+      "deleted": true,
+      "files": 6,
+      "logical_bytes": 30362.0
+    },
+    {
+      "path": "D:\\MG\\_TaskRuntime\\sirui\\fcdiag-szse-dev-20261103\\pytest-r07",
+      "deleted": true,
+      "files": 3,
+      "logical_bytes": 593.0
+    }
+  ],
+  "references": "No active task Python process",
+  "retained_source": "Pushed repository report/evidence and exact derived-series reconstruction; original run metadata retained in wangly audit root",
+  "shared_cache_policy": "Shared pytest caches and unrelated bytecode remain outside this exclusive cleanup scope",
+  "archive_added_bytes": 0
+}
