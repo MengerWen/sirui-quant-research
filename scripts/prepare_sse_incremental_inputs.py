@@ -188,7 +188,7 @@ def prepare(args):
             universes.append(universe)
             readiness.append(l2_readiness(day,frames['daily_bar'],probe_codes=('600000','600519'),
                 closing_trade_window_seconds=60))
-            phase, metrics = load_sse_phase_codes(day,codes)
+            phase, metrics = load_sse_phase_codes(day,codes,current_snapshot_fallback=True)
             phase = canonical_phase(phase)
             summary = projection_summary(phase,codes)
             ref = files.parquet(Path('phases')/day/'phases.parquet',phase)

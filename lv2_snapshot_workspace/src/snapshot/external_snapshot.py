@@ -3,6 +3,7 @@ from __future__ import annotations
 
 from contextlib import contextmanager
 from dataclasses import asdict
+import json
 import re
 import threading
 from unittest.mock import patch
@@ -43,17 +44,13 @@ def external_gateway(day, columns, *, history, date_column, physical):
         yield
 
 
-def load_sse_phase_codes(day, codes):
-    """单日、股票区间分页读取 [09:30,09:35)，不在 SQL 中过滤阶段码。"""
-    from .io import DataTimeInterval, StreamMetrics, load_table_code_range, validate_date, validate_codes
+def _load_phase_projection(day, codes, columns, *, history):
+    from .io import DataTimeInterval, StreamMetrics, load_table_code_range
     from .query_plan import QueryPlan
-    day = validate_date(day)
-    codes = tuple(sorted(validate_codes(codes)))
-    if any(not c.startswith(('600', '601', '603', '605', '688', '689')) for c in codes):
-        raise ValueError('phase projection requires SSE A shares')
-    columns = ('code', 'mdtime', 'tradingphasecode')
     frames, pages = [], []
-    with external_gateway(day, columns, history=True, date_column='trade_date', physical={'code': 'nescsecurityid'}):
+    with external_gateway(day, columns, history=history,
+            date_column='trade_date' if history else 'date',
+            physical={'code': 'nescsecurityid'} if history else {}):
         plan = QueryPlan.for_research(day, codes, tables=('snapshot',), columns_by_table={'snapshot': columns},
             data_time_intervals_by_table={'snapshot': (DataTimeInterval(day+' 09:30:00', day+' 09:35:00'),)})
         for block in plan.code_range_blocks():
@@ -72,8 +69,61 @@ def load_sse_phase_codes(day, codes):
                 if metrics.read_rows:
                     limits.append(int(800000*len(selected)/metrics.read_rows))
                 width = max(1, min(limits))
-    result = pd.concat(frames, ignore_index=True) if frames else pd.DataFrame(columns=columns)
+    return (pd.concat(frames, ignore_index=True) if frames else pd.DataFrame(columns=columns)), pages
+
+
+def project_current_sse_phases(frame, day):
+    """投影已登记来源的真实阶段；3表示连续交易，0是本地非连续排除哨兵。"""
+    rows=[]
+    for row in frame.itertuples(index=False):
+        stamp=pd.Timestamp(row.source_event_time)
+        if pd.isna(stamp) or stamp.strftime('%Y-%m-%d')!=day or stamp.microsecond:
+            raise ValueError('当前沪市阶段源的日期或秒时间身份不一致')
+        decoded=json.loads(row.decoded_json)
+        if (row.mapping_status=='SSE_HEAD_V2_FULL_STOCK'
+                and row.schema_version=='disk-snapshot-import/v1'
+                and row.source_time_basis=='DISK_SSE_BUSINESS_DATETIME_SECONDS'):
+            if decoded.get('sending_time')!=stamp.strftime('%Y%m%d%H%M%S'):
+                raise ValueError('磁盘沪市阶段源的业务时间与发送时间不一致')
+            phase=decoded.get('trading_phase')
+        elif (row.mapping_status=='SSE72_EMPIRICAL_V1' and row.schema_version=='native-snapshot-v1'
+                and row.source_time_basis=='SSE_VENDOR_RECEIVE_DATE_PLUS_HHMMSS'):
+            raw=decoded.get('RAW',{})
+            if (decoded.get('mapping')!=row.mapping_status or decoded.get('classification')!='stock'
+                    or raw.get('securityID')!=row.code or raw.get('exchangeID')!='1'
+                    or str(raw.get('timeStamp'))!=str(int(stamp.strftime('%H%M%S')))):
+                raise ValueError('原生沪市阶段源的股票或业务时间身份不一致')
+            phase=raw.get('phase')
+        else:
+            raise ValueError('当前沪市阶段源的布局或时间来源未登记')
+        if (not isinstance(phase,str) or not 1<=len(phase)<=8 or phase[0] not in 'SCTBEPMNDU'
+                or any(c not in '01 ' for c in phase[1:4]) or phase[4:].strip()):
+            raise ValueError('当前沪市阶段源缺少明确的交易阶段')
+        clock=(stamp.hour*10000+stamp.minute*100+stamp.second)*1000
+        rows.append((row.code,clock,3 if phase[0]=='T' else 0))
+    return pd.DataFrame(rows,columns=('code','mdtime','tradingphasecode'))
+
+
+def load_sse_phase_codes(day, codes, *, current_snapshot_fallback=False):
+    """单日、股票区间分页读取 [09:30,09:35)，不在 SQL 中过滤阶段码。"""
+    from .io import validate_date, validate_codes
+    day = validate_date(day)
+    codes = tuple(sorted(validate_codes(codes)))
+    if any(not c.startswith(('600', '601', '603', '605', '688', '689')) for c in codes):
+        raise ValueError('phase projection requires SSE A shares')
+    result,pages=_load_phase_projection(day,codes,('code','mdtime','tradingphasecode'),history=True)
+    source='l2.official_snapshot_history_raw'
+    extra={}
+    if result.empty and current_snapshot_fallback:
+        columns=('code','source_event_time','source_time_basis','mapping_status','schema_version','decoded_json')
+        current,current_pages=_load_phase_projection(day,codes,columns,history=False)
+        result=project_current_sse_phases(current,day)
+        source='l2.snapshot'
+        extra=dict(phase_projection_policy='sse-phase-first-character-v1',
+            phase_classes=dict(continuous=3,noncontinuous_exclusion_sentinel=0),
+            layouts=sorted(current.mapping_status.unique()),history_probe_pages=pages)
+        pages=current_pages
     result = result.rename(columns={'code': 'nescsecurityid'})
     result['nescsecurityid'] = result.nescsecurityid.astype('string')+'.SH'
-    return result, dict(source='l2.official_snapshot_history_raw', date=day, interval=['09:30:00', '09:35:00'],
-        pages=pages, rows=len(result), codes=len(codes))
+    return result, dict(source=source, date=day, interval=['09:30:00', '09:35:00'],
+        pages=pages, rows=len(result), codes=len(codes),**extra)

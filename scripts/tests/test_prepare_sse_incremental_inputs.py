@@ -65,7 +65,7 @@ def test_input_preparation_signs_monthly_sources_and_reuses_completed_bytes(tmp_
     monkeypatch.setattr(artifact_io,'publish_file',publish)
     monkeypatch.setattr(entry,'fetch_l1_day',fetch)
     monkeypatch.setattr(entry,'l2_readiness',lambda day,bars,**kwargs:dict(date=day))
-    monkeypatch.setattr(entry,'load_sse_phase_codes',lambda day,codes:(pd.DataFrame(dict(
+    monkeypatch.setattr(entry,'load_sse_phase_codes',lambda day,codes,**kwargs:(pd.DataFrame(dict(
         code=codes,mdtime=[93000000]*len(codes),tradingphasecode=[3]*len(codes))),{}))
     monkeypatch.setattr(entry,'validate_sse_runtime',lambda _:dict(bundle=runtime['structural_calibration']))
     checked=entry.validate_inputs
