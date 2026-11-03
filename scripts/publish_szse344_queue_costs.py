@@ -8,6 +8,7 @@ import os
 from pathlib import Path
 import shutil
 import subprocess
+import sys
 
 import _bootstrap
 from algobench.artifact_io import ObjectPublication
@@ -74,6 +75,8 @@ def main():
     if (complete['comparisons']!=15 or not complete['model_text_bitwise_equal'] or
             not complete['predictions_bitwise_equal'] or complete['selected_units']!=verification['selected_units']):
         raise ContractError('U7缺少完整终态逐位一致凭证')
+    subprocess.run([sys.executable,str(Path(__file__).with_name('analyze_szse344_queue_idle.py')),
+        '--root',str(root/'retest'),'--output',str(root/'retest/idle.json')],check=True)
     original=Path(__file__).resolve().parents[1]/'reports/2026-11/2026-11-03-model-szse344-b5b-evidence/measurement.json'
     before=json.loads(original.read_text())
     if any(before[key]!=measured[key] for key in ('input_hash','contract_hash','subset_sha256')):
