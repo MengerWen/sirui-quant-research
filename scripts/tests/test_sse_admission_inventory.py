@@ -97,6 +97,10 @@ def test_plain_input_projection_keeps_computations_and_requires_identity_recover
     assert plain_input_tree(ast.parse(source))!=plain_input_tree(ast.parse(wrapped.replace('score(','other_score(')))
     with pytest.raises(ValueError,match='恒等合同'):
         plain_input_tree(ast.parse("def recovered_inputs(items,preflight):\n recovery=preflight.get('trade_side_recovery')\n if recovery is None:return altered(items)\n"))
+    valid="def recovered_inputs(items,preflight):\n recovery=preflight.get('trade_side_recovery')\n if recovery is None:return items\n from algobench.sse_trade_side_recovery import recover_stock\n return (recover_stock(item,recovery['policy']) for item in items)\n"
+    plain_input_tree(ast.parse(valid))
+    with pytest.raises(ValueError,match='恒等合同'):
+        plain_input_tree(ast.parse(valid.replace("recovery['policy']","other_policy")))
 
 
 def test_changed_stock_bytes_are_rejected_before_cached_results_or_compute(monkeypatch):

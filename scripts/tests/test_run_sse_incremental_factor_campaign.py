@@ -152,3 +152,15 @@ def test_resumed_windows_preserve_completed_days_and_prepare_tails_before_ordina
         ('stock','688001'),('produce',value.days[2:4])]
     assert events.count(('stock','688001'))==1
     assert all(not set(days)&set(value.days[:2]) for kind,days in events if kind=='produce')
+
+
+def test_each_recovery_attempt_keeps_existing_inventory_references_immutable(tmp_path):
+    value=fake_campaign(tmp_path);commands=[];value.prepare_normal=lambda label:None
+    value.guarded=lambda label,command:commands.append(command)
+    value.load_inventory=lambda days:None
+    value.window_inventory(value.days[:2],'w000')
+    first=commands[-1][commands[-1].index('--publish')+1]
+    value.args.attempt='resumed'
+    value.window_inventory(value.days[:2],'w000')
+    second=commands[-1][commands[-1].index('--publish')+1]
+    assert first!=second

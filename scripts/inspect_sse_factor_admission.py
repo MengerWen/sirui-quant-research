@@ -240,9 +240,8 @@ def plain_input_tree(tree):
     import ast
     for node in tree.body:
         if isinstance(node,ast.FunctionDef) and node.name=='recovered_inputs':
-            expected=ast.parse("def recovered_inputs(items,preflight):\n recovery=preflight.get('trade_side_recovery')\n if recovery is None:return items\n").body[0]
-            if ast.dump(ast.Module(body=node.body[:2],type_ignores=[]),include_attributes=False)!=ast.dump(
-                    ast.Module(body=expected.body,type_ignores=[]),include_attributes=False):
+            expected=ast.parse("def recovered_inputs(items,preflight):\n recovery=preflight.get('trade_side_recovery')\n if recovery is None:return items\n from algobench.sse_trade_side_recovery import recover_stock\n return (recover_stock(item,recovery['policy']) for item in items)\n").body[0]
+            if ast.dump(node,include_attributes=False)!=ast.dump(expected,include_attributes=False):
                 raise ValueError('未启用方向恢复时的输入恒等合同改变')
     class Plain(ast.NodeTransformer):
         def visit_Call(self,node):

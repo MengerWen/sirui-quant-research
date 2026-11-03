@@ -195,8 +195,9 @@ class Campaign(StockPreparation):
         common=self.normal();common[common.index('--date-file')+1]=str(part)
         common[common.index('--attempt')+1]=args.attempt+'-'+label
         self.guarded(label+'-describe',[sys.executable,'scripts/inspect_sse_factor_admission.py','inspect',*common])
-        self.inventory_path=args.output/'admission-inventories'/(label+'.json')
-        local=args.control/'admission-inventories'/(label+'.json')
+        name=args.attempt+'-'+label+'.json'
+        self.inventory_path=args.output/'admission-inventories'/name
+        local=args.control/'admission-inventories'/name
         self.guarded(label+'-inventory',[sys.executable,'scripts/build_sse_admission_inventory.py',
             '--expected-revision',args.expected_revision,'--preflight',str(args.control/'A/preflight.json'),
             '--bank-output',str(args.output/'A'),'--parent-tail-inventory',str(args.parent_tail_inventory),
