@@ -76,3 +76,11 @@
 ## 报价规则覆盖
 
 复用`formal_price_units.resolve_quote_tick_metadata/load_quote_tick_rules`的日期选择和单位换算，仅补齐沪市2026年7月6日起生效的规则目录。官方上证发〔2026〕41号附件第3.3.11条仍规定A股最小报价单位0.01元；与原10000价格尺度对应100原始单位。附件65302字节，SHA256为`fc922c433438b2636cb631eab25cca405209712acbb6aaded768c45456ff8888`。旧规则截至7月5日，内容不变。针对主板、科创板、有效日期边界和11月2日运行13项价格单位测试，通过；无需读取L2或重算历史601日来验证目录覆盖。
+
+## 阶段时间修正与断点复用
+
+`external_snapshot.event_time_sql`承接现有`run_factor_candidates_gap.event_time_gateway`的批次分支SQL；原调用仍走相同构建器。阶段投影直接复用`factor_candidates_gap.normalized_snapshots`，恢复业务钟后沿用既有payload身份核对。原始映射来自`fc-batch1a-20261102-r02/coverage/clock-map.json`，原始SHA为`c3a6769982316c6ea8b5326acf013beb2080de96712174a875afa6f5fe4258c7`；本轮仅提取5个沪市日期及对应已核实批次，不重做全期时间普查。未知批次继续拒绝。
+
+`prepare_sse_incremental_inputs.resolve_pending_phases`复用原月度universe、L1和就绪结果，仅取5日阶段；新增阶段、映射及断点均保留SHA。83日完成凭证另存`INPUTS_COMPLETE-resolved.json`，原78日凭证、原月度源和已准备好的78日阶段均不覆盖。新股分组从相同冻结runtime重新派生，以保持首次出现日期正确。37项针对性测试通过，覆盖移时后的逐行阶段等价、混合正常/偏移批次窗口、未知批次拒绝和补齐过程不重新取L1。
+
+新增期正式结果使用同一任务根下`generation2`运行代次；旧代次3个工作量描述符的执行版本与新规则目录不一致，不冒充可跨版本复用。其输入、时钟和描述符保留为恢复证据，不视为因子产出；新代次固定容量基数保守追加旧代次实际保留字节。新代次绑定83日独立输入凭证后，一次性完成工作量分层、必要新股/重型准入及正式计算，不追加原601日回归。

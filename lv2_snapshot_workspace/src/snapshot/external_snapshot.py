@@ -13,8 +13,30 @@ import pandas as pd
 _PROJECTION_LOCK = threading.RLock()
 
 
+def event_time_sql(spec, rules):
+    """按已核实的时间来源与入库批次选择原生时钟窗口。"""
+    from algobench.factor_candidates_gap import TIME_BASES
+    if spec.table!='snapshot' or spec.code_range is None or not rules:
+        raise ValueError('single-day snapshot range and verified clocks required')
+    lo,hi=spec.code_range;branches=[];known=[]
+    for key,hours in rules.items():
+        basis,run_id=key.split('|',1)
+        if basis not in TIME_BASES or not re.fullmatch(r'[A-Za-z0-9_-]+',run_id) or hours not in (0,8):
+            raise ValueError('unverified native clock mapping')
+        identity=f"(source_time_basis = '{basis}' AND run_id = '{run_id}')";known.append(identity)
+        ranges=[]
+        for interval in spec.data_time_intervals:
+            start=str(pd.Timestamp(interval.start_inclusive)+pd.Timedelta(hours=hours))
+            end=str(pd.Timestamp(interval.end_exclusive)+pd.Timedelta(hours=hours))
+            ranges.append(f"(source_event_time >= '{start}' AND source_event_time < '{end}')")
+        branches.append(f"({identity} AND ({' OR '.join(ranges)}))")
+    branches.append(f"(source_time_basis IS NULL OR run_id IS NULL OR NOT ({' OR '.join(known)}))")
+    return (f"SELECT {','.join(spec.columns)} FROM l2.snapshot WHERE date = '{spec.date}' "
+        f"AND code >= '{lo}' AND code <= '{hi}' AND ({' OR '.join(branches)})")
+
+
 @contextmanager
-def external_gateway(day, columns, *, history, date_column, physical):
+def external_gateway(day, columns, *, history, date_column, physical, clock_rules=None):
     from . import io as gateway, page_processing
     original_group = page_processing.group_code_page
     original_builder = gateway.build_select_sql
@@ -36,6 +58,7 @@ def external_gateway(day, columns, *, history, date_column, physical):
             return (f'SELECT {projection} FROM l2.official_snapshot_history_raw '
                 f"WHERE `{date_column}` = '{day}' AND nescsecurityid >= '{lo}.SH' "
                 f"AND nescsecurityid <= '{hi}.SH' AND mdtime >= {clock(start)} AND mdtime < {clock(end)}")
+        if clock_rules is not None:return event_time_sql(spec,clock_rules)
         return re.sub(r'\bdata_time\b', 'source_event_time', original_builder(spec))
     with _PROJECTION_LOCK, patch.dict(gateway.TABLE_COLUMNS, {'snapshot': tuple(columns)}), \
             patch.object(gateway, '_STRING_COLUMNS', gateway._STRING_COLUMNS | set(columns)), \
@@ -44,13 +67,13 @@ def external_gateway(day, columns, *, history, date_column, physical):
         yield
 
 
-def _load_phase_projection(day, codes, columns, *, history):
+def _load_phase_projection(day, codes, columns, *, history, clock_rules=None):
     from .io import DataTimeInterval, StreamMetrics, load_table_code_range
     from .query_plan import QueryPlan
     frames, pages = [], []
     with external_gateway(day, columns, history=history,
             date_column='trade_date' if history else 'date',
-            physical={'code': 'nescsecurityid'} if history else {}):
+            physical={'code': 'nescsecurityid'} if history else {},clock_rules=clock_rules):
         plan = QueryPlan.for_research(day, codes, tables=('snapshot',), columns_by_table={'snapshot': columns},
             data_time_intervals_by_table={'snapshot': (DataTimeInterval(day+' 09:30:00', day+' 09:35:00'),)})
         for block in plan.code_range_blocks():
@@ -72,8 +95,11 @@ def _load_phase_projection(day, codes, columns, *, history):
     return (pd.concat(frames, ignore_index=True) if frames else pd.DataFrame(columns=columns)), pages
 
 
-def project_current_sse_phases(frame, day):
+def project_current_sse_phases(frame, day, *, clock_rules=None):
     """投影已登记来源的真实阶段；3表示连续交易，0是本地非连续排除哨兵。"""
+    if clock_rules is not None and not frame.empty:
+        from algobench.factor_candidates_gap import normalized_snapshots
+        frame=normalized_snapshots(frame,clock_rules)
     rows=[]
     for row in frame.itertuples(index=False):
         stamp=pd.Timestamp(row.source_event_time)
@@ -112,7 +138,7 @@ def project_current_sse_phases(frame, day):
     return pd.DataFrame(rows,columns=('code','mdtime','tradingphasecode'))
 
 
-def load_sse_phase_codes(day, codes, *, current_snapshot_fallback=False):
+def load_sse_phase_codes(day, codes, *, current_snapshot_fallback=False, clock_rules=None):
     """单日、股票区间分页读取 [09:30,09:35)，不在 SQL 中过滤阶段码。"""
     from .io import validate_date, validate_codes
     day = validate_date(day)
@@ -124,13 +150,16 @@ def load_sse_phase_codes(day, codes, *, current_snapshot_fallback=False):
     extra={}
     if result.empty and current_snapshot_fallback:
         columns=('code','source_event_time','source_time_basis','mapping_status','schema_version','decoded_json')
-        current,current_pages=_load_phase_projection(day,codes,columns,history=False)
-        result=project_current_sse_phases(current,day)
+        options={}
+        if clock_rules is not None:columns=(*columns,'run_id');options['clock_rules']=clock_rules
+        current,current_pages=_load_phase_projection(day,codes,columns,history=False,**options)
+        result=project_current_sse_phases(current,day,**options)
         source='l2.snapshot'
         extra=dict(phase_projection_policy='sse-phase-first-character-v1',
             phase_classes=dict(continuous=3,noncontinuous_exclusion_sentinel=0),
             layouts=sorted(current.mapping_status.unique()),history_probe_pages=pages)
         pages=current_pages
+        if clock_rules is not None:extra['clock_offsets_hours']=clock_rules
     result = result.rename(columns={'code': 'nescsecurityid'})
     result['nescsecurityid'] = result.nescsecurityid.astype('string')+'.SH'
     return result, dict(source=source, date=day, interval=['09:30:00', '09:35:00'],

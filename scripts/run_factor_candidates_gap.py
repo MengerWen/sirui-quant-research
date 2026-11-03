@@ -65,22 +65,10 @@ def sources(args):
 def event_time_gateway(day,rules=None):
     """Push down separate native clock ranges without SQL timestamp conversion."""
     from snapshot import io as gateway
+    from snapshot.external_snapshot import event_time_sql
     def sql(spec):
-        if spec.table!='snapshot' or spec.date!=day or spec.code_range is None:raise ValueError('single-day snapshot range required')
-        lo,hi=spec.code_range;branches=[];known=[]
-        for key,hours in (rules or _CLOCK_DAY_RULES[day]).items():
-            basis,run_id=key.split('|',1)
-            if basis not in TIME_BASES or not re.fullmatch(r'[A-Za-z0-9_-]+',run_id) or hours not in (0,8):raise ValueError('unverified native clock mapping')
-            identity=f"(source_time_basis = '{basis}' AND run_id = '{run_id}')";known.append(identity)
-            ranges=[]
-            for interval in spec.data_time_intervals:
-                start=str(pd.Timestamp(interval.start_inclusive)+pd.Timedelta(hours=hours))
-                end=str(pd.Timestamp(interval.end_exclusive)+pd.Timedelta(hours=hours))
-                ranges.append(f"(source_event_time >= '{start}' AND source_event_time < '{end}')")
-            branches.append(f"({identity} AND ({' OR '.join(ranges)}))")
-        # Unknown mappings are returned for explicit rejection, never silently dropped.
-        branches.append(f"(source_time_basis IS NULL OR run_id IS NULL OR NOT ({' OR '.join(known)}))")
-        return f"SELECT {','.join(spec.columns)} FROM l2.snapshot WHERE date = '{day}' AND code >= '{lo}' AND code <= '{hi}' AND ({' OR '.join(branches)})"
+        if spec.date!=day:raise ValueError('single-day snapshot range required')
+        return event_time_sql(spec,rules or _CLOCK_DAY_RULES[day])
     with external_gateway(day,SNAPSHOT_SOURCE_COLUMNS,history=False,date_column='date',physical={}):
         with patch.object(gateway,'build_select_sql',sql):yield
 

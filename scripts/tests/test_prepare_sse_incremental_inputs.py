@@ -44,6 +44,8 @@ def test_input_preparation_signs_monthly_sources_and_reuses_completed_bytes(tmp_
         def parquet(self,relative,frame):
             path=self.root/relative;path.parent.mkdir(parents=True,exist_ok=True)
             frame.to_parquet(path,index=False);return self.keep(path)
+        def frame(self,ref):
+            self.keep(ref['path'],ref['sha256']);return pd.read_parquet(ref['path'])
     publisher=SimpleNamespace(read_json=lambda path,**kwargs:documents.get(str(path)))
     def publish(source,target,**kwargs):documents[str(target)]=json.loads(Path(source).read_bytes())
     def fetch(table,*,day,telemetry):
@@ -69,7 +71,7 @@ def test_input_preparation_signs_monthly_sources_and_reuses_completed_bytes(tmp_
     monkeypatch.setattr(entry,'fetch_l1_day',fetch)
     monkeypatch.setattr(entry,'l2_readiness',lambda day,bars,**kwargs:dict(date=day))
     def phase_source(day,codes,**kwargs):
-        if missing_phase and day=='2026-07-02':
+        if missing_phase and day=='2026-07-02' and not kwargs.get('clock_rules'):
             return pd.DataFrame(columns=['code','mdtime','tradingphasecode']),dict(date=day,
                 source='l2.snapshot',rows=0,pages=[dict(read_rows=0)],history_probe_pages=[dict(read_rows=0)])
         return pd.DataFrame(dict(code=codes,mdtime=[93000000]*len(codes),tradingphasecode=[3]*len(codes))),{}
@@ -104,6 +106,17 @@ def test_input_preparation_signs_monthly_sources_and_reuses_completed_bytes(tmp_
         args.defer_empty_phase_days=False
         with pytest.raises(ValueError,match='阶段源缺口'):entry.prepare(args)
         args.defer_empty_phase_days=True
+        partial_bytes=(output/'INPUTS_COMPLETE.json').read_bytes()
+        mapping=tmp_path/'clocks.json';mapping.write_text(json.dumps(dict(complete=True,
+            source_path='/verified/clock-map.json',source_sha256='c'*64,
+            days={'2026-07-02':{'SSE_VENDOR_RECEIVE_DATE_PLUS_HHMMSS|batch':8}})))
+        args.resolve_pending_phases=True;args.phase_clock_map=mapping
+        resolved=entry.prepare(args)
+        assert resolved['dates']==result['requested_dates'] and resolved['pending_dates']==[]
+        assert resolved['stock_days']==2 and resolved['requested_scope_complete']
+        assert resolved['phase_catalog']['days']['2026-07-01']==resumed['phase_catalog']['days']['2026-07-01']
+        assert len(calls)==8 and (output/'INPUTS_COMPLETE.json').read_bytes()==partial_bytes
+        assert entry.prepare(args)==resolved
     signed=Path(next(item['path'] for item in result['artifacts'] if item['path'].endswith('.parquet')))
     signed.write_text('changed')
     with pytest.raises(ValueError,match='signed input changed'):entry.prepare(args)

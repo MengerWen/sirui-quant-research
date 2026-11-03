@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import argparse
+from copy import deepcopy
 import faulthandler
 from datetime import datetime, timezone
 import hashlib
@@ -98,6 +99,95 @@ def capacity(args):
         system=system,observed_epoch=time.time())
 
 
+def frozen_binding(args):
+    seed=json.loads(args.parent_preflight.read_bytes())
+    if seed['runtime_sha256']!=production.RUNTIME_SHA:
+        raise ValueError('原预检不是沪市冻结参数')
+    raw=Path(seed['runtime_path']).read_bytes()
+    if hashlib.sha256(raw).hexdigest()!=production.RUNTIME_SHA:
+        raise ValueError('冻结参数原字节改变')
+    runtime=json.loads(raw)
+    with local_parameter_sources(seed['sources']):
+        binding=dict(validate_sse_runtime(runtime),benchmark_only=False)
+    return runtime,binding
+
+
+def resolve_pending_phases(args,retained,files):
+    """只补已保留输入中的待补阶段，发布独立完成凭证。"""
+    started=time.perf_counter()
+    completed=files.existing(Path('INPUTS_COMPLETE-resolved.json'))
+    if completed is not None:
+        validate_inputs(completed,runtime_sha256=production.RUNTIME_SHA,scope_sha256=retained['scope_sha256'])
+        if completed.get('phase_resolution_parent',{}).get('content_sha256')!=retained['content_sha256']:
+            raise ValueError('已补齐输入的父凭证改变')
+        files.keep_many(completed['artifacts'])
+        return completed
+    pending=retained.get('pending_dates',[])
+    if not pending or args.phase_clock_map is None:
+        raise ValueError('阶段补齐需要待补日期及已核实的批次时间映射')
+    clock_raw=args.phase_clock_map.read_bytes();clocks=json.loads(clock_raw)
+    if (clocks.get('complete') is not True or set(clocks.get('days',{}))!=set(pending)
+            or not clocks.get('source_path') or len(clocks.get('source_sha256',''))!=64):
+        raise ValueError('批次时间映射的覆盖或来源不一致')
+    admission=capacity(args)
+    files.keep_many(retained['artifacts'])
+    clock_ref=files.json(Path('phase-clock-map.json'),clocks)
+    runtime,binding=frozen_binding(args)
+    result=deepcopy(retained);catalog=result['phase_catalog'];resolutions=[]
+    gaps={row['date']:row for row in retained['source_gaps']}
+    for month in sorted({day[:7] for day in pending}):
+        record=result['months'][month]
+        refs=[ref for ref in record['artifacts'] if Path(ref['path']).parent.name=='universe']
+        if len(refs)!=1:raise ValueError('月断点缺少唯一股票池')
+        universe=files.frame(refs[0])
+        for day in [d for d in pending if d.startswith(month)]:
+            codes=sorted(universe.loc[universe.date.astype(str)==day,'code'].astype(str).tolist())
+            if (not codes or len(codes)!=len(set(codes))
+                    or content_hash(codes)!=gaps[day]['stock_keys_sha256']):
+                raise ValueError('待补阶段的时点股票池改变：'+day)
+            saved=files.existing(Path('resolutions')/(day+'.json'))
+            rules=clocks['days'][day]
+            if saved is None:
+                phase,metrics=load_sse_phase_codes(day,codes,current_snapshot_fallback=True,clock_rules=rules)
+                phase=canonical_phase(phase);summary=projection_summary(phase,codes)
+                ref=files.parquet(Path('phases')/day/'phases.parquet',phase)
+                entry=dict(schema_version=PHASE_SCHEMA,date=day,revision=args.expected_revision,
+                    metrics=metrics,point_in_time_codes_sha256=content_hash(codes),**ref,**summary)
+                saved=dict(date=day,phase=entry,parent_gap=gaps[day],clock_offsets_hours=rules,
+                    clock_map_sha256=hashlib.sha256(clock_raw).hexdigest())
+                files.json(Path('resolutions')/(day+'.json'),saved)
+            else:
+                if (saved['parent_gap']!=gaps[day] or saved['clock_offsets_hours']!=rules
+                        or saved['clock_map_sha256']!=hashlib.sha256(clock_raw).hexdigest()):
+                    raise ValueError('阶段补齐断点的来源改变')
+                files.keep(saved['phase']['path'],saved['phase']['sha256'])
+            catalog['days'][day]=saved['phase'];record['phases'][day]=saved['phase']
+            record['artifacts'].append({k:saved['phase'][k] for k in ('path','sha256','bytes')})
+            resolutions.append(saved)
+            print(json.dumps(dict(event='sse_phase_resolved',date=day,stocks=len(codes),
+                phase_rows=saved['phase']['rows'])),flush=True)
+        record['source_gaps']=[]
+    members={day:row['requested_codes'] for day,row in catalog['days'].items()}
+    metadata=additional_metadata(runtime,members);scoring=scoring_binding(binding,metadata)
+    for day in pending:
+        for code in members[day]:resolve_stock_structural_scales(scoring,code,date=day)
+    catalog_ref=files.json(Path('phase-catalog-resolved.json'),catalog)
+    result.update(dates=sorted(members),pending_dates=[],source_gaps=[],requested_scope_complete=True,
+        revision=args.expected_revision,phase_catalog_reference=catalog_ref,additional_stock_metadata=metadata,
+        stock_days=sum(map(len,members.values())),storage_admission=admission,
+        phase_resolution_parent=dict(path=str(args.output/'INPUTS_COMPLETE.json'),
+            content_sha256=retained['content_sha256']),phase_resolutions=resolutions,
+        phase_clock_map_reference=clock_ref,
+        phase_resolution_elapsed_seconds=time.perf_counter()-started,artifacts=list(files.artifacts.values()))
+    result.pop('content_sha256');result['content_sha256']=content_hash(result)
+    validate_inputs(result,runtime_sha256=production.RUNTIME_SHA,scope_sha256=retained['scope_sha256'])
+    files.json(Path('INPUTS_COMPLETE-resolved.json'),result)
+    production.durable_json(args.control/'complete-resolved.json',result)
+    print(json.dumps(dict(event='sse_incremental_inputs_resolved',dates=len(result['dates']),
+        stock_days=result['stock_days'],resolved_dates=pending)),flush=True)
+    return result
+
+
 def prepare(args):
     trace_seconds=int(os.environ.get('SIRUI_INPUT_TRACEBACK_SECONDS','0'))
     if trace_seconds:
@@ -142,6 +232,8 @@ def prepare(args):
         validate_inputs(retained,runtime_sha256=production.RUNTIME_SHA,scope_sha256=scope)
         if retained['identity'] != identity:
             raise ValueError('已完成增量输入范围改变')
+        if getattr(args,'resolve_pending_phases',False):
+            return resolve_pending_phases(args,retained,files)
         if retained.get('pending_dates') and not getattr(args,'defer_empty_phase_days',False):
             raise ValueError('输入保留了阶段源缺口，须显式启用延后缺失日期模式')
         files.keep_many(retained['artifacts'])
@@ -173,15 +265,7 @@ def prepare(args):
         from algobench.artifact_io import publish_file
         publish_file(local,baseline_path,object_publication=pub,prepare_parent=False)
     stage('frozen_parameters')
-    seed = json.loads(args.parent_preflight.read_bytes())
-    if seed['runtime_sha256'] != production.RUNTIME_SHA:
-        raise ValueError('原预检不是沪市冻结参数')
-    runtime_raw = Path(seed['runtime_path']).read_bytes()
-    if hashlib.sha256(runtime_raw).hexdigest() != production.RUNTIME_SHA:
-        raise ValueError('冻结参数原字节改变')
-    runtime = json.loads(runtime_raw)
-    with local_parameter_sources(seed['sources']):
-        binding = dict(validate_sse_runtime(runtime),benchmark_only=False)
+    runtime,binding=frozen_binding(args)
     catalog = dict(identity=identity,days={})
     months = {};source_gaps=[]
     started = time.perf_counter()
@@ -289,6 +373,8 @@ def main():
     p.add_argument('--end',default='2026-10-30')
     p.add_argument('--defer-empty-phase-days',action='store_true',
         help='仅延后两类阶段源均完整返回空的日期，保留原请求日历及缺口凭证')
+    p.add_argument('--resolve-pending-phases',action='store_true')
+    p.add_argument('--phase-clock-map',type=Path)
     prepare(p.parse_args())
 
 

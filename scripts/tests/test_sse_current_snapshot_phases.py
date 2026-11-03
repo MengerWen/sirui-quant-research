@@ -72,6 +72,35 @@ def test_native_phase_projection_rejects_payload_identity_mismatch(field,value):
         source.project_current_sse_phases(pd.DataFrame([row]),'2026-08-10')
 
 
+def test_shifted_batch_projects_the_same_business_phase_and_rejects_unknown_batch():
+    row=snapshot('native');row['run_id']='shifted'
+    row['source_event_time']='2026-08-10 17:30:02'
+    rules={row['source_time_basis']+'|shifted':8}
+    projected=source.project_current_sse_phases(pd.DataFrame([row]),'2026-08-10',clock_rules=rules)
+    expected=source.project_current_sse_phases(pd.DataFrame([snapshot('native')]),'2026-08-10')
+    pd.testing.assert_frame_equal(projected,expected,check_exact=True)
+    with pytest.raises(ValueError,match='unknown snapshot'):
+        source.project_current_sse_phases(pd.DataFrame([{**row,'run_id':'unknown'}]),'2026-08-10',clock_rules=rules)
+
+
+def test_phase_clock_query_preserves_batch_identity_and_business_window():
+    from snapshot import io as gateway
+    from snapshot.query_plan import QueryPlan
+    rules={'SSE_VENDOR_RECEIVE_DATE_PLUS_HHMMSS|shifted':8,
+        'SSE_VENDOR_RECEIVE_DATE_PLUS_HHMMSS|normal':0}
+    columns=('code','source_event_time','run_id','source_time_basis','decoded_json')
+    with source.external_gateway('2026-10-22',columns,history=False,date_column='date',physical={},clock_rules=rules):
+        plan=QueryPlan.for_research('2026-10-22',['600000'],tables=('snapshot',),
+            columns_by_table={'snapshot':columns},data_time_intervals_by_table={'snapshot':(
+                gateway.DataTimeInterval('2026-10-22 09:30:00','2026-10-22 09:35:00'),)})
+        sql=gateway.build_select_sql(plan.code_range_spec('snapshot',plan.codes))
+    assert "run_id = 'shifted'" in sql and "run_id = 'normal'" in sql
+    assert "source_event_time >= '2026-10-22 17:30:00'" in sql
+    assert "source_event_time < '2026-10-22 17:35:00'" in sql
+    assert "source_event_time >= '2026-10-22 09:30:00'" in sql
+    assert "date = '2026-10-22'" in sql and 'source_time_basis IS NULL' in sql
+
+
 def test_xtp_phase_preserves_business_milliseconds():
     row=snapshot('xtp');row['source_event_time']='2026-08-10 09:30:02.123'
     decoded=json.loads(row['decoded_json']);decoded['sdk']['data_time']=20260810093002123
