@@ -1,0 +1,173 @@
+{
+  "schema": "factor-candidates-round11-checks-v1",
+  "review_commit": "32bd1067532ecd83871d9c8a9803d4a9ac216c20",
+  "B": {
+    "status": "pending_server_window"
+  },
+  "C": {
+    "rule_commit": "632ab808d3c7af6293ccf9a7a0b134be8a34461a",
+    "rule_worktree_clean_before": true,
+    "local_prepared": {
+      "task": "factor-candidates-round11",
+      "root": "D:\\MG\\_TaskRuntime\\sirui\\factor-candidates-round11-20261103-01a19d0e",
+      "budget_bytes": 67108864,
+      "budget_files": 3000,
+      "review_date": "2026-11-04",
+      "consumers": "official listing rules originals and compact round11 test/server/cleanup evidence",
+      "old_root": "D:\\MG\\_TaskRuntime\\sirui\\factor-candidates-round10-20261103-01a19d0e",
+      "files": [
+        {
+          "path": "D:\\MG\\_TaskRuntime\\sirui\\factor-candidates-round10-20261103-01a19d0e\\600182-2025-11-29.pdf",
+          "bytes": 89702,
+          "sha256": "d0f48879cf4b300fb04bb1884f134e550c90ff915175447afe8d9732902c1754",
+          "retain": true
+        },
+        {
+          "path": "D:\\MG\\_TaskRuntime\\sirui\\factor-candidates-round10-20261103-01a19d0e\\checks-tests.log",
+          "bytes": 769,
+          "sha256": "bceef2943b92e7ea86ea0f454d6598014684d5233253351f2a682dcf1f2f36d6",
+          "retain": false
+        },
+        {
+          "path": "D:\\MG\\_TaskRuntime\\sirui\\factor-candidates-round10-20261103-01a19d0e\\checks-tests.log.json",
+          "bytes": 777,
+          "sha256": "804c40a2bbe3dc2225ad36b616863f7a2af420f37f10938eda7b09417b15c7a7",
+          "retain": false
+        },
+        {
+          "path": "D:\\MG\\_TaskRuntime\\sirui\\factor-candidates-round10-20261103-01a19d0e\\cleanup-retained-final.json",
+          "bytes": 7416,
+          "sha256": "1bc50183e2a2077913c58a2caee0f76016816ecca5c805fe62c24e5508f73c56",
+          "retain": false
+        },
+        {
+          "path": "D:\\MG\\_TaskRuntime\\sirui\\factor-candidates-round10-20261103-01a19d0e\\cleanup-server-receipt.json",
+          "bytes": 8916,
+          "sha256": "f39baef3b9489b244920478481fd96661b14bbd1467f409391a676e72b41a396",
+          "retain": false
+        },
+        {
+          "path": "D:\\MG\\_TaskRuntime\\sirui\\factor-candidates-round10-20261103-01a19d0e\\local-retention.json",
+          "bytes": 2545,
+          "sha256": "c92edcf8e3063f3f122980bafc2d723fd4690fbd85aaba063cede5327415e178",
+          "retain": false
+        },
+        {
+          "path": "D:\\MG\\_TaskRuntime\\sirui\\factor-candidates-round10-20261103-01a19d0e\\official-sources.json",
+          "bytes": 1030,
+          "sha256": "9af1b842b0d2bd9bd99f5bfacdb7e147337488d43253ddc407a3d45d9409ed81",
+          "retain": true
+        },
+        {
+          "path": "D:\\MG\\_TaskRuntime\\sirui\\factor-candidates-round10-20261103-01a19d0e\\reopen-before.json",
+          "bytes": 2634,
+          "sha256": "bcc55a82090297ce2f7f1f0627f94d37b9ee6b011591e19cc58e9c57ffed425e",
+          "retain": false
+        },
+        {
+          "path": "D:\\MG\\_TaskRuntime\\sirui\\factor-candidates-round10-20261103-01a19d0e\\reopen-server-receipt.json",
+          "bytes": 605490,
+          "sha256": "72a092e0f53f2ef0c56b69970b11d77f078daa08c72d0c80cc3142715780b179",
+          "retain": false
+        },
+        {
+          "path": "D:\\MG\\_TaskRuntime\\sirui\\factor-candidates-round10-20261103-01a19d0e\\reopen-tests-r02.log",
+          "bytes": 2928,
+          "sha256": "7764d02d170d4e222a70594353681423af3ede2ee76a5fc699bbb2a2731a5964",
+          "retain": false
+        },
+        {
+          "path": "D:\\MG\\_TaskRuntime\\sirui\\factor-candidates-round10-20261103-01a19d0e\\reopen-tests-r02.log.json",
+          "bytes": 835,
+          "sha256": "e6307a644036736a8e7a092ce306345af3bf6d3130c6d3bbf0ba16e6641439df",
+          "retain": false
+        },
+        {
+          "path": "D:\\MG\\_TaskRuntime\\sirui\\factor-candidates-round10-20261103-01a19d0e\\reopen-tests.log",
+          "bytes": 2928,
+          "sha256": "f915b25da92095cbdd591c623c4bb24c7f347e73ec0bdab228d3ea0527333f23",
+          "retain": false
+        },
+        {
+          "path": "D:\\MG\\_TaskRuntime\\sirui\\factor-candidates-round10-20261103-01a19d0e\\reopen-tests.log.json",
+          "bytes": 832,
+          "sha256": "981e7a8899ed879e826e1b62a8b4a3450d7a579e45e4c43d67057f1076bd3263",
+          "retain": false
+        },
+        {
+          "path": "D:\\MG\\_TaskRuntime\\sirui\\factor-candidates-round10-20261103-01a19d0e\\scan-server-receipt.json",
+          "bytes": 145777,
+          "sha256": "1365d42417e5a85ef54c8248f6b0cb202e57da0802f1f0b566650cfc1d9f18d9",
+          "retain": false
+        },
+        {
+          "path": "D:\\MG\\_TaskRuntime\\sirui\\factor-candidates-round10-20261103-01a19d0e\\server-final-state.json",
+          "bytes": 1911,
+          "sha256": "133f21a34c24e01c4b2935319a9ba6d401e6d9a5f7cc4ff44aa95bdc8f44b7e2",
+          "retain": false
+        },
+        {
+          "path": "D:\\MG\\_TaskRuntime\\sirui\\factor-candidates-round10-20261103-01a19d0e\\sse-2014-3.html",
+          "bytes": 30575,
+          "sha256": "6cdd31c2a7072101967611727c8ec98230777359c38c7a17ac6ef1d3a38f2088",
+          "retain": true
+        },
+        {
+          "path": "D:\\MG\\_TaskRuntime\\sirui\\factor-candidates-round10-20261103-01a19d0e\\sse-2026-41.html",
+          "bytes": 33580,
+          "sha256": "197acbfbc0781bb37e8a95c5c20e91bb6b79b2c3fa11adb197f6f02f53b39471",
+          "retain": true
+        }
+      ],
+      "old_delete_bytes": 783758,
+      "empty_directories": [
+        "D:\\MG\\_TaskRuntime\\sirui\\factor-candidates-round10-20261103-01a19d0e\\pytest-checks",
+        "D:\\MG\\_TaskRuntime\\sirui\\factor-candidates-round10-20261103-01a19d0e\\pytest-reopen",
+        "D:\\MG\\_TaskRuntime\\sirui\\factor-candidates-round10-20261103-01a19d0e\\pytest-reopen-r02",
+        "D:\\MG\\_TaskRuntime\\sirui\\factor-candidates-round10-20261103-01a19d0e\\pytest-checks\\test_busy_account_stops_prefli0",
+        "D:\\MG\\_TaskRuntime\\sirui\\factor-candidates-round10-20261103-01a19d0e\\pytest-reopen\\test_busy_account_stops_prefli0",
+        "D:\\MG\\_TaskRuntime\\sirui\\factor-candidates-round10-20261103-01a19d0e\\pytest-reopen-r02\\test_busy_account_stops_prefli0"
+      ],
+      "source": "round10 review completed; canonical reports in Git and signed original guards in S3; no new archive required"
+    },
+    "local_complete": {
+      "deleted_files": 13,
+      "deleted_logical_bytes": 783758,
+      "deleted_empty_directories": 6,
+      "retained_files": [
+        {
+          "path": "D:\\MG\\_TaskRuntime\\sirui\\factor-candidates-round10-20261103-01a19d0e\\600182-2025-11-29.pdf",
+          "bytes": 89702,
+          "sha256": "d0f48879cf4b300fb04bb1884f134e550c90ff915175447afe8d9732902c1754",
+          "retain": true
+        },
+        {
+          "path": "D:\\MG\\_TaskRuntime\\sirui\\factor-candidates-round10-20261103-01a19d0e\\official-sources.json",
+          "bytes": 1030,
+          "sha256": "9af1b842b0d2bd9bd99f5bfacdb7e147337488d43253ddc407a3d45d9409ed81",
+          "retain": true
+        },
+        {
+          "path": "D:\\MG\\_TaskRuntime\\sirui\\factor-candidates-round10-20261103-01a19d0e\\sse-2014-3.html",
+          "bytes": 30575,
+          "sha256": "6cdd31c2a7072101967611727c8ec98230777359c38c7a17ac6ef1d3a38f2088",
+          "retain": true
+        },
+        {
+          "path": "D:\\MG\\_TaskRuntime\\sirui\\factor-candidates-round10-20261103-01a19d0e\\sse-2026-41.html",
+          "bytes": 33580,
+          "sha256": "197acbfbc0781bb37e8a95c5c20e91bb6b79b2c3fa11adb197f6f02f53b39471",
+          "retain": true
+        }
+      ],
+      "retained_bytes": 154887,
+      "archive_new_bytes": 0,
+      "force": false,
+      "source_rule": "PLAN C.5 nonrecursive native directory deletion and C.6 expired audit material; canonical evidence in Git/S3"
+    },
+    "server_status": "pending_B5_window_release"
+  },
+  "D1": {
+    "status": "pending_server_window"
+  }
+}
