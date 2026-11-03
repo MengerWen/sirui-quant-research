@@ -38,6 +38,13 @@ def run_cohort_queue(contract, jobs, *, workers=16, cohort_window=16,
             started = time.monotonic()
             paths = []
             counters = []
+            initializing = False
+
+            def release_initialization():
+                nonlocal initializing
+                if initializing:
+                    initializing = False
+                    initialization.release()
 
             class ScheduledPath:
                 def __init__(self, *args, **kwargs):
@@ -55,10 +62,11 @@ def run_cohort_queue(contract, jobs, *, workers=16, cohort_window=16,
                         check_budget()
 
                     # DatasetCache 的绑定、字段重绑和 LRU 发布为同一个临界区。
-                    with initialization:
-                        check_budget()
-                        self.native = models.submit(path_factory, *args, observer=observe, **kwargs).result()
+                    check_budget()
+                    self.native = models.submit(path_factory, *args, observer=observe, **kwargs).result()
                     paths.append(self)
+                    if len(paths) == len(job['folds'])*len(job['unit']['candidates']):
+                        release_initialization()
 
                 def advance(self, iteration):
                     check_budget()
@@ -72,6 +80,9 @@ def run_cohort_queue(contract, jobs, *, workers=16, cohort_window=16,
             result = None
             try:
                 check_budget()
+                initialization.acquire()
+                initializing = True
+                check_budget()
                 full, states = run_cohort(contract, job['unit'], job['folds'], job['block_for'],
                     manifest_hash=job['manifest_hash'], threads=1,
                     workers=min(workers, len(job['folds'])*len(job['unit']['candidates'])),
@@ -80,16 +91,19 @@ def run_cohort_queue(contract, jobs, *, workers=16, cohort_window=16,
                     ('unit_id', 'stopped_iteration', 'stop_reason')}
                 result = dict(result, status=full['status'] if retain_metrics else 'completed', censored=False)
             except CohortBudgetExpired:
+                release_initialization()
                 result = dict(unit_id=job['unit']['unit_id'], status='wall_limit', censored=True,
                     stopped_iteration=None, stop_reason='total_wall_limit')
                 states = None
             except BaseException:
+                release_initialization()
                 cancelled.set()
                 for path in paths:
                     if hasattr(path.native, 'close'):
                         path.native.close()
                 raise
             try:
+                release_initialization()
                 if result is not None:
                     result.update(id=job['id'], wall_seconds=time.monotonic()-started,
                         started_monotonic=started, finished_monotonic=time.monotonic(),

@@ -187,7 +187,7 @@ def measure(revision):
                 monitor.completed+=1
             design.inputs.emit('b5b_unit',id=job['id'],status=result['status'],iteration=result['stopped_iteration'])
         try:
-            results=run_cohort_queue(contract,jobs,workers=16,cohort_window=16,dataset_cache=cache,
+            results=run_cohort_queue(contract,jobs,workers=16,cohort_window=8,dataset_cache=cache,
                 deadline=started+LIMIT-30,retain_metrics=False,on_complete=complete,observer=observed)
             resources=monitor.finish()
             if time.monotonic()-started>LIMIT:raise ContractError('B5b超出两小时总墙钟')
@@ -197,7 +197,7 @@ def measure(revision):
                 contract_hash=contract.contract_hash(),subset_sha256=admission['subset_sha256'],
                 measurements=results,resources=resources,model_rounds=rounds,
                 model_rounds_per_second=rounds/resources['wall_seconds'],cache=cache.summary(),
-                elapsed_seconds=time.monotonic()-started,model_artifacts_created=0,
+                elapsed_seconds=time.monotonic()-started,model_artifacts_created=0,execution_cohort_window=8,
                 utc=datetime.now(timezone.utc).isoformat()))
         finally:
             monitor.stop.set();monitor.thread.join(10);cache.close()
