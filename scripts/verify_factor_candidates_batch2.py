@@ -13,6 +13,7 @@ import numpy as np
 import pandas as pd
 import factor_candidates_batch2 as functions
 import run_factor_candidates_batch1a as base
+from verify_factor_candidates_batch1c import equal
 from algobench.anchors.rqdata_fetch import _sha256_file
 
 _CORR_STOCK = None
@@ -34,10 +35,6 @@ def clean(value):
     if isinstance(value, (float, np.floating)):
         return float(value) if finite(value) else None
     return value
-
-
-def equal(a, b):
-    return bool(np.isclose(a, b, rtol=1e-6, atol=1e-8, equal_nan=True))
 
 
 def scalar_z(current, history, minimum=40):
