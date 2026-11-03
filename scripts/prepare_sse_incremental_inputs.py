@@ -186,7 +186,8 @@ def prepare(args):
             if codes != sorted(set(codes)):
                 raise ValueError('沪市PIT股票键重复或行序不一致')
             universes.append(universe)
-            readiness.append(l2_readiness(day,frames['daily_bar'],probe_codes=('600000','600519')))
+            readiness.append(l2_readiness(day,frames['daily_bar'],probe_codes=('600000','600519'),
+                closing_trade_window_seconds=60))
             phase, metrics = load_sse_phase_codes(day,codes)
             phase = canonical_phase(phase)
             summary = projection_summary(phase,codes)

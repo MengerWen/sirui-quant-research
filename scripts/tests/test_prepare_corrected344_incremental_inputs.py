@@ -302,3 +302,35 @@ def test_quote_input_reuses_target_bars_and_passes_the_real_hash_bound_reader(tm
     first.write_bytes(first.read_bytes() + b'changed')
     with pytest.raises(ValueError, match='signed input changed'):
         m.build_quotes(files, universe, dates, target, history_dates, publisher, 'input-identity')
+
+
+@pytest.mark.parametrize('offset,window,accepted',[
+    (1.68,60,True),(1.68,1,False),(-0.001,60,False),(0.999,1,True),(60,60,False),
+])
+def test_readiness_uses_exchange_closing_window(monkeypatch,offset,window,accepted):
+    from types import SimpleNamespace
+    import pandas as pd
+    from snapshot import query_plan
+    day='2026-07-01'
+    plans=[]
+    def plan(*args,**kwargs):
+        plans.append(kwargs)
+        return object()
+    monkeypatch.setattr(query_plan.QueryPlan,'for_research',plan)
+    def stocks(*args,**kwargs):
+        for code in ('600000','600519'):
+            frame=pd.DataFrame(dict(data_time=[day+' 09:30:00',
+                str(pd.Timestamp(day+' 15:00:00')+pd.Timedelta(seconds=offset))]))
+            yield SimpleNamespace(code=code,order=frame,trade=frame,cancel=frame)
+    monkeypatch.setattr(query_plan,'iter_raw_day_by_code',stocks)
+    bars=pd.DataFrame(dict(order_book_id=['600000.XSHG','600519.XSHG'],volume=['1','1']))
+    if accepted:
+        value=m.l2_readiness(day,bars,probe_codes=('600000','600519'),
+            closing_trade_window_seconds=window)
+        assert len(value['stocks'])==2
+        assert value['closing_trade_window']['end']==str(pd.Timestamp(day+' 15:00:00')+pd.Timedelta(seconds=window))
+    else:
+        with pytest.raises(ValueError,match='closing trade watermark'):
+            m.l2_readiness(day,bars,probe_codes=('600000','600519'),
+                closing_trade_window_seconds=window)
+    assert 'data_time_intervals_by_table' in plans[0]

@@ -183,7 +183,7 @@ def frozen_scales(binding, codes, dates):
     return result
 
 
-def l2_readiness(day, bars, *, probe_codes=('000001','300750')):
+def l2_readiness(day, bars, *, probe_codes=('000001','300750'), closing_trade_window_seconds=1):
     """日期水位抽样独立于逐股正式输入验收。"""
     import pandas as pd
     from snapshot.io import DataTimeInterval
@@ -195,8 +195,12 @@ def l2_readiness(day, bars, *, probe_codes=('000001','300750')):
     if len(probe_codes) != 2 or len(set(codes)) != 2:
         raise ValueError('incremental date readiness requires both registered liquid-stock probes')
     tables = ('order', 'trade', 'cancel')
+    if type(closing_trade_window_seconds) is not int or not 1<=closing_trade_window_seconds<=60:
+        raise ValueError('收盘到库检查窗口须为1至60秒')
+    closing_start=pd.Timestamp(day+' 15:00:00')
+    closing_end=closing_start+pd.Timedelta(seconds=closing_trade_window_seconds)
     intervals = (DataTimeInterval(None, day + ' 09:35:00'),
-                 DataTimeInterval(day + ' 14:59:00', day + ' 15:00:01'))
+                 DataTimeInterval(day + ' 14:59:00', str(closing_end)))
     telemetry, stocks = [], []
     plan = QueryPlan.for_research(day, codes, tables=tables,
         columns_by_table={table: ('code', 'channel_no', 'seq', 'data_time') for table in tables},
@@ -210,12 +214,13 @@ def l2_readiness(day, bars, *, probe_codes=('000001','300750')):
                 raise ValueError('incremental L2 date/table probe is empty: ' + day + '/' + table)
             times = frame.data_time.astype(str)
             item['tables'][table] = dict(rows=len(frame), min_data_time=times.min(), max_data_time=times.max())
-        if not item['tables']['trade']['max_data_time'].startswith(day + ' 15:00:00'):
-            raise ValueError('incremental date probe lacks the closing trade watermark: ' + day)
+        if not closing_start<=pd.Timestamp(item['tables']['trade']['max_data_time'])<closing_end:
+            raise ValueError('incremental date probe lacks the closing trade watermark: ' + day+'/'+raw.code)
         stocks.append(item)
     if sorted(item['code'] for item in stocks) != sorted(codes):
         raise ValueError('incremental L2 date probe stock coverage differs')
     return dict(date=day, scope='two-stock opening-and-closing date readiness',
+                closing_trade_window=dict(start=str(closing_start),end=str(closing_end)),
                 individual_stock_completeness='verified by accepted factor-day replay', stocks=stocks, queries=telemetry)
 
 
