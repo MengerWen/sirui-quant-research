@@ -198,12 +198,12 @@ def run(args):
                 categories={str(k):int(v) for k,v in g[c].value_counts(dropna=False).items()} if not numeric else None,
                 quantiles={str(k):float(v) for k,v in g[c].quantile([0,.25,.5,.75,1]).items()} if numeric else None))
     raw,days=base.load_inputs(SimpleNamespace(root=args.input_source))
-    comparison=states.merge(raw[['date','code','volume']],on=['date','code'],how='left',validate='one_to_one')
-    zero= comparison.volume.eq(0);positive=comparison.volume.gt(0)
-    volume=dict(raw_rows=len(raw),state_rows=len(states),missing_volume=int(comparison.volume.isna().sum()),
-        suspended_zero=int((comparison.is_suspended&zero).sum()),suspended_positive=int((comparison.is_suspended&positive).sum()),
-        not_suspended_zero=int((~comparison.is_suspended&zero).sum()),not_suspended_positive=int((~comparison.is_suspended&positive).sum()),
-        zero_not_suspended_samples=comparison.loc[(~comparison.is_suspended)&zero,['date','code','volume']].head(10).to_dict('records'))
+    volume_frame=states.merge(raw[['date','code','volume']],on=['date','code'],how='left',validate='one_to_one')
+    zero=volume_frame.volume.eq(0);positive=volume_frame.volume.gt(0)
+    volume=dict(raw_rows=len(raw),state_rows=len(states),missing_volume=int(volume_frame.volume.isna().sum()),
+        suspended_zero=int((volume_frame.is_suspended&zero).sum()),suspended_positive=int((volume_frame.is_suspended&positive).sum()),
+        not_suspended_zero=int((~volume_frame.is_suspended&zero).sum()),not_suspended_positive=int((~volume_frame.is_suspended&positive).sum()),
+        zero_not_suspended_samples=volume_frame.loc[(~volume_frame.is_suspended)&zero,['date','code','volume']].head(10).to_dict('records'))
     root=args.root/'values'
     if root.exists():raise ValueError('new REOPEN RUN_ID must not contain values')
     root.mkdir(parents=True);files=[]
