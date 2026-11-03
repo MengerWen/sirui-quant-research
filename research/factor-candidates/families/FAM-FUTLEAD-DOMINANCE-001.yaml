@@ -58,7 +58,7 @@ computed_forms_note: '按族原文及审核登记第2批形式；不机械展开
 
   原报告已列形式：报告b：other为固定滞后相关差或历史VAR方向性指标。 （P1a 审核修改，用户 2026-11-02 确认）
 
-  第11轮第2批登记：只登记已有主量及明确候选，不按窗口/分母/标准化笛卡尔积展开；原始market的change_vs_prev_day没有逻辑逐日变化定义的未单独展开。待定P01/P02不设默认值；不擅自以当月/下月替换主力。'
+  第11轮第2批登记：只登记已有主量及明确候选，不按窗口/分母/标准化笛卡尔积展开；原始market的change_vs_prev_day没有逻辑逐日变化定义的未单独展开。P01/P02按第11轮审核、用户2026-11-03确认的定义冻结；6列纳入第2批。主力选取沿签收分钟根，不以当月/下月替换；交易时段见docs/trading-rules.md第11节（IC/IM合约交易细则第十一条）。'
 overlap:
   nearest_existing: f76_algo_trend8_align、f78_algo_trend32_align（仅作股票自身趋势的参照，无直接期货对应列）
   nearest_family: FAM-BASIS-LEAD-002
