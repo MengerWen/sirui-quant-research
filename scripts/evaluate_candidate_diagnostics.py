@@ -261,7 +261,7 @@ def candidate_coverage(records, stock, market_frame):
     return result
 
 
-def label_rows(root, dates):
+def label_rows(root, dates, receipt_root):
     manifest_path = root / 'labels.json'
     if sha(manifest_path.read_bytes()) != LABEL_SHA:
         raise ValueError('label manifest SHA differs')
@@ -281,7 +281,13 @@ def label_rows(root, dates):
     for day in dates:
         row = accepted_day(root, day)
         if row is None:
-            raise ValueError('accepted label receipt missing: ' + day)
+            if day not in by_day:
+                raise ValueError('accepted label absent from signed manifest: ' + day)
+            # The imported package contains labels and the signed global manifest.
+            # Only the physical path changes; the original content/contract hashes remain binding.
+            row = dict(by_day[day], path=str(root/'labels'/f'{day}.parquet'))
+            write_json(receipt_root/'receipts'/f'{day}.json', row)
+            row = accepted_day(receipt_root, day)
         if day not in by_day or row['sha256'] != by_day[day]['sha256']:
             raise ValueError('label receipt not in signed manifest: ' + day)
         result[day] = row
@@ -484,7 +490,7 @@ def run(args):
             bounds = bounds + np.array([-1., 1.])*max(abs(bounds[0])*1e-8, 1e-8)
         domains[r['variant_id']] = bounds.tolist()
     # Domains use candidate values only and are frozen before any return labels are read.
-    labels = label_rows(args.prices, dates)
+    labels = label_rows(args.prices, dates, args.scratch/'label-receipts')
     check_resources(started)
     STATE.update(collection=collection, stock=stock.set_index('date'), stock_records=stock_records,
         labels=labels, signal_columns=signal_columns(collection), domains=domains, scratch=args.scratch)

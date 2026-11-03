@@ -112,6 +112,24 @@ def test_key_substitution_rejected_and_missing_label_remains_missing():
     assert len(result) == 2 and np.isnan(result.x.iloc[1])
 
 
+def test_imported_labels_use_signed_global_manifest_without_source_sidecars(tmp_path, monkeypatch):
+    import json
+    day='2024-01-02'
+    root=tmp_path/'import';(root/'labels').mkdir(parents=True)
+    payload=root/'labels'/f'{day}.parquet'
+    payload.write_bytes(b'signed label payload')
+    row=dict(date=day,path='/producer/labels/'+day+'.parquet',sha256=runner.sha(payload.read_bytes()),
+             contract_sha256=runner.sha(json.dumps(runner.CONTRACT,sort_keys=True).encode()))
+    manifest=root/'labels.json';manifest.write_text(json.dumps(dict(days=[row])),encoding='utf-8')
+    monkeypatch.setattr(runner,'LABEL_SHA',runner.sha(manifest.read_bytes()))
+    actual=runner.label_rows(root,[day],tmp_path/'receipts')
+    assert actual[day]['sha256']==row['sha256'] and actual[day]['path']==str(payload)
+    assert not (root/'receipts').exists()
+    payload.write_bytes(b'changed label payload')
+    with pytest.raises(ValueError,match='内容改变'):
+        runner.label_rows(root,[day],tmp_path/'receipts')
+
+
 def test_signed_inventory_has_exact_plan_roles_and_overrides():
     records, sources = runner.inventory()
     assert len(records) == 61
