@@ -1,0 +1,32 @@
+{
+  "reason": "resident initialization wave prevents five-fold cohorts from advancing; reserve 80GiB admission margin",
+  "last_sample": {
+    "elapsed_seconds": 551.1794300209731,
+    "interval_seconds": 60.868668338283896,
+    "cpu_seconds": 905.993147,
+    "effective_cores": 1.019435707959657,
+    "memory_current_bytes": 75043737600,
+    "memory_peak_bytes": 75043737600,
+    "swap_bytes": 0,
+    "final": false,
+    "memory_events": {
+      "low": 0,
+      "high": 0,
+      "max": 0,
+      "oom": 0,
+      "oom_kill": 0,
+      "oom_group_kill": 0,
+      "sock_throttled": 0
+    },
+    "model_rounds": 0,
+    "completed_units": 0,
+    "utc": "2026-11-03T03:53:55.875582+00:00"
+  },
+  "monotonic": 9486641.149754427,
+  "scope": "guard-szse344-b5b-measure-r02-92b809c7.scope",
+  "next_execution": {
+    "cohort_window": 8,
+    "model_workers": 16,
+    "group_initialization": true
+  }
+}
