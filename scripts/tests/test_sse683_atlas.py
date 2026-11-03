@@ -38,6 +38,27 @@ def test_evaluation_manifest_binds_sse_collection_scope():
         evaluation_manifest_sha256('XSHG',dict(scope_sha256='changed'))
 
 
+def test_coverage_audit_uses_signed_factor_keys_and_sealed_suspensions():
+    from audit_sse683_atlas_prices import signed_codes, suspended_codes
+    from algobench.formal_model328_manifest import content_hash
+    from prepare_sse683_atlas_prices import sealed_reader
+    import io
+    codes=['600000','600001']
+    assert signed_codes('2024-01-02',reversed(codes),content_hash(codes)).code.tolist()==codes
+    with pytest.raises(ValueError,match='股票键'):
+        signed_codes('2024-01-02',codes+codes[:1],content_hash(codes))
+    frame=pd.DataFrame(dict(code=['600000','600001','600002'],bars=[0,0,240],is_suspended=[True,False,False]))
+    assert suspended_codes(frame)=={'600000'}
+    class Objects:
+        def request(self, method, key):
+            assert method=='GET' and key=='/wenjie/data/manifest.json'
+            return io.BytesIO(b'{}')
+    read=sealed_reader(Objects())
+    assert read(Path('/home/wenjie/hdd-store/data/manifest.json'),hashlib.sha256(b'{}').hexdigest())==b'{}'
+    with pytest.raises(ValueError,match='SHA'):
+        read(Path('/home/wenjie/hdd-store/data/manifest.json'),'0'*64)
+
+
 def test_sse_metadata_follows_frozen_scope_and_shared_szse_metadata():
     from algobench.formal_sse_calibration import scope_manifest
     from algobench.formal_corrected344_manifest import (

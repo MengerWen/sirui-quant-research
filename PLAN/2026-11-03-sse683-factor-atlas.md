@@ -137,6 +137,7 @@
 | `formal_sse_production.production_manifest`、`core.metadata` | 直接复用冻结340列顺序及共同元数据；补入沪市scope的登记身份、category和定义。scope无domain字段，沿原共享注册表的显示范围、撤单[-1,1]及深度[0,1]分箱，越界独立计数、不裁剪；页面明确其显示口径 |
 | `evaluate_szse683_atlas.matrix_day/evaluate_day/factor_output`、`core.daily_arrays/factor_worker` | 保留日级签收、秩分组、NW lag1、OLS、原值分布和归约；只参数化交易所、列数、集合SHA、预期股票日及标签合同。沪市集合SHA必须显式绑定；试运行仅显式10日、最多4进程和临时根 |
 | `package_szse683_atlas`、`normalized_factor` | 复用原生对象回读、三段日度共用和完整还原断言；扩展沪市账户/结果根及独立试运行入口。试运行原601日只有full/base两个非空分段，不能伪造新增段 |
+| `FactorCollection`、`verify_bank_reference`、`content_hash`、`factor_price_coverage` | 601日复用联合签收和阶段目录的requested_codes，逐日与生产run_identity的stock_keys_sha256精确匹配；不为覆盖计数重复读取340列面板。新增期复用矩阵阶段已校验并写出的keys及其签收SHA；停牌分类读取封存anomalies并按分钟manifest核验SHA。两类计数均使用同一左连接函数 |
 | 汇报仓库`build_szse683_report.py`与查看器 | 保留深市默认路径及既有行为，给沪市增加市场参数和独立输出路径；两市对照只解码现有深市汇总，正式深市页和资产不重建 |
 
 性能沿用深市正式guard的519.639秒、1424.567核秒和12.112GB峰值作为参考；这不是沪市实测。当前准备只做差异正确性和已有深市回归，不另做4/8/16配置扫描。A的标签和10日贯通仍须在资源许可时实际运行，B继续受完整683日交付及无生产scope约束。

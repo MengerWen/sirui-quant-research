@@ -19,6 +19,17 @@ INDEX_SHA = '3e5049016e780900f7b8650439a0835e2470126cc5fff96771640848639cf073'
 MANIFEST_SHA = '213a273157b8a35dbc218afc474958fb69e532d6d80a2c1536a8faf8509902ed'
 
 
+def sealed_reader(objects, mount=Path('/home/wenjie/hdd-store')):
+    def read(path, expected=None):
+        key = Path(path).relative_to(mount).as_posix()
+        with objects.request('GET', '/wenjie/' + key) as response:
+            raw = response.read(64 * 1024**2 + 1)
+        if len(raw) > 64 * 1024**2 or expected and sha(raw) != expected:
+            raise ValueError('封存文件的SHA或大小不符：' + key)
+        return raw
+    return read
+
+
 def safe_member(root, name):
     part = PurePosixPath(name)
     if part.is_absolute() or '..' in part.parts or '\\' in name:
@@ -93,13 +104,7 @@ def main():
     objects = client('wenjie')
     mount = Path('/home/wenjie/hdd-store')
 
-    def read(path, expected=None):
-        key = path.relative_to(mount).as_posix()
-        with objects.request('GET', '/wenjie/' + key) as response:
-            raw = response.read(64 * 1024**2 + 1)
-        if len(raw) > 64 * 1024**2 or expected and sha(raw) != expected:
-            raise ValueError('封存分钟文件的SHA或大小不符：' + key)
-        return raw
+    read = sealed_reader(objects, mount)
 
     index_raw = read(args.full_root / 'coverage_index.json', INDEX_SHA)
     index = json.loads(index_raw)

@@ -1,0 +1,32 @@
+{
+  "passed": true,
+  "tests": 16,
+  "summary": "16 passed in 23.15s",
+  "runner": {
+    "started_at": "2026-11-03T16:47:37.872507+00:00",
+    "command": [
+      "C:\\Python313\\python.exe",
+      "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\scripts\\run_windows_pytest.py",
+      "--worker",
+      "scripts/tests/test_sse683_atlas.py",
+      "scripts/tests/test_evaluate_szse683_atlas.py",
+      "scripts/tests/test_szse683_atlas_prices.py",
+      "--basetemp",
+      "D:\\MG\\_TaskRuntime\\sirui\\sse683-atlas-20261104-01a1a07e\\coverage-code-pytest",
+      "-q"
+    ],
+    "cwd": "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research",
+    "timeout_seconds": 180.0,
+    "timed_out": false,
+    "creation_flags": [
+      "CREATE_NO_WINDOW",
+      "CREATE_NEW_PROCESS_GROUP"
+    ],
+    "pid": 79720,
+    "exit_code": 0,
+    "wall_seconds": 24.87771529998281
+  },
+  "reuse": "601日requested_codes按生产stock_keys_sha256逐日绑定；复用FactorCollection验收引用、content_hash、factor_price_coverage、原生sealed_reader，避免重读601日宽面板",
+  "server_execution": "未运行；等683日标签完整签收后，先回读价格，再核对覆盖",
+  "review_after": "2026-11-09"
+}
