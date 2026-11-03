@@ -81,7 +81,8 @@ class Campaign(StockPreparation):
     def state(self,stage,**extra):
         scope=dict(pending_compute_dates=sorted(self.deferred_days),source_deferrals=self.deferral_reference,
             target_end_date=getattr(self.args,'end_date',None),active_compute_dates=self.target_dates(),
-            excluded_dates=[day for day in self.days if day not in self.target_dates()])
+            excluded_dates=[day for day in self.days if day not in self.target_dates()],
+            pending_dates=self.pending_dates())
         super().state(stage,**{**scope,**extra})
 
     def normal(self):
@@ -209,6 +210,12 @@ class Campaign(StockPreparation):
             production.production_manifest(),publisher=self.pub)
         return [day for day in self.days if store.load(day,'model328') is not None]
 
+    def pending_dates(self):
+        pending=sorted(set(getattr(self.args,'defer_date',None) or []))
+        if not set(pending)<=set(self.target_dates()):
+            raise ValueError('待查日期必须属于当前截止日内的完整计算目标')
+        return pending
+
     def window_inventory(self,days,label):
         args=self.args;args.admission_inventory=None
         self.prepare_normal(label+'-describe-ready')
@@ -230,8 +237,9 @@ class Campaign(StockPreparation):
     def advance(self):
         accepted=set(self.accepted_dates());paired_boards=set();binding=None;ordinary_checked=bool(accepted)
         target=set(self.target_dates())
+        pending=set(self.pending_dates())-accepted
         for number,window in enumerate(bounded_dates(self.days,2)):
-            days=[day for day in window if day in target and day not in accepted]
+            days=[day for day in window if day in target and day not in accepted and day not in pending]
             if not days:continue
             label=f'w{number:03}'
             inventory=self.window_inventory(days,label)
@@ -247,6 +255,11 @@ class Campaign(StockPreparation):
             self.state('batch_complete',accepted_dates=sorted(accepted&target),accepted_count=len(accepted&target),
                 preserved_outside_target=sorted(accepted-target),target_end_date=getattr(self.args,'end_date',None),
                 next_step='produce_next_ready_window')
+        if pending:
+            self.state('pending_dates_remaining',accepted_dates=sorted(accepted&target),
+                accepted_count=len(accepted&target),pending_dates=sorted(pending),
+                next_step='resolve_input_evidence_and_resume_pending_dates')
+            return
         if binding is None:
             raise ValueError('全部日期已有签收；请使用已有最终计算guard执行收尾')
         self.finish(binding)
@@ -276,13 +289,14 @@ def main():
     p.add_argument('--source-deferrals',type=Path)
     p.add_argument('--date-file',type=Path,help='完整输入内独立追加批次的显式日期')
     p.add_argument('--end-date',help='advance只派发截止日及以前日期，保留既有银行身份及所有签收结果')
+    p.add_argument('--defer-date',action='append',help='advance显式暂缓的待查日期；保留目标及断点，阻止完整验收')
     p.add_argument('--trade-side-recovery',type=Path)
     p.add_argument('--resource-config',type=Path)
     p.add_argument('--f40-cache-root',type=Path,action='append')
     p.add_argument('--stock-result-root',type=Path,action='append')
     args=p.parse_args()
-    if args.end_date is not None and args.stage!='advance':
-        p.error('--end-date仅用于按断点分批派发的advance阶段')
+    if (args.end_date is not None or args.defer_date) and args.stage!='advance':
+        p.error('--end-date和--defer-date仅用于按断点分批派发的advance阶段')
     campaign=Campaign(args)
     getattr(campaign,args.stage)()
 

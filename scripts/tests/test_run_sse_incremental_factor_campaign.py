@@ -188,3 +188,24 @@ def test_cutoff_is_applied_to_monthly_audit_and_final_acceptance(tmp_path):
     path=Path(commands[0][commands[0].index('--date-file')+1])
     assert json.loads(path.read_bytes())==['2026-10-30']
     assert verified==[['2026-10-30']]
+
+
+def test_explicit_pending_date_keeps_target_and_allows_independent_production(tmp_path):
+    value=fake_campaign(tmp_path);value.days=value.days[:4]
+    value.args.defer_date=[value.days[0]];value.accepted_dates=lambda:[];calls=[];states=[]
+    value.window_inventory=lambda days,label:(calls.append(days) or dict(tails=[],paired_new_stocks={}))
+    value.compare_ordinary=lambda inventory:None;value.prepare_normal=lambda label:None
+    value.run_dates=lambda days,label:{'label':label}
+    value.finish=lambda binding:pytest.fail('存在待查日期时不能签收完整目标')
+    value.state=lambda stage,**extra:states.append((stage,extra))
+    value.advance()
+    assert calls==[value.days[1:2],value.days[2:4]]
+    assert value.target_dates()==value.days
+    assert states[-1][0]=='pending_dates_remaining'
+    assert states[-1][1]['pending_dates']==value.days[:1]
+    assert states[-1][1]['accepted_count']==3
+
+
+def test_pending_date_must_belong_to_current_target(tmp_path):
+    value=fake_campaign(tmp_path);value.args.defer_date=['2027-01-01']
+    with pytest.raises(ValueError,match='待查日期'):value.pending_dates()
