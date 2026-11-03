@@ -182,9 +182,9 @@ review:
   date: '2026-10-31'
   verdict: pass
   commit: 3815ff97671728657161d6544197d923a044bcaa
-  comments: |-
-    通过（等数据）
-    集合竞价撮合时刻的未匹配量语义 `to_check`
+  comments: '通过（等数据）
+
+    集合竞价撮合时刻的未匹配量语义 `to_check`'
 - round: 4
   reviewer: Claude
   date: '2026-10-31'
@@ -197,4 +197,86 @@ review:
   verdict: pass
   comments: 按第2.2、2.3、2.5节落实定义、数据及规则用语；引用docs/trading-rules.md对应条款；原报告逐字引用保留。状态保持reviewed。
   commit: 8980fe55d8c0239f970c8c519f6776adf648a4eb
+- round: 12
+  reviewer: Claude
+  date: '2026-11-04'
+  verdict: pass
+  comments: 第12轮审核3.1/3.2，用户确认后登记；计算准入及速度门按第13轮PLAN执行。
+  commit: 240d7d849bbc6fdb82b2ffe9cf5c0a180c2a02a6
 status: reviewed
+variants:
+- variant_id: VAR-AUCTION-IMBALANCE-001-01
+  family_id: FAM-AUCTION-IMBALANCE-001
+  definition: T日09:25撮合前最后可见状态的U/(M+abs(U))，买正卖负；分母0缺失，M>0且买二卖二均0时为0。 开盘集合竞价9:15–9:20接受申报和撤单，9:20–9:25接受申报、不接受撤单，9:25一次撮合，9:25–9:30不接受申报。沪市称集合竞价虚拟参考价格、虚拟匹配量、虚拟未匹配量（沪5.2.1）；深市称集合竞价参考价、匹配量、未匹配量（深5.2.1）。一档同价同量为参考价格和匹配量M，买二量减卖二量为带符号未匹配量U；二档两侧均零表示U=0，不把空值当零。撮合前最后一张快照只称撮合前最后可见状态，不当最终撮合结果。依据沪2.4.2、3.3.1、深2.3.2、3.3.1及两所5.2.1；实际开盘价另按沪4.1.1–4.1.2、3.5.2和深4.2.1–4.2.2、3.4.3。
+    T日仅用事件时刻严格早于09:35:00的信息；不把数据到达或计算延迟变成提前截短规则。
+  inputs:
+  - Doris l2.snapshot T日[09:15,09:25)事件时刻和来源身份、bid_price_1/ask_price_1、bid_qty_1/ask_qty_1、bid_qty_2/ask_qty_2
+  - 历史同窗快照：只用T−1及以前；原始钟按已核source_time_basis与run_id恢复
+  computed_form: raw
+  basis: research/factor-candidates/families/FAM-AUCTION-IMBALANCE-001.yaml#logic.observation；computed_forms；computed_forms_note；第12轮PLAN
+    F1–F2；第11轮PLAN D2/第3轮审核2.1通用规则
+- variant_id: VAR-AUCTION-IMBALANCE-001-02
+  family_id: FAM-AUCTION-IMBALANCE-001
+  definition: 同一末帧U×末帧参考价格÷截至T−1前20个交易日的日均成交额，至少15个有效日；金额比金额，保留符号，不取对数。（第 12 轮审核，用户 2026-11-04 确认） 开盘集合竞价9:15–9:20接受申报和撤单，9:20–9:25接受申报、不接受撤单，9:25一次撮合，9:25–9:30不接受申报。沪市称集合竞价虚拟参考价格、虚拟匹配量、虚拟未匹配量（沪5.2.1）；深市称集合竞价参考价、匹配量、未匹配量（深5.2.1）。一档同价同量为参考价格和匹配量M，买二量减卖二量为带符号未匹配量U；二档两侧均零表示U=0，不把空值当零。撮合前最后一张快照只称撮合前最后可见状态，不当最终撮合结果。依据沪2.4.2、3.3.1、深2.3.2、3.3.1及两所5.2.1；实际开盘价另按沪4.1.1–4.1.2、3.5.2和深4.2.1–4.2.2、3.4.3。
+    T日仅用事件时刻严格早于09:35:00的信息；不把数据到达或计算延迟变成提前截短规则。
+  inputs:
+  - Doris l2.snapshot T日[09:15,09:25)事件时刻和来源身份、bid_price_1/ask_price_1、bid_qty_1/ask_qty_1、bid_qty_2/ask_qty_2
+  - 历史同窗快照：只用T−1及以前；原始钟按已核source_time_basis与run_id恢复
+  - T−20至T−1同口径日成交量额及必要参考价格
+  computed_form: ratio_to_adv
+  basis: research/factor-candidates/families/FAM-AUCTION-IMBALANCE-001.yaml#logic.observation；computed_forms；computed_forms_note；第12轮PLAN
+    F1–F2；第11轮PLAN D2/第3轮审核2.1通用规则
+- variant_id: VAR-AUCTION-IMBALANCE-001-03
+  family_id: FAM-AUCTION-IMBALANCE-001
+  definition: 同一末帧U÷09:35前已知并生效的流通股本；股数比股数，分母非正或版本不明时缺失，保留符号，不取对数。（第 12 轮审核，用户 2026-11-04 确认） 开盘集合竞价9:15–9:20接受申报和撤单，9:20–9:25接受申报、不接受撤单，9:25一次撮合，9:25–9:30不接受申报。沪市称集合竞价虚拟参考价格、虚拟匹配量、虚拟未匹配量（沪5.2.1）；深市称集合竞价参考价、匹配量、未匹配量（深5.2.1）。一档同价同量为参考价格和匹配量M，买二量减卖二量为带符号未匹配量U；二档两侧均零表示U=0，不把空值当零。撮合前最后一张快照只称撮合前最后可见状态，不当最终撮合结果。依据沪2.4.2、3.3.1、深2.3.2、3.3.1及两所5.2.1；实际开盘价另按沪4.1.1–4.1.2、3.5.2和深4.2.1–4.2.2、3.4.3。
+    T日仅用事件时刻严格早于09:35:00的信息；不把数据到达或计算延迟变成提前截短规则。
+  inputs:
+  - Doris l2.snapshot T日[09:15,09:25)事件时刻和来源身份、bid_price_1/ask_price_1、bid_qty_1/ask_qty_1、bid_qty_2/ask_qty_2
+  - 历史同窗快照：只用T−1及以前；原始钟按已核source_time_basis与run_id恢复
+  - 截至T日09:35前已知的流通股本/流通市值与公司行动参考
+  computed_form: ratio_to_float_cap
+  basis: research/factor-candidates/families/FAM-AUCTION-IMBALANCE-001.yaml#logic.observation；computed_forms；computed_forms_note；第12轮PLAN
+    F1–F2；第11轮PLAN D2/第3轮审核2.1通用规则
+- variant_id: VAR-AUCTION-IMBALANCE-001-04
+  family_id: FAM-AUCTION-IMBALANCE-001
+  definition: 同一末帧U÷T日[09:30,09:35)有效3秒网格双边前五档挂单股数之和的时间中位数；网格及有效规则同LIQUIDITY-COMMON主量，深度为0或无效时缺失。（第 12 轮审核，用户 2026-11-04 确认） 开盘集合竞价9:15–9:20接受申报和撤单，9:20–9:25接受申报、不接受撤单，9:25一次撮合，9:25–9:30不接受申报。沪市称集合竞价虚拟参考价格、虚拟匹配量、虚拟未匹配量（沪5.2.1）；深市称集合竞价参考价、匹配量、未匹配量（深5.2.1）。一档同价同量为参考价格和匹配量M，买二量减卖二量为带符号未匹配量U；二档两侧均零表示U=0，不把空值当零。撮合前最后一张快照只称撮合前最后可见状态，不当最终撮合结果。依据沪2.4.2、3.3.1、深2.3.2、3.3.1及两所5.2.1；实际开盘价另按沪4.1.1–4.1.2、3.5.2和深4.2.1–4.2.2、3.4.3。
+    T日仅用事件时刻严格早于09:35:00的信息；不把数据到达或计算延迟变成提前截短规则。
+  inputs:
+  - Doris l2.snapshot T日[09:15,09:25)事件时刻和来源身份、bid_price_1/ask_price_1、bid_qty_1/ask_qty_1、bid_qty_2/ask_qty_2
+  - 历史同窗快照：只用T−1及以前；原始钟按已核source_time_basis与run_id恢复
+  - 09:35前已知的参考盘口；交易日、窗口、侧别和档位均待P02，不先绑定为T日盘口
+  computed_form: ratio_to_depth
+  basis: research/factor-candidates/families/FAM-AUCTION-IMBALANCE-001.yaml#logic.observation；computed_forms；computed_forms_note；第12轮PLAN
+    F1–F2；第11轮PLAN D2/第3轮审核2.1通用规则
+- variant_id: VAR-AUCTION-IMBALANCE-001-05
+  family_id: FAM-AUCTION-IMBALANCE-001
+  definition: T日09:25撮合前最后可见状态的U/(M+abs(U))，买正卖负；分母0缺失，M>0且买二卖二均0时为0。 再计算当日行业相对值。 开盘集合竞价9:15–9:20接受申报和撤单，9:20–9:25接受申报、不接受撤单，9:25一次撮合，9:25–9:30不接受申报。沪市称集合竞价虚拟参考价格、虚拟匹配量、虚拟未匹配量（沪5.2.1）；深市称集合竞价参考价、匹配量、未匹配量（深5.2.1）。一档同价同量为参考价格和匹配量M，买二量减卖二量为带符号未匹配量U；二档两侧均零表示U=0，不把空值当零。撮合前最后一张快照只称撮合前最后可见状态，不当最终撮合结果。依据沪2.4.2、3.3.1、深2.3.2、3.3.1及两所5.2.1；实际开盘价另按沪4.1.1–4.1.2、3.5.2和深4.2.1–4.2.2、3.4.3。
+    行业用快照日期早于D−1的最近月末申万一级映射；行业相对减去剔除本股后至少5个其他有效成员的中位数；industry层不做industry_relative。 T日仅用事件时刻严格早于09:35:00的信息；不把数据到达或计算延迟变成提前截短规则。
+  inputs:
+  - Doris l2.snapshot T日[09:15,09:25)事件时刻和来源身份、bid_price_1/ask_price_1、bid_qty_1/ask_qty_1、bid_qty_2/ask_qty_2
+  - 历史同窗快照：只用T−1及以前；原始钟按已核source_time_basis与run_id恢复
+  - 严格滞后的月末申万一级映射
+  computed_form: industry_relative
+  basis: research/factor-candidates/families/FAM-AUCTION-IMBALANCE-001.yaml#logic.observation；computed_forms；computed_forms_note；第12轮PLAN
+    F1–F2；第11轮PLAN D2/第3轮审核2.1通用规则
+- variant_id: VAR-AUCTION-IMBALANCE-001-06
+  family_id: FAM-AUCTION-IMBALANCE-001
+  definition: T日09:25撮合前最后可见状态的U/(M+abs(U))，买正卖负；分母0缺失，M>0且买二卖二均0时为0。 再按同口径历史标准化。 开盘集合竞价9:15–9:20接受申报和撤单，9:20–9:25接受申报、不接受撤单，9:25一次撮合，9:25–9:30不接受申报。沪市称集合竞价虚拟参考价格、虚拟匹配量、虚拟未匹配量（沪5.2.1）；深市称集合竞价参考价、匹配量、未匹配量（深5.2.1）。一档同价同量为参考价格和匹配量M，买二量减卖二量为带符号未匹配量U；二档两侧均零表示U=0，不把空值当零。撮合前最后一张快照只称撮合前最后可见状态，不当最终撮合结果。依据沪2.4.2、3.3.1、深2.3.2、3.3.1及两所5.2.1；实际开盘价另按沪4.1.1–4.1.2、3.5.2和深4.2.1–4.2.2、3.4.3。
+    自身历史标准化对当前主量，使用此前60个同口径观测、至少40个有效值和样本标准差；标准差为零则缺失。有符号量和比例不取对数；正的金额、深度等规模量先取自然对数。 T日仅用事件时刻严格早于09:35:00的信息；不把数据到达或计算延迟变成提前截短规则。
+  inputs:
+  - Doris l2.snapshot T日[09:15,09:25)事件时刻和来源身份、bid_price_1/ask_price_1、bid_qty_1/ask_qty_1、bid_qty_2/ask_qty_2
+  - 历史同窗快照：只用T−1及以前；原始钟按已核source_time_basis与run_id恢复
+  computed_form: ts_zscore_own_history
+  basis: research/factor-candidates/families/FAM-AUCTION-IMBALANCE-001.yaml#logic.observation；computed_forms；computed_forms_note；第12轮PLAN
+    F1–F2；第11轮PLAN D2/第3轮审核2.1通用规则
+- variant_id: VAR-AUCTION-IMBALANCE-001-07
+  family_id: FAM-AUCTION-IMBALANCE-001
+  definition: U除以实际开盘集合竞价最终匹配量；后者取09:25开盘集合竞价成交的合计，不取末帧M。最终匹配量为0、无可识别竞价成交或字段未签收时缺失；不把主量改成最终残余。 开盘集合竞价9:15–9:20接受申报和撤单，9:20–9:25接受申报、不接受撤单，9:25一次撮合，9:25–9:30不接受申报。沪市称集合竞价虚拟参考价格、虚拟匹配量、虚拟未匹配量（沪5.2.1）；深市称集合竞价参考价、匹配量、未匹配量（深5.2.1）。一档同价同量为参考价格和匹配量M，买二量减卖二量为带符号未匹配量U；二档两侧均零表示U=0，不把空值当零。撮合前最后一张快照只称撮合前最后可见状态，不当最终撮合结果。依据沪2.4.2、3.3.1、深2.3.2、3.3.1及两所5.2.1；实际开盘价另按沪4.1.1–4.1.2、3.5.2和深4.2.1–4.2.2、3.4.3。
+    T日仅用事件时刻严格早于09:35:00的信息；不把数据到达或计算延迟变成提前截短规则。
+  inputs:
+  - Doris l2.snapshot T日[09:15,09:25)事件时刻和来源身份、bid_price_1/ask_price_1、bid_qty_1/ask_qty_1、bid_qty_2/ask_qty_2
+  - 历史同窗快照：只用T−1及以前；原始钟按已核source_time_basis与run_id恢复
+  - Doris l2.trade T日开盘集合竞价实际成交合计；沪市发布时戳可能晚于09:25:00，不用过窄一秒窗口
+  computed_form: other
+  basis: research/factor-candidates/families/FAM-AUCTION-IMBALANCE-001.yaml#logic.observation；computed_forms；computed_forms_note；第12轮PLAN
+    F1–F2；第11轮PLAN D2/第3轮审核2.1通用规则

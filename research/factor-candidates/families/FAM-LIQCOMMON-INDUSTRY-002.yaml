@@ -101,4 +101,36 @@ review:
   verdict: pass
   comments: pass；2.4：删除industry_relative，保留行业共同值及独立scope。 （P1a 审核修改，用户 2026-11-02 确认）
   commit: b57842adc5540a1f6b0a72685fcced87ed123061
+- round: 12
+  reviewer: Claude
+  date: '2026-11-04'
+  verdict: pass
+  comments: 第12轮审核3.1/3.2，用户确认后登记；计算准入及速度门按第13轮PLAN执行。
+  commit: 240d7d849bbc6fdb82b2ffe9cf5c0a180c2a02a6
 status: reviewed
+variants:
+- variant_id: VAR-LIQCOMMON-INDUSTRY-002-01
+  family_id: FAM-LIQCOMMON-INDUSTRY-002
+  definition: 单股先计算ln(价差)的60观测/至少40有效值自身历史标准化，以及ln(深度)自身历史标准化的相反数，均使用此前历史与样本标准差；两项等权平均，缺一项则无效，越大表示流动性越差。价差及深度日值取T日[09:30,09:35)有效3秒网格时间中位数，定义及有效规则同LIQUIDITY-COMMON。每个申万一级行业取成员该合成量中位数，再减全市场该合成量中位数；每行业每日一个共同值。（第
+    12 轮审核，用户 2026-11-04 确认） 连续竞价使用固定3秒网格，最多前填两个正常发布间隔；市场/行业聚合有效覆盖至少90%，停牌、封板、无涨跌幅限制及缺报按本量的有效集分别处理，缺报不当正常行情。 行业用快照日期早于D−1的最近月末申万一级映射；行业相对减去剔除本股后至少5个其他有效成员的中位数；industry层不做industry_relative。
+    股票连续竞价时段按沪2.4.2、3.3.1、深2.3.2、3.3.1；BBO与五档行情按两所5.2.2。研究中的[09:30:00,09:35:00)是连续竞价的一段，不另起交易阶段名称。 T日仅用事件时刻严格早于09:35:00的信息；不把数据到达或计算延迟变成提前截短规则。
+  inputs:
+  - Doris l2.snapshot股票[09:30,09:35)事件时刻、来源身份、有效双边/空侧状态及一至五档价量；历史同窗止于T−1
+  - T−1确定的沪深A股池；T日09:35前已知交易状态、板块及真实涨跌幅限制价格；不以T日全天成交量推定当时状态
+  - 快照日期<D−1的最近月末申万一级映射；至少90%行业及全市场有效成员覆盖
+  computed_form: raw
+  basis: research/factor-candidates/families/FAM-LIQCOMMON-INDUSTRY-002.yaml#logic.observation；computed_forms；computed_forms_note；第12轮PLAN
+    F1–F2；第11轮PLAN D2/第3轮审核2.1通用规则
+- variant_id: VAR-LIQCOMMON-INDUSTRY-002-02
+  family_id: FAM-LIQCOMMON-INDUSTRY-002
+  definition: 单股先计算ln(价差)的60观测/至少40有效值自身历史标准化，以及ln(深度)自身历史标准化的相反数，均使用此前历史与样本标准差；两项等权平均，缺一项则无效，越大表示流动性越差。价差及深度日值取T日[09:30,09:35)有效3秒网格时间中位数，定义及有效规则同LIQUIDITY-COMMON。每个申万一级行业取成员该合成量中位数，再减全市场该合成量中位数；每行业每日一个共同值。对所得行业共同值再作60/40自身历史标准化，不做industry_relative。（第
+    12 轮审核，用户 2026-11-04 确认） 连续竞价使用固定3秒网格，最多前填两个正常发布间隔；市场/行业聚合有效覆盖至少90%，停牌、封板、无涨跌幅限制及缺报按本量的有效集分别处理，缺报不当正常行情。 行业用快照日期早于D−1的最近月末申万一级映射；行业相对减去剔除本股后至少5个其他有效成员的中位数；industry层不做industry_relative。
+    股票连续竞价时段按沪2.4.2、3.3.1、深2.3.2、3.3.1；BBO与五档行情按两所5.2.2。研究中的[09:30:00,09:35:00)是连续竞价的一段，不另起交易阶段名称。 自身历史标准化对当前主量，使用此前60个同口径观测、至少40个有效值和样本标准差；标准差为零则缺失。有符号量和比例不取对数；正的金额、深度等规模量先取自然对数。
+    T日仅用事件时刻严格早于09:35:00的信息；不把数据到达或计算延迟变成提前截短规则。
+  inputs:
+  - Doris l2.snapshot股票[09:30,09:35)事件时刻、来源身份、有效双边/空侧状态及一至五档价量；历史同窗止于T−1
+  - T−1确定的沪深A股池；T日09:35前已知交易状态、板块及真实涨跌幅限制价格；不以T日全天成交量推定当时状态
+  - 快照日期<D−1的最近月末申万一级映射；至少90%行业及全市场有效成员覆盖
+  computed_form: ts_zscore_own_history
+  basis: research/factor-candidates/families/FAM-LIQCOMMON-INDUSTRY-002.yaml#logic.observation；computed_forms；computed_forms_note；第12轮PLAN
+    F1–F2；第11轮PLAN D2/第3轮审核2.1通用规则

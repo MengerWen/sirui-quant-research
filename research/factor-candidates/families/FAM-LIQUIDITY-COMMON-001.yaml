@@ -174,4 +174,66 @@ review:
   verdict: pass
   comments: pass；3.3：不做合成分数；主量为深度低于历史10%分位占比，历史20日且至少15有效日，其他形式留候选。 （P1a 审核修改，用户 2026-11-02 确认）
   commit: b57842adc5540a1f6b0a72685fcced87ed123061
+- round: 12
+  reviewer: Claude
+  date: '2026-11-04'
+  verdict: pass
+  comments: 第12轮审核3.1/3.2，用户确认后登记；计算准入及速度门按第13轮PLAN执行。
+  commit: 240d7d849bbc6fdb82b2ffe9cf5c0a180c2a02a6
 status: reviewed
+variants:
+- variant_id: VAR-LIQUIDITY-COMMON-001-01
+  family_id: FAM-LIQUIDITY-COMMON-001
+  definition: 每股T日[09:30,09:35)有效3秒网格的双边前五档挂单金额之和取时间中位数；与截至T−1前20交易日、至少15有效日同窗深度的线性插值10%分位比较，低于阈值记收缩；主量=收缩股票数/行情有效、非封板、历史足够股票数。覆盖至少90%，不与价差异常作AND或乘积。
+    连续竞价使用固定3秒网格，最多前填两个正常发布间隔；市场/行业聚合有效覆盖至少90%，停牌、封板、无涨跌幅限制及缺报按本量的有效集分别处理，缺报不当正常行情。 股票连续竞价时段按沪2.4.2、3.3.1、深2.3.2、3.3.1；BBO与五档行情按两所5.2.2。研究中的[09:30:00,09:35:00)是连续竞价的一段，不另起交易阶段名称。
+    T日仅用事件时刻严格早于09:35:00的信息；不把数据到达或计算延迟变成提前截短规则。
+  inputs:
+  - Doris l2.snapshot股票[09:30,09:35)事件时刻、来源身份、有效双边/空侧状态及一至五档价量；历史同窗止于T−1
+  - T−1确定的沪深A股池；T日09:35前已知交易状态、板块及真实涨跌幅限制价格；不以T日全天成交量推定当时状态
+  computed_form: raw
+  basis: research/factor-candidates/families/FAM-LIQUIDITY-COMMON-001.yaml#logic.observation；computed_forms；computed_forms_note；第12轮PLAN
+    F1–F2；第11轮PLAN D2/第3轮审核2.1通用规则
+- variant_id: VAR-LIQUIDITY-COMMON-001-02
+  family_id: FAM-LIQUIDITY-COMMON-001
+  definition: 每股T日[09:30,09:35)有效3秒网格的双边前五档挂单金额之和取时间中位数；与截至T−1前20交易日、至少15有效日同窗深度的线性插值10%分位比较，低于阈值记收缩；主量=收缩股票数/行情有效、非封板、历史足够股票数。覆盖至少90%，不与价差异常作AND或乘积。
+    对每日共同值作自身历史标准化；比例不取规模对数，不作截面标准化。 连续竞价使用固定3秒网格，最多前填两个正常发布间隔；市场/行业聚合有效覆盖至少90%，停牌、封板、无涨跌幅限制及缺报按本量的有效集分别处理，缺报不当正常行情。 股票连续竞价时段按沪2.4.2、3.3.1、深2.3.2、3.3.1；BBO与五档行情按两所5.2.2。研究中的[09:30:00,09:35:00)是连续竞价的一段，不另起交易阶段名称。
+    自身历史标准化对当前主量，使用此前60个同口径观测、至少40个有效值和样本标准差；标准差为零则缺失。有符号量和比例不取对数；正的金额、深度等规模量先取自然对数。 T日仅用事件时刻严格早于09:35:00的信息；不把数据到达或计算延迟变成提前截短规则。
+  inputs:
+  - Doris l2.snapshot股票[09:30,09:35)事件时刻、来源身份、有效双边/空侧状态及一至五档价量；历史同窗止于T−1
+  - T−1确定的沪深A股池；T日09:35前已知交易状态、板块及真实涨跌幅限制价格；不以T日全天成交量推定当时状态
+  computed_form: ts_zscore_own_history
+  basis: research/factor-candidates/families/FAM-LIQUIDITY-COMMON-001.yaml#logic.observation；computed_forms；computed_forms_note；第12轮PLAN
+    F1–F2；第11轮PLAN D2/第3轮审核2.1通用规则
+- variant_id: VAR-LIQUIDITY-COMMON-001-03
+  family_id: FAM-LIQUIDITY-COMMON-001
+  definition: 每股相对价差=(卖一价−买一价)÷两者均值×10000，要求双边报价且不交叉；日值取[09:30,09:35)有效3秒网格时间中位数，有效规则同主量。当日值高于前20交易日（至少15个有效日）同窗日值的90%线性分位时记异常；取有效、非封板、历史足够股票中异常比例。（第
+    12 轮审核，用户 2026-11-04 确认） 连续竞价使用固定3秒网格，最多前填两个正常发布间隔；市场/行业聚合有效覆盖至少90%，停牌、封板、无涨跌幅限制及缺报按本量的有效集分别处理，缺报不当正常行情。 股票连续竞价时段按沪2.4.2、3.3.1、深2.3.2、3.3.1；BBO与五档行情按两所5.2.2。研究中的[09:30:00,09:35:00)是连续竞价的一段，不另起交易阶段名称。
+    T日仅用事件时刻严格早于09:35:00的信息；不把数据到达或计算延迟变成提前截短规则。
+  inputs:
+  - Doris l2.snapshot股票[09:30,09:35)事件时刻、来源身份、有效双边/空侧状态及一至五档价量；历史同窗止于T−1
+  - T−1确定的沪深A股池；T日09:35前已知交易状态、板块及真实涨跌幅限制价格；不以T日全天成交量推定当时状态
+  computed_form: raw
+  basis: research/factor-candidates/families/FAM-LIQUIDITY-COMMON-001.yaml#logic.observation；computed_forms；computed_forms_note；第12轮PLAN
+    F1–F2；第11轮PLAN D2/第3轮审核2.1通用规则
+- variant_id: VAR-LIQUIDITY-COMMON-001-04
+  family_id: FAM-LIQUIDITY-COMMON-001
+  definition: 每股相对价差=(卖一价−买一价)÷两者均值×10000，双边报价且不交叉，取[09:30,09:35)有效3秒网格时间中位数；计算ln(当日价差÷截至T−1前20交易日同窗日值中位数)，至少15个有效日，再取全沪深有效集截面中位数。（第
+    12 轮审核，用户 2026-11-04 确认） 连续竞价使用固定3秒网格，最多前填两个正常发布间隔；市场/行业聚合有效覆盖至少90%，停牌、封板、无涨跌幅限制及缺报按本量的有效集分别处理，缺报不当正常行情。 股票连续竞价时段按沪2.4.2、3.3.1、深2.3.2、3.3.1；BBO与五档行情按两所5.2.2。研究中的[09:30:00,09:35:00)是连续竞价的一段，不另起交易阶段名称。
+    T日仅用事件时刻严格早于09:35:00的信息；不把数据到达或计算延迟变成提前截短规则。
+  inputs:
+  - Doris l2.snapshot股票[09:30,09:35)事件时刻、来源身份、有效双边/空侧状态及一至五档价量；历史同窗止于T−1
+  - T−1确定的沪深A股池；T日09:35前已知交易状态、板块及真实涨跌幅限制价格；不以T日全天成交量推定当时状态
+  computed_form: raw
+  basis: research/factor-candidates/families/FAM-LIQUIDITY-COMMON-001.yaml#logic.observation；computed_forms；computed_forms_note；第12轮PLAN
+    F1–F2；第11轮PLAN D2/第3轮审核2.1通用规则
+- variant_id: VAR-LIQUIDITY-COMMON-001-05
+  family_id: FAM-LIQUIDITY-COMMON-001
+  definition: 每股[09:30,09:35)有效3秒网格双边前五档挂单金额和的时间中位数，计算ln(当日深度÷截至T−1前20交易日同窗日值中位数)，至少15个有效日，再取全沪深有效集截面中位数；不与价差比合成。（第 12 轮审核，用户 2026-11-04
+    确认） 连续竞价使用固定3秒网格，最多前填两个正常发布间隔；市场/行业聚合有效覆盖至少90%，停牌、封板、无涨跌幅限制及缺报按本量的有效集分别处理，缺报不当正常行情。 股票连续竞价时段按沪2.4.2、3.3.1、深2.3.2、3.3.1；BBO与五档行情按两所5.2.2。研究中的[09:30:00,09:35:00)是连续竞价的一段，不另起交易阶段名称。
+    T日仅用事件时刻严格早于09:35:00的信息；不把数据到达或计算延迟变成提前截短规则。
+  inputs:
+  - Doris l2.snapshot股票[09:30,09:35)事件时刻、来源身份、有效双边/空侧状态及一至五档价量；历史同窗止于T−1
+  - T−1确定的沪深A股池；T日09:35前已知交易状态、板块及真实涨跌幅限制价格；不以T日全天成交量推定当时状态
+  computed_form: raw
+  basis: research/factor-candidates/families/FAM-LIQUIDITY-COMMON-001.yaml#logic.observation；computed_forms；computed_forms_note；第12轮PLAN
+    F1–F2；第11轮PLAN D2/第3轮审核2.1通用规则
