@@ -552,6 +552,17 @@ def clock_root(args):
     return root
 
 
+def expected_equity_channels(day):
+    return set(range(1001,1009)) if day >= '2026-09-21' else set(range(1,7))
+
+
+def validate_equity_channels(day, channels):
+    expected=expected_equity_channels(day)
+    observed={int(channel) for channel in channels}
+    if observed!=expected:
+        raise ValueError(f'沪市完整上下文频道不符：date={day},expected={sorted(expected)},observed={sorted(observed)}')
+
+
 def ensure_clock(args, preflight, day, shared=None):
     directory = clock_root(args)/day
     path = directory/'clock.json'
@@ -567,6 +578,7 @@ def ensure_clock(args, preflight, day, shared=None):
         if proof['date']!=day:raise ValueError('频道时钟日期不一致')
         if proof.get('trade_side_recovery')!=preflight.get('trade_side_recovery'):
             raise ValueError('频道时钟与成交方向恢复政策不一致')
+        validate_equity_channels(day,proof['indices'])
         for entry in proof['indices'].values():
             ChannelSequenceIndex.load(directory/entry['name'],expected_clock=EQUITY_CLOCK,
                 expected_identity=entry['identity'])
@@ -601,8 +613,7 @@ def ensure_clock(args, preflight, day, shared=None):
         for part in parts:
             stream.merge(part.result())
     clocks,proof = stream.finish()
-    if set(clocks) != set(range(1,7)):
-        raise ValueError('沪市完整上下文未覆盖六频道')
+    validate_equity_channels(day,clocks)
     entries = {}
     for channel,clock in clocks.items():
         target = directory/f'equity-{day}-channel-{channel}.npz'
