@@ -75,6 +75,15 @@ def test_grid_timestamp_does_not_prove_quote_freshness():
     assert not result['freshness_60s_verified']
 
 
+def test_quote_with_unknown_side_quantity_is_not_a_valid_two_sided_quote():
+    frame = pd.DataFrame(dict(code=['510300'], snapshot_time=['2026-07-03 09:34:57'],
+        bid_price_1=pd.Series(['1'], dtype='string'), ask_price_1=pd.Series(['2'], dtype='string'),
+        bid_qty_1=pd.Series([pd.NA], dtype='string'), ask_qty_1=pd.Series(['100'], dtype='string')))
+    result = etf.quote_summary(frame, 'book_3s')
+    assert result['non_null']['bid_qty_1'] == 0
+    assert result['valid_bbo_rows'] == 0
+
+
 def test_announcement_field_precision_and_content_comparison_include_index():
     frame = pd.DataFrame(dict(info_date=pd.to_datetime(['2026-04-30', '2026-04-30']),
         create_tm=pd.to_datetime(['2026-04-30 09:35:00', '2026-04-29 18:00:00']),

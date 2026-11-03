@@ -148,7 +148,8 @@ def quote_summary(frame, table):
                   freshness_60s_verified=False, common_3s_endpoints_verified=False)
     if table == 'book_3s':
         values = frame[['bid_price_1', 'ask_price_1', 'bid_qty_1', 'ask_qty_1']].apply(pd.to_numeric)
-        result['valid_bbo_rows'] = int((values.gt(0).all(axis=1) & values.bid_price_1.le(values.ask_price_1)).sum())
+        result['valid_bbo_rows'] = int((values.notna().all(axis=1) &
+            values.gt(0).fillna(False).all(axis=1) & values.bid_price_1.le(values.ask_price_1)).sum())
     else:
         result['supports_two_sided_quote_midpoint'] = False
     return result
