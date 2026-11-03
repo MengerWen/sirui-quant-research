@@ -1,0 +1,689 @@
+{
+  "schema": "factor-candidates-round10-integration-v1",
+  "at": "2026-11-03T08:32:35.622882+08:00",
+  "status": "stopped_for_review",
+  "parts": {
+    "A": "complete",
+    "B": "verified",
+    "C": "stopped_not_one_day_lag",
+    "D": "verified",
+    "E": "retained_unreadable_process_references"
+  },
+  "commits_before_integration": [
+    {
+      "sha": "2e61959a575ba0568632233e5f564e4f5721602a",
+      "purpose": "A计划与审核",
+      "remote_main_contains": true
+    },
+    {
+      "sha": "1118acae24f2c994e1a6110ad79916c594d42718",
+      "purpose": "B/C核对与准入代码",
+      "remote_main_contains": true
+    },
+    {
+      "sha": "460ddc91daadbbb1911af3067f564ca98783e942",
+      "purpose": "B官方规则与同类清单",
+      "remote_main_contains": true
+    },
+    {
+      "sha": "3f3eae47833c627490298456214df67db06c4e6c",
+      "purpose": "C核实不成立停止",
+      "remote_main_contains": true
+    },
+    {
+      "sha": "1a29c75455302e2ccfcfce0600c85c731474a81c",
+      "purpose": "D四列修订与计算代码",
+      "remote_main_contains": true
+    },
+    {
+      "sha": "f800a80151a231cbe5be475d91fcb4b55694edbc",
+      "purpose": "E操作审计",
+      "remote_main_contains": true
+    },
+    {
+      "sha": "2d737d681cd16a89e718c18a88296eaa89d7fd3e",
+      "purpose": "D持久化字段修正",
+      "remote_main_contains": true
+    },
+    {
+      "sha": "e9ff7b498d7f4e09bd9bb35a0c9d64910422fe06",
+      "purpose": "D签收与族审核",
+      "remote_main_contains": true
+    },
+    {
+      "sha": "c5800a5010f69fab2e0b3c77b82ebd59ece689ea",
+      "purpose": "E最终留存",
+      "remote_main_contains": true
+    }
+  ],
+  "B": {
+    "rule": "上证发〔2014〕3号《关于对未股改股票实施差异化交易监管的通知》",
+    "published": "2014-01-07",
+    "clauses": [
+      "第1项",
+      "第4项"
+    ],
+    "url": "https://www.sse.com.cn/lawandrules/sselawsrules2025/stocks/reform/c/c_20250520_10779478.shtml",
+    "exception_codes": [
+      "600182"
+    ],
+    "formal_days": 683,
+    "rule_document_changed_sections": [
+      3,
+      9
+    ],
+    "output_change": false
+  },
+  "C": {
+    "status": "stopped_not_one_day_lag",
+    "new_run_started": false,
+    "corrected_beginning_days": 0,
+    "corrected_withdrawal_days": 0,
+    "new_old_comparison": "not_run; no recalculation",
+    "definition_changed": false,
+    "preregister_revision_for_ruleset03": false
+  },
+  "C_counts": {
+    "status": "stopped_not_one_day_lag",
+    "forward_cases": 24,
+    "forward_next_st_one": 0,
+    "reverse_cases": 514,
+    "reverse_next_st_zero": 0,
+    "reverse_next_st_one": 488,
+    "reverse_next_unavailable": 26,
+    "acceptance": "2026-11-03-batch1c-ruleset03-acceptance.json"
+  },
+  "D": {
+    "output": {
+      "root": "/home/wangly/hdd-store/outputs/sirui/factor-candidates/batch1c/fc-batch1c-reopen-w120-20261103-r02",
+      "files": 14,
+      "bytes": 3107870
+    },
+    "code_sha": "2d737d681cd16a89e718c18a88296eaa89d7fd3e",
+    "comparison": {
+      "eligible_stock_days": 137425,
+      "numeric_differences": [],
+      "formal_unknown": {
+        "VAR-REGIME-REOPEN-001-03": 0,
+        "VAR-REGIME-REOPEN-001-04": 0
+      },
+      "unknown_warmup_excluded": 384115,
+      "first_resume_day": 1375,
+      "boundary_inside": 961,
+      "boundary_outside": 927,
+      "r02_manifest_sha256": "a6d159d57032762a9911f6d7ede8ccc6c165b9d0279b02e7a75f3947aa11e3bb"
+    },
+    "missing": {
+      "VAR-REGIME-REOPEN-001-01": {
+        "rows": 3928502,
+        "missing": 3791105,
+        "missing_rate": 0.965025600088787,
+        "formal_rows": 3517578,
+        "formal_missing": 3380483,
+        "formal_missing_rate": 0.9610257398698764,
+        "formal_unknown": 0
+      },
+      "VAR-REGIME-REOPEN-001-02": {
+        "rows": 3928502,
+        "missing": 3791077,
+        "missing_rate": 0.9650184726900992,
+        "formal_rows": 3517578,
+        "formal_missing": 3380472,
+        "formal_missing_rate": 0.9610226127181828,
+        "formal_unknown": 0
+      },
+      "VAR-REGIME-REOPEN-001-03": {
+        "rows": 3928502,
+        "missing": 8873,
+        "missing_rate": 0.0022586217341877385,
+        "formal_rows": 3517578,
+        "formal_missing": 8620,
+        "formal_missing_rate": 0.002450549781696383,
+        "formal_unknown": 0
+      },
+      "VAR-REGIME-REOPEN-001-04": {
+        "rows": 3928502,
+        "missing": 8873,
+        "missing_rate": 0.0022586217341877385,
+        "formal_rows": 3517578,
+        "formal_missing": 8620,
+        "formal_missing_rate": 0.002450549781696383,
+        "formal_unknown": 0
+      }
+    },
+    "definition_before": {
+      "observation": "报告a（FAM-REGIME-REOPEN-001）：\n在09:35已确认可交易的股票上，记录最近一次复牌之前连续全天停牌的交易日数， 以及从复牌日起到T日的有效交易日数；从未停牌单独标记“无历史停牌”， 观察起点之前是否停牌不明时记未知。前一个交易日停牌且今日已确认交易时，今日记复牌第1日。 不用“没有成交记录”推断停牌，不用T日事后全天停牌标志反推09:35状态。\n\n报告b（FAM-REGIME-RESUME-003）：\nT日是否为连续停牌后的首个复牌交易日，以及此前连续停牌的交易日数； 另保留复牌后第2至第5个交易日状态作为族内变体。\n",
+      "definitions": {
+        "VAR-REGIME-REOPEN-001-01": "在T日09:35已确认可交易的股票上，记录最近复牌之前连续全天停牌的交易日数；从未停牌单独由类别标记，观察起点前历史未知则保留未知。 只用09:35:00前已知且生效的版本；历史汇总未另定时为20个交易日且至少15个有效日；自身历史标准化为60个同口径观测且至少40个有效值、样本标准差；正规模量在行业相对或时间标准化前先取自然对数，有符号量不取对数。",
+        "VAR-REGIME-REOPEN-001-02": "在T日09:35已确认可交易的股票上，从最近复牌日起到T日数有效交易日；前一交易日全天停牌且今日已确认交易时，今日记复牌第1日。不从T日事后全天停牌标志反推。 只用09:35:00前已知且生效的版本；历史汇总未另定时为20个交易日且至少15个有效日；自身历史标准化为60个同口径观测且至少40个有效值、样本标准差；正规模量在行业相对或时间标准化前先取自然对数，有符号量不取对数。",
+        "VAR-REGIME-REOPEN-001-03": "区分已核从未停牌、曾停牌、观察起点前停牌历史未知；不把缺成交或缺数据当成真实停牌。 类别变量，按原生类别输入，不做截面标准化；不把类别编号解释为有序强度，不对类别取log或zscore。历史依赖如需滚动沿用20日/至少15有效日，类别本身不适用60/40数值标准化。",
+        "VAR-REGIME-REOPEN-001-04": "区分首个复牌交易日、第2至第5个复牌交易日、其他已知阶段、未有复牌事件及未知；阶段日龄沿复牌有效交易日龄。 类别变量，按原生类别输入，不做截面标准化；不把类别编号解释为有序强度，不对类别取log或zscore。历史依赖如需滚动沿用20日/至少15有效日，类别本身不适用60/40数值标准化。"
+      }
+    },
+    "definition_after": {
+      "observation": "回看T日之前120个交易日（T−120至T−1）的全天停牌状态；上市不足120交易日且上市以来完整可观察的看上市以来。旧股票在2023年热身期观察不足120交易日的类别记未知、数值为空；T日全天停牌不给值。最新复牌可为T日，第9轮审核已确认T日刚复牌计入事件，日龄为1。盘中临时停牌不算全天停牌，不从缺成交推断停牌。依据docs/trading-rules.md沪4.2.4/4.2.5/4.2.7、深4.3.4/4.3.5/4.3.6。记录窗口内有无全天停牌，及窗口内最近一次复牌（含T日）的停牌段全长、复牌日龄和阶段；窗口内没有复牌，数值为空，阶段为窗口内无复牌。停牌段不截到窗口，起点早于2023-07-01且长度不明的保留空值。本轮为离线状态列，未签收实盘状态实际到达时刻。（第 8 轮审核修改，用户 2026-11-03 确认）",
+      "definitions": {
+        "VAR-REGIME-REOPEN-001-01": "回看T日之前120个交易日（T−120至T−1）的全天停牌状态；上市不足120交易日且上市以来完整可观察的看上市以来。旧股票在2023年热身期观察不足120交易日的类别记未知、数值为空；T日全天停牌不给值。最新复牌可为T日，第9轮审核已确认T日刚复牌计入事件，日龄为1。盘中临时停牌不算全天停牌，不从缺成交推断停牌。依据docs/trading-rules.md沪4.2.4/4.2.5/4.2.7、深4.3.4/4.3.5/4.3.6。仅最近复牌落在回看窗口内或为T日时，记录复牌前连续全天停牌的全长，不截到120日；停牌段起点早于已签收2023-07-01源起点且长度不明的为空。窗口外没有可用事件时为空。（第 8 轮审核修改，用户 2026-11-03 确认）",
+        "VAR-REGIME-REOPEN-001-02": "回看T日之前120个交易日（T−120至T−1）的全天停牌状态；上市不足120交易日且上市以来完整可观察的看上市以来。旧股票在2023年热身期观察不足120交易日的类别记未知、数值为空；T日全天停牌不给值。最新复牌可为T日，第9轮审核已确认T日刚复牌计入事件，日龄为1。盘中临时停牌不算全天停牌，不从缺成交推断停牌。依据docs/trading-rules.md沪4.2.4/4.2.5/4.2.7、深4.3.4/4.3.5/4.3.6。仅最近复牌落在回看窗口内或为T日时，记录自该次复牌起至T日的有效交易日龄；T日刚复牌为1，窗口左边界T−120复牌的为121，T−121及以前复牌为空。（第 8 轮审核修改，用户 2026-11-03 确认）",
+        "VAR-REGIME-REOPEN-001-03": "回看T日之前120个交易日（T−120至T−1）的全天停牌状态；上市不足120交易日且上市以来完整可观察的看上市以来。旧股票在2023年热身期观察不足120交易日的类别记未知、数值为空；T日全天停牌不给值。最新复牌可为T日，第9轮审核已确认T日刚复牌计入事件，日龄为1。盘中临时停牌不算全天停牌，不从缺成交推断停牌。依据docs/trading-rules.md沪4.2.4/4.2.5/4.2.7、深4.3.4/4.3.5/4.3.6。只按回看区间中是否有全天停牌取原生类别有/无；完整上市以来观察不足120日仍可确定；观察不足的旧股票热身期为未知，T日全天停牌为缺失。类别不取log、zscore或截面标准化。（第 8 轮审核修改，用户 2026-11-03 确认）",
+        "VAR-REGIME-REOPEN-001-04": "回看T日之前120个交易日（T−120至T−1）的全天停牌状态；上市不足120交易日且上市以来完整可观察的看上市以来。旧股票在2023年热身期观察不足120交易日的类别记未知、数值为空；T日全天停牌不给值。最新复牌可为T日，第9轮审核已确认T日刚复牌计入事件，日龄为1。盘中临时停牌不算全天停牌，不从缺成交推断停牌。依据docs/trading-rules.md沪4.2.4/4.2.5/4.2.7、深4.3.4/4.3.5/4.3.6。最近复牌落在回看窗口内或为T日时，按原分段取首个复牌交易日、复牌第2–5个交易日、其他复牌阶段；窗口内没有复牌为窗口内无复牌。观察不足的旧股票热身期为未知，T日全天停牌为缺失。类别按原生名义值输入。（第 8 轮审核修改，用户 2026-11-03 确认）"
+      }
+    },
+    "revision_document": "PLAN/factor_preregister_candidates_batch1c_round10_v1.yaml",
+    "revision_document_sha256": "538df2727b8c8ce6011ba2ea291365ecd23eacfcb0038fc50e256d35e381ee10",
+    "manual_cases": 40,
+    "future_information_cases": 10,
+    "numeric_pair_correlation": {
+      "value": -0.038796172305400646,
+      "rows": 137397
+    },
+    "high_correlation": []
+  },
+  "E_final": {
+    "final": {
+      "at": "2026-11-03T08:29:09.874097+08:00",
+      "status": "retained_unreadable_process_references",
+      "targets": [
+        {
+          "path": "/tmp/wangly-fc-round9-01a19d0e",
+          "files": 11877,
+          "logical_bytes": 778279457,
+          "allocated_bytes": 806031360,
+          "head": "69248baf06cf9a3d1a085624cb829d886f1b760b",
+          "status": "",
+          "unique_commits": ""
+        },
+        {
+          "path": "/tmp/wangly-fc-round10-01a19d0e",
+          "files": 11922,
+          "logical_bytes": 779779866,
+          "allocated_bytes": 807657472,
+          "head": "2d737d681cd16a89e718c18a88296eaa89d7fd3e",
+          "status": "",
+          "unique_commits": ""
+        },
+        {
+          "path": "/tmp/wangly-fc-round10-runtime-01a19d0e",
+          "files": 1,
+          "logical_bytes": 0,
+          "allocated_bytes": 0
+        }
+      ],
+      "matched_readable_processes": [],
+      "unreadable_processes": [
+        {
+          "pid": 531847,
+          "uid": 1007,
+          "cmd": "/usr/lib/systemd/systemd --user --deserialize=11 ",
+          "errors": {
+            "cwd": "[Errno 13] Permission denied: '/proc/531847/cwd'",
+            "fd": "[Errno 13] Permission denied: '/proc/531847/fd/0'",
+            "maps": "[Errno 13] Permission denied: '/proc/531847/maps'"
+          },
+          "status": "Name:\tsystemd\nUmask:\t0002\nState:\tS (sleeping)\nTgid:\t531847\nNgid:\t0\nPid:\t531847\nPPid:\t1\nTracerPid:\t0\nUid:\t1007\t1007\t1007\t1007\nGid:\t1008\t1008\t1008\t1008\nFDSize:\t512\nGroups:\t1008 \nNStgid:\t531847\nNSpid:\t531847\nNSpgid:\t531847\nNSsid:\t531847\nKthread:\t0\nVmPeak:\t   24156 kB\nVmSize:\t   24120 kB\nVmLck:\t       0 kB\nVmPin:\t       0 kB\nVmHWM:\t   12588 kB\nVmRSS:\t   11920 kB\nRssAnon:\t    3816 kB\nRssFile:\t    8104 kB\nRssShmem:\t       0 kB\nVmData:\t    3480 kB\nVmStk:\t     132 kB\nVmExe:\t      64 kB\nVmLib:\t   12484 kB\nVmPTE:\t      92 kB\nVmSwap:\t       0 kB\nHugetlbPages:\t       0 kB\nCoreDumping:\t0\nTHP_enabled:\t1\nuntag_mask:\t0xffffffffffffffff\nThreads:\t1\nSigQ:\t0/2841781\nSigPnd:\t0000000000000000\nShdPnd:\t0000000000000000\nSigBlk:\t7fefc1fe28014a03\nSigIgn:\t0000000000001000\nSigCgt:\t0000000000000000\nCapInh:\t0000000800000000\nCapPrm:\t0000000800000000\nCapEff:\t0000000800000000\nCapBnd:\t000001ffffffffff\nCapAmb:\t0000000000000000\nNoNewPrivs:\t0\nSeccomp:\t0\nSeccomp_filters:\t0\nSpeculation_Store_Bypass:\tthread vulnerable\nSpeculationIndirectBranch:\tconditional enabled\nCpus_allowed:\tffffffff,ffffffff,ffffffff,ffffffff\nCpus_allowed_list:\t0-127\nMems_allowed:\t00000000,00000000,00000000,00000000,00000000,00000000,00000000,00000000,00000000,00000000,00000000,00000000,00000000,00000000,00000000,00000000,00000000,00000000,00000000,00000000,00000000,00000000,00000000,00000000,00000000,00000000,00000000,00000000,00000000,00000000,00000000,00000003\nMems_allowed_list:\t0-1\nvoluntary_ctxt_switches:\t102585\nnonvoluntary_ctxt_switches:\t850\nx86_Thread_features:\t\nx86_Thread_features_locked:\t\n",
+          "cgroup": "0::/user.slice/user-1007.slice/user@1007.service/init.scope\n"
+        },
+        {
+          "pid": 531849,
+          "uid": 1007,
+          "cmd": "(sd-pam) ",
+          "errors": {
+            "cwd": "[Errno 13] Permission denied: '/proc/531849/cwd'",
+            "fd": "[Errno 13] Permission denied: '/proc/531849/fd'",
+            "maps": "[Errno 13] Permission denied: '/proc/531849/maps'"
+          },
+          "status": "Name:\t(sd-pam)\nUmask:\t0002\nState:\tS (sleeping)\nTgid:\t531849\nNgid:\t0\nPid:\t531849\nPPid:\t531847\nTracerPid:\t0\nUid:\t1007\t1007\t1007\t1007\nGid:\t1008\t1008\t1008\t1008\nFDSize:\t128\nGroups:\t \nNStgid:\t531849\nNSpid:\t531849\nNSpgid:\t531847\nNSsid:\t531847\nKthread:\t0\nVmPeak:\t   23016 kB\nVmSize:\t   23016 kB\nVmLck:\t       0 kB\nVmPin:\t       0 kB\nVmHWM:\t    3328 kB\nVmRSS:\t    2548 kB\nRssAnon:\t    2016 kB\nRssFile:\t     532 kB\nRssShmem:\t       0 kB\nVmData:\t     732 kB\nVmStk:\t     280 kB\nVmExe:\t      84 kB\nVmLib:\t   13384 kB\nVmPTE:\t      80 kB\nVmSwap:\t       0 kB\nHugetlbPages:\t       0 kB\nCoreDumping:\t0\nTHP_enabled:\t1\nuntag_mask:\t0xffffffffffffffff\nThreads:\t1\nSigQ:\t0/2841781\nSigPnd:\t0000000000000000\nShdPnd:\t0000000000000000\nSigBlk:\t0000000000000000\nSigIgn:\t0000000000001000\nSigCgt:\t0000000000000000\nCapInh:\t0000000800000000\nCapPrm:\t0000000000000000\nCapEff:\t0000000000000000\nCapBnd:\t000001ffffffffff\nCapAmb:\t0000000000000000\nNoNewPrivs:\t0\nSeccomp:\t0\nSeccomp_filters:\t0\nSpeculation_Store_Bypass:\tthread vulnerable\nSpeculationIndirectBranch:\tconditional enabled\nCpus_allowed:\tffffffff,ffffffff,ffffffff,ffffffff\nCpus_allowed_list:\t0-127\nMems_allowed:\t00000000,00000000,00000000,00000000,00000000,00000000,00000000,00000000,00000000,00000000,00000000,00000000,00000000,00000000,00000000,00000000,00000000,00000000,00000000,00000000,00000000,00000000,00000000,00000000,00000000,00000000,00000000,00000000,00000000,00000000,00000000,00000003\nMems_allowed_list:\t0-1\nvoluntary_ctxt_switches:\t1\nnonvoluntary_ctxt_switches:\t0\nx86_Thread_features:\t\nx86_Thread_features_locked:\t\n",
+          "cgroup": "0::/user.slice/user-1007.slice/user@1007.service/init.scope\n"
+        },
+        {
+          "pid": 3383222,
+          "uid": 1007,
+          "cmd": "sshd-session: wangly@notty               ",
+          "errors": {
+            "cwd": "[Errno 13] Permission denied: '/proc/3383222/cwd'",
+            "fd": "[Errno 13] Permission denied: '/proc/3383222/fd'",
+            "maps": "[Errno 13] Permission denied: '/proc/3383222/maps'"
+          },
+          "status": "Name:\tsshd-session\nUmask:\t0002\nState:\tS (sleeping)\nTgid:\t3383222\nNgid:\t0\nPid:\t3383222\nPPid:\t3383171\nTracerPid:\t0\nUid:\t1007\t1007\t1007\t1007\nGid:\t1008\t1008\t1008\t1008\nFDSize:\t64\nGroups:\t1008 \nNStgid:\t3383222\nNSpid:\t3383222\nNSpgid:\t3383171\nNSsid:\t3383171\nKthread:\t0\nVmPeak:\t   18688 kB\nVmSize:\t   18688 kB\nVmLck:\t       0 kB\nVmPin:\t       0 kB\nVmHWM:\t    7860 kB\nVmRSS:\t    7860 kB\nRssAnon:\t    2444 kB\nRssFile:\t    5416 kB\nRssShmem:\t       0 kB\nVmData:\t    1488 kB\nVmStk:\t     276 kB\nVmExe:\t     568 kB\nVmLib:\t   10176 kB\nVmPTE:\t      88 kB\nVmSwap:\t       0 kB\nHugetlbPages:\t       0 kB\nCoreDumping:\t0\nTHP_enabled:\t1\nuntag_mask:\t0xffffffffffffffff\nThreads:\t1\nSigQ:\t0/2841781\nSigPnd:\t0000000000000000\nShdPnd:\t0000000000000000\nSigBlk:\t0000000000000000\nSigIgn:\t0000000000001000\nSigCgt:\t0000000000010000\nCapInh:\t0000000000000000\nCapPrm:\t0000000000000000\nCapEff:\t0000000000000000\nCapBnd:\t000001ffffffffff\nCapAmb:\t0000000000000000\nNoNewPrivs:\t0\nSeccomp:\t0\nSeccomp_filters:\t0\nSpeculation_Store_Bypass:\tthread vulnerable\nSpeculationIndirectBranch:\tconditional enabled\nCpus_allowed:\tffffffff,ffffffff,ffffffff,ffffffff\nCpus_allowed_list:\t0-127\nMems_allowed:\t00000000,00000000,00000000,00000000,00000000,00000000,00000000,00000000,00000000,00000000,00000000,00000000,00000000,00000000,00000000,00000000,00000000,00000000,00000000,00000000,00000000,00000000,00000000,00000000,00000000,00000000,00000000,00000000,00000000,00000000,00000000,00000003\nMems_allowed_list:\t0-1\nvoluntary_ctxt_switches:\t259\nnonvoluntary_ctxt_switches:\t0\nx86_Thread_features:\t\nx86_Thread_features_locked:\t\n",
+          "cgroup": "0::/user.slice/user-1007.slice/session-61817.scope\n"
+        }
+      ],
+      "review_date": "2026-11-04",
+      "net_checkout_logical_bytes_removed": 0,
+      "net_checkout_allocated_bytes_removed": 0,
+      "force": false,
+      "source_recovery": "published original detached HEADs and exact saved guard bodies; tracked trees clean; persistent outputs unchanged",
+      "audit_history": [
+        "cleanup-old-prepared.json",
+        "cleanup-old-complete.json",
+        "cleanup-current-prepared.json",
+        "cleanup-current-complete.json"
+      ],
+      "rule": "storage-lifecycle.md section cleanup: live unreadable process references block deletion; task PLAN E.3"
+    },
+    "receipt_sha256": "979904b0696a4fcca212a1527971ae116e4eed9d98ce10ea7e9d2ca309e228d4",
+    "authoritative_state": "retained; earlier removal receipts are operation history and do not establish final release"
+  },
+  "server_runs": [
+    {
+      "stage": "B/C",
+      "account": "wangly",
+      "code_sha": "1118acae24f2c994e1a6110ad79916c594d42718",
+      "start_bj": "2026-11-03T07:57:33.671859+08:00",
+      "end_bj": "2026-11-03T07:57:48.598919+08:00",
+      "exit_code": 0,
+      "output": {
+        "root": "/home/wangly/hdd-store/outputs/sirui/factor-candidates/round10/fc-round10-checks-20261103-r01",
+        "files": 10,
+        "bytes": 232665
+      },
+      "resource_usage": {
+        "average_effective_cores": 0.7055435819075615,
+        "cpu_system_seconds": 3.410695,
+        "cpu_throttled_seconds": 2.5e-05,
+        "cpu_usage_seconds": 10.3037,
+        "cpu_user_seconds": 6.893005,
+        "io_read_bytes": 0,
+        "io_read_operations": 4937,
+        "io_write_bytes": 396990,
+        "io_write_operations": 13,
+        "memory_current_end_bytes": 209375232,
+        "memory_peak_bytes": 2639253504,
+        "swap_peak_bytes": 0,
+        "wall_seconds": 14.603917127475142
+      }
+    },
+    {
+      "stage": "D现场r01",
+      "account": "wangly",
+      "code_sha": "1a29c75455302e2ccfcfce0600c85c731474a81c",
+      "start_bj": "2026-11-03T08:13:23.912825+08:00",
+      "end_bj": "2026-11-03T08:14:14.523499+08:00",
+      "exit_code": 1,
+      "output": {
+        "root": "/home/wangly/hdd-store/outputs/sirui/factor-candidates/batch1c/fc-batch1c-reopen-w120-20261103-r01",
+        "files": 12,
+        "bytes": 2126904
+      },
+      "resource_usage": {
+        "average_effective_cores": 0.9786412839022708,
+        "cpu_system_seconds": 21.414313,
+        "cpu_throttled_seconds": 0.0,
+        "cpu_usage_seconds": 49.021873,
+        "cpu_user_seconds": 27.607559,
+        "io_read_bytes": 319488,
+        "io_read_operations": 12426,
+        "io_write_bytes": 4231528,
+        "io_write_operations": 5743,
+        "memory_current_end_bytes": 273084416,
+        "memory_peak_bytes": 3957477376,
+        "swap_peak_bytes": 0,
+        "wall_seconds": 50.09176887013018
+      }
+    },
+    {
+      "stage": "D签收r02",
+      "account": "wangly",
+      "code_sha": "2d737d681cd16a89e718c18a88296eaa89d7fd3e",
+      "start_bj": "2026-11-03T08:17:24.206407+08:00",
+      "end_bj": "2026-11-03T08:18:14.207198+08:00",
+      "exit_code": 0,
+      "output": {
+        "root": "/home/wangly/hdd-store/outputs/sirui/factor-candidates/batch1c/fc-batch1c-reopen-w120-20261103-r02",
+        "files": 14,
+        "bytes": 3107870
+      },
+      "resource_usage": {
+        "average_effective_cores": 0.9184210076410105,
+        "cpu_system_seconds": 15.772167,
+        "cpu_throttled_seconds": 0.0,
+        "cpu_usage_seconds": 45.301536,
+        "cpu_user_seconds": 29.529368,
+        "io_read_bytes": 1753088,
+        "io_read_operations": 12922,
+        "io_write_bytes": 6196160,
+        "io_write_operations": 5757,
+        "memory_current_end_bytes": 283435008,
+        "memory_peak_bytes": 3972902912,
+        "swap_peak_bytes": 0,
+        "wall_seconds": 49.32545708678663
+      }
+    }
+  ],
+  "server_final": {
+    "at": "2026-11-03T08:31:38.656082+08:00",
+    "account": "wangly",
+    "roots": [
+      {
+        "root": "/home/wangly/hdd-store/outputs/sirui/factor-candidates/round10/fc-round10-checks-20261103-r01",
+        "files": 10,
+        "bytes": 232665
+      },
+      {
+        "root": "/home/wangly/hdd-store/outputs/sirui/factor-candidates/batch1c/fc-batch1c-reopen-w120-20261103-r01",
+        "files": 12,
+        "bytes": 2126904
+      },
+      {
+        "root": "/home/wangly/hdd-store/outputs/sirui/factor-candidates/batch1c/fc-batch1c-reopen-w120-20261103-r02",
+        "files": 14,
+        "bytes": 3107870
+      }
+    ],
+    "proofs": [
+      {
+        "path": "/home/wangly/hdd-store/outputs/sirui/factor-candidates/batch1c/fc-batch1c-reopen-w120-20261103-r02/acceptance.json",
+        "sha256": "3cf92a7f90315ebb596813a6e232c6a66d962911feb936926f0cf21043328c59"
+      },
+      {
+        "path": "/home/wangly/hdd-store/outputs/sirui/factor-candidates/batch1c/fc-batch1c-reopen-w120-20261103-r02/values/manifest.json",
+        "sha256": "759d57e4d9622de91db09f4fb45568c3e374e3f67289fcb5b56229de7ea36a15"
+      },
+      {
+        "path": "/home/wangly/hdd-store/outputs/sirui/factor-candidates/round10/fc-round10-checks-20261103-r01/checks.json",
+        "sha256": "49b5c4350884125be245e3d212295e280ab9094709b93a52470121c6fdf18945"
+      },
+      {
+        "path": "/home/wangly/hdd-store/outputs/sirui/factor-candidates/round10/fc-round10-checks-20261103-r01/cleanup-retained-final.json",
+        "sha256": "979904b0696a4fcca212a1527971ae116e4eed9d98ce10ea7e9d2ca309e228d4"
+      }
+    ],
+    "worktrees": "worktree /home/wangly/src/sirui-quant-research\nHEAD e3005cef462c22108ca96d9e776bee8036665836\nbranch refs/heads/main\n\nworktree /tmp/wangly-fc-round10-01a19d0e\nHEAD 2d737d681cd16a89e718c18a88296eaa89d7fd3e\ndetached\n\nworktree /tmp/wangly-fc-round9-01a19d0e\nHEAD 69248baf06cf9a3d1a085624cb829d886f1b760b\ndetached\n\nworktree /tmp/wangly-storage-cleanup-20261103-01a19d05/repo\nHEAD 3acdc58d028deb9cf6d1d860d9fe3db3c8f60418\ndetached\n\n",
+    "canonical_head": "e3005cef462c22108ca96d9e776bee8036665836",
+    "canonical_branch": "main",
+    "own_active_units": []
+  },
+  "local_artifacts": {
+    "root": "D:\\MG\\_TaskRuntime\\sirui\\factor-candidates-round10-20261103-01a19d0e",
+    "files": 17,
+    "bytes": 938645,
+    "budget_bytes": 67108864,
+    "budget_files": 3000,
+    "review_date": "2026-11-04",
+    "consumers": "official original byte review, accepted result provenance and compact test logs",
+    "inventory": [
+      {
+        "path": "D:\\MG\\_TaskRuntime\\sirui\\factor-candidates-round10-20261103-01a19d0e\\600182-2025-11-29.pdf",
+        "bytes": 89702,
+        "sha256": "d0f48879cf4b300fb04bb1884f134e550c90ff915175447afe8d9732902c1754"
+      },
+      {
+        "path": "D:\\MG\\_TaskRuntime\\sirui\\factor-candidates-round10-20261103-01a19d0e\\checks-tests.log",
+        "bytes": 769,
+        "sha256": "bceef2943b92e7ea86ea0f454d6598014684d5233253351f2a682dcf1f2f36d6"
+      },
+      {
+        "path": "D:\\MG\\_TaskRuntime\\sirui\\factor-candidates-round10-20261103-01a19d0e\\checks-tests.log.json",
+        "bytes": 777,
+        "sha256": "804c40a2bbe3dc2225ad36b616863f7a2af420f37f10938eda7b09417b15c7a7"
+      },
+      {
+        "path": "D:\\MG\\_TaskRuntime\\sirui\\factor-candidates-round10-20261103-01a19d0e\\cleanup-retained-final.json",
+        "bytes": 7416,
+        "sha256": "1bc50183e2a2077913c58a2caee0f76016816ecca5c805fe62c24e5508f73c56"
+      },
+      {
+        "path": "D:\\MG\\_TaskRuntime\\sirui\\factor-candidates-round10-20261103-01a19d0e\\cleanup-server-receipt.json",
+        "bytes": 8916,
+        "sha256": "f39baef3b9489b244920478481fd96661b14bbd1467f409391a676e72b41a396"
+      },
+      {
+        "path": "D:\\MG\\_TaskRuntime\\sirui\\factor-candidates-round10-20261103-01a19d0e\\local-retention.json",
+        "bytes": 2545,
+        "sha256": "c92edcf8e3063f3f122980bafc2d723fd4690fbd85aaba063cede5327415e178"
+      },
+      {
+        "path": "D:\\MG\\_TaskRuntime\\sirui\\factor-candidates-round10-20261103-01a19d0e\\official-sources.json",
+        "bytes": 1030,
+        "sha256": "9af1b842b0d2bd9bd99f5bfacdb7e147337488d43253ddc407a3d45d9409ed81"
+      },
+      {
+        "path": "D:\\MG\\_TaskRuntime\\sirui\\factor-candidates-round10-20261103-01a19d0e\\reopen-before.json",
+        "bytes": 2634,
+        "sha256": "bcc55a82090297ce2f7f1f0627f94d37b9ee6b011591e19cc58e9c57ffed425e"
+      },
+      {
+        "path": "D:\\MG\\_TaskRuntime\\sirui\\factor-candidates-round10-20261103-01a19d0e\\reopen-server-receipt.json",
+        "bytes": 605490,
+        "sha256": "72a092e0f53f2ef0c56b69970b11d77f078daa08c72d0c80cc3142715780b179"
+      },
+      {
+        "path": "D:\\MG\\_TaskRuntime\\sirui\\factor-candidates-round10-20261103-01a19d0e\\reopen-tests-r02.log",
+        "bytes": 2928,
+        "sha256": "7764d02d170d4e222a70594353681423af3ede2ee76a5fc699bbb2a2731a5964"
+      },
+      {
+        "path": "D:\\MG\\_TaskRuntime\\sirui\\factor-candidates-round10-20261103-01a19d0e\\reopen-tests-r02.log.json",
+        "bytes": 835,
+        "sha256": "e6307a644036736a8e7a092ce306345af3bf6d3130c6d3bbf0ba16e6641439df"
+      },
+      {
+        "path": "D:\\MG\\_TaskRuntime\\sirui\\factor-candidates-round10-20261103-01a19d0e\\reopen-tests.log",
+        "bytes": 2928,
+        "sha256": "f915b25da92095cbdd591c623c4bb24c7f347e73ec0bdab228d3ea0527333f23"
+      },
+      {
+        "path": "D:\\MG\\_TaskRuntime\\sirui\\factor-candidates-round10-20261103-01a19d0e\\reopen-tests.log.json",
+        "bytes": 832,
+        "sha256": "981e7a8899ed879e826e1b62a8b4a3450d7a579e45e4c43d67057f1076bd3263"
+      },
+      {
+        "path": "D:\\MG\\_TaskRuntime\\sirui\\factor-candidates-round10-20261103-01a19d0e\\scan-server-receipt.json",
+        "bytes": 145777,
+        "sha256": "1365d42417e5a85ef54c8248f6b0cb202e57da0802f1f0b566650cfc1d9f18d9"
+      },
+      {
+        "path": "D:\\MG\\_TaskRuntime\\sirui\\factor-candidates-round10-20261103-01a19d0e\\server-final-state.json",
+        "bytes": 1911,
+        "sha256": "133f21a34c24e01c4b2935319a9ba6d401e6d9a5f7cc4ff44aa95bdc8f44b7e2"
+      },
+      {
+        "path": "D:\\MG\\_TaskRuntime\\sirui\\factor-candidates-round10-20261103-01a19d0e\\sse-2014-3.html",
+        "bytes": 30575,
+        "sha256": "6cdd31c2a7072101967611727c8ec98230777359c38c7a17ac6ef1d3a38f2088"
+      },
+      {
+        "path": "D:\\MG\\_TaskRuntime\\sirui\\factor-candidates-round10-20261103-01a19d0e\\sse-2026-41.html",
+        "bytes": 33580,
+        "sha256": "197acbfbc0781bb37e8a95c5c20e91bb6b79b2c3fa11adb197f6f02f53b39471"
+      }
+    ],
+    "test_directories": {
+      "status": "retained_reference_visibility_limited",
+      "targets": [
+        {
+          "path": "D:\\MG\\_TaskRuntime\\sirui\\factor-candidates-round10-20261103-01a19d0e\\pytest-checks",
+          "files": 0,
+          "bytes": 0,
+          "directories": 1
+        },
+        {
+          "path": "D:\\MG\\_TaskRuntime\\sirui\\factor-candidates-round10-20261103-01a19d0e\\pytest-reopen",
+          "files": 0,
+          "bytes": 0,
+          "directories": 1
+        },
+        {
+          "path": "D:\\MG\\_TaskRuntime\\sirui\\factor-candidates-round10-20261103-01a19d0e\\pytest-reopen-r02",
+          "files": 0,
+          "bytes": 0,
+          "directories": 1
+        }
+      ],
+      "matches": [],
+      "unreadable_processes": [
+        {
+          "pid": 13108,
+          "name": "LZTray.exe"
+        },
+        {
+          "pid": 13736,
+          "name": "ChsIME.exe"
+        },
+        {
+          "pid": 14528,
+          "name": "Tobii.EyeX.Interaction.exe"
+        },
+        {
+          "pid": 15756,
+          "name": "ctfmon.exe"
+        },
+        {
+          "pid": 16116,
+          "name": "TabTip.exe"
+        },
+        {
+          "pid": 16180,
+          "name": "LenovoTray.exe"
+        },
+        {
+          "pid": 16824,
+          "name": "crashpad_handler.exe"
+        },
+        {
+          "pid": 17380,
+          "name": "SmartEngineHostN64.exe"
+        },
+        {
+          "pid": 20060,
+          "name": "ResScheduler.exe"
+        },
+        {
+          "pid": 21252,
+          "name": "LenovoInternetSoftwareFramework.exe"
+        },
+        {
+          "pid": 21656,
+          "name": "unsecapp.exe"
+        },
+        {
+          "pid": 22184,
+          "name": "Lsf.exe"
+        },
+        {
+          "pid": 24784,
+          "name": "FnHotkeyCapsLKNumLK.exe"
+        },
+        {
+          "pid": 25196,
+          "name": "crashpad_handler.exe"
+        },
+        {
+          "pid": 25824,
+          "name": "DefenderSessionHelper.exe"
+        },
+        {
+          "pid": 26968,
+          "name": "LegionZone.exe"
+        },
+        {
+          "pid": 27592,
+          "name": "crashpad_handler.exe"
+        },
+        {
+          "pid": 28840,
+          "name": "Spotify.exe"
+        },
+        {
+          "pid": 38908,
+          "name": "LeAppOM.exe"
+        },
+        {
+          "pid": 49648,
+          "name": "ImeService.exe"
+        },
+        {
+          "pid": 54304,
+          "name": "EMDriverAssist.exe"
+        },
+        {
+          "pid": 55448,
+          "name": "FMAudioMonitor.exe"
+        },
+        {
+          "pid": 59616,
+          "name": "chrome.exe"
+        },
+        {
+          "pid": 62664,
+          "name": "Weixin.exe"
+        }
+      ],
+      "reason": "psutil cwd/open_files returned AccessDenied for current-user processes; no deletion",
+      "review_date": "2026-11-04",
+      "removed_files": 0,
+      "removed_bytes": 0
+    }
+  },
+  "status_counts": {
+    "computed": 16,
+    "rejected": 1,
+    "reviewed": 36,
+    "parked": 1,
+    "idea": 2,
+    "in_model": 8
+  },
+  "dimensions": 72,
+  "families": 64,
+  "protected_files": [
+    {
+      "path": "research/factor-candidates/README.md",
+      "git_blob": "367c83155080e07c7b2e28448990a8c242250538",
+      "unchanged": true
+    },
+    {
+      "path": "PLAN/factor_preregister_candidates_batch1_v1.yaml",
+      "git_blob": "1ca01d819820a023aca19831250b939557ecf0d0",
+      "unchanged": true
+    },
+    {
+      "path": "PLAN/factor_preregister_candidates_batch1c_v1.yaml",
+      "git_blob": "696470641f2ab073e0a2ead8bc17492e72d514a0",
+      "unchanged": true
+    },
+    {
+      "path": "research/factor-candidates/families/FAM-REGIME-RULESET-001.yaml",
+      "git_blob": "f86f85a3bcb191bebe135ac3a29c992e1e311e6e",
+      "unchanged": true
+    }
+  ],
+  "tests": {
+    "latest": "18 passed; reopen-tests-r02.log",
+    "initial": "18 passed; reopen-tests.log",
+    "windows_entry": "scripts/run_windows_pytest.py",
+    "serialized": true
+  },
+  "validation": [
+    "validate_factor_candidates.py: 72 dimensions, 64 families, passed",
+    "render_factor_candidates.py --check: passed"
+  ],
+  "constraints": {
+    "doris_queries": 0,
+    "new_rq_downloads": 0,
+    "model_runs": 0,
+    "own_active_units": [],
+    "max_account_cores": 16,
+    "trading_window_violations": 0,
+    "preflight": "busy peer 16-core scope rejected without launch; subsequently passed receipts and business-entry recheck; stages sequential",
+    "capacity_uncertainty": "other task growth is a conservative 32GiB envelope, not a measured pending-write total"
+  },
+  "batch1c_complete": false,
+  "blockers": [
+    "C: 24 trajectories contradict one-day lag; no correction or recompute under this plan",
+    "E: live same-account process cwd/fd/maps unreadable; checkouts retained, review 2026-11-04"
+  ],
+  "model_record": {
+    "model": "gpt-6.1-sol",
+    "effort": "xhigh",
+    "latest_turn_context": "2026-11-03T00:23:09.128Z"
+  },
+  "C_reverse_calendar_check": {
+    "source": "signed D manifest calendar matches r01 calendar",
+    "rows": 514,
+    "next_date_present": 496,
+    "non_adjacent": 0,
+    "next_date_absent": 18,
+    "next_date_present_but_st_missing": 8,
+    "next_st_one": 488
+  }
+}
