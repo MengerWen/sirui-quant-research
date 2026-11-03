@@ -48,17 +48,35 @@ def read_guard(path):
     return guard
 
 
+def read_run_record(pub,default,retained=None):
+    if retained is None:return pub.read_json(default)
+    path=Path(retained)
+    if path.is_relative_to(production.MOUNT):return pub.read_json(path)
+    return json.loads(path.read_text(encoding='utf-8'))
+
+
+def diagnostic_path(store,preflight,day):
+    return store.root/'stock_diagnostics'/(day+('.json.gz' if preflight.get('formal_production') else '.json'))
+
+
 def main(argv=None):
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--baseline',type=Path,required=True)
     parser.add_argument('--candidate',type=Path,required=True)
     parser.add_argument('--baseline-guard',type=Path,required=True)
     parser.add_argument('--candidate-guard',type=Path,required=True)
+    parser.add_argument('--baseline-complete',type=Path,help='保留的原始全新计算complete凭证')
+    parser.add_argument('--candidate-complete',type=Path)
+    parser.add_argument('--baseline-preflight',type=Path)
+    parser.add_argument('--candidate-preflight',type=Path)
+    parser.add_argument('--date-file',type=Path,help='两次全新完成的完整交易日子集')
     parser.add_argument('--control',type=Path,required=True)
     parser.add_argument('--hot',type=Path,required=True)
     parser.add_argument('--output',type=Path,required=True)
     parser.add_argument('--expected-revision',required=True)
     args=parser.parse_args(argv)
+    selected=(list(production.dates(json.loads(args.date_file.read_text(encoding='utf-8')),formal=True))
+        if args.date_file else None)
     production.revision(args.expected_revision)
     args.hot.mkdir(parents=True,exist_ok=True)
     pub=production.publication()
@@ -67,12 +85,16 @@ def main(argv=None):
     runs=[]
     for label,root,guard_path in [('baseline',args.baseline,args.baseline_guard),
                                   ('candidate',args.candidate,args.candidate_guard)]:
-        preflight=pub.read_json(root/'preflight.json')
+        preflight=read_run_record(pub,root/'preflight.json',getattr(args,label+'_preflight'))
         identity=pub.read_json(root/'factor-bank/run_identity.json')
-        complete=pub.read_json(root/'complete.json')
+        complete=read_run_record(pub,root/'complete.json',getattr(args,label+'_complete'))
         guard=read_guard(guard_path)
+        expected=selected or preflight['dates']
         if (guard['git_revision']!=preflight['revision'] or complete['revision']!=preflight['revision']
-                or not complete['passed'] or complete['dates']!=preflight['dates']
+                or identity['preflight_sha256']!=preflight['content_sha256']
+                or identity['resources']!=preflight['resources']
+                or not set(expected)<=set(preflight['dates'])
+                or not complete['passed'] or complete['dates']!=expected
                 or any(row['reused'] for row in complete['accepted'])):
             raise ValueError('对照必须绑定实际执行版本、完整日期和全新计算')
         hot=args.hot/label;hot.mkdir(parents=True,exist_ok=True)
@@ -85,11 +107,11 @@ def main(argv=None):
         runs.append(dict(label=label,root=root,preflight=preflight,identity=identity,complete=complete,
             guard=guard,store=store,static=static,code=code))
     source,target=runs
-    if (source['preflight']['dates']!=target['preflight']['dates']
+    if (not selected and source['preflight']['dates']!=target['preflight']['dates']
             or target['preflight']['revision']!=args.expected_revision):
         raise ValueError('有界对照的日期或目标版本不一致')
     comparisons=[]
-    for day in target['preflight']['dates']:
+    for day in selected or target['preflight']['dates']:
         clocks=[pub.read_json(run['root']/'clocks'/day/'clock.json') for run in runs]
         if any(clocks[0].get(key)!=clocks[1].get(key) for key in ('stock_sources','stock_rows','content_sha256')):
             raise ValueError('两遍取数中的建钟来源身份改变')
@@ -100,7 +122,7 @@ def main(argv=None):
                 raise ValueError('对照缺少完整四来源和日签收')
             receipt=store.load(day,'model328')
             panels.append(source_panel_frame(store,next(row for row in receipt['artifacts'] if row['role']=='panel')))
-            diagnostic,diagnostic_sha=pub.read_json(store.root/'stock_diagnostics'/(day+'.json'),with_sha256=True)
+            diagnostic,diagnostic_sha=pub.read_json(diagnostic_path(store,run['preflight'],day),with_sha256=True)
             stocks.append(diagnostic['stocks'])
             if list(panels[-1].columns)!=['date','code',*columns] or not receipt['completion_timing']['complete_business_timing']:
                 raise ValueError('对照面板或完整业务计时不一致')
@@ -119,8 +141,9 @@ def main(argv=None):
         comparisons.append(dict(comparison,compatibility=proof_reference))
     measured={run['label']:dict(business=run['complete']['measurement'],guard=run['guard'],
         worker_pools=run['complete'].get('worker_pools',[])) for run in runs}
-    result=dict(passed=True,dates=target['preflight']['dates'],comparisons=comparisons,measurement=measured,
+    result=dict(passed=True,dates=selected or target['preflight']['dates'],comparisons=comparisons,measurement=measured,
         baseline_revision=source['preflight']['revision'],candidate_revision=target['preflight']['revision'],
+        comparison_entry_sha256=production.sha(Path(__file__)),
         business_wall_reduction_fraction=1-target['complete']['measurement']['wall_seconds']/source['complete']['measurement']['wall_seconds'],
         cpu_reduction_fraction=1-target['complete']['measurement']['cpu_seconds']/source['complete']['measurement']['cpu_seconds'])
     production.save(args,Path('comparison.json'),result)

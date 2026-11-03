@@ -140,3 +140,11 @@
 `FactorCollection.verify_bank_reference`增加对既有沪市联合完整回读凭证的直接支持，复用其原字节SHA、内容SHA、601日覆盖、冻结运行包、340列及逐日面板/收据SHA。索引创建不调用`ReceiptStore.load`或读取旧面板；实际消费某日时才沿用`ReceiptStore`原生校验，并核对该日收据、面板和股票数量与联合凭证一致。历史A/B继续保留同一真实凭证，不把它改写成缺少原始证据的标准单批guard验收。容量仍按原任务留存盘点及新批次原生盘点核对。
 
 该实现复用现有`verify_bank_reference`、`read_day`和`open_collection`；深市及标准单批凭证路径不变。结果集合测试通过，覆盖双银行共享联合凭证、索引阶段禁止旧面板读入、实际读取的收据绑定，以及缺口、月审计、冻结身份、覆盖和原字节变化的拒绝。当前两个活动计算检出不更新；只在新增计算完成后使用新代码生成引用索引。
+
+## 普通股并发门槛
+
+整日实测发现，候选描述符的4GiB保守基数与原5GB“单只大任务”分组门槛叠加，使部分8万至12万行的普通股也被串行派发。当前整日scope实际内存约13GiB、峰值约18GiB，而多余worker空闲；不是SQL或内存账本不足。`SharedCompute`按最终内存估计判别大任务，`collect_stock_rows`增加候选预留，两者共同导致该限制扩大。
+
+新增普通股资源配置只关闭`serialize_heavy_stocks`。真正尾部仍由`StockPreparation.stock`逐只独立guard计算，整日读入先复用这些结果；CPU16、共享80GiB账本、100GiB guard、4个股内分片及全部取数限额不变。`heavy_production_slot`的同一开关只影响排队；数值、候选和归约顺序不改。启用前，复用已经计算的7月13日完整2307股票日为基准，进行一次全新整日并发对照，核对340列浮点位、NaN、科学字段和实际内存。对照成功才用于尚未产生因子的81日，不重算601日，也不再补其他正常样本。
+
+对照直接复用`compare_sse_production_runs.compare_day`和`certify_comparison`。入口支持读取保留的原始执行preflight/complete及正式gzip诊断，避免把随后正常复用轮次冒充首次计算；可比较两轮都已完整完成的显式日子集。原始preflight须与原生run identity的SHA及资源完全一致，原始guard仍须正常退出。资源配置和读取路径检查通过3项单元测试；整日实测尚未通过前不称为并发配置已验收。
