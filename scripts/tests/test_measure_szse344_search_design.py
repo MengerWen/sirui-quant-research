@@ -25,6 +25,24 @@ def test_attempts_share_three_hour_monotonic_budget(tmp_path):
         design.remaining_budget(path,now=500.,boot_id='new-boot')
 
 
+def test_capacity_proof_binds_parent_revision_boot_input_and_age():
+    proof=dict(purpose=design.PURPOSE,revision='rev',parent_pid=41,boot_id='boot',
+        input_sha256='input',created_monotonic=100.,capacity={'projected_bytes':489081720087})
+    identity=dict(revision='rev',parent_pid=41,boot_id='boot',input_sha='input',now=101.)
+    assert design.check_capacity_proof(proof,**identity)==proof['capacity']
+    for changed in ({'revision':'other'},{'parent_pid':42},{'boot_id':'other'},
+                    {'input_sha':'other'},{'now':99.},{'now':10901.}):
+        with pytest.raises(design.ContractError,match='运行身份不同'):
+            design.check_capacity_proof(proof,**(identity|changed))
+
+
+def test_cost_inventory_requires_the_complete_formal_input(tmp_path,monkeypatch):
+    (tmp_path/'inputs.json').write_text('{}')
+    monkeypatch.setattr(design.inputs,'HOT',tmp_path)
+    monkeypatch.setattr(design.inputs,'capacity',lambda **kwargs:pytest.fail('must refuse before admission'))
+    with pytest.raises(design.ContractError,match='正式输入不同'):design.cost_capacity()
+
+
 def test_twelve_trees_are_deterministic_existing_pairwise_rows_with_honest_coverage():
     contract=load_contract();first=design.design_catalog(contract)
     assert first==design.design_catalog(contract)

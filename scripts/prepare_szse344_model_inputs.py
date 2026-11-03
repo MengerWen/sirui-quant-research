@@ -118,7 +118,7 @@ def listing(objects,prefix):
         if len(rows)>12000:raise ContractError('任务对象数超过登记上限')
 
 
-def capacity():
+def capacity(*,own_snapshot=None):
     """沿生产原基数及已核实退役记录准入，不用较低摘要重置基数。"""
     objects=client('wangly');account=objects.account()
     pub=ObjectPublication.for_path(PARENT)
@@ -135,8 +135,21 @@ def capacity():
     cert=listing(objects,'outputs/sirui/storage-cleanup/2026-10-30-z3-retirement/')
     credit=sum(r['bytes'] for r in targets)-sum(r['bytes'] for r in cert)
     fixed=410_773_425_621+44_997_199_835+40_661_468+13_252_556-credit
-    own=listing(objects,PARENT.relative_to('/home/wangly/hdd-store').as_posix()+'/')
-    kept=sum(r['bytes'] for r in own)+source('prediction').files['test_predictions.parquet']['bytes']
+    inventory_identity=None
+    if own_snapshot is None:
+        own=listing(objects,PARENT.relative_to('/home/wangly/hdd-store').as_posix()+'/')
+        kept=sum(r['bytes'] for r in own)+source('prediction').files['test_predictions.parquet']['bytes']
+    else:
+        path,expected=own_snapshot;path=Path(path)
+        if path.parent!=CONTROL or sha256(path)!=expected:raise ContractError('容量清单凭证身份不同')
+        previous=json.loads(path.read_text())
+        if (previous['account']['name']!='wangly' or previous['covered_credit']!=0
+                or previous['own_envelope_bytes']!=10*1024**3
+                or previous['projected_bytes']>previous['account']['details']['quota']['quota']):
+            raise ContractError('容量清单凭证未通过原包络准入')
+        fixed=max(fixed,previous['receiving_existing_floor']);kept=previous['own_kept_bytes']
+        inventory_identity=dict(path=str(path),sha256=expected,
+            basis='complete_b4_inventory_no_parent_s3_writes_during_cost_trials')
     received=sum(sum(r['bytes'] for r in source(n).files.values())+
         sum(source(n).publication.object_size(source(n).root/f) for f in ('TRANSFER_MANIFEST.json','_SUCCESS','_IMPORT_VERIFIED'))
         for n in ('full','components','futures'))
@@ -150,6 +163,7 @@ def capacity():
         release_credit=credit,receiving_existing_floor=fixed,own_kept_bytes=kept,imported_bytes=received,
         projected_bytes=projected,own_envelope_bytes=10*1024**3,covered_credit=0,
         other_pending_bytes=7*1024**3,failure_reserve_bytes=20_000_000_000)
+    if inventory_identity is not None:report['own_inventory_receipt']=inventory_identity
     immutable_json(CONTROL/('capacity-'+datetime.now(timezone.utc).strftime('%Y%m%dT%H%M%S%f')+'.json'),report)
     return report
 

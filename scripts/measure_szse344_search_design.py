@@ -32,6 +32,40 @@ import prepare_szse344_model_inputs as inputs
 PURPOSE='formal_label_capacity_trial_only'
 FIVE=(2,5,8,11,14)
 FAST='t330-a128af1774384992'
+CAPACITY_SNAPSHOT='capacity-20261103T000527491019.json'
+CAPACITY_SHA='8d2f9d7c2f1ee1a1d36ddaf376d405b4e8c2e59211dbac5c2be4c1818d8ec409'
+INPUT_SHA='58d62d684e50c19cef59b1a6bb043905b081196842b56f075fefdcc1ca0a0b2c'
+
+
+def cost_capacity():
+    """成本阶段只写热根和控制根，复用完整B4的本任务S3清单。"""
+    if sha256(inputs.HOT/'inputs.json')!=INPUT_SHA:raise ContractError('容量凭证对应的正式输入不同')
+    return inputs.capacity(own_snapshot=(inputs.CONTROL/CAPACITY_SNAPSHOT,CAPACITY_SHA))
+
+
+def check_capacity_proof(proof,*,revision,parent_pid,boot_id,input_sha,now):
+    if (proof['purpose']!=PURPOSE or proof['revision']!=revision or proof['parent_pid']!=parent_pid
+            or proof['boot_id']!=boot_id or proof['input_sha256']!=input_sha
+            or not 0<=now-proof['created_monotonic']<=10800):
+        raise ContractError('成本阶段容量凭证的运行身份不同')
+    return proof['capacity']
+
+
+def admission_from_parent(path,expected,revision):
+    path=Path(path)
+    if path.parent!=inputs.CONTROL or sha256(path)!=expected:raise ContractError('成本阶段容量凭证内容不同')
+    report=check_capacity_proof(json.loads(path.read_text()),revision=revision,parent_pid=os.getppid(),
+        boot_id=Path('/proc/sys/kernel/random/boot_id').read_text().strip(),
+        input_sha=sha256(inputs.HOT/'inputs.json'),now=time.monotonic())
+    account=inputs.client('wangly').account()
+    base=report['receiving_existing_floor']+report['imported_bytes']+report['own_kept_bytes']
+    projected=max(account['size'],base)+report['own_envelope_bytes']+report['other_pending_bytes']+report['failure_reserve_bytes']
+    if projected>account['details']['quota']['quota']:raise ContractError('S3容量准入未通过')
+    quota=subprocess.check_output(['quota','-w'],text=True,stderr=subprocess.DEVNULL)
+    row=next(line.split() for line in quota.splitlines() if '/dev/' in line)
+    if (int(row[3])-int(row[1]))*1024<inputs.SYSTEM_FREE_RESERVE_BYTES+32*1024**2:
+        raise ContractError('系统盘余量不足')
+    inputs.emit('cost_admission',projected_bytes=projected,proof_sha256=expected,account_bytes=account['size'])
 
 
 def remaining_budget(path,*,now,boot_id):
@@ -232,6 +266,7 @@ def main():
     group=parser.add_mutually_exclusive_group(required=True)
     group.add_argument('--case');group.add_argument('--suite',action='store_true')
     parser.add_argument('--max-seconds',type=int,default=1800)
+    parser.add_argument('--capacity-proof',nargs=2)
     parser.add_argument('--attempt',type=int,default=1);args=parser.parse_args()
     if os.name!='posix' or os.getuid()!=1007 or not 1<=args.attempt<=9:raise ContractError('只能在wangly受限运行实测')
     if not 60<=args.max_seconds<=1800:raise ContractError('单项测量必须在60至1800秒内')
@@ -241,6 +276,12 @@ def main():
     contract=load_contract()
     if args.suite:
         plan=cases(contract);completed=[]
+        with coordination_lock(Path('/home/wangly/hdd-store/scratch/sirui/locks/heavy_task.lock')):
+            admitted=cost_capacity()
+        proof_path=inputs.CONTROL/f'b5-admission-r{args.attempt:02}.json'
+        immutable_json(proof_path,dict(purpose=PURPOSE,revision=args.revision,parent_pid=os.getpid(),
+            boot_id=Path('/proc/sys/kernel/random/boot_id').read_text().strip(),input_sha256=INPUT_SHA,
+            created_monotonic=time.monotonic(),capacity=admitted))
         inputs.emit('measurement_suite',cases=plan,first_four_limit_seconds=600,other_limit_seconds=300,
             per_case_cap_seconds=args.max_seconds)
         for i,row in enumerate(plan):
@@ -258,7 +299,8 @@ def main():
                 break
             maximum=min(600 if i<4 else 300,args.max_seconds,int(remaining-60))
             subprocess.run([sys.executable,str(Path(__file__).resolve()),'--revision',args.revision,
-                '--case',row['id'],'--attempt',str(args.attempt),'--max-seconds',str(maximum)],check=True)
+                '--case',row['id'],'--attempt',str(args.attempt),'--max-seconds',str(maximum),
+                '--capacity-proof',str(proof_path),sha256(proof_path)],check=True)
             measured=inputs.HOT/'b5'/(row['id']+f'-r{args.attempt:02}')/'measurement.json'
             value=json.loads(measured.read_text())
             completed.append(dict(case=row['id'],status=value['status'],wall_seconds=value['wall_seconds'],
@@ -270,7 +312,8 @@ def main():
     case=next((r for r in cases(contract) if r['id']==args.case),None)
     if case is None:raise ContractError('未知预先指定测量项')
     with coordination_lock(Path('/home/wangly/hdd-store/scratch/sirui/locks/heavy_task.lock')):
-        inputs.capacity()
+        if args.capacity_proof:admission_from_parent(*args.capacity_proof,args.revision)
+        else:cost_capacity()
         kept=sum(p.stat().st_size for p in inputs.HOT.rglob('*') if p.is_file())
         if kept+6*1024**3>16*1024**3:raise ContractError('热暂存没有预留分箱与模型发布峰值')
         remaining=remaining_budget(inputs.CONTROL/'b5-budget.json',now=time.monotonic(),
