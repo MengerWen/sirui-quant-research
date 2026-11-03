@@ -1,0 +1,80 @@
+from pathlib import Path
+import sys
+
+import numpy as np
+import pandas as pd
+import pytest
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+import factor_candidates_batch3a as m
+
+DAY = '2026-10-22'
+
+
+def sample():
+    rows = []
+    for stamp in pd.date_range(DAY+' 09:19:57', DAY+' 09:34:57', freq='3s'):
+        row = dict.fromkeys(m.COLUMNS, 0)
+        row.update(code='000001', source_event_time=stamp, source_time_basis='x', run_id='y',
+                   open_price=10., last_price=10., high_price=10.1, low_price=9.9, total_volume=1000., num_trades=1.)
+        auction = stamp < pd.Timestamp(DAY+' 09:25')
+        for i in range(1, 6):
+            row.update({f'bid_price_{i}':10. if auction else 10.-i*.01,
+                        f'ask_price_{i}':10. if auction else 10.+i*.01,
+                        f'bid_qty_{i}':100., f'ask_qty_{i}':100.})
+        if auction: row.update(bid_qty_2=30., ask_qty_2=10.)
+        rows.append(row)
+    return pd.DataFrame(rows)
+
+
+def test_auction_and_book_units_and_future_cutoff():
+    raw = sample()
+    got, arrays = m.opening(raw, DAY, 9., 11.)
+    assert got['U'] == 20 and got['M'] == 100
+    assert got['auction_open'] == 10 and got['auction_volume'] == 1000
+    assert got['flips'] == got['wiggle'] == got['efficiency'] == 0
+    assert got['book_valid'] == 100
+    assert got['depth_qty'] == 1000
+    assert got['depth'] == pytest.approx(10000)
+    assert got['spread'] == pytest.approx(20)
+    future = raw.tail(1).copy()
+    future['source_event_time'] = pd.Timestamp(DAY+' 09:35')
+    future.loc[:, list(m.NUMERIC)] = 123456.
+    actual, changed = m.opening(pd.concat([raw, future]), DAY, 9., 11.)
+    assert actual == got
+    for k in arrays: np.testing.assert_array_equal(arrays[k], changed[k])
+
+
+def test_real_empty_side_differs_from_missing_quote():
+    f = sample().tail(1)
+    f.loc[:, ['bid_price_1', 'bid_qty_1']] = 0.
+    visible, bp, ap, be, ae = m.bbo(f)
+    assert visible[0] and be[0] and ap[0]
+    f.loc[:, 'bid_qty_1'] = np.nan
+    assert not m.bbo(f)[0][0]
+
+
+def test_simultaneous_contradictory_states_fail_closed():
+    f = sample().tail(1)
+    other = f.copy()
+    other['bid_qty_1'] += 1
+    with pytest.raises(ValueError, match='conflicting simultaneous'):
+        m.canonical(pd.concat([f, other]), DAY, '09:15:00', '09:35:00')
+
+
+def test_closing_uses_volume_price_and_real_empty_side():
+    f = sample().tail(1).copy()
+    f['source_event_time'] = pd.Timestamp(DAY+' 15:00:01')
+    f.loc[:, ['bid_price_1', 'bid_qty_1']] = 0.
+    r = m.closing(f, DAY, 10., 1000., 200.)
+    assert r['close_reason'] == 'qualified' and r['close_U'] == -100.
+    assert m.closing(f, DAY, 10., 999., 200.)['close_reason'] == 'volume'
+    assert m.closing(f, DAY, 10., np.nan, 200.)['close_reason'] == 'minute_contract_unavailable'
+
+
+def test_strict_grid_and_staleness():
+    f = m.canonical(sample(), DAY, '09:15:00', '09:25:00')
+    q, good = m.grid(f, DAY, '09:20:00', 5, 60, 15, strict=True)
+    assert (q.loc[good, 'source_event_time'].to_numpy() < pd.date_range(DAY+' 09:20', periods=60, freq='5s').to_numpy()[good]).all()
+    old = f.iloc[:1]
+    assert m.grid(old, DAY, '09:24:00', 5, 12, 15, strict=True)[1].sum() == 0
