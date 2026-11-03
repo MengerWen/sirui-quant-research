@@ -13,18 +13,24 @@ def vid(family, number):
 
 
 def minute_summary(bars, day):
-    """One row per complete stock day; early fields only use the first five bars."""
+    """Early fields require five bars; historical fields require the full day."""
     f = bars.copy()
     f['timestamp'] = pd.to_datetime(f.timestamp, format='ISO8601')
     if f.duplicated(['rq_code', 'timestamp']).any():
         raise ValueError('duplicate minute keys')
     f = f.sort_values(['rq_code', 'timestamp'], kind='stable')
     expected = list(pd.date_range(day+' 09:31', day+' 11:30', freq='min')) + list(pd.date_range(day+' 13:01', day+' 15:00', freq='min'))
+    early = f.loc[f.timestamp.isin(expected[:5])]
+    early = early.loc[early.rq_code.isin(early.groupby('rq_code').size().loc[lambda s:s.eq(5)].index)]
+    opening = early.groupby('rq_code', sort=False).agg(early_open=('open', 'first'),
+        early_close=('close', 'last'), early_volume=('volume', 'sum')).reset_index()
+    opening['code'], opening['date'] = opening.rq_code.str[:6], day
+    opening = opening.drop(columns='rq_code')
     counts = f.groupby('rq_code', sort=False).size()
     complete = counts.index[counts.eq(240)]
     f = f.loc[f.rq_code.isin(complete)]
     if f.empty:
-        return pd.DataFrame(columns=['code', 'date', 'early_open', 'early_close', 'early_volume', 'amount', 'auction_amount', 'close_ratio', 'prev_offset'])
+        return opening.reindex(columns=['code', 'date', 'early_open', 'early_close', 'early_volume', 'amount', 'auction_amount', 'close_ratio', 'prev_offset'])
     codes = f.rq_code.drop_duplicates().to_numpy()
     times = f.timestamp.to_numpy().reshape(-1, 240)
     if not (times == np.asarray(expected, dtype='datetime64[ns]')).all():
@@ -41,10 +47,10 @@ def minute_summary(bars, day):
     ratio = np.divide(amount[:, -1], total, out=np.full(len(codes), np.nan), where=good)
     offset = np.divide(close[:, -1], last_price, out=np.full(len(codes), np.nan),
                        where=good & (last_price > 0) & np.isfinite(last_price))
-    return pd.DataFrame(dict(date=day, code=pd.Series(codes).str[:6], early_open=arrays['open'][:, 0],
-        early_close=close[:, 4], early_volume=volume[:, :5].sum(axis=1),
+    history = pd.DataFrame(dict(date=day, code=pd.Series(codes).str[:6],
         amount=np.where(good, total, np.nan), auction_amount=np.where(good, amount[:, -1], np.nan),
         close_ratio=ratio, prev_offset=(offset-1)*10000))
+    return opening.merge(history, on=['date', 'code'], how='outer', validate='one_to_one')
 
 
 def stock_temporal(frame, days, variants=None):

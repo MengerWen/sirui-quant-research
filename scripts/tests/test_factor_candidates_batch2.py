@@ -39,7 +39,11 @@ def test_early_prices_ignore_later_minutes_and_no_trade_is_not_flat():
 
 def test_complete_grid_and_duplicate_keys_are_enforced():
     b = bars()
-    assert f.minute_summary(b.iloc[:-1], '2024-03-15').empty
+    incomplete = f.minute_summary(b.iloc[:-1], '2024-03-15')
+    assert incomplete.amount.isna().all()
+    names = ['code', 'date', 'early_open', 'early_close', 'early_volume']
+    pd.testing.assert_frame_equal(f.minute_summary(b.iloc[:5], '2024-03-15')[names],
+                                  f.minute_summary(b, '2024-03-15')[names])
     with pytest.raises(ValueError, match='duplicate'):
         f.minute_summary(pd.concat([b, b.iloc[:1]]), '2024-03-15')
 
