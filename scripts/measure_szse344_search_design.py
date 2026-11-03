@@ -16,6 +16,7 @@ import time
 import _bootstrap
 import numpy as np
 import pyarrow as pa
+from sirui_trading_window import active_monotonic
 
 from algobench.ml.contracts import ContractError, logical_hash
 from algobench.ml.open5m_330_candidates import (AXIS_ORDER,build_formal_candidates,
@@ -113,7 +114,7 @@ def measure_m10_supplement(contract,folds,paths,data,candidate,subset,*,source_c
     """在原源模型当前轮次测跨标签评价，不增加树或选择配置。"""
     import lightgbm as lgb
     transfer=PreparedInputs(contract,inputs.HOT/'inputs.json','m10',cache_days=425)
-    t=time.perf_counter();c=time.process_time();daily_count=0;iterations=[];actual_trees=[]
+    t=time.perf_counter();active=active_monotonic();c=time.process_time();daily_count=0;iterations=[];actual_trees=[]
     load_seconds=prediction_seconds=0.
     if len(paths)!=len(folds):raise ContractError('补算评价的源模型不完整')
     for fold,path in zip(folds,paths,strict=True):
@@ -122,15 +123,16 @@ def measure_m10_supplement(contract,folds,paths,data,candidate,subset,*,source_c
         if any(not np.array_equal(a.stock_codes,b.stock_codes) for a,b in zip(original,alternate,strict=True)):
             raise ContractError('补算评价的候选股票池不同')
         iteration=path.iteration;trees=path.booster.current_iteration()
-        start=time.perf_counter();model=lgb.Booster(model_str=path.booster.model_to_string())
-        load_seconds+=time.perf_counter()-start
-        start=time.perf_counter()
+        start=active_monotonic();model=lgb.Booster(model_str=path.booster.model_to_string())
+        load_seconds+=active_monotonic()-start
+        start=active_monotonic()
         scores=[np.asarray(model.predict(block.features,raw_score=True,num_threads=1,num_iteration=trees)) for block in alternate]
-        prediction_seconds+=time.perf_counter()-start
+        prediction_seconds+=active_monotonic()-start
         _,daily=evaluate_checkpoint(candidate,scores,alternate,subsets=subset)
         daily_count+=len(daily);iterations.append(iteration);actual_trees.append(trees)
         if path.iteration!=iteration:raise ContractError('补算评价改变源模型轮数')
-    return dict(wall_seconds=time.perf_counter()-t,cpu_seconds=time.process_time()-c,
+    return dict(wall_seconds=active_monotonic()-active,elapsed_wall_seconds=time.perf_counter()-t,
+        cpu_seconds=time.process_time()-c,
         source_configuration='pre_registered_morning_probe',selected_configuration=False,
         source_completed=source_completed,source_iterations=iterations,source_actual_trees=actual_trees,
         model_load_wall_seconds=load_seconds,prediction_wall_seconds=prediction_seconds,
@@ -138,7 +140,7 @@ def measure_m10_supplement(contract,folds,paths,data,candidate,subset,*,source_c
 
 
 def measure(case,output,*,deadline,max_seconds=1800):
-    contract=load_contract();started=time.perf_counter();cpu=time.process_time()
+    contract=load_contract();started=time.perf_counter();active_started=active_monotonic();cpu=time.process_time()
     output.mkdir(parents=True,exist_ok=False)
     data=PreparedInputs(contract,inputs.HOT/'inputs.json',case['horizon'],cache_days=425)
     folds=[contract.folds(data.document['dates'])[i] for i in case['fold_indices']]
@@ -163,8 +165,8 @@ def measure(case,output,*,deadline,max_seconds=1800):
         path=NativePath(*args,**kwargs,observer=observe)
         evidence=[];advance=path.advance
         def measured(iteration):
-            wall=time.perf_counter();cpu=time.thread_time();scores=advance(iteration)
-            evidence.append(dict(iteration=iteration,wall_seconds=time.perf_counter()-wall,
+            wall=active_monotonic();cpu=time.thread_time();scores=advance(iteration)
+            evidence.append(dict(iteration=iteration,wall_seconds=active_monotonic()-wall,
                 cpu_seconds=time.thread_time()-cpu,cumulative=dict(counters)))
             return scores
         path.advance=measured;paths.append(path);timings.append(counters);timelines.append(evidence)
@@ -198,6 +200,7 @@ def measure(case,output,*,deadline,max_seconds=1800):
                 supplement_error=error
                 record.update(status='supplement_error',supplement_error=dict(type=type(error).__name__,message=str(error)))
         record.update(wall_seconds=time.perf_counter()-started,cpu_seconds=time.process_time()-cpu,
+            active_wall_seconds=active_monotonic()-active_started,
             path_timings=[dict(r) for r in timings],path_checkpoints=timelines,
             round_progress=round_progress,dataset_cache=cache.summary(),finished_utc=datetime.now(timezone.utc).isoformat())
         for path in paths:path.close()
