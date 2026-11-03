@@ -55,17 +55,29 @@ def preregister():
     return pre
 
 
+def reuse_complete(root, preregister_sha256):
+    path = root/'COMPLETE.json'
+    if not path.exists():
+        return False
+    proof = json.loads(path.read_text())
+    if proof['preregister_sha256'] != preregister_sha256 or proof['status'] != 'verified':
+        raise ValueError('completed batch identity differs')
+    native_readback(root,proof['files']+[dict(path=str(path),sha256=_sha256_file(path))])
+    return True
+
+
 def preflight(args):
     guard.identity(args.revision)
     peers = guard.scopes()
     if any('szse344' in r['unit'] for r in peers) or sum(r['cpu'] for r in peers)+16 > 16:
         raise ValueError('exclusive measurement or account CPU budget unavailable')
-    pre = preregister()
+    completed = (args.root/'COMPLETE.json').exists()
+    pre = load_preregister_document(PRE) if completed else preregister()
     metadata = batch2_metadata()
     if any(r['status'] != 'signed_metadata_verified' for r in metadata):
         raise ValueError('signed input roots did not pass identity checks')
     storage = capacity()
-    extra_peak = (2 << 30)+(64 << 20)
+    extra_peak = (64 << 20) if completed else (2 << 30)+(64 << 20)
     if storage['projected_bytes']+extra_peak > int(storage['account']['details']['quota']['quota']):
         raise ValueError('batch 2 S3 peak exceeds account quota')
     output = subprocess.check_output(['quota', '-w'], text=True, stderr=subprocess.DEVNULL)
@@ -310,6 +322,9 @@ def extract_days(args, days):
 
 def run(args):
     guard.require_admission(args.root/'runs'/args.attempt, args.revision, 16)
+    if reuse_complete(args.root,_sha256_file(PRE)):
+        base.emit('already_complete',root=str(args.root))
+        return
     pre = preregister()
     selected = {r['variant_id'] for r in pre['records'] if 'TPLUSONE-GAINMASS' not in r['variant_id']}
     started, wall = datetime.now(BEIJING).isoformat(), time.perf_counter()
@@ -366,6 +381,14 @@ def run(args):
         raise ValueError('accepted attempt receipt cannot be overwritten')
     durable_json(path, acceptance)
     native_readback(args.root, [dict(path=str(path), sha256=_sha256_file(path))])
+    if acceptance['status'] == 'verified':
+        manifest_path = args.root/('values'+suffix)/'manifest.json'
+        complete = dict(status='verified',preregister_sha256=_sha256_file(PRE),attempt=args.attempt,
+            accepted=acceptance['accepted'],blocked=acceptance['blocked'],
+            files=manifest['files']+[dict(path=str(manifest_path),sha256=_sha256_file(manifest_path)),
+                                     dict(path=str(path),sha256=_sha256_file(path))])
+        durable_json(args.root/'COMPLETE.json',complete)
+        native_readback(args.root,[dict(path=str(args.root/'COMPLETE.json'),sha256=_sha256_file(args.root/'COMPLETE.json'))])
 
 
 def main():

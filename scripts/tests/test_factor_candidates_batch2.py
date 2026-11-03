@@ -221,3 +221,24 @@ def test_published_partition_recovery_reuses_bytes_and_rejects_tampering(tmp_pat
     paths[0].write_bytes(paths[0].read_bytes()+b'corrupt')
     with pytest.raises(ValueError,match='content differs'):
         runner.write_values(root,pre,stock,market,SimpleNamespace(revision='second'),'full')
+
+
+def test_completed_batch_can_be_read_after_pilot_retirement_without_recomputation(tmp_path,monkeypatch):
+    import json
+    import run_factor_candidates_batch2 as runner
+    payload = tmp_path/'values.parquet'
+    payload.write_bytes(b'accepted numeric values')
+    record = dict(path=str(payload),sha256=runner._sha256_file(payload))
+    (tmp_path/'COMPLETE.json').write_text(json.dumps(dict(status='verified',preregister_sha256='frozen',files=[record])),encoding='utf-8')
+    def readback(root,rows):
+        for row in rows:
+            if runner._sha256_file(row['path'])!=row['sha256']:
+                raise ValueError('accepted payload changed')
+    monkeypatch.setattr(runner,'native_readback',readback)
+    assert not (tmp_path/'pilot').exists()
+    assert runner.reuse_complete(tmp_path,'frozen')
+    with pytest.raises(ValueError,match='identity differs'):
+        runner.reuse_complete(tmp_path,'different')
+    payload.write_bytes(b'corrupt')
+    with pytest.raises(ValueError,match='payload changed'):
+        runner.reuse_complete(tmp_path,'frozen')
