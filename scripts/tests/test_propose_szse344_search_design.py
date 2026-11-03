@@ -5,7 +5,7 @@ import sys
 import pytest
 
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]))
-from propose_szse344_search_design import progress_profile,profile_cpu,halving_work,ContractError
+from propose_szse344_search_design import progress_profile,profile_cpu,scale_profile,halving_work,ContractError
 
 
 def test_censored_measurement_uses_round_ceiling_without_claiming_m10_stop():
@@ -43,6 +43,17 @@ def test_naturally_terminal_tree_uses_logical_cohort_stopping_progress():
     assert profile_cpu(profile,profile['stop_progress'])==pytest.approx(15+85*100/21)
 
 
+def test_training_window_scaling_keeps_input_and_evaluation_cost_separate():
+    record=dict(cpu_seconds=100.,setup_cpu_seconds=20.,fit_cpu_seconds=95.,
+        path_timings=[dict(rounds=100,initialization_cpu_seconds=15.)],
+        path_checkpoints=[[dict(iteration=100,cpu_seconds=50.)]],status='completed',result=dict(stopped_iteration=100))
+    profile=progress_profile(record,dict(learning_rate=.1,max_boost_round=1000))
+    assert profile_cpu(profile,10)==100
+    scaled=scale_profile(profile,training=2.,validation=1.,folds=1.)
+    assert scaled['input_cpu']==5 and scaled['evaluation_cpu_per_progress']==2.5
+    assert profile_cpu(scaled,10)==165
+
+
 def test_halving_keeps_ceiling_half_and_charges_initialization_for_every_tree():
     profiles=[dict(fixed_cpu=1.,cpu_per_progress=1.,stop_progress=40.,ceiling_progress=100.) for _ in range(4)]
     actual=halving_work(profiles)
@@ -67,7 +78,7 @@ def test_proposal_routes_all_registered_cases_without_approving_or_choosing_meth
     import propose_szse344_search_design as proposal
     from measure_szse344_search_design import cases
     contract=proposal.load_contract();days=(date(2024,1,2),date(2024,1,3))
-    fake=SimpleNamespace(science=contract.science,folds=lambda dates:[SimpleNamespace(train_dates=days)]*15)
+    fake=SimpleNamespace(science=contract.science,folds=lambda dates:[SimpleNamespace(train_dates=days,validation_dates=days)]*15)
     monkeypatch.setattr(proposal,'load_contract',lambda:fake)
     registered=cases(contract)
     measurements=[dict(case=c,status='completed',cpu_seconds=100.,wall_seconds=30.,
@@ -83,6 +94,11 @@ def test_proposal_routes_all_registered_cases_without_approving_or_choosing_meth
     assert all(r['first_stage_methods']==105 and not r['approved'] for r in options.values())
     assert options['B']['first_stage_wall_hours']<options['D']['first_stage_wall_hours']
     assert options['B']['m10_supplement_wall_hours']>0 and options['D']['m10_supplement_wall_hours']==0
+    assert options['B']['m10_refit_cpu_seconds']>0 and options['D']['m10_refit_cpu_seconds']==0
+    assert options['B']['m10_policy']=='refit_selected_method_tree_on_m10_with_original_m10_stopping'
+    assert options['A']['halving_tree_counts']==[12,6,3,2,1]
+    assert options['B']['halving_tree_counts']==[12,6,3,2,1]
+    assert options['D']['halving_tree_counts']==[12,6,3,2]
     assert all(r['second_stage_ranking_slots_per_horizon']==0 for r in options.values())
     measurements[0]['valid_cost_sample']=False
     with pytest.raises(ContractError,match='有效性'):proposal.run(summary,audit)

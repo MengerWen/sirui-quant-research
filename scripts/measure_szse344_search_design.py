@@ -151,8 +151,10 @@ def measure(case,output,*,deadline,max_seconds=1800):
     units=training_units(manifest)
     if len(units)!=1:raise ContractError('每个实测项须是单模型或Long10/Short10配对单元')
     subset=data.subsets([d for f in folds for d in f.validation_dates])
-    timings=[];paths=[];round_progress=[];timelines=[]
+    timings=[];paths=[];round_progress=[];timelines=[];dimensions=[];validation_rows={}
+    setup_cpu=fit_cpu=None
     def factory(*args,**kwargs):
+        nonlocal setup_cpu
         counters=defaultdict(float);index=len(timings)
         def observe(phase,elapsed):
             counters[phase]+=elapsed
@@ -162,14 +164,25 @@ def measure(case,output,*,deadline,max_seconds=1800):
                     event=dict(path=index,round=int(counters['rounds']),train_seconds=counters['round'])
                     round_progress.append(event);inputs.emit('measurement_round',case=case['id'],**event)
                 if time.perf_counter()>=deadline or time.perf_counter()-started>=max_seconds:raise TimeLimit('B5时间上限')
+        init_cpu=time.process_time()
         path=NativePath(*args,**kwargs,observer=observe)
+        counters['initialization_cpu_seconds']=time.process_time()-init_cpu
+        validation=args[3]
+        dimensions.append(dict(training_rows=path.training_rows,validation_rows=sum(b.size for b in validation)))
+        for block in validation:
+            key=str(block.trade_date)
+            if key in validation_rows and validation_rows[key]!=block.size:raise ContractError('共同评价池行数不同')
+            validation_rows[key]=block.size
         evidence=[];advance=path.advance
         def measured(iteration):
-            wall=active_monotonic();cpu=time.thread_time();scores=advance(iteration)
-            evidence.append(dict(iteration=iteration,wall_seconds=active_monotonic()-wall,
-                cpu_seconds=time.thread_time()-cpu,cumulative=dict(counters)))
-            return scores
+            wall=active_monotonic();thread_cpu=time.thread_time();completed=False
+            try:
+                scores=advance(iteration);completed=True;return scores
+            finally:
+                evidence.append(dict(iteration=path.iteration,requested_iteration=iteration,completed=completed,
+                    wall_seconds=active_monotonic()-wall,cpu_seconds=time.thread_time()-thread_cpu,cumulative=dict(counters)))
         path.advance=measured;paths.append(path);timings.append(counters);timelines.append(evidence)
+        if len(paths)==len(folds)*len(candidates):setup_cpu=time.process_time()-cpu
         return path
     cache=create_dataset_cache(inputs.HOT/'inputs.json',inputs.HOT/'b5-bins',16,
         input_identity=data.document['input_hash'],temporary_root=inputs.HOT)
@@ -181,6 +194,7 @@ def measure(case,output,*,deadline,max_seconds=1800):
     try:
         result,states=run_cohort(contract,units[0],folds,data.block,manifest_hash=logical_hash(record),
             threads=1,workers=16,path_factory=factory,subsets=subset,dataset_cache=cache)
+        fit_cpu=time.process_time()-cpu
         record.update(status='completed',result=result)
         models=[]
         for fold,_,fold_paths in states:
@@ -189,6 +203,7 @@ def measure(case,output,*,deadline,max_seconds=1800):
                 models.append(dict(path=str(target),**path.save(target),sha256=sha256(target)))
         record['models']=models
     except TimeLimit as error:
+        fit_cpu=time.process_time()-cpu
         record.update(status='time_limit',message=str(error))
     finally:
         supplement_error=None
@@ -201,6 +216,8 @@ def measure(case,output,*,deadline,max_seconds=1800):
                 record.update(status='supplement_error',supplement_error=dict(type=type(error).__name__,message=str(error)))
         record.update(wall_seconds=time.perf_counter()-started,cpu_seconds=time.process_time()-cpu,
             active_wall_seconds=active_monotonic()-active_started,
+            setup_cpu_seconds=setup_cpu,fit_cpu_seconds=fit_cpu,path_dimensions=dimensions,
+            validation_rows_by_day=validation_rows,
             path_timings=[dict(r) for r in timings],path_checkpoints=timelines,
             round_progress=round_progress,dataset_cache=cache.summary(),finished_utc=datetime.now(timezone.utc).isoformat())
         for path in paths:path.close()
