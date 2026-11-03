@@ -1,4 +1,5 @@
 from pathlib import Path
+import json
 import sys
 
 import pandas as pd
@@ -27,6 +28,7 @@ def test_exact_prefix_includes_opening_auction_and_needs_no_snapshot_cutoff():
     assert result['price_check']['passed']
     assert result['price_check']['minute'] == '14:57'
     assert result['checks'][0]['last_trade']['seq'] == 1
+    json.dumps(result,allow_nan=False)
 
 
 def test_minute_boundary_is_strict_and_quantity_has_no_tolerance():

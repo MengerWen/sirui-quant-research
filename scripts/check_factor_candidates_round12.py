@@ -37,8 +37,10 @@ class SignedMinutes(SealedImport):
             self.publication.stage_verified(Path(row['path']), local,
                 expected_sha256=row['sha256'], maximum_bytes=64 * 1024**2)
             filters = [('rq_code', 'in', list(codes))] if codes is not None else None
-            return pq.read_table(local, columns=columns, filters=filters,
-                                 use_threads=False).to_pandas()
+            frame = pq.read_table(local, columns=columns, filters=filters,
+                                  use_threads=False).to_pandas()
+            frame.attrs['source_columns'] = pq.ParquetFile(local).schema_arrow.names
+            return frame
 
 
 def sample_days():
@@ -111,7 +113,7 @@ def prefix_check(trades, minutes, day, *, price_check=False):
             raise ValueError('authorized sample lacks final continuous-auction trade')
         last = continuous.iloc[-1]
         prices = dict(minute='14:58' if lookup['14:58']['volume'] else '14:57',
-                      actual=selected['close'], expected=float(last.price), passed=selected['close'] == last.price,
+                      actual=selected['close'], expected=float(last.price), passed=bool(selected['close'] == last.price),
                       final_trade=dict(time=str(last.data_time), seq=int(last.seq), price=float(last.price)))
         if not prices['passed']:
             prices['boundary_trades'] = boundary_detail(f, pd.Timestamp(day+' 14:57'))
