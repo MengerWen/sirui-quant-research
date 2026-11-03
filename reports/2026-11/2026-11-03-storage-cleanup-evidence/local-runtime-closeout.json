@@ -1,0 +1,11 @@
+{
+  "target": "D:\\MG\\_TaskRuntime\\sirui\\storage-cleanup-20261103-01a19d05",
+  "files": 446,
+  "logical_bytes": 2916424,
+  "links": 0,
+  "matching_python_processes": 0,
+  "retained_source": "GitHub main fe4e69fb8012800c32ff57e16c534e15dc62029d and server persistent cleanup evidence",
+  "checked_at": "2026-11-03T08:46:35.357933+08:00",
+  "deleted": true,
+  "absent_verified_at": "2026-11-03T08:46:47.0688038+08:00"
+}

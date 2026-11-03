@@ -28,6 +28,11 @@
       "decoded_sha256": "4c5bb35c7b39677c8327c158472346c951a19ea78839c967488bf8a021fa347a"
     },
     {
+      "file": "local-runtime-closeout.json",
+      "bytes": 432,
+      "sha256": "d5b2ef03f4bf196e3cd7c8ccaec694d2ee642c2267db7162a6a80e2897f31c54"
+    },
+    {
       "file": "logs-apply-completion.json",
       "bytes": 545,
       "sha256": "3e125c88bc140fb56eb47b362fca9437e64c6339b274e8b2a414f03bbf6caaf6"

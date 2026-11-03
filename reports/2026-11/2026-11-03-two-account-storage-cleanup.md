@@ -59,6 +59,6 @@ wangly 最后一批 3,598 件删除成功，15,317,003,227 B，加前 8 件 24,1
 1. 用已发布读取版本执行 `cleanup_production_storage.py --batch logs --phase verify`，逐件再次核原键缺失、正常读取 SHA 和原保留收据；再执行 `--phase resume` 复核三日旧 runner。任务控制根为 `/home/wangly/.local/state/sirui/storage-cleanup-20261103-01a19d05/logs`，热根为 `/tmp/wangly-storage-cleanup-20261103-01a19d05/migration`。
 2. 执行 `seal_storage_cleanup.py --account wangly`，完整核新增账并保存包含自身字节的最终回执；此后不再写本任务 S3 对象。
 3. 执行同脚本 `--phase release-control`，从已封存证据实际还原并核 SHA 后释放重复 prepared/removed/pending/hot 控制展开；权威读取注册表保留。wenjie 此步已完成，释放本任务生成的重复 ext4 展开 2,117,632 个已分配字节，不计作任务开始前的额外腾空。
-4. 核无引用、无未提交或独有成果后，普通移除本任务 wangly detached worktree；核对本机任务暂存，完成最终报告并提交推送。
+4. 核无引用、无未提交或独有成果后，普通移除本任务 wangly detached worktree，完成最终报告并提交推送。本机任务暂存已于 08:46 普通删除并确认缺失：446 个文件、2,916,424 B；必要元数据与检查日志已先进入 GitHub，服务器保留源不受影响。
 
 wangly 维护检出暂留于 `/tmp/wangly-storage-cleanup-20261103-01a19d05/repo`，HEAD 为 `e3005cef462c22108ca96d9e776bee8036665836`，现无本任务活动 CPU 作业。控制记录保留在上述个人 ext4 根，供下一步核验和封存。保留源与精确原件 SHA 已持久保存；不能在 B5 释放测量窗口前为读取证据另启远端 Python。后续仍遵守交易日 08:50–09:35 的 guard 冻结要求。
