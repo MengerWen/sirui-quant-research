@@ -78,3 +78,19 @@ def test_strict_grid_and_staleness():
     assert (q.loc[good, 'source_event_time'].to_numpy() < pd.date_range(DAY+' 09:20', periods=60, freq='5s').to_numpy()[good]).all()
     old = f.iloc[:1]
     assert m.grid(old, DAY, '09:24:00', 5, 12, 15, strict=True)[1].sum() == 0
+
+
+def test_acquisition_projection_cannot_approve_unmeasured_stages():
+    from run_factor_candidates_batch3a import acquisition_projection
+    dates = [str(i) for i in range(5)]
+    pilot = dict(dates=dates, pool_rows=764*5000, all_turnover=764., turnover={d:1. for d in dates})
+    def rows(seconds):
+        return [dict(date=d, pool_rows=5000, wall_seconds=seconds, cpu_seconds=seconds*.8,
+                     events=[dict(elapsed_seconds=seconds*.2, wall_seconds=seconds*.9)]) for d in dates]
+    slow = acquisition_projection(pilot, rows(180.))
+    assert slow['status'] == 'stopped_over_12h'
+    assert slow['acquisition_estimates']['fastest_observed_stock_day_seconds'] == 68760.
+    fast = acquisition_projection(pilot, rows(10.))
+    assert fast['status'] == 'remaining_stages_required' and not fast['full_admission']
+    with pytest.raises(ValueError, match='five completed'):
+        acquisition_projection(pilot, rows(10.)[:-1])

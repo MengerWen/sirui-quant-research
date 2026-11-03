@@ -295,14 +295,59 @@ def collect(args):
     print(json.dumps({k:v for k,v in proof.items() if k != 'five_days'}), flush=True)
 
 
+def acquisition_projection(pilot, rows):
+    """Report a configured acquisition floor; omitted stages cannot grant admission."""
+    if len(rows) != 5 or set(r['date'] for r in rows) != set(pilot['dates']):
+        raise ValueError('five completed cold dates are required')
+    population = int(pilot['pool_rows'])
+    observed_rows = sum(r['pool_rows'] for r in rows)
+    wall = sum(r['wall_seconds'] for r in rows)
+    cpu = sum(r['cpu_seconds'] for r in rows)
+    scale = population/observed_rows
+    fastest = min(r['wall_seconds']/r['pool_rows'] for r in rows)
+    estimates = dict(stock_day_mean_seconds=wall*scale/2,
+                     fastest_observed_stock_day_seconds=fastest*population/2,
+                     turnover_scaled_seconds=wall*pilot['all_turnover']/sum(pilot['turnover'].values())/2,
+                     compute_sixteen_core_floor_seconds=cpu*scale/16)
+    gateway = sum(e['elapsed_seconds'] for r in rows for e in r['events'])
+    pages = sum(e['wall_seconds'] for r in rows for e in r['events'])
+    return dict(status='stopped_over_12h' if estimates['fastest_observed_stock_day_seconds'] > 43200 else 'remaining_stages_required',
+        full_admission=False, acquisition_estimates=estimates,
+        basis='two fixed acquisition/reduction workers; stock-day scale includes all 81 warmup dates; fastest observed per-stock-day rate is an optimistic scenario, not a statistical bound',
+        unmeasured_stages=['previous-day close source', 'full history', 'independent final-column prefixes',
+                           'full final-column future checks', 'final panel publication/readback', 'cleanup and failure recovery'],
+        components=dict(observed_worker_wall_seconds=wall, gateway_wall_sum_seconds=gateway,
+                        page_reduction_and_clock_check_wall_seconds=pages-gateway,
+                        serial_identity_checkpoint_readback_seconds=wall-pages,
+                        observed_cpu_seconds=cpu, full_cpu_floor_seconds=estimates['compute_sixteen_core_floor_seconds'],
+                        longest_day_seconds=max(r['wall_seconds'] for r in rows),
+                        ideal_two_worker_five_day_seconds=wall/2),
+        stock_day_scale=scale, formal_full_period_days=764, raw_source_persisted=False)
+
+
+def assess(args):
+    guard.identity(args.revision)
+    pilot = json.loads((args.root/'pilot-inputs.json').read_text())
+    rows = [json.loads((args.root/'primitives'/('open-'+d+'.json')).read_text()) for d in pilot['dates']]
+    for row in rows: base.read_checked(row['file'])
+    proof = acquisition_projection(pilot, rows)
+    proof.update(acquisition_revision=pilot['code_sha'], assessor_revision=args.revision,
+                 at=datetime.now(BEIJING).isoformat(), per_day=[{k:v for k,v in r.items() if k not in ('events','bounds')} for r in rows])
+    output = args.root/'acquisition-assessment.json'
+    if output.exists(): raise ValueError('assessment receipt is immutable')
+    durable_json(output, proof)
+    batch2.native_readback(args.root, [r['file'] for r in rows]+[dict(path=str(output), sha256=base._sha256_file(output))])
+    print(json.dumps(proof), flush=True)
+
+
 def main():
     p = argparse.ArgumentParser(description=__doc__)
-    p.add_argument('stage', choices=['preflight', 'collect'])
+    p.add_argument('stage', choices=['preflight', 'collect', 'assess'])
     p.add_argument('--root', type=Path, required=True)
     p.add_argument('--hot', type=Path, required=True)
     p.add_argument('--revision', required=True)
     a = p.parse_args()
-    (preflight if a.stage == 'preflight' else collect)(a)
+    {'preflight':preflight, 'collect':collect, 'assess':assess}[a.stage](a)
 
 
 if __name__ == '__main__': main()
