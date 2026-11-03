@@ -343,6 +343,8 @@ def assess(args):
 def probe(args):
     """Compare the signed per-date and global clock predicates on two fixed codes."""
     guard.require_admission(args.root, args.revision, 16)
+    output = args.root/'clock-predicate-probe.json'
+    if output.exists(): raise ValueError('clock predicate receipt is immutable')
     gap.initialize_clocks(CLOCK_ROOT)
     day = '2026-10-23'
     rows = []
@@ -362,20 +364,80 @@ def probe(args):
                 else: clocks = {}
                 rows.append(dict(mode=mode, code=code, sql=sql, metrics=asdict(metrics), clocks=clocks,
                                  identity=frame_exactness_identity(f)))
-    output = args.root/'clock-predicate-probe.json'
     durable_json(output, dict(code_sha=args.revision, date=day, query_count=4, comparisons=rows))
     print(json.dumps(dict(stage='clock_predicate_probe', results=[dict(mode=r['mode'], code=r['code'],
                      read_rows=r['metrics']['read_rows'], clocks=r['clocks']) for r in rows])), flush=True)
 
 
+def closeout(args):
+    """Seal a source-blocked acquisition without turning partial data into factors."""
+    guard.identity(args.revision)
+    output = args.root/'snapshot-stage-closeout.json'
+    if output.exists(): raise ValueError('stage closeout is immutable')
+    pilot = json.loads((args.root/'pilot-inputs.json').read_text())
+    accepted, missing, files = [], [], []
+    for day in pilot['dates']:
+        p = args.root/'primitives'/('open-'+day+'.json')
+        if not p.exists(): missing.append(day); continue
+        row = json.loads(p.read_text())
+        f = base.read_checked(row['file'])
+        if len(f) != row['rows'] or f.code.duplicated().any(): raise ValueError('daily primitive keys differ')
+        pages = row['events']
+        accepted.append(dict(**{k:v for k,v in row.items() if k not in ('events', 'bounds')},
+            read_rows=sum(e['read_rows'] for e in pages), bytes_read=sum(e['bytes_read'] for e in pages),
+            query_count=sum(e['query_count'] for e in pages), gateway_seconds=sum(e['elapsed_seconds'] for e in pages),
+            page_seconds=sum(e['wall_seconds'] for e in pages),
+            max_query_rows=max(e['max_completed_query_rows'] for e in pages),
+            max_query_bytes=max(e['max_completed_query_bytes'] for e in pages),
+            primitive_missing={c:int(f[c].isna().sum()) for c in f if c not in ('date','code')}))
+        files.extend([row['file'], dict(path=str(p), sha256=base._sha256_file(p))])
+    probe_path = args.root.parent/'r02/clock-predicate-probe.json'
+    probe_proof = json.loads(probe_path.read_text())
+    blocked = [json.loads(p.read_text()) for p in (args.root/'progress').glob('pages-*.json')
+               if json.loads(p.read_text())['date'] in missing]
+    if missing != ['2026-10-23'] or len(blocked) != 1 or any(p['read_rows'] for p in blocked[0]['pages']):
+        raise ValueError('source-blocker evidence differs')
+    if any(r['metrics']['read_rows'] for r in probe_proof['comparisons']):
+        raise ValueError('clock predicate comparison does not confirm empty pages')
+    guards = []
+    for attempt in ('r01', 'r02'):
+        control = args.root.parent/attempt
+        pointer = control/'guard.path'
+        path = Path(pointer.read_text().strip())
+        g = json.loads(path.read_text())
+        guards.append(dict(path=str(path), sha256=base._sha256_file(path), content=g))
+        files.append(dict(path=str(path), sha256=base._sha256_file(path)))
+    if any(g['content']['exit_code'] is None for g in guards): raise ValueError('guard still running')
+    wall = sum(r['wall_seconds'] for r in accepted)
+    scale = pilot['pool_rows']/sum(r['pool_rows'] for r in accepted)
+    proof = dict(status='blocked_unexpected_empty_source_window', full_admission=False,
+        account='wangly', acquisition_revision=pilot['code_sha'], closeout_revision=args.revision,
+        at=datetime.now(BEIJING).isoformat(), selected_dates=pilot['dates'], accepted_days=accepted,
+        missing_dates=missing, blocked_window=['09:15:00','09:35:00'],
+        blocked_pages=blocked[0]['pages'], clock_predicate_probe=dict(path=str(probe_path),
+            sha256=base._sha256_file(probe_path), comparisons=probe_proof['comparisons']), guards=guards,
+        scientific_scope='daily acquisition primitives only; no final variants accepted',
+        indicative_four_day_projection=dict(status='not_a_completed_five_day_gate',
+            two_worker_stock_day_mean_seconds=wall*scale/2,
+            two_worker_fastest_stock_day_seconds=min(r['wall_seconds']/r['pool_rows'] for r in accepted)*pilot['pool_rows']/2,
+            sixteen_core_cpu_floor_seconds=sum(r['cpu_seconds'] for r in accepted)*scale/16,
+            full_end_to_end_seconds=None, unmeasured=['previous-day close','full history','final-column acceptance','publication','cleanup','failure recovery']),
+        raw_snapshots_persisted=0, accepted_final_columns=0, published_final_panel=False,
+        files=files, retained_primitive_bytes=sum(r['file']['bytes'] for r in accepted))
+    durable_json(output, proof)
+    batch2.native_readback(args.root, files+[dict(path=str(probe_path),sha256=base._sha256_file(probe_path)),
+        dict(path=str(output),sha256=base._sha256_file(output))])
+    print(json.dumps(proof), flush=True)
+
+
 def main():
     p = argparse.ArgumentParser(description=__doc__)
-    p.add_argument('stage', choices=['preflight', 'collect', 'assess', 'probe'])
+    p.add_argument('stage', choices=['preflight', 'collect', 'assess', 'probe', 'closeout'])
     p.add_argument('--root', type=Path, required=True)
     p.add_argument('--hot', type=Path, required=True)
     p.add_argument('--revision', required=True)
     a = p.parse_args()
-    {'preflight':preflight, 'collect':collect, 'assess':assess, 'probe':probe}[a.stage](a)
+    {'preflight':preflight, 'collect':collect, 'assess':assess, 'probe':probe, 'closeout':closeout}[a.stage](a)
 
 
 if __name__ == '__main__': main()

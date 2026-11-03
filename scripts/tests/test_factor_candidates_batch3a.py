@@ -94,3 +94,25 @@ def test_acquisition_projection_cannot_approve_unmeasured_stages():
     assert fast['status'] == 'remaining_stages_required' and not fast['full_admission']
     with pytest.raises(ValueError, match='five completed'):
         acquisition_projection(pilot, rows(10.)[:-1])
+
+
+def test_signed_eight_hour_native_predicate_and_event_normalization():
+    import run_factor_candidates_batch3a as r
+    from snapshot import io as gateway
+    from snapshot.external_snapshot import external_gateway
+    from algobench.factor_candidates_gap import normalized_snapshots
+    key = 'SZ_VENDOR_EVENT_TIMESTAMP_AND_RECEIVE_TIMESTAMP|66b36c8d15da442894799a5058209f90'
+    with external_gateway(DAY, m.COLUMNS, history=False, date_column='date', physical={}, clock_rules={key:8}):
+        p = r.QueryPlan.for_research(DAY, ['000001'], tables=('snapshot',), columns_by_table={'snapshot':m.COLUMNS},
+            data_time_intervals_by_table={'snapshot':(r.DataTimeInterval(DAY+' 09:15:00', DAY+' 09:35:00'),)})
+        sql = gateway.build_select_sql(p.code_range_spec('snapshot', ['000001']))
+    assert "date = '2026-10-22'" in sql
+    assert "source_event_time >= '2026-10-22 17:15:00'" in sql
+    assert "source_event_time < '2026-10-22 17:35:00'" in sql
+    assert "code >= '000001' AND code <= '000001'" in sql
+    assert ' OFFSET ' not in sql and ' ORDER BY ' not in sql
+    f = sample().head(1).copy()
+    f['source_time_basis'], f['run_id'] = key.split('|')
+    expected = f.source_event_time.copy()
+    f['source_event_time'] += pd.Timedelta(hours=8)
+    pd.testing.assert_series_equal(normalized_snapshots(f, {key:8}).source_event_time, expected)
