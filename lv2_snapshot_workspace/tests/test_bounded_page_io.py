@@ -101,6 +101,44 @@ def test_single_stock_budget_requires_an_explicit_shorter_window():
         load_bounded_code_range(one, popen_factory=lambda *a, **k: Process(), max_bytes=10)
 
 
+@pytest.mark.parametrize('parser',['buffered','incremental'])
+def test_single_stock_time_partition_preserves_every_row_and_half_open_boundaries(parser):
+    page=replace(spec(),codes=('000001',),code_range=('000001','000001'),
+        data_time_upper_bound='2026-06-30 09:35:00')
+    rows=[('2026-06-29 23:59:59',b'0\t1\t000001\t5\n'),
+        ('2026-06-30 09:30:00',b'1\t1\t000001\t10\n'),
+        ('2026-06-30 09:30:01',b'2\t1\t000001\t20\n'),
+        ('2026-06-30 09:30:02',b'3\t1\t000001\t30\n'),
+        ('2026-06-30 09:30:04',b'4\t1\t000001\t40\n'),
+        ('2026-06-30 09:35:00',b'5\t1\t000001\t50\n')]
+    class Input(io.BytesIO):
+        def __init__(self,owner):super().__init__();self.owner=owner
+        def close(self):
+            if self.closed:return
+            sql=self.getvalue().decode();lower=re.findall(r"data_time >= '([^']+)'",sql)
+            upper=re.findall(r"data_time < '([^']+)'",sql)[0]
+            data=b''.join(raw for stamp,raw in rows if (not lower or stamp>=lower[0]) and stamp<upper)
+            self.owner.stdout.write(data);self.owner.stdout.seek(0);super().close()
+    def factory(*args,**kwargs):
+        owner=Process(b'');owner.stdin=Input(owner);return owner
+    expected=gateway._load_table_code_range_sorted(page,popen_factory=factory)
+    metrics=gateway.StreamMetrics()
+    actual=load_bounded_code_range(page,popen_factory=factory,max_rows=2,page_parser=parser,metrics=metrics)
+    pd.testing.assert_frame_equal(actual['000001'],expected['000001'],check_exact=True)
+    assert actual['000001'].seq.tolist()==[0,1,2,3,4]
+    assert metrics.retained_rows==5 and metrics.discarded_rows>0
+    assert metrics.max_completed_query_rows<=2
+
+
+def test_single_stock_one_second_page_stops_without_unbounded_recursion():
+    page=replace(spec(),codes=('000001',),code_range=('000001','000001'),
+        data_time_intervals=(gateway.DataTimeInterval('2026-06-30 09:30:00','2026-06-30 09:30:01'),))
+    metrics=gateway.StreamMetrics()
+    with pytest.raises(PageBudgetExceeded,match='one-second'):
+        load_bounded_code_range(page,popen_factory=lambda *a,**k:Process(),max_rows=1,metrics=metrics)
+    assert metrics.query_count==1
+
+
 def test_buffered_page_uses_bounded_large_reads_and_preserves_complete_rows():
     requests = []
     class ReadyPage(io.BytesIO):

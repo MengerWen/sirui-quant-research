@@ -25,7 +25,7 @@ def seconds_until_page_allowed(query_timeout_seconds, now=None):
 
 
 class PageBudgetExceeded(gateway.DorisQueryError):
-    """当前 SQL 页需拆成互不重叠的更小股票范围。"""
+    """当前SQL页需拆成互不重叠的股票范围或时间区间。"""
 
 
 class _BudgetRaw(gateway._CountingRaw):
@@ -156,7 +156,7 @@ def load_bounded_code_range(
     metrics=None, peak_rss_reader=None, page_parser="buffered",
     max_bytes=MAX_PAGE_BYTES, max_rows=MAX_PAGE_ROWS, query_timeout_seconds=QUERY_TIMEOUT_SECONDS,
 ):
-    """超预算时丢弃该次页，按股票池二分；单股超预算需配置更短时间窗。"""
+    """超预算页先按股票池二分，单股再按原时间范围分片，完整合并成功页。"""
     if spec.code_range is None or spec.codes is None or "code" not in spec.columns:
         raise ValueError("bounded reader requires a code-range spec with explicit codes")
     if backend not in {"pyarrow", "pandas"} or page_parser not in {"incremental", "buffered"}:
@@ -187,9 +187,34 @@ def load_bounded_code_range(
             return _read_one(page, **kwargs)
         except PageBudgetExceeded:
             if len(page.codes) == 1:
-                raise PageBudgetExceeded(
-                    f"single-stock page {page.codes[0]} exceeds budget; use shorter explicit data_time intervals"
-                ) from None
+                intervals=page.data_time_intervals
+                if not intervals:
+                    raise PageBudgetExceeded(
+                        f"single-stock page {page.codes[0]} exceeds budget; use shorter explicit data_time intervals"
+                    ) from None
+                if len(intervals)>1:
+                    middle=len(intervals)//2;parts=(intervals[:middle],intervals[middle:])
+                else:
+                    interval=intervals[0];end=pd.Timestamp(interval.end_exclusive)
+                    if interval.start_inclusive is None:
+                        floor=pd.Timestamp(page.date)
+                        split=max(floor,end-pd.Timedelta(minutes=15))
+                        if split>=end:
+                            raise PageBudgetExceeded('unbounded single-stock time prefix exceeds page budget') from None
+                    else:
+                        start=pd.Timestamp(interval.start_inclusive);seconds=int((end-start).total_seconds())
+                        if seconds<2:
+                            raise PageBudgetExceeded('single-stock one-second interval exceeds page budget') from None
+                        split=start+pd.Timedelta(seconds=seconds//2)
+                    boundary=split.strftime('%Y-%m-%d %H:%M:%S')
+                    parts=((gateway.DataTimeInterval(interval.start_inclusive,boundary),),
+                           (gateway.DataTimeInterval(boundary,interval.end_exclusive),))
+                frames={}
+                for intervals in parts:
+                    child=replace(page,data_time_upper_bound=None,data_time_intervals=intervals)
+                    for code,frame in load(child).items():
+                        frames[code]=(pd.concat([frames[code],frame],ignore_index=True) if code in frames else frame)
+                return frames
             codes = tuple(sorted(page.codes))
             midpoint = len(codes) // 2
             frames = {}

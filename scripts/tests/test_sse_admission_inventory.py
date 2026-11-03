@@ -67,6 +67,7 @@ def test_descriptor_execution_compatibility_uses_actual_git_sources(tmp_path,mon
         return subprocess.check_output(['git',*args],cwd=tmp_path,text=True).strip()
     git('init','-q');git('config','user.name','test');git('config','user.email','test@example.invalid')
     for relative in ('因子/algobench/src/math.py','lv2_snapshot_workspace/src/source.py',
+            'lv2_snapshot_workspace/src/snapshot/bounded_page_io.py',
             '因子/lowlat/src/math.py','PLAN/factor_preregister_intraday_open5m_raw_bank_v7.yaml',
             'scripts/run_sse_public340_factor_production.py'):
         path=tmp_path/relative;path.parent.mkdir(parents=True,exist_ok=True);path.write_text('value=1\n')
@@ -77,6 +78,9 @@ def test_descriptor_execution_compatibility_uses_actual_git_sources(tmp_path,mon
     source=commit();path.write_text('def calculate():return 1\ndef checked_descriptor():return 2\n');target=commit()
     monkeypatch.setattr(production,'ROOT',tmp_path)
     assert inspector.descriptor_execution_compatible(source,target)
+    transport=tmp_path/'lv2_snapshot_workspace/src/snapshot/bounded_page_io.py'
+    transport.write_text('value=2\n');transport_changed=commit()
+    assert inspector.descriptor_execution_compatible(source,transport_changed)
     path.write_text('def calculate():return 2\ndef checked_descriptor():return 2\n');changed=commit()
     assert not inspector.descriptor_execution_compatible(source,changed)
 
