@@ -1,0 +1,93 @@
+{
+  "status": "blocked_before_computation",
+  "review_commit": "240d7d849bbc6fdb82b2ffe9cf5c0a180c2a02a6",
+  "definition_commit": "977b466d44349afab5fdf2ef63704c57ccf1c228",
+  "scope": {
+    "days": 683,
+    "rows": 3517578
+  },
+  "preregister": "PLAN/factor_preregister_candidates_batch2_round13_v1.yaml",
+  "contract_audit": {
+    "status": "missing_signed_joint_price_quantity_transform",
+    "available": [
+      "1a adjustments: ex_cum_factor and effective prev_close; sparse historical identities",
+      "1a/1c shares: circulation_a and total_a with as-of contract",
+      "1a stock_features: close/prev_close comparable daily returns"
+    ],
+    "missing": [
+      "T−1 minute cost-price to T scale transformation signed under pre-09:35 known/effective corporate actions",
+      "matching share-quantity adjustment and applicable event identities, including cash dividends versus stock distributions"
+    ],
+    "decision": "按PLAN B3停止五列；不以复权因子比或流通股本比自行拼装价格和成交股数变换"
+  },
+  "sources": [
+    {
+      "path": "PLAN/factor_preregister_candidates_batch1_v1.yaml",
+      "sha256": "b3aba68fb12e0c00848c8894a01a72c2bbd438074a250eaa1f44eed1f106a1c7"
+    },
+    {
+      "path": "PLAN/factor_preregister_candidates_batch1c_v1.yaml",
+      "sha256": "9dac693fc52f30811c0f9b8d1a98d239fa1277f48ec277949ea95a27fafab3c0"
+    },
+    {
+      "path": "research/factor-candidates/reviews/2026-11-02-batch1a-acceptance.md",
+      "sha256": "f2f2fd4b72bce66a53d17c72e7148f528db6435b23da45518a51fe7b8ce007ec"
+    },
+    {
+      "path": "research/factor-candidates/reviews/2026-11-02-batch1c-acceptance.md",
+      "sha256": "82a9dc9c140386f2b6d0547a8faada886828db643d59411b06f8b66f6b373e3c"
+    },
+    {
+      "path": "因子/algobench/src/algobench/factor_candidates_batch1a.py",
+      "sha256": "4c5debe95dcc204232bb45f561214a315c58a7696740611bed670a1393d6b0ff"
+    }
+  ],
+  "variants": [
+    {
+      "variant_id": "VAR-TPLUSONE-GAINMASS-001-01",
+      "computed": false,
+      "missing_rate": null,
+      "prefix_checks": "not_run",
+      "future_checks": "not_run"
+    },
+    {
+      "variant_id": "VAR-TPLUSONE-GAINMASS-001-02",
+      "computed": false,
+      "missing_rate": null,
+      "prefix_checks": "not_run",
+      "future_checks": "not_run"
+    },
+    {
+      "variant_id": "VAR-TPLUSONE-GAINMASS-001-03",
+      "computed": false,
+      "missing_rate": null,
+      "prefix_checks": "not_run",
+      "future_checks": "not_run"
+    },
+    {
+      "variant_id": "VAR-TPLUSONE-GAINMASS-001-04",
+      "computed": false,
+      "missing_rate": null,
+      "prefix_checks": "not_run",
+      "future_checks": "not_run"
+    },
+    {
+      "variant_id": "VAR-TPLUSONE-GAINMASS-001-05",
+      "computed": false,
+      "missing_rate": null,
+      "prefix_checks": "not_run",
+      "future_checks": "not_run"
+    }
+  ],
+  "zero_0935_volume": {
+    "status": "not_measured",
+    "reason": "公司行动整项输入未通过，未重新提取全期分钟原料"
+  },
+  "correlations": {
+    "status": "not_run",
+    "pairs": []
+  },
+  "server_computation_started": false,
+  "doris_queries": 0,
+  "new_rq_downloads": 0
+}
