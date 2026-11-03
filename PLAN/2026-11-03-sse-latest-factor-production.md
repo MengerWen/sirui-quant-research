@@ -69,8 +69,10 @@
 
 10月14、15日的当前快照使用`zt-xtp736-primary-20261016-v1`，阶段字段为`decoded_json.sdk.ticker_status`，实际值保留SSE的T111等标志。该格式使用`xtp_data_time;receiver_unavailable`，以SDK的17位`data_time`核对归一化业务时间，保留毫秒；同时核对ticker及SSE exchange_id=1。该来源的`mapped_rebuild_completeness_unproven`标识原样保留，只用真实阶段字段做准入，不据此认证其盘口重建或接收时钟。缺失ticker_status仍拒绝，不从成交活跃度猜测阶段。
 
-## 阶段源缺口与可计算日期
+## 阶段业务时钟与可计算日期
 
-允许显式使用`--defer-empty-phase-days`先计算有完整输入的日期。只在历史源和当前源的完整股票池、完整开盘区间均返回零行时延后该日，并持久保存查询页、股票池数量和哈希；未知格式、已返回行却投影丢失、报价或时间身份错误仍停止。10月22日全池来源为空；23日抽样为空，正式准备会核对完整股票池；26日已观察到正常原生快照。
+10月22、23、28、29、30日原始阶段数据存在，部分导入批次的`source_event_time`比业务时间多8小时。复用`factor_candidates_gap.normalized_snapshots`及`run_factor_candidates_gap.event_time_gateway`的批次映射规则，以`source_time_basis+run_id`为身份，SQL使用对应原生时间区间，Python恢复业务时间后核对payload。其他批次不整体减8小时。原零行查询凭证只描述实际查询窗口，不证明来源缺失。既有阶段投影、L1、PIT和冻结参数继续复用；完整输入范围须最终覆盖83日，待补日期不得改称已完成。
 
-输入保留原83日`requested_dates`及采集身份，`dates`只列真正可计算日期，`pending_dates/source_gaps`明确列待补日期，`requested_scope_complete=false`不允许改称全期完成。月度L1、已保留阶段和缺口证据继续复用，空日期不填正常阶段，也不输出假因子。控制器只对其实际规范日历签收，最终状态同时列原请求数和待补日期；本轮684日零缺口目标保持未完成，待缺失源补齐后计算独立缺口批次并合并。日期内计算互相独立，延后源缺口不会改变其他日期的冻结参数或数值。
+## 报价规则覆盖
+
+复用`formal_price_units.resolve_quote_tick_metadata/load_quote_tick_rules`的日期选择和单位换算，仅补齐沪市2026年7月6日起生效的规则目录。官方上证发〔2026〕41号附件第3.3.11条仍规定A股最小报价单位0.01元；与原10000价格尺度对应100原始单位。附件65302字节，SHA256为`fc922c433438b2636cb631eab25cca405209712acbb6aaded768c45456ff8888`。旧规则截至7月5日，内容不变。针对主板、科创板、有效日期边界和11月2日运行13项价格单位测试，通过；无需读取L2或重算历史601日来验证目录覆盖。

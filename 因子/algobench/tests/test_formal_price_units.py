@@ -25,6 +25,17 @@ def _metadata() -> QuoteTickMetadata:
     )
 
 
+@pytest.mark.parametrize('code',['600000','688001'])
+def test_sse_quote_rule_covers_the_2026_effective_date_and_incremental_period(code):
+    old=resolve_quote_tick_metadata(date='2026-07-05',code=code,exchange='XSHG')
+    assert old.source_version=='2023-02-17' and old.effective_end=='2026-07-05'
+    for day in ('2026-07-06','2026-11-02'):
+        current=resolve_quote_tick_metadata(date=day,code=code,exchange='XSHG')
+        assert current.raw_units_per_tick==old.raw_units_per_tick==100
+        assert current.source_version=='2026-04-24'
+        assert current.source_sha256=='fc922c433438b2636cb631eab25cca405209712acbb6aaded768c45456ff8888'
+
+
 def test_quote_rule_cache_revalidates_complete_content_and_missing_files(tmp_path):
     import os
     import yaml
