@@ -50,9 +50,19 @@ def st_transitions(frame, calendar, forward_targets, reverse_rows):
     counts['not_suspended'] = counts.changes - counts.suspended
     next_day = dict(zip(calendar, calendar[1:]))
     prev_day = dict(zip(calendar[1:], calendar))
-    singleton_codes = {code for code, n in pd.Series([r['code'] for r in reverse_rows]).value_counts().items() if n == 1}
+    segments = []
+    for code, rows in pd.DataFrame(reverse_rows).groupby('code', sort=False):
+        segment = []
+        for row in rows.sort_values('date').to_dict('records'):
+            if segment and next_day.get(segment[-1]['date']) != row['date']:
+                segments.append(segment)
+                segment = []
+            segment.append(row)
+        if segment:
+            segments.append(segment)
+    singleton_keys = {(rows[0]['code'], rows[0]['date']) for rows in segments if len(rows) == 1}
     targets = {(r['code'], r['date']): 'round10_forward24' for r in forward_targets}
-    targets.update({(r['code'], r['date']): 'round10_reverse52' for r in reverse_rows if r['code'] in singleton_codes})
+    targets.update({key: 'round10_reverse52' for key in singleton_keys})
     traces, exceptions, event_rows = [], [], []
     for row in events.to_dict('records'):
         code, day = row['code'], row['date']
@@ -83,7 +93,7 @@ def st_transitions(frame, calendar, forward_targets, reverse_rows):
                     exceptions.append(dict(**result, trace=trace, expected_trading_day_band=current_expected))
     retirement = []
     for row in reverse_rows:
-        if row['code'] in singleton_codes:
+        if (row['code'], row['date']) in singleton_keys:
             continue
         source = indexed.loc[(row['code'], row['date'])]
         retirement.append(dict(code=row['code'], date=row['date'], market=row['market'],
@@ -102,22 +112,22 @@ def st_transitions(frame, calendar, forward_targets, reverse_rows):
                 formal_st_missing=int(f.loc[formal, 'is_st'].isna().sum()), adjacent_pairs_with_missing=int(missing.sum()),
                 counts=records(counts), events=event_rows, main_2023_traces=traces, trading_day_mismatches=exceptions,
                 missing_target_events=[dict(code=k[0], date=k[1], marker=v) for k, v in targets.items() if k not in present],
-                target_counts=dict(forward24=len(forward_targets), reverse52=len(singleton_codes)),
+                target_counts=dict(forward24=len(forward_targets), reverse52=len(singleton_keys)),
                 retirement_rows=retirement, retirement_groups=records(retirement_groups),
                 retirement_suspended=int(retire.suspended.sum()), retirement_trading=int((~retire.suspended).sum()))
 
 
 def check_st():
-    original, panel = support.controls()
+    original, panel = support.controls(preserve_missing_bands=True)
     raw = support.references(original, daily_columns=('volume',))
     manifest, states, proof = load_states(SUSPENSIONS)
-    f = panel.merge(raw, on=['date', 'code'], validate='one_to_one').merge(states, on=['date', 'code'], how='left', validate='one_to_one')
+    f = panel.merge(raw, on=['date', 'code'], how='left', validate='one_to_one').merge(states, on=['date', 'code'], how='left', validate='one_to_one')
     if f.is_suspended.isna().any():
         raise ValueError('signed suspension state missing from original pool')
     prior = json.loads((REPO / 'research/factor-candidates/reviews/2026-11-03-batch1c-ruleset03-acceptance.json').read_text())
     forward = prior['checks']['forward_summary']
     result = st_transitions(f, original['calendar'], forward, prior['checks']['reverse'])
-    result.update(rows=len(f), source_suspensions_manifest_sha256=_sha256_file(SUSPENSIONS / 'manifest.json'),
+    result.update(rows=len(f), missing_limit_rows=int(f[support.LIMIT].isna().sum()), source_suspensions_manifest_sha256=_sha256_file(SUSPENSIONS / 'manifest.json'),
                   source_import_proof=proof, source_input_manifest_sha256=original['source_manifest_sha256'],
                   source_control_manifest_sha256=_sha256_file(support.R01 / 'values/manifest.json'),
                   suspension_days=len(manifest['calendar']), new_doris_queries=0)

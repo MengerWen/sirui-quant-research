@@ -56,6 +56,15 @@ def test_missing_status_is_not_bridged_into_an_event():
     assert result['missing_target_events'] == [dict(code='000001', date=days[1], marker='round10_reverse52')]
 
 
+def test_reverse_single_day_segments_allow_repeated_stock_codes():
+    f, days, forward, reverse = transition_fixture()
+    reverse.extend(dict(code='600001', date=day, market='sse') for day in (days[0], days[2]))
+    result = audit.st_transitions(f, days, forward, reverse)
+    assert result['target_counts']['reverse52'] == 3
+    assert len(result['retirement_rows']) == 2
+    assert {r['code'] for r in result['retirement_rows']} == {'600002'}
+
+
 def test_minute_boundary_ownership_and_closing_auction_exclusion():
     day = '2024-01-02'
     trades = pd.DataFrame(dict(data_time=[day+' '+v for v in ['14:55:57', '14:55:58', '14:56:57', '14:56:58', '15:00:00.170']],

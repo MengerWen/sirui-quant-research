@@ -83,7 +83,7 @@ def require_admission(root,revision,cpu):
     return dict(proof=proof,rechecked_scopes=peers,rechecked_at=datetime.now(BEIJING).isoformat())
 
 
-def controls():
+def controls(*, preserve_missing_bands=False):
     import pandas as pd
     original=source_manifest(R01)
     acceptance=json.loads((base.REPO/'research/factor-candidates/reviews/2026-11-02-batch1c-ruleset06-acceptance.json').read_text())['acceptance']
@@ -95,7 +95,7 @@ def controls():
         counterpart=next(x for x in band['files'] if Path(x['path']).name==Path(row['path']).name)
         f=read_part(row,original['records'])[['date','code','market',BOARD,ST]]
         b=read_part(counterpart,band['records'])[['date','code',LIMIT]]
-        parts.append(f.merge(b,on=['date','code'],validate='one_to_one'))
+        parts.append(f.merge(b,on=['date','code'],how='left' if preserve_missing_bands else 'inner',validate='one_to_one'))
     return original,pd.concat(parts,ignore_index=True)
 
 
