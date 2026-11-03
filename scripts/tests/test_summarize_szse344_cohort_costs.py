@@ -18,6 +18,6 @@ def test_completed_and_censored_have_distinct_cost_bounds():
 
 
 def test_missing_observation_does_not_become_early_stopping():
-    result=stopping_estimate([dict(id='a',censored=True,stopped_iteration=None,last_common_completed_iteration=0)])
+    result=stopping_estimate([dict(id='a',censored=True,stopped_iteration=None,last_common_completed_iteration=0,path_progress=[])])
     assert result['completed_mean'] is None and result['point_fraction']==1
-    assert result['lower_mean']==0 and result['censored']==1
+    assert result['lower_mean']==0 and result['censored']==result['unstarted']==1

@@ -27,6 +27,7 @@ def stopping_estimate(rows,ceiling=1000):
             if not 0<value<=1:raise ContractError('共同停止轮次越界')
             observed.append(value);lower.append(value);upper.append(value)
     return dict(completed=len(observed),censored=len(rows)-len(observed),
+        unstarted=sum(r['censored'] and r.get('path_progress')==[] for r in rows),
         completed_mean=statistics.mean(observed) if observed else None,
         completed_median=statistics.median(observed) if observed else None,
         completed_min=min(observed) if observed else None,completed_max=max(observed) if observed else None,
@@ -51,15 +52,16 @@ def run(measured,baseline,audit):
         contract_hash=measured['contract_hash'],stopping=estimate,resources=resources,
         model_rounds=measured['model_rounds'],model_rounds_per_second=measured['model_rounds_per_second'],
         point=point,censoring_lower_scenario=lower,original_round_ceiling_scenario=ceiling,suggested_option=suggested,
-        throughput_basis='actual_native_booster_update_calls',
+        throughput_basis='actual_native_booster_update_calls',natural_drain_observed=estimate['censored']==0,
         scope_limits=[
             '平均停止比例按冻结子集等权估计；仅覆盖结构边际，未覆盖完整210个方法×周期组合',
             '删失低高情景仅来自冻结子集的未完成轮次范围，不是总体置信区间或全期工期上下界',
             '完整原M10内部评价只用于共同停止，未输出选股收益、方法排名或筛选结果',
             '点估计沿用B5算法，只替换停止比例和有效核；未用新样本改写单位CPU、行数缩放、减半检查点或一小时预留',
             '第一段快速树五折的停止比例迁移到第二段不同树、完整十五折和十分钟周期仍未实测；原轮数上限情景单列',
-            '有效核包含本次成功队列的读入、填充、全部推进和排空；首次启动异常与修复间隔另计累计历时，未冒充稳定区间',
-            '样本末端排空可能大于完整1050模型队列的相对排空；未将其比例从点估计中扣除',
+            '有效核包含本次有效队列的读入、填充、推进和结束关闭；启动准入及恢复间隔另计累计历时',
+            ('到点结束未观测完整自然排空，其关闭成本不能代替1050模型队列的自然尾部' if estimate['censored'] else
+             '样本末端排空可能大于完整1050模型队列的相对排空；未将其比例从点估计中扣除'),
             '未改变B5对最慢方法、幸存树和四个有效核的压力情景；该情景与实测点估计分别报告',
             '建议只依据成本和预登记规模，仍须用户批准后才能运行B6'])
 
