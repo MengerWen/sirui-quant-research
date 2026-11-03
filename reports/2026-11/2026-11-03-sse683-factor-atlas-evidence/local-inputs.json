@@ -1,0 +1,144 @@
+{
+  "schema": "sse683-atlas-local-inputs-v1",
+  "observed_shanghai": "2026-11-03T16:25:44.589184+08:00",
+  "scope": {
+    "path": "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\因子\\algobench\\configs\\sse_public_340_scope_v3.json",
+    "bytes": 1968208,
+    "sha256": "a107b4dc945a2594a3f827d52ae2597efaa867d0d5054f877bf46667e179691a"
+  },
+  "scope_content_sha256": "4137a50de897f42939892ad814bd4417e8791823d0fea34eb19db5f1221a6666",
+  "scope_columns": 340,
+  "scope_unique_columns": 340,
+  "scope_registry_lists": {
+    "columns": {
+      "size": 340,
+      "entry_keys": null
+    },
+    "registrations": {
+      "size": 518,
+      "entry_keys": [
+        "source_column",
+        "column",
+        "logical_factor",
+        "category",
+        "version",
+        "registration_identity",
+        "definition_sha256",
+        "definition_json"
+      ]
+    },
+    "active_groups": {
+      "size": 8,
+      "entry_keys": null
+    }
+  },
+  "report_repository": {
+    "path": "D:\\MG\\！Internship\\BUILD\\汇报",
+    "revision": "c2db2e7ffeb02a034ea0edea4bb316552c947cd3",
+    "branch": "main",
+    "origin": "https://github.com/MengerWen/internship-dashboard.git",
+    "tracked_worktree_status": ""
+  },
+  "report_inputs": [
+    {
+      "path": "D:\\MG\\！Internship\\BUILD\\汇报\\scripts\\build_szse683_report.py",
+      "bytes": 18269,
+      "sha256": "22fd44ff67dd9092d7cb5f6b7aaf913d532f95939056e18d6739cb0a1d28e632"
+    },
+    {
+      "path": "D:\\MG\\！Internship\\BUILD\\汇报\\scripts\\szse683_context.js",
+      "bytes": 3440,
+      "sha256": "8c5bbcbf48e46f288ac13a49eadec944fcf99d478829248847d9eb68aafa7ba4"
+    },
+    {
+      "path": "D:\\MG\\！Internship\\BUILD\\汇报\\scripts\\szse683_report.html",
+      "bytes": 11660,
+      "sha256": "1ac30ad99cf5b40bc23e296f063f65cde84969d22d4f80d9bd65c001c22c5170"
+    },
+    {
+      "path": "D:\\MG\\！Internship\\BUILD\\汇报\\scripts\\rawbank_report_view.js",
+      "bytes": 37975,
+      "sha256": "e69f8d18d487999e1f22659cb72caf1f2ac19387a09f92eb9246c47deadb4ead"
+    },
+    {
+      "path": "D:\\MG\\！Internship\\BUILD\\汇报\\scripts\\rawbank_file_downloads.js",
+      "bytes": 1642,
+      "sha256": "1600bf30236497fb185ca10e834b46e6d608d8aa652b4367cd2b5b13e67587e2"
+    },
+    {
+      "path": "D:\\MG\\！Internship\\BUILD\\汇报\\tests\\test_szse683_report.py",
+      "bytes": 4594,
+      "sha256": "d2e994399e1c9604ff7b02e8ecf6e24436d81554be71e355061189ead7f462d2"
+    },
+    {
+      "path": "D:\\MG\\！Internship\\BUILD\\汇报\\content\\daily\\2026-11.01.show.html",
+      "bytes": 6306737,
+      "sha256": "dc56732cf5bd4910a11b034810adb9b545b3c533bcf6c618294c114e6b922860"
+    }
+  ],
+  "szse_summary_inputs": [
+    {
+      "path": "D:\\MG\\！Internship\\BUILD\\汇报\\content\\assets\\szse683-2026-11-01\\base-10m\\summary.js",
+      "bytes": 5215602,
+      "sha256": "29de1b0b824286262ca2e1032dc5d57be6ad92b61c8ecae00dc88e3e492b333c"
+    },
+    {
+      "path": "D:\\MG\\！Internship\\BUILD\\汇报\\content\\assets\\szse683-2026-11-01\\base-close\\summary.js",
+      "bytes": 5193756,
+      "sha256": "c68852629f4e8a379985a0f129550e714bc1dd2c657110ce08bff967859a4501"
+    },
+    {
+      "path": "D:\\MG\\！Internship\\BUILD\\汇报\\content\\assets\\szse683-2026-11-01\\base-lunch\\summary.js",
+      "bytes": 5204508,
+      "sha256": "49a08ae279e11d505931a6028a6488c0bb1da03b2510fefa05e440b5eda3fc66"
+    },
+    {
+      "path": "D:\\MG\\！Internship\\BUILD\\汇报\\content\\assets\\szse683-2026-11-01\\full-10m\\summary.js",
+      "bytes": 6114862,
+      "sha256": "9dd7c5a3f4e858b27ad8329f3488d4fde59099840bbef1171de58c58676acc60"
+    },
+    {
+      "path": "D:\\MG\\！Internship\\BUILD\\汇报\\content\\assets\\szse683-2026-11-01\\full-close\\summary.js",
+      "bytes": 6085436,
+      "sha256": "889e2992727113735466c90fd10845e418c9c0bdd6e1680d0d58e9d2953d4676"
+    },
+    {
+      "path": "D:\\MG\\！Internship\\BUILD\\汇报\\content\\assets\\szse683-2026-11-01\\full-lunch\\summary.js",
+      "bytes": 6098452,
+      "sha256": "6010819da10fa9456dff2211813baa3705c820458315924762ec1c608087998d"
+    },
+    {
+      "path": "D:\\MG\\！Internship\\BUILD\\汇报\\content\\assets\\szse683-2026-11-01\\increment-10m\\summary.js",
+      "bytes": 750547,
+      "sha256": "e6d5aeed44e06274bbd4e1979408a7d5bb758544c5e6511193c123ee13a7b71b"
+    },
+    {
+      "path": "D:\\MG\\！Internship\\BUILD\\汇报\\content\\assets\\szse683-2026-11-01\\increment-close\\summary.js",
+      "bytes": 745405,
+      "sha256": "78f8c27e49fc11a258a99747bc118aeed2b064db1f7d4dbc8703b734b602d704"
+    },
+    {
+      "path": "D:\\MG\\！Internship\\BUILD\\汇报\\content\\assets\\szse683-2026-11-01\\increment-lunch\\summary.js",
+      "bytes": 746525,
+      "sha256": "4afc245e3268fc2e1ad05c885e03451995f769d08c1212a20bd70ee761073834"
+    }
+  ],
+  "szse_existing_assets": {
+    "files": 1054,
+    "bytes": 776969774,
+    "role": "existing SZSE source; this task did not build SSE assets"
+  },
+  "candidate_page_date": "2026-11-03",
+  "candidate_date_files": {
+    "2026-11-03.md": false,
+    "2026-11.03.show.html": false
+  },
+  "model_verification": {
+    "config_model": "gpt-6.1-sol",
+    "config_effort": "xhigh",
+    "turn_context_model": "gpt-6.1-sol",
+    "turn_context_effort": "xhigh",
+    "session": "01a1a07e-22b3-7e52-b97d-66b45336879c"
+  },
+  "server_writes_performed": false
+}
