@@ -61,7 +61,7 @@ def configure(stage, seconds):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('phase', choices=('prepare', 'measure', 'publish'))
+    parser.add_argument('phase', choices=('prepare', 'measure'))
     parser.add_argument('--stage', choices=('baseline', 'baseline-warm', 'baseline-warm-r02', 'retest'), required=True)
     parser.add_argument('--seconds', type=int, required=True)
     parser.add_argument('--revision', required=True)
@@ -78,9 +78,6 @@ def main():
     if args.phase == 'prepare':
         ROOT.mkdir(exist_ok=True)
         trial.prepare(args.revision, reuse_hot=args.stage != 'baseline')
-        return
-    if args.phase == 'publish':
-        trial.publish()
         return
     trace = PhaseTrace(trial.CONTROL)
     originals = {}
