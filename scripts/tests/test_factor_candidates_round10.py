@@ -5,6 +5,9 @@ import check_factor_candidates_round10 as check
 import factor_candidates_round10_support as support
 import pandas as pd
 import pytest
+import numpy as np
+from algobench.factor_candidates_round8 import reopen_features,REOPEN
+from run_factor_candidates_round8_reopen import scalar_prefix
 
 
 def lag_fixture():
@@ -33,3 +36,49 @@ def test_busy_account_stops_preflight_before_any_output_or_capacity_access(tmp_p
     target=tmp_path/'not-started'
     with pytest.raises(ValueError,match='CPU admission'):support.preflight(target,'a'*40,1)
     assert not target.exists()
+
+
+@pytest.mark.parametrize('complete',[False,True])
+def test_window_prefixes_match_scalar_at_resumption_and_full_history_boundary(complete):
+    rng=np.random.default_rng(103)
+    for flags in [rng.random(35)<.2,np.r_[np.ones(10,dtype=bool),np.zeros(25,dtype=bool)]]:
+        f=pd.DataFrame({'is_suspended':flags});a=reopen_features(f,origin_complete=complete,lookback=7)
+        for i in range(len(f)):
+            expected=scalar_prefix(f,i,complete,7)
+            assert all(x==y or pd.isna(x) and pd.isna(y) for x,y in zip(a.iloc[i],expected))
+
+
+def test_120_day_left_boundary_keeps_age_121_and_t_resumption():
+    flags=np.zeros(145,dtype=bool);flags[4]=True
+    f=pd.DataFrame({'is_suspended':flags});a=reopen_features(f,origin_complete=False,lookback=120)
+    assert a.loc[119,REOPEN[2:]].tolist()==['未知','未知']
+    assert a.loc[125,REOPEN[0:2]].tolist()==[1.,121.]
+    assert a.loc[125,REOPEN[2]]=='无'
+    assert a.loc[126,REOPEN[:2]].isna().all() and a.loc[126,REOPEN[3]]=='窗口内无复牌'
+    flags=np.r_[np.ones(130,dtype=bool),np.zeros(5,dtype=bool)]
+    a=reopen_features(pd.DataFrame({'is_suspended':flags}),origin_complete=False,lookback=120)
+    assert pd.isna(a.loc[130,REOPEN[0]]) and a.loc[130,REOPEN[1]]==1 and a.loc[130,REOPEN[3]]=='首个复牌交易日'
+    b=reopen_features(pd.DataFrame({'is_suspended':flags}),origin_complete=True,lookback=120)
+    assert b.loc[130,REOPEN[0]]==130
+
+
+def test_window_uses_full_listing_prefix_for_young_stock_and_ignores_future():
+    f=pd.DataFrame({'is_suspended':[False,True,False,False,False,False]})
+    a=reopen_features(f,origin_complete=True,lookback=120)
+    assert a.loc[0,REOPEN[2:]].tolist()==['无','窗口内无复牌']
+    assert a.loc[2,REOPEN].tolist()==[1.,1.,'有','首个复牌交易日']
+    changed=f.copy();changed.loc[3:,'is_suspended']=True;changed['close']=1e9
+    pd.testing.assert_frame_equal(a.iloc[:3],reopen_features(changed,origin_complete=True,lookback=120).iloc[:3])
+
+
+def test_revision_replaces_only_four_reopen_definitions_with_native_categories():
+    import yaml,hashlib
+    from algobench.formal.preregister import load_preregister_document
+    root=Path(__file__).resolve().parents[2]
+    document=load_preregister_document(root/'PLAN/factor_preregister_candidates_batch1c_round10_v1.yaml')
+    family=yaml.safe_load((root/'research/factor-candidates/families/FAM-REGIME-REOPEN-001.yaml').read_text(encoding='utf-8'))
+    assert {r['variant_id'] for r in document['records']}==set(REOPEN)
+    assert document['replaces_registry_sha256']==hashlib.sha256((root/document['replaces_registry']).read_bytes()).hexdigest()
+    definitions={v['variant_id']:v['definition'] for v in family['variants']}
+    assert all(r['definition']==definitions[r['variant_id']] for r in document['records'])
+    assert next(r for r in document['records'] if r['variant_id']==REOPEN[2])['categorical']['values']==['无','有','未知','缺失']

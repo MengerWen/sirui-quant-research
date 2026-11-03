@@ -43,6 +43,7 @@ def scopes():
 
 def preflight(root,revision,cpu):
     identity(revision)
+    if not 1<=cpu<=16:raise ValueError('requested CPU must be between 1 and 16')
     peers=scopes()
     if sum(r['cpu'] for r in peers)+cpu>16:raise ValueError('account CPU admission failed: '+str(peers))
     from cleanup_s3_retired_trials import client

@@ -12,7 +12,7 @@ def corrected_limit_band(original, age):
     return result
 
 
-def reopen_features(frame, *, origin_complete):
+def reopen_features(frame, *, origin_complete, lookback=None):
     """Historical episodes; today's whole-day flag only gates eligible output."""
     import numpy as np
     if frame.is_suspended.isna().any():raise ValueError('daily suspension coverage has a gap')
@@ -32,5 +32,14 @@ def reopen_features(frame, *, origin_complete):
     category=np.where(history>0,'有历史停牌','无历史停牌' if origin_complete else '未知')
     stage=np.full(n,'无复牌事件' if origin_complete else '未知',dtype=object)
     stage[exists]='其他复牌阶段';stage[exists&(age<=5)]='复牌第2–5个交易日';stage[exists&(age==1)]='首个复牌交易日'
+    if lookback is not None:
+        if not isinstance(lookback,int) or lookback<=0:raise ValueError('positive trading-day lookback required')
+        known=bool(origin_complete)|(i>=lookback)
+        cumulative=np.r_[0,np.cumsum(flags)]
+        in_window=cumulative[i]-cumulative[np.maximum(0,i-lookback)]
+        recent=exists&(age<=lookback+1)&known
+        duration[~recent]=np.nan;age[~recent]=np.nan
+        category=np.where(known,np.where(in_window>0,'有','无'),'未知')
+        stage[known&~recent]='窗口内无复牌';stage[~known]='未知'
     duration[flags]=np.nan;age[flags]=np.nan;category[flags]='缺失';stage[flags]='缺失'
     return pd.DataFrame(dict(zip(REOPEN,[duration,age,category,stage])),index=frame.index)

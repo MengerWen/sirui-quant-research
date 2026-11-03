@@ -1,0 +1,153 @@
+schema_version: factor_preregister_v1
+registry_version: factor_candidates_batch1c_round10_v1_20261103
+mutation_policy: versioned_frozen_contract
+decision_date: '2026-11-03'
+review_commit: 2e61959a575ba0568632233e5f564e4f5721602a
+replaces_registry: PLAN/factor_preregister_candidates_batch1c_v1.yaml
+replaces_registry_sha256: 17531cea56947407f07100331e0bef4dfe431266536f9ee25b479f2f055e1540
+replacement_policy: records replace only the same variant IDs in v1; all other v1 records remain effective; RULESET-03 unchanged
+  because one-day lag was not verified
+decision_time: 09:35
+records:
+- record_id: VAR-REGIME-REOPEN-001-01
+  variant_id: VAR-REGIME-REOPEN-001-01
+  family_id: FAM-REGIME-REOPEN-001
+  batch: 1c-1
+  market_columns:
+    szse: fc__regime_reopen_001_01__mkt_szse
+    sse: fc__regime_reopen_001_01__mkt_sse
+  shared_market_column: null
+  definition: 回看T日之前120个交易日（T−120至T−1）的全天停牌状态；上市不足120交易日且上市以来完整可观察的看上市以来。旧股票在2023年热身期观察不足120交易日的类别记未知、数值为空；T日全天停牌不给值。最新复牌可为T日，第9轮审核已确认T日刚复牌计入事件，日龄为1。盘中临时停牌不算全天停牌，不从缺成交推断停牌。依据docs/trading-rules.md沪4.2.4/4.2.5/4.2.7、深4.3.4/4.3.5/4.3.6。仅最近复牌落在回看窗口内或为T日时，记录复牌前连续全天停牌的全长，不截到120日；停牌段起点早于已签收2023-07-01源起点且长度不明的为空。窗口外没有可用事件时为空。（第
+    8 轮审核修改，用户 2026-11-03 确认）
+  computed_form: raw
+  scope: stock
+  inputs:
+  - 截至T−1的逐日全天停牌状态，T日已确认的复牌事件及全天停牌不给值掩码
+  - 已签收交易日历和上市日期；不以缺成交推断停牌
+  input_contracts:
+  - instruments
+  - suspensions
+  - calendar
+  latest_time: 09:35 Asia/Shanghai
+  missing_rules:
+  - definition中的逐项时点、有效样本数、零分母及未知状态规则优先；未知不填0
+  - 未签收整项输入时停在该变体，其他可执行项按第7轮停止条件继续；不以全缺失占位宣称计算或验收通过
+  - 数值缺失保留null；类别值缺来源为“缺失”，有来源但语义/起点前历史不明为“未知”，两者分开
+  - 行业相对先对正规模量取log，剔除本股，至少5个其他成员；历史月末快照严格早于D−1
+  source_family:
+    path: research/factor-candidates/families/FAM-REGIME-REOPEN-001.yaml
+    sha256: 332fc7760ea5318e716b6d5719b91149467c92c0e29ae0e45fed23ffab7eb045
+    hash_scope: Git blob bytes (LF)
+  review_commit: 2e61959a575ba0568632233e5f564e4f5721602a
+- record_id: VAR-REGIME-REOPEN-001-02
+  variant_id: VAR-REGIME-REOPEN-001-02
+  family_id: FAM-REGIME-REOPEN-001
+  batch: 1c-1
+  market_columns:
+    szse: fc__regime_reopen_001_02__mkt_szse
+    sse: fc__regime_reopen_001_02__mkt_sse
+  shared_market_column: null
+  definition: 回看T日之前120个交易日（T−120至T−1）的全天停牌状态；上市不足120交易日且上市以来完整可观察的看上市以来。旧股票在2023年热身期观察不足120交易日的类别记未知、数值为空；T日全天停牌不给值。最新复牌可为T日，第9轮审核已确认T日刚复牌计入事件，日龄为1。盘中临时停牌不算全天停牌，不从缺成交推断停牌。依据docs/trading-rules.md沪4.2.4/4.2.5/4.2.7、深4.3.4/4.3.5/4.3.6。仅最近复牌落在回看窗口内或为T日时，记录自该次复牌起至T日的有效交易日龄；T日刚复牌为1，窗口左边界T−120复牌的为121，T−121及以前复牌为空。（第
+    8 轮审核修改，用户 2026-11-03 确认）
+  computed_form: raw
+  scope: stock
+  inputs:
+  - 截至T−1的逐日全天停牌状态，T日已确认的复牌事件及全天停牌不给值掩码
+  - 已签收交易日历和上市日期；不以缺成交推断停牌
+  input_contracts:
+  - instruments
+  - suspensions
+  - calendar
+  latest_time: 09:35 Asia/Shanghai
+  missing_rules:
+  - definition中的逐项时点、有效样本数、零分母及未知状态规则优先；未知不填0
+  - 未签收整项输入时停在该变体，其他可执行项按第7轮停止条件继续；不以全缺失占位宣称计算或验收通过
+  - 数值缺失保留null；类别值缺来源为“缺失”，有来源但语义/起点前历史不明为“未知”，两者分开
+  - 行业相对先对正规模量取log，剔除本股，至少5个其他成员；历史月末快照严格早于D−1
+  source_family:
+    path: research/factor-candidates/families/FAM-REGIME-REOPEN-001.yaml
+    sha256: 332fc7760ea5318e716b6d5719b91149467c92c0e29ae0e45fed23ffab7eb045
+    hash_scope: Git blob bytes (LF)
+  review_commit: 2e61959a575ba0568632233e5f564e4f5721602a
+- record_id: VAR-REGIME-REOPEN-001-03
+  variant_id: VAR-REGIME-REOPEN-001-03
+  family_id: FAM-REGIME-REOPEN-001
+  batch: 1c-1
+  market_columns:
+    szse: fc__regime_reopen_001_03__mkt_szse
+    sse: fc__regime_reopen_001_03__mkt_sse
+  shared_market_column: null
+  definition: 回看T日之前120个交易日（T−120至T−1）的全天停牌状态；上市不足120交易日且上市以来完整可观察的看上市以来。旧股票在2023年热身期观察不足120交易日的类别记未知、数值为空；T日全天停牌不给值。最新复牌可为T日，第9轮审核已确认T日刚复牌计入事件，日龄为1。盘中临时停牌不算全天停牌，不从缺成交推断停牌。依据docs/trading-rules.md沪4.2.4/4.2.5/4.2.7、深4.3.4/4.3.5/4.3.6。只按回看区间中是否有全天停牌取原生类别有/无；完整上市以来观察不足120日仍可确定；观察不足的旧股票热身期为未知，T日全天停牌为缺失。类别不取log、zscore或截面标准化。（第
+    8 轮审核修改，用户 2026-11-03 确认）
+  computed_form: raw
+  scope: stock
+  inputs:
+  - 截至T−1的逐日全天停牌状态，T日已确认的复牌事件及全天停牌不给值掩码
+  - 已签收交易日历和上市日期；不以缺成交推断停牌
+  input_contracts:
+  - instruments
+  - suspensions
+  - calendar
+  latest_time: 09:35 Asia/Shanghai
+  missing_rules:
+  - definition中的逐项时点、有效样本数、零分母及未知状态规则优先；未知不填0
+  - 未签收整项输入时停在该变体，其他可执行项按第7轮停止条件继续；不以全缺失占位宣称计算或验收通过
+  - 数值缺失保留null；类别值缺来源为“缺失”，有来源但语义/起点前历史不明为“未知”，两者分开
+  - 行业相对先对正规模量取log，剔除本股，至少5个其他成员；历史月末快照严格早于D−1
+  source_family:
+    path: research/factor-candidates/families/FAM-REGIME-REOPEN-001.yaml
+    sha256: 332fc7760ea5318e716b6d5719b91149467c92c0e29ae0e45fed23ffab7eb045
+    hash_scope: Git blob bytes (LF)
+  review_commit: 2e61959a575ba0568632233e5f564e4f5721602a
+  categorical:
+    values:
+    - 无
+    - 有
+    - 未知
+    - 缺失
+    missing: 缺失
+    unknown: 未知
+    ordered: false
+    preprocessing: 按原生类别输入，不做截面标准化，不把类别代码当有序强度；本轮不进入模型
+- record_id: VAR-REGIME-REOPEN-001-04
+  variant_id: VAR-REGIME-REOPEN-001-04
+  family_id: FAM-REGIME-REOPEN-001
+  batch: 1c-1
+  market_columns:
+    szse: fc__regime_reopen_001_04__mkt_szse
+    sse: fc__regime_reopen_001_04__mkt_sse
+  shared_market_column: null
+  definition: 回看T日之前120个交易日（T−120至T−1）的全天停牌状态；上市不足120交易日且上市以来完整可观察的看上市以来。旧股票在2023年热身期观察不足120交易日的类别记未知、数值为空；T日全天停牌不给值。最新复牌可为T日，第9轮审核已确认T日刚复牌计入事件，日龄为1。盘中临时停牌不算全天停牌，不从缺成交推断停牌。依据docs/trading-rules.md沪4.2.4/4.2.5/4.2.7、深4.3.4/4.3.5/4.3.6。最近复牌落在回看窗口内或为T日时，按原分段取首个复牌交易日、复牌第2–5个交易日、其他复牌阶段；窗口内没有复牌为窗口内无复牌。观察不足的旧股票热身期为未知，T日全天停牌为缺失。类别按原生名义值输入。（第
+    8 轮审核修改，用户 2026-11-03 确认）
+  computed_form: raw
+  scope: stock
+  inputs:
+  - 截至T−1的逐日全天停牌状态，T日已确认的复牌事件及全天停牌不给值掩码
+  - 已签收交易日历和上市日期；不以缺成交推断停牌
+  input_contracts:
+  - instruments
+  - suspensions
+  - calendar
+  latest_time: 09:35 Asia/Shanghai
+  missing_rules:
+  - definition中的逐项时点、有效样本数、零分母及未知状态规则优先；未知不填0
+  - 未签收整项输入时停在该变体，其他可执行项按第7轮停止条件继续；不以全缺失占位宣称计算或验收通过
+  - 数值缺失保留null；类别值缺来源为“缺失”，有来源但语义/起点前历史不明为“未知”，两者分开
+  - 行业相对先对正规模量取log，剔除本股，至少5个其他成员；历史月末快照严格早于D−1
+  source_family:
+    path: research/factor-candidates/families/FAM-REGIME-REOPEN-001.yaml
+    sha256: 332fc7760ea5318e716b6d5719b91149467c92c0e29ae0e45fed23ffab7eb045
+    hash_scope: Git blob bytes (LF)
+  review_commit: 2e61959a575ba0568632233e5f564e4f5721602a
+  categorical:
+    values:
+    - 首个复牌交易日
+    - 复牌第2–5个交易日
+    - 其他复牌阶段
+    - 窗口内无复牌
+    - 未知
+    - 缺失
+    missing: 缺失
+    unknown: 未知
+    ordered: false
+    preprocessing: 按原生类别输入，不做截面标准化，不把类别代码当有序强度；本轮不进入模型
