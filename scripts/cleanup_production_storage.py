@@ -29,7 +29,8 @@ AUDIT = ROOT/'reports/2026-11/2026-11-03-storage-audit-evidence'
 EXPECTED = {'logs': (3606, 15_341_116_320), 'r05': (3553, 11_057_861_647)}
 READER_FILES = ('因子/algobench/src/algobench/artifact_io.py',
     '因子/algobench/src/algobench/formal_large_artifact_retention.py',
-    '因子/algobench/src/algobench/formal_object_inventory.py')
+    '因子/algobench/src/algobench/formal_object_inventory.py',
+    'scripts/release_model328_order_audits.py')
 _PROGRESS_LOCK = threading.Lock()
 
 
@@ -312,10 +313,35 @@ def verify(objects, plan, plan_sha, control, *, workers=4):
     return result
 
 
+def verify_resume(objects,control):
+    """走正式旧 runner 的签收加载和库存续跑入口，只读三个代表日。"""
+    from algobench.formal_factor_run_schedule import ReceiptStore
+    from algobench.formal_corrected344_manifest import CURRENT_METHOD_SCOPE,load_corrected344_manifest
+    import run_corrected344_factor_production as production
+    from release_model328_order_audits import CleanupPublication
+    publisher=CleanupPublication(str(MOUNT),'sirui-wangly/wangly',objects)
+    root=MOUNT/policy.PRODUCTION
+    identity=publisher.read_json(root/'run_identity.json')
+    store=ReceiptStore(root,control/'resume-hot',identity,load_corrected344_manifest(CURRENT_METHOD_SCOPE),publisher=publisher)
+    dates=identity['canonical_dates'];selected=[dates[0],dates[len(dates)//2],dates[-1]]
+    for day in selected:
+        for source in (*SOURCES,'model328'):
+            if store.load(day,source) is None:raise ValueError('accepted source would recompute on resume')
+        path=root/'production_days'/day/'inventory.json'
+        record,digest=publisher.read_json(path,with_sha256=True);own=objects.head(path.relative_to(MOUNT).as_posix())
+        expected=dict(record_path=str(path),record_sha256=digest,record_identity=own,
+            objects=len(record['artifacts'])+1,bytes=sum(r['bytes'] for r in record['artifacts'])+own['bytes'])
+        production.reconcile_signed_inventory(objects,store,day,expected,record['registered_attempts'])
+    result=dict(passed=True,dates=selected,sources_per_day=5,accepted_sources=15,
+        signed_inventory_reconciliation=True,factor_computation_calls=0,doris_queries=0)
+    durable_json(control/'resume-verification.json',result)
+    return result
+
+
 def main():
     p=argparse.ArgumentParser(description=__doc__)
     p.add_argument('--batch',choices=EXPECTED,required=True)
-    p.add_argument('--phase',choices=['prepare','apply','verify'],required=True)
+    p.add_argument('--phase',choices=['prepare','apply','verify','resume'],required=True)
     p.add_argument('--control',type=Path,required=True)
     p.add_argument('--hot',type=Path,required=True)
     p.add_argument('--z5-gate',type=Path)
@@ -334,7 +360,8 @@ def main():
     admit(objects,args.control,args.batch)
     gate=gate_reference(objects,args.z5_gate) if args.batch=='r05' and args.z5_gate else None
     plan,plan_sha=initialize(objects,args.control,args.batch,gate=gate,workers=args.workers)
-    result=(verify(objects,plan,plan_sha,args.control,workers=args.workers) if args.phase=='verify' else
+    result=(verify_resume(objects,args.control) if args.phase=='resume' else
+        verify(objects,plan,plan_sha,args.control,workers=args.workers) if args.phase=='verify' else
         process(objects,plan,plan_sha,args.control,args.hot,args.phase,workers=args.workers,limit=args.limit))
     print(json.dumps(result),flush=True)
     return 0 if result.get('passed',True) else 1

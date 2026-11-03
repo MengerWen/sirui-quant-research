@@ -128,6 +128,13 @@ def test_original_publication_bytes_sha_and_inventory_survive_lossless_migration
     rows=measure_registered_artifacts(objects,root,{mount/key},set(),{mount/key:len(raw)},
         mount=mount,uid=1007,read=lambda f,*a:f(*a),include_identity=True)
     assert rows==[value['original_identity']]
+    from release_model328_order_audits import CleanupPublication,retained_hash
+    legacy=object.__new__(CleanupPublication)
+    ObjectPublication.__init__(legacy,str(tmp_path),'sirui-wangly/wangly')
+    object.__setattr__(legacy,'reader',objects)
+    assert legacy.readback_sha256(path)==value['original_sha256']
+    assert legacy.read_json(path)==json.loads(raw)
+    assert retained_hash(objects,path)==value['original_sha256']
     objects.body[key+'.gz']+=b'changed'
     with pytest.raises(ValueError):publication.readback_sha256(path)
 

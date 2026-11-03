@@ -45,9 +45,15 @@ class CleanupPublication(ObjectPublication):
         object.__setattr__(self, "reader", reader)
 
     def readback_sha256(self, path):
+        from algobench.formal_large_artifact_retention import archived_record
+        if archived_record(str(path),objects=self.reader) is not None:
+            return super().readback_sha256(path)
         return self.reader.hash(self.reader.head(key(path)))
 
     def read_json(self, path, *, optional=False, with_sha256=False):
+        from algobench.formal_large_artifact_retention import archived_record
+        if archived_record(str(path),objects=self.reader) is not None:
+            return super().read_json(path,optional=optional,with_sha256=with_sha256)
         try:
             identity = self.reader.head(key(path))
         except StorageError as error:
@@ -77,6 +83,10 @@ def read_path(objects, path):
 
 
 def retained_hash(objects, path):
+    from algobench.formal_large_artifact_retention import archived_record,original_stream
+    if archived_record(str(path),objects=objects) is not None:
+        with original_stream(str(path),objects=objects) as stream:
+            return hashlib.file_digest(stream,'sha256').hexdigest()
     payload = summary_payload(path)
     return hashlib.sha256(payload).hexdigest() if payload is not None else objects.hash(objects.head(key(path)))
 
