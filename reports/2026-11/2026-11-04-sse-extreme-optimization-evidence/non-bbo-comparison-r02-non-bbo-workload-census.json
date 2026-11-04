@@ -1,0 +1,95 @@
+{
+  "cancels": 460897,
+  "sell_cancels": 455860,
+  "temporal_window_pair_upper_bound": 14440228283,
+  "sell_temporal_window_pair_upper_bound": 14281714952,
+  "sell_cancel_workload_quantiles": {
+    "0": 3479.0,
+    "50": 31556.0,
+    "90": 33189.0,
+    "99": 34495.0,
+    "100": 41343.0
+  },
+  "sell_axis_blocks": [
+    {
+      "begin": 0,
+      "end": 28491,
+      "temporal_window_pair_upper_bound": 901393491
+    },
+    {
+      "begin": 28491,
+      "end": 56982,
+      "temporal_window_pair_upper_bound": 895171150
+    },
+    {
+      "begin": 56982,
+      "end": 85473,
+      "temporal_window_pair_upper_bound": 889524046
+    },
+    {
+      "begin": 85473,
+      "end": 113965,
+      "temporal_window_pair_upper_bound": 887340176
+    },
+    {
+      "begin": 113965,
+      "end": 142456,
+      "temporal_window_pair_upper_bound": 883560016
+    },
+    {
+      "begin": 142456,
+      "end": 170947,
+      "temporal_window_pair_upper_bound": 879692811
+    },
+    {
+      "begin": 170947,
+      "end": 199438,
+      "temporal_window_pair_upper_bound": 888106391
+    },
+    {
+      "begin": 199438,
+      "end": 227930,
+      "temporal_window_pair_upper_bound": 882795506
+    },
+    {
+      "begin": 227930,
+      "end": 256421,
+      "temporal_window_pair_upper_bound": 884095232
+    },
+    {
+      "begin": 256421,
+      "end": 284912,
+      "temporal_window_pair_upper_bound": 888136861
+    },
+    {
+      "begin": 284912,
+      "end": 313403,
+      "temporal_window_pair_upper_bound": 903502373
+    },
+    {
+      "begin": 313403,
+      "end": 341895,
+      "temporal_window_pair_upper_bound": 896853629
+    },
+    {
+      "begin": 341895,
+      "end": 370386,
+      "temporal_window_pair_upper_bound": 902833230
+    },
+    {
+      "begin": 370386,
+      "end": 398877,
+      "temporal_window_pair_upper_bound": 903927184
+    },
+    {
+      "begin": 398877,
+      "end": 427368,
+      "temporal_window_pair_upper_bound": 902182086
+    },
+    {
+      "begin": 427368,
+      "end": 455860,
+      "temporal_window_pair_upper_bound": 892600770
+    }
+  ]
+}

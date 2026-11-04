@@ -1,0 +1,474 @@
+{
+  "passed": true,
+  "factor_production_accepted": false,
+  "source_identity": "52232f4b982a06d570ee479c7799e58b25761c13fe5dfaf4ef42afc78e8bab80",
+  "diagnostic_selection": {
+    "axis": "original_sell_cancel_order",
+    "fraction": 0.3333333333333333,
+    "begin": 151953,
+    "count": 128,
+    "total": 455860,
+    "original_positions_sha256": "fb5728b2e67ed5530c5ec929f9a951d286fb35a6f01b7ce2dbfdbf169b0a33ef",
+    "full_replacement_and_event_context": true,
+    "production_side_accepted": false
+  },
+  "full_workload_census": {
+    "cancels": 460897,
+    "sell_cancels": 455860,
+    "temporal_window_pair_upper_bound": 14440228283,
+    "sell_temporal_window_pair_upper_bound": 14281714952,
+    "sell_cancel_workload_quantiles": {
+      "0": 3479.0,
+      "50": 31556.0,
+      "90": 33189.0,
+      "99": 34495.0,
+      "100": 41343.0
+    },
+    "sell_axis_blocks": [
+      {
+        "begin": 0,
+        "end": 28491,
+        "temporal_window_pair_upper_bound": 901393491
+      },
+      {
+        "begin": 28491,
+        "end": 56982,
+        "temporal_window_pair_upper_bound": 895171150
+      },
+      {
+        "begin": 56982,
+        "end": 85473,
+        "temporal_window_pair_upper_bound": 889524046
+      },
+      {
+        "begin": 85473,
+        "end": 113965,
+        "temporal_window_pair_upper_bound": 887340176
+      },
+      {
+        "begin": 113965,
+        "end": 142456,
+        "temporal_window_pair_upper_bound": 883560016
+      },
+      {
+        "begin": 142456,
+        "end": 170947,
+        "temporal_window_pair_upper_bound": 879692811
+      },
+      {
+        "begin": 170947,
+        "end": 199438,
+        "temporal_window_pair_upper_bound": 888106391
+      },
+      {
+        "begin": 199438,
+        "end": 227930,
+        "temporal_window_pair_upper_bound": 882795506
+      },
+      {
+        "begin": 227930,
+        "end": 256421,
+        "temporal_window_pair_upper_bound": 884095232
+      },
+      {
+        "begin": 256421,
+        "end": 284912,
+        "temporal_window_pair_upper_bound": 888136861
+      },
+      {
+        "begin": 284912,
+        "end": 313403,
+        "temporal_window_pair_upper_bound": 903502373
+      },
+      {
+        "begin": 313403,
+        "end": 341895,
+        "temporal_window_pair_upper_bound": 896853629
+      },
+      {
+        "begin": 341895,
+        "end": 370386,
+        "temporal_window_pair_upper_bound": 902833230
+      },
+      {
+        "begin": 370386,
+        "end": 398877,
+        "temporal_window_pair_upper_bound": 903927184
+      },
+      {
+        "begin": 398877,
+        "end": 427368,
+        "temporal_window_pair_upper_bound": 902182086
+      },
+      {
+        "begin": 427368,
+        "end": 455860,
+        "temporal_window_pair_upper_bound": 892600770
+      }
+    ]
+  },
+  "input_batch_limit": 50000,
+  "rows": [
+    {
+      "mode": "reference",
+      "wall_seconds": 18.64428996667266,
+      "cpu_seconds": 18.632101616,
+      "effective_cores": 0.9993462689813103,
+      "scientific_counts": {
+        "order_count": 1528388,
+        "valid_cancel_count": 128,
+        "raw_pair_count": 3830860,
+        "basic_rejected_count": 339439,
+        "overlap_checked_count": 875863,
+        "accepted_pair_count": 865854,
+        "candidate_row_count": 865854,
+        "replace_first_live_count": 292623,
+        "replace_first_traded_count": 131166,
+        "segment_rejected_count": 0,
+        "missing_segment_rejected_count": 0,
+        "pair_qty_gate_rejected_count": 2615558,
+        "pair_limit_price_gate_rejected_count": 0,
+        "pair_special_price_unobservable_rejected_count": 0,
+        "pair_gate_accepted_count": 875863,
+        "pair_quantity_unobservable_rejected_count": 0,
+        "pair_quantity_distance_rejected_count": 2615558,
+        "pair_ordinary_price_unobservable_rejected_count": 0,
+        "pair_ordinary_price_distance_rejected_count": 0
+      },
+      "scientific_identity": {
+        "local_best": "a0a3fdd049b89c18967a5d2839ffc45f1926b7955a696de7a13deeafd55d13d3",
+        "split_groups": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+        "merge_groups": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+        "burst_evidence": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+        "transformed_local_best": "9bc431aa102167770c6ca25ee4caf16bb16c24da0c369af7ab1fcfb2ab7ab927",
+        "telemetry_counts": "d846be9a369d690cec596b52f9a1a2c70c96f896297e4b0f2ccb0e51ed67b30a",
+        "transform_errors": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+      },
+      "stream_telemetry": {
+        "enabled": true,
+        "phase_seconds": {
+          "pair_stream_prepare": 0.6934084296226501,
+          "pair_window_enumeration": 0.6184814777225256,
+          "pair_overlap_lookup": 0.03394347056746483,
+          "pair_arrow_encode": 0.04641693830490112,
+          "pair_dispatch_total": 5.951591419056058,
+          "pair_dispatch_remainder": 0.007839325815439224,
+          "pair_parquet_consume": 0.0,
+          "pair_summary_consume": 7.031112909317017e-05,
+          "pair_calibration_derive": 0.0,
+          "pair_calibration_hash": 0.0,
+          "pair_calibration_reduce": 0.0,
+          "pair_score_derive": 1.1781953051686287,
+          "pair_score_reduce": 4.765486476942897,
+          "pair_sink_finish": 0.09778319858014584,
+          "pair_fingerprint": 0.0
+        },
+        "sinks": {
+          "summary": {
+            "instance_count": 1,
+            "consume_calls": 18,
+            "consume_rows": 865854,
+            "consume_seconds": 7.031112909317017e-05,
+            "finish_seconds": 4.360079765319824e-05,
+            "retained_bytes": 0,
+            "pair_fingerprint": 0.0
+          },
+          "score": {
+            "instance_count": 1,
+            "consume_calls": 18,
+            "consume_rows": 865854,
+            "consume_seconds": 5.951470170170069,
+            "finish_seconds": 0.09773481637239456,
+            "retained_bytes": 13422436824,
+            "pair_score_derive": 1.1781953051686287,
+            "pair_score_reduce": 4.765486476942897
+          }
+        },
+        "price_tick_telemetry": {
+          "schema_version": "formal_pair_price_tick_telemetry_v1",
+          "price_unit_semantics": "normalized_quote_tick_v1",
+          "quote_metadata_schema_version": "formal_quote_tick_metadata_v1",
+          "quote_metadata_hash": "3b3e718386ef1ba58c7691665040c2c18ef2e3f3b17941e44fc2a361464bb819",
+          "quote_rule_sha256": "fc922c433438b2636cb631eab25cca405209712acbb6aaded768c45456ff8888",
+          "raw_units_per_tick": 100,
+          "ordinary_lane_count": 790306,
+          "special_or_marketable_lane_count": 85557,
+          "unclassified_lane_count": 0,
+          "ordinary": {
+            "schema_version": "formal_price_tick_telemetry_v1",
+            "price_unit_semantics": "normalized_quote_tick_v1",
+            "lane": "ordinary_limit",
+            "checked_rows": 790306,
+            "observable_rows": 790306,
+            "unobservable_rows": 0,
+            "alignment_failure_count": 0,
+            "raw_distance_sum": 66149054700,
+            "raw_distance_max": 99413300,
+            "raw_price_distance_histogram": {
+              "0": 19291,
+              "100": 26348,
+              "200": 9524,
+              "300": 4214,
+              "400": 4445,
+              "500": 3416,
+              "600-1000": 21029,
+              "1100+": 702039
+            },
+            "normalized_tick_distance_histogram": {
+              "0": 19291,
+              "1": 26348,
+              "2": 9524,
+              "3": 4214,
+              "4": 4445,
+              "5": 3416,
+              "6-10": 21029,
+              "11+": 702039
+            },
+            "marketability_underflow_count": 0,
+            "scalar_vector_reconciliation_count": 1031,
+            "scalar_vector_mismatch_count": 0,
+            "quote_metadata_hash": "3b3e718386ef1ba58c7691665040c2c18ef2e3f3b17941e44fc2a361464bb819",
+            "quote_rule_sha256": "fc922c433438b2636cb631eab25cca405209712acbb6aaded768c45456ff8888"
+          },
+          "special_or_marketable": {
+            "schema_version": "formal_price_tick_telemetry_v1",
+            "price_unit_semantics": "normalized_quote_tick_v1",
+            "lane": "special_or_marketable",
+            "checked_rows": 85557,
+            "observable_rows": 85557,
+            "unobservable_rows": 0,
+            "alignment_failure_count": 0,
+            "raw_distance_sum": 0,
+            "raw_distance_max": 0,
+            "raw_price_distance_histogram": {
+              "0": 85557,
+              "100": 0,
+              "200": 0,
+              "300": 0,
+              "400": 0,
+              "500": 0,
+              "600-1000": 0,
+              "1100+": 0
+            },
+            "normalized_tick_distance_histogram": {
+              "0": 85557,
+              "1": 0,
+              "2": 0,
+              "3": 0,
+              "4": 0,
+              "5": 0,
+              "6-10": 0,
+              "11+": 0
+            },
+            "marketability_underflow_count": 0,
+            "scalar_vector_reconciliation_count": 121,
+            "scalar_vector_mismatch_count": 0,
+            "quote_metadata_hash": "3b3e718386ef1ba58c7691665040c2c18ef2e3f3b17941e44fc2a361464bb819",
+            "quote_rule_sha256": "fc922c433438b2636cb631eab25cca405209712acbb6aaded768c45456ff8888"
+          },
+          "scalar_vector_reconciliation_count": 1152,
+          "scalar_vector_mismatch_count": 0
+        }
+      },
+      "resident_bytes": 28699262976,
+      "binding_seconds": 11.066491026431322,
+      "stream_seconds": 7.577798940241337,
+      "stream_cpu_seconds": 7.570277220000037,
+      "identity_seconds": 0.0489646103233099
+    },
+    {
+      "mode": "production_native",
+      "wall_seconds": 21.91609400510788,
+      "cpu_seconds": 21.902435666999963,
+      "effective_cores": 0.9993767895819058,
+      "scientific_counts": {
+        "order_count": 1528388,
+        "valid_cancel_count": 128,
+        "raw_pair_count": 3830860,
+        "basic_rejected_count": 339439,
+        "overlap_checked_count": 875863,
+        "accepted_pair_count": 865854,
+        "candidate_row_count": 865854,
+        "replace_first_live_count": 292623,
+        "replace_first_traded_count": 131166,
+        "segment_rejected_count": 0,
+        "missing_segment_rejected_count": 0,
+        "pair_qty_gate_rejected_count": 2615558,
+        "pair_limit_price_gate_rejected_count": 0,
+        "pair_special_price_unobservable_rejected_count": 0,
+        "pair_gate_accepted_count": 875863,
+        "pair_quantity_unobservable_rejected_count": 0,
+        "pair_quantity_distance_rejected_count": 2615558,
+        "pair_ordinary_price_unobservable_rejected_count": 0,
+        "pair_ordinary_price_distance_rejected_count": 0
+      },
+      "scientific_identity": {
+        "local_best": "a0a3fdd049b89c18967a5d2839ffc45f1926b7955a696de7a13deeafd55d13d3",
+        "split_groups": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+        "merge_groups": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+        "burst_evidence": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+        "transformed_local_best": "9bc431aa102167770c6ca25ee4caf16bb16c24da0c369af7ab1fcfb2ab7ab927",
+        "telemetry_counts": "d846be9a369d690cec596b52f9a1a2c70c96f896297e4b0f2ccb0e51ed67b30a",
+        "transform_errors": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+      },
+      "stream_telemetry": {
+        "enabled": true,
+        "phase_seconds": {
+          "pair_stream_prepare": 0.8465841710567474,
+          "pair_window_enumeration": 0.6519299391657114,
+          "pair_overlap_lookup": 0.03422248363494873,
+          "pair_arrow_encode": 0.05414326302707195,
+          "pair_dispatch_total": 12.538427487015724,
+          "pair_dispatch_remainder": 0.007868772372603416,
+          "pair_parquet_consume": 0.0,
+          "pair_summary_consume": 6.442330777645111e-05,
+          "pair_calibration_derive": 0.0,
+          "pair_calibration_hash": 0.0,
+          "pair_calibration_reduce": 0.0,
+          "pair_score_derive": 1.308454180136323,
+          "pair_score_reduce": 11.222040111199021,
+          "pair_sink_finish": 0.09653428569436073,
+          "pair_fingerprint": 0.0
+        },
+        "sinks": {
+          "summary": {
+            "instance_count": 1,
+            "consume_calls": 18,
+            "consume_rows": 865854,
+            "consume_seconds": 6.442330777645111e-05,
+            "finish_seconds": 2.905912697315216e-05,
+            "retained_bytes": 0,
+            "pair_fingerprint": 0.0
+          },
+          "score": {
+            "instance_count": 1,
+            "consume_calls": 18,
+            "consume_rows": 865854,
+            "consume_seconds": 12.53831903077662,
+            "finish_seconds": 0.0965025071054697,
+            "retained_bytes": 13422436824,
+            "pair_score_derive": 1.308454180136323,
+            "pair_score_reduce": 11.222040111199021
+          }
+        },
+        "price_tick_telemetry": {
+          "schema_version": "formal_pair_price_tick_telemetry_v1",
+          "price_unit_semantics": "normalized_quote_tick_v1",
+          "quote_metadata_schema_version": "formal_quote_tick_metadata_v1",
+          "quote_metadata_hash": "3b3e718386ef1ba58c7691665040c2c18ef2e3f3b17941e44fc2a361464bb819",
+          "quote_rule_sha256": "fc922c433438b2636cb631eab25cca405209712acbb6aaded768c45456ff8888",
+          "raw_units_per_tick": 100,
+          "ordinary_lane_count": 790306,
+          "special_or_marketable_lane_count": 85557,
+          "unclassified_lane_count": 0,
+          "ordinary": {
+            "schema_version": "formal_price_tick_telemetry_v1",
+            "price_unit_semantics": "normalized_quote_tick_v1",
+            "lane": "ordinary_limit",
+            "checked_rows": 790306,
+            "observable_rows": 790306,
+            "unobservable_rows": 0,
+            "alignment_failure_count": 0,
+            "raw_distance_sum": 66149054700,
+            "raw_distance_max": 99413300,
+            "raw_price_distance_histogram": {
+              "0": 19291,
+              "100": 26348,
+              "200": 9524,
+              "300": 4214,
+              "400": 4445,
+              "500": 3416,
+              "600-1000": 21029,
+              "1100+": 702039
+            },
+            "normalized_tick_distance_histogram": {
+              "0": 19291,
+              "1": 26348,
+              "2": 9524,
+              "3": 4214,
+              "4": 4445,
+              "5": 3416,
+              "6-10": 21029,
+              "11+": 702039
+            },
+            "marketability_underflow_count": 0,
+            "scalar_vector_reconciliation_count": 1031,
+            "scalar_vector_mismatch_count": 0,
+            "quote_metadata_hash": "3b3e718386ef1ba58c7691665040c2c18ef2e3f3b17941e44fc2a361464bb819",
+            "quote_rule_sha256": "fc922c433438b2636cb631eab25cca405209712acbb6aaded768c45456ff8888"
+          },
+          "special_or_marketable": {
+            "schema_version": "formal_price_tick_telemetry_v1",
+            "price_unit_semantics": "normalized_quote_tick_v1",
+            "lane": "special_or_marketable",
+            "checked_rows": 85557,
+            "observable_rows": 85557,
+            "unobservable_rows": 0,
+            "alignment_failure_count": 0,
+            "raw_distance_sum": 0,
+            "raw_distance_max": 0,
+            "raw_price_distance_histogram": {
+              "0": 85557,
+              "100": 0,
+              "200": 0,
+              "300": 0,
+              "400": 0,
+              "500": 0,
+              "600-1000": 0,
+              "1100+": 0
+            },
+            "normalized_tick_distance_histogram": {
+              "0": 85557,
+              "1": 0,
+              "2": 0,
+              "3": 0,
+              "4": 0,
+              "5": 0,
+              "6-10": 0,
+              "11+": 0
+            },
+            "marketability_underflow_count": 0,
+            "scalar_vector_reconciliation_count": 121,
+            "scalar_vector_mismatch_count": 0,
+            "quote_metadata_hash": "3b3e718386ef1ba58c7691665040c2c18ef2e3f3b17941e44fc2a361464bb819",
+            "quote_rule_sha256": "fc922c433438b2636cb631eab25cca405209712acbb6aaded768c45456ff8888"
+          },
+          "scalar_vector_reconciliation_count": 1152,
+          "scalar_vector_mismatch_count": 0
+        }
+      },
+      "resident_bytes": 30372864000,
+      "binding_seconds": 7.559228032827377,
+      "stream_seconds": 14.356865972280502,
+      "stream_cpu_seconds": 14.347988811999983,
+      "identity_seconds": 0.049406612291932106
+    }
+  ],
+  "native_identity": {
+    "schema_version": "formal-pair-native-build-v1",
+    "abi": 1,
+    "source_sha256": "1abf66b089af4fd74942e88f5ec5f56126b52f177abadfbe506b3f38e8c92234",
+    "library_sha256": "7e61eb33f67aed28fd3fb9e2de8b1ee5a0217fb471de8c7eeaffeb0f0915dd53",
+    "build_manifest_sha256": "50f5c4f6e422e297ad56107a5340b0e1568f620386a9c5daa82005769831bfb6",
+    "compiler_version": "g++ (Ubuntu 15.2.0-16ubuntu1) 15.2.0\nCopyright (C) 2025 Free Software Foundation, Inc.\nThis is free software; see the source for copying conditions.  There is NO\nwarranty; not even for MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.",
+    "flags": [
+      "-O3",
+      "-std=c++20",
+      "-fPIC",
+      "-shared",
+      "-Wall",
+      "-Wextra",
+      "-Werror",
+      "-fno-fast-math",
+      "-ffp-contract=off",
+      "-march=x86-64",
+      "-mtune=generic",
+      "-pthread"
+    ],
+    "third_party_notices": {
+      "THIRD_PARTY_NOTICE.txt": "a071b5423e2bfb001b59fe2edf135e1c843c4dfda6f3a9da202ddc99cdc45c29"
+    }
+  },
+  "f40_or_bbo_checkpoints_written": false,
+  "raw_three_tables_persisted": false
+}
