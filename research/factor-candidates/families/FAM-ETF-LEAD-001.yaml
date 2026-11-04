@@ -29,11 +29,11 @@ data:
   - volume
   - total_turnover
   frequency: 1m
-  history_from: 股票2024-01-02起已签收；ETF计划2023-12-01至2026-10-30
+  history_from: 股票2024-01-02至2026-10-30的683日端点已签收；ETF为2023-12-01至2026-10-30
   coverage: 固定10只ETF及滞后指数成分股
   point_in_time: true
-  status: to_check
-  note: 研究时段属连续竞价（沪两版2.4.2、深两版2.3.2，申报两所3.3.1）；基金制度见docs/trading-rules.md第12节，分钟线标签切分另按第14轮F3核对。09:36及以后分钟线不进入特征。本轮下载、ETF分钟切分及完整覆盖尚待签收。
+  status: verified
+  note: 研究时段属连续竞价（沪两版2.4.2、深两版2.3.2，申报两所3.3.1）；基金制度见docs/trading-rules.md第12节，分钟线标签切分另按第14轮F3核对。09:36及以后分钟线不进入特征。10只ETF的7040个ETF日均通过240标签网格核验；F3指定15个边界通过。股票分钟线复用原签收源，没有新增下载；无端点成交及不足95%覆盖仍按定义缺失。
 - source: RQData instruments当前ETF映射及index_weights历史月末
   fields:
   - underlying_order_book_id
@@ -41,11 +41,12 @@ data:
   - weight
   - weight_date
   frequency: 当前映射、月末权重
-  history_from: 所需权重点2023-06-30；全期至2026-08月末
+  history_from: 2023-06-30至2026-08月末，39个所需交易月末已签收
   coverage: 10只ETF及其跟踪指数
   point_in_time: false
-  status: to_check
+  status: verified
   note: 当前ETF映射是批准的固定口径；历史权重严格用M−2月末或更早，不把当前映射宣称为全期历史映射。研究时段属连续竞价（沪两版2.4.2、深两版2.3.2，申报两所3.3.1）；基金制度见docs/trading-rules.md第12节，分钟线标签切分另按第14轮F3核对。09:36及以后分钟线不进入特征。
+    本批10只当前映射逐一相符，390份index_weights请求已完成；PRESSURE使用其中9只，LEAD使用10只。完整源清单SHA为56f819a216843acda8f70cce3be8e84e0376fef4fc08211765b1418178f137cf。
 computed_forms:
 - raw
 - ts_zscore_own_history
@@ -54,7 +55,7 @@ computed_forms:
 overlap:
   nearest_existing: f64_algo_stale_quote_250ms；f65_algo_stale_quote_1000ms；f76_algo_trend8_align
   note: 旧列度量个股订单附近的陈旧报价/趋势；本族加入ETF与成分篮子的价格先后关系，不是给旧算法列换分母。
-  measured_max_abs_corr: null
+  measured_max_abs_corr: 0.9245172887950417
 cost: C1
 download_estimate: 下载固定10只ETF的2023-12-01至2026-10-30分钟线与10指数历史月末权重；股票分钟线直接复用已签收源。ETF分钟线预算256MiB，实际量与身份见第3b批计算PLAN及核对报告。
 sources:
@@ -94,7 +95,7 @@ review:
   verdict: pass
   comments: 按第13轮审核第4节及已确认用户决定登记；数据和计算验收另记。
   commit: 37e54d9a50d047254a5de7214e6a3c62fff2db2d
-status: reviewed
+status: computed
 variants:
 - variant_id: VAR-ETF-LEAD-001-01
   family_id: FAM-ETF-LEAD-001
@@ -128,3 +129,8 @@ variants:
   - 固定本日所选ETF回看的同口径历史，本日及前一交易日
   computed_form: change_vs_prev_day
   basis: 第13轮审核第4.2节及用户决定；第14轮PLAN F4；docs/trading-rules.md第12节。
+
+preregistration: PLAN/factor_preregister_candidates_batch3b_v1.yaml
+results:
+- research/factor-candidates/reviews/2026-11-04-batch3b-acceptance.md
+- research/factor-candidates/reviews/2026-11-04-round14-batch3b-checks.md

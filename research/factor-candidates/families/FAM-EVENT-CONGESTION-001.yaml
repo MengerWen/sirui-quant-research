@@ -24,7 +24,7 @@ availability:
   - 前一交易日已知股票清单
   - 截至前一交易日的历史同窗公告统计
 data:
-- source: RQData get_announcement / PIT财务
+- source: RQData get_announcement 元信息
   fields:
   - 股票代码
   - title
@@ -34,11 +34,12 @@ data:
   - create_tm
   - 报告期
   frequency: 公告事件，年龄按交易日
-  coverage: 沪深股票；本轮最小核验覆盖300只，不宣称全历史已齐
+  coverage: 按1a/1c签收股票池并集5328家公司请求，原始返回3728521行；字段可用性与事件分类未知另报
   point_in_time: false
-  note: 按交易日计年龄，以入库时间早于09:35为可用条件。依据reviews/2026-10-31-round4-checks.md及第4轮审核第3节。 米筐接口没有 as-of 版本，同一公告的历史记录可能被改写；只用 create_tm 早于 T 日 09:35 的记录（第 13 轮审核，用户 2026-11-04 确认）
+  note: 按交易日计年龄，以入库时间早于09:35为可用条件。依据reviews/2026-10-31-round4-checks.md及第4轮审核第3节。 米筐接口没有 as-of 版本，同一公告的历史记录可能被改写；只用 create_tm 早于 T 日 09:35 的记录（第
+    13 轮审核，用户 2026-11-04 确认） 本轮只调用get_announcement，未调用PIT财务；报告期从当时可见标题确定，不是接口独立字段。分类或报告期未知时保留不确定候选并按合同缺失，不从后续版本回填。下载完整不表示供应商历史版本具有as-of保证。
   status: verified
-  history_from: 2026-04-29、2026-08-28、2026-10-29（公告发布日期样本；下一交易日分别为04-30、08-31、10-30；全期覆盖另核）
+  history_from: 2022-01-01至2026-10-30，1281份全期分片已签收
 - source: 首次公开/首次到达和完整性核验层（目前待补）
   fields:
   - 真实首发时间
@@ -55,7 +56,8 @@ data:
   fields:
   - 分钟级首次公开时间
   status: unavailable
-  note: 2026-10-31核实际客户端3.5.3.1全字段及000001/2026-04-30样本：只有日精度info_date、秒精度入库create_tm/rice_create_tm，无分钟首发字段；不代表PIT财务或其他公司认可来源也不可得。见reviews/2026-10-31-round3-feasibility.json。 分钟级年龄不使用；不影响已签收的交易日年龄。依据第3轮可行性凭证和第4轮审核第3节。
+  note: 2026-10-31核实际客户端3.5.3.1全字段及000001/2026-04-30样本：只有日精度info_date、秒精度入库create_tm/rice_create_tm，无分钟首发字段；不代表PIT财务或其他公司认可来源也不可得。见reviews/2026-10-31-round3-feasibility.json。
+    分钟级年龄不使用；不影响已签收的交易日年龄。依据第3轮可行性凭证和第4轮审核第3节。
   frequency: 分钟级事件（不可得）
   history_from: 不适用：尚无分钟级首次公开/首次到达字段
   coverage: 不可得
@@ -67,7 +69,7 @@ computed_forms:
 overlap:
   nearest_existing: f04_fastcancel_1s_c；cph01_cancel_phase_kernel_energy
   note: 现有库没有跨股票公告到达统计；不同于算法单订单同步或市场成交拥挤 逐列对照补充：f04是订单快速撤单、cph01是撤单等待相位，不是公告首发时钟；现有库没有公司公告输入。
-  measured_max_abs_corr: null
+  measured_max_abs_corr: 0.20151220065453432
 cost: C0
 download_estimate: 两公告族共用日期元信息；先取1个月估量，全期外推不超过2GiB且按每日剩余额度分批下载。历史记录可能改写是已知限制，事件按公司、报告期和事件类型去重。
 sources:
@@ -103,7 +105,7 @@ sources:
   url: ../sources/2026-10-31-round2-a.md
   note: 原报告族ID=FAM-EVENT-CONGESTION-001；文本起始行2282。逻辑六段逐字转写；数据状态与逐列对照由Codex核对。报告a统一口径见原文开头，报告b设计边界见原文开头。内部来源标识不构成外部文献checked=yes。
   checked: 'no'
-computed_forms_note: 沿EVENT-AGE同一白名单、分类核对和公司/报告期/事件类型去重，在info_date属于前一交易日至T日（含两端日期）、create_tm严格早于T日09:35:00的合格事件中，数不同上市公司数，除以前一交易日已知沪深A股公司总数。正文、摘要、附件不重复增加公司数；覆盖未知不能当作无公告，完整覆盖未知时该日缺失。 主量使用此前60个观测、至少40有效值和样本标准差做历史标准化；标准差0缺失，market每天同值。
+computed_forms_note: 沿EVENT-AGE同一白名单、分类核对和公司/报告期/事件类型去重，在info_date属于前一交易日至T日（含两端日期）、create_tm严格早于T日09:35:00的合格事件中，数不同上市公司数，除以前一交易日已知沪深A股公司总数。正文、摘要、附件不重复增加公司数；覆盖未知不能当作无公告，完整覆盖未知时该日缺失。 主量使用此前60个观测、至少40有效值和样本标准差做历史标准化；标准差0缺失，market每天同值。 本批-01已签收；-02按60/至少40有效观测及样本标准差的冻结口径全期未产生有效值，未签收，族保持reviewed。
 review:
 - round: 2
   reviewer: Claude
@@ -143,3 +145,8 @@ variants:
   - 此前60/至少40有效的同口径历史比例
   computed_form: ts_zscore_own_history
   basis: 本族logic.observation及历史标准化形式；第3轮统一规则；第12轮审核3.4
+
+preregistration: PLAN/factor_preregister_candidates_batch3b_v1.yaml
+results:
+- research/factor-candidates/reviews/2026-11-04-batch3b-acceptance.md
+- research/factor-candidates/reviews/2026-11-04-round14-batch3b-checks.md

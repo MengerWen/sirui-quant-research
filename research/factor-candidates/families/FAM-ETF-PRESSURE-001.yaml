@@ -78,11 +78,12 @@ data:
   - qty
   - side
   frequency: 逐笔成交，在[09:30,09:35)聚合
-  history_from: 510300已核2023-08-31；9只全期按计算阶段逐日核验
+  history_from: 2023-08-31起已签收688/764个研究日原语；完整全期未签收
   coverage: 固定9只沪市ETF；159915、159919在2026-07-03委托及逐笔成交均0行，按批准规则不纳入PRESSURE
   point_in_time: true
   status: to_check
-  note: '[09:30,09:35)属连续竞价（沪两版2.4.2及3.3.1）；基金二级交易、申赎和披露权重的区别见docs/trading-rules.md第12.4节。保留公司trade.side原值；股票专用来源侧适配器不适用于5开头ETF。创业板ETF缺口不等于剔除全部创业板股票；其中属于沪深300、中证500、中证1000等指数的股票仍可被沪市ETF部分覆盖。'
+  note: '[09:30,09:35)属连续竞价（沪两版2.4.2及3.3.1）；基金二级交易、申赎和披露权重的区别见docs/trading-rules.md第12.4节。保留公司trade.side原值；股票专用来源侧适配器不适用于5开头ETF。创业板ETF缺口不等于剔除全部创业板股票；其中属于沪深300、中证500、中证1000等指数的股票仍可被沪市ETF部分覆盖。
+    第14轮：2026-06-30的510050在指定[09:30,09:35)源窗返回0行，压力三列停止，保持9只名单，不将空窗填0或改删产品；首次请求与剩余76日缺口见本批验收报告。'
 - source: RQData instruments当前ETF映射及index_weights历史月末
   fields:
   - underlying_order_book_id
@@ -90,11 +91,11 @@ data:
   - weight
   - weight_date
   frequency: 当前映射、历史月末权重
-  history_from: 所需起点2023-06-30；全期至2026-08月末
+  history_from: 2023-06-30至2026-08月末，39个所需交易月末已签收
   coverage: 固定9只沪市ETF及跟踪指数；与LEAD共用10只下载源中的相应9只
   point_in_time: false
-  status: to_check
-  note: 当前映射是批准的固定口径；历史权重严格滞后M−2，不把当前映射宣称为全期历史映射。[09:30,09:35)属连续竞价（沪两版2.4.2及3.3.1）；基金二级交易、申赎和披露权重的区别见docs/trading-rules.md第12.4节。
+  status: verified
+  note: 当前映射是批准的固定口径；历史权重严格滞后M−2，不把当前映射宣称为全期历史映射。[09:30,09:35)属连续竞价（沪两版2.4.2及3.3.1）；基金二级交易、申赎和披露权重的区别见docs/trading-rules.md第12.4节。 本批10只当前映射逐一相符，390份index_weights请求已完成；PRESSURE使用其中9只，LEAD使用10只。完整源清单SHA为56f819a216843acda8f70cce3be8e84e0376fef4fc08211765b1418178f137cf。
 - source: 已签收1a/1c日线与行业参考
   fields:
   - total_turnover
@@ -227,3 +228,8 @@ variants:
   - 此前60个同口径观测，至少40有效值及样本标准差
   computed_form: ts_zscore_own_history
   basis: 第13轮审核第4.1节、第12轮审核P07及用户决定；第14轮PLAN F1/F4；docs/trading-rules.md第12节。
+
+preregistration: PLAN/factor_preregister_candidates_batch3b_v1.yaml
+results:
+- research/factor-candidates/reviews/2026-11-04-batch3b-acceptance.md
+- research/factor-candidates/reviews/2026-11-04-round14-batch3b-checks.md

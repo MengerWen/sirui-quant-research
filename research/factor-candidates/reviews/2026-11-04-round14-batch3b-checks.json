@@ -1,11 +1,11 @@
 {
   "schema": "round14-batch3b-checks-v1",
-  "status": "F1_F2_F3_complete_pressure_blocked_other_six_gate_running",
-  "as_of_local": "2026-11-04T22:56:01.956301+08:00",
+  "status": "F1_F2_F3_complete_five_columns_accepted_four_unaccepted",
+  "as_of_local": "2026-11-05T00:22:35.290224+08:00",
   "plan": "PLAN/2026-11-04-factor-candidates-round14.md",
   "a_commit": "37e54d9a50d047254a5de7214e6a3c62fff2db2d",
-  "controller_confirmation": "2026-11-04T11:31:00+08:00",
-  "user_resource_instruction": "V4 explicitly released 15 cores; fresh own admission passed; F6 gate r02 running",
+  "controller_confirmation": "2026-11-04T11:31+08:00",
+  "user_resource_instruction": "V4 explicitly released 15 cores; fresh own admission passed; r06 full run finished, five columns accepted, own scopes and controllers exited",
   "F1": {
     "identity": {
       "account": "wangly",
@@ -2118,14 +2118,21 @@
   ],
   "registration": {
     "variants": 9,
-    "family_state": "reviewed",
-    "revision": "2a1c79861b0450d50f78ef4b738a5b01f96e62f4"
+    "revision": "2a1c79861b0450d50f78ef4b738a5b01f96e62f4",
+    "family_state_at_registration": "reviewed",
+    "current_family_states": {
+      "FAM-ETF-PRESSURE-001": "reviewed",
+      "FAM-ETF-LEAD-001": "computed",
+      "FAM-EVENT-AGE-001": "computed",
+      "FAM-EVENT-CONGESTION-001": "reviewed"
+    }
   },
   "preregister": {
     "path": "PLAN/factor_preregister_candidates_batch3b_v1.yaml",
     "commit": "8d5cb70c1cc6fccba533e50d40cbee2ab744b20d",
     "definitions_match": true,
-    "source_blob_hashes_match": true
+    "source_blob_hashes_match": true,
+    "source_blob_hash_scope": "frozen catalog Git blobs at 2a1c7986; current mutable data/status metadata is not re-frozen"
   },
   "tests": {
     "checks": 7,
@@ -2303,27 +2310,29 @@
     }
   },
   "compute": {
-    "status": "pressure_blocked_other_six_gate_r06_running",
-    "full_period_accepted_columns": 0,
-    "pressure_stop": {
-      "date": "2026-06-30",
-      "etf": "510050",
-      "returned_rows": 0,
-      "query_count": 1,
-      "repeat_queries": 0,
-      "affected_columns": [
-        "VAR-ETF-PRESSURE-001-01",
-        "VAR-ETF-PRESSURE-001-02",
-        "VAR-ETF-PRESSURE-001-03"
-      ],
-      "guard_sha256": "6b7be365f6de303dfdcc05140c525a05b6953ecca22419c6d73a4c448e980bbe",
-      "journal_sha256": "38ff6739a7ec54f2c048815906ca09e21bbb4ea9b3b3230f928f2b69ba78bec1"
-    },
-    "current_families": [
-      "lead",
-      "events"
+    "status": "partial_verified",
+    "code_sha": "3cb703d32aab9b38b6d862e3504b05091dbf8428",
+    "registered_columns": 9,
+    "full_period_requested_columns": 6,
+    "full_period_accepted_columns": 5,
+    "accepted": [
+      "VAR-ETF-LEAD-001-01",
+      "VAR-ETF-LEAD-001-02",
+      "VAR-ETF-LEAD-001-03",
+      "VAR-EVENT-AGE-001-01",
+      "VAR-EVENT-CONGESTION-001-01"
     ],
-    "current_attempt": "r06"
+    "failed": [
+      "VAR-EVENT-CONGESTION-001-02"
+    ],
+    "blocked": [
+      "VAR-ETF-PRESSURE-001-01",
+      "VAR-ETF-PRESSURE-001-02",
+      "VAR-ETF-PRESSURE-001-03"
+    ],
+    "projection_seconds": 7173.515656711717,
+    "actual_guard_seconds": 2529.785597678274,
+    "acceptance_report": "2026-11-04-batch3b-acceptance.json"
   },
   "evidence": [
     {
@@ -2351,15 +2360,10 @@
   "model_resource_release_notice": {
     "path": "D:\\MG\\_TaskRuntime\\sirui\\factor-candidates-round14-batch3b-20261104-01a1a09c\\model-release-notice-batch3b.json",
     "sha256": "8321e49ffb354a79d620a86623d1f53dfe4b5af08618930deaba0f88214ec15e",
-    "body": {
-      "schema": "batch3b-model-resource-release-v1",
-      "source_thread_id": "01a1a0ce-03a2-7902-bb80-72644e6d139f",
-      "source_host": "local",
-      "source_turn_id": "01a1a5c7-e53f-7610-a1fb-ee5f3237dc79",
-      "source_message_id": "msg_0e668587cca2a401016aeb1271687c81918875ce6f3727b137",
-      "notice_text": "本轮已按超限停止。停止时外推下界为 10 小时 7 分 14 秒，已签收 4/54 个单元；首六单元没有全部完成，因此不会给出完整学习率判定。V4 进程、scope 和交易定时器已核对退出。正在核验保留结果并清理自有热缓存，旧密钥保持不动。",
-      "verification": "Model line explicitly reports V4 processes, scope and trading timers exited; independent wangly scope snapshot is empty. Notice observation time is recorded separately from the unknown exact exit time.",
+    "summary": {
       "observed_at": "2026-11-04T19:15:50.8625745+08:00",
+      "source_thread_id": "01a1a0ce-03a2-7902-bb80-72644e6d139f",
+      "source_message_id": "msg_0e668587cca2a401016aeb1271687c81918875ce6f3727b137",
       "published_release_receipt": {
         "path": "reports/2026-11/2026-11-04-model-szse344-learning-rates-v4-evidence/final-release-state.json",
         "sha256": "9f3f24418244db29e215b980131198ca2407b6b3dd79620cf7e595e6633d2f5c",
@@ -2400,10 +2404,11 @@
           "F_interrupted": false
         }
       },
+      "immutable_notice_sha256": "8321e49ffb354a79d620a86623d1f53dfe4b5af08618930deaba0f88214ec15e",
       "direct_notice_received": true,
-      "direct_notice": "Model line directly notified this chat: V4 processes, scope and trading timers exited; 15 cores released at 2026-11-04 19:14:24 (source server clock); no later units dispatched; final-release-state.json retained.",
-      "app_waiter_closed": true
-    }
+      "exact_exit_time_source": "published release receipt, separate from observation time"
+    },
+    "original_record_retained": true
   },
   "commits": [
     {
@@ -2650,19 +2655,323 @@
       "sha": "50c94eb57278789b1cf1b44c2a9e5c8fcba2d87c",
       "subject": "验证压力源受阻时其余六列可独立验收",
       "remote_main_contains": true
+    },
+    {
+      "sha": "6ed0a80106f0fded45583834e8994fceb49fea43",
+      "subject": "记录压力源空窗停止并继续其余六列",
+      "remote_main_contains": true
     }
   ],
   "catalog": {
     "dimensions": 72,
     "families": 64,
     "states": {
-      "computed": 22,
+      "computed": 24,
       "rejected": 1,
-      "reviewed": 30,
+      "reviewed": 28,
       "parked": 1,
       "idea": 2,
       "in_model": 8
+    }
+  },
+  "execution_date": "2026-11-04",
+  "controller_confirmation_precision": "minute; no second-level time was supplied",
+  "full_input_and_result_bindings": {
+    "source_manifest_sha256": "56f819a216843acda8f70cce3be8e84e0376fef4fc08211765b1418178f137cf",
+    "values_manifest": {
+      "path": "/home/wangly/hdd-store/outputs/sirui/factor-candidates/batch3b/fc-batch3b-20261104-r01/values-r06/manifest.json",
+      "bytes": 88101,
+      "sha256": "7aaa754056cec3e8be800f54974e2db302ee905741aa404486ba3736f829ba71",
+      "files": [
+        {
+          "path": "/home/wangly/hdd-store/outputs/sirui/factor-candidates/batch3b/fc-batch3b-20261104-r01/values-r06/sse-2024.parquet",
+          "sha256": "6e5b46c881356f49eb896202fd691517fd9dd7ce992166ac027bd2a22e85fbc5",
+          "bytes": 1009613,
+          "rows": 548233
+        },
+        {
+          "path": "/home/wangly/hdd-store/outputs/sirui/factor-candidates/batch3b/fc-batch3b-20261104-r01/values-r06/sse-2025.parquet",
+          "sha256": "9578850d89a753051b448fb0a31514780bf5e1a03937d94923067b0db031d8d5",
+          "bytes": 967966,
+          "rows": 554597
+        },
+        {
+          "path": "/home/wangly/hdd-store/outputs/sirui/factor-candidates/batch3b/fc-batch3b-20261104-r01/values-r06/sse-2026.parquet",
+          "sha256": "be8d88b9f247099a6bbccf6b0e2ce5694da0830fe0e733299b84dc6f7f6b2111",
+          "bytes": 763047,
+          "rows": 457386
+        },
+        {
+          "path": "/home/wangly/hdd-store/outputs/sirui/factor-candidates/batch3b/fc-batch3b-20261104-r01/values-r06/szse-2024.parquet",
+          "sha256": "b7c2103bda56489b301bc52cf8e55e2b27d634b16e1b0118a31701bd57ed3429",
+          "bytes": 1382602,
+          "rows": 688083
+        },
+        {
+          "path": "/home/wangly/hdd-store/outputs/sirui/factor-candidates/batch3b/fc-batch3b-20261104-r01/values-r06/szse-2025.parquet",
+          "sha256": "d59fb066779e627142dfcae12d1182fb5fb5211208a95a1e1f5b4bfab026ebcd",
+          "bytes": 1201773,
+          "rows": 696637
+        },
+        {
+          "path": "/home/wangly/hdd-store/outputs/sirui/factor-candidates/batch3b/fc-batch3b-20261104-r01/values-r06/szse-2026.parquet",
+          "sha256": "696f6e4aaf42ed9e19a563496dee9214fd0bd9f3e60ce99ca5543d2cc6471013",
+          "bytes": 955996,
+          "rows": 572642
+        },
+        {
+          "path": "/home/wangly/hdd-store/outputs/sirui/factor-candidates/batch3b/fc-batch3b-20261104-r01/values-r06/market-2024.parquet",
+          "sha256": "99d5d736ab7885e42494cebef4a3645cab5e6b1c0c9bd242cf0b14439841bdab",
+          "bytes": 2931,
+          "rows": 242
+        },
+        {
+          "path": "/home/wangly/hdd-store/outputs/sirui/factor-candidates/batch3b/fc-batch3b-20261104-r01/values-r06/market-2025.parquet",
+          "sha256": "adfb14282afab86a2d16beed02fb563452638c2a1ae2e4b9b9c9930dd52ba421",
+          "bytes": 2954,
+          "rows": 243
+        },
+        {
+          "path": "/home/wangly/hdd-store/outputs/sirui/factor-candidates/batch3b/fc-batch3b-20261104-r01/values-r06/market-2026.parquet",
+          "sha256": "7aacd598488eddd95d08898d4205487078ad31560c121bfd1dc622761e8b1774",
+          "bytes": 2735,
+          "rows": 198
+        }
+      ],
+      "records": [
+        {
+          "variant_id": "VAR-ETF-LEAD-001-01",
+          "family_id": "FAM-ETF-LEAD-001",
+          "scope": "stock",
+          "market_columns": {
+            "szse": "fc__etf_lead_001_01__mkt_szse",
+            "sse": "fc__etf_lead_001_01__mkt_sse"
+          },
+          "shared_market_column": null
+        },
+        {
+          "variant_id": "VAR-ETF-LEAD-001-02",
+          "family_id": "FAM-ETF-LEAD-001",
+          "scope": "stock",
+          "market_columns": {
+            "szse": "fc__etf_lead_001_02__mkt_szse",
+            "sse": "fc__etf_lead_001_02__mkt_sse"
+          },
+          "shared_market_column": null
+        },
+        {
+          "variant_id": "VAR-ETF-LEAD-001-03",
+          "family_id": "FAM-ETF-LEAD-001",
+          "scope": "stock",
+          "market_columns": {
+            "szse": "fc__etf_lead_001_03__mkt_szse",
+            "sse": "fc__etf_lead_001_03__mkt_sse"
+          },
+          "shared_market_column": null
+        },
+        {
+          "variant_id": "VAR-EVENT-AGE-001-01",
+          "family_id": "FAM-EVENT-AGE-001",
+          "scope": "stock",
+          "market_columns": {
+            "szse": "fc__event_age_001_01__mkt_szse",
+            "sse": "fc__event_age_001_01__mkt_sse"
+          },
+          "shared_market_column": null
+        },
+        {
+          "variant_id": "VAR-EVENT-CONGESTION-001-01",
+          "family_id": "FAM-EVENT-CONGESTION-001",
+          "scope": "market",
+          "market_columns": {
+            "szse": "fc__event_congestion_001_01__mkt_szse",
+            "sse": "fc__event_congestion_001_01__mkt_sse"
+          },
+          "shared_market_column": "fc__event_congestion_001_01__shared_market"
+        }
+      ]
     },
-    "observed_at": "2026-11-04T18:45:19.928607+08:00"
-  }
+    "acceptance": {
+      "path": "/home/wangly/hdd-store/outputs/sirui/factor-candidates/batch3b/fc-batch3b-20261104-r01/acceptance-r06.json",
+      "sha256": "67a6ae8e059823a8306ff7bd833040b720ee1cdf7abfb9fe8a182f89a7a04403"
+    }
+  },
+  "final_lifecycle": {
+    "local": {
+      "verified_deleted_files": 502,
+      "verified_deleted_logical_bytes": 6339565,
+      "allocated_bytes_released": null,
+      "fixture_cleanup_remaining": false,
+      "source_and_control_retention_review_date": "2026-11-11",
+      "retained_task_root_bytes": 4345778,
+      "cleanup_receipt": "D:/MG/_TaskRuntime/sirui/factor-candidates-round14-batch3b-20261104-01a1a09c/local-cleanup-r6-complete-batch3b.json",
+      "r08": {
+        "at": "2026-11-04T21:30:03.0270440+08:00",
+        "preparation_sha256": "2dbe0990c3a8f093d5b414c4df70b7b7e78c42dcafd3131493594e3fd4a77540",
+        "targets": [
+          {
+            "path": "D:\\MG\\_TaskRuntime\\sirui\\factor-candidates-round14-batch3b-20261104-01a1a09c\\pytest-publication-cost-r1-batch3b",
+            "absent": true,
+            "files": 12,
+            "logical_bytes": 130931.0
+          },
+          {
+            "path": "D:\\MG\\_TaskRuntime\\sirui\\factor-candidates-round14-batch3b-20261104-01a1a09c\\pytest-cache-bootstrap-r1-batch3b",
+            "absent": true,
+            "files": 1,
+            "logical_bytes": 913.0
+          },
+          {
+            "path": "D:\\MG\\_TaskRuntime\\sirui\\factor-candidates-round14-batch3b-20261104-01a1a09c\\pytest-causal-perturbations-r1-batch3b",
+            "absent": true,
+            "files": 17,
+            "logical_bytes": 136996.0
+          },
+          {
+            "path": "D:\\MG\\_TaskRuntime\\sirui\\factor-candidates-round14-batch3b-20261104-01a1a09c\\pytest-event-dates-r1-batch3b",
+            "absent": true,
+            "files": 13,
+            "logical_bytes": 131047.0
+          },
+          {
+            "path": "D:\\MG\\_TaskRuntime\\sirui\\factor-candidates-round14-batch3b-20261104-01a1a09c\\pytest-event-uncertainty-r2-batch3b",
+            "absent": true,
+            "files": 18,
+            "logical_bytes": 147901.0
+          },
+          {
+            "path": "D:\\MG\\_TaskRuntime\\sirui\\factor-candidates-round14-batch3b-20261104-01a1a09c\\pytest-future-workers-r1-batch3b",
+            "absent": true,
+            "files": 18,
+            "logical_bytes": 151377.0
+          },
+          {
+            "path": "D:\\MG\\_TaskRuntime\\sirui\\factor-candidates-round14-batch3b-20261104-01a1a09c\\pytest-pilot-finite-r1-batch3b",
+            "absent": true,
+            "files": 13,
+            "logical_bytes": 145471.0
+          }
+        ],
+        "verified_removed_files": 92.0,
+        "verified_removed_logical_bytes": 844636.0,
+        "allocated_bytes_change": null,
+        "retained": "test logs and runner receipts; published source"
+      },
+      "r09": {
+        "at": "2026-11-05T00:08:48.7996631+08:00",
+        "prepared_sha256": "96cf07bf73668d2c8e4609755675b93e86a5e079d6684cf85da9253f9031d069",
+        "targets_absent": true,
+        "verified_removed_files": 14.0,
+        "verified_removed_logical_bytes": 513305.0,
+        "local_execution_controllers": [],
+        "allocated_bytes_change": null,
+        "retained": "runner logs, controls, immutable source on wangly"
+      },
+      "local_execution_controllers": [],
+      "PC_metadata_duplicate_deleted": true,
+      "retained_task_root_files": 267,
+      "budget_bytes": 33554432
+    },
+    "server": {
+      "wangly_previous_checkout_deleted_files": 3868,
+      "wangly_previous_checkout_deleted_logical_bytes": 87188733,
+      "wenjie_checkout_deleted_files": 1550,
+      "wenjie_checkout_deleted_logical_bytes": 20456744,
+      "allocated_bytes_released": null,
+      "active_checkout": null,
+      "active_checkout_revision": null,
+      "checkout_cleanup_pending": false,
+      "filesystem": "tmpfs; fresh mount verified; local quota and 128GiB account memory checked separately",
+      "last_cleanup": {
+        "at": "2026-11-04T16:08:54.330916+00:00",
+        "checkout_absent": true,
+        "hot_absent": true,
+        "regular_head": "7045185e82578d5136ffe874e309b4456c14351c",
+        "regular_worktree_retained": true,
+        "units": "",
+        "timers": "",
+        "retained_source_verified": [
+          {
+            "path": "/home/wangly/hdd-store/scratch/sirui/factor-candidates/round14-batch3b/fc-batch3b-inputs-20261104-r01/TRANSFER_MANIFEST.json",
+            "sha256": "56f819a216843acda8f70cce3be8e84e0376fef4fc08211765b1418178f137cf",
+            "bytes": 320187
+          },
+          {
+            "path": "/home/wangly/hdd-store/scratch/sirui/factor-candidates/round14-batch3b/fc-batch3b-inputs-20261104-r01/pool-calendar-metadata.json",
+            "sha256": "0626201218ede8af676cf008d92cbef27d42222a17ff3eb62e9c198d91e3f0ae",
+            "bytes": 367823
+          },
+          {
+            "path": "/home/wangly/hdd-store/outputs/sirui/factor-candidates/batch3b/fc-batch3b-20261104-r01/values-r06/manifest.json",
+            "sha256": "7aaa754056cec3e8be800f54974e2db302ee905741aa404486ba3736f829ba71",
+            "bytes": 88101
+          },
+          {
+            "path": "/home/wangly/hdd-store/outputs/sirui/factor-candidates/batch3b/fc-batch3b-20261104-r01/acceptance-r06.json",
+            "sha256": "67a6ae8e059823a8306ff7bd833040b720ee1cdf7abfb9fe8a182f89a7a04403",
+            "bytes": 615146
+          }
+        ],
+        "deleted_files": 2109,
+        "deleted_logical_bytes": 42428950,
+        "removed_empty_hot_directories": 37,
+        "allocated_bytes_change": null,
+        "shared_git_objects_retained": true,
+        "source_PIT_metadata_retained": true
+      },
+      "last_cleanup_preparation": {
+        "path": "D:\\MG\\_TaskRuntime\\sirui\\factor-candidates-round14-batch3b-20261104-01a1a09c\\server-cleanup-prepared-r01-batch3b.json",
+        "bytes": 4864,
+        "sha256": "605081a2aed1553c3bca225a2d4a87945a8c58e2db542307f4228f258d1cc64c"
+      },
+      "owned_active_guards": [],
+      "owned_trading_timers": [],
+      "hot_absent": true,
+      "regular_head_at_cleanup": "7045185e82578d5136ffe874e309b4456c14351c"
+    },
+    "storage": {
+      "inventory_evidence": {
+        "path": "D:\\MG\\_TaskRuntime\\sirui\\factor-candidates-round14-batch3b-20261104-01a1a09c\\final-storage-rollup-batch3b.json",
+        "bytes": 1174601,
+        "sha256": "74cdcb978a642f0df85db2a3b77370f33911ba327ef24fd399a029a24191ad7c"
+      },
+      "wangly_input": {
+        "prefix": "scratch/sirui/factor-candidates/round14-batch3b/fc-batch3b-inputs-20261104-r01/",
+        "native_object_count": 1724,
+        "logical_bytes": 209886034
+      },
+      "wangly_output": {
+        "prefix": "outputs/sirui/factor-candidates/batch3b/fc-batch3b-20261104-r01/",
+        "native_object_count": 3493,
+        "logical_bytes": 100679964
+      },
+      "wangly_ancillary_guard": {
+        "at": "2026-11-04T16:18:39.042752+00:00",
+        "path": "/home/wangly/hdd-store/outputs/sirui/algobench/reports/guard/fc-round14-batch3b-sz-etf_20261104T034948Z_016a64c06a014a85bb704783c922b387.json",
+        "bytes": 6447,
+        "sha256": "4d128eb104e9d7f75f66bf71bfcd2ee8c99bf10e18557916cad4c3af03b975bc"
+      },
+      "wangly_total_retained_S3_bytes": 310572445,
+      "wenjie_preparation_metadata": {
+        "at": "2026-11-04T16:19:22.212501+00:00",
+        "path": "/home/wenjie/hdd-store/scratch/sirui/factor-candidates/round14-batch3b/fc-batch3b-inputs-20261104-r01/pool-calendar-metadata.json",
+        "bytes": 367823,
+        "sha256": "0626201218ede8af676cf008d92cbef27d42222a17ff3eb62e9c198d91e3f0ae",
+        "operation": "read-only retained preparation metadata; no scope inspection or changes, no RQData or Doris calls",
+        "review_date": "2026-11-11"
+      },
+      "control_at_inventory": {
+        "path": "/home/wangly/.local/state/sirui/fc-round14-batch3b-20261104-01a1a09c",
+        "files": 96,
+        "logical_bytes": 2272286,
+        "budget_bytes": 4194304
+      },
+      "S3_deleted_bytes": 0,
+      "allocated_bytes_change": null,
+      "review_date": "2026-11-11",
+      "retention": "signed input, accepted values, resumable primitives and bounded execution/pilot differences for review; no duplicate archive"
+    }
+  },
+  "execution_complete": true,
+  "review_pending": true
 }
