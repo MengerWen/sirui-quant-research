@@ -21,6 +21,25 @@ STOCKS = ('000001.XSHE', '600000.XSHG', '300750.XSHE', '688981.XSHG')
 LIMITS = {'etf_probe': 11, 'announcement_probe': 5}
 
 
+def download_budget(server_clock_lead_seconds):
+    """Protect both ends of the observed server-to-reference clock interval."""
+    from datetime import timedelta
+    import math
+    if not math.isfinite(server_clock_lead_seconds) or not 0 <= server_clock_lead_seconds <= 300:
+        raise ValueError('fresh bounded nonnegative server clock lead required')
+
+    def moments():
+        actual = prior.moment()
+        return actual, actual-timedelta(seconds=server_clock_lead_seconds)
+
+    def window():
+        for moment in moments():
+            assert_download_window(moment, is_trading_day=is_trading_day)
+
+    return SocketBudget(window=window, throttle=lambda: any(
+        session_rate_applies(moment, is_trading_day=is_trading_day) for moment in moments()))
+
+
 def instrument_fields(value):
     """Read only the SDK response dictionary; instrument properties can issue RPCs."""
     from datetime import date, datetime
@@ -158,8 +177,8 @@ def with_client(args, collect):
     args.root.mkdir(parents=True, exist_ok=True)
     ledger = ProbeLedger(args.root/'probe.json', args.revision)
     started_at = prior.moment().isoformat()
-    budget = SocketBudget(window=lambda: assert_download_window(prior.moment(), is_trading_day=is_trading_day),
-        throttle=lambda: session_rate_applies(prior.moment(), is_trading_day=is_trading_day))
+    budget = download_budget(args.server_clock_lead_seconds)
+    ledger.value['server_clock_lead_seconds'] = args.server_clock_lead_seconds
     try:
         with redirect_stdout(io.StringIO()), redirect_stderr(io.StringIO()):
             client = load_paced_client(budget)
@@ -173,7 +192,7 @@ def with_client(args, collect):
         snapshot = budget.snapshot()
         ledger.value.setdefault('network_sessions', []).append(dict(started_at=started_at,
             completed_at=completed_at, revision=args.revision, stage=getattr(args, 'stage', 'probe'),
-            network=snapshot))
+            network=snapshot, server_clock_lead_seconds=args.server_clock_lead_seconds))
         ledger.value.update(last_completed_at=completed_at, network=snapshot)
         ledger.save()
 
@@ -204,6 +223,7 @@ def main():
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument('--revision', required=True)
     p.add_argument('--confirmed-at', required=True)
+    p.add_argument('--server-clock-lead-seconds', type=float, required=True)
     p.add_argument('--root', type=Path, required=True)
     try:
         run(p.parse_args())

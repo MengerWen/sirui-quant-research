@@ -194,6 +194,7 @@ if __name__ == '__main__':
     p.add_argument('stage', choices=['weights', 'etf_minutes'])
     p.add_argument('--revision', required=True)
     p.add_argument('--confirmed-at', required=True)
+    p.add_argument('--server-clock-lead-seconds', type=float, required=True)
     p.add_argument('--root', type=Path, required=True)
     p.add_argument('--metadata', type=Path, required=True)
     try:

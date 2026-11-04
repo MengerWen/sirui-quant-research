@@ -87,7 +87,8 @@ def test_invalid_weights_are_recorded_without_nonfinite_json_or_skipped_announce
 
 def test_daily_quota_wait_returns_a_resumable_cli_status(monkeypatch, tmp_path):
     monkeypatch.setattr(sys, 'argv', ['fetch', '--revision', 'synthetic', '--confirmed-at',
-                                    '2026-11-04T11:31:00+08:00', '--root', str(tmp_path)])
+                                    '2026-11-04T11:31:00+08:00', '--root', str(tmp_path),
+                                    '--server-clock-lead-seconds', '90'])
     def exhausted(args):
         raise fetch.QuotaWait('synthetic allowance')
     monkeypatch.setattr(fetch, 'run', exhausted)
@@ -127,3 +128,21 @@ def test_instrument_response_dictionary_preserves_fields_without_implicit_rpcs(t
     first = ledger.value['results'][0]['instruments'][0]
     assert first['returned_fields']['vendor_tracking_field'] == '000300.XSHG'
     assert len(requests.calls) == 16
+
+
+def test_server_clock_lead_keeps_session_rate_until_reference_clock_reaches_1500(monkeypatch):
+    from datetime import datetime
+    monkeypatch.setattr(fetch.prior, 'moment', lambda: datetime.fromisoformat('2026-11-04T15:01:10+08:00'))
+    budget = fetch.download_budget(90)
+    assert budget.throttle()
+    monkeypatch.setattr(fetch.prior, 'moment', lambda: datetime.fromisoformat('2026-11-04T15:01:40+08:00'))
+    assert not budget.throttle()
+
+
+@pytest.mark.parametrize('server_at', ['2026-11-04T08:50:10+08:00', '2026-11-04T09:35:10+08:00'])
+def test_clock_interval_preserves_both_protected_window_boundaries(monkeypatch, server_at):
+    from datetime import datetime
+    from algobench.anchors.rqdata_network import DownloadWindowClosed
+    monkeypatch.setattr(fetch.prior, 'moment', lambda: datetime.fromisoformat(server_at))
+    with pytest.raises(DownloadWindowClosed):
+        fetch.download_budget(90).window()
