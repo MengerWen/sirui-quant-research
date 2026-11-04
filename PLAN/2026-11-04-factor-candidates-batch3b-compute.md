@@ -44,6 +44,7 @@ ETF-PRESSURE只消费逐笔成交`data_time`在[09:30,09:35)的记录；公司`s
 |`load_preregister_document`、catalog校验及overview渲染|公共加载器回读、逐字定义一致。更新总览前pull，基于已提交目录加本会话族文件重新生成。|
 |`pressure_panel/lead_panel`|只编排已评核的权重、P07、历史z和行业中位数函数；ADV按完整日历宽表移位滚动，避免为单一ADV调用24列旧日线因子。ETF历史先形成，再映射当日所选ETF。|
 |`run_factor_candidates_batch3b.lead_minute_day`|复用`SignedMinutes`的64MiB单片本地验签读取、共享封存身份和日覆盖清单；不复用旧09:31 open收益。只保留本轮close端点与五线成交额，并逐源验证改动09:36以后数据不影响归约。|
+|`factor_candidates_batch3b_events.financial_events/event_day/event_panel`|旧分钟精度公告脚本不符合日期时钟，新增编排器；标题须为当时可见的公司财报主文或业绩预告/快报，并与供应商广义info_type相符，category数值保留而不擅自命名。债券资金使用等年度报告不属于公司财报；报告期只从可见标题提取。每个决策前缀先按create_tm和info_date截断，再以公司/报告期/事件类型的最早可见日期锚去重；复用公共日历和history_z。|
 
 ## 资源、存储和恢复
 
