@@ -13,31 +13,34 @@ from .szse344_evaluation import evaluate_checkpoint
 
 
 _evaluation_slots = None
+_worker_evaluator = evaluate_checkpoint
 
 
-def _evaluation_initializer(slots):
-    global _evaluation_slots
+def _evaluation_initializer(slots, evaluator=evaluate_checkpoint):
+    global _evaluation_slots, _worker_evaluator
     _evaluation_slots = slots
+    _worker_evaluator = evaluator
 
 
 def _evaluate_in_process(args, kwargs):
     with _evaluation_slots:
         started, cpu = time.monotonic(), time.process_time()
-        result = evaluate_checkpoint(*args, **kwargs)
+        result = _worker_evaluator(*args, **kwargs)
         return result, os.getpid(), time.monotonic()-started, time.process_time()-cpu
 
 
 class EvaluationWorkers:
     """只传评价字段；原函数、归约顺序和停止状态留在原调用链。"""
-    def __init__(self, workers, slots, event=None):
+    def __init__(self, workers, slots, event=None, evaluator=evaluate_checkpoint, observer=None):
         if not 1 <= workers <= slots <= 16:
             raise ContractError('评价进程及共享CPU槽必须在16核预算内')
         self.context = multiprocessing.get_context('spawn')
         self.slots = self.context.BoundedSemaphore(slots)
         self.pool = ProcessPoolExecutor(max_workers=workers, mp_context=self.context,
-            initializer=_evaluation_initializer, initargs=(self.slots,))
+            initializer=_evaluation_initializer, initargs=(self.slots, evaluator))
         self.worker_pids = set()
         self.event = event
+        self.observer = observer
 
     def __enter__(self):
         return self
@@ -68,8 +71,11 @@ class EvaluationWorkers:
             (candidate, scores, views), kwargs).result()
         self.worker_pids.add(pid)
         if self.event is not None:
-            self.event('evaluation_process', pid=pid, wall=wall, cpu=cpu)
+            self.event('evaluation_process', pid=pid, wall=wall, cpu=cpu,
+                       candidate_id=candidate.get('candidate_id'))
             self.event('evaluation_returned')
+        if getattr(self, 'observer', None) is not None:
+            self.observer(candidate, blocks, result)
         return result
 
     def cohort_runner(self):
@@ -88,13 +94,17 @@ class CohortBudgetExpired(Exception):
 def run_cohort_queue(contract, jobs, *, workers=16, cohort_window=16,
                      path_factory=NativePath, dataset_cache=None, deadline=None,
                      retain_metrics=True, on_complete=None, observer=None,
-                     evaluation_workers=0, event=None):
+                     evaluation_workers=0, event=None, evaluation_function=evaluate_checkpoint,
+                     evaluation_observer=None):
     options = dict(workers=workers, cohort_window=cohort_window, path_factory=path_factory,
         dataset_cache=dataset_cache, deadline=deadline, retain_metrics=retain_metrics,
         on_complete=on_complete, observer=observer, event=event)
     if evaluation_workers == 0:
+        if evaluation_function is not evaluate_checkpoint or evaluation_observer is not None:
+            raise ContractError('自定义评价及观察回调需要独立评价进程')
         return _run_cohort_queue(contract, jobs, **options)
-    with EvaluationWorkers(evaluation_workers, workers, event=event) as evaluation:
+    with EvaluationWorkers(evaluation_workers, workers, event=event,
+                           evaluator=evaluation_function, observer=evaluation_observer) as evaluation:
         base = path_factory
 
         class BudgetedPath:
@@ -143,6 +153,7 @@ def _run_cohort_queue(contract, jobs, *, workers=16, cohort_window=16,
     with ThreadPoolExecutor(max_workers=workers, thread_name_prefix='model') as models:
         def one(job):
             started = time.monotonic()
+            thread_cpu = time.thread_time()
             paths = []
             counters = []
             initializing = False
@@ -221,6 +232,7 @@ def _run_cohort_queue(contract, jobs, *, workers=16, cohort_window=16,
                 release_initialization()
                 if result is not None:
                     result.update(id=job['id'], wall_seconds=time.monotonic()-started,
+                        cohort_thread_cpu_seconds=time.thread_time()-thread_cpu,
                         started_monotonic=started, finished_monotonic=time.monotonic(),
                         path_progress=[dict(r) for r in counters],
                         model_rounds=sum(r['rounds'] for r in counters),

@@ -1,0 +1,18 @@
+{"console_isolated": true, "console_pids": [78960], "pid": 78960, "console_signal_audit": true}
+============================= test session starts =============================
+platform win32 -- Python 3.13.7, pytest-9.1.1, pluggy-1.6.0 -- C:\Python313\python.exe
+cachedir: .pytest_cache
+rootdir: D:\MG\_GitLinked\Quant_Research-Trading\26 Summer\❗思瑞投资\sirui-quant-research
+collecting ... collected 9 items
+
+scripts/tests/test_measure_szse344_learning_rates.py::test_catalog_exactly_covers_authorized_grid_and_four_learning_rates PASSED [ 11%]
+scripts/tests/test_measure_szse344_learning_rates.py::test_ranker_four_diagnostic_lanes_preserve_original_l20_stopping_inputs PASSED [ 22%]
+scripts/tests/test_measure_szse344_learning_rates.py::test_oof_best_uses_mean_and_retains_identical_tied_checkpoints_once PASSED [ 33%]
+scripts/tests/test_measure_szse344_learning_rates.py::test_paired_returns_align_dates_and_use_existing_hac_lag_one PASSED [ 44%]
+scripts/tests/test_measure_szse344_learning_rates.py::test_speed_gate_includes_input_and_complete_probe_and_rejects_over_ten_hours PASSED [ 55%]
+scripts/tests/test_measure_szse344_learning_rates.py::test_process_hook_preserves_original_common_stop_and_reports_fold_daily_values PASSED [ 66%]
+scripts/tests/test_measure_szse344_learning_rates.py::test_prepare_reads_only_development_v2_and_shares_features PASSED [ 77%]
+scripts/tests/test_measure_szse344_learning_rates.py::test_rule_one_and_long20_supplement_use_only_l20_with_other_lanes_reported PASSED [ 88%]
+scripts/tests/test_measure_szse344_learning_rates.py::test_recovery_checks_receipt_full_content_and_complete_m10_grid PASSED [100%]
+
+============================= 9 passed in 29.94s ==============================

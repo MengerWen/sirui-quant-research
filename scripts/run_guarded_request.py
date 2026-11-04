@@ -27,7 +27,10 @@ def checked_request(path, root=None):
         raise ValueError('阶段必须使用仓库正式guard入口')
     split = command.index('--')
     options = command[:split]
-    required = {'--memory-max':'100G','--memory-swap-max':'0','--cpu-quota':'1600%',
+    slots = request.get('cpu_slots', 16)
+    if type(slots) is not int or not 1 <= slots <= 16:
+        raise ValueError('正式阶段共享CPU槽必须是1至16的整数')
+    required = {'--memory-max':'100G','--memory-swap-max':'0','--cpu-quota':f'{slots * 100}%',
         '--trading-window':'freeze','--lock-name':'heavy_task','--watchdog-check-interval':'30'}
     for flag, value in required.items():
         if options.count(flag) != 1 or options[options.index(flag)+1] != value:

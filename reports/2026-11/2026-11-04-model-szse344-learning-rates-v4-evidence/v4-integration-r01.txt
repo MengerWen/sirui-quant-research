@@ -1,0 +1,48 @@
+{"console_isolated": true, "console_pids": [29916], "pid": 29916, "console_signal_audit": true}
+============================= test session starts =============================
+platform win32 -- Python 3.13.7, pytest-9.1.1, pluggy-1.6.0 -- C:\Python313\python.exe
+cachedir: .pytest_cache
+rootdir: D:\MG\_GitLinked\Quant_Research-Trading\26 Summer\❗思瑞投资\sirui-quant-research\因子\algobench
+configfile: pyproject.toml
+collecting ... collected 24 items
+
+因子\algobench::test_catalog_exactly_covers_authorized_grid_and_four_learning_rates PASSED [  4%]
+因子\algobench::test_ranker_four_diagnostic_lanes_preserve_original_l20_stopping_inputs PASSED [  8%]
+因子\algobench::test_oof_best_uses_mean_and_retains_identical_tied_checkpoints_once PASSED [ 12%]
+因子\algobench::test_paired_returns_align_dates_and_use_existing_hac_lag_one PASSED [ 16%]
+因子\algobench::test_speed_gate_includes_input_and_complete_probe_and_rejects_over_ten_hours PASSED [ 20%]
+因子\algobench::test_process_hook_preserves_original_common_stop_and_reports_fold_daily_values PASSED [ 25%]
+因子\algobench::test_prepare_reads_only_development_v2_and_shares_features PASSED [ 29%]
+因子\algobench::test_rule_one_and_long20_supplement_use_only_l20_with_other_lanes_reported PASSED [ 33%]
+因子\algobench::test_subset_is_deterministic_balanced_and_covers_all_structural_axes PASSED [ 37%]
+因子\algobench::test_minute_snapshot_persists_resource_and_progress_with_one_timestamp PASSED [ 41%]
+因子\algobench::test_shared_pool_matches_original_common_stop_and_caps_native_concurrency PASSED [ 45%]
+因子\algobench::test_expired_queue_is_censored_without_fitting_or_resetting_budget PASSED [ 50%]
+因子\algobench::test_native_scheduler_equivalence_with_synthetic_inputs SKIPPED [ 54%]
+因子\algobench::test_worker_evaluation_matches_all_original_accumulators PASSED [ 58%]
+因子\algobench::test_worker_evaluation_matches_counterparty_returns_and_midpoint_diagnostics PASSED [ 62%]
+因子\algobench::test_process_evaluation_keeps_common_stop_and_cost_output_separate PASSED [ 66%]
+因子\algobench::test_stage_requires_the_formal_shared_resource_and_monitoring_contract[--memory-max-128G] PASSED [ 70%]
+因子\algobench::test_stage_requires_the_formal_shared_resource_and_monitoring_contract[--cpu-quota-3200%] PASSED [ 75%]
+因子\algobench::test_stage_requires_the_formal_shared_resource_and_monitoring_contract[--trading-window-none] PASSED [ 79%]
+因子\algobench::test_stage_requires_the_formal_shared_resource_and_monitoring_contract[--watchdog-check-interval-600] PASSED [ 83%]
+因子\algobench::test_stage_records_its_exact_command_and_actual_exit[0] PASSED [ 87%]
+因子\algobench::test_stage_records_its_exact_command_and_actual_exit[7] PASSED [ 91%]
+因子\algobench::test_stage_binds_a_shared_fifteen_slot_allocation_to_its_guard PASSED [ 95%]
+因子\algobench\tests\test_szse344_quotes.py::test_process_evaluation_preserves_directional_returns_without_features PASSED [100%]
+
+============================== warnings summary ===============================
+::test_rule_one_and_long20_supplement_use_only_l20_with_other_lanes_reported
+::test_rule_one_and_long20_supplement_use_only_l20_with_other_lanes_reported
+::test_rule_one_and_long20_supplement_use_only_l20_with_other_lanes_reported
+::test_rule_one_and_long20_supplement_use_only_l20_with_other_lanes_reported
+::test_rule_one_and_long20_supplement_use_only_l20_with_other_lanes_reported
+::test_rule_one_and_long20_supplement_use_only_l20_with_other_lanes_reported
+::test_rule_one_and_long20_supplement_use_only_l20_with_other_lanes_reported
+::test_rule_one_and_long20_supplement_use_only_l20_with_other_lanes_reported
+::test_rule_one_and_long20_supplement_use_only_l20_with_other_lanes_reported
+  C:\Users\19927\AppData\Roaming\Python\Python313\site-packages\numpy\lib\_function_base_impl.py:3036: RuntimeWarning: invalid value encountered in divide
+    c /= stddev[:, None]
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+================= 23 passed, 1 skipped, 9 warnings in 50.12s ==================
