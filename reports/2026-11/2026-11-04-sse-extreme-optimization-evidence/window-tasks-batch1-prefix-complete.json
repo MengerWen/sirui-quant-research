@@ -1,0 +1,167 @@
+{
+  "rows": [
+    {
+      "step": 0,
+      "wall_seconds": 4.241958305239677,
+      "cpu_seconds": 32.305598036,
+      "source_count": 235621518,
+      "positive_count": 262175623,
+      "rejected_count": 26554105,
+      "threads": {
+        "300713": {
+          "name": "MainThread",
+          "cpu_seconds": 4.42
+        },
+        "300949": {
+          "name": "ThreadPoolExecutor-0_0",
+          "cpu_seconds": 0.97
+        },
+        "300950": {
+          "name": "ThreadPoolExecutor-0_1",
+          "cpu_seconds": 0.96
+        },
+        "300951": {
+          "name": "ThreadPoolExecutor-0_2",
+          "cpu_seconds": 0.98
+        },
+        "300952": {
+          "name": "ThreadPoolExecutor-0_3",
+          "cpu_seconds": 1.04
+        },
+        "300953": {
+          "name": "ThreadPoolExecutor-0_4",
+          "cpu_seconds": 0.99
+        },
+        "300954": {
+          "name": "ThreadPoolExecutor-0_5",
+          "cpu_seconds": 0.97
+        },
+        "300955": {
+          "name": "ThreadPoolExecutor-0_6",
+          "cpu_seconds": 0.99
+        },
+        "300956": {
+          "name": "ThreadPoolExecutor-0_7",
+          "cpu_seconds": 0.96
+        },
+        "300957": {
+          "name": "ThreadPoolExecutor-1_0",
+          "cpu_seconds": 3.41
+        },
+        "300958": {
+          "name": "ThreadPoolExecutor-2_0",
+          "cpu_seconds": 3.4
+        },
+        "300959": {
+          "name": "ThreadPoolExecutor-3_0",
+          "cpu_seconds": 3.38
+        },
+        "300960": {
+          "name": "ThreadPoolExecutor-4_0",
+          "cpu_seconds": 3.43
+        },
+        "300961": {
+          "name": "ThreadPoolExecutor-5_0",
+          "cpu_seconds": 3.4
+        },
+        "300962": {
+          "name": "ThreadPoolExecutor-6_0",
+          "cpu_seconds": 3.44
+        },
+        "300963": {
+          "name": "ThreadPoolExecutor-7_0",
+          "cpu_seconds": 3.42
+        }
+      }
+    },
+    {
+      "step": 1,
+      "wall_seconds": 1.7580072805285454,
+      "cpu_seconds": 14.578582327,
+      "source_count": 471243036,
+      "positive_count": 524351246,
+      "rejected_count": 53108210,
+      "threads": {
+        "300713": {
+          "name": "MainThread",
+          "cpu_seconds": 4.77
+        },
+        "300949": {
+          "name": "ThreadPoolExecutor-0_0",
+          "cpu_seconds": 1.97
+        },
+        "300950": {
+          "name": "ThreadPoolExecutor-0_1",
+          "cpu_seconds": 1.96
+        },
+        "300951": {
+          "name": "ThreadPoolExecutor-0_2",
+          "cpu_seconds": 1.99
+        },
+        "300952": {
+          "name": "ThreadPoolExecutor-0_3",
+          "cpu_seconds": 2.03
+        },
+        "300953": {
+          "name": "ThreadPoolExecutor-0_4",
+          "cpu_seconds": 1.99
+        },
+        "300954": {
+          "name": "ThreadPoolExecutor-0_5",
+          "cpu_seconds": 1.96
+        },
+        "300955": {
+          "name": "ThreadPoolExecutor-0_6",
+          "cpu_seconds": 1.98
+        },
+        "300956": {
+          "name": "ThreadPoolExecutor-0_7",
+          "cpu_seconds": 1.96
+        },
+        "300957": {
+          "name": "ThreadPoolExecutor-1_0",
+          "cpu_seconds": 4.27
+        },
+        "300958": {
+          "name": "ThreadPoolExecutor-2_0",
+          "cpu_seconds": 4.25
+        },
+        "300959": {
+          "name": "ThreadPoolExecutor-3_0",
+          "cpu_seconds": 4.35
+        },
+        "300960": {
+          "name": "ThreadPoolExecutor-4_0",
+          "cpu_seconds": 4.32
+        },
+        "300961": {
+          "name": "ThreadPoolExecutor-5_0",
+          "cpu_seconds": 4.27
+        },
+        "300962": {
+          "name": "ThreadPoolExecutor-6_0",
+          "cpu_seconds": 4.34
+        },
+        "300963": {
+          "name": "ThreadPoolExecutor-7_0",
+          "cpu_seconds": 4.32
+        }
+      }
+    }
+  ],
+  "profile": null,
+  "graph_edges": 162705570,
+  "graph_sha256": "58b6f478cd9aa3cbb960d4b252daf4da7d29e4a2f501e143acf92c17c2391742",
+  "correctness": {
+    "correctness_passed": true,
+    "logical_counts_and_support_equal": true,
+    "complete_graph_reference_checked": true,
+    "mismatches": [],
+    "performance_passed": null,
+    "maximum_seconds": null
+  },
+  "operation_revision": "174ee5cc8ff30d8977f366522e5d22b9cc662652",
+  "fixture_sha256": "a41d16fd8cf9ac994b6baa52afe952261baf6574728e672511f1796239a853f1",
+  "factor_production_accepted": false,
+  "limitation": "repeated identical complete input seeds measure warm incumbent state, not full-side throughput"
+}

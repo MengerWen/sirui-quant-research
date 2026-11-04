@@ -1,7 +1,6 @@
 """有界并行准备原BBO响应窗口，按原顺序交付完整候选范围。"""
 from collections import deque
 from concurrent.futures import ThreadPoolExecutor
-from dataclasses import dataclass
 from threading import Lock, local
 from types import MethodType
 
@@ -9,54 +8,9 @@ import numpy as np
 
 from algobench import formal_bbo_matching as original
 from algobench.formal_pair_native import submit_pair_task
-from algobench.formal_primitives import DEFAULT_RAGGED_PAIR_BATCH
 
 
 _SEQUENTIAL = original.BboResponseCollector._consume_actions
-
-
-@dataclass(frozen=True)
-class SupportWindowTask:
-    groups: np.ndarray
-    axis: np.ndarray
-    starts: np.ndarray
-    cumulative: np.ndarray
-    preceding: np.ndarray
-    first: int
-    last: int
-    begin: int
-    end: int
-
-    def expand(self):
-        selected=slice(self.first,self.last)
-        begin=np.maximum(self.preceding[selected],self.begin)
-        starts=self.starts[selected]+begin-self.preceding[selected]
-        stops=starts+np.minimum(self.cumulative[selected],self.end)-begin
-        group,event=next(original._ragged_window_pairs(starts,stops,
-            max_pairs=self.end-self.begin))
-        return self.groups[self.first+group],self.axis[event]
-
-
-def support_window_tasks(inputs,p,viable,*,own,max_pairs=DEFAULT_RAGGED_PAIR_BATCH):
-    if max_pairs<1:
-        raise ValueError('BBO窗口块必须包含正数个原始槽')
-    for buy in (True,False):
-        groups=np.flatnonzero(viable & (p['buy']==buy))
-        axis=inputs.changed_axes[buy==own]
-        if not len(groups) or not len(axis):
-            continue
-        starts=np.searchsorted(axis,p['starts'][groups],side='left')
-        stops=np.searchsorted(axis,p['stops'][groups],side='left')
-        if np.any(stops<starts):
-            raise ValueError('window stop cannot precede its start')
-        cumulative=np.cumsum(stops-starts,dtype=np.int64)
-        preceding=np.r_[0,cumulative[:-1]]
-        total=int(cumulative[-1])
-        for begin in range(0,total,max_pairs):
-            end=min(begin+max_pairs,total)
-            first=int(np.searchsorted(cumulative,begin,side='right'))
-            last=int(np.searchsorted(cumulative,end-1,side='right'))+1
-            yield SupportWindowTask(groups,axis,starts,cumulative,preceding,first,last,begin,end)
 
 
 def _fast_ranges_impl(values, offsets, groups, kernels, penalty):
@@ -132,8 +86,6 @@ class ParallelWindows:
 
     def _prepare(self, p, amplitudes, window):
         collector = self.collector
-        if isinstance(window,SupportWindowTask):
-            window=window.expand()
         best = getattr(self.local, 'best', None)
         if best is None:
             best = np.zeros_like(collector.best)
@@ -225,12 +177,8 @@ class ParallelWindows:
             future, size = pending.popleft()
             self._consume(future.result(), prepared, amplitudes)
             charged -= size
-        windows=(support_window_tasks(collector.inputs,p,viable,own=collector.own)
-            if getattr(collector.inputs.support_windows,'__func__',None) is original.BboResponseInputs.support_windows
-            else collector.inputs.support_windows(p,viable,own=collector.own))
-        for window in windows:
-            slots=window.end-window.begin if isinstance(window,SupportWindowTask) else len(window[0])
-            size = 1024**2 + slots * (192 if self.parallel_dispatch else 128)
+        for window in collector.inputs.support_windows(p, viable, own=collector.own):
+            size = 1024**2 + len(window[0]) * (192 if self.parallel_dispatch else 128)
             if size > self.maximum_pending_bytes:
                 raise MemoryError('单个BBO窗口块超过512MiB准备预算')
             while pending and (len(pending) >= 2*self.workers or charged+size > self.maximum_pending_bytes):
