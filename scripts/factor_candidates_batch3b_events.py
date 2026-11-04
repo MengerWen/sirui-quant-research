@@ -14,15 +14,21 @@ NON_ISSUER = re.compile('债券|募集资金|资金使用|受托管理|受托机
 NON_MAIN = re.compile('工作函|监管函|问询|回复|编制|进展|解读|说明|制度')
 FORMAL = [('half_year', '半年度报告', 'H1'), ('q1', '第一季度报告', 'Q1'),
           ('q3', '第三季度报告', 'Q3'), ('annual', '年度报告', 'FY')]
+KNOWN_INFO_TYPES = frozenset(('定期报告', '临时公告', '发行上市书', '章程制度', '业绩预告', '业绩快报'))
 
 
-def title_event(title, classification, category):
+def title_event(title, classification, category, *, classification_policy='strict'):
+    if classification_policy not in ('strict', 'round15_title'):
+        raise ValueError('unapproved announcement classification policy')
+    title_rule = classification_policy == 'round15_title'
     if not isinstance(title,str):
         return (None,None),'unknown_identity'
     if EXCLUDED.search(title):
         return None, 'excluded_title'
     if NON_MAIN.search(title):
         return None,'non_main_document'
+    if title_rule and NON_ISSUER.search(title):
+        return None, 'non_issuer_report'
     digits={'零':'0','〇':'0','○':'0','Ｏ':'0','一':'1','二':'2','三':'3','四':'4','五':'5','六':'6','七':'7','八':'8','九':'9'}
     title=re.sub(r'二[零〇○Ｏ][零〇○Ｏ一二三四五六七八九]{2}',
         lambda m:''.join(digits[c] for c in m[0]),title)
@@ -31,8 +37,15 @@ def title_event(title, classification, category):
     title=re.sub('一季报','第一季度报告',title)
     title=re.sub('三季报','第三季度报告',title)
     title=re.sub('年报','年度报告',title)
-    unknown_class=pd.isna(category) or pd.isna(classification)
+    recognized = isinstance(classification, str) and classification in KNOWN_INFO_TYPES
+    unknown_class=(pd.isna(category) or pd.isna(classification)) if not title_rule else not recognized
+    fallback = title_rule and (not recognized or pd.isna(category))
+    def mismatch(allowed):
+        return (recognized if title_rule else not unknown_class) and classification not in allowed
     def identified(kind,period):
+        if title_rule:
+            return (kind, period), ('unknown_period' if period is None else
+                                    'eligible_title_rule' if fallback else 'eligible')
         reason='unknown_classification' if unknown_class else 'eligible'
         if period is None:reason='unknown_classification_and_period' if unknown_class else 'unknown_period'
         return (kind,period),reason
@@ -43,7 +56,7 @@ def title_event(title, classification, category):
     for kind,pattern,period in english:
         if not re.search(pattern,title,re.I):continue
         if re.search(r'\bnotice\b|\bannouncement\b|\bexplanation\b',title,re.I):return None,'non_main_document'
-        if not unknown_class and classification!='定期报告':return None,'classification_mismatch'
+        if mismatch(('定期报告',)):return None,'classification_mismatch'
         years=set(re.findall(r'20\d{2}',title))
         return identified(kind,next(iter(years))+':'+period if len(years)==1 else None)
     for kind, token, period in FORMAL:
@@ -54,7 +67,7 @@ def title_event(title, classification, category):
         tail=token+r'(?:全文|正文|英文版|英文)?(?:[（(][^）)]*[）)])?\s*$'
         if not re.search(tail,title):return None,'non_main_document'
         match = re.search(r'(20\d{2})\s*(?:年度|年)?\s*'+tail, title)
-        if not unknown_class and classification != '定期报告':
+        if mismatch(('定期报告',)):
             return None, 'classification_mismatch'
         if match:
             return identified(kind,match[1]+':'+period)
@@ -62,7 +75,7 @@ def title_event(title, classification, category):
     for kind, token in [('forecast', '业绩预告'), ('flash', '业绩快报')]:
         if token not in title:
             continue
-        if not unknown_class and classification not in ('临时公告', token):
+        if mismatch(('临时公告', token)):
             return None, 'classification_mismatch'
         year = re.search(r'(20\d{2})(.*)'+token, title)
         if not year:
@@ -84,7 +97,7 @@ def title_event(title, classification, category):
     return None, 'outside_whitelist'
 
 
-def financial_events(frame):
+def financial_events(frame, *, classification_policy='strict'):
     required = {'order_book_id', 'title', 'category', 'info_type', 'info_date', 'create_tm'}
     if not required <= set(frame):
         raise ValueError('announcement source lacks the frozen identity fields')
@@ -94,8 +107,25 @@ def financial_events(frame):
         r'年度报告|半年度报告|第一季度报告|第三季度报告|业绩预告|业绩快报|年报|一季报|三季报|(?i:annual\s*report|half[ -]year(?:ly)?\s*report|(?:first|third)\s+quarter(?:ly)?\s*report)', na=False)
     candidate |= frame.title.isna() & (frame.info_type.isna()|frame.info_type.isin(['定期报告','临时公告','业绩预告','业绩快报']))
     selected = frame.loc[candidate, list(required)].copy()
-    selected['classified'] = [title_event(t, c, n) for t, c, n in
+    selected['classified'] = [title_event(t, c, n, classification_policy=classification_policy) for t, c, n in
                               zip(selected.title, selected.info_type, selected.category)]
+    prior_distribution = []
+    prior_counts = {}
+    if classification_policy == 'round15_title':
+        prior = selected.copy()
+        prior['reason'] = [title_event(t, c, n)[1] for t, c, n in
+                           zip(prior.title, prior.info_type, prior.category)]
+        prior_counts = {str(k): int(v) for k, v in prior.reason.value_counts().items()}
+        prior = prior.loc[prior.reason.isin(['unknown_classification', 'classification_mismatch'])].copy()
+        prior['market'] = prior.order_book_id.astype('string').str[-4:].map({'XSHG':'sse','XSHE':'szse'})
+        if prior.market.isna().any():
+            raise ValueError('announcement distribution market is unknown')
+        prior['year'] = pd.to_datetime(prior.info_date, errors='raise').dt.year
+        keys = ['reason', 'market', 'year', 'info_type', 'category']
+        for values, rows in prior.groupby(keys, dropna=False, observed=True).size().items():
+            record = {k: (None if pd.isna(v) else int(v) if k == 'year' else str(v))
+                      for k, v in zip(keys, values)}
+            prior_distribution.append(dict(record, rows=int(rows)))
     audit = selected.classified.map(lambda x:x[1]).value_counts().to_dict()
     ambiguous=selected.loc[selected.classified.map(lambda x:x[1]).astype('string').str.startswith('unknown').fillna(False)]
     preview=[]
@@ -110,7 +140,9 @@ def financial_events(frame):
     selected = selected.loc[selected.classified.map(lambda x:x[0] is not None)].copy()
     selected['event_type'] = selected.classified.map(lambda x:x[0][0])
     selected['period'] = selected.classified.map(lambda x:x[0][1])
-    selected['classification_unknown']=selected.category.isna()|selected.info_type.isna()
+    selected['classification_unknown']=(selected.category.isna()|selected.info_type.isna()
+        if classification_policy == 'strict' else
+        selected.classified.map(lambda x:x[1]).astype('string').str.startswith('unknown_classification'))
     selected['identity_unknown']=selected.period.isna()|selected.event_type.isna()
     selected['code'] = selected.order_book_id.astype('string').str[:6]
     selected['info_date'] = pd.to_datetime(selected.info_date, errors='raise').dt.strftime('%Y-%m-%d')
@@ -118,14 +150,19 @@ def financial_events(frame):
         raise ValueError('announcement company or publication-date identity is incomplete')
     selected['create_tm'] = pd.to_datetime(selected.create_tm, errors='coerce')
     return selected[['code', 'period', 'event_type', 'info_date', 'create_tm','classification_unknown','identity_unknown']].reset_index(drop=True), dict(
-        raw_rows=len(frame), candidate_rows=int(candidate.sum()), eligible_version_rows=int(selected.classified.map(lambda x:x[1]).eq('eligible').sum()),
+        raw_rows=len(frame), candidate_rows=int(candidate.sum()), eligible_version_rows=int(selected.classified.map(lambda x:x[1]).isin(['eligible','eligible_title_rule']).sum()),
         uncertain_version_rows=int((selected.classification_unknown|selected.identity_unknown).sum()),
         title_classification_counts={str(k):int(v) for k,v in audit.items()},
         unknown_ingestion_rows=int(selected.create_tm.isna().sum()),
         unknown_classification_main_title_rows=int(unknown_main),
         source_info_type_counts=field_counts(frame.info_type),source_category_counts=field_counts(frame.category),
+        classification_policy=classification_policy,
+        title_rule_rows=int(selected.classified.map(lambda x:x[1]).eq('eligible_title_rule').sum()),
+        prior_title_classification_counts=prior_counts,prior_classification_distribution=prior_distribution,
         unresolved_candidate_examples=preview,
-        category_semantics='numeric supplier categories retained; broad info_type and visible issuer-report title must agree')
+        category_semantics=('numeric supplier categories retained; recognized info_type must agree; '
+            'unknown info_type uses visible issuer title and period' if classification_policy == 'round15_title' else
+            'numeric supplier categories retained; broad info_type and visible issuer-report title must agree'))
 
 
 def uncertainty(rows,anchors,known,codes,previous_day,day):
@@ -179,9 +216,13 @@ def event_day(events, day, codes, previous_day, previous_company_count, calendar
     window_unknown=time_window or class_window or identity_window
     congestion = (eligible.code.nunique()/previous_company_count
                   if previous_company_count and not window_unknown else np.nan)
+    no_event = known.isna() & ~unknown_age
+    no_event_by_market = {market: int(no_event.loc[no_event.index.str.startswith(prefix)].sum())
+                          for market, prefix in [('sse','6'),('szse',('0','3'))]}
     return age, congestion, dict(unknown_ingestion_age=int(time_age.sum()),unknown_classification_age=int(class_age.sum()),
         unknown_identity_age=int(identity_age.sum()),
         no_qualified_event=int((known.isna() & ~unknown_age).sum()),
+        no_qualified_event_by_market=no_event_by_market,
         congestion_unknown_ingestion=bool(time_window),congestion_unknown_classification=bool(class_window),
         congestion_unknown_identity=bool(identity_window),companies_with_event=int(eligible.code.nunique()))
 

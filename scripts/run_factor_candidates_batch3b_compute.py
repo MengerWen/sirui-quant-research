@@ -105,8 +105,13 @@ def source_inputs(args):
     expected = {(e[:6], d) for e in downloads.frozen_mapping() for d in metadata['month_ends']}
     if 'weights' in needed and set(map(tuple, weights[['etf','date']].drop_duplicates().to_numpy())) != expected:
         raise ValueError('full ETF weight coverage differs')
-    normalized,audit=(events.financial_events(pd.concat(announcements, ignore_index=True)) if announcements
+    normalized,audit=(events.financial_events(pd.concat(announcements, ignore_index=True),
+        classification_policy=getattr(args,'event_classification_policy','strict')) if announcements
         else (pd.DataFrame(columns=['code','period','event_type','info_date','create_tm']),dict(status='family_not_requested')))
+    if announcements and getattr(args,'event_classification_policy','strict') == 'round15_title':
+        prior = audit['prior_title_classification_counts']
+        if prior.get('unknown_classification') != 14950 or prior.get('classification_mismatch') != 268:
+            raise ValueError('signed round14 classification census differs; stop EVENT')
     if 'etf_minutes' in needed:
         expected_groups=10*sum('2023-12-01'<=d<='2026-10-30' for d in metadata['public_calendar'])
         audit['ETF_minute_source']=dict(expected_groups=expected_groups,returned_validated_groups=minute_groups,
@@ -204,7 +209,8 @@ def panels(raw, days, pool, flows, endpoints, weights, etf_minutes, announcement
 
 
 def values(args, label, stock, market):
-    pre = source.registered()
+    registry = getattr(args,'preregister',PRE)
+    pre = source.registered() if registry == PRE else source.registered(registry)
     active=[r for r in pre['records'] if r['variant_id'] in stock or r['variant_id'] in market]
     root = args.root/label
     files = []
@@ -219,7 +225,7 @@ def values(args, label, stock, market):
         if not names:continue
         files.append(persist(rows[['date',*names]].reset_index(drop=True).rename(columns=names),
                                           root/('market-'+year+'.parquet')))
-    manifest = dict(complete=True, code_sha=args.revision, preregister_sha256=sha256_file(PRE),
+    manifest = dict(complete=True, code_sha=args.revision, preregister_sha256=sha256_file(registry),
         records=active, blocked=[r['variant_id'] for r in pre['records'] if r not in active],
         files=files, rows=len(stock), days=stock.date.nunique(),
         calendar=sorted(stock.date.unique()), source_manifest_sha256=read_json(args.root/'input-publication.json')['manifest_sha256'])
@@ -271,6 +277,15 @@ def column_admission(stock,market,validation_failed,*,pilot):
 def admission(args):
     from datetime import datetime
     notice=release_notice(args.model_release_notice_at)
+    registry=getattr(args,'preregister',PRE)
+    if registry == PRE and getattr(args,'event_classification_policy','strict') != 'strict':
+        raise ValueError('classification change requires the EVENT supplement')
+    if registry != PRE:
+        pre=source.registered(registry)
+        if args.families != ['events'] or getattr(args,'event_classification_policy','strict') != pre['classification_policy']:
+            raise ValueError('EVENT supplement requires its explicit classification policy and family scope')
+        if notice <= datetime.fromisoformat('2026-11-05T00:32:00+08:00'):
+            raise ValueError('round15 requires a release notice after the current V4 hold')
     peers=source.identity(args.revision)
     group=Path('/proc/self/cgroup').read_text().strip().split(':')[-1]
     if args.stage!='seal' and (len(peers)!=1 or peers[0]['group']!=group or peers[0]['cpu']!=16):
@@ -466,6 +481,8 @@ if __name__=='__main__':
     parser.add_argument('--model-release-notice-at',required=True)
     parser.add_argument('--families',nargs='+',choices=['pressure','lead','events'],default=['pressure','lead','events'])
     parser.add_argument('--attempt',default='r01')
+    parser.add_argument('--preregister',type=Path,default=PRE)
+    parser.add_argument('--event-classification-policy',choices=['strict','round15_title'],default='strict')
     a=parser.parse_args();set_read_cache_policy(drop_cache=True);pa.set_cpu_count(1);pa.set_io_thread_count(1)
     if a.stage=='seal':admission(a);seal(a)
     else:execute(a)
