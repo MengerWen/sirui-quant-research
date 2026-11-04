@@ -63,3 +63,41 @@ S3额外峰值3GiB+64MiB，按当前账户摘要及可追溯保守基数核对�
 保存批内全部两两相关有效n，列|r|>0.95；AUCTION三族对照已签收MARKET-GAP及GAP-STATE，LIQUIDITY-COMMON对照BREADTH-CONSTRAINT；只列示不删列。market/industry实际核同作用域同值。验收失败只停该列、不签收其族，其余继续；非预期缺失停当前阶段。自写代码缺陷修复并推送后从有效恢复点继续。
 
 约每分钟检查退出、当前阶段、已签收缺口、scope CPU/内存、OOM/max事件、容量及交易冻结，记录实际边界与累计成本。结果全量回读、退役与旧入口恢复核对完成后更新通过的族及总览，分项提交推送。最后整合报告远端可核对后停止等审核，不进模型。
+
+
+## 第14轮：价格调整准入、钟图重测和三项提速
+
+本节按第13轮审核开头的用户决定及第14轮PLAN执行，只追加本节。B使用新的round14预注册5列；D保留第3a批v1的39个定义。会话二F文件及交易规则摘要不改；OVERVIEW先git pull --ff-only再生成。
+
+### 函数级复用与阶段决定
+
+|入口|复用决定及实际依据|本轮必要扩展|
+|---|---|---|
+|anchors.l1_fetch.build_prices的as-of因子乘法；1a.load_inputs/lifecycle_grid；batch2.attach_market/read_inputs|已有因子口径为价格乘ex_cum_factor/as-of锚，因此相邻价格尺度用F(T−1)/F(T)；1a/1c池和月片逐对象SHA已签收|B只核T日有效prev_close/T−1 close，比较按0.01元四舍五入后的前收盘价；历史锚未知单列，未知不填0，不补取|
+|check_factor_candidates_round12.SignedMinutes；batch2.worker_init/extract_days|复用封存manifest、coverage_index和64MiB逐片热读取；第12轮25列已实际跑通月级提取|B仅提取昨日240根的成本权重与今日09:35有成交端点；不重算另外25列，不读其他分钟评价字段|
+|batch2.compute_features/write_values/reuse_complete；verify_batch2.stock_samples/clean；batch1a.history_z/industry_relative|复用15个单线程历史worker、市场/年份分片、原生回读、60/40和精确剔除本股中位数；第2批已有完整池及验收证据|B仅5列及新预注册身份；独立标量前缀和原分钟未来扰动，不能调用只覆盖原25列的旧oracle冒充TPLUSONE验收|
+|gap.verify_page_clocks；audit_gap_coverage.clock_offset；bounded_snapshot_sql|旧钟图SHA c3a6769982316c6ea8b5326acf013beb2080de96712174a875afa6f5fe4258c7，10个偏移日期市场；第13轮已证实时钟方向正确但身份可能过期|C固定10日期市场、每身份单日单代码LIMIT5、不带时间条件，账户共享名额，总≤20；新版按日期+basis+run_id存样本、偏移、原始载荷SHA，旧图不改|
+|batch3a.acquire/day_task；factor_candidates_batch3a.canonical/opening/grid/bbo/closing|旧4日日量及SHA、671.558 worker秒可回读，页面归约537.164秒，主scope1.596核；阶段输出逐位一致作为基线|分别实测有界归约池、批量NumPy、批提交；不把微基准当端到端速度门，保留有效改动；原始快照仍只在内存|
+|batch2.capacity_admission；round10_support.identity/scopes/require_admission；run_guarded|复用当前账户摘要、保守基数、500GB历史快照的原生核对、环境锁及交易冻结；新任务重新读配额，不用历史值代替|独立round14 preflight/attempt收据；模型独占或资源不足先等；已签收损坏拒绝，失败在途与已签收分开|
+
+B的两项核对覆盖正式683日/3,517,578股票日，并利用已有81日日线热身形成前日锚。不用完整日成交量推断T日09:35停牌。非除权除息日按有有效相邻因子且因子不变识别；价格调整候选按有效前收盘价不等于前日收盘价或因子变化识别，无法判定的单列。对除权候选，比较前日close×前日因子/当日因子的整数分钱取整结果与当日有效prev_close；不设额外容差，逐例保存不一致。超过候选除权日1%则B停止，C/D继续。价格比例依据沪4.3.2、深4.4.2和5.2.3，参考价公式现金红利为减项，成本价乘k是用户接受的近似；股数不调整，-05分母严格T−1。
+
+### 资源、空间与恢复
+
+本机唯一任务目录D:/MG/_TaskRuntime/sirui/factor-candidates-round14-a-20261104-01a1a09a，预算128MiB/5000文件；消费者为聚焦测试、原生收据和本轮审核，2026-11-05复查。共享pytest缓存不清；每批先确认无其他pytest，专属basetemp，最后消费者结束后普通释放。
+
+服务器仅wangly。唯一detached检出/tmp/wangly-fc-round14-a-01a1a09a；热目录/tmp/wangly-fc-round14-a-hot-01a1a09a。检出1GiB、热暂存2GiB，若/tmp为tmpfs均计128GiB账户驻留；guard100GiB、swap0，个人ext4保留公共1GiB余量。环境复用当前锁及COMPLETE，不新装包。业务只运行GitHub已包含且临时检出已核对的SHA。
+
+B新根/home/wangly/hdd-store/outputs/sirui/factor-candidates/batch2/fc-batch2-tplusone-20261104-r01；已存在即选r02，不覆盖。B最终及验收256MiB、原料128MiB、在途256MiB，共640MiB。D新根/home/wangly/hdd-store/outputs/sirui/factor-candidates/batch3a/fc-batch3a-20261104-r02；旧r01不改。D日量1GiB、最终1GiB、在途1GiB、控制64MiB；B/D阶段顺序执行，合计额外峰值≤3GiB+704MiB。C小查询和钟图计入控制预算。其他会话F的待写量额外保守保留3GiB，并与既有model包络分开记录，实际PLAN就绪后核对；全部用当前配额准入，不假定每会话独享余量。
+
+D初始有界流水线预算：2路取数进程，每路Arrow1及控制最多2核，11路单线程归约，加1核父调度，合计16；取数共享SQL2。历史/横截面重阶段15单线程worker加父进程1，不与取数阶段叠加。队列最多4个≤64MiB页，在途与IPC双份≤512MiB；父日线/池与日量≤12GiB、worker私有输入和临时数组预算≤32GiB，测稳定驻留后才放行全期。测量4/8/16核心配置使用同一有界代表输入，不重复查询增加样本；纯内存微基准与真实流水线分别标记。
+
+### 钟图保护、回归与新速度门
+
+C的10个日期市场取样不允许空样本、同日同身份混合偏移或0/8之外的偏移。某个日期市场的已知身份整窗为空而池非空，先重测一次该日期市场钟图；变更后重新构造该日原生钟条件，仍按恢复后的事件时刻归约。与当前钟图一致仍为空则停止该日期市场，保留证据；重测预算单列，C首次重测总≤20条。旧1a结果不重算、不改写。
+
+三项优化各自记录有效核、日墙钟、CPU、峰值和端到端覆盖。对2024-08-13、2025-03-18、2025-08-26、2026-01-14，按完整列、行序、dtype、null及浮点位模式比较旧日量；不一致不进入新速度门。源数据只在有界页中消费，任何暂存名称都不能作为持久保存原始帧的理由。
+
+通过回归后另选五个完整时窗未取过的日期，按已签收成交额分层，含10-22/10-28/10-29之一的当前钟图日期；包括T日[09:15,09:35)、T−1[15:00,15:05)、列计算和恢复/验收/发布/回读/收尾。原料日期含81热身日，CLOSEAUC在2023热身日和2024-01-02缺失为审核接受的定义结果。端到端外推≤12小时且其他准入通过即直接全期；超过则停在门后。逐列10个独立前缀、未来信息、逐年市场缺失、开盘价、CLOSEAUC合格末帧、共享同值及相关沿第13轮E验收，不以同一函数自比代替独立复算。
+
+阶段签收逐对象SHA及原生回读，已完成日期从缺口集合排除。每轮新attempt保存启动/结束、代码/输入、scope/argv及控制收据；未来恢复用新的准入收据引用旧不可变原料，拒绝科学身份变化或损坏。最终完整回读后退役无消费者原料，保留SHA、停止/完成结论和删除凭证；最后运行结束后删除自有临时检出与热目录。运行期间约每分钟检查退出、进展、CPU/内存事件和容量，自己写的代码有缺陷先修复、推送后继续。
