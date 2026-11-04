@@ -40,17 +40,7 @@ def accepted_stock_reference(*args, **kwargs):
         return _ACCEPTED_REFERENCE(*args, **kwargs)
 
 
-def produce_complete_sides(*, lifecycle, prestate, context, sink, settings, **kwargs):
-    from algobench.formal_engine import _produce_pair_candidate_source
-    if (not settings.enabled or not sink.plan.bbo_specs
-            or sink.response_execution_mode != 'optimized'
-            or kwargs.get('pair_candidate_replay') is not None
-            or kwargs.get('candidate_batch_workers', 1) != 1
-            or sink.plan.bbo_support_only or sink.plan.bbo_whole_day_actions
-            or sink.plan.bbo_record_action_diagnostics):
-        raise ValueError('独占BBO恢复要求规范生产扫描及完整规格')
-    started = time.perf_counter()
-    original = sink.plan
+def complete_side_source(lifecycle, prestate, context, original, settings, kwargs):
     prepared = kwargs.get('prepared_inputs')
     if prepared is None:
         orders = _prepare_order_columns(lifecycle)
@@ -67,6 +57,21 @@ def produce_complete_sides(*, lifecycle, prestate, context, sink, settings, **kw
         source.update(bbo_checkpoint_root=settings.bbo_checkpoint_root,
             bbo_checkpoint_scratch=settings.bbo_checkpoint_scratch,
             bbo_checkpoint_identity=source_identity(source, settings.bbo_checkpoint_contract))
+    return source, prepared
+
+
+def produce_complete_sides(*, lifecycle, prestate, context, sink, settings, **kwargs):
+    from algobench.formal_engine import _produce_pair_candidate_source
+    if (not settings.enabled or not sink.plan.bbo_specs
+            or sink.response_execution_mode != 'optimized'
+            or kwargs.get('pair_candidate_replay') is not None
+            or kwargs.get('candidate_batch_workers', 1) != 1
+            or sink.plan.bbo_support_only or sink.plan.bbo_whole_day_actions
+            or sink.plan.bbo_record_action_diagnostics):
+        raise ValueError('独占BBO恢复要求规范生产扫描及完整规格')
+    started = time.perf_counter()
+    original = sink.plan
+    source, prepared = complete_side_source(lifecycle, prestate, context, original, settings, kwargs)
     # 非BBO赢家、组和burst沿用一次完整规范扫描；不同时保留四个响应图。
     serial = PairReducerSink(replace(original, bbo_specs=()),
         response_execution_mode='optimized', capture_exactness_evidence=sink.capture_exactness_evidence,
