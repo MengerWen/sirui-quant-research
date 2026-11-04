@@ -50,14 +50,20 @@ def native_state(values, mapping, present):
     return result.where(present,'缺失')
 
 
+def lagged_float_a_market_cap(frame):
+    """T−1 close times T−1 known circulating A shares on the trading-day grid."""
+    shares = positive(frame.circulation_a.ffill()).shift(1)
+    previous = positive(frame.close).shift(1)
+    return positive(previous * shares)
+
+
 def stock_features(frame, full_calendar):
     """One code; current close/volume and other post-decision outcomes stay unused."""
     f=frame
     present=f.get('instrument_present',f.code.notna()).fillna(False).astype(bool)
-    shares=positive(f.circulation_a.ffill()).shift(1)
     previous=positive(f.close).shift(1)
     reference=positive(f.prev_close).combine_first(previous).where(present)
-    scale=np.log(positive(previous*shares))
+    scale=np.log(lagged_float_a_market_cap(f))
     total=f.get('total_a',pd.Series(np.nan,index=f.index))
     numerator=f.get('ratio_circulation_a',pd.Series(np.nan,index=f.index))
     # Both fields come from the same signed share_structure row/version.

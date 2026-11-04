@@ -114,6 +114,7 @@ def _summarize_normalized(work, reference, *, day, code, start_quotes=None,
         row = dict(date=day, code=code, window=window, window_seconds=duration,
                    snapshot_count=int(within.sum()), bid_mean=np.nan, ask_mean=np.nan,
                    mid_mean=np.nan, bid_qty_mean=np.nan, ask_qty_mean=np.nan,
+                   bid_notional_mean=np.nan, ask_notional_mean=np.nan,
                    no_bid_seconds=0., no_ask_seconds=0., both_missing_seconds=0.,
                    uncovered_seconds=duration, max_gap_seconds=duration,
                    crossed_count=0, off_grid_count=0, missing_quote=not within.any() or not start_present,
@@ -158,6 +159,8 @@ def _summarize_normalized(work, reference, *, day, code, start_quotes=None,
                 if (np.isfinite(effective) & (effective > 0)).all():
                     row[f'{side}_mean'] = float(np.dot(effective, seconds) / duration)
                 row[f'{side}_qty_mean'] = float(np.dot(np.where(present, quantities, 0.), seconds) / duration)
+                row[f'{side}_notional_mean'] = float(np.dot(
+                    prices[present] * quantities[present], seconds[present]) / duration)
         rows.append(row)
     return pd.DataFrame(rows)
 

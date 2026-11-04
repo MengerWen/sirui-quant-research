@@ -57,6 +57,17 @@ def test_one_missing_side_uses_limit_for_execution_and_present_side_for_mid(miss
     assert row.no_ask_seconds == 30.
     assert row.no_bid_seconds == 0
     assert row.ask_qty_mean == 100.
+    assert row.ask_notional_mean == 1200.
+
+
+def test_level_one_notional_weights_price_quantity_together():
+    row = summarize(pd.DataFrame([quote('09:35:00', 10., 12., 100., 200.),
+                                 quote('09:35:30', 20., 24., 10., 20.)])).loc['entry']
+    assert row.bid_notional_mean == 600.
+    assert row.ask_notional_mean == 1440.
+    assert row.bid_qty_mean == 55. and row.ask_qty_mean == 110.
+    assert row.bid_notional_mean != row.bid_mean * row.bid_qty_mean
+    assert row.ask_notional_mean != row.ask_mean * row.ask_qty_mean
 
 
 def test_two_missing_sides_excluded_from_mid_time_denominator():
