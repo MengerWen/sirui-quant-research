@@ -106,3 +106,24 @@ def test_announcement_evidence_retains_visible_identity_and_all_returned_fields(
     assert body['frame_split']['columns'] == list(data)
     assert body['frame_split']['data'][0][2] == '2026-04-30T08:00:00.123456000'
     assert body['index_names'] == ['order_book_id']
+
+
+def test_instrument_response_dictionary_preserves_fields_without_implicit_rpcs(tmp_path):
+    class Instrument:
+        def __init__(self, code):
+            self.order_book_id = code
+            self.vendor_tracking_field = '000300.XSHG'
+        @property
+        def benchmark(self):
+            raise AssertionError('instrument property would issue an uncounted RPC')
+        def __repr__(self):
+            raise AssertionError('instrument representation would issue an uncounted RPC')
+    class Client(Requests):
+        def instruments(self, codes):
+            return [Instrument(c) for c in codes]
+    ledger = fetch.ProbeLedger(tmp_path/'probe.json', 'synthetic')
+    requests = Client()
+    fetch.collect_probe(requests, ledger)
+    first = ledger.value['results'][0]['instruments'][0]
+    assert first['returned_fields']['vendor_tracking_field'] == '000300.XSHG'
+    assert len(requests.calls) == 16

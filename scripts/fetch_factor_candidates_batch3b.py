@@ -21,6 +21,23 @@ STOCKS = ('000001.XSHE', '600000.XSHG', '300750.XSHE', '688981.XSHG')
 LIMITS = {'etf_probe': 11, 'announcement_probe': 5}
 
 
+def instrument_fields(value):
+    """Read only the SDK response dictionary; instrument properties can issue RPCs."""
+    from datetime import date, datetime
+    import math
+    if value is None or isinstance(value, (str, bool, int)):
+        return value
+    if isinstance(value, float):
+        return value if math.isfinite(value) else None
+    if isinstance(value, (date, datetime)):
+        return value.isoformat()
+    if isinstance(value, dict):
+        return {str(k): instrument_fields(v) for k, v in value.items()}
+    if isinstance(value, (list, tuple)):
+        return [instrument_fields(v) for v in value]
+    return dict(python_type=type(value).__name__)
+
+
 class ProbeLedger(prior.CallLedger):
     """Retain dispatched attempts across quota waits and verified code revisions."""
     def __init__(self, path, revision):
@@ -85,8 +102,14 @@ def collect_probe(requests, ledger, *, admit=lambda: None, persist_announcement=
     def instruments(value):
         if value is None:
             return dict(instruments=[], returned_count=0)
-        rows = [{name: str(getattr(item, name)) for name in fields if getattr(item, name, None) is not None}
-                for item in value]
+        rows = []
+        for item in value:
+            source = vars(item)
+            returned = instrument_fields(source)
+            row = {name: str(returned[name]) for name in fields
+                   if isinstance(returned.get(name), (str, bool, int, float))}
+            row['returned_fields'] = returned
+            rows.append(row)
         return dict(instruments=rows, returned_count=len(rows))
 
     call('etf_probe', 'instruments', dict(codes=codes), lambda: requests.client.instruments(codes),
