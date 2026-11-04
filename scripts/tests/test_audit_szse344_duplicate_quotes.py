@@ -33,3 +33,35 @@ def test_fixed_receipt_key_audit_finds_noncontiguous_signed_days_without_listing
     assert sorted(selected)==[dates[0],dates[2]]
     assert proof['missing']==[dates[1]] and proof['signed_payload_bytes']==80
     assert not proof['unsigned_prefix_inventory_verified'] and proof['expected_receipt_keys']==13
+
+
+def test_query_plan_is_built_inside_registered_snapshot_gateway(monkeypatch):
+    from contextlib import contextmanager
+    from types import SimpleNamespace
+    state={'active':False}
+    @contextmanager
+    def gateway(*args,**kwargs):
+        state['active']=True
+        try:yield
+        finally:state['active']=False
+    class Plan:
+        @staticmethod
+        def for_research(*args,**kwargs):
+            assert state['active']
+            return 'plan'
+    def load(plan,**kwargs):
+        assert plan=='plan' and state['active']
+        return iter([SimpleNamespace(code='000001',snapshot=pd.DataFrame())])
+    class Publication:
+        def read_json(self,*args,**kwargs):return {'science_hash':'science'},'sha'
+    monkeypatch.setattr(audit.production,'configure',lambda:None)
+    monkeypatch.setattr(audit.os,'getuid',lambda:1007,raising=False)
+    monkeypatch.setattr(audit.shared,'load_quote_sources',lambda:{'features':{'dates':['2025-01-09']},'identity':{}})
+    monkeypatch.setattr(audit.shared,'prepare_quote_day',lambda *args:(['000001'],pd.DataFrame(),'sha'))
+    monkeypatch.setattr(audit.production.ObjectPublication,'for_path',lambda path:Publication())
+    monkeypatch.setattr(audit.production,'write_document',lambda *args:{'sha256':'sha'})
+    monkeypatch.setattr(audit,'verify_expected_receipts',lambda *args:({},{}))
+    monkeypatch.setattr(audit,'external_gateway',gateway)
+    monkeypatch.setattr(audit,'QueryPlan',Plan);monkeypatch.setattr(audit,'iter_raw_day_by_code',load)
+    audit.run('2025-01-09')
+    assert not state['active']

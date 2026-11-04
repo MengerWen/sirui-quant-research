@@ -1,0 +1,23 @@
+{
+  "started_at": "2026-11-04T03:06:06.210946+00:00",
+  "command": [
+    "C:\\Python313\\python.exe",
+    "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\scripts\\run_windows_pytest.py",
+    "--worker",
+    "-q",
+    "scripts/tests/test_audit_szse344_duplicate_quotes.py",
+    "--basetemp=D:/MG/_TaskRuntime/sirui/szse344-quotes-v2b-20261104-01a1a0ce/pytest-gateway-r01",
+    "-p",
+    "no:cacheprovider"
+  ],
+  "cwd": "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research",
+  "timeout_seconds": 120.0,
+  "timed_out": false,
+  "creation_flags": [
+    "CREATE_NO_WINDOW",
+    "CREATE_NEW_PROCESS_GROUP"
+  ],
+  "pid": 39036,
+  "exit_code": 0,
+  "wall_seconds": 8.608296499995049
+}

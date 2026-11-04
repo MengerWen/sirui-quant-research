@@ -66,9 +66,9 @@ def run(day):
     benchmark,_=production.ObjectPublication.for_path(production.OUTPUT).read_json(
         production.OUTPUT/'benchmark.json',with_sha256=True)
     events=[];cases=[]
-    plan=QueryPlan.for_research(day,codes,tables=('snapshot',),columns_by_table={'snapshot':SNAPSHOT_COLUMNS},
-        data_time_intervals_by_table={'snapshot':snapshot_intervals(day)})
     with external_gateway(day,SNAPSHOT_COLUMNS,history=False,date_column='date',physical={}):
+        plan=QueryPlan.for_research(day,codes,tables=('snapshot',),columns_by_table={'snapshot':SNAPSHOT_COLUMNS},
+            data_time_intervals_by_table={'snapshot':snapshot_intervals(day)})
         for stock in iter_raw_day_by_code(plan,arrow_threads=1,telemetry_sink=lambda t:events.append(asdict(t))):
             cases.extend(duplicate_summary(stock.snapshot,day=day,code=stock.code))
     scan=production.write_document('duplicate-scan-'+day+'.json',dict(date=day,cases=cases,
