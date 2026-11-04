@@ -1,0 +1,27 @@
+{
+  "started_at": "2026-11-04T20:14:31.950110+00:00",
+  "command": [
+    "C:\\Python313\\python.exe",
+    "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\scripts\\run_windows_pytest.py",
+    "--worker",
+    "scripts/tests/test_continue_sse_factor_task.py",
+    "scripts/tests/test_continue_sse_factor_after_bbo.py",
+    "scripts/tests/test_verify_sse_factor_bank.py",
+    "scripts/tests/test_resume_sse_factor_bank_acceptance.py",
+    "-q",
+    "--basetemp",
+    "D:\\MG\\_TaskRuntime\\sirui\\sse-extreme-01a1a606\\pytest-bank-acceptance-r02",
+    "-o",
+    "cache_dir=D:\\MG\\_TaskRuntime\\sirui\\sse-extreme-01a1a606\\pytest-cache-bank-acceptance-r02"
+  ],
+  "cwd": "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research",
+  "timeout_seconds": 300,
+  "timed_out": false,
+  "creation_flags": [
+    "CREATE_NO_WINDOW",
+    "CREATE_NEW_PROCESS_GROUP"
+  ],
+  "pid": 52588,
+  "exit_code": 0,
+  "wall_seconds": 6.692290099977981
+}

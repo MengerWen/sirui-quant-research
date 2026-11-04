@@ -18,6 +18,7 @@ import run_sse_factor_batch as batch
 from continue_sse_factor_task import read_guard_manifest,request_namespace,guard_without_trading_pause
 from run_sse_incremental_factor_campaign import Campaign
 from run_sse_channel_production import published_source
+sys.path.insert(0,str(Path(__file__).resolve().parent))
 from verify_sse_factor_bank import checked_bank_command
 
 
@@ -44,6 +45,8 @@ def monthly_reuse(pointer,pub,bank,revision,days):
 def run(args):
     production.revision(args.expected_revision)
     helper=Path(__file__).resolve().parent
+    if Path(checked_bank_command.__code__.co_filename).resolve()!=helper/'verify_sse_factor_bank.py':
+        raise ValueError('验收接续须加载同版已发布验证模块')
     for name in ('resume_sse_factor_bank_acceptance.py','verify_sse_factor_bank.py',
             'continue_sse_factor_task.py','run_sse_channel_production.py'):
         published_source(args.helper_revision,name,helper/name)

@@ -365,4 +365,6 @@ r27完整guard墙钟为7,119.467秒，scope CPU42,818.662秒，平均6.015核，
 
 最终签收复用评核：`read_guard_manifest`已有本地/原生对象分流，本地SHA应对同一原始字节计算，S3继续由`ObjectPublication.read_json(with_sha256=True)`提供；`run_sse_channel_production.published_source`已负责Git对象与实际文件相等检查，可用于验收实际频道包装命令，仍核对原科学版本、输出与run子命令，不改写guard。`Campaign.finish/verify/state`承担已有月度、批次和完成状态流程；接续入口复用已正常退出的月度guard，只重新执行未完成的最终验证，不重算整股、整日或已通过月度审计。源r29失败记录保留，新r30控制保存后续签收。
 
+验收接续模块在频道bootstrap之后显式绑定同目录验证器，并核对函数来源；冷启动须独立新进程检查，不能以预导入模块后的单元检查代替。aa60首次启动因加载旧检出的同名验证器被拒绝，未创建r30或运行正式验收，失败原件保留；当前修复的Windows40项检查通过，服务器分发后补做实际冷导入和验收。
+
 本次参考：shuorenhua、diagnosing-bugs、brainstorming、writing-plans、writing-for-agents。
