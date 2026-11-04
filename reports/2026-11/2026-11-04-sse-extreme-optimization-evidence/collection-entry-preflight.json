@@ -1,0 +1,9 @@
+{
+  "passed": true,
+  "revision": "1599fb7492b7a5b40d8342fc2490acd729008bb5",
+  "path": "/home/wenjie/.local/state/sirui/sse-latest-20261103-01a19eb6/published-helpers/1599fb7492b7a5b40d8342fc2490acd729008bb5/finalize_sse683_factor_collection.py",
+  "sha256": "574204317614ce7f60cee1a0c31033538bef00910ef37d21a66e332f12e75308",
+  "import_probe_exit": 0,
+  "source_production_revision": "154e2b8fa949deb7b25ce78373b2e8dfc1c05ce6",
+  "collection_started": false
+}

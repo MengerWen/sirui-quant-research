@@ -1,0 +1,180 @@
+{
+  "complete": true,
+  "rows": [
+    {
+      "path": "D:\\MG\\_TaskRuntime\\sirui\\sse-extreme-01a1a606\\pytest-buffered",
+      "files": 2,
+      "absent": true,
+      "bytes": 7113
+    },
+    {
+      "path": "D:\\MG\\_TaskRuntime\\sirui\\sse-extreme-01a1a606\\pytest-cache-best-final",
+      "files": 5,
+      "absent": true,
+      "bytes": 632
+    },
+    {
+      "path": "D:\\MG\\_TaskRuntime\\sirui\\sse-extreme-01a1a606\\pytest-cache-best-final-r02",
+      "files": 4,
+      "absent": true,
+      "bytes": 28973
+    },
+    {
+      "path": "D:\\MG\\_TaskRuntime\\sirui\\sse-extreme-01a1a606\\pytest-cache-report-path",
+      "files": 4,
+      "absent": true,
+      "bytes": 1481
+    },
+    {
+      "path": "D:\\MG\\_TaskRuntime\\sirui\\sse-extreme-01a1a606\\pytest-direct",
+      "files": 2,
+      "absent": true,
+      "bytes": 7111
+    },
+    {
+      "path": "D:\\MG\\_TaskRuntime\\sirui\\sse-extreme-01a1a606\\pytest-dispatch",
+      "files": 2,
+      "absent": true,
+      "bytes": 7113
+    },
+    {
+      "path": "D:\\MG\\_TaskRuntime\\sirui\\sse-extreme-01a1a606\\pytest-dispatch-batch",
+      "files": 2,
+      "absent": true,
+      "bytes": 7119
+    },
+    {
+      "path": "D:\\MG\\_TaskRuntime\\sirui\\sse-extreme-01a1a606\\pytest-empty-windows",
+      "files": 2,
+      "absent": true,
+      "bytes": 7118
+    },
+    {
+      "path": "D:\\MG\\_TaskRuntime\\sirui\\sse-extreme-01a1a606\\pytest-encoding-green",
+      "files": 2,
+      "absent": true,
+      "bytes": 7087
+    },
+    {
+      "path": "D:\\MG\\_TaskRuntime\\sirui\\sse-extreme-01a1a606\\pytest-fast-ranges",
+      "files": 2,
+      "absent": true,
+      "bytes": 7116
+    },
+    {
+      "path": "D:\\MG\\_TaskRuntime\\sirui\\sse-extreme-01a1a606\\pytest-final",
+      "files": 2,
+      "absent": true,
+      "bytes": 7078
+    },
+    {
+      "path": "D:\\MG\\_TaskRuntime\\sirui\\sse-extreme-01a1a606\\pytest-green",
+      "files": 2,
+      "absent": true,
+      "bytes": 7078
+    },
+    {
+      "path": "D:\\MG\\_TaskRuntime\\sirui\\sse-extreme-01a1a606\\pytest-interleave",
+      "files": 4,
+      "absent": true,
+      "bytes": 108425
+    },
+    {
+      "path": "D:\\MG\\_TaskRuntime\\sirui\\sse-extreme-01a1a606\\pytest-interleave-r02",
+      "files": 4,
+      "absent": true,
+      "bytes": 108431
+    },
+    {
+      "path": "D:\\MG\\_TaskRuntime\\sirui\\sse-extreme-01a1a606\\pytest-native-local",
+      "files": 4,
+      "absent": true,
+      "bytes": 108426
+    },
+    {
+      "path": "D:\\MG\\_TaskRuntime\\sirui\\sse-extreme-01a1a606\\pytest-non-bbo-diagnostic",
+      "files": 2,
+      "absent": true,
+      "bytes": 7123
+    },
+    {
+      "path": "D:\\MG\\_TaskRuntime\\sirui\\sse-extreme-01a1a606\\pytest-non-bbo-receipt",
+      "files": 3,
+      "absent": true,
+      "bytes": 8761
+    },
+    {
+      "path": "D:\\MG\\_TaskRuntime\\sirui\\sse-extreme-01a1a606\\pytest-non-bbo-receipt-final",
+      "files": 3,
+      "absent": true,
+      "bytes": 8767
+    },
+    {
+      "path": "D:\\MG\\_TaskRuntime\\sirui\\sse-extreme-01a1a606\\pytest-non-bbo-reducers-r01",
+      "files": 24,
+      "absent": true,
+      "bytes": 707266
+    },
+    {
+      "path": "D:\\MG\\_TaskRuntime\\sirui\\sse-extreme-01a1a606\\pytest-non-bbo-reducers-r02",
+      "files": 24,
+      "absent": true,
+      "bytes": 707273
+    },
+    {
+      "path": "D:\\MG\\_TaskRuntime\\sirui\\sse-extreme-01a1a606\\pytest-owner-block",
+      "files": 2,
+      "absent": true,
+      "bytes": 7116
+    },
+    {
+      "path": "D:\\MG\\_TaskRuntime\\sirui\\sse-extreme-01a1a606\\pytest-recovery",
+      "files": 25,
+      "absent": true,
+      "bytes": 10883
+    },
+    {
+      "path": "D:\\MG\\_TaskRuntime\\sirui\\sse-extreme-01a1a606\\pytest-recovery-source",
+      "files": 33,
+      "absent": true,
+      "bytes": 203941
+    },
+    {
+      "path": "D:\\MG\\_TaskRuntime\\sirui\\sse-extreme-01a1a606\\pytest-recovery-source-final",
+      "files": 33,
+      "absent": true,
+      "bytes": 203953
+    },
+    {
+      "path": "D:\\MG\\_TaskRuntime\\sirui\\sse-extreme-01a1a606\\pytest-red",
+      "files": 2,
+      "absent": true,
+      "bytes": 7076
+    },
+    {
+      "path": "D:\\MG\\_TaskRuntime\\sirui\\sse-extreme-01a1a606\\pytest-report-path",
+      "files": 2079,
+      "absent": true,
+      "bytes": 18944289
+    },
+    {
+      "path": "D:\\MG\\_TaskRuntime\\sirui\\sse-extreme-01a1a606\\pytest-strata",
+      "files": 2,
+      "absent": true,
+      "bytes": 7111
+    },
+    {
+      "path": "D:\\MG\\_TaskRuntime\\sirui\\sse-extreme-01a1a606\\pytest-window-preparation",
+      "files": 2,
+      "absent": true,
+      "bytes": 7123
+    },
+    {
+      "path": "D:\\MG\\_TaskRuntime\\sirui\\sse-extreme-01a1a606\\pytest-window-tasks",
+      "files": 2,
+      "absent": true,
+      "bytes": 7117
+    }
+  ],
+  "root": "D:\\MG\\_TaskRuntime\\sirui\\sse-extreme-01a1a606"
+}

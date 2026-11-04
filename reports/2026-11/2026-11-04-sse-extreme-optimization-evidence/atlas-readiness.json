@@ -1,0 +1,32 @@
+{
+  "passed": true,
+  "at": "2026-11-04T15:53:38.323224+00:00",
+  "checkout": "/tmp/wenjie-sse683-atlas-01a1a07e",
+  "revision": "d0351bedda454632ff5fa9848841faaedff45bb7",
+  "tracked_and_untracked_clean": true,
+  "files": {
+    "scripts/evaluate_szse683_atlas.py": "d78d212972f2d6d5591f1353def97fc9e4a789430423ed834363ae773b42217d",
+    "scripts/package_szse683_atlas.py": "167ae60f910388a6b5dc829532fd48466e66f0b985d3e2b034cda137f06a00b4",
+    "scripts/audit_sse683_atlas_prices.py": "91fc987298105f97798c5d24f386ab4c9abdce0ab42691f8fa5c87a209f75326",
+    "scripts/atlas_market.py": "724f0ebbd64f81381991981bfc8ee5f1c549d7b73af9a69f3a99d498777cd43c",
+    "scripts/szse683_atlas_prices.py": "ddbced9f0dcd528cdb7fa4f988bf07001afca737e31adbb0acd7d81a53895b42"
+  },
+  "python": "/tmp/wenjie-sirui-server-environment/ca84a8498b019bf0/venv/bin/python",
+  "environment": {
+    "PYTHONPATH": "/tmp/wenjie-sse683-atlas-01a1a07e/因子/algobench/src:/tmp/wenjie-sse683-atlas-01a1a07e/因子/lowlat/src:/tmp/wenjie-sse683-atlas-01a1a07e/scripts",
+    "OMP_NUM_THREADS": "1",
+    "OPENBLAS_NUM_THREADS": "1",
+    "MKL_NUM_THREADS": "1",
+    "NUMEXPR_NUM_THREADS": "1",
+    "NUMBA_NUM_THREADS": "1",
+    "ARROW_NUM_THREADS": "1"
+  },
+  "labels_sha256": "94389dab41086c6bfbf6920f6b647699efd3049189baee274ebeb7e292dfeecf",
+  "price_acceptance_sha256": "3cff34861cbd37d3167a13dbe8464d192f2b900c162546c99cd913e7cf23d329",
+  "dates": 683,
+  "label_import_probe_exit": 0,
+  "collection_path": "/home/wenjie/hdd-store/outputs/sirui/sse-latest-20261103-01a19eb6/collections/2026-10-30/collection.json",
+  "collection_exists": false,
+  "formal_evaluation_started": false,
+  "producer_handoff_control": "/home/wenjie/.local/state/sirui/sse-latest-20261103-01a19eb6/takeover-01a19ff8/r28"
+}

@@ -1,0 +1,108 @@
+{
+  "reason": "bundle prerequisite9400caf4 not present in immutable server object database; partial-clone verification attempted origin SSH fetch; no helper extracted and production unchanged",
+  "processes": [
+    {
+      "pid": 2962706,
+      "uid": 1005,
+      "state": "S",
+      "ppid": 2962703,
+      "start_ticks": "961645906",
+      "argv_sha256": "b1b9558aa613794bef5b50b9cb7b62244bdb39093ad264e07755f6a781d51a55",
+      "argv": [
+        "/usr/bin/python3.14",
+        "-"
+      ]
+    },
+    {
+      "pid": 2962707,
+      "uid": 1005,
+      "state": "S",
+      "ppid": 2962706,
+      "start_ticks": "961645908",
+      "argv_sha256": "df0539bdb9847f961a056f6ffa72888bebe697e566ff709daed9f71b92c28c8c",
+      "argv": [
+        "git",
+        "bundle",
+        "verify",
+        "/home/wenjie/.local/state/sirui/sse-latest-20261103-01a19eb6/optimization-01a1a606/collection-1599.bundle"
+      ]
+    },
+    {
+      "pid": 2962708,
+      "uid": 1005,
+      "state": "S",
+      "ppid": 2962707,
+      "start_ticks": "961645908",
+      "argv_sha256": "817165049303138314e0cfd415f38d3f85c1cb23ba6db8780ee48399130a4982",
+      "argv": [
+        "/usr/lib/git-core/git",
+        "-c",
+        "fetch.negotiationAlgorithm=noop",
+        "fetch",
+        "origin",
+        "--no-tags",
+        "--no-write-fetch-head",
+        "--recurse-submodules=no",
+        "--filter=blob:none",
+        "--stdin"
+      ]
+    },
+    {
+      "pid": 2962709,
+      "uid": 1005,
+      "state": "S",
+      "ppid": 2962708,
+      "start_ticks": "961645908",
+      "argv_sha256": "40d740afe6cd533058cae0ea878e183b9ca5d4886eb2920612f304b1d522fbc6",
+      "argv": [
+        "/bin/sh",
+        "-c",
+        "ssh -o BatchMode=yes -o IdentitiesOnly=yes -i /home/wenjie/.ssh/id_ed25519_git \"$@\"",
+        "ssh -o BatchMode=yes -o IdentitiesOnly=yes -i /home/wenjie/.ssh/id_ed25519_git",
+        "-o",
+        "SendEnv=GIT_PROTOCOL",
+        "git@github.com",
+        "git-upload-pack 'MengerWen/sirui-quant-research.git'"
+      ]
+    },
+    {
+      "pid": 2962827,
+      "uid": 1005,
+      "state": "S",
+      "ppid": 2962708,
+      "start_ticks": "961646436",
+      "argv_sha256": "07d6352b5349a3fc18b2051ab63a80fd85805f84a99f06f7b349f54cdcd27c77",
+      "argv": [
+        "/usr/lib/git-core/git",
+        "index-pack",
+        "--stdin",
+        "--fix-thin",
+        "--keep=fetch-pack 2962708 on dataserver-1",
+        "--promisor",
+        "--pack_header=2,31481"
+      ]
+    },
+    {
+      "pid": 2962710,
+      "uid": 1005,
+      "state": "S",
+      "ppid": 2962709,
+      "start_ticks": "961645908",
+      "argv_sha256": "bf0da6e5b40efe2873bf99515ffa82526e3b0995dce306b47e292ab29b401935",
+      "argv": [
+        "ssh",
+        "-o",
+        "BatchMode=yes",
+        "-o",
+        "IdentitiesOnly=yes",
+        "-i",
+        "/home/wenjie/.ssh/id_ed25519_git",
+        "-o",
+        "SendEnv=GIT_PROTOCOL",
+        "git@github.com",
+        "git-upload-pack 'MengerWen/sirui-quant-research.git'"
+      ]
+    }
+  ],
+  "failed_bundle_sha256": "a2ff8a1fc815f7d7f00c0d09f9f7ecf45296177878aa712cc28b45e00ee8d616"
+}

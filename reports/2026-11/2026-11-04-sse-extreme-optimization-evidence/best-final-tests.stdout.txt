@@ -1,0 +1,11 @@
+
+=================================== ERRORS ====================================
+___________ ERROR collecting scripts/tests/test_sse_bbo_windows.py ____________
+ImportError while importing test module 'D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\\u2757\u601d\u745e\u6295\u8d44\\sirui-quant-research\\scripts\\tests\\test_sse_bbo_windows.py'.\nHint: make sure your test modules/packages have valid Python names.\nTraceback:\nC:\\Python313\\Lib\\importlib\\__init__.py:88: in import_module\n    return _bootstrap._gcd_import(name[level:], package, level)\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nscripts\\tests\\test_sse_bbo_windows.py:10: in <module>\n    from sse_bbo_windows import bind_parallel_windows\nE   ModuleNotFoundError: No module named 'sse_bbo_windows'
+_____________ ERROR collecting scripts/tests/test_sse_bbo_grid.py _____________
+ImportError while importing test module 'D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\\u2757\u601d\u745e\u6295\u8d44\\sirui-quant-research\\scripts\\tests\\test_sse_bbo_grid.py'.\nHint: make sure your test modules/packages have valid Python names.\nTraceback:\nC:\\Python313\\Lib\\importlib\\__init__.py:88: in import_module\n    return _bootstrap._gcd_import(name[level:], package, level)\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nscripts\\tests\\test_sse_bbo_grid.py:7: in <module>\n    from sse_bbo_grid import BboTimeGrid\nE   ModuleNotFoundError: No module named 'sse_bbo_grid'
+=========================== short test summary info ===========================
+ERROR scripts/tests/test_sse_bbo_windows.py
+ERROR scripts/tests/test_sse_bbo_grid.py
+!!!!!!!!!!!!!!!!!!! Interrupted: 2 errors during collection !!!!!!!!!!!!!!!!!!!
+2 errors in 5.93s

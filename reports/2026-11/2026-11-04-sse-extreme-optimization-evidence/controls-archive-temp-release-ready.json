@@ -1,0 +1,10 @@
+{
+  "root": "/tmp/wenjie-sse-extreme-01a1a606/control-archive",
+  "files": 10067,
+  "logical_bytes": 1165379984,
+  "persistent_archive": "/home/wenjie/hdd-store/outputs/sirui/sse-latest-20261103-01a19eb6/control-archives/20261104-01a1a606/controls.zip",
+  "persistent_sha256": "740ee1816a3371e6a68b2e264f9e22f3ee01e59a6865437249607b5a656612db",
+  "raw_restore_verified": true,
+  "storage": "tmpfs",
+  "not_ext4_or_s3_release": true
+}
