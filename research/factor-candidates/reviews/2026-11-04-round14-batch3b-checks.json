@@ -1,7 +1,7 @@
 {
   "schema": "round14-batch3b-checks-v1",
-  "status": "F1_F2_F3_complete_full_run_r05_running",
-  "as_of_local": "2026-11-04T21:38:08.926278+08:00",
+  "status": "F1_F2_F3_complete_pressure_blocked_other_six_gate_running",
+  "as_of_local": "2026-11-04T22:56:01.956301+08:00",
   "plan": "PLAN/2026-11-04-factor-candidates-round14.md",
   "a_commit": "37e54d9a50d047254a5de7214e6a3c62fff2db2d",
   "controller_confirmation": "2026-11-04T11:31:00+08:00",
@@ -2303,13 +2303,27 @@
     }
   },
   "compute": {
-    "status": "full_run_running",
-    "code_sha": "3cb703d32aab9b38b6d862e3504b05091dbf8428",
-    "attempt": "r05",
-    "full_run_started": true,
+    "status": "pressure_blocked_other_six_gate_r06_running",
     "full_period_accepted_columns": 0,
-    "projection_seconds": 12931.313854157748,
-    "acceptance_report": "2026-11-04-batch3b-acceptance.json"
+    "pressure_stop": {
+      "date": "2026-06-30",
+      "etf": "510050",
+      "returned_rows": 0,
+      "query_count": 1,
+      "repeat_queries": 0,
+      "affected_columns": [
+        "VAR-ETF-PRESSURE-001-01",
+        "VAR-ETF-PRESSURE-001-02",
+        "VAR-ETF-PRESSURE-001-03"
+      ],
+      "guard_sha256": "6b7be365f6de303dfdcc05140c525a05b6953ecca22419c6d73a4c448e980bbe",
+      "journal_sha256": "38ff6739a7ec54f2c048815906ca09e21bbb4ea9b3b3230f928f2b69ba78bec1"
+    },
+    "current_families": [
+      "lead",
+      "events"
+    ],
+    "current_attempt": "r06"
   },
   "evidence": [
     {
@@ -2625,6 +2639,16 @@
     {
       "sha": "87830d3336ab1b8dd46be9eea738d230bcad8370",
       "subject": "记录3b速度门实测与公告未知分类处理",
+      "remote_main_contains": true
+    },
+    {
+      "sha": "74d928188c9e457f6e337aa04b44c929c6326ea0",
+      "subject": "记录3b完整速度门通过及全期启动准入",
+      "remote_main_contains": true
+    },
+    {
+      "sha": "50c94eb57278789b1cf1b44c2a9e5c8fcba2d87c",
+      "subject": "验证压力源受阻时其余六列可独立验收",
       "remote_main_contains": true
     }
   ],

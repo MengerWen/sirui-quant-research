@@ -1,7 +1,7 @@
 {
   "schema": "round14-batch3b-acceptance-v1",
-  "status": "full_run_r05_running",
-  "as_of_local": "2026-11-04T21:38:08.926278+08:00",
+  "status": "pressure_blocked_other_six_gate_r06_running",
+  "as_of_local": "2026-11-04T22:56:01.956301+08:00",
   "plan": "PLAN/2026-11-04-factor-candidates-round14.md",
   "compute_plan": "PLAN/2026-11-04-factor-candidates-batch3b-compute.md",
   "preregister": "PLAN/factor_preregister_candidates_batch3b_v1.yaml",
@@ -2203,1529 +2203,17 @@
   },
   "end_to_end_gate": {
     "started": true,
-    "attempt": "r05",
+    "attempt": "r06",
     "code_sha": "3cb703d32aab9b38b6d862e3504b05091dbf8428",
-    "projection_seconds": 12931.313854157748,
-    "full_run_admitted": true,
-    "duration": {
-      "path": "/home/wangly/hdd-store/outputs/sirui/factor-candidates/batch3b/fc-batch3b-20261104-r01/duration-r05.json",
-      "bytes": 1791,
-      "sha256": "9a68d008e0efeeb2f5af7113c63c60e2624b562fa549a0300f31380bc5f6715d",
-      "body": {
-        "code_sha": "3cb703d32aab9b38b6d862e3504b05091dbf8428",
-        "projected_full_seconds": 12931.313854157748,
-        "components": {
-          "input_publication": 71.05278721824288,
-          "input_read": 153.81266625225544,
-          "ETF_acquisition": 5015.556306134909,
-          "stock_minute_acquisition": 1616.1999174483121,
-          "column_computation": 501.31352349295673,
-          "independent_prefixes": 269.3917818645932,
-          "future_and_raw_checks": 4262.003878136647,
-          "future_tuning_once": 289.36122564412653,
-          "correlations": 98.73974188797789,
-          "publication_readback": 53.88202607772749,
-          "cleanup_and_recovery_reserve": 600.0
-        },
-        "future_cores": 8,
-        "future_sample_date_bound": 11,
-        "observed_future_sample_dates": 4,
-        "future_worker_trials": {
-          "4": {
-            "wall_seconds": 185.40161005035043,
-            "cpu_seconds": 397.7600000000001,
-            "workers": 3,
-            "jobs": 12
-          },
-          "8": {
-            "wall_seconds": 103.03958341665566,
-            "cpu_seconds": 434.66999999999996,
-            "workers": 7,
-            "jobs": 12
-          },
-          "16": {
-            "wall_seconds": 103.9596155937761,
-            "cpu_seconds": 511.63,
-            "workers": 12,
-            "jobs": 12
-          }
-        },
-        "correlation_cores": 4,
-        "worker_trials": {
-          "4": {
-            "wall_seconds": 0.5640406254678965,
-            "cpu_seconds": 1.090000000000117
-          },
-          "8": {
-            "wall_seconds": 0.842676842585206,
-            "cpu_seconds": 2.1299999999999386
-          },
-          "16": {
-            "wall_seconds": 1.4304643776267767,
-            "cpu_seconds": 4.099999999999653
-          }
-        },
-        "limit_seconds": 21600,
-        "full_run_admitted": true,
-        "excluded_columns": [],
-        "pending_finite_full_period": [
-          "VAR-EVENT-CONGESTION-001-02"
-        ],
-        "status": "passed",
-        "basis": "complete warmup plus Q1 pilot; cold-source long-tail floors retained; validation scales by formal rows"
-      }
-    },
-    "guard": {
-      "path": "/home/wangly/.local/state/sirui/fc-round14-batch3b-20261104-01a1a09c/algobench/reports/guard/fc-round14-batch3b-complete-gate-r05_20261104T132501Z_078162aebc2c4fd29cb9623b68900210.json",
-      "bytes": 8060,
-      "sha256": "bee9ca0e50abde9c0388e3c6dee066436d1d70d081b4f4ff44884c0d7d85ce5b",
-      "body": {
-        "argv": [
-          "/tmp/wangly-sirui-server-environment/ca84a8498b019bf0/venv/bin/python",
-          "-B",
-          "scripts/run_factor_candidates_batch3b_compute.py",
-          "gate",
-          "--revision",
-          "3cb703d32aab9b38b6d862e3504b05091dbf8428",
-          "--root",
-          "/home/wangly/hdd-store/outputs/sirui/factor-candidates/batch3b/fc-batch3b-20261104-r01",
-          "--input-root",
-          "/home/wangly/hdd-store/scratch/sirui/factor-candidates/round14-batch3b/fc-batch3b-inputs-20261104-r01",
-          "--capacity",
-          "/home/wangly/.local/state/sirui/fc-round14-batch3b-20261104-01a1a09c/capacity-result-r05.json",
-          "--prefix-result",
-          "/home/wangly/.local/state/sirui/fc-round14-batch3b-20261104-01a1a09c/f3-prefix-result.json",
-          "--hot",
-          "/tmp/wangly-fc-round14-f-hot-01a1a09c",
-          "--model-release-notice-at",
-          "2026-11-04T19:15:50.8625745+08:00",
-          "--attempt",
-          "r05"
-        ],
-        "business_command_timing": {
-          "active_wall_seconds": 710.7760036047548,
-          "boundary": "before child process creation through command exit; active clock excludes confirmed trading freezes",
-          "command": [
-            "/tmp/wangly-sirui-server-environment/ca84a8498b019bf0/venv/bin/python",
-            "-B",
-            "scripts/run_factor_candidates_batch3b_compute.py",
-            "gate",
-            "--revision",
-            "3cb703d32aab9b38b6d862e3504b05091dbf8428",
-            "--root",
-            "/home/wangly/hdd-store/outputs/sirui/factor-candidates/batch3b/fc-batch3b-20261104-r01",
-            "--input-root",
-            "/home/wangly/hdd-store/scratch/sirui/factor-candidates/round14-batch3b/fc-batch3b-inputs-20261104-r01",
-            "--capacity",
-            "/home/wangly/.local/state/sirui/fc-round14-batch3b-20261104-01a1a09c/capacity-result-r05.json",
-            "--prefix-result",
-            "/home/wangly/.local/state/sirui/fc-round14-batch3b-20261104-01a1a09c/f3-prefix-result.json",
-            "--hot",
-            "/tmp/wangly-fc-round14-f-hot-01a1a09c",
-            "--model-release-notice-at",
-            "2026-11-04T19:15:50.8625745+08:00",
-            "--attempt",
-            "r05"
-          ],
-          "end_epoch": 1793799412.5504909,
-          "exit_code": 0,
-          "raw_wall_seconds": 710.7759832143784,
-          "schema_version": "guard-business-command-timing-v1",
-          "start_epoch": 1793798701.7745051
-        },
-        "cleanup_elapsed_seconds": 0.0,
-        "cpu_quota": "1600%",
-        "end_ts": "2026-11-04T13:36:52.700749Z",
-        "exit_code": 0,
-        "git_revision": "3cb703d32aab9b38b6d862e3504b05091dbf8428",
-        "guard_error": null,
-        "hostname": "dataserver-2",
-        "killed_by_guard": false,
-        "lock_name": "fc-round14-batch3b-f",
-        "memory_high": "96G",
-        "memory_max": "100G",
-        "memory_swap_max": "0",
-        "mode": "systemd",
-        "name": "fc-round14-batch3b-complete-gate-r05",
-        "parent_slice": {
-          "events_delta": {
-            "high": 0,
-            "low": 0,
-            "max": 0,
-            "oom": 0,
-            "oom_group_kill": 0,
-            "oom_kill": 0,
-            "sock_throttled": 0
-          },
-          "events_end": {
-            "high": 0,
-            "low": 0,
-            "max": 0,
-            "oom": 0,
-            "oom_group_kill": 0,
-            "oom_kill": 0,
-            "sock_throttled": 0
-          },
-          "events_source": "memory.events.local",
-          "events_start": {
-            "high": 0,
-            "low": 0,
-            "max": 0,
-            "oom": 0,
-            "oom_group_kill": 0,
-            "oom_kill": 0,
-            "sock_throttled": 0
-          },
-          "high": 128849018880,
-          "max": 137438953472,
-          "path": "/sys/fs/cgroup/user.slice/user-1007.slice",
-          "peak_bytes": 33260646400
-        },
-        "peak_source": "memory.peak",
-        "psi_memory": {
-          "end": "some avg10=0.13 avg60=0.85 avg300=1.06 total=56632243672\nfull avg10=0.13 avg60=0.85 avg300=1.06 total=56282059658",
-          "start": "some avg10=0.38 avg60=0.35 avg300=0.25 total=56622557203\nfull avg10=0.38 avg60=0.35 avg300=0.25 total=56272376097"
-        },
-        "resource_evidence": {
-          "average_effective_cores": {
-            "source": "cgroup_v2",
-            "status": "observed"
-          },
-          "cpu_system_seconds": {
-            "source": "cgroup_v2",
-            "status": "observed"
-          },
-          "cpu_throttled_seconds": {
-            "source": "cgroup_v2",
-            "status": "observed"
-          },
-          "cpu_usage_seconds": {
-            "source": "cgroup_v2",
-            "status": "observed"
-          },
-          "cpu_user_seconds": {
-            "source": "cgroup_v2",
-            "status": "observed"
-          },
-          "io_read_bytes": {
-            "source": "procfs_cgroup_processes",
-            "status": "observed"
-          },
-          "io_read_operations": {
-            "source": "procfs_cgroup_processes",
-            "status": "observed"
-          },
-          "io_write_bytes": {
-            "source": "procfs_cgroup_processes",
-            "status": "observed"
-          },
-          "io_write_operations": {
-            "source": "procfs_cgroup_processes",
-            "status": "observed"
-          },
-          "memory_current_end_bytes": {
-            "source": "cgroup_v2",
-            "status": "observed"
-          },
-          "memory_peak_bytes": {
-            "source": "cgroup_v2",
-            "status": "observed"
-          },
-          "swap_peak_bytes": {
-            "source": "cgroup_v2",
-            "status": "observed"
-          },
-          "wall_seconds": {
-            "source": "guard_monotonic_clock",
-            "status": "observed"
-          }
-        },
-        "resource_usage": {
-          "average_effective_cores": 2.2259986922749517,
-          "cpu_system_seconds": 285.654587,
-          "cpu_throttled_seconds": 0.0,
-          "cpu_usage_seconds": 1582.378961,
-          "cpu_user_seconds": 1296.724373,
-          "io_read_bytes": 2588672,
-          "io_read_operations": 43322,
-          "io_write_bytes": 8207000,
-          "io_write_operations": 6951,
-          "memory_current_end_bytes": 23347200,
-          "memory_peak_bytes": 19362115584,
-          "swap_peak_bytes": 0,
-          "wall_seconds": 710.8624845519662
-        },
-        "scope": {
-          "events_delta": {
-            "high": 0,
-            "low": 0,
-            "max": 0,
-            "oom": 0,
-            "oom_group_kill": 0,
-            "oom_kill": 0,
-            "sock_throttled": 0
-          },
-          "events_end": {
-            "high": 0,
-            "low": 0,
-            "max": 0,
-            "oom": 0,
-            "oom_group_kill": 0,
-            "oom_kill": 0,
-            "sock_throttled": 0
-          },
-          "events_source": "memory.events",
-          "events_start": {
-            "high": 0,
-            "low": 0,
-            "max": 0,
-            "oom": 0,
-            "oom_group_kill": 0,
-            "oom_kill": 0,
-            "sock_throttled": 0
-          }
-        },
-        "scope_cleanup_by_guard": false,
-        "scope_empty_after_cleanup": null,
-        "scope_kill_escalated": false,
-        "scope_memory_peak_bytes": 19362115584,
-        "scope_unit": "guard-fc-round14-batch3b-complete-gate-r05-3f67fcdd.scope",
-        "sentinel_exit_code": 0,
-        "start_ts": "2026-11-04T13:25:01.597198Z",
-        "termination_reason": null,
-        "trading_window": {
-          "active_wall_seconds": 710.8624845519662,
-          "backup": {
-            "attempts": [],
-            "check_failures": 0,
-            "checkpoints": {
-              "missing_requested": "2026-11-04T08:57:00+08:00",
-              "missing_started": "2026-11-04T08:52:00+08:00",
-              "thaw": "2026-11-04T09:37:30+08:00"
-            },
-            "errors": [],
-            "last_check_error": null,
-            "retry_seconds": 30
-          },
-          "freeze_intervals": [],
-          "frozen_seconds": 0,
-          "helper_event_log": "/home/wangly/.local/state/sirui/fc-round14-batch3b-20261104-01a1a09c/guard-runtime/trading-events/guard-fc-round14-batch3b-complete-gate-r05-3f67fcdd.scope.jsonl",
-          "helper_events": [],
-          "helper_python": "/usr/bin/python3.14",
-          "policy": "freeze",
-          "start_wait_seconds": 0.000132,
-          "test_override": null,
-          "test_pause_grace_seconds": null,
-          "test_skipped_timers": []
-        },
-        "watchdog": {
-          "check_interval_seconds": 60.0,
-          "cpu_progress": {
-            "enabled": true,
-            "last_observed_delta_usec": 262369759,
-            "marks": 11,
-            "min_delta_usec": 1000000,
-            "usage_baseline_usec": 1455205643
-          },
-          "enabled": true,
-          "idle_seconds": 0.8840248845517635,
-          "last_progress_source": "guard_log",
-          "last_progress_ts": "2026-11-04T13:36:51.804763Z",
-          "paths": [
-            "/home/wangly/hdd-store/outputs/sirui/factor-candidates/batch3b/fc-batch3b-20261104-r01/work/primitives",
-            "/home/wangly/hdd-store/outputs/sirui/factor-candidates/batch3b/fc-batch3b-20261104-r01/work/progress",
-            "/home/wangly/hdd-store/outputs/sirui/factor-candidates/batch3b/fc-batch3b-20261104-r01/work/oracles"
-          ],
-          "termination_reason": null,
-          "timeout_seconds": 7200.0,
-          "trigger_ts": null,
-          "triggered": false
-        }
-      }
-    },
-    "acceptance": {
-      "path": "/home/wangly/hdd-store/outputs/sirui/factor-candidates/batch3b/fc-batch3b-20261104-r01/pilot-acceptance-r05.json",
-      "sha256": "04f4df82870c11bbe6be2dd4390a22d4a21b3d202f705eb6f9402cc40b07a557"
-    },
-    "prefixes": {
-      "checks": [
-        {
-          "column": "VAR-ETF-PRESSURE-001-01",
-          "date": "2024-01-03",
-          "code": "688717",
-          "kind": "new_listing",
-          "actual": 0.0,
-          "expected": 0.0,
-          "passed": true
-        },
-        {
-          "column": "VAR-ETF-PRESSURE-001-01",
-          "date": "2024-01-02",
-          "code": "000046",
-          "kind": "suspension",
-          "actual": 0.0,
-          "expected": 0.0,
-          "passed": true
-        },
-        {
-          "column": "VAR-ETF-PRESSURE-001-01",
-          "date": "2024-01-02",
-          "code": "000007",
-          "kind": "missing_endpoint",
-          "actual": 0.0,
-          "expected": 0.0,
-          "passed": true
-        },
-        {
-          "column": "VAR-ETF-PRESSURE-001-01",
-          "date": "2024-02-28",
-          "code": "000001",
-          "kind": "high_turnover",
-          "actual": -0.0001704594403644823,
-          "expected": -0.00017045944036448232,
-          "passed": true
-        },
-        {
-          "column": "VAR-ETF-PRESSURE-001-01",
-          "date": "2024-03-29",
-          "code": "000001",
-          "kind": "ordinary",
-          "actual": 5.913680734704843e-05,
-          "expected": 5.913680734704843e-05,
-          "passed": true
-        },
-        {
-          "column": "VAR-ETF-PRESSURE-001-01",
-          "date": "2024-03-29",
-          "code": "000002",
-          "kind": "ordinary",
-          "actual": 8.225555879168842e-05,
-          "expected": 8.225555879168841e-05,
-          "passed": true
-        },
-        {
-          "column": "VAR-ETF-PRESSURE-001-01",
-          "date": "2024-03-29",
-          "code": "000004",
-          "kind": "ordinary",
-          "actual": 0.0,
-          "expected": 0.0,
-          "passed": true
-        },
-        {
-          "column": "VAR-ETF-PRESSURE-001-01",
-          "date": "2024-03-29",
-          "code": "000005",
-          "kind": "ordinary",
-          "actual": 0.0,
-          "expected": 0.0,
-          "passed": true
-        },
-        {
-          "column": "VAR-ETF-PRESSURE-001-01",
-          "date": "2024-03-29",
-          "code": "000006",
-          "kind": "ordinary",
-          "actual": 9.372998434501872e-06,
-          "expected": 9.372998434501872e-06,
-          "passed": true
-        },
-        {
-          "column": "VAR-ETF-PRESSURE-001-01",
-          "date": "2024-03-29",
-          "code": "000007",
-          "kind": "ordinary",
-          "actual": 0.0,
-          "expected": 0.0,
-          "passed": true
-        },
-        {
-          "column": "VAR-ETF-PRESSURE-001-02",
-          "date": "2024-01-03",
-          "code": "688717",
-          "kind": "new_listing",
-          "actual": null,
-          "expected": null,
-          "passed": true
-        },
-        {
-          "column": "VAR-ETF-PRESSURE-001-02",
-          "date": "2024-01-02",
-          "code": "000046",
-          "kind": "suspension",
-          "actual": 0.0,
-          "expected": 0.0,
-          "passed": true
-        },
-        {
-          "column": "VAR-ETF-PRESSURE-001-02",
-          "date": "2024-01-02",
-          "code": "000007",
-          "kind": "missing_endpoint",
-          "actual": 0.0,
-          "expected": 0.0,
-          "passed": true
-        },
-        {
-          "column": "VAR-ETF-PRESSURE-001-02",
-          "date": "2024-02-28",
-          "code": "000001",
-          "kind": "high_turnover",
-          "actual": 0.00010392149483147659,
-          "expected": 0.00010392149483147656,
-          "passed": true
-        },
-        {
-          "column": "VAR-ETF-PRESSURE-001-02",
-          "date": "2024-03-29",
-          "code": "000001",
-          "kind": "ordinary",
-          "actual": -0.00015709247186690322,
-          "expected": -0.00015709247186690322,
-          "passed": true
-        },
-        {
-          "column": "VAR-ETF-PRESSURE-001-02",
-          "date": "2024-03-29",
-          "code": "000002",
-          "kind": "ordinary",
-          "actual": 8.225555879168842e-05,
-          "expected": 8.225555879168841e-05,
-          "passed": true
-        },
-        {
-          "column": "VAR-ETF-PRESSURE-001-02",
-          "date": "2024-03-29",
-          "code": "000004",
-          "kind": "ordinary",
-          "actual": 0.0,
-          "expected": 0.0,
-          "passed": true
-        },
-        {
-          "column": "VAR-ETF-PRESSURE-001-02",
-          "date": "2024-03-29",
-          "code": "000005",
-          "kind": "ordinary",
-          "actual": 0.0,
-          "expected": 0.0,
-          "passed": true
-        },
-        {
-          "column": "VAR-ETF-PRESSURE-001-02",
-          "date": "2024-03-29",
-          "code": "000006",
-          "kind": "ordinary",
-          "actual": 9.372998434501872e-06,
-          "expected": 9.372998434501872e-06,
-          "passed": true
-        },
-        {
-          "column": "VAR-ETF-PRESSURE-001-02",
-          "date": "2024-03-29",
-          "code": "000007",
-          "kind": "ordinary",
-          "actual": 0.0,
-          "expected": 0.0,
-          "passed": true
-        },
-        {
-          "column": "VAR-ETF-PRESSURE-001-03",
-          "date": "2024-01-03",
-          "code": "688717",
-          "kind": "new_listing",
-          "actual": null,
-          "expected": null,
-          "passed": true
-        },
-        {
-          "column": "VAR-ETF-PRESSURE-001-03",
-          "date": "2024-01-02",
-          "code": "000046",
-          "kind": "suspension",
-          "actual": null,
-          "expected": null,
-          "passed": true
-        },
-        {
-          "column": "VAR-ETF-PRESSURE-001-03",
-          "date": "2024-01-02",
-          "code": "000007",
-          "kind": "missing_endpoint",
-          "actual": null,
-          "expected": null,
-          "passed": true
-        },
-        {
-          "column": "VAR-ETF-PRESSURE-001-03",
-          "date": "2024-02-28",
-          "code": "000001",
-          "kind": "high_turnover",
-          "actual": -0.5650038364966663,
-          "expected": -0.5650038364966661,
-          "passed": true
-        },
-        {
-          "column": "VAR-ETF-PRESSURE-001-03",
-          "date": "2024-03-29",
-          "code": "000001",
-          "kind": "ordinary",
-          "actual": -0.05262032326693368,
-          "expected": -0.052620323266933666,
-          "passed": true
-        },
-        {
-          "column": "VAR-ETF-PRESSURE-001-03",
-          "date": "2024-03-29",
-          "code": "000002",
-          "kind": "ordinary",
-          "actual": 0.06905879940334894,
-          "expected": 0.06905879940334896,
-          "passed": true
-        },
-        {
-          "column": "VAR-ETF-PRESSURE-001-03",
-          "date": "2024-03-29",
-          "code": "000004",
-          "kind": "ordinary",
-          "actual": null,
-          "expected": null,
-          "passed": true
-        },
-        {
-          "column": "VAR-ETF-PRESSURE-001-03",
-          "date": "2024-03-29",
-          "code": "000005",
-          "kind": "ordinary",
-          "actual": null,
-          "expected": null,
-          "passed": true
-        },
-        {
-          "column": "VAR-ETF-PRESSURE-001-03",
-          "date": "2024-03-29",
-          "code": "000006",
-          "kind": "ordinary",
-          "actual": 0.1681715272023299,
-          "expected": 0.1681715272023298,
-          "passed": true
-        },
-        {
-          "column": "VAR-ETF-PRESSURE-001-03",
-          "date": "2024-03-29",
-          "code": "000007",
-          "kind": "ordinary",
-          "actual": null,
-          "expected": null,
-          "passed": true
-        },
-        {
-          "column": "VAR-ETF-LEAD-001-01",
-          "date": "2024-01-03",
-          "code": "688717",
-          "kind": "new_listing",
-          "actual": null,
-          "expected": null,
-          "passed": true
-        },
-        {
-          "column": "VAR-ETF-LEAD-001-01",
-          "date": "2024-01-02",
-          "code": "000046",
-          "kind": "suspension",
-          "actual": null,
-          "expected": null,
-          "passed": true
-        },
-        {
-          "column": "VAR-ETF-LEAD-001-01",
-          "date": "2024-01-02",
-          "code": "000007",
-          "kind": "missing_endpoint",
-          "actual": null,
-          "expected": null,
-          "passed": true
-        },
-        {
-          "column": "VAR-ETF-LEAD-001-01",
-          "date": "2024-02-28",
-          "code": "000001",
-          "kind": "high_turnover",
-          "actual": -2.1900576287690052,
-          "expected": -2.1900576287690052,
-          "passed": true
-        },
-        {
-          "column": "VAR-ETF-LEAD-001-01",
-          "date": "2024-03-29",
-          "code": "000001",
-          "kind": "ordinary",
-          "actual": -11.590438942391577,
-          "expected": -11.590438942391582,
-          "passed": true
-        },
-        {
-          "column": "VAR-ETF-LEAD-001-01",
-          "date": "2024-03-29",
-          "code": "000002",
-          "kind": "ordinary",
-          "actual": -11.590438942391577,
-          "expected": -11.590438942391582,
-          "passed": true
-        },
-        {
-          "column": "VAR-ETF-LEAD-001-01",
-          "date": "2024-03-29",
-          "code": "000004",
-          "kind": "ordinary",
-          "actual": null,
-          "expected": null,
-          "passed": true
-        },
-        {
-          "column": "VAR-ETF-LEAD-001-01",
-          "date": "2024-03-29",
-          "code": "000005",
-          "kind": "ordinary",
-          "actual": null,
-          "expected": null,
-          "passed": true
-        },
-        {
-          "column": "VAR-ETF-LEAD-001-01",
-          "date": "2024-03-29",
-          "code": "000006",
-          "kind": "ordinary",
-          "actual": -8.948205017655372,
-          "expected": -8.948205017655365,
-          "passed": true
-        },
-        {
-          "column": "VAR-ETF-LEAD-001-01",
-          "date": "2024-03-29",
-          "code": "000007",
-          "kind": "ordinary",
-          "actual": null,
-          "expected": null,
-          "passed": true
-        },
-        {
-          "column": "VAR-ETF-LEAD-001-02",
-          "date": "2024-01-03",
-          "code": "688717",
-          "kind": "new_listing",
-          "actual": null,
-          "expected": null,
-          "passed": true
-        },
-        {
-          "column": "VAR-ETF-LEAD-001-02",
-          "date": "2024-01-02",
-          "code": "000046",
-          "kind": "suspension",
-          "actual": null,
-          "expected": null,
-          "passed": true
-        },
-        {
-          "column": "VAR-ETF-LEAD-001-02",
-          "date": "2024-01-02",
-          "code": "000007",
-          "kind": "missing_endpoint",
-          "actual": null,
-          "expected": null,
-          "passed": true
-        },
-        {
-          "column": "VAR-ETF-LEAD-001-02",
-          "date": "2024-02-28",
-          "code": "000001",
-          "kind": "high_turnover",
-          "actual": null,
-          "expected": null,
-          "passed": true
-        },
-        {
-          "column": "VAR-ETF-LEAD-001-02",
-          "date": "2024-03-29",
-          "code": "000001",
-          "kind": "ordinary",
-          "actual": -1.686639777191485,
-          "expected": -1.6866397771914858,
-          "passed": true
-        },
-        {
-          "column": "VAR-ETF-LEAD-001-02",
-          "date": "2024-03-29",
-          "code": "000002",
-          "kind": "ordinary",
-          "actual": -1.686639777191485,
-          "expected": -1.6866397771914858,
-          "passed": true
-        },
-        {
-          "column": "VAR-ETF-LEAD-001-02",
-          "date": "2024-03-29",
-          "code": "000004",
-          "kind": "ordinary",
-          "actual": null,
-          "expected": null,
-          "passed": true
-        },
-        {
-          "column": "VAR-ETF-LEAD-001-02",
-          "date": "2024-03-29",
-          "code": "000005",
-          "kind": "ordinary",
-          "actual": null,
-          "expected": null,
-          "passed": true
-        },
-        {
-          "column": "VAR-ETF-LEAD-001-02",
-          "date": "2024-03-29",
-          "code": "000006",
-          "kind": "ordinary",
-          "actual": -0.7437610235306591,
-          "expected": -0.7437610235306582,
-          "passed": true
-        },
-        {
-          "column": "VAR-ETF-LEAD-001-02",
-          "date": "2024-03-29",
-          "code": "000007",
-          "kind": "ordinary",
-          "actual": null,
-          "expected": null,
-          "passed": true
-        },
-        {
-          "column": "VAR-ETF-LEAD-001-03",
-          "date": "2024-01-03",
-          "code": "688717",
-          "kind": "new_listing",
-          "actual": null,
-          "expected": null,
-          "passed": true
-        },
-        {
-          "column": "VAR-ETF-LEAD-001-03",
-          "date": "2024-01-02",
-          "code": "000046",
-          "kind": "suspension",
-          "actual": null,
-          "expected": null,
-          "passed": true
-        },
-        {
-          "column": "VAR-ETF-LEAD-001-03",
-          "date": "2024-01-02",
-          "code": "000007",
-          "kind": "missing_endpoint",
-          "actual": null,
-          "expected": null,
-          "passed": true
-        },
-        {
-          "column": "VAR-ETF-LEAD-001-03",
-          "date": "2024-02-28",
-          "code": "000001",
-          "kind": "high_turnover",
-          "actual": 4.745596077584072,
-          "expected": 4.745596077584077,
-          "passed": true
-        },
-        {
-          "column": "VAR-ETF-LEAD-001-03",
-          "date": "2024-03-29",
-          "code": "000001",
-          "kind": "ordinary",
-          "actual": -9.692379034856337,
-          "expected": -9.69237903485634,
-          "passed": true
-        },
-        {
-          "column": "VAR-ETF-LEAD-001-03",
-          "date": "2024-03-29",
-          "code": "000002",
-          "kind": "ordinary",
-          "actual": -9.692379034856337,
-          "expected": -9.69237903485634,
-          "passed": true
-        },
-        {
-          "column": "VAR-ETF-LEAD-001-03",
-          "date": "2024-03-29",
-          "code": "000004",
-          "kind": "ordinary",
-          "actual": null,
-          "expected": null,
-          "passed": true
-        },
-        {
-          "column": "VAR-ETF-LEAD-001-03",
-          "date": "2024-03-29",
-          "code": "000005",
-          "kind": "ordinary",
-          "actual": null,
-          "expected": null,
-          "passed": true
-        },
-        {
-          "column": "VAR-ETF-LEAD-001-03",
-          "date": "2024-03-29",
-          "code": "000006",
-          "kind": "ordinary",
-          "actual": -13.054062199917286,
-          "expected": -13.054062199917283,
-          "passed": true
-        },
-        {
-          "column": "VAR-ETF-LEAD-001-03",
-          "date": "2024-03-29",
-          "code": "000007",
-          "kind": "ordinary",
-          "actual": null,
-          "expected": null,
-          "passed": true
-        },
-        {
-          "column": "VAR-EVENT-AGE-001-01",
-          "date": "2024-01-03",
-          "code": "688717",
-          "kind": "new_listing",
-          "actual": null,
-          "expected": null,
-          "passed": true
-        },
-        {
-          "column": "VAR-EVENT-AGE-001-01",
-          "date": "2024-01-02",
-          "code": "000046",
-          "kind": "suspension",
-          "actual": 81.0,
-          "expected": 81,
-          "passed": true
-        },
-        {
-          "column": "VAR-EVENT-AGE-001-01",
-          "date": "2024-01-02",
-          "code": "000007",
-          "kind": "missing_endpoint",
-          "actual": 82.0,
-          "expected": 82,
-          "passed": true
-        },
-        {
-          "column": "VAR-EVENT-AGE-001-01",
-          "date": "2024-02-28",
-          "code": "000001",
-          "kind": "high_turnover",
-          "actual": 82.0,
-          "expected": 82,
-          "passed": true
-        },
-        {
-          "column": "VAR-EVENT-AGE-001-01",
-          "date": "2024-03-29",
-          "code": "000001",
-          "kind": "ordinary",
-          "actual": 10.0,
-          "expected": 10,
-          "passed": true
-        },
-        {
-          "column": "VAR-EVENT-AGE-001-01",
-          "date": "2024-03-29",
-          "code": "000002",
-          "kind": "ordinary",
-          "actual": 0.0,
-          "expected": 0,
-          "passed": true
-        },
-        {
-          "column": "VAR-EVENT-AGE-001-01",
-          "date": "2024-03-29",
-          "code": "000004",
-          "kind": "ordinary",
-          "actual": 37.0,
-          "expected": 37,
-          "passed": true
-        },
-        {
-          "column": "VAR-EVENT-AGE-001-01",
-          "date": "2024-03-29",
-          "code": "000005",
-          "kind": "ordinary",
-          "actual": 39.0,
-          "expected": 39,
-          "passed": true
-        },
-        {
-          "column": "VAR-EVENT-AGE-001-01",
-          "date": "2024-03-29",
-          "code": "000006",
-          "kind": "ordinary",
-          "actual": 36.0,
-          "expected": 36,
-          "passed": true
-        },
-        {
-          "column": "VAR-EVENT-AGE-001-01",
-          "date": "2024-03-29",
-          "code": "000007",
-          "kind": "ordinary",
-          "actual": 40.0,
-          "expected": 40,
-          "passed": true
-        },
-        {
-          "column": "VAR-EVENT-CONGESTION-001-01",
-          "date": "2024-01-02",
-          "actual": 0.00019623233908948196,
-          "expected": 0.00019623233908948196,
-          "passed": true
-        },
-        {
-          "column": "VAR-EVENT-CONGESTION-001-01",
-          "date": "2024-02-19",
-          "actual": null,
-          "expected": null,
-          "passed": true
-        },
-        {
-          "column": "VAR-EVENT-CONGESTION-001-01",
-          "date": "2024-01-09",
-          "actual": 0.002354326074161271,
-          "expected": 0.002354326074161271,
-          "passed": true
-        },
-        {
-          "column": "VAR-EVENT-CONGESTION-001-01",
-          "date": "2024-01-16",
-          "actual": null,
-          "expected": null,
-          "passed": true
-        },
-        {
-          "column": "VAR-EVENT-CONGESTION-001-01",
-          "date": "2024-01-23",
-          "actual": null,
-          "expected": null,
-          "passed": true
-        },
-        {
-          "column": "VAR-EVENT-CONGESTION-001-01",
-          "date": "2024-01-30",
-          "actual": null,
-          "expected": null,
-          "passed": true
-        },
-        {
-          "column": "VAR-EVENT-CONGESTION-001-01",
-          "date": "2024-02-06",
-          "actual": null,
-          "expected": null,
-          "passed": true
-        },
-        {
-          "column": "VAR-EVENT-CONGESTION-001-01",
-          "date": "2024-02-22",
-          "actual": null,
-          "expected": null,
-          "passed": true
-        },
-        {
-          "column": "VAR-EVENT-CONGESTION-001-01",
-          "date": "2024-02-29",
-          "actual": null,
-          "expected": null,
-          "passed": true
-        },
-        {
-          "column": "VAR-EVENT-CONGESTION-001-01",
-          "date": "2024-03-07",
-          "actual": 0.0029365700861393894,
-          "expected": 0.0029365700861393894,
-          "passed": true
-        },
-        {
-          "column": "VAR-EVENT-CONGESTION-001-02",
-          "date": "2024-01-02",
-          "actual": null,
-          "expected": null,
-          "passed": true
-        },
-        {
-          "column": "VAR-EVENT-CONGESTION-001-02",
-          "date": "2024-02-19",
-          "actual": null,
-          "expected": null,
-          "passed": true
-        },
-        {
-          "column": "VAR-EVENT-CONGESTION-001-02",
-          "date": "2024-01-09",
-          "actual": null,
-          "expected": null,
-          "passed": true
-        },
-        {
-          "column": "VAR-EVENT-CONGESTION-001-02",
-          "date": "2024-01-16",
-          "actual": null,
-          "expected": null,
-          "passed": true
-        },
-        {
-          "column": "VAR-EVENT-CONGESTION-001-02",
-          "date": "2024-01-23",
-          "actual": null,
-          "expected": null,
-          "passed": true
-        },
-        {
-          "column": "VAR-EVENT-CONGESTION-001-02",
-          "date": "2024-01-30",
-          "actual": null,
-          "expected": null,
-          "passed": true
-        },
-        {
-          "column": "VAR-EVENT-CONGESTION-001-02",
-          "date": "2024-02-06",
-          "actual": null,
-          "expected": null,
-          "passed": true
-        },
-        {
-          "column": "VAR-EVENT-CONGESTION-001-02",
-          "date": "2024-02-22",
-          "actual": null,
-          "expected": null,
-          "passed": true
-        },
-        {
-          "column": "VAR-EVENT-CONGESTION-001-02",
-          "date": "2024-02-29",
-          "actual": null,
-          "expected": null,
-          "passed": true
-        },
-        {
-          "column": "VAR-EVENT-CONGESTION-001-02",
-          "date": "2024-03-07",
-          "actual": null,
-          "expected": null,
-          "passed": true
-        }
-      ],
-      "failed": [],
-      "stock_samples": [
-        {
-          "date": "2024-01-03",
-          "code": "688717",
-          "kind": "new_listing"
-        },
-        {
-          "date": "2024-01-02",
-          "code": "000046",
-          "kind": "suspension"
-        },
-        {
-          "date": "2024-01-02",
-          "code": "000007",
-          "kind": "missing_endpoint"
-        },
-        {
-          "date": "2024-02-28",
-          "code": "000001",
-          "kind": "high_turnover"
-        },
-        {
-          "date": "2024-03-29",
-          "code": "000001",
-          "kind": "ordinary"
-        },
-        {
-          "date": "2024-03-29",
-          "code": "000002",
-          "kind": "ordinary"
-        },
-        {
-          "date": "2024-03-29",
-          "code": "000004",
-          "kind": "ordinary"
-        },
-        {
-          "date": "2024-03-29",
-          "code": "000005",
-          "kind": "ordinary"
-        },
-        {
-          "date": "2024-03-29",
-          "code": "000006",
-          "kind": "ordinary"
-        },
-        {
-          "date": "2024-03-29",
-          "code": "000007",
-          "kind": "ordinary"
-        }
-      ],
-      "lead_samples": [
-        {
-          "date": "2024-01-03",
-          "code": "688717",
-          "kind": "new_listing"
-        },
-        {
-          "date": "2024-01-02",
-          "code": "000046",
-          "kind": "suspension"
-        },
-        {
-          "date": "2024-01-02",
-          "code": "000007",
-          "kind": "missing_endpoint"
-        },
-        {
-          "date": "2024-02-28",
-          "code": "000001",
-          "kind": "high_turnover"
-        },
-        {
-          "date": "2024-03-29",
-          "code": "000001",
-          "kind": "ordinary"
-        },
-        {
-          "date": "2024-03-29",
-          "code": "000002",
-          "kind": "ordinary"
-        },
-        {
-          "date": "2024-03-29",
-          "code": "000004",
-          "kind": "ordinary"
-        },
-        {
-          "date": "2024-03-29",
-          "code": "000005",
-          "kind": "ordinary"
-        },
-        {
-          "date": "2024-03-29",
-          "code": "000006",
-          "kind": "ordinary"
-        },
-        {
-          "date": "2024-03-29",
-          "code": "000007",
-          "kind": "ordinary"
-        }
-      ],
-      "basket_coverage_case": {
-        "status": "no deficient selected basket observed"
-      },
-      "contract": "scalar prefix sums, medians, sample stdev and business-key clocks; independent of panel functions"
-    },
-    "future": {
-      "checks": [
-        {
-          "column": "VAR-ETF-PRESSURE-001-01",
-          "date": "2024-01-02",
-          "all_future_rows_retained": true,
-          "passed": true
-        },
-        {
-          "column": "VAR-ETF-PRESSURE-001-02",
-          "date": "2024-01-02",
-          "all_future_rows_retained": true,
-          "passed": true
-        },
-        {
-          "column": "VAR-ETF-PRESSURE-001-03",
-          "date": "2024-01-02",
-          "all_future_rows_retained": true,
-          "passed": true
-        },
-        {
-          "column": "VAR-ETF-LEAD-001-01",
-          "date": "2024-01-02",
-          "all_future_rows_retained": true,
-          "passed": true
-        },
-        {
-          "column": "VAR-ETF-LEAD-001-02",
-          "date": "2024-01-02",
-          "all_future_rows_retained": true,
-          "passed": true
-        },
-        {
-          "column": "VAR-ETF-LEAD-001-03",
-          "date": "2024-01-02",
-          "all_future_rows_retained": true,
-          "passed": true
-        },
-        {
-          "column": "VAR-EVENT-AGE-001-01",
-          "date": "2024-01-02",
-          "all_future_rows_retained": true,
-          "passed": true
-        },
-        {
-          "column": "VAR-EVENT-CONGESTION-001-01",
-          "date": "2024-01-02",
-          "passed": true
-        },
-        {
-          "column": "VAR-EVENT-CONGESTION-001-02",
-          "date": "2024-01-02",
-          "passed": true
-        },
-        {
-          "column": "VAR-ETF-PRESSURE-001-01",
-          "date": "2024-01-03",
-          "all_future_rows_retained": true,
-          "passed": true
-        },
-        {
-          "column": "VAR-ETF-PRESSURE-001-02",
-          "date": "2024-01-03",
-          "all_future_rows_retained": true,
-          "passed": true
-        },
-        {
-          "column": "VAR-ETF-PRESSURE-001-03",
-          "date": "2024-01-03",
-          "all_future_rows_retained": true,
-          "passed": true
-        },
-        {
-          "column": "VAR-ETF-LEAD-001-01",
-          "date": "2024-01-03",
-          "all_future_rows_retained": true,
-          "passed": true
-        },
-        {
-          "column": "VAR-ETF-LEAD-001-02",
-          "date": "2024-01-03",
-          "all_future_rows_retained": true,
-          "passed": true
-        },
-        {
-          "column": "VAR-ETF-LEAD-001-03",
-          "date": "2024-01-03",
-          "all_future_rows_retained": true,
-          "passed": true
-        },
-        {
-          "column": "VAR-EVENT-AGE-001-01",
-          "date": "2024-01-03",
-          "all_future_rows_retained": true,
-          "passed": true
-        },
-        {
-          "column": "VAR-EVENT-CONGESTION-001-01",
-          "date": "2024-01-03",
-          "passed": true
-        },
-        {
-          "column": "VAR-EVENT-CONGESTION-001-02",
-          "date": "2024-01-03",
-          "passed": true
-        },
-        {
-          "column": "VAR-ETF-PRESSURE-001-01",
-          "date": "2024-02-28",
-          "all_future_rows_retained": true,
-          "passed": true
-        },
-        {
-          "column": "VAR-ETF-PRESSURE-001-02",
-          "date": "2024-02-28",
-          "all_future_rows_retained": true,
-          "passed": true
-        },
-        {
-          "column": "VAR-ETF-PRESSURE-001-03",
-          "date": "2024-02-28",
-          "all_future_rows_retained": true,
-          "passed": true
-        },
-        {
-          "column": "VAR-ETF-LEAD-001-01",
-          "date": "2024-02-28",
-          "all_future_rows_retained": true,
-          "passed": true
-        },
-        {
-          "column": "VAR-ETF-LEAD-001-02",
-          "date": "2024-02-28",
-          "all_future_rows_retained": true,
-          "passed": true
-        },
-        {
-          "column": "VAR-ETF-LEAD-001-03",
-          "date": "2024-02-28",
-          "all_future_rows_retained": true,
-          "passed": true
-        },
-        {
-          "column": "VAR-EVENT-AGE-001-01",
-          "date": "2024-02-28",
-          "all_future_rows_retained": true,
-          "passed": true
-        },
-        {
-          "column": "VAR-EVENT-CONGESTION-001-01",
-          "date": "2024-02-28",
-          "passed": true
-        },
-        {
-          "column": "VAR-EVENT-CONGESTION-001-02",
-          "date": "2024-02-28",
-          "passed": true
-        },
-        {
-          "column": "VAR-ETF-PRESSURE-001-01",
-          "date": "2024-03-29",
-          "all_future_rows_retained": true,
-          "passed": true
-        },
-        {
-          "column": "VAR-ETF-PRESSURE-001-02",
-          "date": "2024-03-29",
-          "all_future_rows_retained": true,
-          "passed": true
-        },
-        {
-          "column": "VAR-ETF-PRESSURE-001-03",
-          "date": "2024-03-29",
-          "all_future_rows_retained": true,
-          "passed": true
-        },
-        {
-          "column": "VAR-ETF-LEAD-001-01",
-          "date": "2024-03-29",
-          "all_future_rows_retained": true,
-          "passed": true
-        },
-        {
-          "column": "VAR-ETF-LEAD-001-02",
-          "date": "2024-03-29",
-          "all_future_rows_retained": true,
-          "passed": true
-        },
-        {
-          "column": "VAR-ETF-LEAD-001-03",
-          "date": "2024-03-29",
-          "all_future_rows_retained": true,
-          "passed": true
-        },
-        {
-          "column": "VAR-EVENT-AGE-001-01",
-          "date": "2024-03-29",
-          "all_future_rows_retained": true,
-          "passed": true
-        },
-        {
-          "column": "VAR-EVENT-CONGESTION-001-01",
-          "date": "2024-03-29",
-          "passed": true
-        },
-        {
-          "column": "VAR-EVENT-CONGESTION-001-02",
-          "date": "2024-03-29",
-          "passed": true
-        }
-      ],
-      "failed": [],
-      "workers": 7,
-      "jobs": [
-        {
-          "date": "2024-01-02",
-          "family": "pressure",
-          "wall_seconds": 7.748560383915901,
-          "cpu_seconds": 7.723934915
-        },
-        {
-          "date": "2024-01-02",
-          "family": "lead",
-          "wall_seconds": 11.472112815827131,
-          "cpu_seconds": 11.354892547
-        },
-        {
-          "date": "2024-01-02",
-          "family": "events",
-          "wall_seconds": 94.4882279112935,
-          "cpu_seconds": 94.22382393000001
-        },
-        {
-          "date": "2024-01-03",
-          "family": "pressure",
-          "wall_seconds": 7.9579230938106775,
-          "cpu_seconds": 7.860125297
-        },
-        {
-          "date": "2024-01-03",
-          "family": "lead",
-          "wall_seconds": 11.766608281061053,
-          "cpu_seconds": 11.686684471000001
-        },
-        {
-          "date": "2024-01-03",
-          "family": "events",
-          "wall_seconds": 93.45541532896459,
-          "cpu_seconds": 93.227408924
-        },
-        {
-          "date": "2024-02-28",
-          "family": "pressure",
-          "wall_seconds": 11.3974255528301,
-          "cpu_seconds": 11.218240758
-        },
-        {
-          "date": "2024-02-28",
-          "family": "lead",
-          "wall_seconds": 5.455703428015113,
-          "cpu_seconds": 5.367868291999999
-        },
-        {
-          "date": "2024-02-28",
-          "family": "events",
-          "wall_seconds": 89.13129317760468,
-          "cpu_seconds": 88.982924345
-        },
-        {
-          "date": "2024-03-29",
-          "family": "pressure",
-          "wall_seconds": 3.9673775173723698,
-          "cpu_seconds": 3.9658793259999996
-        },
-        {
-          "date": "2024-03-29",
-          "family": "lead",
-          "wall_seconds": 5.9718433283269405,
-          "cpu_seconds": 5.914439910000002
-        },
-        {
-          "date": "2024-03-29",
-          "family": "events",
-          "wall_seconds": 90.3720986917615,
-          "cpu_seconds": 90.218720923
-        }
-      ],
-      "announcement_cutoff": "create_tm >= T 09:35 mutated and retained"
-    }
-  },
-  "full_run": {
-    "started": true,
-    "attempt": "r05",
+    "families": [
+      "lead",
+      "events"
+    ],
+    "projection_seconds": null,
+    "full_run_admitted": false,
     "launch": {
-      "stage": "run",
-      "started_at": "2026-11-04T13:37:03.100247+00:00",
+      "stage": "gate",
+      "started_at": "2026-11-04T14:54:36.442085+00:00",
       "account": "wangly",
       "revision": "3cb703d32aab9b38b6d862e3504b05091dbf8428",
       "argv": [
@@ -3735,7 +2223,7 @@
         "--server-clock-lead-seconds",
         "90",
         "--name",
-        "fc-round14-batch3b-complete-run-r05",
+        "fc-round14-batch3b-complete-gate-r06",
         "--cpu-quota",
         "1600%",
         "--memory-max",
@@ -3747,9 +2235,9 @@
         "--lock-name",
         "fc-round14-batch3b-f",
         "--manifest-out",
-        "/home/wangly/.local/state/sirui/fc-round14-batch3b-20261104-01a1a09c/complete-run-guard-r05.json",
+        "/home/wangly/.local/state/sirui/fc-round14-batch3b-20261104-01a1a09c/complete-gate-guard-r06.json",
         "--log",
-        "/home/wangly/.local/state/sirui/fc-round14-batch3b-20261104-01a1a09c/complete-run-r05.log",
+        "/home/wangly/.local/state/sirui/fc-round14-batch3b-20261104-01a1a09c/complete-gate-r06.log",
         "--watchdog-path",
         "/home/wangly/hdd-store/outputs/sirui/factor-candidates/batch3b/fc-batch3b-20261104-r01/work/primitives",
         "--watchdog-path",
@@ -3761,7 +2249,7 @@
         "/tmp/wangly-sirui-server-environment/ca84a8498b019bf0/venv/bin/python",
         "-B",
         "scripts/run_factor_candidates_batch3b_compute.py",
-        "run",
+        "gate",
         "--revision",
         "3cb703d32aab9b38b6d862e3504b05091dbf8428",
         "--root",
@@ -3777,7 +2265,10 @@
         "--model-release-notice-at",
         "2026-11-04T19:15:50.8625745+08:00",
         "--attempt",
-        "r05"
+        "r06",
+        "--families",
+        "lead",
+        "events"
       ],
       "environment": {
         "SIRUI_REPO_ROOT": "/tmp/wangly-fc-round14-f-01a1a09c",
@@ -3791,48 +2282,55 @@
         "NUMEXPR_NUM_THREADS": "1"
       },
       "fresh_clock": {
-        "local_start_epoch": 1793799422.314531,
-        "local_end_epoch": 1793799423.1002028,
-        "server_epoch": 1793799500.5099046,
-        "lead_lower_seconds": 77.40970182418823,
-        "lead_upper_seconds": 78.19537353515625,
+        "local_start_epoch": 1793804075.7126436,
+        "local_end_epoch": 1793804076.442037,
+        "server_epoch": 1793804153.8413117,
+        "lead_lower_seconds": 77.39927458763123,
+        "lead_upper_seconds": 78.12866806983948,
         "protected_upper_bound_seconds": 90
       }
-    },
+    }
+  },
+  "full_run": {
+    "started": false,
+    "current_attempt": "r06",
+    "status": "pending_subset_gate",
     "actual_seconds": null,
-    "accepted_columns": 0,
-    "status": "running"
+    "accepted_columns": 0
   },
   "columns": [
     {
       "variant_id": "VAR-ETF-PRESSURE-001-01",
-      "status": "not_computed",
+      "status": "blocked_empty_daily_source",
       "family_status": "reviewed",
       "prefix_checks_done": 0,
       "prefix_checks_required": 10,
       "missing_by_year_market": null,
       "future_checks": null,
-      "measured_max_abs_corr": null
+      "measured_max_abs_corr": null,
+      "reason": "2026-06-30/510050 returned zero rows; no full values accepted"
     },
     {
       "variant_id": "VAR-ETF-PRESSURE-001-02",
-      "status": "not_computed",
+      "status": "blocked_empty_daily_source",
       "family_status": "reviewed",
       "prefix_checks_done": 0,
       "prefix_checks_required": 10,
       "missing_by_year_market": null,
       "future_checks": null,
-      "measured_max_abs_corr": null
+      "measured_max_abs_corr": null,
+      "reason": "2026-06-30/510050 returned zero rows; no full values accepted"
     },
     {
       "variant_id": "VAR-ETF-PRESSURE-001-03",
-      "status": "not_computed",
+      "status": "blocked_empty_daily_source",
       "family_status": "reviewed",
       "prefix_checks_done": 0,
       "prefix_checks_required": 10,
       "missing_by_year_market": null,
       "future_checks": null,
-      "measured_max_abs_corr": null
+      "measured_max_abs_corr": null,
+      "reason": "2026-06-30/510050 returned zero rows; no full values accepted"
     },
     {
       "variant_id": "VAR-ETF-LEAD-001-01",
@@ -4147,8 +2645,9 @@
     "filesystem": "tmpfs; fresh mount verified; local quota and 128GiB account memory checked separately"
   },
   "remaining": [
-    "complete full-period run and independent acceptance",
-    "catalog status and lifecycle closeout"
+    "six-column complete end-to-end gate",
+    "run LEAD and event families if projected at most six hours",
+    "per-column acceptance and lifecycle closeout"
   ],
   "commits": [
     {
@@ -4384,6 +2883,16 @@
     {
       "sha": "87830d3336ab1b8dd46be9eea738d230bcad8370",
       "subject": "记录3b速度门实测与公告未知分类处理",
+      "remote_main_contains": true
+    },
+    {
+      "sha": "74d928188c9e457f6e337aa04b44c929c6326ea0",
+      "subject": "记录3b完整速度门通过及全期启动准入",
+      "remote_main_contains": true
+    },
+    {
+      "sha": "50c94eb57278789b1cf1b44c2a9e5c8fcba2d87c",
+      "subject": "验证压力源受阻时其余六列可独立验收",
       "remote_main_contains": true
     }
   ],
@@ -6364,5 +4873,412 @@
     "hard_bytes": 107374182400,
     "passed": true,
     "basis": "conservative whole pilot physical peak scaled by simultaneous process count; full raw inputs already loaded in pilot, extra panel arrays budgeted by formal row growth; object string references remain shared, not duplicated as payload"
+  },
+  "full_run_attempts": [
+    {
+      "attempt": "r05",
+      "status": "stopped_unexpected_empty_pressure_source",
+      "guard": {
+        "path": "/home/wangly/.local/state/sirui/fc-round14-batch3b-20261104-01a1a09c/algobench/reports/guard/fc-round14-batch3b-complete-run-r05_20261104T133821Z_2c8ccedea1a94e978520db1dc9519233.json",
+        "bytes": 8083,
+        "sha256": "6b7be365f6de303dfdcc05140c525a05b6953ecca22419c6d73a4c448e980bbe",
+        "body": {
+          "argv": [
+            "/tmp/wangly-sirui-server-environment/ca84a8498b019bf0/venv/bin/python",
+            "-B",
+            "scripts/run_factor_candidates_batch3b_compute.py",
+            "run",
+            "--revision",
+            "3cb703d32aab9b38b6d862e3504b05091dbf8428",
+            "--root",
+            "/home/wangly/hdd-store/outputs/sirui/factor-candidates/batch3b/fc-batch3b-20261104-r01",
+            "--input-root",
+            "/home/wangly/hdd-store/scratch/sirui/factor-candidates/round14-batch3b/fc-batch3b-inputs-20261104-r01",
+            "--capacity",
+            "/home/wangly/.local/state/sirui/fc-round14-batch3b-20261104-01a1a09c/capacity-result-r05.json",
+            "--prefix-result",
+            "/home/wangly/.local/state/sirui/fc-round14-batch3b-20261104-01a1a09c/f3-prefix-result.json",
+            "--hot",
+            "/tmp/wangly-fc-round14-f-hot-01a1a09c",
+            "--model-release-notice-at",
+            "2026-11-04T19:15:50.8625745+08:00",
+            "--attempt",
+            "r05"
+          ],
+          "business_command_timing": {
+            "active_wall_seconds": 4327.425456551835,
+            "boundary": "before child process creation through command exit; active clock excludes confirmed trading freezes",
+            "command": [
+              "/tmp/wangly-sirui-server-environment/ca84a8498b019bf0/venv/bin/python",
+              "-B",
+              "scripts/run_factor_candidates_batch3b_compute.py",
+              "run",
+              "--revision",
+              "3cb703d32aab9b38b6d862e3504b05091dbf8428",
+              "--root",
+              "/home/wangly/hdd-store/outputs/sirui/factor-candidates/batch3b/fc-batch3b-20261104-r01",
+              "--input-root",
+              "/home/wangly/hdd-store/scratch/sirui/factor-candidates/round14-batch3b/fc-batch3b-inputs-20261104-r01",
+              "--capacity",
+              "/home/wangly/.local/state/sirui/fc-round14-batch3b-20261104-01a1a09c/capacity-result-r05.json",
+              "--prefix-result",
+              "/home/wangly/.local/state/sirui/fc-round14-batch3b-20261104-01a1a09c/f3-prefix-result.json",
+              "--hot",
+              "/tmp/wangly-fc-round14-f-hot-01a1a09c",
+              "--model-release-notice-at",
+              "2026-11-04T19:15:50.8625745+08:00",
+              "--attempt",
+              "r05"
+            ],
+            "end_epoch": 1793803828.740222,
+            "exit_code": 1,
+            "raw_wall_seconds": 4327.425412749872,
+            "schema_version": "guard-business-command-timing-v1",
+            "start_epoch": 1793799501.3148074
+          },
+          "cleanup_elapsed_seconds": 0.0,
+          "cpu_quota": "1600%",
+          "end_ts": "2026-11-04T14:50:29.287813Z",
+          "exit_code": 1,
+          "git_revision": "3cb703d32aab9b38b6d862e3504b05091dbf8428",
+          "guard_error": null,
+          "hostname": "dataserver-2",
+          "killed_by_guard": false,
+          "lock_name": "fc-round14-batch3b-f",
+          "memory_high": "96G",
+          "memory_max": "100G",
+          "memory_swap_max": "0",
+          "mode": "systemd",
+          "name": "fc-round14-batch3b-complete-run-r05",
+          "parent_slice": {
+            "events_delta": {
+              "high": 0,
+              "low": 0,
+              "max": 0,
+              "oom": 0,
+              "oom_group_kill": 0,
+              "oom_kill": 0,
+              "sock_throttled": 0
+            },
+            "events_end": {
+              "high": 0,
+              "low": 0,
+              "max": 0,
+              "oom": 0,
+              "oom_group_kill": 0,
+              "oom_kill": 0,
+              "sock_throttled": 0
+            },
+            "events_source": "memory.events.local",
+            "events_start": {
+              "high": 0,
+              "low": 0,
+              "max": 0,
+              "oom": 0,
+              "oom_group_kill": 0,
+              "oom_kill": 0,
+              "sock_throttled": 0
+            },
+            "high": 128849018880,
+            "max": 137438953472,
+            "path": "/sys/fs/cgroup/user.slice/user-1007.slice",
+            "peak_bytes": 20131741696
+          },
+          "peak_source": "memory.peak",
+          "psi_memory": {
+            "end": "some avg10=0.00 avg60=0.00 avg300=0.00 total=56649488953\nfull avg10=0.00 avg60=0.00 avg300=0.00 total=56299292081",
+            "start": "some avg10=0.03 avg60=0.50 avg300=0.90 total=56632877555\nfull avg10=0.03 avg60=0.50 avg300=0.90 total=56282693447"
+          },
+          "resource_evidence": {
+            "average_effective_cores": {
+              "source": "cgroup_v2",
+              "status": "observed"
+            },
+            "cpu_system_seconds": {
+              "source": "cgroup_v2",
+              "status": "observed"
+            },
+            "cpu_throttled_seconds": {
+              "source": "cgroup_v2",
+              "status": "observed"
+            },
+            "cpu_usage_seconds": {
+              "source": "cgroup_v2",
+              "status": "observed"
+            },
+            "cpu_user_seconds": {
+              "source": "cgroup_v2",
+              "status": "observed"
+            },
+            "io_read_bytes": {
+              "source": "procfs_cgroup_processes",
+              "status": "observed"
+            },
+            "io_read_operations": {
+              "source": "procfs_cgroup_processes",
+              "status": "observed"
+            },
+            "io_write_bytes": {
+              "source": "procfs_cgroup_processes",
+              "status": "observed"
+            },
+            "io_write_operations": {
+              "source": "procfs_cgroup_processes",
+              "status": "observed"
+            },
+            "memory_current_end_bytes": {
+              "source": "cgroup_v2",
+              "status": "observed"
+            },
+            "memory_peak_bytes": {
+              "source": "cgroup_v2",
+              "status": "observed"
+            },
+            "swap_peak_bytes": {
+              "source": "cgroup_v2",
+              "status": "observed"
+            },
+            "wall_seconds": {
+              "source": "guard_monotonic_clock",
+              "status": "observed"
+            }
+          },
+          "resource_usage": {
+            "average_effective_cores": 0.052766464954733965,
+            "cpu_system_seconds": 68.70662,
+            "cpu_throttled_seconds": 0.0,
+            "cpu_usage_seconds": 228.365875,
+            "cpu_user_seconds": 159.659254,
+            "io_read_bytes": 3112960,
+            "io_read_operations": 3011830,
+            "io_write_bytes": 161321902,
+            "io_write_operations": 996669,
+            "memory_current_end_bytes": 23179264,
+            "memory_peak_bytes": 6172860416,
+            "swap_peak_bytes": 0,
+            "wall_seconds": 4327.86003754288
+          },
+          "scope": {
+            "events_delta": {
+              "high": 0,
+              "low": 0,
+              "max": 0,
+              "oom": 0,
+              "oom_group_kill": 0,
+              "oom_kill": 0,
+              "sock_throttled": 0
+            },
+            "events_end": {
+              "high": 0,
+              "low": 0,
+              "max": 0,
+              "oom": 0,
+              "oom_group_kill": 0,
+              "oom_kill": 0,
+              "sock_throttled": 0
+            },
+            "events_source": "memory.events",
+            "events_start": {
+              "high": 0,
+              "low": 0,
+              "max": 0,
+              "oom": 0,
+              "oom_group_kill": 0,
+              "oom_kill": 0,
+              "sock_throttled": 0
+            }
+          },
+          "scope_cleanup_by_guard": false,
+          "scope_empty_after_cleanup": null,
+          "scope_kill_escalated": false,
+          "scope_memory_peak_bytes": 6172860416,
+          "scope_unit": "guard-fc-round14-batch3b-complete-run-r05-830077cb.scope",
+          "sentinel_exit_code": 1,
+          "start_ts": "2026-11-04T13:38:21.175329Z",
+          "termination_reason": "command_nonzero_exit",
+          "trading_window": {
+            "active_wall_seconds": 4327.86003754288,
+            "backup": {
+              "attempts": [],
+              "check_failures": 0,
+              "checkpoints": {
+                "missing_requested": "2026-11-04T08:57:00+08:00",
+                "missing_started": "2026-11-04T08:52:00+08:00",
+                "thaw": "2026-11-04T09:37:30+08:00"
+              },
+              "errors": [],
+              "last_check_error": null,
+              "retry_seconds": 30
+            },
+            "freeze_intervals": [],
+            "frozen_seconds": 0,
+            "helper_event_log": "/home/wangly/.local/state/sirui/fc-round14-batch3b-20261104-01a1a09c/guard-runtime/trading-events/guard-fc-round14-batch3b-complete-run-r05-830077cb.scope.jsonl",
+            "helper_events": [],
+            "helper_python": "/usr/bin/python3.14",
+            "policy": "freeze",
+            "start_wait_seconds": 0.00016800000000000002,
+            "test_override": null,
+            "test_pause_grace_seconds": null,
+            "test_skipped_timers": []
+          },
+          "watchdog": {
+            "check_interval_seconds": 60.0,
+            "cpu_progress": {
+              "enabled": true,
+              "last_observed_delta_usec": 1432897,
+              "marks": 66,
+              "min_delta_usec": 1000000,
+              "usage_baseline_usec": 224991790
+            },
+            "enabled": true,
+            "idle_seconds": 1.2955669853836298,
+            "last_progress_source": "guard_log",
+            "last_progress_ts": "2026-11-04T14:50:27.973659Z",
+            "paths": [
+              "/home/wangly/hdd-store/outputs/sirui/factor-candidates/batch3b/fc-batch3b-20261104-r01/work/primitives",
+              "/home/wangly/hdd-store/outputs/sirui/factor-candidates/batch3b/fc-batch3b-20261104-r01/work/progress",
+              "/home/wangly/hdd-store/outputs/sirui/factor-candidates/batch3b/fc-batch3b-20261104-r01/work/oracles"
+            ],
+            "termination_reason": null,
+            "timeout_seconds": 7200.0,
+            "trigger_ts": null,
+            "triggered": false
+          }
+        }
+      },
+      "journal": {
+        "path": "/home/wangly/hdd-store/outputs/sirui/factor-candidates/batch3b/fc-batch3b-20261104-r01/work/progress/ETF-query-2026-06-30.json",
+        "bytes": 979,
+        "sha256": "38ff6739a7ec54f2c048815906ca09e21bbb4ea9b3b3230f928f2b69ba78bec1",
+        "body": {
+          "date": "2026-06-30",
+          "attempts": [
+            {
+              "etf": "510050",
+              "revision": "3cb703d32aab9b38b6d862e3504b05091dbf8428",
+              "started_at": "2026-11-04T22:49:56.128101+08:00",
+              "status": "returned",
+              "completed_at": "2026-11-04T22:49:56.614289+08:00",
+              "telemetry": {
+                "rows": 0,
+                "read_rows": 0,
+                "retained_rows": 0,
+                "discarded_rows": 0,
+                "bytes_read": 0,
+                "first_row_seconds": 0.0,
+                "elapsed_seconds": 0.01969115436077118,
+                "peak_rss_bytes": 5527195648,
+                "query_count": 1,
+                "drain_seconds": 0.019480958580970764,
+                "sql_lock_wait_seconds": 0.0001079849898815155,
+                "trading_window_wait_seconds": 2.3972243070602417e-05,
+                "sql_first_byte_seconds": 0,
+                "transfer_after_first_byte_seconds": 0,
+                "parse_seconds": 0.0,
+                "grouping_seconds": 0.0,
+                "max_completed_query_rows": 0,
+                "max_completed_query_bytes": 0
+              }
+            }
+          ]
+        }
+      },
+      "local_execution": {
+        "stage": "run",
+        "started_at": "2026-11-04T13:37:03.100247+00:00",
+        "account": "wangly",
+        "revision": "3cb703d32aab9b38b6d862e3504b05091dbf8428",
+        "argv": [
+          "/tmp/wangly-sirui-server-environment/ca84a8498b019bf0/venv/bin/python",
+          "-B",
+          "scripts/run_factor_candidates_batch3b_guard.py",
+          "--server-clock-lead-seconds",
+          "90",
+          "--name",
+          "fc-round14-batch3b-complete-run-r05",
+          "--cpu-quota",
+          "1600%",
+          "--memory-max",
+          "100G",
+          "--memory-high",
+          "96G",
+          "--memory-swap-max",
+          "0",
+          "--lock-name",
+          "fc-round14-batch3b-f",
+          "--manifest-out",
+          "/home/wangly/.local/state/sirui/fc-round14-batch3b-20261104-01a1a09c/complete-run-guard-r05.json",
+          "--log",
+          "/home/wangly/.local/state/sirui/fc-round14-batch3b-20261104-01a1a09c/complete-run-r05.log",
+          "--watchdog-path",
+          "/home/wangly/hdd-store/outputs/sirui/factor-candidates/batch3b/fc-batch3b-20261104-r01/work/primitives",
+          "--watchdog-path",
+          "/home/wangly/hdd-store/outputs/sirui/factor-candidates/batch3b/fc-batch3b-20261104-r01/work/progress",
+          "--watchdog-path",
+          "/home/wangly/hdd-store/outputs/sirui/factor-candidates/batch3b/fc-batch3b-20261104-r01/work/oracles",
+          "--watchdog-cpu-progress",
+          "--",
+          "/tmp/wangly-sirui-server-environment/ca84a8498b019bf0/venv/bin/python",
+          "-B",
+          "scripts/run_factor_candidates_batch3b_compute.py",
+          "run",
+          "--revision",
+          "3cb703d32aab9b38b6d862e3504b05091dbf8428",
+          "--root",
+          "/home/wangly/hdd-store/outputs/sirui/factor-candidates/batch3b/fc-batch3b-20261104-r01",
+          "--input-root",
+          "/home/wangly/hdd-store/scratch/sirui/factor-candidates/round14-batch3b/fc-batch3b-inputs-20261104-r01",
+          "--capacity",
+          "/home/wangly/.local/state/sirui/fc-round14-batch3b-20261104-01a1a09c/capacity-result-r05.json",
+          "--prefix-result",
+          "/home/wangly/.local/state/sirui/fc-round14-batch3b-20261104-01a1a09c/f3-prefix-result.json",
+          "--hot",
+          "/tmp/wangly-fc-round14-f-hot-01a1a09c",
+          "--model-release-notice-at",
+          "2026-11-04T19:15:50.8625745+08:00",
+          "--attempt",
+          "r05"
+        ],
+        "environment": {
+          "SIRUI_REPO_ROOT": "/tmp/wangly-fc-round14-f-01a1a09c",
+          "SIRUI_OUTPUT_ROOT": "/home/wangly/.local/state/sirui/fc-round14-batch3b-20261104-01a1a09c",
+          "SIRUI_SCRATCH_ROOT": "/home/wangly/.local/state/sirui/fc-round14-batch3b-20261104-01a1a09c/scratch",
+          "SIRUI_GUARD_RUNTIME_ROOT": "/home/wangly/.local/state/sirui/fc-round14-batch3b-20261104-01a1a09c/guard-runtime",
+          "PYTHONDONTWRITEBYTECODE": "1",
+          "OPENBLAS_NUM_THREADS": "1",
+          "OMP_NUM_THREADS": "1",
+          "MKL_NUM_THREADS": "1",
+          "NUMEXPR_NUM_THREADS": "1"
+        },
+        "fresh_clock": {
+          "local_start_epoch": 1793799422.314531,
+          "local_end_epoch": 1793799423.1002028,
+          "server_epoch": 1793799500.5099046,
+          "lead_lower_seconds": 77.40970182418823,
+          "lead_upper_seconds": 78.19537353515625,
+          "protected_upper_bound_seconds": 90
+        },
+        "completed_at": "2026-11-04T14:49:11.857557+00:00",
+        "ssh_exit_code": 1,
+        "wall_seconds": 4328.756106800021,
+        "guard": "/home/wangly/.local/state/sirui/fc-round14-batch3b-20261104-01a1a09c/complete-run-guard-r05.json"
+      },
+      "new_ETF_days_in_progress_log": 539,
+      "signed_inventory_pending": true
+    }
+  ],
+  "pressure_stop": {
+    "date": "2026-06-30",
+    "etf": "510050",
+    "returned_rows": 0,
+    "query_count": 1,
+    "repeat_queries": 0,
+    "affected_columns": [
+      "VAR-ETF-PRESSURE-001-01",
+      "VAR-ETF-PRESSURE-001-02",
+      "VAR-ETF-PRESSURE-001-03"
+    ],
+    "guard_sha256": "6b7be365f6de303dfdcc05140c525a05b6953ecca22419c6d73a4c448e980bbe",
+    "journal_sha256": "38ff6739a7ec54f2c048815906ca09e21bbb4ea9b3b3230f928f2b69ba78bec1"
   }
 }
