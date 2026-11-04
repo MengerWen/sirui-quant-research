@@ -1,0 +1,377 @@
+{
+  "utc": "2026-11-04T11:10:05.778086+00:00",
+  "target": "/tmp/wangly-szse344-lr-v4-20261104-01a1a0ce",
+  "uid": 1007,
+  "files": [
+    {
+      "path": "/tmp/wangly-szse344-lr-v4-20261104-01a1a0ce",
+      "mode": 16893,
+      "dev": 36,
+      "inode": 85312540,
+      "bytes": 80,
+      "mtime_ns": 1793786183718660907,
+      "directory": true
+    },
+    {
+      "path": "/tmp/wangly-szse344-lr-v4-20261104-01a1a0ce/bins",
+      "mode": 16893,
+      "dev": 36,
+      "inode": 85315164,
+      "bytes": 680,
+      "mtime_ns": 1793789808742566895,
+      "directory": true
+    },
+    {
+      "path": "/tmp/wangly-szse344-lr-v4-20261104-01a1a0ce/reads",
+      "mode": 16893,
+      "dev": 36,
+      "inode": 85312541,
+      "bytes": 40,
+      "mtime_ns": 1793789655593307779,
+      "directory": true
+    },
+    {
+      "path": "/tmp/wangly-szse344-lr-v4-20261104-01a1a0ce/bins/cfdbe33460bd9233adef3c1aa844ae2a88c0247da7a67668131e08f623a6e303.json",
+      "mode": 33204,
+      "dev": 36,
+      "inode": 85322375,
+      "bytes": 330,
+      "mtime_ns": 1793789808742566895,
+      "directory": false
+    },
+    {
+      "path": "/tmp/wangly-szse344-lr-v4-20261104-01a1a0ce/bins/cfdbe33460bd9233adef3c1aa844ae2a88c0247da7a67668131e08f623a6e303.bin",
+      "mode": 33204,
+      "dev": 36,
+      "inode": 85322374,
+      "bytes": 402624640,
+      "mtime_ns": 1793789808282938277,
+      "directory": false
+    },
+    {
+      "path": "/tmp/wangly-szse344-lr-v4-20261104-01a1a0ce/bins/f0d9cf92773d703f015a86e4d5f9a7a53ff7f185f623a896396d784a90493dee.json",
+      "mode": 33204,
+      "dev": 36,
+      "inode": 85322373,
+      "bytes": 329,
+      "mtime_ns": 1793789774458806105,
+      "directory": false
+    },
+    {
+      "path": "/tmp/wangly-szse344-lr-v4-20261104-01a1a0ce/bins/f0d9cf92773d703f015a86e4d5f9a7a53ff7f185f623a896396d784a90493dee.bin",
+      "mode": 33204,
+      "dev": 36,
+      "inode": 85322372,
+      "bytes": 337320912,
+      "mtime_ns": 1793789774068674649,
+      "directory": false
+    },
+    {
+      "path": "/tmp/wangly-szse344-lr-v4-20261104-01a1a0ce/bins/d827790a670f9ccc012065716c98e0ab6dad67e6dfd9787f43cb6d3196249d13.json",
+      "mode": 33204,
+      "dev": 36,
+      "inode": 85322371,
+      "bytes": 329,
+      "mtime_ns": 1793789741170299923,
+      "directory": false
+    },
+    {
+      "path": "/tmp/wangly-szse344-lr-v4-20261104-01a1a0ce/bins/d827790a670f9ccc012065716c98e0ab6dad67e6dfd9787f43cb6d3196249d13.bin",
+      "mode": 33204,
+      "dev": 36,
+      "inode": 85322370,
+      "bytes": 276470272,
+      "mtime_ns": 1793789740856448028,
+      "directory": false
+    },
+    {
+      "path": "/tmp/wangly-szse344-lr-v4-20261104-01a1a0ce/bins/4f8052a0e36dd40844a5c1a20cdea7da0633b6addcf5238cdd2462c6e7d2dfa7.json",
+      "mode": 33204,
+      "dev": 36,
+      "inode": 85322369,
+      "bytes": 329,
+      "mtime_ns": 1793789710493510716,
+      "directory": false
+    },
+    {
+      "path": "/tmp/wangly-szse344-lr-v4-20261104-01a1a0ce/bins/4f8052a0e36dd40844a5c1a20cdea7da0633b6addcf5238cdd2462c6e7d2dfa7.bin",
+      "mode": 33204,
+      "dev": 36,
+      "inode": 85322368,
+      "bytes": 218815504,
+      "mtime_ns": 1793789710240318231,
+      "directory": false
+    },
+    {
+      "path": "/tmp/wangly-szse344-lr-v4-20261104-01a1a0ce/bins/30ec19f52af446b05b4e544972f9133573bcfc97e9f763e3fd4fb490801bdc70.json",
+      "mode": 33204,
+      "dev": 36,
+      "inode": 85322367,
+      "bytes": 329,
+      "mtime_ns": 1793789679521861995,
+      "directory": false
+    },
+    {
+      "path": "/tmp/wangly-szse344-lr-v4-20261104-01a1a0ce/bins/30ec19f52af446b05b4e544972f9133573bcfc97e9f763e3fd4fb490801bdc70.bin",
+      "mode": 33204,
+      "dev": 36,
+      "inode": 85322366,
+      "bytes": 161525008,
+      "mtime_ns": 1793789679327180943,
+      "directory": false
+    },
+    {
+      "path": "/tmp/wangly-szse344-lr-v4-20261104-01a1a0ce/bins/7f2c456343d35d21889f0f4a4a93814beb2efbb84a594c3f6e40f17121822a7d.json",
+      "mode": 33204,
+      "dev": 36,
+      "inode": 85317323,
+      "bytes": 330,
+      "mtime_ns": 1793786925406572533,
+      "directory": false
+    },
+    {
+      "path": "/tmp/wangly-szse344-lr-v4-20261104-01a1a0ce/bins/7f2c456343d35d21889f0f4a4a93814beb2efbb84a594c3f6e40f17121822a7d.bin",
+      "mode": 33204,
+      "dev": 36,
+      "inode": 85317320,
+      "bytes": 400809144,
+      "mtime_ns": 1793786924908541519,
+      "directory": false
+    },
+    {
+      "path": "/tmp/wangly-szse344-lr-v4-20261104-01a1a0ce/bins/df18cd5e6b635b1b200ca0f1c3d42e6656a35ddf95198405a03b4922bbad1ca8.json",
+      "mode": 33204,
+      "dev": 36,
+      "inode": 85317158,
+      "bytes": 329,
+      "mtime_ns": 1793786871632436156,
+      "directory": false
+    },
+    {
+      "path": "/tmp/wangly-szse344-lr-v4-20261104-01a1a0ce/bins/df18cd5e6b635b1b200ca0f1c3d42e6656a35ddf95198405a03b4922bbad1ca8.bin",
+      "mode": 33204,
+      "dev": 36,
+      "inode": 85317154,
+      "bytes": 335738032,
+      "mtime_ns": 1793786871189562316,
+      "directory": false
+    },
+    {
+      "path": "/tmp/wangly-szse344-lr-v4-20261104-01a1a0ce/bins/5fe845ce175b89e6de7ab73c5983185ed990fc057d66749e77a013d3743f6b07.json",
+      "mode": 33204,
+      "dev": 36,
+      "inode": 85317033,
+      "bytes": 329,
+      "mtime_ns": 1793786829386745128,
+      "directory": false
+    },
+    {
+      "path": "/tmp/wangly-szse344-lr-v4-20261104-01a1a0ce/bins/5fe845ce175b89e6de7ab73c5983185ed990fc057d66749e77a013d3743f6b07.bin",
+      "mode": 33204,
+      "dev": 36,
+      "inode": 85317032,
+      "bytes": 275163248,
+      "mtime_ns": 1793786829016008489,
+      "directory": false
+    },
+    {
+      "path": "/tmp/wangly-szse344-lr-v4-20261104-01a1a0ce/bins/64ecea39b869fc43fdb0e7a6168bd6a05371281df44c78b500911b8a027d6398.json",
+      "mode": 33204,
+      "dev": 36,
+      "inode": 85316909,
+      "bytes": 329,
+      "mtime_ns": 1793786789558817649,
+      "directory": false
+    },
+    {
+      "path": "/tmp/wangly-szse344-lr-v4-20261104-01a1a0ce/bins/64ecea39b869fc43fdb0e7a6168bd6a05371281df44c78b500911b8a027d6398.bin",
+      "mode": 33204,
+      "dev": 36,
+      "inode": 85316908,
+      "bytes": 217801112,
+      "mtime_ns": 1793786789278544417,
+      "directory": false
+    },
+    {
+      "path": "/tmp/wangly-szse344-lr-v4-20261104-01a1a0ce/bins/f2dcb1ba09121a405c7ac611c131378fc96a6868162a187d9b43b333d27e61e1.json",
+      "mode": 33204,
+      "dev": 36,
+      "inode": 85316806,
+      "bytes": 329,
+      "mtime_ns": 1793786757935345551,
+      "directory": false
+    },
+    {
+      "path": "/tmp/wangly-szse344-lr-v4-20261104-01a1a0ce/bins/f2dcb1ba09121a405c7ac611c131378fc96a6868162a187d9b43b333d27e61e1.bin",
+      "mode": 33204,
+      "dev": 36,
+      "inode": 85316805,
+      "bytes": 160941440,
+      "mtime_ns": 1793786757724381847,
+      "directory": false
+    },
+    {
+      "path": "/tmp/wangly-szse344-lr-v4-20261104-01a1a0ce/bins/fc7f4d9c51654a0001c6261710af939992217a8564f4e8eb5d54b9ee2c2fc1fe.json",
+      "mode": 33204,
+      "dev": 36,
+      "inode": 85316714,
+      "bytes": 330,
+      "mtime_ns": 1793786736221376132,
+      "directory": false
+    },
+    {
+      "path": "/tmp/wangly-szse344-lr-v4-20261104-01a1a0ce/bins/fc7f4d9c51654a0001c6261710af939992217a8564f4e8eb5d54b9ee2c2fc1fe.bin",
+      "mode": 33204,
+      "dev": 36,
+      "inode": 85316713,
+      "bytes": 400811920,
+      "mtime_ns": 1793786735971580395,
+      "directory": false
+    },
+    {
+      "path": "/tmp/wangly-szse344-lr-v4-20261104-01a1a0ce/bins/c7453ba73d4f67ddf66dce22db840e78f1a9b2a77f07d37bb2161f2cdd826eb1.json",
+      "mode": 33204,
+      "dev": 36,
+      "inode": 85316509,
+      "bytes": 329,
+      "mtime_ns": 1793786678625725466,
+      "directory": false
+    },
+    {
+      "path": "/tmp/wangly-szse344-lr-v4-20261104-01a1a0ce/bins/c7453ba73d4f67ddf66dce22db840e78f1a9b2a77f07d37bb2161f2cdd826eb1.bin",
+      "mode": 33204,
+      "dev": 36,
+      "inode": 85316507,
+      "bytes": 335738096,
+      "mtime_ns": 1793786678418459928,
+      "directory": false
+    },
+    {
+      "path": "/tmp/wangly-szse344-lr-v4-20261104-01a1a0ce/bins/9809dce7ed75e634443d0d59ccf28f03c448e4dacbe99ae4103056ba876ec842.json",
+      "mode": 33204,
+      "dev": 36,
+      "inode": 85316375,
+      "bytes": 329,
+      "mtime_ns": 1793786626380806630,
+      "directory": false
+    },
+    {
+      "path": "/tmp/wangly-szse344-lr-v4-20261104-01a1a0ce/bins/9809dce7ed75e634443d0d59ccf28f03c448e4dacbe99ae4103056ba876ec842.bin",
+      "mode": 33204,
+      "dev": 36,
+      "inode": 85316373,
+      "bytes": 275166016,
+      "mtime_ns": 1793786626211536436,
+      "directory": false
+    },
+    {
+      "path": "/tmp/wangly-szse344-lr-v4-20261104-01a1a0ce/bins/d6d62e2ce8d440205e3bd58fae3b29e06df603b6e7e6f9e2346812526633859f.json",
+      "mode": 33204,
+      "dev": 36,
+      "inode": 85316257,
+      "bytes": 329,
+      "mtime_ns": 1793786579272429636,
+      "directory": false
+    },
+    {
+      "path": "/tmp/wangly-szse344-lr-v4-20261104-01a1a0ce/bins/d6d62e2ce8d440205e3bd58fae3b29e06df603b6e7e6f9e2346812526633859f.bin",
+      "mode": 33204,
+      "dev": 36,
+      "inode": 85316256,
+      "bytes": 217801168,
+      "mtime_ns": 1793786579139806410,
+      "directory": false
+    },
+    {
+      "path": "/tmp/wangly-szse344-lr-v4-20261104-01a1a0ce/bins/13273bafbd4780a547bbc9a738e45b8222ff1070ce7ab72aafd6e07660db1a4a.json",
+      "mode": 33204,
+      "dev": 36,
+      "inode": 85316167,
+      "bytes": 329,
+      "mtime_ns": 1793786547119940078,
+      "directory": false
+    },
+    {
+      "path": "/tmp/wangly-szse344-lr-v4-20261104-01a1a0ce/bins/13273bafbd4780a547bbc9a738e45b8222ff1070ce7ab72aafd6e07660db1a4a.bin",
+      "mode": 33204,
+      "dev": 36,
+      "inode": 85316166,
+      "bytes": 160941456,
+      "mtime_ns": 1793786547019626277,
+      "directory": false
+    },
+    {
+      "path": "/tmp/wangly-szse344-lr-v4-20261104-01a1a0ce/bins/identity.json",
+      "mode": 33204,
+      "dev": 36,
+      "inode": 85315166,
+      "bytes": 336,
+      "mtime_ns": 1793786183725726807,
+      "directory": false
+    },
+    {
+      "path": "/tmp/wangly-szse344-lr-v4-20261104-01a1a0ce/bins/cache.lock",
+      "mode": 33204,
+      "dev": 36,
+      "inode": 85315165,
+      "bytes": 1,
+      "mtime_ns": 1793786183720085053,
+      "directory": false
+    }
+  ],
+  "retained": [
+    {
+      "path": "/home/wangly/hdd-store/outputs/sirui/szse344-lr-v4-20261104-01a1a0ce/plan.json",
+      "sha256": "29bc66e2adb6c8ce5a364fe484c044d4e2d3f8e4430e941967b32892dfa0c5ff",
+      "bytes": 81769
+    },
+    {
+      "path": "/home/wangly/hdd-store/outputs/sirui/szse344-lr-v4-20261104-01a1a0ce/inputs.json",
+      "sha256": "68900a221c96256347f37c02db1dacf8fa3e5af3861f52a0932a94150b9716cd",
+      "bytes": 39525
+    },
+    {
+      "path": "/home/wangly/hdd-store/outputs/sirui/szse344-lr-v4-20261104-01a1a0ce/units/LONG20-S-close-0.1.json",
+      "sha256": "1c0d8a43ec93905856f1f201543c11516658f77e1af8296b4182e3546cdb1ca8",
+      "bytes": 129446
+    },
+    {
+      "path": "/home/wangly/hdd-store/outputs/sirui/szse344-lr-v4-20261104-01a1a0ce/units/R1-D-close-0.1.json",
+      "sha256": "d9d6b79be239d29712d211311de9bda91915bbe9b5b7e95362f8a508b6672259",
+      "bytes": 149569
+    },
+    {
+      "path": "/home/wangly/hdd-store/outputs/sirui/szse344-lr-v4-20261104-01a1a0ce/units/R3-D-close-0.03.json",
+      "sha256": "84b96220cfcb5cde7f5e37c0d8e0d741a73b2a0f186e8ba1f9bca0418d2e328a",
+      "bytes": 282865
+    },
+    {
+      "path": "/home/wangly/hdd-store/outputs/sirui/szse344-lr-v4-20261104-01a1a0ce/units/R5-S-morning-0.05.json",
+      "sha256": "084143b5bf0cb29b0145a32b5ce86de4174ad10b33ce965bab405896c4e297bb",
+      "bytes": 358522
+    },
+    {
+      "path": "/home/wangly/hdd-store/outputs/sirui/szse344-lr-v4-20261104-01a1a0ce/receipts/LONG20-S-close-0.1.json",
+      "sha256": "956e1016474a1a22fbb752e2d0c084603f327096246ee8f00b2849b5434c7ea5",
+      "bytes": 354
+    },
+    {
+      "path": "/home/wangly/hdd-store/outputs/sirui/szse344-lr-v4-20261104-01a1a0ce/receipts/R1-D-close-0.1.json",
+      "sha256": "f1c97f435ae56ad8b28b3791206de254dc199c89f094462bab27e10f729fe0ac",
+      "bytes": 346
+    },
+    {
+      "path": "/home/wangly/hdd-store/outputs/sirui/szse344-lr-v4-20261104-01a1a0ce/receipts/R3-D-close-0.03.json",
+      "sha256": "a48b06efd096e980fc37aa02bbc690ee4537c7fdc601439776fe0ee705be7526",
+      "bytes": 348
+    },
+    {
+      "path": "/home/wangly/hdd-store/outputs/sirui/szse344-lr-v4-20261104-01a1a0ce/receipts/R5-S-morning-0.05.json",
+      "sha256": "9d8bb308304ec75dc8b4ede49470358827f43069a881bba4a6fee7a9657a1aa8",
+      "bytes": 352
+    }
+  ],
+  "retained_bytes": 1043096,
+  "reason": "V4 ten-hour projection stop; four signed units and source identities retained; no in-memory checkpoint recovery",
+  "regular_bytes": 4177673243
+}

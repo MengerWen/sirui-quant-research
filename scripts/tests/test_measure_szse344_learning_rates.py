@@ -107,6 +107,15 @@ def test_external_stdin_inspection_requires_cpu_evidence_or_persistent_unknown_i
     assert named['stop'] and named['classification']=='external_program'
 
 
+def test_operator_stopped_study_cannot_reenter_training(monkeypatch,tmp_path):
+    (tmp_path/'operator-stop.json').write_text('{}')
+    monkeypatch.setattr(trial,'CONTROL',tmp_path)
+    monkeypatch.setattr(trial.os,'getuid',lambda:1007,raising=False)
+    monkeypatch.setattr(trial.subprocess,'check_output',lambda *a,**k:'published-revision\n')
+    with pytest.raises(ContractError,match='已有停止记录'):
+        trial.run('published-revision')
+
+
 def test_process_hook_preserves_original_common_stop_and_reports_fold_daily_values():
     contract=trial.load_contract(); plan=jobs(contract,2)
     before=run_cohort_queue(contract,plan,workers=3,cohort_window=2,path_factory=PathProbe)

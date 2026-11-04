@@ -497,6 +497,8 @@ def prepare_subsets(folds):
 def run(revision):
     if os.getuid() != 1007 or subprocess.check_output(['git', 'rev-parse', 'HEAD'], text=True).strip() != revision:
         raise ContractError('V4账户或版本不同')
+    if (CONTROL/'operator-stop.json').exists():
+        raise ContractError('V4已有停止记录，后续运行须按新的用户安排处理')
     import lightgbm as lgb
     if sha256(lgb.basic._LIB._name) != LIBRARY_SHA:
         raise ContractError('原LightGBM动态库不同')

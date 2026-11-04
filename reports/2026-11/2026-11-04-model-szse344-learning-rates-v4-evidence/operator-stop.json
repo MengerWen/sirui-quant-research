@@ -1,0 +1,33 @@
+{
+  "reason": "ten_hour_projection_lower_bound_exceeded",
+  "study_hash": "24043f839312ad465be6882f192b9e2180e76509937910cc36b17657deaf8e42",
+  "utc": "2026-11-04T11:03:38.172010+00:00",
+  "scope": "guard-szse344-lr-v4-r03-ee3cfcfa.scope",
+  "probe_elapsed_seconds": 4034.4424113295972,
+  "projected_lower_bound_seconds": 36434.02562943846,
+  "limit_seconds": 36000,
+  "required_probe_units": 6,
+  "completed": [
+    "LONG20-S-close-0.1",
+    "R1-D-close-0.1",
+    "R3-D-close-0.03",
+    "R5-S-morning-0.05"
+  ],
+  "resource": {
+    "cpu.stat": "usage_usec 3084303543\nuser_usec 2965111034\nsystem_usec 119192508\nnice_usec 0\ncore_sched.force_idle_usec 0\nnr_periods 5997\nnr_throttled 0\nthrottled_usec 0\nnr_bursts 0\nburst_usec 0\n",
+    "memory.current": "17386586112\n",
+    "memory.peak": "20898426880\n",
+    "memory.events": "low 0\nhigh 0\nmax 0\noom 0\noom_kill 0\noom_group_kill 0\nsock_throttled 0\n",
+    "memory.swap.current": "0\n"
+  },
+  "timer_stop": {
+    "units": [
+      "trading-freeze-guard-szse344-lr-v4-r03-ee3cfcfa.timer",
+      "trading-freeze-guard-szse344-lr-v4-r03-ee3cfcfa.service",
+      "trading-thaw-guard-szse344-lr-v4-r03-ee3cfcfa.timer",
+      "trading-thaw-guard-szse344-lr-v4-r03-ee3cfcfa.service"
+    ],
+    "returncode": 5,
+    "stderr": "Failed to stop trading-freeze-guard-szse344-lr-v4-r03-ee3cfcfa.service: Unit trading-freeze-guard-szse344-lr-v4-r03-ee3cfcfa.service not loaded.\nFailed to stop trading-thaw-guard-szse344-lr-v4-r03-ee3cfcfa.service: Unit trading-thaw-guard-szse344-lr-v4-r03-ee3cfcfa.service not loaded.\n"
+  }
+}
