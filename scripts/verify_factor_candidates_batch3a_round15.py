@@ -319,8 +319,10 @@ def verify(args,pre,stock,market,industry,joined,calendar,pool,receipts,*,gate=F
             requested.update(common.choose_dates(market[c].tolist(),dates))
         elif record['scope']=='industry':
             requested.update(industry_samples(industry,c).date)
+    shared_wave_started=time.perf_counter()
     with ProcessPoolExecutor(max_workers=15,mp_context=mp.get_context('fork')) as executor:
         shared_cache=dict(executor.map(scalar_market_prefix,[(d,bounds.get(d,zero)) for d in sorted(requested)],chunksize=1,buffersize=30))
+    shared_wave_seconds=time.perf_counter()-shared_wave_started
     _HISTORY=_DAY_FRAMES=_PREFIX_GROUPS=None
     def shared(day):
         if day not in shared_cache:
@@ -385,7 +387,9 @@ def verify(args,pre,stock,market,industry,joined,calendar,pool,receipts,*,gate=F
                 missing.append(dict(variant=c,market=name,year=year,rows=len(part),missing=int(part[c].isna().sum()),
                                     rate=float(part[c].isna().mean()),denominator=scope))
         if not gate and not table[c].notna().any():failed.add(c)
+    corr_started=time.perf_counter()
     pairs=correlations(pre,formal,market,industry)
+    correlation_seconds=time.perf_counter()-corr_started
     records={r['variant_id']:r for r in pre['records']}
     counts={c:sum(r['variant']==c for r in checks) for c in records}
     if any(n!=10 for n in counts.values()):raise ValueError('each column requires ten independent prefixes')
@@ -396,6 +400,7 @@ def verify(args,pre,stock,market,industry,joined,calendar,pool,receipts,*,gate=F
         accepted=[] if gate else [c for c in records if c not in failed],failed=sorted(failed),manual=checks,future=future,
         prefix_counts=counts,missing=missing,correlations=pairs,high_correlation=[r for r in pairs if r['above_095']],
         shared_prefix_telemetry=[dict(date=d,rows=r['rows'],cpu_seconds=r['cpu_seconds'],wall_seconds=r['wall_seconds']) for d,r in shared_cache.items()],
+        shared_prefix_wave_seconds=shared_wave_seconds,correlation_wall_seconds=correlation_seconds,
         opening_comparisons=sum(r['opening_comparisons'] for r in receipts),opening_mismatches=0,
         close_last_frame=dict(rows=len(close),qualified=qualified,qualified_fraction=qualified/len(close) if len(close) else None,reasons=reasons),
         market_same_value=not market.date.duplicated().any(),industry_same_value=not industry.duplicated(['date','industry']).any(),

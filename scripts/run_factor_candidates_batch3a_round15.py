@@ -28,16 +28,21 @@ STOCK_RAW = ['U','M','reference','auction_open','auction_volume','wiggle','varia
              'upper_unlocked','lower_unlocked','book_valid','auction_valid']
 
 
-def science(args, selection):
-    return dict(preregister_sha256=base._sha256_file(old.PRE),
+def science(args, selection, *, source_only=False):
+    identity=dict(preregister_sha256=base._sha256_file(old.PRE),
         reducer_sha256=base._sha256_file(Path(engine.math3.__file__)),
-        forms_sha256=base._sha256_file(Path(math3.__file__)),
         pipeline_sha256=base._sha256_file(Path(engine.__file__)), selected=selection,
         source_collector_sha256=hashlib.sha256((inspect.getsource(source_batch)+inspect.getsource(regression_openings)+
             inspect.getsource(minute_job)+inspect.getsource(minute_init)).encode()).hexdigest(),
         benchmark_sha256=base._sha256_file(args.root/'benchmark.json'),
         clock_sha256=base._sha256_file(args.root/args.clock_name),
         input_manifest_sha256=base._sha256_file(batch2.RAW/'inputs/manifest.json'),source_batch_dates=4)
+    if not source_only:
+        identity.update(forms_sha256=base._sha256_file(Path(math3.__file__)),
+            driver_sha256=hashlib.sha256((inspect.getsource(compute)+inspect.getsource(gate)).encode()).hexdigest(),
+            verifier_sha256=base._sha256_file(Path(__file__).with_name('verify_factor_candidates_batch3a_round15.py')),
+            cost_measurement_sha256=base._sha256_file(Path(__file__).with_name('measure_factor_candidates_batch3a_round15.py')))
+    return identity
 
 
 def setup(args):
@@ -105,7 +110,7 @@ def regression_openings(args,days):
 def source_batch(args, days, raw, calendar, pool, selection, *, label):
     root = args.root/'runs'/args.attempt
     receipt_path = root/'primitives'/(label+'.json')
-    identity = science(args, selection)
+    identity = science(args, selection,source_only=True)
     reuse = getattr(args,'reuse_attempt',None)
     if not receipt_path.exists() and reuse:
         previous=args.root/'runs'/reuse/'primitives'/(label+'.json')
@@ -213,6 +218,7 @@ def compute(raw,calendar,pool,receipts,*,workers=15):
     global _GROUPS,_CALENDAR,_CROSS,_BOUNDS
     wall=time.perf_counter()
     opened,closed,bounds=materialize(receipts)
+    primitive_read_seconds=time.perf_counter()-wall
     grid=base.lifecycle_grid(raw,calendar)
     grid=grid.merge(opened,on=['date','code'],how='left',validate='one_to_one')
     grid=grid.merge(closed,on=['date','code'],how='left',validate='one_to_one')
@@ -226,8 +232,10 @@ def compute(raw,calendar,pool,receipts,*,workers=15):
     _CALENDAR=calendar
     codes=sorted(_GROUPS)
     chunks=[list(a) for a in np.array_split(codes,workers*4) if len(a)]
+    stock_started=time.perf_counter()
     with ProcessPoolExecutor(max_workers=workers,mp_context=mp.get_context('fork')) as executor:
         parts=list(executor.map(stock_chunk,chunks,chunksize=1,buffersize=30))
+    stock_wall=time.perf_counter()-stock_started
     temporal=pd.concat([r[0] for r in parts],ignore_index=True)
     stock_cpu=sum(r[1] for r in parts)
     _GROUPS=None
@@ -239,15 +247,20 @@ def compute(raw,calendar,pool,receipts,*,workers=15):
     _CROSS={d:g for d,g in x.groupby('date',sort=False)}
     zero=dict(lower=dict(eligible=0,valid=[0]*20,blocked=[0]*20),upper=dict(eligible=0,valid=[0]*20,blocked=[0]*20))
     _BOUNDS={d:bounds.get(d,zero) for d in calendar}
+    cross_started=time.perf_counter()
     with ProcessPoolExecutor(max_workers=workers,mp_context=mp.get_context('fork')) as executor:
         cross=list(executor.map(day_cross,calendar,chunksize=1,buffersize=30))
+    cross_wall=time.perf_counter()-cross_started
     stock=pd.concat([r[0] for r in cross],ignore_index=True)
     market=pd.DataFrame([r[1] for r in cross])
     industry=pd.DataFrame([i for r in cross for i in r[2]])
     market,industry=math3.shared_history(market,industry,calendar)
     _CROSS=_BOUNDS=None
-    cpu=stock_cpu+sum(r[3] for r in cross)
+    cross_cpu=sum(r[3] for r in cross)
+    cpu=stock_cpu+cross_cpu
     return stock,market,industry,dict(wall_seconds=time.perf_counter()-wall,worker_cpu_seconds=cpu,
+        stock_wall_seconds=stock_wall,cross_wall_seconds=cross_wall,stock_worker_cpu_seconds=stock_cpu,
+        cross_worker_cpu_seconds=cross_cpu,primitive_read_seconds=primitive_read_seconds,
         effective_cores=cpu/(time.perf_counter()-wall)),x
 
 
@@ -279,6 +292,7 @@ def gate(args):
     pre=old.frozen_registry()
     wall,started=time.perf_counter(),datetime.now(BEIJING).isoformat()
     raw,calendar,pool,suspension,selection=setup(args)
+    setup_seconds=time.perf_counter()-wall
     amount=raw.groupby('date').total_turnover.sum(min_count=1)
     days=select_dates(amount)
     receipts=[]
@@ -296,21 +310,25 @@ def gate(args):
             r['closing_timing']['source_cpu_seconds']+(r['closing_timing']['reduce_cpu_seconds'] if selection['compute_processes'] else 0)+
             sum(x['cpu_seconds'] for x in r['minute_telemetry'])+r['parent_cpu_seconds'] for r in receipts)
     publication=sum(r['publication_seconds'] for r in receipts)
-    # Full-calendar transforms are executed above; missing, unqueried histories stay missing.
-    # These are observed publication rates for complete schema and sampled values.
-    final_publish=preview_seconds*683/len(days)
     from verify_factor_candidates_batch3a_round15 import verify
     validation_start=time.perf_counter()
     validation=verify(args,pre,stock,market,industry,joined,calendar,pool,receipts,gate=True)
     acceptance_seconds=time.perf_counter()-validation_start
-    publication_logical=sum(r['rows'] for r in preview['files'])*8*len(pre['records'])
-    full_logical=pre['research_scope']['expected_rows']*23*8+683*14*8+683*64*2*8
-    final_publish=max(final_publish,preview_seconds*full_logical/max(1,publication_logical))
     source_upper=max(r['wall_seconds']/len(r['days']) for r in receipts)*len(calendar)
-    acceptance_and_closeout=acceptance_seconds+final_publish
-    projected=source_upper+timing['wall_seconds']+final_publish+acceptance_and_closeout
-    admitted=projected<=43200 and validation['status']=='gate_preview_checked'
-    proof=common.clean(dict(status='passed' if admitted else 'stopped_over_12h' if projected>43200 else 'stopped_prefix_check',full_admission=admitted,
+    cost=None;components={};projected=None
+    if validation['status']=='gate_preview_checked':
+        from measure_factor_candidates_batch3a_round15 import measure,budget
+        cost=measure(args,raw,calendar,pool,receipts,joined,len(validation['correlations']))
+        recovery_started=time.perf_counter()
+        for i in range(0,len(days),4):
+            source_batch(args,days[i:i+4],raw,calendar,pool,selection,label='gate-'+str(i//4))
+        recovery_seconds=time.perf_counter()-recovery_started
+        components=budget(cost,timing,validation,receipts,pool,industry,calendar,selection,
+            setup_seconds,acceptance_seconds,preview_seconds,recovery_seconds,args.redeployment_seconds)
+        projected=source_upper+sum(components[k] for k in ['setup_seconds','full_calendar_forms_seconds',
+            'estimated_final_publish_seconds','acceptance_and_closeout_scenario_seconds'])
+    admitted=projected is not None and projected<=43200
+    proof=common.clean(dict(status='passed' if admitted else 'stopped_over_12h' if projected is not None and projected>43200 else 'stopped_prefix_check',full_admission=admitted,
         revision=args.revision,start=started,end=datetime.now(BEIJING).isoformat(),wall_seconds=time.perf_counter()-wall,
         science=science(args,selection),dates=days,turnover={d:float(amount[d]) for d in days},source_receipts=receipts,
         source_wall_seconds=source_wall,source_scale=scale,full_end_to_end_seconds=projected,
@@ -320,17 +338,33 @@ def gate(args):
             serial_publication_seconds=publication,full_serial_publication_seconds=publication*scale,
             longest_observed_batch_seconds=max(r['wall_seconds'] for r in receipts),
             slowest_batch_mean_date_seconds=max(r['wall_seconds']/len(r['days']) for r in receipts),
-            full_calendar_forms_seconds=timing['wall_seconds'],estimated_final_publish_seconds=final_publish,
-            acceptance_and_closeout_scenario_seconds=acceptance_and_closeout),
+            **components),bounded_cost_measurements=cost,
         preview=preview,validation=validation,acceptance_observed_seconds=acceptance_seconds,
         preview_scope='five source dates on the full calendar; unfetched historical values are missing, no final columns accepted',
         timing=timing,suspension=suspension,full_period_started=False,
         unverified='full-period source stability, extreme source days and final independent prefixes; first formal batch rechecks rate',
-        recovery_scenario=dict(failures=1,discovery_seconds=60,redeployment_seconds=None,
-            checkpoint_revalidation_seconds=None,unfinished_batch_dates=4),
+        recovery_scenario=dict(failures=1,discovery_seconds=60,redeployment_seconds=getattr(args,'redeployment_seconds',None),
+            checkpoint_revalidation_seconds=components.get('checkpoint_revalidation_scenario_seconds'),unfinished_batch_dates=4),
         freeze='08:50–09:35 on trading days excluded from effective scope time and added to calendar delivery'))
-    support.immutable_json(args.root/'gate.json',proof)
+    support.immutable_json(args.root/getattr(args,'gate_name','gate.json'),proof)
     print(json.dumps(dict(stage='batch3a_gate',status=proof['status'],full_seconds=projected,dates=days)),flush=True)
+
+
+def compact_receipt(receipt):
+    """Keep source identity, counts and costs without duplicating every page schema."""
+    out={k:v for k,v in receipt.items() if k not in ('source_events','close_events','bounds')}
+    out['page_summary']={}
+    for name in ['source_events','close_events']:
+        pages=receipt[name]
+        events=[e for p in pages for e in p['events']]
+        out['page_summary'][name]=dict(pages=len(events),rows=sum(e['read_rows'] for e in events),
+            query_count=sum(e.get('query_count',0) for e in events),bytes_read=sum(e.get('bytes_read',0) for e in events),
+            elapsed_seconds=sum(e.get('elapsed_seconds',0.) for e in events),
+            sha256=hashlib.sha256(json.dumps(pages,sort_keys=True).encode()).hexdigest(),
+            identities=sorted({k for e in events for k in e['clock_offsets']}),
+            source_pages=[dict(date=p['day'],market=p['market'],identity=e['identity'],clock_offsets=e['clock_offsets'])
+                for p in pages for e in p['events']])
+    return out
 
 
 def full(args):
@@ -338,7 +372,7 @@ def full(args):
     pre=old.frozen_registry()
     wall,started=time.perf_counter(),datetime.now(BEIJING).isoformat()
     raw,calendar,pool,suspension,selection=setup(args)
-    gate_proof=json.loads((args.root/'gate.json').read_text())
+    gate_proof=json.loads((args.root/getattr(args,'gate_name','gate.json')).read_text())
     if gate_proof['status']!='passed' or gate_proof['science']!=science(args,selection):
         raise ValueError('complete matching five-day speed gate required')
     receipts=list(gate_proof['source_receipts'])
@@ -358,7 +392,7 @@ def full(args):
     from verify_factor_candidates_batch3a_round15 import verify
     accepted=verify(args,pre,stock,market,industry,joined,calendar,pool,receipts)
     accepted.update(revision=args.revision,start=started,end=datetime.now(BEIJING).isoformat(),
-        wall_seconds=time.perf_counter()-wall,manifest=manifest,timing=timing,source_receipts=receipts,
+        wall_seconds=time.perf_counter()-wall,manifest=manifest,timing=timing,source_receipts=[compact_receipt(r) for r in receipts],
         suspension=suspension,account='wangly')
     root=args.root/'runs'/args.attempt
     support.immutable_json(root/'acceptance.json',common.clean(accepted))
@@ -377,15 +411,21 @@ def main():
     p.add_argument('--revision',required=True)
     p.add_argument('--attempt',required=True)
     p.add_argument('--clock-name',default='clock-map-r15.json')
+    p.add_argument('--gate-name',default='gate.json')
+    p.add_argument('--redeployment-seconds',type=float)
     p.add_argument('--reuse-attempt')
     args=p.parse_args()
     if args.reuse_attempt and Path(args.reuse_attempt).name!=args.reuse_attempt:
         raise ValueError('reuse attempt must be a basename')
+    if Path(args.gate_name).name!=args.gate_name or not args.gate_name.endswith('.json'):
+        raise ValueError('gate name must be a JSON basename')
+    if args.stage in ('gate','preflight-gate') and (args.redeployment_seconds is None or args.redeployment_seconds<=0):
+        raise ValueError('gate requires measured code/environment redistribution time')
     if args.stage.startswith('preflight-'):
         old.frozen_registry()
         setup(args)
         if args.stage=='preflight-full':
-            g=json.loads((args.root/'gate.json').read_text())
+            g=json.loads((args.root/args.gate_name).read_text())
             if not g['full_admission']:raise ValueError('five-day gate did not admit the full period')
         support.preflight(args,'batch3a-round15-'+args.stage.removeprefix('preflight-'))
     else:
