@@ -289,7 +289,7 @@ def replay_fixture(args):
     command_started, command_cpu = time.perf_counter(), time.process_time()
     production=exclusive.production
     production.revision('154e2b8fa949deb7b25ce78373b2e8dfc1c05ce6')
-    for name in (Path(__file__).name,'sse_bbo_grid.py','sse_bbo_grid_exec.py'):
+    for name in (Path(__file__).name,'sse_bbo_grid.py','sse_bbo_grid_exec.py','sse_bbo_windows.py'):
         raw=subprocess.check_output(['git','show',args.helper_revision+':scripts/'+name],cwd=production.ROOT)
         if hashlib.sha256(raw).digest()!=hashlib.sha256(Path(__file__).with_name(name).read_bytes()).digest():
             raise ValueError('首批回放操作源码与已发布 Git 对象不符：'+name)
@@ -314,16 +314,27 @@ def replay_fixture(args):
     if args.buffered_events:
         engine_options['buffered_events']=True
         engine_options['event_owner_block']=args.event_owner_block
+    extra_windows=args.window_workers if args.window_workers>1 else 0
+    event_slots=(max(0,args.workers-1) if args.buffered_events else
+        (args.workers if args.workers>1 else 0))
+    if extra_windows+event_slots+1>16:
+        raise ValueError('窗口准备、事件队列与主线程合计超过16核')
     collector._accumulator = grid_type(orders, cancels, collector.ts, collector.seq,
         collector.bid_changed, own=collector.own, side=1,
         max_wall_seconds=meta['max_wall_seconds'], native_manifest=meta['native_manifest'],
         event_workers=args.workers,allocate=store.allocate,**engine_options)
     profile = cProfile.Profile()
+    from sse_bbo_windows import bind_parallel_windows
+    dispatcher=bind_parallel_windows(collector,args.window_workers)
     started, cpu = time.perf_counter(), time.process_time()
-    if args.profile:
-        profile.runcall(collector._consume_grouped, prepared)
-    else:
-        collector._consume_grouped(prepared)
+    try:
+        if args.profile:
+            profile.runcall(collector._consume_grouped, prepared)
+        else:
+            collector._consume_grouped(prepared)
+    finally:
+        if dispatcher is not None:
+            dispatcher.close()
     if hasattr(collector._accumulator,'flush'):
         collector._accumulator.flush()
     wall, cpu = time.perf_counter() - started, time.process_time() - cpu
@@ -342,6 +353,7 @@ def replay_fixture(args):
         grid_storage='memfd',cpu_affinity=sorted(__import__('os').sched_getaffinity(0)),
         workers=args.workers, range_engine=args.range_engine,buffered_events=args.buffered_events,
         event_owner_block=args.event_owner_block,
+        parallel_windows=dispatcher.summary() if dispatcher is not None else None,
         wall_seconds=wall, cpu_seconds=cpu, effective_cores=cpu / wall,
         graph_edges=grid.count, graph_sha256=digest, actual=actual,
         preparation_seconds=started-command_started,
@@ -485,6 +497,7 @@ def main():
         parser.add_argument('--range-engine', choices=('local','direct'), default='local')
         parser.add_argument('--buffered-events', action='store_true')
         parser.add_argument('--event-owner-block', type=int, default=512)
+        parser.add_argument('--window-workers', type=int, choices=range(1,16), default=1)
         return replay_fixture(parser.parse_args())
     parser = argparse.ArgumentParser(description=__doc__)
     for name in ('request', 'control', 'hot'):

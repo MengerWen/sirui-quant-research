@@ -1,0 +1,88 @@
+from dataclasses import replace
+import importlib.util
+from pathlib import Path
+
+import numpy as np
+import pytest
+
+from algobench import formal_bbo_matching as original
+from algobench.formal_response_engine import ScoredPairArrays
+from sse_bbo_windows import bind_parallel_windows
+
+
+spec = importlib.util.spec_from_file_location('bbo_window_reference_fixtures',
+    Path.cwd()/'因子/algobench/tests/test_formal_bbo_matching.py')
+fixtures = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(fixtures)
+
+
+@pytest.mark.parametrize('own',[False,True])
+@pytest.mark.parametrize('power',[1.,1.7])
+@pytest.mark.parametrize('penalty',[0.,.001,.9])
+@pytest.mark.parametrize('indexed',[False,True])
+def test_parallel_preparation_preserves_original_graph_counters_and_support(monkeypatch,own,power,penalty,indexed):
+    if indexed:
+        monkeypatch.setattr(original,'_INDEXED_MIN_CANDIDATES',0)
+    artifacts=fixtures._fixture(bid_after=101 if own else 100,ask_after=104 if own else 105)
+    params=replace(fixtures.PARAMS,p=power,lambda42=penalty,
+        registered_logic='best_quote_response_own_bbo' if own else 'best_quote_response_opposite_bbo')
+    reference=original.BboResponseCollector(artifacts,params)
+    candidate=original.BboResponseCollector(artifacts,params)
+    for collector in (reference,candidate):
+        collector._accumulator=original.BboEdgeAccumulator()
+        collector.general_range_index=True
+        collector.range_index_min_density=0 if indexed else 16
+        windows=collector.inputs.support_windows
+        def small_chunks(p,viable,*,own,amplitude_viability=None,source=windows):
+            for edge,event in source(p,viable,own=own,amplitude_viability=amplitude_viability):
+                for start in range(len(edge)):
+                    yield edge[start:start+1],event[start:start+1]
+        collector.inputs.support_windows=small_chunks
+    base=fixtures._pairs()
+    columns={name:np.repeat(value,17) for name,value in base.columns.items()}
+    columns['cancel_ts']=np.asarray([fixtures._ts(2+i/100) for i in range(17)])
+    columns['replacement_submit_ts']=np.asarray([fixtures._ts(2.01+i/100) for i in range(17)])
+    columns['cancel_seq']=np.arange(30,47)
+    columns['replacement_submit_seq']=np.arange(31,48)
+    columns['replacement_order_id']=np.resize([2,3],17)
+    columns['directed_price_change_ticks']=np.resize([1.,-1.,0.],17)
+    dispatcher=bind_parallel_windows(candidate,4)
+    try:
+        for step in range(2):
+            values=dict(columns,edge_score=np.resize([.2,.9,np.nextafter(.9,1.)] if step else [.9,.3,.9],17))
+            batch=ScoredPairArrays(values)
+            reference.consume(batch);candidate.consume(batch)
+            a,b=reference.export_graph(),candidate.export_graph()
+            np.testing.assert_array_equal(a['data'],b['data'])
+            np.testing.assert_array_equal(a['scores'].view(np.uint64),b['scores'].view(np.uint64))
+            np.testing.assert_array_equal(a['best'].view(np.uint64),b['best'].view(np.uint64))
+            for name in ('source_count','positive_count','rejected_count','traversal_diagnostics'):
+                assert a[name]==b[name]
+        assert dispatcher.chunks>1
+        assert dispatcher.pending_peak_bytes<=dispatcher.maximum_pending_bytes
+    finally:
+        dispatcher.close()
+
+
+def test_single_worker_keeps_the_original_consumer():
+    collector=original.BboResponseCollector(fixtures._fixture(),fixtures.PARAMS)
+    before=collector._consume_actions
+    assert bind_parallel_windows(collector,1) is None
+    assert collector._consume_actions==before
+
+
+def test_worker_failure_propagates_and_closes_preparation(monkeypatch):
+    collector=original.BboResponseCollector(fixtures._fixture(),fixtures.PARAMS)
+    dispatcher=bind_parallel_windows(collector,4)
+    def fail(*args):raise RuntimeError('window-worker-failed')
+    monkeypatch.setattr(dispatcher,'_prepare',fail)
+    try:
+        with pytest.raises(RuntimeError,match='window-worker-failed'):
+            collector.consume(fixtures._pairs())
+        assert dispatcher.closed
+        with pytest.raises(RuntimeError,match='window-worker-failed'):
+            collector.consume(fixtures._pairs())
+        with pytest.raises(RuntimeError,match='window-worker-failed'):
+            dispatcher.consume({},(),zero_penalty_support=False,prepared={})
+    finally:
+        dispatcher.close()

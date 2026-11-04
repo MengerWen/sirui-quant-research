@@ -194,4 +194,12 @@ profile 出现约 40,310 个细粒度事件任务。待证伪假设：逐事件�
 
 19:16 归属块 Windows 84 passed、2 skipped（8.27 秒），小图分别覆盖块宽 1、2、512，确保同一事件跨调用来源不变。待推送并在原首批同 CPU0–15、16 核预算下验证。当前最佳科学输出与冻结现场证据均已保存；完整两小时目标仍未通过。
 
+19:22 `92fb16a8` 已推送、精确分发，Linux 86 项通过。512 事件归属首批 12.373 秒、29.669 CPU 秒，完整图与支持、计数不变；逐事件队列为 13.608 秒、81.124 CPU 秒。粗归属显著降低此次 CPU 放大，具体底层机制未单独隔离，不把差额全部认定为 cache-line 原因。局部最佳保留为 `92fb16a8`/direct/16 核预算/buffered/512，仍不等于完整目标达标。
+
+下一项复用评核：`BboResponseCollector._weight_action_windows` 直接保留资格与原 NumPy exp、`_product_ranges` 保留 float64 二分和逻辑计数、`_update_response_best` 保留严格正支持最大值、`BboResponseInputs.support_windows/prepare_support` 保留原窗口及幅度排序，`formal_pair_native.submit_pair_task` 复用 contextvars 传播，`formal_pair_stream` 复用有界且按原序收 future 的组织。现 `_consume_actions` 同时准备窗口、复制筛选数组、计数与写图，无法直接并行调用而不竞争 best 和来源序号；新增操作层窗口准备器只把纯准备放到 worker，主线程仍按原窗口、原 aggressive/retreat 顺序派发及推进来源。worker 私有支持数组只取精确 max，全部 future 完成后归并，不改变浮点求和顺序。原 collector 保留为独立参考和默认路径。
+
+初始总预算为窗口 8 线程、事件 7 队列、主线程 1，合计 16；准备 future 的保守输入/输出/临时估计上限 512 MiB，事件队列上限仍 256 MiB，实际峰值另由 guard 核对。先在原参考夹具验证完整计数、全部图字段与来源，再测墙钟/CPU；科学或资源门失败立即保留旧最佳，不切换正式生产。只有需要的纯准备函数并行，不复制完整图或完整来源。
+
+19:29 窗口准备 Windows 110 passed、2 skipped（8.53 秒），原 collector 的既有测试夹具、原哈希图及全部九字段为独立参考，涵盖 own/opposite、p=1/1.7、门限 0/.001/.9、普通与强制索引、17 个有序窗口及跨批累计。额外核对 worker 失败后继续消费仍会拒绝，失败状态不退回普通 consumer。默认 window-workers=1 完全保留原入口；启用额外准备线程时，诊断入口拒绝总 CPU 槽超过16的组合。服务器实测尚未运行。
+
 本次参考：shuorenhua、diagnosing-bugs、brainstorming、writing-plans、writing-for-agents。
