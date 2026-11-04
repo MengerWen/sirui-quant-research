@@ -13,7 +13,7 @@
   "monitoring": {
     "mode": "continuous_current_conversation",
     "application_automation_exists": false,
-    "state_source": "compact wait_threads snapshots",
+    "state_source": "F: compact wait_threads snapshots; V4: bounded SSH state snapshots in the current conversation",
     "current_turn_model": "gpt-6.1-sol",
     "current_turn_effort": "xhigh",
     "global_config_model": "gpt-6.1-sol",
@@ -27,8 +27,8 @@
     "scope": "guard-szse344-lr-v4-rerun-r01-fe0c0c96.scope",
     "inherited_units": 4,
     "cpu_slots": 16,
-    "status": "running",
-    "server_checkout_pinned": true,
+    "status": "study_complete",
+    "server_checkout_pinned": false,
     "speed_gate": {
       "accepted": true,
       "completed_at_gate": 10,
@@ -40,6 +40,80 @@
       "loo_total": 10,
       "loo_mape": 0.22946173891557103
     },
-    "captured_completed": 12
+    "captured_completed": 54,
+    "completed_units": 54,
+    "new_units": 50,
+    "original_training_guard_exit": 4,
+    "readback_guard_exit": 0,
+    "training_natural_seconds": 20989.5392195,
+    "training_cpu_seconds": 327130.944028,
+    "scope_and_timers_absent": true,
+    "hot_root_absent": true
+  },
+  "scientific_acceptance": {
+    "status": "complete_receipts_and_daily_metrics_verified",
+    "study_hash": "24043f839312ad465be6882f192b9e2180e76509937910cc36b17657deaf8e42",
+    "result_sha256": "6aa097227304e3fe7d07e0a74724e5340030e996d9f6f04645f589de83459003",
+    "units": 54,
+    "new_units": 50,
+    "inherited_units": [
+      "LONG20-S-close-0.1",
+      "R1-D-close-0.1",
+      "R3-D-close-0.03",
+      "R5-S-morning-0.05"
+    ],
+    "m10_replay_passed": true,
+    "full_sha_receipts_passed": true,
+    "best_daily_groups": 216,
+    "oof_dates_per_group": 104,
+    "maximum_numeric_errors": {
+      "mean_bp": 7.105427357601002e-15,
+      "sharpe": 2.6645352591003757e-15,
+      "t": 2.6645352591003757e-15,
+      "mid_long_mean_bp": 7.105427357601002e-15
+    },
+    "new_model_rounds": 825510,
+    "mean_and_checkpoint_consistency_passed": true,
+    "test_payloads_read": 0,
+    "sql_queries": 0,
+    "readback_guard": {
+      "path": "/home/wangly/hdd-store/outputs/sirui/szse344-lr-v4-20261104-01a1a0ce/rounds/rerun-20261104/readback-guard.json",
+      "sha256": "b51ab93bc1be2ad0fc9dbfc7fcd12570860ef208dfccc76384890d9395c89840",
+      "bytes": 6806
+    },
+    "readback_guard_exit": 0,
+    "readback_models_fitted": 0,
+    "original_training_guard_exit": 4,
+    "original_training_guard_manifest_available": false
+  },
+  "storage_release": {
+    "status": "released_and_verified",
+    "root": "/tmp/wangly-szse344-lr-v4-20261104-01a1a0ce",
+    "removed_regular_files": 32,
+    "removed_directories": 3,
+    "removed_logical_bytes": 4183962739,
+    "removed_allocated_bytes": 4184064000,
+    "root_absent": true,
+    "retained_objects_sha_verified": 113,
+    "recovery_units_after_release": 54,
+    "models_fitted_after_release": 0,
+    "training_and_readback_scopes_and_timers_absent": true,
+    "original_stop_sha_preserved": true,
+    "df_before": {
+      "available_bytes": 344446619648
+    },
+    "df_after": {
+      "available_bytes": 348630683648
+    },
+    "observed_tmpfs_available_change": 4184064000,
+    "s3_deleted_objects": 0,
+    "ext4_deleted_bytes": 0
+  },
+  "guard_log_limitation": "Original training guard manifest failed to publish; readback guard is a separate successful verification.",
+  "final_state_before_report_distribution": {
+    "wangly": "final-wangly-state.json",
+    "wenjie": "final-wenjie-state.json",
+    "s3fs_direct_result_read": "permission_denied",
+    "native_result_read": "complete_sha_verified"
   }
 }

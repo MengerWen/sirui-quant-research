@@ -1,0 +1,28 @@
+{
+  "units": 54,
+  "new_units": 50,
+  "result_sha256": "6aa097227304e3fe7d07e0a74724e5340030e996d9f6f04645f589de83459003",
+  "report_lines": 195,
+  "rule1_majorities": [
+    false,
+    false,
+    false
+  ],
+  "long20_supplement_required": false,
+  "primary_best_at_ceiling": [
+    "R3-S-morning-0.01",
+    "R3-S-close-0.01",
+    "R1-S-close-0.03",
+    "R5-S-close-0.05"
+  ],
+  "actual_hours": 5.830427560972222,
+  "model_cpu_hours": 90.86970667444444,
+  "cumulative_training_cpu_hours": 98.57713483388888,
+  "local_removed_files": 43,
+  "local_removed_logical_bytes": 194896,
+  "relative_links_verified": 12,
+  "all_evidence_json_parse": true,
+  "final_result_exact_sha_verified": true,
+  "original_guard_exit_code": 4,
+  "completed_readback_guard_exit_code": 0
+}

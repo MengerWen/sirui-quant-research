@@ -1,0 +1,41 @@
+{
+  "scope_accounting": [
+    {
+      "unit": "guard-szse344-lr-v4-r01-6a3fa3ea.scope",
+      "cpu_nanoseconds": "24662002658000",
+      "cpu_seconds": "24662.002658",
+      "memory_peak_bytes": "47565279232",
+      "swap_peak_bytes": "0",
+      "source_realtime_microseconds": "1793788279995831",
+      "message": "guard-szse344-lr-v4-r01-6a3fa3ea.scope: Consumed 6h 51min 2.002s CPU time over 36min 2.612s wall clock time, 44.2G memory peak."
+    },
+    {
+      "unit": "guard-szse344-lr-v4-r03-ee3cfcfa.scope",
+      "cpu_nanoseconds": "3084738716000",
+      "cpu_seconds": "3084.738716",
+      "memory_peak_bytes": "20898426880",
+      "swap_peak_bytes": "0",
+      "source_realtime_microseconds": "1793790219116089",
+      "message": "guard-szse344-lr-v4-r03-ee3cfcfa.scope: Consumed 51min 24.738s CPU time over 10min 83ms wall clock time, 19.4G memory peak."
+    },
+    {
+      "unit": "guard-szse344-lr-v4-rerun-r01-fe0c0c96.scope",
+      "cpu_nanoseconds": "327130944028000",
+      "cpu_seconds": "327130.944028",
+      "memory_peak_bytes": "65813434368",
+      "swap_peak_bytes": "0",
+      "source_realtime_microseconds": "1793830923178512",
+      "message": "guard-szse344-lr-v4-rerun-r01-fe0c0c96.scope: Consumed 3d 18h 52min 10.944s CPU time over 5h 49min 48.735s wall clock time, 61.2G memory peak."
+    }
+  ],
+  "first_attempt_cpu_seconds": "27746.741374",
+  "new_training_cpu_seconds": "327130.944028",
+  "cumulative_training_cpu_seconds": "354877.685402",
+  "first_attempt_natural_seconds": "4101.892805",
+  "new_training_natural_seconds": "20989.5392195",
+  "cumulative_attempt_natural_seconds": "25091.4320245",
+  "round_start_epoch": "1793809934.0947795",
+  "original_guard_exit_code": 4,
+  "result_status": "study_complete",
+  "result_sha256": "6aa097227304e3fe7d07e0a74724e5340030e996d9f6f04645f589de83459003"
+}

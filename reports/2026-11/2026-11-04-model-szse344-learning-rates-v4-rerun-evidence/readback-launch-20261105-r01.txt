@@ -1,0 +1,2 @@
+{"pid": 2543865, "request": "/home/wangly/.local/state/sirui/szse344-lr-v4-20261104-01a1a0ce/rounds/rerun-20261104/verify-r01/request.json", "log": "/home/wangly/.local/state/sirui/szse344-lr-v4-20261104-01a1a0ce/rounds/rerun-20261104/verify-r01/supervisor.log"}
+{"verification_root": "/home/wangly/.local/state/sirui/szse344-lr-v4-20261104-01a1a0ce/rounds/rerun-20261104/verify-r01", "existing_result_sha256": "6aa097227304e3fe7d07e0a74724e5340030e996d9f6f04645f589de83459003", "expected_models_fitted": 0}
