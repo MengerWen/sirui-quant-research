@@ -51,6 +51,46 @@ def bars(day='2024-03-15', code='000001.XSHE'):
     return pd.DataFrame(dict(rq_code=code, timestamp=clocks, open=10., close=10., volume=100., total_turnover=1000.))
 
 
+@pytest.mark.parametrize('page_size', [None, 7])
+@pytest.mark.parametrize('fails', [False, True])
+def test_capacity_listing_page_size_is_scoped_to_the_call(tmp_path, monkeypatch, page_size, fails):
+    import hashlib
+    import run_factor_candidates_batch2 as runner
+    import measure_szse344_search_design as published
+    original_control = tmp_path/'source'
+    original_control.mkdir()
+    payload = b'{"signed":true}\n'
+    (original_control/'snapshot.json').write_bytes(payload)
+    monkeypatch.setattr(published, 'CAPACITY_SNAPSHOT', 'snapshot.json')
+    monkeypatch.setattr(published, 'CAPACITY_SHA', hashlib.sha256(payload).hexdigest())
+    monkeypatch.setattr(runner.signed_sources, 'CONTROL', original_control)
+    original_listing = runner.signed_sources.listing
+    calls = []
+
+    class Objects:
+        def page(self, prefix, *, token, limit):
+            calls.append((prefix, token, limit))
+            return dict(rows=[{'bytes': 1}], complete=token is not None,
+                        next_token='second' if token is None else None)
+
+    def capacity(*, own_snapshot):
+        assert runner.signed_sources.listing(Objects(), 'task/') == [{'bytes': 1}, {'bytes': 1}]
+        if fails:
+            raise RuntimeError('capacity failed')
+        return {'projected_bytes': 10}
+
+    monkeypatch.setattr(runner.signed_sources, 'capacity', capacity)
+    kwargs = {} if page_size is None else {'listing_page_size': page_size}
+    if fails:
+        with pytest.raises(RuntimeError, match='capacity failed'):
+            runner.capacity_admission(tmp_path/'hot', **kwargs)
+    else:
+        assert runner.capacity_admission(tmp_path/'hot', **kwargs)['projected_bytes'] == 10
+    assert calls == [('task/', None, page_size or 16), ('task/', 'second', page_size or 16)]
+    assert runner.signed_sources.listing is original_listing
+    assert runner.signed_sources.CONTROL == original_control
+
+
 def test_previous_close_uses_1458_when_traded_and_1457_fallback():
     b = bars()
     b.loc[236, 'close'] = 9.

@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import argparse
+from functools import partial
 import hashlib
 import inspect
 from concurrent.futures import ProcessPoolExecutor
@@ -13,6 +14,7 @@ from pathlib import Path
 import subprocess
 import time
 from types import SimpleNamespace
+from unittest.mock import patch
 
 import run_factor_candidates_batch1a as base
 import factor_candidates_round10_support as guard
@@ -79,7 +81,9 @@ def source_admission(hot):
         reason='signed minute timestamp is the end label; original last-trade event time is not signed; the 60-second freshness condition cannot be verified')
 
 
-def capacity_admission(hot):
+def capacity_admission(hot, *, listing_page_size=16):
+    if isinstance(listing_page_size, bool) or not isinstance(listing_page_size, int) or listing_page_size < 1:
+        raise ValueError('listing_page_size must be a positive integer')
     from measure_szse344_search_design import CAPACITY_SNAPSHOT, CAPACITY_SHA
     previous_control = signed_sources.CONTROL
     origin = previous_control/CAPACITY_SNAPSHOT
@@ -95,7 +99,9 @@ def capacity_admission(hot):
             raise ValueError('task capacity snapshot differs')
         if not snapshot.exists():
             snapshot.write_bytes(payload)
-        storage = signed_sources.capacity(own_snapshot=(snapshot, CAPACITY_SHA))
+        original_listing = signed_sources.listing
+        with patch.object(signed_sources, 'listing', partial(original_listing, page_size=listing_page_size)):
+            storage = signed_sources.capacity(own_snapshot=(snapshot, CAPACITY_SHA))
         storage['source_snapshot'] = dict(path=str(origin), sha256=CAPACITY_SHA,
             basis='published model capacity inventory; original 10 GiB model envelope retained in full')
         return storage
