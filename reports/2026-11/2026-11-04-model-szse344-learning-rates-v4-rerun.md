@@ -32,4 +32,6 @@ F 释放后重新核对账户、检出、原库、环境、容量、热根和活
 
 本轮测试夹具及已核对保留源的本机重复日志已移除 40 文件、35,063 逻辑字节，清单内目标均确认不存在；规范证据留在报告目录，原任务的 28 个文件保留。该数值是本地逻辑删除量，未将其称为文件系统实际回收量。清单和结果见 `local-release-prepared.json`、`local-release-result.json`。
 
-本地提交、GitHub 包含目标 SHA、wangly 同步和业务启动分别核对并记录。当前业务未启动；F 仍在运行，未取得释放通知。wenjie 不承担本轮业务计算。
+执行入口提交 `b2a62f972d859be3ccf4b2270e66ea0ca7086407` 已推送，远端 main 包含该 SHA；wangly 规范检出已快进到该版本，main、远端身份、干净状态和三份指令文件核对通过。进程 cwd、fd、maps 及 argv 未发现运行副本引用；三个不可读进程按规约核实为本账户 systemd、sd-pam 和 SSH 会话例外。同步证据见 `wangly-repository-reference-check.json`、`wangly-sync-main-b2a62f97.txt`。wenjie 只读核对为 main / `154e2b8fa949deb7b25ce78373b2e8dfc1c05ce6`，本次限定 wangly，未更新 wenjie，也不在其上运行本轮业务。
+
+F 仍在六列全期计算，未取得释放通知；本轮业务未启动，10 小时时钟未建立。同会话心跳 `v4` 已建立，每 10 分钟检查释放通知并按本轮授权继续，状态不变时不通知；完成或按门停止后暂停。心跳接口不支持独立 model/effort 覆盖，当前会话运行记录及全局配置均为 `gpt-6.1-sol / xhigh`，不将其称为强制白名单。每次唤醒先检查实际 turn_context，不符即停止该次调用并报告。相关控制范围和现场状态见 `execution-state.json`。
