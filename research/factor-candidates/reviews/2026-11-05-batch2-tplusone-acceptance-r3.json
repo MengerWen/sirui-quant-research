@@ -3092,10 +3092,143 @@
   },
   "retention": {
     "final": "values, acceptance and COMPLETE remain immutable and native-readable",
-    "primitives": "retire after final task readback; actual receipt reported in round15 integration",
+    "primitives": "68 exact objects retired and independently absent; normal COMPLETE entry verified after retirement",
     "local": "published report plus exact receipts under task runtime; review 2026-11-06"
   },
   "doris_queries": 0,
   "new_rqdata_downloads": 0,
-  "model_stage_started": false
+  "model_stage_started": false,
+  "retirement": {
+    "complete": true,
+    "removed_objects": 68,
+    "removed_logical_bytes": 100775875,
+    "all_targets_absent": true,
+    "normal_complete_recovery": true,
+    "final_native_readback": true,
+    "receipt": {
+      "name": "c-retirement-receipt-r01.json",
+      "source": "/home/wangly/hdd-store/outputs/sirui/factor-candidates/batch2/fc-batch2-tplusone-20261104-r01/runs/round15-r01/retirement-receipt-round15.json",
+      "bytes": 13023,
+      "sha256": "556a68a2fca46071f9253da24b225fb8fcb26b1019b81469ab4fd094e63cce3d"
+    },
+    "plan": {
+      "name": "c-retirement-plan-r01.json",
+      "source": "/home/wangly/hdd-store/outputs/sirui/factor-candidates/batch2/fc-batch2-tplusone-20261104-r01/runs/round15-r01/retirement-plan-round15.json",
+      "bytes": 40576,
+      "sha256": "94f779a63f6ec87a430b4595d5b04289f3bda7db7cc8234aa8d79f9478f81624"
+    },
+    "guard_runs": [
+      {
+        "name": "fc-tplusone-r15-retire-prepare",
+        "revision": "ebc3162abf0ec3306e5557aa251939660894046e",
+        "source": {
+          "name": "c-retire-prepare-guard-r01.json",
+          "source": "/home/wangly/.local/state/sirui/fc-round15-a-01a1a775/guard-output/algobench/reports/guard/fc-tplusone-r15-retire-prepare_20261104T230542Z_949fed9dc16946b98ec97ded88124fe4.json",
+          "bytes": 6619,
+          "sha256": "b724bd5bcc15f9dc0e3fec9377a6a259c08f0bfdcdb40fd23dc35b1e379632fb"
+        },
+        "resource_usage": {
+          "average_effective_cores": 0.20163547467096854,
+          "cpu_system_seconds": 0.140151,
+          "cpu_throttled_seconds": 0.0,
+          "cpu_usage_seconds": 1.272884,
+          "cpu_user_seconds": 1.132733,
+          "io_read_bytes": 2809856,
+          "io_read_operations": 6791,
+          "io_write_bytes": 81844,
+          "io_write_operations": 11,
+          "memory_current_end_bytes": 20197376,
+          "memory_peak_bytes": 174792704,
+          "swap_peak_bytes": 0,
+          "wall_seconds": 6.312797894701362
+        },
+        "scope": {
+          "events_delta": {
+            "high": 0,
+            "low": 0,
+            "max": 0,
+            "oom": 0,
+            "oom_group_kill": 0,
+            "oom_kill": 0,
+            "sock_throttled": 0
+          },
+          "events_end": {
+            "high": 0,
+            "low": 0,
+            "max": 0,
+            "oom": 0,
+            "oom_group_kill": 0,
+            "oom_kill": 0,
+            "sock_throttled": 0
+          },
+          "events_source": "memory.events",
+          "events_start": {
+            "high": 0,
+            "low": 0,
+            "max": 0,
+            "oom": 0,
+            "oom_group_kill": 0,
+            "oom_kill": 0,
+            "sock_throttled": 0
+          }
+        }
+      },
+      {
+        "name": "fc-tplusone-r15-retire-apply",
+        "revision": "ebc3162abf0ec3306e5557aa251939660894046e",
+        "source": {
+          "name": "c-retire-apply-guard-r01.json",
+          "source": "/home/wangly/.local/state/sirui/fc-round15-a-01a1a775/guard-output/algobench/reports/guard/fc-tplusone-r15-retire-apply_20261104T230608Z_da38d42a2fcb45eda9437fc488577ff3.json",
+          "bytes": 6630,
+          "sha256": "2d5e43cc127bc8776b3be219f1a3101e8502268351c9c7125c8f726c40d4105f"
+        },
+        "resource_usage": {
+          "average_effective_cores": 0.45397703392590516,
+          "cpu_system_seconds": 0.165626,
+          "cpu_throttled_seconds": 0.06356,
+          "cpu_usage_seconds": 1.426243,
+          "cpu_user_seconds": 1.260617,
+          "io_read_bytes": 2793472,
+          "io_read_operations": 6827,
+          "io_write_bytes": 26737,
+          "io_write_operations": 11,
+          "memory_current_end_bytes": 18210816,
+          "memory_peak_bytes": 190259200,
+          "swap_peak_bytes": 0,
+          "wall_seconds": 3.1416633296757936
+        },
+        "scope": {
+          "events_delta": {
+            "high": 0,
+            "low": 0,
+            "max": 0,
+            "oom": 0,
+            "oom_group_kill": 0,
+            "oom_kill": 0,
+            "sock_throttled": 0
+          },
+          "events_end": {
+            "high": 0,
+            "low": 0,
+            "max": 0,
+            "oom": 0,
+            "oom_group_kill": 0,
+            "oom_kill": 0,
+            "sock_throttled": 0
+          },
+          "events_source": "memory.events",
+          "events_start": {
+            "high": 0,
+            "low": 0,
+            "max": 0,
+            "oom": 0,
+            "oom_group_kill": 0,
+            "oom_kill": 0,
+            "sock_throttled": 0
+          }
+        }
+      }
+    ],
+    "retained_capability": "immutable final values, acceptance, COMPLETE and original signed input identities; original primitive bytes retired"
+  }
 }
