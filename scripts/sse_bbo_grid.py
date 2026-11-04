@@ -36,6 +36,36 @@ if original.njit is not None:
     _put = original.njit(cache=True, nogil=True)(_put)
 
 
+def _flush_grid(scores,times,sequences,cancels,ordinals,offsets,starts,stops,event,side,
+        order_ts,order_seq,encoded,local,local_scores,source_ordinals,touched,used,present,
+        buy,new_ts,new_seq):
+    added=0
+    for i in range(used):
+        row=touched[i];source=local[row]
+        replacement,time,sequence,cancel=encoded[0][source],encoded[1][source],encoded[2][source],encoded[3][source]
+        if min(replacement,time,sequence,cancel)<0 or (0 if buy[source] else 1)!=side:
+            raise ValueError('BBO获胜字段不在冻结来源字典内')
+        if new_ts[source]!=order_ts[replacement] or new_seq[source]!=order_seq[replacement]:
+            raise ValueError('BBO获胜新单身份与冻结订单不符')
+        if event<starts[replacement] or event>=stops[replacement]:
+            raise ValueError('BBO获胜边超出完整时间网格')
+        cell=offsets[replacement]+event-starts[replacement]
+        value=local_scores[row];before=scores[cell]
+        if not value>0.:
+            raise ValueError('完整BBO网格只接受严格正权边')
+        if not (value<before or (value==before and (time,sequence,cancel)>=
+                (times[cell],sequences[cell],cancels[cell]))):
+            if before==0.:added+=1
+            scores[cell]=value;times[cell]=time;sequences[cell]=sequence;cancels[cell]=cancel
+            ordinals[cell]=source_ordinals[row]
+        present[row]=False
+    return added
+
+
+if original.njit is not None:
+    _flush_grid=original.njit(cache=True,nogil=True)(_flush_grid)
+
+
 class BboTimeGrid:
     supports_range_index = True
     prefer_direct_ranges = False
@@ -86,6 +116,8 @@ class BboTimeGrid:
         self.cancels = allocate('cancels', np.uint32, self.cells)
         self.ordinals = allocate('ordinals', np.int64, self.cells)
         self.count = self.source_count = 0
+        self._encoded_prepared=None
+        self._encoded_fields=None
         self.native_manifest = native_manifest
         if native_manifest:
             from algobench.formal_pair_native import PairNativeExecution, NativePairLibrary
@@ -138,22 +170,20 @@ class BboTimeGrid:
         self.source_count += len(event)
 
     def append_ranges(self, starts, stops, events, kernels, values, sources, prepared, *, block_size=250000):
-        if block_size <= 0 or np.any(stops < starts):
-            raise ValueError('invalid BBO candidate ranges or block size')
-        remaining = int(np.sum(stops - starts, dtype=np.int64))
-        candidate, amplitude = 0, int(starts[0]) if len(starts) else 0
-        arrays = tuple(prepared[name] for name in (
-            'positions', 'buy', 'new_id', 'action_ts', 'action_seq', 'old_id', 'new_ts', 'new_seq'))
-        while remaining:
-            limit = min(block_size, remaining)
-            temp = self._temporary();temp._reserve(limit)
-            temp.count, candidate, amplitude, consumed = self._call(temp, 'accumulate_ranges',
-                temp.slots, temp.data, temp.scores, 0, starts, stops, events, kernels, values,
-                sources, *arrays, candidate, amplitude, limit, self.source_count)
-            if consumed != limit:
-                raise RuntimeError('BBO范围没有覆盖声明的完整候选')
-            self._merge(temp)
-            self.source_count += consumed;remaining -= consumed
+        return self.append_event_ranges(starts,stops,events,kernels,values,sources,prepared,
+            block_size=block_size)
+
+    def _encode_prepared(self,prepared):
+        # prepared是同一冻结候选批的只读投影；缓存仅保留该批。
+        fields=tuple(prepared[name] for name in ('positions','new_id','action_ts','action_seq','old_id'))
+        if self._encoded_prepared is None or any(a is not b for a,b in zip(fields,self._encoded_prepared)):
+            positions=prepared['positions']
+            self._encoded_fields=(self.order_axis.get_indexer(prepared['new_id'][positions]),
+                self.time_index.get_indexer(prepared['action_ts']),
+                self.sequence_index.get_indexer(prepared['action_seq']),
+                self.order_axis.get_indexer(prepared['old_id'][positions]))
+            self._encoded_prepared=fields
+        return self._encoded_fields
 
     def append_event_ranges(self, starts, stops, events, kernels, values, sources, prepared, *,
                             block_size=250000, replacement_encoding=None, amplitude_encoding=None):
@@ -174,40 +204,46 @@ class BboTimeGrid:
         else:
             row_codes, capacity = amplitude_encoding
         def new_workspace():
-            return (np.empty(capacity,np.int64),np.empty(capacity),np.empty(capacity,np.int64),
-                np.empty(capacity,np.int64),np.zeros(capacity,np.bool_))
+            temp=self._temporary();temp._reserve(1)
+            return ((np.empty(capacity,np.int64),np.empty(capacity),np.empty(capacity,np.int64),
+                np.empty(capacity,np.int64),np.zeros(capacity,np.bool_)),temp)
         workspace = new_workspace() if self.event_workers==1 else None
         thread_workspace=local()
         arrays = tuple(prepared[name] for name in (
             'positions', 'buy', 'new_id', 'action_ts', 'action_seq', 'old_id', 'new_ts', 'new_seq'))
+        encoded=self._encode_prepared(prepared)
         def consume_event(bounds):
             begin,end=bounds
             if workspace is not None:
-                work=workspace
+                work,temp=workspace
             else:
                 if not hasattr(thread_workspace,'value'):
                     thread_workspace.value=new_workspace()
-                work=thread_workspace.value
+                work,temp=thread_workspace.value
             selected = order[begin:end]
             remaining = int(lengths[selected].sum())
             if not remaining:
                 return
-            temp = self._temporary()
             candidate, amplitude, current_event, used = 0, int(starts[selected[0]]), -1, 0
             while remaining:
                 limit = min(block_size, remaining)
-                temp._reserve(limit + used)
                 temp.count, candidate, amplitude, consumed, current_event, used = self._call(
                     temp, 'accumulate_event_ranges', temp.slots, temp.data, temp.scores, temp.count,
                     starts, stops, events, kernels, values, sources, *arrays, row_codes, selected,
                     offsets, *work, candidate, amplitude, limit, self.source_count, current_event, used)
                 if consumed != limit:
                     raise RuntimeError('BBO事件范围没有覆盖声明的完整候选')
+                if temp.count:
+                    raise RuntimeError('单事件原生核在显式写网格前产生了哈希图')
                 remaining -= consumed
             local, local_scores, ordinals, touched, present = work
-            temp.count = self._call(temp, 'flush_event_edges', temp.slots, temp.data, temp.scores,
-                temp.count, current_event, local, local_scores, ordinals, touched, used, present, *arrays)
-            self._merge(temp)
+            if current_event<0 or current_event>=len(self.event_codes) or self.event_codes[current_event]<0:
+                raise ValueError('BBO事件不在冻结方向轴内')
+            added=_flush_grid(self.scores,self.times,self.sequences,self.cancels,self.ordinals,
+                self.offsets,self.starts,self.stops,self.event_codes[current_event],self.side,
+                self.order_ts,self.order_seq,encoded,local,local_scores,ordinals,touched,used,present,
+                prepared['buy'],prepared['new_ts'],prepared['new_seq'])
+            self.count+=int(added)
         bounds=list(zip(boundaries[:-1],boundaries[1:]))
         if self.event_workers==1:
             for bound in bounds:consume_event(bound)

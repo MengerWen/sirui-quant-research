@@ -24,9 +24,12 @@ def main():
     p.add_argument('--events',type=int,default=128)
     p.add_argument('--prefault-grid',action='store_true')
     p.add_argument('--event-workers',type=int,nargs='+',default=[1,16])
+    p.add_argument('--events-per-call',type=int,default=128)
     a=p.parse_args()
     if not 1<=a.orders<=300000 or not 1<=a.events<=128:
         raise ValueError('事件并发试验超出有界规模')
+    if not 1<=a.events_per_call<=128:
+        raise ValueError('事件调用批次超出有界规模')
     if a.event_workers[0]!=1 or len(set(a.event_workers))!=len(a.event_workers) or any(w<1 or w>16 for w in a.event_workers):
         raise ValueError('并发试验要求以1worker为基线及互异的1至16worker')
     for name in ('benchmark_sse_bbo_grid_events.py','sse_bbo_grid.py'):
@@ -60,12 +63,15 @@ def main():
             for name in ('scores','times','sequences','cancels','ordinals'):
                 getattr(grid,name).fill(0)
         preparations.append(time.perf_counter()-started)
-        grid.append(np.array([0]),np.array([1]),np.array([new[0]]),np.array([.1]),
-            action_ts[:1],action_seq[:1],old[:1],np.array([10000000000]),sequence[g:g+1])
+        grid.append_event_ranges(np.array([0]),np.array([1]),np.array([0]),np.array([.1]),
+            values,sources,prepared)
     measures=[]
     for grid,preparation in zip(grids,preparations):
         started,cpu=time.perf_counter(),time.process_time()
-        grid.append_event_ranges(starts,stops,events,kernels,values,sources,prepared)
+        for begin in range(0,len(events),g*a.events_per_call):
+            end=begin+g*a.events_per_call
+            grid.append_event_ranges(starts[begin:end],stops[begin:end],events[begin:end],
+                kernels[begin:end],values,sources,prepared)
         wall,used=time.perf_counter()-started,time.process_time()-cpu
         measures.append(dict(workers=grid.event_workers,wall_seconds=wall,cpu_seconds=used,
             prefault_seconds=preparation,end_to_end_seconds=wall+preparation,
@@ -81,7 +87,7 @@ def main():
     if any(grid.count!=n*e or grid.source_count!=g*n*e+1 for grid in grids):
         raise ValueError('事件并发改变完整覆盖计数')
     best=min(measures,key=lambda m:m['wall_seconds'])
-    result=dict(passed=True,synthetic=True,prefault_grid=a.prefault_grid,
+    result=dict(passed=True,synthetic=True,prefault_grid=a.prefault_grid,events_per_call=a.events_per_call,
         full_grid_fields_bitwise_equal=True,rows=n,events=e,
         measurements=measures,best_workers=best['workers'],speedup=measures[0]['wall_seconds']/best['wall_seconds'])
     a.output.parent.mkdir(parents=True,exist_ok=True)

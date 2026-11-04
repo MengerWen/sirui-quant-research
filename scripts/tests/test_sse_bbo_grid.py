@@ -40,6 +40,20 @@ def prepared():
         new_seq=np.array([100, 105, 100, 105]))
 
 
+def test_recycled_projection_preserves_changed_winner_fields_and_source_ordinals():
+    candidate,reference=grid(),BboEdgeAccumulator()
+    p=prepared();values=np.array([.6,.7,.8,.9]);sources=np.arange(4,dtype=np.int64)
+    starts=np.array([0,0]);stops=np.array([4,4]);events=np.array([0,1]);kernels=np.array([.8,1.])
+    for step in range(2):
+        if step:
+            p['action_ts']=np.array([9000000000,8500000000,9000000000,8000000000])
+            p['action_seq']=np.array([90,85,90,80])
+            p['old_id']=np.array([20,10,20,10])
+        reference.append_event_ranges(starts,stops,events,kernels,values,sources,p)
+        candidate.append_event_ranges(starts,stops,events,kernels,values,sources,p)
+        assert_graph(reference,candidate)
+
+
 def test_append_preserves_all_nine_fields_float_bits_and_first_source_ties():
     candidate, reference = grid(), BboEdgeAccumulator()
     p = prepared()
