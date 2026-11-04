@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 from contextlib import nullcontext
+from concurrent.futures import ThreadPoolExecutor
 import numpy as np
 import pandas as pd
 
@@ -41,7 +42,7 @@ class BboTimeGrid:
     indexed_nodes_visited = 0
 
     def __init__(self, orders, cancels, event_ts, event_seq, bid_changed, *, own, side,
-                 max_wall_seconds, allocate=None, native_manifest=None):
+                 max_wall_seconds, allocate=None, native_manifest=None, event_workers=1):
         if not 0 < max_wall_seconds <= 3.11 or side not in (0, 1):
             raise ValueError('完整网格仅接受冻结3.11秒候选窗口及单侧')
         self.ts, self.seq = np.asarray(event_ts), np.asarray(event_seq)
@@ -69,7 +70,11 @@ class BboTimeGrid:
         self.sequence_axis = np.unique(np.r_[orders.submit_seq, cancels.cancel_seq])
         if max(len(self.order_ids), len(self.time_axis), len(self.sequence_axis)) >= 2**32:
             raise ValueError('完整网格字典超过uint32表示范围')
-        self.planned_peak = self.cells * 28 + 36 * 1024**3
+        if not isinstance(event_workers,int) or not 1 <= event_workers <= 16:
+            raise ValueError('BBO事件并发必须在1至16之间')
+        available=100*1024**3-self.cells*28-36*1024**3
+        self.event_workers=min(event_workers,1+max(0,available//(768*1024**2)))
+        self.planned_peak = self.cells * 28 + 36 * 1024**3 + (self.event_workers-1)*768*1024**2
         if self.planned_peak > 100 * 1024**3:
             raise MemoryError('完整网格及32GiB来源和4GiB工作区不能准入100GiB')
         allocate = allocate or (lambda name, dtype, size, zero=False:
@@ -88,6 +93,9 @@ class BboTimeGrid:
             self.native_identity = NativePairLibrary(native_manifest).identity
         self.order_axis = pd.Index(self.order_ids)
         self.time_index, self.sequence_index = pd.Index(self.time_axis), pd.Index(self.sequence_axis)
+        if self.event_workers>1:
+            for index in (self.order_axis,self.time_index,self.sequence_index):
+                index.get_indexer(index.to_numpy()[:1])
 
     def _temporary(self):
         if self.native_manifest:
@@ -114,9 +122,10 @@ class BboTimeGrid:
         if (not np.array_equal(d[6], self.order_ts[replacements])
                 or not np.array_equal(d[7], self.order_seq[replacements])):
             raise ValueError('完整图的新单身份与冻结订单字典不符')
-        self.count += _put(self.scores, self.times, self.sequences, self.cancels, self.ordinals,
+        added = _put(self.scores, self.times, self.sequences, self.cancels, self.ordinals,
             self.offsets, self.starts, self.stops, self.event_codes[d[0]], replacements,
             times, sequences, cancels, values, d[8])
+        self.count += int(added)
 
     def append(self, event, side, replacement, score, action_ts, action_seq, cancel, new_ts, new_seq):
         arrays = (event, side, replacement, score, action_ts, action_seq, cancel, new_ts, new_seq)
@@ -163,15 +172,19 @@ class BboTimeGrid:
             row_codes = new_codes[prepared['positions'][sources]] * 2 + (~prepared['buy'][sources]).astype(np.int64)
         else:
             row_codes, capacity = amplitude_encoding
-        workspace = (np.empty(capacity, np.int64), np.empty(capacity), np.empty(capacity, np.int64),
-            np.empty(capacity, np.int64), np.zeros(capacity, np.bool_))
+        def new_workspace():
+            return (np.empty(capacity,np.int64),np.empty(capacity),np.empty(capacity,np.int64),
+                np.empty(capacity,np.int64),np.zeros(capacity,np.bool_))
+        workspace = new_workspace() if self.event_workers==1 else None
         arrays = tuple(prepared[name] for name in (
             'positions', 'buy', 'new_id', 'action_ts', 'action_seq', 'old_id', 'new_ts', 'new_seq'))
-        for begin, end in zip(boundaries[:-1], boundaries[1:]):
+        def consume_event(bounds):
+            begin,end=bounds
+            work=workspace if workspace is not None else new_workspace()
             selected = order[begin:end]
             remaining = int(lengths[selected].sum())
             if not remaining:
-                continue
+                return
             temp = self._temporary()
             candidate, amplitude, current_event, used = 0, int(starts[selected[0]]), -1, 0
             while remaining:
@@ -180,14 +193,20 @@ class BboTimeGrid:
                 temp.count, candidate, amplitude, consumed, current_event, used = self._call(
                     temp, 'accumulate_event_ranges', temp.slots, temp.data, temp.scores, temp.count,
                     starts, stops, events, kernels, values, sources, *arrays, row_codes, selected,
-                    offsets, *workspace, candidate, amplitude, limit, self.source_count, current_event, used)
+                    offsets, *work, candidate, amplitude, limit, self.source_count, current_event, used)
                 if consumed != limit:
                     raise RuntimeError('BBO事件范围没有覆盖声明的完整候选')
                 remaining -= consumed
-            local, local_scores, ordinals, touched, present = workspace
+            local, local_scores, ordinals, touched, present = work
             temp.count = self._call(temp, 'flush_event_edges', temp.slots, temp.data, temp.scores,
                 temp.count, current_event, local, local_scores, ordinals, touched, used, present, *arrays)
             self._merge(temp)
+        bounds=list(zip(boundaries[:-1],boundaries[1:]))
+        if self.event_workers==1:
+            for bound in bounds:consume_event(bound)
+        else:
+            with ThreadPoolExecutor(max_workers=self.event_workers) as pool:
+                list(pool.map(consume_event,bounds))
         self.source_count += total
 
     def append_indexed_event_ranges(self, starts, stops, events, kernels, groups, index, prepared, penalty):
@@ -204,13 +223,14 @@ class BboTimeGrid:
                                     (groups[order[1:]] == groups[order[:-1]])):
             raise ValueError('indexed BBO ranges require unique nonempty event/action groups')
         boundaries = np.r_[0, np.flatnonzero(events[order[1:]] != events[order[:-1]]) + 1, len(order)]
-        group_kernels = np.zeros(len(index.priority))
-        group_bases = np.empty(len(index.priority), np.int64)
-        maxima = np.empty((int(index.logs[-1]) + 1, len(group_kernels)))
-        successors = np.empty(len(group_kernels), np.int64)
         arrays = tuple(prepared[name] for name in (
             'positions', 'buy', 'new_id', 'action_ts', 'action_seq', 'old_id', 'new_ts', 'new_seq'))
-        for begin, end in zip(boundaries[:-1], boundaries[1:]):
+        def consume_event(bounds):
+            begin,end=bounds
+            group_kernels=np.zeros(len(index.priority))
+            group_bases=np.empty(len(index.priority),np.int64)
+            maxima=np.empty((int(index.logs[-1])+1,len(group_kernels)))
+            successors=np.empty(len(group_kernels),np.int64)
             candidates = order[begin:end];active = groups[candidates]
             group_kernels[active] = kernels[candidates]
             group_bases[active] = self.source_count + offsets[candidates] - starts[candidates]
@@ -222,7 +242,12 @@ class BboTimeGrid:
                 temp.scores, 0, events[candidates[0]], winners, scores, ordinals, index.sources, *arrays)
             self._merge(temp)
             self.indexed_nodes_visited += visits;self.indexed_candidates_evaluated += evaluated
-            group_kernels[active] = 0.
+        bounds=list(zip(boundaries[:-1],boundaries[1:]))
+        if self.event_workers==1:
+            for bound in bounds:consume_event(bound)
+        else:
+            with ThreadPoolExecutor(max_workers=self.event_workers) as pool:
+                list(pool.map(consume_event,bounds))
         self.source_count += total
 
     def retained_bytes(self):
@@ -232,7 +257,8 @@ class BboTimeGrid:
 
     def telemetry(self):
         return dict(mode='complete_frozen_time_grid', potential_cells=self.cells,
-            grid_bytes=self.cells * 28, graph_edges=self.count, source_candidates=self.source_count)
+            grid_bytes=self.cells * 28, graph_edges=self.count, source_candidates=self.source_count,
+            event_workers=self.event_workers)
 
     def match(self, ts, seq, penalty):
         from sse_bbo_grid_match import match_grid

@@ -60,7 +60,7 @@ def bounded_side(source, task, args):
                 collector.ts, collector.seq, collector.bid_changed, own=collector.own, side=side,
                 max_wall_seconds=source['kwargs']['max_wall_seconds'],
                 allocate=store.allocate if store else None,
-                native_manifest=source.get('bbo_native_build_manifest'))
+                native_manifest=source.get('bbo_native_build_manifest'),event_workers=args.event_workers)
             collector.general_range_index = True
             reclaim_worker_memory()
             if stage and _resident_bytes() > 32 * 1024**3:
@@ -69,13 +69,13 @@ def bounded_side(source, task, args):
             print(json.dumps(dict(event='bbo_grid_admitted', specification=specification,
                 side='B' if side == 0 else 'S', cells=grid.cells, grid_bytes=grid.cells * 28,
                 planned_peak_bytes=grid.planned_peak, resident_bytes=_resident_bytes(),
-                general_range_index=True)), flush=True)
+                general_range_index=True,event_workers=grid.event_workers)), flush=True)
             if stage:
                 exclusive.production.save(args, Path('grid-admission.json'), dict(
                     passed=True, factor_production_accepted=False, source_identity=source['bbo_checkpoint_identity'],
                     cells=grid.cells, grid_bytes=grid.cells * 28, planned_peak_bytes=grid.planned_peak,
                     source_resident_bytes=_resident_bytes(), operation_revision=args.helper_revision,
-                    raw_three_tables_persisted=False))
+                    raw_three_tables_persisted=False,event_workers=grid.event_workers))
 
         def finish(self, *, stats):
             if not stage:
@@ -161,6 +161,7 @@ def main():
     parser.add_argument('--grid-side-only',action='store_true')
     parser.add_argument('--expected-bbo-identity')
     parser.add_argument('--specification',type=int,default=1)
+    parser.add_argument('--event-workers',type=int,default=1,choices=range(1,17))
     args=parser.parse_args()
     if len(args.date or []) != 1 or len(args.code or []) != 1 or args.stock_mode != 'candidate':
         raise ValueError('BBO网格恢复只接受单日单股candidate')

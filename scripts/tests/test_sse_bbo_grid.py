@@ -12,7 +12,7 @@ from algobench.formal_bbo_range_index import BboRangeIndex
 import os
 
 
-def grid():
+def grid(event_workers=1):
     orders = SimpleNamespace(order_id=np.array([10, 20, 30]),
         submit_ts_ns=np.array([0, 10000000000, 10500000000]),
         submit_seq=np.array([0, 100, 105]), side_code=np.array([-1, -1, -1]))
@@ -20,7 +20,7 @@ def grid():
         cancel_seq=np.array([80, 85, 90]))
     return BboTimeGrid(orders, cancels, np.array([7000000000, 7500000000, 8000000000, 9000000000]),
         np.array([70, 75, 80, 90]), np.zeros(4, dtype=bool), own=True, side=1,
-        max_wall_seconds=3.11)
+        max_wall_seconds=3.11,event_workers=event_workers)
 
 
 def assert_graph(reference, candidate):
@@ -54,8 +54,9 @@ def test_append_preserves_all_nine_fields_float_bits_and_first_source_ties():
 
 @pytest.mark.parametrize('method', ['append_ranges', 'append_event_ranges'])
 @pytest.mark.parametrize('block_size', [1, 2, 7])
-def test_range_batches_preserve_original_winners_and_global_source_ordinals(method, block_size):
-    candidate, reference = grid(), BboEdgeAccumulator()
+@pytest.mark.parametrize('event_workers',[1,16])
+def test_range_batches_preserve_original_winners_and_global_source_ordinals(method, block_size,event_workers):
+    candidate, reference = grid(event_workers), BboEdgeAccumulator()
     p = prepared()
     starts, stops = np.array([0, 1, 0, 2]), np.array([4, 3, 3, 4])
     events, kernels = np.array([1, 0, 1, 2]), np.array([1., .5, .8, 1.])
@@ -73,8 +74,9 @@ def test_grid_rejects_an_edge_outside_the_proven_time_window():
             np.array([8000000000]), np.array([80]), np.array([10]), np.array([0]), np.array([0]))
 
 
-def test_indexed_ranges_keep_global_ordinals_and_exact_winner_metadata():
-    candidate, reference = grid(), BboEdgeAccumulator()
+@pytest.mark.parametrize('event_workers',[1,16])
+def test_indexed_ranges_keep_global_ordinals_and_exact_winner_metadata(event_workers):
+    candidate, reference = grid(event_workers), BboEdgeAccumulator()
     p = prepared()
     values, offsets, sources = np.array([.8,.8,.8,.6]), np.array([0,2,4]), np.arange(4)
     row_codes = np.array([0,1,0,1])
@@ -88,7 +90,8 @@ def test_indexed_ranges_keep_global_ordinals_and_exact_winner_metadata():
 
 
 @pytest.mark.skipif(not os.environ.get('SIRUI_TEST_BBO_NATIVE_BUILD'), reason='Frozen Linux native BBO build')
-def test_native_general_range_index_preserves_complete_direct_graph_and_source_fields():
+@pytest.mark.parametrize('event_workers',[1,16])
+def test_native_general_range_index_preserves_complete_direct_graph_and_source_fields(event_workers):
     from algobench.formal_bbo_side_execution import NativeBboEdgeAccumulator
     groups, per_group = 1000, 1000
     old = np.arange(1, groups + 1, dtype=np.int64)
@@ -102,7 +105,7 @@ def test_native_general_range_index_preserves_complete_direct_graph_and_source_f
     cancels = SimpleNamespace(cancel_ts_ns=action_ts,cancel_seq=action_seq)
     manifest=os.environ['SIRUI_TEST_BBO_NATIVE_BUILD']
     candidate=BboTimeGrid(orders,cancels,np.array([7000000000,7500000000,8000000000,9000000000]),
-        np.array([70,75,80,90]),np.zeros(4,bool),own=True,side=1,max_wall_seconds=3.11,native_manifest=manifest)
+        np.array([70,75,80,90]),np.zeros(4,bool),own=True,side=1,max_wall_seconds=3.11,native_manifest=manifest,event_workers=event_workers)
     reference=NativeBboEdgeAccumulator(manifest)
     size=groups*per_group
     replacement=np.tile(2000+np.arange(per_group)%2,groups)
