@@ -1,0 +1,282 @@
+[
+  {
+    "name": "r13",
+    "files": [
+      {
+        "path": "/home/wenjie/.local/state/sirui/sse-latest-20261103-01a19eb6/takeover-01a19ff8/r13/operator-request.json",
+        "bytes": 7662
+      },
+      {
+        "path": "/home/wenjie/.local/state/sirui/sse-latest-20261103-01a19eb6/takeover-01a19ff8/r13/large27-facts-identity.json",
+        "bytes": 2132
+      },
+      {
+        "path": "/home/wenjie/.local/state/sirui/sse-latest-20261103-01a19eb6/takeover-01a19ff8/r13/large27-dates.json",
+        "bytes": 19
+      },
+      {
+        "path": "/home/wenjie/.local/state/sirui/sse-latest-20261103-01a19eb6/takeover-01a19ff8/r13/progress.json",
+        "bytes": 6658
+      },
+      {
+        "path": "/home/wenjie/.local/state/sirui/sse-latest-20261103-01a19eb6/takeover-01a19ff8/r13/dates-A.json",
+        "bytes": 1299
+      },
+      {
+        "path": "/home/wenjie/.local/state/sirui/sse-latest-20261103-01a19eb6/takeover-01a19ff8/r13/launch.json",
+        "bytes": 10553
+      }
+    ]
+  },
+  {
+    "name": "r13/guards",
+    "files": [
+      {
+        "path": "/home/wenjie/.local/state/sirui/sse-latest-20261103-01a19eb6/takeover-01a19ff8/r13/guards/sse683-incremental-a-stock-20260727-688806-score-tk13.log",
+        "bytes": 265
+      },
+      {
+        "path": "/home/wenjie/.local/state/sirui/sse-latest-20261103-01a19eb6/takeover-01a19ff8/r13/guards/sse683-incremental-a-stock-20260727-688806-ready-tk13-controller.json",
+        "bytes": 381
+      },
+      {
+        "path": "/home/wenjie/.local/state/sirui/sse-latest-20261103-01a19eb6/takeover-01a19ff8/r13/guards/sse683-incremental-a-large27-prepare-tk13.json",
+        "bytes": 158
+      },
+      {
+        "path": "/home/wenjie/.local/state/sirui/sse-latest-20261103-01a19eb6/takeover-01a19ff8/r13/guards/sse683-incremental-a-large27-prepare-tk13.log",
+        "bytes": 1496
+      },
+      {
+        "path": "/home/wenjie/.local/state/sirui/sse-latest-20261103-01a19eb6/takeover-01a19ff8/r13/guards/sse683-incremental-a-large27-prepare-tk13-controller.json",
+        "bytes": 344
+      },
+      {
+        "path": "/home/wenjie/.local/state/sirui/sse-latest-20261103-01a19eb6/takeover-01a19ff8/r13/guards/sse683-incremental-a-large27-score-tk13-controller.json",
+        "bytes": 339
+      },
+      {
+        "path": "/home/wenjie/.local/state/sirui/sse-latest-20261103-01a19eb6/takeover-01a19ff8/r13/guards/sse683-incremental-a-stock-20260727-688806-ready-tk13.log",
+        "bytes": 386
+      },
+      {
+        "path": "/home/wenjie/.local/state/sirui/sse-latest-20261103-01a19eb6/takeover-01a19ff8/r13/guards/sse683-incremental-a-stock-20260727-688806-score-tk13-controller.json",
+        "bytes": 381
+      },
+      {
+        "path": "/home/wenjie/.local/state/sirui/sse-latest-20261103-01a19eb6/takeover-01a19ff8/r13/guards/sse683-incremental-a-large27-f40-matching-tk13.log",
+        "bytes": 999
+      },
+      {
+        "path": "/home/wenjie/.local/state/sirui/sse-latest-20261103-01a19eb6/takeover-01a19ff8/r13/guards/sse683-incremental-a-large27-facts-ready-tk13.json",
+        "bytes": 162
+      },
+      {
+        "path": "/home/wenjie/.local/state/sirui/sse-latest-20261103-01a19eb6/takeover-01a19ff8/r13/guards/sse683-incremental-a-large27-facts-tk13-controller.json",
+        "bytes": 338
+      },
+      {
+        "path": "/home/wenjie/.local/state/sirui/sse-latest-20261103-01a19eb6/takeover-01a19ff8/r13/guards/sse683-incremental-a-large27-score-ready-tk13.log",
+        "bytes": 378
+      },
+      {
+        "path": "/home/wenjie/.local/state/sirui/sse-latest-20261103-01a19eb6/takeover-01a19ff8/r13/guards/sse683-incremental-a-large27-retained-inventory-tk13-controller.json",
+        "bytes": 376
+      },
+      {
+        "path": "/home/wenjie/.local/state/sirui/sse-latest-20261103-01a19eb6/takeover-01a19ff8/r13/guards/sse683-incremental-a-large27-score-tk13.json",
+        "bytes": 156
+      },
+      {
+        "path": "/home/wenjie/.local/state/sirui/sse-latest-20261103-01a19eb6/takeover-01a19ff8/r13/guards/sse683-incremental-a-large27-facts-tk13.log",
+        "bytes": 2491
+      },
+      {
+        "path": "/home/wenjie/.local/state/sirui/sse-latest-20261103-01a19eb6/takeover-01a19ff8/r13/guards/sse683-incremental-a-large27-retained-inventory-tk13.json",
+        "bytes": 169
+      },
+      {
+        "path": "/home/wenjie/.local/state/sirui/sse-latest-20261103-01a19eb6/takeover-01a19ff8/r13/guards/sse683-incremental-a-large27-facts-ready-tk13-controller.json",
+        "bytes": 356
+      },
+      {
+        "path": "/home/wenjie/.local/state/sirui/sse-latest-20261103-01a19eb6/takeover-01a19ff8/r13/guards/sse683-incremental-a-large27-input-revalidation-tk13-controller.json",
+        "bytes": 378
+      },
+      {
+        "path": "/home/wenjie/.local/state/sirui/sse-latest-20261103-01a19eb6/takeover-01a19ff8/r13/guards/sse683-incremental-a-large27-score-tk13.log",
+        "bytes": 262679
+      },
+      {
+        "path": "/home/wenjie/.local/state/sirui/sse-latest-20261103-01a19eb6/takeover-01a19ff8/r13/guards/sse683-incremental-a-large27-f40-matching-tk13.json",
+        "bytes": 163
+      },
+      {
+        "path": "/home/wenjie/.local/state/sirui/sse-latest-20261103-01a19eb6/takeover-01a19ff8/r13/guards/sse683-incremental-a-stock-20260727-688806-score-tk13.json",
+        "bytes": 170
+      },
+      {
+        "path": "/home/wenjie/.local/state/sirui/sse-latest-20261103-01a19eb6/takeover-01a19ff8/r13/guards/sse683-incremental-a-large27-f40-matching-tk13-controller.json",
+        "bytes": 359
+      },
+      {
+        "path": "/home/wenjie/.local/state/sirui/sse-latest-20261103-01a19eb6/takeover-01a19ff8/r13/guards/sse683-incremental-a-large27-score-ready-tk13.json",
+        "bytes": 162
+      },
+      {
+        "path": "/home/wenjie/.local/state/sirui/sse-latest-20261103-01a19eb6/takeover-01a19ff8/r13/guards/sse683-incremental-a-stock-20260727-688806-ready-tk13.json",
+        "bytes": 170
+      },
+      {
+        "path": "/home/wenjie/.local/state/sirui/sse-latest-20261103-01a19eb6/takeover-01a19ff8/r13/guards/sse683-incremental-a-large27-input-revalidation-tk13.log",
+        "bytes": 240
+      },
+      {
+        "path": "/home/wenjie/.local/state/sirui/sse-latest-20261103-01a19eb6/takeover-01a19ff8/r13/guards/sse683-incremental-a-large27-facts-tk13.json",
+        "bytes": 156
+      },
+      {
+        "path": "/home/wenjie/.local/state/sirui/sse-latest-20261103-01a19eb6/takeover-01a19ff8/r13/guards/sse683-incremental-a-large27-retained-inventory-tk13.log",
+        "bytes": 221
+      },
+      {
+        "path": "/home/wenjie/.local/state/sirui/sse-latest-20261103-01a19eb6/takeover-01a19ff8/r13/guards/sse683-incremental-a-large27-facts-ready-tk13.log",
+        "bytes": 378
+      },
+      {
+        "path": "/home/wenjie/.local/state/sirui/sse-latest-20261103-01a19eb6/takeover-01a19ff8/r13/guards/sse683-incremental-a-large27-input-revalidation-tk13.json",
+        "bytes": 169
+      },
+      {
+        "path": "/home/wenjie/.local/state/sirui/sse-latest-20261103-01a19eb6/takeover-01a19ff8/r13/guards/sse683-incremental-a-large27-score-ready-tk13-controller.json",
+        "bytes": 357
+      }
+    ]
+  },
+  {
+    "name": "r14",
+    "files": [
+      {
+        "path": "/home/wenjie/.local/state/sirui/sse-latest-20261103-01a19eb6/takeover-01a19ff8/r14/operator-request.json",
+        "bytes": 8025
+      },
+      {
+        "path": "/home/wenjie/.local/state/sirui/sse-latest-20261103-01a19eb6/takeover-01a19ff8/r14/progress.json",
+        "bytes": 2800
+      },
+      {
+        "path": "/home/wenjie/.local/state/sirui/sse-latest-20261103-01a19eb6/takeover-01a19ff8/r14/ready.json",
+        "bytes": 137
+      },
+      {
+        "path": "/home/wenjie/.local/state/sirui/sse-latest-20261103-01a19eb6/takeover-01a19ff8/r14/dates-A.json",
+        "bytes": 1299
+      },
+      {
+        "path": "/home/wenjie/.local/state/sirui/sse-latest-20261103-01a19eb6/takeover-01a19ff8/r14/launch.json",
+        "bytes": 1742
+      },
+      {
+        "path": "/home/wenjie/.local/state/sirui/sse-latest-20261103-01a19eb6/takeover-01a19ff8/r14/foreground-failure-detection.json",
+        "bytes": 3236
+      },
+      {
+        "path": "/home/wenjie/.local/state/sirui/sse-latest-20261103-01a19eb6/takeover-01a19ff8/r14/handoff-plan.json",
+        "bytes": 1035
+      },
+      {
+        "path": "/home/wenjie/.local/state/sirui/sse-latest-20261103-01a19eb6/takeover-01a19ff8/r14/foreground-watch.json",
+        "bytes": 132
+      },
+      {
+        "path": "/home/wenjie/.local/state/sirui/sse-latest-20261103-01a19eb6/takeover-01a19ff8/r14/three-bbo-side-checkpoints.json",
+        "bytes": 2632
+      },
+      {
+        "path": "/home/wenjie/.local/state/sirui/sse-latest-20261103-01a19eb6/takeover-01a19ff8/r14/foreground-watch-handoff.json",
+        "bytes": 462
+      }
+    ]
+  },
+  {
+    "name": "r14/guards",
+    "files": []
+  },
+  {
+    "name": "r17",
+    "files": [
+      {
+        "path": "/home/wenjie/.local/state/sirui/sse-latest-20261103-01a19eb6/takeover-01a19ff8/r17/launch.json",
+        "bytes": 3146
+      },
+      {
+        "path": "/home/wenjie/.local/state/sirui/sse-latest-20261103-01a19eb6/takeover-01a19ff8/r17/admission.json",
+        "bytes": 1111
+      },
+      {
+        "path": "/home/wenjie/.local/state/sirui/sse-latest-20261103-01a19eb6/takeover-01a19ff8/r17/account-memory-baseline.json",
+        "bytes": 255
+      },
+      {
+        "path": "/home/wenjie/.local/state/sirui/sse-latest-20261103-01a19eb6/takeover-01a19ff8/r17/admission-bound-supplement.json",
+        "bytes": 296
+      },
+      {
+        "path": "/home/wenjie/.local/state/sirui/sse-latest-20261103-01a19eb6/takeover-01a19ff8/r17/planned-event-parallel-transition.json",
+        "bytes": 959
+      }
+    ]
+  },
+  {
+    "name": "r17/guards",
+    "files": [
+      {
+        "path": "/home/wenjie/.local/state/sirui/sse-latest-20261103-01a19eb6/takeover-01a19ff8/r17/guards/last-side.json",
+        "bytes": 147
+      },
+      {
+        "path": "/home/wenjie/.local/state/sirui/sse-latest-20261103-01a19eb6/takeover-01a19ff8/r17/guards/last-side.log",
+        "bytes": 25072
+      }
+    ]
+  },
+  {
+    "name": "r25",
+    "files": [
+      {
+        "path": "/home/wenjie/.local/state/sirui/sse-latest-20261103-01a19eb6/takeover-01a19ff8/r25/launch.json",
+        "bytes": 3704
+      }
+    ]
+  },
+  {
+    "name": "r25/guards",
+    "files": [
+      {
+        "path": "/home/wenjie/.local/state/sirui/sse-latest-20261103-01a19eb6/takeover-01a19ff8/r25/guards/last-side.log",
+        "bytes": 9488
+      }
+    ]
+  },
+  {
+    "name": "r26",
+    "files": [
+      {
+        "path": "/home/wenjie/.local/state/sirui/sse-latest-20261103-01a19eb6/takeover-01a19ff8/r26/progress.json",
+        "bytes": 2462
+      },
+      {
+        "path": "/home/wenjie/.local/state/sirui/sse-latest-20261103-01a19eb6/takeover-01a19ff8/r26/ready.json",
+        "bytes": 4284
+      },
+      {
+        "path": "/home/wenjie/.local/state/sirui/sse-latest-20261103-01a19eb6/takeover-01a19ff8/r26/dates-A.json",
+        "bytes": 1299
+      },
+      {
+        "path": "/home/wenjie/.local/state/sirui/sse-latest-20261103-01a19eb6/takeover-01a19ff8/r26/launch.json",
+        "bytes": 1159
+      }
+    ]
+  }
+]

@@ -1,0 +1,88 @@
+{
+  "guard_start": "2026-11-03T20:00:18.966695Z",
+  "guard_end": "2026-11-04T02:11:58.073527Z",
+  "guard_cpu_seconds": 22287.936958,
+  "receipts": [
+    {
+      "key": "cde9ece4fc5994203efb5a6e4b489ee2e2eca3584f09435848bca580824a215a",
+      "path": "/tmp/wenjie-sse-latest-20261103-01a19eb6/campaign4/stock-20260727-688825-exact-r13/bbo-side-checkpoints/cde9ece4fc5994203efb5a6e4b489ee2e2eca3584f09435848bca580824a215a/receipt.json",
+      "mtime_epoch": 1793743694.8197272,
+      "mtime_utc": "2026-11-03T22:08:14.819727+00:00",
+      "sha256": "e8d913268b32a87ccb0a7b91812ec97c52be994f22220da8c52bb0e651069d22",
+      "record": {
+        "specification": 0,
+        "side": "B",
+        "wall_seconds": 326.47015878744423,
+        "cpu_seconds": 326.4098464009994,
+        "matching_seconds": 224.20353031903505,
+        "response_seconds": 94.95947526395321,
+        "graph_edges": 64789921
+      },
+      "candidate_count": 1389508
+    },
+    {
+      "key": "05b5c221cd066ca533dc3feda0f8bc0118d303dfd3bff334338bd20cb0fdffc1",
+      "path": "/tmp/wenjie-sse-latest-20261103-01a19eb6/campaign4/stock-20260727-688825-exact-r13/bbo-side-checkpoints/05b5c221cd066ca533dc3feda0f8bc0118d303dfd3bff334338bd20cb0fdffc1/receipt.json",
+      "mtime_epoch": 1793757721.1706488,
+      "mtime_utc": "2026-11-04T02:02:01.170649+00:00",
+      "sha256": "934bc63ad609cc0b42f33087868ba971b7a1422a7536abb987fd6833e7ec9f31",
+      "record": {
+        "specification": 0,
+        "side": "S",
+        "wall_seconds": 14015.211949769408,
+        "cpu_seconds": 14012.726083396,
+        "matching_seconds": 273.3963588438928,
+        "response_seconds": 12862.857308639213,
+        "graph_edges": 125501826
+      },
+      "candidate_count": 3275414803
+    },
+    {
+      "key": "5356d423709cfc8b0844ca2ade52a934142594f223ac798832eec99d4a72ade2",
+      "path": "/tmp/wenjie-sse-latest-20261103-01a19eb6/campaign4/stock-20260727-688825-exact-r13/bbo-side-checkpoints/5356d423709cfc8b0844ca2ade52a934142594f223ac798832eec99d4a72ade2/receipt.json",
+      "mtime_epoch": 1793757741.3082442,
+      "mtime_utc": "2026-11-04T02:02:21.308244+00:00",
+      "sha256": "3a483f4f28c6d560fccef24dffd4a8b5249e3571b0fc5603206782b039f9a0ae",
+      "record": {
+        "specification": 1,
+        "side": "B",
+        "wall_seconds": 8.88620044104755,
+        "cpu_seconds": 8.885556134999206,
+        "matching_seconds": 1.224264083430171,
+        "response_seconds": 4.902974354103208,
+        "graph_edges": 4924266
+      },
+      "candidate_count": 1389508
+    }
+  ],
+  "side_completions": [
+    {
+      "specification": 0,
+      "side": "B",
+      "wall_seconds": 326.47015878744423,
+      "cpu_seconds": 326.4098464009994,
+      "matching_seconds": 224.20353031903505,
+      "response_seconds": 94.95947526395321,
+      "graph_edges": 64789921
+    },
+    {
+      "specification": 0,
+      "side": "S",
+      "wall_seconds": 14015.211949769408,
+      "cpu_seconds": 14012.726083396,
+      "matching_seconds": 273.3963588438928,
+      "response_seconds": 12862.857308639213,
+      "graph_edges": 125501826
+    },
+    {
+      "specification": 1,
+      "side": "B",
+      "wall_seconds": 8.88620044104755,
+      "cpu_seconds": 8.885556134999206,
+      "matching_seconds": 1.224264083430171,
+      "response_seconds": 4.902974354103208,
+      "graph_edges": 4924266
+    }
+  ],
+  "caution": "mtime is creation evidence for a retained local receipt, not an independently measured serial phase boundary"
+}

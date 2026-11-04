@@ -1,0 +1,26 @@
+Running as unit: guard-sse-extreme-recovery-linux-01a1a606-fa47cda5.scope; invocation ID: 8ee24f5f998f452da87101f243b215d9
+........................................................................ [ 28%]
+........................................................................ [ 57%]
+........................................................................ [ 85%]
+.....................FF.............                                     [100%]
+=================================== FAILURES ===================================
+_ test_recovery_threaded_side_preserves_complete_source_matching_and_counts[False] _
+../../.local/state/sirui/sse-latest-20261103-01a19eb6/published-helpers/a04ce8c2eaa3ecf77bfddde043f4d88259549d39/test_sse_bbo_event_budget.py:77: in test_recovery_threaded_side_preserves_complete_source_matching_and_counts
+    from test_recover_sse_bbo_exclusive import (_store,_artifacts,_ts,PARAMS,PairReductionPlan,
+/tmp/wenjie-sirui-server-environment/ca84a8498b019bf0/venv/lib/python3.14/site-packages/_pytest/assertion/rewrite.py:188: in exec_module
+    exec(co, module.__dict__)
+../../.local/state/sirui/sse-latest-20261103-01a19eb6/published-helpers/a04ce8c2eaa3ecf77bfddde043f4d88259549d39/test_recover_sse_bbo_exclusive.py:23: in <module>
+    from test_formal_pair_reducers import _store, _artifacts, _ts, PARAMS
+E   ModuleNotFoundError: No module named 'test_formal_pair_reducers'
+_ test_recovery_threaded_side_preserves_complete_source_matching_and_counts[True] _
+../../.local/state/sirui/sse-latest-20261103-01a19eb6/published-helpers/a04ce8c2eaa3ecf77bfddde043f4d88259549d39/test_sse_bbo_event_budget.py:77: in test_recovery_threaded_side_preserves_complete_source_matching_and_counts
+    from test_recover_sse_bbo_exclusive import (_store,_artifacts,_ts,PARAMS,PairReductionPlan,
+/tmp/wenjie-sirui-server-environment/ca84a8498b019bf0/venv/lib/python3.14/site-packages/_pytest/assertion/rewrite.py:188: in exec_module
+    exec(co, module.__dict__)
+../../.local/state/sirui/sse-latest-20261103-01a19eb6/published-helpers/a04ce8c2eaa3ecf77bfddde043f4d88259549d39/test_recover_sse_bbo_exclusive.py:23: in <module>
+    from test_formal_pair_reducers import _store, _artifacts, _ts, PARAMS
+E   ModuleNotFoundError: No module named 'test_formal_pair_reducers'
+=========================== short test summary info ============================
+FAILED ../../.local/state/sirui/sse-latest-20261103-01a19eb6/published-helpers/a04ce8c2eaa3ecf77bfddde043f4d88259549d39/test_sse_bbo_event_budget.py::test_recovery_threaded_side_preserves_complete_source_matching_and_counts[False]
+FAILED ../../.local/state/sirui/sse-latest-20261103-01a19eb6/published-helpers/a04ce8c2eaa3ecf77bfddde043f4d88259549d39/test_sse_bbo_event_budget.py::test_recovery_threaded_side_preserves_complete_source_matching_and_counts[True]
+2 failed, 250 passed in 6.15s

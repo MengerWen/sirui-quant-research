@@ -1,0 +1,1272 @@
+{
+  "start_ts": "2026-11-03T20:00:18.966695Z",
+  "end_ts": "2026-11-04T02:11:58.073527Z",
+  "exit_code": 137,
+  "business_command_timing": null,
+  "resource_usage": {
+    "average_effective_cores": 0.9997545110779579,
+    "cpu_system_seconds": 1800.361327,
+    "cpu_throttled_seconds": 0.0,
+    "cpu_usage_seconds": 22287.936958,
+    "cpu_user_seconds": 20487.575631,
+    "io_read_bytes": 13725696,
+    "io_read_operations": 109195,
+    "io_write_bytes": 0,
+    "io_write_operations": 144114,
+    "memory_current_end_bytes": 107352588288,
+    "memory_peak_bytes": 107374182400,
+    "swap_peak_bytes": 0,
+    "wall_seconds": 22293.40974312648
+  },
+  "guard_error": null,
+  "argv": [
+    "/tmp/wenjie-sirui-server-environment/ca84a8498b019bf0/venv/bin/python",
+    "/home/wenjie/.local/state/sirui/sse-latest-20261103-01a19eb6/published-helpers/d08c919031852aa0b0a916f10b5ba3ec6442d810/recover_sse_bbo_exclusive.py",
+    "stock",
+    "--expected-revision",
+    "154e2b8fa949deb7b25ce78373b2e8dfc1c05ce6",
+    "--control",
+    "/home/wenjie/.local/state/sirui/sse-latest-20261103-01a19eb6/takeover-01a19ff8/r13/stock-20260727-688825-exact-r13",
+    "--hot",
+    "/tmp/wenjie-sse-latest-20261103-01a19eb6/campaign4/stock-20260727-688825-exact-r13",
+    "--output",
+    "/home/wenjie/hdd-store/outputs/sirui/sse-latest-20261103-01a19eb6/generation2/stock-20260727-688825-exact-r13",
+    "--attempt",
+    "tk13",
+    "--bbo-native-build",
+    "/tmp/wenjie-sse-factor-production-20261101-01a192e5/native-bbo/BUILD.json",
+    "--bbo-side-checkpoints",
+    "--bbo-checkpoint-root",
+    "/home/wenjie/hdd-store/outputs/sirui/sse-latest-20261103-01a19eb6/generation2/bbo-side-checkpoints",
+    "--date",
+    "2026-07-27",
+    "--f40-cache-root",
+    "/tmp/wenjie-sse-latest-20261103-01a19eb6/campaign4/stock-20260727-688825-exact-r13-matching/matches",
+    "--stock-result-root",
+    "/home/wenjie/hdd-store/outputs/sirui/sse-latest-20261103-01a19eb6/generation2/stock-20260727-688806",
+    "--incremental-inputs",
+    "/home/wenjie/hdd-store/outputs/sirui/sse-latest-20261103-01a19eb6/inputs/INPUTS_COMPLETE-resolved.json",
+    "--clock-root",
+    "/tmp/wenjie-sse-latest-20261103-01a19eb6/campaign4/A/clocks",
+    "--admission-inventory",
+    "/home/wenjie/hdd-store/outputs/sirui/sse-latest-20261103-01a19eb6/generation2/admission-inventories/tk13-large27-current.json",
+    "--resource-config",
+    "/home/wenjie/src/sirui-quant-research/reports/2026-11/2026-11-03-sse-ordinary-parallel-resources.json",
+    "--helper-revision",
+    "d08c919031852aa0b0a916f10b5ba3ec6442d810",
+    "--code",
+    "688825",
+    "--stock-mode",
+    "candidate",
+    "--stock-bbo-side-partitions",
+    "--save-stock-result"
+  ],
+  "log_scalars": [
+    {
+      "line": 0,
+      "text": "Running as unit: guard-sse683-incremental-a-large27-score-tk13-27d4bbe1.scope; invocation ID: 525a31cc04fc440ca2dcbfe4ac2bda01"
+    },
+    {
+      "line": 1,
+      "values": {
+        "event": "sse_input_sequence_restored",
+        "date": "2026-07-27",
+        "code": "688825",
+        "expected_rows": 3670979,
+        "observed_rows": 3670979,
+        "expected_sha256": "9560ae72091b2fe8be5a40e93981a1c14bd5e197e8b0c5b5be259394d1bc5338",
+        "observed_sha256": "506f04e592c7125473526de29d2592fe7e425e608a29f9a97df51f6cfc7ae45a",
+        "sequence_ordered_sha256": "9560ae72091b2fe8be5a40e93981a1c14bd5e197e8b0c5b5be259394d1bc5338"
+      }
+    },
+    {
+      "line": 2,
+      "values": {
+        "event": "bbo_side_progress",
+        "pid": 1920415,
+        "phase": "consume",
+        "accepted_pairs": 494657,
+        "resident_bytes": 52520931328
+      }
+    },
+    {
+      "line": 3,
+      "values": {
+        "event": "bbo_side_progress",
+        "pid": 1920415,
+        "phase": "consume",
+        "accepted_pairs": 1389508,
+        "resident_bytes": 53522595840
+      }
+    },
+    {
+      "line": 4,
+      "values": {
+        "event": "bbo_side_progress",
+        "pid": 1920415,
+        "phase": "matching",
+        "accepted_pairs": 1389508,
+        "resident_bytes": 53522595840
+      }
+    },
+    {
+      "line": 5,
+      "values": {
+        "specification": 0,
+        "side": "B",
+        "pid": 1920415,
+        "transferred_graph_edges": 0,
+        "matching_seconds": 224.20353031903505,
+        "response_seconds": 94.95947526395321,
+        "graph_edges": 64789921,
+        "wall_seconds": 326.47015878744423,
+        "cpu_seconds": 326.4098464009994,
+        "checkpoint_reused": false,
+        "checkpoint_key": "cde9ece4fc5994203efb5a6e4b489ee2e2eca3584f09435848bca580824a215a"
+      }
+    },
+    {
+      "line": 6,
+      "values": {
+        "event": "bbo_side_progress",
+        "pid": 1920415,
+        "phase": "consume",
+        "accepted_pairs": 989105,
+        "resident_bytes": 49491984384
+      }
+    },
+    {
+      "line": 7,
+      "values": {
+        "event": "bbo_side_progress",
+        "pid": 1920415,
+        "phase": "consume",
+        "accepted_pairs": 4936977,
+        "resident_bytes": 52734652416
+      }
+    },
+    {
+      "line": 8,
+      "values": {
+        "event": "bbo_side_progress",
+        "pid": 1920415,
+        "phase": "consume",
+        "accepted_pairs": 6908739,
+        "resident_bytes": 53253824512
+      }
+    },
+    {
+      "line": 9,
+      "values": {
+        "event": "bbo_side_progress",
+        "pid": 1920415,
+        "phase": "consume",
+        "accepted_pairs": 14606829,
+        "resident_bytes": 55305355264
+      }
+    },
+    {
+      "line": 10,
+      "values": {
+        "event": "bbo_side_progress",
+        "pid": 1920415,
+        "phase": "consume",
+        "accepted_pairs": 22492736,
+        "resident_bytes": 55706689536
+      }
+    },
+    {
+      "line": 11,
+      "values": {
+        "event": "bbo_side_progress",
+        "pid": 1920415,
+        "phase": "consume",
+        "accepted_pairs": 29493530,
+        "resident_bytes": 55916830720
+      }
+    },
+    {
+      "line": 12,
+      "values": {
+        "event": "bbo_side_progress",
+        "pid": 1920415,
+        "phase": "consume",
+        "accepted_pairs": 37382715,
+        "resident_bytes": 56053874688
+      }
+    },
+    {
+      "line": 13,
+      "values": {
+        "event": "bbo_side_progress",
+        "pid": 1920415,
+        "phase": "consume",
+        "accepted_pairs": 45170969,
+        "resident_bytes": 56275337216
+      }
+    },
+    {
+      "line": 14,
+      "values": {
+        "event": "bbo_side_progress",
+        "pid": 1920415,
+        "phase": "consume",
+        "accepted_pairs": 53047069,
+        "resident_bytes": 56364302336
+      }
+    },
+    {
+      "line": 15,
+      "values": {
+        "event": "bbo_side_progress",
+        "pid": 1920415,
+        "phase": "consume",
+        "accepted_pairs": 61460942,
+        "resident_bytes": 56451424256
+      }
+    },
+    {
+      "line": 16,
+      "values": {
+        "event": "bbo_side_progress",
+        "pid": 1920415,
+        "phase": "consume",
+        "accepted_pairs": 69346426,
+        "resident_bytes": 56510144512
+      }
+    },
+    {
+      "line": 17,
+      "values": {
+        "event": "bbo_side_progress",
+        "pid": 1920415,
+        "phase": "consume",
+        "accepted_pairs": 77644253,
+        "resident_bytes": 56515026944
+      }
+    },
+    {
+      "line": 18,
+      "values": {
+        "event": "bbo_side_progress",
+        "pid": 1920415,
+        "phase": "consume",
+        "accepted_pairs": 86483853,
+        "resident_bytes": 56544337920
+      }
+    },
+    {
+      "line": 19,
+      "values": {
+        "event": "bbo_side_progress",
+        "pid": 1920415,
+        "phase": "consume",
+        "accepted_pairs": 95696618,
+        "resident_bytes": 56614260736
+      }
+    },
+    {
+      "line": 20,
+      "values": {
+        "event": "bbo_side_progress",
+        "pid": 1920415,
+        "phase": "consume",
+        "accepted_pairs": 104569614,
+        "resident_bytes": 56675762176
+      }
+    },
+    {
+      "line": 21,
+      "values": {
+        "event": "bbo_side_progress",
+        "pid": 1920415,
+        "phase": "consume",
+        "accepted_pairs": 113050448,
+        "resident_bytes": 56715866112
+      }
+    },
+    {
+      "line": 22,
+      "values": {
+        "event": "bbo_side_progress",
+        "pid": 1920415,
+        "phase": "consume",
+        "accepted_pairs": 120703833,
+        "resident_bytes": 56758784000
+      }
+    },
+    {
+      "line": 23,
+      "values": {
+        "event": "bbo_side_progress",
+        "pid": 1920415,
+        "phase": "consume",
+        "accepted_pairs": 129562154,
+        "resident_bytes": 56812933120
+      }
+    },
+    {
+      "line": 24,
+      "values": {
+        "event": "bbo_side_progress",
+        "pid": 1920415,
+        "phase": "consume",
+        "accepted_pairs": 138143379,
+        "resident_bytes": 56842395648
+      }
+    },
+    {
+      "line": 25,
+      "values": {
+        "event": "bbo_side_progress",
+        "pid": 1920415,
+        "phase": "consume",
+        "accepted_pairs": 146999222,
+        "resident_bytes": 56886378496
+      }
+    },
+    {
+      "line": 26,
+      "values": {
+        "event": "bbo_side_progress",
+        "pid": 1920415,
+        "phase": "consume",
+        "accepted_pairs": 156320888,
+        "resident_bytes": 56916099072
+      }
+    },
+    {
+      "line": 27,
+      "values": {
+        "event": "bbo_side_progress",
+        "pid": 1920415,
+        "phase": "consume",
+        "accepted_pairs": 165169053,
+        "resident_bytes": 56953069568
+      }
+    },
+    {
+      "line": 28,
+      "values": {
+        "event": "bbo_side_progress",
+        "pid": 1920415,
+        "phase": "consume",
+        "accepted_pairs": 174085537,
+        "resident_bytes": 56983351296
+      }
+    },
+    {
+      "line": 29,
+      "values": {
+        "event": "bbo_side_progress",
+        "pid": 1920415,
+        "phase": "consume",
+        "accepted_pairs": 182412768,
+        "resident_bytes": 57017839616
+      }
+    },
+    {
+      "line": 30,
+      "values": {
+        "event": "bbo_side_progress",
+        "pid": 1920415,
+        "phase": "consume",
+        "accepted_pairs": 191280967,
+        "resident_bytes": 57060716544
+      }
+    },
+    {
+      "line": 31,
+      "values": {
+        "event": "bbo_side_progress",
+        "pid": 1920415,
+        "phase": "consume",
+        "accepted_pairs": 199357209,
+        "resident_bytes": 57098465280
+      }
+    },
+    {
+      "line": 32,
+      "values": {
+        "event": "bbo_side_progress",
+        "pid": 1920415,
+        "phase": "consume",
+        "accepted_pairs": 207229816,
+        "resident_bytes": 57112186880
+      }
+    },
+    {
+      "line": 33,
+      "values": {
+        "event": "bbo_side_progress",
+        "pid": 1920415,
+        "phase": "consume",
+        "accepted_pairs": 215772296,
+        "resident_bytes": 57133715456
+      }
+    },
+    {
+      "line": 34,
+      "values": {
+        "event": "bbo_side_progress",
+        "pid": 1920415,
+        "phase": "consume",
+        "accepted_pairs": 223647311,
+        "resident_bytes": 57145950208
+      }
+    },
+    {
+      "line": 35,
+      "values": {
+        "event": "bbo_side_progress",
+        "pid": 1920415,
+        "phase": "consume",
+        "accepted_pairs": 232063836,
+        "resident_bytes": 57164992512
+      }
+    },
+    {
+      "line": 36,
+      "values": {
+        "event": "bbo_side_progress",
+        "pid": 1920415,
+        "phase": "consume",
+        "accepted_pairs": 239930881,
+        "resident_bytes": 57175728128
+      }
+    },
+    {
+      "line": 37,
+      "values": {
+        "event": "bbo_side_progress",
+        "pid": 1920415,
+        "phase": "consume",
+        "accepted_pairs": 247910784,
+        "resident_bytes": 57187565568
+      }
+    },
+    {
+      "line": 38,
+      "values": {
+        "event": "bbo_side_progress",
+        "pid": 1920415,
+        "phase": "consume",
+        "accepted_pairs": 256120410,
+        "resident_bytes": 57207767040
+      }
+    },
+    {
+      "line": 39,
+      "values": {
+        "event": "bbo_side_progress",
+        "pid": 1920415,
+        "phase": "consume",
+        "accepted_pairs": 264991106,
+        "resident_bytes": 57228689408
+      }
+    },
+    {
+      "line": 40,
+      "values": {
+        "event": "bbo_side_progress",
+        "pid": 1920415,
+        "phase": "consume",
+        "accepted_pairs": 272570133,
+        "resident_bytes": 57254096896
+      }
+    },
+    {
+      "line": 41,
+      "values": {
+        "event": "bbo_side_progress",
+        "pid": 1920415,
+        "phase": "consume",
+        "accepted_pairs": 280448535,
+        "resident_bytes": 57262579712
+      }
+    },
+    {
+      "line": 42,
+      "values": {
+        "event": "bbo_side_progress",
+        "pid": 1920415,
+        "phase": "consume",
+        "accepted_pairs": 287841308,
+        "resident_bytes": 57263599616
+      }
+    },
+    {
+      "line": 43,
+      "values": {
+        "event": "bbo_side_progress",
+        "pid": 1920415,
+        "phase": "consume",
+        "accepted_pairs": 295702449,
+        "resident_bytes": 57280405504
+      }
+    },
+    {
+      "line": 44,
+      "values": {
+        "event": "bbo_side_progress",
+        "pid": 1920415,
+        "phase": "consume",
+        "accepted_pairs": 303740720,
+        "resident_bytes": 57274167296
+      }
+    },
+    {
+      "line": 45,
+      "values": {
+        "event": "bbo_side_progress",
+        "pid": 1920415,
+        "phase": "consume",
+        "accepted_pairs": 311608026,
+        "resident_bytes": 57298759680
+      }
+    },
+    {
+      "line": 46,
+      "values": {
+        "event": "bbo_side_progress",
+        "pid": 1920415,
+        "phase": "consume",
+        "accepted_pairs": 319600944,
+        "resident_bytes": 57296568320
+      }
+    },
+    {
+      "line": 47,
+      "values": {
+        "event": "bbo_side_progress",
+        "pid": 1920415,
+        "phase": "consume",
+        "accepted_pairs": 327490264,
+        "resident_bytes": 57326133248
+      }
+    },
+    {
+      "line": 48,
+      "values": {
+        "event": "bbo_side_progress",
+        "pid": 1920415,
+        "phase": "consume",
+        "accepted_pairs": 336168210,
+        "resident_bytes": 57330094080
+      }
+    },
+    {
+      "line": 49,
+      "values": {
+        "event": "bbo_side_progress",
+        "pid": 1920415,
+        "phase": "consume",
+        "accepted_pairs": 345041861,
+        "resident_bytes": 57350582272
+      }
+    },
+    {
+      "line": 50,
+      "values": {
+        "event": "bbo_side_progress",
+        "pid": 1920415,
+        "phase": "consume",
+        "accepted_pairs": 353867385,
+        "resident_bytes": 57363156992
+      }
+    },
+    {
+      "line": 51,
+      "values": {
+        "event": "bbo_side_progress",
+        "pid": 1920415,
+        "phase": "consume",
+        "accepted_pairs": 362578670,
+        "resident_bytes": 57373765632
+      }
+    },
+    {
+      "line": 52,
+      "values": {
+        "event": "bbo_side_progress",
+        "pid": 1920415,
+        "phase": "consume",
+        "accepted_pairs": 370449988,
+        "resident_bytes": 57382502400
+      }
+    },
+    {
+      "line": 53,
+      "values": {
+        "event": "bbo_side_progress",
+        "pid": 1920415,
+        "phase": "consume",
+        "accepted_pairs": 378344308,
+        "resident_bytes": 57384910848
+      }
+    },
+    {
+      "line": 54,
+      "values": {
+        "event": "bbo_side_progress",
+        "pid": 1920415,
+        "phase": "consume",
+        "accepted_pairs": 386222042,
+        "resident_bytes": 57407176704
+      }
+    },
+    {
+      "line": 55,
+      "values": {
+        "event": "bbo_side_progress",
+        "pid": 1920415,
+        "phase": "consume",
+        "accepted_pairs": 394179952,
+        "resident_bytes": 57409568768
+      }
+    },
+    {
+      "line": 56,
+      "values": {
+        "event": "bbo_side_progress",
+        "pid": 1920415,
+        "phase": "consume",
+        "accepted_pairs": 402055195,
+        "resident_bytes": 57424474112
+      }
+    },
+    {
+      "line": 57,
+      "values": {
+        "event": "bbo_side_progress",
+        "pid": 1920415,
+        "phase": "consume",
+        "accepted_pairs": 411008721,
+        "resident_bytes": 57433370624
+      }
+    },
+    {
+      "line": 58,
+      "values": {
+        "event": "bbo_side_progress",
+        "pid": 1920415,
+        "phase": "consume",
+        "accepted_pairs": 418889620,
+        "resident_bytes": 57440305152
+      }
+    },
+    {
+      "line": 59,
+      "values": {
+        "event": "bbo_side_progress",
+        "pid": 1920415,
+        "phase": "consume",
+        "accepted_pairs": 427866253,
+        "resident_bytes": 57458135040
+      }
+    },
+    {
+      "line": 60,
+      "values": {
+        "event": "bbo_side_progress",
+        "pid": 1920415,
+        "phase": "consume",
+        "accepted_pairs": 436420251,
+        "resident_bytes": 57453010944
+      }
+    },
+    {
+      "line": 61,
+      "values": {
+        "event": "bbo_side_progress",
+        "pid": 1920415,
+        "phase": "consume",
+        "accepted_pairs": 445270853,
+        "resident_bytes": 57456934912
+      }
+    },
+    {
+      "line": 62,
+      "values": {
+        "event": "bbo_side_progress",
+        "pid": 1920415,
+        "phase": "consume",
+        "accepted_pairs": 453900919,
+        "resident_bytes": 57462542336
+      }
+    },
+    {
+      "line": 63,
+      "values": {
+        "event": "bbo_side_progress",
+        "pid": 1920415,
+        "phase": "consume",
+        "accepted_pairs": 462744805,
+        "resident_bytes": 57469145088
+      }
+    },
+    {
+      "line": 64,
+      "values": {
+        "event": "bbo_side_progress",
+        "pid": 1920415,
+        "phase": "consume",
+        "accepted_pairs": 471029707,
+        "resident_bytes": 57479008256
+      }
+    },
+    {
+      "line": 65,
+      "values": {
+        "event": "bbo_side_progress",
+        "pid": 1920415,
+        "phase": "consume",
+        "accepted_pairs": 478897283,
+        "resident_bytes": 57484591104
+      }
+    },
+    {
+      "line": 66,
+      "values": {
+        "event": "bbo_side_progress",
+        "pid": 1920415,
+        "phase": "consume",
+        "accepted_pairs": 487189954,
+        "resident_bytes": 57504006144
+      }
+    },
+    {
+      "line": 67,
+      "values": {
+        "event": "bbo_side_progress",
+        "pid": 1920415,
+        "phase": "consume",
+        "accepted_pairs": 495891809,
+        "resident_bytes": 57513979904
+      }
+    },
+    {
+      "line": 68,
+      "values": {
+        "event": "bbo_side_progress",
+        "pid": 1920415,
+        "phase": "consume",
+        "accepted_pairs": 504743650,
+        "resident_bytes": 57520402432
+      }
+    },
+    {
+      "line": 69,
+      "values": {
+        "event": "bbo_side_progress",
+        "pid": 1920415,
+        "phase": "consume",
+        "accepted_pairs": 513127260,
+        "resident_bytes": 57524191232
+      }
+    },
+    {
+      "line": 70,
+      "values": {
+        "event": "bbo_side_progress",
+        "pid": 1920415,
+        "phase": "consume",
+        "accepted_pairs": 520992997,
+        "resident_bytes": 57533624320
+      }
+    },
+    {
+      "line": 71,
+      "values": {
+        "event": "bbo_side_progress",
+        "pid": 1920415,
+        "phase": "consume",
+        "accepted_pairs": 529246775,
+        "resident_bytes": 57536278528
+      }
+    },
+    {
+      "line": 72,
+      "values": {
+        "event": "bbo_side_progress",
+        "pid": 1920415,
+        "phase": "consume",
+        "accepted_pairs": 537117359,
+        "resident_bytes": 57539043328
+      }
+    },
+    {
+      "line": 73,
+      "values": {
+        "event": "bbo_side_progress",
+        "pid": 1920415,
+        "phase": "consume",
+        "accepted_pairs": 545367901,
+        "resident_bytes": 57540214784
+      }
+    },
+    {
+      "line": 74,
+      "values": {
+        "event": "bbo_side_progress",
+        "pid": 1920415,
+        "phase": "consume",
+        "accepted_pairs": 554228468,
+        "resident_bytes": 57542332416
+      }
+    },
+    {
+      "line": 75,
+      "values": {
+        "event": "bbo_side_progress",
+        "pid": 1920415,
+        "phase": "consume",
+        "accepted_pairs": 563130639,
+        "resident_bytes": 57547108352
+      }
+    },
+    {
+      "line": 76,
+      "values": {
+        "event": "bbo_side_progress",
+        "pid": 1920415,
+        "phase": "consume",
+        "accepted_pairs": 570939064,
+        "resident_bytes": 57555763200
+      }
+    },
+    {
+      "line": 77,
+      "values": {
+        "event": "bbo_side_progress",
+        "pid": 1920415,
+        "phase": "consume",
+        "accepted_pairs": 579794428,
+        "resident_bytes": 57560395776
+      }
+    },
+    {
+      "line": 78,
+      "values": {
+        "event": "bbo_side_progress",
+        "pid": 1920415,
+        "phase": "consume",
+        "accepted_pairs": 587585766,
+        "resident_bytes": 57565102080
+      }
+    },
+    {
+      "line": 79,
+      "values": {
+        "event": "bbo_side_progress",
+        "pid": 1920415,
+        "phase": "consume",
+        "accepted_pairs": 595456308,
+        "resident_bytes": 57566916608
+      }
+    },
+    {
+      "line": 80,
+      "values": {
+        "event": "bbo_side_progress",
+        "pid": 1920415,
+        "phase": "consume",
+        "accepted_pairs": 603731110,
+        "resident_bytes": 57595555840
+      }
+    },
+    {
+      "line": 81,
+      "values": {
+        "event": "bbo_side_progress",
+        "pid": 1920415,
+        "phase": "consume",
+        "accepted_pairs": 611598191,
+        "resident_bytes": 57553620992
+      }
+    },
+    {
+      "line": 82,
+      "values": {
+        "event": "bbo_side_progress",
+        "pid": 1920415,
+        "phase": "consume",
+        "accepted_pairs": 619527661,
+        "resident_bytes": 57579474944
+      }
+    },
+    {
+      "line": 83,
+      "values": {
+        "event": "bbo_side_progress",
+        "pid": 1920415,
+        "phase": "consume",
+        "accepted_pairs": 627399081,
+        "resident_bytes": 57580818432
+      }
+    },
+    {
+      "line": 84,
+      "values": {
+        "event": "bbo_side_progress",
+        "pid": 1920415,
+        "phase": "consume",
+        "accepted_pairs": 635187963,
+        "resident_bytes": 57615273984
+      }
+    },
+    {
+      "line": 85,
+      "values": {
+        "event": "bbo_side_progress",
+        "pid": 1920415,
+        "phase": "consume",
+        "accepted_pairs": 643863196,
+        "resident_bytes": 57617592320
+      }
+    },
+    {
+      "line": 86,
+      "values": {
+        "event": "bbo_side_progress",
+        "pid": 1920415,
+        "phase": "consume",
+        "accepted_pairs": 651729223,
+        "resident_bytes": 57619689472
+      }
+    },
+    {
+      "line": 87,
+      "values": {
+        "event": "bbo_side_progress",
+        "pid": 1920415,
+        "phase": "consume",
+        "accepted_pairs": 659769250,
+        "resident_bytes": 57621803008
+      }
+    },
+    {
+      "line": 88,
+      "values": {
+        "event": "bbo_side_progress",
+        "pid": 1920415,
+        "phase": "consume",
+        "accepted_pairs": 667635270,
+        "resident_bytes": 57626562560
+      }
+    },
+    {
+      "line": 89,
+      "values": {
+        "event": "bbo_side_progress",
+        "pid": 1920415,
+        "phase": "consume",
+        "accepted_pairs": 675737572,
+        "resident_bytes": 57631338496
+      }
+    },
+    {
+      "line": 90,
+      "values": {
+        "event": "bbo_side_progress",
+        "pid": 1920415,
+        "phase": "consume",
+        "accepted_pairs": 683603108,
+        "resident_bytes": 57632112640
+      }
+    },
+    {
+      "line": 91,
+      "values": {
+        "event": "bbo_side_progress",
+        "pid": 1920415,
+        "phase": "consume",
+        "accepted_pairs": 692198810,
+        "resident_bytes": 57627271168
+      }
+    },
+    {
+      "line": 92,
+      "values": {
+        "event": "bbo_side_progress",
+        "pid": 1920415,
+        "phase": "consume",
+        "accepted_pairs": 701044909,
+        "resident_bytes": 57630228480
+      }
+    },
+    {
+      "line": 93,
+      "values": {
+        "event": "bbo_side_progress",
+        "pid": 1920415,
+        "phase": "consume",
+        "accepted_pairs": 709202051,
+        "resident_bytes": 57615745024
+      }
+    },
+    {
+      "line": 94,
+      "values": {
+        "event": "bbo_side_progress",
+        "pid": 1920415,
+        "phase": "consume",
+        "accepted_pairs": 717069304,
+        "resident_bytes": 57616666624
+      }
+    },
+    {
+      "line": 95,
+      "values": {
+        "event": "bbo_side_progress",
+        "pid": 1920415,
+        "phase": "consume",
+        "accepted_pairs": 724981123,
+        "resident_bytes": 57618198528
+      }
+    },
+    {
+      "line": 96,
+      "values": {
+        "event": "bbo_side_progress",
+        "pid": 1920415,
+        "phase": "consume",
+        "accepted_pairs": 732777891,
+        "resident_bytes": 57619841024
+      }
+    },
+    {
+      "line": 97,
+      "values": {
+        "event": "bbo_side_progress",
+        "pid": 1920415,
+        "phase": "consume",
+        "accepted_pairs": 740653249,
+        "resident_bytes": 57622720512
+      }
+    },
+    {
+      "line": 98,
+      "values": {
+        "event": "bbo_side_progress",
+        "pid": 1920415,
+        "phase": "consume",
+        "accepted_pairs": 748464804,
+        "resident_bytes": 57625313280
+      }
+    },
+    {
+      "line": 99,
+      "values": {
+        "event": "bbo_side_progress",
+        "pid": 1920415,
+        "phase": "consume",
+        "accepted_pairs": 756337005,
+        "resident_bytes": 57628557312
+      }
+    },
+    {
+      "line": 100,
+      "values": {
+        "event": "bbo_side_progress",
+        "pid": 1920415,
+        "phase": "consume",
+        "accepted_pairs": 763892926,
+        "resident_bytes": 57615118336
+      }
+    },
+    {
+      "line": 101,
+      "values": {
+        "event": "bbo_side_progress",
+        "pid": 1920415,
+        "phase": "consume",
+        "accepted_pairs": 771771472,
+        "resident_bytes": 57670389760
+      }
+    },
+    {
+      "line": 102,
+      "values": {
+        "event": "bbo_side_progress",
+        "pid": 1920415,
+        "phase": "consume",
+        "accepted_pairs": 779813905,
+        "resident_bytes": 57681727488
+      }
+    },
+    {
+      "line": 103,
+      "values": {
+        "event": "bbo_side_progress",
+        "pid": 1920415,
+        "phase": "consume",
+        "accepted_pairs": 788671119,
+        "resident_bytes": 57683533824
+      }
+    },
+    {
+      "line": 104,
+      "values": {
+        "event": "bbo_side_progress",
+        "pid": 1920415,
+        "phase": "consume",
+        "accepted_pairs": 796834151,
+        "resident_bytes": 57687425024
+      }
+    },
+    {
+      "line": 105,
+      "values": {
+        "event": "bbo_side_progress",
+        "pid": 1920415,
+        "phase": "consume",
+        "accepted_pairs": 804709279,
+        "resident_bytes": 57692798976
+      }
+    },
+    {
+      "line": 106,
+      "values": {
+        "event": "bbo_side_progress",
+        "pid": 1920415,
+        "phase": "consume",
+        "accepted_pairs": 812930847,
+        "resident_bytes": 57694052352
+      }
+    },
+    {
+      "line": 107,
+      "values": {
+        "event": "bbo_side_progress",
+        "pid": 1920415,
+        "phase": "consume",
+        "accepted_pairs": 820805510,
+        "resident_bytes": 57699631104
+      }
+    },
+    {
+      "line": 108,
+      "values": {
+        "event": "bbo_side_progress",
+        "pid": 1920415,
+        "phase": "consume",
+        "accepted_pairs": 828680414,
+        "resident_bytes": 57705046016
+      }
+    },
+    {
+      "line": 109,
+      "values": {
+        "event": "bbo_side_progress",
+        "pid": 1920415,
+        "phase": "consume",
+        "accepted_pairs": 836291934,
+        "resident_bytes": 57675575296
+      }
+    },
+    {
+      "line": 110,
+      "values": {
+        "event": "bbo_side_progress",
+        "pid": 1920415,
+        "phase": "consume",
+        "accepted_pairs": 844163898,
+        "resident_bytes": 57677889536
+      }
+    },
+    {
+      "line": 111,
+      "values": {
+        "event": "bbo_side_progress",
+        "pid": 1920415,
+        "phase": "consume",
+        "accepted_pairs": 852265774,
+        "resident_bytes": 57678106624
+      }
+    },
+    {
+      "line": 112,
+      "values": {
+        "event": "bbo_side_progress",
+        "pid": 1920415,
+        "phase": "consume",
+        "accepted_pairs": 860133423,
+        "resident_bytes": 57713147904
+      }
+    },
+    {
+      "line": 113,
+      "values": {
+        "event": "bbo_side_progress",
+        "pid": 1920415,
+        "phase": "consume",
+        "accepted_pairs": 868738407,
+        "resident_bytes": 57715478528
+      }
+    },
+    {
+      "line": 114,
+      "values": {
+        "event": "bbo_side_progress",
+        "pid": 1920415,
+        "phase": "consume",
+        "accepted_pairs": 876606347,
+        "resident_bytes": 57685962752
+      }
+    },
+    {
+      "line": 115,
+      "values": {
+        "event": "bbo_side_progress",
+        "pid": 1920415,
+        "phase": "consume",
+        "accepted_pairs": 884712178,
+        "resident_bytes": 57688305664
+      }
+    },
+    {
+      "line": 116,
+      "values": {
+        "event": "bbo_side_progress",
+        "pid": 1920415,
+        "phase": "consume",
+        "accepted_pairs": 892578575,
+        "resident_bytes": 57713692672
+      }
+    },
+    {
+      "line": 117,
+      "values": {
+        "event": "bbo_side_progress",
+        "pid": 1920415,
+        "phase": "consume",
+        "accepted_pairs": 900593930,
+        "resident_bytes": 57724538880
+      }
+    },
+    {
+      "line": 118,
+      "values": {
+        "event": "bbo_side_progress",
+        "pid": 1920415,
+        "phase": "consume",
+        "accepted_pairs": 908452126,
+        "resident_bytes": 57724866560
+      }
+    },
+    {
+      "line": 119,
+      "values": {
+        "event": "bbo_side_progress",
+        "pid": 1920415,
+        "phase": "consume",
+        "accepted_pairs": 916576416,
+        "resident_bytes": 57727266816
+      }
+    }
+  ],
+  "retained_result_roots": [
+    "/home/wenjie/hdd-store/outputs/sirui/sse-latest-20261103-01a19eb6/generation2/stock-20260727-688806"
+  ]
+}

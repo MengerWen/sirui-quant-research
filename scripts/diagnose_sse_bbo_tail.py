@@ -373,8 +373,9 @@ def replay_fixture(args):
 def diagnostic_args(request, control, hot):
     argv = request['command'][request['command'].index('--') + 3:]
     remove_values = {'--helper-revision', '--expected-bbo-identity', '--specification', '--event-workers',
-        '--construction-cpus'}
-    remove_switches = {'--grid-side-only', '--prefault-grid', '--profile-first-bbo-batch'}
+        '--construction-cpus','--window-workers','--range-engine','--event-owner-block','--event-dispatch-batch'}
+    remove_switches = {'--grid-side-only', '--prefault-grid', '--profile-first-bbo-batch',
+        '--buffered-events','--parallel-event-dispatch','--fast-range-counts'}
     result, index = [], 0
     while index < len(argv):
         flag = argv[index]
@@ -409,8 +410,84 @@ def select_diagnostic_cancels(source, fraction, count):
         diagnostic_selection=selection)
 
 
+def non_bbo_identity(result):
+    from algobench.formal_bbo_checkpoint import identity_value
+    value={name:getattr(result,name) for name in ('local_best','split_groups','merge_groups',
+        'burst_evidence','transformed_local_best','telemetry_counts')}
+    value['transform_errors']={key:(type(error).__name__,str(error))
+        for key,error in result.transform_errors.items()}
+    return {name:hashlib.sha256(json.dumps(identity_value(item),sort_keys=True,
+        separators=(',',':'),allow_nan=False).encode()).hexdigest() for name,item in value.items()}
+
+
+def compare_non_bbo(source, control, fraction, count, batch_rows):
+    if not 1<=batch_rows<=1_000_000:
+        raise ValueError('非BBO诊断批次须在1至1000000行之间')
+    from dataclasses import fields
+    from algobench.formal_engine import _produce_pair_candidate_source
+    from algobench.formal_pair_reducers import PairReducerSink
+    from algobench.formal_pairing import PairCandidateBatchConfig
+    from algobench.formal_pair_native import PairNativeExecution,pair_native_execution,NativePairLibrary
+    from algobench.formal_f40_execution import current_f40_execution,f40_execution
+    from algobench.formal_parallel_production_pairs import candidate_pair_workload
+    from algobench.formal_worker_memory import reclaim_worker_memory
+    reclaim_worker_memory()
+    if _resident_bytes()>34*1024**3:
+        raise MemoryError('非BBO诊断来源未给40GiB guard留下6GiB工作区')
+    prepared=source['kwargs']['prepared_inputs']
+    workload=candidate_pair_workload(prepared,source['kwargs']['max_wall_seconds'])
+    sell=prepared.orders.side_code[prepared.cancels.cancel_old_position]==-1
+    census=dict(cancels=len(workload),sell_cancels=int(sell.sum()),
+        temporal_window_pair_upper_bound=int(workload.sum()),
+        sell_temporal_window_pair_upper_bound=int(workload[sell].sum()),
+        sell_cancel_workload_quantiles=dict(zip(('0','50','90','99','100'),
+            map(float,np.percentile(workload[sell],[0,50,90,99,100])))))
+    selected=select_diagnostic_cancels(source,fraction,count)
+    plan=replace(source['bbo_specs_plan'],bbo_specs=())
+    kwargs=dict(selected['kwargs'])
+    kwargs['batch_config']=replace(kwargs.get('batch_config') or PairCandidateBatchConfig(),
+        max_pairs_per_batch=batch_rows)
+    execution=replace(current_f40_execution(),cache_root=None,reuse_roots=(),cache_entries={},
+        cache_index_path=None,reference_root=None,matching_memo=None,require_matching_cache=False,
+        candidate_spool_root=None)
+    modes=(('reference',PairNativeExecution()),('production_native',PairNativeExecution(enabled=True,
+        build_manifest=str(source['bbo_native_build_manifest']),production_algorithms=True,
+        maximum_workspace_bytes=1024**3,ledger=source.get('resource_ledger'))))
+    rows=[]
+    for name,settings in modes:
+        sink=PairReducerSink(plan,response_execution_mode='optimized',capture_exactness_evidence=True,
+            enable_adaptive_response_prelookup=True)
+        started,cpu=time.perf_counter(),time.process_time()
+        with pair_native_execution(settings),f40_execution(execution):
+            sink.bind_context(source['context'])
+            value=_produce_pair_candidate_source(source['lifecycle'],source['prestate'],
+                pair_candidate_sinks=(sink,),**kwargs)
+        wall,cpu=time.perf_counter()-started,time.process_time()-cpu
+        counts={field.name:int(getattr(value.stats,field.name)) for field in fields(value.stats)
+            if field.name.endswith('_count') and field.name not in ('batch_count','max_raw_pair_count')}
+        row=dict(mode=name,wall_seconds=wall,cpu_seconds=cpu,effective_cores=cpu/wall,
+            scientific_counts=counts,scientific_identity=non_bbo_identity(value._pair_reduction_result),
+            stream_telemetry=value.stream_telemetry,resident_bytes=_resident_bytes())
+        rows.append(row)
+        durable_json(control/('non-bbo-'+name+'.json'),row)
+        print(json.dumps({k:v for k,v in row.items() if k not in ('stream_telemetry','scientific_identity')}),flush=True)
+        del value,sink
+        reclaim_worker_memory()
+    passed=(rows[0]['scientific_counts']==rows[1]['scientific_counts']
+        and rows[0]['scientific_identity']==rows[1]['scientific_identity'])
+    result=dict(passed=passed,factor_production_accepted=False,source_identity=source['bbo_checkpoint_identity'],
+        diagnostic_selection=selected['diagnostic_selection'],full_workload_census=census,
+        input_batch_limit=batch_rows,rows=rows,native_identity=NativePairLibrary(source['bbo_native_build_manifest']).identity,
+        f40_or_bbo_checkpoints_written=False,raw_three_tables_persisted=False)
+    durable_json(control/'non-bbo-comparison.json',result)
+    if not passed:
+        raise ValueError('非BBO有界来源的计数或完整科学结果位型不同')
+
+
 def run(args):
     production = exclusive.production
+    if args.compare_non_bbo and (args.capture_fixture or not 1<=args.non_bbo_batch_rows<=1_000_000):
+        raise ValueError('非BBO诊断不能同时捕获BBO夹具，且批次须在1至1000000行之间')
     raw = subprocess.check_output(['git', 'show', args.helper_revision + ':scripts/' + Path(__file__).name],
         cwd=production.ROOT)
     if hashlib.sha256(raw).digest() != hashlib.sha256(Path(__file__).read_bytes()).digest():
@@ -465,6 +542,14 @@ def run(args):
             sink.plan, settings, kwargs)
         if captured_source['bbo_checkpoint_identity'] != '52232f4b982a06d570ee479c7799e58b25761c13fe5dfaf4ef42afc78e8bab80':
             raise ValueError('诊断来源身份与冻结生产侧不同')
+        if args.compare_non_bbo:
+            durable_json(args.control/'non-bbo-source-ready.json',dict(
+                preparation_seconds=time.perf_counter()-started,resident_bytes=_resident_bytes(),
+                source_identity=captured_source['bbo_checkpoint_identity']))
+            captured_source=dict(captured_source,bbo_specs_plan=sink.plan)
+            compare_non_bbo(captured_source,args.control,args.cancel_fraction if args.cancel_fraction is not None else 1/3,
+                args.cancel_count,args.non_bbo_batch_rows)
+            raise BatchCaptured()
         if args.cancel_fraction is not None:
             captured_source=select_diagnostic_cancels(captured_source,args.cancel_fraction,args.cancel_count)
             durable_json(args.control/'diagnostic-selection.json',captured_source['diagnostic_selection'])
@@ -510,6 +595,8 @@ def main():
         parser.add_argument('--' + name, type=Path, required=True)
     parser.add_argument('--helper-revision', required=True)
     parser.add_argument('--capture-fixture', action='store_true')
+    parser.add_argument('--compare-non-bbo',action='store_true')
+    parser.add_argument('--non-bbo-batch-rows',type=int,default=50_000)
     parser.add_argument('--cancel-fraction', type=float)
     parser.add_argument('--cancel-count', type=int, default=128)
     run(parser.parse_args())

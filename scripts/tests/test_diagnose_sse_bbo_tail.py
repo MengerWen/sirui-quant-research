@@ -193,3 +193,17 @@ def test_derived_fixture_restores_exact_arrays_and_rejects_changed_payload(tmp_p
     payload.write_bytes(payload.read_bytes() + b'x')
     with pytest.raises(ValueError, match='原字节'):
         load_fixture(payload.with_suffix('.json'))
+
+
+def test_non_bbo_identity_preserves_float_bits_and_logical_counts():
+    from diagnose_sse_bbo_tail import non_bbo_identity
+    import pandas as pd
+    result=SimpleNamespace(local_best={'score':pd.DataFrame(dict(value=[.9]))},split_groups={},
+        merge_groups={},burst_evidence={},transformed_local_best={},transform_errors={},
+        telemetry_counts={'candidates':3})
+    before=non_bbo_identity(result)
+    result.local_best['score'].loc[0,'value']=np.nextafter(.9,1.)
+    after=non_bbo_identity(result)
+    assert after['local_best']!=before['local_best']
+    result.telemetry_counts['candidates']=4
+    assert non_bbo_identity(result)['telemetry_counts']!=after['telemetry_counts']

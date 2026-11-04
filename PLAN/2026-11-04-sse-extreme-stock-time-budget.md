@@ -254,6 +254,18 @@ profile 出现约 40,310 个细粒度事件任务。待证伪假设：逐事件�
 
 恢复入口接入选定执行方式，尚未启动正式生产。复用`bounded_side`原父账本，一次原子申请事件与窗口的额外CPU/内存：8窗口+7稳定事件队列+主线程=16槽，事件工作区7×768MiB及窗口768MiB；实际planned_peak另加窗口工作区并要求<=100GiB。CLI只增加执行字段，原默认路径、科学/来源身份、同PID exec、全局匹配、完整侧断点及接续保持。源码校验新增`sse_bbo_windows.py`。每批完成排空事件队列，异步等待计入response_seconds；修改事件worker数前完整排空并关闭旧owner池，并拒绝低于并行派发所需的3个event_workers。非索引模式用已有prefer_direct_ranges属性避免无用编码/索引准备。
 
-Windows相关完整检查246 passed、4 skipped（9.42秒），新增父账本16槽及6GiB额外内存、失败释放、并发超配拒绝、owner重绑定前排空。完整来源→逐批评分→匹配的own/opposite小侧对照各自与原入口精确核对匹配、支持及逻辑计数；21 passed、2 skipped（7.89秒，具体原始耗时以日志为准）。恢复入口只在明确生产恢复授权后使用，不能因本项接入自动切换r25/r26。
+Windows相关完整检查246 passed、4 skipped（9.42秒），新增父账本16槽及6GiB额外内存、失败释放、并发超配拒绝、owner重绑定前排空。完整来源→逐批评分→匹配的own/opposite小侧对照各自与原入口精确核对匹配、支持及逻辑计数；21 passed、2 skipped（7.86秒）。恢复入口只在明确生产恢复授权后使用，不能因本项接入自动切换r25/r26。
+
+21:10 恢复入口`a04ce8c2`已推送并精确分发。Linux首次250 passed、2 failed，失败为flat helper测试依赖`test_formal_pair_reducers`未在导入路径，未进入那两个完整来源用例；只为pytest明示固定评分检出的fixtures目录后，以新r02名称252 passed（5.03秒）。原失败guard和日志完整保存，生产路径及源码没有为通过测试更改。
+
+20:55只读现场及总量：r25/r26 UID/tick仍匹配，freeze/frozen=1，2秒CPU不变为997,487,855usec，评分检出清洁main/154e2b8。已保存guard累计CPU2,562.795秒、guard墙钟合计1,785.170秒、业务时间区间并集1,774.317秒，无缺失CPU记录；这只是本轮服务器诊断成本，不是优化后正式工期。控制证据191文件、4,601,726字节，仍在16MiB预算内。人工自然历时和本地测试另计。
+
+完整预算发现需继续处理的独立阶段：原r13整股guard于2026-11-04 04:00:18.966695+08启动；第一完整BBO 0/B本地receipt保留mtime为06:08:14.819727+08，其自身墙钟326.470秒。两端相减后，首侧之前约7,349.383秒，包含冷准备、原非BBO规范扫描及其他开销；mtime不是独立串行阶段计时，不能把它直接写成非BBO净耗时。当前接续仍调用原`produce_complete_sides`的完整非BBO扫描，所以不能按BBO约5,000至6,000秒加一项538秒准备就宣称完整两小时可达。
+
+复用评核：`PairReducerSink`、`_produce_pair_candidate_source`、`PairNativeExecution(production_algorithms=True)`和`formal_pair_native_batch`已提供保留原生产批次、公共分组及NumPy float64 ufunc的原生入口；`PairNativeExecution`明确要求该模式单流、非fused、不能16分区，不能把另一个可能改变数学/分组的fused路径当作等价替换。固定原BUILD/评分检出，已有生产算法相关Linux79项通过（11.93秒，13项无关用例未跑）。先比较当前原Python与该单流生产原生模式，不新写分组或打分业务实现；结果核对采用完整局部赢家、split/merge、burst、变换结果、错误与逻辑计数的精确身份，不采用已有benchmark的容差比较。
+
+扩展原诊断入口`--compare-non-bbo`，从同一完整来源按已见1/3轴位置选128撤单、完整新单/事件上下文，以50,000行原批次边界对照两后端，并计算完整撤单时间邻域工作量描述符。50,000是为1GiB原生工作区选择的初始执行参数，可在1至1,000,000之间按证据调整。禁用诊断的F40缓存发布和spool，不保存原始三表，不写F40/BBO断点或正式股票结果。Windows判定及原诊断27项通过（5.39秒）。
+
+此项需要一次新的有界来源准备：已有派生夹具仅保留BBO投影及四个订单/两个撤单轴字段，缺少完整非BBO打分输入，不能承担该阶段测量。依据旧完整准备峰值41,087,778,816字节和结束驻留26,533,609,472字节，继续使用独立40GiB/900秒guard；来源生成后调用原reclaim，驻留超过34GiB即拒绝比较，为1GiB原生工作区和结果/临时量保留至少6GiB。账户总量仍按当前冻结图和其他占用重新准入。新hot为campaign4/non-bbo-comparison-01a1a606，独立控制根仍在本轮optimization下；仅小型JSON/日志，计入已有768MiB热文件和16MiB证据预算。总量复核后只做这项能改变完整方案的检查，不重复已通过BBO基线或留出。正式生产保持暂停。
 
 本次参考：shuorenhua、diagnosing-bugs、brainstorming、writing-plans、writing-for-agents。
