@@ -19,7 +19,7 @@ def read_metadata(path):
     from prepare_factor_candidates_batch3b import RAW_MANIFEST_SHA, CALENDAR_SHA
     if sha256_file(path) != METADATA_SHA:
         raise ValueError('signed PIT/calendar metadata content differs')
-    value = json.loads(path.read_text())
+    value = json.loads(path.read_text(encoding='utf-8'))
     release_read_cache(path)
     if (not value['complete'] or value['source_manifest_sha256'] != RAW_MANIFEST_SHA
             or value['calendar_sha256'] != CALENDAR_SHA or len(value['month_ends']) != 39):
@@ -44,12 +44,22 @@ class Downloads:
         self.root, self.path = Path(root), Path(root)/'downloads.json'
         self.revision = revision
         if self.path.exists():
-            self.value = json.loads(self.path.read_text())
+            self.value = json.loads(self.path.read_text(encoding='utf-8'))
             release_read_cache(self.path)
             if self.value['contract'] != 'round14-batch3b-etf-inputs-v1':
                 raise ValueError('download contract differs')
         else:
             self.value = dict(contract='round14-batch3b-etf-inputs-v1', attempts=[], parts=[], stages={})
+        self.check_budget()
+
+    def check_budget(self):
+        parts = self.value['parts']
+        if sum(p['bytes'] for p in parts if p['stage'] in ('weights', 'etf_minutes')) > 320 << 20:
+            raise ValueError('ETF inputs exceed the approved 320MiB envelope')
+        if sum(p['bytes'] for p in parts if p['stage'] == 'announcements') > 2 << 30:
+            raise ValueError('announcement inputs exceed the approved 2GiB envelope')
+        if sum(p['bytes'] for p in parts) > (5 << 29):
+            raise ValueError('batch3b source inputs exceed the approved 2.5GiB envelope')
 
     def save(self):
         durable_json(self.path, self.value)
@@ -82,8 +92,7 @@ class Downloads:
         self.value['parts'].append(part)
         self.save()
         release_day_memory([target])
-        if sum(p['bytes'] for p in self.value['parts']) > 320 << 20:
-            raise ValueError('ETF inputs exceed the approved 320MiB envelope')
+        self.check_budget()
         return part
 
     def request(self, requests, method, parameters, function, normalize, stage, estimated_rows, admit):

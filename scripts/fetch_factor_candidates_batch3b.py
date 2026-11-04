@@ -157,6 +157,7 @@ def with_client(args, collect):
     pa.set_io_thread_count(1)
     args.root.mkdir(parents=True, exist_ok=True)
     ledger = ProbeLedger(args.root/'probe.json', args.revision)
+    started_at = prior.moment().isoformat()
     budget = SocketBudget(window=lambda: assert_download_window(prior.moment(), is_trading_day=is_trading_day),
         throttle=lambda: session_rate_applies(prior.moment(), is_trading_day=is_trading_day))
     try:
@@ -168,7 +169,12 @@ def with_client(args, collect):
                             controller_confirmation=args.confirmed_at)
         collect(requests, ledger, budget)
     finally:
-        ledger.value.update(last_completed_at=prior.moment().isoformat(), network=budget.snapshot())
+        completed_at = prior.moment().isoformat()
+        snapshot = budget.snapshot()
+        ledger.value.setdefault('network_sessions', []).append(dict(started_at=started_at,
+            completed_at=completed_at, revision=args.revision, stage=getattr(args, 'stage', 'probe'),
+            network=snapshot))
+        ledger.value.update(last_completed_at=completed_at, network=snapshot)
         ledger.save()
 
 

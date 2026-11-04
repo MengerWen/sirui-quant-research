@@ -68,3 +68,13 @@ def test_full_readback_then_sha_protects_signed_part(tmp_path):
     (tmp_path/signed['path']).write_bytes(b'changed')
     with pytest.raises(ValueError, match='signed downloaded part changed'):
         download.Downloads(tmp_path, 'synthetic').existing('synthetic-key')
+
+
+def test_etf_and_announcement_payload_budgets_are_checked_separately(tmp_path):
+    parts = download.Downloads(tmp_path, 'synthetic')
+    parts.value['parts'] = [dict(stage='etf_minutes', bytes=10 << 20),
+                            dict(stage='announcements', bytes=400 << 20)]
+    parts.check_budget()
+    parts.value['parts'][1]['bytes'] = (2 << 30)+1
+    with pytest.raises(ValueError, match='announcement'):
+        parts.check_budget()
