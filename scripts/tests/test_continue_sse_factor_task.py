@@ -1,8 +1,12 @@
 import signal
+import hashlib
+import json
+from types import SimpleNamespace
+from unittest.mock import Mock
 
 import pytest
 
-from continue_sse_factor_task import guard_without_trading_pause, signal_verified
+from continue_sse_factor_task import guard_without_trading_pause, signal_verified, read_guard_manifest
 
 
 def guard_command(control):
@@ -58,3 +62,17 @@ def test_reused_or_changed_process_receives_no_signal(key, value):
             opener=lambda pid: 123, sender=lambda *args: sent.append(args), closer=closed.append)
     assert sent == []
     assert closed == [123]
+
+
+def test_local_guard_hash_seals_original_bytes(tmp_path):
+    path=tmp_path/'guard.json';raw=b'{ "exit_code": 0 }\r\n';path.write_bytes(raw)
+    reader=Mock(side_effect=AssertionError('local receipt must not use object IO'))
+    value,digest=read_guard_manifest(path,SimpleNamespace(mount_root=str(tmp_path/'hdd-store'),read_json=reader),with_sha256=True)
+    assert value==json.loads(raw) and digest==hashlib.sha256(raw).hexdigest()
+
+
+def test_object_guard_hash_uses_native_source(tmp_path):
+    mount=tmp_path/'hdd-store';mount.mkdir();path=mount/'guard.json';path.write_text('stale mounted bytes')
+    expected=({'exit_code':0},'a'*64);reader=Mock(return_value=expected)
+    assert read_guard_manifest(path,SimpleNamespace(mount_root=str(mount),read_json=reader),with_sha256=True)==expected
+    reader.assert_called_once_with(path,with_sha256=True)

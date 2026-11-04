@@ -50,11 +50,13 @@ def signal_verified(pid, expected, sig, *, read=process_identity, opener=None, s
         closer(fd)
 
 
-def read_guard_manifest(location, publication):
+def read_guard_manifest(location, publication, *, with_sha256=False):
     location = Path(os.path.abspath(location))
     if location.is_relative_to(Path(os.path.abspath(publication.mount_root))):
-        return publication.read_json(location)
-    return json.loads(location.read_bytes())
+        return publication.read_json(location, with_sha256=True) if with_sha256 else publication.read_json(location)
+    raw = location.read_bytes()
+    value = json.loads(raw)
+    return (value, hashlib.sha256(raw).hexdigest()) if with_sha256 else value
 
 
 def guard_without_trading_pause(argv, control):

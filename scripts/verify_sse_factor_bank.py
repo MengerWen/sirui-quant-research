@@ -17,10 +17,21 @@ from algobench.formal_model328_sources import source_panel_frame
 from cleanup_s3_retired_trials import client
 from verify_sse_factor_campaign import verify_stock_rows
 import run_sse_public340_factor_production as production
+from continue_sse_factor_task import read_guard_manifest
+from run_sse_channel_production import published_source
 
 
-def checked_bank_command(guard,bank,preflight):
-    argv=guard['argv']
+def checked_bank_command(guard,bank,preflight,*,published=published_source):
+    argv=list(guard['argv'])
+    if len(argv)>1 and Path(argv[1]).name=='run_sse_channel_production.py':
+        if (len(argv)<7 or argv[2]!='--channel-helper-revision'
+                or len(argv[3])!=40 or any(c not in '0123456789abcdef' for c in argv[3])
+                or argv[4:6]!=['--entry','production']
+                or any(flag in argv[6:] for flag in ('--entry','--entry-script','--channel-helper-revision'))):
+            raise ValueError('正式验收频道包装命令不一致')
+        published(argv[3],'run_sse_channel_production.py',Path(argv[1]))
+        published(argv[3],'run_sse_public340_factor_production.py',Path(argv[1]).with_name('run_sse_public340_factor_production.py'))
+        argv=[argv[0],'scripts/run_sse_public340_factor_production.py',*argv[6:]]
     for option,expected in (('--output',str(Path(bank).parent)),('--expected-revision',preflight['revision'])):
         if argv.count(option)!=1 or argv[argv.index(option)+1]!=expected:
             raise ValueError('正式验收guard命令与批次输出或执行版本不一致')
@@ -41,13 +52,15 @@ def inventory(args,objects,root):
 
 def verify(args):
     production.revision(args.expected_revision)
+    if getattr(args,'helper_revision',None):
+        published_source(args.helper_revision,Path(__file__).name,__file__)
     args.control.mkdir(parents=True,exist_ok=True);args.hot.mkdir(parents=True,exist_ok=True)
     preflight=json.loads(args.preflight.read_bytes())
     if (preflight['content_sha256']!=content_hash({k:v for k,v in preflight.items() if k!='content_sha256'})
             or preflight['runtime_sha256']!=production.RUNTIME_SHA):
         raise ValueError('沪市批次预检身份不一致')
     pub=production.publication()
-    guard,guard_sha=pub.read_json(args.guard_manifest,with_sha256=True)
+    guard,guard_sha=read_guard_manifest(args.guard_manifest,pub,with_sha256=True)
     checked_bank_command(guard,args.bank,preflight)
     exit_record=json.loads(args.exit_record.read_bytes())
     if 'exit_codes' not in exit_record:
@@ -93,6 +106,7 @@ def verify(args):
         guard=dict(path=str(args.guard_manifest),sha256=guard_sha),
         preflight_sha256=production.sha(args.preflight),all_stock_float_bits_verified=True,
         scientific_identity=scientific_identity(store,'XSHG'))
+    if getattr(args,'helper_revision',None):result['verification_revision']=args.helper_revision
     if preflight.get('trade_side_recovery'):
         if identity.get('trade_side_recovery')!=preflight['trade_side_recovery']:
             raise ValueError('因子银行与恢复政策不一致')
@@ -115,6 +129,7 @@ def verify(args):
 def main():
     p=argparse.ArgumentParser(description=__doc__)
     p.add_argument('--expected-revision',required=True)
+    p.add_argument('--helper-revision')
     for name in ('control','hot','bank','preflight','guard-manifest','exit-record','output'):
         p.add_argument('--'+name,type=Path,required=True)
     p.add_argument('--publish',type=Path)
