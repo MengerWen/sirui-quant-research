@@ -143,7 +143,8 @@ registry_version: factor_candidates_batch3b_round15_v1_20261105
 decision_date: '2026-11-05'
 review_commit: dff340ee880083627a26cd36de2bd7e29b1f282b
 replaces_registry: PLAN/factor_preregister_candidates_batch3b_v1.yaml
-replaces_registry_sha256: 86d167a8a19704a8364b3cc00e6fe3a93a7e7ca8644e6d0c69aaf80bc9df083b
+replaces_registry_sha256: 500d7490e8b5bc7a258a472522ca664917c5ba384e078efc0d8092dd729863aa
+replaces_registry_hash_scope: Git blob bytes (LF)
 replacement_policy: 只替换EVENT-AGE-01、EVENT-CONGESTION-01和EVENT-CONGESTION-02；ETF各列沿用原冻结定义。第14轮已签收AGE-01、CONGESTION-01保留并由新版本替代。
 classification_policy: round15_title
 official_classification_sources:

@@ -46,9 +46,14 @@ def test_round15_audit_preserves_prior_distribution_and_does_not_backfill_period
 
 def test_committed_supplement_binds_only_three_approved_event_definitions():
     import run_factor_candidates_batch3b as source
+    import hashlib
+    import subprocess
     pre = source.registered(source.common.REPO/'PLAN/factor_preregister_candidates_batch3b_round15_v1.yaml')
     assert len(pre['records']) == 3
     assert pre['classification_policy'] == 'round15_title'
+    original=subprocess.check_output(['git','show','HEAD:PLAN/factor_preregister_candidates_batch3b_v1.yaml'],cwd=source.common.REPO)
+    assert pre['replaces_registry_sha256'] == hashlib.sha256(original).hexdigest()
+    assert source.PRE.read_bytes().replace(b'\r\n',b'\n') == original
 
 
 def test_title_rule_empty_source_keeps_complete_no_event_semantics():

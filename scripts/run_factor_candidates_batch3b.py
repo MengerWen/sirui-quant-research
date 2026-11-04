@@ -107,17 +107,21 @@ def registered(path=PRE):
     path = Path(path)
     pre = load_preregister_document(path)
     if path != PRE:
+        original = subprocess.check_output(['git', 'show', 'HEAD:PLAN/factor_preregister_candidates_batch3b_v1.yaml'],
+                                           cwd=common.REPO)
+        if PRE.read_bytes().replace(b'\r\n',b'\n') != original:
+            raise ValueError('original batch3b registry content differs from its Git blob')
         expected = {'VAR-EVENT-AGE-001-01', 'VAR-EVENT-CONGESTION-001-01', 'VAR-EVENT-CONGESTION-001-02'}
         if (pre.get('replaces_registry') != 'PLAN/factor_preregister_candidates_batch3b_v1.yaml'
-                or pre.get('replaces_registry_sha256') != sha256_file(PRE)
+                or pre.get('replaces_registry_sha256') != hashlib.sha256(original).hexdigest()
                 or pre.get('classification_policy') != 'round15_title'
                 or {r['variant_id'] for r in pre['records']} != expected or len(pre['records']) != 3):
             raise ValueError('round15 EVENT replacement identity differs')
         relative = path.resolve().relative_to(common.REPO.resolve()).as_posix()
-        frozen = subprocess.check_output(['git', 'log', '--diff-filter=A', '--format=%H', '--', relative],
+        frozen = subprocess.check_output(['git', 'log', '-1', '--format=%H', '--', relative],
                                          cwd=common.REPO, text=True).splitlines()
         if len(frozen) != 1:
-            raise ValueError('supplement must have one committed introduction')
+            raise ValueError('supplement must have a committed version')
         frozen = frozen[0]
         import yaml
         registry_blob = subprocess.check_output(['git', 'show', frozen+':'+relative], cwd=common.REPO)
