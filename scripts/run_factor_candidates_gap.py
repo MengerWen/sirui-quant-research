@@ -83,19 +83,19 @@ def input_contract(calendar):
         raw_clock_parser_sha256=hashlib.sha256(inspect.getsource(clock_offset).encode()).hexdigest())
 
 
-def verify_page_clocks(frame,day):
+def verify_page_clocks(frame,day,*,force=False,query_budget=None):
     """Verify an extra ingestion batch with a code-bounded raw-clock probe."""
     from audit_factor_candidates_gap_coverage import clock_offset
     from algobench.audits.server_inputs import Budget,bounded_snapshot_sql
     probes=[]
     for (basis,run_id),group in frame.groupby(['source_time_basis','run_id'],dropna=False,sort=False):
         key=str(basis)+'|'+str(run_id)
-        if key in _CLOCK_OFFSETS:
+        if key in _CLOCK_OFFSETS and not force:
             _CLOCK_DAY_RULES.setdefault(day,{})[key]=_CLOCK_OFFSETS[key];continue
         if basis not in TIME_BASES or not re.fullmatch(r'[A-Za-z0-9_-]+',str(run_id)):raise ValueError('unverified event clock identity '+key)
         code=str(group.code.iloc[0]);cols=['code','source_event_time','source_time_basis','run_id','raw_fields_json','decoded_json']
         sql=f"SELECT {','.join(cols)} FROM l2.snapshot WHERE date = '{day}' AND code >= '{code}' AND code <= '{code}' AND source_time_basis = '{basis}' AND run_id = '{run_id}' LIMIT 5"
-        budget=Budget((_PROGRESS_ROOT or _ROOT)/('clock-budget-'+str(os.getpid())))
+        budget=query_budget or Budget((_PROGRESS_ROOT or _ROOT)/('clock-budget-'+str(os.getpid())))
         before_bytes=budget.value['XSHG']['bytes_read']
         raw=bounded_snapshot_sql(sql,cols,budget,stage='snapshot-extra-batch-clock',day=day);samples=[];offsets=set()
         for row in raw.to_dict('records'):
