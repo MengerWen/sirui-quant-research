@@ -46,7 +46,17 @@ def refresh_identity(task,budget):
     return dict(**task,status='verified',current_offset=p['offset_hours'],probe=p)
 
 
+def clock_output(args):
+    name = getattr(args, 'clock_name', 'clock-map-r14.json')
+    if Path(name).name != name or Path(name).suffix != '.json':
+        raise ValueError('clock output must be a JSON basename')
+    return args.root/name
+
+
 def refresh(args):
+    output = clock_output(args)
+    if output.exists():
+        raise ValueError('clock receipt already exists; use a new output identity')
     support.require(args,'round14-clock-refresh',cpu=1)
     if support.base._sha256_file(CLOCK) != CLOCK_SHA: raise ValueError('signed clock-map bytes differ')
     clock = json.loads(CLOCK.read_text())
@@ -87,9 +97,9 @@ def refresh(args):
         empty_window_policy='known identity + nonempty date/market pool + empty complete window: force one date/market refresh; unchanged and still empty stops that date/market',
         raw_payloads_persisted=False)
     if proof['query_count']>20: raise ValueError('approved clock budget exceeded')
-    support.immutable_json(args.root/'clock-map-r14.json',proof)
+    support.immutable_json(output,proof)
     print(json.dumps(dict(stage='clock_map_complete',complete=proof['complete'],queries=proof['query_count'],
-        path=str(args.root/'clock-map-r14.json'),sha256=support.base._sha256_file(args.root/'clock-map-r14.json'))),flush=True)
+        path=str(output),sha256=support.base._sha256_file(output))),flush=True)
 
 
 def main():
@@ -97,6 +107,7 @@ def main():
     p.add_argument('stage',choices=['preflight','refresh'])
     p.add_argument('--root',type=Path,required=True);p.add_argument('--hot',type=Path,required=True)
     p.add_argument('--revision',required=True);p.add_argument('--attempt',default='clock-r01')
+    p.add_argument('--clock-name',default='clock-map-r14.json')
     args = p.parse_args()
     if args.stage=='preflight': support.preflight(args,'round14-clock-refresh',cpu=1)
     else: refresh(args)

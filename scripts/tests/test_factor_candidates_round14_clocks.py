@@ -52,3 +52,15 @@ def test_original_cached_clock_path_avoids_queries(monkeypatch):
     monkeypatch.setattr(r.gap,'_CLOCK_DAY_RULES',{})
     monkeypatch.setattr(inputs,'bounded_snapshot_sql',lambda *a,**k:pytest.fail('cached identity must not query'))
     assert r.gap.verify_page_clocks(pd.DataFrame([row]),'2026-10-23')==[]
+
+
+def test_clock_output_has_an_explicit_immutable_round_identity(tmp_path, monkeypatch):
+    args = SimpleNamespace(root=tmp_path, clock_name='clock-map-r15.json')
+    assert r.clock_output(args) == tmp_path/'clock-map-r15.json'
+    (tmp_path/'clock-map-r15.json').write_text('{}', encoding='utf-8')
+    monkeypatch.setattr(r.support, 'require', lambda *a, **k:pytest.fail('must reject before admission or queries'))
+    with pytest.raises(ValueError, match='already exists'):
+        r.refresh(args)
+    args.clock_name = '../clock-map.json'
+    with pytest.raises(ValueError, match='basename'):
+        r.clock_output(args)
