@@ -22,6 +22,7 @@ def main():
     p.add_argument('--output',type=Path,required=True)
     p.add_argument('--orders',type=int,default=300000)
     p.add_argument('--events',type=int,default=128)
+    p.add_argument('--prefault-grid',action='store_true')
     a=p.parse_args()
     if not 1<=a.orders<=300000 or not 1<=a.events<=128:
         raise ValueError('事件并发试验超出有界规模')
@@ -49,15 +50,22 @@ def main():
     starts=np.tile(np.arange(g,dtype=np.int64)*n,e);stops=starts+n
     events=np.repeat(np.arange(e,dtype=np.int64),g)
     kernels=np.tile(np.array([.5,1.,.8,.6]),e)
+    preparations=[]
     for grid in grids:
+        started=time.perf_counter()
+        if a.prefault_grid:
+            for name in ('scores','times','sequences','cancels','ordinals'):
+                getattr(grid,name).fill(0)
+        preparations.append(time.perf_counter()-started)
         grid.append(np.array([0]),np.array([1]),np.array([new[0]]),np.array([.1]),
             action_ts[:1],action_seq[:1],old[:1],np.array([10000000000]),sequence[g:g+1])
     measures=[]
-    for grid in grids:
+    for grid,preparation in zip(grids,preparations):
         started,cpu=time.perf_counter(),time.process_time()
         grid.append_event_ranges(starts,stops,events,kernels,values,sources,prepared)
         wall,used=time.perf_counter()-started,time.process_time()-cpu
         measures.append(dict(workers=grid.event_workers,wall_seconds=wall,cpu_seconds=used,
+            prefault_seconds=preparation,end_to_end_seconds=wall+preparation,
             effective_cores=used/wall,candidate_products=grid.source_count-1,graph_edges=grid.count,
             products_per_second=(grid.source_count-1)/wall))
         print(json.dumps(dict(event='event_concurrency_measurement',**measures[-1])),flush=True)
@@ -68,7 +76,8 @@ def main():
                 raise ValueError('事件并发改变完整图字段：'+name)
     if any(grid.count!=n*e or grid.source_count!=g*n*e+1 for grid in grids):
         raise ValueError('事件并发改变完整覆盖计数')
-    result=dict(passed=True,synthetic=True,full_grid_fields_bitwise_equal=True,rows=n,events=e,
+    result=dict(passed=True,synthetic=True,prefault_grid=a.prefault_grid,
+        full_grid_fields_bitwise_equal=True,rows=n,events=e,
         measurements=measures,speedup=measures[0]['wall_seconds']/measures[1]['wall_seconds'])
     a.output.parent.mkdir(parents=True,exist_ok=True)
     a.output.write_text(json.dumps(result,indent=2)+'\n')
