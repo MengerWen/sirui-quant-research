@@ -100,6 +100,36 @@ def test_signed_source_checkpoint_is_reused_across_attempts_and_damage_is_reject
         runner.source_batch(args,[DAY],None,None,None,{},label='full-000')
 
 
+def test_five_cold_days_use_the_production_batch_and_failed_prefixes_do_not_admit_full(tmp_path,monkeypatch):
+    days=['2024-01-03','2024-03-15','2025-03-18','2026-01-14','2026-10-22']
+    pre=yaml.safe_load(runner.old.PRE.read_text(encoding='utf-8'))
+    raw=pd.DataFrame(dict(date=days,total_turnover=100.))
+    tables=pd.DataFrame(dict(date=days))
+    monkeypatch.setattr(runner.support,'require',lambda *a:None)
+    monkeypatch.setattr(runner.old,'frozen_registry',lambda:pre)
+    monkeypatch.setattr(runner,'setup',lambda args:(raw,days,tables,{},dict(compute_processes=11)))
+    monkeypatch.setattr(runner,'select_dates',lambda amount:days)
+    monkeypatch.setattr(runner,'science',lambda *a:{'frozen':'identity'})
+    monkeypatch.setattr(runner,'compute',lambda *a:(tables,tables,tables,dict(wall_seconds=1.),tables))
+    monkeypatch.setattr(runner,'publish',lambda *a,**k:dict(files=[dict(rows=10)]))
+    monkeypatch.setattr(runner.batch2,'native_readback',lambda *a:None)
+    calls=[]
+    def source(args,dates,*a,**k):
+        calls.append(list(dates))
+        timing=dict(source_cpu_seconds=1.,reduce_cpu_seconds=1.)
+        return dict(days=dates,wall_seconds=2.,source_events=[],close_events=[],opening_timing=timing,
+                    closing_timing=timing,minute_telemetry=[],parent_cpu_seconds=.1,publication_seconds=.1)
+    monkeypatch.setattr(runner,'source_batch',source)
+    monkeypatch.setattr(oracle,'verify',lambda *a,**k:dict(status='column_failures',failed=['one']))
+    args=SimpleNamespace(root=tmp_path,attempt='gate-r15-r01',revision='published')
+    runner.gate(args)
+    import json
+    proof=json.loads((tmp_path/'gate.json').read_text(encoding='utf-8'))
+    assert calls==[days[:4],days[4:]]
+    assert proof['dates']==days and not proof['full_admission']
+    assert proof['status']=='stopped_prefix_check'
+
+
 def test_complete_compute_produces_all_39_columns_and_immutable_scope_tables(tmp_path,monkeypatch):
     monkeypatch.setattr(runner,'ProcessPoolExecutor',InlinePool)
     monkeypatch.setattr(runner.mp,'get_context',lambda name:None)

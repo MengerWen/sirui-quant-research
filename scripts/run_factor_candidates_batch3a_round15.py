@@ -35,7 +35,7 @@ def science(args, selection):
         pipeline_sha256=base._sha256_file(Path(engine.__file__)), selected=selection,
         source_collector_sha256=hashlib.sha256(inspect.getsource(source_batch).encode()).hexdigest(),
         clock_sha256=base._sha256_file(args.root/args.clock_name),
-        input_manifest_sha256=base._sha256_file(batch2.RAW/'inputs/manifest.json'))
+        input_manifest_sha256=base._sha256_file(batch2.RAW/'inputs/manifest.json'),source_batch_dates=4)
 
 
 def setup(args):
@@ -260,8 +260,8 @@ def gate(args):
     amount=raw.groupby('date').total_turnover.sum(min_count=1)
     days=select_dates(amount)
     receipts=[]
-    for i,day in enumerate(days):
-        receipts.append(source_batch(args,[day],raw,calendar,pool,selection,label='gate-'+str(i)))
+    for i in range(0,len(days),4):
+        receipts.append(source_batch(args,days[i:i+4],raw,calendar,pool,selection,label='gate-'+str(i//4)))
     stock,market,industry,timing,joined=compute(raw,calendar,pool,receipts)
     preview_start=time.perf_counter()
     preview=publish(args,pre,stock.loc[stock.date.isin(days)],market.loc[market.date.isin(days)],
@@ -284,7 +284,7 @@ def gate(args):
     publication_logical=sum(r['rows'] for r in preview['files'])*8*len(pre['records'])
     full_logical=pre['research_scope']['expected_rows']*23*8+683*14*8+683*64*2*8
     final_publish=max(final_publish,preview_seconds*full_logical/max(1,publication_logical))
-    source_upper=max(r['wall_seconds'] for r in receipts)*len(calendar)
+    source_upper=max(r['wall_seconds']/len(r['days']) for r in receipts)*len(calendar)
     acceptance_and_closeout=acceptance_seconds+final_publish
     projected=source_upper+timing['wall_seconds']+final_publish+acceptance_and_closeout
     admitted=projected<=43200 and validation['status']=='gate_preview_checked'
@@ -296,7 +296,8 @@ def gate(args):
         components=dict(fetch_observed_work_seconds=fetch,full_fetch_two_slot_floor=fetch*scale/2,
             source_cpu_seconds=cpu,full_compute_floor_seconds=cpu*scale/16,
             serial_publication_seconds=publication,full_serial_publication_seconds=publication*scale,
-            longest_observed_date_seconds=max(r['wall_seconds'] for r in receipts),
+            longest_observed_batch_seconds=max(r['wall_seconds'] for r in receipts),
+            slowest_batch_mean_date_seconds=max(r['wall_seconds']/len(r['days']) for r in receipts),
             full_calendar_forms_seconds=timing['wall_seconds'],estimated_final_publish_seconds=final_publish,
             acceptance_and_closeout_scenario_seconds=acceptance_and_closeout),
         preview=preview,validation=validation,acceptance_observed_seconds=acceptance_seconds,
