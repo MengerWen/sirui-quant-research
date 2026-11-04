@@ -67,8 +67,8 @@ def audit(args):
     comparable = action & known
     failures = f.action_mismatch & comparable
     fraction = int(failures.sum())/int(action.sum()) if action.any() else 0.
-    mismatch = f.loc[failures | (normal & ~f.normal_price_equal) | (action & ~known)].copy()
-    record = base.write_frame(mismatch,args.root/'audit/input-exceptions.parquet')
+    mismatch = f.loc[failures | (normal & ~f.normal_price_equal) | (action & ~known)].reset_index(drop=True)
+    record = base.write_frame(mismatch,args.root/'audit'/('input-exceptions-'+args.attempt+'.parquet'))
     partitions = []
     for (year,market),g in f.groupby([f.date.str[:4],f.market],sort=True):
         n = g.factor_stable & g.audit_known

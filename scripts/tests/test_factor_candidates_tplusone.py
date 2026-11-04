@@ -39,3 +39,11 @@ def test_costs_missing_current_or_weight():
     f = pd.DataFrame(dict(volume=[100.],total_turnover=[np.nan]))
     with pytest.raises(ValueError,match='unknown or negative'):
         m.costs(f,10.,1.)
+
+
+def test_filtered_exception_table_roundtrips_through_signed_writer(tmp_path):
+    import run_factor_candidates_batch1a as base
+    f = pd.DataFrame(dict(code=['000001','000002','600000'],value=[1.,np.nan,3.]))
+    exceptions = f.loc[[0,2]].reset_index(drop=True)
+    record = base.write_frame(exceptions,tmp_path/'exceptions.parquet')
+    pd.testing.assert_frame_equal(base.read_checked(record),exceptions,check_exact=True)
