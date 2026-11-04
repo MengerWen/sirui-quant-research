@@ -22,9 +22,13 @@ from snapshot.query_plan import QueryPlan
 
 DAY = '2026-06-30'
 PROBE_CODES = ('510050', '510300')
-SNAPSHOT_COLUMNS = ('code', 'source_event_time', 'source_time_basis', 'run_id', 'raw_fields_json', 'decoded_json')
 KNOWN_DIRECTION_DAYS = frozenset(('2026-07-13', '2026-07-14'))
 TASK_BUDGET = 16 << 20
+
+
+class TradeProbeBudget(Budget):
+    def record(self, row, market='XSHG'):
+        super().record(dict(row, table='trade'), market=market)
 
 
 def read_json(path):
@@ -128,7 +132,7 @@ def diagnose(args):
     path = args.root/'diagnostic.json'
     if path.exists():
         raise ValueError('retain the diagnostic; do not repeat its queries')
-    budget = Budget(args.root/'diagnostic-budget')
+    budget = TradeProbeBudget(args.root/'diagnostic-budget')
     budget.value['XSHG'].update(max_queries=3,max_bytes=3*((64 << 20)+1))
     if budget.value['XSHG']['query_count']:
         raise ValueError('diagnostic attempts already exist; stop instead of requerying')
@@ -143,23 +147,14 @@ def diagnose(args):
             last_event=None if frame.empty else str(times.max()),source_time_basis=None,run_id=None,
             identity_fields='l2.trade research projection exposes data_time; source_time_basis/run_id are not in this projection',
             raw_rows_persisted=False))
-    require(args)
-    sql = (f"SELECT {','.join(SNAPSHOT_COLUMNS)} FROM l2.snapshot WHERE date = '{DAY}' "
-           f"AND code >= '{PROBE_CODES[0]}' AND code <= '{PROBE_CODES[1]}' LIMIT 5")
-    frame = bounded_snapshot_sql(sql,list(SNAPSHOT_COLUMNS),budget,stage='round15-ETF-snapshot-clock-context',day=DAY)
-    from audit_factor_candidates_gap_coverage import clock_offset
-    clocks = []
-    for row in frame.to_dict('records'):
-        hours,native = clock_offset(row,DAY)
-        clocks.append(dict(code=row['code'],source_time_basis=row['source_time_basis'],run_id=row['run_id'],
-                           snapshot_offset_hours=hours,native_clock_available=native is not None))
     absent = all(r['rows'] == 0 for r in results)
     result = dict(status='confirmed_absence_in_probed_ETFs' if absent else 'nonempty_trade_clock_requires_review',
-        date=DAY,probes=results,snapshot_clock_context=clocks,
-        snapshot_context_does_not_establish_trade_offset=True,
-        processing='missing under the approved empty-window rule' if absent else 'stop PRESSURE; no offset inferred from snapshot',
+        date=DAY,probes=results,
+        clock_resolution='no event rows to identify' if absent else 'trade clock verification pending',
+        processing='missing under the approved empty-window rule' if absent else 'stop PRESSURE for trade clock verification',
         preflight=proof,revision=args.revision,account=args.account,at=source.common.moment().isoformat(),
-        diagnostic_queries=budget.value['XSHG']['query_count'],raw_l2_persisted=False,
+        diagnostic_queries=budget.value['XSHG']['query_count'],
+        remaining_diagnostic_queries=3-budget.value['XSHG']['query_count'],raw_l2_persisted=False,
         wall_seconds=time.perf_counter()-wall,cpu_seconds=time.process_time()-cpu)
     durable_json(path,result)
     source.batch2.native_readback(args.root,[dict(path=str(path),sha256=sha256_file(path))])

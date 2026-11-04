@@ -20,6 +20,27 @@ def test_diagnostic_query_uses_one_approved_day_and_etf_with_limit_and_no_time_f
         pressure.diagnostic_sql('159915')
 
 
+def test_two_empty_trade_probes_establish_absence_and_preserve_one_query_for_clock_followup(tmp_path,monkeypatch):
+    from types import SimpleNamespace
+    monkeypatch.setattr(pressure,'require',lambda args:{'status':'passed'})
+    monkeypatch.setattr(pressure.source.batch2,'native_readback',lambda *a:None)
+    calls=[]
+    def query(sql,columns,budget,*,stage,day):
+        calls.append(sql)
+        budget.reserve()
+        budget.record(dict(query_count=1,bytes_read=0,read_rows=0,retained_rows=0))
+        return pd.DataFrame(columns=columns)
+    monkeypatch.setattr(pressure,'bounded_snapshot_sql',query)
+    pressure.diagnose(SimpleNamespace(root=tmp_path,revision='revision',account='wenjie'))
+    proof=json.loads((tmp_path/'diagnostic.json').read_text(encoding='utf-8'))
+    assert proof['status']=='confirmed_absence_in_probed_ETFs'
+    assert proof['diagnostic_queries']==2 and proof['remaining_diagnostic_queries']==1
+    assert len(calls)==2 and all('FROM trade' in sql for sql in calls)
+    assert all(r['source_time_basis'] is None and r['run_id'] is None for r in proof['probes'])
+    ledger=[json.loads(line) for line in (tmp_path/'diagnostic-budget/queries.jsonl').read_text(encoding='utf-8').splitlines()]
+    assert len(ledger)==2 and all(r['table']=='trade' for r in ledger)
+
+
 def test_empty_window_ceiling_uses_all_764_times_nine_etf_days_and_excludes_known_direction_days():
     rows = [dict(date='2026-07-15',empty_window=True)]*343
     assert not pressure.empty_stop(rows)['stop']
