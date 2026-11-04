@@ -20,12 +20,18 @@ def test_visible_report_period_and_supplier_broad_classification_must_agree():
     assert title_event('某公司2024年第一季度业绩预告','临时公告',99)[0] == ('forecast','2024:Q1')
     assert title_event('中集集团二〇二六年一季度业绩预告','临时公告',99)[0] == ('forecast','2026:Q1')
     assert title_event('某公司2025年年度报告_20260428_195531','定期报告',5)[0] == ('annual','2025:FY')
+    assert title_event('Company Annual Report 2023','定期报告',5)[0] == ('annual','2023:FY')
+    assert title_event('Company:AnnualReport2023','定期报告',5)[0] == ('annual','2023:FY')
+    assert title_event('Company Semi-annual Report 2023','定期报告',6)[0] == ('half_year','2023:H1')
+    assert title_event('Company 2024 Third Quarter Report','定期报告',23)[0] == ('q3','2024:Q3')
+    assert title_event('某公司2023年报','定期报告',5)[0] == ('annual','2023:FY')
     for title in ['某公司2023年度报告摘要','某公司绿色金融债券年度报告（2023年度）',
                   '某公司2023年度募集资金使用情况年度报告','某公司2023年度报告（更新稿）']:
         assert title_event(title,'定期报告',5)[0] is None
     assert title_event('某公司2023年度报告','发行上市书',5)[0] is None
     for title in ['2025年年度报告解读','关于2025年年度报告编制及审计进展情况','关于2024年业绩预告的监管工作函回复']:
         assert title_event(title,'定期报告',5)[0] is None
+    assert title_event('Company Summary Annual Report 2023','定期报告',5)[0] is None
 
 
 def events(rows):

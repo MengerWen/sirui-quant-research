@@ -9,7 +9,7 @@ import pandas as pd
 
 from factor_candidates_batch3b import history_z
 
-EXCLUDED = re.compile('提示|取消|摘要|附件|更正|修订|更新稿|更新后')
+EXCLUDED = re.compile(r'提示|取消|摘要|附件|更正|修订|更新稿|更新后|\bsummary\b|\bappendix\b|\bamended\b|\brevised\b|\bupdated\b',re.I)
 NON_ISSUER = re.compile('债券|募集资金|资金使用|受托管理|存续期|资产支持|评级|鉴证|专项|内部控制')
 NON_MAIN = re.compile('工作函|监管函|问询|回复|编制|进展|解读|说明|制度')
 FORMAL = [('half_year', '半年度报告', 'H1'), ('q1', '第一季度报告', 'Q1'),
@@ -27,11 +27,25 @@ def title_event(title, classification, category):
     title=re.sub(r'二[零〇○Ｏ][零〇○Ｏ一二三四五六七八九]{2}',
         lambda m:''.join(digits[c] for c in m[0]),title)
     title=re.sub(r'_\d{8}_\d{6}$','',title)
+    title=re.sub('半年报','半年度报告',title)
+    title=re.sub('一季报','第一季度报告',title)
+    title=re.sub('三季报','第三季度报告',title)
+    title=re.sub('年报','年度报告',title)
     unknown_class=pd.isna(category) or pd.isna(classification)
     def identified(kind,period):
         reason='unknown_classification' if unknown_class else 'eligible'
         if period is None:reason='unknown_classification_and_period' if unknown_class else 'unknown_period'
         return (kind,period),reason
+    english=[('half_year',r'\b(?:half[ -]year(?:ly)?|semi[ -]?annual)\s*report(?=\b|20\d{2})','H1'),
+             ('annual',r'\bannual\s*report(?=\b|20\d{2})','FY'),
+             ('q1',r'\bfirst\s+quarter(?:ly)?\s*report(?=\b|20\d{2})','Q1'),
+             ('q3',r'\bthird\s+quarter(?:ly)?\s*report(?=\b|20\d{2})','Q3')]
+    for kind,pattern,period in english:
+        if not re.search(pattern,title,re.I):continue
+        if re.search(r'\bnotice\b|\bannouncement\b|\bexplanation\b',title,re.I):return None,'non_main_document'
+        if not unknown_class and classification!='定期报告':return None,'classification_mismatch'
+        years=set(re.findall(r'20\d{2}',title))
+        return identified(kind,next(iter(years))+':'+period if len(years)==1 else None)
     for kind, token, period in FORMAL:
         if token not in title:
             continue
@@ -77,7 +91,7 @@ def financial_events(frame):
     if frame.create_tm.notna().any() and pd.api.types.is_numeric_dtype(frame.create_tm):
         raise ValueError('numeric create_tm requires a verified source time unit')
     candidate = frame.title.astype('string').str.contains(
-        '年度报告|半年度报告|第一季度报告|第三季度报告|业绩预告|业绩快报', na=False)
+        r'年度报告|半年度报告|第一季度报告|第三季度报告|业绩预告|业绩快报|年报|一季报|三季报|(?i:annual\s*report|half[ -]year(?:ly)?\s*report|(?:first|third)\s+quarter(?:ly)?\s*report)', na=False)
     candidate |= frame.title.isna() & (frame.info_type.isna()|frame.info_type.isin(['定期报告','临时公告','业绩预告','业绩快报']))
     selected = frame.loc[candidate, list(required)].copy()
     selected['classified'] = [title_event(t, c, n) for t, c, n in
