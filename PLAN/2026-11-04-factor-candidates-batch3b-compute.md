@@ -40,6 +40,7 @@ ETF-PRESSURE只消费逐笔成交`data_time`在[09:30,09:35)的记录；公司`s
 |`run_rqdata_minute_full_history.download_time`|已有入口按实测偏差平移单个下载时钟；本轮需覆盖服务器时钟与保守参考时钟的整个区间，因此入口只包两端时段判断，限速和保护窗仍调用公共`rqdata_network`函数。|
 |`rqdata_fetch.normalize_price_bars/_atomic_write_parquet`、`read_cache`|复用键校验和原子写入；本轮补完整回读与SHA，哈希、回读后fadvise释放干净页。按分片回收Arrow池与驻留内存，不以全局drop_caches操作其他任务。|
 |`result_transfer_contract.publish/verify`|复用不可变发布与签收清单；字节必须wenjie→本机→wangly，旧服务器间HTTP传输器不适用。|
+|`prepare_factor_candidates_batch3b_prefix_sample.make_sample`、`prefix_check`|F3独立导出510300/2026-07-03的240根原始返回分钟记录，绑定已签收父月片SHA；复用Parquet原子写、完整回读及公共发布/签收合同。前缀函数需要真实逐笔才可调用，因此导出前另做240键和量价类型的有界检查，防止用坏输入消耗唯一SQL预算。|
 |`load_preregister_document`、catalog校验及overview渲染|公共加载器回读、逐字定义一致。更新总览前pull，基于已提交目录加本会话族文件重新生成。|
 
 ## 资源、存储和恢复
@@ -53,6 +54,8 @@ wenjie只做F2调用、下载及下载产物的序列化/完整性核验，不�
 wenjie容量以旧米筐任务原记录的351376637392字节基数及其完整12GB取数包络作地板，保留原200GB未对账增长包络与64GB故障余量，不因scope退出抵扣未知写入；本轮另留2.5GiB。2026-11-04首次预检，原生账户摘要236247409260字节、配额644245094400字节，新任务前缀完整清单为空，保守峰值630060991952字节，通过的是存储单项，CPU仍待释放。当前摘要与地板的差异保留为未知，不把差额称为实时空余。启动时重新检查摘要、系统盘、连接和活动scope。每日RQ额度取供应商上限与用户10GiB上限的较小值，保留原始供应商额度字段和真实bytes_used。
 
 wangly输出为`/home/wangly/hdd-store/outputs/sirui/factor-candidates/batch3b/fc-batch3b-20261104-r01/`。新增导入预算2.5GiB、最终列与统计预算512MiB、验证和恢复余量1GiB；速度门测出超界时重新准入，不直接启动。只持久保存每日ETF净额/方向覆盖/成交额、分钟端点与历史选择所需五线成交额、公告身份元信息及每日时钟/审计统计、最终面板、验收清单，不保留L2原始行。阶段输出不可变，完成manifest、SHA和完整回读后才可续用；中断恢复逐对象复核，不覆盖已有RUN_ID或把部分阶段标complete。
+
+F3为独立有界核验：分钟样本载荷≤128KiB，源小包放wenjie任务scratch下的独立根，经本机中转到wangly既有ext4控制根，计入其4MiB控制总预算，并保留个人系统盘1GiB余量。小包按公共合同写目标`_IMPORT_VERIFIED`，保留到本轮审核，2026-11-11复查。它只证明这一个日期、一个ETF的核对输入，不是2.5GiB全期源的导入。全量S3容量准入受阻时仍可完成该项；F6继续遵守原容量停止条件，不以小包签收替代正式输入或计算准入。
 
 CPU重阶段在其他任务已释放资源后使用最多16核；SQL仍共享2槽，Arrow/BLAS线程计入总额，进程池按实测驻留与内存上限准入。至少给出实际CPU秒/墙钟、有效核、吞吐、内存峰值、IO和输入/输出字节。温缓存、单日样本或末批成功不能代替全期稳定性证明。
 

@@ -18,8 +18,7 @@ CODE = '510300'
 def evaluate(trades, minutes):
     from check_factor_candidates_round12 import prefix_check
     checked = prefix_check(trades, minutes, DAY, price_check=False)
-    selected = {'09:31', '09:32', '09:33', '09:34', '09:35',
-                '14:55', '14:56', '14:57', '14:58', '14:59', '15:00'}
+    selected = {'09:31', '09:32', '09:33', '09:34', '09:35'} | {f'14:{n}' for n in range(50, 60)}
     decisive = [r for r in checked.pop('checks') if r['boundary'] in selected]
     if len(decisive) != len(selected):
         raise ValueError('approved ETF boundary coverage differs')
@@ -44,6 +43,23 @@ def signed_minutes(root, expected):
             or marker['producer_host'] != 'dataserver-1'):
         raise ValueError('ETF target acceptance identity differs')
     _, files = _manifest_inventory(manifest)
+    if 'sample.json' in files:
+        from prepare_factor_candidates_batch3b_prefix_sample import SCHEMA, validate_sample
+        path = root/'sample.json'
+        if sha256_file(path) != files['sample.json']['sha256']:
+            raise ValueError('signed single-day sample header differs')
+        header = json.loads(path.read_text(encoding='utf-8'))
+        release_read_cache(path)
+        if (header['schema'] != SCHEMA or header['date'] != DAY or header['code'] != CODE+'.XSHG'
+                or header['revision'] != manifest['git_revision']):
+            raise ValueError('single-day sample identity differs')
+        payload = header['payload']
+        if files[payload['path']]['sha256'] != payload['sha256'] or sha256_file(root/payload['path']) != payload['sha256']:
+            raise ValueError('signed single-day sample payload differs')
+        frame = pd.read_parquet(root/payload['path'])
+        release_read_cache(root/payload['path'])
+        return validate_sample(frame), dict(root=str(root), manifest_sha256=expected,
+                                            sample=header, full_period_import=False)
     path = root/'downloads.json'
     if sha256_file(path) != files['downloads.json']['sha256']:
         raise ValueError('signed download ledger differs')

@@ -33,3 +33,13 @@ def test_exact_minute_boundary_trade_fails_strict_prefix():
     assert not result['passed']
     first = next(r for r in result['decisive'] if r['boundary'] == '09:31')
     assert not first['before_boundary']
+
+
+def test_approved_gate_covers_early_and_all_145x_boundaries():
+    trades, minutes = fixture()
+    minutes.loc[minutes.timestamp.eq(pd.Timestamp(DAY+' 15:00')), 'close'] = 2.556
+    result = evaluate(trades, minutes)
+    assert result['passed']
+    assert result['all_day_passed'] == 239
+    assert {r['boundary'] for r in result['decisive']} == {
+        '09:31', '09:32', '09:33', '09:34', '09:35', *[f'14:{n}' for n in range(50, 60)]}
