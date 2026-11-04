@@ -1,0 +1,21 @@
+{
+  "prefix": "prod",
+  "failed_day": "2025-01-09",
+  "pending": [
+    "2024-12-24",
+    "2024-12-25",
+    "2024-12-26",
+    "2024-12-27",
+    "2024-12-30",
+    "2024-12-31",
+    "2025-01-02",
+    "2025-01-03",
+    "2025-01-06",
+    "2025-01-07",
+    "2025-01-08",
+    "2025-01-10",
+    "2025-01-13"
+  ],
+  "traceback": "concurrent.futures.process._RemoteTraceback: \n\"\"\"\nTraceback (most recent call last):\n  File \"/usr/lib/python3.14/concurrent/futures/process.py\", line 254, in _process_worker\n    r = call_item.fn(*call_item.args, **call_item.kwargs)\n  File \"/home/wangly/src/sirui-quant-research/scripts/produce_szse344_quotes.py\", line 251, in produce_day\n    pieces=list(iter_snapshot_summaries(day,codes,all_ref,parser_threads=1,\n        telemetry_sink=lambda x:telemetry.append(asdict(x)),backfill_sink=backfill.append))\n  File \"/home/wangly/src/sirui-quant-research/因子/algobench/src/algobench/ml/szse344_quotes.py\", line 228, in iter_snapshot_summaries\n    work = normalize_quotes(frame, day=day, codes=[code])\n  File \"/home/wangly/src/sirui-quant-research/因子/algobench/src/algobench/ml/szse344_quotes.py\", line 53, in normalize_quotes\n    raise ContractError('同股同时间快照重复，须先审定来源')\nalgobench.ml.contracts.ContractError: 同股同时间快照重复，须先审定来源\n\"\"\"\n\nThe above exception was the direct cause of the following exception:\n\nTraceback (most recent call last):\n  File \"/home/wangly/src/sirui-quant-research/scripts/produce_szse344_quotes.py\", line 316, in batch\n    day=pending.pop(future); result=future.result();on_result(result);completed+=1\n                                    ~~~~~~~~~~~~~^^\n  File \"/usr/lib/python3.14/concurrent/futures/_base.py\", line 443, in result\n    return self.__get_result()\n           ~~~~~~~~~~~~~~~~~^^\n  File \"/usr/lib/python3.14/concurrent/futures/_base.py\", line 395, in __get_result\n    raise self._exception\nalgobench.ml.contracts.ContractError: 同股同时间快照重复，须先审定来源\n"
+}
+

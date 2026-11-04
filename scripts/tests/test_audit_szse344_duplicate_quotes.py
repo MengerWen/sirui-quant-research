@@ -1,0 +1,16 @@
+from pathlib import Path
+import sys
+import pandas as pd
+sys.path.insert(0,str(Path(__file__).resolve().parents[1]))
+from audit_szse344_duplicate_quotes import duplicate_summary
+
+
+def test_duplicate_audit_distinguishes_identical_projection_from_conflicting_quotes():
+    base=dict(code='000001',source_event_time='2025-01-09 09:35:00',bid_price_1='10',bid_qty_1='100',
+              ask_price_1='11',ask_qty_1='200',last_price='10.5')
+    later={**base,'source_event_time':'2025-01-09 09:35:03'}
+    frame=pd.DataFrame([base,{**base,'bid_price_1':'10.0'},later,{**later,'ask_qty_1':'300'}])
+    result=duplicate_summary(frame,day='2025-01-09',code='000001')
+    assert result[0]['unique_projected_rows']==1 and result[0]['conflicting_fields']==[]
+    assert result[1]['unique_projected_rows']==2 and result[1]['conflicting_fields']==['ask_qty_1']
+    assert not set(result[0])&{'bid_price_1','ask_qty_1','last_price'}
