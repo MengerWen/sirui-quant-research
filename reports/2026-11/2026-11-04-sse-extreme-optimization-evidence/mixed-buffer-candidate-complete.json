@@ -1,0 +1,48 @@
+{
+  "rows": [
+    {
+      "step": 0,
+      "label": "first",
+      "wall_seconds": 4.078596061095595,
+      "cpu_seconds": 32.044282360000004,
+      "graph_edges": 162705570,
+      "source_count": 235621518,
+      "positive_count": 262175623,
+      "rejected_count": 26554105,
+      "graph_sha256": "58b6f478cd9aa3cbb960d4b252daf4da7d29e4a2f501e143acf92c17c2391742",
+      "best_sha256": "c056a4f28b943cf883bc8a957a194dfc2ee61dc4d5c6b086e3d45a26e0251c78"
+    },
+    {
+      "step": 1,
+      "label": "third",
+      "wall_seconds": 1.8085331674665213,
+      "cpu_seconds": 17.679701105,
+      "graph_edges": 228943732,
+      "source_count": 465126395,
+      "positive_count": 525885287,
+      "rejected_count": 60758892,
+      "graph_sha256": "5ab8412ed5c5576fc3199848b21c9cdea5d3e6fbf44e24428c85eea3d0cc2101",
+      "best_sha256": "4686044cde6f00f16068b92f5910a1a0067c1c58186dd043e4faeea03a30cb18"
+    },
+    {
+      "step": 2,
+      "label": "first_after_third",
+      "wall_seconds": 1.5982210095971823,
+      "cpu_seconds": 14.815969335000005,
+      "graph_edges": 228943732,
+      "source_count": 700747913,
+      "positive_count": 788060910,
+      "rejected_count": 87312997,
+      "graph_sha256": "5ab8412ed5c5576fc3199848b21c9cdea5d3e6fbf44e24428c85eea3d0cc2101",
+      "best_sha256": "4686044cde6f00f16068b92f5910a1a0067c1c58186dd043e4faeea03a30cb18"
+    }
+  ],
+  "operation_revision": "ffef4317a4c5483c24dffe66842b787c30e78418",
+  "fixture_sha256": [
+    "a41d16fd8cf9ac994b6baa52afe952261baf6574728e672511f1796239a853f1",
+    "71a3fb7aa0ab5199c8662932d524b630713306e74365320206c80b12aa640f6e"
+  ],
+  "factor_production_accepted": false,
+  "limitation": "two real blocks plus repeated first block, not complete side",
+  "correctness_passed": true
+}

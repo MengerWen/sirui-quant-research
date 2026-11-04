@@ -144,10 +144,9 @@ def _consume_grid_direct_block(scores,times,sequences,cancels,ordinals,offsets,s
             cell=offsets[replacement]+event_code-starts[replacement]
             value=kernels[window]*values[amplitude]
             before=scores[cell]
-            if value<before:
-                continue
             time,sequence,cancel=encoded[1][source],encoded[2][source],encoded[3][source]
-            if value==before and (time,sequence,cancel)>=(times[cell],sequences[cell],cancels[cell]):
+            if value<before or (value==before and (time,sequence,cancel)>=
+                    (times[cell],sequences[cell],cancels[cell])):
                 continue
             if min(time,sequence,cancel)<0 or (0 if buy[source] else 1)!=side:
                 raise ValueError('BBO获胜字段不在冻结来源字典内')
