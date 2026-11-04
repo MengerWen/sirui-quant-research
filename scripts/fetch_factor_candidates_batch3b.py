@@ -19,6 +19,25 @@ from sirui_trading_window import is_trading_day
 PROBE_DAYS = ('2026-04-30', '2026-04-30', '2024-01-02', '2023-08-31', '2026-10-30')
 STOCKS = ('000001.XSHE', '600000.XSHG', '300750.XSHE', '688981.XSHG')
 LIMITS = {'etf_probe': 11, 'announcement_probe': 5}
+DAILY_BYTES_LIMIT = 10 << 30
+
+
+class AuthorizedQuotaClient:
+    """Expose the tighter provider/user limit while retaining the provider's raw limit."""
+    def __init__(self, client):
+        from types import SimpleNamespace
+        self.client = client
+        self.user = SimpleNamespace(get_quota=self.quota)
+
+    def __getattr__(self, name):
+        return getattr(self.client, name)
+
+    def quota(self):
+        value = dict(self.client.user.get_quota())
+        value['provider_bytes_limit'] = value['bytes_limit']
+        value['authorized_daily_limit_bytes'] = DAILY_BYTES_LIMIT
+        value['bytes_limit'] = min(int(value['bytes_limit']), DAILY_BYTES_LIMIT)
+        return value
 
 
 def download_budget(server_clock_lead_seconds):
@@ -182,7 +201,7 @@ def with_client(args, collect):
     try:
         with redirect_stdout(io.StringIO()), redirect_stderr(io.StringIO()):
             client = load_paced_client(budget)
-        requests = RQDataRequests(args.root/'requests', client=client, revision=args.revision,
+        requests = RQDataRequests(args.root/'requests', client=AuthorizedQuotaClient(client), revision=args.revision,
             window_check=budget.window, adaptive_quota_estimates=False)
         ledger.value.update(client_version=importlib.metadata.version('rqdatac'),
                             controller_confirmation=args.confirmed_at)

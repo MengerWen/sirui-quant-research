@@ -37,6 +37,7 @@ ETF-PRESSURE只消费逐笔成交`data_time`在[09:30,09:35)的记录；公司`s
 |`factor_candidates_batch3b.minute_primitives/etf_lead/historical_etf_turnover/choose_etf/lead_histories`|端点有成交、95%覆盖和同一只ETF历史序列；先计算ETF历史，再按当日选中ETF映射个股。股票2023年分钟线缺失，LEAD热身缺失及正式初期不足40观测为结构性缺失。|
 |`prepare_szse344_model_inputs.SealedImport/SignedMinutes`|复用封存源身份与小块读取，不重下载股票分钟线，不把同日其余235根线带入特征。|
 |`RQDataRequests/SocketBudget`|每次业务调用前后get_quota，共用单请求账与每日10GiB额度；交易时段使用公共限速。只下载授权ETF及公告，不能调用股票全市场下载runner。|
+|`run_rqdata_minute_full_history.download_time`|已有入口按实测偏差平移单个下载时钟；本轮需覆盖服务器时钟与保守参考时钟的整个区间，因此入口只包两端时段判断，限速和保护窗仍调用公共`rqdata_network`函数。|
 |`rqdata_fetch.normalize_price_bars/_atomic_write_parquet`、`read_cache`|复用键校验和原子写入；本轮补完整回读与SHA，哈希、回读后fadvise释放干净页。按分片回收Arrow池与驻留内存，不以全局drop_caches操作其他任务。|
 |`result_transfer_contract.publish/verify`|复用不可变发布与签收清单；字节必须wenjie→本机→wangly，旧服务器间HTTP传输器不适用。|
 |`load_preregister_document`、catalog校验及overview渲染|公共加载器回读、逐字定义一致。更新总览前pull，基于已提交目录加本会话族文件重新生成。|
@@ -48,6 +49,8 @@ wenjie只做F2调用、下载及下载产物的序列化/完整性核验，不�
 下载源预算2.5GiB：公告≤2GiB、ETF分钟线256MiB、权重和控制证据64MiB，余量用于分片原子写与失败保留；超预算不擅自扩容。实际下载前同时核对S3账户用量、在途增长和安全余量。交易日08:50–09:35不查询、计算或下载；09:35–15:00两个账户全部下载合计≤5Mbit/s。中转安排15:00后，届时也要重新核对窗口和资源。
 
 本机与平台UTC对时一致，服务器目前约快79秒。下载入口显式传入新鲜对时所得服务器领先量的保守上界；当前拟90秒，启动前重测。原始服务器时钟与扣除此上界后的参考时钟，任一处于保护窗就不下载，任一仍在09:35–15:00就保持公共5Mbit/s限速。原始证据时间照录，不改写供应商行情或公告时间字段。
+
+wenjie容量以旧米筐任务原记录的351376637392字节基数及其完整12GB取数包络作地板，保留原200GB未对账增长包络与64GB故障余量，不因scope退出抵扣未知写入；本轮另留2.5GiB。2026-11-04首次预检，原生账户摘要236247409260字节、配额644245094400字节，新任务前缀完整清单为空，保守峰值630060991952字节，通过的是存储单项，CPU仍待释放。当前摘要与地板的差异保留为未知，不把差额称为实时空余。启动时重新检查摘要、系统盘、连接和活动scope。每日RQ额度取供应商上限与用户10GiB上限的较小值，保留原始供应商额度字段和真实bytes_used。
 
 wangly输出为`/home/wangly/hdd-store/outputs/sirui/factor-candidates/batch3b/fc-batch3b-20261104-r01/`。新增导入预算2.5GiB、最终列与统计预算512MiB、验证和恢复余量1GiB；速度门测出超界时重新准入，不直接启动。只持久保存每日ETF净额/方向覆盖/成交额、分钟端点与历史选择所需五线成交额、公告身份元信息及每日时钟/审计统计、最终面板、验收清单，不保留L2原始行。阶段输出不可变，完成manifest、SHA和完整回读后才可续用；中断恢复逐对象复核，不覆盖已有RUN_ID或把部分阶段标complete。
 

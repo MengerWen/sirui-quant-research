@@ -146,3 +146,20 @@ def test_clock_interval_preserves_both_protected_window_boundaries(monkeypatch, 
     monkeypatch.setattr(fetch.prior, 'moment', lambda: datetime.fromisoformat(server_at))
     with pytest.raises(DownloadWindowClosed):
         fetch.download_budget(90).window()
+
+
+def test_user_daily_limit_blocks_dispatch_even_if_provider_limit_is_larger(tmp_path):
+    from types import SimpleNamespace
+    client = SimpleNamespace(user=SimpleNamespace(get_quota=lambda:
+        dict(bytes_limit=20 << 30, bytes_used=(10 << 30)-1)))
+    bounded = fetch.AuthorizedQuotaClient(client)
+    quota = bounded.user.get_quota()
+    assert quota['provider_bytes_limit'] == 20 << 30
+    assert quota['bytes_limit'] == 10 << 30
+    calls = []
+    requests = fetch.RQDataRequests(tmp_path, client=bounded, revision='synthetic', window_check=lambda: None)
+    with pytest.raises(fetch.QuotaWait):
+        requests.request('synthetic', lambda: calls.append('dispatched'), parameters={}, estimated_rows=1)
+    assert calls == []
+    client.user.get_quota = lambda: dict(bytes_limit=1 << 30, bytes_used=0)
+    assert bounded.user.get_quota()['bytes_limit'] == 1 << 30
