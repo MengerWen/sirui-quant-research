@@ -1,0 +1,2033 @@
+{
+  "schema": "factor-candidates-round13-batch3b-review-v1",
+  "executed_on": "2026-11-04",
+  "generated_at": "2026-11-04T11:07:34.452066+08:00",
+  "status": "completed_with_blocked_items",
+  "prerequisite": {
+    "commit": "240d7d849bbc6fdb82b2ffe9cf5c0a180c2a02a6",
+    "verified_remote_main": "7eb4e919c23f881c09703a1d22d140de45041aa3"
+  },
+  "code_commit": "fd05f28dfafd0ab297a740482874ea37f22308bb",
+  "rules_commit": "483e869b0a4704ad6ad71b228e55ba5ef802888c",
+  "model": {
+    "config": "gpt-6.1-sol / xhigh",
+    "turn_context": "gpt-6.1-sol / xhigh",
+    "postcheck_at": "2026-11-04T11:07:34.452066+08:00",
+    "latest_turn_context": {
+      "timestamp": "2026-11-03T21:10:57.353Z",
+      "model": "gpt-6.1-sol",
+      "effort": "xhigh"
+    }
+  },
+  "constraints": {
+    "doris_limit": 10,
+    "etf_rq_limit": 12,
+    "announcement_rq_limit": 5,
+    "no_factor_computation": true,
+    "no_preregister": true,
+    "no_family_changes": true
+  },
+  "doris": {
+    "identity": {
+      "account": "wangly",
+      "revision": "fd05f28dfafd0ab297a740482874ea37f22308bb",
+      "peers": [
+        {
+          "unit": "guard-fc-round13-batch3b-cbaae35d.scope",
+          "group": "/user.slice/user-1007.slice/user@1007.service/app.slice/guard-fc-round13-batch3b-cbaae35d.scope",
+          "cpu": 1.0
+        }
+      ],
+      "shared_sql_limit": 2
+    },
+    "started_at": "2026-11-04T00:37:52.478340+08:00",
+    "limits": {
+      "doris": 10
+    },
+    "attempts": [
+      {
+        "category": "doris",
+        "request": {
+          "table": "l2.trade",
+          "date": "2026-07-03",
+          "code": "159915"
+        },
+        "at": "2026-11-04T00:37:52.494543+08:00"
+      },
+      {
+        "category": "doris",
+        "request": {
+          "table": "l2.trade",
+          "date": "2026-07-03",
+          "code": "510300"
+        },
+        "at": "2026-11-04T00:37:52.539226+08:00"
+      },
+      {
+        "category": "doris",
+        "request": {
+          "table": "l2.trade",
+          "date": "2026-07-06",
+          "code": "159915"
+        },
+        "at": "2026-11-04T00:37:52.804350+08:00"
+      },
+      {
+        "category": "doris",
+        "request": {
+          "table": "l2.trade",
+          "date": "2026-07-06",
+          "code": "510300"
+        },
+        "at": "2026-11-04T00:37:52.836758+08:00"
+      },
+      {
+        "category": "doris",
+        "request": {
+          "table": "l2.trade",
+          "date": "2023-08-31",
+          "code": "510300"
+        },
+        "at": "2026-11-04T00:37:53.019297+08:00"
+      },
+      {
+        "category": "doris",
+        "request": {
+          "table": "l2.trade",
+          "date": "2024-01-02",
+          "code": "159915"
+        },
+        "at": "2026-11-04T00:37:54.122847+08:00"
+      },
+      {
+        "category": "doris",
+        "request": {
+          "table": "l2.book_3s",
+          "date": "2026-07-03",
+          "code": "510300"
+        },
+        "at": "2026-11-04T00:37:54.685762+08:00"
+      },
+      {
+        "category": "doris",
+        "request": {
+          "table": "l2.book_3s",
+          "date": "2026-07-06",
+          "code": "159915"
+        },
+        "at": "2026-11-04T00:37:55.117018+08:00"
+      },
+      {
+        "category": "doris",
+        "request": {
+          "table": "l2.open_auction_snapshot",
+          "date": "2026-07-03",
+          "code": "510300"
+        },
+        "at": "2026-11-04T00:37:55.149425+08:00"
+      },
+      {
+        "category": "doris",
+        "request": {
+          "table": "l2.open_auction_snapshot",
+          "date": "2026-07-06",
+          "code": "159915"
+        },
+        "at": "2026-11-04T00:37:55.178688+08:00"
+      }
+    ],
+    "results": [
+      {
+        "table": "l2.trade",
+        "date": "2026-07-03",
+        "code": "159915",
+        "status": "sampled",
+        "summary": {
+          "rows": 0,
+          "fields": [
+            "code",
+            "data_time",
+            "received_time",
+            "price",
+            "qty",
+            "side",
+            "seq",
+            "channel_no",
+            "bid_id",
+            "ask_id"
+          ],
+          "non_null": {
+            "code": 0,
+            "data_time": 0,
+            "received_time": 0,
+            "price": 0,
+            "qty": 0,
+            "side": 0,
+            "seq": 0,
+            "channel_no": 0,
+            "bid_id": 0,
+            "ask_id": 0
+          },
+          "side_values": {},
+          "null_side_rows": 0,
+          "recognized_bs_rows": 0,
+          "positive_amount_rows": 0,
+          "bs_amount_coverage": null,
+          "direction_semantics": "B/S tokens only; source semantics require separate verification",
+          "duplicate_identity_rows": 0,
+          "raw_rows_persisted": false
+        },
+        "telemetry": {
+          "rows": 0,
+          "read_rows": 0,
+          "retained_rows": 0,
+          "discarded_rows": 0,
+          "bytes_read": 0,
+          "first_row_seconds": 0.0,
+          "elapsed_seconds": 0.03950595669448376,
+          "peak_rss_bytes": 127995904,
+          "query_count": 1,
+          "drain_seconds": 0.038631683215498924,
+          "sql_lock_wait_seconds": 6.713159382343292e-05,
+          "trading_window_wait_seconds": 3.889203071594238e-05,
+          "sql_first_byte_seconds": 0,
+          "transfer_after_first_byte_seconds": 0,
+          "parse_seconds": 0.0,
+          "grouping_seconds": 0.0,
+          "max_completed_query_rows": 0,
+          "max_completed_query_bytes": 0
+        }
+      },
+      {
+        "table": "l2.trade",
+        "date": "2026-07-03",
+        "code": "510300",
+        "status": "sampled",
+        "summary": {
+          "rows": 4563,
+          "fields": [
+            "code",
+            "data_time",
+            "received_time",
+            "price",
+            "qty",
+            "side",
+            "seq",
+            "channel_no",
+            "bid_id",
+            "ask_id"
+          ],
+          "non_null": {
+            "code": 4563,
+            "data_time": 4563,
+            "received_time": 4563,
+            "price": 4563,
+            "qty": 4563,
+            "side": 4563,
+            "seq": 4563,
+            "channel_no": 4563,
+            "bid_id": 4563,
+            "ask_id": 4563
+          },
+          "side_values": {
+            "B": 2344,
+            "S": 2219
+          },
+          "null_side_rows": 0,
+          "recognized_bs_rows": 4563,
+          "positive_amount_rows": 4563,
+          "bs_amount_coverage": 1.0,
+          "direction_semantics": "B/S tokens only; source semantics require separate verification",
+          "duplicate_identity_rows": 0,
+          "raw_rows_persisted": false
+        },
+        "telemetry": {
+          "rows": 4563,
+          "read_rows": 4563,
+          "retained_rows": 4563,
+          "discarded_rows": 0,
+          "bytes_read": 443230,
+          "first_row_seconds": 0.23751393519341946,
+          "elapsed_seconds": 0.25757395662367344,
+          "peak_rss_bytes": 142352384,
+          "query_count": 1,
+          "drain_seconds": 0.2408634088933468,
+          "sql_lock_wait_seconds": 7.509253919124603e-05,
+          "trading_window_wait_seconds": 2.7939677238464355e-05,
+          "sql_first_byte_seconds": 0.22382907941937447,
+          "transfer_after_first_byte_seconds": 0.002853773534297943,
+          "parse_seconds": 0.013340989127755165,
+          "grouping_seconds": 0.0029693450778722763,
+          "max_completed_query_rows": 4563,
+          "max_completed_query_bytes": 443230
+        }
+      },
+      {
+        "table": "l2.trade",
+        "date": "2026-07-06",
+        "code": "159915",
+        "status": "sampled",
+        "summary": {
+          "rows": 0,
+          "fields": [
+            "code",
+            "data_time",
+            "received_time",
+            "price",
+            "qty",
+            "side",
+            "seq",
+            "channel_no",
+            "bid_id",
+            "ask_id"
+          ],
+          "non_null": {
+            "code": 0,
+            "data_time": 0,
+            "received_time": 0,
+            "price": 0,
+            "qty": 0,
+            "side": 0,
+            "seq": 0,
+            "channel_no": 0,
+            "bid_id": 0,
+            "ask_id": 0
+          },
+          "side_values": {},
+          "null_side_rows": 0,
+          "recognized_bs_rows": 0,
+          "positive_amount_rows": 0,
+          "bs_amount_coverage": null,
+          "direction_semantics": "B/S tokens only; source semantics require separate verification",
+          "duplicate_identity_rows": 0,
+          "raw_rows_persisted": false
+        },
+        "telemetry": {
+          "rows": 0,
+          "read_rows": 0,
+          "retained_rows": 0,
+          "discarded_rows": 0,
+          "bytes_read": 0,
+          "first_row_seconds": 0.0,
+          "elapsed_seconds": 0.033211296424269676,
+          "peak_rss_bytes": 143417344,
+          "query_count": 1,
+          "drain_seconds": 0.03301936015486717,
+          "sql_lock_wait_seconds": 7.30510801076889e-05,
+          "trading_window_wait_seconds": 3.243982791900635e-05,
+          "sql_first_byte_seconds": 0,
+          "transfer_after_first_byte_seconds": 0,
+          "parse_seconds": 0.0,
+          "grouping_seconds": 0.0,
+          "max_completed_query_rows": 0,
+          "max_completed_query_bytes": 0
+        }
+      },
+      {
+        "table": "l2.trade",
+        "date": "2026-07-06",
+        "code": "510300",
+        "status": "sampled",
+        "summary": {
+          "rows": 3218,
+          "fields": [
+            "code",
+            "data_time",
+            "received_time",
+            "price",
+            "qty",
+            "side",
+            "seq",
+            "channel_no",
+            "bid_id",
+            "ask_id"
+          ],
+          "non_null": {
+            "code": 3218,
+            "data_time": 3218,
+            "received_time": 3218,
+            "price": 3218,
+            "qty": 3218,
+            "side": 3218,
+            "seq": 3218,
+            "channel_no": 3218,
+            "bid_id": 3218,
+            "ask_id": 3218
+          },
+          "side_values": {
+            "S": 1798,
+            "B": 1420
+          },
+          "null_side_rows": 0,
+          "recognized_bs_rows": 3218,
+          "positive_amount_rows": 3218,
+          "bs_amount_coverage": 1.0,
+          "direction_semantics": "B/S tokens only; source semantics require separate verification",
+          "duplicate_identity_rows": 0,
+          "raw_rows_persisted": false
+        },
+        "telemetry": {
+          "rows": 3218,
+          "read_rows": 3218,
+          "retained_rows": 3218,
+          "discarded_rows": 0,
+          "bytes_read": 311461,
+          "first_row_seconds": 0.16028695926070213,
+          "elapsed_seconds": 0.17106665298342705,
+          "peak_rss_bytes": 145592320,
+          "query_count": 1,
+          "drain_seconds": 0.1650250293314457,
+          "sql_lock_wait_seconds": 5.8980658650398254e-05,
+          "trading_window_wait_seconds": 2.287141978740692e-05,
+          "sql_first_byte_seconds": 0.15104538574814796,
+          "transfer_after_first_byte_seconds": 0.004356350749731064,
+          "parse_seconds": 0.003165431320667267,
+          "grouping_seconds": 0.002511894330382347,
+          "max_completed_query_rows": 3218,
+          "max_completed_query_bytes": 311461
+        }
+      },
+      {
+        "table": "l2.trade",
+        "date": "2023-08-31",
+        "code": "510300",
+        "status": "sampled",
+        "summary": {
+          "rows": 2927,
+          "fields": [
+            "code",
+            "data_time",
+            "received_time",
+            "price",
+            "qty",
+            "side",
+            "seq",
+            "channel_no",
+            "bid_id",
+            "ask_id"
+          ],
+          "non_null": {
+            "code": 2927,
+            "data_time": 2927,
+            "received_time": 2927,
+            "price": 2927,
+            "qty": 2927,
+            "side": 2927,
+            "seq": 2927,
+            "channel_no": 2927,
+            "bid_id": 2927,
+            "ask_id": 2927
+          },
+          "side_values": {
+            "B": 1480,
+            "S": 1447
+          },
+          "null_side_rows": 0,
+          "recognized_bs_rows": 2927,
+          "positive_amount_rows": 2927,
+          "bs_amount_coverage": 1.0,
+          "direction_semantics": "B/S tokens only; source semantics require separate verification",
+          "duplicate_identity_rows": 0,
+          "raw_rows_persisted": false
+        },
+        "telemetry": {
+          "rows": 2927,
+          "read_rows": 2927,
+          "retained_rows": 2927,
+          "discarded_rows": 0,
+          "bytes_read": 280985,
+          "first_row_seconds": 1.0885138381272554,
+          "elapsed_seconds": 1.0963616091758013,
+          "peak_rss_bytes": 145592320,
+          "query_count": 1,
+          "drain_seconds": 1.0912984367460012,
+          "sql_lock_wait_seconds": 9.107217192649841e-05,
+          "trading_window_wait_seconds": 3.649108111858368e-05,
+          "sql_first_byte_seconds": 1.074140151962638,
+          "transfer_after_first_byte_seconds": 0.0024295318871736526,
+          "parse_seconds": 0.0018775947391986847,
+          "grouping_seconds": 0.002767009660601616,
+          "max_completed_query_rows": 2927,
+          "max_completed_query_bytes": 280985
+        }
+      },
+      {
+        "table": "l2.trade",
+        "date": "2024-01-02",
+        "code": "159915",
+        "status": "sampled",
+        "summary": {
+          "rows": 0,
+          "fields": [
+            "code",
+            "data_time",
+            "received_time",
+            "price",
+            "qty",
+            "side",
+            "seq",
+            "channel_no",
+            "bid_id",
+            "ask_id"
+          ],
+          "non_null": {
+            "code": 0,
+            "data_time": 0,
+            "received_time": 0,
+            "price": 0,
+            "qty": 0,
+            "side": 0,
+            "seq": 0,
+            "channel_no": 0,
+            "bid_id": 0,
+            "ask_id": 0
+          },
+          "side_values": {},
+          "null_side_rows": 0,
+          "recognized_bs_rows": 0,
+          "positive_amount_rows": 0,
+          "bs_amount_coverage": null,
+          "direction_semantics": "B/S tokens only; source semantics require separate verification",
+          "duplicate_identity_rows": 0,
+          "raw_rows_persisted": false
+        },
+        "telemetry": {
+          "rows": 0,
+          "read_rows": 0,
+          "retained_rows": 0,
+          "discarded_rows": 0,
+          "bytes_read": 0,
+          "first_row_seconds": 0.0,
+          "elapsed_seconds": 0.5578947514295578,
+          "peak_rss_bytes": 145592320,
+          "query_count": 1,
+          "drain_seconds": 0.5576245952397585,
+          "sql_lock_wait_seconds": 0.00012577325105667114,
+          "trading_window_wait_seconds": 3.7280842661857605e-05,
+          "sql_first_byte_seconds": 0,
+          "transfer_after_first_byte_seconds": 0,
+          "parse_seconds": 0.0,
+          "grouping_seconds": 0.0,
+          "max_completed_query_rows": 0,
+          "max_completed_query_bytes": 0
+        }
+      },
+      {
+        "table": "l2.book_3s",
+        "date": "2026-07-03",
+        "code": "510300",
+        "status": "sampled",
+        "summary": {
+          "rows": 99,
+          "fields": [
+            "code",
+            "snapshot_time",
+            "snapshot_id",
+            "bid_price_1",
+            "ask_price_1",
+            "bid_qty_1",
+            "ask_qty_1"
+          ],
+          "non_null": {
+            "code": 99,
+            "snapshot_time": 99,
+            "snapshot_id": 99,
+            "bid_price_1": 99,
+            "ask_price_1": 99,
+            "bid_qty_1": 99,
+            "ask_qty_1": 99
+          },
+          "timestamp_field": "snapshot_time",
+          "observed_interval_seconds": {
+            "3.0": 98
+          },
+          "original_quote_update_timestamp_verified": false,
+          "freshness_60s_verified": false,
+          "common_3s_endpoints_verified": false,
+          "valid_bbo_rows": 99
+        },
+        "telemetry": {
+          "rows": 99,
+          "read_rows": 99,
+          "retained_rows": 99,
+          "discarded_rows": 0,
+          "bytes_read": 6098,
+          "first_row_seconds": 0.42409383691847324,
+          "elapsed_seconds": 0.4288775585591793,
+          "peak_rss_bytes": 145592320,
+          "query_count": 1,
+          "drain_seconds": 0.4258818235248327,
+          "sql_lock_wait_seconds": 7.779151201248169e-05,
+          "trading_window_wait_seconds": 2.6887282729148865e-05,
+          "sql_first_byte_seconds": 0.40945640206336975,
+          "transfer_after_first_byte_seconds": 0.0015803109854459763,
+          "parse_seconds": 0.0009790249168872833,
+          "grouping_seconds": 0.0017496142536401749,
+          "max_completed_query_rows": 99,
+          "max_completed_query_bytes": 6098
+        }
+      },
+      {
+        "table": "l2.book_3s",
+        "date": "2026-07-06",
+        "code": "159915",
+        "status": "sampled",
+        "summary": {
+          "rows": 0,
+          "fields": [
+            "code",
+            "snapshot_time",
+            "snapshot_id",
+            "bid_price_1",
+            "ask_price_1",
+            "bid_qty_1",
+            "ask_qty_1"
+          ],
+          "non_null": {
+            "code": 0,
+            "snapshot_time": 0,
+            "snapshot_id": 0,
+            "bid_price_1": 0,
+            "ask_price_1": 0,
+            "bid_qty_1": 0,
+            "ask_qty_1": 0
+          },
+          "timestamp_field": "snapshot_time",
+          "observed_interval_seconds": {},
+          "original_quote_update_timestamp_verified": false,
+          "freshness_60s_verified": false,
+          "common_3s_endpoints_verified": false,
+          "valid_bbo_rows": 0
+        },
+        "telemetry": {
+          "rows": 0,
+          "read_rows": 0,
+          "retained_rows": 0,
+          "discarded_rows": 0,
+          "bytes_read": 0,
+          "first_row_seconds": 0.0,
+          "elapsed_seconds": 0.02939704805612564,
+          "peak_rss_bytes": 145592320,
+          "query_count": 1,
+          "drain_seconds": 0.029230624437332153,
+          "sql_lock_wait_seconds": 6.776303052902222e-05,
+          "trading_window_wait_seconds": 2.401880919933319e-05,
+          "sql_first_byte_seconds": 0,
+          "transfer_after_first_byte_seconds": 0,
+          "parse_seconds": 0.0,
+          "grouping_seconds": 0.0,
+          "max_completed_query_rows": 0,
+          "max_completed_query_bytes": 0
+        }
+      },
+      {
+        "table": "l2.open_auction_snapshot",
+        "date": "2026-07-03",
+        "code": "510300",
+        "status": "sampled",
+        "summary": {
+          "rows": 0,
+          "fields": [
+            "code",
+            "time",
+            "exchange",
+            "open_price",
+            "open_volume",
+            "buy_unmatched",
+            "sell_unmatched"
+          ],
+          "non_null": {
+            "code": 0,
+            "time": 0,
+            "exchange": 0,
+            "open_price": 0,
+            "open_volume": 0,
+            "buy_unmatched": 0,
+            "sell_unmatched": 0
+          },
+          "timestamp_field": "time",
+          "observed_interval_seconds": {},
+          "original_quote_update_timestamp_verified": false,
+          "freshness_60s_verified": false,
+          "common_3s_endpoints_verified": false,
+          "supports_two_sided_quote_midpoint": false
+        },
+        "telemetry": {
+          "rows": 0,
+          "read_rows": 0,
+          "retained_rows": 0,
+          "discarded_rows": 0,
+          "bytes_read": 0,
+          "first_row_seconds": 0.0,
+          "elapsed_seconds": 0.026636268943548203,
+          "peak_rss_bytes": 145592320,
+          "query_count": 1,
+          "drain_seconds": 0.026478273794054985,
+          "sql_lock_wait_seconds": 5.772151052951813e-05,
+          "trading_window_wait_seconds": 2.2141262888908386e-05,
+          "sql_first_byte_seconds": 0,
+          "transfer_after_first_byte_seconds": 0,
+          "parse_seconds": 0.0,
+          "grouping_seconds": 0.0,
+          "max_completed_query_rows": 0,
+          "max_completed_query_bytes": 0
+        }
+      },
+      {
+        "table": "l2.open_auction_snapshot",
+        "date": "2026-07-06",
+        "code": "159915",
+        "status": "sampled",
+        "summary": {
+          "rows": 0,
+          "fields": [
+            "code",
+            "time",
+            "exchange",
+            "open_price",
+            "open_volume",
+            "buy_unmatched",
+            "sell_unmatched"
+          ],
+          "non_null": {
+            "code": 0,
+            "time": 0,
+            "exchange": 0,
+            "open_price": 0,
+            "open_volume": 0,
+            "buy_unmatched": 0,
+            "sell_unmatched": 0
+          },
+          "timestamp_field": "time",
+          "observed_interval_seconds": {},
+          "original_quote_update_timestamp_verified": false,
+          "freshness_60s_verified": false,
+          "common_3s_endpoints_verified": false,
+          "supports_two_sided_quote_midpoint": false
+        },
+        "telemetry": {
+          "rows": 0,
+          "read_rows": 0,
+          "retained_rows": 0,
+          "discarded_rows": 0,
+          "bytes_read": 0,
+          "first_row_seconds": 0.0,
+          "elapsed_seconds": 0.026628859341144562,
+          "peak_rss_bytes": 145592320,
+          "query_count": 1,
+          "drain_seconds": 0.026471812278032303,
+          "sql_lock_wait_seconds": 6.478279829025269e-05,
+          "trading_window_wait_seconds": 2.4592503905296326e-05,
+          "sql_first_byte_seconds": 0,
+          "transfer_after_first_byte_seconds": 0,
+          "parse_seconds": 0.0,
+          "grouping_seconds": 0.0,
+          "max_completed_query_rows": 0,
+          "max_completed_query_bytes": 0
+        }
+      }
+    ],
+    "status": "completed_samples_only",
+    "completed_at": "2026-11-04T00:37:55.198935+08:00",
+    "wall_seconds": 2.719962177798152,
+    "cpu_seconds": 0.11058682600000003,
+    "raw_rows_persisted": false
+  },
+  "preflight": {
+    "status": "passed",
+    "at": "2026-11-04T00:37:32.356164+08:00",
+    "account": "wangly",
+    "revision": "fd05f28dfafd0ab297a740482874ea37f22308bb",
+    "python": "/tmp/wangly-sirui-server-environment/ca84a8498b019bf0/venv/bin/python",
+    "peers": [],
+    "cpu_new": 1,
+    "memory_max_bytes": 2147483648,
+    "system_used_bytes": 6812626944,
+    "system_quota_bytes": 10240000000,
+    "system_reserve_bytes": 1073741824,
+    "system_new_budget_bytes": 4194304,
+    "hot_checkout_budget_bytes": 134217728,
+    "environment_receipt": "/tmp/wangly-sirui-server-environment/ca84a8498b019bf0/COMPLETE.json",
+    "environment_receipt_sha256": "9013f2cb9bc86457441d0db4e7b9aff076b0059cace87192c5b42c1d61e6550b",
+    "environment_lock_sha256": "ca84a8498b019bf0d0553f536c9e98cd8f40ad626b9f48f7d52014e5bc3c1a44",
+    "s3_new_bytes": 0,
+    "science": "ETF location/field statistics only; no factors or preregistration",
+    "scale": "<=10 single-day single-code queries, <=100000 rows and 32MiB per page",
+    "stability": "bounded shared reader; nine Windows tests passed; no full-history stability claim",
+    "recovery": "exclusive attempt ledger; failed dispatches count, no overwrite/retry",
+    "duration": "90s per query, <=1200s guarded command",
+    "storage_note": "no S3 writes; own control <=4MiB; tmpfs checkout <=128MiB; peers have no running guard at admission"
+  },
+  "guard": {
+    "argv": [
+      "/tmp/wangly-sirui-server-environment/ca84a8498b019bf0/venv/bin/python",
+      "-B",
+      "scripts/check_factor_candidates_batch3b.py",
+      "doris",
+      "--revision",
+      "fd05f28dfafd0ab297a740482874ea37f22308bb",
+      "--output",
+      "/home/wangly/.local/state/sirui/fc-round13-batch3b-20261104-01a1a09c/doris-evidence.json"
+    ],
+    "business_command_timing": {
+      "active_wall_seconds": 3.1299936939030886,
+      "boundary": "before child process creation through command exit; active clock excludes confirmed trading freezes",
+      "command": [
+        "/tmp/wangly-sirui-server-environment/ca84a8498b019bf0/venv/bin/python",
+        "-B",
+        "scripts/check_factor_candidates_batch3b.py",
+        "doris",
+        "--revision",
+        "fd05f28dfafd0ab297a740482874ea37f22308bb",
+        "--output",
+        "/home/wangly/.local/state/sirui/fc-round13-batch3b-20261104-01a1a09c/doris-evidence.json"
+      ],
+      "end_epoch": 1793723875.26692,
+      "exit_code": 0,
+      "raw_wall_seconds": 3.1299807131290436,
+      "schema_version": "guard-business-command-timing-v1",
+      "start_epoch": 1793723872.1369371
+    },
+    "cleanup_elapsed_seconds": 0.0,
+    "cpu_quota": "100%",
+    "end_ts": "2026-11-03T16:37:55.720269Z",
+    "exit_code": 0,
+    "git_revision": "fd05f28dfafd0ab297a740482874ea37f22308bb",
+    "guard_error": null,
+    "hostname": "dataserver-2",
+    "killed_by_guard": false,
+    "lock_name": "fc-round13-batch3b",
+    "memory_high": "1536M",
+    "memory_max": "2G",
+    "memory_swap_max": "0",
+    "mode": "systemd",
+    "name": "fc-round13-batch3b",
+    "parent_slice": {
+      "events_delta": {
+        "high": 0,
+        "low": 0,
+        "max": 0,
+        "oom": 0,
+        "oom_group_kill": 0,
+        "oom_kill": 0,
+        "sock_throttled": 0
+      },
+      "events_end": {
+        "high": 0,
+        "low": 0,
+        "max": 0,
+        "oom": 0,
+        "oom_group_kill": 0,
+        "oom_kill": 0,
+        "sock_throttled": 0
+      },
+      "events_source": "memory.events.local",
+      "events_start": {
+        "high": 0,
+        "low": 0,
+        "max": 0,
+        "oom": 0,
+        "oom_group_kill": 0,
+        "oom_kill": 0,
+        "sock_throttled": 0
+      },
+      "high": 128849018880,
+      "max": 137438953472,
+      "path": "/sys/fs/cgroup/user.slice/user-1007.slice",
+      "peak_bytes": 14170009600
+    },
+    "peak_source": "memory.peak",
+    "psi_memory": {
+      "end": "some avg10=0.14 avg60=0.03 avg300=0.00 total=56481999021\nfull avg10=0.14 avg60=0.03 avg300=0.00 total=56132976265",
+      "start": "some avg10=0.00 avg60=0.00 avg300=0.00 total=56481988104\nfull avg10=0.00 avg60=0.00 avg300=0.00 total=56132965450"
+    },
+    "resource_evidence": {
+      "average_effective_cores": {
+        "source": "cgroup_v2",
+        "status": "observed"
+      },
+      "cpu_system_seconds": {
+        "source": "cgroup_v2",
+        "status": "observed"
+      },
+      "cpu_throttled_seconds": {
+        "source": "cgroup_v2",
+        "status": "observed"
+      },
+      "cpu_usage_seconds": {
+        "source": "cgroup_v2",
+        "status": "observed"
+      },
+      "cpu_user_seconds": {
+        "source": "cgroup_v2",
+        "status": "observed"
+      },
+      "io_read_bytes": {
+        "source": "procfs_cgroup_processes",
+        "status": "observed"
+      },
+      "io_read_operations": {
+        "source": "procfs_cgroup_processes",
+        "status": "observed"
+      },
+      "io_write_bytes": {
+        "source": "procfs_cgroup_processes",
+        "status": "observed"
+      },
+      "io_write_operations": {
+        "source": "procfs_cgroup_processes",
+        "status": "observed"
+      },
+      "memory_current_end_bytes": {
+        "source": "cgroup_v2",
+        "status": "observed"
+      },
+      "memory_peak_bytes": {
+        "source": "cgroup_v2",
+        "status": "observed"
+      },
+      "swap_peak_bytes": {
+        "source": "cgroup_v2",
+        "status": "observed"
+      },
+      "wall_seconds": {
+        "source": "guard_monotonic_clock",
+        "status": "observed"
+      }
+    },
+    "resource_usage": {
+      "average_effective_cores": 0.1858384634903868,
+      "cpu_system_seconds": 0.18941,
+      "cpu_throttled_seconds": 0.003458,
+      "cpu_usage_seconds": 0.652829,
+      "cpu_user_seconds": 0.463419,
+      "io_read_bytes": 1290240,
+      "io_read_operations": 5995,
+      "io_write_bytes": 450560,
+      "io_write_operations": 801,
+      "memory_current_end_bytes": 20561920,
+      "memory_peak_bytes": 113582080,
+      "swap_peak_bytes": 0,
+      "wall_seconds": 3.5128841884434223
+    },
+    "scope": {
+      "events_delta": {
+        "high": 0,
+        "low": 0,
+        "max": 0,
+        "oom": 0,
+        "oom_group_kill": 0,
+        "oom_kill": 0,
+        "sock_throttled": 0
+      },
+      "events_end": {
+        "high": 0,
+        "low": 0,
+        "max": 0,
+        "oom": 0,
+        "oom_group_kill": 0,
+        "oom_kill": 0,
+        "sock_throttled": 0
+      },
+      "events_source": "memory.events",
+      "events_start": {
+        "high": 0,
+        "low": 0,
+        "max": 0,
+        "oom": 0,
+        "oom_group_kill": 0,
+        "oom_kill": 0,
+        "sock_throttled": 0
+      }
+    },
+    "scope_cleanup_by_guard": false,
+    "scope_empty_after_cleanup": null,
+    "scope_kill_escalated": false,
+    "scope_memory_peak_bytes": 113582080,
+    "scope_unit": "guard-fc-round13-batch3b-cbaae35d.scope",
+    "sentinel_exit_code": 0,
+    "start_ts": "2026-11-03T16:37:52.041953Z",
+    "termination_reason": null,
+    "trading_window": {
+      "active_wall_seconds": 3.5128841884434223,
+      "backup": {
+        "attempts": [],
+        "check_failures": 0,
+        "checkpoints": {
+          "missing_requested": "2026-11-04T08:57:00+08:00",
+          "missing_started": "2026-11-04T08:52:00+08:00",
+          "thaw": "2026-11-04T09:36:00+08:00"
+        },
+        "errors": [],
+        "last_check_error": null,
+        "retry_seconds": 30
+      },
+      "freeze_intervals": [],
+      "frozen_seconds": 0,
+      "helper_event_log": "/home/wangly/.local/state/sirui/fc-round13-batch3b-20261104-01a1a09c/guard-runtime/trading-events/guard-fc-round13-batch3b-cbaae35d.scope.jsonl",
+      "helper_events": [],
+      "helper_python": "/usr/bin/python3.14",
+      "policy": "freeze",
+      "start_wait_seconds": 0.000203,
+      "test_override": null,
+      "test_pause_grace_seconds": null,
+      "test_skipped_timers": []
+    },
+    "watchdog": {
+      "check_interval_seconds": 60.0,
+      "cpu_progress": {
+        "enabled": false,
+        "last_observed_delta_usec": null,
+        "marks": 0,
+        "min_delta_usec": null,
+        "usage_baseline_usec": null
+      },
+      "enabled": true,
+      "idle_seconds": 3.574160512536764,
+      "last_progress_source": "command_started",
+      "last_progress_ts": "2026-11-03T16:37:52.133318Z",
+      "paths": [],
+      "termination_reason": null,
+      "timeout_seconds": 1200.0,
+      "trigger_ts": null,
+      "triggered": false
+    }
+  },
+  "validation": {
+    "started_at": "2026-11-03T17:59:31.767385+00:00",
+    "command": [
+      "C:\\Python313\\python.exe",
+      "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\scripts\\run_windows_pytest.py",
+      "--worker",
+      "scripts/tests/test_factor_candidates_batch3b.py",
+      "--basetemp",
+      "D:/MG/_TaskRuntime/sirui/factor-candidates-round13-batch3b-20261104-01a1a09c/pytest-batch3b-r4",
+      "-q"
+    ],
+    "cwd": "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research",
+    "timeout_seconds": 180.0,
+    "timed_out": false,
+    "creation_flags": [
+      "CREATE_NO_WINDOW",
+      "CREATE_NEW_PROCESS_GROUP"
+    ],
+    "pid": 49812,
+    "exit_code": 0,
+    "wall_seconds": 6.031226899998728,
+    "tests_passed": 13,
+    "tested_source_sha256": {
+      "scripts/check_factor_candidates_batch3b.py": "e9c8bbec709d436cfb82b580c4b4d2371725b15aa760a086ca72f7543f67232e",
+      "scripts/tests/test_factor_candidates_batch3b.py": "f1dae67c9060bec3a2203ca5db62349b9cb4ec10e3b9d9292d65a583acaa0005"
+    }
+  },
+  "local_cleanup": {
+    "status": "removed_verified",
+    "root": "D:\\MG\\_TaskRuntime\\sirui\\factor-candidates-round13-batch3b-20261104-01a1a09c\\pytest-batch3b-r1",
+    "files": 3,
+    "logical_bytes": 11691,
+    "physical_bytes": "not separately measured",
+    "retained": "Git source, isolated pytest success log and exit receipt",
+    "at": "2026-11-04T00:44:58.4868672+08:00"
+  },
+  "doris_totals": {
+    "attempts": 10,
+    "rows": 10807,
+    "bytes_read": 1041774,
+    "scope_wall_seconds": 3.5128841884434223,
+    "scope_average_effective_cores": 0.1858384634903868,
+    "scope_memory_peak_bytes": 113582080,
+    "query_body_rows_per_second": 3973.217013167595,
+    "scope_rows_per_second": 3076.3894908783313
+  },
+  "data_locations": {
+    "trade": "l2.trade：510300的2026-07-03、07-06和2023-08-31在[09:30,09:35)有成交；159915的07-03、07-06和2024-01-02为0行。不能推出深市ETF或公司全部ETF都没有数据。",
+    "pressure": "已确认510300的成交路径及B/S方向字段可读，样本分类金额覆盖100%、方向空值0、逐成交键重复0；不是10只ETF全期就绪。样本为五分钟窗口，不是全日或完整研究期。",
+    "book": "l2.book_3s：510300/2026-07-03有99帧，98个相邻间隔均3秒，双边正价正量且不交叉99帧；159915/2026-07-06为0行。snapshot_time是表内快照时刻，没有本轮已签收的原始报价更新时间。",
+    "open_auction": "l2.open_auction_snapshot：510300/07-03、159915/07-06在[09:15,09:25)均0行；所核投影是open_price/open_volume及未匹配量，不能当连续竞价双边报价。",
+    "lead": "部分ETF报价位置已确认，但60秒新鲜度和ETF/全部成分股共同3秒端点没有签收；暂停三列。不能把网格持续出帧当作报价持续更新。",
+    "trade_direction": "按审核P07仅使用公司trade.side，不使用tick rule或Lee–Ready。B/S样本完整，但当前目录的股票回放_sse_source_side只对6开头代码保留沪市来源侧，不能直接拿该股票适配器处理5开头ETF；未来ETF专用消费合同须明确原字段语义和证券市场身份。",
+    "historical_scope_limit": "2023-08-31只核510300，2024-01-02只核159915且0行；未签收510300在2024-01-02的存在性，不把两个历史点当10只ETF的完整历史覆盖。10次请求已用尽，本轮不补发。"
+  },
+  "etf_selection": {
+    "status": "approved_products_locked_current_checks_blocked",
+    "frozen_codes": [
+      "510050",
+      "510300",
+      "510500",
+      "512100",
+      "159915",
+      "588000",
+      "512800",
+      "512880",
+      "512480",
+      "512170"
+    ],
+    "criteria": [
+      "2024-01-01以前上市的境内A股宽基或行业指数ETF；排除债券、货币、黄金、商品与跨境ETF",
+      "2023年日均成交额：宽基至少5亿元、行业至少1亿元；年度成交额除以242交易日",
+      "跟踪指数支持index_weights；当前映射和2023-06-30所需早期权重仍须逐只小调用确认"
+    ],
+    "approval": "2026-11-04第12轮审核用户决定及3.3；不重新挑选名单或阈值",
+    "mapping_rule": "使用米筐当前ETF到指数映射；D在M月，只用M−2月末或更早最新的index_weights，不用index_weights_ex或PCF",
+    "earliest_required_weight_date": "2023-06-30",
+    "earliest_required_note": "热身首日2023-08-31需要2023-06-30或更早；本轮未执行权重调用，未确认这一所需早期点，也未探测接口全部历史最早月末。2024-01需2023-11月末或更早，全期最新可用月末亦未签收。",
+    "current_mapping_verified_count": 0,
+    "required_weight_point_verified_count": 0,
+    "product_list_locked": true,
+    "data_admission_complete": false
+  },
+  "etfs": [
+    {
+      "code": "510050",
+      "name": "华夏上证50ETF",
+      "listed_date": "2005-02-23",
+      "tracking_index": "000016.XSHG",
+      "category": "宽基",
+      "index_weights_documented": true,
+      "weights_full_history_status": "to_check",
+      "average_daily_turnover_2023_yuan": 1848647272.7272727,
+      "annual_turnover_2023_yuan": 447372640000.0,
+      "trading_days": 242,
+      "turnover_source": "上交所统计年鉴2024卷PDF第233页：成交金额（百万元）",
+      "listing_source": "上交所统计年鉴2024卷PDF第207页：上市日期",
+      "selection_status": "approved_product_locked",
+      "l2_full_history_status": "to_check",
+      "rq_current_mapping_round13": "blocked_not_run",
+      "index_weights_20230630": "blocked_not_run",
+      "full_history_status": "not_accepted",
+      "tracking_index_evidence": "prior_candidate_mapping_not_revalidated_round13",
+      "round13_blocker": "wenjie SSE final acceptance gate not met; no RQData calls"
+    },
+    {
+      "code": "510300",
+      "name": "华泰柏瑞沪深300ETF",
+      "listed_date": "2012-05-28",
+      "tracking_index": "000300.XSHG",
+      "category": "宽基",
+      "index_weights_documented": true,
+      "weights_full_history_status": "to_check",
+      "average_daily_turnover_2023_yuan": 3026532231.4049587,
+      "annual_turnover_2023_yuan": 732420800000.0,
+      "trading_days": 242,
+      "turnover_source": "上交所统计年鉴2024卷PDF第233页：成交金额（百万元）",
+      "listing_source": "上交所统计年鉴2024卷PDF第208页：上市日期",
+      "selection_status": "approved_product_locked",
+      "l2_full_history_status": "to_check",
+      "rq_current_mapping_round13": "blocked_not_run",
+      "index_weights_20230630": "blocked_not_run",
+      "full_history_status": "not_accepted",
+      "tracking_index_evidence": "prior_candidate_mapping_not_revalidated_round13",
+      "round13_blocker": "wenjie SSE final acceptance gate not met; no RQData calls"
+    },
+    {
+      "code": "510500",
+      "name": "南方中证500ETF",
+      "listed_date": "2013-03-15",
+      "tracking_index": "000905.XSHG",
+      "category": "宽基",
+      "index_weights_documented": true,
+      "weights_full_history_status": "to_check",
+      "average_daily_turnover_2023_yuan": 1497091652.892562,
+      "annual_turnover_2023_yuan": 362296180000.0,
+      "trading_days": 242,
+      "turnover_source": "上交所统计年鉴2024卷PDF第233页：成交金额（百万元）",
+      "listing_source": "上交所统计年鉴2024卷PDF第208页：上市日期",
+      "selection_status": "approved_product_locked",
+      "l2_full_history_status": "to_check",
+      "rq_current_mapping_round13": "blocked_not_run",
+      "index_weights_20230630": "blocked_not_run",
+      "full_history_status": "not_accepted",
+      "tracking_index_evidence": "prior_candidate_mapping_not_revalidated_round13",
+      "round13_blocker": "wenjie SSE final acceptance gate not met; no RQData calls"
+    },
+    {
+      "code": "512100",
+      "name": "南方中证1000ETF",
+      "listed_date": "2016-11-04",
+      "tracking_index": "000852.XSHG",
+      "category": "宽基",
+      "index_weights_documented": true,
+      "weights_full_history_status": "to_check",
+      "average_daily_turnover_2023_yuan": 1203944297.520661,
+      "annual_turnover_2023_yuan": 291354520000.0,
+      "trading_days": 242,
+      "turnover_source": "上交所统计年鉴2024卷PDF第235页：成交金额（百万元）",
+      "listing_source": "上交所统计年鉴2024卷PDF第209页：上市日期",
+      "selection_status": "approved_product_locked",
+      "l2_full_history_status": "to_check",
+      "rq_current_mapping_round13": "blocked_not_run",
+      "index_weights_20230630": "blocked_not_run",
+      "full_history_status": "not_accepted",
+      "tracking_index_evidence": "prior_candidate_mapping_not_revalidated_round13",
+      "round13_blocker": "wenjie SSE final acceptance gate not met; no RQData calls"
+    },
+    {
+      "code": "159915",
+      "name": "易方达创业板ETF",
+      "listed_date": "2011-12-09",
+      "tracking_index": "399006.XSHE",
+      "category": "宽基",
+      "index_weights_documented": true,
+      "weights_full_history_status": "to_check",
+      "average_daily_turnover_2023_yuan": 1416727752.892562,
+      "annual_turnover_2023_yuan": 342848116200.0,
+      "trading_days": 242,
+      "turnover_source": "深交所2023年12月ETF证券成交统计：2023全年成交额34284811.62万元",
+      "listing_source": "深交所披露的159915产品资料概要",
+      "selection_status": "approved_product_locked",
+      "l2_full_history_status": "to_check",
+      "rq_current_mapping_round13": "blocked_not_run",
+      "index_weights_20230630": "blocked_not_run",
+      "full_history_status": "not_accepted",
+      "tracking_index_evidence": "prior_candidate_mapping_not_revalidated_round13",
+      "round13_blocker": "wenjie SSE final acceptance gate not met; no RQData calls"
+    },
+    {
+      "code": "588000",
+      "name": "华夏科创50ETF",
+      "listed_date": "2020-11-16",
+      "tracking_index": "000688.XSHG",
+      "category": "宽基",
+      "index_weights_documented": true,
+      "weights_full_history_status": "to_check",
+      "average_daily_turnover_2023_yuan": 2587604752.066116,
+      "annual_turnover_2023_yuan": 626200350000.0,
+      "trading_days": 242,
+      "turnover_source": "上交所统计年鉴2024卷PDF第253页：成交金额（百万元）",
+      "listing_source": "上交所统计年鉴2024卷PDF第217页：上市日期",
+      "selection_status": "approved_product_locked",
+      "l2_full_history_status": "to_check",
+      "rq_current_mapping_round13": "blocked_not_run",
+      "index_weights_20230630": "blocked_not_run",
+      "full_history_status": "not_accepted",
+      "tracking_index_evidence": "prior_candidate_mapping_not_revalidated_round13",
+      "round13_blocker": "wenjie SSE final acceptance gate not met; no RQData calls"
+    },
+    {
+      "code": "512800",
+      "name": "华宝中证银行ETF",
+      "listed_date": "2017-08-03",
+      "tracking_index": "399986.XSHE",
+      "category": "行业",
+      "index_weights_documented": true,
+      "weights_full_history_status": "to_check",
+      "average_daily_turnover_2023_yuan": 219262148.7603306,
+      "annual_turnover_2023_yuan": 53061440000.0,
+      "trading_days": 242,
+      "turnover_source": "上交所统计年鉴2024卷PDF第237页：成交金额（百万元）",
+      "listing_source": "上交所统计年鉴2024卷PDF第210页：上市日期",
+      "selection_status": "approved_product_locked",
+      "l2_full_history_status": "to_check",
+      "rq_current_mapping_round13": "blocked_not_run",
+      "index_weights_20230630": "blocked_not_run",
+      "full_history_status": "not_accepted",
+      "tracking_index_evidence": "prior_candidate_mapping_not_revalidated_round13",
+      "round13_blocker": "wenjie SSE final acceptance gate not met; no RQData calls"
+    },
+    {
+      "code": "512880",
+      "name": "国泰中证全指证券公司ETF",
+      "listed_date": "2016-08-08",
+      "tracking_index": "399975.XSHE",
+      "category": "行业",
+      "index_weights_documented": true,
+      "weights_full_history_status": "to_check",
+      "average_daily_turnover_2023_yuan": 1128497066.1157024,
+      "annual_turnover_2023_yuan": 273096289999.99997,
+      "trading_days": 242,
+      "turnover_source": "上交所统计年鉴2024卷PDF第237页：成交金额（百万元）",
+      "listing_source": "上交所统计年鉴2024卷PDF第210页：上市日期",
+      "selection_status": "approved_product_locked",
+      "l2_full_history_status": "to_check",
+      "rq_current_mapping_round13": "blocked_not_run",
+      "index_weights_20230630": "blocked_not_run",
+      "full_history_status": "not_accepted",
+      "tracking_index_evidence": "prior_candidate_mapping_not_revalidated_round13",
+      "round13_blocker": "wenjie SSE final acceptance gate not met; no RQData calls"
+    },
+    {
+      "code": "512480",
+      "name": "国联安中证全指半导体产品与设备ETF",
+      "listed_date": "2019-06-12",
+      "tracking_index": "H30184.XSHG",
+      "category": "行业",
+      "index_weights_documented": true,
+      "weights_full_history_status": "to_check",
+      "average_daily_turnover_2023_yuan": 1309984173.553719,
+      "annual_turnover_2023_yuan": 317016170000.0,
+      "trading_days": 242,
+      "turnover_source": "上交所统计年鉴2024卷PDF第237页：成交金额（百万元）",
+      "listing_source": "上交所统计年鉴2024卷PDF第210页：上市日期",
+      "selection_status": "approved_product_locked",
+      "l2_full_history_status": "to_check",
+      "rq_current_mapping_round13": "blocked_not_run",
+      "index_weights_20230630": "blocked_not_run",
+      "full_history_status": "not_accepted",
+      "tracking_index_evidence": "prior_candidate_mapping_not_revalidated_round13",
+      "round13_blocker": "wenjie SSE final acceptance gate not met; no RQData calls"
+    },
+    {
+      "code": "512170",
+      "name": "华宝中证医疗ETF",
+      "listed_date": "2019-06-17",
+      "tracking_index": "399989.XSHE",
+      "category": "行业",
+      "index_weights_documented": true,
+      "weights_full_history_status": "to_check",
+      "average_daily_turnover_2023_yuan": 486108719.0082645,
+      "annual_turnover_2023_yuan": 117638310000.0,
+      "trading_days": 242,
+      "turnover_source": "上交所统计年鉴2024卷PDF第237页：成交金额（百万元）",
+      "listing_source": "上交所统计年鉴2024卷PDF第209页：上市日期",
+      "selection_status": "approved_product_locked",
+      "l2_full_history_status": "to_check",
+      "rq_current_mapping_round13": "blocked_not_run",
+      "index_weights_20230630": "blocked_not_run",
+      "full_history_status": "not_accepted",
+      "tracking_index_evidence": "prior_candidate_mapping_not_revalidated_round13",
+      "round13_blocker": "wenjie SSE final acceptance gate not met; no RQData calls"
+    }
+  ],
+  "families": [
+    {
+      "family_id": "FAM-ETF-PRESSURE-001",
+      "scope": "stock",
+      "variants": [
+        {
+          "variant_id": "VAR-ETF-PRESSURE-001-01",
+          "family_id": "FAM-ETF-PRESSURE-001",
+          "definition": "对各ETF在T日[09:30,09:35)的主动买入成交金额减主动卖出金额，逐成交只计一次，按个股在跟踪指数滞后权重加权求和，再除个股截至T−1的20日平均成交额、至少15有效日；分类不明成交不强分且保留覆盖率，公司L2逐笔成交表买卖方向字段分类，方向为空不分类；某只ETF当日已分类金额占比低于95%时该ETF记缺失，含该ETF的股票当日缺失；所用信息始终严格早于09:35:00，不使用09:35后的成交计算覆盖率。股票确定不属于任何覆盖ETF时为0，成分历史未知时缺失；指数权重只映射披露暴露，不是已确认股票母单或当日PCF量。 ETF到跟踪指数用米筐当前映射，仅限2024年以前上市的主要宽基和行业ETF；名单及阈值沿本报告批准名单锁定，当前映射仍需逐只复验。D在M月，跟踪指数index_weights只用M−2月末或更早的最新一条，不用当前权重回填，不把指数权重当申赎清单。 ETF的[09:30,09:35)在2023、2026两版均属连续竞价（沪2.4.2，深2.3.2；申报按两所3.3.1），双边报价揭示按两所5.2.2；基金其他制度及版本对照见docs/trading-rules.md第12节。研究中的[09:30:00,09:35:00)是连续竞价的一段，不另起交易阶段名称。 T日仅用事件时刻严格早于09:35:00的信息；不把数据到达或计算延迟变成提前截短规则。 不使用tick rule或Lee–Ready。",
+          "inputs": [
+            "本报告锁定10只ETF及米筐当前指数映射，逐只映射待复验",
+            "跟踪指数index_weights：M−2月末或更早最新一条；完整历史月末身份与权重待签收",
+            "ETF trade [09:30,09:35)的code/channel_no/seq逐成交身份、data_time、price、qty、side；未知方向不强分，分类金额95%门",
+            "股票截至T−1的20日平均成交额，至少15有效日"
+          ],
+          "computed_form": "raw",
+          "basis": "本族logic.observation及computed_forms；第12轮审核3.2（P07）、3.3，用户2026-11-04确认；第13轮PLAN F；docs/trading-rules.md第12节。"
+        },
+        {
+          "variant_id": "VAR-ETF-PRESSURE-001-02",
+          "family_id": "FAM-ETF-PRESSURE-001",
+          "definition": "对各ETF在T日[09:30,09:35)的主动买入成交金额减主动卖出金额，逐成交只计一次，按个股在跟踪指数滞后权重加权求和，再除个股截至T−1的20日平均成交额、至少15有效日；分类不明成交不强分且保留覆盖率，公司L2逐笔成交表买卖方向字段分类，方向为空不分类；某只ETF当日已分类金额占比低于95%时该ETF记缺失，含该ETF的股票当日缺失；所用信息始终严格早于09:35:00，不使用09:35后的成交计算覆盖率。股票确定不属于任何覆盖ETF时为0，成分历史未知时缺失；指数权重只映射披露暴露，不是已确认股票母单或当日PCF量。 再算主量行业相对。 ETF到跟踪指数用米筐当前映射，仅限2024年以前上市的主要宽基和行业ETF；名单及阈值沿本报告批准名单锁定，当前映射仍需逐只复验。D在M月，跟踪指数index_weights只用M−2月末或更早的最新一条，不用当前权重回填，不把指数权重当申赎清单。 ETF的[09:30,09:35)在2023、2026两版均属连续竞价（沪2.4.2，深2.3.2；申报按两所3.3.1），双边报价揭示按两所5.2.2；基金其他制度及版本对照见docs/trading-rules.md第12节。研究中的[09:30:00,09:35:00)是连续竞价的一段，不另起交易阶段名称。 行业用快照日期早于D−1的最近月末申万一级映射；行业相对减去剔除本股后至少5个其他有效成员的中位数；industry层不做industry_relative。 T日仅用事件时刻严格早于09:35:00的信息；不把数据到达或计算延迟变成提前截短规则。 不使用tick rule或Lee–Ready。",
+          "inputs": [
+            "本报告锁定10只ETF及米筐当前指数映射，逐只映射待复验",
+            "跟踪指数index_weights：M−2月末或更早最新一条；完整历史月末身份与权重待签收",
+            "ETF trade [09:30,09:35)的code/channel_no/seq逐成交身份、data_time、price、qty、side；未知方向不强分，分类金额95%门",
+            "股票截至T−1的20日平均成交额，至少15有效日",
+            "snapshot_date<D−1最近月末申万一级；剔除本股后至少5名其他有效成员"
+          ],
+          "computed_form": "industry_relative",
+          "basis": "本族logic.observation及computed_forms；第12轮审核3.2（P07）、3.3，用户2026-11-04确认；第13轮PLAN F；docs/trading-rules.md第12节。"
+        },
+        {
+          "variant_id": "VAR-ETF-PRESSURE-001-03",
+          "family_id": "FAM-ETF-PRESSURE-001",
+          "definition": "对各ETF在T日[09:30,09:35)的主动买入成交金额减主动卖出金额，逐成交只计一次，按个股在跟踪指数滞后权重加权求和，再除个股截至T−1的20日平均成交额、至少15有效日；分类不明成交不强分且保留覆盖率，公司L2逐笔成交表买卖方向字段分类，方向为空不分类；某只ETF当日已分类金额占比低于95%时该ETF记缺失，含该ETF的股票当日缺失；所用信息始终严格早于09:35:00，不使用09:35后的成交计算覆盖率。股票确定不属于任何覆盖ETF时为0，成分历史未知时缺失；指数权重只映射披露暴露，不是已确认股票母单或当日PCF量。 再按同口径历史标准化，不对有符号压力取对数。 ETF到跟踪指数用米筐当前映射，仅限2024年以前上市的主要宽基和行业ETF；名单及阈值沿本报告批准名单锁定，当前映射仍需逐只复验。D在M月，跟踪指数index_weights只用M−2月末或更早的最新一条，不用当前权重回填，不把指数权重当申赎清单。 ETF的[09:30,09:35)在2023、2026两版均属连续竞价（沪2.4.2，深2.3.2；申报按两所3.3.1），双边报价揭示按两所5.2.2；基金其他制度及版本对照见docs/trading-rules.md第12节。研究中的[09:30:00,09:35:00)是连续竞价的一段，不另起交易阶段名称。 自身历史标准化对当前主量，使用此前60个同口径观测、至少40个有效值和样本标准差；标准差为零则缺失。有符号量和比例不取对数；正的金额、深度等规模量先取自然对数。 T日仅用事件时刻严格早于09:35:00的信息；不把数据到达或计算延迟变成提前截短规则。 不使用tick rule或Lee–Ready。",
+          "inputs": [
+            "本报告锁定10只ETF及米筐当前指数映射，逐只映射待复验",
+            "跟踪指数index_weights：M−2月末或更早最新一条；完整历史月末身份与权重待签收",
+            "ETF trade [09:30,09:35)的code/channel_no/seq逐成交身份、data_time、price、qty、side；未知方向不强分，分类金额95%门",
+            "股票截至T−1的20日平均成交额，至少15有效日",
+            "截至T−1此前60个同口径观测，至少40有效值及样本标准差"
+          ],
+          "computed_form": "ts_zscore_own_history",
+          "basis": "本族logic.observation及computed_forms；第12轮审核3.2（P07）、3.3，用户2026-11-04确认；第13轮PLAN F；docs/trading-rules.md第12节。"
+        }
+      ],
+      "status": "draft_blocked_full_inputs",
+      "source_file": "research/factor-candidates/families/FAM-ETF-PRESSURE-001.yaml",
+      "source_sha256": "757df73f18e6e75fde1467045a078a0334e2d6664b2fa599c4023f016a304b3c",
+      "blockers": [
+        "10只ETF全期交易窗口、权重月末与映射尚未签收",
+        "159915三个trade样本0行，不能将未找到的ETF视作无交易或对股票贡献为0"
+      ]
+    },
+    {
+      "family_id": "FAM-ETF-LEAD-001",
+      "scope": "stock",
+      "variants": [
+        {
+          "variant_id": "VAR-ETF-LEAD-001-01",
+          "family_id": "FAM-ETF-LEAD-001",
+          "definition": "统一用有效双边报价中点；起点为09:31:00前最近已见快照，终点为严格早于09:35:00的最后共同可用3秒网格。10000*(ETF简单收益−成分股简单收益按固定滞后指数权重的加权均值)。两端都有新鲜报价的成分权重/完整已知权重至少95%，覆盖部分重新归一，缺失成分不填零；各端点距原始报价更新时间≤60秒。个股选截至T−1过去20交易日开盘五分钟平均成交额最大所属ETF，至少15有效日，并列取代码最小者；未知成分/权重或无共同新鲜端点则缺失。 ETF到跟踪指数用米筐当前映射，仅限2024年以前上市的主要宽基和行业ETF；名单及阈值沿本报告批准名单锁定，当前映射仍需逐只复验。D在M月，跟踪指数index_weights只用M−2月末或更早的最新一条，不用当前权重回填，不把指数权重当申赎清单。 ETF的[09:30,09:35)在2023、2026两版均属连续竞价（沪2.4.2，深2.3.2；申报按两所3.3.1），双边报价揭示按两所5.2.2；基金其他制度及版本对照见docs/trading-rules.md第12节。研究中的[09:30:00,09:35:00)是连续竞价的一段，不另起交易阶段名称。 T日仅用事件时刻严格早于09:35:00的信息；不把数据到达或计算延迟变成提前截短规则。",
+          "inputs": [
+            "本报告锁定10只ETF及米筐当前指数映射，逐只映射待复验",
+            "跟踪指数index_weights：M−2月末或更早最新一条；完整历史月末身份与权重待签收",
+            "ETF与成分股双边有效报价及真实原始更新时间，共同3秒端点和60秒新鲜度；95%成分权重覆盖",
+            "截至T−1此前20日开盘五分钟ETF平均成交额，至少15有效日；并列代码最小；固定当日选择的ETF回看历史"
+          ],
+          "computed_form": "raw",
+          "basis": "本族logic.observation及computed_forms；第12轮审核3.2（P07）、3.3，用户2026-11-04确认；第13轮PLAN F；docs/trading-rules.md第12节。"
+        },
+        {
+          "variant_id": "VAR-ETF-LEAD-001-02",
+          "family_id": "FAM-ETF-LEAD-001",
+          "definition": "统一用有效双边报价中点；起点为09:31:00前最近已见快照，终点为严格早于09:35:00的最后共同可用3秒网格。10000*(ETF简单收益−成分股简单收益按固定滞后指数权重的加权均值)。两端都有新鲜报价的成分权重/完整已知权重至少95%，覆盖部分重新归一，缺失成分不填零；各端点距原始报价更新时间≤60秒。个股选截至T−1过去20交易日开盘五分钟平均成交额最大所属ETF，至少15有效日，并列取代码最小者；未知成分/权重或无共同新鲜端点则缺失。 固定本日选择的ETF回看其同口径历史，不让ETF映射切换产生伪变化。 ETF到跟踪指数用米筐当前映射，仅限2024年以前上市的主要宽基和行业ETF；名单及阈值沿本报告批准名单锁定，当前映射仍需逐只复验。D在M月，跟踪指数index_weights只用M−2月末或更早的最新一条，不用当前权重回填，不把指数权重当申赎清单。 ETF的[09:30,09:35)在2023、2026两版均属连续竞价（沪2.4.2，深2.3.2；申报按两所3.3.1），双边报价揭示按两所5.2.2；基金其他制度及版本对照见docs/trading-rules.md第12节。研究中的[09:30:00,09:35:00)是连续竞价的一段，不另起交易阶段名称。 自身历史标准化对当前主量，使用此前60个同口径观测、至少40个有效值和样本标准差；标准差为零则缺失。有符号量和比例不取对数；正的金额、深度等规模量先取自然对数。 T日仅用事件时刻严格早于09:35:00的信息；不把数据到达或计算延迟变成提前截短规则。",
+          "inputs": [
+            "本报告锁定10只ETF及米筐当前指数映射，逐只映射待复验",
+            "跟踪指数index_weights：M−2月末或更早最新一条；完整历史月末身份与权重待签收",
+            "ETF与成分股双边有效报价及真实原始更新时间，共同3秒端点和60秒新鲜度；95%成分权重覆盖",
+            "截至T−1此前20日开盘五分钟ETF平均成交额，至少15有效日；并列代码最小；固定当日选择的ETF回看历史",
+            "此前60个同口径观测，至少40有效值；不取对数"
+          ],
+          "computed_form": "ts_zscore_own_history",
+          "basis": "本族logic.observation及computed_forms；第12轮审核3.2（P07）、3.3，用户2026-11-04确认；第13轮PLAN F；docs/trading-rules.md第12节。"
+        },
+        {
+          "variant_id": "VAR-ETF-LEAD-001-03",
+          "family_id": "FAM-ETF-LEAD-001",
+          "definition": "统一用有效双边报价中点；起点为09:31:00前最近已见快照，终点为严格早于09:35:00的最后共同可用3秒网格。10000*(ETF简单收益−成分股简单收益按固定滞后指数权重的加权均值)。两端都有新鲜报价的成分权重/完整已知权重至少95%，覆盖部分重新归一，缺失成分不填零；各端点距原始报价更新时间≤60秒。个股选截至T−1过去20交易日开盘五分钟平均成交额最大所属ETF，至少15有效日，并列取代码最小者；未知成分/权重或无共同新鲜端点则缺失。 固定本日选定ETF计算本日与前一交易日的同口径bp之差，两日任一缺失则缺失；有符号收益差不取对数差。 ETF到跟踪指数用米筐当前映射，仅限2024年以前上市的主要宽基和行业ETF；名单及阈值沿本报告批准名单锁定，当前映射仍需逐只复验。D在M月，跟踪指数index_weights只用M−2月末或更早的最新一条，不用当前权重回填，不把指数权重当申赎清单。 ETF的[09:30,09:35)在2023、2026两版均属连续竞价（沪2.4.2，深2.3.2；申报按两所3.3.1），双边报价揭示按两所5.2.2；基金其他制度及版本对照见docs/trading-rules.md第12节。研究中的[09:30:00,09:35:00)是连续竞价的一段，不另起交易阶段名称。 T日仅用事件时刻严格早于09:35:00的信息；不把数据到达或计算延迟变成提前截短规则。",
+          "inputs": [
+            "本报告锁定10只ETF及米筐当前指数映射，逐只映射待复验",
+            "跟踪指数index_weights：M−2月末或更早最新一条；完整历史月末身份与权重待签收",
+            "ETF与成分股双边有效报价及真实原始更新时间，共同3秒端点和60秒新鲜度；95%成分权重覆盖",
+            "截至T−1此前20日开盘五分钟ETF平均成交额，至少15有效日；并列代码最小；固定当日选择的ETF回看历史",
+            "本日选定同一ETF的本日及前一交易日主量bp；任一缺失则缺失"
+          ],
+          "computed_form": "change_vs_prev_day",
+          "basis": "本族logic.observation及computed_forms；第12轮审核3.2（P07）、3.3，用户2026-11-04确认；第13轮PLAN F；docs/trading-rules.md第12节。"
+        }
+      ],
+      "status": "draft_blocked_full_inputs",
+      "source_file": "research/factor-candidates/families/FAM-ETF-LEAD-001.yaml",
+      "source_sha256": "e3f0bc0a9cb6489c3a9192355833c429d6f0d917804e33fc28beed68ce516685",
+      "blockers": [
+        "10只ETF全期交易窗口、权重月末与映射尚未签收",
+        "真实原始报价更新时间及共同端点未签收；不能由3秒发布间隔推定60秒新鲜度"
+      ]
+    }
+  ],
+  "announcement_drafts": [
+    {
+      "family_id": "FAM-EVENT-AGE-001",
+      "scope": "stock",
+      "variants": [
+        {
+          "variant_id": "VAR-EVENT-AGE-001-01",
+          "family_id": "FAM-EVENT-AGE-001",
+          "definition": "基础事件为正式年度报告、半年度报告、第一季度报告、第三季度报告，以及业绩预告、业绩快报；标题与分类须相符，剔除提示、取消、摘要、附件、更正、修订、更新稿。按公司、当时可见报告期、事件类型去重，重复版本不重置时钟。只选create_tm严格早于T日09:35:00、info_date不晚于T日的最新合格公告；年龄为info_date之后至T日的交易日数，发布当日为0。无合格事件与入库时间未知分别缺失，不填零或极大年龄；info_date为日期，create_tm是可用门，不当首次公开分钟时点。",
+          "inputs": [
+            "info_date、create_tm、title、category/事件分类、当时可见报告期与版本身份",
+            "完整可用性和事件去重合同",
+            "截至决策时已知交易日历"
+          ],
+          "computed_form": "raw",
+          "basis": "本族logic.observation；第12轮审核3.4及用户决定；第13轮PLAN F4"
+        }
+      ],
+      "blockers": [
+        "完整历史覆盖、报告期/事件分类/去重及当时版本合同尚未签收；不由小调用推定历史从不改写"
+      ],
+      "deferred_forms": [
+        "自然小时、分钟首发、9:25前可交易机会及第一可交易窗口分箱缺乏日期内定位依据，不赋ID；cs_rank不单列"
+      ]
+    },
+    {
+      "family_id": "FAM-EVENT-CONGESTION-001",
+      "scope": "market",
+      "variants": [
+        {
+          "variant_id": "VAR-EVENT-CONGESTION-001-01",
+          "family_id": "FAM-EVENT-CONGESTION-001",
+          "definition": "沿EVENT-AGE同一白名单、分类核对和公司/报告期/事件类型去重，在info_date属于前一交易日至T日（含两端日期）、create_tm严格早于T日09:35:00的合格事件中，数不同上市公司数，除以前一交易日已知沪深A股公司总数。正文、摘要、附件不重复增加公司数；覆盖未知不能当作无公告，完整覆盖未知时该日缺失。日期窗口不替换成前日15:00后的分钟窗口。",
+          "inputs": [
+            "同EVENT-AGE合格事件和去重合同",
+            "前一交易日已知沪深A股公司总数和全市场当时覆盖清单"
+          ],
+          "computed_form": "raw",
+          "basis": "本族logic.observation；第12轮审核3.4及用户决定；第13轮PLAN F4"
+        },
+        {
+          "variant_id": "VAR-EVENT-CONGESTION-001-02",
+          "family_id": "FAM-EVENT-CONGESTION-001",
+          "definition": "沿EVENT-AGE同一白名单、分类核对和公司/报告期/事件类型去重，在info_date属于前一交易日至T日（含两端日期）、create_tm严格早于T日09:35:00的合格事件中，数不同上市公司数，除以前一交易日已知沪深A股公司总数。正文、摘要、附件不重复增加公司数；覆盖未知不能当作无公告，完整覆盖未知时该日缺失。日期窗口不替换成前日15:00后的分钟窗口。 主量对截至T−1此前60个同口径观测做自身历史标准化，至少40个有效值，使用样本标准差；标准差为0则缺失。比例不取对数，market不做cs_rank或industry_relative。",
+          "inputs": [
+            "VAR-EVENT-CONGESTION-001-01主量合同",
+            "此前60/至少40有效的同口径历史比例"
+          ],
+          "computed_form": "ts_zscore_own_history",
+          "basis": "本族logic.observation及历史标准化形式；第3轮统一规则；第12轮审核3.4"
+        }
+      ],
+      "blockers": [
+        "全市场当时覆盖、去重、历史比例与分母未签收；几只股票样本不能满足全市场比例"
+      ]
+    }
+  ],
+  "rqdata": {
+    "status": "blocked_not_run",
+    "new_etf_calls": 0,
+    "new_announcement_calls": 0,
+    "instruments_calls": 0,
+    "index_weights_calls": 0,
+    "client_initialized": false,
+    "business_started_at": null,
+    "business_completed_at": null,
+    "completion_verified": false,
+    "latest_read_only_observation": "2026-11-04T11:05:24.135793+08:00",
+    "active_scope": null,
+    "deadline_beijing": "2026-11-04T15:00:00+08:00",
+    "deadline_role": "latest permissible wait, not a required wait",
+    "polling_continues": false,
+    "blocked_reason": "SSE related processes and scopes absent, but progress failed and final receipts absent",
+    "not_run_items": [
+      "10 ETF current instruments mappings",
+      "10 index_weights points for 2023-06-30",
+      "up to 5 single-day announcement samples: fields, event identities and record stability"
+    ],
+    "gate_evidence": {
+      "account": "wenjie",
+      "local_started_at": "2026-11-04T11:04:05.8292540+08:00",
+      "local_completed_at": "2026-11-04T11:04:06.6902231+08:00",
+      "server_observed_at": "2026-11-04T11:05:24.135793+08:00",
+      "read_only": true,
+      "related_processes": [],
+      "related_scopes": [],
+      "progress_path": "/home/wenjie/.local/state/sirui/sse-latest-20261103-01a19eb6/takeover-01a19ff8/r13/progress.json",
+      "progress_sha256": "03066371efcdb30156566880a03a36a43a9547ee46e98d2a7f81e76eff67039c",
+      "stage": "failed",
+      "failed_stage": "large27-score",
+      "failed_exit_code": 4,
+      "pending_dates": [
+        "2026-07-27"
+      ],
+      "target_end_date": "2026-10-30",
+      "final_acceptance_paths": [
+        {
+          "path": "/home/wenjie/hdd-store/outputs/sirui/sse-latest-20261103-01a19eb6/generation2/final-acceptance.json",
+          "exists": false
+        },
+        {
+          "path": "/home/wenjie/.local/state/sirui/sse-latest-20261103-01a19eb6/takeover-01a19ff8/r13/final-acceptance/acceptance.json",
+          "exists": false
+        }
+      ],
+      "gate_passed": false,
+      "decision": "blocked for this round; no business calls and no further polling",
+      "local_evidence": {
+        "path": "D:\\MG\\_TaskRuntime\\sirui\\factor-candidates-round13-batch3b-20261104-01a1a09c\\gate-final-batch3b.json",
+        "sha256": "52f77fae709a341dd6337de405107e105214bcb9797c844a49294ba960063cb5"
+      }
+    },
+    "wenjie_code_deployed_by_this_session": false,
+    "wenjie_business_execution": false,
+    "wenjie_files_created_by_this_session": 0
+  },
+  "rules": {
+    "status": "appended_section_12",
+    "existing_prefix_unchanged": true,
+    "section_11_title_unchanged": true,
+    "section_12": [
+      "12.1 ETF分版本时段和收盘价",
+      "12.2 0.001元申报价位、10%及条件20%限制、股票有效申报价格范围不能直接外推",
+      "12.3 两所3.1.4/3.1.5回转适用范围",
+      "12.4 二级成交与申赎份额使用、指数权重与PCF区别",
+      "12.5 六份原件SHA"
+    ],
+    "new_official_documents": [
+      {
+        "path": "D:\\MG\\_TaskRuntime\\sirui\\factor-candidates-round13-batch3b-20261104-01a1a09c\\sse-etf-2020.docx",
+        "url": "https://www.sse.com.cn/lawandrules/sselawsrules2025/fund/trading/c/10781071/files/2e8ee41d4680447089d2c01e89ec973d.docx",
+        "bytes": 43640,
+        "sha256": "6800086a023a53f4b3dae7f40142c463f66dd99ddc9f8989a960c2821c690a59"
+      },
+      {
+        "path": "D:\\MG\\_TaskRuntime\\sirui\\factor-candidates-round13-batch3b-20261104-01a1a09c\\szse-etf-2022.pdf",
+        "url": "https://docs.static.szse.cn/www/fund/guide/W020220610536157903323.pdf",
+        "bytes": 351732,
+        "sha256": "309f4cbd3a4f69a097680085d5771cf158f71bf81bac2fc4ed2eb52c9fa10634"
+      }
+    ]
+  },
+  "sources": [
+    {
+      "path": "PLAN/2026-11-04-factor-candidates-round13.md",
+      "bytes": 23635,
+      "sha256": "098586632bba2dfcfb43b77a09302415245cec3ba52761e5f6131923d4fb02a9"
+    },
+    {
+      "path": "research/factor-candidates/README.md",
+      "bytes": 12373,
+      "sha256": "7f4c075d3235ba352b3eef7ec5d1bef7443dcd1c21a2c6944cc32d07f0b741a1"
+    },
+    {
+      "path": "docs/trading-rules.md",
+      "bytes": 33734,
+      "sha256": "f9e8b0f6da0ae414f08da4233a4f0797d52683abee9439b0909c3cc02489f8fa"
+    },
+    {
+      "path": "research/factor-candidates/reviews/2026-11-04-round12-claude-review.md",
+      "bytes": 15461,
+      "sha256": "f6a894209cd3b765861ab8f736939e5e62a89fb34bf494cbb68d142490f09b57"
+    },
+    {
+      "path": "research\\factor-candidates\\reviews\\2026-11-03-round12-batch3-variants.json",
+      "bytes": 242241,
+      "sha256": "a6cbbe97db4cc7506a329b515c18555ece239b09a65dcd5f1f734f1423d96202"
+    },
+    {
+      "path": "research/factor-candidates/reviews/2026-11-03-round12-batch3-variants.md",
+      "bytes": 103191,
+      "sha256": "041b7e308536b693f105c688d2aa9f0d30e935006f3cc9d2e41abf2e3b4a2c74"
+    },
+    {
+      "path": "research/factor-candidates/families/FAM-ETF-PRESSURE-001.yaml",
+      "bytes": 12180,
+      "sha256": "757df73f18e6e75fde1467045a078a0334e2d6664b2fa599c4023f016a304b3c"
+    },
+    {
+      "path": "research/factor-candidates/families/FAM-ETF-LEAD-001.yaml",
+      "bytes": 6863,
+      "sha256": "e3f0bc0a9cb6489c3a9192355833c429d6f0d917804e33fc28beed68ce516685"
+    },
+    {
+      "path": "research/factor-candidates/families/FAM-EVENT-AGE-001.yaml",
+      "bytes": 14286,
+      "sha256": "cb480f07f11081daccb2bfcbd828c8d08f7f64c37028d423423a3837b5e39201"
+    },
+    {
+      "path": "research/factor-candidates/families/FAM-EVENT-CONGESTION-001.yaml",
+      "bytes": 7362,
+      "sha256": "b78e0c18ea8e7197550e96a10200ebd1f14cab3da212df76da01453f7fdf90ce"
+    }
+  ],
+  "counts": {
+    "etf_draft_variants": 6,
+    "announcement_date_draft_variants": 3,
+    "market_draft_variants": 2,
+    "categorical_draft_variables": 0,
+    "registered_variants": 0,
+    "computed_variants": 0
+  },
+  "server_cleanup": {
+    "status": "removed_verified",
+    "at": "2026-11-03T16:44:24.529030+00:00",
+    "root": "/tmp/wangly-fc-round13-f-01a1a09c",
+    "revision": "fd05f28dfafd0ab297a740482874ea37f22308bb",
+    "file_count": 3074,
+    "logical_bytes": 59681529,
+    "allocated_bytes": 66265088,
+    "references": "none; shared helper verified login-session exceptions",
+    "source_recovery": "Git fd05f28dfafd0ab297a740482874ea37f22308bb",
+    "guard_original": "/tmp/wangly-fc-round13-f-01a1a09c/.local-output/outputs/algobench/reports/guard/fc-round13-batch3b_20261103T163752Z_a78277fe88d541aeb0a2f9f91e7fc317.json",
+    "guard_retained": "/home/wangly/.local/state/sirui/fc-round13-batch3b-20261104-01a1a09c/guard-record.json",
+    "guard_sha256": "dac8e630bfaa8fcf5f53552baf21f8ee79159c45db3298812d7a5bfe186c0328",
+    "ignored_files": [
+      ".local-output/outputs/algobench/reports/guard/fc-round13-batch3b_20261103T163752Z_a78277fe88d541aeb0a2f9f91e7fc317.json",
+      ".local-output/scratch/locks/fc-round13-batch3b.lock"
+    ],
+    "guard_lock_bytes": 0,
+    "completed_at": "2026-11-03T16:44:52.083972+00:00",
+    "target_absent": true,
+    "worktree_registration_absent": true,
+    "lost_capability": "temporary checkout and empty guard lock; canonical guard retained byte-for-byte"
+  },
+  "evidence_files": [
+    {
+      "path": "D:\\MG\\_TaskRuntime\\sirui\\factor-candidates-round13-batch3b-20261104-01a1a09c\\catalog-cleanup-complete-batch3b.json",
+      "bytes": 325,
+      "sha256": "e123e313316787596f307209c867f35c4d67cd8eae716ae2066bb94f5c756b77"
+    },
+    {
+      "path": "D:\\MG\\_TaskRuntime\\sirui\\factor-candidates-round13-batch3b-20261104-01a1a09c\\catalog-cleanup-prepared-batch3b.json",
+      "bytes": 18255,
+      "sha256": "c237d1aa93e2b8f0a9352302d3f2ba78bf6ee8dd9d16b5a4361ba46cd6cbd317"
+    },
+    {
+      "path": "D:\\MG\\_TaskRuntime\\sirui\\factor-candidates-round13-batch3b-20261104-01a1a09c\\doris-evidence-batch3b.json",
+      "bytes": 19729,
+      "sha256": "17e26aa3557aa85ab6e2ad448ffcad826e7124169b2278a235162b91f58b53d6"
+    },
+    {
+      "path": "D:\\MG\\_TaskRuntime\\sirui\\factor-candidates-round13-batch3b-20261104-01a1a09c\\draft-validation-batch3b.json",
+      "bytes": 1390,
+      "sha256": "b59603320900186f468b8d32dc804f3858eaff89adbd52be525c46eb34e94909"
+    },
+    {
+      "path": "D:\\MG\\_TaskRuntime\\sirui\\factor-candidates-round13-batch3b-20261104-01a1a09c\\gate-final-batch3b.json",
+      "bytes": 8152,
+      "sha256": "52f77fae709a341dd6337de405107e105214bcb9797c844a49294ba960063cb5"
+    },
+    {
+      "path": "D:\\MG\\_TaskRuntime\\sirui\\factor-candidates-round13-batch3b-20261104-01a1a09c\\guard-record-batch3b.json",
+      "bytes": 6566,
+      "sha256": "dac8e630bfaa8fcf5f53552baf21f8ee79159c45db3298812d7a5bfe186c0328"
+    },
+    {
+      "path": "D:\\MG\\_TaskRuntime\\sirui\\factor-candidates-round13-batch3b-20261104-01a1a09c\\local-cleanup-complete-batch3b.json",
+      "bytes": 363,
+      "sha256": "f90177eb4169de9136ccab2d8da165e58c3b19da0277e3c1b396e2fe9bbfa55d"
+    },
+    {
+      "path": "D:\\MG\\_TaskRuntime\\sirui\\factor-candidates-round13-batch3b-20261104-01a1a09c\\local-cleanup-prepared-batch3b.json",
+      "bytes": 1144,
+      "sha256": "3e0a0e2df0a1dfc1e414699bf5abcf8939c774a96bcba96b65c8c2608ce410e6"
+    },
+    {
+      "path": "D:\\MG\\_TaskRuntime\\sirui\\factor-candidates-round13-batch3b-20261104-01a1a09c\\local-cleanup-r2-complete-batch3b.json",
+      "bytes": 330,
+      "sha256": "d1655c7ba856f4750bc419199688aa7b5e5d62b20472f16063a5c4403152b5c8"
+    },
+    {
+      "path": "D:\\MG\\_TaskRuntime\\sirui\\factor-candidates-round13-batch3b-20261104-01a1a09c\\local-cleanup-r2-prepared-batch3b.json",
+      "bytes": 1138,
+      "sha256": "f3f600ec183cbf0747a1685d76b3ff9d0fe3c75aef8bbe24d742f0586bc7f7be"
+    },
+    {
+      "path": "D:\\MG\\_TaskRuntime\\sirui\\factor-candidates-round13-batch3b-20261104-01a1a09c\\local-cleanup-r3-complete-batch3b.json",
+      "bytes": 330,
+      "sha256": "11408b6c0ce12dee1fa39c1fe1f82834a41778010ce15db161dfda947a8babfc"
+    },
+    {
+      "path": "D:\\MG\\_TaskRuntime\\sirui\\factor-candidates-round13-batch3b-20261104-01a1a09c\\local-cleanup-r3-prepared-batch3b.json",
+      "bytes": 1137,
+      "sha256": "dae4976ff1570cefa369fe3bbaaf465f8a5ce41927181fda02f3fd029ef2bbf1"
+    },
+    {
+      "path": "D:\\MG\\_TaskRuntime\\sirui\\factor-candidates-round13-batch3b-20261104-01a1a09c\\local-cleanup-r4-complete-batch3b.json",
+      "bytes": 330,
+      "sha256": "24323f33f776be5d3fe34b045975519b3440820f9a697e38729cec9c3f4026ee"
+    },
+    {
+      "path": "D:\\MG\\_TaskRuntime\\sirui\\factor-candidates-round13-batch3b-20261104-01a1a09c\\local-cleanup-r4-prepared-batch3b.json",
+      "bytes": 1138,
+      "sha256": "99e7ca7b929f399e43b8eb21d9b1137736d054e7a2f94b784fbad3fa1fcd5e2b"
+    },
+    {
+      "path": "D:\\MG\\_TaskRuntime\\sirui\\factor-candidates-round13-batch3b-20261104-01a1a09c\\observer-stop-batch3b.json",
+      "bytes": 495,
+      "sha256": "157cd8af7aa97b565fae3465dbedede0013726ec362814581d8251f84602d8d0"
+    },
+    {
+      "path": "D:\\MG\\_TaskRuntime\\sirui\\factor-candidates-round13-batch3b-20261104-01a1a09c\\preflight-batch3b.json",
+      "bytes": 1334,
+      "sha256": "e0dd0dba617f6ab98a18b34d7fb1b98c0254857dbf2410e09d506be6064bec4c"
+    },
+    {
+      "path": "D:\\MG\\_TaskRuntime\\sirui\\factor-candidates-round13-batch3b-20261104-01a1a09c\\pytest-batch3b-r1.log",
+      "bytes": 197,
+      "sha256": "65d271df2e17bab7f92c81e94b86183a047fa8477050b6b1ae7b5b0092be074c"
+    },
+    {
+      "path": "D:\\MG\\_TaskRuntime\\sirui\\factor-candidates-round13-batch3b-20261104-01a1a09c\\pytest-batch3b-r1.log.json",
+      "bytes": 770,
+      "sha256": "f8f6cbb8af920e9b725c9c9269efdcfb865a185efc8df170610f3c6e48f8a0da"
+    },
+    {
+      "path": "D:\\MG\\_TaskRuntime\\sirui\\factor-candidates-round13-batch3b-20261104-01a1a09c\\pytest-batch3b-r2.log",
+      "bytes": 198,
+      "sha256": "56e8c740e4bfe6ae69807f2583a43af4d937d834dcc66cc2a4328a4889b2fb32"
+    },
+    {
+      "path": "D:\\MG\\_TaskRuntime\\sirui\\factor-candidates-round13-batch3b-20261104-01a1a09c\\pytest-batch3b-r2.log.json",
+      "bytes": 769,
+      "sha256": "58d5ea1db24cf6053e4f11db89bd8fb7cded23296485877c1b39d9f9e92df047"
+    },
+    {
+      "path": "D:\\MG\\_TaskRuntime\\sirui\\factor-candidates-round13-batch3b-20261104-01a1a09c\\pytest-batch3b-r3.log",
+      "bytes": 196,
+      "sha256": "f162782f6be984061fe3410488bcdc8340c1ea68458e9c347ffc0119b57218c0"
+    },
+    {
+      "path": "D:\\MG\\_TaskRuntime\\sirui\\factor-candidates-round13-batch3b-20261104-01a1a09c\\pytest-batch3b-r3.log.json",
+      "bytes": 769,
+      "sha256": "1861779d30e5c42194504dccd0cee3167a0aef5af82cf11d8e932be79a3a444b"
+    },
+    {
+      "path": "D:\\MG\\_TaskRuntime\\sirui\\factor-candidates-round13-batch3b-20261104-01a1a09c\\pytest-batch3b-r4.log",
+      "bytes": 198,
+      "sha256": "cb1c811ee8da637c5ca077c199a03b1829ba311363bf9bb2d2c0d1133782ee74"
+    },
+    {
+      "path": "D:\\MG\\_TaskRuntime\\sirui\\factor-candidates-round13-batch3b-20261104-01a1a09c\\pytest-batch3b-r4.log.json",
+      "bytes": 770,
+      "sha256": "501a888e1e1c1ec185b0fc57b382f332c4578aed9baace2ac23db5fba6bba2e6"
+    },
+    {
+      "path": "D:\\MG\\_TaskRuntime\\sirui\\factor-candidates-round13-batch3b-20261104-01a1a09c\\rule-originals-batch3b.json",
+      "bytes": 684,
+      "sha256": "59fc750362363d6e38cca2516f8907ee58f22d50daeca89413c50f9edf626ecb"
+    },
+    {
+      "path": "D:\\MG\\_TaskRuntime\\sirui\\factor-candidates-round13-batch3b-20261104-01a1a09c\\server-cleanup-batch3b.json",
+      "bytes": 1240,
+      "sha256": "4a3212e4f5892c94cd9d33db750a4385c5a3ce4b5b8d50024ff3434742f7e8f7"
+    },
+    {
+      "path": "D:\\MG\\_TaskRuntime\\sirui\\factor-candidates-round13-batch3b-20261104-01a1a09c\\sse-etf-2020.docx",
+      "bytes": 43640,
+      "sha256": "6800086a023a53f4b3dae7f40142c463f66dd99ddc9f8989a960c2821c690a59"
+    },
+    {
+      "path": "D:\\MG\\_TaskRuntime\\sirui\\factor-candidates-round13-batch3b-20261104-01a1a09c\\szse-etf-2022.pdf",
+      "bytes": 351732,
+      "sha256": "309f4cbd3a4f69a097680085d5771cf158f71bf81bac2fc4ed2eb52c9fa10634"
+    },
+    {
+      "path": "D:\\MG\\_TaskRuntime\\sirui\\factor-candidates-round13-batch3b-20261104-01a1a09c\\wenjie-latest-batch3b.json",
+      "bytes": 526,
+      "sha256": "d5c4c9cfe7ddf068b5f7c590c95f3fee14a59fc28d1cf70a18f486c4946a469a"
+    },
+    {
+      "path": "D:\\MG\\_TaskRuntime\\sirui\\factor-candidates-round13-batch3b-20261104-01a1a09c\\wenjie-observer-batch3b.jsonl",
+      "bytes": 37374,
+      "sha256": "73d494a6cdbf8a1c2fb1bb56b892559bfdf0e132e3dc680111586be005af3962"
+    },
+    {
+      "path": "D:\\MG\\_TaskRuntime\\sirui\\factor-candidates-round13-batch3b-20261104-01a1a09c\\wenjie-observer-r2-batch3b.jsonl",
+      "bytes": 33896,
+      "sha256": "53db0b10eccff70021b3e3aa7bde90ffc61665d309b88cb943002bb3d3770ca2"
+    },
+    {
+      "path": "D:\\MG\\_TaskRuntime\\sirui\\factor-candidates-round13-batch3b-20261104-01a1a09c\\wenjie-observer-r3-batch3b.jsonl",
+      "bytes": 243276,
+      "sha256": "b83d2fdc733e559630e2944de407c7970e1a29e72b53817acda02d23d92df83e"
+    }
+  ],
+  "draft_validation": {
+    "status": "passed",
+    "dimensions": 72,
+    "families": 64,
+    "draft_variants": 6,
+    "scratch": "D:\\MG\\_TaskRuntime\\sirui\\factor-candidates-round13-batch3b-20261104-01a1a09c\\catalog-batch3b",
+    "validator_sha256": "8f42239c73eaabac0f8fb5062bcd3e87dfa98d2fa9212764b433d9398a759ca6",
+    "etf_drafts": 6,
+    "announcement_drafts": 3,
+    "total_review_drafts": 9,
+    "source_four_families_unchanged": true,
+    "actual_source_sha256": {
+      "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\research\\factor-candidates\\families\\FAM-ETF-PRESSURE-001.yaml": "757df73f18e6e75fde1467045a078a0334e2d6664b2fa599c4023f016a304b3c",
+      "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\research\\factor-candidates\\families\\FAM-ETF-LEAD-001.yaml": "e3f0bc0a9cb6489c3a9192355833c429d6f0d917804e33fc28beed68ce516685",
+      "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\research\\factor-candidates\\families\\FAM-EVENT-AGE-001.yaml": "cb480f07f11081daccb2bfcbd828c8d08f7f64c37028d423423a3837b5e39201",
+      "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\research\\factor-candidates\\families\\FAM-EVENT-CONGESTION-001.yaml": "b78e0c18ea8e7197550e96a10200ebd1f14cab3da212df76da01453f7fdf90ce"
+    }
+  },
+  "code_commits": [
+    "fd05f28dfafd0ab297a740482874ea37f22308bb",
+    "5971a71769aaf8abba30ce90056837c60050115e",
+    "ea865b47402caad5aab752d246d0224416813dd5",
+    "c63b840f63bfb9d550dd25851715a67d6394f8aa"
+  ],
+  "rqdata_code_commit": "c63b840f63bfb9d550dd25851715a67d6394f8aa",
+  "local_cleanups": [
+    {
+      "status": "removed_verified",
+      "root": "D:\\MG\\_TaskRuntime\\sirui\\factor-candidates-round13-batch3b-20261104-01a1a09c\\pytest-batch3b-r1",
+      "files": 3,
+      "logical_bytes": 11691,
+      "physical_bytes": "not separately measured",
+      "retained": "Git source, isolated pytest success log and exit receipt",
+      "at": "2026-11-04T00:44:58.4868672+08:00"
+    },
+    {
+      "status": "removed_verified",
+      "root": "D:\\MG\\_TaskRuntime\\sirui\\factor-candidates-round13-batch3b-20261104-01a1a09c\\pytest-batch3b-r2",
+      "files": 3,
+      "logical_bytes": 11871,
+      "physical_bytes": "not separately measured",
+      "source": "Git and passed pytest log",
+      "at": "2026-11-04T01:00:47.0107173+08:00"
+    },
+    {
+      "status": "removed_verified",
+      "root": "D:\\MG\\_TaskRuntime\\sirui\\factor-candidates-round13-batch3b-20261104-01a1a09c\\catalog-batch3b",
+      "files": 65,
+      "logical_bytes": 1546950,
+      "physical_bytes": "not separately measured",
+      "source": "Git and report JSON",
+      "at": "2026-11-04T00:53:24.4679610+08:00"
+    },
+    {
+      "status": "removed_verified",
+      "root": "D:\\MG\\_TaskRuntime\\sirui\\factor-candidates-round13-batch3b-20261104-01a1a09c\\pytest-batch3b-r3",
+      "files": 3,
+      "logical_bytes": 11871,
+      "physical_bytes": "not separately measured",
+      "source": "Git and passed pytest log",
+      "at": "2026-11-04T01:27:45.6521087+08:00"
+    },
+    {
+      "status": "removed_verified",
+      "root": "D:\\MG\\_TaskRuntime\\sirui\\factor-candidates-round13-batch3b-20261104-01a1a09c\\pytest-batch3b-r4",
+      "files": 3,
+      "logical_bytes": 11871,
+      "physical_bytes": "not separately measured",
+      "source": "Git and passed pytest log",
+      "at": "2026-11-04T02:05:11.3821984+08:00"
+    }
+  ],
+  "local_cleanup_totals": {
+    "files": 77,
+    "logical_bytes": 1594254,
+    "physical_bytes": "not separately measured"
+  },
+  "reused_public_sources": [
+    {
+      "path": "D:\\MG\\_TaskRuntime\\sirui\\factor-candidates-round12-batch3-20261103-01a1a09c\\sse-2024-annual-batch3.pdf",
+      "sha256": "f1bdf5dca340c85a475f9131e501d16057ccc2ade03347e0a995bf45b552c023",
+      "bytes": 16607318,
+      "purpose": "prior approved ETF liquidity, index-support and announcement documentation evidence"
+    },
+    {
+      "path": "D:\\MG\\_TaskRuntime\\sirui\\factor-candidates-round12-batch3-20261103-01a1a09c\\szse-202312-etf-batch3.html",
+      "sha256": "418a6d836d5ff4ca26cfdd31f5ee5bc14d53cfcfb82c3860983b705e8b363f77",
+      "bytes": 177770,
+      "purpose": "prior approved ETF liquidity, index-support and announcement documentation evidence"
+    },
+    {
+      "path": "D:\\MG\\_TaskRuntime\\sirui\\factor-candidates-round12-batch3-20261103-01a1a09c\\rq-stock-mod-batch3.html",
+      "sha256": "83524ead104285dec293dd15873dcd2d0f58681e299e42006ad81c044084840c",
+      "bytes": 1019347,
+      "purpose": "prior approved ETF liquidity, index-support and announcement documentation evidence"
+    },
+    {
+      "path": "D:\\MG\\_TaskRuntime\\sirui\\factor-candidates-round12-batch3-20261103-01a1a09c\\rq-indices-mod-batch3.html",
+      "sha256": "ea592bc57fec9b0b588560c6183abac5b75b641979a9658e2eb464b49fb39779",
+      "bytes": 1604777,
+      "purpose": "prior approved ETF liquidity, index-support and announcement documentation evidence"
+    }
+  ],
+  "wenjie_gate_checks": [
+    {
+      "account": "wenjie",
+      "local_started_at": "2026-11-04T11:04:05.8292540+08:00",
+      "local_completed_at": "2026-11-04T11:04:06.6902231+08:00",
+      "server_observed_at": "2026-11-04T11:05:24.135793+08:00",
+      "read_only": true,
+      "related_processes": [],
+      "related_scopes": [],
+      "progress_path": "/home/wenjie/.local/state/sirui/sse-latest-20261103-01a19eb6/takeover-01a19ff8/r13/progress.json",
+      "progress_sha256": "03066371efcdb30156566880a03a36a43a9547ee46e98d2a7f81e76eff67039c",
+      "stage": "failed",
+      "failed_stage": "large27-score",
+      "failed_exit_code": 4,
+      "pending_dates": [
+        "2026-07-27"
+      ],
+      "target_end_date": "2026-10-30",
+      "final_acceptance_paths": [
+        {
+          "path": "/home/wenjie/hdd-store/outputs/sirui/sse-latest-20261103-01a19eb6/generation2/final-acceptance.json",
+          "exists": false
+        },
+        {
+          "path": "/home/wenjie/.local/state/sirui/sse-latest-20261103-01a19eb6/takeover-01a19ff8/r13/final-acceptance/acceptance.json",
+          "exists": false
+        }
+      ],
+      "gate_passed": false,
+      "decision": "blocked for this round; no business calls and no further polling",
+      "local_evidence": {
+        "path": "D:\\MG\\_TaskRuntime\\sirui\\factor-candidates-round13-batch3b-20261104-01a1a09c\\gate-final-batch3b.json",
+        "sha256": "52f77fae709a341dd6337de405107e105214bcb9797c844a49294ba960063cb5"
+      }
+    }
+  ],
+  "observer": {
+    "status": "stopped_verified",
+    "pid": 63872,
+    "read_only": true,
+    "stop_receipt": {
+      "observed_at": "2026-11-04T11:03:26.1873310+08:00",
+      "observer_pid": 63872,
+      "observer_creation": "2026-11-04T03:10:09.47488+08:00",
+      "stopped_at": "2026-11-04T11:03:08.0444568+08:00",
+      "stopped_by": "Stop-Process exact PID after identity check",
+      "observer_and_children_absent": true,
+      "earlier_observers_absent": [
+        68404,
+        78576
+      ],
+      "remote_production_touched": false,
+      "reason": "User clarified no further waiting; one final read-only gate check follows"
+    },
+    "execution_session_id": 9042,
+    "execution_session_exit_code": 1,
+    "exit_reason": "explicit local observer stop after identity check",
+    "active_pid": null,
+    "local_journals": [
+      "D:\\MG\\_TaskRuntime\\sirui\\factor-candidates-round13-batch3b-20261104-01a1a09c\\wenjie-observer-batch3b.jsonl",
+      "D:\\MG\\_TaskRuntime\\sirui\\factor-candidates-round13-batch3b-20261104-01a1a09c\\wenjie-observer-r2-batch3b.jsonl",
+      "D:\\MG\\_TaskRuntime\\sirui\\factor-candidates-round13-batch3b-20261104-01a1a09c\\wenjie-observer-r3-batch3b.jsonl"
+    ],
+    "remote_production_touched": false
+  },
+  "rqdata_code_status": "prepared_and_locally_tested_not_executed_on_wenjie",
+  "final_content_checks": {
+    "checked_at": "2026-11-04T11:07:34.452066+08:00",
+    "tested_code_unchanged": {
+      "scripts/check_factor_candidates_batch3b.py": "e9c8bbec709d436cfb82b580c4b4d2371725b15aa760a086ca72f7543f67232e",
+      "scripts/tests/test_factor_candidates_batch3b.py": "f1dae67c9060bec3a2203ca5db62349b9cb4ec10e3b9d9292d65a583acaa0005"
+    },
+    "four_source_families_unchanged": {
+      "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\research\\factor-candidates\\families\\FAM-ETF-PRESSURE-001.yaml": "757df73f18e6e75fde1467045a078a0334e2d6664b2fa599c4023f016a304b3c",
+      "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\research\\factor-candidates\\families\\FAM-ETF-LEAD-001.yaml": "e3f0bc0a9cb6489c3a9192355833c429d6f0d917804e33fc28beed68ce516685",
+      "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\research\\factor-candidates\\families\\FAM-EVENT-AGE-001.yaml": "cb480f07f11081daccb2bfcbd828c8d08f7f64c37028d423423a3837b5e39201",
+      "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\research\\factor-candidates\\families\\FAM-EVENT-CONGESTION-001.yaml": "b78e0c18ea8e7197550e96a10200ebd1f14cab3da212df76da01453f7fdf90ce"
+    },
+    "validator_sha256": "8f42239c73eaabac0f8fb5062bcd3e87dfa98d2fa9212764b433d9398a759ca6",
+    "rules_original_prefix_unchanged": true,
+    "section_11_title_unchanged": true,
+    "rules_equal_published_commit": true,
+    "rules_sha256": "f9e8b0f6da0ae414f08da4233a4f0797d52683abee9439b0909c3cc02489f8fa",
+    "preregister_written": false,
+    "factors_computed": 0,
+    "registered_variants": 0
+  },
+  "work_items": [
+    {
+      "item": "F1",
+      "status": "completed_bounded_samples",
+      "doris_requests": 10
+    },
+    {
+      "item": "F2_pressure",
+      "status": "drafts_blocked_full_universe_coverage",
+      "drafts": 3
+    },
+    {
+      "item": "F2_lead",
+      "status": "drafts_blocked_quote_update_time_and_joint_coverage",
+      "drafts": 3
+    },
+    {
+      "item": "F3_products",
+      "status": "approved_products_locked",
+      "products": 10
+    },
+    {
+      "item": "F3_mapping_weights",
+      "status": "blocked_not_run",
+      "calls": 0
+    },
+    {
+      "item": "F4_announcements",
+      "status": "blocked_not_run_date_drafts_written",
+      "calls": 0,
+      "drafts": 3
+    },
+    {
+      "item": "F5_gate",
+      "status": "failed_final_read_only_check_observer_stopped"
+    },
+    {
+      "item": "F6_rules",
+      "status": "completed_published_section_12"
+    },
+    {
+      "item": "F7_report",
+      "status": "finalized_with_blocked_items"
+    }
+  ],
+  "local_artifacts": {
+    "root": "D:\\MG\\_TaskRuntime\\sirui\\factor-candidates-round13-batch3b-20261104-01a1a09c",
+    "retained_files": 32,
+    "retained_logical_bytes": 778391,
+    "budget_bytes": 20971520,
+    "review_on": "2026-11-11",
+    "purpose": "ETF rules originals and audit/test/gate evidence for this report",
+    "automatic_deletion": false,
+    "active_task_helpers": 0
+  }
+}
