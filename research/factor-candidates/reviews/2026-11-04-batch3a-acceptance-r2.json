@@ -1,0 +1,727 @@
+{
+  "schema": "factor-candidates-batch3a-round14-acceptance-v1",
+  "status": "blocked_capacity_preflight",
+  "account": "wangly",
+  "code_sha": "bf4da6f19ab3b9d6a8f16a6e080a4ef506a057e2",
+  "source_preregister": {
+    "path": "PLAN/factor_preregister_candidates_batch3a_v1.yaml",
+    "sha256": "7ba956b20ef115f7c3a895cd80488fa7468e104dea5ffee7b0de997e979209bd",
+    "columns": 39
+  },
+  "preflight": {
+    "status": "failed",
+    "purpose": "round14-clock-refresh",
+    "business_started": false,
+    "guard_started": false,
+    "failure": "cleanup_wangly_s3.StorageError: 对象请求失败：HTTP 0，TimeoutError",
+    "call_chain": [
+      "factor_candidates_round14_support.preflight",
+      "run_factor_candidates_batch2.capacity_admission",
+      "prepare_szse344_model_inputs.capacity",
+      "prepare_szse344_model_inputs.listing",
+      "cleanup_wangly_s3.Objects.page"
+    ],
+    "native_prefix": "outputs/sirui/storage-cleanup/2026-10-30-z3-retirement/",
+    "single_page_limit": 1000,
+    "timeout_seconds": 30,
+    "diagnostic": {
+      "same_native_prefix": true,
+      "limit": 1000,
+      "result": "StorageError HTTP 0 TimeoutError",
+      "wall_seconds": 30.034678710624576
+    },
+    "batch3a_dependency": "D requires this same complete capacity admission; no admitted D business stage exists",
+    "partial_current_account_checks_do_not_replace_full_admission": true
+  },
+  "clocks": {
+    "queries": 0,
+    "approved_max_queries": 20,
+    "old_sha256": "c3a6769982316c6ea8b5326acf013beb2080de96712174a875afa6f5fe4258c7",
+    "old_clock_unchanged": true,
+    "new_path": null,
+    "new_sha256": null,
+    "date_markets": [
+      {
+        "date": "2026-10-22",
+        "market": "szse",
+        "code": "000001",
+        "source_time_basis": "SZ_VENDOR_EVENT_TIMESTAMP_AND_RECEIVE_TIMESTAMP",
+        "run_id": "793dee9c3a4f41df925b50d660894a97",
+        "old_offset": 8,
+        "current_offset_hours": null,
+        "status": "not_queried_preflight_failed"
+      },
+      {
+        "date": "2026-10-22",
+        "market": "sse",
+        "code": "600000",
+        "source_time_basis": "SSE_VENDOR_RECEIVE_DATE_PLUS_HHMMSS",
+        "run_id": "793dee9c3a4f41df925b50d660894a97",
+        "old_offset": 8,
+        "current_offset_hours": null,
+        "status": "not_queried_preflight_failed"
+      },
+      {
+        "date": "2026-10-23",
+        "market": "szse",
+        "code": "000001",
+        "source_time_basis": "SZ_VENDOR_EVENT_TIMESTAMP_AND_RECEIVE_TIMESTAMP",
+        "run_id": "66b36c8d15da442894799a5058209f90",
+        "old_offset": 8,
+        "current_offset_hours": null,
+        "status": "not_queried_preflight_failed"
+      },
+      {
+        "date": "2026-10-23",
+        "market": "sse",
+        "code": "600000",
+        "source_time_basis": "SSE_VENDOR_RECEIVE_DATE_PLUS_HHMMSS",
+        "run_id": "66b36c8d15da442894799a5058209f90",
+        "old_offset": 8,
+        "current_offset_hours": null,
+        "status": "not_queried_preflight_failed"
+      },
+      {
+        "date": "2026-10-28",
+        "market": "szse",
+        "code": "000001",
+        "source_time_basis": "SZ_VENDOR_EVENT_TIMESTAMP_AND_RECEIVE_TIMESTAMP",
+        "run_id": "ec593bc9bb3d49a3bef078be59f1dca8",
+        "old_offset": 8,
+        "current_offset_hours": null,
+        "status": "not_queried_preflight_failed"
+      },
+      {
+        "date": "2026-10-28",
+        "market": "sse",
+        "code": "600000",
+        "source_time_basis": "SSE_VENDOR_RECEIVE_DATE_PLUS_HHMMSS",
+        "run_id": "ec593bc9bb3d49a3bef078be59f1dca8",
+        "old_offset": 8,
+        "current_offset_hours": null,
+        "status": "not_queried_preflight_failed"
+      },
+      {
+        "date": "2026-10-29",
+        "market": "szse",
+        "code": "000001",
+        "source_time_basis": "SZ_VENDOR_EVENT_TIMESTAMP_AND_RECEIVE_TIMESTAMP",
+        "run_id": "a7053cf22a464fc2913c550e89eef9de",
+        "old_offset": 8,
+        "current_offset_hours": null,
+        "status": "not_queried_preflight_failed"
+      },
+      {
+        "date": "2026-10-29",
+        "market": "sse",
+        "code": "600000",
+        "source_time_basis": "SSE_VENDOR_RECEIVE_DATE_PLUS_HHMMSS",
+        "run_id": "a7053cf22a464fc2913c550e89eef9de",
+        "old_offset": 8,
+        "current_offset_hours": null,
+        "status": "not_queried_preflight_failed"
+      },
+      {
+        "date": "2026-10-30",
+        "market": "szse",
+        "code": "000001",
+        "source_time_basis": "SZ_VENDOR_EVENT_TIMESTAMP_AND_RECEIVE_TIMESTAMP",
+        "run_id": "823229fff18d4d588ce7586290bb9556",
+        "old_offset": 8,
+        "current_offset_hours": null,
+        "status": "not_queried_preflight_failed"
+      },
+      {
+        "date": "2026-10-30",
+        "market": "sse",
+        "code": "600000",
+        "source_time_basis": "SSE_VENDOR_RECEIVE_DATE_PLUS_HHMMSS",
+        "run_id": "823229fff18d4d588ce7586290bb9556",
+        "old_offset": 8,
+        "current_offset_hours": null,
+        "status": "not_queried_preflight_failed"
+      }
+    ],
+    "one_empty_window_refresh_implemented": true,
+    "one_empty_window_refresh_executed": false
+  },
+  "optimizations": [
+    {
+      "name": "bounded page reducer pool",
+      "status": "implemented_for_measurement_not_benchmarked",
+      "before": {
+        "effective_cores": null,
+        "day_wall_seconds": null,
+        "cpu_seconds": null
+      },
+      "after": {
+        "effective_cores": null,
+        "day_wall_seconds": null,
+        "cpu_seconds": null
+      }
+    },
+    {
+      "name": "batch NumPy reduction",
+      "status": "implemented_for_measurement_not_benchmarked",
+      "before": {
+        "effective_cores": null,
+        "day_wall_seconds": null,
+        "cpu_seconds": null
+      },
+      "after": {
+        "effective_cores": null,
+        "day_wall_seconds": null,
+        "cpu_seconds": null
+      }
+    },
+    {
+      "name": "batch daily publication and native readback",
+      "status": "implemented_for_measurement_not_benchmarked",
+      "before": {
+        "effective_cores": null,
+        "day_wall_seconds": null,
+        "cpu_seconds": null
+      },
+      "after": {
+        "effective_cores": null,
+        "day_wall_seconds": null,
+        "cpu_seconds": null
+      }
+    }
+  ],
+  "regression": [
+    {
+      "date": "2024-08-13",
+      "status": "not_run",
+      "bitwise_equal": null
+    },
+    {
+      "date": "2025-03-18",
+      "status": "not_run",
+      "bitwise_equal": null
+    },
+    {
+      "date": "2025-08-26",
+      "status": "not_run",
+      "bitwise_equal": null
+    },
+    {
+      "date": "2026-01-14",
+      "status": "not_run",
+      "bitwise_equal": null
+    }
+  ],
+  "speed_gate": {
+    "status": "not_started",
+    "dates": [],
+    "fetch_seconds": null,
+    "compute_lower_bound_seconds": null,
+    "serial_seconds": null,
+    "long_tail_seconds": null,
+    "failure_scenario_seconds": null,
+    "projected_full_seconds": null,
+    "threshold_seconds": 43200
+  },
+  "full_run": {
+    "started": false,
+    "actual_wall_seconds": null,
+    "computed_columns": 0,
+    "formal_days": 683,
+    "formal_rows": 3517578,
+    "input_days": 764,
+    "warmup_days": 81,
+    "output_root_created": false,
+    "planned_root": "/home/wangly/hdd-store/outputs/sirui/factor-candidates/batch3a/fc-batch3a-20261104-r02"
+  },
+  "variants": [
+    {
+      "variant_id": "VAR-AUCTION-IMBALANCE-001-01",
+      "scope": "stock",
+      "status": "not_computed",
+      "missing_by_year_market": null,
+      "independent_prefixes_passed": 0,
+      "prefix_result": null,
+      "future_information_check": null,
+      "measured_max_abs_corr": null
+    },
+    {
+      "variant_id": "VAR-AUCTION-IMBALANCE-001-02",
+      "scope": "stock",
+      "status": "not_computed",
+      "missing_by_year_market": null,
+      "independent_prefixes_passed": 0,
+      "prefix_result": null,
+      "future_information_check": null,
+      "measured_max_abs_corr": null
+    },
+    {
+      "variant_id": "VAR-AUCTION-IMBALANCE-001-03",
+      "scope": "stock",
+      "status": "not_computed",
+      "missing_by_year_market": null,
+      "independent_prefixes_passed": 0,
+      "prefix_result": null,
+      "future_information_check": null,
+      "measured_max_abs_corr": null
+    },
+    {
+      "variant_id": "VAR-AUCTION-IMBALANCE-001-04",
+      "scope": "stock",
+      "status": "not_computed",
+      "missing_by_year_market": null,
+      "independent_prefixes_passed": 0,
+      "prefix_result": null,
+      "future_information_check": null,
+      "measured_max_abs_corr": null
+    },
+    {
+      "variant_id": "VAR-AUCTION-IMBALANCE-001-05",
+      "scope": "stock",
+      "status": "not_computed",
+      "missing_by_year_market": null,
+      "independent_prefixes_passed": 0,
+      "prefix_result": null,
+      "future_information_check": null,
+      "measured_max_abs_corr": null
+    },
+    {
+      "variant_id": "VAR-AUCTION-IMBALANCE-001-06",
+      "scope": "stock",
+      "status": "not_computed",
+      "missing_by_year_market": null,
+      "independent_prefixes_passed": 0,
+      "prefix_result": null,
+      "future_information_check": null,
+      "measured_max_abs_corr": null
+    },
+    {
+      "variant_id": "VAR-AUCTION-IMBALANCE-001-07",
+      "scope": "stock",
+      "status": "not_computed",
+      "missing_by_year_market": null,
+      "independent_prefixes_passed": 0,
+      "prefix_result": null,
+      "future_information_check": null,
+      "measured_max_abs_corr": null
+    },
+    {
+      "variant_id": "VAR-AUCTION-INSTABILITY-001-01",
+      "scope": "stock",
+      "status": "not_computed",
+      "missing_by_year_market": null,
+      "independent_prefixes_passed": 0,
+      "prefix_result": null,
+      "future_information_check": null,
+      "measured_max_abs_corr": null
+    },
+    {
+      "variant_id": "VAR-AUCTION-INSTABILITY-001-02",
+      "scope": "stock",
+      "status": "not_computed",
+      "missing_by_year_market": null,
+      "independent_prefixes_passed": 0,
+      "prefix_result": null,
+      "future_information_check": null,
+      "measured_max_abs_corr": null
+    },
+    {
+      "variant_id": "VAR-AUCTION-INSTABILITY-001-03",
+      "scope": "stock",
+      "status": "not_computed",
+      "missing_by_year_market": null,
+      "independent_prefixes_passed": 0,
+      "prefix_result": null,
+      "future_information_check": null,
+      "measured_max_abs_corr": null
+    },
+    {
+      "variant_id": "VAR-AUCTION-INSTABILITY-001-04",
+      "scope": "stock",
+      "status": "not_computed",
+      "missing_by_year_market": null,
+      "independent_prefixes_passed": 0,
+      "prefix_result": null,
+      "future_information_check": null,
+      "measured_max_abs_corr": null
+    },
+    {
+      "variant_id": "VAR-AUCTION-INSTABILITY-001-05",
+      "scope": "stock",
+      "status": "not_computed",
+      "missing_by_year_market": null,
+      "independent_prefixes_passed": 0,
+      "prefix_result": null,
+      "future_information_check": null,
+      "measured_max_abs_corr": null
+    },
+    {
+      "variant_id": "VAR-AUCTION-REVISION-001-01",
+      "scope": "stock",
+      "status": "not_computed",
+      "missing_by_year_market": null,
+      "independent_prefixes_passed": 0,
+      "prefix_result": null,
+      "future_information_check": null,
+      "measured_max_abs_corr": null
+    },
+    {
+      "variant_id": "VAR-AUCTION-REVISION-001-02",
+      "scope": "stock",
+      "status": "not_computed",
+      "missing_by_year_market": null,
+      "independent_prefixes_passed": 0,
+      "prefix_result": null,
+      "future_information_check": null,
+      "measured_max_abs_corr": null
+    },
+    {
+      "variant_id": "VAR-AUCTION-REVISION-001-03",
+      "scope": "stock",
+      "status": "not_computed",
+      "missing_by_year_market": null,
+      "independent_prefixes_passed": 0,
+      "prefix_result": null,
+      "future_information_check": null,
+      "measured_max_abs_corr": null
+    },
+    {
+      "variant_id": "VAR-AUCTION-REVISION-001-04",
+      "scope": "stock",
+      "status": "not_computed",
+      "missing_by_year_market": null,
+      "independent_prefixes_passed": 0,
+      "prefix_result": null,
+      "future_information_check": null,
+      "measured_max_abs_corr": null
+    },
+    {
+      "variant_id": "VAR-AUCTION-REVISION-001-05",
+      "scope": "stock",
+      "status": "not_computed",
+      "missing_by_year_market": null,
+      "independent_prefixes_passed": 0,
+      "prefix_result": null,
+      "future_information_check": null,
+      "measured_max_abs_corr": null
+    },
+    {
+      "variant_id": "VAR-BREADTH-CONSTRAINT-001-01",
+      "scope": "market",
+      "status": "not_computed",
+      "missing_by_year_market": null,
+      "independent_prefixes_passed": 0,
+      "prefix_result": null,
+      "future_information_check": null,
+      "measured_max_abs_corr": null
+    },
+    {
+      "variant_id": "VAR-BREADTH-CONSTRAINT-001-02",
+      "scope": "market",
+      "status": "not_computed",
+      "missing_by_year_market": null,
+      "independent_prefixes_passed": 0,
+      "prefix_result": null,
+      "future_information_check": null,
+      "measured_max_abs_corr": null
+    },
+    {
+      "variant_id": "VAR-BREADTH-CONSTRAINT-001-03",
+      "scope": "market",
+      "status": "not_computed",
+      "missing_by_year_market": null,
+      "independent_prefixes_passed": 0,
+      "prefix_result": null,
+      "future_information_check": null,
+      "measured_max_abs_corr": null
+    },
+    {
+      "variant_id": "VAR-BREADTH-CONSTRAINT-001-04",
+      "scope": "market",
+      "status": "not_computed",
+      "missing_by_year_market": null,
+      "independent_prefixes_passed": 0,
+      "prefix_result": null,
+      "future_information_check": null,
+      "measured_max_abs_corr": null
+    },
+    {
+      "variant_id": "VAR-BREADTH-CONSTRAINT-001-05",
+      "scope": "market",
+      "status": "not_computed",
+      "missing_by_year_market": null,
+      "independent_prefixes_passed": 0,
+      "prefix_result": null,
+      "future_information_check": null,
+      "measured_max_abs_corr": null
+    },
+    {
+      "variant_id": "VAR-BREADTH-CONSTRAINT-001-06",
+      "scope": "market",
+      "status": "not_computed",
+      "missing_by_year_market": null,
+      "independent_prefixes_passed": 0,
+      "prefix_result": null,
+      "future_information_check": null,
+      "measured_max_abs_corr": null
+    },
+    {
+      "variant_id": "VAR-BREADTH-CONSTRAINT-001-07",
+      "scope": "market",
+      "status": "not_computed",
+      "missing_by_year_market": null,
+      "independent_prefixes_passed": 0,
+      "prefix_result": null,
+      "future_information_check": null,
+      "measured_max_abs_corr": null
+    },
+    {
+      "variant_id": "VAR-BREADTH-CONSTRAINT-001-08",
+      "scope": "market",
+      "status": "not_computed",
+      "missing_by_year_market": null,
+      "independent_prefixes_passed": 0,
+      "prefix_result": null,
+      "future_information_check": null,
+      "measured_max_abs_corr": null
+    },
+    {
+      "variant_id": "VAR-BREADTH-CONSTRAINT-001-09",
+      "scope": "market",
+      "status": "not_computed",
+      "missing_by_year_market": null,
+      "independent_prefixes_passed": 0,
+      "prefix_result": null,
+      "future_information_check": null,
+      "measured_max_abs_corr": null
+    },
+    {
+      "variant_id": "VAR-LIQUIDITY-COMMON-001-01",
+      "scope": "market",
+      "status": "not_computed",
+      "missing_by_year_market": null,
+      "independent_prefixes_passed": 0,
+      "prefix_result": null,
+      "future_information_check": null,
+      "measured_max_abs_corr": null
+    },
+    {
+      "variant_id": "VAR-LIQUIDITY-COMMON-001-02",
+      "scope": "market",
+      "status": "not_computed",
+      "missing_by_year_market": null,
+      "independent_prefixes_passed": 0,
+      "prefix_result": null,
+      "future_information_check": null,
+      "measured_max_abs_corr": null
+    },
+    {
+      "variant_id": "VAR-LIQUIDITY-COMMON-001-03",
+      "scope": "market",
+      "status": "not_computed",
+      "missing_by_year_market": null,
+      "independent_prefixes_passed": 0,
+      "prefix_result": null,
+      "future_information_check": null,
+      "measured_max_abs_corr": null
+    },
+    {
+      "variant_id": "VAR-LIQUIDITY-COMMON-001-04",
+      "scope": "market",
+      "status": "not_computed",
+      "missing_by_year_market": null,
+      "independent_prefixes_passed": 0,
+      "prefix_result": null,
+      "future_information_check": null,
+      "measured_max_abs_corr": null
+    },
+    {
+      "variant_id": "VAR-LIQUIDITY-COMMON-001-05",
+      "scope": "market",
+      "status": "not_computed",
+      "missing_by_year_market": null,
+      "independent_prefixes_passed": 0,
+      "prefix_result": null,
+      "future_information_check": null,
+      "measured_max_abs_corr": null
+    },
+    {
+      "variant_id": "VAR-LIQCOMMON-INDUSTRY-002-01",
+      "scope": "industry",
+      "status": "not_computed",
+      "missing_by_year_market": null,
+      "independent_prefixes_passed": 0,
+      "prefix_result": null,
+      "future_information_check": null,
+      "measured_max_abs_corr": null
+    },
+    {
+      "variant_id": "VAR-LIQCOMMON-INDUSTRY-002-02",
+      "scope": "industry",
+      "status": "not_computed",
+      "missing_by_year_market": null,
+      "independent_prefixes_passed": 0,
+      "prefix_result": null,
+      "future_information_check": null,
+      "measured_max_abs_corr": null
+    },
+    {
+      "variant_id": "VAR-CLOSEAUC-RESID-002-01",
+      "scope": "stock",
+      "status": "not_computed",
+      "missing_by_year_market": null,
+      "independent_prefixes_passed": 0,
+      "prefix_result": null,
+      "future_information_check": null,
+      "measured_max_abs_corr": null
+    },
+    {
+      "variant_id": "VAR-CLOSEAUC-RESID-002-02",
+      "scope": "stock",
+      "status": "not_computed",
+      "missing_by_year_market": null,
+      "independent_prefixes_passed": 0,
+      "prefix_result": null,
+      "future_information_check": null,
+      "measured_max_abs_corr": null
+    },
+    {
+      "variant_id": "VAR-CLOSEAUC-RESID-002-03",
+      "scope": "stock",
+      "status": "not_computed",
+      "missing_by_year_market": null,
+      "independent_prefixes_passed": 0,
+      "prefix_result": null,
+      "future_information_check": null,
+      "measured_max_abs_corr": null
+    },
+    {
+      "variant_id": "VAR-CLOSEAUC-RESID-002-04",
+      "scope": "stock",
+      "status": "not_computed",
+      "missing_by_year_market": null,
+      "independent_prefixes_passed": 0,
+      "prefix_result": null,
+      "future_information_check": null,
+      "measured_max_abs_corr": null
+    },
+    {
+      "variant_id": "VAR-CLOSEAUC-RESID-002-05",
+      "scope": "stock",
+      "status": "not_computed",
+      "missing_by_year_market": null,
+      "independent_prefixes_passed": 0,
+      "prefix_result": null,
+      "future_information_check": null,
+      "measured_max_abs_corr": null
+    },
+    {
+      "variant_id": "VAR-CLOSEAUC-RESID-002-06",
+      "scope": "stock",
+      "status": "not_computed",
+      "missing_by_year_market": null,
+      "independent_prefixes_passed": 0,
+      "prefix_result": null,
+      "future_information_check": null,
+      "measured_max_abs_corr": null
+    }
+  ],
+  "acceptance": {
+    "opening_price_comparison": null,
+    "close_qualified_last_frame_fraction": null,
+    "close_last_frame_reasons": null,
+    "high_corr_pairs": null,
+    "auction_vs_gap_gapstate": null,
+    "liquidity_vs_breadth": null,
+    "shared_scope_equal": null,
+    "close_expected_missing": "2023 warmup days and 2024-01-02; not evaluated in this run"
+  },
+  "tests": {
+    "runner": "scripts/run_windows_pytest.py",
+    "other_pytest_checked_absent_before_each_run": true,
+    "final_count": 17,
+    "result": "passed",
+    "wall_seconds": 19.6126823000086,
+    "log": "D:\\MG\\_TaskRuntime\\sirui\\factor-candidates-round14-a-20261104-01a1a09a\\pipeline-r03.log",
+    "log_sha256": "1ac2fab098ade60b6a3b3e1477e1e9a07cbceffe32651195235f4a553530aab1",
+    "receipt": {
+      "started_at": "2026-11-04T04:22:00.890393+00:00",
+      "command": [
+        "C:\\Python313\\python.exe",
+        "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\scripts\\run_windows_pytest.py",
+        "--worker",
+        "scripts/tests/test_factor_candidates_batch3a_round14.py",
+        "scripts/tests/test_factor_candidates_round14_clocks.py",
+        "scripts/tests/test_factor_candidates_batch3a_numpy.py",
+        "scripts/tests/test_factor_candidates_batch3a.py",
+        "--basetemp",
+        "D:/MG/_TaskRuntime/sirui/factor-candidates-round14-a-20261104-01a1a09a/pytest-pipeline-r03",
+        "-q",
+        "--tb=short"
+      ],
+      "cwd": "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research",
+      "timeout_seconds": 300.0,
+      "timed_out": false,
+      "creation_flags": [
+        "CREATE_NO_WINDOW",
+        "CREATE_NEW_PROCESS_GROUP"
+      ],
+      "pid": 42272,
+      "exit_code": 0,
+      "wall_seconds": 19.6126823000086
+    },
+    "coverage": [
+      "float-bit equality including signed zero and one-ULP detection",
+      "synthetic stock canonicalization and NumPy/reference grids",
+      "future 09:35 input exclusion in synthetic pages",
+      "date-specific clock selection",
+      "spawn page-reference transport"
+    ],
+    "scope_limitation": "synthetic local tests are not the four-day server regression or a speed gate"
+  },
+  "storage": {
+    "batch3a_new_persistent_bytes": 0,
+    "raw_snapshots_persisted": false,
+    "server_release": {
+      "utc": "2026-11-04T04:31:11.819502+00:00",
+      "account": "wangly",
+      "worktree_absent": true,
+      "hot_absent": true,
+      "no_process_references": true,
+      "worktree_unregistered": true,
+      "duplicate_native_object_absent": true,
+      "batch3a_root_absent": true,
+      "normal_checkout_head": "108918c2d4807e422035b7de5d29c2b5dac293cf",
+      "worktrees": "worktree /home/wangly/src/sirui-quant-research\nHEAD 108918c2d4807e422035b7de5d29c2b5dac293cf\nbranch refs/heads/main\n\nworktree /tmp/wangly-fc-round14-f-01a1a09c\nHEAD 1efc11fb1638ca298f1284f9266a7ca3237da3e2\ndetached\n\nworktree /tmp/wangly-storage-cleanup-20261103-01a19d05/repo\nHEAD e3005cef462c22108ca96d9e776bee8036665836\ndetached\n\n"
+    },
+    "server_release_precheck": {
+      "status": "releasable",
+      "targets": [
+        {
+          "path": "/tmp/wangly-fc-round14-a-01a1a09a",
+          "files": 12362,
+          "logical_bytes": 822426494,
+          "symlinks": []
+        },
+        {
+          "path": "/tmp/wangly-fc-round14-a-hot-01a1a09a",
+          "files": 3,
+          "logical_bytes": 6916,
+          "symlinks": []
+        }
+      ],
+      "capacity_snapshot_primary": {
+        "path": "/home/wangly/.local/state/sirui/szse344-b45-20261103-01a1901d/capacity-20261103T000527491019.json",
+        "sha256": "8d2f9d7c2f1ee1a1d36ddaf376d405b4e8c2e59211dbac5c2be4c1818d8ec409"
+      },
+      "no_process_references": true,
+      "tracked_and_untracked_status_clean": true,
+      "head_in_origin_main": true
+    }
+  },
+  "clock_measurement": {
+    "client_utc": "2026-11-04 04:29:54 UTC",
+    "server_utc": "2026-11-04T04:31:11.819502+00:00",
+    "server_fast_approx_seconds": 78,
+    "event_times": "server raw times retained; corrected Beijing times are approximate"
+  }
+}
