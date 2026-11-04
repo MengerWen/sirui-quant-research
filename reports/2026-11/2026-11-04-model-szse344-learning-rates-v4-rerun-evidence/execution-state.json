@@ -28,6 +28,18 @@
     "inherited_units": 4,
     "cpu_slots": 16,
     "status": "running",
-    "server_checkout_pinned": true
+    "server_checkout_pinned": true,
+    "speed_gate": {
+      "accepted": true,
+      "completed_at_gate": 10,
+      "new_at_gate": 6,
+      "effective_cores": 15.979056973307548,
+      "projected_seconds": 28997.13539823812,
+      "full_ceiling_seconds": 39975.47097655623,
+      "loo_predictable": 9,
+      "loo_total": 10,
+      "loo_mape": 0.22946173891557103
+    },
+    "captured_completed": 12
   }
 }
