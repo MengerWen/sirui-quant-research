@@ -109,3 +109,19 @@ def test_cross_batch_correlations_use_stock_days_or_dates_as_appropriate(tmp_pat
     pair=next(r for r in result['pairs'] if {r['left'],r['right']}=={new_stock,old_stock})
     assert pair['n']==4 and pair['denominator']=='stock_days'
     assert all(abs(v-1)<1e-12 for v in result['max_abs_by_new_column'].values())
+    extra_id='VAR-ACCEPTED-3A-001-01'
+    extra_path=tmp_path/'sse-extra.parquet'
+    pd.DataFrame(dict(date=dates,code=codes,extra=[8.,7.,6.,5.],duplicate=[99.]*4)).to_parquet(extra_path,index=False)
+    extra=dict(complete=True,records=[
+        dict(variant_id=extra_id,scope='stock',batch='3a',market_columns=dict(sse='extra')),
+        dict(variant_id=new_stock,scope='stock',batch='3b',market_columns=dict(sse='duplicate'))],
+        files=[dict(path=str(extra_path),sha256=sha256_file(extra_path))])
+    extra_manifest=tmp_path/'extra-manifest.json';extra_manifest.write_text(json.dumps(extra),encoding='utf-8')
+    binding=str(extra_manifest)+'#'+sha256_file(extra_manifest)
+    prepared=checks.correlation_input(stock,market,extra_manifests=[binding])
+    assert extra_id in prepared['names'] and prepared['stock'][new_stock].tolist()==[4.,3.,2.,1.]
+    assert prepared['sources'][-1]['variants']==[extra_id]
+    assert not any(s.get('batch')=='batch3a' and s.get('columns')==0 for s in prepared['sources'])
+    extra_manifest.write_text('{}',encoding='utf-8')
+    with pytest.raises(ValueError,match='manifest differs'):
+        checks.correlation_input(stock,market,extra_manifests=[binding])

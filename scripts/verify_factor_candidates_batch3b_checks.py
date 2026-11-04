@@ -187,7 +187,7 @@ def future_checks(raw,days,pool,stock,market,flows,endpoints,weights,etf_minutes
         announcement_cutoff='create_tm >= T 09:35 mutated and retained')
 
 
-def correlation_input(stock,market):
+def correlation_input(stock,market,*,extra_manifests=()):
     from run_factor_candidates_batch3b_compute import read_json
     report=read_json(source.common.REPO/'research/factor-candidates/reviews/2026-11-03-batch2-acceptance.json')
     identity=next(r for r in report['native_receipts'] if r['name']=='values-manifest')
@@ -207,12 +207,44 @@ def correlation_input(stock,market):
             old_stock.append(frame.rename(columns=names))
     joined=stock.merge(pd.concat(old_stock,ignore_index=True),on=['date','code'],how='left',validate='one_to_one')
     mk=market.merge(pd.concat(old_market,ignore_index=True),on='date',how='left',validate='one_to_one')
+    sources=[dict(batch='batch2',path=identity['path'],sha256=identity['sha256'],columns=len(manifest['records']))]
+    has_batch3a=False
+    for binding in extra_manifests:
+        text,expected=binding.rsplit('#',1)
+        path=Path(text)
+        if len(expected)!=64 or sha256_file(path)!=expected:
+            raise ValueError('additional accepted correlation manifest differs')
+        extra=read_json(path)
+        if not extra.get('complete') or not extra.get('records'):
+            raise ValueError('additional correlation source is incomplete')
+        existing={c for c in [*joined,*mk] if c.startswith('VAR-')}
+        records=[r for r in extra['records'] if r['variant_id'] not in existing]
+        if len({r['variant_id'] for r in records})!=len(records):
+            raise ValueError('additional correlation variants overlap')
+        stock_parts,market_parts=[],[]
+        for file in extra['files']:
+            frame=source.batch2.base.read_checked(file);release_read_cache(file['path'])
+            exchange=Path(file['path']).name.split('-')[0]
+            if exchange=='market':
+                mapping={r['shared_market_column']:r['variant_id'] for r in records if r['scope']=='market'}
+                if mapping:market_parts.append(frame[['date',*mapping]].rename(columns=mapping))
+            else:
+                mapping={r['market_columns'][exchange]:r['variant_id'] for r in records if r['scope']=='stock'}
+                if mapping:stock_parts.append(frame[['date','code',*mapping]].rename(columns=mapping))
+        if stock_parts:
+            joined=joined.merge(pd.concat(stock_parts,ignore_index=True),on=['date','code'],how='left',validate='one_to_one')
+        if market_parts:
+            mk=mk.merge(pd.concat(market_parts,ignore_index=True),on='date',how='left',validate='one_to_one')
+        has_batch3a |= any(str(r.get('batch'))=='3a' for r in extra['records'])
+        sources.append(dict(batch='additional_accepted',path=str(path),sha256=expected,
+                            columns=len(records),variants=[r['variant_id'] for r in records]))
+    if not has_batch3a:
+        sources.append(dict(batch='batch3a',columns=0,basis='no accepted batch3a manifest supplied at this execution'))
     new={c for c in [*stock,*market] if c.startswith('VAR-')}
     names=sorted({c for c in [*joined,*mk] if c.startswith('VAR-')})
     market_names={c for c in mk if c.startswith('VAR-')}
     return dict(stock=joined.merge(mk,on='date',validate='many_to_one'),market=mk,new=new,names=names,
-        market_names=market_names,sources=[dict(batch='batch2',path=identity['path'],sha256=identity['sha256'],columns=len(manifest['records'])),
-        dict(batch='batch3a',columns=0,basis='round14 integration: no accepted final batch3a columns')])
+        market_names=market_names,sources=sources)
 
 
 def correlations(stock,market,*,workers=15,prepared=None):

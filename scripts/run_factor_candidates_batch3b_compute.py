@@ -163,7 +163,9 @@ def primitives(args, days, kind):
     current = args.root/'work'
     rows, pending = [], []
     for day in days:
-        found = next((p for p in [current/'primitives'/(prefix+day+'.json'), base/'primitives'/(prefix+day+'.json')]
+        candidates = [current/'primitives'/(prefix+day+'.json'), base/'primitives'/(prefix+day+'.json')]
+        candidates += [Path(root)/(prefix+day+'.json') for root in getattr(args,'primitive_roots',[])]
+        found = next((p for p in candidates
                       if p.exists()), None)
         if found is None:
             pending.append(day)
@@ -174,13 +176,16 @@ def primitives(args, days, kind):
         source.batch2.base.read_checked(row['file'])
         rows.append(row)
     initializer = source.worker_init if kind=='etf' else source.lead_init
+    if pending and getattr(args,'require_complete_primitives',False):
+        raise ValueError('required signed primitive coverage is incomplete: '+','.join(pending))
     arguments = (str(current), args.revision, 4) if kind=='etf' else (str(current), args.revision, str(args.hot))
     function = source.acquire if kind=='etf' else source.lead_minute_day
-    with ProcessPoolExecutor(max_workers=2 if kind=='etf' else 15, mp_context=mp.get_context('fork'),
-            initializer=initializer, initargs=arguments) as executor:
-        for row in executor.map(function, pending):
-            rows.append(row)
-            print(json.dumps(dict(stage=kind+'_primitive', date=row['date'])), flush=True)
+    if pending:
+        with ProcessPoolExecutor(max_workers=2 if kind=='etf' else 15, mp_context=mp.get_context('fork'),
+                initializer=initializer, initargs=arguments) as executor:
+            for row in executor.map(function, pending):
+                rows.append(row)
+                print(json.dumps(dict(stage=kind+'_primitive', date=row['date'])), flush=True)
     frames = [source.batch2.base.read_checked(r['file']) for r in rows]
     for r in rows:
         release_read_cache(r['file']['path'])
@@ -383,7 +388,9 @@ def execute(args):
                 future=future_checks(*future_args,workers=future_cores-1)
     from verify_factor_candidates_batch3b_checks import correlations,correlation_input
     with phase(times,'correlation_source_read'):
-        prepared=correlation_input(stock,market)
+        additional=getattr(args,'additional_correlation_sources',[])
+        prepared=(correlation_input(stock,market,extra_manifests=additional) if additional
+                  else correlation_input(stock,market))
     if is_pilot:
         trials={}
         for cores in (4,8,16):
@@ -483,6 +490,10 @@ if __name__=='__main__':
     parser.add_argument('--attempt',default='r01')
     parser.add_argument('--preregister',type=Path,default=PRE)
     parser.add_argument('--event-classification-policy',choices=['strict','round15_title'],default='strict')
+    parser.add_argument('--primitive-roots',type=Path,nargs='*',default=[])
+    parser.add_argument('--require-complete-primitives',action='store_true')
+    parser.add_argument('--additional-correlation-sources',nargs='*',default=[],
+                        help='Accepted value manifest path#SHA256 bindings; duplicate variant IDs use the earlier source')
     a=parser.parse_args();set_read_cache_policy(drop_cache=True);pa.set_cpu_count(1);pa.set_io_thread_count(1)
     if a.stage=='seal':admission(a);seal(a)
     else:execute(a)

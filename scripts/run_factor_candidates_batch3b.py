@@ -181,18 +181,24 @@ def worker_init(root, revision, arrow_threads):
     set_read_cache_policy(drop_cache=True)
 
 
-def query_etf_trade(day, etf, revision, journal_path, *, arrow_threads=1):
+def query_etf_trade(day, etf, revision, journal_path, *, arrow_threads=1,
+                    identity_check=None, clock_offset_hours=0):
     """Use one daily gateway query and retain its attempt even if validation fails."""
-    identity(revision)
+    (identity_check or identity)(revision)
+    if clock_offset_hours not in (0, 8):
+        raise ValueError('ETF clock offset requires the verified zero/eight-hour source rule')
     if journal_path.exists():
         journal=json.loads(journal_path.read_text())
         release_read_cache(journal_path)
     else:
         journal=dict(date=day,attempts=[])
     metrics = StreamMetrics()
+    start = pd.Timestamp(day+' 09:30:00') + pd.Timedelta(hours=clock_offset_hours)
+    end = pd.Timestamp(day+' 09:35:00') + pd.Timedelta(hours=clock_offset_hours)
     plan = QueryPlan.for_research(day, [etf], tables=('trade',), columns_by_table={'trade': COLUMNS},
-        data_time_intervals_by_table={'trade': (DataTimeInterval(day+' 09:30:00', day+' 09:35:00'),)})
-    entry=dict(etf=etf,revision=revision,started_at=common.moment().isoformat(),status='started')
+        data_time_intervals_by_table={'trade': (DataTimeInterval(str(start), str(end)),)})
+    entry=dict(etf=etf,revision=revision,clock_offset_hours=clock_offset_hours,
+               started_at=common.moment().isoformat(),status='started')
     journal['attempts'].append(entry);durable_json(journal_path,journal)
     try:
         pages = load_table_code_range(plan.code_range_spec('trade', [etf]), arrow_threads=arrow_threads,
@@ -205,6 +211,8 @@ def query_etf_trade(day, etf, revision, journal_path, *, arrow_threads=1):
         entry.update(completed_at=common.moment().isoformat(),telemetry=asdict(metrics))
         durable_json(journal_path,journal);release_read_cache(journal_path)
     frame = pd.concat(pages.values(), ignore_index=True) if pages else pd.DataFrame(columns=COLUMNS)
+    if clock_offset_hours and not frame.empty:
+        frame['data_time'] = pd.to_datetime(frame.data_time, errors='raise') - pd.Timedelta(hours=clock_offset_hours)
     return frame, metrics
 
 
