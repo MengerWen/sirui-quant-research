@@ -78,8 +78,29 @@ def reduce_page(job):
     for row,_ in result:
         if np.isfinite(row['auction_open']) and row['auction_open']!=refs[row['code']]['open']:
             raise ValueError('actual opening match differs from signed L1 '+day+'/'+row['code'])
+    for row,arrays in result:
+        if refs[row['code']].get('is_suspended',False):
+            for key,value in arrays.items():
+                arrays[key]=np.zeros_like(value) if isinstance(value,np.ndarray) else 0
     return dict(day=day,market=market,page=page,rows=result,cpu_seconds=time.process_time()-cpu,
                 wall_seconds=time.perf_counter()-wall)
+
+
+def reduce_close_page(job):
+    day,market,page,frame,mode,refs = job
+    cpu,wall=time.process_time(),time.perf_counter()
+    result=[]
+    for code,f in frame.groupby('code',sort=False):
+        ref=refs[str(code)]
+        row=math3.closing(f,day,ref['close'],ref['minute_volume'],ref['auction_volume'])
+        later=f.tail(1).copy();later['source_event_time']=pd.Timestamp(day+' 15:05:00')
+        later.loc[:,list(math3.NUMERIC)]=987654321.
+        changed=math3.closing(pd.concat([f,later],ignore_index=True),day,ref['close'],ref['minute_volume'],ref['auction_volume'])
+        if any(not (row[k]==changed[k] or (pd.isna(row[k]) and pd.isna(changed[k]))) for k in row):
+            raise ValueError('post-window close frame changed the causal reduction')
+        row.update(date=day,code=str(code));result.append((row,{}))
+    return dict(day=day,market=market,page=page,rows=result,cpu_seconds=time.process_time()-cpu,
+                wall_seconds=time.perf_counter()-wall,kind='closing')
 
 
 def compute_init():
@@ -120,6 +141,16 @@ def refresh_empty_market(day,market):
     root=_ROOT/'clock-runtime'/(day+'-'+market)
     if (root/'empty-window-refresh.json').exists(): raise ValueError('one empty-window refresh already attempted')
     probes=[p for p in _CLOCK['probes'] if p['date']==day and p['market']==market and p['status']=='verified']
+    if not probes:
+        source=_CLOCK['source']
+        if base._sha256_file(source['path'])!=source['sha256']:
+            raise ValueError('original clock evidence changed before empty-window refresh')
+        original=json.loads(Path(source['path']).read_text())
+        samples=[s for p in original['probes'] if p['date']==day and p['market']==market for s in p['samples']]
+        identities=sorted({(s['source_time_basis'],s['run_id']) for s in samples})
+        probes=[dict(date=day,market=market,code=clocks.CODES[market],source_time_basis=basis,run_id=run,
+                     old_offset=original['rules'][basis+'|'+run],current_offset=current_rules(day)[basis+'|'+run],status='verified')
+                for basis,run in identities]
     if not probes: raise ValueError('empty window has no signed date/market identity')
     budget=Budget(root/'budget');budget.value['XSHG'].update(max_queries=len(probes),max_bytes=(len(probes)+1)*(64 << 20))
     changed=False;rows=[]
@@ -133,7 +164,11 @@ def refresh_empty_market(day,market):
 
 
 def fetch_job(job):
-    day,market,capture,inline,refs = job
+    day,market,capture,inline,refs = job[:5]
+    kind=job[5] if len(job)>5 else 'opening'
+    inline_mode=job[6] if len(job)>6 else 'old'
+    start,end=('09:15:00','09:35:00') if kind=='opening' else ('15:00:00','15:05:00')
+    reducer=reduce_page if kind=='opening' else reduce_close_page
     cpu,wall=time.process_time(),time.perf_counter();page=0
     rules=current_rules(day);gap._CLOCK_OFFSETS=dict(rules)
     codes=sorted(refs)
@@ -143,17 +178,17 @@ def fetch_job(job):
         size=int(frame.memory_usage(index=True,deep=True).sum())
         if size>512 << 20: raise ValueError('decoded page exceeds the 512MiB admission envelope')
         page_refs={str(c):refs[str(c)] for c in frame.code.unique()}
-        result=reduce_page((day,market,page,frame,'old',page_refs)) if inline else None
+        result=reducer((day,market,page,frame,inline_mode,page_refs)) if inline else None
         put_message(dict(kind='page',day=day,market=market,page=page,frame=frame if capture or not inline else None,
-                         result=result,decoded_bytes=size,refs=page_refs))
+                         result=result,decoded_bytes=size,refs=page_refs,reduction_kind=kind))
         page+=1
     try:
         if not codes: raise ValueError('empty frozen day/market pool')
-        _,events=old.acquire(day,codes,'09:15:00','09:35:00',None,clock_rules=rules,page_consumer=consume,
+        _,events=old.acquire(day,codes,start,end,None,clock_rules=rules,page_consumer=consume,
             before_page=slot,page_failure=_SLOTS.release,arrow_threads=1,progress=False)
         if not sum(e['read_rows'] for e in events):
             rules.update(refresh_empty_market(day,market));gap._CLOCK_OFFSETS=dict(rules)
-            _,extra=old.acquire(day,codes,'09:15:00','09:35:00',None,clock_rules=rules,page_consumer=consume,
+            _,extra=old.acquire(day,codes,start,end,None,clock_rules=rules,page_consumer=consume,
                 before_page=slot,page_failure=_SLOTS.release,arrow_threads=1,progress=False)
             events.extend(extra)
             if not sum(e['read_rows'] for e in extra): raise ValueError('complete market window remains empty after clock refresh')
@@ -165,10 +200,10 @@ def fetch_job(job):
             cpu_seconds=time.process_time()-cpu,wall_seconds=time.perf_counter()-wall,failed=True))
 
 
-def pipeline(days,*,capture=False,inline=False,mode='numpy'):
+def pipeline(days,*,capture=False,inline=False,mode='numpy',jobs=None):
     global _QUEUE,_SLOTS,_STOP
     ctx=mp.get_context('spawn');_QUEUE=ctx.Queue(maxsize=4);_SLOTS=ctx.BoundedSemaphore(11);_STOP=ctx.Event()
-    jobs=[(d,m,capture,inline,_REFS[(d,m)]) for d in days for m in ('szse','sse')]
+    jobs=jobs if jobs is not None else [(d,m,capture,inline,_REFS[(d,m)]) for d in days for m in ('szse','sse')]
     cache=[];results=[];sources=[];pending={};done=0;first=None;cache_bytes=0
     wall=time.perf_counter();last=time.monotonic()
     with ExitStack() as stack:
@@ -192,7 +227,8 @@ def pipeline(days,*,capture=False,inline=False,mode='numpy'):
                                 first=dict(stage='cache',error='four-day raw RAM cache exceeds 8GiB');_STOP.set()
                         results.append(message['result']);_SLOTS.release()
                     else:
-                        future=reducers.submit(reduce_page,(message['day'],message['market'],message['page'],message['frame'],mode,message['refs']))
+                        reducer=reduce_page if message['reduction_kind']=='opening' else reduce_close_page
+                        future=reducers.submit(reducer,(message['day'],message['market'],message['page'],message['frame'],mode,message['refs']))
                         pending[future]=dict(day=message['day'],market=message['market'],page=message['page'])
                 elif kind=='error':
                     if first is None: first=message;_STOP.set()
@@ -228,8 +264,12 @@ def cached_reduce(cache,mode,workers):
             pending.append(executor.submit(reduce_page,(d,m,p,f,mode,refs)))
             if len(pending)==11:result.append(pending.popleft().result())
         result.extend(f.result() for f in pending)
+    dates=len({r[0] for r in cache})
     return result,dict(wall_seconds=time.perf_counter()-wall,cpu_seconds=sum(r['cpu_seconds'] for r in result),workers=workers,
-        effective_cores=sum(r['cpu_seconds'] for r in result)/(time.perf_counter()-wall),scope='cached same four-day raw pages; source fetch excluded')
+        effective_cores=sum(r['cpu_seconds'] for r in result)/(time.perf_counter()-wall),date_count=dates,
+        mean_date_wall_seconds=(time.perf_counter()-wall)/dates,
+        mean_date_cpu_seconds=sum(r['cpu_seconds'] for r in result)/dates,
+        scope='cached same four-day raw pages; source fetch excluded')
 
 
 def daily_frames(results,days):
@@ -249,7 +289,7 @@ def daily_frames(results,days):
 def initialize(args,days):
     global _REFS,_CLOCK,_ROOT
     _ROOT=args.root/'runs'/args.attempt
-    _CLOCK=json.loads((args.root/'clock-map-r14.json').read_text())
+    _CLOCK=json.loads((args.root/getattr(args,'clock_name','clock-map-r14.json')).read_text())
     raw,calendar,pool=old.inputs()
     _REFS={(d,m):g.set_index('code')[['open','limit_down','limit_up']].to_dict('index')
            for (d,m),g in pool.loc[pool.date.isin(days)].groupby(['date','market'],sort=False)}
@@ -306,12 +346,17 @@ def benchmark(args):
             return dict(cpu_seconds=sum(p['cpu_seconds'] for p in pages),worker_wall_seconds=sum(p['wall_seconds'] for p in pages))
         per_day.append(dict(date=d,rows=len(p2[d]),bitwise_equal=True,baseline=stats(baseline),pool=stats(old_parallel),numpy=stats(numpy_result)))
     proof=dict(status='verified',revision=args.revision,start=start,end=datetime.now(BEIJING).isoformat(),wall_seconds=time.perf_counter()-wall,
-        source_clock=dict(path=str(args.root/'clock-map-r14.json'),sha256=base._sha256_file(args.root/'clock-map-r14.json')),
+        source_clock=dict(path=str(args.root/getattr(args,'clock_name','clock-map-r14.json')),
+                          sha256=base._sha256_file(args.root/getattr(args,'clock_name','clock-map-r14.json'))),
         baseline=dict(**base_time,source_cpu_includes_inline_reduction=True),cached_baseline=t0,parallel_old=t1,numpy=t2,core_trials=core_trials,per_day=per_day,
         daily_publication=daily,batch_publication=batch,raw_snapshots_persisted=False,
-        selected=dict(fetch_processes=2,arrow_threads=1,compute_processes=11,multiprocessing='spawn',kernel='numpy',batch_publication=batch['wall_seconds']<daily['wall_seconds']),
+        selected=dict(fetch_processes=2,arrow_threads=1,
+            compute_processes=11 if t1['wall_seconds']<t0['wall_seconds'] else 0,multiprocessing='spawn',
+            kernel='numpy' if t2['wall_seconds']<t1['wall_seconds'] else 'old',
+            batch_publication=batch['wall_seconds']<daily['wall_seconds']),
         regression_dates=list(REGRESSION_DAYS),regression_bounds=base_bounds,source_events=sources,
-        scientific_identity=dict(preregister_sha256=base._sha256_file(old.PRE),kernel_sha256=base._sha256_file(Path(math3.__file__))))
+        scientific_identity=dict(preregister_sha256=base._sha256_file(old.PRE),kernel_sha256=base._sha256_file(Path(math3.__file__)),
+                                 pipeline_sha256=base._sha256_file(Path(__file__))))
     support.immutable_json(args.root/'benchmark.json',proof)
     print(json.dumps(dict(stage='benchmark',status='verified',baseline=base_time,cached_baseline=t0,pool=t1,numpy=t2,
         daily_publish_seconds=daily['wall_seconds'],batch_publish_seconds=batch['wall_seconds'])),flush=True)
@@ -322,10 +367,11 @@ def main():
     p.add_argument('stage',choices=['preflight','benchmark'])
     p.add_argument('--root',type=Path,required=True);p.add_argument('--hot',type=Path,required=True)
     p.add_argument('--revision',required=True);p.add_argument('--attempt',default='benchmark-r01')
+    p.add_argument('--clock-name',default='clock-map-r14.json')
     args=p.parse_args()
     if args.stage=='preflight':
         old.frozen_registry()
-        clock=args.root/'clock-map-r14.json';proof=json.loads(clock.read_text())
+        clock=args.root/args.clock_name;proof=json.loads(clock.read_text())
         if not proof['base_rules']:raise ValueError('clock source rules absent')
         support.batch2.native_readback(args.root,[dict(path=str(clock),sha256=base._sha256_file(clock))])
         support.preflight(args,'batch3a-benchmark',evidence=dict(clock_path=str(clock),clock_sha256=base._sha256_file(clock),
