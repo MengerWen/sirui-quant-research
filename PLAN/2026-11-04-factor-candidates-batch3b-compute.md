@@ -131,3 +131,12 @@ F入口为`run_factor_candidates_batch3b_pressure_round15.py`，分preflight、d
 计算器支持显式的签收原料恢复目录及“原料必须齐全”模式，防止交接缺口静默触发重取。相关性通过path#SHA256读取本轮执行时已签收的补充清单，覆盖既有第3b批、随后完成的第2批和第3a批；同ID按新面板及清单优先级去重。未取得签收清单的批次如实记录，不沿用第14轮“第3a批为0列”的旧断言。容量准入已改用会话一发布的`capacity_admission(..., listing_page_size=16)`公共参数。
 
 F的取数公共实现位于`factor_candidates_batch3b_trades.query_etf_trade`，旧source入口通过原接口转调；单日代码范围、时窗换算、公共SQL槽、90秒有界页与失败请求账均共用这一实现。F入口直接复用`run_factor_candidates_batch1a.write_frame`和`run_factor_candidates_round8.native_readback`，加载范围为交易、数值归约和存储；模型准备与sklearn不属于F依赖。独立导入检查显式拒绝模型模块，另保留原source接口及请求尝试计数回归。服务器临时检出采用只含所需源码、配置、冻结注册表与缺口报告的稀疏范围，保留128MiB预算和已发布SHA身份。
+
+
+### F诊断与停止记录（2026-11-05）
+
+wenjie于服务器时间04:44:51通过新预检，代码`5aa03d302eb4afb82ab49e082e133a1e67a81b76`；guard为200% CPU、2GiB内存、swap 0，账户无其他计算scope。两条2026-06-30单ETF、无时间条件、LIMIT 5的trade查询均返回5行：510050的data_time为11:12:21.660至11:12:29.400，510300为09:30:21.690至09:30:21.990。LIMIT未排序，这些区间只是返回样本的极值，不代表全天边界。研究投影未请求source_time_basis/run_id，这两个身份尚未核实；不能由09:30样本自行认定零偏移，也不能把510050的11:12样本解释为整窗无成交。第3a批的snapshot钟图不能代替trade直接来源证据。
+
+当前既未确认时间口径不同，也未确认当天确实没有ETF成交，按本轮F2和停止条件停在PRESSURE，交审核。已使用2/3条诊断额度，剩余1条未使用；76日未补取、688日原料保留、压力3列保持reviewed，缺失率、逐日空窗和方向覆盖统计、前缀、未来信息和相关性验收均未执行。空窗与方向规则已按批准文字记入computed_forms_note，不改定义或冻结预注册。（第 14 轮审核，用户 2026-11-05 确认）
+
+诊断主凭证位于`/home/wenjie/hdd-store/scratch/sirui/factor-candidates/round15-batch3b/fc-pressure-20261105-01a1a776/diagnostic.json`，SHA256为`06de77d866740c78b086ae57d5fb11d38120a70942b990fe9dc1624b33132d35`；预检SHA为`35751a178b9d948660b15bf66df7bff85d3d98df01d33d24c95cfce7ad57b150`；实际guard JSON的SHA为`c6181e4ecfef13f96da9978a2fa278a0fc3ebc2ae272cef7c4be91a26e22c7ad`。本机已逐字节中转并核SHA，原始L2行未落盘。服务器时钟较本机快77.35至78.03秒，guard按90秒并集保护交易冻结；原始服务器时间与本机参照分别保存。
