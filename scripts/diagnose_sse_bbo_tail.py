@@ -11,6 +11,7 @@ import pstats
 import subprocess
 import sys
 import time
+from types import SimpleNamespace
 from unittest.mock import patch
 
 sys.path.insert(0, str(Path.cwd() / 'scripts'))
@@ -35,9 +36,10 @@ def range_prefix(starts, stops, events, *, maximum_visits, maximum_events):
         raise ValueError('真实范围切片边界非法')
     seen, count, end, final_stop = set(), 0, 0, None
     for index, (start, stop, event) in enumerate(zip(starts, stops, events)):
-        if int(event) not in seen and len(seen) == maximum_events:
+        if stop > start and int(event) not in seen and len(seen) == maximum_events:
             break
-        seen.add(int(event))
+        if stop > start:
+            seen.add(int(event))
         take = min(int(stop - start), maximum_visits - count)
         count += take
         end = index + 1
@@ -48,7 +50,7 @@ def range_prefix(starts, stops, events, *, maximum_visits, maximum_events):
         return None
     selected_stops = stops[:end].copy()
     selected_stops[-1] = final_stop
-    return starts[:end], selected_stops, np.unique(events[:end]), count
+    return starts[:end], selected_stops, np.unique(events[:end][selected_stops > starts[:end]]), count
 
 
 class RangeCapture:
@@ -164,6 +166,132 @@ def profile_rows(profile):
         cumulative_time=sorted(rows, key=lambda x:x['cumulative_seconds'], reverse=True)[:40])
 
 
+def save_fixture(source, collector, capture, path):
+    prepared = capture.samples['first'][6]
+    axes = source['kwargs']['prepared_inputs']
+    arrays = {'prepared__' + name:np.asarray(value) for name, value in prepared.items()}
+    for name in ('ts', 'seq', 'bid', 'ask', 'bid_changed', 'delta', 'strength'):
+        arrays['event__' + name] = np.asarray(getattr(collector, name))
+    for name in ('order_id', 'submit_ts_ns', 'submit_seq', 'side_code'):
+        arrays['order__' + name] = np.asarray(getattr(axes.orders, name))
+    for name in ('cancel_ts_ns', 'cancel_seq'):
+        arrays['cancel__' + name] = np.asarray(getattr(axes.cancels, name))
+    if any(value.dtype.hasobject for value in arrays.values()):
+        raise TypeError('派生响应夹具只接受有类型的数值数组')
+    if sum(value.nbytes for value in arrays.values()) > 512 * 1024**2:
+        raise MemoryError('派生首批夹具超过512MiB原数组预算')
+    if path.exists() or path.with_suffix('.json').exists():
+        raise ValueError('派生首批夹具已存在，拒绝覆盖')
+    path.parent.mkdir(parents=True, exist_ok=True)
+    np.savez_compressed(path, **arrays)
+    if path.stat().st_size > 128 * 1024**2:
+        raise MemoryError('派生首批夹具超过128MiB压缩载荷预算')
+    with path.open('rb') as stream:
+        digest = hashlib.file_digest(stream, 'sha256').hexdigest()
+    metadata = dict(schema_version='sse-bbo-derived-first-batch-v1', payload=str(path),
+        payload_sha256=digest, payload_bytes=path.stat().st_size,
+        array_bytes=sum(value.nbytes for value in arrays.values()),
+        source_identity=source['bbo_checkpoint_identity'],
+        max_wall_seconds=source['kwargs']['max_wall_seconds'],
+        native_manifest=source['bbo_native_build_manifest'], own=collector.own,
+        params={name:getattr(collector.params, name) for name in
+            ('registered_logic', 'p', 'theta_wall_seconds', 'theta_events', 'lambda42')},
+        expected=dict(source_count=capture.source_count, positive_count=collector.positive_count,
+            rejected_count=collector.rejected_count, traversal=dict(collector.traversal_diagnostics),
+            best_sha256=hashlib.sha256(collector.best.tobytes()).hexdigest()),
+        arrays={name:dict(shape=list(value.shape), dtype=value.dtype.str,
+            sha256=hashlib.sha256(np.ascontiguousarray(value).tobytes()).hexdigest())
+            for name, value in arrays.items()},
+        contents='派生候选分数、响应幅度与窗口、BBO状态轴、订单生命周期轴；无原始三表')
+    durable_json(path.with_suffix('.json'), metadata)
+    return metadata
+
+
+def load_fixture(path):
+    from algobench.formal_bbo_matching import BboResponseCollector, BboResponseInputs
+    meta = json.loads(path.read_bytes())
+    payload = Path(meta['payload'])
+    with payload.open('rb') as stream:
+        if hashlib.file_digest(stream, 'sha256').hexdigest() != meta['payload_sha256']:
+            raise ValueError('派生首批夹具原字节不符')
+    with np.load(payload, allow_pickle=False) as archive:
+        arrays = {name:archive[name] for name in archive.files}
+    if set(arrays) != set(meta['arrays']):
+        raise ValueError('派生首批夹具数组集合不符')
+    for name, value in arrays.items():
+        row = meta['arrays'][name]
+        if (list(value.shape) != row['shape'] or value.dtype.str != row['dtype']
+                or hashlib.sha256(value.tobytes()).hexdigest() != row['sha256']):
+            raise ValueError('派生首批夹具数组身份不符：' + name)
+    inputs = BboResponseInputs.__new__(BboResponseInputs)
+    inputs.clear_batch()
+    for name in ('ts', 'seq', 'bid', 'ask', 'bid_changed', 'delta', 'strength'):
+        setattr(inputs, name, arrays['event__' + name])
+    inputs.seq_monotonic = bool(np.all(inputs.seq[1:] >= inputs.seq[:-1]))
+    inputs.window_features = None
+    inputs.changed_axes = {flag:np.flatnonzero(inputs.bid_changed == flag) for flag in (False, True)}
+    inputs.direction_axes = {(flag, positive):np.flatnonzero(
+        (inputs.bid_changed == flag) & ((inputs.delta > 0) == positive))
+        for flag in (False, True) for positive in (False, True)}
+    collector = BboResponseCollector.__new__(BboResponseCollector)
+    collector.inputs, collector.params = inputs, SimpleNamespace(**meta['params'])
+    collector.own, collector.penalty = meta['own'], float(meta['params']['lambda42'])
+    collector.support_only, collector.general_range_index = False, True
+    collector.best = np.zeros((2, len(inputs.ts)))
+    collector.positive_count = collector.rejected_count = 0
+    collector.traversal_diagnostics = {name:0 for name in meta['expected']['traversal']}
+    for name in ('ts', 'seq', 'bid', 'ask', 'bid_changed', 'delta', 'strength'):
+        setattr(collector, name, getattr(inputs, name))
+    orders = SimpleNamespace(**{name.split('__', 1)[1]:value
+        for name, value in arrays.items() if name.startswith('order__')})
+    cancels = SimpleNamespace(**{name.split('__', 1)[1]:value
+        for name, value in arrays.items() if name.startswith('cancel__')})
+    prepared = {name.split('__', 1)[1]:value
+        for name, value in arrays.items() if name.startswith('prepared__')}
+    return meta, collector, orders, cancels, prepared
+
+
+def graph_digest(grid):
+    digest = hashlib.sha256()
+    for begin in range(0, grid.cells, 1_000_000):
+        end = min(begin + 1_000_000, grid.cells)
+        selected = np.flatnonzero(grid.scores[begin:end] > 0) + begin
+        digest.update(selected.tobytes())
+        for name in ('scores', 'times', 'sequences', 'cancels', 'ordinals'):
+            digest.update(getattr(grid, name)[selected].tobytes())
+    return digest.hexdigest()
+
+
+def replay_fixture(args):
+    meta, collector, orders, cancels, prepared = load_fixture(args.fixture)
+    if args.control.exists():
+        raise ValueError('真实首批回放控制目录已存在')
+    args.control.mkdir(parents=True)
+    collector._accumulator = BboTimeGrid(orders, cancels, collector.ts, collector.seq,
+        collector.bid_changed, own=collector.own, side=1,
+        max_wall_seconds=meta['max_wall_seconds'], native_manifest=meta['native_manifest'],
+        event_workers=args.workers)
+    profile = cProfile.Profile()
+    started, cpu = time.perf_counter(), time.process_time()
+    if args.profile:
+        profile.runcall(collector._consume_grouped, prepared)
+    else:
+        collector._consume_grouped(prepared)
+    wall, cpu = time.perf_counter() - started, time.process_time() - cpu
+    grid = collector._accumulator
+    actual = dict(source_count=grid.source_count, positive_count=collector.positive_count,
+        rejected_count=collector.rejected_count, traversal=dict(collector.traversal_diagnostics),
+        best_sha256=hashlib.sha256(collector.best.tobytes()).hexdigest())
+    if actual != meta['expected']:
+        raise ValueError('完整首批回放改变候选计数或完整响应支持')
+    result = dict(passed=True, factor_production_accepted=False, fixture_sha256=meta['payload_sha256'],
+        workers=args.workers, wall_seconds=wall, cpu_seconds=cpu, effective_cores=cpu / wall,
+        graph_edges=grid.count, graph_sha256=graph_digest(grid), actual=actual,
+        resident_bytes=_resident_bytes(), profile=profile_rows(profile) if args.profile else None)
+    durable_json(args.control / 'complete.json', result)
+    print(json.dumps({name:value for name, value in result.items() if name != 'profile'}), flush=True)
+
+
 def diagnostic_args(request, control, hot):
     argv = request['command'][request['command'].index('--') + 3:]
     remove_values = {'--helper-revision', '--expected-bbo-identity', '--specification', '--event-workers'}
@@ -220,6 +348,10 @@ def run(args):
                 traversal=dict(collector.traversal_diagnostics), profile=profile_rows(profile),
                 preparation_excludes_accumulation=True)
             durable_json(args.control / 'call-capture.json', captured)
+            if args.capture_fixture:
+                fixture = save_fixture(captured_source, collector, capture, args.hot / 'first-batch.npz')
+                durable_json(args.control / 'fixture.json', fixture)
+                raise BatchCaptured()
             tests = []
             for label in ('first', 'largest', 'last'):
                 tests.append(dict(label=label, measurements=replay_call(capture.samples[label],
@@ -253,10 +385,19 @@ def run(args):
 
 
 def main():
+    if sys.argv[1:2] == ['replay']:
+        parser = argparse.ArgumentParser(description=__doc__)
+        parser.add_argument('mode', choices=['replay'])
+        parser.add_argument('--fixture', type=Path, required=True)
+        parser.add_argument('--control', type=Path, required=True)
+        parser.add_argument('--workers', type=int, choices=(1, 4, 8, 16), required=True)
+        parser.add_argument('--profile', action='store_true')
+        return replay_fixture(parser.parse_args())
     parser = argparse.ArgumentParser(description=__doc__)
     for name in ('request', 'control', 'hot'):
         parser.add_argument('--' + name, type=Path, required=True)
     parser.add_argument('--helper-revision', required=True)
+    parser.add_argument('--capture-fixture', action='store_true')
     run(parser.parse_args())
 
 

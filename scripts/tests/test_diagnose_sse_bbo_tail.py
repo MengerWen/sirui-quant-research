@@ -1,8 +1,9 @@
 import numpy as np
 import pytest
 from pathlib import Path
+from types import SimpleNamespace
 
-from diagnose_sse_bbo_tail import RangeCapture, diagnostic_args, range_prefix
+from diagnose_sse_bbo_tail import RangeCapture, diagnostic_args, load_fixture, range_prefix, save_fixture
 
 
 def test_contiguous_prefix_preserves_offsets_and_caps_real_visits():
@@ -25,6 +26,14 @@ def test_prefix_stops_before_exceeding_distinct_event_budget():
     np.testing.assert_array_equal(right, [4])
     np.testing.assert_array_equal(selected, [2])
     assert visits == 4
+
+
+def test_empty_ranges_do_not_exhaust_active_event_budget():
+    left, right, selected, visits = range_prefix(np.zeros(100, np.int64),
+        np.r_[np.zeros(99, np.int64), 3], np.arange(100), maximum_visits=2, maximum_events=1)
+    assert len(left) == 100 and visits == 2
+    np.testing.assert_array_equal(selected, [99])
+    assert right[-1] == 2
 
 
 @pytest.mark.parametrize('visits,events', [(0, 1), (1, 0)])
@@ -63,3 +72,34 @@ def test_diagnostic_namespace_keeps_science_and_removes_production_grid_options(
     assert args.control == tmp_path / 'control' and args.hot == tmp_path / 'hot'
     assert args.attempt == 'tail-diagnostic'
     assert args.bbo_side_checkpoints and args.bbo_checkpoint_root == Path('/checkpoints')
+
+
+def test_derived_fixture_restores_exact_arrays_and_rejects_changed_payload(tmp_path):
+    values = np.array([1, 2], np.int64)
+    p = dict(positions=values - 1, new_id=values, scores=np.array([.5, np.nextafter(.5, 1.)]))
+    capture = RangeCapture()
+    capture.append_event_ranges(np.array([0]), np.array([2]), np.array([0]),
+        np.array([1.]), p['scores'], np.arange(2), p)
+    collector = SimpleNamespace(ts=values, seq=values, bid=np.array([10., 10.]),
+        ask=np.array([11., 11.]), bid_changed=np.array([True, False]),
+        delta=np.array([1., -1.]), strength=np.array([.2, .3]), own=True,
+        params=SimpleNamespace(registered_logic='best_quote_response_own_bbo', p=1.,
+            theta_wall_seconds=1., theta_events=10., lambda42=.1),
+        positive_count=2, rejected_count=0, traversal_diagnostics={'indexed_candidates':0},
+        best=np.zeros((2, 2)))
+    axes = SimpleNamespace(orders=SimpleNamespace(order_id=values, submit_ts_ns=values,
+        submit_seq=values, side_code=-np.ones(2, np.int64)),
+        cancels=SimpleNamespace(cancel_ts_ns=values, cancel_seq=values))
+    source = dict(kwargs=dict(prepared_inputs=axes, max_wall_seconds=3.11),
+        bbo_native_build_manifest=None, bbo_checkpoint_identity='source-sha')
+    payload = tmp_path / 'fixture.npz'
+    metadata = save_fixture(source, collector, capture, payload)
+    meta, loaded, orders, cancels, restored = load_fixture(payload.with_suffix('.json'))
+    assert meta == metadata and loaded.own
+    np.testing.assert_array_equal(restored['scores'].view(np.uint64), p['scores'].view(np.uint64))
+    np.testing.assert_array_equal(orders.order_id, values)
+    np.testing.assert_array_equal(cancels.cancel_seq, values)
+    assert loaded.traversal_diagnostics == {'indexed_candidates':0}
+    payload.write_bytes(payload.read_bytes() + b'x')
+    with pytest.raises(ValueError, match='原字节'):
+        load_fixture(payload.with_suffix('.json'))
