@@ -11,6 +11,20 @@ import run_factor_candidates_batch3b_compute as compute
 from algobench.read_cache import sha256_file
 
 
+def test_lead_and_events_keep_their_values_without_pressure_source():
+    from test_verify_factor_candidates_batch3b import synthetic_case
+    raw,days,pool,flow,endpoints,weights,minutes,events,metadata=synthetic_case()
+    all_stock,all_market,_=compute.panels(raw,days,pool,flow,endpoints,weights,minutes,events,metadata)
+    missing_flow=pd.DataFrame(columns=['date','etf','net_flow'])
+    stock,market,_=compute.panels(raw,days,pool,missing_flow,endpoints,weights,minutes,events,metadata,
+                                ['lead','events'])
+    columns=[c for c in stock if c.startswith('VAR-')]
+    assert len(columns)==4 and len([c for c in market if c.startswith('VAR-')])==2
+    assert not any('PRESSURE' in c for c in stock)
+    pd.testing.assert_frame_equal(stock,all_stock[stock.columns],check_exact=True)
+    pd.testing.assert_frame_equal(market,all_market,check_exact=True)
+
+
 def test_historical_warmup_is_pending_until_full_period_finiteness_is_known():
     z='VAR-EVENT-CONGESTION-001-02';raw='VAR-EVENT-CONGESTION-001-01'
     stock=pd.DataFrame({'date':['2024-01-02']})
