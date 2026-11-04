@@ -9,6 +9,7 @@ import json
 import math
 import multiprocessing as mp
 from pathlib import Path
+import time
 
 import numpy as np
 import pandas as pd
@@ -134,35 +135,56 @@ def raw_checks(args,samples,flows,endpoints,etf_minutes):
                 raw_l2_persisted=False)
 
 
-def future_checks(raw,days,pool,stock,market,flows,endpoints,weights,etf_minutes,announcement_events,metadata,samples,families):
+_FUTURE_CONTEXT=None
+
+
+def future_case(job):
     from run_factor_candidates_batch3b_compute import panels
+    day,family=job;start=time.perf_counter();cpu=time.process_time()
+    raw,days,pool,stock,market,flows,endpoints,weights,etf_minutes,announcement_events,metadata=_FUTURE_CONTEXT
+    altered_raw=raw.copy();altered_raw.loc[altered_raw.date.ge(day),['total_turnover','volume']]*=997
+    altered_flows=flows.copy();altered_flows.loc[altered_flows.date.gt(day),'net_flow']*=997
+    altered_endpoints=endpoints.copy();altered_endpoints.loc[altered_endpoints.date.gt(day),'ret']*=997
+    altered_weights=weights.copy();future_weights=altered_weights.date.gt(day)
+    factors=2+pd.to_numeric(altered_weights.code,errors='raise').mod(17)
+    altered_weights.loc[future_weights,'weight']*=factors.loc[future_weights]
+    altered_etf=etf_minutes.copy();altered_etf.loc[altered_etf.date.gt(day),['ret','early_amount']]*=997
+    altered_events=announcement_events.copy()
+    mask=altered_events.info_date.gt(day)|altered_events.create_tm.ge(pd.Timestamp(day+' 09:35'))
+    altered_events.loc[mask,'period']='future-mutated'
+    altered_events.loc[mask,'info_date']=(pd.Timestamp(day)+pd.Timedelta(days=3650)).strftime('%Y-%m-%d')
+    changed,changed_market,_=panels(altered_raw,days,pool,altered_flows,altered_endpoints,altered_weights,
+        altered_etf,altered_events,metadata,[family])
+    before=stock.loc[stock.date.eq(day)].sort_values('code');after=changed.loc[changed.date.eq(day)].sort_values('code')
     checks=[];failed=set()
-    for day in sorted({r['date'] for r in samples}):
-        altered_raw=raw.copy();altered_raw.loc[altered_raw.date.ge(day),['total_turnover','volume']]*=997
-        altered_flows=flows.copy();altered_flows.loc[altered_flows.date.gt(day),'net_flow']*=997
-        altered_endpoints=endpoints.copy();altered_endpoints.loc[altered_endpoints.date.gt(day),'ret']*=997
-        altered_weights=weights.copy()
-        future_weights=altered_weights.date.gt(day)
-        factors=2+pd.to_numeric(altered_weights.code,errors='raise').mod(17)
-        altered_weights.loc[future_weights,'weight']*=factors.loc[future_weights]
-        altered_etf=etf_minutes.copy();altered_etf.loc[altered_etf.date.gt(day),['ret','early_amount']]*=997
-        altered_events=announcement_events.copy()
-        mask=altered_events.info_date.gt(day)|altered_events.create_tm.ge(pd.Timestamp(day+' 09:35'))
-        altered_events.loc[mask,'period']='future-mutated'
-        altered_events.loc[mask,'info_date']=(pd.Timestamp(day)+pd.Timedelta(days=3650)).strftime('%Y-%m-%d')
-        # Recompute the complete supplied calendar, retaining all future rows.
-        changed,changed_market,_=panels(altered_raw,days,pool,altered_flows,altered_endpoints,altered_weights,
-            altered_etf,altered_events,metadata,families)
-        before=stock.loc[stock.date.eq(day)].sort_values('code');after=changed.loc[changed.date.eq(day)].sort_values('code')
-        for column in [c for c in stock if c.startswith('VAR-')]:
-            passed=bool(np.allclose(before[column],after[column],rtol=1e-6,atol=1e-8,equal_nan=True))
-            checks.append(dict(column=column,date=day,all_future_rows_retained=True,passed=passed))
-            if not passed:failed.add(column)
-        a=market.loc[market.date.eq(day)];b=changed_market.loc[changed_market.date.eq(day)]
-        for column in [c for c in market if c.startswith('VAR-')]:
-            passed=equal(a[column].iloc[0],b[column].iloc[0]);checks.append(dict(column=column,date=day,passed=passed))
-            if not passed:failed.add(column)
-    return dict(checks=checks,failed=sorted(failed),announcement_cutoff='create_tm >= T 09:35 mutated and retained')
+    prefixes={'pressure':['VAR-ETF-PRESSURE'],'lead':['VAR-ETF-LEAD'],'events':['VAR-EVENT-AGE','VAR-EVENT-CONGESTION']}[family]
+    for column in [c for c in stock if any(c.startswith(p) for p in prefixes)]:
+        passed=bool(np.allclose(before[column],after[column],rtol=1e-6,atol=1e-8,equal_nan=True))
+        checks.append(dict(column=column,date=day,all_future_rows_retained=True,passed=passed))
+        if not passed:failed.add(column)
+    a=market.loc[market.date.eq(day)];b=changed_market.loc[changed_market.date.eq(day)]
+    for column in [c for c in market if any(c.startswith(p) for p in prefixes)]:
+        passed=equal(a[column].iloc[0],b[column].iloc[0]);checks.append(dict(column=column,date=day,passed=passed))
+        if not passed:failed.add(column)
+    return dict(date=day,family=family,checks=checks,failed=sorted(failed),wall_seconds=time.perf_counter()-start,
+                cpu_seconds=time.process_time()-cpu)
+
+
+def future_checks(raw,days,pool,stock,market,flows,endpoints,weights,etf_minutes,announcement_events,metadata,samples,families,*,workers=1):
+    global _FUTURE_CONTEXT
+    if not 1<=workers<=15:raise ValueError('future-check workers must leave one of sixteen cores for the parent')
+    _FUTURE_CONTEXT=(raw,days,pool,stock,market,flows,endpoints,weights,etf_minutes,announcement_events,metadata)
+    jobs=[(day,family) for day in sorted({r['date'] for r in samples}) for family in families]
+    actual_workers=min(workers,len(jobs))
+    try:
+        if actual_workers<=1:results=[future_case(job) for job in jobs]
+        else:
+            with ProcessPoolExecutor(max_workers=actual_workers,mp_context=mp.get_context('fork')) as executor:
+                results=list(executor.map(future_case,jobs,chunksize=1))
+    finally:_FUTURE_CONTEXT=None
+    return dict(checks=[c for r in results for c in r['checks']],failed=sorted({c for r in results for c in r['failed']}),
+        workers=actual_workers,jobs=[{k:v for k,v in r.items() if k not in ('checks','failed')} for r in results],
+        announcement_cutoff='create_tm >= T 09:35 mutated and retained')
 
 
 def correlation_input(stock,market):

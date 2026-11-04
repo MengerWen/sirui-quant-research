@@ -64,6 +64,21 @@ def test_future_checks_detect_future_basket_composition_and_cutoff_announcement_
     assert set(result['failed'])=={lead,congestion}
 
 
+def test_future_date_family_jobs_match_the_serial_nine_column_checks(monkeypatch):
+    from test_verify_factor_candidates_batch3b import synthetic_case
+    from run_factor_candidates_batch3b_compute import panels
+    raw,days,pool,flow,endpoints,weights,minutes,events,metadata=synthetic_case()
+    stock,market,_=panels(raw,days,pool,flow,endpoints,weights,minutes,events,metadata)
+    samples=[dict(date=days[40]),dict(date=days[-1])]
+    args=(raw,days,pool,stock,market,flow,endpoints,weights,minutes,events,metadata,samples,['pressure','lead','events'])
+    serial=checks.future_checks(*args,workers=1)
+    monkeypatch.setattr(checks.mp,'get_context',lambda name:None)
+    monkeypatch.setattr(checks,'ProcessPoolExecutor',lambda max_workers,mp_context:ThreadPoolExecutor(max_workers=max_workers))
+    parallel=checks.future_checks(*args,workers=3)
+    assert parallel['checks']==serial['checks'] and not parallel['failed']
+    assert len(parallel['checks'])==18 and len(parallel['jobs'])==6 and parallel['workers']==3
+
+
 def test_cross_batch_correlations_use_stock_days_or_dates_as_appropriate(tmp_path,monkeypatch):
     report_dir=tmp_path/'research/factor-candidates/reviews';report_dir.mkdir(parents=True)
     old=tmp_path/'old';old.mkdir()

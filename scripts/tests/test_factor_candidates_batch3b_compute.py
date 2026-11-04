@@ -68,6 +68,13 @@ def test_complete_pilot_wires_nine_prefixes_future_checks_and_publication(tmp_pa
     monkeypatch.setattr(compute,'primitives',primitive)
     monkeypatch.setattr(compute.source.batch2,'native_readback',lambda root,rows:rows)
     monkeypatch.setattr(checks,'raw_checks',lambda *args:dict(synthetic_adapter=True))
+    real_future=checks.future_checks
+    future_cache=[];future_workers=[]
+    def local_future_adapter(*args,workers):
+        future_workers.append(workers)
+        if not future_cache:future_cache.append(real_future(*args,workers=1))
+        return dict(future_cache[0],workers=1)
+    monkeypatch.setattr(checks,'future_checks',local_future_adapter)
     monkeypatch.setattr(checks,'correlation_input',lambda *args:dict())
     monkeypatch.setattr(checks,'correlations',lambda *args,**kwargs:dict(pairs=[],high=[],max_abs_by_new_column={},sources=[],market_shared=True))
     (tmp_path/'input-publication.json').write_text(json.dumps(dict(manifest_sha256='synthetic')),encoding='utf-8')
@@ -86,6 +93,8 @@ def test_complete_pilot_wires_nine_prefixes_future_checks_and_publication(tmp_pa
     assert sum(r.get('kind')=='missing_basket_coverage' for r in result['prefixes']['checks'])==3
     assert all(r['passed'] for r in result['future']['checks'])
     assert set(result['duration']['worker_trials'])=={'4','8','16'}
+    assert future_workers==[3,7,15]
+    assert set(result['duration']['future_worker_trials'])=={'4','8','16'}
     assert result['duration']['components']['input_publication']==12.5
     audit=json.loads((tmp_path/'input-audit-gate-r01.json').read_text(encoding='utf-8'))
     assert audit['source_manifest_sha256']=='synthetic'

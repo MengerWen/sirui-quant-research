@@ -338,9 +338,24 @@ def execute(args):
         checks=verify_prefixes(stock,market,selected_formal,oracle,endpoints,extra.get('selection'))
     with phase(times,'future_and_raw_checks'):
         from verify_factor_candidates_batch3b_checks import raw_checks,future_checks
-        raw_proof=raw_checks(args,checks['stock_samples'],flows,endpoints,etf_minutes)
-        future=future_checks(raw,chosen,selected_pool,stock,market,flows,endpoints,weights,etf_minutes,
-                             announcement_events,metadata,checks['stock_samples'],args.families)
+        with phase(times,'raw_source_checks'):
+            raw_proof=raw_checks(args,checks['stock_samples'],flows,endpoints,etf_minutes)
+        future_args=(raw,chosen,selected_pool,stock,market,flows,endpoints,weights,etf_minutes,
+                     announcement_events,metadata,checks['stock_samples'],args.families)
+        future_trials={}
+        if is_pilot:
+            for cores in (4,8,16):
+                with phase(times,'future_checks_'+str(cores)):
+                    future_trials[cores]=future_checks(*future_args,workers=cores-1)
+            if future_trials[4]['checks']!=future_trials[8]['checks'] or future_trials[4]['checks']!=future_trials[16]['checks']:
+                raise ValueError('future-check worker configurations differ')
+            future_cores=min(future_trials,key=lambda c:times['future_checks_'+str(c)]['wall_seconds'])
+            future=future_trials[future_cores]
+            times['future_checks']=dict(times['future_checks_'+str(future_cores)],derived_from=['future_checks_'+str(future_cores)])
+        else:
+            future_cores=gate['future_cores']
+            with phase(times,'future_checks'):
+                future=future_checks(*future_args,workers=future_cores-1)
     from verify_factor_candidates_batch3b_checks import correlations,correlation_input
     with phase(times,'correlation_source_read'):
         prepared=correlation_input(stock,market)
@@ -397,13 +412,19 @@ def execute(args):
             stock_minute_acquisition=max(lead_floor,times['stock_minute_acquisition']['wall_seconds']*formal_ratio),
             column_computation=times['column_computation']['wall_seconds']*ratio,
             independent_prefixes=times['independent_prefixes']['wall_seconds']*formal_ratio,
-            future_and_raw_checks=times['future_and_raw_checks']['wall_seconds']*formal_ratio,
+            future_and_raw_checks=(times['raw_source_checks']['wall_seconds']+times['future_checks']['wall_seconds'])*formal_ratio
+                *11/len({r['date'] for r in checks['stock_samples']}),
+            future_tuning_once=sum(times['future_checks_'+str(c)]['wall_seconds'] for c in (4,8,16))-times['future_checks']['wall_seconds'],
             correlations=times['correlations']['wall_seconds']*formal_ratio,
             publication_readback=times['publication_readback']['wall_seconds']*formal_ratio,
             cleanup_and_recovery_reserve=600.)
         projected=sum(components.values())
         admitted=bool(output['accepted']) and projected<=21600
         duration=dict(code_sha=args.revision,projected_full_seconds=projected,components=components,
+            future_cores=future_cores,future_sample_date_bound=11,
+            observed_future_sample_dates=len({r['date'] for r in checks['stock_samples']}),
+            future_worker_trials={str(c):dict(times['future_checks_'+str(c)],workers=future_trials[c]['workers'],
+                jobs=len(future_trials[c]['jobs'])) for c in (4,8,16)},
             correlation_cores=correlation_cores,worker_trials={str(c):times['correlations_'+str(c)] for c in (4,8,16)},
             limit_seconds=21600,full_run_admitted=admitted,excluded_columns=sorted(failed),
             status=('passed_with_column_failures' if failed else 'passed') if admitted else 'stopped_before_full_run',
