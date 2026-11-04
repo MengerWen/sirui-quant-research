@@ -112,6 +112,7 @@ def _bounded_side(source, task, args):
                 return super().finish(stats=stats)
             collector = next(iter(self._bbo_collectors.values()))
             grid = collector._accumulator
+            grid.close_workers()
             metadata = dict(specification=specification, side='B' if side == 0 else 'S',
                 stats=asdict(stats), started_monotonic=started, started_cpu=cpu,
                 matching_started_monotonic=time.monotonic(), production_revision=args.expected_revision,

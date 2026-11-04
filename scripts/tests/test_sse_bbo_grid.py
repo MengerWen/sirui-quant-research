@@ -81,6 +81,43 @@ def test_range_batches_preserve_original_winners_and_global_source_ordinals(meth
     assert_graph(reference, candidate)
 
 
+@pytest.mark.parametrize('event_workers', [1, 4, 16])
+def test_compiled_event_blocks_keep_parallel_winners_and_reuse_workers(event_workers):
+    from algobench.formal_bbo_side_execution import NativeBboEdgeAccumulator
+    manifest=os.environ.get('SIRUI_TEST_BBO_NATIVE_BUILD')
+    candidate=grid(event_workers)
+    reference=NativeBboEdgeAccumulator(manifest) if manifest else BboEdgeAccumulator()
+    p = prepared()
+    sources = np.tile(np.arange(4, dtype=np.int64), 25000)
+    values = np.tile(np.array([.8, .8, np.nextafter(.8, 1.), .6]), 25000)
+    starts, stops = np.zeros(4, np.int64), np.full(4, len(values), np.int64)
+    events, kernels = np.array([3, 1, 0, 2]), np.array([.5, 1., .8, 1.])
+    pool = None
+    for _ in range(2):
+        reference.append_event_ranges(starts, stops, events, kernels, values, sources, p)
+        candidate.append_event_ranges(starts, stops, events, kernels, values, sources, p)
+        assert_graph(reference, candidate)
+        if event_workers > 1:
+            assert candidate._event_pool is not None
+            if pool is not None:
+                assert candidate._event_pool is pool
+            pool = candidate._event_pool
+    candidate.close_workers()
+    assert candidate._event_pool is None
+
+
+def test_empty_ranges_keep_original_source_offsets_and_reusable_workspace():
+    candidate, reference = grid(), BboEdgeAccumulator()
+    p = prepared()
+    starts, stops = np.array([0, 0, 2, 2]), np.array([0, 2, 2, 4])
+    events, kernels = np.array([3, 1, 0, 2]), np.array([1., .8, .5, 1.])
+    values, sources = np.array([.8, .8, .8, .6]), np.arange(4)
+    for _ in range(2):
+        reference.append_event_ranges(starts, stops, events, kernels, values, sources, p)
+        candidate.append_event_ranges(starts, stops, events, kernels, values, sources, p)
+        assert_graph(reference, candidate)
+
+
 def test_grid_rejects_an_edge_outside_the_proven_time_window():
     candidate = grid()
     with pytest.raises(ValueError, match='outside'):

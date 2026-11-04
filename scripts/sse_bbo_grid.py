@@ -66,6 +66,46 @@ if original.njit is not None:
     _flush_grid=original.njit(cache=True,nogil=True)(_flush_grid)
 
 
+def _consume_grid_event_block(scores,times,sequences,cancels,ordinals,offsets,starts,stops,
+        event_codes,side,order_ts,order_seq,encoded,range_starts,range_stops,events,kernels,
+        values,sources,positions,buy,action_ts,action_seq,old_id,new_ts,new_seq,row_codes,
+        selected,source_offsets,source_base,local,local_scores,local_ordinals,touched,present):
+    current_event,used,added=-1,0,0
+    for window in selected:
+        event=events[window]
+        if event!=current_event:
+            if used:
+                added+=_flush_grid(scores,times,sequences,cancels,ordinals,offsets,starts,stops,
+                    event_codes[current_event],side,order_ts,order_seq,encoded,local,local_scores,
+                    local_ordinals,touched,used,present,buy,new_ts,new_seq)
+            current_event,used=event,0
+            if event<0 or event>=len(event_codes) or event_codes[event]<0:
+                raise ValueError('BBO事件不在冻结方向轴内')
+        kernel=kernels[window]
+        base=source_base+source_offsets[window]-range_starts[window]
+        for amplitude in range(range_starts[window],range_stops[window]):
+            source=sources[amplitude];row=row_codes[amplitude]
+            score=kernel*values[amplitude]
+            wins=not present[row] or score>local_scores[row]
+            if not wins and score==local_scores[row]:
+                previous=local[row]
+                wins=(action_ts[source],action_seq[source],old_id[positions[source]])<(
+                    action_ts[previous],action_seq[previous],old_id[positions[previous]])
+            if wins:
+                if not present[row]:
+                    present[row]=True;touched[used]=row;used+=1
+                local[row]=source;local_scores[row]=score;local_ordinals[row]=base+amplitude
+    if used:
+        added+=_flush_grid(scores,times,sequences,cancels,ordinals,offsets,starts,stops,
+            event_codes[current_event],side,order_ts,order_seq,encoded,local,local_scores,
+            local_ordinals,touched,used,present,buy,new_ts,new_seq)
+    return added
+
+
+if original.njit is not None:
+    _consume_grid_event_block=original.njit(cache=True,nogil=True)(_consume_grid_event_block)
+
+
 class BboTimeGrid:
     supports_range_index = True
     prefer_direct_ranges = False
@@ -118,6 +158,9 @@ class BboTimeGrid:
         self.count = self.source_count = 0
         self._encoded_prepared=None
         self._encoded_fields=None
+        self._workspace=None
+        self._thread_workspace=local()
+        self._event_pool=None
         self.native_manifest = native_manifest
         if native_manifest:
             from algobench.formal_pair_native import PairNativeExecution, NativePairLibrary
@@ -194,7 +237,8 @@ class BboTimeGrid:
         if not total:
             return
         offsets = np.r_[0, np.cumsum(lengths[:-1])].astype(np.int64)
-        order = np.argsort(events, kind='stable')
+        active=np.flatnonzero(lengths>0)
+        order=active[np.argsort(events[active],kind='stable')]
         boundaries = np.r_[0, np.flatnonzero(events[order[1:]] != events[order[:-1]]) + 1, len(order)]
         if amplitude_encoding is None:
             new_codes, unique = (pd.factorize(prepared['new_id'], sort=False)
@@ -203,54 +247,48 @@ class BboTimeGrid:
             row_codes = new_codes[prepared['positions'][sources]] * 2 + (~prepared['buy'][sources]).astype(np.int64)
         else:
             row_codes, capacity = amplitude_encoding
-        def new_workspace():
-            temp=self._temporary();temp._reserve(1)
-            return ((np.empty(capacity,np.int64),np.empty(capacity),np.empty(capacity,np.int64),
-                np.empty(capacity,np.int64),np.zeros(capacity,np.bool_)),temp)
-        workspace = new_workspace() if self.event_workers==1 else None
-        thread_workspace=local()
-        arrays = tuple(prepared[name] for name in (
-            'positions', 'buy', 'new_id', 'action_ts', 'action_seq', 'old_id', 'new_ts', 'new_seq'))
         encoded=self._encode_prepared(prepared)
-        def consume_event(bounds):
-            begin,end=bounds
-            if workspace is not None:
-                work,temp=workspace
+        arrays=tuple(prepared[name] for name in (
+            'positions','buy','action_ts','action_seq','old_id','new_ts','new_seq'))
+        workers=min(self.event_workers,len(boundaries)-1) if total>=250000 else 1
+        def workspace(previous):
+            if previous is None or len(previous[-1])<capacity:
+                return (np.empty(capacity,np.int64),np.empty(capacity),np.empty(capacity,np.int64),
+                    np.empty(capacity,np.int64),np.zeros(capacity,np.bool_))
+            return previous
+        def consume_block(bounds):
+            if workers==1:
+                self._workspace=workspace(self._workspace);work=self._workspace
             else:
-                if not hasattr(thread_workspace,'value'):
-                    thread_workspace.value=new_workspace()
-                work,temp=thread_workspace.value
-            selected = order[begin:end]
-            remaining = int(lengths[selected].sum())
-            if not remaining:
-                return
-            candidate, amplitude, current_event, used = 0, int(starts[selected[0]]), -1, 0
-            while remaining:
-                limit = min(block_size, remaining)
-                temp.count, candidate, amplitude, consumed, current_event, used = self._call(
-                    temp, 'accumulate_event_ranges', temp.slots, temp.data, temp.scores, temp.count,
-                    starts, stops, events, kernels, values, sources, *arrays, row_codes, selected,
-                    offsets, *work, candidate, amplitude, limit, self.source_count, current_event, used)
-                if consumed != limit:
-                    raise RuntimeError('BBO事件范围没有覆盖声明的完整候选')
-                if temp.count:
-                    raise RuntimeError('单事件原生核在显式写网格前产生了哈希图')
-                remaining -= consumed
-            local, local_scores, ordinals, touched, present = work
-            if current_event<0 or current_event>=len(self.event_codes) or self.event_codes[current_event]<0:
-                raise ValueError('BBO事件不在冻结方向轴内')
-            added=_flush_grid(self.scores,self.times,self.sequences,self.cancels,self.ordinals,
-                self.offsets,self.starts,self.stops,self.event_codes[current_event],self.side,
-                self.order_ts,self.order_seq,encoded,local,local_scores,ordinals,touched,used,present,
-                prepared['buy'],prepared['new_ts'],prepared['new_seq'])
-            self.count+=int(added)
-        bounds=list(zip(boundaries[:-1],boundaries[1:]))
-        if self.event_workers==1:
-            for bound in bounds:consume_event(bound)
+                work=workspace(getattr(self._thread_workspace,'value',None))
+                self._thread_workspace.value=work
+            begin,end=bounds
+            return _consume_grid_event_block(self.scores,self.times,self.sequences,self.cancels,
+                self.ordinals,self.offsets,self.starts,self.stops,self.event_codes,self.side,
+                self.order_ts,self.order_seq,encoded,starts,stops,events,kernels,values,sources,
+                *arrays,row_codes,order[begin:end],offsets,self.source_count,*work)
+        if workers==1:
+            added=consume_block((0,len(order)))
         else:
-            with ThreadPoolExecutor(max_workers=self.event_workers) as pool:
-                list(pool.map(consume_event,bounds))
+            if self._event_pool is None:
+                self._event_pool=ThreadPoolExecutor(max_workers=self.event_workers)
+            cuts=np.linspace(0,len(boundaries)-1,workers+1,dtype=np.int64)
+            blocks=[(boundaries[left],boundaries[right]) for left,right in zip(cuts[:-1],cuts[1:])]
+            added=sum(self._event_pool.map(consume_block,blocks))
+        self.count+=int(added)
         self.source_count += total
+
+    def close_workers(self):
+        pool=getattr(self,'_event_pool',None)
+        if pool is not None:
+            pool.shutdown(wait=True)
+            self._event_pool=None
+        self._thread_workspace=local()
+
+    def __del__(self):
+        pool=getattr(self,'_event_pool',None)
+        if pool is not None:
+            pool.shutdown(wait=False)
 
     def append_indexed_event_ranges(self, starts, stops, events, kernels, groups, index, prepared, penalty):
         lengths = stops - starts
@@ -304,6 +342,7 @@ class BboTimeGrid:
             event_workers=self.event_workers)
 
     def match(self, ts, seq, penalty):
+        self.close_workers()
         from sse_bbo_grid_match import match_grid
         return match_grid(self, ts, seq, penalty)
 

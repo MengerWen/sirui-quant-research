@@ -5,6 +5,7 @@ import argparse
 from contextlib import nullcontext
 import cProfile
 import hashlib
+import importlib.util
 import json
 from pathlib import Path
 import pstats
@@ -256,6 +257,7 @@ def graph_digest(grid):
     for begin in range(0, grid.cells, 1_000_000):
         end = min(begin + 1_000_000, grid.cells)
         selected = np.flatnonzero(grid.scores[begin:end] > 0) + begin
+        digest.update(np.array([begin,len(selected)],np.int64).tobytes())
         digest.update(selected.tobytes())
         for name in ('scores', 'times', 'sequences', 'cancels', 'ordinals'):
             digest.update(getattr(grid, name)[selected].tobytes())
@@ -263,14 +265,32 @@ def graph_digest(grid):
 
 
 def replay_fixture(args):
+    production=exclusive.production
+    production.revision('154e2b8fa949deb7b25ce78373b2e8dfc1c05ce6')
+    for name in (Path(__file__).name,'sse_bbo_grid.py','sse_bbo_grid_exec.py'):
+        raw=subprocess.check_output(['git','show',args.helper_revision+':scripts/'+name],cwd=production.ROOT)
+        if hashlib.sha256(raw).digest()!=hashlib.sha256(Path(__file__).with_name(name).read_bytes()).digest():
+            raise ValueError('首批回放操作源码与已发布 Git 对象不符：'+name)
     meta, collector, orders, cancels, prepared = load_fixture(args.fixture)
     if args.control.exists():
         raise ValueError('真实首批回放控制目录已存在')
     args.control.mkdir(parents=True)
-    collector._accumulator = BboTimeGrid(orders, cancels, collector.ts, collector.seq,
+    grid_type=BboTimeGrid
+    if args.grid_revision:
+        path=Path(__file__).parent.parent/args.grid_revision/'sse_bbo_grid.py'
+        raw=subprocess.check_output(['git','show',args.grid_revision+':scripts/sse_bbo_grid.py'],cwd=production.ROOT)
+        if hashlib.sha256(raw).digest()!=hashlib.sha256(path.read_bytes()).digest():
+            raise ValueError('基准网格源码与已发布 Git 对象不符')
+        name='sse_bbo_grid_reference_'+args.grid_revision
+        spec=importlib.util.spec_from_file_location(name,path)
+        module=importlib.util.module_from_spec(spec);sys.modules[name]=module;spec.loader.exec_module(module)
+        grid_type=module.BboTimeGrid
+    from sse_bbo_grid_exec import MemfdStore
+    store=MemfdStore()
+    collector._accumulator = grid_type(orders, cancels, collector.ts, collector.seq,
         collector.bid_changed, own=collector.own, side=1,
         max_wall_seconds=meta['max_wall_seconds'], native_manifest=meta['native_manifest'],
-        event_workers=args.workers)
+        event_workers=args.workers,allocate=store.allocate)
     profile = cProfile.Profile()
     started, cpu = time.perf_counter(), time.process_time()
     if args.profile:
@@ -285,6 +305,8 @@ def replay_fixture(args):
     if actual != meta['expected']:
         raise ValueError('完整首批回放改变候选计数或完整响应支持')
     result = dict(passed=True, factor_production_accepted=False, fixture_sha256=meta['payload_sha256'],
+        operation_revision=args.helper_revision,grid_revision=args.grid_revision or args.helper_revision,
+        grid_storage='memfd',cpu_affinity=sorted(__import__('os').sched_getaffinity(0)),
         workers=args.workers, wall_seconds=wall, cpu_seconds=cpu, effective_cores=cpu / wall,
         graph_edges=grid.count, graph_sha256=graph_digest(grid), actual=actual,
         resident_bytes=_resident_bytes(), profile=profile_rows(profile) if args.profile else None)
@@ -392,6 +414,8 @@ def main():
         parser.add_argument('--control', type=Path, required=True)
         parser.add_argument('--workers', type=int, choices=(1, 4, 8, 16), required=True)
         parser.add_argument('--profile', action='store_true')
+        parser.add_argument('--helper-revision', required=True)
+        parser.add_argument('--grid-revision')
         return replay_fixture(parser.parse_args())
     parser = argparse.ArgumentParser(description=__doc__)
     for name in ('request', 'control', 'hot'):
