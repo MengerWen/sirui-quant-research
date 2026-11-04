@@ -11,6 +11,17 @@ import run_factor_candidates_batch3b_compute as compute
 from algobench.read_cache import sha256_file
 
 
+def test_historical_warmup_is_pending_until_full_period_finiteness_is_known():
+    z='VAR-EVENT-CONGESTION-001-02';raw='VAR-EVENT-CONGESTION-001-01'
+    stock=pd.DataFrame({'date':['2024-01-02']})
+    market=pd.DataFrame({raw:[.1],z:[float('nan')]})
+    assert compute.column_admission(stock,market,set(),pilot=True)==(set(),{z})
+    assert compute.column_admission(stock,market,set(),pilot=False)==({z},set())
+    assert compute.column_admission(stock,market,{z},pilot=True)==({z},set())
+    market.loc[1,z]=.2
+    assert compute.column_admission(stock,market,set(),pilot=False)==(set(),set())
+
+
 def test_model_release_notice_must_follow_the_hold_and_precede_execution():
     from datetime import datetime
     now=datetime.fromisoformat('2026-11-04T20:00:00+08:00')

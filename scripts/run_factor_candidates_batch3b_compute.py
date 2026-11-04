@@ -258,6 +258,16 @@ def missing(stock,market):
     return result
 
 
+def column_admission(stock,market,validation_failed,*,pilot):
+    empty={c for table in (stock,market) for c in table
+           if c.startswith('VAR-') and not table[c].notna().any()}
+    failed=set(validation_failed)
+    if not pilot:
+        failed.update(empty)
+    pending=empty-failed if pilot else set()
+    return failed,pending
+
+
 def admission(args):
     from datetime import datetime
     notice=release_notice(args.model_release_notice_at)
@@ -381,13 +391,11 @@ def execute(args):
     failed=set(checks['failed'])|set(future['failed'])
     if not is_pilot:
         failed.update(gate.get('excluded_columns',[]))
-    for column in [c for c in stock if c.startswith('VAR-')]:
-        if not stock[column].notna().any():failed.add(column)
-    for column in [c for c in market if c.startswith('VAR-')]:
-        if not market[column].notna().any():failed.add(column)
+    failed,pending=column_admission(stock,market,failed,pilot=is_pilot)
     missing_report=missing(stock,market)
-    accepted_stock=stock.drop(columns=[c for c in failed if c in stock])
-    accepted_market=market.drop(columns=[c for c in failed if c in market])
+    unpublished=failed|pending
+    accepted_stock=stock.drop(columns=[c for c in unpublished if c in stock])
+    accepted_market=market.drop(columns=[c for c in unpublished if c in market])
     for table in (accepted_stock,accepted_market):
         for c in [c for c in table if c.startswith('VAR-')]:table[c]=table[c].astype('float64')
     with phase(times,'publication_readback'):
@@ -396,7 +404,8 @@ def execute(args):
         started_at=started,completed_at=source.common.moment().isoformat(),wall_seconds=time.perf_counter()-wall,
         phases=times,preflight=preflight,source_manifest_sha256=publication['manifest_sha256'],
         records=manifest['records'],accepted=[r['variant_id'] for r in manifest['records'] if r['variant_id'] not in failed],
-        failed=sorted(failed),blocked=[c for c in manifest['blocked'] if c not in failed],prefixes=checks,raw_checks=raw_proof,future=future,
+        failed=sorted(failed),pending_finite_full_period=sorted(pending),
+        blocked=[c for c in manifest['blocked'] if c not in failed],prefixes=checks,raw_checks=raw_proof,future=future,
         missing=missing_report,correlations=corr['pairs'],high_correlation=corr['high'],market_shared=corr['market_shared'],
         measured_max_abs_corr=corr['max_abs_by_new_column'],correlation_sources=corr['sources'],
         event_audit=audit,event_reasons=extra.get('event_reasons'),suspension_proof=suspension,
@@ -427,6 +436,7 @@ def execute(args):
                 jobs=len(future_trials[c]['jobs'])) for c in (4,8,16)},
             correlation_cores=correlation_cores,worker_trials={str(c):times['correlations_'+str(c)] for c in (4,8,16)},
             limit_seconds=21600,full_run_admitted=admitted,excluded_columns=sorted(failed),
+            pending_finite_full_period=sorted(pending),
             status=('passed_with_column_failures' if failed else 'passed') if admitted else 'stopped_before_full_run',
             basis='complete warmup plus Q1 pilot; cold-source long-tail floors retained; validation scales by formal rows')
         durable_json(args.root/('duration-'+args.attempt+'.json'),duration)
