@@ -1,14 +1,14 @@
 # 第3b批：计算准入与验收状态
 
-F1、F2下载和F3指定边界核对已完成，四族九列已登记、预注册。当前只完成五日源原语试读；九列端到端速度门、全期计算和逐列验收均未执行，新增签收因子值0列。用户2026-11-04 16:59:44.807通知V4占15核后，本批没有新启动wangly计算guard；尚未收到释放通知。预计5–7小时不作为释放凭证。四族保持reviewed，不进入模型。
+F1、F2下载和F3指定边界核对已完成，四族九列已登记、预注册。五日源原语试读完成后，九列端到端速度门r02正在运行；全期计算与逐列验收尚未执行，新增全期签收因子值0列。用户2026-11-04 16:59:44.807通知V4占15核后，本批保持等待；收到模型线明确释放通知并独立复核空scope、重新准入后继续。四族保持reviewed，不进入模型。
 
 ## 输入与运行身份
 
-全部本轮米筐调用实际在wangly、dataserver-2，用户15:36:15.317授权该账户直接使用米筐；wenjie米筐调用0次，其沪市scope未修改、停止或接管。1712次业务调用完成390份权重、35份ETF分钟线、1281份公告分片。公告全期3728521行、153943911字节；完整下载源尚未发布封存清单或写签收标记，完整内容SHA为null。F3独立样本已签收，15/15指定边界通过，详见[checks](2026-11-04-round14-batch3b-checks.md)。
+全部本轮米筐调用实际在wangly、dataserver-2，用户15:36:15.317授权该账户直接使用米筐；wenjie米筐调用0次，其沪市scope未修改、停止或接管。1712次业务调用完成390份权重、35份ETF分钟线、1281份公告分片。公告全期3728521行、153943911字节；完整下载源已发布回读签收，1715个载荷文件、209565345字节，清单SHA `56f819a216843acda8f70cce3be8e84e0376fef4fc08211765b1418178f137cf`。F3独立样本已签收，15/15指定边界通过，详见[checks](2026-11-04-round14-batch3b-checks.md)。
 
-正式输出根为`/home/wangly/hdd-store/outputs/sirui/factor-candidates/batch3b/fc-batch3b-20261104-r01/`。目前其中只有`runs/etf-source-r01`和`runs/lead-source-r01`的源原语及证据，不是最终因子面板。最终列目录、COMPLETE和签收列均未生成。
+正式输出根为`/home/wangly/hdd-store/outputs/sirui/factor-candidates/batch3b/fc-batch3b-20261104-r01/`。其中保留`runs/etf-source-r01`和`runs/lead-source-r01`的已签收源原语、`work`中的测速原语及输入签收凭证；这些属于计算输入和恢复材料。最终列目录、COMPLETE和签收列均未生成。
 
-登记冻结提交`2a1c79861b0450d50f78ef4b738a5b01f96e62f4`；预注册和计算PLAN首版`8d5cb70c1cc6fccba533e50d40cbee2ab744b20d`。9条definition与登记Git blob逐字相同。执行及核验代码已推送`d316b86d8aea6cfc9366d24972395810866c4a43`，远端main包含该提交；服务器仍保留实际下载版本`f0584ba15966de2d8148435002221cd3ee61b9d4`，未同步或运行新计算入口。
+登记冻结提交`2a1c79861b0450d50f78ef4b738a5b01f96e62f4`；预注册和计算PLAN首版`8d5cb70c1cc6fccba533e50d40cbee2ab744b20d`。9条definition与登记Git blob逐字相同。执行及核验代码已推送`d316b86d8aea6cfc9366d24972395810866c4a43`，远端main包含该提交；服务器本批detached检出已同步到`eac2c7a30577ffffab3b089665fd53f2de9f7e9d`，r02速度门按该SHA运行；常规main保持`02a223e70b7e84dfc290e89964720446b3056a33`，未被本会话切换。
 
 ## 容量准入
 
@@ -22,7 +22,7 @@ F1、F2下载和F3指定边界核对已完成，四族九列已登记、预注�
 
 r03完整验证516个退役对象仍不存在，保留固定接收基数433484498760字节、已有材料与完整模型包络、其他在途7516192768字节、失败余量20000000000字节。公共外推489081720087字节，加本批4GiB为493376687383字节，小于账户500000000000字节。函数墙钟34.835866秒、CPU0.467461秒；guard墙钟36.049654秒、CPU1.546025秒、平均0.042886有效核、内存峰值189059072字节、swap0，退出0。
 
-容量结果`/home/wangly/.local/state/sirui/fc-round14-batch3b-20261104-01a1a09c/capacity-result-r03.json`，SHA `208e1799d0cd162dd5bd1e8da377109200c7168658de4d51b5a744590440f7de`；完整guard SHA `418c324f74cff248d2070fcd4bb937d7a081836c3d18c9496b167dacc660cbc7`。前两轮真实失败凭证继续保留，同名JSON列出三个结果的身份。r03只证明当时容量单项通过，不能替代科学输入和速度门；V4释放后须重新核资源及新鲜容量凭证。
+容量结果`/home/wangly/.local/state/sirui/fc-round14-batch3b-20261104-01a1a09c/capacity-result-r03.json`，SHA `208e1799d0cd162dd5bd1e8da377109200c7168658de4d51b5a744590440f7de`；完整guard SHA `418c324f74cff248d2070fcd4bb937d7a081836c3d18c9496b167dacc660cbc7`。前两轮真实失败凭证继续保留，同名JSON列出三个结果的身份。r03只证明当时容量单项通过，不能替代科学输入和速度门；V4释放后已重新核资源并取得r04容量凭证，见释放后执行记录。
 
 ## 五日源原语试读
 
@@ -59,9 +59,9 @@ ETF源guard墙钟46.571893秒、CPU22.922799秒、0.492202有效核、内存峰�
 
 已签收池元信息367823字节、SHA `0626201218ede8af676cf008d92cbef27d42222a17ff3eb62e9c198d91e3f0ae`；研究764日、热身81日、正式683日3517578股票日、公告代码并集5328。公共日历8753日与严格滞后行业身份沿用原签收源，未新增日线或股票分钟线下载。
 
-本会话早期wangly临时检出两份已在无引用、无独有成果后移除，共3868文件、87188733逻辑字节；wenjie临时检出已移除，1550文件、20456744逻辑字节。当前唯一临时检出`/tmp/wangly-fc-round14-f-01a1a09c`留作后续运行。必要下载源、原语和审计证据保留至本轮审核，2026-11-11复查，不自动删除。本机已验证清理390文件、4974685逻辑字节，全部pytest样本目录已删除，保留日志与控制证据约0.9MB；没有测量分配块变化，不将逻辑字节称为实际释放空间。
+本会话早期wangly临时检出两份已在无引用、无独有成果后移除，共3868文件、87188733逻辑字节；wenjie临时检出已移除，1550文件、20456744逻辑字节。当前唯一临时检出`/tmp/wangly-fc-round14-f-01a1a09c`留作后续运行。必要下载源、原语和审计证据保留至本轮审核，2026-11-11复查，不自动删除。本机已验证清理396文件、4981624逻辑字节，新增测试样本待收尾，日志和控制证据保留；没有测量分配块变化，不将逻辑字节称为实际释放空间。
 
-下一步只在收到模型释放通知后进行：重新预检；封存并原生回读全源；完整热身加第一季度速度门，计入全部核验与发布收尾；外推≤6小时则直接全期并逐列验收，否则按PLAN停在速度门。单项受阻仍完成其余具备条件的列。最终更新四族状态、重新生成OVERVIEW、完成自有暂存清理及报告推送。
+模型线释放、重新预检和完整源封存签收已完成。当前执行完整热身加第一季度速度门，计入全部核验与发布收尾；外推≤6小时则直接全期并逐列验收，否则按PLAN停在速度门。单项受阻仍完成其余具备条件的列。最终更新四族状态、重新生成OVERVIEW、完成自有暂存清理及报告推送。
 
 当前目录校验通过：72维度、64族；computed 22、in_model 8、reviewed 30、idea 2、parked 1、rejected 1。本会话未将未验收族提升为computed。
 
@@ -105,3 +105,14 @@ ETF源guard墙钟46.571893秒、CPU22.922799秒、0.492202有效核、内存峰�
 |`4b4bb2b7a2d13ca39828b02eae866139377a37f3`|fix: preserve financial main-report versions and explicit ingestion time units|
 |`ad141801325759bb716257aa4bec28a09f7844c3`|fix: retain batch3b ETF query attempts across source failures|
 |`d316b86d8aea6cfc9366d24972395810866c4a43`|feat: execute and verify the nine frozen batch3b factors|
+|`cdcf67960ed9870175201be2c659dcd9da37a0e6`|docs: record completed batch3b downloads and the model resource hold|
+|`575b48408eb482b91e45787f173e5eca47a1d568`|fix: retain batch3b query attempts during independent checks|
+|`c9e34dd0c0e1b8ab1158e60ae67e1b1bf7729ace`|fix: include batch3b source publication in the full runtime gate|
+|`25d1e6a0a9f2dbbb0b4d831ff45e472188b30804`|fix: initialize batch3b query journals before cache release|
+|`eac2c7a30577ffffab3b089665fd53f2de9f7e9d`|test: make batch3b future perturbations change event and basket inputs|
+
+## 释放后执行记录
+
+模型线直接通知15核已释放，原始释放收据为`reports/2026-11/2026-11-04-model-szse344-learning-rates-v4-evidence/final-release-state.json`；本会话另存消息来源和空scope复核。账户容量r04于服务器19:20:38.571–19:20:52.630通过，峰值外推仍为493376687383字节/500000000000字节；完整源发布与回读71.052787秒计入后续6小时门。
+
+首轮c9e34dd0速度门在首次查询账创建前发生FileNotFoundError，SQL提交0；guard墙钟95.147238秒、CPU71.935102秒、内存峰值5425160192字节、swap0、退出1。没有产生新日原语或最终值。完整失败guard SHA为`1e8af68acdfccda717b39bf6e9cb24bd7765e983d38f1d221e43da81b21460c1`。修正版本已通过本机回归并发布；r02运行中，失败时间计入本轮累计成本，不能把它当已通过的端到端测量。

@@ -1,11 +1,11 @@
 {
   "schema": "round14-batch3b-checks-v1",
-  "status": "F1_F2_downloads_F3_complete_publication_and_computation_wait_model_release",
-  "as_of_local": "2026-11-04T18:45:19.928607+08:00",
+  "status": "F1_F2_F3_complete_F6_end_to_end_gate_running",
+  "as_of_local": "2026-11-04T19:44:34.178568+08:00",
   "plan": "PLAN/2026-11-04-factor-candidates-round14.md",
   "a_commit": "37e54d9a50d047254a5de7214e6a3c62fff2db2d",
   "controller_confirmation": "2026-11-04T11:31:00+08:00",
-  "user_resource_instruction": "V4 occupies 15 cores; no new wangly computation guard until user-transmitted release notice",
+  "user_resource_instruction": "V4 explicitly released 15 cores; fresh own admission passed; F6 gate r02 running",
   "F1": {
     "identity": {
       "account": "wangly",
@@ -386,7 +386,7 @@
     "account": "wangly",
     "host": "dataserver-2",
     "wenjie_business_calls": 0,
-    "status": "download_stages_complete_full_source_not_yet_published",
+    "status": "download_stages_and_full_source_readback_complete",
     "SDK_version": "3.5.3.1",
     "root": "/home/wangly/hdd-store/scratch/sirui/factor-candidates/round14-batch3b/fc-batch3b-inputs-20261104-r01",
     "stage_status": {
@@ -1601,10 +1601,55 @@
     "sum_observed_per_call_quota_deltas": 495883833,
     "quota_accounting_note": "Business API counts exclude quota and SDK-internal requests; asynchronous quota endpoint differences and per-call differences are preserved separately without asserting exclusive attribution",
     "full_publication": {
-      "status": "pending_model_release",
-      "manifest_sha256": null,
-      "readback_verified": false,
+      "status": "verified",
+      "manifest_sha256": "56f819a216843acda8f70cce3be8e84e0376fef4fc08211765b1418178f137cf",
+      "readback_verified": true,
       "source_producer": "wangly",
+      "producer_host": "dataserver-2",
+      "publication": {
+        "status": "published",
+        "run_root": "/home/wangly/hdd-store/scratch/sirui/factor-candidates/round14-batch3b/fc-batch3b-inputs-20261104-r01",
+        "file_count": 1715,
+        "directory_count": 5,
+        "total_bytes": 209565345,
+        "manifest_sha256": "56f819a216843acda8f70cce3be8e84e0376fef4fc08211765b1418178f137cf",
+        "readback": {
+          "status": "verified",
+          "run_root": "/home/wangly/hdd-store/scratch/sirui/factor-candidates/round14-batch3b/fc-batch3b-inputs-20261104-r01",
+          "run_id": "fc-batch3b-inputs-20261104-r01",
+          "producer": "wangly",
+          "producer_host": "dataserver-2",
+          "git_revision": "c9e34dd0c0e1b8ab1158e60ae67e1b1bf7729ace",
+          "file_count": 1715,
+          "directory_count": 5,
+          "total_bytes": 209565345,
+          "manifest_sha256": "56f819a216843acda8f70cce3be8e84e0376fef4fc08211765b1418178f137cf",
+          "target_marker": "/home/wangly/hdd-store/scratch/sirui/factor-candidates/round14-batch3b/fc-batch3b-inputs-20261104-r01/_IMPORT_VERIFIED"
+        },
+        "download_revision": "f0584ba15966de2d8148435002221cd3ee61b9d4",
+        "transport": "produced and accepted on wangly; no cross-account transfer",
+        "publication_wall_seconds": 71.05278721824288
+      },
+      "publication_receipt_sha256": "a20daa8f73e8144f1a447ba69a7a861fc7c2554241b415283160f9e6a6fec878",
+      "guard": {
+        "path": "/home/wangly/.local/state/sirui/fc-round14-batch3b-20261104-01a1a09c/algobench/reports/guard/fc-round14-batch3b-input-seal_20261104T112235Z_5212ad4357cb48d19c5514a21b2ac50c.json",
+        "sha256": "bb5d6582f23960efbb1c4a5a3c99b70b352fcc6066941e76369f3861bd1bab3f",
+        "resource_usage": {
+          "average_effective_cores": 0.029555631305341896,
+          "cpu_system_seconds": 0.579159,
+          "cpu_throttled_seconds": 0.0,
+          "cpu_usage_seconds": 2.146319,
+          "cpu_user_seconds": 1.56716,
+          "io_read_bytes": 466944,
+          "io_read_operations": 27660,
+          "io_write_bytes": 651888,
+          "io_write_operations": 38,
+          "memory_current_end_bytes": 15749120,
+          "memory_peak_bytes": 256421888,
+          "swap_peak_bytes": 0,
+          "wall_seconds": 72.61962966807187
+        }
+      },
       "cross_account_data_transfer": false,
       "cross_account_import_sha256": null
     },
@@ -2145,15 +2190,125 @@
         "exit_code": 0,
         "wall_seconds": 22.28735319999396
       }
+    },
+    "query_journal": {
+      "passed": 5,
+      "log": "D:\\MG\\_TaskRuntime\\sirui\\factor-candidates-round14-batch3b-20261104-01a1a09c\\pytest-query-oracle-r1-batch3b.log",
+      "log_sha256": "de8563ea3ce7f3e74c79096aac5af5be261cd549179f35690a096786f0b64db0",
+      "receipt": {
+        "started_at": "2026-11-04T10:54:30.830506+00:00",
+        "command": [
+          "C:\\Python313\\python.exe",
+          "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\scripts\\run_windows_pytest.py",
+          "--worker",
+          "scripts/tests/test_run_factor_candidates_batch3b.py",
+          "scripts/tests/test_factor_candidates_batch3b_checks.py",
+          "--basetemp=D:/MG/_TaskRuntime/sirui/factor-candidates-round14-batch3b-20261104-01a1a09c/pytest-query-oracle-r1-batch3b",
+          "-q",
+          "--tb=short"
+        ],
+        "cwd": "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research",
+        "timeout_seconds": 300.0,
+        "timed_out": false,
+        "creation_flags": [
+          "CREATE_NO_WINDOW",
+          "CREATE_NEW_PROCESS_GROUP"
+        ],
+        "pid": 65200,
+        "exit_code": 0,
+        "wall_seconds": 7.641926899988903
+      }
+    },
+    "source_publication_timing": {
+      "passed": 4,
+      "log": "D:\\MG\\_TaskRuntime\\sirui\\factor-candidates-round14-batch3b-20261104-01a1a09c\\pytest-publication-cost-r1-batch3b.log",
+      "log_sha256": "7eeddc93dc36a4614300bfe8952adbe852b60b2207887bf6931c41b12d180ad0",
+      "receipt": {
+        "started_at": "2026-11-04T11:10:18.725832+00:00",
+        "command": [
+          "C:\\Python313\\python.exe",
+          "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\scripts\\run_windows_pytest.py",
+          "--worker",
+          "scripts/tests/test_factor_candidates_batch3b_compute.py",
+          "--basetemp=D:/MG/_TaskRuntime/sirui/factor-candidates-round14-batch3b-20261104-01a1a09c/pytest-publication-cost-r1-batch3b",
+          "-q",
+          "--tb=short"
+        ],
+        "cwd": "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research",
+        "timeout_seconds": 300.0,
+        "timed_out": false,
+        "creation_flags": [
+          "CREATE_NO_WINDOW",
+          "CREATE_NEW_PROCESS_GROUP"
+        ],
+        "pid": 55036,
+        "exit_code": 0,
+        "wall_seconds": 23.64816549999523
+      }
+    },
+    "cache_bootstrap": {
+      "passed": 2,
+      "log": "D:\\MG\\_TaskRuntime\\sirui\\factor-candidates-round14-batch3b-20261104-01a1a09c\\pytest-cache-bootstrap-r1-batch3b.log",
+      "log_sha256": "7c5b6620fa9de01d510441bd6759178c9c3f708ab4fccc80a1ec376d7967049f",
+      "receipt": {
+        "started_at": "2026-11-04T11:29:01.501632+00:00",
+        "command": [
+          "C:\\Python313\\python.exe",
+          "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\scripts\\run_windows_pytest.py",
+          "--worker",
+          "scripts/tests/test_run_factor_candidates_batch3b.py",
+          "--basetemp=D:/MG/_TaskRuntime/sirui/factor-candidates-round14-batch3b-20261104-01a1a09c/pytest-cache-bootstrap-r1-batch3b",
+          "-q",
+          "--tb=short"
+        ],
+        "cwd": "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research",
+        "timeout_seconds": 300.0,
+        "timed_out": false,
+        "creation_flags": [
+          "CREATE_NO_WINDOW",
+          "CREATE_NEW_PROCESS_GROUP"
+        ],
+        "pid": 11096,
+        "exit_code": 0,
+        "wall_seconds": 7.4286385999876074
+      }
+    },
+    "causal_perturbations": {
+      "passed": 8,
+      "log": "D:\\MG\\_TaskRuntime\\sirui\\factor-candidates-round14-batch3b-20261104-01a1a09c\\pytest-causal-perturbations-r1-batch3b.log",
+      "log_sha256": "00d87b633da4b5795048e35144b453da0a34ccf1a229223f5c50a8a30aebb2d6",
+      "receipt": {
+        "started_at": "2026-11-04T11:31:05.619535+00:00",
+        "command": [
+          "C:\\Python313\\python.exe",
+          "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\scripts\\run_windows_pytest.py",
+          "--worker",
+          "scripts/tests/test_factor_candidates_batch3b_checks.py",
+          "scripts/tests/test_factor_candidates_batch3b_compute.py",
+          "--basetemp=D:/MG/_TaskRuntime/sirui/factor-candidates-round14-batch3b-20261104-01a1a09c/pytest-causal-perturbations-r1-batch3b",
+          "-q",
+          "--tb=short"
+        ],
+        "cwd": "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research",
+        "timeout_seconds": 300.0,
+        "timed_out": false,
+        "creation_flags": [
+          "CREATE_NO_WINDOW",
+          "CREATE_NEW_PROCESS_GROUP"
+        ],
+        "pid": 20332,
+        "exit_code": 0,
+        "wall_seconds": 22.804754799988586
+      }
     }
   },
   "compute": {
-    "status": "waiting_model_release_notice",
-    "end_to_end_gate_started": false,
+    "status": "end_to_end_gate_r02_running",
+    "end_to_end_gate_started": true,
     "full_run_started": false,
     "accepted_columns": 0,
     "projection_seconds": null,
-    "code_sha": "d316b86d8aea6cfc9366d24972395810866c4a43"
+    "code_sha": "eac2c7a30577ffffab3b089665fd53f2de9f7e9d"
   },
   "evidence": [
     {
@@ -2178,7 +2333,63 @@
   ],
   "wangly_rqdata_authorization_at": "2026-11-04T15:36:15.317+08:00",
   "model_resource_hold_at": "2026-11-04T16:59:44.807+08:00",
-  "model_resource_release_notice": null,
+  "model_resource_release_notice": {
+    "path": "D:\\MG\\_TaskRuntime\\sirui\\factor-candidates-round14-batch3b-20261104-01a1a09c\\model-release-notice-batch3b.json",
+    "sha256": "8321e49ffb354a79d620a86623d1f53dfe4b5af08618930deaba0f88214ec15e",
+    "body": {
+      "schema": "batch3b-model-resource-release-v1",
+      "source_thread_id": "01a1a0ce-03a2-7902-bb80-72644e6d139f",
+      "source_host": "local",
+      "source_turn_id": "01a1a5c7-e53f-7610-a1fb-ee5f3237dc79",
+      "source_message_id": "msg_0e668587cca2a401016aeb1271687c81918875ce6f3727b137",
+      "notice_text": "本轮已按超限停止。停止时外推下界为 10 小时 7 分 14 秒，已签收 4/54 个单元；首六单元没有全部完成，因此不会给出完整学习率判定。V4 进程、scope 和交易定时器已核对退出。正在核验保留结果并清理自有热缓存，旧密钥保持不动。",
+      "verification": "Model line explicitly reports V4 processes, scope and trading timers exited; independent wangly scope snapshot is empty. Notice observation time is recorded separately from the unknown exact exit time.",
+      "observed_at": "2026-11-04T19:15:50.8625745+08:00",
+      "published_release_receipt": {
+        "path": "reports/2026-11/2026-11-04-model-szse344-learning-rates-v4-evidence/final-release-state.json",
+        "sha256": "9f3f24418244db29e215b980131198ca2407b6b3dd79620cf7e595e6633d2f5c",
+        "body": {
+          "utc": "2026-11-04T19:14:24.018524+08:00",
+          "v4_processes": [],
+          "v4_units": [],
+          "cpu_slots_released": 15,
+          "hot_absent": true,
+          "hot_bytes_released": 4177673243,
+          "retained_objects_after_delete_verified": 10,
+          "retained_s3_bytes": 1043096,
+          "control_roots": [
+            {
+              "path": "/home/wangly/.local/state/sirui/szse344-lr-v4-20261104-01a1a0ce",
+              "files": 20,
+              "bytes": 1094784
+            },
+            {
+              "path": "/home/wangly/.local/state/sirui/szse344-lr-v4-20261104-01a1a0ce-launch-r01",
+              "files": 6,
+              "bytes": 61982
+            },
+            {
+              "path": "/home/wangly/.local/state/sirui/szse344-lr-v4-20261104-01a1a0ce-launch-r02",
+              "files": 3,
+              "bytes": 2812
+            },
+            {
+              "path": "/home/wangly/.local/state/sirui/szse344-lr-v4-20261104-01a1a0ce-launch-r03",
+              "files": 8,
+              "bytes": 22511
+            }
+          ],
+          "server_revision": "02a223e70b7e84dfc290e89964720446b3056a33",
+          "new_key_retained_for_git": true,
+          "old_key_preserved": true,
+          "F_interrupted": false
+        }
+      },
+      "direct_notice_received": true,
+      "direct_notice": "Model line directly notified this chat: V4 processes, scope and trading timers exited; 15 cores released at 2026-11-04 19:14:24 (source server clock); no later units dispatched; final-release-state.json retained.",
+      "app_waiter_closed": true
+    }
+  },
   "commits": [
     {
       "sha": "1f903e3599ab0edf02395933e916eb8b0285d520",
@@ -2348,6 +2559,31 @@
     {
       "sha": "d316b86d8aea6cfc9366d24972395810866c4a43",
       "subject": "feat: execute and verify the nine frozen batch3b factors",
+      "remote_main_contains": true
+    },
+    {
+      "sha": "cdcf67960ed9870175201be2c659dcd9da37a0e6",
+      "subject": "docs: record completed batch3b downloads and the model resource hold",
+      "remote_main_contains": true
+    },
+    {
+      "sha": "575b48408eb482b91e45787f173e5eca47a1d568",
+      "subject": "fix: retain batch3b query attempts during independent checks",
+      "remote_main_contains": true
+    },
+    {
+      "sha": "c9e34dd0c0e1b8ab1158e60ae67e1b1bf7729ace",
+      "subject": "fix: include batch3b source publication in the full runtime gate",
+      "remote_main_contains": true
+    },
+    {
+      "sha": "25d1e6a0a9f2dbbb0b4d831ff45e472188b30804",
+      "subject": "fix: initialize batch3b query journals before cache release",
+      "remote_main_contains": true
+    },
+    {
+      "sha": "eac2c7a30577ffffab3b089665fd53f2de9f7e9d",
+      "subject": "test: make batch3b future perturbations change event and basket inputs",
       "remote_main_contains": true
     }
   ],

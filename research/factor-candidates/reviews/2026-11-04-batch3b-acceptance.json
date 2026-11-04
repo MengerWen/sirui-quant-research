@@ -1,14 +1,70 @@
 {
   "schema": "round14-batch3b-acceptance-v1",
-  "status": "waiting_model_resource_release",
-  "as_of_local": "2026-11-04T18:45:19.928607+08:00",
+  "status": "end_to_end_gate_r02_running",
+  "as_of_local": "2026-11-04T19:44:34.178568+08:00",
   "plan": "PLAN/2026-11-04-factor-candidates-round14.md",
   "compute_plan": "PLAN/2026-11-04-factor-candidates-batch3b-compute.md",
   "preregister": "PLAN/factor_preregister_candidates_batch3b_v1.yaml",
   "registration_commit": "2a1c79861b0450d50f78ef4b738a5b01f96e62f4",
-  "compute_code_sha": "d316b86d8aea6cfc9366d24972395810866c4a43",
+  "compute_code_sha": "eac2c7a30577ffffab3b089665fd53f2de9f7e9d",
   "model_hold_at": "2026-11-04T16:59:44.807+08:00",
-  "model_release_notice": null,
+  "model_release_notice": {
+    "path": "D:\\MG\\_TaskRuntime\\sirui\\factor-candidates-round14-batch3b-20261104-01a1a09c\\model-release-notice-batch3b.json",
+    "sha256": "8321e49ffb354a79d620a86623d1f53dfe4b5af08618930deaba0f88214ec15e",
+    "body": {
+      "schema": "batch3b-model-resource-release-v1",
+      "source_thread_id": "01a1a0ce-03a2-7902-bb80-72644e6d139f",
+      "source_host": "local",
+      "source_turn_id": "01a1a5c7-e53f-7610-a1fb-ee5f3237dc79",
+      "source_message_id": "msg_0e668587cca2a401016aeb1271687c81918875ce6f3727b137",
+      "notice_text": "本轮已按超限停止。停止时外推下界为 10 小时 7 分 14 秒，已签收 4/54 个单元；首六单元没有全部完成，因此不会给出完整学习率判定。V4 进程、scope 和交易定时器已核对退出。正在核验保留结果并清理自有热缓存，旧密钥保持不动。",
+      "verification": "Model line explicitly reports V4 processes, scope and trading timers exited; independent wangly scope snapshot is empty. Notice observation time is recorded separately from the unknown exact exit time.",
+      "observed_at": "2026-11-04T19:15:50.8625745+08:00",
+      "published_release_receipt": {
+        "path": "reports/2026-11/2026-11-04-model-szse344-learning-rates-v4-evidence/final-release-state.json",
+        "sha256": "9f3f24418244db29e215b980131198ca2407b6b3dd79620cf7e595e6633d2f5c",
+        "body": {
+          "utc": "2026-11-04T19:14:24.018524+08:00",
+          "v4_processes": [],
+          "v4_units": [],
+          "cpu_slots_released": 15,
+          "hot_absent": true,
+          "hot_bytes_released": 4177673243,
+          "retained_objects_after_delete_verified": 10,
+          "retained_s3_bytes": 1043096,
+          "control_roots": [
+            {
+              "path": "/home/wangly/.local/state/sirui/szse344-lr-v4-20261104-01a1a0ce",
+              "files": 20,
+              "bytes": 1094784
+            },
+            {
+              "path": "/home/wangly/.local/state/sirui/szse344-lr-v4-20261104-01a1a0ce-launch-r01",
+              "files": 6,
+              "bytes": 61982
+            },
+            {
+              "path": "/home/wangly/.local/state/sirui/szse344-lr-v4-20261104-01a1a0ce-launch-r02",
+              "files": 3,
+              "bytes": 2812
+            },
+            {
+              "path": "/home/wangly/.local/state/sirui/szse344-lr-v4-20261104-01a1a0ce-launch-r03",
+              "files": 8,
+              "bytes": 22511
+            }
+          ],
+          "server_revision": "02a223e70b7e84dfc290e89964720446b3056a33",
+          "new_key_retained_for_git": true,
+          "old_key_preserved": true,
+          "F_interrupted": false
+        }
+      },
+      "direct_notice_received": true,
+      "direct_notice": "Model line directly notified this chat: V4 processes, scope and trading timers exited; 15 cores released at 2026-11-04 19:14:24 (source server clock); no later units dispatched; final-release-state.json retained.",
+      "app_waiter_closed": true
+    }
+  },
   "capacity_attempts": [
     {
       "path": "/home/wangly/.local/state/sirui/fc-round14-batch3b-20261104-01a1a09c/capacity-result-r01.json",
@@ -146,9 +202,110 @@
         "wall_seconds": 34.8358658272773,
         "cpu_seconds": 0.4674611070000001
       }
+    },
+    {
+      "path": "/home/wangly/.local/state/sirui/fc-round14-batch3b-20261104-01a1a09c/capacity-result-r04.json",
+      "sha256": "786fba20f3c3883a9b5097a79a5d3d43e2ee74daf092b9e781e4c86deda582b2",
+      "body": {
+        "account": "wangly",
+        "revision": "c9e34dd0c0e1b8ab1158e60ae67e1b1bf7729ace",
+        "started_at": "2026-11-04T19:20:38.570589+08:00",
+        "formal_run_admitted": false,
+        "purpose": "capacity facet only; scientific inputs and speed gate remain separate",
+        "additional_peak_bytes": 4294967296,
+        "native_listing_page_size": 16,
+        "status": "capacity_facet_passed",
+        "capacity": {
+          "account": {
+            "name": "wangly",
+            "size": 298444186335,
+            "objects": 400696,
+            "objectHistogram": {
+              "BETWEEN_1024B_AND_1_MB": 186729,
+              "BETWEEN_1024_B_AND_64_KB": 116510,
+              "BETWEEN_10_MB_AND_64_MB": 4728,
+              "BETWEEN_128_MB_AND_512_MB": 109,
+              "BETWEEN_1_MB_AND_10_MB": 34661,
+              "BETWEEN_256_KB_AND_512_KB": 6335,
+              "BETWEEN_512_KB_AND_1_MB": 34088,
+              "BETWEEN_64_KB_AND_256_KB": 29796,
+              "BETWEEN_64_MB_AND_128_MB": 141,
+              "GREATER_THAN_512_MB": 4,
+              "LESS_THAN_1024_B": 174324
+            },
+            "objectsVersionsHistogram": {
+              "BETWEEN_1000_AND_10000": 0,
+              "BETWEEN_100_AND_1000": 0,
+              "BETWEEN_10_AND_100": 0,
+              "BETWEEN_2_AND_10": 0,
+              "GREATER_THAN_10000": 0,
+              "SINGLE_VERSION": 0,
+              "UNVERSIONED": 400696
+            },
+            "details": {
+              "versioning": false,
+              "versioningSuspended": false,
+              "locking": false,
+              "replication": false,
+              "tags": null,
+              "quota": {
+                "quota": 500000000000,
+                "size": 0,
+                "rate": 0,
+                "requests": 0,
+                "quotatype": "hard"
+              }
+            },
+            "prefixUsage": {
+              ".venvs": 5701454722,
+              ".venvs/": 0,
+              "_write_test": 0,
+              "build_snapshot_100ms.py": 16623,
+              "home": 0,
+              "home/": 0,
+              "outputs": 292724924577,
+              "outputs/": 0,
+              "read_day_parquet.py": 5896,
+              "scratch": 17784517,
+              "scratch/": 0
+            },
+            "created": "2026-07-13T10:39:32.326832512Z",
+            "access": {
+              "read": true,
+              "write": true
+            }
+          },
+          "quota": "Disk quotas for user wangly (uid 1007): \n     Filesystem  blocks   quota   limit   grace   files   quota   limit   grace\n      /dev/sdi2 7458156  10000000 10000000           96936       0       0        \n",
+          "fixed_production_baseline": 410773425621,
+          "release_credit": 22340040720,
+          "receiving_existing_floor": 433484498760,
+          "own_kept_bytes": 6877965253,
+          "imported_bytes": 10465645066,
+          "projected_bytes": 489081720087,
+          "own_envelope_bytes": 10737418240,
+          "covered_credit": 0,
+          "other_pending_bytes": 7516192768,
+          "failure_reserve_bytes": 20000000000,
+          "own_inventory_receipt": {
+            "path": "/home/wangly/.local/state/sirui/fc-round14-batch3b-20261104-01a1a09c/capacity-hot-r04/capacity/capacity-20261103T000527491019.json",
+            "sha256": "8d2f9d7c2f1ee1a1d36ddaf376d405b4e8c2e59211dbac5c2be4c1818d8ec409",
+            "basis": "complete_b4_inventory_no_parent_s3_writes_during_cost_trials"
+          },
+          "source_snapshot": {
+            "path": "/home/wangly/.local/state/sirui/szse344-b45-20261103-01a1901d/capacity-20261103T000527491019.json",
+            "sha256": "8d2f9d7c2f1ee1a1d36ddaf376d405b4e8c2e59211dbac5c2be4c1818d8ec409",
+            "basis": "published model capacity inventory; original 10 GiB model envelope retained in full"
+          }
+        },
+        "projected_peak_bytes": 493376687383,
+        "quota_bytes": 500000000000,
+        "completed_at": "2026-11-04T19:20:52.630323+08:00",
+        "wall_seconds": 14.059757491573691,
+        "cpu_seconds": 0.41021141400000005
+      }
     }
   ],
-  "capacity_freshness": "passed facet at 15:57 requires refresh after model release",
+  "capacity_freshness": "r04 refreshed after explicit model release; passed",
   "source_pilots": {
     "etf-source": {
       "path": "/home/wangly/hdd-store/outputs/sirui/factor-candidates/batch3b/fc-batch3b-20261104-r01/runs/etf-source-r01/source-gate.json",
@@ -1985,10 +2142,55 @@
     }
   },
   "full_input_publication": {
-    "status": "pending_model_release",
-    "manifest_sha256": null,
-    "readback_verified": false,
+    "status": "verified",
+    "manifest_sha256": "56f819a216843acda8f70cce3be8e84e0376fef4fc08211765b1418178f137cf",
+    "readback_verified": true,
     "source_producer": "wangly",
+    "producer_host": "dataserver-2",
+    "publication": {
+      "status": "published",
+      "run_root": "/home/wangly/hdd-store/scratch/sirui/factor-candidates/round14-batch3b/fc-batch3b-inputs-20261104-r01",
+      "file_count": 1715,
+      "directory_count": 5,
+      "total_bytes": 209565345,
+      "manifest_sha256": "56f819a216843acda8f70cce3be8e84e0376fef4fc08211765b1418178f137cf",
+      "readback": {
+        "status": "verified",
+        "run_root": "/home/wangly/hdd-store/scratch/sirui/factor-candidates/round14-batch3b/fc-batch3b-inputs-20261104-r01",
+        "run_id": "fc-batch3b-inputs-20261104-r01",
+        "producer": "wangly",
+        "producer_host": "dataserver-2",
+        "git_revision": "c9e34dd0c0e1b8ab1158e60ae67e1b1bf7729ace",
+        "file_count": 1715,
+        "directory_count": 5,
+        "total_bytes": 209565345,
+        "manifest_sha256": "56f819a216843acda8f70cce3be8e84e0376fef4fc08211765b1418178f137cf",
+        "target_marker": "/home/wangly/hdd-store/scratch/sirui/factor-candidates/round14-batch3b/fc-batch3b-inputs-20261104-r01/_IMPORT_VERIFIED"
+      },
+      "download_revision": "f0584ba15966de2d8148435002221cd3ee61b9d4",
+      "transport": "produced and accepted on wangly; no cross-account transfer",
+      "publication_wall_seconds": 71.05278721824288
+    },
+    "publication_receipt_sha256": "a20daa8f73e8144f1a447ba69a7a861fc7c2554241b415283160f9e6a6fec878",
+    "guard": {
+      "path": "/home/wangly/.local/state/sirui/fc-round14-batch3b-20261104-01a1a09c/algobench/reports/guard/fc-round14-batch3b-input-seal_20261104T112235Z_5212ad4357cb48d19c5514a21b2ac50c.json",
+      "sha256": "bb5d6582f23960efbb1c4a5a3c99b70b352fcc6066941e76369f3861bd1bab3f",
+      "resource_usage": {
+        "average_effective_cores": 0.029555631305341896,
+        "cpu_system_seconds": 0.579159,
+        "cpu_throttled_seconds": 0.0,
+        "cpu_usage_seconds": 2.146319,
+        "cpu_user_seconds": 1.56716,
+        "io_read_bytes": 466944,
+        "io_read_operations": 27660,
+        "io_write_bytes": 651888,
+        "io_write_operations": 38,
+        "memory_current_end_bytes": 15749120,
+        "memory_peak_bytes": 256421888,
+        "swap_peak_bytes": 0,
+        "wall_seconds": 72.61962966807187
+      }
+    },
     "cross_account_data_transfer": false,
     "cross_account_import_sha256": null
   },
@@ -2000,9 +2202,79 @@
     "all_day_total": 240
   },
   "end_to_end_gate": {
-    "started": false,
+    "started": true,
     "projection_seconds": null,
-    "full_run_admitted": false
+    "full_run_admitted": false,
+    "attempt": "r02",
+    "code_sha": "eac2c7a30577ffffab3b089665fd53f2de9f7e9d",
+    "launch": {
+      "stage": "complete_gate",
+      "started_at": "2026-11-04T11:35:19.001801+00:00",
+      "account": "wangly",
+      "revision": "eac2c7a30577ffffab3b089665fd53f2de9f7e9d",
+      "argv": [
+        "/tmp/wangly-sirui-server-environment/ca84a8498b019bf0/venv/bin/python",
+        "-B",
+        "scripts/run_factor_candidates_batch3b_guard.py",
+        "--server-clock-lead-seconds",
+        "90",
+        "--name",
+        "fc-round14-batch3b-complete-gate-r02",
+        "--cpu-quota",
+        "1600%",
+        "--memory-max",
+        "100G",
+        "--memory-high",
+        "96G",
+        "--memory-swap-max",
+        "0",
+        "--lock-name",
+        "fc-round14-batch3b-f",
+        "--manifest-out",
+        "/home/wangly/.local/state/sirui/fc-round14-batch3b-20261104-01a1a09c/complete-gate-guard-r02.json",
+        "--log",
+        "/home/wangly/.local/state/sirui/fc-round14-batch3b-20261104-01a1a09c/complete-gate-r02.log",
+        "--watchdog-path",
+        "/home/wangly/hdd-store/outputs/sirui/factor-candidates/batch3b/fc-batch3b-20261104-r01/work/primitives",
+        "--watchdog-path",
+        "/home/wangly/hdd-store/outputs/sirui/factor-candidates/batch3b/fc-batch3b-20261104-r01/work/progress",
+        "--watchdog-path",
+        "/home/wangly/hdd-store/outputs/sirui/factor-candidates/batch3b/fc-batch3b-20261104-r01/work/oracles",
+        "--watchdog-cpu-progress",
+        "--",
+        "/tmp/wangly-sirui-server-environment/ca84a8498b019bf0/venv/bin/python",
+        "-B",
+        "scripts/run_factor_candidates_batch3b_compute.py",
+        "gate",
+        "--revision",
+        "eac2c7a30577ffffab3b089665fd53f2de9f7e9d",
+        "--root",
+        "/home/wangly/hdd-store/outputs/sirui/factor-candidates/batch3b/fc-batch3b-20261104-r01",
+        "--input-root",
+        "/home/wangly/hdd-store/scratch/sirui/factor-candidates/round14-batch3b/fc-batch3b-inputs-20261104-r01",
+        "--capacity",
+        "/home/wangly/.local/state/sirui/fc-round14-batch3b-20261104-01a1a09c/capacity-result-r04.json",
+        "--prefix-result",
+        "/home/wangly/.local/state/sirui/fc-round14-batch3b-20261104-01a1a09c/f3-prefix-result.json",
+        "--hot",
+        "/tmp/wangly-fc-round14-f-hot-01a1a09c",
+        "--model-release-notice-at",
+        "2026-11-04T19:15:50.8625745+08:00",
+        "--attempt",
+        "r02"
+      ],
+      "environment": {
+        "SIRUI_REPO_ROOT": "/tmp/wangly-fc-round14-f-01a1a09c",
+        "SIRUI_OUTPUT_ROOT": "/home/wangly/.local/state/sirui/fc-round14-batch3b-20261104-01a1a09c",
+        "SIRUI_SCRATCH_ROOT": "/home/wangly/.local/state/sirui/fc-round14-batch3b-20261104-01a1a09c/scratch",
+        "SIRUI_GUARD_RUNTIME_ROOT": "/home/wangly/.local/state/sirui/fc-round14-batch3b-20261104-01a1a09c/guard-runtime",
+        "PYTHONDONTWRITEBYTECODE": "1",
+        "OPENBLAS_NUM_THREADS": "1",
+        "OMP_NUM_THREADS": "1",
+        "MKL_NUM_THREADS": "1",
+        "NUMEXPR_NUM_THREADS": "1"
+      }
+    }
   },
   "full_run": {
     "started": false,
@@ -2168,13 +2440,123 @@
         "exit_code": 0,
         "wall_seconds": 22.28735319999396
       }
+    },
+    "query_journal": {
+      "passed": 5,
+      "log": "D:\\MG\\_TaskRuntime\\sirui\\factor-candidates-round14-batch3b-20261104-01a1a09c\\pytest-query-oracle-r1-batch3b.log",
+      "log_sha256": "de8563ea3ce7f3e74c79096aac5af5be261cd549179f35690a096786f0b64db0",
+      "receipt": {
+        "started_at": "2026-11-04T10:54:30.830506+00:00",
+        "command": [
+          "C:\\Python313\\python.exe",
+          "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\scripts\\run_windows_pytest.py",
+          "--worker",
+          "scripts/tests/test_run_factor_candidates_batch3b.py",
+          "scripts/tests/test_factor_candidates_batch3b_checks.py",
+          "--basetemp=D:/MG/_TaskRuntime/sirui/factor-candidates-round14-batch3b-20261104-01a1a09c/pytest-query-oracle-r1-batch3b",
+          "-q",
+          "--tb=short"
+        ],
+        "cwd": "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research",
+        "timeout_seconds": 300.0,
+        "timed_out": false,
+        "creation_flags": [
+          "CREATE_NO_WINDOW",
+          "CREATE_NEW_PROCESS_GROUP"
+        ],
+        "pid": 65200,
+        "exit_code": 0,
+        "wall_seconds": 7.641926899988903
+      }
+    },
+    "source_publication_timing": {
+      "passed": 4,
+      "log": "D:\\MG\\_TaskRuntime\\sirui\\factor-candidates-round14-batch3b-20261104-01a1a09c\\pytest-publication-cost-r1-batch3b.log",
+      "log_sha256": "7eeddc93dc36a4614300bfe8952adbe852b60b2207887bf6931c41b12d180ad0",
+      "receipt": {
+        "started_at": "2026-11-04T11:10:18.725832+00:00",
+        "command": [
+          "C:\\Python313\\python.exe",
+          "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\scripts\\run_windows_pytest.py",
+          "--worker",
+          "scripts/tests/test_factor_candidates_batch3b_compute.py",
+          "--basetemp=D:/MG/_TaskRuntime/sirui/factor-candidates-round14-batch3b-20261104-01a1a09c/pytest-publication-cost-r1-batch3b",
+          "-q",
+          "--tb=short"
+        ],
+        "cwd": "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research",
+        "timeout_seconds": 300.0,
+        "timed_out": false,
+        "creation_flags": [
+          "CREATE_NO_WINDOW",
+          "CREATE_NEW_PROCESS_GROUP"
+        ],
+        "pid": 55036,
+        "exit_code": 0,
+        "wall_seconds": 23.64816549999523
+      }
+    },
+    "cache_bootstrap": {
+      "passed": 2,
+      "log": "D:\\MG\\_TaskRuntime\\sirui\\factor-candidates-round14-batch3b-20261104-01a1a09c\\pytest-cache-bootstrap-r1-batch3b.log",
+      "log_sha256": "7c5b6620fa9de01d510441bd6759178c9c3f708ab4fccc80a1ec376d7967049f",
+      "receipt": {
+        "started_at": "2026-11-04T11:29:01.501632+00:00",
+        "command": [
+          "C:\\Python313\\python.exe",
+          "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\scripts\\run_windows_pytest.py",
+          "--worker",
+          "scripts/tests/test_run_factor_candidates_batch3b.py",
+          "--basetemp=D:/MG/_TaskRuntime/sirui/factor-candidates-round14-batch3b-20261104-01a1a09c/pytest-cache-bootstrap-r1-batch3b",
+          "-q",
+          "--tb=short"
+        ],
+        "cwd": "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research",
+        "timeout_seconds": 300.0,
+        "timed_out": false,
+        "creation_flags": [
+          "CREATE_NO_WINDOW",
+          "CREATE_NEW_PROCESS_GROUP"
+        ],
+        "pid": 11096,
+        "exit_code": 0,
+        "wall_seconds": 7.4286385999876074
+      }
+    },
+    "causal_perturbations": {
+      "passed": 8,
+      "log": "D:\\MG\\_TaskRuntime\\sirui\\factor-candidates-round14-batch3b-20261104-01a1a09c\\pytest-causal-perturbations-r1-batch3b.log",
+      "log_sha256": "00d87b633da4b5795048e35144b453da0a34ccf1a229223f5c50a8a30aebb2d6",
+      "receipt": {
+        "started_at": "2026-11-04T11:31:05.619535+00:00",
+        "command": [
+          "C:\\Python313\\python.exe",
+          "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\scripts\\run_windows_pytest.py",
+          "--worker",
+          "scripts/tests/test_factor_candidates_batch3b_checks.py",
+          "scripts/tests/test_factor_candidates_batch3b_compute.py",
+          "--basetemp=D:/MG/_TaskRuntime/sirui/factor-candidates-round14-batch3b-20261104-01a1a09c/pytest-causal-perturbations-r1-batch3b",
+          "-q",
+          "--tb=short"
+        ],
+        "cwd": "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research",
+        "timeout_seconds": 300.0,
+        "timed_out": false,
+        "creation_flags": [
+          "CREATE_NO_WINDOW",
+          "CREATE_NEW_PROCESS_GROUP"
+        ],
+        "pid": 20332,
+        "exit_code": 0,
+        "wall_seconds": 22.804754799988586
+      }
     }
   },
   "local_lifecycle": {
-    "verified_deleted_files": 390,
-    "verified_deleted_logical_bytes": 4974685,
+    "verified_deleted_files": 396,
+    "verified_deleted_logical_bytes": 4981624,
     "allocated_bytes_released": null,
-    "fixture_cleanup_remaining": false,
+    "fixture_cleanup_remaining": true,
     "source_and_control_retention_review_date": "2026-11-11",
     "retained_task_root_bytes": 922008,
     "cleanup_receipt": "D:/MG/_TaskRuntime/sirui/factor-candidates-round14-batch3b-20261104-01a1a09c/local-cleanup-r6-complete-batch3b.json"
@@ -2186,13 +2568,11 @@
     "wenjie_checkout_deleted_logical_bytes": 20456744,
     "allocated_bytes_released": null,
     "active_checkout": "/tmp/wangly-fc-round14-f-01a1a09c",
-    "active_checkout_revision": "f0584ba15966de2d8148435002221cd3ee61b9d4",
-    "checkout_cleanup_pending": true
+    "active_checkout_revision": "eac2c7a30577ffffab3b089665fd53f2de9f7e9d",
+    "checkout_cleanup_pending": true,
+    "filesystem": "tmpfs; fresh mount verified; local quota and 128GiB account memory checked separately"
   },
   "remaining": [
-    "user-transmitted V4 resource-release notice",
-    "fresh runtime and capacity admission",
-    "complete source publication and native readback",
     "complete warmup-plus-Q1 end-to-end gate",
     "full run if projected at most six hours",
     "per-column acceptance and final lifecycle closeout"
@@ -2367,6 +2747,31 @@
       "sha": "d316b86d8aea6cfc9366d24972395810866c4a43",
       "subject": "feat: execute and verify the nine frozen batch3b factors",
       "remote_main_contains": true
+    },
+    {
+      "sha": "cdcf67960ed9870175201be2c659dcd9da37a0e6",
+      "subject": "docs: record completed batch3b downloads and the model resource hold",
+      "remote_main_contains": true
+    },
+    {
+      "sha": "575b48408eb482b91e45787f173e5eca47a1d568",
+      "subject": "fix: retain batch3b query attempts during independent checks",
+      "remote_main_contains": true
+    },
+    {
+      "sha": "c9e34dd0c0e1b8ab1158e60ae67e1b1bf7729ace",
+      "subject": "fix: include batch3b source publication in the full runtime gate",
+      "remote_main_contains": true
+    },
+    {
+      "sha": "25d1e6a0a9f2dbbb0b4d831ff45e472188b30804",
+      "subject": "fix: initialize batch3b query journals before cache release",
+      "remote_main_contains": true
+    },
+    {
+      "sha": "eac2c7a30577ffffab3b089665fd53f2de9f7e9d",
+      "subject": "test: make batch3b future perturbations change event and basket inputs",
+      "remote_main_contains": true
     }
   ],
   "catalog": {
@@ -2381,5 +2786,368 @@
       "in_model": 8
     },
     "observed_at": "2026-11-04T18:45:19.928607+08:00"
+  },
+  "model_resource_release_notice": {
+    "path": "D:\\MG\\_TaskRuntime\\sirui\\factor-candidates-round14-batch3b-20261104-01a1a09c\\model-release-notice-batch3b.json",
+    "sha256": "8321e49ffb354a79d620a86623d1f53dfe4b5af08618930deaba0f88214ec15e",
+    "body": {
+      "schema": "batch3b-model-resource-release-v1",
+      "source_thread_id": "01a1a0ce-03a2-7902-bb80-72644e6d139f",
+      "source_host": "local",
+      "source_turn_id": "01a1a5c7-e53f-7610-a1fb-ee5f3237dc79",
+      "source_message_id": "msg_0e668587cca2a401016aeb1271687c81918875ce6f3727b137",
+      "notice_text": "本轮已按超限停止。停止时外推下界为 10 小时 7 分 14 秒，已签收 4/54 个单元；首六单元没有全部完成，因此不会给出完整学习率判定。V4 进程、scope 和交易定时器已核对退出。正在核验保留结果并清理自有热缓存，旧密钥保持不动。",
+      "verification": "Model line explicitly reports V4 processes, scope and trading timers exited; independent wangly scope snapshot is empty. Notice observation time is recorded separately from the unknown exact exit time.",
+      "observed_at": "2026-11-04T19:15:50.8625745+08:00",
+      "published_release_receipt": {
+        "path": "reports/2026-11/2026-11-04-model-szse344-learning-rates-v4-evidence/final-release-state.json",
+        "sha256": "9f3f24418244db29e215b980131198ca2407b6b3dd79620cf7e595e6633d2f5c",
+        "body": {
+          "utc": "2026-11-04T19:14:24.018524+08:00",
+          "v4_processes": [],
+          "v4_units": [],
+          "cpu_slots_released": 15,
+          "hot_absent": true,
+          "hot_bytes_released": 4177673243,
+          "retained_objects_after_delete_verified": 10,
+          "retained_s3_bytes": 1043096,
+          "control_roots": [
+            {
+              "path": "/home/wangly/.local/state/sirui/szse344-lr-v4-20261104-01a1a0ce",
+              "files": 20,
+              "bytes": 1094784
+            },
+            {
+              "path": "/home/wangly/.local/state/sirui/szse344-lr-v4-20261104-01a1a0ce-launch-r01",
+              "files": 6,
+              "bytes": 61982
+            },
+            {
+              "path": "/home/wangly/.local/state/sirui/szse344-lr-v4-20261104-01a1a0ce-launch-r02",
+              "files": 3,
+              "bytes": 2812
+            },
+            {
+              "path": "/home/wangly/.local/state/sirui/szse344-lr-v4-20261104-01a1a0ce-launch-r03",
+              "files": 8,
+              "bytes": 22511
+            }
+          ],
+          "server_revision": "02a223e70b7e84dfc290e89964720446b3056a33",
+          "new_key_retained_for_git": true,
+          "old_key_preserved": true,
+          "F_interrupted": false
+        }
+      },
+      "direct_notice_received": true,
+      "direct_notice": "Model line directly notified this chat: V4 processes, scope and trading timers exited; 15 cores released at 2026-11-04 19:14:24 (source server clock); no later units dispatched; final-release-state.json retained.",
+      "app_waiter_closed": true
+    }
+  },
+  "gate_attempts": [
+    {
+      "attempt": "r01",
+      "status": "runtime_error_before_SQL",
+      "code_sha": "c9e34dd0c0e1b8ab1158e60ae67e1b1bf7729ace",
+      "execution": {
+        "stage": "complete_gate",
+        "started_at": "2026-11-04T11:25:32.406577+00:00",
+        "completed_at": "2026-11-04T11:27:08.565817+00:00",
+        "ssh_exit_code": 1,
+        "wall_seconds": 96.1587228999997,
+        "account": "wangly",
+        "revision": "c9e34dd0c0e1b8ab1158e60ae67e1b1bf7729ace",
+        "guard": "/home/wangly/.local/state/sirui/fc-round14-batch3b-20261104-01a1a09c/complete-gate-guard-r01.json"
+      },
+      "guard": {
+        "path": "/home/wangly/.local/state/sirui/fc-round14-batch3b-20261104-01a1a09c/algobench/reports/guard/fc-round14-batch3b-complete-gate-r01_20261104T112650Z_046c4ec11548499897e8c4f4b6334280.json",
+        "sha256": "1e8af68acdfccda717b39bf6e9cb24bd7765e983d38f1d221e43da81b21460c1",
+        "body": {
+          "argv": [
+            "/tmp/wangly-sirui-server-environment/ca84a8498b019bf0/venv/bin/python",
+            "-B",
+            "scripts/run_factor_candidates_batch3b_compute.py",
+            "gate",
+            "--revision",
+            "c9e34dd0c0e1b8ab1158e60ae67e1b1bf7729ace",
+            "--root",
+            "/home/wangly/hdd-store/outputs/sirui/factor-candidates/batch3b/fc-batch3b-20261104-r01",
+            "--input-root",
+            "/home/wangly/hdd-store/scratch/sirui/factor-candidates/round14-batch3b/fc-batch3b-inputs-20261104-r01",
+            "--capacity",
+            "/home/wangly/.local/state/sirui/fc-round14-batch3b-20261104-01a1a09c/capacity-result-r04.json",
+            "--prefix-result",
+            "/home/wangly/.local/state/sirui/fc-round14-batch3b-20261104-01a1a09c/f3-prefix-result.json",
+            "--hot",
+            "/tmp/wangly-fc-round14-f-hot-01a1a09c",
+            "--model-release-notice-at",
+            "2026-11-04T19:15:50.8625745+08:00",
+            "--attempt",
+            "r01"
+          ],
+          "business_command_timing": {
+            "active_wall_seconds": 94.9072390254587,
+            "boundary": "before child process creation through command exit; active clock excludes confirmed trading freezes",
+            "command": [
+              "/tmp/wangly-sirui-server-environment/ca84a8498b019bf0/venv/bin/python",
+              "-B",
+              "scripts/run_factor_candidates_batch3b_compute.py",
+              "gate",
+              "--revision",
+              "c9e34dd0c0e1b8ab1158e60ae67e1b1bf7729ace",
+              "--root",
+              "/home/wangly/hdd-store/outputs/sirui/factor-candidates/batch3b/fc-batch3b-20261104-r01",
+              "--input-root",
+              "/home/wangly/hdd-store/scratch/sirui/factor-candidates/round14-batch3b/fc-batch3b-inputs-20261104-r01",
+              "--capacity",
+              "/home/wangly/.local/state/sirui/fc-round14-batch3b-20261104-01a1a09c/capacity-result-r04.json",
+              "--prefix-result",
+              "/home/wangly/.local/state/sirui/fc-round14-batch3b-20261104-01a1a09c/f3-prefix-result.json",
+              "--hot",
+              "/tmp/wangly-fc-round14-f-hot-01a1a09c",
+              "--model-release-notice-at",
+              "2026-11-04T19:15:50.8625745+08:00",
+              "--attempt",
+              "r01"
+            ],
+            "end_epoch": 1793791705.6804533,
+            "exit_code": 1,
+            "raw_wall_seconds": 94.90722781606019,
+            "schema_version": "guard-business-command-timing-v1",
+            "start_epoch": 1793791610.7732236
+          },
+          "cleanup_elapsed_seconds": 0.0,
+          "cpu_quota": "1600%",
+          "end_ts": "2026-11-04T11:28:26.025945Z",
+          "exit_code": 1,
+          "git_revision": "c9e34dd0c0e1b8ab1158e60ae67e1b1bf7729ace",
+          "guard_error": null,
+          "hostname": "dataserver-2",
+          "killed_by_guard": false,
+          "lock_name": "fc-round14-batch3b-f",
+          "memory_high": "96G",
+          "memory_max": "100G",
+          "memory_swap_max": "0",
+          "mode": "systemd",
+          "name": "fc-round14-batch3b-complete-gate-r01",
+          "parent_slice": {
+            "events_delta": {
+              "high": 0,
+              "low": 0,
+              "max": 0,
+              "oom": 0,
+              "oom_group_kill": 0,
+              "oom_kill": 0,
+              "sock_throttled": 0
+            },
+            "events_end": {
+              "high": 0,
+              "low": 0,
+              "max": 0,
+              "oom": 0,
+              "oom_group_kill": 0,
+              "oom_kill": 0,
+              "sock_throttled": 0
+            },
+            "events_source": "memory.events.local",
+            "events_start": {
+              "high": 0,
+              "low": 0,
+              "max": 0,
+              "oom": 0,
+              "oom_group_kill": 0,
+              "oom_kill": 0,
+              "sock_throttled": 0
+            },
+            "high": 128849018880,
+            "max": 137438953472,
+            "path": "/sys/fs/cgroup/user.slice/user-1007.slice",
+            "peak_bytes": 19312877568
+          },
+          "peak_source": "memory.peak",
+          "psi_memory": {
+            "end": "some avg10=0.97 avg60=2.63 avg300=1.09 total=56590429850\nfull avg10=0.97 avg60=2.63 avg300=1.09 total=56240276671",
+            "start": "some avg10=0.71 avg60=0.50 avg300=0.28 total=56589040934\nfull avg10=0.71 avg60=0.50 avg300=0.28 total=56238887868"
+          },
+          "resource_evidence": {
+            "average_effective_cores": {
+              "source": "cgroup_v2",
+              "status": "observed"
+            },
+            "cpu_system_seconds": {
+              "source": "cgroup_v2",
+              "status": "observed"
+            },
+            "cpu_throttled_seconds": {
+              "source": "cgroup_v2",
+              "status": "observed"
+            },
+            "cpu_usage_seconds": {
+              "source": "cgroup_v2",
+              "status": "observed"
+            },
+            "cpu_user_seconds": {
+              "source": "cgroup_v2",
+              "status": "observed"
+            },
+            "io_read_bytes": {
+              "source": "procfs_cgroup_processes",
+              "status": "observed"
+            },
+            "io_read_operations": {
+              "source": "procfs_cgroup_processes",
+              "status": "observed"
+            },
+            "io_write_bytes": {
+              "source": "procfs_cgroup_processes",
+              "status": "observed"
+            },
+            "io_write_operations": {
+              "source": "procfs_cgroup_processes",
+              "status": "observed"
+            },
+            "memory_current_end_bytes": {
+              "source": "cgroup_v2",
+              "status": "observed"
+            },
+            "memory_peak_bytes": {
+              "source": "cgroup_v2",
+              "status": "observed"
+            },
+            "swap_peak_bytes": {
+              "source": "cgroup_v2",
+              "status": "observed"
+            },
+            "wall_seconds": {
+              "source": "guard_monotonic_clock",
+              "status": "observed"
+            }
+          },
+          "resource_usage": {
+            "average_effective_cores": 0.7560398344433188,
+            "cpu_system_seconds": 36.818756,
+            "cpu_throttled_seconds": 0.0,
+            "cpu_usage_seconds": 71.935102,
+            "cpu_user_seconds": 35.116346,
+            "io_read_bytes": 983040,
+            "io_read_operations": 29314,
+            "io_write_bytes": 8192,
+            "io_write_operations": 470,
+            "memory_current_end_bytes": 24354816,
+            "memory_peak_bytes": 5425160192,
+            "swap_peak_bytes": 0,
+            "wall_seconds": 95.14723791368306
+          },
+          "scope": {
+            "events_delta": {
+              "high": 0,
+              "low": 0,
+              "max": 0,
+              "oom": 0,
+              "oom_group_kill": 0,
+              "oom_kill": 0,
+              "sock_throttled": 0
+            },
+            "events_end": {
+              "high": 0,
+              "low": 0,
+              "max": 0,
+              "oom": 0,
+              "oom_group_kill": 0,
+              "oom_kill": 0,
+              "sock_throttled": 0
+            },
+            "events_source": "memory.events",
+            "events_start": {
+              "high": 0,
+              "low": 0,
+              "max": 0,
+              "oom": 0,
+              "oom_group_kill": 0,
+              "oom_kill": 0,
+              "sock_throttled": 0
+            }
+          },
+          "scope_cleanup_by_guard": false,
+          "scope_empty_after_cleanup": null,
+          "scope_kill_escalated": false,
+          "scope_memory_peak_bytes": 5425160192,
+          "scope_unit": "guard-fc-round14-batch3b-complete-gate-r01-e5b1ae65.scope",
+          "sentinel_exit_code": 1,
+          "start_ts": "2026-11-04T11:26:50.666665Z",
+          "termination_reason": "command_nonzero_exit",
+          "trading_window": {
+            "active_wall_seconds": 95.14723791368306,
+            "backup": {
+              "attempts": [],
+              "check_failures": 0,
+              "checkpoints": {
+                "missing_requested": "2026-11-04T08:57:00+08:00",
+                "missing_started": "2026-11-04T08:52:00+08:00",
+                "thaw": "2026-11-04T09:37:30+08:00"
+              },
+              "errors": [],
+              "last_check_error": null,
+              "retry_seconds": 30
+            },
+            "freeze_intervals": [],
+            "frozen_seconds": 0,
+            "helper_event_log": "/home/wangly/.local/state/sirui/fc-round14-batch3b-20261104-01a1a09c/guard-runtime/trading-events/guard-fc-round14-batch3b-complete-gate-r01-e5b1ae65.scope.jsonl",
+            "helper_events": [],
+            "helper_python": "/usr/bin/python3.14",
+            "policy": "freeze",
+            "start_wait_seconds": 0.00014,
+            "test_override": null,
+            "test_pause_grace_seconds": null,
+            "test_skipped_timers": []
+          },
+          "watchdog": {
+            "check_interval_seconds": 60.0,
+            "cpu_progress": {
+              "enabled": true,
+              "last_observed_delta_usec": 52760707,
+              "marks": 1,
+              "min_delta_usec": 1000000,
+              "usage_baseline_usec": 52790303
+            },
+            "enabled": true,
+            "idle_seconds": 0.9543376695364714,
+            "last_progress_source": "guard_log",
+            "last_progress_ts": "2026-11-04T11:28:25.054662Z",
+            "paths": [
+              "/home/wangly/hdd-store/outputs/sirui/factor-candidates/batch3b/fc-batch3b-20261104-r01/work/primitives",
+              "/home/wangly/hdd-store/outputs/sirui/factor-candidates/batch3b/fc-batch3b-20261104-r01/work/progress",
+              "/home/wangly/hdd-store/outputs/sirui/factor-candidates/batch3b/fc-batch3b-20261104-r01/work/oracles"
+            ],
+            "termination_reason": null,
+            "timeout_seconds": 7200.0,
+            "trigger_ts": null,
+            "triggered": false
+          }
+        }
+      },
+      "SQL_submitted": 0,
+      "reason": "cache release attempted before first query-journal creation",
+      "fixed_by": "25d1e6a0a9f2dbbb0b4d831ff45e472188b30804"
+    }
+  ],
+  "capacity_r04_guard": {
+    "path": "/home/wangly/.local/state/sirui/fc-round14-batch3b-20261104-01a1a09c/algobench/reports/guard/fc-round14-batch3b-capacity-r04_20261104T112037Z_3999226ace804c05b36a815ecbb1729c.json",
+    "sha256": "9d32e3518b9db629a2c7c16d5e264019ad3b73d9b2ed553040ab6e6cd85e4ac4",
+    "resource_usage": {
+      "average_effective_cores": 0.0896731039230601,
+      "cpu_system_seconds": 0.169522,
+      "cpu_throttled_seconds": 0.607787,
+      "cpu_usage_seconds": 1.392338,
+      "cpu_user_seconds": 1.222817,
+      "io_read_bytes": 524288,
+      "io_read_operations": 6848,
+      "io_write_bytes": 32768,
+      "io_write_operations": 28,
+      "memory_current_end_bytes": 17809408,
+      "memory_peak_bytes": 184905728,
+      "swap_peak_bytes": 0,
+      "wall_seconds": 15.526818400248885
+    }
   }
 }
