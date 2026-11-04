@@ -100,3 +100,26 @@ ETF-PRESSURE的单日源窗若意外为空，保留请求尝试、已签收日�
 执行SHA为`3cb703d32aab9b38b6d862e3504b05091dbf8428`。九列门12931.314秒；压力源在2026-06-30/510050指定窗返回0行后停止，未重查。其余六列门7173.516秒，实际执行器2526.800秒，5列签收；公告拥挤度历史z全期未产生有效值而未签收。结果清单SHA为`7aaa754056cec3e8be800f54974e2db302ee905741aa404486ba3736f829ba71`，验收SHA为`67a6ae8e059823a8306ff7bd833040b720ee1cdf7abfb9fe8a182f89a7a04403`。逐列状态、缺失率、60个独立前缀及30项未来检查、相关性和资源实测见本轮验收报告。
 
 保留唯一下载源、五列结果、可恢复日原语及各轮必要审阅留样，原生S3占用两个主前缀310565998字节，另有6447字节早期guard审计；不另存重复归档。wenjie只留367823字节准备元信息供原传输核对审阅。自有guard、交易定时器与执行控制器均已退出，最后临时检出及空热目录已移除，保留源SHA复核一致。PC中转重复副本和独占测试载荷已清理，日志及控制凭证保留，2026-11-11复查，不自动删除。未进入模型，等待审核。
+
+## 第15轮：PRESSURE补齐与EVENT分类重算
+
+范围和停止条件执行`2026-11-05-factor-candidates-round15.md`的F、G部分。A部分发布SHA为`dff340ee880083627a26cd36de2bd7e29b1f282b`。不新下载米筐数据，不进入模型，不改第14轮签收载荷。公告3列采用`factor_preregister_candidates_batch3b_round15_v1.yaml`；原注册表保持冻结，原AGE-01和CONGESTION-01继续保留。
+
+米筐[Python get_announcement](https://www.ricequant.com/doc/rqdata/python/stock-mod.html#get-announcement-获取公司公告数据)及[CLI公告文档](https://www.ricequant.com/doc/rqdata/cli/manual#rqdata-stock-cn-announcement-公告信息)于2026-11-05核读：两处仅说明category是内容类别、info_type是信息类别；接口段落没有category码表或完整info_type取值表。采用已批准的标题和报告期判定：info_type为空或无法识别时，仍须满足发行人主报告白名单、可见报告期、既有排除词与非发行人过滤；已识别info_type与标题矛盾的记录继续排除。数字category不自行推定语义。（第 14 轮审核，用户 2026-11-05 确认）
+
+先从wangly已签收公告源统计原14,950条分类未知及268条矛盾行的市场、年份、info_type、category联合分布，核对总数后重算。该读取和统计属于服务器计算，须等待模型线释放通知及V4 scope退出。原报告的汇总数仅用于定位和交叉核对，不替代本轮分布。
+
+用户转告00:50总控分配：F可在wenjie用200% CPU、至多20G内存guard做诊断和日度原料；结果只写hdd-store scratch，跨账户经本机中转并核SHA。G等wangly释放；只有沪市scope及r28控制器退出且沪市PLAN记录683日签收后，才可按余量准入wenjie。当前只读检查见沪市tk27仍配置16核、memory.max 100GiB，账户CPU合计门未过；不新启guard、不发SQL、不改沪市scope。用户随后要求等待服务器空闲，本会话定期只读检查，不建立定时任务。
+
+### 函数级复用与资源设计
+
+|能力|决定和证据|
+|---|---|
+|`factor_candidates_batch3b_events.title_event/financial_events`|扩展显式`round15_title`策略；默认strict保留第14轮合同，供旧版对照和14,950/268分布核验。复用既有标题规范化、报告期、排除词和版本身份，不另造事件分类器。旧全期3,728,521源行、221,107候选，归一化后进入同一event_day/event_panel。|
+|`event_day/event_panel`、`history_z`|直接复用严格create_tm截止、info_date、公司/报告期/事件类型去重、60/40和样本标准差。旧全期公告/LEAD合并计算阶段758.278秒；新分类只改变合格源集合，完整新耗时待测。|
+|`QueryPlan.for_research/load_table_code_range`、公共SQL槽和`Budget/bounded_snapshot_sql`|复用单日代码范围、有界页、查询尝试账；06-30诊断至多3条LIMIT、不带时间条件；不保存原始L2行。旧日原料688/764已签收，完整复核后只补76日。|
+|`run_factor_candidates_batch3b.acquire/query_etf_trade`、`trade_flows`、`scalar_flow`|复用日度净额、方向覆盖、唯一成交身份及独立整数归约；增加已批准的空窗缺失与逐日计数，不改P07或冻结定义。旧688日载荷2,977,142字节；新76日预计不足1MiB，计数和审阅证据另留16MiB预算。|
+|`run_factor_candidates_batch3b_compute`、独立Oracle及future_checks|复用面板、逐列前缀、未来扰动、相关性、发布完整回读；运行时显式绑定补充注册表及新attempt，保留旧结果及替代身份。原六列guard峰值30,304,530,432字节，不能放入wenjie当前20G预算；列计算继续等wangly。|
+|`load_preregister_document`、目录校验和总览生成器|直接复用公共读取和格式合同；补充注册表只含3个EVENT变体，记录原注册表SHA。总览按本轮规则先pull再生成。|
+
+本机任务根`D:/MG/_TaskRuntime/sirui/factor-candidates-round15-batch3b-20261105-01a1a776/`，只保存本会话控制证据、唯一测试日志和必要中转载荷。控制/日志预算32MiB，派生日原料中转预算16MiB；测试显式使用任务独占basetemp，结束后核引用、清理载荷，保留有界日志。服务器同时最多一份`/tmp/<账户>-fc-round15-f-01a1a776` detached检出，预算128MiB；最后消费者退出且成果已推送后移除。新日原料、公告审计及签收结果保留至本轮审核，复查日期2026-11-12，不自动删除。所有服务器写入启动前另核实时账户容量、其他任务增长、内存及个人系统盘至少1GiB余量。

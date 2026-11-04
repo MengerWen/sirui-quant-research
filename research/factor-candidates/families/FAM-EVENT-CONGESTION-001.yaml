@@ -105,7 +105,7 @@ sources:
   url: ../sources/2026-10-31-round2-a.md
   note: 原报告族ID=FAM-EVENT-CONGESTION-001；文本起始行2282。逻辑六段逐字转写；数据状态与逐列对照由Codex核对。报告a统一口径见原文开头，报告b设计边界见原文开头。内部来源标识不构成外部文献checked=yes。
   checked: 'no'
-computed_forms_note: 沿EVENT-AGE同一白名单、分类核对和公司/报告期/事件类型去重，在info_date属于前一交易日至T日（含两端日期）、create_tm严格早于T日09:35:00的合格事件中，数不同上市公司数，除以前一交易日已知沪深A股公司总数。正文、摘要、附件不重复增加公司数；覆盖未知不能当作无公告，完整覆盖未知时该日缺失。 主量使用此前60个观测、至少40有效值和样本标准差做历史标准化；标准差0缺失，market每天同值。 本批-01已签收；-02按60/至少40有效观测及样本标准差的冻结口径全期未产生有效值，未签收，族保持reviewed。
+computed_forms_note: 沿EVENT-AGE同一白名单、分类核对和公司/报告期/事件类型去重，在info_date属于前一交易日至T日（含两端日期）、create_tm严格早于T日09:35:00的合格事件中，数不同上市公司数，除以前一交易日已知沪深A股公司总数。正文、摘要、附件不重复增加公司数；覆盖未知不能当作无公告，完整覆盖未知时该日缺失。 主量使用此前60个观测、至少40有效值和样本标准差做历史标准化；标准差0缺失，market每天同值。 本批-01已签收；-02按60/至少40有效观测及样本标准差的冻结口径全期未产生有效值，未签收，族保持reviewed。 米筐官方get_announcement文档只说明category为内容类别、info_type为信息类别，未提供category码表或完整info_type枚举。info_type为空或无法识别时，只按本公司合格报告标题和当时可见报告期判定；已有排除词、非发行人报告和已识别info_type与标题矛盾的记录仍排除，报告期不明仍保留未知，不从后续版本回填；category数字码不自行命名。（第 14 轮审核，用户 2026-11-05 确认）
 review:
 - round: 2
   reviewer: Claude
@@ -131,7 +131,7 @@ status: reviewed
 variants:
 - variant_id: VAR-EVENT-CONGESTION-001-01
   family_id: FAM-EVENT-CONGESTION-001
-  definition: 沿EVENT-AGE同一白名单、分类核对和公司/报告期/事件类型去重，在info_date属于前一交易日至T日（含两端日期）、create_tm严格早于T日09:35:00的合格事件中，数不同上市公司数，除以前一交易日已知沪深A股公司总数。正文、摘要、附件不重复增加公司数；覆盖未知不能当作无公告，完整覆盖未知时该日缺失。日期窗口不替换成前日15:00后的分钟窗口。
+  definition: 沿EVENT-AGE同一白名单、分类核对和公司/报告期/事件类型去重，在info_date属于前一交易日至T日（含两端日期）、create_tm严格早于T日09:35:00的合格事件中，数不同上市公司数，除以前一交易日已知沪深A股公司总数。正文、摘要、附件不重复增加公司数；覆盖未知不能当作无公告，完整覆盖未知时该日缺失。日期窗口不替换成前日15:00后的分钟窗口。 米筐官方get_announcement文档只说明category为内容类别、info_type为信息类别，未提供category码表或完整info_type枚举。info_type为空或无法识别时，只按本公司合格报告标题和当时可见报告期判定；已有排除词、非发行人报告和已识别info_type与标题矛盾的记录仍排除，报告期不明仍保留未知，不从后续版本回填；category数字码不自行命名。（第 14 轮审核，用户 2026-11-05 确认）
   inputs:
   - 同EVENT-AGE合格事件和去重合同
   - 前一交易日已知沪深A股公司总数和全市场当时覆盖清单
@@ -139,14 +139,14 @@ variants:
   basis: 本族logic.observation；第12轮审核3.4及用户决定；第13轮PLAN F4
 - variant_id: VAR-EVENT-CONGESTION-001-02
   family_id: FAM-EVENT-CONGESTION-001
-  definition: 沿EVENT-AGE同一白名单、分类核对和公司/报告期/事件类型去重，在info_date属于前一交易日至T日（含两端日期）、create_tm严格早于T日09:35:00的合格事件中，数不同上市公司数，除以前一交易日已知沪深A股公司总数。正文、摘要、附件不重复增加公司数；覆盖未知不能当作无公告，完整覆盖未知时该日缺失。日期窗口不替换成前日15:00后的分钟窗口。 主量对截至T−1此前60个同口径观测做自身历史标准化，至少40个有效值，使用样本标准差；标准差为0则缺失。比例不取对数，market不做cs_rank或industry_relative。
+  definition: 沿EVENT-AGE同一白名单、分类核对和公司/报告期/事件类型去重，在info_date属于前一交易日至T日（含两端日期）、create_tm严格早于T日09:35:00的合格事件中，数不同上市公司数，除以前一交易日已知沪深A股公司总数。正文、摘要、附件不重复增加公司数；覆盖未知不能当作无公告，完整覆盖未知时该日缺失。日期窗口不替换成前日15:00后的分钟窗口。 主量对截至T−1此前60个同口径观测做自身历史标准化，至少40个有效值，使用样本标准差；标准差为0则缺失。比例不取对数，market不做cs_rank或industry_relative。 米筐官方get_announcement文档只说明category为内容类别、info_type为信息类别，未提供category码表或完整info_type枚举。info_type为空或无法识别时，只按本公司合格报告标题和当时可见报告期判定；已有排除词、非发行人报告和已识别info_type与标题矛盾的记录仍排除，报告期不明仍保留未知，不从后续版本回填；category数字码不自行命名。（第 14 轮审核，用户 2026-11-05 确认）
   inputs:
   - VAR-EVENT-CONGESTION-001-01主量合同
   - 此前60/至少40有效的同口径历史比例
   computed_form: ts_zscore_own_history
   basis: 本族logic.observation及历史标准化形式；第3轮统一规则；第12轮审核3.4
 
-preregistration: PLAN/factor_preregister_candidates_batch3b_v1.yaml
+preregistration: PLAN/factor_preregister_candidates_batch3b_round15_v1.yaml
 results:
 - research/factor-candidates/reviews/2026-11-04-batch3b-acceptance.md
 - research/factor-candidates/reviews/2026-11-04-round14-batch3b-checks.md
