@@ -22,10 +22,11 @@ def immutable_json(path, value):
     batch2.native_readback(path.parent, [dict(path=str(path),sha256=base._sha256_file(path))])
 
 
-def preflight(args, purpose, *, cpu=16):
+def preflight(args, purpose, *, cpu=16, evidence=None):
     guard.identity(args.revision)
     peers = guard.scopes()
-    if peers: raise ValueError('account scopes must finish before admission: '+str(peers))
+    if any('szse344' in p['unit'] or 'model' in p['unit'] for p in peers) or sum(p['cpu'] for p in peers)+cpu>16:
+        raise ValueError('exclusive model measurement or account CPU admission unavailable: '+str(peers))
     metadata = batch2.batch2_metadata()
     if any(r['status'] != 'signed_metadata_verified' for r in metadata):
         raise ValueError('signed source metadata differs')
@@ -44,7 +45,7 @@ def preflight(args, purpose, *, cpu=16):
     if not environment['complete'] or environment['lock_sha256'] != base._sha256_file(base.REPO/'requirements/server-py314.lock'):
         raise ValueError('server interpreter lock differs')
     proof = dict(status='passed',at=datetime.now(BEIJING).isoformat(),revision=args.revision,cpu=cpu,
-        purpose=purpose,peers=peers,metadata=metadata,capacity=storage,projected_peak_bytes=peak,
+        purpose=purpose,scientific_evidence=evidence,peers=peers,metadata=metadata,capacity=storage,projected_peak_bytes=peak,
         own_additional_peak_bytes=EXTRA_BYTES,peer_f_growth_bytes=PEER_F_BYTES,quota_bytes=quota,
         system_remaining_bytes=remaining,system_reserve_bytes=SYSTEM_FREE_RESERVE_BYTES,
         environment_receipt=str(environment_path),environment_lock_sha256=environment['lock_sha256'],python=os.sys.executable,

@@ -172,9 +172,10 @@ def minute_totals(day):
     return pd.DataFrame(out, columns=['code', 'minute_volume', 'auction_volume']), identities
 
 
-def acquire(day, codes, start, end, callback):
+def acquire(day, codes, start, end, callback, *, clock_rules=None, page_consumer=None,
+            before_page=None, page_failure=None, arrow_threads=4, progress=True):
     stats, outputs = [], []
-    rules = dict(gap._CLOCK_OFFSETS)
+    rules = dict(gap._CLOCK_OFFSETS if clock_rules is None else clock_rules)
     with external_gateway(day, math3.COLUMNS, history=False, date_column='date', physical={}, clock_rules=rules):
         plan = QueryPlan.for_research(day, codes, tables=('snapshot',), columns_by_table={'snapshot':math3.COLUMNS},
              data_time_intervals_by_table={'snapshot':(DataTimeInterval(day+' '+start, day+' '+end),)})
@@ -184,22 +185,31 @@ def acquire(day, codes, start, end, callback):
                 selected = block[offset:offset+width]
                 offset += len(selected)
                 spec, metrics = plan.code_range_spec('snapshot', selected), StreamMetrics()
+                if before_page is not None: before_page()
                 started = time.perf_counter()
-                parts = load_table_code_range(spec, arrow_threads=4, metrics=metrics)
-                raw = pd.concat(list(parts.values()), ignore_index=True) if parts else pd.DataFrame(columns=math3.COLUMNS)
-                probes = gap.verify_page_clocks(raw, day)
-                f = normalized_snapshots(raw, gap._CLOCK_OFFSETS)
-                consumed = []
-                for code, part in f.groupby('code', sort=False):
-                    consumed.append(callback(str(code), part))
+                try:
+                    parts = load_table_code_range(spec, arrow_threads=arrow_threads, metrics=metrics)
+                    raw = pd.concat(list(parts.values()), ignore_index=True) if parts else pd.DataFrame(columns=math3.COLUMNS)
+                    probes = gap.verify_page_clocks(raw, day)
+                    if clock_rules is not None: rules.update(gap._CLOCK_OFFSETS)
+                    f = normalized_snapshots(raw, gap._CLOCK_OFFSETS)
+                    consumed = []
+                    if page_consumer is not None: page_consumer(f)
+                    else:
+                        for code, part in f.groupby('code', sort=False):
+                            consumed.append(callback(str(code), part))
+                except BaseException:
+                    if page_failure is not None: page_failure()
+                    raise
                 outputs.extend(consumed)
                 item = dict(code_range=spec.code_range, **asdict(metrics), wall_seconds=time.perf_counter()-started,
                             identity=frame_exactness_identity(raw), clock_probes=probes,
                             clock_offsets={k:gap._CLOCK_OFFSETS[k] for k in
                                 (raw.source_time_basis.astype(str)+'|'+raw.run_id.astype(str)).unique()})
                 stats.append(item)
-                durable_json(_OUT/'progress'/('pages-'+str(os.getpid())+'.json'),
-                    dict(date=day, start=start, end=end, pages=stats))
+                if progress:
+                    durable_json(_OUT/'progress'/('pages-'+str(os.getpid())+'.json'),
+                        dict(date=day, start=start, end=end, pages=stats))
                 print(json.dumps(dict(stage='page', day=day, window=start, rows=metrics.read_rows,
                                       seconds=item['wall_seconds'], code_range=spec.code_range)), flush=True)
                 limits = [512, width*2]

@@ -47,7 +47,7 @@ def refresh_identity(task,budget):
 
 
 def refresh(args):
-    support.require(args,'round14-clock-refresh')
+    support.require(args,'round14-clock-refresh',cpu=1)
     if support.base._sha256_file(CLOCK) != CLOCK_SHA: raise ValueError('signed clock-map bytes differ')
     clock = json.loads(CLOCK.read_text())
     tasks = tasks_from_clock(clock)
@@ -98,7 +98,7 @@ def main():
     p.add_argument('--root',type=Path,required=True);p.add_argument('--hot',type=Path,required=True)
     p.add_argument('--revision',required=True);p.add_argument('--attempt',default='clock-r01')
     args = p.parse_args()
-    if args.stage=='preflight': support.preflight(args,'round14-clock-refresh')
+    if args.stage=='preflight': support.preflight(args,'round14-clock-refresh',cpu=1)
     else: refresh(args)
 
 
