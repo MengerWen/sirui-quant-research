@@ -1,0 +1,212 @@
+{
+  "created_at": "2026-11-04T17:02:28.100091+08:00",
+  "owner_thread": "01a1a57a-2eb9-7cd1-8a91-68079ee820c0",
+  "decision": "switch_to_qualified_compiled_event_blocks",
+  "production_revision": "154e2b8fa949deb7b25ce78373b2e8dfc1c05ce6",
+  "operation_revision": "94dde42f9367ea69445aa122e00cc85aec9500e7",
+  "event_workers": 4,
+  "construction_cpus": [
+    0,
+    1,
+    2,
+    3
+  ],
+  "matching_affinity_restore_verified_on_real_stock": true,
+  "source_identity": "52232f4b982a06d570ee479c7799e58b25761c13fe5dfaf4ef42afc78e8bab80",
+  "bbo_sides_native_readback": [
+    {
+      "specification": 0,
+      "side": "B",
+      "checkpoint_key": "cde9ece4fc5994203efb5a6e4b489ee2e2eca3584f09435848bca580824a215a",
+      "graph_edges": 64789921
+    },
+    {
+      "specification": 0,
+      "side": "S",
+      "checkpoint_key": "05b5c221cd066ca533dc3feda0f8bc0118d303dfd3bff334338bd20cb0fdffc1",
+      "graph_edges": 125501826
+    },
+    {
+      "specification": 1,
+      "side": "B",
+      "checkpoint_key": "5356d423709cfc8b0844ca2ade52a934142594f223ac798832eec99d4a72ade2",
+      "graph_edges": 4924266
+    }
+  ],
+  "f40_native_readback": {
+    "matches": 311084,
+    "members": [
+      {
+        "path": "/home/wenjie/hdd-store/outputs/sirui/sse-latest-20261103-01a19eb6/generation2/stock-20260727-688825-exact-r13/exclusive/matches/82/82d8f6ff84c33e74f639c33549b735e27f765dea8d64b24f3d0c055bb7819bcc.parquet",
+        "sha256": "dd9c8fd10aeafff3b42fc70a22f667c584f2d611e98edfbb249d6675e75678dc",
+        "bytes": 6330258
+      },
+      {
+        "path": "/home/wenjie/hdd-store/outputs/sirui/sse-latest-20261103-01a19eb6/generation2/stock-20260727-688825-exact-r13/exclusive/matches/82/82d8f6ff84c33e74f639c33549b735e27f765dea8d64b24f3d0c055bb7819bcc.json",
+        "sha256": "5cd3f35673a37afa62365aae34108c362d277ba3dc03d791f6be6a4425a7dc96",
+        "bytes": 1123077
+      }
+    ]
+  },
+  "prefix": {
+    "original_seconds": 132.09675676561892,
+    "candidate_seconds": 48.85354703105986,
+    "speedup": 2.703933793827398,
+    "all_fields_graph_sha256": "58b6f478cd9aa3cbb960d4b252daf4da7d29e4a2f501e143acf92c17c2391742",
+    "full_support_and_integer_counts_equal": true
+  },
+  "stock": {
+    "code": "600000",
+    "date": "2026-07-28",
+    "rows": 10585,
+    "columns": 340,
+    "sha256": "6dafeba29b74a802aafc7591aa5c9cdbd498709f84019efea21e111952ac612a",
+    "all_four_sides_computed": true,
+    "bitwise_reference_equal": true
+  },
+  "bounds": {
+    "grid_cells": 1998636630,
+    "grid_bytes": 55961825640,
+    "source_maximum_bytes": 34359738368,
+    "construction_planned_peak_bytes": 97032450408,
+    "matching_upper_peak_bytes": 68252209000,
+    "csr_index_bits": 32,
+    "guard_max_bytes": 107374182400,
+    "full_existing_grid_observed_peak_bytes": 84883304448
+  },
+  "resource_manifests": [
+    {
+      "name": "prefix-baseline",
+      "manifest": "/home/wenjie/hdd-store/outputs/sirui/algobench/reports/guard/sse-tail-prefix-baseline-01a1a57a_20261104T083048Z_d4aae5dd29bf4cb7ab5cecac206eb7b4.json",
+      "resource_usage": {
+        "average_effective_cores": 1.3612681707595593,
+        "cpu_system_seconds": 32.116123,
+        "cpu_throttled_seconds": 0.0,
+        "cpu_usage_seconds": 201.709158,
+        "cpu_user_seconds": 169.593034,
+        "io_read_bytes": 933888,
+        "io_read_operations": 7266,
+        "io_write_bytes": 9176,
+        "io_write_operations": 30,
+        "memory_current_end_bytes": 10973184,
+        "memory_peak_bytes": 34204008448,
+        "swap_peak_bytes": 0,
+        "wall_seconds": 148.17738512717187
+      }
+    },
+    {
+      "name": "prefix-selected",
+      "manifest": "/home/wenjie/hdd-store/outputs/sirui/algobench/reports/guard/sse-tail-prefix-selected-01a1a57a_20261104T085630Z_937fd3b4c7354ced8e76fd08ff368e52.json",
+      "resource_usage": {
+        "average_effective_cores": 1.0386983428730052,
+        "cpu_system_seconds": 13.007639,
+        "cpu_throttled_seconds": 0.0,
+        "cpu_usage_seconds": 66.575611,
+        "cpu_user_seconds": 53.567972,
+        "io_read_bytes": 1572864,
+        "io_read_operations": 6990,
+        "io_write_bytes": 9111,
+        "io_write_operations": 26,
+        "memory_current_end_bytes": 11866112,
+        "memory_peak_bytes": 33841278976,
+        "swap_peak_bytes": 0,
+        "wall_seconds": 64.09523174539208
+      }
+    },
+    {
+      "name": "stock-equivalence",
+      "manifest": "/home/wenjie/hdd-store/outputs/sirui/algobench/reports/guard/sse-tail-stock-equivalence-01a1a57a_20261104T085407Z_ec7a1c60ea46448b9ed46b0497523bb7.json",
+      "resource_usage": {
+        "average_effective_cores": 0.7301624506572814,
+        "cpu_system_seconds": 5.190405,
+        "cpu_throttled_seconds": 0.0,
+        "cpu_usage_seconds": 20.211556,
+        "cpu_user_seconds": 15.021151,
+        "io_read_bytes": 39559168,
+        "io_read_operations": 43862,
+        "io_write_bytes": 100354,
+        "io_write_operations": 4217,
+        "memory_current_end_bytes": 37662720,
+        "memory_peak_bytes": 867573760,
+        "swap_peak_bytes": 0,
+        "wall_seconds": 27.680903039872646
+      }
+    },
+    {
+      "name": "affinity-unit",
+      "manifest": "/home/wenjie/hdd-store/outputs/sirui/algobench/reports/guard/sse-tail-affinity-unit-01a1a57a_20261104T085319Z_135d3b8111204a948f40fef74ed153ef.json",
+      "resource_usage": {
+        "average_effective_cores": 0.21734630672476832,
+        "cpu_system_seconds": 0.08422,
+        "cpu_throttled_seconds": 0.0,
+        "cpu_usage_seconds": 0.834371,
+        "cpu_user_seconds": 0.750151,
+        "io_read_bytes": 671744,
+        "io_read_operations": 5827,
+        "io_write_bytes": 21281,
+        "io_write_operations": 67,
+        "memory_current_end_bytes": 11444224,
+        "memory_peak_bytes": 142233600,
+        "swap_peak_bytes": 0,
+        "wall_seconds": 3.838901210576296
+      }
+    },
+    {
+      "name": "compiled-unit",
+      "manifest": "/home/wenjie/hdd-store/outputs/sirui/algobench/reports/guard/sse-tail-compiled-unit-01a1a57a_20261104T082946Z_5bcf998cf1c44479bec858efeee00773.json",
+      "resource_usage": {
+        "average_effective_cores": 0.785694994557882,
+        "cpu_system_seconds": 0.46864,
+        "cpu_throttled_seconds": 0.0,
+        "cpu_usage_seconds": 4.240024,
+        "cpu_user_seconds": 3.771384,
+        "io_read_bytes": 802816,
+        "io_read_operations": 22352,
+        "io_write_bytes": 41898,
+        "io_write_operations": 204,
+        "memory_current_end_bytes": 13643776,
+        "memory_peak_bytes": 606838784,
+        "swap_peak_bytes": 0,
+        "wall_seconds": 5.396526679396629
+      }
+    }
+  ],
+  "environment": {
+    "executable": "/tmp/wenjie-sirui-server-environment/ca84a8498b019bf0/venv/bin/python",
+    "version": "3.14.4 (main, Aug 20 2026, 10:41:58) [GCC 15.2.0]",
+    "packages": {
+      "numpy": "2.4.6",
+      "numba": "0.66.0",
+      "llvmlite": null,
+      "scipy": null,
+      "pyarrow": "25.0.0"
+    }
+  },
+  "formal_checks": {
+    "scientific_correctness": "passed: CPP equivalence, full prefix graph and support, real 340-column stock",
+    "execution_identity": "passed: published helper, frozen scoring checkout, actual build and environment",
+    "full_scale": "passed static: bounded whole grid, source, CSR and matching arrays",
+    "continuous_stability": "passed 2730-call real prefix and repeated cross-batch tests; long new-production residence remains to observe",
+    "recovery_and_capacity": "passed native F40 and three completed sides; incomplete RAM side must replay on switch",
+    "schedule": "relative benefit qualified; complete own-S matching and final completion ETA unverified"
+  },
+  "limits": [
+    "first-prefix throughput is not a complete-side ETA",
+    "later input distribution and giant final matching remain unmeasured",
+    "unchanged matching and publication are common to both paths"
+  ],
+  "counterfactual_scenarios": {
+    "original_unchanged_rate_remaining_hours": [
+      84,
+      97
+    ],
+    "candidate_cold_prefix_constant_rate_full_hours": 44.938390184558024,
+    "candidate_prepare_and_replay_18549071_pairs_minutes": 22.671930367594584,
+    "rates_are_reliable_eta": false
+  },
+  "next_controls": {
+    "source": "/home/wenjie/.local/state/sirui/sse-latest-20261103-01a19eb6/takeover-01a19ff8/r25",
+    "continuation": "/home/wenjie/.local/state/sirui/sse-latest-20261103-01a19eb6/takeover-01a19ff8/r26"
+  },
+  "production_started": false
+}

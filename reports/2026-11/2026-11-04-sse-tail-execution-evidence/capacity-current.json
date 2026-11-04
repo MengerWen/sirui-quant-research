@@ -1,0 +1,9 @@
+{
+  "time": "2026-11-04T16:40:35.259395+08:00",
+  "size": 236247788369,
+  "quota": 644245094400,
+  "quota_system": {
+    "raw": "Disk quotas for user wenjie (uid 1005): \n     Filesystem  blocks   quota   limit   grace   files   quota   limit   grace\n      /dev/sdi2 7911448  10000000 10000000          143351       0       0        \n",
+    "available_bytes": 2138677248
+  }
+}
