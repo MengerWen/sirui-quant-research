@@ -9,36 +9,50 @@ import pandas as pd
 
 from factor_candidates_batch3b import history_z
 
-EXCLUDED = re.compile('提示|取消|摘要|附件|更正|修订|更新稿')
+EXCLUDED = re.compile('提示|取消|摘要|附件|更正|修订|更新稿|更新后')
 NON_ISSUER = re.compile('债券|募集资金|资金使用|受托管理|存续期|资产支持|评级|鉴证|专项|内部控制')
+NON_MAIN = re.compile('工作函|监管函|问询|回复|编制|进展|解读|说明|制度')
 FORMAL = [('half_year', '半年度报告', 'H1'), ('q1', '第一季度报告', 'Q1'),
           ('q3', '第三季度报告', 'Q3'), ('annual', '年度报告', 'FY')]
 
 
 def title_event(title, classification, category):
-    if not isinstance(title, str) or EXCLUDED.search(title):
+    if not isinstance(title,str):
+        return (None,None),'unknown_identity'
+    if EXCLUDED.search(title):
         return None, 'excluded_title'
-    if pd.isna(category) or pd.isna(classification):
-        return None, 'unknown_classification'
+    if NON_MAIN.search(title):
+        return None,'non_main_document'
+    digits={'零':'0','〇':'0','○':'0','Ｏ':'0','一':'1','二':'2','三':'3','四':'4','五':'5','六':'6','七':'7','八':'8','九':'9'}
+    title=re.sub(r'二[零〇○Ｏ][零〇○Ｏ一二三四五六七八九]{2}',
+        lambda m:''.join(digits[c] for c in m[0]),title)
+    title=re.sub(r'_\d{8}_\d{6}$','',title)
+    unknown_class=pd.isna(category) or pd.isna(classification)
+    def identified(kind,period):
+        reason='unknown_classification' if unknown_class else 'eligible'
+        if period is None:reason='unknown_classification_and_period' if unknown_class else 'unknown_period'
+        return (kind,period),reason
     for kind, token, period in FORMAL:
         if token not in title:
             continue
         if NON_ISSUER.search(title):
             return None, 'non_issuer_report'
-        match = re.search(r'(20\d{2})年?'+token+r'(?:全文|正文|英文版|英文)?(?:[（(][^）)]*[）)])?\s*$', title)
-        if classification != '定期报告':
+        tail=token+r'(?:全文|正文|英文版|英文)?(?:[（(][^）)]*[）)])?\s*$'
+        if not re.search(tail,title):return None,'non_main_document'
+        match = re.search(r'(20\d{2})\s*年?\s*'+tail, title)
+        if not unknown_class and classification != '定期报告':
             return None, 'classification_mismatch'
         if match:
-            return (kind, match[1]+':'+period), 'eligible'
-        return None, 'unresolved_period_or_main_report'
+            return identified(kind,match[1]+':'+period)
+        return identified(kind,None)
     for kind, token in [('forecast', '业绩预告'), ('flash', '业绩快报')]:
         if token not in title:
             continue
-        if classification not in ('临时公告', token):
+        if not unknown_class and classification not in ('临时公告', token):
             return None, 'classification_mismatch'
         year = re.search(r'(20\d{2})(.*)'+token, title)
         if not year:
-            return None, 'unresolved_period_or_main_report'
+            return identified(kind,None)
         label = year[2].strip(' ：:（）()')
         if label.startswith('年') and not label.startswith('年度'):
             label = label[1:]
@@ -51,8 +65,8 @@ def title_event(title, classification, category):
         if period is None and label in ('', '年'):
             period = 'FY'
         if period is None:
-            return None, 'unresolved_period_or_main_report'
-        return (kind, year[1]+':'+period), 'eligible'
+            return identified(kind,None)
+        return identified(kind,year[1]+':'+period)
     return None, 'outside_whitelist'
 
 
@@ -64,30 +78,34 @@ def financial_events(frame):
         raise ValueError('numeric create_tm requires a verified source time unit')
     candidate = frame.title.astype('string').str.contains(
         '年度报告|半年度报告|第一季度报告|第三季度报告|业绩预告|业绩快报', na=False)
+    candidate |= frame.title.isna() & (frame.info_type.isna()|frame.info_type.isin(['定期报告','临时公告','业绩预告','业绩快报']))
     selected = frame.loc[candidate, list(required)].copy()
     selected['classified'] = [title_event(t, c, n) for t, c, n in
                               zip(selected.title, selected.info_type, selected.category)]
     audit = selected.classified.map(lambda x:x[1]).value_counts().to_dict()
-    ambiguous=selected.loc[selected.classified.map(lambda x:x[1]).isin(
-        ['unknown_classification','unresolved_period_or_main_report'])]
+    ambiguous=selected.loc[selected.classified.map(lambda x:x[1]).astype('string').str.startswith('unknown').fillna(False)]
     preview=[]
     for row in ambiguous.head(12).itertuples(index=False):
         preview.append({name:None if pd.isna(value:=getattr(row,name)) else str(value)
             for name in ['order_book_id','title','info_type','category','info_date','create_tm']})
         preview[-1]['reason']=row.classified[1]
-    unknown_main=sum(title_event(t,'定期报告',0)[0] is not None or title_event(t,'临时公告',0)[0] is not None
-        for t in ambiguous.loc[ambiguous.classified.map(lambda x:x[1]).eq('unknown_classification'),'title'])
+    unknown_main=int(ambiguous.classified.map(lambda x:x[1]).eq('unknown_classification').sum())
     def field_counts(series):
         return [dict(value=None if pd.isna(k) else str(k),rows=int(v))
                 for k,v in series.value_counts(dropna=False).items()]
     selected = selected.loc[selected.classified.map(lambda x:x[0] is not None)].copy()
     selected['event_type'] = selected.classified.map(lambda x:x[0][0])
     selected['period'] = selected.classified.map(lambda x:x[0][1])
+    selected['classification_unknown']=selected.category.isna()|selected.info_type.isna()
+    selected['identity_unknown']=selected.period.isna()|selected.event_type.isna()
     selected['code'] = selected.order_book_id.astype('string').str[:6]
     selected['info_date'] = pd.to_datetime(selected.info_date, errors='raise').dt.strftime('%Y-%m-%d')
+    if selected.info_date.isna().any() or not selected.code.str.fullmatch(r'\d{6}',na=False).all():
+        raise ValueError('announcement company or publication-date identity is incomplete')
     selected['create_tm'] = pd.to_datetime(selected.create_tm, errors='coerce')
-    return selected[['code', 'period', 'event_type', 'info_date', 'create_tm']].reset_index(drop=True), dict(
-        raw_rows=len(frame), candidate_rows=int(candidate.sum()), eligible_version_rows=len(selected),
+    return selected[['code', 'period', 'event_type', 'info_date', 'create_tm','classification_unknown','identity_unknown']].reset_index(drop=True), dict(
+        raw_rows=len(frame), candidate_rows=int(candidate.sum()), eligible_version_rows=int(selected.classified.map(lambda x:x[1]).eq('eligible').sum()),
+        uncertain_version_rows=int((selected.classification_unknown|selected.identity_unknown).sum()),
         title_classification_counts={str(k):int(v) for k,v in audit.items()},
         unknown_ingestion_rows=int(selected.create_tm.isna().sum()),
         unknown_classification_main_title_rows=int(unknown_main),
@@ -96,33 +114,62 @@ def financial_events(frame):
         category_semantics='numeric supplier categories retained; broad info_type and visible issuer-report title must agree')
 
 
+def uncertainty(rows,anchors,known,codes,previous_day,day):
+    possible=[];window=False
+    full=rows.loc[rows.period.notna()&rows.event_type.notna()]
+    if not full.empty:
+        keys=['code','period','event_type']
+        unknown=full.groupby(keys,observed=True).info_date.min().rename('unknown_date').reset_index()
+        merged=unknown.merge(anchors,on=keys,how='left',validate='one_to_one')
+        merged['anchor']=merged.anchor.astype('string')
+        merged=merged.loc[merged.anchor.isna()|merged.unknown_date.lt(merged.anchor)]
+        possible.append(merged.anchor.fillna(merged.unknown_date).groupby(merged.code).max())
+        listed=merged.loc[merged.code.isin(codes)]
+        window=bool((listed.unknown_date.between(previous_day,day)|listed.anchor.between(previous_day,day)).any())
+    partial=rows.loc[rows.period.isna()|rows.event_type.isna(),['code','period','event_type','info_date']].drop_duplicates()
+    if not partial.empty:
+        possible.append(partial.groupby('code').info_date.max())
+        window=window or bool((partial.code.isin(codes)&partial.info_date.between(previous_day,day)).any())
+        merged=partial.rename(columns={'info_date':'unknown_date'}).merge(anchors,on='code',suffixes=('_candidate','_known'))
+        compatible=(merged.period_candidate.isna()|merged.period_candidate.eq(merged.period_known))&(
+            merged.event_type_candidate.isna()|merged.event_type_candidate.eq(merged.event_type_known))
+        merged=merged.loc[compatible&merged.unknown_date.lt(merged.anchor)]
+        possible.append(merged.groupby('code').anchor.max())
+        window=window or bool((merged.code.isin(codes)&merged.anchor.between(previous_day,day)).any())
+    if not possible:return pd.Series(False,index=pd.Index(codes,name='code')),False
+    bound=pd.concat(possible).groupby(level=0).max().reindex(codes).astype('string')
+    return (bound.notna()&(known.isna()|bound.ge(known))).fillna(False).astype(bool),window
+
+
 def event_day(events, day, codes, previous_day, previous_company_count, calendar):
     cutoff = pd.Timestamp(day+' 09:35:00')
     keys = ['code', 'period', 'event_type']
-    current = events.loc[events.info_date.le(day)]
-    visible = current.loc[current.create_tm.notna() & current.create_tm.lt(cutoff)]
+    current = events.loc[events.info_date.le(day)].copy()
+    for column in keys+['info_date']:current[column]=current[column].astype('string')
+    class_unknown=current.get('classification_unknown',pd.Series(False,index=current.index)).fillna(False)
+    identity_unknown=current.period.isna()|current.event_type.isna()
+    available=current.create_tm.isna()|current.create_tm.lt(cutoff)
+    visible = current.loc[~class_unknown&~identity_unknown&current.create_tm.notna()&current.create_tm.lt(cutoff)]
     anchors = visible.groupby(keys, observed=True, sort=False).info_date.min().rename('anchor').reset_index()
     latest = anchors.groupby('code', observed=True).anchor.max()
     age = pd.Series(np.nan, index=pd.Index(codes, name='code'), dtype=float)
     known = latest.reindex(codes).astype('string')
     for code, date in known.dropna().items():
         age.loc[code] = bisect_right(calendar, day)-bisect_right(calendar, date)
-    unknown = current.loc[current.create_tm.isna()].groupby(keys, observed=True).info_date.min().rename('unknown_date').reset_index()
-    uncertain = unknown.merge(anchors, on=keys, how='left', validate='one_to_one')
-    uncertain = uncertain.loc[uncertain.anchor.isna() | uncertain.unknown_date.lt(uncertain.anchor)]
-    uncertain['latest_possible'] = uncertain.anchor.fillna(uncertain.unknown_date)
-    ambiguous = uncertain.groupby('code', observed=True).latest_possible.max().reindex(codes).astype('string')
-    unknown_age = ambiguous.notna() & (known.isna() | ambiguous.ge(known))
+    time_age,time_window=uncertainty(current.loc[current.create_tm.isna()],anchors,known,codes,previous_day,day)
+    class_age,class_window=uncertainty(current.loc[class_unknown&available],anchors,known,codes,previous_day,day)
+    identity_age,identity_window=uncertainty(current.loc[identity_unknown&available],anchors,known,codes,previous_day,day)
+    unknown_age=time_age|class_age|identity_age
     age.loc[unknown_age] = np.nan
     eligible = anchors.loc[anchors.code.isin(codes) & anchors.anchor.between(previous_day, day)]
-    uncertain = uncertain.loc[uncertain.code.isin(codes)]
-    window_unknown = (uncertain.unknown_date.between(previous_day, day)
-                      | uncertain.anchor.between(previous_day, day)).any()
+    window_unknown=time_window or class_window or identity_window
     congestion = (eligible.code.nunique()/previous_company_count
                   if previous_company_count and not window_unknown else np.nan)
-    return age, congestion, dict(unknown_ingestion_age=int(unknown_age.sum()),
+    return age, congestion, dict(unknown_ingestion_age=int(time_age.sum()),unknown_classification_age=int(class_age.sum()),
+        unknown_identity_age=int(identity_age.sum()),
         no_qualified_event=int((known.isna() & ~unknown_age).sum()),
-        congestion_unknown_ingestion=bool(window_unknown), companies_with_event=int(eligible.code.nunique()))
+        congestion_unknown_ingestion=bool(time_window),congestion_unknown_classification=bool(class_window),
+        congestion_unknown_identity=bool(identity_window),companies_with_event=int(eligible.code.nunique()))
 
 
 def event_panel(events, days, pool, calendar, company_counts):

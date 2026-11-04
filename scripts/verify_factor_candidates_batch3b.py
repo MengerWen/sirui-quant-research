@@ -123,17 +123,27 @@ class Oracle:
         return value-self.delta(chosen,self.days[i-1]) if i else math.nan
 
     def event_state(self, day):
-        cutoff=pd.Timestamp(day+' 09:35');anchors={};unknown={}
+        cutoff=pd.Timestamp(day+' 09:35');anchors={};unknown={};partial=[]
         rows=self.events.loc[self.events.info_date.le(day)]
         for r in rows.itertuples(index=False):
+            flag=getattr(r,'classification_unknown',False)
+            unclassified=False if pd.isna(flag) else bool(flag)
+            incomplete=pd.isna(r.period) or pd.isna(r.event_type)
+            if (unclassified or incomplete) and pd.notna(r.create_tm) and r.create_tm>=cutoff:
+                continue
+            if incomplete:
+                partial.append((r.code,None if pd.isna(r.period) else r.period,
+                                None if pd.isna(r.event_type) else r.event_type,r.info_date))
+                continue
             key=r.code,r.period,r.event_type
-            if pd.isna(r.create_tm):
+            if pd.isna(r.create_tm) or unclassified:
                 unknown[key]=min(unknown.get(key,r.info_date),r.info_date)
             elif r.create_tm<cutoff:
                 anchors[key]=min(anchors.get(key,r.info_date),r.info_date)
-        latest={}
+        latest={};by_code={}
         for key,date in anchors.items():
             latest[key[0]]=max(latest.get(key[0],date),date)
+            by_code.setdefault(key[0],[]).append((key,date))
         possible={};uncertain=[]
         for key,date in unknown.items():
             anchor=anchors.get(key)
@@ -141,6 +151,13 @@ class Oracle:
                 candidate=anchor or date
                 possible[key[0]]=max(possible.get(key[0],candidate),candidate)
                 uncertain.append((key[0],date,anchor))
+        for code,period,kind,date in partial:
+            possible[code]=max(possible.get(code,date),date)
+            uncertain.append((code,date,None))
+            for key,anchor in by_code.get(code,[]):
+                if (period is None or period==key[1]) and (kind is None or kind==key[2]) and date<anchor:
+                    possible[code]=max(possible[code],anchor)
+                    uncertain.append((code,date,anchor))
         return anchors,latest,possible,uncertain
 
     def age(self, code, day):

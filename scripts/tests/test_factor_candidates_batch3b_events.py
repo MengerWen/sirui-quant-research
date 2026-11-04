@@ -18,10 +18,14 @@ def test_visible_report_period_and_supplier_broad_classification_must_agree():
     assert title_event('某公司2023年度报告（经审计）','定期报告',5)[0] == ('annual','2023:FY')
     assert title_event('某公司2023年年度业绩预告','临时公告',99)[0] == ('forecast','2023:FY')
     assert title_event('某公司2024年第一季度业绩预告','临时公告',99)[0] == ('forecast','2024:Q1')
+    assert title_event('中集集团二〇二六年一季度业绩预告','临时公告',99)[0] == ('forecast','2026:Q1')
+    assert title_event('某公司2025年年度报告_20260428_195531','定期报告',5)[0] == ('annual','2025:FY')
     for title in ['某公司2023年度报告摘要','某公司绿色金融债券年度报告（2023年度）',
                   '某公司2023年度募集资金使用情况年度报告','某公司2023年度报告（更新稿）']:
         assert title_event(title,'定期报告',5)[0] is None
     assert title_event('某公司2023年度报告','发行上市书',5)[0] is None
+    for title in ['2025年年度报告解读','关于2025年年度报告编制及审计进展情况','关于2024年业绩预告的监管工作函回复']:
+        assert title_event(title,'定期报告',5)[0] is None
 
 
 def events(rows):
@@ -79,6 +83,52 @@ def test_source_audit_keeps_unknown_classification_and_its_visible_title():
     f=pd.DataFrame(dict(order_book_id=['600000.XSHG'],title=['某公司2023年度报告'],category=[None],
         info_type=[None],info_date=['2024-01-04'],create_tm=[pd.Timestamp('2024-01-04 08:00')]))
     normalized,audit=financial_events(f)
-    assert normalized.empty and audit['unknown_classification_main_title_rows']==1
+    assert normalized.classification_unknown.tolist()==[True]
+    assert audit['eligible_version_rows']==0 and audit['uncertain_version_rows']==1
+    assert audit['unknown_classification_main_title_rows']==1
     assert audit['source_info_type_counts']==[dict(value=None,rows=1)]
     assert audit['unresolved_candidate_examples'][0]['reason']=='unknown_classification'
+    age,congestion,reasons=event_day(normalized,'2024-01-04',['600000'],'2024-01-03',1,CALENDAR)
+    assert np.isnan(age['600000']) and np.isnan(congestion)
+    assert reasons['unknown_classification_age']==1 and reasons['no_qualified_event']==0
+
+
+def test_unknown_classification_versions_preserve_known_earlier_business_key():
+    f=pd.DataFrame(dict(order_book_id=['600000.XSHG']*2,title=['某公司2023年度报告']*2,category=[5,5],
+        info_type=['定期报告',None],info_date=['2024-01-04','2024-01-08'],
+        create_tm=pd.to_datetime(['2024-01-04 08:00','2024-01-08 08:00'])))
+    normalized,_=financial_events(f)
+    age,congestion,reasons=event_day(normalized,'2024-01-08',['600000'],'2024-01-05',1,CALENDAR)
+    assert age['600000']==2 and congestion==0 and reasons['unknown_classification_age']==0
+    f.loc[0,'info_type']=None;f.loc[1,'info_type']='定期报告'
+    normalized,_=financial_events(f)
+    age,congestion,reasons=event_day(normalized,'2024-01-08',['600000'],'2024-01-05',1,CALENDAR)
+    assert np.isnan(age['600000']) and np.isnan(congestion)
+
+
+def test_unknown_period_keeps_its_uncertainty_without_future_identity_backfill():
+    f=pd.DataFrame(dict(order_book_id=['600000.XSHG'],title=['某公司年度报告'],category=[5],
+        info_type=['定期报告'],info_date=['2024-01-04'],create_tm=[pd.Timestamp('2024-01-04 08:00')]))
+    normalized,_=financial_events(f)
+    assert normalized.identity_unknown.tolist()==[True] and normalized.period.isna().all()
+    age,congestion,reasons=event_day(normalized,'2024-01-04',['600000'],'2024-01-03',1,CALENDAR)
+    assert np.isnan(age['600000']) and np.isnan(congestion) and reasons['unknown_identity_age']==1
+
+
+def test_classification_uncertainty_enters_only_after_the_ingestion_cutoff():
+    f=pd.DataFrame(dict(order_book_id=['600000.XSHG']*2,title=['2023年度报告','2023年第三季度报告'],category=[5,23],
+        info_type=['定期报告',None],info_date=['2024-01-04','2024-01-08'],
+        create_tm=pd.to_datetime(['2024-01-04 08:00','2024-01-08 09:35'])))
+    normalized,_=financial_events(f)
+    age,congestion,_=event_day(normalized,'2024-01-08',['600000'],'2024-01-05',1,CALENDAR)
+    assert age['600000']==2 and congestion==0
+    age,congestion,_=event_day(normalized,'2024-01-09',['600000'],'2024-01-08',1,CALENDAR)
+    assert np.isnan(age['600000']) and np.isnan(congestion)
+
+
+def test_complete_empty_event_source_means_no_event_and_zero_congestion():
+    frame=pd.DataFrame(columns=['order_book_id','title','category','info_type','info_date','create_tm'])
+    normalized,audit=financial_events(frame)
+    age,congestion,reasons=event_day(normalized,'2024-01-04',['600000'],'2024-01-03',1,CALENDAR)
+    assert np.isnan(age['600000']) and congestion==0 and reasons['no_qualified_event']==1
+    assert audit['eligible_version_rows']==0 and audit['uncertain_version_rows']==0
