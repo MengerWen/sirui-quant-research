@@ -26,6 +26,12 @@ class AdmissionWait(RuntimeError):
     """Global admission changed before a business request was dispatched."""
 
 
+def require_mutable_root(root):
+    from result_transfer_contract import RESERVED_ROOT_NAMES
+    if any((root/name).exists() for name in RESERVED_ROOT_NAMES):
+        raise ValueError('published or imported input roots are immutable')
+
+
 class AuthorizedQuotaClient:
     """Expose the tighter provider/user limit while retaining the provider's raw limit."""
     def __init__(self, client):
@@ -199,6 +205,7 @@ def with_client(args, collect):
     allowed = Path('/home/wenjie/hdd-store/scratch/sirui/factor-candidates/round14-batch3b')
     if not args.root.is_absolute() or not args.root.is_relative_to(allowed) or args.root == allowed:
         raise ValueError('batch3b results must use the dedicated wenjie scratch root')
+    require_mutable_root(args.root)
     if active_rqdata_peers():
         raise ValueError('another RQData downloader is active')
     set_read_cache_policy(drop_cache=True)

@@ -187,3 +187,11 @@ def test_resource_change_keeps_an_undispatched_probe_available_for_resume(tmp_pa
     fetch.collect_probe(requests, again)
     assert requests.instrument_invocations == 1
     assert len(again.value['attempts']) == 16
+
+
+@pytest.mark.parametrize('marker', ['TRANSFER_MANIFEST.json', '_SUCCESS', '_IMPORT_VERIFIED'])
+def test_published_and_imported_input_roots_remain_immutable(tmp_path, marker):
+    fetch.require_mutable_root(tmp_path)
+    (tmp_path/marker).write_text('{}', encoding='utf-8')
+    with pytest.raises(ValueError, match='immutable'):
+        fetch.require_mutable_root(tmp_path)
