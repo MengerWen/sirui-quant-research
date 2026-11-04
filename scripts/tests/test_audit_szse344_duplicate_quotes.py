@@ -12,9 +12,17 @@ def test_duplicate_audit_distinguishes_identical_projection_from_conflicting_quo
     later={**base,'source_event_time':'2025-01-09 09:35:03'}
     frame=pd.DataFrame([base,{**base,'bid_price_1':'10.0'},later,{**later,'ask_qty_1':'300'}])
     result=duplicate_summary(frame,day='2025-01-09',code='000001')
-    assert result[0]['unique_projected_rows']==1 and result[0]['conflicting_fields']==[]
-    assert result[1]['unique_projected_rows']==2 and result[1]['conflicting_fields']==['ask_qty_1']
+    assert len(result)==1 and result[0]['duplicate_keys']==2
+    assert result[0]['identical_keys']==result[0]['conflicting_keys']==1
+    assert result[0]['conflicting_fields']==['ask_qty_1']
+    assert result[0]['examples'][0]['unique_projected_rows']==1
+    assert result[0]['examples'][1]['unique_projected_rows']==2
     assert not set(result[0])&{'bid_price_1','ask_qty_1','last_price'}
+    saved=[dict(date='2025-01-09',code='000001',source_event_time='2025-01-09 09:35:00',rows=2,
+                unique_projected_rows=1,conflicting_fields=[]),
+           dict(date='2025-01-09',code='000001',source_event_time='2025-01-09 09:35:03',rows=2,
+                unique_projected_rows=2,conflicting_fields=['ask_qty_1'])]
+    assert audit.summarize_saved_cases(saved,day='2025-01-09')==result
 
 
 def test_fixed_receipt_key_audit_finds_noncontiguous_signed_days_without_listing(monkeypatch):
