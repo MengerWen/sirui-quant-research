@@ -111,7 +111,7 @@ def collect_probe(requests, ledger, *, admit=lambda: None):
     ledger.save()
 
 
-def run(args):
+def with_client(args, collect):
     from datetime import datetime
     from fetch_factor_candidates_references import active_rqdata_peers
     import pyarrow as pa
@@ -142,10 +142,15 @@ def run(args):
             window_check=budget.window, adaptive_quota_estimates=False)
         ledger.value.update(client_version=importlib.metadata.version('rqdatac'),
                             controller_confirmation=args.confirmed_at)
-        collect_probe(requests, ledger, admit=lambda: prior.admit('wenjie', args.revision))
+        collect(requests, ledger, budget)
     finally:
         ledger.value.update(last_completed_at=prior.moment().isoformat(), network=budget.snapshot())
         ledger.save()
+
+
+def run(args):
+    with_client(args, lambda requests, ledger, budget:
+                collect_probe(requests, ledger, admit=lambda: prior.admit('wenjie', args.revision)))
 
 
 def main():
