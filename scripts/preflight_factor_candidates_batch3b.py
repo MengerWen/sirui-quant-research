@@ -30,7 +30,13 @@ def run(args):
         formal_run_admitted=False, purpose='capacity facet only; scientific inputs and speed gate remain separate',
         additional_peak_bytes=ADDITIONAL_PEAK_BYTES)
     try:
-        storage = batch2.capacity_admission(args.hot)
+        # Native listing enriches each object; bounded pages keep each request below its timeout.
+        from functools import partial
+        from unittest.mock import patch
+        original = batch2.signed_sources.listing
+        with patch.object(batch2.signed_sources, 'listing', partial(original, page_size=16)):
+            storage = batch2.capacity_admission(args.hot)
+        result['native_listing_page_size'] = 16
         result.update(status='capacity_facet_passed', capacity=storage, **check_envelope(storage))
     except Exception as exc:
         result.update(status='capacity_facet_blocked', error_type=type(exc).__name__, error=str(exc)[:1000])
