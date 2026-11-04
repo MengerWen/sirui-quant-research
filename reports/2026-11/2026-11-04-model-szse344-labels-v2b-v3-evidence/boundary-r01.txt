@@ -1,0 +1,11 @@
+{"console_isolated": true, "console_pids": [57160], "pid": 57160, "console_signal_audit": true}
+........F                                                                [100%]
+================================== FAILURES ===================================
+____________ test_v2b_rejects_other_dates_before_any_server_access ____________
+scripts\tests\test_measure_szse344_quotes.py:67: in test_v2b_rejects_other_dates_before_any_server_access
+    rows[-1]['snapshot_wall_seconds']=29.
+    ^^^^
+E   NameError: name 'rows' is not defined
+=========================== short test summary info ===========================
+FAILED scripts/tests/test_measure_szse344_quotes.py::test_v2b_rejects_other_dates_before_any_server_access
+1 failed, 8 passed in 8.32s

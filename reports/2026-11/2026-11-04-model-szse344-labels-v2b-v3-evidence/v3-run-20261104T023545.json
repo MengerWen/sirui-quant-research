@@ -1,0 +1,36 @@
+{
+  "first": {
+    "monotonic": 9568318.939989008,
+    "cpu_seconds": 0.866064,
+    "memory_current_bytes": 169897984,
+    "memory_peak_bytes": 169906176,
+    "external_tasks": [],
+    "memory_events": {
+      "low": 0,
+      "high": 0,
+      "max": 0,
+      "oom": 0,
+      "oom_kill": 0,
+      "oom_group_kill": 0,
+      "sock_throttled": 0
+    }
+  },
+  "last": {
+    "monotonic": 9568565.868163615,
+    "cpu_seconds": 1550.498385,
+    "memory_current_bytes": 566370304,
+    "memory_peak_bytes": 13016322048,
+    "external_tasks": [],
+    "memory_events": {
+      "low": 0,
+      "high": 0,
+      "max": 0,
+      "oom": 0,
+      "oom_kill": 0,
+      "oom_group_kill": 0,
+      "sock_throttled": 0
+    }
+  },
+  "samples": 87,
+  "stages": []
+}

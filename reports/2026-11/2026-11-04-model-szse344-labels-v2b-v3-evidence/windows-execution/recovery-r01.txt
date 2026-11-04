@@ -1,0 +1,3 @@
+{"console_isolated": true, "console_pids": [76996], "pid": 76996, "console_signal_audit": true}
+.                                                                        [100%]
+1 passed, 6 deselected in 6.55s

@@ -1,0 +1,5 @@
+{
+  "response": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<ListMultipartUploadsResult xmlns=\"http://s3.amazonaws.com/doc/2006-03-01/\"><Bucket>wangly</Bucket><KeyMarker></KeyMarker><UploadIdMarker></UploadIdMarker><NextKeyMarker></NextKeyMarker><NextUploadIdMarker></NextUploadIdMarker><Prefix>outputs/sirui/szse344-quotes-v3-20261104-01a1a0ce/</Prefix><MaxUploads>100</MaxUploads><IsTruncated>false</IsTruncated></ListMultipartUploadsResult>",
+  "uploads": [],
+  "verified": true
+}

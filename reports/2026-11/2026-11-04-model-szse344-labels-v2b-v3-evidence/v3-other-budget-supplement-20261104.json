@@ -1,0 +1,75 @@
+{
+  "account": {
+    "access": {
+      "read": true,
+      "write": true
+    },
+    "created": "2026-07-13T10:39:32.326832512Z",
+    "details": {
+      "locking": false,
+      "quota": {
+        "quota": 500000000000,
+        "quotatype": "hard",
+        "rate": 0,
+        "requests": 0,
+        "size": 0
+      },
+      "replication": false,
+      "tags": null,
+      "versioning": false,
+      "versioningSuspended": false
+    },
+    "name": "wangly",
+    "objectHistogram": {
+      "BETWEEN_1024B_AND_1_MB": 183133,
+      "BETWEEN_1024_B_AND_64_KB": 116457,
+      "BETWEEN_10_MB_AND_64_MB": 4721,
+      "BETWEEN_128_MB_AND_512_MB": 109,
+      "BETWEEN_1_MB_AND_10_MB": 34692,
+      "BETWEEN_256_KB_AND_512_KB": 6362,
+      "BETWEEN_512_KB_AND_1_MB": 33372,
+      "BETWEEN_64_KB_AND_256_KB": 26942,
+      "BETWEEN_64_MB_AND_128_MB": 140,
+      "GREATER_THAN_512_MB": 4,
+      "LESS_THAN_1024_B": 174280
+    },
+    "objects": 397079,
+    "objectsVersionsHistogram": {
+      "BETWEEN_1000_AND_10000": 0,
+      "BETWEEN_100_AND_1000": 0,
+      "BETWEEN_10_AND_100": 0,
+      "BETWEEN_2_AND_10": 0,
+      "GREATER_THAN_10000": 0,
+      "SINGLE_VERSION": 0,
+      "UNVERSIONED": 397079
+    },
+    "prefixUsage": {
+      ".venvs": 5701454722,
+      ".venvs/": 0,
+      "_write_test": 0,
+      "build_snapshot_100ms.py": 16623,
+      "home": 0,
+      "home/": 0,
+      "outputs": 291336249740,
+      "outputs/": 0,
+      "read_day_parquet.py": 5896,
+      "scratch": 17784517,
+      "scratch/": 0
+    },
+    "size": 297055511498
+  },
+  "admitted": true,
+  "basis": "round14_B_D_3GiB704MiB_plus_old_round13_3GiB64MiB_plus_F_3GiB_plus_4a100MiB",
+  "existing_floor": 450828109079,
+  "existing_model_envelope_bytes": 10737418240,
+  "failure_reserve_bytes": 20000000000,
+  "original_other_pending_bytes": 7516192768,
+  "other_pending_bytes": 10737418240,
+  "own_envelope_bytes": 2214592512,
+  "plan_path": "PLAN/2026-11-04-factor-candidates-batch3a-compute.md",
+  "plan_sha256": "8a47a765f30ef4ad949f188205e42bfbb03aa284c8c257c2fa5b925f2be47a05",
+  "prior_proof_sha256": "d94f2c0b54dcd605a1852ed4f6c6de3ac39b0f52e3c35bcbda75470071b3ce66",
+  "projected_bytes": 494517538071,
+  "receiving_existing_floor": 433484498760,
+  "source": "committed_U7_capacity_floor_and_existing_envelopes"
+}

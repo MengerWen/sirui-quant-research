@@ -1,0 +1,3 @@
+{"console_isolated": true, "console_pids": [11768], "pid": 11768, "console_signal_audit": true}
+...........................                                              [100%]
+27 passed in 7.71s

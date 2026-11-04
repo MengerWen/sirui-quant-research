@@ -1,0 +1,18 @@
+{
+  "fixture_paths_removed": [
+    "D:\\MG\\_TaskRuntime\\sirui\\szse344-quotes-v2b-20261104-01a1a0ce\\pytest-collapse-r01",
+    "D:\\MG\\_TaskRuntime\\sirui\\szse344-quotes-v2b-20261104-01a1a0ce\\pytest-policy-integration-r01"
+  ],
+  "local_runtime": "D:\\MG\\_TaskRuntime\\sirui\\szse344-quotes-v2b-20261104-01a1a0ce",
+  "raw_snapshot_disk_files": 0,
+  "retained_for": "original bounded execution and transfer evidence",
+  "retained_runtime_bytes": 10188360,
+  "retained_sources": "native immutable V3 collection, summary, report, daily receipts and payloads; preserved duplicate diagnostic; Git evidence",
+  "review_date": "2026-11-11",
+  "runtime_budget_bytes": 67108864,
+  "server_control_budget_bytes": 134217728,
+  "server_control_retained_bytes": 104846359,
+  "server_hot_released_bytes": 430593,
+  "server_hot_removed": "/tmp/wangly-szse344-quotes-v3-20261104-01a1a0ce",
+  "v4_started": false
+}

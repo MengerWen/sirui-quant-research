@@ -1,0 +1,18 @@
+{
+  "all_report_file_links_exist": true,
+  "canonical_collection_and_report_sha_verified": true,
+  "capacity_export_rows": 14348,
+  "capacity_gzip_and_plain_sha_verified": true,
+  "daily_duplicate_rows": 683,
+  "daily_label_rows": 2049,
+  "daily_quote_impact_rows": 2732,
+  "date_coverage": 683,
+  "development_days": 425,
+  "full_pool_capacity_stock_day_counts_verified": true,
+  "label_counts_partition_verified": true,
+  "market_cap_min_median_max_order_verified": true,
+  "remaining_days": 258,
+  "source_gap_stock_days": 268,
+  "source_gap_windows": 1072,
+  "validation_scope": "derived report files and original signed artifact hashes; no SQL or additional production"
+}

@@ -1,0 +1,25 @@
+{
+  "started_at": "2026-11-04T02:59:51.306031+00:00",
+  "command": [
+    "C:\\Python313\\python.exe",
+    "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\scripts\\run_windows_pytest.py",
+    "--worker",
+    "-q",
+    "scripts/tests/test_produce_szse344_quotes.py",
+    "-k",
+    "discovery or bounded_pages",
+    "--basetemp=D:/MG/_TaskRuntime/sirui/szse344-quotes-v2b-20261104-01a1a0ce/pytest-inventory-r01",
+    "-p",
+    "no:cacheprovider"
+  ],
+  "cwd": "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research",
+  "timeout_seconds": 120.0,
+  "timed_out": false,
+  "creation_flags": [
+    "CREATE_NO_WINDOW",
+    "CREATE_NEW_PROCESS_GROUP"
+  ],
+  "pid": 82380,
+  "exit_code": 0,
+  "wall_seconds": 8.491531300009228
+}

@@ -1,0 +1,1 @@
+{"tail": "Running as unit: guard-szse344-quotes-v3-duplicate-audit-r04-939de902.scope; invocation ID: 7d87a78d2ccd435294dfd05459ea43ad\n", "scope": {"cpu": "usage_usec 135263538\nuser_usec 130427422\nsystem_usec 4836115\nnice_usec 0\ncore_sched.force_idle_usec 0\nnr_periods 1314\nnr_throttled 0\nthrottled_usec 0\nnr_bursts 0\nburst_usec 0\n", "memory": 703803392}}

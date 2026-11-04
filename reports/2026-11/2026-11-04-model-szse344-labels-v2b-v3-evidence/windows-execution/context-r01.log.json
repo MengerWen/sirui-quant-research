@@ -1,0 +1,22 @@
+{
+  "started_at": "2026-11-04T01:58:38.274715+00:00",
+  "command": [
+    "C:\\Python313\\python.exe",
+    "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\scripts\\run_windows_pytest.py",
+    "--worker",
+    "因子/algobench/tests/test_szse344_quotes.py::test_batched_backtracking_only_reads_missing_stocks_and_can_cross_lunch",
+    "--basetemp=D:/MG/_TaskRuntime/sirui/szse344-quotes-v2b-20261104-01a1a0ce/pytest-context-r01",
+    "-q",
+    "--tb=short"
+  ],
+  "cwd": "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research",
+  "timeout_seconds": 60.0,
+  "timed_out": false,
+  "creation_flags": [
+    "CREATE_NO_WINDOW",
+    "CREATE_NEW_PROCESS_GROUP"
+  ],
+  "pid": 5432,
+  "exit_code": 0,
+  "wall_seconds": 7.7478971000236925
+}
