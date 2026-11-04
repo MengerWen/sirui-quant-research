@@ -345,4 +345,6 @@ Windows原完整网格/窗口及新分阶段对照215通过、2跳过（11.34秒
 
 本地窗口实现与00680生产实现保持相同字节；202项窗口/网格检查通过、2项平台跳过，初次本地检查未加入scripts导入路径的收集错误保留于本任务运行目录，r02补齐原路径后通过。正式计算始终使用此前已验收、已分发的00680，不以本地收集错误作为正式数值失败。
 
+集合发布入口为`scripts/finalize_sse683_factor_collection.py`。复用已有封存交接程序的全量签收条件和发布步骤，仅将控制目录作为显式参数，并核对原154e2b8科学版本。函数级继续使用`build_factor_result_collection.main/load_collection`建立和回读引用集合，`production.publication`及`publish_file`原生发布、SHA回读，`content_hash`登记摘要；不新写面板读取、集合合并或验收算法，不复制原601日面板。控制必须完成80日签收、三个独立凭证合计1,560,216股票日，才允许发布683日集合和摘要。正式执行在r28结束后，B评价继续沿原D0351bed独立检出。
+
 本次参考：shuorenhua、diagnosing-bugs、brainstorming、writing-plans、writing-for-agents。
