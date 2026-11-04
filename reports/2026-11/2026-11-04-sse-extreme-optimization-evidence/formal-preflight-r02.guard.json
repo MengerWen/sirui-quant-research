@@ -1,0 +1,225 @@
+{
+  "argv": [
+    "/tmp/wenjie-sirui-server-environment/ca84a8498b019bf0/venv/bin/python",
+    "-c",
+    "\nimport sys,json,os,time,hashlib,subprocess,datetime\nfrom pathlib import Path\nroot=Path('/home/wenjie/src/sirui-quant-research')\nsys.path.insert(0,str(root/'scripts'))\nimport run_sse_public340_factor_production as production\ncontinuation=Path('/home/wenjie/.local/state/sirui/sse-latest-20261103-01a19eb6/published-helpers/16c77c2d119cbe93e2ad15cab7950d7392fcab1f')\nfor name in ('continue_sse_factor_task.py','continue_sse_factor_after_bbo.py'):\n    assert (continuation/name).read_bytes()==subprocess.check_output(['git','show','16c77c2d119cbe93e2ad15cab7950d7392fcab1f:scripts/'+name],cwd=root)\nsys.path.insert(0,str(continuation))\nfrom continue_sse_factor_task import process_identity\nfrom algobench.formal_bbo_checkpoint import load_side\nfrom algobench.durable_control import durable_json\nr=Path('/home/wenjie/.local/state/sirui/sse-latest-20261103-01a19eb6')\nt=r/'takeover-01a19ff8';out=r/'optimization-01a1a606'\nstart=dict(utc=datetime.datetime.now(datetime.timezone.utc).isoformat(),epoch=time.time(),monotonic=time.monotonic())\nassert not (t/'r27').exists() and not (t/'r28').exists()\nselected='00680a3d11948afb5b04dac0c3be762eb6394cb0'\nhelper=r/'published-helpers'/selected\nfiles={}\nfor name in ('recover_sse_bbo_grid.py','sse_bbo_grid.py','sse_bbo_windows.py','sse_bbo_grid_exec.py','sse_bbo_grid_match.py','recover_sse_bbo_exclusive.py','sse_bbo_runtime_control.py'):\n    raw=(helper/name).read_bytes()\n    assert raw==subprocess.check_output(['git','show',selected+':scripts/'+name],cwd=root)\n    files[name]=hashlib.sha256(raw).hexdigest()\nassert files['sse_bbo_grid.py']=='e55d80c89ac837b1e8d79f450dd752b654bf0d62ad440c5d9f757f400a85b3ce'\nassert files['sse_bbo_windows.py']=='5374d1ad6a73fdd326962f51edb47c1486596823a804781334c22553a2e00355'\nlaunch=json.loads((t/'r25/launch.json').read_bytes())\nchild=launch['command'][launch['command'].index('--')+1:]\ndef argument(flag):return child[child.index(flag)+1]\ncontrol=Path(argument('--control'))\npreflight=json.loads((control/'preflight.json').read_bytes())\nprocesses={str(pid):process_identity(pid) for pid in (2688803,2688850,2697545)}\nfor pid,tick in ((2688803,959197581),(2688850,959197725),(2697545,959204190)):\n    assert processes[str(pid)]['uid']==1005 and int(processes[str(pid)]['start_ticks'])==tick\nscope=Path('/sys/fs/cgroup'+Path('/proc/2688850/cgroup').read_text().strip().split(':',2)[2])\nassert scope.name=='guard-sse683-bbo-compiled-last-side-tk25-5003a8bc.scope'\nassert (scope/'cgroup.freeze').read_text().strip()=='1' and 'frozen 1' in (scope/'cgroup.events').read_text()\nbefore=(scope/'cpu.stat').read_text();time.sleep(2);assert before==(scope/'cpu.stat').read_text()\nassert 'usage_usec 997487855\\n' in before\nshards=preflight['resources']['production_pair_sharding']\nsource=dict(bbo_checkpoint_identity=argument('--expected-bbo-identity'),\n    bbo_checkpoint_root=shards['bbo_checkpoint_root'],\n    bbo_checkpoint_scratch=str(Path(argument('--hot'))/'bbo-side-checkpoints'))\nsides=[]\nfor task in ((0,0),(0,1),(1,0),(1,1)):\n    value=load_side(source,task)\n    if value is None:\n        sides.append(dict(task=list(task),ready=False))\n    else:\n        sides.append(dict(task=list(task),ready=True,checkpoint_key=value['checkpoint_key'],\n            graph_edges=value['graph_edges'],candidate_rows=value['stats'].candidate_row_count,\n            matches=len(value['matches']),historical_cost=value['historical_cost']))\nassert all(row['ready'] for row in sides[:3])\naccount=Path('/sys/fs/cgroup/user.slice/user-1005.slice')\nrecord=dict(formal_preparation_start=start,user_authorized_compute=True,\n    authorization='停止优化，使用目前最快版本正式计算；全部签收后完成并推送沪市汇报',\n    selected_helper=selected,files=files,production_revision=subprocess.check_output(['git','rev-parse','HEAD'],cwd=root,text=True).strip(),\n    tracked_status=subprocess.check_output(['git','status','--porcelain','--untracked-files=no'],cwd=root,text=True),\n    old_launch=launch,old_continuation_launch=json.loads((t/'r26/launch.json').read_bytes()),\n    old_continuation_ready=json.loads((t/'r26/ready.json').read_bytes()),processes=processes,\n    frozen_scope=str(scope),scope={name:(scope/name).read_text() for name in ('memory.current','memory.peak','memory.events','cpu.stat','cgroup.events')},\n    account={name:(account/name).read_text() for name in ('memory.current','memory.max','memory.events')},\n    system_quota=production.quota(),checkpoints=sides,preflight_sha256=hashlib.sha256((control/'preflight.json').read_bytes()).hexdigest(),\n    original_storage=preflight.get('capacity') or preflight.get('storage'),preflight_keys=sorted(preflight),shards=shards,\n    next_control=str(t/'r27'),continuation_control=str(t/'r28'),production_resumed=False)\nassert record['production_revision']=='154e2b8fa949deb7b25ce78373b2e8dfc1c05ce6' and not record['tracked_status']\ndurable_json(out/'formal-preflight.json',record)\nprint(json.dumps({k:record[k] for k in ('formal_preparation_start','selected_helper','system_quota','checkpoints','shards','preflight_keys','old_continuation_launch')}),flush=True)\n"
+  ],
+  "business_command_timing": {
+    "active_wall_seconds": 3.5997705832123756,
+    "boundary": "before child process creation through command exit; active clock excludes confirmed trading freezes",
+    "command": [
+      "/tmp/wenjie-sirui-server-environment/ca84a8498b019bf0/venv/bin/python",
+      "-c",
+      "\nimport sys,json,os,time,hashlib,subprocess,datetime\nfrom pathlib import Path\nroot=Path('/home/wenjie/src/sirui-quant-research')\nsys.path.insert(0,str(root/'scripts'))\nimport run_sse_public340_factor_production as production\ncontinuation=Path('/home/wenjie/.local/state/sirui/sse-latest-20261103-01a19eb6/published-helpers/16c77c2d119cbe93e2ad15cab7950d7392fcab1f')\nfor name in ('continue_sse_factor_task.py','continue_sse_factor_after_bbo.py'):\n    assert (continuation/name).read_bytes()==subprocess.check_output(['git','show','16c77c2d119cbe93e2ad15cab7950d7392fcab1f:scripts/'+name],cwd=root)\nsys.path.insert(0,str(continuation))\nfrom continue_sse_factor_task import process_identity\nfrom algobench.formal_bbo_checkpoint import load_side\nfrom algobench.durable_control import durable_json\nr=Path('/home/wenjie/.local/state/sirui/sse-latest-20261103-01a19eb6')\nt=r/'takeover-01a19ff8';out=r/'optimization-01a1a606'\nstart=dict(utc=datetime.datetime.now(datetime.timezone.utc).isoformat(),epoch=time.time(),monotonic=time.monotonic())\nassert not (t/'r27').exists() and not (t/'r28').exists()\nselected='00680a3d11948afb5b04dac0c3be762eb6394cb0'\nhelper=r/'published-helpers'/selected\nfiles={}\nfor name in ('recover_sse_bbo_grid.py','sse_bbo_grid.py','sse_bbo_windows.py','sse_bbo_grid_exec.py','sse_bbo_grid_match.py','recover_sse_bbo_exclusive.py','sse_bbo_runtime_control.py'):\n    raw=(helper/name).read_bytes()\n    assert raw==subprocess.check_output(['git','show',selected+':scripts/'+name],cwd=root)\n    files[name]=hashlib.sha256(raw).hexdigest()\nassert files['sse_bbo_grid.py']=='e55d80c89ac837b1e8d79f450dd752b654bf0d62ad440c5d9f757f400a85b3ce'\nassert files['sse_bbo_windows.py']=='5374d1ad6a73fdd326962f51edb47c1486596823a804781334c22553a2e00355'\nlaunch=json.loads((t/'r25/launch.json').read_bytes())\nchild=launch['command'][launch['command'].index('--')+1:]\ndef argument(flag):return child[child.index(flag)+1]\ncontrol=Path(argument('--control'))\npreflight=json.loads((control/'preflight.json').read_bytes())\nprocesses={str(pid):process_identity(pid) for pid in (2688803,2688850,2697545)}\nfor pid,tick in ((2688803,959197581),(2688850,959197725),(2697545,959204190)):\n    assert processes[str(pid)]['uid']==1005 and int(processes[str(pid)]['start_ticks'])==tick\nscope=Path('/sys/fs/cgroup'+Path('/proc/2688850/cgroup').read_text().strip().split(':',2)[2])\nassert scope.name=='guard-sse683-bbo-compiled-last-side-tk25-5003a8bc.scope'\nassert (scope/'cgroup.freeze').read_text().strip()=='1' and 'frozen 1' in (scope/'cgroup.events').read_text()\nbefore=(scope/'cpu.stat').read_text();time.sleep(2);assert before==(scope/'cpu.stat').read_text()\nassert 'usage_usec 997487855\\n' in before\nshards=preflight['resources']['production_pair_sharding']\nsource=dict(bbo_checkpoint_identity=argument('--expected-bbo-identity'),\n    bbo_checkpoint_root=shards['bbo_checkpoint_root'],\n    bbo_checkpoint_scratch=str(Path(argument('--hot'))/'bbo-side-checkpoints'))\nsides=[]\nfor task in ((0,0),(0,1),(1,0),(1,1)):\n    value=load_side(source,task)\n    if value is None:\n        sides.append(dict(task=list(task),ready=False))\n    else:\n        sides.append(dict(task=list(task),ready=True,checkpoint_key=value['checkpoint_key'],\n            graph_edges=value['graph_edges'],candidate_rows=value['stats'].candidate_row_count,\n            matches=len(value['matches']),historical_cost=value['historical_cost']))\nassert all(row['ready'] for row in sides[:3])\naccount=Path('/sys/fs/cgroup/user.slice/user-1005.slice')\nrecord=dict(formal_preparation_start=start,user_authorized_compute=True,\n    authorization='停止优化，使用目前最快版本正式计算；全部签收后完成并推送沪市汇报',\n    selected_helper=selected,files=files,production_revision=subprocess.check_output(['git','rev-parse','HEAD'],cwd=root,text=True).strip(),\n    tracked_status=subprocess.check_output(['git','status','--porcelain','--untracked-files=no'],cwd=root,text=True),\n    old_launch=launch,old_continuation_launch=json.loads((t/'r26/launch.json').read_bytes()),\n    old_continuation_ready=json.loads((t/'r26/ready.json').read_bytes()),processes=processes,\n    frozen_scope=str(scope),scope={name:(scope/name).read_text() for name in ('memory.current','memory.peak','memory.events','cpu.stat','cgroup.events')},\n    account={name:(account/name).read_text() for name in ('memory.current','memory.max','memory.events')},\n    system_quota=production.quota(),checkpoints=sides,preflight_sha256=hashlib.sha256((control/'preflight.json').read_bytes()).hexdigest(),\n    original_storage=preflight.get('capacity') or preflight.get('storage'),preflight_keys=sorted(preflight),shards=shards,\n    next_control=str(t/'r27'),continuation_control=str(t/'r28'),production_resumed=False)\nassert record['production_revision']=='154e2b8fa949deb7b25ce78373b2e8dfc1c05ce6' and not record['tracked_status']\ndurable_json(out/'formal-preflight.json',record)\nprint(json.dumps({k:record[k] for k in ('formal_preparation_start','selected_helper','system_quota','checkpoints','shards','preflight_keys','old_continuation_launch')}),flush=True)\n"
+    ],
+    "end_epoch": 1793805758.536772,
+    "exit_code": 0,
+    "raw_wall_seconds": 3.5997321736067533,
+    "schema_version": "guard-business-command-timing-v1",
+    "start_epoch": 1793805754.9370382
+  },
+  "cleanup_elapsed_seconds": 0.0,
+  "cpu_quota": "1600%",
+  "end_ts": "2026-11-04T15:22:38.975563Z",
+  "exit_code": 0,
+  "git_revision": "154e2b8fa949deb7b25ce78373b2e8dfc1c05ce6",
+  "guard_error": null,
+  "hostname": "dataserver-1",
+  "killed_by_guard": false,
+  "lock_name": "sse-tail-bounded-01a1a606",
+  "memory_high": null,
+  "memory_max": "4G",
+  "memory_swap_max": "0",
+  "mode": "systemd",
+  "name": "sse-extreme-formal-preflight-r02-01a1a606",
+  "parent_slice": {
+    "events_delta": {
+      "high": 0,
+      "low": 0,
+      "max": 0,
+      "oom": 0,
+      "oom_group_kill": 0,
+      "oom_kill": 0,
+      "sock_throttled": 0
+    },
+    "events_end": {
+      "high": 23015259,
+      "low": 0,
+      "max": 0,
+      "oom": 0,
+      "oom_group_kill": 0,
+      "oom_kill": 0,
+      "sock_throttled": 0
+    },
+    "events_source": "memory.events.local",
+    "events_start": {
+      "high": 23015259,
+      "low": 0,
+      "max": 0,
+      "oom": 0,
+      "oom_group_kill": 0,
+      "oom_kill": 0,
+      "sock_throttled": 0
+    },
+    "high": 128849018880,
+    "max": 137438953472,
+    "path": "/sys/fs/cgroup/user.slice/user-1005.slice",
+    "peak_bytes": 89353216000
+  },
+  "peak_source": "memory.peak",
+  "psi_memory": {
+    "end": "some avg10=0.00 avg60=0.00 avg300=0.00 total=23928921454\nfull avg10=0.00 avg60=0.00 avg300=0.00 total=23730743149",
+    "start": "some avg10=0.00 avg60=0.00 avg300=0.00 total=23928919957\nfull avg10=0.00 avg60=0.00 avg300=0.00 total=23730741651"
+  },
+  "resource_evidence": {
+    "average_effective_cores": {
+      "source": "cgroup_v2",
+      "status": "observed"
+    },
+    "cpu_system_seconds": {
+      "source": "cgroup_v2",
+      "status": "observed"
+    },
+    "cpu_throttled_seconds": {
+      "source": "cgroup_v2",
+      "status": "observed"
+    },
+    "cpu_usage_seconds": {
+      "source": "cgroup_v2",
+      "status": "observed"
+    },
+    "cpu_user_seconds": {
+      "source": "cgroup_v2",
+      "status": "observed"
+    },
+    "io_read_bytes": {
+      "source": "procfs_cgroup_processes",
+      "status": "observed"
+    },
+    "io_read_operations": {
+      "source": "procfs_cgroup_processes",
+      "status": "observed"
+    },
+    "io_write_bytes": {
+      "source": "procfs_cgroup_processes",
+      "status": "observed"
+    },
+    "io_write_operations": {
+      "source": "procfs_cgroup_processes",
+      "status": "observed"
+    },
+    "memory_current_end_bytes": {
+      "source": "cgroup_v2",
+      "status": "observed"
+    },
+    "memory_peak_bytes": {
+      "source": "cgroup_v2",
+      "status": "observed"
+    },
+    "swap_peak_bytes": {
+      "source": "cgroup_v2",
+      "status": "observed"
+    },
+    "wall_seconds": {
+      "source": "guard_monotonic_clock",
+      "status": "observed"
+    }
+  },
+  "resource_usage": {
+    "average_effective_cores": 0.35252720557585177,
+    "cpu_system_seconds": 0.62361,
+    "cpu_throttled_seconds": 0.0,
+    "cpu_usage_seconds": 1.416495,
+    "cpu_user_seconds": 0.792884,
+    "io_read_bytes": 770048,
+    "io_read_operations": 6986,
+    "io_write_bytes": 61440,
+    "io_write_operations": 42,
+    "memory_current_end_bytes": 14053376,
+    "memory_peak_bytes": 178544640,
+    "swap_peak_bytes": 0,
+    "wall_seconds": 4.018115418031812
+  },
+  "scope": {
+    "events_delta": {
+      "high": 0,
+      "low": 0,
+      "max": 0,
+      "oom": 0,
+      "oom_group_kill": 0,
+      "oom_kill": 0,
+      "sock_throttled": 0
+    },
+    "events_end": {
+      "high": 0,
+      "low": 0,
+      "max": 0,
+      "oom": 0,
+      "oom_group_kill": 0,
+      "oom_kill": 0,
+      "sock_throttled": 0
+    },
+    "events_source": "memory.events",
+    "events_start": {
+      "high": 0,
+      "low": 0,
+      "max": 0,
+      "oom": 0,
+      "oom_group_kill": 0,
+      "oom_kill": 0,
+      "sock_throttled": 0
+    }
+  },
+  "scope_cleanup_by_guard": false,
+  "scope_empty_after_cleanup": null,
+  "scope_kill_escalated": false,
+  "scope_memory_peak_bytes": 178544640,
+  "scope_unit": "guard-sse-extreme-formal-preflight-r02-01a1a606-b930724f.scope",
+  "sentinel_exit_code": 0,
+  "start_ts": "2026-11-04T15:22:34.829968Z",
+  "termination_reason": null,
+  "trading_window": {
+    "active_wall_seconds": 4.018115418031812,
+    "backup": {
+      "attempts": [],
+      "check_failures": 0,
+      "checkpoints": {
+        "missing_requested": "2026-11-04T08:57:00+08:00",
+        "missing_started": "2026-11-04T08:52:00+08:00",
+        "thaw": "2026-11-04T09:36:00+08:00"
+      },
+      "errors": [],
+      "last_check_error": null,
+      "retry_seconds": 30
+    },
+    "freeze_intervals": [],
+    "frozen_seconds": 0,
+    "helper_event_log": "/run/user/1005/sirui-trading-events/guard-sse-extreme-formal-preflight-r02-01a1a606-b930724f.scope.jsonl",
+    "helper_events": [],
+    "helper_python": "/usr/bin/python3.14",
+    "policy": "freeze",
+    "start_wait_seconds": 0.000182,
+    "test_override": null,
+    "test_pause_grace_seconds": null,
+    "test_skipped_timers": []
+  },
+  "watchdog": {
+    "check_interval_seconds": 15.0,
+    "cpu_progress": {
+      "enabled": false,
+      "last_observed_delta_usec": null,
+      "marks": 0,
+      "min_delta_usec": null,
+      "usage_baseline_usec": null
+    },
+    "enabled": true,
+    "idle_seconds": 0.7118467856198549,
+    "last_progress_source": "guard_log",
+    "last_progress_ts": "2026-11-04T15:22:38.246294Z",
+    "paths": [],
+    "termination_reason": null,
+    "timeout_seconds": 240.0,
+    "trigger_ts": null,
+    "triggered": false
+  }
+}

@@ -1,0 +1,27 @@
+{
+  "current_account_bytes": 236247788369,
+  "quota": {
+    "quota": 644245094400,
+    "size": 0,
+    "rate": 0,
+    "requests": 0,
+    "quotatype": "hard"
+  },
+  "original_storage": {
+    "account_bytes": 234159621573,
+    "conservative_peak_bytes": 428749556165,
+    "quota": 644245094400,
+    "campaign_capacity": null,
+    "system": {
+      "raw": "Disk quotas for user wenjie (uid 1005): \n     Filesystem  blocks   quota   limit   grace   files   quota   limit   grace\n      /dev/sdi2 8213356  10000000 10000000          145780       0       0        \n",
+      "available_bytes": 1829523456
+    },
+    "retained_limit": 12000000000,
+    "hot_limit": 8589934592
+  },
+  "system_quota": {
+    "raw": "Disk quotas for user wenjie (uid 1005): \n     Filesystem  blocks   quota   limit   grace   files   quota   limit   grace\n      /dev/sdi2 8604036  10000000 10000000          148719       0       0        \n",
+    "available_bytes": 1429467136
+  },
+  "at": "2026-11-04T23:29:49+08:00"
+}
