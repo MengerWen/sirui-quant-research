@@ -3,6 +3,7 @@ from __future__ import annotations
 
 from contextlib import nullcontext
 from concurrent.futures import ThreadPoolExecutor
+from threading import local
 import numpy as np
 import pandas as pd
 
@@ -176,11 +177,17 @@ class BboTimeGrid:
             return (np.empty(capacity,np.int64),np.empty(capacity),np.empty(capacity,np.int64),
                 np.empty(capacity,np.int64),np.zeros(capacity,np.bool_))
         workspace = new_workspace() if self.event_workers==1 else None
+        thread_workspace=local()
         arrays = tuple(prepared[name] for name in (
             'positions', 'buy', 'new_id', 'action_ts', 'action_seq', 'old_id', 'new_ts', 'new_seq'))
         def consume_event(bounds):
             begin,end=bounds
-            work=workspace if workspace is not None else new_workspace()
+            if workspace is not None:
+                work=workspace
+            else:
+                if not hasattr(thread_workspace,'value'):
+                    thread_workspace.value=new_workspace()
+                work=thread_workspace.value
             selected = order[begin:end]
             remaining = int(lengths[selected].sum())
             if not remaining:

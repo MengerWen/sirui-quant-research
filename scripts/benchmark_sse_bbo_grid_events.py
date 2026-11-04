@@ -23,9 +23,12 @@ def main():
     p.add_argument('--orders',type=int,default=300000)
     p.add_argument('--events',type=int,default=128)
     p.add_argument('--prefault-grid',action='store_true')
+    p.add_argument('--event-workers',type=int,nargs='+',default=[1,16])
     a=p.parse_args()
     if not 1<=a.orders<=300000 or not 1<=a.events<=128:
         raise ValueError('事件并发试验超出有界规模')
+    if a.event_workers[0]!=1 or len(set(a.event_workers))!=len(a.event_workers) or any(w<1 or w>16 for w in a.event_workers):
+        raise ValueError('并发试验要求以1worker为基线及互异的1至16worker')
     for name in ('benchmark_sse_bbo_grid_events.py','sse_bbo_grid.py'):
         raw=subprocess.check_output(['git','show',a.helper_revision+':scripts/'+name])
         if hashlib.sha256(raw).digest()!=hashlib.sha256(Path(__file__).with_name(name).read_bytes()).digest():
@@ -41,7 +44,7 @@ def main():
     cancels=SimpleNamespace(cancel_ts_ns=action_ts,cancel_seq=action_seq)
     ts=7000000000+np.arange(e,dtype=np.int64)*1000;seq=np.arange(e,dtype=np.int64)+1
     grids=[BboTimeGrid(orders,cancels,ts,seq,np.zeros(e,bool),own=True,side=1,
-        max_wall_seconds=3.11,native_manifest=a.native_build,event_workers=w) for w in (1,16)]
+        max_wall_seconds=3.11,native_manifest=a.native_build,event_workers=w) for w in a.event_workers]
     prepared=dict(positions=np.arange(g*n,dtype=np.int64),buy=np.zeros(g*n,bool),
         new_id=np.tile(new,g),old_id=np.repeat(old,n),action_ts=np.repeat(action_ts,n),
         action_seq=np.repeat(action_seq,n),new_ts=np.full(g*n,10000000000,np.int64),
@@ -69,16 +72,18 @@ def main():
             effective_cores=used/wall,candidate_products=grid.source_count-1,graph_edges=grid.count,
             products_per_second=(grid.source_count-1)/wall))
         print(json.dumps(dict(event='event_concurrency_measurement',**measures[-1])),flush=True)
-    for name in ('scores','times','sequences','cancels','ordinals'):
-        left,right=getattr(grids[0],name),getattr(grids[1],name)
-        for start in range(0,len(left),1000000):
-            if not np.array_equal(left[start:start+1000000].view(np.uint8),right[start:start+1000000].view(np.uint8)):
-                raise ValueError('事件并发改变完整图字段：'+name)
+    for candidate in grids[1:]:
+        for name in ('scores','times','sequences','cancels','ordinals'):
+            left,right=getattr(grids[0],name),getattr(candidate,name)
+            for start in range(0,len(left),1000000):
+                if not np.array_equal(left[start:start+1000000].view(np.uint8),right[start:start+1000000].view(np.uint8)):
+                    raise ValueError('事件并发改变完整图字段：'+name)
     if any(grid.count!=n*e or grid.source_count!=g*n*e+1 for grid in grids):
         raise ValueError('事件并发改变完整覆盖计数')
+    best=min(measures,key=lambda m:m['wall_seconds'])
     result=dict(passed=True,synthetic=True,prefault_grid=a.prefault_grid,
         full_grid_fields_bitwise_equal=True,rows=n,events=e,
-        measurements=measures,speedup=measures[0]['wall_seconds']/measures[1]['wall_seconds'])
+        measurements=measures,best_workers=best['workers'],speedup=measures[0]['wall_seconds']/best['wall_seconds'])
     a.output.parent.mkdir(parents=True,exist_ok=True)
     a.output.write_text(json.dumps(result,indent=2)+'\n')
     print(json.dumps(result),flush=True)
