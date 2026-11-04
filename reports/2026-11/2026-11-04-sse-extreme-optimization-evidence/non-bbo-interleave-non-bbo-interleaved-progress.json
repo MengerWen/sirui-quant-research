@@ -1,0 +1,319 @@
+{
+  "batches": [
+    {
+      "index": 0,
+      "rows": 988541,
+      "order": [
+        0,
+        1
+      ],
+      "measurements": [
+        {
+          "mode": 0,
+          "wall_seconds": 14.31486246921122,
+          "cpu_seconds": 14.30844319800002
+        },
+        {
+          "mode": 1,
+          "wall_seconds": 9.3860143404454,
+          "cpu_seconds": 9.380059805999963
+        }
+      ],
+      "resident_bytes": 32878456832
+    },
+    {
+      "index": 1,
+      "rows": 985138,
+      "order": [
+        1,
+        0
+      ],
+      "measurements": [
+        {
+          "mode": 1,
+          "wall_seconds": 2.583230499178171,
+          "cpu_seconds": 2.5828818300000194
+        },
+        {
+          "mode": 0,
+          "wall_seconds": 1.632459919899702,
+          "cpu_seconds": 1.6308898940000063
+        }
+      ],
+      "resident_bytes": 32891424768
+    },
+    {
+      "index": 2,
+      "rows": 985751,
+      "order": [
+        0,
+        1
+      ],
+      "measurements": [
+        {
+          "mode": 0,
+          "wall_seconds": 2.09206460788846,
+          "cpu_seconds": 2.0917402389999893
+        },
+        {
+          "mode": 1,
+          "wall_seconds": 1.9305249229073524,
+          "cpu_seconds": 1.9302657810000028
+        }
+      ],
+      "resident_bytes": 32904658944
+    },
+    {
+      "index": 3,
+      "rows": 985255,
+      "order": [
+        1,
+        0
+      ],
+      "measurements": [
+        {
+          "mode": 1,
+          "wall_seconds": 1.7420371938496828,
+          "cpu_seconds": 1.7417534749999959
+        },
+        {
+          "mode": 0,
+          "wall_seconds": 2.7912618294358253,
+          "cpu_seconds": 2.790839951999999
+        }
+      ],
+      "resident_bytes": 32894623744
+    },
+    {
+      "index": 4,
+      "rows": 985676,
+      "order": [
+        0,
+        1
+      ],
+      "measurements": [
+        {
+          "mode": 0,
+          "wall_seconds": 2.0433896258473396,
+          "cpu_seconds": 2.041549676000045
+        },
+        {
+          "mode": 1,
+          "wall_seconds": 2.6377848386764526,
+          "cpu_seconds": 2.637225634999993
+        }
+      ],
+      "resident_bytes": 32911323136
+    },
+    {
+      "index": 5,
+      "rows": 987044,
+      "order": [
+        1,
+        0
+      ],
+      "measurements": [
+        {
+          "mode": 1,
+          "wall_seconds": 2.867175491526723,
+          "cpu_seconds": 2.865148326999986
+        },
+        {
+          "mode": 0,
+          "wall_seconds": 1.6842548958957195,
+          "cpu_seconds": 1.68390825299997
+        }
+      ],
+      "resident_bytes": 32916430848
+    },
+    {
+      "index": 6,
+      "rows": 985763,
+      "order": [
+        0,
+        1
+      ],
+      "measurements": [
+        {
+          "mode": 0,
+          "wall_seconds": 1.0699492525309324,
+          "cpu_seconds": 1.068783647000032
+        },
+        {
+          "mode": 1,
+          "wall_seconds": 0.9793464429676533,
+          "cpu_seconds": 0.9791216249999479
+        }
+      ],
+      "resident_bytes": 33163522048
+    },
+    {
+      "index": 7,
+      "rows": 984306,
+      "order": [
+        1,
+        0
+      ],
+      "measurements": [
+        {
+          "mode": 1,
+          "wall_seconds": 1.2134674806147814,
+          "cpu_seconds": 1.2133093620000182
+        },
+        {
+          "mode": 0,
+          "wall_seconds": 1.0270557831972837,
+          "cpu_seconds": 1.026730944999997
+        }
+      ],
+      "resident_bytes": 33169100800
+    },
+    {
+      "index": 8,
+      "rows": 984945,
+      "order": [
+        0,
+        1
+      ],
+      "measurements": [
+        {
+          "mode": 0,
+          "wall_seconds": 1.0619027484208345,
+          "cpu_seconds": 1.061766867000074
+        },
+        {
+          "mode": 1,
+          "wall_seconds": 0.9913755338639021,
+          "cpu_seconds": 0.9903254460000426
+        }
+      ],
+      "resident_bytes": 32972800000
+    },
+    {
+      "index": 9,
+      "rows": 986267,
+      "order": [
+        1,
+        0
+      ],
+      "measurements": [
+        {
+          "mode": 1,
+          "wall_seconds": 0.9687698315829039,
+          "cpu_seconds": 0.9686115279999967
+        },
+        {
+          "mode": 0,
+          "wall_seconds": 1.0039939489215612,
+          "cpu_seconds": 1.003956584999969
+        }
+      ],
+      "resident_bytes": 32977940480
+    },
+    {
+      "index": 10,
+      "rows": 985963,
+      "order": [
+        0,
+        1
+      ],
+      "measurements": [
+        {
+          "mode": 0,
+          "wall_seconds": 1.06404622271657,
+          "cpu_seconds": 1.0638705459999755
+        },
+        {
+          "mode": 1,
+          "wall_seconds": 0.9867897536605597,
+          "cpu_seconds": 0.9866880710000032
+        }
+      ],
+      "resident_bytes": 32983883776
+    },
+    {
+      "index": 11,
+      "rows": 986537,
+      "order": [
+        1,
+        0
+      ],
+      "measurements": [
+        {
+          "mode": 1,
+          "wall_seconds": 1.0008135437965393,
+          "cpu_seconds": 1.000382779000006
+        },
+        {
+          "mode": 0,
+          "wall_seconds": 1.05477499589324,
+          "cpu_seconds": 1.054609174999996
+        }
+      ],
+      "resident_bytes": 32990113792
+    },
+    {
+      "index": 12,
+      "rows": 986577,
+      "order": [
+        0,
+        1
+      ],
+      "measurements": [
+        {
+          "mode": 0,
+          "wall_seconds": 1.040677547454834,
+          "cpu_seconds": 1.0404970110000704
+        },
+        {
+          "mode": 1,
+          "wall_seconds": 0.9955093916505575,
+          "cpu_seconds": 0.9953196490000664
+        }
+      ],
+      "resident_bytes": 33000095744
+    },
+    {
+      "index": 13,
+      "rows": 986107,
+      "order": [
+        1,
+        0
+      ],
+      "measurements": [
+        {
+          "mode": 1,
+          "wall_seconds": 1.0178466998040676,
+          "cpu_seconds": 1.0175836339999478
+        },
+        {
+          "mode": 0,
+          "wall_seconds": 1.0127062574028969,
+          "cpu_seconds": 1.0125139319999334
+        }
+      ],
+      "resident_bytes": 33222156288
+    },
+    {
+      "index": 14,
+      "rows": 821628,
+      "order": [
+        0,
+        1
+      ],
+      "measurements": [
+        {
+          "mode": 0,
+          "wall_seconds": 0.8590731546282768,
+          "cpu_seconds": 0.8589342669999951
+        },
+        {
+          "mode": 1,
+          "wall_seconds": 0.7986302226781845,
+          "cpu_seconds": 0.7984113920000482
+        }
+      ],
+      "resident_bytes": 33263161344
+    }
+  ]
+}
