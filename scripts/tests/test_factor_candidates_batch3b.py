@@ -158,3 +158,37 @@ def test_sse_completion_gate_tracks_producer_scopes_and_keeps_the_account_budget
     assert etf.production_scope('guard-sse-latest-finalize.scope')
     assert not etf.production_scope('guard-sse683-labels-01a1a07e.scope')
     assert not etf.production_scope('guard-fc-round13-batch3b.scope')
+def test_pressure_panel_retains_calendar_windows_and_causal_prefix():
+    import numpy as np
+    from factor_candidates_batch3b import pressure_panel
+    days = pd.bdate_range('2024-01-01', periods=70).strftime('%Y-%m-%d').tolist()
+    pool = pd.DataFrame([(d,c,'sse','I') for d in days for c in ('600000','600001')],
+                        columns=['date','code','market','industry'])
+    raw = pool[['date','code']].assign(total_turnover=100.,volume=1.)
+    flows = pd.DataFrame(dict(date=days,etf='510300',net_flow=np.arange(70,dtype=float)))
+    weights = pd.DataFrame(dict(date=['2023-06-30'],etf=['510300'],code=['600000'],weight=[1.]))
+    full = pressure_panel(flows,weights,raw,days,pool,['510300'])
+    a = full.loc[full.code.eq('600000')].reset_index(drop=True)
+    assert np.isnan(a.loc[54,'VAR-ETF-PRESSURE-001-03'])
+    assert np.isfinite(a.loc[55,'VAR-ETF-PRESSURE-001-03'])
+    assert full.loc[full.code.eq('600001'),'VAR-ETF-PRESSURE-001-01'].eq(0).all()
+    prefix = pressure_panel(flows.iloc[:61],weights,raw.loc[raw.date.le(days[60])],days[:61],
+                            pool.loc[pool.date.le(days[60])],['510300'])
+    pd.testing.assert_frame_equal(prefix,full.loc[full.date.le(days[60])].reset_index(drop=True))
+
+
+def test_lead_panel_uses_selected_etfs_own_previous_history():
+    from factor_candidates_batch3b import lead_panel
+    days = pd.bdate_range('2024-01-01',periods=70).strftime('%Y-%m-%d').tolist()
+    pool = pd.DataFrame(dict(date=days,code='600000',market='sse'))
+    stock = pd.DataFrame(dict(date=days,code='600000',ret=.005))
+    rows=[]
+    for i,d in enumerate(days):
+        for etf,r,amount in [('510300',.01+i*.00001,100.),('510500',.03+i*.00002,1000. if i>=50 else 10.)]:
+            rows.append(dict(date=d,code=etf,ret=r,early_amount=amount))
+    etf = pd.DataFrame(rows)
+    weights = pd.DataFrame(dict(date=['2023-06-30']*2,etf=['510300','510500'],code=['600000']*2,weight=[1.,1.]))
+    result,selection,delta = lead_panel(stock,etf,weights,days,pool,['510300','510500'])
+    assert selection.iloc[-1].selected_etf=='510500'
+    assert result.iloc[-1]['VAR-ETF-LEAD-001-01']==delta.iloc[-1]['510500']
+    assert result.iloc[-1]['VAR-ETF-LEAD-001-03']==delta.iloc[-1]['510500']-delta.iloc[-2]['510500']

@@ -144,3 +144,56 @@ def lead_histories(delta, calendar):
 
 def selected_lead_values(selected, history, day):
     return pd.DataFrame({form: selected.map(values.loc[day]) for form, values in history.items()}, index=selected.index)
+
+
+def pressure_panel(primitives, snapshots, raw, days, pool, etfs):
+    """Assemble the frozen three PRESSURE forms on the complete PIT calendar."""
+    amount = raw.pivot(index='date', columns='code', values='total_turnover').reindex(days)
+    volume = raw.pivot(index='date', columns='code', values='volume').reindex_like(amount)
+    adv = positive(amount).where(volume.gt(0)).shift(1).rolling(20, min_periods=15).mean()
+    flows = primitives.pivot(index='date', columns='etf', values='net_flow').reindex(index=days, columns=etfs)
+    result = pool[['date', 'code', 'market', 'industry']].copy().reset_index(drop=True)
+    values = pd.Series(np.nan, index=result.index)
+    for day, positions in result.groupby('date', sort=False).groups.items():
+        codes = result.loc[positions, 'code'].tolist()
+        weights = lagged_weights(snapshots, day, etfs)
+        current = mapped_pressure(flows.loc[day], weights, codes, adv.loc[day])
+        values.loc[positions] = current.reindex(codes).to_numpy()
+    result['VAR-ETF-PRESSURE-001-01'] = values
+    result['VAR-ETF-PRESSURE-001-02'] = pressure_industry(result, values)
+    wide = result.pivot(index='date', columns='code', values='VAR-ETF-PRESSURE-001-01').reindex(days)
+    z = history_z(wide)
+    lookup = pd.MultiIndex.from_frame(result[['date', 'code']])
+    result['VAR-ETF-PRESSURE-001-03'] = z.stack(future_stack=True).reindex(lookup).to_numpy()
+    return result
+
+
+def lead_panel(stock_primitives, etf_primitives, snapshots, days, pool, etfs):
+    """Compute each ETF history before mapping the current selected ETF to a stock."""
+    amount = etf_primitives.pivot(index='date', columns='code', values='early_amount').reindex(columns=etfs)
+    turnover = historical_etf_turnover(amount, days)
+    delta = pd.DataFrame(np.nan, index=days, columns=etfs)
+    selected_parts = []
+    by_stock = {d: g.set_index('code').ret for d, g in stock_primitives.groupby('date', sort=False)}
+    by_etf = {d: g.set_index('code').ret for d, g in etf_primitives.groupby('date', sort=False)}
+    for day, group in pool.groupby('date', sort=False):
+        weights = lagged_weights(snapshots, day, etfs)
+        returns = pd.concat([by_stock.get(day, pd.Series(dtype=float)), by_etf.get(day, pd.Series(dtype=float))])
+        if returns.index.has_duplicates:
+            raise ValueError('ETF and stock endpoint identities overlap')
+        delta.loc[day] = etf_lead(returns, weights, etfs).lead_bp.reindex(etfs)
+        selected = choose_etf(weights, turnover.loc[day], group.code.tolist())
+        selected_parts.append(pd.DataFrame(dict(date=day, code=selected.index, selected_etf=selected.to_numpy())))
+    selection = pd.concat(selected_parts, ignore_index=True)
+    history = lead_histories(delta, days)
+    values = []
+    names = dict(raw='VAR-ETF-LEAD-001-01', ts_zscore_own_history='VAR-ETF-LEAD-001-02',
+                 change_vs_prev_day='VAR-ETF-LEAD-001-03')
+    for day, group in selection.groupby('date', sort=False):
+        selected = group.set_index('code').selected_etf
+        mapped = selected_lead_values(selected, history, day).rename(columns=names)
+        mapped['date'], mapped['code'] = day, mapped.index
+        values.append(mapped.reset_index(drop=True))
+    result = pool[['date', 'code', 'market']].merge(pd.concat(values, ignore_index=True),
+        on=['date', 'code'], how='left', validate='one_to_one')
+    return result, selection, delta
