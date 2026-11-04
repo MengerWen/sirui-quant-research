@@ -79,10 +79,11 @@ def test_uncovered_start_never_backfills_from_future_quote():
     assert row.mid_mean == 11.
 
 
-def test_disjoint_query_windows_do_not_supply_unobserved_prestart_context():
+def test_known_prestart_quote_can_span_windows_after_0925():
     rows = summarize(pd.DataFrame([quote('09:35:00'), quote('09:45:03')]))
-    assert rows.loc['m10', 'uncovered_seconds'] == 3.
-    assert np.isnan(rows.loc['m10', 'bid_mean'])
+    assert rows.loc['m10', 'uncovered_seconds'] == 0.
+    assert rows.loc['m10', 'lookback_seconds'] == 600.
+    assert rows.loc['m10', 'bid_mean'] == 10.
 
 
 def test_grid_crossed_quote_and_duplicate_diagnostics():
@@ -145,8 +146,9 @@ def test_three_return_arrays_reach_checkpoint_accumulators():
     flags = np.zeros(4, dtype=bool)
     result = portfolio_day(scores, longs, flags, flags, q=.5, short_return=shorts, mid_return=mids)
     assert result['L'] == pytest.approx(.1)
-    assert result['S'] == pytest.approx(.045)
-    assert result['A'] == pytest.approx(.0725)
+    assert result['S'] == pytest.approx(.095)
+    assert result['A'] == pytest.approx(.0975)
+    assert result['A'] == pytest.approx((result['raw_L']+result['raw_S'])/2)
     assert result['mid_L'] == pytest.approx(.05)
     assert result['benchmark'] == pytest.approx(.05)
     block = QuoteDayBlock(date.fromisoformat(DAY), np.zeros((4, 1)), longs, ~flags, flags, flags,
@@ -187,3 +189,62 @@ def test_projection_contains_only_authorized_columns_and_three_second_context():
     intervals = snapshot_intervals(DAY)
     assert str(intervals[0].start_inclusive) == f'{DAY} 09:34:57'
     assert str(intervals[-1].end_exclusive) == f'{DAY} 14:57:00'
+
+
+def test_counterparty_benchmark_cancels_for_two_raw_legs_and_cash():
+    scores = np.array([4.,3.,2.,1.]); flags = np.zeros(4, dtype=bool)
+    for blocked in (flags, ~flags):
+        a = portfolio_day(scores, np.array([.2,.1,-.1,-.2]), blocked, blocked, q=.5,
+            short_return=np.array([-.2,-.1,.03,.06]), mid_return=np.array([.12,.08,.02,-.02]))
+        b = portfolio_day(scores, np.array([.2,.1,-.1,-.2]), blocked, blocked, q=.5,
+            short_return=np.array([-.2,-.1,.03,.06]), mid_return=np.array([.12,.08,.02,-.02])+.4)
+        assert a['A'] == pytest.approx((a['raw_L']+a['raw_S'])/2)
+        assert b['A'] == pytest.approx(a['A'])
+        assert b['L']-a['L'] == pytest.approx(-.4)
+        assert b['S']-a['S'] == pytest.approx(.4)
+
+
+def test_no_limit_price_has_explicit_exclusion_and_features_keep_full_section():
+    from algobench.ml.szse344_data import preprocess_features
+    frame = all_windows(); frame.loc[frame.source_event_time.str.endswith('09:35:00'), 'ask_qty_1'] = 0
+    ref = reference(); ref['limit_up'] = np.nan; ref['new_listing'] = True
+    summaries = summarize_stock_quotes(frame, ref.iloc[0], day=DAY, code='000001')
+    labels = build_quote_labels(summaries, ref, ['000001'], day=DAY, enforce_floor=False)
+    assert all(f.iloc[0].exclusion_reason=='no_limit_price' and not f.iloc[0].label_valid for f in labels.values())
+    panel = pd.DataFrame(dict(date=DAY,code=['000001','000002'],f=[1.,100.]))
+    scaled = preprocess_features(panel, {'f':'stock'})
+    assert scaled.code.tolist() == panel.code.tolist()
+
+
+def test_batched_backtracking_only_reads_missing_stocks_and_can_cross_lunch():
+    from algobench.ml.szse344_quotes import iter_snapshot_summaries
+    direct = all_windows(code='000001')
+    sparse = pd.DataFrame([quote('09:25:00',code='000002'),
+        *[quote(str(pd.Timestamp(f'{DAY} {start}')+pd.Timedelta(seconds=3)).split(' ')[1],code='000002')
+          for start,_ in WINDOWS.values()]])
+    data = pd.concat([direct,sparse],ignore_index=True); calls=[]; events=[]
+    def load(codes, intervals):
+        calls.append((tuple(codes), intervals))
+        for code in codes:
+            stamps = pd.to_datetime(data.source_event_time); keep=np.zeros(len(data),dtype=bool)
+            for interval in intervals:
+                keep |= stamps.ge(pd.Timestamp(interval.start_inclusive)) & stamps.lt(pd.Timestamp(interval.end_exclusive))
+            yield code,data.loc[keep & data.code.eq(code)].copy()
+    result = pd.concat(list(iter_snapshot_summaries(DAY,['000001','000002'],reference(('000001','000002')),
+        loader=load,backfill_sink=events.append)),ignore_index=True)
+    assert all(codes==('000002',) for codes,_ in calls[1:])
+    assert result.uncovered_seconds.eq(0).all()
+    close = result.loc[result.code.eq('000002')&result.window.eq('close')].iloc[0]
+    assert close.lookback_seconds > 3*3600
+    assert events and all(pd.Timestamp(r['start'])>=pd.Timestamp(DAY+' 09:25:00') for r in events)
+
+
+def test_exhausted_0925_backtracking_is_explicit_and_never_unclassified():
+    from algobench.ml.szse344_quotes import iter_snapshot_summaries
+    def load(codes, intervals):
+        for code in codes:
+            yield code,pd.DataFrame(columns=SNAPSHOT_COLUMNS)
+    summaries=pd.concat(list(iter_snapshot_summaries(DAY,['000001'],reference(),loader=load)),ignore_index=True)
+    assert summaries.start_search_complete.all() and not summaries.start_quote_present.any()
+    labels=build_quote_labels(summaries,reference(),['000001'],day=DAY,enforce_floor=False)
+    assert all(f.exclusion_reason.eq('missing_quote').all() for f in labels.values())

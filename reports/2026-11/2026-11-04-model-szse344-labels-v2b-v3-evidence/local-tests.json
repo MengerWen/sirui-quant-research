@@ -1,0 +1,115 @@
+{
+  "science-r01": {
+    "started_at": "2026-11-04T01:51:15.367823+00:00",
+    "command": [
+      "C:\\Python313\\python.exe",
+      "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\scripts\\run_windows_pytest.py",
+      "--worker",
+      "因子/algobench/tests/test_szse344_quotes.py",
+      "scripts/tests/test_cohort_evaluation_workers.py",
+      "scripts/tests/test_prepare_szse344_labels.py",
+      "--basetemp=D:/MG/_TaskRuntime/sirui/szse344-quotes-v2b-20261104-01a1a0ce/pytest-science-r01",
+      "-q",
+      "--tb=short"
+    ],
+    "cwd": "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research",
+    "timeout_seconds": 120.0,
+    "timed_out": false,
+    "creation_flags": [
+      "CREATE_NO_WINDOW",
+      "CREATE_NEW_PROCESS_GROUP"
+    ],
+    "pid": 81552,
+    "exit_code": 0,
+    "wall_seconds": 54.64698730001692
+  },
+  "runner-r01": {
+    "started_at": "2026-11-04T01:55:25.259910+00:00",
+    "command": [
+      "C:\\Python313\\python.exe",
+      "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\scripts\\run_windows_pytest.py",
+      "--worker",
+      "scripts/tests/test_measure_szse344_quotes.py",
+      "因子/algobench/tests/test_szse344_quotes.py",
+      "--basetemp=D:/MG/_TaskRuntime/sirui/szse344-quotes-v2b-20261104-01a1a0ce/pytest-runner-r01",
+      "-q",
+      "--tb=short"
+    ],
+    "cwd": "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research",
+    "timeout_seconds": 90.0,
+    "timed_out": false,
+    "creation_flags": [
+      "CREATE_NO_WINDOW",
+      "CREATE_NEW_PROCESS_GROUP"
+    ],
+    "pid": 11768,
+    "exit_code": 0,
+    "wall_seconds": 9.171530299994629
+  },
+  "boundary-r01": {
+    "started_at": "2026-11-04T01:56:43.791331+00:00",
+    "command": [
+      "C:\\Python313\\python.exe",
+      "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\scripts\\run_windows_pytest.py",
+      "--worker",
+      "scripts/tests/test_measure_szse344_quotes.py",
+      "--basetemp=D:/MG/_TaskRuntime/sirui/szse344-quotes-v2b-20261104-01a1a0ce/pytest-boundary-r01",
+      "-q",
+      "--tb=short"
+    ],
+    "cwd": "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research",
+    "timeout_seconds": 60.0,
+    "timed_out": false,
+    "creation_flags": [
+      "CREATE_NO_WINDOW",
+      "CREATE_NEW_PROCESS_GROUP"
+    ],
+    "pid": 57160,
+    "exit_code": 1,
+    "wall_seconds": 9.936199499992654
+  },
+  "boundary-r02": {
+    "started_at": "2026-11-04T01:57:17.925206+00:00",
+    "command": [
+      "C:\\Python313\\python.exe",
+      "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\scripts\\run_windows_pytest.py",
+      "--worker",
+      "scripts/tests/test_measure_szse344_quotes.py",
+      "--basetemp=D:/MG/_TaskRuntime/sirui/szse344-quotes-v2b-20261104-01a1a0ce/pytest-boundary-r02",
+      "-q",
+      "--tb=short"
+    ],
+    "cwd": "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research",
+    "timeout_seconds": 60.0,
+    "timed_out": false,
+    "creation_flags": [
+      "CREATE_NO_WINDOW",
+      "CREATE_NEW_PROCESS_GROUP"
+    ],
+    "pid": 61328,
+    "exit_code": 0,
+    "wall_seconds": 8.630607500002952
+  },
+  "context-r01": {
+    "started_at": "2026-11-04T01:58:38.274715+00:00",
+    "command": [
+      "C:\\Python313\\python.exe",
+      "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\scripts\\run_windows_pytest.py",
+      "--worker",
+      "因子/algobench/tests/test_szse344_quotes.py::test_batched_backtracking_only_reads_missing_stocks_and_can_cross_lunch",
+      "--basetemp=D:/MG/_TaskRuntime/sirui/szse344-quotes-v2b-20261104-01a1a0ce/pytest-context-r01",
+      "-q",
+      "--tb=short"
+    ],
+    "cwd": "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research",
+    "timeout_seconds": 60.0,
+    "timed_out": false,
+    "creation_flags": [
+      "CREATE_NO_WINDOW",
+      "CREATE_NEW_PROCESS_GROUP"
+    ],
+    "pid": 5432,
+    "exit_code": 0,
+    "wall_seconds": 7.7478971000236925
+  }
+}

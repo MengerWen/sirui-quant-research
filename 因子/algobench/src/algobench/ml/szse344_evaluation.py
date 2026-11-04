@@ -65,12 +65,13 @@ def portfolio_day(scores, raw_return, no_long, no_short, *, q, short_scores=None
         # 无头寸沿旧合同记零；有头寸但完全缺估值时保留缺失，不制造零收益。
         output[side] = (float(values[priced].mean()) * (1 if quote_labels else sign)
                         if priced.any() else (0. if not admitted.any() else math.nan))
+        if quote_labels:
+            output['raw_'+side] = output[side]
+            output[side] += -benchmark if side == 'L' else benchmark
         if quote_labels and side == 'L':
-            if priced.any():
-                output['L'] -= benchmark
             mid_priced = admitted & np.isfinite(mids)
             output['mid_L'] = (float(mids[mid_priced].mean()) - benchmark if mid_priced.any()
-                               else (0. if not admitted.any() else math.nan))
+                               else (-benchmark if not admitted.any() else math.nan))
             output['benchmark'] = benchmark
         output.update({f'{side}_selected': int(group.members.sum()), f'{side}_trades': int(priced.sum()),
             f'{side}_missing_exit': int((admitted & ~priced).sum()), f'{side}_ties': group.tie_inclusions})

@@ -29,6 +29,7 @@ def test_snapshot_audit_uses_ns_grid_and_retains_exact_price_band_values():
     assert row['off_grid_quotes'] == row['crossed_quotes'] == 1
     assert sum(b['spread_yuan']['n'] for b in row['spread_by_price']) == 3
     assert len(row['examples']) == 1
+    assert set(row['examples'][0]) == {'code','anomaly'}
 
 
 def test_capacity_reuses_existing_floor_envelopes_and_current_account_growth():
@@ -49,3 +50,20 @@ def test_capacity_reuses_existing_floor_envelopes_and_current_account_growth():
 def test_empty_distribution_is_explicit_and_quantiles_exclude_nonfinite():
     assert trial.distribution([np.nan, np.inf]) == dict(n=0)
     assert trial.distribution([1.,3.,np.nan])['mean'] == 2.
+
+
+def test_v2b_requires_each_date_wall_and_verified_0925_exhaustion():
+    dates=['2024-10-08','2025-07-01','2026-06-30']
+    baseline=dict(dates=dates,complete=True,days=[dict(date=d,snapshot_wall_seconds=20.) for d in dates])
+    rows=[dict(date=d,snapshot_wall_seconds=30.,missing_start_cases=[dict(start_search_complete=True,queried_to_0925=True)]) for d in dates]
+    assert trial.v2b_gate(rows,baseline)['passed']
+    rows[-1]['snapshot_wall_seconds']=30.001
+    assert not trial.v2b_gate(rows,baseline)['passed']
+    rows[-1]['snapshot_wall_seconds']=29.
+    rows[0]['missing_start_cases'][0]['queried_to_0925']=False
+    assert not trial.v2b_gate(rows,baseline)['passed']
+
+
+def test_v2b_rejects_other_dates_before_any_server_access():
+    with pytest.raises(trial.ContractError,match='原V2'):
+        trial.run(['2024-01-02','2025-07-01','2026-06-30'])
