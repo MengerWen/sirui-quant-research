@@ -1,0 +1,17 @@
+{
+  "construction": {
+    "wall_seconds": 5.426150118932128,
+    "cpu_seconds": 29.859594550999997
+  },
+  "graph_edges": 162705570,
+  "graph_sha256": "58b6f478cd9aa3cbb960d4b252daf4da7d29e4a2f501e143acf92c17c2391742",
+  "correctness": {
+    "correctness_passed": true,
+    "logical_counts_and_support_equal": true,
+    "complete_graph_reference_checked": true,
+    "mismatches": [],
+    "performance_passed": null,
+    "maximum_seconds": null
+  },
+  "factor_production_accepted": false
+}

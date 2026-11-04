@@ -8,6 +8,7 @@ import pytest
 from algobench import formal_bbo_matching as original
 from algobench.formal_response_engine import ScoredPairArrays
 from sse_bbo_windows import bind_parallel_windows
+from sse_bbo_grid import BboTimeGrid
 
 
 spec = importlib.util.spec_from_file_location('bbo_window_reference_fixtures',
@@ -70,6 +71,30 @@ def test_single_worker_keeps_the_original_consumer():
     before=collector._consume_actions
     assert bind_parallel_windows(collector,1) is None
     assert collector._consume_actions==before
+
+
+@pytest.mark.parametrize('parallel_dispatch',[False,True])
+def test_window_workers_prepare_grid_dispatch_with_original_winners(parallel_dispatch):
+    from test_sse_bbo_grid import grid,prepared,assert_graph
+    candidate=grid(4,'direct',True)
+    reference=original.BboEdgeAccumulator()
+    from types import SimpleNamespace
+    p=prepared();sources=np.arange(4);values=np.array([.8,.8,np.nextafter(.8,1.),.6])
+    starts,stops=np.array([0,0,1,0]),np.full(4,4)
+    groups,events=np.arange(4),np.array([2,0,2,1]);kernels=np.array([.5,1.,.8,1.])
+    c=SimpleNamespace(_accumulator=candidate,positive_count=0,rejected_count=0,penalty=0.,
+        _consume_actions=lambda *a,**k:None,traversal_diagnostics=dict(direct_candidates=0),best=np.zeros((2,4)))
+    from sse_bbo_windows import ParallelWindows
+    dispatcher=ParallelWindows(c,2,parallel_dispatch=parallel_dispatch)
+    try:
+        for step in range(2):
+            dispatch=candidate.prepare_event_dispatch(starts,stops,events) if parallel_dispatch else None
+            dispatcher._consume([(0,groups,events,kernels,starts,stops,15,0,dispatch)],p,
+                [(values,None,None,sources)])
+            reference.append_event_ranges(starts,stops,events,kernels,values,sources,p)
+        assert_graph(reference,candidate)
+    finally:
+        dispatcher.close();candidate.close_workers()
 
 
 @pytest.mark.parametrize('penalty',[0.,np.nextafter(0.,1.),.1,np.nextafter(.1,1.),1.])

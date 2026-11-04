@@ -1,0 +1,241 @@
+{
+  "argv": [
+    "taskset",
+    "-c",
+    "0-15",
+    "/tmp/wenjie-sirui-server-environment/ca84a8498b019bf0/venv/bin/python",
+    "-c",
+    "\nimport sys,time,json,hashlib,cProfile\nfrom pathlib import Path\nsys.path.insert(0,sys.argv[1])\nfrom diagnose_sse_bbo_tail import load_fixture,graph_digest,assess_replay,profile_rows\nfrom sse_bbo_grid import BboTimeGrid\nfrom sse_bbo_grid_exec import MemfdStore\nfrom sse_bbo_windows import bind_parallel_windows\nfrom algobench.durable_control import durable_json\nmeta,c,orders,cancels,p=load_fixture(Path(sys.argv[2]));store=MemfdStore()\ng=BboTimeGrid(orders,cancels,c.ts,c.seq,c.bid_changed,own=c.own,side=1,\n max_wall_seconds=meta['max_wall_seconds'],native_manifest=meta['native_manifest'],\n event_workers=8,allocate=store.allocate,range_engine='direct',buffered_events=True,event_owner_block=512)\nc._accumulator=g;dispatcher=bind_parallel_windows(c,8)\nrows=[];profile=cProfile.Profile()\nfor step in range(3):\n    c.inputs.clear_batch()\n    start=time.perf_counter();cpu=time.process_time()\n    if step==2:profile.runcall(c._consume_grouped,p)\n    else:c._consume_grouped(p)\n    g.flush()\n    row=dict(step=step,wall_seconds=time.perf_counter()-start,cpu_seconds=time.process_time()-cpu,\n      source_count=g.source_count,positive_count=c.positive_count,rejected_count=c.rejected_count)\n    for name in ('source_count','positive_count','rejected_count'):assert row[name]==meta['expected'][name]*(step+1)\n    print(json.dumps(row),flush=True);rows.append(row)\ndispatcher.close();g.close_workers()\ndigest=graph_digest(g);reference=json.loads(Path(sys.argv[3]).read_bytes())\nactual=dict(source_count=g.source_count//3,positive_count=c.positive_count//3,\n rejected_count=c.rejected_count//3,best_sha256=hashlib.sha256(c.best.tobytes()).hexdigest())\nv=assess_replay(actual,meta['expected'],fixture_sha256=meta['payload_sha256'],graph_edges=g.count,\n graph_sha256=digest,reference=reference,wall_seconds=0)\nassert v['correctness_passed'] is True,v\nout=Path(sys.argv[4]);out.mkdir()\ndurable_json(out/'complete.json',dict(rows=rows,profile=profile_rows(profile),\n graph_edges=g.count,graph_sha256=digest,correctness=v,operation_revision=sys.argv[5],\n fixture_sha256=meta['payload_sha256'],factor_production_accepted=False,\n limitation='repeated identical complete input seeds measure warm incumbent state, not full-side throughput'))\n",
+    "/home/wenjie/.local/state/sirui/sse-latest-20261103-01a19eb6/published-helpers/7135fe2270df87924c01ff5993180ab8a550c930",
+    "/tmp/wenjie-sse-latest-20261103-01a19eb6/campaign4/tail-diagnostic-01a1a57a/first-batch.json",
+    "/home/wenjie/.local/state/sirui/sse-latest-20261103-01a19eb6/execution-01a1a57a/prefix-selected/complete.json",
+    "/home/wenjie/.local/state/sirui/sse-latest-20261103-01a19eb6/optimization-01a1a606/prefix-warm-three",
+    "7135fe2270df87924c01ff5993180ab8a550c930"
+  ],
+  "business_command_timing": {
+    "active_wall_seconds": 28.100045243278146,
+    "boundary": "before child process creation through command exit; active clock excludes confirmed trading freezes",
+    "command": [
+      "taskset",
+      "-c",
+      "0-15",
+      "/tmp/wenjie-sirui-server-environment/ca84a8498b019bf0/venv/bin/python",
+      "-c",
+      "\nimport sys,time,json,hashlib,cProfile\nfrom pathlib import Path\nsys.path.insert(0,sys.argv[1])\nfrom diagnose_sse_bbo_tail import load_fixture,graph_digest,assess_replay,profile_rows\nfrom sse_bbo_grid import BboTimeGrid\nfrom sse_bbo_grid_exec import MemfdStore\nfrom sse_bbo_windows import bind_parallel_windows\nfrom algobench.durable_control import durable_json\nmeta,c,orders,cancels,p=load_fixture(Path(sys.argv[2]));store=MemfdStore()\ng=BboTimeGrid(orders,cancels,c.ts,c.seq,c.bid_changed,own=c.own,side=1,\n max_wall_seconds=meta['max_wall_seconds'],native_manifest=meta['native_manifest'],\n event_workers=8,allocate=store.allocate,range_engine='direct',buffered_events=True,event_owner_block=512)\nc._accumulator=g;dispatcher=bind_parallel_windows(c,8)\nrows=[];profile=cProfile.Profile()\nfor step in range(3):\n    c.inputs.clear_batch()\n    start=time.perf_counter();cpu=time.process_time()\n    if step==2:profile.runcall(c._consume_grouped,p)\n    else:c._consume_grouped(p)\n    g.flush()\n    row=dict(step=step,wall_seconds=time.perf_counter()-start,cpu_seconds=time.process_time()-cpu,\n      source_count=g.source_count,positive_count=c.positive_count,rejected_count=c.rejected_count)\n    for name in ('source_count','positive_count','rejected_count'):assert row[name]==meta['expected'][name]*(step+1)\n    print(json.dumps(row),flush=True);rows.append(row)\ndispatcher.close();g.close_workers()\ndigest=graph_digest(g);reference=json.loads(Path(sys.argv[3]).read_bytes())\nactual=dict(source_count=g.source_count//3,positive_count=c.positive_count//3,\n rejected_count=c.rejected_count//3,best_sha256=hashlib.sha256(c.best.tobytes()).hexdigest())\nv=assess_replay(actual,meta['expected'],fixture_sha256=meta['payload_sha256'],graph_edges=g.count,\n graph_sha256=digest,reference=reference,wall_seconds=0)\nassert v['correctness_passed'] is True,v\nout=Path(sys.argv[4]);out.mkdir()\ndurable_json(out/'complete.json',dict(rows=rows,profile=profile_rows(profile),\n graph_edges=g.count,graph_sha256=digest,correctness=v,operation_revision=sys.argv[5],\n fixture_sha256=meta['payload_sha256'],factor_production_accepted=False,\n limitation='repeated identical complete input seeds measure warm incumbent state, not full-side throughput'))\n",
+      "/home/wenjie/.local/state/sirui/sse-latest-20261103-01a19eb6/published-helpers/7135fe2270df87924c01ff5993180ab8a550c930",
+      "/tmp/wenjie-sse-latest-20261103-01a19eb6/campaign4/tail-diagnostic-01a1a57a/first-batch.json",
+      "/home/wenjie/.local/state/sirui/sse-latest-20261103-01a19eb6/execution-01a1a57a/prefix-selected/complete.json",
+      "/home/wenjie/.local/state/sirui/sse-latest-20261103-01a19eb6/optimization-01a1a606/prefix-warm-three",
+      "7135fe2270df87924c01ff5993180ab8a550c930"
+    ],
+    "end_epoch": 1793793996.2704937,
+    "exit_code": 0,
+    "raw_wall_seconds": 28.099996503442526,
+    "schema_version": "guard-business-command-timing-v1",
+    "start_epoch": 1793793968.1704955
+  },
+  "cleanup_elapsed_seconds": 0.0,
+  "cpu_quota": "1600%",
+  "end_ts": "2026-11-04T12:06:36.819983Z",
+  "exit_code": 0,
+  "git_revision": "154e2b8fa949deb7b25ce78373b2e8dfc1c05ce6",
+  "guard_error": null,
+  "hostname": "dataserver-1",
+  "killed_by_guard": false,
+  "lock_name": "sse-tail-bounded-01a1a606",
+  "memory_high": null,
+  "memory_max": "40G",
+  "memory_swap_max": "0",
+  "mode": "systemd",
+  "name": "sse-extreme-prefix-warm-three-01a1a606",
+  "parent_slice": {
+    "events_delta": {
+      "high": 0,
+      "low": 0,
+      "max": 0,
+      "oom": 0,
+      "oom_group_kill": 0,
+      "oom_kill": 0,
+      "sock_throttled": 0
+    },
+    "events_end": {
+      "high": 23015259,
+      "low": 0,
+      "max": 0,
+      "oom": 0,
+      "oom_group_kill": 0,
+      "oom_kill": 0,
+      "sock_throttled": 0
+    },
+    "events_source": "memory.events.local",
+    "events_start": {
+      "high": 23015259,
+      "low": 0,
+      "max": 0,
+      "oom": 0,
+      "oom_group_kill": 0,
+      "oom_kill": 0,
+      "sock_throttled": 0
+    },
+    "high": 128849018880,
+    "max": 137438953472,
+    "path": "/sys/fs/cgroup/user.slice/user-1005.slice",
+    "peak_bytes": 121935892480
+  },
+  "peak_source": "memory.peak",
+  "psi_memory": {
+    "end": "some avg10=0.85 avg60=0.27 avg300=0.24 total=23891075791\nfull avg10=0.85 avg60=0.27 avg300=0.24 total=23692915364",
+    "start": "some avg10=0.00 avg60=0.07 avg300=0.21 total=23890834854\nfull avg10=0.00 avg60=0.07 avg300=0.21 total=23692674670"
+  },
+  "resource_evidence": {
+    "average_effective_cores": {
+      "source": "cgroup_v2",
+      "status": "observed"
+    },
+    "cpu_system_seconds": {
+      "source": "cgroup_v2",
+      "status": "observed"
+    },
+    "cpu_throttled_seconds": {
+      "source": "cgroup_v2",
+      "status": "observed"
+    },
+    "cpu_usage_seconds": {
+      "source": "cgroup_v2",
+      "status": "observed"
+    },
+    "cpu_user_seconds": {
+      "source": "cgroup_v2",
+      "status": "observed"
+    },
+    "io_read_bytes": {
+      "source": "procfs_cgroup_processes",
+      "status": "observed"
+    },
+    "io_read_operations": {
+      "source": "procfs_cgroup_processes",
+      "status": "observed"
+    },
+    "io_write_bytes": {
+      "source": "procfs_cgroup_processes",
+      "status": "observed"
+    },
+    "io_write_operations": {
+      "source": "procfs_cgroup_processes",
+      "status": "observed"
+    },
+    "memory_current_end_bytes": {
+      "source": "cgroup_v2",
+      "status": "observed"
+    },
+    "memory_peak_bytes": {
+      "source": "cgroup_v2",
+      "status": "observed"
+    },
+    "swap_peak_bytes": {
+      "source": "cgroup_v2",
+      "status": "observed"
+    },
+    "wall_seconds": {
+      "source": "guard_monotonic_clock",
+      "status": "observed"
+    }
+  },
+  "resource_usage": {
+    "average_effective_cores": 2.8545225792669395,
+    "cpu_system_seconds": 16.412409,
+    "cpu_throttled_seconds": 0.0,
+    "cpu_usage_seconds": 81.49123,
+    "cpu_user_seconds": 65.078822,
+    "io_read_bytes": 6275072,
+    "io_read_operations": 6444,
+    "io_write_bytes": 57344,
+    "io_write_operations": 12,
+    "memory_current_end_bytes": 14663680,
+    "memory_peak_bytes": 33754976256,
+    "swap_peak_bytes": 0,
+    "wall_seconds": 28.548111895099282
+  },
+  "scope": {
+    "events_delta": {
+      "high": 0,
+      "low": 0,
+      "max": 0,
+      "oom": 0,
+      "oom_group_kill": 0,
+      "oom_kill": 0,
+      "sock_throttled": 0
+    },
+    "events_end": {
+      "high": 0,
+      "low": 0,
+      "max": 0,
+      "oom": 0,
+      "oom_group_kill": 0,
+      "oom_kill": 0,
+      "sock_throttled": 0
+    },
+    "events_source": "memory.events",
+    "events_start": {
+      "high": 0,
+      "low": 0,
+      "max": 0,
+      "oom": 0,
+      "oom_group_kill": 0,
+      "oom_kill": 0,
+      "sock_throttled": 0
+    }
+  },
+  "scope_cleanup_by_guard": false,
+  "scope_empty_after_cleanup": null,
+  "scope_kill_escalated": false,
+  "scope_memory_peak_bytes": 33754976256,
+  "scope_unit": "guard-sse-extreme-prefix-warm-three-01a1a606-7224aedc.scope",
+  "sentinel_exit_code": 0,
+  "start_ts": "2026-11-04T12:06:08.066680Z",
+  "termination_reason": null,
+  "trading_window": {
+    "active_wall_seconds": 28.548111895099282,
+    "backup": {
+      "attempts": [],
+      "check_failures": 0,
+      "checkpoints": {
+        "missing_requested": "2026-11-04T08:57:00+08:00",
+        "missing_started": "2026-11-04T08:52:00+08:00",
+        "thaw": "2026-11-04T09:36:00+08:00"
+      },
+      "errors": [],
+      "last_check_error": null,
+      "retry_seconds": 30
+    },
+    "freeze_intervals": [],
+    "frozen_seconds": 0,
+    "helper_event_log": "/run/user/1005/sirui-trading-events/guard-sse-extreme-prefix-warm-three-01a1a606-7224aedc.scope.jsonl",
+    "helper_events": [],
+    "helper_python": "/usr/bin/python3.14",
+    "policy": "freeze",
+    "start_wait_seconds": 0.000137,
+    "test_override": null,
+    "test_pause_grace_seconds": null,
+    "test_skipped_timers": []
+  },
+  "watchdog": {
+    "check_interval_seconds": 15.0,
+    "cpu_progress": {
+      "enabled": false,
+      "last_observed_delta_usec": null,
+      "marks": 0,
+      "min_delta_usec": null,
+      "usage_baseline_usec": null
+    },
+    "enabled": true,
+    "idle_seconds": 11.74628067202866,
+    "last_progress_source": "guard_log",
+    "last_progress_ts": "2026-11-04T12:06:25.061156Z",
+    "paths": [],
+    "termination_reason": null,
+    "timeout_seconds": 240.0,
+    "trigger_ts": null,
+    "triggered": false
+  }
+}

@@ -4,12 +4,27 @@ from __future__ import annotations
 from contextlib import nullcontext
 from collections import deque
 from concurrent.futures import ThreadPoolExecutor
+from dataclasses import dataclass
 from threading import Lock, local
 import numpy as np
 import pandas as pd
 
 from algobench import formal_bbo_matching as original
 from algobench.formal_pair_native import pair_native_execution
+
+
+@dataclass(frozen=True)
+class _EventDispatch:
+    grid: object
+    starts: np.ndarray
+    stops: np.ndarray
+    events: np.ndarray
+    total: int
+    offsets: np.ndarray
+    order: np.ndarray
+    owners: np.ndarray
+    cuts: np.ndarray
+    workers: int
 
 
 def _put(scores, times, sequences, cancels, ordinals, offsets, starts, stops,
@@ -270,9 +285,26 @@ class BboTimeGrid:
             self._merge(temp)
         self.source_count += len(event)
 
-    def append_ranges(self, starts, stops, events, kernels, values, sources, prepared, *, block_size=250000):
+    def append_ranges(self, starts, stops, events, kernels, values, sources, prepared, *,
+                      block_size=250000, dispatch=None):
         return self.append_event_ranges(starts,stops,events,kernels,values,sources,prepared,
-            block_size=block_size)
+            block_size=block_size,dispatch=dispatch)
+
+    def prepare_event_dispatch(self, starts, stops, events):
+        if not self.buffered_events or self.event_workers<3:
+            raise ValueError('并行范围派发需要至少两条稳定事件队列')
+        lengths=stops-starts
+        if np.any(lengths<0):
+            raise ValueError('invalid BBO candidate ranges')
+        offsets=np.r_[0,np.cumsum(lengths[:-1])].astype(np.int64)
+        active=np.flatnonzero(lengths>0)
+        order=active[np.argsort(events[active],kind='stable')]
+        workers=self.event_workers-1
+        owners=(self.event_codes[events[order]]//self.event_owner_block)%workers
+        grouped=np.argsort(owners,kind='stable')
+        order,owners=order[grouped],owners[grouped]
+        cuts=np.r_[0,np.flatnonzero(owners[1:]!=owners[:-1])+1,len(order)]
+        return _EventDispatch(self,starts,stops,events,int(lengths.sum()),offsets,order,owners,cuts,workers)
 
     def _encode_prepared(self,prepared):
         # prepared是同一冻结候选批的只读投影；缓存仅保留该批。
@@ -308,17 +340,28 @@ class BboTimeGrid:
         return projection
 
     def append_event_ranges(self, starts, stops, events, kernels, values, sources, prepared, *,
-                            block_size=250000, replacement_encoding=None, amplitude_encoding=None):
-        if block_size <= 0 or np.any(stops < starts):
+                            block_size=250000, replacement_encoding=None, amplitude_encoding=None,
+                            dispatch=None):
+        if block_size <= 0:
             raise ValueError('invalid BBO candidate ranges or block size')
-        lengths = stops - starts
-        total = int(lengths.sum())
+        if dispatch is not None:
+            if (dispatch.grid is not self or dispatch.starts is not starts or dispatch.stops is not stops
+                    or dispatch.events is not events or dispatch.workers!=self.event_workers-1
+                    or not self.buffered_events):
+                raise ValueError('BBO范围派发不属于当前冻结输入和事件队列')
+            total,offsets,order=dispatch.total,dispatch.offsets,dispatch.order
+            boundaries=None
+        else:
+            lengths = stops - starts
+            if np.any(lengths<0):
+                raise ValueError('invalid BBO candidate ranges or block size')
+            total = int(lengths.sum())
+            offsets = np.r_[0, np.cumsum(lengths[:-1])].astype(np.int64)
+            active=np.flatnonzero(lengths>0)
+            order=active[np.argsort(events[active],kind='stable')]
+            boundaries = np.r_[0, np.flatnonzero(events[order[1:]] != events[order[:-1]]) + 1, len(order)]
         if not total:
             return
-        offsets = np.r_[0, np.cumsum(lengths[:-1])].astype(np.int64)
-        active=np.flatnonzero(lengths>0)
-        order=active[np.argsort(events[active],kind='stable')]
-        boundaries = np.r_[0, np.flatnonzero(events[order[1:]] != events[order[:-1]]) + 1, len(order)]
         if self.range_engine=='direct':
             row_codes,capacity=None,0
         elif amplitude_encoding is None:
@@ -328,7 +371,8 @@ class BboTimeGrid:
         encoded=self._encode_prepared(prepared)
         arrays=tuple(prepared[name] for name in (
             'positions','buy','action_ts','action_seq','old_id','new_ts','new_seq'))
-        workers=min(self.event_workers,len(boundaries)-1) if total>=250000 else 1
+        workers=(dispatch.workers if dispatch is not None else
+            min(self.event_workers,len(boundaries)-1) if total>=250000 else 1)
         if self.buffered_events and self.event_workers>1:
             workers=self.event_workers-1
         source_base=self.source_count
@@ -357,10 +401,13 @@ class BboTimeGrid:
                 *arrays,row_codes,order[begin:end],offsets,source_base,*work)
         if self.buffered_events and workers>1:
             # 固定事件归属保证跨调用写入互斥；每个队列保留原调用顺序。
-            owners=(self.event_codes[events[order]]//self.event_owner_block)%workers
-            grouped=np.argsort(owners,kind='stable')
-            order=order[grouped];owners=owners[grouped]
-            cuts=np.r_[0,np.flatnonzero(owners[1:]!=owners[:-1])+1,len(order)]
+            if dispatch is None:
+                owners=(self.event_codes[events[order]]//self.event_owner_block)%workers
+                grouped=np.argsort(owners,kind='stable')
+                order=order[grouped];owners=owners[grouped]
+                cuts=np.r_[0,np.flatnonzero(owners[1:]!=owners[:-1])+1,len(order)]
+            else:
+                owners,cuts=dispatch.owners,dispatch.cuts
             charged=sum(a.nbytes for a in (starts,stops,events,kernels,offsets,order))
             if charged>256*1024**2:
                 raise MemoryError('单次BBO范围输入超过256MiB排队预算')

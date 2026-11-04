@@ -65,7 +65,8 @@ def test_range_calls_reuse_readonly_batch_encoding_and_refresh_new_projection(mo
 @pytest.mark.parametrize('engine',['local','direct'])
 @pytest.mark.parametrize('workers',[4,16])
 @pytest.mark.parametrize('event_owner_block',[1,2,512])
-def test_buffered_event_owners_preserve_cross_call_fields_and_original_ordinals(engine,workers,event_owner_block):
+@pytest.mark.parametrize('parallel_dispatch',[False,True])
+def test_buffered_event_owners_preserve_cross_call_fields_and_original_ordinals(engine,workers,event_owner_block,parallel_dispatch):
     candidate,reference=grid(workers,engine,True,event_owner_block),BboEdgeAccumulator()
     p=prepared();sources=np.tile(np.arange(4),2000)
     starts,stops=np.array([0,0,1,0]),np.full(4,len(sources))
@@ -74,7 +75,8 @@ def test_buffered_event_owners_preserve_cross_call_fields_and_original_ordinals(
         values=np.tile(np.array([.8,.8,np.nextafter(.8,1.),.6]),2000)
         if iteration==3:values[3::4]=.95
         reference.append_event_ranges(starts,stops,events,kernels,values,sources,p)
-        candidate.append_event_ranges(starts,stops,events,kernels,values,sources,p)
+        dispatch=candidate.prepare_event_dispatch(starts,stops,events) if parallel_dispatch else None
+        candidate.append_event_ranges(starts,stops,events,kernels,values,sources,p,dispatch=dispatch)
         assert candidate.source_count==reference.source_count
     assert candidate._pending_peak_bytes>0
     assert_graph(reference,candidate)
@@ -82,6 +84,16 @@ def test_buffered_event_owners_preserve_cross_call_fields_and_original_ordinals(
     assert candidate.count==reference.count
     candidate.close_workers()
     assert candidate._owner_pools is None
+
+
+def test_prepared_event_dispatch_binds_the_exact_frozen_source_and_grid():
+    candidate=grid(4,'direct',True);p=prepared()
+    starts,stops,events=np.array([0]),np.array([4]),np.array([0])
+    dispatch=candidate.prepare_event_dispatch(starts,stops,events)
+    with pytest.raises(ValueError,match='冻结输入'):
+        candidate.append_event_ranges(starts.copy(),stops,events,np.ones(1),np.ones(4),np.arange(4),p,dispatch=dispatch)
+    with pytest.raises(ValueError,match='冻结输入'):
+        grid(4,'direct',True).append_event_ranges(starts,stops,events,np.ones(1),np.ones(4),np.arange(4),p,dispatch=dispatch)
 
 
 def test_buffered_worker_error_permanently_rejects_graph(monkeypatch):

@@ -66,11 +66,15 @@ fast_product_ranges = (original.njit(cache=True, nogil=True)(_fast_ranges_impl)
 
 
 class ParallelWindows:
-    def __init__(self, collector, workers, *, fast_ranges=False):
+    def __init__(self, collector, workers, *, fast_ranges=False, parallel_dispatch=False):
         if type(workers) is not int or not 2 <= workers <= 15:
             raise ValueError('BBO窗口准备并发须在2至15之间')
         self.collector, self.workers = collector, workers
         self.fast_ranges = bool(fast_ranges)
+        self.parallel_dispatch=bool(parallel_dispatch)
+        if parallel_dispatch and (not getattr(collector._accumulator,'buffered_events',False)
+                or collector._accumulator.event_workers<3):
+            raise ValueError('并行范围派发需要至少两条稳定事件队列')
         self.ranges = fast_product_ranges if fast_ranges else original._product_ranges
         self.pool = ThreadPoolExecutor(max_workers=workers)
         self.local, self.lock, self.bests = local(), Lock(), []
@@ -98,12 +102,14 @@ class ParallelWindows:
             values, offsets, _, _ = amplitudes[kind]
             positive, rejected, starts, stops = self.ranges(
                 values, offsets, groups, kernels, collector.penalty)
-            result.append((kind, groups, events, kernels, starts, stops, int(positive), int(rejected)))
+            dispatch=(collector._accumulator.prepare_event_dispatch(starts,stops,events)
+                if self.parallel_dispatch else None)
+            result.append((kind, groups, events, kernels, starts, stops, int(positive), int(rejected),dispatch))
         return result
 
     def _consume(self, result, prepared, amplitudes):
         collector = self.collector
-        for kind, groups, events, kernels, starts, stops, positive, rejected in result:
+        for kind, groups, events, kernels, starts, stops, positive, rejected,dispatch in result:
             collector.positive_count += positive
             collector.rejected_count += rejected
             count = positive - rejected
@@ -123,6 +129,7 @@ class ParallelWindows:
                     collector.traversal_diagnostics['low_density_candidates' if monotone
                         else 'nonmonotone_candidates'] += count
             values, _, _, sources = amplitudes[kind]
+            dispatch_options={} if dispatch is None else dict(dispatch=dispatch)
             if indexed:
                 collector.traversal_diagnostics['indexed_candidates'] += count
                 accumulator.append_indexed_event_ranges(starts, stops, events, kernels, groups,
@@ -132,10 +139,11 @@ class ParallelWindows:
             elif count >= original._EVENT_GROUP_MIN_CANDIDATES:
                 collector.traversal_diagnostics['event_candidates'] += count
                 accumulator.append_event_ranges(starts, stops, events, kernels, values, sources, prepared,
-                    amplitude_encoding=collector.inputs.amplitude_encoding(prepared, kind) if use_index else None)
+                    amplitude_encoding=collector.inputs.amplitude_encoding(prepared, kind) if use_index else None,
+                    **dispatch_options)
             else:
                 collector.traversal_diagnostics['direct_candidates'] += count
-                accumulator.append_ranges(starts, stops, events, kernels, values, sources, prepared)
+                accumulator.append_ranges(starts, stops, events, kernels, values, sources, prepared,**dispatch_options)
 
     def consume(self, p, amplitudes, *, zero_penalty_support, prepared=None):
         if self.error is not None:
@@ -163,7 +171,7 @@ class ParallelWindows:
             self._consume(future.result(), prepared, amplitudes)
             charged -= size
         for window in collector.inputs.support_windows(p, viable, own=collector.own):
-            size = 1024**2 + len(window[0]) * 128
+            size = 1024**2 + len(window[0]) * (192 if self.parallel_dispatch else 128)
             if size > self.maximum_pending_bytes:
                 raise MemoryError('单个BBO窗口块超过512MiB准备预算')
             while pending and (len(pending) >= 2*self.workers or charged+size > self.maximum_pending_bytes):
@@ -187,15 +195,16 @@ class ParallelWindows:
         return dict(workers=self.workers, chunks=self.chunks, pending_peak_estimate_bytes=self.pending_peak_bytes,
             pending_limit_bytes=self.maximum_pending_bytes,
             fast_range_counts=self.fast_ranges,
+            parallel_event_dispatch=self.parallel_dispatch,
             private_support_bytes=sum(value.nbytes for value in self.bests))
 
 
-def bind_parallel_windows(collector, workers, *, fast_ranges=False):
+def bind_parallel_windows(collector, workers, *, fast_ranges=False, parallel_dispatch=False):
     if workers == 1:
-        if fast_ranges:
-            raise ValueError('精确端点范围检查需要启用窗口准备器')
+        if fast_ranges or parallel_dispatch:
+            raise ValueError('端点检查或并行派发需要启用窗口准备器')
         return None
-    dispatcher = ParallelWindows(collector, workers, fast_ranges=fast_ranges)
+    dispatcher = ParallelWindows(collector, workers, fast_ranges=fast_ranges,parallel_dispatch=parallel_dispatch)
     def consume(self, *args, **kwargs):
         return dispatcher.consume(*args, **kwargs)
     collector._consume_actions = MethodType(consume, collector)

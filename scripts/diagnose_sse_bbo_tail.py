@@ -325,7 +325,8 @@ def replay_fixture(args):
         event_workers=args.workers,allocate=store.allocate,**engine_options)
     profile = cProfile.Profile()
     from sse_bbo_windows import bind_parallel_windows
-    dispatcher=bind_parallel_windows(collector,args.window_workers,fast_ranges=args.fast_range_counts)
+    dispatcher=bind_parallel_windows(collector,args.window_workers,fast_ranges=args.fast_range_counts,
+        parallel_dispatch=args.parallel_event_dispatch)
     started, cpu = time.perf_counter(), time.process_time()
     try:
         if args.profile:
@@ -490,6 +491,7 @@ def main():
         parser.add_argument('--control', type=Path, required=True)
         parser.add_argument('--workers', type=int, choices=(1, 4, 8, 16), required=True)
         parser.add_argument('--profile', action='store_true')
+        parser.add_argument('--parallel-event-dispatch',action='store_true')
         parser.add_argument('--helper-revision', required=True)
         parser.add_argument('--grid-revision')
         parser.add_argument('--reference-result', type=Path)
