@@ -1,0 +1,476 @@
+{
+  "schema": "round14-batch3b-checks-v1",
+  "status": "F1_complete_F2_waiting_resources",
+  "as_of_local": "2026-11-04T12:57:06.668065+08:00",
+  "plan": "PLAN/2026-11-04-factor-candidates-round14.md",
+  "a_commit": "37e54d9a50d047254a5de7214e6a3c62fff2db2d",
+  "controller_confirmation": "2026-11-04T11:31:00+08:00",
+  "user_resource_instruction": "等待当前scope释放资源了再进行当前任务",
+  "F1": {
+    "identity": {
+      "account": "wangly",
+      "revision": "1efc11fb1638ca298f1284f9266a7ca3237da3e2",
+      "peers": [
+        {
+          "unit": "guard-fc-round14-batch3b-sz-etf-r2-b1c4d030.scope",
+          "group": "/user.slice/user-1007.slice/user@1007.service/app.slice/guard-fc-round14-batch3b-sz-etf-r2-b1c4d030.scope",
+          "cpu": 1.0
+        }
+      ],
+      "shared_sql_limit": 2
+    },
+    "started_at": "2026-11-04T12:24:29.279369+08:00",
+    "limits": {
+      "sz_etf_doris": 4
+    },
+    "attempts": [
+      {
+        "category": "sz_etf_doris",
+        "request": {
+          "date": "2026-07-03",
+          "code": "159915",
+          "table": "order"
+        },
+        "at": "2026-11-04T12:24:29.302145+08:00"
+      },
+      {
+        "category": "sz_etf_doris",
+        "request": {
+          "date": "2026-07-03",
+          "code": "159915",
+          "table": "trade"
+        },
+        "at": "2026-11-04T12:24:29.768428+08:00"
+      },
+      {
+        "category": "sz_etf_doris",
+        "request": {
+          "date": "2026-07-03",
+          "code": "159919",
+          "table": "order"
+        },
+        "at": "2026-11-04T12:24:29.811614+08:00"
+      },
+      {
+        "category": "sz_etf_doris",
+        "request": {
+          "date": "2026-07-03",
+          "code": "159919",
+          "table": "trade"
+        },
+        "at": "2026-11-04T12:24:30.162862+08:00"
+      }
+    ],
+    "results": [
+      {
+        "date": "2026-07-03",
+        "code": "159915",
+        "table": "order",
+        "status": "sampled",
+        "summary": {
+          "rows": 0,
+          "fields": [
+            "code",
+            "data_time",
+            "received_time",
+            "price",
+            "qty",
+            "side",
+            "seq",
+            "channel_no"
+          ],
+          "non_null": {
+            "code": 0,
+            "data_time": 0,
+            "received_time": 0,
+            "price": 0,
+            "qty": 0,
+            "side": 0,
+            "seq": 0,
+            "channel_no": 0
+          },
+          "side_values": {},
+          "first_event": "NaT",
+          "last_event": "NaT",
+          "raw_rows_persisted": false
+        },
+        "telemetry": {
+          "rows": 0,
+          "read_rows": 0,
+          "retained_rows": 0,
+          "discarded_rows": 0,
+          "bytes_read": 0,
+          "first_row_seconds": 0.0,
+          "elapsed_seconds": 0.4613628815859556,
+          "peak_rss_bytes": 130240512,
+          "query_count": 1,
+          "drain_seconds": 0.46056648157536983,
+          "sql_lock_wait_seconds": 6.287358701229095e-05,
+          "trading_window_wait_seconds": 2.2970139980316162e-05,
+          "sql_first_byte_seconds": 0,
+          "transfer_after_first_byte_seconds": 0,
+          "parse_seconds": 0.0,
+          "grouping_seconds": 0.0,
+          "max_completed_query_rows": 0,
+          "max_completed_query_bytes": 0
+        }
+      },
+      {
+        "date": "2026-07-03",
+        "code": "159915",
+        "table": "trade",
+        "status": "sampled",
+        "summary": {
+          "rows": 0,
+          "fields": [
+            "code",
+            "data_time",
+            "received_time",
+            "price",
+            "qty",
+            "side",
+            "seq",
+            "channel_no"
+          ],
+          "non_null": {
+            "code": 0,
+            "data_time": 0,
+            "received_time": 0,
+            "price": 0,
+            "qty": 0,
+            "side": 0,
+            "seq": 0,
+            "channel_no": 0
+          },
+          "side_values": {},
+          "first_event": "NaT",
+          "last_event": "NaT",
+          "raw_rows_persisted": false,
+          "opening_trade_direction": {
+            "rows": 0,
+            "fields": [
+              "code",
+              "data_time",
+              "received_time",
+              "price",
+              "qty",
+              "side",
+              "seq",
+              "channel_no"
+            ],
+            "non_null": {
+              "code": 0,
+              "data_time": 0,
+              "received_time": 0,
+              "price": 0,
+              "qty": 0,
+              "side": 0,
+              "seq": 0,
+              "channel_no": 0
+            },
+            "side_values": {},
+            "null_side_rows": 0,
+            "recognized_bs_rows": 0,
+            "positive_amount_rows": 0,
+            "bs_amount_coverage": null,
+            "direction_semantics": "B/S tokens only; source semantics require separate verification",
+            "duplicate_identity_rows": 0,
+            "raw_rows_persisted": false
+          }
+        },
+        "telemetry": {
+          "rows": 0,
+          "read_rows": 0,
+          "retained_rows": 0,
+          "discarded_rows": 0,
+          "bytes_read": 0,
+          "first_row_seconds": 0.0,
+          "elapsed_seconds": 0.04195124842226505,
+          "peak_rss_bytes": 131309568,
+          "query_count": 1,
+          "drain_seconds": 0.04175925254821777,
+          "sql_lock_wait_seconds": 8.37612897157669e-05,
+          "trading_window_wait_seconds": 2.5799497961997986e-05,
+          "sql_first_byte_seconds": 0,
+          "transfer_after_first_byte_seconds": 0,
+          "parse_seconds": 0.0,
+          "grouping_seconds": 0.0,
+          "max_completed_query_rows": 0,
+          "max_completed_query_bytes": 0
+        }
+      },
+      {
+        "date": "2026-07-03",
+        "code": "159919",
+        "table": "order",
+        "status": "sampled",
+        "summary": {
+          "rows": 0,
+          "fields": [
+            "code",
+            "data_time",
+            "received_time",
+            "price",
+            "qty",
+            "side",
+            "seq",
+            "channel_no"
+          ],
+          "non_null": {
+            "code": 0,
+            "data_time": 0,
+            "received_time": 0,
+            "price": 0,
+            "qty": 0,
+            "side": 0,
+            "seq": 0,
+            "channel_no": 0
+          },
+          "side_values": {},
+          "first_event": "NaT",
+          "last_event": "NaT",
+          "raw_rows_persisted": false
+        },
+        "telemetry": {
+          "rows": 0,
+          "read_rows": 0,
+          "retained_rows": 0,
+          "discarded_rows": 0,
+          "bytes_read": 0,
+          "first_row_seconds": 0.0,
+          "elapsed_seconds": 0.344523660838604,
+          "peak_rss_bytes": 131309568,
+          "query_count": 1,
+          "drain_seconds": 0.3443427123129368,
+          "sql_lock_wait_seconds": 5.4391101002693176e-05,
+          "trading_window_wait_seconds": 1.9719824194908142e-05,
+          "sql_first_byte_seconds": 0,
+          "transfer_after_first_byte_seconds": 0,
+          "parse_seconds": 0.0,
+          "grouping_seconds": 0.0,
+          "max_completed_query_rows": 0,
+          "max_completed_query_bytes": 0
+        }
+      },
+      {
+        "date": "2026-07-03",
+        "code": "159919",
+        "table": "trade",
+        "status": "sampled",
+        "summary": {
+          "rows": 0,
+          "fields": [
+            "code",
+            "data_time",
+            "received_time",
+            "price",
+            "qty",
+            "side",
+            "seq",
+            "channel_no"
+          ],
+          "non_null": {
+            "code": 0,
+            "data_time": 0,
+            "received_time": 0,
+            "price": 0,
+            "qty": 0,
+            "side": 0,
+            "seq": 0,
+            "channel_no": 0
+          },
+          "side_values": {},
+          "first_event": "NaT",
+          "last_event": "NaT",
+          "raw_rows_persisted": false,
+          "opening_trade_direction": {
+            "rows": 0,
+            "fields": [
+              "code",
+              "data_time",
+              "received_time",
+              "price",
+              "qty",
+              "side",
+              "seq",
+              "channel_no"
+            ],
+            "non_null": {
+              "code": 0,
+              "data_time": 0,
+              "received_time": 0,
+              "price": 0,
+              "qty": 0,
+              "side": 0,
+              "seq": 0,
+              "channel_no": 0
+            },
+            "side_values": {},
+            "null_side_rows": 0,
+            "recognized_bs_rows": 0,
+            "positive_amount_rows": 0,
+            "bs_amount_coverage": null,
+            "direction_semantics": "B/S tokens only; source semantics require separate verification",
+            "duplicate_identity_rows": 0,
+            "raw_rows_persisted": false
+          }
+        },
+        "telemetry": {
+          "rows": 0,
+          "read_rows": 0,
+          "retained_rows": 0,
+          "discarded_rows": 0,
+          "bytes_read": 0,
+          "first_row_seconds": 0.0,
+          "elapsed_seconds": 0.045410316437482834,
+          "peak_rss_bytes": 131309568,
+          "query_count": 1,
+          "drain_seconds": 0.04522380046546459,
+          "sql_lock_wait_seconds": 6.504170596599579e-05,
+          "trading_window_wait_seconds": 2.5600194931030273e-05,
+          "sql_first_byte_seconds": 0,
+          "transfer_after_first_byte_seconds": 0,
+          "parse_seconds": 0.0,
+          "grouping_seconds": 0.0,
+          "max_completed_query_rows": 0,
+          "max_completed_query_bytes": 0
+        }
+      }
+    ],
+    "pressure_selection": {
+      "status": "nine_sse_products",
+      "codes": [
+        "510050",
+        "510300",
+        "510500",
+        "512100",
+        "588000",
+        "512800",
+        "512880",
+        "512480",
+        "512170"
+      ],
+      "shenzhen_etf_found": false,
+      "source_159915_trade_rows": 0,
+      "note": "Any order-table evidence establishes location only; pressure still consumes trade.side, never order direction."
+    },
+    "status": "completed_samples_only",
+    "completed_at": "2026-11-04T12:24:30.201758+08:00",
+    "wall_seconds": 0.9212666153907776,
+    "cpu_seconds": 0.037216040000000006,
+    "raw_rows_persisted": false
+  },
+  "F1_guard": {
+    "code_sha": "1efc11fb1638ca298f1284f9266a7ca3237da3e2",
+    "start_ts": "2026-11-04T04:24:28.885934Z",
+    "end_ts": "2026-11-04T04:24:30.547360Z",
+    "scope": "guard-fc-round14-batch3b-sz-etf-r2-b1c4d030.scope",
+    "exit_code": 0,
+    "resource_usage": {
+      "average_effective_cores": 0.3082030062636851,
+      "cpu_system_seconds": 0.092877,
+      "cpu_throttled_seconds": 0.0,
+      "cpu_usage_seconds": 0.467368,
+      "cpu_user_seconds": 0.374491,
+      "io_read_bytes": 3289088,
+      "io_read_operations": 3898,
+      "io_write_bytes": 114688,
+      "io_write_operations": 116,
+      "memory_current_end_bytes": 16125952,
+      "memory_peak_bytes": 94035968,
+      "swap_peak_bytes": 0,
+      "wall_seconds": 1.5164290759712458
+    }
+  },
+  "F2": {
+    "status": "waiting_resources",
+    "business_attempts": {
+      "instruments": 0,
+      "index_weights_probe": 0,
+      "announcement_probe": 0,
+      "index_weights_download": 0,
+      "etf_minute_download": 0,
+      "announcement_download": 0
+    },
+    "sdk_initialized": false,
+    "quota_queries": 0,
+    "quota_remaining_bytes": null,
+    "download_bytes": 0,
+    "network_bytes": 0,
+    "import_path": null,
+    "import_sha256": null,
+    "latest_observed_scope": "guard-sse683-bbo-grid-last-side-tk21-f8351e40.scope",
+    "latest_observed_cpu_quota": 16
+  },
+  "F3": {
+    "status": "not_measured",
+    "queries": 0,
+    "budget": 1,
+    "prefix_result": null
+  },
+  "pressure_codes": [
+    "510050",
+    "510300",
+    "510500",
+    "512100",
+    "588000",
+    "512800",
+    "512880",
+    "512480",
+    "512170"
+  ],
+  "lead_codes": [
+    "510050",
+    "510300",
+    "510500",
+    "512100",
+    "159915",
+    "588000",
+    "512800",
+    "512880",
+    "512480",
+    "512170"
+  ],
+  "registration": {
+    "variants": 9,
+    "family_state": "reviewed",
+    "revision": "2a1c79861b0450d50f78ef4b738a5b01f96e62f4"
+  },
+  "preregister": {
+    "path": "PLAN/factor_preregister_candidates_batch3b_v1.yaml",
+    "commit": "8d5cb70c1cc6fccba533e50d40cbee2ab744b20d",
+    "definitions_match": true,
+    "source_blob_hashes_match": true
+  },
+  "tests": {
+    "checks": 7,
+    "probe": 6,
+    "etf_math": 10,
+    "metadata": 2,
+    "runner": "scripts/run_windows_pytest.py",
+    "status": "passed"
+  },
+  "compute": {
+    "status": "not_started",
+    "speed_gate_seconds": null,
+    "projected_full_seconds": null,
+    "values_generated": 0
+  },
+  "evidence": [
+    {
+      "file": "doris-evidence-r2-batch3b.json",
+      "bytes": 9238,
+      "sha256": "743d4eed4fdfcd9d9d6b7951650c97423142b7a8383e1b6040a622dad0a7a426"
+    },
+    {
+      "file": "guard-r1-batch3b.json",
+      "bytes": 6447,
+      "sha256": "4d128eb104e9d7f75f66bf71bfcd2ee8c99bf10e18557916cad4c3af03b975bc"
+    },
+    {
+      "file": "guard-r2-batch3b.json",
+      "bytes": 6461,
+      "sha256": "83b550e4d1b6cf79d754d2a5ff1ac0a31257c3fe348588668b38570748b47930"
+    }
+  ]
+}
