@@ -1,0 +1,13 @@
+{
+  "completed_at": "2026-11-04T17:08:27.237314+08:00",
+  "source_scope": "guard-sse683-bbo-grid-last-side-tk23-dc0697a6.scope",
+  "retirement_method": "verified task cgroup.kill",
+  "r24_exited": true,
+  "source_worker_exited": true,
+  "source_guard_exited": true,
+  "scope_empty_or_removed": true,
+  "account_memory_current": 3388858368,
+  "completed_results_preserved": true,
+  "incomplete_ram_graph_retained": false,
+  "original_guard_pointer": "/home/wenjie/hdd-store/outputs/sirui/algobench/reports/guard/sse683-bbo-grid-last-side-tk23_20261104T053612Z_7ec86ebbfde24bdb8b7a9b090bfed2f5.json"
+}

@@ -1,0 +1,19 @@
+{
+  "observed_at": "2026-11-04T17:08:21.616322+08:00",
+  "failed_command": [
+    "systemctl",
+    "--user",
+    "stop",
+    "guard-sse683-bbo-grid-last-side-tk23-dc0697a6.scope"
+  ],
+  "returncode": 1,
+  "reason": "Cannot perform operation on frozen unit guard-sse683-bbo-grid-last-side-tk23-dc0697a6.scope.",
+  "source_still_frozen": true,
+  "continuation_r24_exited": true,
+  "cgroup_kill": {
+    "path": "/sys/fs/cgroup/user.slice/user-1005.slice/user@1005.service/app.slice/guard-sse683-bbo-grid-last-side-tk23-dc0697a6.scope/cgroup.kill",
+    "uid": 1005,
+    "mode": "0o100200",
+    "writable": true
+  }
+}
