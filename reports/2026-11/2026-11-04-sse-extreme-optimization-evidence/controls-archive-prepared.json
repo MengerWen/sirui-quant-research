@@ -1,0 +1,13 @@
+{
+  "manifest": "/tmp/wenjie-sse-extreme-01a1a606/control-archive/manifest.json",
+  "archive_sha256": "740ee1816a3371e6a68b2e264f9e22f3ee01e59a6865437249607b5a656612db",
+  "archive_bytes": 113365619,
+  "source_bytes": 466294206,
+  "allocated_bytes": 483155968,
+  "files": 5030,
+  "restored": {
+    "files": 5030,
+    "destination": "/tmp/wenjie-sse-extreme-01a1a606/control-archive/restored"
+  },
+  "published": false
+}

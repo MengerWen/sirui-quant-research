@@ -1,0 +1,9 @@
+{
+  "manifest": "/home/wenjie/hdd-store/outputs/sirui/sse-latest-20261103-01a19eb6/control-archives/20261104-01a1a606/manifest.json",
+  "files": 5030,
+  "quota_before": {
+    "raw": "Disk quotas for user wenjie (uid 1005): \n     Filesystem  blocks   quota   limit   grace   files   quota   limit   grace\n      /dev/sdi2 8604520  10000000 10000000          148754       0       0        \n",
+    "available_bytes": 1428971520
+  },
+  "restore_passed": true
+}
