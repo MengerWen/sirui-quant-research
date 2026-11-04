@@ -1,0 +1,96 @@
+{
+  "resources": {
+    "scope": "/sys/fs/cgroup/user.slice/user-1007.slice/user@1007.service/app.slice/guard-szse344-quotes-v2b-5d3ebf02.scope",
+    "memory_max_bytes": 107374182400,
+    "memory_peak_bytes": 148385792,
+    "swap_current_bytes": 0,
+    "cpu_cores": 16.0,
+    "events": {
+      "low": 0,
+      "high": 0,
+      "max": 0,
+      "oom": 0,
+      "oom_kill": 0,
+      "oom_group_kill": 0,
+      "sock_throttled": 0
+    }
+  },
+  "capacity": {
+    "account": {
+      "name": "wangly",
+      "size": 297055511498,
+      "objects": 397079,
+      "objectHistogram": {
+        "BETWEEN_1024B_AND_1_MB": 183133,
+        "BETWEEN_1024_B_AND_64_KB": 116457,
+        "BETWEEN_10_MB_AND_64_MB": 4721,
+        "BETWEEN_128_MB_AND_512_MB": 109,
+        "BETWEEN_1_MB_AND_10_MB": 34692,
+        "BETWEEN_256_KB_AND_512_KB": 6362,
+        "BETWEEN_512_KB_AND_1_MB": 33372,
+        "BETWEEN_64_KB_AND_256_KB": 26942,
+        "BETWEEN_64_MB_AND_128_MB": 140,
+        "GREATER_THAN_512_MB": 4,
+        "LESS_THAN_1024_B": 174280
+      },
+      "objectsVersionsHistogram": {
+        "BETWEEN_1000_AND_10000": 0,
+        "BETWEEN_100_AND_1000": 0,
+        "BETWEEN_10_AND_100": 0,
+        "BETWEEN_2_AND_10": 0,
+        "GREATER_THAN_10000": 0,
+        "SINGLE_VERSION": 0,
+        "UNVERSIONED": 397079
+      },
+      "details": {
+        "versioning": false,
+        "versioningSuspended": false,
+        "locking": false,
+        "replication": false,
+        "tags": null,
+        "quota": {
+          "quota": 500000000000,
+          "size": 0,
+          "rate": 0,
+          "requests": 0,
+          "quotatype": "hard"
+        }
+      },
+      "prefixUsage": {
+        ".venvs": 5701454722,
+        ".venvs/": 0,
+        "_write_test": 0,
+        "build_snapshot_100ms.py": 16623,
+        "home": 0,
+        "home/": 0,
+        "outputs": 291336249740,
+        "outputs/": 0,
+        "read_day_parquet.py": 5896,
+        "scratch": 17784517,
+        "scratch/": 0
+      },
+      "created": "2026-07-13T10:39:32.326832512Z",
+      "access": {
+        "read": true,
+        "write": true
+      }
+    },
+    "prior_proof_sha256": "d94f2c0b54dcd605a1852ed4f6c6de3ac39b0f52e3c35bcbda75470071b3ce66",
+    "source": "committed_U7_capacity_floor_and_existing_envelopes",
+    "receiving_existing_floor": 433484498760,
+    "existing_floor": 450828109079,
+    "other_pending_bytes": 7516192768,
+    "failure_reserve_bytes": 20000000000,
+    "existing_model_envelope_bytes": 10737418240,
+    "own_envelope_bytes": 67108864,
+    "projected_bytes": 489148828951,
+    "admitted": true
+  },
+  "system_quota": {
+    "raw": "Disk quotas for user wangly (uid 1007): \n     Filesystem  blocks   quota   limit   grace   files   quota   limit   grace\n      /dev/sdi2 6649632  10000000 10000000           90513       0       0        \n",
+    "available_bytes": 3430776832
+  },
+  "hot_available_bytes": 349000192000,
+  "hot_limit_bytes": 536870912,
+  "utc": "2026-11-04T02:02:34.337617+00:00"
+}

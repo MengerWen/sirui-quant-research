@@ -1,0 +1,22 @@
+{
+  "complete": true,
+  "artifacts": [
+    {
+      "path": "/home/wangly/hdd-store/outputs/sirui/szse344-quotes-v2b-20261104-01a1a0ce/admission.json",
+      "sha256": "443faddb7d726ecbf11b25811ba5d359e71db0934415501ecc4552858659786d",
+      "bytes": 2971
+    },
+    {
+      "path": "/home/wangly/hdd-store/outputs/sirui/szse344-quotes-v2b-20261104-01a1a0ce/resources.jsonl",
+      "sha256": "98005936279e59c8bd70b2374158231834192e83f8cb37368cf42fd93d35aa38",
+      "bytes": 5581
+    },
+    {
+      "path": "/home/wangly/hdd-store/outputs/sirui/szse344-quotes-v2b-20261104-01a1a0ce/measurement.json",
+      "sha256": "ca5c09d67a396b14929ba76c1aed18bce44bbc266da18aca2b71934b1df7aeeb",
+      "bytes": 95661
+    }
+  ],
+  "total_retained_bytes": 2192590,
+  "hot_files_remaining": []
+}

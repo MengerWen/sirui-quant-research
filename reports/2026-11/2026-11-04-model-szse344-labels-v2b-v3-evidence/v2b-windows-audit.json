@@ -1,0 +1,151 @@
+{
+  "days": [
+    {
+      "date": "2024-10-08",
+      "artifact": {
+        "path": "/home/wangly/hdd-store/outputs/sirui/szse344-quotes-v2b-20261104-01a1a0ce/2024-10-08-windows.parquet",
+        "sha256": "8f7a503558603c412001fdfa98b0bd3d3123d05b71a3971ace2fd0773456aa98",
+        "bytes": 702529
+      },
+      "lookback_by_window": [
+        {
+          "window": "close",
+          "max_seconds": 57.0,
+          "p95_seconds": 3.0,
+          "queried_max_seconds": 18120.0
+        },
+        {
+          "window": "entry",
+          "max_seconds": 57.0,
+          "p95_seconds": 0.0,
+          "queried_max_seconds": 600.0
+        },
+        {
+          "window": "m10",
+          "max_seconds": 60.0,
+          "p95_seconds": 0.0,
+          "queried_max_seconds": 1200.0
+        },
+        {
+          "window": "morning",
+          "max_seconds": 57.0,
+          "p95_seconds": 3.0,
+          "queried_max_seconds": 5700.0
+        }
+      ],
+      "no_limit_windows": [
+        {
+          "code": "301551",
+          "window": "m10"
+        },
+        {
+          "code": "301618",
+          "window": "entry"
+        },
+        {
+          "code": "301618",
+          "window": "m10"
+        }
+      ],
+      "traded_without_window_quote": [
+        {
+          "code": "302132",
+          "window": "entry",
+          "window_volume": 742686.0,
+          "window_turnover": 44956657.0
+        },
+        {
+          "code": "302132",
+          "window": "m10",
+          "window_volume": 566310.0,
+          "window_turnover": 33424032.0
+        },
+        {
+          "code": "302132",
+          "window": "morning",
+          "window_volume": 3035700.0,
+          "window_turnover": 182409968.0
+        },
+        {
+          "code": "302132",
+          "window": "close",
+          "window_volume": 8096492.0,
+          "window_turnover": 495659663.0
+        }
+      ]
+    },
+    {
+      "date": "2025-07-01",
+      "artifact": {
+        "path": "/home/wangly/hdd-store/outputs/sirui/szse344-quotes-v2b-20261104-01a1a0ce/2025-07-01-windows.parquet",
+        "sha256": "114d4e5506200c90b590e2aa7846ac3a6eebe2a28d35b38d18d971428f1d1371",
+        "bytes": 690410
+      },
+      "lookback_by_window": [
+        {
+          "window": "close",
+          "max_seconds": 93.0,
+          "p95_seconds": 9.0,
+          "queried_max_seconds": 120.0
+        },
+        {
+          "window": "entry",
+          "max_seconds": 39.0,
+          "p95_seconds": 0.0,
+          "queried_max_seconds": 120.0
+        },
+        {
+          "window": "m10",
+          "max_seconds": 42.0,
+          "p95_seconds": 3.0,
+          "queried_max_seconds": 120.0
+        },
+        {
+          "window": "morning",
+          "max_seconds": 105.0,
+          "p95_seconds": 9.0,
+          "queried_max_seconds": 120.0
+        }
+      ],
+      "no_limit_windows": [],
+      "traded_without_window_quote": []
+    },
+    {
+      "date": "2026-06-30",
+      "artifact": {
+        "path": "/home/wangly/hdd-store/outputs/sirui/szse344-quotes-v2b-20261104-01a1a0ce/2026-06-30-windows.parquet",
+        "sha256": "a1e1924879f0c5ca0ae1121a1b496223769d8fdf621485e1424b4a63abe0c1bf",
+        "bytes": 695438
+      },
+      "lookback_by_window": [
+        {
+          "window": "close",
+          "max_seconds": 66.0,
+          "p95_seconds": 9.0,
+          "queried_max_seconds": 120.0
+        },
+        {
+          "window": "entry",
+          "max_seconds": 30.0,
+          "p95_seconds": 0.0,
+          "queried_max_seconds": 120.0
+        },
+        {
+          "window": "m10",
+          "max_seconds": 36.0,
+          "p95_seconds": 0.0,
+          "queried_max_seconds": 120.0
+        },
+        {
+          "window": "morning",
+          "max_seconds": 69.0,
+          "p95_seconds": 9.0,
+          "queried_max_seconds": 120.0
+        }
+      ],
+      "no_limit_windows": [],
+      "traded_without_window_quote": []
+    }
+  ],
+  "active_tasks": []
+}
