@@ -1,12 +1,12 @@
 {
-  "date": "2026-11-04",
+  "date": "2026-11-05",
   "implementation_revision": "b2a62f972d859be3ccf4b2270e66ea0ca7086407",
   "github_main_includes_implementation": true,
   "wangly_branch": "main",
   "wangly_revision": "b2a62f972d859be3ccf4b2270e66ea0ca7086407",
   "wangly_clean": true,
   "business_started": false,
-  "F_release_notice_received": false,
+  "F_release_notice_received": true,
   "wenjie_branch": "main",
   "wenjie_revision": "154e2b8fa949deb7b25ce78373b2e8dfc1c05ce6",
   "wenjie_updated": false,
@@ -18,5 +18,6 @@
     "current_turn_effort": "xhigh",
     "global_config_model": "gpt-6.1-sol",
     "global_config_effort": "xhigh"
-  }
+  },
+  "release_notice_at": "2026-11-05T00:17:59.285+08:00"
 }

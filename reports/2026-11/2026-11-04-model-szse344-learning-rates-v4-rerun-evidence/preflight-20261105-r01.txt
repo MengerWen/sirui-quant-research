@@ -1,0 +1,31 @@
+wangly
+2026-11-05T00:26:54+08:00
+main
+7045185e82578d5136ffe874e309b4456c14351c
+origin	git@github.com:MengerWen/sirui-quant-research.git (fetch)
+origin	git@github.com:MengerWen/sirui-quant-research.git (push)
+worktree /home/wangly/src/sirui-quant-research
+HEAD 7045185e82578d5136ffe874e309b4456c14351c
+branch refs/heads/main
+
+worktree /tmp/wangly-storage-cleanup-20261103-01a19d05/repo
+HEAD e3005cef462c22108ca96d9e776bee8036665836
+detached
+
+Disk quotas for user wangly (uid 1007): 
+     Filesystem  blocks   quota   limit   grace   files   quota   limit   grace
+      /dev/sdi2 7461872  10000000 10000000           97393       0       0        
+quota: Cannot stat() mounted device tmpfs: No such file or directory
+quota: Cannot stat() mounted device tmpfs: No such file or directory
+Filesystem     Type  1K-blocks      Used Available Use% Mounted on
+tmpfs          tmpfs 393808360 106747416 287060944  28% /tmp
+/dev/sdi2      ext4  458761360 125336472 310047636  29% /
+UNIT       LOAD   ACTIVE SUB     DESCRIPTION
+init.scope loaded active running System and Service Manager
+
+Legend: LOAD   → Reflects whether the unit definition was properly loaded.
+        ACTIVE → The high-level unit activation state, i.e. generalization of SUB.
+        SUB    → The low-level unit activation state, values depend on unit type.
+
+1 loaded units listed.
+{"research_processes": [], "repository_references": [{"pid": 1969718, "argv": ["bash", "-s"], "refs": ["/home/wangly/src/sirui-quant-research"]}], "session_exceptions": [{"pid": 531847, "comm": "systemd", "cgroup": "0::/user.slice/user-1007.slice/user@1007.service/init.scope"}, {"pid": 531849, "comm": "(sd-pam)", "cgroup": "0::/user.slice/user-1007.slice/user@1007.service/init.scope"}, {"pid": 1969717, "comm": "sshd-session", "cgroup": "0::/user.slice/user-1007.slice/session-63560.scope"}], "control": {"operator-stop.json": {"exists": true, "sha256": "9d2935cdf1ef96b393304307b52bcde241125165129af619c042693fe178ed81"}, "plan.json": {"exists": true, "sha256": "29bc66e2adb6c8ce5a364fe484c044d4e2d3f8e4430e941967b32892dfa0c5ff"}, "rounds/rerun-20261104/clock.json": {"exists": false, "sha256": null}}, "hot_exists": false}
