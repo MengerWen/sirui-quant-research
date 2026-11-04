@@ -1,0 +1,652 @@
+{
+  "completed_units": 4,
+  "remaining_units": 50,
+  "pending": [
+    {
+      "id": "R1-S-morning-0.01",
+      "cpu_seconds": 9657.448307432256,
+      "ceiling_cpu_seconds": 34490.88681225807,
+      "source": "tree_ratio",
+      "donors": [
+        "R1-D-close-0.1"
+      ],
+      "tree_ratio": 1.4433587996961292,
+      "tree_ratio_source": "pooled_regression_targets",
+      "ceiling_rounds": 10000
+    },
+    {
+      "id": "LONG20-S-morning-0.05",
+      "cpu_seconds": 6276.221052066003,
+      "ceiling_cpu_seconds": 29886.766914600008,
+      "source": "inverse_learning_rate",
+      "donors": [
+        "LONG20-S-close-0.1"
+      ],
+      "tree_ratio": 1.0,
+      "tree_ratio_source": null,
+      "ceiling_rounds": 2000
+    },
+    {
+      "id": "R1-S-close-0.01",
+      "cpu_seconds": 9657.448307432256,
+      "ceiling_cpu_seconds": 34490.88681225807,
+      "source": "tree_ratio",
+      "donors": [
+        "R1-D-close-0.1"
+      ],
+      "tree_ratio": 1.4433587996961292,
+      "tree_ratio_source": "pooled_regression_targets",
+      "ceiling_rounds": 10000
+    },
+    {
+      "id": "R3-S-morning-0.01",
+      "cpu_seconds": 23396.90468394772,
+      "ceiling_cpu_seconds": 30997.48898244266,
+      "source": "tree_ratio",
+      "donors": [
+        "R3-D-close-0.03"
+      ],
+      "tree_ratio": 1.4433587996961292,
+      "tree_ratio_source": "pooled_regression_targets",
+      "ceiling_rounds": 10000
+    },
+    {
+      "id": "R3-S-close-0.01",
+      "cpu_seconds": 23396.90468394772,
+      "ceiling_cpu_seconds": 30997.48898244266,
+      "source": "tree_ratio",
+      "donors": [
+        "R3-D-close-0.03"
+      ],
+      "tree_ratio": 1.4433587996961292,
+      "tree_ratio_source": "pooled_regression_targets",
+      "ceiling_rounds": 10000
+    },
+    {
+      "id": "R5-S-morning-0.01",
+      "cpu_seconds": 16527.17649568999,
+      "ceiling_cpu_seconds": 16527.17649568999,
+      "source": "inverse_learning_rate",
+      "donors": [
+        "R5-S-morning-0.05"
+      ],
+      "tree_ratio": 1.0,
+      "tree_ratio_source": null,
+      "ceiling_rounds": 10000
+    },
+    {
+      "id": "R5-S-close-0.01",
+      "cpu_seconds": 16527.17649568999,
+      "ceiling_cpu_seconds": 16527.17649568999,
+      "source": "inverse_learning_rate",
+      "donors": [
+        "R5-S-morning-0.05"
+      ],
+      "tree_ratio": 1.0,
+      "tree_ratio_source": null,
+      "ceiling_rounds": 10000
+    },
+    {
+      "id": "R1-S-morning-0.03",
+      "cpu_seconds": 3219.1494358107525,
+      "ceiling_cpu_seconds": 13796.354724903227,
+      "source": "tree_ratio",
+      "donors": [
+        "R1-D-close-0.1"
+      ],
+      "tree_ratio": 1.4433587996961292,
+      "tree_ratio_source": "pooled_regression_targets",
+      "ceiling_rounds": 4000
+    },
+    {
+      "id": "R1-S-close-0.03",
+      "cpu_seconds": 3219.1494358107525,
+      "ceiling_cpu_seconds": 13796.354724903227,
+      "source": "tree_ratio",
+      "donors": [
+        "R1-D-close-0.1"
+      ],
+      "tree_ratio": 1.4433587996961292,
+      "tree_ratio_source": "pooled_regression_targets",
+      "ceiling_rounds": 4000
+    },
+    {
+      "id": "R3-S-morning-0.03",
+      "cpu_seconds": 7798.968227982574,
+      "ceiling_cpu_seconds": 12398.995592977064,
+      "source": "tree_ratio",
+      "donors": [
+        "R3-D-close-0.03"
+      ],
+      "tree_ratio": 1.4433587996961292,
+      "tree_ratio_source": "pooled_regression_targets",
+      "ceiling_rounds": 4000
+    },
+    {
+      "id": "R3-S-close-0.03",
+      "cpu_seconds": 7798.968227982574,
+      "ceiling_cpu_seconds": 12398.995592977064,
+      "source": "tree_ratio",
+      "donors": [
+        "R3-D-close-0.03"
+      ],
+      "tree_ratio": 1.4433587996961292,
+      "tree_ratio_source": "pooled_regression_targets",
+      "ceiling_rounds": 4000
+    },
+    {
+      "id": "R5-S-morning-0.03",
+      "cpu_seconds": 5509.058831896663,
+      "ceiling_cpu_seconds": 6610.870598275995,
+      "source": "inverse_learning_rate",
+      "donors": [
+        "R5-S-morning-0.05"
+      ],
+      "tree_ratio": 1.0,
+      "tree_ratio_source": null,
+      "ceiling_rounds": 4000
+    },
+    {
+      "id": "R5-S-close-0.03",
+      "cpu_seconds": 5509.058831896663,
+      "ceiling_cpu_seconds": 6610.870598275995,
+      "source": "inverse_learning_rate",
+      "donors": [
+        "R5-S-morning-0.05"
+      ],
+      "tree_ratio": 1.0,
+      "tree_ratio_source": null,
+      "ceiling_rounds": 4000
+    },
+    {
+      "id": "LONG20-S-morning-0.03",
+      "cpu_seconds": 10460.368420110006,
+      "ceiling_cpu_seconds": 59773.533829200016,
+      "source": "inverse_learning_rate",
+      "donors": [
+        "LONG20-S-close-0.1"
+      ],
+      "tree_ratio": 1.0,
+      "tree_ratio_source": null,
+      "ceiling_rounds": 4000
+    },
+    {
+      "id": "LONG20-S-close-0.03",
+      "cpu_seconds": 10460.368420110006,
+      "ceiling_cpu_seconds": 59773.533829200016,
+      "source": "inverse_learning_rate",
+      "donors": [
+        "LONG20-S-close-0.1"
+      ],
+      "tree_ratio": 1.0,
+      "tree_ratio_source": null,
+      "ceiling_rounds": 4000
+    },
+    {
+      "id": "R1-S-morning-0.05",
+      "cpu_seconds": 1931.4896614864513,
+      "ceiling_cpu_seconds": 6898.177362451614,
+      "source": "tree_ratio",
+      "donors": [
+        "R1-D-close-0.1"
+      ],
+      "tree_ratio": 1.4433587996961292,
+      "tree_ratio_source": "pooled_regression_targets",
+      "ceiling_rounds": 2000
+    },
+    {
+      "id": "R1-S-close-0.05",
+      "cpu_seconds": 1931.4896614864513,
+      "ceiling_cpu_seconds": 6898.177362451614,
+      "source": "tree_ratio",
+      "donors": [
+        "R1-D-close-0.1"
+      ],
+      "tree_ratio": 1.4433587996961292,
+      "tree_ratio_source": "pooled_regression_targets",
+      "ceiling_rounds": 2000
+    },
+    {
+      "id": "R3-S-morning-0.05",
+      "cpu_seconds": 4679.380936789544,
+      "ceiling_cpu_seconds": 6199.497796488532,
+      "source": "tree_ratio",
+      "donors": [
+        "R3-D-close-0.03"
+      ],
+      "tree_ratio": 1.4433587996961292,
+      "tree_ratio_source": "pooled_regression_targets",
+      "ceiling_rounds": 2000
+    },
+    {
+      "id": "R3-S-close-0.05",
+      "cpu_seconds": 4679.380936789544,
+      "ceiling_cpu_seconds": 6199.497796488532,
+      "source": "tree_ratio",
+      "donors": [
+        "R3-D-close-0.03"
+      ],
+      "tree_ratio": 1.4433587996961292,
+      "tree_ratio_source": "pooled_regression_targets",
+      "ceiling_rounds": 2000
+    },
+    {
+      "id": "R5-S-close-0.05",
+      "cpu_seconds": 3305.4352991379974,
+      "ceiling_cpu_seconds": 3305.4352991379974,
+      "source": "measured_stratum",
+      "donors": [
+        "R5-S-morning-0.05"
+      ],
+      "tree_ratio": 1.0,
+      "tree_ratio_source": null,
+      "ceiling_rounds": 2000
+    },
+    {
+      "id": "LONG20-S-close-0.05",
+      "cpu_seconds": 6276.221052066003,
+      "ceiling_cpu_seconds": 29886.766914600008,
+      "source": "inverse_learning_rate",
+      "donors": [
+        "LONG20-S-close-0.1"
+      ],
+      "tree_ratio": 1.0,
+      "tree_ratio_source": null,
+      "ceiling_rounds": 2000
+    },
+    {
+      "id": "R1-S-morning-0.1",
+      "cpu_seconds": 965.7448307432256,
+      "ceiling_cpu_seconds": 3449.088681225807,
+      "source": "tree_ratio",
+      "donors": [
+        "R1-D-close-0.1"
+      ],
+      "tree_ratio": 1.4433587996961292,
+      "tree_ratio_source": "pooled_regression_targets",
+      "ceiling_rounds": 1000
+    },
+    {
+      "id": "R1-S-close-0.1",
+      "cpu_seconds": 965.7448307432256,
+      "ceiling_cpu_seconds": 3449.088681225807,
+      "source": "tree_ratio",
+      "donors": [
+        "R1-D-close-0.1"
+      ],
+      "tree_ratio": 1.4433587996961292,
+      "tree_ratio_source": "pooled_regression_targets",
+      "ceiling_rounds": 1000
+    },
+    {
+      "id": "R3-S-morning-0.1",
+      "cpu_seconds": 2339.690468394772,
+      "ceiling_cpu_seconds": 3099.748898244266,
+      "source": "tree_ratio",
+      "donors": [
+        "R3-D-close-0.03"
+      ],
+      "tree_ratio": 1.4433587996961292,
+      "tree_ratio_source": "pooled_regression_targets",
+      "ceiling_rounds": 1000
+    },
+    {
+      "id": "R3-S-close-0.1",
+      "cpu_seconds": 2339.690468394772,
+      "ceiling_cpu_seconds": 3099.748898244266,
+      "source": "tree_ratio",
+      "donors": [
+        "R3-D-close-0.03"
+      ],
+      "tree_ratio": 1.4433587996961292,
+      "tree_ratio_source": "pooled_regression_targets",
+      "ceiling_rounds": 1000
+    },
+    {
+      "id": "R5-S-morning-0.1",
+      "cpu_seconds": 1652.7176495689987,
+      "ceiling_cpu_seconds": 1652.7176495689987,
+      "source": "inverse_learning_rate",
+      "donors": [
+        "R5-S-morning-0.05"
+      ],
+      "tree_ratio": 1.0,
+      "tree_ratio_source": null,
+      "ceiling_rounds": 1000
+    },
+    {
+      "id": "R5-S-close-0.1",
+      "cpu_seconds": 1652.7176495689987,
+      "ceiling_cpu_seconds": 1652.7176495689987,
+      "source": "inverse_learning_rate",
+      "donors": [
+        "R5-S-morning-0.05"
+      ],
+      "tree_ratio": 1.0,
+      "tree_ratio_source": null,
+      "ceiling_rounds": 1000
+    },
+    {
+      "id": "LONG20-S-morning-0.1",
+      "cpu_seconds": 3138.110526033001,
+      "ceiling_cpu_seconds": 3138.110526033001,
+      "source": "measured_stratum",
+      "donors": [
+        "LONG20-S-close-0.1"
+      ],
+      "tree_ratio": 1.0,
+      "tree_ratio_source": null,
+      "ceiling_rounds": 1000
+    },
+    {
+      "id": "R1-D-morning-0.01",
+      "cpu_seconds": 6690.954674240003,
+      "ceiling_cpu_seconds": 23896.2666937143,
+      "source": "inverse_learning_rate",
+      "donors": [
+        "R1-D-close-0.1"
+      ],
+      "tree_ratio": 1.0,
+      "tree_ratio_source": null,
+      "ceiling_rounds": 10000
+    },
+    {
+      "id": "R1-D-close-0.01",
+      "cpu_seconds": 6690.954674240003,
+      "ceiling_cpu_seconds": 23896.2666937143,
+      "source": "inverse_learning_rate",
+      "donors": [
+        "R1-D-close-0.1"
+      ],
+      "tree_ratio": 1.0,
+      "tree_ratio_source": null,
+      "ceiling_rounds": 10000
+    },
+    {
+      "id": "R3-D-morning-0.01",
+      "cpu_seconds": 16210.040558781002,
+      "ceiling_cpu_seconds": 21475.941386832277,
+      "source": "inverse_learning_rate",
+      "donors": [
+        "R3-D-close-0.03"
+      ],
+      "tree_ratio": 1.0,
+      "tree_ratio_source": null,
+      "ceiling_rounds": 10000
+    },
+    {
+      "id": "R3-D-close-0.01",
+      "cpu_seconds": 16210.040558781002,
+      "ceiling_cpu_seconds": 21475.941386832277,
+      "source": "inverse_learning_rate",
+      "donors": [
+        "R3-D-close-0.03"
+      ],
+      "tree_ratio": 1.0,
+      "tree_ratio_source": null,
+      "ceiling_rounds": 10000
+    },
+    {
+      "id": "R5-D-morning-0.01",
+      "cpu_seconds": 11450.497616510504,
+      "ceiling_cpu_seconds": 11450.497616510504,
+      "source": "tree_ratio",
+      "donors": [
+        "R5-S-morning-0.05"
+      ],
+      "tree_ratio": 0.6928284222956415,
+      "tree_ratio_source": "pooled_regression_targets",
+      "ceiling_rounds": 10000
+    },
+    {
+      "id": "R5-D-close-0.01",
+      "cpu_seconds": 11450.497616510504,
+      "ceiling_cpu_seconds": 11450.497616510504,
+      "source": "tree_ratio",
+      "donors": [
+        "R5-S-morning-0.05"
+      ],
+      "tree_ratio": 0.6928284222956415,
+      "tree_ratio_source": "pooled_regression_targets",
+      "ceiling_rounds": 10000
+    },
+    {
+      "id": "R1-D-morning-0.03",
+      "cpu_seconds": 2230.318224746668,
+      "ceiling_cpu_seconds": 9558.50667748572,
+      "source": "inverse_learning_rate",
+      "donors": [
+        "R1-D-close-0.1"
+      ],
+      "tree_ratio": 1.0,
+      "tree_ratio_source": null,
+      "ceiling_rounds": 4000
+    },
+    {
+      "id": "R1-D-close-0.03",
+      "cpu_seconds": 2230.318224746668,
+      "ceiling_cpu_seconds": 9558.50667748572,
+      "source": "inverse_learning_rate",
+      "donors": [
+        "R1-D-close-0.1"
+      ],
+      "tree_ratio": 1.0,
+      "tree_ratio_source": null,
+      "ceiling_rounds": 4000
+    },
+    {
+      "id": "R3-D-morning-0.03",
+      "cpu_seconds": 5403.346852927001,
+      "ceiling_cpu_seconds": 5403.346852927001,
+      "source": "measured_stratum",
+      "donors": [
+        "R3-D-close-0.03"
+      ],
+      "tree_ratio": 1.0,
+      "tree_ratio_source": null,
+      "ceiling_rounds": 4000
+    },
+    {
+      "id": "R5-D-morning-0.03",
+      "cpu_seconds": 3816.832538836835,
+      "ceiling_cpu_seconds": 4580.199046604201,
+      "source": "tree_ratio",
+      "donors": [
+        "R5-S-morning-0.05"
+      ],
+      "tree_ratio": 0.6928284222956415,
+      "tree_ratio_source": "pooled_regression_targets",
+      "ceiling_rounds": 4000
+    },
+    {
+      "id": "R5-D-close-0.03",
+      "cpu_seconds": 3816.832538836835,
+      "ceiling_cpu_seconds": 4580.199046604201,
+      "source": "tree_ratio",
+      "donors": [
+        "R5-S-morning-0.05"
+      ],
+      "tree_ratio": 0.6928284222956415,
+      "tree_ratio_source": "pooled_regression_targets",
+      "ceiling_rounds": 4000
+    },
+    {
+      "id": "R1-D-morning-0.05",
+      "cpu_seconds": 1338.1909348480008,
+      "ceiling_cpu_seconds": 4779.25333874286,
+      "source": "inverse_learning_rate",
+      "donors": [
+        "R1-D-close-0.1"
+      ],
+      "tree_ratio": 1.0,
+      "tree_ratio_source": null,
+      "ceiling_rounds": 2000
+    },
+    {
+      "id": "R1-D-close-0.05",
+      "cpu_seconds": 1338.1909348480008,
+      "ceiling_cpu_seconds": 4779.25333874286,
+      "source": "inverse_learning_rate",
+      "donors": [
+        "R1-D-close-0.1"
+      ],
+      "tree_ratio": 1.0,
+      "tree_ratio_source": null,
+      "ceiling_rounds": 2000
+    },
+    {
+      "id": "R3-D-morning-0.05",
+      "cpu_seconds": 3242.0081117562004,
+      "ceiling_cpu_seconds": 4295.188277366456,
+      "source": "inverse_learning_rate",
+      "donors": [
+        "R3-D-close-0.03"
+      ],
+      "tree_ratio": 1.0,
+      "tree_ratio_source": null,
+      "ceiling_rounds": 2000
+    },
+    {
+      "id": "R3-D-close-0.05",
+      "cpu_seconds": 3242.0081117562004,
+      "ceiling_cpu_seconds": 4295.188277366456,
+      "source": "inverse_learning_rate",
+      "donors": [
+        "R3-D-close-0.03"
+      ],
+      "tree_ratio": 1.0,
+      "tree_ratio_source": null,
+      "ceiling_rounds": 2000
+    },
+    {
+      "id": "R5-D-morning-0.05",
+      "cpu_seconds": 2290.0995233021004,
+      "ceiling_cpu_seconds": 2290.0995233021004,
+      "source": "tree_ratio",
+      "donors": [
+        "R5-S-morning-0.05"
+      ],
+      "tree_ratio": 0.6928284222956415,
+      "tree_ratio_source": "pooled_regression_targets",
+      "ceiling_rounds": 2000
+    },
+    {
+      "id": "R5-D-close-0.05",
+      "cpu_seconds": 2290.0995233021004,
+      "ceiling_cpu_seconds": 2290.0995233021004,
+      "source": "tree_ratio",
+      "donors": [
+        "R5-S-morning-0.05"
+      ],
+      "tree_ratio": 0.6928284222956415,
+      "tree_ratio_source": "pooled_regression_targets",
+      "ceiling_rounds": 2000
+    },
+    {
+      "id": "R1-D-morning-0.1",
+      "cpu_seconds": 669.0954674240004,
+      "ceiling_cpu_seconds": 669.0954674240004,
+      "source": "measured_stratum",
+      "donors": [
+        "R1-D-close-0.1"
+      ],
+      "tree_ratio": 1.0,
+      "tree_ratio_source": null,
+      "ceiling_rounds": 1000
+    },
+    {
+      "id": "R3-D-morning-0.1",
+      "cpu_seconds": 1621.0040558781002,
+      "ceiling_cpu_seconds": 2147.594138683228,
+      "source": "inverse_learning_rate",
+      "donors": [
+        "R3-D-close-0.03"
+      ],
+      "tree_ratio": 1.0,
+      "tree_ratio_source": null,
+      "ceiling_rounds": 1000
+    },
+    {
+      "id": "R3-D-close-0.1",
+      "cpu_seconds": 1621.0040558781002,
+      "ceiling_cpu_seconds": 2147.594138683228,
+      "source": "inverse_learning_rate",
+      "donors": [
+        "R3-D-close-0.03"
+      ],
+      "tree_ratio": 1.0,
+      "tree_ratio_source": null,
+      "ceiling_rounds": 1000
+    },
+    {
+      "id": "R5-D-morning-0.1",
+      "cpu_seconds": 1145.0497616510502,
+      "ceiling_cpu_seconds": 1145.0497616510502,
+      "source": "tree_ratio",
+      "donors": [
+        "R5-S-morning-0.05"
+      ],
+      "tree_ratio": 0.6928284222956415,
+      "tree_ratio_source": "pooled_regression_targets",
+      "ceiling_rounds": 1000
+    },
+    {
+      "id": "R5-D-close-0.1",
+      "cpu_seconds": 1145.0497616510502,
+      "ceiling_cpu_seconds": 1145.0497616510502,
+      "source": "tree_ratio",
+      "donors": [
+        "R5-S-morning-0.05"
+      ],
+      "tree_ratio": 0.6928284222956415,
+      "tree_ratio_source": "pooled_regression_targets",
+      "ceiling_rounds": 1000
+    }
+  ],
+  "round_elapsed_seconds": 0,
+  "effective_cores": 16,
+  "remaining_cpu_seconds": 301414.6181504608,
+  "remaining_compute_seconds": 18838.4136344038,
+  "longest_unit_tail_seconds": 1995.210100909695,
+  "projected_wall_seconds": 20833.623735313497,
+  "full_ceiling_projected_wall_seconds": 41702.44695990719,
+  "full_ceiling_remaining_cpu_seconds": 635315.7897439599,
+  "limit_seconds": 36000,
+  "admitted": true,
+  "leave_one_out": [
+    {
+      "id": "LONG20-S-close-0.1",
+      "actual_cpu_seconds": 3138.110526033001,
+      "prediction": null,
+      "relative_error": null
+    },
+    {
+      "id": "R1-D-close-0.1",
+      "actual_cpu_seconds": 669.0954674240004,
+      "prediction": null,
+      "relative_error": null
+    },
+    {
+      "id": "R3-D-close-0.03",
+      "actual_cpu_seconds": 5403.346852927001,
+      "prediction": null,
+      "relative_error": null
+    },
+    {
+      "id": "R5-S-morning-0.05",
+      "actual_cpu_seconds": 3305.4352991379974,
+      "prediction": null,
+      "relative_error": null
+    }
+  ],
+  "leave_one_out_predictable": 0,
+  "leave_one_out_mape": null,
+  "leave_one_out_max_absolute_relative_error": null,
+  "boundary": "round elapsed + pending whole-unit CPU proxy / steady dispatch cores + longest accepted unit wall tail",
+  "ceiling_boundary": "unmeasured strata run to round ceiling at maximum observed donor CPU/round; modeled bound",
+  "measurement_status": "preparation scenario using nominal 16 cores; official gate uses measured dispatch cores after six new receipts",
+  "frozen_study_hash": "24043f839312ad465be6882f192b9e2180e76509937910cc36b17657deaf8e42",
+  "original_stop_sha256": "9d2935cdf1ef96b393304307b52bcde241125165129af619c042693fe178ed81",
+  "first_attempt_natural_seconds": 4101.892805,
+  "first_attempt_cpu_seconds_lower_bound": 27568.241
+}

@@ -1,4 +1,4 @@
-"""V4冻结参数、标签边界、OOF最佳点和15槽报告路径。"""
+"""V4冻结参数、标签边界、OOF最佳点及分层工期预算。"""
 from dataclasses import replace
 from datetime import date, timedelta
 import json
@@ -6,6 +6,7 @@ import hashlib
 from pathlib import Path
 import sys
 from types import SimpleNamespace
+import threading
 
 import numpy as np
 import pandas as pd
@@ -13,6 +14,7 @@ import pytest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 import measure_szse344_learning_rates as trial
+import _szse344_v4_runtime as runtime
 from algobench.ml.cohort_scheduler import run_cohort_queue
 from algobench.ml.contracts import ContractError
 from algobench.ml.szse344_evaluation import evaluate_checkpoint
@@ -83,11 +85,105 @@ def test_paired_returns_align_dates_and_use_existing_hac_lag_one():
         trial.comparison_passes([dict(nw_t=3),dict(nw_t=1)])
 
 
-def test_speed_gate_includes_input_and_complete_probe_and_rejects_over_ten_hours():
-    assert trial.projection(120,1800)['projected_wall_seconds']==16380
-    assert not trial.projection(120,4000)['admitted']
-    with pytest.raises(ContractError,match='前10%'):
-        trial.projection(0,1,completed=5)
+def test_stratified_cpu_proxy_ceiling_and_leave_one_out_report():
+    def row(identity, target, tree, rate):
+        return dict(id=identity,target=target,tree=tree,rate=rate,
+                    unit=dict(candidates=[dict(max_boost_round=1000/rate)]))
+    plan=[row('r1s','R1','S',.1),row('r1d','R1','D',.05),
+          row('r3s','R3','S',.1),row('r3d','R3','D',.01),row('slow','R1','S',.01)]
+    measured=[dict(plan[0],cpu_seconds=100.,stopped_iteration=100,wall_seconds=40.),
+              dict(plan[1],cpu_seconds=400.,stopped_iteration=200,wall_seconds=80.),
+              dict(plan[2],cpu_seconds=200.,stopped_iteration=100,wall_seconds=60.)]
+    estimate=runtime.projection(plan,measured,1000.,10.)
+    predictions={r['id']:r for r in estimate['pending']}
+    assert predictions['r3d']['cpu_seconds']==pytest.approx(4000)
+    assert predictions['slow']['cpu_seconds']==pytest.approx(1000)
+    assert estimate['projected_wall_seconds']==pytest.approx(1580)
+    assert estimate['longest_unit_tail_seconds']==80
+    assert estimate['full_ceiling_projected_wall_seconds']>estimate['projected_wall_seconds']
+    assert estimate['admitted'] and estimate['leave_one_out_predictable']==1
+    assert not runtime.projection(plan,measured,35500.,10.)['admitted']
+    paired=[dict(plan[0],cpu_seconds=100.,stopped_iteration=100,wall_seconds=40.),
+            dict(plan[0],id='r1s-close',cpu_seconds=110.,stopped_iteration=100,wall_seconds=40.)]
+    paired_plan=[plan[0],dict(plan[0],id='r1s-close')]
+    checked=runtime.projection(paired_plan,paired,100,10)
+    assert checked['leave_one_out_predictable']==2
+    assert checked['leave_one_out_mape']==pytest.approx((.1+1/11)/2)
+
+
+def test_round_budget_preserves_start_and_merges_actual_freezes_across_recovery(tmp_path,monkeypatch):
+    release='2026-11-05T00:00:00+08:00'
+    start=runtime.datetime.fromisoformat(release).timestamp()
+    current=[start+100]
+    monkeypatch.setattr(runtime.time,'time',lambda:current[0])
+    log=tmp_path/'trading.jsonl'
+    log.write_text(json.dumps(dict(event='frozen',epoch=start+10))+'\n'+
+                   json.dumps(dict(event='thaw',epoch=start+30))+'\n')
+    monkeypatch.setattr(runtime,'event_log_paths',lambda:[str(log)])
+    budget=runtime.RoundBudget(tmp_path/'round','study',release,started_epoch=start)
+    assert budget.elapsed()==80
+    current[0]=start+200
+    recovered=runtime.RoundBudget(tmp_path/'round','study',release)
+    assert recovered.elapsed()==180
+    current[0]=start+runtime.LIMIT+20
+    with pytest.raises(ContractError,match='硬上限'):
+        recovered.check()
+    current[0]=start+200
+    (recovered.root/'stop.json').write_text('{}')
+    with pytest.raises(ContractError,match='不启动恢复轮'):
+        recovered.check()
+
+
+def test_dispatch_meter_uses_complete_replacement_cycles_after_initialization():
+    clock=[0.];cpu=[0.]
+    meter=runtime.DispatchMeter(['a','b'],SimpleNamespace(elapsed=lambda:clock[0]),lambda:cpu[0])
+    meter.event('cohort_start',id='c')
+    meter.event('initialization_released',id='a')
+    meter.event('initialization_released',id='b')
+    clock[0]=100;cpu[0]=100
+    meter.event('cohort_start',id='d')
+    clock[0]=150;cpu[0]=600
+    meter.event('cohort_start',id='e')
+    clock[0]=200;cpu[0]=1000
+    result=meter.measurement()
+    assert result['effective_cores']==10
+    assert result['wall_seconds']==50 and result['cycles']==1
+
+
+def test_hard_limit_saves_remaining_units_and_terminates_even_if_evidence_write_fails(tmp_path,monkeypatch):
+    killed=[]
+    monkeypatch.setattr(trial.os,'kill',lambda pid,sig:killed.append((pid,sig)))
+    budget=SimpleNamespace(elapsed=lambda:36000.)
+    trial.hard_limit_stop(tmp_path,budget,'study',{'done':{}},[dict(id='done'),dict(id='pending')],tmp_path)
+    assert json.loads((tmp_path/'stop.json').read_text())['remaining']==['pending']
+    assert len(killed)==1 and killed[0][1]==trial.signal.SIGTERM
+    def unavailable(*args,**kwargs):raise OSError('storage unavailable')
+    monkeypatch.setattr(trial,'durable_json',unavailable)
+    with pytest.raises(OSError,match='storage unavailable'):
+        trial.hard_limit_stop(tmp_path,budget,'study',{},[],tmp_path)
+    assert len(killed)==2
+
+
+def test_continuous_queue_dispatches_past_a_slow_early_unit():
+    contract=trial.load_contract();plan=jobs(contract,10)
+    for job in plan:
+        job['unit']['candidates']=[dict(job['unit']['candidates'][0],candidate_id=job['id'])]
+    replacement=threading.Event()
+    class DelayedPath(PathProbe):
+        def __init__(self,contract,candidate,*args,**kwargs):
+            self.slow=candidate['candidate_id']=='0'
+            super().__init__(contract,candidate,*args,**kwargs)
+        def advance(self,iteration):
+            if self.slow:
+                assert replacement.wait(10),'后续单元应在最早慢单元结束前开始'
+            return super().advance(iteration)
+    def event(kind,**fields):
+        if kind=='cohort_start' and fields['id']=='8':
+            replacement.set()
+    results=run_cohort_queue(contract,plan,workers=16,cohort_window=8,
+                             path_factory=DelayedPath,event=event)
+    assert replacement.is_set() and [r['id'] for r in results]==[r['id'] for r in plan]
+    assert all(not r['censored'] for r in results)
 
 
 def test_external_stdin_inspection_requires_cpu_evidence_or_persistent_unknown_identity():
@@ -114,6 +210,13 @@ def test_operator_stopped_study_cannot_reenter_training(monkeypatch,tmp_path):
     monkeypatch.setattr(trial.subprocess,'check_output',lambda *a,**k:'published-revision\n')
     with pytest.raises(ContractError,match='已有停止记录'):
         trial.run('published-revision')
+    original=(tmp_path/'operator-stop.json').read_bytes()
+    root=trial.authorize_round(runtime.AUTHORIZED_ROUND,trial.sha256(tmp_path/'operator-stop.json'),
+                              '2026-11-05T00:00:00+08:00')
+    assert root.name==runtime.AUTHORIZED_ROUND
+    assert (tmp_path/'operator-stop.json').read_bytes()==original
+    with pytest.raises(ContractError,match='已有停止记录'):
+        trial.authorize_round(runtime.AUTHORIZED_ROUND,'wrong','2026-11-05T00:00:00+08:00')
 
 
 def test_process_hook_preserves_original_common_stop_and_reports_fold_daily_values():

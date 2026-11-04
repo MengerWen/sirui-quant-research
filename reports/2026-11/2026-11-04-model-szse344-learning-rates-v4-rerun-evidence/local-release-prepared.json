@@ -1,0 +1,92 @@
+{
+  "root": "D:\\MG\\_TaskRuntime\\sirui\\szse344-lr-v4-20261104-01a1a0ce",
+  "reason": "本轮测试结束，无活动消费者；成功日志和准备估算已完整校验保存在报告证据目录",
+  "items": [
+    {
+      "path": "D:\\MG\\_TaskRuntime\\sirui\\szse344-lr-v4-20261104-01a1a0ce\\rerun-pytest-r01",
+      "directory": true,
+      "files": 6,
+      "bytes": 642.0,
+      "retained_source": "superseded test fixtures or log; successful checks retained"
+    },
+    {
+      "path": "D:\\MG\\_TaskRuntime\\sirui\\szse344-lr-v4-20261104-01a1a0ce\\rerun-pytest-r02",
+      "directory": true,
+      "files": 24,
+      "bytes": 9510.0,
+      "retained_source": "superseded test fixtures or log; successful checks retained"
+    },
+    {
+      "path": "D:\\MG\\_TaskRuntime\\sirui\\szse344-lr-v4-20261104-01a1a0ce\\rerun-pytest-r04",
+      "directory": true,
+      "files": 1,
+      "bytes": 1323.0,
+      "retained_source": "superseded test fixtures or log; successful checks retained"
+    },
+    {
+      "path": "D:\\MG\\_TaskRuntime\\sirui\\szse344-lr-v4-20261104-01a1a0ce\\rerun-unit-r01.log",
+      "directory": false,
+      "files": 1,
+      "bytes": 802.0,
+      "retained_source": "superseded test fixtures or log; successful checks retained"
+    },
+    {
+      "path": "D:\\MG\\_TaskRuntime\\sirui\\szse344-lr-v4-20261104-01a1a0ce\\rerun-unit-r01.log.json",
+      "directory": false,
+      "files": 1,
+      "bytes": 766.0,
+      "retained_source": "superseded test fixtures or log; successful checks retained"
+    },
+    {
+      "path": "D:\\MG\\_TaskRuntime\\sirui\\szse344-lr-v4-20261104-01a1a0ce\\rerun-unit-r02.log",
+      "directory": false,
+      "files": 1,
+      "bytes": 197.0,
+      "retained_source": "D:\\MG\\！Internship\\26 Summer\\❗思瑞投资\\sirui-quant-research\\reports\\2026-11\\2026-11-04-model-szse344-learning-rates-v4-rerun-evidence\\rerun-unit-r02.log"
+    },
+    {
+      "path": "D:\\MG\\_TaskRuntime\\sirui\\szse344-lr-v4-20261104-01a1a0ce\\rerun-unit-r02.log.json",
+      "directory": false,
+      "files": 1,
+      "bytes": 815.0,
+      "retained_source": "D:\\MG\\！Internship\\26 Summer\\❗思瑞投资\\sirui-quant-research\\reports\\2026-11\\2026-11-04-model-szse344-learning-rates-v4-rerun-evidence\\rerun-unit-r02.log.json"
+    },
+    {
+      "path": "D:\\MG\\_TaskRuntime\\sirui\\szse344-lr-v4-20261104-01a1a0ce\\rerun-queue-r03.log",
+      "directory": false,
+      "files": 1,
+      "bytes": 197.0,
+      "retained_source": "D:\\MG\\！Internship\\26 Summer\\❗思瑞投资\\sirui-quant-research\\reports\\2026-11\\2026-11-04-model-szse344-learning-rates-v4-rerun-evidence\\rerun-queue-r03.log"
+    },
+    {
+      "path": "D:\\MG\\_TaskRuntime\\sirui\\szse344-lr-v4-20261104-01a1a0ce\\rerun-queue-r03.log.json",
+      "directory": false,
+      "files": 1,
+      "bytes": 823.0,
+      "retained_source": "D:\\MG\\！Internship\\26 Summer\\❗思瑞投资\\sirui-quant-research\\reports\\2026-11\\2026-11-04-model-szse344-learning-rates-v4-rerun-evidence\\rerun-queue-r03.log.json"
+    },
+    {
+      "path": "D:\\MG\\_TaskRuntime\\sirui\\szse344-lr-v4-20261104-01a1a0ce\\rerun-limit-r04.log",
+      "directory": false,
+      "files": 1,
+      "bytes": 197.0,
+      "retained_source": "D:\\MG\\！Internship\\26 Summer\\❗思瑞投资\\sirui-quant-research\\reports\\2026-11\\2026-11-04-model-szse344-learning-rates-v4-rerun-evidence\\rerun-limit-r04.log"
+    },
+    {
+      "path": "D:\\MG\\_TaskRuntime\\sirui\\szse344-lr-v4-20261104-01a1a0ce\\rerun-limit-r04.log.json",
+      "directory": false,
+      "files": 1,
+      "bytes": 848.0,
+      "retained_source": "D:\\MG\\！Internship\\26 Summer\\❗思瑞投资\\sirui-quant-research\\reports\\2026-11\\2026-11-04-model-szse344-learning-rates-v4-rerun-evidence\\rerun-limit-r04.log.json"
+    },
+    {
+      "path": "D:\\MG\\_TaskRuntime\\sirui\\szse344-lr-v4-20261104-01a1a0ce\\rerun-preparation.json",
+      "directory": false,
+      "files": 1,
+      "bytes": 18943.0,
+      "retained_source": "D:\\MG\\！Internship\\26 Summer\\❗思瑞投资\\sirui-quant-research\\reports\\2026-11\\2026-11-04-model-szse344-learning-rates-v4-rerun-evidence\\rerun-preparation.json"
+    }
+  ],
+  "files": 40.0,
+  "bytes": 35063.0
+}

@@ -10,9 +10,9 @@ import gc
 import inspect
 import itertools
 import json
-import math
 import os
 from pathlib import Path
+import signal
 import subprocess
 import sys
 import threading
@@ -42,6 +42,9 @@ from cleanup_s3_retired_trials import client
 import measure_szse344_cohort_queue as queue
 from measure_szse344_search_design import restore_current_weights
 import prepare_szse344_model_inputs as sources
+from sirui_trading_window import ActiveTimer
+from _szse344_v4_runtime import (AUTHORIZED_ROUND, LIMIT, DispatchMeter, RoundBudget,
+                                 projection)
 
 TASK = 'szse344-lr-v4-20261104-01a1a0ce'
 REPO = Path(__file__).resolve().parents[1]
@@ -51,9 +54,6 @@ OUTPUT = Path('/home/wangly/hdd-store/outputs/sirui') / TASK
 V3 = OUTPUT.with_name('szse344-quotes-v3-20261104-01a1a0ce')
 COLLECTION_SHA = '75d55670c8f2feaea7e0a1f9a8b3b3df6deb96c7beb6b200bba9bc58e39941e5'
 LIBRARY_SHA = '573d57e8a2c6290c2271b99b87afa7a802e796eafc9e8d66aefa0913cbc1616a'
-F_SCOPE = 'guard-fc-round14-batch3b-ann-full-1962c257.scope'
-F_PARENT = 238871
-F_CWD = '/tmp/wangly-fc-round14-f-01a1a09c'
 LANES = (('L', .05), ('A', .05), ('L', .2), ('A', .2))
 RATES = (.01, .03, .05, .1)
 FIVE = (2, 5, 8, 11, 14)
@@ -270,17 +270,6 @@ def analyze(rows):
                 d8=stopping, long20_supplement_required=supplement, nw_lag=1, primary_lane='L:0.2')
 
 
-def projection(preparation, probe_wall, completed=6, total=54):
-    if completed < math.ceil(total * .1) or probe_wall <= 0:
-        raise ContractError('速度门需要完整前10%单元')
-    estimate = preparation + probe_wall * total / completed + 60
-    return dict(completed_units=completed, base_units=total, preparation_seconds=preparation,
-        probe_wall_seconds=probe_wall, projected_wall_seconds=estimate,
-        finalization_allowance_seconds=60, limit_seconds=36000, admitted=estimate <= 36000,
-        boundary='input preparation + complete six-unit queue/readback cycle scaled to 54 + final analysis/seal',
-        conditional_two_unit_seconds=probe_wall * 2 / completed)
-
-
 def other_computations():
     unexpected = []
     own = str(queue.scope_path()).removeprefix('/sys/fs/cgroup')
@@ -293,10 +282,6 @@ def other_computations():
                 continue
             cg = Path(f'/proc/{p.pid}/cgroup').read_text()
             if own in cg:
-                continue
-            if F_SCOPE in cg and any('download_factor_candidates_batch3b_announcements.py' in a for a in args):
-                continue
-            if p.pid == F_PARENT and p.info['cwd'] == F_CWD and any('RQDATAC_CONF' in a for a in args):
                 continue
             if TASK in args:
                 continue
@@ -347,13 +332,13 @@ class V4Monitor(queue.Monitor):
             while not self.stop.wait(5):
                 decisions = activity.observe(other_computations(), time.monotonic())
                 if decisions:
-                    with (CONTROL/'external-observations.jsonl').open('a') as stream:
+                    with (queue.CONTROL/'external-observations.jsonl').open('a') as stream:
                         stream.write(json.dumps(dict(utc=datetime.now(timezone.utc).isoformat(),
                             processes=decisions), ensure_ascii=False)+'\n')
                 stopped = [row for row in decisions if row['stop']]
                 if stopped:
                     self.error = 'wangly出现外部程序、CPU重叠或持续未辨明的stdin进程'
-                    durable_json(CONTROL/'external-stop.json', dict(reason=self.error, processes=stopped))
+                    durable_json(queue.CONTROL/'external-stop.json', dict(reason=self.error, processes=stopped))
                 if int((self.group/'memory.current').read_text()) >= 80 << 30:
                     self.error = 'V4达到80GiB主动停止线'
                 if time.monotonic() - self.last >= 60:
@@ -494,16 +479,51 @@ def prepare_subsets(folds):
             for label,index in (('zz500','000905.XSHG'),('zz1000','000852.XSHG'))}, bound
 
 
-def run(revision):
+def authorize_round(round_id, resume_stop_sha, release_notice_at):
+    stop = CONTROL/'operator-stop.json'
+    if not stop.exists() or round_id != AUTHORIZED_ROUND or resume_stop_sha != sha256(stop):
+        raise ContractError('V4已有停止记录，续跑必须绑定本次授权及原停止记录SHA')
+    if not release_notice_at:
+        raise ContractError('V4缺少F释放通知')
+    root = CONTROL/'rounds'/round_id
+    root.mkdir(parents=True, exist_ok=True)
+    immutable_json(root/'authorization.json', dict(round_id=round_id, operator_stop_sha256=resume_stop_sha,
+        release_notice_at=release_notice_at, plan_revision='b158b760',
+        authorization_thread='01a1a715-2330-71c1-b3e5-bcdf1e523dd5'))
+    return root
+
+
+def hard_limit_stop(root, budget, study, selected, expected, group):
+    try:
+        resource = {}
+        for name in ('cpu.stat', 'memory.current', 'memory.peak', 'memory.events', 'memory.swap.current'):
+            try:
+                resource[name] = (group/name).read_text()
+            except OSError as error:
+                resource[name] = dict(error=str(error))
+        durable_json(root/'stop.json', dict(reason='round_ten_hour_hard_limit',
+            elapsed_seconds=budget.elapsed(), completed=sorted(selected),
+            remaining=[r['id'] for r in expected if r['id'] not in selected],
+            study_hash=study, resource=resource))
+    finally:
+        os.kill(os.getpid(), signal.SIGTERM)
+
+
+def run(revision, *, round_id=None, resume_stop_sha=None, release_notice_at=None):
     if os.getuid() != 1007 or subprocess.check_output(['git', 'rev-parse', 'HEAD'], text=True).strip() != revision:
         raise ContractError('V4账户或版本不同')
-    if (CONTROL/'operator-stop.json').exists():
-        raise ContractError('V4已有停止记录，后续运行须按新的用户安排处理')
+    round_root = authorize_round(round_id, resume_stop_sha, release_notice_at)
+    frozen_study = json.loads((CONTROL/'plan.json').read_text())['study_hash']
+    budget = RoundBudget(round_root, frozen_study, release_notice_at,
+        started_epoch=float(os.environ['SIRUI_V4_ROUND_STARTED_EPOCH'])
+        if 'SIRUI_V4_ROUND_STARTED_EPOCH' in os.environ else None)
+    if (round_root/'projection.json').exists() and not json.loads((round_root/'projection.json').read_text())['admitted']:
+        raise ContractError('V4已知分层代理越线，不启动恢复轮')
     import lightgbm as lgb
     if sha256(lgb.basic._LIB._name) != LIBRARY_SHA:
         raise ContractError('原LightGBM动态库不同')
     CONTROL.mkdir(exist_ok=True); (HOT/'reads').mkdir(parents=True, exist_ok=True)
-    sources.HOT = HOT; queue.CONTROL = CONTROL
+    sources.HOT = HOT; queue.CONTROL = round_root
     pa.set_cpu_count(1); pa.set_io_thread_count(1)
     other = other_computations()
     if other:
@@ -511,9 +531,9 @@ def run(revision):
         raise ContractError('启动前存在其他计算任务，不启动V4')
     group = queue.scope_path()
     cpu_quota, cpu_period = map(int, (group/'cpu.max').read_text().split())
-    if (cpu_quota != 15*cpu_period or int((group/'memory.max').read_text()) != 100 << 30
+    if (cpu_quota != 16*cpu_period or int((group/'memory.max').read_text()) != 100 << 30
             or int((group/'memory.swap.max').read_text()) != 0):
-        raise ContractError('V4实际guard资源与15槽安排不同')
+        raise ContractError('V4实际guard资源与16槽安排不同')
     account = client('wangly').account()
     floor = 494517538071 + PERSISTENT_LIMIT
     if max(account['size'] + PERSISTENT_LIMIT, floor) > account['details']['quota']['quota']:
@@ -522,11 +542,11 @@ def run(revision):
     q = next(line.split() for line in quota.splitlines() if '/dev/' in line)
     if (int(q[3])-int(q[1]))*1024 < (1 << 30) + CONTROL_LIMIT:
         raise ContractError('V4个人系统盘余量不足')
-    durable_json(CONTROL/'admission.json', dict(revision=revision, account=account,
+    durable_json(round_root/('admission-'+datetime.now(timezone.utc).strftime('%Y%m%dT%H%M%S')+'.json'), dict(revision=revision, account=account,
         projected_bytes=max(account['size'] + PERSISTENT_LIMIT, floor), quota=quota,
-        cpu_slots=15, guard_memory_bytes=100 << 30, active_stop_bytes=80 << 30,
+        cpu_slots=16, guard_memory_bytes=100 << 30, active_stop_bytes=80 << 30,
         persistent_limit=PERSISTENT_LIMIT, control_limit=CONTROL_LIMIT, hot_limit=HOT_LIMIT,
-        allowed_other_scope=F_SCOPE, interpreter=sys.executable, library_sha256=LIBRARY_SHA,
+        allowed_other_scopes=[], interpreter=sys.executable, library_sha256=LIBRARY_SHA,
         dependency_versions={name:__import__('importlib.metadata',fromlist=['version']).version(name)
                              for name in ('numpy','pandas','pyarrow','lightgbm')},
         environment_lock_sha256=sha256(REPO/'requirements/server-py314.lock'),
@@ -537,6 +557,8 @@ def run(revision):
         code={name: __import__('hashlib').sha256(inspect.getsource(value).encode()).hexdigest()
               for name, value in [('catalog', catalog), ('evaluation', report_evaluation), ('audit', DailyAudit)]})
     study = logical_hash(science)
+    if study != frozen_study:
+        raise ContractError('V4冻结研究身份不同')
     plan_doc = dict(science=science, study_hash=study, execution_revision=revision)
     if (CONTROL/'plan.json').exists():
         original = json.loads((CONTROL/'plan.json').read_text())
@@ -545,14 +567,33 @@ def run(revision):
         plan_doc = original
     plan_record = publish_json('plan.json', plan_doc)
     selected, artifacts = recover_units([*plan, *catalog(contract, supplement=True)], study)
-    result_path = OUTPUT/'results.json'
+    prefix = 'rounds/'+round_id+'/'
+    result_path = OUTPUT/(prefix+'results.json')
     if not client('wangly').absent(result_path.relative_to('/home/wangly/hdd-store').as_posix()):
         existing, digest = ObjectPublication.for_path(result_path).read_json(result_path, with_sha256=True)
         if existing['study_hash'] != study or {r['path'] for r in existing['units']} != {r['path'] for r in artifacts.values()}:
             raise ContractError('已完成V4集合与单元收据不同')
         sources.emit('v4_already_finished', status=existing['status'], sha256=digest, completed=len(selected))
         return
-    monitor = V4Monitor(); monitor.sample(); monitor.thread.start()
+    inherited_path = round_root/'inherited-units.json'
+    if not inherited_path.exists():
+        immutable_json(inherited_path, sorted(selected))
+    inherited = set(json.loads(inherited_path.read_text()))
+    if not inherited <= set(selected):
+        raise ContractError('V4本轮继承的签收单元出现缺口')
+    monitor = V4Monitor(); monitor.completed = len(selected); monitor.sample(); monitor.thread.start()
+    gate_box = {}
+    gate_path = round_root/'projection.json'
+    if gate_path.exists():
+        gate_box.update(json.loads(gate_path.read_text()))
+    finished_units = threading.Event()
+    expected = list(plan)
+    def hard_stop():
+        if finished_units.is_set():
+            return
+        hard_limit_stop(round_root, budget, study, selected, expected, monitor.group)
+    timer = ActiveTimer(LIMIT-budget.elapsed(), hard_stop, clock=budget.elapsed)
+    timer.start()
     cache = None
     started = time.monotonic()
     try:
@@ -566,6 +607,8 @@ def run(revision):
                              bin_threads=1, temporary_root=HOT, temporary_budget=HOT_LIMIT)
         cache.check_fields = restore_current_weights
         cpu = defaultdict(lambda: defaultdict(float)); lock = threading.Lock()
+        pending_ids = [r['id'] for r in plan if r['id'] not in selected]
+        meter = DispatchMeter(pending_ids[:8], budget, monitor.read_cpu)
         class AccountedPath(NativePath):
             def __init__(self, c, candidate, *args, **kwargs):
                 self.identity = candidate['candidate_id']; before = time.thread_time()
@@ -583,12 +626,14 @@ def run(revision):
                 with lock: cpu[self.identity]['native_advance_and_prediction'] += time.thread_time()-before
                 return value
         def event(kind, **fields):
+            meter.event(kind, **fields)
             if kind == 'evaluation_process':
                 with lock: cpu[fields['candidate_id']]['evaluation_process'] += fields['cpu']
         def observed(*args):
             if args[2] == 'round':
                 with monitor.lock: monitor.rounds += 1
             monitor.check()
+            budget.check()
         def complete(job, result, states):
             if result['censored']:
                 raise ContractError('V4单元未自然停止')
@@ -610,66 +655,64 @@ def run(revision):
             with lock:
                 selected[row['id']] = report; artifacts[row['id']] = dict(**artifact, receipt=receipt)
                 monitor.completed = len(selected)
-                durable_json(CONTROL/'progress.json', dict(study_hash=study, completed=sorted(selected),
-                    expected_base_units=54, utc=datetime.now(timezone.utc).isoformat()))
+                durable_json(round_root/'progress.json', dict(study_hash=study, completed=sorted(selected),
+                    inherited=sorted(inherited), new_completed=len(set(selected)-inherited),
+                    expected_base_units=54, elapsed_seconds=budget.elapsed(),
+                    utc=datetime.now(timezone.utc).isoformat()))
+                if len(set(selected)-inherited) >= 6 and not gate_box:
+                    measured = meter.measurement()
+                    gate_box.update(study_hash=study, dispatch_measurement=measured,
+                        **projection(plan, list(selected.values()), budget.elapsed(), measured['effective_cores']))
+                    publish_json(prefix+'projection.json', gate_box)
+                    if not gate_box['admitted']:
+                        monitor.error = 'V4分层代理外推超过10小时'
+                        durable_json(round_root/'stop.json', dict(reason=monitor.error, projection=gate_box,
+                            completed=sorted(selected), remaining=[r['id'] for r in plan if r['id'] not in selected]))
+                        raise ContractError(monitor.error)
             sources.emit('v4_unit', id=row['id'], iteration=result['stopped_iteration'], cpu_seconds=report['cpu_seconds'])
         def batch(rows):
             jobs = [dict(id=r['id'], unit=r['unit'], folds=folds, registered=r,
                 block_for=lambda d,h=r['horizon']: data[h][str(d)], manifest_hash=study,
                 subsets=subsets) for r in rows if r['id'] not in selected]
             if not jobs: return
-            run_cohort_queue(contract, jobs, workers=15, cohort_window=min(8, len(jobs)),
+            run_cohort_queue(contract, jobs, workers=16, cohort_window=min(8, len(jobs)),
                 path_factory=AccountedPath, dataset_cache=cache, evaluation_workers=8,
                 evaluation_function=report_evaluation, evaluation_observer=audit.observe,
                 observer=observed, event=event, on_complete=complete)
-        gate_path = CONTROL/'projection.json'
-        if gate_path.exists():
-            gate = json.loads(gate_path.read_text())
-            if gate['study_hash'] != study:
-                raise ContractError('速度门恢复身份不同')
-        else:
-            clock_path = CONTROL/'probe-clock.json'
-            clock = dict(study_hash=study, started=time.monotonic(), preparation_seconds=preparation,
-                         boot_id=Path('/proc/sys/kernel/random/boot_id').read_text().strip())
-            if clock_path.exists():
-                original = json.loads(clock_path.read_text())
-                if original['study_hash'] != study or original['boot_id'] != clock['boot_id']:
-                    raise ContractError('前10%累计时钟不可重置')
-                clock = original
+        batch(plan)
+        result = analyze([selected[r['id']] for r in plan])
+        publish_json('supplement-decision.json', dict(study_hash=study, **result))
+        if result['long20_supplement_required']:
+            supplement = catalog(contract, supplement=True)
+            expected.extend(supplement)
+            measured = meter.measurement()
+            conditional = projection([*plan, *supplement], list(selected.values()),
+                                     budget.elapsed(), measured['effective_cores'])
+            publish_json(prefix+'conditional-projection.json', dict(study_hash=study, **conditional))
+            if not conditional['admitted']:
+                durable_json(round_root/'stop.json', dict(reason='conditional_projection_exceeds_ten_hours',
+                    projection=conditional, completed=sorted(selected)))
+                status = 'conditional_projection_exceeds_ten_hours'
             else:
-                if any(r['id'] in selected for r in plan[:6]):
-                    raise ContractError('已有前10%结果但缺累计时钟，须先核对成本')
-                immutable_json(clock_path, clock)
-            batch(plan[:6])
-            gate = dict(study_hash=study, **projection(clock['preparation_seconds'], time.monotonic()-clock['started']))
-            publish_json('projection.json', gate)
-        if not gate['admitted']:
-            status = 'projection_exceeds_ten_hours'
+                batch(supplement); status = 'study_complete'
         else:
-            batch(plan[6:])
-            result = analyze([selected[r['id']] for r in plan])
-            publish_json('supplement-decision.json', dict(study_hash=study, **result))
-            if result['long20_supplement_required']:
-                projected_with_supplement = max(gate['projected_wall_seconds'], time.monotonic()-started) + gate['conditional_two_unit_seconds']
-                if projected_with_supplement > gate['limit_seconds']:
-                    status = 'conditional_projection_exceeds_ten_hours'
-                else:
-                    batch(catalog(contract, supplement=True)); status = 'study_complete'
-            else:
-                status = 'study_complete'
+            status = 'study_complete'
+        finished_units.set(); timer.cancel()
         analysis = analyze(list(selected.values()))
         resource = monitor.finish()
-        finished = publish_json('results.json', dict(status=status, study_hash=study,
+        finished = publish_json(prefix+'results.json', dict(status=status, study_hash=study,
             execution_revision=revision, collection_sha256=COLLECTION_SHA, plan=plan_record, inputs=input_record,
-            projection=gate, units=[artifacts[k] for k in sorted(artifacts)], analysis=analysis,
-            resources=resource, cache=cache.summary(), business_wall_seconds=time.monotonic()-started,
+            projection=gate_box, units=[artifacts[k] for k in sorted(artifacts)], analysis=analysis,
+            resources=resource, cache=cache.summary(), business_wall_seconds=budget.elapsed(),
+            inherited_units=sorted(inherited), round_id=round_id,
             test_payloads_read=0, sql_queries=0, models_persisted=0, training_after_v4=False))
         sources.emit('v4_finished', status=status, completed=len(selected), result=finished)
     except BaseException:
-        durable_json(CONTROL/('failure-'+datetime.now(timezone.utc).strftime('%H%M%S')+'.json'),
+        durable_json(round_root/('failure-'+datetime.now(timezone.utc).strftime('%Y%m%dT%H%M%S')+'.json'),
                      dict(revision=revision, traceback=traceback.format_exc(), completed=sorted(selected)))
         raise
     finally:
+        timer.cancel()
         monitor.stop.set(); monitor.thread.join(10)
         if cache is not None: cache.close()
         gc.collect()
@@ -678,7 +721,11 @@ def run(revision):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--revision', required=True)
-    args = parser.parse_args(); run(args.revision)
+    parser.add_argument('--round-id', required=True)
+    parser.add_argument('--resume-stop-sha', required=True)
+    parser.add_argument('--release-notice-at', required=True)
+    args = parser.parse_args(); run(args.revision, round_id=args.round_id,
+        resume_stop_sha=args.resume_stop_sha, release_notice_at=args.release_notice_at)
 
 
 if __name__ == '__main__':
