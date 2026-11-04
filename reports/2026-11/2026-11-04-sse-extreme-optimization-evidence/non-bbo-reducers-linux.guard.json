@@ -1,0 +1,241 @@
+{
+  "argv": [
+    "/tmp/wenjie-sirui-server-environment/ca84a8498b019bf0/venv/bin/python",
+    "-m",
+    "pytest",
+    "/home/wenjie/.local/state/sirui/sse-latest-20261103-01a19eb6/published-helpers/3bb41906e4781c45341c18c46d9c830158596f8a/test_sse_non_bbo_reducers.py",
+    "/home/wenjie/.local/state/sirui/sse-latest-20261103-01a19eb6/published-helpers/3bb41906e4781c45341c18c46d9c830158596f8a/test_diagnose_sse_bbo_tail.py",
+    "-q",
+    "--tb=short",
+    "--basetemp",
+    "/tmp/wenjie-sse-extreme-01a1a606/pytest-non-bbo-reducers-linux",
+    "-o",
+    "cache_dir=/tmp/wenjie-sse-extreme-01a1a606/pytest-cache"
+  ],
+  "business_command_timing": {
+    "active_wall_seconds": 2.4563172291964293,
+    "boundary": "before child process creation through command exit; active clock excludes confirmed trading freezes",
+    "command": [
+      "/tmp/wenjie-sirui-server-environment/ca84a8498b019bf0/venv/bin/python",
+      "-m",
+      "pytest",
+      "/home/wenjie/.local/state/sirui/sse-latest-20261103-01a19eb6/published-helpers/3bb41906e4781c45341c18c46d9c830158596f8a/test_sse_non_bbo_reducers.py",
+      "/home/wenjie/.local/state/sirui/sse-latest-20261103-01a19eb6/published-helpers/3bb41906e4781c45341c18c46d9c830158596f8a/test_diagnose_sse_bbo_tail.py",
+      "-q",
+      "--tb=short",
+      "--basetemp",
+      "/tmp/wenjie-sse-extreme-01a1a606/pytest-non-bbo-reducers-linux",
+      "-o",
+      "cache_dir=/tmp/wenjie-sse-extreme-01a1a606/pytest-cache"
+    ],
+    "end_epoch": 1793800373.3886435,
+    "exit_code": 0,
+    "raw_wall_seconds": 2.4562920592725277,
+    "schema_version": "guard-business-command-timing-v1",
+    "start_epoch": 1793800370.93235
+  },
+  "cleanup_elapsed_seconds": 0.0,
+  "cpu_quota": "1600%",
+  "end_ts": "2026-11-04T13:52:53.513733Z",
+  "exit_code": 0,
+  "git_revision": "154e2b8fa949deb7b25ce78373b2e8dfc1c05ce6",
+  "guard_error": null,
+  "hostname": "dataserver-1",
+  "killed_by_guard": false,
+  "lock_name": "sse-tail-bounded-01a1a606",
+  "memory_high": null,
+  "memory_max": "4G",
+  "memory_swap_max": "0",
+  "mode": "systemd",
+  "name": "sse-extreme-non-bbo-reducers-linux-01a1a606",
+  "parent_slice": {
+    "events_delta": {
+      "high": 0,
+      "low": 0,
+      "max": 0,
+      "oom": 0,
+      "oom_group_kill": 0,
+      "oom_kill": 0,
+      "sock_throttled": 0
+    },
+    "events_end": {
+      "high": 23015259,
+      "low": 0,
+      "max": 0,
+      "oom": 0,
+      "oom_group_kill": 0,
+      "oom_kill": 0,
+      "sock_throttled": 0
+    },
+    "events_source": "memory.events.local",
+    "events_start": {
+      "high": 23015259,
+      "low": 0,
+      "max": 0,
+      "oom": 0,
+      "oom_group_kill": 0,
+      "oom_kill": 0,
+      "sock_throttled": 0
+    },
+    "high": 128849018880,
+    "max": 137438953472,
+    "path": "/sys/fs/cgroup/user.slice/user-1005.slice",
+    "peak_bytes": 89195134976
+  },
+  "peak_source": "memory.peak",
+  "psi_memory": {
+    "end": "some avg10=0.00 avg60=0.00 avg300=0.02 total=23905035948\nfull avg10=0.00 avg60=0.00 avg300=0.02 total=23706869362",
+    "start": "some avg10=0.00 avg60=0.00 avg300=0.03 total=23905035684\nfull avg10=0.00 avg60=0.00 avg300=0.03 total=23706869098"
+  },
+  "resource_evidence": {
+    "average_effective_cores": {
+      "source": "cgroup_v2",
+      "status": "observed"
+    },
+    "cpu_system_seconds": {
+      "source": "cgroup_v2",
+      "status": "observed"
+    },
+    "cpu_throttled_seconds": {
+      "source": "cgroup_v2",
+      "status": "observed"
+    },
+    "cpu_usage_seconds": {
+      "source": "cgroup_v2",
+      "status": "observed"
+    },
+    "cpu_user_seconds": {
+      "source": "cgroup_v2",
+      "status": "observed"
+    },
+    "io_read_bytes": {
+      "source": "procfs_cgroup_processes",
+      "status": "observed"
+    },
+    "io_read_operations": {
+      "source": "procfs_cgroup_processes",
+      "status": "observed"
+    },
+    "io_write_bytes": {
+      "source": "procfs_cgroup_processes",
+      "status": "observed"
+    },
+    "io_write_operations": {
+      "source": "procfs_cgroup_processes",
+      "status": "observed"
+    },
+    "memory_current_end_bytes": {
+      "source": "cgroup_v2",
+      "status": "observed"
+    },
+    "memory_peak_bytes": {
+      "source": "cgroup_v2",
+      "status": "observed"
+    },
+    "swap_peak_bytes": {
+      "source": "cgroup_v2",
+      "status": "observed"
+    },
+    "wall_seconds": {
+      "source": "guard_monotonic_clock",
+      "status": "observed"
+    }
+  },
+  "resource_usage": {
+    "average_effective_cores": 0.9739582167873664,
+    "cpu_system_seconds": 0.123172,
+    "cpu_throttled_seconds": 0.0,
+    "cpu_usage_seconds": 2.450256,
+    "cpu_user_seconds": 2.327084,
+    "io_read_bytes": 311296,
+    "io_read_operations": 8090,
+    "io_write_bytes": 450560,
+    "io_write_operations": 20729,
+    "memory_current_end_bytes": 13787136,
+    "memory_peak_bytes": 194646016,
+    "swap_peak_bytes": 0,
+    "wall_seconds": 2.5157711673527956
+  },
+  "scope": {
+    "events_delta": {
+      "high": 0,
+      "low": 0,
+      "max": 0,
+      "oom": 0,
+      "oom_group_kill": 0,
+      "oom_kill": 0,
+      "sock_throttled": 0
+    },
+    "events_end": {
+      "high": 0,
+      "low": 0,
+      "max": 0,
+      "oom": 0,
+      "oom_group_kill": 0,
+      "oom_kill": 0,
+      "sock_throttled": 0
+    },
+    "events_source": "memory.events",
+    "events_start": {
+      "high": 0,
+      "low": 0,
+      "max": 0,
+      "oom": 0,
+      "oom_group_kill": 0,
+      "oom_kill": 0,
+      "sock_throttled": 0
+    }
+  },
+  "scope_cleanup_by_guard": false,
+  "scope_empty_after_cleanup": null,
+  "scope_kill_escalated": false,
+  "scope_memory_peak_bytes": 194646016,
+  "scope_unit": "guard-sse-extreme-non-bbo-reducers-linux-01a1a606-4f08615f.scope",
+  "sentinel_exit_code": 0,
+  "start_ts": "2026-11-04T13:52:50.843402Z",
+  "termination_reason": null,
+  "trading_window": {
+    "active_wall_seconds": 2.5157711673527956,
+    "backup": {
+      "attempts": [],
+      "check_failures": 0,
+      "checkpoints": {
+        "missing_requested": "2026-11-04T08:57:00+08:00",
+        "missing_started": "2026-11-04T08:52:00+08:00",
+        "thaw": "2026-11-04T09:36:00+08:00"
+      },
+      "errors": [],
+      "last_check_error": null,
+      "retry_seconds": 30
+    },
+    "freeze_intervals": [],
+    "frozen_seconds": 0,
+    "helper_event_log": "/run/user/1005/sirui-trading-events/guard-sse-extreme-non-bbo-reducers-linux-01a1a606-4f08615f.scope.jsonl",
+    "helper_events": [],
+    "helper_python": "/usr/bin/python3.14",
+    "policy": "freeze",
+    "start_wait_seconds": 0.000173,
+    "test_override": null,
+    "test_pause_grace_seconds": null,
+    "test_skipped_timers": []
+  },
+  "watchdog": {
+    "check_interval_seconds": 15.0,
+    "cpu_progress": {
+      "enabled": false,
+      "last_observed_delta_usec": null,
+      "marks": 0,
+      "min_delta_usec": null,
+      "usage_baseline_usec": null
+    },
+    "enabled": true,
+    "idle_seconds": 0.47679869644343853,
+    "last_progress_source": "guard_log",
+    "last_progress_ts": "2026-11-04T13:52:53.025159Z",
+    "paths": [],
+    "termination_reason": null,
+    "timeout_seconds": 240.0,
+    "trigger_ts": null,
+    "triggered": false
+  }
+}

@@ -2,7 +2,7 @@
 from __future__ import annotations
 
 import argparse
-from contextlib import nullcontext
+from contextlib import contextmanager, nullcontext
 from dataclasses import fields, replace
 import cProfile
 import hashlib
@@ -428,8 +428,20 @@ def non_bbo_measurement(value,mode,wall,cpu):
         stream_telemetry=dict(value.stream_telemetry),resident_bytes=_resident_bytes())
 
 
+@contextmanager
+def local_best_execution(settings):
+    from algobench import formal_response_engine as response
+    from algobench.formal_pair_native import pair_native_execution
+    original=response._ordered_group_local_best_offsets
+    def ordered(*args,**kwargs):
+        with pair_native_execution(settings):
+            return original(*args,**kwargs)
+    with patch.object(response,'_ordered_group_local_best_offsets',ordered):
+        yield
+
+
 def compare_non_bbo(source, control, fraction, count, batch_rows, *, profile_reference=False,
-                    reducer_workers=()):
+                    native_local=False):
     if not 1<=batch_rows<=1_000_000:
         raise ValueError('非BBO诊断批次须在1至1000000行之间')
     from dataclasses import fields
@@ -465,23 +477,19 @@ def compare_non_bbo(source, control, fraction, count, batch_rows, *, profile_ref
     execution=replace(current_f40_execution(),cache_root=None,reuse_roots=(),cache_entries={},
         cache_index_path=None,reference_root=None,matching_memo=None,require_matching_cache=False,
         candidate_spool_root=None)
-    if len(set(reducer_workers))!=len(reducer_workers) or any(type(w) is not int or not 2<=w<=15 for w in reducer_workers):
-        raise ValueError('非BBO并发比较需要互不重复的2至15个worker配置')
-    modes=(('reference',PairNativeExecution(),0),)
-    modes+=(tuple(('reducers_'+str(w),PairNativeExecution(),w) for w in reducer_workers)
-        if reducer_workers else (('production_native',PairNativeExecution(enabled=True,
+    native=PairNativeExecution(enabled=True,
         build_manifest=str(source['bbo_native_build_manifest']),production_algorithms=True,
-        maximum_workspace_bytes=1024**3,ledger=source.get('resource_ledger')),0),))
+        maximum_workspace_bytes=1024**3,ledger=source.get('resource_ledger'))
+    modes=(('reference',PairNativeExecution()),)
+    modes+=((('local_native',PairNativeExecution()),) if native_local else (('production_native',native),))
     rows=[]
-    for name,settings,workers in modes:
+    for name,settings in modes:
         sink=PairReducerSink(plan,response_execution_mode='optimized',capture_exactness_evidence=True,
             enable_adaptive_response_prelookup=True)
         started,cpu=time.perf_counter(),time.process_time()
         with pair_native_execution(settings),f40_execution(execution):
             sink.bind_context(source['context'])
-            from sse_non_bbo_reducers import ParallelReducers
-            with (ParallelReducers(sink,workers,ledger=source.get('resource_ledger'))
-                    if workers else nullcontext()) as parallel_reducers:
+            with (local_best_execution(native) if name=='local_native' else nullcontext()):
                 consume=sink.consume_view
                 batches=[]
                 def measured_consume(view):
@@ -498,7 +506,6 @@ def compare_non_bbo(source, control, fraction, count, batch_rows, *, profile_ref
                         pair_candidate_sinks=(sink,),**kwargs)
                 finally:
                     sink.consume_view=consume
-                parallel_summary=parallel_reducers.summary() if parallel_reducers is not None else None
         wall,cpu=time.perf_counter()-started,time.process_time()-cpu
         phases=dict(binding_seconds=bound-started,stream_seconds=wall-(bound-started),
             stream_cpu_seconds=time.process_time()-bound_cpu)
@@ -507,13 +514,12 @@ def compare_non_bbo(source, control, fraction, count, batch_rows, *, profile_ref
         identity_started=time.perf_counter()
         row=non_bbo_measurement(value,name,wall,cpu)
         row.update(phases,identity_seconds=time.perf_counter()-identity_started,batches=batches,
-            parallel_reducers=parallel_summary,
             plan_sizes=dict(signatures=len(sink.plan.signatures),locals=len(sink.locals),
                 transforms=len(sink.transform_reducers),groups=len(sink.groups),bursts=len(sink.bursts)))
         rows.append(row)
         durable_json(control/('non-bbo-'+name+'.json'),row)
         print(json.dumps({k:v for k,v in row.items() if k not in ('stream_telemetry','scientific_identity')}),flush=True)
-        del value,sink
+        del value,sink,consume,measured_consume
         reclaim_worker_memory()
     passed=all(rows[0]['scientific_counts']==row['scientific_counts']
         and rows[0]['scientific_identity']==row['scientific_identity'] for row in rows[1:])
@@ -550,11 +556,6 @@ def run(args):
         cwd=production.ROOT)
     if hashlib.sha256(raw).digest() != hashlib.sha256(Path(__file__).read_bytes()).digest():
         raise ValueError('真实块诊断入口与已发布 Git 对象不一致')
-    if args.compare_non_bbo:
-        name='sse_non_bbo_reducers.py'
-        raw=subprocess.check_output(['git','show',args.helper_revision+':scripts/'+name],cwd=production.ROOT)
-        if hashlib.sha256(raw).digest()!=hashlib.sha256(Path(__file__).with_name(name).read_bytes()).digest():
-            raise ValueError('非BBO并发入口与已发布Git对象不一致')
     request = json.loads(args.request.read_bytes())
     original = request['command']
     old_control = Path(original[original.index('--control') + 1])
@@ -612,7 +613,7 @@ def run(args):
             captured_source=dict(captured_source,bbo_specs_plan=sink.plan)
             compare_non_bbo(captured_source,args.control,args.cancel_fraction if args.cancel_fraction is not None else 1/3,
                 args.cancel_count,args.non_bbo_batch_rows,profile_reference=args.profile_non_bbo_reference,
-                reducer_workers=args.non_bbo_reducer_workers)
+                native_local=args.non_bbo_native_local)
             raise BatchCaptured()
         if args.cancel_fraction is not None:
             captured_source=select_diagnostic_cancels(captured_source,args.cancel_fraction,args.cancel_count)
@@ -661,7 +662,7 @@ def main():
     parser.add_argument('--capture-fixture', action='store_true')
     parser.add_argument('--compare-non-bbo',action='store_true')
     parser.add_argument('--non-bbo-batch-rows',type=int,default=50_000)
-    parser.add_argument('--non-bbo-reducer-workers',type=int,nargs='+',default=[])
+    parser.add_argument('--non-bbo-native-local',action='store_true')
     parser.add_argument('--profile-non-bbo-reference',action='store_true')
     parser.add_argument('--cancel-fraction', type=float)
     parser.add_argument('--cancel-count', type=int, default=128)

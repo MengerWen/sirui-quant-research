@@ -231,3 +231,59 @@ def test_non_bbo_measurement_persists_the_actual_readonly_stream_telemetry(tmp_p
     assert loaded['stream_telemetry']=={'phase_seconds':{'pair_score_reduce':.5}}
     assert loaded['scientific_counts']['candidate_row_count']==0
     assert loaded['scientific_identity']==row['scientific_identity']
+
+
+@pytest.mark.parametrize('actual_native', [False,True])
+def test_selective_local_native_preserves_complete_source_and_other_execution_modes(tmp_path,monkeypatch,actual_native):
+    import os
+    import sys
+    from dataclasses import fields
+    from algobench import formal_response_engine as response
+    from algobench.formal_pair_native import PairNativeExecution,current_pair_native_execution,pair_native_execution
+    from algobench.formal_pair_reducers import PairReducerSink,PAIR_REDUCER_STREAM_COLUMNS
+    from algobench.formal_pair_execution import plan_pair_execution
+    from algobench.formal_pairing import PairCandidateBatchConfig
+    from algobench.formal_engine import _produce_pair_candidate_source
+    from diagnose_sse_bbo_tail import local_best_execution,non_bbo_identity
+    sys.path.insert(0,str(Path.cwd()/'因子/algobench/tests'))
+    from test_formal_pair_reducers import _store,_artifacts
+    manifest=os.environ.get('SIRUI_TEST_BBO_NATIVE_BUILD')
+    if actual_native and not manifest:
+        pytest.skip('requires the fixed Linux native build')
+    lifecycle,prestate,store,original_sink=_store(tmp_path,replacements=9,include_groups=True)
+    context=_artifacts(lifecycle,prestate,store)
+    def produce():
+        sink=PairReducerSink(original_sink.plan,response_execution_mode='optimized',capture_exactness_evidence=True)
+        sink.bind_context(context)
+        return _produce_pair_candidate_source(lifecycle,prestate,pair_candidate_sinks=(sink,),
+            execution=plan_pair_execution(phase='score',train_artifact_mode='sufficient',
+                pair_scoring_mode='stream',has_active_pair_specs=True),pair_scoring_mode='stream',
+            pair_candidate_staging_path=None,date=context.date,code=context.code,max_wall_seconds=60.,
+            compute_logical_fingerprint=True,projected_columns=PAIR_REDUCER_STREAM_COLUMNS,
+            batch_config=PairCandidateBatchConfig(cancel_batch_size=2,max_pairs_per_batch=3))
+    expected=produce()
+    ordered=response._ordered_group_local_best_offsets
+    calls=[]
+    if not actual_native:
+        def native_offsets(*args,**kwargs):
+            calls.append(current_pair_native_execution())
+            assert current_pair_native_execution().enabled
+            with pair_native_execution(PairNativeExecution()):
+                return ordered(*args,**kwargs)
+        monkeypatch.setattr(response,'local_best_offsets',native_offsets)
+    import algobench.formal_pair_reducers as reducers
+    monkeypatch.setattr(reducers,'score_many',lambda *a,**k:pytest.fail('selective local mode must not change score_many'))
+    settings=PairNativeExecution(enabled=True,build_manifest=manifest or 'unused-test-manifest',
+        production_algorithms=True,maximum_workspace_bytes=1024**3)
+    with local_best_execution(settings):
+        assert not current_pair_native_execution().enabled
+        actual=produce()
+    assert response._ordered_group_local_best_offsets is ordered
+    assert not current_pair_native_execution().enabled
+    assert actual.summary.logical_fingerprint==expected.summary.logical_fingerprint
+    assert non_bbo_identity(actual._pair_reduction_result)==non_bbo_identity(expected._pair_reduction_result)
+    for field in fields(actual.stats):
+        if field.name.endswith('_count'):
+            assert getattr(actual.stats,field.name)==getattr(expected.stats,field.name)
+    if not actual_native:
+        assert calls and all(s.production_algorithms for s in calls)
