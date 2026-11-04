@@ -1,0 +1,15 @@
+{
+  "observed_utc": "2026-11-04T21:19:21.302277+00:00",
+  "account": "wenjie",
+  "runtime_revision": "154e2b8fa949deb7b25ce78373b2e8dfc1c05ce6",
+  "runtime_branch": "main",
+  "tracked_status": "",
+  "active_production_or_atlas_scopes": [],
+  "official_control_retained": "/home/wenjie/.local/state/sirui/sse-latest-20261103-01a19eb6/optimization-01a1a606",
+  "official_control_files": 442,
+  "official_control_bytes": 14087701,
+  "tmp_free_bytes": 400148332544,
+  "quota": "Disk quotas for user wenjie (uid 1005): \n     Filesystem  blocks   quota   limit   grace   files   quota   limit   grace\n      /dev/sdi2 8377592  10000000 10000000          144221       0       0        \n",
+  "retained_purpose": "正式r27/r29/r30与评价consumer的原始运行证据和精确版本分发凭证；计算已结束，控制记录保留供审计，复查2026-11-12。",
+  "review_after": "2026-11-12"
+}

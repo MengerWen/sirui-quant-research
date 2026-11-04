@@ -1,0 +1,6 @@
+
+> workspace:audit
+> python scripts/workspace_inventory.py --check
+
+未跟踪条目：0
+临时输出：6959 个文件，875.74 MiB

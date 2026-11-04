@@ -1,0 +1,26 @@
+{
+  "passed": true,
+  "report_commit": "4d78fa51dd014ea68a5b9612af42c5cf8737dc0b",
+  "total_files": 3495.0,
+  "roots": [
+    {
+      "root": "D:\\MG\\_TaskRuntime\\sirui\\sse-extreme-01a1a606",
+      "logical_bytes": 26025192.0,
+      "no_process_references": true,
+      "purpose": "正式成果已签收且发布；代码和日志已有完整回读恢复的任务归档，聚合包与生成资产可从已签收S3和Git重建",
+      "files": 2435
+    },
+    {
+      "root": "D:\\MG\\！Internship\\BUILD\\汇报\\.local\\runs\\sse683-atlas-20261104-01a1a606",
+      "logical_bytes": 1244849001.0,
+      "no_process_references": true,
+      "purpose": "正式成果已签收且发布；代码和日志已有完整回读恢复的任务归档，聚合包与生成资产可从已签收S3和Git重建",
+      "files": 1060
+    }
+  ],
+  "all_absent": true,
+  "ordinary_powershell_delete": true,
+  "total_logical_bytes": 1270874193.0,
+  "drive_free_after": 351092060160,
+  "drive_free_before": 349812465664
+}

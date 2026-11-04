@@ -1,0 +1,16 @@
+{
+  "passed": true,
+  "root": "D:\\MG\\_TaskRuntime\\sirui\\sse-extreme-01a1a606",
+  "archive": "D:\\MG\\_TaskRuntime\\sirui\\sse-extreme-01a1a606-retained-20261105\\runtime.zip",
+  "manifest": "D:\\MG\\_TaskRuntime\\sirui\\sse-extreme-01a1a606-retained-20261105\\manifest.json",
+  "archive_sha256": "22bcf324ead2fa02bc1f245462984fc3cd077b2e92bd4a47a1bfc5b3d3dbb4f9",
+  "archive_bytes": 15367106,
+  "source_bytes": 26025192,
+  "files": 2435,
+  "restored": {
+    "files": 2435,
+    "destination": "D:\\MG\\_TaskRuntime\\sirui\\r01a1a606"
+  },
+  "review_after": "2026-11-12",
+  "restore_path_requirement": "Windows\u6062\u590d\u5230\u77ed\u8def\u5f84\uff0c\u907f\u514dMAX_PATH\u9650\u5236"
+}

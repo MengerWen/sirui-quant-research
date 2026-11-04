@@ -1,0 +1,21 @@
+{
+  "archive_sha256": "22bcf324ead2fa02bc1f245462984fc3cd077b2e92bd4a47a1bfc5b3d3dbb4f9",
+  "archive": "D:\\MG\\_TaskRuntime\\sirui\\sse-extreme-01a1a606-retained-20261105\\runtime.zip",
+  "passed": true,
+  "roots": [
+    {
+      "no_process_references": true,
+      "root": "D:\\MG\\_TaskRuntime\\sirui\\r01a1a606",
+      "logical_bytes": 26025192.0,
+      "purpose": "已校验归档的恢复验证副本",
+      "files": 2435
+    },
+    {
+      "no_process_references": true,
+      "root": "D:\\MG\\_TaskRuntime\\sirui\\sse-extreme-01a1a606-retained-20261105\\restored",
+      "logical_bytes": 6149631.0,
+      "purpose": "已校验归档的恢复验证副本",
+      "files": 311
+    }
+  ]
+}

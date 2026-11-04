@@ -1,0 +1,67 @@
+{
+  "passed": true,
+  "report_commit": "4d78fa51dd014ea68a5b9612af42c5cf8737dc0b",
+  "report_remote_verified": true,
+  "results": [
+    {
+      "root": "/tmp/wenjie-sse-extreme-01a1a606",
+      "files": 4324,
+      "links": 165,
+      "logical_bytes": 7420597578,
+      "allocated_bytes_before": 7431430144,
+      "absent": true
+    },
+    {
+      "root": "/tmp/wenjie-sse683-closure-01a1a606",
+      "files": 2144,
+      "links": 0,
+      "logical_bytes": 59837818,
+      "allocated_bytes_before": 64262144,
+      "absent": true
+    },
+    {
+      "root": "/tmp/wenjie-sse683-01a1a606-evaluation-r01.zip",
+      "files": 1,
+      "links": 0,
+      "logical_bytes": 517901663,
+      "allocated_bytes_before": 517902336,
+      "absent": true
+    },
+    {
+      "root": "/tmp/wenjie-sse683-01a1a606-evaluation-r01.zip.json",
+      "files": 1,
+      "links": 0,
+      "logical_bytes": 188,
+      "allocated_bytes_before": 4096,
+      "absent": true
+    }
+  ],
+  "total_files": 6470,
+  "total_logical_bytes": 7998337247,
+  "tmpfs_free_before": 392134733824,
+  "tmpfs_free_after": 400148332544,
+  "retained_checkout": "/tmp/wenjie-sse683-atlas-01a1a07e",
+  "retained_checkout_bytes": 47982442,
+  "retained_source_archive": {
+    "passed": true,
+    "archive": "/home/wenjie/hdd-store/outputs/sirui/code-archives/2026-11-05/sse683-atlas-01a1a606/checkout.zip",
+    "manifest": "/home/wenjie/hdd-store/outputs/sirui/code-archives/2026-11-05/sse683-atlas-01a1a606/manifest.json",
+    "archive_sha256": "8b80d7551421a37cf1ee46dcbd0b3f289b26acb013699696ba635239a60be702",
+    "archive_bytes": 10497532,
+    "source_bytes": 36410596,
+    "files": 2136,
+    "native_restore": {
+      "files": 2136,
+      "destination": "/tmp/wenjie-sse683-closure-01a1a606/restored"
+    },
+    "source_revision": "d0351bedda454632ff5fa9848841faaedff45bb7",
+    "git_metadata_included": false,
+    "original_checkout_retained": true,
+    "reason": "原生consumer引用六份guard；promisor检出无法在禁止lazy fetch条件下生成完整Git bundle",
+    "review_after": "2026-11-12",
+    "existing_atlas_allocation_bytes": 1449551463,
+    "prices_evaluation_payload_bytes": 941659426
+  },
+  "review_after": "2026-11-12",
+  "completed_utc": "2026-11-04T21:19:00.380461+00:00"
+}
