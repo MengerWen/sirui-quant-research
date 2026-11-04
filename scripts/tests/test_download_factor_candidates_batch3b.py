@@ -41,7 +41,7 @@ def test_signed_part_resume_and_dispatched_gap_are_distinct(tmp_path):
 
 
 def test_june_probe_is_reused_without_an_api_call(monkeypatch):
-    monkeypatch.setattr(download, 'checked_mapping', lambda ledger: {'510300.XSHG': '000300.XSHG'})
+    monkeypatch.setattr(download, 'frozen_mapping', lambda: {'510300.XSHG': '000300.XSHG'})
     class Parts:
         def __init__(self):
             self.frames = []

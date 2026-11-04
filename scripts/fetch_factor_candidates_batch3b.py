@@ -88,7 +88,7 @@ def instrument_fields(value):
 
 class ProbeLedger(prior.CallLedger):
     """Retain dispatched attempts across quota waits and verified code revisions."""
-    def __init__(self, path, revision):
+    def __init__(self, path, revision, account='wenjie'):
         path = Path(path)
         if path.exists():
             self.path = path
@@ -96,8 +96,10 @@ class ProbeLedger(prior.CallLedger):
             release_read_cache(path)
             if self.value['limits'] != LIMITS or self.value['identity']['contract'] != 'round14-batch3b-probe-v1':
                 raise ValueError('probe ledger contract differs')
+            if self.value['identity']['account'] != account:
+                raise ValueError('probe ledger account differs')
         else:
-            super().__init__(path, dict(account='wenjie', contract='round14-batch3b-probe-v1'), LIMITS)
+            super().__init__(path, dict(account=account, contract='round14-batch3b-probe-v1'), LIMITS)
         self.revision = revision
         revisions = self.value.setdefault('execution_revisions', [])
         if revision not in revisions:
@@ -194,7 +196,7 @@ def with_client(args, collect):
     from datetime import datetime
     from fetch_factor_candidates_references import active_rqdata_peers
     import pyarrow as pa
-    prior.admit('wenjie', args.revision)
+    prior.admit(args.account, args.revision)
     group = Path('/proc/self/cgroup').read_text().strip().split(':')[-1]
     memory = (Path('/sys/fs/cgroup')/group.lstrip('/')/'memory.max').read_text().strip()
     if memory == 'max' or int(memory) > 8 << 30:
@@ -202,9 +204,9 @@ def with_client(args, collect):
     confirmed = datetime.fromisoformat(args.confirmed_at)
     if confirmed.tzinfo is None or confirmed > prior.moment():
         raise ValueError('user-transmitted controller availability confirmation required')
-    allowed = Path('/home/wenjie/hdd-store/scratch/sirui/factor-candidates/round14-batch3b')
+    allowed = Path('/home')/args.account/'hdd-store/scratch/sirui/factor-candidates/round14-batch3b'
     if not args.root.is_absolute() or not args.root.is_relative_to(allowed) or args.root == allowed:
-        raise ValueError('batch3b results must use the dedicated wenjie scratch root')
+        raise ValueError('batch3b results must use the execution account task scratch root')
     require_mutable_root(args.root)
     if active_rqdata_peers():
         raise ValueError('another RQData downloader is active')
@@ -212,7 +214,7 @@ def with_client(args, collect):
     pa.set_cpu_count(1)
     pa.set_io_thread_count(1)
     args.root.mkdir(parents=True, exist_ok=True)
-    ledger = ProbeLedger(args.root/'probe.json', args.revision)
+    ledger = ProbeLedger(args.root/'probe.json', args.revision, args.account)
     started_at = prior.moment().isoformat()
     budget = download_budget(args.server_clock_lead_seconds)
     ledger.value['server_clock_lead_seconds'] = args.server_clock_lead_seconds
@@ -251,13 +253,14 @@ def save_announcement_sample(root, value, ordinal, day):
 
 def run(args):
     with_client(args, lambda requests, ledger, budget:
-                collect_probe(requests, ledger, admit=lambda: prior.admit('wenjie', args.revision),
+                collect_probe(requests, ledger, admit=lambda: prior.admit(args.account, args.revision),
                     persist_announcement=lambda value, ordinal, day:
                         save_announcement_sample(args.root, value, ordinal, day)))
 
 
 def main():
     p = argparse.ArgumentParser(description=__doc__)
+    p.add_argument('--account', choices=['wenjie', 'wangly'], required=True)
     p.add_argument('--revision', required=True)
     p.add_argument('--confirmed-at', required=True)
     p.add_argument('--server-clock-lead-seconds', type=float, required=True)

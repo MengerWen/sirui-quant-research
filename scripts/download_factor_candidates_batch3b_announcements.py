@@ -116,7 +116,7 @@ def run(args):
         schema = source_schema(ledger)
         downloads = shared.Downloads(args.root, args.revision)
         codes = metadata['announcement_codes']
-        admit = lambda: shared.probe.prior.admit('wenjie', args.revision)
+        admit = lambda: shared.probe.prior.admit(args.account, args.revision)
         if args.stage == 'announcement_sample':
             existing = downloads.value['stages'].get('announcement_sample', {})
             if existing.get('complete'):
@@ -145,6 +145,7 @@ def run(args):
 if __name__ == '__main__':
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument('stage', choices=['announcement_sample', 'announcements'])
+    p.add_argument('--account', choices=['wenjie', 'wangly'], required=True)
     p.add_argument('--revision', required=True)
     p.add_argument('--confirmed-at', required=True)
     p.add_argument('--server-clock-lead-seconds', type=float, required=True)

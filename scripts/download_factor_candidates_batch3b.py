@@ -27,13 +27,18 @@ def read_metadata(path):
     return value
 
 
+def frozen_mapping():
+    """Approved product/index pairs; current instrument metadata is a separate gate."""
+    return {c + ('.XSHE' if c.startswith('15') else '.XSHG'): i
+            for c, i in zip(probe.prior.ETF_CODES, probe.prior.INDICES, strict=True)}
+
+
 def checked_mapping(ledger):
     result = next((r for r in ledger.value['results'] if r['request']['api'] == 'instruments'), None)
     if result is None or result['status'] != 'sampled':
         raise ValueError('current ETF mapping probe has not succeeded')
     actual = {r.get('order_book_id'): r.get('underlying_order_book_id') for r in result['instruments']}
-    expected = {c + ('.XSHE' if c.startswith('15') else '.XSHG'): i
-                for c, i in zip(probe.prior.ETF_CODES, probe.prior.INDICES, strict=True)}
+    expected = frozen_mapping()
     if len(result['instruments']) != len(expected) or actual != expected:
         raise ValueError('current mapping differs or is incomplete; retain actual probe for review')
     return expected
@@ -127,7 +132,7 @@ def weight_frame(response, etf, index, day):
 
 
 def download_weights(requests, ledger, metadata, downloads, admit):
-    mapping = checked_mapping(ledger)
+    mapping = frozen_mapping()
     for etf, index in mapping.items():
         for day in metadata['month_ends']:
             parameters = dict(index=index, date=day)
@@ -149,12 +154,12 @@ def download_weights(requests, ledger, metadata, downloads, admit):
     total = len(mapping)*len(metadata['month_ends'])
     reused = len(mapping)*int('2023-06-30' in metadata['month_ends'])
     downloads.value['stages']['weights'] = dict(complete=True, unique_requests=total,
-        reused_probe_parts=reused, new_requests=total-reused)
+        reused_probe_parts=reused, new_requests=total-reused, association='approved pairs; current mapping checked separately')
     downloads.save()
 
 
 def download_minutes(requests, ledger, metadata, downloads, admit):
-    codes = list(checked_mapping(ledger))
+    codes = list(frozen_mapping())
     days = [d for d in metadata['public_calendar'] if '2023-12-01' <= d <= '2026-10-30']
     for month in sorted({d[:7] for d in days}):
         batch = [d for d in days if d.startswith(month)]
@@ -183,7 +188,7 @@ def run(args):
         downloads = Downloads(args.root, args.revision)
         operation = download_weights if args.stage == 'weights' else download_minutes
         operation(requests, ledger, metadata, downloads,
-                  lambda: probe.prior.admit('wenjie', args.revision))
+                  lambda: probe.prior.admit(args.account, args.revision))
         downloads.value['last_network'] = budget.snapshot()
         downloads.save()
     probe.with_client(args, collect)
@@ -192,6 +197,7 @@ def run(args):
 if __name__ == '__main__':
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument('stage', choices=['weights', 'etf_minutes'])
+    p.add_argument('--account', choices=['wenjie', 'wangly'], required=True)
     p.add_argument('--revision', required=True)
     p.add_argument('--confirmed-at', required=True)
     p.add_argument('--server-clock-lead-seconds', type=float, required=True)

@@ -44,6 +44,14 @@ def test_probe_is_resumable_without_repeating_signed_requests(tmp_path):
     assert len(again.value['attempts']) == 16
 
 
+def test_probe_identity_retains_authorized_execution_account(tmp_path):
+    path = tmp_path/'probe.json'
+    ledger = fetch.ProbeLedger(path, 'synthetic', 'wangly')
+    assert ledger.value['identity']['account'] == 'wangly'
+    with pytest.raises(ValueError, match='account'):
+        fetch.ProbeLedger(path, 'synthetic', 'wenjie')
+
+
 def test_one_unavailable_index_does_not_skip_announcement_samples(tmp_path):
     requests = Requests(fail_index=fetch.prior.INDICES[0])
     ledger = fetch.ProbeLedger(tmp_path/'probe.json', 'synthetic')
@@ -86,7 +94,7 @@ def test_invalid_weights_are_recorded_without_nonfinite_json_or_skipped_announce
 
 
 def test_daily_quota_wait_returns_a_resumable_cli_status(monkeypatch, tmp_path):
-    monkeypatch.setattr(sys, 'argv', ['fetch', '--revision', 'synthetic', '--confirmed-at',
+    monkeypatch.setattr(sys, 'argv', ['fetch', '--account', 'wangly', '--revision', 'synthetic', '--confirmed-at',
                                     '2026-11-04T11:31:00+08:00', '--root', str(tmp_path),
                                     '--server-clock-lead-seconds', '90'])
     def exhausted(args):

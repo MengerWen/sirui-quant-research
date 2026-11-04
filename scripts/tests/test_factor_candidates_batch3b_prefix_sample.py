@@ -19,7 +19,8 @@ def minutes():
 
 
 @pytest.mark.parametrize('full_stage_complete', [False, True])
-def test_sample_export_and_target_acceptance_preserve_parent_identity(tmp_path, full_stage_complete):
+@pytest.mark.parametrize('account,host', [('wenjie', 'dataserver-1'), ('wangly', 'dataserver-2')])
+def test_sample_export_and_target_acceptance_preserve_parent_identity(tmp_path, full_stage_complete, account, host):
     source, output = tmp_path/'inputs', tmp_path/'prefix-sample'
     source.mkdir()
     frame = minutes()
@@ -29,18 +30,18 @@ def test_sample_export_and_target_acceptance_preserve_parent_identity(tmp_path, 
     ledger = dict(contract='round14-batch3b-etf-inputs-v1',
                   stages=dict(etf_minutes=dict(complete=full_stage_complete)), parts=[part])
     (source/'downloads.json').write_text(json.dumps(ledger), encoding='utf-8')
-    published = make_sample(source, output, 'synthetic')
-    verify(output, expected_producer='wenjie', expected_host='dataserver-1', write_marker=True)
+    published = make_sample(source, output, 'synthetic', account)
+    verify(output, expected_producer=account, expected_host=host, write_marker=True)
     read, identity = signed_minutes(output, published['manifest_sha256'])
     pd.testing.assert_frame_equal(read, frame)
     assert identity['sample']['source_part'] == part
     assert identity['full_period_import'] is False
     assert identity['sample']['source_minute_stage']['complete'] == full_stage_complete
-    again = make_sample(source, output, 'another-execution')
+    again = make_sample(source, output, 'another-execution', account)
     assert again['manifest_sha256'] == published['manifest_sha256']
     (source/'month.parquet').write_bytes(b'changed')
     with pytest.raises(ValueError, match='parent'):
-        make_sample(source, output, 'synthetic')
+        make_sample(source, output, 'synthetic', account)
 
 
 def test_bad_minute_grid_or_fractional_volume_is_rejected_before_query():

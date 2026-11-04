@@ -55,10 +55,11 @@ def signed_minutes(root, expected):
     marker = json.loads((root/'_IMPORT_VERIFIED').read_text())
     release_read_cache(manifest_path)
     release_read_cache(root/'_IMPORT_VERIFIED')
-    if (manifest['producer'] != 'wenjie' or manifest['producer_host'] != 'dataserver-1'
+    producers = {'wenjie': 'dataserver-1', 'wangly': 'dataserver-2'}
+    if (manifest['producer'] not in producers or manifest['producer_host'] != producers[manifest['producer']]
             or marker['manifest_sha256'] != expected or marker['run_id'] != root.name
-            or manifest['run_id'] != root.name or marker['producer'] != 'wenjie'
-            or marker['producer_host'] != 'dataserver-1'):
+            or manifest['run_id'] != root.name or marker['producer'] != manifest['producer']
+            or marker['producer_host'] != manifest['producer_host']):
         raise ValueError('ETF target acceptance identity differs')
     _, files = _manifest_inventory(manifest)
     if 'sample.json' in files:

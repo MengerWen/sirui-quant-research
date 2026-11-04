@@ -33,8 +33,9 @@ def validate_sample(frame):
     return f
 
 
-def make_sample(source, output, revision):
+def make_sample(source, output, revision, account='wenjie'):
     import pandas as pd
+    host = {'wenjie': 'dataserver-1', 'wangly': 'dataserver-2'}[account]
     ledger = json.loads((source/'downloads.json').read_text(encoding='utf-8'))
     release_read_cache(source/'downloads.json')
     if ledger['contract'] != 'round14-batch3b-etf-inputs-v1':
@@ -48,7 +49,7 @@ def make_sample(source, output, revision):
     if sha256_file(parent) != part['sha256']:
         raise ValueError('signed parent minute payload differs')
     if output.exists():
-        proof = verify(output, expected_producer='wenjie', expected_host='dataserver-1', expected_run_id=output.name)
+        proof = verify(output, expected_producer=account, expected_host=host, expected_run_id=output.name)
         header = json.loads((output/'sample.json').read_text(encoding='utf-8'))
         release_read_cache(output/'sample.json')
         if (header['schema'] != SCHEMA or header['date'] != DAY or header['code'] != CODE
@@ -72,8 +73,8 @@ def make_sample(source, output, revision):
         payload=dict(path='minutes.parquet', sha256=sha256_file(target), bytes=target.stat().st_size, rows=len(frame)),
         revision=revision, purpose='F3 minute boundary evidence only; not a full-period ETF import'))
     release_read_cache(output/'sample.json')
-    result = publish(output, producer='wenjie', producer_host='dataserver-1', git_revision=revision, run_id=output.name)
-    verify(output, expected_producer='wenjie', expected_host='dataserver-1', expected_revision=revision,
+    result = publish(output, producer=account, producer_host=host, git_revision=revision, run_id=output.name)
+    verify(output, expected_producer=account, expected_host=host, expected_revision=revision,
            expected_run_id=output.name)
     return result
 
@@ -83,10 +84,11 @@ if __name__ == '__main__':
     p.add_argument('--source-root', type=Path, required=True)
     p.add_argument('--sample-root', type=Path, required=True)
     p.add_argument('--revision', required=True)
+    p.add_argument('--account', choices=['wenjie', 'wangly'], required=True)
     a = p.parse_args()
-    prior.admit('wenjie', a.revision)
-    allowed = Path('/home/wenjie/hdd-store/scratch/sirui/factor-candidates/round14-batch3b')
+    prior.admit(a.account, a.revision)
+    allowed = Path('/home')/a.account/'hdd-store/scratch/sirui/factor-candidates/round14-batch3b'
     if (a.source_root.parent != allowed or a.sample_root.parent != allowed or a.source_root == a.sample_root):
         raise ValueError('prefix sample must use separate task scratch roots')
     set_read_cache_policy(drop_cache=True)
-    print(json.dumps(make_sample(a.source_root, a.sample_root, a.revision)))
+    print(json.dumps(make_sample(a.source_root, a.sample_root, a.revision, a.account)))
