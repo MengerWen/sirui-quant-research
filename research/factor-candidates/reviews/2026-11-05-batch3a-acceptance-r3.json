@@ -1,0 +1,1421 @@
+{
+  "schema": "factor-candidates-round15-batch3a-acceptance-v1",
+  "registered_columns": 39,
+  "clock": {
+    "proof": {
+      "schema": "factor-candidates-event-clock-map-round14-v1",
+      "complete": true,
+      "revision": "ebc3162abf0ec3306e5557aa251939660894046e",
+      "account": "wangly",
+      "start": "2026-11-05T07:08:26.093264+08:00",
+      "end": "2026-11-05T07:08:35.537355+08:00",
+      "wall_seconds": 9.44408435933292,
+      "source": {
+        "path": "/home/wangly/hdd-store/outputs/sirui/factor-candidates/batch1a/fc-batch1a-20261102-r02/coverage/clock-map.json",
+        "sha256": "c3a6769982316c6ea8b5326acf013beb2080de96712174a875afa6f5fe4258c7"
+      },
+      "base_rules": {
+        "OFFICIAL_MDDATE_MDTIME|2bc34f81d7e242c69961e0ecf99370d8": 0,
+        "OFFICIAL_MDDATE_MDTIME|125a7464dcc24f20a5a85f2244dc3089": 0,
+        "OFFICIAL_MDDATE_MDTIME|b50aa72c3ec54915a7557d1c5b77322c": 0,
+        "OFFICIAL_MDDATE_MDTIME|8dc4a58c59ec47c5ba53dc53c65e7455": 0,
+        "OFFICIAL_MDDATE_MDTIME|ce5dcf58cb394d0c9dc88041b83187cd": 0,
+        "OFFICIAL_MDDATE_MDTIME|f566308f23174bdba7ff9d320f764b2d": 0,
+        "OFFICIAL_MDDATE_MDTIME|b1f158ce8cf54c1a999701d29ddb9fb9": 0,
+        "DISK_SZ_ORIGTIME_MILLISECONDS|sz-disk-snapshot-2026-08-10": 0,
+        "DISK_SSE_BUSINESS_DATETIME_SECONDS|sse-disk-snapshot-2026-08-10": 0,
+        "DISK_SZ_ORIGTIME_MILLISECONDS|sz-disk-snapshot-2026-08-11": 0,
+        "DISK_SSE_BUSINESS_DATETIME_SECONDS|sse-disk-snapshot-2026-08-11": 0,
+        "DISK_SZ_ORIGTIME_MILLISECONDS|sz-disk-snapshot-2026-08-12": 0,
+        "DISK_SSE_BUSINESS_DATETIME_SECONDS|sse-disk-snapshot-2026-08-12": 0,
+        "DISK_SZ_ORIGTIME_MILLISECONDS|sz-disk-snapshot-2026-08-13": 0,
+        "DISK_SSE_BUSINESS_DATETIME_SECONDS|sse-disk-snapshot-2026-08-13": 0,
+        "DISK_SZ_ORIGTIME_MILLISECONDS|sz-disk-snapshot-2026-08-14": 0,
+        "DISK_SSE_BUSINESS_DATETIME_SECONDS|sse-disk-snapshot-2026-08-14": 0,
+        "DISK_SZ_ORIGTIME_MILLISECONDS|sz-disk-snapshot-2026-08-17": 0,
+        "DISK_SSE_BUSINESS_DATETIME_SECONDS|sse-disk-snapshot-2026-08-17": 0,
+        "DISK_SZ_ORIGTIME_MILLISECONDS|sz-disk-snapshot-2026-08-18": 0,
+        "DISK_SSE_BUSINESS_DATETIME_SECONDS|sse-disk-snapshot-2026-08-18": 0,
+        "DISK_SZ_ORIGTIME_MILLISECONDS|sz-disk-snapshot-2026-08-19": 0,
+        "DISK_SSE_BUSINESS_DATETIME_SECONDS|sse-disk-snapshot-2026-08-19": 0,
+        "DISK_SZ_ORIGTIME_MILLISECONDS|sz-disk-snapshot-2026-08-20": 0,
+        "DISK_SSE_BUSINESS_DATETIME_SECONDS|sse-disk-snapshot-2026-08-20": 0,
+        "DISK_SZ_ORIGTIME_MILLISECONDS|sz-disk-snapshot-2026-08-21": 0,
+        "DISK_SSE_BUSINESS_DATETIME_SECONDS|sse-disk-snapshot-2026-08-21": 0,
+        "DISK_SZ_ORIGTIME_MILLISECONDS|sz-disk-snapshot-2026-08-24": 0,
+        "DISK_SSE_BUSINESS_DATETIME_SECONDS|sse-disk-snapshot-2026-08-24": 0,
+        "DISK_SZ_ORIGTIME_MILLISECONDS|sz-disk-snapshot-2026-08-25": 0,
+        "DISK_SSE_BUSINESS_DATETIME_SECONDS|sse-disk-snapshot-2026-08-25": 0,
+        "DISK_SZ_ORIGTIME_MILLISECONDS|sz-disk-snapshot-2026-08-26": 0,
+        "DISK_SSE_BUSINESS_DATETIME_SECONDS|sse-disk-snapshot-2026-08-26": 0,
+        "DISK_SZ_ORIGTIME_MILLISECONDS|sz-disk-snapshot-2026-08-27": 0,
+        "DISK_SSE_BUSINESS_DATETIME_SECONDS|sse-disk-snapshot-2026-08-27": 0,
+        "DISK_SZ_ORIGTIME_MILLISECONDS|sz-disk-snapshot-2026-08-28": 0,
+        "DISK_SSE_BUSINESS_DATETIME_SECONDS|sse-disk-snapshot-2026-08-28": 0,
+        "DISK_SZ_ORIGTIME_MILLISECONDS|sz-disk-snapshot-2026-08-31": 0,
+        "DISK_SSE_BUSINESS_DATETIME_SECONDS|sse-disk-snapshot-2026-08-31": 0,
+        "DISK_SZ_ORIGTIME_MILLISECONDS|sz-disk-snapshot-2026-09-01": 0,
+        "DISK_SSE_BUSINESS_DATETIME_SECONDS|a0d462f70e18bc67967a3abd641fe57c175ecf2958b7f32061dd9c639d931fc1": 0,
+        "DISK_SZ_ORIGTIME_MILLISECONDS|sz-disk-snapshot-2026-09-02": 0,
+        "DISK_SSE_BUSINESS_DATETIME_SECONDS|sse-disk-snapshot-2026-09-02": 0,
+        "DISK_SZ_ORIGTIME_MILLISECONDS|sz-disk-snapshot-2026-09-03": 0,
+        "DISK_SSE_BUSINESS_DATETIME_SECONDS|sse-disk-snapshot-2026-09-03": 0,
+        "DISK_SZ_ORIGTIME_MILLISECONDS|sz-disk-snapshot-2026-09-04": 0,
+        "DISK_SSE_BUSINESS_DATETIME_SECONDS|sse-disk-snapshot-2026-09-04": 0,
+        "DISK_SZ_ORIGTIME_MILLISECONDS|sz-disk-snapshot-2026-09-07": 0,
+        "DISK_SSE_BUSINESS_DATETIME_SECONDS|sse-disk-snapshot-2026-09-07": 0,
+        "DISK_SZ_ORIGTIME_MILLISECONDS|sz-disk-snapshot-2026-09-08": 0,
+        "DISK_SSE_BUSINESS_DATETIME_SECONDS|sse-disk-snapshot-2026-09-08": 0,
+        "SZ_VENDOR_EVENT_TIMESTAMP_AND_RECEIVE_TIMESTAMP|adda0aedc2964d95ab7ece13047d885e": 0,
+        "SSE_VENDOR_RECEIVE_DATE_PLUS_HHMMSS|adda0aedc2964d95ab7ece13047d885e": 0,
+        "SZ_VENDOR_EVENT_TIMESTAMP_AND_RECEIVE_TIMESTAMP|official-restore-20260910-20260915-range-a1": 0,
+        "SSE_VENDOR_RECEIVE_DATE_PLUS_HHMMSS|official-restore-20260910-20260915-range-a1": 0,
+        "SZ_VENDOR_EVENT_TIMESTAMP_AND_RECEIVE_TIMESTAMP|official-restore-20260911-r3": 0,
+        "SSE_VENDOR_RECEIVE_DATE_PLUS_HHMMSS|official-restore-20260911-r3": 0,
+        "SZ_VENDOR_EVENT_TIMESTAMP_AND_RECEIVE_TIMESTAMP|official-restore-20260914-20260915-a2": 0,
+        "SSE_VENDOR_RECEIVE_DATE_PLUS_HHMMSS|official-restore-20260914-20260915-a2": 0,
+        "SZ_VENDOR_EVENT_TIMESTAMP_AND_RECEIVE_TIMESTAMP|official-restore-20260915-r1": 0,
+        "SSE_VENDOR_RECEIVE_DATE_PLUS_HHMMSS|official-restore-20260915-r1": 0,
+        "SZ_VENDOR_EVENT_TIMESTAMP_AND_RECEIVE_TIMESTAMP|e0c8e67c677a4aec90fc11011628904f": 0,
+        "SSE_VENDOR_RECEIVE_DATE_PLUS_HHMMSS|e0c8e67c677a4aec90fc11011628904f": 0,
+        "SZ_VENDOR_EVENT_TIMESTAMP_AND_RECEIVE_TIMESTAMP|4138ad56ce8e4e01b6d74013e75e351e": 0,
+        "SSE_VENDOR_RECEIVE_DATE_PLUS_HHMMSS|4138ad56ce8e4e01b6d74013e75e351e": 0,
+        "SZ_VENDOR_EVENT_TIMESTAMP_AND_RECEIVE_TIMESTAMP|1cbd62c52b5f463abf1a29d80f8301e7": 0,
+        "SSE_VENDOR_RECEIVE_DATE_PLUS_HHMMSS|1cbd62c52b5f463abf1a29d80f8301e7": 0,
+        "SZ_VENDOR_EVENT_TIMESTAMP_AND_RECEIVE_TIMESTAMP|50a67e35672f442bbaa946eb6d4d439f": 0,
+        "SSE_VENDOR_RECEIVE_DATE_PLUS_HHMMSS|50a67e35672f442bbaa946eb6d4d439f": 0,
+        "SZ_VENDOR_EVENT_TIMESTAMP_AND_RECEIVE_TIMESTAMP|e6cc7bd693c84a879460af2531d67641": 0,
+        "SSE_VENDOR_RECEIVE_DATE_PLUS_HHMMSS|e6cc7bd693c84a879460af2531d67641": 0,
+        "SZ_VENDOR_EVENT_TIMESTAMP_AND_RECEIVE_TIMESTAMP|b2db617c6cae467bb9eb17e6843ea6ef": 0,
+        "SSE_VENDOR_RECEIVE_DATE_PLUS_HHMMSS|b2db617c6cae467bb9eb17e6843ea6ef": 0,
+        "SZ_VENDOR_EVENT_TIMESTAMP_AND_RECEIVE_TIMESTAMP|182ebed513ff43819889681604967b31": 0,
+        "SSE_VENDOR_RECEIVE_DATE_PLUS_HHMMSS|182ebed513ff43819889681604967b31": 0,
+        "SZ_VENDOR_EVENT_TIMESTAMP_AND_RECEIVE_TIMESTAMP|f6cfb6c2d51747b9bbb7bd59969bed7b": 0,
+        "SSE_VENDOR_RECEIVE_DATE_PLUS_HHMMSS|f6cfb6c2d51747b9bbb7bd59969bed7b": 0,
+        "SZ_VENDOR_EVENT_TIMESTAMP_AND_RECEIVE_TIMESTAMP|81de201b79e24a45b35c9fd5c613b4e6": 0,
+        "SSE_VENDOR_RECEIVE_DATE_PLUS_HHMMSS|81de201b79e24a45b35c9fd5c613b4e6": 0,
+        "SZ_VENDOR_EVENT_TIMESTAMP_AND_RECEIVE_TIMESTAMP|7a516ed844674496a386a41c0ca60f20": 0,
+        "SSE_VENDOR_RECEIVE_DATE_PLUS_HHMMSS|7a516ed844674496a386a41c0ca60f20": 0,
+        "SZ_VENDOR_EVENT_TIMESTAMP_AND_RECEIVE_TIMESTAMP|73b92be96d68400c8f3c4ad42d51f161": 0,
+        "SSE_VENDOR_RECEIVE_DATE_PLUS_HHMMSS|73b92be96d68400c8f3c4ad42d51f161": 0,
+        "SZ_VENDOR_EVENT_TIMESTAMP_AND_RECEIVE_TIMESTAMP|ebbf253ee3b74823a0b97e850a55bd06": 0,
+        "SSE_VENDOR_RECEIVE_DATE_PLUS_HHMMSS|ebbf253ee3b74823a0b97e850a55bd06": 0,
+        "SZ_VENDOR_EVENT_TIMESTAMP_AND_RECEIVE_TIMESTAMP|b02a580c912c444cb929056ed06c6edf": 0,
+        "SSE_VENDOR_RECEIVE_DATE_PLUS_HHMMSS|b02a580c912c444cb929056ed06c6edf": 0,
+        "SZ_VENDOR_EVENT_TIMESTAMP_AND_RECEIVE_TIMESTAMP|e367df9f09f74f4289679a61948d4e3f": 0,
+        "SSE_VENDOR_RECEIVE_DATE_PLUS_HHMMSS|e367df9f09f74f4289679a61948d4e3f": 0,
+        "SZ_VENDOR_EVENT_TIMESTAMP_AND_RECEIVE_TIMESTAMP|b5e942bd8dc4451c872f627b8f993ffe": 0,
+        "SSE_VENDOR_RECEIVE_DATE_PLUS_HHMMSS|b5e942bd8dc4451c872f627b8f993ffe": 0,
+        "SZ_VENDOR_EVENT_TIMESTAMP_AND_RECEIVE_TIMESTAMP|36195fff1a6743559567d87d248deb79": 0,
+        "SSE_VENDOR_RECEIVE_DATE_PLUS_HHMMSS|36195fff1a6743559567d87d248deb79": 0,
+        "xtp_data_time;receiver_unavailable|zt_20261015_b78feee7d7e08e31": 0,
+        "SZ_VENDOR_EVENT_TIMESTAMP_AND_RECEIVE_TIMESTAMP|e514c6381015402693dbe97bc1c15736": 0,
+        "xtp_data_time;receiver_unavailable|zt_20261016_85a2b84b47c5cd46": 0,
+        "SZ_VENDOR_EVENT_TIMESTAMP_AND_RECEIVE_TIMESTAMP|64fbc2c34a7643f692bfb024d3465e7b": 0,
+        "SSE_VENDOR_RECEIVE_DATE_PLUS_HHMMSS|64fbc2c34a7643f692bfb024d3465e7b": 0,
+        "SZ_VENDOR_EVENT_TIMESTAMP_AND_RECEIVE_TIMESTAMP|564c61ede452498f87d19436f80b710c": 0,
+        "SSE_VENDOR_RECEIVE_DATE_PLUS_HHMMSS|564c61ede452498f87d19436f80b710c": 0,
+        "SZ_VENDOR_EVENT_TIMESTAMP_AND_RECEIVE_TIMESTAMP|966e4a9911b44ffebab9688fef1aebb7": 0,
+        "SSE_VENDOR_RECEIVE_DATE_PLUS_HHMMSS|966e4a9911b44ffebab9688fef1aebb7": 0,
+        "SZ_VENDOR_EVENT_TIMESTAMP_AND_RECEIVE_TIMESTAMP|793dee9c3a4f41df925b50d660894a97": 8,
+        "SSE_VENDOR_RECEIVE_DATE_PLUS_HHMMSS|793dee9c3a4f41df925b50d660894a97": 8,
+        "SZ_VENDOR_EVENT_TIMESTAMP_AND_RECEIVE_TIMESTAMP|66b36c8d15da442894799a5058209f90": 8,
+        "SSE_VENDOR_RECEIVE_DATE_PLUS_HHMMSS|66b36c8d15da442894799a5058209f90": 8,
+        "SZ_VENDOR_EVENT_TIMESTAMP_AND_RECEIVE_TIMESTAMP|7ecd0a7c2c0943a5b0b3d0a7820a263b": 0,
+        "SSE_VENDOR_RECEIVE_DATE_PLUS_HHMMSS|7ecd0a7c2c0943a5b0b3d0a7820a263b": 0,
+        "SZ_VENDOR_EVENT_TIMESTAMP_AND_RECEIVE_TIMESTAMP|928a644109844a9398caef114da75b1b": 0,
+        "SSE_VENDOR_RECEIVE_DATE_PLUS_HHMMSS|928a644109844a9398caef114da75b1b": 0,
+        "SZ_VENDOR_EVENT_TIMESTAMP_AND_RECEIVE_TIMESTAMP|ec593bc9bb3d49a3bef078be59f1dca8": 8,
+        "SSE_VENDOR_RECEIVE_DATE_PLUS_HHMMSS|ec593bc9bb3d49a3bef078be59f1dca8": 8,
+        "SZ_VENDOR_EVENT_TIMESTAMP_AND_RECEIVE_TIMESTAMP|a7053cf22a464fc2913c550e89eef9de": 8,
+        "SSE_VENDOR_RECEIVE_DATE_PLUS_HHMMSS|a7053cf22a464fc2913c550e89eef9de": 8,
+        "SZ_VENDOR_EVENT_TIMESTAMP_AND_RECEIVE_TIMESTAMP|823229fff18d4d588ce7586290bb9556": 8,
+        "SSE_VENDOR_RECEIVE_DATE_PLUS_HHMMSS|823229fff18d4d588ce7586290bb9556": 8
+      },
+      "by_date": {
+        "2026-10-22": {
+          "SZ_VENDOR_EVENT_TIMESTAMP_AND_RECEIVE_TIMESTAMP|793dee9c3a4f41df925b50d660894a97": 0,
+          "SSE_VENDOR_RECEIVE_DATE_PLUS_HHMMSS|793dee9c3a4f41df925b50d660894a97": 0
+        },
+        "2026-10-23": {
+          "SZ_VENDOR_EVENT_TIMESTAMP_AND_RECEIVE_TIMESTAMP|66b36c8d15da442894799a5058209f90": 0,
+          "SSE_VENDOR_RECEIVE_DATE_PLUS_HHMMSS|66b36c8d15da442894799a5058209f90": 0
+        },
+        "2026-10-28": {
+          "SZ_VENDOR_EVENT_TIMESTAMP_AND_RECEIVE_TIMESTAMP|ec593bc9bb3d49a3bef078be59f1dca8": 0,
+          "SSE_VENDOR_RECEIVE_DATE_PLUS_HHMMSS|ec593bc9bb3d49a3bef078be59f1dca8": 0
+        },
+        "2026-10-29": {
+          "SZ_VENDOR_EVENT_TIMESTAMP_AND_RECEIVE_TIMESTAMP|a7053cf22a464fc2913c550e89eef9de": 0,
+          "SSE_VENDOR_RECEIVE_DATE_PLUS_HHMMSS|a7053cf22a464fc2913c550e89eef9de": 0
+        },
+        "2026-10-30": {
+          "SZ_VENDOR_EVENT_TIMESTAMP_AND_RECEIVE_TIMESTAMP|823229fff18d4d588ce7586290bb9556": 0,
+          "SSE_VENDOR_RECEIVE_DATE_PLUS_HHMMSS|823229fff18d4d588ce7586290bb9556": 0
+        }
+      },
+      "probes": [
+        {
+          "date": "2026-10-22",
+          "market": "szse",
+          "code": "000001",
+          "source_time_basis": "SZ_VENDOR_EVENT_TIMESTAMP_AND_RECEIVE_TIMESTAMP",
+          "run_id": "793dee9c3a4f41df925b50d660894a97",
+          "old_offset": 8,
+          "status": "verified",
+          "current_offset": 0,
+          "probe": {
+            "identity": "SZ_VENDOR_EVENT_TIMESTAMP_AND_RECEIVE_TIMESTAMP|793dee9c3a4f41df925b50d660894a97",
+            "offset_hours": 0,
+            "samples": [
+              {
+                "code": "000001",
+                "source_event_time": "2026-10-22 08:01:00.000",
+                "source_time_basis": "SZ_VENDOR_EVENT_TIMESTAMP_AND_RECEIVE_TIMESTAMP",
+                "run_id": "793dee9c3a4f41df925b50d660894a97",
+                "payload_sha256": "389677c1028c0af671a158649a9d7b6d108a9d12e976b59560ede4cfca5c058b",
+                "raw_event_clock": "2026-10-22 08:01:00",
+                "offset_hours": 0
+              },
+              {
+                "code": "000001",
+                "source_event_time": "2026-10-22 08:02:00.000",
+                "source_time_basis": "SZ_VENDOR_EVENT_TIMESTAMP_AND_RECEIVE_TIMESTAMP",
+                "run_id": "793dee9c3a4f41df925b50d660894a97",
+                "payload_sha256": "b783852dfcdc9dcabcdb23bd19b714dbe39114884aceed934566339de7063867",
+                "raw_event_clock": "2026-10-22 08:02:00",
+                "offset_hours": 0
+              },
+              {
+                "code": "000001",
+                "source_event_time": "2026-10-22 08:03:00.000",
+                "source_time_basis": "SZ_VENDOR_EVENT_TIMESTAMP_AND_RECEIVE_TIMESTAMP",
+                "run_id": "793dee9c3a4f41df925b50d660894a97",
+                "payload_sha256": "1e47b910cf0356aeaf5c8892757b0c85506b40cf195213da7ff4756add688694",
+                "raw_event_clock": "2026-10-22 08:03:00",
+                "offset_hours": 0
+              },
+              {
+                "code": "000001",
+                "source_event_time": "2026-10-22 08:04:00.000",
+                "source_time_basis": "SZ_VENDOR_EVENT_TIMESTAMP_AND_RECEIVE_TIMESTAMP",
+                "run_id": "793dee9c3a4f41df925b50d660894a97",
+                "payload_sha256": "f726c83ac7a69247f93904c5d8afddcb6dd463159c4c4f8c135acfe5d7ce7ed1",
+                "raw_event_clock": "2026-10-22 08:04:00",
+                "offset_hours": 0
+              },
+              {
+                "code": "000001",
+                "source_event_time": "2026-10-22 08:05:00.000",
+                "source_time_basis": "SZ_VENDOR_EVENT_TIMESTAMP_AND_RECEIVE_TIMESTAMP",
+                "run_id": "793dee9c3a4f41df925b50d660894a97",
+                "payload_sha256": "c7b853dc21bd382c873c0c677210a872f3bf578a68df069f2539ce578367f558",
+                "raw_event_clock": "2026-10-22 08:05:00",
+                "offset_hours": 0
+              }
+            ],
+            "sql_sha256": "7bb040bd82466ab50f56a7eeb71b33a6a7f46addbc39311e7f7f6ebe27a203f2",
+            "query_count": 1,
+            "read_rows": 5,
+            "bytes_read": 23771
+          }
+        },
+        {
+          "date": "2026-10-22",
+          "market": "sse",
+          "code": "600000",
+          "source_time_basis": "SSE_VENDOR_RECEIVE_DATE_PLUS_HHMMSS",
+          "run_id": "793dee9c3a4f41df925b50d660894a97",
+          "old_offset": 8,
+          "status": "verified",
+          "current_offset": 0,
+          "probe": {
+            "identity": "SSE_VENDOR_RECEIVE_DATE_PLUS_HHMMSS|793dee9c3a4f41df925b50d660894a97",
+            "offset_hours": 0,
+            "samples": [
+              {
+                "code": "600000",
+                "source_event_time": "2026-10-22 08:45:09.000",
+                "source_time_basis": "SSE_VENDOR_RECEIVE_DATE_PLUS_HHMMSS",
+                "run_id": "793dee9c3a4f41df925b50d660894a97",
+                "payload_sha256": "c6b60e23dd52b04c05eeb8aa78bd5d930ce7066dd558662f864d4d4ad3976983",
+                "raw_event_clock": "2026-10-22 08:45:09",
+                "offset_hours": 0
+              },
+              {
+                "code": "600000",
+                "source_event_time": "2026-10-22 08:45:39.000",
+                "source_time_basis": "SSE_VENDOR_RECEIVE_DATE_PLUS_HHMMSS",
+                "run_id": "793dee9c3a4f41df925b50d660894a97",
+                "payload_sha256": "fe216e35a6139086bf8a9d2536cdd33851c557cd1c6703f3cb1263bad5780c43",
+                "raw_event_clock": "2026-10-22 08:45:39",
+                "offset_hours": 0
+              },
+              {
+                "code": "600000",
+                "source_event_time": "2026-10-22 08:46:09.000",
+                "source_time_basis": "SSE_VENDOR_RECEIVE_DATE_PLUS_HHMMSS",
+                "run_id": "793dee9c3a4f41df925b50d660894a97",
+                "payload_sha256": "2ce2e4a4e08d0d50c0be39770deba736a7a1ae7ab3fffcd26798db044276dc50",
+                "raw_event_clock": "2026-10-22 08:46:09",
+                "offset_hours": 0
+              },
+              {
+                "code": "600000",
+                "source_event_time": "2026-10-22 08:46:39.000",
+                "source_time_basis": "SSE_VENDOR_RECEIVE_DATE_PLUS_HHMMSS",
+                "run_id": "793dee9c3a4f41df925b50d660894a97",
+                "payload_sha256": "db57d50b93f03e132049558dcc2e4e5ce4d2c5d0d9612d92c41b7b3a7c1f4a46",
+                "raw_event_clock": "2026-10-22 08:46:39",
+                "offset_hours": 0
+              },
+              {
+                "code": "600000",
+                "source_event_time": "2026-10-22 08:47:09.000",
+                "source_time_basis": "SSE_VENDOR_RECEIVE_DATE_PLUS_HHMMSS",
+                "run_id": "793dee9c3a4f41df925b50d660894a97",
+                "payload_sha256": "dbabd5eb0a203c47bf33978d9f77ded8e7db6d98ed98721bcfcd39720c79086b",
+                "raw_event_clock": "2026-10-22 08:47:09",
+                "offset_hours": 0
+              }
+            ],
+            "sql_sha256": "4302a7018c911ba341c7c5ee6b90ae336b9e420085cbe06fb1da5aa616f44c19",
+            "query_count": 1,
+            "read_rows": 5,
+            "bytes_read": 25649
+          }
+        },
+        {
+          "date": "2026-10-23",
+          "market": "szse",
+          "code": "000001",
+          "source_time_basis": "SZ_VENDOR_EVENT_TIMESTAMP_AND_RECEIVE_TIMESTAMP",
+          "run_id": "66b36c8d15da442894799a5058209f90",
+          "old_offset": 8,
+          "status": "verified",
+          "current_offset": 0,
+          "probe": {
+            "identity": "SZ_VENDOR_EVENT_TIMESTAMP_AND_RECEIVE_TIMESTAMP|66b36c8d15da442894799a5058209f90",
+            "offset_hours": 0,
+            "samples": [
+              {
+                "code": "000001",
+                "source_event_time": "2026-10-23 08:00:54.000",
+                "source_time_basis": "SZ_VENDOR_EVENT_TIMESTAMP_AND_RECEIVE_TIMESTAMP",
+                "run_id": "66b36c8d15da442894799a5058209f90",
+                "payload_sha256": "c8259f7865fe9b37f0ee848fefab12015a10fdc8762276f4cc640eb4fc6240dd",
+                "raw_event_clock": "2026-10-23 08:00:54",
+                "offset_hours": 0
+              },
+              {
+                "code": "000001",
+                "source_event_time": "2026-10-23 08:01:54.000",
+                "source_time_basis": "SZ_VENDOR_EVENT_TIMESTAMP_AND_RECEIVE_TIMESTAMP",
+                "run_id": "66b36c8d15da442894799a5058209f90",
+                "payload_sha256": "f1a8a2bbdec359b5fc4c6ace9142ca2718c5081ac7890331548cbf3e3061f896",
+                "raw_event_clock": "2026-10-23 08:01:54",
+                "offset_hours": 0
+              },
+              {
+                "code": "000001",
+                "source_event_time": "2026-10-23 08:02:54.000",
+                "source_time_basis": "SZ_VENDOR_EVENT_TIMESTAMP_AND_RECEIVE_TIMESTAMP",
+                "run_id": "66b36c8d15da442894799a5058209f90",
+                "payload_sha256": "b0d41e7bc4dcc847b0ec292bc5158a11965bbe37490b2fe80979c04a2a5bdc27",
+                "raw_event_clock": "2026-10-23 08:02:54",
+                "offset_hours": 0
+              },
+              {
+                "code": "000001",
+                "source_event_time": "2026-10-23 14:04:03.000",
+                "source_time_basis": "SZ_VENDOR_EVENT_TIMESTAMP_AND_RECEIVE_TIMESTAMP",
+                "run_id": "66b36c8d15da442894799a5058209f90",
+                "payload_sha256": "e2b0535f6d4270768d36c3c9f423a1cb71eb8bfc3da68a3092869d644e915a41",
+                "raw_event_clock": "2026-10-23 14:04:03",
+                "offset_hours": 0
+              },
+              {
+                "code": "000001",
+                "source_event_time": "2026-10-23 14:04:06.000",
+                "source_time_basis": "SZ_VENDOR_EVENT_TIMESTAMP_AND_RECEIVE_TIMESTAMP",
+                "run_id": "66b36c8d15da442894799a5058209f90",
+                "payload_sha256": "a7f1486e19a247a9d14f99e4affe3d57c9d46f6da78471ad26b5d482d6755ac5",
+                "raw_event_clock": "2026-10-23 14:04:06",
+                "offset_hours": 0
+              }
+            ],
+            "sql_sha256": "612938d0c02363daedb432252734f6cc86769375a863bf68896f4fd0d426da55",
+            "query_count": 1,
+            "read_rows": 5,
+            "bytes_read": 25259
+          }
+        },
+        {
+          "date": "2026-10-23",
+          "market": "sse",
+          "code": "600000",
+          "source_time_basis": "SSE_VENDOR_RECEIVE_DATE_PLUS_HHMMSS",
+          "run_id": "66b36c8d15da442894799a5058209f90",
+          "old_offset": 8,
+          "status": "verified",
+          "current_offset": 0,
+          "probe": {
+            "identity": "SSE_VENDOR_RECEIVE_DATE_PLUS_HHMMSS|66b36c8d15da442894799a5058209f90",
+            "offset_hours": 0,
+            "samples": [
+              {
+                "code": "600000",
+                "source_event_time": "2026-10-23 11:05:26.000",
+                "source_time_basis": "SSE_VENDOR_RECEIVE_DATE_PLUS_HHMMSS",
+                "run_id": "66b36c8d15da442894799a5058209f90",
+                "payload_sha256": "cf51d9fbb21f33576e1d9b3c6b6a6d12056534295f8ed0b850df243f124bf7f4",
+                "raw_event_clock": "2026-10-23 11:05:26",
+                "offset_hours": 0
+              },
+              {
+                "code": "600000",
+                "source_event_time": "2026-10-23 11:05:29.000",
+                "source_time_basis": "SSE_VENDOR_RECEIVE_DATE_PLUS_HHMMSS",
+                "run_id": "66b36c8d15da442894799a5058209f90",
+                "payload_sha256": "b3048b7269cb4f893bc0ab06a91bb0faa8bdf4ccc9cf6864e0769f8896b44678",
+                "raw_event_clock": "2026-10-23 11:05:29",
+                "offset_hours": 0
+              },
+              {
+                "code": "600000",
+                "source_event_time": "2026-10-23 11:05:32.000",
+                "source_time_basis": "SSE_VENDOR_RECEIVE_DATE_PLUS_HHMMSS",
+                "run_id": "66b36c8d15da442894799a5058209f90",
+                "payload_sha256": "94c04e0bdad52ffb2971a65fe970bf9799c0d3ac884143fd36dea4e0ac6f13a9",
+                "raw_event_clock": "2026-10-23 11:05:32",
+                "offset_hours": 0
+              },
+              {
+                "code": "600000",
+                "source_event_time": "2026-10-23 11:05:35.000",
+                "source_time_basis": "SSE_VENDOR_RECEIVE_DATE_PLUS_HHMMSS",
+                "run_id": "66b36c8d15da442894799a5058209f90",
+                "payload_sha256": "839f388bb6fadcf41a57ee24c7df854aac4d27803da8018f3b9603cc17fbc7a4",
+                "raw_event_clock": "2026-10-23 11:05:35",
+                "offset_hours": 0
+              },
+              {
+                "code": "600000",
+                "source_event_time": "2026-10-23 11:05:38.000",
+                "source_time_basis": "SSE_VENDOR_RECEIVE_DATE_PLUS_HHMMSS",
+                "run_id": "66b36c8d15da442894799a5058209f90",
+                "payload_sha256": "7e0bda2129a54700f3486ec627e54512c1ba411beed5e1ec77455f44ea949cde",
+                "raw_event_clock": "2026-10-23 11:05:38",
+                "offset_hours": 0
+              }
+            ],
+            "sql_sha256": "8985b57e539f1cf02a96c267c4cd0b80ba1ea8abdd05d4bbf75a745e39473aab",
+            "query_count": 1,
+            "read_rows": 5,
+            "bytes_read": 28435
+          }
+        },
+        {
+          "date": "2026-10-28",
+          "market": "szse",
+          "code": "000001",
+          "source_time_basis": "SZ_VENDOR_EVENT_TIMESTAMP_AND_RECEIVE_TIMESTAMP",
+          "run_id": "ec593bc9bb3d49a3bef078be59f1dca8",
+          "old_offset": 8,
+          "status": "verified",
+          "current_offset": 0,
+          "probe": {
+            "identity": "SZ_VENDOR_EVENT_TIMESTAMP_AND_RECEIVE_TIMESTAMP|ec593bc9bb3d49a3bef078be59f1dca8",
+            "offset_hours": 0,
+            "samples": [
+              {
+                "code": "000001",
+                "source_event_time": "2026-10-28 08:00:39.000",
+                "source_time_basis": "SZ_VENDOR_EVENT_TIMESTAMP_AND_RECEIVE_TIMESTAMP",
+                "run_id": "ec593bc9bb3d49a3bef078be59f1dca8",
+                "payload_sha256": "da20530956f59e6ad61b597374ac066039ed4f59d4cbf77c7c2da8565fc3ea60",
+                "raw_event_clock": "2026-10-28 08:00:39",
+                "offset_hours": 0
+              },
+              {
+                "code": "000001",
+                "source_event_time": "2026-10-28 08:01:39.000",
+                "source_time_basis": "SZ_VENDOR_EVENT_TIMESTAMP_AND_RECEIVE_TIMESTAMP",
+                "run_id": "ec593bc9bb3d49a3bef078be59f1dca8",
+                "payload_sha256": "50ad4658ecde6abb91187e47661798ebdfe23e89d49f6317a29e9fafdada9c2b",
+                "raw_event_clock": "2026-10-28 08:01:39",
+                "offset_hours": 0
+              },
+              {
+                "code": "000001",
+                "source_event_time": "2026-10-28 08:02:39.000",
+                "source_time_basis": "SZ_VENDOR_EVENT_TIMESTAMP_AND_RECEIVE_TIMESTAMP",
+                "run_id": "ec593bc9bb3d49a3bef078be59f1dca8",
+                "payload_sha256": "cc43b2c9fb9f12e6c0ea017e62f9edf20c94aeb27d1c8016e3549374c9a81814",
+                "raw_event_clock": "2026-10-28 08:02:39",
+                "offset_hours": 0
+              },
+              {
+                "code": "000001",
+                "source_event_time": "2026-10-28 08:03:39.000",
+                "source_time_basis": "SZ_VENDOR_EVENT_TIMESTAMP_AND_RECEIVE_TIMESTAMP",
+                "run_id": "ec593bc9bb3d49a3bef078be59f1dca8",
+                "payload_sha256": "7f8824909f852ae56b6b1c9012dd04d28652f9b87fa78ff9eb523aaa7e992032",
+                "raw_event_clock": "2026-10-28 08:03:39",
+                "offset_hours": 0
+              },
+              {
+                "code": "000001",
+                "source_event_time": "2026-10-28 08:04:39.000",
+                "source_time_basis": "SZ_VENDOR_EVENT_TIMESTAMP_AND_RECEIVE_TIMESTAMP",
+                "run_id": "ec593bc9bb3d49a3bef078be59f1dca8",
+                "payload_sha256": "6fa6c958b781fcfda5619cba6bc619dd8a494e5279fe2af3c5c2132a5dcdc384",
+                "raw_event_clock": "2026-10-28 08:04:39",
+                "offset_hours": 0
+              }
+            ],
+            "sql_sha256": "b6ca49717c3446ea55974680666dbf78692389b759669848ac9de59a1744c334",
+            "query_count": 1,
+            "read_rows": 5,
+            "bytes_read": 23771
+          }
+        },
+        {
+          "date": "2026-10-28",
+          "market": "sse",
+          "code": "600000",
+          "source_time_basis": "SSE_VENDOR_RECEIVE_DATE_PLUS_HHMMSS",
+          "run_id": "ec593bc9bb3d49a3bef078be59f1dca8",
+          "old_offset": 8,
+          "status": "verified",
+          "current_offset": 0,
+          "probe": {
+            "identity": "SSE_VENDOR_RECEIVE_DATE_PLUS_HHMMSS|ec593bc9bb3d49a3bef078be59f1dca8",
+            "offset_hours": 0,
+            "samples": [
+              {
+                "code": "600000",
+                "source_event_time": "2026-10-28 08:45:18.000",
+                "source_time_basis": "SSE_VENDOR_RECEIVE_DATE_PLUS_HHMMSS",
+                "run_id": "ec593bc9bb3d49a3bef078be59f1dca8",
+                "payload_sha256": "3352d5fab61ac036fbefaa09c54f1e9b5b0fc8f1fa3a037780c38bd9934c56d7",
+                "raw_event_clock": "2026-10-28 08:45:18",
+                "offset_hours": 0
+              },
+              {
+                "code": "600000",
+                "source_event_time": "2026-10-28 08:45:48.000",
+                "source_time_basis": "SSE_VENDOR_RECEIVE_DATE_PLUS_HHMMSS",
+                "run_id": "ec593bc9bb3d49a3bef078be59f1dca8",
+                "payload_sha256": "7ac3a9e3d58023fef1bfb9f4edded6bc123074a0f1dfe2772449766adfed81d7",
+                "raw_event_clock": "2026-10-28 08:45:48",
+                "offset_hours": 0
+              },
+              {
+                "code": "600000",
+                "source_event_time": "2026-10-28 08:46:18.000",
+                "source_time_basis": "SSE_VENDOR_RECEIVE_DATE_PLUS_HHMMSS",
+                "run_id": "ec593bc9bb3d49a3bef078be59f1dca8",
+                "payload_sha256": "110c546aa2fa86c04c0e3a07cb26c679fda9fac9fa249e8ab5da8e8a6291f5fd",
+                "raw_event_clock": "2026-10-28 08:46:18",
+                "offset_hours": 0
+              },
+              {
+                "code": "600000",
+                "source_event_time": "2026-10-28 08:46:48.000",
+                "source_time_basis": "SSE_VENDOR_RECEIVE_DATE_PLUS_HHMMSS",
+                "run_id": "ec593bc9bb3d49a3bef078be59f1dca8",
+                "payload_sha256": "4c7b59431d1bfb2b3c3fe65c9bfbea5261776cd3ff449760c13bc0fe837bbba7",
+                "raw_event_clock": "2026-10-28 08:46:48",
+                "offset_hours": 0
+              },
+              {
+                "code": "600000",
+                "source_event_time": "2026-10-28 08:47:18.000",
+                "source_time_basis": "SSE_VENDOR_RECEIVE_DATE_PLUS_HHMMSS",
+                "run_id": "ec593bc9bb3d49a3bef078be59f1dca8",
+                "payload_sha256": "2bc1c15f5f816e6f59bcdc5de81c08d97796e62339e711b620b878110fbb2c27",
+                "raw_event_clock": "2026-10-28 08:47:18",
+                "offset_hours": 0
+              }
+            ],
+            "sql_sha256": "0401ddebdee8311903a585c18cde4749f24077d642d66903203dbaddccc6a95d",
+            "query_count": 1,
+            "read_rows": 5,
+            "bytes_read": 25649
+          }
+        },
+        {
+          "date": "2026-10-29",
+          "market": "szse",
+          "code": "000001",
+          "source_time_basis": "SZ_VENDOR_EVENT_TIMESTAMP_AND_RECEIVE_TIMESTAMP",
+          "run_id": "a7053cf22a464fc2913c550e89eef9de",
+          "old_offset": 8,
+          "status": "verified",
+          "current_offset": 0,
+          "probe": {
+            "identity": "SZ_VENDOR_EVENT_TIMESTAMP_AND_RECEIVE_TIMESTAMP|a7053cf22a464fc2913c550e89eef9de",
+            "offset_hours": 0,
+            "samples": [
+              {
+                "code": "000001",
+                "source_event_time": "2026-10-29 08:01:15.000",
+                "source_time_basis": "SZ_VENDOR_EVENT_TIMESTAMP_AND_RECEIVE_TIMESTAMP",
+                "run_id": "a7053cf22a464fc2913c550e89eef9de",
+                "payload_sha256": "16ff6ce5f96aea0f75e727958bb00c1afe334b81ea96c23c6953c314d4bd2aaa",
+                "raw_event_clock": "2026-10-29 08:01:15",
+                "offset_hours": 0
+              },
+              {
+                "code": "000001",
+                "source_event_time": "2026-10-29 08:02:15.000",
+                "source_time_basis": "SZ_VENDOR_EVENT_TIMESTAMP_AND_RECEIVE_TIMESTAMP",
+                "run_id": "a7053cf22a464fc2913c550e89eef9de",
+                "payload_sha256": "ede9254cf29abd347653a33341a7a180f38d1b465ab43f5f9574430c440d86a3",
+                "raw_event_clock": "2026-10-29 08:02:15",
+                "offset_hours": 0
+              },
+              {
+                "code": "000001",
+                "source_event_time": "2026-10-29 08:03:15.000",
+                "source_time_basis": "SZ_VENDOR_EVENT_TIMESTAMP_AND_RECEIVE_TIMESTAMP",
+                "run_id": "a7053cf22a464fc2913c550e89eef9de",
+                "payload_sha256": "01d1f76f4d9302daa77990e228ce06a298e367bd9afbd3e43636c899d0e3bf7b",
+                "raw_event_clock": "2026-10-29 08:03:15",
+                "offset_hours": 0
+              },
+              {
+                "code": "000001",
+                "source_event_time": "2026-10-29 08:04:15.000",
+                "source_time_basis": "SZ_VENDOR_EVENT_TIMESTAMP_AND_RECEIVE_TIMESTAMP",
+                "run_id": "a7053cf22a464fc2913c550e89eef9de",
+                "payload_sha256": "a177a6447f6265612947969bb45316866198647359ac7d8cdbe91756b5d22c05",
+                "raw_event_clock": "2026-10-29 08:04:15",
+                "offset_hours": 0
+              },
+              {
+                "code": "000001",
+                "source_event_time": "2026-10-29 08:05:15.000",
+                "source_time_basis": "SZ_VENDOR_EVENT_TIMESTAMP_AND_RECEIVE_TIMESTAMP",
+                "run_id": "a7053cf22a464fc2913c550e89eef9de",
+                "payload_sha256": "cc6183cef0d4f418d752d7d1ea4aa0d6733bd50e6d050f1e8d671f4e20f03963",
+                "raw_event_clock": "2026-10-29 08:05:15",
+                "offset_hours": 0
+              }
+            ],
+            "sql_sha256": "68b800d848a95017e05dc139c581f4aab043e8177991b1d67f747d71712c37b0",
+            "query_count": 1,
+            "read_rows": 5,
+            "bytes_read": 23771
+          }
+        },
+        {
+          "date": "2026-10-29",
+          "market": "sse",
+          "code": "600000",
+          "source_time_basis": "SSE_VENDOR_RECEIVE_DATE_PLUS_HHMMSS",
+          "run_id": "a7053cf22a464fc2913c550e89eef9de",
+          "old_offset": 8,
+          "status": "verified",
+          "current_offset": 0,
+          "probe": {
+            "identity": "SSE_VENDOR_RECEIVE_DATE_PLUS_HHMMSS|a7053cf22a464fc2913c550e89eef9de",
+            "offset_hours": 0,
+            "samples": [
+              {
+                "code": "600000",
+                "source_event_time": "2026-10-29 14:46:55.000",
+                "source_time_basis": "SSE_VENDOR_RECEIVE_DATE_PLUS_HHMMSS",
+                "run_id": "a7053cf22a464fc2913c550e89eef9de",
+                "payload_sha256": "c88f800fb74a4275f4d28de6e92841504cff4a22a633610466871c4878969a3f",
+                "raw_event_clock": "2026-10-29 14:46:55",
+                "offset_hours": 0
+              },
+              {
+                "code": "600000",
+                "source_event_time": "2026-10-29 14:46:58.000",
+                "source_time_basis": "SSE_VENDOR_RECEIVE_DATE_PLUS_HHMMSS",
+                "run_id": "a7053cf22a464fc2913c550e89eef9de",
+                "payload_sha256": "2dd7d8a116451310e7902b9460dac27fbea531d389930085f4069aaaf7c9cdb9",
+                "raw_event_clock": "2026-10-29 14:46:58",
+                "offset_hours": 0
+              },
+              {
+                "code": "600000",
+                "source_event_time": "2026-10-29 14:47:01.000",
+                "source_time_basis": "SSE_VENDOR_RECEIVE_DATE_PLUS_HHMMSS",
+                "run_id": "a7053cf22a464fc2913c550e89eef9de",
+                "payload_sha256": "80da5090cbba2ff6899925261b3d3639d528ebaa53b0db48855942be1bfe0841",
+                "raw_event_clock": "2026-10-29 14:47:01",
+                "offset_hours": 0
+              },
+              {
+                "code": "600000",
+                "source_event_time": "2026-10-29 14:47:04.000",
+                "source_time_basis": "SSE_VENDOR_RECEIVE_DATE_PLUS_HHMMSS",
+                "run_id": "a7053cf22a464fc2913c550e89eef9de",
+                "payload_sha256": "4a7f9da61239538ea321b0fafca1cf7ad5732d90ce6ce9b7372009fffbfca254",
+                "raw_event_clock": "2026-10-29 14:47:04",
+                "offset_hours": 0
+              },
+              {
+                "code": "600000",
+                "source_event_time": "2026-10-29 14:47:07.000",
+                "source_time_basis": "SSE_VENDOR_RECEIVE_DATE_PLUS_HHMMSS",
+                "run_id": "a7053cf22a464fc2913c550e89eef9de",
+                "payload_sha256": "396e41d38aff6327f8b2a6b65090f13ffdccea588431d67851d34b9f5c435abd",
+                "raw_event_clock": "2026-10-29 14:47:07",
+                "offset_hours": 0
+              }
+            ],
+            "sql_sha256": "64f730df7f8da27ba5377f197b9ff47485e724db62974eaa3b86432ab1158bbf",
+            "query_count": 1,
+            "read_rows": 5,
+            "bytes_read": 28585
+          }
+        },
+        {
+          "date": "2026-10-30",
+          "market": "szse",
+          "code": "000001",
+          "source_time_basis": "SZ_VENDOR_EVENT_TIMESTAMP_AND_RECEIVE_TIMESTAMP",
+          "run_id": "823229fff18d4d588ce7586290bb9556",
+          "old_offset": 8,
+          "status": "verified",
+          "current_offset": 0,
+          "probe": {
+            "identity": "SZ_VENDOR_EVENT_TIMESTAMP_AND_RECEIVE_TIMESTAMP|823229fff18d4d588ce7586290bb9556",
+            "offset_hours": 0,
+            "samples": [
+              {
+                "code": "000001",
+                "source_event_time": "2026-10-30 14:47:33.000",
+                "source_time_basis": "SZ_VENDOR_EVENT_TIMESTAMP_AND_RECEIVE_TIMESTAMP",
+                "run_id": "823229fff18d4d588ce7586290bb9556",
+                "payload_sha256": "6743751707f8d600697ea2d599bf9361c93e0f3083cd319ea2f36827dd6703d4",
+                "raw_event_clock": "2026-10-30 14:47:33",
+                "offset_hours": 0
+              },
+              {
+                "code": "000001",
+                "source_event_time": "2026-10-30 14:47:36.000",
+                "source_time_basis": "SZ_VENDOR_EVENT_TIMESTAMP_AND_RECEIVE_TIMESTAMP",
+                "run_id": "823229fff18d4d588ce7586290bb9556",
+                "payload_sha256": "24d23ac2cdd0dd01bd978681060ee25ddf77febb3b1a2e5787714608f6c1a477",
+                "raw_event_clock": "2026-10-30 14:47:36",
+                "offset_hours": 0
+              },
+              {
+                "code": "000001",
+                "source_event_time": "2026-10-30 14:47:39.000",
+                "source_time_basis": "SZ_VENDOR_EVENT_TIMESTAMP_AND_RECEIVE_TIMESTAMP",
+                "run_id": "823229fff18d4d588ce7586290bb9556",
+                "payload_sha256": "879de717028d077fa6dbf81378b0622dc20bd43c976cc3e3275dd87b2c02a75b",
+                "raw_event_clock": "2026-10-30 14:47:39",
+                "offset_hours": 0
+              },
+              {
+                "code": "000001",
+                "source_event_time": "2026-10-30 14:47:42.000",
+                "source_time_basis": "SZ_VENDOR_EVENT_TIMESTAMP_AND_RECEIVE_TIMESTAMP",
+                "run_id": "823229fff18d4d588ce7586290bb9556",
+                "payload_sha256": "244580f1e96cec76a81624a9a39b51d0b7e667e4685a0b0a18bc270ae21c4c56",
+                "raw_event_clock": "2026-10-30 14:47:42",
+                "offset_hours": 0
+              },
+              {
+                "code": "000001",
+                "source_event_time": "2026-10-30 14:47:45.000",
+                "source_time_basis": "SZ_VENDOR_EVENT_TIMESTAMP_AND_RECEIVE_TIMESTAMP",
+                "run_id": "823229fff18d4d588ce7586290bb9556",
+                "payload_sha256": "bc8086dcc830e85bcec867ddb9b0c6dd20922e4349817ae8f20fc0e3ef9ed0ec",
+                "raw_event_clock": "2026-10-30 14:47:45",
+                "offset_hours": 0
+              }
+            ],
+            "sql_sha256": "f0762607124357a85ae40ab3b2c5ac5b2577fe973092bf12401c31f4236f9a6d",
+            "query_count": 1,
+            "read_rows": 5,
+            "bytes_read": 27509
+          }
+        },
+        {
+          "date": "2026-10-30",
+          "market": "sse",
+          "code": "600000",
+          "source_time_basis": "SSE_VENDOR_RECEIVE_DATE_PLUS_HHMMSS",
+          "run_id": "823229fff18d4d588ce7586290bb9556",
+          "old_offset": 8,
+          "status": "verified",
+          "current_offset": 0,
+          "probe": {
+            "identity": "SSE_VENDOR_RECEIVE_DATE_PLUS_HHMMSS|823229fff18d4d588ce7586290bb9556",
+            "offset_hours": 0,
+            "samples": [
+              {
+                "code": "600000",
+                "source_event_time": "2026-10-30 08:45:11.000",
+                "source_time_basis": "SSE_VENDOR_RECEIVE_DATE_PLUS_HHMMSS",
+                "run_id": "823229fff18d4d588ce7586290bb9556",
+                "payload_sha256": "d61b2bfa9e9464850f81f67a938603ea4573014a241d9832d4c7dc8301c58138",
+                "raw_event_clock": "2026-10-30 08:45:11",
+                "offset_hours": 0
+              },
+              {
+                "code": "600000",
+                "source_event_time": "2026-10-30 08:45:41.000",
+                "source_time_basis": "SSE_VENDOR_RECEIVE_DATE_PLUS_HHMMSS",
+                "run_id": "823229fff18d4d588ce7586290bb9556",
+                "payload_sha256": "31954e6f567647715490529b3614c7e8b5be3870326a5ecd50005387bd8c9112",
+                "raw_event_clock": "2026-10-30 08:45:41",
+                "offset_hours": 0
+              },
+              {
+                "code": "600000",
+                "source_event_time": "2026-10-30 08:46:11.000",
+                "source_time_basis": "SSE_VENDOR_RECEIVE_DATE_PLUS_HHMMSS",
+                "run_id": "823229fff18d4d588ce7586290bb9556",
+                "payload_sha256": "1c1b7e9789399e5b2f6c61dc0e9c26ec0a899e3596f99f9a049dedacc1a71c24",
+                "raw_event_clock": "2026-10-30 08:46:11",
+                "offset_hours": 0
+              },
+              {
+                "code": "600000",
+                "source_event_time": "2026-10-30 08:46:41.000",
+                "source_time_basis": "SSE_VENDOR_RECEIVE_DATE_PLUS_HHMMSS",
+                "run_id": "823229fff18d4d588ce7586290bb9556",
+                "payload_sha256": "baa8ad79e1e2e3fdfa64c972aab0e1244908af7a88ee6cefbbe8b2eece9a0b62",
+                "raw_event_clock": "2026-10-30 08:46:41",
+                "offset_hours": 0
+              },
+              {
+                "code": "600000",
+                "source_event_time": "2026-10-30 08:47:11.000",
+                "source_time_basis": "SSE_VENDOR_RECEIVE_DATE_PLUS_HHMMSS",
+                "run_id": "823229fff18d4d588ce7586290bb9556",
+                "payload_sha256": "4c9a17f1b4e8273e6c502468a469df94ffc52dfe6abb98a682a35efea207f8ce",
+                "raw_event_clock": "2026-10-30 08:47:11",
+                "offset_hours": 0
+              }
+            ],
+            "sql_sha256": "d075d16a621bbebd1486adc3bcb5389f82df476d2eccb577c7a72659713c479a",
+            "query_count": 1,
+            "read_rows": 5,
+            "bytes_read": 25655
+          }
+        }
+      ],
+      "query_count": 10,
+      "bytes_read": 258054,
+      "old_clock_unchanged": true,
+      "empty_window_policy": "known identity + nonempty date/market pool + empty complete window: force one date/market refresh; unchanged and still empty stops that date/market",
+      "raw_payloads_persisted": false
+    },
+    "receipt": {
+      "name": "d-clock-r01.json",
+      "source": "/home/wangly/hdd-store/outputs/sirui/factor-candidates/batch3a/fc-batch3a-20261105-r01/clock-map-r15.json",
+      "bytes": 39056,
+      "sha256": "38de3ac2d808c9f6dd09c57cef91168545f99a4fb1a006758203719aa1bddae5"
+    },
+    "guard": {
+      "argv": [
+        "timeout",
+        "--signal=TERM",
+        "--kill-after=30s",
+        "5916",
+        "python",
+        "scripts/check_factor_candidates_round14.py",
+        "refresh",
+        "--root",
+        "/home/wangly/hdd-store/outputs/sirui/factor-candidates/batch3a/fc-batch3a-20261105-r01",
+        "--hot",
+        "/tmp/wangly-fc-round15-a-hot-01a1a775",
+        "--revision",
+        "ebc3162abf0ec3306e5557aa251939660894046e",
+        "--attempt",
+        "clock-r15-r01",
+        "--clock-name",
+        "clock-map-r15.json"
+      ],
+      "business_command_timing": {
+        "active_wall_seconds": 11.711968975141644,
+        "boundary": "before child process creation through command exit; active clock excludes confirmed trading freezes",
+        "command": [
+          "timeout",
+          "--signal=TERM",
+          "--kill-after=30s",
+          "5916",
+          "python",
+          "scripts/check_factor_candidates_round14.py",
+          "refresh",
+          "--root",
+          "/home/wangly/hdd-store/outputs/sirui/factor-candidates/batch3a/fc-batch3a-20261105-r01",
+          "--hot",
+          "/tmp/wangly-fc-round15-a-hot-01a1a775",
+          "--revision",
+          "ebc3162abf0ec3306e5557aa251939660894046e",
+          "--attempt",
+          "clock-r15-r01",
+          "--clock-name",
+          "clock-map-r15.json"
+        ],
+        "end_epoch": 1793833716.3260608,
+        "exit_code": 0,
+        "raw_wall_seconds": 11.711848264560103,
+        "schema_version": "guard-business-command-timing-v1",
+        "start_epoch": 1793833704.6142108
+      },
+      "cleanup_elapsed_seconds": 0.0,
+      "cpu_quota": "100%",
+      "end_ts": "2026-11-04T23:08:37.463116Z",
+      "exit_code": 0,
+      "git_revision": "ebc3162abf0ec3306e5557aa251939660894046e",
+      "guard_error": null,
+      "hostname": "dataserver-2",
+      "killed_by_guard": false,
+      "lock_name": "heavy_task",
+      "memory_high": null,
+      "memory_max": "2G",
+      "memory_swap_max": "0",
+      "mode": "systemd",
+      "name": "fc-clock-r15-r01",
+      "parent_slice": {
+        "events_delta": {
+          "high": 0,
+          "low": 0,
+          "max": 0,
+          "oom": 0,
+          "oom_group_kill": 0,
+          "oom_kill": 0,
+          "sock_throttled": 0
+        },
+        "events_end": {
+          "high": 0,
+          "low": 0,
+          "max": 0,
+          "oom": 0,
+          "oom_group_kill": 0,
+          "oom_kill": 0,
+          "sock_throttled": 0
+        },
+        "events_source": "memory.events.local",
+        "events_start": {
+          "high": 0,
+          "low": 0,
+          "max": 0,
+          "oom": 0,
+          "oom_group_kill": 0,
+          "oom_kill": 0,
+          "sock_throttled": 0
+        },
+        "high": 128849018880,
+        "max": 137438953472,
+        "path": "/sys/fs/cgroup/user.slice/user-1007.slice",
+        "peak_bytes": 14556381184
+      },
+      "peak_source": "memory.peak",
+      "psi_memory": {
+        "end": "some avg10=0.00 avg60=0.02 avg300=0.07 total=56719862196\nfull avg10=0.00 avg60=0.02 avg300=0.07 total=56368342252",
+        "start": "some avg10=0.00 avg60=0.02 avg300=0.08 total=56719862194\nfull avg10=0.00 avg60=0.02 avg300=0.08 total=56368342250"
+      },
+      "resource_evidence": {
+        "average_effective_cores": {
+          "source": "cgroup_v2",
+          "status": "observed"
+        },
+        "cpu_system_seconds": {
+          "source": "cgroup_v2",
+          "status": "observed"
+        },
+        "cpu_throttled_seconds": {
+          "source": "cgroup_v2",
+          "status": "observed"
+        },
+        "cpu_usage_seconds": {
+          "source": "cgroup_v2",
+          "status": "observed"
+        },
+        "cpu_user_seconds": {
+          "source": "cgroup_v2",
+          "status": "observed"
+        },
+        "io_read_bytes": {
+          "source": "procfs_cgroup_processes",
+          "status": "observed"
+        },
+        "io_read_operations": {
+          "source": "procfs_cgroup_processes",
+          "status": "observed"
+        },
+        "io_write_bytes": {
+          "source": "procfs_cgroup_processes",
+          "status": "observed"
+        },
+        "io_write_operations": {
+          "source": "procfs_cgroup_processes",
+          "status": "observed"
+        },
+        "memory_current_end_bytes": {
+          "source": "cgroup_v2",
+          "status": "observed"
+        },
+        "memory_peak_bytes": {
+          "source": "cgroup_v2",
+          "status": "observed"
+        },
+        "swap_peak_bytes": {
+          "source": "cgroup_v2",
+          "status": "observed"
+        },
+        "wall_seconds": {
+          "source": "guard_monotonic_clock",
+          "status": "observed"
+        }
+      },
+      "resource_usage": {
+        "average_effective_cores": 0.10384540385553388,
+        "cpu_system_seconds": 0.171856,
+        "cpu_throttled_seconds": 0.0,
+        "cpu_usage_seconds": 1.340752,
+        "cpu_user_seconds": 1.168897,
+        "io_read_bytes": 7917568,
+        "io_read_operations": 8994,
+        "io_write_bytes": 142991,
+        "io_write_operations": 413,
+        "memory_current_end_bytes": 21032960,
+        "memory_peak_bytes": 199110656,
+        "swap_peak_bytes": 0,
+        "wall_seconds": 12.911038430407643
+      },
+      "scope": {
+        "events_delta": {
+          "high": 0,
+          "low": 0,
+          "max": 0,
+          "oom": 0,
+          "oom_group_kill": 0,
+          "oom_kill": 0,
+          "sock_throttled": 0
+        },
+        "events_end": {
+          "high": 0,
+          "low": 0,
+          "max": 0,
+          "oom": 0,
+          "oom_group_kill": 0,
+          "oom_kill": 0,
+          "sock_throttled": 0
+        },
+        "events_source": "memory.events",
+        "events_start": {
+          "high": 0,
+          "low": 0,
+          "max": 0,
+          "oom": 0,
+          "oom_group_kill": 0,
+          "oom_kill": 0,
+          "sock_throttled": 0
+        }
+      },
+      "scope_cleanup_by_guard": false,
+      "scope_empty_after_cleanup": null,
+      "scope_kill_escalated": false,
+      "scope_memory_peak_bytes": 199110656,
+      "scope_unit": "guard-fc-clock-r15-r01-bd6b0e47.scope",
+      "sentinel_exit_code": 0,
+      "start_ts": "2026-11-04T23:08:23.250446Z",
+      "termination_reason": null,
+      "trading_window": {
+        "active_wall_seconds": 12.911038430407643,
+        "backup": {
+          "attempts": [],
+          "check_failures": 0,
+          "checkpoints": {
+            "missing_requested": "2026-11-05T08:57:00+08:00",
+            "missing_started": "2026-11-05T08:52:00+08:00",
+            "thaw": "2026-11-05T09:36:00+08:00"
+          },
+          "errors": [],
+          "last_check_error": null,
+          "retry_seconds": 30
+        },
+        "freeze_intervals": [],
+        "frozen_seconds": 0,
+        "helper_event_log": "/run/user/1007/sirui-trading-events/guard-fc-clock-r15-r01-bd6b0e47.scope.jsonl",
+        "helper_events": [],
+        "helper_python": "/usr/bin/python3.14",
+        "policy": "freeze",
+        "start_wait_seconds": 0.00010999999999999999,
+        "test_override": null,
+        "test_pause_grace_seconds": null,
+        "test_skipped_timers": []
+      },
+      "watchdog": {
+        "check_interval_seconds": 60.0,
+        "cpu_progress": {
+          "enabled": false,
+          "last_observed_delta_usec": null,
+          "marks": 0,
+          "min_delta_usec": null,
+          "usage_baseline_usec": null
+        },
+        "enabled": true,
+        "idle_seconds": 1.4864583760499954,
+        "last_progress_source": "guard_log",
+        "last_progress_ts": "2026-11-04T23:08:35.946872Z",
+        "paths": [
+          "/home/wangly/hdd-store/outputs/sirui/factor-candidates/batch3a/fc-batch3a-20261105-r01/clock-control"
+        ],
+        "termination_reason": null,
+        "timeout_seconds": 900.0,
+        "trigger_ts": null,
+        "triggered": false
+      }
+    },
+    "guard_original": {
+      "name": "d-guard-r01.json",
+      "source": "/home/wangly/.local/state/sirui/fc-round15-a-01a1a775/guard-output/algobench/reports/guard/fc-clock-r15-r01_20261104T230823Z_c10802bd1ca2402a80d42926688f6a2f.json",
+      "bytes": 6904,
+      "sha256": "7ee9b1522ce6a32e25f442bdc6455cfd9db9b2fe70420188ff44d016d922fbdc"
+    },
+    "preflight": {
+      "status": "passed",
+      "at": "2026-11-05T07:07:11.479088+08:00",
+      "revision": "ebc3162abf0ec3306e5557aa251939660894046e",
+      "cpu": 1,
+      "purpose": "round14-clock-refresh",
+      "scientific_evidence": null,
+      "peers": [],
+      "metadata": [
+        {
+          "name": "minutes",
+          "status": "signed_metadata_verified",
+          "root": "/home/wangly/hdd-store/outputs/sirui/imported/wenjie/rqdata-1m/rq1m-full-20261031-r01",
+          "manifest_sha256": "213a273157b8a35dbc218afc474958fb69e532d6d80a2c1536a8faf8509902ed",
+          "transfer_sha256": "1fdbbf7df987e24e99b07b9eafec37125f2d88bdb9a4aa518232fe56ccc8bc4f",
+          "import_marker": {
+            "git_revision": "32913a3c8cc27ce0909804b61769880986f14d64",
+            "manifest_sha256": "1fdbbf7df987e24e99b07b9eafec37125f2d88bdb9a4aa518232fe56ccc8bc4f",
+            "producer": "wenjie",
+            "producer_host": "dataserver-1",
+            "run_id": "rq1m-full-20261031-r01",
+            "schema_version": 1,
+            "verified_at_utc": "2026-11-02T12:33:05.620835Z"
+          },
+          "fields": [
+            "schema",
+            "codes_sha256",
+            "dates_sha256",
+            "daily_universes_sha256",
+            "prior_coverage_sha256",
+            "prior_identity",
+            "cutoff_date",
+            "rqdatac_version",
+            "adjust_type",
+            "index_codes",
+            "future_symbols",
+            "run_id",
+            "revision",
+            "complete",
+            "files",
+            "generated_at",
+            "timestamp_note",
+            "retention_review"
+          ],
+          "scalar": {
+            "schema": "rqdata-minute-daily-universe-v1",
+            "codes_sha256": "230ea297361ce1caffce02792b76bf3831288606f577375386099b00e0db47ec",
+            "dates_sha256": "4725e2aa3dd61177b552f33cc026c6d036be71957535344bf941fa1e61854877",
+            "daily_universes_sha256": "655c75c51c2584d12e5f68346832bca1cad68f3151ca5f548bcbe4c243a25800",
+            "prior_coverage_sha256": "3a2efa487c6eb0848ad2acdb68be1e5d84bee6d54db7fb5c26eb94a6ab49d714",
+            "cutoff_date": "2026-10-30",
+            "rqdatac_version": "3.5.3.1",
+            "adjust_type": "none",
+            "run_id": "rq1m-full-20261031-r01",
+            "revision": "32913a3c8cc27ce0909804b61769880986f14d64",
+            "complete": true,
+            "generated_at": "2026-11-02T16:33:09.995902+08:00",
+            "timestamp_note": "供应商原始时间戳；使用方式由 K2 对照与首日证据确定",
+            "retention_review": "2026-12-31"
+          },
+          "calendar_summary": {
+            "count": 0,
+            "first": null,
+            "last": null
+          }
+        },
+        {
+          "name": "components",
+          "status": "signed_metadata_verified",
+          "root": "/home/wangly/hdd-store/outputs/sirui/imported/wenjie/rqdata-index-components/rq-components-202312-202610-r01",
+          "manifest_sha256": "a1d39b5c89a7bb7194767f7aa3926e8dec2c349777b30fcafe66a532c228e41d",
+          "transfer_sha256": "c939bf4d07b17cdb3b996dc4ef7f2ca521a7bc612a205cfae7b1b954be3f13a2",
+          "import_marker": {
+            "git_revision": "32913a3c8cc27ce0909804b61769880986f14d64",
+            "manifest_sha256": "c939bf4d07b17cdb3b996dc4ef7f2ca521a7bc612a205cfae7b1b954be3f13a2",
+            "producer": "wenjie",
+            "producer_host": "dataserver-1",
+            "run_id": "rq-components-202312-202610-r01",
+            "schema_version": 1,
+            "verified_at_utc": "2026-11-02T08:59:14.631973Z"
+          },
+          "fields": [
+            "schema",
+            "dates",
+            "indexes",
+            "markets",
+            "minute_run_id",
+            "minute_transfer_manifest_sha256",
+            "revision",
+            "complete",
+            "files",
+            "retention_review"
+          ],
+          "scalar": {
+            "schema": "rqdata-month-end-index-components-v1",
+            "minute_run_id": "rq1m-full-20261031-r01",
+            "minute_transfer_manifest_sha256": "1fdbbf7df987e24e99b07b9eafec37125f2d88bdb9a4aa518232fe56ccc8bc4f",
+            "revision": "32913a3c8cc27ce0909804b61769880986f14d64",
+            "complete": true,
+            "retention_review": "2026-12-31"
+          },
+          "calendar_summary": {
+            "count": 35,
+            "first": "2023-12-29",
+            "last": "2026-10-30"
+          }
+        },
+        {
+          "name": "contracts",
+          "status": "signed_metadata_verified",
+          "root": "/home/wangly/hdd-store/outputs/sirui/imported/wenjie/rqdata-futures-contracts/rq-futures-contracts-20261102-r01",
+          "manifest_sha256": "8b23e7892546ad62f3165021b028853dbb578188cfd461598abed91406a3ac7d",
+          "transfer_sha256": "121199cdfd45bd31205e811183f4e9cd1a9330bea169f39c53f81e42594933ee",
+          "import_marker": {
+            "git_revision": "0a55f665e40471d9f65cbe22dccf349ebd5dcd28",
+            "manifest_sha256": "121199cdfd45bd31205e811183f4e9cd1a9330bea169f39c53f81e42594933ee",
+            "producer": "wenjie",
+            "producer_host": "dataserver-1",
+            "run_id": "rq-futures-contracts-20261102-r01",
+            "schema_version": 1,
+            "verified_at_utc": "2026-11-02T12:39:12.294189Z"
+          },
+          "fields": [
+            "schema",
+            "run_id",
+            "start",
+            "end",
+            "dates",
+            "symbols",
+            "information_sha256",
+            "source",
+            "daily_fields",
+            "minute_fields",
+            "selection",
+            "units",
+            "revision",
+            "complete",
+            "checks",
+            "files",
+            "retention_review",
+            "field_coverage"
+          ],
+          "scalar": {
+            "schema": "rqdata-futures-contracts-v1",
+            "run_id": "rq-futures-contracts-20261102-r01",
+            "start": "2023-12-01",
+            "end": "2026-10-30",
+            "information_sha256": "844ea9fdc249e152121ebe7fa9ff5c859f235c87b31bdfb3d23b11cd0250c46e",
+            "selection": "nearest two inclusive live expiries before open",
+            "revision": "0a55f665e40471d9f65cbe22dccf349ebd5dcd28",
+            "complete": true,
+            "retention_review": "2026-12-31",
+            "field_coverage": "coverage.parquet"
+          },
+          "calendar_summary": {
+            "count": 704,
+            "first": "2023-12-01",
+            "last": "2026-10-30"
+          }
+        },
+        {
+          "name": "industry_reference",
+          "status": "signed_metadata_verified",
+          "root": "/home/wangly/hdd-store/outputs/sirui/imported/wenjie/factor-candidates-reference/fc-batch1a-rq-20261102-r01",
+          "manifest_sha256": "1abaae96ad2a2d604b84801a0468b77ceade80d0e4df2ce559534137ebdcc0db",
+          "transfer_sha256": "eb361c5b593d7d32b6855c194a6e83222098d5244edc12b436d06b4443cf58cb",
+          "import_marker": {
+            "git_revision": "16f743a473ceb27f6ed114e6d5185de4e99520ff",
+            "manifest_sha256": "eb361c5b593d7d32b6855c194a6e83222098d5244edc12b436d06b4443cf58cb",
+            "producer": "wenjie",
+            "producer_host": "dataserver-1",
+            "run_id": "fc-batch1a-rq-20261102-r01",
+            "schema_version": 1,
+            "verified_at_utc": "2026-11-02T02:08:17.393663Z"
+          },
+          "fields": [
+            "schema",
+            "complete",
+            "account",
+            "revision",
+            "rqdatac_version",
+            "started_at",
+            "warmup_start",
+            "cutoff",
+            "cutoff_scope",
+            "cutoff_source",
+            "industry_rule",
+            "old_industry_source",
+            "files",
+            "storage",
+            "quota_before",
+            "execution_revisions",
+            "completed_at",
+            "quota_after",
+            "network",
+            "total_value_bytes",
+            "calendar_sha256",
+            "request_log_sha256"
+          ],
+          "scalar": {
+            "schema": "factor-candidates-rq-reference-v1",
+            "complete": true,
+            "account": "wenjie",
+            "revision": "7d2baa0dd9a200c36cd274898a72f9a6d8dd33eb",
+            "rqdatac_version": "3.5.3.1",
+            "started_at": "2026-11-02T09:53:12.467639+08:00",
+            "warmup_start": "2023-08-31",
+            "cutoff": "2026-10-30",
+            "cutoff_scope": "RQData reference coverage only; Doris not queried",
+            "industry_rule": "D日使用D-1之前最近一个历史月末快照；无latest回填",
+            "completed_at": "2026-11-02T10:06:13.243915+08:00",
+            "total_value_bytes": 1298478,
+            "calendar_sha256": "c95fb30b60fe739547bad8f2c763100ddb67d834b5dc30b36a136655502f6627",
+            "request_log_sha256": "84c4da2f2253d4cb86dc825a71b4d7f2f5cdffe04e58493b4cb1d8607d9687e9"
+          },
+          "calendar_summary": {
+            "count": 0,
+            "first": null,
+            "last": null
+          }
+        }
+      ],
+      "capacity": {
+        "account": {
+          "name": "wangly",
+          "size": 298667504638,
+          "objects": 402528,
+          "objectHistogram": {
+            "BETWEEN_1024B_AND_1_MB": 188495,
+            "BETWEEN_1024_B_AND_64_KB": 117024,
+            "BETWEEN_10_MB_AND_64_MB": 4729,
+            "BETWEEN_128_MB_AND_512_MB": 109,
+            "BETWEEN_1_MB_AND_10_MB": 34663,
+            "BETWEEN_256_KB_AND_512_KB": 6422,
+            "BETWEEN_512_KB_AND_1_MB": 34122,
+            "BETWEEN_64_KB_AND_256_KB": 30927,
+            "BETWEEN_64_MB_AND_128_MB": 141,
+            "GREATER_THAN_512_MB": 4,
+            "LESS_THAN_1024_B": 174387
+          },
+          "objectsVersionsHistogram": {
+            "BETWEEN_1000_AND_10000": 0,
+            "BETWEEN_100_AND_1000": 0,
+            "BETWEEN_10_AND_100": 0,
+            "BETWEEN_2_AND_10": 0,
+            "GREATER_THAN_10000": 0,
+            "SINGLE_VERSION": 0,
+            "UNVERSIONED": 402528
+          },
+          "details": {
+            "versioning": false,
+            "versioningSuspended": false,
+            "locking": false,
+            "replication": false,
+            "tags": null,
+            "quota": {
+              "quota": 500000000000,
+              "size": 0,
+              "rate": 0,
+              "requests": 0,
+              "quotatype": "hard"
+            }
+          },
+          "prefixUsage": {
+            ".venvs": 5701454722,
+            ".venvs/": 0,
+            "_write_test": 0,
+            "build_snapshot_100ms.py": 16623,
+            "home": 0,
+            "home/": 0,
+            "outputs": 292738346698,
+            "outputs/": 0,
+            "read_day_parquet.py": 5896,
+            "scratch": 227680699,
+            "scratch/": 0
+          },
+          "created": "2026-07-13T10:39:32.326832512Z",
+          "access": {
+            "read": true,
+            "write": true
+          }
+        },
+        "quota": "Disk quotas for user wangly (uid 1007): \n     Filesystem  blocks   quota   limit   grace   files   quota   limit   grace\n      /dev/sdi2 7488724  10000000 10000000           97843       0       0        \n",
+        "fixed_production_baseline": 410773425621,
+        "release_credit": 22340040720,
+        "receiving_existing_floor": 433484498760,
+        "own_kept_bytes": 6877965253,
+        "imported_bytes": 10465645066,
+        "projected_bytes": 489081720087,
+        "own_envelope_bytes": 10737418240,
+        "covered_credit": 0,
+        "other_pending_bytes": 7516192768,
+        "failure_reserve_bytes": 20000000000,
+        "own_inventory_receipt": {
+          "path": "/tmp/wangly-fc-round15-a-hot-01a1a775/capacity/capacity-20261103T000527491019.json",
+          "sha256": "8d2f9d7c2f1ee1a1d36ddaf376d405b4e8c2e59211dbac5c2be4c1818d8ec409",
+          "basis": "complete_b4_inventory_no_parent_s3_writes_during_cost_trials"
+        },
+        "source_snapshot": {
+          "path": "/home/wangly/.local/state/sirui/szse344-b45-20261103-01a1901d/capacity-20261103T000527491019.json",
+          "sha256": "8d2f9d7c2f1ee1a1d36ddaf376d405b4e8c2e59211dbac5c2be4c1818d8ec409",
+          "basis": "published model capacity inventory; original 10 GiB model envelope retained in full"
+        }
+      },
+      "projected_peak_bytes": 496262368535,
+      "own_additional_peak_bytes": 3959422976,
+      "peer_f_growth_bytes": 3221225472,
+      "quota_bytes": 500000000000,
+      "system_remaining_bytes": 2571546624,
+      "system_reserve_bytes": 1073741824,
+      "environment_receipt": "/tmp/wangly-sirui-server-environment/ca84a8498b019bf0/COMPLETE.json",
+      "environment_lock_sha256": "ca84a8498b019bf0d0553f536c9e98cd8f40ad626b9f48f7d52014e5bc3c1a44",
+      "python": "/tmp/wangly-sirui-server-environment/ca84a8498b019bf0/venv/bin/python",
+      "scale": {
+        "formal_days": 683,
+        "formal_rows": 3517578,
+        "input_days": 764,
+        "warmup_days": 81
+      },
+      "scientific": "approved round13 review and frozen contracts; purpose-specific focused tests; source/price validation remains a bounded gate",
+      "stability": "bounded signed IO reused; full-period and optimized pipeline stability not yet verified",
+      "recovery": "new attempt receipts; signed payload SHA checked before reuse; immutable accepted objects",
+      "duration": "audit and clock census are bounded stages; no full batch3a admission before complete five-day gate",
+      "memory": {
+        "account": 137438953472,
+        "guard": 107374182400,
+        "swap": 0,
+        "checkout": 1073741824,
+        "hot": 2147483648
+      }
+    }
+  },
+  "E": {
+    "status": "not_started",
+    "full_period_started": false,
+    "accepted": []
+  },
+  "server_root": "/home/wangly/hdd-store/outputs/sirui/factor-candidates/batch3a/fc-batch3a-20261105-r01",
+  "model_stage_started": false
+}
