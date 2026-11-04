@@ -10,6 +10,7 @@ from unittest.mock import patch
 
 sys.path.insert(0, str(Path.cwd() / 'scripts'))
 import _bootstrap
+sys.path.insert(0, str(Path(__file__).resolve().parent))
 import numpy as np
 import pandas as pd
 import recover_sse_bbo_exclusive as exclusive
