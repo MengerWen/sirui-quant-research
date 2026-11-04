@@ -60,7 +60,8 @@ def test_complete_pilot_wires_nine_prefixes_future_checks_and_publication(tmp_pa
     formal=pool.loc[pool.date.ge('2024-01-02')].copy()
     monkeypatch.setattr(compute,'admission',lambda args:dict(model_released_at='synthetic'))
     monkeypatch.setattr(compute,'feature_inputs',lambda:(raw,days,pool,formal,{}))
-    monkeypatch.setattr(compute,'source_inputs',lambda args:(weights,minutes,events,metadata,dict(manifest_sha256='synthetic'),{}))
+    monkeypatch.setattr(compute,'source_inputs',lambda args:(weights,minutes,events,metadata,
+        dict(manifest_sha256='synthetic',publication_wall_seconds=12.5),{}))
     def primitive(args,selected,kind):
         frame=flow if kind=='etf' else endpoints
         return frame.loc[frame.date.isin(selected)].copy(),[]
@@ -85,4 +86,5 @@ def test_complete_pilot_wires_nine_prefixes_future_checks_and_publication(tmp_pa
     assert sum(r.get('kind')=='missing_basket_coverage' for r in result['prefixes']['checks'])==3
     assert all(r['passed'] for r in result['future']['checks'])
     assert set(result['duration']['worker_trials'])=={'4','8','16'}
+    assert result['duration']['components']['input_publication']==12.5
     assert not (tmp_path/'COMPLETE.json').exists()

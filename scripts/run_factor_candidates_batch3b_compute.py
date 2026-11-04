@@ -116,6 +116,7 @@ def source_inputs(args):
 
 
 def seal(args):
+    started=time.perf_counter()
     source.identity(args.revision)
     ledger = read_json(args.input_root/'downloads.json')
     needed=({'weights'} if set(args.families)&{'pressure','lead'} else set())
@@ -128,7 +129,8 @@ def seal(args):
     checked = verify(args.input_root, expected_producer='wangly', expected_host='dataserver-2',
                      expected_revision=args.revision, write_marker=True)
     result.update(readback=checked, download_revision=ledger['parts'][-1]['revision'],
-                  transport='produced and accepted on wangly; no cross-account transfer')
+                  transport='produced and accepted on wangly; no cross-account transfer',
+                  publication_wall_seconds=time.perf_counter()-started)
     durable_json(args.root/'input-publication.json', result)
     source.batch2.native_readback(args.root, [dict(path=str(args.root/'input-publication.json'),
         sha256=sha256_file(args.root/'input-publication.json'))])
@@ -293,7 +295,7 @@ def release_notice(value,now=None):
     notice=datetime.fromisoformat(value)
     now=source.common.moment() if now is None else now
     if notice.tzinfo is None or notice<=held or notice>now:
-        raise ValueError('a user-transmitted model release notice after the resource hold is required')
+        raise ValueError('an explicit model release notice after the resource hold is required')
     return notice
 
 
@@ -384,7 +386,8 @@ def execute(args):
         ratio=764/len(chosen);formal_ratio=3517578/len(stock)
         etf_floor=read_json(args.root/'runs/etf-source-r01/source-gate.json')['acquisition_estimates']['longest_day_seconds'] if 'pressure' in args.families else 0.
         lead_floor=read_json(args.root/'runs/lead-source-r01/lead-source-gate.json')['full_stock_minute_acquisition_seconds'] if 'lead' in args.families else 0.
-        components=dict(input_read=times['input_read']['wall_seconds'],
+        components=dict(input_publication=publication['publication_wall_seconds'],
+            input_read=times['input_read']['wall_seconds'],
             ETF_acquisition=max(etf_floor,times['ETF_acquisition']['wall_seconds']*ratio),
             stock_minute_acquisition=max(lead_floor,times['stock_minute_acquisition']['wall_seconds']*formal_ratio),
             column_computation=times['column_computation']['wall_seconds']*ratio,
