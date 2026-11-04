@@ -1,0 +1,28 @@
+{
+  "command": [
+    "/tmp/wenjie-sirui-server-environment/ca84a8498b019bf0/venv/bin/python",
+    "scripts/run_guarded.py",
+    "--name",
+    "sse683-continuation-receipts-linux-01a1a606",
+    "--memory-max",
+    "4G",
+    "--memory-swap-max",
+    "0",
+    "--cpu-quota",
+    "1600%",
+    "--trading-window",
+    "freeze",
+    "--lock-name",
+    "sse683-continuation-tests",
+    "--manifest-out",
+    "/home/wenjie/.local/state/sirui/sse-latest-20261103-01a19eb6/optimization-01a1a606/continuation-receipts-linux-r01.guard",
+    "--log",
+    "/home/wenjie/.local/state/sirui/sse-latest-20261103-01a19eb6/optimization-01a1a606/continuation-receipts-linux-r01.log",
+    "--",
+    "/tmp/wenjie-sirui-server-environment/ca84a8498b019bf0/venv/bin/python",
+    "-c",
+    "import sys,pathlib;h=pathlib.Path('/home/wenjie/.local/state/sirui/sse-latest-20261103-01a19eb6/published-helpers/1c909fdbfad493fb683e1435a3c473c5b93765fe');sys.path.insert(0,str(h));import continue_sse_factor_task as t;sys.path.insert(0,str(h));import continue_sse_factor_after_bbo as b;assert pathlib.Path(t.__file__).parent==h and pathlib.Path(b.__file__).parent==h;import pytest;raise SystemExit(pytest.main(['/home/wenjie/.local/state/sirui/sse-latest-20261103-01a19eb6/published-helpers/1c909fdbfad493fb683e1435a3c473c5b93765fe/test_continue_sse_factor_task.py', '/home/wenjie/.local/state/sirui/sse-latest-20261103-01a19eb6/published-helpers/1c909fdbfad493fb683e1435a3c473c5b93765fe/test_continue_sse_factor_after_bbo.py', '-q', '--basetemp', '/tmp/wenjie-sse-extreme-01a1a606/pytest-continuation-receipts-linux', '-o', 'cache_dir=/tmp/wenjie-sse-extreme-01a1a606/pytest-cache-continuation-receipts-linux']))"
+  ],
+  "exit_code": 0,
+  "revision": "1c909fdbfad493fb683e1435a3c473c5b93765fe"
+}

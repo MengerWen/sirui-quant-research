@@ -1,0 +1,297 @@
+{
+  "schema_version": "sse-bbo-grid-process-handoff-v1",
+  "pid": 2794161,
+  "start_ticks": "961528716",
+  "helper_revision": "00680a3d11948afb5b04dac0c3be762eb6394cb0",
+  "metadata": {
+    "specification": 1,
+    "side": "S",
+    "stats": {
+      "order_count": 1528388,
+      "valid_cancel_count": 455860,
+      "raw_pair_count": 14281714952,
+      "basic_rejected_count": 1585459023,
+      "overlap_checked_count": 3320725938,
+      "accepted_pair_count": 3275414803,
+      "candidate_row_count": 3275414803,
+      "batch_count": 3432,
+      "max_raw_pair_count": 1000000,
+      "max_output_batch_rows": 996716,
+      "arrow_bytes": 3652087505345,
+      "build_seconds": 6748.015951612964,
+      "prepare_seconds": 0.9715945031493902,
+      "window_enumeration_seconds": 134.655040435493,
+      "overlap_lookup_seconds": 113.24847855605185,
+      "arrow_encode_seconds": 144.87768024392426,
+      "parquet_write_seconds": 0.0,
+      "writer_open_seconds": 0.0,
+      "writer_close_seconds": 0.0,
+      "internal_finalize_seconds": 0.0,
+      "pair_gate_seconds": 253.87332438491285,
+      "replace_first_live_count": 1146349195,
+      "replace_first_traded_count": 406973218,
+      "segment_rejected_count": 0,
+      "missing_segment_rejected_count": 0,
+      "pair_qty_gate_rejected_count": 9375529991,
+      "pair_limit_price_gate_rejected_count": 0,
+      "pair_special_price_unobservable_rejected_count": 0,
+      "pair_gate_accepted_count": 3320725938,
+      "pair_quantity_unobservable_rejected_count": 0,
+      "pair_quantity_distance_rejected_count": 9375529991,
+      "pair_ordinary_price_unobservable_rejected_count": 0,
+      "pair_ordinary_price_distance_rejected_count": 0,
+      "dispatch_seconds": 6021.110300265253,
+      "sink_finish_seconds": 0.0,
+      "fingerprint_seconds": 0.0
+    },
+    "started_monotonic": 9615584.648438964,
+    "started_cpu": 296.462413988,
+    "matching_started_monotonic": 9622355.27864392,
+    "production_revision": "154e2b8fa949deb7b25ce78373b2e8dfc1c05ce6",
+    "output": "/home/wenjie/hdd-store/outputs/sirui/sse-latest-20261103-01a19eb6/generation2/bbo-grid-last-side-r27",
+    "control": "/home/wenjie/.local/state/sirui/sse-latest-20261103-01a19eb6/takeover-01a19ff8/r27/last-side",
+    "checkpoint": {
+      "bbo_checkpoint_identity": "52232f4b982a06d570ee479c7799e58b25761c13fe5dfaf4ef42afc78e8bab80",
+      "bbo_checkpoint_root": "/home/wenjie/hdd-store/outputs/sirui/sse-latest-20261103-01a19eb6/generation2/bbo-side-checkpoints",
+      "bbo_checkpoint_scratch": "/tmp/wenjie-sse-latest-20261103-01a19eb6/campaign4/stock-20260727-688825-exact-r13/bbo-side-checkpoints"
+    },
+    "native_graph_identity": {
+      "schema_version": "formal-pair-native-build-v1",
+      "abi": 1,
+      "source_sha256": "1abf66b089af4fd74942e88f5ec5f56126b52f177abadfbe506b3f38e8c92234",
+      "library_sha256": "7e61eb33f67aed28fd3fb9e2de8b1ee5a0217fb471de8c7eeaffeb0f0915dd53",
+      "build_manifest_sha256": "50f5c4f6e422e297ad56107a5340b0e1568f620386a9c5daa82005769831bfb6",
+      "compiler_version": "g++ (Ubuntu 15.2.0-16ubuntu1) 15.2.0\nCopyright (C) 2025 Free Software Foundation, Inc.\nThis is free software; see the source for copying conditions.  There is NO\nwarranty; not even for MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.",
+      "flags": [
+        "-O3",
+        "-std=c++20",
+        "-fPIC",
+        "-shared",
+        "-Wall",
+        "-Wextra",
+        "-Werror",
+        "-fno-fast-math",
+        "-ffp-contract=off",
+        "-march=x86-64",
+        "-mtune=generic",
+        "-pthread"
+      ],
+      "third_party_notices": {
+        "THIRD_PARTY_NOTICE.txt": "a071b5423e2bfb001b59fe2edf135e1c843c4dfda6f3a9da202ddc99cdc45c29"
+      }
+    },
+    "telemetry": {
+      "registered_logic": "best_quote_response_own_bbo",
+      "single_side_bbo_events": 72462,
+      "observable_transition_candidates": 2587791,
+      "positive_response_candidates": 943789196173,
+      "penalty_rejected_candidates": 126085952389,
+      "matching_graph_edges": 1169233168,
+      "traversal_diagnostics": {
+        "indexed_candidates": 0,
+        "event_candidates": 588251812913,
+        "direct_candidates": 229451430871,
+        "low_density_candidates": 0,
+        "nonmonotone_candidates": 0,
+        "indexed_nodes_visited": 0,
+        "indexed_candidates_evaluated": 0
+      },
+      "action_diagnostics": {
+        "batch_action_groups": 0,
+        "unique_actions": 0,
+        "cross_batch_duplicate_actions": 0,
+        "window_traversals": 0,
+        "repeated_window_traversals": 0,
+        "window_pairs": 0,
+        "repeated_window_pairs": 0,
+        "cached_window_bytes": 0,
+        "regenerated_window_traversals": 0
+      },
+      "graph_storage": {
+        "mode": "complete_frozen_time_grid",
+        "potential_cells": 1998636630,
+        "grid_bytes": 55961825640,
+        "graph_edges": 1169233168,
+        "source_candidates": 817703243784,
+        "event_workers": 8,
+        "encoding_cache_bytes": 0,
+        "range_engine": "direct",
+        "buffered_events": true,
+        "event_owner_block": 128,
+        "event_dispatch_batch": 8,
+        "buffered_event_workers": 7,
+        "buffered_input_peak_bytes": 268435440
+      },
+      "execution_control": {
+        "maximum_admitted_workers": 8,
+        "applied": {
+          "event_workers": 8,
+          "range_index_enabled": false,
+          "configuration_sha256": "ea39247b8be55c9345521148cf2fa9e1914fdd29ddf7b3c57967ccac80d7650d"
+        },
+        "minimum_admitted_workers": 3,
+        "first_batch_profile": null
+      },
+      "parallel_windows": {
+        "workers": 8,
+        "chunks": 4446167,
+        "pending_peak_estimate_bytes": 536835584,
+        "pending_limit_bytes": 536870912,
+        "fast_range_counts": false,
+        "parallel_event_dispatch": true,
+        "private_support_bytes": 9275136
+      },
+      "response_seconds": 5862.540817130357
+    },
+    "penalty": 0.0038379873194531286
+  },
+  "grid": {
+    "side": 1,
+    "count": 1169233168,
+    "source_count": 817703243784,
+    "cells": 1998636630,
+    "planned_peak": 101058982248
+  },
+  "arrays": {
+    "ts": {
+      "fd": 14,
+      "dtype": "<i8",
+      "shape": [
+        72462
+      ],
+      "bytes": 579696
+    },
+    "seq": {
+      "fd": 16,
+      "dtype": "<i8",
+      "shape": [
+        72462
+      ],
+      "bytes": 579696
+    },
+    "order_ids": {
+      "fd": 18,
+      "dtype": "<i8",
+      "shape": [
+        1528388
+      ],
+      "bytes": 12227104
+    },
+    "order_ts": {
+      "fd": 20,
+      "dtype": "<i8",
+      "shape": [
+        1528388
+      ],
+      "bytes": 12227104
+    },
+    "order_seq": {
+      "fd": 22,
+      "dtype": "<i8",
+      "shape": [
+        1528388
+      ],
+      "bytes": 12227104
+    },
+    "events": {
+      "fd": 24,
+      "dtype": "<i8",
+      "shape": [
+        66828
+      ],
+      "bytes": 534624
+    },
+    "event_codes": {
+      "fd": 26,
+      "dtype": "<i8",
+      "shape": [
+        72462
+      ],
+      "bytes": 579696
+    },
+    "starts": {
+      "fd": 28,
+      "dtype": "<i8",
+      "shape": [
+        1528388
+      ],
+      "bytes": 12227104
+    },
+    "stops": {
+      "fd": 30,
+      "dtype": "<i8",
+      "shape": [
+        1528388
+      ],
+      "bytes": 12227104
+    },
+    "offsets": {
+      "fd": 32,
+      "dtype": "<i8",
+      "shape": [
+        1528389
+      ],
+      "bytes": 12227112
+    },
+    "time_axis": {
+      "fd": 34,
+      "dtype": "<i8",
+      "shape": [
+        2129
+      ],
+      "bytes": 17032
+    },
+    "sequence_axis": {
+      "fd": 36,
+      "dtype": "<i8",
+      "shape": [
+        1989285
+      ],
+      "bytes": 15914280
+    },
+    "scores": {
+      "fd": 4,
+      "dtype": "<f8",
+      "shape": [
+        1998636630
+      ],
+      "bytes": 15989093040
+    },
+    "times": {
+      "fd": 6,
+      "dtype": "<u4",
+      "shape": [
+        1998636630
+      ],
+      "bytes": 7994546520
+    },
+    "sequences": {
+      "fd": 8,
+      "dtype": "<u4",
+      "shape": [
+        1998636630
+      ],
+      "bytes": 7994546520
+    },
+    "cancels": {
+      "fd": 10,
+      "dtype": "<u4",
+      "shape": [
+        1998636630
+      ],
+      "bytes": 7994546520
+    },
+    "best": {
+      "fd": 38,
+      "dtype": "<f8",
+      "shape": [
+        2,
+        72462
+      ],
+      "bytes": 1159392
+    }
+  },
+  "numerical_payload_bytes": 40065459648,
+  "original_ordinal_released": true,
+  "raw_three_tables_persisted": false
+}

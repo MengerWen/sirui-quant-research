@@ -1,0 +1,13 @@
+{
+  "target": "/home/wenjie/hdd-store/outputs/sirui/sse-latest-20261103-01a19eb6/generation2/stock-20260727-688825-complete-r18",
+  "existing_documents": {
+    "stock_results/index.json": null,
+    "exclusive-bbo-operation.json": null
+  },
+  "ledger_path": "/tmp/wenjie-sse-latest-20261103-01a19eb6/campaign4/stock-20260727-688825-exact-r13/probe-ledger/tk18-stock",
+  "ledger_exists": false,
+  "system_quota": {
+    "raw": "Disk quotas for user wenjie (uid 1005): \n     Filesystem  blocks   quota   limit   grace   files   quota   limit   grace\n      /dev/sdi2 8304632  10000000 10000000          143920       0       0        \n",
+    "available_bytes": 1736056832
+  }
+}

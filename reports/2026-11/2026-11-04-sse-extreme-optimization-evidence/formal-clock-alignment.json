@@ -1,0 +1,11 @@
+{
+  "local_before_epoch": 1793814231.9856257,
+  "local_after_epoch": 1793814232.5310357,
+  "roundtrip_seconds": 0.5454349000065122,
+  "server": {
+    "epoch": 1793814309.9060092,
+    "monotonic": 9622888.064145299
+  },
+  "server_ahead_midpoint_seconds": 77.64767837524414,
+  "clock_offset_uncertainty_seconds": 0.27270495891571045
+}

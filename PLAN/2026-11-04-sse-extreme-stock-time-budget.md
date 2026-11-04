@@ -357,6 +357,8 @@ Windows原完整网格/窗口及新分阶段对照215通过、2跳过（11.34秒
 
 最后侧r27已完成：3,275,414,803候选对、1,169,233,168图边、66,708匹配。核心阶段墙钟6,816.521秒、CPU42,516.854秒，其中response_seconds为5,862.541秒，匹配45.890秒；该墙钟不含启动后的首次来源恢复等全部guard开销，不能替代完整任务计时。r28在读取侧guard时将ext4收据交给S3发布器，未派发整股；原失败记录和已签收断点保留，接续使用新控制根，不重算侧。
 
-接续收据读取的复用评核：`continue_sse_factor_task.continue_task`已有按S3挂载边界选择原生对象读取或本地JSON的逻辑；`continue_sse_factor_after_bbo.await_guard`及原单股guard读取仅调用对象读取，不能处理run_guarded的本地默认输出。将既有分流提为同模块`read_guard_manifest`，三个调用点共用；仍保留argv、科学版本和成功状态校验，S3读失败不回退挂载文件。两组接续检查在Windows通过，之后按发布版本分发并接续原r27签收侧。
+接续收据读取的复用评核：`continue_sse_factor_task.continue_task`已有按S3挂载边界选择原生对象读取或本地JSON的逻辑；`continue_sse_factor_after_bbo.await_guard`及原单股guard读取仅调用对象读取，不能处理run_guarded的本地默认输出。将既有分流提为同模块`read_guard_manifest`，三个调用点共用；仍保留argv、科学版本和成功状态校验，S3读失败不回退挂载文件。两组接续检查在Windows通过22项（5.11秒），1c909fdb已推送及精确分发，Linux22项通过（0.04秒）。新r29控制器已启动，四侧原生回读通过，之后核对已有日期签收，不重算r27或已完成日期。
+
+r27完整guard墙钟为7,119.467秒，scope CPU42,818.662秒，平均6.015核，峰值85,159,096,320字节、swap峰值零，内存事件全部零；16槽是配置上限，不能写成实测16核饱和。全部准备、接续修复、签收和集合仍计入完整任务，目标尚未达到。两主机钟差现场测得服务器比Windows快77.648秒、单次往返0.545秒；跨机绝对时间不得直接相减作为精确完整工期。正式最终耗时将以同一Windows时钟的原始授权至集合完整回读返回为准，各服务器阶段单独使用本机guard与单调计时。原始时间戳不改写。
 
 本次参考：shuorenhua、diagnosing-bugs、brainstorming、writing-plans、writing-for-agents。

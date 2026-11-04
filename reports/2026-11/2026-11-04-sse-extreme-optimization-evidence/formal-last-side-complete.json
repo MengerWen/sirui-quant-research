@@ -1,0 +1,19 @@
+{
+  "passed": true,
+  "factor_production_accepted": false,
+  "source_identity": "52232f4b982a06d570ee479c7799e58b25761c13fe5dfaf4ef42afc78e8bab80",
+  "checkpoint_key": "20090153a170046ae49c6a819d7c3e2509c83c68893a6197ca123d79001cb3ec",
+  "graph_edges": 1169233168,
+  "matches": 66708,
+  "side": "S",
+  "specification": 1,
+  "operation_revision": "00680a3d11948afb5b04dac0c3be762eb6394cb0",
+  "production_revision": "154e2b8fa949deb7b25ce78373b2e8dfc1c05ce6",
+  "same_process_handoff": true,
+  "matching_seconds": 45.890339471399784,
+  "response_seconds": 5862.540817130357,
+  "wall_seconds": 6816.521046837792,
+  "cpu_seconds": 42516.853817936,
+  "planned_matching_peak_bytes": 58299367456,
+  "raw_three_tables_persisted": false
+}

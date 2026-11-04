@@ -1,0 +1,31 @@
+{
+  "passed": true,
+  "source_manifest": "/home/wenjie/src/sirui-quant-research/.local-output/outputs/algobench/reports/guard/sse683-bbo-direct-last-side-tk27_20261104T153828Z_e5fe83365c0841f4a38c0c535119bab5.json",
+  "source_identity": "52232f4b982a06d570ee479c7799e58b25761c13fe5dfaf4ef42afc78e8bab80",
+  "sides": [
+    {
+      "specification": 0,
+      "side": "B",
+      "checkpoint_key": "cde9ece4fc5994203efb5a6e4b489ee2e2eca3584f09435848bca580824a215a",
+      "graph_edges": 64789921
+    },
+    {
+      "specification": 0,
+      "side": "S",
+      "checkpoint_key": "05b5c221cd066ca533dc3feda0f8bc0118d303dfd3bff334338bd20cb0fdffc1",
+      "graph_edges": 125501826
+    },
+    {
+      "specification": 1,
+      "side": "B",
+      "checkpoint_key": "5356d423709cfc8b0844ca2ade52a934142594f223ac798832eec99d4a72ade2",
+      "graph_edges": 4924266
+    },
+    {
+      "specification": 1,
+      "side": "S",
+      "checkpoint_key": "20090153a170046ae49c6a819d7c3e2509c83c68893a6197ca123d79001cb3ec",
+      "graph_edges": 1169233168
+    }
+  ]
+}

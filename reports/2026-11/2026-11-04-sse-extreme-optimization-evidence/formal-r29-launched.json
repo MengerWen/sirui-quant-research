@@ -1,0 +1,46 @@
+{
+  "pid": 3860279,
+  "start_ticks": "962274031",
+  "identity": {
+    "pid": 3860279,
+    "uid": 1005,
+    "state": "R",
+    "ppid": 3858859,
+    "start_ticks": "962274031",
+    "argv_sha256": "d416ebddced404d8a6727f83303a6632b3be4ddef89473b9150fdb33d2c75074",
+    "argv": [
+      "/tmp/wenjie-sirui-server-environment/ca84a8498b019bf0/venv/bin/python",
+      "/home/wenjie/.local/state/sirui/sse-latest-20261103-01a19eb6/published-helpers/1c909fdbfad493fb683e1435a3c473c5b93765fe/continue_sse_factor_after_bbo.py",
+      "--source-control",
+      "/home/wenjie/.local/state/sirui/sse-latest-20261103-01a19eb6/takeover-01a19ff8/r27",
+      "--control",
+      "/home/wenjie/.local/state/sirui/sse-latest-20261103-01a19eb6/takeover-01a19ff8/r29",
+      "--expected-revision",
+      "154e2b8fa949deb7b25ce78373b2e8dfc1c05ce6",
+      "--helper-revision",
+      "1c909fdbfad493fb683e1435a3c473c5b93765fe",
+      "--expected-bbo-identity",
+      "52232f4b982a06d570ee479c7799e58b25761c13fe5dfaf4ef42afc78e8bab80"
+    ]
+  },
+  "command": [
+    "/tmp/wenjie-sirui-server-environment/ca84a8498b019bf0/venv/bin/python",
+    "/home/wenjie/.local/state/sirui/sse-latest-20261103-01a19eb6/published-helpers/1c909fdbfad493fb683e1435a3c473c5b93765fe/continue_sse_factor_after_bbo.py",
+    "--source-control",
+    "/home/wenjie/.local/state/sirui/sse-latest-20261103-01a19eb6/takeover-01a19ff8/r27",
+    "--control",
+    "/home/wenjie/.local/state/sirui/sse-latest-20261103-01a19eb6/takeover-01a19ff8/r29",
+    "--expected-revision",
+    "154e2b8fa949deb7b25ce78373b2e8dfc1c05ce6",
+    "--helper-revision",
+    "1c909fdbfad493fb683e1435a3c473c5b93765fe",
+    "--expected-bbo-identity",
+    "52232f4b982a06d570ee479c7799e58b25761c13fe5dfaf4ef42afc78e8bab80"
+  ],
+  "operation_revision": "1c909fdbfad493fb683e1435a3c473c5b93765fe",
+  "production_revision": "154e2b8fa949deb7b25ce78373b2e8dfc1c05ce6",
+  "started_epoch": 1793814162.1615272,
+  "started_monotonic": 9622740.31966413,
+  "source_control": "/home/wenjie/.local/state/sirui/sse-latest-20261103-01a19eb6/takeover-01a19ff8/r27",
+  "failed_control_preserved": "/home/wenjie/.local/state/sirui/sse-latest-20261103-01a19eb6/takeover-01a19ff8/r28"
+}

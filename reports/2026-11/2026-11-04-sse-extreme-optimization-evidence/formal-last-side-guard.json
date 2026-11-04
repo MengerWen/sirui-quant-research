@@ -1,0 +1,328 @@
+{
+  "argv": [
+    "/tmp/wenjie-sirui-server-environment/ca84a8498b019bf0/venv/bin/python",
+    "/home/wenjie/.local/state/sirui/sse-latest-20261103-01a19eb6/published-helpers/00680a3d11948afb5b04dac0c3be762eb6394cb0/recover_sse_bbo_grid.py",
+    "stock",
+    "--expected-revision",
+    "154e2b8fa949deb7b25ce78373b2e8dfc1c05ce6",
+    "--control",
+    "/home/wenjie/.local/state/sirui/sse-latest-20261103-01a19eb6/takeover-01a19ff8/r27/last-side",
+    "--hot",
+    "/tmp/wenjie-sse-latest-20261103-01a19eb6/campaign4/stock-20260727-688825-exact-r13",
+    "--output",
+    "/home/wenjie/hdd-store/outputs/sirui/sse-latest-20261103-01a19eb6/generation2/bbo-grid-last-side-r27",
+    "--attempt",
+    "tk27-direct-own-s",
+    "--bbo-native-build",
+    "/tmp/wenjie-sse-factor-production-20261101-01a192e5/native-bbo/BUILD.json",
+    "--bbo-side-checkpoints",
+    "--bbo-checkpoint-root",
+    "/home/wenjie/hdd-store/outputs/sirui/sse-latest-20261103-01a19eb6/generation2/bbo-side-checkpoints",
+    "--date",
+    "2026-07-27",
+    "--f40-cache-root",
+    "/tmp/wenjie-sse-latest-20261103-01a19eb6/campaign4/stock-20260727-688825-exact-r13-matching/matches",
+    "--stock-result-root",
+    "/home/wenjie/hdd-store/outputs/sirui/sse-latest-20261103-01a19eb6/generation2/stock-20260727-688806",
+    "--incremental-inputs",
+    "/home/wenjie/hdd-store/outputs/sirui/sse-latest-20261103-01a19eb6/inputs/INPUTS_COMPLETE-resolved.json",
+    "--clock-root",
+    "/tmp/wenjie-sse-latest-20261103-01a19eb6/campaign4/A/clocks",
+    "--admission-inventory",
+    "/home/wenjie/hdd-store/outputs/sirui/sse-latest-20261103-01a19eb6/generation2/admission-inventories/tk13-large27-current.json",
+    "--resource-config",
+    "/home/wenjie/src/sirui-quant-research/reports/2026-11/2026-11-03-sse-ordinary-parallel-resources.json",
+    "--helper-revision",
+    "00680a3d11948afb5b04dac0c3be762eb6394cb0",
+    "--code",
+    "688825",
+    "--stock-mode",
+    "candidate",
+    "--stock-bbo-side-partitions",
+    "--grid-side-only",
+    "--expected-bbo-identity",
+    "52232f4b982a06d570ee479c7799e58b25761c13fe5dfaf4ef42afc78e8bab80",
+    "--specification",
+    "1",
+    "--event-workers",
+    "8",
+    "--prefault-grid",
+    "--construction-cpus",
+    "0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15",
+    "--window-workers",
+    "8",
+    "--range-engine",
+    "direct",
+    "--buffered-events",
+    "--event-owner-block",
+    "128",
+    "--event-dispatch-batch",
+    "8",
+    "--parallel-event-dispatch"
+  ],
+  "business_command_timing": {
+    "active_wall_seconds": 7118.929077643901,
+    "boundary": "before child process creation through command exit; active clock excludes confirmed trading freezes",
+    "command": [
+      "/tmp/wenjie-sirui-server-environment/ca84a8498b019bf0/venv/bin/python",
+      "/home/wenjie/.local/state/sirui/sse-latest-20261103-01a19eb6/published-helpers/00680a3d11948afb5b04dac0c3be762eb6394cb0/recover_sse_bbo_grid.py",
+      "stock",
+      "--expected-revision",
+      "154e2b8fa949deb7b25ce78373b2e8dfc1c05ce6",
+      "--control",
+      "/home/wenjie/.local/state/sirui/sse-latest-20261103-01a19eb6/takeover-01a19ff8/r27/last-side",
+      "--hot",
+      "/tmp/wenjie-sse-latest-20261103-01a19eb6/campaign4/stock-20260727-688825-exact-r13",
+      "--output",
+      "/home/wenjie/hdd-store/outputs/sirui/sse-latest-20261103-01a19eb6/generation2/bbo-grid-last-side-r27",
+      "--attempt",
+      "tk27-direct-own-s",
+      "--bbo-native-build",
+      "/tmp/wenjie-sse-factor-production-20261101-01a192e5/native-bbo/BUILD.json",
+      "--bbo-side-checkpoints",
+      "--bbo-checkpoint-root",
+      "/home/wenjie/hdd-store/outputs/sirui/sse-latest-20261103-01a19eb6/generation2/bbo-side-checkpoints",
+      "--date",
+      "2026-07-27",
+      "--f40-cache-root",
+      "/tmp/wenjie-sse-latest-20261103-01a19eb6/campaign4/stock-20260727-688825-exact-r13-matching/matches",
+      "--stock-result-root",
+      "/home/wenjie/hdd-store/outputs/sirui/sse-latest-20261103-01a19eb6/generation2/stock-20260727-688806",
+      "--incremental-inputs",
+      "/home/wenjie/hdd-store/outputs/sirui/sse-latest-20261103-01a19eb6/inputs/INPUTS_COMPLETE-resolved.json",
+      "--clock-root",
+      "/tmp/wenjie-sse-latest-20261103-01a19eb6/campaign4/A/clocks",
+      "--admission-inventory",
+      "/home/wenjie/hdd-store/outputs/sirui/sse-latest-20261103-01a19eb6/generation2/admission-inventories/tk13-large27-current.json",
+      "--resource-config",
+      "/home/wenjie/src/sirui-quant-research/reports/2026-11/2026-11-03-sse-ordinary-parallel-resources.json",
+      "--helper-revision",
+      "00680a3d11948afb5b04dac0c3be762eb6394cb0",
+      "--code",
+      "688825",
+      "--stock-mode",
+      "candidate",
+      "--stock-bbo-side-partitions",
+      "--grid-side-only",
+      "--expected-bbo-identity",
+      "52232f4b982a06d570ee479c7799e58b25761c13fe5dfaf4ef42afc78e8bab80",
+      "--specification",
+      "1",
+      "--event-workers",
+      "8",
+      "--prefault-grid",
+      "--construction-cpus",
+      "0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15",
+      "--window-workers",
+      "8",
+      "--range-engine",
+      "direct",
+      "--buffered-events",
+      "--event-owner-block",
+      "128",
+      "--event-dispatch-batch",
+      "8",
+      "--parallel-event-dispatch"
+    ],
+    "end_epoch": 1793813827.9334545,
+    "exit_code": 0,
+    "raw_wall_seconds": 7118.929063137621,
+    "schema_version": "guard-business-command-timing-v1",
+    "start_epoch": 1793806709.004389
+  },
+  "cleanup_elapsed_seconds": 0.0,
+  "cpu_quota": "1600%",
+  "end_ts": "2026-11-04T17:37:08.375093Z",
+  "exit_code": 0,
+  "git_revision": "154e2b8fa949deb7b25ce78373b2e8dfc1c05ce6",
+  "guard_error": null,
+  "hostname": "dataserver-1",
+  "killed_by_guard": false,
+  "lock_name": "heavy_task",
+  "memory_high": null,
+  "memory_max": "100G",
+  "memory_swap_max": "0",
+  "mode": "systemd",
+  "name": "sse683-bbo-direct-last-side-tk27",
+  "parent_slice": {
+    "events_delta": {
+      "high": 0,
+      "low": 0,
+      "max": 0,
+      "oom": 0,
+      "oom_group_kill": 0,
+      "oom_kill": 0,
+      "sock_throttled": 0
+    },
+    "events_end": {
+      "high": 23015259,
+      "low": 0,
+      "max": 0,
+      "oom": 0,
+      "oom_group_kill": 0,
+      "oom_kill": 0,
+      "sock_throttled": 0
+    },
+    "events_source": "memory.events.local",
+    "events_start": {
+      "high": 23015259,
+      "low": 0,
+      "max": 0,
+      "oom": 0,
+      "oom_group_kill": 0,
+      "oom_kill": 0,
+      "sock_throttled": 0
+    },
+    "high": 128849018880,
+    "max": 137438953472,
+    "path": "/sys/fs/cgroup/user.slice/user-1005.slice",
+    "peak_bytes": 91027619840
+  },
+  "peak_source": "memory.peak",
+  "psi_memory": {
+    "end": "some avg10=1.99 avg60=1.67 avg300=0.45 total=23933885465\nfull avg10=1.99 avg60=1.67 avg300=0.45 total=23735703229",
+    "start": "some avg10=0.00 avg60=0.00 avg300=0.00 total=23929288089\nfull avg10=0.00 avg60=0.00 avg300=0.00 total=23731109513"
+  },
+  "resource_evidence": {
+    "average_effective_cores": {
+      "source": "cgroup_v2",
+      "status": "observed"
+    },
+    "cpu_system_seconds": {
+      "source": "cgroup_v2",
+      "status": "observed"
+    },
+    "cpu_throttled_seconds": {
+      "source": "cgroup_v2",
+      "status": "observed"
+    },
+    "cpu_usage_seconds": {
+      "source": "cgroup_v2",
+      "status": "observed"
+    },
+    "cpu_user_seconds": {
+      "source": "cgroup_v2",
+      "status": "observed"
+    },
+    "io_read_bytes": {
+      "source": "procfs_cgroup_processes",
+      "status": "observed"
+    },
+    "io_read_operations": {
+      "source": "procfs_cgroup_processes",
+      "status": "observed"
+    },
+    "io_write_bytes": {
+      "source": "procfs_cgroup_processes",
+      "status": "observed"
+    },
+    "io_write_operations": {
+      "source": "procfs_cgroup_processes",
+      "status": "observed"
+    },
+    "memory_current_end_bytes": {
+      "source": "cgroup_v2",
+      "status": "observed"
+    },
+    "memory_peak_bytes": {
+      "source": "cgroup_v2",
+      "status": "observed"
+    },
+    "swap_peak_bytes": {
+      "source": "cgroup_v2",
+      "status": "observed"
+    },
+    "wall_seconds": {
+      "source": "guard_monotonic_clock",
+      "status": "observed"
+    }
+  },
+  "resource_usage": {
+    "average_effective_cores": 6.014501192496254,
+    "cpu_system_seconds": 1128.527326,
+    "cpu_throttled_seconds": 0.0,
+    "cpu_usage_seconds": 42818.662069,
+    "cpu_user_seconds": 41690.134744,
+    "io_read_bytes": 38653952,
+    "io_read_operations": 229771,
+    "io_write_bytes": 163840,
+    "io_write_operations": 230975,
+    "memory_current_end_bytes": 20357120,
+    "memory_peak_bytes": 85159096320,
+    "swap_peak_bytes": 0,
+    "wall_seconds": 7119.237439410761
+  },
+  "scope": {
+    "events_delta": {
+      "high": 0,
+      "low": 0,
+      "max": 0,
+      "oom": 0,
+      "oom_group_kill": 0,
+      "oom_kill": 0,
+      "sock_throttled": 0
+    },
+    "events_end": {
+      "high": 0,
+      "low": 0,
+      "max": 0,
+      "oom": 0,
+      "oom_group_kill": 0,
+      "oom_kill": 0,
+      "sock_throttled": 0
+    },
+    "events_source": "memory.events",
+    "events_start": {
+      "high": 0,
+      "low": 0,
+      "max": 0,
+      "oom": 0,
+      "oom_group_kill": 0,
+      "oom_kill": 0,
+      "sock_throttled": 0
+    }
+  },
+  "scope_cleanup_by_guard": false,
+  "scope_empty_after_cleanup": null,
+  "scope_kill_escalated": false,
+  "scope_memory_peak_bytes": 85159096320,
+  "scope_unit": "guard-sse683-bbo-direct-last-side-tk27-413b2a40.scope",
+  "sentinel_exit_code": 0,
+  "start_ts": "2026-11-04T15:38:28.908004Z",
+  "termination_reason": null,
+  "trading_window": {
+    "active_wall_seconds": 7119.237439410761,
+    "backup": null,
+    "freeze_intervals": [],
+    "frozen_seconds": 0,
+    "helper_event_log": "/run/user/1005/sirui-trading-events/guard-sse683-bbo-direct-last-side-tk27-413b2a40.scope.jsonl",
+    "helper_events": [],
+    "helper_python": null,
+    "policy": "off",
+    "start_wait_seconds": 1.6000000000000003e-05,
+    "test_override": null,
+    "test_pause_grace_seconds": null,
+    "test_skipped_timers": []
+  },
+  "watchdog": {
+    "check_interval_seconds": 30.0,
+    "cpu_progress": {
+      "enabled": true,
+      "last_observed_delta_usec": 58695542,
+      "marks": 236,
+      "min_delta_usec": 1000000,
+      "usage_baseline_usec": 42777776019
+    },
+    "enabled": true,
+    "idle_seconds": 3.888136988505721,
+    "last_progress_source": "guard_log",
+    "last_progress_ts": "2026-11-04T17:37:04.473082Z",
+    "paths": [
+      "/home/wenjie/.local/state/sirui/sse-latest-20261103-01a19eb6/takeover-01a19ff8/r27/last-side"
+    ],
+    "termination_reason": null,
+    "timeout_seconds": 7200.0,
+    "trigger_ts": null,
+    "triggered": false
+  }
+}
