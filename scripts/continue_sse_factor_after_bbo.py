@@ -18,7 +18,7 @@ sys.path.insert(0,str(Path(__file__).resolve().parent))
 import run_sse_public340_factor_production as production
 import run_sse_factor_batch as batch
 from run_sse_incremental_factor_campaign import Campaign
-from continue_sse_factor_task import request_namespace, guard_without_trading_pause, verify_process
+from continue_sse_factor_task import request_namespace, guard_without_trading_pause, verify_process, read_guard_manifest
 
 
 def full_stock_command(argv, control, output, attempt):
@@ -54,7 +54,7 @@ def await_guard(source, pub):
                 select.select([fd],[],[])
             finally:os.close(fd)
     location=Path(pointer.read_text().strip())
-    value=pub.read_json(location)
+    value=read_guard_manifest(location,pub)
     if (value['argv']!=launch['command'][launch['command'].index('--')+1:]
             or value['git_revision']!=launch['production_revision']):
         raise ValueError('在途BBO侧guard与启动身份不一致')
@@ -78,7 +78,7 @@ def run(args):
     original=source.parent/'r13'
     request=json.loads((original/'operator-request.json').read_text())
     pub=production.publication()
-    prior=pub.read_json(Path((original/'guards/sse683-incremental-a-large27-score-tk13.json').read_text().strip()))
+    prior=read_guard_manifest(Path((original/'guards/sse683-incremental-a-large27-score-tk13.json').read_text().strip()),pub)
     old=list(prior['argv'])
     retained=[Path(old[i+1]) for i,value in enumerate(old[:-1]) if value=='--stock-result-root']
     namespace=request_namespace(request,args.control,retained);namespace.attempt='tk18n'

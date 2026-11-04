@@ -355,4 +355,8 @@ Windows原完整网格/窗口及新分阶段对照215通过、2跳过（11.34秒
 
 归档回读与恢复的tmpfs临时副本10,067文件、1,165,379,984逻辑字节已普通删除，S3唯一归档再次回读一致；这笔释放不记为ext4或S3净减少。Windows已结束测试的29个专属目录、21,258,100逻辑字节已核对路径、链接、进程命令和文件占用后普通删除，源码与真实成功/失败日志保留。相应处置凭证在证据目录。
 
+最后侧r27已完成：3,275,414,803候选对、1,169,233,168图边、66,708匹配。核心阶段墙钟6,816.521秒、CPU42,516.854秒，其中response_seconds为5,862.541秒，匹配45.890秒；该墙钟不含启动后的首次来源恢复等全部guard开销，不能替代完整任务计时。r28在读取侧guard时将ext4收据交给S3发布器，未派发整股；原失败记录和已签收断点保留，接续使用新控制根，不重算侧。
+
+接续收据读取的复用评核：`continue_sse_factor_task.continue_task`已有按S3挂载边界选择原生对象读取或本地JSON的逻辑；`continue_sse_factor_after_bbo.await_guard`及原单股guard读取仅调用对象读取，不能处理run_guarded的本地默认输出。将既有分流提为同模块`read_guard_manifest`，三个调用点共用；仍保留argv、科学版本和成功状态校验，S3读失败不回退挂载文件。两组接续检查在Windows通过，之后按发布版本分发并接续原r27签收侧。
+
 本次参考：shuorenhua、diagnosing-bugs、brainstorming、writing-plans、writing-for-agents。

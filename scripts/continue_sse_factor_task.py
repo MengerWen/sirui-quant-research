@@ -50,6 +50,13 @@ def signal_verified(pid, expected, sig, *, read=process_identity, opener=None, s
         closer(fd)
 
 
+def read_guard_manifest(location, publication):
+    location = Path(os.path.abspath(location))
+    if location.is_relative_to(Path(os.path.abspath(publication.mount_root))):
+        return publication.read_json(location)
+    return json.loads(location.read_bytes())
+
+
 def guard_without_trading_pause(argv, control):
     values = list(map(str, argv))
     if len(values) < 2 or Path(values[1]).name != 'run_guarded.py':
@@ -155,8 +162,7 @@ def continue_task(args):
             current_stock_worker_preserved=True, guard_pid=guard['pid'], phase='wait_existing_guard_exit'))
         select.select([fd], [], [])
         location = Path(source_manifest.read_text().strip())
-        result = (c.pub.read_json(location) if production.MOUNT in location.parents
-            else json.loads(location.read_text()))
+        result = read_guard_manifest(location, c.pub)
         if (result.get('exit_code') != 0 or result.get('guard_error') is not None
                 or result.get('killed_by_guard') or result.get('sentinel_exit_code') != 0):
             raise ValueError('来源单股guard未正常完成；保留现有结果并恢复原控制器记录首因')
