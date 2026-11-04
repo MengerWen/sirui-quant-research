@@ -1,0 +1,218 @@
+schema_version: factor_preregister_v1
+registry_version: factor_candidates_batch2_round14_v1_20261104
+mutation_policy: versioned_frozen_contract
+decision_date: '2026-11-04'
+review_commit: 37e54d9a50d047254a5de7214e6a3c62fff2db2d
+replaces_registry: PLAN/factor_preregister_candidates_batch2_round13_v1.yaml
+replaces_registry_sha256: a98a929f1ca8b12e886ddee830030d006ef0eec114412d2f19f2bccd89768360
+replacement_policy: 只替换TPLUSONE-GAINMASS的5个同ID变体；第2批其余25列继续沿用batch2 v1；价格按有效前收盘价比值近似调整，股数不调整，-05分母为T−1流通股本。
+decision_time: 09:35
+records:
+- record_id: VAR-TPLUSONE-GAINMASS-001-01
+  variant_id: VAR-TPLUSONE-GAINMASS-001-01
+  family_id: FAM-TPLUSONE-GAINMASS-001
+  batch: '2'
+  market_columns:
+    szse: fc__tplusone_gainmass_001_01__mkt_szse
+    sse: fc__tplusone_gainmass_001_01__mkt_sse
+  shared_market_column: null
+  definition: 用T−1的240根分钟线volume及total_turnover/volume近似成本分布，零量分钟不参与；按T日09:35标签close计算各成本价max(当前价/成本价−1,0)并按分钟单边股数加权、除以T−1计入分布总股数；当前价取T日09:35标签线close，要求该线volume>0；09:35线volume为0时当前价缺失。供应商约在分钟边界前3秒切分（第12轮C，20个股票日09:35边界最后计入成交距边界0.35–3.68秒），所以该线有成交表示最后成交距09:35:00不超过约63秒；这是原逐笔版“60秒新鲜度”在分钟线上的写法。（第12轮审核，用户2026-11-04确认）
+    公司行动只调整价格：T−1各分钟成本价乘以k＝T日有效前收盘价÷T−1收盘价。除权除息日即时行情显示的前收盘价为除权（息）参考价（沪4.3.2，深4.4.2、5.2.3），非除权除息日k＝1。参考价公式中现金红利是减项，对不等于收盘价的成本价乘k是近似。股数不调整：-01、-04的分子分母都是T−1的股数。（第13轮审核，用户2026-11-04确认）
+    只用09:35:00前发生且当时已知、生效的信息；当日分钟线最晚标为09:35，09:36及以后不用；同族股票、指数和期货采用共同终点。股票09:31线含9:25开盘集合竞价成交，不重复加入。缺输入或分母非正时缺失。历史汇总无特殊约定时20交易日/至少15有效日；自身历史标准化60个同口径观测/至少40有效值、样本标准差，零标准差时缺失。正规模量在行业相对或自身历史标准化前取自然对数，有符号量、比例与收益差不按规模量取对数。行业采用快照日期早于D−1的最近月末申万一级映射；行业相对剔除本股后至少5个其他成员；市场/行业聚合覆盖至少90%。market不做截面标准化，industry不做industry_relative；类别保持原生。
+    现货股票交易阶段按docs/trading-rules.md：开盘集合竞价9:15–9:25、连续竞价9:30–11:30及13:00–14:57、收盘集合竞价14:57–15:00且15:00一次撮合（沪2.4.2、3.3.1；深2.3.2、3.3.1）；9:25–9:30按时间写。
+  computed_form: raw
+  scope: stock
+  inputs:
+  - 已封存股票1m：T日仅09:31至09:35标签；T−1仅已完成的240根；对应股票池和全天停牌状态在决策前已知。
+  - T日有效prev_close与T−1 close的价格调整比；股数不调整，circulation_a只用截至T−1的签收值；历史本列最晚T−1同一决策截止。
+  input_contracts:
+  - minutes
+  - prior_minutes
+  - daily
+  - instruments
+  - calendar
+  - suspensions
+  - industry_reference
+  - industry
+  - shares
+  latest_time: 09:35 Asia/Shanghai
+  missing_rules:
+  - definition中的时点、有效数、零分母、覆盖和未知状态规则优先；未知不填0。
+  - 输入未签收或不能满足定义时停该列，不以全缺失占位宣称完成；其他列继续。
+  - 自身历史60/40、样本标准差；行业快照严格早于D−1、剔除本股后至少5个其他有效成员；聚合覆盖至少90%。
+  source_family:
+    path: research/factor-candidates/families/FAM-TPLUSONE-GAINMASS-001.yaml
+    sha256: c64c63303c18b48a47d0a819f6d77576373f31d5ef61a4539fbdc55ca564e1a1
+    hash_scope: Git blob bytes (LF)
+  review_commit: 37e54d9a50d047254a5de7214e6a3c62fff2db2d
+  basis: 族logic.observation主量；第11轮PLAN D2、已确认的P1a与第6–8轮口径。
+- record_id: VAR-TPLUSONE-GAINMASS-001-02
+  variant_id: VAR-TPLUSONE-GAINMASS-001-02
+  family_id: FAM-TPLUSONE-GAINMASS-001
+  batch: '2'
+  market_columns:
+    szse: fc__tplusone_gainmass_001_02__mkt_szse
+    sse: fc__tplusone_gainmass_001_02__mkt_sse
+  shared_market_column: null
+  definition: 用T−1的240根分钟线volume及total_turnover/volume近似成本分布，零量分钟不参与；按T日09:35标签close计算各成本价max(当前价/成本价−1,0)并按分钟单边股数加权、除以T−1计入分布总股数；当前价取T日09:35标签线close，要求该线volume>0；09:35线volume为0时当前价缺失。供应商约在分钟边界前3秒切分（第12轮C，20个股票日09:35边界最后计入成交距边界0.35–3.68秒），所以该线有成交表示最后成交距09:35:00不超过约63秒；这是原逐笔版“60秒新鲜度”在分钟线上的写法。（第12轮审核，用户2026-11-04确认）
+    公司行动只调整价格：T−1各分钟成本价乘以k＝T日有效前收盘价÷T−1收盘价。除权除息日即时行情显示的前收盘价为除权（息）参考价（沪4.3.2，深4.4.2、5.2.3），非除权除息日k＝1。参考价公式中现金红利是减项，对不等于收盘价的成本价乘k是近似。股数不调整：-01、-04的分子分母都是T−1的股数。（第13轮审核，用户2026-11-04确认）主量减去同行业其他有效股票的中位数；剔除本股后至少5个其他成员，映射为快照日期早于D−1的最近月末申万一级。
+    只用09:35:00前发生且当时已知、生效的信息；当日分钟线最晚标为09:35，09:36及以后不用；同族股票、指数和期货采用共同终点。股票09:31线含9:25开盘集合竞价成交，不重复加入。缺输入或分母非正时缺失。历史汇总无特殊约定时20交易日/至少15有效日；自身历史标准化60个同口径观测/至少40有效值、样本标准差，零标准差时缺失。正规模量在行业相对或自身历史标准化前取自然对数，有符号量、比例与收益差不按规模量取对数。行业采用快照日期早于D−1的最近月末申万一级映射；行业相对剔除本股后至少5个其他成员；市场/行业聚合覆盖至少90%。market不做截面标准化，industry不做industry_relative；类别保持原生。
+    现货股票交易阶段按docs/trading-rules.md：开盘集合竞价9:15–9:25、连续竞价9:30–11:30及13:00–14:57、收盘集合竞价14:57–15:00且15:00一次撮合（沪2.4.2、3.3.1；深2.3.2、3.3.1）；9:25–9:30按时间写。
+  computed_form: industry_relative
+  scope: stock
+  inputs:
+  - 已封存股票1m：T日仅09:31至09:35标签；T−1仅已完成的240根；对应股票池和全天停牌状态在决策前已知。
+  - T日有效prev_close与T−1 close的价格调整比；股数不调整，circulation_a只用截至T−1的签收值；历史本列最晚T−1同一决策截止。
+  input_contracts:
+  - minutes
+  - prior_minutes
+  - daily
+  - instruments
+  - calendar
+  - suspensions
+  - industry_reference
+  - industry
+  - shares
+  latest_time: 09:35 Asia/Shanghai
+  missing_rules:
+  - definition中的时点、有效数、零分母、覆盖和未知状态规则优先；未知不填0。
+  - 输入未签收或不能满足定义时停该列，不以全缺失占位宣称完成；其他列继续。
+  - 自身历史60/40、样本标准差；行业快照严格早于D−1、剔除本股后至少5个其他有效成员；聚合覆盖至少90%。
+  source_family:
+    path: research/factor-candidates/families/FAM-TPLUSONE-GAINMASS-001.yaml
+    sha256: c64c63303c18b48a47d0a819f6d77576373f31d5ef61a4539fbdc55ca564e1a1
+    hash_scope: Git blob bytes (LF)
+  review_commit: 37e54d9a50d047254a5de7214e6a3c62fff2db2d
+  basis: 族computed_forms=industry_relative；第11轮PLAN D2、已确认的P1a与第6–8轮口径。
+- record_id: VAR-TPLUSONE-GAINMASS-001-03
+  variant_id: VAR-TPLUSONE-GAINMASS-001-03
+  family_id: FAM-TPLUSONE-GAINMASS-001
+  batch: '2'
+  market_columns:
+    szse: fc__tplusone_gainmass_001_03__mkt_szse
+    sse: fc__tplusone_gainmass_001_03__mkt_sse
+  shared_market_column: null
+  definition: 用T−1的240根分钟线volume及total_turnover/volume近似成本分布，零量分钟不参与；按T日09:35标签close计算各成本价max(当前价/成本价−1,0)并按分钟单边股数加权、除以T−1计入分布总股数；当前价取T日09:35标签线close，要求该线volume>0；09:35线volume为0时当前价缺失。供应商约在分钟边界前3秒切分（第12轮C，20个股票日09:35边界最后计入成交距边界0.35–3.68秒），所以该线有成交表示最后成交距09:35:00不超过约63秒；这是原逐笔版“60秒新鲜度”在分钟线上的写法。（第12轮审核，用户2026-11-04确认）
+    公司行动只调整价格：T−1各分钟成本价乘以k＝T日有效前收盘价÷T−1收盘价。除权除息日即时行情显示的前收盘价为除权（息）参考价（沪4.3.2，深4.4.2、5.2.3），非除权除息日k＝1。参考价公式中现金红利是减项，对不等于收盘价的成本价乘k是近似。股数不调整：-01、-04的分子分母都是T−1的股数。（第13轮审核，用户2026-11-04确认）以本列在各自决策日同口径的值，减去截至T−1前60个观测的均值并除样本标准差，至少40有效值；基准不含T日值。
+    只用09:35:00前发生且当时已知、生效的信息；当日分钟线最晚标为09:35，09:36及以后不用；同族股票、指数和期货采用共同终点。股票09:31线含9:25开盘集合竞价成交，不重复加入。缺输入或分母非正时缺失。历史汇总无特殊约定时20交易日/至少15有效日；自身历史标准化60个同口径观测/至少40有效值、样本标准差，零标准差时缺失。正规模量在行业相对或自身历史标准化前取自然对数，有符号量、比例与收益差不按规模量取对数。行业采用快照日期早于D−1的最近月末申万一级映射；行业相对剔除本股后至少5个其他成员；市场/行业聚合覆盖至少90%。market不做截面标准化，industry不做industry_relative；类别保持原生。
+    现货股票交易阶段按docs/trading-rules.md：开盘集合竞价9:15–9:25、连续竞价9:30–11:30及13:00–14:57、收盘集合竞价14:57–15:00且15:00一次撮合（沪2.4.2、3.3.1；深2.3.2、3.3.1）；9:25–9:30按时间写。
+  computed_form: ts_zscore_own_history
+  scope: stock
+  inputs:
+  - 已封存股票1m：T日仅09:31至09:35标签；T−1仅已完成的240根；对应股票池和全天停牌状态在决策前已知。
+  - T日有效prev_close与T−1 close的价格调整比；股数不调整，circulation_a只用截至T−1的签收值；历史本列最晚T−1同一决策截止。
+  input_contracts:
+  - minutes
+  - prior_minutes
+  - daily
+  - instruments
+  - calendar
+  - suspensions
+  - industry_reference
+  - industry
+  - shares
+  latest_time: 09:35 Asia/Shanghai
+  missing_rules:
+  - definition中的时点、有效数、零分母、覆盖和未知状态规则优先；未知不填0。
+  - 输入未签收或不能满足定义时停该列，不以全缺失占位宣称完成；其他列继续。
+  - 自身历史60/40、样本标准差；行业快照严格早于D−1、剔除本股后至少5个其他有效成员；聚合覆盖至少90%。
+  source_family:
+    path: research/factor-candidates/families/FAM-TPLUSONE-GAINMASS-001.yaml
+    sha256: c64c63303c18b48a47d0a819f6d77576373f31d5ef61a4539fbdc55ca564e1a1
+    hash_scope: Git blob bytes (LF)
+  review_commit: 37e54d9a50d047254a5de7214e6a3c62fff2db2d
+  basis: 族computed_forms=ts_zscore_own_history；第11轮PLAN D2、已确认的P1a与第6–8轮口径。
+- record_id: VAR-TPLUSONE-GAINMASS-001-04
+  variant_id: VAR-TPLUSONE-GAINMASS-001-04
+  family_id: FAM-TPLUSONE-GAINMASS-001
+  batch: '2'
+  market_columns:
+    szse: fc__tplusone_gainmass_001_04__mkt_szse
+    sse: fc__tplusone_gainmass_001_04__mkt_sse
+  shared_market_column: null
+  definition: 在同一T−1分钟成本分布，计算成本价低于T日有效当前价的成交股数，除以计入分布的总股数；当前价取T日09:35标签线close，要求该线volume>0；09:35线volume为0时当前价缺失。供应商约在分钟边界前3秒切分（第12轮C，20个股票日09:35边界最后计入成交距边界0.35–3.68秒），所以该线有成交表示最后成交距09:35:00不超过约63秒；这是原逐笔版“60秒新鲜度”在分钟线上的写法。（第12轮审核，用户2026-11-04确认）
+    公司行动只调整价格：T−1各分钟成本价乘以k＝T日有效前收盘价÷T−1收盘价。除权除息日即时行情显示的前收盘价为除权（息）参考价（沪4.3.2，深4.4.2、5.2.3），非除权除息日k＝1。参考价公式中现金红利是减项，对不等于收盘价的成本价乘k是近似。股数不调整：-01、-04的分子分母都是T−1的股数。（第13轮审核，用户2026-11-04确认）
+    只用09:35:00前发生且当时已知、生效的信息；当日分钟线最晚标为09:35，09:36及以后不用；同族股票、指数和期货采用共同终点。股票09:31线含9:25开盘集合竞价成交，不重复加入。缺输入或分母非正时缺失。历史汇总无特殊约定时20交易日/至少15有效日；自身历史标准化60个同口径观测/至少40有效值、样本标准差，零标准差时缺失。正规模量在行业相对或自身历史标准化前取自然对数，有符号量、比例与收益差不按规模量取对数。行业采用快照日期早于D−1的最近月末申万一级映射；行业相对剔除本股后至少5个其他成员；市场/行业聚合覆盖至少90%。market不做截面标准化，industry不做industry_relative；类别保持原生。
+    现货股票交易阶段按docs/trading-rules.md：开盘集合竞价9:15–9:25、连续竞价9:30–11:30及13:00–14:57、收盘集合竞价14:57–15:00且15:00一次撮合（沪2.4.2、3.3.1；深2.3.2、3.3.1）；9:25–9:30按时间写。
+  computed_form: raw
+  scope: stock
+  inputs:
+  - 已封存股票1m：T日仅09:31至09:35标签；T−1仅已完成的240根；对应股票池和全天停牌状态在决策前已知。
+  - T日有效prev_close与T−1 close的价格调整比；股数不调整，circulation_a只用截至T−1的签收值；历史本列最晚T−1同一决策截止。
+  input_contracts:
+  - minutes
+  - prior_minutes
+  - daily
+  - instruments
+  - calendar
+  - suspensions
+  - industry_reference
+  - industry
+  - shares
+  latest_time: 09:35 Asia/Shanghai
+  missing_rules:
+  - definition中的时点、有效数、零分母、覆盖和未知状态规则优先；未知不填0。
+  - 输入未签收或不能满足定义时停该列，不以全缺失占位宣称完成；其他列继续。
+  - 自身历史60/40、样本标准差；行业快照严格早于D−1、剔除本股后至少5个其他有效成员；聚合覆盖至少90%。
+  source_family:
+    path: research/factor-candidates/families/FAM-TPLUSONE-GAINMASS-001.yaml
+    sha256: c64c63303c18b48a47d0a819f6d77576373f31d5ef61a4539fbdc55ca564e1a1
+    hash_scope: Git blob bytes (LF)
+  review_commit: 37e54d9a50d047254a5de7214e6a3c62fff2db2d
+  basis: 族computed_forms_note“获利成交量占总量”；第11轮PLAN D2、已确认的P1a与第6–8轮口径。
+- record_id: VAR-TPLUSONE-GAINMASS-001-05
+  variant_id: VAR-TPLUSONE-GAINMASS-001-05
+  family_id: FAM-TPLUSONE-GAINMASS-001
+  batch: '2'
+  market_columns:
+    szse: fc__tplusone_gainmass_001_05__mkt_szse
+    sse: fc__tplusone_gainmass_001_05__mkt_sse
+  shared_market_column: null
+  definition: 在同一T−1分钟成本分布，计算成本价低于T日有效当前价的单边股数，除以T−1流通股本。分母为T−1的流通股本（1a/1c签收的circulation_a截至T−1的值），与T−1成交股数同一单位。（第13轮审核，用户2026-11-04确认）公司行动只调整价格：T−1各分钟成本价乘以k＝T日有效前收盘价÷T−1收盘价。除权除息日即时行情显示的前收盘价为除权（息）参考价（沪4.3.2，深4.4.2、5.2.3），非除权除息日k＝1。参考价公式中现金红利是减项，对不等于收盘价的成本价乘k是近似。股数不调整：-01、-04的分子分母都是T−1的股数。（第13轮审核，用户2026-11-04确认）当前价取T日09:35标签线close，要求该线volume>0；09:35线volume为0时当前价缺失。供应商约在分钟边界前3秒切分（第12轮C，20个股票日09:35边界最后计入成交距边界0.35–3.68秒），所以该线有成交表示最后成交距09:35:00不超过约63秒；这是原逐笔版“60秒新鲜度”在分钟线上的写法。（第12轮审核，用户2026-11-04确认）
+    只用09:35:00前发生且当时已知、生效的信息；当日分钟线最晚标为09:35，09:36及以后不用；同族股票、指数和期货采用共同终点。股票09:31线含9:25开盘集合竞价成交，不重复加入。缺输入或分母非正时缺失。历史汇总无特殊约定时20交易日/至少15有效日；自身历史标准化60个同口径观测/至少40有效值、样本标准差，零标准差时缺失。正规模量在行业相对或自身历史标准化前取自然对数，有符号量、比例与收益差不按规模量取对数。行业采用快照日期早于D−1的最近月末申万一级映射；行业相对剔除本股后至少5个其他成员；市场/行业聚合覆盖至少90%。market不做截面标准化，industry不做industry_relative；类别保持原生。
+    现货股票交易阶段按docs/trading-rules.md：开盘集合竞价9:15–9:25、连续竞价9:30–11:30及13:00–14:57、收盘集合竞价14:57–15:00且15:00一次撮合（沪2.4.2、3.3.1；深2.3.2、3.3.1）；9:25–9:30按时间写。
+  computed_form: ratio_to_float_cap
+  scope: stock
+  inputs:
+  - 已封存股票1m：T日仅09:31至09:35标签；T−1仅已完成的240根；对应股票池和全天停牌状态在决策前已知。
+  - T日有效prev_close与T−1 close的价格调整比；股数不调整，circulation_a只用截至T−1的签收值；历史本列最晚T−1同一决策截止。
+  input_contracts:
+  - minutes
+  - prior_minutes
+  - daily
+  - instruments
+  - calendar
+  - suspensions
+  - industry_reference
+  - industry
+  - shares
+  latest_time: 09:35 Asia/Shanghai
+  missing_rules:
+  - definition中的时点、有效数、零分母、覆盖和未知状态规则优先；未知不填0。
+  - 输入未签收或不能满足定义时停该列，不以全缺失占位宣称完成；其他列继续。
+  - 自身历史60/40、样本标准差；行业快照严格早于D−1、剔除本股后至少5个其他有效成员；聚合覆盖至少90%。
+  source_family:
+    path: research/factor-candidates/families/FAM-TPLUSONE-GAINMASS-001.yaml
+    sha256: c64c63303c18b48a47d0a819f6d77576373f31d5ef61a4539fbdc55ca564e1a1
+    hash_scope: Git blob bytes (LF)
+  review_commit: 37e54d9a50d047254a5de7214e6a3c62fff2db2d
+  basis: 族computed_forms_note“获利成交量占流通股本”；第11轮PLAN D2、已确认的P1a与第6–8轮口径。
+input_versions:
+  daily:
+    source: DorisL1 l1.daily_bar；优先复用1a已签收月片
+    fields:
+    - prev_close
+    - close
+    - volume
+    - limit_up
+    - limit_down
+    - ex_cum_factor
+    latest: close/volume等完整日字段最晚T−1；T日仅盘前已生效的prev_close与真实涨跌幅限制价格
+    identity: 只读1a已签收输入，manifest SHA=ce23363e5c81c91199224cc16feebacb5229064925168197ccb27dacbe654e4a；实际消费月片SHA绑定运行manifest，不补取。；ex_cum_factor复用同一签收月片，仅按历史as-of延用；相邻价格尺度比为前日因子/当日因子，沿l1_fetch的价格乘因子合同。
+  shares:
+    source: DorisL1 l1.share_structure；必要投影扩展沿公共单日网关
+    fields:
+    - circulation_a
+    - total_a
+    latest: 截至T−1已知且已生效，稀疏as-of只向前延用，有合法历史锚；单位股
+    identity: 复用1a已签收circulation_a；不增加投影、不补取。
