@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import argparse
 from contextlib import nullcontext
+from dataclasses import fields, replace
 import cProfile
 import hashlib
 import importlib.util
@@ -193,6 +194,7 @@ def save_fixture(source, collector, capture, path):
         payload_sha256=digest, payload_bytes=path.stat().st_size,
         array_bytes=sum(value.nbytes for value in arrays.values()),
         source_identity=source['bbo_checkpoint_identity'],
+        diagnostic_selection=source.get('diagnostic_selection'),
         max_wall_seconds=source['kwargs']['max_wall_seconds'],
         native_manifest=source['bbo_native_build_manifest'], own=collector.own,
         params={name:getattr(collector.params, name) for name in
@@ -344,7 +346,8 @@ def replay_fixture(args):
 
 def diagnostic_args(request, control, hot):
     argv = request['command'][request['command'].index('--') + 3:]
-    remove_values = {'--helper-revision', '--expected-bbo-identity', '--specification', '--event-workers'}
+    remove_values = {'--helper-revision', '--expected-bbo-identity', '--specification', '--event-workers',
+        '--construction-cpus'}
     remove_switches = {'--grid-side-only', '--prefault-grid', '--profile-first-bbo-batch'}
     result, index = [], 0
     while index < len(argv):
@@ -359,6 +362,25 @@ def diagnostic_args(request, control, hot):
     for flag, value in (('--control', control), ('--hot', hot), ('--attempt', 'tail-diagnostic')):
         result[result.index(flag) + 1] = str(value)
     return exclusive.production.parser(commands=('stock',)).parse_args(result)
+
+
+def select_diagnostic_cancels(source, fraction, count):
+    """按原撤单轴选连续有界片段，新单和事件前后文保持完整。"""
+    if not 0 <= fraction < 1 or not 1 <= count <= 4096:
+        raise ValueError('诊断撤单分层参数非法')
+    prepared=source['kwargs']['prepared_inputs']
+    cancels=prepared.cancels
+    axis=np.flatnonzero(prepared.orders.side_code[cancels.cancel_old_position]==-1)
+    if not len(axis):
+        raise ValueError('诊断来源没有卖侧撤单')
+    begin=min(int(len(axis)*fraction),max(0,len(axis)-count))
+    selected=axis[begin:begin+count]
+    subset=replace(cancels,**{field.name:getattr(cancels,field.name)[selected] for field in fields(cancels)})
+    selection=dict(axis='original_sell_cancel_order',fraction=fraction,begin=begin,count=len(selected),
+        total=len(axis),original_positions_sha256=hashlib.sha256(selected.tobytes()).hexdigest(),
+        full_replacement_and_event_context=True,production_side_accepted=False)
+    return dict(source,kwargs=dict(source['kwargs'],prepared_inputs=replace(prepared,cancels=subset)),
+        diagnostic_selection=selection)
 
 
 def run(args):
@@ -417,6 +439,9 @@ def run(args):
             sink.plan, settings, kwargs)
         if captured_source['bbo_checkpoint_identity'] != '52232f4b982a06d570ee479c7799e58b25761c13fe5dfaf4ef42afc78e8bab80':
             raise ValueError('诊断来源身份与冻结生产侧不同')
+        if args.cancel_fraction is not None:
+            captured_source=select_diagnostic_cancels(captured_source,args.cancel_fraction,args.cancel_count)
+            durable_json(args.control/'diagnostic-selection.json',captured_source['diagnostic_selection'])
         with patch.object(sides, 'BboSideSink', CaptureSink), patch.object(sides, 'native_graph_accumulator',
                 lambda storage, manifest:storage):
             sides.run_bbo_side(captured_source, (1, 1))
@@ -452,6 +477,8 @@ def main():
         parser.add_argument('--' + name, type=Path, required=True)
     parser.add_argument('--helper-revision', required=True)
     parser.add_argument('--capture-fixture', action='store_true')
+    parser.add_argument('--cancel-fraction', type=float)
+    parser.add_argument('--cancel-count', type=int, default=128)
     run(parser.parse_args())
 
 

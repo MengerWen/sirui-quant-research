@@ -126,6 +126,7 @@ def test_diagnostic_namespace_keeps_science_and_removes_production_grid_options(
         '--control', '/old/control', '--hot', '/old/hot', '--attempt', 'old',
         '--expected-revision', 'score-sha', '--helper-revision', 'operation-sha',
         '--specification', '1', '--event-workers', '16', '--grid-side-only', '--prefault-grid',
+        '--construction-cpus', '0,1,2,3',
         '--bbo-side-checkpoints', '--bbo-checkpoint-root', '/checkpoints'])
     args = diagnostic_args(request, tmp_path / 'control', tmp_path / 'hot')
     assert args.command == 'stock'
@@ -134,6 +135,33 @@ def test_diagnostic_namespace_keeps_science_and_removes_production_grid_options(
     assert args.control == tmp_path / 'control' and args.hot == tmp_path / 'hot'
     assert args.attempt == 'tail-diagnostic'
     assert args.bbo_side_checkpoints and args.bbo_checkpoint_root == Path('/checkpoints')
+
+
+def test_diagnostic_cancel_stratum_keeps_original_order_and_complete_context():
+    from dataclasses import make_dataclass
+    from diagnose_sse_bbo_tail import select_diagnostic_cancels
+    Cancels=make_dataclass('Cancels',[('cancel_old_position',np.ndarray),('cancel_seq',np.ndarray)])
+    Prepared=make_dataclass('Prepared',[('orders',object),('cancels',object),('children',object)])
+    orders=SimpleNamespace(side_code=np.array([-1,1,-1,1,-1,-1]))
+    cancels=Cancels(np.arange(6),np.arange(6)+10)
+    prepared=Prepared(orders,cancels,object())
+    source=dict(kwargs=dict(prepared_inputs=prepared),bbo_checkpoint_identity='full-source')
+    selected=select_diagnostic_cancels(source,.5,2)
+    result=selected['kwargs']['prepared_inputs']
+    assert result.orders is orders and result.children is prepared.children
+    np.testing.assert_array_equal(result.cancels.cancel_old_position,[4,5])
+    np.testing.assert_array_equal(result.cancels.cancel_seq,[14,15])
+    np.testing.assert_array_equal(cancels.cancel_old_position,np.arange(6))
+    assert selected['diagnostic_selection']['total']==4
+    assert selected['diagnostic_selection']['full_replacement_and_event_context']
+    assert selected['bbo_checkpoint_identity']=='full-source'
+
+
+@pytest.mark.parametrize('fraction,count',[(-.1,1),(1.,1),(.5,0),(.5,4097)])
+def test_diagnostic_cancel_selection_rejects_unbounded_request(fraction,count):
+    from diagnose_sse_bbo_tail import select_diagnostic_cancels
+    with pytest.raises(ValueError,match='分层参数'):
+        select_diagnostic_cancels({},fraction,count)
 
 
 def test_derived_fixture_restores_exact_arrays_and_rejects_changed_payload(tmp_path):

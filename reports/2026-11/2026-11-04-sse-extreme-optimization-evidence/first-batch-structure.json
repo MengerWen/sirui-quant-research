@@ -1,0 +1,40 @@
+{
+  "fixture_sha256": "a41d16fd8cf9ac994b6baa52afe952261baf6574728e672511f1796239a853f1",
+  "candidate_rows": 989071,
+  "events": 72462,
+  "groups": 469995,
+  "viable_groups": 467485,
+  "raw_window_pairs": 341067561,
+  "eligible_range_slots": 341067561,
+  "nonempty_ranges": 111736080,
+  "event_visits_across_calls": 1113590,
+  "logical_source_count": 235621518,
+  "amplitude_counts": [
+    881222,
+    106529
+  ],
+  "amplitudes_per_group_percentiles": [
+    [
+      0.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      8258.0
+    ],
+    [
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      1.0,
+      1.0,
+      2824.0
+    ]
+  ],
+  "wall_seconds": 10.7033825609833,
+  "array_bytes": 160230318,
+  "own": true,
+  "penalty": 0.0038379873194531286
+}
