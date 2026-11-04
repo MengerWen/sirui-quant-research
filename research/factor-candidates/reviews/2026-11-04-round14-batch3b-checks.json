@@ -1,7 +1,7 @@
 {
   "schema": "round14-batch3b-checks-v1",
-  "status": "F1_F2_F3_complete_F6_end_to_end_gate_running",
-  "as_of_local": "2026-11-04T19:44:34.178568+08:00",
+  "status": "F1_F2_F3_complete_end_to_end_gate_r05_running",
+  "as_of_local": "2026-11-04T21:28:00.617850+08:00",
   "plan": "PLAN/2026-11-04-factor-candidates-round14.md",
   "a_commit": "37e54d9a50d047254a5de7214e6a3c62fff2db2d",
   "controller_confirmation": "2026-11-04T11:31:00+08:00",
@@ -2303,12 +2303,13 @@
     }
   },
   "compute": {
-    "status": "end_to_end_gate_r02_running",
-    "end_to_end_gate_started": true,
+    "status": "gate_running",
+    "code_sha": "3cb703d32aab9b38b6d862e3504b05091dbf8428",
+    "attempt": "r05",
     "full_run_started": false,
-    "accepted_columns": 0,
-    "projection_seconds": null,
-    "code_sha": "eac2c7a30577ffffab3b089665fd53f2de9f7e9d"
+    "full_period_accepted_columns": 0,
+    "previous_projection_seconds": 12513.986102085228,
+    "acceptance_report": "2026-11-04-batch3b-acceptance.json"
   },
   "evidence": [
     {
@@ -2584,6 +2585,41 @@
     {
       "sha": "eac2c7a30577ffffab3b089665fd53f2de9f7e9d",
       "subject": "test: make batch3b future perturbations change event and basket inputs",
+      "remote_main_contains": true
+    },
+    {
+      "sha": "4efed4970b0e364278f72279360f21a6b45a7ffd",
+      "subject": "docs: accept the full batch3b source and record the resumed runtime gate",
+      "remote_main_contains": true
+    },
+    {
+      "sha": "f4fc73f070e755f84d07c773c29969d7ca9120de",
+      "subject": "fix: preserve nullable event dates and durable batch3b input audits",
+      "remote_main_contains": true
+    },
+    {
+      "sha": "ae0365ed120c737d037bc56a92ad408566d9c004",
+      "subject": "fix: preserve unknown announcement classification in event clocks",
+      "remote_main_contains": true
+    },
+    {
+      "sha": "c4b1f1bf62fb1bc132ff0c495b31f5d6c883e41b",
+      "subject": "perf: compare bounded parallel batch3b future checks",
+      "remote_main_contains": true
+    },
+    {
+      "sha": "9c39437c7ea908e438475f3964ff1c376b805407",
+      "subject": "fix: recognize visible issuer report title forms in batch3b",
+      "remote_main_contains": true
+    },
+    {
+      "sha": "248622a098d1247973ecbc909397320e5994e5d4",
+      "subject": "识别发行人报告年度写法并排除证券化受托报告",
+      "remote_main_contains": true
+    },
+    {
+      "sha": "3cb703d32aab9b38b6d862e3504b05091dbf8428",
+      "subject": "将小样本全缺失历史列留待全期验收",
       "remote_main_contains": true
     }
   ],
