@@ -182,10 +182,34 @@ def download_minutes(requests, ledger, metadata, downloads, admit):
     downloads.save()
 
 
+def download_prefix_minutes(requests, downloads, admit):
+    from prepare_factor_candidates_batch3b_prefix_sample import validate_sample, FIELDS
+    codes, day = ['510300.XSHG'], '2026-07-03'
+    parameters = dict(codes=codes, start=day, end=day, frequency='1m', fields=list(MINUTE_FIELDS),
+                      adjust_type='none', skip_suspended=True)
+
+    def normalize(value):
+        bars = normalize_price_bars(value, frequency='1m')
+        validate_sample(bars[FIELDS])
+        return bars
+
+    downloads.request(requests, 'get_price', parameters,
+        lambda: requests.client.get_price(codes, day, day, frequency='1m', fields=list(MINUTE_FIELDS),
+                                         adjust_type='none', skip_suspended=True),
+        normalize, 'etf_minutes', 240, admit)
+    probe.control_budget(downloads.root)
+    downloads.value['stages']['prefix_minutes'] = dict(complete=True, date=day, codes=codes,
+        purpose='one-day F3 verification; full ETF minute stage remains incomplete')
+    downloads.save()
+
+
 def run(args):
     def collect(requests, ledger, budget):
         metadata = read_metadata(args.metadata)
         downloads = Downloads(args.root, args.revision)
+        if args.stage == 'prefix_minutes':
+            download_prefix_minutes(requests, downloads, lambda: probe.prior.admit(args.account, args.revision))
+            return
         operation = download_weights if args.stage == 'weights' else download_minutes
         operation(requests, ledger, metadata, downloads,
                   lambda: probe.prior.admit(args.account, args.revision))
@@ -196,7 +220,7 @@ def run(args):
 
 if __name__ == '__main__':
     p = argparse.ArgumentParser(description=__doc__)
-    p.add_argument('stage', choices=['weights', 'etf_minutes'])
+    p.add_argument('stage', choices=['weights', 'etf_minutes', 'prefix_minutes'])
     p.add_argument('--account', choices=['wenjie', 'wangly'], required=True)
     p.add_argument('--revision', required=True)
     p.add_argument('--confirmed-at', required=True)

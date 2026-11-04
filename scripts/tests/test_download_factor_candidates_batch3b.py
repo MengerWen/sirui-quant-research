@@ -78,3 +78,23 @@ def test_etf_and_announcement_payload_budgets_are_checked_separately(tmp_path):
     parts.value['parts'][1]['bytes'] = (2 << 30)+1
     with pytest.raises(ValueError, match='announcement'):
         parts.check_budget()
+
+
+def test_bounded_prefix_request_does_not_claim_full_etf_coverage(tmp_path):
+    from test_factor_candidates_batch3b_prefix_sample import minutes
+    f = minutes().rename(columns={'timestamp': 'datetime', 'rq_code': 'order_book_id'})
+    for field in ('open', 'high', 'low'):
+        f[field] = f.close
+    f['total_turnover'] = f.close*f.volume
+    f = f.drop(columns='date').set_index(['order_book_id', 'datetime'])
+    class Requests:
+        client = SimpleNamespace(get_price=lambda *a, **kw: f)
+        def request(self, method, function, **kw):
+            assert method == 'get_price' and kw['estimated_rows'] == 240
+            return function()
+    parts = download.Downloads(tmp_path, 'synthetic')
+    download.download_prefix_minutes(Requests(), parts, lambda: None)
+    assert parts.value['stages']['prefix_minutes']['complete']
+    assert 'etf_minutes' not in parts.value['stages']
+    assert len(parts.value['attempts']) == 1
+    assert parts.value['parts'][0]['rows'] == 240

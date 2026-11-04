@@ -20,6 +20,17 @@ PROBE_DAYS = ('2026-04-30', '2026-04-30', '2024-01-02', '2023-08-31', '2026-10-3
 STOCKS = ('000001.XSHE', '600000.XSHG', '300750.XSHE', '688981.XSHG')
 LIMITS = {'etf_probe': 11, 'announcement_probe': 5}
 DAILY_BYTES_LIMIT = 10 << 30
+CONTROL_NAME = 'fc-round14-batch3b-20261104-01a1a09c'
+
+
+def control_budget(root):
+    """Bound small verification evidence independently from bulk S3 admission."""
+    control = Path('/home/wangly/.local/state/sirui')/CONTROL_NAME
+    if not root.is_relative_to(control):
+        return
+    total = sum(p.stat().st_size for p in control.rglob('*') if p.is_file())
+    if total > 4 << 20:
+        raise ValueError('batch3b control evidence exceeds its 4MiB envelope')
 
 
 class AdmissionWait(RuntimeError):
@@ -112,6 +123,7 @@ class ProbeLedger(prior.CallLedger):
     def save(self):
         super().save()
         release_read_cache(self.path)
+        control_budget(self.path.parent)
 
 
 def collect_probe(requests, ledger, *, admit=lambda: None, persist_announcement=lambda value, ordinal, day: {}):
@@ -205,8 +217,11 @@ def with_client(args, collect):
     if confirmed.tzinfo is None or confirmed > prior.moment():
         raise ValueError('user-transmitted controller availability confirmation required')
     allowed = Path('/home')/args.account/'hdd-store/scratch/sirui/factor-candidates/round14-batch3b'
-    if not args.root.is_absolute() or not args.root.is_relative_to(allowed) or args.root == allowed:
+    bounded = (args.account == 'wangly' and args.root == Path('/home/wangly/.local/state/sirui')/CONTROL_NAME/'rq-probes'
+               and getattr(args, 'stage', 'probe') in ('probe', 'prefix_minutes'))
+    if not bounded and (not args.root.is_absolute() or not args.root.is_relative_to(allowed) or args.root == allowed):
         raise ValueError('batch3b results must use the execution account task scratch root')
+    control_budget(args.root)
     require_mutable_root(args.root)
     if active_rqdata_peers():
         raise ValueError('another RQData downloader is active')
