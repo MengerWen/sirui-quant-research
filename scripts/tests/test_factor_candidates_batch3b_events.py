@@ -3,6 +3,7 @@ from pathlib import Path
 
 import numpy as np
 import pandas as pd
+import pytest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from factor_candidates_batch3b_events import title_event, financial_events, event_day
@@ -12,6 +13,9 @@ CALENDAR = pd.bdate_range('2024-01-01','2024-01-12').strftime('%Y-%m-%d').tolist
 
 def test_visible_report_period_and_supplier_broad_classification_must_agree():
     assert title_event('某公司2023年度报告','定期报告',5)[0] == ('annual','2023:FY')
+    assert title_event('某公司2023年年度报告全文','定期报告',5)[0] == ('annual','2023:FY')
+    assert title_event('某公司2023年度报告（英文版）','定期报告',5)[0] == ('annual','2023:FY')
+    assert title_event('某公司2023年度报告（经审计）','定期报告',5)[0] == ('annual','2023:FY')
     assert title_event('某公司2023年年度业绩预告','临时公告',99)[0] == ('forecast','2023:FY')
     assert title_event('某公司2024年第一季度业绩预告','临时公告',99)[0] == ('forecast','2024:Q1')
     for title in ['某公司2023年度报告摘要','某公司绿色金融债券年度报告（2023年度）',
@@ -53,3 +57,9 @@ def test_future_ingestion_and_publication_dates_do_not_change_current_clock():
     a=event_day(base,'2024-01-08',['600000'],'2024-01-05',1,CALENDAR)
     b=event_day(pd.concat([base,future]),'2024-01-08',['600000'],'2024-01-05',1,CALENDAR)
     pd.testing.assert_series_equal(a[0],b[0]); assert a[1]==b[1]
+
+
+def test_numeric_ingestion_time_requires_an_explicit_source_unit():
+    f=pd.DataFrame(dict(order_book_id=['600000.XSHG'],title=['某公司2023年度报告'],category=[5],
+                        info_type=['定期报告'],info_date=['2024-01-04'],create_tm=[1704326400]))
+    with pytest.raises(ValueError,match='verified source time unit'):financial_events(f)

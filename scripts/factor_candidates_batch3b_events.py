@@ -10,7 +10,7 @@ import pandas as pd
 from factor_candidates_batch3b import history_z
 
 EXCLUDED = re.compile('提示|取消|摘要|附件|更正|修订|更新稿')
-NON_ISSUER = re.compile('债券|募集资金|资金使用|受托管理|存续期|资产支持|评级|鉴证|专项|内部控制|审计')
+NON_ISSUER = re.compile('债券|募集资金|资金使用|受托管理|存续期|资产支持|评级|鉴证|专项|内部控制')
 FORMAL = [('half_year', '半年度报告', 'H1'), ('q1', '第一季度报告', 'Q1'),
           ('q3', '第三季度报告', 'Q3'), ('annual', '年度报告', 'FY')]
 
@@ -25,7 +25,7 @@ def title_event(title, classification, category):
             continue
         if NON_ISSUER.search(title):
             return None, 'non_issuer_report'
-        match = re.search(r'(20\d{2})年?'+token+r'(?:[（(](?:全文|正文)[）)])?\s*$', title)
+        match = re.search(r'(20\d{2})年?'+token+r'(?:全文|正文|英文版|英文)?(?:[（(][^）)]*[）)])?\s*$', title)
         if classification != '定期报告':
             return None, 'classification_mismatch'
         if match:
@@ -60,6 +60,8 @@ def financial_events(frame):
     required = {'order_book_id', 'title', 'category', 'info_type', 'info_date', 'create_tm'}
     if not required <= set(frame):
         raise ValueError('announcement source lacks the frozen identity fields')
+    if frame.create_tm.notna().any() and pd.api.types.is_numeric_dtype(frame.create_tm):
+        raise ValueError('numeric create_tm requires a verified source time unit')
     candidate = frame.title.astype('string').str.contains(
         '年度报告|半年度报告|第一季度报告|第三季度报告|业绩预告|业绩快报', na=False)
     selected = frame.loc[candidate, list(required)].copy()
