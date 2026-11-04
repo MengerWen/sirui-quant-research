@@ -1,0 +1,255 @@
+"""按冻结时间窗口直接寻址完整BBO图，保留原权重和全部获胜字段。"""
+from __future__ import annotations
+
+from contextlib import nullcontext
+import numpy as np
+import pandas as pd
+
+from algobench import formal_bbo_matching as original
+from algobench.formal_pair_native import pair_native_execution
+
+
+def _put(scores, times, sequences, cancels, ordinals, offsets, starts, stops,
+         event_codes, replacement, time_codes, sequence_codes, cancel_codes, values, source):
+    added = 0
+    for i in range(len(values)):
+        r, e = replacement[i], event_codes[i]
+        if r < 0 or e < starts[r] or e >= stops[r]:
+            raise ValueError('BBO edge is outside the admitted complete time grid')
+        cell = offsets[r] + e - starts[r]
+        before = scores[cell]
+        if values[i] < before or (values[i] == before and
+                (time_codes[i], sequence_codes[i], cancel_codes[i]) >=
+                (times[cell], sequences[cell], cancels[cell])):
+            continue
+        if before == 0.:
+            added += 1
+        scores[cell] = values[i]
+        times[cell], sequences[cell], cancels[cell] = time_codes[i], sequence_codes[i], cancel_codes[i]
+        ordinals[cell] = source[i]
+    return added
+
+
+if original.njit is not None:
+    _put = original.njit(cache=True, nogil=True)(_put)
+
+
+class BboTimeGrid:
+    supports_range_index = True
+    prefer_direct_ranges = False
+    indexed_candidates_evaluated = 0
+    indexed_nodes_visited = 0
+
+    def __init__(self, orders, cancels, event_ts, event_seq, bid_changed, *, own, side,
+                 max_wall_seconds, allocate=None, native_manifest=None):
+        if not 0 < max_wall_seconds <= 3.11 or side not in (0, 1):
+            raise ValueError('完整网格仅接受冻结3.11秒候选窗口及单侧')
+        self.ts, self.seq = np.asarray(event_ts), np.asarray(event_seq)
+        if np.any(self.ts[1:] < self.ts[:-1]) or len(np.unique(self.seq)) != len(self.seq):
+            raise ValueError('完整网格要求单调时间和唯一事件seq')
+        order = np.argsort(orders.order_id, kind='stable')
+        self.order_ids = np.asarray(orders.order_id)[order]
+        self.order_ts = np.asarray(orders.submit_ts_ns)[order]
+        self.order_seq = np.asarray(orders.submit_seq)[order]
+        if len(np.unique(self.order_ids)) != len(self.order_ids):
+            raise ValueError('完整网格要求唯一订单ID')
+        self.side = side
+        self.events = np.flatnonzero(np.asarray(bid_changed) == ((side == 0) == own))
+        self.event_codes = np.full(len(self.ts), -1, dtype=np.int64)
+        self.event_codes[self.events] = np.arange(len(self.events))
+        event_times = self.ts[self.events]
+        lower = np.maximum(self.order_ts, np.iinfo(np.int64).min + 6220000000) - 6220000000
+        self.starts = np.searchsorted(event_times, lower, side='left')
+        self.stops = np.searchsorted(event_times, self.order_ts, side='right')
+        selected = np.asarray(orders.side_code)[order] == (1 if side == 0 else -1)
+        self.starts[~selected], self.stops[~selected] = 0, 0
+        self.offsets = np.r_[0, np.cumsum(self.stops - self.starts)].astype(np.int64)
+        self.cells = int(self.offsets[-1])
+        self.time_axis = np.unique(np.r_[orders.submit_ts_ns, cancels.cancel_ts_ns])
+        self.sequence_axis = np.unique(np.r_[orders.submit_seq, cancels.cancel_seq])
+        if max(len(self.order_ids), len(self.time_axis), len(self.sequence_axis)) >= 2**32:
+            raise ValueError('完整网格字典超过uint32表示范围')
+        self.planned_peak = self.cells * 28 + 36 * 1024**3
+        if self.planned_peak > 100 * 1024**3:
+            raise MemoryError('完整网格及32GiB来源和4GiB工作区不能准入100GiB')
+        allocate = allocate or (lambda name, dtype, size, zero=False:
+            np.zeros(size, dtype=dtype) if zero else np.empty(size, dtype=dtype))
+        self.scores = allocate('scores', np.float64, self.cells, zero=True)
+        self.times = allocate('times', np.uint32, self.cells)
+        self.sequences = allocate('sequences', np.uint32, self.cells)
+        self.cancels = allocate('cancels', np.uint32, self.cells)
+        self.ordinals = allocate('ordinals', np.int64, self.cells)
+        self.count = self.source_count = 0
+        self.native_manifest = native_manifest
+        if native_manifest:
+            from algobench.formal_pair_native import PairNativeExecution, NativePairLibrary
+            self.execution = PairNativeExecution(enabled=True, build_manifest=str(native_manifest),
+                threads=1, maximum_workspace_bytes=1024**3)
+            self.native_identity = NativePairLibrary(native_manifest).identity
+        self.order_axis = pd.Index(self.order_ids)
+        self.time_index, self.sequence_index = pd.Index(self.time_axis), pd.Index(self.sequence_axis)
+
+    def _temporary(self):
+        if self.native_manifest:
+            from algobench.formal_bbo_side_execution import NativeBboEdgeAccumulator
+            return NativeBboEdgeAccumulator(self.native_manifest)
+        return original.BboEdgeAccumulator()
+
+    @staticmethod
+    def _call(temp, name, *args):
+        with pair_native_execution(temp.execution) if hasattr(temp, 'execution') else nullcontext():
+            return original._graph_function(name, getattr(original, '_' + name))(*args)
+
+    def _merge(self, temp):
+        d, values = temp.data[:, :temp.count], temp.scores[:temp.count]
+        if not len(values):
+            return
+        if np.any(d[1] != self.side) or np.any(d[0] < 0) or np.any(d[0] >= len(self.ts)):
+            raise ValueError('完整网格收到另一方向或未知事件')
+        replacements = self.order_axis.get_indexer(d[2])
+        times, sequences = self.time_index.get_indexer(d[3]), self.sequence_index.get_indexer(d[4])
+        cancels = self.order_axis.get_indexer(d[5])
+        if any(np.any(a < 0) for a in (replacements, times, sequences, cancels)):
+            raise ValueError('完整图的获胜元数据不在冻结来源字典内')
+        if (not np.array_equal(d[6], self.order_ts[replacements])
+                or not np.array_equal(d[7], self.order_seq[replacements])):
+            raise ValueError('完整图的新单身份与冻结订单字典不符')
+        self.count += _put(self.scores, self.times, self.sequences, self.cancels, self.ordinals,
+            self.offsets, self.starts, self.stops, self.event_codes[d[0]], replacements,
+            times, sequences, cancels, values, d[8])
+
+    def append(self, event, side, replacement, score, action_ts, action_seq, cancel, new_ts, new_seq):
+        arrays = (event, side, replacement, score, action_ts, action_seq, cancel, new_ts, new_seq)
+        for start in range(0, len(event), 65536):
+            temp = self._temporary()
+            temp.source_count = self.source_count + start
+            temp.append(*(a[start:start + 65536] for a in arrays))
+            self._merge(temp)
+        self.source_count += len(event)
+
+    def append_ranges(self, starts, stops, events, kernels, values, sources, prepared, *, block_size=250000):
+        if block_size <= 0 or np.any(stops < starts):
+            raise ValueError('invalid BBO candidate ranges or block size')
+        remaining = int(np.sum(stops - starts, dtype=np.int64))
+        candidate, amplitude = 0, int(starts[0]) if len(starts) else 0
+        arrays = tuple(prepared[name] for name in (
+            'positions', 'buy', 'new_id', 'action_ts', 'action_seq', 'old_id', 'new_ts', 'new_seq'))
+        while remaining:
+            limit = min(block_size, remaining)
+            temp = self._temporary();temp._reserve(limit)
+            temp.count, candidate, amplitude, consumed = self._call(temp, 'accumulate_ranges',
+                temp.slots, temp.data, temp.scores, 0, starts, stops, events, kernels, values,
+                sources, *arrays, candidate, amplitude, limit, self.source_count)
+            if consumed != limit:
+                raise RuntimeError('BBO范围没有覆盖声明的完整候选')
+            self._merge(temp)
+            self.source_count += consumed;remaining -= consumed
+
+    def append_event_ranges(self, starts, stops, events, kernels, values, sources, prepared, *,
+                            block_size=250000, replacement_encoding=None, amplitude_encoding=None):
+        if block_size <= 0 or np.any(stops < starts):
+            raise ValueError('invalid BBO candidate ranges or block size')
+        lengths = stops - starts
+        total = int(lengths.sum())
+        if not total:
+            return
+        offsets = np.r_[0, np.cumsum(lengths[:-1])].astype(np.int64)
+        order = np.argsort(events, kind='stable')
+        boundaries = np.r_[0, np.flatnonzero(events[order[1:]] != events[order[:-1]]) + 1, len(order)]
+        if amplitude_encoding is None:
+            new_codes, unique = (pd.factorize(prepared['new_id'], sort=False)
+                if replacement_encoding is None else replacement_encoding)
+            capacity = 2 * len(unique)
+            row_codes = new_codes[prepared['positions'][sources]] * 2 + (~prepared['buy'][sources]).astype(np.int64)
+        else:
+            row_codes, capacity = amplitude_encoding
+        workspace = (np.empty(capacity, np.int64), np.empty(capacity), np.empty(capacity, np.int64),
+            np.empty(capacity, np.int64), np.zeros(capacity, np.bool_))
+        arrays = tuple(prepared[name] for name in (
+            'positions', 'buy', 'new_id', 'action_ts', 'action_seq', 'old_id', 'new_ts', 'new_seq'))
+        for begin, end in zip(boundaries[:-1], boundaries[1:]):
+            selected = order[begin:end]
+            remaining = int(lengths[selected].sum())
+            if not remaining:
+                continue
+            temp = self._temporary()
+            candidate, amplitude, current_event, used = 0, int(starts[selected[0]]), -1, 0
+            while remaining:
+                limit = min(block_size, remaining)
+                temp._reserve(limit + used)
+                temp.count, candidate, amplitude, consumed, current_event, used = self._call(
+                    temp, 'accumulate_event_ranges', temp.slots, temp.data, temp.scores, temp.count,
+                    starts, stops, events, kernels, values, sources, *arrays, row_codes, selected,
+                    offsets, *workspace, candidate, amplitude, limit, self.source_count, current_event, used)
+                if consumed != limit:
+                    raise RuntimeError('BBO事件范围没有覆盖声明的完整候选')
+                remaining -= consumed
+            local, local_scores, ordinals, touched, present = workspace
+            temp.count = self._call(temp, 'flush_event_edges', temp.slots, temp.data, temp.scores,
+                temp.count, current_event, local, local_scores, ordinals, touched, used, present, *arrays)
+            self._merge(temp)
+        self.source_count += total
+
+    def append_indexed_event_ranges(self, starts, stops, events, kernels, groups, index, prepared, penalty):
+        lengths = stops - starts
+        if np.any(lengths < 0):
+            raise ValueError('invalid BBO candidate ranges')
+        total = int(lengths.sum())
+        if not total:
+            return
+        offsets = np.r_[0, np.cumsum(lengths[:-1])].astype(np.int64)
+        active_ranges = np.flatnonzero(lengths > 0)
+        order = active_ranges[np.lexsort((groups[active_ranges], events[active_ranges]))]
+        if len(order) > 1 and np.any((events[order[1:]] == events[order[:-1]]) &
+                                    (groups[order[1:]] == groups[order[:-1]])):
+            raise ValueError('indexed BBO ranges require unique nonempty event/action groups')
+        boundaries = np.r_[0, np.flatnonzero(events[order[1:]] != events[order[:-1]]) + 1, len(order)]
+        group_kernels = np.zeros(len(index.priority))
+        group_bases = np.empty(len(index.priority), np.int64)
+        maxima = np.empty((int(index.logs[-1]) + 1, len(group_kernels)))
+        successors = np.empty(len(group_kernels), np.int64)
+        arrays = tuple(prepared[name] for name in (
+            'positions', 'buy', 'new_id', 'action_ts', 'action_seq', 'old_id', 'new_ts', 'new_seq'))
+        for begin, end in zip(boundaries[:-1], boundaries[1:]):
+            candidates = order[begin:end];active = groups[candidates]
+            group_kernels[active] = kernels[candidates]
+            group_bases[active] = self.source_count + offsets[candidates] - starts[candidates]
+            with pair_native_execution(self.execution) if self.native_manifest else nullcontext():
+                winners, scores, ordinals, visits, evaluated = index.query(group_kernels, group_bases, penalty,
+                    maxima=maxima, compact=True, successors=successors)
+            temp = self._temporary();temp._reserve(int(np.count_nonzero(winners >= 0)))
+            temp.count = self._call(temp, 'accumulate_indexed_edges', temp.slots, temp.data,
+                temp.scores, 0, events[candidates[0]], winners, scores, ordinals, index.sources, *arrays)
+            self._merge(temp)
+            self.indexed_nodes_visited += visits;self.indexed_candidates_evaluated += evaluated
+            group_kernels[active] = 0.
+        self.source_count += total
+
+    def retained_bytes(self):
+        return sum(a.nbytes for a in (self.scores, self.times, self.sequences, self.cancels,
+            self.ordinals, self.starts, self.stops, self.offsets, self.events, self.event_codes,
+            self.order_ids, self.order_ts, self.order_seq, self.time_axis, self.sequence_axis))
+
+    def telemetry(self):
+        return dict(mode='complete_frozen_time_grid', potential_cells=self.cells,
+            grid_bytes=self.cells * 28, graph_edges=self.count, source_candidates=self.source_count)
+
+    def match(self, ts, seq, penalty):
+        from sse_bbo_grid_match import match_grid
+        return match_grid(self, ts, seq, penalty)
+
+    def _complete_graph(self):
+        if self.count > 1000000:
+            raise MemoryError('完整图展开仅用于有界等价核对')
+        positions = np.flatnonzero(self.scores > 0.)
+        rows = np.searchsorted(self.offsets, positions, side='right') - 1
+        events = self.events[self.starts[rows] + positions - self.offsets[rows]]
+        data = np.vstack((events, np.full(len(rows), self.side), self.order_ids[rows],
+            self.time_axis[self.times[positions]], self.sequence_axis[self.sequences[positions]],
+            self.order_ids[self.cancels[positions]], self.order_ts[rows], self.order_seq[rows],
+            self.ordinals[positions]))
+        order = np.argsort(data[8], kind='stable')
+        graph = original.BboEdgeAccumulator()
+        graph.data, graph.scores = data[:, order], self.scores[positions][order]
+        graph.count, graph.source_count = len(order), self.source_count
+        return graph

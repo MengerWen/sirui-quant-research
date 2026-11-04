@@ -1,0 +1,193 @@
+"""复用原生范围响应和完整侧断点，在100GiB内分阶段完成BBO图匹配。"""
+from __future__ import annotations
+
+import argparse
+from dataclasses import asdict
+import hashlib
+import json
+from pathlib import Path
+import subprocess
+import sys
+import time
+from unittest.mock import patch
+
+sys.path.insert(0, str(Path.cwd() / 'scripts'))
+import _bootstrap
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import numpy as np
+import recover_sse_bbo_exclusive as exclusive
+from algobench import formal_bbo_side_execution as sides
+from algobench.formal_bbo_checkpoint import save_side
+from algobench.formal_pair_native import NativePairLibrary
+from algobench.formal_pairing import PairCandidateBuildStats
+from algobench.formal_worker_memory import _resident_bytes, reclaim_worker_memory
+from sse_bbo_grid import BboTimeGrid
+from sse_bbo_grid_exec import MemfdStore, transition, restore
+from sse_bbo_grid_match import match_grid
+
+FILES = ('recover_sse_bbo_grid.py','sse_bbo_grid.py','sse_bbo_grid_exec.py',
+         'sse_bbo_grid_match.py','recover_sse_bbo_exclusive.py')
+
+
+class CompleteSideSaved(BaseException):
+    pass
+
+
+def verify_bundle(revision):
+    for name in FILES:
+        expected = subprocess.check_output(['git','show',revision + ':scripts/' + name],
+            cwd=exclusive.production.ROOT)
+        if hashlib.sha256(expected).digest() != hashlib.sha256(Path(__file__).with_name(name).read_bytes()).digest():
+            raise ValueError('BBO恢复入口与已发布Git对象不符：' + name)
+
+
+def bounded_side(source, task, args):
+    started, cpu = time.monotonic(), time.process_time()
+    specification, side = task
+    stage = bool(args.grid_side_only)
+    if stage and not source.get('bbo_native_build_manifest'):
+        raise ValueError('巨型BBO网格恢复必须绑定已验收原生构建')
+    base = sides.BboSideSink
+    store = MemfdStore() if stage else None
+    class GridSink(base):
+        def bind_context(self, context):
+            super().bind_context(context)
+            if len(self._bbo_collectors) != 1:
+                raise ValueError('BBO网格入口必须独立运行一个完整侧')
+            collector = next(iter(self._bbo_collectors.values()))
+            prepared = source['kwargs']['prepared_inputs']
+            collector._accumulator = BboTimeGrid(prepared.orders, prepared.cancels,
+                collector.ts, collector.seq, collector.bid_changed, own=collector.own, side=side,
+                max_wall_seconds=source['kwargs']['max_wall_seconds'],
+                allocate=store.allocate if store else None,
+                native_manifest=source.get('bbo_native_build_manifest'))
+            collector.general_range_index = True
+            reclaim_worker_memory()
+            if stage and _resident_bytes() > 32 * 1024**3:
+                raise MemoryError('BBO独立来源超过已准入32GiB工作集')
+            grid = collector._accumulator
+            print(json.dumps(dict(event='bbo_grid_admitted', specification=specification,
+                side='B' if side == 0 else 'S', cells=grid.cells, grid_bytes=grid.cells * 28,
+                planned_peak_bytes=grid.planned_peak, resident_bytes=_resident_bytes(),
+                general_range_index=True)), flush=True)
+            if stage:
+                exclusive.production.save(args, Path('grid-admission.json'), dict(
+                    passed=True, factor_production_accepted=False, source_identity=source['bbo_checkpoint_identity'],
+                    cells=grid.cells, grid_bytes=grid.cells * 28, planned_peak_bytes=grid.planned_peak,
+                    source_resident_bytes=_resident_bytes(), operation_revision=args.helper_revision,
+                    raw_three_tables_persisted=False))
+
+        def finish(self, *, stats):
+            if not stage:
+                return super().finish(stats=stats)
+            collector = next(iter(self._bbo_collectors.values()))
+            grid = collector._accumulator
+            metadata = dict(specification=specification, side='B' if side == 0 else 'S',
+                stats=asdict(stats), started_monotonic=started, started_cpu=cpu,
+                matching_started_monotonic=time.monotonic(), production_revision=args.expected_revision,
+                output=str(args.output), control=str(args.control),
+                checkpoint={name:str(source[name]) for name in
+                    ('bbo_checkpoint_identity','bbo_checkpoint_root','bbo_checkpoint_scratch')},
+                native_graph_identity=NativePairLibrary(source['bbo_native_build_manifest']).identity,
+                telemetry=dict(registered_logic=collector.params.registered_logic,
+                    single_side_bbo_events=len(collector.ts), observable_transition_candidates=collector.event_count,
+                    positive_response_candidates=int(collector.positive_count),
+                    penalty_rejected_candidates=int(collector.rejected_count),
+                    matching_graph_edges=grid.count, traversal_diagnostics=dict(collector.traversal_diagnostics),
+                    action_diagnostics=dict(collector.action_diagnostics), graph_storage=grid.telemetry(),
+                    response_seconds=collector.elapsed), penalty=collector.penalty)
+            transition(store, grid, collector.best, metadata, args.control/'grid-handoff.json',
+                Path(__file__), args.helper_revision)
+            raise RuntimeError('BBO匹配进程交接未执行')
+    original_backend = sides.native_graph_accumulator
+    def backend(storage, manifest):
+        if isinstance(storage, BboTimeGrid):
+            if str(storage.native_manifest) != str(manifest):
+                raise ValueError('BBO网格与原生响应构建不一致')
+            return storage
+        return original_backend(storage, manifest)
+    with patch.object(sides, 'BboSideSink', GridSink), patch.object(sides, 'native_graph_accumulator', backend):
+        return sides.run_bbo_side(source, task)
+
+
+def finish_matching(args):
+    verify_bundle(args.helper_revision)
+    record, grid, best, mappings = restore(args.manifest, args.manifest_sha256, args.helper_revision)
+    meta = record['metadata'];production = exclusive.production
+    production.revision(meta['production_revision'])
+    planned = grid.cells * 20 + (grid.count + len(grid.ts)) * (
+        16 if grid.count + len(grid.ts) > np.iinfo(np.int32).max else 12) + 4 * 1024**3
+    if planned > 100 * 1024**3:
+        raise MemoryError('BBO完整网格与稀疏匹配目标超出100GiB准入')
+    resources = production.observe_scope_resources()
+    if resources['cpu_cores'] != 16 or resources['memory_max_bytes'] != 100 * 1024**3:
+        raise ValueError('BBO分阶段匹配要求原16核100GiB guard')
+    print(json.dumps(dict(event='bbo_grid_source_heap_released', pid=record['pid'],
+        resident_bytes=_resident_bytes(), planned_matching_peak_bytes=planned,
+        graph_edges=grid.count, retained_payload_bytes=record['numerical_payload_bytes'])), flush=True)
+    matches = match_grid(grid, grid.ts, grid.seq, meta['penalty'])
+    matching_seconds = time.monotonic() - meta['matching_started_monotonic']
+    telemetry = dict(meta['telemetry'], matched_edges=len(matches), matching_seconds=matching_seconds)
+    row = dict(specification=meta['specification'], side=meta['side'], pid=record['pid'],
+        stats=PairCandidateBuildStats(**meta['stats']), matches=matches, best_positive=best[best > 0],
+        telemetry=telemetry, transferred_graph_edges=0, matching_seconds=matching_seconds,
+        response_seconds=telemetry['response_seconds'], graph_edges=grid.count,
+        traversal=telemetry['traversal_diagnostics'], native_graph_identity=meta['native_graph_identity'],
+        wall_seconds=time.monotonic() - meta['started_monotonic'], cpu_seconds=time.process_time() - meta['started_cpu'])
+    save_side(meta['checkpoint'], (meta['specification'], 0 if meta['side'] == 'B' else 1), row)
+    result = dict(passed=True, factor_production_accepted=False, source_identity=meta['checkpoint']['bbo_checkpoint_identity'],
+        checkpoint_key=row['checkpoint_key'], graph_edges=grid.count, matches=len(matches),
+        side=meta['side'], specification=meta['specification'], operation_revision=args.helper_revision,
+        production_revision=meta['production_revision'], same_process_handoff=True,
+        matching_seconds=matching_seconds, response_seconds=row['response_seconds'],
+        wall_seconds=row['wall_seconds'], cpu_seconds=row['cpu_seconds'],
+        planned_matching_peak_bytes=planned, raw_three_tables_persisted=False)
+    namespace=argparse.Namespace(control=Path(meta['control']),output=Path(meta['output']))
+    production.save(namespace, Path('grid-side-complete.json'), result)
+    print(json.dumps(dict(event='bbo_grid_side_complete', **result)), flush=True)
+
+
+def main():
+    if sys.argv[1:2] == ['match']:
+        parser=argparse.ArgumentParser()
+        parser.add_argument('stage',choices=['match'])
+        parser.add_argument('--manifest',type=Path,required=True)
+        parser.add_argument('--manifest-sha256',required=True)
+        parser.add_argument('--helper-revision',required=True)
+        return finish_matching(parser.parse_args())
+    production=exclusive.production
+    parser=production.parser(commands=('stock',))
+    parser.add_argument('--helper-revision',required=True)
+    parser.add_argument('--grid-side-only',action='store_true')
+    parser.add_argument('--expected-bbo-identity')
+    parser.add_argument('--specification',type=int,default=1)
+    args=parser.parse_args()
+    if len(args.date or []) != 1 or len(args.code or []) != 1 or args.stock_mode != 'candidate':
+        raise ValueError('BBO网格恢复只接受单日单股candidate')
+    if args.save_stock_result or args.require_bbo_reuse:
+        raise ValueError('BBO网格入口只签收完整侧或有界对照，不保存整股结果')
+    production.revision(args.expected_revision);verify_bundle(args.helper_revision)
+    preflight=production.load_preflight(args)
+    def single(*, lifecycle,prestate,context,sink,settings,**kwargs):
+        source,_=exclusive.complete_side_source(lifecycle,prestate,context,sink.plan,settings,kwargs)
+        if not args.expected_bbo_identity or source.get('bbo_checkpoint_identity') != args.expected_bbo_identity:
+            raise ValueError('独立BBO侧的来源与已保存断点不一致')
+        row=bounded_side(source,(args.specification,1),args)
+        if row.get('checkpoint_reused') is not True:
+            raise ValueError('独立完整侧没有进入匹配交接或复用原生断点')
+        raise CompleteSideSaved()
+    if not args.grid_side_only and args.stock_baseline_output is None:
+        raise ValueError('完整网格对照必须绑定已签收的真实股票日')
+    def call(source,task):return bounded_side(source,task,args)
+    with patch.object(exclusive.parallel,'produce_parallel_production_pairs',
+                      single if args.grid_side_only else exclusive.produce_complete_sides), \
+            patch.object(exclusive,'run_bbo_side',call), \
+            patch.object(production,'accepted_stock_reference',exclusive.accepted_stock_reference):
+        try:
+            return production.stock_probe(args,preflight)
+        except CompleteSideSaved:
+            return None
+
+
+if __name__ == '__main__':
+    main()
