@@ -163,3 +163,27 @@ def test_user_daily_limit_blocks_dispatch_even_if_provider_limit_is_larger(tmp_p
     assert calls == []
     client.user.get_quota = lambda: dict(bytes_limit=1 << 30, bytes_used=0)
     assert bounded.user.get_quota()['bytes_limit'] == 1 << 30
+
+
+def test_resource_change_keeps_an_undispatched_probe_available_for_resume(tmp_path):
+    class Counted(Requests):
+        def __init__(self):
+            super().__init__()
+            self.instrument_invocations = 0
+        def instruments(self, codes):
+            self.instrument_invocations += 1
+            return super().instruments(codes)
+    requests = Counted()
+    path = tmp_path/'probe.json'
+    ledger = fetch.ProbeLedger(path, 'synthetic')
+    def busy():
+        raise ValueError('synthetic peer acquired all 16 cores')
+    with pytest.raises(fetch.AdmissionWait):
+        fetch.collect_probe(requests, ledger, admit=busy)
+    assert ledger.value['status'] == 'waiting_admission'
+    assert ledger.value['attempts'] == [] and ledger.value['results'] == []
+    assert requests.instrument_invocations == 0
+    again = fetch.ProbeLedger(path, 'synthetic')
+    fetch.collect_probe(requests, again)
+    assert requests.instrument_invocations == 1
+    assert len(again.value['attempts']) == 16

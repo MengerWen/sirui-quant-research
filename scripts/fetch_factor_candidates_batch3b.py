@@ -22,6 +22,10 @@ LIMITS = {'etf_probe': 11, 'announcement_probe': 5}
 DAILY_BYTES_LIMIT = 10 << 30
 
 
+class AdmissionWait(RuntimeError):
+    """Global admission changed before a business request was dispatched."""
+
+
 class AuthorizedQuotaClient:
     """Expose the tighter provider/user limit while retaining the provider's raw limit."""
     def __init__(self, client):
@@ -114,7 +118,10 @@ def collect_probe(requests, ledger, *, admit=lambda: None, persist_announcement=
             return cached
 
         def dispatch():
-            admit()
+            try:
+                admit()
+            except ValueError as exc:
+                raise AdmissionWait('request admission changed before dispatch') from exc
             ledger.reserve(category, dict(request, revision=ledger.revision, ordinal=ordinal))
             return function()
 
@@ -124,6 +131,10 @@ def collect_probe(requests, ledger, *, admit=lambda: None, persist_announcement=
             row = dict(request_key=key, category=category, request=request, status='sampled', **summarize(value))
         except QuotaWait:
             ledger.value['status'] = 'waiting_quota'
+            ledger.save()
+            raise
+        except AdmissionWait:
+            ledger.value['status'] = 'waiting_admission'
             ledger.save()
             raise
         except Exception as exc:
@@ -249,6 +260,9 @@ def main():
     except QuotaWait:
         print(json.dumps(dict(status='waiting_daily_quota')))
         return 75
+    except AdmissionWait:
+        print(json.dumps(dict(status='waiting_admission')))
+        return 76
     return 0
 
 
