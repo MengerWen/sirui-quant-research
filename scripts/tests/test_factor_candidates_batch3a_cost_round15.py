@@ -48,7 +48,7 @@ def test_budget_includes_checkpoint_cleanup_and_one_failure_at_measured_rates(tm
     timing=dict(wall_seconds=100.,stock_wall_seconds=20.,cross_wall_seconds=30.,
         stock_worker_cpu_seconds=20.,primitive_read_seconds=1.)
     validation=dict(shared_prefix_wave_seconds=10.,correlation_wall_seconds=2.)
-    receipts=[dict(files=[dict(path=str(payload))],wall_seconds=15.)]
+    receipts=[dict(files=[dict(path=str(payload))],wall_seconds=15.,days=['d1','d2','d3','d4','d5'])]
     pool=pd.DataFrame(dict(date=['2024-01-02']*2,code=['a','b']))
     result=cost.budget(probe,timing,validation,receipts,pool,pool,['2024-01-02']*8,
         dict(batch_publication=True),3.,80.,2.,.1,7.)

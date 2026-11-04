@@ -140,7 +140,8 @@ def measure(args,raw,calendar,pool,receipts,joined,pair_count):
 def budget(cost,timing,validation,receipts,pool,industry,calendar,selection,
            setup_seconds,acceptance_seconds,preview_seconds,recovery_seconds,redeployment_seconds):
     """Use measured rates and explicit scope sizes, with no assumed concurrency gain."""
-    n_batches=(len(calendar)+3)//4
+    acquired=sum(len(r['days']) for r in receipts)
+    n_batches=len(receipts)+(len(calendar)-acquired+3)//4
     source_bytes=sum(Path(f['path']).stat().st_size for r in receipts for f in r['files'])
     recovery=recovery_seconds*max(n_batches/len(receipts),(1<<30)/max(1,source_bytes))
     forms=timing['wall_seconds']+max(0.,cost['history']['full_stock_wall_scenario_seconds']-timing['stock_wall_seconds'])
