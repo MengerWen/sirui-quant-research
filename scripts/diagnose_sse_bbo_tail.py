@@ -428,7 +428,7 @@ def non_bbo_measurement(value,mode,wall,cpu):
         stream_telemetry=dict(value.stream_telemetry),resident_bytes=_resident_bytes())
 
 
-def compare_non_bbo(source, control, fraction, count, batch_rows):
+def compare_non_bbo(source, control, fraction, count, batch_rows, *, profile_reference=False):
     if not 1<=batch_rows<=1_000_000:
         raise ValueError('非BBO诊断批次须在1至1000000行之间')
     from dataclasses import fields
@@ -492,6 +492,22 @@ def compare_non_bbo(source, control, fraction, count, batch_rows):
         reclaim_worker_memory()
     passed=(rows[0]['scientific_counts']==rows[1]['scientific_counts']
         and rows[0]['scientific_identity']==rows[1]['scientific_identity'])
+    if profile_reference:
+        sink=PairReducerSink(plan,response_execution_mode='optimized',capture_exactness_evidence=True,
+            enable_adaptive_response_prelookup=True)
+        profiler=cProfile.Profile()
+        with pair_native_execution(PairNativeExecution()),f40_execution(execution):
+            sink.bind_context(source['context'])
+            value=profiler.runcall(_produce_pair_candidate_source,source['lifecycle'],source['prestate'],
+                pair_candidate_sinks=(sink,),**kwargs)
+        identity=non_bbo_identity(value._pair_reduction_result)
+        equal=identity==rows[0]['scientific_identity']
+        durable_json(control/'non-bbo-reference-profile.json',dict(
+            scientific_identity_equal=equal,profile=profile_rows(profiler)))
+        if not equal:
+            raise ValueError('非BBO参考计时插桩改变完整科学结果')
+        del value,sink
+        reclaim_worker_memory()
     result=dict(passed=passed,factor_production_accepted=False,source_identity=source['bbo_checkpoint_identity'],
         diagnostic_selection=selected['diagnostic_selection'],full_workload_census=census,
         input_batch_limit=batch_rows,rows=rows,native_identity=NativePairLibrary(source['bbo_native_build_manifest']).identity,
@@ -565,7 +581,7 @@ def run(args):
                 source_identity=captured_source['bbo_checkpoint_identity']))
             captured_source=dict(captured_source,bbo_specs_plan=sink.plan)
             compare_non_bbo(captured_source,args.control,args.cancel_fraction if args.cancel_fraction is not None else 1/3,
-                args.cancel_count,args.non_bbo_batch_rows)
+                args.cancel_count,args.non_bbo_batch_rows,profile_reference=args.profile_non_bbo_reference)
             raise BatchCaptured()
         if args.cancel_fraction is not None:
             captured_source=select_diagnostic_cancels(captured_source,args.cancel_fraction,args.cancel_count)
@@ -614,6 +630,7 @@ def main():
     parser.add_argument('--capture-fixture', action='store_true')
     parser.add_argument('--compare-non-bbo',action='store_true')
     parser.add_argument('--non-bbo-batch-rows',type=int,default=50_000)
+    parser.add_argument('--profile-non-bbo-reference',action='store_true')
     parser.add_argument('--cancel-fraction', type=float)
     parser.add_argument('--cancel-count', type=int, default=128)
     run(parser.parse_args())

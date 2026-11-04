@@ -274,4 +274,6 @@ Windows相关完整检查246 passed、4 skipped（9.42秒），新增父账本16
 
 补查已有性能原件：2026-10-27的`round3-final-analysis.json.gz`来自318d836c；SSE600584约20,868,545接受行，结构阶段Python中位13.9397CPU秒、production native14.6322CPU秒，逐位相同；内核4.6485/4.4422秒。603322小样本亦无明确收益。它们不能代替当前688825/154e2b8测量，也不支持预设该原生模式必然提速；本次对照同时用于定位必要非BBO阶段，而不是以历史原生名称推断性能。若仍无收益，依据分段结果选择其他公共能力或合并必要扫描。
 
+在同一来源生命周期内增加可选参考profile；复用原producer与cProfile，并再次核对完整科学身份。不据插桩耗时判断速度，目的是避免仅为下一处热点再付完整来源准备成本。r02启用此项，参考、原生、参考profile均受同一个900秒硬界和40GiB约束。
+
 本次参考：shuorenhua、diagnosing-bugs、brainstorming、writing-plans、writing-for-agents。
