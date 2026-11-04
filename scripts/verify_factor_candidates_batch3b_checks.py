@@ -141,11 +141,15 @@ def future_checks(raw,days,pool,stock,market,flows,endpoints,weights,etf_minutes
         altered_raw=raw.copy();altered_raw.loc[altered_raw.date.ge(day),['total_turnover','volume']]*=997
         altered_flows=flows.copy();altered_flows.loc[altered_flows.date.gt(day),'net_flow']*=997
         altered_endpoints=endpoints.copy();altered_endpoints.loc[altered_endpoints.date.gt(day),'ret']*=997
-        altered_weights=weights.copy();altered_weights.loc[altered_weights.date.gt(day),'weight']*=997
+        altered_weights=weights.copy()
+        future_weights=altered_weights.date.gt(day)
+        factors=2+pd.to_numeric(altered_weights.code,errors='raise').mod(17)
+        altered_weights.loc[future_weights,'weight']*=factors.loc[future_weights]
         altered_etf=etf_minutes.copy();altered_etf.loc[altered_etf.date.gt(day),['ret','early_amount']]*=997
         altered_events=announcement_events.copy()
         mask=altered_events.info_date.gt(day)|altered_events.create_tm.ge(pd.Timestamp(day+' 09:35'))
         altered_events.loc[mask,'period']='future-mutated'
+        altered_events.loc[mask,'info_date']=(pd.Timestamp(day)+pd.Timedelta(days=3650)).strftime('%Y-%m-%d')
         # Recompute the complete supplied calendar, retaining all future rows.
         changed,changed_market,_=panels(altered_raw,days,pool,altered_flows,altered_endpoints,altered_weights,
             altered_etf,altered_events,metadata,families)

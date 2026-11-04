@@ -44,6 +44,26 @@ def test_oracle_validation_failure_retains_the_executed_query_count(tmp_path,mon
     assert not (tmp_path/'work/oracles'/('raw-etf-'+day+'.json')).exists()
 
 
+def test_future_checks_detect_future_basket_composition_and_cutoff_announcement_leaks(monkeypatch):
+    import run_factor_candidates_batch3b_compute as compute
+    day='2024-01-02';later='2024-01-03'
+    lead='VAR-ETF-LEAD-001-01';congestion='VAR-EVENT-CONGESTION-001-01'
+    raw=pd.DataFrame(dict(date=[day],total_turnover=[1.],volume=[1.]))
+    weights=pd.DataFrame(dict(date=[later,later],code=['600000','600001'],weight=[1.,1.]))
+    ann=pd.DataFrame(dict(info_date=[day],create_tm=[pd.Timestamp(day+' 09:35')],period=['2023:FY']))
+    stock=pd.DataFrame(dict(date=[day],code=['600000'],**{lead:[.5]}))
+    market=pd.DataFrame(dict(date=[day],**{congestion:[float(pd.Timestamp(day).toordinal())]}))
+    def leaky(raw,days,pool,flows,endpoints,changed_weights,minutes,changed_ann,metadata,families):
+        beta=float(changed_weights.weight.iloc[1]/changed_weights.weight.sum())
+        ordinal=float(pd.to_datetime(changed_ann.info_date).max().toordinal())
+        return (stock.assign(**{lead:beta}),market.assign(**{congestion:ordinal}),{})
+    monkeypatch.setattr(compute,'panels',leaky)
+    result=checks.future_checks(raw,[day],stock,stock,market,
+        pd.DataFrame(dict(date=[day],net_flow=[1.])),pd.DataFrame(dict(date=[day],ret=[.01])),weights,
+        pd.DataFrame(dict(date=[day],ret=[.01],early_amount=[1.])),ann,{},[dict(date=day,code='600000')],['lead','events'])
+    assert set(result['failed'])=={lead,congestion}
+
+
 def test_cross_batch_correlations_use_stock_days_or_dates_as_appropriate(tmp_path,monkeypatch):
     report_dir=tmp_path/'research/factor-candidates/reviews';report_dir.mkdir(parents=True)
     old=tmp_path/'old';old.mkdir()
