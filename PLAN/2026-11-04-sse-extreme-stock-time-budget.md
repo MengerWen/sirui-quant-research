@@ -174,4 +174,10 @@ profile 指向明确可消除的重复工作：`pandas.factorize_array` 1,596 �
 
 新增样本沿已有派生夹具合同，每份压缩上限 128 MiB、数值数组上限 512 MiB；两个样本连同 JIT 的热文件总预算增至 768 MiB，内存另按试验 scope 40 GiB 和账户总量准入。已有冻结图约 78.7 GiB，本轮源恢复历史峰值约 38.2 GiB，当前账户基础约 82.1 GiB；启动前再次检查，至少保留实测约 5 GiB 的同时占用余量。源准备有界 900 秒，超时或内存拒绝不重试同因，不操作冻结现场。Windows 分层选择与执行参数过滤 26 项通过，服务器 capture 尚未运行。
 
+18:43 分层版 `4f87f62317bf6f28655831c276ecc4d9ca10207c` 已推送，Linux 26 项通过，1/3 片段源准备运行中。第一次增量包导入因部分克隆缺失 delta 基对象 `f456fd87` 失败，未创建 helper 或运行试验；改用 `pack.window=0/pack.depth=0` 生成完整对象包，服务器 bundle 验证、目标 SHA 与全部文件核对通过。未改完整性检查、认证或工作树。原失败包保留作异常证据，后续分发沿用无 delta 包，避免依赖服务器尚未持有的 blob。诊断热路径按共享时钟合同使用 `campaign4/tail-stratum-third-01a1a606/`，与本轮 JIT 共同计入 768 MiB 文件预算。
+
+候选方向登记：复用 `_put` 的完整格点和同分比较、`_consume_grid_event_block` 的稳定事件分区及原始来源偏移，试验逐范围直接更新最终格点。现路径先写本地行工作区再 `_flush_grid`，累积图中即便全部候选已落败，仍需重建每事件本地获胜集。直接路径保留相同乘法和稳定顺序，在原格点立即比较；候选逻辑量不变，可能减少本地归约和重复 flush，也可能因首次构图的额外随机写而更慢。独立 execution 参数选择，当前最佳仍为 local 网格；先用既有同分、跨批、原生九字段参考，再用首批及累积状态判定，实际结果决定是否保留。先不改窗口定义、科学参数或全局匹配。
+
+18:45 direct 候选 Windows 71 passed、2 skipped（8.20 秒），覆盖两种范围入口、原始来源偏移、float64 位型、同分、跨批及 1/4/16 worker。诊断回放显式使用 `--range-engine direct`，默认 local 和历史 `--grid-revision` 的 local 对照保持可用。候选尚未经过真实性能验收，不能替代当前最佳。后段源准备尚未结束时不并发启动第二项大内存试验。
+
 本次参考：shuorenhua、diagnosing-bugs、brainstorming、writing-plans、writing-for-agents。

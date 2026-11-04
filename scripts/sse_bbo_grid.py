@@ -106,6 +106,44 @@ if original.njit is not None:
     _consume_grid_event_block=original.njit(cache=True,nogil=True)(_consume_grid_event_block)
 
 
+def _consume_grid_direct_block(scores,times,sequences,cancels,ordinals,offsets,starts,stops,
+        event_codes,side,order_ts,order_seq,encoded,range_starts,range_stops,events,kernels,
+        values,sources,buy,new_ts,new_seq,selected,source_offsets,source_base):
+    added=0
+    for window in selected:
+        event=events[window]
+        if event<0 or event>=len(event_codes) or event_codes[event]<0:
+            raise ValueError('BBO事件不在冻结方向轴内')
+        event_code=event_codes[event]
+        base=source_base+source_offsets[window]-range_starts[window]
+        for amplitude in range(range_starts[window],range_stops[window]):
+            source=sources[amplitude]
+            replacement=encoded[0][source]
+            if replacement<0 or event_code<starts[replacement] or event_code>=stops[replacement]:
+                raise ValueError('BBO获胜边超出完整时间网格')
+            cell=offsets[replacement]+event_code-starts[replacement]
+            value=kernels[window]*values[amplitude]
+            before=scores[cell]
+            time,sequence,cancel=encoded[1][source],encoded[2][source],encoded[3][source]
+            if value<before or (value==before and (time,sequence,cancel)>=
+                    (times[cell],sequences[cell],cancels[cell])):
+                continue
+            if min(time,sequence,cancel)<0 or (0 if buy[source] else 1)!=side:
+                raise ValueError('BBO获胜字段不在冻结来源字典内')
+            if new_ts[source]!=order_ts[replacement] or new_seq[source]!=order_seq[replacement]:
+                raise ValueError('BBO获胜新单身份与冻结订单不符')
+            if not value>0.:
+                raise ValueError('完整BBO网格只接受严格正权边')
+            if before==0.:added+=1
+            scores[cell]=value;times[cell]=time;sequences[cell]=sequence;cancels[cell]=cancel
+            ordinals[cell]=base+amplitude
+    return added
+
+
+if original.njit is not None:
+    _consume_grid_direct_block=original.njit(cache=True,nogil=True)(_consume_grid_direct_block)
+
+
 class BboTimeGrid:
     supports_range_index = True
     prefer_direct_ranges = False
@@ -113,7 +151,11 @@ class BboTimeGrid:
     indexed_nodes_visited = 0
 
     def __init__(self, orders, cancels, event_ts, event_seq, bid_changed, *, own, side,
-                 max_wall_seconds, allocate=None, native_manifest=None, event_workers=1):
+                 max_wall_seconds, allocate=None, native_manifest=None, event_workers=1,
+                 range_engine='local'):
+        if range_engine not in ('local','direct'):
+            raise ValueError('未知BBO范围执行方式')
+        self.range_engine=range_engine
         if not 0 < max_wall_seconds <= 3.11 or side not in (0, 1):
             raise ValueError('完整网格仅接受冻结3.11秒候选窗口及单侧')
         self.ts, self.seq = np.asarray(event_ts), np.asarray(event_seq)
@@ -264,7 +306,9 @@ class BboTimeGrid:
         active=np.flatnonzero(lengths>0)
         order=active[np.argsort(events[active],kind='stable')]
         boundaries = np.r_[0, np.flatnonzero(events[order[1:]] != events[order[:-1]]) + 1, len(order)]
-        if amplitude_encoding is None:
+        if self.range_engine=='direct':
+            row_codes,capacity=None,0
+        elif amplitude_encoding is None:
             row_codes,capacity=self._amplitude_rows(prepared,sources,replacement_encoding)
         else:
             row_codes, capacity = amplitude_encoding
@@ -278,6 +322,13 @@ class BboTimeGrid:
                     np.empty(capacity,np.int64),np.zeros(capacity,np.bool_))
             return previous
         def consume_block(bounds):
+            if self.range_engine=='direct':
+                begin,end=bounds
+                return _consume_grid_direct_block(self.scores,self.times,self.sequences,self.cancels,
+                    self.ordinals,self.offsets,self.starts,self.stops,self.event_codes,self.side,
+                    self.order_ts,self.order_seq,encoded,starts,stops,events,kernels,values,sources,
+                    prepared['buy'],prepared['new_ts'],prepared['new_seq'],order[begin:end],
+                    offsets,self.source_count)
             if workers==1:
                 self._workspace=workspace(self._workspace);work=self._workspace
             else:
@@ -358,13 +409,15 @@ class BboTimeGrid:
             self.order_ids, self.order_ts, self.order_seq, self.time_axis, self.sequence_axis))
 
     def _encoding_bytes(self):
-        return (sum(a.nbytes for a in self._row_replacement) if self._row_replacement is not None else 0)+sum(
-            projection[0].nbytes for _,_,projection in self._row_projections)
+        encoding=getattr(self,'_row_replacement',None)
+        return (sum(a.nbytes for a in encoding) if encoding is not None else 0)+sum(
+            projection[0].nbytes for _,_,projection in getattr(self,'_row_projections',()))
 
     def telemetry(self):
         return dict(mode='complete_frozen_time_grid', potential_cells=self.cells,
             grid_bytes=self.cells * 28, graph_edges=self.count, source_candidates=self.source_count,
-            event_workers=self.event_workers,encoding_cache_bytes=self._encoding_bytes())
+            event_workers=self.event_workers,encoding_cache_bytes=self._encoding_bytes(),
+            range_engine=self.range_engine)
 
     def match(self, ts, seq, penalty):
         self.close_workers()

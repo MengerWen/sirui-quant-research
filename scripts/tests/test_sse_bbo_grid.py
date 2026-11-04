@@ -12,7 +12,7 @@ from algobench.formal_bbo_range_index import BboRangeIndex
 import os
 
 
-def grid(event_workers=1):
+def grid(event_workers=1,range_engine='local'):
     orders = SimpleNamespace(order_id=np.array([10, 20, 30]),
         submit_ts_ns=np.array([0, 10000000000, 10500000000]),
         submit_seq=np.array([0, 100, 105]), side_code=np.array([-1, -1, -1]))
@@ -20,7 +20,7 @@ def grid(event_workers=1):
         cancel_seq=np.array([80, 85, 90]))
     return BboTimeGrid(orders, cancels, np.array([7000000000, 7500000000, 8000000000, 9000000000]),
         np.array([70, 75, 80, 90]), np.zeros(4, dtype=bool), own=True, side=1,
-        max_wall_seconds=3.11,event_workers=event_workers)
+        max_wall_seconds=3.11,event_workers=event_workers,range_engine=range_engine)
 
 
 def assert_graph(reference, candidate):
@@ -90,8 +90,9 @@ def test_append_preserves_all_nine_fields_float_bits_and_first_source_ties():
 @pytest.mark.parametrize('method', ['append_ranges', 'append_event_ranges'])
 @pytest.mark.parametrize('block_size', [1, 2, 7])
 @pytest.mark.parametrize('event_workers',[1,16])
-def test_range_batches_preserve_original_winners_and_global_source_ordinals(method, block_size,event_workers):
-    candidate, reference = grid(event_workers), BboEdgeAccumulator()
+@pytest.mark.parametrize('range_engine',['local','direct'])
+def test_range_batches_preserve_original_winners_and_global_source_ordinals(method, block_size,event_workers,range_engine):
+    candidate, reference = grid(event_workers,range_engine), BboEdgeAccumulator()
     p = prepared()
     starts, stops = np.array([0, 1, 0, 2]), np.array([4, 3, 3, 4])
     events, kernels = np.array([1, 0, 1, 2]), np.array([1., .5, .8, 1.])
@@ -103,10 +104,11 @@ def test_range_batches_preserve_original_winners_and_global_source_ordinals(meth
 
 
 @pytest.mark.parametrize('event_workers', [1, 4, 16])
-def test_compiled_event_blocks_keep_parallel_winners_and_reuse_workers(event_workers):
+@pytest.mark.parametrize('range_engine',['local','direct'])
+def test_compiled_event_blocks_keep_parallel_winners_and_reuse_workers(event_workers,range_engine):
     from algobench.formal_bbo_side_execution import NativeBboEdgeAccumulator
     manifest=os.environ.get('SIRUI_TEST_BBO_NATIVE_BUILD')
-    candidate=grid(event_workers)
+    candidate=grid(event_workers,range_engine)
     reference=NativeBboEdgeAccumulator(manifest) if manifest else BboEdgeAccumulator()
     p = prepared()
     sources = np.tile(np.arange(4, dtype=np.int64), 25000)

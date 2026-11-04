@@ -307,10 +307,12 @@ def replay_fixture(args):
         grid_type=module.BboTimeGrid
     from sse_bbo_grid_exec import MemfdStore
     store=MemfdStore()
+    engine_options=({'range_engine':args.range_engine}
+        if args.grid_revision is None or args.range_engine!='local' else {})
     collector._accumulator = grid_type(orders, cancels, collector.ts, collector.seq,
         collector.bid_changed, own=collector.own, side=1,
         max_wall_seconds=meta['max_wall_seconds'], native_manifest=meta['native_manifest'],
-        event_workers=args.workers,allocate=store.allocate)
+        event_workers=args.workers,allocate=store.allocate,**engine_options)
     profile = cProfile.Profile()
     started, cpu = time.perf_counter(), time.process_time()
     if args.profile:
@@ -331,7 +333,8 @@ def replay_fixture(args):
         factor_production_accepted=False, fixture_sha256=meta['payload_sha256'],
         operation_revision=args.helper_revision,grid_revision=args.grid_revision or args.helper_revision,
         grid_storage='memfd',cpu_affinity=sorted(__import__('os').sched_getaffinity(0)),
-        workers=args.workers, wall_seconds=wall, cpu_seconds=cpu, effective_cores=cpu / wall,
+        workers=args.workers, range_engine=args.range_engine,
+        wall_seconds=wall, cpu_seconds=cpu, effective_cores=cpu / wall,
         graph_edges=grid.count, graph_sha256=digest, actual=actual,
         preparation_seconds=started-command_started,
         measured_command_seconds=time.perf_counter()-command_started,
@@ -471,6 +474,7 @@ def main():
         parser.add_argument('--grid-revision')
         parser.add_argument('--reference-result', type=Path)
         parser.add_argument('--maximum-seconds', type=float)
+        parser.add_argument('--range-engine', choices=('local','direct'), default='local')
         return replay_fixture(parser.parse_args())
     parser = argparse.ArgumentParser(description=__doc__)
     for name in ('request', 'control', 'hot'):
