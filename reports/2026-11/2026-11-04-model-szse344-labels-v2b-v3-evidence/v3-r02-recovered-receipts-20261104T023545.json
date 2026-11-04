@@ -1,0 +1,52 @@
+[
+  {
+    "source": "/home/wangly/hdd-store/outputs/sirui/szse344-quotes-v3-20261104-01a1a0ce/receipts/close.parquet",
+    "source_sha256": "21b19fa4b804bee1a01ec838bbc8754d6c01b9808f485fc1743c17309d7015fb",
+    "receipt": {
+      "path": "/home/wangly/hdd-store/outputs/sirui/szse344-quotes-v3-20261104-01a1a0ce/receipts/b01-2024-01-02.json",
+      "sha256": "21b19fa4b804bee1a01ec838bbc8754d6c01b9808f485fc1743c17309d7015fb",
+      "bytes": 85989
+    },
+    "date": "2024-01-02"
+  },
+  {
+    "source": "/tmp/wangly-szse344-quotes-v3-20261104-01a1a0ce/b04-2024-01-02-mv7g6sfe/close.parquet",
+    "source_sha256": "e1cd920dab9e600cee42caf77bb48bf93cbad83eeb11d8643118174151cd7caf",
+    "receipt": {
+      "path": "/home/wangly/hdd-store/outputs/sirui/szse344-quotes-v3-20261104-01a1a0ce/receipts/b04-2024-01-02.json",
+      "sha256": "e1cd920dab9e600cee42caf77bb48bf93cbad83eeb11d8643118174151cd7caf",
+      "bytes": 86019
+    },
+    "date": "2024-01-02"
+  },
+  {
+    "source": "/tmp/wangly-szse344-quotes-v3-20261104-01a1a0ce/b04-2024-01-03-1crlk4bg/close.parquet",
+    "source_sha256": "032ce4cdeb2a48f2232a75b24ddc7c5963ed5d01b85a54ea9e29e8116725fe27",
+    "receipt": {
+      "path": "/home/wangly/hdd-store/outputs/sirui/szse344-quotes-v3-20261104-01a1a0ce/receipts/b04-2024-01-03.json",
+      "sha256": "032ce4cdeb2a48f2232a75b24ddc7c5963ed5d01b85a54ea9e29e8116725fe27",
+      "bytes": 86146
+    },
+    "date": "2024-01-03"
+  },
+  {
+    "source": "/tmp/wangly-szse344-quotes-v3-20261104-01a1a0ce/b04-2024-01-04-m2k8losm/close.parquet",
+    "source_sha256": "6ad912eb93beb682246990283f422edf87e71552fe3ed103b73a088d00f74d81",
+    "receipt": {
+      "path": "/home/wangly/hdd-store/outputs/sirui/szse344-quotes-v3-20261104-01a1a0ce/receipts/b04-2024-01-04.json",
+      "sha256": "6ad912eb93beb682246990283f422edf87e71552fe3ed103b73a088d00f74d81",
+      "bytes": 86115
+    },
+    "date": "2024-01-04"
+  },
+  {
+    "source": "/tmp/wangly-szse344-quotes-v3-20261104-01a1a0ce/b04-2024-01-05-9eb22fkd/close.parquet",
+    "source_sha256": "1910fc4dcdc2362cf518e8962e8e7668369bde7c16247ba7e1a5e5e8b25e9357",
+    "receipt": {
+      "path": "/home/wangly/hdd-store/outputs/sirui/szse344-quotes-v3-20261104-01a1a0ce/receipts/b04-2024-01-05.json",
+      "sha256": "1910fc4dcdc2362cf518e8962e8e7668369bde7c16247ba7e1a5e5e8b25e9357",
+      "bytes": 86324
+    },
+    "date": "2024-01-05"
+  }
+]

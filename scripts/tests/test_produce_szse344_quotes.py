@@ -85,22 +85,31 @@ def test_capacity_reports_actual_notional_by_full_pool_cap_band():
     assert result['traded_without_snapshot'][0]['code']=='000002'
 
 
-def test_day_publication_keeps_receipt_identity_after_payload_staging(tmp_path,monkeypatch):
+@pytest.mark.parametrize('reference_missing',[False,True])
+def test_day_publication_keeps_receipt_identity_after_payload_staging(tmp_path,monkeypatch,reference_missing):
     import json
     day='2024-01-02';codes=['000001','000002']
     hot=tmp_path/'hot';hot.mkdir();control=tmp_path/'control'
     monkeypatch.setattr(production,'HOT',hot);monkeypatch.setattr(production,'CONTROL',control)
     monkeypatch.setattr(production,'_CONTEXT',{'features':{'dates':[day]}})
     monkeypatch.setattr(production,'_SCIENCE','science');monkeypatch.setattr(production,'_REVISION','revision')
-    reference=pd.DataFrame(dict(code=codes,delisting=False))
+    known=codes[:1] if reference_missing else codes
+    reference=pd.DataFrame(dict(code=known,delisting=False))
     windows=pd.DataFrame([dict(code=c,date=day,window=w) for c in codes for w in production.WINDOWS])
-    labels={h:pd.DataFrame(dict(code=codes,date=day,raw_return=[.1,.2])) for h in ('m10','morning','close')}
+    labels={h:pd.DataFrame(dict(code=known,date=day,raw_return=np.arange(len(known))*.1)) for h in ('m10','morning','close')}
     monkeypatch.setattr(production.shared,'prepare_quote_day',lambda day,ctx:(codes,reference,'receipt-sha'))
     monkeypatch.setattr(production,'iter_snapshot_summaries',lambda *a,**kw:iter([windows]))
-    monkeypatch.setattr(production.b4,'minute_day',lambda *a:(pd.DataFrame(),[]))
+    def minute_day(day,selected):
+        assert selected==known
+        return pd.DataFrame(),[]
+    monkeypatch.setattr(production.b4,'minute_day',minute_day)
     monkeypatch.setattr(production,'minute_capacity',lambda *a,**kw:windows)
     monkeypatch.setattr(production,'build_quote_labels',lambda *a,**kw:labels)
-    monkeypatch.setattr(production.b4,'complete_label_universe',lambda labels,*a,**kw:labels)
+    def complete(labels,selected,**kwargs):
+        assert selected==codes
+        for frame in labels.values():frame['delisting']=frame.delisting.astype('boolean')
+        return {h:f.set_index('code').reindex(selected).rename_axis('code').reset_index() for h,f in labels.items()}
+    monkeypatch.setattr(production.b4,'complete_label_universe',complete)
     monkeypatch.setattr(production.shared,'read_b4_json',lambda *a:({'artifacts':{}},'receipt-sha'))
     monkeypatch.setattr(production,'audit_day',lambda *a:{})
     monkeypatch.setattr(production,'comparisons',lambda *a:[])

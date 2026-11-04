@@ -1,0 +1,105 @@
+{
+  "benchmarks": [
+    {
+      "comparable_complete_batch": true,
+      "cpu_seconds": 27.129279000000004,
+      "dates": [
+        "2024-01-02"
+      ],
+      "days": 1,
+      "effective_cores": 0.90901300597137,
+      "memory_peak_bytes": 1670742016,
+      "resumed_dates": [],
+      "throughput_days_per_second": 0.03350671449732851,
+      "wall_seconds": 29.84476440027356,
+      "workers": 1
+    },
+    {
+      "comparable_complete_batch": false,
+      "cpu_seconds": 288.098192,
+      "dates": [
+        "2024-01-08",
+        "2024-01-09",
+        "2024-01-10",
+        "2024-01-11",
+        "2024-01-12",
+        "2024-01-15",
+        "2024-01-16",
+        "2024-01-17",
+        "2024-01-18",
+        "2024-01-19"
+      ],
+      "days": 10,
+      "effective_cores": 3.013627018988778,
+      "memory_peak_bytes": 5267382272,
+      "resumed_dates": [
+        "2024-01-02",
+        "2024-01-03",
+        "2024-01-04",
+        "2024-01-05"
+      ],
+      "throughput_days_per_second": 0.1046041628400354,
+      "wall_seconds": 95.5984898544848,
+      "workers": 4
+    },
+    {
+      "comparable_complete_batch": true,
+      "cpu_seconds": 380.934635,
+      "dates": [
+        "2024-01-02",
+        "2024-01-03",
+        "2024-01-04",
+        "2024-01-05",
+        "2024-01-08",
+        "2024-01-09",
+        "2024-01-10",
+        "2024-01-11",
+        "2024-01-12",
+        "2024-01-15",
+        "2024-01-16",
+        "2024-01-17",
+        "2024-01-18",
+        "2024-01-19"
+      ],
+      "days": 14,
+      "effective_cores": 6.734649213121018,
+      "memory_peak_bytes": 8380309504,
+      "resumed_dates": [],
+      "throughput_days_per_second": 0.2475098883662659,
+      "wall_seconds": 56.56339668855071,
+      "workers": 8
+    },
+    {
+      "comparable_complete_batch": true,
+      "cpu_seconds": 457.72632899999985,
+      "dates": [
+        "2024-01-02",
+        "2024-01-03",
+        "2024-01-04",
+        "2024-01-05",
+        "2024-01-08",
+        "2024-01-09",
+        "2024-01-10",
+        "2024-01-11",
+        "2024-01-12",
+        "2024-01-15",
+        "2024-01-16",
+        "2024-01-17",
+        "2024-01-18",
+        "2024-01-19"
+      ],
+      "days": 14,
+      "effective_cores": 12.033438806850434,
+      "memory_peak_bytes": 13016322048,
+      "resumed_dates": [],
+      "throughput_days_per_second": 0.3680542993101586,
+      "wall_seconds": 38.0378656797111,
+      "workers": 14
+    }
+  ],
+  "compared_payloads_exact": true,
+  "projected_425_seconds": 1154.7209224198014,
+  "projected_683_seconds": 1855.7044470887631,
+  "science_hash": "635cf66b360e31875fcdd55d95f9cc02eff3db9ad265bdeb91ee4c83bf3239d5",
+  "selected_workers": 14
+}

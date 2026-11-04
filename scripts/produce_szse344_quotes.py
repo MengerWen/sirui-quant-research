@@ -252,11 +252,11 @@ def produce_day(task):
         telemetry_sink=lambda x:telemetry.append(asdict(x)),backfill_sink=backfill.append))
     fetch=time.monotonic()-fetch
     windows=pd.concat(pieces,ignore_index=True); del pieces
-    bars,minute_origins=b4.minute_day(day,codes)
+    known=reference.code.tolist()
+    bars,minute_origins=b4.minute_day(day,known)
     windows=windows.merge(minute_capacity(bars,codes,day=day),
                           on=['date','code','window'],validate='one_to_one').sort_values(['code','window']).reset_index(drop=True)
     del bars
-    known=reference.code.tolist()
     labels=build_quote_labels(windows.loc[windows.code.isin(known)],reference,known,day=day)
     for frame in labels.values():
         frame['delisting']=reference.set_index('code').delisting.reindex(frame.code).to_numpy(bool)

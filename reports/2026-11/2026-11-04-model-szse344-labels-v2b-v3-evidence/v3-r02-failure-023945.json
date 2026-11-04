@@ -1,0 +1,20 @@
+{
+  "prefix": "prod",
+  "failed_day": "2024-02-07",
+  "pending": [
+    "2024-01-22",
+    "2024-01-23",
+    "2024-01-24",
+    "2024-01-25",
+    "2024-01-26",
+    "2024-01-29",
+    "2024-01-30",
+    "2024-01-31",
+    "2024-02-01",
+    "2024-02-02",
+    "2024-02-05",
+    "2024-02-06",
+    "2024-02-08"
+  ],
+  "traceback": "concurrent.futures.process._RemoteTraceback: \n\"\"\"\nTraceback (most recent call last):\n  File \"/usr/lib/python3.14/concurrent/futures/process.py\", line 254, in _process_worker\n    r = call_item.fn(*call_item.args, **call_item.kwargs)\n  File \"/home/wangly/src/sirui-quant-research/scripts/produce_szse344_quotes.py\", line 255, in produce_day\n    bars,minute_origins=b4.minute_day(day,codes)\n                        ~~~~~~~~~~~~~^^^^^^^^^^^\n  File \"/home/wangly/src/sirui-quant-research/scripts/prepare_szse344_labels.py\", line 107, in minute_day\n    raise ContractError('分钟coverage未完整唯一覆盖因子池')\nalgobench.ml.contracts.ContractError: 分钟coverage未完整唯一覆盖因子池\n\"\"\"\n\nThe above exception was the direct cause of the following exception:\n\nTraceback (most recent call last):\n  File \"/home/wangly/src/sirui-quant-research/scripts/produce_szse344_quotes.py\", line 316, in batch\n    day=pending.pop(future); result=future.result();on_result(result);completed+=1\n                                    ~~~~~~~~~~~~~^^\n  File \"/usr/lib/python3.14/concurrent/futures/_base.py\", line 443, in result\n    return self.__get_result()\n           ~~~~~~~~~~~~~~~~~^^\n  File \"/usr/lib/python3.14/concurrent/futures/_base.py\", line 395, in __get_result\n    raise self._exception\nalgobench.ml.contracts.ContractError: 分钟coverage未完整唯一覆盖因子池\n"
+}
