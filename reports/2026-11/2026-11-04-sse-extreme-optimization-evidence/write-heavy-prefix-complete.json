@@ -1,0 +1,167 @@
+{
+  "rows": [
+    {
+      "step": 0,
+      "wall_seconds": 3.7302768919616938,
+      "cpu_seconds": 29.64863384,
+      "source_count": 209716695,
+      "positive_count": 262175623,
+      "rejected_count": 52458928,
+      "threads": {
+        "212928": {
+          "name": "MainThread",
+          "cpu_seconds": 3.21
+        },
+        "212933": {
+          "name": "ThreadPoolExecutor-0_0",
+          "cpu_seconds": 0.82
+        },
+        "212934": {
+          "name": "ThreadPoolExecutor-0_1",
+          "cpu_seconds": 0.88
+        },
+        "212935": {
+          "name": "ThreadPoolExecutor-0_2",
+          "cpu_seconds": 0.83
+        },
+        "212936": {
+          "name": "ThreadPoolExecutor-0_3",
+          "cpu_seconds": 0.82
+        },
+        "212937": {
+          "name": "ThreadPoolExecutor-0_4",
+          "cpu_seconds": 0.82
+        },
+        "212938": {
+          "name": "ThreadPoolExecutor-0_5",
+          "cpu_seconds": 0.83
+        },
+        "212939": {
+          "name": "ThreadPoolExecutor-0_6",
+          "cpu_seconds": 0.82
+        },
+        "212940": {
+          "name": "ThreadPoolExecutor-0_7",
+          "cpu_seconds": 0.83
+        },
+        "212941": {
+          "name": "ThreadPoolExecutor-1_0",
+          "cpu_seconds": 3.1
+        },
+        "212942": {
+          "name": "ThreadPoolExecutor-2_0",
+          "cpu_seconds": 3.09
+        },
+        "212943": {
+          "name": "ThreadPoolExecutor-3_0",
+          "cpu_seconds": 3.09
+        },
+        "212944": {
+          "name": "ThreadPoolExecutor-4_0",
+          "cpu_seconds": 3.14
+        },
+        "212945": {
+          "name": "ThreadPoolExecutor-5_0",
+          "cpu_seconds": 3.12
+        },
+        "212946": {
+          "name": "ThreadPoolExecutor-6_0",
+          "cpu_seconds": 3.12
+        },
+        "212947": {
+          "name": "ThreadPoolExecutor-7_0",
+          "cpu_seconds": 3.15
+        }
+      }
+    },
+    {
+      "step": 1,
+      "wall_seconds": 1.597777621820569,
+      "cpu_seconds": 16.074059211999998,
+      "source_count": 445338213,
+      "positive_count": 524351246,
+      "rejected_count": 79013033,
+      "threads": {
+        "212928": {
+          "name": "MainThread",
+          "cpu_seconds": 4.26
+        },
+        "212933": {
+          "name": "ThreadPoolExecutor-0_0",
+          "cpu_seconds": 1.72
+        },
+        "212934": {
+          "name": "ThreadPoolExecutor-0_1",
+          "cpu_seconds": 1.79
+        },
+        "212935": {
+          "name": "ThreadPoolExecutor-0_2",
+          "cpu_seconds": 1.73
+        },
+        "212936": {
+          "name": "ThreadPoolExecutor-0_3",
+          "cpu_seconds": 1.74
+        },
+        "212937": {
+          "name": "ThreadPoolExecutor-0_4",
+          "cpu_seconds": 1.73
+        },
+        "212938": {
+          "name": "ThreadPoolExecutor-0_5",
+          "cpu_seconds": 1.74
+        },
+        "212939": {
+          "name": "ThreadPoolExecutor-0_6",
+          "cpu_seconds": 1.74
+        },
+        "212940": {
+          "name": "ThreadPoolExecutor-0_7",
+          "cpu_seconds": 1.74
+        },
+        "212941": {
+          "name": "ThreadPoolExecutor-1_0",
+          "cpu_seconds": 4.2
+        },
+        "212942": {
+          "name": "ThreadPoolExecutor-2_0",
+          "cpu_seconds": 4.12
+        },
+        "212943": {
+          "name": "ThreadPoolExecutor-3_0",
+          "cpu_seconds": 4.23
+        },
+        "212944": {
+          "name": "ThreadPoolExecutor-4_0",
+          "cpu_seconds": 4.31
+        },
+        "212945": {
+          "name": "ThreadPoolExecutor-5_0",
+          "cpu_seconds": 4.19
+        },
+        "212946": {
+          "name": "ThreadPoolExecutor-6_0",
+          "cpu_seconds": 4.24
+        },
+        "212947": {
+          "name": "ThreadPoolExecutor-7_0",
+          "cpu_seconds": 4.24
+        }
+      }
+    }
+  ],
+  "profile": null,
+  "graph_edges": 162705570,
+  "graph_sha256": "58b6f478cd9aa3cbb960d4b252daf4da7d29e4a2f501e143acf92c17c2391742",
+  "correctness": {
+    "correctness_passed": true,
+    "logical_counts_and_support_equal": true,
+    "complete_graph_reference_checked": true,
+    "mismatches": [],
+    "performance_passed": null,
+    "maximum_seconds": null
+  },
+  "operation_revision": "22e29622d66be719c73c11a0961d9605c62d5408",
+  "fixture_sha256": "a41d16fd8cf9ac994b6baa52afe952261baf6574728e672511f1796239a853f1",
+  "factor_production_accepted": false,
+  "limitation": "diagnostic lower-score seed followed by unchanged real input; all winner ordinals mapped by subtracting seed source_count; write-heavy state, not a full-side run"
+}

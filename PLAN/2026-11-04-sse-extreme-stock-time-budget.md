@@ -240,4 +240,10 @@ profile 出现约 40,310 个细粒度事件任务。待证伪假设：逐事件�
 
 下一项精确减少无输出工作：复用`_group_amplitudes`的合同（仅有限严格正值进入轴，maximum=0当且仅当该组轴为空），在每个原始窗口块内先按原chase定义选择对应幅度maximum>0的项，再调用原`_weight_action_windows`；支持、正/拒绝计数、来源推进对空轴均为零，保留非空项与原块次序。计算范围后再去掉零长度项，其原始来源前缀增量也为零。保持原NumPy指数、乘法、阈值和最终图比较，所有位型由既有参考及真实摘要检查，不通过就保留旧最佳。Windows179 passed、2 skipped（9.20秒），覆盖own/opposite、p=1/1.7、门限0/.001/.9、索引/直接、跨批与位型，并新增空方向不调用权重的检查。真实及Linux待分发。
 
+20:33 `22e29622`已推送、精确分发，Linux181项通过。首批空图4.202秒/32.512CPU，完整同块种子1.487秒/14.397CPU；1/3开发块空图2.999秒/25.620CPU，种子1.660秒/14.382CPU。两块全部逻辑计数、完整图字段、来源与支持均逐位等于原参考。每输入对成本随窗口密度变化，第三块865,854输入对，不能当作固定百万批。
+
+补充写入较多状态：先以诊断性的半分数块建独立种子，再输入未改变的完整真实首批；真实轮1.598秒/16.074CPU。该真实轮逻辑计数增量完全等于参考，全部最终获胜来源均来自真实轮；摘要只将其ordinal减去已记录seed source_count映射回原参考，完整图与支持逐位一致。半分数仅用于造诊断初始状态，不是科学参数或生产定义改变，不将这项标为真实全侧后段。峰值由独立40GiB guard核对，生产图未参与。
+
+下一项函数级复用：`formal_primitives._ragged_window_pairs`保持唯一的窗口展开实现；当前`support_windows`在主线程展开原始341,067,561窗口槽，再给窗口池。新增只读`SupportWindowTask`描述同一原块的buy轴、group轴、prefix与begin/end；worker将该块裁成原范围后调用原`_ragged_window_pairs`，主线程只生成描述符。每个原250,000槽块及lane顺序完全保留，因此aggressive/retreat的来源推进不变；自定义support_windows继续沿其原实现。新增几何数组约每group32字节，属于原4GiB工作区；队列仍按原槽数保守计费512MiB。Windows235 passed、2 skipped（9.26秒），新增逐块对照1/3/8/250000槽及混合买卖轴、空范围，原生与自定义窗口分别检查。Linux和真实性能待分发。
+
 本次参考：shuorenhua、diagnosing-bugs、brainstorming、writing-plans、writing-for-agents。

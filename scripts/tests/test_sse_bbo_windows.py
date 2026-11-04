@@ -22,7 +22,8 @@ spec.loader.exec_module(fixtures)
 @pytest.mark.parametrize('penalty',[0.,.001,.9])
 @pytest.mark.parametrize('indexed',[False,True])
 @pytest.mark.parametrize('fast_ranges',[False,True])
-def test_parallel_preparation_preserves_original_graph_counters_and_support(monkeypatch,own,power,penalty,indexed,fast_ranges):
+@pytest.mark.parametrize('small_chunks',[False,True])
+def test_parallel_preparation_preserves_original_graph_counters_and_support(monkeypatch,own,power,penalty,indexed,fast_ranges,small_chunks):
     if indexed:
         monkeypatch.setattr(original,'_INDEXED_MIN_CANDIDATES',0)
     artifacts=fixtures._fixture(bid_after=101 if own else 100,ask_after=104 if own else 105)
@@ -35,11 +36,12 @@ def test_parallel_preparation_preserves_original_graph_counters_and_support(monk
         collector.general_range_index=True
         collector.range_index_min_density=0 if indexed else 16
         windows=collector.inputs.support_windows
-        def small_chunks(p,viable,*,own,amplitude_viability=None,source=windows):
+        def split_windows(p,viable,*,own,amplitude_viability=None,source=windows):
             for edge,event in source(p,viable,own=own,amplitude_viability=amplitude_viability):
                 for start in range(len(edge)):
                     yield edge[start:start+1],event[start:start+1]
-        collector.inputs.support_windows=small_chunks
+        if small_chunks:
+            collector.inputs.support_windows=split_windows
     base=fixtures._pairs()
     columns={name:np.repeat(value,17) for name,value in base.columns.items()}
     columns['cancel_ts']=np.asarray([fixtures._ts(2+i/100) for i in range(17)])
@@ -71,6 +73,27 @@ def test_single_worker_keeps_the_original_consumer():
     before=collector._consume_actions
     assert bind_parallel_windows(collector,1) is None
     assert collector._consume_actions==before
+
+
+@pytest.mark.parametrize('own',[False,True])
+@pytest.mark.parametrize('max_pairs',[1,3,8,250_000])
+def test_window_tasks_expand_the_exact_original_chunks_and_lane_order(monkeypatch,own,max_pairs):
+    from types import SimpleNamespace
+    from sse_bbo_windows import support_window_tasks
+    rng=np.random.default_rng(73)
+    starts=rng.integers(0,12,30,dtype=np.int64)
+    p=dict(buy=rng.integers(0,2,30).astype(bool),starts=starts,
+        stops=np.minimum(starts+rng.integers(0,6,30),12))
+    viable=rng.integers(0,2,30).astype(bool)
+    inputs=SimpleNamespace(changed_axes={False:np.array([0,2,3,6,9,10]),True:np.array([1,4,5,7,8,11])})
+    pairs=original._ragged_window_pairs
+    monkeypatch.setattr(original,'_ragged_window_pairs',lambda a,b,**kw:
+        pairs(a,b,max_pairs=kw.get('max_pairs',max_pairs)))
+    expected=list(original.BboResponseInputs.support_windows(inputs,p,viable,own=own))
+    actual=[task.expand() for task in support_window_tasks(inputs,p,viable,own=own,max_pairs=max_pairs)]
+    assert len(actual)==len(expected)
+    for left,right in zip(actual,expected):
+        for a,b in zip(left,right):np.testing.assert_array_equal(a,b)
 
 
 def test_empty_direction_amplitudes_do_not_require_response_weights():
