@@ -314,6 +314,7 @@ def replay_fixture(args):
     if args.buffered_events:
         engine_options['buffered_events']=True
         engine_options['event_owner_block']=args.event_owner_block
+        engine_options['event_dispatch_batch']=args.event_dispatch_batch
     extra_windows=args.window_workers if args.window_workers>1 else 0
     event_slots=(max(0,args.workers-1) if args.buffered_events else
         (args.workers if args.workers>1 else 0))
@@ -354,6 +355,7 @@ def replay_fixture(args):
         grid_storage='memfd',cpu_affinity=sorted(__import__('os').sched_getaffinity(0)),
         workers=args.workers, range_engine=args.range_engine,buffered_events=args.buffered_events,
         event_owner_block=args.event_owner_block,
+        event_dispatch_batch=args.event_dispatch_batch,
         parallel_windows=dispatcher.summary() if dispatcher is not None else None,
         wall_seconds=wall, cpu_seconds=cpu, effective_cores=cpu / wall,
         graph_edges=grid.count, graph_sha256=digest, actual=actual,
@@ -492,6 +494,7 @@ def main():
         parser.add_argument('--workers', type=int, choices=(1, 4, 8, 16), required=True)
         parser.add_argument('--profile', action='store_true')
         parser.add_argument('--parallel-event-dispatch',action='store_true')
+        parser.add_argument('--event-dispatch-batch',type=int,default=1,choices=range(1,65))
         parser.add_argument('--helper-revision', required=True)
         parser.add_argument('--grid-revision')
         parser.add_argument('--reference-result', type=Path)

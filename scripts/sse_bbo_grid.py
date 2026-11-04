@@ -27,6 +27,10 @@ class _EventDispatch:
     workers: int
 
 
+def _consume_event_jobs(jobs):
+    return sum(calculate(bounds) for calculate,bounds in jobs)
+
+
 def _put(scores, times, sequences, cancels, ordinals, offsets, starts, stops,
          event_codes, replacement, time_codes, sequence_codes, cancel_codes, values, source):
     added = 0
@@ -168,7 +172,8 @@ class BboTimeGrid:
 
     def __init__(self, orders, cancels, event_ts, event_seq, bid_changed, *, own, side,
                  max_wall_seconds, allocate=None, native_manifest=None, event_workers=1,
-                 range_engine='local', buffered_events=False, event_owner_block=512):
+                 range_engine='local', buffered_events=False, event_owner_block=512,
+                 event_dispatch_batch=1):
         if range_engine not in ('local','direct'):
             raise ValueError('未知BBO范围执行方式')
         self.range_engine=range_engine
@@ -176,6 +181,9 @@ class BboTimeGrid:
         if type(event_owner_block) is not int or not 1<=event_owner_block<=16384:
             raise ValueError('BBO事件归属块须在1至16384之间')
         self.event_owner_block=event_owner_block
+        if type(event_dispatch_batch) is not int or not 1<=event_dispatch_batch<=64:
+            raise ValueError('BBO事件派发合批须在1至64之间')
+        self.event_dispatch_batch=event_dispatch_batch
         if not 0 < max_wall_seconds <= 3.11 or side not in (0, 1):
             raise ValueError('完整网格仅接受冻结3.11秒候选窗口及单侧')
         self.ts, self.seq = np.asarray(event_ts), np.asarray(event_seq)
@@ -228,6 +236,8 @@ class BboTimeGrid:
         self._event_pool=None
         self._owner_pools=None
         self._pending_batches=deque()
+        self._staged_dispatches=[]
+        self._staged_bytes=0
         self._pending_bytes=self._pending_peak_bytes=0
         self._worker_error=None
         self._flushing=False
@@ -413,17 +423,22 @@ class BboTimeGrid:
             charged=sum(a.nbytes for a in (starts,stops,events,kernels,offsets,order))
             if charged>256*1024**2:
                 raise MemoryError('单次BBO范围输入超过256MiB排队预算')
+            if self._pending_bytes+charged>256*1024**2:
+                self._submit_staged_dispatches()
             while self._pending_batches and self._pending_bytes+charged>256*1024**2:
                 self._drain_batch()
             if self._worker_error is not None:
                 raise self._worker_error
             if self._owner_pools is None:
                 self._owner_pools=[ThreadPoolExecutor(max_workers=1) for _ in range(workers)]
-            futures=[self._owner_pools[int(owners[left])].submit(consume_block,(left,right))
-                for left,right in zip(cuts[:-1],cuts[1:])]
-            self._pending_batches.append((futures,charged))
+            self._staged_dispatches.append([(int(owners[left]),consume_block,(left,right))
+                for left,right in zip(cuts[:-1],cuts[1:])])
+            self._staged_bytes+=charged
             self._pending_bytes+=charged
             self._pending_peak_bytes=max(self._pending_peak_bytes,self._pending_bytes)
+            if (len(self._staged_dispatches)>=self.event_dispatch_batch
+                    or self._staged_bytes>=32*1024**2):
+                self._submit_staged_dispatches()
             self.source_count+=total
             return
         if workers==1:
@@ -436,6 +451,18 @@ class BboTimeGrid:
             added=sum(self._event_pool.map(consume_block,blocks))
         self.count+=int(added)
         self.source_count += total
+
+    def _submit_staged_dispatches(self):
+        if not getattr(self,'_staged_dispatches',None):
+            return
+        owners=[[] for _ in self._owner_pools]
+        for dispatch in self._staged_dispatches:
+            for owner,calculate,bounds in dispatch:
+                owners[owner].append((calculate,bounds))
+        futures=[pool.submit(_consume_event_jobs,jobs) for pool,jobs in zip(self._owner_pools,owners) if jobs]
+        self._pending_batches.append((futures,self._staged_bytes))
+        self._staged_dispatches=[]
+        self._staged_bytes=0
 
     def _drain_batch(self):
         futures,charged=self._pending_batches.popleft()
@@ -454,6 +481,7 @@ class BboTimeGrid:
             return
         self._flushing=True
         try:
+            self._submit_staged_dispatches()
             while getattr(self,'_pending_batches',None):
                 self._drain_batch()
         finally:
@@ -548,6 +576,7 @@ class BboTimeGrid:
             event_workers=self.event_workers,encoding_cache_bytes=self._encoding_bytes(),
             range_engine=self.range_engine,buffered_events=self.buffered_events,
             event_owner_block=self.event_owner_block,
+            event_dispatch_batch=self.event_dispatch_batch,
             buffered_event_workers=max(0,self.event_workers-1) if self.buffered_events else 0,
             buffered_input_peak_bytes=getattr(self,'_pending_peak_bytes',0))
 

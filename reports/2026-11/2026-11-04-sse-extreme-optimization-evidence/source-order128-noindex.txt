@@ -1,0 +1,20 @@
+Running as unit: guard-sse-extreme-source-order128-noindex-01a1a606-63333a88.scope; invocation ID: 467871a3a81c4d8b8613a12580933c44
+{"step": 0, "wall_seconds": 4.268902122974396, "cpu_seconds": 35.528444934, "source_count": 235621518, "positive_count": 262175623, "rejected_count": 26554105, "threads": {"105518": {"name": "MainThread", "cpu_seconds": 3.36}, "105546": {"name": "ThreadPoolExecutor-0_0", "cpu_seconds": 1.18}, "105547": {"name": "ThreadPoolExecutor-0_1", "cpu_seconds": 1.24}, "105548": {"name": "ThreadPoolExecutor-0_2", "cpu_seconds": 1.18}, "105549": {"name": "ThreadPoolExecutor-0_3", "cpu_seconds": 1.19}, "105550": {"name": "ThreadPoolExecutor-0_4", "cpu_seconds": 1.19}, "105551": {"name": "ThreadPoolExecutor-0_5", "cpu_seconds": 1.19}, "105552": {"name": "ThreadPoolExecutor-0_6", "cpu_seconds": 1.18}, "105553": {"name": "ThreadPoolExecutor-0_7", "cpu_seconds": 1.18}, "105554": {"name": "ThreadPoolExecutor-1_0", "cpu_seconds": 3.54}, "105555": {"name": "ThreadPoolExecutor-2_0", "cpu_seconds": 3.53}, "105556": {"name": "ThreadPoolExecutor-3_0", "cpu_seconds": 3.54}, "105557": {"name": "ThreadPoolExecutor-4_0", "cpu_seconds": 3.54}, "105558": {"name": "ThreadPoolExecutor-5_0", "cpu_seconds": 3.49}, "105559": {"name": "ThreadPoolExecutor-6_0", "cpu_seconds": 3.55}, "105560": {"name": "ThreadPoolExecutor-7_0", "cpu_seconds": 3.55}}}
+{"step": 1, "wall_seconds": 1.7426164355129004, "cpu_seconds": 18.158670348999998, "source_count": 471243036, "positive_count": 524351246, "rejected_count": 53108210, "threads": {"105518": {"name": "MainThread", "cpu_seconds": 4.48}, "105546": {"name": "ThreadPoolExecutor-0_0", "cpu_seconds": 2.45}, "105547": {"name": "ThreadPoolExecutor-0_1", "cpu_seconds": 2.49}, "105548": {"name": "ThreadPoolExecutor-0_2", "cpu_seconds": 2.43}, "105549": {"name": "ThreadPoolExecutor-0_3", "cpu_seconds": 2.43}, "105550": {"name": "ThreadPoolExecutor-0_4", "cpu_seconds": 2.44}, "105551": {"name": "ThreadPoolExecutor-0_5", "cpu_seconds": 2.44}, "105552": {"name": "ThreadPoolExecutor-0_6", "cpu_seconds": 2.43}, "105553": {"name": "ThreadPoolExecutor-0_7", "cpu_seconds": 2.43}, "105554": {"name": "ThreadPoolExecutor-1_0", "cpu_seconds": 4.54}, "105555": {"name": "ThreadPoolExecutor-2_0", "cpu_seconds": 4.48}, "105556": {"name": "ThreadPoolExecutor-3_0", "cpu_seconds": 4.57}, "105557": {"name": "ThreadPoolExecutor-4_0", "cpu_seconds": 4.52}, "105558": {"name": "ThreadPoolExecutor-5_0", "cpu_seconds": 4.44}, "105559": {"name": "ThreadPoolExecutor-6_0", "cpu_seconds": 4.6}, "105560": {"name": "ThreadPoolExecutor-7_0", "cpu_seconds": 4.62}}}
+Traceback (most recent call last):
+  File "<string>", line 46, in <module>
+    durable_json(out/'complete.json',dict(rows=rows,profile=profile_rows(profile),
+                                                            ~~~~~~~~~~~~^^^^^^^^^
+  File "/home/wenjie/.local/state/sirui/sse-latest-20261103-01a19eb6/published-helpers/de930cde7da367103101dd844aa1f732e4dbbb6b/diagnose_sse_bbo_tail.py", line 166, in profile_rows
+    for key, value in pstats.Stats(profile).stats.items()]
+                      ~~~~~~~~~~~~^^^^^^^^^
+  File "/usr/lib/python3.14/pstats.py", line 114, in __init__
+    self.init(arg)
+    ~~~~~~~~~^^^^^
+  File "/usr/lib/python3.14/pstats.py", line 128, in init
+    self.load_stats(arg)
+    ~~~~~~~~~~~~~~~^^^^^
+  File "/usr/lib/python3.14/pstats.py", line 154, in load_stats
+    raise TypeError("Cannot create or construct a %r object from %r"
+                    % (self.__class__, arg))
+TypeError: Cannot create or construct a <class 'pstats.Stats'> object from <cProfile.Profile object at 0x7d48622873e0>
