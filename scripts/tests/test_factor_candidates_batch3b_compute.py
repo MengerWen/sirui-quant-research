@@ -87,4 +87,6 @@ def test_complete_pilot_wires_nine_prefixes_future_checks_and_publication(tmp_pa
     assert all(r['passed'] for r in result['future']['checks'])
     assert set(result['duration']['worker_trials'])=={'4','8','16'}
     assert result['duration']['components']['input_publication']==12.5
+    audit=json.loads((tmp_path/'input-audit-gate-r01.json').read_text(encoding='utf-8'))
+    assert audit['source_manifest_sha256']=='synthetic'
     assert not (tmp_path/'COMPLETE.json').exists()

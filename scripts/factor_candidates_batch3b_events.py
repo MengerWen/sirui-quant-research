@@ -68,6 +68,18 @@ def financial_events(frame):
     selected['classified'] = [title_event(t, c, n) for t, c, n in
                               zip(selected.title, selected.info_type, selected.category)]
     audit = selected.classified.map(lambda x:x[1]).value_counts().to_dict()
+    ambiguous=selected.loc[selected.classified.map(lambda x:x[1]).isin(
+        ['unknown_classification','unresolved_period_or_main_report'])]
+    preview=[]
+    for row in ambiguous.head(12).itertuples(index=False):
+        preview.append({name:None if pd.isna(value:=getattr(row,name)) else str(value)
+            for name in ['order_book_id','title','info_type','category','info_date','create_tm']})
+        preview[-1]['reason']=row.classified[1]
+    unknown_main=sum(title_event(t,'定期报告',0)[0] is not None or title_event(t,'临时公告',0)[0] is not None
+        for t in ambiguous.loc[ambiguous.classified.map(lambda x:x[1]).eq('unknown_classification'),'title'])
+    def field_counts(series):
+        return [dict(value=None if pd.isna(k) else str(k),rows=int(v))
+                for k,v in series.value_counts(dropna=False).items()]
     selected = selected.loc[selected.classified.map(lambda x:x[0] is not None)].copy()
     selected['event_type'] = selected.classified.map(lambda x:x[0][0])
     selected['period'] = selected.classified.map(lambda x:x[0][1])
@@ -78,6 +90,9 @@ def financial_events(frame):
         raw_rows=len(frame), candidate_rows=int(candidate.sum()), eligible_version_rows=len(selected),
         title_classification_counts={str(k):int(v) for k,v in audit.items()},
         unknown_ingestion_rows=int(selected.create_tm.isna().sum()),
+        unknown_classification_main_title_rows=int(unknown_main),
+        source_info_type_counts=field_counts(frame.info_type),source_category_counts=field_counts(frame.category),
+        unresolved_candidate_examples=preview,
         category_semantics='numeric supplier categories retained; broad info_type and visible issuer-report title must agree')
 
 
@@ -89,14 +104,14 @@ def event_day(events, day, codes, previous_day, previous_company_count, calendar
     anchors = visible.groupby(keys, observed=True, sort=False).info_date.min().rename('anchor').reset_index()
     latest = anchors.groupby('code', observed=True).anchor.max()
     age = pd.Series(np.nan, index=pd.Index(codes, name='code'), dtype=float)
-    known = latest.reindex(codes)
+    known = latest.reindex(codes).astype('string')
     for code, date in known.dropna().items():
         age.loc[code] = bisect_right(calendar, day)-bisect_right(calendar, date)
     unknown = current.loc[current.create_tm.isna()].groupby(keys, observed=True).info_date.min().rename('unknown_date').reset_index()
     uncertain = unknown.merge(anchors, on=keys, how='left', validate='one_to_one')
     uncertain = uncertain.loc[uncertain.anchor.isna() | uncertain.unknown_date.lt(uncertain.anchor)]
     uncertain['latest_possible'] = uncertain.anchor.fillna(uncertain.unknown_date)
-    ambiguous = uncertain.groupby('code', observed=True).latest_possible.max().reindex(codes)
+    ambiguous = uncertain.groupby('code', observed=True).latest_possible.max().reindex(codes).astype('string')
     unknown_age = ambiguous.notna() & (known.isna() | ambiguous.ge(known))
     age.loc[unknown_age] = np.nan
     eligible = anchors.loc[anchors.code.isin(codes) & anchors.anchor.between(previous_day, day)]

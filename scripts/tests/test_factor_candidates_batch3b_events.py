@@ -40,6 +40,16 @@ def test_visible_repeated_versions_keep_original_date_clock():
     assert audit['companies_with_event']==0
 
 
+def test_known_event_and_company_without_event_keep_separate_ages():
+    frame=pd.DataFrame(dict(order_book_id=['600000.XSHG'],title=['某公司2023年度报告'],category=[5],
+        info_type=['定期报告'],info_date=pd.Series(['2024-01-04'],dtype='string'),
+        create_tm=[pd.Timestamp('2024-01-04 08:00')]))
+    normalized,_=financial_events(frame)
+    age,congestion,audit=event_day(normalized,'2024-01-04',['600000','600001'],'2024-01-03',2,CALENDAR)
+    assert age['600000']==0 and np.isnan(age['600001'])
+    assert congestion==.5 and audit['no_qualified_event']==1 and audit['unknown_ingestion_age']==0
+
+
 def test_strict_cutoff_and_unknown_ingestion_remain_distinct_from_no_event():
     e=events([('2023:FY','annual','2024-01-04','2024-01-04 09:35'),
               ('2024:Q1','q1','2024-01-05',None)])
@@ -63,3 +73,12 @@ def test_numeric_ingestion_time_requires_an_explicit_source_unit():
     f=pd.DataFrame(dict(order_book_id=['600000.XSHG'],title=['某公司2023年度报告'],category=[5],
                         info_type=['定期报告'],info_date=['2024-01-04'],create_tm=[1704326400]))
     with pytest.raises(ValueError,match='verified source time unit'):financial_events(f)
+
+
+def test_source_audit_keeps_unknown_classification_and_its_visible_title():
+    f=pd.DataFrame(dict(order_book_id=['600000.XSHG'],title=['某公司2023年度报告'],category=[None],
+        info_type=[None],info_date=['2024-01-04'],create_tm=[pd.Timestamp('2024-01-04 08:00')]))
+    normalized,audit=financial_events(f)
+    assert normalized.empty and audit['unknown_classification_main_title_rows']==1
+    assert audit['source_info_type_counts']==[dict(value=None,rows=1)]
+    assert audit['unresolved_candidate_examples'][0]['reason']=='unknown_classification'

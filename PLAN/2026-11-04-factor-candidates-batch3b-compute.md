@@ -46,6 +46,7 @@ ETF-PRESSURE只消费逐笔成交`data_time`在[09:30,09:35)的记录；公司`s
 |`pressure_panel/lead_panel`|只编排已评核的权重、P07、历史z和行业中位数函数；ADV按完整日历宽表移位滚动，避免为单一ADV调用24列旧日线因子。ETF历史先形成，再映射当日所选ETF。|
 |`run_factor_candidates_batch3b.lead_minute_day`|复用`SignedMinutes`的64MiB单片本地验签读取、共享封存身份和日覆盖清单；不复用旧09:31 open收益。只保留本轮close端点与五线成交额，并逐源验证改动09:36以后数据不影响归约。|
 |`factor_candidates_batch3b_events.financial_events/event_day/event_panel`|旧分钟精度公告脚本不符合日期时钟，新增编排器；标题须为当时可见的公司财报主文或业绩预告/快报，并与供应商广义info_type相符，category数值保留而不擅自命名。债券资金使用等年度报告不属于公司财报；报告期只从可见标题提取。每个决策前缀先按create_tm和info_date截断，再以公司/报告期/事件类型的最早可见日期锚去重；复用公共日历和history_z。|
+|输入审计与`event_day`日期比较|同一归一化函数逐值统计原始info_type/category，最多保留12条歧义候选元信息，不把数值类别擅自命名。日期对齐后使用可空字符串比较，缺少事件的公司不与字符串日期作浮点比较。审计按stage/attempt单独落盘并原生回读，先于日原语和因子计算；后续阶段失败也保留真实输入核对证据，不能将未知分类当作已核实。|
 |`run_factor_candidates_batch3b_compute`、`batch2.base.write_frame/read_checked`、`batch2.native_readback`|九列执行器复用已签收日线、源片校验、不可变Parquet与S3原生回读；先做完整热身至2024-03-29的端到端速度门，再依实测外推决定全期。已完成的五日ETF和股票端点原语按身份直接引用，不重取。旧batch2写入编排位于旧任务内部，不能整体调用，新增薄层只负责本批冻结列名与签收manifest。|
 |`verify_factor_candidates_batch3b.Oracle/verify_prefixes`|独立标量累加、样本标准差、中位数与业务键日期时钟核九列；同日权重字典可缓存，公式独立于面板函数。每列10例，LEAD另从真实当日所选篮子寻找不足95%覆盖的例子；未出现则明确记录，不能用普通NaN冒充。|
 |`verify_factor_candidates_batch3b_checks`、`batch2.correlation_pair`|原始L2另做Decimal千分元/整数数量和原生身份去重，原始分钟线另核端点；只保存派生核验。未来数据保留并改值后重算。第2批25列从签收manifest验签读取，第3a批没有已签收列；公共相关系数区分股票日与市场日期，比较4/8/16核预算。|

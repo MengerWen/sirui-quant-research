@@ -313,6 +313,11 @@ def execute(args):
         weights,etf_minutes,announcement_events,metadata,publication,audit=source_inputs(args)
         if days != metadata['days']:
             raise ValueError('daily source calendar differs from signed batch3b metadata')
+        audit_path=args.root/('input-audit-'+args.stage+'-'+args.attempt+'.json')
+        durable_json(audit_path,
+            dict(code_sha=args.revision,source_manifest_sha256=publication['manifest_sha256'],
+                 source_audit=audit,at=source.common.moment().isoformat()))
+        source.batch2.native_readback(args.root,[dict(path=str(audit_path),sha256=sha256_file(audit_path))])
     chosen=[d for d in days if d<='2024-03-29'] if is_pilot else days
     selected_pool=pool.loc[pool.date.isin(chosen)].copy()
     selected_formal=formal.loc[formal.date.isin(chosen)].copy()
