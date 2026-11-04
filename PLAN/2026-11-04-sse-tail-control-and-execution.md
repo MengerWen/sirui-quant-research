@@ -115,4 +115,14 @@
 - 本轮正式证据沿用 `reports/2026-11/2026-11-04-sse-tail-execution-evidence/`，预算 1 MiB，消费者为 M0–M4 与最终报告，唯一保留源为仓库和 GitHub；2026-11-09 复查。服务器控制记录放在既有任务根的 `execution-01a1a57a/`，预算 8 MiB；诊断载荷另行准入后登记，当前未创建。
 - 15:41 M0 通过：`load_side` 对三个完整侧执行原生内容与数学身份回读；F40 两成员共 7,453,335 字节经原生 SHA 完整回读，311,084 匹配保留。凭证为 [m0-takeover.json](../reports/2026-11/2026-11-04-sse-tail-execution-evidence/m0-takeover.json)，SHA `8e69567c78a675f28c1e86e84ccee84145477d975d2083de31a6ac43fb3600d1`。挂载权限错误不影响此次原生核验。当前 RAM 图及停止的唯一接续控制器继续保留。
 
+### M1 有界实测登记
+
+复用决定：`production.load_preflight/stock_probe` 保留当前输入、时钟、准入描述和评分源身份；`exclusive.complete_side_source`、`sides.run_bbo_side` 保留同一侧候选顺序；`BboResponseCollector.consume/_consume_actions` 和 `BboResponseInputs.range_index` 直接复用以量出真实准备与索引成本；`BboTimeGrid.append_event_ranges` 和 `NativeBboEdgeAccumulator` 直接复用以核对同一真实切片的九字段、权重位型及来源序号。已有首批诊断会同时保留完整哈希图，不适合与冻结巨图共存；扩展操作层的诊断入口，只记录完整首批的调用计数，并在内存中回放有界真实前缀，不改生产评分模块。
+
+首次实测只回答首批实际调用粒度、准备/索引开销及真实范围内核成本。完整首批捕获不执行另一张生产图；回放最多三段，每段最多 2,000,000 次响应访问、64 个真实事件、32 MiB 数值网格；完整字段对照限于实际切片，不能冒充整股验收。冻结 scope 不动，诊断独立上限 40 GiB、16 核、swap 0，账户现有约 83 GiB，加诊断 40 GiB 后保留约 5 GiB；启动前重查。预计 5–10 分钟，上限 15 分钟；达到内存上限、身份不符、冻结源变化或超时即退出诊断，保留原图。
+
+诊断代码与测试入 main 后通过 GitHub 分发独立 helper，评分检出保持原 SHA。控制目录 `execution-01a1a57a/m1-first-batch/`（8 MiB），热暂存 `/tmp/wenjie-sse-tail-01a1a57a/`（128 MiB，另计内存内工作集），本地测试 `D:/MG/_TaskRuntime/sirui/sse-tail-01a1a57a/`（64 MiB）。消费者为本次性能与正确性决定；保留摘要、当前待验收样本及必要异常，其余测试载荷在阶段验收后释放，2026-11-09 复查。不导出或落盘原始三表。
+
+15:47，诊断切片、调用统计和命令身份检查及已有完整网格回归在 Windows 通过 31 项、跳过 2 项 Linux 原生项，pytest 5.77 秒；日志为本轮证据目录的 `diagnostic-unit-windows.txt`。Linux 与真实首批尚未执行。
+
 本次参考：shuorenhua、writing-for-agents、writing-plans。
