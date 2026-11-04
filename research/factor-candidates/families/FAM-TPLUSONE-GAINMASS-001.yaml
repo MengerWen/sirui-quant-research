@@ -242,7 +242,7 @@ review:
   verdict: pass
   comments: 第13轮审核第2节，用户确认价格按有效前收盘价比值近似调整、股数不调整、-05使用T−1流通股本；输入核对和计算验收按第14轮PLAN。
   commit: 37e54d9a50d047254a5de7214e6a3c62fff2db2d
-status: reviewed
+status: computed
 variants:
 - variant_id: VAR-TPLUSONE-GAINMASS-001-01
   family_id: FAM-TPLUSONE-GAINMASS-001
@@ -297,3 +297,4 @@ variants:
 preregistration: PLAN/factor_preregister_candidates_batch2_round14_v1.yaml
 results:
 - research/factor-candidates/reviews/2026-11-03-batch2-acceptance.md
+- research/factor-candidates/reviews/2026-11-05-batch2-tplusone-acceptance-r3.md

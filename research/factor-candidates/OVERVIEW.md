@@ -502,7 +502,7 @@
 
 | ID | 名称 | 路线 | 状态 | 作用 | 作用层级 | 成本档 |
 | --- | --- | --- | --- | --- | --- | --- |
-| FAM-TPLUSONE-GAINMASS-001 | 昨日成交成本的获利兑现压力代理 | A | reviewed | predictor | stock | C1 |
+| FAM-TPLUSONE-GAINMASS-001 | 昨日成交成本的获利兑现压力代理 | A | computed | predictor | stock | C1 |
 
 ### DIM-TRADING-REGIME · 板块、ST、上市年龄、停复牌与规则版本
 

@@ -1,0 +1,3101 @@
+{
+  "status": "verified",
+  "revision": "ebc3162abf0ec3306e5557aa251939660894046e",
+  "account": "wangly",
+  "start": "2026-11-05T06:46:21.098373+08:00",
+  "end": "2026-11-05T06:53:44.678889+08:00",
+  "wall_seconds": 443.58055255003273,
+  "approved_audit": {
+    "status": "passed_under_confirmed_one_cent_rule",
+    "original_receipt": {
+      "path": "/home/wangly/hdd-store/outputs/sirui/factor-candidates/batch2/fc-batch2-tplusone-20261104-r01/audit/input-checks.json",
+      "sha256": "c72c8cf9789d3267137e8ebe4d49d67b265e3cdbf1f7ca505baa860d0e6f6674"
+    },
+    "original_status": "blocked_price_scale_disagreement",
+    "approved_cases": 221,
+    "mismatches_after_rule": 0,
+    "k_not_one": 13478,
+    "recomputed": false,
+    "decision": "2026-11-05 round14 review, user confirmed; absolute difference <= 1 cent"
+  },
+  "rows": 3517578,
+  "days": 683,
+  "accepted": [
+    "VAR-TPLUSONE-GAINMASS-001-01",
+    "VAR-TPLUSONE-GAINMASS-001-02",
+    "VAR-TPLUSONE-GAINMASS-001-03",
+    "VAR-TPLUSONE-GAINMASS-001-04",
+    "VAR-TPLUSONE-GAINMASS-001-05"
+  ],
+  "failed": [],
+  "manual": [
+    {
+      "variant": "VAR-TPLUSONE-GAINMASS-001-01",
+      "date": "2024-04-01",
+      "code": "000005",
+      "kind": "suspension",
+      "actual": null,
+      "expected": null,
+      "passed": true
+    },
+    {
+      "variant": "VAR-TPLUSONE-GAINMASS-001-02",
+      "date": "2024-04-01",
+      "code": "000005",
+      "kind": "suspension",
+      "actual": null,
+      "expected": null,
+      "passed": true
+    },
+    {
+      "variant": "VAR-TPLUSONE-GAINMASS-001-03",
+      "date": "2024-04-01",
+      "code": "000005",
+      "kind": "suspension",
+      "actual": null,
+      "expected": null,
+      "passed": true
+    },
+    {
+      "variant": "VAR-TPLUSONE-GAINMASS-001-04",
+      "date": "2024-04-01",
+      "code": "000005",
+      "kind": "suspension",
+      "actual": null,
+      "expected": null,
+      "passed": true
+    },
+    {
+      "variant": "VAR-TPLUSONE-GAINMASS-001-05",
+      "date": "2024-04-01",
+      "code": "000005",
+      "kind": "suspension",
+      "actual": null,
+      "expected": null,
+      "passed": true
+    },
+    {
+      "variant": "VAR-TPLUSONE-GAINMASS-001-01",
+      "date": "2024-01-03",
+      "code": "688717",
+      "kind": "new_listing",
+      "actual": null,
+      "expected": null,
+      "passed": true
+    },
+    {
+      "variant": "VAR-TPLUSONE-GAINMASS-001-02",
+      "date": "2024-01-03",
+      "code": "688717",
+      "kind": "new_listing",
+      "actual": null,
+      "expected": null,
+      "passed": true
+    },
+    {
+      "variant": "VAR-TPLUSONE-GAINMASS-001-03",
+      "date": "2024-01-03",
+      "code": "688717",
+      "kind": "new_listing",
+      "actual": null,
+      "expected": null,
+      "passed": true
+    },
+    {
+      "variant": "VAR-TPLUSONE-GAINMASS-001-04",
+      "date": "2024-01-03",
+      "code": "688717",
+      "kind": "new_listing",
+      "actual": null,
+      "expected": null,
+      "passed": true
+    },
+    {
+      "variant": "VAR-TPLUSONE-GAINMASS-001-05",
+      "date": "2024-01-03",
+      "code": "688717",
+      "kind": "new_listing",
+      "actual": null,
+      "expected": null,
+      "passed": true
+    },
+    {
+      "variant": "VAR-TPLUSONE-GAINMASS-001-01",
+      "date": "2024-01-02",
+      "code": "000005",
+      "kind": "price_limit",
+      "actual": null,
+      "expected": null,
+      "passed": true
+    },
+    {
+      "variant": "VAR-TPLUSONE-GAINMASS-001-02",
+      "date": "2024-01-02",
+      "code": "000005",
+      "kind": "price_limit",
+      "actual": null,
+      "expected": null,
+      "passed": true
+    },
+    {
+      "variant": "VAR-TPLUSONE-GAINMASS-001-03",
+      "date": "2024-01-02",
+      "code": "000005",
+      "kind": "price_limit",
+      "actual": null,
+      "expected": null,
+      "passed": true
+    },
+    {
+      "variant": "VAR-TPLUSONE-GAINMASS-001-04",
+      "date": "2024-01-02",
+      "code": "000005",
+      "kind": "price_limit",
+      "actual": null,
+      "expected": null,
+      "passed": true
+    },
+    {
+      "variant": "VAR-TPLUSONE-GAINMASS-001-05",
+      "date": "2024-01-02",
+      "code": "000005",
+      "kind": "price_limit",
+      "actual": null,
+      "expected": null,
+      "passed": true
+    },
+    {
+      "variant": "VAR-TPLUSONE-GAINMASS-001-01",
+      "date": "2026-10-30",
+      "code": "000001",
+      "kind": "ordinary",
+      "actual": 0.0020050565898168757,
+      "expected": 0.0020050565898168757,
+      "passed": true
+    },
+    {
+      "variant": "VAR-TPLUSONE-GAINMASS-001-02",
+      "date": "2026-10-30",
+      "code": "000001",
+      "kind": "ordinary",
+      "actual": 0.0011625549068410381,
+      "expected": 0.0011625549068410381,
+      "passed": true
+    },
+    {
+      "variant": "VAR-TPLUSONE-GAINMASS-001-03",
+      "date": "2026-10-30",
+      "code": "000001",
+      "kind": "ordinary",
+      "actual": -0.18164803869169996,
+      "expected": -0.1816480386916983,
+      "passed": true
+    },
+    {
+      "variant": "VAR-TPLUSONE-GAINMASS-001-04",
+      "date": "2026-10-30",
+      "code": "000001",
+      "kind": "ordinary",
+      "actual": 0.46245220363095946,
+      "expected": 0.46245220363095946,
+      "passed": true
+    },
+    {
+      "variant": "VAR-TPLUSONE-GAINMASS-001-05",
+      "date": "2026-10-30",
+      "code": "000001",
+      "kind": "ordinary",
+      "actual": 0.004750671210150842,
+      "expected": 0.004750671210150842,
+      "passed": true
+    },
+    {
+      "variant": "VAR-TPLUSONE-GAINMASS-001-01",
+      "date": "2026-10-30",
+      "code": "000002",
+      "kind": "ordinary",
+      "actual": 0.0,
+      "expected": 0.0,
+      "passed": true
+    },
+    {
+      "variant": "VAR-TPLUSONE-GAINMASS-001-02",
+      "date": "2026-10-30",
+      "code": "000002",
+      "kind": "ordinary",
+      "actual": 0.0,
+      "expected": 0.0,
+      "passed": true
+    },
+    {
+      "variant": "VAR-TPLUSONE-GAINMASS-001-03",
+      "date": "2026-10-30",
+      "code": "000002",
+      "kind": "ordinary",
+      "actual": -0.5294238690046466,
+      "expected": -0.5294238690046468,
+      "passed": true
+    },
+    {
+      "variant": "VAR-TPLUSONE-GAINMASS-001-04",
+      "date": "2026-10-30",
+      "code": "000002",
+      "kind": "ordinary",
+      "actual": 0.0,
+      "expected": 0.0,
+      "passed": true
+    },
+    {
+      "variant": "VAR-TPLUSONE-GAINMASS-001-05",
+      "date": "2026-10-30",
+      "code": "000002",
+      "kind": "ordinary",
+      "actual": 0.0,
+      "expected": 0.0,
+      "passed": true
+    },
+    {
+      "variant": "VAR-TPLUSONE-GAINMASS-001-01",
+      "date": "2026-10-30",
+      "code": "000006",
+      "kind": "ordinary",
+      "actual": 0.0,
+      "expected": 0.0,
+      "passed": true
+    },
+    {
+      "variant": "VAR-TPLUSONE-GAINMASS-001-02",
+      "date": "2026-10-30",
+      "code": "000006",
+      "kind": "ordinary",
+      "actual": 0.0,
+      "expected": 0.0,
+      "passed": true
+    },
+    {
+      "variant": "VAR-TPLUSONE-GAINMASS-001-03",
+      "date": "2026-10-30",
+      "code": "000006",
+      "kind": "ordinary",
+      "actual": -0.6678766325170702,
+      "expected": -0.6678766325170703,
+      "passed": true
+    },
+    {
+      "variant": "VAR-TPLUSONE-GAINMASS-001-04",
+      "date": "2026-10-30",
+      "code": "000006",
+      "kind": "ordinary",
+      "actual": 0.0,
+      "expected": 0.0,
+      "passed": true
+    },
+    {
+      "variant": "VAR-TPLUSONE-GAINMASS-001-05",
+      "date": "2026-10-30",
+      "code": "000006",
+      "kind": "ordinary",
+      "actual": 0.0,
+      "expected": 0.0,
+      "passed": true
+    },
+    {
+      "variant": "VAR-TPLUSONE-GAINMASS-001-01",
+      "date": "2026-10-30",
+      "code": "000007",
+      "kind": "ordinary",
+      "actual": 0.0,
+      "expected": 0.0,
+      "passed": true
+    },
+    {
+      "variant": "VAR-TPLUSONE-GAINMASS-001-02",
+      "date": "2026-10-30",
+      "code": "000007",
+      "kind": "ordinary",
+      "actual": 0.0,
+      "expected": 0.0,
+      "passed": true
+    },
+    {
+      "variant": "VAR-TPLUSONE-GAINMASS-001-03",
+      "date": "2026-10-30",
+      "code": "000007",
+      "kind": "ordinary",
+      "actual": -0.7723228885021999,
+      "expected": -0.7723228885022023,
+      "passed": true
+    },
+    {
+      "variant": "VAR-TPLUSONE-GAINMASS-001-04",
+      "date": "2026-10-30",
+      "code": "000007",
+      "kind": "ordinary",
+      "actual": 0.0,
+      "expected": 0.0,
+      "passed": true
+    },
+    {
+      "variant": "VAR-TPLUSONE-GAINMASS-001-05",
+      "date": "2026-10-30",
+      "code": "000007",
+      "kind": "ordinary",
+      "actual": 0.0,
+      "expected": 0.0,
+      "passed": true
+    },
+    {
+      "variant": "VAR-TPLUSONE-GAINMASS-001-01",
+      "date": "2026-10-30",
+      "code": "000008",
+      "kind": "ordinary",
+      "actual": 0.0,
+      "expected": 0.0,
+      "passed": true
+    },
+    {
+      "variant": "VAR-TPLUSONE-GAINMASS-001-02",
+      "date": "2026-10-30",
+      "code": "000008",
+      "kind": "ordinary",
+      "actual": 0.0,
+      "expected": 0.0,
+      "passed": true
+    },
+    {
+      "variant": "VAR-TPLUSONE-GAINMASS-001-03",
+      "date": "2026-10-30",
+      "code": "000008",
+      "kind": "ordinary",
+      "actual": -0.7261885720922725,
+      "expected": -0.7261885720922674,
+      "passed": true
+    },
+    {
+      "variant": "VAR-TPLUSONE-GAINMASS-001-04",
+      "date": "2026-10-30",
+      "code": "000008",
+      "kind": "ordinary",
+      "actual": 0.0,
+      "expected": 0.0,
+      "passed": true
+    },
+    {
+      "variant": "VAR-TPLUSONE-GAINMASS-001-05",
+      "date": "2026-10-30",
+      "code": "000008",
+      "kind": "ordinary",
+      "actual": 0.0,
+      "expected": 0.0,
+      "passed": true
+    },
+    {
+      "variant": "VAR-TPLUSONE-GAINMASS-001-01",
+      "date": "2026-10-30",
+      "code": "000009",
+      "kind": "ordinary",
+      "actual": 8.866407539745945e-05,
+      "expected": 8.866407539745945e-05,
+      "passed": true
+    },
+    {
+      "variant": "VAR-TPLUSONE-GAINMASS-001-02",
+      "date": "2026-10-30",
+      "code": "000009",
+      "kind": "ordinary",
+      "actual": 8.866407539745945e-05,
+      "expected": 8.866407539745945e-05,
+      "passed": true
+    },
+    {
+      "variant": "VAR-TPLUSONE-GAINMASS-001-03",
+      "date": "2026-10-30",
+      "code": "000009",
+      "kind": "ordinary",
+      "actual": -0.5107310263542368,
+      "expected": -0.5107310263542371,
+      "passed": true
+    },
+    {
+      "variant": "VAR-TPLUSONE-GAINMASS-001-04",
+      "date": "2026-10-30",
+      "code": "000009",
+      "kind": "ordinary",
+      "actual": 0.06767967863068727,
+      "expected": 0.06767967863068727,
+      "passed": true
+    },
+    {
+      "variant": "VAR-TPLUSONE-GAINMASS-001-05",
+      "date": "2026-10-30",
+      "code": "000009",
+      "kind": "ordinary",
+      "actual": 0.0003333436250476372,
+      "expected": 0.0003333436250476372,
+      "passed": true
+    },
+    {
+      "variant": "VAR-TPLUSONE-GAINMASS-001-01",
+      "date": "2026-10-30",
+      "code": "000010",
+      "kind": "ordinary",
+      "actual": 0.0,
+      "expected": 0.0,
+      "passed": true
+    },
+    {
+      "variant": "VAR-TPLUSONE-GAINMASS-001-02",
+      "date": "2026-10-30",
+      "code": "000010",
+      "kind": "ordinary",
+      "actual": 0.0,
+      "expected": 0.0,
+      "passed": true
+    },
+    {
+      "variant": "VAR-TPLUSONE-GAINMASS-001-03",
+      "date": "2026-10-30",
+      "code": "000010",
+      "kind": "ordinary",
+      "actual": -0.6370606983190805,
+      "expected": -0.6370606983190809,
+      "passed": true
+    },
+    {
+      "variant": "VAR-TPLUSONE-GAINMASS-001-04",
+      "date": "2026-10-30",
+      "code": "000010",
+      "kind": "ordinary",
+      "actual": 0.0,
+      "expected": 0.0,
+      "passed": true
+    },
+    {
+      "variant": "VAR-TPLUSONE-GAINMASS-001-05",
+      "date": "2026-10-30",
+      "code": "000010",
+      "kind": "ordinary",
+      "actual": 0.0,
+      "expected": 0.0,
+      "passed": true
+    }
+  ],
+  "future": [
+    {
+      "variant": "VAR-TPLUSONE-GAINMASS-001-01",
+      "date": "2024-04-01",
+      "code": "000005",
+      "kind": "suspension",
+      "raw_minutes_0936_and_later_unchanged": true,
+      "future_days_unchanged": true,
+      "passed": true
+    },
+    {
+      "variant": "VAR-TPLUSONE-GAINMASS-001-02",
+      "date": "2024-04-01",
+      "code": "000005",
+      "kind": "suspension",
+      "raw_minutes_0936_and_later_unchanged": true,
+      "future_days_unchanged": true,
+      "passed": true
+    },
+    {
+      "variant": "VAR-TPLUSONE-GAINMASS-001-03",
+      "date": "2024-04-01",
+      "code": "000005",
+      "kind": "suspension",
+      "raw_minutes_0936_and_later_unchanged": true,
+      "future_days_unchanged": true,
+      "passed": true
+    },
+    {
+      "variant": "VAR-TPLUSONE-GAINMASS-001-04",
+      "date": "2024-04-01",
+      "code": "000005",
+      "kind": "suspension",
+      "raw_minutes_0936_and_later_unchanged": true,
+      "future_days_unchanged": true,
+      "passed": true
+    },
+    {
+      "variant": "VAR-TPLUSONE-GAINMASS-001-05",
+      "date": "2024-04-01",
+      "code": "000005",
+      "kind": "suspension",
+      "raw_minutes_0936_and_later_unchanged": true,
+      "future_days_unchanged": true,
+      "passed": true
+    },
+    {
+      "variant": "VAR-TPLUSONE-GAINMASS-001-01",
+      "date": "2024-01-03",
+      "code": "688717",
+      "kind": "new_listing",
+      "raw_minutes_0936_and_later_unchanged": true,
+      "future_days_unchanged": true,
+      "passed": true
+    },
+    {
+      "variant": "VAR-TPLUSONE-GAINMASS-001-02",
+      "date": "2024-01-03",
+      "code": "688717",
+      "kind": "new_listing",
+      "raw_minutes_0936_and_later_unchanged": true,
+      "future_days_unchanged": true,
+      "passed": true
+    },
+    {
+      "variant": "VAR-TPLUSONE-GAINMASS-001-03",
+      "date": "2024-01-03",
+      "code": "688717",
+      "kind": "new_listing",
+      "raw_minutes_0936_and_later_unchanged": true,
+      "future_days_unchanged": true,
+      "passed": true
+    },
+    {
+      "variant": "VAR-TPLUSONE-GAINMASS-001-04",
+      "date": "2024-01-03",
+      "code": "688717",
+      "kind": "new_listing",
+      "raw_minutes_0936_and_later_unchanged": true,
+      "future_days_unchanged": true,
+      "passed": true
+    },
+    {
+      "variant": "VAR-TPLUSONE-GAINMASS-001-05",
+      "date": "2024-01-03",
+      "code": "688717",
+      "kind": "new_listing",
+      "raw_minutes_0936_and_later_unchanged": true,
+      "future_days_unchanged": true,
+      "passed": true
+    },
+    {
+      "variant": "VAR-TPLUSONE-GAINMASS-001-01",
+      "date": "2024-01-02",
+      "code": "000005",
+      "kind": "price_limit",
+      "raw_minutes_0936_and_later_unchanged": true,
+      "future_days_unchanged": true,
+      "passed": true
+    },
+    {
+      "variant": "VAR-TPLUSONE-GAINMASS-001-02",
+      "date": "2024-01-02",
+      "code": "000005",
+      "kind": "price_limit",
+      "raw_minutes_0936_and_later_unchanged": true,
+      "future_days_unchanged": true,
+      "passed": true
+    },
+    {
+      "variant": "VAR-TPLUSONE-GAINMASS-001-03",
+      "date": "2024-01-02",
+      "code": "000005",
+      "kind": "price_limit",
+      "raw_minutes_0936_and_later_unchanged": true,
+      "future_days_unchanged": true,
+      "passed": true
+    },
+    {
+      "variant": "VAR-TPLUSONE-GAINMASS-001-04",
+      "date": "2024-01-02",
+      "code": "000005",
+      "kind": "price_limit",
+      "raw_minutes_0936_and_later_unchanged": true,
+      "future_days_unchanged": true,
+      "passed": true
+    },
+    {
+      "variant": "VAR-TPLUSONE-GAINMASS-001-05",
+      "date": "2024-01-02",
+      "code": "000005",
+      "kind": "price_limit",
+      "raw_minutes_0936_and_later_unchanged": true,
+      "future_days_unchanged": true,
+      "passed": true
+    },
+    {
+      "variant": "VAR-TPLUSONE-GAINMASS-001-01",
+      "date": "2026-10-30",
+      "code": "000001",
+      "kind": "ordinary",
+      "raw_minutes_0936_and_later_unchanged": true,
+      "future_days_unchanged": true,
+      "passed": true
+    },
+    {
+      "variant": "VAR-TPLUSONE-GAINMASS-001-02",
+      "date": "2026-10-30",
+      "code": "000001",
+      "kind": "ordinary",
+      "raw_minutes_0936_and_later_unchanged": true,
+      "future_days_unchanged": true,
+      "passed": true
+    },
+    {
+      "variant": "VAR-TPLUSONE-GAINMASS-001-03",
+      "date": "2026-10-30",
+      "code": "000001",
+      "kind": "ordinary",
+      "raw_minutes_0936_and_later_unchanged": true,
+      "future_days_unchanged": true,
+      "passed": true
+    },
+    {
+      "variant": "VAR-TPLUSONE-GAINMASS-001-04",
+      "date": "2026-10-30",
+      "code": "000001",
+      "kind": "ordinary",
+      "raw_minutes_0936_and_later_unchanged": true,
+      "future_days_unchanged": true,
+      "passed": true
+    },
+    {
+      "variant": "VAR-TPLUSONE-GAINMASS-001-05",
+      "date": "2026-10-30",
+      "code": "000001",
+      "kind": "ordinary",
+      "raw_minutes_0936_and_later_unchanged": true,
+      "future_days_unchanged": true,
+      "passed": true
+    },
+    {
+      "variant": "VAR-TPLUSONE-GAINMASS-001-01",
+      "date": "2026-10-30",
+      "code": "000002",
+      "kind": "ordinary",
+      "raw_minutes_0936_and_later_unchanged": true,
+      "future_days_unchanged": true,
+      "passed": true
+    },
+    {
+      "variant": "VAR-TPLUSONE-GAINMASS-001-02",
+      "date": "2026-10-30",
+      "code": "000002",
+      "kind": "ordinary",
+      "raw_minutes_0936_and_later_unchanged": true,
+      "future_days_unchanged": true,
+      "passed": true
+    },
+    {
+      "variant": "VAR-TPLUSONE-GAINMASS-001-03",
+      "date": "2026-10-30",
+      "code": "000002",
+      "kind": "ordinary",
+      "raw_minutes_0936_and_later_unchanged": true,
+      "future_days_unchanged": true,
+      "passed": true
+    },
+    {
+      "variant": "VAR-TPLUSONE-GAINMASS-001-04",
+      "date": "2026-10-30",
+      "code": "000002",
+      "kind": "ordinary",
+      "raw_minutes_0936_and_later_unchanged": true,
+      "future_days_unchanged": true,
+      "passed": true
+    },
+    {
+      "variant": "VAR-TPLUSONE-GAINMASS-001-05",
+      "date": "2026-10-30",
+      "code": "000002",
+      "kind": "ordinary",
+      "raw_minutes_0936_and_later_unchanged": true,
+      "future_days_unchanged": true,
+      "passed": true
+    },
+    {
+      "variant": "VAR-TPLUSONE-GAINMASS-001-01",
+      "date": "2026-10-30",
+      "code": "000006",
+      "kind": "ordinary",
+      "raw_minutes_0936_and_later_unchanged": true,
+      "future_days_unchanged": true,
+      "passed": true
+    },
+    {
+      "variant": "VAR-TPLUSONE-GAINMASS-001-02",
+      "date": "2026-10-30",
+      "code": "000006",
+      "kind": "ordinary",
+      "raw_minutes_0936_and_later_unchanged": true,
+      "future_days_unchanged": true,
+      "passed": true
+    },
+    {
+      "variant": "VAR-TPLUSONE-GAINMASS-001-03",
+      "date": "2026-10-30",
+      "code": "000006",
+      "kind": "ordinary",
+      "raw_minutes_0936_and_later_unchanged": true,
+      "future_days_unchanged": true,
+      "passed": true
+    },
+    {
+      "variant": "VAR-TPLUSONE-GAINMASS-001-04",
+      "date": "2026-10-30",
+      "code": "000006",
+      "kind": "ordinary",
+      "raw_minutes_0936_and_later_unchanged": true,
+      "future_days_unchanged": true,
+      "passed": true
+    },
+    {
+      "variant": "VAR-TPLUSONE-GAINMASS-001-05",
+      "date": "2026-10-30",
+      "code": "000006",
+      "kind": "ordinary",
+      "raw_minutes_0936_and_later_unchanged": true,
+      "future_days_unchanged": true,
+      "passed": true
+    },
+    {
+      "variant": "VAR-TPLUSONE-GAINMASS-001-01",
+      "date": "2026-10-30",
+      "code": "000007",
+      "kind": "ordinary",
+      "raw_minutes_0936_and_later_unchanged": true,
+      "future_days_unchanged": true,
+      "passed": true
+    },
+    {
+      "variant": "VAR-TPLUSONE-GAINMASS-001-02",
+      "date": "2026-10-30",
+      "code": "000007",
+      "kind": "ordinary",
+      "raw_minutes_0936_and_later_unchanged": true,
+      "future_days_unchanged": true,
+      "passed": true
+    },
+    {
+      "variant": "VAR-TPLUSONE-GAINMASS-001-03",
+      "date": "2026-10-30",
+      "code": "000007",
+      "kind": "ordinary",
+      "raw_minutes_0936_and_later_unchanged": true,
+      "future_days_unchanged": true,
+      "passed": true
+    },
+    {
+      "variant": "VAR-TPLUSONE-GAINMASS-001-04",
+      "date": "2026-10-30",
+      "code": "000007",
+      "kind": "ordinary",
+      "raw_minutes_0936_and_later_unchanged": true,
+      "future_days_unchanged": true,
+      "passed": true
+    },
+    {
+      "variant": "VAR-TPLUSONE-GAINMASS-001-05",
+      "date": "2026-10-30",
+      "code": "000007",
+      "kind": "ordinary",
+      "raw_minutes_0936_and_later_unchanged": true,
+      "future_days_unchanged": true,
+      "passed": true
+    },
+    {
+      "variant": "VAR-TPLUSONE-GAINMASS-001-01",
+      "date": "2026-10-30",
+      "code": "000008",
+      "kind": "ordinary",
+      "raw_minutes_0936_and_later_unchanged": true,
+      "future_days_unchanged": true,
+      "passed": true
+    },
+    {
+      "variant": "VAR-TPLUSONE-GAINMASS-001-02",
+      "date": "2026-10-30",
+      "code": "000008",
+      "kind": "ordinary",
+      "raw_minutes_0936_and_later_unchanged": true,
+      "future_days_unchanged": true,
+      "passed": true
+    },
+    {
+      "variant": "VAR-TPLUSONE-GAINMASS-001-03",
+      "date": "2026-10-30",
+      "code": "000008",
+      "kind": "ordinary",
+      "raw_minutes_0936_and_later_unchanged": true,
+      "future_days_unchanged": true,
+      "passed": true
+    },
+    {
+      "variant": "VAR-TPLUSONE-GAINMASS-001-04",
+      "date": "2026-10-30",
+      "code": "000008",
+      "kind": "ordinary",
+      "raw_minutes_0936_and_later_unchanged": true,
+      "future_days_unchanged": true,
+      "passed": true
+    },
+    {
+      "variant": "VAR-TPLUSONE-GAINMASS-001-05",
+      "date": "2026-10-30",
+      "code": "000008",
+      "kind": "ordinary",
+      "raw_minutes_0936_and_later_unchanged": true,
+      "future_days_unchanged": true,
+      "passed": true
+    },
+    {
+      "variant": "VAR-TPLUSONE-GAINMASS-001-01",
+      "date": "2026-10-30",
+      "code": "000009",
+      "kind": "ordinary",
+      "raw_minutes_0936_and_later_unchanged": true,
+      "future_days_unchanged": true,
+      "passed": true
+    },
+    {
+      "variant": "VAR-TPLUSONE-GAINMASS-001-02",
+      "date": "2026-10-30",
+      "code": "000009",
+      "kind": "ordinary",
+      "raw_minutes_0936_and_later_unchanged": true,
+      "future_days_unchanged": true,
+      "passed": true
+    },
+    {
+      "variant": "VAR-TPLUSONE-GAINMASS-001-03",
+      "date": "2026-10-30",
+      "code": "000009",
+      "kind": "ordinary",
+      "raw_minutes_0936_and_later_unchanged": true,
+      "future_days_unchanged": true,
+      "passed": true
+    },
+    {
+      "variant": "VAR-TPLUSONE-GAINMASS-001-04",
+      "date": "2026-10-30",
+      "code": "000009",
+      "kind": "ordinary",
+      "raw_minutes_0936_and_later_unchanged": true,
+      "future_days_unchanged": true,
+      "passed": true
+    },
+    {
+      "variant": "VAR-TPLUSONE-GAINMASS-001-05",
+      "date": "2026-10-30",
+      "code": "000009",
+      "kind": "ordinary",
+      "raw_minutes_0936_and_later_unchanged": true,
+      "future_days_unchanged": true,
+      "passed": true
+    },
+    {
+      "variant": "VAR-TPLUSONE-GAINMASS-001-01",
+      "date": "2026-10-30",
+      "code": "000010",
+      "kind": "ordinary",
+      "raw_minutes_0936_and_later_unchanged": true,
+      "future_days_unchanged": true,
+      "passed": true
+    },
+    {
+      "variant": "VAR-TPLUSONE-GAINMASS-001-02",
+      "date": "2026-10-30",
+      "code": "000010",
+      "kind": "ordinary",
+      "raw_minutes_0936_and_later_unchanged": true,
+      "future_days_unchanged": true,
+      "passed": true
+    },
+    {
+      "variant": "VAR-TPLUSONE-GAINMASS-001-03",
+      "date": "2026-10-30",
+      "code": "000010",
+      "kind": "ordinary",
+      "raw_minutes_0936_and_later_unchanged": true,
+      "future_days_unchanged": true,
+      "passed": true
+    },
+    {
+      "variant": "VAR-TPLUSONE-GAINMASS-001-04",
+      "date": "2026-10-30",
+      "code": "000010",
+      "kind": "ordinary",
+      "raw_minutes_0936_and_later_unchanged": true,
+      "future_days_unchanged": true,
+      "passed": true
+    },
+    {
+      "variant": "VAR-TPLUSONE-GAINMASS-001-05",
+      "date": "2026-10-30",
+      "code": "000010",
+      "kind": "ordinary",
+      "raw_minutes_0936_and_later_unchanged": true,
+      "future_days_unchanged": true,
+      "passed": true
+    }
+  ],
+  "missing": [
+    {
+      "variant": "VAR-TPLUSONE-GAINMASS-001-01",
+      "market": "sse",
+      "year": "2024",
+      "rows": 548233,
+      "missing": 6714,
+      "rate": 0.012246617770181656
+    },
+    {
+      "variant": "VAR-TPLUSONE-GAINMASS-001-02",
+      "market": "sse",
+      "year": "2024",
+      "rows": 548233,
+      "missing": 7057,
+      "rate": 0.01287226416505391
+    },
+    {
+      "variant": "VAR-TPLUSONE-GAINMASS-001-03",
+      "market": "sse",
+      "year": "2024",
+      "rows": 548233,
+      "missing": 98508,
+      "rate": 0.17968272614016303
+    },
+    {
+      "variant": "VAR-TPLUSONE-GAINMASS-001-04",
+      "market": "sse",
+      "year": "2024",
+      "rows": 548233,
+      "missing": 6714,
+      "rate": 0.012246617770181656
+    },
+    {
+      "variant": "VAR-TPLUSONE-GAINMASS-001-05",
+      "market": "sse",
+      "year": "2024",
+      "rows": 548233,
+      "missing": 6714,
+      "rate": 0.012246617770181656
+    },
+    {
+      "variant": "VAR-TPLUSONE-GAINMASS-001-01",
+      "market": "sse",
+      "year": "2025",
+      "rows": 554597,
+      "missing": 2718,
+      "rate": 0.004900855936833412
+    },
+    {
+      "variant": "VAR-TPLUSONE-GAINMASS-001-02",
+      "market": "sse",
+      "year": "2025",
+      "rows": 554597,
+      "missing": 3153,
+      "rate": 0.005685209260057303
+    },
+    {
+      "variant": "VAR-TPLUSONE-GAINMASS-001-03",
+      "market": "sse",
+      "year": "2025",
+      "rows": 554597,
+      "missing": 4577,
+      "rate": 0.008252839449185624
+    },
+    {
+      "variant": "VAR-TPLUSONE-GAINMASS-001-04",
+      "market": "sse",
+      "year": "2025",
+      "rows": 554597,
+      "missing": 2718,
+      "rate": 0.004900855936833412
+    },
+    {
+      "variant": "VAR-TPLUSONE-GAINMASS-001-05",
+      "market": "sse",
+      "year": "2025",
+      "rows": 554597,
+      "missing": 2718,
+      "rate": 0.004900855936833412
+    },
+    {
+      "variant": "VAR-TPLUSONE-GAINMASS-001-01",
+      "market": "sse",
+      "year": "2026",
+      "rows": 457386,
+      "missing": 1758,
+      "rate": 0.0038435806955175716
+    },
+    {
+      "variant": "VAR-TPLUSONE-GAINMASS-001-02",
+      "market": "sse",
+      "year": "2026",
+      "rows": 457386,
+      "missing": 2039,
+      "rate": 0.004457941432400642
+    },
+    {
+      "variant": "VAR-TPLUSONE-GAINMASS-001-03",
+      "market": "sse",
+      "year": "2026",
+      "rows": 457386,
+      "missing": 3453,
+      "rate": 0.007549422151093387
+    },
+    {
+      "variant": "VAR-TPLUSONE-GAINMASS-001-04",
+      "market": "sse",
+      "year": "2026",
+      "rows": 457386,
+      "missing": 1758,
+      "rate": 0.0038435806955175716
+    },
+    {
+      "variant": "VAR-TPLUSONE-GAINMASS-001-05",
+      "market": "sse",
+      "year": "2026",
+      "rows": 457386,
+      "missing": 1758,
+      "rate": 0.0038435806955175716
+    },
+    {
+      "variant": "VAR-TPLUSONE-GAINMASS-001-01",
+      "market": "szse",
+      "year": "2024",
+      "rows": 688083,
+      "missing": 6408,
+      "rate": 0.009312829992893299
+    },
+    {
+      "variant": "VAR-TPLUSONE-GAINMASS-001-02",
+      "market": "szse",
+      "year": "2024",
+      "rows": 688083,
+      "missing": 6840,
+      "rate": 0.009940661228369252
+    },
+    {
+      "variant": "VAR-TPLUSONE-GAINMASS-001-03",
+      "market": "szse",
+      "year": "2024",
+      "rows": 688083,
+      "missing": 121806,
+      "rate": 0.17702224876940717
+    },
+    {
+      "variant": "VAR-TPLUSONE-GAINMASS-001-04",
+      "market": "szse",
+      "year": "2024",
+      "rows": 688083,
+      "missing": 6408,
+      "rate": 0.009312829992893299
+    },
+    {
+      "variant": "VAR-TPLUSONE-GAINMASS-001-05",
+      "market": "szse",
+      "year": "2024",
+      "rows": 688083,
+      "missing": 6408,
+      "rate": 0.009312829992893299
+    },
+    {
+      "variant": "VAR-TPLUSONE-GAINMASS-001-01",
+      "market": "szse",
+      "year": "2025",
+      "rows": 696637,
+      "missing": 2550,
+      "rate": 0.003660442956661791
+    },
+    {
+      "variant": "VAR-TPLUSONE-GAINMASS-001-02",
+      "market": "szse",
+      "year": "2025",
+      "rows": 696637,
+      "missing": 2953,
+      "rate": 0.004238936490596968
+    },
+    {
+      "variant": "VAR-TPLUSONE-GAINMASS-001-03",
+      "market": "szse",
+      "year": "2025",
+      "rows": 696637,
+      "missing": 4668,
+      "rate": 0.00670076381243029
+    },
+    {
+      "variant": "VAR-TPLUSONE-GAINMASS-001-04",
+      "market": "szse",
+      "year": "2025",
+      "rows": 696637,
+      "missing": 2550,
+      "rate": 0.003660442956661791
+    },
+    {
+      "variant": "VAR-TPLUSONE-GAINMASS-001-05",
+      "market": "szse",
+      "year": "2025",
+      "rows": 696637,
+      "missing": 2550,
+      "rate": 0.003660442956661791
+    },
+    {
+      "variant": "VAR-TPLUSONE-GAINMASS-001-01",
+      "market": "szse",
+      "year": "2026",
+      "rows": 572642,
+      "missing": 1992,
+      "rate": 0.0034786131649442407
+    },
+    {
+      "variant": "VAR-TPLUSONE-GAINMASS-001-02",
+      "market": "szse",
+      "year": "2026",
+      "rows": 572642,
+      "missing": 2347,
+      "rate": 0.004098546736006091
+    },
+    {
+      "variant": "VAR-TPLUSONE-GAINMASS-001-03",
+      "market": "szse",
+      "year": "2026",
+      "rows": 572642,
+      "missing": 3576,
+      "rate": 0.0062447392961047215
+    },
+    {
+      "variant": "VAR-TPLUSONE-GAINMASS-001-04",
+      "market": "szse",
+      "year": "2026",
+      "rows": 572642,
+      "missing": 1992,
+      "rate": 0.0034786131649442407
+    },
+    {
+      "variant": "VAR-TPLUSONE-GAINMASS-001-05",
+      "market": "szse",
+      "year": "2026",
+      "rows": 572642,
+      "missing": 1992,
+      "rate": 0.0034786131649442407
+    }
+  ],
+  "endpoint": [
+    {
+      "market": "sse",
+      "year": "2024",
+      "rows": 548233,
+      "zero": 3250,
+      "zero_fraction": 0.0059281363945621664,
+      "endpoint_unknown": 1042,
+      "k_not_one": 2119
+    },
+    {
+      "market": "sse",
+      "year": "2025",
+      "rows": 554597,
+      "zero": 933,
+      "zero_fraction": 0.0016823026449836547,
+      "endpoint_unknown": 1529,
+      "k_not_one": 2160
+    },
+    {
+      "market": "sse",
+      "year": "2026",
+      "rows": 457386,
+      "zero": 532,
+      "zero_fraction": 0.0011631313595081615,
+      "endpoint_unknown": 1007,
+      "k_not_one": 2047
+    },
+    {
+      "market": "szse",
+      "year": "2024",
+      "rows": 688083,
+      "zero": 1306,
+      "zero_fraction": 0.0018980268368786904,
+      "endpoint_unknown": 2072,
+      "k_not_one": 2392
+    },
+    {
+      "market": "szse",
+      "year": "2025",
+      "rows": 696637,
+      "zero": 359,
+      "zero_fraction": 0.0005153329495849345,
+      "endpoint_unknown": 1814,
+      "k_not_one": 2472
+    },
+    {
+      "market": "szse",
+      "year": "2026",
+      "rows": 572642,
+      "zero": 398,
+      "zero_fraction": 0.0006950241162890602,
+      "endpoint_unknown": 1292,
+      "k_not_one": 2288
+    }
+  ],
+  "correlations": [
+    {
+      "left": "VAR-TPLUSONE-GAINMASS-001-01",
+      "right": "VAR-TPLUSONE-GAINMASS-001-02",
+      "n": 3493189,
+      "r": 0.8551844198806552,
+      "above_095": false
+    },
+    {
+      "left": "VAR-TPLUSONE-GAINMASS-001-01",
+      "right": "VAR-TPLUSONE-GAINMASS-001-03",
+      "n": 3280990,
+      "r": 0.8360610863542484,
+      "above_095": false
+    },
+    {
+      "left": "VAR-TPLUSONE-GAINMASS-001-01",
+      "right": "VAR-TPLUSONE-GAINMASS-001-04",
+      "n": 3495438,
+      "r": 0.5474974230231351,
+      "above_095": false
+    },
+    {
+      "left": "VAR-TPLUSONE-GAINMASS-001-01",
+      "right": "VAR-TPLUSONE-GAINMASS-001-05",
+      "n": 3495438,
+      "r": 0.5329698028658956,
+      "above_095": false
+    },
+    {
+      "left": "VAR-TPLUSONE-GAINMASS-001-02",
+      "right": "VAR-TPLUSONE-GAINMASS-001-03",
+      "n": 3280990,
+      "r": 0.6786491855826269,
+      "above_095": false
+    },
+    {
+      "left": "VAR-TPLUSONE-GAINMASS-001-02",
+      "right": "VAR-TPLUSONE-GAINMASS-001-04",
+      "n": 3493189,
+      "r": 0.4088130550535147,
+      "above_095": false
+    },
+    {
+      "left": "VAR-TPLUSONE-GAINMASS-001-02",
+      "right": "VAR-TPLUSONE-GAINMASS-001-05",
+      "n": 3493189,
+      "r": 0.487826131594433,
+      "above_095": false
+    },
+    {
+      "left": "VAR-TPLUSONE-GAINMASS-001-03",
+      "right": "VAR-TPLUSONE-GAINMASS-001-04",
+      "n": 3280990,
+      "r": 0.5539819156803024,
+      "above_095": false
+    },
+    {
+      "left": "VAR-TPLUSONE-GAINMASS-001-03",
+      "right": "VAR-TPLUSONE-GAINMASS-001-05",
+      "n": 3280990,
+      "r": 0.36383691730007234,
+      "above_095": false
+    },
+    {
+      "left": "VAR-TPLUSONE-GAINMASS-001-04",
+      "right": "VAR-TPLUSONE-GAINMASS-001-05",
+      "n": 3495438,
+      "r": 0.44358414491418663,
+      "above_095": false
+    },
+    {
+      "left": "VAR-TPLUSONE-GAINMASS-001-01",
+      "right": "VAR-BREADTH-ONESIDED-001-01",
+      "n": 3495438,
+      "r": 0.03043561114437345,
+      "above_095": false
+    },
+    {
+      "left": "VAR-TPLUSONE-GAINMASS-001-01",
+      "right": "VAR-BREADTH-ONESIDED-001-02",
+      "n": 3297103,
+      "r": 0.03791226396551091,
+      "above_095": false
+    },
+    {
+      "left": "VAR-TPLUSONE-GAINMASS-001-01",
+      "right": "VAR-BREADTH-ONESIDED-001-03",
+      "n": 3495438,
+      "r": 0.050576323327709935,
+      "above_095": false
+    },
+    {
+      "left": "VAR-TPLUSONE-GAINMASS-001-01",
+      "right": "VAR-BREADTH-SECTOR-001-01",
+      "n": 3495438,
+      "r": -0.0017921281912134592,
+      "above_095": false
+    },
+    {
+      "left": "VAR-TPLUSONE-GAINMASS-001-01",
+      "right": "VAR-BREADTH-SECTOR-001-02",
+      "n": 3297103,
+      "r": -0.016390034115094296,
+      "above_095": false
+    },
+    {
+      "left": "VAR-TPLUSONE-GAINMASS-001-01",
+      "right": "VAR-STYLE-ROTATION-001-01",
+      "n": 3495438,
+      "r": 0.05595961541610397,
+      "above_095": false
+    },
+    {
+      "left": "VAR-TPLUSONE-GAINMASS-001-01",
+      "right": "VAR-STYLE-ROTATION-001-02",
+      "n": 3297103,
+      "r": 0.05583571468940575,
+      "above_095": false
+    },
+    {
+      "left": "VAR-TPLUSONE-GAINMASS-001-01",
+      "right": "VAR-STYLE-ROTATION-001-03",
+      "n": 3495438,
+      "r": -0.04885824329736255,
+      "above_095": false
+    },
+    {
+      "left": "VAR-TPLUSONE-GAINMASS-001-01",
+      "right": "VAR-STYLE-ROTATION-001-04",
+      "n": 3495438,
+      "r": 0.09208552125798374,
+      "above_095": false
+    },
+    {
+      "left": "VAR-TPLUSONE-GAINMASS-001-01",
+      "right": "VAR-STYLE-ROTATION-001-05",
+      "n": 3495438,
+      "r": 0.0456625079396265,
+      "above_095": false
+    },
+    {
+      "left": "VAR-TPLUSONE-GAINMASS-001-01",
+      "right": "VAR-FUTLEAD-DOMINANCE-001-01",
+      "n": 3424366,
+      "r": 0.06260140868278076,
+      "above_095": false
+    },
+    {
+      "left": "VAR-TPLUSONE-GAINMASS-001-01",
+      "right": "VAR-FUTLEAD-DOMINANCE-001-02",
+      "n": 3220866,
+      "r": 0.07703734837687937,
+      "above_095": false
+    },
+    {
+      "left": "VAR-TPLUSONE-GAINMASS-001-01",
+      "right": "VAR-FUTLEAD-DOMINANCE-001-03",
+      "n": 3424366,
+      "r": -0.021130246633856032,
+      "above_095": false
+    },
+    {
+      "left": "VAR-TPLUSONE-GAINMASS-001-01",
+      "right": "VAR-FUTLEAD-DOMINANCE-001-04",
+      "n": 3424366,
+      "r": 0.04667787950472077,
+      "above_095": false
+    },
+    {
+      "left": "VAR-TPLUSONE-GAINMASS-001-01",
+      "right": "VAR-FUTLEAD-DOMINANCE-001-05",
+      "n": 3220866,
+      "r": 0.0455000846585332,
+      "above_095": false
+    },
+    {
+      "left": "VAR-TPLUSONE-GAINMASS-001-01",
+      "right": "VAR-FUTLEAD-DOMINANCE-001-06",
+      "n": 3424366,
+      "r": -0.020500893002533604,
+      "above_095": false
+    },
+    {
+      "left": "VAR-TPLUSONE-GAINMASS-001-01",
+      "right": "VAR-CLOSE-CONCENTRATION-001-01",
+      "n": 3495438,
+      "r": -0.03608780001342107,
+      "above_095": false
+    },
+    {
+      "left": "VAR-TPLUSONE-GAINMASS-001-01",
+      "right": "VAR-CLOSE-CONCENTRATION-001-02",
+      "n": 3493189,
+      "r": -0.03502349293047421,
+      "above_095": false
+    },
+    {
+      "left": "VAR-TPLUSONE-GAINMASS-001-01",
+      "right": "VAR-CLOSE-CONCENTRATION-001-03",
+      "n": 3282144,
+      "r": -0.03115369410264392,
+      "above_095": false
+    },
+    {
+      "left": "VAR-TPLUSONE-GAINMASS-001-01",
+      "right": "VAR-CLOSE-CONCENTRATION-001-04",
+      "n": 3410990,
+      "r": 0.06833014519912438,
+      "above_095": false
+    },
+    {
+      "left": "VAR-TPLUSONE-GAINMASS-001-01",
+      "right": "VAR-CLOSE-CONCENTRATION-001-05",
+      "n": 3410990,
+      "r": -0.02939945334686809,
+      "above_095": false
+    },
+    {
+      "left": "VAR-TPLUSONE-GAINMASS-001-01",
+      "right": "VAR-CLOSE-CONCENTRATION-001-06",
+      "n": 3495438,
+      "r": 0.04008659661021712,
+      "above_095": false
+    },
+    {
+      "left": "VAR-TPLUSONE-GAINMASS-001-01",
+      "right": "VAR-PREV-CLOSE-001-01",
+      "n": 3495438,
+      "r": 0.028958861460737437,
+      "above_095": false
+    },
+    {
+      "left": "VAR-TPLUSONE-GAINMASS-001-01",
+      "right": "VAR-PREV-CLOSE-001-02",
+      "n": 3493189,
+      "r": 0.026343724764549426,
+      "above_095": false
+    },
+    {
+      "left": "VAR-TPLUSONE-GAINMASS-001-01",
+      "right": "VAR-PREV-CLOSE-001-03",
+      "n": 3282144,
+      "r": 0.028466467551896444,
+      "above_095": false
+    },
+    {
+      "left": "VAR-TPLUSONE-GAINMASS-001-02",
+      "right": "VAR-BREADTH-ONESIDED-001-01",
+      "n": 3493189,
+      "r": -0.019426355974727492,
+      "above_095": false
+    },
+    {
+      "left": "VAR-TPLUSONE-GAINMASS-001-02",
+      "right": "VAR-BREADTH-ONESIDED-001-02",
+      "n": 3295015,
+      "r": -0.011641881735492516,
+      "above_095": false
+    },
+    {
+      "left": "VAR-TPLUSONE-GAINMASS-001-02",
+      "right": "VAR-BREADTH-ONESIDED-001-03",
+      "n": 3493189,
+      "r": -0.024747148102068055,
+      "above_095": false
+    },
+    {
+      "left": "VAR-TPLUSONE-GAINMASS-001-02",
+      "right": "VAR-BREADTH-SECTOR-001-01",
+      "n": 3493189,
+      "r": -0.004225649240883621,
+      "above_095": false
+    },
+    {
+      "left": "VAR-TPLUSONE-GAINMASS-001-02",
+      "right": "VAR-BREADTH-SECTOR-001-02",
+      "n": 3295015,
+      "r": 0.0028437586867510974,
+      "above_095": false
+    },
+    {
+      "left": "VAR-TPLUSONE-GAINMASS-001-02",
+      "right": "VAR-STYLE-ROTATION-001-01",
+      "n": 3493189,
+      "r": 0.0018928042985857404,
+      "above_095": false
+    },
+    {
+      "left": "VAR-TPLUSONE-GAINMASS-001-02",
+      "right": "VAR-STYLE-ROTATION-001-02",
+      "n": 3295015,
+      "r": 0.003337357732842739,
+      "above_095": false
+    },
+    {
+      "left": "VAR-TPLUSONE-GAINMASS-001-02",
+      "right": "VAR-STYLE-ROTATION-001-03",
+      "n": 3493189,
+      "r": 0.005887109425872963,
+      "above_095": false
+    },
+    {
+      "left": "VAR-TPLUSONE-GAINMASS-001-02",
+      "right": "VAR-STYLE-ROTATION-001-04",
+      "n": 3493189,
+      "r": 0.0018233333289002375,
+      "above_095": false
+    },
+    {
+      "left": "VAR-TPLUSONE-GAINMASS-001-02",
+      "right": "VAR-STYLE-ROTATION-001-05",
+      "n": 3493189,
+      "r": -0.014205964513239279,
+      "above_095": false
+    },
+    {
+      "left": "VAR-TPLUSONE-GAINMASS-001-02",
+      "right": "VAR-FUTLEAD-DOMINANCE-001-01",
+      "n": 3422159,
+      "r": 0.0032866915599140518,
+      "above_095": false
+    },
+    {
+      "left": "VAR-TPLUSONE-GAINMASS-001-02",
+      "right": "VAR-FUTLEAD-DOMINANCE-001-02",
+      "n": 3218819,
+      "r": 0.000489964361466106,
+      "above_095": false
+    },
+    {
+      "left": "VAR-TPLUSONE-GAINMASS-001-02",
+      "right": "VAR-FUTLEAD-DOMINANCE-001-03",
+      "n": 3422159,
+      "r": -0.004604927816445637,
+      "above_095": false
+    },
+    {
+      "left": "VAR-TPLUSONE-GAINMASS-001-02",
+      "right": "VAR-FUTLEAD-DOMINANCE-001-04",
+      "n": 3422159,
+      "r": 0.007604995756468393,
+      "above_095": false
+    },
+    {
+      "left": "VAR-TPLUSONE-GAINMASS-001-02",
+      "right": "VAR-FUTLEAD-DOMINANCE-001-05",
+      "n": 3218819,
+      "r": -0.0007748917203037722,
+      "above_095": false
+    },
+    {
+      "left": "VAR-TPLUSONE-GAINMASS-001-02",
+      "right": "VAR-FUTLEAD-DOMINANCE-001-06",
+      "n": 3422159,
+      "r": -0.0053272673959911315,
+      "above_095": false
+    },
+    {
+      "left": "VAR-TPLUSONE-GAINMASS-001-02",
+      "right": "VAR-CLOSE-CONCENTRATION-001-01",
+      "n": 3493189,
+      "r": -0.03674747882350763,
+      "above_095": false
+    },
+    {
+      "left": "VAR-TPLUSONE-GAINMASS-001-02",
+      "right": "VAR-CLOSE-CONCENTRATION-001-02",
+      "n": 3493189,
+      "r": -0.03680943577781509,
+      "above_095": false
+    },
+    {
+      "left": "VAR-TPLUSONE-GAINMASS-001-02",
+      "right": "VAR-CLOSE-CONCENTRATION-001-03",
+      "n": 3282144,
+      "r": -0.03203923161562366,
+      "above_095": false
+    },
+    {
+      "left": "VAR-TPLUSONE-GAINMASS-001-02",
+      "right": "VAR-CLOSE-CONCENTRATION-001-04",
+      "n": 3410832,
+      "r": 0.046229129980826004,
+      "above_095": false
+    },
+    {
+      "left": "VAR-TPLUSONE-GAINMASS-001-02",
+      "right": "VAR-CLOSE-CONCENTRATION-001-05",
+      "n": 3410832,
+      "r": -0.03269025428930245,
+      "above_095": false
+    },
+    {
+      "left": "VAR-TPLUSONE-GAINMASS-001-02",
+      "right": "VAR-CLOSE-CONCENTRATION-001-06",
+      "n": 3493189,
+      "r": 0.019207978110794093,
+      "above_095": false
+    },
+    {
+      "left": "VAR-TPLUSONE-GAINMASS-001-02",
+      "right": "VAR-PREV-CLOSE-001-01",
+      "n": 3493189,
+      "r": 0.010846219808341679,
+      "above_095": false
+    },
+    {
+      "left": "VAR-TPLUSONE-GAINMASS-001-02",
+      "right": "VAR-PREV-CLOSE-001-02",
+      "n": 3493189,
+      "r": 0.010139088750934423,
+      "above_095": false
+    },
+    {
+      "left": "VAR-TPLUSONE-GAINMASS-001-02",
+      "right": "VAR-PREV-CLOSE-001-03",
+      "n": 3282144,
+      "r": 0.00875671713353961,
+      "above_095": false
+    },
+    {
+      "left": "VAR-TPLUSONE-GAINMASS-001-03",
+      "right": "VAR-BREADTH-ONESIDED-001-01",
+      "n": 3280990,
+      "r": 0.03147191434711396,
+      "above_095": false
+    },
+    {
+      "left": "VAR-TPLUSONE-GAINMASS-001-03",
+      "right": "VAR-BREADTH-ONESIDED-001-02",
+      "n": 3280990,
+      "r": 0.03522392756385788,
+      "above_095": false
+    },
+    {
+      "left": "VAR-TPLUSONE-GAINMASS-001-03",
+      "right": "VAR-BREADTH-ONESIDED-001-03",
+      "n": 3280990,
+      "r": 0.0674633399325028,
+      "above_095": false
+    },
+    {
+      "left": "VAR-TPLUSONE-GAINMASS-001-03",
+      "right": "VAR-BREADTH-SECTOR-001-01",
+      "n": 3280990,
+      "r": -0.031199822463552542,
+      "above_095": false
+    },
+    {
+      "left": "VAR-TPLUSONE-GAINMASS-001-03",
+      "right": "VAR-BREADTH-SECTOR-001-02",
+      "n": 3280990,
+      "r": -0.013563358903229369,
+      "above_095": false
+    },
+    {
+      "left": "VAR-TPLUSONE-GAINMASS-001-03",
+      "right": "VAR-STYLE-ROTATION-001-01",
+      "n": 3280990,
+      "r": 0.07043874314120302,
+      "above_095": false
+    },
+    {
+      "left": "VAR-TPLUSONE-GAINMASS-001-03",
+      "right": "VAR-STYLE-ROTATION-001-02",
+      "n": 3280990,
+      "r": 0.06059503372839286,
+      "above_095": false
+    },
+    {
+      "left": "VAR-TPLUSONE-GAINMASS-001-03",
+      "right": "VAR-STYLE-ROTATION-001-03",
+      "n": 3280990,
+      "r": -0.07809077763917026,
+      "above_095": false
+    },
+    {
+      "left": "VAR-TPLUSONE-GAINMASS-001-03",
+      "right": "VAR-STYLE-ROTATION-001-04",
+      "n": 3280990,
+      "r": 0.08590762565656891,
+      "above_095": false
+    },
+    {
+      "left": "VAR-TPLUSONE-GAINMASS-001-03",
+      "right": "VAR-STYLE-ROTATION-001-05",
+      "n": 3280990,
+      "r": 0.02470346176466886,
+      "above_095": false
+    },
+    {
+      "left": "VAR-TPLUSONE-GAINMASS-001-03",
+      "right": "VAR-FUTLEAD-DOMINANCE-001-01",
+      "n": 3280990,
+      "r": 0.04724845773617295,
+      "above_095": false
+    },
+    {
+      "left": "VAR-TPLUSONE-GAINMASS-001-03",
+      "right": "VAR-FUTLEAD-DOMINANCE-001-02",
+      "n": 3210593,
+      "r": 0.09169615514425027,
+      "above_095": false
+    },
+    {
+      "left": "VAR-TPLUSONE-GAINMASS-001-03",
+      "right": "VAR-FUTLEAD-DOMINANCE-001-03",
+      "n": 3280990,
+      "r": -0.01705256598255326,
+      "above_095": false
+    },
+    {
+      "left": "VAR-TPLUSONE-GAINMASS-001-03",
+      "right": "VAR-FUTLEAD-DOMINANCE-001-04",
+      "n": 3280990,
+      "r": 0.02039347406104768,
+      "above_095": false
+    },
+    {
+      "left": "VAR-TPLUSONE-GAINMASS-001-03",
+      "right": "VAR-FUTLEAD-DOMINANCE-001-05",
+      "n": 3210593,
+      "r": 0.06058174831838416,
+      "above_095": false
+    },
+    {
+      "left": "VAR-TPLUSONE-GAINMASS-001-03",
+      "right": "VAR-FUTLEAD-DOMINANCE-001-06",
+      "n": 3280990,
+      "r": -0.010827291029688433,
+      "above_095": false
+    },
+    {
+      "left": "VAR-TPLUSONE-GAINMASS-001-03",
+      "right": "VAR-CLOSE-CONCENTRATION-001-01",
+      "n": 3280990,
+      "r": -0.0209876864932254,
+      "above_095": false
+    },
+    {
+      "left": "VAR-TPLUSONE-GAINMASS-001-03",
+      "right": "VAR-CLOSE-CONCENTRATION-001-02",
+      "n": 3280990,
+      "r": -0.020078362806352616,
+      "above_095": false
+    },
+    {
+      "left": "VAR-TPLUSONE-GAINMASS-001-03",
+      "right": "VAR-CLOSE-CONCENTRATION-001-03",
+      "n": 3280990,
+      "r": -0.022670137714977577,
+      "above_095": false
+    },
+    {
+      "left": "VAR-TPLUSONE-GAINMASS-001-03",
+      "right": "VAR-CLOSE-CONCENTRATION-001-04",
+      "n": 3277019,
+      "r": 0.08744042760407073,
+      "above_095": false
+    },
+    {
+      "left": "VAR-TPLUSONE-GAINMASS-001-03",
+      "right": "VAR-CLOSE-CONCENTRATION-001-05",
+      "n": 3277019,
+      "r": -0.01590002454417692,
+      "above_095": false
+    },
+    {
+      "left": "VAR-TPLUSONE-GAINMASS-001-03",
+      "right": "VAR-CLOSE-CONCENTRATION-001-06",
+      "n": 3280990,
+      "r": 0.03749897717706456,
+      "above_095": false
+    },
+    {
+      "left": "VAR-TPLUSONE-GAINMASS-001-03",
+      "right": "VAR-PREV-CLOSE-001-01",
+      "n": 3280990,
+      "r": 0.026082670649329863,
+      "above_095": false
+    },
+    {
+      "left": "VAR-TPLUSONE-GAINMASS-001-03",
+      "right": "VAR-PREV-CLOSE-001-02",
+      "n": 3280990,
+      "r": 0.023882524437117754,
+      "above_095": false
+    },
+    {
+      "left": "VAR-TPLUSONE-GAINMASS-001-03",
+      "right": "VAR-PREV-CLOSE-001-03",
+      "n": 3280990,
+      "r": 0.031823444916825906,
+      "above_095": false
+    },
+    {
+      "left": "VAR-TPLUSONE-GAINMASS-001-04",
+      "right": "VAR-BREADTH-ONESIDED-001-01",
+      "n": 3495438,
+      "r": -0.08593875680112871,
+      "above_095": false
+    },
+    {
+      "left": "VAR-TPLUSONE-GAINMASS-001-04",
+      "right": "VAR-BREADTH-ONESIDED-001-02",
+      "n": 3297103,
+      "r": -0.07745462997091171,
+      "above_095": false
+    },
+    {
+      "left": "VAR-TPLUSONE-GAINMASS-001-04",
+      "right": "VAR-BREADTH-ONESIDED-001-03",
+      "n": 3495438,
+      "r": -0.0821953951995725,
+      "above_095": false
+    },
+    {
+      "left": "VAR-TPLUSONE-GAINMASS-001-04",
+      "right": "VAR-BREADTH-SECTOR-001-01",
+      "n": 3495438,
+      "r": -0.1131657523141517,
+      "above_095": false
+    },
+    {
+      "left": "VAR-TPLUSONE-GAINMASS-001-04",
+      "right": "VAR-BREADTH-SECTOR-001-02",
+      "n": 3297103,
+      "r": -0.10462041696460826,
+      "above_095": false
+    },
+    {
+      "left": "VAR-TPLUSONE-GAINMASS-001-04",
+      "right": "VAR-STYLE-ROTATION-001-01",
+      "n": 3495438,
+      "r": 0.1951106647491861,
+      "above_095": false
+    },
+    {
+      "left": "VAR-TPLUSONE-GAINMASS-001-04",
+      "right": "VAR-STYLE-ROTATION-001-02",
+      "n": 3297103,
+      "r": 0.19099405038373274,
+      "above_095": false
+    },
+    {
+      "left": "VAR-TPLUSONE-GAINMASS-001-04",
+      "right": "VAR-STYLE-ROTATION-001-03",
+      "n": 3495438,
+      "r": -0.14302024351622714,
+      "above_095": false
+    },
+    {
+      "left": "VAR-TPLUSONE-GAINMASS-001-04",
+      "right": "VAR-STYLE-ROTATION-001-04",
+      "n": 3495438,
+      "r": 0.22986617125703687,
+      "above_095": false
+    },
+    {
+      "left": "VAR-TPLUSONE-GAINMASS-001-04",
+      "right": "VAR-STYLE-ROTATION-001-05",
+      "n": 3495438,
+      "r": -0.07530558998232663,
+      "above_095": false
+    },
+    {
+      "left": "VAR-TPLUSONE-GAINMASS-001-04",
+      "right": "VAR-FUTLEAD-DOMINANCE-001-01",
+      "n": 3424366,
+      "r": 0.0364240492595207,
+      "above_095": false
+    },
+    {
+      "left": "VAR-TPLUSONE-GAINMASS-001-04",
+      "right": "VAR-FUTLEAD-DOMINANCE-001-02",
+      "n": 3220866,
+      "r": 0.010712387882989617,
+      "above_095": false
+    },
+    {
+      "left": "VAR-TPLUSONE-GAINMASS-001-04",
+      "right": "VAR-FUTLEAD-DOMINANCE-001-03",
+      "n": 3424366,
+      "r": -0.011997227166755093,
+      "above_095": false
+    },
+    {
+      "left": "VAR-TPLUSONE-GAINMASS-001-04",
+      "right": "VAR-FUTLEAD-DOMINANCE-001-04",
+      "n": 3424366,
+      "r": 0.041630502814118106,
+      "above_095": false
+    },
+    {
+      "left": "VAR-TPLUSONE-GAINMASS-001-04",
+      "right": "VAR-FUTLEAD-DOMINANCE-001-05",
+      "n": 3220866,
+      "r": 0.002128913151684461,
+      "above_095": false
+    },
+    {
+      "left": "VAR-TPLUSONE-GAINMASS-001-04",
+      "right": "VAR-FUTLEAD-DOMINANCE-001-06",
+      "n": 3424366,
+      "r": 0.002029586402210614,
+      "above_095": false
+    },
+    {
+      "left": "VAR-TPLUSONE-GAINMASS-001-04",
+      "right": "VAR-CLOSE-CONCENTRATION-001-01",
+      "n": 3495438,
+      "r": 0.02730876771673075,
+      "above_095": false
+    },
+    {
+      "left": "VAR-TPLUSONE-GAINMASS-001-04",
+      "right": "VAR-CLOSE-CONCENTRATION-001-02",
+      "n": 3493189,
+      "r": 0.003984568574421439,
+      "above_095": false
+    },
+    {
+      "left": "VAR-TPLUSONE-GAINMASS-001-04",
+      "right": "VAR-CLOSE-CONCENTRATION-001-03",
+      "n": 3282144,
+      "r": 0.03145084301411041,
+      "above_095": false
+    },
+    {
+      "left": "VAR-TPLUSONE-GAINMASS-001-04",
+      "right": "VAR-CLOSE-CONCENTRATION-001-04",
+      "n": 3410990,
+      "r": 0.010274092747299558,
+      "above_095": false
+    },
+    {
+      "left": "VAR-TPLUSONE-GAINMASS-001-04",
+      "right": "VAR-CLOSE-CONCENTRATION-001-05",
+      "n": 3410990,
+      "r": 0.037903936217676015,
+      "above_095": false
+    },
+    {
+      "left": "VAR-TPLUSONE-GAINMASS-001-04",
+      "right": "VAR-CLOSE-CONCENTRATION-001-06",
+      "n": 3495438,
+      "r": 0.071130951551256,
+      "above_095": false
+    },
+    {
+      "left": "VAR-TPLUSONE-GAINMASS-001-04",
+      "right": "VAR-PREV-CLOSE-001-01",
+      "n": 3495438,
+      "r": 0.045061665588760826,
+      "above_095": false
+    },
+    {
+      "left": "VAR-TPLUSONE-GAINMASS-001-04",
+      "right": "VAR-PREV-CLOSE-001-02",
+      "n": 3493189,
+      "r": 0.04037304874123623,
+      "above_095": false
+    },
+    {
+      "left": "VAR-TPLUSONE-GAINMASS-001-04",
+      "right": "VAR-PREV-CLOSE-001-03",
+      "n": 3282144,
+      "r": 0.04715443887541382,
+      "above_095": false
+    },
+    {
+      "left": "VAR-TPLUSONE-GAINMASS-001-05",
+      "right": "VAR-BREADTH-ONESIDED-001-01",
+      "n": 3495438,
+      "r": -0.030146239572221133,
+      "above_095": false
+    },
+    {
+      "left": "VAR-TPLUSONE-GAINMASS-001-05",
+      "right": "VAR-BREADTH-ONESIDED-001-02",
+      "n": 3297103,
+      "r": -0.015589516497586171,
+      "above_095": false
+    },
+    {
+      "left": "VAR-TPLUSONE-GAINMASS-001-05",
+      "right": "VAR-BREADTH-ONESIDED-001-03",
+      "n": 3495438,
+      "r": -0.039057502843226656,
+      "above_095": false
+    },
+    {
+      "left": "VAR-TPLUSONE-GAINMASS-001-05",
+      "right": "VAR-BREADTH-SECTOR-001-01",
+      "n": 3495438,
+      "r": -0.043246427458699645,
+      "above_095": false
+    },
+    {
+      "left": "VAR-TPLUSONE-GAINMASS-001-05",
+      "right": "VAR-BREADTH-SECTOR-001-02",
+      "n": 3297103,
+      "r": -0.026928950280037917,
+      "above_095": false
+    },
+    {
+      "left": "VAR-TPLUSONE-GAINMASS-001-05",
+      "right": "VAR-STYLE-ROTATION-001-01",
+      "n": 3495438,
+      "r": 0.07542426563637299,
+      "above_095": false
+    },
+    {
+      "left": "VAR-TPLUSONE-GAINMASS-001-05",
+      "right": "VAR-STYLE-ROTATION-001-02",
+      "n": 3297103,
+      "r": 0.06563729207909383,
+      "above_095": false
+    },
+    {
+      "left": "VAR-TPLUSONE-GAINMASS-001-05",
+      "right": "VAR-STYLE-ROTATION-001-03",
+      "n": 3495438,
+      "r": -0.052069885269785204,
+      "above_095": false
+    },
+    {
+      "left": "VAR-TPLUSONE-GAINMASS-001-05",
+      "right": "VAR-STYLE-ROTATION-001-04",
+      "n": 3495438,
+      "r": 0.0921527916732573,
+      "above_095": false
+    },
+    {
+      "left": "VAR-TPLUSONE-GAINMASS-001-05",
+      "right": "VAR-STYLE-ROTATION-001-05",
+      "n": 3495438,
+      "r": -0.030507041685371907,
+      "above_095": false
+    },
+    {
+      "left": "VAR-TPLUSONE-GAINMASS-001-05",
+      "right": "VAR-FUTLEAD-DOMINANCE-001-01",
+      "n": 3424366,
+      "r": 0.042714352513279694,
+      "above_095": false
+    },
+    {
+      "left": "VAR-TPLUSONE-GAINMASS-001-05",
+      "right": "VAR-FUTLEAD-DOMINANCE-001-02",
+      "n": 3220866,
+      "r": 0.02501945287952857,
+      "above_095": false
+    },
+    {
+      "left": "VAR-TPLUSONE-GAINMASS-001-05",
+      "right": "VAR-FUTLEAD-DOMINANCE-001-03",
+      "n": 3424366,
+      "r": -0.02966141994680325,
+      "above_095": false
+    },
+    {
+      "left": "VAR-TPLUSONE-GAINMASS-001-05",
+      "right": "VAR-FUTLEAD-DOMINANCE-001-04",
+      "n": 3424366,
+      "r": 0.0525720395088408,
+      "above_095": false
+    },
+    {
+      "left": "VAR-TPLUSONE-GAINMASS-001-05",
+      "right": "VAR-FUTLEAD-DOMINANCE-001-05",
+      "n": 3220866,
+      "r": 0.022221190814334015,
+      "above_095": false
+    },
+    {
+      "left": "VAR-TPLUSONE-GAINMASS-001-05",
+      "right": "VAR-FUTLEAD-DOMINANCE-001-06",
+      "n": 3424366,
+      "r": -0.025739907151194844,
+      "above_095": false
+    },
+    {
+      "left": "VAR-TPLUSONE-GAINMASS-001-05",
+      "right": "VAR-CLOSE-CONCENTRATION-001-01",
+      "n": 3495438,
+      "r": -0.0021509255538691976,
+      "above_095": false
+    },
+    {
+      "left": "VAR-TPLUSONE-GAINMASS-001-05",
+      "right": "VAR-CLOSE-CONCENTRATION-001-02",
+      "n": 3493189,
+      "r": -0.005216476441113234,
+      "above_095": false
+    },
+    {
+      "left": "VAR-TPLUSONE-GAINMASS-001-05",
+      "right": "VAR-CLOSE-CONCENTRATION-001-03",
+      "n": 3282144,
+      "r": -0.023487907908098793,
+      "above_095": false
+    },
+    {
+      "left": "VAR-TPLUSONE-GAINMASS-001-05",
+      "right": "VAR-CLOSE-CONCENTRATION-001-04",
+      "n": 3410990,
+      "r": 0.15318972990630222,
+      "above_095": false
+    },
+    {
+      "left": "VAR-TPLUSONE-GAINMASS-001-05",
+      "right": "VAR-CLOSE-CONCENTRATION-001-05",
+      "n": 3410990,
+      "r": -0.028923485447137954,
+      "above_095": false
+    },
+    {
+      "left": "VAR-TPLUSONE-GAINMASS-001-05",
+      "right": "VAR-CLOSE-CONCENTRATION-001-06",
+      "n": 3495438,
+      "r": 0.04627510817061823,
+      "above_095": false
+    },
+    {
+      "left": "VAR-TPLUSONE-GAINMASS-001-05",
+      "right": "VAR-PREV-CLOSE-001-01",
+      "n": 3495438,
+      "r": 0.028181960933010227,
+      "above_095": false
+    },
+    {
+      "left": "VAR-TPLUSONE-GAINMASS-001-05",
+      "right": "VAR-PREV-CLOSE-001-02",
+      "n": 3493189,
+      "r": 0.025207995588924184,
+      "above_095": false
+    },
+    {
+      "left": "VAR-TPLUSONE-GAINMASS-001-05",
+      "right": "VAR-PREV-CLOSE-001-03",
+      "n": 3282144,
+      "r": 0.023313107143530912,
+      "above_095": false
+    }
+  ],
+  "high_correlation": [],
+  "suspension": {
+    "status": "verified",
+    "run_root": "/home/wangly/hdd-store/outputs/sirui/imported/wenjie/factor-candidates-reference/fc-round8-suspensions-20261102-r01",
+    "run_id": "fc-round8-suspensions-20261102-r01",
+    "producer": "wenjie",
+    "producer_host": "dataserver-1",
+    "git_revision": "a45084c9570249516143a022d6d60ea593037ea9",
+    "file_count": 23,
+    "directory_count": 1,
+    "total_bytes": 1775393,
+    "manifest_sha256": "5cc33102f65eb25eaa67228b1228656a02f020c2640d6aeae98be21d8557cfce"
+  },
+  "manifest": {
+    "complete": true,
+    "code_sha": "ebc3162abf0ec3306e5557aa251939660894046e",
+    "preregister_sha256": "5fe61d317845e098949c417213ba11389090ce05563a8434fec03e8efcd3427c",
+    "records": [
+      {
+        "record_id": "VAR-TPLUSONE-GAINMASS-001-01",
+        "variant_id": "VAR-TPLUSONE-GAINMASS-001-01",
+        "family_id": "FAM-TPLUSONE-GAINMASS-001",
+        "batch": "2",
+        "market_columns": {
+          "szse": "fc__tplusone_gainmass_001_01__mkt_szse",
+          "sse": "fc__tplusone_gainmass_001_01__mkt_sse"
+        },
+        "shared_market_column": null,
+        "definition": "用T−1的240根分钟线volume及total_turnover/volume近似成本分布，零量分钟不参与；按T日09:35标签close计算各成本价max(当前价/成本价−1,0)并按分钟单边股数加权、除以T−1计入分布总股数；当前价取T日09:35标签线close，要求该线volume>0；09:35线volume为0时当前价缺失。供应商约在分钟边界前3秒切分（第12轮C，20个股票日09:35边界最后计入成交距边界0.35–3.68秒），所以该线有成交表示最后成交距09:35:00不超过约63秒；这是原逐笔版“60秒新鲜度”在分钟线上的写法。（第12轮审核，用户2026-11-04确认） 公司行动只调整价格：T−1各分钟成本价乘以k＝T日有效前收盘价÷T−1收盘价。除权除息日即时行情显示的前收盘价为除权（息）参考价（沪4.3.2，深4.4.2、5.2.3），非除权除息日k＝1。参考价公式中现金红利是减项，对不等于收盘价的成本价乘k是近似。股数不调整：-01、-04的分子分母都是T−1的股数。（第13轮审核，用户2026-11-04确认） 只用09:35:00前发生且当时已知、生效的信息；当日分钟线最晚标为09:35，09:36及以后不用；同族股票、指数和期货采用共同终点。股票09:31线含9:25开盘集合竞价成交，不重复加入。缺输入或分母非正时缺失。历史汇总无特殊约定时20交易日/至少15有效日；自身历史标准化60个同口径观测/至少40有效值、样本标准差，零标准差时缺失。正规模量在行业相对或自身历史标准化前取自然对数，有符号量、比例与收益差不按规模量取对数。行业采用快照日期早于D−1的最近月末申万一级映射；行业相对剔除本股后至少5个其他成员；市场/行业聚合覆盖至少90%。market不做截面标准化，industry不做industry_relative；类别保持原生。 现货股票交易阶段按docs/trading-rules.md：开盘集合竞价9:15–9:25、连续竞价9:30–11:30及13:00–14:57、收盘集合竞价14:57–15:00且15:00一次撮合（沪2.4.2、3.3.1；深2.3.2、3.3.1）；9:25–9:30按时间写。",
+        "computed_form": "raw",
+        "scope": "stock",
+        "inputs": [
+          "已封存股票1m：T日仅09:31至09:35标签；T−1仅已完成的240根；对应股票池和全天停牌状态在决策前已知。",
+          "T日有效prev_close与T−1 close的价格调整比；股数不调整，circulation_a只用截至T−1的签收值；历史本列最晚T−1同一决策截止。"
+        ],
+        "input_contracts": [
+          "minutes",
+          "prior_minutes",
+          "daily",
+          "instruments",
+          "calendar",
+          "suspensions",
+          "industry_reference",
+          "industry",
+          "shares"
+        ],
+        "latest_time": "09:35 Asia/Shanghai",
+        "missing_rules": [
+          "definition中的时点、有效数、零分母、覆盖和未知状态规则优先；未知不填0。",
+          "输入未签收或不能满足定义时停该列，不以全缺失占位宣称完成；其他列继续。",
+          "自身历史60/40、样本标准差；行业快照严格早于D−1、剔除本股后至少5个其他有效成员；聚合覆盖至少90%。"
+        ],
+        "source_family": {
+          "path": "research/factor-candidates/families/FAM-TPLUSONE-GAINMASS-001.yaml",
+          "sha256": "c64c63303c18b48a47d0a819f6d77576373f31d5ef61a4539fbdc55ca564e1a1",
+          "hash_scope": "Git blob bytes (LF)"
+        },
+        "review_commit": "37e54d9a50d047254a5de7214e6a3c62fff2db2d",
+        "basis": "族logic.observation主量；第11轮PLAN D2、已确认的P1a与第6–8轮口径。"
+      },
+      {
+        "record_id": "VAR-TPLUSONE-GAINMASS-001-02",
+        "variant_id": "VAR-TPLUSONE-GAINMASS-001-02",
+        "family_id": "FAM-TPLUSONE-GAINMASS-001",
+        "batch": "2",
+        "market_columns": {
+          "szse": "fc__tplusone_gainmass_001_02__mkt_szse",
+          "sse": "fc__tplusone_gainmass_001_02__mkt_sse"
+        },
+        "shared_market_column": null,
+        "definition": "用T−1的240根分钟线volume及total_turnover/volume近似成本分布，零量分钟不参与；按T日09:35标签close计算各成本价max(当前价/成本价−1,0)并按分钟单边股数加权、除以T−1计入分布总股数；当前价取T日09:35标签线close，要求该线volume>0；09:35线volume为0时当前价缺失。供应商约在分钟边界前3秒切分（第12轮C，20个股票日09:35边界最后计入成交距边界0.35–3.68秒），所以该线有成交表示最后成交距09:35:00不超过约63秒；这是原逐笔版“60秒新鲜度”在分钟线上的写法。（第12轮审核，用户2026-11-04确认） 公司行动只调整价格：T−1各分钟成本价乘以k＝T日有效前收盘价÷T−1收盘价。除权除息日即时行情显示的前收盘价为除权（息）参考价（沪4.3.2，深4.4.2、5.2.3），非除权除息日k＝1。参考价公式中现金红利是减项，对不等于收盘价的成本价乘k是近似。股数不调整：-01、-04的分子分母都是T−1的股数。（第13轮审核，用户2026-11-04确认）主量减去同行业其他有效股票的中位数；剔除本股后至少5个其他成员，映射为快照日期早于D−1的最近月末申万一级。 只用09:35:00前发生且当时已知、生效的信息；当日分钟线最晚标为09:35，09:36及以后不用；同族股票、指数和期货采用共同终点。股票09:31线含9:25开盘集合竞价成交，不重复加入。缺输入或分母非正时缺失。历史汇总无特殊约定时20交易日/至少15有效日；自身历史标准化60个同口径观测/至少40有效值、样本标准差，零标准差时缺失。正规模量在行业相对或自身历史标准化前取自然对数，有符号量、比例与收益差不按规模量取对数。行业采用快照日期早于D−1的最近月末申万一级映射；行业相对剔除本股后至少5个其他成员；市场/行业聚合覆盖至少90%。market不做截面标准化，industry不做industry_relative；类别保持原生。 现货股票交易阶段按docs/trading-rules.md：开盘集合竞价9:15–9:25、连续竞价9:30–11:30及13:00–14:57、收盘集合竞价14:57–15:00且15:00一次撮合（沪2.4.2、3.3.1；深2.3.2、3.3.1）；9:25–9:30按时间写。",
+        "computed_form": "industry_relative",
+        "scope": "stock",
+        "inputs": [
+          "已封存股票1m：T日仅09:31至09:35标签；T−1仅已完成的240根；对应股票池和全天停牌状态在决策前已知。",
+          "T日有效prev_close与T−1 close的价格调整比；股数不调整，circulation_a只用截至T−1的签收值；历史本列最晚T−1同一决策截止。"
+        ],
+        "input_contracts": [
+          "minutes",
+          "prior_minutes",
+          "daily",
+          "instruments",
+          "calendar",
+          "suspensions",
+          "industry_reference",
+          "industry",
+          "shares"
+        ],
+        "latest_time": "09:35 Asia/Shanghai",
+        "missing_rules": [
+          "definition中的时点、有效数、零分母、覆盖和未知状态规则优先；未知不填0。",
+          "输入未签收或不能满足定义时停该列，不以全缺失占位宣称完成；其他列继续。",
+          "自身历史60/40、样本标准差；行业快照严格早于D−1、剔除本股后至少5个其他有效成员；聚合覆盖至少90%。"
+        ],
+        "source_family": {
+          "path": "research/factor-candidates/families/FAM-TPLUSONE-GAINMASS-001.yaml",
+          "sha256": "c64c63303c18b48a47d0a819f6d77576373f31d5ef61a4539fbdc55ca564e1a1",
+          "hash_scope": "Git blob bytes (LF)"
+        },
+        "review_commit": "37e54d9a50d047254a5de7214e6a3c62fff2db2d",
+        "basis": "族computed_forms=industry_relative；第11轮PLAN D2、已确认的P1a与第6–8轮口径。"
+      },
+      {
+        "record_id": "VAR-TPLUSONE-GAINMASS-001-03",
+        "variant_id": "VAR-TPLUSONE-GAINMASS-001-03",
+        "family_id": "FAM-TPLUSONE-GAINMASS-001",
+        "batch": "2",
+        "market_columns": {
+          "szse": "fc__tplusone_gainmass_001_03__mkt_szse",
+          "sse": "fc__tplusone_gainmass_001_03__mkt_sse"
+        },
+        "shared_market_column": null,
+        "definition": "用T−1的240根分钟线volume及total_turnover/volume近似成本分布，零量分钟不参与；按T日09:35标签close计算各成本价max(当前价/成本价−1,0)并按分钟单边股数加权、除以T−1计入分布总股数；当前价取T日09:35标签线close，要求该线volume>0；09:35线volume为0时当前价缺失。供应商约在分钟边界前3秒切分（第12轮C，20个股票日09:35边界最后计入成交距边界0.35–3.68秒），所以该线有成交表示最后成交距09:35:00不超过约63秒；这是原逐笔版“60秒新鲜度”在分钟线上的写法。（第12轮审核，用户2026-11-04确认） 公司行动只调整价格：T−1各分钟成本价乘以k＝T日有效前收盘价÷T−1收盘价。除权除息日即时行情显示的前收盘价为除权（息）参考价（沪4.3.2，深4.4.2、5.2.3），非除权除息日k＝1。参考价公式中现金红利是减项，对不等于收盘价的成本价乘k是近似。股数不调整：-01、-04的分子分母都是T−1的股数。（第13轮审核，用户2026-11-04确认）以本列在各自决策日同口径的值，减去截至T−1前60个观测的均值并除样本标准差，至少40有效值；基准不含T日值。 只用09:35:00前发生且当时已知、生效的信息；当日分钟线最晚标为09:35，09:36及以后不用；同族股票、指数和期货采用共同终点。股票09:31线含9:25开盘集合竞价成交，不重复加入。缺输入或分母非正时缺失。历史汇总无特殊约定时20交易日/至少15有效日；自身历史标准化60个同口径观测/至少40有效值、样本标准差，零标准差时缺失。正规模量在行业相对或自身历史标准化前取自然对数，有符号量、比例与收益差不按规模量取对数。行业采用快照日期早于D−1的最近月末申万一级映射；行业相对剔除本股后至少5个其他成员；市场/行业聚合覆盖至少90%。market不做截面标准化，industry不做industry_relative；类别保持原生。 现货股票交易阶段按docs/trading-rules.md：开盘集合竞价9:15–9:25、连续竞价9:30–11:30及13:00–14:57、收盘集合竞价14:57–15:00且15:00一次撮合（沪2.4.2、3.3.1；深2.3.2、3.3.1）；9:25–9:30按时间写。",
+        "computed_form": "ts_zscore_own_history",
+        "scope": "stock",
+        "inputs": [
+          "已封存股票1m：T日仅09:31至09:35标签；T−1仅已完成的240根；对应股票池和全天停牌状态在决策前已知。",
+          "T日有效prev_close与T−1 close的价格调整比；股数不调整，circulation_a只用截至T−1的签收值；历史本列最晚T−1同一决策截止。"
+        ],
+        "input_contracts": [
+          "minutes",
+          "prior_minutes",
+          "daily",
+          "instruments",
+          "calendar",
+          "suspensions",
+          "industry_reference",
+          "industry",
+          "shares"
+        ],
+        "latest_time": "09:35 Asia/Shanghai",
+        "missing_rules": [
+          "definition中的时点、有效数、零分母、覆盖和未知状态规则优先；未知不填0。",
+          "输入未签收或不能满足定义时停该列，不以全缺失占位宣称完成；其他列继续。",
+          "自身历史60/40、样本标准差；行业快照严格早于D−1、剔除本股后至少5个其他有效成员；聚合覆盖至少90%。"
+        ],
+        "source_family": {
+          "path": "research/factor-candidates/families/FAM-TPLUSONE-GAINMASS-001.yaml",
+          "sha256": "c64c63303c18b48a47d0a819f6d77576373f31d5ef61a4539fbdc55ca564e1a1",
+          "hash_scope": "Git blob bytes (LF)"
+        },
+        "review_commit": "37e54d9a50d047254a5de7214e6a3c62fff2db2d",
+        "basis": "族computed_forms=ts_zscore_own_history；第11轮PLAN D2、已确认的P1a与第6–8轮口径。"
+      },
+      {
+        "record_id": "VAR-TPLUSONE-GAINMASS-001-04",
+        "variant_id": "VAR-TPLUSONE-GAINMASS-001-04",
+        "family_id": "FAM-TPLUSONE-GAINMASS-001",
+        "batch": "2",
+        "market_columns": {
+          "szse": "fc__tplusone_gainmass_001_04__mkt_szse",
+          "sse": "fc__tplusone_gainmass_001_04__mkt_sse"
+        },
+        "shared_market_column": null,
+        "definition": "在同一T−1分钟成本分布，计算成本价低于T日有效当前价的成交股数，除以计入分布的总股数；当前价取T日09:35标签线close，要求该线volume>0；09:35线volume为0时当前价缺失。供应商约在分钟边界前3秒切分（第12轮C，20个股票日09:35边界最后计入成交距边界0.35–3.68秒），所以该线有成交表示最后成交距09:35:00不超过约63秒；这是原逐笔版“60秒新鲜度”在分钟线上的写法。（第12轮审核，用户2026-11-04确认） 公司行动只调整价格：T−1各分钟成本价乘以k＝T日有效前收盘价÷T−1收盘价。除权除息日即时行情显示的前收盘价为除权（息）参考价（沪4.3.2，深4.4.2、5.2.3），非除权除息日k＝1。参考价公式中现金红利是减项，对不等于收盘价的成本价乘k是近似。股数不调整：-01、-04的分子分母都是T−1的股数。（第13轮审核，用户2026-11-04确认） 只用09:35:00前发生且当时已知、生效的信息；当日分钟线最晚标为09:35，09:36及以后不用；同族股票、指数和期货采用共同终点。股票09:31线含9:25开盘集合竞价成交，不重复加入。缺输入或分母非正时缺失。历史汇总无特殊约定时20交易日/至少15有效日；自身历史标准化60个同口径观测/至少40有效值、样本标准差，零标准差时缺失。正规模量在行业相对或自身历史标准化前取自然对数，有符号量、比例与收益差不按规模量取对数。行业采用快照日期早于D−1的最近月末申万一级映射；行业相对剔除本股后至少5个其他成员；市场/行业聚合覆盖至少90%。market不做截面标准化，industry不做industry_relative；类别保持原生。 现货股票交易阶段按docs/trading-rules.md：开盘集合竞价9:15–9:25、连续竞价9:30–11:30及13:00–14:57、收盘集合竞价14:57–15:00且15:00一次撮合（沪2.4.2、3.3.1；深2.3.2、3.3.1）；9:25–9:30按时间写。",
+        "computed_form": "raw",
+        "scope": "stock",
+        "inputs": [
+          "已封存股票1m：T日仅09:31至09:35标签；T−1仅已完成的240根；对应股票池和全天停牌状态在决策前已知。",
+          "T日有效prev_close与T−1 close的价格调整比；股数不调整，circulation_a只用截至T−1的签收值；历史本列最晚T−1同一决策截止。"
+        ],
+        "input_contracts": [
+          "minutes",
+          "prior_minutes",
+          "daily",
+          "instruments",
+          "calendar",
+          "suspensions",
+          "industry_reference",
+          "industry",
+          "shares"
+        ],
+        "latest_time": "09:35 Asia/Shanghai",
+        "missing_rules": [
+          "definition中的时点、有效数、零分母、覆盖和未知状态规则优先；未知不填0。",
+          "输入未签收或不能满足定义时停该列，不以全缺失占位宣称完成；其他列继续。",
+          "自身历史60/40、样本标准差；行业快照严格早于D−1、剔除本股后至少5个其他有效成员；聚合覆盖至少90%。"
+        ],
+        "source_family": {
+          "path": "research/factor-candidates/families/FAM-TPLUSONE-GAINMASS-001.yaml",
+          "sha256": "c64c63303c18b48a47d0a819f6d77576373f31d5ef61a4539fbdc55ca564e1a1",
+          "hash_scope": "Git blob bytes (LF)"
+        },
+        "review_commit": "37e54d9a50d047254a5de7214e6a3c62fff2db2d",
+        "basis": "族computed_forms_note“获利成交量占总量”；第11轮PLAN D2、已确认的P1a与第6–8轮口径。"
+      },
+      {
+        "record_id": "VAR-TPLUSONE-GAINMASS-001-05",
+        "variant_id": "VAR-TPLUSONE-GAINMASS-001-05",
+        "family_id": "FAM-TPLUSONE-GAINMASS-001",
+        "batch": "2",
+        "market_columns": {
+          "szse": "fc__tplusone_gainmass_001_05__mkt_szse",
+          "sse": "fc__tplusone_gainmass_001_05__mkt_sse"
+        },
+        "shared_market_column": null,
+        "definition": "在同一T−1分钟成本分布，计算成本价低于T日有效当前价的单边股数，除以T−1流通股本。分母为T−1的流通股本（1a/1c签收的circulation_a截至T−1的值），与T−1成交股数同一单位。（第13轮审核，用户2026-11-04确认）公司行动只调整价格：T−1各分钟成本价乘以k＝T日有效前收盘价÷T−1收盘价。除权除息日即时行情显示的前收盘价为除权（息）参考价（沪4.3.2，深4.4.2、5.2.3），非除权除息日k＝1。参考价公式中现金红利是减项，对不等于收盘价的成本价乘k是近似。股数不调整：-01、-04的分子分母都是T−1的股数。（第13轮审核，用户2026-11-04确认）当前价取T日09:35标签线close，要求该线volume>0；09:35线volume为0时当前价缺失。供应商约在分钟边界前3秒切分（第12轮C，20个股票日09:35边界最后计入成交距边界0.35–3.68秒），所以该线有成交表示最后成交距09:35:00不超过约63秒；这是原逐笔版“60秒新鲜度”在分钟线上的写法。（第12轮审核，用户2026-11-04确认） 只用09:35:00前发生且当时已知、生效的信息；当日分钟线最晚标为09:35，09:36及以后不用；同族股票、指数和期货采用共同终点。股票09:31线含9:25开盘集合竞价成交，不重复加入。缺输入或分母非正时缺失。历史汇总无特殊约定时20交易日/至少15有效日；自身历史标准化60个同口径观测/至少40有效值、样本标准差，零标准差时缺失。正规模量在行业相对或自身历史标准化前取自然对数，有符号量、比例与收益差不按规模量取对数。行业采用快照日期早于D−1的最近月末申万一级映射；行业相对剔除本股后至少5个其他成员；市场/行业聚合覆盖至少90%。market不做截面标准化，industry不做industry_relative；类别保持原生。 现货股票交易阶段按docs/trading-rules.md：开盘集合竞价9:15–9:25、连续竞价9:30–11:30及13:00–14:57、收盘集合竞价14:57–15:00且15:00一次撮合（沪2.4.2、3.3.1；深2.3.2、3.3.1）；9:25–9:30按时间写。",
+        "computed_form": "ratio_to_float_cap",
+        "scope": "stock",
+        "inputs": [
+          "已封存股票1m：T日仅09:31至09:35标签；T−1仅已完成的240根；对应股票池和全天停牌状态在决策前已知。",
+          "T日有效prev_close与T−1 close的价格调整比；股数不调整，circulation_a只用截至T−1的签收值；历史本列最晚T−1同一决策截止。"
+        ],
+        "input_contracts": [
+          "minutes",
+          "prior_minutes",
+          "daily",
+          "instruments",
+          "calendar",
+          "suspensions",
+          "industry_reference",
+          "industry",
+          "shares"
+        ],
+        "latest_time": "09:35 Asia/Shanghai",
+        "missing_rules": [
+          "definition中的时点、有效数、零分母、覆盖和未知状态规则优先；未知不填0。",
+          "输入未签收或不能满足定义时停该列，不以全缺失占位宣称完成；其他列继续。",
+          "自身历史60/40、样本标准差；行业快照严格早于D−1、剔除本股后至少5个其他有效成员；聚合覆盖至少90%。"
+        ],
+        "source_family": {
+          "path": "research/factor-candidates/families/FAM-TPLUSONE-GAINMASS-001.yaml",
+          "sha256": "c64c63303c18b48a47d0a819f6d77576373f31d5ef61a4539fbdc55ca564e1a1",
+          "hash_scope": "Git blob bytes (LF)"
+        },
+        "review_commit": "37e54d9a50d047254a5de7214e6a3c62fff2db2d",
+        "basis": "族computed_forms_note“获利成交量占流通股本”；第11轮PLAN D2、已确认的P1a与第6–8轮口径。"
+      }
+    ],
+    "files": [
+      {
+        "path": "/home/wangly/hdd-store/outputs/sirui/factor-candidates/batch2/fc-batch2-tplusone-20261104-r01/runs/round15-r01/values/sse-2024.parquet",
+        "sha256": "3c0ee2db50aa56d3160f348ddcf6e908938095749ebb3b2b455dd09c141c26dc",
+        "bytes": 18389581,
+        "rows": 548233,
+        "year": "2024",
+        "market": "sse"
+      },
+      {
+        "path": "/home/wangly/hdd-store/outputs/sirui/factor-candidates/batch2/fc-batch2-tplusone-20261104-r01/runs/round15-r01/values/sse-2025.parquet",
+        "sha256": "ef2c0849ae1572a96879bac86b02061cfdd44b329b0b16470ecd483e2fed7285",
+        "bytes": 19556047,
+        "rows": 554597,
+        "year": "2025",
+        "market": "sse"
+      },
+      {
+        "path": "/home/wangly/hdd-store/outputs/sirui/factor-candidates/batch2/fc-batch2-tplusone-20261104-r01/runs/round15-r01/values/sse-2026.parquet",
+        "sha256": "d8f29a3650fee3865429cc153d3a545bca5f1f42de16cdf1525a47895c3ece25",
+        "bytes": 16139285,
+        "rows": 457386,
+        "year": "2026",
+        "market": "sse"
+      },
+      {
+        "path": "/home/wangly/hdd-store/outputs/sirui/factor-candidates/batch2/fc-batch2-tplusone-20261104-r01/runs/round15-r01/values/szse-2024.parquet",
+        "sha256": "ab327d9c157df0b83cb464731fcf5c1263f73adc340f5b94f8e56f9ec892a507",
+        "bytes": 22501793,
+        "rows": 688083,
+        "year": "2024",
+        "market": "szse"
+      },
+      {
+        "path": "/home/wangly/hdd-store/outputs/sirui/factor-candidates/batch2/fc-batch2-tplusone-20261104-r01/runs/round15-r01/values/szse-2025.parquet",
+        "sha256": "62b264cb34088780f81ae8c9812ee7b5c53a206b18a4ab9e02ef85bbd0d3f9d2",
+        "bytes": 24164227,
+        "rows": 696637,
+        "year": "2025",
+        "market": "szse"
+      },
+      {
+        "path": "/home/wangly/hdd-store/outputs/sirui/factor-candidates/batch2/fc-batch2-tplusone-20261104-r01/runs/round15-r01/values/szse-2026.parquet",
+        "sha256": "f2129d40f76535aaa094ef474d1064e44c55e6172f2bee27b5128a5c357bf77c",
+        "bytes": 19803691,
+        "rows": 572642,
+        "year": "2026",
+        "market": "szse"
+      }
+    ],
+    "rows": 3517578,
+    "days": 683,
+    "manifest_path": "/home/wangly/hdd-store/outputs/sirui/factor-candidates/batch2/fc-batch2-tplusone-20261104-r01/runs/round15-r01/values/manifest.json",
+    "input_manifest_sha256": "ce23363e5c81c91199224cc16feebacb5229064925168197ccb27dacbe654e4a"
+  },
+  "primitive_rows": 3517578,
+  "oracle": "independent scalar raw-minute sums, peer median and sample stdev; ten stock prefixes per column",
+  "schema": "factor-candidates-round15-tplusone-acceptance-v1",
+  "server_root": "/home/wangly/hdd-store/outputs/sirui/factor-candidates/batch2/fc-batch2-tplusone-20261104-r01/runs/round15-r01",
+  "native_acceptance": {
+    "path": "/home/wangly/hdd-store/outputs/sirui/factor-candidates/batch2/fc-batch2-tplusone-20261104-r01/runs/round15-r01/acceptance.json",
+    "sha256": "46a27035ee6f2ed46eeebafb45624d78104c89a9a7cb6d5a44b28d9cef094966",
+    "bytes": 3601708
+  },
+  "native_complete": {
+    "path": "/home/wangly/hdd-store/outputs/sirui/factor-candidates/batch2/fc-batch2-tplusone-20261104-r01/runs/round15-r01/COMPLETE.json",
+    "sha256": "8e14bb307d07c70d887e026cd58b461c74634647634b4bc2b9cd61caf2a4ec44",
+    "bytes": 2867
+  },
+  "preflight": {
+    "status": "passed",
+    "at": "2026-11-05T06:45:41.411706+08:00",
+    "revision": "ebc3162abf0ec3306e5557aa251939660894046e",
+    "cpu": 16,
+    "purpose": "tplusone-round15",
+    "scientific_evidence": {
+      "status": "passed_under_confirmed_one_cent_rule",
+      "original_receipt": {
+        "path": "/home/wangly/hdd-store/outputs/sirui/factor-candidates/batch2/fc-batch2-tplusone-20261104-r01/audit/input-checks.json",
+        "sha256": "c72c8cf9789d3267137e8ebe4d49d67b265e3cdbf1f7ca505baa860d0e6f6674"
+      },
+      "original_status": "blocked_price_scale_disagreement",
+      "approved_cases": 221,
+      "mismatches_after_rule": 0,
+      "k_not_one": 13478,
+      "recomputed": false,
+      "decision": "2026-11-05 round14 review, user confirmed; absolute difference <= 1 cent"
+    },
+    "peers": [],
+    "metadata": [
+      {
+        "name": "minutes",
+        "status": "signed_metadata_verified",
+        "root": "/home/wangly/hdd-store/outputs/sirui/imported/wenjie/rqdata-1m/rq1m-full-20261031-r01",
+        "manifest_sha256": "213a273157b8a35dbc218afc474958fb69e532d6d80a2c1536a8faf8509902ed",
+        "transfer_sha256": "1fdbbf7df987e24e99b07b9eafec37125f2d88bdb9a4aa518232fe56ccc8bc4f",
+        "import_marker": {
+          "git_revision": "32913a3c8cc27ce0909804b61769880986f14d64",
+          "manifest_sha256": "1fdbbf7df987e24e99b07b9eafec37125f2d88bdb9a4aa518232fe56ccc8bc4f",
+          "producer": "wenjie",
+          "producer_host": "dataserver-1",
+          "run_id": "rq1m-full-20261031-r01",
+          "schema_version": 1,
+          "verified_at_utc": "2026-11-02T12:33:05.620835Z"
+        },
+        "fields": [
+          "schema",
+          "codes_sha256",
+          "dates_sha256",
+          "daily_universes_sha256",
+          "prior_coverage_sha256",
+          "prior_identity",
+          "cutoff_date",
+          "rqdatac_version",
+          "adjust_type",
+          "index_codes",
+          "future_symbols",
+          "run_id",
+          "revision",
+          "complete",
+          "files",
+          "generated_at",
+          "timestamp_note",
+          "retention_review"
+        ],
+        "scalar": {
+          "schema": "rqdata-minute-daily-universe-v1",
+          "codes_sha256": "230ea297361ce1caffce02792b76bf3831288606f577375386099b00e0db47ec",
+          "dates_sha256": "4725e2aa3dd61177b552f33cc026c6d036be71957535344bf941fa1e61854877",
+          "daily_universes_sha256": "655c75c51c2584d12e5f68346832bca1cad68f3151ca5f548bcbe4c243a25800",
+          "prior_coverage_sha256": "3a2efa487c6eb0848ad2acdb68be1e5d84bee6d54db7fb5c26eb94a6ab49d714",
+          "cutoff_date": "2026-10-30",
+          "rqdatac_version": "3.5.3.1",
+          "adjust_type": "none",
+          "run_id": "rq1m-full-20261031-r01",
+          "revision": "32913a3c8cc27ce0909804b61769880986f14d64",
+          "complete": true,
+          "generated_at": "2026-11-02T16:33:09.995902+08:00",
+          "timestamp_note": "供应商原始时间戳；使用方式由 K2 对照与首日证据确定",
+          "retention_review": "2026-12-31"
+        },
+        "calendar_summary": {
+          "count": 0,
+          "first": null,
+          "last": null
+        }
+      },
+      {
+        "name": "components",
+        "status": "signed_metadata_verified",
+        "root": "/home/wangly/hdd-store/outputs/sirui/imported/wenjie/rqdata-index-components/rq-components-202312-202610-r01",
+        "manifest_sha256": "a1d39b5c89a7bb7194767f7aa3926e8dec2c349777b30fcafe66a532c228e41d",
+        "transfer_sha256": "c939bf4d07b17cdb3b996dc4ef7f2ca521a7bc612a205cfae7b1b954be3f13a2",
+        "import_marker": {
+          "git_revision": "32913a3c8cc27ce0909804b61769880986f14d64",
+          "manifest_sha256": "c939bf4d07b17cdb3b996dc4ef7f2ca521a7bc612a205cfae7b1b954be3f13a2",
+          "producer": "wenjie",
+          "producer_host": "dataserver-1",
+          "run_id": "rq-components-202312-202610-r01",
+          "schema_version": 1,
+          "verified_at_utc": "2026-11-02T08:59:14.631973Z"
+        },
+        "fields": [
+          "schema",
+          "dates",
+          "indexes",
+          "markets",
+          "minute_run_id",
+          "minute_transfer_manifest_sha256",
+          "revision",
+          "complete",
+          "files",
+          "retention_review"
+        ],
+        "scalar": {
+          "schema": "rqdata-month-end-index-components-v1",
+          "minute_run_id": "rq1m-full-20261031-r01",
+          "minute_transfer_manifest_sha256": "1fdbbf7df987e24e99b07b9eafec37125f2d88bdb9a4aa518232fe56ccc8bc4f",
+          "revision": "32913a3c8cc27ce0909804b61769880986f14d64",
+          "complete": true,
+          "retention_review": "2026-12-31"
+        },
+        "calendar_summary": {
+          "count": 35,
+          "first": "2023-12-29",
+          "last": "2026-10-30"
+        }
+      },
+      {
+        "name": "contracts",
+        "status": "signed_metadata_verified",
+        "root": "/home/wangly/hdd-store/outputs/sirui/imported/wenjie/rqdata-futures-contracts/rq-futures-contracts-20261102-r01",
+        "manifest_sha256": "8b23e7892546ad62f3165021b028853dbb578188cfd461598abed91406a3ac7d",
+        "transfer_sha256": "121199cdfd45bd31205e811183f4e9cd1a9330bea169f39c53f81e42594933ee",
+        "import_marker": {
+          "git_revision": "0a55f665e40471d9f65cbe22dccf349ebd5dcd28",
+          "manifest_sha256": "121199cdfd45bd31205e811183f4e9cd1a9330bea169f39c53f81e42594933ee",
+          "producer": "wenjie",
+          "producer_host": "dataserver-1",
+          "run_id": "rq-futures-contracts-20261102-r01",
+          "schema_version": 1,
+          "verified_at_utc": "2026-11-02T12:39:12.294189Z"
+        },
+        "fields": [
+          "schema",
+          "run_id",
+          "start",
+          "end",
+          "dates",
+          "symbols",
+          "information_sha256",
+          "source",
+          "daily_fields",
+          "minute_fields",
+          "selection",
+          "units",
+          "revision",
+          "complete",
+          "checks",
+          "files",
+          "retention_review",
+          "field_coverage"
+        ],
+        "scalar": {
+          "schema": "rqdata-futures-contracts-v1",
+          "run_id": "rq-futures-contracts-20261102-r01",
+          "start": "2023-12-01",
+          "end": "2026-10-30",
+          "information_sha256": "844ea9fdc249e152121ebe7fa9ff5c859f235c87b31bdfb3d23b11cd0250c46e",
+          "selection": "nearest two inclusive live expiries before open",
+          "revision": "0a55f665e40471d9f65cbe22dccf349ebd5dcd28",
+          "complete": true,
+          "retention_review": "2026-12-31",
+          "field_coverage": "coverage.parquet"
+        },
+        "calendar_summary": {
+          "count": 704,
+          "first": "2023-12-01",
+          "last": "2026-10-30"
+        }
+      },
+      {
+        "name": "industry_reference",
+        "status": "signed_metadata_verified",
+        "root": "/home/wangly/hdd-store/outputs/sirui/imported/wenjie/factor-candidates-reference/fc-batch1a-rq-20261102-r01",
+        "manifest_sha256": "1abaae96ad2a2d604b84801a0468b77ceade80d0e4df2ce559534137ebdcc0db",
+        "transfer_sha256": "eb361c5b593d7d32b6855c194a6e83222098d5244edc12b436d06b4443cf58cb",
+        "import_marker": {
+          "git_revision": "16f743a473ceb27f6ed114e6d5185de4e99520ff",
+          "manifest_sha256": "eb361c5b593d7d32b6855c194a6e83222098d5244edc12b436d06b4443cf58cb",
+          "producer": "wenjie",
+          "producer_host": "dataserver-1",
+          "run_id": "fc-batch1a-rq-20261102-r01",
+          "schema_version": 1,
+          "verified_at_utc": "2026-11-02T02:08:17.393663Z"
+        },
+        "fields": [
+          "schema",
+          "complete",
+          "account",
+          "revision",
+          "rqdatac_version",
+          "started_at",
+          "warmup_start",
+          "cutoff",
+          "cutoff_scope",
+          "cutoff_source",
+          "industry_rule",
+          "old_industry_source",
+          "files",
+          "storage",
+          "quota_before",
+          "execution_revisions",
+          "completed_at",
+          "quota_after",
+          "network",
+          "total_value_bytes",
+          "calendar_sha256",
+          "request_log_sha256"
+        ],
+        "scalar": {
+          "schema": "factor-candidates-rq-reference-v1",
+          "complete": true,
+          "account": "wenjie",
+          "revision": "7d2baa0dd9a200c36cd274898a72f9a6d8dd33eb",
+          "rqdatac_version": "3.5.3.1",
+          "started_at": "2026-11-02T09:53:12.467639+08:00",
+          "warmup_start": "2023-08-31",
+          "cutoff": "2026-10-30",
+          "cutoff_scope": "RQData reference coverage only; Doris not queried",
+          "industry_rule": "D日使用D-1之前最近一个历史月末快照；无latest回填",
+          "completed_at": "2026-11-02T10:06:13.243915+08:00",
+          "total_value_bytes": 1298478,
+          "calendar_sha256": "c95fb30b60fe739547bad8f2c763100ddb67d834b5dc30b36a136655502f6627",
+          "request_log_sha256": "84c4da2f2253d4cb86dc825a71b4d7f2f5cdffe04e58493b4cb1d8607d9687e9"
+        },
+        "calendar_summary": {
+          "count": 0,
+          "first": null,
+          "last": null
+        }
+      }
+    ],
+    "capacity": {
+      "account": {
+        "name": "wangly",
+        "size": 298667504638,
+        "objects": 402528,
+        "objectHistogram": {
+          "BETWEEN_1024B_AND_1_MB": 188495,
+          "BETWEEN_1024_B_AND_64_KB": 117024,
+          "BETWEEN_10_MB_AND_64_MB": 4729,
+          "BETWEEN_128_MB_AND_512_MB": 109,
+          "BETWEEN_1_MB_AND_10_MB": 34663,
+          "BETWEEN_256_KB_AND_512_KB": 6422,
+          "BETWEEN_512_KB_AND_1_MB": 34122,
+          "BETWEEN_64_KB_AND_256_KB": 30927,
+          "BETWEEN_64_MB_AND_128_MB": 141,
+          "GREATER_THAN_512_MB": 4,
+          "LESS_THAN_1024_B": 174387
+        },
+        "objectsVersionsHistogram": {
+          "BETWEEN_1000_AND_10000": 0,
+          "BETWEEN_100_AND_1000": 0,
+          "BETWEEN_10_AND_100": 0,
+          "BETWEEN_2_AND_10": 0,
+          "GREATER_THAN_10000": 0,
+          "SINGLE_VERSION": 0,
+          "UNVERSIONED": 402528
+        },
+        "details": {
+          "versioning": false,
+          "versioningSuspended": false,
+          "locking": false,
+          "replication": false,
+          "tags": null,
+          "quota": {
+            "quota": 500000000000,
+            "size": 0,
+            "rate": 0,
+            "requests": 0,
+            "quotatype": "hard"
+          }
+        },
+        "prefixUsage": {
+          ".venvs": 5701454722,
+          ".venvs/": 0,
+          "_write_test": 0,
+          "build_snapshot_100ms.py": 16623,
+          "home": 0,
+          "home/": 0,
+          "outputs": 292738346698,
+          "outputs/": 0,
+          "read_day_parquet.py": 5896,
+          "scratch": 227680699,
+          "scratch/": 0
+        },
+        "created": "2026-07-13T10:39:32.326832512Z",
+        "access": {
+          "read": true,
+          "write": true
+        }
+      },
+      "quota": "Disk quotas for user wangly (uid 1007): \n     Filesystem  blocks   quota   limit   grace   files   quota   limit   grace\n      /dev/sdi2 7483252  10000000 10000000           97666       0       0        \n",
+      "fixed_production_baseline": 410773425621,
+      "release_credit": 22340040720,
+      "receiving_existing_floor": 433484498760,
+      "own_kept_bytes": 6877965253,
+      "imported_bytes": 10465645066,
+      "projected_bytes": 489081720087,
+      "own_envelope_bytes": 10737418240,
+      "covered_credit": 0,
+      "other_pending_bytes": 7516192768,
+      "failure_reserve_bytes": 20000000000,
+      "own_inventory_receipt": {
+        "path": "/tmp/wangly-fc-round15-a-hot-01a1a775/capacity/capacity-20261103T000527491019.json",
+        "sha256": "8d2f9d7c2f1ee1a1d36ddaf376d405b4e8c2e59211dbac5c2be4c1818d8ec409",
+        "basis": "complete_b4_inventory_no_parent_s3_writes_during_cost_trials"
+      },
+      "source_snapshot": {
+        "path": "/home/wangly/.local/state/sirui/szse344-b45-20261103-01a1901d/capacity-20261103T000527491019.json",
+        "sha256": "8d2f9d7c2f1ee1a1d36ddaf376d405b4e8c2e59211dbac5c2be4c1818d8ec409",
+        "basis": "published model capacity inventory; original 10 GiB model envelope retained in full"
+      }
+    },
+    "projected_peak_bytes": 496262368535,
+    "own_additional_peak_bytes": 3959422976,
+    "peer_f_growth_bytes": 3221225472,
+    "quota_bytes": 500000000000,
+    "system_remaining_bytes": 2577149952,
+    "system_reserve_bytes": 1073741824,
+    "environment_receipt": "/tmp/wangly-sirui-server-environment/ca84a8498b019bf0/COMPLETE.json",
+    "environment_lock_sha256": "ca84a8498b019bf0d0553f536c9e98cd8f40ad626b9f48f7d52014e5bc3c1a44",
+    "python": "/tmp/wangly-sirui-server-environment/ca84a8498b019bf0/venv/bin/python",
+    "scale": {
+      "formal_days": 683,
+      "formal_rows": 3517578,
+      "input_days": 764,
+      "warmup_days": 81
+    },
+    "scientific": "approved round13 review and frozen contracts; purpose-specific focused tests; source/price validation remains a bounded gate",
+    "stability": "bounded signed IO reused; full-period and optimized pipeline stability not yet verified",
+    "recovery": "new attempt receipts; signed payload SHA checked before reuse; immutable accepted objects",
+    "duration": "audit and clock census are bounded stages; no full batch3a admission before complete five-day gate",
+    "memory": {
+      "account": 137438953472,
+      "guard": 107374182400,
+      "swap": 0,
+      "checkout": 1073741824,
+      "hot": 2147483648
+    }
+  },
+  "guard": {
+    "argv": [
+      "timeout",
+      "--signal=TERM",
+      "--kill-after=30s",
+      "7240",
+      "python",
+      "scripts/run_factor_candidates_tplusone_round15.py",
+      "run",
+      "--root",
+      "/home/wangly/hdd-store/outputs/sirui/factor-candidates/batch2/fc-batch2-tplusone-20261104-r01",
+      "--hot",
+      "/tmp/wangly-fc-round15-a-hot-01a1a775",
+      "--revision",
+      "ebc3162abf0ec3306e5557aa251939660894046e",
+      "--attempt",
+      "round15-r01"
+    ],
+    "business_command_timing": {
+      "active_wall_seconds": 446.1802549120039,
+      "boundary": "before child process creation through command exit; active clock excludes confirmed trading freezes",
+      "command": [
+        "timeout",
+        "--signal=TERM",
+        "--kill-after=30s",
+        "7240",
+        "python",
+        "scripts/run_factor_candidates_tplusone_round15.py",
+        "run",
+        "--root",
+        "/home/wangly/hdd-store/outputs/sirui/factor-candidates/batch2/fc-batch2-tplusone-20261104-r01",
+        "--hot",
+        "/tmp/wangly-fc-round15-a-hot-01a1a775",
+        "--revision",
+        "ebc3162abf0ec3306e5557aa251939660894046e",
+        "--attempt",
+        "round15-r01"
+      ],
+      "end_epoch": 1793832826.4432337,
+      "exit_code": 0,
+      "raw_wall_seconds": 446.1801473181695,
+      "schema_version": "guard-business-command-timing-v1",
+      "start_epoch": 1793832380.2630851
+    },
+    "cleanup_elapsed_seconds": 0.0,
+    "cpu_quota": "1600%",
+    "end_ts": "2026-11-04T22:53:47.415669Z",
+    "exit_code": 0,
+    "git_revision": "ebc3162abf0ec3306e5557aa251939660894046e",
+    "guard_error": null,
+    "hostname": "dataserver-2",
+    "killed_by_guard": false,
+    "lock_name": "heavy_task",
+    "memory_high": null,
+    "memory_max": "100G",
+    "memory_swap_max": "0",
+    "mode": "systemd",
+    "name": "fc-tplusone-r15-r01",
+    "parent_slice": {
+      "events_delta": {
+        "high": 0,
+        "low": 0,
+        "max": 0,
+        "oom": 0,
+        "oom_group_kill": 0,
+        "oom_kill": 0,
+        "sock_throttled": 0
+      },
+      "events_end": {
+        "high": 0,
+        "low": 0,
+        "max": 0,
+        "oom": 0,
+        "oom_group_kill": 0,
+        "oom_kill": 0,
+        "sock_throttled": 0
+      },
+      "events_source": "memory.events.local",
+      "events_start": {
+        "high": 0,
+        "low": 0,
+        "max": 0,
+        "oom": 0,
+        "oom_group_kill": 0,
+        "oom_kill": 0,
+        "sock_throttled": 0
+      },
+      "high": 128849018880,
+      "max": 137438953472,
+      "path": "/sys/fs/cgroup/user.slice/user-1007.slice",
+      "peak_bytes": 31694213120
+    },
+    "peak_source": "memory.peak",
+    "psi_memory": {
+      "end": "some avg10=1.28 avg60=0.94 avg300=0.68 total=56718651557\nfull avg10=1.28 avg60=0.94 avg300=0.67 total=56367131963",
+      "start": "some avg10=0.00 avg60=0.00 avg300=0.00 total=56713492835\nfull avg10=0.00 avg60=0.00 avg300=0.00 total=56361991159"
+    },
+    "resource_evidence": {
+      "average_effective_cores": {
+        "source": "cgroup_v2",
+        "status": "observed"
+      },
+      "cpu_system_seconds": {
+        "source": "cgroup_v2",
+        "status": "observed"
+      },
+      "cpu_throttled_seconds": {
+        "source": "cgroup_v2",
+        "status": "observed"
+      },
+      "cpu_usage_seconds": {
+        "source": "cgroup_v2",
+        "status": "observed"
+      },
+      "cpu_user_seconds": {
+        "source": "cgroup_v2",
+        "status": "observed"
+      },
+      "io_read_bytes": {
+        "source": "procfs_cgroup_processes",
+        "status": "observed"
+      },
+      "io_read_operations": {
+        "source": "procfs_cgroup_processes",
+        "status": "observed"
+      },
+      "io_write_bytes": {
+        "source": "procfs_cgroup_processes",
+        "status": "observed"
+      },
+      "io_write_operations": {
+        "source": "procfs_cgroup_processes",
+        "status": "observed"
+      },
+      "memory_current_end_bytes": {
+        "source": "cgroup_v2",
+        "status": "observed"
+      },
+      "memory_peak_bytes": {
+        "source": "cgroup_v2",
+        "status": "observed"
+      },
+      "swap_peak_bytes": {
+        "source": "cgroup_v2",
+        "status": "observed"
+      },
+      "wall_seconds": {
+        "source": "guard_monotonic_clock",
+        "status": "observed"
+      }
+    },
+    "resource_usage": {
+      "average_effective_cores": 2.274225584434262,
+      "cpu_system_seconds": 294.087628,
+      "cpu_throttled_seconds": 0.0,
+      "cpu_usage_seconds": 1016.945558,
+      "cpu_user_seconds": 722.85793,
+      "io_read_bytes": 2007040,
+      "io_read_operations": 347356,
+      "io_write_bytes": 449917203,
+      "io_write_operations": 102063,
+      "memory_current_end_bytes": 539852800,
+      "memory_peak_bytes": 17670385664,
+      "swap_peak_bytes": 0,
+      "wall_seconds": 447.16125126741827
+    },
+    "scope": {
+      "events_delta": {
+        "high": 0,
+        "low": 0,
+        "max": 0,
+        "oom": 0,
+        "oom_group_kill": 0,
+        "oom_kill": 0,
+        "sock_throttled": 0
+      },
+      "events_end": {
+        "high": 0,
+        "low": 0,
+        "max": 0,
+        "oom": 0,
+        "oom_group_kill": 0,
+        "oom_kill": 0,
+        "sock_throttled": 0
+      },
+      "events_source": "memory.events",
+      "events_start": {
+        "high": 0,
+        "low": 0,
+        "max": 0,
+        "oom": 0,
+        "oom_group_kill": 0,
+        "oom_kill": 0,
+        "sock_throttled": 0
+      }
+    },
+    "scope_cleanup_by_guard": false,
+    "scope_empty_after_cleanup": null,
+    "scope_kill_escalated": false,
+    "scope_memory_peak_bytes": 17670385664,
+    "scope_unit": "guard-fc-tplusone-r15-r01-748f153d.scope",
+    "sentinel_exit_code": 0,
+    "start_ts": "2026-11-04T22:46:19.377594Z",
+    "termination_reason": null,
+    "trading_window": {
+      "active_wall_seconds": 447.16125126741827,
+      "backup": {
+        "attempts": [],
+        "check_failures": 0,
+        "checkpoints": {
+          "missing_requested": "2026-11-05T08:57:00+08:00",
+          "missing_started": "2026-11-05T08:52:00+08:00",
+          "thaw": "2026-11-05T09:36:00+08:00"
+        },
+        "errors": [],
+        "last_check_error": null,
+        "retry_seconds": 30
+      },
+      "freeze_intervals": [],
+      "frozen_seconds": 0,
+      "helper_event_log": "/run/user/1007/sirui-trading-events/guard-fc-tplusone-r15-r01-748f153d.scope.jsonl",
+      "helper_events": [],
+      "helper_python": "/usr/bin/python3.14",
+      "policy": "freeze",
+      "start_wait_seconds": 0.000152,
+      "test_override": null,
+      "test_pause_grace_seconds": null,
+      "test_skipped_timers": []
+    },
+    "watchdog": {
+      "check_interval_seconds": 60.0,
+      "cpu_progress": {
+        "enabled": true,
+        "last_observed_delta_usec": 98511690,
+        "marks": 7,
+        "min_delta_usec": 1000000,
+        "usage_baseline_usec": 986469436
+      },
+      "enabled": true,
+      "idle_seconds": 2.127638516947627,
+      "last_progress_source": "guard_log",
+      "last_progress_ts": "2026-11-04T22:53:45.254384Z",
+      "paths": [
+        "/home/wangly/hdd-store/outputs/sirui/factor-candidates/batch2/fc-batch2-tplusone-20261104-r01/runs/round15-r01"
+      ],
+      "termination_reason": null,
+      "timeout_seconds": 900.0,
+      "trigger_ts": null,
+      "triggered": false
+    }
+  },
+  "guard_original": {
+    "path": "/home/wangly/.local/state/sirui/fc-round15-a-01a1a775/guard-output/algobench/reports/guard/fc-tplusone-r15-r01_20261104T224619Z_3206a719015d452d8bc1351ac948431a.json",
+    "sha256": "c0b60dc34f70dabbd0f72deb1465d7c6bc5e8df3634969cc584a989e09adf8e4",
+    "bytes": 6857
+  },
+  "source_summary": {
+    "objects": 13262,
+    "distinct_referenced_bytes": 11611582979,
+    "complete_identities": "native_acceptance.sources"
+  },
+  "worker_summary": {
+    "days": 683,
+    "cpu_seconds": 912.514340462,
+    "summed_day_wall_seconds": 3100.8673783130944
+  },
+  "clock": {
+    "server_ahead_seconds_estimate": 77.294659,
+    "lower_seconds": 76.403849,
+    "upper_seconds": 78.185469,
+    "method": "one-second server date interval bounded by paired client request timestamps; historical market event times unchanged"
+  },
+  "retention": {
+    "final": "values, acceptance and COMPLETE remain immutable and native-readable",
+    "primitives": "retire after final task readback; actual receipt reported in round15 integration",
+    "local": "published report plus exact receipts under task runtime; review 2026-11-06"
+  },
+  "doris_queries": 0,
+  "new_rqdata_downloads": 0,
+  "model_stage_started": false
+}
