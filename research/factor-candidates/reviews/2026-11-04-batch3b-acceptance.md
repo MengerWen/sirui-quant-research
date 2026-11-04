@@ -1,30 +1,45 @@
-# 第3b批：计算容量准入与验收状态
+# 第3b批：计算准入与验收状态
 
-本轮第14轮PLAN F6停在容量准入，未启动取数速度门或全期计算。新增因子值0列；四族九列均保持reviewed。米筐工作属于F2，仍按用户要求等待wenjie现有scope释放资源后推进，进度见本轮checks报告。本报告的容量结论不代表F2已经完成。
+F1、F2下载和F3指定边界核对已完成，四族九列已登记、预注册。当前只完成五日源原语试读；九列端到端速度门、全期计算和逐列验收均未执行，新增签收因子值0列。用户2026-11-04 16:59:44.807通知V4占15核后，本批没有新启动wangly计算guard；尚未收到释放通知。预计5–7小时不作为释放凭证。四族保持reviewed，不进入模型。
+
+## 输入与运行身份
+
+全部本轮米筐调用实际在wangly、dataserver-2，用户15:36:15.317授权该账户直接使用米筐；wenjie米筐调用0次，其沪市scope未修改、停止或接管。1712次业务调用完成390份权重、35份ETF分钟线、1281份公告分片。公告全期3728521行、153943911字节；完整下载源尚未发布封存清单或写签收标记，完整内容SHA为null。F3独立样本已签收，15/15指定边界通过，详见[checks](2026-11-04-round14-batch3b-checks.md)。
+
+正式输出根为`/home/wangly/hdd-store/outputs/sirui/factor-candidates/batch3b/fc-batch3b-20261104-r01/`。目前其中只有`runs/etf-source-r01`和`runs/lead-source-r01`的源原语及证据，不是最终因子面板。最终列目录、COMPLETE和签收列均未生成。
+
+登记冻结提交`2a1c79861b0450d50f78ef4b738a5b01f96e62f4`；预注册和计算PLAN首版`8d5cb70c1cc6fccba533e50d40cbee2ab744b20d`。9条definition与登记Git blob逐字相同。执行及核验代码已推送`d316b86d8aea6cfc9366d24972395810866c4a43`，远端main包含该提交；服务器仍保留实际下载版本`f0584ba15966de2d8148435002221cd3ee61b9d4`，未同步或运行新计算入口。
 
 ## 容量准入
 
-独立检查账户wangly，服务器dataserver-2，代码`16d9c484af016fb410a79286135e58ea21c70f79`。本机两项容量边界测试通过后提交、推送，服务器核对GitHub main包含目标SHA，再在detached临时检出运行。常规main没有被本会话切换。
+复用`run_factor_candidates_batch2.capacity_admission`，保留固定账户基数、完整模型包络和退役抵扣，另预留本批4GiB；没有用较低当前摘要重置原基数。
 
-容量入口复用`run_factor_candidates_batch2.capacity_admission`与`prepare_szse344_model_inputs.capacity`，保留原有固定账户基数、退役抵扣和模型清单凭证，另加本批4GiB峰值：导入2.5GiB、最终列/统计512MiB、验收恢复余量1GiB。没有以较低账户摘要重置基数。
+|轮次|服务器原始北京时间|代码|结果|
+|---|---|---|---|
+|r01|13:17:07.777–13:17:38.290|16d9c484af016fb410a79286135e58ea21c70f79|原生退役清单请求超时，未准入|
+|r02|15:49:51.783–15:50:22.561|3d00a0d00d47ebff560cd6b63038f6286d8d155e|同一原生1000对象大页请求超时，未准入|
+|r03|15:56:41.168–15:57:16.004|610cb64905326a2b58ece06112ce4a86440174eb|原生16对象小页完整翻页，容量单项通过|
 
-读取`outputs/sirui/storage-cleanup/2026-10-30-z3-retirement/`的原生分页清单时返回`StorageError: HTTP 0，TimeoutError`。完整容量凭证没有取得，剩余空间和最终峰值准入结论未知。按PLAN“运行前验收或容量准入不通过：不运行”，本轮停止依赖该项凭证的wangly导入和F6计算，不绕过原有清单，不循环重试，也不清理其他任务腾空间。F3依赖已签收ETF分钟线，当前没有导入数据，1条Doris预算仍未使用。
+r03完整验证516个退役对象仍不存在，保留固定接收基数433484498760字节、已有材料与完整模型包络、其他在途7516192768字节、失败余量20000000000字节。公共外推489081720087字节，加本批4GiB为493376687383字节，小于账户500000000000字节。函数墙钟34.835866秒、CPU0.467461秒；guard墙钟36.049654秒、CPU1.546025秒、平均0.042886有效核、内存峰值189059072字节、swap0，退出0。
 
-服务器原始北京时间13:17:07.777–13:17:38.290，函数墙钟30.512940秒、CPU 0.339106秒。服务器比本机约快79秒，约校正时段13:15:49–13:16:19；时长由同一原始时钟测量。guard限1核、8GiB、memory.high 6GiB、swap 0，检查是IO和凭证核验，未启动CPU重计算。guard CPU 1.505532秒、资源墙钟32.057403秒、平均0.046964有效核、内存峰值183386112字节、swap 0，退出1。退出后scope为inactive，无本会话业务进程存活。
+容量结果`/home/wangly/.local/state/sirui/fc-round14-batch3b-20261104-01a1a09c/capacity-result-r03.json`，SHA `208e1799d0cd162dd5bd1e8da377109200c7168658de4d51b5a744590440f7de`；完整guard SHA `418c324f74cff248d2070fcd4bb937d7a081836c3d18c9496b167dacc660cbc7`。前两轮真实失败凭证继续保留，同名JSON列出三个结果的身份。r03只证明当时容量单项通过，不能替代科学输入和速度门；V4释放后须重新核资源及新鲜容量凭证。
 
-|保留证据|身份|
-|---|---|
-|`/home/wangly/.local/state/sirui/fc-round14-batch3b-20261104-01a1a09c/capacity-result-r01.json`|SHA `33509434f64288734ef142595cfcb5fd2a13109d79d0f4ea9850164d5db274b7`|
-|同控制根下`algobench/reports/guard/fc-round14-batch3b-capacity_20261104T051706Z_2ce5e669888a47e9a1462f0afec04bf6.json`|SHA `540f20d295376ef60ce0f3fbbafcabffff50185aee707b69aaa6854dafe1e6ff`|
-|`checkout-cleanup-r02-prepared.json`、`checkout-cleanup-r02-complete.json`|删除前逐文件SHA、运行引用核验及删除后缺失/保留源复核|
+## 五日源原语试读
 
-预期正式输出位置为`/home/wangly/hdd-store/outputs/sirui/factor-candidates/batch3b/fc-batch3b-20261104-r01/`；本轮未在该处生成因子面板。容量检查自身不发Doris，不调用米筐，不计算候选因子。
+以下均在资源等待通知之前执行，代码`f0584ba15966de2d8148435002221cd3ee61b9d4`、账户wangly。只测源读取与每日充分统计，没有生成九列因子，没有作出全期运行准入。
+
+|阶段|日期|业务时段、墙钟|实际与有限外推|
+|---|---|---|---|
+|9只ETF逐笔|2026-01-14、2024-08-13、2024-10-24、2026-10-22、2026-10-29|16:37:10.523–16:37:32.953；22.430063秒|45条单日查询；均值全期3104.655秒、单日长尾外推5015.556秒，仅取数|
+|股票分钟源|2026-01-14、2024-08-13、2026-09-10、2026-10-22、2026-10-29|16:37:47.377–16:37:59.208；11.831675秒|五日源字节86579388，端点股票数5167/5089/5206/5218/5216；读取全期外推1616.200秒|
+
+ETF逐日返回38291/11618/46435/41255/52722行，日墙钟10.5184/13.1297/10.0131/3.9280/3.0476秒，CPU0.1970/0.1459/0.1782/0.1716/0.2079秒。股票源各日墙钟6.7270/8.2804/8.1869/9.8950/8.6718秒，CPU0.6199/0.8660/0.9197/0.9217/0.9254秒。原始逐笔不落盘；复用已封存股票分钟片，逐源09:36以后改值不改变端点归约。S3缓存温度未验证，不能称为完整冷缓存测速。
+
+ETF源guard墙钟46.571893秒、CPU22.922799秒、0.492202有效核、内存峰值4344299520字节；股票源guard26.050799秒、CPU16.989944秒、0.652185有效核、内存峰值4343762944字节，二者swap0、退出0。guard包含输入验签与启动，业务试读另计。源试读主要受查询与IO限制，不把16核配额称为16核实用。已验签原语将按文件SHA直接复用，完整速度门仍计入原始取数长尾。
 
 ## 九列验收状态
 
-所有条目的正式计算状态为未启动，以下指标均未测量，不能将缺失率写成0或100%，也不能把“没有检查失败”写成验收通过。
-
-|变体|状态|独立前缀复算|缺失率、未来信息检查、相关性|
+|变体|状态|独立前缀|缺失率、未来信息、相关性|
 |---|---|---:|---|
 |VAR-ETF-PRESSURE-001-01|未计算，reviewed|0/10|未执行|
 |VAR-ETF-PRESSURE-001-02|未计算，reviewed|0/10|未执行|
@@ -36,14 +51,57 @@
 |VAR-EVENT-CONGESTION-001-01|未计算，reviewed|0/10|未执行|
 |VAR-EVENT-CONGESTION-001-02|未计算，reviewed|0/10|未执行|
 
-取数、计算下限、串行开销、长尾、验证、发布、收尾及全期外推均为null，未判断是否≤6小时；正式全期实际耗时为null。逐列逐年、逐市场缺失率、09:35以后成交/09:36以后分钟线/截止后公告/未来日期变动测试均未运行。批内以及与第2批、第3a批已签收列的|r|>0.95配对未测量；market每日同值未验收，`measured_max_abs_corr`未填。没有输出全NaN占位列。
+完整端到端外推为null，未判断≤6小时，正式全期实际耗时为null。逐年、逐市场缺失率、高相关对、market每日同值和最大绝对相关系数均未验收。不将未运行的缺失率填0或100%，不输出全NaN占位列。
 
-## 登记与可复用结果
+本机执行链9项测试通过，包括合成数据九列90个前缀、真实Parquet不可变写入、覆盖不足例、独立标量与相关系数分母、模型释放时间和保护窗时钟。随后执行器4项测试复跑通过。每次先核pytest互斥，再用`scripts/run_windows_pytest.py`，证据在同名JSON；这些测试不等于真实九列生产验收。
 
-九列登记版本为`2a1c79861b0450d50f78ef4b738a5b01f96e62f4`；预注册和计算PLAN提交`8d5cb70c1cc6fccba533e50d40cbee2ab744b20d`。预注册9条definition与对应登记Git blob逐字一致，公共加载器回读通过；后续数据的SHA不预填。ETF数值函数已通过10项本机契约测试；分钟前缀入口2项测试通过，包括沪2023版2.4.2、4.1.3对应的基金14:59非零成交量情形。这些测试不替代真实F3或九列生产验收。
+## 保留源和待完成项
 
-已签收池的元信息导出独立完成，代码`20d71b49971595fdc42c82b7330ada187cd38ca4`，输出同控制根`input-metadata.json`，367823字节，SHA `0626201218ede8af676cf008d92cbef27d42222a17ff3eb62e9c198d91e3f0ae`。正式池683日、3517578股票日，研究日764，公告代码并集5328，39个月末日历；未新增日线查询或米筐调用。函数墙钟11.620502秒，guard墙钟12.531801秒、CPU 10.784152秒、内存峰值1332723712字节。元信息导出不算本批因子计算。
+已签收池元信息367823字节、SHA `0626201218ede8af676cf008d92cbef27d42222a17ff3eb62e9c198d91e3f0ae`；研究764日、热身81日、正式683日3517578股票日、公告代码并集5328。公共日历8753日与严格滞后行业身份沿用原签收源，未新增日线或股票分钟线下载。
 
-本会话两份先后使用的wangly临时检出均在最后消费者退出、无未提交成果或独有提交、无进程引用后移除，删除后核对路径不存在且worktree注销。两次分别1754文件/40408467逻辑字节、2114文件/46780266逻辑字节，合计87188733字节；没有测量实际分配块变化，不将Git公共对象库计作已释放。元信息、容量错误及guard唯一证据在检出之外保留，供本轮审核。F2后续资源等待与其他本机暂存收尾另在checks报告记实际结果。
+本会话早期wangly临时检出两份已在无引用、无独有成果后移除，共3868文件、87188733逻辑字节；wenjie临时检出已移除，1550文件、20456744逻辑字节。当前唯一临时检出`/tmp/wangly-fc-round14-f-01a1a09c`留作后续运行。必要下载源、原语和审计证据保留至本轮审核，2026-11-11复查，不自动删除。本机已验证清理390文件、4974685逻辑字节，全部pytest样本目录已删除，保留日志与控制证据约0.9MB；没有测量分配块变化，不将逻辑字节称为实际释放空间。
 
-当前全目录校验通过：72维度、64族。状态数：computed 22、idea 2、in_model 8、parked 1、rejected 1、reviewed 30。本会话没有把未计算族提升为computed。
+下一步只在收到模型释放通知后进行：重新预检；封存并原生回读全源；完整热身加第一季度速度门，计入全部核验与发布收尾；外推≤6小时则直接全期并逐列验收，否则按PLAN停在速度门。单项受阻仍完成其余具备条件的列。最终更新四族状态、重新生成OVERVIEW、完成自有暂存清理及报告推送。
+
+当前目录校验通过：72维度、64族；computed 22、in_model 8、reviewed 30、idea 2、parked 1、rejected 1。本会话未将未验收族提升为computed。
+
+## 已推送提交
+
+下列本会话第14轮提交均已核对为远端main祖先；运行阶段的实际SHA分别列在上文与checks，同名JSON保留完整身份。
+
+|SHA|用途|
+|---|---|
+|`1f903e3599ab0edf02395933e916eb8b0285d520`|feat: add bounded round14 Shenzhen ETF location checks|
+|`1efc11fb1638ca298f1284f9266a7ca3237da3e2`|fix: inherit shared page limits for batch3b ETF checks|
+|`60f120db7757d3e101894ceb93e596894f34d1be`|feat: register ETF minute lead and date-based announcement variants|
+|`1927f8a0444a4735126c14d0dcf7eddb712cad77`|feat: add quota-accounted batch3b RQData probes|
+|`138273f28a926f3f1f318b94a4772e09a494eca2`|feat: implement approved batch3b ETF numerical contracts|
+|`2a1c79861b0450d50f78ef4b738a5b01f96e62f4`|feat: register nine-ETF pressure variants after Shenzhen checks|
+|`8d5cb70c1cc6fccba533e50d40cbee2ab744b20d`|feat: freeze batch3b nine-variant preregistration and compute plan|
+|`20d71b49971595fdc42c82b7330ada187cd38ca4`|feat: derive batch3b announcement universe from signed PIT inputs|
+|`e2e7bb6749155e6802ca143e1c02e0dc58cc060a`|feat: add resumable batch3b ETF weight and minute downloads|
+|`5cd53ddc50c6b6a78d0370ffb0b9c98eb7a90c03`|docs: record four ETF location checks and pending batch3b inputs|
+|`cc8ded119a7af74545c97b8be12c467fcbab53d7`|feat: check ETF minute prefixes with the approved single-query budget|
+|`876b78063ecb84dec198e592bbed28a822ea07f7`|feat: retain complete batch3b announcement probe identities|
+|`16d9c484af016fb410a79286135e58ea21c70f79`|feat: check batch3b storage against the signed account baseline|
+|`9051fe825129de5896603af7b2c8e4403299d6d4`|docs: record batch3b capacity stop and unmeasured acceptance|
+|`d7b8c561236b5c29317e710e24dce56c0bd0a31d`|fix: inspect batch3b instrument payloads without implicit SDK requests|
+|`b58fb849edd1b75c0f4c56db57653bce53bd0d2e`|feat: gate batch3b announcement downloads with a quota-accounted sample month|
+|`9bd1c625059ff3eafd83fed3fd1467c302107017`|fix: enforce batch3b download windows against the reference clock|
+|`ae0233178c1a51bd8eeab3bf09c823025e864c16`|fix: cap batch3b requests at the authorized daily RQData allowance|
+|`4df49e722eea2e1594a31c1c801d28b0630169b9`|fix: preserve undispatched batch3b probes across resource waits|
+|`e562db72824a6ec8b932291c9b148df038d39835`|feat: sign a bounded ETF minute sample for independent batch3b prefix checks|
+|`26cdd3737370c3ad24f11debafc818c9137264c5`|fix: preserve published batch3b input directories as immutable sources|
+|`42811272d4ae8fbbb7d28dcad4fa772c62f88e12`|feat: export derived batch3b prefix decisions with server-side trade evidence|
+|`3d00a0d00d47ebff560cd6b63038f6286d8d155e`|feat: enable authorized batch3b RQData acquisition on wangly|
+|`b07f047ef4a722615c49798e5af28ec858ee502c`|feat: bound batch3b probes and one-day ETF input independently of bulk storage|
+|`610cb64905326a2b58ece06112ce4a86440174eb`|fix: bound native object pages in batch3b capacity admission|
+|`d7ba75a4a67a28f98234ae9e9f30bf0fef888829`|feat: measure complete batch3b ETF source windows before full computation|
+|`e4ad0af0c5ff1d9d5971e7cc39e186ed0f01e9a7`|feat: assemble causal batch3b ETF pressure and lead panels|
+|`b9aecd66187bf9e41ccd0f486696630048e81e44`|feat: measure signed stock-minute acquisition for batch3b LEAD|
+|`f0584ba15966de2d8148435002221cd3ee61b9d4`|perf: size full announcement requests from signed batch3b sample memory|
+|`ccbb1690a837ec0f7154157de252b90be7760f90`|feat: compute visible date-precision batch3b announcement clocks|
+|`71582dbfb7e1f0af682870809d76fbfab8019323`|test: add independent scalar oracles for all nine batch3b forms|
+|`4b4bb2b7a2d13ca39828b02eae866139377a37f3`|fix: preserve financial main-report versions and explicit ingestion time units|
+|`ad141801325759bb716257aa4bec28a09f7844c3`|fix: retain batch3b ETF query attempts across source failures|
+|`d316b86d8aea6cfc9366d24972395810866c4a43`|feat: execute and verify the nine frozen batch3b factors|

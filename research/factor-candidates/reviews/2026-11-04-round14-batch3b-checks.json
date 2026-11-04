@@ -1,11 +1,11 @@
 {
   "schema": "round14-batch3b-checks-v1",
-  "status": "F1_complete_F2_waiting_resources",
-  "as_of_local": "2026-11-04T12:57:06.668065+08:00",
+  "status": "F1_F2_downloads_F3_complete_publication_and_computation_wait_model_release",
+  "as_of_local": "2026-11-04T18:45:19.928607+08:00",
   "plan": "PLAN/2026-11-04-factor-candidates-round14.md",
   "a_commit": "37e54d9a50d047254a5de7214e6a3c62fff2db2d",
   "controller_confirmation": "2026-11-04T11:31:00+08:00",
-  "user_resource_instruction": "等待当前scope释放资源了再进行当前任务",
+  "user_resource_instruction": "V4 occupies 15 cores; no new wangly computation guard until user-transmitted release notice",
   "F1": {
     "identity": {
       "account": "wangly",
@@ -383,30 +383,1670 @@
     }
   },
   "F2": {
-    "status": "waiting_resources",
-    "business_attempts": {
-      "instruments": 0,
-      "index_weights_probe": 0,
-      "announcement_probe": 0,
-      "index_weights_download": 0,
-      "etf_minute_download": 0,
-      "announcement_download": 0
+    "account": "wangly",
+    "host": "dataserver-2",
+    "wenjie_business_calls": 0,
+    "status": "download_stages_complete_full_source_not_yet_published",
+    "SDK_version": "3.5.3.1",
+    "root": "/home/wangly/hdd-store/scratch/sirui/factor-candidates/round14-batch3b/fc-batch3b-inputs-20261104-r01",
+    "stage_status": {
+      "weights": {
+        "complete": true,
+        "unique_requests": 390,
+        "reused_probe_parts": 10,
+        "new_requests": 380,
+        "association": "approved pairs; current mapping checked separately"
+      },
+      "etf_minutes": {
+        "complete": true,
+        "first": "2023-12-01",
+        "last": "2026-10-30",
+        "codes": [
+          "510050.XSHG",
+          "510300.XSHG",
+          "510500.XSHG",
+          "512100.XSHG",
+          "159915.XSHE",
+          "588000.XSHG",
+          "512800.XSHG",
+          "512880.XSHG",
+          "512480.XSHG",
+          "512170.XSHG"
+        ]
+      },
+      "announcement_sample": {
+        "sample_start": "2026-04-01",
+        "sample_end": "2026-04-30",
+        "sample_calendar_days": 30,
+        "full_start": "2022-01-01",
+        "full_end": "2026-10-30",
+        "full_calendar_days": 1764,
+        "factor": 58.8,
+        "sample_rows": 180626,
+        "sample_file_bytes": 7266756,
+        "sample_quota_bytes": 24631297,
+        "sample_network_bytes": 24860673,
+        "projected_rows": 10620809,
+        "projected_bytes_by_basis": {
+          "file": 427285253,
+          "quota": 1448320264,
+          "network": 1461807573
+        },
+        "projected_bytes": 1461807573,
+        "limit_bytes": 2147483648,
+        "full_download_allowed": true,
+        "limitation": "one peak reporting month extrapolation; not a statistical upper confidence bound",
+        "complete": true
+      },
+      "announcement_full_admission": {
+        "batch_codes": 256,
+        "estimated_response_peak_bytes": 592400288,
+        "memory_high_bytes": 6442450944,
+        "memory_max_bytes": 8589934592,
+        "basis": "signed peak-month deep dataframe bytes; eight live images plus 512MiB baseline",
+        "sample_reused": true,
+        "sample_parts": 84
+      },
+      "announcements": {
+        "complete": true,
+        "first": "2022-01-01",
+        "last": "2026-10-30",
+        "codes": 5328,
+        "schema": [
+          "order_book_id",
+          "info_date",
+          "announcement_link",
+          "category",
+          "create_tm",
+          "file_type",
+          "info_type",
+          "language",
+          "media",
+          "title",
+          "rice_create_tm"
+        ],
+        "accepted_asof_limitation": true,
+        "request_memory": {
+          "batch_codes": 256,
+          "estimated_response_peak_bytes": 592400288,
+          "memory_high_bytes": 6442450944,
+          "memory_max_bytes": 8589934592,
+          "basis": "signed peak-month deep dataframe bytes; eight live images plus 512MiB baseline",
+          "sample_reused": true,
+          "sample_parts": 84
+        }
+      }
     },
-    "sdk_initialized": false,
-    "quota_queries": 0,
-    "quota_remaining_bytes": null,
-    "download_bytes": 0,
-    "network_bytes": 0,
-    "import_path": null,
-    "import_sha256": null,
-    "latest_observed_scope": "guard-sse683-bbo-grid-last-side-tk21-f8351e40.scope",
-    "latest_observed_cpu_quota": 16
+    "parts": {
+      "weights": 390,
+      "etf_minutes": 35,
+      "announcements": 1281
+    },
+    "rows": {
+      "weights": 87048,
+      "etf_minutes": 1689600,
+      "announcements": 3728521
+    },
+    "file_bytes": {
+      "weights": 2005855,
+      "etf_minutes": 29665914,
+      "announcements": 153943911
+    },
+    "download_manifest_sha256": "c07bfce282acfece37b59a2319591e2a637d6ea9c7728581c55dc3e5291c6ba9",
+    "request_log_sha256": "80f70a4a3f2f7cdd86f9be66330b8f2eab5a261da5715bdeeae26c0ecd698f92",
+    "business_calls": {
+      "instruments": 1,
+      "index_weights": 390,
+      "get_announcement": 1286,
+      "get_price": 35
+    },
+    "business_call_count": 1712,
+    "request_states": {
+      "complete": 1712
+    },
+    "first_request_at": "2026-11-04T15:54:16.852814+08:00",
+    "last_request_at": "2026-11-04T18:21:10.023040+08:00",
+    "probe_results": [
+      {
+        "request_key": "935c151ea6ac219f52150a2c86232fb201f7dee8bf4e444ff28598d5001c3e6c",
+        "category": "etf_probe",
+        "request": {
+          "api": "instruments",
+          "codes": [
+            "510050.XSHG",
+            "510300.XSHG",
+            "510500.XSHG",
+            "512100.XSHG",
+            "159915.XSHE",
+            "588000.XSHG",
+            "512800.XSHG",
+            "512880.XSHG",
+            "512480.XSHG",
+            "512170.XSHG"
+          ]
+        },
+        "status": "sampled",
+        "instruments": [
+          {
+            "order_book_id": "510050.XSHG",
+            "symbol": "华夏上证50ETF",
+            "listed_date": "2005-02-23",
+            "underlying_order_book_id": "000016.XSHG",
+            "fund_type": "StockIndex",
+            "exchange": "XSHG",
+            "returned_fields": {
+              "order_book_id": "510050.XSHG",
+              "market_tplus": 1,
+              "symbol": "华夏上证50ETF",
+              "exchange": "XSHG",
+              "status": "Active",
+              "establishment_date": "2004-12-30",
+              "de_listed_date": "0000-00-00",
+              "type": "ETF",
+              "trading_hours": "09:31-11:30,13:01-15:00",
+              "abbrev_symbol": "HXSZ50ETF",
+              "round_lot": 100,
+              "listed_date": "2005-02-23",
+              "underlying_order_book_id": "000016.XSHG",
+              "underlying_name": "上证50指数",
+              "least_redeem": 900000.0,
+              "trading_code": "510050",
+              "board_type": 1,
+              "fund_type": "StockIndex",
+              "latest_size": 20380062492.79
+            }
+          },
+          {
+            "order_book_id": "510300.XSHG",
+            "symbol": "华泰柏瑞沪深300ETF",
+            "listed_date": "2012-05-28",
+            "underlying_order_book_id": "000300.XSHG",
+            "fund_type": "StockIndex",
+            "exchange": "XSHG",
+            "returned_fields": {
+              "order_book_id": "510300.XSHG",
+              "market_tplus": 1,
+              "symbol": "华泰柏瑞沪深300ETF",
+              "exchange": "XSHG",
+              "status": "Active",
+              "establishment_date": "2012-05-04",
+              "de_listed_date": "0000-00-00",
+              "type": "ETF",
+              "trading_hours": "09:31-11:30,13:01-15:00",
+              "abbrev_symbol": "HTBRHS300ETF",
+              "round_lot": 100,
+              "listed_date": "2012-05-28",
+              "underlying_order_book_id": "000300.XSHG",
+              "underlying_name": "沪深300指数",
+              "least_redeem": 900000.0,
+              "trading_code": "510300",
+              "board_type": 1,
+              "fund_type": "StockIndex",
+              "latest_size": 106879396730.03
+            }
+          },
+          {
+            "order_book_id": "510500.XSHG",
+            "symbol": "南方中证500ETF",
+            "listed_date": "2013-03-15",
+            "underlying_order_book_id": "000905.XSHG",
+            "fund_type": "StockIndex",
+            "exchange": "XSHG",
+            "returned_fields": {
+              "order_book_id": "510500.XSHG",
+              "market_tplus": 1,
+              "symbol": "南方中证500ETF",
+              "exchange": "XSHG",
+              "status": "Active",
+              "establishment_date": "2013-02-06",
+              "de_listed_date": "0000-00-00",
+              "type": "ETF",
+              "trading_hours": "09:31-11:30,13:01-15:00",
+              "abbrev_symbol": "NFZZ500ETF",
+              "round_lot": 100,
+              "listed_date": "2013-03-15",
+              "underlying_order_book_id": "000905.XSHG",
+              "underlying_name": "中证小盘500指数",
+              "least_redeem": 400000.0,
+              "trading_code": "510500",
+              "board_type": 1,
+              "fund_type": "StockIndex",
+              "latest_size": 41907550937.88
+            }
+          },
+          {
+            "order_book_id": "512100.XSHG",
+            "symbol": "南方中证1000ETF",
+            "listed_date": "2016-11-04",
+            "underlying_order_book_id": "000852.XSHG",
+            "fund_type": "StockIndex",
+            "exchange": "XSHG",
+            "returned_fields": {
+              "order_book_id": "512100.XSHG",
+              "market_tplus": 1,
+              "symbol": "南方中证1000ETF",
+              "exchange": "XSHG",
+              "status": "Active",
+              "establishment_date": "2016-09-29",
+              "de_listed_date": "0000-00-00",
+              "type": "ETF",
+              "trading_hours": "09:31-11:30,13:01-15:00",
+              "abbrev_symbol": "NFZZ1000ETF",
+              "round_lot": 100,
+              "listed_date": "2016-11-04",
+              "underlying_order_book_id": "000852.XSHG",
+              "underlying_name": "中证1000指数",
+              "least_redeem": 2000000.0,
+              "trading_code": "512100",
+              "board_type": 1,
+              "fund_type": "StockIndex",
+              "latest_size": 20627817908.02
+            }
+          },
+          {
+            "order_book_id": "159915.XSHE",
+            "symbol": "易方达创业板ETF",
+            "listed_date": "2011-12-09",
+            "underlying_order_book_id": "399006.XSHE",
+            "fund_type": "StockIndex",
+            "exchange": "XSHE",
+            "returned_fields": {
+              "order_book_id": "159915.XSHE",
+              "market_tplus": 1,
+              "symbol": "易方达创业板ETF",
+              "exchange": "XSHE",
+              "status": "Active",
+              "establishment_date": "2011-09-20",
+              "de_listed_date": "0000-00-00",
+              "type": "ETF",
+              "trading_hours": "09:31-11:30,13:01-15:00",
+              "abbrev_symbol": "YFDCYBETF",
+              "round_lot": 100,
+              "listed_date": "2011-12-09",
+              "underlying_order_book_id": "399006.XSHE",
+              "underlying_name": "创业板指数",
+              "least_redeem": 1000000.0,
+              "trading_code": "159915",
+              "board_type": 1,
+              "fund_type": "StockIndex",
+              "latest_size": 65042920483.81
+            }
+          },
+          {
+            "order_book_id": "588000.XSHG",
+            "symbol": "华夏上证科创板50成份ETF",
+            "listed_date": "2020-11-16",
+            "underlying_order_book_id": "000688.XSHG",
+            "fund_type": "StockIndex",
+            "exchange": "XSHG",
+            "returned_fields": {
+              "order_book_id": "588000.XSHG",
+              "status": "Active",
+              "market_tplus": 1,
+              "round_lot": 100,
+              "exchange": "XSHG",
+              "trading_hours": "09:31-11:30,13:01-15:00",
+              "abbrev_symbol": "HXSZKCB50CFETF",
+              "listed_date": "2020-11-16",
+              "symbol": "华夏上证科创板50成份ETF",
+              "de_listed_date": "0000-00-00",
+              "type": "ETF",
+              "establishment_date": "2020-09-28",
+              "underlying_name": "上证科创板50成份指数",
+              "underlying_order_book_id": "000688.XSHG",
+              "trading_code": "588000",
+              "board_type": 1,
+              "least_redeem": 3000000.0,
+              "fund_type": "StockIndex",
+              "latest_size": 94129136019.19
+            }
+          },
+          {
+            "order_book_id": "512800.XSHG",
+            "symbol": "华宝中证银行ETF",
+            "listed_date": "2017-08-03",
+            "underlying_order_book_id": "399986.XSHE",
+            "fund_type": "StockIndex",
+            "exchange": "XSHG",
+            "returned_fields": {
+              "order_book_id": "512800.XSHG",
+              "market_tplus": 1,
+              "symbol": "华宝中证银行ETF",
+              "exchange": "XSHG",
+              "status": "Active",
+              "establishment_date": "2017-07-18",
+              "de_listed_date": "0000-00-00",
+              "type": "ETF",
+              "trading_hours": "09:31-11:30,13:01-15:00",
+              "abbrev_symbol": "HBZZYHETF",
+              "round_lot": 100,
+              "listed_date": "2017-08-03",
+              "underlying_order_book_id": "399986.XSHE",
+              "underlying_name": "中证银行指数",
+              "least_redeem": 600000.0,
+              "trading_code": "512800",
+              "board_type": 1,
+              "fund_type": "StockIndex",
+              "latest_size": 9927297546.95
+            }
+          },
+          {
+            "order_book_id": "512880.XSHG",
+            "symbol": "国泰中证全指证券公司ETF",
+            "listed_date": "2016-08-08",
+            "underlying_order_book_id": "399975.XSHE",
+            "fund_type": "StockIndex",
+            "exchange": "XSHG",
+            "returned_fields": {
+              "order_book_id": "512880.XSHG",
+              "market_tplus": 1,
+              "symbol": "国泰中证全指证券公司ETF",
+              "exchange": "XSHG",
+              "status": "Active",
+              "establishment_date": "2016-07-26",
+              "de_listed_date": "0000-00-00",
+              "type": "ETF",
+              "trading_hours": "09:31-11:30,13:01-15:00",
+              "abbrev_symbol": "GTZZQZZQGSETF",
+              "round_lot": 100,
+              "listed_date": "2016-08-08",
+              "underlying_order_book_id": "399975.XSHE",
+              "underlying_name": "中证全指证券公司指数",
+              "least_redeem": 1000000.0,
+              "trading_code": "512880",
+              "board_type": 1,
+              "fund_type": "StockIndex",
+              "latest_size": 58275725068.23
+            }
+          },
+          {
+            "order_book_id": "512480.XSHG",
+            "symbol": "国联安半导体ETF",
+            "listed_date": "2019-06-12",
+            "underlying_order_book_id": "H30184.XSHG",
+            "fund_type": "StockIndex",
+            "exchange": "XSHG",
+            "returned_fields": {
+              "order_book_id": "512480.XSHG",
+              "market_tplus": 1,
+              "symbol": "国联安半导体ETF",
+              "exchange": "XSHG",
+              "status": "Active",
+              "establishment_date": "2019-05-08",
+              "de_listed_date": "0000-00-00",
+              "type": "ETF",
+              "trading_hours": "09:31-11:30,13:01-15:00",
+              "abbrev_symbol": "GLABDTETF",
+              "round_lot": 100,
+              "listed_date": "2019-06-12",
+              "underlying_order_book_id": "H30184.XSHG",
+              "underlying_name": "中证全指半导体产品与设备指数",
+              "least_redeem": 4000000.0,
+              "trading_code": "512480",
+              "board_type": 1,
+              "fund_type": "StockIndex",
+              "latest_size": 19247067254.37
+            }
+          },
+          {
+            "order_book_id": "512170.XSHG",
+            "symbol": "华宝中证医疗ETF",
+            "listed_date": "2019-06-17",
+            "underlying_order_book_id": "399989.XSHE",
+            "fund_type": "StockIndex",
+            "exchange": "XSHG",
+            "returned_fields": {
+              "order_book_id": "512170.XSHG",
+              "market_tplus": 1,
+              "symbol": "华宝中证医疗ETF",
+              "exchange": "XSHG",
+              "status": "Active",
+              "establishment_date": "2019-05-20",
+              "de_listed_date": "0000-00-00",
+              "type": "ETF",
+              "trading_hours": "09:31-11:30,13:01-15:00",
+              "abbrev_symbol": "HBZZYLETF",
+              "round_lot": 100,
+              "listed_date": "2019-06-17",
+              "underlying_order_book_id": "399989.XSHE",
+              "underlying_name": "中证医疗指数",
+              "least_redeem": 1000000.0,
+              "trading_code": "512170",
+              "board_type": 1,
+              "fund_type": "StockIndex",
+              "latest_size": 24329191567.22
+            }
+          }
+        ],
+        "returned_count": 10
+      },
+      {
+        "request_key": "66ec6146b3896c7de7cd938f306a0acab8e04877ef49749b1ae8b987fdf1d616",
+        "category": "etf_probe",
+        "request": {
+          "api": "index_weights",
+          "index": "000016.XSHG",
+          "date": "2023-06-30"
+        },
+        "status": "sampled",
+        "rows": 50,
+        "non_null": 50,
+        "valid_weights": 50,
+        "unique_components": 50,
+        "weight_sum": 0.99999
+      },
+      {
+        "request_key": "bcdb15e072060d5482aafaeca0a1a5b8a6848a4dad587737a3560a6daf711647",
+        "category": "etf_probe",
+        "request": {
+          "api": "index_weights",
+          "index": "000300.XSHG",
+          "date": "2023-06-30"
+        },
+        "status": "sampled",
+        "rows": 300,
+        "non_null": 300,
+        "valid_weights": 300,
+        "unique_components": 300,
+        "weight_sum": 0.9998900000000001
+      },
+      {
+        "request_key": "3cc46e3b927c8979a42ce1981c8aa40a655e4c25532997244fabd92b1fe933a7",
+        "category": "etf_probe",
+        "request": {
+          "api": "index_weights",
+          "index": "000905.XSHG",
+          "date": "2023-06-30"
+        },
+        "status": "sampled",
+        "rows": 500,
+        "non_null": 500,
+        "valid_weights": 500,
+        "unique_components": 500,
+        "weight_sum": 1.00008
+      },
+      {
+        "request_key": "8bbc703ee1358e721f771f1d0afdfa52f2ad5680aa9b8e9210d9006b5cc7a163",
+        "category": "etf_probe",
+        "request": {
+          "api": "index_weights",
+          "index": "000852.XSHG",
+          "date": "2023-06-30"
+        },
+        "status": "sampled",
+        "rows": 1000,
+        "non_null": 1000,
+        "valid_weights": 1000,
+        "unique_components": 1000,
+        "weight_sum": 1.00001
+      },
+      {
+        "request_key": "f8d29749ddb3a7c45ccef59f6839882b2cace1e543f9532ec08f3f1d4e222221",
+        "category": "etf_probe",
+        "request": {
+          "api": "index_weights",
+          "index": "399006.XSHE",
+          "date": "2023-06-30"
+        },
+        "status": "sampled",
+        "rows": 100,
+        "non_null": 100,
+        "valid_weights": 100,
+        "unique_components": 100,
+        "weight_sum": 0.999999
+      },
+      {
+        "request_key": "4e86fd1f4f2b5e4aaa2dca97b26298014029ac2b8548361467ad8d6dc78d4dd8",
+        "category": "etf_probe",
+        "request": {
+          "api": "index_weights",
+          "index": "000688.XSHG",
+          "date": "2023-06-30"
+        },
+        "status": "sampled",
+        "rows": 50,
+        "non_null": 50,
+        "valid_weights": 50,
+        "unique_components": 50,
+        "weight_sum": 0.9999899999999999
+      },
+      {
+        "request_key": "56aec7d4177fca29268bc0de1bfea02e7ea5029c8a19f16f5f488d0c89664d17",
+        "category": "etf_probe",
+        "request": {
+          "api": "index_weights",
+          "index": "399986.XSHE",
+          "date": "2023-06-30"
+        },
+        "status": "sampled",
+        "rows": 42,
+        "non_null": 42,
+        "valid_weights": 42,
+        "unique_components": 42,
+        "weight_sum": 0.99999
+      },
+      {
+        "request_key": "8fffcc769741fe20ce230fb82bcb0a0178cbba0ac16efe15504080d995ebce3a",
+        "category": "etf_probe",
+        "request": {
+          "api": "index_weights",
+          "index": "399975.XSHE",
+          "date": "2023-06-30"
+        },
+        "status": "sampled",
+        "rows": 50,
+        "non_null": 50,
+        "valid_weights": 50,
+        "unique_components": 50,
+        "weight_sum": 1.0
+      },
+      {
+        "request_key": "07362057f3dfb0fc503217d2046063e2e34fbc3e53b290a679c2625cce115c20",
+        "category": "etf_probe",
+        "request": {
+          "api": "index_weights",
+          "index": "H30184.XSHG",
+          "date": "2023-06-30"
+        },
+        "status": "sampled",
+        "rows": 83,
+        "non_null": 83,
+        "valid_weights": 83,
+        "unique_components": 83,
+        "weight_sum": 0.9999899999999999
+      },
+      {
+        "request_key": "e7d80bf8a9c52dc05768db3f0d6670a9e950546bc4619fb890274ff577f3a54d",
+        "category": "etf_probe",
+        "request": {
+          "api": "index_weights",
+          "index": "399989.XSHE",
+          "date": "2023-06-30"
+        },
+        "status": "sampled",
+        "rows": 50,
+        "non_null": 50,
+        "valid_weights": 50,
+        "unique_components": 50,
+        "weight_sum": 1.00001
+      },
+      {
+        "request_key": "f44f5eff0731672786fb8d4d4cda5b72e48e022b5789c31d88e096263d47cfd5",
+        "category": "announcement_probe",
+        "request": {
+          "api": "get_announcement",
+          "codes": [
+            "000001.XSHE",
+            "600000.XSHG",
+            "300750.XSHE",
+            "688981.XSHG"
+          ],
+          "date": "2026-04-30"
+        },
+        "status": "sampled",
+        "response_file": {
+          "path": "announcement_probes/00-2026-04-30.json",
+          "bytes": 33065,
+          "sha256": "87a2f1b6c999e9549b908ece2f46db8681c5c2247aa2e7cc03421a3e362327e0"
+        },
+        "summary": {
+          "rows": 58,
+          "columns": [
+            "announcement_link",
+            "category",
+            "create_tm",
+            "file_type",
+            "info_type",
+            "language",
+            "media",
+            "title",
+            "rice_create_tm"
+          ],
+          "fields": {
+            "announcement_link": {
+              "dtype": "object",
+              "non_null": 58
+            },
+            "category": {
+              "dtype": "int64",
+              "non_null": 58
+            },
+            "create_tm": {
+              "dtype": "datetime64[ns]",
+              "non_null": 58,
+              "parseable": 58,
+              "non_midnight": 58,
+              "minimum": "2026-04-29 18:54:59",
+              "maximum": "2026-05-22 13:52:37"
+            },
+            "file_type": {
+              "dtype": "object",
+              "non_null": 58
+            },
+            "info_type": {
+              "dtype": "object",
+              "non_null": 52
+            },
+            "language": {
+              "dtype": "object",
+              "non_null": 58
+            },
+            "media": {
+              "dtype": "object",
+              "non_null": 58
+            },
+            "title": {
+              "dtype": "object",
+              "non_null": 58
+            },
+            "rice_create_tm": {
+              "dtype": "datetime64[ns]",
+              "non_null": 58,
+              "parseable": 58,
+              "non_midnight": 58,
+              "minimum": "2026-04-29 19:01:43",
+              "maximum": "2026-05-22 19:01:59"
+            }
+          },
+          "index_names": [
+            "order_book_id",
+            "info_date"
+          ],
+          "index_fields": {
+            "order_book_id": {
+              "dtype": "object",
+              "non_null": 58
+            },
+            "info_date": {
+              "dtype": "datetime64[ns]",
+              "non_null": 58,
+              "parseable": 58,
+              "non_midnight": 0,
+              "minimum": "2026-04-30 00:00:00",
+              "maximum": "2026-04-30 00:00:00"
+            }
+          },
+          "explicit_id_fields": []
+        }
+      },
+      {
+        "request_key": "034c6baee187693d0b013508da2ff2eae0856a01ef10c1e07d5bb9b95f6e221f",
+        "category": "announcement_probe",
+        "request": {
+          "api": "get_announcement",
+          "codes": [
+            "000001.XSHE",
+            "600000.XSHG",
+            "300750.XSHE",
+            "688981.XSHG"
+          ],
+          "date": "2026-04-30"
+        },
+        "status": "sampled",
+        "response_file": {
+          "path": "announcement_probes/01-2026-04-30.json",
+          "bytes": 33065,
+          "sha256": "07aeb314d2f8decea973847c8944f9fe6aab35de87eaa8c279551b1420582e1a"
+        },
+        "summary": {
+          "rows": 58,
+          "columns": [
+            "announcement_link",
+            "category",
+            "create_tm",
+            "file_type",
+            "info_type",
+            "language",
+            "media",
+            "title",
+            "rice_create_tm"
+          ],
+          "fields": {
+            "announcement_link": {
+              "dtype": "object",
+              "non_null": 58
+            },
+            "category": {
+              "dtype": "int64",
+              "non_null": 58
+            },
+            "create_tm": {
+              "dtype": "datetime64[ns]",
+              "non_null": 58,
+              "parseable": 58,
+              "non_midnight": 58,
+              "minimum": "2026-04-29 18:54:59",
+              "maximum": "2026-05-22 13:52:37"
+            },
+            "file_type": {
+              "dtype": "object",
+              "non_null": 58
+            },
+            "info_type": {
+              "dtype": "object",
+              "non_null": 52
+            },
+            "language": {
+              "dtype": "object",
+              "non_null": 58
+            },
+            "media": {
+              "dtype": "object",
+              "non_null": 58
+            },
+            "title": {
+              "dtype": "object",
+              "non_null": 58
+            },
+            "rice_create_tm": {
+              "dtype": "datetime64[ns]",
+              "non_null": 58,
+              "parseable": 58,
+              "non_midnight": 58,
+              "minimum": "2026-04-29 19:01:43",
+              "maximum": "2026-05-22 19:01:59"
+            }
+          },
+          "index_names": [
+            "order_book_id",
+            "info_date"
+          ],
+          "index_fields": {
+            "order_book_id": {
+              "dtype": "object",
+              "non_null": 58
+            },
+            "info_date": {
+              "dtype": "datetime64[ns]",
+              "non_null": 58,
+              "parseable": 58,
+              "non_midnight": 0,
+              "minimum": "2026-04-30 00:00:00",
+              "maximum": "2026-04-30 00:00:00"
+            }
+          },
+          "explicit_id_fields": []
+        }
+      },
+      {
+        "request_key": "1d108f0646ccc402c4ea9f96d0d24cedb82e41d65424dd7b8a4d79c818f29e22",
+        "category": "announcement_probe",
+        "request": {
+          "api": "get_announcement",
+          "codes": [
+            "000001.XSHE",
+            "600000.XSHG",
+            "300750.XSHE",
+            "688981.XSHG"
+          ],
+          "date": "2024-01-02"
+        },
+        "status": "sampled",
+        "response_file": {
+          "path": "announcement_probes/02-2024-01-02.json",
+          "bytes": 3173,
+          "sha256": "993dca3d219b69c3df2051e61727a060e44703f855ca560c109bb6aa3852cfba"
+        },
+        "summary": {
+          "rows": 5,
+          "columns": [
+            "media",
+            "category",
+            "title",
+            "language",
+            "file_type",
+            "info_type",
+            "announcement_link",
+            "create_tm",
+            "rice_create_tm"
+          ],
+          "fields": {
+            "media": {
+              "dtype": "object",
+              "non_null": 5
+            },
+            "category": {
+              "dtype": "int64",
+              "non_null": 5
+            },
+            "title": {
+              "dtype": "object",
+              "non_null": 5
+            },
+            "language": {
+              "dtype": "object",
+              "non_null": 5
+            },
+            "file_type": {
+              "dtype": "object",
+              "non_null": 5
+            },
+            "info_type": {
+              "dtype": "object",
+              "non_null": 5
+            },
+            "announcement_link": {
+              "dtype": "object",
+              "non_null": 5
+            },
+            "create_tm": {
+              "dtype": "datetime64[ns]",
+              "non_null": 5,
+              "parseable": 5,
+              "non_midnight": 5,
+              "minimum": "2024-01-02 11:03:02",
+              "maximum": "2024-01-02 19:45:01"
+            },
+            "rice_create_tm": {
+              "dtype": "datetime64[ns]",
+              "non_null": 5,
+              "parseable": 5,
+              "non_midnight": 5,
+              "minimum": "2024-01-02 19:00:53",
+              "maximum": "2024-01-03 09:18:41"
+            }
+          },
+          "index_names": [
+            "order_book_id",
+            "info_date"
+          ],
+          "index_fields": {
+            "order_book_id": {
+              "dtype": "object",
+              "non_null": 5
+            },
+            "info_date": {
+              "dtype": "datetime64[ns]",
+              "non_null": 5,
+              "parseable": 5,
+              "non_midnight": 0,
+              "minimum": "2024-01-02 00:00:00",
+              "maximum": "2024-01-02 00:00:00"
+            }
+          },
+          "explicit_id_fields": []
+        }
+      },
+      {
+        "request_key": "8c07a245f43b258a0878cf0473ac11761bac763937438b03899319186c22e54d",
+        "category": "announcement_probe",
+        "request": {
+          "api": "get_announcement",
+          "codes": [
+            "000001.XSHE",
+            "600000.XSHG",
+            "300750.XSHE",
+            "688981.XSHG"
+          ],
+          "date": "2023-08-31"
+        },
+        "status": "sampled",
+        "response_file": {
+          "path": "announcement_probes/03-2023-08-31.json",
+          "bytes": 26164,
+          "sha256": "91150a85237e50700659cba5c819f91181e2f123421e4c8395d6b9d0b1147bbd"
+        },
+        "summary": {
+          "rows": 49,
+          "columns": [
+            "media",
+            "category",
+            "title",
+            "language",
+            "file_type",
+            "info_type",
+            "announcement_link",
+            "create_tm",
+            "rice_create_tm"
+          ],
+          "fields": {
+            "media": {
+              "dtype": "object",
+              "non_null": 49
+            },
+            "category": {
+              "dtype": "int64",
+              "non_null": 49
+            },
+            "title": {
+              "dtype": "object",
+              "non_null": 49
+            },
+            "language": {
+              "dtype": "object",
+              "non_null": 49
+            },
+            "file_type": {
+              "dtype": "object",
+              "non_null": 49
+            },
+            "info_type": {
+              "dtype": "object",
+              "non_null": 48
+            },
+            "announcement_link": {
+              "dtype": "object",
+              "non_null": 49
+            },
+            "create_tm": {
+              "dtype": "datetime64[ns]",
+              "non_null": 49,
+              "parseable": 49,
+              "non_midnight": 49,
+              "minimum": "2023-08-30 18:38:41",
+              "maximum": "2023-08-31 22:21:33"
+            },
+            "rice_create_tm": {
+              "dtype": "datetime64[ns]",
+              "non_null": 49,
+              "parseable": 49,
+              "non_midnight": 49,
+              "minimum": "2023-08-30 19:00:59",
+              "maximum": "2023-09-01 07:01:13"
+            }
+          },
+          "index_names": [
+            "order_book_id",
+            "info_date"
+          ],
+          "index_fields": {
+            "order_book_id": {
+              "dtype": "object",
+              "non_null": 49
+            },
+            "info_date": {
+              "dtype": "datetime64[ns]",
+              "non_null": 49,
+              "parseable": 49,
+              "non_midnight": 0,
+              "minimum": "2023-08-31 00:00:00",
+              "maximum": "2023-08-31 00:00:00"
+            }
+          },
+          "explicit_id_fields": []
+        }
+      },
+      {
+        "request_key": "b31b64fa346b882f80e1e5d101f6ed918a5c3d705115c4717e7bbf0b289a0deb",
+        "category": "announcement_probe",
+        "request": {
+          "api": "get_announcement",
+          "codes": [
+            "000001.XSHE",
+            "600000.XSHG",
+            "300750.XSHE",
+            "688981.XSHG"
+          ],
+          "date": "2026-10-30"
+        },
+        "status": "sampled",
+        "response_file": {
+          "path": "announcement_probes/04-2026-10-30.json",
+          "bytes": 11290,
+          "sha256": "a0016711dcabe7901491d1e466f042f8a37516a9cf05ebbc64bd215ecef101c1"
+        },
+        "summary": {
+          "rows": 21,
+          "columns": [
+            "announcement_link",
+            "category",
+            "create_tm",
+            "file_type",
+            "info_type",
+            "language",
+            "media",
+            "title",
+            "rice_create_tm"
+          ],
+          "fields": {
+            "announcement_link": {
+              "dtype": "object",
+              "non_null": 21
+            },
+            "category": {
+              "dtype": "int64",
+              "non_null": 21
+            },
+            "create_tm": {
+              "dtype": "datetime64[ns]",
+              "non_null": 21,
+              "parseable": 21,
+              "non_midnight": 21,
+              "minimum": "2026-10-30 13:41:17",
+              "maximum": "2026-10-31 16:26:25"
+            },
+            "file_type": {
+              "dtype": "object",
+              "non_null": 21
+            },
+            "info_type": {
+              "dtype": "object",
+              "non_null": 21
+            },
+            "language": {
+              "dtype": "object",
+              "non_null": 21
+            },
+            "media": {
+              "dtype": "object",
+              "non_null": 21
+            },
+            "title": {
+              "dtype": "object",
+              "non_null": 21
+            },
+            "rice_create_tm": {
+              "dtype": "datetime64[ns]",
+              "non_null": 21,
+              "parseable": 21,
+              "non_midnight": 21,
+              "minimum": "2026-10-30 19:02:26",
+              "maximum": "2026-10-31 19:01:20"
+            }
+          },
+          "index_names": [
+            "order_book_id",
+            "info_date"
+          ],
+          "index_fields": {
+            "order_book_id": {
+              "dtype": "object",
+              "non_null": 21
+            },
+            "info_date": {
+              "dtype": "datetime64[ns]",
+              "non_null": 21,
+              "parseable": 21,
+              "non_midnight": 0,
+              "minimum": "2026-10-30 00:00:00",
+              "maximum": "2026-10-30 00:00:00"
+            }
+          },
+          "explicit_id_fields": []
+        }
+      }
+    ],
+    "probe_sha256": "5bc85b68b8640effca530f17830b7209979d16d5c4494e68d2ee95ac51390616",
+    "network_sessions": [
+      {
+        "started_at": "2026-11-04T15:54:16.615869+08:00",
+        "completed_at": "2026-11-04T15:54:19.300919+08:00",
+        "revision": "b07f047ef4a722615c49798e5af28ec858ee502c",
+        "stage": "probe",
+        "network": {
+          "rate_limit_Bps": 625000,
+          "received_payload_bytes": 2814080,
+          "sent_payload_bytes": 2704,
+          "throttled_received_bytes": 0,
+          "throttled_sent_bytes": 0,
+          "receive_calls": 379,
+          "send_calls": 51,
+          "pacing_wait_seconds": 0.0,
+          "elapsed_seconds": 2.6850000098347664,
+          "requested_receive_buffer_bytes": 262144,
+          "actual_receive_buffer_bytes": [
+            524288
+          ]
+        },
+        "server_clock_lead_seconds": 90.0
+      },
+      {
+        "started_at": "2026-11-04T15:58:38.824896+08:00",
+        "completed_at": "2026-11-04T16:19:46.380319+08:00",
+        "revision": "610cb64905326a2b58ece06112ce4a86440174eb",
+        "stage": "weights",
+        "network": {
+          "rate_limit_Bps": 625000,
+          "received_payload_bytes": 3574381,
+          "sent_payload_bytes": 40371,
+          "throttled_received_bytes": 0,
+          "throttled_sent_bytes": 0,
+          "receive_calls": 2029,
+          "send_calls": 1145,
+          "pacing_wait_seconds": 0.0,
+          "elapsed_seconds": 1267.5553613379598,
+          "requested_receive_buffer_bytes": 262144,
+          "actual_receive_buffer_bytes": [
+            524288
+          ]
+        },
+        "server_clock_lead_seconds": 90.0
+      },
+      {
+        "started_at": "2026-11-04T16:19:52.806190+08:00",
+        "completed_at": "2026-11-04T16:22:37.531103+08:00",
+        "revision": "610cb64905326a2b58ece06112ce4a86440174eb",
+        "stage": "etf_minutes",
+        "network": {
+          "rate_limit_Bps": 625000,
+          "received_payload_bytes": 29639328,
+          "sent_payload_bytes": 10825,
+          "throttled_received_bytes": 0,
+          "throttled_sent_bytes": 0,
+          "receive_calls": 3254,
+          "send_calls": 143,
+          "pacing_wait_seconds": 0.0,
+          "elapsed_seconds": 164.72488971427083,
+          "requested_receive_buffer_bytes": 262144,
+          "actual_receive_buffer_bytes": [
+            524288
+          ]
+        },
+        "server_clock_lead_seconds": 90.0
+      },
+      {
+        "started_at": "2026-11-04T16:22:43.558124+08:00",
+        "completed_at": "2026-11-04T16:28:48.126357+08:00",
+        "revision": "610cb64905326a2b58ece06112ce4a86440174eb",
+        "stage": "announcement_sample",
+        "network": {
+          "rate_limit_Bps": 625000,
+          "received_payload_bytes": 24860673,
+          "sent_payload_bytes": 79461,
+          "throttled_received_bytes": 0,
+          "throttled_sent_bytes": 0,
+          "receive_calls": 10189,
+          "send_calls": 256,
+          "pacing_wait_seconds": 0.0,
+          "elapsed_seconds": 364.56820276752114,
+          "requested_receive_buffer_bytes": 262144,
+          "actual_receive_buffer_bytes": [
+            524288
+          ]
+        },
+        "server_clock_lead_seconds": 90.0
+      },
+      {
+        "started_at": "2026-11-04T16:40:24.507352+08:00",
+        "completed_at": "2026-11-04T18:21:13.804826+08:00",
+        "revision": "f0584ba15966de2d8148435002221cd3ee61b9d4",
+        "stage": "announcements",
+        "network": {
+          "rate_limit_Bps": 625000,
+          "received_payload_bytes": 446232160,
+          "sent_payload_bytes": 743850,
+          "throttled_received_bytes": 0,
+          "throttled_sent_bytes": 0,
+          "receive_calls": 207256,
+          "send_calls": 3610,
+          "pacing_wait_seconds": 0.0,
+          "elapsed_seconds": 6049.29738474451,
+          "requested_receive_buffer_bytes": 262144,
+          "actual_receive_buffer_bytes": [
+            524288
+          ]
+        },
+        "server_clock_lead_seconds": 90.0
+      }
+    ],
+    "network_received_payload_bytes": 507120622,
+    "network_sent_payload_bytes": 877211,
+    "quota_first_before": {
+      "bytes_used": 0,
+      "bytes_limit": 10737418240,
+      "remaining_days": 367,
+      "license_type": "TRIAL",
+      "provider_bytes_limit": 10737418240.0,
+      "authorized_daily_limit_bytes": 10737418240
+    },
+    "quota_last_after": {
+      "bytes_used": 506671649,
+      "bytes_limit": 10737418240,
+      "remaining_days": 367,
+      "license_type": "TRIAL",
+      "provider_bytes_limit": 10737418240.0,
+      "authorized_daily_limit_bytes": 10737418240
+    },
+    "quota_last_observed_remaining_bytes": 10230746591,
+    "sum_observed_per_call_quota_deltas": 495883833,
+    "quota_accounting_note": "Business API counts exclude quota and SDK-internal requests; asynchronous quota endpoint differences and per-call differences are preserved separately without asserting exclusive attribution",
+    "full_publication": {
+      "status": "pending_model_release",
+      "manifest_sha256": null,
+      "readback_verified": false,
+      "source_producer": "wangly",
+      "cross_account_data_transfer": false,
+      "cross_account_import_sha256": null
+    },
+    "guards": {
+      "announcements-guard.json": {
+        "identity": {
+          "path": "/home/wangly/.local/state/sirui/fc-round14-batch3b-20261104-01a1a09c/algobench/reports/guard/fc-round14-batch3b-ann-full_20261104T084021Z_e6698e2d0118403da8c9aa4551f5ed23.json",
+          "sha256": "0a44b99c7b7287aa2f87235e3ef52c53b5878b4adf41092c8d2e30090a3bb92a",
+          "bytes": 7389,
+          "scope": "guard-fc-round14-batch3b-ann-full-1962c257.scope",
+          "scope_state": "ActiveState=inactive\nSubState=dead",
+          "show_exit": 0
+        },
+        "started_at": "2026-11-04T08:40:21.176244Z",
+        "completed_at": "2026-11-04T10:21:14.888125Z",
+        "revision": "f0584ba15966de2d8148435002221cd3ee61b9d4",
+        "exit_code": 0,
+        "resource_usage": {
+          "average_effective_cores": 0.04454777772251405,
+          "cpu_system_seconds": 45.856231,
+          "cpu_throttled_seconds": 0.0,
+          "cpu_usage_seconds": 269.66374,
+          "cpu_user_seconds": 223.807509,
+          "io_read_bytes": 7135232,
+          "io_read_operations": 250075,
+          "io_write_bytes": 43682343578,
+          "io_write_operations": 130103,
+          "memory_current_end_bytes": 28975104,
+          "memory_peak_bytes": 454098944,
+          "swap_peak_bytes": 0,
+          "wall_seconds": 6053.360095305368
+        },
+        "scope_events": {
+          "high": 0,
+          "low": 0,
+          "max": 0,
+          "oom": 0,
+          "oom_group_kill": 0,
+          "oom_kill": 0,
+          "sock_throttled": 0
+        }
+      },
+      "announcement_sample-guard.json": {
+        "identity": {
+          "path": "/home/wangly/.local/state/sirui/fc-round14-batch3b-20261104-01a1a09c/algobench/reports/guard/fc-round14-batch3b-announcement-sample_20261104T082240Z_6e7a194cdc454fb49950c174009d644e.json",
+          "sha256": "4ceca987b4f1151c664fca0bf6565df9937fa98ae58a57d2d03901dba4facd77",
+          "bytes": 7427,
+          "scope": "guard-fc-round14-batch3b-announcement-sample-3ec733de.scope",
+          "scope_state": "ActiveState=inactive\nSubState=dead",
+          "show_exit": 0
+        },
+        "started_at": "2026-11-04T08:22:40.350781Z",
+        "completed_at": "2026-11-04T08:28:50.191539Z",
+        "revision": "610cb64905326a2b58ece06112ce4a86440174eb",
+        "exit_code": 0,
+        "resource_usage": {
+          "average_effective_cores": 0.03790745792889641,
+          "cpu_system_seconds": 1.065792,
+          "cpu_throttled_seconds": 0.0,
+          "cpu_usage_seconds": 14.007517,
+          "cpu_user_seconds": 12.941725,
+          "io_read_bytes": 1794048,
+          "io_read_operations": 45380,
+          "io_write_bytes": 221808450,
+          "io_write_operations": 9090,
+          "memory_current_end_bytes": 22921216,
+          "memory_peak_bytes": 360853504,
+          "swap_peak_bytes": 0,
+          "wall_seconds": 369.5187639929354
+        },
+        "scope_events": {
+          "high": 0,
+          "low": 0,
+          "max": 0,
+          "oom": 0,
+          "oom_group_kill": 0,
+          "oom_kill": 0,
+          "sock_throttled": 0
+        }
+      },
+      "weights-guard.json": {
+        "identity": {
+          "path": "/home/wangly/.local/state/sirui/fc-round14-batch3b-20261104-01a1a09c/algobench/reports/guard/fc-round14-batch3b-weights_20261104T075834Z_c1628bbb2c2147f2901931b43fa9e763.json",
+          "sha256": "2d13c5a97ff6f912451f95ce7a5a103158dea7fba34f43a0431bba5fae92a8de",
+          "bytes": 7346,
+          "scope": "guard-fc-round14-batch3b-weights-2a5b7a7b.scope",
+          "scope_state": "ActiveState=inactive\nSubState=dead",
+          "show_exit": 0
+        },
+        "started_at": "2026-11-04T07:58:34.998791Z",
+        "completed_at": "2026-11-04T08:19:48.254909Z",
+        "revision": "610cb64905326a2b58ece06112ce4a86440174eb",
+        "exit_code": 0,
+        "resource_usage": {
+          "average_effective_cores": 0.030725161257922507,
+          "cpu_system_seconds": 2.990575,
+          "cpu_throttled_seconds": 0.0,
+          "cpu_usage_seconds": 39.108093,
+          "cpu_user_seconds": 36.117517,
+          "io_read_bytes": 5865472,
+          "io_read_operations": 95243,
+          "io_write_bytes": 282464322,
+          "io_write_operations": 23318,
+          "memory_current_end_bytes": 22478848,
+          "memory_peak_bytes": 336662528,
+          "swap_peak_bytes": 0,
+          "wall_seconds": 1272.8360535427928
+        },
+        "scope_events": {
+          "high": 0,
+          "low": 0,
+          "max": 0,
+          "oom": 0,
+          "oom_group_kill": 0,
+          "oom_kill": 0,
+          "sock_throttled": 0
+        }
+      },
+      "etf_minutes-guard.json": {
+        "identity": {
+          "path": "/home/wangly/.local/state/sirui/fc-round14-batch3b-20261104-01a1a09c/algobench/reports/guard/fc-round14-batch3b-etf-minutes_20261104T081949Z_8e650bbad66445b8a1f03cde965b299e.json",
+          "sha256": "ee9a87fc8cacd9c871cee94d06aa417547027567e75fb089fcd1ffca5d6cfc69",
+          "bytes": 7355,
+          "scope": "guard-fc-round14-batch3b-etf-minutes-64948e17.scope",
+          "scope_state": "ActiveState=inactive\nSubState=dead",
+          "show_exit": 0
+        },
+        "started_at": "2026-11-04T08:19:49.312893Z",
+        "completed_at": "2026-11-04T08:22:39.391564Z",
+        "revision": "610cb64905326a2b58ece06112ce4a86440174eb",
+        "exit_code": 0,
+        "resource_usage": {
+          "average_effective_cores": 0.05680494449404327,
+          "cpu_system_seconds": 0.900274,
+          "cpu_throttled_seconds": 0.0,
+          "cpu_usage_seconds": 9.644799,
+          "cpu_user_seconds": 8.744526,
+          "io_read_bytes": 843776,
+          "io_read_operations": 37066,
+          "io_write_bytes": 116696332,
+          "io_write_operations": 5686,
+          "memory_current_end_bytes": 24432640,
+          "memory_peak_bytes": 410148864,
+          "swap_peak_bytes": 0,
+          "wall_seconds": 169.7880190871656
+        },
+        "scope_events": {
+          "high": 0,
+          "low": 0,
+          "max": 0,
+          "oom": 0,
+          "oom_group_kill": 0,
+          "oom_kill": 0,
+          "sock_throttled": 0
+        }
+      },
+      "capacity-guard-r03.json": {
+        "identity": {
+          "path": "/home/wangly/.local/state/sirui/fc-round14-batch3b-20261104-01a1a09c/algobench/reports/guard/fc-round14-batch3b-capacity-r03_20261104T075640Z_94d93cdc4b7044d1ab62f9c28351cd59.json",
+          "sha256": "418c324f74cff248d2070fcd4bb937d7a081836c3d18c9496b167dacc660cbc7",
+          "bytes": 6930,
+          "scope": "guard-fc-round14-batch3b-capacity-r03-754b9d63.scope",
+          "scope_state": "ActiveState=inactive\nSubState=dead",
+          "show_exit": 0
+        },
+        "started_at": "2026-11-04T07:56:40.226511Z",
+        "completed_at": "2026-11-04T07:57:16.490017Z",
+        "revision": "610cb64905326a2b58ece06112ce4a86440174eb",
+        "exit_code": 0,
+        "resource_usage": {
+          "average_effective_cores": 0.04288598739978054,
+          "cpu_system_seconds": 0.201351,
+          "cpu_throttled_seconds": 0.190119,
+          "cpu_usage_seconds": 1.546025,
+          "cpu_user_seconds": 1.344675,
+          "io_read_bytes": 712704,
+          "io_read_operations": 6875,
+          "io_write_bytes": 24576,
+          "io_write_operations": 21,
+          "memory_current_end_bytes": 21925888,
+          "memory_peak_bytes": 189059072,
+          "swap_peak_bytes": 0,
+          "wall_seconds": 36.049653831869364
+        },
+        "scope_events": {
+          "high": 0,
+          "low": 0,
+          "max": 0,
+          "oom": 0,
+          "oom_group_kill": 0,
+          "oom_kill": 0,
+          "sock_throttled": 0
+        }
+      },
+      "etf-source-guard.json": {
+        "identity": {
+          "path": "/home/wangly/.local/state/sirui/fc-round14-batch3b-20261104-01a1a09c/algobench/reports/guard/fc-round14-batch3b-etf-source_20261104T083647Z_7ee1fca6a01b43dd9f88210149d63725.json",
+          "sha256": "492896eba0d075a416f87cd4d975d7317e7c0e940cd486b22ffecabff70203d5",
+          "bytes": 7619,
+          "scope": "guard-fc-round14-batch3b-etf-source-ba8d23a3.scope",
+          "scope_state": "ActiveState=inactive\nSubState=dead",
+          "show_exit": 0
+        },
+        "started_at": "2026-11-04T08:36:47.904470Z",
+        "completed_at": "2026-11-04T08:37:34.676228Z",
+        "revision": "f0584ba15966de2d8148435002221cd3ee61b9d4",
+        "exit_code": 0,
+        "resource_usage": {
+          "average_effective_cores": 0.49220243263515046,
+          "cpu_system_seconds": 13.011858,
+          "cpu_throttled_seconds": 0.0,
+          "cpu_usage_seconds": 22.922799,
+          "cpu_user_seconds": 9.91094,
+          "io_read_bytes": 569344,
+          "io_read_operations": 36668,
+          "io_write_bytes": 274028,
+          "io_write_operations": 10269,
+          "memory_current_end_bytes": 166395904,
+          "memory_peak_bytes": 4344299520,
+          "swap_peak_bytes": 0,
+          "wall_seconds": 46.5718929450959
+        },
+        "scope_events": {
+          "high": 0,
+          "low": 0,
+          "max": 0,
+          "oom": 0,
+          "oom_group_kill": 0,
+          "oom_kill": 0,
+          "sock_throttled": 0
+        }
+      },
+      "lead-source-guard.json": {
+        "identity": {
+          "path": "/home/wangly/.local/state/sirui/fc-round14-batch3b-20261104-01a1a09c/algobench/reports/guard/fc-round14-batch3b-lead-source_20261104T083734Z_a3aa51ed98ac46fea293a2b5a53691ac.json",
+          "sha256": "b512ef6e650c91536645d98ad5fba0ab59d35df1de60e01dbfe3ba7497ea20c2",
+          "bytes": 7637,
+          "scope": "guard-fc-round14-batch3b-lead-source-5ec6a2b8.scope",
+          "scope_state": "ActiveState=inactive\nSubState=dead",
+          "show_exit": 0
+        },
+        "started_at": "2026-11-04T08:37:34.732337Z",
+        "completed_at": "2026-11-04T08:38:00.941126Z",
+        "revision": "f0584ba15966de2d8148435002221cd3ee61b9d4",
+        "exit_code": 0,
+        "resource_usage": {
+          "average_effective_cores": 0.6521851489197421,
+          "cpu_system_seconds": 4.011513,
+          "cpu_throttled_seconds": 0.0,
+          "cpu_usage_seconds": 16.989944,
+          "cpu_user_seconds": 12.978431,
+          "io_read_bytes": 65536,
+          "io_read_operations": 11762,
+          "io_write_bytes": 1546452,
+          "io_write_operations": 783,
+          "memory_current_end_bytes": 164560896,
+          "memory_peak_bytes": 4343762944,
+          "swap_peak_bytes": 0,
+          "wall_seconds": 26.050798654556274
+        },
+        "scope_events": {
+          "high": 0,
+          "low": 0,
+          "max": 0,
+          "oom": 0,
+          "oom_group_kill": 0,
+          "oom_kill": 0,
+          "sock_throttled": 0
+        }
+      }
+    }
   },
   "F3": {
-    "status": "not_measured",
-    "queries": 0,
-    "budget": 1,
-    "prefix_result": null
+    "identity": {
+      "account": "wangly",
+      "revision": "610cb64905326a2b58ece06112ce4a86440174eb",
+      "peers": [
+        {
+          "unit": "guard-fc-round14-batch3b-prefix-query-34725efc.scope",
+          "group": "/user.slice/user-1007.slice/user@1007.service/app.slice/guard-fc-round14-batch3b-prefix-query-34725efc.scope",
+          "cpu": 1.0
+        }
+      ]
+    },
+    "status": "checked",
+    "started_at": "2026-11-04T16:30:48.749475+08:00",
+    "completed_at": "2026-11-04T16:30:49.427195+08:00",
+    "business_queries": 1,
+    "telemetry": {
+      "rows": 80382,
+      "read_rows": 80382,
+      "retained_rows": 80382,
+      "discarded_rows": 0,
+      "bytes_read": 4325004,
+      "first_row_seconds": 0.042629729956388474,
+      "elapsed_seconds": 0.0916061270982027,
+      "peak_rss_bytes": 183881728,
+      "query_count": 1,
+      "drain_seconds": 0.06701875664293766,
+      "sql_lock_wait_seconds": 9.141117334365845e-05,
+      "trading_window_wait_seconds": 2.9910355806350708e-05,
+      "sql_first_byte_seconds": 0.0302435252815485,
+      "transfer_after_first_byte_seconds": 0.02405557595193386,
+      "parse_seconds": 0.01165524497628212,
+      "grouping_seconds": 0.01105680875480175,
+      "max_completed_query_rows": 80382,
+      "max_completed_query_bytes": 4325004
+    },
+    "wall_seconds": 0.6767882294952869,
+    "cpu_seconds": 0.582687,
+    "error_type": null,
+    "result": {
+      "passed": true,
+      "all_day_passed": 239,
+      "all_day_total": 240,
+      "trade_rows": 80382,
+      "rule": "沪2023版2.4.2、4.1.3；基金连续竞价至15:00，14:59非零成交量合法",
+      "decisive": [
+        {
+          "boundary": "09:31",
+          "prefix_match": true,
+          "before_boundary": true,
+          "close_match": true,
+          "passed": true
+        },
+        {
+          "boundary": "09:32",
+          "prefix_match": true,
+          "before_boundary": true,
+          "close_match": true,
+          "passed": true
+        },
+        {
+          "boundary": "09:33",
+          "prefix_match": true,
+          "before_boundary": true,
+          "close_match": true,
+          "passed": true
+        },
+        {
+          "boundary": "09:34",
+          "prefix_match": true,
+          "before_boundary": true,
+          "close_match": true,
+          "passed": true
+        },
+        {
+          "boundary": "09:35",
+          "prefix_match": true,
+          "before_boundary": true,
+          "close_match": true,
+          "passed": true
+        },
+        {
+          "boundary": "14:50",
+          "prefix_match": true,
+          "before_boundary": true,
+          "close_match": true,
+          "passed": true
+        },
+        {
+          "boundary": "14:51",
+          "prefix_match": true,
+          "before_boundary": true,
+          "close_match": true,
+          "passed": true
+        },
+        {
+          "boundary": "14:52",
+          "prefix_match": true,
+          "before_boundary": true,
+          "close_match": true,
+          "passed": true
+        },
+        {
+          "boundary": "14:53",
+          "prefix_match": true,
+          "before_boundary": true,
+          "close_match": true,
+          "passed": true
+        },
+        {
+          "boundary": "14:54",
+          "prefix_match": true,
+          "before_boundary": true,
+          "close_match": true,
+          "passed": true
+        },
+        {
+          "boundary": "14:55",
+          "prefix_match": true,
+          "before_boundary": true,
+          "close_match": true,
+          "passed": true
+        },
+        {
+          "boundary": "14:56",
+          "prefix_match": true,
+          "before_boundary": true,
+          "close_match": true,
+          "passed": true
+        },
+        {
+          "boundary": "14:57",
+          "prefix_match": true,
+          "before_boundary": true,
+          "close_match": true,
+          "passed": true
+        },
+        {
+          "boundary": "14:58",
+          "prefix_match": true,
+          "before_boundary": true,
+          "close_match": true,
+          "passed": true
+        },
+        {
+          "boundary": "14:59",
+          "prefix_match": true,
+          "before_boundary": true,
+          "close_match": true,
+          "passed": true
+        }
+      ]
+    },
+    "source": {
+      "root": "/home/wangly/hdd-store/scratch/sirui/factor-candidates/round14-batch3b/fc-batch3b-prefix-sample-20261104-r01",
+      "manifest_sha256": "9ac676e983b3135d44ad8efadf4b0d9ac682ce25c73b622af486057d0314d715",
+      "full_period_import": false
+    },
+    "full_trade_pages_persisted": false,
+    "bounded_trade_evidence_entries": 15,
+    "trade_evidence_location": "company server only",
+    "private_source_sha256": "a72bacb6ebecf1f5c96ba280bb75294a778a0d1b591d70fa0fc8f166730a534d",
+    "guard_identity": {
+      "path": "/home/wangly/.local/state/sirui/fc-round14-batch3b-20261104-01a1a09c/algobench/reports/guard/fc-round14-batch3b-prefix-query_20261104T083048Z_ba451dfd052847ac9499900f1b52b5d9.json",
+      "sha256": "24e5a8030a6b82f7b757de034eb5a6de501db55c919d0297044bedcb8e6d0654",
+      "bytes": 7187,
+      "scope": "guard-fc-round14-batch3b-prefix-query-34725efc.scope",
+      "scope_state": "ActiveState=inactive\nSubState=dead",
+      "show_exit": 0
+    }
   },
   "pressure_codes": [
     "510050",
@@ -448,13 +2088,72 @@
     "etf_math": 10,
     "metadata": 2,
     "runner": "scripts/run_windows_pytest.py",
-    "status": "passed"
+    "status": "passed",
+    "complete_pipeline": {
+      "passed": 9,
+      "log": "D:\\MG\\_TaskRuntime\\sirui\\factor-candidates-round14-batch3b-20261104-01a1a09c\\pytest-compute-final-r2-batch3b.log",
+      "log_sha256": "e2fa24d7b251f5de65fa7464378246159f33fbbc3f71e80320cd95ef87a3ab98",
+      "receipt": {
+        "started_at": "2026-11-04T10:32:20.442366+00:00",
+        "command": [
+          "C:\\Python313\\python.exe",
+          "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\scripts\\run_windows_pytest.py",
+          "--worker",
+          "scripts/tests/test_verify_factor_candidates_batch3b.py",
+          "scripts/tests/test_factor_candidates_batch3b_compute.py",
+          "scripts/tests/test_factor_candidates_batch3b_checks.py",
+          "scripts/tests/test_factor_candidates_batch3b_guard.py",
+          "--basetemp=D:/MG/_TaskRuntime/sirui/factor-candidates-round14-batch3b-20261104-01a1a09c/pytest-compute-final-r2-batch3b",
+          "-q",
+          "--tb=short"
+        ],
+        "cwd": "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research",
+        "timeout_seconds": 300.0,
+        "timed_out": false,
+        "creation_flags": [
+          "CREATE_NO_WINDOW",
+          "CREATE_NEW_PROCESS_GROUP"
+        ],
+        "pid": 58076,
+        "exit_code": 0,
+        "wall_seconds": 27.225540999992518
+      },
+      "purpose": "synthetic data and immutable local publication only; not production acceptance"
+    },
+    "compute_regression": {
+      "log": "D:\\MG\\_TaskRuntime\\sirui\\factor-candidates-round14-batch3b-20261104-01a1a09c\\pytest-compute-final-r3-batch3b.log",
+      "log_sha256": "f977dae7c866df715b12d4e3610a85a4ee891d85c04b9bbe746b7a90dddd7ca2",
+      "receipt": {
+        "started_at": "2026-11-04T10:34:54.916232+00:00",
+        "command": [
+          "C:\\Python313\\python.exe",
+          "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\scripts\\run_windows_pytest.py",
+          "--worker",
+          "scripts/tests/test_factor_candidates_batch3b_compute.py",
+          "--basetemp=D:/MG/_TaskRuntime/sirui/factor-candidates-round14-batch3b-20261104-01a1a09c/pytest-compute-final-r3-batch3b",
+          "-q",
+          "--tb=short"
+        ],
+        "cwd": "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research",
+        "timeout_seconds": 300.0,
+        "timed_out": false,
+        "creation_flags": [
+          "CREATE_NO_WINDOW",
+          "CREATE_NEW_PROCESS_GROUP"
+        ],
+        "pid": 53516,
+        "exit_code": 0,
+        "wall_seconds": 22.28735319999396
+      }
+    }
   },
   "compute": {
-    "status": "not_started",
-    "speed_gate_seconds": null,
-    "projected_full_seconds": null,
-    "values_generated": 0
+    "status": "waiting_model_release_notice",
+    "end_to_end_gate_started": false,
+    "full_run_started": false,
+    "accepted_columns": 0,
+    "projection_seconds": null,
+    "code_sha": "d316b86d8aea6cfc9366d24972395810866c4a43"
   },
   "evidence": [
     {
@@ -471,6 +2170,198 @@
       "file": "guard-r2-batch3b.json",
       "bytes": 6461,
       "sha256": "83b550e4d1b6cf79d754d2a5ff1ac0a31257c3fe348588668b38570748b47930"
+    },
+    {
+      "path": "D:\\MG\\_TaskRuntime\\sirui\\factor-candidates-round14-batch3b-20261104-01a1a09c\\download-complete-r01-batch3b.json",
+      "sha256": "06c97f7f8d27e3115088522fbd86c38db412f2f5682e27cf5071e441fe4cb6a3"
     }
-  ]
+  ],
+  "wangly_rqdata_authorization_at": "2026-11-04T15:36:15.317+08:00",
+  "model_resource_hold_at": "2026-11-04T16:59:44.807+08:00",
+  "model_resource_release_notice": null,
+  "commits": [
+    {
+      "sha": "1f903e3599ab0edf02395933e916eb8b0285d520",
+      "subject": "feat: add bounded round14 Shenzhen ETF location checks",
+      "remote_main_contains": true
+    },
+    {
+      "sha": "1efc11fb1638ca298f1284f9266a7ca3237da3e2",
+      "subject": "fix: inherit shared page limits for batch3b ETF checks",
+      "remote_main_contains": true
+    },
+    {
+      "sha": "60f120db7757d3e101894ceb93e596894f34d1be",
+      "subject": "feat: register ETF minute lead and date-based announcement variants",
+      "remote_main_contains": true
+    },
+    {
+      "sha": "1927f8a0444a4735126c14d0dcf7eddb712cad77",
+      "subject": "feat: add quota-accounted batch3b RQData probes",
+      "remote_main_contains": true
+    },
+    {
+      "sha": "138273f28a926f3f1f318b94a4772e09a494eca2",
+      "subject": "feat: implement approved batch3b ETF numerical contracts",
+      "remote_main_contains": true
+    },
+    {
+      "sha": "2a1c79861b0450d50f78ef4b738a5b01f96e62f4",
+      "subject": "feat: register nine-ETF pressure variants after Shenzhen checks",
+      "remote_main_contains": true
+    },
+    {
+      "sha": "8d5cb70c1cc6fccba533e50d40cbee2ab744b20d",
+      "subject": "feat: freeze batch3b nine-variant preregistration and compute plan",
+      "remote_main_contains": true
+    },
+    {
+      "sha": "20d71b49971595fdc42c82b7330ada187cd38ca4",
+      "subject": "feat: derive batch3b announcement universe from signed PIT inputs",
+      "remote_main_contains": true
+    },
+    {
+      "sha": "e2e7bb6749155e6802ca143e1c02e0dc58cc060a",
+      "subject": "feat: add resumable batch3b ETF weight and minute downloads",
+      "remote_main_contains": true
+    },
+    {
+      "sha": "5cd53ddc50c6b6a78d0370ffb0b9c98eb7a90c03",
+      "subject": "docs: record four ETF location checks and pending batch3b inputs",
+      "remote_main_contains": true
+    },
+    {
+      "sha": "cc8ded119a7af74545c97b8be12c467fcbab53d7",
+      "subject": "feat: check ETF minute prefixes with the approved single-query budget",
+      "remote_main_contains": true
+    },
+    {
+      "sha": "876b78063ecb84dec198e592bbed28a822ea07f7",
+      "subject": "feat: retain complete batch3b announcement probe identities",
+      "remote_main_contains": true
+    },
+    {
+      "sha": "16d9c484af016fb410a79286135e58ea21c70f79",
+      "subject": "feat: check batch3b storage against the signed account baseline",
+      "remote_main_contains": true
+    },
+    {
+      "sha": "9051fe825129de5896603af7b2c8e4403299d6d4",
+      "subject": "docs: record batch3b capacity stop and unmeasured acceptance",
+      "remote_main_contains": true
+    },
+    {
+      "sha": "d7b8c561236b5c29317e710e24dce56c0bd0a31d",
+      "subject": "fix: inspect batch3b instrument payloads without implicit SDK requests",
+      "remote_main_contains": true
+    },
+    {
+      "sha": "b58fb849edd1b75c0f4c56db57653bce53bd0d2e",
+      "subject": "feat: gate batch3b announcement downloads with a quota-accounted sample month",
+      "remote_main_contains": true
+    },
+    {
+      "sha": "9bd1c625059ff3eafd83fed3fd1467c302107017",
+      "subject": "fix: enforce batch3b download windows against the reference clock",
+      "remote_main_contains": true
+    },
+    {
+      "sha": "ae0233178c1a51bd8eeab3bf09c823025e864c16",
+      "subject": "fix: cap batch3b requests at the authorized daily RQData allowance",
+      "remote_main_contains": true
+    },
+    {
+      "sha": "4df49e722eea2e1594a31c1c801d28b0630169b9",
+      "subject": "fix: preserve undispatched batch3b probes across resource waits",
+      "remote_main_contains": true
+    },
+    {
+      "sha": "e562db72824a6ec8b932291c9b148df038d39835",
+      "subject": "feat: sign a bounded ETF minute sample for independent batch3b prefix checks",
+      "remote_main_contains": true
+    },
+    {
+      "sha": "26cdd3737370c3ad24f11debafc818c9137264c5",
+      "subject": "fix: preserve published batch3b input directories as immutable sources",
+      "remote_main_contains": true
+    },
+    {
+      "sha": "42811272d4ae8fbbb7d28dcad4fa772c62f88e12",
+      "subject": "feat: export derived batch3b prefix decisions with server-side trade evidence",
+      "remote_main_contains": true
+    },
+    {
+      "sha": "3d00a0d00d47ebff560cd6b63038f6286d8d155e",
+      "subject": "feat: enable authorized batch3b RQData acquisition on wangly",
+      "remote_main_contains": true
+    },
+    {
+      "sha": "b07f047ef4a722615c49798e5af28ec858ee502c",
+      "subject": "feat: bound batch3b probes and one-day ETF input independently of bulk storage",
+      "remote_main_contains": true
+    },
+    {
+      "sha": "610cb64905326a2b58ece06112ce4a86440174eb",
+      "subject": "fix: bound native object pages in batch3b capacity admission",
+      "remote_main_contains": true
+    },
+    {
+      "sha": "d7ba75a4a67a28f98234ae9e9f30bf0fef888829",
+      "subject": "feat: measure complete batch3b ETF source windows before full computation",
+      "remote_main_contains": true
+    },
+    {
+      "sha": "e4ad0af0c5ff1d9d5971e7cc39e186ed0f01e9a7",
+      "subject": "feat: assemble causal batch3b ETF pressure and lead panels",
+      "remote_main_contains": true
+    },
+    {
+      "sha": "b9aecd66187bf9e41ccd0f486696630048e81e44",
+      "subject": "feat: measure signed stock-minute acquisition for batch3b LEAD",
+      "remote_main_contains": true
+    },
+    {
+      "sha": "f0584ba15966de2d8148435002221cd3ee61b9d4",
+      "subject": "perf: size full announcement requests from signed batch3b sample memory",
+      "remote_main_contains": true
+    },
+    {
+      "sha": "ccbb1690a837ec0f7154157de252b90be7760f90",
+      "subject": "feat: compute visible date-precision batch3b announcement clocks",
+      "remote_main_contains": true
+    },
+    {
+      "sha": "71582dbfb7e1f0af682870809d76fbfab8019323",
+      "subject": "test: add independent scalar oracles for all nine batch3b forms",
+      "remote_main_contains": true
+    },
+    {
+      "sha": "4b4bb2b7a2d13ca39828b02eae866139377a37f3",
+      "subject": "fix: preserve financial main-report versions and explicit ingestion time units",
+      "remote_main_contains": true
+    },
+    {
+      "sha": "ad141801325759bb716257aa4bec28a09f7844c3",
+      "subject": "fix: retain batch3b ETF query attempts across source failures",
+      "remote_main_contains": true
+    },
+    {
+      "sha": "d316b86d8aea6cfc9366d24972395810866c4a43",
+      "subject": "feat: execute and verify the nine frozen batch3b factors",
+      "remote_main_contains": true
+    }
+  ],
+  "catalog": {
+    "dimensions": 72,
+    "families": 64,
+    "states": {
+      "computed": 22,
+      "rejected": 1,
+      "reviewed": 30,
+      "parked": 1,
+      "idea": 2,
+      "in_model": 8
+    },
+    "observed_at": "2026-11-04T18:45:19.928607+08:00"
+  }
 }
