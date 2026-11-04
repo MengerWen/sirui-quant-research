@@ -6,6 +6,68 @@ from types import SimpleNamespace
 from diagnose_sse_bbo_tail import RangeCapture, diagnostic_args, load_fixture, range_prefix, save_fixture
 
 
+def replay_verdict(actual, reference, *, wall_seconds=2., maximum_seconds=3.):
+    from diagnose_sse_bbo_tail import assess_replay
+    return assess_replay(actual, reference['actual'], fixture_sha256='fixture',
+        graph_edges=4, graph_sha256=actual.get('graph_sha256', 'graph'),
+        reference=reference, wall_seconds=wall_seconds, maximum_seconds=maximum_seconds)
+
+
+def replay_reference():
+    return dict(fixture_sha256='fixture', graph_edges=4, graph_sha256='graph', actual=dict(
+        source_count=10, positive_count=12, rejected_count=2, best_sha256='support',
+        traversal=dict(event_candidates=10, indexed_candidates=0)))
+
+
+def test_replay_accepts_complete_graph_with_different_traversal():
+    reference = replay_reference()
+    actual = dict(reference['actual'], traversal=dict(event_candidates=0, indexed_candidates=10))
+    verdict = replay_verdict(actual, reference)
+    assert verdict['correctness_passed'] is True
+    assert verdict['performance_passed'] is True
+
+
+@pytest.mark.parametrize('field,value', [('graph_sha256', 'changed-winner'),
+    ('source_count', 9), ('positive_count', 11), ('rejected_count', 1),
+    ('best_sha256', 'changed-support')])
+def test_replay_rejects_changed_scientific_output_with_same_edge_count(field, value):
+    reference = replay_reference()
+    actual = dict(reference['actual'], **{field:value})
+    verdict = replay_verdict(actual, reference)
+    assert verdict['correctness_passed'] is False
+    assert verdict['mismatches']
+
+
+def test_replay_reports_correctness_separately_from_elapsed_limit():
+    reference = replay_reference()
+    verdict = replay_verdict(dict(reference['actual']), reference, wall_seconds=4.)
+    assert verdict['correctness_passed'] is True
+    assert verdict['performance_passed'] is False
+
+
+def test_replay_requires_same_fixture_and_complete_graph_reference():
+    from diagnose_sse_bbo_tail import assess_replay
+    reference = replay_reference()
+    verdict = assess_replay(reference['actual'], reference['actual'], fixture_sha256='fixture',
+        graph_edges=4, graph_sha256='graph', reference=None, wall_seconds=1.)
+    assert verdict['correctness_passed'] is None
+    assert verdict['performance_passed'] is None
+    reference['fixture_sha256'] = 'different-input'
+    assert replay_verdict(dict(reference['actual']), reference)['correctness_passed'] is False
+
+
+@pytest.mark.parametrize('field', ['scores', 'times', 'sequences', 'cancels', 'ordinals'])
+def test_graph_digest_detects_changed_winner_at_unchanged_coverage(field):
+    from diagnose_sse_bbo_tail import graph_digest
+    grid = SimpleNamespace(cells=2, scores=np.array([.5, .6]),
+        **{name:np.array([1, 2], dtype=np.int64) for name in
+            ('times', 'sequences', 'cancels', 'ordinals')})
+    before = graph_digest(grid)
+    getattr(grid, field)[1] += .1 if field == 'scores' else 1
+    assert np.count_nonzero(grid.scores > 0) == 2
+    assert graph_digest(grid) != before
+
+
 def test_contiguous_prefix_preserves_offsets_and_caps_real_visits():
     starts = np.array([2, 7, 11])
     stops = np.array([5, 12, 20])

@@ -264,7 +264,25 @@ def graph_digest(grid):
     return digest.hexdigest()
 
 
+def assess_replay(actual, expected, *, fixture_sha256, graph_edges, graph_sha256,
+                  reference, wall_seconds, maximum_seconds=None):
+    """逻辑计数、支持和完整获胜图共同判定；访问路线只作性能观测。"""
+    mismatches = [name for name in ('source_count', 'positive_count', 'rejected_count',
+        'best_sha256') if actual.get(name) != expected[name]]
+    if reference is not None:
+        observed = dict(fixture_sha256=fixture_sha256, graph_edges=graph_edges,
+            graph_sha256=graph_sha256)
+        mismatches.extend(name for name, value in observed.items() if value != reference.get(name))
+    return dict(correctness_passed=False if mismatches else (True if reference is not None else None),
+        logical_counts_and_support_equal=not any(name in mismatches for name in
+            ('source_count', 'positive_count', 'rejected_count', 'best_sha256')),
+        complete_graph_reference_checked=reference is not None, mismatches=mismatches,
+        performance_passed=None if maximum_seconds is None else wall_seconds <= maximum_seconds,
+        maximum_seconds=maximum_seconds)
+
+
 def replay_fixture(args):
+    command_started, command_cpu = time.perf_counter(), time.process_time()
     production=exclusive.production
     production.revision('154e2b8fa949deb7b25ce78373b2e8dfc1c05ce6')
     for name in (Path(__file__).name,'sse_bbo_grid.py','sse_bbo_grid_exec.py'):
@@ -302,16 +320,26 @@ def replay_fixture(args):
     actual = dict(source_count=grid.source_count, positive_count=collector.positive_count,
         rejected_count=collector.rejected_count, traversal=dict(collector.traversal_diagnostics),
         best_sha256=hashlib.sha256(collector.best.tobytes()).hexdigest())
-    if actual != meta['expected']:
-        raise ValueError('完整首批回放改变候选计数或完整响应支持')
-    result = dict(passed=True, factor_production_accepted=False, fixture_sha256=meta['payload_sha256'],
+    digest = graph_digest(grid)
+    reference = json.loads(args.reference_result.read_bytes()) if args.reference_result else None
+    verdict = assess_replay(actual, meta['expected'], fixture_sha256=meta['payload_sha256'],
+        graph_edges=grid.count, graph_sha256=digest, reference=reference,
+        wall_seconds=time.perf_counter() - command_started, maximum_seconds=args.maximum_seconds)
+    result = dict(passed=verdict['correctness_passed'] is True, **verdict,
+        factor_production_accepted=False, fixture_sha256=meta['payload_sha256'],
         operation_revision=args.helper_revision,grid_revision=args.grid_revision or args.helper_revision,
         grid_storage='memfd',cpu_affinity=sorted(__import__('os').sched_getaffinity(0)),
         workers=args.workers, wall_seconds=wall, cpu_seconds=cpu, effective_cores=cpu / wall,
-        graph_edges=grid.count, graph_sha256=graph_digest(grid), actual=actual,
+        graph_edges=grid.count, graph_sha256=digest, actual=actual,
+        preparation_seconds=started-command_started,
+        measured_command_seconds=time.perf_counter()-command_started,
+        measured_command_cpu_seconds=time.process_time()-command_cpu,
+        timing_boundary='版本和夹具核验至完整图摘要；完整进程及持久化成本另见guard',
         resident_bytes=_resident_bytes(), profile=profile_rows(profile) if args.profile else None)
     durable_json(args.control / 'complete.json', result)
     print(json.dumps({name:value for name, value in result.items() if name != 'profile'}), flush=True)
+    if verdict['correctness_passed'] is False:
+        raise ValueError('真实回放科学结果不符：' + ','.join(verdict['mismatches']))
 
 
 def diagnostic_args(request, control, hot):
@@ -416,6 +444,8 @@ def main():
         parser.add_argument('--profile', action='store_true')
         parser.add_argument('--helper-revision', required=True)
         parser.add_argument('--grid-revision')
+        parser.add_argument('--reference-result', type=Path)
+        parser.add_argument('--maximum-seconds', type=float)
         return replay_fixture(parser.parse_args())
     parser = argparse.ArgumentParser(description=__doc__)
     for name in ('request', 'control', 'hot'):

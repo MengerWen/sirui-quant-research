@@ -135,4 +135,27 @@
 
 完整指令见同目录 `2026-11-04-sse-extreme-stock-optimization-prompt.txt`。由用户发送后才构成该新会话的执行授权；本轮未代发，也未创建或启动新会话。
 
+## 11. 本轮执行记录
+
+执行者：`01a1a606-b902-7fe0-b2dc-f00d9ee8841a`，2026-11-04 18:07 接手。用户已授权代码修改、有界真实试验、提交推送及 GitHub 精确分发；正式生产维持暂停，不解冻或销毁 r25/r26 的现场。总控与历史执行会话只作资料来源，本轮不创建子代理。配置和本轮原始 JSONL 均为 `gpt-6.1-sol / xhigh`。
+
+18:10 只读核对：r25 guard 2688803/start959197581、worker 2688850/start959197725、r26 控制器 2697545/start959204190 的 UID、启动身份匹配；两个控制进程为 T，scope freeze/frozen=1，2 秒 CPU 增量为零。scope 当前 84,511,563,776 字节、峰值 84,588,011,520 字节，scope max/OOM/OOM-kill 为零；账户当前 87,983,497,216/137,438,953,472 字节，历史内存事件保留。个人 ext4 为 7,915,628/10,000,000 KiB，尚有约 1.99 GiB。评分检出清洁 main/`154e2b8fa949deb7b25ce78373b2e8dfc1c05ce6`，有冻结进程引用，保持原样。首批夹具 22,293,709 字节及 SHA 与第 3 节一致。未恢复生产。
+
+本轮先修正回放判定，再建立有界真实对照。函数级复用决定：
+
+| 入口 | 决定及依据 |
+| --- | --- |
+| `diagnose_sse_bbo_tail.load_fixture/save_fixture` | 直接复用数组、原字节和输入身份校验；已有篡改拒绝测试 |
+| `replay_fixture` | 扩展科学正确性、完整图参考与性能判定；现有整体字典比较误将 traversal 当作科学结果，且没有强制完整图参考 |
+| `graph_digest` | 同一网格表示直接复用，覆盖全部有效格、权重及来源字段；改变表示时再采用规范图比较 |
+| `BboResponseInputs.prepare_support/support_groups/support_windows`、`BboResponseCollector._consume_grouped/_consume_actions` | 保持真实窗口、候选资格、逻辑计数和支持定义；先测量准备、分组、索引与内核成本 |
+| `BboTimeGrid.append_event_ranges/_consume_grid_event_block/_flush_grid` | 作为当前最佳构图基线；现有九字段、float64 位型、来源顺序、同分和跨批测试继续复用 |
+| `NativeBboEdgeAccumulator` 与 `test_sse_bbo_grid.assert_graph` | 复用独立参考和全字段比较；真实数据只在服务器读取 |
+
+首个完整改动只包含判定器及其回归：遍历不同而科学输出相同应通过，同计数而获胜字段改变必须拒绝，正确性和时间门分别报告。随后依据真实测量选择减少访问、索引或并行方向；本节不固定优化轮数、阶段时限或算法。
+
+本地产物使用 `D:/MG/_TaskRuntime/sirui/sse-extreme-01a1a606/`，最多 256 MiB、约 2,000 文件；仅测试载荷和日志，基线/最佳/异常摘要进入仓库报告，唯一源码来源为 GitHub。服务器控制证据使用既有任务状态根的 `optimization-01a1a606/`，预算 16 MiB；新派生夹具及 JIT 使用 `/tmp/wenjie-sse-extreme-01a1a606/`，起始预算 512 MiB，tmpfs 计入账户内存。只读核对及判定器测试不生成业务面板或复制全量结果。每次服务器试验前重新核对账户总量、其他任务及本轮限额；正式图保持冻结。有界测试完成、摘要保存后处理自有临时载荷，基线/最佳/待验收和必要异常保留至下一决策，2026-11-09 复查。
+
+18:12 判定器完成 Windows 检查：新增用例先出现 8 项预期失败，实施后与完整网格回归共 45 passed、2 skipped（6.39 秒）；补充实际获胜字段摘要篡改检查后判定器 21 passed（4.86 秒）。原始日志位于本轮本地任务目录 `judge-red.log`、`judge-green.log`、`judge-final.log` 及对应进程收据。Linux 原生检查和真实夹具回放待分发后执行；本项不声明任何业务提速。
+
 本次参考：shuorenhua、diagnosing-bugs、brainstorming、writing-plans、writing-for-agents。
