@@ -19,14 +19,12 @@ logic:
     资金直接交易宽基或行业 ETF 时，ETF 做市、库存管理、申赎准备和套利对冲都可能带来一篮子股票的同步执行；若目标股算法流方向能被其所属高流动性 ETF 的共同压力很好解释，它的公司特质信息含量更低。'
   observation: '报告a：
 
-    对每只可核历史成分的境内A股ETF，在[09:30,09:35)把主动买入成交金额减主动卖出成交金额，逐成交只计一次。对股票i，将各ETF差额乘i在该ETF中决策前最新公开且已生效的披露权益权重后求和，再除以i过去20个交易日平均成交额。分类不明成交不强分买卖；同时保留可分类成交覆盖率。股票不属于任何被覆盖ETF时记0，成分历史未知时记缺失。
-    权重只是披露暴露映射，不是当日PCF买入量；只有名单而没有同口径历史权重时缺失。
+    对每只可核历史成分的境内A股ETF，在[09:30,09:35)把主动买入成交金额减主动卖出成交金额，逐成交只计一次。对股票i，将各ETF差额乘i在该ETF中决策前最新公开且已生效的披露权益权重后求和，再除以i过去20个交易日平均成交额。分类不明成交不强分买卖；同时保留可分类成交覆盖率。股票不属于任何被覆盖ETF时记0，成分历史未知时记缺失。 权重只是披露暴露映射，不是当日PCF买入量；只有名单而没有同口径历史权重时缺失。
 
 
     报告b：
 
-    对目标股所属 ETF，将各 ETF 09:30–09:35 的主动成交压力、订单失衡和算法式拆单方向按“目标股在 ETF 中的权重 × ETF 同时段成交活跃度”加权，得到股票层面的 ETF 隐含篮子方向；再量化它与目标股算法方向的一致程度。
-    ETF到跟踪指数使用米筐当前映射，仅覆盖2024年以前上市的主要宽基和行业ETF；“主要”的具体名单在第3批计算PLAN冻结。权重采用跟踪指数index_weights；D在M月，只用M-2月末或更早的最新历史权重，不用当前权重回填。（第3轮审核修改，用户2026-10-31确认）'
+    对目标股所属 ETF，将各 ETF 09:30–09:35 的主动成交压力、订单失衡和算法式拆单方向按“目标股在 ETF 中的权重 × ETF 同时段成交活跃度”加权，得到股票层面的 ETF 隐含篮子方向；再量化它与目标股算法方向的一致程度。 ETF到跟踪指数使用米筐当前映射，仅覆盖2024年以前上市的主要宽基和行业ETF；“主要”的具体名单在第3批计算PLAN冻结。权重采用跟踪指数index_weights；D在M月，只用M-2月末或更早的最新历史权重，不用当前权重回填。（第3轮审核修改，用户2026-10-31确认） 本轮-01–-03采用以下批准口径：固定使用9只沪市ETF：510050、510300、510500、512100、588000、512800、512880、512480、512170。对各ETF在T日[09:30:00,09:35:00)的主动买入成交金额减主动卖出成交金额，成交金额为price×qty，按code/channel_no/seq逐成交只计一次。只用公司L2逐笔成交表trade.side买卖方向字段，方向为空或未知不分类，不使用tick rule或Lee–Ready。已分类金额占窗口内成交金额低于95%时该ETF缺失，含该ETF的股票当日缺失；覆盖判断也只用09:35前的成交。对股票按其在各ETF跟踪指数中的滞后权重加权求和，再除以截至T−1此前20个交易日的平均成交额，至少15个有效日。确定不属于任何覆盖ETF时为0，成分或权重未知时缺失。ETF到跟踪指数用米筐当前映射；D在M月，index_weights只用M−2月末或更早最新一条，不用当前权重回填。指数权重只映射披露暴露，不是当日PCF、已确认股票母单或已成交股票篮子。[09:30,09:35)属连续竞价（沪两版2.4.2及3.3.1）；基金二级交易、申赎和披露权重的区别见docs/trading-rules.md第12.4节。（第 13 轮审核，用户 2026-11-04 确认）'
   prediction: '报告a：
 
     主假说为正方向：映射压力越偏买，个股09:35后受到的买方篮子压力越大、收益越高；越偏卖则相反。与个股算法买卖一致时可能解释同向执行来源，但不能仅凭一致性认定知情或非知情。
@@ -65,75 +63,49 @@ direction:
 availability:
   decision_time: 09:35
   inputs:
-  - ETF[09:30,09:35)逐笔成交及可用方向；不晚于成交时的有效报价用于必要分类
-  - 股票T-20至T-1日成交额
-  - ETF 09:30–09:35 逐笔委托、成交、撤单和盘口
-  - 目标股 09:30–09:35 算法方向
-  - ETF到跟踪指数使用米筐当前映射，仅覆盖2024年以前上市的主要宽基和行业ETF；“主要”的具体名单在第3批计算PLAN冻结。权重采用跟踪指数index_weights；D在M月，只用M-2月末或更早的最新历史权重，不用当前权重回填。
+  - 9只固定沪市ETF在[09:30,09:35)的逐笔成交及公司side方向字段
+  - 股票截至T−1此前20日成交额，至少15有效日
+  - 米筐当前ETF指数映射及M−2月末或更早最新index_weights
+  - 行业相对用snapshot_date<D−1的最近月末申万一级；历史标准化只用T之前观测
 data:
-- source: Doris ETF l2.trade与官方快照
+- source: Doris l2.trade
   fields:
-  - timestamp
+  - code
+  - channel_no
+  - seq
+  - data_time
   - price
   - qty
-  - trade_side
-  - bid1
-  - ask1
-  frequency: 逐笔/快照
-  history_from: 清单2020-01-02起，逐市场方向语义及历史覆盖待核
-  coverage: ETF及所覆盖股票
+  - side
+  frequency: 逐笔成交，在[09:30,09:35)聚合
+  history_from: 510300已核2023-08-31；9只全期按计算阶段逐日核验
+  coverage: 固定9只沪市ETF；159915、159919在2026-07-03委托及逐笔成交均0行，按批准规则不纳入PRESSURE
   point_in_time: true
-  note: 要求使用当时可见方向或因果报价；集合竞价和无效方向排除；PIT字段表示所要求的计算合同，不表示已验收。
-  status: per_inventory_1027
-- source: RQData index_weights及ETF到跟踪指数当前映射；Doris日线/快照
+  status: to_check
+  note: '[09:30,09:35)属连续竞价（沪两版2.4.2及3.3.1）；基金二级交易、申赎和披露权重的区别见docs/trading-rules.md第12.4节。保留公司trade.side原值；股票专用来源侧适配器不适用于5开头ETF。创业板ETF缺口不等于剔除全部创业板股票；其中属于沪深300、中证500、中证1000等指数的股票仍可被沪市ETF部分覆盖。'
+- source: RQData instruments当前ETF映射及index_weights历史月末
   fields:
+  - underlying_order_book_id
   - constituent
   - weight
+  - weight_date
+  frequency: 当前映射、历史月末权重
+  history_from: 所需起点2023-06-30；全期至2026-08月末
+  coverage: 固定9只沪市ETF及跟踪指数；与LEAD共用10只下载源中的相应9只
+  point_in_time: false
+  status: to_check
+  note: 当前映射是批准的固定口径；历史权重严格滞后M−2，不把当前映射宣称为全期历史映射。[09:30,09:35)属连续竞价（沪两版2.4.2及3.3.1）；基金二级交易、申赎和披露权重的区别见docs/trading-rules.md第12.4节。
+- source: 已签收1a/1c日线与行业参考
+  fields:
   - total_turnover
-  - index_weights历史快照日期
-  - ETF跟踪指数当前映射
-  frequency: 逐笔/快照、日线及月末指数权重参考
-  history_from: L2清单2020-01-02起；历史权重覆盖按第3批名单核对
-  coverage: 2024年以前上市的主要宽基和行业ETF及其成分股；名单第3批冻结
+  - industry
+  - snapshot_date
+  frequency: 日线与历史月末参考
+  history_from: 764日含81热身日，按原签收输入的可用历史
+  coverage: 已签收逐日沪深A股股票池
   point_in_time: true
-  note: ETF到跟踪指数使用米筐当前映射，仅覆盖2024年以前上市的主要宽基和行业ETF；“主要”的具体名单在第3批计算PLAN冻结。权重采用跟踪指数index_weights；D在M月，只用M-2月末或更早的最新历史权重，不用当前权重回填。
-    依据reviews/2026-10-31-round3-claude-review.md第3节及round3-feasibility.json。
-  status: to_check
-- source: RQData index_weights及ETF到跟踪指数当前映射；历史指数成分
-  fields:
-  - 成分股
-  - 权重
-  - index_weights历史快照日期
-  - ETF跟踪指数当前映射
-  status: to_check
-  frequency: 月末指数权重及当前映射
-  history_from: 覆盖以第3批名单和历史查询结果为准，未签收
-  coverage: 2024年以前上市的主要宽基和行业ETF及其成分股；名单第3批冻结
-  point_in_time: true
-  note: ETF到跟踪指数使用米筐当前映射，仅覆盖2024年以前上市的主要宽基和行业ETF；“主要”的具体名单在第3批计算PLAN冻结。权重采用跟踪指数index_weights；D在M月，只用M-2月末或更早的最新历史权重，不用当前权重回填。
-    依据reviews/2026-10-31-round3-claude-review.md第3节及round3-feasibility.json。
-- source: 公司 ETF L2
-  fields:
-  - order
-  - trade
-  - cancel
-  - snapshot
-  status: per_inventory_1027
-  frequency: tick
-  history_from: 2020-01-02（原始L2清单起点；识别派生字段与实时到达另核）
-  coverage: ETF
-  point_in_time: 按09:35前已收到事件截断；原始种类见清单，识别工件与到达合同未签收
-  note: ' 元数据依据：data-inventory-20261027.md 公司库/米筐清单；分钟标签限制见 reviews/2026-10-30-round2-data-checks.md。只确认类别及已列样本，不证明全历史或实时到达。'
-- source: 公司股票 L2 与现有算法输出
-  fields:
-  - 算法方向
-  status: to_check
-  frequency: 每日09:35截断
-  history_from: 2024-01-02（两市因子库合同起点；实际签收覆盖待核）
-  coverage: 沪深两市正式因子库各自逐日PIT股票池，含后来退市证券；以各自manifest为准
-  point_in_time: true
-  note: 元数据依据：data-inventory-20261027.md 公司库/米筐清单；分钟标签限制见 reviews/2026-10-30-round2-data-checks.md。只确认类别及已列样本，不证明全历史或实时到达。
-    依据PLAN/2026-10-29-szse-v6-production.md、PLAN/2026-10-31-sse-factor-production-assessment-plan.md及两市scope v3：合同为2024-01-02至2026-06-30，深市1,719,612股票日、沪市1,370,521股票日；仅描述逐日PIT股票池和09:35因子合同，不表示两市已交付；实际日期/股票覆盖须按生产manifest和签收清单核对。
+  status: verified
+  note: ADV只用T−1及以前，20日至少15有效日；行业snapshot_date严格早于D−1。逐对象SHA在计算manifest绑定。
 computed_forms:
 - raw
 - ratio_to_adv
@@ -189,11 +161,9 @@ sources:
   url: https://doi.org/10.1111/acfi.12437
   authors: Wang
   year: '2019'
-  title: Do exchange-traded fund flows increase the volatility of the underlying index? Evidence from the emerging
-    market in China
+  title: Do exchange-traded fund flows increase the volatility of the underlying index? Evidence from the emerging market in China
   checked: 'no'
-  note: 'Wang, 2019, Do exchange-traded fund flows increase the volatility of the underlying index? Evidence from
-    the emerging market in China, Accounting & Finance, DOI 10.1111/acfi.12437
+  note: 'Wang, 2019, Do exchange-traded fund flows increase the volatility of the underlying index? Evidence from the emerging market in China, Accounting & Finance, DOI 10.1111/acfi.12437
 
     中国 70 只股票 ETF，日频；ETF 流与底层指数波动存在传导。
 
@@ -216,5 +186,44 @@ review:
   comments: '通过（等数据）
 
     4.4；Doris 有 ETF 逐笔'
+- round: 13
+  reviewer: Claude
+  date: '2026-11-04'
+  verdict: pass
+  comments: 用户确认：深市ETF核对四条均0行后，-01–-03固定9只沪市ETF；P07沿批准合同；-04–-06属第4批。
+  commit: 37e54d9a50d047254a5de7214e6a3c62fff2db2d
 status: reviewed
-computed_forms_note: 按 ETF 成分权重和 ETF 同时段活跃度映射到股票的篮子压力
+computed_forms_note: 固定使用9只沪市ETF：510050、510300、510500、512100、588000、512800、512880、512480、512170。对各ETF在T日[09:30:00,09:35:00)的主动买入成交金额减主动卖出成交金额，成交金额为price×qty，按code/channel_no/seq逐成交只计一次。只用公司L2逐笔成交表trade.side买卖方向字段，方向为空或未知不分类，不使用tick rule或Lee–Ready。已分类金额占窗口内成交金额低于95%时该ETF缺失，含该ETF的股票当日缺失；覆盖判断也只用09:35前的成交。对股票按其在各ETF跟踪指数中的滞后权重加权求和，再除以截至T−1此前20个交易日的平均成交额，至少15个有效日。确定不属于任何覆盖ETF时为0，成分或权重未知时缺失。ETF到跟踪指数用米筐当前映射；D在M月，index_weights只用M−2月末或更早最新一条，不用当前权重回填。指数权重只映射披露暴露，不是当日PCF、已确认股票母单或已成交股票篮子。主量减去本行业剔除本股后至少5名其他有效成员的中位数；行业使用snapshot_date严格早于D−1的最近月末申万一级映射。主量使用此前60个同口径观测、至少40有效值和样本标准差做自身历史标准化；标准差为0缺失，有符号压力不取对数。[09:30,09:35)属连续竞价（沪两版2.4.2及3.3.1）；基金二级交易、申赎和披露权重的区别见docs/trading-rules.md第12.4节。
+variants:
+- variant_id: VAR-ETF-PRESSURE-001-01
+  family_id: FAM-ETF-PRESSURE-001
+  definition: 固定使用9只沪市ETF：510050、510300、510500、512100、588000、512800、512880、512480、512170。对各ETF在T日[09:30:00,09:35:00)的主动买入成交金额减主动卖出成交金额，成交金额为price×qty，按code/channel_no/seq逐成交只计一次。只用公司L2逐笔成交表trade.side买卖方向字段，方向为空或未知不分类，不使用tick rule或Lee–Ready。已分类金额占窗口内成交金额低于95%时该ETF缺失，含该ETF的股票当日缺失；覆盖判断也只用09:35前的成交。对股票按其在各ETF跟踪指数中的滞后权重加权求和，再除以截至T−1此前20个交易日的平均成交额，至少15个有效日。确定不属于任何覆盖ETF时为0，成分或权重未知时缺失。ETF到跟踪指数用米筐当前映射；D在M月，index_weights只用M−2月末或更早最新一条，不用当前权重回填。指数权重只映射披露暴露，不是当日PCF、已确认股票母单或已成交股票篮子。[09:30,09:35)属连续竞价（沪两版2.4.2及3.3.1）；基金二级交易、申赎和披露权重的区别见docs/trading-rules.md第12.4节。（第 13 轮审核，用户 2026-11-04 确认）
+  inputs:
+  - 固定9只沪市ETF及米筐当前指数映射
+  - index_weights：M−2月末或更早最新一条
+  - trade的code/channel_no/seq、data_time、price、qty、side；分类金额95%门
+  - 股票截至T−1此前20日ADV，至少15有效日
+  computed_form: raw
+  basis: 第13轮审核第4.1节、第12轮审核P07及用户决定；第14轮PLAN F1/F4；docs/trading-rules.md第12节。
+- variant_id: VAR-ETF-PRESSURE-001-02
+  family_id: FAM-ETF-PRESSURE-001
+  definition: 固定使用9只沪市ETF：510050、510300、510500、512100、588000、512800、512880、512480、512170。对各ETF在T日[09:30:00,09:35:00)的主动买入成交金额减主动卖出成交金额，成交金额为price×qty，按code/channel_no/seq逐成交只计一次。只用公司L2逐笔成交表trade.side买卖方向字段，方向为空或未知不分类，不使用tick rule或Lee–Ready。已分类金额占窗口内成交金额低于95%时该ETF缺失，含该ETF的股票当日缺失；覆盖判断也只用09:35前的成交。对股票按其在各ETF跟踪指数中的滞后权重加权求和，再除以截至T−1此前20个交易日的平均成交额，至少15个有效日。确定不属于任何覆盖ETF时为0，成分或权重未知时缺失。ETF到跟踪指数用米筐当前映射；D在M月，index_weights只用M−2月末或更早最新一条，不用当前权重回填。指数权重只映射披露暴露，不是当日PCF、已确认股票母单或已成交股票篮子。主量减去本行业剔除本股后至少5名其他有效成员的中位数；行业使用snapshot_date严格早于D−1的最近月末申万一级映射。[09:30,09:35)属连续竞价（沪两版2.4.2及3.3.1）；基金二级交易、申赎和披露权重的区别见docs/trading-rules.md第12.4节。（第 13 轮审核，用户 2026-11-04 确认）
+  inputs:
+  - 固定9只沪市ETF及米筐当前指数映射
+  - index_weights：M−2月末或更早最新一条
+  - trade的code/channel_no/seq、data_time、price、qty、side；分类金额95%门
+  - 股票截至T−1此前20日ADV，至少15有效日
+  - snapshot_date<D−1最近月末申万一级；剔除本股后至少5名其他有效成员
+  computed_form: industry_relative
+  basis: 第13轮审核第4.1节、第12轮审核P07及用户决定；第14轮PLAN F1/F4；docs/trading-rules.md第12节。
+- variant_id: VAR-ETF-PRESSURE-001-03
+  family_id: FAM-ETF-PRESSURE-001
+  definition: 固定使用9只沪市ETF：510050、510300、510500、512100、588000、512800、512880、512480、512170。对各ETF在T日[09:30:00,09:35:00)的主动买入成交金额减主动卖出成交金额，成交金额为price×qty，按code/channel_no/seq逐成交只计一次。只用公司L2逐笔成交表trade.side买卖方向字段，方向为空或未知不分类，不使用tick rule或Lee–Ready。已分类金额占窗口内成交金额低于95%时该ETF缺失，含该ETF的股票当日缺失；覆盖判断也只用09:35前的成交。对股票按其在各ETF跟踪指数中的滞后权重加权求和，再除以截至T−1此前20个交易日的平均成交额，至少15个有效日。确定不属于任何覆盖ETF时为0，成分或权重未知时缺失。ETF到跟踪指数用米筐当前映射；D在M月，index_weights只用M−2月末或更早最新一条，不用当前权重回填。指数权重只映射披露暴露，不是当日PCF、已确认股票母单或已成交股票篮子。主量使用此前60个同口径观测、至少40有效值和样本标准差做自身历史标准化；标准差为0缺失，有符号压力不取对数。[09:30,09:35)属连续竞价（沪两版2.4.2及3.3.1）；基金二级交易、申赎和披露权重的区别见docs/trading-rules.md第12.4节。（第 13 轮审核，用户 2026-11-04 确认）
+  inputs:
+  - 固定9只沪市ETF及米筐当前指数映射
+  - index_weights：M−2月末或更早最新一条
+  - trade的code/channel_no/seq、data_time、price、qty、side；分类金额95%门
+  - 股票截至T−1此前20日ADV，至少15有效日
+  - 此前60个同口径观测，至少40有效值及样本标准差
+  computed_form: ts_zscore_own_history
+  basis: 第13轮审核第4.1节、第12轮审核P07及用户决定；第14轮PLAN F1/F4；docs/trading-rules.md第12节。
