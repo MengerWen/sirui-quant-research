@@ -51,3 +51,17 @@ def test_month_requests_are_bounded_and_keep_weekend_publication_dates():
     ann.request_month(None, Parts(), ['synthetic']*130, '2026-04-01', '2026-04-30', [], lambda: None)
     assert [len(p['codes']) for p in calls] == [64, 64, 2]
     assert all(p['start'] == '2026-04-01' and p['end'] == '2026-04-30' for p in calls)
+
+
+def test_full_request_memory_requires_signed_complete_estimation_coverage(tmp_path):
+    codes = [str(i) for i in range(130)]
+    parts = ann.shared.Downloads(tmp_path, 'synthetic')
+    for i in range(0, len(codes), 64):
+        parts.store(pd.DataFrame({'title':['合成年报']*20}), str(i),
+            dict(codes=codes[i:i+64], start=ann.SAMPLE_START, end=ann.SAMPLE_END), 'announcements')
+    proof = ann.full_request_memory(parts, codes)
+    assert proof['batch_codes'] == 256 and proof['sample_parts'] == 3 and proof['sample_reused']
+    assert proof['estimated_response_peak_bytes'] <= proof['memory_high_bytes']
+    parts.value['parts'].pop()
+    with pytest.raises(ValueError, match='cover exactly'):
+        ann.full_request_memory(parts, codes)

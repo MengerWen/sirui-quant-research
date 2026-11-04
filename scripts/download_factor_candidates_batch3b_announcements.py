@@ -76,14 +76,43 @@ def sample_projection(*, rows, file_bytes, quota_bytes, network_bytes):
         limitation='one peak reporting month extrapolation; not a statistical upper confidence bound')
 
 
-def request_month(requests, downloads, codes, start, end, schema, admit):
-    for offset in range(0, len(codes), BATCH_CODES):
-        chunk = codes[offset:offset+BATCH_CODES]
+def request_month(requests, downloads, codes, start, end, schema, admit, *, batch_codes=BATCH_CODES):
+    for offset in range(0, len(codes), batch_codes):
+        chunk = codes[offset:offset+batch_codes]
         parameters = dict(codes=chunk, start=start, end=end, fields='all_returned', market='cn')
         downloads.request(requests, 'get_announcement', parameters,
             lambda: requests.client.get_announcement(chunk, start_date=start, end_date=end),
             lambda value: normalize_response(value, chunk, start, end, schema), 'announcements',
             max(1000, len(chunk)*31*10), admit)
+
+
+def full_request_memory(downloads, codes):
+    """Use signed peak-month responses to admit at most four contiguous small chunks."""
+    import pandas as pd
+    chunks = [codes[i:i+BATCH_CODES] for i in range(0, len(codes), BATCH_CODES)]
+    sample = [p for p in downloads.value['parts'] if p['stage'] == 'announcements'
+              and p['parameters']['start'] == SAMPLE_START and p['parameters']['end'] == SAMPLE_END]
+    by_codes = {tuple(p['parameters']['codes']):p for p in sample}
+    if len(by_codes) != len(sample) or set(by_codes) != {tuple(c) for c in chunks}:
+        raise ValueError('signed estimate month does not cover exactly the approved company chunks')
+    memory = []
+    for chunk in chunks:
+        part = by_codes[tuple(chunk)]
+        downloads.existing(part['request_key'])
+        path = downloads.root/part['path']
+        frame = pd.read_parquet(path)
+        memory.append(int(frame.memory_usage(index=True, deep=True).sum()))
+        del frame
+        release_read_cache(path)
+    base = 512 << 20
+    for multiplier in (4, 1):
+        peak = max(sum(memory[i:i+multiplier]) for i in range(0, len(memory), multiplier))*8+base
+        if peak <= 6 << 30:
+            return dict(batch_codes=BATCH_CODES*multiplier, estimated_response_peak_bytes=peak,
+                memory_high_bytes=6 << 30, memory_max_bytes=8 << 30,
+                basis='signed peak-month deep dataframe bytes; eight live images plus 512MiB baseline',
+                sample_reused=True, sample_parts=len(sample))
+    raise ValueError('announcement request memory admission failed')
 
 
 def estimate(root, downloads, ledger, current_network):
@@ -132,12 +161,18 @@ def run(args):
         projection = downloads.value['stages'].get('announcement_sample', {})
         if not projection.get('complete') or not projection['full_download_allowed']:
             raise ValueError('full announcement download has not passed the one-month 2GiB gate')
+        memory = full_request_memory(downloads, codes)
+        downloads.value['stages']['announcement_full_admission'] = memory
+        downloads.save()
         for month in pd.period_range(FULL_START[:7], FULL_END[:7], freq='M'):
             start = max(FULL_START, month.start_time.date().isoformat())
             end = min(FULL_END, month.end_time.date().isoformat())
-            request_month(requests, downloads, codes, start, end, schema, admit)
+            if (start, end) == (SAMPLE_START, SAMPLE_END):
+                continue
+            request_month(requests, downloads, codes, start, end, schema, admit,
+                          batch_codes=memory['batch_codes'])
         downloads.value['stages']['announcements'] = dict(complete=True, first=FULL_START, last=FULL_END,
-            codes=len(codes), schema=schema, accepted_asof_limitation=True)
+            codes=len(codes), schema=schema, accepted_asof_limitation=True, request_memory=memory)
         downloads.save()
     shared.probe.with_client(args, collect)
 
