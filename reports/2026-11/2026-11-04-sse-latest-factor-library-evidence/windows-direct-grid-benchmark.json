@@ -1,0 +1,55 @@
+{
+  "passed": true,
+  "backend": "windows_numba",
+  "native": false,
+  "cpu_affinity_mask": 15,
+  "memory_budget_bytes": 2147483648,
+  "temporary_budget_bytes": 67108864,
+  "reference_revision": "31690ec38e7ff8fd5ebeabd695b57b085931c19a",
+  "reference_sha256": "ef1bfffc4072be5778cf228a2b8d290b5439ee444ee0b31a816493cdf90c9148",
+  "candidate_sha256": "faba850ecc816bb47da2437fe5846bcfc6072434e14d25e7c468c287f457313e",
+  "results": [
+    {
+      "groups": 1,
+      "measurements": [
+        {
+          "backend": "reference",
+          "wall_seconds": 0.9725512999866623,
+          "cpu_seconds": 0.96875,
+          "edges": 6400000,
+          "products": 6400000
+        },
+        {
+          "backend": "direct",
+          "wall_seconds": 0.2930359000165481,
+          "cpu_seconds": 0.296875,
+          "edges": 6400000,
+          "products": 6400000
+        }
+      ],
+      "speedup": 3.3188810651928353,
+      "full_fields_bitwise_equal": true
+    },
+    {
+      "groups": 4,
+      "measurements": [
+        {
+          "backend": "reference",
+          "wall_seconds": 1.064195099985227,
+          "cpu_seconds": 1.046875,
+          "edges": 6400000,
+          "products": 25600000
+        },
+        {
+          "backend": "direct",
+          "wall_seconds": 0.3006341000145767,
+          "cpu_seconds": 0.296875,
+          "edges": 6400000,
+          "products": 25600000
+        }
+      ],
+      "speedup": 3.5398349686001285,
+      "full_fields_bitwise_equal": true
+    }
+  ]
+}

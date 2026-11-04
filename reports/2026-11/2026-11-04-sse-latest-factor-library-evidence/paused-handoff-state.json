@@ -1,0 +1,87 @@
+{
+  "status": "paused_by_user",
+  "pause_receipt": "/home/wenjie/.local/state/sirui/sse-latest-20261103-01a19eb6/takeover-01a19ff8/user-pause-20261104/pause.json",
+  "source": {
+    "mustFinishBeforeFinal": false,
+    "cutoff": "2026-10-30",
+    "exclude": [
+      "2026-11-02"
+    ],
+    "completeNewDays": 81,
+    "targetNewDays": 82,
+    "missing": [
+      "2026-07-27"
+    ],
+    "sourceControl": "/home/wenjie/.local/state/sirui/sse-latest-20261103-01a19eb6/takeover-01a19ff8/r23",
+    "sourceSession": 37362,
+    "sourceGuardPid": 3170903,
+    "sourceWorkerPid": 3170918,
+    "scope": "guard-sse683-bbo-grid-last-side-tk23-dc0697a6.scope",
+    "sourceRevision": "e8059a2872cc2ed6b4802828cf55bb2a31a8178d",
+    "serverHead": "154e2b8fa949deb7b25ce78373b2e8dfc1c05ce6",
+    "logicalWorkers": 16,
+    "liveCpuAffinity": null,
+    "affinityRestoreCommandKey": null,
+    "restoreWhen": null,
+    "continuationControl": "r24",
+    "continuationPid": 3175736,
+    "continuationSession": 78138,
+    "continuationHelperRevision": "16c77c2d119cbe93e2ad15cab7950d7392fcab1f",
+    "latestOwnCommit": "6a8439f371dd8e4fe2e6b7881496d7a8896dedf3",
+    "latestOwnCommitRemoteVerified": true,
+    "collectionCommandKey": "collectionFinalCommand",
+    "collectionCommandAlreadyAdaptedTo": "r24",
+    "windowsCleanupLatest": {
+      "paths": [
+        "sse-bbo-workspace-reuse-01a19ff8",
+        "sse-bbo-workspace-reuse-cache-01a19ff8"
+      ],
+      "deleted": true,
+      "files": 10,
+      "bytes": 4704,
+      "dirs": 10,
+      "logsRetained": true
+    },
+    "legacyArchive": "Still unexecuted; original sourceArchiveBody wrong device gate. Do after factor critical path.",
+    "doNotSpawnAgents": true,
+    "noScheduledMonitors": true,
+    "tradingWindow": "off",
+    "userPaused": true,
+    "resumeRequiresExplicitUser": true
+  },
+  "monitor": {
+    "control": "/home/wenjie/.local/state/sirui/sse-latest-20261103-01a19eb6/takeover-01a19ff8/r23",
+    "accepted": 81,
+    "target": 82,
+    "cutoff": "2026-10-30",
+    "lastReported": 1793695890531,
+    "nextFullAt": 1793774389118,
+    "lastFaultCheckAt": 1793772930086,
+    "faultIntervalMs": 60000,
+    "pid": 3170903,
+    "pendingDates": [
+      "2026-07-27"
+    ],
+    "activeOperation": "exact_last_bbo_side",
+    "stockDays": 187386,
+    "lastEvent": "direct-grid source production r23",
+    "stockDayCountSnapshotCompleteDays": 81,
+    "channelHelper": "fbffeccf3ad11ddf0d643e63ad7720f2d956fbed",
+    "lastFullSnapshot": "/home/wenjie/.local/state/sirui/sse-latest-20261103-01a19eb6/takeover-01a19ff8/r23/manual-checks/20261104T141106.json",
+    "status": "paused_by_user",
+    "resumeRequiresUser": true
+  },
+  "final_collection_recipe_status": "prepared_not_executed_requires_normal80_final_acceptance_and_explicit_resume",
+  "final_collection_program": "import pathlib,json,dataclasses,hashlib,subprocess,sys,datetime\nsys.path.insert(0,'scripts')\nimport run_sse_public340_factor_production as production\nfrom build_factor_result_collection import main as build_collection,load_collection\nfrom algobench.artifact_io import publish_file\nfrom algobench.formal_model328_manifest import content_hash\nr=pathlib.Path('/home/wenjie/.local/state/sirui/sse-latest-20261103-01a19eb6/takeover-01a19ff8/r24')\npersist=pathlib.Path('/home/wenjie/hdd-store/outputs/sirui/sse-latest-20261103-01a19eb6')\npub=production.publication()\nstate=json.loads((r/'progress.json').read_text())\nassert state['stage'] in ('available_dates_complete','complete'),state['stage']\nassert state['target_end_date']=='2026-10-30' and state['accepted_count']==80\nassert state['excluded_dates']==['2026-11-02']\nrequest=json.loads((r.parent/'r12/collection-retained-request.json').read_text())\nassert request['exchange']=='XSHG' and len(request['banks'])==3\nretained_dates=sorted(day for row in request['banks'] for day in row['dates'])\nassert len(retained_dates)==len(set(retained_dates))==603\naccept_path=persist/'generation2/final-acceptance.json'\naccepted,digest=pub.read_json(accept_path,with_sha256=True)\nassert accepted['status']=='accepted' and accepted['stock_days']==185081\nassert len(accepted['canonical_dates'])==80 and max(accepted['canonical_dates'])=='2026-10-30'\nassert '2026-11-02' not in accepted['canonical_dates']\nrequest['banks'].append(dict(root=str(persist/'generation2/A/factor-bank'),dates=accepted['canonical_dates'],\n acceptance=dict(path=str(accept_path),sha256=digest),object_publication=dataclasses.asdict(pub)))\nexpected=sorted(day for row in request['banks'] for day in row['dates'])\nassert len(expected)==len(set(expected))==683 and max(expected)=='2026-10-30' and '2026-11-02' not in expected\ncontrol=r/'collection'\ncontrol.mkdir(exist_ok=True)\nrequest_path=control/'request.json';out=control/'collection.json'\nassert not out.exists()\nproduction.durable_json(request_path,request)\nbuild_collection(['--request',str(request_path),'--output',str(out),'--hot-root','/tmp/wenjie-sse-latest-20261103-01a19eb6/campaign4/collection'])\ncollection=load_collection(out,hot_root='/tmp/wenjie-sse-latest-20261103-01a19eb6/campaign4/collection-roundtrip')\nassert collection.dates==expected and len(collection.columns)==340\ncertificates={}\nfor item in request['banks']:\n ref=item['acceptance'];key=(ref['path'],ref['sha256'])\n if key not in certificates:\n  document,actual=pub.read_json(pathlib.Path(ref['path']),with_sha256=True)\n  assert actual==ref['sha256']\n  certificates[key]=document\nassert len(certificates)==3\ntotal=sum(document['stock_days'] for document in certificates.values())\nassert total==1560216\npublished=persist/'collections/2026-10-30/collection.json'\nassert pub.read_json(published,optional=True) is None\npublish_file(out,published,object_publication=pub,prepare_parent=False)\nindex=pub.read_json(published);raw_sha=pub.readback_sha256(published)\nassert index==collection.index() and raw_sha==hashlib.sha256(out.read_bytes()).hexdigest()\nsummary=dict(schema_version='sse-factor-collection-summary-v1',created_at=datetime.datetime.now().isoformat(),\n exchange='XSHG',end_date='2026-10-30',excluded_dates=['2026-11-02'],dates=683,columns=340,\n stock_days=total,retained_history_days=601,new_days=82,new_stock_days=189695,\n index=dict(path=str(published),sha256=raw_sha,content_sha256=index['content_sha256']),\n acceptance_references=[dict(path=path,sha256=sha,stock_days=document['stock_days']) for (path,sha),document in certificates.items()],\n original_panels_copied=0,collection_roundtrip_passed=True,source_acceptance_bytes_verified=True,\n historical_panel_reread=False,production_revision=state['revision'])\nsummary['content_sha256']=content_hash(summary)\nsummary_path=control/'summary.json';production.durable_json(summary_path,summary)\nsummary_pub=persist/'collections/2026-10-30/summary.json'\nassert pub.read_json(summary_pub,optional=True) is None\npublish_file(summary_path,summary_pub,object_publication=pub,prepare_parent=False)\nassert pub.read_json(summary_pub)==summary and pub.readback_sha256(summary_pub)==hashlib.sha256(summary_path.read_bytes()).hexdigest()\nprint(json.dumps(summary))\n",
+  "local_cleanup": {
+    "files": 30,
+    "bytes": 204343,
+    "dirs": 24,
+    "roots": 6,
+    "deleted": true,
+    "evidenceRetained": true
+  },
+  "unadopted_runtime_control_commit": "6a8439f371dd8e4fe2e6b7881496d7a8896dedf3",
+  "runtime_control_tests": "Windows 35 passed, 4 skipped in 8.66s; Linux and production qualification not run",
+  "source_archive_status": "not executed; do not run old sourceArchiveBody due wrong device gate and incomplete actual restore"
+}
