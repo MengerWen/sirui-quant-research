@@ -1,0 +1,2562 @@
+{
+  "execution_revision": "4613d52bd05ff076c504fe2ce92612421c8eb62c",
+  "science": {
+    "code": {
+      "audit": "d62af4e1c7499e0c82b7591ce9c6be993edc1214144c39101135d79f4ee81f35",
+      "catalog": "656bcea3041f3e006ed73307cc8471e0e27deedc7e216a8db504a8353e193757",
+      "evaluation": "b8e52c463324543c37a0903b423e97a2255c73219bcbec73f578c3f36bde886d"
+    },
+    "collection_sha256": "75d55670c8f2feaea7e0a1f9a8b3b3df6deb96c7beb6b200bba9bc58e39941e5",
+    "contract_hash": "26d2a7b9ac178cb704c1c1b570ad5dc6fd128e23f3f41fb52a7b52034934a6c3",
+    "fold_indices": [
+      2,
+      5,
+      8,
+      11,
+      14
+    ],
+    "nw_lag": 1,
+    "plan": [
+      {
+        "horizon": "morning",
+        "id": "R1-S-morning-0.01",
+        "rate": 0.01,
+        "target": "R1",
+        "tree": "S",
+        "unit": {
+          "candidates": [
+            {
+              "bagging_by_query": false,
+              "bagging_fraction": 1.0,
+              "bagging_freq": 0,
+              "candidate_id": "v4-17efb884355408dcb9699651",
+              "date_weight_alpha": 0.0,
+              "device_type": "cpu",
+              "family": "regression",
+              "feature_fraction": 1.0,
+              "history_half_life": null,
+              "history_id": "full_no_decay",
+              "history_mode": "full",
+              "history_window": null,
+              "lambda_l1": 0,
+              "lambda_l2": 1000,
+              "learning_rate": 0.01,
+              "max_bin": 255,
+              "max_boost_round": 10000,
+              "max_depth": -1,
+              "method_id": "R1-a0-full_no_decay",
+              "min_data_in_leaf": 3000,
+              "num_leaves": 7,
+              "objective": "regression_l2",
+              "objective_alpha": null,
+              "quantile": null,
+              "seed": 20260918,
+              "side": null,
+              "target_id": "R1",
+              "tree_id": "v4-S-0.01",
+              "tree_roles": [
+                "v4_registered"
+              ]
+            }
+          ],
+          "method_id": "R1-a0-full_no_decay",
+          "tree_id": "v4-S-0.01",
+          "unit_id": "ca35dfd4c4b543288de29734"
+        }
+      },
+      {
+        "horizon": "close",
+        "id": "R3-D-close-0.03",
+        "rate": 0.03,
+        "target": "R3",
+        "tree": "D",
+        "unit": {
+          "candidates": [
+            {
+              "bagging_by_query": false,
+              "bagging_fraction": 1.0,
+              "bagging_freq": 0,
+              "candidate_id": "v4-c8dc6ad62f7a9918f9cf5e3c",
+              "date_weight_alpha": 0.0,
+              "device_type": "cpu",
+              "family": "regression",
+              "feature_fraction": 1.0,
+              "history_half_life": null,
+              "history_id": "full_no_decay",
+              "history_mode": "full",
+              "history_window": null,
+              "lambda_l1": 0,
+              "lambda_l2": 0,
+              "learning_rate": 0.03,
+              "max_bin": 255,
+              "max_boost_round": 4000,
+              "max_depth": -1,
+              "method_id": "R3-a0-full_no_decay",
+              "min_data_in_leaf": 100,
+              "num_leaves": 63,
+              "objective": "huber",
+              "objective_alpha": 1.5,
+              "quantile": null,
+              "seed": 20260918,
+              "side": null,
+              "target_id": "R3",
+              "tree_id": "v4-D-0.03",
+              "tree_roles": [
+                "v4_registered"
+              ]
+            }
+          ],
+          "method_id": "R3-a0-full_no_decay",
+          "tree_id": "v4-D-0.03",
+          "unit_id": "9753deada6148a9c702dc77b"
+        }
+      },
+      {
+        "horizon": "morning",
+        "id": "R5-S-morning-0.05",
+        "rate": 0.05,
+        "target": "R5",
+        "tree": "S",
+        "unit": {
+          "candidates": [
+            {
+              "bagging_by_query": false,
+              "bagging_fraction": 1.0,
+              "bagging_freq": 0,
+              "candidate_id": "v4-03b6bf9fe59c9595cb2308a2",
+              "date_weight_alpha": 0.0,
+              "device_type": "cpu",
+              "family": "regression",
+              "feature_fraction": 1.0,
+              "history_half_life": null,
+              "history_id": "full_no_decay",
+              "history_mode": "full",
+              "history_window": null,
+              "lambda_l1": 0,
+              "lambda_l2": 1000,
+              "learning_rate": 0.05,
+              "max_bin": 255,
+              "max_boost_round": 2000,
+              "max_depth": -1,
+              "method_id": "R5-a0-full_no_decay",
+              "min_data_in_leaf": 3000,
+              "num_leaves": 7,
+              "objective": "regression_l2",
+              "objective_alpha": null,
+              "quantile": null,
+              "seed": 20260918,
+              "side": null,
+              "target_id": "R5",
+              "tree_id": "v4-S-0.05",
+              "tree_roles": [
+                "v4_registered"
+              ]
+            }
+          ],
+          "method_id": "R5-a0-full_no_decay",
+          "tree_id": "v4-S-0.05",
+          "unit_id": "636f5c2fb28bd360d4abed2d"
+        }
+      },
+      {
+        "horizon": "close",
+        "id": "R1-D-close-0.1",
+        "rate": 0.1,
+        "target": "R1",
+        "tree": "D",
+        "unit": {
+          "candidates": [
+            {
+              "bagging_by_query": false,
+              "bagging_fraction": 1.0,
+              "bagging_freq": 0,
+              "candidate_id": "v4-717816498ed5da1cc12180d0",
+              "date_weight_alpha": 0.0,
+              "device_type": "cpu",
+              "family": "regression",
+              "feature_fraction": 1.0,
+              "history_half_life": null,
+              "history_id": "full_no_decay",
+              "history_mode": "full",
+              "history_window": null,
+              "lambda_l1": 0,
+              "lambda_l2": 0,
+              "learning_rate": 0.1,
+              "max_bin": 255,
+              "max_boost_round": 1000,
+              "max_depth": -1,
+              "method_id": "R1-a0-full_no_decay",
+              "min_data_in_leaf": 100,
+              "num_leaves": 63,
+              "objective": "regression_l2",
+              "objective_alpha": null,
+              "quantile": null,
+              "seed": 20260918,
+              "side": null,
+              "target_id": "R1",
+              "tree_id": "v4-D-0.1",
+              "tree_roles": [
+                "v4_registered"
+              ]
+            }
+          ],
+          "method_id": "R1-a0-full_no_decay",
+          "tree_id": "v4-D-0.1",
+          "unit_id": "15668756cb4547bb50fa7758"
+        }
+      },
+      {
+        "horizon": "morning",
+        "id": "LONG20-S-morning-0.05",
+        "rate": 0.05,
+        "target": "LONG20",
+        "tree": "S",
+        "unit": {
+          "candidates": [
+            {
+              "bagging_by_query": false,
+              "bagging_fraction": 1.0,
+              "bagging_freq": 0,
+              "candidate_id": "v4-05d45d4070f104c33ab85397",
+              "date_weight_alpha": 0.0,
+              "device_type": "cpu",
+              "family": "ranking",
+              "feature_fraction": 1.0,
+              "history_half_life": null,
+              "history_id": "full_no_decay",
+              "history_mode": "full",
+              "history_window": null,
+              "lambda_l1": 0,
+              "lambda_l2": 1000,
+              "learning_rate": 0.05,
+              "max_bin": 255,
+              "max_boost_round": 2000,
+              "max_depth": -1,
+              "method_id": "LONG20-full_no_decay",
+              "min_data_in_leaf": 3000,
+              "num_leaves": 7,
+              "objective": "lambdarank",
+              "objective_alpha": null,
+              "quantile": 0.2,
+              "seed": 20260918,
+              "side": "long",
+              "target_id": "LONG20",
+              "tree_id": "v4-S-0.05",
+              "tree_roles": [
+                "v4_registered"
+              ]
+            }
+          ],
+          "method_id": "LONG20-full_no_decay",
+          "tree_id": "v4-S-0.05",
+          "unit_id": "9eff30c6e2f33b63b874594b"
+        }
+      },
+      {
+        "horizon": "close",
+        "id": "LONG20-S-close-0.1",
+        "rate": 0.1,
+        "target": "LONG20",
+        "tree": "S",
+        "unit": {
+          "candidates": [
+            {
+              "bagging_by_query": false,
+              "bagging_fraction": 1.0,
+              "bagging_freq": 0,
+              "candidate_id": "v4-69b5191f13c106b0e85be020",
+              "date_weight_alpha": 0.0,
+              "device_type": "cpu",
+              "family": "ranking",
+              "feature_fraction": 1.0,
+              "history_half_life": null,
+              "history_id": "full_no_decay",
+              "history_mode": "full",
+              "history_window": null,
+              "lambda_l1": 0,
+              "lambda_l2": 1000,
+              "learning_rate": 0.1,
+              "max_bin": 255,
+              "max_boost_round": 1000,
+              "max_depth": -1,
+              "method_id": "LONG20-full_no_decay",
+              "min_data_in_leaf": 3000,
+              "num_leaves": 7,
+              "objective": "lambdarank",
+              "objective_alpha": null,
+              "quantile": 0.2,
+              "seed": 20260918,
+              "side": "long",
+              "target_id": "LONG20",
+              "tree_id": "v4-S-0.1",
+              "tree_roles": [
+                "v4_registered"
+              ]
+            }
+          ],
+          "method_id": "LONG20-full_no_decay",
+          "tree_id": "v4-S-0.1",
+          "unit_id": "e319576d700862e263c77d8e"
+        }
+      },
+      {
+        "horizon": "close",
+        "id": "R1-S-close-0.01",
+        "rate": 0.01,
+        "target": "R1",
+        "tree": "S",
+        "unit": {
+          "candidates": [
+            {
+              "bagging_by_query": false,
+              "bagging_fraction": 1.0,
+              "bagging_freq": 0,
+              "candidate_id": "v4-e56ea0467345867be53d1ff2",
+              "date_weight_alpha": 0.0,
+              "device_type": "cpu",
+              "family": "regression",
+              "feature_fraction": 1.0,
+              "history_half_life": null,
+              "history_id": "full_no_decay",
+              "history_mode": "full",
+              "history_window": null,
+              "lambda_l1": 0,
+              "lambda_l2": 1000,
+              "learning_rate": 0.01,
+              "max_bin": 255,
+              "max_boost_round": 10000,
+              "max_depth": -1,
+              "method_id": "R1-a0-full_no_decay",
+              "min_data_in_leaf": 3000,
+              "num_leaves": 7,
+              "objective": "regression_l2",
+              "objective_alpha": null,
+              "quantile": null,
+              "seed": 20260918,
+              "side": null,
+              "target_id": "R1",
+              "tree_id": "v4-S-0.01",
+              "tree_roles": [
+                "v4_registered"
+              ]
+            }
+          ],
+          "method_id": "R1-a0-full_no_decay",
+          "tree_id": "v4-S-0.01",
+          "unit_id": "615324f772c6ee74956a0728"
+        }
+      },
+      {
+        "horizon": "morning",
+        "id": "R3-S-morning-0.01",
+        "rate": 0.01,
+        "target": "R3",
+        "tree": "S",
+        "unit": {
+          "candidates": [
+            {
+              "bagging_by_query": false,
+              "bagging_fraction": 1.0,
+              "bagging_freq": 0,
+              "candidate_id": "v4-77f654a3bfc348657f32ae0f",
+              "date_weight_alpha": 0.0,
+              "device_type": "cpu",
+              "family": "regression",
+              "feature_fraction": 1.0,
+              "history_half_life": null,
+              "history_id": "full_no_decay",
+              "history_mode": "full",
+              "history_window": null,
+              "lambda_l1": 0,
+              "lambda_l2": 1000,
+              "learning_rate": 0.01,
+              "max_bin": 255,
+              "max_boost_round": 10000,
+              "max_depth": -1,
+              "method_id": "R3-a0-full_no_decay",
+              "min_data_in_leaf": 3000,
+              "num_leaves": 7,
+              "objective": "huber",
+              "objective_alpha": 1.5,
+              "quantile": null,
+              "seed": 20260918,
+              "side": null,
+              "target_id": "R3",
+              "tree_id": "v4-S-0.01",
+              "tree_roles": [
+                "v4_registered"
+              ]
+            }
+          ],
+          "method_id": "R3-a0-full_no_decay",
+          "tree_id": "v4-S-0.01",
+          "unit_id": "106014ee9e8529d29c1395a4"
+        }
+      },
+      {
+        "horizon": "close",
+        "id": "R3-S-close-0.01",
+        "rate": 0.01,
+        "target": "R3",
+        "tree": "S",
+        "unit": {
+          "candidates": [
+            {
+              "bagging_by_query": false,
+              "bagging_fraction": 1.0,
+              "bagging_freq": 0,
+              "candidate_id": "v4-db799e0750aa5934aab7706c",
+              "date_weight_alpha": 0.0,
+              "device_type": "cpu",
+              "family": "regression",
+              "feature_fraction": 1.0,
+              "history_half_life": null,
+              "history_id": "full_no_decay",
+              "history_mode": "full",
+              "history_window": null,
+              "lambda_l1": 0,
+              "lambda_l2": 1000,
+              "learning_rate": 0.01,
+              "max_bin": 255,
+              "max_boost_round": 10000,
+              "max_depth": -1,
+              "method_id": "R3-a0-full_no_decay",
+              "min_data_in_leaf": 3000,
+              "num_leaves": 7,
+              "objective": "huber",
+              "objective_alpha": 1.5,
+              "quantile": null,
+              "seed": 20260918,
+              "side": null,
+              "target_id": "R3",
+              "tree_id": "v4-S-0.01",
+              "tree_roles": [
+                "v4_registered"
+              ]
+            }
+          ],
+          "method_id": "R3-a0-full_no_decay",
+          "tree_id": "v4-S-0.01",
+          "unit_id": "927322401c8843a590b6ce72"
+        }
+      },
+      {
+        "horizon": "morning",
+        "id": "R5-S-morning-0.01",
+        "rate": 0.01,
+        "target": "R5",
+        "tree": "S",
+        "unit": {
+          "candidates": [
+            {
+              "bagging_by_query": false,
+              "bagging_fraction": 1.0,
+              "bagging_freq": 0,
+              "candidate_id": "v4-b6e64cffe83ce972003b3120",
+              "date_weight_alpha": 0.0,
+              "device_type": "cpu",
+              "family": "regression",
+              "feature_fraction": 1.0,
+              "history_half_life": null,
+              "history_id": "full_no_decay",
+              "history_mode": "full",
+              "history_window": null,
+              "lambda_l1": 0,
+              "lambda_l2": 1000,
+              "learning_rate": 0.01,
+              "max_bin": 255,
+              "max_boost_round": 10000,
+              "max_depth": -1,
+              "method_id": "R5-a0-full_no_decay",
+              "min_data_in_leaf": 3000,
+              "num_leaves": 7,
+              "objective": "regression_l2",
+              "objective_alpha": null,
+              "quantile": null,
+              "seed": 20260918,
+              "side": null,
+              "target_id": "R5",
+              "tree_id": "v4-S-0.01",
+              "tree_roles": [
+                "v4_registered"
+              ]
+            }
+          ],
+          "method_id": "R5-a0-full_no_decay",
+          "tree_id": "v4-S-0.01",
+          "unit_id": "d9e3077e60b55b278c746154"
+        }
+      },
+      {
+        "horizon": "close",
+        "id": "R5-S-close-0.01",
+        "rate": 0.01,
+        "target": "R5",
+        "tree": "S",
+        "unit": {
+          "candidates": [
+            {
+              "bagging_by_query": false,
+              "bagging_fraction": 1.0,
+              "bagging_freq": 0,
+              "candidate_id": "v4-187fd84987d49b92163b62b9",
+              "date_weight_alpha": 0.0,
+              "device_type": "cpu",
+              "family": "regression",
+              "feature_fraction": 1.0,
+              "history_half_life": null,
+              "history_id": "full_no_decay",
+              "history_mode": "full",
+              "history_window": null,
+              "lambda_l1": 0,
+              "lambda_l2": 1000,
+              "learning_rate": 0.01,
+              "max_bin": 255,
+              "max_boost_round": 10000,
+              "max_depth": -1,
+              "method_id": "R5-a0-full_no_decay",
+              "min_data_in_leaf": 3000,
+              "num_leaves": 7,
+              "objective": "regression_l2",
+              "objective_alpha": null,
+              "quantile": null,
+              "seed": 20260918,
+              "side": null,
+              "target_id": "R5",
+              "tree_id": "v4-S-0.01",
+              "tree_roles": [
+                "v4_registered"
+              ]
+            }
+          ],
+          "method_id": "R5-a0-full_no_decay",
+          "tree_id": "v4-S-0.01",
+          "unit_id": "21918d716331c4fe95bcb299"
+        }
+      },
+      {
+        "horizon": "morning",
+        "id": "R1-S-morning-0.03",
+        "rate": 0.03,
+        "target": "R1",
+        "tree": "S",
+        "unit": {
+          "candidates": [
+            {
+              "bagging_by_query": false,
+              "bagging_fraction": 1.0,
+              "bagging_freq": 0,
+              "candidate_id": "v4-3bdcbf3dd9079227dbab8c18",
+              "date_weight_alpha": 0.0,
+              "device_type": "cpu",
+              "family": "regression",
+              "feature_fraction": 1.0,
+              "history_half_life": null,
+              "history_id": "full_no_decay",
+              "history_mode": "full",
+              "history_window": null,
+              "lambda_l1": 0,
+              "lambda_l2": 1000,
+              "learning_rate": 0.03,
+              "max_bin": 255,
+              "max_boost_round": 4000,
+              "max_depth": -1,
+              "method_id": "R1-a0-full_no_decay",
+              "min_data_in_leaf": 3000,
+              "num_leaves": 7,
+              "objective": "regression_l2",
+              "objective_alpha": null,
+              "quantile": null,
+              "seed": 20260918,
+              "side": null,
+              "target_id": "R1",
+              "tree_id": "v4-S-0.03",
+              "tree_roles": [
+                "v4_registered"
+              ]
+            }
+          ],
+          "method_id": "R1-a0-full_no_decay",
+          "tree_id": "v4-S-0.03",
+          "unit_id": "f63c9724e2064c1feaf103f8"
+        }
+      },
+      {
+        "horizon": "close",
+        "id": "R1-S-close-0.03",
+        "rate": 0.03,
+        "target": "R1",
+        "tree": "S",
+        "unit": {
+          "candidates": [
+            {
+              "bagging_by_query": false,
+              "bagging_fraction": 1.0,
+              "bagging_freq": 0,
+              "candidate_id": "v4-42d633912ade2e2a324edff1",
+              "date_weight_alpha": 0.0,
+              "device_type": "cpu",
+              "family": "regression",
+              "feature_fraction": 1.0,
+              "history_half_life": null,
+              "history_id": "full_no_decay",
+              "history_mode": "full",
+              "history_window": null,
+              "lambda_l1": 0,
+              "lambda_l2": 1000,
+              "learning_rate": 0.03,
+              "max_bin": 255,
+              "max_boost_round": 4000,
+              "max_depth": -1,
+              "method_id": "R1-a0-full_no_decay",
+              "min_data_in_leaf": 3000,
+              "num_leaves": 7,
+              "objective": "regression_l2",
+              "objective_alpha": null,
+              "quantile": null,
+              "seed": 20260918,
+              "side": null,
+              "target_id": "R1",
+              "tree_id": "v4-S-0.03",
+              "tree_roles": [
+                "v4_registered"
+              ]
+            }
+          ],
+          "method_id": "R1-a0-full_no_decay",
+          "tree_id": "v4-S-0.03",
+          "unit_id": "15d43611cc86bdd48b6076d0"
+        }
+      },
+      {
+        "horizon": "morning",
+        "id": "R3-S-morning-0.03",
+        "rate": 0.03,
+        "target": "R3",
+        "tree": "S",
+        "unit": {
+          "candidates": [
+            {
+              "bagging_by_query": false,
+              "bagging_fraction": 1.0,
+              "bagging_freq": 0,
+              "candidate_id": "v4-72c3baef6b46db337744738b",
+              "date_weight_alpha": 0.0,
+              "device_type": "cpu",
+              "family": "regression",
+              "feature_fraction": 1.0,
+              "history_half_life": null,
+              "history_id": "full_no_decay",
+              "history_mode": "full",
+              "history_window": null,
+              "lambda_l1": 0,
+              "lambda_l2": 1000,
+              "learning_rate": 0.03,
+              "max_bin": 255,
+              "max_boost_round": 4000,
+              "max_depth": -1,
+              "method_id": "R3-a0-full_no_decay",
+              "min_data_in_leaf": 3000,
+              "num_leaves": 7,
+              "objective": "huber",
+              "objective_alpha": 1.5,
+              "quantile": null,
+              "seed": 20260918,
+              "side": null,
+              "target_id": "R3",
+              "tree_id": "v4-S-0.03",
+              "tree_roles": [
+                "v4_registered"
+              ]
+            }
+          ],
+          "method_id": "R3-a0-full_no_decay",
+          "tree_id": "v4-S-0.03",
+          "unit_id": "9e7754852b97df01d6172421"
+        }
+      },
+      {
+        "horizon": "close",
+        "id": "R3-S-close-0.03",
+        "rate": 0.03,
+        "target": "R3",
+        "tree": "S",
+        "unit": {
+          "candidates": [
+            {
+              "bagging_by_query": false,
+              "bagging_fraction": 1.0,
+              "bagging_freq": 0,
+              "candidate_id": "v4-f43b7d4edaa191e3a05137e2",
+              "date_weight_alpha": 0.0,
+              "device_type": "cpu",
+              "family": "regression",
+              "feature_fraction": 1.0,
+              "history_half_life": null,
+              "history_id": "full_no_decay",
+              "history_mode": "full",
+              "history_window": null,
+              "lambda_l1": 0,
+              "lambda_l2": 1000,
+              "learning_rate": 0.03,
+              "max_bin": 255,
+              "max_boost_round": 4000,
+              "max_depth": -1,
+              "method_id": "R3-a0-full_no_decay",
+              "min_data_in_leaf": 3000,
+              "num_leaves": 7,
+              "objective": "huber",
+              "objective_alpha": 1.5,
+              "quantile": null,
+              "seed": 20260918,
+              "side": null,
+              "target_id": "R3",
+              "tree_id": "v4-S-0.03",
+              "tree_roles": [
+                "v4_registered"
+              ]
+            }
+          ],
+          "method_id": "R3-a0-full_no_decay",
+          "tree_id": "v4-S-0.03",
+          "unit_id": "dc00ed86f409bb871d2c3781"
+        }
+      },
+      {
+        "horizon": "morning",
+        "id": "R5-S-morning-0.03",
+        "rate": 0.03,
+        "target": "R5",
+        "tree": "S",
+        "unit": {
+          "candidates": [
+            {
+              "bagging_by_query": false,
+              "bagging_fraction": 1.0,
+              "bagging_freq": 0,
+              "candidate_id": "v4-80e3b3ea451006980adc083b",
+              "date_weight_alpha": 0.0,
+              "device_type": "cpu",
+              "family": "regression",
+              "feature_fraction": 1.0,
+              "history_half_life": null,
+              "history_id": "full_no_decay",
+              "history_mode": "full",
+              "history_window": null,
+              "lambda_l1": 0,
+              "lambda_l2": 1000,
+              "learning_rate": 0.03,
+              "max_bin": 255,
+              "max_boost_round": 4000,
+              "max_depth": -1,
+              "method_id": "R5-a0-full_no_decay",
+              "min_data_in_leaf": 3000,
+              "num_leaves": 7,
+              "objective": "regression_l2",
+              "objective_alpha": null,
+              "quantile": null,
+              "seed": 20260918,
+              "side": null,
+              "target_id": "R5",
+              "tree_id": "v4-S-0.03",
+              "tree_roles": [
+                "v4_registered"
+              ]
+            }
+          ],
+          "method_id": "R5-a0-full_no_decay",
+          "tree_id": "v4-S-0.03",
+          "unit_id": "1911b18bf4b6ab91556b974d"
+        }
+      },
+      {
+        "horizon": "close",
+        "id": "R5-S-close-0.03",
+        "rate": 0.03,
+        "target": "R5",
+        "tree": "S",
+        "unit": {
+          "candidates": [
+            {
+              "bagging_by_query": false,
+              "bagging_fraction": 1.0,
+              "bagging_freq": 0,
+              "candidate_id": "v4-3ccefe2337c9c1bf287e270a",
+              "date_weight_alpha": 0.0,
+              "device_type": "cpu",
+              "family": "regression",
+              "feature_fraction": 1.0,
+              "history_half_life": null,
+              "history_id": "full_no_decay",
+              "history_mode": "full",
+              "history_window": null,
+              "lambda_l1": 0,
+              "lambda_l2": 1000,
+              "learning_rate": 0.03,
+              "max_bin": 255,
+              "max_boost_round": 4000,
+              "max_depth": -1,
+              "method_id": "R5-a0-full_no_decay",
+              "min_data_in_leaf": 3000,
+              "num_leaves": 7,
+              "objective": "regression_l2",
+              "objective_alpha": null,
+              "quantile": null,
+              "seed": 20260918,
+              "side": null,
+              "target_id": "R5",
+              "tree_id": "v4-S-0.03",
+              "tree_roles": [
+                "v4_registered"
+              ]
+            }
+          ],
+          "method_id": "R5-a0-full_no_decay",
+          "tree_id": "v4-S-0.03",
+          "unit_id": "c3e646d5c25f53c8e7355a8e"
+        }
+      },
+      {
+        "horizon": "morning",
+        "id": "LONG20-S-morning-0.03",
+        "rate": 0.03,
+        "target": "LONG20",
+        "tree": "S",
+        "unit": {
+          "candidates": [
+            {
+              "bagging_by_query": false,
+              "bagging_fraction": 1.0,
+              "bagging_freq": 0,
+              "candidate_id": "v4-d7b6fe571272c0b46cfa7daf",
+              "date_weight_alpha": 0.0,
+              "device_type": "cpu",
+              "family": "ranking",
+              "feature_fraction": 1.0,
+              "history_half_life": null,
+              "history_id": "full_no_decay",
+              "history_mode": "full",
+              "history_window": null,
+              "lambda_l1": 0,
+              "lambda_l2": 1000,
+              "learning_rate": 0.03,
+              "max_bin": 255,
+              "max_boost_round": 4000,
+              "max_depth": -1,
+              "method_id": "LONG20-full_no_decay",
+              "min_data_in_leaf": 3000,
+              "num_leaves": 7,
+              "objective": "lambdarank",
+              "objective_alpha": null,
+              "quantile": 0.2,
+              "seed": 20260918,
+              "side": "long",
+              "target_id": "LONG20",
+              "tree_id": "v4-S-0.03",
+              "tree_roles": [
+                "v4_registered"
+              ]
+            }
+          ],
+          "method_id": "LONG20-full_no_decay",
+          "tree_id": "v4-S-0.03",
+          "unit_id": "777bee73204eabd44ba0b02a"
+        }
+      },
+      {
+        "horizon": "close",
+        "id": "LONG20-S-close-0.03",
+        "rate": 0.03,
+        "target": "LONG20",
+        "tree": "S",
+        "unit": {
+          "candidates": [
+            {
+              "bagging_by_query": false,
+              "bagging_fraction": 1.0,
+              "bagging_freq": 0,
+              "candidate_id": "v4-b047fe2f9690f3b27aaf173b",
+              "date_weight_alpha": 0.0,
+              "device_type": "cpu",
+              "family": "ranking",
+              "feature_fraction": 1.0,
+              "history_half_life": null,
+              "history_id": "full_no_decay",
+              "history_mode": "full",
+              "history_window": null,
+              "lambda_l1": 0,
+              "lambda_l2": 1000,
+              "learning_rate": 0.03,
+              "max_bin": 255,
+              "max_boost_round": 4000,
+              "max_depth": -1,
+              "method_id": "LONG20-full_no_decay",
+              "min_data_in_leaf": 3000,
+              "num_leaves": 7,
+              "objective": "lambdarank",
+              "objective_alpha": null,
+              "quantile": 0.2,
+              "seed": 20260918,
+              "side": "long",
+              "target_id": "LONG20",
+              "tree_id": "v4-S-0.03",
+              "tree_roles": [
+                "v4_registered"
+              ]
+            }
+          ],
+          "method_id": "LONG20-full_no_decay",
+          "tree_id": "v4-S-0.03",
+          "unit_id": "d4ace8019ac792b072c66db5"
+        }
+      },
+      {
+        "horizon": "morning",
+        "id": "R1-S-morning-0.05",
+        "rate": 0.05,
+        "target": "R1",
+        "tree": "S",
+        "unit": {
+          "candidates": [
+            {
+              "bagging_by_query": false,
+              "bagging_fraction": 1.0,
+              "bagging_freq": 0,
+              "candidate_id": "v4-8fb6b3dbe8d62d5e72904a3d",
+              "date_weight_alpha": 0.0,
+              "device_type": "cpu",
+              "family": "regression",
+              "feature_fraction": 1.0,
+              "history_half_life": null,
+              "history_id": "full_no_decay",
+              "history_mode": "full",
+              "history_window": null,
+              "lambda_l1": 0,
+              "lambda_l2": 1000,
+              "learning_rate": 0.05,
+              "max_bin": 255,
+              "max_boost_round": 2000,
+              "max_depth": -1,
+              "method_id": "R1-a0-full_no_decay",
+              "min_data_in_leaf": 3000,
+              "num_leaves": 7,
+              "objective": "regression_l2",
+              "objective_alpha": null,
+              "quantile": null,
+              "seed": 20260918,
+              "side": null,
+              "target_id": "R1",
+              "tree_id": "v4-S-0.05",
+              "tree_roles": [
+                "v4_registered"
+              ]
+            }
+          ],
+          "method_id": "R1-a0-full_no_decay",
+          "tree_id": "v4-S-0.05",
+          "unit_id": "5b1cd965b75cba426c32931a"
+        }
+      },
+      {
+        "horizon": "close",
+        "id": "R1-S-close-0.05",
+        "rate": 0.05,
+        "target": "R1",
+        "tree": "S",
+        "unit": {
+          "candidates": [
+            {
+              "bagging_by_query": false,
+              "bagging_fraction": 1.0,
+              "bagging_freq": 0,
+              "candidate_id": "v4-bda1e82491bcf2088abc279b",
+              "date_weight_alpha": 0.0,
+              "device_type": "cpu",
+              "family": "regression",
+              "feature_fraction": 1.0,
+              "history_half_life": null,
+              "history_id": "full_no_decay",
+              "history_mode": "full",
+              "history_window": null,
+              "lambda_l1": 0,
+              "lambda_l2": 1000,
+              "learning_rate": 0.05,
+              "max_bin": 255,
+              "max_boost_round": 2000,
+              "max_depth": -1,
+              "method_id": "R1-a0-full_no_decay",
+              "min_data_in_leaf": 3000,
+              "num_leaves": 7,
+              "objective": "regression_l2",
+              "objective_alpha": null,
+              "quantile": null,
+              "seed": 20260918,
+              "side": null,
+              "target_id": "R1",
+              "tree_id": "v4-S-0.05",
+              "tree_roles": [
+                "v4_registered"
+              ]
+            }
+          ],
+          "method_id": "R1-a0-full_no_decay",
+          "tree_id": "v4-S-0.05",
+          "unit_id": "e308160f92cc41050d98c485"
+        }
+      },
+      {
+        "horizon": "morning",
+        "id": "R3-S-morning-0.05",
+        "rate": 0.05,
+        "target": "R3",
+        "tree": "S",
+        "unit": {
+          "candidates": [
+            {
+              "bagging_by_query": false,
+              "bagging_fraction": 1.0,
+              "bagging_freq": 0,
+              "candidate_id": "v4-a7725b541967fe55b0dd584e",
+              "date_weight_alpha": 0.0,
+              "device_type": "cpu",
+              "family": "regression",
+              "feature_fraction": 1.0,
+              "history_half_life": null,
+              "history_id": "full_no_decay",
+              "history_mode": "full",
+              "history_window": null,
+              "lambda_l1": 0,
+              "lambda_l2": 1000,
+              "learning_rate": 0.05,
+              "max_bin": 255,
+              "max_boost_round": 2000,
+              "max_depth": -1,
+              "method_id": "R3-a0-full_no_decay",
+              "min_data_in_leaf": 3000,
+              "num_leaves": 7,
+              "objective": "huber",
+              "objective_alpha": 1.5,
+              "quantile": null,
+              "seed": 20260918,
+              "side": null,
+              "target_id": "R3",
+              "tree_id": "v4-S-0.05",
+              "tree_roles": [
+                "v4_registered"
+              ]
+            }
+          ],
+          "method_id": "R3-a0-full_no_decay",
+          "tree_id": "v4-S-0.05",
+          "unit_id": "50b139740f4262ab10fb7e22"
+        }
+      },
+      {
+        "horizon": "close",
+        "id": "R3-S-close-0.05",
+        "rate": 0.05,
+        "target": "R3",
+        "tree": "S",
+        "unit": {
+          "candidates": [
+            {
+              "bagging_by_query": false,
+              "bagging_fraction": 1.0,
+              "bagging_freq": 0,
+              "candidate_id": "v4-0edf36feb4c6bbafdf9dcc8d",
+              "date_weight_alpha": 0.0,
+              "device_type": "cpu",
+              "family": "regression",
+              "feature_fraction": 1.0,
+              "history_half_life": null,
+              "history_id": "full_no_decay",
+              "history_mode": "full",
+              "history_window": null,
+              "lambda_l1": 0,
+              "lambda_l2": 1000,
+              "learning_rate": 0.05,
+              "max_bin": 255,
+              "max_boost_round": 2000,
+              "max_depth": -1,
+              "method_id": "R3-a0-full_no_decay",
+              "min_data_in_leaf": 3000,
+              "num_leaves": 7,
+              "objective": "huber",
+              "objective_alpha": 1.5,
+              "quantile": null,
+              "seed": 20260918,
+              "side": null,
+              "target_id": "R3",
+              "tree_id": "v4-S-0.05",
+              "tree_roles": [
+                "v4_registered"
+              ]
+            }
+          ],
+          "method_id": "R3-a0-full_no_decay",
+          "tree_id": "v4-S-0.05",
+          "unit_id": "5868cd63c0a55d9eb0f7a0f5"
+        }
+      },
+      {
+        "horizon": "close",
+        "id": "R5-S-close-0.05",
+        "rate": 0.05,
+        "target": "R5",
+        "tree": "S",
+        "unit": {
+          "candidates": [
+            {
+              "bagging_by_query": false,
+              "bagging_fraction": 1.0,
+              "bagging_freq": 0,
+              "candidate_id": "v4-3b288a240f03f57fa09e7b44",
+              "date_weight_alpha": 0.0,
+              "device_type": "cpu",
+              "family": "regression",
+              "feature_fraction": 1.0,
+              "history_half_life": null,
+              "history_id": "full_no_decay",
+              "history_mode": "full",
+              "history_window": null,
+              "lambda_l1": 0,
+              "lambda_l2": 1000,
+              "learning_rate": 0.05,
+              "max_bin": 255,
+              "max_boost_round": 2000,
+              "max_depth": -1,
+              "method_id": "R5-a0-full_no_decay",
+              "min_data_in_leaf": 3000,
+              "num_leaves": 7,
+              "objective": "regression_l2",
+              "objective_alpha": null,
+              "quantile": null,
+              "seed": 20260918,
+              "side": null,
+              "target_id": "R5",
+              "tree_id": "v4-S-0.05",
+              "tree_roles": [
+                "v4_registered"
+              ]
+            }
+          ],
+          "method_id": "R5-a0-full_no_decay",
+          "tree_id": "v4-S-0.05",
+          "unit_id": "90329e52556e068a8037502d"
+        }
+      },
+      {
+        "horizon": "close",
+        "id": "LONG20-S-close-0.05",
+        "rate": 0.05,
+        "target": "LONG20",
+        "tree": "S",
+        "unit": {
+          "candidates": [
+            {
+              "bagging_by_query": false,
+              "bagging_fraction": 1.0,
+              "bagging_freq": 0,
+              "candidate_id": "v4-d94bad89abe870ea8c33793c",
+              "date_weight_alpha": 0.0,
+              "device_type": "cpu",
+              "family": "ranking",
+              "feature_fraction": 1.0,
+              "history_half_life": null,
+              "history_id": "full_no_decay",
+              "history_mode": "full",
+              "history_window": null,
+              "lambda_l1": 0,
+              "lambda_l2": 1000,
+              "learning_rate": 0.05,
+              "max_bin": 255,
+              "max_boost_round": 2000,
+              "max_depth": -1,
+              "method_id": "LONG20-full_no_decay",
+              "min_data_in_leaf": 3000,
+              "num_leaves": 7,
+              "objective": "lambdarank",
+              "objective_alpha": null,
+              "quantile": 0.2,
+              "seed": 20260918,
+              "side": "long",
+              "target_id": "LONG20",
+              "tree_id": "v4-S-0.05",
+              "tree_roles": [
+                "v4_registered"
+              ]
+            }
+          ],
+          "method_id": "LONG20-full_no_decay",
+          "tree_id": "v4-S-0.05",
+          "unit_id": "911a80ec59aae38f39ad5fe5"
+        }
+      },
+      {
+        "horizon": "morning",
+        "id": "R1-S-morning-0.1",
+        "rate": 0.1,
+        "target": "R1",
+        "tree": "S",
+        "unit": {
+          "candidates": [
+            {
+              "bagging_by_query": false,
+              "bagging_fraction": 1.0,
+              "bagging_freq": 0,
+              "candidate_id": "v4-1aacf9689447d0d270281a95",
+              "date_weight_alpha": 0.0,
+              "device_type": "cpu",
+              "family": "regression",
+              "feature_fraction": 1.0,
+              "history_half_life": null,
+              "history_id": "full_no_decay",
+              "history_mode": "full",
+              "history_window": null,
+              "lambda_l1": 0,
+              "lambda_l2": 1000,
+              "learning_rate": 0.1,
+              "max_bin": 255,
+              "max_boost_round": 1000,
+              "max_depth": -1,
+              "method_id": "R1-a0-full_no_decay",
+              "min_data_in_leaf": 3000,
+              "num_leaves": 7,
+              "objective": "regression_l2",
+              "objective_alpha": null,
+              "quantile": null,
+              "seed": 20260918,
+              "side": null,
+              "target_id": "R1",
+              "tree_id": "v4-S-0.1",
+              "tree_roles": [
+                "v4_registered"
+              ]
+            }
+          ],
+          "method_id": "R1-a0-full_no_decay",
+          "tree_id": "v4-S-0.1",
+          "unit_id": "cbb4c1ae55c66bdf9ecca823"
+        }
+      },
+      {
+        "horizon": "close",
+        "id": "R1-S-close-0.1",
+        "rate": 0.1,
+        "target": "R1",
+        "tree": "S",
+        "unit": {
+          "candidates": [
+            {
+              "bagging_by_query": false,
+              "bagging_fraction": 1.0,
+              "bagging_freq": 0,
+              "candidate_id": "v4-76c0871745c28056f3d2b9a1",
+              "date_weight_alpha": 0.0,
+              "device_type": "cpu",
+              "family": "regression",
+              "feature_fraction": 1.0,
+              "history_half_life": null,
+              "history_id": "full_no_decay",
+              "history_mode": "full",
+              "history_window": null,
+              "lambda_l1": 0,
+              "lambda_l2": 1000,
+              "learning_rate": 0.1,
+              "max_bin": 255,
+              "max_boost_round": 1000,
+              "max_depth": -1,
+              "method_id": "R1-a0-full_no_decay",
+              "min_data_in_leaf": 3000,
+              "num_leaves": 7,
+              "objective": "regression_l2",
+              "objective_alpha": null,
+              "quantile": null,
+              "seed": 20260918,
+              "side": null,
+              "target_id": "R1",
+              "tree_id": "v4-S-0.1",
+              "tree_roles": [
+                "v4_registered"
+              ]
+            }
+          ],
+          "method_id": "R1-a0-full_no_decay",
+          "tree_id": "v4-S-0.1",
+          "unit_id": "4ae9796a910b5ce3e858929f"
+        }
+      },
+      {
+        "horizon": "morning",
+        "id": "R3-S-morning-0.1",
+        "rate": 0.1,
+        "target": "R3",
+        "tree": "S",
+        "unit": {
+          "candidates": [
+            {
+              "bagging_by_query": false,
+              "bagging_fraction": 1.0,
+              "bagging_freq": 0,
+              "candidate_id": "v4-30605a7aa5b8749ddd34362d",
+              "date_weight_alpha": 0.0,
+              "device_type": "cpu",
+              "family": "regression",
+              "feature_fraction": 1.0,
+              "history_half_life": null,
+              "history_id": "full_no_decay",
+              "history_mode": "full",
+              "history_window": null,
+              "lambda_l1": 0,
+              "lambda_l2": 1000,
+              "learning_rate": 0.1,
+              "max_bin": 255,
+              "max_boost_round": 1000,
+              "max_depth": -1,
+              "method_id": "R3-a0-full_no_decay",
+              "min_data_in_leaf": 3000,
+              "num_leaves": 7,
+              "objective": "huber",
+              "objective_alpha": 1.5,
+              "quantile": null,
+              "seed": 20260918,
+              "side": null,
+              "target_id": "R3",
+              "tree_id": "v4-S-0.1",
+              "tree_roles": [
+                "v4_registered"
+              ]
+            }
+          ],
+          "method_id": "R3-a0-full_no_decay",
+          "tree_id": "v4-S-0.1",
+          "unit_id": "fa31c1cf6790797e5527354b"
+        }
+      },
+      {
+        "horizon": "close",
+        "id": "R3-S-close-0.1",
+        "rate": 0.1,
+        "target": "R3",
+        "tree": "S",
+        "unit": {
+          "candidates": [
+            {
+              "bagging_by_query": false,
+              "bagging_fraction": 1.0,
+              "bagging_freq": 0,
+              "candidate_id": "v4-f9e445b2c29b17cc7f2e1488",
+              "date_weight_alpha": 0.0,
+              "device_type": "cpu",
+              "family": "regression",
+              "feature_fraction": 1.0,
+              "history_half_life": null,
+              "history_id": "full_no_decay",
+              "history_mode": "full",
+              "history_window": null,
+              "lambda_l1": 0,
+              "lambda_l2": 1000,
+              "learning_rate": 0.1,
+              "max_bin": 255,
+              "max_boost_round": 1000,
+              "max_depth": -1,
+              "method_id": "R3-a0-full_no_decay",
+              "min_data_in_leaf": 3000,
+              "num_leaves": 7,
+              "objective": "huber",
+              "objective_alpha": 1.5,
+              "quantile": null,
+              "seed": 20260918,
+              "side": null,
+              "target_id": "R3",
+              "tree_id": "v4-S-0.1",
+              "tree_roles": [
+                "v4_registered"
+              ]
+            }
+          ],
+          "method_id": "R3-a0-full_no_decay",
+          "tree_id": "v4-S-0.1",
+          "unit_id": "2b0a87aac58c2120d117b430"
+        }
+      },
+      {
+        "horizon": "morning",
+        "id": "R5-S-morning-0.1",
+        "rate": 0.1,
+        "target": "R5",
+        "tree": "S",
+        "unit": {
+          "candidates": [
+            {
+              "bagging_by_query": false,
+              "bagging_fraction": 1.0,
+              "bagging_freq": 0,
+              "candidate_id": "v4-9fc0d664ed26338a65ac1346",
+              "date_weight_alpha": 0.0,
+              "device_type": "cpu",
+              "family": "regression",
+              "feature_fraction": 1.0,
+              "history_half_life": null,
+              "history_id": "full_no_decay",
+              "history_mode": "full",
+              "history_window": null,
+              "lambda_l1": 0,
+              "lambda_l2": 1000,
+              "learning_rate": 0.1,
+              "max_bin": 255,
+              "max_boost_round": 1000,
+              "max_depth": -1,
+              "method_id": "R5-a0-full_no_decay",
+              "min_data_in_leaf": 3000,
+              "num_leaves": 7,
+              "objective": "regression_l2",
+              "objective_alpha": null,
+              "quantile": null,
+              "seed": 20260918,
+              "side": null,
+              "target_id": "R5",
+              "tree_id": "v4-S-0.1",
+              "tree_roles": [
+                "v4_registered"
+              ]
+            }
+          ],
+          "method_id": "R5-a0-full_no_decay",
+          "tree_id": "v4-S-0.1",
+          "unit_id": "5ce7726f9d4ad1cf13189c9a"
+        }
+      },
+      {
+        "horizon": "close",
+        "id": "R5-S-close-0.1",
+        "rate": 0.1,
+        "target": "R5",
+        "tree": "S",
+        "unit": {
+          "candidates": [
+            {
+              "bagging_by_query": false,
+              "bagging_fraction": 1.0,
+              "bagging_freq": 0,
+              "candidate_id": "v4-b308e6abaab319f69c069485",
+              "date_weight_alpha": 0.0,
+              "device_type": "cpu",
+              "family": "regression",
+              "feature_fraction": 1.0,
+              "history_half_life": null,
+              "history_id": "full_no_decay",
+              "history_mode": "full",
+              "history_window": null,
+              "lambda_l1": 0,
+              "lambda_l2": 1000,
+              "learning_rate": 0.1,
+              "max_bin": 255,
+              "max_boost_round": 1000,
+              "max_depth": -1,
+              "method_id": "R5-a0-full_no_decay",
+              "min_data_in_leaf": 3000,
+              "num_leaves": 7,
+              "objective": "regression_l2",
+              "objective_alpha": null,
+              "quantile": null,
+              "seed": 20260918,
+              "side": null,
+              "target_id": "R5",
+              "tree_id": "v4-S-0.1",
+              "tree_roles": [
+                "v4_registered"
+              ]
+            }
+          ],
+          "method_id": "R5-a0-full_no_decay",
+          "tree_id": "v4-S-0.1",
+          "unit_id": "8d4306ee9524cb9ea2a9b7de"
+        }
+      },
+      {
+        "horizon": "morning",
+        "id": "LONG20-S-morning-0.1",
+        "rate": 0.1,
+        "target": "LONG20",
+        "tree": "S",
+        "unit": {
+          "candidates": [
+            {
+              "bagging_by_query": false,
+              "bagging_fraction": 1.0,
+              "bagging_freq": 0,
+              "candidate_id": "v4-7015fb7f5a01030d001d2032",
+              "date_weight_alpha": 0.0,
+              "device_type": "cpu",
+              "family": "ranking",
+              "feature_fraction": 1.0,
+              "history_half_life": null,
+              "history_id": "full_no_decay",
+              "history_mode": "full",
+              "history_window": null,
+              "lambda_l1": 0,
+              "lambda_l2": 1000,
+              "learning_rate": 0.1,
+              "max_bin": 255,
+              "max_boost_round": 1000,
+              "max_depth": -1,
+              "method_id": "LONG20-full_no_decay",
+              "min_data_in_leaf": 3000,
+              "num_leaves": 7,
+              "objective": "lambdarank",
+              "objective_alpha": null,
+              "quantile": 0.2,
+              "seed": 20260918,
+              "side": "long",
+              "target_id": "LONG20",
+              "tree_id": "v4-S-0.1",
+              "tree_roles": [
+                "v4_registered"
+              ]
+            }
+          ],
+          "method_id": "LONG20-full_no_decay",
+          "tree_id": "v4-S-0.1",
+          "unit_id": "3033a4840d8d1c21463702c9"
+        }
+      },
+      {
+        "horizon": "morning",
+        "id": "R1-D-morning-0.01",
+        "rate": 0.01,
+        "target": "R1",
+        "tree": "D",
+        "unit": {
+          "candidates": [
+            {
+              "bagging_by_query": false,
+              "bagging_fraction": 1.0,
+              "bagging_freq": 0,
+              "candidate_id": "v4-7bd87b7764cf40303674df6f",
+              "date_weight_alpha": 0.0,
+              "device_type": "cpu",
+              "family": "regression",
+              "feature_fraction": 1.0,
+              "history_half_life": null,
+              "history_id": "full_no_decay",
+              "history_mode": "full",
+              "history_window": null,
+              "lambda_l1": 0,
+              "lambda_l2": 0,
+              "learning_rate": 0.01,
+              "max_bin": 255,
+              "max_boost_round": 10000,
+              "max_depth": -1,
+              "method_id": "R1-a0-full_no_decay",
+              "min_data_in_leaf": 100,
+              "num_leaves": 63,
+              "objective": "regression_l2",
+              "objective_alpha": null,
+              "quantile": null,
+              "seed": 20260918,
+              "side": null,
+              "target_id": "R1",
+              "tree_id": "v4-D-0.01",
+              "tree_roles": [
+                "v4_registered"
+              ]
+            }
+          ],
+          "method_id": "R1-a0-full_no_decay",
+          "tree_id": "v4-D-0.01",
+          "unit_id": "9728cae712e0f5d8bf4a526e"
+        }
+      },
+      {
+        "horizon": "close",
+        "id": "R1-D-close-0.01",
+        "rate": 0.01,
+        "target": "R1",
+        "tree": "D",
+        "unit": {
+          "candidates": [
+            {
+              "bagging_by_query": false,
+              "bagging_fraction": 1.0,
+              "bagging_freq": 0,
+              "candidate_id": "v4-90b75efba5d3636181f6df54",
+              "date_weight_alpha": 0.0,
+              "device_type": "cpu",
+              "family": "regression",
+              "feature_fraction": 1.0,
+              "history_half_life": null,
+              "history_id": "full_no_decay",
+              "history_mode": "full",
+              "history_window": null,
+              "lambda_l1": 0,
+              "lambda_l2": 0,
+              "learning_rate": 0.01,
+              "max_bin": 255,
+              "max_boost_round": 10000,
+              "max_depth": -1,
+              "method_id": "R1-a0-full_no_decay",
+              "min_data_in_leaf": 100,
+              "num_leaves": 63,
+              "objective": "regression_l2",
+              "objective_alpha": null,
+              "quantile": null,
+              "seed": 20260918,
+              "side": null,
+              "target_id": "R1",
+              "tree_id": "v4-D-0.01",
+              "tree_roles": [
+                "v4_registered"
+              ]
+            }
+          ],
+          "method_id": "R1-a0-full_no_decay",
+          "tree_id": "v4-D-0.01",
+          "unit_id": "74ec1a2067d4837bcf5e7eda"
+        }
+      },
+      {
+        "horizon": "morning",
+        "id": "R3-D-morning-0.01",
+        "rate": 0.01,
+        "target": "R3",
+        "tree": "D",
+        "unit": {
+          "candidates": [
+            {
+              "bagging_by_query": false,
+              "bagging_fraction": 1.0,
+              "bagging_freq": 0,
+              "candidate_id": "v4-54e2172a0470523faafefaa8",
+              "date_weight_alpha": 0.0,
+              "device_type": "cpu",
+              "family": "regression",
+              "feature_fraction": 1.0,
+              "history_half_life": null,
+              "history_id": "full_no_decay",
+              "history_mode": "full",
+              "history_window": null,
+              "lambda_l1": 0,
+              "lambda_l2": 0,
+              "learning_rate": 0.01,
+              "max_bin": 255,
+              "max_boost_round": 10000,
+              "max_depth": -1,
+              "method_id": "R3-a0-full_no_decay",
+              "min_data_in_leaf": 100,
+              "num_leaves": 63,
+              "objective": "huber",
+              "objective_alpha": 1.5,
+              "quantile": null,
+              "seed": 20260918,
+              "side": null,
+              "target_id": "R3",
+              "tree_id": "v4-D-0.01",
+              "tree_roles": [
+                "v4_registered"
+              ]
+            }
+          ],
+          "method_id": "R3-a0-full_no_decay",
+          "tree_id": "v4-D-0.01",
+          "unit_id": "9f5bea86e093f7bf09d33a14"
+        }
+      },
+      {
+        "horizon": "close",
+        "id": "R3-D-close-0.01",
+        "rate": 0.01,
+        "target": "R3",
+        "tree": "D",
+        "unit": {
+          "candidates": [
+            {
+              "bagging_by_query": false,
+              "bagging_fraction": 1.0,
+              "bagging_freq": 0,
+              "candidate_id": "v4-bf8548977bbfef4bbf039604",
+              "date_weight_alpha": 0.0,
+              "device_type": "cpu",
+              "family": "regression",
+              "feature_fraction": 1.0,
+              "history_half_life": null,
+              "history_id": "full_no_decay",
+              "history_mode": "full",
+              "history_window": null,
+              "lambda_l1": 0,
+              "lambda_l2": 0,
+              "learning_rate": 0.01,
+              "max_bin": 255,
+              "max_boost_round": 10000,
+              "max_depth": -1,
+              "method_id": "R3-a0-full_no_decay",
+              "min_data_in_leaf": 100,
+              "num_leaves": 63,
+              "objective": "huber",
+              "objective_alpha": 1.5,
+              "quantile": null,
+              "seed": 20260918,
+              "side": null,
+              "target_id": "R3",
+              "tree_id": "v4-D-0.01",
+              "tree_roles": [
+                "v4_registered"
+              ]
+            }
+          ],
+          "method_id": "R3-a0-full_no_decay",
+          "tree_id": "v4-D-0.01",
+          "unit_id": "e860365b11eeb76d1d8aeed7"
+        }
+      },
+      {
+        "horizon": "morning",
+        "id": "R5-D-morning-0.01",
+        "rate": 0.01,
+        "target": "R5",
+        "tree": "D",
+        "unit": {
+          "candidates": [
+            {
+              "bagging_by_query": false,
+              "bagging_fraction": 1.0,
+              "bagging_freq": 0,
+              "candidate_id": "v4-08a505e1ceac61b06d6804e1",
+              "date_weight_alpha": 0.0,
+              "device_type": "cpu",
+              "family": "regression",
+              "feature_fraction": 1.0,
+              "history_half_life": null,
+              "history_id": "full_no_decay",
+              "history_mode": "full",
+              "history_window": null,
+              "lambda_l1": 0,
+              "lambda_l2": 0,
+              "learning_rate": 0.01,
+              "max_bin": 255,
+              "max_boost_round": 10000,
+              "max_depth": -1,
+              "method_id": "R5-a0-full_no_decay",
+              "min_data_in_leaf": 100,
+              "num_leaves": 63,
+              "objective": "regression_l2",
+              "objective_alpha": null,
+              "quantile": null,
+              "seed": 20260918,
+              "side": null,
+              "target_id": "R5",
+              "tree_id": "v4-D-0.01",
+              "tree_roles": [
+                "v4_registered"
+              ]
+            }
+          ],
+          "method_id": "R5-a0-full_no_decay",
+          "tree_id": "v4-D-0.01",
+          "unit_id": "d2764d5f784f81a8bdc69c59"
+        }
+      },
+      {
+        "horizon": "close",
+        "id": "R5-D-close-0.01",
+        "rate": 0.01,
+        "target": "R5",
+        "tree": "D",
+        "unit": {
+          "candidates": [
+            {
+              "bagging_by_query": false,
+              "bagging_fraction": 1.0,
+              "bagging_freq": 0,
+              "candidate_id": "v4-744ad4e059de1452855d5596",
+              "date_weight_alpha": 0.0,
+              "device_type": "cpu",
+              "family": "regression",
+              "feature_fraction": 1.0,
+              "history_half_life": null,
+              "history_id": "full_no_decay",
+              "history_mode": "full",
+              "history_window": null,
+              "lambda_l1": 0,
+              "lambda_l2": 0,
+              "learning_rate": 0.01,
+              "max_bin": 255,
+              "max_boost_round": 10000,
+              "max_depth": -1,
+              "method_id": "R5-a0-full_no_decay",
+              "min_data_in_leaf": 100,
+              "num_leaves": 63,
+              "objective": "regression_l2",
+              "objective_alpha": null,
+              "quantile": null,
+              "seed": 20260918,
+              "side": null,
+              "target_id": "R5",
+              "tree_id": "v4-D-0.01",
+              "tree_roles": [
+                "v4_registered"
+              ]
+            }
+          ],
+          "method_id": "R5-a0-full_no_decay",
+          "tree_id": "v4-D-0.01",
+          "unit_id": "00a0633a989b37932dc614d9"
+        }
+      },
+      {
+        "horizon": "morning",
+        "id": "R1-D-morning-0.03",
+        "rate": 0.03,
+        "target": "R1",
+        "tree": "D",
+        "unit": {
+          "candidates": [
+            {
+              "bagging_by_query": false,
+              "bagging_fraction": 1.0,
+              "bagging_freq": 0,
+              "candidate_id": "v4-3b03429bdc67f6281e3790cb",
+              "date_weight_alpha": 0.0,
+              "device_type": "cpu",
+              "family": "regression",
+              "feature_fraction": 1.0,
+              "history_half_life": null,
+              "history_id": "full_no_decay",
+              "history_mode": "full",
+              "history_window": null,
+              "lambda_l1": 0,
+              "lambda_l2": 0,
+              "learning_rate": 0.03,
+              "max_bin": 255,
+              "max_boost_round": 4000,
+              "max_depth": -1,
+              "method_id": "R1-a0-full_no_decay",
+              "min_data_in_leaf": 100,
+              "num_leaves": 63,
+              "objective": "regression_l2",
+              "objective_alpha": null,
+              "quantile": null,
+              "seed": 20260918,
+              "side": null,
+              "target_id": "R1",
+              "tree_id": "v4-D-0.03",
+              "tree_roles": [
+                "v4_registered"
+              ]
+            }
+          ],
+          "method_id": "R1-a0-full_no_decay",
+          "tree_id": "v4-D-0.03",
+          "unit_id": "bcae1c69c0fb2f5458027c6d"
+        }
+      },
+      {
+        "horizon": "close",
+        "id": "R1-D-close-0.03",
+        "rate": 0.03,
+        "target": "R1",
+        "tree": "D",
+        "unit": {
+          "candidates": [
+            {
+              "bagging_by_query": false,
+              "bagging_fraction": 1.0,
+              "bagging_freq": 0,
+              "candidate_id": "v4-f49727d62132fe14142b98ba",
+              "date_weight_alpha": 0.0,
+              "device_type": "cpu",
+              "family": "regression",
+              "feature_fraction": 1.0,
+              "history_half_life": null,
+              "history_id": "full_no_decay",
+              "history_mode": "full",
+              "history_window": null,
+              "lambda_l1": 0,
+              "lambda_l2": 0,
+              "learning_rate": 0.03,
+              "max_bin": 255,
+              "max_boost_round": 4000,
+              "max_depth": -1,
+              "method_id": "R1-a0-full_no_decay",
+              "min_data_in_leaf": 100,
+              "num_leaves": 63,
+              "objective": "regression_l2",
+              "objective_alpha": null,
+              "quantile": null,
+              "seed": 20260918,
+              "side": null,
+              "target_id": "R1",
+              "tree_id": "v4-D-0.03",
+              "tree_roles": [
+                "v4_registered"
+              ]
+            }
+          ],
+          "method_id": "R1-a0-full_no_decay",
+          "tree_id": "v4-D-0.03",
+          "unit_id": "8ee68a91de95ff0107d6b588"
+        }
+      },
+      {
+        "horizon": "morning",
+        "id": "R3-D-morning-0.03",
+        "rate": 0.03,
+        "target": "R3",
+        "tree": "D",
+        "unit": {
+          "candidates": [
+            {
+              "bagging_by_query": false,
+              "bagging_fraction": 1.0,
+              "bagging_freq": 0,
+              "candidate_id": "v4-204adc726f208ec717e6fe74",
+              "date_weight_alpha": 0.0,
+              "device_type": "cpu",
+              "family": "regression",
+              "feature_fraction": 1.0,
+              "history_half_life": null,
+              "history_id": "full_no_decay",
+              "history_mode": "full",
+              "history_window": null,
+              "lambda_l1": 0,
+              "lambda_l2": 0,
+              "learning_rate": 0.03,
+              "max_bin": 255,
+              "max_boost_round": 4000,
+              "max_depth": -1,
+              "method_id": "R3-a0-full_no_decay",
+              "min_data_in_leaf": 100,
+              "num_leaves": 63,
+              "objective": "huber",
+              "objective_alpha": 1.5,
+              "quantile": null,
+              "seed": 20260918,
+              "side": null,
+              "target_id": "R3",
+              "tree_id": "v4-D-0.03",
+              "tree_roles": [
+                "v4_registered"
+              ]
+            }
+          ],
+          "method_id": "R3-a0-full_no_decay",
+          "tree_id": "v4-D-0.03",
+          "unit_id": "afc2ca880567022c20aa2617"
+        }
+      },
+      {
+        "horizon": "morning",
+        "id": "R5-D-morning-0.03",
+        "rate": 0.03,
+        "target": "R5",
+        "tree": "D",
+        "unit": {
+          "candidates": [
+            {
+              "bagging_by_query": false,
+              "bagging_fraction": 1.0,
+              "bagging_freq": 0,
+              "candidate_id": "v4-f86e5cf82553d92a4fdfa74a",
+              "date_weight_alpha": 0.0,
+              "device_type": "cpu",
+              "family": "regression",
+              "feature_fraction": 1.0,
+              "history_half_life": null,
+              "history_id": "full_no_decay",
+              "history_mode": "full",
+              "history_window": null,
+              "lambda_l1": 0,
+              "lambda_l2": 0,
+              "learning_rate": 0.03,
+              "max_bin": 255,
+              "max_boost_round": 4000,
+              "max_depth": -1,
+              "method_id": "R5-a0-full_no_decay",
+              "min_data_in_leaf": 100,
+              "num_leaves": 63,
+              "objective": "regression_l2",
+              "objective_alpha": null,
+              "quantile": null,
+              "seed": 20260918,
+              "side": null,
+              "target_id": "R5",
+              "tree_id": "v4-D-0.03",
+              "tree_roles": [
+                "v4_registered"
+              ]
+            }
+          ],
+          "method_id": "R5-a0-full_no_decay",
+          "tree_id": "v4-D-0.03",
+          "unit_id": "bb928df5c2839d7c9c267067"
+        }
+      },
+      {
+        "horizon": "close",
+        "id": "R5-D-close-0.03",
+        "rate": 0.03,
+        "target": "R5",
+        "tree": "D",
+        "unit": {
+          "candidates": [
+            {
+              "bagging_by_query": false,
+              "bagging_fraction": 1.0,
+              "bagging_freq": 0,
+              "candidate_id": "v4-20ee07b8d209d6f44c0d520c",
+              "date_weight_alpha": 0.0,
+              "device_type": "cpu",
+              "family": "regression",
+              "feature_fraction": 1.0,
+              "history_half_life": null,
+              "history_id": "full_no_decay",
+              "history_mode": "full",
+              "history_window": null,
+              "lambda_l1": 0,
+              "lambda_l2": 0,
+              "learning_rate": 0.03,
+              "max_bin": 255,
+              "max_boost_round": 4000,
+              "max_depth": -1,
+              "method_id": "R5-a0-full_no_decay",
+              "min_data_in_leaf": 100,
+              "num_leaves": 63,
+              "objective": "regression_l2",
+              "objective_alpha": null,
+              "quantile": null,
+              "seed": 20260918,
+              "side": null,
+              "target_id": "R5",
+              "tree_id": "v4-D-0.03",
+              "tree_roles": [
+                "v4_registered"
+              ]
+            }
+          ],
+          "method_id": "R5-a0-full_no_decay",
+          "tree_id": "v4-D-0.03",
+          "unit_id": "3be39422a3f578c7507e2cbf"
+        }
+      },
+      {
+        "horizon": "morning",
+        "id": "R1-D-morning-0.05",
+        "rate": 0.05,
+        "target": "R1",
+        "tree": "D",
+        "unit": {
+          "candidates": [
+            {
+              "bagging_by_query": false,
+              "bagging_fraction": 1.0,
+              "bagging_freq": 0,
+              "candidate_id": "v4-fec5c3ee2581adcefe38064f",
+              "date_weight_alpha": 0.0,
+              "device_type": "cpu",
+              "family": "regression",
+              "feature_fraction": 1.0,
+              "history_half_life": null,
+              "history_id": "full_no_decay",
+              "history_mode": "full",
+              "history_window": null,
+              "lambda_l1": 0,
+              "lambda_l2": 0,
+              "learning_rate": 0.05,
+              "max_bin": 255,
+              "max_boost_round": 2000,
+              "max_depth": -1,
+              "method_id": "R1-a0-full_no_decay",
+              "min_data_in_leaf": 100,
+              "num_leaves": 63,
+              "objective": "regression_l2",
+              "objective_alpha": null,
+              "quantile": null,
+              "seed": 20260918,
+              "side": null,
+              "target_id": "R1",
+              "tree_id": "v4-D-0.05",
+              "tree_roles": [
+                "v4_registered"
+              ]
+            }
+          ],
+          "method_id": "R1-a0-full_no_decay",
+          "tree_id": "v4-D-0.05",
+          "unit_id": "5183fb3524656bb803c2c896"
+        }
+      },
+      {
+        "horizon": "close",
+        "id": "R1-D-close-0.05",
+        "rate": 0.05,
+        "target": "R1",
+        "tree": "D",
+        "unit": {
+          "candidates": [
+            {
+              "bagging_by_query": false,
+              "bagging_fraction": 1.0,
+              "bagging_freq": 0,
+              "candidate_id": "v4-fc1f683a5a2ec434b33f651b",
+              "date_weight_alpha": 0.0,
+              "device_type": "cpu",
+              "family": "regression",
+              "feature_fraction": 1.0,
+              "history_half_life": null,
+              "history_id": "full_no_decay",
+              "history_mode": "full",
+              "history_window": null,
+              "lambda_l1": 0,
+              "lambda_l2": 0,
+              "learning_rate": 0.05,
+              "max_bin": 255,
+              "max_boost_round": 2000,
+              "max_depth": -1,
+              "method_id": "R1-a0-full_no_decay",
+              "min_data_in_leaf": 100,
+              "num_leaves": 63,
+              "objective": "regression_l2",
+              "objective_alpha": null,
+              "quantile": null,
+              "seed": 20260918,
+              "side": null,
+              "target_id": "R1",
+              "tree_id": "v4-D-0.05",
+              "tree_roles": [
+                "v4_registered"
+              ]
+            }
+          ],
+          "method_id": "R1-a0-full_no_decay",
+          "tree_id": "v4-D-0.05",
+          "unit_id": "fc8f3d7a625410d0155655c2"
+        }
+      },
+      {
+        "horizon": "morning",
+        "id": "R3-D-morning-0.05",
+        "rate": 0.05,
+        "target": "R3",
+        "tree": "D",
+        "unit": {
+          "candidates": [
+            {
+              "bagging_by_query": false,
+              "bagging_fraction": 1.0,
+              "bagging_freq": 0,
+              "candidate_id": "v4-a21c162a53b0ff1417a258fc",
+              "date_weight_alpha": 0.0,
+              "device_type": "cpu",
+              "family": "regression",
+              "feature_fraction": 1.0,
+              "history_half_life": null,
+              "history_id": "full_no_decay",
+              "history_mode": "full",
+              "history_window": null,
+              "lambda_l1": 0,
+              "lambda_l2": 0,
+              "learning_rate": 0.05,
+              "max_bin": 255,
+              "max_boost_round": 2000,
+              "max_depth": -1,
+              "method_id": "R3-a0-full_no_decay",
+              "min_data_in_leaf": 100,
+              "num_leaves": 63,
+              "objective": "huber",
+              "objective_alpha": 1.5,
+              "quantile": null,
+              "seed": 20260918,
+              "side": null,
+              "target_id": "R3",
+              "tree_id": "v4-D-0.05",
+              "tree_roles": [
+                "v4_registered"
+              ]
+            }
+          ],
+          "method_id": "R3-a0-full_no_decay",
+          "tree_id": "v4-D-0.05",
+          "unit_id": "138b584f40255df9adc2970e"
+        }
+      },
+      {
+        "horizon": "close",
+        "id": "R3-D-close-0.05",
+        "rate": 0.05,
+        "target": "R3",
+        "tree": "D",
+        "unit": {
+          "candidates": [
+            {
+              "bagging_by_query": false,
+              "bagging_fraction": 1.0,
+              "bagging_freq": 0,
+              "candidate_id": "v4-613193dd26242f8f6aba876d",
+              "date_weight_alpha": 0.0,
+              "device_type": "cpu",
+              "family": "regression",
+              "feature_fraction": 1.0,
+              "history_half_life": null,
+              "history_id": "full_no_decay",
+              "history_mode": "full",
+              "history_window": null,
+              "lambda_l1": 0,
+              "lambda_l2": 0,
+              "learning_rate": 0.05,
+              "max_bin": 255,
+              "max_boost_round": 2000,
+              "max_depth": -1,
+              "method_id": "R3-a0-full_no_decay",
+              "min_data_in_leaf": 100,
+              "num_leaves": 63,
+              "objective": "huber",
+              "objective_alpha": 1.5,
+              "quantile": null,
+              "seed": 20260918,
+              "side": null,
+              "target_id": "R3",
+              "tree_id": "v4-D-0.05",
+              "tree_roles": [
+                "v4_registered"
+              ]
+            }
+          ],
+          "method_id": "R3-a0-full_no_decay",
+          "tree_id": "v4-D-0.05",
+          "unit_id": "f96c131fc81b355826804960"
+        }
+      },
+      {
+        "horizon": "morning",
+        "id": "R5-D-morning-0.05",
+        "rate": 0.05,
+        "target": "R5",
+        "tree": "D",
+        "unit": {
+          "candidates": [
+            {
+              "bagging_by_query": false,
+              "bagging_fraction": 1.0,
+              "bagging_freq": 0,
+              "candidate_id": "v4-deabae22701de795b75d3e71",
+              "date_weight_alpha": 0.0,
+              "device_type": "cpu",
+              "family": "regression",
+              "feature_fraction": 1.0,
+              "history_half_life": null,
+              "history_id": "full_no_decay",
+              "history_mode": "full",
+              "history_window": null,
+              "lambda_l1": 0,
+              "lambda_l2": 0,
+              "learning_rate": 0.05,
+              "max_bin": 255,
+              "max_boost_round": 2000,
+              "max_depth": -1,
+              "method_id": "R5-a0-full_no_decay",
+              "min_data_in_leaf": 100,
+              "num_leaves": 63,
+              "objective": "regression_l2",
+              "objective_alpha": null,
+              "quantile": null,
+              "seed": 20260918,
+              "side": null,
+              "target_id": "R5",
+              "tree_id": "v4-D-0.05",
+              "tree_roles": [
+                "v4_registered"
+              ]
+            }
+          ],
+          "method_id": "R5-a0-full_no_decay",
+          "tree_id": "v4-D-0.05",
+          "unit_id": "26f84d97809c8eeff28e8c72"
+        }
+      },
+      {
+        "horizon": "close",
+        "id": "R5-D-close-0.05",
+        "rate": 0.05,
+        "target": "R5",
+        "tree": "D",
+        "unit": {
+          "candidates": [
+            {
+              "bagging_by_query": false,
+              "bagging_fraction": 1.0,
+              "bagging_freq": 0,
+              "candidate_id": "v4-a9786ddbe84d99bb2b5f9bd4",
+              "date_weight_alpha": 0.0,
+              "device_type": "cpu",
+              "family": "regression",
+              "feature_fraction": 1.0,
+              "history_half_life": null,
+              "history_id": "full_no_decay",
+              "history_mode": "full",
+              "history_window": null,
+              "lambda_l1": 0,
+              "lambda_l2": 0,
+              "learning_rate": 0.05,
+              "max_bin": 255,
+              "max_boost_round": 2000,
+              "max_depth": -1,
+              "method_id": "R5-a0-full_no_decay",
+              "min_data_in_leaf": 100,
+              "num_leaves": 63,
+              "objective": "regression_l2",
+              "objective_alpha": null,
+              "quantile": null,
+              "seed": 20260918,
+              "side": null,
+              "target_id": "R5",
+              "tree_id": "v4-D-0.05",
+              "tree_roles": [
+                "v4_registered"
+              ]
+            }
+          ],
+          "method_id": "R5-a0-full_no_decay",
+          "tree_id": "v4-D-0.05",
+          "unit_id": "92d9e8482478a24bc6633d82"
+        }
+      },
+      {
+        "horizon": "morning",
+        "id": "R1-D-morning-0.1",
+        "rate": 0.1,
+        "target": "R1",
+        "tree": "D",
+        "unit": {
+          "candidates": [
+            {
+              "bagging_by_query": false,
+              "bagging_fraction": 1.0,
+              "bagging_freq": 0,
+              "candidate_id": "v4-ca205389c18328a01fc8a187",
+              "date_weight_alpha": 0.0,
+              "device_type": "cpu",
+              "family": "regression",
+              "feature_fraction": 1.0,
+              "history_half_life": null,
+              "history_id": "full_no_decay",
+              "history_mode": "full",
+              "history_window": null,
+              "lambda_l1": 0,
+              "lambda_l2": 0,
+              "learning_rate": 0.1,
+              "max_bin": 255,
+              "max_boost_round": 1000,
+              "max_depth": -1,
+              "method_id": "R1-a0-full_no_decay",
+              "min_data_in_leaf": 100,
+              "num_leaves": 63,
+              "objective": "regression_l2",
+              "objective_alpha": null,
+              "quantile": null,
+              "seed": 20260918,
+              "side": null,
+              "target_id": "R1",
+              "tree_id": "v4-D-0.1",
+              "tree_roles": [
+                "v4_registered"
+              ]
+            }
+          ],
+          "method_id": "R1-a0-full_no_decay",
+          "tree_id": "v4-D-0.1",
+          "unit_id": "4e312a423b3cfdb60a716e8c"
+        }
+      },
+      {
+        "horizon": "morning",
+        "id": "R3-D-morning-0.1",
+        "rate": 0.1,
+        "target": "R3",
+        "tree": "D",
+        "unit": {
+          "candidates": [
+            {
+              "bagging_by_query": false,
+              "bagging_fraction": 1.0,
+              "bagging_freq": 0,
+              "candidate_id": "v4-d81d515a3d4183e074faa465",
+              "date_weight_alpha": 0.0,
+              "device_type": "cpu",
+              "family": "regression",
+              "feature_fraction": 1.0,
+              "history_half_life": null,
+              "history_id": "full_no_decay",
+              "history_mode": "full",
+              "history_window": null,
+              "lambda_l1": 0,
+              "lambda_l2": 0,
+              "learning_rate": 0.1,
+              "max_bin": 255,
+              "max_boost_round": 1000,
+              "max_depth": -1,
+              "method_id": "R3-a0-full_no_decay",
+              "min_data_in_leaf": 100,
+              "num_leaves": 63,
+              "objective": "huber",
+              "objective_alpha": 1.5,
+              "quantile": null,
+              "seed": 20260918,
+              "side": null,
+              "target_id": "R3",
+              "tree_id": "v4-D-0.1",
+              "tree_roles": [
+                "v4_registered"
+              ]
+            }
+          ],
+          "method_id": "R3-a0-full_no_decay",
+          "tree_id": "v4-D-0.1",
+          "unit_id": "53f0af57bb9e9491172f0267"
+        }
+      },
+      {
+        "horizon": "close",
+        "id": "R3-D-close-0.1",
+        "rate": 0.1,
+        "target": "R3",
+        "tree": "D",
+        "unit": {
+          "candidates": [
+            {
+              "bagging_by_query": false,
+              "bagging_fraction": 1.0,
+              "bagging_freq": 0,
+              "candidate_id": "v4-344e9b85f60fa77e194b0f91",
+              "date_weight_alpha": 0.0,
+              "device_type": "cpu",
+              "family": "regression",
+              "feature_fraction": 1.0,
+              "history_half_life": null,
+              "history_id": "full_no_decay",
+              "history_mode": "full",
+              "history_window": null,
+              "lambda_l1": 0,
+              "lambda_l2": 0,
+              "learning_rate": 0.1,
+              "max_bin": 255,
+              "max_boost_round": 1000,
+              "max_depth": -1,
+              "method_id": "R3-a0-full_no_decay",
+              "min_data_in_leaf": 100,
+              "num_leaves": 63,
+              "objective": "huber",
+              "objective_alpha": 1.5,
+              "quantile": null,
+              "seed": 20260918,
+              "side": null,
+              "target_id": "R3",
+              "tree_id": "v4-D-0.1",
+              "tree_roles": [
+                "v4_registered"
+              ]
+            }
+          ],
+          "method_id": "R3-a0-full_no_decay",
+          "tree_id": "v4-D-0.1",
+          "unit_id": "45561328b6126f67d997c3b0"
+        }
+      },
+      {
+        "horizon": "morning",
+        "id": "R5-D-morning-0.1",
+        "rate": 0.1,
+        "target": "R5",
+        "tree": "D",
+        "unit": {
+          "candidates": [
+            {
+              "bagging_by_query": false,
+              "bagging_fraction": 1.0,
+              "bagging_freq": 0,
+              "candidate_id": "v4-93990d68fb5166cdbc2c25af",
+              "date_weight_alpha": 0.0,
+              "device_type": "cpu",
+              "family": "regression",
+              "feature_fraction": 1.0,
+              "history_half_life": null,
+              "history_id": "full_no_decay",
+              "history_mode": "full",
+              "history_window": null,
+              "lambda_l1": 0,
+              "lambda_l2": 0,
+              "learning_rate": 0.1,
+              "max_bin": 255,
+              "max_boost_round": 1000,
+              "max_depth": -1,
+              "method_id": "R5-a0-full_no_decay",
+              "min_data_in_leaf": 100,
+              "num_leaves": 63,
+              "objective": "regression_l2",
+              "objective_alpha": null,
+              "quantile": null,
+              "seed": 20260918,
+              "side": null,
+              "target_id": "R5",
+              "tree_id": "v4-D-0.1",
+              "tree_roles": [
+                "v4_registered"
+              ]
+            }
+          ],
+          "method_id": "R5-a0-full_no_decay",
+          "tree_id": "v4-D-0.1",
+          "unit_id": "275d9bfe9cf321be1c8244d9"
+        }
+      },
+      {
+        "horizon": "close",
+        "id": "R5-D-close-0.1",
+        "rate": 0.1,
+        "target": "R5",
+        "tree": "D",
+        "unit": {
+          "candidates": [
+            {
+              "bagging_by_query": false,
+              "bagging_fraction": 1.0,
+              "bagging_freq": 0,
+              "candidate_id": "v4-c16dfb962112a63adcf5fdb8",
+              "date_weight_alpha": 0.0,
+              "device_type": "cpu",
+              "family": "regression",
+              "feature_fraction": 1.0,
+              "history_half_life": null,
+              "history_id": "full_no_decay",
+              "history_mode": "full",
+              "history_window": null,
+              "lambda_l1": 0,
+              "lambda_l2": 0,
+              "learning_rate": 0.1,
+              "max_bin": 255,
+              "max_boost_round": 1000,
+              "max_depth": -1,
+              "method_id": "R5-a0-full_no_decay",
+              "min_data_in_leaf": 100,
+              "num_leaves": 63,
+              "objective": "regression_l2",
+              "objective_alpha": null,
+              "quantile": null,
+              "seed": 20260918,
+              "side": null,
+              "target_id": "R5",
+              "tree_id": "v4-D-0.1",
+              "tree_roles": [
+                "v4_registered"
+              ]
+            }
+          ],
+          "method_id": "R5-a0-full_no_decay",
+          "tree_id": "v4-D-0.1",
+          "unit_id": "cf0b33afe8a973bbb0f427ed"
+        }
+      }
+    ],
+    "primary_lane": "L:0.2"
+  },
+  "study_hash": "24043f839312ad465be6882f192b9e2180e76509937910cc36b17657deaf8e42"
+}

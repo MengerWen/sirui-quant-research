@@ -1,0 +1,16 @@
+{
+  "recorded_at_utc": "2026-11-04T10:02:12.408872+00:00",
+  "existing_key_authentication_recovered": true,
+  "credentials_or_repository_permissions_changed": false,
+  "new_key_created": false,
+  "execution_revision": "4613d52bd05ff076c504fe2ce92612421c8eb62c",
+  "server_main_fast_forward_verified": true,
+  "business_started": true,
+  "supervisor_pid": 1273441,
+  "scope": "guard-szse344-lr-v4-r01-6a3fa3ea.scope",
+  "cpu_max": "1500000 100000",
+  "F_scope": "guard-fc-round14-batch3b-ann-full-1962c257.scope",
+  "F_interrupted": false,
+  "launch_source": "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\reports\\2026-11\\2026-11-04-model-szse344-learning-rates-v4-evidence\\r01-launch-launch.json",
+  "error_root_cause": "not established"
+}
