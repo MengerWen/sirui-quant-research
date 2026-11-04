@@ -169,13 +169,15 @@ class ParallelWindows:
         if collector.support_only or zero_penalty_support or prepared is None:
             return _SEQUENTIAL(collector, p, amplitudes,
                 zero_penalty_support=zero_penalty_support, prepared=prepared)
+        viable = p['is_limit'] & (p['old_price'] > 0) & (p['submit_ts'] != np.iinfo(np.int64).min)
+        viable &= (amplitudes[0][2] > 0) | (amplitudes[1][2] > 0)
         pending, charged = deque(), 0
         def drain():
             nonlocal charged
             future, size = pending.popleft()
             self._consume(future.result(), prepared, amplitudes)
             charged -= size
-        for window in self._windows(p,amplitudes):
+        for window in collector.inputs.support_windows(p, viable, own=collector.own):
             size = 1024**2 + len(window[0]) * (192 if self.parallel_dispatch else 128)
             if size > self.maximum_pending_bytes:
                 raise MemoryError('单个BBO窗口块超过512MiB准备预算')
@@ -187,16 +189,8 @@ class ParallelWindows:
             self.chunks += 1
         while pending:
             drain()
-        self._merge_bests()
-
-    def _windows(self,p,amplitudes):
-        viable=p['is_limit'] & (p['old_price']>0) & (p['submit_ts']!=np.iinfo(np.int64).min)
-        viable &= (amplitudes[0][2]>0) | (amplitudes[1][2]>0)
-        return self.collector.inputs.support_windows(p,viable,own=self.collector.own)
-
-    def _merge_bests(self):
         for best in self.bests:
-            np.maximum(self.collector.best,best,out=self.collector.best)
+            np.maximum(collector.best, best, out=collector.best)
 
     def close(self):
         self.pool.shutdown(wait=True, cancel_futures=True)
@@ -212,85 +206,12 @@ class ParallelWindows:
             private_support_bytes=sum(value.nbytes for value in self.bests))
 
 
-def _ordered_owner_job(previous,function,args,kwargs):
-    if previous is not None:previous.result()
-    return function(*args,**kwargs)
-
-
-class _SharedOwnerQueue:
-    def __init__(self,pool):
-        self.pool,self.previous=pool,None
-
-    def submit(self,function,*args,**kwargs):
-        self.previous=submit_pair_task(self.pool,_ordered_owner_job,self.previous,function,args,kwargs)
-        return self.previous
-
-    def shutdown(self,wait=True,*,cancel_futures=False):
-        if wait and self.previous is not None:
-            from concurrent.futures import wait as wait_futures
-            wait_futures((self.previous,))
-        self.previous=None
-
-
-class PhasedWindows(ParallelWindows):
-    """窗口准备和稳定事件归属轮流使用同一个有界线程池。"""
-    def __init__(self,collector,workers,*,fast_ranges=False,parallel_dispatch=True):
-        grid=collector._accumulator
-        if (not parallel_dispatch or not getattr(grid,'buffered_events',False)
-                or grid.range_engine!='direct' or grid.event_workers!=workers+1
-                or grid._owner_pools is not None or grid._event_pool is not None):
-            raise ValueError('分阶段窗口要求direct空闲网格，事件worker数等于共享worker加一')
-        super().__init__(collector,workers,fast_ranges=fast_ranges,parallel_dispatch=True)
-        self.maximum_pending_bytes=1024**3
-        self.waves=0
-        grid._owner_pools=[_SharedOwnerQueue(self.pool) for _ in range(workers)]
-
-    def _run(self,p,amplitudes,*,zero_penalty_support,prepared=None):
-        if self.closed:raise RuntimeError('BBO窗口准备器已关闭')
-        grid=self.collector._accumulator
-        if (grid.event_workers!=self.workers+1 or grid._owner_pools is None
-                or any(not isinstance(queue,_SharedOwnerQueue) or queue.pool is not self.pool for queue in grid._owner_pools)):
-            raise ValueError('分阶段共享池的事件归属或worker配置已改变')
-        if self.collector.support_only or zero_penalty_support or prepared is None:
-            return super()._run(p,amplitudes,zero_penalty_support=zero_penalty_support,prepared=prepared)
-        self.collector._accumulator.flush()
-        pending=[];charged=0
-        def drain():
-            # 所有准备先完成，再交付原顺序；下一波等待同一池的全部写入。
-            results=[future.result() for future in pending]
-            for result in results:self._consume(result,prepared,amplitudes)
-            self.collector._accumulator.flush()
-            self.waves+=1
-        for window in self._windows(p,amplitudes):
-            size=1024**2+len(window[0])*192
-            if size>self.maximum_pending_bytes:
-                raise MemoryError('单个BBO窗口块超过1GiB分阶段准备预算')
-            if pending and (len(pending)>=self.workers or charged+size>self.maximum_pending_bytes):
-                drain();pending=[];charged=0
-            pending.append(submit_pair_task(self.pool,self._prepare,p,amplitudes,window))
-            charged+=size
-            self.pending_peak_bytes=max(self.pending_peak_bytes,charged)
-            self.chunks+=1
-        if pending:drain()
-        self._merge_bests()
-
-    def close(self):
-        if self.closed:return
-        try:self.collector._accumulator.close_workers()
-        finally:super().close()
-
-    def summary(self):
-        return dict(super().summary(),mode='phased_shared_workers',waves=self.waves,
-            shared_worker_threads=self.workers,maximum_active_cpu_slots=self.workers+1)
-
-
-def bind_parallel_windows(collector, workers, *, fast_ranges=False, parallel_dispatch=False,phased=False):
+def bind_parallel_windows(collector, workers, *, fast_ranges=False, parallel_dispatch=False):
     if workers == 1:
-        if fast_ranges or parallel_dispatch or phased:
+        if fast_ranges or parallel_dispatch:
             raise ValueError('端点检查或并行派发需要启用窗口准备器')
         return None
-    kind=PhasedWindows if phased else ParallelWindows
-    dispatcher = kind(collector, workers, fast_ranges=fast_ranges,parallel_dispatch=parallel_dispatch)
+    dispatcher = ParallelWindows(collector, workers, fast_ranges=fast_ranges,parallel_dispatch=parallel_dispatch)
     def consume(self, *args, **kwargs):
         return dispatcher.consume(*args, **kwargs)
     collector._consume_actions = MethodType(consume, collector)
