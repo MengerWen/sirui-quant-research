@@ -1,0 +1,34 @@
+{
+  "task": "01a1a541-05b6-75c0-8302-5f9c4ba1bd85",
+  "purpose": "沪市尾日原地恢复、现场调整及再次人工暂停的原始证据",
+  "budget_bytes": 1048576,
+  "files": [
+    {
+      "file": "pause.json",
+      "source": "/home/wenjie/.local/state/sirui/sse-latest-20261103-01a19eb6/takeover-01a19ff8/user-pause-20261104T150231-01a1a541.json",
+      "bytes": 2167,
+      "sha256": "fa59c4e38aecd4f24958e7e0505a26f90a97eca18ef6fd4c668fce399d4f819d"
+    },
+    {
+      "file": "resume.json",
+      "source": "/home/wenjie/.local/state/sirui/sse-latest-20261103-01a19eb6/takeover-01a19ff8/r23/resume-verification-20261104T144610.json",
+      "bytes": 2621,
+      "sha256": "6d44adbb5458f8faa5225e96f3a62d94ebc899c8d84263c232a9c5e97db4206b"
+    },
+    {
+      "file": "affinity.json",
+      "source": "/home/wenjie/.local/state/sirui/sse-latest-20261103-01a19eb6/takeover-01a19ff8/r23/last-side/diagnostics/affinity-takeover-01a1a541.json",
+      "bytes": 17738,
+      "sha256": "4980b46080ca86024e41de26f351e986289dbc559fa244151804ea07e10c5a5f"
+    },
+    {
+      "file": "shared-page-probe.json",
+      "source": "/home/wenjie/.local/state/sirui/sse-latest-20261103-01a19eb6/takeover-01a19ff8/r23/last-side/diagnostics/shared-page-probe-01a1a541.json",
+      "bytes": 475,
+      "sha256": "a9ce2dc4e84f9bf05c743f9f826be899ce3982f55b674ca694f675400abb4a0c"
+    }
+  ],
+  "sole_local_source": "reports/2026-11/2026-11-04-sse-tail-takeover-evidence",
+  "temporary_payloads_created": 0,
+  "deleted_bytes": 0
+}

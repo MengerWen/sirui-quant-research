@@ -1,0 +1,17 @@
+{
+  "time": "2026-11-04T14:56:13.789295+08:00",
+  "new_memfd_bytes": 33554432,
+  "madv_collapse_return": -1,
+  "errno": 22,
+  "message": "Invalid argument",
+  "seconds": 1.7980113625526428e-05,
+  "all_pages_first_byte_unchanged": true,
+  "production_memory_modified": false,
+  "system_configuration_modified": false,
+  "smaps": [
+    "KernelPageSize:        4 kB",
+    "AnonHugePages:         0 kB",
+    "ShmemPmdMapped:        0 kB",
+    "FilePmdMapped:         0 kB"
+  ]
+}

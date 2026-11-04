@@ -1,0 +1,66 @@
+{
+  "status": "paused_by_user",
+  "thread": "01a1a541-05b6-75c0-8302-5f9c4ba1bd85",
+  "verified_at": "2026-11-04T15:02:31.390995+08:00",
+  "reason": "用户要求暂停当前全部计算以继续详尽分析",
+  "source_scope": "guard-sse683-bbo-grid-last-side-tk23-dc0697a6.scope",
+  "source_guard": {
+    "pid": 3170903,
+    "start_ticks": 957915047,
+    "argv_sha256": "5d78934781df28754e5d3cd5dc5ccf3b81377415cba2522732d059424dc52e20",
+    "uid": 1005
+  },
+  "continuation": {
+    "pid": 3175736,
+    "start_ticks": 957918879,
+    "argv_sha256": "e5a5b0b169b0e73bc8631299885fac093f467e0ff06223ddf68e38b1ccca8a79",
+    "uid": 1005
+  },
+  "cgroup_frozen": true,
+  "cpu_delta_usec_2s": 0,
+  "memory_current_bytes": 84871917568,
+  "memory_events": "low 0\nhigh 0\nmax 0\noom 0\noom_kill 0\noom_group_kill 0\nsock_throttled 0\n",
+  "last_completed_batch": {
+    "event": "bbo_side_progress",
+    "pid": 3170918,
+    "phase": "consume",
+    "accepted_pairs": 18549071,
+    "graphs": [
+      {
+        "identity": "best_quote_response_own_bbo",
+        "accumulator": "BboTimeGrid",
+        "general_range_index": true,
+        "edges": 569340638,
+        "retained_bytes": 56053393428,
+        "response_seconds": 4727.74082650803,
+        "traversal": {
+          "indexed_candidates": 0,
+          "event_candidates": 3473990920,
+          "direct_candidates": 760475292,
+          "low_density_candidates": 1384938876,
+          "nonmonotone_candidates": 0,
+          "indexed_nodes_visited": 0,
+          "indexed_candidates_evaluated": 0
+        }
+      }
+    ],
+    "resident_bytes": 84656386048
+  },
+  "inflight_graph_retained_in_ram": true,
+  "partial_side_durable_checkpoint": false,
+  "complete_new_days": 81,
+  "target_new_days": 82,
+  "missing_date": "2026-07-27",
+  "automatic_resume": false,
+  "resume_requires_explicit_user": true,
+  "live_cpu_affinity": [
+    0,
+    1,
+    2,
+    3
+  ],
+  "affinity_record": "/home/wenjie/.local/state/sirui/sse-latest-20261103-01a19eb6/takeover-01a19ff8/r23/last-side/diagnostics/affinity-takeover-01a1a541.json",
+  "kernel_settings_changed": false,
+  "production_code_changed": false,
+  "new_synthetic_restarts": 0
+}

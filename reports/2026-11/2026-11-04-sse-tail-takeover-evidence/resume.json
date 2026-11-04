@@ -1,0 +1,59 @@
+{
+  "authorized_at": "2026-11-04T14:46:10.644805+08:00",
+  "thread": "01a1a541-05b6-75c0-8302-5f9c4ba1bd85",
+  "action": "resume_existing_in_memory_graph",
+  "authorization": "用户要求本会话接手续算，保住已有进度，必要检查，持续前台监控，不设定时监控，完成截至2026-10-30的683日340列结果",
+  "pause_receipt": "/home/wenjie/.local/state/sirui/sse-latest-20261103-01a19eb6/takeover-01a19ff8/user-pause-20261104/pause.json",
+  "identities": [
+    {
+      "pid": 3170903,
+      "start_ticks": 957915047,
+      "uid": 1005,
+      "argv_verified": true
+    },
+    {
+      "pid": 3175736,
+      "start_ticks": 957918879,
+      "uid": 1005,
+      "argv_verified": true
+    },
+    {
+      "pid": 3170918,
+      "start_ticks": 957915142,
+      "uid": 1005,
+      "argv_verified": true
+    }
+  ],
+  "production_revision": "154e2b8fa949deb7b25ce78373b2e8dfc1c05ce6",
+  "operation_revision": "e8059a2872cc2ed6b4802828cf55bb2a31a8178d",
+  "source_scope": "guard-sse683-bbo-grid-last-side-tk23-dc0697a6.scope",
+  "accepted_existing_limits": {
+    "cpu": 16,
+    "scope_memory_gib": 100,
+    "account_memory_gib": 128,
+    "swap": 0,
+    "trading_window": "off"
+  },
+  "admission": {
+    "scientific_correctness": "通过：冻结身份与既有340列逐位凭证复用，当前图不换版",
+    "execution_identity": "通过：UID、start_ticks、argv、评分main及两控制器核对",
+    "full_scale": "通过既有实测：唯一缺口2026-07-27；当前侧1998636630格；后续整股、整日、月度与集合仍待完成",
+    "stability": "构图已实测且现场内存可控；最终巨图匹配未验证，沿用原准入与100GiB硬限",
+    "recovery_capacity": "完整F40和三侧断点保留；原RAM图原地继续；系统盘约2GiB可用；不重新扫描历史面板",
+    "schedule": "完整结束时间未验证；用户在已知缺口后明确授权继续，不因ETA或低吞吐中止当前图"
+  },
+  "monitoring": "当前会话前台观察日志及退出事件，最长约60秒检查故障，约半小时完整资源核对；不设定时任务",
+  "stop_conditions": [
+    "科学或来源身份不符",
+    "存储准入或发布失败",
+    "guard硬限或进程异常",
+    "用户要求停止"
+  ],
+  "artifact_budget_bytes": 1048576,
+  "retention": "本次真实恢复凭证，纳入最终运行报告保留",
+  "resume_verified_at": "2026-11-04T14:46:15.651607+08:00",
+  "cpu_delta_usec_3s": 3970364,
+  "frozen": 0,
+  "memory_current_bytes": 84864139264,
+  "memory_events": "low 0\nhigh 0\nmax 0\noom 0\noom_kill 0\noom_group_kill 0\nsock_throttled 0\n"
+}
