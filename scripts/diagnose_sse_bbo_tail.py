@@ -440,8 +440,99 @@ def local_best_execution(settings):
         yield
 
 
+class InterleavedNonBboSinks:
+    """同批只读输入依次送两个完整状态，交替先后次序。"""
+    _pair_sink_kind='non_bbo_comparison'
+
+    def __init__(self,sinks,contexts,progress=None):
+        if len(sinks)!=2 or len(contexts)!=2:
+            raise ValueError('交错比较必须包含两个独立sink及上下文')
+        self.sinks,self.contexts=tuple(sinks),tuple(contexts)
+        self.batches,self.finishes=[],[]
+        self.progress=progress
+
+    def set_telemetry_enabled(self,enabled):
+        for sink in self.sinks:sink.set_telemetry_enabled(enabled)
+
+    def begin(self,**kwargs):
+        for sink in self.sinks:sink.begin(**kwargs)
+
+    def consume_view(self,view):
+        index=len(self.batches)
+        order=(0,1) if index%2==0 else (1,0)
+        measurements=[]
+        for position in order:
+            started,cpu=time.perf_counter(),time.process_time()
+            with self.contexts[position]():
+                self.sinks[position].consume_view(view)
+            measurements.append(dict(mode=position,wall_seconds=time.perf_counter()-started,
+                cpu_seconds=time.process_time()-cpu))
+        resident=_resident_bytes()
+        self.batches.append(dict(index=index,rows=view.num_rows,order=list(order),measurements=measurements,
+            resident_bytes=resident))
+        if self.progress is not None:self.progress(self.batches)
+        if resident is None:
+            raise MemoryError('交错非BBO无法观测实际驻留内存')
+        if resident>38*1024**3:
+            raise MemoryError('交错非BBO状态未给40GiB guard留下2GiB余量')
+
+    def finish(self,**kwargs):
+        for sink in self.sinks:
+            started=time.perf_counter()
+            sink.finish(**kwargs)
+            self.finishes.append(time.perf_counter()-started)
+        return self.sinks[0].result
+
+    def abort(self,error):
+        for sink in self.sinks:sink.abort(error)
+
+    def retained_bytes(self):
+        return sum(sink.retained_bytes() for sink in self.sinks)
+
+
+def compare_non_bbo_interleaved(source,control,plan,kwargs,execution,native,selection,census):
+    from algobench.formal_pair_reducers import PairReducerSink
+    from algobench.formal_engine import _produce_pair_candidate_source
+    from algobench.formal_f40_execution import f40_execution
+    from algobench.formal_pair_native import PairNativeExecution,pair_native_execution
+    from algobench.formal_worker_memory import reclaim_worker_memory
+    started,cpu=time.perf_counter(),time.process_time()
+    sinks=[]
+    with pair_native_execution(PairNativeExecution()),f40_execution(execution):
+        for _ in range(2):
+            sink=PairReducerSink(plan,response_execution_mode='optimized',capture_exactness_evidence=True,
+                enable_adaptive_response_prelookup=True)
+            sink.bind_context(source['context'])
+            sinks.append(sink)
+    if _resident_bytes()>34*1024**3:
+        raise MemoryError('交错非BBO绑定未给40GiB guard留下6GiB扫描余量')
+    composite=InterleavedNonBboSinks(sinks,(nullcontext,lambda:local_best_execution(native)),
+        progress=lambda batches:durable_json(control/'non-bbo-interleaved-progress.json',dict(batches=batches)))
+    bound,bound_cpu=time.perf_counter(),time.process_time()
+    with pair_native_execution(PairNativeExecution()),f40_execution(execution):
+        value=_produce_pair_candidate_source(source['lifecycle'],source['prestate'],
+            pair_candidate_sinks=(composite,),**kwargs)
+    wall,cpu=time.perf_counter()-started,time.process_time()-cpu
+    stream_cpu=time.process_time()-bound_cpu
+    identities=[non_bbo_identity(sink.result) for sink in sinks]
+    passed=identities[0]==identities[1]
+    row=non_bbo_measurement(value,'interleaved',wall,cpu)
+    row.update(passed=passed,factor_production_accepted=False,source_identity=source['bbo_checkpoint_identity'],
+        diagnostic_selection=selection,full_workload_census=census,binding_seconds=bound-started,
+        stream_seconds=wall-(bound-started),stream_cpu_seconds=stream_cpu,
+        batches=composite.batches,finishes_seconds=composite.finishes,scientific_identities=identities,
+        timing_boundary='one canonical producer plus two complete independent reducer states; not formal runtime',
+        f40_or_bbo_checkpoints_written=False,raw_three_tables_persisted=False)
+    durable_json(control/'non-bbo-interleaved.json',row)
+    print(json.dumps({k:row[k] for k in ('passed','wall_seconds','cpu_seconds','binding_seconds','stream_seconds','batches')}),flush=True)
+    del value,sink,sinks,composite
+    reclaim_worker_memory()
+    if not passed:
+        raise ValueError('交错非BBO完整科学身份不同')
+
+
 def compare_non_bbo(source, control, fraction, count, batch_rows, *, profile_reference=False,
-                    native_local=False):
+                    native_local=False,interleaved=False):
     if not 1<=batch_rows<=1_000_000:
         raise ValueError('非BBO诊断批次须在1至1000000行之间')
     from dataclasses import fields
@@ -480,6 +571,11 @@ def compare_non_bbo(source, control, fraction, count, batch_rows, *, profile_ref
     native=PairNativeExecution(enabled=True,
         build_manifest=str(source['bbo_native_build_manifest']),production_algorithms=True,
         maximum_workspace_bytes=1024**3,ledger=source.get('resource_ledger'))
+    if interleaved:
+        if not native_local or profile_reference:
+            raise ValueError('交错比较只支持局部原生和无profile的计时')
+        return compare_non_bbo_interleaved(source,control,plan,kwargs,execution,native,
+            selected['diagnostic_selection'],census)
     modes=(('reference',PairNativeExecution()),)
     modes+=((('local_native',PairNativeExecution()),) if native_local else (('production_native',native),))
     rows=[]
@@ -550,6 +646,8 @@ def compare_non_bbo(source, control, fraction, count, batch_rows, *, profile_ref
 
 def run(args):
     production = exclusive.production
+    if args.interleave_non_bbo and (not args.compare_non_bbo or not args.non_bbo_native_local or args.profile_non_bbo_reference):
+        raise ValueError('交错诊断要求仅局部原生非BBO比较，且不同时做profile')
     if args.compare_non_bbo and (args.capture_fixture or not 1<=args.non_bbo_batch_rows<=1_000_000):
         raise ValueError('非BBO诊断不能同时捕获BBO夹具，且批次须在1至1000000行之间')
     raw = subprocess.check_output(['git', 'show', args.helper_revision + ':scripts/' + Path(__file__).name],
@@ -613,7 +711,7 @@ def run(args):
             captured_source=dict(captured_source,bbo_specs_plan=sink.plan)
             compare_non_bbo(captured_source,args.control,args.cancel_fraction if args.cancel_fraction is not None else 1/3,
                 args.cancel_count,args.non_bbo_batch_rows,profile_reference=args.profile_non_bbo_reference,
-                native_local=args.non_bbo_native_local)
+                native_local=args.non_bbo_native_local,interleaved=args.interleave_non_bbo)
             raise BatchCaptured()
         if args.cancel_fraction is not None:
             captured_source=select_diagnostic_cancels(captured_source,args.cancel_fraction,args.cancel_count)
@@ -663,6 +761,7 @@ def main():
     parser.add_argument('--compare-non-bbo',action='store_true')
     parser.add_argument('--non-bbo-batch-rows',type=int,default=50_000)
     parser.add_argument('--non-bbo-native-local',action='store_true')
+    parser.add_argument('--interleave-non-bbo',action='store_true')
     parser.add_argument('--profile-non-bbo-reference',action='store_true')
     parser.add_argument('--cancel-fraction', type=float)
     parser.add_argument('--cancel-count', type=int, default=128)

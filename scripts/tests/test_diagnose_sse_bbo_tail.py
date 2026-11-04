@@ -252,9 +252,12 @@ def test_selective_local_native_preserves_complete_source_and_other_execution_mo
         pytest.skip('requires the fixed Linux native build')
     lifecycle,prestate,store,original_sink=_store(tmp_path,replacements=9,include_groups=True)
     context=_artifacts(lifecycle,prestate,store)
-    def produce():
+    def new_sink():
         sink=PairReducerSink(original_sink.plan,response_execution_mode='optimized',capture_exactness_evidence=True)
         sink.bind_context(context)
+        return sink
+    def produce(sink=None):
+        if sink is None:sink=new_sink()
         return _produce_pair_candidate_source(lifecycle,prestate,pair_candidate_sinks=(sink,),
             execution=plan_pair_execution(phase='score',train_artifact_mode='sufficient',
                 pair_scoring_mode='stream',has_active_pair_specs=True),pair_scoring_mode='stream',
@@ -287,3 +290,27 @@ def test_selective_local_native_preserves_complete_source_and_other_execution_mo
             assert getattr(actual.stats,field.name)==getattr(expected.stats,field.name)
     if not actual_native:
         assert calls and all(s.production_algorithms for s in calls)
+        from contextlib import nullcontext
+        from diagnose_sse_bbo_tail import InterleavedNonBboSinks
+        if os.name=='nt':
+            monkeypatch.setattr('diagnose_sse_bbo_tail._resident_bytes',lambda:1024)
+        sinks=[new_sink(),new_sink()]
+        composite=InterleavedNonBboSinks(sinks,(nullcontext,lambda:local_best_execution(settings)))
+        interleaved=produce(composite)
+        assert len(composite.batches)>2
+        for index,batch in enumerate(composite.batches):
+            assert batch['order']==([0,1] if index%2==0 else [1,0])
+            assert len(batch['measurements'])==2
+        assert sum(b['rows'] for b in composite.batches)==interleaved.stats.candidate_row_count
+        assert all(non_bbo_identity(sink.result)==non_bbo_identity(expected._pair_reduction_result) for sink in sinks)
+
+
+@pytest.mark.parametrize('resident',[None,39*1024**3])
+def test_interleaved_diagnostic_stops_when_memory_cannot_be_admitted(monkeypatch,resident):
+    from contextlib import nullcontext
+    from diagnose_sse_bbo_tail import InterleavedNonBboSinks
+    monkeypatch.setattr('diagnose_sse_bbo_tail._resident_bytes',lambda:resident)
+    sink=SimpleNamespace(consume_view=lambda view:None)
+    composite=InterleavedNonBboSinks([sink,sink],[nullcontext,nullcontext])
+    with pytest.raises(MemoryError,match='内存|余量'):
+        composite.consume_view(SimpleNamespace(num_rows=1))
