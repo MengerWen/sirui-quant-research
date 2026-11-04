@@ -48,11 +48,17 @@ def pressure_selection(results):
         note='Any order-table evidence establishes location only; pressure still consumes trade.side, never order direction.')
 
 
+def read_sample(table, code, metrics, popen_factory):
+    from snapshot.io import load_table_code_range
+    return load_table_code_range(sample_spec(table, code), arrow_threads=1,
+        metrics=metrics, query_timeout_seconds=90, popen_factory=popen_factory)
+
+
 def run(args):
     import pandas as pd
     import pyarrow as pa
     from snapshot.account_sql import account_sql_limit
-    from snapshot.io import StreamMetrics, DorisQueryError, load_table_code_range
+    from snapshot.io import StreamMetrics, DorisQueryError
     pa.set_cpu_count(1)
     pa.set_io_thread_count(1)
     peers = prior.admit('wangly', args.revision)
@@ -73,9 +79,7 @@ def run(args):
                 current.update(date=DAY, code=code, table=table)
                 metrics = StreamMetrics()
                 try:
-                    parts = load_table_code_range(sample_spec(table, code), arrow_threads=1,
-                        metrics=metrics, max_rows=1_000_000, max_bytes=128 << 20,
-                        query_timeout_seconds=90, popen_factory=counted)
+                    parts = read_sample(table, code, metrics, counted)
                     frame = pd.concat(parts.values(), ignore_index=True) if parts else pd.DataFrame(columns=COLUMNS)
                     result = dict(current, status='sampled', summary=sample_summary(frame, table))
                     del frame, parts

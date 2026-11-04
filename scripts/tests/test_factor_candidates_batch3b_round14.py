@@ -20,6 +20,19 @@ def test_full_day_etf_sample_preserves_single_day_and_single_code_contract(table
         assert 'FROM `order`' in sql
 
 
+def test_sample_reader_is_admitted_by_the_real_shared_page_budget(monkeypatch):
+    from snapshot import bounded_page_io as bounded
+    from snapshot.io import StreamMetrics
+    seen = []
+    def read(spec, **kwargs):
+        seen.append((spec, kwargs))
+        return {}
+    monkeypatch.setattr(bounded, '_read_one', read)
+    assert checks.read_sample('trade', '159915', StreamMetrics(), lambda *a, **k: None) == {}
+    assert seen[0][1]['max_bytes'] == bounded.MAX_PAGE_BYTES
+    assert seen[0][1]['max_rows'] == bounded.MAX_PAGE_ROWS
+
+
 def evidence(rows=0, failed=False):
     return [dict(table=table, code=code, status='query_failed' if failed else 'sampled',
                  summary={'rows': rows}) for code in checks.CODES for table in ('order', 'trade')]
