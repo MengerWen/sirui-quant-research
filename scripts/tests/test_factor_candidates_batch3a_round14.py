@@ -43,3 +43,13 @@ def test_spawn_reducer_receives_only_page_reference_records(monkeypatch):
     results,timing=r.cached_reduce([(DAY,'szse',0,f)],'numpy',2)
     r.exact_rows(expected['rows'],results[0]['rows'])
     assert timing['workers']==2 and timing['cpu_seconds']>0
+
+
+def test_suspension_annotations_preserve_raw_regression_rows_and_remove_active_counts(monkeypatch):
+    refs={'000001':dict(open=10.,limit_down=9.,limit_up=11.)}
+    f=sample()
+    before=r.reduce_page((DAY,'szse',0,f,'numpy',refs))
+    refs['000001']['is_suspended']=True
+    after=r.reduce_page((DAY,'szse',0,f,'numpy',refs))
+    r.exact_frame(pd.DataFrame([x[0] for x in before['rows']]),pd.DataFrame([x[0] for x in after['rows']]))
+    assert all(np.asarray(v).sum()==0 for v in after['rows'][0][1].values())

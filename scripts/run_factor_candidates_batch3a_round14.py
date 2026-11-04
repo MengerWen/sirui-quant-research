@@ -323,6 +323,16 @@ def benchmark(args):
     for d in REGRESSION_DAYS:
         exact_frame(p2[d],reference[d])
         if b2[d]!=base_bounds[d]:raise ValueError('NumPy bounds differ')
+    _,states,suspension_proof=support.batch2.load_states(support.batch2.SUSPENSIONS)
+    state_lookup=states.loc[states.date.isin(REGRESSION_DAYS)].set_index(['date','code']).is_suspended
+    for (day,market),refs in _REFS.items():
+        for code,ref in refs.items():
+            state=state_lookup.get((day,code))
+            if pd.isna(state):raise ValueError('regression suspension identity missing')
+            ref['is_suspended']=bool(state)
+    active_result,active_timing=cached_reduce(cache,'numpy',11)
+    active_frames,active_bounds=daily_frames(active_result,REGRESSION_DAYS)
+    for d in REGRESSION_DAYS:exact_frame(active_frames[d],reference[d])
     core_trials=[]
     for cores,workers in ((4,2),(8,5),(16,11)):
         _,t=cached_reduce(cache[:4],'numpy',workers);core_trials.append(dict(core_budget=cores,**t))
@@ -355,6 +365,7 @@ def benchmark(args):
             kernel='numpy' if t2['wall_seconds']<t1['wall_seconds'] else 'old',
             batch_publication=batch['wall_seconds']<daily['wall_seconds']),
         regression_dates=list(REGRESSION_DAYS),regression_bounds=base_bounds,source_events=sources,
+        regression_active_bounds=active_bounds,active_bounds_timing=active_timing,suspension_proof=suspension_proof,
         scientific_identity=dict(preregister_sha256=base._sha256_file(old.PRE),kernel_sha256=base._sha256_file(Path(math3.__file__)),
                                  pipeline_sha256=base._sha256_file(Path(__file__))))
     support.immutable_json(args.root/'benchmark.json',proof)

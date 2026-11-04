@@ -33,7 +33,9 @@ def science(args, selection):
         reducer_sha256=base._sha256_file(Path(engine.math3.__file__)),
         forms_sha256=base._sha256_file(Path(math3.__file__)),
         pipeline_sha256=base._sha256_file(Path(engine.__file__)), selected=selection,
-        source_collector_sha256=hashlib.sha256(inspect.getsource(source_batch).encode()).hexdigest(),
+        source_collector_sha256=hashlib.sha256((inspect.getsource(source_batch)+inspect.getsource(regression_openings)+
+            inspect.getsource(minute_job)+inspect.getsource(minute_init)).encode()).hexdigest(),
+        benchmark_sha256=base._sha256_file(args.root/'benchmark.json'),
         clock_sha256=base._sha256_file(args.root/args.clock_name),
         input_manifest_sha256=base._sha256_file(batch2.RAW/'inputs/manifest.json'),source_batch_dates=4)
 
@@ -54,6 +56,8 @@ def setup(args):
         raise ValueError('kernel changed after bitwise regression')
     if proof['scientific_identity']['pipeline_sha256'] != base._sha256_file(Path(engine.__file__)):
         raise ValueError('page pipeline changed after bitwise regression')
+    if set(proof['regression_active_bounds'])!=set(engine.REGRESSION_DAYS):
+        raise ValueError('active regression coverage counts were not verified')
     return raw, calendar, pool, suspension, proof['selected']
 
 
@@ -84,6 +88,20 @@ def minute_job(day):
     return day, table, sources, dict(date=day,wall_seconds=time.perf_counter()-started,cpu_seconds=time.process_time()-cpu)
 
 
+def regression_openings(args,days):
+    benchmark=json.loads((args.root/'benchmark.json').read_text())
+    frames,bounds,records={},{},[]
+    for day in sorted(set(days)&set(engine.REGRESSION_DAYS)):
+        row=next(r for r in benchmark['daily_publication']['files'] if Path(r['path']).name.startswith(day+'-'))
+        frame=base.read_checked(row)
+        if set(frame.date.unique())!={day}:raise ValueError('regression daily payload date differs')
+        batch2.native_readback(args.root,[row])
+        frames[day]=frame
+        bounds[day]=benchmark['regression_active_bounds'][day]
+        records.append(dict(date=day,file=row,benchmark_sha256=base._sha256_file(args.root/'benchmark.json')))
+    return frames,bounds,records
+
+
 def source_batch(args, days, raw, calendar, pool, selection, *, label):
     root = args.root/'runs'/args.attempt
     receipt_path = root/'primitives'/(label+'.json')
@@ -102,7 +120,9 @@ def source_batch(args, days, raw, calendar, pool, selection, *, label):
         return receipt
     wall,cpu = time.perf_counter(),time.process_time()
     engine._ROOT = root
-    chosen = pool.loc[pool.date.isin(days)]
+    reused_frames,reused_bounds,reused=regression_openings(args,days)
+    source_days=[d for d in days if d not in reused_frames]
+    chosen = pool.loc[pool.date.isin(source_days)]
     engine._REFS = {(d,m):g.set_index('code')[['open','limit_down','limit_up']].to_dict('index')
                    for (d,m),g in chosen.groupby(['date','market'],sort=False)}
     jobs=[]
@@ -111,9 +131,10 @@ def source_batch(args, days, raw, calendar, pool, selection, *, label):
         for code,ref in refs.items():
             ref['is_suspended'] = bool(known[code]) if pd.notna(known[code]) else False
         jobs.append((day,market,False,selection['compute_processes']==0,refs,'opening',selection['kernel']))
-    opened, source_events, _, timing = engine.pipeline(days,inline=selection['compute_processes']==0,
-        mode=selection['kernel'],jobs=jobs)
-    frames,bounds = engine.daily_frames(opened, days)
+    opened, source_events, _, timing = engine.pipeline(source_days,inline=selection['compute_processes']==0,
+        mode=selection['kernel'],jobs=jobs) if jobs else ([],[],[],dict(wall_seconds=0.,source_cpu_seconds=0.,reduce_cpu_seconds=0.))
+    frames,bounds = engine.daily_frames(opened, source_days) if source_days else ({},{})
+    frames.update(reused_frames);bounds.update(reused_bounds)
     previous = {d:calendar[calendar.index(d)-1] for d in days if calendar.index(d)>0}
     close_days = sorted({d for d in previous.values() if d>='2024-01-02'})
     with ProcessPoolExecutor(max_workers=15,mp_context=mp.get_context('fork'),initializer=minute_init,
@@ -146,7 +167,7 @@ def source_batch(args, days, raw, calendar, pool, selection, *, label):
         files.append(row)
     batch2.native_readback(root,files)
     proof=common.clean(dict(science=identity,days=days,previous=previous,close_days=close_days,files=files,bounds=bounds,
-        source_events=source_events,close_events=close_events,opening_timing=timing,closing_timing=close_timing,
+        source_events=source_events,close_events=close_events,opening_timing=timing,closing_timing=close_timing,opening_reuse=reused,
         minute_telemetry=[r[3] for r in minute_rows],minute_sources=list({x['path']:x for r in minute_rows for x in r[2]}.values()),
         opening_comparisons=int(opening.auction_open.notna().sum()),opening_mismatches=0,
         close_reasons=close_frame.close_reason.value_counts(dropna=False).to_dict(),
@@ -197,6 +218,7 @@ def compute(raw,calendar,pool,receipts,*,workers=15):
     grid=grid.merge(closed,on=['date','code'],how='left',validate='one_to_one')
     for name in [*STOCK_RAW,'close_U','close_auction_volume']:
         if name not in grid:grid[name]=np.nan
+        grid[name]=pd.to_numeric(grid[name],errors='coerce').astype(float)
     states=pool[['date','code','is_suspended']]
     grid=grid.merge(states,on=['date','code'],how='left',validate='one_to_one')
     grid.loc[grid.is_suspended.fillna(False).astype(bool),STOCK_RAW]=np.nan

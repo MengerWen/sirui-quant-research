@@ -146,7 +146,7 @@ def test_complete_compute_produces_all_39_columns_and_immutable_scope_tables(tmp
         if j==0:g['limit_up']=g.close
         raw.append(g[['date','code','total_turnover','volume','circulation_a','close','limit_up','limit_down']])
         opened.append(g[['date','code',*runner.STOCK_RAW]])
-        closed.append(g[['date','code','close_U','close_auction_volume','close_reason']])
+        closed.append(g.loc[g.date.ge('2024-01-02'),['date','code','close_U','close_auction_volume','close_reason']])
         pool.append(g[['date','code','total_turnover','volume','circulation_a','close','limit_up','limit_down']].assign(
             market='szse',industry='x' if j<6 else 'y',is_suspended=False))
     files=[]
@@ -160,6 +160,8 @@ def test_complete_compute_produces_all_39_columns_and_immutable_scope_tables(tmp
     for record in pre['records']:
         table={'stock':stock,'market':market,'industry':industry}[record['scope']]
         assert record['variant_id'] in table,record['variant_id']
+        if record['scope']=='stock':assert pd.api.types.is_float_dtype(table[record['variant_id']])
+    assert stock.loc[stock.date.eq('2024-01-02'),m.vid('CLOSEAUC-RESID-002',1)].isna().all()
     assert len(stock)==len(days)*12 and len(market)==len(days) and len(industry)==len(days)*2
     assert not industry.duplicated(['date','industry']).any()
     args=SimpleNamespace(root=tmp_path/'run',attempt='r01',revision='published')
