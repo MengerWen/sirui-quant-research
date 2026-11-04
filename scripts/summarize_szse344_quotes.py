@@ -69,6 +69,11 @@ def run(collection_path,expected_sha):
     if [r['date'] for r in collection['days']]!=collection['dates']:raise ContractError('报告日期覆盖不同')
     summary,summary_sha=read_json(production.OUTPUT/'summary.json')
     if not summary['complete'] or summary['collection']['sha256']!=digest:raise ContractError('全期审计未绑定集合')
+    duplicate_path=production.OUTPUT/'duplicate-window-audit-2025-01-09.json'
+    duplicate_source,duplicate_sha=read_json(duplicate_path)
+    duplicate_detail=dict(source=dict(path=str(duplicate_path),sha256=duplicate_sha),
+        **{k:duplicate_source[k] for k in ('duplicate_keys','stocks','conflicting_keys','identical_keys',
+                                          'rows_per_key_distribution','stock_code_distribution')})
     with ThreadPoolExecutor(max_workers=8) as pool:
         compared=[row for result in pool.map(compare_day,collection['days']) for row in result]
     comparisons=[];counts=[];price=[];capacity=[]
@@ -109,7 +114,8 @@ def run(collection_path,expected_sha):
         summary_sha256=summary_sha,science_hash=collection['science_hash'],dates=collection['dates'],
         development_days=len(collection['development']),remaining_days=len(collection['remaining']),
         label_counts=counts,comparisons=comparisons,price_bands=price,
-        daily_labels=summary['daily_labels'],daily_duplicates=summary['daily_duplicates'],daily_quote_impacts=summary['quote_impacts'],
+        daily_labels=summary['daily_labels'],daily_duplicates=summary['daily_duplicates'],
+        duplicate_2025_01_09=duplicate_detail,daily_quote_impacts=summary['quote_impacts'],
         missing_start_cases=summary['missing_start_cases'],traded_without_snapshot=coverage,
         traded_without_snapshot_stock_days=len(keys),traded_without_snapshot_windows=len(gaps),
         capacity_daily_median_distributions=capacity,capacity_full_daily_source=str(production.OUTPUT/'summary.json'),
