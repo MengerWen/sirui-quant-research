@@ -92,6 +92,11 @@ class ParallelWindows:
             self.local.best = best
             with self.lock:
                 self.bests.append(best)
+        edge,event=window
+        chase=np.where(p['buy'][edge],1,-1)*collector.delta[event]>0
+        active=np.where(chase,amplitudes[0][2][edge],amplitudes[1][2][edge])>0
+        # 对应幅度轴为空时，支持及正/拒绝计数均为零；保留原窗口块和非空项顺序。
+        window=edge[active],event[active]
         edge, event, chase, weighted = next(collector._weight_action_windows(p, (window,)))
         response = weighted * np.where(chase, amplitudes[0][2][edge], amplitudes[1][2][edge])
         original._update_response_best(best, p['buy'], edge, event, response)
@@ -102,6 +107,8 @@ class ParallelWindows:
             values, offsets, _, _ = amplitudes[kind]
             positive, rejected, starts, stops = self.ranges(
                 values, offsets, groups, kernels, collector.penalty)
+            active=stops>starts
+            groups,events,kernels,starts,stops=(array[active] for array in (groups,events,kernels,starts,stops))
             dispatch=(collector._accumulator.prepare_event_dispatch(starts,stops,events)
                 if self.parallel_dispatch else None)
             result.append((kind, groups, events, kernels, starts, stops, int(positive), int(rejected),dispatch))

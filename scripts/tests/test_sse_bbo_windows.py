@@ -73,6 +73,32 @@ def test_single_worker_keeps_the_original_consumer():
     assert collector._consume_actions==before
 
 
+def test_empty_direction_amplitudes_do_not_require_response_weights():
+    from types import SimpleNamespace
+    from sse_bbo_windows import ParallelWindows
+    seen=[]
+    def weight(p,windows):
+        for edge,event in windows:
+            seen.extend(event.tolist())
+            chase=np.where(p['buy'][edge],1,-1)*np.array([1.,-1.,1.,-1.])[event]>0
+            yield edge,event,chase,np.ones(len(edge))
+    collector=SimpleNamespace(best=np.zeros((2,4)),delta=np.array([1.,-1.,1.,-1.]),
+        _consume_actions=lambda *a,**k:None,_weight_action_windows=weight,penalty=.1)
+    dispatcher=ParallelWindows(collector,2)
+    amplitudes=((np.array([.5]),np.array([0,1,1]),np.array([.5,0.]),np.array([0])),
+        (np.array([.7]),np.array([0,0,1]),np.array([0.,.7]),np.array([1])))
+    try:
+        result=dispatcher._prepare(dict(buy=np.array([True,True])),amplitudes,
+            (np.array([0,0,1,1]),np.arange(4)))
+        assert seen==[0,3]
+        assert sum(row[6] for row in result)==2
+        assert sum(row[7] for row in result)==0
+        assert sum(len(row[2]) for row in result)==2
+        np.testing.assert_array_equal(dispatcher.bests[0],[[.5,0.,0.,.7],[0.,0.,0.,0.]])
+    finally:
+        dispatcher.close()
+
+
 @pytest.mark.parametrize('parallel_dispatch',[False,True])
 def test_window_workers_prepare_grid_dispatch_with_original_winners(parallel_dispatch):
     from test_sse_bbo_grid import grid,prepared,assert_graph

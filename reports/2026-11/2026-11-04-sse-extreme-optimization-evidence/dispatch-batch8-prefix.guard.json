@@ -1,0 +1,241 @@
+{
+  "argv": [
+    "taskset",
+    "-c",
+    "0-15",
+    "/tmp/wenjie-sirui-server-environment/ca84a8498b019bf0/venv/bin/python",
+    "-c",
+    "\nimport sys,time,json,hashlib,cProfile,os\nfrom pathlib import Path\nsys.path.insert(0,sys.argv[1])\nfrom diagnose_sse_bbo_tail import load_fixture,graph_digest,assess_replay,profile_rows\nfrom sse_bbo_grid import BboTimeGrid\nfrom sse_bbo_grid_exec import MemfdStore\nfrom sse_bbo_windows import bind_parallel_windows\nfrom algobench.durable_control import durable_json\nmeta,c,orders,cancels,p=load_fixture(Path(sys.argv[2]));store=MemfdStore()\ng=BboTimeGrid(orders,cancels,c.ts,c.seq,c.bid_changed,own=c.own,side=1,\n max_wall_seconds=meta['max_wall_seconds'],native_manifest=meta['native_manifest'],\n event_workers=8,allocate=store.allocate,range_engine='direct',buffered_events=True,event_owner_block=128,event_dispatch_batch=8)\ng.prefer_direct_ranges=True\nc._accumulator=g;dispatcher=bind_parallel_windows(c,8,parallel_dispatch=True)\n\nimport threading\ndef thread_cpu():\n    result={}\n    for t in threading.enumerate():\n        try:\n            stat=Path('/proc/self/task/'+str(t.native_id)+'/stat').read_text().split(') ',1)[1].split()\n            result[str(t.native_id)]=dict(name=t.name,cpu_seconds=(int(stat[11])+int(stat[12]))/os.sysconf('SC_CLK_TCK'))\n        except FileNotFoundError:pass\n    return result\nrows=[];profile=cProfile.Profile()\n\nfor step in range(2):\n    c.inputs.clear_batch()\n    start=time.perf_counter();cpu=time.process_time()\n    if step==2:profile.runcall(c._consume_grouped,p)\n    else:c._consume_grouped(p)\n    g.flush()\n    row=dict(step=step,wall_seconds=time.perf_counter()-start,cpu_seconds=time.process_time()-cpu,\n      source_count=g.source_count,positive_count=c.positive_count,rejected_count=c.rejected_count,threads=thread_cpu())\n    for name in ('source_count','positive_count','rejected_count'):assert row[name]==meta['expected'][name]*(step+1)\n    print(json.dumps(row),flush=True);rows.append(row)\ndispatcher.close();g.close_workers()\ndigest=graph_digest(g);reference=json.loads(Path(sys.argv[3]).read_bytes())\nactual=dict(source_count=g.source_count//2,positive_count=c.positive_count//2,\n rejected_count=c.rejected_count//2,best_sha256=hashlib.sha256(c.best.tobytes()).hexdigest())\nv=assess_replay(actual,meta['expected'],fixture_sha256=meta['payload_sha256'],graph_edges=g.count,\n graph_sha256=digest,reference=reference,wall_seconds=0)\nassert v['correctness_passed'] is True,v\nout=Path(sys.argv[4]);out.mkdir()\ndurable_json(out/'complete.json',dict(rows=rows,profile=profile_rows(profile) if profile.getstats() else None,\n graph_edges=g.count,graph_sha256=digest,correctness=v,operation_revision=sys.argv[5],\n fixture_sha256=meta['payload_sha256'],factor_production_accepted=False,\n limitation='repeated identical complete input seeds measure warm incumbent state, not full-side throughput'))\n",
+    "/home/wenjie/.local/state/sirui/sse-latest-20261103-01a19eb6/published-helpers/bf0a8f0b4742b6437f8f55c569fbae2e77dfa754",
+    "/tmp/wenjie-sse-latest-20261103-01a19eb6/campaign4/tail-diagnostic-01a1a57a/first-batch.json",
+    "/home/wenjie/.local/state/sirui/sse-latest-20261103-01a19eb6/execution-01a1a57a/prefix-selected/complete.json",
+    "/home/wenjie/.local/state/sirui/sse-latest-20261103-01a19eb6/optimization-01a1a606/dispatch-batch8-prefix",
+    "bf0a8f0b4742b6437f8f55c569fbae2e77dfa754"
+  ],
+  "business_command_timing": {
+    "active_wall_seconds": 20.69759364426136,
+    "boundary": "before child process creation through command exit; active clock excludes confirmed trading freezes",
+    "command": [
+      "taskset",
+      "-c",
+      "0-15",
+      "/tmp/wenjie-sirui-server-environment/ca84a8498b019bf0/venv/bin/python",
+      "-c",
+      "\nimport sys,time,json,hashlib,cProfile,os\nfrom pathlib import Path\nsys.path.insert(0,sys.argv[1])\nfrom diagnose_sse_bbo_tail import load_fixture,graph_digest,assess_replay,profile_rows\nfrom sse_bbo_grid import BboTimeGrid\nfrom sse_bbo_grid_exec import MemfdStore\nfrom sse_bbo_windows import bind_parallel_windows\nfrom algobench.durable_control import durable_json\nmeta,c,orders,cancels,p=load_fixture(Path(sys.argv[2]));store=MemfdStore()\ng=BboTimeGrid(orders,cancels,c.ts,c.seq,c.bid_changed,own=c.own,side=1,\n max_wall_seconds=meta['max_wall_seconds'],native_manifest=meta['native_manifest'],\n event_workers=8,allocate=store.allocate,range_engine='direct',buffered_events=True,event_owner_block=128,event_dispatch_batch=8)\ng.prefer_direct_ranges=True\nc._accumulator=g;dispatcher=bind_parallel_windows(c,8,parallel_dispatch=True)\n\nimport threading\ndef thread_cpu():\n    result={}\n    for t in threading.enumerate():\n        try:\n            stat=Path('/proc/self/task/'+str(t.native_id)+'/stat').read_text().split(') ',1)[1].split()\n            result[str(t.native_id)]=dict(name=t.name,cpu_seconds=(int(stat[11])+int(stat[12]))/os.sysconf('SC_CLK_TCK'))\n        except FileNotFoundError:pass\n    return result\nrows=[];profile=cProfile.Profile()\n\nfor step in range(2):\n    c.inputs.clear_batch()\n    start=time.perf_counter();cpu=time.process_time()\n    if step==2:profile.runcall(c._consume_grouped,p)\n    else:c._consume_grouped(p)\n    g.flush()\n    row=dict(step=step,wall_seconds=time.perf_counter()-start,cpu_seconds=time.process_time()-cpu,\n      source_count=g.source_count,positive_count=c.positive_count,rejected_count=c.rejected_count,threads=thread_cpu())\n    for name in ('source_count','positive_count','rejected_count'):assert row[name]==meta['expected'][name]*(step+1)\n    print(json.dumps(row),flush=True);rows.append(row)\ndispatcher.close();g.close_workers()\ndigest=graph_digest(g);reference=json.loads(Path(sys.argv[3]).read_bytes())\nactual=dict(source_count=g.source_count//2,positive_count=c.positive_count//2,\n rejected_count=c.rejected_count//2,best_sha256=hashlib.sha256(c.best.tobytes()).hexdigest())\nv=assess_replay(actual,meta['expected'],fixture_sha256=meta['payload_sha256'],graph_edges=g.count,\n graph_sha256=digest,reference=reference,wall_seconds=0)\nassert v['correctness_passed'] is True,v\nout=Path(sys.argv[4]);out.mkdir()\ndurable_json(out/'complete.json',dict(rows=rows,profile=profile_rows(profile) if profile.getstats() else None,\n graph_edges=g.count,graph_sha256=digest,correctness=v,operation_revision=sys.argv[5],\n fixture_sha256=meta['payload_sha256'],factor_production_accepted=False,\n limitation='repeated identical complete input seeds measure warm incumbent state, not full-side throughput'))\n",
+      "/home/wenjie/.local/state/sirui/sse-latest-20261103-01a19eb6/published-helpers/bf0a8f0b4742b6437f8f55c569fbae2e77dfa754",
+      "/tmp/wenjie-sse-latest-20261103-01a19eb6/campaign4/tail-diagnostic-01a1a57a/first-batch.json",
+      "/home/wenjie/.local/state/sirui/sse-latest-20261103-01a19eb6/execution-01a1a57a/prefix-selected/complete.json",
+      "/home/wenjie/.local/state/sirui/sse-latest-20261103-01a19eb6/optimization-01a1a606/dispatch-batch8-prefix",
+      "bf0a8f0b4742b6437f8f55c569fbae2e77dfa754"
+    ],
+    "end_epoch": 1793795026.6987324,
+    "exit_code": 0,
+    "raw_wall_seconds": 20.697581036016345,
+    "schema_version": "guard-business-command-timing-v1",
+    "start_epoch": 1793795006.0011492
+  },
+  "cleanup_elapsed_seconds": 0.0,
+  "cpu_quota": "1600%",
+  "end_ts": "2026-11-04T12:23:47.142656Z",
+  "exit_code": 0,
+  "git_revision": "154e2b8fa949deb7b25ce78373b2e8dfc1c05ce6",
+  "guard_error": null,
+  "hostname": "dataserver-1",
+  "killed_by_guard": false,
+  "lock_name": "sse-tail-bounded-01a1a606",
+  "memory_high": null,
+  "memory_max": "40G",
+  "memory_swap_max": "0",
+  "mode": "systemd",
+  "name": "sse-extreme-dispatch-batch8-prefix-01a1a606",
+  "parent_slice": {
+    "events_delta": {
+      "high": 0,
+      "low": 0,
+      "max": 0,
+      "oom": 0,
+      "oom_group_kill": 0,
+      "oom_kill": 0,
+      "sock_throttled": 0
+    },
+    "events_end": {
+      "high": 23015259,
+      "low": 0,
+      "max": 0,
+      "oom": 0,
+      "oom_group_kill": 0,
+      "oom_kill": 0,
+      "sock_throttled": 0
+    },
+    "events_source": "memory.events.local",
+    "events_start": {
+      "high": 23015259,
+      "low": 0,
+      "max": 0,
+      "oom": 0,
+      "oom_group_kill": 0,
+      "oom_kill": 0,
+      "sock_throttled": 0
+    },
+    "high": 128849018880,
+    "max": 137438953472,
+    "path": "/sys/fs/cgroup/user.slice/user-1005.slice",
+    "peak_bytes": 122113802240
+  },
+  "peak_source": "memory.peak",
+  "psi_memory": {
+    "end": "some avg10=0.38 avg60=0.19 avg300=0.09 total=23891869490\nfull avg10=0.38 avg60=0.19 avg300=0.09 total=23693707484",
+    "start": "some avg10=0.13 avg60=0.08 avg300=0.07 total=23891714748\nfull avg10=0.13 avg60=0.08 avg300=0.07 total=23693552952"
+  },
+  "resource_evidence": {
+    "average_effective_cores": {
+      "source": "cgroup_v2",
+      "status": "observed"
+    },
+    "cpu_system_seconds": {
+      "source": "cgroup_v2",
+      "status": "observed"
+    },
+    "cpu_throttled_seconds": {
+      "source": "cgroup_v2",
+      "status": "observed"
+    },
+    "cpu_usage_seconds": {
+      "source": "cgroup_v2",
+      "status": "observed"
+    },
+    "cpu_user_seconds": {
+      "source": "cgroup_v2",
+      "status": "observed"
+    },
+    "io_read_bytes": {
+      "source": "procfs_cgroup_processes",
+      "status": "observed"
+    },
+    "io_read_operations": {
+      "source": "procfs_cgroup_processes",
+      "status": "observed"
+    },
+    "io_write_bytes": {
+      "source": "procfs_cgroup_processes",
+      "status": "observed"
+    },
+    "io_write_operations": {
+      "source": "procfs_cgroup_processes",
+      "status": "observed"
+    },
+    "memory_current_end_bytes": {
+      "source": "cgroup_v2",
+      "status": "observed"
+    },
+    "memory_peak_bytes": {
+      "source": "cgroup_v2",
+      "status": "observed"
+    },
+    "swap_peak_bytes": {
+      "source": "cgroup_v2",
+      "status": "observed"
+    },
+    "wall_seconds": {
+      "source": "guard_monotonic_clock",
+      "status": "observed"
+    }
+  },
+  "resource_usage": {
+    "average_effective_cores": 3.1526569384952867,
+    "cpu_system_seconds": 21.811833,
+    "cpu_throttled_seconds": 0.0,
+    "cpu_usage_seconds": 66.324707,
+    "cpu_user_seconds": 44.512873,
+    "io_read_bytes": 73728,
+    "io_read_operations": 6544,
+    "io_write_bytes": 49152,
+    "io_write_operations": 12,
+    "memory_current_end_bytes": 12169216,
+    "memory_peak_bytes": 34087358464,
+    "swap_peak_bytes": 0,
+    "wall_seconds": 21.03771780245006
+  },
+  "scope": {
+    "events_delta": {
+      "high": 0,
+      "low": 0,
+      "max": 0,
+      "oom": 0,
+      "oom_group_kill": 0,
+      "oom_kill": 0,
+      "sock_throttled": 0
+    },
+    "events_end": {
+      "high": 0,
+      "low": 0,
+      "max": 0,
+      "oom": 0,
+      "oom_group_kill": 0,
+      "oom_kill": 0,
+      "sock_throttled": 0
+    },
+    "events_source": "memory.events",
+    "events_start": {
+      "high": 0,
+      "low": 0,
+      "max": 0,
+      "oom": 0,
+      "oom_group_kill": 0,
+      "oom_kill": 0,
+      "sock_throttled": 0
+    }
+  },
+  "scope_cleanup_by_guard": false,
+  "scope_empty_after_cleanup": null,
+  "scope_kill_escalated": false,
+  "scope_memory_peak_bytes": 34087358464,
+  "scope_unit": "guard-sse-extreme-dispatch-batch8-prefix-01a1a606-495a0aac.scope",
+  "sentinel_exit_code": 0,
+  "start_ts": "2026-11-04T12:23:25.891543Z",
+  "termination_reason": null,
+  "trading_window": {
+    "active_wall_seconds": 21.03771780245006,
+    "backup": {
+      "attempts": [],
+      "check_failures": 0,
+      "checkpoints": {
+        "missing_requested": "2026-11-04T08:57:00+08:00",
+        "missing_started": "2026-11-04T08:52:00+08:00",
+        "thaw": "2026-11-04T09:36:00+08:00"
+      },
+      "errors": [],
+      "last_check_error": null,
+      "retry_seconds": 30
+    },
+    "freeze_intervals": [],
+    "frozen_seconds": 0,
+    "helper_event_log": "/run/user/1005/sirui-trading-events/guard-sse-extreme-dispatch-batch8-prefix-01a1a606-495a0aac.scope.jsonl",
+    "helper_events": [],
+    "helper_python": "/usr/bin/python3.14",
+    "policy": "freeze",
+    "start_wait_seconds": 0.000167,
+    "test_override": null,
+    "test_pause_grace_seconds": null,
+    "test_skipped_timers": []
+  },
+  "watchdog": {
+    "check_interval_seconds": 15.0,
+    "cpu_progress": {
+      "enabled": false,
+      "last_observed_delta_usec": null,
+      "marks": 0,
+      "min_delta_usec": null,
+      "usage_baseline_usec": null
+    },
+    "enabled": true,
+    "idle_seconds": 12.21490440145135,
+    "last_progress_source": "guard_log",
+    "last_progress_ts": "2026-11-04T12:23:34.914245Z",
+    "paths": [],
+    "termination_reason": null,
+    "timeout_seconds": 240.0,
+    "trigger_ts": null,
+    "triggered": false
+  }
+}
