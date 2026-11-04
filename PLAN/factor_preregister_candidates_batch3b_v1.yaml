@@ -1,0 +1,450 @@
+schema_version: factor_preregister_v1
+mutation_policy: versioned_frozen_contract
+research_scope:
+  first: '2023-08-31'
+  last: '2026-10-30'
+  warmup_days: 81
+  total_days: 764
+  formal_first: '2024-01-02'
+  expected_days: 683
+  expected_rows: 3517578
+  universe: 已签收1a/1c逐日PIT池；热身仅历史窗口，不进入正式面板
+scope_identities:
+  szse:
+    path: 因子/algobench/configs/open5m_corrected_344_scope_v3.json
+    file_sha256: 3801a197d562e7e83ba585566820d10a0dab9116ed28315757d790752a3ce821
+    content_sha256: 6614fc78927452ea9f45ab6fc7d15f7d9515cef41270a5ab6db3d1d8f9a7b784
+  sse:
+    path: 因子/algobench/configs/sse_public_340_scope_v3.json
+    file_sha256: a107b4dc945a2594a3f827d52ae2597efaa867d0d5054f877bf46667e179691a
+    content_sha256: 4137a50de897f42939892ad814bd4417e8791823d0fea34eb19db5f1221a6666
+registry_version: factor_candidates_batch3b_v1_20261104
+review_commit: 37e54d9a50d047254a5de7214e6a3c62fff2db2d
+decision_time: 09:35
+counts:
+  total: 9
+  stock: 7
+  market: 2
+  industry: 0
+  categorical: 0
+input_versions:
+  daily:
+    source: DorisL1 l1.daily_bar；优先复用1a已签收月片
+    fields:
+    - total_turnover
+    - volume
+    latest: ADV只用T−1及以前20个交易日，至少15个有效日，不补取日线。
+    identity: 只读1a已签收输入，manifest SHA=ce23363e5c81c91199224cc16feebacb5229064925168197ccb27dacbe654e4a；实际消费月片SHA绑定运行manifest，不补取。
+  instruments:
+    source: DorisL1 l1.instrument_daily
+    fields:
+    - listed_date
+    - de_listed_date
+    - board_type
+    - special_type
+    - status
+    latest: 证券当日开盘前已知且生效的参考属性，不能把当日收盘结果作09:35状态
+    identity: 保留原始类别/未知，名称和上市区间不以最新快照回填；退市整理状态须有明确语义
+  industry:
+    source: RQData get_instrument_industry 申万一级历史月末快照
+    fields:
+    - industry_name
+    - industry_code
+    - snapshot_date
+    source_code: 因子/algobench/src/algobench/anchors/rqdata_industry_dataset.py
+    latest: D-1之前最近一个月末；严格snapshot_date < D-1，不用latest回填
+    dataset_identity: 两市39个月末历史快照，1a参考源manifest SHA=1abaae96ad2a2d604b84801a0468b77ceade80d0e4df2ce559534137ebdcc0db；逐对象SHA及严格snapshot_date<D−1绑定运行manifest
+    source_code_sha256: 0f496b28ad34594daa1909bb2ae850de2326563c4f06ff090bbbe629b2e242df
+    contract_version: round4-user-approved-20261031@8885b1986a0235dd56831899edb2a76b6ebd6076
+  calendar:
+    source: 第7轮B3同一米筐连接一次取得公共交易日历
+    latest: T日前公布的交易所交易日历
+    first: '1990-12-19'
+    last: '2026-10-30'
+    count: 8753
+    sha256: 0c589f6cd9036f9d3f82389520f4ba5867366ebfbe28c0776ff118ca4b235066
+    evidence: research/factor-candidates/reviews/2026-11-02-round7-checks.json#B3.calendar
+  catalog:
+    git_revision: 2a1c79861b0450d50f78ef4b738a5b01f96e62f4
+    identity: 登记版本的Git blob字节SHA；后续状态和结果链接不改已冻结definition。
+  etf_trades:
+    source: Doris l2.trade
+    fields:
+    - code
+    - channel_no
+    - seq
+    - data_time
+    - price
+    - qty
+    - side
+    codes:
+    - '510050'
+    - '510300'
+    - '510500'
+    - '512100'
+    - '588000'
+    - '512800'
+    - '512880'
+    - '512480'
+    - '512170'
+    window: '[09:30:00,09:35:00)'
+    direction: 仅公司side的B/S；未知不分类，已分类金额覆盖低于95%时该ETF缺失，含该ETF的股票缺失
+    identity: F1四条深市样本均0行，采用批准的9只沪市ETF；逐日分页统计的签收SHA绑定运行manifest；原始L2不落盘。
+  etf_mapping:
+    source: RQData instruments当前ETF到跟踪指数映射
+    codes:
+    - '510050'
+    - '510300'
+    - '510500'
+    - '512100'
+    - '159915'
+    - '588000'
+    - '512800'
+    - '512880'
+    - '512480'
+    - '512170'
+    latest: 批准使用当前映射，不宣称全期历史映射；PRESSURE取其中9只沪市，LEAD用全部10只。
+    identity: 实际返回及导入SHA在运行manifest绑定，未签收不得计算。
+  index_weights:
+    source: RQData index_weights，月度权重，保留接口小数比例，不用index_weights_ex
+    first_required: '2023-06-30'
+    last_required_month: 2026-08
+    latest: D在M月，仅用M−2月末或更早最新一条；按已签收交易日历选每个月末最后交易日。
+    identity: 与完整月末请求清单及内容SHA绑定；失败/未知月份不能当作无成分或用当前权重回填。
+  etf_minutes:
+    source: RQData get_price 1m，不复权
+    first: '2023-12-01'
+    last: '2026-10-30'
+    fields:
+    - open
+    - high
+    - low
+    - close
+    - volume
+    - total_turnover
+    latest: 收益为09:31 close到09:35 close，两端有成交；选择用截至T−1前20日09:31–09:35五根线成交额，至少15有效日。
+    identity: 10只ETF下载和跨账户导入SHA，以及510300/2026-07-03前缀检验，绑定运行manifest。
+  stock_minutes:
+    source: 已签收full与prior联合分钟线，禁止新增股票分钟线下载
+    first: '2024-01-02'
+    last: '2026-10-30'
+    full_transfer_manifest_sha256: 1fdbbf7df987e24e99b07b9eafec37125f2d88bdb9a4aa518232fe56ccc8bc4f
+    prior_transfer_manifest_sha256: 51bea75412779bda89d2752ceeaae7729a0a20969da188b45845f6939c7da3d2
+    latest: 只用09:31、09:35端点close与volume；09:36及以后不进入特征。2023热身日无股票分钟线，LEAD按数据范围缺失。
+  announcements:
+    source: RQData get_announcement全字段日期元信息
+    first: '2022-01-01'
+    last: '2026-10-30'
+    point_in_time: false
+    known_limitation: 米筐接口没有as-of版本，同一公告历史记录可能被改写；只用create_tm早于T日09:35的记录。
+    events:
+    - 正式年度报告
+    - 正式半年度报告
+    - 正式第一季度报告
+    - 正式第三季度报告
+    - 业绩预告
+    - 业绩快报
+    dedup: 按公司、当时可见报告期、事件类型去重；重复版本不重置时钟；剔除提示、取消、摘要、附件、更正、修订、更新稿。标题须与事件分类相符，未知报告期或分类保留未知，不由未来版本补写。
+    latest: info_date≤T，create_tm<T日09:35；AGE数info_date之后至T的交易日；CONGESTION窗口为前一交易日至T两端日期。
+    identity: 先用2026-04整月估量，外推全期超过2GiB则停公告两族；实际原件及签收SHA绑定运行manifest。
+deferred_variants: []
+records:
+- record_id: VAR-ETF-PRESSURE-001-01
+  variant_id: VAR-ETF-PRESSURE-001-01
+  family_id: FAM-ETF-PRESSURE-001
+  batch: 3b
+  market_columns:
+    szse: fc__etf_pressure_001_01__mkt_szse
+    sse: fc__etf_pressure_001_01__mkt_sse
+  shared_market_column: null
+  definition: 固定使用9只沪市ETF：510050、510300、510500、512100、588000、512800、512880、512480、512170。对各ETF在T日[09:30:00,09:35:00)的主动买入成交金额减主动卖出成交金额，成交金额为price×qty，按code/channel_no/seq逐成交只计一次。只用公司L2逐笔成交表trade.side买卖方向字段，方向为空或未知不分类，不使用tick rule或Lee–Ready。已分类金额占窗口内成交金额低于95%时该ETF缺失，含该ETF的股票当日缺失；覆盖判断也只用09:35前的成交。对股票按其在各ETF跟踪指数中的滞后权重加权求和，再除以截至T−1此前20个交易日的平均成交额，至少15个有效日。确定不属于任何覆盖ETF时为0，成分或权重未知时缺失。ETF到跟踪指数用米筐当前映射；D在M月，index_weights只用M−2月末或更早最新一条，不用当前权重回填。指数权重只映射披露暴露，不是当日PCF、已确认股票母单或已成交股票篮子。[09:30,09:35)属连续竞价（沪两版2.4.2及3.3.1）；基金二级交易、申赎和披露权重的区别见docs/trading-rules.md第12.4节。（第 13 轮审核，用户 2026-11-04 确认）
+  computed_form: raw
+  scope: stock
+  inputs:
+  - 固定9只沪市ETF及米筐当前指数映射
+  - index_weights：M−2月末或更早最新一条
+  - trade的code/channel_no/seq、data_time、price、qty、side；分类金额95%门
+  - 股票截至T−1此前20日ADV，至少15有效日
+  input_contracts:
+  - etf_trades
+  - etf_mapping
+  - index_weights
+  - daily
+  - industry
+  - calendar
+  - instruments
+  latest_time: 09:35 Asia/Shanghai
+  missing_rules:
+  - 逐项definition优先；未知不填0；完整来源未签收则停该列，不以全缺失占位宣称计算完成。
+  - 自身历史60/至少40有效，样本标准差；行业快照严格早于D−1，剔除本股后至少5名其他有效成员。
+  - market每天只存一份，逐日广播；缺失率按日期为分母，广播到股票行的权重另报。
+  source_family:
+    path: research/factor-candidates/families/FAM-ETF-PRESSURE-001.yaml
+    sha256: f6e10e2371a3035e8bfa874522a6ffcf76d7ef17a66eec184ee5e440b80c11a2
+    hash_scope: Git blob bytes (LF)
+  review_commit: 37e54d9a50d047254a5de7214e6a3c62fff2db2d
+  basis: 第13轮审核第4.1节、第12轮审核P07及用户决定；第14轮PLAN F1/F4；docs/trading-rules.md第12节。
+- record_id: VAR-ETF-PRESSURE-001-02
+  variant_id: VAR-ETF-PRESSURE-001-02
+  family_id: FAM-ETF-PRESSURE-001
+  batch: 3b
+  market_columns:
+    szse: fc__etf_pressure_001_02__mkt_szse
+    sse: fc__etf_pressure_001_02__mkt_sse
+  shared_market_column: null
+  definition: 固定使用9只沪市ETF：510050、510300、510500、512100、588000、512800、512880、512480、512170。对各ETF在T日[09:30:00,09:35:00)的主动买入成交金额减主动卖出成交金额，成交金额为price×qty，按code/channel_no/seq逐成交只计一次。只用公司L2逐笔成交表trade.side买卖方向字段，方向为空或未知不分类，不使用tick rule或Lee–Ready。已分类金额占窗口内成交金额低于95%时该ETF缺失，含该ETF的股票当日缺失；覆盖判断也只用09:35前的成交。对股票按其在各ETF跟踪指数中的滞后权重加权求和，再除以截至T−1此前20个交易日的平均成交额，至少15个有效日。确定不属于任何覆盖ETF时为0，成分或权重未知时缺失。ETF到跟踪指数用米筐当前映射；D在M月，index_weights只用M−2月末或更早最新一条，不用当前权重回填。指数权重只映射披露暴露，不是当日PCF、已确认股票母单或已成交股票篮子。主量减去本行业剔除本股后至少5名其他有效成员的中位数；行业使用snapshot_date严格早于D−1的最近月末申万一级映射。[09:30,09:35)属连续竞价（沪两版2.4.2及3.3.1）；基金二级交易、申赎和披露权重的区别见docs/trading-rules.md第12.4节。（第 13 轮审核，用户 2026-11-04 确认）
+  computed_form: industry_relative
+  scope: stock
+  inputs:
+  - 固定9只沪市ETF及米筐当前指数映射
+  - index_weights：M−2月末或更早最新一条
+  - trade的code/channel_no/seq、data_time、price、qty、side；分类金额95%门
+  - 股票截至T−1此前20日ADV，至少15有效日
+  - snapshot_date<D−1最近月末申万一级；剔除本股后至少5名其他有效成员
+  input_contracts:
+  - etf_trades
+  - etf_mapping
+  - index_weights
+  - daily
+  - industry
+  - calendar
+  - instruments
+  latest_time: 09:35 Asia/Shanghai
+  missing_rules:
+  - 逐项definition优先；未知不填0；完整来源未签收则停该列，不以全缺失占位宣称计算完成。
+  - 自身历史60/至少40有效，样本标准差；行业快照严格早于D−1，剔除本股后至少5名其他有效成员。
+  - market每天只存一份，逐日广播；缺失率按日期为分母，广播到股票行的权重另报。
+  source_family:
+    path: research/factor-candidates/families/FAM-ETF-PRESSURE-001.yaml
+    sha256: f6e10e2371a3035e8bfa874522a6ffcf76d7ef17a66eec184ee5e440b80c11a2
+    hash_scope: Git blob bytes (LF)
+  review_commit: 37e54d9a50d047254a5de7214e6a3c62fff2db2d
+  basis: 第13轮审核第4.1节、第12轮审核P07及用户决定；第14轮PLAN F1/F4；docs/trading-rules.md第12节。
+- record_id: VAR-ETF-PRESSURE-001-03
+  variant_id: VAR-ETF-PRESSURE-001-03
+  family_id: FAM-ETF-PRESSURE-001
+  batch: 3b
+  market_columns:
+    szse: fc__etf_pressure_001_03__mkt_szse
+    sse: fc__etf_pressure_001_03__mkt_sse
+  shared_market_column: null
+  definition: 固定使用9只沪市ETF：510050、510300、510500、512100、588000、512800、512880、512480、512170。对各ETF在T日[09:30:00,09:35:00)的主动买入成交金额减主动卖出成交金额，成交金额为price×qty，按code/channel_no/seq逐成交只计一次。只用公司L2逐笔成交表trade.side买卖方向字段，方向为空或未知不分类，不使用tick rule或Lee–Ready。已分类金额占窗口内成交金额低于95%时该ETF缺失，含该ETF的股票当日缺失；覆盖判断也只用09:35前的成交。对股票按其在各ETF跟踪指数中的滞后权重加权求和，再除以截至T−1此前20个交易日的平均成交额，至少15个有效日。确定不属于任何覆盖ETF时为0，成分或权重未知时缺失。ETF到跟踪指数用米筐当前映射；D在M月，index_weights只用M−2月末或更早最新一条，不用当前权重回填。指数权重只映射披露暴露，不是当日PCF、已确认股票母单或已成交股票篮子。主量使用此前60个同口径观测、至少40有效值和样本标准差做自身历史标准化；标准差为0缺失，有符号压力不取对数。[09:30,09:35)属连续竞价（沪两版2.4.2及3.3.1）；基金二级交易、申赎和披露权重的区别见docs/trading-rules.md第12.4节。（第 13 轮审核，用户 2026-11-04 确认）
+  computed_form: ts_zscore_own_history
+  scope: stock
+  inputs:
+  - 固定9只沪市ETF及米筐当前指数映射
+  - index_weights：M−2月末或更早最新一条
+  - trade的code/channel_no/seq、data_time、price、qty、side；分类金额95%门
+  - 股票截至T−1此前20日ADV，至少15有效日
+  - 此前60个同口径观测，至少40有效值及样本标准差
+  input_contracts:
+  - etf_trades
+  - etf_mapping
+  - index_weights
+  - daily
+  - industry
+  - calendar
+  - instruments
+  latest_time: 09:35 Asia/Shanghai
+  missing_rules:
+  - 逐项definition优先；未知不填0；完整来源未签收则停该列，不以全缺失占位宣称计算完成。
+  - 自身历史60/至少40有效，样本标准差；行业快照严格早于D−1，剔除本股后至少5名其他有效成员。
+  - market每天只存一份，逐日广播；缺失率按日期为分母，广播到股票行的权重另报。
+  source_family:
+    path: research/factor-candidates/families/FAM-ETF-PRESSURE-001.yaml
+    sha256: f6e10e2371a3035e8bfa874522a6ffcf76d7ef17a66eec184ee5e440b80c11a2
+    hash_scope: Git blob bytes (LF)
+  review_commit: 37e54d9a50d047254a5de7214e6a3c62fff2db2d
+  basis: 第13轮审核第4.1节、第12轮审核P07及用户决定；第14轮PLAN F1/F4；docs/trading-rules.md第12节。
+- record_id: VAR-ETF-LEAD-001-01
+  variant_id: VAR-ETF-LEAD-001-01
+  family_id: FAM-ETF-LEAD-001
+  batch: 3b
+  market_columns:
+    szse: fc__etf_lead_001_01__mkt_szse
+    sse: fc__etf_lead_001_01__mkt_sse
+  shared_market_column: null
+  definition: ETF和成分股统一使用米筐不复权1分钟线，收益为09:31标签的close到09:35标签的close的简单收益；两个端点线均须有成交量且close有效。主量为10000×（ETF简单收益−成分股简单收益按滞后指数权重的加权均值），单位bp。成分股任一端点线无成交的，从覆盖权重中去掉；两端线都有成交的成分权重之和除完整已知权重之和须至少95%，覆盖部分重新归一，缺失成分不填零。个股从所属ETF中，选截至T−1此前20个交易日09:31–09:35五根线的平均成交额最大者，至少15个有效日，并列取代码最小。ETF名单锁定为510050、510300、510500、512100、159915、588000、512800、512880、512480、512170，使用米筐当前ETF到指数映射。D在M月，index_weights只用M−2月末或更早最新一条，不用当前权重回填，不作为基金PCF或已成交股票篮子。成分或权重未知、ETF端点无成交或成分覆盖不足均缺失。研究时段属连续竞价（沪两版2.4.2、深两版2.3.2，申报两所3.3.1）；基金制度见docs/trading-rules.md第12节，分钟线标签切分另按第14轮F3核对。09:36及以后分钟线不进入特征。（第 13 轮审核，用户 2026-11-04 确认）
+  computed_form: raw
+  scope: stock
+  inputs:
+  - 10只固定ETF的米筐当前跟踪指数映射
+  - index_weights：M−2月末或更早最新一条
+  - ETF和成分股09:31、09:35分钟线close及volume；两端成交与95%权重覆盖
+  - 截至T−1此前20日09:31–09:35五根线成交额，至少15有效日；并列代码最小
+  input_contracts:
+  - etf_minutes
+  - stock_minutes
+  - etf_mapping
+  - index_weights
+  - calendar
+  - instruments
+  latest_time: 09:35 Asia/Shanghai
+  missing_rules:
+  - 逐项definition优先；未知不填0；完整来源未签收则停该列，不以全缺失占位宣称计算完成。
+  - 自身历史60/至少40有效，样本标准差；行业快照严格早于D−1，剔除本股后至少5名其他有效成员。
+  - market每天只存一份，逐日广播；缺失率按日期为分母，广播到股票行的权重另报。
+  source_family:
+    path: research/factor-candidates/families/FAM-ETF-LEAD-001.yaml
+    sha256: f5e1b3e7d5a3a29aa35acd8428ee84934dcb870307c936d863e76ac397d71d51
+    hash_scope: Git blob bytes (LF)
+  review_commit: 37e54d9a50d047254a5de7214e6a3c62fff2db2d
+  basis: 第13轮审核第4.2节及用户决定；第14轮PLAN F4；docs/trading-rules.md第12节。
+- record_id: VAR-ETF-LEAD-001-02
+  variant_id: VAR-ETF-LEAD-001-02
+  family_id: FAM-ETF-LEAD-001
+  batch: 3b
+  market_columns:
+    szse: fc__etf_lead_001_02__mkt_szse
+    sse: fc__etf_lead_001_02__mkt_sse
+  shared_market_column: null
+  definition: ETF和成分股统一使用米筐不复权1分钟线，收益为09:31标签的close到09:35标签的close的简单收益；两个端点线均须有成交量且close有效。主量为10000×（ETF简单收益−成分股简单收益按滞后指数权重的加权均值），单位bp。成分股任一端点线无成交的，从覆盖权重中去掉；两端线都有成交的成分权重之和除完整已知权重之和须至少95%，覆盖部分重新归一，缺失成分不填零。个股从所属ETF中，选截至T−1此前20个交易日09:31–09:35五根线的平均成交额最大者，至少15个有效日，并列取代码最小。ETF名单锁定为510050、510300、510500、512100、159915、588000、512800、512880、512480、512170，使用米筐当前ETF到指数映射。D在M月，index_weights只用M−2月末或更早最新一条，不用当前权重回填，不作为基金PCF或已成交股票篮子。成分或权重未知、ETF端点无成交或成分覆盖不足均缺失。固定本日所选ETF回看其同口径历史，主量按此前60个观测标准化，至少40有效值，使用样本标准差；标准差为0则缺失，有符号收益差不取对数。研究时段属连续竞价（沪两版2.4.2、深两版2.3.2，申报两所3.3.1）；基金制度见docs/trading-rules.md第12节，分钟线标签切分另按第14轮F3核对。09:36及以后分钟线不进入特征。（第 13 轮审核，用户 2026-11-04 确认）
+  computed_form: ts_zscore_own_history
+  scope: stock
+  inputs:
+  - 10只固定ETF的米筐当前跟踪指数映射
+  - index_weights：M−2月末或更早最新一条
+  - ETF和成分股09:31、09:35分钟线close及volume；两端成交与95%权重覆盖
+  - 截至T−1此前20日09:31–09:35五根线成交额，至少15有效日；并列代码最小
+  - 固定本日所选ETF回看的同口径历史，此前60/至少40有效观测
+  input_contracts:
+  - etf_minutes
+  - stock_minutes
+  - etf_mapping
+  - index_weights
+  - calendar
+  - instruments
+  latest_time: 09:35 Asia/Shanghai
+  missing_rules:
+  - 逐项definition优先；未知不填0；完整来源未签收则停该列，不以全缺失占位宣称计算完成。
+  - 自身历史60/至少40有效，样本标准差；行业快照严格早于D−1，剔除本股后至少5名其他有效成员。
+  - market每天只存一份，逐日广播；缺失率按日期为分母，广播到股票行的权重另报。
+  source_family:
+    path: research/factor-candidates/families/FAM-ETF-LEAD-001.yaml
+    sha256: f5e1b3e7d5a3a29aa35acd8428ee84934dcb870307c936d863e76ac397d71d51
+    hash_scope: Git blob bytes (LF)
+  review_commit: 37e54d9a50d047254a5de7214e6a3c62fff2db2d
+  basis: 第13轮审核第4.2节及用户决定；第14轮PLAN F4；docs/trading-rules.md第12节。
+- record_id: VAR-ETF-LEAD-001-03
+  variant_id: VAR-ETF-LEAD-001-03
+  family_id: FAM-ETF-LEAD-001
+  batch: 3b
+  market_columns:
+    szse: fc__etf_lead_001_03__mkt_szse
+    sse: fc__etf_lead_001_03__mkt_sse
+  shared_market_column: null
+  definition: ETF和成分股统一使用米筐不复权1分钟线，收益为09:31标签的close到09:35标签的close的简单收益；两个端点线均须有成交量且close有效。主量为10000×（ETF简单收益−成分股简单收益按滞后指数权重的加权均值），单位bp。成分股任一端点线无成交的，从覆盖权重中去掉；两端线都有成交的成分权重之和除完整已知权重之和须至少95%，覆盖部分重新归一，缺失成分不填零。个股从所属ETF中，选截至T−1此前20个交易日09:31–09:35五根线的平均成交额最大者，至少15个有效日，并列取代码最小。ETF名单锁定为510050、510300、510500、512100、159915、588000、512800、512880、512480、512170，使用米筐当前ETF到指数映射。D在M月，index_weights只用M−2月末或更早最新一条，不用当前权重回填，不作为基金PCF或已成交股票篮子。成分或权重未知、ETF端点无成交或成分覆盖不足均缺失。固定本日所选ETF，取本日主量减前一交易日同口径主量，单位bp；任一缺失则缺失，不取对数差。研究时段属连续竞价（沪两版2.4.2、深两版2.3.2，申报两所3.3.1）；基金制度见docs/trading-rules.md第12节，分钟线标签切分另按第14轮F3核对。09:36及以后分钟线不进入特征。（第 13 轮审核，用户 2026-11-04 确认）
+  computed_form: change_vs_prev_day
+  scope: stock
+  inputs:
+  - 10只固定ETF的米筐当前跟踪指数映射
+  - index_weights：M−2月末或更早最新一条
+  - ETF和成分股09:31、09:35分钟线close及volume；两端成交与95%权重覆盖
+  - 截至T−1此前20日09:31–09:35五根线成交额，至少15有效日；并列代码最小
+  - 固定本日所选ETF回看的同口径历史，本日及前一交易日
+  input_contracts:
+  - etf_minutes
+  - stock_minutes
+  - etf_mapping
+  - index_weights
+  - calendar
+  - instruments
+  latest_time: 09:35 Asia/Shanghai
+  missing_rules:
+  - 逐项definition优先；未知不填0；完整来源未签收则停该列，不以全缺失占位宣称计算完成。
+  - 自身历史60/至少40有效，样本标准差；行业快照严格早于D−1，剔除本股后至少5名其他有效成员。
+  - market每天只存一份，逐日广播；缺失率按日期为分母，广播到股票行的权重另报。
+  source_family:
+    path: research/factor-candidates/families/FAM-ETF-LEAD-001.yaml
+    sha256: f5e1b3e7d5a3a29aa35acd8428ee84934dcb870307c936d863e76ac397d71d51
+    hash_scope: Git blob bytes (LF)
+  review_commit: 37e54d9a50d047254a5de7214e6a3c62fff2db2d
+  basis: 第13轮审核第4.2节及用户决定；第14轮PLAN F4；docs/trading-rules.md第12节。
+- record_id: VAR-EVENT-AGE-001-01
+  variant_id: VAR-EVENT-AGE-001-01
+  family_id: FAM-EVENT-AGE-001
+  batch: 3b
+  market_columns:
+    szse: fc__event_age_001_01__mkt_szse
+    sse: fc__event_age_001_01__mkt_sse
+  shared_market_column: null
+  definition: 基础事件为正式年度报告、半年度报告、第一季度报告、第三季度报告，以及业绩预告、业绩快报；标题与分类须相符，剔除提示、取消、摘要、附件、更正、修订、更新稿。按公司、当时可见报告期、事件类型去重，重复版本不重置时钟。只选create_tm严格早于T日09:35:00、info_date不晚于T日的最新合格公告；年龄为info_date之后至T日的交易日数，发布当日为0。无合格事件与入库时间未知分别缺失，不填零或极大年龄；info_date为日期，create_tm是可用门，不当首次公开分钟时点。
+  computed_form: raw
+  scope: stock
+  inputs:
+  - info_date、create_tm、title、category/事件分类、当时可见报告期与版本身份
+  - 完整可用性和事件去重合同
+  - 截至决策时已知交易日历
+  input_contracts:
+  - announcements
+  - calendar
+  - instruments
+  latest_time: 09:35 Asia/Shanghai
+  missing_rules:
+  - 逐项definition优先；未知不填0；完整来源未签收则停该列，不以全缺失占位宣称计算完成。
+  - 自身历史60/至少40有效，样本标准差；行业快照严格早于D−1，剔除本股后至少5名其他有效成员。
+  - market每天只存一份，逐日广播；缺失率按日期为分母，广播到股票行的权重另报。
+  source_family:
+    path: research/factor-candidates/families/FAM-EVENT-AGE-001.yaml
+    sha256: 220d560cf3edecf923dac0426ee5bcfc5be871df77185613333d39547ba75e3d
+    hash_scope: Git blob bytes (LF)
+  review_commit: 37e54d9a50d047254a5de7214e6a3c62fff2db2d
+  basis: 本族logic.observation；第12轮审核3.4及用户决定；第13轮PLAN F4
+- record_id: VAR-EVENT-CONGESTION-001-01
+  variant_id: VAR-EVENT-CONGESTION-001-01
+  family_id: FAM-EVENT-CONGESTION-001
+  batch: 3b
+  market_columns:
+    szse: fc__event_congestion_001_01__mkt_szse
+    sse: fc__event_congestion_001_01__mkt_sse
+  shared_market_column: fc__event_congestion_001_01__shared_market
+  definition: 沿EVENT-AGE同一白名单、分类核对和公司/报告期/事件类型去重，在info_date属于前一交易日至T日（含两端日期）、create_tm严格早于T日09:35:00的合格事件中，数不同上市公司数，除以前一交易日已知沪深A股公司总数。正文、摘要、附件不重复增加公司数；覆盖未知不能当作无公告，完整覆盖未知时该日缺失。日期窗口不替换成前日15:00后的分钟窗口。
+  computed_form: raw
+  scope: market
+  inputs:
+  - 同EVENT-AGE合格事件和去重合同
+  - 前一交易日已知沪深A股公司总数和全市场当时覆盖清单
+  input_contracts:
+  - announcements
+  - calendar
+  - instruments
+  latest_time: 09:35 Asia/Shanghai
+  missing_rules:
+  - 逐项definition优先；未知不填0；完整来源未签收则停该列，不以全缺失占位宣称计算完成。
+  - 自身历史60/至少40有效，样本标准差；行业快照严格早于D−1，剔除本股后至少5名其他有效成员。
+  - market每天只存一份，逐日广播；缺失率按日期为分母，广播到股票行的权重另报。
+  source_family:
+    path: research/factor-candidates/families/FAM-EVENT-CONGESTION-001.yaml
+    sha256: 3c14c33a6f9cd5e5689a80caf5a0ac04dbecc7184892d579e2c199f16037c9ab
+    hash_scope: Git blob bytes (LF)
+  review_commit: 37e54d9a50d047254a5de7214e6a3c62fff2db2d
+  basis: 本族logic.observation；第12轮审核3.4及用户决定；第13轮PLAN F4
+- record_id: VAR-EVENT-CONGESTION-001-02
+  variant_id: VAR-EVENT-CONGESTION-001-02
+  family_id: FAM-EVENT-CONGESTION-001
+  batch: 3b
+  market_columns:
+    szse: fc__event_congestion_001_02__mkt_szse
+    sse: fc__event_congestion_001_02__mkt_sse
+  shared_market_column: fc__event_congestion_001_02__shared_market
+  definition: 沿EVENT-AGE同一白名单、分类核对和公司/报告期/事件类型去重，在info_date属于前一交易日至T日（含两端日期）、create_tm严格早于T日09:35:00的合格事件中，数不同上市公司数，除以前一交易日已知沪深A股公司总数。正文、摘要、附件不重复增加公司数；覆盖未知不能当作无公告，完整覆盖未知时该日缺失。日期窗口不替换成前日15:00后的分钟窗口。 主量对截至T−1此前60个同口径观测做自身历史标准化，至少40个有效值，使用样本标准差；标准差为0则缺失。比例不取对数，market不做cs_rank或industry_relative。
+  computed_form: ts_zscore_own_history
+  scope: market
+  inputs:
+  - VAR-EVENT-CONGESTION-001-01主量合同
+  - 此前60/至少40有效的同口径历史比例
+  input_contracts:
+  - announcements
+  - calendar
+  - instruments
+  latest_time: 09:35 Asia/Shanghai
+  missing_rules:
+  - 逐项definition优先；未知不填0；完整来源未签收则停该列，不以全缺失占位宣称计算完成。
+  - 自身历史60/至少40有效，样本标准差；行业快照严格早于D−1，剔除本股后至少5名其他有效成员。
+  - market每天只存一份，逐日广播；缺失率按日期为分母，广播到股票行的权重另报。
+  source_family:
+    path: research/factor-candidates/families/FAM-EVENT-CONGESTION-001.yaml
+    sha256: 3c14c33a6f9cd5e5689a80caf5a0ac04dbecc7184892d579e2c199f16037c9ab
+    hash_scope: Git blob bytes (LF)
+  review_commit: 37e54d9a50d047254a5de7214e6a3c62fff2db2d
+  basis: 本族logic.observation及历史标准化形式；第3轮统一规则；第12轮审核3.4
