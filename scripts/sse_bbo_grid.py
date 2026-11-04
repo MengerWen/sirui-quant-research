@@ -31,6 +31,15 @@ def _consume_event_jobs(jobs):
     return sum(calculate(bounds) for calculate,bounds in jobs)
 
 
+def retained_range_bytes(arrays):
+    roots={}
+    for array in arrays:
+        root=array
+        while isinstance(root.base,np.ndarray):root=root.base
+        roots[id(root)]=root.nbytes
+    return sum(roots.values())
+
+
 def _put(scores, times, sequences, cancels, ordinals, offsets, starts, stops,
          event_codes, replacement, time_codes, sequence_codes, cancel_codes, values, source):
     added = 0
@@ -420,7 +429,7 @@ class BboTimeGrid:
                 cuts=np.r_[0,np.flatnonzero(owners[1:]!=owners[:-1])+1,len(order)]
             else:
                 owners,cuts=dispatch.owners,dispatch.cuts
-            charged=sum(a.nbytes for a in (starts,stops,events,kernels,offsets,order))
+            charged=retained_range_bytes((starts,stops,events,kernels,offsets,order))
             if charged>256*1024**2:
                 raise MemoryError('单次BBO范围输入超过256MiB排队预算')
             if self._pending_bytes+charged>256*1024**2:

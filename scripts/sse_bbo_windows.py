@@ -65,13 +65,28 @@ fast_product_ranges = (original.njit(cache=True, nogil=True)(_fast_ranges_impl)
     if original.njit is not None else _fast_ranges_impl)
 
 
+def _compact_ranges_impl(groups,events,kernels,starts,stops):
+    count=0
+    for index in range(len(groups)):
+        if stops[index]>starts[index]:
+            groups[count],events[count],kernels[count]=groups[index],events[index],kernels[index]
+            starts[count],stops[count]=starts[index],stops[index]
+            count+=1
+    return groups[:count],events[:count],kernels[:count],starts[:count],stops[:count]
+
+
+compact_ranges=(original.njit(cache=True,nogil=True)(_compact_ranges_impl)
+    if original.njit is not None else _compact_ranges_impl)
+
+
 class ParallelWindows:
-    def __init__(self, collector, workers, *, fast_ranges=False, parallel_dispatch=False):
+    def __init__(self, collector, workers, *, fast_ranges=False, parallel_dispatch=False,inplace_ranges=False):
         if type(workers) is not int or not 2 <= workers <= 15:
             raise ValueError('BBO窗口准备并发须在2至15之间')
         self.collector, self.workers = collector, workers
         self.fast_ranges = bool(fast_ranges)
         self.parallel_dispatch=bool(parallel_dispatch)
+        self.inplace_ranges=bool(inplace_ranges)
         if parallel_dispatch and (not getattr(collector._accumulator,'buffered_events',False)
                 or collector._accumulator.event_workers<3):
             raise ValueError('并行范围派发需要至少两条稳定事件队列')
@@ -107,8 +122,11 @@ class ParallelWindows:
             values, offsets, _, _ = amplitudes[kind]
             positive, rejected, starts, stops = self.ranges(
                 values, offsets, groups, kernels, collector.penalty)
-            active=stops>starts
-            groups,events,kernels,starts,stops=(array[active] for array in (groups,events,kernels,starts,stops))
+            if self.inplace_ranges:
+                groups,events,kernels,starts,stops=compact_ranges(groups,events,kernels,starts,stops)
+            else:
+                active=stops>starts
+                groups,events,kernels,starts,stops=(array[active] for array in (groups,events,kernels,starts,stops))
             dispatch=(collector._accumulator.prepare_event_dispatch(starts,stops,events)
                 if self.parallel_dispatch else None)
             result.append((kind, groups, events, kernels, starts, stops, int(positive), int(rejected),dispatch))
@@ -202,16 +220,18 @@ class ParallelWindows:
         return dict(workers=self.workers, chunks=self.chunks, pending_peak_estimate_bytes=self.pending_peak_bytes,
             pending_limit_bytes=self.maximum_pending_bytes,
             fast_range_counts=self.fast_ranges,
+            inplace_ranges=self.inplace_ranges,
             parallel_event_dispatch=self.parallel_dispatch,
             private_support_bytes=sum(value.nbytes for value in self.bests))
 
 
-def bind_parallel_windows(collector, workers, *, fast_ranges=False, parallel_dispatch=False):
+def bind_parallel_windows(collector, workers, *, fast_ranges=False, parallel_dispatch=False,inplace_ranges=False):
     if workers == 1:
-        if fast_ranges or parallel_dispatch:
+        if fast_ranges or parallel_dispatch or inplace_ranges:
             raise ValueError('端点检查或并行派发需要启用窗口准备器')
         return None
-    dispatcher = ParallelWindows(collector, workers, fast_ranges=fast_ranges,parallel_dispatch=parallel_dispatch)
+    dispatcher = ParallelWindows(collector, workers, fast_ranges=fast_ranges,parallel_dispatch=parallel_dispatch,
+        inplace_ranges=inplace_ranges)
     def consume(self, *args, **kwargs):
         return dispatcher.consume(*args, **kwargs)
     collector._consume_actions = MethodType(consume, collector)

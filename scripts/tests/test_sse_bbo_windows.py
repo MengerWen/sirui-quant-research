@@ -23,7 +23,8 @@ spec.loader.exec_module(fixtures)
 @pytest.mark.parametrize('indexed',[False,True])
 @pytest.mark.parametrize('fast_ranges',[False,True])
 @pytest.mark.parametrize('small_chunks',[False,True])
-def test_parallel_preparation_preserves_original_graph_counters_and_support(monkeypatch,own,power,penalty,indexed,fast_ranges,small_chunks):
+@pytest.mark.parametrize('inplace_ranges',[False,True])
+def test_parallel_preparation_preserves_original_graph_counters_and_support(monkeypatch,own,power,penalty,indexed,fast_ranges,small_chunks,inplace_ranges):
     if indexed:
         monkeypatch.setattr(original,'_INDEXED_MIN_CANDIDATES',0)
     artifacts=fixtures._fixture(bid_after=101 if own else 100,ask_after=104 if own else 105)
@@ -50,7 +51,7 @@ def test_parallel_preparation_preserves_original_graph_counters_and_support(monk
     columns['replacement_submit_seq']=np.arange(31,48)
     columns['replacement_order_id']=np.resize([2,3],17)
     columns['directed_price_change_ticks']=np.resize([1.,-1.,0.],17)
-    dispatcher=bind_parallel_windows(candidate,4,fast_ranges=fast_ranges)
+    dispatcher=bind_parallel_windows(candidate,4,fast_ranges=fast_ranges,inplace_ranges=inplace_ranges)
     try:
         for step in range(2):
             values=dict(columns,edge_score=np.resize([.2,.9,np.nextafter(.9,1.)] if step else [.9,.3,.9],17))

@@ -41,6 +41,13 @@ def prepared():
         new_seq=np.array([100, 105, 100, 105]))
 
 
+def test_queued_range_views_charge_the_complete_owned_numpy_buffers_once():
+    from sse_bbo_grid import retained_range_bytes
+    base=np.arange(100,dtype=np.int64)
+    separate=np.ones(9)
+    assert retained_range_bytes((base[:2],base[20:25],separate))==base.nbytes+separate.nbytes
+
+
 def test_range_calls_reuse_readonly_batch_encoding_and_refresh_new_projection(monkeypatch):
     candidate, reference = grid(), BboEdgeAccumulator()
     first = prepared()
