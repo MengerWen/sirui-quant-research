@@ -33,6 +33,7 @@ ETF-PRESSURE只消费逐笔成交`data_time`在[09:30,09:35)的记录；公司`s
 |`run_factor_candidates_batch2.read_inputs`、`base.attach_industry`|正式计算复用签收日线和严格滞后行业，原batch2整套计算与冻结注册表不复用。|
 |`run_factor_candidates_batch2.capacity_admission`|复用既有账户固定基数、退役抵扣及模型清单凭证，额外预留本批4GiB；不会以较低账户摘要重置基数。容量单项检查不表示科学输入或正式运行已经放行。|
 |`snapshot.QueryPlan/load_table_code_range`、账户SQL限额|按ETF代码、单日分页，64MiB/100万行的公共页面上限；归约与SQL槽分开，不以增加并发SQL绕过共享限额。|
+|`run_factor_candidates_batch3b.query_etf_trade`|原语生产与独立原始逐笔核验共用同一个取数和尝试账函数；请求前持久记录，失败仍保留网关query_count，验收失败不抹去已发SQL。数值归约分别使用生产函数和独立Decimal标量，取数复用不代替公式独立性。|
 |`factor_candidates_batch3b.trade_flows/lagged_weights/mapped_pressure/pressure_industry`|已实现冻结P07、整数千分元金额、原始比例权重和剔除自身后的行业中位数；复用公共`history_z`、`industry_relative`，不另造近似公式。|
 |`factor_candidates_batch3b.minute_primitives/etf_lead/historical_etf_turnover/choose_etf/lead_histories`|端点有成交、95%覆盖和同一只ETF历史序列；先计算ETF历史，再按当日选中ETF映射个股。股票2023年分钟线缺失，LEAD热身缺失及正式初期不足40观测为结构性缺失。|
 |`prepare_szse344_model_inputs.SealedImport/SignedMinutes`|复用封存源身份与小块读取，不重下载股票分钟线，不把同日其余235根线带入特征。|

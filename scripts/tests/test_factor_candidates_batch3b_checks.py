@@ -2,6 +2,7 @@ import json
 import sys
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
+from types import SimpleNamespace
 
 import pandas as pd
 import pytest
@@ -20,6 +21,27 @@ def test_scalar_trade_oracle_uses_exact_ticks_native_identity_and_strict_cutoff(
     duplicate=frame.iloc[:1].assign(qty=200)
     with pytest.raises(ValueError,match='conflicting'):
         checks.scalar_flow(pd.concat([frame,duplicate]),'2026-07-03')
+
+
+def test_oracle_validation_failure_retains_the_executed_query_count(tmp_path,monkeypatch):
+    day='2026-07-03'
+    frame=pd.DataFrame(dict(code=['510300'],channel_no=[1],seq=[1],data_time=[day+' 09:30:01'],
+                            price=[2.001],qty=[100],side=['B']))
+    monkeypatch.setattr(checks.source,'ETFS',['510300'])
+    monkeypatch.setattr(checks.source,'identity',lambda revision:None)
+    monkeypatch.setattr(checks.source.QueryPlan,'for_research',lambda *a,**kw:SimpleNamespace(code_range_spec=lambda *x:None))
+    def returned(*a,**kw):
+        kw['metrics'].query_count=1
+        return {'510300':frame}
+    monkeypatch.setattr(checks.source,'load_table_code_range',returned)
+    args=SimpleNamespace(root=tmp_path,revision='synthetic')
+    flows=pd.DataFrame(dict(date=[day],etf=['510300'],net_flow=[0.]))
+    with pytest.raises(ValueError,match='raw scalar ETF flow differs'):
+        checks.raw_trade_checks(args,[day],flows)
+    proof=json.loads((tmp_path/'work/progress'/('oracle-ETF-query-'+day+'.json')).read_text(encoding='utf-8'))
+    assert proof['attempts'][0]['status']=='returned'
+    assert proof['attempts'][0]['telemetry']['query_count']==1
+    assert not (tmp_path/'work/oracles'/('raw-etf-'+day+'.json')).exists()
 
 
 def test_cross_batch_correlations_use_stock_days_or_dates_as_appropriate(tmp_path,monkeypatch):

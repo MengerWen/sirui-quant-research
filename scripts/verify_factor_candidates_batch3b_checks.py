@@ -17,8 +17,6 @@ import run_factor_candidates_batch3b as source
 import factor_candidates_batch3b as math3
 from algobench.durable_control import durable_json
 from algobench.read_cache import sha256_file,release_read_cache
-from snapshot.io import DataTimeInterval,StreamMetrics,load_table_code_range
-from snapshot.query_plan import QueryPlan
 from verify_factor_candidates_batch1c import equal
 from verify_factor_candidates_batch2 import clean
 
@@ -56,12 +54,8 @@ def raw_trade_checks(args,days,flows):
             output.append(proof);continue
         checks=[]
         for etf in source.ETFS:
-            metrics=StreamMetrics()
-            plan=QueryPlan.for_research(day,[etf],tables=('trade',),columns_by_table={'trade':source.COLUMNS},
-                data_time_intervals_by_table={'trade':(DataTimeInterval(day+' 09:30:00',day+' 09:35:00'),)})
-            pages=load_table_code_range(plan.code_range_spec('trade',[etf]),arrow_threads=1,
-                max_rows=1000000,max_bytes=64<<20,metrics=metrics)
-            frame=pd.concat(pages.values(),ignore_index=True)
+            frame,metrics=source.query_etf_trade(day,etf,args.revision,
+                args.root/'work/progress'/('oracle-ETF-query-'+day+'.json'))
             checked=scalar_flow(frame,day)
             if not equal(checked['net_flow'],expected.loc[(day,etf)]):raise ValueError('raw scalar ETF flow differs')
             changed=frame.tail(1).copy();changed['data_time']=day+' 09:35:00'

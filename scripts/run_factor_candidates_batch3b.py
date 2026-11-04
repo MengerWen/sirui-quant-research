@@ -154,6 +154,30 @@ def worker_init(root, revision, arrow_threads):
     set_read_cache_policy(drop_cache=True)
 
 
+def query_etf_trade(day, etf, revision, journal_path, *, arrow_threads=1):
+    """Use one daily gateway query and retain its attempt even if validation fails."""
+    identity(revision)
+    journal=json.loads(journal_path.read_text()) if journal_path.exists() else dict(date=day,attempts=[])
+    release_read_cache(journal_path)
+    metrics = StreamMetrics()
+    plan = QueryPlan.for_research(day, [etf], tables=('trade',), columns_by_table={'trade': COLUMNS},
+        data_time_intervals_by_table={'trade': (DataTimeInterval(day+' 09:30:00', day+' 09:35:00'),)})
+    entry=dict(etf=etf,revision=revision,started_at=common.moment().isoformat(),status='started')
+    journal['attempts'].append(entry);durable_json(journal_path,journal)
+    try:
+        pages = load_table_code_range(plan.code_range_spec('trade', [etf]), arrow_threads=arrow_threads,
+            max_rows=1000000, max_bytes=64 << 20, query_timeout_seconds=90, metrics=metrics)
+        entry['status']='returned'
+    except Exception as exc:
+        entry.update(status='query_failed',error_type=type(exc).__name__)
+        raise
+    finally:
+        entry.update(completed_at=common.moment().isoformat(),telemetry=asdict(metrics))
+        durable_json(journal_path,journal);release_read_cache(journal_path)
+    frame = pd.concat(pages.values(), ignore_index=True) if pages else pd.DataFrame(columns=COLUMNS)
+    return frame, metrics
+
+
 def acquire(day):
     wall, cpu = time.perf_counter(), time.process_time()
     identity(_REVISION)
@@ -167,32 +191,14 @@ def acquire(day):
         return row
     parts, telemetry = [], []
     journal_path=_ROOT/'progress'/('ETF-query-'+day+'.json')
-    journal=json.loads(journal_path.read_text()) if journal_path.exists() else dict(date=day,attempts=[])
-    release_read_cache(journal_path)
     for etf in ETFS:
-        identity(_REVISION)
-        metrics = StreamMetrics()
-        plan = QueryPlan.for_research(day, [etf], tables=('trade',), columns_by_table={'trade': COLUMNS},
-            data_time_intervals_by_table={'trade': (DataTimeInterval(day+' 09:30:00', day+' 09:35:00'),)})
-        entry=dict(etf=etf,revision=_REVISION,started_at=common.moment().isoformat(),status='started')
-        journal['attempts'].append(entry);durable_json(journal_path,journal)
-        try:
-            pages = load_table_code_range(plan.code_range_spec('trade', [etf]), arrow_threads=_ARROW_THREADS,
-                max_rows=1000000, max_bytes=64 << 20, query_timeout_seconds=90, metrics=metrics)
-            entry['status']='returned'
-        except Exception as exc:
-            entry.update(status='query_failed',error_type=type(exc).__name__)
-            raise
-        finally:
-            entry.update(completed_at=common.moment().isoformat(),telemetry=asdict(metrics))
-            durable_json(journal_path,journal);release_read_cache(journal_path)
-        frame = pd.concat(pages.values(), ignore_index=True) if pages else pd.DataFrame(columns=COLUMNS)
+        frame,metrics = query_etf_trade(day,etf,_REVISION,journal_path,arrow_threads=_ARROW_THREADS)
         reduced = math3.trade_flows(frame, day, [etf]).reset_index()
         if len(frame) == 0:
             raise ValueError('unexpected empty ETF source window: '+day+'/'+etf)
         parts.append(reduced)
         telemetry.append(dict(etf=etf, **asdict(metrics)))
-        del frame, pages
+        del frame
     result = pd.concat(parts, ignore_index=True)
     result['date'] = day
     output = receipt.with_suffix('.parquet')
@@ -203,6 +209,7 @@ def acquire(day):
     pd.testing.assert_frame_equal(result, pd.read_parquet(output))
     release_read_cache(output)
     file = dict(path=str(output), sha256=sha256_file(output), bytes=output.stat().st_size, rows=len(result))
+    journal=json.loads(journal_path.read_text());release_read_cache(journal_path)
     row = dict(contract='batch3b-etf-flow-v1', date=day, revision=_REVISION,
         preregister_sha256=sha256_file(PRE), file=file, telemetry=telemetry,
         query_journal=dict(path=str(journal_path),sha256=sha256_file(journal_path),
