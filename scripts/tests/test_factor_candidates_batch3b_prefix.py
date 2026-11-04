@@ -43,3 +43,19 @@ def test_approved_gate_covers_early_and_all_145x_boundaries():
     assert result['all_day_passed'] == 239
     assert {r['boundary'] for r in result['decisive']} == {
         '09:31', '09:32', '09:33', '09:34', '09:35', *[f'14:{n}' for n in range(50, 60)]}
+
+
+def test_exported_summary_contains_derived_boundary_decisions():
+    from check_factor_candidates_batch3b_prefix import report_summary
+    trades, minutes = fixture()
+    checked = evaluate(trades, minutes)
+    checked['decisive'][0]['boundary_trades'] = [dict(price=2.555, qty=100, seq=1)]
+    summary = report_summary(dict(identity=dict(account='wangly'), started_at='synthetic',
+        attempts=[dict(table='trade')], result=checked, status='checked',
+        bounded_trade_evidence_entries=16, source=dict(root='synthetic', manifest_sha256='synthetic')))
+    assert summary['business_queries'] == 1
+    assert summary['bounded_trade_evidence_entries'] == 16
+    assert summary['result']['decisive'][0] == dict(boundary='09:31', prefix_match=True,
+                                                  before_boundary=True, close_match=True, passed=True)
+    assert all(set(r) == {'boundary', 'prefix_match', 'before_boundary', 'close_match', 'passed'}
+               for r in summary['result']['decisive'])

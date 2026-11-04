@@ -27,6 +27,24 @@ def evaluate(trades, minutes):
         decision='only the approved early and late boundaries gate ETF-LEAD')
 
 
+def report_summary(ledger):
+    """Export derived decisions while keeping trade evidence on the company server."""
+    result = ledger.get('result', {})
+    source = ledger.get('source', {})
+    flags = ('boundary', 'prefix_match', 'before_boundary', 'close_match', 'passed')
+    return dict(identity=ledger['identity'], status=ledger.get('status'),
+        started_at=ledger['started_at'], completed_at=ledger.get('completed_at'),
+        business_queries=len(ledger['attempts']), telemetry=ledger.get('telemetry'),
+        wall_seconds=ledger.get('wall_seconds'), cpu_seconds=ledger.get('cpu_seconds'),
+        error_type=ledger.get('error_type'), result={
+            **{k: result.get(k) for k in ('passed', 'all_day_passed', 'all_day_total', 'trade_rows', 'rule')},
+            'decisive': [{k: row[k] for k in flags} for row in result.get('decisive', [])]},
+        source={k: source[k] for k in ('root', 'manifest_sha256', 'full_period_import') if k in source},
+        full_trade_pages_persisted=False,
+        bounded_trade_evidence_entries=ledger.get('bounded_trade_evidence_entries', 0),
+        trade_evidence_location='company server only')
+
+
 def signed_minutes(root, expected):
     import pandas as pd
     from result_transfer_contract import _manifest_inventory
@@ -108,8 +126,9 @@ def run(args):
             metrics=metrics, query_timeout_seconds=90, popen_factory=counted)
         trades = pd.concat(parts.values(), ignore_index=True)
         result = evaluate(trades, minutes)
+        evidence = sum(int('last_trade' in r)+len(r.get('boundary_trades', [])) for r in result['decisive'])
         ledger.value.update(status='checked', result=result, source=source, telemetry=asdict(metrics),
-                            raw_rows_persisted=False)
+                            full_trade_pages_persisted=False, bounded_trade_evidence_entries=evidence)
         ledger.value['results'].append(dict(date=DAY, code=CODE, passed=result['passed']))
     except Exception as exc:
         ledger.value.update(status='blocked', error_type=type(exc).__name__)
