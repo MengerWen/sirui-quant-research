@@ -1,0 +1,28 @@
+{
+  "command": [
+    "/tmp/wenjie-sirui-server-environment/ca84a8498b019bf0/venv/bin/python",
+    "scripts/run_guarded.py",
+    "--name",
+    "sse683-bank-acceptance-linux-01a1a606",
+    "--memory-max",
+    "4G",
+    "--memory-swap-max",
+    "0",
+    "--cpu-quota",
+    "1600%",
+    "--trading-window",
+    "freeze",
+    "--lock-name",
+    "sse683-acceptance-tests",
+    "--manifest-out",
+    "/home/wenjie/.local/state/sirui/sse-latest-20261103-01a19eb6/optimization-01a1a606/bank-acceptance-linux-r01.guard",
+    "--log",
+    "/home/wenjie/.local/state/sirui/sse-latest-20261103-01a19eb6/optimization-01a1a606/bank-acceptance-linux-r01.log",
+    "--",
+    "/tmp/wenjie-sirui-server-environment/ca84a8498b019bf0/venv/bin/python",
+    "-c",
+    "import sys,pathlib,importlib;h=pathlib.Path('/home/wenjie/.local/state/sirui/sse-latest-20261103-01a19eb6/published-helpers/aa60b8888e47aacdf4bbbf72434a36945632ca6d');sys.path.insert(0,str(h));m=importlib.import_module('continue_sse_factor_task');assert pathlib.Path(m.__file__).parent==h;sys.path.insert(0,str(h));m=importlib.import_module('run_sse_channel_production');assert pathlib.Path(m.__file__).parent==h;sys.path.insert(0,str(h));m=importlib.import_module('verify_sse_factor_bank');assert pathlib.Path(m.__file__).parent==h;sys.path.insert(0,str(h));m=importlib.import_module('continue_sse_factor_after_bbo');assert pathlib.Path(m.__file__).parent==h;sys.path.insert(0,str(h));m=importlib.import_module('resume_sse_factor_bank_acceptance');assert pathlib.Path(m.__file__).parent==h;import pytest;raise SystemExit(pytest.main(['/home/wenjie/.local/state/sirui/sse-latest-20261103-01a19eb6/published-helpers/aa60b8888e47aacdf4bbbf72434a36945632ca6d/test_continue_sse_factor_task.py', '/home/wenjie/.local/state/sirui/sse-latest-20261103-01a19eb6/published-helpers/aa60b8888e47aacdf4bbbf72434a36945632ca6d/test_continue_sse_factor_after_bbo.py', '/home/wenjie/.local/state/sirui/sse-latest-20261103-01a19eb6/published-helpers/aa60b8888e47aacdf4bbbf72434a36945632ca6d/test_verify_sse_factor_bank.py', '/home/wenjie/.local/state/sirui/sse-latest-20261103-01a19eb6/published-helpers/aa60b8888e47aacdf4bbbf72434a36945632ca6d/test_resume_sse_factor_bank_acceptance.py', '-q', '--basetemp', '/tmp/wenjie-sse-extreme-01a1a606/pytest-bank-acceptance-linux', '-o', 'cache_dir=/tmp/wenjie-sse-extreme-01a1a606/pytest-cache-bank-acceptance-linux']))"
+  ],
+  "exit_code": 0,
+  "revision": "aa60b8888e47aacdf4bbbf72434a36945632ca6d"
+}

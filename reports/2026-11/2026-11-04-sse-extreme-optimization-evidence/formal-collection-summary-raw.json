@@ -1,0 +1,43 @@
+{
+  "schema_version": "sse-factor-collection-summary-v1",
+  "created_at": "2026-11-05T04:23:30.038532",
+  "exchange": "XSHG",
+  "end_date": "2026-10-30",
+  "excluded_dates": [
+    "2026-11-02"
+  ],
+  "dates": 683,
+  "columns": 340,
+  "stock_days": 1560216,
+  "retained_history_days": 601,
+  "new_days": 82,
+  "new_stock_days": 189695,
+  "index": {
+    "path": "/home/wenjie/hdd-store/outputs/sirui/sse-latest-20261103-01a19eb6/collections/2026-10-30/collection.json",
+    "sha256": "cbb07fd89a3a3a6c451bd81c34cf4834ad670cb688c07acdb7d86595b1cbd158",
+    "content_sha256": "2247b285ec8a425a77afbcf261d670d26927172e7d0cbaccab4d8e5112a31aef"
+  },
+  "acceptance_references": [
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse-factor-production-20261101-01a192e5/final-acceptance.json",
+      "sha256": "a41adac49a6b9e8678dd97dea0047fcfdfdefec9a07ba738eebb5eb00c400cd6",
+      "stock_days": 1370521
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse-latest-20261103-01a19eb6/direction-recovery/final-acceptance.json",
+      "sha256": "2982a6edab9bbfb441d95e176ee62885395790c2630f7f8eb5b1fc7e3e691381",
+      "stock_days": 4614
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse-latest-20261103-01a19eb6/generation2/final-acceptance.json",
+      "sha256": "66cfac5997a4407d0466bd65ff1178e407de12a8a162cc15a1a75e716db7ac80",
+      "stock_days": 185081
+    }
+  ],
+  "original_panels_copied": 0,
+  "collection_roundtrip_passed": true,
+  "source_acceptance_bytes_verified": true,
+  "historical_panel_reread": false,
+  "production_revision": "154e2b8fa949deb7b25ce78373b2e8dfc1c05ce6",
+  "content_sha256": "7adeb62c08a1399f670c8a8cd938ad6e5386ab716941a6a9eb4db7e1cfa7cdef"
+}

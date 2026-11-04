@@ -1,0 +1,43 @@
+{
+  "revision": "fa34790455c9e78acbea4d68eec5907e204790f5",
+  "bundle_sha256": "5ae64fa8da52e7076e0f25b252de6e588c61715611e88b389f105c3ed6e08c54",
+  "files": [
+    {
+      "path": "/home/wenjie/.local/state/sirui/sse-latest-20261103-01a19eb6/published-helpers/fa34790455c9e78acbea4d68eec5907e204790f5/continue_sse_factor_task.py",
+      "sha256": "49fe42a93351f814e6d788f5cb0eb9bdbc87205f91f441dbdb2c86d5b650c1f5"
+    },
+    {
+      "path": "/home/wenjie/.local/state/sirui/sse-latest-20261103-01a19eb6/published-helpers/fa34790455c9e78acbea4d68eec5907e204790f5/continue_sse_factor_after_bbo.py",
+      "sha256": "e4db39733e3c6760ff8033e273c634174640474f5a3224d333a4d4728daf067e"
+    },
+    {
+      "path": "/home/wenjie/.local/state/sirui/sse-latest-20261103-01a19eb6/published-helpers/fa34790455c9e78acbea4d68eec5907e204790f5/verify_sse_factor_bank.py",
+      "sha256": "272161b5fc7213722c6e515bff015145e2137cfffeaaafbbd2e29d39302bc3a7"
+    },
+    {
+      "path": "/home/wenjie/.local/state/sirui/sse-latest-20261103-01a19eb6/published-helpers/fa34790455c9e78acbea4d68eec5907e204790f5/run_sse_channel_production.py",
+      "sha256": "9ac65ef05d1e5a1992eac2057729aaecdec646defad6dc4c4160a801757fc886"
+    },
+    {
+      "path": "/home/wenjie/.local/state/sirui/sse-latest-20261103-01a19eb6/published-helpers/fa34790455c9e78acbea4d68eec5907e204790f5/resume_sse_factor_bank_acceptance.py",
+      "sha256": "423913c38ad4551c8967a598524c8e07af522989ff4e4308ba1740e1945f716a"
+    },
+    {
+      "path": "/home/wenjie/.local/state/sirui/sse-latest-20261103-01a19eb6/published-helpers/fa34790455c9e78acbea4d68eec5907e204790f5/test_continue_sse_factor_task.py",
+      "sha256": "49499cde6eda7536083f51a33df8245c5b6d01e1b52b830d70825f56c1f5ef3e"
+    },
+    {
+      "path": "/home/wenjie/.local/state/sirui/sse-latest-20261103-01a19eb6/published-helpers/fa34790455c9e78acbea4d68eec5907e204790f5/test_continue_sse_factor_after_bbo.py",
+      "sha256": "f993b9a5b4cbb0c471973e7fe06695dda82b0674e28c22dc936c1329f48f5840"
+    },
+    {
+      "path": "/home/wenjie/.local/state/sirui/sse-latest-20261103-01a19eb6/published-helpers/fa34790455c9e78acbea4d68eec5907e204790f5/test_verify_sse_factor_bank.py",
+      "sha256": "bf38c97332dd2c27410124ec76b410609271790b65d1014d0a2df91df4e06d94"
+    },
+    {
+      "path": "/home/wenjie/.local/state/sirui/sse-latest-20261103-01a19eb6/published-helpers/fa34790455c9e78acbea4d68eec5907e204790f5/test_resume_sse_factor_bank_acceptance.py",
+      "sha256": "79f6dc8450f986a8694d86af847e5b5ebb4c7946ad5102e1e235acf8d0225b49"
+    }
+  ],
+  "production_revision": "154e2b8fa949deb7b25ce78373b2e8dfc1c05ce6"
+}

@@ -1,0 +1,4 @@
+Running as unit: guard-sse683-bank-acceptance-r02-linux-01a1a606-dab83ec0.scope; invocation ID: a78fe108c2814ce8b4dc86961db4493f
+COLD_IMPORT_OK
+........................................                                 [100%]
+40 passed in 0.04s

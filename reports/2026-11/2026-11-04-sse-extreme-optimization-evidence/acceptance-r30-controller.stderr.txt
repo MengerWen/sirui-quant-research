@@ -1,0 +1,13 @@
+Traceback (most recent call last):
+  File "/home/wenjie/.local/state/sirui/sse-latest-20261103-01a19eb6/published-helpers/aa60b8888e47aacdf4bbbf72434a36945632ca6d/resume_sse_factor_bank_acceptance.py", line 104, in <module>
+    if __name__=='__main__':main()
+                            ~~~~^^
+  File "/home/wenjie/.local/state/sirui/sse-latest-20261103-01a19eb6/published-helpers/aa60b8888e47aacdf4bbbf72434a36945632ca6d/resume_sse_factor_bank_acceptance.py", line 101, in main
+    run(parser.parse_args())
+    ~~~^^^^^^^^^^^^^^^^^^^^^
+  File "/home/wenjie/.local/state/sirui/sse-latest-20261103-01a19eb6/published-helpers/aa60b8888e47aacdf4bbbf72434a36945632ca6d/resume_sse_factor_bank_acceptance.py", line 63, in run
+    checked_bank_command(day_guard,bank,preflight)
+    ~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/wenjie/src/sirui-quant-research/scripts/verify_sse_factor_bank.py", line 28, in checked_bank_command
+    raise ValueError('正式验收必须绑定完整沪市生产命令')
+ValueError: 正式验收必须绑定完整沪市生产命令

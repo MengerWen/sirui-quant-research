@@ -1,0 +1,21 @@
+{
+  "request_id": "1793821914788219061",
+  "attempt": "tk18n",
+  "operation": "ListObjectsV2",
+  "prefix": "outputs/sirui/sse-latest-20261103-01a19eb6/generation2/",
+  "page_size": 100,
+  "request_timeout_seconds": 120,
+  "token_sha256": "ecfa3be2b1a269674931ba625f5270b67151f7fea7bbabac4bd4ffe70f8f9619",
+  "outcome": "recovered",
+  "events": [
+    {
+      "number": 1,
+      "epoch": 1793822034.8749099,
+      "status": 0,
+      "code": "TimeoutError",
+      "retry": true,
+      "delay_seconds": 1
+    }
+  ],
+  "raw_elapsed_seconds": 152.70678985863924
+}

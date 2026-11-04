@@ -1,0 +1,481 @@
+{
+  "passed": true,
+  "factor_production_accepted": true,
+  "root": "/home/wenjie/hdd-store/outputs/sirui/sse-latest-20261103-01a19eb6/generation2/stock-20260727-688825-complete-r18",
+  "operation_sha256": "b17218391277515c9f3c9ad51f53db47f915916bc03999a1a932eca6b3955c64",
+  "index_sha256": "918132ff472c10c6a8413d0f771f81901c9a72b35c14537763e256d43d9008fc",
+  "revision": "154e2b8fa949deb7b25ce78373b2e8dfc1c05ce6",
+  "operation_revision": "d08c919031852aa0b0a916f10b5ba3ec6442d810",
+  "measurement": {
+    "wall_seconds": 7493.741776704788,
+    "cpu_seconds": 7495.3048739999995,
+    "effective_cores": 1.0002085870239177,
+    "memory_peak_bytes": 57495805952
+  },
+  "probe": {
+    "path": "/home/wenjie/hdd-store/outputs/sirui/sse-latest-20261103-01a19eb6/generation2/stock-20260727-688825-complete-r18/probes/tk18-stock.json",
+    "sha256": "df5644ec5de254b07651abf79c96f75412b317cde4a1d646110b989692539e4f",
+    "bytes": 24394
+  },
+  "stock_keys": [
+    "2026-07-27/688825"
+  ],
+  "records": [
+    {
+      "code": "688825",
+      "input_rows": 3670979,
+      "passed": true,
+      "bitwise_baseline_checked": false,
+      "timing_comparison_paired": false,
+      "baseline": null,
+      "candidate": {
+        "date": "2026-07-27",
+        "code": "688825",
+        "input_rows": 3670979,
+        "status": "computed",
+        "audit": {
+          "schema_version": "formal-order-audit-memory-verification-v1",
+          "date": "2026-07-27",
+          "code": "688825",
+          "factor_window_token": "win_0930_0935",
+          "row_counts": {
+            "response_template_winners": 9169318,
+            "raw_consensus_orders": 7641940,
+            "f40_matching_edges": 311084,
+            "f63_scale_comparison": 1528388
+          },
+          "tables": {
+            "response_template_winners": {
+              "row_count": 9169318,
+              "logical_fingerprint": "3f73de2589ffac9772e351268e93647e07b051921a6301c86c4422102f5ca351",
+              "passed": true,
+              "anomaly_count": 0
+            },
+            "raw_consensus_orders": {
+              "row_count": 7641940,
+              "logical_fingerprint": "0817dc9cc5a1e48a429f7b594780a67d37c597b2d4986d886d89a77daed1894c",
+              "passed": true,
+              "anomaly_count": 0
+            },
+            "f40_matching_edges": {
+              "row_count": 311084,
+              "logical_fingerprint": "593c154dc60ffe75253601f98f1d0a3c0c3278c75d61b1742a0574736f1ac211",
+              "passed": true,
+              "anomaly_count": 0
+            },
+            "f63_scale_comparison": {
+              "row_count": 1528388,
+              "logical_fingerprint": "9a748bd90354fa38153a4d91ef72875c8b4ca2306ca5adc683a8c6fa8355d45e",
+              "passed": true,
+              "anomaly_count": 0
+            }
+          },
+          "evidence_sha256": "6f4e3320d6d7f62fa4a0f001a6d62c041d1495039c4ec241a07336d8eebdf23f",
+          "passed": true,
+          "content_sha256": "2a90d31d530dcd86aef4a50e2dffa43d99de3a82bdc845600ddcfe3c396afe3c"
+        },
+        "input_seconds": 219.85954527556896,
+        "factor_values_sha256": "472fe31e92672326fe2eba143774365ea0f0d6b683f480602299f9ac11056e1c",
+        "factor_column_count": 340,
+        "factor_nan_count": 20,
+        "events": 3670979,
+        "orders": 1528388,
+        "audit_fragments": [],
+        "auxiliary_seconds": 28.32380771636963,
+        "audit_seconds": 8.573331665247679,
+        "wall_seconds": 7484.477761110291,
+        "cpu_seconds": 7486.429389709,
+        "phases": {
+          "event_window_prepare": 1.451585989445448,
+          "event_prestate_build": 0.0,
+          "lifecycle_build": 0.0,
+          "event_replay_total": 0.0,
+          "event_replay_shadow_legacy": 0.0,
+          "event_replay_shadow_fused": 0.0,
+          "pair_prepare": 1.1670618783682585,
+          "pair_parquet_write": 0.0,
+          "pair_stream_prepare": 1.1670618783682585,
+          "pair_window_enumeration": 131.722776055336,
+          "pair_overlap_lookup": 114.82510186545551,
+          "pair_arrow_encode": 142.47305872663856,
+          "pair_dispatch_total": 5976.347111441195,
+          "pair_dispatch_remainder": 19.341153625398874,
+          "pair_parquet_consume": 0.0,
+          "pair_summary_consume": 1876.3531471025199,
+          "pair_calibration_derive": 0.0,
+          "pair_calibration_hash": 0.0,
+          "pair_calibration_reduce": 0.0,
+          "pair_score_derive": 2838.907235732302,
+          "pair_score_reduce": 776.5733819231391,
+          "pair_sink_finish": 30.425568660721183,
+          "pair_fingerprint": 465.1721930578351,
+          "market_impacts_build": 5.6575440391898155,
+          "shared_exactness_identity": 22.974336739629507,
+          "shared_artifact_unattributed": 0.0,
+          "shared_artifact_build_total": 6840.092386510223,
+          "baseline_validation": 8.853152394294739e-05,
+          "scorer_total": 259.69604885578156,
+          "aggregation_total": 92.02650823816657
+        },
+        "scorers": {
+          "pair_batch_read": 0.0,
+          "pair_column_derive": 0.0,
+          "pair_score": 0.0,
+          "local_best": 0.0,
+          "chain": 11.654028922319412,
+          "cluster": 4.29764686897397,
+          "response": 2.793363681063056,
+          "response_query": 3.5446148328483105,
+          "response_template_event_table": 4.501482088118792,
+          "response_template_action_table": 2.3232791163027287,
+          "response_template_bank": 171.07959246262908,
+          "other_scorer": 59.502040883526206,
+          "aggregation": 0.7325148526579142,
+          "proxy_context": 28.05447787605226,
+          "proxy_purpose": 11.972411897033453,
+          "proxy_reduction": 10.028091467916965
+        },
+        "pair_counts": {
+          "pair_reduction_signature_count": 8,
+          "pair_reduction_group_count": 0,
+          "pair_reduction_burst_count": 0,
+          "pair_reduction_transform_count": 11,
+          "bbo_global_matching_spec_count": 2,
+          "response_output_count": 6,
+          "response_kernel_signature_count": 1,
+          "response_rule_count": 8,
+          "response_compute_group_count": 6,
+          "pair_reduction_accepted_batch_count": 3435,
+          "pair_reduction_accepted_pair_rows": 3276804311,
+          "pair_reduction_arrow_to_pandas_count": 0,
+          "pair_reduction_pandas_dataframe_build_count": 0,
+          "pair_reduction_pandas_dataframe_copy_count": 0,
+          "pair_reduction_pandas_dataframe_copy_estimated_bytes": 0
+        },
+        "shards": {
+          "production_pair_admission": {
+            "status": "exclusive_complete_sides",
+            "input_rows": 3670979,
+            "child_processes": 0,
+            "parent_reservation_unchanged": true
+          },
+          "production_pair_shards": 0,
+          "production_pair_serial_seconds": 6798.382555797696,
+          "production_pair_wall_seconds": 6799.115660846233,
+          "production_pair_bbo_side_records": [
+            {
+              "specification": 0,
+              "side": "B",
+              "pid": 3909329,
+              "wall_seconds": 0.08882034197449684,
+              "cpu_seconds": 0.024800049000077706,
+              "matching_seconds": 0.0,
+              "response_seconds": 0.0,
+              "graph_edges": 64789921,
+              "traversal": {
+                "direct_candidates": 46582410,
+                "event_candidates": 437506457,
+                "indexed_candidates": 0,
+                "indexed_candidates_evaluated": 0,
+                "indexed_nodes_visited": 0,
+                "low_density_candidates": 0,
+                "nonmonotone_candidates": 0
+              },
+              "native_graph_identity": {
+                "abi": 1,
+                "build_manifest_sha256": "50f5c4f6e422e297ad56107a5340b0e1568f620386a9c5daa82005769831bfb6",
+                "compiler_version": "g++ (Ubuntu 15.2.0-16ubuntu1) 15.2.0\nCopyright (C) 2025 Free Software Foundation, Inc.\nThis is free software; see the source for copying conditions.  There is NO\nwarranty; not even for MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.",
+                "flags": [
+                  "-O3",
+                  "-std=c++20",
+                  "-fPIC",
+                  "-shared",
+                  "-Wall",
+                  "-Wextra",
+                  "-Werror",
+                  "-fno-fast-math",
+                  "-ffp-contract=off",
+                  "-march=x86-64",
+                  "-mtune=generic",
+                  "-pthread"
+                ],
+                "library_sha256": "7e61eb33f67aed28fd3fb9e2de8b1ee5a0217fb471de8c7eeaffeb0f0915dd53",
+                "schema_version": "formal-pair-native-build-v1",
+                "source_sha256": "1abf66b089af4fd74942e88f5ec5f56126b52f177abadfbe506b3f38e8c92234",
+                "third_party_notices": {
+                  "THIRD_PARTY_NOTICE.txt": "a071b5423e2bfb001b59fe2edf135e1c843c4dfda6f3a9da202ddc99cdc45c29"
+                }
+              },
+              "transferred_graph_edges": 0,
+              "checkpoint_reused": true,
+              "checkpoint_key": "cde9ece4fc5994203efb5a6e4b489ee2e2eca3584f09435848bca580824a215a",
+              "historical_cost": {
+                "wall_seconds": 326.47015878744423,
+                "cpu_seconds": 326.4098464009994,
+                "response_seconds": 94.95947526395321,
+                "matching_seconds": 224.20353031903505
+              }
+            },
+            {
+              "specification": 0,
+              "side": "S",
+              "pid": 3909329,
+              "wall_seconds": 0.1918325051665306,
+              "cpu_seconds": 0.008268170000519603,
+              "matching_seconds": 0.0,
+              "response_seconds": 0.0,
+              "graph_edges": 125501826,
+              "traversal": {
+                "direct_candidates": 9209853779,
+                "event_candidates": 98118357902,
+                "indexed_candidates": 0,
+                "indexed_candidates_evaluated": 0,
+                "indexed_nodes_visited": 0,
+                "low_density_candidates": 113426201,
+                "nonmonotone_candidates": 0
+              },
+              "native_graph_identity": {
+                "abi": 1,
+                "build_manifest_sha256": "50f5c4f6e422e297ad56107a5340b0e1568f620386a9c5daa82005769831bfb6",
+                "compiler_version": "g++ (Ubuntu 15.2.0-16ubuntu1) 15.2.0\nCopyright (C) 2025 Free Software Foundation, Inc.\nThis is free software; see the source for copying conditions.  There is NO\nwarranty; not even for MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.",
+                "flags": [
+                  "-O3",
+                  "-std=c++20",
+                  "-fPIC",
+                  "-shared",
+                  "-Wall",
+                  "-Wextra",
+                  "-Werror",
+                  "-fno-fast-math",
+                  "-ffp-contract=off",
+                  "-march=x86-64",
+                  "-mtune=generic",
+                  "-pthread"
+                ],
+                "library_sha256": "7e61eb33f67aed28fd3fb9e2de8b1ee5a0217fb471de8c7eeaffeb0f0915dd53",
+                "schema_version": "formal-pair-native-build-v1",
+                "source_sha256": "1abf66b089af4fd74942e88f5ec5f56126b52f177abadfbe506b3f38e8c92234",
+                "third_party_notices": {
+                  "THIRD_PARTY_NOTICE.txt": "a071b5423e2bfb001b59fe2edf135e1c843c4dfda6f3a9da202ddc99cdc45c29"
+                }
+              },
+              "transferred_graph_edges": 0,
+              "checkpoint_reused": true,
+              "checkpoint_key": "05b5c221cd066ca533dc3feda0f8bc0118d303dfd3bff334338bd20cb0fdffc1",
+              "historical_cost": {
+                "wall_seconds": 14015.211949769408,
+                "cpu_seconds": 14012.726083396,
+                "response_seconds": 12862.857308639213,
+                "matching_seconds": 273.3963588438928
+              }
+            },
+            {
+              "specification": 1,
+              "side": "B",
+              "pid": 3909329,
+              "wall_seconds": 0.27354717440903187,
+              "cpu_seconds": 0.005833680999785429,
+              "matching_seconds": 0.0,
+              "response_seconds": 0.0,
+              "graph_edges": 4924266,
+              "traversal": {
+                "direct_candidates": 6905658,
+                "event_candidates": 27489167,
+                "indexed_candidates": 0,
+                "indexed_candidates_evaluated": 0,
+                "indexed_nodes_visited": 0,
+                "low_density_candidates": 0,
+                "nonmonotone_candidates": 0
+              },
+              "native_graph_identity": {
+                "abi": 1,
+                "build_manifest_sha256": "50f5c4f6e422e297ad56107a5340b0e1568f620386a9c5daa82005769831bfb6",
+                "compiler_version": "g++ (Ubuntu 15.2.0-16ubuntu1) 15.2.0\nCopyright (C) 2025 Free Software Foundation, Inc.\nThis is free software; see the source for copying conditions.  There is NO\nwarranty; not even for MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.",
+                "flags": [
+                  "-O3",
+                  "-std=c++20",
+                  "-fPIC",
+                  "-shared",
+                  "-Wall",
+                  "-Wextra",
+                  "-Werror",
+                  "-fno-fast-math",
+                  "-ffp-contract=off",
+                  "-march=x86-64",
+                  "-mtune=generic",
+                  "-pthread"
+                ],
+                "library_sha256": "7e61eb33f67aed28fd3fb9e2de8b1ee5a0217fb471de8c7eeaffeb0f0915dd53",
+                "schema_version": "formal-pair-native-build-v1",
+                "source_sha256": "1abf66b089af4fd74942e88f5ec5f56126b52f177abadfbe506b3f38e8c92234",
+                "third_party_notices": {
+                  "THIRD_PARTY_NOTICE.txt": "a071b5423e2bfb001b59fe2edf135e1c843c4dfda6f3a9da202ddc99cdc45c29"
+                }
+              },
+              "transferred_graph_edges": 0,
+              "checkpoint_reused": true,
+              "checkpoint_key": "5356d423709cfc8b0844ca2ade52a934142594f223ac798832eec99d4a72ade2",
+              "historical_cost": {
+                "wall_seconds": 8.88620044104755,
+                "cpu_seconds": 8.885556134999206,
+                "response_seconds": 4.902974354103208,
+                "matching_seconds": 1.224264083430171
+              }
+            },
+            {
+              "specification": 1,
+              "side": "S",
+              "pid": 3909329,
+              "wall_seconds": 0.17662071995437145,
+              "cpu_seconds": 0.02476578799996787,
+              "matching_seconds": 0.0,
+              "response_seconds": 0.0,
+              "graph_edges": 1169233168,
+              "traversal": {
+                "direct_candidates": 229451430871,
+                "event_candidates": 588251812913,
+                "indexed_candidates": 0,
+                "indexed_candidates_evaluated": 0,
+                "indexed_nodes_visited": 0,
+                "low_density_candidates": 0,
+                "nonmonotone_candidates": 0
+              },
+              "native_graph_identity": {
+                "abi": 1,
+                "build_manifest_sha256": "50f5c4f6e422e297ad56107a5340b0e1568f620386a9c5daa82005769831bfb6",
+                "compiler_version": "g++ (Ubuntu 15.2.0-16ubuntu1) 15.2.0\nCopyright (C) 2025 Free Software Foundation, Inc.\nThis is free software; see the source for copying conditions.  There is NO\nwarranty; not even for MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.",
+                "flags": [
+                  "-O3",
+                  "-std=c++20",
+                  "-fPIC",
+                  "-shared",
+                  "-Wall",
+                  "-Wextra",
+                  "-Werror",
+                  "-fno-fast-math",
+                  "-ffp-contract=off",
+                  "-march=x86-64",
+                  "-mtune=generic",
+                  "-pthread"
+                ],
+                "library_sha256": "7e61eb33f67aed28fd3fb9e2de8b1ee5a0217fb471de8c7eeaffeb0f0915dd53",
+                "schema_version": "formal-pair-native-build-v1",
+                "source_sha256": "1abf66b089af4fd74942e88f5ec5f56126b52f177abadfbe506b3f38e8c92234",
+                "third_party_notices": {
+                  "THIRD_PARTY_NOTICE.txt": "a071b5423e2bfb001b59fe2edf135e1c843c4dfda6f3a9da202ddc99cdc45c29"
+                }
+              },
+              "transferred_graph_edges": 0,
+              "checkpoint_reused": true,
+              "checkpoint_key": "20090153a170046ae49c6a819d7c3e2509c83c68893a6197ca123d79001cb3ec",
+              "historical_cost": {
+                "wall_seconds": 6816.521046837792,
+                "cpu_seconds": 42516.853817936,
+                "response_seconds": 5862.540817130357,
+                "matching_seconds": 45.890339471399784
+              }
+            }
+          ],
+          "production_pair_bbo_side_cpu_seconds": 0.06366768800035061
+        },
+        "shard_admission": {
+          "status": "exclusive_complete_sides",
+          "input_rows": 3670979,
+          "child_processes": 0,
+          "parent_reservation_unchanged": true
+        },
+        "special_positive_gap_edges": 0,
+        "f40_matching_cache": {
+          "requested_keys": [
+            "82d8f6ff84c33e74f639c33549b735e27f765dea8d64b24f3d0c055bb7819bcc"
+          ],
+          "reused_keys": [
+            "82d8f6ff84c33e74f639c33549b735e27f765dea8d64b24f3d0c055bb7819bcc"
+          ]
+        },
+        "f40_candidate_workload": {
+          "candidate_edges": 16442961940,
+          "positive_edges": 2874891280,
+          "maximum_side_edges": 2866260042
+        },
+        "censoring": {
+          "nodes": 178801,
+          "censored_nodes": 1031,
+          "positive_count_numerator": 9102.762074416252,
+          "censored_positive_count_numerator": 30.030202505474897,
+          "specification_id": "f26_adjacent_v2",
+          "observation": "strict_lt_fixed_3.11_seconds",
+          "message_axis": "Q_equity"
+        },
+        "adapter_phases": {
+          "reconstruction": {
+            "wall_seconds": 8.419156074523926e-06,
+            "cpu_seconds": 6.439999999940937e-06,
+            "started_monotonic": 9623028.469675109,
+            "ended_monotonic": 9623028.469683528
+          },
+          "facts": {
+            "wall_seconds": 11.517187120392919,
+            "cpu_seconds": 11.515997229,
+            "started_monotonic": 9623028.46973918,
+            "ended_monotonic": 9623039.9869263
+          },
+          "prestate": {
+            "wall_seconds": 134.97718617133796,
+            "cpu_seconds": 134.957423343,
+            "started_monotonic": 9623039.986942481,
+            "ended_monotonic": 9623174.964128653,
+            "certified_source_reused": true
+          },
+          "input_construction": {
+            "wall_seconds": 43.320889476686716,
+            "cpu_seconds": 43.312518514000004,
+            "started_monotonic": 9623174.964165384,
+            "ended_monotonic": 9623218.28505486,
+            "components": {
+              "source_and_births": {
+                "wall_seconds": 0.8526931591331959,
+                "cpu_seconds": 0.8522878320000018
+              },
+              "public_events": {
+                "wall_seconds": 2.0417006202042103,
+                "cpu_seconds": 2.0410846970000023
+              },
+              "public_states": {
+                "wall_seconds": 11.619687464088202,
+                "cpu_seconds": 11.617206163999981
+              },
+              "lifecycle": {
+                "wall_seconds": 18.440455246716738,
+                "cpu_seconds": 18.437230782
+              },
+              "public_fields": {
+                "wall_seconds": 10.306241637095809,
+                "cpu_seconds": 10.30460161000002
+              },
+              "qualification": {
+                "wall_seconds": 0.06009848974645138,
+                "cpu_seconds": 0.06009562899998855
+              }
+            }
+          }
+        },
+        "worker_lifecycle": {
+          "pid": 3909329,
+          "first_stock_for_worker": true,
+          "first_stock_for_date": true,
+          "stock_ordinal": 1,
+          "allocator_reclaim_attempted": true,
+          "allocator_reclaimed": true,
+          "resident_before_bytes": 22820261888,
+          "resident_after_bytes": 2666602496,
+          "collected_objects": 0,
+          "malloc_trim_result": 1,
+          "reclaimed": true,
+          "reclaim_seconds": 20.059350796043873
+        }
+      }
+    }
+  ],
+  "checked_epoch": 1793821949.8003805
+}

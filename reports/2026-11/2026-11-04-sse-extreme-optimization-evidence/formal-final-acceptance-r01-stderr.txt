@@ -1,0 +1,27 @@
+Running as unit: guard-sse683-incremental-a-final-acceptance-tk18n-9e61e166.scope; invocation ID: c42f04e3113a47e98eb574d93615e775
+Traceback (most recent call last):
+  File "/home/wenjie/src/sirui-quant-research/scripts/verify_sse_factor_bank.py", line 128, in <module>
+    main()
+    ~~~~^^
+  File "/home/wenjie/src/sirui-quant-research/scripts/verify_sse_factor_bank.py", line 124, in main
+    verify(args)
+    ~~~~~~^^^^^^
+  File "/home/wenjie/src/sirui-quant-research/scripts/verify_sse_factor_bank.py", line 50, in verify
+    guard,guard_sha=pub.read_json(args.guard_manifest,with_sha256=True)
+                    ~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/wenjie/src/sirui-quant-research/因子/algobench/src/algobench/object_reference_barrier.py", line 39, in synchronized
+    return function(*args, **kwargs)
+  File "/home/wenjie/src/sirui-quant-research/因子/algobench/src/algobench/artifact_io.py", line 273, in read_json
+    return self._native_reader().read_json(path, optional=optional, with_sha256=with_sha256)
+           ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/wenjie/src/sirui-quant-research/因子/algobench/src/algobench/artifact_io.py", line 353, in read_json
+    identity = self.objects.head(self.key(path))
+                                 ~~~~~~~~^^^^^^
+  File "/home/wenjie/src/sirui-quant-research/因子/algobench/src/algobench/artifact_io.py", line 324, in key
+    return self.publication.target(path).split("/", 2)[2]
+           ~~~~~~~~~~~~~~~~~~~~~~~^^^^^^
+  File "/home/wenjie/src/sirui-quant-research/因子/algobench/src/algobench/artifact_io.py", line 116, in target
+    relative = path.relative_to(Path(os.path.abspath(self.mount_root)))
+  File "/usr/lib/python3.14/pathlib/__init__.py", line 489, in relative_to
+    raise ValueError(f"{str(self)!r} is not in the subpath of {str(other)!r}")
+ValueError: '/home/wenjie/src/sirui-quant-research/.local-output/outputs/algobench/reports/guard/sse683-incremental-a-large27-day-run-000-tk18n_20261104T195814Z_58eca3cf5aea4125be53f869ac0350ce.json' is not in the subpath of '/home/wenjie/hdd-store'

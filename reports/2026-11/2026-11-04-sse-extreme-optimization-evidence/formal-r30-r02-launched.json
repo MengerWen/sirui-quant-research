@@ -1,0 +1,49 @@
+{
+  "pid": 1935364,
+  "start_ticks": "963200422",
+  "identity": {
+    "pid": 1935364,
+    "uid": 1005,
+    "state": "R",
+    "ppid": 1934421,
+    "start_ticks": "963200422",
+    "argv_sha256": "e3cb25e3a2a3a28a87bc4e1f4acf1219a146a81f51d3d43cd2721c500885bf37",
+    "argv": [
+      "/tmp/wenjie-sirui-server-environment/ca84a8498b019bf0/venv/bin/python",
+      "/home/wenjie/.local/state/sirui/sse-latest-20261103-01a19eb6/published-helpers/fa34790455c9e78acbea4d68eec5907e204790f5/resume_sse_factor_bank_acceptance.py",
+      "--source-control",
+      "/home/wenjie/.local/state/sirui/sse-latest-20261103-01a19eb6/takeover-01a19ff8/r29",
+      "--control",
+      "/home/wenjie/.local/state/sirui/sse-latest-20261103-01a19eb6/takeover-01a19ff8/r30",
+      "--production-guard",
+      "/home/wenjie/.local/state/sirui/sse-latest-20261103-01a19eb6/takeover-01a19ff8/r29/guards/sse683-incremental-a-large27-day-run-000-tk18n.json",
+      "--monthly-guard",
+      "/home/wenjie/.local/state/sirui/sse-latest-20261103-01a19eb6/takeover-01a19ff8/r29/guards/sse683-incremental-a-monthly-reconciliation-tk18n.json",
+      "--expected-revision",
+      "154e2b8fa949deb7b25ce78373b2e8dfc1c05ce6",
+      "--helper-revision",
+      "fa34790455c9e78acbea4d68eec5907e204790f5"
+    ]
+  },
+  "command": [
+    "/tmp/wenjie-sirui-server-environment/ca84a8498b019bf0/venv/bin/python",
+    "/home/wenjie/.local/state/sirui/sse-latest-20261103-01a19eb6/published-helpers/fa34790455c9e78acbea4d68eec5907e204790f5/resume_sse_factor_bank_acceptance.py",
+    "--source-control",
+    "/home/wenjie/.local/state/sirui/sse-latest-20261103-01a19eb6/takeover-01a19ff8/r29",
+    "--control",
+    "/home/wenjie/.local/state/sirui/sse-latest-20261103-01a19eb6/takeover-01a19ff8/r30",
+    "--production-guard",
+    "/home/wenjie/.local/state/sirui/sse-latest-20261103-01a19eb6/takeover-01a19ff8/r29/guards/sse683-incremental-a-large27-day-run-000-tk18n.json",
+    "--monthly-guard",
+    "/home/wenjie/.local/state/sirui/sse-latest-20261103-01a19eb6/takeover-01a19ff8/r29/guards/sse683-incremental-a-monthly-reconciliation-tk18n.json",
+    "--expected-revision",
+    "154e2b8fa949deb7b25ce78373b2e8dfc1c05ce6",
+    "--helper-revision",
+    "fa34790455c9e78acbea4d68eec5907e204790f5"
+  ],
+  "operation_revision": "fa34790455c9e78acbea4d68eec5907e204790f5",
+  "production_revision": "154e2b8fa949deb7b25ce78373b2e8dfc1c05ce6",
+  "started_epoch": 1793823426.0633361,
+  "started_monotonic": 9632004.221473595,
+  "source_control": "/home/wenjie/.local/state/sirui/sse-latest-20261103-01a19eb6/takeover-01a19ff8/r29"
+}

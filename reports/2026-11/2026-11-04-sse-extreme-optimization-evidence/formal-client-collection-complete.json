@@ -1,0 +1,11 @@
+{
+  "authorization_timestamp": "2026-11-04T15:07:03.483Z",
+  "client_started_epoch": 1793823728.8534987,
+  "client_started_monotonic": 243417.6106576,
+  "exit_code": 0,
+  "client_finished_epoch": 1793823733.6540337,
+  "client_operation_wall_seconds": 4.800535100017441,
+  "authorization_to_collection_observed_seconds": 18910.171033620834,
+  "complete_acceptance_observed": true,
+  "clock_basis": "Windows authorization and final verified SSH return on the same client clock; server phase timestamps are separate"
+}

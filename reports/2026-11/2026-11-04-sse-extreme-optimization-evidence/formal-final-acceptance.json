@@ -1,0 +1,3935 @@
+{
+  "schema_version": "factor-bank-acceptance-v1",
+  "status": "accepted",
+  "exchange": "XSHG",
+  "canonical_dates": [
+    "2026-07-01",
+    "2026-07-02",
+    "2026-07-03",
+    "2026-07-06",
+    "2026-07-07",
+    "2026-07-08",
+    "2026-07-09",
+    "2026-07-10",
+    "2026-07-15",
+    "2026-07-16",
+    "2026-07-17",
+    "2026-07-20",
+    "2026-07-21",
+    "2026-07-22",
+    "2026-07-23",
+    "2026-07-24",
+    "2026-07-27",
+    "2026-07-28",
+    "2026-07-29",
+    "2026-07-30",
+    "2026-07-31",
+    "2026-08-03",
+    "2026-08-04",
+    "2026-08-05",
+    "2026-08-06",
+    "2026-08-07",
+    "2026-08-10",
+    "2026-08-11",
+    "2026-08-12",
+    "2026-08-13",
+    "2026-08-14",
+    "2026-08-17",
+    "2026-08-18",
+    "2026-08-19",
+    "2026-08-20",
+    "2026-08-21",
+    "2026-08-24",
+    "2026-08-25",
+    "2026-08-26",
+    "2026-08-27",
+    "2026-08-28",
+    "2026-08-31",
+    "2026-09-01",
+    "2026-09-02",
+    "2026-09-03",
+    "2026-09-04",
+    "2026-09-07",
+    "2026-09-08",
+    "2026-09-09",
+    "2026-09-10",
+    "2026-09-11",
+    "2026-09-14",
+    "2026-09-15",
+    "2026-09-16",
+    "2026-09-17",
+    "2026-09-18",
+    "2026-09-21",
+    "2026-09-22",
+    "2026-09-23",
+    "2026-09-24",
+    "2026-09-28",
+    "2026-09-29",
+    "2026-09-30",
+    "2026-10-08",
+    "2026-10-09",
+    "2026-10-12",
+    "2026-10-13",
+    "2026-10-14",
+    "2026-10-15",
+    "2026-10-16",
+    "2026-10-19",
+    "2026-10-20",
+    "2026-10-21",
+    "2026-10-22",
+    "2026-10-23",
+    "2026-10-26",
+    "2026-10-27",
+    "2026-10-28",
+    "2026-10-29",
+    "2026-10-30"
+  ],
+  "stock_days": 185081,
+  "columns": 340,
+  "model_columns": [
+    "f03_curg_hybrid_c__side_buy__den_all_orders__win_0930_0935",
+    "f03_curg_hybrid_c__side_sell__den_all_orders__win_0930_0935",
+    "f04_fastcancel_1s_c__side_buy__den_all_orders__win_0930_0935",
+    "f04_fastcancel_1s_c__side_sell__den_all_orders__win_0930_0935",
+    "f05_fleet_c__side_buy__den_all_orders__win_0930_0935",
+    "f05_fleet_c__side_sell__den_all_orders__win_0930_0935",
+    "f06_touchfleet_c__side_buy__den_all_orders__win_0930_0935",
+    "f06_touchfleet_c__side_sell__den_all_orders__win_0930_0935",
+    "f07_pfexit_c__side_buy__den_all_orders__win_0930_0935",
+    "f07_pfexit_c__side_sell__den_all_orders__win_0930_0935",
+    "f10_repost_cf_c__side_buy__den_all_orders__win_0930_0935",
+    "f10_repost_cf_c__side_sell__den_all_orders__win_0930_0935",
+    "f10_repost_rf_c__side_buy__den_all_orders__win_0930_0935",
+    "f10_repost_rf_c__side_sell__den_all_orders__win_0930_0935",
+    "f10_repost_both_c__side_buy__den_all_orders__win_0930_0935",
+    "f10_repost_both_c__side_sell__den_all_orders__win_0930_0935",
+    "f11_urgentrep_c__side_buy__den_all_orders__win_0930_0935",
+    "f11_urgentrep_c__side_sell__den_all_orders__win_0930_0935",
+    "f12_residrep_c__side_buy__den_all_orders__win_0930_0935",
+    "f12_residrep_c__side_sell__den_all_orders__win_0930_0935",
+    "f13_refresh_c__side_buy__den_all_orders__win_0930_0935",
+    "f13_refresh_c__side_sell__den_all_orders__win_0930_0935",
+    "f14_pricesave_c__side_buy__den_all_orders__win_0930_0935",
+    "f14_pricesave_c__side_sell__den_all_orders__win_0930_0935",
+    "f15_aggrep_c__side_buy__den_all_orders__win_0930_0935",
+    "f15_aggrep_c__side_sell__den_all_orders__win_0930_0935",
+    "f16_queueimp_same_c__side_buy__den_all_orders__win_0930_0935",
+    "f16_queueimp_same_c__side_sell__den_all_orders__win_0930_0935",
+    "f16_priceprio_c__side_buy__den_all_orders__win_0930_0935",
+    "f16_priceprio_c__side_sell__den_all_orders__win_0930_0935",
+    "f16_frontkeep_c__side_buy__den_all_orders__win_0930_0935",
+    "f16_frontkeep_c__side_sell__den_all_orders__win_0930_0935",
+    "f16_priorityworse_c__side_buy__den_all_orders__win_0930_0935",
+    "f16_priorityworse_c__side_sell__den_all_orders__win_0930_0935",
+    "f19_c2mkt_c__side_buy__den_all_orders__win_0930_0935",
+    "f19_c2mkt_c__side_sell__den_all_orders__win_0930_0935",
+    "f51_revcycle_c__side_buy__den_all_orders__win_0930_0935",
+    "f51_revcycle_c__side_sell__den_all_orders__win_0930_0935",
+    "f26_aggburst_c__score_v2__side_buy__den_all_orders__win_0930_0935",
+    "f26_aggburst_c__score_v2__side_sell__den_all_orders__win_0930_0935",
+    "f27_childseq_c__score_v2__side_buy__den_all_orders__win_0930_0935",
+    "f27_childseq_c__score_v2__side_sell__den_all_orders__win_0930_0935",
+    "f28_liqswitch_c__side_buy__den_all_orders__win_0930_0935",
+    "f28_liqswitch_c__side_sell__den_all_orders__win_0930_0935",
+    "f29_softrun_c__side_buy__den_all_orders__win_0930_0935",
+    "f29_softrun_c__side_sell__den_all_orders__win_0930_0935",
+    "f30_longrun_c__side_buy__den_all_orders__win_0930_0935",
+    "f30_longrun_c__side_sell__den_all_orders__win_0930_0935",
+    "f31_hcrun_c__side_buy__den_all_orders__win_0930_0935",
+    "f31_hcrun_c__side_sell__den_all_orders__win_0930_0935",
+    "f32_reprice_c__side_buy__den_all_orders__win_0930_0935",
+    "f32_reprice_c__side_sell__den_all_orders__win_0930_0935",
+    "f33_bbofollow_c__side_buy__den_all_orders__win_0930_0935",
+    "f33_bbofollow_c__side_sell__den_all_orders__win_0930_0935",
+    "f34_queueopt_c__side_buy__den_all_orders__win_0930_0935",
+    "f34_queueopt_c__side_sell__den_all_orders__win_0930_0935",
+    "f35_costsave_c__side_buy__den_all_orders__win_0930_0935",
+    "f35_costsave_c__side_sell__den_all_orders__win_0930_0935",
+    "f36_escalate_c__side_buy__den_all_orders__win_0930_0935",
+    "f36_escalate_c__side_sell__den_all_orders__win_0930_0935",
+    "f37_complete_c__side_buy__den_all_orders__win_0930_0935",
+    "f37_complete_c__side_sell__den_all_orders__win_0930_0935",
+    "f38_adaptive_c__side_buy__den_all_orders__win_0930_0935",
+    "f38_adaptive_c__side_sell__den_all_orders__win_0930_0935",
+    "f40_iceberg_c__side_buy__den_all_orders__win_0930_0935",
+    "f40_iceberg_c__side_sell__den_all_orders__win_0930_0935",
+    "f41_reactive_c__side_buy__den_all_orders__win_0930_0935",
+    "f41_reactive_c__side_sell__den_all_orders__win_0930_0935",
+    "f42_bq_own_c__side_buy__den_all_orders__win_0930_0935",
+    "f42_bq_own_c__side_sell__den_all_orders__win_0930_0935",
+    "f42_bq_opp_c__side_buy__den_all_orders__win_0930_0935",
+    "f42_bq_opp_c__side_sell__den_all_orders__win_0930_0935",
+    "f42_bq_own_eventmatch_c__side_buy__den_all_orders__win_0930_0935",
+    "f42_bq_own_eventmatch_c__side_sell__den_all_orders__win_0930_0935",
+    "f42_bq_opp_eventmatch_c__side_buy__den_all_orders__win_0930_0935",
+    "f42_bq_opp_eventmatch_c__side_sell__den_all_orders__win_0930_0935",
+    "f42_bq_own_targetrepair_c__side_buy__den_all_orders__win_0930_0935",
+    "f42_bq_own_targetrepair_c__side_sell__den_all_orders__win_0930_0935",
+    "f42_bq_opp_targetrepair_c__side_buy__den_all_orders__win_0930_0935",
+    "f42_bq_opp_targetrepair_c__side_sell__den_all_orders__win_0930_0935",
+    "f43_qdformal_c__side_buy__den_all_orders__win_0930_0935",
+    "f43_qdformal_c__side_sell__den_all_orders__win_0930_0935",
+    "f43_qdformal_eventmatch_c__side_buy__den_all_orders__win_0930_0935",
+    "f43_qdformal_eventmatch_c__side_sell__den_all_orders__win_0930_0935",
+    "f44_deplete_c__side_buy__den_all_orders__win_0930_0935",
+    "f44_deplete_c__side_sell__den_all_orders__win_0930_0935",
+    "f44_deplete_eventmatch_c__side_buy__den_all_orders__win_0930_0935",
+    "f44_deplete_eventmatch_c__side_sell__den_all_orders__win_0930_0935",
+    "f45_spread_nar_c__side_buy__den_all_orders__win_0930_0935",
+    "f45_spread_nar_c__side_sell__den_all_orders__win_0930_0935",
+    "f45_spread_wid_c__side_buy__den_all_orders__win_0930_0935",
+    "f45_spread_wid_c__side_sell__den_all_orders__win_0930_0935",
+    "f45_spread_nar_eventmatch_c__side_buy__den_all_orders__win_0930_0935",
+    "f45_spread_nar_eventmatch_c__side_sell__den_all_orders__win_0930_0935",
+    "f45_spread_wid_eventmatch_c__side_buy__den_all_orders__win_0930_0935",
+    "f45_spread_wid_eventmatch_c__side_sell__den_all_orders__win_0930_0935",
+    "f46_imbflip_c__side_buy__den_all_orders__win_0930_0935",
+    "f46_imbflip_c__side_sell__den_all_orders__win_0930_0935",
+    "f46_imbflip_eventmatch_c__side_buy__den_all_orders__win_0930_0935",
+    "f46_imbflip_eventmatch_c__side_sell__den_all_orders__win_0930_0935",
+    "f47_voljump_c__side_buy__den_all_orders__win_0930_0935",
+    "f47_voljump_c__side_sell__den_all_orders__win_0930_0935",
+    "f47_voljump_eventmatch_c__side_buy__den_all_orders__win_0930_0935",
+    "f47_voljump_eventmatch_c__side_sell__den_all_orders__win_0930_0935",
+    "f81_algo_recent_jump_eventmatch_c__side_buy__den_all_orders__win_0930_0935",
+    "f81_algo_recent_jump_eventmatch_c__side_sell__den_all_orders__win_0930_0935",
+    "f66_algo_ofi8_align_eventmatch_c__side_buy__den_all_orders__win_0930_0935",
+    "f66_algo_ofi8_align_eventmatch_c__side_sell__den_all_orders__win_0930_0935",
+    "f67_algo_ofi8_oppose_eventmatch_c__side_buy__den_all_orders__win_0930_0935",
+    "f67_algo_ofi8_oppose_eventmatch_c__side_sell__den_all_orders__win_0930_0935",
+    "f68_algo_ofi32_align_eventmatch_c__side_buy__den_all_orders__win_0930_0935",
+    "f68_algo_ofi32_align_eventmatch_c__side_sell__den_all_orders__win_0930_0935",
+    "f69_algo_ofi32_oppose_eventmatch_c__side_buy__den_all_orders__win_0930_0935",
+    "f69_algo_ofi32_oppose_eventmatch_c__side_sell__den_all_orders__win_0930_0935",
+    "f70_algo_tradeflow8_align_eventmatch_c__side_buy__den_all_orders__win_0930_0935",
+    "f70_algo_tradeflow8_align_eventmatch_c__side_sell__den_all_orders__win_0930_0935",
+    "f71_algo_tradeflow8_oppose_eventmatch_c__side_buy__den_all_orders__win_0930_0935",
+    "f71_algo_tradeflow8_oppose_eventmatch_c__side_sell__den_all_orders__win_0930_0935",
+    "f76_algo_trend8_align_eventmatch_c__side_buy__den_all_orders__win_0930_0935",
+    "f76_algo_trend8_align_eventmatch_c__side_sell__den_all_orders__win_0930_0935",
+    "f77_algo_trend8_oppose_eventmatch_c__side_buy__den_all_orders__win_0930_0935",
+    "f77_algo_trend8_oppose_eventmatch_c__side_sell__den_all_orders__win_0930_0935",
+    "f78_algo_trend32_align_eventmatch_c__side_buy__den_all_orders__win_0930_0935",
+    "f78_algo_trend32_align_eventmatch_c__side_sell__den_all_orders__win_0930_0935",
+    "f79_algo_trend32_oppose_eventmatch_c__side_buy__den_all_orders__win_0930_0935",
+    "f79_algo_trend32_oppose_eventmatch_c__side_sell__den_all_orders__win_0930_0935",
+    "f02_cfrac_c__side_buy__den_all_orders__win_0930_0935",
+    "f02_cfrac_c__side_sell__den_all_orders__win_0930_0935",
+    "f04_fastcancel_3s_c__side_buy__den_all_orders__win_0930_0935",
+    "f04_fastcancel_3s_c__side_sell__den_all_orders__win_0930_0935",
+    "f54_algo_union_strength__side_buy__den_all_orders__win_0930_0935",
+    "f54_algo_union_strength__side_sell__den_all_orders__win_0930_0935",
+    "f55_algo_family_breadth__side_buy__den_all_orders__win_0930_0935",
+    "f55_algo_family_breadth__side_sell__den_all_orders__win_0930_0935",
+    "f56_algo_second_strongest_family__side_buy__den_all_orders__win_0930_0935",
+    "f56_algo_second_strongest_family__side_sell__den_all_orders__win_0930_0935",
+    "f57_algo_third_strongest_family__side_buy__den_all_orders__win_0930_0935",
+    "f57_algo_third_strongest_family__side_sell__den_all_orders__win_0930_0935",
+    "f58_algo_spread_wide__side_buy__den_all_orders__win_0930_0935",
+    "f58_algo_spread_wide__side_sell__den_all_orders__win_0930_0935",
+    "f59_algo_queue_crowded__side_buy__den_all_orders__win_0930_0935",
+    "f59_algo_queue_crowded__side_sell__den_all_orders__win_0930_0935",
+    "f60_algo_opponent_thin__side_buy__den_all_orders__win_0930_0935",
+    "f60_algo_opponent_thin__side_sell__den_all_orders__win_0930_0935",
+    "f61_algo_book_align__side_buy__den_all_orders__win_0930_0935",
+    "f61_algo_book_align__side_sell__den_all_orders__win_0930_0935",
+    "f62_algo_book_oppose__side_buy__den_all_orders__win_0930_0935",
+    "f62_algo_book_oppose__side_sell__den_all_orders__win_0930_0935",
+    "f63_algo_passive_neartouch__side_buy__den_all_orders__win_0930_0935",
+    "f63_algo_passive_neartouch__side_sell__den_all_orders__win_0930_0935",
+    "f64_algo_stale_quote_250ms__side_buy__den_all_orders__win_0930_0935",
+    "f64_algo_stale_quote_250ms__side_sell__den_all_orders__win_0930_0935",
+    "f65_algo_stale_quote_1000ms__side_buy__den_all_orders__win_0930_0935",
+    "f65_algo_stale_quote_1000ms__side_sell__den_all_orders__win_0930_0935",
+    "f66_algo_ofi8_align__side_buy__den_all_orders__win_0930_0935",
+    "f66_algo_ofi8_align__side_sell__den_all_orders__win_0930_0935",
+    "f67_algo_ofi8_oppose__side_buy__den_all_orders__win_0930_0935",
+    "f67_algo_ofi8_oppose__side_sell__den_all_orders__win_0930_0935",
+    "f68_algo_ofi32_align__side_buy__den_all_orders__win_0930_0935",
+    "f68_algo_ofi32_align__side_sell__den_all_orders__win_0930_0935",
+    "f69_algo_ofi32_oppose__side_buy__den_all_orders__win_0930_0935",
+    "f69_algo_ofi32_oppose__side_sell__den_all_orders__win_0930_0935",
+    "f70_algo_tradeflow8_align__side_buy__den_all_orders__win_0930_0935",
+    "f70_algo_tradeflow8_align__side_sell__den_all_orders__win_0930_0935",
+    "f71_algo_tradeflow8_oppose__side_buy__den_all_orders__win_0930_0935",
+    "f71_algo_tradeflow8_oppose__side_sell__den_all_orders__win_0930_0935",
+    "f72_algo_aggressive__side_buy__den_all_orders__win_0930_0935",
+    "f72_algo_aggressive__side_sell__den_all_orders__win_0930_0935",
+    "f73_algo_depth_consuming__side_buy__den_all_orders__win_0930_0935",
+    "f73_algo_depth_consuming__side_sell__den_all_orders__win_0930_0935",
+    "f74_algo_multilevel_sweep__side_buy__den_all_orders__win_0930_0935",
+    "f74_algo_multilevel_sweep__side_sell__den_all_orders__win_0930_0935",
+    "f75_algo_instant_fill__side_buy__den_all_orders__win_0930_0935",
+    "f75_algo_instant_fill__side_sell__den_all_orders__win_0930_0935",
+    "f76_algo_trend8_align__side_buy__den_all_orders__win_0930_0935",
+    "f76_algo_trend8_align__side_sell__den_all_orders__win_0930_0935",
+    "f77_algo_trend8_oppose__side_buy__den_all_orders__win_0930_0935",
+    "f77_algo_trend8_oppose__side_sell__den_all_orders__win_0930_0935",
+    "f78_algo_trend32_align__side_buy__den_all_orders__win_0930_0935",
+    "f78_algo_trend32_align__side_sell__den_all_orders__win_0930_0935",
+    "f79_algo_trend32_oppose__side_buy__den_all_orders__win_0930_0935",
+    "f79_algo_trend32_oppose__side_sell__den_all_orders__win_0930_0935",
+    "f80_algo_short_volatility__side_buy__den_all_orders__win_0930_0935",
+    "f80_algo_short_volatility__side_sell__den_all_orders__win_0930_0935",
+    "f81_algo_recent_jump__side_buy__den_all_orders__win_0930_0935",
+    "f81_algo_recent_jump__side_sell__den_all_orders__win_0930_0935",
+    "f82_algo_same_book_frontloaded__side_buy__den_all_orders__win_0930_0935",
+    "f82_algo_same_book_frontloaded__side_sell__den_all_orders__win_0930_0935",
+    "f83_algo_opponent_book_frontloaded__side_buy__den_all_orders__win_0930_0935",
+    "f83_algo_opponent_book_frontloaded__side_sell__den_all_orders__win_0930_0935",
+    "f84_algo_same_best_thickness__side_buy__den_all_orders__win_0930_0935",
+    "f84_algo_same_best_thickness__side_sell__den_all_orders__win_0930_0935",
+    "f85_algo_opponent_best_thickness__side_buy__den_all_orders__win_0930_0935",
+    "f85_algo_opponent_best_thickness__side_sell__den_all_orders__win_0930_0935",
+    "f91_algo_trade_price_concentration__side_buy__den_all_orders__win_0930_0935",
+    "f91_algo_trade_price_concentration__side_sell__den_all_orders__win_0930_0935",
+    "f92_algo_trade_direction_price_change_alignment__side_buy__den_all_orders__win_0930_0935",
+    "f92_algo_trade_direction_price_change_alignment__side_sell__den_all_orders__win_0930_0935",
+    "f96_algo_time_weighted_spread_wide__side_buy__den_all_orders__win_0930_0935",
+    "f96_algo_time_weighted_spread_wide__side_sell__den_all_orders__win_0930_0935",
+    "f98_maker_wide_spread__side_buy__den_all_orders__win_0930_0935",
+    "f98_maker_wide_spread__side_sell__den_all_orders__win_0930_0935",
+    "f99_maker_refresh__side_buy__den_all_orders__win_0930_0935",
+    "f99_maker_refresh__side_sell__den_all_orders__win_0930_0935",
+    "f100_maker_depletion_refill__side_buy__den_all_orders__win_0930_0935",
+    "f100_maker_depletion_refill__side_sell__den_all_orders__win_0930_0935",
+    "f101_maker_against_book__side_buy__den_all_orders__win_0930_0935",
+    "f101_maker_against_book__side_sell__den_all_orders__win_0930_0935",
+    "f103_maker_balanced_sides__side_buy__den_all_orders__win_0930_0935",
+    "f103_maker_balanced_sides__side_sell__den_all_orders__win_0930_0935",
+    "f104_stale_quote_refresh__side_buy__den_all_orders__win_0930_0935",
+    "f104_stale_quote_refresh__side_sell__den_all_orders__win_0930_0935",
+    "f105_queue_competition__side_buy__den_all_orders__win_0930_0935",
+    "f105_queue_competition__side_sell__den_all_orders__win_0930_0935",
+    "f106_taker_aggressive__side_buy__den_all_orders__win_0930_0935",
+    "f106_taker_aggressive__side_sell__den_all_orders__win_0930_0935",
+    "f107_taker_depth_consuming__side_buy__den_all_orders__win_0930_0935",
+    "f107_taker_depth_consuming__side_sell__den_all_orders__win_0930_0935",
+    "f108_taker_multilevel_sweep__side_buy__den_all_orders__win_0930_0935",
+    "f108_taker_multilevel_sweep__side_sell__den_all_orders__win_0930_0935",
+    "f109_taker_child_execution__side_buy__den_all_orders__win_0930_0935",
+    "f109_taker_child_execution__side_sell__den_all_orders__win_0930_0935",
+    "f110_taker_buy_pressure__side_buy__den_all_orders__win_0930_0935",
+    "f111_taker_sell_pressure__side_sell__den_all_orders__win_0930_0935",
+    "f112_trend_execution_buy__side_buy__den_all_orders__win_0930_0935",
+    "f113_trend_execution_sell__side_sell__den_all_orders__win_0930_0935",
+    "f114_counterflow_buy_liquidity__side_buy__den_all_orders__win_0930_0935",
+    "f115_counterflow_sell_liquidity__side_sell__den_all_orders__win_0930_0935",
+    "f118_withdraw_spread_widening__side_buy__den_all_orders__win_0930_0935",
+    "f118_withdraw_spread_widening__side_sell__den_all_orders__win_0930_0935",
+    "f119_withdraw_volatility_jump__side_buy__den_all_orders__win_0930_0935",
+    "f119_withdraw_volatility_jump__side_sell__den_all_orders__win_0930_0935",
+    "f120_withdraw_imbalance_flip__side_buy__den_all_orders__win_0930_0935",
+    "f120_withdraw_imbalance_flip__side_sell__den_all_orders__win_0930_0935",
+    "f121_cancel_impact_signed_250ms__side_buy__den_all_orders__win_0930_0935",
+    "f121_cancel_impact_signed_250ms__side_sell__den_all_orders__win_0930_0935",
+    "f122_cancel_impact_abs_250ms__side_buy__den_all_orders__win_0930_0935",
+    "f122_cancel_impact_abs_250ms__side_sell__den_all_orders__win_0930_0935",
+    "f123_algo_refill_100ms__side_buy__den_all_orders__win_0930_0935",
+    "f123_algo_refill_100ms__side_sell__den_all_orders__win_0930_0935",
+    "f124_algo_refill_500ms__side_buy__den_all_orders__win_0930_0935",
+    "f124_algo_refill_500ms__side_sell__den_all_orders__win_0930_0935",
+    "f125_algo_refill_1000ms__side_buy__den_all_orders__win_0930_0935",
+    "f125_algo_refill_1000ms__side_sell__den_all_orders__win_0930_0935",
+    "f126_algo_shock_withdrawal__side_buy__den_all_orders__win_0930_0935",
+    "f126_algo_shock_withdrawal__side_sell__den_all_orders__win_0930_0935",
+    "f127_algo_herding_follow__side_buy__den_all_orders__win_0930_0935",
+    "f127_algo_herding_follow__side_sell__den_all_orders__win_0930_0935",
+    "f128_algo_herding_contrarian__side_buy__den_all_orders__win_0930_0935",
+    "f128_algo_herding_contrarian__side_sell__den_all_orders__win_0930_0935",
+    "f131_maker_minus_taker__side_buy__den_all_orders__win_0930_0935",
+    "f131_maker_minus_taker__side_sell__den_all_orders__win_0930_0935",
+    "f132_refill_minus_withdrawal__side_buy__den_all_orders__win_0930_0935",
+    "f132_refill_minus_withdrawal__side_sell__den_all_orders__win_0930_0935",
+    "f133_directional_taker_net__side_buy__den_all_orders__win_0930_0935",
+    "f133_directional_taker_net__side_sell__den_all_orders__win_0930_0935",
+    "cph01_cancel_phase_kernel_energy__age_1000_10000ms__period_500ms__kernel_heat_20ms__den_event_pairs__win_0930_0935__side_buy",
+    "cph01_cancel_phase_kernel_energy__age_1000_10000ms__period_500ms__kernel_heat_50ms__den_event_pairs__win_0930_0935__side_buy",
+    "cph01_cancel_phase_kernel_energy__age_1000_10000ms__period_1000ms__kernel_heat_20ms__den_event_pairs__win_0930_0935__side_buy",
+    "cph01_cancel_phase_kernel_energy__age_1000_10000ms__period_1000ms__kernel_heat_50ms__den_event_pairs__win_0930_0935__side_buy",
+    "cph02_cancel_phase_cross_cycle_coherence__age_1000_10000ms__period_500ms__kernel_heat_20ms__den_cross_cycle_pairs__win_0930_0935__side_buy",
+    "cph02_cancel_phase_cross_cycle_coherence__age_1000_10000ms__period_500ms__kernel_heat_50ms__den_cross_cycle_pairs__win_0930_0935__side_buy",
+    "cph02_cancel_phase_cross_cycle_coherence__age_1000_10000ms__period_1000ms__kernel_heat_20ms__den_cross_cycle_pairs__win_0930_0935__side_buy",
+    "cph02_cancel_phase_cross_cycle_coherence__age_1000_10000ms__period_1000ms__kernel_heat_50ms__den_cross_cycle_pairs__win_0930_0935__side_buy",
+    "cph03_cancel_phase_cross_fitted_total_variation__age_1000_10000ms__period_500ms__kernel_heat_20ms__den_cross_fit_cycles__win_0930_0935__side_buy",
+    "cph03_cancel_phase_cross_fitted_total_variation__age_1000_10000ms__period_500ms__kernel_heat_50ms__den_cross_fit_cycles__win_0930_0935__side_buy",
+    "cph03_cancel_phase_cross_fitted_total_variation__age_1000_10000ms__period_1000ms__kernel_heat_20ms__den_cross_fit_cycles__win_0930_0935__side_buy",
+    "cph03_cancel_phase_cross_fitted_total_variation__age_1000_10000ms__period_1000ms__kernel_heat_50ms__den_cross_fit_cycles__win_0930_0935__side_buy",
+    "cph04_cancel_phase_kernel_attention_energy__age_1000_10000ms__period_500ms__kernel_heat_20ms__den_all_orders_squared__win_0930_0935__side_buy",
+    "cph04_cancel_phase_kernel_attention_energy__age_1000_10000ms__period_500ms__kernel_heat_50ms__den_all_orders_squared__win_0930_0935__side_buy",
+    "cph04_cancel_phase_kernel_attention_energy__age_1000_10000ms__period_1000ms__kernel_heat_20ms__den_all_orders_squared__win_0930_0935__side_buy",
+    "cph04_cancel_phase_kernel_attention_energy__age_1000_10000ms__period_1000ms__kernel_heat_50ms__den_all_orders_squared__win_0930_0935__side_buy",
+    "cph05_cancel_phase_cross_order_kernel_energy__age_1000_10000ms__period_500ms__kernel_heat_20ms__den_cross_order_pairs__win_0930_0935__side_buy",
+    "cph05_cancel_phase_cross_order_kernel_energy__age_1000_10000ms__period_500ms__kernel_heat_50ms__den_cross_order_pairs__win_0930_0935__side_buy",
+    "cph05_cancel_phase_cross_order_kernel_energy__age_1000_10000ms__period_1000ms__kernel_heat_20ms__den_cross_order_pairs__win_0930_0935__side_buy",
+    "cph05_cancel_phase_cross_order_kernel_energy__age_1000_10000ms__period_1000ms__kernel_heat_50ms__den_cross_order_pairs__win_0930_0935__side_buy",
+    "cph06_cancel_phase_sharp_kernel_energy__age_1000_10000ms__period_500ms__kernel_sharp_20_50ms__den_event_pairs__win_0930_0935__side_buy",
+    "cph06_cancel_phase_sharp_kernel_energy__age_1000_10000ms__period_1000ms__kernel_sharp_20_50ms__den_event_pairs__win_0930_0935__side_buy",
+    "cph07_cancel_phase_cross_order_sharp_kernel_energy__age_1000_10000ms__period_500ms__kernel_sharp_20_50ms__den_cross_order_pairs__win_0930_0935__side_buy",
+    "cph07_cancel_phase_cross_order_sharp_kernel_energy__age_1000_10000ms__period_1000ms__kernel_sharp_20_50ms__den_cross_order_pairs__win_0930_0935__side_buy",
+    "cph01_cancel_phase_kernel_energy__age_1000_10000ms__period_500ms__kernel_heat_20ms__den_event_pairs__win_0930_0935__side_sell",
+    "cph01_cancel_phase_kernel_energy__age_1000_10000ms__period_500ms__kernel_heat_50ms__den_event_pairs__win_0930_0935__side_sell",
+    "cph01_cancel_phase_kernel_energy__age_1000_10000ms__period_1000ms__kernel_heat_20ms__den_event_pairs__win_0930_0935__side_sell",
+    "cph01_cancel_phase_kernel_energy__age_1000_10000ms__period_1000ms__kernel_heat_50ms__den_event_pairs__win_0930_0935__side_sell",
+    "cph02_cancel_phase_cross_cycle_coherence__age_1000_10000ms__period_500ms__kernel_heat_20ms__den_cross_cycle_pairs__win_0930_0935__side_sell",
+    "cph02_cancel_phase_cross_cycle_coherence__age_1000_10000ms__period_500ms__kernel_heat_50ms__den_cross_cycle_pairs__win_0930_0935__side_sell",
+    "cph02_cancel_phase_cross_cycle_coherence__age_1000_10000ms__period_1000ms__kernel_heat_20ms__den_cross_cycle_pairs__win_0930_0935__side_sell",
+    "cph02_cancel_phase_cross_cycle_coherence__age_1000_10000ms__period_1000ms__kernel_heat_50ms__den_cross_cycle_pairs__win_0930_0935__side_sell",
+    "cph03_cancel_phase_cross_fitted_total_variation__age_1000_10000ms__period_500ms__kernel_heat_20ms__den_cross_fit_cycles__win_0930_0935__side_sell",
+    "cph03_cancel_phase_cross_fitted_total_variation__age_1000_10000ms__period_500ms__kernel_heat_50ms__den_cross_fit_cycles__win_0930_0935__side_sell",
+    "cph03_cancel_phase_cross_fitted_total_variation__age_1000_10000ms__period_1000ms__kernel_heat_20ms__den_cross_fit_cycles__win_0930_0935__side_sell",
+    "cph03_cancel_phase_cross_fitted_total_variation__age_1000_10000ms__period_1000ms__kernel_heat_50ms__den_cross_fit_cycles__win_0930_0935__side_sell",
+    "cph04_cancel_phase_kernel_attention_energy__age_1000_10000ms__period_500ms__kernel_heat_20ms__den_all_orders_squared__win_0930_0935__side_sell",
+    "cph04_cancel_phase_kernel_attention_energy__age_1000_10000ms__period_500ms__kernel_heat_50ms__den_all_orders_squared__win_0930_0935__side_sell",
+    "cph04_cancel_phase_kernel_attention_energy__age_1000_10000ms__period_1000ms__kernel_heat_20ms__den_all_orders_squared__win_0930_0935__side_sell",
+    "cph04_cancel_phase_kernel_attention_energy__age_1000_10000ms__period_1000ms__kernel_heat_50ms__den_all_orders_squared__win_0930_0935__side_sell",
+    "cph05_cancel_phase_cross_order_kernel_energy__age_1000_10000ms__period_500ms__kernel_heat_20ms__den_cross_order_pairs__win_0930_0935__side_sell",
+    "cph05_cancel_phase_cross_order_kernel_energy__age_1000_10000ms__period_500ms__kernel_heat_50ms__den_cross_order_pairs__win_0930_0935__side_sell",
+    "cph05_cancel_phase_cross_order_kernel_energy__age_1000_10000ms__period_1000ms__kernel_heat_20ms__den_cross_order_pairs__win_0930_0935__side_sell",
+    "cph05_cancel_phase_cross_order_kernel_energy__age_1000_10000ms__period_1000ms__kernel_heat_50ms__den_cross_order_pairs__win_0930_0935__side_sell",
+    "cph06_cancel_phase_sharp_kernel_energy__age_1000_10000ms__period_500ms__kernel_sharp_20_50ms__den_event_pairs__win_0930_0935__side_sell",
+    "cph06_cancel_phase_sharp_kernel_energy__age_1000_10000ms__period_1000ms__kernel_sharp_20_50ms__den_event_pairs__win_0930_0935__side_sell",
+    "cph07_cancel_phase_cross_order_sharp_kernel_energy__age_1000_10000ms__period_500ms__kernel_sharp_20_50ms__den_cross_order_pairs__win_0930_0935__side_sell",
+    "cph07_cancel_phase_cross_order_sharp_kernel_energy__age_1000_10000ms__period_1000ms__kernel_sharp_20_50ms__den_cross_order_pairs__win_0930_0935__side_sell",
+    "dm01_exact_buy",
+    "dm01_exact_sell",
+    "dm02_confirmed_buy",
+    "dm02_confirmed_sell",
+    "dm05_lot_floor_buy",
+    "dm05_lot_floor_sell",
+    "dm06_soft_under_buy",
+    "dm06_soft_under_sell",
+    "dm07_fresh_match_buy",
+    "dm07_fresh_match_sell",
+    "dm08_adaptive_repeat_buy",
+    "dm08_adaptive_repeat_sell",
+    "dm09_two_level_buy",
+    "dm09_two_level_sell",
+    "dm10_excess_cancel_buy",
+    "dm10_excess_cancel_sell",
+    "dm11_recent_buy",
+    "dm11_recent_sell",
+    "dm12_persistent_buy",
+    "dm12_persistent_sell",
+    "f87_algo_return_excess_kurtosis__side_buy__den_all_orders__win_0930_0935",
+    "f87_algo_return_excess_kurtosis__side_sell__den_all_orders__win_0930_0935",
+    "f88_algo_realized_semivariance_balance__side_buy__den_all_orders__win_0930_0935",
+    "f88_algo_realized_semivariance_balance__side_sell__den_all_orders__win_0930_0935",
+    "f89_algo_contiguous_path_efficiency__side_buy__den_all_orders__win_0930_0935",
+    "f89_algo_contiguous_path_efficiency__side_sell__den_all_orders__win_0930_0935",
+    "f90_algo_max_drawdown_strength__side_buy__den_all_orders__win_0930_0935",
+    "f90_algo_max_drawdown_strength__side_sell__den_all_orders__win_0930_0935",
+    "f93_algo_spread_normalized_realized_volatility__side_buy__den_all_orders__win_0930_0935",
+    "f93_algo_spread_normalized_realized_volatility__side_sell__den_all_orders__win_0930_0935",
+    "f94_algo_detected_jump_path_share__side_buy__den_all_orders__win_0930_0935",
+    "f94_algo_detected_jump_path_share__side_sell__den_all_orders__win_0930_0935",
+    "f95_algo_trade_count_impact_illiquidity__side_buy__den_all_orders__win_0930_0935",
+    "f95_algo_trade_count_impact_illiquidity__side_sell__den_all_orders__win_0930_0935",
+    "f135_algo_max_runup_strength__side_buy__den_all_orders__win_0930_0935",
+    "f135_algo_max_runup_strength__side_sell__den_all_orders__win_0930_0935"
+  ],
+  "output_root": "/home/wenjie/hdd-store/outputs/sirui/sse-latest-20261103-01a19eb6/generation2/A/factor-bank",
+  "run_identity_sha256": "e2371bd2298821f5959f6f3b969cf8c38a3b8cb0ee81947f812093a2532bc8ad",
+  "scientific_identity": {
+    "exchange": "XSHG",
+    "runtime_sha256": "36a3f59383eaabe00e088cc4eca9d50b7bc30ca1c1cbe1a29ff34d873b1dffb9",
+    "scope_sha256": "4137a50de897f42939892ad814bd4417e8791823d0fea34eb19db5f1221a6666"
+  },
+  "execution_revision": "154e2b8fa949deb7b25ce78373b2e8dfc1c05ce6",
+  "all_sources_and_merged_native_verified": true,
+  "monthly_scientific_audits_passed": true,
+  "guard_accepted": true,
+  "scope_absent_after_exit": true,
+  "controller_exit": {
+    "exit_codes": [
+      0
+    ],
+    "source_exit_record": {
+      "label": "large27-day-run-000",
+      "guard_name": "sse683-incremental-a-large27-day-run-000-tk18n",
+      "exit_code": 0,
+      "started_epoch": 1793822294.0990534,
+      "finished_epoch": 1793822545.9753478,
+      "manifest": "/home/wenjie/.local/state/sirui/sse-latest-20261103-01a19eb6/takeover-01a19ff8/r29/guards/sse683-incremental-a-large27-day-run-000-tk18n.json"
+    }
+  },
+  "days": [
+    {
+      "date": "2026-07-01",
+      "stock_days": 2310,
+      "sources": {
+        "old": {
+          "sha256": "a608831330673e28b4fdd1e26f5796bd87608e6dab7fca181919a123345fda13",
+          "columns": 272
+        },
+        "cancel_buy": {
+          "sha256": "0bab11485afd7b393376ce8a1e72916e3a3e0d9ecbcdfb04cc4a48cd260052bd",
+          "columns": 24
+        },
+        "cancel_sell": {
+          "sha256": "c16e78cc3327881ac7f6a76d0e601cc4b85db7813ce32d3c79878185c4bca0d4",
+          "columns": 24
+        },
+        "depth": {
+          "sha256": "3b0cb7a3a634277aa3822d7fc0fd700461fd26e1fa6f5ae0da8308a63c484fa5",
+          "columns": 20
+        },
+        "model328": {
+          "sha256": "7862355ef617dd2600b0b6d6fc4a10ce6072c6a8e991cc3fb14ecd588308bb6f",
+          "columns": 340
+        }
+      },
+      "inventory": {
+        "objects": 34,
+        "bytes": 18815264,
+        "keys_sha256": "298c213d7891633c536419ef06845f8363f28d795f9a6e82581376359ba87bd4",
+        "float_bits_and_scientific_stock_audits_verified": true
+      },
+      "daily_audit_sha256": "d8bec87d802dbcf8fd47661853ead7ef4be504744ead3a36cb8045b21497dc42",
+      "censoring": {
+        "censored_node_fraction": 0.007221223705003786,
+        "censored_nodes": 23090,
+        "censored_positive_count_numerator": 1639.3333041751434,
+        "censored_positive_numerator_fraction": 0.007241505082503174,
+        "nodes": 3197519,
+        "passed": true,
+        "positive_count_numerator": 226380.19106498707
+      },
+      "special_positive_gap_edges": 0
+    },
+    {
+      "date": "2026-07-02",
+      "stock_days": 2310,
+      "sources": {
+        "old": {
+          "sha256": "af9dd3099244088b973acb1f165c22ae20cdecab2a73f97bb0143ed0229c739f",
+          "columns": 272
+        },
+        "cancel_buy": {
+          "sha256": "2791a8cb31433d70d26c2aa4087507f711ae04681c1b9fd9b622936d715aeb0c",
+          "columns": 24
+        },
+        "cancel_sell": {
+          "sha256": "99daafefb2f5dc613cd74e956ec7bc0133910b280179d35d6c7a7f9d905cc442",
+          "columns": 24
+        },
+        "depth": {
+          "sha256": "e2515f561a57a32ab7a7a0df559b3657a0689a7b98ec95b76a925da45a42d711",
+          "columns": 20
+        },
+        "model328": {
+          "sha256": "55f26fe955f991875aec09f18fd9c64b6c53722bad906cc15bfb0fd33f4cd26e",
+          "columns": 340
+        }
+      },
+      "inventory": {
+        "objects": 34,
+        "bytes": 18961417,
+        "keys_sha256": "eaea5e1b70c0ce9d802c1b8dc95f9b67c402d7e1dfc2db6c8b94f4ac38daa20f",
+        "float_bits_and_scientific_stock_audits_verified": true
+      },
+      "daily_audit_sha256": "f1aef5ccce647088269a0c231b6d7fcadb0f5383fcb1379c214045a08292d9cd",
+      "censoring": {
+        "censored_node_fraction": 0.0064353549076207155,
+        "censored_nodes": 25859,
+        "censored_positive_count_numerator": 1844.1450980984066,
+        "censored_positive_numerator_fraction": 0.0072143059138732625,
+        "nodes": 4018271,
+        "passed": true,
+        "positive_count_numerator": 255623.35727295355
+      },
+      "special_positive_gap_edges": 0
+    },
+    {
+      "date": "2026-07-03",
+      "stock_days": 2308,
+      "sources": {
+        "old": {
+          "sha256": "bbcd2f356803d810dbe35366705ff3aaad8daae0f8e5c95db084c6a961165ecf",
+          "columns": 272
+        },
+        "cancel_buy": {
+          "sha256": "2c6b072b27f9210afbafc58f8e3cd72af7a26ecef3eeb34fac579ced0eafcf60",
+          "columns": 24
+        },
+        "cancel_sell": {
+          "sha256": "68cc9b6e1acbed556593c55550d8aa63751791179217af9357dd2e78313a1dd9",
+          "columns": 24
+        },
+        "depth": {
+          "sha256": "20edc5f99536be90e3d967f748040f4eebf729fe3fc994d8fabc898a6ec45fd5",
+          "columns": 20
+        },
+        "model328": {
+          "sha256": "f524e90c63f0c6b74c4c4d1b14a94d029f68aaecbb74b4271a00efdf1197ed5e",
+          "columns": 340
+        }
+      },
+      "inventory": {
+        "objects": 34,
+        "bytes": 18872788,
+        "keys_sha256": "965db287900fd37edb603a7b56f357e8f1d0fae4e9c88acfdecd6d55b8fdff2b",
+        "float_bits_and_scientific_stock_audits_verified": true
+      },
+      "daily_audit_sha256": "d64804de17c59ac0a25df0c316f6bf9afe2c5a71e1eb173d355af847d0843a16",
+      "censoring": {
+        "censored_node_fraction": 0.007109395764713093,
+        "censored_nodes": 24127,
+        "censored_positive_count_numerator": 1914.2362616674873,
+        "censored_positive_numerator_fraction": 0.008174671877807014,
+        "nodes": 3393678,
+        "passed": true,
+        "positive_count_numerator": 234166.73969072037
+      },
+      "special_positive_gap_edges": 0
+    },
+    {
+      "date": "2026-07-06",
+      "stock_days": 2307,
+      "sources": {
+        "old": {
+          "sha256": "df30f2bec448ea3c2d3c5e5ef6aa2850ab652d97787e524f7f471d614e37ba1c",
+          "columns": 272
+        },
+        "cancel_buy": {
+          "sha256": "6bc4b94c96ff4a510ee81ece7ca3ed8a307322df07b58b2dc462340224388677",
+          "columns": 24
+        },
+        "cancel_sell": {
+          "sha256": "ea780e1d141c3f18d1ddb43a832fe100af60c2d9adf9d2c5c78414617332ab5e",
+          "columns": 24
+        },
+        "depth": {
+          "sha256": "901bd86ab0cbbd063e16811c0b86b1761c516a7c88b2c67ff9d5d9c78bcfcec6",
+          "columns": 20
+        },
+        "model328": {
+          "sha256": "358e3e8be13a5bddcecb176478a02065e69b1001bfb8bb7fb11ebe2356f648e7",
+          "columns": 340
+        }
+      },
+      "inventory": {
+        "objects": 34,
+        "bytes": 18831326,
+        "keys_sha256": "b27909ee12ee29c9f24e4a7dedaba37c1a597fedbd4cd56b39e34a1afcfe648a",
+        "float_bits_and_scientific_stock_audits_verified": true
+      },
+      "daily_audit_sha256": "54b573b9cbf7344dfd1983f17b5ecd4769d4fc6f5762552b1dbf3048d2e4cbf6",
+      "censoring": {
+        "censored_node_fraction": 0.007455404428239704,
+        "censored_nodes": 23425,
+        "censored_positive_count_numerator": 1710.7620830334583,
+        "censored_positive_numerator_fraction": 0.007909155741259496,
+        "nodes": 3142016,
+        "passed": true,
+        "positive_count_numerator": 216301.47881764022
+      },
+      "special_positive_gap_edges": 0
+    },
+    {
+      "date": "2026-07-07",
+      "stock_days": 2307,
+      "sources": {
+        "old": {
+          "sha256": "f90071703518ece2b9efbdb0c9ca968979d71a9892e7184a417e2b2515105d28",
+          "columns": 272
+        },
+        "cancel_buy": {
+          "sha256": "d6cc1834ebab9413a909ae1d8c5ce390ee07cb408a0f21aed31a274edc668206",
+          "columns": 24
+        },
+        "cancel_sell": {
+          "sha256": "1a9ac9af25ae9c914ad2d1b1c5fcdc35a5cf0e33d885ec4cdbd4fa7216a26fa8",
+          "columns": 24
+        },
+        "depth": {
+          "sha256": "3739751e6eedbdf71f22911d8771563b1ae3f6c887b7550344225491d96ffdc6",
+          "columns": 20
+        },
+        "model328": {
+          "sha256": "d277c8b251c68bf2504657d41edfe1c15e9caa9347ae98c5b1b8b711e1be2407",
+          "columns": 340
+        }
+      },
+      "inventory": {
+        "objects": 34,
+        "bytes": 18831878,
+        "keys_sha256": "0e32e4a056d9248c4041dd123ce27a54bf0cd2be0b0ca926378108abeb8a3b80",
+        "float_bits_and_scientific_stock_audits_verified": true
+      },
+      "daily_audit_sha256": "013de7912d6892b8cc900c5da6a1cacef00b563966842dcaff0dfd1293b04dca",
+      "censoring": {
+        "censored_node_fraction": 0.006605977518108514,
+        "censored_nodes": 18561,
+        "censored_positive_count_numerator": 1531.6719236592824,
+        "censored_positive_numerator_fraction": 0.007236625117693526,
+        "nodes": 2809728,
+        "passed": true,
+        "positive_count_numerator": 211655.55749383083
+      },
+      "special_positive_gap_edges": 0
+    },
+    {
+      "date": "2026-07-08",
+      "stock_days": 2307,
+      "sources": {
+        "old": {
+          "sha256": "4cad1b40aa1f4697f96c064f77a4070afaab14c858451c3a0025341eae907c24",
+          "columns": 272
+        },
+        "cancel_buy": {
+          "sha256": "6576e1a49f23455890afe74def97ad6d09b7526802b918c2d82586b512a30146",
+          "columns": 24
+        },
+        "cancel_sell": {
+          "sha256": "37782af56277f98abce84c8f0589408729f4124d5e0fd040a0898580ea34b7ad",
+          "columns": 24
+        },
+        "depth": {
+          "sha256": "79480cd357713ee009a2eea6b7460545338b25e10be5abd6030b90ede91661d6",
+          "columns": 20
+        },
+        "model328": {
+          "sha256": "9565448f54b7fc023f76faea19b21ea6e62f1f4d8cc1f15c7ca95cd7cff7f4f5",
+          "columns": 340
+        }
+      },
+      "inventory": {
+        "objects": 34,
+        "bytes": 18807857,
+        "keys_sha256": "42a2c47b26268355a2dee8a388c648d8affcd503c4d4092e8f24bca93a9ad16e",
+        "float_bits_and_scientific_stock_audits_verified": true
+      },
+      "daily_audit_sha256": "f3552f90cadf0bccab013520d6a2b9bafd90884a5cf2857f28e2771c0317d171",
+      "censoring": {
+        "censored_node_fraction": 0.00798988267329874,
+        "censored_nodes": 21531,
+        "censored_positive_count_numerator": 1896.303236274676,
+        "censored_positive_numerator_fraction": 0.009054308750168015,
+        "nodes": 2694783,
+        "passed": true,
+        "positive_count_numerator": 209436.55541230438
+      },
+      "special_positive_gap_edges": 0
+    },
+    {
+      "date": "2026-07-09",
+      "stock_days": 2307,
+      "sources": {
+        "old": {
+          "sha256": "1560316823f778d69b05623432b598b25f9049a7e703f9f8ca1bab5c088b551c",
+          "columns": 272
+        },
+        "cancel_buy": {
+          "sha256": "1cc02f49cc0663e77fefd54101dec333c7e37ace3bf54ecac01e5b3656a54f25",
+          "columns": 24
+        },
+        "cancel_sell": {
+          "sha256": "94a82b1b5ffcfe94a23458598f4dd968213910f7c936b08e1d8c99d6dd961197",
+          "columns": 24
+        },
+        "depth": {
+          "sha256": "b1104d36112ad18201910933b3aac0f43b6d95051fb4542c349276924d17f782",
+          "columns": 20
+        },
+        "model328": {
+          "sha256": "2fe2e17067bf4d7e9f2858e5c6b0ca1a98b501ac93b851f821f97818276c69a7",
+          "columns": 340
+        }
+      },
+      "inventory": {
+        "objects": 34,
+        "bytes": 18784427,
+        "keys_sha256": "c830c30f44b0001486693f956d5da256511112fbf6187fef052bfd4778327c43",
+        "float_bits_and_scientific_stock_audits_verified": true
+      },
+      "daily_audit_sha256": "3338666b95edc829dc027a8b59389e470f3c7aa1e4081af661a6d0748577bbb6",
+      "censoring": {
+        "censored_node_fraction": 0.00610635164379639,
+        "censored_nodes": 17294,
+        "censored_positive_count_numerator": 1486.86297661417,
+        "censored_positive_numerator_fraction": 0.007051231122132711,
+        "nodes": 2832133,
+        "passed": true,
+        "positive_count_numerator": 210865.72697172553
+      },
+      "special_positive_gap_edges": 0
+    },
+    {
+      "date": "2026-07-10",
+      "stock_days": 2307,
+      "sources": {
+        "old": {
+          "sha256": "2db920eb83056a27f5cb82835fc791a8115192adcb85e1724c67a39481d83d8b",
+          "columns": 272
+        },
+        "cancel_buy": {
+          "sha256": "8ed98750ec0d1aa671c18ffbe302a6f99896b677126a55b58adbe2277e1394a0",
+          "columns": 24
+        },
+        "cancel_sell": {
+          "sha256": "c12497f4ecfdb1dbd60387090744a493c059dd2dc26a38b5161cd44e17a366ff",
+          "columns": 24
+        },
+        "depth": {
+          "sha256": "fd578c621d52e6417e02e5a1e19b3a5e2fd8f5b5ef413876e218099937453377",
+          "columns": 20
+        },
+        "model328": {
+          "sha256": "059591b87e7f5847e2a87afa85504ecc10f825cb46570984f67c65832ee35e6c",
+          "columns": 340
+        }
+      },
+      "inventory": {
+        "objects": 34,
+        "bytes": 18775935,
+        "keys_sha256": "8aa3fcadad6b2894d5d891ffc10a1e1f432d9d5dd9058209ac5bbdeb933621b0",
+        "float_bits_and_scientific_stock_audits_verified": true
+      },
+      "daily_audit_sha256": "652c48b4ad0d84280cd23c7bd835161aa077d00350244d12091ae070a943642b",
+      "censoring": {
+        "censored_node_fraction": 0.006807532378638228,
+        "censored_nodes": 21522,
+        "censored_positive_count_numerator": 1689.5060218695048,
+        "censored_positive_numerator_fraction": 0.0073916129588078175,
+        "nodes": 3161498,
+        "passed": true,
+        "positive_count_numerator": 228570.68291925322
+      },
+      "special_positive_gap_edges": 0
+    },
+    {
+      "date": "2026-07-15",
+      "stock_days": 2307,
+      "sources": {
+        "old": {
+          "sha256": "0cb0c8a7ef48b3bb828239884bca2e80d83e4c892da2fd882a9b4c98b2e6d06e",
+          "columns": 272
+        },
+        "cancel_buy": {
+          "sha256": "57a1c01be00bb73db0f3531464493d609e5eb5c0c5f66ed78e87d790ece0f6e9",
+          "columns": 24
+        },
+        "cancel_sell": {
+          "sha256": "89536d70c8a8f17654307315b5ab01135f4b769d90e6ceb45b9ede3bf4a72183",
+          "columns": 24
+        },
+        "depth": {
+          "sha256": "7f33bd73c0aebe7617c33c5d03ae39d44522b0f6411f499878d9e92da6b6e31c",
+          "columns": 20
+        },
+        "model328": {
+          "sha256": "5717c1bbcce195fd66e6fbfb49eda2def1cc03cc454554ac315025b80da7bb69",
+          "columns": 340
+        }
+      },
+      "inventory": {
+        "objects": 34,
+        "bytes": 18822469,
+        "keys_sha256": "cbbbf71f7a610e2a48425464774eced5805a6aa13007c4fad3ad1f571337cf06",
+        "float_bits_and_scientific_stock_audits_verified": true
+      },
+      "daily_audit_sha256": "1a34bdd1e91b7ac3cf9f4cb48a90bd2c98c13a341080aa43a134f59528c07f49",
+      "censoring": {
+        "censored_node_fraction": 0.006815577454179012,
+        "censored_nodes": 20466,
+        "censored_positive_count_numerator": 1447.3438866280048,
+        "censored_positive_numerator_fraction": 0.00676952023054653,
+        "nodes": 3002827,
+        "passed": true,
+        "positive_count_numerator": 213803.02256828547
+      },
+      "special_positive_gap_edges": 0
+    },
+    {
+      "date": "2026-07-16",
+      "stock_days": 2307,
+      "sources": {
+        "old": {
+          "sha256": "e8007c7b219ff27bcd98a0ef03b90644d059ea4f9037e830dce8ac2de8ccc66d",
+          "columns": 272
+        },
+        "cancel_buy": {
+          "sha256": "344ebbb7565df6df12d7770b13de55af9361900e1f9f7ade5d3314d635568918",
+          "columns": 24
+        },
+        "cancel_sell": {
+          "sha256": "27015a9ed987bc102daad0a741c186674da6de56419c1e08e6f141f34183dc83",
+          "columns": 24
+        },
+        "depth": {
+          "sha256": "0279e1dc577d8331f760f59e27d2281aa6d5bb593d28a16c04165773930c4a61",
+          "columns": 20
+        },
+        "model328": {
+          "sha256": "ffef4fb81f25cdf7a61e9969a3b8f73b28812fa9089c8dc80b903eafe99752cc",
+          "columns": 340
+        }
+      },
+      "inventory": {
+        "objects": 34,
+        "bytes": 18894666,
+        "keys_sha256": "237825b64e1bef8054759af903eb4789f425e3f84279bd560ec016397be685f6",
+        "float_bits_and_scientific_stock_audits_verified": true
+      },
+      "daily_audit_sha256": "d53ce2cff1411dd9a7dcf2248730ea001d69c5bab8c38f77eefc055141489b56",
+      "censoring": {
+        "censored_node_fraction": 0.00848697573514714,
+        "censored_nodes": 26027,
+        "censored_positive_count_numerator": 1881.8463287394854,
+        "censored_positive_numerator_fraction": 0.008506388528224131,
+        "nodes": 3066699,
+        "passed": true,
+        "positive_count_numerator": 221227.41307848025
+      },
+      "special_positive_gap_edges": 0
+    },
+    {
+      "date": "2026-07-17",
+      "stock_days": 2307,
+      "sources": {
+        "old": {
+          "sha256": "d30d4d861a6ea9bfc3c6987a9c39019b46499426ca27556d352b091cbbc314aa",
+          "columns": 272
+        },
+        "cancel_buy": {
+          "sha256": "8463965660abbcf07f8a92cdaed7b51368fe641177356fc6046d8b351af433c7",
+          "columns": 24
+        },
+        "cancel_sell": {
+          "sha256": "0b65f1913daa50639bedbe9f05f19855b71e2a2bf675a3cbc2fa41dbc22509e0",
+          "columns": 24
+        },
+        "depth": {
+          "sha256": "632fc68c930fa0f270910b338bb1263b9b4b201353035b8c680eac02fc9cc9d3",
+          "columns": 20
+        },
+        "model328": {
+          "sha256": "9cf5c628e97b7cba6f787610ac5113a8d6eb6fce9100ecdf1d1730eac62d33f0",
+          "columns": 340
+        }
+      },
+      "inventory": {
+        "objects": 34,
+        "bytes": 18848681,
+        "keys_sha256": "8ef296f08d2f88a2673b2d021e324b1e1e2bd8b7cb789493df70f0c5d596bd59",
+        "float_bits_and_scientific_stock_audits_verified": true
+      },
+      "daily_audit_sha256": "429d2b0c4881439ee34229d8d9157eae9821bbc570bdf315cb83a3d4ea39e6c6",
+      "censoring": {
+        "censored_node_fraction": 0.008607453704389381,
+        "censored_nodes": 24409,
+        "censored_positive_count_numerator": 1716.2861619611824,
+        "censored_positive_numerator_fraction": 0.008340671236757849,
+        "nodes": 2835798,
+        "passed": true,
+        "positive_count_numerator": 205773.14621842475
+      },
+      "special_positive_gap_edges": 0
+    },
+    {
+      "date": "2026-07-20",
+      "stock_days": 2307,
+      "sources": {
+        "old": {
+          "sha256": "67a7d033f925d47689ad1af1e6729e7487247f9b934564ad01a2cbc4a91667ff",
+          "columns": 272
+        },
+        "cancel_buy": {
+          "sha256": "af73ee7776e1de9f4ef5418c96ce300a0af0755a27aed5b623f44bd5e7a16b3c",
+          "columns": 24
+        },
+        "cancel_sell": {
+          "sha256": "d941b4203cb6d449d30ac55b9e9c1cfb06b8216a691af45177ef69519db0c006",
+          "columns": 24
+        },
+        "depth": {
+          "sha256": "5fe4f7dd5bb726783c4194b9b4f3d45802a36eeeb04b7bfe82204a126284483d",
+          "columns": 20
+        },
+        "model328": {
+          "sha256": "f3e0c88c6526d391496f08654742268b2ce18275b10d1b02b57c2c63efbf9068",
+          "columns": 340
+        }
+      },
+      "inventory": {
+        "objects": 34,
+        "bytes": 18912760,
+        "keys_sha256": "f91b64a28a67ed679f6a4582c4dd0c8e436f5ed3cb1121a1b2156e6fabb0c63e",
+        "float_bits_and_scientific_stock_audits_verified": true
+      },
+      "daily_audit_sha256": "58664bcbc16c41492fc630e810151d5a40e216ad7fb9bbae094a6d6d0cd23e9a",
+      "censoring": {
+        "censored_node_fraction": 0.006661721558937337,
+        "censored_nodes": 21150,
+        "censored_positive_count_numerator": 1613.4318178982367,
+        "censored_positive_numerator_fraction": 0.007280594430160207,
+        "nodes": 3174855,
+        "passed": true,
+        "positive_count_numerator": 221607.15493428928
+      },
+      "special_positive_gap_edges": 0
+    },
+    {
+      "date": "2026-07-21",
+      "stock_days": 2308,
+      "sources": {
+        "old": {
+          "sha256": "8f2a00ebbc267bbaea1ba56ae3675aecc6ceaad6e8e51a5d14252682dfcb9dde",
+          "columns": 272
+        },
+        "cancel_buy": {
+          "sha256": "0878442773d13fa298aaf6839bfbaaf6468ff96aae9aa2840367c02f03897c8f",
+          "columns": 24
+        },
+        "cancel_sell": {
+          "sha256": "8df69ce608d5b00a92ad002bf0535809b9aa35313a6e544f3df6301b47e3a425",
+          "columns": 24
+        },
+        "depth": {
+          "sha256": "00e97de7a22af68bd19d11329a7a57605e02accb16f168e338c48ed1dbc2a48f",
+          "columns": 20
+        },
+        "model328": {
+          "sha256": "aa5aef2d4d9eedfc7ccfdb6bc804e87a36879705b3f2708f9f69ae436894e7b8",
+          "columns": 340
+        }
+      },
+      "inventory": {
+        "objects": 34,
+        "bytes": 18922016,
+        "keys_sha256": "9246cc0f989f483540085c79d5683eb1a5ca75bbdf3d5ee29f07218a1484628a",
+        "float_bits_and_scientific_stock_audits_verified": true
+      },
+      "daily_audit_sha256": "e2d72a28ee3d7cdcf13945232b90d00ee6f0019060744d2063a5a657e23fcff6",
+      "censoring": {
+        "censored_node_fraction": 0.006452363659710045,
+        "censored_nodes": 20904,
+        "censored_positive_count_numerator": 1793.1983407795349,
+        "censored_positive_numerator_fraction": 0.0078040901808461415,
+        "nodes": 3239743,
+        "passed": true,
+        "positive_count_numerator": 229776.73235768673
+      },
+      "special_positive_gap_edges": 0
+    },
+    {
+      "date": "2026-07-22",
+      "stock_days": 2308,
+      "sources": {
+        "old": {
+          "sha256": "39179b57c1d02acd364b8315ee24d9c75288a3063429981b0141e99ee13b0234",
+          "columns": 272
+        },
+        "cancel_buy": {
+          "sha256": "92b3cb16ef1465a0017692d90fe012c72d60d444ddc3b7a53d7a09d12f9d16af",
+          "columns": 24
+        },
+        "cancel_sell": {
+          "sha256": "311a627411e9f6a0452c81063394beedc73871005cca66a1392385a824a19646",
+          "columns": 24
+        },
+        "depth": {
+          "sha256": "fa9748635c98cc991851066eb1e80f842c1767393c0af19a6d62223de4169bd2",
+          "columns": 20
+        },
+        "model328": {
+          "sha256": "6d12d7a43f7dcac536db47c3934ffbbc7a976269893dfd3b870641e3ba26df4e",
+          "columns": 340
+        }
+      },
+      "inventory": {
+        "objects": 34,
+        "bytes": 18873539,
+        "keys_sha256": "5083d3b006dd90dff3ac31917fcfeeb4c645ada0dd36950796f34a4861ee275a",
+        "float_bits_and_scientific_stock_audits_verified": true
+      },
+      "daily_audit_sha256": "7c0c00043de594e086aa42bcb5667952766c21633b6a03ff4f534da0093e327e",
+      "censoring": {
+        "censored_node_fraction": 0.006598398848519058,
+        "censored_nodes": 20831,
+        "censored_positive_count_numerator": 1421.3435829670066,
+        "censored_positive_numerator_fraction": 0.006609431643065236,
+        "nodes": 3156978,
+        "passed": true,
+        "positive_count_numerator": 215047.77713501465
+      },
+      "special_positive_gap_edges": 0
+    },
+    {
+      "date": "2026-07-23",
+      "stock_days": 2308,
+      "sources": {
+        "old": {
+          "sha256": "6673fd5486c3aaf17620a24fd5b04b095b1fec7c2c8eddd5d5b4dca29783ad6c",
+          "columns": 272
+        },
+        "cancel_buy": {
+          "sha256": "3160e1a21410890ee9fc03a4b9cf7e7f7c9576e2f63cea783af74e5d68b086cb",
+          "columns": 24
+        },
+        "cancel_sell": {
+          "sha256": "a4c20f4ccc3e9d193a2fc5db10a0820c3325b56e36545ebc809234b3ea977509",
+          "columns": 24
+        },
+        "depth": {
+          "sha256": "b64996f45e85ef38b7a8500a56a68928a83e5ff1d0b730e17602e3a1a9386c10",
+          "columns": 20
+        },
+        "model328": {
+          "sha256": "dcb292816fc16db2a44cf624014a77ab91b1e3c5947e38a631a276c1e4782da4",
+          "columns": 340
+        }
+      },
+      "inventory": {
+        "objects": 34,
+        "bytes": 18785264,
+        "keys_sha256": "68f1812ed9c9145c70c8117064f7f334c102840b9c780031dea6e086fc04e571",
+        "float_bits_and_scientific_stock_audits_verified": true
+      },
+      "daily_audit_sha256": "c213e25d21dbb17c3023937c1bb04355751f56858359f22c194733a58d83c2cf",
+      "censoring": {
+        "censored_node_fraction": 0.008291863042305916,
+        "censored_nodes": 22664,
+        "censored_positive_count_numerator": 1568.399201087318,
+        "censored_positive_numerator_fraction": 0.007982102981670607,
+        "nodes": 2733282,
+        "passed": true,
+        "positive_count_numerator": 196489.47209636992
+      },
+      "special_positive_gap_edges": 0
+    },
+    {
+      "date": "2026-07-24",
+      "stock_days": 2308,
+      "sources": {
+        "old": {
+          "sha256": "2428511a9861d080a3be7b64ca5ded41ea65ea2a6238e0ccdbd77d8b4e371a5d",
+          "columns": 272
+        },
+        "cancel_buy": {
+          "sha256": "4134359e310355d7f309f4bbf6c5354486a6f6d66d312ffbd717beeab1ad23c7",
+          "columns": 24
+        },
+        "cancel_sell": {
+          "sha256": "97b4cebae11daf7924c94d9372f5728743048f1f4c748cf7101fe6ae8fac0616",
+          "columns": 24
+        },
+        "depth": {
+          "sha256": "a17f643297b257f8168b2058a1999f0e9c19e9b0cad58c54f93f78bdb0d65be7",
+          "columns": 20
+        },
+        "model328": {
+          "sha256": "1be2aa7791f4b9e65fc7c8ebad424b9a4476baaa84898e447eb35b52e68a7433",
+          "columns": 340
+        }
+      },
+      "inventory": {
+        "objects": 34,
+        "bytes": 18822846,
+        "keys_sha256": "691a24bd8cfccf999876eee745e004ee056e3a713fa0d26685bc0420eb089bbf",
+        "float_bits_and_scientific_stock_audits_verified": true
+      },
+      "daily_audit_sha256": "20af7e97e2b47a44dbc1679a234266113321521ed641be3479fb48bd4ee9dacd",
+      "censoring": {
+        "censored_node_fraction": 0.006747123953927518,
+        "censored_nodes": 19366,
+        "censored_positive_count_numerator": 1269.3957239384824,
+        "censored_positive_numerator_fraction": 0.0068454431867318675,
+        "nodes": 2870260,
+        "passed": true,
+        "positive_count_numerator": 185436.60203022062
+      },
+      "special_positive_gap_edges": 0
+    },
+    {
+      "date": "2026-07-27",
+      "stock_days": 2309,
+      "sources": {
+        "old": {
+          "sha256": "c2183a0e42107e7a67fd9ab88ada6a044f35547485714911b7f2922cb1163057",
+          "columns": 272
+        },
+        "cancel_buy": {
+          "sha256": "be926632df13dbbd44357f9c7bd9ccc439ba3f7172a62214b14488162aea9589",
+          "columns": 24
+        },
+        "cancel_sell": {
+          "sha256": "4448a90624ded08122170dc745c26d37cc77d59c337dc55408861e14af147c95",
+          "columns": 24
+        },
+        "depth": {
+          "sha256": "8d2c6d9978258223890112b78a8412bb3db75bb82f55a1bca335b1ae1841a59d",
+          "columns": 20
+        },
+        "model328": {
+          "sha256": "318024091cd07170991c983cc39e17e7c8c3e9ef41294dad6bbf732d3a9476fa",
+          "columns": 340
+        }
+      },
+      "inventory": {
+        "objects": 34,
+        "bytes": 18803822,
+        "keys_sha256": "ece80b8b4d44e96c1cbb62c88930dce76dd08909d68adcab1dabb42dde620dd2",
+        "float_bits_and_scientific_stock_audits_verified": true
+      },
+      "daily_audit_sha256": "a60a61c4785f010185b46ed83d6394c5ff2ea0ee04d2595f151a456a2e4ed0b5",
+      "censoring": {
+        "censored_node_fraction": 0.008868569906624567,
+        "censored_nodes": 21577,
+        "censored_positive_count_numerator": 1654.3794023881778,
+        "censored_positive_numerator_fraction": 0.008523903094568738,
+        "nodes": 2432974,
+        "passed": true,
+        "positive_count_numerator": 194087.07302671185
+      },
+      "special_positive_gap_edges": 0
+    },
+    {
+      "date": "2026-07-28",
+      "stock_days": 2309,
+      "sources": {
+        "old": {
+          "sha256": "a401c484fa587c4605f7437a436f735656c8c8ed9f87cd2c0b2bdfc6401d7b95",
+          "columns": 272
+        },
+        "cancel_buy": {
+          "sha256": "1a3d32c3fecee10ce48d4d6bab608ac06d8cf426c5ab3872bea962eaa9af32a4",
+          "columns": 24
+        },
+        "cancel_sell": {
+          "sha256": "5cb8d6e83dce97385b838267d62b50a0c5884d2860d3133dbd381e28af0a7e32",
+          "columns": 24
+        },
+        "depth": {
+          "sha256": "781bb143a9d149d91ce9be682538986c2a7c0ccf212bab4852fd0057d43b59be",
+          "columns": 20
+        },
+        "model328": {
+          "sha256": "600e75d783e2d9c4c31801be5207cd7227a73904a8bee1c0d77e47d644acd2e6",
+          "columns": 340
+        }
+      },
+      "inventory": {
+        "objects": 34,
+        "bytes": 18809827,
+        "keys_sha256": "49bd97376dcfddb1743782047497dbed651609abc7eeaac2d5f67820dd1e9273",
+        "float_bits_and_scientific_stock_audits_verified": true
+      },
+      "daily_audit_sha256": "6d245320805abc11889fb77ae22585aeab5f3556acf7c8c2bd2851172ad06f6b",
+      "censoring": {
+        "censored_node_fraction": 0.009287245366292716,
+        "censored_nodes": 25992,
+        "censored_positive_count_numerator": 2294.155191774552,
+        "censored_positive_numerator_fraction": 0.011689238150255741,
+        "nodes": 2798677,
+        "passed": true,
+        "positive_count_numerator": 196262.16544526126
+      },
+      "special_positive_gap_edges": 0
+    },
+    {
+      "date": "2026-07-29",
+      "stock_days": 2309,
+      "sources": {
+        "old": {
+          "sha256": "2daf71e43310f321d5d7da95bfbcbb061a1fe4a92592ea119d83c2ed35fa0293",
+          "columns": 272
+        },
+        "cancel_buy": {
+          "sha256": "36176a376fd0b352ec3cf49a3f454d275178bdf05949bb1096f75b85905c5f3b",
+          "columns": 24
+        },
+        "cancel_sell": {
+          "sha256": "6e3a9b85c36dc75a644ebc948112c0424817a0f29f1ebdb7de820878b9ad1595",
+          "columns": 24
+        },
+        "depth": {
+          "sha256": "1898443663f14b8904e56fb0a2eb10ffaa4b63e96a899b8da8c2036acc53d96b",
+          "columns": 20
+        },
+        "model328": {
+          "sha256": "b6761518dc6a5dd780a3cd468c2df7e7d3d68e4c2117880b6f5d1a6e4195a3a8",
+          "columns": 340
+        }
+      },
+      "inventory": {
+        "objects": 34,
+        "bytes": 18836843,
+        "keys_sha256": "a32c5d192dad4f0bb7951fa0873823928eff11ae7eaa1792844fb11b21793811",
+        "float_bits_and_scientific_stock_audits_verified": true
+      },
+      "daily_audit_sha256": "86a1b015048e4e9b021c3f53e78d9916391424d4502bd6440c3d85c311d69ddb",
+      "censoring": {
+        "censored_node_fraction": 0.0076672035185010945,
+        "censored_nodes": 20780,
+        "censored_positive_count_numerator": 1685.1559623369221,
+        "censored_positive_numerator_fraction": 0.008529688027835632,
+        "nodes": 2710245,
+        "passed": true,
+        "positive_count_numerator": 197563.61039672428
+      },
+      "special_positive_gap_edges": 0
+    },
+    {
+      "date": "2026-07-30",
+      "stock_days": 2309,
+      "sources": {
+        "old": {
+          "sha256": "cba89f756390a000b96020085150817c456af9374d1939d433eb14b800a9f271",
+          "columns": 272
+        },
+        "cancel_buy": {
+          "sha256": "d452297db83147adddb929dd198355f3271efc35a92a2f4d034a91f8419f3cd7",
+          "columns": 24
+        },
+        "cancel_sell": {
+          "sha256": "14db9ba62e8a8a487c5039596db479555dc0e7c803f7a74e11eea55759f97788",
+          "columns": 24
+        },
+        "depth": {
+          "sha256": "53a6411f095f6112bc1ed167c380dd5fee9f0c8082d1ec9912f5ddc06b55aab7",
+          "columns": 20
+        },
+        "model328": {
+          "sha256": "372270d2f49e122d93b8e466f660c5144afcc9d91b2c3eed7856926cb3d81d22",
+          "columns": 340
+        }
+      },
+      "inventory": {
+        "objects": 34,
+        "bytes": 18822995,
+        "keys_sha256": "96b3ba7ae8a0fcc86726906df078d4ef9e61ff0b445f0ffdef0bf600692ca87f",
+        "float_bits_and_scientific_stock_audits_verified": true
+      },
+      "daily_audit_sha256": "e9af6598eb4080700dfb6706ca4db6f59aad409ce23323e57c2b627055c06fb9",
+      "censoring": {
+        "censored_node_fraction": 0.007165526382843625,
+        "censored_nodes": 19207,
+        "censored_positive_count_numerator": 1431.4146461103635,
+        "censored_positive_numerator_fraction": 0.007566896236483554,
+        "nodes": 2680473,
+        "passed": true,
+        "positive_count_numerator": 189168.00249074944
+      },
+      "special_positive_gap_edges": 0
+    },
+    {
+      "date": "2026-07-31",
+      "stock_days": 2309,
+      "sources": {
+        "old": {
+          "sha256": "1d85d4454a8ca951e27f1eb5ac8c244555fab723ce2c0eac54defdc5b728719f",
+          "columns": 272
+        },
+        "cancel_buy": {
+          "sha256": "9b4f49c63ebe34f0ab5757fa5c352e2f1108796d3df5bbcabc1470641f46cd2d",
+          "columns": 24
+        },
+        "cancel_sell": {
+          "sha256": "b3bbaccf1f2152411df153121ca2204b819a120ddff736928841c97b3564912e",
+          "columns": 24
+        },
+        "depth": {
+          "sha256": "8a120d1a141f9ea5f24d3e66ca23eed1f67dc3c07e8fcc89cc3dde139a864a47",
+          "columns": 20
+        },
+        "model328": {
+          "sha256": "0ca30548d3c4fd7461c553d40ff68a8c89054f04d997ca5d4a1d1d444ccd6f83",
+          "columns": 340
+        }
+      },
+      "inventory": {
+        "objects": 34,
+        "bytes": 18906113,
+        "keys_sha256": "19bd21833a9a202e9a3b52255689580ddc7b2778b1c7e245b5ac9aa1f1966a47",
+        "float_bits_and_scientific_stock_audits_verified": true
+      },
+      "daily_audit_sha256": "1fed26793d48706b89e787b98de3dc667e2d273eec0000334d333885ff94e4c7",
+      "censoring": {
+        "censored_node_fraction": 0.006048615169661408,
+        "censored_nodes": 23152,
+        "censored_positive_count_numerator": 1529.5297726147287,
+        "censored_positive_numerator_fraction": 0.006801892401326433,
+        "nodes": 3827653,
+        "passed": true,
+        "positive_count_numerator": 224868.2693534605
+      },
+      "special_positive_gap_edges": 0
+    },
+    {
+      "date": "2026-08-03",
+      "stock_days": 2309,
+      "sources": {
+        "old": {
+          "sha256": "ca544676923cadb9b61813be5258fa47da13e62d85087542963c1f8e51cde63c",
+          "columns": 272
+        },
+        "cancel_buy": {
+          "sha256": "de69ae45e9ff361f81f0be3ea9e65d70d6eae8336b6cafc4c547f05c5d02cd87",
+          "columns": 24
+        },
+        "cancel_sell": {
+          "sha256": "dcd4389576528bea79cdf77fa5732d0393b86a581be6a828d18e5cf667d9a93c",
+          "columns": 24
+        },
+        "depth": {
+          "sha256": "4ff50e31a5d831c403adf9d9ad5f5f7e4770b1bcd6975eb46640d86785a499ec",
+          "columns": 20
+        },
+        "model328": {
+          "sha256": "21810b05ba2d008d3f61720c4a9a818a85dccf5ae71c620927894b005d44f827",
+          "columns": 340
+        }
+      },
+      "inventory": {
+        "objects": 34,
+        "bytes": 18848258,
+        "keys_sha256": "20befc75e34049e5c3070609f0254a0ad099753a4337ed82bacb2ad7103bd3df",
+        "float_bits_and_scientific_stock_audits_verified": true
+      },
+      "daily_audit_sha256": "325e30718e744e6971909a7bda72822a2c027a2811bc793831451f05dea497f4",
+      "censoring": {
+        "censored_node_fraction": 0.0069473100430588845,
+        "censored_nodes": 20018,
+        "censored_positive_count_numerator": 1561.0887251559948,
+        "censored_positive_numerator_fraction": 0.008175604324496261,
+        "nodes": 2881403,
+        "passed": true,
+        "positive_count_numerator": 190944.7501609835
+      },
+      "special_positive_gap_edges": 0
+    },
+    {
+      "date": "2026-08-04",
+      "stock_days": 2309,
+      "sources": {
+        "old": {
+          "sha256": "1e22981f1e6aef2c3b3ff6d3412804028f9720a821b4f45989809dd0d9c8b179",
+          "columns": 272
+        },
+        "cancel_buy": {
+          "sha256": "ee87949ab27c5a6123557ec51801b411a7792b3edb33223221ede870d111a717",
+          "columns": 24
+        },
+        "cancel_sell": {
+          "sha256": "421b80a14d24b7cc9b9847c9af8c105b2751aca993865ad97a94e39b6a8453f8",
+          "columns": 24
+        },
+        "depth": {
+          "sha256": "6a998766101576541aaacf0c532372ed985e4e570b7c288da9402a20ab217d32",
+          "columns": 20
+        },
+        "model328": {
+          "sha256": "b30d62296da824f2827080a30f140936f7964cfd6f8f9a156246c8d2c2bb2854",
+          "columns": 340
+        }
+      },
+      "inventory": {
+        "objects": 34,
+        "bytes": 18850864,
+        "keys_sha256": "51fe1c70c1fad9e96ebddbf3d600a7ab84877a345a43fa4509b4424c173f1649",
+        "float_bits_and_scientific_stock_audits_verified": true
+      },
+      "daily_audit_sha256": "5b32fa0545fca25d02cc671a697e5020e35e19fa576cc3ca70246876178e62fe",
+      "censoring": {
+        "censored_node_fraction": 0.009265879871251659,
+        "censored_nodes": 25477,
+        "censored_positive_count_numerator": 1824.1700915347335,
+        "censored_positive_numerator_fraction": 0.010158190701284483,
+        "nodes": 2749550,
+        "passed": true,
+        "positive_count_numerator": 179576.2793962975
+      },
+      "special_positive_gap_edges": 0
+    },
+    {
+      "date": "2026-08-05",
+      "stock_days": 2309,
+      "sources": {
+        "old": {
+          "sha256": "5baa89f8db4fda0210f65e0837e544c05dde1c3e32b25fe67470af005a87c362",
+          "columns": 272
+        },
+        "cancel_buy": {
+          "sha256": "ff606bd5bfd37493ebf33ba7f6061f2d603a9882dd5c80e7edfead2987f8c2d9",
+          "columns": 24
+        },
+        "cancel_sell": {
+          "sha256": "cb9352cd715ca8076cd341c897bf68ff212120c4976c1a1b846e7b7a116477d5",
+          "columns": 24
+        },
+        "depth": {
+          "sha256": "0a7911f841ccd7808d63a1af6a192950d00bbf842475c304dfe03934d0891515",
+          "columns": 20
+        },
+        "model328": {
+          "sha256": "25e69422c2f7d095897a86f506a2e9a6dd262d9b05c01fd0f712b87705e07e9e",
+          "columns": 340
+        }
+      },
+      "inventory": {
+        "objects": 34,
+        "bytes": 18709713,
+        "keys_sha256": "fcf7db3a65e88c4723e600ae2a1a3839645fedaadcf93537203f37e4c0fc6187",
+        "float_bits_and_scientific_stock_audits_verified": true
+      },
+      "daily_audit_sha256": "d4096dcd96117d6c7ac7bbba7d6185dc99cd17672b3b7b374d694b11078648b7",
+      "censoring": {
+        "censored_node_fraction": 0.007750723610207858,
+        "censored_nodes": 22215,
+        "censored_positive_count_numerator": 1436.2728918746527,
+        "censored_positive_numerator_fraction": 0.00792237135722041,
+        "nodes": 2866184,
+        "passed": true,
+        "positive_count_numerator": 181293.30564208413
+      },
+      "special_positive_gap_edges": 0
+    },
+    {
+      "date": "2026-08-06",
+      "stock_days": 2310,
+      "sources": {
+        "old": {
+          "sha256": "8b053ad4cd6ba1eccea595f61693ec0e14a1266f627b336f34a8499530275df4",
+          "columns": 272
+        },
+        "cancel_buy": {
+          "sha256": "1018b09556ae84fbb2b3845b9571f61d44c3f2026eee394f425e93e4e229af5f",
+          "columns": 24
+        },
+        "cancel_sell": {
+          "sha256": "60e469cc36f4db587a8a2110800593138dfea9569f349f946dc21c41470f6e78",
+          "columns": 24
+        },
+        "depth": {
+          "sha256": "eb0174e27eb1c2f3210f48d553dfcd88553ea6e872ba4f11eb6a6d83e4a9f702",
+          "columns": 20
+        },
+        "model328": {
+          "sha256": "811550cc6f5ef21b8320b4d161b067a7a2e7f3d964ad01291c0a24b59bb0d727",
+          "columns": 340
+        }
+      },
+      "inventory": {
+        "objects": 34,
+        "bytes": 18754966,
+        "keys_sha256": "8fffc81d2847a5c1613a29ff27eb431e7c31acdfcddbf44c98a56cb2ae95b15e",
+        "float_bits_and_scientific_stock_audits_verified": true
+      },
+      "daily_audit_sha256": "9928d3d80f9637d250fd6a7aec8fafdc8ab962e0eec27487eea2b89a73684c86",
+      "censoring": {
+        "censored_node_fraction": 0.006421615858499355,
+        "censored_nodes": 20141,
+        "censored_positive_count_numerator": 1249.850845323971,
+        "censored_positive_numerator_fraction": 0.006482232062845205,
+        "nodes": 3136438,
+        "passed": true,
+        "positive_count_numerator": 192811.8020469915
+      },
+      "special_positive_gap_edges": 0
+    },
+    {
+      "date": "2026-08-07",
+      "stock_days": 2310,
+      "sources": {
+        "old": {
+          "sha256": "26689156eb4851b20c0e1fc85584356971a32cb14ea680b8299e8c70d0210adb",
+          "columns": 272
+        },
+        "cancel_buy": {
+          "sha256": "a6d59510ee732e803b57b21424428f3c9b37acbae1fe9fe02713fa3514c9d2b7",
+          "columns": 24
+        },
+        "cancel_sell": {
+          "sha256": "96320d3f0aa18a02294054adaac61ee6cc827cf9989638c89ad87acd78d8980b",
+          "columns": 24
+        },
+        "depth": {
+          "sha256": "e6c52897ef17e1075f0c78404fd412476d02f689b22a6879dd4a2710c0c2b963",
+          "columns": 20
+        },
+        "model328": {
+          "sha256": "040102cc1f6237e195744eddd50d5ea7c88edd44b0dba136afc8de4547620eb5",
+          "columns": 340
+        }
+      },
+      "inventory": {
+        "objects": 34,
+        "bytes": 18783039,
+        "keys_sha256": "bb632a4858ef46b0906a6043d8efdea8f9cd91579bb4f465ff222b02c2bc8182",
+        "float_bits_and_scientific_stock_audits_verified": true
+      },
+      "daily_audit_sha256": "571e728857df9ea56ae348ec4499107079c96738a9ba9b4d5b81c898fabb357d",
+      "censoring": {
+        "censored_node_fraction": 0.006408091535321367,
+        "censored_nodes": 18633,
+        "censored_positive_count_numerator": 1212.641312003098,
+        "censored_positive_numerator_fraction": 0.006557591313363433,
+        "nodes": 2907730,
+        "passed": true,
+        "positive_count_numerator": 184921.75770879598
+      },
+      "special_positive_gap_edges": 0
+    },
+    {
+      "date": "2026-08-10",
+      "stock_days": 2310,
+      "sources": {
+        "old": {
+          "sha256": "7f38918bd6785569bb1d38b61aaa49d26972834feaf4ecee146e37cb07c081bb",
+          "columns": 272
+        },
+        "cancel_buy": {
+          "sha256": "7bc7df0b7b05af7e215f4ca987ba8d7759245b5c259d4a598da964ef24be8e79",
+          "columns": 24
+        },
+        "cancel_sell": {
+          "sha256": "3497f08da1836c325d1bfd92d3ed5766ef906865cd8e141b07887ee352a309f6",
+          "columns": 24
+        },
+        "depth": {
+          "sha256": "75afe5995c8ca557876711c6f7876feab36d12d9eb467428e04ee3c4afbe28a3",
+          "columns": 20
+        },
+        "model328": {
+          "sha256": "6c86903b71e3734cbcfc05f551d7ba97ff5395699ad0f2b86cd9ef0dddae8185",
+          "columns": 340
+        }
+      },
+      "inventory": {
+        "objects": 34,
+        "bytes": 18835237,
+        "keys_sha256": "e90917383936932fc53780eaf645887f3d88a94a47322bbdc8a23f53db6c0351",
+        "float_bits_and_scientific_stock_audits_verified": true
+      },
+      "daily_audit_sha256": "0ecedd6f3ca35c5780da50eae3b0413119f7cbfe22b3b32cb889bba45cb6bd13",
+      "censoring": {
+        "censored_node_fraction": 0.007009201242023722,
+        "censored_nodes": 22885,
+        "censored_positive_count_numerator": 1594.4717431884255,
+        "censored_positive_numerator_fraction": 0.007549406837289914,
+        "nodes": 3264994,
+        "passed": true,
+        "positive_count_numerator": 211204.9035842939
+      },
+      "special_positive_gap_edges": 0
+    },
+    {
+      "date": "2026-08-11",
+      "stock_days": 2311,
+      "sources": {
+        "old": {
+          "sha256": "ab639e2f0cbc66ee659d1adc9dd063876ea71e3ed4ab1fee790252aedd194304",
+          "columns": 272
+        },
+        "cancel_buy": {
+          "sha256": "6ac530b2135cffbe849b0618788d3fa054f6ed15905ed58ec37479e0c81368d5",
+          "columns": 24
+        },
+        "cancel_sell": {
+          "sha256": "d2ffee402d99f3bb20f972f95c90ed88dd4384e799491b030b05ba52602fd8bd",
+          "columns": 24
+        },
+        "depth": {
+          "sha256": "7ec7e57386bb986d52dcf0073bf9f9e5930506525c4ee40c70d2ef107a5dbc2e",
+          "columns": 20
+        },
+        "model328": {
+          "sha256": "fd7a8b5f5bf267d69c252cbf0ce58cb31f0770dadda080c8375a0a6bd78394c8",
+          "columns": 340
+        }
+      },
+      "inventory": {
+        "objects": 34,
+        "bytes": 18786240,
+        "keys_sha256": "995cfe2f826316e33c99ac4a5471b02b271f5acf5620ade702787daa8c22b4fa",
+        "float_bits_and_scientific_stock_audits_verified": true
+      },
+      "daily_audit_sha256": "ae2ecb65870b10084147980d8fe8a8835a690b21705545b2c133e1861d8b3552",
+      "censoring": {
+        "censored_node_fraction": 0.006925050763539262,
+        "censored_nodes": 19917,
+        "censored_positive_count_numerator": 1472.575232709149,
+        "censored_positive_numerator_fraction": 0.007864310384397987,
+        "nodes": 2876080,
+        "passed": true,
+        "positive_count_numerator": 187247.85273360935
+      },
+      "special_positive_gap_edges": 0
+    },
+    {
+      "date": "2026-08-12",
+      "stock_days": 2311,
+      "sources": {
+        "old": {
+          "sha256": "36aeb4bee6fb9a69dd194b2de08a4ef2ea574808dae5689fc4e34650fc57a4be",
+          "columns": 272
+        },
+        "cancel_buy": {
+          "sha256": "86d27e5c4795661e71ac50b89e87a42ec37177e42dd52f24121f72ece152bfd4",
+          "columns": 24
+        },
+        "cancel_sell": {
+          "sha256": "571c6658b556a2a0de5078ef4ec98b237d40eb4a06a8161e117507577a4bfe7b",
+          "columns": 24
+        },
+        "depth": {
+          "sha256": "cdb836ad2bb32d9f1a2c80488d056941f9ce4091eece2da943635ecddff3407b",
+          "columns": 20
+        },
+        "model328": {
+          "sha256": "ebd24527b5a3a06bd5347f0ca58654d4c6795a3969ccb752ef8445c8a44eea25",
+          "columns": 340
+        }
+      },
+      "inventory": {
+        "objects": 34,
+        "bytes": 18747469,
+        "keys_sha256": "ff24c552721b5e15e425194b6fbd838a16b2746249efd81e47a326087e5fcc7b",
+        "float_bits_and_scientific_stock_audits_verified": true
+      },
+      "daily_audit_sha256": "9b8e649109929b7e399fa1d381363cd3ad2c11f36de4a62bdb6350b942175516",
+      "censoring": {
+        "censored_node_fraction": 0.00759736041553927,
+        "censored_nodes": 20736,
+        "censored_positive_count_numerator": 1673.685080796942,
+        "censored_positive_numerator_fraction": 0.009275092525353494,
+        "nodes": 2729369,
+        "passed": true,
+        "positive_count_numerator": 180449.42152565258
+      },
+      "special_positive_gap_edges": 0
+    },
+    {
+      "date": "2026-08-13",
+      "stock_days": 2311,
+      "sources": {
+        "old": {
+          "sha256": "9c61dd0a79d90485960939ffcade57b8d00557d2f9f2cd53777c4a42b8a4be0e",
+          "columns": 272
+        },
+        "cancel_buy": {
+          "sha256": "9ce16bdb906fb5ad665c78fb547421cc7a06510bcd435a4b7af9cd90613705f9",
+          "columns": 24
+        },
+        "cancel_sell": {
+          "sha256": "d8c14783ae652678096292a62d44e5ce8ce31c95842edf86691c5d892b1d5834",
+          "columns": 24
+        },
+        "depth": {
+          "sha256": "467885ac6361ff8c7b62c81c35e8a4edf5cf4e552a9319e3c6fc4f04af59e2f1",
+          "columns": 20
+        },
+        "model328": {
+          "sha256": "6c5891f6c590c5fe0a6d2c7e05c7e416c605f64b7fd2af93d7c97b11e0003be8",
+          "columns": 340
+        }
+      },
+      "inventory": {
+        "objects": 34,
+        "bytes": 18781228,
+        "keys_sha256": "c11aa88713724b92295cd5f0576d463227ded761eb572d47a08cd32a4c38c58e",
+        "float_bits_and_scientific_stock_audits_verified": true
+      },
+      "daily_audit_sha256": "faf81db5ee27bd5c8d18bb4eaabc09a2caa12bce8d4f983672a454104037c007",
+      "censoring": {
+        "censored_node_fraction": 0.00661199507752181,
+        "censored_nodes": 20143,
+        "censored_positive_count_numerator": 1431.0579531301128,
+        "censored_positive_numerator_fraction": 0.00715485960899661,
+        "nodes": 3046433,
+        "passed": true,
+        "positive_count_numerator": 200012.02418153427
+      },
+      "special_positive_gap_edges": 0
+    },
+    {
+      "date": "2026-08-14",
+      "stock_days": 2311,
+      "sources": {
+        "old": {
+          "sha256": "bbd76c10ba51ed242817855b56e1f679ee2a4d6281aaadd8ae195842547e018b",
+          "columns": 272
+        },
+        "cancel_buy": {
+          "sha256": "a2803afd7c8f2c5ee7d057eb4c62438f08b3bd82e2865bca652c9d585f7f9ae8",
+          "columns": 24
+        },
+        "cancel_sell": {
+          "sha256": "d8adda4ae722fc64a98606ea5342f6745b951fe08d3c2ffa30fb2d26fd0a7b28",
+          "columns": 24
+        },
+        "depth": {
+          "sha256": "300d30f334cf8be0b2403e51c2b63c1e4a073caf8b813c1ecfeb37ef84f0aa11",
+          "columns": 20
+        },
+        "model328": {
+          "sha256": "d0ccc17f0e45e0330f20ca3d5b73518ec8ebee57ef0e970daa9b469e40968138",
+          "columns": 340
+        }
+      },
+      "inventory": {
+        "objects": 34,
+        "bytes": 18786492,
+        "keys_sha256": "9fa07af5af9af26a3cb5875cf330f89a445c92c5df3016df7de917fb3dc9a9a7",
+        "float_bits_and_scientific_stock_audits_verified": true
+      },
+      "daily_audit_sha256": "e5ffdf1a0f5b9ee8217d6f1a846a4f42a61e1f3c7be4f4f7a9ef48cf18b470c2",
+      "censoring": {
+        "censored_node_fraction": 0.00651729018437763,
+        "censored_nodes": 19082,
+        "censored_positive_count_numerator": 1435.0535030031099,
+        "censored_positive_numerator_fraction": 0.007315085678423139,
+        "nodes": 2927904,
+        "passed": true,
+        "positive_count_numerator": 196177.26518720068
+      },
+      "special_positive_gap_edges": 0
+    },
+    {
+      "date": "2026-08-17",
+      "stock_days": 2311,
+      "sources": {
+        "old": {
+          "sha256": "731940b779688d2100ccb360c396ed2e5ecaee78d03b67b6978751d11a22cbb1",
+          "columns": 272
+        },
+        "cancel_buy": {
+          "sha256": "d2f7dbec8835bcb6c7f5ff388d4c63448fff8fce1f281e178611677bc812d94e",
+          "columns": 24
+        },
+        "cancel_sell": {
+          "sha256": "7ca88869855242c750b062cd9cb8b9dc96ab965dc7b5dea56831c7bbda3594de",
+          "columns": 24
+        },
+        "depth": {
+          "sha256": "79413d09da6bfe9b289f3e8ad1bc31aecdcf7368fdd918fec2d47d1447f6c6b4",
+          "columns": 20
+        },
+        "model328": {
+          "sha256": "28c11ca29213ed1782d3d09d5146c5f247973542100f3e0236f4b6574df578d5",
+          "columns": 340
+        }
+      },
+      "inventory": {
+        "objects": 34,
+        "bytes": 18826612,
+        "keys_sha256": "ede1a389881419864bf6a200f545aa719d8b0df603406ec9acd380180105282a",
+        "float_bits_and_scientific_stock_audits_verified": true
+      },
+      "daily_audit_sha256": "4375d4bcc6ac3e5496ef8a438d430131689628e48994f593f7130b2d211bf5ab",
+      "censoring": {
+        "censored_node_fraction": 0.00933006799123084,
+        "censored_nodes": 26531,
+        "censored_positive_count_numerator": 2079.5939369024627,
+        "censored_positive_numerator_fraction": 0.011370847887656592,
+        "nodes": 2843602,
+        "passed": true,
+        "positive_count_numerator": 182888.20301254108
+      },
+      "special_positive_gap_edges": 0
+    },
+    {
+      "date": "2026-08-18",
+      "stock_days": 2312,
+      "sources": {
+        "old": {
+          "sha256": "94d385012f44b89d7baddb31b1e1a3f3b9341580e6a3031e139736816e948a01",
+          "columns": 272
+        },
+        "cancel_buy": {
+          "sha256": "a89648a59437731557177eef09947aec5dc883688d6801f90f2cdfe8b22beb16",
+          "columns": 24
+        },
+        "cancel_sell": {
+          "sha256": "6abb044c66d06b89460d19df2861d44554e4e8b9c6370a60c96e051c06100dbc",
+          "columns": 24
+        },
+        "depth": {
+          "sha256": "b4aaf9aaceedba0485af5040a5cf8bbac8e5491c6fbd750a319bea71c4b42f86",
+          "columns": 20
+        },
+        "model328": {
+          "sha256": "311c94f28b664d4b121ad82f201e5a1ebd21488f9b4d157088e39b81c8b73fe2",
+          "columns": 340
+        }
+      },
+      "inventory": {
+        "objects": 34,
+        "bytes": 18734182,
+        "keys_sha256": "df475d71d17db7b5bf2a5ecb98465e140d9509a0c8d10065d8fe8c1d79d968fe",
+        "float_bits_and_scientific_stock_audits_verified": true
+      },
+      "daily_audit_sha256": "7e6ab1a8040fb600600d606ae02bbe0b6624d609aae0e197d2cd6e4e9370ff63",
+      "censoring": {
+        "censored_node_fraction": 0.0069662835137174915,
+        "censored_nodes": 20519,
+        "censored_positive_count_numerator": 1391.369803114886,
+        "censored_positive_numerator_fraction": 0.00713588750005899,
+        "nodes": 2945473,
+        "passed": true,
+        "positive_count_numerator": 194982.0261464862
+      },
+      "special_positive_gap_edges": 0
+    },
+    {
+      "date": "2026-08-19",
+      "stock_days": 2313,
+      "sources": {
+        "old": {
+          "sha256": "3666e94aaf0ed977ec4cbe2a09a81970fef11a20e2a5cf8b1176d97ea8d69284",
+          "columns": 272
+        },
+        "cancel_buy": {
+          "sha256": "6534dac99e794f4902aa028fbcdc05bff1698018052e1e88f61949fd7161b79b",
+          "columns": 24
+        },
+        "cancel_sell": {
+          "sha256": "50a34e7dd58b7b23d1db09dbb74dc64c39411867709e4213c31d24570a12a68b",
+          "columns": 24
+        },
+        "depth": {
+          "sha256": "c0572d8ff59d7d194cd22df287a56578ac8387f1149389b878902950ffb2d51c",
+          "columns": 20
+        },
+        "model328": {
+          "sha256": "80f5f100b5e2041d3e793ce14171a1d79a6b64e62fa7fa1bffec9a39bdb72b66",
+          "columns": 340
+        }
+      },
+      "inventory": {
+        "objects": 34,
+        "bytes": 18850599,
+        "keys_sha256": "f72fccdb7f765caa312259eaee3f7f8f25d582d16c413eec8773d39122adefa3",
+        "float_bits_and_scientific_stock_audits_verified": true
+      },
+      "daily_audit_sha256": "b8bc9b6f76959871bbbd8a4383fe51d50d95aa31d22936e9de4b042d6e6972ed",
+      "censoring": {
+        "censored_node_fraction": 0.007042285814208506,
+        "censored_nodes": 23036,
+        "censored_positive_count_numerator": 1563.2583267782807,
+        "censored_positive_numerator_fraction": 0.0073156358409095104,
+        "nodes": 3271097,
+        "passed": true,
+        "positive_count_numerator": 213687.2803367875
+      },
+      "special_positive_gap_edges": 0
+    },
+    {
+      "date": "2026-08-20",
+      "stock_days": 2313,
+      "sources": {
+        "old": {
+          "sha256": "49083213ed07fd28a019e00473e9fdb1e5b91675364d86a1c857ab51d7692123",
+          "columns": 272
+        },
+        "cancel_buy": {
+          "sha256": "985fdbaa7a06afae8957d85f0ca28c66044e0cf36cc0bd335cc44e232ecdf94b",
+          "columns": 24
+        },
+        "cancel_sell": {
+          "sha256": "ba41ea3ae3391e64d97baa811231167919519d02528814c6f76def48e426a6dc",
+          "columns": 24
+        },
+        "depth": {
+          "sha256": "010e872387d5722f082a4e82ab99455d8880e6d61d73bec9379d71ee078d637d",
+          "columns": 20
+        },
+        "model328": {
+          "sha256": "a5d24e24b208dcef2173b833e081abddde904d919c906be4d9a4f9a3c5e928a8",
+          "columns": 340
+        }
+      },
+      "inventory": {
+        "objects": 34,
+        "bytes": 18849235,
+        "keys_sha256": "901d5cb87f1b6da152aefe37914286e82a43d9725dafd33a1e6858660f4888b4",
+        "float_bits_and_scientific_stock_audits_verified": true
+      },
+      "daily_audit_sha256": "557d877067e6283d06001cae3cc8c83881bb7e8d5cf2462e863923bcd0eedbbb",
+      "censoring": {
+        "censored_node_fraction": 0.00612487916777273,
+        "censored_nodes": 19566,
+        "censored_positive_count_numerator": 1326.3073396519476,
+        "censored_positive_numerator_fraction": 0.006505819948151399,
+        "nodes": 3194512,
+        "passed": true,
+        "positive_count_numerator": 203864.74729120228
+      },
+      "special_positive_gap_edges": 0
+    },
+    {
+      "date": "2026-08-21",
+      "stock_days": 2313,
+      "sources": {
+        "old": {
+          "sha256": "0f3e256c8fa7ca61ea3acacfc5863c030a39b34916c641605bc300d70be1861f",
+          "columns": 272
+        },
+        "cancel_buy": {
+          "sha256": "8f70c5277e67f44a03aa245299798240f8c9be3295082cc20b7111afcfa47480",
+          "columns": 24
+        },
+        "cancel_sell": {
+          "sha256": "730c8bcd87d6a5b29065cfc24299b849e0ffac8529094b48b2620ecd1eed21b0",
+          "columns": 24
+        },
+        "depth": {
+          "sha256": "8f358ff8ca4ea00dff6e695b6d81eb8cbda6ac24baddda91d01baa3ad17070ac",
+          "columns": 20
+        },
+        "model328": {
+          "sha256": "cccd065c4aac6a23900ff1a9ccacf34d2851da11f2b1ada5e4ada983f62a4559",
+          "columns": 340
+        }
+      },
+      "inventory": {
+        "objects": 34,
+        "bytes": 18867269,
+        "keys_sha256": "b051bf2d369027e07bdb7196578cd8db08f9e009d6b3c1416ce9e33aff84b63b",
+        "float_bits_and_scientific_stock_audits_verified": true
+      },
+      "daily_audit_sha256": "deb8ae70d0b743e872e5f229258fb55f8fe5a93c9d71767e55faa37838a542ae",
+      "censoring": {
+        "censored_node_fraction": 0.007389553279567036,
+        "censored_nodes": 19891,
+        "censored_positive_count_numerator": 1559.4649220050094,
+        "censored_positive_numerator_fraction": 0.008270685647127261,
+        "nodes": 2691773,
+        "passed": true,
+        "positive_count_numerator": 188553.28186081813
+      },
+      "special_positive_gap_edges": 0
+    },
+    {
+      "date": "2026-08-24",
+      "stock_days": 2313,
+      "sources": {
+        "old": {
+          "sha256": "51f09defab8507b5a0da54ab342dd2354313220fb96ca20e2f263a26655e62b1",
+          "columns": 272
+        },
+        "cancel_buy": {
+          "sha256": "49723b1d56d7971ebd775390bb29a580335d1d561599d0558fae8cec29c48561",
+          "columns": 24
+        },
+        "cancel_sell": {
+          "sha256": "2b76399fa206e0224e40c2e7ea920f49cec26d8f60ff8226d8a3eb656b47f9c8",
+          "columns": 24
+        },
+        "depth": {
+          "sha256": "288778de6352a2d5842d8bf24f967372804f5d716360ac264d5bcfec3e75b413",
+          "columns": 20
+        },
+        "model328": {
+          "sha256": "fa642d88975c20f6ee234f19cfe8568eef9963dfee8afe843cc3541aa217b1c8",
+          "columns": 340
+        }
+      },
+      "inventory": {
+        "objects": 34,
+        "bytes": 18876545,
+        "keys_sha256": "28d16a77bae31c17f63cbef4dcccde07d97c7bd2eb80d9f5d6cfd78450d0fe08",
+        "float_bits_and_scientific_stock_audits_verified": true
+      },
+      "daily_audit_sha256": "17201c0cc3abfb991180372aca04e487876762fc08a8098b0f437f1bf45d84ee",
+      "censoring": {
+        "censored_node_fraction": 0.006692877276426845,
+        "censored_nodes": 18535,
+        "censored_positive_count_numerator": 1436.758798368277,
+        "censored_positive_numerator_fraction": 0.007866762606152778,
+        "nodes": 2769362,
+        "passed": true,
+        "positive_count_numerator": 182636.60292031115
+      },
+      "special_positive_gap_edges": 0
+    },
+    {
+      "date": "2026-08-25",
+      "stock_days": 2314,
+      "sources": {
+        "old": {
+          "sha256": "29e2595054ed59804b2d0b4121813ab98997dddd7c978d58ee286eda277e2c12",
+          "columns": 272
+        },
+        "cancel_buy": {
+          "sha256": "d2a72512dd596a7202dc2d713ffd1885a3c1e9e45720bd84658e6e838a4cad44",
+          "columns": 24
+        },
+        "cancel_sell": {
+          "sha256": "88ae107606a417e2239c39ba96fd325367f19080b2fd6e218f2309ef2608a861",
+          "columns": 24
+        },
+        "depth": {
+          "sha256": "e3a7dc31bf6ecdae77c1cd446ca63d2ba0c68df822368112dbdd5c0e3aa06a4c",
+          "columns": 20
+        },
+        "model328": {
+          "sha256": "c06fdb1228ef9740b614bc29a3efe661380551fec181146e9b6c0509d6b0cf32",
+          "columns": 340
+        }
+      },
+      "inventory": {
+        "objects": 34,
+        "bytes": 18881422,
+        "keys_sha256": "0d495d5a294cd385a520f40b08e85ece3a4c3519790139e84f8c3b3d3e6f8fc1",
+        "float_bits_and_scientific_stock_audits_verified": true
+      },
+      "daily_audit_sha256": "941d35f019fe5e87241fdd1d008c201bf3b3282fb63a70c3a1aa30190d948486",
+      "censoring": {
+        "censored_node_fraction": 0.010164083633146479,
+        "censored_nodes": 27963,
+        "censored_positive_count_numerator": 2490.578012347095,
+        "censored_positive_numerator_fraction": 0.012996589439123667,
+        "nodes": 2751158,
+        "passed": true,
+        "positive_count_numerator": 191633.1991568266
+      },
+      "special_positive_gap_edges": 0
+    },
+    {
+      "date": "2026-08-26",
+      "stock_days": 2314,
+      "sources": {
+        "old": {
+          "sha256": "2e8ba308cf412958f16c996e75de37dd186d2dd7a308492e40d30926c35d1165",
+          "columns": 272
+        },
+        "cancel_buy": {
+          "sha256": "1a7ad2fb88d5002b745f8be868a67c1f0e5690a863380fc774ff8ddadfb4570b",
+          "columns": 24
+        },
+        "cancel_sell": {
+          "sha256": "25a30174fd57bfd3e3a98c3aec920dd0388743032fbdea4a98687c7caf012841",
+          "columns": 24
+        },
+        "depth": {
+          "sha256": "9eba8e5962eb7513b7d32e092cdd378319fa97c46c04e6c3c1695d37b221c9c2",
+          "columns": 20
+        },
+        "model328": {
+          "sha256": "4304fe85d42308682de9636af6aa0a2764b58563819fb034cb70d346b6c3c385",
+          "columns": 340
+        }
+      },
+      "inventory": {
+        "objects": 34,
+        "bytes": 18877631,
+        "keys_sha256": "12c3155389514b6cfa5959c2715da7cc4e44dff6c44d896934a2ccb7e7e9f7b8",
+        "float_bits_and_scientific_stock_audits_verified": true
+      },
+      "daily_audit_sha256": "f9165ebd6cc1944e9b7a959425900d02d860d5d1b695b736d286c3010f665d39",
+      "censoring": {
+        "censored_node_fraction": 0.007232457816205701,
+        "censored_nodes": 19572,
+        "censored_positive_count_numerator": 1790.6357479345527,
+        "censored_positive_numerator_fraction": 0.009674131482325331,
+        "nodes": 2706134,
+        "passed": true,
+        "positive_count_numerator": 185095.24614235913
+      },
+      "special_positive_gap_edges": 0
+    },
+    {
+      "date": "2026-08-27",
+      "stock_days": 2314,
+      "sources": {
+        "old": {
+          "sha256": "f9837a0a9fc57fc47526b03162a65d285cb35e6dbc2a28b68de886d63977ffe9",
+          "columns": 272
+        },
+        "cancel_buy": {
+          "sha256": "4808d52b0876aa7a61df96a822701991ee62a6b073a6c63b67f288bc67961d87",
+          "columns": 24
+        },
+        "cancel_sell": {
+          "sha256": "7ba0bac7b78838eadf3a8f10cafae784d415ccfc7dae3d0ec8ffcc53d834798a",
+          "columns": 24
+        },
+        "depth": {
+          "sha256": "746fb9589f3a3b97797ba95bd4788e31bb335fed07cdc6cd575d91b3fec61063",
+          "columns": 20
+        },
+        "model328": {
+          "sha256": "b0edb66cfd68b00aeb6814a7f5e49a1fd9d1e7181ae69b37de7e8187df57202d",
+          "columns": 340
+        }
+      },
+      "inventory": {
+        "objects": 34,
+        "bytes": 18870524,
+        "keys_sha256": "4ad604bd76c8b22481a3114c69bb97c48122d5613f9399711385f9fcd92b381c",
+        "float_bits_and_scientific_stock_audits_verified": true
+      },
+      "daily_audit_sha256": "210771617524988ac91935b85127f1e7c17ab92d10e7d9f983103a43d4d02d39",
+      "censoring": {
+        "censored_node_fraction": 0.008924366794326021,
+        "censored_nodes": 24731,
+        "censored_positive_count_numerator": 1943.8198894608518,
+        "censored_positive_numerator_fraction": 0.010739232244446156,
+        "nodes": 2771177,
+        "passed": true,
+        "positive_count_numerator": 181001.75554598955
+      },
+      "special_positive_gap_edges": 0
+    },
+    {
+      "date": "2026-08-28",
+      "stock_days": 2314,
+      "sources": {
+        "old": {
+          "sha256": "a5bc0dbcecc558bb3439243992fa0ff58a86f7f5667b8b4fa3a9c592286c4225",
+          "columns": 272
+        },
+        "cancel_buy": {
+          "sha256": "b6b2d0d8bf43c890459247c153fac46cf85152f4b93a2fb4201cd92fb495e23b",
+          "columns": 24
+        },
+        "cancel_sell": {
+          "sha256": "e3ff604e73b9d6df0e14cb8d154256e3bb4bac0cf4afa576fc642e21dad27e16",
+          "columns": 24
+        },
+        "depth": {
+          "sha256": "9da52646c7563bcc9dfb29b1e477eccc8c35445f64e3a7c3501317ce058ef47d",
+          "columns": 20
+        },
+        "model328": {
+          "sha256": "186d785e251b764bfd5c806a0781139d93d4090b4e7d2300d1ee6a9fad941132",
+          "columns": 340
+        }
+      },
+      "inventory": {
+        "objects": 34,
+        "bytes": 18795978,
+        "keys_sha256": "ae345ef2fe5e6e4d806bad0314101ea407d2cd97272cce20a1bc9b3eaf43b2b5",
+        "float_bits_and_scientific_stock_audits_verified": true
+      },
+      "daily_audit_sha256": "873094a1ba7cb08f4c2584730b2d6f0dcfe4b7761ba83fa936d1fff8e9b70617",
+      "censoring": {
+        "censored_node_fraction": 0.007081045641105965,
+        "censored_nodes": 20434,
+        "censored_positive_count_numerator": 1380.462827092442,
+        "censored_positive_numerator_fraction": 0.007457908413354337,
+        "nodes": 2885732,
+        "passed": true,
+        "positive_count_numerator": 185100.53363226439
+      },
+      "special_positive_gap_edges": 0
+    },
+    {
+      "date": "2026-08-31",
+      "stock_days": 2314,
+      "sources": {
+        "old": {
+          "sha256": "563d7c86195945c76c1d883dca8928f184df1fa8a5b81fe4cac7952cf0dd143b",
+          "columns": 272
+        },
+        "cancel_buy": {
+          "sha256": "fd46b6e7453a86fe8f36af3a16b71792c4cd901f5551aa4cc1c4c16a7732fe88",
+          "columns": 24
+        },
+        "cancel_sell": {
+          "sha256": "f499b082cd8ba99558c79887c5dda0242821b472aa3a047bed519b8d884adecb",
+          "columns": 24
+        },
+        "depth": {
+          "sha256": "5f7a6c78b35ef7e73c227047eb89a876ab272236e8d29f4d454f3fc2d9b14df5",
+          "columns": 20
+        },
+        "model328": {
+          "sha256": "5ea960c481087b5a8cd928ee9dcd65cb9cac445e632b0650911a303341a6b896",
+          "columns": 340
+        }
+      },
+      "inventory": {
+        "objects": 34,
+        "bytes": 18947330,
+        "keys_sha256": "b0eff6568dcd8c8afb3d64cd334a2756721197a43d1d5e33328934750833f53e",
+        "float_bits_and_scientific_stock_audits_verified": true
+      },
+      "daily_audit_sha256": "efeb14f5e93f3808fc560b61f8b7b0f29cc22f54f8f822e94e847f4ee77cf25a",
+      "censoring": {
+        "censored_node_fraction": 0.0064802027482780186,
+        "censored_nodes": 21059,
+        "censored_positive_count_numerator": 1363.2160392287649,
+        "censored_positive_numerator_fraction": 0.007074360093708843,
+        "nodes": 3249744,
+        "passed": true,
+        "positive_count_numerator": 192698.1410574589
+      },
+      "special_positive_gap_edges": 0
+    },
+    {
+      "date": "2026-09-01",
+      "stock_days": 2315,
+      "sources": {
+        "old": {
+          "sha256": "1d03c774a0402cdaddd23cd3a36ca6c852fcfb16151a4944561094945f6d2108",
+          "columns": 272
+        },
+        "cancel_buy": {
+          "sha256": "8f4576e2c2436fbd4e9b711237a4aede458f0ad7aaad24d79a71d7ba22f7b2b2",
+          "columns": 24
+        },
+        "cancel_sell": {
+          "sha256": "b85e1a081f6de55cc23fad618baf548c5bd4220f321de8ca71bef87b39184a51",
+          "columns": 24
+        },
+        "depth": {
+          "sha256": "117f34e91f86078ec941737058beef1f7e3981ad7627a147f4a9689911aebbcf",
+          "columns": 20
+        },
+        "model328": {
+          "sha256": "354913a084ad7f0abd94ab6e022edd8e9a9a0d9a3281c6f5f9b7aa0c730067ca",
+          "columns": 340
+        }
+      },
+      "inventory": {
+        "objects": 34,
+        "bytes": 18905864,
+        "keys_sha256": "5c41596ae8e69b13d14bca6176432cc296bc5aede3704cfb7b1993a47a1f2540",
+        "float_bits_and_scientific_stock_audits_verified": true
+      },
+      "daily_audit_sha256": "ddca0a92ada986f73b42b221589ccedd91751874723e0d83e5269bca6b7c893f",
+      "censoring": {
+        "censored_node_fraction": 0.007086682335298747,
+        "censored_nodes": 21776,
+        "censored_positive_count_numerator": 1407.656108595889,
+        "censored_positive_numerator_fraction": 0.007392798450718815,
+        "nodes": 3072806,
+        "passed": true,
+        "positive_count_numerator": 190409.10123270305
+      },
+      "special_positive_gap_edges": 0
+    },
+    {
+      "date": "2026-09-02",
+      "stock_days": 2315,
+      "sources": {
+        "old": {
+          "sha256": "a50a17dbf6e4756399dae51ed5521e966e7248c26e438f130301eb1d4c1ae864",
+          "columns": 272
+        },
+        "cancel_buy": {
+          "sha256": "e1aabd751dc3393dbfb1f6dfe832b0b90095d1c8a6ee92b739c324317d7f66f8",
+          "columns": 24
+        },
+        "cancel_sell": {
+          "sha256": "f6489ca9881c21a1e06227f296d703d3d6c6f991d62fb1e29a6334b845fb126b",
+          "columns": 24
+        },
+        "depth": {
+          "sha256": "567ae2ae48af6f4fb5d26ffd6ddeef2de045396a9ad227abc08d0153b19e15ce",
+          "columns": 20
+        },
+        "model328": {
+          "sha256": "7f5bddf72024f551fa015d67edaf3098d9003ec6af90b28b1851d49e276387ff",
+          "columns": 340
+        }
+      },
+      "inventory": {
+        "objects": 34,
+        "bytes": 18874122,
+        "keys_sha256": "c34a42a1d691a185cc2a633a80b13ae77baa3681e5d850f7e863b6a7da5a0c39",
+        "float_bits_and_scientific_stock_audits_verified": true
+      },
+      "daily_audit_sha256": "3350d18e0097e5f0a7e12f7f01fbcc384591d34ed049b01398874f5a63b84f74",
+      "censoring": {
+        "censored_node_fraction": 0.0064400396944795405,
+        "censored_nodes": 19670,
+        "censored_positive_count_numerator": 1144.223490773018,
+        "censored_positive_numerator_fraction": 0.006620007582857737,
+        "nodes": 3054329,
+        "passed": true,
+        "positive_count_numerator": 172843.229626495
+      },
+      "special_positive_gap_edges": 0
+    },
+    {
+      "date": "2026-09-03",
+      "stock_days": 2315,
+      "sources": {
+        "old": {
+          "sha256": "5061a388320bfadc6b20912fbc879b46dc374d19b7cab7ee472e3e326e616614",
+          "columns": 272
+        },
+        "cancel_buy": {
+          "sha256": "f6527b364d8d9024a292fdde23b8d9d14d1897e0ecf1cef237c472a85e90a931",
+          "columns": 24
+        },
+        "cancel_sell": {
+          "sha256": "59cec0a1e8ec231f2dc23e2f679de05455999094250c56f1ea427f91b6782d08",
+          "columns": 24
+        },
+        "depth": {
+          "sha256": "9a118cf44bbe395e97ebdbc41df2283489370b4250fbc262d34f2486ddc94b04",
+          "columns": 20
+        },
+        "model328": {
+          "sha256": "3f5148a1edec1923cc75729e959a817cf72108b88320199e99d572c21ccc014e",
+          "columns": 340
+        }
+      },
+      "inventory": {
+        "objects": 34,
+        "bytes": 18792747,
+        "keys_sha256": "2f0147c2ab18c6e267bbbcb7714f4555ae078b384b48f63f461c70bb751762d3",
+        "float_bits_and_scientific_stock_audits_verified": true
+      },
+      "daily_audit_sha256": "e285d80e93cb29f8a2c0cb32d5c5068333a1b76ae6412b0ead1e89484cb87bd3",
+      "censoring": {
+        "censored_node_fraction": 0.006947213185217024,
+        "censored_nodes": 18749,
+        "censored_positive_count_numerator": 1267.7536920567873,
+        "censored_positive_numerator_fraction": 0.007611663702147812,
+        "nodes": 2698780,
+        "passed": true,
+        "positive_count_numerator": 166554.08615846498
+      },
+      "special_positive_gap_edges": 0
+    },
+    {
+      "date": "2026-09-04",
+      "stock_days": 2315,
+      "sources": {
+        "old": {
+          "sha256": "6e42d362cd5c2ca12115640e514a1dd2417c9cb69bd282b26ae77535c5c912a0",
+          "columns": 272
+        },
+        "cancel_buy": {
+          "sha256": "ff3579affa132f7df18b63f46753ef622e07eb9dfa50adc60335bda52e84b09f",
+          "columns": 24
+        },
+        "cancel_sell": {
+          "sha256": "b09fb6dd146e52abcbecd87a4759dcbed6b339f7673167e48d45e1f5cb949435",
+          "columns": 24
+        },
+        "depth": {
+          "sha256": "3cb9e7ed39710276c58f4ad21b540b60cdf27f1f14a84f715fd597e7340c19b0",
+          "columns": 20
+        },
+        "model328": {
+          "sha256": "5780ec1d06ba56cbff22c17f99433c496817826058c3d6b91602b8a94c0d455a",
+          "columns": 340
+        }
+      },
+      "inventory": {
+        "objects": 34,
+        "bytes": 18828969,
+        "keys_sha256": "03da70b763c318c8c58ff818d2564c23b4edb13cb3eceb32c1f7b1a278d58ff1",
+        "float_bits_and_scientific_stock_audits_verified": true
+      },
+      "daily_audit_sha256": "6cb1e5d9d3d2004091926e224d2c5a2e94b976b9f2b83bdc24420498a93aad4f",
+      "censoring": {
+        "censored_node_fraction": 0.010015229279773736,
+        "censored_nodes": 28357,
+        "censored_positive_count_numerator": 2732.4759407289907,
+        "censored_positive_numerator_fraction": 0.014831554787082198,
+        "nodes": 2831388,
+        "passed": true,
+        "positive_count_numerator": 184233.9511909357
+      },
+      "special_positive_gap_edges": 0
+    },
+    {
+      "date": "2026-09-07",
+      "stock_days": 2316,
+      "sources": {
+        "old": {
+          "sha256": "873ff2cfcdd1d36cf3277b14847399bcdd13cdd66e845be7d47d116d2e49bd11",
+          "columns": 272
+        },
+        "cancel_buy": {
+          "sha256": "7612c65e15dfd0a645ee34e54e8226ead926b6267f875bcd10b4a32a7d50990f",
+          "columns": 24
+        },
+        "cancel_sell": {
+          "sha256": "c91bb3086495148081caa5d2cd81642a1af0eeac8a606f3956c08059e6a29820",
+          "columns": 24
+        },
+        "depth": {
+          "sha256": "dd53caf2c0dc0462e7c08cb1270f9acc4d4f60f371f564ae8644de9691bb04e1",
+          "columns": 20
+        },
+        "model328": {
+          "sha256": "ef7208addf61fa323d5d4b56cb0519fa00ba7919f976132913deda944ae17d40",
+          "columns": 340
+        }
+      },
+      "inventory": {
+        "objects": 34,
+        "bytes": 18850386,
+        "keys_sha256": "016e6c8402e93908d4be3ccd433fc92001e775770a97a868e45e5b8e932461e6",
+        "float_bits_and_scientific_stock_audits_verified": true
+      },
+      "daily_audit_sha256": "c517a36d65281d43a85d493a2be4b59a40a189df59124409efeb99fedaeb672f",
+      "censoring": {
+        "censored_node_fraction": 0.006166602665492267,
+        "censored_nodes": 18371,
+        "censored_positive_count_numerator": 1352.1281507097278,
+        "censored_positive_numerator_fraction": 0.006894401549652301,
+        "nodes": 2979112,
+        "passed": true,
+        "positive_count_numerator": 196119.7271397571
+      },
+      "special_positive_gap_edges": 0
+    },
+    {
+      "date": "2026-09-08",
+      "stock_days": 2316,
+      "sources": {
+        "old": {
+          "sha256": "dd104c7edd66bdc6ee3a43b3dae2ead915eb6df60e4606e777db39d845f85be7",
+          "columns": 272
+        },
+        "cancel_buy": {
+          "sha256": "8215f649e5d780d16c17c8f843513dfbb051692312926ae4d443f9b2d3356b9c",
+          "columns": 24
+        },
+        "cancel_sell": {
+          "sha256": "0a9209dad6a808de925fb2c0e32423dacdaa6aa05b1d9714fb559e4eb24a9ac8",
+          "columns": 24
+        },
+        "depth": {
+          "sha256": "57cb60820b0c28e61c5d12b43e400b64ab3376be9d8a19a355697a6703a7586b",
+          "columns": 20
+        },
+        "model328": {
+          "sha256": "a6926a2ab0dc0bd75b606a0a3cfd42bcfc5dfd75226639eb9118673c7eaf91ec",
+          "columns": 340
+        }
+      },
+      "inventory": {
+        "objects": 34,
+        "bytes": 18777612,
+        "keys_sha256": "486b5bd7834ff427f624d1852babc5c32702325ccb9b2e16afc0d0ab37197249",
+        "float_bits_and_scientific_stock_audits_verified": true
+      },
+      "daily_audit_sha256": "7e37c6fe471aabb96ae959bb418071858db0bfc9e1452910779242a5ee6b8bfd",
+      "censoring": {
+        "censored_node_fraction": 0.006917279628507676,
+        "censored_nodes": 18656,
+        "censored_positive_count_numerator": 1337.6033669617461,
+        "censored_positive_numerator_fraction": 0.007589420459194055,
+        "nodes": 2697014,
+        "passed": true,
+        "positive_count_numerator": 176245.78505745227
+      },
+      "special_positive_gap_edges": 0
+    },
+    {
+      "date": "2026-09-09",
+      "stock_days": 2316,
+      "sources": {
+        "old": {
+          "sha256": "696760546423c80aa5c3a1eb9551dfcad75d5fce5ac9569b3f1ad3542212f860",
+          "columns": 272
+        },
+        "cancel_buy": {
+          "sha256": "e37fff6760f5e95601453df4e3d8697ec5925ab17139dafa4d8853455d0471bf",
+          "columns": 24
+        },
+        "cancel_sell": {
+          "sha256": "581f1e53c566c8f3d4ff5d377a5be8d98e9c5de48ee886357ab8ab1bba1fd3d1",
+          "columns": 24
+        },
+        "depth": {
+          "sha256": "b783f054bb6629e5ce36b69455bbf6bf761a74a8e5edcdc59a5bf98981c0c27d",
+          "columns": 20
+        },
+        "model328": {
+          "sha256": "e516d37ada3561ddba944b959baa95bde0296f4ef55c4a264ffa642959382a14",
+          "columns": 340
+        }
+      },
+      "inventory": {
+        "objects": 34,
+        "bytes": 18768802,
+        "keys_sha256": "c01724564956c2f4bde1acffae7b24e67a795a107d1f531a8dc8164de11e1788",
+        "float_bits_and_scientific_stock_audits_verified": true
+      },
+      "daily_audit_sha256": "f9b83042d7f20242201dedaaa9f52bd9e68dce98633e8590b2fa494c8ac647d6",
+      "censoring": {
+        "censored_node_fraction": 0.008726256139653346,
+        "censored_nodes": 25196,
+        "censored_positive_count_numerator": 1772.2598446547802,
+        "censored_positive_numerator_fraction": 0.00982303861816976,
+        "nodes": 2887378,
+        "passed": true,
+        "positive_count_numerator": 180418.69868826697
+      },
+      "special_positive_gap_edges": 0
+    },
+    {
+      "date": "2026-09-10",
+      "stock_days": 2316,
+      "sources": {
+        "old": {
+          "sha256": "3ff0006f23ad8e6fa44031abea79452aafcbba776f3d36e8893fba2751341cb6",
+          "columns": 272
+        },
+        "cancel_buy": {
+          "sha256": "94bb7699d692b70f5c0a25d1d0095832cc7afa5a9b045a13959c4f86ae5a1e47",
+          "columns": 24
+        },
+        "cancel_sell": {
+          "sha256": "d700adbc4ffba2241856f4e7355affaceb319f7c9520028e1200b5535fa6b9aa",
+          "columns": 24
+        },
+        "depth": {
+          "sha256": "a069bd9382b1a3f4388f693fb6db855880592e4dc7b790cf5fc5d68a24e697c2",
+          "columns": 20
+        },
+        "model328": {
+          "sha256": "6489342763488789e78a249d649605c1252a956c8e394153fa2a90c0a87839ef",
+          "columns": 340
+        }
+      },
+      "inventory": {
+        "objects": 34,
+        "bytes": 18804507,
+        "keys_sha256": "102a756ef0f948ea8f8916d58fe157dbf35287e9b81a90c775c77b918a24259e",
+        "float_bits_and_scientific_stock_audits_verified": true
+      },
+      "daily_audit_sha256": "1b41a90f681331d25d75a9496c72327f6d80404de9680f5252714b9b52a8ffd6",
+      "censoring": {
+        "censored_node_fraction": 0.006730675054164238,
+        "censored_nodes": 19379,
+        "censored_positive_count_numerator": 1181.1177594969529,
+        "censored_positive_numerator_fraction": 0.006907778346332978,
+        "nodes": 2879206,
+        "passed": true,
+        "positive_count_numerator": 170983.73750280423
+      },
+      "special_positive_gap_edges": 0
+    },
+    {
+      "date": "2026-09-11",
+      "stock_days": 2317,
+      "sources": {
+        "old": {
+          "sha256": "ad8f7eb3733541143d1923242a3c5fb723d98e3b2c8547e2e61afced1074656e",
+          "columns": 272
+        },
+        "cancel_buy": {
+          "sha256": "78872e066cf9c19694ba7bf678a29664e304235769a8b8765667520f267ae15c",
+          "columns": 24
+        },
+        "cancel_sell": {
+          "sha256": "93144ea1f174abc24987ae47162b5f35eba32b1b1d0b03b8c6514573efc0f1d6",
+          "columns": 24
+        },
+        "depth": {
+          "sha256": "4e87f521c2d85c23eb088e04298a1a6e305dc4d6dce9d7bd4ac16ae22a910388",
+          "columns": 20
+        },
+        "model328": {
+          "sha256": "ca0d72733db243bb73f872f6507296071f3e8f48aaf89c53fff85e13b17ad1ce",
+          "columns": 340
+        }
+      },
+      "inventory": {
+        "objects": 34,
+        "bytes": 18816928,
+        "keys_sha256": "b75d88d692a1e71e03db9330e3ca422497d80b1d1644b1500e70e40b10b21198",
+        "float_bits_and_scientific_stock_audits_verified": true
+      },
+      "daily_audit_sha256": "0a890711c5ea9dab6c5d50bdb7eec6a66c4f20f4ca692f0c4ae874d3edef16d7",
+      "censoring": {
+        "censored_node_fraction": 0.009028405255231863,
+        "censored_nodes": 26079,
+        "censored_positive_count_numerator": 1753.8851077499883,
+        "censored_positive_numerator_fraction": 0.010439619312164777,
+        "nodes": 2888550,
+        "passed": true,
+        "positive_count_numerator": 168002.78394311483
+      },
+      "special_positive_gap_edges": 0
+    },
+    {
+      "date": "2026-09-14",
+      "stock_days": 2317,
+      "sources": {
+        "old": {
+          "sha256": "a9debfbe001c20240bd92f8f5fa2a3cb7759f3beb0228f11102d6a9ea4aee3cf",
+          "columns": 272
+        },
+        "cancel_buy": {
+          "sha256": "c8cd919557c450801d20808282860b0ac898307a43d4ec37a7c8ee68f8e0a551",
+          "columns": 24
+        },
+        "cancel_sell": {
+          "sha256": "4efff902028a13be3b4bc60689a7c04bb363186a4122697dc66f335710873df4",
+          "columns": 24
+        },
+        "depth": {
+          "sha256": "a8f3f1b311d44114f3ab5a184f4e157dd251f06a67353780b642de800b8396a2",
+          "columns": 20
+        },
+        "model328": {
+          "sha256": "3e9fc6ec09c31f28466ac751db1f2eb7524be62a0c545fcb0c51daf87805bbbc",
+          "columns": 340
+        }
+      },
+      "inventory": {
+        "objects": 34,
+        "bytes": 18892259,
+        "keys_sha256": "d74d0bb1fa36ecb421f9b643b5a1ca4f286985f729ab07193778229798b42b6e",
+        "float_bits_and_scientific_stock_audits_verified": true
+      },
+      "daily_audit_sha256": "0ae0c88d28d408d3ede7a147d76b95b7df327b9e19a370f51670baf413ff4564",
+      "censoring": {
+        "censored_node_fraction": 0.009628908211149255,
+        "censored_nodes": 27426,
+        "censored_positive_count_numerator": 2228.436339834406,
+        "censored_positive_numerator_fraction": 0.012196929147421697,
+        "nodes": 2848298,
+        "passed": true,
+        "positive_count_numerator": 182704.70484002723
+      },
+      "special_positive_gap_edges": 0
+    },
+    {
+      "date": "2026-09-15",
+      "stock_days": 2317,
+      "sources": {
+        "old": {
+          "sha256": "84147e362a6aaa89371bd243d277dad6da03683d53b810551a1d7b9551e5bcd0",
+          "columns": 272
+        },
+        "cancel_buy": {
+          "sha256": "3890b3400be8679ce9a66cfcde362a830ccc41e817efcabf705380f7ebb8113a",
+          "columns": 24
+        },
+        "cancel_sell": {
+          "sha256": "39d2f9dab978d2729c56955047568ef510528e481568500e398cebc64e562573",
+          "columns": 24
+        },
+        "depth": {
+          "sha256": "54b2692056bdd88e4ed92bc8077033e39d6c6d1acdcaf1fb5cd2dfe443b73ebb",
+          "columns": 20
+        },
+        "model328": {
+          "sha256": "a7075de688b5ae2ec1f8a77cf3612c0fd16f2c943bd1f988755d7b487dc35085",
+          "columns": 340
+        }
+      },
+      "inventory": {
+        "objects": 34,
+        "bytes": 18787670,
+        "keys_sha256": "989428faf230dded3c2055456075ccbf9b3f9632ea8dce8a7ddb44b678cc806f",
+        "float_bits_and_scientific_stock_audits_verified": true
+      },
+      "daily_audit_sha256": "524fa8951b4564fe1e3548da645446037d1e759d57a3e177745cb7838e275b2d",
+      "censoring": {
+        "censored_node_fraction": 0.006291314406814994,
+        "censored_nodes": 15995,
+        "censored_positive_count_numerator": 1212.9537993088682,
+        "censored_positive_numerator_fraction": 0.006979191210659117,
+        "nodes": 2542394,
+        "passed": true,
+        "positive_count_numerator": 173795.75407768725
+      },
+      "special_positive_gap_edges": 0
+    },
+    {
+      "date": "2026-09-16",
+      "stock_days": 2318,
+      "sources": {
+        "old": {
+          "sha256": "dba18a5c0d82e92d94673433a4275a917e17095d9db5004fc686172acf939f5b",
+          "columns": 272
+        },
+        "cancel_buy": {
+          "sha256": "845919850fdd4611b7b4e23abcf6ba7856fdec06ce030018a77d07cdffcfb909",
+          "columns": 24
+        },
+        "cancel_sell": {
+          "sha256": "34f112fcf67aab9e83e4c4001532377af569f111775fc84aaddaf6ad963baebe",
+          "columns": 24
+        },
+        "depth": {
+          "sha256": "00cd751cbec68138f146c9bb8d08f92bb8aac3e4f724890102a26f587f7084ef",
+          "columns": 20
+        },
+        "model328": {
+          "sha256": "cc29774381a8ee37056c9814713f035cb2212b9093563718df161482eb429b83",
+          "columns": 340
+        }
+      },
+      "inventory": {
+        "objects": 34,
+        "bytes": 18786897,
+        "keys_sha256": "893ba1a3ab10d311f7c83240125097c5ce17195c25d44174b9b29123eb93561a",
+        "float_bits_and_scientific_stock_audits_verified": true
+      },
+      "daily_audit_sha256": "6b0ce00485aba12fbe3ac435040a4f6b1a8b57a7446d316ca3f26eb5f0e1bc6f",
+      "censoring": {
+        "censored_node_fraction": 0.006049262361007696,
+        "censored_nodes": 14185,
+        "censored_positive_count_numerator": 1034.8381052970944,
+        "censored_positive_numerator_fraction": 0.00614117509075756,
+        "nodes": 2344914,
+        "passed": true,
+        "positive_count_numerator": 168508.15845562212
+      },
+      "special_positive_gap_edges": 0
+    },
+    {
+      "date": "2026-09-17",
+      "stock_days": 2319,
+      "sources": {
+        "old": {
+          "sha256": "a6179f9d6be18c91adb9b5cefc23b739d3fd06af21b682f74eb218d040b0b6bf",
+          "columns": 272
+        },
+        "cancel_buy": {
+          "sha256": "6dbb0d94c3d7f9f5878d9a1e2f5fe4c2bc8f03d706aed60b630193b68fb4ab71",
+          "columns": 24
+        },
+        "cancel_sell": {
+          "sha256": "7bd51d22f17d279d1f58bf69137b3eb7ede30870294f24e8a0c6b4db5dd19690",
+          "columns": 24
+        },
+        "depth": {
+          "sha256": "3a2f133f6326d267e436ab5b7357c77b0997678bda357c3636842e95a5ed2d48",
+          "columns": 20
+        },
+        "model328": {
+          "sha256": "0f1bb9ce2eac1cfb9acfcf28f54b0348ba6c1ff5f6975b8acf9e29c34c344659",
+          "columns": 340
+        }
+      },
+      "inventory": {
+        "objects": 34,
+        "bytes": 18809886,
+        "keys_sha256": "1b4abc89183d8bbdbdae3a1b223052df3b040c0196aa403398edd9e0b78816c9",
+        "float_bits_and_scientific_stock_audits_verified": true
+      },
+      "daily_audit_sha256": "3979ce23c63b46a2658b2e2d8a538b770416775bee72a00d5b06acb290a774ab",
+      "censoring": {
+        "censored_node_fraction": 0.006615737751954666,
+        "censored_nodes": 18446,
+        "censored_positive_count_numerator": 1517.0850013575166,
+        "censored_positive_numerator_fraction": 0.007776815428981874,
+        "nodes": 2788200,
+        "passed": true,
+        "positive_count_numerator": 195077.92298937595
+      },
+      "special_positive_gap_edges": 0
+    },
+    {
+      "date": "2026-09-18",
+      "stock_days": 2319,
+      "sources": {
+        "old": {
+          "sha256": "b241c2995f7f929a5810b8bfdcfbd74be7e62a118f3e0f058a1b498192311ca0",
+          "columns": 272
+        },
+        "cancel_buy": {
+          "sha256": "0a467d9c6ea723da8493eacede481348e7eec25a0dd2d3745917299932f93ede",
+          "columns": 24
+        },
+        "cancel_sell": {
+          "sha256": "2230ce67e750ed627f0039fa212fbade71d80955035074a4dbb92f9e25646db8",
+          "columns": 24
+        },
+        "depth": {
+          "sha256": "0f5d67a1ccdce7ea90fbe7630790f7a169f1d5fff6df6c583a6424b3ae35c05c",
+          "columns": 20
+        },
+        "model328": {
+          "sha256": "e9e101249cc4093bb352aa7ac52caded3edaa3c4c73efe1756548c9998e990a5",
+          "columns": 340
+        }
+      },
+      "inventory": {
+        "objects": 34,
+        "bytes": 18791585,
+        "keys_sha256": "fbb7dc872c3357b622a5c53ee99d4f4d8dd96d7679da6031cff0bf7197e3d59b",
+        "float_bits_and_scientific_stock_audits_verified": true
+      },
+      "daily_audit_sha256": "a308c97e727232e7840cf7592be0cd69b90e0ea18fdcfb713cc79188c59603cf",
+      "censoring": {
+        "censored_node_fraction": 0.008150132152359737,
+        "censored_nodes": 23050,
+        "censored_positive_count_numerator": 1790.2591614082992,
+        "censored_positive_numerator_fraction": 0.009547276019451923,
+        "nodes": 2828175,
+        "passed": true,
+        "positive_count_numerator": 187515.17791679726
+      },
+      "special_positive_gap_edges": 0
+    },
+    {
+      "date": "2026-09-21",
+      "stock_days": 2319,
+      "sources": {
+        "old": {
+          "sha256": "9c45c29ef988714c5f8e555cf47d6a1567d77b9820762642a6860dbe5eb5399d",
+          "columns": 272
+        },
+        "cancel_buy": {
+          "sha256": "afb6b5a1bbeb40e8399ebd84d6209218d977f86e759798ad863f64041796bf4e",
+          "columns": 24
+        },
+        "cancel_sell": {
+          "sha256": "cceee4c51865c80430797aa6cba6b308de1e2fdfb80adf8fb813f641677033dd",
+          "columns": 24
+        },
+        "depth": {
+          "sha256": "26280eabd0b52da14751fe74aedee0da577c898b8bf741b573ebd6fdc33a0bd2",
+          "columns": 20
+        },
+        "model328": {
+          "sha256": "63a9d444c8b2217c7477b16b3a700c9dfe3188c5861d7835b0e9fb5c2a2dce81",
+          "columns": 340
+        }
+      },
+      "inventory": {
+        "objects": 34,
+        "bytes": 18859699,
+        "keys_sha256": "68bea49ad2521908baf5c25f2a81111e29dd0dff46ee6d3e2f9989df98817fb1",
+        "float_bits_and_scientific_stock_audits_verified": true
+      },
+      "daily_audit_sha256": "f3ec8bf5bc1b1a8193efa7289e2aa2a0504eec93227cb5bcca389671b4790d82",
+      "censoring": {
+        "censored_node_fraction": 0.007401647459060257,
+        "censored_nodes": 21674,
+        "censored_positive_count_numerator": 1709.2222133471575,
+        "censored_positive_numerator_fraction": 0.007813064370653043,
+        "nodes": 2928267,
+        "passed": true,
+        "positive_count_numerator": 218764.6398725747
+      },
+      "special_positive_gap_edges": 0
+    },
+    {
+      "date": "2026-09-22",
+      "stock_days": 2319,
+      "sources": {
+        "old": {
+          "sha256": "b5776617a4b38927f32e16b5b6046f979a7832cb7dfd813e0b804d5e4cc16963",
+          "columns": 272
+        },
+        "cancel_buy": {
+          "sha256": "73c7b67362732805a211bd659afeb6d6db32aff44fd4b4a817466206a5869e4b",
+          "columns": 24
+        },
+        "cancel_sell": {
+          "sha256": "99ab09d8e57c5642d30a8f841f88d54b286cd02e09b0bd822170a3450648d734",
+          "columns": 24
+        },
+        "depth": {
+          "sha256": "de54fb87372a372c5690b6f3fe1ccbb511039f749d944a8e120189c861802cd7",
+          "columns": 20
+        },
+        "model328": {
+          "sha256": "a95bc286bce04e8cb143949fb8b729f823a9e155146606bbf83ac3e91e09693c",
+          "columns": 340
+        }
+      },
+      "inventory": {
+        "objects": 34,
+        "bytes": 18917827,
+        "keys_sha256": "ceaec08880c94a389c9caf8e0eb46b8f3977baa02de92161e0754c8b9c62044a",
+        "float_bits_and_scientific_stock_audits_verified": true
+      },
+      "daily_audit_sha256": "ad8476039f885888f372461568ecfe0a341cd48101876cbadf018579b656a68e",
+      "censoring": {
+        "censored_node_fraction": 0.006350651073230302,
+        "censored_nodes": 19439,
+        "censored_positive_count_numerator": 1269.3692738723703,
+        "censored_positive_numerator_fraction": 0.0058169455500722035,
+        "nodes": 3060946,
+        "passed": true,
+        "positive_count_numerator": 218219.21194648521
+      },
+      "special_positive_gap_edges": 0
+    },
+    {
+      "date": "2026-09-23",
+      "stock_days": 2319,
+      "sources": {
+        "old": {
+          "sha256": "f1952297bf41dff8e9b31ff8124811cf3d12098852d5defa13ab5aebfd6d63cf",
+          "columns": 272
+        },
+        "cancel_buy": {
+          "sha256": "8b2fb73016a79d856d0b64810fe8a7ad7fa77f69db0bca78f1273835e6b07d3a",
+          "columns": 24
+        },
+        "cancel_sell": {
+          "sha256": "372e2e3bcb6e126d771fc5853589c37fc53a1db7cc8dc6c6759cf28b4cb44c1c",
+          "columns": 24
+        },
+        "depth": {
+          "sha256": "bd75ea47567fa5fc1be9cfc6cb6d2c20566da8a4ee696661c879993f72772dd6",
+          "columns": 20
+        },
+        "model328": {
+          "sha256": "59e50a1ff3156a42c08ce2c49fc7c39669a9b9bbab4e000860923e7417a4c708",
+          "columns": 340
+        }
+      },
+      "inventory": {
+        "objects": 34,
+        "bytes": 18871082,
+        "keys_sha256": "1ec2f75866bf6b2ea45cb1d40a7d8070c6cf9717c71fbe24e4d58e9f2ab45e54",
+        "float_bits_and_scientific_stock_audits_verified": true
+      },
+      "daily_audit_sha256": "2781f5e6de9f91c479be8229890b0605e1411ed63a6d3334a39900b04f5d34d1",
+      "censoring": {
+        "censored_node_fraction": 0.007114007552481937,
+        "censored_nodes": 18577,
+        "censored_positive_count_numerator": 1412.5934765204956,
+        "censored_positive_numerator_fraction": 0.007225821702956738,
+        "nodes": 2611327,
+        "passed": true,
+        "positive_count_numerator": 195492.43457563804
+      },
+      "special_positive_gap_edges": 0
+    },
+    {
+      "date": "2026-09-24",
+      "stock_days": 2319,
+      "sources": {
+        "old": {
+          "sha256": "6cfcdbb36345959dc0476d8a5cfb85fb8e481778c0bd17128ace72d6c8b6147a",
+          "columns": 272
+        },
+        "cancel_buy": {
+          "sha256": "d67f926cb8e5614dae20460a5834f2759f5e3c70c5b822d134c95d780a54b4da",
+          "columns": 24
+        },
+        "cancel_sell": {
+          "sha256": "de9aa998cd7be6b54270cffaa9c461cd0835fbe0982392223d17ed30faeb34b3",
+          "columns": 24
+        },
+        "depth": {
+          "sha256": "4ba4583e278122186d6d1c9d785841c35f0c31e306e08f4d1e8d36b4df186da9",
+          "columns": 20
+        },
+        "model328": {
+          "sha256": "e77b4a2bc606c2b48f759f638a04c6ebc097cad329f124e78cd3a77abfaa1019",
+          "columns": 340
+        }
+      },
+      "inventory": {
+        "objects": 34,
+        "bytes": 18816392,
+        "keys_sha256": "bd8dbfccc9b6d66c683924fca3d83def9a6b7db3a8560f9a9953ae02724789f0",
+        "float_bits_and_scientific_stock_audits_verified": true
+      },
+      "daily_audit_sha256": "a0d15ec5e5e0bb95718b972833956130c7014fec88ff230b663bb2b241323917",
+      "censoring": {
+        "censored_node_fraction": 0.005936185162923394,
+        "censored_nodes": 14024,
+        "censored_positive_count_numerator": 1146.3559111821596,
+        "censored_positive_numerator_fraction": 0.006185140889091103,
+        "nodes": 2362460,
+        "passed": true,
+        "positive_count_numerator": 185340.30699349433
+      },
+      "special_positive_gap_edges": 0
+    },
+    {
+      "date": "2026-09-28",
+      "stock_days": 2319,
+      "sources": {
+        "old": {
+          "sha256": "4ed722ac1e9fd4094167b0bf441143cddf9f3c79579363995fee67f89efcc3cc",
+          "columns": 272
+        },
+        "cancel_buy": {
+          "sha256": "2962e968e7126d8ddb78f2543d7c0d0b4f10d97386a6f0bc72705433df4eeb6e",
+          "columns": 24
+        },
+        "cancel_sell": {
+          "sha256": "d6caaca1a0f10a8a66e926b585728056631d0c354d42a734b8ef54a108e980bc",
+          "columns": 24
+        },
+        "depth": {
+          "sha256": "425458b5c493f9f3aa40011c7afcd69c4ad456ef1825bea88329dcddb3c6120f",
+          "columns": 20
+        },
+        "model328": {
+          "sha256": "b0597e086ada38888758a7d17d64740b646d71903a2ab9bd04a34d9615ec2933",
+          "columns": 340
+        }
+      },
+      "inventory": {
+        "objects": 34,
+        "bytes": 18874484,
+        "keys_sha256": "174efb88ab126f39c4cc3702a2040cc14847c0a6b176fd48c4798b9378c414b6",
+        "float_bits_and_scientific_stock_audits_verified": true
+      },
+      "daily_audit_sha256": "5ec490acd525fae5e26725e7063ce272155e4f5124e4d2b2365c8c5223d679ad",
+      "censoring": {
+        "censored_node_fraction": 0.006582701681075084,
+        "censored_nodes": 17303,
+        "censored_positive_count_numerator": 1581.5435747889387,
+        "censored_positive_numerator_fraction": 0.007964997531395552,
+        "nodes": 2628556,
+        "passed": true,
+        "positive_count_numerator": 198561.7156257719
+      },
+      "special_positive_gap_edges": 0
+    },
+    {
+      "date": "2026-09-29",
+      "stock_days": 2319,
+      "sources": {
+        "old": {
+          "sha256": "a04ce34b72fc69704f87e213fc79d061fe3a820812e8e47298ef250e10e532ae",
+          "columns": 272
+        },
+        "cancel_buy": {
+          "sha256": "e9a08612a057a11320e3c66fe3b3805e64edce39d89e8bb8d19bc044f394bf49",
+          "columns": 24
+        },
+        "cancel_sell": {
+          "sha256": "fff4e03f87e9560db2d8dea3a8f8c01964402fd82af2d241391fe54ef09d6269",
+          "columns": 24
+        },
+        "depth": {
+          "sha256": "778139e4ad059411c2e7740b9ec0003ff75621eebbc092da980797929fe97713",
+          "columns": 20
+        },
+        "model328": {
+          "sha256": "cd7b9d6c4857ba686e062ae63defe1c62dad76ce17e4c209a610425d5725b010",
+          "columns": 340
+        }
+      },
+      "inventory": {
+        "objects": 34,
+        "bytes": 18841153,
+        "keys_sha256": "84d6f94ae976567901ecbb06f2dc0335de2ca6b661052c70e566382c1fc5970f",
+        "float_bits_and_scientific_stock_audits_verified": true
+      },
+      "daily_audit_sha256": "aafbfcdabe34332a97bb7efa8972d0deb1de55112fd441438880a9a2250cebd8",
+      "censoring": {
+        "censored_node_fraction": 0.005306651880639462,
+        "censored_nodes": 12748,
+        "censored_positive_count_numerator": 1217.4598848854732,
+        "censored_positive_numerator_fraction": 0.006309204384695286,
+        "nodes": 2402268,
+        "passed": true,
+        "positive_count_numerator": 192965.67532964342
+      },
+      "special_positive_gap_edges": 0
+    },
+    {
+      "date": "2026-09-30",
+      "stock_days": 2319,
+      "sources": {
+        "old": {
+          "sha256": "3674ed0663ea01eed4deda37b0de0c9ed720538cbb3fd8154c3381273cf78225",
+          "columns": 272
+        },
+        "cancel_buy": {
+          "sha256": "0cd3d1d3b73e8c115b7af797bbaaf2e0582d98f7a2dde0cb3b072fbdeb03789f",
+          "columns": 24
+        },
+        "cancel_sell": {
+          "sha256": "80aa6b8950840afaac5fc6743f03a820dc411429a4eaf86623e94ca1ecb472d2",
+          "columns": 24
+        },
+        "depth": {
+          "sha256": "c74bcd1a5835affa598dbafa36e3eb3158a3abbef0ceaef30945b676a53fc868",
+          "columns": 20
+        },
+        "model328": {
+          "sha256": "4f5cbb6dd48c8ebbccfe630a92058d3ad49ad1af89e726b76415638f50ca299c",
+          "columns": 340
+        }
+      },
+      "inventory": {
+        "objects": 34,
+        "bytes": 18702042,
+        "keys_sha256": "eba165e65025def4a9b3a641bf1227ab8075655a8115996caa73b8e6478c2afa",
+        "float_bits_and_scientific_stock_audits_verified": true
+      },
+      "daily_audit_sha256": "c07609cbf33d28a00262f779a29abf6434169bcddbfc4878c047c05b42ba19d9",
+      "censoring": {
+        "censored_node_fraction": 0.006812595879451693,
+        "censored_nodes": 14455,
+        "censored_positive_count_numerator": 1192.5389506944193,
+        "censored_positive_numerator_fraction": 0.0072351863527138445,
+        "nodes": 2121805,
+        "passed": true,
+        "positive_count_numerator": 164824.91155837473
+      },
+      "special_positive_gap_edges": 0
+    },
+    {
+      "date": "2026-10-08",
+      "stock_days": 2319,
+      "sources": {
+        "old": {
+          "sha256": "e6f236d647933308446f9ab1ddd359b086e820fa0182509d711e1259624c81d1",
+          "columns": 272
+        },
+        "cancel_buy": {
+          "sha256": "b7a313882e0e28feaeaf2d5532b7ec6d709e1890f2efc043a6260de4a12d685e",
+          "columns": 24
+        },
+        "cancel_sell": {
+          "sha256": "0d3f8a2e21e78ff7a7b46e2182fa26f492511eecc92f01ab3e28f56d143f6190",
+          "columns": 24
+        },
+        "depth": {
+          "sha256": "76c2617be52e0286a4bfffc24805836d6f909b9dab249c4cd24f82a22b010f32",
+          "columns": 20
+        },
+        "model328": {
+          "sha256": "585c51d16511aaed3090da25642c5cec0477075da19c5d531c12b5f9476f28ca",
+          "columns": 340
+        }
+      },
+      "inventory": {
+        "objects": 34,
+        "bytes": 18883075,
+        "keys_sha256": "e73faa3c57e4e32fadfab1b0186646a02517723603e49919c9d0541630a8981d",
+        "float_bits_and_scientific_stock_audits_verified": true
+      },
+      "daily_audit_sha256": "0487d7f11366cf9723b7f7dcd94059b47d4193d28819f716d22b447f1f9135f4",
+      "censoring": {
+        "censored_node_fraction": 0.0072140107440833556,
+        "censored_nodes": 19598,
+        "censored_positive_count_numerator": 1544.5556358148497,
+        "censored_positive_numerator_fraction": 0.007147689301501695,
+        "nodes": 2716658,
+        "passed": true,
+        "positive_count_numerator": 216091.60256732843
+      },
+      "special_positive_gap_edges": 0
+    },
+    {
+      "date": "2026-10-09",
+      "stock_days": 2319,
+      "sources": {
+        "old": {
+          "sha256": "95aac3195566a97bab0b7eccee6e991479874da564c77867471c474f6abd43c6",
+          "columns": 272
+        },
+        "cancel_buy": {
+          "sha256": "dfbe96f3277743f3ad07b677ebbf8017aa7f8b6dab0c5d116b35521ed95f518f",
+          "columns": 24
+        },
+        "cancel_sell": {
+          "sha256": "de4b28d144afe268419bcf5a111af5055c894172a39fbd98afd39d661bf5521b",
+          "columns": 24
+        },
+        "depth": {
+          "sha256": "9efb347cef9cd40a679600f4274a86e03859eb30e3a3263038896baf1eecbfd1",
+          "columns": 20
+        },
+        "model328": {
+          "sha256": "f7fdbe226042da91f797a5e14e8084510c0bc2f88af109ce15cf68dae7f53892",
+          "columns": 340
+        }
+      },
+      "inventory": {
+        "objects": 34,
+        "bytes": 18937990,
+        "keys_sha256": "0496d790d2cd8c5691bc2d9c10e577e3eaa6c8a225eca7fa0f70562b54d5eb9f",
+        "float_bits_and_scientific_stock_audits_verified": true
+      },
+      "daily_audit_sha256": "e9ccd84044524bc6a2a27f0a561e3fdab69537ba543e07263370650c602ce83a",
+      "censoring": {
+        "censored_node_fraction": 0.006779308607082381,
+        "censored_nodes": 19237,
+        "censored_positive_count_numerator": 1542.981247998768,
+        "censored_positive_numerator_fraction": 0.006995663825055596,
+        "nodes": 2837605,
+        "passed": true,
+        "positive_count_numerator": 220562.5208107403
+      },
+      "special_positive_gap_edges": 0
+    },
+    {
+      "date": "2026-10-12",
+      "stock_days": 2319,
+      "sources": {
+        "old": {
+          "sha256": "e9f4527eddfd575af8be8275990616748a90c90bc16771503925789d283a837c",
+          "columns": 272
+        },
+        "cancel_buy": {
+          "sha256": "85285bd01d5a049d9038488c2d4fcdfdf271bf40dabbe2094bb957ceac5b10d7",
+          "columns": 24
+        },
+        "cancel_sell": {
+          "sha256": "4dae524c0f2790e18651617e3e6f0b1a42e358b8798e5173e308960ef70b5ff2",
+          "columns": 24
+        },
+        "depth": {
+          "sha256": "8b481606dd4d51f949f3fdcd80751e4b144e7411c1e6c08c57a6c3b581fb44a6",
+          "columns": 20
+        },
+        "model328": {
+          "sha256": "a2bf8699aaab727bba7c5be3d4fb3403358ffc0a9263c8bba57fb76fd523cf98",
+          "columns": 340
+        }
+      },
+      "inventory": {
+        "objects": 34,
+        "bytes": 18900427,
+        "keys_sha256": "f3bd74ee1a1f7809800c5fd3a669ad4f62177446537841b80939125d79b3f4df",
+        "float_bits_and_scientific_stock_audits_verified": true
+      },
+      "daily_audit_sha256": "1f0ccf31f3d0a1c7c53265e78204262819e45ad3bbdd945543dd4cfaef544d0d",
+      "censoring": {
+        "censored_node_fraction": 0.006041943077724064,
+        "censored_nodes": 16444,
+        "censored_positive_count_numerator": 1330.6924695636023,
+        "censored_positive_numerator_fraction": 0.0063207035432462306,
+        "nodes": 2721641,
+        "passed": true,
+        "positive_count_numerator": 210529.16980823563
+      },
+      "special_positive_gap_edges": 0
+    },
+    {
+      "date": "2026-10-13",
+      "stock_days": 2319,
+      "sources": {
+        "old": {
+          "sha256": "170413c7b60595b8bc47ded9b53c27eb987b6eb29d6212509be28eb379fe1558",
+          "columns": 272
+        },
+        "cancel_buy": {
+          "sha256": "0d12e7650b8fa9fe80a1b75ad3edc6e5e565d1b17dc8c246047711f545473973",
+          "columns": 24
+        },
+        "cancel_sell": {
+          "sha256": "b0ca43c62847c357c6605d1502f60a761bebad6f0f738bbe5a84c66d57e0391c",
+          "columns": 24
+        },
+        "depth": {
+          "sha256": "14be949f8609464685e4a4b6267bdaf8ae437388f8aa634fc6caaf5d8a82413b",
+          "columns": 20
+        },
+        "model328": {
+          "sha256": "0aa1e457ae1261187a89819dafcbeb9482e0fb3b453a1a10d7f141ff6e4fcec4",
+          "columns": 340
+        }
+      },
+      "inventory": {
+        "objects": 34,
+        "bytes": 18984937,
+        "keys_sha256": "826d923043869baec1a4fc3b3504115e9fea97f7c3a0e7f76a2080c91dc6404b",
+        "float_bits_and_scientific_stock_audits_verified": true
+      },
+      "daily_audit_sha256": "ed3ceaf5c6d59cc94b762e50f42715d2dbdf67d9bb0f165b299c979d33291e0c",
+      "censoring": {
+        "censored_node_fraction": 0.005812132186978793,
+        "censored_nodes": 16828,
+        "censored_positive_count_numerator": 1476.588869837119,
+        "censored_positive_numerator_fraction": 0.006384717400070871,
+        "nodes": 2895323,
+        "passed": true,
+        "positive_count_numerator": 231269.26022140443
+      },
+      "special_positive_gap_edges": 0
+    },
+    {
+      "date": "2026-10-14",
+      "stock_days": 2319,
+      "sources": {
+        "old": {
+          "sha256": "937d56495d68b0d05fd52a6838e1585b78e592084848efeb3293acdcce32a7e1",
+          "columns": 272
+        },
+        "cancel_buy": {
+          "sha256": "1a927e1be64324961035d30a583c762286530c83ad1c8ae83146a08926c8a485",
+          "columns": 24
+        },
+        "cancel_sell": {
+          "sha256": "c0e05360124fdee864b6fdbd61fc548eac3e2eaeb474cd042576821b0316531e",
+          "columns": 24
+        },
+        "depth": {
+          "sha256": "4024429e013e287c9089751084bb6cb294666846fd92b34bd71846b8d3e52b96",
+          "columns": 20
+        },
+        "model328": {
+          "sha256": "af262ac7c9a2863a769b4badd1508c1f9af913f2f3f34d63e4d3c8f1a278804b",
+          "columns": 340
+        }
+      },
+      "inventory": {
+        "objects": 34,
+        "bytes": 18828931,
+        "keys_sha256": "a16014d9f1478d7b490feb25fb2c341573a1ae297d75814e3d029807f9bf403c",
+        "float_bits_and_scientific_stock_audits_verified": true
+      },
+      "daily_audit_sha256": "d2eb2044a451b1f9b6014a7de977a90e7ccee48f03946229bb385b51b5278e92",
+      "censoring": {
+        "censored_node_fraction": 0.005611335705511566,
+        "censored_nodes": 12649,
+        "censored_positive_count_numerator": 886.7203378714495,
+        "censored_positive_numerator_fraction": 0.00506153869584883,
+        "nodes": 2254187,
+        "passed": true,
+        "positive_count_numerator": 175187.90058815203
+      },
+      "special_positive_gap_edges": 0
+    },
+    {
+      "date": "2026-10-15",
+      "stock_days": 2319,
+      "sources": {
+        "old": {
+          "sha256": "6ee860751be2287c75b9455e878e99008a970d890d55e2e1d503d2b5e89d64f5",
+          "columns": 272
+        },
+        "cancel_buy": {
+          "sha256": "89ec479652c60cefccb8f8da983d797afbc1a468e75b83a6ae776e71303f3063",
+          "columns": 24
+        },
+        "cancel_sell": {
+          "sha256": "22730d3fe772aa918921ff1303dd919bdb364eb0c4abc80ca4559b94a918e084",
+          "columns": 24
+        },
+        "depth": {
+          "sha256": "edcf67df21ddbed76a304d5f521625012a1e9c7a2b774aa875d2d18f0627a9c7",
+          "columns": 20
+        },
+        "model328": {
+          "sha256": "724a5ff34a3cf1c6f2c4c8f3a3410fbdc636d54e69bccb0f9082f8e5de4530d6",
+          "columns": 340
+        }
+      },
+      "inventory": {
+        "objects": 34,
+        "bytes": 18981363,
+        "keys_sha256": "5bf56d39558afeca099483fee8acae1ba4e5b297e39a31527ed241e94b374b48",
+        "float_bits_and_scientific_stock_audits_verified": true
+      },
+      "daily_audit_sha256": "e48ec24cb61e5129e8facc408bc6dd82196381599755933dd96923a16a3f77d8",
+      "censoring": {
+        "censored_node_fraction": 0.005892057506481263,
+        "censored_nodes": 17025,
+        "censored_positive_count_numerator": 1630.361068528021,
+        "censored_positive_numerator_fraction": 0.0071203442064889585,
+        "nodes": 2889483,
+        "passed": true,
+        "positive_count_numerator": 228972.2267980008
+      },
+      "special_positive_gap_edges": 0
+    },
+    {
+      "date": "2026-10-16",
+      "stock_days": 2319,
+      "sources": {
+        "old": {
+          "sha256": "a6daa1aaa3254bb0b93e1dd34d0de1aa586e5f3e6ac645bab26d805898a21bf6",
+          "columns": 272
+        },
+        "cancel_buy": {
+          "sha256": "8916bfa7163918c88d52fb689fbb8cc75560bd38b858a155f0f1250a22efa758",
+          "columns": 24
+        },
+        "cancel_sell": {
+          "sha256": "a41794e1db9188333ca371bcb962d304336c4bb2261b5944e03f4ba34725192d",
+          "columns": 24
+        },
+        "depth": {
+          "sha256": "81e74093efd433e5f7393096f15a4f92d03d811507f2e18b714f2476f7a44397",
+          "columns": 20
+        },
+        "model328": {
+          "sha256": "984d82cc2e290613b1e4b24eab182273dd201f6c5aafaa0a494afcbe9e9c60b3",
+          "columns": 340
+        }
+      },
+      "inventory": {
+        "objects": 34,
+        "bytes": 18855612,
+        "keys_sha256": "20002689a5819da49e4b0ed006aea18b390b653eacb692b4be46552bf4177a0c",
+        "float_bits_and_scientific_stock_audits_verified": true
+      },
+      "daily_audit_sha256": "ecd64902af5628c8e10a177441f82e5f98fddaaa5f45a1011bb3c4644d2c10d3",
+      "censoring": {
+        "censored_node_fraction": 0.006692296624511176,
+        "censored_nodes": 16605,
+        "censored_positive_count_numerator": 1381.2540999425985,
+        "censored_positive_numerator_fraction": 0.007218586536103754,
+        "nodes": 2481211,
+        "passed": true,
+        "positive_count_numerator": 191346.89222526562
+      },
+      "special_positive_gap_edges": 0
+    },
+    {
+      "date": "2026-10-19",
+      "stock_days": 2317,
+      "sources": {
+        "old": {
+          "sha256": "23f424def0b2cd0b9fb2ebb2dafc3a7debd9233badc09a840fc84dfb595d273f",
+          "columns": 272
+        },
+        "cancel_buy": {
+          "sha256": "cca595e641314ea7220ef2a437fb1f1430b16bed0c59b5081f4826736f575759",
+          "columns": 24
+        },
+        "cancel_sell": {
+          "sha256": "5627133652dca87a0cbe881f640fc4654640605073b2eaf854706598a7117652",
+          "columns": 24
+        },
+        "depth": {
+          "sha256": "0aac78f7976c6157b0b7cd6e755b1cdb9a0e60cf41191ad22b963587937306bd",
+          "columns": 20
+        },
+        "model328": {
+          "sha256": "aa9ad8eba80491f8c684237ddafe815b0867f288155eb5f73e5ad76a14c4c99b",
+          "columns": 340
+        }
+      },
+      "inventory": {
+        "objects": 34,
+        "bytes": 18926225,
+        "keys_sha256": "7fea5dd8e14368a1e4fe86171ae02a24c70f64343d4a315c8522dcb8b39470a1",
+        "float_bits_and_scientific_stock_audits_verified": true
+      },
+      "daily_audit_sha256": "7331e45ebbfc31b2cc9417085062ae1e07dd1aa11197c0a93ec3bf410c967705",
+      "censoring": {
+        "censored_node_fraction": 0.006390957901068625,
+        "censored_nodes": 17212,
+        "censored_positive_count_numerator": 1480.7366097716858,
+        "censored_positive_numerator_fraction": 0.006262295888790116,
+        "nodes": 2693180,
+        "passed": true,
+        "positive_count_numerator": 236452.6742376215
+      },
+      "special_positive_gap_edges": 0
+    },
+    {
+      "date": "2026-10-20",
+      "stock_days": 2317,
+      "sources": {
+        "old": {
+          "sha256": "ddd5cad01d851cbdd753296c15cac78b6b2c56e7acc5da7ddea581c7d13479f8",
+          "columns": 272
+        },
+        "cancel_buy": {
+          "sha256": "c14050c38cb7b62eddd093e483538252b3111808f80a1fa722358ee29bc0b230",
+          "columns": 24
+        },
+        "cancel_sell": {
+          "sha256": "b9b51682900ce30fef0104f8f11c2e4486e81d89de33ec376769df2e1162c8ae",
+          "columns": 24
+        },
+        "depth": {
+          "sha256": "23f7a7956cf42c66988d41193c9508d8e47374ef57e6d7fc09c6f0fabfe07d69",
+          "columns": 20
+        },
+        "model328": {
+          "sha256": "22d8297fdbee2cedb2b1e47e4ac001d3e35230aa7e36479f8095793dcf73c75a",
+          "columns": 340
+        }
+      },
+      "inventory": {
+        "objects": 34,
+        "bytes": 18802232,
+        "keys_sha256": "61dd27971fa5ed4796d78aaebed70c7aaedd9ba507a2f683ad6e67fb8b11813a",
+        "float_bits_and_scientific_stock_audits_verified": true
+      },
+      "daily_audit_sha256": "bf4611cf8d7382ac7c0ab7d3b1678c3ab4716c75de61275dfd13b905a94c46a0",
+      "censoring": {
+        "censored_node_fraction": 0.00559477081735069,
+        "censored_nodes": 12405,
+        "censored_positive_count_numerator": 973.0382484786988,
+        "censored_positive_numerator_fraction": 0.005450260726729332,
+        "nodes": 2217249,
+        "passed": true,
+        "positive_count_numerator": 178530.58729955714
+      },
+      "special_positive_gap_edges": 0
+    },
+    {
+      "date": "2026-10-21",
+      "stock_days": 2317,
+      "sources": {
+        "old": {
+          "sha256": "8ff62b2d4f31baf7be98e6457577ef44990fdb53fe1f21cb773b9627f7cf1db8",
+          "columns": 272
+        },
+        "cancel_buy": {
+          "sha256": "d5b054a4a398da43aceab81a4dc0a8b0abc4aad6d827946704d4d4324d6583f5",
+          "columns": 24
+        },
+        "cancel_sell": {
+          "sha256": "0335dae8302ed51d9ddb3c003cf06e6260cf7787b3239f4e7089a8c04e02a1a4",
+          "columns": 24
+        },
+        "depth": {
+          "sha256": "ee6f00b8bbe5d61109999c80f5d5275dea8a1b7762120f9ebb4cd3927bfc0ed4",
+          "columns": 20
+        },
+        "model328": {
+          "sha256": "73f3ef9626a95dd2de967650dc6b1ac8b54eda33ace6fb66557e346da5254348",
+          "columns": 340
+        }
+      },
+      "inventory": {
+        "objects": 34,
+        "bytes": 18784324,
+        "keys_sha256": "4cc8679a62f2dac2aaa50c1fba6db05c546299dc34672a311c691f07033915a1",
+        "float_bits_and_scientific_stock_audits_verified": true
+      },
+      "daily_audit_sha256": "d95b23c4b360f903b325eb347fd43a6f33f887dd40060d873908a3268def9850",
+      "censoring": {
+        "censored_node_fraction": 0.007731309379447249,
+        "censored_nodes": 17705,
+        "censored_positive_count_numerator": 1407.2272631472104,
+        "censored_positive_numerator_fraction": 0.007624784759325242,
+        "nodes": 2290039,
+        "passed": true,
+        "positive_count_numerator": 184559.6049680153
+      },
+      "special_positive_gap_edges": 0
+    },
+    {
+      "date": "2026-10-22",
+      "stock_days": 2317,
+      "sources": {
+        "old": {
+          "sha256": "fb469d36f095a2776ef080ebb12621ac72268798c3b1612b2abcf079b8f5bb50",
+          "columns": 272
+        },
+        "cancel_buy": {
+          "sha256": "c082501dd353743417abf82d87faa31bf0112f166855cbcf1e5ea49710d5e41a",
+          "columns": 24
+        },
+        "cancel_sell": {
+          "sha256": "386bbd3d0866ec1b32078a5c3bfcc3a4bfebe23a619be7c6d6436f9e303869e6",
+          "columns": 24
+        },
+        "depth": {
+          "sha256": "e6f8bb29d8657037c6819b66de1232965661f873de1c2edc8afdeceb90ac9926",
+          "columns": 20
+        },
+        "model328": {
+          "sha256": "e8bb77236f200450b744a511c06fabc70a35e24c6b0f4c17e0dfd234750c82e3",
+          "columns": 340
+        }
+      },
+      "inventory": {
+        "objects": 34,
+        "bytes": 18754171,
+        "keys_sha256": "cd07613dd60164f946a708798142cda546eab46a08bf3053d173aaa96cc26dee",
+        "float_bits_and_scientific_stock_audits_verified": true
+      },
+      "daily_audit_sha256": "44f6db15b9b474b3d5d378af2549884a19b1520bf74d9995608c3ea07bfebedd",
+      "censoring": {
+        "censored_node_fraction": 0.0071085913238973335,
+        "censored_nodes": 15076,
+        "censored_positive_count_numerator": 1294.3300499452073,
+        "censored_positive_numerator_fraction": 0.0076423563942338854,
+        "nodes": 2120814,
+        "passed": true,
+        "positive_count_numerator": 169362.69171139048
+      },
+      "special_positive_gap_edges": 0
+    },
+    {
+      "date": "2026-10-23",
+      "stock_days": 2317,
+      "sources": {
+        "old": {
+          "sha256": "119aca9fcefc6cf21dcb9c5a1ac0f68aa29d9aac5d1407a44efc3e5161b23993",
+          "columns": 272
+        },
+        "cancel_buy": {
+          "sha256": "abd890697bd538d2f5149c95b274199d370a140f0fbd51ecc05eff86f1045549",
+          "columns": 24
+        },
+        "cancel_sell": {
+          "sha256": "8722806f5a957d87e43542719bdaabb8a04c39e99425db0bd5820216a7368528",
+          "columns": 24
+        },
+        "depth": {
+          "sha256": "3fbf5f3d1b865887d40448678befe5103fa88078ab57e7d2e36f3f9758b5f821",
+          "columns": 20
+        },
+        "model328": {
+          "sha256": "9a957b1a7b16186f4d20ad7e3f80d57bd061375c43fac58ebe614da60ef9dc6e",
+          "columns": 340
+        }
+      },
+      "inventory": {
+        "objects": 34,
+        "bytes": 18978387,
+        "keys_sha256": "76ee181014884e99993753c71e82524f5d5fa2309584b140cbe6f033848ad4a0",
+        "float_bits_and_scientific_stock_audits_verified": true
+      },
+      "daily_audit_sha256": "87f62515e86a94c6505e828a420bf8703837c1e007e7abf65e4331d27f481824",
+      "censoring": {
+        "censored_node_fraction": 0.005524789431416982,
+        "censored_nodes": 15589,
+        "censored_positive_count_numerator": 1369.999601301084,
+        "censored_positive_numerator_fraction": 0.005737731480492926,
+        "nodes": 2821646,
+        "passed": true,
+        "positive_count_numerator": 238770.2537072
+      },
+      "special_positive_gap_edges": 0
+    },
+    {
+      "date": "2026-10-26",
+      "stock_days": 2317,
+      "sources": {
+        "old": {
+          "sha256": "62c3843e063597f4a7186a4fc434bfb4575a6983626bc982fd4d5f05384a7c9a",
+          "columns": 272
+        },
+        "cancel_buy": {
+          "sha256": "f2c67f9b27b557c5c7768986fc417fe473392de93ff08336e3757960ba9d1090",
+          "columns": 24
+        },
+        "cancel_sell": {
+          "sha256": "58b7d6b06675cea590c33ba21f83a35558f69a37636c452e54f1ada8e4cdddc5",
+          "columns": 24
+        },
+        "depth": {
+          "sha256": "90e1b465004248705ed489e0016eadb510595ddea7626d42e5c4b968c9597c4d",
+          "columns": 20
+        },
+        "model328": {
+          "sha256": "2107896cbd49603c62979f619a31c06d0c0e5e269932f09628883018cb5f499f",
+          "columns": 340
+        }
+      },
+      "inventory": {
+        "objects": 34,
+        "bytes": 18904775,
+        "keys_sha256": "b07163b9b8daa34d6af50296d2ccaf34745b9dc860ab379312d4cf32763ce364",
+        "float_bits_and_scientific_stock_audits_verified": true
+      },
+      "daily_audit_sha256": "5d6b9cbca0848d2b0fa8ce47c8537bbeeb745b70b97520a0b79ad698e32edfa3",
+      "censoring": {
+        "censored_node_fraction": 0.006697458427076295,
+        "censored_nodes": 17376,
+        "censored_positive_count_numerator": 1502.8614602970758,
+        "censored_positive_numerator_fraction": 0.007092408961002886,
+        "nodes": 2594417,
+        "passed": true,
+        "positive_count_numerator": 211897.18028958203
+      },
+      "special_positive_gap_edges": 0
+    },
+    {
+      "date": "2026-10-27",
+      "stock_days": 2317,
+      "sources": {
+        "old": {
+          "sha256": "e66c97d3bbad33b7803223e04e725023ced6ac6ff13a595346829e9578f3040b",
+          "columns": 272
+        },
+        "cancel_buy": {
+          "sha256": "7f39c49599a381bafcf575390bbce8203878ed646d3be72f1e98a4dbc42070fb",
+          "columns": 24
+        },
+        "cancel_sell": {
+          "sha256": "5e512ca1a7fe56f69764475c36bedabecf7a44895d3db0e9f3b4a711ecc13d0d",
+          "columns": 24
+        },
+        "depth": {
+          "sha256": "e89988c8abe02f401a8c0406846bc1fead8561993b3bcd8b7859a1e91429b65d",
+          "columns": 20
+        },
+        "model328": {
+          "sha256": "ad09000fe3ce80c817357e1ff8cc37cb11a75d64e8394f34acdaf779b9161e1d",
+          "columns": 340
+        }
+      },
+      "inventory": {
+        "objects": 34,
+        "bytes": 18907097,
+        "keys_sha256": "89a8d17f54d27ab509aa86c68757af281d321970e6afe16701794a30fb64793e",
+        "float_bits_and_scientific_stock_audits_verified": true
+      },
+      "daily_audit_sha256": "b2a127dec86d1a9835bb1cf75339462c915eb87c26000083c6aae435476244d8",
+      "censoring": {
+        "censored_node_fraction": 0.005965616950799433,
+        "censored_nodes": 15791,
+        "censored_positive_count_numerator": 1851.0027682812427,
+        "censored_positive_numerator_fraction": 0.007983602586071779,
+        "nodes": 2647002,
+        "passed": true,
+        "positive_count_numerator": 231850.5647451075
+      },
+      "special_positive_gap_edges": 0
+    },
+    {
+      "date": "2026-10-28",
+      "stock_days": 2317,
+      "sources": {
+        "old": {
+          "sha256": "4beec641496c1e71ed322b823f8d89a2f4ca9ff818cf06c45d66475508237f32",
+          "columns": 272
+        },
+        "cancel_buy": {
+          "sha256": "8dec1cd607e7187b44afc5283868c552b8832cf1620d000438c38ac3b5830c36",
+          "columns": 24
+        },
+        "cancel_sell": {
+          "sha256": "0d6c21f5469745c436953b68c27642cc0020e37664596909eac4132b658b5028",
+          "columns": 24
+        },
+        "depth": {
+          "sha256": "f9d945404aec54ea2dcb0ebd21db74278824f11e28201a4c749ccbc68297f85c",
+          "columns": 20
+        },
+        "model328": {
+          "sha256": "49662e1a190b9990800911859bba72e8f9971b4356f3d23a4123f6f4e4d50c59",
+          "columns": 340
+        }
+      },
+      "inventory": {
+        "objects": 34,
+        "bytes": 18881872,
+        "keys_sha256": "ced22fb74de341b840eef3f5838c9bf95592d53ace7f2e5ad5e0e9c2502d752d",
+        "float_bits_and_scientific_stock_audits_verified": true
+      },
+      "daily_audit_sha256": "14252682d1090ed28f3ac241ab5adfe2e9c4955a528ae5007d2c2597dd08aec0",
+      "censoring": {
+        "censored_node_fraction": 0.006070348884384598,
+        "censored_nodes": 15112,
+        "censored_positive_count_numerator": 1485.3955142530601,
+        "censored_positive_numerator_fraction": 0.00709828055552135,
+        "nodes": 2489478,
+        "passed": true,
+        "positive_count_numerator": 209261.31372725967
+      },
+      "special_positive_gap_edges": 0
+    },
+    {
+      "date": "2026-10-29",
+      "stock_days": 2317,
+      "sources": {
+        "old": {
+          "sha256": "8e2f3a5a40335bf3733a1aec6294bf9491bf89b784b84aafc656f6180aa629a7",
+          "columns": 272
+        },
+        "cancel_buy": {
+          "sha256": "b691723d70a7dbfb25046da918d98a079e574afcb6a5519712a0486fc297c4f5",
+          "columns": 24
+        },
+        "cancel_sell": {
+          "sha256": "1b27013457754d504e111f24e625f46d953cc70d72bb2a2d5a27798b77610ece",
+          "columns": 24
+        },
+        "depth": {
+          "sha256": "7b7f302597676dc01eb95ffa2303bce18ecadea1e8475dfa0964cef0ff0919dc",
+          "columns": 20
+        },
+        "model328": {
+          "sha256": "ac6d6d315ccb19376a8bb63ae2fb978365ab09dfcf023a839423843ee3f4477d",
+          "columns": 340
+        }
+      },
+      "inventory": {
+        "objects": 34,
+        "bytes": 18836626,
+        "keys_sha256": "e359c73d962ca8d677e83e97d38c12ea08acdff1e5e9dac58ec63be971c40524",
+        "float_bits_and_scientific_stock_audits_verified": true
+      },
+      "daily_audit_sha256": "90b8526b4f8723a6bf2a25a5b732da2846f35874083bb1cfb22b14a31eb80456",
+      "censoring": {
+        "censored_node_fraction": 0.006236182892490475,
+        "censored_nodes": 14739,
+        "censored_positive_count_numerator": 1283.337401404036,
+        "censored_positive_numerator_fraction": 0.006928285721169341,
+        "nodes": 2363465,
+        "passed": true,
+        "positive_count_numerator": 185231.59307399884
+      },
+      "special_positive_gap_edges": 0
+    },
+    {
+      "date": "2026-10-30",
+      "stock_days": 2317,
+      "sources": {
+        "old": {
+          "sha256": "00e2effc0587cbda1feee78fcb8ee2b8eb104173117ff6a6afbbd02b2226b9bc",
+          "columns": 272
+        },
+        "cancel_buy": {
+          "sha256": "4973dbaa41c754d26720914d9a66453abe2de6b37ca6aad0b5545750b481488c",
+          "columns": 24
+        },
+        "cancel_sell": {
+          "sha256": "3babe36fd4478f608809080357c9ea8c6e04697476f7d2054f47158f473f8769",
+          "columns": 24
+        },
+        "depth": {
+          "sha256": "338acfffa08014117303862d4ff6d2662b07fd1bf14d393dd524d07eadb4a237",
+          "columns": 20
+        },
+        "model328": {
+          "sha256": "23b7d6886921555bf28209ddcd39f5470c43f8d3bd4650bb61b829b93a067c71",
+          "columns": 340
+        }
+      },
+      "inventory": {
+        "objects": 34,
+        "bytes": 19005762,
+        "keys_sha256": "ebbf9c5776ee31736422c825dfcb76771fde0b88cc8a0c168ee63a6dc8426f85",
+        "float_bits_and_scientific_stock_audits_verified": true
+      },
+      "daily_audit_sha256": "6059a24607249ede065abcc71e17b4cdb669d0c7d35a5f1bc770a4ac7365cfaf",
+      "censoring": {
+        "censored_node_fraction": 0.0058104560589944355,
+        "censored_nodes": 17251,
+        "censored_positive_count_numerator": 1805.1467101280357,
+        "censored_positive_numerator_fraction": 0.007237670593275365,
+        "nodes": 2968958,
+        "passed": true,
+        "positive_count_numerator": 249409.90155109105
+      },
+      "special_positive_gap_edges": 0
+    }
+  ],
+  "monthly_audits": [
+    {
+      "month": "2026-07",
+      "passed": true,
+      "sha256": "e82659c97e7bb78a51f7e590bb567296d5218a4b1cd165fd234801f0ef141fe8"
+    },
+    {
+      "month": "2026-08",
+      "passed": true,
+      "sha256": "659fddece00412898e102f6674e32352d322a5844f8f4b920c8f65b10b72c4e2"
+    },
+    {
+      "month": "2026-09",
+      "passed": true,
+      "sha256": "80d83fe0b2660997be8ed67a4e7f247c6f5f22db3e170a98b41dd6fedbc391b5"
+    },
+    {
+      "month": "2026-10",
+      "passed": true,
+      "sha256": "d652c16cca51a7076d00bac24579cd77786d0a049753333947051c3a2cc4fd8c"
+    }
+  ],
+  "content_sha256": "395933368e126673ceda12bde63c329c040dbb8648b7c26a75057fb87246bc12",
+  "retained_bytes": 1507746972,
+  "retained_objects": 3205,
+  "guard": {
+    "path": "/home/wenjie/src/sirui-quant-research/.local-output/outputs/algobench/reports/guard/sse683-incremental-a-large27-day-run-000-tk18n_20261104T195814Z_58eca3cf5aea4125be53f869ac0350ce.json",
+    "sha256": "f543a1d1399561446a5255734ba4426554c00dff416f82efbf1df6679051c7dd"
+  },
+  "preflight_sha256": "2c61f8598ee7859bee18580828c84815d23450c2e2e25f9976997be2db31ef02",
+  "all_stock_float_bits_verified": true,
+  "verification_revision": "fa34790455c9e78acbea4d68eec5907e204790f5",
+  "inputs_complete": {
+    "path": "/home/wenjie/hdd-store/outputs/sirui/sse-latest-20261103-01a19eb6/inputs/INPUTS_COMPLETE-resolved.json",
+    "sha256": "5f915e93e6fda05dad60e83f224edfd99a33f9381f6a7ad9df114ef516cb639f"
+  },
+  "input_retained_bytes": 54089538
+}
