@@ -1,0 +1,42 @@
+{
+  "at": "2026-11-04T01:48:32.548475+00:00",
+  "ready": true,
+  "targets": [
+    {
+      "path": "/tmp/wenjie-sse683-prices-01a1a07e.zip",
+      "bytes": 98780246,
+      "sha256": "a3c7c6afe4623e5e007da9d02c5c1e88f83455f9b352503aa464244e7bbf5c91",
+      "device": 37,
+      "inode": 116173924
+    },
+    {
+      "path": "/tmp/wenjie-sse683-prices-01a1a07e.zip.json",
+      "bytes": 175,
+      "sha256": "6ad20199a2fc93f450516394ff48b4cfe895ddf1f8bf318ab38f3ad8b36e49d6",
+      "device": 37,
+      "inode": 116174064
+    }
+  ],
+  "session_exceptions": [
+    {
+      "pid": 77727,
+      "comm": "systemd",
+      "cmdline": "/usr/lib/systemd/systemd --user --deserialize=10",
+      "status": "Name:\tsystemd\nState:\tS (sleeping)\nPPid:\t1\nUid:\t1005\t1005\t1005\t1005",
+      "cgroup": "0::/user.slice/user-1005.slice/user@1005.service/init.scope\n",
+      "exception_verified": true
+    },
+    {
+      "pid": 77729,
+      "comm": "(sd-pam)",
+      "cmdline": "(sd-pam)",
+      "status": "Name:\t(sd-pam)\nState:\tS (sleeping)\nPPid:\t77727\nUid:\t1005\t1005\t1005\t1005",
+      "cgroup": "0::/user.slice/user-1005.slice/user@1005.service/init.scope\n",
+      "exception_verified": true
+    }
+  ],
+  "reference_checker": "cleanup_calibration_storage.no_references",
+  "source_revision": "d0351bedda454632ff5fa9848841faaedff45bb7",
+  "retained_source": "/home/wenjie/hdd-store/outputs/sirui/published/sse683-atlas-20261104/prices",
+  "retained_manifest_sha256": "94389dab41086c6bfbf6920f6b647699efd3049189baee274ebeb7e292dfeecf"
+}

@@ -1,0 +1,18 @@
+{
+  "at": "2026-11-04T02:00:52.030698+00:00",
+  "production_scopes": [
+    "guard-sse683-incremental-a-large27-score-tk13-27d4bbe1.scope"
+  ],
+  "atlas_scopes": [],
+  "no_production_scope": false,
+  "final_collection_delivered": false,
+  "final_collection_status": "latest production PLAN: final 683-day collection waits for July 27 full-day receipt and all-period acceptance; no final path delivered",
+  "b_ready": false,
+  "own_checkout_bytes": 47946438,
+  "own_control_files": 34,
+  "own_control_bytes": 958545,
+  "retained_checkout_consumer": "B formal evaluation after production handoff; source-only, no trial payload",
+  "review_after": "2026-11-09",
+  "final_collection_status_source": "PLAN/2026-11-03-sse-latest-factor-production.md",
+  "final_collection_status_source_sha256": "4aa5297677b930139475807d37f9ccc618fd56bc41f79c19b7effa14c0d36fab"
+}

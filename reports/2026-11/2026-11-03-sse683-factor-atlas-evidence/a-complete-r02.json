@@ -1,0 +1,106 @@
+{
+  "schema": "sse683-atlas-a-complete-v1",
+  "at": "2026-11-04T02:01:10.791631+00:00",
+  "a_complete": true,
+  "b_ready": false,
+  "revision": "d0351bedda454632ff5fa9848841faaedff45bb7",
+  "collection_sha256": "06e8c6e7838b7c566e92fda0d4487013def1e45cbe62fcfd5bc3691d222cf815",
+  "price_manifest_sha256": "94389dab41086c6bfbf6920f6b647699efd3049189baee274ebeb7e292dfeecf",
+  "dates": 10,
+  "columns": 340,
+  "stock_days": 22837,
+  "contexts": 6,
+  "bundles": 1020,
+  "stages": [
+    {
+      "stage": "matrix",
+      "guard_wall_seconds": 4.01768409460783,
+      "outer_wall_seconds": 4.824302846565843,
+      "cpu_seconds": 2.417252,
+      "effective_cores": 0.6016530775140374,
+      "memory_peak_bytes": 584998912,
+      "exit_code": 0,
+      "scope": "guard-sse683-trial-matrix-r02-01a1a07e-0a4c8726.scope"
+    },
+    {
+      "stage": "evaluate",
+      "guard_wall_seconds": 50.58469690568745,
+      "outer_wall_seconds": 51.14933914318681,
+      "cpu_seconds": 179.982627,
+      "effective_cores": 3.558044982172539,
+      "memory_peak_bytes": 860778496,
+      "exit_code": 0,
+      "scope": "guard-sse683-trial-evaluate-r02-01a1a07e-e95dbcc8.scope"
+    },
+    {
+      "stage": "package",
+      "guard_wall_seconds": 6.024471489712596,
+      "outer_wall_seconds": 6.524122124537826,
+      "cpu_seconds": 21.696909,
+      "effective_cores": 3.6014626406730788,
+      "memory_peak_bytes": 376356864,
+      "exit_code": 0,
+      "scope": "guard-sse683-trial-package-r02-01a1a07e-5d7a3a5b.scope"
+    }
+  ],
+  "transfer_seconds": 171.25882009998895,
+  "local_build_seconds": 34.647929400001885,
+  "serial_stage_wall_sum_seconds": 268.4045136142813,
+  "serial_wall_sum_boundary": "sum of five monotonic phase measurements; excludes idle gaps and setup; not a cross-host timestamp subtraction",
+  "trial_local_asset_bytes": 145538991,
+  "trial_local_factor_js_bytes": 126594817,
+  "projected_assets_bytes": 783904617,
+  "stop_threshold_bytes": 800000000,
+  "asset_projection_passed": true,
+  "asset_headroom_bytes": 16095383,
+  "shared_reserve_allocated_bytes": 23364649103,
+  "shared_reserve_budget_bytes": 110000000000,
+  "trial_server_deleted_files": 2102,
+  "trial_server_deleted_bytes": 384215523,
+  "old_price_archive_deleted_files": 2,
+  "old_price_archive_deleted_bytes": 98780421,
+  "trial_local_deleted_files": 1041,
+  "trial_local_deleted_bytes": 251828398,
+  "trial_statistics_retained": false,
+  "formal_page_generated": false,
+  "formal_evaluation_started": false,
+  "b_gate": {
+    "at": "2026-11-04T02:00:52.030698+00:00",
+    "production_scopes": [
+      "guard-sse683-incremental-a-large27-score-tk13-27d4bbe1.scope"
+    ],
+    "atlas_scopes": [],
+    "no_production_scope": false,
+    "final_collection_delivered": false,
+    "final_collection_status": "latest production PLAN: final 683-day collection waits for July 27 full-day receipt and all-period acceptance; no final path delivered",
+    "b_ready": false,
+    "own_checkout_bytes": 47946438,
+    "own_control_files": 34,
+    "own_control_bytes": 958545,
+    "retained_checkout_consumer": "B formal evaluation after production handoff; source-only, no trial payload",
+    "review_after": "2026-11-09",
+    "final_collection_status_source": "PLAN/2026-11-03-sse-latest-factor-production.md",
+    "final_collection_status_source_sha256": "4aa5297677b930139475807d37f9ccc618fd56bc41f79c19b7effa14c0d36fab"
+  },
+  "retained_checkout": {
+    "path": "/tmp/wenjie-sse683-atlas-01a1a07e",
+    "bytes": 47946438,
+    "consumer": "B formal evaluation; source only at pushed D0351bed, lowlat dependency included",
+    "review_after": "2026-11-09"
+  },
+  "dashboard_build_log_summary": {
+    "html_bytes": 961648,
+    "assets": 1020,
+    "exact_old_matches": 268,
+    "changed": 4,
+    "omitted": 16
+  },
+  "previous_a5_failure": {
+    "commit": "ec25ad9a88bf7d7a515c24dca91dc07ff5cb7e4d",
+    "guard": "trial-matrix-guard.json",
+    "status": "historical exit1 preserved; r02 uses new guards"
+  },
+  "local_runtime_deleted_files": 82,
+  "local_runtime_deleted_bytes": 2419496,
+  "local_runtime_retained_bytes": 0
+}

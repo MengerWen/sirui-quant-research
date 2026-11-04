@@ -1,0 +1,21 @@
+{
+  "at": "2026-11-04T01:57:56.154083+00:00",
+  "passed": true,
+  "absent": {
+    "/tmp/wenjie-sse683-atlas-01a1a07e-trial": true,
+    "/tmp/wenjie-sse683-atlas-01a1a07e-trial-matrix": true,
+    "/tmp/wenjie-sse683-trial-01a1a07e-r02.zip": true,
+    "/tmp/wenjie-sse683-trial-01a1a07e-r02.zip.json": true
+  },
+  "deleted_files": 2102,
+  "deleted_logical_bytes": 384215523,
+  "filesystem": "tmpfs",
+  "s3_objects_deleted": 0,
+  "retained_price_manifest_sha256": "94389dab41086c6bfbf6920f6b647699efd3049189baee274ebeb7e292dfeecf",
+  "retained_price_consumer_acceptance": true,
+  "checkout_revision": "d0351bedda454632ff5fa9848841faaedff45bb7",
+  "checkout_status": "",
+  "checkout_bytes": 47946438,
+  "server_main_revision": "154e2b8fa949deb7b25ce78373b2e8dfc1c05ce6",
+  "server_main_status": ""
+}

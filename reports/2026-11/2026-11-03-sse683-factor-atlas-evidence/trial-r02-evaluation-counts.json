@@ -1,0 +1,59 @@
+{
+  "passed": true,
+  "dates": 10,
+  "columns": 340,
+  "stock_days": 22837,
+  "collection_sha256": "06e8c6e7838b7c566e92fda0d4487013def1e45cbe62fcfd5bc3691d222cf815",
+  "feature_manifest_sha256": "1675c3fcf6c19dd53a4d19b67a2c7e4b67704fcb543e29f964faa246fcb443be",
+  "group_mean_checks": 102000,
+  "density_count_checks": 2040,
+  "independent_daily_ic_checks": {
+    "10m": 10,
+    "lunch": 10,
+    "close": 10
+  },
+  "datasets": [
+    {
+      "id": "full-10m",
+      "dates": 10,
+      "stock_days": 22837,
+      "valid_label_stock_days": 22636,
+      "summary_sha256": "0a0aaf9728061342d7f8d5f950405af7135362ee146e81fa86fc48ea3355b3ac"
+    },
+    {
+      "id": "base-10m",
+      "dates": 10,
+      "stock_days": 22837,
+      "valid_label_stock_days": 22636,
+      "summary_sha256": "b10dec606772dcd1f50e00dfe358c119bc84de9b3c3c6cfec67b1a9d81b094af"
+    },
+    {
+      "id": "full-lunch",
+      "dates": 10,
+      "stock_days": 22837,
+      "valid_label_stock_days": 22194,
+      "summary_sha256": "5fa8cac437d6acb528168c3a65d109d83d803f1102adeee970981596b67c8f99"
+    },
+    {
+      "id": "base-lunch",
+      "dates": 10,
+      "stock_days": 22837,
+      "valid_label_stock_days": 22194,
+      "summary_sha256": "fe80271ebd5ea5a5b784e16e003342d53f80b3f8062f88d05f4e83baa900e63d"
+    },
+    {
+      "id": "full-close",
+      "dates": 10,
+      "stock_days": 22837,
+      "valid_label_stock_days": 22719,
+      "summary_sha256": "b1a8da141d1d224928b9856dca876fcf13ad57ca8c9c2a8a23696ead102451f7"
+    },
+    {
+      "id": "base-close",
+      "dates": 10,
+      "stock_days": 22837,
+      "valid_label_stock_days": 22719,
+      "summary_sha256": "65de79d31cee15f2f1394197459c30f3e9197934b33b1d7b1177cce4cc1d8d62"
+    }
+  ]
+}

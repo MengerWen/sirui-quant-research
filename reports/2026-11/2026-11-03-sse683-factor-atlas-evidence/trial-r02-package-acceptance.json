@@ -1,0 +1,45 @@
+{
+  "at": "2026-11-04T01:50:47.168737+00:00",
+  "archive": {
+    "archive": "/tmp/wenjie-sse683-trial-01a1a07e-r02.zip",
+    "bytes": 105327759,
+    "kind": "evaluation",
+    "passed": true,
+    "sha256": "b89b9edc65f3ce7fa9ff19313446b99674ab7c424b9f555157a78686f19ad92c"
+  },
+  "trial_output_directory_bytes": 171981584,
+  "trial_output_directory_budget_bytes": 209715200,
+  "temporary_aggregate_bytes": 277309343,
+  "temporary_workspace_budget_bytes": 12884901888,
+  "guard_passed": true,
+  "proof": {
+    "passed": true,
+    "dates": 10,
+    "columns": 340,
+    "stock_days": 22837,
+    "collection_sha256": "06e8c6e7838b7c566e92fda0d4487013def1e45cbe62fcfd5bc3691d222cf815",
+    "group_mean_checks": 102000,
+    "density_count_checks": 2040
+  },
+  "contexts": [
+    "full-10m",
+    "base-10m",
+    "full-lunch",
+    "base-lunch",
+    "full-close",
+    "base-close"
+  ],
+  "consumer_acceptance": {
+    "guard_exit_code": 0,
+    "guard_manifest": "/home/wenjie/hdd-store/outputs/sirui/algobench/reports/guard/sse683-trial-evaluate-r02-01a1a07e_20261104T014753Z_e26b1bf995ee4676bc2985d55729c275.json",
+    "kind": "evaluation",
+    "native_objects_verified": 2050,
+    "oom": false,
+    "passed": true,
+    "schema": "szse683-atlas-consumer-acceptance-v1",
+    "scope_absent": true,
+    "source_document_sha256": "5c4f2e680477b1a6180497adbb244af34f7e4751471cd92f4bc68338a8612d12",
+    "swap_peak_bytes": 0
+  },
+  "outer_accounting_assertion": "外层把归档副本和输出目录合计后与单目录预算比较，业务guard及包签收均已通过；保留真实合计峰值，取回后及时释放重复副本"
+}

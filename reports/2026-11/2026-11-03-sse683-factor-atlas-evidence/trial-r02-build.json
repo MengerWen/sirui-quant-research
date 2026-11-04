@@ -1,0 +1,21 @@
+{
+  "command": [
+    "python",
+    "scripts/build_szse683_report.py",
+    "--input",
+    "D:\\MG\\_TaskRuntime\\sirui\\sse683-atlas-20261104-01a1a07e\\trial-r02.zip",
+    "--exchange",
+    "XSHG",
+    "--collection-sha256",
+    "06e8c6e7838b7c566e92fda0d4487013def1e45cbe62fcfd5bc3691d222cf815",
+    "--date",
+    "2026-11-04",
+    "--trial",
+    "--output-root",
+    "D:\\MG\\！Internship\\BUILD\\汇报\\.local\\runs\\sse683-atlas-20261104-01a1a07e-trial-r02"
+  ],
+  "started_at": "2026-11-04T01:53:01.751815+00:00",
+  "wall_seconds": 34.647929400001885,
+  "exit_code": 0,
+  "archive_sha256": "b89b9edc65f3ce7fa9ff19313446b99674ab7c424b9f555157a78686f19ad92c"
+}

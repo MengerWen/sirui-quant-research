@@ -1,0 +1,22 @@
+{
+  "at": "2026-11-04T01:58:56.044830+00:00",
+  "purpose": "A5 byte projection complete; exact Windows resource-usage query replaces incomplete per-process file enumeration",
+  "reference_method": "Restart Manager RmRegisterResources/RmGetList for every target file; no shutdown or process control",
+  "file_usage_query_code": 0,
+  "registered_files": 1041,
+  "resource_users": [],
+  "targets": [
+    {
+      "path": "D:\\MG\\！Internship\\BUILD\\汇报\\.local\\runs\\sse683-atlas-20261104-01a1a07e-trial-r02",
+      "files": 1040,
+      "bytes": 146500639
+    },
+    {
+      "path": "D:\\MG\\_TaskRuntime\\sirui\\sse683-atlas-20261104-01a1a07e\\trial-r02.zip",
+      "files": 1,
+      "bytes": 105327759
+    }
+  ],
+  "files": 1041,
+  "bytes": 251828398
+}

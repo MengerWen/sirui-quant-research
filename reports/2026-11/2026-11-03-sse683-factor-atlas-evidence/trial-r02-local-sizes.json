@@ -1,0 +1,37 @@
+{
+  "html_bytes": 961648,
+  "total_files": 1040,
+  "total_bytes": 146500639,
+  "asset_files": 1039,
+  "asset_bytes": 145538991,
+  "factor_files": 1020,
+  "per_horizon": {
+    "10m": {
+      "files": 340,
+      "trial_total_bytes": 41429039,
+      "trial_mean_bytes": 121850.11470588236,
+      "trial_min_bytes": 8100,
+      "trial_max_bytes": 167376,
+      "projected_total_bytes": 234324517,
+      "projected_mean_bytes": 689189.7558823529
+    },
+    "lunch": {
+      "files": 340,
+      "trial_total_bytes": 42584603,
+      "trial_mean_bytes": 125248.83235294117,
+      "trial_min_bytes": 8190,
+      "trial_max_bytes": 174214,
+      "projected_total_bytes": 232260825,
+      "projected_mean_bytes": 683120.0735294118
+    },
+    "close": {
+      "files": 340,
+      "trial_total_bytes": 42581175,
+      "trial_mean_bytes": 125238.75,
+      "trial_min_bytes": 8186,
+      "trial_max_bytes": 174334,
+      "projected_total_bytes": 229124050,
+      "projected_mean_bytes": 673894.2647058824
+    }
+  }
+}

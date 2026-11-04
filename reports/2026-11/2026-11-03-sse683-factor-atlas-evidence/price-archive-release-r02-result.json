@@ -1,0 +1,19 @@
+{
+  "at": "2026-11-04T01:49:47.942004+00:00",
+  "removed_files": 2,
+  "removed_logical_bytes": 98780421,
+  "paths": [
+    {
+      "path": "/tmp/wenjie-sse683-prices-01a1a07e.zip",
+      "exists": false
+    },
+    {
+      "path": "/tmp/wenjie-sse683-prices-01a1a07e.zip.json",
+      "exists": false
+    }
+  ],
+  "retained_source_verified": true,
+  "retained_manifest_sha256": "94389dab41086c6bfbf6920f6b647699efd3049189baee274ebeb7e292dfeecf",
+  "storage": "tmpfs",
+  "session_exception_policy": "storage-lifecycle section5; user 2026-11-04 renewal"
+}

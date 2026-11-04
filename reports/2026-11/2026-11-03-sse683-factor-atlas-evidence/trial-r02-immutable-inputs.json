@@ -1,0 +1,67 @@
+[
+  {
+    "path": "D:\\MG\\！Internship\\BUILD\\汇报\\content\\assets\\szse683-2026-11-01\\base-10m\\summary.js",
+    "sha256": "29de1b0b824286262ca2e1032dc5d57be6ad92b61c8ecae00dc88e3e492b333c",
+    "passed": true
+  },
+  {
+    "path": "D:\\MG\\！Internship\\BUILD\\汇报\\content\\assets\\szse683-2026-11-01\\base-close\\summary.js",
+    "sha256": "c68852629f4e8a379985a0f129550e714bc1dd2c657110ce08bff967859a4501",
+    "passed": true
+  },
+  {
+    "path": "D:\\MG\\！Internship\\BUILD\\汇报\\content\\assets\\szse683-2026-11-01\\base-lunch\\summary.js",
+    "sha256": "49a08ae279e11d505931a6028a6488c0bb1da03b2510fefa05e440b5eda3fc66",
+    "passed": true
+  },
+  {
+    "path": "D:\\MG\\！Internship\\BUILD\\汇报\\content\\assets\\szse683-2026-11-01\\full-10m\\summary.js",
+    "sha256": "9dd7c5a3f4e858b27ad8329f3488d4fde59099840bbef1171de58c58676acc60",
+    "passed": true
+  },
+  {
+    "path": "D:\\MG\\！Internship\\BUILD\\汇报\\content\\assets\\szse683-2026-11-01\\full-close\\summary.js",
+    "sha256": "889e2992727113735466c90fd10845e418c9c0bdd6e1680d0d58e9d2953d4676",
+    "passed": true
+  },
+  {
+    "path": "D:\\MG\\！Internship\\BUILD\\汇报\\content\\assets\\szse683-2026-11-01\\full-lunch\\summary.js",
+    "sha256": "6010819da10fa9456dff2211813baa3705c820458315924762ec1c608087998d",
+    "passed": true
+  },
+  {
+    "path": "D:\\MG\\！Internship\\BUILD\\汇报\\content\\assets\\szse683-2026-11-01\\increment-10m\\summary.js",
+    "sha256": "e6d5aeed44e06274bbd4e1979408a7d5bb758544c5e6511193c123ee13a7b71b",
+    "passed": true
+  },
+  {
+    "path": "D:\\MG\\！Internship\\BUILD\\汇报\\content\\assets\\szse683-2026-11-01\\increment-close\\summary.js",
+    "sha256": "78f8c27e49fc11a258a99747bc118aeed2b064db1f7d4dbc8703b734b602d704",
+    "passed": true
+  },
+  {
+    "path": "D:\\MG\\！Internship\\BUILD\\汇报\\content\\assets\\szse683-2026-11-01\\increment-lunch\\summary.js",
+    "sha256": "4afc245e3268fc2e1ad05c885e03451995f769d08c1212a20bd70ee761073834",
+    "passed": true
+  },
+  {
+    "path": "D:\\MG\\！Internship\\BUILD\\汇报\\scripts\\szse683_context.js",
+    "sha256": "8c5bbcbf48e46f288ac13a49eadec944fcf99d478829248847d9eb68aafa7ba4",
+    "passed": true
+  },
+  {
+    "path": "D:\\MG\\！Internship\\BUILD\\汇报\\scripts\\rawbank_report_view.js",
+    "sha256": "e69f8d18d487999e1f22659cb72caf1f2ac19387a09f92eb9246c47deadb4ead",
+    "passed": true
+  },
+  {
+    "path": "D:\\MG\\！Internship\\BUILD\\汇报\\scripts\\rawbank_file_downloads.js",
+    "sha256": "1600bf30236497fb185ca10e834b46e6d608d8aa652b4367cd2b5b13e67587e2",
+    "passed": true
+  },
+  {
+    "path": "D:\\MG\\！Internship\\BUILD\\汇报\\content\\daily\\2026-11.01.show.html",
+    "sha256": "dc56732cf5bd4910a11b034810adb9b545b3c533bcf6c618294c114e6b922860",
+    "passed": true
+  }
+]

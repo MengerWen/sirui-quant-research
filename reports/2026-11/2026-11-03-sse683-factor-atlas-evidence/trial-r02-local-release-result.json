@@ -1,0 +1,11 @@
+{
+  "at": "2026-11-04T01:59:34.057804+00:00",
+  "passed": true,
+  "absent": {
+    "D:\\MG\\！Internship\\BUILD\\汇报\\.local\\runs\\sse683-atlas-20261104-01a1a07e-trial-r02": true,
+    "D:\\MG\\_TaskRuntime\\sirui\\sse683-atlas-20261104-01a1a07e\\trial-r02.zip": true
+  },
+  "deleted_files": 1041,
+  "deleted_logical_bytes": 251828398,
+  "s3_objects_deleted": 0
+}

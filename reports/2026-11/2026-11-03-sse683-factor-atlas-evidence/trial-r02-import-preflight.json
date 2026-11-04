@@ -1,0 +1,25 @@
+{
+  "at": "2026-11-04T01:47:07.824997+00:00",
+  "passed": true,
+  "revision": "d0351bedda454632ff5fa9848841faaedff45bb7",
+  "python": "/tmp/wenjie-sirui-server-environment/ca84a8498b019bf0/venv/bin/python",
+  "entry_functions": [
+    "matrix_day",
+    "evaluate_day",
+    "factor_output",
+    "main"
+  ],
+  "entry": "/tmp/wenjie-sse683-atlas-01a1a07e/scripts/evaluate_szse683_atlas.py",
+  "entry_sha256": "d78d212972f2d6d5591f1353def97fc9e4a789430423ed834363ae773b42217d",
+  "replay_options": "/tmp/wenjie-sse683-atlas-01a1a07e/lv2_snapshot_workspace/src/snapshot/replay/options.py",
+  "reuse_paths": [
+    "/tmp/wenjie-sse683-atlas-01a1a07e/因子/lowlat/src",
+    "/tmp/wenjie-sse683-atlas-01a1a07e/lv2_snapshot_workspace/src"
+  ],
+  "reuse_path_exists": [
+    true,
+    true
+  ],
+  "checkout_status": "",
+  "collection_sha256": "06e8c6e7838b7c566e92fda0d4487013def1e45cbe62fcfd5bc3691d222cf815"
+}
