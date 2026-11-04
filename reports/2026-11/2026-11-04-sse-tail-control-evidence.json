@@ -1,0 +1,344 @@
+{
+  "schema_version": 1,
+  "controller_thread": "01a1a562-9de5-7af3-a5e3-facea5246ce6",
+  "purpose": "沪市尾日耗时诊断与新执行会话交接；只读摘要，不是新增生产签收",
+  "observation": {
+    "observed_at": "2026-11-04T15:25:24.003372+08:00",
+    "scope": "guard-sse683-bbo-grid-last-side-tk23-dc0697a6.scope",
+    "frozen": "1",
+    "cpu_delta_usec_2s": 0,
+    "memory_current_bytes": 84868657152,
+    "memory_events": {
+      "low": "0",
+      "high": "0",
+      "max": "0",
+      "oom": "0",
+      "oom_kill": "0",
+      "oom_group_kill": "0",
+      "sock_throttled": "0"
+    },
+    "processes": [
+      {
+        "pid": 3170903,
+        "uid": 1005,
+        "start_ticks": 957915047,
+        "expected_start_ticks_match": true,
+        "state": "T (stopped)"
+      },
+      {
+        "pid": 3170918,
+        "uid": 1005,
+        "start_ticks": 957915142,
+        "expected_start_ticks_match": true,
+        "state": "S (sleeping)"
+      },
+      {
+        "pid": 3175736,
+        "uid": 1005,
+        "start_ticks": 957918879,
+        "expected_start_ticks_match": true,
+        "state": "T (stopped)"
+      }
+    ],
+    "rounds": {
+      "r17": {
+        "source_path": "/home/wenjie/.local/state/sirui/sse-latest-20261103-01a19eb6/takeover-01a19ff8/r17/guards/last-side.log",
+        "progress_records": 43,
+        "all_indexed_candidates_zero": true,
+        "first": {
+          "event": "bbo_side_progress",
+          "pid": 1474028,
+          "phase": "consume",
+          "accepted_pairs": 989105,
+          "graphs": [
+            {
+              "identity": "best_quote_response_own_bbo",
+              "accumulator": "BboTimeGrid",
+              "general_range_index": true,
+              "edges": 162705570,
+              "retained_bytes": 56053393428,
+              "response_seconds": 119.01809218898416,
+              "traversal": {
+                "indexed_candidates": 0,
+                "event_candidates": 199877078,
+                "direct_candidates": 35744440,
+                "low_density_candidates": 79647182,
+                "nonmonotone_candidates": 0,
+                "indexed_nodes_visited": 0,
+                "indexed_candidates_evaluated": 0
+              }
+            }
+          ],
+          "resident_bytes": 50085023744
+        },
+        "last": {
+          "event": "bbo_side_progress",
+          "pid": 1474028,
+          "phase": "consume",
+          "accepted_pairs": 42309800,
+          "graphs": [
+            {
+              "identity": "best_quote_response_own_bbo",
+              "accumulator": "BboTimeGrid",
+              "general_range_index": true,
+              "edges": 648092933,
+              "retained_bytes": 56053393428,
+              "response_seconds": 4261.51791732572,
+              "traversal": {
+                "indexed_candidates": 0,
+                "event_candidates": 7720020713,
+                "direct_candidates": 1889747202,
+                "low_density_candidates": 2981950984,
+                "nonmonotone_candidates": 0,
+                "indexed_nodes_visited": 0,
+                "indexed_candidates_evaluated": 0
+              }
+            }
+          ],
+          "resident_bytes": 81349115904
+        }
+      },
+      "r23": {
+        "source_path": "/home/wenjie/.local/state/sirui/sse-latest-20261103-01a19eb6/takeover-01a19ff8/r23/guards/last-side.log",
+        "progress_records": 19,
+        "all_indexed_candidates_zero": true,
+        "first": {
+          "event": "bbo_side_progress",
+          "pid": 3170918,
+          "phase": "consume",
+          "accepted_pairs": 989105,
+          "graphs": [
+            {
+              "identity": "best_quote_response_own_bbo",
+              "accumulator": "BboTimeGrid",
+              "general_range_index": true,
+              "edges": 162705570,
+              "retained_bytes": 56053393428,
+              "response_seconds": 195.6392751839012,
+              "traversal": {
+                "indexed_candidates": 0,
+                "event_candidates": 199877078,
+                "direct_candidates": 35744440,
+                "low_density_candidates": 79647182,
+                "nonmonotone_candidates": 0,
+                "indexed_nodes_visited": 0,
+                "indexed_candidates_evaluated": 0
+              }
+            }
+          ],
+          "resident_bytes": 84175294464
+        },
+        "last": {
+          "event": "bbo_side_progress",
+          "pid": 3170918,
+          "phase": "consume",
+          "accepted_pairs": 18549071,
+          "graphs": [
+            {
+              "identity": "best_quote_response_own_bbo",
+              "accumulator": "BboTimeGrid",
+              "general_range_index": true,
+              "edges": 569340638,
+              "retained_bytes": 56053393428,
+              "response_seconds": 4727.74082650803,
+              "traversal": {
+                "indexed_candidates": 0,
+                "event_candidates": 3473990920,
+                "direct_candidates": 760475292,
+                "low_density_candidates": 1384938876,
+                "nonmonotone_candidates": 0,
+                "indexed_nodes_visited": 0,
+                "indexed_candidates_evaluated": 0
+              }
+            }
+          ],
+          "resident_bytes": 84656386048
+        }
+      }
+    },
+    "source_paths": {
+      "control_root": "/home/wenjie/.local/state/sirui/sse-latest-20261103-01a19eb6/takeover-01a19ff8",
+      "completed_sides": "/home/wenjie/.local/state/sirui/sse-latest-20261103-01a19eb6/takeover-01a19ff8/r14/three-bbo-side-checkpoints.json"
+    },
+    "completed_bbo_sides": [
+      {
+        "key": "05b5c221cd066ca533dc3feda0f8bc0118d303dfd3bff334338bd20cb0fdffc1",
+        "specification": 0,
+        "side": "S",
+        "graph_edges": 125501826,
+        "wall_seconds": 14015.211949769408,
+        "cpu_seconds": 14012.726083396,
+        "matching_seconds": 273.3963588438928,
+        "response_seconds": 12862.857308639213
+      },
+      {
+        "key": "5356d423709cfc8b0844ca2ade52a934142594f223ac798832eec99d4a72ade2",
+        "specification": 1,
+        "side": "B",
+        "graph_edges": 4924266,
+        "wall_seconds": 8.88620044104755,
+        "cpu_seconds": 8.885556134999206,
+        "matching_seconds": 1.224264083430171,
+        "response_seconds": 4.902974354103208
+      },
+      {
+        "key": "cde9ece4fc5994203efb5a6e4b489ee2e2eca3584f09435848bca580824a215a",
+        "specification": 0,
+        "side": "B",
+        "graph_edges": 64789921,
+        "wall_seconds": 326.47015878744423,
+        "cpu_seconds": 326.4098464009994,
+        "matching_seconds": 224.20353031903505,
+        "response_seconds": 94.95947526395321
+      }
+    ]
+  },
+  "provenance": {
+    "files": [
+      {
+        "path": "/home/wenjie/.local/state/sirui/sse-latest-20261103-01a19eb6/takeover-01a19ff8/r17/guards/last-side.log",
+        "bytes": 25072,
+        "sha256": "57caad71b3fc03ff8f0f0a53ccb468744fd91552db57871462254071a806588d"
+      },
+      {
+        "path": "/home/wenjie/.local/state/sirui/sse-latest-20261103-01a19eb6/takeover-01a19ff8/r23/guards/last-side.log",
+        "bytes": 11640,
+        "sha256": "e32a66de6bae351394a4f770fd70c9da26f4c10acff35054ec94b700c9d6ecda"
+      },
+      {
+        "path": "/home/wenjie/.local/state/sirui/sse-latest-20261103-01a19eb6/takeover-01a19ff8/r14/three-bbo-side-checkpoints.json",
+        "bytes": 2632,
+        "sha256": "d3b78d117deb251ebfdbfe42d408f2dbf940d72d36b905e10bb11fa272bb4bd0"
+      },
+      {
+        "path": "/home/wenjie/.local/state/sirui/sse-latest-20261103-01a19eb6/takeover-01a19ff8/r23/last-side/grid-admission.json",
+        "bytes": 409,
+        "sha256": "cd277e90f0a21f23634ef238045c230a70df1bfe7e6bcd834311e1a936c1ed16"
+      }
+    ],
+    "runtime_repository": "/home/wenjie/src/sirui-quant-research",
+    "runtime_revision": "154e2b8fa949deb7b25ce78373b2e8dfc1c05ce6",
+    "runtime_branch": "main",
+    "tracked_changes": ""
+  },
+  "denominator_source": {
+    "path": "/home/wenjie/.local/state/sirui/sse-latest-20261103-01a19eb6/takeover-01a19ff8/r13/guards/sse683-incremental-a-large27-score-tk13.log",
+    "bytes": 262679,
+    "sha256": "e1f4a386854ffaf6dc07c6a501fc28abbb3797734da47faa38beae2326bc2328",
+    "completed_scan_records": [
+      {
+        "event": "bbo_side_progress",
+        "pid": 1920415,
+        "phase": "matching",
+        "accepted_pairs": 1389508,
+        "graphs": [
+          {
+            "identity": "best_quote_response_opposite_bbo",
+            "accumulator": "NativeBboEdgeAccumulator",
+            "general_range_index": false,
+            "edges": 64789921,
+            "retained_bytes": 6284328612,
+            "response_seconds": 94.95947526395321,
+            "traversal": {
+              "indexed_candidates": 0,
+              "event_candidates": 437506457,
+              "direct_candidates": 46582410,
+              "low_density_candidates": 0,
+              "nonmonotone_candidates": 0,
+              "indexed_nodes_visited": 0,
+              "indexed_candidates_evaluated": 0
+            }
+          }
+        ],
+        "resident_bytes": 53522595840
+      },
+      {
+        "event": "bbo_side_progress",
+        "pid": 1920415,
+        "phase": "matching",
+        "accepted_pairs": 3275414803,
+        "graphs": [
+          {
+            "identity": "best_quote_response_opposite_bbo",
+            "accumulator": "NativeBboEdgeAccumulator",
+            "general_range_index": false,
+            "edges": 125501826,
+            "retained_bytes": 12430672038,
+            "response_seconds": 12862.857308639213,
+            "traversal": {
+              "indexed_candidates": 0,
+              "event_candidates": 98118357902,
+              "direct_candidates": 9209853779,
+              "low_density_candidates": 113426201,
+              "nonmonotone_candidates": 0,
+              "indexed_nodes_visited": 0,
+              "indexed_candidates_evaluated": 0
+            }
+          }
+        ],
+        "resident_bytes": 59813810176
+      },
+      {
+        "event": "bbo_side_progress",
+        "pid": 1920415,
+        "phase": "matching",
+        "accepted_pairs": 1389508,
+        "graphs": [
+          {
+            "identity": "best_quote_response_own_bbo",
+            "accumulator": "NativeBboEdgeAccumulator",
+            "general_range_index": false,
+            "edges": 4924266,
+            "retained_bytes": 615096996,
+            "response_seconds": 4.902974354103208,
+            "traversal": {
+              "indexed_candidates": 0,
+              "event_candidates": 27489167,
+              "direct_candidates": 6905658,
+              "low_density_candidates": 0,
+              "nonmonotone_candidates": 0,
+              "indexed_nodes_visited": 0,
+              "indexed_candidates_evaluated": 0
+            }
+          }
+        ],
+        "resident_bytes": 47646707712
+      }
+    ]
+  },
+  "calculations": {
+    "side_candidate_scan_total": 3275414803,
+    "current_completed_candidate_pairs": 18549071,
+    "current_candidate_scan_percent": 0.5663121197049802,
+    "furthest_observed_candidate_scan_percent": 1.2917386818075023,
+    "current_response_candidate_visits": 4234466212,
+    "response_visits_per_scanned_candidate": 228.28454384588855,
+    "baseline_constant_rate_response_hours": 91.64043731960703,
+    "constant_rate_is_eta": false,
+    "notes": [
+      "扫描比例不是耗时完成比例；两规格使用同一卖侧候选来源，分母由完整 opposite-BBO 卖侧及候选合同交叉核对。",
+      "r23 response_seconds 含人工冻结，不能用于活动计算速度；91.64 小时情景采用未含该冻结的 r17 前段响应计时。",
+      "low_density_candidates 是分支诊断子集，不与 event_candidates/direct_candidates 再相加。",
+      "服务器原件 SHA 绑定本次冻结快照；恢复后日志可增长，应生成新的快照并保留本记录。"
+    ]
+  },
+  "coverage": {
+    "old_signed_days": 601,
+    "new_signed_days": 81,
+    "new_target_days": 82,
+    "final_days": 683,
+    "columns": 340,
+    "final_stock_days": 1560216,
+    "missing_date": "2026-07-27",
+    "basis": "既有原生签收及暂停交接；本次未重新全量回读历史面板"
+  },
+  "artifact_lifecycle": {
+    "owner_thread": "01a1a562-9de5-7af3-a5e3-facea5246ce6",
+    "retention": "总控报告、执行计划及本摘要随研究仓库历史保留，供新会话执行和结果审计",
+    "total_new_deliverable_files": 4,
+    "total_budget_bytes": 131072,
+    "temporary_payloads_created": 0,
+    "deleted_bytes": 0,
+    "review_date": "2026-11-09"
+  }
+}
