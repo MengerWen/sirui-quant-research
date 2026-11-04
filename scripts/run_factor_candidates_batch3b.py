@@ -166,13 +166,26 @@ def acquire(day):
         batch2.base.read_checked(row['file'])
         return row
     parts, telemetry = [], []
+    journal_path=_ROOT/'progress'/('ETF-query-'+day+'.json')
+    journal=json.loads(journal_path.read_text()) if journal_path.exists() else dict(date=day,attempts=[])
+    release_read_cache(journal_path)
     for etf in ETFS:
         identity(_REVISION)
         metrics = StreamMetrics()
         plan = QueryPlan.for_research(day, [etf], tables=('trade',), columns_by_table={'trade': COLUMNS},
             data_time_intervals_by_table={'trade': (DataTimeInterval(day+' 09:30:00', day+' 09:35:00'),)})
-        pages = load_table_code_range(plan.code_range_spec('trade', [etf]), arrow_threads=_ARROW_THREADS,
-            max_rows=1000000, max_bytes=64 << 20, query_timeout_seconds=90, metrics=metrics)
+        entry=dict(etf=etf,revision=_REVISION,started_at=common.moment().isoformat(),status='started')
+        journal['attempts'].append(entry);durable_json(journal_path,journal)
+        try:
+            pages = load_table_code_range(plan.code_range_spec('trade', [etf]), arrow_threads=_ARROW_THREADS,
+                max_rows=1000000, max_bytes=64 << 20, query_timeout_seconds=90, metrics=metrics)
+            entry['status']='returned'
+        except Exception as exc:
+            entry.update(status='query_failed',error_type=type(exc).__name__)
+            raise
+        finally:
+            entry.update(completed_at=common.moment().isoformat(),telemetry=asdict(metrics))
+            durable_json(journal_path,journal);release_read_cache(journal_path)
         frame = pd.concat(pages.values(), ignore_index=True) if pages else pd.DataFrame(columns=COLUMNS)
         reduced = math3.trade_flows(frame, day, [etf]).reset_index()
         if len(frame) == 0:
@@ -192,6 +205,8 @@ def acquire(day):
     file = dict(path=str(output), sha256=sha256_file(output), bytes=output.stat().st_size, rows=len(result))
     row = dict(contract='batch3b-etf-flow-v1', date=day, revision=_REVISION,
         preregister_sha256=sha256_file(PRE), file=file, telemetry=telemetry,
+        query_journal=dict(path=str(journal_path),sha256=sha256_file(journal_path),
+                           cumulative_queries=sum(r.get('telemetry',{}).get('query_count',0) for r in journal['attempts'])),
         wall_seconds=time.perf_counter()-wall, cpu_seconds=time.process_time()-cpu,
         raw_l2_persisted=False, rows=int(result.rows.sum()), at=common.moment().isoformat())
     durable_json(receipt, row)
