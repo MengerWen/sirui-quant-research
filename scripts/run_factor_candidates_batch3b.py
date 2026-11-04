@@ -27,9 +27,7 @@ from snapshot.query_plan import QueryPlan
 import pandas as pd
 import pyarrow as pa
 
-PRE = common.REPO/'PLAN/factor_preregister_candidates_batch3b_v1.yaml'
-ETFS = tuple(c for c in common.ETF_CODES if c != '159915')
-COLUMNS = ('code', 'channel_no', 'seq', 'data_time', 'price', 'qty', 'side')
+from factor_candidates_batch3b_trades import PRE, ETFS, COLUMNS, query_etf_trade as read_etf_trade
 _ROOT = None
 _REVISION = None
 _ARROW_THREADS = 1
@@ -187,37 +185,10 @@ def worker_init(root, revision, arrow_threads):
 
 def query_etf_trade(day, etf, revision, journal_path, *, arrow_threads=1,
                     identity_check=None, clock_offset_hours=0):
-    """Use one daily gateway query and retain its attempt even if validation fails."""
-    (identity_check or identity)(revision)
-    if clock_offset_hours not in (0, 8):
-        raise ValueError('ETF clock offset requires the verified zero/eight-hour source rule')
-    if journal_path.exists():
-        journal=json.loads(journal_path.read_text())
-        release_read_cache(journal_path)
-    else:
-        journal=dict(date=day,attempts=[])
-    metrics = StreamMetrics()
-    start = pd.Timestamp(day+' 09:30:00') + pd.Timedelta(hours=clock_offset_hours)
-    end = pd.Timestamp(day+' 09:35:00') + pd.Timedelta(hours=clock_offset_hours)
-    plan = QueryPlan.for_research(day, [etf], tables=('trade',), columns_by_table={'trade': COLUMNS},
-        data_time_intervals_by_table={'trade': (DataTimeInterval(str(start), str(end)),)})
-    entry=dict(etf=etf,revision=revision,clock_offset_hours=clock_offset_hours,
-               started_at=common.moment().isoformat(),status='started')
-    journal['attempts'].append(entry);durable_json(journal_path,journal)
-    try:
-        pages = load_table_code_range(plan.code_range_spec('trade', [etf]), arrow_threads=arrow_threads,
-            max_rows=1000000, max_bytes=64 << 20, query_timeout_seconds=90, metrics=metrics)
-        entry['status']='returned'
-    except Exception as exc:
-        entry.update(status='query_failed',error_type=type(exc).__name__)
-        raise
-    finally:
-        entry.update(completed_at=common.moment().isoformat(),telemetry=asdict(metrics))
-        durable_json(journal_path,journal);release_read_cache(journal_path)
-    frame = pd.concat(pages.values(), ignore_index=True) if pages else pd.DataFrame(columns=COLUMNS)
-    if clock_offset_hours and not frame.empty:
-        frame['data_time'] = pd.to_datetime(frame.data_time, errors='raise') - pd.Timedelta(hours=clock_offset_hours)
-    return frame, metrics
+    """Use the shared bounded trade reader with this runner's admission."""
+    return read_etf_trade(day, etf, revision, journal_path, arrow_threads=arrow_threads,
+        identity_check=identity_check or identity, clock_offset_hours=clock_offset_hours,
+        reader=load_table_code_range)
 
 
 def acquire(day):

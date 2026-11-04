@@ -1,4 +1,5 @@
 import json
+import subprocess
 from pathlib import Path
 import sys
 
@@ -7,6 +8,22 @@ import pytest
 
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]))
 import run_factor_candidates_batch3b_pressure_round15 as pressure
+
+
+def test_pressure_entry_imports_with_only_its_trading_and_storage_dependencies():
+    code = '''import builtins,sys
+sys.path.insert(0,'scripts')
+original=builtins.__import__
+def trading_import(name,*args,**kwargs):
+    if name.startswith('sklearn') or name.startswith('algobench.ml') or name=='prepare_szse344_model_inputs':
+        raise ImportError('pressure import requested a model dependency: '+name)
+    return original(name,*args,**kwargs)
+builtins.__import__=trading_import
+import run_factor_candidates_batch3b_pressure_round15
+'''
+    result=subprocess.run([sys.executable,'-B','-c',code],cwd=Path(__file__).resolve().parents[2],
+                          capture_output=True,text=True,timeout=30)
+    assert result.returncode==0,result.stderr
 
 
 def test_diagnostic_query_uses_one_approved_day_and_etf_with_limit_and_no_time_filter():
@@ -23,7 +40,7 @@ def test_diagnostic_query_uses_one_approved_day_and_etf_with_limit_and_no_time_f
 def test_two_empty_trade_probes_establish_absence_and_preserve_one_query_for_clock_followup(tmp_path,monkeypatch):
     from types import SimpleNamespace
     monkeypatch.setattr(pressure,'require',lambda args:{'status':'passed'})
-    monkeypatch.setattr(pressure.source.batch2,'native_readback',lambda *a:None)
+    monkeypatch.setattr(pressure,'native_readback',lambda *a:None)
     calls=[]
     def query(sql,columns,budget,*,stage,day):
         calls.append(sql)
@@ -53,7 +70,8 @@ def test_empty_window_ceiling_uses_all_764_times_nine_etf_days_and_excludes_know
 
 
 def test_verified_trade_clock_conversion_preserves_the_research_window(tmp_path,monkeypatch):
-    source = pressure.source
+    source = pressure
+    import factor_candidates_batch3b_trades as trades
     from snapshot.io import StreamMetrics
     seen = []
     def read(spec, **kwargs):
@@ -61,7 +79,7 @@ def test_verified_trade_clock_conversion_preserves_the_research_window(tmp_path,
         kwargs['metrics'].query_count = 1
         return {'510050':pd.DataFrame(dict(code=['510050'],channel_no=[1],seq=[1],
             data_time=['2026-06-30 17:34:59'],price=[1.],qty=[100],side=['B']))}
-    monkeypatch.setattr(source,'load_table_code_range',read)
+    monkeypatch.setattr(trades,'load_table_code_range',read)
     identities=[]
     path=tmp_path/'query.json'
     frame, metrics = source.query_etf_trade('2026-06-30','510050','revision',path,
@@ -101,16 +119,16 @@ def test_daily_empty_and_direction_missing_inputs_are_signed_and_reused_without_
     monkeypatch.setattr(pressure,'require',lambda args:None)
     monkeypatch.setattr(pressure,'identity',lambda *a:None)
     monkeypatch.setattr(pressure,'missing_dates',lambda:['2026-06-30','2026-07-13'])
-    monkeypatch.setattr(pressure.source,'ETFS',pressure.PROBE_CODES)
-    monkeypatch.setattr(pressure.source.batch2,'native_readback',lambda *a:None)
+    monkeypatch.setattr(pressure,'ETFS',pressure.PROBE_CODES)
+    monkeypatch.setattr(pressure,'native_readback',lambda *a:None)
     calls=[]
     def query(day,etf,*a,**kw):
         calls.append((day,etf))
-        frame=(pd.DataFrame(columns=pressure.source.COLUMNS) if day=='2026-06-30' else
+        frame=(pd.DataFrame(columns=pressure.COLUMNS) if day=='2026-06-30' else
             pd.DataFrame(dict(code=[etf],channel_no=[1],seq=[1],data_time=[day+' 09:30:01'],
                               price=[1.],qty=[100],side=[None])))
         return frame,StreamMetrics()
-    monkeypatch.setattr(pressure.source,'query_etf_trade',query)
+    monkeypatch.setattr(pressure,'query_etf_trade',query)
     (tmp_path/'diagnostic.json').write_text(json.dumps(dict(status='confirmed_absence_in_probed_ETFs')),encoding='utf-8')
     args=SimpleNamespace(root=tmp_path,revision='revision',account='wenjie')
     pressure.acquire(args)

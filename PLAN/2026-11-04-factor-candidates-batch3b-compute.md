@@ -129,3 +129,5 @@ F入口为`run_factor_candidates_batch3b_pressure_round15.py`，分preflight、d
 06-30诊断先用两条单ETF、单日、无时间过滤、LIMIT 5的逐笔成交查询，分别为510050和510300；第三条额度保留给有行时进一步核对逐笔成交口径。`l2.trade`当前研究投影提供data_time，不提供source_time_basis/run_id；无行时这两个身份和事件时刻如实记为无样本，非空样本的来源和时刻口径须另有直接证据，证据未闭合时停在PRESSURE。无行分支经实际诊断确认后，逐ETF日记录空窗和方向覆盖，空窗保持缺失；07-13、07-14单列，5%门分母为764×9个ETF日。日级标量进度合并保存为每日期一份JSON；签收后校验其SHA及Parquet，恢复不重新发SQL。只补76日，另688日使用原签收来源。
 
 计算器支持显式的签收原料恢复目录及“原料必须齐全”模式，防止交接缺口静默触发重取。相关性通过path#SHA256读取本轮执行时已签收的补充清单，覆盖既有第3b批、随后完成的第2批和第3a批；同ID按新面板及清单优先级去重。未取得签收清单的批次如实记录，不沿用第14轮“第3a批为0列”的旧断言。容量准入已改用会话一发布的`capacity_admission(..., listing_page_size=16)`公共参数。
+
+F的取数公共实现位于`factor_candidates_batch3b_trades.query_etf_trade`，旧source入口通过原接口转调；单日代码范围、时窗换算、公共SQL槽、90秒有界页与失败请求账均共用这一实现。F入口直接复用`run_factor_candidates_batch1a.write_frame`和`run_factor_candidates_round8.native_readback`，加载范围为交易、数值归约和存储；模型准备与sklearn不属于F依赖。独立导入检查显式拒绝模型模块，另保留原source接口及请求尝试计数回归。服务器临时检出采用只含所需源码、配置、冻结注册表与缺口报告的稀疏范围，保留128MiB预算和已发布SHA身份。

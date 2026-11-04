@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import argparse
 from dataclasses import asdict
+from datetime import datetime
 import json
 import os
 from pathlib import Path
@@ -12,7 +13,12 @@ import time
 import pandas as pd
 import pyarrow as pa
 
-import run_factor_candidates_batch3b as source
+import check_factor_candidates_batch3b as common
+import factor_candidates_batch3b as math3
+from factor_candidates_batch3b_trades import PRE, ETFS, COLUMNS, query_etf_trade
+from factor_candidates_round10_support import scopes
+from run_factor_candidates_batch1a import write_frame
+from run_factor_candidates_round8 import native_readback
 from algobench.audits.server_inputs import Budget, bounded_snapshot_sql
 from algobench.durable_control import durable_json
 from algobench.read_cache import set_read_cache_policy, sha256_file, release_read_cache
@@ -43,19 +49,18 @@ def identity(args, revision, *, guarded=True):
     if account != args.account or Path.home() != Path('/home/'+account):
         raise ValueError('approved execution account differs')
     if account == 'wangly':
-        from run_factor_candidates_batch3b_compute import release_notice
         if not args.model_release_notice_at:
             raise ValueError('wait for the current V4 release notice')
-        notice = release_notice(args.model_release_notice_at)
-        if notice <= pd.Timestamp('2026-11-05T00:32:00+08:00').to_pydatetime():
+        notice = datetime.fromisoformat(args.model_release_notice_at)
+        if notice.tzinfo is None or notice > common.moment() or notice <= datetime.fromisoformat('2026-11-05T00:32:00+08:00'):
             raise ValueError('wait for the current V4 release notice')
     expected = Path('/home/'+account+'/hdd-store/scratch/sirui/factor-candidates/round15-batch3b')
     if not args.root.is_absolute() or expected not in args.root.parents:
         raise ValueError('F output must stay in its account scratch task directory')
-    actual = subprocess.check_output(['git','rev-parse','HEAD'], cwd=source.common.REPO, text=True).strip()
-    if actual != revision or seconds_until_allowed(source.common.moment()):
+    actual = subprocess.check_output(['git','rev-parse','HEAD'], cwd=common.REPO, text=True).strip()
+    if actual != revision or seconds_until_allowed(common.moment()):
         raise ValueError('execution revision or trading-window admission failed')
-    peers = source.guard.scopes()
+    peers = scopes()
     if sum(r['cpu'] for r in peers) > 16:
         raise ValueError('aggregate account CPU admission failed')
     if guarded:
@@ -89,9 +94,9 @@ def preflight(args):
         raise ValueError('personal system disk reserve and checkout do not fit')
     environment = Path(os.sys.prefix).parent/'COMPLETE.json'
     env = read_json(environment)
-    if not env['complete'] or env['lock_sha256'] != sha256_file(source.common.REPO/'requirements/server-py314.lock'):
+    if not env['complete'] or env['lock_sha256'] != sha256_file(common.REPO/'requirements/server-py314.lock'):
         raise ValueError('locked server environment differs')
-    proof = dict(status='passed',account=args.account,revision=args.revision,at=source.common.moment().isoformat(),
+    proof = dict(status='passed',account=args.account,revision=args.revision,at=common.moment().isoformat(),
         peers=peers,cpu=2,guard_memory_max_bytes=2 << 30,hard_memory_ceiling_bytes=20 << 30,
         memory_basis='two 64MiB page buffers plus Arrow/Python; previous four-probe guard peak 94035968 bytes; serial F acquisition',
         current_account=account,projected_peak_bytes=peak,quota_bytes=quota,
@@ -107,14 +112,14 @@ def preflight(args):
     if path.exists():
         raise ValueError('preflight attempt already exists')
     durable_json(path, proof)
-    source.batch2.native_readback(args.root,[dict(path=str(path),sha256=sha256_file(path))])
+    native_readback(args.root,[dict(path=str(path),sha256=sha256_file(path))])
     print(json.dumps(dict(stage='preflight',status='passed',path=str(path))),flush=True)
 
 
 def require(args):
     identity(args,args.revision)
     proof = read_json(args.root/('preflight-'+args.attempt+'.json'))
-    age = (source.common.moment()-pd.Timestamp(proof['at']).to_pydatetime()).total_seconds()
+    age = (common.moment()-pd.Timestamp(proof['at']).to_pydatetime()).total_seconds()
     if proof['status'] != 'passed' or proof['revision'] != args.revision or not 0 <= age <= 900:
         raise ValueError('F preflight is stale or mismatched')
     return proof
@@ -123,7 +128,7 @@ def require(args):
 def diagnostic_sql(code):
     if code not in PROBE_CODES:
         raise ValueError('unapproved diagnostic ETF')
-    plan = QueryPlan.for_research(DAY,[code],tables=('trade',),columns_by_table={'trade':source.COLUMNS})
+    plan = QueryPlan.for_research(DAY,[code],tables=('trade',),columns_by_table={'trade':COLUMNS})
     return build_select_sql(plan.code_range_spec('trade',[code])).rstrip().removesuffix(';')+' LIMIT 5'
 
 
@@ -140,7 +145,7 @@ def diagnose(args):
     wall,cpu = time.perf_counter(),time.process_time()
     for code in PROBE_CODES:
         require(args)
-        frame = bounded_snapshot_sql(diagnostic_sql(code),list(source.COLUMNS),budget,
+        frame = bounded_snapshot_sql(diagnostic_sql(code),list(COLUMNS),budget,
                                      stage='round15-ETF-trade-diagnostic',day=DAY)
         times = pd.to_datetime(frame.data_time,errors='raise')
         results.append(dict(code=code,rows=len(frame),first_event=None if frame.empty else str(times.min()),
@@ -152,12 +157,12 @@ def diagnose(args):
         date=DAY,probes=results,
         clock_resolution='no event rows to identify' if absent else 'trade clock verification pending',
         processing='missing under the approved empty-window rule' if absent else 'stop PRESSURE for trade clock verification',
-        preflight=proof,revision=args.revision,account=args.account,at=source.common.moment().isoformat(),
+        preflight=proof,revision=args.revision,account=args.account,at=common.moment().isoformat(),
         diagnostic_queries=budget.value['XSHG']['query_count'],
         remaining_diagnostic_queries=3-budget.value['XSHG']['query_count'],raw_l2_persisted=False,
         wall_seconds=time.perf_counter()-wall,cpu_seconds=time.process_time()-cpu)
     durable_json(path,result)
-    source.batch2.native_readback(args.root,[dict(path=str(path),sha256=sha256_file(path))])
+    native_readback(args.root,[dict(path=str(path),sha256=sha256_file(path))])
     print(json.dumps(dict(stage='diagnostic',status=result['status'],queries=result['diagnostic_queries'])),flush=True)
 
 
@@ -167,7 +172,7 @@ def empty_stop(rows, denominator=764*9):
 
 
 def missing_dates():
-    old = read_json(source.common.REPO/'research/factor-candidates/reviews/2026-11-04-batch3b-acceptance.json')
+    old = read_json(common.REPO/'research/factor-candidates/reviews/2026-11-04-batch3b-acceptance.json')
     days = old['primitive_coverage']['ETF']['missing_days']
     if len(days) != 76 or days[0] != DAY:
         raise ValueError('signed prior missing-day census differs')
@@ -187,34 +192,34 @@ def acquire(args):
         parts = []
         item = args.root/'ETF-scalars'/(day+'.json')
         saved = read_json(item) if item.exists() else {}
-        for etf in source.ETFS:
+        for etf in ETFS:
             identity(args,args.revision)
             if etf in saved:
                 row = saved[etf]
-                if row['date'] != day or row['etf'] != etf or row['preregister_sha256'] != sha256_file(source.PRE):
+                if row['date'] != day or row['etf'] != etf or row['preregister_sha256'] != sha256_file(PRE):
                     raise ValueError('scalar recovery identity differs')
             else:
-                frame,metrics = source.query_etf_trade(day,etf,args.revision,args.root/'progress'/('ETF-query-'+day+'.json'),
+                frame,metrics = query_etf_trade(day,etf,args.revision,args.root/'progress'/('ETF-query-'+day+'.json'),
                     arrow_threads=1,identity_check=lambda revision:identity(args,revision))
-                reduced = source.math3.trade_flows(frame,day,[etf]).reset_index().iloc[0]
-                row = dict(date=day,etf=etf,preregister_sha256=sha256_file(source.PRE),revision=args.revision,
+                reduced = math3.trade_flows(frame,day,[etf]).reset_index().iloc[0]
+                row = dict(date=day,etf=etf,preregister_sha256=sha256_file(PRE),revision=args.revision,
                     empty_window=len(frame)==0,known_direction_date=day in KNOWN_DIRECTION_DAYS,
                     values={k:None if pd.isna(v) else float(v) for k,v in reduced.items() if k!='etf'},
-                    telemetry=asdict(metrics),raw_l2_persisted=False,at=source.common.moment().isoformat())
+                    telemetry=asdict(metrics),raw_l2_persisted=False,at=common.moment().isoformat())
                 saved[etf] = row
                 durable_json(item,saved)
                 del frame
             outcomes.append(row)
             stop = empty_stop(outcomes)
             if stop['stop']:
-                durable_json(args.root/'acquisition-stop.json',dict(stop,outcomes=outcomes,at=source.common.moment().isoformat()))
+                durable_json(args.root/'acquisition-stop.json',dict(stop,outcomes=outcomes,at=common.moment().isoformat()))
                 raise ValueError('empty ETF days exceed the approved five-percent full-period ceiling')
             parts.append(dict(etf=etf,**row['values']))
         result = pd.DataFrame(parts).assign(date=day)
         result[['net_flow','total_amount','classified_fraction','rows']] = result[
             ['net_flow','total_amount','classified_fraction','rows']].astype(float)
         path = args.root/'work/primitives'/('etf-'+day+'.parquet')
-        record = source.batch2.base.write_frame(result,path) if not path.exists() else dict(path=str(path),sha256=sha256_file(path),bytes=path.stat().st_size,rows=len(result))
+        record = write_frame(result,path) if not path.exists() else dict(path=str(path),sha256=sha256_file(path),bytes=path.stat().st_size,rows=len(result))
         pd.testing.assert_frame_equal(result,pd.read_parquet(path),check_exact=True)
         receipt = path.with_suffix('.json')
         if receipt.exists():
@@ -223,20 +228,20 @@ def acquire(args):
                 raise ValueError('daily ETF signed payload differs')
         else:
             checked = dict(contract='batch3b-etf-flow-v1',date=day,revision=args.revision,
-                preregister_sha256=sha256_file(source.PRE),file=record,raw_l2_persisted=False,
+                preregister_sha256=sha256_file(PRE),file=record,raw_l2_persisted=False,
                 source_scalars=dict(path=str(item),sha256=sha256_file(item)))
             durable_json(receipt,checked)
-        source.batch2.native_readback(args.root,[record,dict(path=str(receipt),sha256=sha256_file(receipt))])
+        native_readback(args.root,[record,dict(path=str(receipt),sha256=sha256_file(receipt))])
         receipts.append(checked)
         release_read_cache(path)
         print(json.dumps(dict(stage='ETF_daily',date=day,completed_days=len(receipts),empty_etf_days=stop['empty_etf_days'])),flush=True)
     summary = dict(status='signed_76_missing_days',account=args.account,revision=args.revision,days=receipts,outcomes=outcomes,
-        empty_window_gate=empty_stop(outcomes),at=source.common.moment().isoformat(),
+        empty_window_gate=empty_stop(outcomes),at=common.moment().isoformat(),
         wall_seconds=time.perf_counter()-wall,cpu_seconds=time.process_time()-cpu,
         daily_counts=[dict(date=d,empty_window=sum(r['empty_window'] for r in outcomes if r['date']==d),
             direction_below_95=sum(r['values']['classified_fraction'] is not None and r['values']['classified_fraction']<.95 for r in outcomes if r['date']==d)) for d in days])
     durable_json(args.root/'acquisition.json',summary)
-    source.batch2.native_readback(args.root,[dict(path=str(args.root/'acquisition.json'),sha256=sha256_file(args.root/'acquisition.json'))])
+    native_readback(args.root,[dict(path=str(args.root/'acquisition.json'),sha256=sha256_file(args.root/'acquisition.json'))])
 
 
 if __name__ == '__main__':
