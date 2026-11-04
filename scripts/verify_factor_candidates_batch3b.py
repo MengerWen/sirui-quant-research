@@ -1,0 +1,217 @@
+"""Independent scalar prefix oracles for the nine frozen batch3b columns."""
+from __future__ import annotations
+
+from bisect import bisect_right
+from itertools import combinations
+import math
+import statistics
+
+import numpy as np
+import pandas as pd
+
+from verify_factor_candidates_batch2 import scalar_z, clean
+from verify_factor_candidates_batch1c import equal
+
+
+class Oracle:
+    def __init__(self, raw, days, pool, flows, endpoints, weights, etf_minutes, events, metadata):
+        self.raw = {c:g.set_index('date').reindex(days) for c,g in raw.groupby('code',sort=False)}
+        self.days, self.pool, self.weights = days, pool, weights
+        self.flows = flows.set_index(['date','etf']).net_flow
+        self.returns = endpoints.set_index(['date','code']).ret
+        self.etf = etf_minutes.set_index(['date','code'])
+        self.events, self.metadata = events, metadata
+        self.pressure_cache, self.delta_cache, self.congestion_cache = {}, {}, {}
+
+    def weights_at(self, day, etfs):
+        cutoff = (pd.Period(day,'M')-2).end_time.date().isoformat()
+        result = {}
+        for etf in etfs:
+            rows = self.weights.loc[self.weights.etf.eq(etf) & self.weights.date.le(cutoff)]
+            if rows.empty:
+                return None
+            rows = rows.loc[rows.date.eq(rows.date.max())]
+            result[etf] = dict(zip(rows.code, map(float,rows.weight)))
+        return result
+
+    def pressure(self, code, day):
+        from run_factor_candidates_batch3b import ETFS
+        key = code,day
+        if key in self.pressure_cache:
+            return self.pressure_cache[key]
+        weights = self.weights_at(day, ETFS)
+        value = math.nan
+        if weights is not None:
+            members = [(etf,w.get(code,0.)) for etf,w in weights.items() if w.get(code,0.)>0]
+            if not members:
+                value = 0.
+            else:
+                terms = [self.flows.get((day,e),math.nan)*w for e,w in members]
+                i = self.days.index(day)
+                rows = self.raw[code].iloc[max(0,i-20):i]
+                amount = [float(r.total_turnover) for r in rows.itertuples()
+                          if pd.notna(r.total_turnover) and math.isfinite(float(r.total_turnover))
+                          and r.total_turnover>0 and pd.notna(r.volume) and r.volume>0]
+                if len(amount)>=15 and all(math.isfinite(v) for v in terms):
+                    value = math.fsum(terms)/(math.fsum(amount)/len(amount))
+        self.pressure_cache[key] = value
+        return value
+
+    def pressure_form(self, code, day, number):
+        current = self.pressure(code,day)
+        if number==1:
+            return current
+        if number==3:
+            i=self.days.index(day)
+            return scalar_z(current,[self.pressure(code,d) for d in self.days[max(0,i-60):i]])
+        rows=self.pool.loc[self.pool.date.eq(day)]
+        industry=rows.loc[rows.code.eq(code),'industry'].iloc[0]
+        if pd.isna(industry) or not math.isfinite(current):
+            return math.nan
+        peers=[self.pressure(c,day) for c in rows.loc[rows.industry.eq(industry)&rows.code.ne(code),'code']]
+        peers=[v for v in peers if math.isfinite(v)]
+        return current-statistics.median(peers) if len(peers)>=5 else math.nan
+
+    def chosen(self, code, day):
+        from check_factor_candidates_batch3b import ETF_CODES
+        weights=self.weights_at(day,ETF_CODES)
+        if weights is None:
+            return None
+        i=self.days.index(day);choices=[]
+        for etf,members in weights.items():
+            if members.get(code,0.)<=0:
+                continue
+            values=[self.etf.early_amount.get((d,etf),math.nan) for d in self.days[max(0,i-20):i]]
+            values=[float(v) for v in values if pd.notna(v) and math.isfinite(float(v))]
+            if len(values)>=15:
+                choices.append((-math.fsum(values)/len(values),etf))
+        return min(choices)[1] if choices else None
+
+    def delta(self, etf, day):
+        key=etf,day
+        if key in self.delta_cache:
+            return self.delta_cache[key]
+        weights=self.weights_at(day,[etf]); value=math.nan
+        if weights is not None:
+            members=weights[etf]
+            good=[(w,self.returns.get((day,c),math.nan)) for c,w in members.items()]
+            good=[(w,float(r)) for w,r in good if pd.notna(r) and math.isfinite(float(r))]
+            covered=math.fsum(w for w,_ in good);full=math.fsum(members.values())
+            current=self.etf.ret.get((day,etf),math.nan)
+            if full>0 and covered/full>=.95 and pd.notna(current) and math.isfinite(float(current)):
+                value=10000*(float(current)-math.fsum(w*r for w,r in good)/covered)
+        self.delta_cache[key]=value
+        return value
+
+    def lead_form(self, code, day, number):
+        chosen=self.chosen(code,day)
+        if chosen is None:
+            return math.nan
+        value=self.delta(chosen,day);i=self.days.index(day)
+        if number==1:
+            return value
+        if number==2:
+            return scalar_z(value,[self.delta(chosen,d) for d in self.days[max(0,i-60):i]])
+        return value-self.delta(chosen,self.days[i-1]) if i else math.nan
+
+    def event_state(self, day):
+        cutoff=pd.Timestamp(day+' 09:35');anchors={};unknown={}
+        rows=self.events.loc[self.events.info_date.le(day)]
+        for r in rows.itertuples(index=False):
+            key=r.code,r.period,r.event_type
+            if pd.isna(r.create_tm):
+                unknown[key]=min(unknown.get(key,r.info_date),r.info_date)
+            elif r.create_tm<cutoff:
+                anchors[key]=min(anchors.get(key,r.info_date),r.info_date)
+        latest={}
+        for key,date in anchors.items():
+            latest[key[0]]=max(latest.get(key[0],date),date)
+        possible={};uncertain=[]
+        for key,date in unknown.items():
+            anchor=anchors.get(key)
+            if anchor is None or date<anchor:
+                candidate=anchor or date
+                possible[key[0]]=max(possible.get(key[0],candidate),candidate)
+                uncertain.append((key[0],date,anchor))
+        return anchors,latest,possible,uncertain
+
+    def age(self, code, day):
+        _,latest,possible,_=self.event_state(day)
+        anchor=latest.get(code)
+        if anchor is None or possible.get(code,'')>=anchor:
+            return math.nan
+        calendar=self.metadata['public_calendar']
+        return bisect_right(calendar,day)-bisect_right(calendar,anchor)
+
+    def congestion(self, day):
+        if day in self.congestion_cache:
+            return self.congestion_cache[day]
+        anchors,_,_,unknown=self.event_state(day)
+        cal=self.metadata['public_calendar'];previous=cal[bisect_right(cal,day)-2]
+        codes=set(self.pool.loc[self.pool.date.eq(day),'code'])
+        denominator=self.metadata['company_counts'].get(previous)
+        uncertain=any(c in codes and (previous<=date<=day or anchor is not None and previous<=anchor<=day)
+                      for c,date,anchor in unknown)
+        names={k[0] for k,date in anchors.items() if k[0] in codes and previous<=date<=day}
+        value=len(names)/denominator if denominator and not uncertain else math.nan
+        self.congestion_cache[day]=value
+        return value
+
+    def value(self, column, day, code=None):
+        number=int(column[-2:])
+        if 'ETF-PRESSURE' in column:
+            return self.pressure_form(code,day,number)
+        if 'ETF-LEAD' in column:
+            return self.lead_form(code,day,number)
+        if 'EVENT-AGE' in column:
+            return self.age(code,day)
+        current=self.congestion(day)
+        if number==1:
+            return current
+        i=self.days.index(day)
+        return scalar_z(current,[self.congestion(d) for d in self.days[max(0,i-60):i]])
+
+
+def stock_samples(pool, stock, endpoints):
+    choices=[]
+    for kind,rows in [('new_listing',pool.loc[pool.date.eq(pool.listed_date)]),
+                      ('suspension',pool.loc[pool.is_suspended]),
+                      ('missing_endpoint',pool.merge(endpoints[['date','code','ret']],on=['date','code'],how='left').loc[lambda f:f.ret.isna()])]:
+        if not rows.empty:
+            r=rows.sort_values(['date','code']).iloc[0]
+            if (r.date,r.code) not in {(x['date'],x['code']) for x in choices}:
+                choices.append(dict(date=r.date,code=r.code,kind=kind))
+    amount=pool.groupby('date').total_turnover.sum()
+    high=pool.loc[pool.date.eq(amount.idxmax())].sort_values('code')
+    for kind,rows in [('high_turnover',high),('ordinary',pool.loc[pool.date.eq(pool.date.max())].sort_values('code'))]:
+        for r in rows.itertuples():
+            if (r.date,r.code) not in {(x['date'],x['code']) for x in choices}:
+                choices.append(dict(date=r.date,code=r.code,kind=kind))
+                if kind=='high_turnover' or len(choices)==10:
+                    break
+    if len(choices)!=10:
+        raise ValueError('ten distinct stock prefixes are required')
+    return choices
+
+
+def verify_prefixes(stock, market, formal, oracle, endpoints):
+    samples=stock_samples(formal,stock,endpoints)
+    lookup=stock.set_index(['date','code']);mk=market.set_index('date')
+    checks=[];failed=set()
+    columns=[c for c in stock if c.startswith('VAR-')]
+    for column in columns:
+        for sample in samples:
+            actual=lookup.loc[(sample['date'],sample['code']),column]
+            expected=oracle.value(column,sample['date'],sample['code'])
+            passed=equal(actual,expected)
+            checks.append(dict(column=column,**sample,actual=actual,expected=expected,passed=passed))
+            if not passed:failed.add(column)
+    from verify_factor_candidates_batch2 import choose_dates
+    for column in [c for c in market if c.startswith('VAR-')]:
+        for day in choose_dates(market[column].tolist(),market.date.tolist()):
+            actual=mk.loc[day,column];expected=oracle.value(column,day)
+            passed=equal(actual,expected)
+            checks.append(dict(column=column,date=day,actual=actual,expected=expected,passed=passed))
+            if not passed:failed.add(column)
+    return clean(dict(checks=checks,failed=sorted(failed),stock_samples=samples,
+        contract='scalar prefix sums, medians, sample stdev and business-key clocks; independent of panel functions'))
