@@ -372,6 +372,14 @@ def release_notice(value,now=None):
     return notice
 
 
+def future_configuration(trials, times):
+    measured = min(trials, key=lambda c: times['future_checks_'+str(c)]['wall_seconds'])
+    actual = trials[measured]['workers']
+    # Equal observed worker counts represent the same measured concurrency.
+    reserved = max(c for c in trials if trials[c]['workers'] == actual)
+    return measured, reserved
+
+
 def execute(args):
     from verify_factor_candidates_batch3b import Oracle,verify_prefixes,clean
     preflight=admission(args)
@@ -422,9 +430,10 @@ def execute(args):
                     future_trials[cores]=future_checks(*future_args,workers=cores-1)
             if future_trials[4]['checks']!=future_trials[8]['checks'] or future_trials[4]['checks']!=future_trials[16]['checks']:
                 raise ValueError('future-check worker configurations differ')
-            future_cores=min(future_trials,key=lambda c:times['future_checks_'+str(c)]['wall_seconds'])
-            future=future_trials[future_cores]
-            times['future_checks']=dict(times['future_checks_'+str(future_cores)],derived_from=['future_checks_'+str(future_cores)])
+            future_measured_cores,future_cores=future_configuration(future_trials,times)
+            future=future_trials[future_measured_cores]
+            times['future_checks']=dict(times['future_checks_'+str(future_measured_cores)],
+                derived_from=['future_checks_'+str(future_measured_cores)])
         else:
             future_cores=gate['future_cores']
             with phase(times,'future_checks'):
@@ -502,7 +511,7 @@ def execute(args):
         projected=sum(components.values())
         admitted=bool(output['accepted']) and projected<=21600
         duration=dict(code_sha=args.revision,projected_full_seconds=projected,components=components,
-            future_cores=future_cores,future_sample_date_bound=11,
+            future_cores=future_cores,future_measured_cores=future_measured_cores,future_sample_date_bound=11,
             observed_future_sample_dates=len({r['date'] for r in checks['stock_samples']}),
             future_worker_trials={str(c):dict(times['future_checks_'+str(c)],workers=future_trials[c]['workers'],
                 jobs=len(future_trials[c]['jobs'])) for c in (4,8,16)},

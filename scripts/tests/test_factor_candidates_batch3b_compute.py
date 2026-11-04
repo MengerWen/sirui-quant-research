@@ -11,6 +11,17 @@ import run_factor_candidates_batch3b_compute as compute
 from algobench.read_cache import sha256_file
 
 
+@pytest.mark.parametrize('workers,seconds,expected',[
+    ({4:3,8:4,16:4},{4:164.,8:87.,16:88.},(8,16)),
+    ({4:3,8:7,16:10},{4:164.,8:87.,16:88.},(8,8)),
+    ({4:3,8:4,16:4},{4:80.,8:87.,16:88.},(4,4)),
+])
+def test_future_configuration_preserves_the_fastest_observed_worker_concurrency(workers,seconds,expected):
+    trials={c:dict(workers=n) for c,n in workers.items()}
+    times={'future_checks_'+str(c):dict(wall_seconds=t) for c,t in seconds.items()}
+    assert compute.future_configuration(trials,times)==expected
+
+
 def test_lead_and_events_keep_their_values_without_pressure_source():
     from test_verify_factor_candidates_batch3b import synthetic_case
     raw,days,pool,flow,endpoints,weights,minutes,events,metadata=synthetic_case()

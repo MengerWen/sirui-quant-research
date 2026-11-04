@@ -140,3 +140,10 @@ wenjie于服务器时间04:44:51通过新预检，代码`5aa03d302eb4afb82ab49e0
 当前既未确认时间口径不同，也未确认当天确实没有ETF成交，按本轮F2和停止条件停在PRESSURE，交审核。已使用2/3条诊断额度，剩余1条未使用；76日未补取、688日原料保留、压力3列保持reviewed，缺失率、逐日空窗和方向覆盖统计、前缀、未来信息和相关性验收均未执行。空窗与方向规则已按批准文字记入computed_forms_note，不改定义或冻结预注册。（第 14 轮审核，用户 2026-11-05 确认）
 
 诊断主凭证位于`/home/wenjie/hdd-store/scratch/sirui/factor-candidates/round15-batch3b/fc-pressure-20261105-01a1a776/diagnostic.json`，SHA256为`06de77d866740c78b086ae57d5fb11d38120a70942b990fe9dc1624b33132d35`；预检SHA为`35751a178b9d948660b15bf66df7bff85d3d98df01d33d24c95cfce7ad57b150`；实际guard JSON的SHA为`c6181e4ecfef13f96da9978a2fa278a0fc3ebc2ae272cef7c4be91a26e22c7ad`。本机已逐字节中转并核SHA，原始L2行未落盘。服务器时钟较本机快77.35至78.03秒，guard按90秒并集保护交易冻结；原始服务器时间与本机参照分别保存。
+
+
+### EVENT全期配置与当前签收对照
+
+未来扰动的4、8、16核配置先按实测墙钟选择实际worker并发；多个配置因样本日期少而实际worker数相同的，视为同一已测并发，使用该组最快的实测耗时，并给全期保留该组最高CPU额度。实测配置、实际worker数、全期额度分别记录。第15轮首个门中8核和16核均只有4个日期任务、实际4个worker，全期允许更多独立日期同时运行；不把配置名当作实测用核数。数值与检查记录仍须三组逐项一致。
+
+相关性对照另纳入本轮已签收的TPLUSONE 5列：清单`fc-batch2-tplusone-20261104-r01/runs/round15-r01/values/manifest.json`的SHA256为`becc80f9cabe01e438e114a1ad682d8c7cbf9278bfd11a9f19f208aa4de411a7`，其acceptance为verified且COMPLETE绑定同一清单；另读第14轮第3b批签收清单以覆盖LEAD 3列。旧EVENT同ID由新版本替代，同时单列旧新对照相关性。执行时仍未签收的第3a批不作已签收数据引用。
