@@ -2,10 +2,12 @@
 from __future__ import annotations
 
 import argparse
+import hashlib
 from concurrent.futures import ProcessPoolExecutor
 from datetime import datetime
 from itertools import combinations
 import json
+import inspect
 import multiprocessing as mp
 import os
 from pathlib import Path
@@ -100,13 +102,18 @@ def references(raw, calendar, pool):
 def extract(args, days):
     root = args.root/'runs'/args.attempt/'primitives'
     contract = dict(preregister_sha256=base._sha256_file(prior.PRE), kernel_sha256=base._sha256_file(Path(math1.__file__)),
-                    input_manifest_sha256=base._sha256_file(batch2.RAW/'inputs/manifest.json'))
+                    input_manifest_sha256=base._sha256_file(batch2.RAW/'inputs/manifest.json'),
+                    reader_sha256=hashlib.sha256((inspect.getsource(minutes)+inspect.getsource(day_task)).encode()).hexdigest())
     parts, timings, identities = [], [], {}
     with ProcessPoolExecutor(max_workers=15, mp_context=mp.get_context('fork'), initializer=worker_init,
                              initargs=(str(args.hot),)) as executor:
         for month in sorted({d[:7] for d in days}):
             wanted = [d for d in days if d.startswith(month)]
             path = root/(month+'.json')
+            reuse = getattr(args, 'reuse_attempt', None)
+            if not path.exists() and reuse:
+                previous = args.root/'runs'/reuse/'primitives'/(month+'.json')
+                if previous.exists():path=previous
             if path.exists():
                 receipt = json.loads(path.read_text())
                 if receipt['contract'] != contract or receipt['days'] != wanted:
@@ -134,6 +141,10 @@ def extract(args, days):
 
 def publish(args, pre, values):
     root = args.root/'runs'/args.attempt/'values'
+    reuse = getattr(args, 'reuse_attempt', None)
+    if reuse and not (root/'manifest.json').exists():
+        previous = args.root/'runs'/reuse/'values'
+        if (previous/'manifest.json').exists():root=previous
     path = root/'manifest.json'
     if path.exists():
         manifest = json.loads(path.read_text())
@@ -157,7 +168,7 @@ def publish(args, pre, values):
         row.update(year=year, market=market)
         files.append(row)
     manifest = dict(complete=True, code_sha=args.revision, preregister_sha256=base._sha256_file(prior.PRE),
-        records=pre['records'], files=files, rows=len(values), days=values.date.nunique(),
+        records=pre['records'], files=files, rows=len(values), days=values.date.nunique(),manifest_path=str(path),
         input_manifest_sha256=base._sha256_file(batch2.RAW/'inputs/manifest.json'))
     support.immutable_json(path, manifest)
     batch2.native_readback(root, files)
@@ -210,7 +221,8 @@ def prefixes(args, values, primitives, pool, calendar):
 def correlation_job(pair):
     a, b = pair
     f = _CORR[[a, b]].dropna()
-    r = f[a].corr(f[b])
+    with np.errstate(invalid='ignore',divide='ignore'):
+        r = f[a].corr(f[b])
     return dict(left=a, right=b, n=len(f), r=float(r) if np.isfinite(r) else None,
                 above_095=bool(abs(r) > .95) if np.isfinite(r) else False)
 
@@ -294,7 +306,7 @@ def run(args):
     if not failed:
         support.immutable_json(root/'COMPLETE.json', dict(status='verified', preregister_sha256=base._sha256_file(prior.PRE),
             accepted=acceptance['accepted'], files=manifest['files']+[
-                dict(path=str(root/'values/manifest.json'), sha256=base._sha256_file(root/'values/manifest.json')),
+                dict(path=manifest['manifest_path'], sha256=base._sha256_file(manifest['manifest_path'])),
                 dict(path=str(root/'acceptance.json'), sha256=base._sha256_file(root/'acceptance.json'))]))
     print(json.dumps(dict(stage='tplusone_complete', status=acceptance['status'], wall_seconds=acceptance['wall_seconds'])), flush=True)
 
@@ -306,7 +318,10 @@ def main():
     p.add_argument('--hot', type=Path, required=True)
     p.add_argument('--revision', required=True)
     p.add_argument('--attempt', required=True)
+    p.add_argument('--reuse-attempt')
     args = p.parse_args()
+    if args.reuse_attempt and Path(args.reuse_attempt).name != args.reuse_attempt:
+        raise ValueError('reuse attempt must be a basename')
     if args.stage == 'preflight':
         prior.registry()
         approval = approved_audit()

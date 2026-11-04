@@ -99,9 +99,45 @@ def test_immutable_values_recovery_verifies_every_column(tmp_path, monkeypatch):
                               **{c:[float(i)] for i,c in enumerate(m.COLUMNS)}))
     first = runner.publish(args, pre, values)
     assert runner.publish(args, pre, values) == first
+    args_new = SimpleNamespace(root=tmp_path, attempt='r02', revision='next-published', reuse_attempt='r01')
+    assert runner.publish(args_new, pre, values) == first
+    assert not (tmp_path/'runs/r02/values').exists()
     values.loc[0, m.COLUMNS[3]] = 100.
     with pytest.raises(AssertionError):
         runner.publish(args, pre, values)
     Path(first['files'][0]['path']).write_bytes(b'corrupt')
     with pytest.raises(ValueError, match='content differs'):
         runner.publish(args, pre, values)
+
+
+def test_new_attempt_reuses_signed_months_and_refuses_changed_bytes(tmp_path, monkeypatch):
+    from types import SimpleNamespace
+    class InlinePool:
+        def __init__(self, **kwargs):pass
+        def __enter__(self):return self
+        def __exit__(self, *args):pass
+        def map(self, fn, items, **kwargs):return map(fn, items)
+    monkeypatch.setattr(runner, 'ProcessPoolExecutor', InlinePool)
+    monkeypatch.setattr(runner.mp, 'get_context', lambda name:None)
+    monkeypatch.setattr(runner.batch2, 'native_readback', lambda *a:None)
+    raw=tmp_path/'raw'
+    (raw/'inputs').mkdir(parents=True)
+    (raw/'inputs/manifest.json').write_text('{}',encoding='utf-8')
+    monkeypatch.setattr(runner.batch2,'RAW',raw)
+    day='2024-01-02'
+    monkeypatch.setattr(runner,'_REFS',{day:pd.DataFrame(dict(code=['000001']))})
+    calls=[]
+    def task(d):
+        calls.append(d)
+        return pd.DataFrame(dict(date=[d],code=['000001'],mass=[.1])),[],dict(date=d)
+    monkeypatch.setattr(runner,'day_task',task)
+    args=SimpleNamespace(root=tmp_path/'run',hot=tmp_path/'hot',attempt='r01',reuse_attempt=None)
+    first,_,_=runner.extract(args,[day])
+    args.attempt='r02';args.reuse_attempt='r01'
+    restored,_,_=runner.extract(args,[day])
+    pd.testing.assert_frame_equal(first,restored)
+    assert calls==[day]
+    payload=tmp_path/'run/runs/r01/primitives/2024-01.parquet'
+    payload.write_bytes(b'corrupt')
+    with pytest.raises(ValueError,match='content differs'):
+        runner.extract(args,[day])
