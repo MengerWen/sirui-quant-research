@@ -109,12 +109,13 @@ def run(collection_path,expected_sha):
         summary_sha256=summary_sha,science_hash=collection['science_hash'],dates=collection['dates'],
         development_days=len(collection['development']),remaining_days=len(collection['remaining']),
         label_counts=counts,comparisons=comparisons,price_bands=price,
-        daily_labels=summary['daily_labels'],daily_quote_impacts=summary['quote_impacts'],
+        daily_labels=summary['daily_labels'],daily_duplicates=summary['daily_duplicates'],daily_quote_impacts=summary['quote_impacts'],
         missing_start_cases=summary['missing_start_cases'],traded_without_snapshot=coverage,
         traded_without_snapshot_stock_days=len(keys),traded_without_snapshot_windows=len(gaps),
         capacity_daily_median_distributions=capacity,capacity_full_daily_source=str(production.OUTPUT/'summary.json'),
         benchmark=summary['benchmark'],stages=summary['stages'],final_verification=summary['final_verification'],
-        retained_payload_bytes=summary['retained_payload_bytes'],wall_seconds=time.monotonic()-started,
+        retained_signed_bytes=summary['retained_signed_bytes'],unsigned_prefix_inventory_verified=False,
+        wall_seconds=time.monotonic()-started,
         verification='native_full_sha_readback_of_three_new_and_three_B4_label_payloads_per_day')
     artifact=production.write_document('report.json',report)
     sources.emit('v3_report',artifact=artifact,comparison=comparisons,counts=counts,

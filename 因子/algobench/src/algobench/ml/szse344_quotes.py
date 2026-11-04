@@ -37,7 +37,28 @@ def snapshot_intervals(day):
                                   f'{day} {end}') for start, end in WINDOWS.values())
 
 
-def normalize_quotes(frame, *, day, codes):
+class QuoteDuplicateAudit:
+    def __init__(self):
+        self.parts = []
+
+    def consume(self, counts):
+        self.parts.append(counts)
+
+    def result(self):
+        if not self.parts:
+            return dict(duplicate_stocks=0, duplicate_keys=0, extra_rows=0, maximum_rows_per_key=0,
+                        rows_per_key_distribution={}, codes=[])
+        counts = pd.concat(self.parts, ignore_index=True).groupby(['code','source_event_time']).rows.agg(['min','max'])
+        if not counts['min'].eq(counts['max']).all():
+            raise ContractError('同一重复键的来源张数在查询间变化，须交审')
+        rows = counts['max']
+        return dict(duplicate_stocks=int(counts.index.get_level_values('code').nunique()),
+            duplicate_keys=len(counts), extra_rows=int((rows-1).sum()), maximum_rows_per_key=int(rows.max()),
+            rows_per_key_distribution={str(k):int(v) for k,v in rows.value_counts().sort_index().items()},
+            codes=sorted(counts.index.get_level_values('code').unique().tolist()))
+
+
+def normalize_quotes(frame, *, day, codes, duplicate_sink=None):
     if not set(SNAPSHOT_COLUMNS) <= set(frame):
         raise ContractError('快照缺少一档报价投影列')
     work = frame[list(SNAPSHOT_COLUMNS)].copy()
@@ -49,12 +70,23 @@ def normalize_quotes(frame, *, day, codes):
             or not work['source_event_time'].dt.strftime('%Y-%m-%d').eq(str(day)).all()
             or not set(work.code) <= set(codes)):
         raise ContractError('快照日期或股票身份不一致')
-    if work.duplicated(['code', 'source_event_time']).any():
-        raise ContractError('同股同时间快照重复，须先审定来源')
     for column in SNAPSHOT_COLUMNS[2:]:
         work[column] = pd.to_numeric(work[column], errors='raise').astype(float)
         if (work[column].dropna() < 0).any() or np.isinf(work[column]).any():
             raise ContractError(f'快照含负值或无穷：{column}')
+    duplicated = work.duplicated(['code','source_event_time'], keep=False)
+    if duplicated.any():
+        repeated = work.loc[duplicated]
+        unique = work.drop_duplicates()
+        conflicts = unique.loc[unique.duplicated(['code','source_event_time'], keep=False)]
+        if not conflicts.empty:
+            first = conflicts.iloc[0]
+            group = conflicts.loc[conflicts.code.eq(first.code) & conflicts.source_event_time.eq(first.source_event_time)]
+            fields = [c for c in SNAPSHOT_COLUMNS[2:] if group[c].nunique(dropna=False)>1]
+            raise ContractError(f'同股同时间快照存在投影字段冲突：{first.code}/{first.source_event_time}，{fields}')
+        if duplicate_sink is not None:
+            duplicate_sink(repeated.groupby(['code','source_event_time'],sort=False).size().rename('rows').reset_index())
+        work = unique
     return work.sort_values(['code', 'source_event_time'], kind='stable').reset_index(drop=True)
 
 
@@ -89,9 +121,9 @@ def minute_capacity(bars, codes, *, day):
 
 
 def summarize_stock_quotes(frame, reference, *, day, code, diagnostic_sink=None, start_quotes=None,
-                           search_complete=None, queried_spans=None):
+                           search_complete=None, queried_spans=None, duplicate_sink=None):
     """对单股有界四窗归约；未覆盖时段明确留空，不延伸首张报价。"""
-    work = normalize_quotes(frame, day=day, codes=[code])
+    work = normalize_quotes(frame, day=day, codes=[code],duplicate_sink=duplicate_sink)
     if diagnostic_sink is not None:
         diagnostic_sink(work)
     return _summarize_normalized(work, reference, day=day, code=code, start_quotes=start_quotes,
@@ -207,7 +239,7 @@ def build_quote_labels(summaries, reference, codes, *, day, enforce_floor=True):
 
 
 def iter_snapshot_summaries(day, codes, reference, *, telemetry_sink=None, diagnostic_sink=None,
-                            backfill_sink=None, parser_threads=4, loader=None):
+                            backfill_sink=None, duplicate_sink=None, parser_threads=4, loader=None):
     from snapshot.external_snapshot import external_gateway
     from snapshot.query_plan import QueryPlan, iter_raw_day_by_code
     lookup = reference.set_index('code')
@@ -225,7 +257,7 @@ def iter_snapshot_summaries(day, codes, reference, *, telemetry_sink=None, diagn
             yield stock.code, stock.snapshot
     with external_gateway(day, SNAPSHOT_COLUMNS, history=False, date_column='date', physical={}):
         for code, frame in read(codes, snapshot_intervals(day)):
-            work = normalize_quotes(frame, day=day, codes=[code])
+            work = normalize_quotes(frame, day=day, codes=[code],duplicate_sink=duplicate_sink)
             if diagnostic_sink is not None:
                 diagnostic_sink(work)
             stamps = work.source_event_time.to_numpy(dtype='datetime64[ns]').astype(np.int64)
@@ -251,7 +283,7 @@ def iter_snapshot_summaries(day, codes, reference, *, telemetry_sink=None, diagn
                 interval = DataTimeInterval(str(pd.Timestamp(lower)), str(pd.Timestamp(upper)))
                 started = time.perf_counter(); found = 0
                 for code, frame in read(selected, (interval,)):
-                    work = normalize_quotes(frame, day=day, codes=[code])
+                    work = normalize_quotes(frame, day=day, codes=[code],duplicate_sink=duplicate_sink)
                     state = pending[code]; state['spans'][window] = (left-lower)/1e9
                     if not work.empty:
                         last = work.iloc[[-1]].copy()

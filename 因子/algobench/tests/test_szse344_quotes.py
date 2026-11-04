@@ -101,8 +101,26 @@ def test_grid_crossed_quote_and_duplicate_diagnostics():
     frame = pd.DataFrame([quote('09:35:01', 12., 10.)])
     row = summarize(frame).loc['entry']
     assert row.crossed_count == row.off_grid_count == 1
-    with pytest.raises(ContractError, match='重复'):
-        normalize_quotes(pd.concat([frame, frame]), day=DAY, codes=['000001'])
+    assert len(normalize_quotes(pd.concat([frame,frame]),day=DAY,codes=['000001']))==1
+    different=frame.copy();different['last_price']=12.
+    with pytest.raises(ContractError, match='冲突.*last_price'):
+        normalize_quotes(pd.concat([frame,different]), day=DAY, codes=['000001'])
+
+
+def test_identical_numeric_projection_collapses_and_duplicate_reads_count_once():
+    from algobench.ml.szse344_quotes import QuoteDuplicateAudit
+    audit=QuoteDuplicateAudit()
+    first=pd.DataFrame([quote('09:35:00',bqty=np.nan),quote('09:35:00',bqty=np.nan)])
+    first['ask_price_1']=['12','12.0']
+    for _ in range(2):
+        unique=normalize_quotes(first,day=DAY,codes=['000001'],duplicate_sink=audit.consume)
+        assert len(unique)==1
+    assert audit.result()==dict(duplicate_stocks=1,duplicate_keys=1,extra_rows=1,maximum_rows_per_key=2,
+                               rows_per_key_distribution={'2':1},codes=['000001'])
+    triple=pd.concat([first,first.iloc[:1]],ignore_index=True)
+    normalize_quotes(triple,day=DAY,codes=['000001'],duplicate_sink=audit.consume)
+    with pytest.raises(ContractError,match='张数'):
+        audit.result()
 
 
 def test_minute_capacity_uses_whole_end_labelled_minutes_and_1458_trade():
@@ -228,7 +246,7 @@ def test_no_limit_price_has_explicit_exclusion_and_features_keep_full_section():
 
 
 def test_batched_backtracking_only_reads_missing_stocks_and_can_cross_lunch():
-    from algobench.ml.szse344_quotes import iter_snapshot_summaries
+    from algobench.ml.szse344_quotes import iter_snapshot_summaries,QuoteDuplicateAudit
     direct = all_windows(code='000001')
     sparse = pd.DataFrame([quote('09:25:00',code='000002'),
         *[quote(str(pd.Timestamp(f'{DAY} {start}')+pd.Timedelta(seconds=3)).split(' ')[1],code='000002')
@@ -248,6 +266,15 @@ def test_batched_backtracking_only_reads_missing_stocks_and_can_cross_lunch():
     close = result.loc[result.code.eq('000002')&result.window.eq('close')].iloc[0]
     assert close.lookback_seconds > 3*3600
     assert events and all(pd.Timestamp(r['start'])>=pd.Timestamp(DAY+' 09:25:00') for r in events)
+    audit=QuoteDuplicateAudit()
+    def repeated(codes,intervals):
+        for code,frame in load(codes,intervals):yield code,pd.concat([frame,frame],ignore_index=True)
+    repeated_result=pd.concat(list(iter_snapshot_summaries(DAY,['000001','000002'],reference(('000001','000002')),
+        loader=repeated,duplicate_sink=audit.consume)),ignore_index=True)
+    pd.testing.assert_frame_equal(repeated_result,result,check_exact=True)
+    counts=audit.result()
+    assert counts['duplicate_stocks']==2 and counts['duplicate_keys']==len(data)
+    assert counts['extra_rows']==len(data) and counts['maximum_rows_per_key']==2
 
 
 def test_exhausted_0925_backtracking_is_explicit_and_never_unclassified():

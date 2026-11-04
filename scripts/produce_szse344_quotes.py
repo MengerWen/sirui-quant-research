@@ -6,6 +6,7 @@ from concurrent.futures import ProcessPoolExecutor, ThreadPoolExecutor, wait, FI
 from dataclasses import asdict
 from datetime import datetime, timezone
 import gc
+import hashlib
 import json
 import multiprocessing as mp
 import os
@@ -29,7 +30,7 @@ from algobench.durable_control import durable_json
 from algobench.factor_candidates_batch1c import lagged_float_a_market_cap
 from algobench.ml.contracts import ContractError, logical_hash
 from algobench.ml.szse344_contract import load_contract, immutable_json
-from algobench.ml.szse344_quotes import WINDOWS, iter_snapshot_summaries, minute_capacity, build_quote_labels
+from algobench.ml.szse344_quotes import WINDOWS, QuoteDuplicateAudit, iter_snapshot_summaries, minute_capacity, build_quote_labels
 from algobench.ml.szse344_runtime import sha256
 from cleanup_s3_retired_trials import client
 
@@ -44,6 +45,10 @@ DAY_PAYLOAD_LIMIT, DAY_RECEIPT_LIMIT = 9<<18, 256<<10
 _CONTEXT = None
 _SCIENCE = None
 _REVISION = None
+_COMPATIBLE_SCIENCE = ()
+PRIOR_V3_SCIENCE = '635cf66b360e31875fcdd55d95f9cc02eff3db9ad265bdeb91ee4c83bf3239d5'
+PRIOR_REVISION = '0d3238c0ef807824a3a7f9f778196d5eac3cbd61'
+DUPLICATE_POLICY_PLAN = '678672433fa6ba24ac716a68a215ad1e8699a711'
 
 
 def configure():
@@ -106,8 +111,8 @@ def publish(path, relative):
     return dict(path=str(target),sha256=digest,bytes=path.stat().st_size)
 
 
-def verify_receipt(row, science, dates, readback):
-    if row['science_hash'] != science or row['date'] not in dates or not row['complete']:
+def verify_receipt(row, science, dates, readback, *, accepted_science_hashes=()):
+    if row['science_hash'] not in {science,*accepted_science_hashes} or row['date'] not in dates or not row['complete']:
         raise ContractError('日收据科学身份或覆盖不同')
     if set(row['artifacts']) != {'windows','m10','morning','close'}:
         raise ContractError('日收据工件不完整')
@@ -119,27 +124,34 @@ def verify_receipt(row, science, dates, readback):
     return row
 
 
-def discover(science, dates):
-    started = time.monotonic(); objects = client('wangly')
-    inventory = sources.listing(objects, OUTPUT.relative_to('/home/wangly/hdd-store').as_posix()+'/',page_size=100)
-    if sum(r['bytes'] for r in inventory) > PERSISTENT_LIMIT:
-        raise ContractError('V3在途及已签收对象总量超预算')
-    records = [r for r in inventory if '/receipts/' in r['key'] and r['key'].endswith('.json')]
-    def check(record):
-        path = Path('/home/wangly/hdd-store')/record['key']
-        row, digest = ObjectPublication.for_path(path).read_json(path,with_sha256=True)
-        verify_receipt(row,science,dates,lambda a:ObjectPublication.for_path(a['path']).readback_sha256(Path(a['path'])))
-        return row,dict(path=str(path),sha256=digest,bytes=record['bytes'])
+def discover(science, dates, *, accepted_science_hashes=()):
+    started = time.monotonic()
+    dev=[d for d in dates if '2024-01-02'<=d<='2025-09-30']
+    expected=[(prefix,day) for prefix,days in
+        [('b01',dev[:1]),('b04',dev[:14]),('b08',dev[:14]),('b14',dev[:14]),('prod',dates)] for day in days]
+    def check(key):
+        prefix,day=key;path=OUTPUT/'receipts'/(prefix+'-'+day+'.json');pub=ObjectPublication.for_path(path)
+        pair=pub.read_json(path,optional=True,with_sha256=True)
+        if pair is None:return None
+        row,digest=pair
+        verify_receipt(row,science,dates,lambda a:ObjectPublication.for_path(a['path']).readback_sha256(Path(a['path'])),
+                       accepted_science_hashes=accepted_science_hashes)
+        return row,dict(path=str(path),sha256=digest,bytes=pub.object_size(path))
     with ThreadPoolExecutor(max_workers=8) as pool:
-        checked = list(pool.map(check,records))
+        checked = [r for r in pool.map(check,expected) if r is not None]
     chosen = {}
     for row, receipt in sorted(checked,key=lambda pair:(pair[0]['date'],pair[1]['path'])):
         old = chosen.get(row['date'])
         if old and scientific_payload(old['row']) != scientific_payload(row):
             raise ContractError('同一科学身份的重复日输出不同')
         chosen.setdefault(row['date'],dict(row=row,receipt=receipt))
-    return chosen,dict(wall_seconds=time.monotonic()-started,objects=len(inventory),
-        bytes=sum(r['bytes'] for r in inventory),signed_receipts=len(records),verified_days=len(chosen),
+    payloads={a['path']:a['bytes'] for row,receipt in checked for a in row['artifacts'].values()}
+    known_bytes=sum(payloads.values())+sum(receipt['bytes'] for row,receipt in checked)
+    if known_bytes>PERSISTENT_LIMIT:raise ContractError('已签收对象已超过V3包络')
+    return chosen,dict(wall_seconds=time.monotonic()-started,mode='complete_expected_receipt_keys',
+        expected_receipt_keys=len(expected),objects=len(payloads)+len(checked),
+        known_signed_bytes=known_bytes,signed_payload_bytes=sum(payloads.values()),
+        unsigned_prefix_inventory_verified=False,signed_receipts=len(checked),verified_days=len(chosen),
         receipt_prefix_dates={prefix:sorted(row['date'] for row,receipt in checked
             if Path(receipt['path']).name.startswith(prefix+'-'))
             for prefix in ('b01','b04','b08','b14','prod')},
@@ -175,9 +187,10 @@ def recover_receipt(source, science, context):
     return dict(source=str(source),source_sha256=digest,receipt=record,date=row['date'])
 
 
-def worker_init(science, revision):
-    global _CONTEXT, _SCIENCE, _REVISION
+def worker_init(science, revision, compatible=()):
+    global _CONTEXT, _SCIENCE, _REVISION, _COMPATIBLE_SCIENCE
     configure(); _CONTEXT = shared.load_quote_sources(); _SCIENCE = science; _REVISION = revision
+    _COMPATIBLE_SCIENCE=compatible
 
 
 def comparisons(labels, old, windows):
@@ -243,13 +256,15 @@ def produce_day(task):
     if receipt_path.exists():
         row=json.loads(receipt_path.read_text())
         verify_receipt(row,_SCIENCE,_CONTEXT['features']['dates'],
-            lambda a:ObjectPublication.for_path(a['path']).readback_sha256(Path(a['path'])))
+            lambda a:ObjectPublication.for_path(a['path']).readback_sha256(Path(a['path'])),
+            accepted_science_hashes=_COMPATIBLE_SCIENCE)
         return dict(row=row,receipt=publish(receipt_path,'receipts/'+receipt_path.name))
     codes,reference,receipt_sha=shared.prepare_quote_day(day,_CONTEXT)
     all_ref=reference.set_index('code').reindex(codes).rename_axis('code').reset_index()
-    telemetry=[]; backfill=[]; fetch=time.monotonic()
+    telemetry=[]; backfill=[]; duplicates=QuoteDuplicateAudit();fetch=time.monotonic()
     pieces=list(iter_snapshot_summaries(day,codes,all_ref,parser_threads=1,
-        telemetry_sink=lambda x:telemetry.append(asdict(x)),backfill_sink=backfill.append))
+        telemetry_sink=lambda x:telemetry.append(asdict(x)),backfill_sink=backfill.append,
+        duplicate_sink=duplicates.consume))
     fetch=time.monotonic()-fetch
     windows=pd.concat(pieces,ignore_index=True); del pieces
     known=reference.code.tolist()
@@ -280,7 +295,7 @@ def produce_day(task):
             artifacts[name]=publish(path,f'days/{prefix}/{day}/{name}.parquet')
     row=dict(schema='szse344-quote-day-v1',date=day,complete=True,science_hash=_SCIENCE,
         revision=_REVISION,code_sha256=logical_hash(codes),b4_receipt_sha256=receipt_sha,
-        artifacts=artifacts,telemetry=telemetry,backfill=backfill,**audit,
+        artifacts=artifacts,telemetry=telemetry,backfill=backfill,duplicate_audit=duplicates.result(),**audit,
         minute_sources=minute_origins,minute_imports={k:v.identity for k,v in sources._sources.items()},
         snapshot_wall_seconds=fetch,wall_seconds=time.monotonic()-started,cpu_seconds=time.process_time()-cpu,
         worker_pid=os.getpid(),parser_threads=1,raw_snapshot_persisted=False)
@@ -299,10 +314,10 @@ def health(monitor):
     return row
 
 
-def batch(days,workers,prefix,caps,science,revision,monitor,on_result):
+def batch(days,workers,prefix,caps,science,revision,monitor,on_result,compatible=()):
     before=health(monitor); started=time.monotonic(); iterator=iter(days); completed=0
     with ProcessPoolExecutor(max_workers=workers,mp_context=mp.get_context('spawn'),
-                             initializer=worker_init,initargs=(science,revision)) as pool:
+                             initializer=worker_init,initargs=(science,revision,compatible)) as pool:
         pending={}
         def submit():
             day=next(iterator,None)
@@ -330,8 +345,37 @@ def batch(days,workers,prefix,caps,science,revision,monitor,on_result):
 
 
 def write_document(name,value):
-    path=CONTROL/name;immutable_json(path,value)
+    path=CONTROL/name
+    size=len((json.dumps(value,ensure_ascii=False,sort_keys=True,indent=2,allow_nan=False)+'\n').encode())
+    used=sum(p.stat().st_size for p in CONTROL.rglob('*') if p.is_file())
+    if used+(0 if path.exists() else size)>CONTROL_LIMIT:raise ContractError('控制材料写入前超过128MiB预算')
+    immutable_json(path,value)
     return publish(path,name)
+
+
+def quote_science(context):
+    science=dict(schema='szse344-quote-science-v1',sources=context['identity'],
+        minute_sources=sources.SOURCE_SPECS,windows=WINDOWS,quantile_policy='right_closed_p20_p40_p60_p80_equal_values_together',
+        raw_snapshot_persisted=False,files={str(p.relative_to(REPO)):sha256(p) for p in
+        (REPO/'因子/algobench/src/algobench/ml/szse344_quotes.py',
+         REPO/'因子/algobench/src/algobench/factor_candidates_batch1c.py')})
+    quote_path='因子/algobench/src/algobench/ml/szse344_quotes.py'
+    prior={**science,'files':dict(science['files'])}
+    prior['files'][quote_path]=hashlib.sha256(subprocess.check_output(
+        ['git','show',PRIOR_REVISION+':'+quote_path],cwd=REPO)).hexdigest()
+    if logical_hash(prior)!=PRIOR_V3_SCIENCE:
+        raise ContractError('既有签收的输入或科学依赖不同，不能按重复键兼容规则复用')
+    science['duplicate_policy']='normalized_seven_columns_identical_collapse_conflicting_key_stop'
+    science['compatible_prior_science']=dict(science_hash=PRIOR_V3_SCIENCE,revision=PRIOR_REVISION,
+        quote_source_sha256=prior['files'][quote_path],authorization_plan_commit=DUPLICATE_POLICY_PLAN,
+        invariant='all_signed_prior_days_passed_duplicate_key_rejection_and_remain_bitwise_identical')
+    return science
+
+
+def duplicate_report(row):
+    if 'duplicate_audit' in row:return dict(date=row['date'],**row['duplicate_audit'],evidence='observed_read_rows')
+    if row['science_hash']!=PRIOR_V3_SCIENCE:raise ContractError('当前科学身份的日收据缺重复审计')
+    return dict(date=row['date'],**QuoteDuplicateAudit().result(),evidence='prior_signed_duplicate_rejection')
 
 
 def run(revision, receipt_sources=()):
@@ -342,15 +386,11 @@ def run(revision, receipt_sources=()):
     run_id=datetime.now(timezone.utc).strftime('%Y%m%dT%H%M%S')
     admitted=shared.admission(); durable_json(CONTROL/('admission-'+run_id+'.json'),admitted)
     context=shared.load_quote_sources();dates=context['features']['dates'];dev,remaining=split_dates(dates)
-    science=dict(schema='szse344-quote-science-v1',sources=context['identity'],
-        minute_sources=sources.SOURCE_SPECS,windows=WINDOWS,quantile_policy='right_closed_p20_p40_p60_p80_equal_values_together',
-        raw_snapshot_persisted=False,files={str(p.relative_to(REPO)):sha256(p) for p in
-        (REPO/'因子/algobench/src/algobench/ml/szse344_quotes.py',
-         REPO/'因子/algobench/src/algobench/factor_candidates_batch1c.py')})
+    science=quote_science(context);compatible=(PRIOR_V3_SCIENCE,)
     science_hash=logical_hash(science)
     recovered=[recover_receipt(path,science_hash,context) for path in receipt_sources]
     if recovered:durable_json(CONTROL/('recovered-receipts-'+run_id+'.json'),recovered)
-    selected,recovery=discover(science_hash,dates)
+    selected,recovery=discover(science_hash,dates,accepted_science_hashes=compatible)
     durable_json(CONTROL/('recovery-'+run_id+'.json'),recovery)
     if len(selected)==683 and not client('wangly').absent((OUTPUT/'summary.json').relative_to('/home/wangly/hdd-store').as_posix()):
         summary,digest=ObjectPublication.for_path(OUTPUT).read_json(OUTPUT/'summary.json',with_sha256=True)
@@ -372,7 +412,7 @@ def run(revision, receipt_sources=()):
                 development_completed=sum(d in selected for d in dev),remaining_completed=sum(d in selected for d in remaining)))
         if not benchmark_path.exists():
             state=json.loads(benchmark_state.read_text()) if benchmark_state.exists() else dict(science_hash=science_hash,benchmarks=[])
-            if state['science_hash']!=science_hash:raise ContractError('并行测速恢复身份不同')
+            if state['science_hash'] not in {science_hash,*compatible}:raise ContractError('并行测速恢复身份不同')
             benchmark=state['benchmarks']
             for workers in (1,4,8,14):
                 if any(row['workers']==workers for row in benchmark):continue
@@ -381,7 +421,7 @@ def run(revision, receipt_sources=()):
                 prefix=f'b{workers:02}'; expected=dev[:1] if workers==1 else dev[:14]
                 previous=set(recovery['receipt_prefix_dates'].get(prefix,[]))
                 todo=[day for day in expected if day not in previous]
-                measured_batch=batch(todo,workers,prefix,caps,science_hash,revision,monitor,accept)
+                measured_batch=batch(todo,workers,prefix,caps,science_hash,revision,monitor,accept,compatible)
                 measured_batch.update(comparable_complete_batch=not previous,resumed_dates=sorted(previous))
                 benchmark.append(measured_batch);durable_json(benchmark_state,state)
             candidates=[r for r in benchmark if r['workers']>1 and r['comparable_complete_batch']]
@@ -393,18 +433,18 @@ def run(revision, receipt_sources=()):
             write_document('benchmark.json',measured)
         else:
             measured=json.loads(benchmark_path.read_text())
-            if measured['science_hash']!=science_hash:raise ContractError('并行测速科学身份不同')
+            if measured['science_hash'] not in {science_hash,*compatible}:raise ContractError('并行测速科学身份不同')
         workers=measured['selected_workers']
         for phase,expected in (('development',dev),('remaining',remaining)):
             todo=[d for d in expected if d not in selected]
             if phase=='remaining' and not all(d in selected for d in dev):raise ContractError('Development尚未完整签收')
             admitted=shared.admission(); durable_json(CONTROL/('admission-'+phase+'-'+run_id+'.json'),admitted)
-            stage=batch(todo,workers,'prod',caps,science_hash,revision,monitor,accept)
+            stage=batch(todo,workers,'prod',caps,science_hash,revision,monitor,accept,compatible)
             stage.update(phase=phase,expected_days=len(expected),resumed_days=len(expected)-len(todo));stages.append(stage)
             if not all(d in selected for d in expected):raise ContractError('阶段日期有缺口')
             write_document(phase+'.json',dict(complete=True,science_hash=science_hash,dates=expected,
                 days=[selected[d]['receipt'] for d in expected]))
-        final,recheck=discover(science_hash,dates)
+        final,recheck=discover(science_hash,dates,accepted_science_hashes=compatible)
         if sorted(final)!=dates:raise ContractError('全期恢复回读有日期缺口')
         collection=dict(schema='szse344-quotes-labels-v2-collection-v1',complete=True,
             science=science,science_hash=science_hash,dates=dates,development=dev,remaining=remaining,
@@ -415,12 +455,13 @@ def run(revision, receipt_sources=()):
         summary=dict(complete=True,revision=revision,collection=collection_record,science_hash=science_hash,
             recovery=recovery,final_verification=recheck,capitalization=cap_info,benchmark=measured,stages=stages,
             daily_labels=[r for d in dates for r in selected[d]['row']['label_audit']],
+            daily_duplicates=[duplicate_report(selected[d]['row']) for d in dates],
             traded_without_snapshot=[dict(date=d,**r) for d in dates for r in selected[d]['row']['traded_without_snapshot']],
             missing_start_cases=[dict(date=d,**r) for d in dates for r in selected[d]['row']['missing_start_cases']],
             quote_impacts=[dict(date=d,**r) for d in dates for r in selected[d]['row']['quote_impacts']],
             daily_comparisons=[dict(date=d,**r) for d in dates for r in selected[d]['row']['comparison']],
             daily_capacity=[dict(date=d,**r) for d in dates for r in selected[d]['row']['capacity']],
-            retained_payload_bytes=recheck['bytes'])
+            retained_signed_bytes=recheck['known_signed_bytes'],unsigned_prefix_inventory_verified=False)
         record=write_document('summary.json',summary)
         sources.emit('v3_complete',collection=collection_record,summary=record)
     finally:

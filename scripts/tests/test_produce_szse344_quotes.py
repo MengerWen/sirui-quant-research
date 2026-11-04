@@ -45,26 +45,40 @@ def test_resume_verifies_all_payloads_and_rejects_corruption_identity_and_escape
         production.verify_receipt(row,'science',['2024-01-02'],readback)
 
 
-def test_discovery_keeps_noncontiguous_signed_days_and_accounts_for_unsigned_bytes(monkeypatch):
+def test_discovery_verifies_fixed_keys_and_keeps_noncontiguous_signed_days(monkeypatch):
     days=['2024-01-02','2024-01-03','2024-01-04'];records={}
     for day in (days[0],days[2]):
         key='outputs/sirui/'+production.TASK+'/receipts/prod-'+day+'.json'
         records[key]=receipt(day)
-    listing=[dict(key=k,bytes=100) for k in records]+[dict(key='outputs/sirui/'+production.TASK+'/days/prod/orphan.parquet',bytes=51)]
     class Objects:pass
     class Publication:
-        def read_json(self,path,with_sha256):
+        def read_json(self,path,with_sha256,optional=False):
             key=path.relative_to('/home/wangly/hdd-store').as_posix()
+            if key not in records:return None
             return records[key],'receipt-sha'
         def readback_sha256(self,path):return path.stem
+        def object_size(self,path):return 100
     monkeypatch.setattr(production,'client',lambda account:Objects())
-    monkeypatch.setattr(production.sources,'listing',lambda objects,prefix,**kwargs:listing)
+    monkeypatch.setattr(production.sources,'listing',lambda *args,**kwargs:(_ for _ in ()).throw(AssertionError('prefix listing')))
     monkeypatch.setattr(production.ObjectPublication,'for_path',lambda path:Publication())
     selected,recovery=production.discover('science',days)
     assert set(selected)=={days[0],days[2]}
-    assert recovery['missing']==[days[1]] and recovery['bytes']==251
+    assert recovery['missing']==[days[1]] and recovery['known_signed_bytes']==280
+    assert recovery['signed_payload_bytes']==80 and not recovery['unsigned_prefix_inventory_verified']
     assert recovery['covered_credit_bytes']==0
     assert recovery['receipt_prefix_dates']['prod']==[days[0],days[2]]
+
+
+def test_explicit_prior_science_acceptance_preserves_receipts_and_derives_zero_duplicates():
+    row=receipt();row['science_hash']=production.PRIOR_V3_SCIENCE
+    assert production.verify_receipt(row,'current',[row['date']],lambda a:Path(a['path']).stem,
+                                    accepted_science_hashes=(production.PRIOR_V3_SCIENCE,)) is row
+    assert production.duplicate_report(row)['duplicate_keys']==0
+    assert production.duplicate_report(row)['evidence']=='prior_signed_duplicate_rejection'
+    row['science_hash']='unapproved'
+    with pytest.raises(production.ContractError,match='科学身份'):
+        production.verify_receipt(row,'current',[row['date']],lambda a:Path(a['path']).stem,
+                                  accepted_science_hashes=(production.PRIOR_V3_SCIENCE,))
 
 
 def test_source_inventory_uses_bounded_pages_and_keeps_continuation():
@@ -94,6 +108,15 @@ def test_capacity_reports_actual_notional_by_full_pool_cap_band():
     assert {r['size_band'] for r in result['capacity']}=={'Q1','missing'}
     assert result['missing_start_cases']==[dict(code='000002',window='entry',queried_seconds=600.)]
     assert result['traded_without_snapshot'][0]['code']=='000002'
+
+
+def test_control_document_budget_rejects_growth_before_writing(tmp_path,monkeypatch):
+    monkeypatch.setattr(production,'CONTROL',tmp_path)
+    monkeypatch.setattr(production,'CONTROL_LIMIT',100)
+    (tmp_path/'retained').write_bytes(b'a'*90)
+    with pytest.raises(production.ContractError,match='写入前'):
+        production.write_document('new.json',dict(value='new metadata'))
+    assert not (tmp_path/'new.json').exists()
 
 
 @pytest.mark.parametrize('reference_missing',[False,True])
