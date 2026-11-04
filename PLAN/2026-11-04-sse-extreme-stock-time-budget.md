@@ -294,4 +294,6 @@ Windows35项通过（8.74秒），包含完整原producer的多批次局部/响�
 
 Windows29项通过、1项需Linux固定BUILD的真实原生用例未跑（6.67秒），包含完整多批次producer的精确身份/指纹/逻辑计数及局部开关范围检查。下一次对照仍为已见1/3轴1,024撤单、原百万行批界，参考与仅局部原生两模式；40GiB/900秒，不重新跑已否决的全后端或线程配置。模型配置再次核对为gpt-6.1-sol/xhigh，运行记录按原样保留。
 
+22:08 BBO direct内核的编译现场显示：原Numba LLVM在`value<before`分支前先加载encoded time/sequence/cancel三项。调整为严格落败先返回，只有分数相等或更高时读来源字段；仍使用原乘法、字典、同分比较和更新函数，不增加新的数学实现。候选LLVM确认三项读取落在分支后。该证据仅为本地合成数组的编译结构，不是服务器提速证据；当前最佳22e29622保持，待真实新缓冲区、完整图检查后才决定是否入选。Windows完整网格/窗口相关检查通过，真实试验等当前非BBO guard结束再串行开展，避免复制两份重图。
+
 本次参考：shuorenhua、diagnosing-bugs、brainstorming、writing-plans、writing-for-agents。
