@@ -1,0 +1,9 @@
+Traceback (most recent call last):
+  File "/home/wangly/src/sirui-quant-research/scripts/run_guarded_request.py", line 94, in <module>
+    raise SystemExit(main())
+                     ~~~~^^
+  File "/home/wangly/src/sirui-quant-research/scripts/run_guarded_request.py", line 90, in main
+    return execute(args.request)
+  File "/home/wangly/src/sirui-quant-research/scripts/run_guarded_request.py", line 55, in execute
+    raise ValueError('正式阶段需要干净的已发布main执行版本')
+ValueError: 正式阶段需要干净的已发布main执行版本

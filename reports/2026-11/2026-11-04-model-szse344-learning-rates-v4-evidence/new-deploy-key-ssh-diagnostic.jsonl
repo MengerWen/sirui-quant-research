@@ -1,0 +1,2 @@
+{"host": "github.com", "port": "22", "returncode": 255, "lines": ["debug1: Server host key: ssh-ed25519 SHA256:+DiY3wvvV6TuJJhbpZisF/zLDA0zPMSvHdkr4UvCOqU", "debug1: Offering public key: /home/wangly/.config/sirui-github-deploy/readonly-20261104-v4 ED25519 SHA256:LauGxTpvICbAYmuemYO6CS6gwhz9ifEGaOwpXmbb69I explicit", "git@github.com: Permission denied (publickey)."]}
+{"host": "ssh.github.com", "port": "443", "returncode": 255, "lines": ["debug1: Server host key: ssh-ed25519 SHA256:+DiY3wvvV6TuJJhbpZisF/zLDA0zPMSvHdkr4UvCOqU", "Host key verification failed."]}

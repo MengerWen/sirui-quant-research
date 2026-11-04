@@ -1,0 +1,84 @@
+{
+  "revision": "02a223e70b7e84dfc290e89964720446b3056a33",
+  "account": {
+    "name": "wangly",
+    "size": 298444186335,
+    "objects": 400696,
+    "objectHistogram": {
+      "BETWEEN_1024B_AND_1_MB": 186729,
+      "BETWEEN_1024_B_AND_64_KB": 116510,
+      "BETWEEN_10_MB_AND_64_MB": 4728,
+      "BETWEEN_128_MB_AND_512_MB": 109,
+      "BETWEEN_1_MB_AND_10_MB": 34661,
+      "BETWEEN_256_KB_AND_512_KB": 6335,
+      "BETWEEN_512_KB_AND_1_MB": 34088,
+      "BETWEEN_64_KB_AND_256_KB": 29796,
+      "BETWEEN_64_MB_AND_128_MB": 141,
+      "GREATER_THAN_512_MB": 4,
+      "LESS_THAN_1024_B": 174324
+    },
+    "objectsVersionsHistogram": {
+      "BETWEEN_1000_AND_10000": 0,
+      "BETWEEN_100_AND_1000": 0,
+      "BETWEEN_10_AND_100": 0,
+      "BETWEEN_2_AND_10": 0,
+      "GREATER_THAN_10000": 0,
+      "SINGLE_VERSION": 0,
+      "UNVERSIONED": 400696
+    },
+    "details": {
+      "versioning": false,
+      "versioningSuspended": false,
+      "locking": false,
+      "replication": false,
+      "tags": null,
+      "quota": {
+        "quota": 500000000000,
+        "size": 0,
+        "rate": 0,
+        "requests": 0,
+        "quotatype": "hard"
+      }
+    },
+    "prefixUsage": {
+      ".venvs": 5701454722,
+      ".venvs/": 0,
+      "_write_test": 0,
+      "build_snapshot_100ms.py": 16623,
+      "home": 0,
+      "home/": 0,
+      "outputs": 292724924577,
+      "outputs/": 0,
+      "read_day_parquet.py": 5896,
+      "scratch": 17784517,
+      "scratch/": 0
+    },
+    "created": "2026-07-13T10:39:32.326832512Z",
+    "access": {
+      "read": true,
+      "write": true
+    }
+  },
+  "projected_bytes": 494785973527,
+  "quota": "Disk quotas for user wangly (uid 1007): \n     Filesystem  blocks   quota   limit   grace   files   quota   limit   grace\n      /dev/sdi2 7457552  10000000 10000000           96844       0       0        \n",
+  "cpu_slots": 15,
+  "guard_memory_bytes": 107374182400,
+  "active_stop_bytes": 85899345920,
+  "persistent_limit": 268435456,
+  "control_limit": 134217728,
+  "hot_limit": 8589934592,
+  "allowed_other_scope": "guard-fc-round14-batch3b-ann-full-1962c257.scope",
+  "interpreter": "/tmp/wangly-sirui-server-environment/ca84a8498b019bf0/venv/bin/python",
+  "library_sha256": "573d57e8a2c6290c2271b99b87afa7a802e796eafc9e8d66aefa0913cbc1616a",
+  "dependency_versions": {
+    "numpy": "2.4.6",
+    "pandas": "2.3.3",
+    "pyarrow": "25.0.0",
+    "lightgbm": "4.7.0"
+  },
+  "environment_lock_sha256": "ca84a8498b019bf0d0553f536c9e98cd8f40ad626b9f48f7d52014e5bc3c1a44",
+  "arrow_threads": {
+    "cpu": 1,
+    "io": 1
+  }
+}

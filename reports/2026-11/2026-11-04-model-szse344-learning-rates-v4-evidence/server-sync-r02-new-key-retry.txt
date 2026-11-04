@@ -1,0 +1,7 @@
+#!/bin/sh
+exec /usr/bin/ssh -p 443 -o Hostname=ssh.github.com -o HostKeyAlias=github.com -i /home/wangly/.config/sirui-github-deploy/readonly-20261104-v4 -o BatchMode=yes -o ConnectTimeout=10 -o ConnectionAttempts=1 -o IdentitiesOnly=yes -o UserKnownHostsFile=/home/wangly/.config/sirui-github-deploy/known_hosts -o StrictHostKeyChecking=yes "$@"
+git@ssh.github.com: Permission denied (publickey).
+fatal: Could not read from remote repository.
+
+Please make sure you have the correct access rights
+and the repository exists.

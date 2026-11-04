@@ -1,0 +1,2 @@
+{"pid": 1387469, "request": "/home/wangly/.local/state/sirui/szse344-lr-v4-20261104-01a1a0ce-launch-r03/request.json", "log": "/home/wangly/.local/state/sirui/szse344-lr-v4-20261104-01a1a0ce-launch-r03/supervisor.log"}
+
