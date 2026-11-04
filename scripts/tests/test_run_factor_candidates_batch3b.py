@@ -24,6 +24,9 @@ def test_failed_source_query_keeps_attempt_count_without_a_daily_acceptance(tmp_
     monkeypatch.setattr(runner,'_ROOT',tmp_path)
     monkeypatch.setattr(runner,'_REVISION','synthetic')
     monkeypatch.setattr(runner,'identity',lambda revision:None)
+    def cache_release(path):
+        assert Path(path).is_file()
+    monkeypatch.setattr(runner,'release_read_cache',cache_release)
     monkeypatch.setattr(runner.QueryPlan,'for_research',lambda *a,**kw:SimpleNamespace(code_range_spec=lambda *x:None))
     def failed(*a,**kw):
         kw['metrics'].query_count=1

@@ -157,8 +157,11 @@ def worker_init(root, revision, arrow_threads):
 def query_etf_trade(day, etf, revision, journal_path, *, arrow_threads=1):
     """Use one daily gateway query and retain its attempt even if validation fails."""
     identity(revision)
-    journal=json.loads(journal_path.read_text()) if journal_path.exists() else dict(date=day,attempts=[])
-    release_read_cache(journal_path)
+    if journal_path.exists():
+        journal=json.loads(journal_path.read_text())
+        release_read_cache(journal_path)
+    else:
+        journal=dict(date=day,attempts=[])
     metrics = StreamMetrics()
     plan = QueryPlan.for_research(day, [etf], tables=('trade',), columns_by_table={'trade': COLUMNS},
         data_time_intervals_by_table={'trade': (DataTimeInterval(day+' 09:30:00', day+' 09:35:00'),)})
