@@ -20,7 +20,8 @@ spec.loader.exec_module(fixtures)
 @pytest.mark.parametrize('power',[1.,1.7])
 @pytest.mark.parametrize('penalty',[0.,.001,.9])
 @pytest.mark.parametrize('indexed',[False,True])
-def test_parallel_preparation_preserves_original_graph_counters_and_support(monkeypatch,own,power,penalty,indexed):
+@pytest.mark.parametrize('fast_ranges',[False,True])
+def test_parallel_preparation_preserves_original_graph_counters_and_support(monkeypatch,own,power,penalty,indexed,fast_ranges):
     if indexed:
         monkeypatch.setattr(original,'_INDEXED_MIN_CANDIDATES',0)
     artifacts=fixtures._fixture(bid_after=101 if own else 100,ask_after=104 if own else 105)
@@ -46,7 +47,7 @@ def test_parallel_preparation_preserves_original_graph_counters_and_support(monk
     columns['replacement_submit_seq']=np.arange(31,48)
     columns['replacement_order_id']=np.resize([2,3],17)
     columns['directed_price_change_ticks']=np.resize([1.,-1.,0.],17)
-    dispatcher=bind_parallel_windows(candidate,4)
+    dispatcher=bind_parallel_windows(candidate,4,fast_ranges=fast_ranges)
     try:
         for step in range(2):
             values=dict(columns,edge_score=np.resize([.2,.9,np.nextafter(.9,1.)] if step else [.9,.3,.9],17))
@@ -69,6 +70,24 @@ def test_single_worker_keeps_the_original_consumer():
     before=collector._consume_actions
     assert bind_parallel_windows(collector,1) is None
     assert collector._consume_actions==before
+
+
+@pytest.mark.parametrize('penalty',[0.,np.nextafter(0.,1.),.1,np.nextafter(.1,1.),1.])
+def test_exact_endpoint_ranges_preserve_underflow_and_binary_search(penalty):
+    from sse_bbo_windows import fast_product_ranges
+    rng=np.random.default_rng(9295)
+    sizes=np.r_[0,1,1,2,7,20,1,1,3,64]
+    offsets=np.r_[0,np.cumsum(sizes)].astype(np.int64)
+    values=np.concatenate([np.sort(rng.choice(np.r_[np.nextafter(0.,1.),np.finfo(float).tiny,
+        .1,np.nextafter(.1,1.),.5,1.],int(size))) for size in sizes])
+    groups=rng.integers(0,len(sizes),300,dtype=np.int64)
+    kernels=rng.choice(np.r_[0.,np.nextafter(0.,1.),np.finfo(float).tiny,.1,
+        np.nextafter(.1,1.),.5,1.,np.inf,np.nan],len(groups))
+    expected=original._product_ranges(values,offsets,groups,kernels,penalty)
+    actual=fast_product_ranges(values,offsets,groups,kernels,penalty)
+    assert actual[:2]==expected[:2]
+    np.testing.assert_array_equal(actual[2],expected[2])
+    np.testing.assert_array_equal(actual[3],expected[3])
 
 
 def test_worker_failure_propagates_and_closes_preparation(monkeypatch):

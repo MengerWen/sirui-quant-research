@@ -4,7 +4,7 @@ from __future__ import annotations
 from contextlib import nullcontext
 from collections import deque
 from concurrent.futures import ThreadPoolExecutor
-from threading import local
+from threading import Lock, local
 import numpy as np
 import pandas as pd
 
@@ -216,6 +216,7 @@ class BboTimeGrid:
         self._pending_bytes=self._pending_peak_bytes=0
         self._worker_error=None
         self._flushing=False
+        self._merge_count_lock=Lock()
         self.native_manifest = native_manifest
         if native_manifest:
             from algobench.formal_pair_native import PairNativeExecution, NativePairLibrary
@@ -257,7 +258,8 @@ class BboTimeGrid:
         added = _put(self.scores, self.times, self.sequences, self.cancels, self.ordinals,
             self.offsets, self.starts, self.stops, self.event_codes[d[0]], replacements,
             times, sequences, cancels, values, d[8])
-        self.count += int(added)
+        with self._merge_count_lock:
+            self._count += int(added)
 
     def append(self, event, side, replacement, score, action_ts, action_seq, cancel, new_ts, new_seq):
         arrays = (event, side, replacement, score, action_ts, action_seq, cancel, new_ts, new_seq)
@@ -470,12 +472,14 @@ class BboTimeGrid:
             temp.count = self._call(temp, 'accumulate_indexed_edges', temp.slots, temp.data,
                 temp.scores, 0, events[candidates[0]], winners, scores, ordinals, index.sources, *arrays)
             self._merge(temp)
-            self.indexed_nodes_visited += visits;self.indexed_candidates_evaluated += evaluated
+            with self._merge_count_lock:
+                self.indexed_nodes_visited += visits;self.indexed_candidates_evaluated += evaluated
         bounds=list(zip(boundaries[:-1],boundaries[1:]))
-        if self.event_workers==1:
+        indexed_workers=(max(1,self.event_workers-1) if self.buffered_events else self.event_workers)
+        if indexed_workers==1:
             for bound in bounds:consume_event(bound)
         else:
-            with ThreadPoolExecutor(max_workers=self.event_workers) as pool:
+            with ThreadPoolExecutor(max_workers=indexed_workers) as pool:
                 list(pool.map(consume_event,bounds))
         self.source_count += total
 

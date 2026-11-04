@@ -325,7 +325,7 @@ def replay_fixture(args):
         event_workers=args.workers,allocate=store.allocate,**engine_options)
     profile = cProfile.Profile()
     from sse_bbo_windows import bind_parallel_windows
-    dispatcher=bind_parallel_windows(collector,args.window_workers)
+    dispatcher=bind_parallel_windows(collector,args.window_workers,fast_ranges=args.fast_range_counts)
     started, cpu = time.perf_counter(), time.process_time()
     try:
         if args.profile:
@@ -498,6 +498,7 @@ def main():
         parser.add_argument('--buffered-events', action='store_true')
         parser.add_argument('--event-owner-block', type=int, default=512)
         parser.add_argument('--window-workers', type=int, choices=range(1,16), default=1)
+        parser.add_argument('--fast-range-counts', action='store_true')
         return replay_fixture(parser.parse_args())
     parser = argparse.ArgumentParser(description=__doc__)
     for name in ('request', 'control', 'hot'):

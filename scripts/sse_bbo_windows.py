@@ -13,11 +13,65 @@ from algobench.formal_pair_native import submit_pair_task
 _SEQUENTIAL = original.BboResponseCollector._consume_actions
 
 
+def _fast_ranges_impl(values, offsets, groups, kernels, penalty):
+    """用原乘法检查排序幅度的端点，其余保留原二分边界。"""
+    positive = rejected = 0
+    stops = offsets[groups+1].copy()
+    starts = stops.copy()
+    for i in range(len(groups)):
+        kernel = kernels[i]
+        if not np.isfinite(kernel) or kernel <= 0.:
+            continue
+        start, stop = offsets[groups[i]], offsets[groups[i]+1]
+        if start == stop:
+            continue
+        first_score = kernel*values[start]
+        if first_score > 0.:
+            first = start
+        else:
+            low, high = start, stop
+            while low < high:
+                mid = (low+high)//2
+                if kernel*values[mid] <= 0.:
+                    low = mid+1
+                else:
+                    high = mid
+            first = low
+        positive += stop-first
+        if penalty == 0.:
+            starts[i] = first
+            continue
+        if first == stop:
+            continue
+        lower_score = first_score if first == start else kernel*values[first]
+        if lower_score > penalty:
+            starts[i] = first
+        elif kernel*values[stop-1] <= penalty:
+            rejected += stop-first
+        else:
+            low, high = first, stop
+            while low < high:
+                mid = (low+high)//2
+                if kernel*values[mid] <= penalty:
+                    low = mid+1
+                else:
+                    high = mid
+            starts[i] = low
+            rejected += low-first
+    return positive, rejected, starts, stops
+
+
+fast_product_ranges = (original.njit(cache=True, nogil=True)(_fast_ranges_impl)
+    if original.njit is not None else _fast_ranges_impl)
+
+
 class ParallelWindows:
-    def __init__(self, collector, workers):
+    def __init__(self, collector, workers, *, fast_ranges=False):
         if type(workers) is not int or not 2 <= workers <= 15:
             raise ValueError('BBO窗口准备并发须在2至15之间')
         self.collector, self.workers = collector, workers
+        self.fast_ranges = bool(fast_ranges)
+        self.ranges = fast_product_ranges if fast_ranges else original._product_ranges
         self.pool = ThreadPoolExecutor(max_workers=workers)
         self.local, self.lock, self.bests = local(), Lock(), []
         self.maximum_pending_bytes = 512 * 1024**2
@@ -42,7 +96,7 @@ class ParallelWindows:
             use = chase == wanted
             groups, events, kernels = edge[use], event[use], weighted[use]
             values, offsets, _, _ = amplitudes[kind]
-            positive, rejected, starts, stops = original._product_ranges(
+            positive, rejected, starts, stops = self.ranges(
                 values, offsets, groups, kernels, collector.penalty)
             result.append((kind, groups, events, kernels, starts, stops, int(positive), int(rejected)))
         return result
@@ -132,13 +186,16 @@ class ParallelWindows:
     def summary(self):
         return dict(workers=self.workers, chunks=self.chunks, pending_peak_estimate_bytes=self.pending_peak_bytes,
             pending_limit_bytes=self.maximum_pending_bytes,
+            fast_range_counts=self.fast_ranges,
             private_support_bytes=sum(value.nbytes for value in self.bests))
 
 
-def bind_parallel_windows(collector, workers):
+def bind_parallel_windows(collector, workers, *, fast_ranges=False):
     if workers == 1:
+        if fast_ranges:
+            raise ValueError('精确端点范围检查需要启用窗口准备器')
         return None
-    dispatcher = ParallelWindows(collector, workers)
+    dispatcher = ParallelWindows(collector, workers, fast_ranges=fast_ranges)
     def consume(self, *args, **kwargs):
         return dispatcher.consume(*args, **kwargs)
     collector._consume_actions = MethodType(consume, collector)
