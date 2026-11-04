@@ -10,7 +10,7 @@ import pandas as pd
 from factor_candidates_batch3b import history_z
 
 EXCLUDED = re.compile(r'提示|取消|摘要|附件|更正|修订|更新稿|更新后|\bsummary\b|\bappendix\b|\bamended\b|\brevised\b|\bupdated\b',re.I)
-NON_ISSUER = re.compile('债券|募集资金|资金使用|受托管理|存续期|资产支持|评级|鉴证|专项|内部控制')
+NON_ISSUER = re.compile('债券|募集资金|资金使用|受托管理|受托机构|证券化信托|资产证券化|存续期|资产支持|评级|鉴证|专项|内部控制')
 NON_MAIN = re.compile('工作函|监管函|问询|回复|编制|进展|解读|说明|制度')
 FORMAL = [('half_year', '半年度报告', 'H1'), ('q1', '第一季度报告', 'Q1'),
           ('q3', '第三季度报告', 'Q3'), ('annual', '年度报告', 'FY')]
@@ -53,7 +53,7 @@ def title_event(title, classification, category):
             return None, 'non_issuer_report'
         tail=token+r'(?:全文|正文|英文版|英文)?(?:[（(][^）)]*[）)])?\s*$'
         if not re.search(tail,title):return None,'non_main_document'
-        match = re.search(r'(20\d{2})\s*年?\s*'+tail, title)
+        match = re.search(r'(20\d{2})\s*(?:年度|年)?\s*'+tail, title)
         if not unknown_class and classification != '定期报告':
             return None, 'classification_mismatch'
         if match:
