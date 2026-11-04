@@ -1,0 +1,2 @@
+{"pid": 1975680, "request": "/home/wangly/.local/state/sirui/szse344-lr-v4-20261104-01a1a0ce/rounds/rerun-20261104/launch-r01/request.json", "log": "/home/wangly/.local/state/sirui/szse344-lr-v4-20261104-01a1a0ce/rounds/rerun-20261104/launch-r01/supervisor.log"}
+{"launch_root": "/home/wangly/.local/state/sirui/szse344-lr-v4-20261104-01a1a0ce/rounds/rerun-20261104/launch-r01", "revision": "ee89ad9914473629a67b8554a2fea3328d588ddc", "round_started_epoch": "1793809934.0947795", "release_notice_at": "2026-11-05T00:17:59.285+08:00"}

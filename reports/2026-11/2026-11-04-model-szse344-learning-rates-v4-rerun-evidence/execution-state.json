@@ -3,9 +3,9 @@
   "implementation_revision": "b2a62f972d859be3ccf4b2270e66ea0ca7086407",
   "github_main_includes_implementation": true,
   "wangly_branch": "main",
-  "wangly_revision": "b2a62f972d859be3ccf4b2270e66ea0ca7086407",
+  "wangly_revision": "ee89ad9914473629a67b8554a2fea3328d588ddc",
   "wangly_clean": true,
-  "business_started": false,
+  "business_started": true,
   "F_release_notice_received": true,
   "wenjie_branch": "main",
   "wenjie_revision": "154e2b8fa949deb7b25ce78373b2e8dfc1c05ce6",
@@ -19,5 +19,15 @@
     "global_config_model": "gpt-6.1-sol",
     "global_config_effort": "xhigh"
   },
-  "release_notice_at": "2026-11-05T00:17:59.285+08:00"
+  "release_notice_at": "2026-11-05T00:17:59.285+08:00",
+  "run": {
+    "round_id": "rerun-20261104",
+    "started_epoch": 1793809934.0947795,
+    "supervisor_pid": 1975680,
+    "scope": "guard-szse344-lr-v4-rerun-r01-fe0c0c96.scope",
+    "inherited_units": 4,
+    "cpu_slots": 16,
+    "status": "running",
+    "server_checkout_pinned": true
+  }
 }
