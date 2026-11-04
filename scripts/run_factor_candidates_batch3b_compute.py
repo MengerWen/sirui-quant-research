@@ -213,6 +213,44 @@ def panels(raw, days, pool, flows, endpoints, weights, etf_minutes, announcement
     return stock, market, extra
 
 
+def prior_event_manifest():
+    report=read_json(source.common.REPO/'research/factor-candidates/reviews/2026-11-04-batch3b-acceptance.json')
+    identity=report['value_manifest']
+    path=Path(identity['path'])
+    if sha256_file(path)!=identity['sha256']:
+        raise ValueError('prior accepted batch3b manifest differs')
+    manifest=read_json(path)
+    required={'VAR-EVENT-AGE-001-01','VAR-EVENT-CONGESTION-001-01'}
+    if not manifest.get('complete') or not required<={r['variant_id'] for r in manifest['records']}:
+        raise ValueError('prior EVENT acceptance identity differs')
+    return dict(path=str(path),sha256=identity['sha256']),manifest
+
+
+def prior_event_comparison(stock,market):
+    identity,manifest=prior_event_manifest()
+    ids=['VAR-EVENT-AGE-001-01','VAR-EVENT-CONGESTION-001-01']
+    stock_parts,market_parts=[],[]
+    for file in manifest['files']:
+        frame=source.batch2.base.read_checked(file);release_read_cache(file['path'])
+        exchange=Path(file['path']).name.split('-')[0]
+        if exchange=='market':
+            record=next(r for r in manifest['records'] if r['variant_id']==ids[1])
+            market_parts.append(frame[['date',record['shared_market_column']]].rename(columns={record['shared_market_column']:ids[1]}))
+        else:
+            record=next(r for r in manifest['records'] if r['variant_id']==ids[0])
+            stock_parts.append(frame[['date','code',record['market_columns'][exchange]]].rename(columns={record['market_columns'][exchange]:ids[0]}))
+    comparisons=[]
+    for new,old,column,keys in [(stock,pd.concat(stock_parts,ignore_index=True),ids[0],['date','code']),
+                                (market,pd.concat(market_parts,ignore_index=True),ids[1],['date'])]:
+        joined=new[keys+[column]].merge(old,on=keys,how='left',validate='one_to_one',suffixes=('_new','_old'))
+        pair=joined[[column+'_new',column+'_old']].dropna()
+        value=pair.iloc[:,0].corr(pair.iloc[:,1]) if len(pair)>1 else float('nan')
+        comparisons.append(dict(column=column,r=None if pd.isna(value) else float(value),n=len(pair),
+            denominator='stock_days' if 'code' in keys else 'dates',rows=len(joined),
+            old_valid=int(joined[column+'_old'].notna().sum()),new_valid=int(joined[column+'_new'].notna().sum())))
+    return dict(prior_manifest=identity,comparisons=comparisons,prior_payloads_preserved=True)
+
+
 def values(args, label, stock, market):
     registry = getattr(args,'preregister',PRE)
     pre = source.registered() if registry == PRE else source.registered(registry)
@@ -235,6 +273,11 @@ def values(args, label, stock, market):
         files=files, rows=len(stock), days=stock.date.nunique(),
         calendar=sorted(stock.date.unique()), source_manifest_sha256=read_json(args.root/'input-publication.json')['manifest_sha256'])
     manifest['pool_keys_sha256']={d:source.batch2.base.content_hash(sorted(g.code)) for d,g in stock.groupby('date')}
+    if registry != PRE and label.startswith('values-'):
+        previous,_=prior_event_manifest()
+        replaced=sorted({'VAR-EVENT-AGE-001-01','VAR-EVENT-CONGESTION-001-01'}&{r['variant_id'] for r in active})
+        manifest['supersedes']=dict(previous,variants=replaced,prior_payloads_preserved=True,
+                                   replacement_registry_sha256=sha256_file(registry))
     path = root/'manifest.json'
     if path.exists() and read_json(path) != manifest:
         raise ValueError('published panel manifest differs')
@@ -387,6 +430,10 @@ def execute(args):
             with phase(times,'future_checks'):
                 future=future_checks(*future_args,workers=future_cores-1)
     from verify_factor_candidates_batch3b_checks import correlations,correlation_input
+    comparison=None
+    if getattr(args,'preregister',PRE) != PRE:
+        with phase(times,'prior_version_comparison'):
+            comparison=prior_event_comparison(stock,market)
     with phase(times,'correlation_source_read'):
         additional=getattr(args,'additional_correlation_sources',[])
         prepared=(correlation_input(stock,market,extra_manifests=additional) if additional
@@ -431,6 +478,7 @@ def execute(args):
         missing=missing_report,correlations=corr['pairs'],high_correlation=corr['high'],market_shared=corr['market_shared'],
         measured_max_abs_corr=corr['max_abs_by_new_column'],correlation_sources=corr['sources'],
         event_audit=audit,event_reasons=extra.get('event_reasons'),suspension_proof=suspension,
+        prior_version_comparison=comparison,
         primitive_files=[r['file'] for r in flow_sources+minute_sources],
         rows=len(stock),days=stock.date.nunique(),generated_value_bytes=sum(x['bytes'] for x in manifest['files']))
     if is_pilot:
@@ -449,6 +497,8 @@ def execute(args):
             correlations=times['correlations']['wall_seconds']*formal_ratio,
             publication_readback=times['publication_readback']['wall_seconds']*formal_ratio,
             cleanup_and_recovery_reserve=600.)
+        if comparison is not None:
+            components['prior_version_comparison']=times['prior_version_comparison']['wall_seconds']*formal_ratio
         projected=sum(components.values())
         admitted=bool(output['accepted']) and projected<=21600
         duration=dict(code_sha=args.revision,projected_full_seconds=projected,components=components,

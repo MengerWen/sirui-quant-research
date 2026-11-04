@@ -1,3 +1,4 @@
+import json
 import sys
 from pathlib import Path
 
@@ -74,3 +75,47 @@ def test_event_supplement_rejects_the_previous_model_release():
         preregister=compute.source.common.REPO/'PLAN/factor_preregister_candidates_batch3b_round15_v1.yaml')
     with pytest.raises(ValueError, match='current V4 hold'):
         compute.admission(args)
+
+
+def test_prior_event_correlations_align_stock_days_and_dates_without_changing_old_bytes(tmp_path,monkeypatch):
+    import run_factor_candidates_batch3b_compute as compute
+    from algobench.read_cache import sha256_file
+    age='VAR-EVENT-AGE-001-01';congestion='VAR-EVENT-CONGESTION-001-01'
+    root=tmp_path/'old';root.mkdir()
+    dates=['2024-01-02']*2+['2024-01-03']*2;codes=['600000','600001']*2
+    files=[]
+    for name,frame in [('sse-2024.parquet',pd.DataFrame(dict(date=dates,code=codes,a=[1.,2.,3.,4.]))),
+                       ('market-2024.parquet',pd.DataFrame(dict(date=['2024-01-02','2024-01-03'],c=[.1,.2])))]:
+        path=root/name;frame.to_parquet(path,index=False)
+        files.append(dict(path=str(path),sha256=sha256_file(path)))
+    manifest=dict(complete=True,files=files,records=[dict(variant_id=age,market_columns=dict(sse='a')),
+        dict(variant_id=congestion,shared_market_column='c')])
+    path=root/'manifest.json';path.write_text(json.dumps(manifest),encoding='utf-8')
+    report=tmp_path/'research/factor-candidates/reviews/2026-11-04-batch3b-acceptance.json'
+    report.parent.mkdir(parents=True);report.write_text(json.dumps(dict(value_manifest=dict(path=str(path),sha256=sha256_file(path)))),encoding='utf-8')
+    monkeypatch.setattr(compute.source.common,'REPO',tmp_path)
+    stock=pd.DataFrame(dict(date=dates,code=codes,**{age:[4.,3.,2.,1.]}))
+    market=pd.DataFrame(dict(date=['2024-01-02','2024-01-03'],**{congestion:[.3,.6]}))
+    result=compute.prior_event_comparison(stock,market)
+    assert [r['n'] for r in result['comparisons']]==[4,2]
+    assert result['comparisons'][0]['r']==-1.
+    assert result['comparisons'][1]['r']==pytest.approx(1.)
+    assert all(sha256_file(r['path'])==r['sha256'] for r in files)
+
+
+def test_full_event_manifest_marks_only_published_prior_variants_as_superseded(tmp_path,monkeypatch):
+    from types import SimpleNamespace
+    import run_factor_candidates_batch3b_compute as compute
+    age='VAR-EVENT-AGE-001-01';congestion='VAR-EVENT-CONGESTION-001-01'
+    (tmp_path/'input-publication.json').write_text(json.dumps(dict(manifest_sha256='source')),encoding='utf-8')
+    monkeypatch.setattr(compute.source.batch2,'native_readback',lambda *a:None)
+    monkeypatch.setattr(compute,'prior_event_manifest',lambda:(dict(path='prior/manifest.json',sha256='a'*64),{}))
+    args=SimpleNamespace(root=tmp_path,revision='revision',
+        preregister=compute.source.common.REPO/'PLAN/factor_preregister_candidates_batch3b_round15_v1.yaml')
+    stock=pd.DataFrame(dict(date=['2024-01-02'],code=['600000'],market=['sse'],**{age:[1.]}))
+    market=pd.DataFrame(dict(date=['2024-01-02'],**{congestion:[.1]}))
+    pilot=compute.values(args,'pilot-r01',stock,market)
+    assert 'supersedes' not in pilot
+    full=compute.values(args,'values-r01',stock,market)
+    assert set(full['supersedes']['variants'])=={age,congestion}
+    assert full['supersedes']['prior_payloads_preserved']
