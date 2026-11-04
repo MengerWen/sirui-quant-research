@@ -1,0 +1,458 @@
+{
+  "rows": [
+    {
+      "step": 0,
+      "wall_seconds": 3.3658340331166983,
+      "cpu_seconds": 26.723949612,
+      "source_count": 261501047,
+      "positive_count": 307550699,
+      "rejected_count": 46049652,
+      "threads": {
+        "337325": {
+          "name": "MainThread",
+          "cpu_seconds": 4.09
+        },
+        "337513": {
+          "name": "ThreadPoolExecutor-0_0",
+          "cpu_seconds": 0.94
+        },
+        "337514": {
+          "name": "ThreadPoolExecutor-0_1",
+          "cpu_seconds": 0.98
+        },
+        "337515": {
+          "name": "ThreadPoolExecutor-0_2",
+          "cpu_seconds": 0.93
+        },
+        "337516": {
+          "name": "ThreadPoolExecutor-0_3",
+          "cpu_seconds": 0.92
+        },
+        "337517": {
+          "name": "ThreadPoolExecutor-0_4",
+          "cpu_seconds": 0.92
+        },
+        "337518": {
+          "name": "ThreadPoolExecutor-0_5",
+          "cpu_seconds": 0.93
+        },
+        "337519": {
+          "name": "ThreadPoolExecutor-0_6",
+          "cpu_seconds": 0.94
+        },
+        "337520": {
+          "name": "ThreadPoolExecutor-0_7",
+          "cpu_seconds": 0.93
+        },
+        "337521": {
+          "name": "ThreadPoolExecutor-1_0",
+          "cpu_seconds": 2.54
+        },
+        "337522": {
+          "name": "ThreadPoolExecutor-2_0",
+          "cpu_seconds": 2.57
+        },
+        "337523": {
+          "name": "ThreadPoolExecutor-3_0",
+          "cpu_seconds": 2.54
+        },
+        "337524": {
+          "name": "ThreadPoolExecutor-4_0",
+          "cpu_seconds": 2.52
+        },
+        "337525": {
+          "name": "ThreadPoolExecutor-5_0",
+          "cpu_seconds": 2.5
+        },
+        "337526": {
+          "name": "ThreadPoolExecutor-6_0",
+          "cpu_seconds": 2.54
+        },
+        "337527": {
+          "name": "ThreadPoolExecutor-7_0",
+          "cpu_seconds": 2.54
+        }
+      }
+    },
+    {
+      "step": 1,
+      "wall_seconds": 1.5866975039243698,
+      "cpu_seconds": 14.721081207999998,
+      "source_count": 523002094,
+      "positive_count": 615101398,
+      "rejected_count": 92099304,
+      "threads": {
+        "337325": {
+          "name": "MainThread",
+          "cpu_seconds": 5.11
+        },
+        "337513": {
+          "name": "ThreadPoolExecutor-0_0",
+          "cpu_seconds": 1.88
+        },
+        "337514": {
+          "name": "ThreadPoolExecutor-0_1",
+          "cpu_seconds": 1.94
+        },
+        "337515": {
+          "name": "ThreadPoolExecutor-0_2",
+          "cpu_seconds": 1.89
+        },
+        "337516": {
+          "name": "ThreadPoolExecutor-0_3",
+          "cpu_seconds": 1.89
+        },
+        "337517": {
+          "name": "ThreadPoolExecutor-0_4",
+          "cpu_seconds": 1.87
+        },
+        "337518": {
+          "name": "ThreadPoolExecutor-0_5",
+          "cpu_seconds": 1.87
+        },
+        "337519": {
+          "name": "ThreadPoolExecutor-0_6",
+          "cpu_seconds": 1.89
+        },
+        "337520": {
+          "name": "ThreadPoolExecutor-0_7",
+          "cpu_seconds": 1.89
+        },
+        "337521": {
+          "name": "ThreadPoolExecutor-1_0",
+          "cpu_seconds": 3.36
+        },
+        "337522": {
+          "name": "ThreadPoolExecutor-2_0",
+          "cpu_seconds": 3.45
+        },
+        "337523": {
+          "name": "ThreadPoolExecutor-3_0",
+          "cpu_seconds": 3.43
+        },
+        "337524": {
+          "name": "ThreadPoolExecutor-4_0",
+          "cpu_seconds": 3.41
+        },
+        "337525": {
+          "name": "ThreadPoolExecutor-5_0",
+          "cpu_seconds": 3.42
+        },
+        "337526": {
+          "name": "ThreadPoolExecutor-6_0",
+          "cpu_seconds": 3.39
+        },
+        "337527": {
+          "name": "ThreadPoolExecutor-7_0",
+          "cpu_seconds": 3.38
+        }
+      }
+    }
+  ],
+  "profile": null,
+  "graph_edges": 138793195,
+  "graph_sha256": "57e2350d45762f60d5dc56deccc1cdd4791afeb6b3553ddec5f54cce0573b3cf",
+  "correctness": {
+    "correctness_passed": true,
+    "logical_counts_and_support_equal": true,
+    "complete_graph_reference_checked": true,
+    "mismatches": [],
+    "performance_passed": null,
+    "maximum_seconds": null
+  },
+  "operation_revision": "22e29622d66be719c73c11a0961d9605c62d5408",
+  "fixture_metadata": {
+    "schema_version": "sse-bbo-derived-first-batch-v1",
+    "payload": "/tmp/wenjie-sse-latest-20261103-01a19eb6/campaign4/tail-stratum-two-thirds-01a1a606/first-batch.npz",
+    "payload_sha256": "3ffbdf58622c198368e19d4976bcd17de89928916582e9918d491692a5013cdf",
+    "payload_bytes": 18668475,
+    "array_bytes": 179758720,
+    "source_identity": "52232f4b982a06d570ee479c7799e58b25761c13fe5dfaf4ef42afc78e8bab80",
+    "diagnostic_selection": {
+      "axis": "original_sell_cancel_order",
+      "fraction": 0.6666666666666666,
+      "begin": 303906,
+      "count": 128,
+      "total": 455860,
+      "original_positions_sha256": "c99ce6151684c20e3d9d7c545084c2097f9f993cfe975c62b039c936f5df9108",
+      "full_replacement_and_event_context": true,
+      "production_side_accepted": false
+    },
+    "max_wall_seconds": 3.11,
+    "native_manifest": "/tmp/wenjie-sse-factor-production-20261101-01a192e5/native-bbo/BUILD.json",
+    "own": true,
+    "params": {
+      "registered_logic": "best_quote_response_own_bbo",
+      "p": 1.0,
+      "theta_wall_seconds": 2.1207617101067764,
+      "theta_events": 14602.237856357644,
+      "lambda42": 0.0038379873194531286
+    },
+    "expected": {
+      "source_count": 261501047,
+      "positive_count": 307550699,
+      "rejected_count": 46049652,
+      "traversal": {
+        "indexed_candidates": 0,
+        "event_candidates": 183800516,
+        "direct_candidates": 77700531,
+        "low_density_candidates": 86322587,
+        "nonmonotone_candidates": 0,
+        "indexed_nodes_visited": 0,
+        "indexed_candidates_evaluated": 0
+      },
+      "best_sha256": "da94eeb53c46ffdaafd0b1e1afbd320a2e2751bd26bab858d9c24a673e36ce95"
+    },
+    "arrays": {
+      "prepared__scores": {
+        "shape": [
+          851865
+        ],
+        "dtype": "<f8",
+        "sha256": "a4d2d297e9889ebca93a5a38712d261f88c232efccb2702323a7d955a1a4fe4c"
+      },
+      "prepared__old_id": {
+        "shape": [
+          851865
+        ],
+        "dtype": "<i8",
+        "sha256": "496ea3b2a9729d779bd91c86e6560419243e55106b958e78f2b4a40242dd1c0b"
+      },
+      "prepared__new_id": {
+        "shape": [
+          851865
+        ],
+        "dtype": "<i8",
+        "sha256": "07a40b3e265bf695b9c8195faeb67aa2a09399d8383fde59445fcccb58c6dc79"
+      },
+      "prepared__positions": {
+        "shape": [
+          851823
+        ],
+        "dtype": "<i8",
+        "sha256": "22bbf61f3b27ec3c0ae823d9123f8189f10c64f42ca0217a3055a148ec97011a"
+      },
+      "prepared__submit_seq": {
+        "shape": [
+          851823
+        ],
+        "dtype": "<f8",
+        "sha256": "9119750d3a3a5a57eb69bc9ec93804e068fdde3b586233686d0151db92b518f3"
+      },
+      "prepared__submit_ts": {
+        "shape": [
+          851823
+        ],
+        "dtype": "<i8",
+        "sha256": "a657dc40f2148e7c36616d3a24d610729b31b8f2dc36f57573ce070a1ca158d9"
+      },
+      "prepared__terminal_ts": {
+        "shape": [
+          851823
+        ],
+        "dtype": "<i8",
+        "sha256": "1064d286e3aee0bcbb944af0e037d0ba1664f3bb0345424ff22dfc126d7232c0"
+      },
+      "prepared__terminal_seq": {
+        "shape": [
+          851823
+        ],
+        "dtype": "<f8",
+        "sha256": "86b733428e0f67e418bb26b75f9792db62effa2c45047577ee31ef8f10b14669"
+      },
+      "prepared__old_price": {
+        "shape": [
+          851823
+        ],
+        "dtype": "<f8",
+        "sha256": "60fed039ce70cedad41340939ed799cefa88c855e9f276f5ab7fb28d6799fbdf"
+      },
+      "prepared__is_limit": {
+        "shape": [
+          851823
+        ],
+        "dtype": "|b1",
+        "sha256": "b31fa67bf423b45e378ac6cf0b650f7c7c0d298fcd4393de77d76d5cb50e0db7"
+      },
+      "prepared__buy": {
+        "shape": [
+          851823
+        ],
+        "dtype": "|b1",
+        "sha256": "c87172c3d352adad6a9ebf8fbb9084bfac403df06ea43b18c8d780a8c4b55ed3"
+      },
+      "prepared__cancel_ts": {
+        "shape": [
+          851823
+        ],
+        "dtype": "<i8",
+        "sha256": "1064d286e3aee0bcbb944af0e037d0ba1664f3bb0345424ff22dfc126d7232c0"
+      },
+      "prepared__new_ts": {
+        "shape": [
+          851823
+        ],
+        "dtype": "<i8",
+        "sha256": "0b964b136e211810565a4aafb107892773916e0c12ab3ddd059ba91185df5a0e"
+      },
+      "prepared__cancel_seq": {
+        "shape": [
+          851823
+        ],
+        "dtype": "<i8",
+        "sha256": "4a92dc9037c2cd7fcadd62776c2fb3e19db0cf5aa65acd69d2a5b894fb18c5ce"
+      },
+      "prepared__new_seq": {
+        "shape": [
+          851823
+        ],
+        "dtype": "<i8",
+        "sha256": "980766b58784840819c0f788ebfef3605332b8650c0fc4aa9869315c2a9b917c"
+      },
+      "prepared__action_ts": {
+        "shape": [
+          851823
+        ],
+        "dtype": "<i8",
+        "sha256": "c0e4b9410cf6afd303232df9c260e0461b4212d7871b7fb18136624cea28373e"
+      },
+      "prepared__action_seq": {
+        "shape": [
+          851823
+        ],
+        "dtype": "<i8",
+        "sha256": "261f68182b4721df981c8b21e0a00c812365c63ddf086fbc84b24e31adf66511"
+      },
+      "prepared__directed": {
+        "shape": [
+          851823
+        ],
+        "dtype": "<f8",
+        "sha256": "d576d50deb6c9fa4b4686b6502153552fffbcbcba7df62c3f8350a0751c3ab98"
+      },
+      "prepared__aggressive": {
+        "shape": [
+          851823
+        ],
+        "dtype": "<f8",
+        "sha256": "c49f42f02ae1a67bccbd8528f158910c01bf6ecf3fb54be6736c77ee744caa0f"
+      },
+      "prepared__retreat": {
+        "shape": [
+          851823
+        ],
+        "dtype": "<f8",
+        "sha256": "071546923319b154ec14319d282bd7bcb5c04eba841ad28759cd7ad6ec727df0"
+      },
+      "prepared__starts": {
+        "shape": [
+          851823
+        ],
+        "dtype": "<i8",
+        "sha256": "20b7e4f690a3adfabbfe1eec180373147f41e5bd805fd060828aac883066159b"
+      },
+      "prepared__stops": {
+        "shape": [
+          851823
+        ],
+        "dtype": "<i8",
+        "sha256": "4ba85f9eace9b5f57bd4fcc97c56b7714e258d484bdf0fbc419df313b524ed67"
+      },
+      "event__ts": {
+        "shape": [
+          72462
+        ],
+        "dtype": "<i8",
+        "sha256": "83f3013ae5db389be27434d068c74c1260464b2644da93f35e9e4085ed81eeb3"
+      },
+      "event__seq": {
+        "shape": [
+          72462
+        ],
+        "dtype": "<i8",
+        "sha256": "078996d49f6d342a13f36ab19332c4bfb7ab51b47f3d5e13f19c9b55d659aa5d"
+      },
+      "event__bid": {
+        "shape": [
+          72462
+        ],
+        "dtype": "<f8",
+        "sha256": "6e23997ab466c27dd5c0594656505b956291a11f520888f37ab54bb6a5c0161d"
+      },
+      "event__ask": {
+        "shape": [
+          72462
+        ],
+        "dtype": "<f8",
+        "sha256": "e36a3048fe6ba8f28ee7ab629cf8c7de25d7a239355233f9a2c05fdc87f1858a"
+      },
+      "event__bid_changed": {
+        "shape": [
+          72462
+        ],
+        "dtype": "|b1",
+        "sha256": "52ac4007fab4029788822fd45aede4a267ded5a0e652ae0a3f79f7a4cb571806"
+      },
+      "event__delta": {
+        "shape": [
+          72462
+        ],
+        "dtype": "<f8",
+        "sha256": "c9dfb31351c7aaccb14eed9fe13b9ba410fd0115b3ab35a54592a6202e4f2b38"
+      },
+      "event__strength": {
+        "shape": [
+          72462
+        ],
+        "dtype": "<f8",
+        "sha256": "0860dd3233605a225092c8d72e998cd9c3ea74b901035aab7dc20d4bf8d22183"
+      },
+      "order__order_id": {
+        "shape": [
+          1528388
+        ],
+        "dtype": "<i8",
+        "sha256": "6cfc188b5564a4cf9c35b26411d6ef9886bd672bcd6f9e1d7c1ba1eaf00f6e4f"
+      },
+      "order__submit_ts_ns": {
+        "shape": [
+          1528388
+        ],
+        "dtype": "<i8",
+        "sha256": "9a1613f7266d548ce241a3d3ef286cc6850ef9b302512d2d8cda704a1a9a2d51"
+      },
+      "order__submit_seq": {
+        "shape": [
+          1528388
+        ],
+        "dtype": "<i8",
+        "sha256": "525872f2f3820bee9107ecda518399df8fd6287b8bc5d1244e6cd9f5e7807239"
+      },
+      "order__side_code": {
+        "shape": [
+          1528388
+        ],
+        "dtype": "|i1",
+        "sha256": "744100e9bc46c72397050c56e0d3772c1ce503b87360241b22d68629a04599fe"
+      },
+      "cancel__cancel_ts_ns": {
+        "shape": [
+          128
+        ],
+        "dtype": "<i8",
+        "sha256": "5524a73f547b2f6efd4e5d6e89f83cc618d9cf0927dc6e067d0152c95d3d769e"
+      },
+      "cancel__cancel_seq": {
+        "shape": [
+          128
+        ],
+        "dtype": "<i8",
+        "sha256": "2160f3a47c02ebed7f2b7f8806428117b5039319a135cd6fae46770278de5789"
+      }
+    },
+    "contents": "派生候选分数、响应幅度与窗口、BBO状态轴、订单生命周期轴；无原始三表"
+  },
+  "fixture_sha256": "3ffbdf58622c198368e19d4976bcd17de89928916582e9918d491692a5013cdf",
+  "factor_production_accepted": false,
+  "limitation": "repeated identical complete input seeds measure warm incumbent state, not full-side throughput"
+}

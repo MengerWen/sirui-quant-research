@@ -18,15 +18,18 @@ class RuntimeBboControl:
         self.profile_first=profile_first
         self.profiled=False
         self.maximum_workers=None
+        self.minimum_workers=1
         self.applied=None
         self.profile_path=None
         self.label=label
 
     def bind(self,grid):
         self.maximum_workers=grid.event_workers
+        self.minimum_workers=getattr(grid,'minimum_event_workers',1)
 
     def summary(self):
         return dict(maximum_admitted_workers=self.maximum_workers,applied=self.applied,
+            minimum_admitted_workers=self.minimum_workers,
             first_batch_profile=str(self.profile_path) if self.profile_path else None)
 
     def consume(self,grid,calculate):
@@ -40,12 +43,15 @@ class RuntimeBboControl:
         if set(values)!={'event_workers','range_index_enabled'}:
             raise ValueError('BBO执行配置只接受worker数和范围索引开关')
         workers=values['event_workers']
-        if type(workers) is not int or not 1<=workers<=self.maximum_workers:
+        if type(workers) is not int or not self.minimum_workers<=workers<=self.maximum_workers:
             raise ValueError('BBO执行worker超过本轮已准入数量')
         if type(values['range_index_enabled']) is not bool:
             raise ValueError('BBO范围索引开关必须是bool')
         applied=dict(values,configuration_sha256=hashlib.sha256(raw).hexdigest() if raw is not None else None)
+        if grid.event_workers!=workers and hasattr(grid,'close_workers'):
+            grid.close_workers()
         grid.event_workers=workers
+        grid.prefer_direct_ranges=not values['range_index_enabled']
         if self.applied!=applied:
             self.applied=applied
             self.root.mkdir(parents=True,exist_ok=True)

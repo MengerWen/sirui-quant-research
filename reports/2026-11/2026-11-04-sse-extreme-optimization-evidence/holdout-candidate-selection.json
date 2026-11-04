@@ -1,0 +1,32 @@
+{
+  "selected_operation_revision": "22e29622d66be719c73c11a0961d9605c62d5408",
+  "grid_blob_sha256": "e55d80c89ac837b1e8d79f450dd752b654bf0d62ad440c5d9f757f400a85b3ce",
+  "window_blob_sha256": "5374d1ad6a73fdd326962f51edb47c1486596823a804781334c22553a2e00355",
+  "workers": 8,
+  "window_workers": 8,
+  "range_engine": "direct",
+  "buffered_events": true,
+  "event_owner_block": 128,
+  "event_dispatch_batch": 8,
+  "parallel_event_dispatch": true,
+  "range_index_enabled": false,
+  "fast_ranges": false,
+  "chosen_without_holdout_performance": true,
+  "selection_epoch": 1793796091.6075206,
+  "model": {
+    "wall_per_source_seconds": [
+      6.312371677760033e-09,
+      7.231351256081972e-09
+    ],
+    "cpu_per_source_seconds": [
+      6.110018180512698e-08,
+      6.266723297561996e-08
+    ],
+    "initial_fault_extra_seconds": [
+      1.339583827,
+      2.714586159
+    ],
+    "write_heavy_extra_seconds": 0.110447025,
+    "limitation": "two development blocks; no full-side source-volume census or full downstream timing"
+  }
+}

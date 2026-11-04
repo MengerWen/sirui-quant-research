@@ -26,9 +26,11 @@ from sse_bbo_grid import BboTimeGrid
 from sse_bbo_grid_exec import MemfdStore, transition, restore
 from sse_bbo_grid_match import match_grid
 from sse_bbo_runtime_control import RuntimeBboControl
+from sse_bbo_windows import bind_parallel_windows
 
 FILES = ('recover_sse_bbo_grid.py','sse_bbo_grid.py','sse_bbo_grid_exec.py',
-         'sse_bbo_grid_match.py','recover_sse_bbo_exclusive.py','sse_bbo_runtime_control.py')
+         'sse_bbo_grid_match.py','recover_sse_bbo_exclusive.py','sse_bbo_runtime_control.py',
+         'sse_bbo_windows.py')
 
 
 class CompleteSideSaved(BaseException):
@@ -43,14 +45,33 @@ def verify_bundle(revision):
             raise ValueError('BBO恢复入口与已发布Git对象不符：' + name)
 
 
+def execution_resources(args):
+    windows=getattr(args,'window_workers',1)
+    if (type(windows) is not int or not 1<=windows<=15 or type(args.event_workers) is not int
+            or not 1<=args.event_workers<=16):
+        raise ValueError('BBO窗口或事件worker超出允许范围')
+    buffered=getattr(args,'buffered_events',False)
+    window_slots=windows if windows>1 else 0
+    events=(max(0,args.event_workers-1) if buffered or not window_slots else
+        args.event_workers if args.event_workers>1 else 0)
+    if events+window_slots+1>16:
+        raise ValueError('BBO窗口、事件和主线程合计超过16核')
+    if getattr(args,'parallel_event_dispatch',False) and (not buffered or args.event_workers<3):
+        raise ValueError('并行派发需要至少两条稳定事件队列')
+    if (getattr(args,'fast_range_counts',False) or getattr(args,'parallel_event_dispatch',False)) and not window_slots:
+        raise ValueError('端点检查或并行派发需要窗口准备线程')
+    return dict(extra_slots=events+window_slots,event_slots=events,window_slots=window_slots,
+        memory_bytes=events*768*1024**2+(768*1024**2 if window_slots else 0))
+
+
 def bounded_side(source, task, args):
-    if args.event_workers == 1:
+    resources=execution_resources(args)
+    if not resources['extra_slots']:
         return _bounded_side(source, task, args)
     ledger = source.get('resource_ledger')
     if ledger is None:
         raise ValueError('BBO事件并发要求原父任务共享资源账本')
-    lease = ledger.acquire(args.event_workers - 1,
-        (args.event_workers - 1) * 768 * 1024**2, label='bbo-event-workers')
+    lease = ledger.acquire(resources['extra_slots'],resources['memory_bytes'],label='bbo-event-window-workers')
     if lease is None:
         raise MemoryError('BBO事件worker超过原共享CPU或内存预算')
     with lease:
@@ -69,6 +90,7 @@ def _bounded_side(source, task, args):
         label=f'{specification}-'+('B' if side==0 else 'S'))
     requested_affinity=getattr(args,'construction_cpus',None)
     original_affinity=None
+    consumers=[]
     if requested_affinity:
         requested_affinity={int(value) for value in requested_affinity.split(',')}
         original_affinity=os.sched_getaffinity(0)
@@ -85,7 +107,21 @@ def _bounded_side(source, task, args):
                 collector.ts, collector.seq, collector.bid_changed, own=collector.own, side=side,
                 max_wall_seconds=source['kwargs']['max_wall_seconds'],
                 allocate=store.allocate if store else None,
-                native_manifest=source.get('bbo_native_build_manifest'),event_workers=args.event_workers)
+                native_manifest=source.get('bbo_native_build_manifest'),event_workers=args.event_workers,
+                range_engine=getattr(args,'range_engine','local'),
+                buffered_events=getattr(args,'buffered_events',False),
+                event_owner_block=getattr(args,'event_owner_block',512),
+                event_dispatch_batch=getattr(args,'event_dispatch_batch',1))
+            grid=collector._accumulator
+            if getattr(args,'window_workers',1)>1:
+                grid.planned_peak+=768*1024**2
+                if grid.planned_peak>100*1024**3:
+                    raise MemoryError('BBO窗口准备工作区超出100GiB准入')
+            grid.minimum_event_workers=3 if getattr(args,'parallel_event_dispatch',False) else 1
+            dispatcher=bind_parallel_windows(collector,getattr(args,'window_workers',1),
+                fast_ranges=getattr(args,'fast_range_counts',False),
+                parallel_dispatch=getattr(args,'parallel_event_dispatch',False))
+            consumers.append((collector,grid,dispatcher))
             collector.general_range_index = True
             runtime.bind(collector._accumulator)
             reclaim_worker_memory()
@@ -111,11 +147,20 @@ def _bounded_side(source, task, args):
                     raw_three_tables_persisted=False,event_workers=grid.event_workers))
 
         def _consume_response_sources(self,view,scored_arrays,response_arrays):
-            grid=next(iter(self._bbo_collectors.values()))._accumulator
-            return runtime.consume(grid,lambda:super(GridSink,self)._consume_response_sources(
-                view,scored_arrays,response_arrays))
+            collector=next(iter(self._bbo_collectors.values()))
+            grid=collector._accumulator
+            def calculate():
+                result=super(GridSink,self)._consume_response_sources(view,scored_arrays,response_arrays)
+                started=time.perf_counter()
+                grid.flush()
+                collector.elapsed+=time.perf_counter()-started
+                return result
+            return runtime.consume(grid,calculate)
 
         def finish(self, *, stats):
+            for _,_,dispatcher in consumers:
+                if dispatcher is not None:
+                    dispatcher.close()
             for collector in self._bbo_collectors.values():
                 collector._accumulator.close_workers()
             if original_affinity is not None:
@@ -142,6 +187,7 @@ def _bounded_side(source, task, args):
                     matching_graph_edges=grid.count, traversal_diagnostics=dict(collector.traversal_diagnostics),
                     action_diagnostics=dict(collector.action_diagnostics), graph_storage=grid.telemetry(),
                     execution_control=runtime.summary(),
+                    parallel_windows=consumers[0][2].summary() if consumers[0][2] is not None else None,
                     response_seconds=collector.elapsed), penalty=collector.penalty)
             transition(store, grid, collector.best, metadata, args.control/'grid-handoff.json',
                 Path(__file__), args.helper_revision)
@@ -159,8 +205,21 @@ def _bounded_side(source, task, args):
         with patch.object(sides, 'BboSideSink', GridSink), patch.object(sides, 'native_graph_accumulator', backend):
             return sides.run_bbo_side(source, task)
     finally:
+        active_error=sys.exc_info()[0] is not None
+        cleanup_error=None
+        for collector,grid,dispatcher in consumers:
+            try:
+                if dispatcher is not None:
+                    dispatcher.close()
+                grid.close_workers()
+            except BaseException as error:
+                if not active_error and cleanup_error is None:
+                    cleanup_error=error
+                print(json.dumps(dict(event='bbo_worker_cleanup_error',error=repr(error))),flush=True)
         if original_affinity is not None:
             os.sched_setaffinity(0,original_affinity)
+        if cleanup_error is not None:
+            raise cleanup_error
 
 
 def finish_matching(args):
@@ -215,10 +274,18 @@ def main():
     parser.add_argument('--expected-bbo-identity')
     parser.add_argument('--specification',type=int,default=1)
     parser.add_argument('--event-workers',type=int,default=1,choices=range(1,17))
+    parser.add_argument('--window-workers',type=int,default=1,choices=range(1,16))
+    parser.add_argument('--range-engine',choices=('local','direct'),default='local')
+    parser.add_argument('--buffered-events',action='store_true')
+    parser.add_argument('--event-owner-block',type=int,default=512)
+    parser.add_argument('--event-dispatch-batch',type=int,default=1,choices=range(1,65))
+    parser.add_argument('--parallel-event-dispatch',action='store_true')
+    parser.add_argument('--fast-range-counts',action='store_true')
     parser.add_argument('--prefault-grid',action='store_true')
     parser.add_argument('--profile-first-bbo-batch',action='store_true')
     parser.add_argument('--construction-cpus',help='构图阶段的CPU编号，逗号分隔；匹配前恢复原亲和性')
     args=parser.parse_args()
+    execution_resources(args)
     if len(args.date or []) != 1 or len(args.code or []) != 1 or args.stock_mode != 'candidate':
         raise ValueError('BBO网格恢复只接受单日单股candidate')
     if args.save_stock_result or args.require_bbo_reuse:

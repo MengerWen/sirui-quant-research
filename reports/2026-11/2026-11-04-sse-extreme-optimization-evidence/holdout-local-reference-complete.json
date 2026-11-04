@@ -1,0 +1,52 @@
+{
+  "passed": false,
+  "correctness_passed": null,
+  "logical_counts_and_support_equal": true,
+  "complete_graph_reference_checked": false,
+  "mismatches": [],
+  "performance_passed": null,
+  "maximum_seconds": null,
+  "factor_production_accepted": false,
+  "fixture_sha256": "3ffbdf58622c198368e19d4976bcd17de89928916582e9918d491692a5013cdf",
+  "operation_revision": "22e29622d66be719c73c11a0961d9605c62d5408",
+  "grid_revision": "53178ee008dcb94aecfa80ba29ec53dcc55acaed",
+  "grid_storage": "memfd",
+  "cpu_affinity": [
+    0,
+    1,
+    2,
+    3
+  ],
+  "workers": 4,
+  "range_engine": "local",
+  "buffered_events": false,
+  "event_owner_block": 512,
+  "event_dispatch_batch": 1,
+  "parallel_windows": null,
+  "wall_seconds": 19.49049030058086,
+  "cpu_seconds": 23.942014665,
+  "effective_cores": 1.2283946835491601,
+  "graph_edges": 138793195,
+  "graph_sha256": "57e2350d45762f60d5dc56deccc1cdd4791afeb6b3553ddec5f54cce0573b3cf",
+  "actual": {
+    "source_count": 261501047,
+    "positive_count": 307550699,
+    "rejected_count": 46049652,
+    "traversal": {
+      "indexed_candidates": 0,
+      "event_candidates": 183800516,
+      "direct_candidates": 77700531,
+      "low_density_candidates": 86322587,
+      "nonmonotone_candidates": 0,
+      "indexed_nodes_visited": 0,
+      "indexed_candidates_evaluated": 0
+    },
+    "best_sha256": "da94eeb53c46ffdaafd0b1e1afbd320a2e2751bd26bab858d9c24a673e36ce95"
+  },
+  "preparation_seconds": 2.2320840563625097,
+  "measured_command_seconds": 28.476581644266844,
+  "measured_command_cpu_seconds": 32.901766306999995,
+  "timing_boundary": "版本和夹具核验至完整图摘要；完整进程及持久化成本另见guard",
+  "resident_bytes": 28468400128,
+  "profile": null
+}

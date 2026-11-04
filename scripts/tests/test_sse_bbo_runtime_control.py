@@ -56,3 +56,21 @@ def test_first_batch_profile_is_bounded_and_written_once(tmp_path):
     path=tmp_path/'first-bbo-batch-profile-1-S.json';before=path.read_bytes()
     assert control.consume(grid,lambda:42)==42
     assert path.read_bytes()==before and len(before)<128*1024
+
+
+def test_event_owner_change_drains_existing_queues_before_rebinding(tmp_path):
+    closed=[]
+    grid=SimpleNamespace(event_workers=8,minimum_event_workers=3)
+    def close():closed.append(grid.event_workers)
+    grid.close_workers=close
+    control=RuntimeBboControl(tmp_path)
+    configure(tmp_path,4,False)
+    assert control.consume(grid,lambda:(grid.event_workers,grid.prefer_direct_ranges))==(4,True)
+    assert closed==[8]
+    configure(tmp_path,2,True)
+    with pytest.raises(ValueError,match='worker'):
+        control.consume(grid,lambda:pytest.fail('unadmitted owner count'))
+    assert closed==[8] and grid.event_workers==4
+    configure(tmp_path,8,True)
+    assert control.consume(grid,lambda:(grid.event_workers,grid.prefer_direct_ranges))==(8,False)
+    assert closed==[8,4]
