@@ -1,0 +1,48 @@
+{
+  "helper_revision": "03c463c166d418584fb98c4cdf63554404f094d7",
+  "bundle_sha256": "cf72588c111142e869190fdeafe0c8238b73897b07537ada17787ff92ad8c2b7",
+  "files": [
+    {
+      "path": "/home/wenjie/.local/state/sirui/sse-latest-20261103-01a19eb6/published-helpers/03c463c166d418584fb98c4cdf63554404f094d7/diagnose_sse_bbo_tail.py",
+      "sha256": "c050b9af25765241b754835cd8bc8271c9dc33a10b57fa273cfb3d4963c2c426"
+    },
+    {
+      "path": "/home/wenjie/.local/state/sirui/sse-latest-20261103-01a19eb6/published-helpers/03c463c166d418584fb98c4cdf63554404f094d7/recover_sse_bbo_exclusive.py",
+      "sha256": "3e89fbc84c3315c3c505232d6869ea2da25460c5a9a630b27577bdaf482fedf3"
+    },
+    {
+      "path": "/home/wenjie/.local/state/sirui/sse-latest-20261103-01a19eb6/published-helpers/03c463c166d418584fb98c4cdf63554404f094d7/recover_sse_bbo_grid.py",
+      "sha256": "ccefda3cf50035a62b70fa1b4cb2b05b5a649913e8b7313c4b08b46646ae4ee3"
+    },
+    {
+      "path": "/home/wenjie/.local/state/sirui/sse-latest-20261103-01a19eb6/published-helpers/03c463c166d418584fb98c4cdf63554404f094d7/sse_bbo_grid.py",
+      "sha256": "880276e31cd2557c27fe9bb28bed8c02e8f2d7ab758de4ef39aee378e15b2ae9"
+    },
+    {
+      "path": "/home/wenjie/.local/state/sirui/sse-latest-20261103-01a19eb6/published-helpers/03c463c166d418584fb98c4cdf63554404f094d7/sse_bbo_grid_exec.py",
+      "sha256": "1a120553222f4b12226fc1c697bae1cef8ce468c9b4dd284ceb33e5c341ab8d3"
+    },
+    {
+      "path": "/home/wenjie/.local/state/sirui/sse-latest-20261103-01a19eb6/published-helpers/03c463c166d418584fb98c4cdf63554404f094d7/sse_bbo_grid_match.py",
+      "sha256": "c8b32f48c17341757a1e6ffb822664e7b2e59ead11451ae855cf49da474faf24"
+    },
+    {
+      "path": "/home/wenjie/.local/state/sirui/sse-latest-20261103-01a19eb6/published-helpers/03c463c166d418584fb98c4cdf63554404f094d7/sse_bbo_runtime_control.py",
+      "sha256": "6366798419e71d58834ab34e2eaa7b0d29f965c6d040ba000289c42b72db9476"
+    },
+    {
+      "path": "/home/wenjie/.local/state/sirui/sse-latest-20261103-01a19eb6/published-helpers/03c463c166d418584fb98c4cdf63554404f094d7/test_diagnose_sse_bbo_tail.py",
+      "sha256": "a58cfc9ff4500e6fbf45f12f7bfb273961015dcf56ef6d16c7a728e449003a4c"
+    },
+    {
+      "path": "/home/wenjie/.local/state/sirui/sse-latest-20261103-01a19eb6/published-helpers/03c463c166d418584fb98c4cdf63554404f094d7/test_sse_bbo_grid.py",
+      "sha256": "e1d4846e1eb0c1e762c577545c58eec25aa2fcebb9fa3211afcf9d02dccb78cf"
+    },
+    {
+      "path": "/home/wenjie/.local/state/sirui/sse-latest-20261103-01a19eb6/published-helpers/03c463c166d418584fb98c4cdf63554404f094d7/test_sse_bbo_grid_exec.py",
+      "sha256": "4cf1655980d8aceb8384e872fcefba255830e28ba2d03bf2051ea7bc43517168"
+    }
+  ],
+  "production_resumed": false,
+  "source": "verified GitHub commit via delta-free bundle relay"
+}

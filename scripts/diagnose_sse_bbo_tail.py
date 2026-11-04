@@ -313,6 +313,7 @@ def replay_fixture(args):
         if args.grid_revision is None or args.range_engine!='local' else {})
     if args.buffered_events:
         engine_options['buffered_events']=True
+        engine_options['event_owner_block']=args.event_owner_block
     collector._accumulator = grid_type(orders, cancels, collector.ts, collector.seq,
         collector.bid_changed, own=collector.own, side=1,
         max_wall_seconds=meta['max_wall_seconds'], native_manifest=meta['native_manifest'],
@@ -340,6 +341,7 @@ def replay_fixture(args):
         operation_revision=args.helper_revision,grid_revision=args.grid_revision or args.helper_revision,
         grid_storage='memfd',cpu_affinity=sorted(__import__('os').sched_getaffinity(0)),
         workers=args.workers, range_engine=args.range_engine,buffered_events=args.buffered_events,
+        event_owner_block=args.event_owner_block,
         wall_seconds=wall, cpu_seconds=cpu, effective_cores=cpu / wall,
         graph_edges=grid.count, graph_sha256=digest, actual=actual,
         preparation_seconds=started-command_started,
@@ -482,6 +484,7 @@ def main():
         parser.add_argument('--maximum-seconds', type=float)
         parser.add_argument('--range-engine', choices=('local','direct'), default='local')
         parser.add_argument('--buffered-events', action='store_true')
+        parser.add_argument('--event-owner-block', type=int, default=512)
         return replay_fixture(parser.parse_args())
     parser = argparse.ArgumentParser(description=__doc__)
     for name in ('request', 'control', 'hot'):

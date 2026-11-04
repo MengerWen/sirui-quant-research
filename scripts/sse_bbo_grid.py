@@ -153,11 +153,14 @@ class BboTimeGrid:
 
     def __init__(self, orders, cancels, event_ts, event_seq, bid_changed, *, own, side,
                  max_wall_seconds, allocate=None, native_manifest=None, event_workers=1,
-                 range_engine='local', buffered_events=False):
+                 range_engine='local', buffered_events=False, event_owner_block=512):
         if range_engine not in ('local','direct'):
             raise ValueError('未知BBO范围执行方式')
         self.range_engine=range_engine
         self.buffered_events=bool(buffered_events)
+        if type(event_owner_block) is not int or not 1<=event_owner_block<=16384:
+            raise ValueError('BBO事件归属块须在1至16384之间')
+        self.event_owner_block=event_owner_block
         if not 0 < max_wall_seconds <= 3.11 or side not in (0, 1):
             raise ValueError('完整网格仅接受冻结3.11秒候选窗口及单侧')
         self.ts, self.seq = np.asarray(event_ts), np.asarray(event_seq)
@@ -352,7 +355,7 @@ class BboTimeGrid:
                 *arrays,row_codes,order[begin:end],offsets,source_base,*work)
         if self.buffered_events and workers>1:
             # 固定事件归属保证跨调用写入互斥；每个队列保留原调用顺序。
-            owners=self.event_codes[events[order]]%workers
+            owners=(self.event_codes[events[order]]//self.event_owner_block)%workers
             grouped=np.argsort(owners,kind='stable')
             order=order[grouped];owners=owners[grouped]
             cuts=np.r_[0,np.flatnonzero(owners[1:]!=owners[:-1])+1,len(order)]
@@ -491,6 +494,7 @@ class BboTimeGrid:
             grid_bytes=self.cells * 28, graph_edges=self.count, source_candidates=self.source_count,
             event_workers=self.event_workers,encoding_cache_bytes=self._encoding_bytes(),
             range_engine=self.range_engine,buffered_events=self.buffered_events,
+            event_owner_block=self.event_owner_block,
             buffered_event_workers=max(0,self.event_workers-1) if self.buffered_events else 0,
             buffered_input_peak_bytes=getattr(self,'_pending_peak_bytes',0))
 

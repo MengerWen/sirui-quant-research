@@ -1,0 +1,705 @@
+{
+  "passed": true,
+  "correctness_passed": true,
+  "logical_counts_and_support_equal": true,
+  "complete_graph_reference_checked": true,
+  "mismatches": [],
+  "performance_passed": null,
+  "maximum_seconds": null,
+  "factor_production_accepted": false,
+  "fixture_sha256": "a41d16fd8cf9ac994b6baa52afe952261baf6574728e672511f1796239a853f1",
+  "operation_revision": "3ce687db668e3e275a5449ebfb31f5da91ff76f5",
+  "grid_revision": "3ce687db668e3e275a5449ebfb31f5da91ff76f5",
+  "grid_storage": "memfd",
+  "cpu_affinity": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9,
+    10,
+    11,
+    12,
+    13,
+    14,
+    15
+  ],
+  "workers": 16,
+  "range_engine": "direct",
+  "wall_seconds": 17.959155447781086,
+  "cpu_seconds": 31.972938795999998,
+  "effective_cores": 1.7803141628216355,
+  "graph_edges": 162705570,
+  "graph_sha256": "58b6f478cd9aa3cbb960d4b252daf4da7d29e4a2f501e143acf92c17c2391742",
+  "actual": {
+    "source_count": 235621518,
+    "positive_count": 262175623,
+    "rejected_count": 26554105,
+    "traversal": {
+      "indexed_candidates": 0,
+      "event_candidates": 199877078,
+      "direct_candidates": 35744440,
+      "low_density_candidates": 79647182,
+      "nonmonotone_candidates": 0,
+      "indexed_nodes_visited": 0,
+      "indexed_candidates_evaluated": 0
+    },
+    "best_sha256": "c056a4f28b943cf883bc8a957a194dfc2ee61dc4d5c6b086e3d45a26e0251c78"
+  },
+  "preparation_seconds": 1.7737803887575865,
+  "measured_command_seconds": 27.129666160792112,
+  "measured_command_cpu_seconds": 41.127378228,
+  "timing_boundary": "版本和夹具核验至完整图摘要；完整进程及持久化成本另见guard",
+  "resident_bytes": 33588899840,
+  "profile": {
+    "self_time": [
+      {
+        "file": "/home/wenjie/.local/state/sirui/sse-latest-20261103-01a19eb6/published-helpers/3ce687db668e3e275a5449ebfb31f5da91ff76f5/sse_bbo_grid.py",
+        "line": 324,
+        "function": "consume_block",
+        "calls": 4474,
+        "self_seconds": 7.276112650000001,
+        "cumulative_seconds": 5.1303619750000005
+      },
+      {
+        "file": "/home/wenjie/src/sirui-quant-research/因子/algobench/src/algobench/formal_bbo_matching.py",
+        "line": 1539,
+        "function": "_consume_actions",
+        "calls": 2,
+        "self_seconds": 5.033288694,
+        "cumulative_seconds": 17.531169592
+      },
+      {
+        "file": "/home/wenjie/src/sirui-quant-research/因子/algobench/src/algobench/formal_bbo_matching.py",
+        "line": 1643,
+        "function": "_weight_action_windows",
+        "calls": 1366,
+        "self_seconds": 2.5182825060000003,
+        "cumulative_seconds": 3.3451340980000004
+      },
+      {
+        "file": "/home/wenjie/.local/state/sirui/sse-latest-20261103-01a19eb6/published-helpers/3ce687db668e3e275a5449ebfb31f5da91ff76f5/sse_bbo_grid.py",
+        "line": 297,
+        "function": "append_event_ranges",
+        "calls": 2733,
+        "self_seconds": 0.547438581,
+        "cumulative_seconds": 9.069249217000001
+      },
+      {
+        "file": "~",
+        "line": 0,
+        "function": "<method 'argsort' of 'numpy.ndarray' objects>",
+        "calls": 2691,
+        "self_seconds": 0.523819859,
+        "cumulative_seconds": 0.523819859
+      },
+      {
+        "file": "/home/wenjie/src/sirui-quant-research/因子/algobench/src/algobench/formal_bbo_matching.py",
+        "line": 1274,
+        "function": "support_windows",
+        "calls": 1366,
+        "self_seconds": 0.389396471,
+        "cumulative_seconds": 0.7140077890000001
+      },
+      {
+        "file": "/home/wenjie/src/sirui-quant-research/因子/algobench/src/algobench/formal_bbo_range_index.py",
+        "line": 233,
+        "function": "query_row_upper_bound",
+        "calls": 47,
+        "self_seconds": 0.12636692800000002,
+        "cumulative_seconds": 0.13241207100000002
+      },
+      {
+        "file": "/home/wenjie/src/sirui-quant-research/因子/algobench/src/algobench/formal_bbo_range_index.py",
+        "line": 210,
+        "function": "build",
+        "calls": 2,
+        "self_seconds": 0.12341623800000001,
+        "cumulative_seconds": 0.14093628
+      },
+      {
+        "file": "/tmp/wenjie-sirui-server-environment/ca84a8498b019bf0/venv/lib/python3.14/site-packages/numpy/lib/_index_tricks_impl.py",
+        "line": 343,
+        "function": "__getitem__",
+        "calls": 5432,
+        "self_seconds": 0.12053931500000001,
+        "cumulative_seconds": 0.13995927500000002
+      },
+      {
+        "file": "~",
+        "line": 0,
+        "function": "<method 'cumsum' of 'numpy.ndarray' objects>",
+        "calls": 2698,
+        "self_seconds": 0.118232337,
+        "cumulative_seconds": 0.118232337
+      },
+      {
+        "file": "~",
+        "line": 0,
+        "function": "<method 'repeat' of 'numpy.ndarray' objects>",
+        "calls": 2732,
+        "self_seconds": 0.10652386800000001,
+        "cumulative_seconds": 0.10652386800000001
+      },
+      {
+        "file": "~",
+        "line": 0,
+        "function": "<method 'nonzero' of 'numpy.ndarray' objects>",
+        "calls": 5476,
+        "self_seconds": 0.10097558000000001,
+        "cumulative_seconds": 0.10097558000000001
+      },
+      {
+        "file": "/home/wenjie/src/sirui-quant-research/因子/algobench/src/algobench/formal_primitives.py",
+        "line": 28,
+        "function": "_ragged_window_pairs",
+        "calls": 1366,
+        "self_seconds": 0.097212475,
+        "cumulative_seconds": 0.31037929400000003
+      },
+      {
+        "file": "/home/wenjie/src/sirui-quant-research/因子/algobench/src/algobench/formal_bbo_matching.py",
+        "line": 625,
+        "function": "_group_amplitudes",
+        "calls": 2,
+        "self_seconds": 0.089401992,
+        "cumulative_seconds": 0.09088617700000001
+      },
+      {
+        "file": "~",
+        "line": 0,
+        "function": "<built-in method numpy.arange>",
+        "calls": 2851,
+        "self_seconds": 0.08924793,
+        "cumulative_seconds": 0.08924793
+      },
+      {
+        "file": "~",
+        "line": 0,
+        "function": "<method 'reduce' of 'numpy.ufunc' objects>",
+        "calls": 5510,
+        "self_seconds": 0.074453897,
+        "cumulative_seconds": 0.074453897
+      },
+      {
+        "file": "~",
+        "line": 0,
+        "function": "<method 'astype' of 'numpy.ndarray' objects>",
+        "calls": 2818,
+        "self_seconds": 0.052832475000000004,
+        "cumulative_seconds": 0.052832475000000004
+      },
+      {
+        "file": "/home/wenjie/src/sirui-quant-research/因子/algobench/src/algobench/formal_bbo_matching.py",
+        "line": 151,
+        "function": "_ranges_have_monotone_kernels",
+        "calls": 47,
+        "self_seconds": 0.036287837,
+        "cumulative_seconds": 0.038815363000000006
+      },
+      {
+        "file": "~",
+        "line": 0,
+        "function": "<method 'get' of '_queue.SimpleQueue' objects>",
+        "calls": 1888,
+        "self_seconds": 0.031917341,
+        "cumulative_seconds": 0.002782903
+      },
+      {
+        "file": "/tmp/wenjie-sirui-server-environment/ca84a8498b019bf0/venv/lib/python3.14/site-packages/pandas/core/indexes/base.py",
+        "line": 3962,
+        "function": "_get_indexer",
+        "calls": 4,
+        "self_seconds": 0.031641009000000005,
+        "cumulative_seconds": 0.031674520000000005
+      },
+      {
+        "file": "~",
+        "line": 0,
+        "function": "<method 'searchsorted' of 'numpy.ndarray' objects>",
+        "calls": 2732,
+        "self_seconds": 0.022741349,
+        "cumulative_seconds": 0.022741349
+      },
+      {
+        "file": "/tmp/wenjie-sirui-server-environment/ca84a8498b019bf0/venv/lib/python3.14/site-packages/pandas/core/algorithms.py",
+        "line": 548,
+        "function": "factorize_array",
+        "calls": 1,
+        "self_seconds": 0.021480857000000003,
+        "cumulative_seconds": 0.021559538
+      },
+      {
+        "file": "/home/wenjie/src/sirui-quant-research/因子/algobench/src/algobench/formal_bbo_matching.py",
+        "line": 1042,
+        "function": "support_groups",
+        "calls": 1,
+        "self_seconds": 0.01992458,
+        "cumulative_seconds": 0.021001966
+      },
+      {
+        "file": "/tmp/wenjie-sirui-server-environment/ca84a8498b019bf0/venv/lib/python3.14/site-packages/llvmlite/binding/ffi.py",
+        "line": 210,
+        "function": "__call__",
+        "calls": 1497,
+        "self_seconds": 0.019808537,
+        "cumulative_seconds": 0.028718658
+      },
+      {
+        "file": "/home/wenjie/.local/state/sirui/sse-latest-20261103-01a19eb6/published-helpers/3ce687db668e3e275a5449ebfb31f5da91ff76f5/sse_bbo_grid.py",
+        "line": 264,
+        "function": "_encode_prepared",
+        "calls": 2689,
+        "self_seconds": 0.015878881,
+        "cumulative_seconds": 0.054769384000000004
+      },
+      {
+        "file": "/usr/lib/python3.14/threading.py",
+        "line": 651,
+        "function": "wait",
+        "calls": 27,
+        "self_seconds": 0.015099884000000001,
+        "cumulative_seconds": 0.0005802460000000001
+      },
+      {
+        "file": "/tmp/wenjie-sirui-server-environment/ca84a8498b019bf0/venv/lib/python3.14/site-packages/numpy/_core/numeric.py",
+        "line": 679,
+        "function": "flatnonzero",
+        "calls": 5476,
+        "self_seconds": 0.011323667,
+        "cumulative_seconds": 0.128880334
+      },
+      {
+        "file": "/usr/lib/python3.14/concurrent/futures/thread.py",
+        "line": 71,
+        "function": "run",
+        "calls": 1904,
+        "self_seconds": 0.011040876000000002,
+        "cumulative_seconds": 0.5315873240000001
+      },
+      {
+        "file": "/tmp/wenjie-sirui-server-environment/ca84a8498b019bf0/venv/lib/python3.14/site-packages/numpy/_core/fromnumeric.py",
+        "line": 86,
+        "function": "_wrapreduction_any_all",
+        "calls": 2778,
+        "self_seconds": 0.009954732,
+        "cumulative_seconds": 0.036525791
+      },
+      {
+        "file": "/tmp/wenjie-sirui-server-environment/ca84a8498b019bf0/venv/lib/python3.14/site-packages/numpy/_core/fromnumeric.py",
+        "line": 48,
+        "function": "_wrapfunc",
+        "calls": 16331,
+        "self_seconds": 0.009502553,
+        "cumulative_seconds": 0.8861900340000001
+      },
+      {
+        "file": "/home/wenjie/src/sirui-quant-research/因子/algobench/src/algobench/formal_bbo_matching.py",
+        "line": 1078,
+        "function": "group_priority",
+        "calls": 49,
+        "self_seconds": 0.008827582,
+        "cumulative_seconds": 0.009720543
+      },
+      {
+        "file": "~",
+        "line": 0,
+        "function": "<built-in method builtins.getattr>",
+        "calls": 43520,
+        "self_seconds": 0.008780484,
+        "cumulative_seconds": 0.008790734
+      },
+      {
+        "file": "~",
+        "line": 0,
+        "function": "<built-in method numpy.array>",
+        "calls": 19050,
+        "self_seconds": 0.008205174,
+        "cumulative_seconds": 0.008205174
+      },
+      {
+        "file": "~",
+        "line": 0,
+        "function": "<built-in method builtins.isinstance>",
+        "calls": 65498,
+        "self_seconds": 0.007436420000000001,
+        "cumulative_seconds": 0.007820136
+      },
+      {
+        "file": "/usr/lib/python3.14/concurrent/futures/_base.py",
+        "line": 531,
+        "function": "set_result",
+        "calls": 1904,
+        "self_seconds": 0.006794809000000001,
+        "cumulative_seconds": 0.017982856000000002
+      },
+      {
+        "file": "~",
+        "line": 0,
+        "function": "<built-in method marshal.loads>",
+        "calls": 63,
+        "self_seconds": 0.006027988000000001,
+        "cumulative_seconds": 0.006027988000000001
+      },
+      {
+        "file": "/tmp/wenjie-sirui-server-environment/ca84a8498b019bf0/venv/lib/python3.14/site-packages/numpy/_core/fromnumeric.py",
+        "line": 2436,
+        "function": "any",
+        "calls": 2778,
+        "self_seconds": 0.005916444000000001,
+        "cumulative_seconds": 0.042442235
+      },
+      {
+        "file": "/usr/lib/python3.14/threading.py",
+        "line": 313,
+        "function": "__enter__",
+        "calls": 11456,
+        "self_seconds": 0.005545105000000001,
+        "cumulative_seconds": 0.008052275000000001
+      },
+      {
+        "file": "~",
+        "line": 0,
+        "function": "<method 'acquire' of '_thread.lock' objects>",
+        "calls": 3262,
+        "self_seconds": 0.005387275,
+        "cumulative_seconds": 0.004194916
+      },
+      {
+        "file": "/tmp/wenjie-sirui-server-environment/ca84a8498b019bf0/venv/lib/python3.14/site-packages/numpy/_core/fromnumeric.py",
+        "line": 1879,
+        "function": "ravel",
+        "calls": 5476,
+        "self_seconds": 0.005359452000000001,
+        "cumulative_seconds": 0.010244775000000001
+      }
+    ],
+    "cumulative_time": [
+      {
+        "file": "/home/wenjie/src/sirui-quant-research/因子/algobench/src/algobench/formal_bbo_matching.py",
+        "line": 1528,
+        "function": "_consume_grouped",
+        "calls": 2,
+        "self_seconds": 0.004774105000000001,
+        "cumulative_seconds": 17.531295045
+      },
+      {
+        "file": "/home/wenjie/src/sirui-quant-research/因子/algobench/src/algobench/formal_bbo_matching.py",
+        "line": 1539,
+        "function": "_consume_actions",
+        "calls": 2,
+        "self_seconds": 5.033288694,
+        "cumulative_seconds": 17.531169592
+      },
+      {
+        "file": "/usr/lib/python3.14/concurrent/futures/_base.py",
+        "line": 626,
+        "function": "result_iterator",
+        "calls": 2023,
+        "self_seconds": 0.001791052,
+        "cumulative_seconds": 9.527178825
+      },
+      {
+        "file": "/usr/lib/python3.14/concurrent/futures/_base.py",
+        "line": 308,
+        "function": "_result_or_cancel",
+        "calls": 1904,
+        "self_seconds": 0.0047550050000000005,
+        "cumulative_seconds": 9.522952443000001
+      },
+      {
+        "file": "/home/wenjie/.local/state/sirui/sse-latest-20261103-01a19eb6/published-helpers/3ce687db668e3e275a5449ebfb31f5da91ff76f5/sse_bbo_grid.py",
+        "line": 297,
+        "function": "append_event_ranges",
+        "calls": 2733,
+        "self_seconds": 0.547438581,
+        "cumulative_seconds": 9.069249217000001
+      },
+      {
+        "file": "/usr/lib/python3.14/concurrent/futures/_base.py",
+        "line": 422,
+        "function": "result",
+        "calls": 1904,
+        "self_seconds": 0.0028524680000000004,
+        "cumulative_seconds": 5.303709082
+      },
+      {
+        "file": "/usr/lib/python3.14/threading.py",
+        "line": 337,
+        "function": "wait",
+        "calls": 644,
+        "self_seconds": 0.004381748,
+        "cumulative_seconds": 5.298380181000001
+      },
+      {
+        "file": "/home/wenjie/.local/state/sirui/sse-latest-20261103-01a19eb6/published-helpers/3ce687db668e3e275a5449ebfb31f5da91ff76f5/sse_bbo_grid.py",
+        "line": 324,
+        "function": "consume_block",
+        "calls": 4474,
+        "self_seconds": 7.276112650000001,
+        "cumulative_seconds": 5.1303619750000005
+      },
+      {
+        "file": "/home/wenjie/src/sirui-quant-research/因子/algobench/src/algobench/formal_bbo_matching.py",
+        "line": 1603,
+        "function": "_weighted_action_windows",
+        "calls": 1366,
+        "self_seconds": 0.0014978690000000002,
+        "cumulative_seconds": 3.3479648
+      },
+      {
+        "file": "/home/wenjie/src/sirui-quant-research/因子/algobench/src/algobench/formal_bbo_matching.py",
+        "line": 1639,
+        "function": "_compute_weighted_action_windows",
+        "calls": 1366,
+        "self_seconds": 0.001332833,
+        "cumulative_seconds": 3.346466931
+      },
+      {
+        "file": "/home/wenjie/src/sirui-quant-research/因子/algobench/src/algobench/formal_bbo_matching.py",
+        "line": 1643,
+        "function": "_weight_action_windows",
+        "calls": 1366,
+        "self_seconds": 2.5182825060000003,
+        "cumulative_seconds": 3.3451340980000004
+      },
+      {
+        "file": "~",
+        "line": 0,
+        "function": "<built-in method builtins.sum>",
+        "calls": 119,
+        "self_seconds": 0.000591597,
+        "cumulative_seconds": 2.390847774
+      },
+      {
+        "file": "/home/wenjie/.local/state/sirui/sse-latest-20261103-01a19eb6/published-helpers/3ce687db668e3e275a5449ebfb31f5da91ff76f5/sse_bbo_grid.py",
+        "line": 260,
+        "function": "append_ranges",
+        "calls": 1636,
+        "self_seconds": 0.005099097,
+        "cumulative_seconds": 2.146863845
+      },
+      {
+        "file": "/tmp/wenjie-sirui-server-environment/ca84a8498b019bf0/venv/lib/python3.14/site-packages/numpy/_core/fromnumeric.py",
+        "line": 48,
+        "function": "_wrapfunc",
+        "calls": 16331,
+        "self_seconds": 0.009502553,
+        "cumulative_seconds": 0.8861900340000001
+      },
+      {
+        "file": "/home/wenjie/src/sirui-quant-research/因子/algobench/src/algobench/formal_bbo_matching.py",
+        "line": 1274,
+        "function": "support_windows",
+        "calls": 1366,
+        "self_seconds": 0.389396471,
+        "cumulative_seconds": 0.7140077890000001
+      },
+      {
+        "file": "/usr/lib/python3.14/concurrent/futures/thread.py",
+        "line": 81,
+        "function": "run",
+        "calls": 1904,
+        "self_seconds": 0.004590159,
+        "cumulative_seconds": 0.533444436
+      },
+      {
+        "file": "/usr/lib/python3.14/concurrent/futures/thread.py",
+        "line": 71,
+        "function": "run",
+        "calls": 1904,
+        "self_seconds": 0.011040876000000002,
+        "cumulative_seconds": 0.5315873240000001
+      },
+      {
+        "file": "/tmp/wenjie-sirui-server-environment/ca84a8498b019bf0/venv/lib/python3.14/site-packages/numpy/_core/fromnumeric.py",
+        "line": 1100,
+        "function": "argsort",
+        "calls": 2691,
+        "self_seconds": 0.0024521390000000003,
+        "cumulative_seconds": 0.528520851
+      },
+      {
+        "file": "~",
+        "line": 0,
+        "function": "<method 'argsort' of 'numpy.ndarray' objects>",
+        "calls": 2691,
+        "self_seconds": 0.523819859,
+        "cumulative_seconds": 0.523819859
+      },
+      {
+        "file": "/home/wenjie/src/sirui-quant-research/因子/algobench/src/algobench/formal_primitives.py",
+        "line": 28,
+        "function": "_ragged_window_pairs",
+        "calls": 1366,
+        "self_seconds": 0.097212475,
+        "cumulative_seconds": 0.31037929400000003
+      },
+      {
+        "file": "/home/wenjie/src/sirui-quant-research/因子/algobench/src/algobench/formal_bbo_matching.py",
+        "line": 1091,
+        "function": "range_index",
+        "calls": 47,
+        "self_seconds": 0.00011636400000000001,
+        "cumulative_seconds": 0.144239231
+      },
+      {
+        "file": "/home/wenjie/src/sirui-quant-research/因子/algobench/src/algobench/formal_bbo_range_index.py",
+        "line": 210,
+        "function": "build",
+        "calls": 2,
+        "self_seconds": 0.12341623800000001,
+        "cumulative_seconds": 0.14093628
+      },
+      {
+        "file": "/tmp/wenjie-sirui-server-environment/ca84a8498b019bf0/venv/lib/python3.14/site-packages/numpy/lib/_index_tricks_impl.py",
+        "line": 343,
+        "function": "__getitem__",
+        "calls": 5432,
+        "self_seconds": 0.12053931500000001,
+        "cumulative_seconds": 0.13995927500000002
+      },
+      {
+        "file": "/home/wenjie/src/sirui-quant-research/因子/algobench/src/algobench/formal_bbo_range_index.py",
+        "line": 233,
+        "function": "query_row_upper_bound",
+        "calls": 47,
+        "self_seconds": 0.12636692800000002,
+        "cumulative_seconds": 0.13241207100000002
+      },
+      {
+        "file": "/tmp/wenjie-sirui-server-environment/ca84a8498b019bf0/venv/lib/python3.14/site-packages/numba/core/dispatcher.py",
+        "line": 342,
+        "function": "_compile_for_args",
+        "calls": 6,
+        "self_seconds": 7.5685e-05,
+        "cumulative_seconds": 0.13057301300000002
+      },
+      {
+        "file": "/tmp/wenjie-sirui-server-environment/ca84a8498b019bf0/venv/lib/python3.14/site-packages/numpy/_core/numeric.py",
+        "line": 679,
+        "function": "flatnonzero",
+        "calls": 5476,
+        "self_seconds": 0.011323667,
+        "cumulative_seconds": 0.128880334
+      },
+      {
+        "file": "/tmp/wenjie-sirui-server-environment/ca84a8498b019bf0/venv/lib/python3.14/site-packages/numpy/_core/fromnumeric.py",
+        "line": 2838,
+        "function": "cumsum",
+        "calls": 2698,
+        "self_seconds": 0.002673314,
+        "cumulative_seconds": 0.124172818
+      },
+      {
+        "file": "/tmp/wenjie-sirui-server-environment/ca84a8498b019bf0/venv/lib/python3.14/site-packages/numba/core/dispatcher.py",
+        "line": 860,
+        "function": "compile",
+        "calls": 6,
+        "self_seconds": 0.000145153,
+        "cumulative_seconds": 0.121357768
+      },
+      {
+        "file": "/tmp/wenjie-sirui-server-environment/ca84a8498b019bf0/venv/lib/python3.14/site-packages/numba/core/caching.py",
+        "line": 713,
+        "function": "load_overload",
+        "calls": 6,
+        "self_seconds": 2.4411e-05,
+        "cumulative_seconds": 0.12046788800000001
+      },
+      {
+        "file": "~",
+        "line": 0,
+        "function": "<method 'cumsum' of 'numpy.ndarray' objects>",
+        "calls": 2698,
+        "self_seconds": 0.118232337,
+        "cumulative_seconds": 0.118232337
+      },
+      {
+        "file": "/home/wenjie/src/sirui-quant-research/因子/algobench/src/algobench/formal_bbo_matching.py",
+        "line": 1058,
+        "function": "prepare_support",
+        "calls": 6,
+        "self_seconds": 0.000585653,
+        "cumulative_seconds": 0.11382323800000001
+      },
+      {
+        "file": "/tmp/wenjie-sirui-server-environment/ca84a8498b019bf0/venv/lib/python3.14/site-packages/numpy/_core/fromnumeric.py",
+        "line": 437,
+        "function": "repeat",
+        "calls": 2732,
+        "self_seconds": 0.001496128,
+        "cumulative_seconds": 0.110139913
+      },
+      {
+        "file": "~",
+        "line": 0,
+        "function": "<method 'repeat' of 'numpy.ndarray' objects>",
+        "calls": 2732,
+        "self_seconds": 0.10652386800000001,
+        "cumulative_seconds": 0.10652386800000001
+      },
+      {
+        "file": "/tmp/wenjie-sirui-server-environment/ca84a8498b019bf0/venv/lib/python3.14/site-packages/numpy/_core/fromnumeric.py",
+        "line": 1993,
+        "function": "nonzero",
+        "calls": 5476,
+        "self_seconds": 0.001870955,
+        "cumulative_seconds": 0.106468323
+      },
+      {
+        "file": "~",
+        "line": 0,
+        "function": "<method 'nonzero' of 'numpy.ndarray' objects>",
+        "calls": 5476,
+        "self_seconds": 0.10097558000000001,
+        "cumulative_seconds": 0.10097558000000001
+      },
+      {
+        "file": "/tmp/wenjie-sirui-server-environment/ca84a8498b019bf0/venv/lib/python3.14/site-packages/numba/core/base.py",
+        "line": 261,
+        "function": "refresh",
+        "calls": 256,
+        "self_seconds": 0.00017804300000000002,
+        "cumulative_seconds": 0.09932972000000001
+      },
+      {
+        "file": "/home/wenjie/src/sirui-quant-research/因子/algobench/src/algobench/formal_bbo_matching.py",
+        "line": 1064,
+        "function": "<genexpr>",
+        "calls": 3,
+        "self_seconds": 0.0008082990000000001,
+        "cumulative_seconds": 0.092235619
+      },
+      {
+        "file": "/home/wenjie/src/sirui-quant-research/因子/algobench/src/algobench/formal_bbo_matching.py",
+        "line": 625,
+        "function": "_group_amplitudes",
+        "calls": 2,
+        "self_seconds": 0.089401992,
+        "cumulative_seconds": 0.09088617700000001
+      },
+      {
+        "file": "~",
+        "line": 0,
+        "function": "<built-in method numpy.arange>",
+        "calls": 2851,
+        "self_seconds": 0.08924793,
+        "cumulative_seconds": 0.08924793
+      },
+      {
+        "file": "~",
+        "line": 0,
+        "function": "<method 'reduce' of 'numpy.ufunc' objects>",
+        "calls": 5510,
+        "self_seconds": 0.074453897,
+        "cumulative_seconds": 0.074453897
+      }
+    ]
+  }
+}

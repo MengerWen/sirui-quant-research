@@ -12,7 +12,7 @@ from algobench.formal_bbo_range_index import BboRangeIndex
 import os
 
 
-def grid(event_workers=1,range_engine='local',buffered_events=False):
+def grid(event_workers=1,range_engine='local',buffered_events=False,event_owner_block=512):
     orders = SimpleNamespace(order_id=np.array([10, 20, 30]),
         submit_ts_ns=np.array([0, 10000000000, 10500000000]),
         submit_seq=np.array([0, 100, 105]), side_code=np.array([-1, -1, -1]))
@@ -21,7 +21,7 @@ def grid(event_workers=1,range_engine='local',buffered_events=False):
     return BboTimeGrid(orders, cancels, np.array([7000000000, 7500000000, 8000000000, 9000000000]),
         np.array([70, 75, 80, 90]), np.zeros(4, dtype=bool), own=True, side=1,
         max_wall_seconds=3.11,event_workers=event_workers,range_engine=range_engine,
-        buffered_events=buffered_events)
+        buffered_events=buffered_events,event_owner_block=event_owner_block)
 
 
 def assert_graph(reference, candidate):
@@ -64,8 +64,9 @@ def test_range_calls_reuse_readonly_batch_encoding_and_refresh_new_projection(mo
 
 @pytest.mark.parametrize('engine',['local','direct'])
 @pytest.mark.parametrize('workers',[4,16])
-def test_buffered_event_owners_preserve_cross_call_fields_and_original_ordinals(engine,workers):
-    candidate,reference=grid(workers,engine,True),BboEdgeAccumulator()
+@pytest.mark.parametrize('event_owner_block',[1,2,512])
+def test_buffered_event_owners_preserve_cross_call_fields_and_original_ordinals(engine,workers,event_owner_block):
+    candidate,reference=grid(workers,engine,True,event_owner_block),BboEdgeAccumulator()
     p=prepared();sources=np.tile(np.arange(4),2000)
     starts,stops=np.array([0,0,1,0]),np.full(4,len(sources))
     events=np.array([2,0,2,1]);kernels=np.array([.5,1.,.8,1.])
