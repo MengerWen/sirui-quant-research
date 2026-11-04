@@ -1,0 +1,20 @@
+{
+  "passed": true,
+  "archive": "/home/wenjie/hdd-store/outputs/sirui/code-archives/2026-11-05/sse683-atlas-01a1a606/checkout.zip",
+  "manifest": "/home/wenjie/hdd-store/outputs/sirui/code-archives/2026-11-05/sse683-atlas-01a1a606/manifest.json",
+  "archive_sha256": "8b80d7551421a37cf1ee46dcbd0b3f289b26acb013699696ba635239a60be702",
+  "archive_bytes": 10497532,
+  "source_bytes": 36410596,
+  "files": 2136,
+  "native_restore": {
+    "files": 2136,
+    "destination": "/tmp/wenjie-sse683-closure-01a1a606/restored"
+  },
+  "source_revision": "d0351bedda454632ff5fa9848841faaedff45bb7",
+  "git_metadata_included": false,
+  "original_checkout_retained": true,
+  "reason": "原生consumer引用六份guard；promisor检出无法在禁止lazy fetch条件下生成完整Git bundle",
+  "review_after": "2026-11-12",
+  "existing_atlas_allocation_bytes": 1449551463,
+  "prices_evaluation_payload_bytes": 941659426
+}

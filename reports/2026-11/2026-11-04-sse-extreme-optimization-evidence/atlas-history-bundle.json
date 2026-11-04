@@ -1,0 +1,8 @@
+{
+  "returncode": 1,
+  "stderr": "warning: lazy fetching disabled; some objects may not be available\nfatal: could not fetch 08a59f5e3f2f0859ec423efd617b942be13bf316 from promisor remote\nerror: pack-objects died\n",
+  "stdout": "",
+  "bundle_exists": false,
+  "bundle_bytes": null,
+  "clone_state": ""
+}

@@ -1,0 +1,14 @@
+{
+  "path": "/tmp/wenjie-sse683-atlas-01a1a07e",
+  "head": "d0351bedda454632ff5fa9848841faaedff45bb7",
+  "git_dir": "/tmp/wenjie-sse683-atlas-01a1a07e/.git",
+  "common_dir": ".git",
+  "worktrees": "worktree /tmp/wenjie-sse683-atlas-01a1a07e\nHEAD d0351bedda454632ff5fa9848841faaedff45bb7\ndetached",
+  "status": "",
+  "refs": "",
+  "files": 2192,
+  "logical_bytes": 47982442,
+  "git_entry_is_file": false,
+  "git_entry_is_dir": true,
+  "links": []
+}
