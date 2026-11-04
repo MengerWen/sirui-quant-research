@@ -1,0 +1,68 @@
+{
+  "helper_revision": "ad66f2a34f3c2374f5b54909e906f0802cd92e3e",
+  "bundle_sha256": "a834078d65ffc49cd8dd399160ea54e150eb7dc4dfe2423bd9394fc3d66cdb00",
+  "files": [
+    {
+      "path": "/home/wenjie/.local/state/sirui/sse-latest-20261103-01a19eb6/published-helpers/ad66f2a34f3c2374f5b54909e906f0802cd92e3e/diagnose_sse_bbo_tail.py",
+      "sha256": "066b86b3941e099d46578b30e27ef3113fd5057d4c9731059842962de7dc0579"
+    },
+    {
+      "path": "/home/wenjie/.local/state/sirui/sse-latest-20261103-01a19eb6/published-helpers/ad66f2a34f3c2374f5b54909e906f0802cd92e3e/recover_sse_bbo_exclusive.py",
+      "sha256": "3e89fbc84c3315c3c505232d6869ea2da25460c5a9a630b27577bdaf482fedf3"
+    },
+    {
+      "path": "/home/wenjie/.local/state/sirui/sse-latest-20261103-01a19eb6/published-helpers/ad66f2a34f3c2374f5b54909e906f0802cd92e3e/recover_sse_bbo_grid.py",
+      "sha256": "2e8d310a6be046486c7168ceabdb63f72e01b1c365c3755141c198b561876a72"
+    },
+    {
+      "path": "/home/wenjie/.local/state/sirui/sse-latest-20261103-01a19eb6/published-helpers/ad66f2a34f3c2374f5b54909e906f0802cd92e3e/sse_bbo_grid.py",
+      "sha256": "e55d80c89ac837b1e8d79f450dd752b654bf0d62ad440c5d9f757f400a85b3ce"
+    },
+    {
+      "path": "/home/wenjie/.local/state/sirui/sse-latest-20261103-01a19eb6/published-helpers/ad66f2a34f3c2374f5b54909e906f0802cd92e3e/sse_bbo_grid_exec.py",
+      "sha256": "1a120553222f4b12226fc1c697bae1cef8ce468c9b4dd284ceb33e5c341ab8d3"
+    },
+    {
+      "path": "/home/wenjie/.local/state/sirui/sse-latest-20261103-01a19eb6/published-helpers/ad66f2a34f3c2374f5b54909e906f0802cd92e3e/sse_bbo_grid_match.py",
+      "sha256": "c8b32f48c17341757a1e6ffb822664e7b2e59ead11451ae855cf49da474faf24"
+    },
+    {
+      "path": "/home/wenjie/.local/state/sirui/sse-latest-20261103-01a19eb6/published-helpers/ad66f2a34f3c2374f5b54909e906f0802cd92e3e/sse_bbo_runtime_control.py",
+      "sha256": "7156d3dffcb20e49817b5777c1da856791e0d0a6ccb7374526c5fff6261a094a"
+    },
+    {
+      "path": "/home/wenjie/.local/state/sirui/sse-latest-20261103-01a19eb6/published-helpers/ad66f2a34f3c2374f5b54909e906f0802cd92e3e/sse_bbo_windows.py",
+      "sha256": "5374d1ad6a73fdd326962f51edb47c1486596823a804781334c22553a2e00355"
+    },
+    {
+      "path": "/home/wenjie/.local/state/sirui/sse-latest-20261103-01a19eb6/published-helpers/ad66f2a34f3c2374f5b54909e906f0802cd92e3e/test_diagnose_sse_bbo_tail.py",
+      "sha256": "8b24f69c6cca8e1cf0b442507a4b1413a957c2f67eb29ba529e3df617a4441a2"
+    },
+    {
+      "path": "/home/wenjie/.local/state/sirui/sse-latest-20261103-01a19eb6/published-helpers/ad66f2a34f3c2374f5b54909e906f0802cd92e3e/test_sse_bbo_grid.py",
+      "sha256": "0c9ee0bf646d0bc598a3ae8cb7c63e9377c674b8bd3bc747a5d1fa96fa423551"
+    },
+    {
+      "path": "/home/wenjie/.local/state/sirui/sse-latest-20261103-01a19eb6/published-helpers/ad66f2a34f3c2374f5b54909e906f0802cd92e3e/test_sse_bbo_windows.py",
+      "sha256": "02be76edf690dfe2b3fd6462943ada28d4a391daddad07a9c4809a0451a5c284"
+    },
+    {
+      "path": "/home/wenjie/.local/state/sirui/sse-latest-20261103-01a19eb6/published-helpers/ad66f2a34f3c2374f5b54909e906f0802cd92e3e/test_sse_bbo_event_budget.py",
+      "sha256": "c5a572685909283d8c317ff7d221339f6d738c284ce906e010d7eafd0b3d024e"
+    },
+    {
+      "path": "/home/wenjie/.local/state/sirui/sse-latest-20261103-01a19eb6/published-helpers/ad66f2a34f3c2374f5b54909e906f0802cd92e3e/test_sse_bbo_runtime_control.py",
+      "sha256": "c39656695fede0ca7c51fa2004946b04233d14b3cc2d249396a9c989ce222df5"
+    },
+    {
+      "path": "/home/wenjie/.local/state/sirui/sse-latest-20261103-01a19eb6/published-helpers/ad66f2a34f3c2374f5b54909e906f0802cd92e3e/test_sse_bbo_grid_exec.py",
+      "sha256": "4cf1655980d8aceb8384e872fcefba255830e28ba2d03bf2051ea7bc43517168"
+    },
+    {
+      "path": "/home/wenjie/.local/state/sirui/sse-latest-20261103-01a19eb6/published-helpers/ad66f2a34f3c2374f5b54909e906f0802cd92e3e/test_recover_sse_bbo_exclusive.py",
+      "sha256": "4ad14ef95aabd4ca59d37ccb10984dc9be3e6b68a64796d13e6c33efb729cfa7"
+    }
+  ],
+  "production_resumed": false,
+  "source": "verified GitHub commit via delta-free bundle relay"
+}

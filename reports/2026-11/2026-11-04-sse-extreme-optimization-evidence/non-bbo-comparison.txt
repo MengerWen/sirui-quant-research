@@ -1,0 +1,74 @@
+Running as unit: guard-sse-extreme-non-bbo-comparison-01a1a606-4a093d68.scope; invocation ID: 760419cdc8db4df38a7712547fba6f58
+{"event": "sse_input_sequence_restored", "date": "2026-07-27", "code": "688825", "expected_rows": 3670979, "observed_rows": 3670979, "expected_sha256": "9560ae72091b2fe8be5a40e93981a1c14bd5e197e8b0c5b5be259394d1bc5338", "observed_sha256": "506f04e592c7125473526de29d2592fe7e425e608a29f9a97df51f6cfc7ae45a", "sequence_ordered_sha256": "9560ae72091b2fe8be5a40e93981a1c14bd5e197e8b0c5b5be259394d1bc5338"}
+Traceback (most recent call last):
+  File "/home/wenjie/.local/state/sirui/sse-latest-20261103-01a19eb6/published-helpers/ad66f2a34f3c2374f5b54909e906f0802cd92e3e/diagnose_sse_bbo_tail.py", line 606, in <module>
+    main()
+    ~~~~^^
+  File "/home/wenjie/.local/state/sirui/sse-latest-20261103-01a19eb6/published-helpers/ad66f2a34f3c2374f5b54909e906f0802cd92e3e/diagnose_sse_bbo_tail.py", line 602, in main
+    run(parser.parse_args())
+    ~~~^^^^^^^^^^^^^^^^^^^^^
+  File "/home/wenjie/.local/state/sirui/sse-latest-20261103-01a19eb6/published-helpers/ad66f2a34f3c2374f5b54909e906f0802cd92e3e/diagnose_sse_bbo_tail.py", line 564, in run
+    production.stock_probe(namespace, preflight)
+    ~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/wenjie/src/sirui-quant-research/scripts/run_sse_public340_factor_production.py", line 768, in stock_probe
+    candidate = score_stock(item,phases[item.code])
+  File "/home/wenjie/src/sirui-quant-research/因子/algobench/src/algobench/formal_sse_production.py", line 142, in score_stock
+    value = _score_stock(item, phase, reference=reference, shards=shards,
+        audit_root=audit_root, f40_memo=f40_memo, on_phase=on_phase)
+  File "/home/wenjie/src/sirui-quant-research/因子/algobench/src/algobench/formal_sse_production.py", line 239, in _score_stock
+    result = engine.run_stock_day(events,date=item.date,code=item.code,factor_input=public)
+  File "/home/wenjie/src/sirui-quant-research/因子/algobench/src/algobench/formal_engine.py", line 2133, in run_stock_day
+    ).run()
+      ~~~^^
+  File "/home/wenjie/src/sirui-quant-research/因子/algobench/src/algobench/formal_engine.py", line 3743, in run
+    result = self._build_artifacts()
+  File "/home/wenjie/src/sirui-quant-research/因子/algobench/src/algobench/formal_engine.py", line 3920, in _build_artifacts
+    self.artifacts = build_shared_artifacts(
+                     ~~~~~~~~~~~~~~~~~~~~~~^
+        self.events,
+        ^^^^^^^^^^^^
+    ...<51 lines>...
+        pair_candidate_projected_columns=self.pair_projected_columns,
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    )
+    ^
+  File "/home/wenjie/src/sirui-quant-research/因子/algobench/src/algobench/formal_engine.py", line 1904, in build_shared_artifacts
+    ).run()
+      ~~~^^
+  File "/home/wenjie/src/sirui-quant-research/因子/algobench/src/algobench/formal_engine.py", line 3184, in run
+    result = self._build_graph()
+  File "/home/wenjie/src/sirui-quant-research/因子/algobench/src/algobench/formal_engine.py", line 3594, in _build_graph
+    self.graph.build(self.selected)
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^
+  File "/home/wenjie/src/sirui-quant-research/因子/algobench/src/algobench/formal/artifacts.py", line 99, in build
+    self.get(artifact)
+    ~~~~~~~~^^^^^^^^^^
+  File "/home/wenjie/src/sirui-quant-research/因子/algobench/src/algobench/formal/artifacts.py", line 89, in get
+    value = self._builders[key](self)
+  File "/home/wenjie/src/sirui-quant-research/因子/algobench/src/algobench/formal_engine.py", line 3531, in build_pairs
+    value = produce_parallel_production_pairs(lifecycle=lifecycle, prestate=event_prestate,
+        context=transform_context, sink=reduction_sinks[0], settings=shard_settings,
+        **producer_arguments)
+  File "/home/wenjie/.local/state/sirui/sse-latest-20261103-01a19eb6/published-helpers/ad66f2a34f3c2374f5b54909e906f0802cd92e3e/diagnose_sse_bbo_tail.py", line 550, in single
+    compare_non_bbo(captured_source,args.control,args.cancel_fraction if args.cancel_fraction is not None else 1/3,
+    ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+        args.cancel_count,args.non_bbo_batch_rows)
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/wenjie/.local/state/sirui/sse-latest-20261103-01a19eb6/published-helpers/ad66f2a34f3c2374f5b54909e906f0802cd92e3e/diagnose_sse_bbo_tail.py", line 472, in compare_non_bbo
+    durable_json(control/('non-bbo-'+name+'.json'),row)
+    ~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/wenjie/src/sirui-quant-research/因子/algobench/src/algobench/durable_control.py", line 11, in durable_json
+    raw = (json.dumps(document, ensure_ascii=False, indent=2, allow_nan=False) + "\n").encode("utf-8")
+           ~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.14/json/__init__.py", line 242, in dumps
+    **kw).encode(obj)
+          ~~~~~~^^^^^
+  File "/usr/lib/python3.14/json/encoder.py", line 202, in encode
+    chunks = self.iterencode(o, _one_shot=True)
+  File "/usr/lib/python3.14/json/encoder.py", line 263, in iterencode
+    return _iterencode(o, 0)
+  File "/usr/lib/python3.14/json/encoder.py", line 182, in default
+    raise TypeError(f'Object of type {o.__class__.__name__} '
+                    f'is not JSON serializable')
+TypeError: Object of type mappingproxy is not JSON serializable
+when serializing dict item 'stream_telemetry'

@@ -1,0 +1,14 @@
+{
+  "at": 1793798425.0632758,
+  "unit": "guard-sse-extreme-non-bbo-comparison-01a1a606-4a093d68.scope",
+  "effective_cores_2s": 0.9997431564845896,
+  "memory_current": 26295599104,
+  "memory_peak": 30651752448,
+  "memory_events": "low 0\nhigh 0\nmax 0\noom 0\noom_kill 0\noom_group_kill 0\nsock_throttled 0\n",
+  "cpu_stat": "usage_usec 414235782\nuser_usec 282766904\nsystem_usec 131468877\nnice_usec 0\ncore_sched.force_idle_usec 0\nnr_periods 4113\nnr_throttled 0\nthrottled_usec 0\nnr_bursts 0\nburst_usec 0\n",
+  "files_ready": [
+    "non-bbo-source-ready.json"
+  ],
+  "production_frozen": true,
+  "production_cpu_unchanged": true
+}

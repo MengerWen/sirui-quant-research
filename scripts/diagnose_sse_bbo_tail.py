@@ -420,6 +420,14 @@ def non_bbo_identity(result):
         separators=(',',':'),allow_nan=False).encode()).hexdigest() for name,item in value.items()}
 
 
+def non_bbo_measurement(value,mode,wall,cpu):
+    counts={field.name:int(getattr(value.stats,field.name)) for field in fields(value.stats)
+        if field.name.endswith('_count') and field.name not in ('batch_count','max_raw_pair_count')}
+    return dict(mode=mode,wall_seconds=wall,cpu_seconds=cpu,effective_cores=cpu/wall,
+        scientific_counts=counts,scientific_identity=non_bbo_identity(value._pair_reduction_result),
+        stream_telemetry=dict(value.stream_telemetry),resident_bytes=_resident_bytes())
+
+
 def compare_non_bbo(source, control, fraction, count, batch_rows):
     if not 1<=batch_rows<=1_000_000:
         raise ValueError('非BBO诊断批次须在1至1000000行之间')
@@ -442,6 +450,12 @@ def compare_non_bbo(source, control, fraction, count, batch_rows):
         sell_temporal_window_pair_upper_bound=int(workload[sell].sum()),
         sell_cancel_workload_quantiles=dict(zip(('0','50','90','99','100'),
             map(float,np.percentile(workload[sell],[0,50,90,99,100])))))
+    axis=np.flatnonzero(sell)
+    cuts=np.linspace(0,len(axis),17,dtype=np.int64)
+    census['sell_axis_blocks']=[dict(begin=int(begin),end=int(end),
+        temporal_window_pair_upper_bound=int(workload[axis[begin:end]].sum()))
+        for begin,end in zip(cuts[:-1],cuts[1:])]
+    durable_json(control/'non-bbo-workload-census.json',census)
     selected=select_diagnostic_cancels(source,fraction,count)
     plan=replace(source['bbo_specs_plan'],bbo_specs=())
     kwargs=dict(selected['kwargs'])
@@ -460,14 +474,17 @@ def compare_non_bbo(source, control, fraction, count, batch_rows):
         started,cpu=time.perf_counter(),time.process_time()
         with pair_native_execution(settings),f40_execution(execution):
             sink.bind_context(source['context'])
+            bound,bound_cpu=time.perf_counter(),time.process_time()
             value=_produce_pair_candidate_source(source['lifecycle'],source['prestate'],
                 pair_candidate_sinks=(sink,),**kwargs)
         wall,cpu=time.perf_counter()-started,time.process_time()-cpu
-        counts={field.name:int(getattr(value.stats,field.name)) for field in fields(value.stats)
-            if field.name.endswith('_count') and field.name not in ('batch_count','max_raw_pair_count')}
-        row=dict(mode=name,wall_seconds=wall,cpu_seconds=cpu,effective_cores=cpu/wall,
-            scientific_counts=counts,scientific_identity=non_bbo_identity(value._pair_reduction_result),
-            stream_telemetry=value.stream_telemetry,resident_bytes=_resident_bytes())
+        phases=dict(binding_seconds=bound-started,stream_seconds=wall-(bound-started),
+            stream_cpu_seconds=time.process_time()-bound_cpu)
+        print(json.dumps(dict(event='non_bbo_mode_measured',mode=name,wall_seconds=wall,cpu_seconds=cpu,
+            candidate_rows=int(value.stats.candidate_row_count),**phases)),flush=True)
+        identity_started=time.perf_counter()
+        row=non_bbo_measurement(value,name,wall,cpu)
+        row.update(phases,identity_seconds=time.perf_counter()-identity_started)
         rows.append(row)
         durable_json(control/('non-bbo-'+name+'.json'),row)
         print(json.dumps({k:v for k,v in row.items() if k not in ('stream_telemetry','scientific_identity')}),flush=True)

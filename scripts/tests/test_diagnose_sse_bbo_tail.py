@@ -207,3 +207,27 @@ def test_non_bbo_identity_preserves_float_bits_and_logical_counts():
     assert after['local_best']!=before['local_best']
     result.telemetry_counts['candidates']=4
     assert non_bbo_identity(result)['telemetry_counts']!=after['telemetry_counts']
+
+
+def test_non_bbo_measurement_persists_the_actual_readonly_stream_telemetry(tmp_path):
+    import json
+    from dataclasses import fields
+    from types import MappingProxyType
+    from algobench.formal_pair_stream import ReducedPairCandidateSource,PairStreamSummary
+    from algobench.formal_pairing import PairCandidateBuildStats
+    from algobench.formal_pair_reducers import PairReductionResult
+    from algobench.durable_control import durable_json
+    from diagnose_sse_bbo_tail import non_bbo_measurement
+    stats=PairCandidateBuildStats(**{f.name:0. if f.name.endswith('_seconds') else 0
+        for f in fields(PairCandidateBuildStats)})
+    result=PairReductionResult({}, {}, {}, {}, {}, {}, {'rows':0})
+    value=ReducedPairCandidateSource(PairStreamSummary(stats,np.empty(0,np.int64),None),'stream',
+        _pair_reduction_result=result,_stream_telemetry={'phase_seconds':{'pair_score_reduce':.5}})
+    assert isinstance(value.stream_telemetry,MappingProxyType)
+    row=non_bbo_measurement(value,'reference',1.,.5)
+    path=tmp_path/'measurement.json'
+    durable_json(path,row)
+    loaded=json.loads(path.read_text())
+    assert loaded['stream_telemetry']=={'phase_seconds':{'pair_score_reduce':.5}}
+    assert loaded['scientific_counts']['candidate_row_count']==0
+    assert loaded['scientific_identity']==row['scientific_identity']
