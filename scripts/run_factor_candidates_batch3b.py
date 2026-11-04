@@ -33,6 +33,74 @@ COLUMNS = ('code', 'channel_no', 'seq', 'data_time', 'price', 'qty', 'side')
 _ROOT = None
 _REVISION = None
 _ARROW_THREADS = 1
+_MINUTES = None
+_COVERAGE = None
+
+
+def lead_init(root, revision, hot):
+    global _MINUTES, _COVERAGE
+    from check_factor_candidates_round12 import SignedMinutes
+    worker_init(root, revision, 1)
+    _MINUTES = {n: SignedMinutes(n, Path(hot)/str(os.getpid())) for n in ('full', 'prior')}
+    index = _MINUTES['full'].json('coverage_index.json')
+    _COVERAGE = {Path(r['path']).stem: r for r in index['files']}
+
+
+def lead_minute_day(day):
+    wall, cpu = time.perf_counter(), time.process_time()
+    identity(_REVISION)
+    receipt = _ROOT/'primitives'/('stock-endpoints-'+day+'.json')
+    if receipt.exists():
+        row = json.loads(receipt.read_text())
+        release_read_cache(receipt)
+        if row['contract'] != 'batch3b-stock-endpoints-v1' or row['preregister_sha256'] != sha256_file(PRE):
+            raise ValueError('stock endpoint recovery identity differs')
+        batch2.base.read_checked(row['file'])
+        return row
+    meta = _COVERAGE[day]
+    full = _MINUTES['full']
+    if meta['sha256'] != full.record(meta['path'])['sha256']:
+        raise ValueError('stock minute coverage identity differs')
+    coverage = full.frame(meta['path'])
+    eligible = coverage.loc[coverage.status.isin(['prior', 'returned'])]
+    if eligible.rq_code.duplicated().any():
+        raise ValueError('stock minute sources overlap')
+    parts, sources = [], [full.record(meta['path'])]
+    for (run, relative), rows in eligible.groupby(['run_id', 'path'], sort=True):
+        source = _MINUTES['prior'] if run == _MINUTES['prior'].root.name else full
+        if run != source.root.name:
+            raise ValueError('stock minute producer differs')
+        bars = source.frame(relative, columns=['rq_code', 'timestamp', 'close', 'volume', 'total_turnover'], codes=rows.rq_code)
+        reduced = math3.minute_primitives(bars, day)
+        future = bars.copy()
+        suffix = pd.to_datetime(future.timestamp).ge(pd.Timestamp(day+' 09:36'))
+        future.loc[suffix, ['close', 'volume', 'total_turnover']] *= 997
+        pd.testing.assert_frame_equal(reduced, math3.minute_primitives(future, day), check_exact=True)
+        reduced['date'], reduced['code'] = day, reduced.index
+        parts.append(reduced.reset_index(drop=True))
+        sources.append(source.record(relative))
+        del bars, future
+    if not parts:
+        raise ValueError('unexpected empty signed stock-minute coverage: '+day)
+    result = pd.concat(parts, ignore_index=True)
+    if result.code.duplicated().any():
+        raise ValueError('duplicate stock endpoint identity')
+    output = receipt.with_suffix('.parquet')
+    output.parent.mkdir(parents=True, exist_ok=True)
+    if output.exists():
+        raise ValueError('unsigned endpoint payload requires reconciliation')
+    _atomic_write_parquet(result, output, compression='zstd')
+    pd.testing.assert_frame_equal(result, pd.read_parquet(output))
+    release_read_cache(output)
+    file = dict(path=str(output), sha256=sha256_file(output), bytes=output.stat().st_size, rows=len(result))
+    row = dict(contract='batch3b-stock-endpoints-v1', date=day, revision=_REVISION,
+        preregister_sha256=sha256_file(PRE), file=file, sources=sources,
+        source_bytes=sum(r['bytes'] for r in sources), source_imports={k:v.identity for k,v in _MINUTES.items()},
+        wall_seconds=time.perf_counter()-wall, cpu_seconds=time.process_time()-cpu,
+        suffix_after_0935_unchanged=True, at=common.moment().isoformat())
+    durable_json(receipt, row)
+    batch2.native_readback(_ROOT, [file, dict(path=str(receipt), sha256=sha256_file(receipt))])
+    return row
 
 
 def registered():
@@ -131,7 +199,7 @@ def acquire(day):
     return row
 
 
-def pilot(args):
+def admitted_inputs(args):
     peers = identity(args.revision)
     own = Path('/proc/self/cgroup').read_text().strip().split(':')[-1]
     if len(peers) != 1 or peers[0]['group'] != own or peers[0]['cpu'] != 16:
@@ -150,6 +218,11 @@ def pilot(args):
     raw, days, pool = inputs()
     amount = raw.loc[raw.date.isin(days)].groupby('date').total_turnover.sum().reindex(days)
     dates = select_dates(amount)
+    return raw, days, pool, dates
+
+
+def pilot(args):
+    raw, days, pool, dates = admitted_inputs(args)
     output = args.root/'source-gate.json'
     if output.exists():
         raise ValueError('source gate receipt is immutable')
@@ -185,15 +258,65 @@ def pilot(args):
         batch2.native_readback(args.root, [dict(path=str(output), sha256=sha256_file(output))])
 
 
+def lead_pilot(args):
+    raw, days, pool, dates = admitted_inputs(args)
+    amount = raw.loc[raw.date.ge('2024-01-02')].groupby('date').total_turnover.sum()
+    dates = select_dates(amount)
+    prefix = json.loads(args.prefix_result.read_text())
+    release_read_cache(args.prefix_result)
+    if prefix.get('status') != 'checked' or not prefix['result']['passed']:
+        raise ValueError('ETF prefix check has not passed; stop ETF-LEAD only')
+    ledger = json.loads((args.input_root/'downloads.json').read_text())
+    release_read_cache(args.input_root/'downloads.json')
+    if not ledger['stages'].get('etf_minutes', {}).get('complete'):
+        raise ValueError('full ETF minutes required before LEAD pilot')
+    if any(d < '2024-01-02' for d in dates):
+        raise ValueError('stock-minute pilot dates must be inside the signed minute history')
+    output = args.root/'lead-source-gate.json'
+    if output.exists():
+        raise ValueError('LEAD source gate receipt is immutable')
+    args.root.mkdir(parents=True, exist_ok=True)
+    args.hot.mkdir(parents=True, exist_ok=True)
+    started, wall = common.moment().isoformat(), time.perf_counter()
+    rows = []
+    try:
+        with ProcessPoolExecutor(max_workers=5, mp_context=mp.get_context('fork'), initializer=lead_init,
+                initargs=(str(args.root), args.revision, str(args.hot))) as executor:
+            for row in executor.map(lead_minute_day, dates):
+                rows.append(row)
+                print(json.dumps(dict(stage='LEAD_source_pilot', date=row['date'], rows=row['file']['rows'])), flush=True)
+        elapsed = time.perf_counter()-wall
+        projection = elapsed*683/len(dates)
+        gate = dict(status='stopped_source_floor_over_6h' if projection > 21600 else 'remaining_end_to_end_stages_required',
+            full_run_admitted=False, configured_workers=5, source_days=rows,
+            full_stock_minute_acquisition_seconds=projection, measured_wall_seconds=elapsed,
+            unmeasured=['ETF basket/history transforms', 'independent column prefixes', 'full correlations',
+                        'publication and cleanup'], remote_storage_cache_state='unverified; unique local staging used')
+    except Exception as exc:
+        gate = dict(status='blocked_LEAD_source_pilot', full_run_admitted=False, error_type=type(exc).__name__,
+                    error=str(exc)[:1000], source_days=rows)
+        raise
+    finally:
+        gate.update(account='wangly', code_sha=args.revision, selected_dates=dates, started_at=started,
+            completed_at=common.moment().isoformat(), wall_seconds=time.perf_counter()-wall,
+            capacity_path=str(args.capacity), capacity_sha256=sha256_file(args.capacity),
+            prefix_result_sha256=sha256_file(args.prefix_result),
+            output_role='signed stock minute endpoints; no final factor column accepted')
+        durable_json(output, gate)
+        batch2.native_readback(args.root, [dict(path=str(output), sha256=sha256_file(output))])
+
+
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('stage', choices=['pilot'])
+    parser.add_argument('stage', choices=['pilot', 'lead_pilot'])
     parser.add_argument('--revision', required=True)
     parser.add_argument('--root', type=Path, required=True)
     parser.add_argument('--input-root', type=Path, required=True)
     parser.add_argument('--capacity', type=Path, required=True)
+    parser.add_argument('--prefix-result', type=Path)
+    parser.add_argument('--hot', type=Path)
     args = parser.parse_args()
     set_read_cache_policy(drop_cache=True)
     pa.set_cpu_count(1)
     pa.set_io_thread_count(1)
-    pilot(args)
+    {'pilot':pilot, 'lead_pilot':lead_pilot}[args.stage](args)
