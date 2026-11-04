@@ -24,9 +24,10 @@ from algobench.formal_worker_memory import _resident_bytes, reclaim_worker_memor
 from sse_bbo_grid import BboTimeGrid
 from sse_bbo_grid_exec import MemfdStore, transition, restore
 from sse_bbo_grid_match import match_grid
+from sse_bbo_runtime_control import RuntimeBboControl
 
 FILES = ('recover_sse_bbo_grid.py','sse_bbo_grid.py','sse_bbo_grid_exec.py',
-         'sse_bbo_grid_match.py','recover_sse_bbo_exclusive.py')
+         'sse_bbo_grid_match.py','recover_sse_bbo_exclusive.py','sse_bbo_runtime_control.py')
 
 
 class CompleteSideSaved(BaseException):
@@ -63,6 +64,8 @@ def _bounded_side(source, task, args):
         raise ValueError('巨型BBO网格恢复必须绑定已验收原生构建')
     base = sides.BboSideSink
     store = MemfdStore() if stage else None
+    runtime=RuntimeBboControl(args.control,profile_first=args.profile_first_bbo_batch,
+        label=f'{specification}-'+('B' if side==0 else 'S'))
     class GridSink(base):
         def bind_context(self, context):
             super().bind_context(context)
@@ -76,6 +79,7 @@ def _bounded_side(source, task, args):
                 allocate=store.allocate if store else None,
                 native_manifest=source.get('bbo_native_build_manifest'),event_workers=args.event_workers)
             collector.general_range_index = True
+            runtime.bind(collector._accumulator)
             reclaim_worker_memory()
             if stage and _resident_bytes() > 32 * 1024**3:
                 raise MemoryError('BBO独立来源超过已准入32GiB工作集')
@@ -98,6 +102,11 @@ def _bounded_side(source, task, args):
                     source_resident_bytes=_resident_bytes(), operation_revision=args.helper_revision,
                     raw_three_tables_persisted=False,event_workers=grid.event_workers))
 
+        def _consume_response_sources(self,view,scored_arrays,response_arrays):
+            grid=next(iter(self._bbo_collectors.values()))._accumulator
+            return runtime.consume(grid,lambda:super(GridSink,self)._consume_response_sources(
+                view,scored_arrays,response_arrays))
+
         def finish(self, *, stats):
             if not stage:
                 return super().finish(stats=stats)
@@ -116,6 +125,7 @@ def _bounded_side(source, task, args):
                     penalty_rejected_candidates=int(collector.rejected_count),
                     matching_graph_edges=grid.count, traversal_diagnostics=dict(collector.traversal_diagnostics),
                     action_diagnostics=dict(collector.action_diagnostics), graph_storage=grid.telemetry(),
+                    execution_control=runtime.summary(),
                     response_seconds=collector.elapsed), penalty=collector.penalty)
             transition(store, grid, collector.best, metadata, args.control/'grid-handoff.json',
                 Path(__file__), args.helper_revision)
@@ -184,6 +194,7 @@ def main():
     parser.add_argument('--specification',type=int,default=1)
     parser.add_argument('--event-workers',type=int,default=1,choices=range(1,17))
     parser.add_argument('--prefault-grid',action='store_true')
+    parser.add_argument('--profile-first-bbo-batch',action='store_true')
     args=parser.parse_args()
     if len(args.date or []) != 1 or len(args.code or []) != 1 or args.stock_mode != 'candidate':
         raise ValueError('BBO网格恢复只接受单日单股candidate')
