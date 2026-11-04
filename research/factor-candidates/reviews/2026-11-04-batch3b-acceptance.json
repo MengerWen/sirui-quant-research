@@ -1,0 +1,200 @@
+{
+  "schema": "batch3b-acceptance-v1",
+  "as_of_local": "2026-11-04T13:20:05.349563+08:00",
+  "status": "blocked_capacity_preflight",
+  "plan": "PLAN/2026-11-04-factor-candidates-round14.md#F6",
+  "account": "wangly",
+  "code_sha": "16d9c484af016fb410a79286135e58ea21c70f79",
+  "capacity": {
+    "status": "capacity_facet_blocked",
+    "formal_run_admitted": false,
+    "error_type": "StorageError",
+    "error": "HTTP 0, TimeoutError",
+    "failed_prefix": "outputs/sirui/storage-cleanup/2026-10-30-z3-retirement/",
+    "additional_peak_bytes": 4294967296,
+    "started_at_server": "2026-11-04T13:17:07.777455+08:00",
+    "completed_at_server": "2026-11-04T13:17:38.290352+08:00",
+    "wall_seconds": 30.51294044405222,
+    "cpu_seconds": 0.339105796,
+    "result_path": "/home/wangly/.local/state/sirui/fc-round14-batch3b-20261104-01a1a09c/capacity-result-r01.json",
+    "result_sha256": "33509434f64288734ef142595cfcb5fd2a13109d79d0f4ea9850164d5db274b7",
+    "guard_sha256": "540f20d295376ef60ce0f3fbbafcabffff50185aee707b69aaa6854dafe1e6ff",
+    "guard_exit_code": 1,
+    "guard_cpu_seconds": 1.505532,
+    "guard_wall_seconds": 32.057403456419706,
+    "guard_memory_peak_bytes": 183386112,
+    "guard_swap_peak_bytes": 0
+  },
+  "speed_gate": {
+    "status": "not_started",
+    "dates": [],
+    "acquisition_seconds": null,
+    "compute_lower_bound_seconds": null,
+    "serial_seconds": null,
+    "long_tail_seconds": null,
+    "validation_seconds": null,
+    "publication_seconds": null,
+    "cleanup_seconds": null,
+    "projected_full_seconds": null
+  },
+  "formal_computation": {
+    "started": false,
+    "output_root": "/home/wangly/hdd-store/outputs/sirui/factor-candidates/batch3b/fc-batch3b-20261104-r01/",
+    "generated_columns": 0,
+    "generated_value_bytes": 0,
+    "wall_seconds": null
+  },
+  "variants": [
+    {
+      "variant_id": "VAR-ETF-PRESSURE-001-01",
+      "scope": "stock",
+      "status": "not_computed_capacity_blocked",
+      "family_status": "reviewed",
+      "prefix_recomputations": 0,
+      "required_prefix_recomputations": 10,
+      "missing_rate": null,
+      "missing_by_year_market": null,
+      "future_information_check": null,
+      "measured_max_abs_corr": null
+    },
+    {
+      "variant_id": "VAR-ETF-PRESSURE-001-02",
+      "scope": "stock",
+      "status": "not_computed_capacity_blocked",
+      "family_status": "reviewed",
+      "prefix_recomputations": 0,
+      "required_prefix_recomputations": 10,
+      "missing_rate": null,
+      "missing_by_year_market": null,
+      "future_information_check": null,
+      "measured_max_abs_corr": null
+    },
+    {
+      "variant_id": "VAR-ETF-PRESSURE-001-03",
+      "scope": "stock",
+      "status": "not_computed_capacity_blocked",
+      "family_status": "reviewed",
+      "prefix_recomputations": 0,
+      "required_prefix_recomputations": 10,
+      "missing_rate": null,
+      "missing_by_year_market": null,
+      "future_information_check": null,
+      "measured_max_abs_corr": null
+    },
+    {
+      "variant_id": "VAR-ETF-LEAD-001-01",
+      "scope": "stock",
+      "status": "not_computed_capacity_blocked",
+      "family_status": "reviewed",
+      "prefix_recomputations": 0,
+      "required_prefix_recomputations": 10,
+      "missing_rate": null,
+      "missing_by_year_market": null,
+      "future_information_check": null,
+      "measured_max_abs_corr": null
+    },
+    {
+      "variant_id": "VAR-ETF-LEAD-001-02",
+      "scope": "stock",
+      "status": "not_computed_capacity_blocked",
+      "family_status": "reviewed",
+      "prefix_recomputations": 0,
+      "required_prefix_recomputations": 10,
+      "missing_rate": null,
+      "missing_by_year_market": null,
+      "future_information_check": null,
+      "measured_max_abs_corr": null
+    },
+    {
+      "variant_id": "VAR-ETF-LEAD-001-03",
+      "scope": "stock",
+      "status": "not_computed_capacity_blocked",
+      "family_status": "reviewed",
+      "prefix_recomputations": 0,
+      "required_prefix_recomputations": 10,
+      "missing_rate": null,
+      "missing_by_year_market": null,
+      "future_information_check": null,
+      "measured_max_abs_corr": null
+    },
+    {
+      "variant_id": "VAR-EVENT-AGE-001-01",
+      "scope": "stock",
+      "status": "not_computed_capacity_blocked",
+      "family_status": "reviewed",
+      "prefix_recomputations": 0,
+      "required_prefix_recomputations": 10,
+      "missing_rate": null,
+      "missing_by_year_market": null,
+      "future_information_check": null,
+      "measured_max_abs_corr": null
+    },
+    {
+      "variant_id": "VAR-EVENT-CONGESTION-001-01",
+      "scope": "market",
+      "status": "not_computed_capacity_blocked",
+      "family_status": "reviewed",
+      "prefix_recomputations": 0,
+      "required_prefix_recomputations": 10,
+      "missing_rate": null,
+      "missing_by_year_market": null,
+      "future_information_check": null,
+      "measured_max_abs_corr": null
+    },
+    {
+      "variant_id": "VAR-EVENT-CONGESTION-001-02",
+      "scope": "market",
+      "status": "not_computed_capacity_blocked",
+      "family_status": "reviewed",
+      "prefix_recomputations": 0,
+      "required_prefix_recomputations": 10,
+      "missing_rate": null,
+      "missing_by_year_market": null,
+      "future_information_check": null,
+      "measured_max_abs_corr": null
+    }
+  ],
+  "correlation": {
+    "within_batch": null,
+    "against_accepted_batch2": null,
+    "against_accepted_batch3a": null
+  },
+  "market_daily_constant": null,
+  "metadata": {
+    "code_sha": "20d71b49971595fdc42c82b7330ada187cd38ca4",
+    "path": "/home/wangly/.local/state/sirui/fc-round14-batch3b-20261104-01a1a09c/input-metadata.json",
+    "bytes": 367823,
+    "sha256": "0626201218ede8af676cf008d92cbef27d42222a17ff3eb62e9c198d91e3f0ae",
+    "research_days": 764,
+    "formal_days": 683,
+    "formal_rows": 3517578,
+    "announcement_codes": 5328,
+    "new_queries": 0,
+    "new_rqdata_calls": 0
+  },
+  "family_state_counts": {
+    "computed": 22,
+    "rejected": 1,
+    "reviewed": 30,
+    "parked": 1,
+    "idea": 2,
+    "in_model": 8
+  },
+  "catalog_validation": {
+    "dimensions": 72,
+    "families": 64,
+    "passed": true
+  },
+  "upstream": {
+    "F2": "waiting_resources_not_complete",
+    "F3": "not_started_no_verified_import",
+    "F3_doris_queries": 0
+  },
+  "cleanup": {
+    "wangly_checkouts_removed": 2,
+    "files_removed": 3868,
+    "logical_bytes_removed": 87188733,
+    "allocated_bytes_change": null,
+    "original_controls_retained": true
+  }
+}
