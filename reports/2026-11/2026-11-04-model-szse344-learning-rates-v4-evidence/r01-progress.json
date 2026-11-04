@@ -1,0 +1,11 @@
+{
+  "study_hash": "24043f839312ad465be6882f192b9e2180e76509937910cc36b17657deaf8e42",
+  "completed": [
+    "LONG20-S-close-0.1",
+    "R1-D-close-0.1",
+    "R3-D-close-0.03",
+    "R5-S-morning-0.05"
+  ],
+  "expected_base_units": 54,
+  "utc": "2026-11-04T10:29:39.353632+00:00"
+}

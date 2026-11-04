@@ -90,6 +90,23 @@ def test_speed_gate_includes_input_and_complete_probe_and_rejects_over_ten_hours
         trial.projection(0,1,completed=5)
 
 
+def test_external_stdin_inspection_requires_cpu_evidence_or_persistent_unknown_identity():
+    activity=trial.ExternalActivity()
+    row=dict(pid=12,created=100.,command=['/usr/bin/python','-'],cwd='/home/wangly',cpu_seconds=.02)
+    assert not activity.observe([row],0)[0]['stop']
+    assert not activity.observe([dict(row,cpu_seconds=.03)],5)[0]['stop']
+    assert activity.observe([],10)==[]
+    assert not activity.observe([dict(row,created=200.)],15)[0]['stop']
+    active=activity.observe([dict(row,created=200.,cpu_seconds=4.)],20)[0]
+    assert active['stop'] and active['classification']=='external_cpu'
+    activity=trial.ExternalActivity()
+    activity.observe([row],0)
+    unresolved=activity.observe([row],30)[0]
+    assert unresolved['stop'] and unresolved['classification']=='unresolved_stdin'
+    named=activity.observe([dict(row,command=['python','compute.py'])],35)[0]
+    assert named['stop'] and named['classification']=='external_program'
+
+
 def test_process_hook_preserves_original_common_stop_and_reports_fold_daily_values():
     contract=trial.load_contract(); plan=jobs(contract,2)
     before=run_cohort_queue(contract,plan,workers=3,cohort_window=2,path_factory=PathProbe)

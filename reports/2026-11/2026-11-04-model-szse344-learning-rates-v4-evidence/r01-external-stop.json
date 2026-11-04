@@ -1,0 +1,13 @@
+{
+  "reason": "wangly出现本研究及获准F公告下载以外的计算",
+  "processes": [
+    {
+      "pid": 1361471,
+      "command": [
+        "/tmp/wangly-sirui-server-environment/ca84a8498b019bf0/venv/bin/python",
+        "-"
+      ],
+      "cwd": "/home/wangly"
+    }
+  ]
+}

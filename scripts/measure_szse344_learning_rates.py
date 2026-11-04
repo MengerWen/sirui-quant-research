@@ -303,7 +303,9 @@ def other_computations():
             if (any(TASK in a for a in args) and
                     any(Path(a).name in ('run_guarded.py', 'run_guarded_request.py') for a in args)):
                 continue
-            unexpected.append(dict(pid=p.pid, command=args, cwd=p.info['cwd']))
+            ticks = p.cpu_times()
+            unexpected.append(dict(pid=p.pid, command=args, cwd=p.info['cwd'],
+                created=p.create_time(), cpu_seconds=ticks.user+ticks.system))
         except (psutil.NoSuchProcess, FileNotFoundError):
             continue
         except psutil.AccessDenied as error:
@@ -311,14 +313,47 @@ def other_computations():
     return unexpected
 
 
+class ExternalActivity:
+    """未知stdin巡检先记录；复用U7的外部CPU门，持续未知进程保守停止。"""
+    def __init__(self):
+        self.previous = {}
+
+    def observe(self, processes, now):
+        current, decisions = {}, []
+        for row in processes:
+            key = (row['pid'], row['created'])
+            args = row['command']
+            stdin_python = Path(args[0]).name.startswith('python') and args[1:] == ['-']
+            prior = self.previous.get(key)
+            first = prior['first'] if prior else now
+            interval = now-prior['time'] if prior else 0
+            delta = max(0., row['cpu_seconds']-prior['cpu']) if prior else 0.
+            cores = delta/interval if interval > 0 else 0.
+            stop = not stdin_python or cores > .5 or now-first >= 30
+            decisions.append(dict(**row, observed_seconds=now-first, interval_seconds=interval,
+                interval_cpu_seconds=delta, effective_cores=cores, stop=stop,
+                classification=('external_program' if not stdin_python else
+                    'external_cpu' if cores > .5 else
+                    'unresolved_stdin' if stop else 'pending_stdin')))
+            current[key] = dict(first=first, time=now, cpu=row['cpu_seconds'])
+        self.previous = current
+        return decisions
+
+
 class V4Monitor(queue.Monitor):
     def watch(self):
+        activity = ExternalActivity()
         try:
             while not self.stop.wait(5):
-                other = other_computations()
-                if other:
-                    self.error = 'wangly出现本研究及获准F公告下载以外的计算'
-                    durable_json(CONTROL/'external-stop.json', dict(reason=self.error, processes=other))
+                decisions = activity.observe(other_computations(), time.monotonic())
+                if decisions:
+                    with (CONTROL/'external-observations.jsonl').open('a') as stream:
+                        stream.write(json.dumps(dict(utc=datetime.now(timezone.utc).isoformat(),
+                            processes=decisions), ensure_ascii=False)+'\n')
+                stopped = [row for row in decisions if row['stop']]
+                if stopped:
+                    self.error = 'wangly出现外部程序、CPU重叠或持续未辨明的stdin进程'
+                    durable_json(CONTROL/'external-stop.json', dict(reason=self.error, processes=stopped))
                 if int((self.group/'memory.current').read_text()) >= 80 << 30:
                     self.error = 'V4达到80GiB主动停止线'
                 if time.monotonic() - self.last >= 60:
