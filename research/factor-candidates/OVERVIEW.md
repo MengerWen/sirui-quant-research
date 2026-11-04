@@ -257,7 +257,7 @@
 | ID | 名称 | 路线 | 状态 | 作用 | 作用层级 | 成本档 |
 | --- | --- | --- | --- | --- | --- | --- |
 | FAM-ETF-ARB-002 | ETF 折溢价隐含套利股票腿 | A | parked | conditioner | stock | C2 |
-| FAM-ETF-LEAD-001 | ETF先行价格变化与股票篮子滞后 | B | reviewed | predictor | stock | C2 |
+| FAM-ETF-LEAD-001 | ETF先行价格变化与股票篮子滞后 | B | reviewed | predictor | stock | C1 |
 | FAM-ETF-PRESSURE-001 | 映射至个股的ETF主动成交压力 | A | reviewed | predictor | stock | C2 |
 
 ### DIM-ETF-OWNERSHIP · ETF持有暴露与共同篮子网络

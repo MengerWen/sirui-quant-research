@@ -35,8 +35,8 @@ data:
   - 报告期
   frequency: 公告事件，年龄按交易日
   coverage: 沪深股票；本轮最小核验覆盖300只，不宣称全历史已齐
-  point_in_time: true
-  note: 按交易日计年龄，以入库时间早于09:35为可用条件。依据reviews/2026-10-31-round4-checks.md及第4轮审核第3节。
+  point_in_time: false
+  note: 按交易日计年龄，以入库时间早于09:35为可用条件。依据reviews/2026-10-31-round4-checks.md及第4轮审核第3节。 米筐接口没有 as-of 版本，同一公告的历史记录可能被改写；只用 create_tm 早于 T 日 09:35 的记录（第 13 轮审核，用户 2026-11-04 确认）
   status: verified
   history_from: 2026-04-29、2026-08-28、2026-10-29（公告发布日期样本；下一交易日分别为04-30、08-31、10-30；全期覆盖另核）
 - source: 首次公开/首次到达和完整性核验层（目前待补）
@@ -55,8 +55,7 @@ data:
   fields:
   - 分钟级首次公开时间
   status: unavailable
-  note: 2026-10-31核实际客户端3.5.3.1全字段及000001/2026-04-30样本：只有日精度info_date、秒精度入库create_tm/rice_create_tm，无分钟首发字段；不代表PIT财务或其他公司认可来源也不可得。见reviews/2026-10-31-round3-feasibility.json。
-    分钟级年龄不使用；不影响已签收的交易日年龄。依据第3轮可行性凭证和第4轮审核第3节。
+  note: 2026-10-31核实际客户端3.5.3.1全字段及000001/2026-04-30样本：只有日精度info_date、秒精度入库create_tm/rice_create_tm，无分钟首发字段；不代表PIT财务或其他公司认可来源也不可得。见reviews/2026-10-31-round3-feasibility.json。 分钟级年龄不使用；不影响已签收的交易日年龄。依据第3轮可行性凭证和第4轮审核第3节。
   frequency: 分钟级事件（不可得）
   history_from: 不适用：尚无分钟级首次公开/首次到达字段
   coverage: 不可得
@@ -70,7 +69,7 @@ overlap:
   note: 现有库没有跨股票公告到达统计；不同于算法单订单同步或市场成交拥挤 逐列对照补充：f04是订单快速撤单、cph01是撤单等待相位，不是公告首发时钟；现有库没有公司公告输入。
   measured_max_abs_corr: null
 cost: C0
-download_estimate: 与EVENT-AGE共用元信息提取；另需覆盖全部沪深公司及至少60个交易日同窗统计，不能用当日全天最终公告清单。
+download_estimate: 两公告族共用日期元信息；先取1个月估量，全期外推不超过2GiB且按每日剩余额度分批下载。历史记录可能改写是已知限制，事件按公司、报告期和事件类型去重。
 sources:
 - type: paper
   authors: Hirshleifer, David; Lim, Sonya S.; Teoh, Siew Hong
@@ -104,7 +103,7 @@ sources:
   url: ../sources/2026-10-31-round2-a.md
   note: 原报告族ID=FAM-EVENT-CONGESTION-001；文本起始行2282。逻辑六段逐字转写；数据状态与逐列对照由Codex核对。报告a统一口径见原文开头，报告b设计边界见原文开头。内部来源标识不构成外部文献checked=yes。
   checked: 'no'
-computed_forms_note: 在前一交易日15:00之后至当日09:35之前、已确认首次公开且已到达的记录中，按EVENT-AGE同一财报事件白名单统计出现新报告的不同上市公司数，再除以前一交易日已知的沪深A股公司总数。一个公司发布正文、摘要和附件仅计一次。保留原始比例及截至T-1过去60个交易日同口径历史标准化；当日09:35后发布的公司绝不纳入。
+computed_forms_note: 沿EVENT-AGE同一白名单、分类核对和公司/报告期/事件类型去重，在info_date属于前一交易日至T日（含两端日期）、create_tm严格早于T日09:35:00的合格事件中，数不同上市公司数，除以前一交易日已知沪深A股公司总数。正文、摘要、附件不重复增加公司数；覆盖未知不能当作无公告，完整覆盖未知时该日缺失。 主量使用此前60个观测、至少40有效值和样本标准差做历史标准化；标准差0缺失，market每天同值。
 review:
 - round: 2
   reviewer: Claude
@@ -120,4 +119,27 @@ review:
   verdict: pass
   commit: 8885b1986a0235dd56831899edb2a76b6ebd6076
   comments: 用户2026-10-31确认：公告按交易日计年龄，以create_tm早于09:35为可用条件；不计算分钟级年龄。
+- round: 13
+  reviewer: Claude
+  date: '2026-11-04'
+  verdict: pass
+  comments: 按第13轮审核第4节及已确认用户决定登记；数据和计算验收另记。
+  commit: 37e54d9a50d047254a5de7214e6a3c62fff2db2d
 status: reviewed
+variants:
+- variant_id: VAR-EVENT-CONGESTION-001-01
+  family_id: FAM-EVENT-CONGESTION-001
+  definition: 沿EVENT-AGE同一白名单、分类核对和公司/报告期/事件类型去重，在info_date属于前一交易日至T日（含两端日期）、create_tm严格早于T日09:35:00的合格事件中，数不同上市公司数，除以前一交易日已知沪深A股公司总数。正文、摘要、附件不重复增加公司数；覆盖未知不能当作无公告，完整覆盖未知时该日缺失。日期窗口不替换成前日15:00后的分钟窗口。
+  inputs:
+  - 同EVENT-AGE合格事件和去重合同
+  - 前一交易日已知沪深A股公司总数和全市场当时覆盖清单
+  computed_form: raw
+  basis: 本族logic.observation；第12轮审核3.4及用户决定；第13轮PLAN F4
+- variant_id: VAR-EVENT-CONGESTION-001-02
+  family_id: FAM-EVENT-CONGESTION-001
+  definition: 沿EVENT-AGE同一白名单、分类核对和公司/报告期/事件类型去重，在info_date属于前一交易日至T日（含两端日期）、create_tm严格早于T日09:35:00的合格事件中，数不同上市公司数，除以前一交易日已知沪深A股公司总数。正文、摘要、附件不重复增加公司数；覆盖未知不能当作无公告，完整覆盖未知时该日缺失。日期窗口不替换成前日15:00后的分钟窗口。 主量对截至T−1此前60个同口径观测做自身历史标准化，至少40个有效值，使用样本标准差；标准差为0则缺失。比例不取对数，market不做cs_rank或industry_relative。
+  inputs:
+  - VAR-EVENT-CONGESTION-001-01主量合同
+  - 此前60/至少40有效的同口径历史比例
+  computed_form: ts_zscore_own_history
+  basis: 本族logic.observation及历史标准化形式；第3轮统一规则；第12轮审核3.4
