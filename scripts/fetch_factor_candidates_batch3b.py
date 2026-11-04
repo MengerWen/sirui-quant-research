@@ -27,7 +27,7 @@ class ProbeLedger(prior.CallLedger):
         path = Path(path)
         if path.exists():
             self.path = path
-            self.value = json.loads(path.read_text())
+            self.value = json.loads(path.read_text(encoding='utf-8'))
             release_read_cache(path)
             if self.value['limits'] != LIMITS or self.value['identity']['contract'] != 'round14-batch3b-probe-v1':
                 raise ValueError('probe ledger contract differs')
@@ -47,7 +47,7 @@ class ProbeLedger(prior.CallLedger):
         release_read_cache(self.path)
 
 
-def collect_probe(requests, ledger, *, admit=lambda: None):
+def collect_probe(requests, ledger, *, admit=lambda: None, persist_announcement=lambda value, ordinal, day: {}):
     import numpy as np
     import pandas as pd
 
@@ -106,7 +106,8 @@ def collect_probe(requests, ledger, *, admit=lambda: None):
     for ordinal, day in enumerate(PROBE_DAYS):
         call('announcement_probe', 'get_announcement', dict(codes=list(STOCKS), date=day),
              lambda day=day: requests.client.get_announcement(list(STOCKS), start_date=day, end_date=day),
-             lambda value: dict(summary=prior.announcement_summary(value)), ordinal=ordinal, estimated_rows=1000)
+             lambda value: dict(summary=prior.announcement_summary(value),
+                 **persist_announcement(value, ordinal, day)), ordinal=ordinal, estimated_rows=1000)
     ledger.value['status'] = 'completed_samples_only'
     ledger.save()
 
@@ -148,9 +149,26 @@ def with_client(args, collect):
         ledger.save()
 
 
+def save_announcement_sample(root, value, ordinal, day):
+    """Keep returned fields and native index identities for the five authorized samples."""
+    from algobench.read_cache import sha256_file
+    path = root/'announcement_probes'/f'{ordinal:02d}-{day}.json'
+    if path.exists():
+        raise ValueError('unregistered announcement sample already exists')
+    body = None if value is None else dict(
+        frame_split=json.loads(value.to_json(orient='split', date_format='iso', date_unit='ns', default_handler=str)),
+        dtypes={str(c): str(value[c].dtype) for c in value}, index_names=list(value.index.names))
+    prior.write(path, dict(date=day, ordinal=ordinal, response=body))
+    release_read_cache(path)
+    return dict(response_file=dict(path=path.relative_to(root).as_posix(),
+                                  bytes=path.stat().st_size, sha256=sha256_file(path)))
+
+
 def run(args):
     with_client(args, lambda requests, ledger, budget:
-                collect_probe(requests, ledger, admit=lambda: prior.admit('wenjie', args.revision)))
+                collect_probe(requests, ledger, admit=lambda: prior.admit('wenjie', args.revision),
+                    persist_announcement=lambda value, ordinal, day:
+                        save_announcement_sample(args.root, value, ordinal, day)))
 
 
 def main():

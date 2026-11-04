@@ -92,3 +92,17 @@ def test_daily_quota_wait_returns_a_resumable_cli_status(monkeypatch, tmp_path):
         raise fetch.QuotaWait('synthetic allowance')
     monkeypatch.setattr(fetch, 'run', exhausted)
     assert fetch.main() == 75
+
+
+def test_announcement_evidence_retains_visible_identity_and_all_returned_fields(tmp_path):
+    import json
+    data = pd.DataFrame({'title': ['2026年第一季度报告'], 'classification': ['季度报告'],
+        'create_tm': pd.to_datetime(['2026-04-30 08:00:00.123456']),
+        'info_date': ['2026-04-30'], 'new_vendor_field': ['retained']},
+        index=pd.Index(['600000.XSHG'], name='order_book_id'))
+    row = fetch.save_announcement_sample(tmp_path, data, 0, '2026-04-30')['response_file']
+    body = json.loads((tmp_path/row['path']).read_text(encoding='utf-8'))['response']
+    assert body['frame_split']['index'] == ['600000.XSHG']
+    assert body['frame_split']['columns'] == list(data)
+    assert body['frame_split']['data'][0][2] == '2026-04-30T08:00:00.123456000'
+    assert body['index_names'] == ['order_book_id']
