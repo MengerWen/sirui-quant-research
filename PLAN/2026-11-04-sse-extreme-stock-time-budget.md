@@ -158,4 +158,12 @@
 
 18:12 判定器完成 Windows 检查：新增用例先出现 8 项预期失败，实施后与完整网格回归共 45 passed、2 skipped（6.39 秒）；补充实际获胜字段摘要篡改检查后判定器 21 passed（4.86 秒）。原始日志位于本轮本地任务目录 `judge-red.log`、`judge-green.log`、`judge-final.log` 及对应进程收据。Linux 原生检查和真实夹具回放待分发后执行；本项不声明任何业务提速。
 
+18:22 首个真实反馈完成。判定器版 `559a0bbb2019d7b3048ddec2e189e4fa524e682f` 已推送。服务器原有 SSH GitHub 认证返回 `Permission denied (publickey)`，HTTPS 无现有认证，登记的 deploy transport 当前不存在；未更改凭据、远端或权限。改由 GitHub 连接器核验目标 commit 和文件 blob，经本机中转 100,055 字节增量 Git bundle，服务器核对前提对象 `ccbb1690`、bundle 和全部 helper 成员后导入对象并提取独立 helper。评分 main 仍为原 SHA；此状态是“已核验中转分发”，不是服务器直连认证恢复。
+
+Linux 原生回归 52 passed、9.77 秒。完整首批 profile 回放：989,105 对、235,621,518 逻辑响应来源、162,705,570 获胜边；全部字段图 SHA、逻辑计数与支持 SHA 均精确等于已有参考。构图 55.713 秒、61.912 CPU 秒（1.111 核），版本/夹具核验至完整摘要 66.850 秒；含 profile 和本轮冷 JIT，不与无 profile 的历史 48.854 秒直接判定变慢。原件与分发、guard、Linux 日志已保存于 `reports/2026-11/2026-11-04-sse-extreme-optimization-evidence/`。
+
+profile 指向明确可消除的重复工作：`pandas.factorize_array` 1,596 次、自耗 28.304 秒；`append_ranges` 小分支没有传入 `BboResponseInputs.amplitude_encoding`，因而反复对同一冻结批次的约百万个新单编码。复用已有 `BboTimeGrid._encode_prepared` 的批次身份与 `BboResponseInputs.replacement_encoding/amplitude_encoding` 的只读缓存约束，在网格中缓存该批次的新单编码及两类 source 投影；不修改候选资格、乘法、来源序号、图或匹配。缓存随相关数组身份变化失效，持有源引用防止对象 ID 重用；不对调用者的可变原地写入作额外假定。本项先用同分、跨批和投影更换测试，再跑同一完整真实首批；仍需继续减少窗口与候选工作量，不能凭本项局部收益判断两小时目标通过。
+
+18:23 编码缓存 Windows 回归：性能回归用例先以 3 次重复编码对预期 2 次失败；实现后完整相关测试 51 passed、2 skipped（7.17 秒）。投影最多保留两项，相关字段引用改变即失效；新增常驻字节进入 `retained_bytes` 与 telemetry，百万候选级约数十 MiB，仍计入原工作区预留。当前证据仅为本地回归，完整真实对照待精确分发后执行。
+
 本次参考：shuorenhua、diagnosing-bugs、brainstorming、writing-plans、writing-for-agents。

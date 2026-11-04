@@ -40,6 +40,27 @@ def prepared():
         new_seq=np.array([100, 105, 100, 105]))
 
 
+def test_range_calls_reuse_readonly_batch_encoding_and_refresh_new_projection(monkeypatch):
+    candidate, reference = grid(), BboEdgeAccumulator()
+    first = prepared()
+    second = {name:value.copy() for name, value in first.items()}
+    values, sources = np.array([.8, .8, np.nextafter(.8, 1.), .6]), np.arange(4)
+    starts, stops, events, kernels = np.array([0, 0]), np.array([4, 4]), np.array([0, 1]), np.array([.8, 1.])
+    batches = [first, first, second]
+    for batch in batches:
+        reference.append_ranges(starts, stops, events, kernels, values, sources, batch)
+    calls = []
+    factorize = pd.factorize
+    def counted(*args, **kwargs):
+        calls.append(1)
+        return factorize(*args, **kwargs)
+    monkeypatch.setattr(pd, 'factorize', counted)
+    for batch in batches:
+        candidate.append_ranges(starts, stops, events, kernels, values, sources, batch)
+    assert_graph(reference, candidate)
+    assert len(calls) == 2
+
+
 def test_recycled_projection_preserves_changed_winner_fields_and_source_ordinals():
     candidate,reference=grid(),BboEdgeAccumulator()
     p=prepared();values=np.array([.6,.7,.8,.9]);sources=np.arange(4,dtype=np.int64)

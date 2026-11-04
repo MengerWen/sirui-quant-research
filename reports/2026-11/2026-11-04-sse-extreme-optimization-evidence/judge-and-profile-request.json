@@ -1,0 +1,60 @@
+{
+  "at": "2026-11-04T18:20:27.372509+08:00",
+  "account_memory_before": 88171798528,
+  "account_max": 137438953472,
+  "frozen_scope": "guard-sse683-bbo-compiled-last-side-tk25-5003a8bc.scope",
+  "unit_command": [
+    "/tmp/wenjie-sirui-server-environment/ca84a8498b019bf0/venv/bin/python",
+    "scripts/run_guarded.py",
+    "--cpu-quota",
+    "1600%",
+    "--memory-swap-max",
+    "0",
+    "--lock-name",
+    "sse-tail-bounded-01a1a606",
+    "--trading-window",
+    "freeze",
+    "--watchdog-timeout",
+    "240",
+    "--watchdog-check-interval",
+    "15",
+    "--name",
+    "sse-extreme-judge-01a1a606",
+    "--memory-max",
+    "4G",
+    "--manifest-out",
+    "/home/wenjie/.local/state/sirui/sse-latest-20261103-01a19eb6/optimization-01a1a606/judge-linux.guard.json",
+    "--log",
+    "/home/wenjie/.local/state/sirui/sse-latest-20261103-01a19eb6/optimization-01a1a606/judge-linux.log",
+    "--",
+    "/tmp/wenjie-sirui-server-environment/ca84a8498b019bf0/venv/bin/python",
+    "-m",
+    "pytest",
+    "/home/wenjie/.local/state/sirui/sse-latest-20261103-01a19eb6/published-helpers/559a0bbb2019d7b3048ddec2e189e4fa524e682f/test_diagnose_sse_bbo_tail.py",
+    "/home/wenjie/.local/state/sirui/sse-latest-20261103-01a19eb6/published-helpers/559a0bbb2019d7b3048ddec2e189e4fa524e682f/test_sse_bbo_grid.py",
+    "-q",
+    "--tb=short",
+    "--basetemp",
+    "/tmp/wenjie-sse-extreme-01a1a606/pytest-judge",
+    "-o",
+    "cache_dir=/tmp/wenjie-sse-extreme-01a1a606/pytest-cache"
+  ],
+  "profile_plan": {
+    "fixture": "first-batch",
+    "maximum_guard_bytes": 42949672960,
+    "cpus": [
+      0,
+      1,
+      2,
+      3
+    ],
+    "workers": 4,
+    "reference": "/home/wenjie/.local/state/sirui/sse-latest-20261103-01a19eb6/execution-01a1a57a/prefix-selected/complete.json",
+    "purpose": "区分窗口准备、分组索引、网格派发及原生内核成本；现有首批基线不重复多配置测速"
+  },
+  "storage_budget": {
+    "state_bytes": 16777216,
+    "hot_bytes": 536870912,
+    "business_outputs": 0
+  }
+}

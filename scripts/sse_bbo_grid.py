@@ -158,6 +158,9 @@ class BboTimeGrid:
         self.count = self.source_count = 0
         self._encoded_prepared=None
         self._encoded_fields=None
+        self._row_fields=None
+        self._row_replacement=None
+        self._row_projections=[]
         self._workspace=None
         self._thread_workspace=local()
         self._event_pool=None
@@ -228,6 +231,27 @@ class BboTimeGrid:
             self._encoded_prepared=fields
         return self._encoded_fields
 
+    def _amplitude_rows(self,prepared,sources,replacement_encoding):
+        # 冻结批内复用新单编码；仅保留两类响应的投影及其源引用。
+        fields=tuple(prepared[name] for name in ('new_id','positions','buy'))
+        if self._row_fields is None or any(a is not b for a,b in zip(fields,self._row_fields)):
+            self._row_fields=fields
+            self._row_replacement=None
+            self._row_projections=[]
+        if replacement_encoding is None:
+            if self._row_replacement is None:
+                self._row_replacement=pd.factorize(prepared['new_id'],sort=False)
+            replacement_encoding=self._row_replacement
+        for source,encoding,projection in self._row_projections:
+            if source is sources and encoding is replacement_encoding:
+                return projection
+        codes,unique=replacement_encoding
+        rows=codes[prepared['positions'][sources]]*2+(~prepared['buy'][sources]).astype(np.int64)
+        projection=rows,2*len(unique)
+        self._row_projections.append((sources,replacement_encoding,projection))
+        self._row_projections=self._row_projections[-2:]
+        return projection
+
     def append_event_ranges(self, starts, stops, events, kernels, values, sources, prepared, *,
                             block_size=250000, replacement_encoding=None, amplitude_encoding=None):
         if block_size <= 0 or np.any(stops < starts):
@@ -241,10 +265,7 @@ class BboTimeGrid:
         order=active[np.argsort(events[active],kind='stable')]
         boundaries = np.r_[0, np.flatnonzero(events[order[1:]] != events[order[:-1]]) + 1, len(order)]
         if amplitude_encoding is None:
-            new_codes, unique = (pd.factorize(prepared['new_id'], sort=False)
-                if replacement_encoding is None else replacement_encoding)
-            capacity = 2 * len(unique)
-            row_codes = new_codes[prepared['positions'][sources]] * 2 + (~prepared['buy'][sources]).astype(np.int64)
+            row_codes,capacity=self._amplitude_rows(prepared,sources,replacement_encoding)
         else:
             row_codes, capacity = amplitude_encoding
         encoded=self._encode_prepared(prepared)
@@ -332,14 +353,18 @@ class BboTimeGrid:
         self.source_count += total
 
     def retained_bytes(self):
-        return sum(a.nbytes for a in (self.scores, self.times, self.sequences, self.cancels,
+        return self._encoding_bytes()+sum(a.nbytes for a in (self.scores, self.times, self.sequences, self.cancels,
             self.ordinals, self.starts, self.stops, self.offsets, self.events, self.event_codes,
             self.order_ids, self.order_ts, self.order_seq, self.time_axis, self.sequence_axis))
+
+    def _encoding_bytes(self):
+        return (sum(a.nbytes for a in self._row_replacement) if self._row_replacement is not None else 0)+sum(
+            projection[0].nbytes for _,_,projection in self._row_projections)
 
     def telemetry(self):
         return dict(mode='complete_frozen_time_grid', potential_cells=self.cells,
             grid_bytes=self.cells * 28, graph_edges=self.count, source_candidates=self.source_count,
-            event_workers=self.event_workers)
+            event_workers=self.event_workers,encoding_cache_bytes=self._encoding_bytes())
 
     def match(self, ts, seq, penalty):
         self.close_workers()
