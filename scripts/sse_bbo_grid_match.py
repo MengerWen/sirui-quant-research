@@ -49,6 +49,8 @@ if structural.njit is not None:
 
 
 def match_grid(grid, ts, seq, penalty, *, workers=16, index_dtype=None):
+    if hasattr(grid,'flush'):
+        grid.flush()
     if len(np.unique(seq)) != len(seq):
         raise ValueError('BBO网格匹配要求唯一事件seq以保持原加速节点轴')
     counts, degrees, first, parent = _inspect(grid.offsets, grid.starts, grid.events,

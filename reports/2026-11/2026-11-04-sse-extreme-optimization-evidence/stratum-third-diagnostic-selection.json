@@ -1,0 +1,10 @@
+{
+  "axis": "original_sell_cancel_order",
+  "fraction": 0.3333333333333333,
+  "begin": 151953,
+  "count": 128,
+  "total": 455860,
+  "original_positions_sha256": "fb5728b2e67ed5530c5ec929f9a951d286fb35a6f01b7ce2dbfdbf169b0a33ef",
+  "full_replacement_and_event_context": true,
+  "production_side_accepted": false
+}

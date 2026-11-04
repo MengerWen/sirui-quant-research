@@ -1,0 +1,156 @@
+{
+  "helper_revision": "3ce687db668e3e275a5449ebfb31f5da91ff76f5",
+  "fixture_sha256": "71a3fb7aa0ab5199c8662932d524b630713306e74365320206c80b12aa640f6e",
+  "diagnostic_selection": {
+    "axis": "original_sell_cancel_order",
+    "fraction": 0.3333333333333333,
+    "begin": 151953,
+    "count": 128,
+    "total": 455860,
+    "original_positions_sha256": "fb5728b2e67ed5530c5ec929f9a951d286fb35a6f01b7ce2dbfdbf169b0a33ef",
+    "full_replacement_and_event_context": true,
+    "production_side_accepted": false
+  },
+  "reference_origin": "current-best local grid; full source/support counters independently captured",
+  "factor_production_accepted": false,
+  "results": [
+    {
+      "engine": "local",
+      "repeat": 1,
+      "initial_state": "empty",
+      "wall_seconds": 20.10577099956572,
+      "cpu_seconds": 23.633272414,
+      "effective_cores": 1.1754472093863235,
+      "graph_edges": 116782886,
+      "graph_sha256": "c2b19223e0e4bb4f978f115d3d29d6bccfad3f5d1cd7d3c761bf03a32fa7eef7",
+      "actual": {
+        "source_count": 229504877,
+        "positive_count": 263709664,
+        "rejected_count": 34204787,
+        "best_sha256": "c8775b36ae9c0176d2a8ba388a3d17b5c4edefea2868ea2b516392a387c4caf3",
+        "traversal": {
+          "indexed_candidates": 0,
+          "event_candidates": 164287382,
+          "direct_candidates": 65217495,
+          "low_density_candidates": 53335718,
+          "nonmonotone_candidates": 0,
+          "indexed_nodes_visited": 0,
+          "indexed_candidates_evaluated": 0
+        }
+      },
+      "verdict": {
+        "correctness_passed": true,
+        "logical_counts_and_support_equal": true,
+        "complete_graph_reference_checked": true,
+        "mismatches": [],
+        "performance_passed": null,
+        "maximum_seconds": null
+      },
+      "resident_bytes": 28081950720
+    },
+    {
+      "engine": "local",
+      "repeat": 2,
+      "initial_state": "complete_same_block",
+      "wall_seconds": 15.51097897067666,
+      "cpu_seconds": 17.502448479,
+      "effective_cores": 1.1283909617883046,
+      "graph_edges": 116782886,
+      "graph_sha256": "c2b19223e0e4bb4f978f115d3d29d6bccfad3f5d1cd7d3c761bf03a32fa7eef7",
+      "actual": {
+        "source_count": 459009754,
+        "positive_count": 527419328,
+        "rejected_count": 68409574,
+        "best_sha256": "c8775b36ae9c0176d2a8ba388a3d17b5c4edefea2868ea2b516392a387c4caf3",
+        "traversal": {
+          "indexed_candidates": 0,
+          "event_candidates": 328574764,
+          "direct_candidates": 130434990,
+          "low_density_candidates": 106671436,
+          "nonmonotone_candidates": 0,
+          "indexed_nodes_visited": 0,
+          "indexed_candidates_evaluated": 0
+        }
+      },
+      "verdict": {
+        "correctness_passed": true,
+        "logical_counts_and_support_equal": true,
+        "complete_graph_reference_checked": true,
+        "mismatches": [],
+        "performance_passed": null,
+        "maximum_seconds": null
+      },
+      "resident_bytes": 28110053376
+    },
+    {
+      "engine": "direct",
+      "repeat": 1,
+      "initial_state": "empty",
+      "wall_seconds": 19.15620506927371,
+      "cpu_seconds": 22.560280577999997,
+      "effective_cores": 1.1777009327482288,
+      "graph_edges": 116782886,
+      "graph_sha256": "c2b19223e0e4bb4f978f115d3d29d6bccfad3f5d1cd7d3c761bf03a32fa7eef7",
+      "actual": {
+        "source_count": 229504877,
+        "positive_count": 263709664,
+        "rejected_count": 34204787,
+        "best_sha256": "c8775b36ae9c0176d2a8ba388a3d17b5c4edefea2868ea2b516392a387c4caf3",
+        "traversal": {
+          "indexed_candidates": 0,
+          "event_candidates": 164287382,
+          "direct_candidates": 65217495,
+          "low_density_candidates": 53335718,
+          "nonmonotone_candidates": 0,
+          "indexed_nodes_visited": 0,
+          "indexed_candidates_evaluated": 0
+        }
+      },
+      "verdict": {
+        "correctness_passed": true,
+        "logical_counts_and_support_equal": true,
+        "complete_graph_reference_checked": true,
+        "mismatches": [],
+        "performance_passed": null,
+        "maximum_seconds": null
+      },
+      "resident_bytes": 28057456640
+    },
+    {
+      "engine": "direct",
+      "repeat": 2,
+      "initial_state": "complete_same_block",
+      "wall_seconds": 13.733450366184115,
+      "cpu_seconds": 15.080616911000007,
+      "effective_cores": 1.0980938153847355,
+      "graph_edges": 116782886,
+      "graph_sha256": "c2b19223e0e4bb4f978f115d3d29d6bccfad3f5d1cd7d3c761bf03a32fa7eef7",
+      "actual": {
+        "source_count": 459009754,
+        "positive_count": 527419328,
+        "rejected_count": 68409574,
+        "best_sha256": "c8775b36ae9c0176d2a8ba388a3d17b5c4edefea2868ea2b516392a387c4caf3",
+        "traversal": {
+          "indexed_candidates": 0,
+          "event_candidates": 328574764,
+          "direct_candidates": 130434990,
+          "low_density_candidates": 106671436,
+          "nonmonotone_candidates": 0,
+          "indexed_nodes_visited": 0,
+          "indexed_candidates_evaluated": 0
+        }
+      },
+      "verdict": {
+        "correctness_passed": true,
+        "logical_counts_and_support_equal": true,
+        "complete_graph_reference_checked": true,
+        "mismatches": [],
+        "performance_passed": null,
+        "maximum_seconds": null
+      },
+      "resident_bytes": 28057468928
+    }
+  ],
+  "whole_command_seconds": 97.59286645427346,
+  "limits": "same-block seed state is diagnostic; not a full-side late-state throughput claim"
+}

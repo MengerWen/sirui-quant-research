@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 from contextlib import nullcontext
+from collections import deque
 from concurrent.futures import ThreadPoolExecutor
 from threading import local
 import numpy as np
@@ -152,10 +153,11 @@ class BboTimeGrid:
 
     def __init__(self, orders, cancels, event_ts, event_seq, bid_changed, *, own, side,
                  max_wall_seconds, allocate=None, native_manifest=None, event_workers=1,
-                 range_engine='local'):
+                 range_engine='local', buffered_events=False):
         if range_engine not in ('local','direct'):
             raise ValueError('未知BBO范围执行方式')
         self.range_engine=range_engine
+        self.buffered_events=bool(buffered_events)
         if not 0 < max_wall_seconds <= 3.11 or side not in (0, 1):
             raise ValueError('完整网格仅接受冻结3.11秒候选窗口及单侧')
         self.ts, self.seq = np.asarray(event_ts), np.asarray(event_seq)
@@ -206,6 +208,11 @@ class BboTimeGrid:
         self._workspace=None
         self._thread_workspace=local()
         self._event_pool=None
+        self._owner_pools=None
+        self._pending_batches=deque()
+        self._pending_bytes=self._pending_peak_bytes=0
+        self._worker_error=None
+        self._flushing=False
         self.native_manifest = native_manifest
         if native_manifest:
             from algobench.formal_pair_native import PairNativeExecution, NativePairLibrary
@@ -230,6 +237,7 @@ class BboTimeGrid:
             return original._graph_function(name, getattr(original, '_' + name))(*args)
 
     def _merge(self, temp):
+        self.flush()
         d, values = temp.data[:, :temp.count], temp.scores[:temp.count]
         if not len(values):
             return
@@ -316,6 +324,9 @@ class BboTimeGrid:
         arrays=tuple(prepared[name] for name in (
             'positions','buy','action_ts','action_seq','old_id','new_ts','new_seq'))
         workers=min(self.event_workers,len(boundaries)-1) if total>=250000 else 1
+        if self.buffered_events and self.event_workers>1:
+            workers=self.event_workers-1
+        source_base=self.source_count
         def workspace(previous):
             if previous is None or len(previous[-1])<capacity:
                 return (np.empty(capacity,np.int64),np.empty(capacity),np.empty(capacity,np.int64),
@@ -327,8 +338,8 @@ class BboTimeGrid:
                 return _consume_grid_direct_block(self.scores,self.times,self.sequences,self.cancels,
                     self.ordinals,self.offsets,self.starts,self.stops,self.event_codes,self.side,
                     self.order_ts,self.order_seq,encoded,starts,stops,events,kernels,values,sources,
-                    prepared['buy'],prepared['new_ts'],prepared['new_seq'],order[begin:end],
-                    offsets,self.source_count)
+                    arrays[1],arrays[5],arrays[6],order[begin:end],
+                    offsets,source_base)
             if workers==1:
                 self._workspace=workspace(self._workspace);work=self._workspace
             else:
@@ -338,7 +349,29 @@ class BboTimeGrid:
             return _consume_grid_event_block(self.scores,self.times,self.sequences,self.cancels,
                 self.ordinals,self.offsets,self.starts,self.stops,self.event_codes,self.side,
                 self.order_ts,self.order_seq,encoded,starts,stops,events,kernels,values,sources,
-                *arrays,row_codes,order[begin:end],offsets,self.source_count,*work)
+                *arrays,row_codes,order[begin:end],offsets,source_base,*work)
+        if self.buffered_events and workers>1:
+            # 固定事件归属保证跨调用写入互斥；每个队列保留原调用顺序。
+            owners=self.event_codes[events[order]]%workers
+            grouped=np.argsort(owners,kind='stable')
+            order=order[grouped];owners=owners[grouped]
+            cuts=np.r_[0,np.flatnonzero(owners[1:]!=owners[:-1])+1,len(order)]
+            charged=sum(a.nbytes for a in (starts,stops,events,kernels,offsets,order))
+            if charged>256*1024**2:
+                raise MemoryError('单次BBO范围输入超过256MiB排队预算')
+            while self._pending_batches and self._pending_bytes+charged>256*1024**2:
+                self._drain_batch()
+            if self._worker_error is not None:
+                raise self._worker_error
+            if self._owner_pools is None:
+                self._owner_pools=[ThreadPoolExecutor(max_workers=1) for _ in range(workers)]
+            futures=[self._owner_pools[int(owners[left])].submit(consume_block,(left,right))
+                for left,right in zip(cuts[:-1],cuts[1:])]
+            self._pending_batches.append((futures,charged))
+            self._pending_bytes+=charged
+            self._pending_peak_bytes=max(self._pending_peak_bytes,self._pending_bytes)
+            self.source_count+=total
+            return
         if workers==1:
             added=consume_block((0,len(order)))
         else:
@@ -350,19 +383,59 @@ class BboTimeGrid:
         self.count+=int(added)
         self.source_count += total
 
+    def _drain_batch(self):
+        futures,charged=self._pending_batches.popleft()
+        try:
+            self._count+=sum(future.result() for future in futures)
+        except BaseException as error:
+            self._worker_error=error
+            raise
+        finally:
+            self._pending_bytes-=charged
+
+    def flush(self):
+        if getattr(self,'_worker_error',None) is not None:
+            raise self._worker_error
+        if getattr(self,'_flushing',False):
+            return
+        self._flushing=True
+        try:
+            while getattr(self,'_pending_batches',None):
+                self._drain_batch()
+        finally:
+            self._flushing=False
+
+    @property
+    def count(self):
+        self.flush()
+        return self._count
+
+    @count.setter
+    def count(self,value):
+        self._count=int(value)
+
     def close_workers(self):
-        pool=getattr(self,'_event_pool',None)
-        if pool is not None:
-            pool.shutdown(wait=True)
-            self._event_pool=None
-        self._thread_workspace=local()
+        try:
+            self.flush()
+        finally:
+            for pool in (getattr(self,'_owner_pools',None) or []):
+                pool.shutdown(wait=True,cancel_futures=True)
+            self._owner_pools=None
+            pool=getattr(self,'_event_pool',None)
+            if pool is not None:
+                pool.shutdown(wait=True)
+                self._event_pool=None
+            self._thread_workspace=local()
 
     def __del__(self):
+        for pool in (getattr(self,'_owner_pools',None) or []):
+            pool.shutdown(wait=False,cancel_futures=True)
         pool=getattr(self,'_event_pool',None)
         if pool is not None:
             pool.shutdown(wait=False)
 
     def append_indexed_event_ranges(self, starts, stops, events, kernels, groups, index, prepared, penalty):
+        self.flush()
         lengths = stops - starts
         if np.any(lengths < 0):
             raise ValueError('invalid BBO candidate ranges')
@@ -404,7 +477,7 @@ class BboTimeGrid:
         self.source_count += total
 
     def retained_bytes(self):
-        return self._encoding_bytes()+sum(a.nbytes for a in (self.scores, self.times, self.sequences, self.cancels,
+        return getattr(self,'_pending_bytes',0)+self._encoding_bytes()+sum(a.nbytes for a in (self.scores, self.times, self.sequences, self.cancels,
             self.ordinals, self.starts, self.stops, self.offsets, self.events, self.event_codes,
             self.order_ids, self.order_ts, self.order_seq, self.time_axis, self.sequence_axis))
 
@@ -417,7 +490,9 @@ class BboTimeGrid:
         return dict(mode='complete_frozen_time_grid', potential_cells=self.cells,
             grid_bytes=self.cells * 28, graph_edges=self.count, source_candidates=self.source_count,
             event_workers=self.event_workers,encoding_cache_bytes=self._encoding_bytes(),
-            range_engine=self.range_engine)
+            range_engine=self.range_engine,buffered_events=self.buffered_events,
+            buffered_event_workers=max(0,self.event_workers-1) if self.buffered_events else 0,
+            buffered_input_peak_bytes=getattr(self,'_pending_peak_bytes',0))
 
     def match(self, ts, seq, penalty):
         self.close_workers()

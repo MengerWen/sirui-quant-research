@@ -1,0 +1,43 @@
+{
+  "sha": "4f87f62317bf6f28655831c276ecc4d9ca10207c",
+  "bundle_sha256": "7c73af6dbce4655ada761b4efa96867b8cc2fe9e3e671628533eec2e8e427edf",
+  "source": "verified GitHub commit via delta-free bundle relay",
+  "files": [
+    {
+      "path": "/home/wenjie/.local/state/sirui/sse-latest-20261103-01a19eb6/published-helpers/4f87f62317bf6f28655831c276ecc4d9ca10207c/diagnose_sse_bbo_tail.py",
+      "sha256": "44e367b2ca3c74a349fd09ba53d976d291b29a558db53804ca71cc4a326f2d11"
+    },
+    {
+      "path": "/home/wenjie/.local/state/sirui/sse-latest-20261103-01a19eb6/published-helpers/4f87f62317bf6f28655831c276ecc4d9ca10207c/recover_sse_bbo_exclusive.py",
+      "sha256": "3e89fbc84c3315c3c505232d6869ea2da25460c5a9a630b27577bdaf482fedf3"
+    },
+    {
+      "path": "/home/wenjie/.local/state/sirui/sse-latest-20261103-01a19eb6/published-helpers/4f87f62317bf6f28655831c276ecc4d9ca10207c/recover_sse_bbo_grid.py",
+      "sha256": "ccefda3cf50035a62b70fa1b4cb2b05b5a649913e8b7313c4b08b46646ae4ee3"
+    },
+    {
+      "path": "/home/wenjie/.local/state/sirui/sse-latest-20261103-01a19eb6/published-helpers/4f87f62317bf6f28655831c276ecc4d9ca10207c/sse_bbo_grid.py",
+      "sha256": "07b02261476cfc90edf20979cacfb239432e3a91f0a0382e46e1389bbd2480db"
+    },
+    {
+      "path": "/home/wenjie/.local/state/sirui/sse-latest-20261103-01a19eb6/published-helpers/4f87f62317bf6f28655831c276ecc4d9ca10207c/sse_bbo_grid_exec.py",
+      "sha256": "1a120553222f4b12226fc1c697bae1cef8ce468c9b4dd284ceb33e5c341ab8d3"
+    },
+    {
+      "path": "/home/wenjie/.local/state/sirui/sse-latest-20261103-01a19eb6/published-helpers/4f87f62317bf6f28655831c276ecc4d9ca10207c/sse_bbo_grid_match.py",
+      "sha256": "04fd402f9bb34022907a6a557b2302b80fa2ebff6ab2a6dcb280411197011661"
+    },
+    {
+      "path": "/home/wenjie/.local/state/sirui/sse-latest-20261103-01a19eb6/published-helpers/4f87f62317bf6f28655831c276ecc4d9ca10207c/sse_bbo_runtime_control.py",
+      "sha256": "6366798419e71d58834ab34e2eaa7b0d29f965c6d040ba000289c42b72db9476"
+    },
+    {
+      "path": "/home/wenjie/.local/state/sirui/sse-latest-20261103-01a19eb6/published-helpers/4f87f62317bf6f28655831c276ecc4d9ca10207c/test_diagnose_sse_bbo_tail.py",
+      "sha256": "a58cfc9ff4500e6fbf45f12f7bfb273961015dcf56ef6d16c7a728e449003a4c"
+    },
+    {
+      "path": "/home/wenjie/.local/state/sirui/sse-latest-20261103-01a19eb6/published-helpers/4f87f62317bf6f28655831c276ecc4d9ca10207c/test_sse_bbo_grid.py",
+      "sha256": "a0c36d5708b7e7466823cf657e933c48f9141bfcfdcc2bd2001429432b589693"
+    }
+  ]
+}

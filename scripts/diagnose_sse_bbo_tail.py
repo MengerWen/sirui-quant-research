@@ -255,6 +255,8 @@ def load_fixture(path):
 
 
 def graph_digest(grid):
+    if hasattr(grid,'flush'):
+        grid.flush()
     digest = hashlib.sha256()
     for begin in range(0, grid.cells, 1_000_000):
         end = min(begin + 1_000_000, grid.cells)
@@ -309,6 +311,8 @@ def replay_fixture(args):
     store=MemfdStore()
     engine_options=({'range_engine':args.range_engine}
         if args.grid_revision is None or args.range_engine!='local' else {})
+    if args.buffered_events:
+        engine_options['buffered_events']=True
     collector._accumulator = grid_type(orders, cancels, collector.ts, collector.seq,
         collector.bid_changed, own=collector.own, side=1,
         max_wall_seconds=meta['max_wall_seconds'], native_manifest=meta['native_manifest'],
@@ -319,6 +323,8 @@ def replay_fixture(args):
         profile.runcall(collector._consume_grouped, prepared)
     else:
         collector._consume_grouped(prepared)
+    if hasattr(collector._accumulator,'flush'):
+        collector._accumulator.flush()
     wall, cpu = time.perf_counter() - started, time.process_time() - cpu
     grid = collector._accumulator
     actual = dict(source_count=grid.source_count, positive_count=collector.positive_count,
@@ -333,7 +339,7 @@ def replay_fixture(args):
         factor_production_accepted=False, fixture_sha256=meta['payload_sha256'],
         operation_revision=args.helper_revision,grid_revision=args.grid_revision or args.helper_revision,
         grid_storage='memfd',cpu_affinity=sorted(__import__('os').sched_getaffinity(0)),
-        workers=args.workers, range_engine=args.range_engine,
+        workers=args.workers, range_engine=args.range_engine,buffered_events=args.buffered_events,
         wall_seconds=wall, cpu_seconds=cpu, effective_cores=cpu / wall,
         graph_edges=grid.count, graph_sha256=digest, actual=actual,
         preparation_seconds=started-command_started,
@@ -475,6 +481,7 @@ def main():
         parser.add_argument('--reference-result', type=Path)
         parser.add_argument('--maximum-seconds', type=float)
         parser.add_argument('--range-engine', choices=('local','direct'), default='local')
+        parser.add_argument('--buffered-events', action='store_true')
         return replay_fixture(parser.parse_args())
     parser = argparse.ArgumentParser(description=__doc__)
     for name in ('request', 'control', 'hot'):

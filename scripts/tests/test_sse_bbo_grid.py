@@ -12,7 +12,7 @@ from algobench.formal_bbo_range_index import BboRangeIndex
 import os
 
 
-def grid(event_workers=1,range_engine='local'):
+def grid(event_workers=1,range_engine='local',buffered_events=False):
     orders = SimpleNamespace(order_id=np.array([10, 20, 30]),
         submit_ts_ns=np.array([0, 10000000000, 10500000000]),
         submit_seq=np.array([0, 100, 105]), side_code=np.array([-1, -1, -1]))
@@ -20,7 +20,8 @@ def grid(event_workers=1,range_engine='local'):
         cancel_seq=np.array([80, 85, 90]))
     return BboTimeGrid(orders, cancels, np.array([7000000000, 7500000000, 8000000000, 9000000000]),
         np.array([70, 75, 80, 90]), np.zeros(4, dtype=bool), own=True, side=1,
-        max_wall_seconds=3.11,event_workers=event_workers,range_engine=range_engine)
+        max_wall_seconds=3.11,event_workers=event_workers,range_engine=range_engine,
+        buffered_events=buffered_events)
 
 
 def assert_graph(reference, candidate):
@@ -59,6 +60,42 @@ def test_range_calls_reuse_readonly_batch_encoding_and_refresh_new_projection(mo
         candidate.append_ranges(starts, stops, events, kernels, values, sources, batch)
     assert_graph(reference, candidate)
     assert len(calls) == 2
+
+
+@pytest.mark.parametrize('engine',['local','direct'])
+@pytest.mark.parametrize('workers',[4,16])
+def test_buffered_event_owners_preserve_cross_call_fields_and_original_ordinals(engine,workers):
+    candidate,reference=grid(workers,engine,True),BboEdgeAccumulator()
+    p=prepared();sources=np.tile(np.arange(4),2000)
+    starts,stops=np.array([0,0,1,0]),np.full(4,len(sources))
+    events=np.array([2,0,2,1]);kernels=np.array([.5,1.,.8,1.])
+    for iteration in range(6):
+        values=np.tile(np.array([.8,.8,np.nextafter(.8,1.),.6]),2000)
+        if iteration==3:values[3::4]=.95
+        reference.append_event_ranges(starts,stops,events,kernels,values,sources,p)
+        candidate.append_event_ranges(starts,stops,events,kernels,values,sources,p)
+        assert candidate.source_count==reference.source_count
+    assert candidate._pending_peak_bytes>0
+    assert_graph(reference,candidate)
+    assert candidate._pending_bytes==0
+    assert candidate.count==reference.count
+    candidate.close_workers()
+    assert candidate._owner_pools is None
+
+
+def test_buffered_worker_error_permanently_rejects_graph(monkeypatch):
+    import sse_bbo_grid
+    candidate=grid(4,'direct',True);p=prepared()
+    def fail(*args):raise ValueError('worker-failed')
+    monkeypatch.setattr(sse_bbo_grid,'_consume_grid_direct_block',fail)
+    candidate.append_event_ranges(np.array([0]),np.array([4]),np.array([0]),np.array([1.]),
+        np.ones(4),np.arange(4),p)
+    for _ in range(2):
+        with pytest.raises(ValueError,match='worker-failed'):
+            candidate._complete_graph()
+    with pytest.raises(ValueError,match='worker-failed'):
+        candidate.close_workers()
+    assert candidate._owner_pools is None
 
 
 def test_recycled_projection_preserves_changed_winner_fields_and_source_ordinals():

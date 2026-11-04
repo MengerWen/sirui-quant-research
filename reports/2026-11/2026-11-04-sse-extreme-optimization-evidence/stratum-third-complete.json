@@ -1,0 +1,9 @@
+{
+  "passed": true,
+  "factor_production_accepted": false,
+  "preparation_and_real_slices_only": true,
+  "production_revision": "154e2b8fa949deb7b25ce78373b2e8dfc1c05ce6",
+  "operation_revision": "4f87f62317bf6f28655831c276ecc4d9ca10207c",
+  "wall_seconds": 538.1939267478883,
+  "resident_bytes": 26533609472
+}
