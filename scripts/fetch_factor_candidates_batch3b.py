@@ -1,0 +1,165 @@
+"""Quota-accounted RQData inputs for the approved round14 batch 3b contract."""
+from __future__ import annotations
+
+import argparse
+from contextlib import redirect_stdout, redirect_stderr
+import importlib.metadata
+import io
+import json
+from pathlib import Path
+import sys
+
+import check_factor_candidates_batch3b as prior
+
+from algobench.anchors.rqdata_minute_dataset import RQDataRequests, QuotaWait, canonical_hash
+from algobench.anchors.rqdata_network import SocketBudget, assert_download_window, load_paced_client, session_rate_applies
+from algobench.read_cache import set_read_cache_policy, release_read_cache
+from sirui_trading_window import is_trading_day
+
+PROBE_DAYS = ('2026-04-30', '2026-04-30', '2024-01-02', '2023-08-31', '2026-10-30')
+STOCKS = ('000001.XSHE', '600000.XSHG', '300750.XSHE', '688981.XSHG')
+LIMITS = {'etf_probe': 11, 'announcement_probe': 5}
+
+
+class ProbeLedger(prior.CallLedger):
+    """Retain dispatched attempts across quota waits and verified code revisions."""
+    def __init__(self, path, revision):
+        path = Path(path)
+        if path.exists():
+            self.path = path
+            self.value = json.loads(path.read_text())
+            release_read_cache(path)
+            if self.value['limits'] != LIMITS or self.value['identity']['contract'] != 'round14-batch3b-probe-v1':
+                raise ValueError('probe ledger contract differs')
+        else:
+            super().__init__(path, dict(account='wenjie', contract='round14-batch3b-probe-v1'), LIMITS)
+        self.revision = revision
+        revisions = self.value.setdefault('execution_revisions', [])
+        if revision not in revisions:
+            revisions.append(revision)
+        self.save()
+
+    def completed(self, key):
+        return next((r for r in self.value['results'] if r['request_key'] == key), None)
+
+    def save(self):
+        super().save()
+        release_read_cache(self.path)
+
+
+def collect_probe(requests, ledger, *, admit=lambda: None):
+    import numpy as np
+    import pandas as pd
+
+    def call(category, api, parameters, function, summarize, *, ordinal=0, estimated_rows=10000):
+        request = dict(api=api, **parameters)
+        key = canonical_hash(dict(request=request, ordinal=ordinal))
+        cached = ledger.completed(key)
+        if cached is not None:
+            return cached
+
+        def dispatch():
+            admit()
+            ledger.reserve(category, dict(request, revision=ledger.revision, ordinal=ordinal))
+            return function()
+
+        try:
+            with redirect_stdout(io.StringIO()), redirect_stderr(io.StringIO()):
+                value = requests.request(api, dispatch, parameters=parameters, estimated_rows=estimated_rows)
+            row = dict(request_key=key, category=category, request=request, status='sampled', **summarize(value))
+        except QuotaWait:
+            ledger.value['status'] = 'waiting_quota'
+            ledger.save()
+            raise
+        except Exception as exc:
+            row = dict(request_key=key, category=category, request=request, status='request_failed',
+                       error_type=type(exc).__name__)
+        ledger.value['results'].append(row)
+        ledger.save()
+        return row
+
+    codes = [c + ('.XSHE' if c.startswith('15') else '.XSHG') for c in prior.ETF_CODES]
+    fields = ('order_book_id', 'symbol', 'listed_date', 'underlying_order_book_id',
+              'underlying_symbol', 'fund_type', 'exchange', 'benchmark', 'tracking_index')
+
+    def instruments(value):
+        if value is None:
+            return dict(instruments=[], returned_count=0)
+        rows = [{name: str(getattr(item, name)) for name in fields if getattr(item, name, None) is not None}
+                for item in value]
+        return dict(instruments=rows, returned_count=len(rows))
+
+    call('etf_probe', 'instruments', dict(codes=codes), lambda: requests.client.instruments(codes),
+         instruments, estimated_rows=10)
+
+    def weights(value):
+        values = pd.Series(dtype=float) if value is None else pd.Series(value, dtype=float)
+        usable = values.notna() & np.isfinite(values) & values.ge(0)
+        return dict(rows=len(values), non_null=int(values.notna().sum()), valid_weights=int(usable.sum()),
+            unique_components=values.index.nunique(),
+            weight_sum=float(values.sum()) if usable.all() else None,
+            payload={str(k): float(x) if np.isfinite(x) else None for k, x in values.items()})
+
+    for index in prior.INDICES:
+        call('etf_probe', 'index_weights', dict(index=index, date='2023-06-30'),
+             lambda index=index: requests.client.index_weights(index, '2023-06-30'), weights, estimated_rows=1000)
+    for ordinal, day in enumerate(PROBE_DAYS):
+        call('announcement_probe', 'get_announcement', dict(codes=list(STOCKS), date=day),
+             lambda day=day: requests.client.get_announcement(list(STOCKS), start_date=day, end_date=day),
+             lambda value: dict(summary=prior.announcement_summary(value)), ordinal=ordinal, estimated_rows=1000)
+    ledger.value['status'] = 'completed_samples_only'
+    ledger.save()
+
+
+def run(args):
+    from datetime import datetime
+    from fetch_factor_candidates_references import active_rqdata_peers
+    import pyarrow as pa
+    prior.admit('wenjie', args.revision)
+    group = Path('/proc/self/cgroup').read_text().strip().split(':')[-1]
+    memory = (Path('/sys/fs/cgroup')/group.lstrip('/')/'memory.max').read_text().strip()
+    if memory == 'max' or int(memory) > 8 << 30:
+        raise ValueError('batch3b downloader requires an at-most-8GiB memory guard')
+    confirmed = datetime.fromisoformat(args.confirmed_at)
+    if confirmed.tzinfo is None or confirmed > prior.moment():
+        raise ValueError('user-transmitted controller availability confirmation required')
+    allowed = Path('/home/wenjie/hdd-store/scratch/sirui/factor-candidates/round14-batch3b')
+    if not args.root.is_absolute() or not args.root.is_relative_to(allowed) or args.root == allowed:
+        raise ValueError('batch3b results must use the dedicated wenjie scratch root')
+    if active_rqdata_peers():
+        raise ValueError('another RQData downloader is active')
+    set_read_cache_policy(drop_cache=True)
+    pa.set_cpu_count(1)
+    pa.set_io_thread_count(1)
+    args.root.mkdir(parents=True, exist_ok=True)
+    ledger = ProbeLedger(args.root/'probe.json', args.revision)
+    budget = SocketBudget(window=lambda: assert_download_window(prior.moment(), is_trading_day=is_trading_day),
+        throttle=lambda: session_rate_applies(prior.moment(), is_trading_day=is_trading_day))
+    try:
+        with redirect_stdout(io.StringIO()), redirect_stderr(io.StringIO()):
+            client = load_paced_client(budget)
+        requests = RQDataRequests(args.root/'requests', client=client, revision=args.revision,
+            window_check=budget.window, adaptive_quota_estimates=False)
+        ledger.value.update(client_version=importlib.metadata.version('rqdatac'),
+                            controller_confirmation=args.confirmed_at)
+        collect_probe(requests, ledger, admit=lambda: prior.admit('wenjie', args.revision))
+    finally:
+        ledger.value.update(last_completed_at=prior.moment().isoformat(), network=budget.snapshot())
+        ledger.save()
+
+
+def main():
+    p = argparse.ArgumentParser(description=__doc__)
+    p.add_argument('--revision', required=True)
+    p.add_argument('--confirmed-at', required=True)
+    p.add_argument('--root', type=Path, required=True)
+    try:
+        run(p.parse_args())
+    except QuotaWait:
+        print(json.dumps(dict(status='waiting_daily_quota')))
+        return 75
+    return 0
+
+
+if __name__ == '__main__':
+    raise SystemExit(main())

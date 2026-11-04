@@ -1,0 +1,94 @@
+from pathlib import Path
+import sys
+from types import SimpleNamespace
+
+import pandas as pd
+import pytest
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+import fetch_factor_candidates_batch3b as fetch
+
+
+class Requests:
+    def __init__(self, fail_index=None):
+        self.calls = []
+        self.client = self
+        self.fail_index = fail_index
+
+    def request(self, method, function, **kwargs):
+        self.calls.append(method)
+        return function()
+
+    def instruments(self, codes):
+        return [SimpleNamespace(order_book_id=c) for c in codes]
+
+    def index_weights(self, code, day):
+        if code == self.fail_index:
+            raise RuntimeError('synthetic index response failure')
+        return pd.Series([.4, .6], index=['600000.XSHG', '000001.XSHE'])
+
+    def get_announcement(self, codes, **kwargs):
+        return pd.DataFrame({'title': ['合成公告']})
+
+
+def test_probe_is_resumable_without_repeating_signed_requests(tmp_path):
+    path = tmp_path/'probe.json'
+    requests = Requests()
+    ledger = fetch.ProbeLedger(path, 'synthetic-a')
+    fetch.collect_probe(requests, ledger)
+    assert len(requests.calls) == 16
+    again = fetch.ProbeLedger(path, 'synthetic-b')
+    fetch.collect_probe(requests, again)
+    assert len(requests.calls) == 16
+    assert again.value['execution_revisions'] == ['synthetic-a', 'synthetic-b']
+    assert len(again.value['attempts']) == 16
+
+
+def test_one_unavailable_index_does_not_skip_announcement_samples(tmp_path):
+    requests = Requests(fail_index=fetch.prior.INDICES[0])
+    ledger = fetch.ProbeLedger(tmp_path/'probe.json', 'synthetic')
+    fetch.collect_probe(requests, ledger)
+    assert requests.calls.count('get_announcement') == 5
+    assert len([r for r in ledger.value['results'] if r['status']=='request_failed']) == 1
+
+
+def test_quota_wait_does_not_count_an_undispatched_business_call(tmp_path):
+    class EmptyQuota(Requests):
+        def request(self, *a, **kw):
+            raise fetch.QuotaWait('synthetic daily allowance exhausted')
+    ledger = fetch.ProbeLedger(tmp_path/'probe.json', 'synthetic')
+    with pytest.raises(fetch.QuotaWait):
+        fetch.collect_probe(EmptyQuota(), ledger)
+    assert ledger.value['attempts'] == []
+    assert ledger.value['status'] == 'waiting_quota'
+    fetch.collect_probe(Requests(), fetch.ProbeLedger(tmp_path/'probe.json', 'synthetic'))
+
+
+def test_probes_keep_source_fractional_weights_and_actual_missing_mapping_fields(tmp_path):
+    ledger = fetch.ProbeLedger(tmp_path/'probe.json', 'synthetic')
+    fetch.collect_probe(Requests(), ledger)
+    instruments = ledger.value['results'][0]['instruments']
+    assert 'underlying_order_book_id' not in instruments[0]
+    assert ledger.value['results'][1]['weight_sum'] == 1
+    assert ledger.value['results'][1]['payload']['600000.XSHG'] == .4
+
+
+def test_invalid_weights_are_recorded_without_nonfinite_json_or_skipped_announcements(tmp_path):
+    class InvalidWeights(Requests):
+        def index_weights(self, code, day):
+            return pd.Series([float('nan'), float('inf')], index=['600000.XSHG', '000001.XSHE'])
+    ledger = fetch.ProbeLedger(tmp_path/'probe.json', 'synthetic')
+    requests = InvalidWeights()
+    fetch.collect_probe(requests, ledger)
+    assert ledger.value['results'][1]['weight_sum'] is None
+    assert ledger.value['results'][1]['valid_weights'] == 0
+    assert requests.calls.count('get_announcement') == 5
+
+
+def test_daily_quota_wait_returns_a_resumable_cli_status(monkeypatch, tmp_path):
+    monkeypatch.setattr(sys, 'argv', ['fetch', '--revision', 'synthetic', '--confirmed-at',
+                                    '2026-11-04T11:31:00+08:00', '--root', str(tmp_path)])
+    def exhausted(args):
+        raise fetch.QuotaWait('synthetic allowance')
+    monkeypatch.setattr(fetch, 'run', exhausted)
+    assert fetch.main() == 75
