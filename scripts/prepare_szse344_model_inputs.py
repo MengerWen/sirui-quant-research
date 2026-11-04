@@ -108,10 +108,10 @@ def source(name):
     return _sources[name]
 
 
-def listing(objects,prefix):
+def listing(objects,prefix,*,page_size=1000):
     rows=[];token=None
     while True:
-        page=objects.page(prefix,token=token,limit=1000);rows.extend(page['rows'])
+        page=objects.page(prefix,token=token,limit=page_size);rows.extend(page['rows'])
         if page['complete']:return rows
         if page['next_token']==token or not page['next_token']:raise ContractError('有界清单未推进')
         token=page['next_token']

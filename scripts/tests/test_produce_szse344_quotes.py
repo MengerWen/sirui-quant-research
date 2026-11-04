@@ -58,13 +58,24 @@ def test_discovery_keeps_noncontiguous_signed_days_and_accounts_for_unsigned_byt
             return records[key],'receipt-sha'
         def readback_sha256(self,path):return path.stem
     monkeypatch.setattr(production,'client',lambda account:Objects())
-    monkeypatch.setattr(production.sources,'listing',lambda objects,prefix:listing)
+    monkeypatch.setattr(production.sources,'listing',lambda objects,prefix,**kwargs:listing)
     monkeypatch.setattr(production.ObjectPublication,'for_path',lambda path:Publication())
     selected,recovery=production.discover('science',days)
     assert set(selected)=={days[0],days[2]}
     assert recovery['missing']==[days[1]] and recovery['bytes']==251
     assert recovery['covered_credit_bytes']==0
     assert recovery['receipt_prefix_dates']['prod']==[days[0],days[2]]
+
+
+def test_source_inventory_uses_bounded_pages_and_keeps_continuation():
+    calls=[]
+    class Objects:
+        def page(self,prefix,token,limit):
+            calls.append((prefix,token,limit))
+            return dict(rows=[dict(key='second' if token else 'first')],complete=bool(token),next_token=None if token else 'next')
+    rows=production.sources.listing(Objects(),'outputs/sirui/task/',page_size=100)
+    assert rows==[dict(key='first'),dict(key='second')]
+    assert calls==[('outputs/sirui/task/',None,100),('outputs/sirui/task/','next',100)]
 
 
 def test_capacity_reports_actual_notional_by_full_pool_cap_band():

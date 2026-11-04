@@ -121,7 +121,7 @@ def verify_receipt(row, science, dates, readback):
 
 def discover(science, dates):
     started = time.monotonic(); objects = client('wangly')
-    inventory = sources.listing(objects, OUTPUT.relative_to('/home/wangly/hdd-store').as_posix()+'/')
+    inventory = sources.listing(objects, OUTPUT.relative_to('/home/wangly/hdd-store').as_posix()+'/',page_size=100)
     if sum(r['bytes'] for r in inventory) > PERSISTENT_LIMIT:
         raise ContractError('V3在途及已签收对象总量超预算')
     records = [r for r in inventory if '/receipts/' in r['key'] and r['key'].endswith('.json')]
