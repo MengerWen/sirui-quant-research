@@ -5,6 +5,7 @@ import argparse
 from dataclasses import asdict
 import hashlib
 import json
+import os
 from pathlib import Path
 import subprocess
 import sys
@@ -66,6 +67,13 @@ def _bounded_side(source, task, args):
     store = MemfdStore() if stage else None
     runtime=RuntimeBboControl(args.control,profile_first=args.profile_first_bbo_batch,
         label=f'{specification}-'+('B' if side==0 else 'S'))
+    requested_affinity=getattr(args,'construction_cpus',None)
+    original_affinity=None
+    if requested_affinity:
+        requested_affinity={int(value) for value in requested_affinity.split(',')}
+        original_affinity=os.sched_getaffinity(0)
+        if not requested_affinity or len(requested_affinity)>16 or not requested_affinity<=original_affinity:
+            raise ValueError('BBO构图CPU亲和性超出原可用范围或16核预算')
     class GridSink(base):
         def bind_context(self, context):
             super().bind_context(context)
@@ -108,6 +116,13 @@ def _bounded_side(source, task, args):
                 view,scored_arrays,response_arrays))
 
         def finish(self, *, stats):
+            for collector in self._bbo_collectors.values():
+                collector._accumulator.close_workers()
+            if original_affinity is not None:
+                os.sched_setaffinity(0,original_affinity)
+                print(json.dumps(dict(event='bbo_matching_affinity_restored',
+                    construction_cpus=sorted(requested_affinity),
+                    matching_cpus=sorted(os.sched_getaffinity(0)))),flush=True)
             if not stage:
                 return super().finish(stats=stats)
             collector = next(iter(self._bbo_collectors.values()))
@@ -138,8 +153,14 @@ def _bounded_side(source, task, args):
                 raise ValueError('BBO网格与原生响应构建不一致')
             return storage
         return original_backend(storage, manifest)
-    with patch.object(sides, 'BboSideSink', GridSink), patch.object(sides, 'native_graph_accumulator', backend):
-        return sides.run_bbo_side(source, task)
+    try:
+        if original_affinity is not None:
+            os.sched_setaffinity(0,requested_affinity)
+        with patch.object(sides, 'BboSideSink', GridSink), patch.object(sides, 'native_graph_accumulator', backend):
+            return sides.run_bbo_side(source, task)
+    finally:
+        if original_affinity is not None:
+            os.sched_setaffinity(0,original_affinity)
 
 
 def finish_matching(args):
@@ -196,6 +217,7 @@ def main():
     parser.add_argument('--event-workers',type=int,default=1,choices=range(1,17))
     parser.add_argument('--prefault-grid',action='store_true')
     parser.add_argument('--profile-first-bbo-batch',action='store_true')
+    parser.add_argument('--construction-cpus',help='构图阶段的CPU编号，逗号分隔；匹配前恢复原亲和性')
     args=parser.parse_args()
     if len(args.date or []) != 1 or len(args.code or []) != 1 or args.stock_mode != 'candidate':
         raise ValueError('BBO网格恢复只接受单日单股candidate')
