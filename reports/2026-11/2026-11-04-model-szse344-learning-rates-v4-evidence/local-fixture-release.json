@@ -1,0 +1,28 @@
+{
+  "removed": [
+    {
+      "path": "D:\\MG\\_TaskRuntime\\sirui\\szse344-lr-v4-20261104-01a1a0ce\\pytest-unit-r01",
+      "files": 18,
+      "logical_bytes": 8834,
+      "absent": true
+    },
+    {
+      "path": "D:\\MG\\_TaskRuntime\\sirui\\szse344-lr-v4-20261104-01a1a0ce\\pytest-integration-r01",
+      "files": 25,
+      "logical_bytes": 10125,
+      "absent": true
+    },
+    {
+      "path": "D:\\MG\\_TaskRuntime\\sirui\\szse344-lr-v4-20261104-01a1a0ce\\pytest-final-r01",
+      "files": 18,
+      "logical_bytes": 8870,
+      "absent": true
+    }
+  ],
+  "not_created": "D:\\MG\\_TaskRuntime\\sirui\\szse344-lr-v4-20261104-01a1a0ce\\pytest-policy-r01",
+  "released_files": 61,
+  "released_logical_bytes": 27829,
+  "retained_source": "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\reports\\2026-11\\2026-11-04-model-szse344-learning-rates-v4-evidence",
+  "windows_allocation_change_measured": false,
+  "review_date": "2026-11-11"
+}

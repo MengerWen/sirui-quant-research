@@ -1,1 +1,2 @@
 * -text whitespace=cr-at-eol
+server-*.txt -text whitespace=cr-at-eol,-blank-at-eof

@@ -1,0 +1,27 @@
+{
+  "recorded_at_utc": "2026-11-04T09:48:43.893275+00:00",
+  "repository": "MengerWen/sirui-quant-research",
+  "local_and_github_revision": "4613d52bd05ff076c504fe2ce92612421c8eb62c",
+  "server_revision": "108918c2d4807e422035b7de5d29c2b5dac293cf",
+  "server_transport": "/home/wangly/.config/sirui-github-deploy/git-transport",
+  "github_deploy_key_id": 162267448,
+  "fingerprint": "SHA256:1ARUvZqntjqGa60a+rU10xkabkZlPBYFBHrqqwXkqEw",
+  "private_public_key_match": true,
+  "github_key_state": {
+    "enabled": true,
+    "verified": true,
+    "read_only": true
+  },
+  "key_mode": "0600",
+  "key_uid": 1007,
+  "official_host_key_verified": "SHA256:+DiY3wvvV6TuJJhbpZisF/zLDA0zPMSvHdkr4UvCOqU",
+  "official_ssh_22": "Permission denied (publickey)",
+  "official_ssh_443": "Permission denied (publickey)",
+  "unauthenticated_https_repository_status": 404,
+  "business_started": false,
+  "v4_cpu_slots_occupied": 0,
+  "allowed_F_scope": "guard-fc-round14-batch3b-ann-full-1962c257.scope",
+  "F_interrupted": false,
+  "credentials_or_access_permissions_changed": false,
+  "next_step": "await user approval for a new repository-read-only deploy key or controller repair of existing access"
+}
