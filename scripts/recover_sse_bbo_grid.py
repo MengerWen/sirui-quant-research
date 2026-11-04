@@ -42,6 +42,20 @@ def verify_bundle(revision):
 
 
 def bounded_side(source, task, args):
+    if args.event_workers == 1:
+        return _bounded_side(source, task, args)
+    ledger = source.get('resource_ledger')
+    if ledger is None:
+        raise ValueError('BBO事件并发要求原父任务共享资源账本')
+    lease = ledger.acquire(args.event_workers - 1,
+        (args.event_workers - 1) * 768 * 1024**2, label='bbo-event-workers')
+    if lease is None:
+        raise MemoryError('BBO事件worker超过原共享CPU或内存预算')
+    with lease:
+        return _bounded_side(source, task, args)
+
+
+def _bounded_side(source, task, args):
     started, cpu = time.monotonic(), time.process_time()
     specification, side = task
     stage = bool(args.grid_side_only)
@@ -66,6 +80,13 @@ def bounded_side(source, task, args):
             if stage and _resident_bytes() > 32 * 1024**3:
                 raise MemoryError('BBO独立来源超过已准入32GiB工作集')
             grid = collector._accumulator
+            if args.prefault_grid:
+                prefault_started=time.monotonic()
+                print(json.dumps(dict(event='bbo_grid_prefault_started',cells=grid.cells)),flush=True)
+                for name in ('scores','times','sequences','cancels','ordinals'):
+                    getattr(grid,name).fill(0)
+                print(json.dumps(dict(event='bbo_grid_prefault_complete',
+                    seconds=time.monotonic()-prefault_started,resident_bytes=_resident_bytes())),flush=True)
             print(json.dumps(dict(event='bbo_grid_admitted', specification=specification,
                 side='B' if side == 0 else 'S', cells=grid.cells, grid_bytes=grid.cells * 28,
                 planned_peak_bytes=grid.planned_peak, resident_bytes=_resident_bytes(),
@@ -162,6 +183,7 @@ def main():
     parser.add_argument('--expected-bbo-identity')
     parser.add_argument('--specification',type=int,default=1)
     parser.add_argument('--event-workers',type=int,default=1,choices=range(1,17))
+    parser.add_argument('--prefault-grid',action='store_true')
     args=parser.parse_args()
     if len(args.date or []) != 1 or len(args.code or []) != 1 or args.stock_mode != 'candidate':
         raise ValueError('BBO网格恢复只接受单日单股candidate')

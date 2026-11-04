@@ -57,6 +57,7 @@ def complete_side_source(lifecycle, prestate, context, original, settings, kwarg
         source.update(bbo_checkpoint_root=settings.bbo_checkpoint_root,
             bbo_checkpoint_scratch=settings.bbo_checkpoint_scratch,
             bbo_checkpoint_identity=source_identity(source, settings.bbo_checkpoint_contract))
+    source['resource_ledger'] = settings.ledger
     return source, prepared
 
 
