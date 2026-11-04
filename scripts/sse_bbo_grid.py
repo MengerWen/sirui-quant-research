@@ -298,7 +298,9 @@ class BboTimeGrid:
             raise ValueError('invalid BBO candidate ranges')
         offsets=np.r_[0,np.cumsum(lengths[:-1])].astype(np.int64)
         active=np.flatnonzero(lengths>0)
-        order=active[np.argsort(events[active],kind='stable')]
+        # direct逐范围更新最终格点，只需保留各事件的原范围顺序。
+        order=(active if self.range_engine=='direct' else
+            active[np.argsort(events[active],kind='stable')])
         workers=self.event_workers-1
         owners=(self.event_codes[events[order]]//self.event_owner_block)%workers
         grouped=np.argsort(owners,kind='stable')

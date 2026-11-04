@@ -1,0 +1,5 @@
+Running as unit: guard-sse-extreme-dispatch128-warm-three-01a1a606-561dfe0c.scope; invocation ID: 497a0e3b70c441538116f872992164e3
+  File "<string>", line 21
+    stat=Path('/proc/self/task/'str(t.native_id)'/stat').read_text().split(') ',1)[1].split()
+                                ^^^^^^^^^^^^^^^^
+SyntaxError: invalid syntax. Is this intended to be part of the string?
