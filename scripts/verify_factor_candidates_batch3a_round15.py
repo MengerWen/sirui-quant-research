@@ -8,6 +8,7 @@ import math
 import multiprocessing as mp
 from pathlib import Path
 import statistics
+import time
 
 import numpy as np
 import pandas as pd
@@ -19,7 +20,7 @@ import factor_candidates_batch3a_round15 as production
 
 _STOCK = _MARKET = _INDUSTRY = None
 _SCOPES = None
-_HISTORY = _DAY_FRAMES = _HISTORY_CALENDAR = None
+_HISTORY = _DAY_FRAMES = _HISTORY_CALENDAR = _PREFIX_GROUPS = None
 
 
 def valid(value):
@@ -146,6 +147,7 @@ def scalar_aggregate(frame,bounds):
 
 def scalar_market_prefix(job):
     day,bounds=job
+    cpu,wall=time.process_time(),time.perf_counter()
     f=_DAY_FRAMES[day].copy()
     i=_HISTORY_CALENDAR.index(day)
     derived={name:[] for name in ['spread_median','depth_median','spread_threshold','depth_threshold','spread_z','depth_z']}
@@ -164,7 +166,33 @@ def scalar_market_prefix(job):
             history=[math.log(v) if valid(v) and v>0 else math.nan for v in array[max(0,i-60):i]]
             derived[name+'_z'].append(common.scalar_z(current,history))
     for name,values in derived.items():f[name]=values
-    return day,scalar_aggregate(f,bounds)
+    independent=scalar_aggregate(f,bounds)
+    perturbed=_DAY_FRAMES[day].copy()
+    changed_values={name:[] for name in derived}
+    for code in perturbed.code:
+        h=_PREFIX_GROUPS[code].copy()
+        h.loc[h.date.gt(day),h.select_dtypes('number').columns]=987654321.
+        h.loc[h.date.ge(day),['close','volume','total_turnover','circulation_a']]=987654321.
+        row=production.stock_history(h,_HISTORY_CALENDAR).set_index('date').loc[day]
+        for name in changed_values:changed_values[name].append(row[name])
+    for name,values in changed_values.items():perturbed[name]=values
+    future_market,future_industry=production.market_day(perturbed,bounds)
+    future_industry={r['industry']:r[production.vid('LIQCOMMON-INDUSTRY-002',1)] for r in future_industry}
+    return day,dict(independent=independent,future_market=future_market,future_industry=future_industry,
+                    rows=len(f),cpu_seconds=time.process_time()-cpu,wall_seconds=time.perf_counter()-wall)
+
+
+def industry_samples(table,column):
+    ordered=table.sort_values(['date','industry'],kind='stable')
+    finite=ordered.loc[ordered[column].notna()]
+    first=(finite if not finite.empty else ordered).iloc[[0]]
+    dates=sorted(ordered.date.unique())
+    holiday=next(d for a,d in zip(dates,dates[1:]) if (pd.Timestamp(d)-pd.Timestamp(a)).days>3)
+    after=ordered.loc[ordered.date.eq(holiday)]
+    known=after.loc[after[column].notna()]
+    after=(known if not known.empty else after).iloc[[0]]
+    spread=ordered.iloc[np.linspace(0,len(ordered)-1,12,dtype=int)]
+    return pd.concat([first,after,spread,ordered]).drop_duplicates(['date','industry']).iloc[:10]
 
 
 def pair_job(pair):
@@ -230,7 +258,7 @@ def correlations(pre,stock,market,industry):
 
 
 def verify(args,pre,stock,market,industry,joined,calendar,pool,receipts,*,gate=False):
-    global _HISTORY,_DAY_FRAMES,_HISTORY_CALENDAR
+    global _HISTORY,_DAY_FRAMES,_HISTORY_CALENDAR,_PREFIX_GROUPS
     full_market,full_industry=market,industry
     formal=stock.loc[stock.date.ge('2024-01-02')].copy()
     market=market.loc[market.date.ge('2024-01-02')].copy()
@@ -244,6 +272,7 @@ def verify(args,pre,stock,market,industry,joined,calendar,pool,receipts,*,gate=F
     actual=formal.set_index(['date','code'])
     samples=common.stock_samples(formal_pool)
     checks,future,failed=[],[],set()
+    future_stock={}
     for record in pre['records']:
         if record['scope']!='stock':continue
         c=record['variant_id']
@@ -261,11 +290,17 @@ def verify(args,pre,stock,market,industry,joined,calendar,pool,receipts,*,gate=F
             frame.loc[outcome,['close','volume','total_turnover','circulation_a']]=987654321.
             n=int(c[-2:])
             relative=n=={'AUCTION-IMBALANCE-001':5,'AUCTION-INSTABILITY-001':2,'AUCTION-REVISION-001':2,'CLOSEAUC-RESID-002':4}[c.rsplit('-',1)[0].removeprefix('VAR-')]
+            key=sample['date'],sample['code']
+            if key not in future_stock:
+                future_stock[key]=production.stock_history(frame,calendar).set_index('date').loc[sample['date']]
             if relative:
-                unchanged=True
-            else:
-                changed=production.stock_history(frame,calendar).set_index('date').loc[sample['date'],c]
-                unchanged=common.equal(value,changed)
+                family=c.rsplit('-',1)[0].removeprefix('VAR-')
+                parent=production.vid(family,1)
+                peers=formal.loc[formal.date.eq(sample['date'])].copy()
+                peers.loc[peers.code.eq(sample['code']),parent]=future_stock[key][parent]
+                changed=production.cross_stock(peers).loc[lambda x:x.code.eq(sample['code']),c].iloc[0]
+            else:changed=future_stock[key][c]
+            unchanged=common.equal(value,changed)
             future.append(dict(variant=c,**sample,passed=unchanged,raw_page_suffix_check=True))
             if not unchanged:failed.add(c)
     bounds={day:value for r in receipts for day,value in r['bounds'].items()}
@@ -275,6 +310,7 @@ def verify(args,pre,stock,market,industry,joined,calendar,pool,receipts,*,gate=F
               for c,g in groups.items()}
     _DAY_FRAMES={day:g for day,g in joined.groupby('date',sort=False)}
     _HISTORY_CALENDAR=calendar
+    _PREFIX_GROUPS=groups
     requested=set()
     for record in pre['records']:
         c=record['variant_id']
@@ -282,16 +318,14 @@ def verify(args,pre,stock,market,industry,joined,calendar,pool,receipts,*,gate=F
             dates=market.date.tolist()
             requested.update(common.choose_dates(market[c].tolist(),dates))
         elif record['scope']=='industry':
-            valid_rows=industry.loc[industry[c].notna()]
-            rows=pd.concat([valid_rows,industry]).drop_duplicates(['date','industry'])
-            requested.update(rows.iloc[np.linspace(0,len(rows)-1,10,dtype=int)].date)
+            requested.update(industry_samples(industry,c).date)
     with ProcessPoolExecutor(max_workers=15,mp_context=mp.get_context('fork')) as executor:
         shared_cache=dict(executor.map(scalar_market_prefix,[(d,bounds.get(d,zero)) for d in sorted(requested)],chunksize=1,buffersize=30))
-    _HISTORY=_DAY_FRAMES=None
+    _HISTORY=_DAY_FRAMES=_PREFIX_GROUPS=None
     def shared(day):
         if day not in shared_cache:
             raise ValueError('shared prefix date was not independently evaluated')
-        return shared_cache[day]
+        return shared_cache[day]['independent']
     for record in pre['records']:
         c=record['variant_id']
         if record['scope']=='stock':continue
@@ -311,16 +345,15 @@ def verify(args,pre,stock,market,industry,joined,calendar,pool,receipts,*,gate=F
                 if not passed:failed.add(c)
                 parent=production.vid(family,1)
                 changed=full_market.copy()
-                changed.loc[changed.date.gt(day),parent]=987654321.
+                changed.loc[changed.date.gt(day),changed.select_dtypes('number').columns]=987654321.
+                changed.loc[changed.date.eq(day),parent]=shared_cache[day]['future_market'][parent]
                 altered=(production.shared_history(changed,full_industry,calendar)[0].set_index('date').loc[day,c]
-                         if int(c[-2:])==2 else shared(day)[0][c])
+                         if int(c[-2:])==2 else shared_cache[day]['future_market'][c])
                 unchanged=common.equal(value,altered)
                 future.append(dict(variant=c,date=day,passed=unchanged,raw_page_suffix_check=True))
                 if not unchanged:failed.add(c)
         else:
-            valid_rows=industry.loc[industry[c].notna()]
-            sample_rows=pd.concat([valid_rows,industry]).drop_duplicates(['date','industry'])
-            picks=sample_rows.iloc[np.linspace(0,len(sample_rows)-1,10,dtype=int)]
+            picks=industry_samples(industry,c)
             for row in picks.itertuples():
                 day,name=row.date,row.industry
                 base_value=shared(day)[1].get(name,math.nan)
@@ -335,7 +368,8 @@ def verify(args,pre,stock,market,industry,joined,calendar,pool,receipts,*,gate=F
                 checks.append(dict(variant=c,date=day,industry=name,actual=value,expected=expected,passed=passed))
                 if not passed:failed.add(c)
                 changed=full_industry.copy()
-                changed.loc[changed.date.gt(day),parent]=987654321.
+                changed.loc[changed.date.gt(day),changed.select_dtypes('number').columns]=987654321.
+                changed.loc[changed.date.eq(day)&changed.industry.eq(name),parent]=shared_cache[day]['future_industry'].get(name,math.nan)
                 altered=production.shared_history(full_market,changed,calendar)[1]
                 result=altered.loc[altered.date.eq(day)&altered.industry.eq(name),c].iloc[0]
                 unchanged=common.equal(value,result)
@@ -361,6 +395,7 @@ def verify(args,pre,stock,market,industry,joined,calendar,pool,receipts,*,gate=F
     return common.clean(dict(status='gate_preview_checked' if gate and not failed else 'verified' if not failed else 'column_failures',
         accepted=[] if gate else [c for c in records if c not in failed],failed=sorted(failed),manual=checks,future=future,
         prefix_counts=counts,missing=missing,correlations=pairs,high_correlation=[r for r in pairs if r['above_095']],
+        shared_prefix_telemetry=[dict(date=d,rows=r['rows'],cpu_seconds=r['cpu_seconds'],wall_seconds=r['wall_seconds']) for d,r in shared_cache.items()],
         opening_comparisons=sum(r['opening_comparisons'] for r in receipts),opening_mismatches=0,
         close_last_frame=dict(rows=len(close),qualified=qualified,qualified_fraction=qualified/len(close) if len(close) else None,reasons=reasons),
         market_same_value=not market.date.duplicated().any(),industry_same_value=not industry.duplicated(['date','industry']).any(),
