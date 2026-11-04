@@ -83,3 +83,57 @@ def test_capacity_reports_actual_notional_by_full_pool_cap_band():
     assert {r['size_band'] for r in result['capacity']}=={'Q1','missing'}
     assert result['missing_start_cases']==[dict(code='000002',window='entry',queried_seconds=600.)]
     assert result['traded_without_snapshot'][0]['code']=='000002'
+
+
+def test_day_publication_keeps_receipt_identity_after_payload_staging(tmp_path,monkeypatch):
+    import json
+    day='2024-01-02';codes=['000001','000002']
+    hot=tmp_path/'hot';hot.mkdir();control=tmp_path/'control'
+    monkeypatch.setattr(production,'HOT',hot);monkeypatch.setattr(production,'CONTROL',control)
+    monkeypatch.setattr(production,'_CONTEXT',{'features':{'dates':[day]}})
+    monkeypatch.setattr(production,'_SCIENCE','science');monkeypatch.setattr(production,'_REVISION','revision')
+    reference=pd.DataFrame(dict(code=codes,delisting=False))
+    windows=pd.DataFrame([dict(code=c,date=day,window=w) for c in codes for w in production.WINDOWS])
+    labels={h:pd.DataFrame(dict(code=codes,date=day,raw_return=[.1,.2])) for h in ('m10','morning','close')}
+    monkeypatch.setattr(production.shared,'prepare_quote_day',lambda day,ctx:(codes,reference,'receipt-sha'))
+    monkeypatch.setattr(production,'iter_snapshot_summaries',lambda *a,**kw:iter([windows]))
+    monkeypatch.setattr(production.b4,'minute_day',lambda *a:(pd.DataFrame(),[]))
+    monkeypatch.setattr(production,'minute_capacity',lambda *a,**kw:windows)
+    monkeypatch.setattr(production,'build_quote_labels',lambda *a,**kw:labels)
+    monkeypatch.setattr(production.b4,'complete_label_universe',lambda labels,*a,**kw:labels)
+    monkeypatch.setattr(production.shared,'read_b4_json',lambda *a:({'artifacts':{}},'receipt-sha'))
+    monkeypatch.setattr(production,'audit_day',lambda *a:{})
+    monkeypatch.setattr(production,'comparisons',lambda *a:[])
+    published=[]
+    def publish(path,relative):
+        assert path.exists()
+        if relative.startswith('receipts/'):
+            assert path==control/'receipts'/('b04-'+day+'.json')
+            assert json.loads(path.read_text())['date']==day
+        published.append(relative)
+        return dict(path=str(production.OUTPUT/relative),sha256=path.name,bytes=path.stat().st_size)
+    monkeypatch.setattr(production,'publish',publish)
+    result=production.produce_day((day,'b04',pd.Series([1.,2.],index=codes)))
+    assert published[-1]=='receipts/b04-'+day+'.json'
+    assert len(published)==5 and len(result['row']['artifacts'])==4
+    assert not list(hot.iterdir())
+
+
+def test_completed_day_receipt_recovery_checks_dependencies_and_publishes_without_computation(tmp_path,monkeypatch):
+    import json
+    day='2024-01-02';hot=tmp_path/'hot';hot.mkdir()
+    monkeypatch.setattr(production,'HOT',hot);monkeypatch.setattr(production,'CONTROL',tmp_path/'control')
+    row=receipt(day);row.update(code_sha256='codes',b4_receipt_sha256='b4')
+    source=hot/'completed-day.json';source.write_text(json.dumps(row))
+    context={'features':{'dates':[day],'days':[dict(date=day,code_sha256='codes')]}}
+    class Publication:
+        def readback_sha256(self,path):return path.stem
+    monkeypatch.setattr(production.ObjectPublication,'for_path',lambda path:Publication())
+    monkeypatch.setattr(production.shared,'read_b4_json',lambda relative:({},'b4'))
+    monkeypatch.setattr(production,'publish',lambda path,relative:dict(path=relative,sha256=production.sha256(path)))
+    recovered=production.recover_receipt(source,'science',context)
+    assert recovered['receipt']['path']=='receipts/prod-'+day+'.json'
+    assert json.loads((production.CONTROL/'receipts'/('prod-'+day+'.json')).read_text())==row
+    monkeypatch.setattr(production.shared,'read_b4_json',lambda relative:({},'different'))
+    with pytest.raises(production.ContractError,match='依赖'):
+        production.recover_receipt(source,'science',context)

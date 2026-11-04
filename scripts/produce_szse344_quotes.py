@@ -150,6 +150,31 @@ def scientific_payload(row):
     return {k:v['sha256'] for k,v in row['artifacts'].items()}
 
 
+def recover_receipt(source, science, context):
+    """完整回读已完成的日记录及载荷，补齐规范收据，不重算科学结果。"""
+    source=Path(source)
+    if source.is_relative_to(OUTPUT):
+        row,digest=ObjectPublication.for_path(source).read_json(source,with_sha256=True)
+    elif any(source.resolve().is_relative_to(root.resolve()) for root in (HOT,CONTROL)) and not source.is_symlink():
+        if source.stat().st_size>DAY_RECEIPT_LIMIT:raise ContractError('待恢复日记录超预算')
+        row=json.loads(source.read_text());digest=sha256(source)
+    else:raise ContractError('待恢复日记录越出任务根')
+    verify_receipt(row,science,context['features']['dates'],
+        lambda a:ObjectPublication.for_path(a['path']).readback_sha256(Path(a['path'])))
+    feature=next(r for r in context['features']['days'] if r['date']==row['date'])
+    previous,receipt_sha=shared.read_b4_json('receipts/labels-'+row['date']+'.json')
+    if row['code_sha256']!=feature['code_sha256'] or row['b4_receipt_sha256']!=receipt_sha:
+        raise ContractError('待恢复日记录直接依赖不同')
+    parts=Path(row['artifacts']['windows']['path']).relative_to(OUTPUT).parts
+    if len(parts)!=4 or parts[0]!='days' or parts[2]!=row['date']:
+        raise ContractError('待恢复日载荷布局不同')
+    prefix=parts[1]
+    if prefix not in {'b01','b04','b08','b14','prod'}:raise ContractError('待恢复日执行分片未知')
+    target=CONTROL/'receipts'/(prefix+'-'+row['date']+'.json')
+    immutable_json(target,row);record=publish(target,'receipts/'+target.name)
+    return dict(source=str(source),source_sha256=digest,receipt=record,date=row['date'])
+
+
 def worker_init(science, revision):
     global _CONTEXT, _SCIENCE, _REVISION
     configure(); _CONTEXT = shared.load_quote_sources(); _SCIENCE = science; _REVISION = revision
@@ -214,12 +239,12 @@ def audit_day(day, codes, reference, windows, labels, cap):
 
 def produce_day(task):
     day,prefix,cap=task; started=time.monotonic(); cpu=time.process_time()
-    path=CONTROL/'receipts'/(prefix+'-'+day+'.json')
-    if path.exists():
-        row=json.loads(path.read_text())
+    receipt_path=CONTROL/'receipts'/(prefix+'-'+day+'.json')
+    if receipt_path.exists():
+        row=json.loads(receipt_path.read_text())
         verify_receipt(row,_SCIENCE,_CONTEXT['features']['dates'],
             lambda a:ObjectPublication.for_path(a['path']).readback_sha256(Path(a['path'])))
-        return dict(row=row,receipt=publish(path,'receipts/'+path.name))
+        return dict(row=row,receipt=publish(receipt_path,'receipts/'+receipt_path.name))
     codes,reference,receipt_sha=shared.prepare_quote_day(day,_CONTEXT)
     all_ref=reference.set_index('code').reindex(codes).rename_axis('code').reset_index()
     telemetry=[]; backfill=[]; fetch=time.monotonic()
@@ -259,9 +284,9 @@ def produce_day(task):
         minute_sources=minute_origins,minute_imports={k:v.identity for k,v in sources._sources.items()},
         snapshot_wall_seconds=fetch,wall_seconds=time.monotonic()-started,cpu_seconds=time.process_time()-cpu,
         worker_pid=os.getpid(),parser_threads=1,raw_snapshot_persisted=False)
-    immutable_json(path,row)
-    if path.stat().st_size>DAY_RECEIPT_LIMIT:raise ContractError('单日审计超过256KiB包络')
-    published=publish(path,'receipts/'+path.name)
+    immutable_json(receipt_path,row)
+    if receipt_path.stat().st_size>DAY_RECEIPT_LIMIT:raise ContractError('单日审计超过256KiB包络')
+    published=publish(receipt_path,'receipts/'+receipt_path.name)
     return dict(row=row,receipt=published)
 
 
@@ -309,7 +334,7 @@ def write_document(name,value):
     return publish(path,name)
 
 
-def run(revision):
+def run(revision, receipt_sources=()):
     configure()
     if os.getuid()!=1007 or subprocess.check_output(['git','rev-parse','HEAD'],cwd=REPO,text=True).strip()!=revision:
         raise ContractError('V3账户或执行版本不同')
@@ -323,6 +348,8 @@ def run(revision):
         (REPO/'因子/algobench/src/algobench/ml/szse344_quotes.py',
          REPO/'因子/algobench/src/algobench/factor_candidates_batch1c.py')})
     science_hash=logical_hash(science)
+    recovered=[recover_receipt(path,science_hash,context) for path in receipt_sources]
+    if recovered:durable_json(CONTROL/('recovered-receipts-'+run_id+'.json'),recovered)
     selected,recovery=discover(science_hash,dates)
     durable_json(CONTROL/('recovery-'+run_id+'.json'),recovery)
     if len(selected)==683 and not client('wangly').absent((OUTPUT/'summary.json').relative_to('/home/wangly/hdd-store').as_posix()):
@@ -404,7 +431,8 @@ def run(revision):
 
 def main():
     parser=argparse.ArgumentParser(description=__doc__);parser.add_argument('--revision',required=True)
-    args=parser.parse_args();run(args.revision)
+    parser.add_argument('--recover-receipt',action='append',default=[])
+    args=parser.parse_args();run(args.revision,args.recover_receipt)
 
 
 if __name__=='__main__':main()
