@@ -347,3 +347,7 @@ compact匹配helper为`b33109a1a6e048e6c8b6fb901c530c2edaf64a3e`，与共享恢�
 11:17完整核对仍为81/82日、187386股票日，仅7月27日缺口；r17在源准备阶段实测0.9998核、29188415488字节，无scope内存事件且未冻结。账户新基线记录在r17/account-memory-baseline.json；相对r12的旧累计基线，账户max增加110、OOM和OOM-kill各增加1，期间发生了10:12大股失败，不能再将全任务称为零OOM。r17增量与失败前历史分开记录。匹配上界按格点、实际边及dummy公式在r17/admission-bound-supplement.json补充，旧启动收据保留；实际匹配阶段仍重新计算准入。
 
 本轮结束的三个Windows测试目录已核对无进程引用、链接或保护属性，普通删除327文件、1871679逻辑字节及150子目录，三个根路径均确认不存在，日志保留。其他仅用内存的测试未创建对应basetemp目录；服务器grid-qualification-r16的JIT缓存仍由在途卖侧使用，暂不释放。旧只读夹具和未归档fa4源码仍按既有记录保留，不宣称已经处理。
+
+完整BBO后续入口continue_sse_factor_after_bbo复用既有request_namespace、pidfd身份检查、guard_without_trading_pause、Campaign及原d08完整单股入口，不改数学源码。它按启动UID、起始tick和完整argv绑定在途r17 guard，通过pidfd退出事件等待；正常退出且四侧已全部原生回读、候选分侧计数仍为3276804311后，才运行原完整单股，强制require_bbo_reuse并保存正式股票结果。F40缓存、热根、准入清单及冻结依赖原样保留。随后复用现有prepare_normal/run_dates/finish完成7月27日、月度和80日最终签收；本接续根下所有guard显式off、100G/1600%/swap0。来源失败或身份改变只登记首因，不重试、不派发后续计算。
+
+接续命令、日期/股票限制及既有无暂停guard检查共14项通过，日志为sse-bbo-continuation-paths-01a19ff8.log；临时目录沿用D:/MG/_TaskRuntime/sirui下任务专属64MiB预算，消费者结束后普通释放、日志保留、2026-11-09复查。接续控制器只等待计算依赖的退出事件，不创建定时任务或监控服务；真正进入下一阶段及签收状态以原生guard和结果收据为准。
