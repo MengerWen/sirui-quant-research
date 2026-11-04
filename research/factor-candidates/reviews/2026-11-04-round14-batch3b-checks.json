@@ -1,7 +1,7 @@
 {
   "schema": "round14-batch3b-checks-v1",
-  "status": "F1_F2_F3_complete_end_to_end_gate_r05_running",
-  "as_of_local": "2026-11-04T21:28:00.617850+08:00",
+  "status": "F1_F2_F3_complete_full_run_r05_running",
+  "as_of_local": "2026-11-04T21:38:08.926278+08:00",
   "plan": "PLAN/2026-11-04-factor-candidates-round14.md",
   "a_commit": "37e54d9a50d047254a5de7214e6a3c62fff2db2d",
   "controller_confirmation": "2026-11-04T11:31:00+08:00",
@@ -2303,12 +2303,12 @@
     }
   },
   "compute": {
-    "status": "gate_running",
+    "status": "full_run_running",
     "code_sha": "3cb703d32aab9b38b6d862e3504b05091dbf8428",
     "attempt": "r05",
-    "full_run_started": false,
+    "full_run_started": true,
     "full_period_accepted_columns": 0,
-    "previous_projection_seconds": 12513.986102085228,
+    "projection_seconds": 12931.313854157748,
     "acceptance_report": "2026-11-04-batch3b-acceptance.json"
   },
   "evidence": [
@@ -2620,6 +2620,11 @@
     {
       "sha": "3cb703d32aab9b38b6d862e3504b05091dbf8428",
       "subject": "将小样本全缺失历史列留待全期验收",
+      "remote_main_contains": true
+    },
+    {
+      "sha": "87830d3336ab1b8dd46be9eea738d230bcad8370",
+      "subject": "记录3b速度门实测与公告未知分类处理",
       "remote_main_contains": true
     }
   ],
