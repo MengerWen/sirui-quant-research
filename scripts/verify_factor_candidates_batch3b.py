@@ -2,7 +2,6 @@
 from __future__ import annotations
 
 from bisect import bisect_right
-from itertools import combinations
 import math
 import statistics
 
@@ -17,26 +16,35 @@ class Oracle:
     def __init__(self, raw, days, pool, flows, endpoints, weights, etf_minutes, events, metadata):
         self.raw = {c:g.set_index('date').reindex(days) for c,g in raw.groupby('code',sort=False)}
         self.days, self.pool, self.weights = days, pool, weights
-        self.flows = flows.set_index(['date','etf']).net_flow
-        self.returns = endpoints.set_index(['date','code']).ret
-        self.etf = etf_minutes.set_index(['date','code'])
+        self.pool_days = {c:set(g.date) for c,g in pool.groupby('code',sort=False)}
+        self.flows = flows.reindex(columns=['date','etf','net_flow']).set_index(['date','etf']).net_flow
+        self.returns = endpoints.reindex(columns=['date','code','ret']).set_index(['date','code']).ret
+        self.etf = etf_minutes.reindex(columns=['date','code','ret','early_amount']).set_index(['date','code'])
         self.events, self.metadata = events, metadata
         self.pressure_cache, self.delta_cache, self.congestion_cache = {}, {}, {}
+        self.weight_cache = {}
 
     def weights_at(self, day, etfs):
+        key = day, tuple(etfs)
+        if key in self.weight_cache:
+            return self.weight_cache[key]
         cutoff = (pd.Period(day,'M')-2).end_time.date().isoformat()
         result = {}
         for etf in etfs:
             rows = self.weights.loc[self.weights.etf.eq(etf) & self.weights.date.le(cutoff)]
             if rows.empty:
+                self.weight_cache[key] = None
                 return None
             rows = rows.loc[rows.date.eq(rows.date.max())]
             result[etf] = dict(zip(rows.code, map(float,rows.weight)))
+        self.weight_cache[key] = result
         return result
 
     def pressure(self, code, day):
         from run_factor_candidates_batch3b import ETFS
         key = code,day
+        if day not in self.pool_days.get(code, ()):
+            return math.nan
         if key in self.pressure_cache:
             return self.pressure_cache[key]
         weights = self.weights_at(day, ETFS)
@@ -194,13 +202,42 @@ def stock_samples(pool, stock, endpoints):
     return choices
 
 
-def verify_prefixes(stock, market, formal, oracle, endpoints):
+def missing_basket_sample(oracle, formal, selection):
+    """Select a real deficient basket without inferring its cause from factor NaNs."""
+    if selection is None:
+        return None
+    formal_keys = pd.MultiIndex.from_frame(formal[['date','code']])
+    selected = selection.loc[pd.MultiIndex.from_frame(selection[['date','code']]).isin(formal_keys)]
+    for day, rows in selected.groupby('date', sort=True):
+        for etf in sorted(rows.selected_etf.dropna().unique()):
+            weights = oracle.weights_at(day, [etf])
+            if weights is None:
+                continue
+            members = weights[etf]
+            full = math.fsum(members.values())
+            covered = math.fsum(w for c,w in members.items()
+                if pd.notna(oracle.returns.get((day,c),math.nan))
+                and math.isfinite(float(oracle.returns.get((day,c),math.nan))))
+            if full > 0 and covered/full < .95:
+                code = rows.loc[rows.selected_etf.eq(etf),'code'].min()
+                return dict(date=day,code=code,kind='missing_basket_coverage',
+                            selected_etf=etf,coverage=covered/full)
+    return None
+
+
+def verify_prefixes(stock, market, formal, oracle, endpoints, selection=None):
     samples=stock_samples(formal,stock,endpoints)
+    basket_sample = missing_basket_sample(oracle,formal,selection)
+    lead_samples = list(samples)
+    if basket_sample is not None:
+        key = basket_sample['date'],basket_sample['code']
+        position = next((i for i,r in enumerate(lead_samples) if (r['date'],r['code']) == key), len(lead_samples)-1)
+        lead_samples[position] = basket_sample
     lookup=stock.set_index(['date','code']);mk=market.set_index('date')
     checks=[];failed=set()
     columns=[c for c in stock if c.startswith('VAR-')]
     for column in columns:
-        for sample in samples:
+        for sample in lead_samples if 'ETF-LEAD' in column else samples:
             actual=lookup.loc[(sample['date'],sample['code']),column]
             expected=oracle.value(column,sample['date'],sample['code'])
             passed=equal(actual,expected)
@@ -208,10 +245,18 @@ def verify_prefixes(stock, market, formal, oracle, endpoints):
             if not passed:failed.add(column)
     from verify_factor_candidates_batch2 import choose_dates
     for column in [c for c in market if c.startswith('VAR-')]:
-        for day in choose_dates(market[column].tolist(),market.date.tolist()):
+        try:
+            dates=choose_dates(market[column].tolist(),market.date.tolist())
+        except StopIteration:
+            days=market.date.tolist()
+            first=next((d for d,v in zip(days,market[column]) if pd.notna(v) and math.isfinite(float(v))),days[0])
+            dates=list(dict.fromkeys([first,*[days[i] for i in np.linspace(0,len(days)-1,12,dtype=int)]]))[:10]
+        for day in dates:
             actual=mk.loc[day,column];expected=oracle.value(column,day)
             passed=equal(actual,expected)
             checks.append(dict(column=column,date=day,actual=actual,expected=expected,passed=passed))
             if not passed:failed.add(column)
-    return clean(dict(checks=checks,failed=sorted(failed),stock_samples=samples,
+    raw_samples = list({(r['date'],r['code']):r for r in samples+lead_samples}.values())
+    return clean(dict(checks=checks,failed=sorted(failed),stock_samples=raw_samples,
+        lead_samples=lead_samples,basket_coverage_case=basket_sample or {'status':'no deficient selected basket observed'},
         contract='scalar prefix sums, medians, sample stdev and business-key clocks; independent of panel functions'))
