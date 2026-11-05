@@ -1,0 +1,29 @@
+{
+  "schema": "szse344-stage1-control-archive-v1",
+  "source_root": "/home/wangly/.local/state/sirui/szse344-b6-stage1-20261105-01a1a9ba",
+  "source_files": 272,
+  "source_bytes": 3257577,
+  "archive_sha256": "c8d63a2fc15c1e7851b745fa11f081726097a3dd6e3848ec393f4c2e7cc0ea66",
+  "archive_bytes": 454171,
+  "objects": [
+    {
+      "path": "/home/wangly/hdd-store/outputs/sirui/szse344-b6-stage1-20261105-01a1a9ba/closeout/control-evidence.zip",
+      "sha256": "c8d63a2fc15c1e7851b745fa11f081726097a3dd6e3848ec393f4c2e7cc0ea66",
+      "bytes": 454171,
+      "full_native_readback": true,
+      "local_readback_sha256": "c8d63a2fc15c1e7851b745fa11f081726097a3dd6e3848ec393f4c2e7cc0ea66"
+    },
+    {
+      "path": "/home/wangly/hdd-store/outputs/sirui/szse344-b6-stage1-20261105-01a1a9ba/closeout/control-manifest.json",
+      "sha256": "b75c778053d4ae1140e8e7edd3dc2df27f00992d46486c22febeb5078f9d0caa",
+      "bytes": 113015,
+      "full_native_readback": true,
+      "local_readback_sha256": "b75c778053d4ae1140e8e7edd3dc2df27f00992d46486c22febeb5078f9d0caa"
+    }
+  ],
+  "restored_files": 272,
+  "restore_verified": true,
+  "review_date": "2026-11-12",
+  "created_epoch": 1793898156.6640563,
+  "control_retained_for": "D15 audit and future separately approved W5 discovery/clock; no business continuation"
+}
