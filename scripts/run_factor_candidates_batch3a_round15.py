@@ -18,6 +18,7 @@ import pandas as pd
 import run_factor_candidates_batch3a_round14 as engine
 import factor_candidates_batch3a_round15 as math3
 import factor_candidates_round14_support as support
+import factor_candidates_round15_runtime as runtime
 import verify_factor_candidates_batch2 as common
 from sirui_trading_window import BEIJING
 
@@ -26,6 +27,7 @@ _GROUPS = _CALENDAR = _CROSS = _BOUNDS = None
 STOCK_RAW = ['U','M','reference','auction_open','auction_volume','wiggle','variation','flips','tail_std',
              'revision','efficiency','tail_revision','spread','depth','depth_qty','upper_touch','lower_touch',
              'upper_unlocked','lower_unlocked','book_valid','auction_valid']
+runtime.inherited()
 
 
 def science(args, selection, *, source_only=False):
@@ -341,7 +343,7 @@ def gate(args):
             **components),bounded_cost_measurements=cost,
         preview=preview,validation=validation,acceptance_observed_seconds=acceptance_seconds,
         preview_scope='five source dates on the full calendar; unfetched historical values are missing, no final columns accepted',
-        timing=timing,suspension=suspension,full_period_started=False,
+        timing=timing,suspension=suspension,full_period_started=False,runtime_authorization=runtime.current(),
         unverified='full-period source stability, extreme source days and final independent prefixes; first formal batch rechecks rate',
         recovery_scenario=dict(failures=1,discovery_seconds=60,redeployment_seconds=getattr(args,'redeployment_seconds',None),
             checkpoint_revalidation_seconds=components.get('checkpoint_revalidation_scenario_seconds'),unfinished_batch_dates=4),
@@ -393,7 +395,7 @@ def full(args):
     accepted=verify(args,pre,stock,market,industry,joined,calendar,pool,receipts)
     accepted.update(revision=args.revision,start=started,end=datetime.now(BEIJING).isoformat(),
         wall_seconds=time.perf_counter()-wall,manifest=manifest,timing=timing,source_receipts=[compact_receipt(r) for r in receipts],
-        suspension=suspension,account='wangly')
+        suspension=suspension,account='wangly',runtime_authorization=runtime.current())
     root=args.root/'runs'/args.attempt
     support.immutable_json(root/'acceptance.json',common.clean(accepted))
     if accepted['status']=='verified':
@@ -405,7 +407,7 @@ def full(args):
 
 def main():
     p=argparse.ArgumentParser(description=__doc__)
-    p.add_argument('stage',choices=['preflight-gate','gate','preflight-full','full'])
+    p.add_argument('stage',choices=['runtime-probe','preflight-gate','gate','preflight-full','full'])
     p.add_argument('--root',type=Path,required=True)
     p.add_argument('--hot',type=Path,required=True)
     p.add_argument('--revision',required=True)
@@ -414,6 +416,7 @@ def main():
     p.add_argument('--gate-name',default='gate.json')
     p.add_argument('--redeployment-seconds',type=float)
     p.add_argument('--reuse-attempt')
+    p.add_argument('--opening-window-exemption',action='store_true')
     args=p.parse_args()
     if args.reuse_attempt and Path(args.reuse_attempt).name!=args.reuse_attempt:
         raise ValueError('reuse attempt must be a basename')
@@ -421,15 +424,24 @@ def main():
         raise ValueError('gate name must be a JSON basename')
     if args.stage in ('gate','preflight-gate') and (args.redeployment_seconds is None or args.redeployment_seconds<=0):
         raise ValueError('gate requires measured code/environment redistribution time')
-    if args.stage.startswith('preflight-'):
-        old.frozen_registry()
-        setup(args)
-        if args.stage=='preflight-full':
-            g=json.loads((args.root/args.gate_name).read_text())
-            if not g['full_admission']:raise ValueError('five-day gate did not admit the full period')
-        support.preflight(args,'batch3a-round15-'+args.stage.removeprefix('preflight-'))
-    else:
-        {'gate':gate,'full':full}[args.stage](args)
+    with runtime.authorization(args):
+        if args.stage=='runtime-probe':
+            if runtime.current() is None:raise ValueError('runtime probe requires explicit task authorization')
+            with ProcessPoolExecutor(max_workers=2,mp_context=mp.get_context('spawn')) as executor:
+                checks=list(executor.map(runtime.probe_worker,range(2)))
+            support.immutable_json(args.root/'runs'/args.attempt/'runtime-probe.json',
+                dict(verified=True,queries=0,workers=checks,runtime_authorization=runtime.current()))
+            print(json.dumps(dict(stage='runtime_probe',verified=True,queries=0,checks=checks)),flush=True)
+        elif args.stage.startswith('preflight-'):
+            old.frozen_registry()
+            setup(args)
+            if args.stage=='preflight-full':
+                g=json.loads((args.root/args.gate_name).read_text())
+                if not g['full_admission']:raise ValueError('five-day gate did not admit the full period')
+            support.preflight(args,'batch3a-round15-'+args.stage.removeprefix('preflight-'),
+                evidence=dict(runtime_authorization=runtime.current()))
+        else:
+            {'gate':gate,'full':full}[args.stage](args)
 
 
 if __name__=='__main__':main()
