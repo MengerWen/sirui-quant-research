@@ -126,3 +126,11 @@ def test_imported_etf_receipt_reuses_verified_bytes_and_rejects_modified_payload
     payload.write_bytes(b'changed')
     with pytest.raises(ValueError,match='sealed source'):
         version.imported_primitive(receipt,row)
+
+
+def test_pressure_quality_separates_empty_windows_from_known_direction_dates():
+    flows=pd.DataFrame(dict(date=['2026-06-30','2026-07-13','2026-07-14'],
+        etf=['510050']*3,rows=[0.,1.,1.],classified_fraction=[None,0.,0.]))
+    result=version.pressure_quality(flows)
+    assert result['total_empty_window']==1 and result['empty_window_gate']['empty_etf_days']==1
+    assert result['total_direction_below_95']==2 and len(result['known_direction_days'])==2

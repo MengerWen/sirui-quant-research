@@ -514,6 +514,9 @@ def execute(args):
         prior_version_comparison=comparison,
         primitive_files=[r['file'] for r in flow_sources+minute_sources],
         rows=len(stock),days=stock.date.nunique(),generated_value_bytes=sum(x['bytes'] for x in manifest['files']))
+    if 'pressure' in args.families and getattr(args,'require_complete_primitives',False):
+        from factor_candidates_batch3b_round16 import pressure_quality
+        output['pressure_source_quality']=pressure_quality(flows)
     if is_pilot:
         ratio=764/len(chosen);formal_ratio=3517578/len(stock)
         etf_floor=(read_json(args.root/'runs/etf-source-r01/source-gate.json')['acquisition_estimates']['longest_day_seconds']

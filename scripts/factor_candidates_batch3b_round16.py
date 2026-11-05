@@ -8,6 +8,23 @@ import pandas as pd
 IDS=('VAR-EVENT-CONGESTION-001-01','VAR-EVENT-CONGESTION-001-02')
 
 
+def pressure_quality(flows):
+    from run_factor_candidates_batch3b_pressure_round15 import empty_stop, KNOWN_DIRECTION_DAYS
+    daily=[]
+    census=[]
+    for day,rows in flows.groupby('date',sort=True):
+        empty=rows.rows.eq(0)
+        low=rows.classified_fraction.lt(.95)
+        daily.append(dict(date=day,etf_days=len(rows),empty_window=int(empty.sum()),
+            empty_etfs=sorted(rows.loc[empty,'etf']),direction_below_95=int(low.sum()),
+            direction_below_95_etfs=sorted(rows.loc[low,'etf']),known_direction_day=day in KNOWN_DIRECTION_DAYS))
+        census.extend(dict(date=day,empty_window=bool(v)) for v in empty)
+    return dict(daily_counts=daily,empty_window_gate=empty_stop(census),
+        total_etf_days=len(flows),total_empty_window=sum(r['empty_window'] for r in daily),
+        total_direction_below_95=sum(r['direction_below_95'] for r in daily),
+        known_direction_days=[r for r in daily if r['known_direction_day']])
+
+
 def imported_primitive(receipt,row):
     """Resolve an immutable wenjie receipt against its verified wangly import."""
     import run_factor_candidates_batch3b_compute as compute
