@@ -1409,12 +1409,1677 @@
         "checkout": 1073741824,
         "hot": 2147483648
       }
-    }
+    },
+    "guard_archive": [
+      {
+        "source": "/home/wangly/.local/state/sirui/fc-round15-a-01a1a775/guard-output/algobench/reports/guard/fc-clock-r15-r01_20261104T230823Z_c10802bd1ca2402a80d42926688f6a2f.json",
+        "target": "sirui-wangly/wangly/outputs/sirui/factor-candidates/batch3a/fc-batch3a-20261105-r01/control/clock-guard.json",
+        "bytes": 6904,
+        "sha256": "7ee9b1522ce6a32e25f442bdc6455cfd9db9b2fe70420188ff44d016d922fbdc",
+        "native_readback": true,
+        "native_path": "/home/wangly/hdd-store/outputs/sirui/factor-candidates/batch3a/fc-batch3a-20261105-r01/control/clock-guard.json"
+      },
+      {
+        "source": "/home/wangly/.local/state/sirui/fc-round15-a-01a1a775/d-r01.log",
+        "target": "sirui-wangly/wangly/outputs/sirui/factor-candidates/batch3a/fc-batch3a-20261105-r01/control/clock.log",
+        "bytes": 1489,
+        "sha256": "ea9d0614b21a7114862b2e6442926be23ec29d26045a38b1a230061c378aa0e4",
+        "native_readback": true,
+        "native_path": "/home/wangly/hdd-store/outputs/sirui/factor-candidates/batch3a/fc-batch3a-20261105-r01/control/clock.log"
+      }
+    ]
   },
   "E": {
-    "status": "not_started",
+    "status": "benchmark_verified",
     "full_period_started": false,
-    "accepted": []
+    "accepted": [],
+    "benchmark": {
+      "status": "verified",
+      "revision": "ebc3162abf0ec3306e5557aa251939660894046e",
+      "start": "2026-11-05T07:48:14.836245+08:00",
+      "end": "2026-11-05T07:59:53.219905+08:00",
+      "wall_seconds": 698.3836725708097,
+      "source_clock": {
+        "path": "/home/wangly/hdd-store/outputs/sirui/factor-candidates/batch3a/fc-batch3a-20261105-r01/clock-map-r15.json",
+        "sha256": "38de3ac2d808c9f6dd09c57cef91168545f99a4fb1a006758203719aa1bddae5"
+      },
+      "baseline": {
+        "wall_seconds": 296.59144919738173,
+        "cache_decoded_bytes": 6023160053,
+        "reduce_cpu_seconds": 528.7382252900001,
+        "source_cpu_seconds": 576.90298439,
+        "source_cpu_includes_inline_reduction": true
+      },
+      "cached_baseline": {
+        "wall_seconds": 272.90791004151106,
+        "cpu_seconds": 530.511216135,
+        "workers": 2,
+        "effective_cores": 1.9439199891399932,
+        "date_count": 4,
+        "mean_date_wall_seconds": 68.22698739077896,
+        "mean_date_cpu_seconds": 132.62780403375,
+        "scope": "cached same four-day raw pages; source fetch excluded"
+      },
+      "parallel_old": {
+        "wall_seconds": 83.04585793986917,
+        "cpu_seconds": 541.039741049,
+        "workers": 11,
+        "effective_cores": 6.514947327695637,
+        "date_count": 4,
+        "mean_date_wall_seconds": 20.761478533037007,
+        "mean_date_cpu_seconds": 135.25993526225,
+        "scope": "cached same four-day raw pages; source fetch excluded"
+      },
+      "numpy": {
+        "wall_seconds": 10.610860934481025,
+        "cpu_seconds": 52.155402545,
+        "workers": 11,
+        "effective_cores": 4.915264914634577,
+        "date_count": 4,
+        "mean_date_wall_seconds": 2.6527262083254755,
+        "mean_date_cpu_seconds": 13.03885063625,
+        "scope": "cached same four-day raw pages; source fetch excluded"
+      },
+      "core_trials": [
+        {
+          "core_budget": 4,
+          "wall_seconds": 2.100300194695592,
+          "cpu_seconds": 1.5762476460000001,
+          "workers": 2,
+          "effective_cores": 0.7504831332927323,
+          "date_count": 1,
+          "mean_date_wall_seconds": 2.1003130842000246,
+          "mean_date_cpu_seconds": 1.5762476460000001,
+          "scope": "cached same four-day raw pages; source fetch excluded"
+        },
+        {
+          "core_budget": 8,
+          "wall_seconds": 1.8668776545673609,
+          "cpu_seconds": 1.5934072609999999,
+          "workers": 5,
+          "effective_cores": 0.8535094315502891,
+          "date_count": 1,
+          "mean_date_wall_seconds": 1.8668909836560488,
+          "mean_date_cpu_seconds": 1.5934072609999999,
+          "scope": "cached same four-day raw pages; source fetch excluded"
+        },
+        {
+          "core_budget": 16,
+          "wall_seconds": 1.8578508235514164,
+          "cpu_seconds": 1.5858260059999998,
+          "workers": 11,
+          "effective_cores": 0.8535764222130533,
+          "date_count": 1,
+          "mean_date_wall_seconds": 1.857862003147602,
+          "mean_date_cpu_seconds": 1.5858260059999998,
+          "scope": "cached same four-day raw pages; source fetch excluded"
+        }
+      ],
+      "per_day": [
+        {
+          "date": "2024-08-13",
+          "rows": 5103,
+          "bitwise_equal": true,
+          "baseline": {
+            "cpu_seconds": 128.07296864399999,
+            "worker_wall_seconds": 128.0856068842113
+          },
+          "pool": {
+            "cpu_seconds": 133.218601673,
+            "worker_wall_seconds": 133.23332411795855
+          },
+          "numpy": {
+            "cpu_seconds": 12.122443982,
+            "worker_wall_seconds": 12.123560732230544
+          }
+        },
+        {
+          "date": "2025-03-18",
+          "rows": 5133,
+          "bitwise_equal": true,
+          "baseline": {
+            "cpu_seconds": 131.793794154,
+            "worker_wall_seconds": 131.81945245340466
+          },
+          "pool": {
+            "cpu_seconds": 134.822988772,
+            "worker_wall_seconds": 134.84141798876226
+          },
+          "numpy": {
+            "cpu_seconds": 12.795390667,
+            "worker_wall_seconds": 12.796056568622589
+          }
+        },
+        {
+          "date": "2025-08-26",
+          "rows": 5152,
+          "bitwise_equal": true,
+          "baseline": {
+            "cpu_seconds": 133.95240712900002,
+            "worker_wall_seconds": 134.14250235445797
+          },
+          "pool": {
+            "cpu_seconds": 136.032826712,
+            "worker_wall_seconds": 136.0510569922626
+          },
+          "numpy": {
+            "cpu_seconds": 13.506288875000001,
+            "worker_wall_seconds": 13.508469313383102
+          }
+        },
+        {
+          "date": "2026-01-14",
+          "rows": 5182,
+          "bitwise_equal": true,
+          "baseline": {
+            "cpu_seconds": 134.91905536300004,
+            "worker_wall_seconds": 134.9374261200428
+          },
+          "pool": {
+            "cpu_seconds": 136.965323892,
+            "worker_wall_seconds": 136.98595371469855
+          },
+          "numpy": {
+            "cpu_seconds": 13.731279020999999,
+            "worker_wall_seconds": 13.7320899348706
+          }
+        }
+      ],
+      "daily_publication": {
+        "files": [
+          {
+            "path": "/home/wangly/hdd-store/outputs/sirui/factor-candidates/batch3a/fc-batch3a-20261105-r01/regression/2024-08-13-benchmark-r15-r01.parquet",
+            "sha256": "2f48a095761708fa0250310b31f78851111284e4d61d6718a0f26484fe6d0dd7",
+            "bytes": 267399,
+            "rows": 5103
+          },
+          {
+            "path": "/home/wangly/hdd-store/outputs/sirui/factor-candidates/batch3a/fc-batch3a-20261105-r01/regression/2025-03-18-benchmark-r15-r01.parquet",
+            "sha256": "d2f6a570f66e598a6f8a23e6273f275d68e8f0fc941b8988c23cec98df112c90",
+            "bytes": 322724,
+            "rows": 5133
+          },
+          {
+            "path": "/home/wangly/hdd-store/outputs/sirui/factor-candidates/batch3a/fc-batch3a-20261105-r01/regression/2025-08-26-benchmark-r15-r01.parquet",
+            "sha256": "a8c0d096951c2c5dc9f71b5803e61fcb160d49461d1249afe68c93ec25370238",
+            "bytes": 347533,
+            "rows": 5152
+          },
+          {
+            "path": "/home/wangly/hdd-store/outputs/sirui/factor-candidates/batch3a/fc-batch3a-20261105-r01/regression/2026-01-14-benchmark-r15-r01.parquet",
+            "sha256": "75cd517177c53b2a4013753fad99918032e04db513a67cf61678ccd93df4d3eb",
+            "bytes": 351567,
+            "rows": 5182
+          }
+        ],
+        "wall_seconds": 1.4685367848724127,
+        "cpu_seconds": 0.08095238699999996,
+        "seconds_per_date": 0.36713538132607937
+      },
+      "batch_publication": {
+        "files": [
+          {
+            "path": "/home/wangly/hdd-store/outputs/sirui/factor-candidates/batch3a/fc-batch3a-20261105-r01/regression/batch-benchmark-r15-r01.parquet",
+            "sha256": "da04002ebb8cea3b9d53863fbbad9662217a112c15266fe3d64df8fa7870e6e1",
+            "bytes": 1116084,
+            "rows": 20570
+          }
+        ],
+        "wall_seconds": 0.8272095732390881,
+        "cpu_seconds": 0.03935266400000259,
+        "seconds_per_date": 0.2068035383708775
+      },
+      "raw_snapshots_persisted": false,
+      "selected": {
+        "fetch_processes": 2,
+        "arrow_threads": 1,
+        "compute_processes": 11,
+        "multiprocessing": "spawn",
+        "kernel": "numpy",
+        "batch_publication": true
+      },
+      "regression_dates": [
+        "2024-08-13",
+        "2025-03-18",
+        "2025-08-26",
+        "2026-01-14"
+      ],
+      "regression_bounds": {
+        "2024-08-13": {
+          "lower": {
+            "eligible": 5103,
+            "valid": [
+              4898,
+              4900,
+              4925,
+              4957,
+              4965,
+              4973,
+              4988,
+              4993,
+              4989,
+              4995,
+              4994,
+              5004,
+              4994,
+              4994,
+              4987,
+              4962,
+              4955,
+              4944,
+              4930,
+              4891
+            ],
+            "blocked": [
+              15,
+              15,
+              15,
+              15,
+              15,
+              15,
+              15,
+              15,
+              15,
+              15,
+              15,
+              15,
+              15,
+              15,
+              15,
+              15,
+              15,
+              15,
+              15,
+              15
+            ]
+          },
+          "upper": {
+            "eligible": 5103,
+            "valid": [
+              4898,
+              4900,
+              4925,
+              4957,
+              4965,
+              4973,
+              4988,
+              4993,
+              4989,
+              4995,
+              4994,
+              5004,
+              4994,
+              4994,
+              4987,
+              4962,
+              4955,
+              4944,
+              4930,
+              4891
+            ],
+            "blocked": [
+              14,
+              13,
+              14,
+              14,
+              14,
+              14,
+              13,
+              12,
+              12,
+              12,
+              13,
+              13,
+              13,
+              12,
+              14,
+              13,
+              13,
+              13,
+              13,
+              12
+            ]
+          }
+        },
+        "2025-03-18": {
+          "lower": {
+            "eligible": 5132,
+            "valid": [
+              5076,
+              5089,
+              5096,
+              5088,
+              5086,
+              5089,
+              5079,
+              5075,
+              5078,
+              5080,
+              5082,
+              5078,
+              5067,
+              5065,
+              5079,
+              5075,
+              5080,
+              5078,
+              5071,
+              5060
+            ],
+            "blocked": [
+              7,
+              7,
+              7,
+              7,
+              7,
+              7,
+              7,
+              7,
+              7,
+              7,
+              7,
+              7,
+              7,
+              7,
+              7,
+              7,
+              7,
+              7,
+              7,
+              7
+            ]
+          },
+          "upper": {
+            "eligible": 5132,
+            "valid": [
+              5076,
+              5089,
+              5096,
+              5088,
+              5086,
+              5089,
+              5079,
+              5075,
+              5078,
+              5080,
+              5082,
+              5078,
+              5067,
+              5065,
+              5079,
+              5075,
+              5080,
+              5078,
+              5071,
+              5060
+            ],
+            "blocked": [
+              23,
+              24,
+              25,
+              25,
+              25,
+              24,
+              25,
+              25,
+              25,
+              25,
+              25,
+              25,
+              24,
+              24,
+              25,
+              25,
+              25,
+              24,
+              24,
+              24
+            ]
+          }
+        },
+        "2025-08-26": {
+          "lower": {
+            "eligible": 5152,
+            "valid": [
+              5131,
+              5135,
+              5136,
+              5137,
+              5135,
+              5134,
+              5134,
+              5138,
+              5134,
+              5132,
+              5135,
+              5137,
+              5137,
+              5136,
+              5127,
+              5130,
+              5131,
+              5132,
+              5132,
+              5133
+            ],
+            "blocked": [
+              3,
+              3,
+              3,
+              3,
+              3,
+              3,
+              3,
+              3,
+              3,
+              4,
+              4,
+              3,
+              3,
+              4,
+              4,
+              4,
+              4,
+              4,
+              4,
+              4
+            ]
+          },
+          "upper": {
+            "eligible": 5152,
+            "valid": [
+              5131,
+              5135,
+              5136,
+              5137,
+              5135,
+              5134,
+              5134,
+              5138,
+              5134,
+              5132,
+              5135,
+              5137,
+              5137,
+              5136,
+              5127,
+              5130,
+              5131,
+              5132,
+              5132,
+              5133
+            ],
+            "blocked": [
+              18,
+              17,
+              18,
+              18,
+              18,
+              18,
+              19,
+              19,
+              19,
+              18,
+              21,
+              20,
+              20,
+              20,
+              20,
+              21,
+              19,
+              18,
+              18,
+              19
+            ]
+          }
+        },
+        "2026-01-14": {
+          "lower": {
+            "eligible": 5182,
+            "valid": [
+              5161,
+              5158,
+              5162,
+              5160,
+              5163,
+              5158,
+              5157,
+              5161,
+              5157,
+              5160,
+              5163,
+              5158,
+              5157,
+              5159,
+              5156,
+              5155,
+              5153,
+              5155,
+              5155,
+              5159
+            ],
+            "blocked": [
+              12,
+              12,
+              12,
+              12,
+              12,
+              11,
+              12,
+              13,
+              13,
+              13,
+              13,
+              13,
+              13,
+              12,
+              13,
+              13,
+              13,
+              13,
+              12,
+              12
+            ]
+          },
+          "upper": {
+            "eligible": 5182,
+            "valid": [
+              5161,
+              5158,
+              5162,
+              5160,
+              5163,
+              5158,
+              5157,
+              5161,
+              5157,
+              5160,
+              5163,
+              5158,
+              5157,
+              5159,
+              5156,
+              5155,
+              5153,
+              5155,
+              5155,
+              5159
+            ],
+            "blocked": [
+              22,
+              22,
+              21,
+              22,
+              22,
+              22,
+              21,
+              20,
+              20,
+              20,
+              21,
+              21,
+              22,
+              23,
+              23,
+              23,
+              24,
+              23,
+              23,
+              23
+            ]
+          }
+        }
+      },
+      "regression_active_bounds": {
+        "2024-08-13": {
+          "lower": {
+            "eligible": 5087,
+            "valid": [
+              4898,
+              4900,
+              4925,
+              4957,
+              4965,
+              4973,
+              4988,
+              4993,
+              4989,
+              4995,
+              4994,
+              5004,
+              4994,
+              4994,
+              4987,
+              4962,
+              4955,
+              4944,
+              4930,
+              4891
+            ],
+            "blocked": [
+              15,
+              15,
+              15,
+              15,
+              15,
+              15,
+              15,
+              15,
+              15,
+              15,
+              15,
+              15,
+              15,
+              15,
+              15,
+              15,
+              15,
+              15,
+              15,
+              15
+            ]
+          },
+          "upper": {
+            "eligible": 5087,
+            "valid": [
+              4898,
+              4900,
+              4925,
+              4957,
+              4965,
+              4973,
+              4988,
+              4993,
+              4989,
+              4995,
+              4994,
+              5004,
+              4994,
+              4994,
+              4987,
+              4962,
+              4955,
+              4944,
+              4930,
+              4891
+            ],
+            "blocked": [
+              14,
+              13,
+              14,
+              14,
+              14,
+              14,
+              13,
+              12,
+              12,
+              12,
+              13,
+              13,
+              13,
+              12,
+              14,
+              13,
+              13,
+              13,
+              13,
+              12
+            ]
+          }
+        },
+        "2025-03-18": {
+          "lower": {
+            "eligible": 5121,
+            "valid": [
+              5076,
+              5089,
+              5096,
+              5088,
+              5086,
+              5089,
+              5079,
+              5075,
+              5078,
+              5080,
+              5082,
+              5078,
+              5067,
+              5065,
+              5079,
+              5075,
+              5080,
+              5078,
+              5071,
+              5060
+            ],
+            "blocked": [
+              7,
+              7,
+              7,
+              7,
+              7,
+              7,
+              7,
+              7,
+              7,
+              7,
+              7,
+              7,
+              7,
+              7,
+              7,
+              7,
+              7,
+              7,
+              7,
+              7
+            ]
+          },
+          "upper": {
+            "eligible": 5121,
+            "valid": [
+              5076,
+              5089,
+              5096,
+              5088,
+              5086,
+              5089,
+              5079,
+              5075,
+              5078,
+              5080,
+              5082,
+              5078,
+              5067,
+              5065,
+              5079,
+              5075,
+              5080,
+              5078,
+              5071,
+              5060
+            ],
+            "blocked": [
+              23,
+              24,
+              25,
+              25,
+              25,
+              24,
+              25,
+              25,
+              25,
+              25,
+              25,
+              25,
+              24,
+              24,
+              25,
+              25,
+              25,
+              24,
+              24,
+              24
+            ]
+          }
+        },
+        "2025-08-26": {
+          "lower": {
+            "eligible": 5142,
+            "valid": [
+              5131,
+              5135,
+              5136,
+              5137,
+              5135,
+              5134,
+              5134,
+              5138,
+              5134,
+              5132,
+              5135,
+              5137,
+              5137,
+              5136,
+              5127,
+              5130,
+              5131,
+              5132,
+              5132,
+              5133
+            ],
+            "blocked": [
+              3,
+              3,
+              3,
+              3,
+              3,
+              3,
+              3,
+              3,
+              3,
+              4,
+              4,
+              3,
+              3,
+              4,
+              4,
+              4,
+              4,
+              4,
+              4,
+              4
+            ]
+          },
+          "upper": {
+            "eligible": 5142,
+            "valid": [
+              5131,
+              5135,
+              5136,
+              5137,
+              5135,
+              5134,
+              5134,
+              5138,
+              5134,
+              5132,
+              5135,
+              5137,
+              5137,
+              5136,
+              5127,
+              5130,
+              5131,
+              5132,
+              5132,
+              5133
+            ],
+            "blocked": [
+              18,
+              17,
+              18,
+              18,
+              18,
+              18,
+              19,
+              19,
+              19,
+              18,
+              21,
+              20,
+              20,
+              20,
+              20,
+              21,
+              19,
+              18,
+              18,
+              19
+            ]
+          }
+        },
+        "2026-01-14": {
+          "lower": {
+            "eligible": 5166,
+            "valid": [
+              5161,
+              5158,
+              5162,
+              5160,
+              5163,
+              5158,
+              5157,
+              5161,
+              5157,
+              5160,
+              5163,
+              5158,
+              5157,
+              5159,
+              5156,
+              5155,
+              5153,
+              5155,
+              5155,
+              5159
+            ],
+            "blocked": [
+              12,
+              12,
+              12,
+              12,
+              12,
+              11,
+              12,
+              13,
+              13,
+              13,
+              13,
+              13,
+              13,
+              12,
+              13,
+              13,
+              13,
+              13,
+              12,
+              12
+            ]
+          },
+          "upper": {
+            "eligible": 5166,
+            "valid": [
+              5161,
+              5158,
+              5162,
+              5160,
+              5163,
+              5158,
+              5157,
+              5161,
+              5157,
+              5160,
+              5163,
+              5158,
+              5157,
+              5159,
+              5156,
+              5155,
+              5153,
+              5155,
+              5155,
+              5159
+            ],
+            "blocked": [
+              22,
+              22,
+              21,
+              22,
+              22,
+              22,
+              21,
+              20,
+              20,
+              20,
+              21,
+              21,
+              22,
+              23,
+              23,
+              23,
+              24,
+              23,
+              23,
+              23
+            ]
+          }
+        }
+      },
+      "active_bounds_timing": {
+        "wall_seconds": 9.875158566981554,
+        "cpu_seconds": 49.466764638,
+        "workers": 11,
+        "effective_cores": 5.0091911848861175,
+        "date_count": 4,
+        "mean_date_wall_seconds": 2.4688003724440932,
+        "mean_date_cpu_seconds": 12.3666911595,
+        "scope": "cached same four-day raw pages; source fetch excluded"
+      },
+      "suspension_proof": {
+        "status": "verified",
+        "run_root": "/home/wangly/hdd-store/outputs/sirui/imported/wenjie/factor-candidates-reference/fc-round8-suspensions-20261102-r01",
+        "run_id": "fc-round8-suspensions-20261102-r01",
+        "producer": "wenjie",
+        "producer_host": "dataserver-1",
+        "git_revision": "a45084c9570249516143a022d6d60ea593037ea9",
+        "file_count": 23,
+        "directory_count": 1,
+        "total_bytes": 1775393,
+        "manifest_sha256": "5cc33102f65eb25eaa67228b1228656a02f020c2640d6aeae98be21d8557cfce"
+      },
+      "scientific_identity": {
+        "preregister_sha256": "7ba956b20ef115f7c3a895cd80488fa7468e104dea5ffee7b0de997e979209bd",
+        "kernel_sha256": "96bd706d63de06751f0eaadae57784f65fd27c525ec60ff1b8bd9c542c783027",
+        "pipeline_sha256": "2d701d97cd5df8e804e83c326d108d4eafc886f1bd1f5166ad4143973a40ddc3"
+      }
+    },
+    "benchmark_receipt": {
+      "name": "e-benchmark-r01.json",
+      "source": "/home/wangly/hdd-store/outputs/sirui/factor-candidates/batch3a/fc-batch3a-20261105-r01/benchmark.json",
+      "bytes": 300739,
+      "sha256": "e49d2c6e83b8f3498a7227f4cc9e867d07e3b7daa89fb3bd4c7573d3e468e34e"
+    },
+    "benchmark_guard": {
+      "argv": [
+        "timeout",
+        "--signal=TERM",
+        "--kill-after=30s",
+        "3540",
+        "python",
+        "scripts/run_factor_candidates_batch3a_round14.py",
+        "benchmark",
+        "--root",
+        "/home/wangly/hdd-store/outputs/sirui/factor-candidates/batch3a/fc-batch3a-20261105-r01",
+        "--hot",
+        "/tmp/wangly-fc-round15-a-hot-01a1a775",
+        "--revision",
+        "ebc3162abf0ec3306e5557aa251939660894046e",
+        "--attempt",
+        "benchmark-r15-r01",
+        "--clock-name",
+        "clock-map-r15.json"
+      ],
+      "business_command_timing": {
+        "active_wall_seconds": 700.4166439734399,
+        "boundary": "before child process creation through command exit; active clock excludes confirmed trading freezes",
+        "command": [
+          "timeout",
+          "--signal=TERM",
+          "--kill-after=30s",
+          "3540",
+          "python",
+          "scripts/run_factor_candidates_batch3a_round14.py",
+          "benchmark",
+          "--root",
+          "/home/wangly/hdd-store/outputs/sirui/factor-candidates/batch3a/fc-batch3a-20261105-r01",
+          "--hot",
+          "/tmp/wangly-fc-round15-a-hot-01a1a775",
+          "--revision",
+          "ebc3162abf0ec3306e5557aa251939660894046e",
+          "--attempt",
+          "benchmark-r15-r01",
+          "--clock-name",
+          "clock-map-r15.json"
+        ],
+        "end_epoch": 1793836794.3663263,
+        "exit_code": 0,
+        "raw_wall_seconds": 700.4165489114821,
+        "schema_version": "guard-business-command-timing-v1",
+        "start_epoch": 1793836093.9497755
+      },
+      "cleanup_elapsed_seconds": 0.0,
+      "cpu_quota": "1600%",
+      "end_ts": "2026-11-04T23:59:55.122733Z",
+      "exit_code": 0,
+      "git_revision": "ebc3162abf0ec3306e5557aa251939660894046e",
+      "guard_error": null,
+      "hostname": "dataserver-2",
+      "killed_by_guard": false,
+      "lock_name": "heavy_task",
+      "memory_high": null,
+      "memory_max": "100G",
+      "memory_swap_max": "0",
+      "mode": "systemd",
+      "name": "fc-3a-r15-benchmark-r01",
+      "parent_slice": {
+        "events_delta": {
+          "high": 0,
+          "low": 0,
+          "max": 0,
+          "oom": 0,
+          "oom_group_kill": 0,
+          "oom_kill": 0,
+          "sock_throttled": 0
+        },
+        "events_end": {
+          "high": 0,
+          "low": 0,
+          "max": 0,
+          "oom": 0,
+          "oom_group_kill": 0,
+          "oom_kill": 0,
+          "sock_throttled": 0
+        },
+        "events_source": "memory.events.local",
+        "events_start": {
+          "high": 0,
+          "low": 0,
+          "max": 0,
+          "oom": 0,
+          "oom_group_kill": 0,
+          "oom_kill": 0,
+          "sock_throttled": 0
+        },
+        "high": 128849018880,
+        "max": 137438953472,
+        "path": "/sys/fs/cgroup/user.slice/user-1007.slice",
+        "peak_bytes": 19166978048
+      },
+      "peak_source": "memory.peak",
+      "psi_memory": {
+        "end": "some avg10=0.00 avg60=0.00 avg300=0.00 total=56726597891\nfull avg10=0.00 avg60=0.00 avg300=0.00 total=56375076664",
+        "start": "some avg10=0.00 avg60=0.09 avg300=0.20 total=56726272618\nfull avg10=0.00 avg60=0.09 avg300=0.20 total=56374751543"
+      },
+      "resource_evidence": {
+        "average_effective_cores": {
+          "source": "cgroup_v2",
+          "status": "observed"
+        },
+        "cpu_system_seconds": {
+          "source": "cgroup_v2",
+          "status": "observed"
+        },
+        "cpu_throttled_seconds": {
+          "source": "cgroup_v2",
+          "status": "observed"
+        },
+        "cpu_usage_seconds": {
+          "source": "cgroup_v2",
+          "status": "observed"
+        },
+        "cpu_user_seconds": {
+          "source": "cgroup_v2",
+          "status": "observed"
+        },
+        "io_read_bytes": {
+          "source": "procfs_cgroup_processes",
+          "status": "observed"
+        },
+        "io_read_operations": {
+          "source": "procfs_cgroup_processes",
+          "status": "observed"
+        },
+        "io_write_bytes": {
+          "source": "procfs_cgroup_processes",
+          "status": "observed"
+        },
+        "io_write_operations": {
+          "source": "procfs_cgroup_processes",
+          "status": "observed"
+        },
+        "memory_current_end_bytes": {
+          "source": "cgroup_v2",
+          "status": "observed"
+        },
+        "memory_peak_bytes": {
+          "source": "cgroup_v2",
+          "status": "observed"
+        },
+        "swap_peak_bytes": {
+          "source": "cgroup_v2",
+          "status": "observed"
+        },
+        "wall_seconds": {
+          "source": "guard_monotonic_clock",
+          "status": "observed"
+        }
+      },
+      "resource_usage": {
+        "average_effective_cores": 2.654933733214311,
+        "cpu_system_seconds": 24.198877,
+        "cpu_throttled_seconds": 0.0,
+        "cpu_usage_seconds": 1861.625115,
+        "cpu_user_seconds": 1837.426237,
+        "io_read_bytes": 552960,
+        "io_read_operations": 1524202,
+        "io_write_bytes": 5412853,
+        "io_write_operations": 925841,
+        "memory_current_end_bytes": 46968832,
+        "memory_peak_bytes": 5145825280,
+        "swap_peak_bytes": 0,
+        "wall_seconds": 701.194569081068
+      },
+      "scope": {
+        "events_delta": {
+          "high": 0,
+          "low": 0,
+          "max": 0,
+          "oom": 0,
+          "oom_group_kill": 0,
+          "oom_kill": 0,
+          "sock_throttled": 0
+        },
+        "events_end": {
+          "high": 0,
+          "low": 0,
+          "max": 0,
+          "oom": 0,
+          "oom_group_kill": 0,
+          "oom_kill": 0,
+          "sock_throttled": 0
+        },
+        "events_source": "memory.events",
+        "events_start": {
+          "high": 0,
+          "low": 0,
+          "max": 0,
+          "oom": 0,
+          "oom_group_kill": 0,
+          "oom_kill": 0,
+          "sock_throttled": 0
+        }
+      },
+      "scope_cleanup_by_guard": false,
+      "scope_empty_after_cleanup": null,
+      "scope_kill_escalated": false,
+      "scope_memory_peak_bytes": 5145825280,
+      "scope_unit": "guard-fc-3a-r15-benchmark-r01-d438413b.scope",
+      "sentinel_exit_code": 0,
+      "start_ts": "2026-11-04T23:48:12.936595Z",
+      "termination_reason": null,
+      "trading_window": {
+        "active_wall_seconds": 701.194569081068,
+        "backup": {
+          "attempts": [],
+          "check_failures": 0,
+          "checkpoints": {
+            "missing_requested": "2026-11-05T08:57:00+08:00",
+            "missing_started": "2026-11-05T08:52:00+08:00",
+            "thaw": "2026-11-05T09:36:00+08:00"
+          },
+          "errors": [],
+          "last_check_error": null,
+          "retry_seconds": 30
+        },
+        "freeze_intervals": [],
+        "frozen_seconds": 0,
+        "helper_event_log": "/run/user/1007/sirui-trading-events/guard-fc-3a-r15-benchmark-r01-d438413b.scope.jsonl",
+        "helper_events": [],
+        "helper_python": "/usr/bin/python3.14",
+        "policy": "freeze",
+        "start_wait_seconds": 0.000205,
+        "test_override": null,
+        "test_pause_grace_seconds": null,
+        "test_skipped_timers": []
+      },
+      "watchdog": {
+        "check_interval_seconds": 60.0,
+        "cpu_progress": {
+          "enabled": true,
+          "last_observed_delta_usec": 411460464,
+          "marks": 11,
+          "min_delta_usec": 1000000,
+          "usage_baseline_usec": 1686350489
+        },
+        "enabled": true,
+        "idle_seconds": 1.521729588508606,
+        "last_progress_source": "guard_log",
+        "last_progress_ts": "2026-11-04T23:59:53.507697Z",
+        "paths": [
+          "/home/wangly/hdd-store/outputs/sirui/factor-candidates/batch3a/fc-batch3a-20261105-r01"
+        ],
+        "termination_reason": null,
+        "timeout_seconds": 900.0,
+        "trigger_ts": null,
+        "triggered": false
+      }
+    },
+    "benchmark_guard_original": {
+      "name": "e-benchmark-guard-r01.json",
+      "source": "/home/wangly/.local/state/sirui/fc-round15-a-01a1a775/guard-output/algobench/reports/guard/fc-3a-r15-benchmark-r01_20261104T234812Z_ececcaea2b6243cda11ad5ff07ab26f9.json",
+      "bytes": 6944,
+      "sha256": "b75daf1748b4195c9b2eda5f3196a4943c9887c1e49cd9415c43ae1d13b4e9bd"
+    },
+    "benchmark_preflight": {
+      "status": "passed",
+      "at": "2026-11-05T07:48:12.089337+08:00",
+      "revision": "ebc3162abf0ec3306e5557aa251939660894046e",
+      "cpu": 16,
+      "purpose": "batch3a-benchmark",
+      "scientific_evidence": {
+        "clock_path": "/home/wangly/hdd-store/outputs/sirui/factor-candidates/batch3a/fc-batch3a-20261105-r01/clock-map-r15.json",
+        "clock_sha256": "38de3ac2d808c9f6dd09c57cef91168545f99a4fb1a006758203719aa1bddae5",
+        "clock_complete": true,
+        "preregister_sha256": "7ba956b20ef115f7c3a895cd80488fa7468e104dea5ffee7b0de997e979209bd",
+        "kernel_sha256": "96bd706d63de06751f0eaadae57784f65fd27c525ec60ff1b8bd9c542c783027",
+        "dates": [
+          "2024-08-13",
+          "2025-03-18",
+          "2025-08-26",
+          "2026-01-14"
+        ]
+      },
+      "peers": [],
+      "metadata": [
+        {
+          "name": "minutes",
+          "status": "signed_metadata_verified",
+          "root": "/home/wangly/hdd-store/outputs/sirui/imported/wenjie/rqdata-1m/rq1m-full-20261031-r01",
+          "manifest_sha256": "213a273157b8a35dbc218afc474958fb69e532d6d80a2c1536a8faf8509902ed",
+          "transfer_sha256": "1fdbbf7df987e24e99b07b9eafec37125f2d88bdb9a4aa518232fe56ccc8bc4f",
+          "import_marker": {
+            "git_revision": "32913a3c8cc27ce0909804b61769880986f14d64",
+            "manifest_sha256": "1fdbbf7df987e24e99b07b9eafec37125f2d88bdb9a4aa518232fe56ccc8bc4f",
+            "producer": "wenjie",
+            "producer_host": "dataserver-1",
+            "run_id": "rq1m-full-20261031-r01",
+            "schema_version": 1,
+            "verified_at_utc": "2026-11-02T12:33:05.620835Z"
+          },
+          "fields": [
+            "schema",
+            "codes_sha256",
+            "dates_sha256",
+            "daily_universes_sha256",
+            "prior_coverage_sha256",
+            "prior_identity",
+            "cutoff_date",
+            "rqdatac_version",
+            "adjust_type",
+            "index_codes",
+            "future_symbols",
+            "run_id",
+            "revision",
+            "complete",
+            "files",
+            "generated_at",
+            "timestamp_note",
+            "retention_review"
+          ],
+          "scalar": {
+            "schema": "rqdata-minute-daily-universe-v1",
+            "codes_sha256": "230ea297361ce1caffce02792b76bf3831288606f577375386099b00e0db47ec",
+            "dates_sha256": "4725e2aa3dd61177b552f33cc026c6d036be71957535344bf941fa1e61854877",
+            "daily_universes_sha256": "655c75c51c2584d12e5f68346832bca1cad68f3151ca5f548bcbe4c243a25800",
+            "prior_coverage_sha256": "3a2efa487c6eb0848ad2acdb68be1e5d84bee6d54db7fb5c26eb94a6ab49d714",
+            "cutoff_date": "2026-10-30",
+            "rqdatac_version": "3.5.3.1",
+            "adjust_type": "none",
+            "run_id": "rq1m-full-20261031-r01",
+            "revision": "32913a3c8cc27ce0909804b61769880986f14d64",
+            "complete": true,
+            "generated_at": "2026-11-02T16:33:09.995902+08:00",
+            "timestamp_note": "供应商原始时间戳；使用方式由 K2 对照与首日证据确定",
+            "retention_review": "2026-12-31"
+          },
+          "calendar_summary": {
+            "count": 0,
+            "first": null,
+            "last": null
+          }
+        },
+        {
+          "name": "components",
+          "status": "signed_metadata_verified",
+          "root": "/home/wangly/hdd-store/outputs/sirui/imported/wenjie/rqdata-index-components/rq-components-202312-202610-r01",
+          "manifest_sha256": "a1d39b5c89a7bb7194767f7aa3926e8dec2c349777b30fcafe66a532c228e41d",
+          "transfer_sha256": "c939bf4d07b17cdb3b996dc4ef7f2ca521a7bc612a205cfae7b1b954be3f13a2",
+          "import_marker": {
+            "git_revision": "32913a3c8cc27ce0909804b61769880986f14d64",
+            "manifest_sha256": "c939bf4d07b17cdb3b996dc4ef7f2ca521a7bc612a205cfae7b1b954be3f13a2",
+            "producer": "wenjie",
+            "producer_host": "dataserver-1",
+            "run_id": "rq-components-202312-202610-r01",
+            "schema_version": 1,
+            "verified_at_utc": "2026-11-02T08:59:14.631973Z"
+          },
+          "fields": [
+            "schema",
+            "dates",
+            "indexes",
+            "markets",
+            "minute_run_id",
+            "minute_transfer_manifest_sha256",
+            "revision",
+            "complete",
+            "files",
+            "retention_review"
+          ],
+          "scalar": {
+            "schema": "rqdata-month-end-index-components-v1",
+            "minute_run_id": "rq1m-full-20261031-r01",
+            "minute_transfer_manifest_sha256": "1fdbbf7df987e24e99b07b9eafec37125f2d88bdb9a4aa518232fe56ccc8bc4f",
+            "revision": "32913a3c8cc27ce0909804b61769880986f14d64",
+            "complete": true,
+            "retention_review": "2026-12-31"
+          },
+          "calendar_summary": {
+            "count": 35,
+            "first": "2023-12-29",
+            "last": "2026-10-30"
+          }
+        },
+        {
+          "name": "contracts",
+          "status": "signed_metadata_verified",
+          "root": "/home/wangly/hdd-store/outputs/sirui/imported/wenjie/rqdata-futures-contracts/rq-futures-contracts-20261102-r01",
+          "manifest_sha256": "8b23e7892546ad62f3165021b028853dbb578188cfd461598abed91406a3ac7d",
+          "transfer_sha256": "121199cdfd45bd31205e811183f4e9cd1a9330bea169f39c53f81e42594933ee",
+          "import_marker": {
+            "git_revision": "0a55f665e40471d9f65cbe22dccf349ebd5dcd28",
+            "manifest_sha256": "121199cdfd45bd31205e811183f4e9cd1a9330bea169f39c53f81e42594933ee",
+            "producer": "wenjie",
+            "producer_host": "dataserver-1",
+            "run_id": "rq-futures-contracts-20261102-r01",
+            "schema_version": 1,
+            "verified_at_utc": "2026-11-02T12:39:12.294189Z"
+          },
+          "fields": [
+            "schema",
+            "run_id",
+            "start",
+            "end",
+            "dates",
+            "symbols",
+            "information_sha256",
+            "source",
+            "daily_fields",
+            "minute_fields",
+            "selection",
+            "units",
+            "revision",
+            "complete",
+            "checks",
+            "files",
+            "retention_review",
+            "field_coverage"
+          ],
+          "scalar": {
+            "schema": "rqdata-futures-contracts-v1",
+            "run_id": "rq-futures-contracts-20261102-r01",
+            "start": "2023-12-01",
+            "end": "2026-10-30",
+            "information_sha256": "844ea9fdc249e152121ebe7fa9ff5c859f235c87b31bdfb3d23b11cd0250c46e",
+            "selection": "nearest two inclusive live expiries before open",
+            "revision": "0a55f665e40471d9f65cbe22dccf349ebd5dcd28",
+            "complete": true,
+            "retention_review": "2026-12-31",
+            "field_coverage": "coverage.parquet"
+          },
+          "calendar_summary": {
+            "count": 704,
+            "first": "2023-12-01",
+            "last": "2026-10-30"
+          }
+        },
+        {
+          "name": "industry_reference",
+          "status": "signed_metadata_verified",
+          "root": "/home/wangly/hdd-store/outputs/sirui/imported/wenjie/factor-candidates-reference/fc-batch1a-rq-20261102-r01",
+          "manifest_sha256": "1abaae96ad2a2d604b84801a0468b77ceade80d0e4df2ce559534137ebdcc0db",
+          "transfer_sha256": "eb361c5b593d7d32b6855c194a6e83222098d5244edc12b436d06b4443cf58cb",
+          "import_marker": {
+            "git_revision": "16f743a473ceb27f6ed114e6d5185de4e99520ff",
+            "manifest_sha256": "eb361c5b593d7d32b6855c194a6e83222098d5244edc12b436d06b4443cf58cb",
+            "producer": "wenjie",
+            "producer_host": "dataserver-1",
+            "run_id": "fc-batch1a-rq-20261102-r01",
+            "schema_version": 1,
+            "verified_at_utc": "2026-11-02T02:08:17.393663Z"
+          },
+          "fields": [
+            "schema",
+            "complete",
+            "account",
+            "revision",
+            "rqdatac_version",
+            "started_at",
+            "warmup_start",
+            "cutoff",
+            "cutoff_scope",
+            "cutoff_source",
+            "industry_rule",
+            "old_industry_source",
+            "files",
+            "storage",
+            "quota_before",
+            "execution_revisions",
+            "completed_at",
+            "quota_after",
+            "network",
+            "total_value_bytes",
+            "calendar_sha256",
+            "request_log_sha256"
+          ],
+          "scalar": {
+            "schema": "factor-candidates-rq-reference-v1",
+            "complete": true,
+            "account": "wenjie",
+            "revision": "7d2baa0dd9a200c36cd274898a72f9a6d8dd33eb",
+            "rqdatac_version": "3.5.3.1",
+            "started_at": "2026-11-02T09:53:12.467639+08:00",
+            "warmup_start": "2023-08-31",
+            "cutoff": "2026-10-30",
+            "cutoff_scope": "RQData reference coverage only; Doris not queried",
+            "industry_rule": "D日使用D-1之前最近一个历史月末快照；无latest回填",
+            "completed_at": "2026-11-02T10:06:13.243915+08:00",
+            "total_value_bytes": 1298478,
+            "calendar_sha256": "c95fb30b60fe739547bad8f2c763100ddb67d834b5dc30b36a136655502f6627",
+            "request_log_sha256": "84c4da2f2253d4cb86dc825a71b4d7f2f5cdffe04e58493b4cb1d8607d9687e9"
+          },
+          "calendar_summary": {
+            "count": 0,
+            "first": null,
+            "last": null
+          }
+        }
+      ],
+      "capacity": {
+        "account": {
+          "name": "wangly",
+          "size": 298667504638,
+          "objects": 402528,
+          "objectHistogram": {
+            "BETWEEN_1024B_AND_1_MB": 188495,
+            "BETWEEN_1024_B_AND_64_KB": 117024,
+            "BETWEEN_10_MB_AND_64_MB": 4729,
+            "BETWEEN_128_MB_AND_512_MB": 109,
+            "BETWEEN_1_MB_AND_10_MB": 34663,
+            "BETWEEN_256_KB_AND_512_KB": 6422,
+            "BETWEEN_512_KB_AND_1_MB": 34122,
+            "BETWEEN_64_KB_AND_256_KB": 30927,
+            "BETWEEN_64_MB_AND_128_MB": 141,
+            "GREATER_THAN_512_MB": 4,
+            "LESS_THAN_1024_B": 174387
+          },
+          "objectsVersionsHistogram": {
+            "BETWEEN_1000_AND_10000": 0,
+            "BETWEEN_100_AND_1000": 0,
+            "BETWEEN_10_AND_100": 0,
+            "BETWEEN_2_AND_10": 0,
+            "GREATER_THAN_10000": 0,
+            "SINGLE_VERSION": 0,
+            "UNVERSIONED": 402528
+          },
+          "details": {
+            "versioning": false,
+            "versioningSuspended": false,
+            "locking": false,
+            "replication": false,
+            "tags": null,
+            "quota": {
+              "quota": 500000000000,
+              "size": 0,
+              "rate": 0,
+              "requests": 0,
+              "quotatype": "hard"
+            }
+          },
+          "prefixUsage": {
+            ".venvs": 5701454722,
+            ".venvs/": 0,
+            "_write_test": 0,
+            "build_snapshot_100ms.py": 16623,
+            "home": 0,
+            "home/": 0,
+            "outputs": 292738346698,
+            "outputs/": 0,
+            "read_day_parquet.py": 5896,
+            "scratch": 227680699,
+            "scratch/": 0
+          },
+          "created": "2026-07-13T10:39:32.326832512Z",
+          "access": {
+            "read": true,
+            "write": true
+          }
+        },
+        "quota": "Disk quotas for user wangly (uid 1007): \n     Filesystem  blocks   quota   limit   grace   files   quota   limit   grace\n      /dev/sdi2 7488916  10000000 10000000           97864       0       0        \n",
+        "fixed_production_baseline": 410773425621,
+        "release_credit": 22340040720,
+        "receiving_existing_floor": 433484498760,
+        "own_kept_bytes": 6877965253,
+        "imported_bytes": 10465645066,
+        "projected_bytes": 489081720087,
+        "own_envelope_bytes": 10737418240,
+        "covered_credit": 0,
+        "other_pending_bytes": 7516192768,
+        "failure_reserve_bytes": 20000000000,
+        "own_inventory_receipt": {
+          "path": "/tmp/wangly-fc-round15-a-hot-01a1a775/capacity/capacity-20261103T000527491019.json",
+          "sha256": "8d2f9d7c2f1ee1a1d36ddaf376d405b4e8c2e59211dbac5c2be4c1818d8ec409",
+          "basis": "complete_b4_inventory_no_parent_s3_writes_during_cost_trials"
+        },
+        "source_snapshot": {
+          "path": "/home/wangly/.local/state/sirui/szse344-b45-20261103-01a1901d/capacity-20261103T000527491019.json",
+          "sha256": "8d2f9d7c2f1ee1a1d36ddaf376d405b4e8c2e59211dbac5c2be4c1818d8ec409",
+          "basis": "published model capacity inventory; original 10 GiB model envelope retained in full"
+        }
+      },
+      "projected_peak_bytes": 496262368535,
+      "own_additional_peak_bytes": 3959422976,
+      "peer_f_growth_bytes": 3221225472,
+      "quota_bytes": 500000000000,
+      "system_remaining_bytes": 2571350016,
+      "system_reserve_bytes": 1073741824,
+      "environment_receipt": "/tmp/wangly-sirui-server-environment/ca84a8498b019bf0/COMPLETE.json",
+      "environment_lock_sha256": "ca84a8498b019bf0d0553f536c9e98cd8f40ad626b9f48f7d52014e5bc3c1a44",
+      "python": "/tmp/wangly-sirui-server-environment/ca84a8498b019bf0/venv/bin/python",
+      "scale": {
+        "formal_days": 683,
+        "formal_rows": 3517578,
+        "input_days": 764,
+        "warmup_days": 81
+      },
+      "scientific": "approved round13 review and frozen contracts; purpose-specific focused tests; source/price validation remains a bounded gate",
+      "stability": "bounded signed IO reused; full-period and optimized pipeline stability not yet verified",
+      "recovery": "new attempt receipts; signed payload SHA checked before reuse; immutable accepted objects",
+      "duration": "audit and clock census are bounded stages; no full batch3a admission before complete five-day gate",
+      "memory": {
+        "account": 137438953472,
+        "guard": 107374182400,
+        "swap": 0,
+        "checkout": 1073741824,
+        "hot": 2147483648
+      }
+    },
+    "source_summary": {
+      "query_count": 80,
+      "rows": 3493001,
+      "bytes": 1216780117,
+      "source_events_count": 8
+    },
+    "core_trial_scope_note": "same small representative RAM subset from the four-day cache, actually one date; not full four days or end-to-end throughput",
+    "guard_archive": [
+      {
+        "source": "/home/wangly/.local/state/sirui/fc-round15-a-01a1a775/guard-output/algobench/reports/guard/fc-3a-r15-benchmark-r01_20261104T234812Z_ececcaea2b6243cda11ad5ff07ab26f9.json",
+        "target": "sirui-wangly/wangly/outputs/sirui/factor-candidates/batch3a/fc-batch3a-20261105-r01/control/benchmark-guard.json",
+        "bytes": 6944,
+        "sha256": "b75daf1748b4195c9b2eda5f3196a4943c9887c1e49cd9415c43ae1d13b4e9bd",
+        "native_readback": true,
+        "native_path": "/home/wangly/hdd-store/outputs/sirui/factor-candidates/batch3a/fc-batch3a-20261105-r01/control/benchmark-guard.json"
+      },
+      {
+        "source": "/home/wangly/.local/state/sirui/fc-round15-a-01a1a775/e-benchmark-r01.log",
+        "target": "sirui-wangly/wangly/outputs/sirui/factor-candidates/batch3a/fc-batch3a-20261105-r01/control/benchmark.log",
+        "bytes": 12708,
+        "sha256": "7ab58bdf86c5f97c99068692d5bf6fad3c7c30348c9fd659cad148642f9dfd55",
+        "native_readback": true,
+        "native_path": "/home/wangly/hdd-store/outputs/sirui/factor-candidates/batch3a/fc-batch3a-20261105-r01/control/benchmark.log"
+      }
+    ],
+    "next_stage": "new cold five-day end-to-end gate including previous close window and all39 forms, then full only if <=12h and other admission passes"
   },
   "server_root": "/home/wangly/hdd-store/outputs/sirui/factor-candidates/batch3a/fc-batch3a-20261105-r01",
   "model_stage_started": false
