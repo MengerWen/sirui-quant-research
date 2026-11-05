@@ -227,3 +227,14 @@ C启动时第3a批全期scope已退出但尚有一列复算待处理，未取得
 函数级复用评核：第3a批`run_factor_candidates_batch3a_round15.publish`把行业列单独写为industry-<year>.parquet，键为date/industry，列名使用注册表shared_market_column。第3b批`verify_factor_candidates_batch3b_checks.correlation_input`现有附加清单读取只区分stock/market，行业文件会进入股票分支，不能完整消费第3a批正式清单。扩展这一公共读取器的行业分支，继续用read_checked逐文件核SHA；复用`verify_factor_candidates_batch3a_round15.correlations`按date/industry、many_to_one映射到同一PIT股票池的做法，行业未知保持缺失，不增加或重排股票行。PRESSURE与行业列的相关性沿既有跨scope规则使用股票日，不另造统计口径。仍只计算含本轮新列的配对，不为填满CPU增加无关配对。
 
 扩展仅影响签收对照读取，不改任何因子定义、不复制行业或公告源、不发新SQL。主进程读取一次并由相关性worker共享；39条第3a批列在3,517,578股票日的float64展开上界约1.1GiB，现有100GiB guard及启动时账户余量继续核对。回归覆盖stock/market/industry同清单、重复ID优先级、未知行业缺失、行数不增长及清单篡改拒绝。
+
+
+### 第16轮PRESSURE全期签收
+
+完整热身与2024Q1试跑在6354a06407fe03f10730be80afd5ce4e2d13fad0运行，原始前缀、未来核验及4/8/16核配置结果一致；全期投影2377.233秒（含600秒收尾预留）低于21600秒。未来检查实际4个日期、最多4个worker，选16核预留；相关性4核配置实测最快。未复取已完成的冷源，不把冷源成本重复加入后续计算准入。
+
+全期在同一已推送版本运行，683正式日、3517578股票日，另81日热身，三列全部签收。COMPLETE位于`/home/wangly/hdd-store/outputs/sirui/factor-candidates/batch3b/fc-batch3b-round16-20261105-01a1a973/pressure-r01/COMPLETE.json`；验收SHA `b0acf3810782f56c8355c49f391e77d7236fe0d4f87edd8de0ad8cc477c5b542`，数值清单SHA `19ab8f35f46eb39d2233cd9f916cf71e7f0eec8b443b50d07255510e0ddd84df`。六个年度市场分片共37407274字节。独立前缀30/30、未来检查12/12、4日×9ETF原始逐笔36/36通过，原始逐笔未落盘。
+
+全764日6876个ETF日的质量普查只有06-30三只整窗无行（510050、512480、512800），3/6876=0.0436300%，未触及5%；07-13、07-14各9只方向覆盖不足，单列且不计入空窗门。主量与行业相对列共同有效3509244股票日的r=0.9820005022857713，为唯一|r|>0.95配对；历史标准化列最大|r|=0.17306658095390626。对照含第2批25列、TPLUSONE5列、第3a批39列、LEAD3列、AGE1列、本轮CONGESTION2列；第3a批以r03 COMPLETE（SHA08d72fdbb45f1499a812d64ec24ab536922bc1ad821fcf57e23c58235a1e0a29）绑定的r02数值清单为准。
+
+计算与验收业务实耗224.925秒，guard228.718秒，CPU220.232秒、平均0.963核、峰值13039861760字节、swap0、scope内memory.high/max/OOM观测增量0。输入读取41.702秒、已有原语读取与核验44.682秒、面板17.824秒、独立前缀14.952秒、原始源核对15.931秒、未来检查21.471秒、相关性含读源54.938秒、发布回读9.564秒。未来阶段CPU/墙钟约3.729核；其余主要为签收输入IO或现有公共面板入口。吞吐为正式股票日/业务墙钟约15638.9行/秒，16核是预留上限，不作实际用核声明。后续只写报告、元数据与生命周期收尾，不进模型。
