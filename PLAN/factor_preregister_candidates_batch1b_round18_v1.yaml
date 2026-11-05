@@ -1,0 +1,47 @@
+schema_version: factor_preregister_v1
+registry_version: factor_candidates_batch1b_round18_v1_20261105
+mutation_policy: versioned_frozen_contract
+decision_date: '2026-11-05'
+decision_time: 09:35
+replaces_registry: PLAN/factor_preregister_candidates_batch1_v1.yaml
+replaces_registry_sha256: b3aba68fb12e0c00848c8894a01a72c2bbd438074a250eaa1f44eed1f106a1c7
+replaces_registry_hash_scope: Git blob bytes (LF)
+replacement_policy: 仅替换 VAR-INDUSTRY-ALGOFLOW-001-01 的 definition；列名、computed_form 及其他字段不变；原始冻结预注册和其余七处行业模板句保持。
+reason: ALGOFLOW-01 的主量已经是剔除本股后的同行 f54 买卖差等权均值减行业外同口径等权均值。末尾行业中位数句是第 1 批 industry_relative 变体共用模板，其余七处主量为本股自身的量，照常使用。此处再减同行同口径中位数，代数上等于
+  −(本股 f54 净量 − 同行 f54 中位数)/(n−1)，会失去同业需求含义，成为本股自身行业相对流量的反向缩放。-02 只对同一主量做自身历史标准化，故两列主量一致。（第 18 轮，用户 2026-11-05 确认）
+records:
+- record_id: VAR-INDUSTRY-ALGOFLOW-001-01
+  variant_id: VAR-INDUSTRY-ALGOFLOW-001-01
+  family_id: FAM-INDUSTRY-ALGOFLOW-001
+  batch: 1b
+  market_columns:
+    szse: fc__industry_algoflow_001_01__mkt_szse
+    sse: fc__industry_algoflow_001_01__mkt_sse
+  shared_market_column: null
+  definition: 以T-1已生效且已公开的申万一级行业分组；剔除本股后行业内其他有效成员的f54买侧减卖侧等权均值，减行业外有效股票同口径等权均值；同行有效成员少于5只时缺失并记录覆盖率；正差表示行业相对买向。 有正负号的收益、跳空、买卖差不取对数；本变体直接作用于上述原量。
+    （第 18 轮，用户 2026-11-05 确认）
+  computed_form: industry_relative
+  scope: stock
+  inputs:
+  - 全市场当日对应因子双侧值、版本/可观测状态：均由[09:30,09:35)已收到事件生成，最晚09:35
+  - 有效沪深A股名单和交易状态：最晚09:35已知
+  - 申万一级历史行业成员：T-1已生效且已公开
+  input_contracts:
+  - factors
+  - industry
+  latest_time: 09:35 Asia/Shanghai
+  missing_rules:
+  - 本记录definition中的逐项有效日、零分母、停牌和可观测性规则优先；未知不填零
+  - 非正对数、有效日不足、样本标准差为零、缺少有效价格/历史股本/公司行动时缺失
+  - 行业相对剔除本股；未知行业或无有效其他同业则缺失；market量不作截面标准化
+  source_family:
+    path: research/factor-candidates/families/FAM-INDUSTRY-ALGOFLOW-001.yaml
+    sha256: 61a2898918e2bb930904a1d6f1a7f1b5c4383ba1661abb763846df5e11389bcd
+  review_commit: 8885b1986a0235dd56831899edb2a76b6ebd6076
+  source_columns:
+    szse:
+    - old__f54_algo_union_strength__side_buy__den_all_orders__win_0930_0935
+    - old__f54_algo_union_strength__side_sell__den_all_orders__win_0930_0935
+    sse:
+    - f54_algo_union_strength__side_buy__den_all_orders__win_0930_0935
+    - f54_algo_union_strength__side_sell__den_all_orders__win_0930_0935
