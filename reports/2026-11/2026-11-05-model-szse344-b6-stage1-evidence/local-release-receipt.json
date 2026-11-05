@@ -1,0 +1,10 @@
+{
+  "observed_utc": "2026-11-05T11:53:18.7053274Z",
+  "removed_files": 35,
+  "root": "D:\\MG\\_TaskRuntime\\sirui\\szse344-b6-stage1-20261105-01a1a9ba",
+  "reference_check": "command lines and Restart Manager, both zero",
+  "root_exists": false,
+  "removed_logical_bytes": 26450.0,
+  "inventory_sha256": "19259415CCF528475E36503369CEE9016D6B71A389F41F38E0B2EBE2C6900EAA",
+  "retained_log_files": 12
+}

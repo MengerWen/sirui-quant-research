@@ -1,0 +1,282 @@
+{
+  "retained_logs": [
+    {
+      "sha256": "AB0A43EE18C5CFF8E74AE585FB5AF1F20681FDDDF10F035549A974E69B7A52F8",
+      "retained": "D:\\MG\\！Internship\\26 Summer\\❗思瑞投资\\sirui-quant-research\\reports\\2026-11\\2026-11-05-model-szse344-b6-stage1-evidence\\entry-r04.txt",
+      "source": "D:\\MG\\_TaskRuntime\\sirui\\szse344-b6-stage1-20261105-01a1a9ba\\entry-r04.log"
+    },
+    {
+      "sha256": "D021DCB2DEA6067901E753B904AD16A8E0B13B6407D69F5F0793BEAA0CA2EC13",
+      "retained": "D:\\MG\\！Internship\\26 Summer\\❗思瑞投资\\sirui-quant-research\\reports\\2026-11\\2026-11-05-model-szse344-b6-stage1-evidence\\entry-r04.json",
+      "source": "D:\\MG\\_TaskRuntime\\sirui\\szse344-b6-stage1-20261105-01a1a9ba\\entry-r04.log.json"
+    },
+    {
+      "sha256": "099A6D980068CC7AC4369294B036F353825C5F1193A7CD3CE346D06744BAA713",
+      "retained": "D:\\MG\\！Internship\\26 Summer\\❗思瑞投资\\sirui-quant-research\\reports\\2026-11\\2026-11-05-model-szse344-b6-stage1-evidence\\exclusive-r03.txt",
+      "source": "D:\\MG\\_TaskRuntime\\sirui\\szse344-b6-stage1-20261105-01a1a9ba\\exclusive-r03.log"
+    },
+    {
+      "sha256": "BA5224AC91003F1462B7AC1E2CE10C42F01093A26D94D682E3FDC2D15AFED2A1",
+      "retained": "D:\\MG\\！Internship\\26 Summer\\❗思瑞投资\\sirui-quant-research\\reports\\2026-11\\2026-11-05-model-szse344-b6-stage1-evidence\\exclusive-r03.json",
+      "source": "D:\\MG\\_TaskRuntime\\sirui\\szse344-b6-stage1-20261105-01a1a9ba\\exclusive-r03.log.json"
+    },
+    {
+      "sha256": "E53D7F91E46AF7E95896D1D51654791FCB611D7362BBA0F21070A8A182EE7743",
+      "retained": "D:\\MG\\！Internship\\26 Summer\\❗思瑞投资\\sirui-quant-research\\reports\\2026-11\\2026-11-05-model-szse344-b6-stage1-evidence\\meter-test-r02.txt",
+      "source": "D:\\MG\\_TaskRuntime\\sirui\\szse344-b6-stage1-20261105-01a1a9ba\\meter-test-r02.log"
+    },
+    {
+      "sha256": "EF43273243BDC753434FDA8ED2D250D6E6AAF01A03230A10D173273AC3283953",
+      "retained": "D:\\MG\\！Internship\\26 Summer\\❗思瑞投资\\sirui-quant-research\\reports\\2026-11\\2026-11-05-model-szse344-b6-stage1-evidence\\meter-test-r02.json",
+      "source": "D:\\MG\\_TaskRuntime\\sirui\\szse344-b6-stage1-20261105-01a1a9ba\\meter-test-r02.log.json"
+    },
+    {
+      "sha256": "18D56E16D491A36D9FD558E50523B7B3BD6166AFA018EDF30883B406390EA414",
+      "retained": "D:\\MG\\！Internship\\26 Summer\\❗思瑞投资\\sirui-quant-research\\reports\\2026-11\\2026-11-05-model-szse344-b6-stage1-evidence\\recovery-r05.txt",
+      "source": "D:\\MG\\_TaskRuntime\\sirui\\szse344-b6-stage1-20261105-01a1a9ba\\recovery-r05.log"
+    },
+    {
+      "sha256": "C399842FAD4305B2AF98154CF770DCBF605CCBD47ACC6D3350DE890667006726",
+      "retained": "D:\\MG\\！Internship\\26 Summer\\❗思瑞投资\\sirui-quant-research\\reports\\2026-11\\2026-11-05-model-szse344-b6-stage1-evidence\\recovery-r05.json",
+      "source": "D:\\MG\\_TaskRuntime\\sirui\\szse344-b6-stage1-20261105-01a1a9ba\\recovery-r05.log.json"
+    },
+    {
+      "sha256": "65D7C2328D19DA90729122D063BB482A74C7CD30A43500847227C0D97AE34CC1",
+      "retained": "D:\\MG\\！Internship\\26 Summer\\❗思瑞投资\\sirui-quant-research\\reports\\2026-11\\2026-11-05-model-szse344-b6-stage1-evidence\\recovery-r06.txt",
+      "source": "D:\\MG\\_TaskRuntime\\sirui\\szse344-b6-stage1-20261105-01a1a9ba\\recovery-r06.log"
+    },
+    {
+      "sha256": "CA551F3C9381C8346ABCEA4669EA58E80130714ECAD812C378274A4B97A7D6E6",
+      "retained": "D:\\MG\\！Internship\\26 Summer\\❗思瑞投资\\sirui-quant-research\\reports\\2026-11\\2026-11-05-model-szse344-b6-stage1-evidence\\recovery-r06.json",
+      "source": "D:\\MG\\_TaskRuntime\\sirui\\szse344-b6-stage1-20261105-01a1a9ba\\recovery-r06.log.json"
+    },
+    {
+      "sha256": "95FBE3083373207AB12365BE315AEF9D1CD5E5C01D0ADCA13D965A369F8A80F5",
+      "retained": "D:\\MG\\！Internship\\26 Summer\\❗思瑞投资\\sirui-quant-research\\reports\\2026-11\\2026-11-05-model-szse344-b6-stage1-evidence\\stage1-tests-r01.txt",
+      "source": "D:\\MG\\_TaskRuntime\\sirui\\szse344-b6-stage1-20261105-01a1a9ba\\stage1-tests-r01.log"
+    },
+    {
+      "sha256": "080E8CD592AA55666AE413855F1F04C16F209C56A3C8CAE6134821DD3E4C690C",
+      "retained": "D:\\MG\\！Internship\\26 Summer\\❗思瑞投资\\sirui-quant-research\\reports\\2026-11\\2026-11-05-model-szse344-b6-stage1-evidence\\stage1-tests-r01.json",
+      "source": "D:\\MG\\_TaskRuntime\\sirui\\szse344-b6-stage1-20261105-01a1a9ba\\stage1-tests-r01.log.json"
+    }
+  ],
+  "process_references": [],
+  "logical_bytes": 26450.0,
+  "files": [
+    {
+      "sha256": "AB0A43EE18C5CFF8E74AE585FB5AF1F20681FDDDF10F035549A974E69B7A52F8",
+      "bytes": 1426,
+      "path": "D:\\MG\\_TaskRuntime\\sirui\\szse344-b6-stage1-20261105-01a1a9ba\\entry-r04.log",
+      "mtime_utc_ticks": 639294651651188425
+    },
+    {
+      "sha256": "D021DCB2DEA6067901E753B904AD16A8E0B13B6407D69F5F0793BEAA0CA2EC13",
+      "bytes": 762,
+      "path": "D:\\MG\\_TaskRuntime\\sirui\\szse344-b6-stage1-20261105-01a1a9ba\\entry-r04.log.json",
+      "mtime_utc_ticks": 639294651655239861
+    },
+    {
+      "sha256": "099A6D980068CC7AC4369294B036F353825C5F1193A7CD3CE346D06744BAA713",
+      "bytes": 623,
+      "path": "D:\\MG\\_TaskRuntime\\sirui\\szse344-b6-stage1-20261105-01a1a9ba\\exclusive-r03.log",
+      "mtime_utc_ticks": 639294642512193315
+    },
+    {
+      "sha256": "BA5224AC91003F1462B7AC1E2CE10C42F01093A26D94D682E3FDC2D15AFED2A1",
+      "bytes": 826,
+      "path": "D:\\MG\\_TaskRuntime\\sirui\\szse344-b6-stage1-20261105-01a1a9ba\\exclusive-r03.log.json",
+      "mtime_utc_ticks": 639294642515730142
+    },
+    {
+      "sha256": "E53D7F91E46AF7E95896D1D51654791FCB611D7362BBA0F21070A8A182EE7743",
+      "bytes": 638,
+      "path": "D:\\MG\\_TaskRuntime\\sirui\\szse344-b6-stage1-20261105-01a1a9ba\\meter-test-r02.log",
+      "mtime_utc_ticks": 639294635233400439
+    },
+    {
+      "sha256": "EF43273243BDC753434FDA8ED2D250D6E6AAF01A03230A10D173273AC3283953",
+      "bytes": 838,
+      "path": "D:\\MG\\_TaskRuntime\\sirui\\szse344-b6-stage1-20261105-01a1a9ba\\meter-test-r02.log.json",
+      "mtime_utc_ticks": 639294635237347623
+    },
+    {
+      "sha256": "18D56E16D491A36D9FD558E50523B7B3BD6166AFA018EDF30883B406390EA414",
+      "bytes": 3102,
+      "path": "D:\\MG\\_TaskRuntime\\sirui\\szse344-b6-stage1-20261105-01a1a9ba\\recovery-r05.log",
+      "mtime_utc_ticks": 639294715325229590
+    },
+    {
+      "sha256": "C399842FAD4305B2AF98154CF770DCBF605CCBD47ACC6D3350DE890667006726",
+      "bytes": 766,
+      "path": "D:\\MG\\_TaskRuntime\\sirui\\szse344-b6-stage1-20261105-01a1a9ba\\recovery-r05.log.json",
+      "mtime_utc_ticks": 639294715329546528
+    },
+    {
+      "sha256": "65D7C2328D19DA90729122D063BB482A74C7CD30A43500847227C0D97AE34CC1",
+      "bytes": 1823,
+      "path": "D:\\MG\\_TaskRuntime\\sirui\\szse344-b6-stage1-20261105-01a1a9ba\\recovery-r06.log",
+      "mtime_utc_ticks": 639294716497352114
+    },
+    {
+      "sha256": "CA551F3C9381C8346ABCEA4669EA58E80130714ECAD812C378274A4B97A7D6E6",
+      "bytes": 762,
+      "path": "D:\\MG\\_TaskRuntime\\sirui\\szse344-b6-stage1-20261105-01a1a9ba\\recovery-r06.log.json",
+      "mtime_utc_ticks": 639294716501231357
+    },
+    {
+      "sha256": "95FBE3083373207AB12365BE315AEF9D1CD5E5C01D0ADCA13D965A369F8A80F5",
+      "bytes": 3077,
+      "path": "D:\\MG\\_TaskRuntime\\sirui\\szse344-b6-stage1-20261105-01a1a9ba\\stage1-tests-r01.log",
+      "mtime_utc_ticks": 639294632045751760
+    },
+    {
+      "sha256": "080E8CD592AA55666AE413855F1F04C16F209C56A3C8CAE6134821DD3E4C690C",
+      "bytes": 846,
+      "path": "D:\\MG\\_TaskRuntime\\sirui\\szse344-b6-stage1-20261105-01a1a9ba\\stage1-tests-r01.log.json",
+      "mtime_utc_ticks": 639294632049477219
+    },
+    {
+      "sha256": "47D4E5AE601362CCB0E7B3A55D653626CE8C8C0135A4F2B52196A512763CD288",
+      "bytes": 150,
+      "path": "D:\\MG\\_TaskRuntime\\sirui\\szse344-b6-stage1-20261105-01a1a9ba\\pytest-entry-r04\\test_fold_date_lookup_and_vers0\\clock.json",
+      "mtime_utc_ticks": 639294651648505109
+    },
+    {
+      "sha256": "1692D89352141985E15D2A630C519CB3116B97B2ECACB12FCBD1641BE01E6D7B",
+      "bytes": 582,
+      "path": "D:\\MG\\_TaskRuntime\\sirui\\szse344-b6-stage1-20261105-01a1a9ba\\pytest-entry-r04\\test_interrupted_publication_r0\\control\\receipts\\945def6d19c390fea7e4efa3.json",
+      "mtime_utc_ticks": 639294651650779497
+    },
+    {
+      "sha256": "1692D89352141985E15D2A630C519CB3116B97B2ECACB12FCBD1641BE01E6D7B",
+      "bytes": 582,
+      "path": "D:\\MG\\_TaskRuntime\\sirui\\szse344-b6-stage1-20261105-01a1a9ba\\pytest-entry-r04\\test_interrupted_publication_r0\\objects\\receipts\\945def6d19c390fea7e4efa3.json",
+      "mtime_utc_ticks": 639294651650953053
+    },
+    {
+      "sha256": "11D510E067D2CDCD7559BD86D27A2F4C20BABD43670346B97AF99B522C1F0075",
+      "bytes": 7,
+      "path": "D:\\MG\\_TaskRuntime\\sirui\\szse344-b6-stage1-20261105-01a1a9ba\\pytest-entry-r04\\test_interrupted_publication_r0\\objects\\units\\945def6d19c390fea7e4efa3.json.gz",
+      "mtime_utc_ticks": 639294651651088200
+    },
+    {
+      "sha256": "B1D212AC3FEC8344FF8511C45ED368826DE5241963A0E870FD2DF985DA6F6F76",
+      "bytes": 593,
+      "path": "D:\\MG\\_TaskRuntime\\sirui\\szse344-b6-stage1-20261105-01a1a9ba\\pytest-recovery-r05\\test_execution_lineage_reuses_0\\source\\control\\receipts\\945def6d19c390fea7e4efa3.json",
+      "mtime_utc_ticks": 639294715305230282
+    },
+    {
+      "sha256": "B1D212AC3FEC8344FF8511C45ED368826DE5241963A0E870FD2DF985DA6F6F76",
+      "bytes": 593,
+      "path": "D:\\MG\\_TaskRuntime\\sirui\\szse344-b6-stage1-20261105-01a1a9ba\\pytest-recovery-r05\\test_execution_lineage_reuses_0\\source\\objects\\receipts\\945def6d19c390fea7e4efa3.json",
+      "mtime_utc_ticks": 639294715305310499
+    },
+    {
+      "sha256": "DFE65B7170D5D70B37F28D67606B1325851036C6EBEA3E5A3E9104E11EE2A588",
+      "bytes": 1447,
+      "path": "D:\\MG\\_TaskRuntime\\sirui\\szse344-b6-stage1-20261105-01a1a9ba\\pytest-recovery-r05\\test_execution_lineage_reuses_0\\source\\objects\\units\\945def6d19c390fea7e4efa3.json.gz",
+      "mtime_utc_ticks": 639294715305192300
+    },
+    {
+      "sha256": "C8839E4B1C8C4387E7E70C1AC0DC0D038FA5A3AFF6A7D7694806171ABC29E9E0",
+      "bytes": 150,
+      "path": "D:\\MG\\_TaskRuntime\\sirui\\szse344-b6-stage1-20261105-01a1a9ba\\pytest-recovery-r05\\test_fold_date_lookup_and_vers0\\clock.json",
+      "mtime_utc_ticks": 639294715301025281
+    },
+    {
+      "sha256": "BDA6F0E30005AA02F79C90C870D7A4E7DFE428253CF6E1CFCC59A71010EF5EA3",
+      "bytes": 585,
+      "path": "D:\\MG\\_TaskRuntime\\sirui\\szse344-b6-stage1-20261105-01a1a9ba\\pytest-recovery-r05\\test_interrupted_publication_r0\\control\\receipts\\945def6d19c390fea7e4efa3.json",
+      "mtime_utc_ticks": 639294715303107483
+    },
+    {
+      "sha256": "BDA6F0E30005AA02F79C90C870D7A4E7DFE428253CF6E1CFCC59A71010EF5EA3",
+      "bytes": 585,
+      "path": "D:\\MG\\_TaskRuntime\\sirui\\szse344-b6-stage1-20261105-01a1a9ba\\pytest-recovery-r05\\test_interrupted_publication_r0\\objects\\receipts\\945def6d19c390fea7e4efa3.json",
+      "mtime_utc_ticks": 639294715303229845
+    },
+    {
+      "sha256": "11D510E067D2CDCD7559BD86D27A2F4C20BABD43670346B97AF99B522C1F0075",
+      "bytes": 7,
+      "path": "D:\\MG\\_TaskRuntime\\sirui\\szse344-b6-stage1-20261105-01a1a9ba\\pytest-recovery-r05\\test_interrupted_publication_r0\\objects\\units\\945def6d19c390fea7e4efa3.json.gz",
+      "mtime_utc_ticks": 639294715303354927
+    },
+    {
+      "sha256": "622B190C3F05A5B75ADE378B87EF3930DCC2ACA182A1358A099E517E5539B2A3",
+      "bytes": 993,
+      "path": "D:\\MG\\_TaskRuntime\\sirui\\szse344-b6-stage1-20261105-01a1a9ba\\pytest-recovery-r06\\test_execution_lineage_reuses_0\\current\\control\\receipts\\945def6d19c390fea7e4efa3.json",
+      "mtime_utc_ticks": 639294716497040279
+    },
+    {
+      "sha256": "622B190C3F05A5B75ADE378B87EF3930DCC2ACA182A1358A099E517E5539B2A3",
+      "bytes": 993,
+      "path": "D:\\MG\\_TaskRuntime\\sirui\\szse344-b6-stage1-20261105-01a1a9ba\\pytest-recovery-r06\\test_execution_lineage_reuses_0\\current\\objects\\receipts\\945def6d19c390fea7e4efa3.json",
+      "mtime_utc_ticks": 639294716497105403
+    },
+    {
+      "sha256": "CB0577C54200B9F76DF7C9570C52C69598E9DDBE91F494575643DCDE0D61EA5B",
+      "bytes": 593,
+      "path": "D:\\MG\\_TaskRuntime\\sirui\\szse344-b6-stage1-20261105-01a1a9ba\\pytest-recovery-r06\\test_execution_lineage_reuses_0\\source\\control\\receipts\\945def6d19c390fea7e4efa3.json",
+      "mtime_utc_ticks": 639294716496914875
+    },
+    {
+      "sha256": "CB0577C54200B9F76DF7C9570C52C69598E9DDBE91F494575643DCDE0D61EA5B",
+      "bytes": 593,
+      "path": "D:\\MG\\_TaskRuntime\\sirui\\szse344-b6-stage1-20261105-01a1a9ba\\pytest-recovery-r06\\test_execution_lineage_reuses_0\\source\\objects\\receipts\\945def6d19c390fea7e4efa3.json",
+      "mtime_utc_ticks": 639294716496985088
+    },
+    {
+      "sha256": "11D510E067D2CDCD7559BD86D27A2F4C20BABD43670346B97AF99B522C1F0075",
+      "bytes": 7,
+      "path": "D:\\MG\\_TaskRuntime\\sirui\\szse344-b6-stage1-20261105-01a1a9ba\\pytest-recovery-r06\\test_execution_lineage_reuses_0\\source\\objects\\units\\945def6d19c390fea7e4efa3.json.gz",
+      "mtime_utc_ticks": 639294716497255740
+    },
+    {
+      "sha256": "011DCB24AEE1D31134812C7167F71471DCD12D9B99324CE3B8701F18503A33E1",
+      "bytes": 151,
+      "path": "D:\\MG\\_TaskRuntime\\sirui\\szse344-b6-stage1-20261105-01a1a9ba\\pytest-recovery-r06\\test_fold_date_lookup_and_vers0\\clock.json",
+      "mtime_utc_ticks": 639294716492800029
+    },
+    {
+      "sha256": "90E77BA61D6E71C3B174379757CF02ED4406262FF02565C449E8B40F45E929C3",
+      "bytes": 585,
+      "path": "D:\\MG\\_TaskRuntime\\sirui\\szse344-b6-stage1-20261105-01a1a9ba\\pytest-recovery-r06\\test_interrupted_publication_r0\\control\\receipts\\945def6d19c390fea7e4efa3.json",
+      "mtime_utc_ticks": 639294716494861922
+    },
+    {
+      "sha256": "90E77BA61D6E71C3B174379757CF02ED4406262FF02565C449E8B40F45E929C3",
+      "bytes": 585,
+      "path": "D:\\MG\\_TaskRuntime\\sirui\\szse344-b6-stage1-20261105-01a1a9ba\\pytest-recovery-r06\\test_interrupted_publication_r0\\objects\\receipts\\945def6d19c390fea7e4efa3.json",
+      "mtime_utc_ticks": 639294716494987405
+    },
+    {
+      "sha256": "11D510E067D2CDCD7559BD86D27A2F4C20BABD43670346B97AF99B522C1F0075",
+      "bytes": 7,
+      "path": "D:\\MG\\_TaskRuntime\\sirui\\szse344-b6-stage1-20261105-01a1a9ba\\pytest-recovery-r06\\test_interrupted_publication_r0\\objects\\units\\945def6d19c390fea7e4efa3.json.gz",
+      "mtime_utc_ticks": 639294716495087690
+    },
+    {
+      "sha256": "15B4FA1AD020493D89EEB991A2DA0D8A232323CC8764BCA9D34B8B567AE112E5",
+      "bytes": 583,
+      "path": "D:\\MG\\_TaskRuntime\\sirui\\szse344-b6-stage1-20261105-01a1a9ba\\pytest-stage1-r01\\test_interrupted_publication_r0\\control\\receipts\\945def6d19c390fea7e4efa3.json",
+      "mtime_utc_ticks": 639294631976780678
+    },
+    {
+      "sha256": "15B4FA1AD020493D89EEB991A2DA0D8A232323CC8764BCA9D34B8B567AE112E5",
+      "bytes": 583,
+      "path": "D:\\MG\\_TaskRuntime\\sirui\\szse344-b6-stage1-20261105-01a1a9ba\\pytest-stage1-r01\\test_interrupted_publication_r0\\objects\\receipts\\945def6d19c390fea7e4efa3.json",
+      "mtime_utc_ticks": 639294631976926621
+    },
+    {
+      "sha256": "11D510E067D2CDCD7559BD86D27A2F4C20BABD43670346B97AF99B522C1F0075",
+      "bytes": 7,
+      "path": "D:\\MG\\_TaskRuntime\\sirui\\szse344-b6-stage1-20261105-01a1a9ba\\pytest-stage1-r01\\test_interrupted_publication_r0\\objects\\units\\945def6d19c390fea7e4efa3.json.gz",
+      "mtime_utc_ticks": 639294631977026330
+    }
+  ],
+  "root": "D:\\MG\\_TaskRuntime\\sirui\\szse344-b6-stage1-20261105-01a1a9ba",
+  "purpose": "completed bounded local verification",
+  "observed_utc": "2026-11-05T11:51:44.6633168Z",
+  "restart_manager_references": 0
+}

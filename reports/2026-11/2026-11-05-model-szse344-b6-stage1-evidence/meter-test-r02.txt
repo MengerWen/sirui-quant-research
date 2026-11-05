@@ -1,0 +1,10 @@
+{"console_isolated": true, "console_pids": [56660], "pid": 56660, "console_signal_audit": true}
+============================= test session starts =============================
+platform win32 -- Python 3.13.7, pytest-9.1.1, pluggy-1.6.0 -- C:\Python313\python.exe
+cachedir: .pytest_cache
+rootdir: D:\MG\_GitLinked\Quant_Research-Trading\26 Summer\❗思瑞投资\sirui-quant-research
+collecting ... collected 1 item
+
+scripts/tests/test_run_szse344_stage1.py::test_cpu_meter_forwards_inputs_counts_worker_cpu_and_releases_exactly_once PASSED [100%]
+
+============================== 1 passed in 5.80s ==============================
