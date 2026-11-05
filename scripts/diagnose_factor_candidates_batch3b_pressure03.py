@@ -31,6 +31,14 @@ def read_json(path):
     return json.loads(Path(path).read_text(encoding='utf-8'))
 
 
+def check_pool_identity(source, metadata):
+    formal = [d for d in metadata['days'] if d >= '2024-01-02']
+    expected = {d:metadata['pool_keys_sha256'][d] for d in formal}
+    if (source['pool_keys_sha256'] != expected or source['days'] != len(formal)
+            or source['calendar'] != formal):
+        raise ValueError('accepted PIT identity differs')
+
+
 def checked_files(root):
     manifest = read_json(root / 'requested-transfer.json')
     if len({r['local'] for r in manifest['files']}) != len(manifest['files']):
@@ -223,11 +231,9 @@ def run(args):
     metadata = read_json(args.root/'metadata.json')
     if sum(r['rows'] for r in results) != 3517578:
         raise ValueError('accepted full-period stock-day coverage differs')
-    # Each market hashes its own keys; reconstruct the joint hash from both accepted
-    # source manifests, whose exact bytes and row keys were verified above.
+    # Source values have formal-only coverage; metadata also records warmup dates.
     source = read_json(args.root/'manifest.json')
-    if source['pool_keys_sha256'] != metadata['pool_keys_sha256'] or source['days'] != 683:
-        raise ValueError('accepted PIT identity differs')
+    check_pool_identity(source,metadata)
     result = dict(schema='round17-batch3b-pressure03-missing-v1',status='diagnosed_waiting_for_review',
                   account='wenjie',code_sha=args.revision,started_at=started,
                   completed_at=datetime.now(BEIJING).isoformat(),wall_seconds=time.perf_counter()-wall,

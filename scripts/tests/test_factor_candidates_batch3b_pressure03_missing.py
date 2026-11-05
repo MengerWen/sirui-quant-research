@@ -9,6 +9,15 @@ sys.path.insert(0,str(Path(__file__).resolve().parents[1]))
 import diagnose_factor_candidates_batch3b_pressure03 as diagnostic
 
 
+def test_formal_pool_identity_is_checked_against_the_same_calendar_subset():
+    metadata=dict(days=['2023-12-29','2024-01-02'],
+                  pool_keys_sha256={'2023-12-29':'warmup','2024-01-02':'formal'})
+    source=dict(days=1,calendar=['2024-01-02'],pool_keys_sha256={'2024-01-02':'formal'})
+    diagnostic.check_pool_identity(source,metadata)
+    with pytest.raises(ValueError,match='PIT identity'):
+        diagnostic.check_pool_identity(dict(source,pool_keys_sha256={'2024-01-02':'wrong'}),metadata)
+
+
 def weights(day='2023-06-30'):
     return pd.DataFrame([dict(etf=e,date=day,code=('300001' if e=='159915' else '600001'),weight=1.)
                          for e in diagnostic.ETF_CODES])
