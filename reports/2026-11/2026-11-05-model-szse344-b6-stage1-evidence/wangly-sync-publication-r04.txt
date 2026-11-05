@@ -1,0 +1,28 @@
+wangly
+git@github.com:MengerWen/sirui-quant-research.git
+{"repository_references": 0, "uid": 1007}
+Updating b3d7b10c7..e1302068c
+Fast-forward
+ .../authorization.json                             |    2 +-
+ .../exclusive-r03.json                             |   22 +
+ .../exclusive-r03.txt                              |   10 +
+ .../stage1-close-published.json                    |    4 +-
+ .../stage1-morning-published.json                  |    4 +-
+ .../2026-11/2026-11-05-model-szse344-b6-stage1.md  |    1 +
+ .../2026-11-05-batch3a-instability-diagnosis.json  | 1787 ++++++++++++++++++++
+ .../2026-11-05-batch3a-instability-diagnosis.md    |   64 +
+ .../reviews/2026-11-05-round17-integration.json    |  282 +++
+ .../reviews/2026-11-05-round17-integration.md      |  104 ++
+ ...iagnose_factor_candidates_batch3b_pressure03.py |   14 +-
+ scripts/measure_szse344_learning_rates.py          |    6 +-
+ scripts/run_szse344_stage1.py                      |    2 +-
+ ...factor_candidates_batch3b_pressure03_missing.py |    9 +
+ scripts/tests/test_run_szse344_stage1.py           |   20 +
+ 15 files changed, 2318 insertions(+), 13 deletions(-)
+ create mode 100644 reports/2026-11/2026-11-05-model-szse344-b6-stage1-evidence/exclusive-r03.json
+ create mode 100644 reports/2026-11/2026-11-05-model-szse344-b6-stage1-evidence/exclusive-r03.txt
+ create mode 100644 research/factor-candidates/reviews/2026-11-05-batch3a-instability-diagnosis.json
+ create mode 100644 research/factor-candidates/reviews/2026-11-05-batch3a-instability-diagnosis.md
+ create mode 100644 research/factor-candidates/reviews/2026-11-05-round17-integration.json
+ create mode 100644 research/factor-candidates/reviews/2026-11-05-round17-integration.md
+SYNC_VERIFIED e1302068c7a29ee59d6374ef305a54481354e7cb

@@ -62,6 +62,20 @@ def payload(result):
     return {k:result[k] for k in keys}
 
 
+def block_lookup(blocks):
+    return lambda day:blocks[str(day)]
+
+
+def stage_clock(plan, control=CONTROL):
+    path=control/'clock.json'
+    if not path.exists():
+        immutable_json(path,dict(started_epoch=time.time(),plan_hash=logical_hash(plan),limit_seconds=LIMIT))
+    clock=json.loads(path.read_text())
+    if clock['plan_hash'] not in (logical_hash(plan),plan.get('initial_plan_hash')):
+        raise ContractError('Cumulative stage clock belongs to another plan')
+    return clock
+
+
 class CpuLedger:
     def __init__(self, candidate_units, check=lambda:None):
         self.candidates=candidate_units;self.check=check;self.lock=threading.Lock()
@@ -117,9 +131,13 @@ class CpuLedger:
 
 
 class Store:
-    def __init__(self, root=OUTPUT, control=CONTROL, hot=HOT):
+    def __init__(self, root=None, control=None, hot=HOT):
+        identity=load_contract(V2_CONFIG).contract_hash()
+        root=OUTPUT/'implementations'/identity if root is None else root
+        control=CONTROL/'implementations'/identity if control is None else control
         self.root,self.control,self.hot=Path(root),Path(control),Path(hot)
         self.objects=client('wangly');self.published_bytes=0;self.publish_lock=threading.Lock()
+        self.control.mkdir(parents=True,exist_ok=True)
         (self.hot/'reads').mkdir(parents=True,exist_ok=True)
 
     def absent(self, path):
@@ -222,11 +240,24 @@ def publish(revision, authorization):
     collection=v4.read_json(v4.V3/'collection.json',v4.COLLECTION_SHA)
     if not collection['complete']:raise ContractError('Label-v2 collection is incomplete')
     manifests=[stage1_manifest(contract,h,v4.COLLECTION_SHA,authorization) for h in HORIZONS]
+    initial=Store(root=OUTPUT,control=CONTROL)
+    initial_hash=None
+    if not initial.absent(OUTPUT/'plan.json'):
+        old=initial.read('plan.json');old_contract=initial.read('contract.json')
+        old_rounds=[ObjectPublication.for_path(p).read_json(p)
+                    for p in ObjectPublication.for_path(OUTPUT).json_paths(OUTPUT/'rounds')]
+        def coverage(rows):
+            return [{k:m[k] for k in ('horizon','stage','input_hash','fold_indices','candidates','stopping_rule','stop_after')} for m in rows]
+        if (old_contract['config']!=contract.config or coverage(old['manifests'])!=coverage(manifests)
+                or any(r['completed'] or r['resources']['model_admission']['created_models'] for r in old_rounds)):
+            raise ContractError('Initial execution is not an unstarted identical-science predecessor')
+        initial_hash=logical_hash(old)
     plan=dict(schema='szse344-first-stage-plan-v2',revision=revision,contract_hash=contract.contract_hash(),
         input_hash=v4.COLLECTION_SHA,feature_source=collection['feature_source'],manifests=manifests,
         authorization=authorization,native_acceptance=proof,capacity=capacity,model_threads=1,cpu_slots=16,
         evaluation_workers=8,cohort_window=8,resident_model_limit=40,bin_threads=1,memory_stop_bytes=80<<30,
-        stopping_rule='D8',stop_after='stage1',next_phase='await_stage2_approval',limit_seconds=LIMIT,reserve_seconds=3600)
+        stopping_rule='D8',stop_after='stage1',next_phase='await_stage2_approval',limit_seconds=LIMIT,reserve_seconds=3600,
+        initial_plan_hash=initial_hash)
     store=Store()
     for m in manifests:store.put(m['horizon']+'/manifest.json',m)
     store.put('plan.json',plan)
@@ -241,7 +272,7 @@ def run(revision):
         raise ContractError('Published execution identity differs')
     require_authorization(plan['authorization'],phase='development-stage1',
         contract_hash=contract.contract_hash(),input_hash=v4.COLLECTION_SHA)
-    if not store.absent(OUTPUT/'stage1-summary.json'):
+    if not store.absent(store.root/'stage1-summary.json'):
         accepted=store.read('stage1-summary.json')
         if accepted.get('plan_hash')!=logical_hash(plan) or accepted.get('status')!='await_stage2_approval':
             raise ContractError('Completed first-stage identity differs')
@@ -264,23 +295,21 @@ def run(revision):
         c=unit['candidates'][0];h=manifest['horizon']
         proxy=sum(costs.b5.profile_cpu(p,p['stop_progress']) for candidate in unit['candidates']
             for p in [cost_model.profile(candidate,h,c,tuple(plan['manifests'][0]['fold_indices']),'v5_transfer')])
-        jobs.append(dict(id=unit['unit_id'],unit=unit,folds=folds,block_for=data[h].__getitem__,manifest=manifest,
+        jobs.append(dict(id=unit['unit_id'],unit=unit,folds=folds,block_for=block_lookup(data[h]),manifest=manifest,
             manifest_hash=logical_hash(manifest),subsets=subsets,stopping_rule='D8',horizon=h,family=c['family'],
             cost_group=h+':'+c['family']+':'+c['tree_id'],proxy_cpu_seconds=proxy))
     if len(jobs)!=182:raise ContractError('First-stage unit count differs')
     prior_rounds=[ObjectPublication.for_path(path).read_json(path)
-                  for path in ObjectPublication.for_path(OUTPUT).json_paths(OUTPUT/'rounds')]
-    if any(r['plan_hash']!=logical_hash(plan) for r in prior_rounds):raise ContractError('Prior round identity differs')
+                  for root in (OUTPUT,store.root) for path in ObjectPublication.for_path(root).json_paths(root/'rounds')]
+    if any(r['plan_hash'] not in (logical_hash(plan),plan['initial_plan_hash']) for r in prior_rounds):
+        raise ContractError('Prior round identity differs')
     completed={};results={}
     def restore(job):return job,store.recover(job,expected)
     with ThreadPoolExecutor(max_workers=4) as pool:
         for job,recovered in pool.map(restore,jobs):
             if recovered:
                 results[job['id']],receipt=recovered;completed[job['id']]=receipt['cost']
-    clock_path=CONTROL/'clock.json'
-    if not clock_path.exists():immutable_json(clock_path,dict(started_epoch=time.time(),plan_hash=logical_hash(plan),limit_seconds=LIMIT))
-    clock=json.loads(clock_path.read_text())
-    if clock['plan_hash']!=logical_hash(plan):raise ContractError('Cumulative stage clock belongs to another plan')
+    clock=stage_clock(plan)
     started=clock['started_epoch'];elapsed=lambda:time.time()-started
     if elapsed()>=LIMIT:raise ContractError('Cumulative 12-hour clock expired')
     queue.CONTROL=CONTROL;monitor=queue.Monitor();monitor.completed=len(completed);monitor.sample();monitor.thread.start()
@@ -288,7 +317,7 @@ def run(revision):
     capacity_stop=threading.Event()
     def fail(error, identity=None):
         with failure_lock:
-            target=CONTROL/'first-error.json'
+            target=store.control/'first-error.json'
             if not target.exists():durable_json(target,dict(round=round_id,unit=identity,error_type=type(error).__name__,
                 error=str(error),traceback=traceback.format_exc(),elapsed_seconds=elapsed(),revision=revision))
     def check():
@@ -399,7 +428,7 @@ def run(revision):
     for horizon,summary in summaries.items():
         local=CONTROL/(horizon+'-development.json.gz')
         local.write_bytes(gzip.compress(encoded(summary),compresslevel=1,mtime=0))
-        store.publish(local,OUTPUT/(horizon+'/development.json.gz'));local.unlink()
+        store.publish(local,store.root/(horizon+'/development.json.gz'));local.unlink()
     result=dict(schema='szse344-first-stage-complete-v2',status='await_stage2_approval',stage1_complete=True,
         contract_hash=contract.contract_hash(),input_hash=v4.COLLECTION_SHA,revision=revision,plan_hash=logical_hash(plan),
         units=182,fold_models=980,resources=resources,cost_breakdown=table,unit_costs=completed,
@@ -410,7 +439,8 @@ def run(revision):
         constituent_source=bound,source=source)
     store.put('stage1-summary.json',result)
     durable_json(CONTROL/'complete.json',dict(status=result['status'],elapsed_seconds=elapsed(),
-        remaining_clock_seconds=LIMIT-elapsed(),summary_sha256=sha256(CONTROL/'stage1-summary.json')))
+        remaining_clock_seconds=LIMIT-elapsed(),summary_sha256=sha256(store.control/'stage1-summary.json'),
+        summary_path=str(store.root/'stage1-summary.json')))
     print(json.dumps(dict(event='stage1_complete',status=result['status'],elapsed_seconds=elapsed())),flush=True)
     return result
 

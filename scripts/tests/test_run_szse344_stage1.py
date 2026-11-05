@@ -69,6 +69,19 @@ def test_exclusive_check_recognizes_only_the_current_task_guard(monkeypatch):
     assert [r['pid'] for r in found]==[18]
 
 
+def test_fold_date_lookup_and_versioned_execution_preserve_the_first_clock(tmp_path):
+    from datetime import date
+    block=object();lookup=stage.block_lookup({'2024-09-02':block})
+    assert lookup('2024-09-02') is block and lookup(date(2024,9,2)) is block
+    initial={'revision':'initial'}
+    original=stage.stage_clock(initial,tmp_path)
+    subsequent={'revision':'current','initial_plan_hash':logical_hash(initial)}
+    assert stage.stage_clock(subsequent,tmp_path)==original
+    assert stage.stage_clock(initial,tmp_path)==original
+    with pytest.raises(ContractError,match='another plan'):
+        stage.stage_clock({'revision':'unrelated'},tmp_path)
+
+
 def test_cpu_meter_forwards_inputs_counts_worker_cpu_and_releases_exactly_once(monkeypatch):
     class Native:
         def __init__(self,contract,candidate,train,validation,**kwargs):
