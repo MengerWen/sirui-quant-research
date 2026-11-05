@@ -36,8 +36,7 @@ data:
   frequency: 公告事件，年龄按交易日
   coverage: 按1a/1c签收股票池并集5328家公司请求，原始返回3728521行；字段可用性与事件分类未知另报
   point_in_time: false
-  note: 按交易日计年龄，以入库时间早于09:35为可用条件。依据reviews/2026-10-31-round4-checks.md及第4轮审核第3节。 米筐接口没有 as-of 版本，同一公告的历史记录可能被改写；只用 create_tm 早于 T 日 09:35 的记录（第
-    13 轮审核，用户 2026-11-04 确认） 本轮只调用get_announcement，未调用PIT财务；报告期从当时可见标题确定，不是接口独立字段。分类或报告期未知时保留不确定候选并按合同缺失，不从后续版本回填。下载完整不表示供应商历史版本具有as-of保证。
+  note: 按交易日计年龄，以入库时间早于09:35为可用条件。依据reviews/2026-10-31-round4-checks.md及第4轮审核第3节。 米筐接口没有 as-of 版本，同一公告的历史记录可能被改写；只用 create_tm 早于 T 日 09:35 的记录（第 13 轮审核，用户 2026-11-04 确认） 本轮只调用get_announcement，未调用PIT财务；报告期从当时可见标题确定，不是接口独立字段。分类或报告期未知时保留不确定候选并按合同缺失，不从后续版本回填。下载完整不表示供应商历史版本具有as-of保证。
   status: verified
   history_from: 2022-01-01至2026-10-30，1281份全期分片已签收
 - source: 首次公开/首次到达和完整性核验层（目前待补）
@@ -56,8 +55,7 @@ data:
   fields:
   - 分钟级首次公开时间
   status: unavailable
-  note: 2026-10-31核实际客户端3.5.3.1全字段及000001/2026-04-30样本：只有日精度info_date、秒精度入库create_tm/rice_create_tm，无分钟首发字段；不代表PIT财务或其他公司认可来源也不可得。见reviews/2026-10-31-round3-feasibility.json。
-    分钟级年龄不使用；不影响已签收的交易日年龄。依据第3轮可行性凭证和第4轮审核第3节。
+  note: 2026-10-31核实际客户端3.5.3.1全字段及000001/2026-04-30样本：只有日精度info_date、秒精度入库create_tm/rice_create_tm，无分钟首发字段；不代表PIT财务或其他公司认可来源也不可得。见reviews/2026-10-31-round3-feasibility.json。 分钟级年龄不使用；不影响已签收的交易日年龄。依据第3轮可行性凭证和第4轮审核第3节。
   frequency: 分钟级事件（不可得）
   history_from: 不适用：尚无分钟级首次公开/首次到达字段
   coverage: 不可得
@@ -106,6 +104,28 @@ sources:
   note: 原报告族ID=FAM-EVENT-CONGESTION-001；文本起始行2282。逻辑六段逐字转写；数据状态与逐列对照由Codex核对。报告a统一口径见原文开头，报告b设计边界见原文开头。内部来源标识不构成外部文献checked=yes。
   checked: 'no'
 computed_forms_note: 每天以已确认合格事件涉及的不同公司数为下限；事件身份不明（含报告期不明）的公告均按合格计入上限，上限为已确认公司与身份不明公司并集的不同公司数，同一公司不重复计。上限减下限不超过上限的1%时，取下限除以T−1已知沪深A股公司总数，否则当天缺失；上限为0且覆盖完整时取0。入库时刻不明、来源不全等覆盖未知仍按原定义缺失。CONGESTION-02仍对新的主量使用截至T−1此前60个同口径观测、至少40有效值和样本标准差，标准差为0缺失。（第 15 轮审核，用户 2026-11-05 确认）
+review:
+- round: 2
+  reviewer: Claude
+  date: '2026-10-31'
+  verdict: pass
+  commit: 3815ff97671728657161d6544197d923a044bcaa
+  comments: '通过（等数据）
+
+    同上'
+- round: 4
+  reviewer: Claude
+  date: '2026-10-31'
+  verdict: pass
+  commit: 8885b1986a0235dd56831899edb2a76b6ebd6076
+  comments: 用户2026-10-31确认：公告按交易日计年龄，以create_tm早于09:35为可用条件；不计算分钟级年龄。
+- round: 13
+  reviewer: Claude
+  date: '2026-11-04'
+  verdict: pass
+  comments: 按第13轮审核第4节及已确认用户决定登记；数据和计算验收另记。
+  commit: 37e54d9a50d047254a5de7214e6a3c62fff2db2d
+status: computed
 variants:
 - variant_id: VAR-EVENT-CONGESTION-001-01
   family_id: FAM-EVENT-CONGESTION-001
@@ -123,7 +143,6 @@ variants:
   - 此前60/至少40有效的同口径历史比例
   computed_form: ts_zscore_own_history
   basis: 本族logic.observation及历史标准化形式；第3轮统一规则；第12轮审核3.4
-
 preregistration: PLAN/factor_preregister_candidates_batch3b_round15_v1.yaml
 results:
 - research/factor-candidates/reviews/2026-11-04-batch3b-acceptance.md
