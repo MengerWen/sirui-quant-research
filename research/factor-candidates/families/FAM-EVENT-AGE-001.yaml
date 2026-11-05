@@ -148,7 +148,7 @@ overlap:
   note: '报告a：现有因子没有公告时间；它衡量信息年龄，不是订单生命周期年龄或cph撤单等待周期 逐列对照补充：f04是订单快速撤单、cph01是撤单等待相位，不是公告首发时钟；现有库没有公司公告输入。
 
     报告b：现有 340/344 因子没有公告、财务或事件时钟。 逐列对照补充：f04是订单快速撤单、cph01是撤单等待相位，不是公告首发时钟；现有库没有公司公告输入。'
-  measured_max_abs_corr: 0.20151220065453432
+  measured_max_abs_corr: 0.17632258243279764
 cost: C0
 download_estimate: 两公告族共用日期元信息；先取1个月估量，全期外推不超过2GiB且按每日剩余额度分批下载。历史记录可能改写是已知限制，事件按公司、报告期和事件类型去重。
 sources:
@@ -233,7 +233,7 @@ sources:
   url: ../sources/2026-10-31-round2-b.text.md
   note: 原报告族ID=FAM-EVENT-FIRSTWINDOW-001；文本起始行1098。逻辑六段逐字转写；数据状态与逐列对照由Codex核对。报告a统一口径见原文开头，报告b设计边界见原文开头。内部来源标识不构成外部文献checked=yes。
   checked: 'no'
-computed_forms_note: 基础事件为正式年度报告、半年度报告、第一季度报告、第三季度报告，以及业绩预告、业绩快报；标题与分类须相符，剔除提示、取消、摘要、附件、更正、修订、更新稿。按公司、当时可见报告期、事件类型去重，重复版本不重置时钟。只选create_tm严格早于T日09:35:00、info_date不晚于T日的最新合格公告；年龄为info_date之后至T日的交易日数，发布当日为0。无合格事件与入库时间未知分别缺失，不填零或极大年龄；info_date为日期，create_tm是可用门，不当首次公开分钟时点。 米筐官方get_announcement文档只说明category为内容类别、info_type为信息类别，未提供category码表或完整info_type枚举。info_type为空或无法识别时，只按本公司合格报告标题和当时可见报告期判定；已有排除词、非发行人报告和已识别info_type与标题矛盾的记录仍排除，报告期不明仍保留未知，不从后续版本回填；category数字码不自行命名。（第 14 轮审核，用户 2026-11-05 确认）
+computed_forms_note: 基础事件为正式年度报告、半年度报告、第一季度报告、第三季度报告，以及业绩预告、业绩快报；标题与分类须相符，剔除提示、取消、摘要、附件、更正、修订、更新稿。按公司、当时可见报告期、事件类型去重，重复版本不重置时钟。只选create_tm严格早于T日09:35:00、info_date不晚于T日的最新合格公告；年龄为info_date之后至T日的交易日数，发布当日为0。无合格事件与入库时间未知分别缺失，不填零或极大年龄；info_date为日期，create_tm是可用门，不当首次公开分钟时点。 米筐官方get_announcement文档只说明category为内容类别、info_type为信息类别，未提供category码表或完整info_type枚举。info_type为空或无法识别时，只按本公司合格报告标题和当时可见报告期判定；已有排除词、非发行人报告和已识别info_type与标题矛盾的记录仍排除，报告期不明仍保留未知，不从后续版本回填；category数字码不自行命名。（第 14 轮审核，用户 2026-11-05 确认） 第15轮按补充分类规则全期重算并签收，683日、3517578股票日；沪市缺失10158/1560216、深市缺失12107/1957362，无合格事件分别4868、9441股票日；每列10个独立前缀和4项未来信息检查通过，结果见2026-11-05-batch3b-acceptance-r2.md。第14轮原结果保留，由本轮清单标为被替代。
 review:
 - round: 2
   reviewer: Claude
@@ -255,7 +255,7 @@ review:
   verdict: pass
   comments: 按第13轮审核第4节及已确认用户决定登记；数据和计算验收另记。
   commit: 37e54d9a50d047254a5de7214e6a3c62fff2db2d
-status: reviewed
+status: computed
 variants:
 - variant_id: VAR-EVENT-AGE-001-01
   family_id: FAM-EVENT-AGE-001
@@ -271,3 +271,4 @@ preregistration: PLAN/factor_preregister_candidates_batch3b_round15_v1.yaml
 results:
 - research/factor-candidates/reviews/2026-11-04-batch3b-acceptance.md
 - research/factor-candidates/reviews/2026-11-04-round14-batch3b-checks.md
+- research/factor-candidates/reviews/2026-11-05-batch3b-acceptance-r2.md
