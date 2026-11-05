@@ -1,0 +1,14 @@
+{"console_isolated": true, "console_pids": [44284], "pid": 44284, "console_signal_audit": true}
+============================= test session starts =============================
+platform win32 -- Python 3.13.7, pytest-9.1.1, pluggy-1.6.0 -- C:\Python313\python.exe
+rootdir: D:\MG\_GitLinked\Quant_Research-Trading\26 Summer\❗思瑞投资\sirui-quant-research
+collecting ... collected 6 items
+
+scripts/tests/test_replay_szse344_stopping.py::test_standard_errors_recover_sample_error_and_annualized_iid_scaling PASSED [ 16%]
+scripts/tests/test_replay_szse344_stopping.py::test_threshold_uses_prior_qualified_best_errors_and_accumulates_small_gains PASSED [ 33%]
+scripts/tests/test_replay_szse344_stopping.py::test_all_tracked_lanes_and_either_metric_refresh_patience PASSED [ 50%]
+scripts/tests/test_replay_szse344_stopping.py::test_censoring_keeps_unknown_stop_savings_and_terminal_losses_null PASSED [ 66%]
+scripts/tests/test_replay_szse344_stopping.py::test_best_mean_and_sharpe_are_selected_independently_before_stop PASSED [ 83%]
+scripts/tests/test_replay_szse344_stopping.py::test_candidate_replay_cannot_run_before_all_r0_stops_match PASSED [100%]
+
+============================== 6 passed in 7.59s ==============================

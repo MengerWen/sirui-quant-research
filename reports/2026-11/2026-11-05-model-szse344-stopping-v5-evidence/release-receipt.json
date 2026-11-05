@@ -1,0 +1,73 @@
+{
+  "prepared_utc": "2026-11-05T00:10:20.0643746Z",
+  "task": "szse344-stop-v5-20261105-01a1a900",
+  "model_record": {
+    "turn_id": "01a1a900-c0db-7bf1-8bf5-0771be85ddfd",
+    "model": "gpt-6.1-sol",
+    "effort": "xhigh"
+  },
+  "retained": [
+    {
+      "retained": "replay.json",
+      "sha256": "9a2cbd573ccb4b7a86a45590249d494da4c541456fe4a788e90d3941ac7c645f",
+      "bytes": 710425,
+      "source": "replay.json"
+    },
+    {
+      "retained": "run.log",
+      "sha256": "bb2f8eb56c3980c9b13e7aa79abfcb55b948c180f7b63c81d8788098d8fdf0ef",
+      "bytes": 9409,
+      "source": "run.log"
+    },
+    {
+      "retained": "guard.json",
+      "sha256": "1ae7a6089873145e0aa99b460895e7a4cf09b3a528ed673a26b2b0acf55a7182",
+      "bytes": 6201,
+      "source": "output/algobench/reports/guard/szse344-stop-v5-r01_20261105T000808Z_b7994ee3ea834f38bc48a415f13f9d6a.json"
+    }
+  ],
+  "server_precheck_sha256": "94d81a3685c804d23881022f1d6a073dc431e639c171176abb4f7f82abbe19dc",
+  "server_files": [
+    {
+      "path": "run.log",
+      "bytes": 9409,
+      "allocated_bytes": 12288,
+      "sha256": "bb2f8eb56c3980c9b13e7aa79abfcb55b948c180f7b63c81d8788098d8fdf0ef"
+    },
+    {
+      "path": "replay.json",
+      "bytes": 710425,
+      "allocated_bytes": 712704,
+      "sha256": "9a2cbd573ccb4b7a86a45590249d494da4c541456fe4a788e90d3941ac7c645f"
+    },
+    {
+      "path": "guard.json",
+      "bytes": 172,
+      "allocated_bytes": 4096,
+      "sha256": "846425f681fab8461646e301937aced6a7b7dad92b196f9ba9e5e74185f36b2a"
+    },
+    {
+      "path": "scratch/locks/szse344-stop-v5.lock",
+      "bytes": 0,
+      "allocated_bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "output/algobench/reports/guard/szse344-stop-v5-r01_20261105T000808Z_b7994ee3ea834f38bc48a415f13f9d6a.json",
+      "bytes": 6201,
+      "allocated_bytes": 8192,
+      "sha256": "1ae7a6089873145e0aa99b460895e7a4cf09b3a528ed673a26b2b0acf55a7182"
+    }
+  ],
+  "server_deletion": "complete; 5 files and 9 directories removed; root absent",
+  "local_test_pid": 44284,
+  "local_test_pid_exited": true,
+  "local_deletion": "complete; 2 duplicate test logs removed; task root absent",
+  "review_date": "2026-11-12",
+  "closed_utc": "2026-11-05T00:11:25.2538595Z",
+  "server_logical_bytes_deleted": 726207,
+  "server_file_allocated_bytes_deleted": 737280,
+  "local_logical_bytes_deleted": 2043,
+  "allocated_bytes_caveat": "File st_blocks only; directory allocation and shared filesystem/quota changes not claimed",
+  "wangly_execution_revision": "5e70c71fac34070ba66c35965b4cc8382a32318c"
+}
