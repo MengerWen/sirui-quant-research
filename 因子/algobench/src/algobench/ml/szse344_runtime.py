@@ -18,6 +18,7 @@ from .open5m_330_ranking import build_training_spec, build_dataset, assert_effec
 from .open5m_330_runtime import assemble_training_block, ancestor_memory_snapshot, process_tree_rss_bytes
 from .szse344_contract import checkpoints, immutable_json, require_authorization
 from .szse344_evaluation import CohortStopper, checkpoint_summary, evaluate_checkpoint, tracked_lanes
+from .szse344_stopping import make_stopper, primary_lane
 from .szse344_search import training_units, summarize_development, select_results, validate_stage_manifest
 
 
@@ -158,10 +159,11 @@ class NativePath:
         self.validation = []
 
 
-def run_cohort(contract, unit, folds, block_for, *, manifest_hash, threads=1, workers=16, path_factory=NativePath, subsets=None,dataset_cache=None):
+def run_cohort(contract, unit, folds, block_for, *, manifest_hash, threads=1, workers=16, path_factory=NativePath, subsets=None,dataset_cache=None, stopping_rule='R0'):
     execution_resources(threads,workers)
     candidates = unit['candidates']
     lead, pair = candidates[0], len(candidates) == 2
+    stopper = make_stopper(lead['learning_rate'], tracked_lanes(lead, pair=pair), stopping_rule)
     states = []
     started, cpu = time.perf_counter(), time.process_time()
     limit = int(contract.config['resource']['memory_limit_gib'] * 1024**3)
@@ -171,7 +173,6 @@ def run_cohort(contract, unit, folds, block_for, *, manifest_hash, threads=1, wo
             **({'dataset_cache':dataset_cache} if dataset_cache is not None else {})) for c in candidates]
         states.append((fold, validation, paths))
         check_memory(limit)
-    stopper = CohortStopper(lead['learning_rate'], tracked_lanes(lead, pair=pair))
     records, curve = [], []
     reason = 'round_ceiling'
     with ThreadPoolExecutor(max_workers=workers) as pool:
@@ -195,6 +196,10 @@ def run_cohort(contract, unit, folds, block_for, *, manifest_hash, threads=1, wo
         unit_id=unit['unit_id'], records=records, checkpoint_curve=curve, stopped_iteration=iteration,
         stop_reason=reason, wall_seconds=time.perf_counter()-started, cpu_seconds=time.process_time()-cpu)
     result['effective_cores'] = result['cpu_seconds'] / result['wall_seconds']
+    if stopping_rule == 'D8':
+        result['stopping_rule'] = stopping_rule
+        result['protection_a'] = stopper.audit(iteration, lead['max_boost_round'],
+            primary_lane=primary_lane(lead, pair=pair))
     return result, states
 
 

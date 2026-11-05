@@ -18,6 +18,7 @@ import numpy as np
 
 from algobench.ml.contracts import ContractError
 from algobench.ml.szse344_evaluation import CohortStopper, accumulator, metrics, tracked_lanes
+from algobench.ml.szse344_stopping import StandardErrorStopper as SharedStopper, standard_errors as shared_errors
 from measure_szse344_learning_rates import LANES, OUTPUT, lane_name, read_json, validate_unit
 
 RESULT_SHA = '6aa097227304e3fe7d07e0a74724e5340030e996d9f6f04645f589de83459003'
@@ -44,30 +45,16 @@ def standard_errors(score):
         raise ContractError('Daily variance is not identifiable from this checkpoint')
     if not math.isclose(sharpe, t * math.sqrt(252 / n), rel_tol=1e-10, abs_tol=1e-10):
         raise ContractError('Checkpoint t and annualized Sharpe are inconsistent')
-    return dict(mean_bp=abs(mean / t), sharpe=math.sqrt((252 + sharpe * sharpe / 2) / n))
+    return shared_errors({k: v for k, v in score.items() if k != 'total'})
 
 
-class StandardErrorStopper:
+class StandardErrorStopper(SharedStopper):
     def __init__(self, learning_rate, lanes, k):
         if not math.isfinite(learning_rate) or learning_rate <= 0 or k not in RULES:
             raise ContractError('Invalid standard-error replay settings')
-        self.patience, self.lanes, self.k = math.ceil(20 / learning_rate), tuple(lanes), k
-        self.best, self.errors, self.improved_at = {}, {}, {}
-        self.previous = 0
+        super().__init__(learning_rate, lanes, k)
 
-    def update(self, iteration, scores):
-        if iteration <= self.previous or set(scores) != set(self.lanes):
-            raise ContractError('Replay checkpoints must increase with complete tracked lanes')
-        for lane in self.lanes:
-            errors = standard_errors(scores[lane])
-            for field in FIELDS:
-                key, value = (lane, field), scores[lane][field]
-                if key not in self.best or value > self.best[key] + self.k * self.errors[key]:
-                    self.best[key], self.errors[key] = value, errors[field]
-                    self.improved_at[lane] = iteration
-        self.previous = iteration
-        return iteration >= self.patience and all(
-            iteration - self.improved_at.get(lane, 0) >= self.patience for lane in self.lanes)
+    score_errors = staticmethod(standard_errors)
 
 
 def replay(row, stopper):

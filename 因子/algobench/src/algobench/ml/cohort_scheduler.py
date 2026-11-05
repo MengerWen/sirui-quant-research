@@ -212,7 +212,8 @@ def _run_cohort_queue(contract, jobs, *, workers=16, cohort_window=16,
                 full, states = runner(contract, job['unit'], job['folds'], job['block_for'],
                     manifest_hash=job['manifest_hash'], threads=1,
                     workers=min(workers, len(job['folds'])*len(job['unit']['candidates'])),
-                    path_factory=ScheduledPath, subsets=job.get('subsets'), dataset_cache=dataset_cache)
+                    path_factory=ScheduledPath, subsets=job.get('subsets'), dataset_cache=dataset_cache,
+                    **({'stopping_rule': job['stopping_rule']} if 'stopping_rule' in job else {}))
                 result = full if retain_metrics else {k: full[k] for k in
                     ('unit_id', 'stopped_iteration', 'stop_reason')}
                 result = dict(result, status=full['status'] if retain_metrics else 'completed', censored=False)

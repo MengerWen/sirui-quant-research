@@ -9,6 +9,7 @@ from .open5m_330_candidates import AXIS_ORDER, build_tree_candidates, build_form
 from .open5m_330_contract import max_boost_round_for_learning_rate
 from .szse344_contract import HORIZONS, checkpoints, require_authorization
 from .szse344_evaluation import checkpoint_summary, strategy_specs, CohortStopper, tracked_lanes
+from .szse344_stopping import make_stopper, primary_lane, summarize_audits
 
 PROBES = (
     dict(num_leaves=3, max_depth=-1, min_data_in_leaf=3000, lambda_l2=100, learning_rate=.05),
@@ -128,7 +129,7 @@ def summarize_development(manifest, unit_results, *, expected_folds):
     units = training_units(manifest)
     if set(unit_results) != {u['unit_id'] for u in units}:
         raise ContractError('Development 未完成清单中的全部训练单元')
-    output = []
+    output, audits = [], []
     for unit in units:
         result = unit_results[unit['unit_id']]
         if result['manifest_hash'] != logical_hash(manifest) or result['status'] != 'development_complete':
@@ -147,7 +148,8 @@ def summarize_development(manifest, unit_results, *, expected_folds):
         if stopped != grid[-1] and result['stop_reason'] != 'complete_oof_patience':
             raise ContractError('轮数未达到上限且没有合法共同停止结果')
         required_lanes = set(strategy_specs(lead, pair=pair))
-        stopper = CohortStopper(lead['learning_rate'], tracked_lanes(lead, pair=pair))
+        rule = manifest.get('stopping_rule', 'R0')
+        stopper = make_stopper(lead['learning_rate'], tracked_lanes(lead, pair=pair), rule)
         stop_seen = False
         for iteration, records in sorted(by_checkpoint.items()):
             if stop_seen:
@@ -175,9 +177,17 @@ def summarize_development(manifest, unit_results, *, expected_folds):
                     tree_id=unit['tree_id'], horizon=manifest['horizon'], stage=manifest['stage']))
         if (result['stop_reason'] == 'complete_oof_patience') != stop_seen:
             raise ContractError('停止原因与完整累计量不一致')
-    return dict(schema='szse344-development-v1', status='development_complete',
+        if rule == 'D8':
+            audit = stopper.audit(stopped, lead['max_boost_round'], primary_lane=primary_lane(lead, pair=pair))
+            if result.get('protection_a') != audit or result.get('stopping_rule') != rule:
+                raise ContractError('保护A记录与完整检查点累计量不同')
+            audits.append(dict(unit_id=unit['unit_id'], **audit))
+    result = dict(schema='szse344-development-v1', status='development_complete',
         contract_hash=manifest['contract_hash'], input_hash=manifest['input_hash'], manifest_hash=logical_hash(manifest),
         horizon=manifest['horizon'], stage=manifest['stage'], next_phase='await_sharpe_threshold', rows=output)
+    if audits:
+        result.update(protection_a=summarize_audits(audits), stopping_audits=audits)
+    return result
 
 
 def select_results(summary, threshold=None):
