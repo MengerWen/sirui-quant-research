@@ -299,7 +299,8 @@ def m2_l1(args, sources):
             for name, value in [('selection', selected), ('future_0935_close', future_close),
                     ('future_prior_close', prior_close), ('spot_0935_close', spot_close)]:
                 if value is None:
-                    missing.append(dict(field=name, reason=error if name == 'selection' else 'signed_source_key_or_positive_price_missing'))
+                    reason = error if name == 'selection' else ('selection_unresolved' if selected is None and name.startswith('future_') else 'signed_source_key_or_positive_price_missing')
+                    missing.append(dict(field=name, reason=reason))
             missing.extend([dict(field='spot_prior_close', reason='index_daily_not_in_signed_wenjie_sources'),
                             dict(field='spot_daily_open', reason='index_daily_not_in_signed_wenjie_sources')])
             rows.append(dict(date=day, year=day[:4], symbol=symbol, spot=spot, dominant=dom,
@@ -478,6 +479,8 @@ def v1(args, sources):
 
 
 def run(args):
+    if (args.root / (args.stage+'-receipt.json')).exists():
+        raise ValueError('completed check receipt already exists; preserve it without another run')
     pa.set_cpu_count(1)
     pa.set_io_thread_count(1)
     started, wall, cpu = moment(), time.perf_counter(), time.process_time()

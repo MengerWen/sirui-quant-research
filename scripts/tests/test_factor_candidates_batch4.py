@@ -1,5 +1,6 @@
 from pathlib import Path
 import sys
+from types import SimpleNamespace
 from unittest.mock import patch
 
 import pandas as pd
@@ -119,3 +120,9 @@ def test_query_limit_counts_failed_launch_and_refuses_query_201(tmp_path):
     assert len(budget.attempts)==1
     with pytest.raises(RuntimeError,match='limit'):budget.popen(['mysql'])
     assert len(check.QueryBudget(tmp_path/'attempts.json',limit=1).attempts)==1
+
+
+def test_completed_receipt_blocks_requery_before_server_or_source_admission(tmp_path):
+    (tmp_path/'v1-receipt.json').write_text('{}',encoding='utf-8')
+    with pytest.raises(ValueError,match='completed check receipt'):
+        check.run(SimpleNamespace(root=tmp_path,stage='v1'))
