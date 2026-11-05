@@ -1,0 +1,12 @@
+{
+  "execution_revision": "6e15e97b1e1b65466cc43b6d192ba942c02e6baf",
+  "first_business_start_epoch": 1793868166.7866986,
+  "runner_clock_start_epoch": 1793868221.3377702,
+  "initial_preparation_seconds": 54.551071643829346,
+  "first_tool_observed_completed": 20,
+  "first_tool_projected_seconds": 32841.99878810963,
+  "first_tool_strict_projected_seconds": 32896.54985975346,
+  "strict_limit_seconds": 43200,
+  "admitted": true,
+  "raw_tool_output": "ActiveState=active\n{\"elapsed_seconds\": 3727.190892480314, \"interval_seconds\": 61.097857819870114, \"scope\": \"/sys/fs/cgroup/user.slice/user-1007.slice/user@1007.service/app.slice/guard-sz344-b6-stage1-r02-6c665cd4.scope\", \"cpu_seconds\": 43292.150834, \"effective_cores\": 15.827898988718681, \"memory_current_bytes\": 79243419648, \"memory_peak_bytes\": 81379041280, \"swap_bytes\": 0, \"final\": false, \"memory_events\": {\"low\": 0, \"high\": 0, \"max\": 0, \"oom\": 0, \"oom_kill\": 0, \"oom_group_kill\": 0, \"sock_throttled\": 0}, \"model_rounds\": 51757, \"completed_units\": 18, \"utc\": \"2026-11-05T09:52:12.027102+00:00\"}\n{\n  \"completed\": 20,\n  \"expected\": 182,\n  \"elapsed_seconds\": 4136.456542491913,\n  \"last\": \"de3032102c8cd6966198933c\",\n{\n  \"boundary\": \"first stage elapsed + pending calibrated CPU/effective cores + longest completed unit tail + 1h reserve\",\n  \"completed\": 20,\n  \"remaining\": 162,\n  \"elapsed_seconds\": 4136.458389520645,\n  \"effective_cores\": 11.630696854908004,\n  \"pending_cpu_seconds\": 265491.307786303,\n  \"tail_seconds\": 2278.7647463399917,\n  \"reserve_seconds\": 3600.0,\n  \"projected_seconds\": 32841.99878810963,\n  \"admitted\": true,\n  \"pending\": [\n    {\n      \"id\": \"af52ffe5a91ca71ac8ce6fa6\",\n      \"cpu_seconds\": 1868.9748136292603\n    },\n"
+}

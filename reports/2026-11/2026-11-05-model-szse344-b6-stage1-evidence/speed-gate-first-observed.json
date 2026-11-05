@@ -1,0 +1,658 @@
+{
+  "boundary": "first stage elapsed + pending calibrated CPU/effective cores + longest completed unit tail + 1h reserve",
+  "completed": 21,
+  "remaining": 161,
+  "elapsed_seconds": 4142.146320104599,
+  "effective_cores": 11.629867003476036,
+  "pending_cpu_seconds": 260397.10488287965,
+  "tail_seconds": 2278.7647463399917,
+  "reserve_seconds": 3600.0,
+  "projected_seconds": 32411.287912976877,
+  "admitted": true,
+  "pending": [
+    {
+      "id": "2c4ae913a0c958c575f997ec",
+      "cpu_seconds": 2459.829306152448
+    },
+    {
+      "id": "51a6418563aa58255a78fbd2",
+      "cpu_seconds": 1122.959478463069
+    },
+    {
+      "id": "b16cb0c806d9ba8aa7c44adb",
+      "cpu_seconds": 1094.6144330029595
+    },
+    {
+      "id": "dd0c92e82dc40baf384ae342",
+      "cpu_seconds": 3454.7850653074966
+    },
+    {
+      "id": "ba5ce07d04015deeff4fa4ca",
+      "cpu_seconds": 1814.2733055702558
+    },
+    {
+      "id": "b1f5c45858fdbf3c4ba22093",
+      "cpu_seconds": 2082.307126994692
+    },
+    {
+      "id": "f1a526e03ba6db7d40d19a76",
+      "cpu_seconds": 2459.829306152448
+    },
+    {
+      "id": "8d729b857aa621bdb3a98944",
+      "cpu_seconds": 1648.6591915233282
+    },
+    {
+      "id": "c6b3ca7491181d8df582ed11",
+      "cpu_seconds": 1427.0507494038263
+    },
+    {
+      "id": "b93626c7edeee58536d1fc6a",
+      "cpu_seconds": 3454.7850653074966
+    },
+    {
+      "id": "76f677bf51b108ab9260866d",
+      "cpu_seconds": 1236.4671568328465
+    },
+    {
+      "id": "27c6d65c794c18eef6258a09",
+      "cpu_seconds": 652.4234255297941
+    },
+    {
+      "id": "cc07b31b1fe9162e837e95a0",
+      "cpu_seconds": 2459.829306152448
+    },
+    {
+      "id": "c243cee49ce1dd1796d03070",
+      "cpu_seconds": 803.4937181571726
+    },
+    {
+      "id": "a8f7a318a2f7bbd8dd06155d",
+      "cpu_seconds": 664.1278185608166
+    },
+    {
+      "id": "2377bdd16a0ec63435ad1852",
+      "cpu_seconds": 3454.7850653074966
+    },
+    {
+      "id": "ab69fa2be8189da640d22ace",
+      "cpu_seconds": 1236.4671568328465
+    },
+    {
+      "id": "9e13ade6bede0453d585d5a7",
+      "cpu_seconds": 652.4234255297941
+    },
+    {
+      "id": "88e01db9bd5e3bddcf99265e",
+      "cpu_seconds": 2459.829306152448
+    },
+    {
+      "id": "3f61753fbd2eac20eab31e87",
+      "cpu_seconds": 803.4937181571726
+    },
+    {
+      "id": "85c3cf4c0b78066d5bffe115",
+      "cpu_seconds": 664.1278185608166
+    },
+    {
+      "id": "c9bf7f2972d345f3467798bf",
+      "cpu_seconds": 1545.860849454213
+    },
+    {
+      "id": "7ead80aafa7b2401f35da382",
+      "cpu_seconds": 1236.4671568328465
+    },
+    {
+      "id": "31e1deb17cfca1f1d79d8e50",
+      "cpu_seconds": 652.4234255297941
+    },
+    {
+      "id": "701e76ab1dc0a2c41cd959c2",
+      "cpu_seconds": 1100.6624790529913
+    },
+    {
+      "id": "48688b0414589503a588649c",
+      "cpu_seconds": 803.4937181571726
+    },
+    {
+      "id": "72bee7623bf41cd5b0882d7b",
+      "cpu_seconds": 664.1278185608166
+    },
+    {
+      "id": "3885a91d4dd128c1b3c2412c",
+      "cpu_seconds": 2826.2501491017324
+    },
+    {
+      "id": "dffc688617b46e951ec6529c",
+      "cpu_seconds": 1236.4671568328465
+    },
+    {
+      "id": "3a005c4cbfd73be0acfa7d75",
+      "cpu_seconds": 652.4234255297941
+    },
+    {
+      "id": "e871aa447e26a6c1c4f0f590",
+      "cpu_seconds": 2012.308600544053
+    },
+    {
+      "id": "eccd09e4df13718713c7d0f7",
+      "cpu_seconds": 803.4937181571726
+    },
+    {
+      "id": "08d87f62012cdce0b1f9f444",
+      "cpu_seconds": 664.1278185608166
+    },
+    {
+      "id": "e666331444998708e0e0a60c",
+      "cpu_seconds": 3454.7850653074966
+    },
+    {
+      "id": "172023e98c57018975ad611d",
+      "cpu_seconds": 680.1901723465046
+    },
+    {
+      "id": "16499bd48bfc4a960a01be9a",
+      "cpu_seconds": 368.625744632615
+    },
+    {
+      "id": "24488cb16f929c1c21aa20aa",
+      "cpu_seconds": 2459.829306152448
+    },
+    {
+      "id": "a9e2702c820f91c4c6ff15f3",
+      "cpu_seconds": 443.99073223849905
+    },
+    {
+      "id": "43537b7acdc6bf24f1859178",
+      "cpu_seconds": 376.6083701009765
+    },
+    {
+      "id": "2c4c08081d8a35fd41b69dc1",
+      "cpu_seconds": 3454.7850653074966
+    },
+    {
+      "id": "8593a71c93acb7d2d3cd5919",
+      "cpu_seconds": 1053.3066599793717
+    },
+    {
+      "id": "71cb15ea1d62440ccdf81be2",
+      "cpu_seconds": 558.9798251496898
+    },
+    {
+      "id": "63ffbcbc57d847e84e701718",
+      "cpu_seconds": 2459.829306152448
+    },
+    {
+      "id": "110b16379a96855a87093c79",
+      "cpu_seconds": 685.1233851569272
+    },
+    {
+      "id": "0892927ccf08dc66ac4414eb",
+      "cpu_seconds": 569.4588611632354
+    },
+    {
+      "id": "b27d574686c7261efc366350",
+      "cpu_seconds": 3454.7850653074966
+    },
+    {
+      "id": "2e2cef1db5ad0b28e1942715",
+      "cpu_seconds": 2145.478462518276
+    },
+    {
+      "id": "3c65dd838108f1718bd9bd81",
+      "cpu_seconds": 2747.7939000123165
+    },
+    {
+      "id": "b31974b0553ef8e95508403b",
+      "cpu_seconds": 2459.829306152448
+    },
+    {
+      "id": "382df37ecb2f129a318c3760",
+      "cpu_seconds": 1258.7395684669377
+    },
+    {
+      "id": "88a2840b742cf57850ae4dad",
+      "cpu_seconds": 1358.652217219432
+    },
+    {
+      "id": "67bee235f19f396909e43e9c",
+      "cpu_seconds": 3454.7850653074966
+    },
+    {
+      "id": "c74c3cd4305c1264e913c125",
+      "cpu_seconds": 2145.478462518276
+    },
+    {
+      "id": "14d9b80e78e2028cff17ed0e",
+      "cpu_seconds": 2747.7939000123165
+    },
+    {
+      "id": "e4f413a3070144acc70f78ec",
+      "cpu_seconds": 2459.829306152448
+    },
+    {
+      "id": "224f5042f5bf93f7aad62bcd",
+      "cpu_seconds": 1258.7395684669377
+    },
+    {
+      "id": "da8a91d8f7628af8cabc2f37",
+      "cpu_seconds": 1358.652217219432
+    },
+    {
+      "id": "263c1add508bc2a763763a68",
+      "cpu_seconds": 1545.860849454213
+    },
+    {
+      "id": "98995d8825b77a13f1cf6e28",
+      "cpu_seconds": 2145.478462518276
+    },
+    {
+      "id": "34aaf7dc8bf7965e62cd946f",
+      "cpu_seconds": 2747.7939000123165
+    },
+    {
+      "id": "fa2b40c13bd7ee358dee23fe",
+      "cpu_seconds": 1100.6624790529913
+    },
+    {
+      "id": "242fb5ef09e75fc19510c285",
+      "cpu_seconds": 1258.7395684669377
+    },
+    {
+      "id": "308ddd843ca9999547589e59",
+      "cpu_seconds": 1358.652217219432
+    },
+    {
+      "id": "aae2f66b6f78581fd65f1332",
+      "cpu_seconds": 2826.2501491017324
+    },
+    {
+      "id": "a26fcdcccc973d221c1b75d2",
+      "cpu_seconds": 2145.478462518276
+    },
+    {
+      "id": "1bd3d8ea4ed3e745ee95111f",
+      "cpu_seconds": 2747.7939000123165
+    },
+    {
+      "id": "4ecdaa9d4907139ec5f10d8c",
+      "cpu_seconds": 2012.308600544053
+    },
+    {
+      "id": "bd0c4807906fc8998c0451fe",
+      "cpu_seconds": 1258.7395684669377
+    },
+    {
+      "id": "adbde1fee8d65dd3bc7c917b",
+      "cpu_seconds": 1358.652217219432
+    },
+    {
+      "id": "7d507e9a2efd083a68954bf9",
+      "cpu_seconds": 4258.224476922504
+    },
+    {
+      "id": "92e0f470ca1c8a5277005e7c",
+      "cpu_seconds": 1155.1057642202982
+    },
+    {
+      "id": "6efbdac8d742429bf1b073f4",
+      "cpu_seconds": 1502.7965043426102
+    },
+    {
+      "id": "8108c89642950842329d32e9",
+      "cpu_seconds": 3031.8834172739093
+    },
+    {
+      "id": "ee0a54d36368757868372f96",
+      "cpu_seconds": 676.4549693489533
+    },
+    {
+      "id": "aebed15944d6bc68196e8c3d",
+      "cpu_seconds": 734.6360901520834
+    },
+    {
+      "id": "08f6274ede841da09e58be07",
+      "cpu_seconds": 4258.224476922504
+    },
+    {
+      "id": "762c25fcdc5b09e13f63300d",
+      "cpu_seconds": 1819.3870358562983
+    },
+    {
+      "id": "40e99b8d5c086480a6d08eab",
+      "cpu_seconds": 2336.929154094345
+    },
+    {
+      "id": "2db656e1d35c810282e81d2f",
+      "cpu_seconds": 3031.8834172739093
+    },
+    {
+      "id": "15c2dd12ba14748f5b2a322c",
+      "cpu_seconds": 1067.0159261100355
+    },
+    {
+      "id": "0e6406d52ccf930a2b757fe3",
+      "cpu_seconds": 1152.1753938561112
+    },
+    {
+      "id": "db9f1257bbf1a98dc73b2d81",
+      "cpu_seconds": 4258.224476922504
+    },
+    {
+      "id": "b0208f53a2368475f51bd7bb",
+      "cpu_seconds": 1093.17983760164
+    },
+    {
+      "id": "3876dd71978bb8f6f80da6af",
+      "cpu_seconds": 1030.912306449184
+    },
+    {
+      "id": "2dc36c73b786b4097010d57c",
+      "cpu_seconds": 3031.8834172739093
+    },
+    {
+      "id": "00c0ef06ef865ad591a2b59c",
+      "cpu_seconds": 1671.5292218969605
+    },
+    {
+      "id": "4a948f1271b754c06743704b",
+      "cpu_seconds": 1136.0186033465877
+    },
+    {
+      "id": "b4e25bae4336e5cbc888aad3",
+      "cpu_seconds": 4258.224476922504
+    },
+    {
+      "id": "652c7ae4995290ca7d174400",
+      "cpu_seconds": 1093.17983760164
+    },
+    {
+      "id": "73ad03ecdf92082071d89f84",
+      "cpu_seconds": 1030.912306449184
+    },
+    {
+      "id": "f42d7504c6fbfba3a5e68de6",
+      "cpu_seconds": 3031.8834172739093
+    },
+    {
+      "id": "c864de69f72026ecde50e8e2",
+      "cpu_seconds": 1671.5292218969605
+    },
+    {
+      "id": "8230e66cdb71de26d830d565",
+      "cpu_seconds": 1136.0186033465877
+    },
+    {
+      "id": "da01c2f1778396fe8bd8784e",
+      "cpu_seconds": 1898.0760380624972
+    },
+    {
+      "id": "150a0e0622ad60b5d7a4bb82",
+      "cpu_seconds": 1093.17983760164
+    },
+    {
+      "id": "c3ff61a88b9d1b857b52430a",
+      "cpu_seconds": 1030.912306449184
+    },
+    {
+      "id": "f8d231302a70f31119ca1439",
+      "cpu_seconds": 1351.4419212267762
+    },
+    {
+      "id": "fca3a09b8d0d485e87162df6",
+      "cpu_seconds": 1671.5292218969605
+    },
+    {
+      "id": "0338579f3fffedf835ddfa49",
+      "cpu_seconds": 1136.0186033465877
+    },
+    {
+      "id": "7d9ab31a56e5a873187b389d",
+      "cpu_seconds": 3481.118875279253
+    },
+    {
+      "id": "e7ed9b4569fc1b17065c7ba4",
+      "cpu_seconds": 1093.17983760164
+    },
+    {
+      "id": "4e19fad6cf3cf1e3a9100621",
+      "cpu_seconds": 1030.912306449184
+    },
+    {
+      "id": "aeaff3c6dd19374afbc0cc6c",
+      "cpu_seconds": 2478.5794747037967
+    },
+    {
+      "id": "ba40a681fdb76828bdc71347",
+      "cpu_seconds": 1671.5292218969605
+    },
+    {
+      "id": "5912b186d89fd973f51784e6",
+      "cpu_seconds": 1136.0186033465877
+    },
+    {
+      "id": "e3a9ec70c359f32d590c6936",
+      "cpu_seconds": 595.1318243816302
+    },
+    {
+      "id": "5b200c0d926e6b3d06bd16da",
+      "cpu_seconds": 565.6873891085206
+    },
+    {
+      "id": "5c9a06e19f3c107156d4f1a9",
+      "cpu_seconds": 890.4885957718196
+    },
+    {
+      "id": "c0c345ac283f8f85a3135ab0",
+      "cpu_seconds": 623.8917866335147
+    },
+    {
+      "id": "f959adce9764fdeb5bfeebcc",
+      "cpu_seconds": 929.1918889675674
+    },
+    {
+      "id": "3d7a2d7caa14c95671d620f5",
+      "cpu_seconds": 877.8095969347324
+    },
+    {
+      "id": "e7124290663522b4e21b75d5",
+      "cpu_seconds": 1414.362960078853
+    },
+    {
+      "id": "b6ed1e63b72ad08a141450af",
+      "cpu_seconds": 967.4810125201714
+    },
+    {
+      "id": "5fd63053e36a8141e4cb48c6",
+      "cpu_seconds": 1820.8765939375398
+    },
+    {
+      "id": "2d00830986bf9f9a0b85fc7f",
+      "cpu_seconds": 1748.1992124416952
+    },
+    {
+      "id": "db731c89a8cf34d29f076916",
+      "cpu_seconds": 1122.959478463069
+    },
+    {
+      "id": "062a14df7089364255915c9e",
+      "cpu_seconds": 1094.6144330029595
+    },
+    {
+      "id": "58de5f7cff830aa547ca557e",
+      "cpu_seconds": 1820.8765939375398
+    },
+    {
+      "id": "311c76ea091ecf54873cab5e",
+      "cpu_seconds": 1748.1992124416952
+    },
+    {
+      "id": "575abc3e5e1151ea80519bac",
+      "cpu_seconds": 1122.959478463069
+    },
+    {
+      "id": "3cbe2b1376a873c1712cdbfa",
+      "cpu_seconds": 1094.6144330029595
+    },
+    {
+      "id": "ff04fac48da69618cba56b69",
+      "cpu_seconds": 1820.8765939375398
+    },
+    {
+      "id": "9dec17f436870a784397957d",
+      "cpu_seconds": 1748.1992124416952
+    },
+    {
+      "id": "775d31aa01e61607acbe7fbd",
+      "cpu_seconds": 1122.959478463069
+    },
+    {
+      "id": "b5ee20c179b0badb56fae5bf",
+      "cpu_seconds": 1094.6144330029595
+    },
+    {
+      "id": "b8ee02969377dc0266e24036",
+      "cpu_seconds": 1820.8765939375398
+    },
+    {
+      "id": "174c2056d688f7b498a8c788",
+      "cpu_seconds": 1748.1992124416952
+    },
+    {
+      "id": "15815b56a989465223ba9b6f",
+      "cpu_seconds": 1122.959478463069
+    },
+    {
+      "id": "39e486cbb215b1dc6cb06982",
+      "cpu_seconds": 1094.6144330029595
+    },
+    {
+      "id": "8a3113e185e13193a0f55b00",
+      "cpu_seconds": 948.716334265226
+    },
+    {
+      "id": "678d5415001d54161945fe8d",
+      "cpu_seconds": 921.969949774135
+    },
+    {
+      "id": "69f23bd2e803d721613eb9ad",
+      "cpu_seconds": 585.008250065246
+    },
+    {
+      "id": "8de032ccc82bc97dc435baa1",
+      "cpu_seconds": 574.0428157789313
+    },
+    {
+      "id": "4ac906109ae703a1de2024cb",
+      "cpu_seconds": 1533.7079514222592
+    },
+    {
+      "id": "7c2a7af664eb649b962903c1",
+      "cpu_seconds": 1475.5752005064132
+    },
+    {
+      "id": "5e2f02f511dc837cbf80294b",
+      "cpu_seconds": 945.833088592843
+    },
+    {
+      "id": "3e291a2feaf9e7fbe3e49a9c",
+      "cpu_seconds": 922.4915886678612
+    },
+    {
+      "id": "a57cfa7027177866db2c563a",
+      "cpu_seconds": 1814.2733055702558
+    },
+    {
+      "id": "2c48547c8baf5c468678a212",
+      "cpu_seconds": 2082.307126994692
+    },
+    {
+      "id": "5df6c53f486f303f8cf132be",
+      "cpu_seconds": 1648.6591915233282
+    },
+    {
+      "id": "f007db0ae8a8f016d007b915",
+      "cpu_seconds": 1427.0507494038263
+    },
+    {
+      "id": "334cb86411d63ede01e2f862",
+      "cpu_seconds": 1814.2733055702558
+    },
+    {
+      "id": "7c18476a9501559896cc04ce",
+      "cpu_seconds": 2082.307126994692
+    },
+    {
+      "id": "869b0bf1033f8e60a3b73429",
+      "cpu_seconds": 1648.6591915233282
+    },
+    {
+      "id": "87c639d472ca98b93bb05165",
+      "cpu_seconds": 1427.0507494038263
+    },
+    {
+      "id": "e750f86c513ae84402157e64",
+      "cpu_seconds": 1814.2733055702558
+    },
+    {
+      "id": "5abb413a4fdac939f1596313",
+      "cpu_seconds": 2082.307126994692
+    },
+    {
+      "id": "04f82077eaa4cbcda1faa48a",
+      "cpu_seconds": 1648.6591915233282
+    },
+    {
+      "id": "2f1684db5268ccabb5b666e8",
+      "cpu_seconds": 1427.0507494038263
+    },
+    {
+      "id": "7b0e15923979cec1ce3fce44",
+      "cpu_seconds": 1814.2733055702558
+    },
+    {
+      "id": "ca9dc3dbfbae09ca29790592",
+      "cpu_seconds": 2082.307126994692
+    },
+    {
+      "id": "7721ef264f8dad00eb5162f2",
+      "cpu_seconds": 1648.6591915233282
+    },
+    {
+      "id": "3f53ccd63211ba7f4dd9170e",
+      "cpu_seconds": 1427.0507494038263
+    },
+    {
+      "id": "0f75b3d0f2821e0dc92638bf",
+      "cpu_seconds": 1002.1181883222887
+    },
+    {
+      "id": "77141bde45ef6b49131949d2",
+      "cpu_seconds": 1167.4091279048694
+    },
+    {
+      "id": "f44f230525d7d02d0dab39da",
+      "cpu_seconds": 912.68023350322
+    },
+    {
+      "id": "59a80ad3893b8dfbff2dbf37",
+      "cpu_seconds": 790.6892049969374
+    },
+    {
+      "id": "db4594c64d86ee9816dce06b",
+      "cpu_seconds": 1546.8620357428915
+    },
+    {
+      "id": "ad0ef3f906916de0b27fea5f",
+      "cpu_seconds": 1779.8056620464795
+    },
+    {
+      "id": "130547eff3d140836c4ce1bf",
+      "cpu_seconds": 1406.32998215837
+    },
+    {
+      "id": "a01342a51d62cb5e6729d489",
+      "cpu_seconds": 1216.204080574851
+    }
+  ]
+}
