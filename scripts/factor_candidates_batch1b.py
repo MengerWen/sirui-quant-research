@@ -30,11 +30,13 @@ def stock_history(frame, calendar):
     observed=withdrawal.dropna()
     threshold=observed.shift(1).rolling(20,min_periods=10).quantile(.9,interpolation='linear').reindex(calendar)
     valid_history_z=history_z(observed).reindex(calendar)
+    opportunities=f.pool.fillna(False).astype(int).cumsum().shift(1,fill_value=0)
     out=pd.DataFrame(dict(date=calendar,code=str(frame.code.iloc[0]),
         current54=flow.to_numpy(),current133=values['flow133'].to_numpy(),
         withdrawal_exceeds=(withdrawal>threshold).astype(float).where(withdrawal.notna() & threshold.notna()).to_numpy(),
         withdrawal_z=valid_history_z.to_numpy(),
-        opportunity_history=f.pool.fillna(False).astype(int).cumsum().shift(1,fill_value=0).to_numpy()))
+        opportunity_history=opportunities.to_numpy(),
+        streak_structural=(streak.isna() & (opportunities.eq(0) | flow.shift(1).notna())).to_numpy()))
     for number,value in [(1,average),(2,streak),(5,history_z(average))]:
         out[vid('EXEC-CROSSDAY-001',number)]=value.to_numpy()
     return out
@@ -102,3 +104,15 @@ def stock_cross(frame):
     out[vid('EXEC-CROSSDAY-001',4)]=crossday_industry(frame)
     out[vid('INDUSTRY-ALGOFLOW-001',1)]=industry_main(frame)
     return out
+
+
+def industry_coverage(frame):
+    f=frame[['date','industry']].copy();f['valid']=np.isfinite(frame.current54)
+    result=f.groupby(['date','industry'],dropna=False,sort=True).agg(
+        industry_members=('valid','size'),industry_valid_f54=('valid','sum')).reset_index()
+    known=f.industry.notna() & f.valid
+    all_known=known.groupby(f.date).sum()
+    result['outside_valid_f54']=result.date.map(all_known)-result.industry_valid_f54
+    result.loc[result.industry.isna(),'outside_valid_f54']=np.nan
+    result['industry_known']=result.industry.notna()
+    return result

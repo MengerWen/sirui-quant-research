@@ -42,6 +42,13 @@ def test_missing_suspension_and_zero_interrupt_direction_run():
     assert result.loc[10,name]==1
 
 
+def test_known_missing_previous_day_is_distinct_from_left_censored_streak():
+    f,days=stock(8);f[m.FACTORS[0]]=.1;f.loc[2,m.FACTORS[0]]=np.nan
+    result=m.stock_history(f,days)
+    assert result.loc[0,'streak_structural'] and result.loc[1,'streak_structural']
+    assert not result.loc[3,'streak_structural']
+
+
 def test_withdrawal_history_counts_valid_observations_and_linear_quantiles():
     f,days=stock(35)
     f.loc[range(0,20,2),list(m.FACTORS[2:4])]=np.nan
@@ -71,6 +78,9 @@ def test_industry_mean_excludes_self_and_requires_five_peers_and_outside():
     assert result.iloc[0]==pytest.approx(statistics.mean([.02,.03,.04,.05,.06])-statistics.mean([.07,.08,.09,.10,.11,.12]))
     f.loc[0,'current54']=np.nan
     assert m.industry_main(f).iloc[0]==pytest.approx(result.iloc[0])
+    assert pd.isna(m.industry_main(f).iloc[1])
+    coverage=m.industry_coverage(f).set_index('industry').loc['A']
+    assert coverage.industry_members==6 and coverage.industry_valid_f54==5 and coverage.outside_valid_f54==6
     f.loc[1,'current54']=np.nan
     assert pd.isna(m.industry_main(f).iloc[0])
 
@@ -100,3 +110,88 @@ def test_supplement_replaces_only_the_confirmed_definition_and_keeps_seven_templ
     assert sum(suffix in r['definition'] for r in base['records'])==8
     assert suffix not in actual['definition'] and '（第 18 轮，用户 2026-11-05 确认）' in actual['definition']
     assert original['definition'].endswith(suffix)
+
+
+def panel():
+    pieces=[]
+    for k in range(12):
+        f,days=stock(80)
+        f['code']=f'{600000+k:06}' if k<6 else f'{k-5:06}'
+        f['market']='sse' if k<6 else 'szse';f['industry']='A' if k<6 else 'B'
+        t=np.arange(len(f),dtype=float)
+        for j,name in enumerate(m.FACTORS):f[name]=.3+.1*np.sin(t/(4+j)+k/(2+j))
+        pieces.append(f)
+    f=pd.concat(pieces,ignore_index=True)
+    f.loc[f.code.eq('000001') & f.date.eq(days[12]),'is_suspended']=True
+    f.loc[f.code.eq('600001') & f.date.eq(days[20]),m.FACTORS[0]]=np.nan
+    return f,days
+
+
+def test_full_synthetic_pipeline_matches_160_independent_prefixes_and_warmup():
+    import run_factor_candidates_batch1b as runner
+    import verify_factor_candidates_batch1b as audit
+    f,days=panel();records,_=runner.registrations()
+    stock_values,market,timing=runner.compute(f,days,workers=1)
+    proof=audit.prefix_checks(f,days,records,stock_values,market,m.FACTORS)
+    assert len(proof['checks'])==160 and not proof['failed']
+    missing=audit.missing_report(stock_values,market,records,days)
+    selected=[r for r in missing if r['variant']==m.vid('EXEC-CROSSDAY-001',5)]
+    assert len(selected)==2 and all(r['structural_missing']==6*45 for r in selected)
+    assert timing['worker_cpu_seconds']>0
+
+
+def test_real_pipeline_excludes_post_cutoff_and_future_source_values():
+    import run_factor_candidates_batch1b as runner
+    import verify_factor_candidates_batch1b as audit
+    f,days=panel();records,_=runner.registrations();s,mk,_=runner.compute(f,days,workers=1)
+    proof=audit.future_checks(f,days,records,s,mk,runner.compute,m.FACTORS,workers=1)
+    assert len(proof['checks'])==160 and not proof['failed']
+
+
+def test_completed_output_recovery_checks_scientific_identity_and_actual_bytes(tmp_path,monkeypatch):
+    import run_factor_candidates_batch1b as runner
+    from types import SimpleNamespace
+    registry={'original_sha256':'base','supplement_sha256':'overlay'}
+    identity=dict(registry=registry,transfer_sha256='transfer')
+    identity['sha256']=runner.content_hash(identity)
+    payload=tmp_path/'output.parquet';payload.write_bytes(b'immutable result')
+    marker=dict(complete=True,values={'path':'manifest','sha256':'manifest-sha'},
+        acceptance={'path':'acceptance','sha256':'acceptance-sha'},
+        scientific_identity_sha256=identity['sha256'],accepted=['VAR-X'])
+    documents={'manifest':dict(scientific_identity=identity,files=[dict(path=str(payload),sha256=runner.digest(payload))]),
+               'acceptance':dict(scientific_identity=identity,accepted=['VAR-X'],status='verified'),
+               'transfer':{}}
+    monkeypatch.setattr(runner,'native_json',lambda path,expected=None:(documents[str(path)],'transfer' if str(path)=='transfer' else expected))
+    monkeypatch.setattr(runner.ObjectPublication,'for_path',lambda path:SimpleNamespace(
+        read_json=lambda *args,**kwargs:marker,readback_sha256=lambda p:runner.digest(p)))
+    args=SimpleNamespace(root=tmp_path,transfer='transfer')
+    assert runner.reuse_complete(args,registry)['reused_complete']
+    with pytest.raises(ValueError,match='scientific identity'):
+        runner.reuse_complete(args,dict(original_sha256='changed'))
+    payload.write_bytes(b'changed')
+    with pytest.raises(ValueError,match='committed output bytes'):
+        runner.reuse_complete(args,registry)
+
+
+def test_values_and_coverage_are_verified_and_equal_recovery_preserves_payloads(tmp_path,monkeypatch):
+    import run_factor_candidates_batch1b as runner
+    import hashlib
+    f,days=panel();records,_=runner.registrations();s,mk,_=runner.compute(f,days,workers=1)
+    objects={};uploads=[]
+    class Missing(Exception):status=404
+    class Publication:
+        def object_size(self,path):
+            if str(path) not in objects:raise Missing()
+            return len(objects[str(path)])
+        def readback_sha256(self,path):return hashlib.sha256(objects[str(path)]).hexdigest()
+        def upload(self,source,target):
+            uploads.append(str(target));objects[str(target)]=Path(source).read_bytes()
+    monkeypatch.setattr(runner.ObjectPublication,'for_path',lambda path:Publication())
+    result,_=runner.write_values(s,mk,records,tmp_path/'durable',tmp_path/'hot',{'test':'identity'})
+    assert len(result['files'])==3 and len(result['coverage_files'])==2
+    first=list(uploads)
+    runner.write_values(s,mk,records,tmp_path/'durable',tmp_path/'hot',{'test':'identity'})
+    assert uploads[len(first):]==[str(tmp_path/'durable/manifest.json')]
+    objects[result['coverage_files'][0]['path']]=b'changed'
+    with pytest.raises(ValueError,match='existing output differs'):
+        runner.write_values(s,mk,records,tmp_path/'durable',tmp_path/'hot',{'test':'identity'})
