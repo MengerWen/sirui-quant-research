@@ -59,6 +59,8 @@ def test_window_needs_both_scope_exit_and_stage1_completion(tmp_path,monkeypatch
         p.stage1_finished()
     (control/'complete.json').write_text(json.dumps(dict(status='await_stage2_approval')))
     p.stage1_finished()
+    (control/'progress.json').unlink()
+    p.stage1_finished()
     (cgroup/'guard-sz344-b6-stage1-r02-6c665cd4.scope').mkdir()
     with pytest.raises(ValueError,match='scope still exists'):
         p.stage1_finished()
@@ -72,3 +74,13 @@ def test_projection_stops_for_stage2_or_deadline(tmp_path,monkeypatch):
     scope=tmp_path/'guard-sz344-b6-stage2-example.scope';scope.mkdir()
     (scope/'cgroup.procs').write_text('123\n')
     assert p.stop_requested(time.monotonic()+10)
+
+
+def test_window_rejects_a_resumed_model_scope(tmp_path,monkeypatch):
+    import json
+    monkeypatch.setattr(p,'CONTROL',tmp_path);monkeypatch.setattr(p,'CGROUP',tmp_path)
+    (tmp_path/'progress.json').write_text(json.dumps(dict(completed=182,expected=182)))
+    scope=tmp_path/'guard-sz344-b6-stage1-r03-other.scope';scope.mkdir()
+    (scope/'cgroup.procs').write_text('123\n')
+    with pytest.raises(ValueError,match='another B6 scope'):
+        p.stage1_finished()

@@ -65,7 +65,14 @@ def stage1_finished():
     scope = CGROUP/'guard-sz344-b6-stage1-r02-6c665cd4.scope'
     if scope.exists():
         raise ValueError('B6 stage1 scope still exists')
-    progress = json.loads((CONTROL/'progress.json').read_text())
+    for active in CGROUP.glob('guard-*b6*.scope'):
+        try:
+            if (active/'cgroup.procs').read_text().strip():
+                raise ValueError('another B6 scope is active; model line has priority')
+        except FileNotFoundError:
+            continue
+    progress_path = CONTROL/'progress.json'
+    progress = json.loads(progress_path.read_text()) if progress_path.exists() else {}
     complete_path = CONTROL/'complete.json'
     complete = json.loads(complete_path.read_text()) if complete_path.exists() else {}
     if not (progress.get('completed')==182 and progress.get('expected')==182 or complete.get('status')=='await_stage2_approval'):
@@ -75,13 +82,34 @@ def stage1_finished():
 def stop_requested(deadline):
     if _STOP or time.monotonic()>=deadline:
         return True
-    return any('stage2' in p.name and (p/'cgroup.procs').read_text().strip()
-               for p in CGROUP.glob('guard-*.scope') if (p/'cgroup.procs').exists())
+    for p in CGROUP.glob('guard-*.scope'):
+        try:
+            if 'stage2' in p.name and (p/'cgroup.procs').read_text().strip():
+                return True
+        except FileNotFoundError:
+            continue
+    return False
 
 
 def request_stop(*_):
     global _STOP
     _STOP = True
+
+
+def wait_for_coordinator(release, root, deadline):
+    """Expose the real guard unit before any signed input is read."""
+    own = Path('/proc/self/cgroup').read_text().strip().split(':')[-1]
+    scope = Path(own).name
+    if not scope.startswith('guard-') or not scope.endswith('.scope'):
+        raise ValueError('projection must be inside its guarded scope')
+    durable_json(root/'ready.json',dict(scope=scope,pid=os.getpid(),account='wangly'))
+    print(json.dumps(dict(event='ready_for_coordinator',scope=scope)),flush=True)
+    hold_deadline=min(deadline,time.monotonic()+120)
+    while not release.exists():
+        if stop_requested(hold_deadline):
+            raise ValueError('coordinator did not release the projection window')
+        time.sleep(.2)
+    stage1_finished()
 
 
 def write_projected(frame, path):
@@ -101,6 +129,7 @@ def main():
     parser.add_argument('--request',type=Path,required=True)
     parser.add_argument('--root',type=Path,required=True)
     parser.add_argument('--revision',required=True)
+    parser.add_argument('--release-file',type=Path,required=True)
     parser.add_argument('--maximum-seconds',type=int,default=1740)
     a = parser.parse_args()
     from sirui_trading_window import BEIJING, seconds_until_allowed
@@ -119,6 +148,9 @@ def main():
     pa.set_cpu_count(1);pa.set_io_thread_count(1)
     raw_request=a.request.read_bytes();request=json.loads(raw_request);request_sha=sha(raw_request)
     root=a.root;root.mkdir(parents=True,exist_ok=True)
+    if a.release_file.parent!=root:
+        raise ValueError('coordinator release must be inside the task root')
+    wait_for_coordinator(a.release_file,root,deadline)
     state_path=root/'projection-manifest.json'
     state=json.loads(state_path.read_text()) if state_path.exists() else dict(
         schema='factor-candidates-batch1b-projection-v1',request_sha256=request_sha,
