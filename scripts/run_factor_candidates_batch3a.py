@@ -37,6 +37,11 @@ PRE = base.REPO/'PLAN/factor_preregister_candidates_batch3a_v1.yaml'
 CLOCK_ROOT = guard.ROOT/'batch1a/fc-batch1a-20261102-r02'
 CLOCK_SHA = 'c3a6769982316c6ea8b5326acf013beb2080de96712174a875afa6f5fe4258c7'
 _POOL = _RAW = _HOT = _OUT = _MINUTES = _COVERAGE = None
+MAX_NORMALIZED_PAGE_BYTES = 512 << 20
+
+
+class _NormalizedPageBudgetExceeded(ValueError):
+    pass
 
 
 def frozen_registry():
@@ -187,25 +192,44 @@ def acquire(day, codes, start, end, callback, *, clock_rules=None, page_consumer
                 spec, metrics = plan.code_range_spec('snapshot', selected), StreamMetrics()
                 if before_page is not None: before_page()
                 started = time.perf_counter()
+                def event(*, discarded=False):
+                    return dict(code_range=spec.code_range, **asdict(metrics), wall_seconds=time.perf_counter()-started,
+                        identity=frame_exactness_identity(raw), clock_probes=probes,
+                        normalized_decoded_bytes=decoded_bytes, discarded_for_decoded_budget=discarded,
+                        clock_offsets={k:gap._CLOCK_OFFSETS[k] for k in
+                            (raw.source_time_basis.astype(str)+'|'+raw.run_id.astype(str)).unique()})
                 try:
                     parts = load_table_code_range(spec, arrow_threads=arrow_threads, metrics=metrics)
                     raw = pd.concat(list(parts.values()), ignore_index=True) if parts else pd.DataFrame(columns=math3.COLUMNS)
                     probes = gap.verify_page_clocks(raw, day)
                     if clock_rules is not None: rules.update(gap._CLOCK_OFFSETS)
                     f = normalized_snapshots(raw, gap._CLOCK_OFFSETS)
+                    decoded_bytes = int(f.memory_usage(index=True, deep=True).sum())
+                    if decoded_bytes > MAX_NORMALIZED_PAGE_BYTES:
+                        raise _NormalizedPageBudgetExceeded()
                     consumed = []
                     if page_consumer is not None: page_consumer(f)
                     else:
                         for code, part in f.groupby('code', sort=False):
                             consumed.append(callback(str(code), part))
+                except _NormalizedPageBudgetExceeded:
+                    if page_failure is not None: page_failure()
+                    stats.append(event(discarded=True))
+                    if len(selected) == 1:
+                        raise ValueError('single-stock normalized page exceeds the 512MiB admission envelope: '
+                                         + day+'/'+selected[0]+' bytes='+str(decoded_bytes)) from None
+                    # 整股二分保留每股行序；先归还失败页名额，再申请子页。
+                    offset -= len(selected)
+                    width = max(1, len(selected)//2)
+                    print(json.dumps(dict(stage='decoded_page_split',day=day,window=start,
+                        code_range=spec.code_range,decoded_bytes=decoded_bytes,child_codes=width)),flush=True)
+                    del parts,raw,f
+                    continue
                 except BaseException:
                     if page_failure is not None: page_failure()
                     raise
                 outputs.extend(consumed)
-                item = dict(code_range=spec.code_range, **asdict(metrics), wall_seconds=time.perf_counter()-started,
-                            identity=frame_exactness_identity(raw), clock_probes=probes,
-                            clock_offsets={k:gap._CLOCK_OFFSETS[k] for k in
-                                (raw.source_time_basis.astype(str)+'|'+raw.run_id.astype(str)).unique()})
+                item = event()
                 stats.append(item)
                 if progress:
                     durable_json(_OUT/'progress'/('pages-'+str(os.getpid())+'.json'),
@@ -215,6 +239,7 @@ def acquire(day, codes, start, end, callback, *, clock_rules=None, page_consumer
                 limits = [512, width*2]
                 if metrics.bytes_read: limits.append(int((48 << 20)*len(selected)/metrics.bytes_read))
                 if metrics.read_rows: limits.append(int(800000*len(selected)/metrics.read_rows))
+                if decoded_bytes: limits.append(int(MAX_NORMALIZED_PAGE_BYTES*len(selected)/decoded_bytes))
                 width = max(1, min(limits))
     return outputs, stats
 

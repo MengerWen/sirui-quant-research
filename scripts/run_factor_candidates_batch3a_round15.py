@@ -395,7 +395,10 @@ def full(args):
     accepted=verify(args,pre,stock,market,industry,joined,calendar,pool,receipts)
     accepted.update(revision=args.revision,start=started,end=datetime.now(BEIJING).isoformat(),
         wall_seconds=time.perf_counter()-wall,manifest=manifest,timing=timing,source_receipts=[compact_receipt(r) for r in receipts],
-        suspension=suspension,account='wangly',runtime_authorization=runtime.current())
+        suspension=suspension,account='wangly',runtime_authorization=runtime.current(),
+        acquisition_control_sha256=base._sha256_file(Path(old.__file__)),
+        reused_source_attempt=getattr(args,'reuse_attempt',None),
+        source_attempt_roots=sorted({str(Path(row['path']).parent.parent) for r in receipts for row in r['files']}))
     root=args.root/'runs'/args.attempt
     support.immutable_json(root/'acceptance.json',common.clean(accepted))
     if accepted['status']=='verified':
