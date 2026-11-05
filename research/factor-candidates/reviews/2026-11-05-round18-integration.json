@@ -1,0 +1,769 @@
+{
+  "schema": "factor-candidates-round18-integration-v1",
+  "status": "A_B_complete_C_prepared_stopped_D_not_run",
+  "commits": [
+    {
+      "purpose": "A：PLAN 和第 17 轮审核意见",
+      "remote_verified": true,
+      "sha": "4454c1d731ba5399eab18311eb0590d039ffa431"
+    },
+    {
+      "purpose": "B：补充诊断入口及测试",
+      "remote_verified": true,
+      "sha": "45a16705f09832aac893bb18998a358436d67a03"
+    },
+    {
+      "purpose": "C：投影入口及测试",
+      "remote_verified": true,
+      "sha": "7acf3453d51c868c5a4798c0c5a142ec37233f6c"
+    },
+    {
+      "purpose": "C：实际 scope 协调与窗口门",
+      "remote_verified": true,
+      "sha": "fb4f0f04598cb59a8be59437dc90276b41bb6020"
+    },
+    {
+      "purpose": "B：30 个样本的诊断报告",
+      "remote_verified": true,
+      "sha": "59742d2ed0f1335b6fbcc8eb8e77bb98515d641d"
+    },
+    {
+      "purpose": "C/D：输入清单与停止记录",
+      "remote_verified": true,
+      "sha": "ade101db62c81a546d590d53571ea7022a84a6da"
+    }
+  ],
+  "B": {
+    "queries": 30,
+    "recomputed": false,
+    "raw_snapshots_persisted": false,
+    "account": "wenjie",
+    "revision": "45a16705f09832aac893bb18998a358436d67a03",
+    "guard": {
+      "scope": "guard-fc-round18-a-instability-01a1aab7-5a321bd9.scope",
+      "start_ts": "2026-11-05T10:11:39.859152Z",
+      "end_ts": "2026-11-05T10:12:03.564705Z",
+      "cpu_quota": "100%",
+      "memory_max": "2G",
+      "swap_max": "0",
+      "exit_code": 0,
+      "resource_usage": {
+        "average_effective_cores": 0.14295238231263954,
+        "cpu_system_seconds": 0.487313,
+        "cpu_throttled_seconds": 0.0,
+        "cpu_usage_seconds": 3.316914,
+        "cpu_user_seconds": 2.8296,
+        "io_read_bytes": 1572864,
+        "io_read_operations": 10393,
+        "io_write_bytes": 41653516,
+        "io_write_operations": 1188,
+        "memory_current_end_bytes": 30760960,
+        "memory_peak_bytes": 632627200,
+        "swap_peak_bytes": 0,
+        "wall_seconds": 23.202929159626365
+      }
+    },
+    "gap_summary": [
+      {
+        "market": "sse",
+        "group": "missing_gap",
+        "overlaps_grid": true,
+        "gaps": 33,
+        "identical": 25,
+        "rate": 0.7575757575757576,
+        "unknown": 0
+      },
+      {
+        "market": "sse",
+        "group": "missing_gap",
+        "overlaps_grid": false,
+        "gaps": 34,
+        "identical": 29,
+        "rate": 0.8529411764705882,
+        "unknown": 0
+      },
+      {
+        "market": "sse",
+        "group": "nonmissing_control",
+        "overlaps_grid": true,
+        "gaps": 1,
+        "identical": 1,
+        "rate": 1.0,
+        "unknown": 0
+      },
+      {
+        "market": "sse",
+        "group": "nonmissing_control",
+        "overlaps_grid": false,
+        "gaps": 0,
+        "identical": 0,
+        "rate": null,
+        "unknown": 0
+      },
+      {
+        "market": "szse",
+        "group": "missing_gap",
+        "overlaps_grid": true,
+        "gaps": 48,
+        "identical": 0,
+        "rate": 0.0,
+        "unknown": 0
+      },
+      {
+        "market": "szse",
+        "group": "missing_gap",
+        "overlaps_grid": false,
+        "gaps": 73,
+        "identical": 3,
+        "rate": 0.0410958904109589,
+        "unknown": 0
+      },
+      {
+        "market": "szse",
+        "group": "nonmissing_control",
+        "overlaps_grid": true,
+        "gaps": 3,
+        "identical": 0,
+        "rate": 0.0,
+        "unknown": 0
+      },
+      {
+        "market": "szse",
+        "group": "nonmissing_control",
+        "overlaps_grid": false,
+        "gaps": 14,
+        "identical": 0,
+        "rate": 0.0,
+        "unknown": 0
+      }
+    ],
+    "interval_distributions": [
+      {
+        "market": "sse",
+        "group": "missing_gap",
+        "segment": "before_0920",
+        "distribution": [
+          {
+            "seconds": 2.0,
+            "count": 6
+          },
+          {
+            "seconds": 3.0,
+            "count": 233
+          },
+          {
+            "seconds": 4.0,
+            "count": 6
+          },
+          {
+            "seconds": 5.0,
+            "count": 3
+          },
+          {
+            "seconds": 6.0,
+            "count": 89
+          },
+          {
+            "seconds": 8.0,
+            "count": 3
+          },
+          {
+            "seconds": 9.0,
+            "count": 29
+          },
+          {
+            "seconds": 10.0,
+            "count": 1
+          },
+          {
+            "seconds": 12.0,
+            "count": 25
+          },
+          {
+            "seconds": 13.0,
+            "count": 3
+          },
+          {
+            "seconds": 14.0,
+            "count": 1
+          },
+          {
+            "seconds": 15.0,
+            "count": 8
+          },
+          {
+            "seconds": 18.0,
+            "count": 10
+          },
+          {
+            "seconds": 19.0,
+            "count": 2
+          },
+          {
+            "seconds": 21.0,
+            "count": 7
+          },
+          {
+            "seconds": 24.0,
+            "count": 3
+          },
+          {
+            "seconds": 27.0,
+            "count": 3
+          },
+          {
+            "seconds": 30.0,
+            "count": 4
+          },
+          {
+            "seconds": 36.0,
+            "count": 2
+          },
+          {
+            "seconds": 39.0,
+            "count": 2
+          },
+          {
+            "seconds": 42.0,
+            "count": 1
+          }
+        ]
+      },
+      {
+        "market": "sse",
+        "group": "missing_gap",
+        "segment": "grid_0920_0925",
+        "distribution": [
+          {
+            "seconds": 2.0,
+            "count": 7
+          },
+          {
+            "seconds": 3.0,
+            "count": 184
+          },
+          {
+            "seconds": 4.0,
+            "count": 7
+          },
+          {
+            "seconds": 5.0,
+            "count": 1
+          },
+          {
+            "seconds": 6.0,
+            "count": 83
+          },
+          {
+            "seconds": 7.0,
+            "count": 4
+          },
+          {
+            "seconds": 8.0,
+            "count": 3
+          },
+          {
+            "seconds": 9.0,
+            "count": 59
+          },
+          {
+            "seconds": 10.0,
+            "count": 1
+          },
+          {
+            "seconds": 11.0,
+            "count": 1
+          },
+          {
+            "seconds": 12.0,
+            "count": 30
+          },
+          {
+            "seconds": 15.0,
+            "count": 10
+          },
+          {
+            "seconds": 18.0,
+            "count": 14
+          },
+          {
+            "seconds": 21.0,
+            "count": 2
+          },
+          {
+            "seconds": 23.0,
+            "count": 1
+          },
+          {
+            "seconds": 24.0,
+            "count": 2
+          },
+          {
+            "seconds": 27.0,
+            "count": 4
+          },
+          {
+            "seconds": 30.0,
+            "count": 7
+          },
+          {
+            "seconds": 31.0,
+            "count": 1
+          }
+        ]
+      },
+      {
+        "market": "sse",
+        "group": "nonmissing_control",
+        "segment": "before_0920",
+        "distribution": [
+          {
+            "seconds": 3.0,
+            "count": 342
+          },
+          {
+            "seconds": 6.0,
+            "count": 50
+          },
+          {
+            "seconds": 9.0,
+            "count": 6
+          },
+          {
+            "seconds": 12.0,
+            "count": 7
+          },
+          {
+            "seconds": 15.0,
+            "count": 1
+          }
+        ]
+      },
+      {
+        "market": "sse",
+        "group": "nonmissing_control",
+        "segment": "grid_0920_0925",
+        "distribution": [
+          {
+            "seconds": 3.0,
+            "count": 355
+          },
+          {
+            "seconds": 6.0,
+            "count": 46
+          },
+          {
+            "seconds": 9.0,
+            "count": 8
+          },
+          {
+            "seconds": 12.0,
+            "count": 3
+          },
+          {
+            "seconds": 15.0,
+            "count": 1
+          },
+          {
+            "seconds": 18.0,
+            "count": 1
+          }
+        ]
+      },
+      {
+        "market": "szse",
+        "group": "missing_gap",
+        "segment": "before_0920",
+        "distribution": [
+          {
+            "seconds": 6.0,
+            "count": 1
+          },
+          {
+            "seconds": 9.0,
+            "count": 104
+          },
+          {
+            "seconds": 18.0,
+            "count": 39
+          },
+          {
+            "seconds": 27.0,
+            "count": 16
+          },
+          {
+            "seconds": 36.0,
+            "count": 7
+          },
+          {
+            "seconds": 42.0,
+            "count": 1
+          },
+          {
+            "seconds": 45.0,
+            "count": 5
+          },
+          {
+            "seconds": 60.0,
+            "count": 2
+          },
+          {
+            "seconds": 63.0,
+            "count": 1
+          },
+          {
+            "seconds": 66.0,
+            "count": 1
+          },
+          {
+            "seconds": 81.0,
+            "count": 1
+          }
+        ]
+      },
+      {
+        "market": "szse",
+        "group": "missing_gap",
+        "segment": "grid_0920_0925",
+        "distribution": [
+          {
+            "seconds": 9.0,
+            "count": 213
+          },
+          {
+            "seconds": 18.0,
+            "count": 32
+          },
+          {
+            "seconds": 27.0,
+            "count": 7
+          },
+          {
+            "seconds": 36.0,
+            "count": 3
+          },
+          {
+            "seconds": 45.0,
+            "count": 2
+          }
+        ]
+      },
+      {
+        "market": "szse",
+        "group": "nonmissing_control",
+        "segment": "before_0920",
+        "distribution": [
+          {
+            "seconds": 9.0,
+            "count": 134
+          },
+          {
+            "seconds": 18.0,
+            "count": 11
+          },
+          {
+            "seconds": 27.0,
+            "count": 3
+          }
+        ]
+      },
+      {
+        "market": "szse",
+        "group": "nonmissing_control",
+        "segment": "grid_0920_0925",
+        "distribution": [
+          {
+            "seconds": 9.0,
+            "count": 158
+          },
+          {
+            "seconds": 18.0,
+            "count": 3
+          }
+        ]
+      }
+    ],
+    "outputs": [
+      {
+        "path": "/home/wenjie/hdd-store/outputs/sirui/factor-candidates/batch3a/fc-batch3a-instability-20261105-r18/diagnosis.json",
+        "bytes": 185110,
+        "sha256": "aa324f2e4d4ac0f6cb6fb3faa88739269b6e00559caed8f700b30193561d3326"
+      },
+      {
+        "path": "/home/wenjie/hdd-store/outputs/sirui/factor-candidates/batch3a/fc-batch3a-instability-20261105-r18/query-intents.json",
+        "bytes": 1140047,
+        "sha256": "1ebb1edda158e51452073eb0ea7fbd7e0f5e52485e2da7ee77ebd9f8baf784fe"
+      },
+      {
+        "path": "/home/wenjie/hdd-store/outputs/sirui/factor-candidates/batch3a/fc-batch3a-instability-20261105-r18/preflight.json",
+        "bytes": 5731,
+        "sha256": "301b32d98b500ef1627deae8db6223cdddd5967847559306f312b5461645f4ab"
+      },
+      {
+        "path": "/home/wenjie/hdd-store/outputs/sirui/factor-candidates/batch3a/fc-batch3a-instability-20261105-r18/guard-pointer.txt",
+        "bytes": 150,
+        "sha256": "230a40b63eed492cc08eb298d946537e6b8caf000eb70a5cbd342fa4c1020dbc"
+      },
+      {
+        "path": "/home/wenjie/hdd-store/outputs/sirui/factor-candidates/batch3a/fc-batch3a-instability-20261105-r18/guard.log",
+        "bytes": 2642,
+        "sha256": "75403b5f96aa1092128d9a79ce68efb8ce4234cc44d4c38005594a334330e323"
+      },
+      {
+        "path": "/home/wenjie/hdd-store/outputs/sirui/algobench/reports/guard/fc-round18-a-instability-01a1aab7_20261105T101139Z_c42516b9461c46848ca95187fca21e1a.json",
+        "bytes": 6648,
+        "sha256": "64667d1d0bccf14a6fd629bf226f692178d1b02981d5af681f190df971658f18"
+      }
+    ],
+    "input_files": [
+      {
+        "path": "/home/wenjie/hdd-store/scratch/sirui/factor-candidates/round18-a/B-sse-2024.parquet",
+        "bytes": 66917562,
+        "sha256": "d6991ab2c3d7647e1017469b30235d94003288e9ac311cf422c296f0e68e5b86"
+      },
+      {
+        "path": "/home/wenjie/hdd-store/scratch/sirui/factor-candidates/round18-a/B-sse-2025.parquet",
+        "bytes": 72797194,
+        "sha256": "8f0be91265ef989799cb8eb359458b376b53647bb799670c1d5793ae97d5083f"
+      },
+      {
+        "path": "/home/wenjie/hdd-store/scratch/sirui/factor-candidates/round18-a/B-sse-2026.parquet",
+        "bytes": 64089734,
+        "sha256": "303617fa177bc79a852a7ce0e0b359252239ef098f54a44e62aa943aee30acdc"
+      },
+      {
+        "path": "/home/wenjie/hdd-store/scratch/sirui/factor-candidates/round18-a/B-szse-2024.parquet",
+        "bytes": 77001561,
+        "sha256": "fec9c66a3982a3a6dab2d2a356e4ec3aa2d182a85876bb00934922c088808542"
+      },
+      {
+        "path": "/home/wenjie/hdd-store/scratch/sirui/factor-candidates/round18-a/B-szse-2025.parquet",
+        "bytes": 82390213,
+        "sha256": "de4a03cf154f298cf166c0d56975457acb880fdf1a91363c4354a89d23f6cce4"
+      },
+      {
+        "path": "/home/wenjie/hdd-store/scratch/sirui/factor-candidates/round18-a/B-szse-2026.parquet",
+        "bytes": 69177708,
+        "sha256": "0fed5add461ba588cdfd5689653bf6ae9f201d639f0fc1057be6bd3b39d0ed07"
+      },
+      {
+        "path": "/home/wenjie/hdd-store/scratch/sirui/factor-candidates/round18-a/B-clock-map.json",
+        "bytes": 2460775,
+        "sha256": "c3a6769982316c6ea8b5326acf013beb2080de96712174a875afa6f5fe4258c7"
+      }
+    ],
+    "source_read_seconds": 376.33166694641113,
+    "source_read_start": "2026-11-05T17:31:14.973418+08:00",
+    "source_read_end": "2026-11-05T17:37:31.305085+08:00",
+    "target_transfer_seconds": 1336.5546791553497,
+    "target_transfer_start": "2026-11-05T17:46:36.144604+08:00",
+    "target_transfer_end": "2026-11-05T18:08:52.699283+08:00",
+    "source_process_exited": true,
+    "target_process_exited": true
+  },
+  "C": {
+    "prepared": true,
+    "started": false,
+    "gate": {
+      "checked_at": "2026-11-05T18:28:48.886028+08:00",
+      "stage1_scope": "guard-sz344-b6-stage1-r02-6c665cd4.scope",
+      "scope_present": false,
+      "completed": 35,
+      "expected": 182,
+      "complete_json_exists": false,
+      "await_stage2_approval_seen": false,
+      "opened": false,
+      "stop_condition": "PLAN: stage1 scope exited before completion; stop C and wait for control",
+      "checks": [
+        {
+          "local_file": "D:\\MG\\_TaskRuntime\\sirui\\factor-candidates-round18-a-20261105-01a1aab7\\wangly-check-01.json",
+          "sha256": "bb0973fa53f8ee08e5de001c4c66e1a131a5ddce75560e513aaa1cfc02f90c77",
+          "checked_at": "2026-11-05T17:20:14.245078+08:00",
+          "result": {
+            "completed": 8,
+            "expected": 182
+          },
+          "status": "read_complete",
+          "allowed_tools_only": true
+        },
+        {
+          "local_file": "D:\\MG\\_TaskRuntime\\sirui\\factor-candidates-round18-a-20261105-01a1aab7\\wangly-check-02.json",
+          "sha256": "cc9c1de46b103fbc4c4a73dd87702e5b69966f3b528b5aa67a7722aece5c8f99",
+          "checked_at": "2026-11-05T17:31:14.973418+08:00",
+          "result": {},
+          "status": "read_complete",
+          "allowed_tools_only": true,
+          "completed_epoch": 1793871451.3062968
+        },
+        {
+          "local_file": "D:\\MG\\_TaskRuntime\\sirui\\factor-candidates-round18-a-20261105-01a1aab7\\wangly-check-03.json",
+          "sha256": "a8d964ae6fec7a5a185a0957349970d43d982d8b2298d82048ffa1f61bbc31b6",
+          "checked_at": "2026-11-05T17:48:37.500001+08:00",
+          "result": {},
+          "status": "read_complete",
+          "allowed_tools_only": true,
+          "completed_epoch": 1793872127.2819338
+        },
+        {
+          "local_file": "D:\\MG\\_TaskRuntime\\sirui\\factor-candidates-round18-a-20261105-01a1aab7\\wangly-check-04.json",
+          "sha256": "ec13e0af30bd895960182f6c8c34c24d1e4a77dfa9a275fcd27753f3dd80e6f4",
+          "checked_at": "2026-11-05T18:00:03.070000+08:00",
+          "result": {},
+          "status": "timed_out",
+          "allowed_tools_only": true,
+          "remote_exit_verified": false
+        },
+        {
+          "local_file": "D:\\MG\\_TaskRuntime\\sirui\\factor-candidates-round18-a-20261105-01a1aab7\\wangly-check-05.json",
+          "sha256": "8699c0b7295eb4aa8ce3551d67e15a1051fedba1033923a060862e79078db10c",
+          "checked_at": "2026-11-05T18:12:33.496870+08:00",
+          "result": {
+            "completed": 31,
+            "expected": 182
+          },
+          "status": "read_complete",
+          "allowed_tools_only": true,
+          "completed_epoch": 1793873553.9548473
+        },
+        {
+          "local_file": "D:\\MG\\_TaskRuntime\\sirui\\factor-candidates-round18-a-20261105-01a1aab7\\wangly-check-06.json",
+          "sha256": "e88b48831e0b1e4be165ac0e093b3a365274636c8332d5c7f2194421c99ea7c2",
+          "checked_at": "2026-11-05T18:28:48.886028+08:00",
+          "result": {
+            "completed": 35,
+            "expected": 182
+          },
+          "status": "read_complete",
+          "allowed_tools_only": true,
+          "completed_epoch": 1793874529.6977484
+        }
+      ]
+    },
+    "transfer": {
+      "limit_bytes": 3221225472,
+      "already_transferred_unique_bytes": 434834747,
+      "already_transferred_files": 7,
+      "already_transferred_two_hop_payload_bytes": 869669494,
+      "existing_sha_verified": true,
+      "existing_native_get_verified": true,
+      "c_transferred_files": 0,
+      "c_transferred_bytes": 0,
+      "planned_unprojected_copy_files": 102,
+      "planned_unprojected_copy_bytes": 1406047478,
+      "estimated_projection_bytes": 134217728,
+      "estimated_total_unique_bytes": 1975099953,
+      "estimate_is_actual": false,
+      "target_root": "/home/wenjie/hdd-store/scratch/sirui/factor-candidates/round18-a/",
+      "source_retained": true
+    },
+    "coordination": {
+      "path": "D:/MG/_TaskRuntime/sirui/coordination/fc-round18-wangly-window.json",
+      "written": false,
+      "reason": "projection never started"
+    },
+    "report": "2026-11-05-batch1b-acceptance-r2.json"
+  },
+  "D": {
+    "account": "wenjie",
+    "started": false,
+    "quarter_pilot_seconds": null,
+    "full_projection_hours": null,
+    "full_actual_seconds": null,
+    "production_output": null,
+    "per_column_missing_rates": null,
+    "structural_missing_rates": null,
+    "independent_prefix_checks": null,
+    "future_checks": null,
+    "correlations": null,
+    "market_same_day_checks": null,
+    "reason": "C inputs incomplete; no scientific acceptance performed"
+  },
+  "unresolved_parameters": [
+    {
+      "variant": "VAR-INDUSTRY-ALGOFLOW-001-01",
+      "path": "PLAN/factor_preregister_candidates_batch1_v1.yaml",
+      "lines": [
+        1031,
+        1032
+      ],
+      "question": "Definition first specifies same-industry leave-self-out mean minus outside-industry mean, then adds leave-self-out industry median subtraction. Whether the final subtraction is an additional operation is unconfirmed.",
+      "action": "hold this column; keep preregistration unchanged"
+    }
+  ],
+  "catalog_status": {
+    "computed": 34,
+    "rejected": 1,
+    "reviewed": 18,
+    "parked": 1,
+    "idea": 2,
+    "in_model": 8
+  },
+  "cleanup": {
+    "local_payload_removed_files": 7,
+    "local_payload_removed_logical_bytes": 434834747,
+    "pytest_removed_directories": [
+      "pytest-projection-r01",
+      "pytest-projection-r02",
+      "pytest-projection-r03"
+    ],
+    "pytest_removed_files": 15,
+    "pytest_removed_logical_bytes": 287,
+    "server_worktree": {
+      "path": "/tmp/wenjie-fc-round18-a-01a1aab7",
+      "account": "wenjie",
+      "head": "45a16705f09832aac893bb18998a358436d67a03",
+      "clean_tracked": true,
+      "unique_untracked": false,
+      "runtime_references": [],
+      "symlinks": [],
+      "removed": true,
+      "files_before": 13073,
+      "logical_bytes_before": 501971321,
+      "allocated_tmpfs_bytes_before": 532791296,
+      "scope_absent": true,
+      "remaining_primary_head": "154e2b8fa949deb7b25ce78373b2e8dfc1c05ce6",
+      "quota_used_kib_after": 8379804,
+      "quota_limit_kib": 10000000
+    },
+    "source_checkpoint": {
+      "base_commit": "59742d2ed0f1335b6fbcc8eb8e77bb98515d641d",
+      "reason": "C stop condition; D production not started; untested preparation retained for next authorized D session",
+      "files": [
+        {
+          "path": "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\scripts\\factor_candidates_batch1b.py",
+          "backup": "D:\\MG\\_TaskRuntime\\sirui\\factor-candidates-round18-a-20261105-01a1aab7\\paused-batch1b-source\\scripts\\factor_candidates_batch1b.py",
+          "restore_check": "D:\\MG\\_TaskRuntime\\sirui\\factor-candidates-round18-a-20261105-01a1aab7\\paused-batch1b-source\\restore-check\\scripts\\factor_candidates_batch1b.py",
+          "bytes": 4523,
+          "sha256": "b4758f3de80f19ecfc4e10fadd5825b15477657e9698d1c341a04c9478b6b0e9"
+        },
+        {
+          "path": "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\scripts\\tests\\test_factor_candidates_batch1b.py",
+          "backup": "D:\\MG\\_TaskRuntime\\sirui\\factor-candidates-round18-a-20261105-01a1aab7\\paused-batch1b-source\\scripts\\tests\\test_factor_candidates_batch1b.py",
+          "restore_check": "D:\\MG\\_TaskRuntime\\sirui\\factor-candidates-round18-a-20261105-01a1aab7\\paused-batch1b-source\\restore-check\\scripts\\tests\\test_factor_candidates_batch1b.py",
+          "bytes": 3036,
+          "sha256": "952745ea64e26786d13ce99aaccae4f64df8b8feccecf31b1fb605035a51574e"
+        }
+      ],
+      "refs": [],
+      "review_date": "2026-11-06"
+    },
+    "source_workspace_copies_removed": 2,
+    "retained_input_root": "/home/wenjie/hdd-store/scratch/sirui/factor-candidates/round18-a/",
+    "retained_input_files": 7,
+    "retained_input_bytes": 434834747,
+    "retained_input_consumer": "authorized continuation of round18 D: signed batch3a correlations; source originals retained on wangly",
+    "review_date": "2026-11-06",
+    "wangly_projection_created": false,
+    "wangly_projection_scope_created": false,
+    "residual": "A permitted S3FS stat enumeration timed out at 18:00; local SSH ended, remote stat exit was not confirmed. No retry or substitute program was used."
+  },
+  "tests": {
+    "B": 8,
+    "C": 6
+  },
+  "model_configuration": {
+    "model": "gpt-6.1-sol",
+    "reasoning_effort": "xhigh",
+    "extra_model_calls": false
+  }
+}
