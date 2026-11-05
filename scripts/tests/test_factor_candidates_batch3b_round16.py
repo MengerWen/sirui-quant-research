@@ -1,4 +1,5 @@
 from pathlib import Path
+import json
 import sys
 from types import SimpleNamespace
 
@@ -106,3 +107,22 @@ def test_comparison_reports_recovery_distributions_and_preserves_both_old_column
     assert [r['new_valid'] for r in result['comparisons']]==[3,3]
     assert all(r['r']==pytest.approx(1.) for r in result['comparisons'])
     assert compute.sha256_file(file['path'])==file['sha256']
+
+
+def test_imported_etf_receipt_reuses_verified_bytes_and_rejects_modified_payload(tmp_path):
+    import run_factor_candidates_batch3b_compute as compute
+    from result_transfer_contract import publish,verify
+    root=tmp_path/'producer-run';folder=root/'work/primitives';folder.mkdir(parents=True)
+    payload=folder/'etf-2026-06-30.parquet'
+    pd.DataFrame(dict(etf=['510050'],net_flow=[None])).to_parquet(payload,index=False)
+    row=dict(revision='source-revision',file=dict(path='/home/wenjie/hdd-store/scratch/sirui/producer-run/work/primitives/'+payload.name,
+        sha256=compute.sha256_file(payload),bytes=payload.stat().st_size))
+    receipt=payload.with_suffix('.json');receipt.write_text(json.dumps(row),encoding='utf-8')
+    original=receipt.read_bytes()
+    publish(root,producer='wenjie',producer_host='dataserver-1',git_revision='source-revision',run_id=root.name)
+    verify(root,expected_producer='wenjie',expected_host='dataserver-1',write_marker=True)
+    resolved=version.imported_primitive(receipt,row)
+    assert resolved['file']['path']==str(payload) and receipt.read_bytes()==original
+    payload.write_bytes(b'changed')
+    with pytest.raises(ValueError,match='sealed source'):
+        version.imported_primitive(receipt,row)

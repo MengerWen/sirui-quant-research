@@ -1,11 +1,42 @@
 """Version comparison and bounded diagnostics for the registered congestion interval."""
 from __future__ import annotations
 
-from pathlib import Path
+from pathlib import Path, PurePosixPath
 
 import pandas as pd
 
 IDS=('VAR-EVENT-CONGESTION-001-01','VAR-EVENT-CONGESTION-001-02')
+
+
+def imported_primitive(receipt,row):
+    """Resolve an immutable wenjie receipt against its verified wangly import."""
+    import run_factor_candidates_batch3b_compute as compute
+    root=receipt.parents[2]
+    relative=receipt.relative_to(root).as_posix()
+    if relative!='work/primitives/'+receipt.name:
+        raise ValueError('imported ETF receipt must keep its producer relative path')
+    manifest_path=root/'TRANSFER_MANIFEST.json'
+    marker=compute.read_json(root/'_IMPORT_VERIFIED')
+    manifest=compute.read_json(manifest_path)
+    producer=PurePosixPath(row['file']['path'])
+    if (marker['manifest_sha256']!=compute.sha256_file(manifest_path)
+            or marker['producer']!='wenjie' or marker['producer_host']!='dataserver-1'
+            or manifest['producer']!='wenjie' or manifest['producer_host']!='dataserver-1'
+            or manifest['git_revision']!=row['revision'] or marker['run_id']!=manifest['run_id']
+            or producer.parts[:3]!=('/','home','wenjie') or producer.parents[2].name!=manifest['run_id']):
+        raise ValueError('imported ETF producer identity differs')
+    files={r['path']:r for r in manifest['files']}
+    payload=receipt.with_suffix('.parquet')
+    for path in (receipt,payload):
+        key=path.relative_to(root).as_posix()
+        record=files[key]
+        if compute.sha256_file(path)!=record['sha256'] or path.stat().st_size!=record['bytes']:
+            raise ValueError('imported ETF object differs from its sealed source')
+    if row['file']['sha256']!=files[payload.relative_to(root).as_posix()]['sha256']:
+        raise ValueError('imported ETF payload receipt differs')
+    return dict(row,file=dict(row['file'],path=str(payload)),import_source=dict(
+        receipt_path=str(receipt),receipt_sha256=files[relative]['sha256'],
+        manifest_sha256=marker['manifest_sha256'],producer_file_path=row['file']['path']))
 
 
 def prior_manifest():

@@ -178,6 +178,9 @@ def primitives(args, days, kind):
         row = read_json(found)
         if row['contract'] != expected or row['preregister_sha256'] != sha256_file(PRE):
             raise ValueError('primitive recovery contract differs')
+        if Path(row['file']['path'])!=found.with_suffix('.parquet'):
+            from factor_candidates_batch3b_round16 import imported_primitive
+            row=imported_primitive(found,row)
         source.batch2.base.read_checked(row['file'])
         rows.append(row)
     initializer = source.worker_init if kind=='etf' else source.lead_init
@@ -513,7 +516,8 @@ def execute(args):
         rows=len(stock),days=stock.date.nunique(),generated_value_bytes=sum(x['bytes'] for x in manifest['files']))
     if is_pilot:
         ratio=764/len(chosen);formal_ratio=3517578/len(stock)
-        etf_floor=read_json(args.root/'runs/etf-source-r01/source-gate.json')['acquisition_estimates']['longest_day_seconds'] if 'pressure' in args.families else 0.
+        etf_floor=(read_json(args.root/'runs/etf-source-r01/source-gate.json')['acquisition_estimates']['longest_day_seconds']
+            if 'pressure' in args.families and not getattr(args,'require_complete_primitives',False) else 0.)
         lead_floor=read_json(args.root/'runs/lead-source-r01/lead-source-gate.json')['full_stock_minute_acquisition_seconds'] if 'lead' in args.families else 0.
         components=dict(input_publication=publication['publication_wall_seconds'],
             input_read=times['input_read']['wall_seconds'],
