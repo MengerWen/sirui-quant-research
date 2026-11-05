@@ -61,7 +61,7 @@ def test_window_needs_both_scope_exit_and_stage1_completion(tmp_path,monkeypatch
     p.stage1_finished()
     (control/'progress.json').unlink()
     p.stage1_finished()
-    (cgroup/'guard-sz344-b6-stage1-r02-6c665cd4.scope').mkdir()
+    (cgroup/p.STAGE1_SCOPE).mkdir()
     with pytest.raises(ValueError,match='scope still exists'):
         p.stage1_finished()
 
@@ -80,7 +80,49 @@ def test_window_rejects_a_resumed_model_scope(tmp_path,monkeypatch):
     import json
     monkeypatch.setattr(p,'CONTROL',tmp_path);monkeypatch.setattr(p,'CGROUP',tmp_path)
     (tmp_path/'progress.json').write_text(json.dumps(dict(completed=182,expected=182)))
-    scope=tmp_path/'guard-sz344-b6-stage1-r03-other.scope';scope.mkdir()
-    (scope/'cgroup.procs').write_text('123\n')
+    scope=tmp_path/'guard-sz344-b6-stage1-r04-other.scope';scope.mkdir()
     with pytest.raises(ValueError,match='another B6 scope'):
         p.stage1_finished()
+
+
+def test_physical_inventory_binds_actual_object_and_receipt(tmp_path,monkeypatch):
+    from types import SimpleNamespace
+    import time
+    day='2024-01-02';artifact=dict(role='panel',path=str(tmp_path/'factors.parquet'),bytes=123,sha256='d'*64)
+    receipt=dict(status='accepted',business_correctness_passed=True,resource_passed=True,date=day,
+                 source='old',run_identity_sha256='i',stock_keys_sha256='k',artifacts=[artifact],columns=list(p.FACTORS))
+    publisher=SimpleNamespace(read_json=lambda *_args,**_kw:(receipt,'r'),object_size=lambda _path:123)
+    store=SimpleNamespace(root=tmp_path,identity_hash='i',identity={'stock_keys_sha256':{day:'k'}},
+        manifest={'features':[dict(model_column='old__'+x,original_column=x) for x in p.FACTORS]},
+        publisher=publisher,_base=lambda d,s:Path(d)/s,
+        read_json=lambda _path:dict(receipt_sha256='r',run_identity_sha256='i'))
+    collection=SimpleNamespace(dates=[day],exchange='XSHE',store_for=lambda _day:store)
+    request={'source_receipts':[dict(date=day,path=str(tmp_path/day/'old/receipt.json'),bank_identity_sha256='i')]}
+    monkeypatch.setattr(p,'CGROUP',tmp_path);monkeypatch.setattr(p,'_STOP',False)
+    rows=p.physical_inventory(collection,request,time.monotonic()+60)
+    assert rows[0]['physical_bytes']==123 and rows[0]['artifact']['sha256']=='d'*64
+    assert list(rows[0]['original_to_output'].values())==list(p.FACTORS)
+    publisher.object_size=lambda _path:124
+    with pytest.raises(ValueError,match='physical source size'):
+        p.physical_inventory(collection,request,time.monotonic()+60)
+
+
+def test_unprojected_inputs_require_full_hash_and_resume_before_projection(tmp_path,monkeypatch):
+    from types import SimpleNamespace
+    import time
+    raw=b'accepted complete bytes';digest=hashlib.sha256(raw).hexdigest();calls=[]
+    def stage(source,target,*,expected_sha256,maximum_bytes):
+        calls.append(source)
+        assert expected_sha256==digest and maximum_bytes==len(raw)
+        target.write_bytes(raw)
+    monkeypatch.setattr(p.ObjectPublication,'for_path',lambda _path:SimpleNamespace(stage_verified=stage))
+    monkeypatch.setattr(p,'CGROUP',tmp_path);monkeypatch.setattr(p,'_STOP',False)
+    items=[dict(path='/signed/one.parquet',sha256=digest,bytes=len(raw),kind='signed_comparison')]
+    state={'records':[]};completed={}
+    assert p.prepare_copies(items,tmp_path,state,completed,'a'*64,0,time.monotonic()+60)
+    assert len(completed)==1 and len(calls)==1
+    assert p.prepare_copies(items,tmp_path,state,completed,'a'*64,0,time.monotonic()+60)
+    assert len(calls)==1
+    Path(state['records'][0]['path']).write_bytes(b'damaged')
+    with pytest.raises(ValueError,match='completed projection'):
+        p.prepare_copies(items,tmp_path,state,completed,'a'*64,0,time.monotonic()+60)

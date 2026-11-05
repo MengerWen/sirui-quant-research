@@ -11,6 +11,7 @@ from pathlib import Path
 import signal
 import subprocess
 import sys
+import threading
 import time
 
 REPO = Path(__file__).resolve().parents[1]
@@ -19,6 +20,7 @@ from algobench.durable_control import durable_json
 from algobench.artifact_io import ObjectPublication
 from build_factor_result_collection import load_collection
 from algobench.formal_model328_sources import source_panel_frame
+from sirui_trading_window import BEIJING, seconds_until_allowed
 import pandas as pd
 import pyarrow as pa
 
@@ -27,6 +29,7 @@ FACTORS = tuple(name+'__side_'+side+'__den_all_orders__win_0930_0935'
                 for side in ('buy','sell'))
 CONTROL = Path('/home/wangly/.local/state/sirui/szse344-b6-stage1-20261105-01a1a9ba')
 CGROUP = Path('/sys/fs/cgroup/user.slice/user-1007.slice/user@1007.service/app.slice')
+STAGE1_SCOPE = 'guard-sz344-b6-stage1-r03-7c4c3421.scope'
 _STOP = False
 
 
@@ -62,15 +65,11 @@ def recover_record(record, *, source_sha256, request_sha256):
 
 
 def stage1_finished():
-    scope = CGROUP/'guard-sz344-b6-stage1-r02-6c665cd4.scope'
+    scope = CGROUP/STAGE1_SCOPE
     if scope.exists():
         raise ValueError('B6 stage1 scope still exists')
     for active in CGROUP.glob('guard-*b6*.scope'):
-        try:
-            if (active/'cgroup.procs').read_text().strip():
-                raise ValueError('another B6 scope is active; model line has priority')
-        except FileNotFoundError:
-            continue
+        raise ValueError('another B6 scope exists; model line has priority')
     progress_path = CONTROL/'progress.json'
     progress = json.loads(progress_path.read_text()) if progress_path.exists() else {}
     complete_path = CONTROL/'complete.json'
@@ -82,13 +81,7 @@ def stage1_finished():
 def stop_requested(deadline):
     if _STOP or time.monotonic()>=deadline:
         return True
-    for p in CGROUP.glob('guard-*.scope'):
-        try:
-            if 'stage2' in p.name and (p/'cgroup.procs').read_text().strip():
-                return True
-        except FileNotFoundError:
-            continue
-    return False
+    return any(CGROUP.glob('guard-*b6*.scope'))
 
 
 def request_stop(*_):
@@ -110,6 +103,15 @@ def wait_for_coordinator(release, root, deadline):
             raise ValueError('coordinator did not release the projection window')
         time.sleep(.2)
     stage1_finished()
+    return scope
+
+
+def enforce_window(scope, deadline, finished):
+    """End this scope promptly even when a native input read is still blocked."""
+    while not finished.wait(.5):
+        if stop_requested(deadline):
+            subprocess.run(['systemctl','--user','stop',scope],timeout=10,check=False)
+            return
 
 
 def write_projected(frame, path):
@@ -124,6 +126,73 @@ def write_projected(frame, path):
     return dict(path=str(path),bytes=path.stat().st_size,sha256=sha(path.read_bytes()),rows=len(frame))
 
 
+def physical_inventory(collection, request, deadline):
+    rows=[]
+    expected={r['date']:r for r in request['source_receipts']}
+    if set(expected)!=set(collection.dates):
+        raise ValueError('signed receipt request does not cover the collection')
+    for day in collection.dates:
+        if stop_requested(deadline):
+            raise ValueError('window ended during physical inventory')
+        store=collection.store_for(day)
+        source='old' if collection.exchange=='XSHE' else 'model328'
+        marker=store.read_json(store._base(day,source)/'COMMIT.json')
+        receipt_path=store.root/store._base(day,source)/'receipt.json'
+        binding=expected[day]
+        if str(receipt_path)!=binding['path'] or store.identity_hash!=binding['bank_identity_sha256']:
+            raise ValueError('physical receipt differs from the prepared signed index')
+        receipt,receipt_sha=store.publisher.read_json(receipt_path,with_sha256=True)
+        if marker['receipt_sha256']!=receipt_sha or marker['run_identity_sha256']!=store.identity_hash:
+            raise ValueError('signed source receipt or COMMIT changed')
+        if (receipt.get('status')!='accepted' or receipt.get('business_correctness_passed') is not True
+                or receipt.get('resource_passed') is not True or receipt.get('date')!=day
+                or receipt.get('source')!=source or receipt.get('run_identity_sha256')!=store.identity_hash
+                or receipt.get('stock_keys_sha256')!=store.identity['stock_keys_sha256'][day]):
+            raise ValueError('source receipt is not scientifically accepted')
+        panels=[r for r in receipt['artifacts'] if r['role']=='panel']
+        if len(panels)!=1:
+            raise ValueError('one signed source panel required')
+        artifact=panels[0]
+        size=store.publisher.object_size(artifact['path'])
+        if size!=artifact['bytes']:
+            raise ValueError('physical source size differs from its signed receipt')
+        mapping={}
+        for name in FACTORS:
+            feature=next(r for r in store.manifest['features'] if r['model_column']==('old__'+name if source=='old' else name))
+            original=feature.get('original_column',feature['model_column'])
+            if original not in receipt['columns']:
+                raise ValueError('receipt does not bind the required original column')
+            mapping[original]=name
+        rows.append(dict(date=day,artifact=artifact,physical_bytes=size,receipt_path=str(receipt_path),
+                         receipt_sha256=receipt_sha,original_to_output=mapping))
+    return rows
+
+
+def prepare_copies(items, root, state, completed, request_sha, already_transferred, deadline):
+    """Every unprojected input has a full verified hash before projection starts."""
+    for item in items:
+        if stop_requested(deadline):
+            return False
+        name='copy-'+item['sha256']+'-'+Path(item['path']).name
+        identifier='copy:'+item['sha256']+':'+item['path']
+        if identifier in completed:
+            recover_record(completed[identifier],source_sha256=item['sha256'],request_sha256=request_sha)
+            continue
+        target=root/name
+        ObjectPublication.for_path(item['path']).stage_verified(item['path'],target,
+            expected_sha256=item['sha256'],maximum_bytes=item['bytes'])
+        if target.stat().st_size!=item['bytes']:
+            raise ValueError('unprojected file size differs')
+        record=dict(id=identifier,path=str(target),bytes=target.stat().st_size,sha256=sha(target.read_bytes()),
+            source_path=item['path'],source_sha256=item['sha256'],request_sha256=request_sha,kind=item['kind'])
+        state['records'].append(record);completed[identifier]=record
+        if sum(r['bytes'] for r in state['records'])+already_transferred>3<<30:
+            raise ValueError('copy transfer budget exceeded')
+        durable_json(root/'projection-manifest.json',state)
+        print(json.dumps(dict(stage='copy_verified',completed=len(completed),bytes=record['bytes'])),flush=True)
+    return True
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--request',type=Path,required=True)
@@ -132,7 +201,6 @@ def main():
     parser.add_argument('--release-file',type=Path,required=True)
     parser.add_argument('--maximum-seconds',type=int,default=1740)
     a = parser.parse_args()
-    from sirui_trading_window import BEIJING, seconds_until_allowed
     if os.getuid()!=1007 or Path.home()!=Path('/home/wangly'):
         raise ValueError('approved wangly window required')
     if subprocess.check_output(['git','rev-parse','HEAD'],text=True).strip()!=a.revision:
@@ -150,7 +218,17 @@ def main():
     root=a.root;root.mkdir(parents=True,exist_ok=True)
     if a.release_file.parent!=root:
         raise ValueError('coordinator release must be inside the task root')
-    wait_for_coordinator(a.release_file,root,deadline)
+    scope=wait_for_coordinator(a.release_file,root,deadline)
+    finished=threading.Event()
+    monitor=threading.Thread(target=enforce_window,args=(scope,deadline,finished),daemon=True)
+    monitor.start()
+    try:
+        project_inputs(a,request,request_sha,root,deadline)
+    finally:
+        finished.set();monitor.join(timeout=2)
+
+
+def project_inputs(a, request, request_sha, root, deadline):
     state_path=root/'projection-manifest.json'
     state=json.loads(state_path.read_text()) if state_path.exists() else dict(
         schema='factor-candidates-batch1b-projection-v1',request_sha256=request_sha,
@@ -169,66 +247,35 @@ def main():
         raise ValueError('signed collection must cover exactly 683 formal days')
     completed={r['id']:r for r in state['records']}
     started=datetime.now(BEIJING).isoformat()
-    for day in collection.dates:
-        if stop_requested(deadline):
-            break
-        store=collection.store_for(day);store.hot_root.mkdir(parents=True,exist_ok=True)
-        source='old' if collection.exchange=='XSHE' else 'model328'
-        marker=store.read_json(store._base(day,source)/'COMMIT.json')
-        receipt_path=store.root/store._base(day,source)/'receipt.json'
-        receipt,receipt_sha=store.publisher.read_json(receipt_path,with_sha256=True)
-        if marker['receipt_sha256']!=receipt_sha or marker['run_identity_sha256']!=store.identity_hash:
-            raise ValueError('signed source receipt or COMMIT changed')
-        if (receipt.get('status')!='accepted' or receipt.get('business_correctness_passed') is not True
-                or receipt.get('resource_passed') is not True or receipt.get('date')!=day
-                or receipt.get('source')!=source or receipt.get('run_identity_sha256')!=store.identity_hash
-                or receipt.get('stock_keys_sha256')!=store.identity['stock_keys_sha256'][day]):
-            raise ValueError('source receipt is not scientifically accepted')
-        panels=[r for r in receipt['artifacts'] if r['role']=='panel']
-        if len(panels)!=1:
-            raise ValueError('one signed source panel required')
-        artifact=panels[0]
-        mapping={}
-        for name in FACTORS:
-            feature=next(r for r in store.manifest['features'] if r['model_column']==('old__'+name if source=='old' else name))
-            original=feature.get('original_column',feature['model_column'])
-            if original not in receipt['columns']:
-                raise ValueError('receipt does not bind the required original column')
-            mapping[original]=name
-        if day in completed:
-            recover_record(completed[day],source_sha256=artifact['sha256'],request_sha256=request_sha)
-            continue
-        frame=source_panel_frame(store,artifact,columns=['date','code',*mapping])
-        projected=project_frame(frame,mapping)
-        record=write_projected(projected,root/(day+'.parquet'))
-        record.update(id=day,source_path=artifact['path'],source_sha256=artifact['sha256'],
-                      receipt_path=str(receipt_path),receipt_sha256=receipt_sha,
-                      original_to_output=mapping,model_to_original={('old__'+v if source=='old' else v):k for k,v in mapping.items()},
-                      request_sha256=request_sha,kind='factor_projection')
-        state['records'].append(record);completed[day]=record
-        state.update(started=started,updated=datetime.now(BEIJING).isoformat(),revision=a.revision)
-        if sum(r['bytes'] for r in state['records'])+request.get('already_transferred_unique_bytes',0)>3<<30:
-            raise ValueError('projection transfer budget exceeded')
-        durable_json(state_path,state)
-        print(json.dumps(dict(projected=len(completed),day=day,bytes=record['bytes'])),flush=True)
-    if all(day in completed for day in collection.dates):
-        for item in request.get('copy_files',[]):
+    inventory=physical_inventory(collection,request,deadline)
+    durable_json(root/'physical-source-manifest.json',dict(complete=True,request_sha256=request_sha,
+        files=inventory,count=len(inventory),bytes=sum(r['physical_bytes'] for r in inventory)))
+    print(json.dumps(dict(stage='physical_inventory_verified',files=len(inventory))),flush=True)
+    copies_ready=prepare_copies(request.get('copy_files',[]),root,state,completed,request_sha,
+                               request.get('already_transferred_unique_bytes',0),deadline)
+    if copies_ready:
+        for row in inventory:
             if stop_requested(deadline):
                 break
-            name='copy-'+item['sha256']+'-'+Path(item['path']).name
-            identifier='copy:'+item['sha256']+':'+item['path']
-            if identifier in completed:
-                recover_record(completed[identifier],source_sha256=item['sha256'],request_sha256=request_sha)
+            day=row['date'];artifact=row['artifact'];mapping=row['original_to_output']
+            if day in completed:
+                recover_record(completed[day],source_sha256=artifact['sha256'],request_sha256=request_sha)
                 continue
-            target=root/name
-            ObjectPublication.for_path(item['path']).stage_verified(item['path'],target,
-                expected_sha256=item['sha256'],maximum_bytes=item['bytes'])
-            record=dict(id=identifier,path=str(target),bytes=target.stat().st_size,sha256=sha(target.read_bytes()),
-                source_path=item['path'],source_sha256=item['sha256'],request_sha256=request_sha,kind=item['kind'])
-            state['records'].append(record);completed[identifier]=record
+            store=collection.store_for(day);store.hot_root.mkdir(parents=True,exist_ok=True)
+            frame=source_panel_frame(store,artifact,columns=['date','code',*mapping])
+            projected=project_frame(frame,mapping)
+            record=write_projected(projected,root/(day+'.parquet'))
+            source='old' if collection.exchange=='XSHE' else 'model328'
+            record.update(id=day,source_path=artifact['path'],source_sha256=artifact['sha256'],
+                          receipt_path=row['receipt_path'],receipt_sha256=row['receipt_sha256'],
+                          original_to_output=mapping,model_to_original={('old__'+v if source=='old' else v):k for k,v in mapping.items()},
+                          request_sha256=request_sha,kind='factor_projection')
+            state['records'].append(record);completed[day]=record
+            state.update(started=started,updated=datetime.now(BEIJING).isoformat(),revision=a.revision)
             if sum(r['bytes'] for r in state['records'])+request.get('already_transferred_unique_bytes',0)>3<<30:
-                raise ValueError('copy transfer budget exceeded')
+                raise ValueError('projection transfer budget exceeded')
             durable_json(state_path,state)
+            print(json.dumps(dict(stage='projected',files=sum(r['kind']=='factor_projection' for r in state['records']),day=day,bytes=record['bytes'])),flush=True)
     state.update(complete=len(completed)==683+len(request.get('copy_files',[])),
         stopped=stop_requested(deadline),ended=datetime.now(BEIJING).isoformat(),revision=a.revision,
         output_bytes=sum(r['bytes'] for r in state['records']))
