@@ -54,8 +54,10 @@ guard原始北京时间为2026-11-05T06:46:19.377594+08:00至2026-11-05T06:53:47
 
 配置为16核上限、15个单线程分钟worker、Arrow及原生线程各1，memory.max=100GiB、swap=0。实测核数如表，未将进程数作为16核饱和证据。保护窗口前设硬停止边界，本次正常完成，未触发停止、冻结或恢复。
 
-容量保守投影496,262,368,535/500,000,000,000字节，包含本任务及其他会话待写量。最终6个Parquet分片共120,554,624字节。输出根为`/home/wangly/hdd-store/outputs/sirui/factor-candidates/batch2/fc-batch2-tplusone-20261104-r01/runs/round15-r01`；原生验收凭证SHA `46a27035ee6f2ed46eeebafb45624d78104c89a9a7cb6d5a44b28d9cef094966`，COMPLETE SHA `8e14bb307d07c70d887e026cd58b461c74634647634b4bc2b9cd61caf2a4ec44`。各分片、结果清单、验收及COMPLETE均已原生完整回读；退役前后再通过正常COMPLETE入口复核。
+容量保守投影496,262,368,535/500,000,000,000字节，包含本任务及其他会话待写量。最终6个Parquet分片共120,554,624字节。输出根为`/home/wangly/hdd-store/outputs/sirui/factor-candidates/batch2/fc-batch2-tplusone-20261104-r01/runs/round15-r01`；原生验收凭证SHA `46a27035ee6f2ed46eeebafb45624d78104c89a9a7cb6d5a44b28d9cef094966`，COMPLETE SHA `8e14bb307d07c70d887e026cd58b461c74634647634b4bc2b9cd61caf2a4ec44`。各分片、结果清单、验收及COMPLETE均已原生完整回读；退役前后均已通过正常COMPLETE入口复核。
 
 月级原料已按独立准备清单退役68个对象、100,775,875逻辑字节，逐项原生确认缺失；准备与删除分开执行。删除后再次通过正常COMPLETE入口完整回读最终值、清单和验收。退役凭证SHA `556a68a2fca46071f9253da24b225fb8fcb26b1019b81469ab4fd094e63cce3d`，清单SHA `94f779a63f6ec87a430b4595d5b04289f3bda7db7cc8234aa8d79f9478f81624`。fc-tplusone-r15-retire-prepare墙钟6.313秒、CPU1.273秒；fc-tplusone-r15-retire-apply墙钟3.142秒、CPU1.426秒；两阶段退出均为0，均用1核上限、2GiB、swap=0。以上退役耗时单列，不含在主业务447.161秒中。
 
 最终结果、原始签收输入身份、50个前缀和50个未来检查保留。族状态据全部5列签收改为computed，OVERVIEW按先pull再生成的规则更新。
+
+三份guard原件及对应标准输出日志共6对象、41,608字节已按原始字节保存至本次attempt的`control/`，逐一原生完整GET与SHA核对通过。具体源路径、保留路径和SHA见同名JSON的`guard_archive`；原始退出、资源和告警记录可直接回读。

@@ -3230,5 +3230,55 @@
       }
     ],
     "retained_capability": "immutable final values, acceptance, COMPLETE and original signed input identities; original primitive bytes retired"
-  }
+  },
+  "guard_archive": [
+    {
+      "source": "/home/wangly/.local/state/sirui/fc-round15-a-01a1a775/guard-output/algobench/reports/guard/fc-tplusone-r15-r01_20261104T224619Z_3206a719015d452d8bc1351ac948431a.json",
+      "target": "sirui-wangly/wangly/outputs/sirui/factor-candidates/batch2/fc-batch2-tplusone-20261104-r01/runs/round15-r01/control/production-guard.json",
+      "bytes": 6857,
+      "sha256": "c0b60dc34f70dabbd0f72deb1465d7c6bc5e8df3634969cc584a989e09adf8e4",
+      "native_readback": true,
+      "native_path": "/home/wangly/hdd-store/outputs/sirui/factor-candidates/batch2/fc-batch2-tplusone-20261104-r01/runs/round15-r01/control/production-guard.json"
+    },
+    {
+      "source": "/home/wangly/.local/state/sirui/fc-round15-a-01a1a775/c-r01.log",
+      "target": "sirui-wangly/wangly/outputs/sirui/factor-candidates/batch2/fc-batch2-tplusone-20261104-r01/runs/round15-r01/control/production.log",
+      "bytes": 10114,
+      "sha256": "0ffac7e1af305f061d9aa91b4f0e677614d5ed7a7dc2044064c0a4d7074c8c8a",
+      "native_readback": true,
+      "native_path": "/home/wangly/hdd-store/outputs/sirui/factor-candidates/batch2/fc-batch2-tplusone-20261104-r01/runs/round15-r01/control/production.log"
+    },
+    {
+      "source": "/home/wangly/.local/state/sirui/fc-round15-a-01a1a775/guard-output/algobench/reports/guard/fc-tplusone-r15-retire-prepare_20261104T230542Z_949fed9dc16946b98ec97ded88124fe4.json",
+      "target": "sirui-wangly/wangly/outputs/sirui/factor-candidates/batch2/fc-batch2-tplusone-20261104-r01/runs/round15-r01/control/retirement-prepare-guard.json",
+      "bytes": 6619,
+      "sha256": "b724bd5bcc15f9dc0e3fec9377a6a259c08f0bfdcdb40fd23dc35b1e379632fb",
+      "native_readback": true,
+      "native_path": "/home/wangly/hdd-store/outputs/sirui/factor-candidates/batch2/fc-batch2-tplusone-20261104-r01/runs/round15-r01/control/retirement-prepare-guard.json"
+    },
+    {
+      "source": "/home/wangly/.local/state/sirui/fc-round15-a-01a1a775/c-retire-prepare.log",
+      "target": "sirui-wangly/wangly/outputs/sirui/factor-candidates/batch2/fc-batch2-tplusone-20261104-r01/runs/round15-r01/control/retirement-prepare.log",
+      "bytes": 175,
+      "sha256": "91c26e049e14ad8d99b6ac8e02d4e6f8ecdc0cab78077dc341a2e33aa1d044cc",
+      "native_readback": true,
+      "native_path": "/home/wangly/hdd-store/outputs/sirui/factor-candidates/batch2/fc-batch2-tplusone-20261104-r01/runs/round15-r01/control/retirement-prepare.log"
+    },
+    {
+      "source": "/home/wangly/.local/state/sirui/fc-round15-a-01a1a775/guard-output/algobench/reports/guard/fc-tplusone-r15-retire-apply_20261104T230608Z_da38d42a2fcb45eda9437fc488577ff3.json",
+      "target": "sirui-wangly/wangly/outputs/sirui/factor-candidates/batch2/fc-batch2-tplusone-20261104-r01/runs/round15-r01/control/retirement-apply-guard.json",
+      "bytes": 6630,
+      "sha256": "2d5e43cc127bc8776b3be219f1a3101e8502268351c9c7125c8f726c40d4105f",
+      "native_readback": true,
+      "native_path": "/home/wangly/hdd-store/outputs/sirui/factor-candidates/batch2/fc-batch2-tplusone-20261104-r01/runs/round15-r01/control/retirement-apply-guard.json"
+    },
+    {
+      "source": "/home/wangly/.local/state/sirui/fc-round15-a-01a1a775/c-retire-apply.log",
+      "target": "sirui-wangly/wangly/outputs/sirui/factor-candidates/batch2/fc-batch2-tplusone-20261104-r01/runs/round15-r01/control/retirement-apply.log",
+      "bytes": 11213,
+      "sha256": "3cf7e71a21a41e1ea7d90251d2ec31c9af20c7afe4bb3db11b278c96137ca70a",
+      "native_readback": true,
+      "native_path": "/home/wangly/hdd-store/outputs/sirui/factor-candidates/batch2/fc-batch2-tplusone-20261104-r01/runs/round15-r01/control/retirement-apply.log"
+    }
+  ]
 }
