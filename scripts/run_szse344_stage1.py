@@ -210,7 +210,7 @@ def admission():
     import shutil
     free=shutil.disk_usage('/tmp').free
     if free<8<<30:raise ContractError('Hot filesystem headroom failed')
-    if v4.other_computations():raise ContractError('Another computation overlaps the exclusive window')
+    if v4.other_computations(task=TASK):raise ContractError('Another computation overlaps the exclusive window')
     return dict(account_size=account['size'],conservative_floor=CAPACITY_FLOOR,quota=quota,projected_bytes=peak,
         persistent_limit=PERSISTENT_LIMIT,retry_and_external_reserve_bytes=1<<30,quota_output=output,
         hot_free_bytes=free,hot_limit_bytes=8<<30,other_pending_bytes=0)

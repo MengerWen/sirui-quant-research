@@ -28,6 +28,7 @@ wangly已同步main `2d864e5e6d17e41f360fbdb2ecef296b19baef44`，包含0103fc25�
 | `summarize_development`、`stage1_manifest/verify_unit` | 原累计量、完整折及D8审计直接复用。先验证完整签收身份，再用内存投影核验单个单元；不修改已签收文件的manifest hash。v2独立批准清单只准两周期、63方法和第一段。 |
 | `ObjectPublication.upload/stage_verified/read_json/readback_sha256` | 直接复用原生对象发布与完整SHA回读。新增薄Store处理v2单元gzip载荷和收据，因为V4发布器的全局路径、54单元及R0验收绑定旧研究。gzip固定mtime0；在途payload+pending收据可恢复，签收损坏拒绝，不重算完整保留单元。 |
 | B5 `CostModel/scale_profile/halving_work`、D15 `allocate_stage2` | W4速度门仅按六个第一段分层的实测CPU校准剩余单元，加队列实际有效核、尾部和1小时预留；D15只在完成后算名额，不触发第二段。 |
+| `v4.other_computations` | 保留原V4默认值，允许显式传入当前任务身份；只排除当前guard和scope，其他计算仍拒绝。当前guard与外部Python进程的区分核对1项通过。 |
 | S5 `method_results` | 回归跨两树和已保存检查点取四条序列真实最好均值，再按35方法的四条平均名次排名；排序用本方法策略的最好均值，另报目标内排名和同方向、同q回归对比，不用锚点代替真实最好值，不做收益门槛过滤。 |
 
 本机新入口及D8/B6针对性测试18通过、3个仅在wangly运行的测试跳过；三个原库测试已在上述wangly批次实测通过。CPU许可释放专项1项再核对通过。签收中断恢复、完整保留不重算、载荷损坏、保护A篡改、授权与范围拒绝、S5真实最好点和并列均有针对性证据。真实SIGKILL冷恢复、全期长驻留和完整阶段排空尚未实测，不记为已通过。

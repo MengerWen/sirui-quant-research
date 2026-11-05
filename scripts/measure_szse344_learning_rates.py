@@ -270,7 +270,7 @@ def analyze(rows):
                 d8=stopping, long20_supplement_required=supplement, nw_lag=1, primary_lane='L:0.2')
 
 
-def other_computations():
+def other_computations(*, task=TASK):
     unexpected = []
     own = str(queue.scope_path()).removeprefix('/sys/fs/cgroup')
     for p in psutil.process_iter(['pid', 'uids', 'cmdline', 'cwd']):
@@ -283,9 +283,9 @@ def other_computations():
             cg = Path(f'/proc/{p.pid}/cgroup').read_text()
             if own in cg:
                 continue
-            if TASK in args:
+            if task in args:
                 continue
-            if (any(TASK in a for a in args) and
+            if (any(task in a for a in args) and
                     any(Path(a).name in ('run_guarded.py', 'run_guarded_request.py') for a in args)):
                 continue
             ticks = p.cpu_times()

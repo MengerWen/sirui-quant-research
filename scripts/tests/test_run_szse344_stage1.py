@@ -49,6 +49,26 @@ def test_speed_gate_counts_only_first_stage_plus_reserve_and_requires_cost_strat
     with pytest.raises(ContractError,match='stratum'):first_stage_projection(jobs,completed,100,10)
 
 
+def test_exclusive_check_recognizes_only_the_current_task_guard(monkeypatch):
+    from types import SimpleNamespace
+    real_path=Path
+    monkeypatch.setattr(stage.v4.os,'getuid',lambda:1007,raising=False)
+    monkeypatch.setattr(stage.v4.queue,'scope_path',lambda:real_path('/sys/fs/cgroup/guard-own.scope'))
+    def path(value):
+        if str(value).startswith('/proc/'):
+            return SimpleNamespace(read_text=lambda:'0::/user/session-other.scope')
+        return real_path(value)
+    monkeypatch.setattr(stage.v4,'Path',path)
+    def proc(pid,args):
+        return SimpleNamespace(pid=pid,info=dict(uids=SimpleNamespace(real=1007),cmdline=args,cwd='/tmp'),
+            cpu_times=lambda:SimpleNamespace(user=0.,system=0.),create_time=lambda:1.)
+    processes=[proc(17,['python','scripts/run_guarded.py','--manifest-out','/control/task-current/guard']),
+               proc(18,['python','scripts/unrelated.py'])]
+    monkeypatch.setattr(stage.v4.psutil,'process_iter',lambda fields:processes)
+    found=stage.v4.other_computations(task='task-current')
+    assert [r['pid'] for r in found]==[18]
+
+
 def test_cpu_meter_forwards_inputs_counts_worker_cpu_and_releases_exactly_once(monkeypatch):
     class Native:
         def __init__(self,contract,candidate,train,validation,**kwargs):
