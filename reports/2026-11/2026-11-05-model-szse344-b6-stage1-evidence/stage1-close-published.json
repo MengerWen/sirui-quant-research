@@ -4,7 +4,7 @@
   "stage": 1,
   "horizon": "close",
   "input_hash": "75d55670c8f2feaea7e0a1f9a8b3b3df6deb96c7beb6b200bba9bc58e39941e5",
-  "contract_hash": "b32f293ece6c1fdb1f758c7f2dfbc50d4101a029285bf4dbfe9471e7045cee26",
+  "contract_hash": "2dcd76ad231202c3259238e9c0451ab946be469a6d704f639ae10fc34eabcbcf",
   "approval": {
     "user_confirmed": true,
     "phases": [
@@ -12,7 +12,7 @@
       "development-stage1"
     ],
     "reference": "PLAN/2026-11-05-model-szse344-b6.md@0103fc25 W4: 先跑第一段; chat 01a1a9ba-dd51-7e23-9fee-38d038213d80 turn 01a1aaa2-890e-7213-a7af-028984856502",
-    "contract_hash": "b32f293ece6c1fdb1f758c7f2dfbc50d4101a029285bf4dbfe9471e7045cee26",
+    "contract_hash": "2dcd76ad231202c3259238e9c0451ab946be469a6d704f639ae10fc34eabcbcf",
     "input_hash": "75d55670c8f2feaea7e0a1f9a8b3b3df6deb96c7beb6b200bba9bc58e39941e5",
     "allowed_stages": [
       1

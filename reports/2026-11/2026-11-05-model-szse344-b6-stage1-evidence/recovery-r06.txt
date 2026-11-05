@@ -1,0 +1,19 @@
+{"console_isolated": true, "console_pids": [6228], "pid": 6228, "console_signal_audit": true}
+============================= test session starts =============================
+platform win32 -- Python 3.13.7, pytest-9.1.1, pluggy-1.6.0 -- C:\Python313\python.exe
+cachedir: .pytest_cache
+rootdir: D:\MG\_GitLinked\Quant_Research-Trading\26 Summer\❗思瑞投资\sirui-quant-research
+collecting ... collected 10 items
+
+scripts/tests/test_run_szse344_stage1.py::test_v2_first_stage_is_bound_to_63_methods_980_fold_models_and_explicit_approval PASSED [ 10%]
+scripts/tests/test_run_szse344_stage1.py::test_speed_gate_counts_only_first_stage_plus_reserve_and_requires_cost_strata PASSED [ 20%]
+scripts/tests/test_run_szse344_stage1.py::test_exclusive_check_recognizes_only_the_current_task_guard PASSED [ 30%]
+scripts/tests/test_run_szse344_stage1.py::test_fold_date_lookup_and_versioned_execution_preserve_the_first_clock PASSED [ 40%]
+scripts/tests/test_run_szse344_stage1.py::test_cpu_meter_forwards_inputs_counts_worker_cpu_and_releases_exactly_once PASSED [ 50%]
+scripts/tests/test_run_szse344_stage1.py::test_resume_speed_gate_uses_the_prior_scope_instead_of_cold_start_cores PASSED [ 60%]
+scripts/tests/test_run_szse344_stage1.py::test_scientific_source_equivalence_requires_an_empty_science_diff PASSED [ 70%]
+scripts/tests/test_run_szse344_stage1.py::test_interrupted_publication_reuses_complete_payload_and_rejects_signed_corruption PASSED [ 80%]
+scripts/tests/test_run_szse344_stage1.py::test_execution_lineage_reuses_the_original_signed_payload_and_rejects_different_coverage PASSED [ 90%]
+scripts/tests/test_run_szse344_stage1.py::test_s5_uses_true_best_checkpoints_across_two_trees_and_keeps_mean_ties PASSED [100%]
+
+============================= 10 passed in 6.95s ==============================

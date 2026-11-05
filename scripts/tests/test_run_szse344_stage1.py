@@ -98,14 +98,35 @@ def test_cpu_meter_forwards_inputs_counts_worker_cpu_and_releases_exactly_once(m
     assert cost['raw_cpu_seconds']>=1 and cost['evaluation_cpu_seconds']==.75
     path.close();path.close()
     assert ledger.current_models==0 and ledger.peak_models==ledger.created_models==1
-    assert all(ledger.slots.acquire(blocking=False) for _ in range(40))
+    assert stage.RESIDENT_MODELS==24
+    assert all(ledger.slots.acquire(blocking=False) for _ in range(stage.RESIDENT_MODELS))
     assert not ledger.slots.acquire(blocking=False)
+
+
+def test_resume_speed_gate_uses_the_prior_scope_instead_of_cold_start_cores():
+    prior=[dict(resources=dict(cpu_seconds=66609.823695,wall_seconds=5549.058214178309))]
+    cores=stage.cumulative_cores(prior,240.,120.)
+    assert 11.7<cores<11.9
+    jobs=[dict(id='done',cost_group='g',proxy_cpu_seconds=1),
+          dict(id='pending',cost_group='g',proxy_cpu_seconds=237820.8987366184)]
+    completed={'done':dict(raw_cpu_seconds=1.,wall_seconds=2278.7647463399917)}
+    assert first_stage_projection(jobs,completed,7200,cores)['admitted']
+    assert not first_stage_projection(jobs,completed,7200,240/120)['admitted']
+
+
+def test_scientific_source_equivalence_requires_an_empty_science_diff(monkeypatch):
+    monkeypatch.setattr(stage.subprocess,'check_output',lambda *args,**kw:'')
+    assert stage.science_equivalence('prior')['changed_scientific_paths']==[]
+    monkeypatch.setattr(stage.subprocess,'check_output',lambda *args,**kw:'szse344_runtime.py\n')
+    with pytest.raises(ContractError,match='scientific sources differ'):
+        stage.science_equivalence('prior')
 
 
 def science_fixture():
     c=load_contract(V2_CONFIG);job=jobs(c,1)[0]
     candidate=dict(job['unit']['candidates'][0],tree_id='tree')
-    manifest=dict(candidates=[candidate],horizon='close',stage=1,input_hash='input',contract_hash='contract',stopping_rule='D8')
+    manifest=dict(candidates=[candidate],horizon='close',stage=1,input_hash='input',contract_hash='contract',stopping_rule='D8',
+        fold_indices=list(range(len(job['folds']))),stop_after='stage1')
     job.update(unit=training_units(manifest)[0],manifest=manifest,manifest_hash=logical_hash(manifest),
         stopping_rule='D8',horizon='close',family='regression')
     job['id']=job['unit']['unit_id']
@@ -152,6 +173,30 @@ def test_interrupted_publication_reuses_complete_payload_and_rejects_signed_corr
     with pytest.raises(ContractError):stage.verify_unit(job['manifest'],job['unit'],recovered,folds)
     Path(receipt['artifact']['path']).write_bytes(b'corrupt')
     with pytest.raises(ContractError,match='corrupted'):store.recover(job,folds)
+
+
+def test_execution_lineage_reuses_the_original_signed_payload_and_rejects_different_coverage(tmp_path,monkeypatch):
+    monkeypatch.setattr(stage,'ObjectPublication',LocalPublication)
+    source=LocalStore(tmp_path/'source');current=LocalStore(tmp_path/'current')
+    old_job,result,folds=science_fixture()
+    science,receipt=source.unit(old_job,result,dict(raw_cpu_seconds=1.,wall_seconds=1.),folds)
+    original_bytes=Path(receipt['artifact']['path']).read_bytes()
+    manifest=dict(old_job['manifest'],contract_hash='execution-current')
+    job=dict(old_job,manifest=manifest,manifest_hash=logical_hash(manifest),
+        compatible_manifests={old_job['manifest_hash']:old_job['manifest']})
+    view,adopted=current.adopt(job,old_job,(science,receipt),source,folds)
+    assert view['manifest_hash']==job['manifest_hash']
+    assert adopted['artifact']==receipt['artifact'] and adopted['cost']==receipt['cost']
+    assert current.recover(job,folds)==(view,adopted)
+    assert Path(receipt['artifact']['path']).read_bytes()==original_bytes
+    assert not (current.root/'units').exists()
+    wrong=dict(job,compatible_manifests={})
+    with pytest.raises(ContractError,match='verified execution lineage'):current.recover(wrong,folds)
+    changed=copy.deepcopy(manifest);changed['candidates'][0]['max_boost_round']+=10
+    with pytest.raises(ContractError,match='coverage differs'):
+        current.adopt(dict(job,manifest=changed),old_job,(science,receipt),source,folds)
+    Path(receipt['artifact']['path']).write_bytes(b'corrupt')
+    with pytest.raises(ContractError,match='corrupted'):current.recover(job,folds)
 
 
 def test_s5_uses_true_best_checkpoints_across_two_trees_and_keeps_mean_ties():

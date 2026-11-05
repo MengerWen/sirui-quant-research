@@ -50,6 +50,7 @@ OUTPUT = Path('/home/wangly/hdd-store/outputs/sirui')/TASK
 LIMIT = 43200
 PERSISTENT_LIMIT = (3<<30)+(256<<20)
 CAPACITY_FLOOR = 494517538071
+RESIDENT_MODELS = 24
 
 
 def encoded(value):
@@ -76,11 +77,42 @@ def stage_clock(plan, control=CONTROL):
     return clock
 
 
+def manifest_coverage(manifests):
+    fields=('horizon','stage','input_hash','fold_indices','candidates','stopping_rule','stop_after')
+    return [{k:m[k] for k in fields} for m in manifests]
+
+
+def science_equivalence(previous_revision):
+    prefix='因子/algobench/src/algobench/'
+    paths=[prefix+'ml/szse344_*.py',prefix+'ml/open5m_330_*.py',prefix+'ml/bootstrap.py',
+        prefix+'ml/contracts.py',prefix+'signal_horizon.py','因子/algobench/configs/szse344_multih_v2.yaml',
+        '因子/algobench/configs/intraday_ml_open5m_330_lightgbm_v1.yaml','scripts/run_szse344_multih.py']
+    changed=subprocess.check_output(['git','diff','--name-only',previous_revision,'HEAD','--',*paths],cwd=REPO,text=True)
+    if changed.strip():raise ContractError('Predecessor scientific sources differ: '+changed)
+    return dict(previous_revision=previous_revision,checked_paths=paths,changed_scientific_paths=[])
+
+
+def rebind_unit(job, science, source_manifest, expected_folds):
+    source_unit=next((u for u in training_units(source_manifest) if u['unit_id']==job['id']),None)
+    if source_unit!=job['unit'] or manifest_coverage([source_manifest])!=manifest_coverage([job['manifest']]):
+        raise ContractError('Predecessor unit coverage differs')
+    verify_unit(source_manifest,source_unit,science,expected_folds)
+    view=dict(science,manifest_hash=job['manifest_hash'])
+    verify_unit(job['manifest'],job['unit'],view,expected_folds)
+    return view
+
+
+def cumulative_cores(prior_rounds, current_cpu, current_wall):
+    cpu=current_cpu+sum(r['resources']['cpu_seconds'] for r in prior_rounds)
+    wall=current_wall+sum(r['resources']['wall_seconds'] for r in prior_rounds)
+    return cpu/wall
+
+
 class CpuLedger:
     def __init__(self, candidate_units, check=lambda:None):
         self.candidates=candidate_units;self.check=check;self.lock=threading.Lock()
         self.values=defaultdict(lambda:dict(native_cpu_seconds=0.,evaluation_cpu_seconds=0.,resident_wait_seconds=0.))
-        self.slots=threading.BoundedSemaphore(40)
+        self.slots=threading.BoundedSemaphore(RESIDENT_MODELS)
         self.current_models=0;self.peak_models=0;self.created_models=0
 
     def add(self, unit, field, value):
@@ -199,22 +231,38 @@ class Store:
             ObjectPublication.for_path(artifact['path']).stage_verified(artifact['path'],target,
                 expected_sha256=artifact['sha256'],maximum_bytes=64<<20)
             science=json.loads(gzip.decompress(target.read_bytes()))
-        verify_unit(job['manifest'],job['unit'],science,expected_folds)
+        source_hash=receipt.get('source_manifest_hash',job['manifest_hash'])
+        if source_hash!=job['manifest_hash']:
+            source=job.get('compatible_manifests',{}).get(source_hash)
+            if source is None:raise ContractError('Receipt source is outside the verified execution lineage')
+            science=rebind_unit(job,science,source,expected_folds)
+        else:verify_unit(job['manifest'],job['unit'],science,expected_folds)
         if pending.exists():
             (self.control/'units'/(job['id']+'.json.gz')).unlink(missing_ok=True);pending.unlink()
         return science,receipt
 
+    def adopt(self, job, source_job, recovered, source_store, expected_folds):
+        science,receipt=recovered
+        view=rebind_unit(job,science,source_job['manifest'],expected_folds)
+        source_hash=receipt.get('source_manifest_hash',source_job['manifest_hash'])
+        if source_hash not in job['compatible_manifests']:
+            raise ContractError('Adopted source is outside the verified execution lineage')
+        adopted=dict(receipt,manifest_hash=job['manifest_hash'],source_manifest_hash=source_hash,
+            source_receipt=dict(path=str(source_store.root/'receipts'/(job['id']+'.json')),logical_hash=logical_hash(receipt)))
+        self.put('receipts/'+job['id']+'.json',adopted)
+        return view,adopted
 
-def native_acceptance():
+
+def native_acceptance(junit_name='native-junit.xml', guard_pointer='native-guard.json'):
     import xml.etree.ElementTree as ET
-    suite=ET.fromstring((CONTROL/'native-junit.xml').read_text()).find('testsuite')
+    suite=ET.fromstring((CONTROL/junit_name).read_text()).find('testsuite')
     if suite is None or suite.get('tests')!='4' or any(suite.get(k)!='0' for k in ('errors','failures','skipped')):
         raise ContractError('All four original-library checks must pass')
-    guard_path=Path((CONTROL/'native-guard.json').read_text().strip())
+    guard_path=Path((CONTROL/guard_pointer).read_text().strip())
     guard=json.loads(guard_path.read_text())
     if guard['exit_code']!=0 or guard['killed_by_guard']:
         raise ContractError('Original-library guard did not complete successfully')
-    return dict(guard_path=str(guard_path),guard_sha256=sha256(guard_path),junit_sha256=sha256(CONTROL/'native-junit.xml'),
+    return dict(guard_path=str(guard_path),guard_sha256=sha256(guard_path),junit_sha256=sha256(CONTROL/junit_name),
         tested_revision=guard['git_revision'],tests=4,failures=0,skipped=0)
 
 
@@ -236,28 +284,31 @@ def admission():
 
 def publish(revision, authorization):
     proof=native_acceptance();capacity=admission();contract=load_contract(V2_CONFIG)
+    arena_proof=native_acceptance('arena-native-r03-junit.xml','arena-native-r03.pointer')
     require_authorization(authorization,phase='search-stage-1',contract_hash=contract.contract_hash(),input_hash=v4.COLLECTION_SHA)
     collection=v4.read_json(v4.V3/'collection.json',v4.COLLECTION_SHA)
     if not collection['complete']:raise ContractError('Label-v2 collection is incomplete')
     manifests=[stage1_manifest(contract,h,v4.COLLECTION_SHA,authorization) for h in HORIZONS]
-    initial=Store(root=OUTPUT,control=CONTROL)
-    initial_hash=None
-    if not initial.absent(OUTPUT/'plan.json'):
-        old=initial.read('plan.json');old_contract=initial.read('contract.json')
-        old_rounds=[ObjectPublication.for_path(p).read_json(p)
-                    for p in ObjectPublication.for_path(OUTPUT).json_paths(OUTPUT/'rounds')]
-        def coverage(rows):
-            return [{k:m[k] for k in ('horizon','stage','input_hash','fold_indices','candidates','stopping_rule','stop_after')} for m in rows]
-        if (old_contract['config']!=contract.config or coverage(old['manifests'])!=coverage(manifests)
-                or any(r['completed'] or r['resources']['model_admission']['created_models'] for r in old_rounds)):
-            raise ContractError('Initial execution is not an unstarted identical-science predecessor')
-        initial_hash=logical_hash(old)
+    predecessors=[];initial_hash=None
+    locations=[(OUTPUT,CONTROL)]+[(OUTPUT/'implementations'/p.parent.name,p.parent)
+        for p in (CONTROL/'implementations').glob('*/plan.json') if p.parent.name!=contract.contract_hash()]
+    for root,control in locations:
+        prior=Store(root=root,control=control)
+        if prior.absent(root/'plan.json'):continue
+        old=prior.read('plan.json');old_contract=prior.read('contract.json')
+        if old_contract['config']!=contract.config or manifest_coverage(old['manifests'])!=manifest_coverage(manifests):
+            raise ContractError('Predecessor contract or coverage differs')
+        proof_science=science_equivalence(old['revision'])
+        if root==OUTPUT:initial_hash=logical_hash(old)
+        predecessors.append(dict(root=str(root),control=str(control),plan_hash=logical_hash(old),
+            contract_hash=old['contract_hash'],science_equivalence=proof_science))
     plan=dict(schema='szse344-first-stage-plan-v2',revision=revision,contract_hash=contract.contract_hash(),
         input_hash=v4.COLLECTION_SHA,feature_source=collection['feature_source'],manifests=manifests,
-        authorization=authorization,native_acceptance=proof,capacity=capacity,model_threads=1,cpu_slots=16,
-        evaluation_workers=8,cohort_window=8,resident_model_limit=40,bin_threads=1,memory_stop_bytes=80<<30,
+        authorization=authorization,native_acceptance=proof,allocator_native_acceptance=arena_proof,
+        allocator_environment=dict(MALLOC_ARENA_MAX='2'),capacity=capacity,model_threads=1,cpu_slots=16,
+        evaluation_workers=8,cohort_window=8,resident_model_limit=RESIDENT_MODELS,bin_threads=1,memory_stop_bytes=80<<30,
         stopping_rule='D8',stop_after='stage1',next_phase='await_stage2_approval',limit_seconds=LIMIT,reserve_seconds=3600,
-        initial_plan_hash=initial_hash)
+        initial_plan_hash=initial_hash,predecessors=predecessors)
     store=Store()
     for m in manifests:store.put(m['horizon']+'/manifest.json',m)
     store.put('plan.json',plan)
@@ -279,6 +330,8 @@ def run(revision):
         print(json.dumps(dict(event='stage1_already_complete',status=accepted['status'])),flush=True)
         return accepted
     admission()
+    if any(os.environ.get(k)!=v for k,v in plan['allocator_environment'].items()):
+        raise ContractError('Actual allocator environment differs from the accepted execution')
     group=queue.scope_path()
     quota,period=map(int,(group/'cpu.max').read_text().split())
     if quota!=16*period or int((group/'memory.max').read_text())!=100<<30 or int((group/'memory.swap.max').read_text())!=0:
@@ -299,12 +352,31 @@ def run(revision):
             manifest_hash=logical_hash(manifest),subsets=subsets,stopping_rule='D8',horizon=h,family=c['family'],
             cost_group=h+':'+c['family']+':'+c['tree_id'],proxy_cpu_seconds=proxy))
     if len(jobs)!=182:raise ContractError('First-stage unit count differs')
+    previous=[];compatible={}
+    for bound_prior in plan.get('predecessors',[]):
+        prior=Store(root=bound_prior['root'],control=bound_prior['control']);old=prior.read('plan.json')
+        if logical_hash(old)!=bound_prior['plan_hash'] or manifest_coverage(old['manifests'])!=manifest_coverage(plan['manifests']):
+            raise ContractError('Predecessor plan identity differs')
+        science_equivalence(old['revision'])
+        by_horizon={m['horizon']:m for m in old['manifests']}
+        compatible.update({logical_hash(m):m for m in old['manifests']})
+        previous.append((prior,by_horizon))
+    for job in jobs:job['compatible_manifests']=compatible
+    roots=list(dict.fromkeys([OUTPUT,*(p.root for p,_ in previous),store.root]))
     prior_rounds=[ObjectPublication.for_path(path).read_json(path)
-                  for root in (OUTPUT,store.root) for path in ObjectPublication.for_path(root).json_paths(root/'rounds')]
-    if any(r['plan_hash'] not in (logical_hash(plan),plan['initial_plan_hash']) for r in prior_rounds):
+                  for root in roots for path in ObjectPublication.for_path(root).json_paths(root/'rounds')]
+    accepted_plans={logical_hash(plan),plan['initial_plan_hash'],*(p['plan_hash'] for p in plan.get('predecessors',[]))}
+    if any(r['plan_hash'] not in accepted_plans for r in prior_rounds):
         raise ContractError('Prior round identity differs')
     completed={};results={}
-    def restore(job):return job,store.recover(job,expected)
+    def restore(job):
+        recovered=store.recover(job,expected)
+        if recovered:return job,recovered
+        for prior,old in previous:
+            source_job=dict(job,manifest=old[job['horizon']],manifest_hash=logical_hash(old[job['horizon']]))
+            recovered=prior.recover(source_job,expected)
+            if recovered:return job,store.adopt(job,source_job,recovered,prior,expected)
+        return job,None
     with ThreadPoolExecutor(max_workers=4) as pool:
         for job,recovered in pool.map(restore,jobs):
             if recovered:
@@ -314,12 +386,15 @@ def run(revision):
     if elapsed()>=LIMIT:raise ContractError('Cumulative 12-hour clock expired')
     queue.CONTROL=CONTROL;monitor=queue.Monitor();monitor.completed=len(completed);monitor.sample();monitor.thread.start()
     lock=threading.Lock();failure_lock=threading.Lock();round_id=uuid.uuid4().hex[:12]
+    durable_json(store.control/'first-error.json',dict(status='running',round=round_id))
     capacity_stop=threading.Event()
     def fail(error, identity=None):
         with failure_lock:
-            target=store.control/'first-error.json'
-            if not target.exists():durable_json(target,dict(round=round_id,unit=identity,error_type=type(error).__name__,
-                error=str(error),traceback=traceback.format_exc(),elapsed_seconds=elapsed(),revision=revision))
+            target=store.control/'errors'/(round_id+'.json')
+            if not target.exists():
+                record=dict(round=round_id,unit=identity,error_type=type(error).__name__,
+                    error=str(error),traceback=traceback.format_exc(),elapsed_seconds=elapsed(),revision=revision)
+                durable_json(target,record);durable_json(store.control/'first-error.json',record)
     def check():
         monitor.check()
         if elapsed()>=LIMIT:raise ContractError('Cumulative stage clock expired')
@@ -360,7 +435,7 @@ def run(revision):
                 if len(completed)>=19 and observed_groups=={j['cost_group'] for j in jobs}:
                     scope_cpu=monitor.read_cpu()-monitor.initial_cpu
                     active=time.monotonic()-monitor.started
-                    projection=first_stage_projection(jobs,completed,elapsed(),scope_cpu/active)
+                    projection=first_stage_projection(jobs,completed,elapsed(),cumulative_cores(prior_rounds,scope_cpu,active))
                     durable_json(CONTROL/'projection.json',projection)
                     if not projection['admitted']:
                         durable_json(CONTROL/'speed-gate-stop.json',projection)
@@ -383,7 +458,7 @@ def run(revision):
         resources=dict(wall_seconds=last['elapsed_seconds'],cpu_seconds=last['cpu_seconds'],
             effective_cores=last['cpu_seconds']/last['elapsed_seconds'],memory_peak_bytes=last['memory_peak_bytes'],
             swap_bytes=last['swap_bytes'],memory_events=last['memory_events'],model_admission=dict(
-                resident_limit=40,peak_models=ledger.peak_models,created_models=ledger.created_models,current_end=ledger.current_models))
+                resident_limit=RESIDENT_MODELS,peak_models=ledger.peak_models,created_models=ledger.created_models,current_end=ledger.current_models))
         store.put('rounds/'+round_id+'.json',dict(resources=resources,error=None if error is None else str(error),
             completed=len(completed),revision=revision,source=source,cache=cache_summary,plan_hash=logical_hash(plan)))
     if error:raise error

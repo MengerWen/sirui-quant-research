@@ -1,0 +1,79 @@
+{
+  "reference_revision": "2d864e5e6d17e41f360fbdb2ecef296b19baef44",
+  "checks": [
+    {
+      "file": "szse344_runtime.py",
+      "symbol": "NativePath",
+      "sha256": "25015245fbbafa2d3eefacd4378261a6b0f0a6feea81aa5e2dc9cb52432e89d2",
+      "equal": true
+    },
+    {
+      "file": "szse344_runtime.py",
+      "symbol": "run_cohort",
+      "sha256": "0c77f04c183ec8e28b8cdd411cacb085b2dd5f032e63e2450247c19757315eae",
+      "equal": true
+    },
+    {
+      "file": "szse344_runtime.py",
+      "symbol": "training_spec",
+      "sha256": "68bfe1c1d7f324f98d4b2eb461633eea5da6614007e7cbc34b1d451b89cd005a",
+      "equal": true
+    },
+    {
+      "file": "szse344_evaluation.py",
+      "symbol": "CohortStopper",
+      "sha256": "e7199663078323850c64de58350cebfd37005304e78f2fcf96ede361f3b62711",
+      "equal": true
+    },
+    {
+      "file": "szse344_evaluation.py",
+      "symbol": "evaluate_checkpoint",
+      "sha256": "4ff9322190d92b2ab362ab5806696f87764055a01106bd40c4e86efe8539dc8b",
+      "equal": true
+    },
+    {
+      "file": "szse344_evaluation.py",
+      "symbol": "tracked_lanes",
+      "sha256": "f43c3af545f8b50e277734d72d488a934e0d2b3c39b6dc0e13d178ab20359a77",
+      "equal": true
+    },
+    {
+      "file": "szse344_evaluation.py",
+      "symbol": "checkpoint_summary",
+      "sha256": "33f339d0e775a8ac04f79c8d151fa61f02f901297ab12e298c7529b9ee24d83c",
+      "equal": true
+    },
+    {
+      "file": "szse344_stopping.py",
+      "symbol": "StandardErrorStopper",
+      "sha256": "e8a11a6d4d82afe078a7e899716abf73d25dfe2f28e6e2ff294d01ca9f83e643",
+      "equal": true
+    },
+    {
+      "file": "szse344_stopping.py",
+      "symbol": "standard_errors",
+      "sha256": "41cd24b74558cbbecd9402fdd652c4cca8196d9f09a2a1c70d1ceb5df29fcf13",
+      "equal": true
+    },
+    {
+      "file": "cohort_scheduler.py",
+      "symbol": "run_cohort_queue",
+      "sha256": "6ea0af485b66478e679c00376ce1a75c033119817a64ae08fdb291de055e31b7",
+      "equal": true
+    },
+    {
+      "file": "cohort_scheduler.py",
+      "symbol": "_run_cohort_queue",
+      "sha256": "50db673c27c77f1bcc28ceaa5b198d27edc3475c16c33c2894e7839a2314d902",
+      "equal": true
+    },
+    {
+      "file": "cohort_scheduler.py",
+      "symbol": "EvaluationWorkers",
+      "sha256": "650a2f6d4723f30df6476bf6eabc623799bcd8cbbd481643086d1f0e9a94c6b3",
+      "equal": true
+    }
+  ],
+  "all_equal": true,
+  "scope": "resident_limit_24_and_signed_predecessor_recovery"
+}
