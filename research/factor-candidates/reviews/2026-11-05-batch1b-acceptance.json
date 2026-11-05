@@ -1,0 +1,77 @@
+{
+  "schema": "batch1b-round17-input-admission-v1",
+  "status": "blocked_before_computation",
+  "formal_start": "2024-01-02",
+  "formal_end": "2026-10-30",
+  "formal_dates": 683,
+  "columns": 16,
+  "definition": "PLAN/factor_preregister_candidates_batch1_v1.yaml unchanged",
+  "accounts": {
+    "compute": "wenjie",
+    "source": "wangly"
+  },
+  "inputs": [
+    {
+      "market": "sse",
+      "account": "wenjie",
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse-latest-20261103-01a19eb6/collections/2026-10-30/collection.json",
+      "sha256": "cbb07fd89a3a3a6c451bd81c34cf4834ad670cb688c07acdb7d86595b1cbd158",
+      "bytes": 46090,
+      "dates": 683,
+      "required_columns": [
+        "f54_algo_union_strength__side_buy__den_all_orders__win_0930_0935",
+        "f54_algo_union_strength__side_sell__den_all_orders__win_0930_0935",
+        "f126_algo_shock_withdrawal__side_buy__den_all_orders__win_0930_0935",
+        "f126_algo_shock_withdrawal__side_sell__den_all_orders__win_0930_0935",
+        "f133_directional_taker_net__side_buy__den_all_orders__win_0930_0935",
+        "f133_directional_taker_net__side_sell__den_all_orders__win_0930_0935"
+      ],
+      "verification": "native GET /wenjie; complete collection SHA and date/column metadata matched; factor payloads not re-read"
+    },
+    {
+      "market": "szse",
+      "account": "wangly",
+      "path": "/home/wangly/hdd-store/outputs/sirui/published/szse-model328-factor-bank/szse-incremental-completion-20261101/result-collection-final.json",
+      "sha256": "3837fdfe461bf053eeb1f59d6aef8f6e2d550dfe3c11aac2875cd802b11549f6",
+      "bytes": 71416,
+      "dates": 683,
+      "required_columns": [
+        "old__f54_algo_union_strength__side_buy__den_all_orders__win_0930_0935",
+        "old__f54_algo_union_strength__side_sell__den_all_orders__win_0930_0935",
+        "old__f126_algo_shock_withdrawal__side_buy__den_all_orders__win_0930_0935",
+        "old__f126_algo_shock_withdrawal__side_sell__den_all_orders__win_0930_0935",
+        "old__f133_directional_taker_net__side_buy__den_all_orders__win_0930_0935",
+        "old__f133_directional_taker_net__side_sell__den_all_orders__win_0930_0935"
+      ],
+      "verification": "read original signed collection; complete SHA and date/column metadata matched; old receipt confirms original-column projection"
+    }
+  ],
+  "transfer_gate": {
+    "limit_bytes": 3221225472,
+    "source_prefix": "/home/wangly/hdd-store/outputs/sirui/published/szse-model328-factor-bank/corrected344-v3-production-20261029T160636Z/factor-bank/old256/days/",
+    "inventory_kind": "complete native paginated metadata listing for original 601-day old256 panels",
+    "files": 601,
+    "bytes": 4372861295,
+    "first": "2024-01-02/production-r01/factors.parquet",
+    "last": "2026-06-30/production-r07/factors.parquet",
+    "min_file_bytes": 6930191,
+    "max_file_bytes": 7573951,
+    "sha256_of_first_panel_from_signed_receipt": "f7f4c790501b680afa4197daa2621f9c4257064aaef093a6d10238822a320d23",
+    "copied_files": 0,
+    "copied_bytes": 0,
+    "remaining_82_days_and_candidate_comparisons": "not inventoried after lower bound exceeded gate",
+    "six_column_signed_projection": "not identified in the signed collection; source panels bundle 256 columns; no extraction performed on wangly",
+    "decision": "stop D; await review; no quarter trial or full run"
+  },
+  "validation": {
+    "quarter_projection": null,
+    "full_run_seconds": null,
+    "prefix_rechecks": "not run",
+    "future_information": "not run",
+    "missingness": "not computed",
+    "all_signed_batch_correlations": "not run",
+    "market_same_value": "not run"
+  },
+  "family_status": "all five remain reviewed",
+  "warmup": "structural missing before fixed registered history; no backfill; see batch1 compute PLAN round17 section"
+}
