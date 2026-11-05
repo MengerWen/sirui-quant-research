@@ -14,18 +14,19 @@ import sys
 import threading
 import time
 from types import SimpleNamespace
+from tempfile import TemporaryDirectory
 from unittest.mock import patch
 
 import numpy as np
 import pandas as pd
 import pyarrow as pa
+import pyarrow.parquet as pq
 
 from algobench.anchors.rqdata_futures_contracts import FuturesContracts, active_contracts, immutable_json
 from algobench.durable_control import durable_json
 from algobench.read_cache import sha256_file
 from algobench.artifact_io import ObjectPublication
-from check_factor_candidates_round12 import SignedMinutes
-from prepare_szse344_model_inputs import SealedImport, SOURCE_SPECS, unwrap
+from result_transfer_contract import _validate_relative_path
 from factor_candidates_round10_support import scopes
 from _system_storage_policy import SYSTEM_FREE_RESERVE_BYTES
 from sirui_trading_window import BEIJING, seconds_until_allowed
@@ -36,13 +37,18 @@ SYMBOLS = {'IH': '000016.XSHG', 'IF': '000300.XSHG', 'IC': '000905.XSHG', 'IM': 
 GATE_DAYS = ('2024-08-14', '2025-10-23', '2025-09-01', '2026-06-22', '2026-10-28')
 TRADE_COLUMNS = ('code', 'data_time', 'price', 'qty', 'seq', 'channel_no', 'bid_id', 'ask_id')
 TASK_BUDGET = 64 << 20
+SOURCE_SPECS = {
+    'full': ('rqdata-1m/rq1m-full-20261031-r01', '1fdbbf7df987e24e99b07b9eafec37125f2d88bdb9a4aa518232fe56ccc8bc4f'),
+    'prior': ('rqdata-1m/rq1m-szse-signal-20261029-r01', '51bea75412779bda89d2752ceeaae7729a0a20969da188b45845f6939c7da3d2'),
+    'futures': ('rqdata-futures-contracts/rq-futures-contracts-20261102-r01', '121199cdfd45bd31205e811183f4e9cd1a9330bea169f39c53f81e42594933ee'),
+}
 
 
 def moment():
     return datetime.now(BEIJING).isoformat()
 
 
-class WenjieSource(SignedMinutes):
+class WenjieSource:
     """Adapt the signed reader to an original publication, without import markers."""
     def __init__(self, name, hot):
         relative, expected = SOURCE_SPECS[name]
@@ -55,20 +61,36 @@ class WenjieSource(SignedMinutes):
                 or manifest['producer'] != 'wenjie' or manifest['producer_host'] != 'dataserver-1'
                 or manifest['run_id'] != self.root.name):
             raise ValueError('original publication identity differs: ' + name)
-        self.files = {r['path']: r for r in manifest['files']}
+        self.files = {_validate_relative_path(r['path']): r for r in manifest['files']}
         if len(self.files) != len(manifest['files']):
             raise ValueError('duplicate source paths')
         self.identity = dict(root=str(self.root), manifest_sha256=digest)
         self.used = {}
 
     def record(self, relative):
-        row = SealedImport.record(self, relative)
+        item = self.files[_validate_relative_path(relative)]
+        row = dict(path=str(self.root/relative), sha256=item['sha256'], bytes=item['bytes'])
         self.used[relative] = row
         return row
 
     def json(self, relative):
-        self.record(relative)
-        return SealedImport.json(self, relative)
+        row = self.record(relative)
+        value, digest = self.publication.read_json(self.root/relative, with_sha256=True)
+        if digest != row['sha256']:
+            raise ValueError('signed JSON content differs')
+        if isinstance(value, dict) and set(value) == {'value', 'sha256'}:
+            return immutable_json(self.root/relative)
+        return value
+
+    def frame(self, relative, *, columns=None, codes=None):
+        """Read a manifest-bound shard through the common bounded publication IO."""
+        row = self.record(relative)
+        with TemporaryDirectory(prefix='read-', dir=self.hot) as directory:
+            local = Path(directory)/'part.parquet'
+            self.publication.stage_verified(Path(row['path']), local,
+                expected_sha256=row['sha256'], maximum_bytes=64 << 20)
+            filters = [('rq_code', 'in', list(codes))] if codes is not None else None
+            return pq.read_table(local, columns=columns, filters=filters, use_threads=False).to_pandas()
 
 
 def publish(path, value):
