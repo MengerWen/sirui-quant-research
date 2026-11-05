@@ -119,3 +119,72 @@ def test_development_reconstructs_protection_a_and_rejects_altered_audit():
     result['protection_a']['still_climbing'] = not result['protection_a']['still_climbing']
     with pytest.raises(ContractError, match='保护A'):
         summarize_development(manifest, {job['unit']['unit_id']: result}, expected_folds=expected)
+
+
+@pytest.mark.parametrize('target,tree_kind',[('R1','shallow'),('R3','deep'),('LONG20','shallow')])
+def test_native_b6_r0_reference_and_d8_share_model_predictions_and_selection(target,tree_kind):
+    import os
+    if os.name != 'posix' or os.getuid() != 1007:
+        pytest.skip('Original LightGBM verification requires an exclusive wangly window')
+    pytest.importorskip('lightgbm')
+    from datetime import date,timedelta
+    import hashlib
+    import subprocess
+    from types import ModuleType
+    from algobench.ml.open5m_330_contract import ExpandingFold
+    from algobench.ml.open5m_330_runtime import DayBlock
+    from algobench.ml.open5m_330_candidates import build_formal_candidates
+    from algobench.ml.open5m_330_evaluation import select_quantile_group
+    from algobench.ml.szse344_b6 import build_design
+    from algobench.ml.szse344_runtime import NativePath
+    repo = Path(__file__).resolve().parents[2]
+    source = subprocess.check_output(['git','show',
+        '819b57ee:因子/algobench/src/algobench/ml/szse344_runtime.py'],cwd=repo).decode('utf-8')
+    reference = ModuleType('algobench.ml._b6_reference')
+    reference.__package__ = 'algobench.ml'
+    reference.__file__ = str(repo/'因子/algobench/src/algobench/ml/szse344_runtime.py')
+    exec(compile(source,reference.__file__,'exec'),reference.__dict__)
+    contract = load_contract()
+    tree = build_design(contract)['first_stage_trees'][tree_kind=='deep']
+    candidate = next(c for c in build_formal_candidates(contract.science,[tree],
+        list(contract.science.methods.method_candidates())) if c['target_id']==target
+        and c['history_id']=='full_no_decay' and c['date_weight_alpha']==0)
+    candidate = dict(candidate,candidate_id='native-probe',max_boost_round=30)
+    days = [date(2024,7,1)+timedelta(days=i) for i in range(8)]
+    rng = np.random.default_rng(819)
+    blocks = {}
+    for i,day in enumerate(days):
+        x = rng.normal(size=(2048,16))
+        blocks[day] = DayBlock(trade_date=day,stock_codes=np.arange(2048).astype(str),features=x,
+            raw_return=.002*x[:,0]+.0002*rng.normal(size=2048)+i*.00001,
+            label_valid=np.ones(2048,bool),no_long=np.zeros(2048,bool),no_short=np.zeros(2048,bool))
+    folds = [ExpandingFold('a','2024-07',tuple(days[:4]),tuple(days[4:6])),
+             ExpandingFold('b','2024-07',tuple(days[:6]),tuple(days[6:]))]
+    unit = dict(unit_id='native',candidates=[candidate])
+    fingerprints = {}
+    class Probe(NativePath):
+        def advance(self,iteration):
+            values = super().advance(iteration)
+            selected = b''.join(select_quantile_group(v,quantile=q,tail=tail).members.tobytes()
+                for v in values for q in (.01,.05,.1,.2) for tail in ('top','bottom'))
+            fingerprints[str(self.validation[0].trade_date),iteration] = (
+                hashlib.sha256(self.booster.model_to_string().encode()).hexdigest(),
+                hashlib.sha256(b''.join(v.tobytes() for v in values)).hexdigest(),
+                hashlib.sha256(selected).hexdigest())
+            return values
+    baseline, states = reference.run_cohort(contract,unit,folds,blocks.__getitem__,
+        manifest_hash='native',workers=2,path_factory=Probe)
+    expected = dict(fingerprints)
+    for _,_,paths in states:
+        for path in paths:
+            path.close()
+    assert len(expected)==6
+    for rule in ('R0','D8'):
+        fingerprints.clear()
+        job = dict(id='native',unit=unit,folds=folds,block_for=blocks.__getitem__,
+            manifest_hash='native',stopping_rule=rule)
+        actual = run_cohort_queue(contract,[job],workers=16,cohort_window=1,
+            evaluation_workers=2,path_factory=Probe)[0]
+        assert fingerprints==expected
+        for field in ('records','checkpoint_curve','stopped_iteration','stop_reason'):
+            assert actual[field]==baseline[field]
