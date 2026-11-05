@@ -178,3 +178,12 @@ PRESSURE按上文F诊断停止，76日未补取、3列保持reviewed。EVENT两�
 |公共预注册读取器、目录校验、总览生成器|新补充表仅2个CONGESTION ID，绑定第15轮Git LF SHA及族定义；AGE不替换。OVERVIEW先pull后生成。|
 
 本机任务根为`D:/MG/_TaskRuntime/sirui/factor-candidates-round16-batch3b-20261105-01a1a973/`；控制和测试日志预算32MiB，日原料中转16MiB，测试使用独占basetemp。wenjie新持久前缀为`/home/wenjie/hdd-store/scratch/sirui/factor-candidates/round16-batch3b/fc-pressure-20261105-01a1a973/`，日原料与派生证据预算16MiB。wangly使用新的round16 attempt，新增面板和验收预算512MiB、临时峰值1GiB；公告源、688日原料和历史权重只读复用，不复制。各账户临时detached检出为`/tmp/<账户>-fc-round16-01a1a973`，预算128MiB；用途为保护已有运行检出并绑定已推送SHA。每账户最后消费者退出后核引用和成果身份，再移除检出与热副本；中转在wangly逐对象SHA签收后释放。源、数值和必要凭证保留供审核，复查2026-11-12，不自动删除。完整运行前另核当前系统盘、S3、热暂存、其他任务待写预算、环境和科学身份；准入失败不启动。
+
+
+### CONGESTION区间合同与补充预注册
+
+CONGESTION下限仅数已确认合格事件的不同公司；上限为这些公司与当时可见、身份不明（含报告期不明）公告涉及公司的并集，同一公司不重复计。比较使用整数100×(上限−下限)≤上限；通过时取下限/T−1公司总数，否则当天缺失。覆盖完整且上限0时为0；入库时刻不明、来源不全仍按原门缺失。CONGESTION-02沿此前60/至少40有效及样本标准差，不改变历史窗口。（第 15 轮审核，用户 2026-11-05 确认）
+
+补充注册表`factor_preregister_candidates_batch3b_round16_v1.yaml`只替换CONGESTION-01/02，replaces_registry指向第15轮版本，Git LF SHA256为`0f3dc419ae99e0067cf3c942f5d63231d643e2001341ac8c5f41f3720cffc76e`；公共load_preregister_document回读2个market变体通过。AGE-01的族文件、注册表和签收结果均保留。
+
+重算只读wangly已签收公告，输出使用`fc-batch3b-round16-20261105-01a1a973`新attempt；不新下载、不跨账户复制公告源。新清单绑定第15轮清单并仅标两列被替代，旧载荷继续保留。验收除两市按年缺失、前缀、未来信息和相关性外，另报第15轮152日的上下限差/上限分布、按1%恢复日数、这152日与其余日的公司数分位数、新旧共同有效相关及有效日数。
