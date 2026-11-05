@@ -100,7 +100,7 @@ def test_cross_batch_correlations_use_stock_days_or_dates_as_appropriate(tmp_pat
     monkeypatch.setattr(checks.source.common,'REPO',tmp_path)
     monkeypatch.setattr(checks.mp,'get_context',lambda name:None)
     monkeypatch.setattr(checks,'ProcessPoolExecutor',lambda max_workers,mp_context:ThreadPoolExecutor(max_workers=max_workers))
-    stock=pd.DataFrame(dict(date=dates,code=codes,**{new_stock:[4.,3.,2.,1.]}))
+    stock=pd.DataFrame(dict(date=dates,code=codes,industry=['tech','bank','tech',None],**{new_stock:[4.,3.,2.,1.]}))
     market=pd.DataFrame(dict(date=['2024-01-02','2024-01-03'],**{new_market:[20.,10.]}))
     result=checks.correlations(stock,market)
     assert len(result['pairs'])==5 and result['market_shared']
@@ -110,17 +110,29 @@ def test_cross_batch_correlations_use_stock_days_or_dates_as_appropriate(tmp_pat
     assert pair['n']==4 and pair['denominator']=='stock_days'
     assert all(abs(v-1)<1e-12 for v in result['max_abs_by_new_column'].values())
     extra_id='VAR-ACCEPTED-3A-001-01'
+    industry_id='VAR-ACCEPTED-3A-INDUSTRY-001-01'
     extra_path=tmp_path/'sse-extra.parquet'
     pd.DataFrame(dict(date=dates,code=codes,extra=[8.,7.,6.,5.],duplicate=[99.]*4)).to_parquet(extra_path,index=False)
+    industry_path=tmp_path/'industry-2024.parquet'
+    pd.DataFrame(dict(date=['2024-01-02','2024-01-02','2024-01-03'],industry=['tech','bank','tech'],
+                      sector=[.5,-.5,1.5])).to_parquet(industry_path,index=False)
     extra=dict(complete=True,records=[
         dict(variant_id=extra_id,scope='stock',batch='3a',market_columns=dict(sse='extra')),
+        dict(variant_id=industry_id,scope='industry',batch='3a',shared_market_column='sector'),
         dict(variant_id=new_stock,scope='stock',batch='3b',market_columns=dict(sse='duplicate'))],
-        files=[dict(path=str(extra_path),sha256=sha256_file(extra_path))])
+        files=[dict(path=str(extra_path),sha256=sha256_file(extra_path)),
+               dict(path=str(industry_path),sha256=sha256_file(industry_path))])
     extra_manifest=tmp_path/'extra-manifest.json';extra_manifest.write_text(json.dumps(extra),encoding='utf-8')
     binding=str(extra_manifest)+'#'+sha256_file(extra_manifest)
     prepared=checks.correlation_input(stock,market,extra_manifests=[binding])
     assert extra_id in prepared['names'] and prepared['stock'][new_stock].tolist()==[4.,3.,2.,1.]
-    assert prepared['sources'][-1]['variants']==[extra_id]
+    assert prepared['sources'][-1]['variants']==[extra_id,industry_id]
+    assert len(prepared['stock'])==len(stock)
+    assert prepared['stock'][industry_id].iloc[:3].tolist()==[.5,-.5,1.5]
+    assert pd.isna(prepared['stock'][industry_id].iloc[3])
+    expanded=checks.correlations(stock,market,prepared=prepared)
+    industry_pair=next(r for r in expanded['pairs'] if {r['left'],r['right']}=={new_stock,industry_id})
+    assert industry_pair['n']==3 and industry_pair['denominator']=='stock_days'
     assert not any(s.get('batch')=='batch3a' and s.get('columns')==0 for s in prepared['sources'])
     extra_manifest.write_text('{}',encoding='utf-8')
     with pytest.raises(ValueError,match='manifest differs'):

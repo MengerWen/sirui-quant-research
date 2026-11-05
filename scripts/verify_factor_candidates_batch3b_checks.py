@@ -221,13 +221,16 @@ def correlation_input(stock,market,*,extra_manifests=()):
         records=[r for r in extra['records'] if r['variant_id'] not in existing]
         if len({r['variant_id'] for r in records})!=len(records):
             raise ValueError('additional correlation variants overlap')
-        stock_parts,market_parts=[],[]
+        stock_parts,market_parts,industry_parts=[],[],[]
         for file in extra['files']:
             frame=source.batch2.base.read_checked(file);release_read_cache(file['path'])
             exchange=Path(file['path']).name.split('-')[0]
             if exchange=='market':
                 mapping={r['shared_market_column']:r['variant_id'] for r in records if r['scope']=='market'}
                 if mapping:market_parts.append(frame[['date',*mapping]].rename(columns=mapping))
+            elif exchange=='industry':
+                mapping={r['shared_market_column']:r['variant_id'] for r in records if r['scope']=='industry'}
+                if mapping:industry_parts.append(frame[['date','industry',*mapping]].rename(columns=mapping))
             else:
                 mapping={r['market_columns'][exchange]:r['variant_id'] for r in records if r['scope']=='stock'}
                 if mapping:stock_parts.append(frame[['date','code',*mapping]].rename(columns=mapping))
@@ -235,6 +238,11 @@ def correlation_input(stock,market,*,extra_manifests=()):
             joined=joined.merge(pd.concat(stock_parts,ignore_index=True),on=['date','code'],how='left',validate='one_to_one')
         if market_parts:
             mk=mk.merge(pd.concat(market_parts,ignore_index=True),on='date',how='left',validate='one_to_one')
+        if industry_parts:
+            if 'industry' not in joined:
+                raise ValueError('PIT industry labels are required for accepted industry correlations')
+            joined=joined.merge(pd.concat(industry_parts,ignore_index=True),on=['date','industry'],
+                                how='left',validate='many_to_one',sort=False)
         has_batch3a |= any(str(r.get('batch'))=='3a' for r in extra['records'])
         sources.append(dict(batch='additional_accepted',path=str(path),sha256=expected,
                             columns=len(records),variants=[r['variant_id'] for r in records]))

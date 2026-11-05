@@ -220,3 +220,10 @@ wenjie源通过公共合同封存314文件、3,004,892字节，清单SHA为`1efc
 计算与验收实耗1,683.990秒（约28分04秒），guard实耗1,687.477秒，CPU3,161.525秒、平均1.874核、峰值13,338,701,824字节、swap0，memory.high/max和OOM增量均0。源读取96.660秒，列计算676.047秒，独立前缀186.505秒，未来核验689.513秒，相关性含读源29.987秒，发布回读2.490秒。面板及标量前缀沿用公共串行入口；未来核验有4个独立日期、实际4个worker，阶段CPU/墙钟约3.235核。16核是预留上限，不作实际用核声明。
 
 C启动时第3a批全期scope已退出但尚有一列复算待处理，未取得其正式签收清单，故C未纳入第3a批对照。后续PRESSURE启动前重新核对其签收状态、核数和当前资源；与本轮CONGESTION一起纳入已签收对照。
+
+
+### 第3a批签收列的行业分片对照
+
+函数级复用评核：第3a批`run_factor_candidates_batch3a_round15.publish`把行业列单独写为industry-<year>.parquet，键为date/industry，列名使用注册表shared_market_column。第3b批`verify_factor_candidates_batch3b_checks.correlation_input`现有附加清单读取只区分stock/market，行业文件会进入股票分支，不能完整消费第3a批正式清单。扩展这一公共读取器的行业分支，继续用read_checked逐文件核SHA；复用`verify_factor_candidates_batch3a_round15.correlations`按date/industry、many_to_one映射到同一PIT股票池的做法，行业未知保持缺失，不增加或重排股票行。PRESSURE与行业列的相关性沿既有跨scope规则使用股票日，不另造统计口径。仍只计算含本轮新列的配对，不为填满CPU增加无关配对。
+
+扩展仅影响签收对照读取，不改任何因子定义、不复制行业或公告源、不发新SQL。主进程读取一次并由相关性worker共享；39条第3a批列在3,517,578股票日的float64展开上界约1.1GiB，现有100GiB guard及启动时账户余量继续核对。回归覆盖stock/market/industry同清单、重复ID优先级、未知行业缺失、行数不增长及清单篡改拒绝。
