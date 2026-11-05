@@ -1,0 +1,1 @@
+{"event": "stage1_published", "contract_hash": "b32f293ece6c1fdb1f758c7f2dfbc50d4101a029285bf4dbfe9471e7045cee26", "units": 182}

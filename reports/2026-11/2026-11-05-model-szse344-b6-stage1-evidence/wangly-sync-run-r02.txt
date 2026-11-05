@@ -1,0 +1,41 @@
+{"repository_references": 0}
+Updating e1302068c..6e15e97b1
+Fast-forward
+ .../authorization.json                             |   2 +-
+ .../entry-r04.json                                 |  22 ++++
+ .../entry-r04.txt                                  |  16 +++
+ .../publication-accepted.json                      |   1 +
+ .../publication-exit-r01.json                      |   4 +
+ .../publication-exit-r02.json                      |   4 +
+ .../publication-exit-r03.json                      |   4 +
+ .../publication-launch-r01.txt                     |  61 +++++++++
+ .../publication-launch-r02.txt                     |   0
+ .../publication-launch-r03.txt                     |   1 +
+ .../stage1-close-published.json                    |   4 +-
+ .../stage1-exit-r01.json                           |   4 +
+ .../stage1-failure-r01.json                        |   1 +
+ .../stage1-launch-r01.txt                          |   2 +
+ .../stage1-morning-published.json                  |   4 +-
+ .../wangly-sync-publication-r03.txt                |   2 +
+ .../wangly-sync-publication-r04.txt                |  28 +++++
+ .../2026-11/2026-11-05-model-szse344-b6-stage1.md  |   2 +-
+ .../2026-11-05-round17-remaining-families.md       | 138 +++++++++++++++++++++
+ scripts/run_szse344_stage1.py                      |  56 +++++++--
+ scripts/tests/test_run_szse344_stage1.py           |  13 ++
+ 21 files changed, 350 insertions(+), 19 deletions(-)
+ create mode 100644 reports/2026-11/2026-11-05-model-szse344-b6-stage1-evidence/entry-r04.json
+ create mode 100644 reports/2026-11/2026-11-05-model-szse344-b6-stage1-evidence/entry-r04.txt
+ create mode 100644 reports/2026-11/2026-11-05-model-szse344-b6-stage1-evidence/publication-accepted.json
+ create mode 100644 reports/2026-11/2026-11-05-model-szse344-b6-stage1-evidence/publication-exit-r01.json
+ create mode 100644 reports/2026-11/2026-11-05-model-szse344-b6-stage1-evidence/publication-exit-r02.json
+ create mode 100644 reports/2026-11/2026-11-05-model-szse344-b6-stage1-evidence/publication-exit-r03.json
+ create mode 100644 reports/2026-11/2026-11-05-model-szse344-b6-stage1-evidence/publication-launch-r01.txt
+ create mode 100644 reports/2026-11/2026-11-05-model-szse344-b6-stage1-evidence/publication-launch-r02.txt
+ create mode 100644 reports/2026-11/2026-11-05-model-szse344-b6-stage1-evidence/publication-launch-r03.txt
+ create mode 100644 reports/2026-11/2026-11-05-model-szse344-b6-stage1-evidence/stage1-exit-r01.json
+ create mode 100644 reports/2026-11/2026-11-05-model-szse344-b6-stage1-evidence/stage1-failure-r01.json
+ create mode 100644 reports/2026-11/2026-11-05-model-szse344-b6-stage1-evidence/stage1-launch-r01.txt
+ create mode 100644 reports/2026-11/2026-11-05-model-szse344-b6-stage1-evidence/wangly-sync-publication-r03.txt
+ create mode 100644 reports/2026-11/2026-11-05-model-szse344-b6-stage1-evidence/wangly-sync-publication-r04.txt
+ create mode 100644 research/factor-candidates/reviews/2026-11-05-round17-remaining-families.md
+SYNC_VERIFIED 6e15e97b1e1b65466cc43b6d192ba942c02e6baf
