@@ -11,6 +11,7 @@ from pathlib import Path
 import subprocess
 import sys
 import time
+from unittest.mock import patch
 
 REPO = Path(__file__).resolve().parents[1]
 sys.path[:0] = [str(REPO/'因子/algobench/src'), str(REPO/'lv2_snapshot_workspace/src')]
@@ -20,6 +21,17 @@ import factor_candidates_batch3a as math3
 from algobench.durable_control import durable_json
 
 BOOK = tuple(f'{s}_{k}_{i}' for s in ('bid', 'ask') for k in ('price', 'qty') for i in range(1, 6))
+
+
+def sample_sql(spec, rules):
+    """Use the gateway's second-resolution contract with an inclusive 09:25 frame."""
+    from snapshot.external_snapshot import event_time_sql
+    sql = event_time_sql(spec, rules)
+    for hours in set(rules.values()):
+        last = pd.Timestamp(spec.date+' 09:25:00')+pd.Timedelta(hours=hours)
+        end = last+pd.Timedelta(seconds=1)
+        sql = sql.replace("source_event_time < '"+str(end)+"'", "source_event_time <= '"+str(last)+"'")
+    return sql
 
 
 def diagnose(frame, day):
@@ -73,7 +85,8 @@ def main():
     p.add_argument('--revision', required=True)
     a = p.parse_args()
     from sirui_trading_window import BEIJING, seconds_until_allowed
-    from snapshot.external_snapshot import external_gateway, event_time_sql
+    from snapshot.external_snapshot import external_gateway
+    from snapshot import io as gateway
     from snapshot.io import DataTimeInterval, StreamMetrics, load_table_code_range
     from snapshot.query_plan import QueryPlan
     from algobench.factor_candidates_gap import normalized_snapshots
@@ -111,16 +124,17 @@ def main():
         with external_gateway(day, math3.COLUMNS, history=False, date_column='date', physical={}, clock_rules=rules):
             plan = QueryPlan.for_research(day, [code], tables=('snapshot',),
                 columns_by_table={'snapshot': math3.COLUMNS},
-                data_time_intervals_by_table={'snapshot': (DataTimeInterval(day+' 09:15:00', day+' 09:25:00.000001'),)},
+                data_time_intervals_by_table={'snapshot': (DataTimeInterval(day+' 09:15:00', day+' 09:25:01'),)},
                 code_range_page_size=1, adaptive_page_size=False)
             spec = plan.code_range_spec('snapshot', [code])
-            sql = event_time_sql(spec, rules)
+            sql = sample_sql(spec, rules)
             intents.append(dict(**item, sql=sql, query_number=len(intents)+1))
             if len(intents) > 20:
                 raise ValueError('query budget exceeded')
             durable_json(a.root/'query-intents.json', dict(intents=intents))
             metrics = StreamMetrics()
-            parts = load_table_code_range(spec, arrow_threads=1, metrics=metrics)
+            with patch.object(gateway, 'build_select_sql', lambda current: sample_sql(current, rules)):
+                parts = load_table_code_range(spec, arrow_threads=1, metrics=metrics)
         if metrics.query_count != 1:
             raise ValueError('single-code page used more than one query')
         raw = pd.concat(parts.values(), ignore_index=True) if parts else pd.DataFrame(columns=math3.COLUMNS)

@@ -47,3 +47,20 @@ def test_causal_grid_gap_and_tail_missing_are_separate():
     result = diagnostic.diagnose(removed, '2025-01-02')
     assert result['grid_gap_above_15'] and not result['coverage_below_80']
     assert not result['tail_below_10']
+
+
+def test_single_code_gateway_uses_inclusive_second_boundary():
+    from snapshot.io import DataTimeInterval
+    from snapshot.query_plan import QueryPlan
+    from snapshot.external_snapshot import external_gateway
+    day = '2025-01-02'
+    with external_gateway(day, math3.COLUMNS, history=False, date_column='date', physical={}):
+        plan = QueryPlan.for_research(day, ['000001'], tables=('snapshot',),
+            columns_by_table={'snapshot': math3.COLUMNS},
+            data_time_intervals_by_table={'snapshot': (DataTimeInterval(day+' 09:15:00', day+' 09:25:01'),)},
+            code_range_page_size=1)
+        sql = diagnostic.sample_sql(plan.code_range_spec('snapshot', ['000001']),
+                                    {'OFFICIAL_MDDATE_MDTIME|signed': 0})
+    assert "date = '2025-01-02'" in sql and "code >= '000001' AND code <= '000001'" in sql
+    assert "source_event_time <= '2025-01-02 09:25:00'" in sql
+    assert '09:25:01' not in sql
