@@ -1,8 +1,9 @@
 # 草案，未冻结。只登记候选合同；不授权取数或计算，不接入生产入口。
-# VOL的“不适用”没有现成逐值表达，两个候选停在schema审核；不新增字段或可选值。
+# 分两步冻结：第一步GAP 01、03、05与VOL 01–02；第二步GAP 02、04、06。
+# 第一步与INSTABILITY补充草案一起冻结；本轮不冻结。VOL分钟来源以V1通过为前提。
 schema_version: factor_preregister_v1
 registry_version: factor_candidates_batch4c_draft_20261105
-review_commit: 4454c1d731ba5399eab18311eb0590d039ffa431
+review_commit: f699988352acec77c7d339092fa0cd435e396d2b
 decision_time: 09:35
 counts: {total: 8, stock: 8, market: 0, industry: 0, categorical: 0}
 research_scope:
@@ -42,7 +43,7 @@ input_versions:
   minutes:
     source: wenjie已签收米筐联合分钟源；供GAP特质gap基准候选及VOL另行审核的分钟替代使用
     identity: 主分钟manifest SHA=213a273157b8a35dbc218afc474958fb69e532d6d80a2c1536a8faf8509902ed；coverage_index SHA=3e5049016e780900f7b8650439a0835e2470126cc5fff96771640848639cf073；旧源与字段见4a草案。
-    latest: 仅09:35标签close且volume>0；须证明该标签覆盖[09:34,09:35)及价格未含截止后成交；分钟有标签不能代证60秒新鲜度。
+    latest: VOL采用09:35标签分钟线close且该分钟volume>0，以 V1 通过为前提；核对[09:34,09:35)与09:35:00边界，未通过不得取全期逐笔或自行改时窗。
   industry:
     source: 1a米筐申万一级历史月末快照；wangly已有wenjie导入签收副本
     identity: manifest SHA=1abaae96ad2a2d604b84801a0468b77ceade80d0e4df2ce559534137ebdcc0db；wenjie现存原根须未来运行前核对，本轮只读仓库记录。
@@ -74,7 +75,7 @@ records:
     path: research/factor-candidates/families/FAM-GAP-REJECTION-001.yaml
     sha256: 4715cf5d99a0093b046852f515c74681121b46b6de7c92d3ab1e166e7eaa07c4
     hash_scope: Git blob LF bytes
-  review_commit: 4454c1d731ba5399eab18311eb0590d039ffa431
+  review_commit: f699988352acec77c7d339092fa0cd435e396d2b
   basis: 主量照录族computed_forms_note首段；tick按沪深3.3.11，实际竞价成交按沪3.5.2/深3.4.3，参考价按沪4.3.3/深4.4.3；有效双边校验类比已签收3a报价合同。
 - <<: *gap
   record_id: VAR-GAP-REJECTION-001-02
@@ -82,29 +83,29 @@ records:
   market_columns: {szse: fc__gap_rejection_001_02__mkt_szse, sse: fc__gap_rejection_001_02__mkt_sse}
   definition: 连续跳空回补比例候选。分子方向、分母采用原始价差还是收益差、是否保留负值及超过1的值待测；不得直接使用默认裁剪。主量两tick入选门、15秒双边报价与有效参考合同保持不变；未审核公式前不计算。
   computed_form: other
-  basis: 原族已有连续候选；尚无已签收同类比例公式，按同日报告的高低开及跨参考价边界案例测量，再交审核确定分母与截断。
+  basis: 暂缓，第二步。连续比例分母与截断待G1，本轮不实测。
 - <<: *gap
   record_id: VAR-GAP-REJECTION-001-03
   variant_id: VAR-GAP-REJECTION-001-03
   market_columns: {szse: fc__gap_rejection_001_03__mkt_szse, sse: fc__gap_rejection_001_03__mkt_sse}
-  definition: 建议01状态减同日剔除本股后的申万一级同业状态中位数，至少5个其他有效成员；自身缺失、行业未知或同业不足则缺失。行业快照严格早于D−1；不把同业缺值当0，无额外尺度分母。
+  definition: 01状态减同日剔除本股后的申万一级同业状态中位数，至少5个其他有效成员；自身缺失、行业未知或同业不足则缺失。行业快照严格早于D−1；不把同业缺值当0，无额外尺度分母。
   computed_form: industry_relative
   input_contracts: [snapshots, daily, calendar, industry]
-  basis: 类比已签收3b VAR-ETF-PRESSURE-001-02有符号股票量的行业相对变换，采用剔除自身、>=5其他有效成员及严格滞后行业；不取对数。
+  basis: 类比已签收3b VAR-ETF-PRESSURE-001-02的剔除自身、>=5其他有效成员及严格滞后行业；不取对数；第 18 轮审核接受。
 - <<: *gap
   record_id: VAR-GAP-REJECTION-001-04
   variant_id: VAR-GAP-REJECTION-001-04
   market_columns: {szse: fc__gap_rejection_001_04__mkt_szse, sse: fc__gap_rejection_001_04__mkt_sse}
   definition: 01状态的同日截面排序候选。排序范围是否两市合并、并列映射、分母N或N−1及最少有效股票数待测并交审核；保留原缺失，不用排名把无值变成0。不将主量合法0与缺失合并。
   computed_form: cs_rank
-  basis: 未找到已签收同类离散三态cs_rank列的逐列合同；不把其他预注册basis中的统一文字视为本族已签收实例。测法见报告。
+  basis: 暂缓，第二步。离散三态cs_rank合同待G3，本轮不实测。
 - <<: *gap
   record_id: VAR-GAP-REJECTION-001-05
   variant_id: VAR-GAP-REJECTION-001-05
   market_columns: {szse: fc__gap_rejection_001_05__mkt_szse, sse: fc__gap_rejection_001_05__mkt_sse}
-  definition: 建议01状态作自身历史z；此前60个交易日槽、至少40有效值，分母为样本标准差ddof=1，不含T，不取对数；样本标准差为0缺失。合法0参与历史，缺值不参与；不把零标准差缺失填0。
+  definition: 01状态作自身历史z；此前60个交易日槽、至少40有效值，分母为样本标准差ddof=1，不含T，不取对数；样本标准差为0缺失。合法0参与历史，缺值不参与；不把零标准差缺失填0。
   computed_form: ts_zscore_own_history
-  basis: 类比已签收3b VAR-ETF-PRESSURE-001-03有符号股票量60/40样本标准差；本量离散，零方差日须另报，不能把同类依据当成方差必正的保证。
+  basis: 类比已签收3b VAR-ETF-PRESSURE-001-03的60/40样本标准差；零方差日另报；第 18 轮审核接受。
 - <<: *gap
   record_id: VAR-GAP-REJECTION-001-06
   variant_id: VAR-GAP-REJECTION-001-06
@@ -114,7 +115,7 @@ records:
     市场基准、行业收益归约、简单收益或对数收益、相减还是历史回归、训练样本、比例分子/分母和近零保护均待测；不得把03行业相对状态当作特质gap比例。具体历史行业、指数或篮子输入未定前停列。
   computed_form: other
   input_contracts: [snapshots, daily, calendar, industry, minutes]
-  basis: 原族报告b主量照录；尚无已签收同类特质gap合同，按同日报告核基准同步性、机械调整、秩和近零行为后交审核。
+  basis: 暂缓，第二步。原族报告b保留，基准、机械调整、秩与近零行为待G2，本轮不实测。
 - &room
   record_id: VAR-VOL-LIMITROOM-001-01
   variant_id: VAR-VOL-LIMITROOM-001-01
@@ -124,25 +125,25 @@ records:
   shared_market_column: null
   definition: >-
     以09:35前最后有效成交价为参考，分别计算距当日有效涨停价的上涨空间bp和距跌停价的下跌空间bp；只使用在最近60秒内发生并已收到的成交。涨跌停价格按证券、日期、ST及上市阶段读取/计算，不能硬编码全市场10%或20%。两个距离是同一族的方向变体。无价格限制的交易日标为不适用，既不填零也不使用无限大。
-    本列建议上行空间10000*(U/P−1)，P为最近有效成交价、U为当日有效涨停价，分母P>0；边界价有效且P在[L,U]内，非负，不做负值裁剪。无价格限制日必须区别于数据缺失；现有schema未提供逐值不适用表达，停在本列审核，不能先用NaN混同两者。
+    本列上行空间10000*(U/P−1)，P为09:35标签分钟线close且该分钟volume>0，以 V1 通过为前提；U为当日有效涨停价，分母P>0。边界价有效且P在[L,U]内，非负，不做负值裁剪。无价格限制日数值列记缺失，不适用状态由已签收1c限制类别区分，不新增schema值。
   computed_form: raw
   scope: stock
-  inputs: [当日有效真实涨跌停价及规则状态, 截止前60秒内最近有效真实成交价]
-  input_contracts: [daily, trades, calendar]
+  inputs: [当日有效真实涨跌停价及规则状态, 09:35标签分钟线close且该分钟volume>0，以 V1 通过为前提, VAR-REGIME-RULESET-001-06限制类别]
+  input_contracts: [daily, minutes, calendar]
   latest_time: 09:35 Asia/Shanghai
   missing_rules:
   - 限价交易日缺有效P、限价或参考身份时为缺失；不取旧成交、盘口中价、09:36或日收盘价替代。越界价格停项核对，不截成0。
-  - 无价格限制日为不适用；未知限制状态为缺失。现有schema不能区别两者，尚无可执行编码，交审核，不新增枚举/字段。
-  - 09:35正量分钟close替代逐笔须另行审核和验证60秒事件合同；未批准不能切换来源，不另计为两个方向以外的新列。
+  - 无价格限制日记缺失，与数据不足的区分由 VAR-REGIME-RULESET-001-06 的限制类别给出；未知限制状态仍缺失，不新增枚举/字段。
+  - 来源为09:35标签分钟线close且该分钟volume>0，以 V1 通过为前提；V1不设自动通过线，核对结果交审核；未通过不擅自取全期逐笔。
   source_family:
     path: research/factor-candidates/families/FAM-VOL-LIMITROOM-001.yaml
     sha256: 0cd0c730d4f887bd3a433f20a2c071ea101e04ea707c24689f6c49ddc5fe5bfb
     hash_scope: Git blob LF bytes
-  review_commit: 4454c1d731ba5399eab18311eb0590d039ffa431
-  basis: 主量照录；空间分母P类比已签收3b VAR-ETF-LEAD-001-01以参考价格作收益分母的bp合同，并按沪3.3.13/3.3.17、深3.3.14/3.3.19逐日真实边界限定符号；不适用参照已签收1c REGIME-RULESET-001-06的原生无限价状态，但该列不能自动补足本列逐值表达。
+  review_commit: f699988352acec77c7d339092fa0cd435e396d2b
+  basis: 空间分母P及非负符号类比已签收3b VAR-ETF-LEAD-001-01及逐日边界条款；第 18 轮审核接受。不适用表达与分钟来源按第18轮审核4.3，用户2026-11-05确认，V1后审核。
 - <<: *room
   record_id: VAR-VOL-LIMITROOM-001-02
   variant_id: VAR-VOL-LIMITROOM-001-02
   market_columns: {szse: fc__vol_limitroom_001_02__mkt_szse, sse: fc__vol_limitroom_001_02__mkt_sse}
-  definition: 下行空间建议10000*(1−L/P)，L为当日有效跌停价，分母P为同01最近有效成交价；正常限价日非负，触及下界为0。60秒、真实边界、未知缺失和无价格限制日不适用合同同01；schema审核前不冻结或计算。
+  definition: 下行空间10000*(1−L/P)，L为当日有效跌停价，分母P为同01的09:35标签分钟线close且该分钟volume>0，以 V1 通过为前提；正常限价日非负，触及下界为0。真实边界、未知缺失和无价格限制日记缺失、由1c限制类别区分的合同同01；本轮不冻结或计算。
   computed_form: other

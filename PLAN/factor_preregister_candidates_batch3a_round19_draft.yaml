@@ -1,0 +1,77 @@
+# 草案，未冻结；与第 4c 批一起冻结。
+# 仅替换INSTABILITY五个同ID、同列名变体，其余34个变体沿用原注册表。
+# 审核项I1：建议09:20首点可沿用[09:15,09:20)的最后有效帧；只用本日竞价，不跨日。
+# 理由：09:15是已定竞价开始和原取数下界，保留09:20时已观察到但未更新的状态。
+# 审核项I2：建议60个五秒网格槽为覆盖分母；可匹配此前正价参考帧的槽计有效，同帧沿用亦计有效；>=48槽保留80%门。
+# 理由：覆盖衡量可观察参考状态，不按新消息数计；不能删除未匹配槽来提高覆盖率。
+# 审核项I3：建议-05的12个尾段槽中，能匹配此前有效参考价的槽计有效；同一帧沿用计多个槽，仍至少10槽，ddof=1。
+# 理由：统计网格价格的样本标准差而不是消息样本标准差，沿用不等于缺值。
+# 审核项I4：建议本轮不设长空档上限；未来重算报告网格内最长空档的分布及缺源状态。
+# 理由：固定长空档门会重建已决定移除的门槛；缺源、未知钟和非法参考价仍不能沿用。
+# I1–I4均仅为建议，未由本文件定参；审核前不冻结或运行。
+# 合并取数估算：沿用3a来源日历2023-08-31至2026-10-30，共764日=81热身+683正式日。
+# 正式日合并窗口[09:15,09:30)和[09:34:45,09:35)；热身日只需[09:15,09:25)。
+# 09:15下界为I1建议所需；若审核改变下界，估算随之更新。无T−1收盘快照需求，不新增一套重复来源。
+# 原3a764来源日实测28901查询、15381.200秒；保留其较宽窗口/字段/分页的参照为约28901查询、4.27小时。
+# 按原慢门控日32.999秒乘764为约7.00小时；该参照非上界，缩窗/投影收益未测，不构成速度门通过。
+schema_version: factor_preregister_v1
+registry_version: factor_candidates_batch3a_round19_draft_20261105
+decision_date: '2026-11-05'
+review_commit: f699988352acec77c7d339092fa0cd435e396d2b
+replaces_registry: PLAN/factor_preregister_candidates_batch3a_v1.yaml
+replaces_registry_sha256: 7ba956b20ef115f7c3a895cd80488fa7468e104dea5ffee7b0de997e979209bd
+replacement_policy: 草案仅替换VAR-AUCTION-INSTABILITY-001-01至-05，ID和列名不变，其余34列沿用batch3a v1；不修改族文件，不覆盖已签收值，未来获准重算用新RUN_ID。
+decision_time: 09:35
+records:
+- &instability
+  record_id: VAR-AUCTION-INSTABILITY-001-01
+  variant_id: VAR-AUCTION-INSTABILITY-001-01
+  family_id: FAM-AUCTION-INSTABILITY-001
+  batch: 3a
+  market_columns: {szse: fc__auction_instability_001_01__mkt_szse, sse: fc__auction_instability_001_01__mkt_sse}
+  shared_market_column: null
+  definition: >-
+    将T日[09:20,09:25)的60个5秒网格点取其之前最近一帧的有效参考价，去掉15秒鲜度门和中间缺口>15秒缺失条件。
+    相邻价变绝对值之和减首尾净变绝对值，以起始参考价换算bp，再除以此前20个有效交易日同窗、各自以起始参考价换算的总绝对价变中位数。
+    保留覆盖<80%及历史分母0时缺失的条件；实际竞价成交价不重复采样；单边平稳变化为0。首点可沿用的最早时刻、覆盖计数、尾段有效点及长空档上限详见文件头I1–I4审核项，未定前不运行。
+    参考价按沪5.2.1集合竞价虚拟参考价格、深5.2.1集合竞价参考价及原注册表行情身份核对；不把实际竞价成交价混入撮合前网格。所有匹配严格用网格点之前的帧，不能用未来帧插值。（第 18 轮审核，用户 2026-11-05 确认）
+  computed_form: raw
+  scope: stock
+  inputs: [Doris l2.snapshot本日09:15至09:25前有效参考价及来源事件身份, 历史同窗输入仅T−1及以前；历史分母和标准化都用同一新合同]
+  input_contracts: [snapshots, daily, shares, instruments, industry, calendar, suspensions]
+  latest_time: 09:35 Asia/Shanghai
+  missing_rules:
+  - 去掉15秒鲜度门及中间缺口>15秒缺失条件；覆盖门和历史分母条件保留，首点/计数语义待I1–I4审核。
+  - 缺参考源、未知时钟或非法参考价格仍缺失；不能把缺失填0或跨日沿用。
+  - 历史分母沿用原注册表的20日及至少15有效历史约束；z为此前60观测、至少40有效、样本标准差，零标准差缺失，不取对数。
+  - 行业映射严格早于D−1的最近月末申万一级，剔除本股后至少5个其他有效成员；来源未签收停列。
+  source_family:
+    path: research/factor-candidates/families/FAM-AUCTION-INSTABILITY-001.yaml
+    sha256: 0584dc8b0d995c2a0d3fa303d7d3525ccae7c39a283c850b27a2c666c6cf7598
+    hash_scope: Git blob bytes (LF)
+  review_commit: f699988352acec77c7d339092fa0cd435e396d2b
+  basis: r2诊断30股票日；网格内缺失组沪33/33空档两端参考价相同，深46/48；有值对照沪1/1、深3/3；深18秒门无法救回10个缺失样本，所需最长间隔深45秒、沪60秒。按第18轮审核第3节沿用前帧，保留不可观测中间变化的限制；（第 18 轮审核，用户 2026-11-05 确认）。
+- <<: *instability
+  record_id: VAR-AUCTION-INSTABILITY-001-02
+  variant_id: VAR-AUCTION-INSTABILITY-001-02
+  market_columns: {szse: fc__auction_instability_001_02__mkt_szse, sse: fc__auction_instability_001_02__mkt_sse}
+  definition: 按01新网格合同和相同历史分母求主量，再减去剔除本股后的同行业主量中位数，至少5个其他有效成员；行业快照严格早于D−1。去掉15秒鲜度与中间缺口门，保留覆盖和历史分母条件；I1–I4待审核。（第 18 轮审核，用户 2026-11-05 确认）
+  computed_form: industry_relative
+- <<: *instability
+  record_id: VAR-AUCTION-INSTABILITY-001-03
+  variant_id: VAR-AUCTION-INSTABILITY-001-03
+  market_columns: {szse: fc__auction_instability_001_03__mkt_szse, sse: fc__auction_instability_001_03__mkt_sse}
+  definition: 按01新网格合同和相同历史分母求主量，对该比率作自身历史z，不先取对数；此前60个同口径观测至少40有效，分母为历史样本标准差，0则缺失，不含T。历史值也按新网格合同构建，不混旧签收序列。去掉15秒鲜度与中间缺口门，保留覆盖和历史分母条件；I1–I4待审核。（第 18 轮审核，用户 2026-11-05 确认）
+  computed_form: ts_zscore_own_history
+- <<: *instability
+  record_id: VAR-AUCTION-INSTABILITY-001-04
+  variant_id: VAR-AUCTION-INSTABILITY-001-04
+  market_columns: {szse: fc__auction_instability_001_04__mkt_szse, sse: fc__auction_instability_001_04__mkt_sse}
+  definition: 用主量的5秒网格[09:20,09:25)，各点取此前最近参考帧，去掉15秒鲜度与中间缺口门；取相邻参考价变化，去掉零变化，数相邻非零变化间符号改变次数；非零变化少于2个为0。覆盖门保留，不将计数新增除历史分母；I1–I4待审核。（第 18 轮审核，用户 2026-11-05 确认）
+  computed_form: other
+- <<: *instability
+  record_id: VAR-AUCTION-INSTABILITY-001-05
+  variant_id: VAR-AUCTION-INSTABILITY-001-05
+  market_columns: {szse: fc__auction_instability_001_05__mkt_szse, sse: fc__auction_instability_001_05__mkt_sse}
+  definition: 尾段[09:24:00,09:25:00)的12个5秒网格点，各点取此前最近参考帧，去掉15秒鲜度与中间缺口门；统计量10000乘网格点对数参考价的样本标准差，少于10个有效点缺失，不新增历史尺度分母；有效点语义等I1–I4待审核。（第 18 轮审核，用户 2026-11-05 确认）
+  computed_form: other

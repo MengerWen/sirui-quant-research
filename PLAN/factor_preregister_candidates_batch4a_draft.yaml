@@ -1,8 +1,10 @@
 # 草案，未冻结。待测项及建议值均须审核；本文件不授权计算，也不接入生产入口。
+# 分两步冻结：第一步IM 01–03、LEAD 01–04、ABSORB 01–03；第二步LEAD 05–16、ABSORB 04。
+# 第一步仍须M2/L1核对及后续审核；本轮只更新草案，不冻结。第18轮审核接受的参数按记录执行。
 # YAML 合并键只复用同族合同；各记录仍对应一个候选数值列。参数依据见同日草案报告。
 schema_version: factor_preregister_v1
 registry_version: factor_candidates_batch4a_draft_20261105
-review_commit: 4454c1d731ba5399eab18311eb0590d039ffa431
+review_commit: f699988352acec77c7d339092fa0cd435e396d2b
 decision_time: 09:35
 counts: {total: 23, stock: 0, market: 23, industry: 0, categorical: 0}
 research_scope:
@@ -64,7 +66,7 @@ records:
   shared_market_column: fc__basis_im_001_01__shared_market
   definition: >-
     用实际持有的 IM 主力合约相对中证 1000 计算年化基差，观察水平及相对前一日的变化；主力规则沿用米筐全期取数 PLAN（rule=0, rank=1），相对前一日变化使用同一实际合约，不用连续合约拼接。主力合约（rule=0, rank=1）距最后交易日不足5个交易日时改用下一合约；相对前日变化仍用同一实际合约；到期日不年化。分钟价格只取09:35前已完成且实际可得的共同端点。（第 2 轮审核修改，用户 2026-10-31 确认） （第3轮审核修改，用户2026-10-31确认）
-    建议端点固定09:35标签close，缺任一端点不退到不同分钟。基差符号、比例分母、年化基准和剩余期限口径待测并交审核；未定前不生成本列。到期日年化列缺失，不用非年化值混入。单位随年化公式一并审核。
+    端点候选固定09:35标签close，缺任一端点不退到不同分钟。年化基差=100*((F−S)/S)*365/n，F为实际合约价、S为000852价，正值为升水，单位%；n为最后交易日减T日的剩余自然日数。到期日不年化，n<=0缺失，不用非年化值混入。选约可知时点、同约输入与覆盖待M2核对后审核。
   computed_form: raw
   scope: market
   inputs: [IM实际合约与000852共同端点价格, 同一实际合约前一交易日close及现货前收, 最后交易日和逐日主力映射]
@@ -78,24 +80,24 @@ records:
     path: research/factor-candidates/families/FAM-BASIS-IM-001.yaml
     sha256: 530c6a62edee382c080f45bbd8bb30e8636b073e659d3f5a0ad41659a0e800cf
     hash_scope: Git blob LF bytes
-  review_commit: 4454c1d731ba5399eab18311eb0590d039ffa431
-  basis: 原族主量照录；端点建议类比已签收3b VAR-ETF-LEAD-001-01共同09:35端点；年化和符号无已签收同类依据，按同日报告测量并交审核。
+  review_commit: f699988352acec77c7d339092fa0cd435e396d2b
+  basis: 原族选约与前收保留；M1按第 18 轮审核 4.3，用户 2026-11-05 确认；端点候选类比已签收3b VAR-ETF-LEAD-001-01，M2后审核。
 - <<: *im
   record_id: VAR-BASIS-IM-001-02
   variant_id: VAR-BASIS-IM-001-02
   market_columns: {szse: fc__basis_im_001_02__mkt_szse, sse: fc__basis_im_001_02__mkt_sse}
   shared_market_column: fc__basis_im_001_02__shared_market
-  definition: 固定T日实际选中合约，取T日09:35年化基差减该合约前一交易日收盘年化基差；前收不是待定端点。两时点使用各自剩余期限，同一待审年化公式；不能相减两个不同合约。上一日同约价格、现货前收或年化期限无效则缺失。
+  definition: 固定T日实际选中合约，取T日09:35年化基差减该合约前一交易日收盘年化基差；前收不是待定端点。两时点均用100*((F−S)/S)*365/n，正值为升水，n为最后交易日减各自观察日期的剩余自然日数，原值单位%，差值单位百分点；不能相减两个不同合约。上一日同约价格、现货前收或n<=0则缺失，到期日不年化。
   computed_form: change_vs_prev_day
-  basis: 原族已定同合约前收；固定本日选择对象回看类比已签收3b VAR-ETF-LEAD-001-03，不能照搬其ETF日间窗口。
+  basis: 原族已定同合约前收；固定本日对象回看类比已签收3b VAR-ETF-LEAD-001-03；M1按第 18 轮审核 4.3，用户 2026-11-05 确认。
 - <<: *im
   record_id: VAR-BASIS-IM-001-03
   variant_id: VAR-BASIS-IM-001-03
   market_columns: {szse: fc__basis_im_001_03__mkt_szse, sse: fc__basis_im_001_03__mkt_sse}
   shared_market_column: fc__basis_im_001_03__shared_market
-  definition: 建议对每日按已定选约规则形成的01主量作自身历史z；此前60个交易日槽、至少40有效值，均值和样本标准差ddof=1，不含T，有符号量不取对数，标准差0缺失。分母为历史样本标准差。跨换约日主量序列的可比性待测；不拼接连续合约价格，不补取热身。
+  definition: 对每日按选约规则形成的01主量作自身历史z；01使用100*((F−S)/S)*365/n，正值为升水、原值单位%，n为最后交易日减观察日期的剩余自然日数，到期日不年化。历史变换保留原草案60个交易日槽、至少40有效值、样本标准差ddof=1的建议，不含T，有符号量不取对数，标准差0缺失；z无量纲。选约及跨换约日可比性待M2审核；不拼接连续价格、不补热身。
   computed_form: ts_zscore_own_history
-  basis: 类比已签收第2批VAR-FUTLEAD-DOMINANCE-001-02的期现市场状态自身历史60/40、样本标准差；换月可比性不能由该例代证，按报告待测。
+  basis: 历史z类比已签收第2批VAR-FUTLEAD-DOMINANCE-001-02；M1按第 18 轮审核 4.3，用户 2026-11-05 确认；M2后审核，不以历史z类比代证换约。
 - &lead
   record_id: VAR-BASIS-LEAD-002-01
   variant_id: VAR-BASIS-LEAD-002-01
@@ -105,7 +107,7 @@ records:
   shared_market_column: fc__basis_lead_002_01__shared_market
   definition: >-
     对 IH/IF/IC/IM 分别计算 09:30–09:35 已完成分钟内的期货收益减对应现货指数收益，并保留最后一到数分钟的差分；可以按全市场使用 IM/IC，也可以下一轮做按股票指数归属映射的变体。
-    本列为IH对000016。建议简单收益差10000*((F_end/F_start-1)-(S_end/S_start-1))，分母分别为同期起点期货价和现货价，单位bp；终点固定09:35。09:30起点价格标签待测，不用09:31close悄悄缩短主窗口；实际合约的主力规则、换月及可知日期待测。不得用日末才形成的当日主力身份。
+    本列为IH对000016。建议简单收益差10000*((F_end/F_start-1)-(S_end/S_start-1))，分母分别为同期起点期货价和现货价，单位bp；终点固定09:35。09:30起点价格标签待L1，不用09:31close缩短主窗口。候选：沿用 BASIS-IM 规则，待 M2 核对后审核；即rule=0、rank=1，距最后交易日不足5个交易日改下一合约。不得用日末才形成的当日主力身份。
   computed_form: raw
   scope: market
   inputs: [IH/IF/IC/IM实际合约与000016/000300/000905/000852同步分钟, 当时可知主力身份及合约到期日]
@@ -116,8 +118,8 @@ records:
     path: research/factor-candidates/families/FAM-BASIS-LEAD-002.yaml
     sha256: 745a16a48ca38f29446a2dac2bb862f3fa661b6d96c9b7c3afafc8dec79ecc6d
     hash_scope: Git blob LF bytes
-  review_commit: 4454c1d731ba5399eab18311eb0590d039ffa431
-  basis: 简单收益差类比已签收3b VAR-ETF-LEAD-001-01；四品种分列类比第2批FUTLEAD的IC/IM分列，避免无依据合并权重。标签、合约规则和残差参数按报告待测。
+  review_commit: f699988352acec77c7d339092fa0cd435e396d2b
+  basis: 简单收益差类比已签收3b VAR-ETF-LEAD-001-01；四品种分列类比第2批FUTLEAD的IC/IM分列，第 18 轮审核接受；选约候选按第18轮审核4.3，M2后审核，起点待L1。
 - <<: *lead
   record_id: VAR-BASIS-LEAD-002-02
   variant_id: VAR-BASIS-LEAD-002-02
@@ -144,7 +146,7 @@ records:
   shared_market_column: fc__basis_lead_002_05__shared_market
   definition: IH对000016的最后K分钟简单收益差，期现同起同止，终点09:35，分母为各自09:35−K的有效价。K待测，暂不锁定1/2/3中的任何值；本草案以vs_prior_window承载族中短窗差分，是否需改为other交审核，不把K个方案计成已定多列。
   computed_form: vs_prior_window
-  basis: 原族已列最后一到数分钟；无已签收同类K，按报告核1/2/3分钟的端点身份、完整率与异步，不用收益表现择K；computed_form语义交审核。
+  basis: 暂缓，第二步。原族已列最后一到数分钟；K、computed_form语义仍待审核，本轮不做K实测。
 - <<: *lead_short
   record_id: VAR-BASIS-LEAD-002-06
   variant_id: VAR-BASIS-LEAD-002-06
@@ -171,7 +173,7 @@ records:
   shared_market_column: fc__basis_lead_002_09__shared_market
   definition: IH对000016的01主量减前一交易日同一早盘窗口主量，单位bp；固定T日选中的实际合约回看，不用两日各自主力拼接。各日收益分母均为该日有效起点价；任一主量或同合约历史缺失则缺失。窗口和选约仍待测。
   computed_form: change_vs_prev_day
-  basis: 同日选择对象固定后回看类比已签收3b VAR-ETF-LEAD-001-03；不借IM族的前收窗口替代本族同窗日差。
+  basis: 暂缓，第二步。同日选择对象回看类比已签收3b VAR-ETF-LEAD-001-03；不借IM前收替代本族同窗日差。
 - <<: *lead_delta
   record_id: VAR-BASIS-LEAD-002-10
   variant_id: VAR-BASIS-LEAD-002-10
@@ -198,7 +200,7 @@ records:
   shared_market_column: fc__basis_lead_002_13__shared_market
   definition: IH对000016的FAM-FUTLEAD-RESIDUAL-002同族候选；仅用T−1以前历史模型校准当日期现尚未吸收收益残差。回归方向、截距、解释变量、训练窗口、最少有效日、秩条件和残差单位/分母待测；未定前不计算，不能把raw收益差称为校准残差。
   computed_form: other
-  basis: 原族P1a补充候选；无已签收同类回归合同，按报告完成训练身份、缺值、秩和独立前缀测量再审核。
+  basis: 暂缓，第二步。原族P1a补充候选；训练身份、缺值、秩和独立前缀测量留待另轮，不在本轮实测。
 - <<: *lead_residual
   record_id: VAR-BASIS-LEAD-002-14
   variant_id: VAR-BASIS-LEAD-002-14
@@ -237,24 +239,24 @@ records:
     path: research/factor-candidates/families/FAM-MARKET-ABSORB-001.yaml
     sha256: 0456342b30160e708f081a40d6a5a5c0246fe32b5f96b843901471e05f08aff8
     hash_scope: Git blob LF bytes
-  review_commit: 4454c1d731ba5399eab18311eb0590d039ffa431
+  review_commit: f699988352acec77c7d339092fa0cd435e396d2b
   basis: 主量照录；90%有效股票覆盖和首分钟open窗口类比已签收第2批VAR-BREADTH-ONESIDED-001-01，不沿用ETF的权重覆盖分母；历史变换参数逐列注明。
 - <<: *absorb
   record_id: VAR-MARKET-ABSORB-001-02
   variant_id: VAR-MARKET-ABSORB-001-02
   market_columns: {szse: fc__market_absorb_001_02__mkt_szse, sse: fc__market_absorb_001_02__mkt_sse}
   shared_market_column: fc__market_absorb_001_02__shared_market
-  definition: 建议01主量减此前60个交易日同口径均值，再除历史样本标准差ddof=1；至少40有效值，不含T，不取对数，零标准差缺失。历史主量仍须通过自身90%股票覆盖门；不补取热身。
+  definition: 01主量减此前60个交易日同口径均值，再除历史样本标准差ddof=1；至少40有效值，不含T，不取对数，零标准差缺失。历史主量仍须通过自身90%股票覆盖门；不补取热身。
   computed_form: ts_zscore_own_history
-  basis: 类比已签收第2批VAR-BREADTH-ONESIDED-001-02，同为首五分钟市场截面收益归约的历史状态量，采用60/40及样本标准差。
+  basis: 类比已签收第2批VAR-BREADTH-ONESIDED-001-02，采用60/40及样本标准差；第 18 轮审核接受。
 - <<: *absorb
   record_id: VAR-MARKET-ABSORB-001-03
   variant_id: VAR-MARKET-ABSORB-001-03
   market_columns: {szse: fc__market_absorb_001_03__mkt_szse, sse: fc__market_absorb_001_03__mkt_sse}
   shared_market_column: fc__market_absorb_001_03__shared_market
-  definition: 建议01主量减此前20交易日同口径主量中位数，至少15有效日，不含T；单位仍为bp，不另除尺度，缺历史则缺失。
+  definition: 01主量减此前20交易日同口径主量中位数，至少15有效日，不含T；单位仍为bp，不另除尺度，缺历史则缺失。
   computed_form: vs_prior_window
-  basis: 类比已签收第2批VAR-CLOSE-CONCENTRATION-001-05的主量减此前20日中位数、至少15有效值及排除本观测；此处观察日是T，历史截至T−1。
+  basis: 类比已签收第2批VAR-CLOSE-CONCENTRATION-001-05的20日中位数、至少15有效值及排除本观测；第 18 轮审核接受。
 - <<: *absorb
   record_id: VAR-MARKET-ABSORB-001-04
   variant_id: VAR-MARKET-ABSORB-001-04
@@ -262,4 +264,4 @@ records:
   shared_market_column: fc__market_absorb_001_04__shared_market
   definition: 宽基加权同族候选。建议对各成分同窗对数收益bp取滞后指数权重加权均值，分母为有效成分权重和；有效权重/完整已知权重>=95%，覆盖部分归一。指数身份和采用加权均值还是加权中位数待测、交审核，不能在未选指数时开算；权重未知缺失。该候选替换01等权归约，不修改01主量。
   input_contracts: [minutes, previous_minutes, instruments, calendar, weights]
-  basis: 加权均值、95%已知权重覆盖、M−2月末滞后类比已签收3b VAR-ETF-LEAD-001-01；其ETF名单不能代替本族宽基选择，统计量与指数身份按报告待测。
+  basis: 暂缓，第二步。加权合同类比已签收3b VAR-ETF-LEAD-001-01；宽基身份及统计量仍待A1，本轮不实测。
