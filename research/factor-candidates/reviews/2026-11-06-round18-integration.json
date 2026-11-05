@@ -1,0 +1,819 @@
+{
+  "schema": "factor-candidates-round18-integration-v2",
+  "updated": "2026-11-06T01:47:44.722948+08:00",
+  "status": "A_B_complete_C_projection_complete_transfer_stopped_D_not_run",
+  "commits": [
+    {
+      "purpose": "A：PLAN 与第17轮审核意见",
+      "sha": "4454c1d731ba5399eab18311eb0590d039ffa431",
+      "remote_main_ancestry_verified": true
+    },
+    {
+      "purpose": "B：诊断入口和测试",
+      "sha": "45a16705f09832aac893bb18998a358436d67a03",
+      "remote_main_ancestry_verified": true
+    },
+    {
+      "purpose": "C：投影入口",
+      "sha": "7acf3453d51c868c5a4798c0c5a142ec37233f6c",
+      "remote_main_ancestry_verified": true
+    },
+    {
+      "purpose": "C：scope 协调",
+      "sha": "fb4f0f04598cb59a8be59437dc90276b41bb6020",
+      "remote_main_ancestry_verified": true
+    },
+    {
+      "purpose": "B：30条诊断报告",
+      "sha": "59742d2ed0f1335b6fbcc8eb8e77bb98515d641d",
+      "remote_main_ancestry_verified": true
+    },
+    {
+      "purpose": "r02停止记录",
+      "sha": "ade101db62c81a546d590d53571ea7022a84a6da",
+      "remote_main_ancestry_verified": true
+    },
+    {
+      "purpose": "11-05整合说明",
+      "sha": "d6b73816fc9e66cb71b41ef0585caf5b14c35d23",
+      "remote_main_ancestry_verified": true
+    },
+    {
+      "purpose": "C：绑定r03及物理清单顺序",
+      "sha": "f344d95962c492da9097e50e39d7c470c70c1eee",
+      "remote_main_ancestry_verified": true
+    },
+    {
+      "purpose": "D：单列补充预注册和数学代码",
+      "sha": "735443e3547b77fb67130a2bc82035b198607f17",
+      "remote_main_ancestry_verified": true
+    },
+    {
+      "purpose": "C：原样文件SHA复用",
+      "sha": "6149dcdc78d45eb311e2654cc858fb1a221c796c",
+      "remote_main_ancestry_verified": true
+    },
+    {
+      "purpose": "C：本机窗口观察和放行",
+      "sha": "8b930744a0db8ed029707092b2e29b6e2cb2ab67",
+      "remote_main_ancestry_verified": true
+    },
+    {
+      "purpose": "D：执行及独立验收入口",
+      "sha": "e499c0dc027c5e8fbb29f4be3bac210e0eb37008",
+      "remote_main_ancestry_verified": true
+    },
+    {
+      "purpose": "D：离线依赖隔离",
+      "sha": "edaa6f73587e5ffcde4bc3afadf0390d3b721b10",
+      "remote_main_ancestry_verified": true
+    },
+    {
+      "purpose": "C：两跳中转和原生接收入口",
+      "sha": "60e7037ec36731c6108ce255669e4cacc2ecb2d4",
+      "remote_main_ancestry_verified": true
+    },
+    {
+      "purpose": "C：实际资源准入和目标合同",
+      "sha": "7ad008c48a239bb30f5ed435fa4e9811a153bd99",
+      "remote_main_ancestry_verified": true
+    },
+    {
+      "purpose": "C：SSH连接错误的有界恢复",
+      "sha": "59a4b95e6c96a5113e288a97daf2f0dbd285dcfe",
+      "remote_main_ancestry_verified": true
+    },
+    {
+      "purpose": "C/D：本轮运行与停止报告",
+      "sha": "06dc375e1210ba8074b280e55ebb57d8e11dfac4",
+      "remote_main_ancestry_verified": true
+    }
+  ],
+  "B": {
+    "queries": 30,
+    "recomputed": false,
+    "raw_snapshots_persisted": false,
+    "account": "wenjie",
+    "revision": "45a16705f09832aac893bb18998a358436d67a03",
+    "guard": {
+      "scope": "guard-fc-round18-a-instability-01a1aab7-5a321bd9.scope",
+      "start_ts": "2026-11-05T10:11:39.859152Z",
+      "end_ts": "2026-11-05T10:12:03.564705Z",
+      "cpu_quota": "100%",
+      "memory_max": "2G",
+      "swap_max": "0",
+      "exit_code": 0,
+      "resource_usage": {
+        "average_effective_cores": 0.14295238231263954,
+        "cpu_system_seconds": 0.487313,
+        "cpu_throttled_seconds": 0.0,
+        "cpu_usage_seconds": 3.316914,
+        "cpu_user_seconds": 2.8296,
+        "io_read_bytes": 1572864,
+        "io_read_operations": 10393,
+        "io_write_bytes": 41653516,
+        "io_write_operations": 1188,
+        "memory_current_end_bytes": 30760960,
+        "memory_peak_bytes": 632627200,
+        "swap_peak_bytes": 0,
+        "wall_seconds": 23.202929159626365
+      }
+    },
+    "gap_summary": [
+      {
+        "market": "sse",
+        "group": "missing_gap",
+        "overlaps_grid": true,
+        "gaps": 33,
+        "identical": 25,
+        "rate": 0.7575757575757576,
+        "unknown": 0
+      },
+      {
+        "market": "sse",
+        "group": "missing_gap",
+        "overlaps_grid": false,
+        "gaps": 34,
+        "identical": 29,
+        "rate": 0.8529411764705882,
+        "unknown": 0
+      },
+      {
+        "market": "sse",
+        "group": "nonmissing_control",
+        "overlaps_grid": true,
+        "gaps": 1,
+        "identical": 1,
+        "rate": 1.0,
+        "unknown": 0
+      },
+      {
+        "market": "sse",
+        "group": "nonmissing_control",
+        "overlaps_grid": false,
+        "gaps": 0,
+        "identical": 0,
+        "rate": null,
+        "unknown": 0
+      },
+      {
+        "market": "szse",
+        "group": "missing_gap",
+        "overlaps_grid": true,
+        "gaps": 48,
+        "identical": 0,
+        "rate": 0.0,
+        "unknown": 0
+      },
+      {
+        "market": "szse",
+        "group": "missing_gap",
+        "overlaps_grid": false,
+        "gaps": 73,
+        "identical": 3,
+        "rate": 0.0410958904109589,
+        "unknown": 0
+      },
+      {
+        "market": "szse",
+        "group": "nonmissing_control",
+        "overlaps_grid": true,
+        "gaps": 3,
+        "identical": 0,
+        "rate": 0.0,
+        "unknown": 0
+      },
+      {
+        "market": "szse",
+        "group": "nonmissing_control",
+        "overlaps_grid": false,
+        "gaps": 14,
+        "identical": 0,
+        "rate": 0.0,
+        "unknown": 0
+      }
+    ],
+    "interval_distributions": [
+      {
+        "market": "sse",
+        "group": "missing_gap",
+        "segment": "before_0920",
+        "distribution": [
+          {
+            "seconds": 2.0,
+            "count": 6
+          },
+          {
+            "seconds": 3.0,
+            "count": 233
+          },
+          {
+            "seconds": 4.0,
+            "count": 6
+          },
+          {
+            "seconds": 5.0,
+            "count": 3
+          },
+          {
+            "seconds": 6.0,
+            "count": 89
+          },
+          {
+            "seconds": 8.0,
+            "count": 3
+          },
+          {
+            "seconds": 9.0,
+            "count": 29
+          },
+          {
+            "seconds": 10.0,
+            "count": 1
+          },
+          {
+            "seconds": 12.0,
+            "count": 25
+          },
+          {
+            "seconds": 13.0,
+            "count": 3
+          },
+          {
+            "seconds": 14.0,
+            "count": 1
+          },
+          {
+            "seconds": 15.0,
+            "count": 8
+          },
+          {
+            "seconds": 18.0,
+            "count": 10
+          },
+          {
+            "seconds": 19.0,
+            "count": 2
+          },
+          {
+            "seconds": 21.0,
+            "count": 7
+          },
+          {
+            "seconds": 24.0,
+            "count": 3
+          },
+          {
+            "seconds": 27.0,
+            "count": 3
+          },
+          {
+            "seconds": 30.0,
+            "count": 4
+          },
+          {
+            "seconds": 36.0,
+            "count": 2
+          },
+          {
+            "seconds": 39.0,
+            "count": 2
+          },
+          {
+            "seconds": 42.0,
+            "count": 1
+          }
+        ]
+      },
+      {
+        "market": "sse",
+        "group": "missing_gap",
+        "segment": "grid_0920_0925",
+        "distribution": [
+          {
+            "seconds": 2.0,
+            "count": 7
+          },
+          {
+            "seconds": 3.0,
+            "count": 184
+          },
+          {
+            "seconds": 4.0,
+            "count": 7
+          },
+          {
+            "seconds": 5.0,
+            "count": 1
+          },
+          {
+            "seconds": 6.0,
+            "count": 83
+          },
+          {
+            "seconds": 7.0,
+            "count": 4
+          },
+          {
+            "seconds": 8.0,
+            "count": 3
+          },
+          {
+            "seconds": 9.0,
+            "count": 59
+          },
+          {
+            "seconds": 10.0,
+            "count": 1
+          },
+          {
+            "seconds": 11.0,
+            "count": 1
+          },
+          {
+            "seconds": 12.0,
+            "count": 30
+          },
+          {
+            "seconds": 15.0,
+            "count": 10
+          },
+          {
+            "seconds": 18.0,
+            "count": 14
+          },
+          {
+            "seconds": 21.0,
+            "count": 2
+          },
+          {
+            "seconds": 23.0,
+            "count": 1
+          },
+          {
+            "seconds": 24.0,
+            "count": 2
+          },
+          {
+            "seconds": 27.0,
+            "count": 4
+          },
+          {
+            "seconds": 30.0,
+            "count": 7
+          },
+          {
+            "seconds": 31.0,
+            "count": 1
+          }
+        ]
+      },
+      {
+        "market": "sse",
+        "group": "nonmissing_control",
+        "segment": "before_0920",
+        "distribution": [
+          {
+            "seconds": 3.0,
+            "count": 342
+          },
+          {
+            "seconds": 6.0,
+            "count": 50
+          },
+          {
+            "seconds": 9.0,
+            "count": 6
+          },
+          {
+            "seconds": 12.0,
+            "count": 7
+          },
+          {
+            "seconds": 15.0,
+            "count": 1
+          }
+        ]
+      },
+      {
+        "market": "sse",
+        "group": "nonmissing_control",
+        "segment": "grid_0920_0925",
+        "distribution": [
+          {
+            "seconds": 3.0,
+            "count": 355
+          },
+          {
+            "seconds": 6.0,
+            "count": 46
+          },
+          {
+            "seconds": 9.0,
+            "count": 8
+          },
+          {
+            "seconds": 12.0,
+            "count": 3
+          },
+          {
+            "seconds": 15.0,
+            "count": 1
+          },
+          {
+            "seconds": 18.0,
+            "count": 1
+          }
+        ]
+      },
+      {
+        "market": "szse",
+        "group": "missing_gap",
+        "segment": "before_0920",
+        "distribution": [
+          {
+            "seconds": 6.0,
+            "count": 1
+          },
+          {
+            "seconds": 9.0,
+            "count": 104
+          },
+          {
+            "seconds": 18.0,
+            "count": 39
+          },
+          {
+            "seconds": 27.0,
+            "count": 16
+          },
+          {
+            "seconds": 36.0,
+            "count": 7
+          },
+          {
+            "seconds": 42.0,
+            "count": 1
+          },
+          {
+            "seconds": 45.0,
+            "count": 5
+          },
+          {
+            "seconds": 60.0,
+            "count": 2
+          },
+          {
+            "seconds": 63.0,
+            "count": 1
+          },
+          {
+            "seconds": 66.0,
+            "count": 1
+          },
+          {
+            "seconds": 81.0,
+            "count": 1
+          }
+        ]
+      },
+      {
+        "market": "szse",
+        "group": "missing_gap",
+        "segment": "grid_0920_0925",
+        "distribution": [
+          {
+            "seconds": 9.0,
+            "count": 213
+          },
+          {
+            "seconds": 18.0,
+            "count": 32
+          },
+          {
+            "seconds": 27.0,
+            "count": 7
+          },
+          {
+            "seconds": 36.0,
+            "count": 3
+          },
+          {
+            "seconds": 45.0,
+            "count": 2
+          }
+        ]
+      },
+      {
+        "market": "szse",
+        "group": "nonmissing_control",
+        "segment": "before_0920",
+        "distribution": [
+          {
+            "seconds": 9.0,
+            "count": 134
+          },
+          {
+            "seconds": 18.0,
+            "count": 11
+          },
+          {
+            "seconds": 27.0,
+            "count": 3
+          }
+        ]
+      },
+      {
+        "market": "szse",
+        "group": "nonmissing_control",
+        "segment": "grid_0920_0925",
+        "distribution": [
+          {
+            "seconds": 9.0,
+            "count": 158
+          },
+          {
+            "seconds": 18.0,
+            "count": 3
+          }
+        ]
+      }
+    ],
+    "outputs": [
+      {
+        "path": "/home/wenjie/hdd-store/outputs/sirui/factor-candidates/batch3a/fc-batch3a-instability-20261105-r18/diagnosis.json",
+        "bytes": 185110,
+        "sha256": "aa324f2e4d4ac0f6cb6fb3faa88739269b6e00559caed8f700b30193561d3326"
+      },
+      {
+        "path": "/home/wenjie/hdd-store/outputs/sirui/factor-candidates/batch3a/fc-batch3a-instability-20261105-r18/query-intents.json",
+        "bytes": 1140047,
+        "sha256": "1ebb1edda158e51452073eb0ea7fbd7e0f5e52485e2da7ee77ebd9f8baf784fe"
+      },
+      {
+        "path": "/home/wenjie/hdd-store/outputs/sirui/factor-candidates/batch3a/fc-batch3a-instability-20261105-r18/preflight.json",
+        "bytes": 5731,
+        "sha256": "301b32d98b500ef1627deae8db6223cdddd5967847559306f312b5461645f4ab"
+      },
+      {
+        "path": "/home/wenjie/hdd-store/outputs/sirui/factor-candidates/batch3a/fc-batch3a-instability-20261105-r18/guard-pointer.txt",
+        "bytes": 150,
+        "sha256": "230a40b63eed492cc08eb298d946537e6b8caf000eb70a5cbd342fa4c1020dbc"
+      },
+      {
+        "path": "/home/wenjie/hdd-store/outputs/sirui/factor-candidates/batch3a/fc-batch3a-instability-20261105-r18/guard.log",
+        "bytes": 2642,
+        "sha256": "75403b5f96aa1092128d9a79ce68efb8ce4234cc44d4c38005594a334330e323"
+      },
+      {
+        "path": "/home/wenjie/hdd-store/outputs/sirui/algobench/reports/guard/fc-round18-a-instability-01a1aab7_20261105T101139Z_c42516b9461c46848ca95187fca21e1a.json",
+        "bytes": 6648,
+        "sha256": "64667d1d0bccf14a6fd629bf226f692178d1b02981d5af681f190df971658f18"
+      }
+    ],
+    "input_files": [
+      {
+        "path": "/home/wenjie/hdd-store/scratch/sirui/factor-candidates/round18-a/B-sse-2024.parquet",
+        "bytes": 66917562,
+        "sha256": "d6991ab2c3d7647e1017469b30235d94003288e9ac311cf422c296f0e68e5b86"
+      },
+      {
+        "path": "/home/wenjie/hdd-store/scratch/sirui/factor-candidates/round18-a/B-sse-2025.parquet",
+        "bytes": 72797194,
+        "sha256": "8f0be91265ef989799cb8eb359458b376b53647bb799670c1d5793ae97d5083f"
+      },
+      {
+        "path": "/home/wenjie/hdd-store/scratch/sirui/factor-candidates/round18-a/B-sse-2026.parquet",
+        "bytes": 64089734,
+        "sha256": "303617fa177bc79a852a7ce0e0b359252239ef098f54a44e62aa943aee30acdc"
+      },
+      {
+        "path": "/home/wenjie/hdd-store/scratch/sirui/factor-candidates/round18-a/B-szse-2024.parquet",
+        "bytes": 77001561,
+        "sha256": "fec9c66a3982a3a6dab2d2a356e4ec3aa2d182a85876bb00934922c088808542"
+      },
+      {
+        "path": "/home/wenjie/hdd-store/scratch/sirui/factor-candidates/round18-a/B-szse-2025.parquet",
+        "bytes": 82390213,
+        "sha256": "de4a03cf154f298cf166c0d56975457acb880fdf1a91363c4354a89d23f6cce4"
+      },
+      {
+        "path": "/home/wenjie/hdd-store/scratch/sirui/factor-candidates/round18-a/B-szse-2026.parquet",
+        "bytes": 69177708,
+        "sha256": "0fed5add461ba588cdfd5689653bf6ae9f201d639f0fc1057be6bd3b39d0ed07"
+      },
+      {
+        "path": "/home/wenjie/hdd-store/scratch/sirui/factor-candidates/round18-a/B-clock-map.json",
+        "bytes": 2460775,
+        "sha256": "c3a6769982316c6ea8b5326acf013beb2080de96712174a875afa6f5fe4258c7"
+      }
+    ],
+    "source_read_seconds": 376.33166694641113,
+    "source_read_start": "2026-11-05T17:31:14.973418+08:00",
+    "source_read_end": "2026-11-05T17:37:31.305085+08:00",
+    "target_transfer_seconds": 1336.5546791553497,
+    "target_transfer_start": "2026-11-05T17:46:36.144604+08:00",
+    "target_transfer_end": "2026-11-05T18:08:52.699283+08:00",
+    "source_process_exited": true,
+    "target_process_exited": true,
+    "report": "research/factor-candidates/reviews/2026-11-05-batch3a-instability-diagnosis-r2.json",
+    "report_sha256": "0fc7e365fa98529ba281c350eac4a38d536db126815a6863c7f12dc50341535c",
+    "rule_deviation": "Seven complete B inputs were read by cat during B6; this exceeded the agreement. Subsequent waiting reads were limited to small metadata; C data reads occurred inside the admitted guarded window."
+  },
+  "C": {
+    "report": "research/factor-candidates/reviews/2026-11-06-batch1b-acceptance-r2.json",
+    "report_git_blob_sha256": "aac5553359a3de0fea189eac20b8f4158e4626029da5991ecbf0426d2fc96817",
+    "projection_files": 683,
+    "copied_inputs": 114,
+    "logical_payload_bytes": 1533544007,
+    "planned_with_B_bytes": 1968378754,
+    "full_source_panel_bytes": 4983649414,
+    "source_to_local_verified_files": 143,
+    "source_to_local_verified_bytes": 1421104812,
+    "remaining_files": 654,
+    "remaining_bytes": 112439195,
+    "wenjie_data_transfer_started": false,
+    "scope": "guard-fc-round18-a-batch1b-project-r03-e92bc5ed.scope",
+    "timing": {
+      "raw_server_start_beijing": "2026-11-06T00:40:22.570415+08:00",
+      "raw_server_end_beijing": "2026-11-06T00:47:28.588770+08:00",
+      "local_coordination_started": "2026-11-06T00:39:29.386365+08:00",
+      "local_coordination_ended": "2026-11-06T01:36:40.276427+08:00"
+    },
+    "resources": {
+      "average_effective_cores": 0.058423417721493565,
+      "cpu_system_seconds": 4.297008,
+      "cpu_throttled_seconds": 0.0,
+      "cpu_usage_seconds": 24.796981,
+      "cpu_user_seconds": 20.499974,
+      "io_read_bytes": 1449984,
+      "io_read_operations": 24020,
+      "io_write_bytes": 806,
+      "io_write_operations": 54248,
+      "memory_current_end_bytes": 1562169344,
+      "memory_peak_bytes": 1834733568,
+      "swap_peak_bytes": 0,
+      "wall_seconds": 424.43564527854323
+    },
+    "coordination": {
+      "state": "stopped",
+      "ended": "2026-11-06T01:36:40.276427+08:00",
+      "reason": "C传输连续三次SSH网关Core API错误，143/797文件已在本机完整SHA校验；wenjie数据传输和D均未启动。wangly本任务scope及两个临时目录已核对清除；本机保留143份已校验文件供后续续传。"
+    }
+  },
+  "D": {
+    "started": false,
+    "formal_acceptance": false,
+    "accepted": [],
+    "families_changed": false,
+    "overview_changed": false,
+    "scope": "683 dates, 16 columns, two markets",
+    "supplement": {
+      "original": "PLAN/factor_preregister_candidates_batch1_v1.yaml",
+      "original_git_blob_sha256": "b3aba68fb12e0c00848c8894a01a72c2bbd438074a250eaa1f44eed1f106a1c7",
+      "supplement": "PLAN/factor_preregister_candidates_batch1b_round18_v1.yaml",
+      "supplement_git_blob_sha256": "1fc4d814103cd21508f60d38d34299018fce629751b39224b29f61eb4ebbe80e",
+      "replacement": "VAR-INDUSTRY-ALGOFLOW-001-01 definition only; option 2; user confirmed 2026-11-05"
+    },
+    "code_commits": [
+      "735443e3547b77fb67130a2bc82035b198607f17",
+      "e499c0dc027c5e8fbb29f4be3bac210e0eb37008",
+      "edaa6f73587e5ffcde4bc3afadf0390d3b721b10"
+    ],
+    "comparison_metadata_variants": 139,
+    "quarter_gate_seconds": null,
+    "full_wall_seconds": null
+  },
+  "cleanup": {
+    "local_deleted_dirs": 10,
+    "local_deleted_files": 78,
+    "local_deleted_bytes": 271946,
+    "local_relay_kept_files": 143,
+    "local_relay_kept_bytes": 1421104812,
+    "review_date": "2026-11-09",
+    "wangly_inventory": {
+      "at": 1793899785.1341088,
+      "returncode": 0,
+      "stdout": "projection_manifest=88dec5655a26cd9b63c1d6e8cade16be34da2eab8b188fccb0fa5e968b6137df  /tmp/wangly-fc-round18-a-01a1aab7-inputs-r03/projection-manifest.json\nphysical_manifest=856c07a098227e1cb6e53c1b0b0c4f65273034c57ad2ed1714bfe482c014adb4  /tmp/wangly-fc-round18-a-01a1aab7-inputs-r03/physical-source-manifest.json\ninventory_root=/tmp/wangly-fc-round18-a-01a1aab7-code-r03\nfiles=13219 logical_bytes=849838339 allocated_bytes=880979968\ninventory_root=/tmp/wangly-fc-round18-a-01a1aab7-inputs-r03\nfiles=806 logical_bytes=1537308980 allocated_bytes=1539026944\nverified_login_exception_pid=176410\nverified_login_exception_pid=531847\nverified_login_exception_pid=531849\nreferences=verified_absent\n",
+      "stderr": ""
+    },
+    "wangly_removal": {
+      "at": 1793899858.6288397,
+      "returncode": 0,
+      "stdout": "/tmp/wangly-fc-round18-a-01a1aab7-inputs-r03/projection-manifest.json: OK\n/tmp/wangly-fc-round18-a-01a1aab7-inputs-r03/physical-source-manifest.json: OK\nremoved_both=true\nprimary_head=aea5a001c4b15e9ae3bd2e7a63571129b08f8987\n",
+      "stderr": ""
+    },
+    "wenjie_inventory": {
+      "cleanup_roots": [
+        {
+          "path": "/tmp/wenjie-fc-round18-a-01a1aab7-r03",
+          "files": 13104,
+          "bytes": 505344358,
+          "allocated_bytes": 536248320
+        },
+        {
+          "path": "/tmp/wenjie-fc-round18-a-receive-01a1aab7-r03",
+          "files": 1,
+          "bytes": 4845395,
+          "allocated_bytes": 4845568
+        }
+      ],
+      "process_references": "verified absent",
+      "git_status": "clean; ignored tracked-source bytecode classified",
+      "ignored": [
+        {
+          "path": "scripts/__pycache__/cache_structural_calibration_runtime.cpython-314.pyc",
+          "bytes": 11402,
+          "sha256": "a57270cf231e3c0c68026c970389f94328857aa452fd8cfed2b23d59f0e9afc0",
+          "classification": "rebuildable bytecode of tracked source"
+        },
+        {
+          "path": "scripts/__pycache__/cleanup_calibration_storage.cpython-314.pyc",
+          "bytes": 31925,
+          "sha256": "e5c1a1e5b87700c2b8f80b2fa182b5e83cd08798694ba51e0d75e915cc433f76",
+          "classification": "rebuildable bytecode of tracked source"
+        },
+        {
+          "path": "scripts/__pycache__/cleanup_wangly_s3.cpython-314.pyc",
+          "bytes": 56809,
+          "sha256": "7955f7757728ccb5474e362df99be0fb918a79c1845cbdd8600d3a72b7180e84",
+          "classification": "rebuildable bytecode of tracked source"
+        },
+        {
+          "path": "因子/algobench/src/algobench/__pycache__/__init__.cpython-314.pyc",
+          "bytes": 268,
+          "sha256": "775391d5c00b737846b2792f44b9707f8c9c01d46b0c1923cf27aed26e1c3264",
+          "classification": "rebuildable bytecode of tracked source"
+        },
+        {
+          "path": "因子/algobench/src/algobench/__pycache__/artifact_io.cpython-314.pyc",
+          "bytes": 37312,
+          "sha256": "7eb74d5ac7103ec6933852fd3e4b35abfef010953ed35b4984743919a58aabcf",
+          "classification": "rebuildable bytecode of tracked source"
+        },
+        {
+          "path": "因子/algobench/src/algobench/__pycache__/object_reference_barrier.cpython-314.pyc",
+          "bytes": 3279,
+          "sha256": "f9ca37c3694f142b242390bef490cc978f9234281b5163d0ea2834de3bbba31c",
+          "classification": "rebuildable bytecode of tracked source"
+        }
+      ],
+      "head": "7ad008c48a239bb30f5ed435fa4e9811a153bd99",
+      "native_checks": [
+        {
+          "key": "scratch/sirui/factor-candidates/round18-a/batch1b-transfer-progress-r03.json",
+          "exists": false,
+          "http_status": 404
+        },
+        {
+          "key": "scratch/sirui/factor-candidates/round18-a/batch1b-transfer-manifest-r03.json",
+          "exists": false,
+          "http_status": 404
+        },
+        {
+          "key": "outputs/sirui/factor-candidates/batch1b/fc-batch1b-20261106-r01/COMPLETE.json",
+          "exists": false,
+          "http_status": 404
+        }
+      ]
+    },
+    "wenjie_removal": {
+      "checked_epoch": 1793899575.674077,
+      "returncode": 0,
+      "stdout": "/tmp/wenjie-fc-round18-a-receive-01a1aab7-r03/inventory.json: OK\nremoved_both=true\nprimary_head=154e2b8fa949deb7b25ce78373b2e8dfc1c05ce6\nDisk quotas for user wenjie (uid 1005): \n     Filesystem  blocks   quota   limit   grace   files   quota   limit   grace\n      /dev/sdi2 8381152  10000000 10000000          144333       0       0        \n",
+      "stderr": "quota: Cannot stat() mounted device tmpfs: No such file or directory\nquota: Cannot stat() mounted device tmpfs: No such file or directory\n"
+    },
+    "source_authority": "signed originals; transfer and projection copies do not replace accepted sources",
+    "rebuild_note": "654 untransferred projection payloads were removed with the source temporary directory; contract can be recomputed from signed originals, byte-for-byte restoration is not yet demonstrated"
+  },
+  "catalog_status": {
+    "computed": 34,
+    "rejected": 1,
+    "reviewed": 18,
+    "parked": 1,
+    "idea": 2,
+    "in_model": 8
+  },
+  "local_retention": {
+    "root": "D:\\MG\\_TaskRuntime\\sirui\\factor-candidates-round18-a-20261105-01a1aab7",
+    "evidence_files": 111,
+    "evidence_bytes": 12545723,
+    "evidence_budget_bytes": 67108864,
+    "relay_files": 143,
+    "relay_bytes": 1421104812,
+    "relay_budget_bytes": 4294967296,
+    "review_date": "2026-11-09",
+    "consumer": "C continuation and D input audit after review"
+  },
+  "model_configuration": {
+    "config_model": "gpt-6.1-sol",
+    "config_effort": "xhigh",
+    "current_turn_model": "gpt-6.1-sol",
+    "current_turn_effort": "xhigh",
+    "additional_model_requests": false
+  },
+  "unresolved": [
+    "654 projected daily files must be rebuilt from signed sources and relayed; all 797 files still need wenjie full native SHA verification",
+    "D quarter trial, full period, prefixes, future checks, missing rates and correlations have not run"
+  ]
+}
