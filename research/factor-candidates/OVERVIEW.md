@@ -194,15 +194,15 @@
 
 | ID | 名称 | 路线 | 状态 | 作用 | 作用层级 | 成本档 |
 | --- | --- | --- | --- | --- | --- | --- |
-| FAM-AUCTION-IMBALANCE-001 | 开盘集合竞价最后一张快照的虚拟未匹配量 | A | reviewed | predictor | stock | C2 |
+| FAM-AUCTION-IMBALANCE-001 | 开盘集合竞价最后一张快照的虚拟未匹配量 | A | computed | predictor | stock | C2 |
 | FAM-AUCTION-WITHDRAWAL-001 | 开盘集合竞价未成交申报在连续竞价中的撤单 | A | reviewed | predictor | stock | C3 |
 
 ### DIM-AUCTION-PRICE · 集合竞价价格路径与最终定价
 
 | ID | 名称 | 路线 | 状态 | 作用 | 作用层级 | 成本档 |
 | --- | --- | --- | --- | --- | --- | --- |
-| FAM-AUCTION-INSTABILITY-001 | 开盘集合竞价虚拟参考价格的反复 | A | reviewed | conditioner | stock | C2 |
-| FAM-AUCTION-REVISION-001 | 9:20–9:25 开盘集合竞价虚拟参考价格的变化 | A | reviewed | predictor | stock | C2 |
+| FAM-AUCTION-INSTABILITY-001 | 开盘集合竞价虚拟参考价格的反复 | A | computed | conditioner | stock | C2 |
+| FAM-AUCTION-REVISION-001 | 9:20–9:25 开盘集合竞价虚拟参考价格的变化 | A | computed | predictor | stock | C2 |
 
 ### DIM-BUYBACK · 回购、增持与价格敏感买入任务
 
@@ -342,7 +342,7 @@
 | ID | 名称 | 路线 | 状态 | 作用 | 作用层级 | 成本档 |
 | --- | --- | --- | --- | --- | --- | --- |
 | FAM-CLOSE-CONCENTRATION-001 | 收盘集合竞价成交额占全天成交额的比例 | A | computed | control | stock | C1 |
-| FAM-CLOSEAUC-RESID-002 | 前日收盘集合竞价撮合后的未成交申报 | A | reviewed | predictor | stock | C2 |
+| FAM-CLOSEAUC-RESID-002 | 前日收盘集合竞价撮合后的未成交申报 | A | computed | predictor | stock | C2 |
 
 ### DIM-HK-SESSION · 港股在A股闭市后的增量时段与当日开盘
 
@@ -371,8 +371,8 @@
 
 | ID | 名称 | 路线 | 状态 | 作用 | 作用层级 | 成本档 |
 | --- | --- | --- | --- | --- | --- | --- |
-| FAM-LIQCOMMON-INDUSTRY-002 | 行业特异共同流动性收缩 | A | reviewed | conditioner | industry | C2 |
-| FAM-LIQUIDITY-COMMON-001 | 全市场共同可见流动性收缩 | A | reviewed | conditioner | market | C2 |
+| FAM-LIQCOMMON-INDUSTRY-002 | 行业特异共同流动性收缩 | A | computed | conditioner | industry | C2 |
+| FAM-LIQUIDITY-COMMON-001 | 全市场共同可见流动性收缩 | A | computed | conditioner | market | C2 |
 
 ### DIM-LOB-DEPTH · 价差与双侧可成交深度
 
@@ -402,7 +402,7 @@
 
 | ID | 名称 | 路线 | 状态 | 作用 | 作用层级 | 成本档 |
 | --- | --- | --- | --- | --- | --- | --- |
-| FAM-BREADTH-CONSTRAINT-001 | 市场价格下限阻塞的扩散 | A | reviewed | conditioner | market | C2 |
+| FAM-BREADTH-CONSTRAINT-001 | 市场价格下限阻塞的扩散 | A | computed | conditioner | market | C2 |
 | FAM-BREADTH-ONESIDED-001 | 全市场单边价格扩散度 | A | computed | conditioner | market | C1 |
 | FAM-BREADTH-SECTOR-001 | 行业间开盘重估分化 | A | computed | conditioner | market | C1 |
 

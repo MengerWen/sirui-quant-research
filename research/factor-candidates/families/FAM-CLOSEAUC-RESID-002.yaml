@@ -159,7 +159,7 @@ review:
   verdict: pass
   comments: 第12轮审核3.1/3.2，用户确认后登记；计算准入及速度门按第13轮PLAN执行。
   commit: 240d7d849bbc6fdb82b2ffe9cf5c0a180c2a02a6
-status: reviewed
+status: computed
 variants:
 - variant_id: VAR-CLOSEAUC-RESID-002-01
   family_id: FAM-CLOSEAUC-RESID-002
@@ -221,3 +221,6 @@ variants:
   - 已签收1a/1c股本、日线成交额和严格早于D−1的历史行业；不补下载米筐分钟线
   computed_form: other
   basis: 族logic.observation、computed_forms和computed_forms_note；第12轮审核3.1、3.2，用户2026-11-04确认。
+preregistration: PLAN/factor_preregister_candidates_batch3a_v1.yaml
+results:
+- research/factor-candidates/reviews/2026-11-05-batch3a-acceptance-r3.md
