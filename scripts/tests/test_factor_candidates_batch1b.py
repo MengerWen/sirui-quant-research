@@ -195,3 +195,31 @@ def test_values_and_coverage_are_verified_and_equal_recovery_preserves_payloads(
     objects[result['coverage_files'][0]['path']]=b'changed'
     with pytest.raises(ValueError,match='existing output differs'):
         runner.write_values(s,mk,records,tmp_path/'durable',tmp_path/'hot',{'test':'identity'})
+
+
+def test_offline_market_labels_match_the_signed_code_ranges():
+    import run_factor_candidates_batch1b as runner
+    f=pd.DataFrame(dict(code=['600000','000001','688001','300001'],market=[None]*4))
+    assert runner.attach_market(f).market.tolist()==['sse','szse','sse','szse']
+    f.loc[1,'market']='sse'
+    with pytest.raises(ValueError,match='declared market'):
+        runner.attach_market(f)
+
+
+def test_correlation_kernel_preserves_daily_and_stock_day_denominators(monkeypatch):
+    import verify_factor_candidates_batch1b as audit
+    stock=pd.DataFrame(dict(date=['a','a','b','b'],code=['1','2','1','2'],
+        **{'VAR-new-s':[1.,2.,3.,4.],'VAR-old-s':[4.,3.,2.,np.nan],
+           'VAR-new-m':[2.,2.,4.,4.],'VAR-old-m':[10.,10.,20.,20.]}))
+    market=pd.DataFrame(dict(date=['a','b'],**{'VAR-new-m':[2.,4.],'VAR-old-m':[10.,20.]}))
+    prepared=dict(stock=stock,market=market,new={'VAR-new-s','VAR-new-m'},
+        names=sorted(c for c in stock if c.startswith('VAR-')),market_names={'VAR-new-m','VAR-old-m'},
+        sources=[],categorical_skipped={'VAR-category':'native nonnumeric column; no numerical encoding'})
+    monkeypatch.setattr(audit,'correlation_inputs',lambda *args:prepared)
+    result=audit.correlations(None,None,None,None,workers=1)
+    pairs={frozenset([r['left'],r['right']]):r for r in result['pairs']}
+    r=pairs[frozenset(['VAR-new-s','VAR-old-s'])]
+    assert r['n']==3 and r['r']==pytest.approx(-1.) and r['denominator']=='stock_days'
+    r=pairs[frozenset(['VAR-new-m','VAR-old-m'])]
+    assert r['n']==2 and r['r']==pytest.approx(1.) and r['denominator']=='dates'
+    assert len(pairs)==5 and result['market_shared'] and 'VAR-category' in result['categorical_skipped']

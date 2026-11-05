@@ -28,8 +28,7 @@ from algobench.formal_model328_sources import source_panel_frame
 from algobench.formal_model328_manifest import content_hash
 from algobench.factor_candidates_batch1a import lifecycle_grid
 from build_factor_result_collection import load_collection
-from run_factor_candidates_batch1a import attach_industry,write_frame
-from run_factor_candidates_batch2 import attach_market
+from run_factor_candidates_batch1a import attach_industry,write_frame,MARKETS
 from fetch_factor_candidates_round8_suspensions import validate_states
 from sirui_trading_window import BEIJING,seconds_until_allowed
 from run_guarded import _read_cgroup_resource_snapshot,_resource_usage_delta
@@ -60,6 +59,16 @@ def digest(path):
     with Path(path).open('rb') as stream:
         for b in iter(lambda:stream.read(1<<20),b''):h.update(b)
     return h.hexdigest()
+
+
+def attach_market(frame):
+    """Use the signed 1a code ranges without importing model-training entry points."""
+    result=frame.copy();labels=pd.Series(pd.NA,index=result.index,dtype='string')
+    for name,(_,_,pattern) in MARKETS.items():labels.loc[result.code.str.fullmatch(pattern)]=name
+    if labels.isna().any() or (result.market.notna() & result.market.ne(labels).fillna(False)).any():
+        raise ValueError('pool code and declared market differ')
+    result['market']=labels
+    return result
 
 
 def registrations():
@@ -387,7 +396,7 @@ def reuse_complete(args,registry):
 
 
 def run(args):
-    from verify_factor_candidates_batch2 import clean
+    from verify_factor_candidates_batch1b import clean
     start=time.perf_counter();proof=preflight(args);records,registry=registrations()
     existing=reuse_complete(args,registry)
     if existing is not None:

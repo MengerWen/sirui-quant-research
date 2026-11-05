@@ -93,3 +93,6 @@ D 函数级评核：复用 `history_z` 的前置 60/40、ddof=1；WITHDRAWAL 的
 输入补充核对：原 102 文件之外，补入第 3b 批保留的 ETF-LEAD 三列来源（2026-11-04 r06 的六个股票分年面板）及当前 EVENT-AGE-01 来源（2026-11-05 第 15 轮 r03 的六个股票分年面板），共 12 文件、10,124,241 字节；wenjie 对应规范路径原生 HEAD 均为 404，wangly 允许的 stat 核对大小一致。当前清单为 114 个原样文件；先核验原 102 个和补充 12 个的完整 SHA，再投影。预计文件载荷合计 1,985,224,194 字节；来源审核文件绑定 Git blob 的 LF 字节 SHA，避免把 Windows 工作区换行当成发布身份。全部对照元数据映射覆盖 139 个已签收变体，实际数值列和非数值列的相关性适用范围仍待数据读取核对。
 
 资源与覆盖率复用评核：`formal_factor_resources.observe_scope_resources` 固定验证 100 GiB，不能用于本轮 48 GiB 的 D scope；直接复用 `run_guarded._read_cgroup_resource_snapshot/_resource_usage_delta` 的 cgroup CPU、内存、IO 计量，按阶段保留原始墙钟，冻结另按 guard 凭证拆分。行业覆盖按日和行业保存成员数、有效 f54 数及行业外有效数，可结合本股有效性重建剔除本股后的覆盖率；市场量保存每天各输入及历史门的有效数，不增设覆盖门。
+
+
+wenjie 导入实测：e499c0dc 的代码检出和默认环境锁身份已核对；直接导入第 2 批 runner 的 `attach_market` 会经 `SignedMinutes → SealedImport → szse344_data → tree_models` 加载 sklearn，报 `ImportError: cannot import name AdaBoostRegressor from sklearn.ensemble`。1b 不使用训练能力，因此不通过修补或安装 ML 包解决。市场标签只复用第 1a 批公开的 `MARKETS` 规则，在 1b 内保留同一严格标签核验；独立标量验收和 Pearson 调度在 1b 内保持原有算术、容差及日期/股票日分母，解除旧验收入口对训练模块的间接依赖。原 `scalar_z/clean/equal/linear_quantile`、第 2 批相关性内核和第 3b 批调度已逐函数读取；本机合成前缀、因果扰动和相关性分母测试核对等价范围。生产数学函数、源签收、PIT 行业和持久化公共能力继续直接复用。

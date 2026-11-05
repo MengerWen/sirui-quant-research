@@ -3,17 +3,42 @@ from __future__ import annotations
 
 from functools import lru_cache
 from itertools import combinations
+from concurrent.futures import ProcessPoolExecutor
 import json
 import math
 from pathlib import Path
 import statistics
+import multiprocessing as mp
 
 import numpy as np
 import pandas as pd
-from verify_factor_candidates_batch2 import scalar_z,clean
-from verify_factor_candidates_batch1c import equal
-from verify_factor_candidates_batch3a_round15 import linear_quantile
-from verify_factor_candidates_batch3b_checks import correlations as accepted_correlations
+_CORR_CONTEXT=None
+
+
+def clean(value):
+    if isinstance(value,dict):return {str(k):clean(v) for k,v in value.items()}
+    if isinstance(value,(list,tuple)):return [clean(v) for v in value]
+    if isinstance(value,(np.integer,np.bool_)):return value.item()
+    if isinstance(value,(float,np.floating)):return float(value) if finite(value) else None
+    return value
+
+
+def equal(a,b):
+    if pd.isna(a) or pd.isna(b):return bool(pd.isna(a) and pd.isna(b))
+    return bool(np.isclose(a,b,rtol=1e-6,atol=1e-8))
+
+
+def scalar_z(current,history,minimum=40):
+    values=[float(v) for v in history if finite(v)]
+    if not finite(current) or len(values)<minimum or len(values)<2:return math.nan
+    average=math.fsum(values)/len(values)
+    deviation=math.sqrt(math.fsum((v-average)**2 for v in values)/(len(values)-1))
+    return (current-average)/deviation if deviation>0 else math.nan
+
+
+def linear_quantile(values,q):
+    position=(len(values)-1)*q;lower=math.floor(position);upper=math.ceil(position)
+    return values[lower]+(values[upper]-values[lower])*(position-lower)
 
 
 class Oracle:
@@ -290,9 +315,33 @@ def correlation_inputs(inputs,repo,stock,market):
 
 
 def correlations(inputs,repo,stock,market,workers=15):
+    global _CORR_CONTEXT
     prepared=correlation_inputs(inputs,repo,stock,market)
-    result=accepted_correlations(stock,market,workers=workers,prepared=prepared)
+    _CORR_CONTEXT=prepared
+    pairs=[p for p in combinations(prepared['names'],2) if prepared['new'].intersection(p)]
+    try:
+        if workers==1:values=[correlation_pair(pair) for pair in pairs]
+        else:
+            with ProcessPoolExecutor(max_workers=workers,mp_context=mp.get_context('fork')) as executor:
+                values=list(executor.map(correlation_pair,pairs,chunksize=1,buffersize=30))
+    finally:_CORR_CONTEXT=None
+    shared=bool(prepared['stock'].groupby('date')[sorted(prepared['market_names'])].nunique(dropna=False).eq(1).all().all())
+    maxima={c:max((abs(r['r']) for r in values if c in (r['left'],r['right']) and r['r'] is not None),default=None)
+            for c in prepared['new']}
+    result=dict(pairs=values,high=[r for r in values if r['above_095']],max_abs_by_new_column=maxima,
+                market_shared=shared,sources=prepared['sources'])
     result['categorical_skipped']=prepared['categorical_skipped']
     result['compared_columns']=prepared['names']
     result['new_columns']=sorted(prepared['new'])
     return result
+
+
+def correlation_pair(pair):
+    a,b=pair;data=_CORR_CONTEXT
+    daily=a in data['market_names'] and b in data['market_names']
+    source=data['market'] if daily else data['stock'];values=source[[a,b]].dropna()
+    with np.errstate(invalid='ignore',divide='ignore'):
+        r=values[a].corr(values[b])
+    return dict(left=a,right=b,n=len(values),r=float(r) if finite(r) else None,
+                above_095=bool(abs(r)>.95) if finite(r) else False,
+                denominator='dates' if daily else 'stock_days')
