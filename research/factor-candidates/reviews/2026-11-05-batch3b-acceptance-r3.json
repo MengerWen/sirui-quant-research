@@ -16520,24 +16520,31 @@
     }
   ],
   "catalog": {
+    "source_commit": "e686dcc3e50d3df793531ef0ef5e6f4ca56f8953",
     "dimensions": 72,
     "families": 64,
     "states": {
-      "computed": 33,
+      "computed": 27,
       "idea": 2,
       "in_model": 8,
       "parked": 1,
       "rejected": 1,
-      "reviewed": 19
-    }
+      "reviewed": 25
+    },
+    "input_files": 65,
+    "input_git_lf_sha_manifest": "6b9072d5625de3e03fbe4ba98d29b47e3403ebe8b011a2ec53d914ba2cca199b",
+    "overview_sha256": "7596ebb1baa571ccb8682582bd162cdf0f6b88bdcd5aeeb4e2b451527be34409",
+    "generator": "scripts/render_factor_candidates.py",
+    "validator": "scripts/validate_factor_candidates.py",
+    "source_basis": "committed main Git blobs; workspace changes from other tasks excluded"
   },
   "lifecycle": {
     "status": "closed_with_retained_evidence",
     "review_date": "2026-11-12",
     "local": {
       "runtime_root": "D:\\MG\\_TaskRuntime\\sirui\\factor-candidates-round16-batch3b-20261105-01a1a973",
-      "removed_files": 402,
-      "removed_logical_bytes": 3484888,
+      "removed_files": 467,
+      "removed_logical_bytes": 5030475,
       "tests": [
         {
           "path": "D:\\MG\\_TaskRuntime\\sirui\\factor-candidates-round16-batch3b-20261105-01a1a973\\pytest-pressure-r01",
@@ -16585,7 +16592,19 @@
         "report original-byte identities",
         "review evidence and timing logs"
       ],
-      "physical_allocation_change_measured": false
+      "physical_allocation_change_measured": false,
+      "catalog_snapshot_release": {
+        "path": "D:\\MG\\_TaskRuntime\\sirui\\factor-candidates-round16-batch3b-20261105-01a1a973\\catalog-source-r01",
+        "consumer_finished": true,
+        "file_count": 65,
+        "logical_bytes": 1545587,
+        "retained_source": "Git e686dcc3e50d3df793531ef0ef5e6f4ca56f8953",
+        "verified": true,
+        "absent": true,
+        "removed_files": 65,
+        "removed_logical_bytes": 1545587,
+        "physical_allocation_change_measured": false
+      }
     },
     "server_removed": {
       "files": 4731,
@@ -16705,7 +16724,7 @@
     },
     "retained_server_bytes": 48705293,
     "remaining_temporary_payloads": [],
-    "summary": "本地已移除86个测试载荷文件、437,396逻辑字节，以及316文件、3,047,492逻辑字节的中转副本，合计402文件、3,484,888逻辑字节；测试日志和有界签收元数据保留在任务运行目录。wenjie与wangly两份detached临时检出及wangly热目录均已移除，共4731文件、111,210,880逻辑字节。删除前已核对绝对路径、属主、链接、运行引用、干净检出及目标版本进入远端main；热目录两份容量快照4,513字节先按SHA保存到release-evidence，之后才删除原件。\n\nwangly本轮命名空间最终保留376文件、45,583,367字节，另保留guard 5文件、45,622字节；wenjie生产源316文件、3,047,492字节，控制文件4个、1,296字节，guard 4文件、27,516字节。上述本任务保留的服务器对象合计48,705,293逻辑字节，为本轮源审计、签收结果读取和审核保留，复查日期2026-11-12。旧688日原语、公告源及其他会话产物继续使用原签收位置，未计作本轮新增。\n\n删除后重读两份COMPLETE、全部9个数值分片、314个转入对象及容量快照，SHA一致；原始L2行未落盘。未创建本地全量归档，保留元数据与日志用于审核，临时载荷无遗留。未测量物理分配净变化，上述删除数均为确认缺失文件的逻辑字节，不宣称等量物理空间释放。服务器正式main检出未改动，实际计算由已核对远端main包含的detached版本执行；元数据与报告提交不冒充服务器重新运行。"
+    "summary": "本地已移除86个测试载荷文件、437,396逻辑字节，以及316文件、3,047,492逻辑字节的中转副本，另移除总览生成用的65个Git LF源快照文件、1,545,587逻辑字节，合计467文件、5,030,475逻辑字节；测试日志和有界签收元数据保留在任务运行目录。wenjie与wangly两份detached临时检出及wangly热目录均已移除，共4731文件、111,210,880逻辑字节。删除前已核对绝对路径、属主、链接、运行引用、干净检出及目标版本进入远端main；热目录两份容量快照4,513字节先按SHA保存到release-evidence，之后才删除原件。\n\nwangly本轮命名空间最终保留376文件、45,583,367字节，另保留guard 5文件、45,622字节；wenjie生产源316文件、3,047,492字节，控制文件4个、1,296字节，guard 4文件、27,516字节。上述本任务保留的服务器对象合计48,705,293逻辑字节，为本轮源审计、签收结果读取和审核保留，复查日期2026-11-12。旧688日原语、公告源及其他会话产物继续使用原签收位置，未计作本轮新增。\n\n删除后重读两份COMPLETE、全部9个数值分片、314个转入对象及容量快照，SHA一致；原始L2行未落盘。未创建本地全量归档，保留元数据与日志用于审核，临时载荷无遗留。未测量物理分配净变化，上述删除数均为确认缺失文件的逻辑字节，不宣称等量物理空间释放。服务器正式main检出未改动，实际计算由已核对远端main包含的detached版本执行；元数据与报告提交不冒充服务器重新运行。"
   },
   "implementation_commits": [
     "5394c8b5b47fdcba957507a338937248c0fd00eb",
@@ -16718,9 +16737,10 @@
     "bb35a64eb499616383f0ad2b8d2608e5c0a1900f",
     "7d1b537367f469fe82a6fb118ca706089db367ed",
     "6354a06407fe03f10730be80afd5ce4e2d13fad0",
-    "d09a9fc97adc9f462c95355e1d18036cb11c1310"
+    "d09a9fc97adc9f462c95355e1d18036cb11c1310",
+    "e686dcc3e50d3df793531ef0ef5e6f4ca56f8953"
   ],
-  "report_basis_commit": "d09a9fc97adc9f462c95355e1d18036cb11c1310",
+  "report_basis_commit": "e686dcc3e50d3df793531ef0ef5e6f4ca56f8953",
   "final_commit_location": "Git history for this report; final commit is not self-embedded",
   "not_run": [
     "model inputs",
