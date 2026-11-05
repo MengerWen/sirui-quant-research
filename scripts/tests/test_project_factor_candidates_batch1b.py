@@ -126,3 +126,18 @@ def test_unprojected_inputs_require_full_hash_and_resume_before_projection(tmp_p
     Path(state['records'][0]['path']).write_bytes(b'damaged')
     with pytest.raises(ValueError,match='completed projection'):
         p.prepare_copies(items,tmp_path,state,completed,'a'*64,0,time.monotonic()+60)
+
+
+def test_identical_copies_check_each_source_without_colliding(tmp_path,monkeypatch):
+    from types import SimpleNamespace
+    import time
+    raw=b'identical immutable bytes';digest=hashlib.sha256(raw).hexdigest();reads=[]
+    def stage(source,target,**kwargs):reads.append(source);target.write_bytes(raw)
+    def readback(source):reads.append(source);return digest
+    monkeypatch.setattr(p.ObjectPublication,'for_path',lambda _path:SimpleNamespace(stage_verified=stage,readback_sha256=readback))
+    monkeypatch.setattr(p,'CGROUP',tmp_path);monkeypatch.setattr(p,'_STOP',False)
+    items=[dict(path='/signed/'+name+'/same.parquet',sha256=digest,bytes=len(raw),kind='signed_comparison') for name in ['one','two']]
+    state={'records':[]};completed={}
+    assert p.prepare_copies(items,tmp_path,state,completed,'a'*64,0,time.monotonic()+60)
+    assert reads==[r['path'] for r in items] and len(completed)==2
+    assert state['records'][0]['path']==state['records'][1]['path']

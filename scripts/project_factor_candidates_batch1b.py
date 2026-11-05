@@ -179,8 +179,15 @@ def prepare_copies(items, root, state, completed, request_sha, already_transferr
             recover_record(completed[identifier],source_sha256=item['sha256'],request_sha256=request_sha)
             continue
         target=root/name
-        ObjectPublication.for_path(item['path']).stage_verified(item['path'],target,
-            expected_sha256=item['sha256'],maximum_bytes=item['bytes'])
+        publication=ObjectPublication.for_path(item['path'])
+        if target.exists():
+            if sha(target.read_bytes())!=item['sha256']:
+                raise ValueError('unregistered copy differs; preserve it for inspection')
+            if publication.readback_sha256(item['path'])!=item['sha256']:
+                raise ValueError('duplicate source full checksum differs')
+        else:
+            publication.stage_verified(item['path'],target,
+                expected_sha256=item['sha256'],maximum_bytes=item['bytes'])
         if target.stat().st_size!=item['bytes']:
             raise ValueError('unprojected file size differs')
         record=dict(id=identifier,path=str(target),bytes=target.stat().st_size,sha256=sha(target.read_bytes()),
