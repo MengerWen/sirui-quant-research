@@ -1,0 +1,12 @@
+============================= test session starts ==============================
+platform linux -- Python 3.14.4, pytest-9.1.1, pluggy-1.6.0 -- /tmp/wangly-sirui-server-environment/ca84a8498b019bf0/venv/bin/python
+rootdir: /home/wangly/src/sirui-quant-research
+collecting ... collected 4 items
+
+scripts/tests/test_measure_szse344_cohort_queue.py::test_native_scheduler_equivalence_with_synthetic_inputs PASSED [ 25%]
+scripts/tests/test_szse344_d8.py::test_native_b6_r0_reference_and_d8_share_model_predictions_and_selection[R1-shallow] PASSED [ 50%]
+scripts/tests/test_szse344_d8.py::test_native_b6_r0_reference_and_d8_share_model_predictions_and_selection[R3-deep] PASSED [ 75%]
+scripts/tests/test_szse344_d8.py::test_native_b6_r0_reference_and_d8_share_model_predictions_and_selection[LONG20-shallow] PASSED [100%]
+
+- generated xml file: /home/wangly/.local/state/sirui/szse344-b6-stage1-20261105-01a1a9ba/arena-native-r03-junit.xml -
+============================== 4 passed in 10.21s ==============================
