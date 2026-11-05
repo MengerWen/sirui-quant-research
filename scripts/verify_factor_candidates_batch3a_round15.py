@@ -36,6 +36,12 @@ def median(values,minimum):
     return statistics.median(values) if len(values)>=minimum else math.nan
 
 
+def linear_quantile(previous,q):
+    position=(len(previous)-1)*q
+    a=int(math.floor(position));b=int(math.ceil(position))
+    return previous[a]+(previous[b]-previous[a])*(position-a)
+
+
 def stock_scalar(frame,day,column,calendar):
     f=frame.set_index('date').reindex(calendar)
     i=calendar.index(day)
@@ -157,9 +163,7 @@ def scalar_market_prefix(job):
             previous=sorted(float(v) for v in array[max(0,i-20):i] if valid(v) and v>0)
             derived[name+'_median'].append(statistics.median(previous) if len(previous)>=15 else math.nan)
             if len(previous)>=15:
-                position=(len(previous)-1)*q
-                a=int(math.floor(position));b=int(math.ceil(position));weight=position-a
-                quantile=previous[a]*(1-weight)+previous[b]*weight
+                quantile=linear_quantile(previous,q)
             else:quantile=math.nan
             derived[name+'_threshold'].append(quantile)
             current=math.log(array[i]) if valid(array[i]) and array[i]>0 else math.nan
