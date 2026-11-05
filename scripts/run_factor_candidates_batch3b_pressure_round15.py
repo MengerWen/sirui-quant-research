@@ -54,7 +54,10 @@ def identity(args, revision, *, guarded=True):
         notice = datetime.fromisoformat(args.model_release_notice_at)
         if notice.tzinfo is None or notice > common.moment() or notice <= datetime.fromisoformat('2026-11-05T00:32:00+08:00'):
             raise ValueError('wait for the current V4 release notice')
-    expected = Path('/home/'+account+'/hdd-store/scratch/sirui/factor-candidates/round15-batch3b')
+    workflow_round = getattr(args, 'workflow_round', 15)
+    if workflow_round not in (15, 16):
+        raise ValueError('unapproved PRESSURE workflow round')
+    expected = Path('/home/'+account+'/hdd-store/scratch/sirui/factor-candidates/round'+str(workflow_round)+'-batch3b')
     if not args.root.is_absolute() or expected not in args.root.parents:
         raise ValueError('F output must stay in its account scratch task directory')
     actual = subprocess.check_output(['git','rev-parse','HEAD'], cwd=common.REPO, text=True).strip()
@@ -68,8 +71,9 @@ def identity(args, revision, *, guarded=True):
         if not any(r['group'] == group and r['cpu'] == 2 for r in peers):
             raise ValueError('F requires its two-core guard')
         memory = (Path('/sys/fs/cgroup')/group.lstrip('/')/'memory.max').read_text().strip()
-        if memory == 'max' or int(memory) > 20 << 30:
-            raise ValueError('F guard exceeds the approved 20GiB ceiling')
+        ceiling = (100 if workflow_round == 16 else 20) << 30
+        if memory == 'max' or int(memory) > ceiling:
+            raise ValueError('F guard exceeds the approved memory ceiling')
     return peers
 
 
@@ -97,13 +101,14 @@ def preflight(args):
     if not env['complete'] or env['lock_sha256'] != sha256_file(common.REPO/'requirements/server-py314.lock'):
         raise ValueError('locked server environment differs')
     proof = dict(status='passed',account=args.account,revision=args.revision,at=common.moment().isoformat(),
-        peers=peers,cpu=2,guard_memory_max_bytes=2 << 30,hard_memory_ceiling_bytes=20 << 30,
+        peers=peers,cpu=2,guard_memory_max_bytes=2 << 30,
+        hard_memory_ceiling_bytes=(100 if getattr(args,'workflow_round',15)==16 else 20) << 30,
         memory_basis='two 64MiB page buffers plus Arrow/Python; previous four-probe guard peak 94035968 bytes; serial F acquisition',
         current_account=account,projected_peak_bytes=peak,quota_bytes=quota,
         task_budget_bytes=TASK_BUDGET,other_growth_bytes=args.other_growth_bytes,failure_reserve_bytes=reserve,
         system_remaining_bytes=remaining,system_reserve_bytes=SYSTEM_FREE_RESERVE_BYTES,
         environment=str(environment),environment_sha256=sha256_file(environment),python=os.sys.executable,
-        scientific='round15 F; unchanged pressure definitions; P07; no raw L2 persistence',
+        scientific='round'+str(getattr(args,'workflow_round',15))+' PRESSURE; unchanged definitions; P07; no raw L2 persistence',
         scale=dict(missing_days=76,etfs=9,total_expected_etf_days=764*9),
         recovery='immutable per-ETF scalar receipts and per-day payloads; signed old 688 days reused on wangly',
         stability='bounded research gateway reused; new full 76-day continuity and end-to-end time measured during acquisition',
@@ -182,7 +187,9 @@ def missing_dates():
 def acquire(args):
     require(args)
     diagnostic = read_json(args.root/'diagnostic.json')
-    if diagnostic['status'] != 'confirmed_absence_in_probed_ETFs':
+    expected = ('confirmed_empty_opening_window' if getattr(args,'workflow_round',15)==16
+                else 'confirmed_absence_in_probed_ETFs')
+    if diagnostic['status'] != expected:
         raise ValueError('PRESSURE diagnosis has not established an approved continuation case')
     days = missing_dates()
     wall,cpu = time.perf_counter(),time.process_time()
@@ -199,13 +206,21 @@ def acquire(args):
                 if row['date'] != day or row['etf'] != etf or row['preregister_sha256'] != sha256_file(PRE):
                     raise ValueError('scalar recovery identity differs')
             else:
-                frame,metrics = query_etf_trade(day,etf,args.revision,args.root/'progress'/('ETF-query-'+day+'.json'),
-                    arrow_threads=1,identity_check=lambda revision:identity(args,revision))
+                diagnosed_empty = getattr(args,'workflow_round',15)==16 and day==DAY and etf=='510050'
+                if diagnosed_empty:
+                    from snapshot.io import StreamMetrics
+                    frame,metrics = pd.DataFrame(columns=COLUMNS),StreamMetrics()
+                else:
+                    frame,metrics = query_etf_trade(day,etf,args.revision,args.root/'progress'/('ETF-query-'+day+'.json'),
+                        arrow_threads=1,clock_offset_hours=0,identity_check=lambda revision:identity(args,revision))
                 reduced = math3.trade_flows(frame,day,[etf]).reset_index().iloc[0]
                 row = dict(date=day,etf=etf,preregister_sha256=sha256_file(PRE),revision=args.revision,
                     empty_window=len(frame)==0,known_direction_date=day in KNOWN_DIRECTION_DAYS,
                     values={k:None if pd.isna(v) else float(v) for k,v in reduced.items() if k!='etf'},
                     telemetry=asdict(metrics),raw_l2_persisted=False,at=common.moment().isoformat())
+                if diagnosed_empty:
+                    row['source_diagnostic'] = dict(path=str(args.root/'diagnostic.json'),
+                        sha256=sha256_file(args.root/'diagnostic.json'))
                 saved[etf] = row
                 durable_json(item,saved)
                 del frame

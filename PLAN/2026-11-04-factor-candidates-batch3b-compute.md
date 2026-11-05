@@ -156,3 +156,25 @@ EVENT按`bc90b14509c858ed68e77e5c4dee12034f716b6c`完成r03速度门及全期。
 PRESSURE按上文F诊断停止，76日未补取、3列保持reviewed。EVENT两族改为computed，旧签收值与源未改，supersedes只替代原AGE-01和CONGESTION-01。验收报告为`research/factor-candidates/reviews/2026-11-05-batch3b-acceptance-r2.md`及同名JSON，含联合分类分布、两市缺失和无合格事件比例、旧新相关、完整运行身份及保留源。
 
 两账户临时检出、热目录及本机独占测试载荷均已按用途与引用核对后移除，必要运行凭证保存并原生回读；本会话scope、交易定时器与监控已退出，不建立监控定时任务。新任务前缀合计68对象、5,479,384字节，复查2026-11-12，不自动删除。未进入模型；最终报告推送后停止，等待审核。
+
+
+## 第16轮：PRESSURE零偏移诊断与CONGESTION区间规则
+
+执行`2026-11-05-factor-candidates-round16.md`。A发布提交为`5394c8b5b47fdcba957507a338937248c0fd00eb`。本轮仅处理PRESSURE和CONGESTION；AGE-01保留第15轮签收版本，不进入模型。wangly的第3a批scope、检出及输出保持原样，待其scope退出且账户准入通过后才开始本轮面板及公告计算。
+
+逐笔成交`l2.trade.data_time`按交易所时间处理，偏移0；`source_time_basis`和`run_id`是`l2.snapshot`外部快照字段。06-30的510300/09:30:21和510050/11:12样本均位于沪市基金连续竞价时段（交易规则摘要第12.1节、沪2023版2.4.2）；已签收688日也按偏移0取数。最后1次诊断为510050/2026-06-30全天、单日单代码、无时间条件的研究网关分页，只读code、seq、channel_no、data_time、received_time；原始行不落盘。记录总行数、首末两笔、[09:30,09:35)行数、09:15至15:00半小时分段（最后一段14:45–15:00）和received_time−data_time中位数及范围。窗口内有行则停PRESSURE并报告原窗口SQL与差异；无行则该ETF及含该ETF股票缺失，报告首笔时刻，不再发原因诊断查询。
+
+无行分支只补76日。06-30/510050直接复用全天诊断的空窗结论，其余ETF正常取。整窗无行不填0、不删产品；全期空窗ETF日超过764×9的5%停下。07-13、07-14方向缺失单列，不计入5%门。wenjie使用2核/2GiB/swap 0 guard及账户共享SQL槽；2GiB来自已有94,035,968字节峰值、64MiB页预算和解释器余量，实际峰值另测。总控10:05取消20G限制，账户CPU≤16核、guard内存≤100G。交易冻结默认生效；时钟现场重测后使用公共guard的时差保护。
+
+### 函数级复用与验收边界
+
+|入口|复用决定、合同和性能依据|
+|---|---|
+|`run_factor_candidates_batch3b_pressure_round15.identity/preflight/require/acquire/empty_stop`|扩展显式第16轮身份和诊断通过状态，复用容量、2核guard、逐ETF标量恢复、签收及5%门。第15轮诊断guard峰值约0.09GiB、1.71秒；76日连续取数耗时本轮测量。旧轮默认合同保持。|
+|`QueryPlan.for_research/load_table_code_range`、`factor_candidates_batch3b_trades.query_etf_trade`|全天诊断采用公共单代码有界范围页，页发起前保存尝试，重复调用拒绝；不使用LIMIT抽样代替全日。76日复用既有窗口查询、共享SQL槽、90秒/100万行/64MiB页及空窗/方向统计，不引入第二套网关。|
+|`trade_flows`、日级Parquet收据、`native_readback`|直接复用唯一成交身份、P07、方向覆盖95%及逐对象SHA；全天诊断只保存派生分布。76日和688日通过显式原料根合并，完整原料模式防止漏日触发重取。|
+|`run_factor_candidates_batch3b_compute`、`Oracle`、`raw_checks/future_checks/correlations`|面板、前缀、未来信息、相关性和发布完整回读复用公共入口。公告仅替换CONGESTION两列；第15轮全期EVENT约28分钟、峰值13.884GiB，未来核验实际4个日期worker约3.27核。新规则的数学与边界另做小样本独立对照。|
+|`event_day/event_panel`及`history_z`|扩展显式区间策略；已确认公司集合为下限，与当时可见身份未知公司的并集为上限，整数比较100×差≤上限；覆盖未知门保留，历史60/40及样本标准差不变。|
+|公共预注册读取器、目录校验、总览生成器|新补充表仅2个CONGESTION ID，绑定第15轮Git LF SHA及族定义；AGE不替换。OVERVIEW先pull后生成。|
+
+本机任务根为`D:/MG/_TaskRuntime/sirui/factor-candidates-round16-batch3b-20261105-01a1a973/`；控制和测试日志预算32MiB，日原料中转16MiB，测试使用独占basetemp。wenjie新持久前缀为`/home/wenjie/hdd-store/scratch/sirui/factor-candidates/round16-batch3b/fc-pressure-20261105-01a1a973/`，日原料与派生证据预算16MiB。wangly使用新的round16 attempt，新增面板和验收预算512MiB、临时峰值1GiB；公告源、688日原料和历史权重只读复用，不复制。各账户临时detached检出为`/tmp/<账户>-fc-round16-01a1a973`，预算128MiB；用途为保护已有运行检出并绑定已推送SHA。每账户最后消费者退出后核引用和成果身份，再移除检出与热副本；中转在wangly逐对象SHA签收后释放。源、数值和必要凭证保留供审核，复查2026-11-12，不自动删除。完整运行前另核当前系统盘、S3、热暂存、其他任务待写预算、环境和科学身份；准入失败不启动。
