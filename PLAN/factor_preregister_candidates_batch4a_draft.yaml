@@ -1,0 +1,265 @@
+# 草案，未冻结。待测项及建议值均须审核；本文件不授权计算，也不接入生产入口。
+# YAML 合并键只复用同族合同；各记录仍对应一个候选数值列。参数依据见同日草案报告。
+schema_version: factor_preregister_v1
+registry_version: factor_candidates_batch4a_draft_20261105
+review_commit: 4454c1d731ba5399eab18311eb0590d039ffa431
+decision_time: 09:35
+counts: {total: 23, stock: 0, market: 23, industry: 0, categorical: 0}
+research_scope:
+  first: '2024-01-02'
+  last: '2026-10-30'
+  warmup_days: 0
+  total_days: 683
+  formal_first: '2024-01-02'
+  expected_days: 683
+  expected_rows: 3517578
+  universe: 建议复用已签收两市PIT池；expected_rows是股票池对照数，market实际每列683个日期槽；不补取热身历史。
+scope_identities:
+  szse:
+    path: 因子/algobench/configs/open5m_corrected_344_scope_v3.json
+    file_sha256: 3801a197d562e7e83ba585566820d10a0dab9116ed28315757d790752a3ce821
+    content_sha256: 6614fc78927452ea9f45ab6fc7d15f7d9515cef41270a5ab6db3d1d8f9a7b784
+  sse:
+    path: 因子/algobench/configs/sse_public_340_scope_v3.json
+    file_sha256: a107b4dc945a2594a3f827d52ae2597efaa867d0d5054f877bf46667e179691a
+    content_sha256: 4137a50de897f42939892ad814bd4417e8791823d0fea34eb19db5f1221a6666
+input_versions:
+  minutes:
+    source: /home/wenjie/hdd-store/outputs/sirui/published/rqdata-1m/rq1m-full-20261031-r01
+    identity: manifest SHA=213a273157b8a35dbc218afc474958fb69e532d6d80a2c1536a8faf8509902ed；TRANSFER_MANIFEST SHA=1fdbbf7df987e24e99b07b9eafec37125f2d88bdb9a4aa518232fe56ccc8bc4f；coverage_index SHA=3e5049016e780900f7b8650439a0835e2470126cc5fff96771640848639cf073。
+    fields: [rq_code, date, timestamp, open, high, low, close, volume, total_turnover]
+    latest: 2024-01-02至2026-10-30；当日最多09:35结束标签，事件严格早于09:35:00；不复权。覆盖索引指向的旧源也须读取。
+  previous_minutes:
+    source: /home/wenjie/hdd-store/outputs/sirui/published/rqdata-1m/rq1m-szse-signal-20261029-r01
+    identity: manifest SHA=8db32c822a5b34dc7155fce94ed8ebda40eee6298bc83fe6b2d48debf8134d6f；TRANSFER_MANIFEST SHA=51bea75412779bda89d2752ceeaae7729a0a20969da188b45845f6939c7da3d2。
+    latest: 2025-10-09至2026-06-30；按主源coverage_index联合读取，不把单一新根当作完整来源。
+  futures:
+    source: /home/wenjie/hdd-store/outputs/sirui/published/rqdata-futures-contracts/rq-futures-contracts-20261102-r01
+    identity: manifest SHA=8b23e7892546ad62f3165021b028853dbb578188cfd461598abed91406a3ac7d；TRANSFER_MANIFEST SHA=121199cdfd45bd31205e811183f4e9cd1a9330bea169f39c53f81e42594933ee。
+    fields: [rq_code, date, timestamp, open, high, low, close, volume, total_turnover, open_interest, settlement]
+    latest: 2023-12-01至2026-10-30共704日；逐日四个存续合约日线，近月和次月分钟及持仓量；前收用close，不用settlement冒充。
+  contracts:
+    source: 主分钟源dominant_contracts.json与contract_information.json，结合期货补充源合约信息
+    fields: [order_book_id, underlying_symbol, listed_date, last_trading_date, de_listed_date]
+    latest: rule=0、rank=1逐日映射；须另核可知日期。近月/次月清单不等于主力清单。
+    identity: 原清单身份受上述源manifest约束；未来冻结前须绑定实际消费文件SHA、合约日历及映射交集，本轮未登录服务器复核现存文件。
+  instruments:
+    source: 已签收1a参考输入；分钟源逐日股票名单只作对照
+    identity: 1a manifest SHA=ce23363e5c81c91199224cc16feebacb5229064925168197ccb27dacbe654e4a；签收原件在wangly，wenjie可用副本尚待核对，本轮不传输。
+    latest: MARKET-ABSORB的名单及停复牌属性须截至T−1可知，不能用T日收盘状态缩小覆盖分母。
+  calendar:
+    source: 已签收交易日历和期货合约交易日历
+    latest: 截至T−1已知的交易日；不足5交易日换约边界按实际最后交易日核对。
+  weights:
+    source: 已签收3b ETF-LEAD滞后指数权重；具体宽基待审核选择
+    latest: 如批准加权候选，只用M−2月末或更早最新已知权重；wenjie副本及所选指数覆盖待核对。
+deferred_variants: []
+records:
+- &im
+  record_id: VAR-BASIS-IM-001-01
+  variant_id: VAR-BASIS-IM-001-01
+  family_id: FAM-BASIS-IM-001
+  batch: 4a
+  market_columns: {szse: fc__basis_im_001_01__mkt_szse, sse: fc__basis_im_001_01__mkt_sse}
+  shared_market_column: fc__basis_im_001_01__shared_market
+  definition: >-
+    用实际持有的 IM 主力合约相对中证 1000 计算年化基差，观察水平及相对前一日的变化；主力规则沿用米筐全期取数 PLAN（rule=0, rank=1），相对前一日变化使用同一实际合约，不用连续合约拼接。主力合约（rule=0, rank=1）距最后交易日不足5个交易日时改用下一合约；相对前日变化仍用同一实际合约；到期日不年化。分钟价格只取09:35前已完成且实际可得的共同端点。（第 2 轮审核修改，用户 2026-10-31 确认） （第3轮审核修改，用户2026-10-31确认）
+    建议端点固定09:35标签close，缺任一端点不退到不同分钟。基差符号、比例分母、年化基准和剩余期限口径待测并交审核；未定前不生成本列。到期日年化列缺失，不用非年化值混入。单位随年化公式一并审核。
+  computed_form: raw
+  scope: market
+  inputs: [IM实际合约与000852共同端点价格, 同一实际合约前一交易日close及现货前收, 最后交易日和逐日主力映射]
+  input_contracts: [minutes, previous_minutes, futures, contracts, calendar]
+  latest_time: 09:35 Asia/Shanghai
+  missing_rules: &market_missing
+  - 缺输入、价格非正或身份不一致时缺失；来源未签收则停列；未知不填0，不用09:36，不将市场列作截面标准化。
+  - market每天只存一份shared_market；两市列名是广播别名，不是两份独立特征。缺失率以日期为分母，股票广播权重另报。
+  - 待测参数未审核前保持草案，不以公共函数默认值替代；本批没有不适用数值类别。
+  source_family:
+    path: research/factor-candidates/families/FAM-BASIS-IM-001.yaml
+    sha256: 530c6a62edee382c080f45bbd8bb30e8636b073e659d3f5a0ad41659a0e800cf
+    hash_scope: Git blob LF bytes
+  review_commit: 4454c1d731ba5399eab18311eb0590d039ffa431
+  basis: 原族主量照录；端点建议类比已签收3b VAR-ETF-LEAD-001-01共同09:35端点；年化和符号无已签收同类依据，按同日报告测量并交审核。
+- <<: *im
+  record_id: VAR-BASIS-IM-001-02
+  variant_id: VAR-BASIS-IM-001-02
+  market_columns: {szse: fc__basis_im_001_02__mkt_szse, sse: fc__basis_im_001_02__mkt_sse}
+  shared_market_column: fc__basis_im_001_02__shared_market
+  definition: 固定T日实际选中合约，取T日09:35年化基差减该合约前一交易日收盘年化基差；前收不是待定端点。两时点使用各自剩余期限，同一待审年化公式；不能相减两个不同合约。上一日同约价格、现货前收或年化期限无效则缺失。
+  computed_form: change_vs_prev_day
+  basis: 原族已定同合约前收；固定本日选择对象回看类比已签收3b VAR-ETF-LEAD-001-03，不能照搬其ETF日间窗口。
+- <<: *im
+  record_id: VAR-BASIS-IM-001-03
+  variant_id: VAR-BASIS-IM-001-03
+  market_columns: {szse: fc__basis_im_001_03__mkt_szse, sse: fc__basis_im_001_03__mkt_sse}
+  shared_market_column: fc__basis_im_001_03__shared_market
+  definition: 建议对每日按已定选约规则形成的01主量作自身历史z；此前60个交易日槽、至少40有效值，均值和样本标准差ddof=1，不含T，有符号量不取对数，标准差0缺失。分母为历史样本标准差。跨换约日主量序列的可比性待测；不拼接连续合约价格，不补取热身。
+  computed_form: ts_zscore_own_history
+  basis: 类比已签收第2批VAR-FUTLEAD-DOMINANCE-001-02的期现市场状态自身历史60/40、样本标准差；换月可比性不能由该例代证，按报告待测。
+- &lead
+  record_id: VAR-BASIS-LEAD-002-01
+  variant_id: VAR-BASIS-LEAD-002-01
+  family_id: FAM-BASIS-LEAD-002
+  batch: 4a
+  market_columns: {szse: fc__basis_lead_002_01__mkt_szse, sse: fc__basis_lead_002_01__mkt_sse}
+  shared_market_column: fc__basis_lead_002_01__shared_market
+  definition: >-
+    对 IH/IF/IC/IM 分别计算 09:30–09:35 已完成分钟内的期货收益减对应现货指数收益，并保留最后一到数分钟的差分；可以按全市场使用 IM/IC，也可以下一轮做按股票指数归属映射的变体。
+    本列为IH对000016。建议简单收益差10000*((F_end/F_start-1)-(S_end/S_start-1))，分母分别为同期起点期货价和现货价，单位bp；终点固定09:35。09:30起点价格标签待测，不用09:31close悄悄缩短主窗口；实际合约的主力规则、换月及可知日期待测。不得用日末才形成的当日主力身份。
+  computed_form: raw
+  scope: market
+  inputs: [IH/IF/IC/IM实际合约与000016/000300/000905/000852同步分钟, 当时可知主力身份及合约到期日]
+  input_contracts: [minutes, previous_minutes, futures, contracts, calendar]
+  latest_time: 09:35 Asia/Shanghai
+  missing_rules: *market_missing
+  source_family:
+    path: research/factor-candidates/families/FAM-BASIS-LEAD-002.yaml
+    sha256: 745a16a48ca38f29446a2dac2bb862f3fa661b6d96c9b7c3afafc8dec79ecc6d
+    hash_scope: Git blob LF bytes
+  review_commit: 4454c1d731ba5399eab18311eb0590d039ffa431
+  basis: 简单收益差类比已签收3b VAR-ETF-LEAD-001-01；四品种分列类比第2批FUTLEAD的IC/IM分列，避免无依据合并权重。标签、合约规则和残差参数按报告待测。
+- <<: *lead
+  record_id: VAR-BASIS-LEAD-002-02
+  variant_id: VAR-BASIS-LEAD-002-02
+  market_columns: {szse: fc__basis_lead_002_02__mkt_szse, sse: fc__basis_lead_002_02__mkt_sse}
+  shared_market_column: fc__basis_lead_002_02__shared_market
+  definition: IF对000300的同期简单收益差，公式、分母、端点和待测合约合同同01；不与其他品种合并。
+- <<: *lead
+  record_id: VAR-BASIS-LEAD-002-03
+  variant_id: VAR-BASIS-LEAD-002-03
+  market_columns: {szse: fc__basis_lead_002_03__mkt_szse, sse: fc__basis_lead_002_03__mkt_sse}
+  shared_market_column: fc__basis_lead_002_03__shared_market
+  definition: IC对000905的同期简单收益差，公式、分母、端点和待测合约合同同01；不与其他品种合并。
+- <<: *lead
+  record_id: VAR-BASIS-LEAD-002-04
+  variant_id: VAR-BASIS-LEAD-002-04
+  market_columns: {szse: fc__basis_lead_002_04__mkt_szse, sse: fc__basis_lead_002_04__mkt_sse}
+  shared_market_column: fc__basis_lead_002_04__shared_market
+  definition: IM对000852的同期简单收益差，公式、分母、端点和待测合约合同同01；不与其他品种合并。
+- &lead_short
+  <<: *lead
+  record_id: VAR-BASIS-LEAD-002-05
+  variant_id: VAR-BASIS-LEAD-002-05
+  market_columns: {szse: fc__basis_lead_002_05__mkt_szse, sse: fc__basis_lead_002_05__mkt_sse}
+  shared_market_column: fc__basis_lead_002_05__shared_market
+  definition: IH对000016的最后K分钟简单收益差，期现同起同止，终点09:35，分母为各自09:35−K的有效价。K待测，暂不锁定1/2/3中的任何值；本草案以vs_prior_window承载族中短窗差分，是否需改为other交审核，不把K个方案计成已定多列。
+  computed_form: vs_prior_window
+  basis: 原族已列最后一到数分钟；无已签收同类K，按报告核1/2/3分钟的端点身份、完整率与异步，不用收益表现择K；computed_form语义交审核。
+- <<: *lead_short
+  record_id: VAR-BASIS-LEAD-002-06
+  variant_id: VAR-BASIS-LEAD-002-06
+  market_columns: {szse: fc__basis_lead_002_06__mkt_szse, sse: fc__basis_lead_002_06__mkt_sse}
+  shared_market_column: fc__basis_lead_002_06__shared_market
+  definition: IF对000300的最后K分钟差分，分母和待测K、形式语义同05。
+- <<: *lead_short
+  record_id: VAR-BASIS-LEAD-002-07
+  variant_id: VAR-BASIS-LEAD-002-07
+  market_columns: {szse: fc__basis_lead_002_07__mkt_szse, sse: fc__basis_lead_002_07__mkt_sse}
+  shared_market_column: fc__basis_lead_002_07__shared_market
+  definition: IC对000905的最后K分钟差分，分母和待测K、形式语义同05。
+- <<: *lead_short
+  record_id: VAR-BASIS-LEAD-002-08
+  variant_id: VAR-BASIS-LEAD-002-08
+  market_columns: {szse: fc__basis_lead_002_08__mkt_szse, sse: fc__basis_lead_002_08__mkt_sse}
+  shared_market_column: fc__basis_lead_002_08__shared_market
+  definition: IM对000852的最后K分钟差分，分母和待测K、形式语义同05。
+- &lead_delta
+  <<: *lead
+  record_id: VAR-BASIS-LEAD-002-09
+  variant_id: VAR-BASIS-LEAD-002-09
+  market_columns: {szse: fc__basis_lead_002_09__mkt_szse, sse: fc__basis_lead_002_09__mkt_sse}
+  shared_market_column: fc__basis_lead_002_09__shared_market
+  definition: IH对000016的01主量减前一交易日同一早盘窗口主量，单位bp；固定T日选中的实际合约回看，不用两日各自主力拼接。各日收益分母均为该日有效起点价；任一主量或同合约历史缺失则缺失。窗口和选约仍待测。
+  computed_form: change_vs_prev_day
+  basis: 同日选择对象固定后回看类比已签收3b VAR-ETF-LEAD-001-03；不借IM族的前收窗口替代本族同窗日差。
+- <<: *lead_delta
+  record_id: VAR-BASIS-LEAD-002-10
+  variant_id: VAR-BASIS-LEAD-002-10
+  market_columns: {szse: fc__basis_lead_002_10__mkt_szse, sse: fc__basis_lead_002_10__mkt_sse}
+  shared_market_column: fc__basis_lead_002_10__shared_market
+  definition: IF对000300的02主量同窗日差，分母、固定合约和缺失规则同09。
+- <<: *lead_delta
+  record_id: VAR-BASIS-LEAD-002-11
+  variant_id: VAR-BASIS-LEAD-002-11
+  market_columns: {szse: fc__basis_lead_002_11__mkt_szse, sse: fc__basis_lead_002_11__mkt_sse}
+  shared_market_column: fc__basis_lead_002_11__shared_market
+  definition: IC对000905的03主量同窗日差，分母、固定合约和缺失规则同09。
+- <<: *lead_delta
+  record_id: VAR-BASIS-LEAD-002-12
+  variant_id: VAR-BASIS-LEAD-002-12
+  market_columns: {szse: fc__basis_lead_002_12__mkt_szse, sse: fc__basis_lead_002_12__mkt_sse}
+  shared_market_column: fc__basis_lead_002_12__shared_market
+  definition: IM对000852的04主量同窗日差，分母、固定合约和缺失规则同09。
+- &lead_residual
+  <<: *lead
+  record_id: VAR-BASIS-LEAD-002-13
+  variant_id: VAR-BASIS-LEAD-002-13
+  market_columns: {szse: fc__basis_lead_002_13__mkt_szse, sse: fc__basis_lead_002_13__mkt_sse}
+  shared_market_column: fc__basis_lead_002_13__shared_market
+  definition: IH对000016的FAM-FUTLEAD-RESIDUAL-002同族候选；仅用T−1以前历史模型校准当日期现尚未吸收收益残差。回归方向、截距、解释变量、训练窗口、最少有效日、秩条件和残差单位/分母待测；未定前不计算，不能把raw收益差称为校准残差。
+  computed_form: other
+  basis: 原族P1a补充候选；无已签收同类回归合同，按报告完成训练身份、缺值、秩和独立前缀测量再审核。
+- <<: *lead_residual
+  record_id: VAR-BASIS-LEAD-002-14
+  variant_id: VAR-BASIS-LEAD-002-14
+  market_columns: {szse: fc__basis_lead_002_14__mkt_szse, sse: fc__basis_lead_002_14__mkt_sse}
+  shared_market_column: fc__basis_lead_002_14__shared_market
+  definition: IF对000300的历史校准残差候选，全部待测规格、分母和停止条件同13。
+- <<: *lead_residual
+  record_id: VAR-BASIS-LEAD-002-15
+  variant_id: VAR-BASIS-LEAD-002-15
+  market_columns: {szse: fc__basis_lead_002_15__mkt_szse, sse: fc__basis_lead_002_15__mkt_sse}
+  shared_market_column: fc__basis_lead_002_15__shared_market
+  definition: IC对000905的历史校准残差候选，全部待测规格、分母和停止条件同13。
+- <<: *lead_residual
+  record_id: VAR-BASIS-LEAD-002-16
+  variant_id: VAR-BASIS-LEAD-002-16
+  market_columns: {szse: fc__basis_lead_002_16__mkt_szse, sse: fc__basis_lead_002_16__mkt_sse}
+  shared_market_column: fc__basis_lead_002_16__shared_market
+  definition: IM对000852的历史校准残差候选，全部待测规格、分母和停止条件同13。
+- &absorb
+  record_id: VAR-MARKET-ABSORB-001-01
+  variant_id: VAR-MARKET-ABSORB-001-01
+  family_id: FAM-MARKET-ABSORB-001
+  batch: 4a
+  market_columns: {szse: fc__market_absorb_001_01__mkt_szse, sse: fc__market_absorb_001_01__mkt_sse}
+  shared_market_column: fc__market_absorb_001_01__shared_market
+  definition: >-
+    在T-1已确定的沪深A股名单中，取当日09:31首根分钟线open为起点、最后共同可用分钟close为终点，计算各股开盘后对数收益bp，取等权截面中位数。只纳入首分钟实际有成交、价格有效且未停牌者；缺失不填零，同时保留有效覆盖数。以全市场中位数避免少数指数权重股主导；宽基加权口径是同族变体。 先固定全市场共同终点；终点缺失股票剔除，不让各股自行采用不同终点。
+    建议共同终点固定09:35标签close，个股r=10000*ln(close_0935/open_0931)，分母为本股首根open；有效数n除T−1固定合格池N须>=90%，N=0缺失；当日无首分钟成交或缺端点只减n，不事后减N。n、N及淘汰原因作验收摘要，不另增特征列。
+  computed_form: raw
+  scope: market
+  inputs: [T−1已确定沪深A股名单及停复牌状态, 当日09:31open与volume及09:35close, 历史同口径市场量]
+  input_contracts: [minutes, previous_minutes, instruments, calendar]
+  latest_time: 09:35 Asia/Shanghai
+  missing_rules: *market_missing
+  source_family:
+    path: research/factor-candidates/families/FAM-MARKET-ABSORB-001.yaml
+    sha256: 0456342b30160e708f081a40d6a5a5c0246fe32b5f96b843901471e05f08aff8
+    hash_scope: Git blob LF bytes
+  review_commit: 4454c1d731ba5399eab18311eb0590d039ffa431
+  basis: 主量照录；90%有效股票覆盖和首分钟open窗口类比已签收第2批VAR-BREADTH-ONESIDED-001-01，不沿用ETF的权重覆盖分母；历史变换参数逐列注明。
+- <<: *absorb
+  record_id: VAR-MARKET-ABSORB-001-02
+  variant_id: VAR-MARKET-ABSORB-001-02
+  market_columns: {szse: fc__market_absorb_001_02__mkt_szse, sse: fc__market_absorb_001_02__mkt_sse}
+  shared_market_column: fc__market_absorb_001_02__shared_market
+  definition: 建议01主量减此前60个交易日同口径均值，再除历史样本标准差ddof=1；至少40有效值，不含T，不取对数，零标准差缺失。历史主量仍须通过自身90%股票覆盖门；不补取热身。
+  computed_form: ts_zscore_own_history
+  basis: 类比已签收第2批VAR-BREADTH-ONESIDED-001-02，同为首五分钟市场截面收益归约的历史状态量，采用60/40及样本标准差。
+- <<: *absorb
+  record_id: VAR-MARKET-ABSORB-001-03
+  variant_id: VAR-MARKET-ABSORB-001-03
+  market_columns: {szse: fc__market_absorb_001_03__mkt_szse, sse: fc__market_absorb_001_03__mkt_sse}
+  shared_market_column: fc__market_absorb_001_03__shared_market
+  definition: 建议01主量减此前20交易日同口径主量中位数，至少15有效日，不含T；单位仍为bp，不另除尺度，缺历史则缺失。
+  computed_form: vs_prior_window
+  basis: 类比已签收第2批VAR-CLOSE-CONCENTRATION-001-05的主量减此前20日中位数、至少15有效值及排除本观测；此处观察日是T，历史截至T−1。
+- <<: *absorb
+  record_id: VAR-MARKET-ABSORB-001-04
+  variant_id: VAR-MARKET-ABSORB-001-04
+  market_columns: {szse: fc__market_absorb_001_04__mkt_szse, sse: fc__market_absorb_001_04__mkt_sse}
+  shared_market_column: fc__market_absorb_001_04__shared_market
+  definition: 宽基加权同族候选。建议对各成分同窗对数收益bp取滞后指数权重加权均值，分母为有效成分权重和；有效权重/完整已知权重>=95%，覆盖部分归一。指数身份和采用加权均值还是加权中位数待测、交审核，不能在未选指数时开算；权重未知缺失。该候选替换01等权归约，不修改01主量。
+  input_contracts: [minutes, previous_minutes, instruments, calendar, weights]
+  basis: 加权均值、95%已知权重覆盖、M−2月末滞后类比已签收3b VAR-ETF-LEAD-001-01；其ETF名单不能代替本族宽基选择，统计量与指数身份按报告待测。
