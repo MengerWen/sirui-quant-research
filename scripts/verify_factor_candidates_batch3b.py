@@ -179,6 +179,31 @@ class Oracle:
                       for c,date,anchor in unknown)
         names={k[0] for k,date in anchors.items() if k[0] in codes and previous<=date<=day}
         value=len(names)/denominator if denominator and not uncertain else math.nan
+        if self.metadata.get('congestion_policy') == 'round16_interval':
+            # Count business names independently of the vectorized interval implementation.
+            cutoff=pd.Timestamp(day+' 09:35')
+            unknown_names=set()
+            for r in self.events.itertuples(index=False):
+                if (r.code in codes and previous<=r.info_date<=day and pd.notna(r.create_tm)
+                        and r.create_tm<cutoff and (pd.isna(r.period) or pd.isna(r.event_type))
+                        and not bool(getattr(r,'classification_unknown',False))):
+                    unknown_names.add(r.code)
+            upper=len(names|unknown_names)
+            coverage_unknown=False
+            # Missing ingestion or unresolved classification retain their original uncertainty gate.
+            classification=self.events.get('classification_unknown',pd.Series(False,index=self.events.index)).fillna(False)
+            coverage_mask=self.events.create_tm.isna() | classification
+            coverage=self.events.loc[coverage_mask | (self.events.period.notna() & self.events.event_type.notna())]
+            if coverage_mask.any():
+                original=self.events
+                try:
+                    self.events=coverage
+                    _,_,_,coverage_uncertain=self.event_state(day)
+                finally:
+                    self.events=original
+                coverage_unknown=any(c in codes and (previous<=date<=day or anchor is not None and previous<=anchor<=day)
+                    for c,date,anchor in coverage_uncertain)
+            value=len(names)/denominator if denominator and not coverage_unknown and 100*(upper-len(names))<=upper else math.nan
         self.congestion_cache[day]=value
         return value
 

@@ -82,6 +82,11 @@ def source_inputs(args):
     if set(args.families)&{'pressure','lead'}:
         downloads.checked_mapping(SimpleNamespace(value=probe))
     metadata = downloads.read_metadata(args.input_root/'pool-calendar-metadata.json')
+    registry=getattr(args,'preregister',PRE)
+    if registry!=PRE:
+        registered=source.registered(registry)
+        if registered.get('congestion_policy')=='round16_interval':
+            metadata.update(congestion_policy='round16_interval',include_event_age=False)
     weights, minutes, announcements = [], [], []
     minute_groups=0
     required = ['order_book_id','title','category','info_type','info_date','create_tm']
@@ -207,7 +212,9 @@ def panels(raw, days, pool, flows, endpoints, weights, etf_minutes, announcement
         extra.update(selection=selection,delta=delta)
     if 'events' in families:
         age, market, reasons = events.event_panel(announcement_events, days, pool,
-                                                metadata['public_calendar'], metadata['company_counts'])
+            metadata['public_calendar'],metadata['company_counts'],
+            congestion_policy=metadata.get('congestion_policy','strict'),
+            include_age=metadata.get('include_event_age',True))
         stock=stock.merge(age.drop(columns='market'),on=['date','code'],validate='one_to_one')
         extra['event_reasons']=reasons
     return stock, market, extra
@@ -274,8 +281,13 @@ def values(args, label, stock, market):
         calendar=sorted(stock.date.unique()), source_manifest_sha256=read_json(args.root/'input-publication.json')['manifest_sha256'])
     manifest['pool_keys_sha256']={d:source.batch2.base.content_hash(sorted(g.code)) for d,g in stock.groupby('date')}
     if registry != PRE and label.startswith('values-'):
-        previous,_=prior_event_manifest()
-        replaced=sorted({'VAR-EVENT-AGE-001-01','VAR-EVENT-CONGESTION-001-01'}&{r['variant_id'] for r in active})
+        if pre.get('congestion_policy')=='round16_interval':
+            from factor_candidates_batch3b_round16 import prior_manifest
+            previous,_=prior_manifest()
+            replaced=sorted(r['variant_id'] for r in active)
+        else:
+            previous,_=prior_event_manifest()
+            replaced=sorted({'VAR-EVENT-AGE-001-01','VAR-EVENT-CONGESTION-001-01'}&{r['variant_id'] for r in active})
         manifest['supersedes']=dict(previous,variants=replaced,prior_payloads_preserved=True,
                                    replacement_registry_sha256=sha256_file(registry))
     path = root/'manifest.json'
@@ -386,7 +398,12 @@ def execute(args):
     times={};started=source.common.moment().isoformat();wall=time.perf_counter()
     is_pilot=args.stage=='gate'
     if not is_pilot:
-        gate=read_json(args.root/('duration-'+args.attempt+'.json'))
+        if getattr(args,'reuse_short_event_run',False):
+            from factor_candidates_batch3b_round16 import short_duration_evidence
+            gate=short_duration_evidence(args)
+            durable_json(args.root/('duration-'+args.attempt+'.json'),gate)
+        else:
+            gate=read_json(args.root/('duration-'+args.attempt+'.json'))
         if not gate.get('full_run_admitted') or gate['code_sha']!=args.revision:
             raise ValueError('matching complete end-to-end gate required before the full run')
     with phase(times,'input_read'):
@@ -442,7 +459,11 @@ def execute(args):
     comparison=None
     if getattr(args,'preregister',PRE) != PRE:
         with phase(times,'prior_version_comparison'):
-            comparison=prior_event_comparison(stock,market)
+            if metadata.get('congestion_policy')=='round16_interval':
+                from factor_candidates_batch3b_round16 import compare
+                comparison=compare(market,extra['event_reasons'])
+            else:
+                comparison=prior_event_comparison(stock,market)
     with phase(times,'correlation_source_read'):
         additional=getattr(args,'additional_correlation_sources',[])
         prepared=(correlation_input(stock,market,extra_manifests=additional) if additional
@@ -551,6 +572,8 @@ if __name__=='__main__':
     parser.add_argument('--event-classification-policy',choices=['strict','round15_title'],default='strict')
     parser.add_argument('--primitive-roots',type=Path,nargs='*',default=[])
     parser.add_argument('--require-complete-primitives',action='store_true')
+    parser.add_argument('--reuse-short-event-run',action='store_true',
+                        help='Use the signed under-30-minute prior EVENT full run instead of a new timing pilot')
     parser.add_argument('--additional-correlation-sources',nargs='*',default=[],
                         help='Accepted value manifest path#SHA256 bindings; duplicate variant IDs use the earlier source')
     a=parser.parse_args();set_read_cache_policy(drop_cache=True);pa.set_cpu_count(1);pa.set_io_thread_count(1)

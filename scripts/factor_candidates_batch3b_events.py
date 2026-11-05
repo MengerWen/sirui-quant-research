@@ -192,7 +192,10 @@ def uncertainty(rows,anchors,known,codes,previous_day,day):
     return (bound.notna()&(known.isna()|bound.ge(known))).fillna(False).astype(bool),window
 
 
-def event_day(events, day, codes, previous_day, previous_company_count, calendar):
+def event_day(events, day, codes, previous_day, previous_company_count, calendar,
+              *, congestion_policy='strict', include_age=True):
+    if congestion_policy not in ('strict','round16_interval'):
+        raise ValueError('unknown congestion policy')
     cutoff = pd.Timestamp(day+' 09:35:00')
     keys = ['code', 'period', 'event_type']
     current = events.loc[events.info_date.le(day)].copy()
@@ -205,8 +208,9 @@ def event_day(events, day, codes, previous_day, previous_company_count, calendar
     latest = anchors.groupby('code', observed=True).anchor.max()
     age = pd.Series(np.nan, index=pd.Index(codes, name='code'), dtype=float)
     known = latest.reindex(codes).astype('string')
-    for code, date in known.dropna().items():
-        age.loc[code] = bisect_right(calendar, day)-bisect_right(calendar, date)
+    if include_age:
+        for code, date in known.dropna().items():
+            age.loc[code] = bisect_right(calendar, day)-bisect_right(calendar, date)
     time_age,time_window=uncertainty(current.loc[current.create_tm.isna()],anchors,known,codes,previous_day,day)
     class_age,class_window=uncertainty(current.loc[class_unknown&available],anchors,known,codes,previous_day,day)
     identity_age,identity_window=uncertainty(current.loc[identity_unknown&available],anchors,known,codes,previous_day,day)
@@ -216,6 +220,17 @@ def event_day(events, day, codes, previous_day, previous_company_count, calendar
     window_unknown=time_window or class_window or identity_window
     congestion = (eligible.code.nunique()/previous_company_count
                   if previous_company_count and not window_unknown else np.nan)
+    lower = int(eligible.code.nunique())
+    upper = lower
+    interval_rejected = False
+    if congestion_policy == 'round16_interval':
+        uncertain = current.loc[identity_unknown & ~class_unknown & current.create_tm.notna()
+            & current.create_tm.lt(cutoff) & current.code.isin(codes)
+            & current.info_date.between(previous_day,day),'code']
+        upper = len(set(eligible.code) | set(uncertain))
+        interval_rejected = 100*(upper-lower)>upper
+        congestion = (lower/previous_company_count if previous_company_count
+            and not time_window and not class_window and not interval_rejected else np.nan)
     no_event = known.isna() & ~unknown_age
     no_event_by_market = {market: int(no_event.loc[no_event.index.str.startswith(prefix)].sum())
                           for market, prefix in [('sse','6'),('szse',('0','3'))]}
@@ -224,21 +239,29 @@ def event_day(events, day, codes, previous_day, previous_company_count, calendar
         no_qualified_event=int((known.isna() & ~unknown_age).sum()),
         no_qualified_event_by_market=no_event_by_market,
         congestion_unknown_ingestion=bool(time_window),congestion_unknown_classification=bool(class_window),
-        congestion_unknown_identity=bool(identity_window),companies_with_event=int(eligible.code.nunique()))
+        congestion_unknown_identity=bool(identity_window),companies_with_event=lower,
+        congestion_lower_companies=lower,congestion_upper_companies=upper,
+        congestion_interval_difference=upper-lower,
+        congestion_interval_fraction=(upper-lower)/upper if upper else 0.,
+        congestion_interval_rejected=interval_rejected,congestion_policy=congestion_policy)
 
 
-def event_panel(events, days, pool, calendar, company_counts):
+def event_panel(events, days, pool, calendar, company_counts, *, congestion_policy='strict', include_age=True):
     parts, market, reasons = [], [], []
     for day, group in pool.groupby('date', sort=False):
         i = bisect_right(calendar, day)-1
         previous = calendar[i-1]
         age, congestion, audit = event_day(events, day, group.code.tolist(), previous,
-                                            company_counts.get(previous), calendar)
-        parts.append(pd.DataFrame(dict(date=day, code=age.index, **{'VAR-EVENT-AGE-001-01':age.to_numpy()})))
+                                            company_counts.get(previous), calendar,
+                                            congestion_policy=congestion_policy,include_age=include_age)
+        if include_age:
+            parts.append(pd.DataFrame(dict(date=day, code=age.index, **{'VAR-EVENT-AGE-001-01':age.to_numpy()})))
         market.append(dict(date=day, **{'VAR-EVENT-CONGESTION-001-01':congestion}))
         reasons.append(dict(date=day, previous_day=previous, **audit))
-    stock = pool[['date','code','market']].merge(pd.concat(parts, ignore_index=True),
-        on=['date','code'], how='left', validate='one_to_one')
+    stock = pool[['date','code','market']].copy()
+    if include_age:
+        stock = stock.merge(pd.concat(parts, ignore_index=True),
+            on=['date','code'], how='left', validate='one_to_one')
     market = pd.DataFrame(market).set_index('date').reindex(days)
     market['VAR-EVENT-CONGESTION-001-02'] = history_z(market['VAR-EVENT-CONGESTION-001-01'])
     return stock, market.reset_index(names='date'), reasons
