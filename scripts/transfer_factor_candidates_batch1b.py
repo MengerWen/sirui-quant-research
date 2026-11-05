@@ -106,7 +106,13 @@ def receive(args):
         print(json.dumps(dict(event='file_accepted',id=identifier,sha256=row['sha256'],reused=reuse,
                               completed=len(completed))),flush=True)
     if not state['complete']:return 3
-    print(json.dumps(dict(event='transfer_complete',files=len(completed),unique_payload_bytes=total)),flush=True)
+    final=dict(schema='factor-candidates-batch1b-transfer-v1',complete=True,native_sha_verified=True,
+        request=inventory['request'],request_sha256=inventory['request_sha256'],projection=inventory['projection'],
+        files=list(completed.values()),existing_files=inventory['existing_files'])
+    local=args.hot/'transfer-manifest.json';durable_json(local,final)
+    publish_file(local,args.complete_manifest,object_publication=publication,prepare_parent=False)
+    print(json.dumps(dict(event='transfer_complete',files=len(completed),unique_payload_bytes=total,
+                          manifest=str(args.complete_manifest),sha256=hash_file(local))),flush=True)
     return 0
 
 
@@ -115,8 +121,9 @@ def main():
     parser.add_argument('--inventory',type=Path,required=True)
     parser.add_argument('--progress',type=Path,required=True)
     parser.add_argument('--hot',type=Path,required=True)
+    parser.add_argument('--complete-manifest',type=Path,required=True)
     args=parser.parse_args()
-    if args.progress.parent!=TARGET_ROOT or args.hot.parent!=Path('/tmp') or not args.hot.name.startswith('wenjie-fc-round18-a-receive-'):
+    if args.complete_manifest.parent!=TARGET_ROOT or args.progress.parent!=TARGET_ROOT or args.hot.parent!=Path('/tmp') or not args.hot.name.startswith('wenjie-fc-round18-a-receive-'):
         raise ValueError('receiver control paths outside the task namespace')
     return receive(args)
 

@@ -118,6 +118,42 @@ def enforce_window(scope, deadline, finished):
             return
 
 
+def source_admission(root):
+    from _system_storage_policy import SYSTEM_FREE_RESERVE_BYTES
+    own=Path('/proc/self/cgroup').read_text().strip().split(':')[-1]
+    scope=Path('/sys/fs/cgroup')/own.lstrip('/')
+    cpu=(scope/'cpu.max').read_text().split()
+    if cpu[0]=='max' or int(cpu[0])!=int(cpu[1]):raise ValueError('one-core source scope required')
+    if int((scope/'memory.max').read_text())!=4<<30 or (scope/'memory.swap.max').read_text().strip()!='0':
+        raise ValueError('source scope requires four GiB and zero swap')
+    scopes=[]
+    for p in CGROUP.glob('*.scope'):
+        if 'populated 1' not in (p/'cgroup.events').read_text():continue
+        values=(p/'cpu.max').read_text().split()
+        if p.name=='init.scope':continue
+        if values[0]=='max':raise ValueError('another active source scope has an unbounded CPU quota')
+        scopes.append(dict(scope=p.name,cpu=int(values[0])/int(values[1])))
+    if sum(r['cpu'] for r in scopes)>16:raise ValueError('account source CPU admission exceeds sixteen cores')
+    account_memory=int(Path('/sys/fs/cgroup/user.slice/user-1007.slice/memory.current').read_text())
+    if account_memory+(4<<30)>128<<30:raise ValueError('source account memory headroom insufficient')
+    quota=subprocess.check_output(['quota','-w'],text=True)
+    row=next(line.split() for line in quota.splitlines() if '/dev/' in line)
+    free=(int(row[3])-int(row[1]))*1024
+    if free<SYSTEM_FREE_RESERVE_BYTES+(16<<20):raise ValueError('source system disk reserve insufficient')
+    capacity=os.statvfs('/tmp');tmp_free=capacity.f_bavail*capacity.f_frsize
+    if tmp_free<4<<30:raise ValueError('source tmpfs peak reserve insufficient')
+    receipt=Path(sys.prefix).parent/'COMPLETE.json';environment=json.loads(receipt.read_text())
+    lock_sha=sha((REPO/'requirements/server-py314.lock').read_bytes())
+    if not environment['complete'] or environment['lock_sha256']!=lock_sha:
+        raise ValueError('source default environment identity differs')
+    proof=dict(account='wangly',at=datetime.now(BEIJING).isoformat(),scopes=scopes,
+        cpu=1,memory_max=4<<30,swap=0,account_memory_current_bytes=account_memory,
+        system_free_bytes=free,tmp_free_bytes=tmp_free,lock_sha256=lock_sha,
+        python=sys.executable,source_hdd_writes=0,temporary_peak_budget_bytes=4<<30)
+    durable_json(root/'preflight.json',proof)
+    return proof
+
+
 def write_projected(frame, path):
     if path.exists():
         raise ValueError('uncommitted output exists; preserve it for inspection')
@@ -236,6 +272,7 @@ def main():
     monitor=threading.Thread(target=enforce_window,args=(scope,deadline,finished),daemon=True)
     monitor.start()
     try:
+        source_admission(root)
         project_inputs(a,request,request_sha,root,deadline)
     finally:
         finished.set();monitor.join(timeout=2)

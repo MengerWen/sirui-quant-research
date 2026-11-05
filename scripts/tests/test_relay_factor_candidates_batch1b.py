@@ -7,11 +7,11 @@ sys.path.insert(0,str(Path(__file__).resolve().parents[1]))
 import relay_factor_candidates_batch1b as r
 
 
-def test_protected_window_and_combined_conservative_rate():
+def test_protected_window_and_shared_serial_transfer_rate():
     moment=lambda t:datetime.fromisoformat('2026-11-06T'+t+'+08:00')
     assert r.transfer_window(moment('08:49:59'))==(0,None)
     assert r.transfer_window(moment('08:50:00'))==(2700,None)
-    assert r.transfer_window(moment('09:35:00'))==(0,300_000)
+    assert r.transfer_window(moment('09:35:00'))==(0,600_000)
     assert r.transfer_window(moment('15:00:00'))==(0,None)
     assert r.transfer_window(datetime.fromisoformat('2026-11-07T09:00:00+08:00'))==(0,None)
 

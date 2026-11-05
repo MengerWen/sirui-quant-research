@@ -24,7 +24,7 @@ def transfer_window(now):
     start=now.replace(hour=8,minute=50,second=0,microsecond=0)
     end=now.replace(hour=9,minute=35,second=0,microsecond=0)
     if start<=now<end:return (end-now).total_seconds(),None
-    if end<=now<now.replace(hour=15,minute=0,second=0,microsecond=0):return 0,300_000
+    if end<=now<now.replace(hour=15,minute=0,second=0,microsecond=0):return 0,600_000
     return 0,None
 
 
