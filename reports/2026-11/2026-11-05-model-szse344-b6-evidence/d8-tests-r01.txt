@@ -1,0 +1,29 @@
+{"console_isolated": true, "console_pids": [50788], "pid": 50788, "console_signal_audit": true}
+============================= test session starts =============================
+platform win32 -- Python 3.13.7, pytest-9.1.1, pluggy-1.6.0 -- C:\Python313\python.exe
+cachedir: .pytest_cache
+rootdir: D:\MG\_GitLinked\Quant_Research-Trading\26 Summer\❗思瑞投资\sirui-quant-research
+collecting ... collected 20 items
+
+scripts/tests/test_szse344_d8.py::test_actual_oof_n_and_accumulators_handle_zero_mean_and_missing_days PASSED [  5%]
+scripts/tests/test_szse344_d8.py::test_anchor_uses_its_own_error_and_true_best_keeps_subthreshold_gains PASSED [ 10%]
+scripts/tests/test_szse344_d8.py::test_qualifying_gain_resets_small_gain_counter_and_patience PASSED [ 15%]
+scripts/tests/test_szse344_d8.py::test_all_lanes_and_either_metric_refresh_shared_patience PASSED [ 20%]
+scripts/tests/test_szse344_d8.py::test_primary_ceiling_statistic_uses_real_best_and_strict_90_percent PASSED [ 25%]
+scripts/tests/test_szse344_d8.py::test_d8_is_explicit_in_u7_queue_and_r0_output_has_no_d8_fields PASSED [ 30%]
+scripts/tests/test_replay_szse344_stopping.py::test_standard_errors_recover_sample_error_and_annualized_iid_scaling PASSED [ 35%]
+scripts/tests/test_replay_szse344_stopping.py::test_threshold_uses_prior_qualified_best_errors_and_accumulates_small_gains PASSED [ 40%]
+scripts/tests/test_replay_szse344_stopping.py::test_all_tracked_lanes_and_either_metric_refresh_patience PASSED [ 45%]
+scripts/tests/test_replay_szse344_stopping.py::test_censoring_keeps_unknown_stop_savings_and_terminal_losses_null PASSED [ 50%]
+scripts/tests/test_replay_szse344_stopping.py::test_best_mean_and_sharpe_are_selected_independently_before_stop PASSED [ 55%]
+scripts/tests/test_replay_szse344_stopping.py::test_candidate_replay_cannot_run_before_all_r0_stops_match PASSED [ 60%]
+scripts/tests/test_measure_szse344_cohort_queue.py::test_subset_is_deterministic_balanced_and_covers_all_structural_axes PASSED [ 65%]
+scripts/tests/test_measure_szse344_cohort_queue.py::test_minute_snapshot_persists_resource_and_progress_with_one_timestamp PASSED [ 70%]
+scripts/tests/test_measure_szse344_cohort_queue.py::test_shared_pool_matches_original_common_stop_and_caps_native_concurrency PASSED [ 75%]
+scripts/tests/test_measure_szse344_cohort_queue.py::test_expired_queue_is_censored_without_fitting_or_resetting_budget PASSED [ 80%]
+scripts/tests/test_measure_szse344_cohort_queue.py::test_native_scheduler_equivalence_with_synthetic_inputs SKIPPED [ 85%]
+scripts/tests/test_cohort_evaluation_workers.py::test_worker_evaluation_matches_all_original_accumulators PASSED [ 90%]
+scripts/tests/test_cohort_evaluation_workers.py::test_worker_evaluation_matches_counterparty_returns_and_midpoint_diagnostics PASSED [ 95%]
+scripts/tests/test_cohort_evaluation_workers.py::test_process_evaluation_keeps_common_stop_and_cost_output_separate PASSED [100%]
+
+======================= 19 passed, 1 skipped in 50.21s ========================

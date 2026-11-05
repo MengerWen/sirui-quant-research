@@ -1,0 +1,12 @@
+{"console_isolated": true, "console_pids": [24016], "pid": 24016, "console_signal_audit": true}
+============================= test session starts =============================
+platform win32 -- Python 3.13.7, pytest-9.1.1, pluggy-1.6.0 -- C:\Python313\python.exe
+cachedir: .pytest_cache
+rootdir: D:\MG\_GitLinked\Quant_Research-Trading\26 Summer\❗思瑞投资\sirui-quant-research
+collecting ... collected 3 items
+
+scripts/tests/test_szse344_d8.py::test_native_b6_r0_reference_and_d8_share_model_predictions_and_selection[R1-shallow] SKIPPED [ 33%]
+scripts/tests/test_szse344_d8.py::test_native_b6_r0_reference_and_d8_share_model_predictions_and_selection[R3-deep] SKIPPED [ 66%]
+scripts/tests/test_szse344_d8.py::test_native_b6_r0_reference_and_d8_share_model_predictions_and_selection[LONG20-shallow] SKIPPED [100%]
+
+============================= 3 skipped in 6.07s ==============================

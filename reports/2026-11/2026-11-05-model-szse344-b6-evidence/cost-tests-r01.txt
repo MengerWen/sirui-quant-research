@@ -1,0 +1,22 @@
+{"console_isolated": true, "console_pids": [20992], "pid": 20992, "console_signal_audit": true}
+============================= test session starts =============================
+platform win32 -- Python 3.13.7, pytest-9.1.1, pluggy-1.6.0 -- C:\Python313\python.exe
+cachedir: .pytest_cache
+rootdir: D:\MG\_GitLinked\Quant_Research-Trading\26 Summer\❗思瑞投资\sirui-quant-research
+collecting ... collected 13 items
+
+scripts/tests/test_project_szse344_b6.py::test_scaling_reuses_sample_cpu_with_small_label_v2_row_change PASSED [  7%]
+scripts/tests/test_project_szse344_b6.py::test_pair10_cost_is_per_method_and_not_charged_as_two_pairs PASSED [ 15%]
+scripts/tests/test_project_szse344_b6.py::test_r0_and_full_ceiling_keep_the_same_cost_profile_without_d8_discount PASSED [ 23%]
+scripts/tests/test_project_szse344_b6.py::test_projection_records_budget_failure_and_all126_method_period_costs PASSED [ 30%]
+scripts/tests/test_project_szse344_b6.py::test_invalid_signed_cost_is_rejected_before_extrapolation PASSED [ 38%]
+scripts/tests/test_propose_szse344_search_design.py::test_censored_measurement_uses_round_ceiling_without_claiming_m10_stop PASSED [ 46%]
+scripts/tests/test_propose_szse344_search_design.py::test_io_wait_in_initialization_cannot_erase_measured_training_cpu PASSED [ 53%]
+scripts/tests/test_propose_szse344_search_design.py::test_naturally_terminal_tree_uses_logical_cohort_stopping_progress PASSED [ 61%]
+scripts/tests/test_propose_szse344_search_design.py::test_training_window_scaling_keeps_input_and_evaluation_cost_separate PASSED [ 69%]
+scripts/tests/test_propose_szse344_search_design.py::test_halving_keeps_ceiling_half_and_charges_initialization_for_every_tree PASSED [ 76%]
+scripts/tests/test_propose_szse344_search_design.py::test_slow_survivors_and_round_ceiling_do_not_understate_point_cost PASSED [ 84%]
+scripts/tests/test_propose_szse344_search_design.py::test_halving_aligns_each_tree_to_its_existing_m10_checkpoints PASSED [ 92%]
+scripts/tests/test_propose_szse344_search_design.py::test_proposal_routes_all_registered_cases_without_approving_or_choosing_methods PASSED [100%]
+
+============================= 13 passed in 8.26s ==============================

@@ -1,0 +1,12 @@
+{
+  "observed_utc": "2026-11-05T04:04:03.728161+00:00",
+  "removed_files": 24,
+  "removed_logical_bytes": 6770351,
+  "root_absent": true,
+  "retained_test_logs_sha_verified": true,
+  "v5_source_sha_verified": true,
+  "new_archives": 0,
+  "physical_volume_free_change_measured": false,
+  "pending_local_cleanup": [],
+  "pending_native_verification": true
+}

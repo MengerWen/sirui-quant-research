@@ -1,0 +1,1689 @@
+{
+  "schema": "szse344-b6-execution-draft-v1",
+  "approved": false,
+  "published": false,
+  "user_confirmed": false,
+  "code_revision": "c39f8252c0beae66694db28bdbafb25d872c27e7",
+  "draft_hash": "938275fcac26f123cef244b0a7e72bb91b3ef3dd4587444e0ed7fa1aac324aed",
+  "dispatch_order": [
+    {
+      "horizon": "close",
+      "unit_id": "ca51a1cb56cf1480352efd9b",
+      "method_id": "LONG20-full_no_decay",
+      "tree_id": "t330-a128af1774384992",
+      "family": "ranking",
+      "target": "LONG20",
+      "history": "full_no_decay"
+    },
+    {
+      "horizon": "close",
+      "unit_id": "806ec476ea4e29d8472680ee",
+      "method_id": "R1-a0-full_no_decay",
+      "tree_id": "t330-a128af1774384992",
+      "family": "regression",
+      "target": "R1",
+      "history": "full_no_decay"
+    },
+    {
+      "horizon": "close",
+      "unit_id": "656d57b28d41b9ebd215615f",
+      "method_id": "R1-a0-full_no_decay",
+      "tree_id": "t330-bd120263bc587015",
+      "family": "regression",
+      "target": "R1",
+      "history": "full_no_decay"
+    },
+    {
+      "horizon": "morning",
+      "unit_id": "4335965bf200ad2a0248d93f",
+      "method_id": "LONG20-full_no_decay",
+      "tree_id": "t330-a128af1774384992",
+      "family": "ranking",
+      "target": "LONG20",
+      "history": "full_no_decay"
+    },
+    {
+      "horizon": "morning",
+      "unit_id": "d07dfe8ee33de9e0618f5c72",
+      "method_id": "R1-a0-full_no_decay",
+      "tree_id": "t330-a128af1774384992",
+      "family": "regression",
+      "target": "R1",
+      "history": "full_no_decay"
+    },
+    {
+      "horizon": "morning",
+      "unit_id": "cb2de90af6a6fd8fd82cd75f",
+      "method_id": "R1-a0-full_no_decay",
+      "tree_id": "t330-bd120263bc587015",
+      "family": "regression",
+      "target": "R1",
+      "history": "full_no_decay"
+    },
+    {
+      "horizon": "close",
+      "unit_id": "3cecbcd750a57e48ccc021c7",
+      "method_id": "SHORT20-full_no_decay",
+      "tree_id": "t330-a128af1774384992",
+      "family": "ranking",
+      "target": "SHORT20",
+      "history": "full_no_decay"
+    },
+    {
+      "horizon": "close",
+      "unit_id": "176aa8ae10c72affc9fb988f",
+      "method_id": "R3-a0-full_no_decay",
+      "tree_id": "t330-a128af1774384992",
+      "family": "regression",
+      "target": "R3",
+      "history": "full_no_decay"
+    },
+    {
+      "horizon": "close",
+      "unit_id": "6f335639a39fd1547e9152f4",
+      "method_id": "R3-a0-full_no_decay",
+      "tree_id": "t330-bd120263bc587015",
+      "family": "regression",
+      "target": "R3",
+      "history": "full_no_decay"
+    },
+    {
+      "horizon": "morning",
+      "unit_id": "f9c672399c17ce72fd7517b9",
+      "method_id": "SHORT20-full_no_decay",
+      "tree_id": "t330-a128af1774384992",
+      "family": "ranking",
+      "target": "SHORT20",
+      "history": "full_no_decay"
+    },
+    {
+      "horizon": "morning",
+      "unit_id": "ea6a4b0380547f97c7470e0c",
+      "method_id": "R3-a0-full_no_decay",
+      "tree_id": "t330-a128af1774384992",
+      "family": "regression",
+      "target": "R3",
+      "history": "full_no_decay"
+    },
+    {
+      "horizon": "morning",
+      "unit_id": "b8ebf8cbf78ed6be277271ee",
+      "method_id": "R3-a0-full_no_decay",
+      "tree_id": "t330-bd120263bc587015",
+      "family": "regression",
+      "target": "R3",
+      "history": "full_no_decay"
+    },
+    {
+      "horizon": "close",
+      "unit_id": "26e36e38c4ef47b99b850ae3",
+      "method_id": "PAIR10-full_no_decay",
+      "tree_id": "t330-a128af1774384992",
+      "family": "ranking",
+      "target": "LONG10",
+      "history": "full_no_decay"
+    },
+    {
+      "horizon": "close",
+      "unit_id": "b5660a1ef2481e5516dfd631",
+      "method_id": "R5-a0-full_no_decay",
+      "tree_id": "t330-a128af1774384992",
+      "family": "regression",
+      "target": "R5",
+      "history": "full_no_decay"
+    },
+    {
+      "horizon": "close",
+      "unit_id": "6953b8b0e4e0260b66aea36d",
+      "method_id": "R5-a0-full_no_decay",
+      "tree_id": "t330-bd120263bc587015",
+      "family": "regression",
+      "target": "R5",
+      "history": "full_no_decay"
+    },
+    {
+      "horizon": "morning",
+      "unit_id": "a7cec952afe0e6b6d96e2b30",
+      "method_id": "PAIR10-full_no_decay",
+      "tree_id": "t330-a128af1774384992",
+      "family": "ranking",
+      "target": "LONG10",
+      "history": "full_no_decay"
+    },
+    {
+      "horizon": "morning",
+      "unit_id": "ef03660b17fde40d713a01a1",
+      "method_id": "R5-a0-full_no_decay",
+      "tree_id": "t330-a128af1774384992",
+      "family": "regression",
+      "target": "R5",
+      "history": "full_no_decay"
+    },
+    {
+      "horizon": "morning",
+      "unit_id": "7722ede59d0af910798951d8",
+      "method_id": "R5-a0-full_no_decay",
+      "tree_id": "t330-bd120263bc587015",
+      "family": "regression",
+      "target": "R5",
+      "history": "full_no_decay"
+    },
+    {
+      "horizon": "close",
+      "unit_id": "7d7fb1e79bfe991dfe3eae84",
+      "method_id": "LONG20-full_hl120",
+      "tree_id": "t330-a128af1774384992",
+      "family": "ranking",
+      "target": "LONG20",
+      "history": "full_hl120"
+    },
+    {
+      "horizon": "close",
+      "unit_id": "e732cf63f00a5df42a49328c",
+      "method_id": "R2-a0-full_no_decay",
+      "tree_id": "t330-a128af1774384992",
+      "family": "regression",
+      "target": "R2",
+      "history": "full_no_decay"
+    },
+    {
+      "horizon": "close",
+      "unit_id": "47b53a405f27310a84a64525",
+      "method_id": "R2-a0-full_no_decay",
+      "tree_id": "t330-bd120263bc587015",
+      "family": "regression",
+      "target": "R2",
+      "history": "full_no_decay"
+    },
+    {
+      "horizon": "morning",
+      "unit_id": "5f57aaae8f07157a46936b29",
+      "method_id": "LONG20-full_hl120",
+      "tree_id": "t330-a128af1774384992",
+      "family": "ranking",
+      "target": "LONG20",
+      "history": "full_hl120"
+    },
+    {
+      "horizon": "morning",
+      "unit_id": "6a9e3d38ebb392c3082cbd08",
+      "method_id": "R2-a0-full_no_decay",
+      "tree_id": "t330-a128af1774384992",
+      "family": "regression",
+      "target": "R2",
+      "history": "full_no_decay"
+    },
+    {
+      "horizon": "morning",
+      "unit_id": "f1d930091b3dcf59f3f537f3",
+      "method_id": "R2-a0-full_no_decay",
+      "tree_id": "t330-bd120263bc587015",
+      "family": "regression",
+      "target": "R2",
+      "history": "full_no_decay"
+    },
+    {
+      "horizon": "close",
+      "unit_id": "19368526435f9929a4f597aa",
+      "method_id": "LONG20-full_hl20",
+      "tree_id": "t330-a128af1774384992",
+      "family": "ranking",
+      "target": "LONG20",
+      "history": "full_hl20"
+    },
+    {
+      "horizon": "close",
+      "unit_id": "56e9277c73034fd2b1b9751f",
+      "method_id": "R4-a0-full_no_decay",
+      "tree_id": "t330-a128af1774384992",
+      "family": "regression",
+      "target": "R4",
+      "history": "full_no_decay"
+    },
+    {
+      "horizon": "close",
+      "unit_id": "d6f3675d9f6a81c3d849cfc2",
+      "method_id": "R4-a0-full_no_decay",
+      "tree_id": "t330-bd120263bc587015",
+      "family": "regression",
+      "target": "R4",
+      "history": "full_no_decay"
+    },
+    {
+      "horizon": "morning",
+      "unit_id": "629b41dadadef2e15ffb14b8",
+      "method_id": "LONG20-full_hl20",
+      "tree_id": "t330-a128af1774384992",
+      "family": "ranking",
+      "target": "LONG20",
+      "history": "full_hl20"
+    },
+    {
+      "horizon": "morning",
+      "unit_id": "3655d6b551caf0d875bd04c4",
+      "method_id": "R4-a0-full_no_decay",
+      "tree_id": "t330-a128af1774384992",
+      "family": "regression",
+      "target": "R4",
+      "history": "full_no_decay"
+    },
+    {
+      "horizon": "morning",
+      "unit_id": "b46747227803137a84d6a671",
+      "method_id": "R4-a0-full_no_decay",
+      "tree_id": "t330-bd120263bc587015",
+      "family": "regression",
+      "target": "R4",
+      "history": "full_no_decay"
+    },
+    {
+      "horizon": "close",
+      "unit_id": "74c905ffbd431933ede84b8e",
+      "method_id": "LONG20-full_hl252",
+      "tree_id": "t330-a128af1774384992",
+      "family": "ranking",
+      "target": "LONG20",
+      "history": "full_hl252"
+    },
+    {
+      "horizon": "close",
+      "unit_id": "f1e58e5f6a3bb21a15cc48a2",
+      "method_id": "R1-a0-full_hl120",
+      "tree_id": "t330-a128af1774384992",
+      "family": "regression",
+      "target": "R1",
+      "history": "full_hl120"
+    },
+    {
+      "horizon": "close",
+      "unit_id": "75c81502a8f036f00d589d66",
+      "method_id": "R1-a0-full_hl120",
+      "tree_id": "t330-bd120263bc587015",
+      "family": "regression",
+      "target": "R1",
+      "history": "full_hl120"
+    },
+    {
+      "horizon": "morning",
+      "unit_id": "4b6c7390bcf8d3a568ca9af3",
+      "method_id": "LONG20-full_hl252",
+      "tree_id": "t330-a128af1774384992",
+      "family": "ranking",
+      "target": "LONG20",
+      "history": "full_hl252"
+    },
+    {
+      "horizon": "morning",
+      "unit_id": "ad5afd09807b10e3a71a14bf",
+      "method_id": "R1-a0-full_hl120",
+      "tree_id": "t330-a128af1774384992",
+      "family": "regression",
+      "target": "R1",
+      "history": "full_hl120"
+    },
+    {
+      "horizon": "morning",
+      "unit_id": "18645c91ac6d307eb67cd3de",
+      "method_id": "R1-a0-full_hl120",
+      "tree_id": "t330-bd120263bc587015",
+      "family": "regression",
+      "target": "R1",
+      "history": "full_hl120"
+    },
+    {
+      "horizon": "close",
+      "unit_id": "621a7955901744b75fe74248",
+      "method_id": "LONG20-full_hl60",
+      "tree_id": "t330-a128af1774384992",
+      "family": "ranking",
+      "target": "LONG20",
+      "history": "full_hl60"
+    },
+    {
+      "horizon": "close",
+      "unit_id": "a0ab344e781259da84fe6995",
+      "method_id": "R1-a0-full_hl20",
+      "tree_id": "t330-a128af1774384992",
+      "family": "regression",
+      "target": "R1",
+      "history": "full_hl20"
+    },
+    {
+      "horizon": "close",
+      "unit_id": "4ed4b094214f699f254528a3",
+      "method_id": "R1-a0-full_hl20",
+      "tree_id": "t330-bd120263bc587015",
+      "family": "regression",
+      "target": "R1",
+      "history": "full_hl20"
+    },
+    {
+      "horizon": "morning",
+      "unit_id": "07d55a6c8070fbeefc3ff948",
+      "method_id": "LONG20-full_hl60",
+      "tree_id": "t330-a128af1774384992",
+      "family": "ranking",
+      "target": "LONG20",
+      "history": "full_hl60"
+    },
+    {
+      "horizon": "morning",
+      "unit_id": "f1052173007c61bfda59ca03",
+      "method_id": "R1-a0-full_hl20",
+      "tree_id": "t330-a128af1774384992",
+      "family": "regression",
+      "target": "R1",
+      "history": "full_hl20"
+    },
+    {
+      "horizon": "morning",
+      "unit_id": "2272c71ec76cc7853a484600",
+      "method_id": "R1-a0-full_hl20",
+      "tree_id": "t330-bd120263bc587015",
+      "family": "regression",
+      "target": "R1",
+      "history": "full_hl20"
+    },
+    {
+      "horizon": "close",
+      "unit_id": "43cfb36bbf03008940264213",
+      "method_id": "LONG20-rolling_120",
+      "tree_id": "t330-a128af1774384992",
+      "family": "ranking",
+      "target": "LONG20",
+      "history": "rolling_120"
+    },
+    {
+      "horizon": "close",
+      "unit_id": "cf8ee2ca087662946bdb9358",
+      "method_id": "R1-a0-full_hl252",
+      "tree_id": "t330-a128af1774384992",
+      "family": "regression",
+      "target": "R1",
+      "history": "full_hl252"
+    },
+    {
+      "horizon": "close",
+      "unit_id": "77fd77cae621dba8cf99fa8c",
+      "method_id": "R1-a0-full_hl252",
+      "tree_id": "t330-bd120263bc587015",
+      "family": "regression",
+      "target": "R1",
+      "history": "full_hl252"
+    },
+    {
+      "horizon": "morning",
+      "unit_id": "004c2212a89214a9d180b60d",
+      "method_id": "LONG20-rolling_120",
+      "tree_id": "t330-a128af1774384992",
+      "family": "ranking",
+      "target": "LONG20",
+      "history": "rolling_120"
+    },
+    {
+      "horizon": "morning",
+      "unit_id": "b7ecc862313876303d27a761",
+      "method_id": "R1-a0-full_hl252",
+      "tree_id": "t330-a128af1774384992",
+      "family": "regression",
+      "target": "R1",
+      "history": "full_hl252"
+    },
+    {
+      "horizon": "morning",
+      "unit_id": "ca855b9b8b752abbe6666694",
+      "method_id": "R1-a0-full_hl252",
+      "tree_id": "t330-bd120263bc587015",
+      "family": "regression",
+      "target": "R1",
+      "history": "full_hl252"
+    },
+    {
+      "horizon": "close",
+      "unit_id": "738dd82b071e5ef16e7ab054",
+      "method_id": "LONG20-rolling_252",
+      "tree_id": "t330-a128af1774384992",
+      "family": "ranking",
+      "target": "LONG20",
+      "history": "rolling_252"
+    },
+    {
+      "horizon": "close",
+      "unit_id": "381a02fc6bd68f0bf6996dd0",
+      "method_id": "R1-a0-full_hl60",
+      "tree_id": "t330-a128af1774384992",
+      "family": "regression",
+      "target": "R1",
+      "history": "full_hl60"
+    },
+    {
+      "horizon": "close",
+      "unit_id": "e7420397322ce7f303072488",
+      "method_id": "R1-a0-full_hl60",
+      "tree_id": "t330-bd120263bc587015",
+      "family": "regression",
+      "target": "R1",
+      "history": "full_hl60"
+    },
+    {
+      "horizon": "morning",
+      "unit_id": "0699e60903a310a9f7556053",
+      "method_id": "LONG20-rolling_252",
+      "tree_id": "t330-a128af1774384992",
+      "family": "ranking",
+      "target": "LONG20",
+      "history": "rolling_252"
+    },
+    {
+      "horizon": "morning",
+      "unit_id": "aa9345b95b80ed95d9ab1af3",
+      "method_id": "R1-a0-full_hl60",
+      "tree_id": "t330-a128af1774384992",
+      "family": "regression",
+      "target": "R1",
+      "history": "full_hl60"
+    },
+    {
+      "horizon": "morning",
+      "unit_id": "357aeff7461c6029cadb50fa",
+      "method_id": "R1-a0-full_hl60",
+      "tree_id": "t330-bd120263bc587015",
+      "family": "regression",
+      "target": "R1",
+      "history": "full_hl60"
+    },
+    {
+      "horizon": "close",
+      "unit_id": "9a3ae1bcbac2e34c7afb2373",
+      "method_id": "SHORT20-full_hl120",
+      "tree_id": "t330-a128af1774384992",
+      "family": "ranking",
+      "target": "SHORT20",
+      "history": "full_hl120"
+    },
+    {
+      "horizon": "close",
+      "unit_id": "4f8bc09eca2aeb787e77a400",
+      "method_id": "R1-a0-rolling_120",
+      "tree_id": "t330-a128af1774384992",
+      "family": "regression",
+      "target": "R1",
+      "history": "rolling_120"
+    },
+    {
+      "horizon": "close",
+      "unit_id": "0dbeb03dcf1df2715c07b45d",
+      "method_id": "R1-a0-rolling_120",
+      "tree_id": "t330-bd120263bc587015",
+      "family": "regression",
+      "target": "R1",
+      "history": "rolling_120"
+    },
+    {
+      "horizon": "morning",
+      "unit_id": "71b46561e7caab762e1ef889",
+      "method_id": "SHORT20-full_hl120",
+      "tree_id": "t330-a128af1774384992",
+      "family": "ranking",
+      "target": "SHORT20",
+      "history": "full_hl120"
+    },
+    {
+      "horizon": "morning",
+      "unit_id": "328e7087a8db0aa6b554edf6",
+      "method_id": "R1-a0-rolling_120",
+      "tree_id": "t330-a128af1774384992",
+      "family": "regression",
+      "target": "R1",
+      "history": "rolling_120"
+    },
+    {
+      "horizon": "morning",
+      "unit_id": "d2ca63f4edf25242be9c59f1",
+      "method_id": "R1-a0-rolling_120",
+      "tree_id": "t330-bd120263bc587015",
+      "family": "regression",
+      "target": "R1",
+      "history": "rolling_120"
+    },
+    {
+      "horizon": "close",
+      "unit_id": "8f315d2e155d2b43049cd5cc",
+      "method_id": "SHORT20-full_hl20",
+      "tree_id": "t330-a128af1774384992",
+      "family": "ranking",
+      "target": "SHORT20",
+      "history": "full_hl20"
+    },
+    {
+      "horizon": "close",
+      "unit_id": "07bd2a60cdc985e8312e3c45",
+      "method_id": "R1-a0-rolling_252",
+      "tree_id": "t330-a128af1774384992",
+      "family": "regression",
+      "target": "R1",
+      "history": "rolling_252"
+    },
+    {
+      "horizon": "close",
+      "unit_id": "c945fa805b02ea14b77020a0",
+      "method_id": "R1-a0-rolling_252",
+      "tree_id": "t330-bd120263bc587015",
+      "family": "regression",
+      "target": "R1",
+      "history": "rolling_252"
+    },
+    {
+      "horizon": "morning",
+      "unit_id": "b6e30a96f257e388278ea72b",
+      "method_id": "SHORT20-full_hl20",
+      "tree_id": "t330-a128af1774384992",
+      "family": "ranking",
+      "target": "SHORT20",
+      "history": "full_hl20"
+    },
+    {
+      "horizon": "morning",
+      "unit_id": "3ecba16f1456ee6a2ae5097b",
+      "method_id": "R1-a0-rolling_252",
+      "tree_id": "t330-a128af1774384992",
+      "family": "regression",
+      "target": "R1",
+      "history": "rolling_252"
+    },
+    {
+      "horizon": "morning",
+      "unit_id": "a278e0d49d463963b9b0aeaf",
+      "method_id": "R1-a0-rolling_252",
+      "tree_id": "t330-bd120263bc587015",
+      "family": "regression",
+      "target": "R1",
+      "history": "rolling_252"
+    },
+    {
+      "horizon": "close",
+      "unit_id": "09cbc6743477bda451bb8332",
+      "method_id": "SHORT20-full_hl252",
+      "tree_id": "t330-a128af1774384992",
+      "family": "ranking",
+      "target": "SHORT20",
+      "history": "full_hl252"
+    },
+    {
+      "horizon": "close",
+      "unit_id": "2b97fac3362264730d1fdf0b",
+      "method_id": "R3-a0-full_hl120",
+      "tree_id": "t330-a128af1774384992",
+      "family": "regression",
+      "target": "R3",
+      "history": "full_hl120"
+    },
+    {
+      "horizon": "close",
+      "unit_id": "039b7659acd8af2c3defd14a",
+      "method_id": "R3-a0-full_hl120",
+      "tree_id": "t330-bd120263bc587015",
+      "family": "regression",
+      "target": "R3",
+      "history": "full_hl120"
+    },
+    {
+      "horizon": "morning",
+      "unit_id": "03a08bc4be5b78582e382c50",
+      "method_id": "SHORT20-full_hl252",
+      "tree_id": "t330-a128af1774384992",
+      "family": "ranking",
+      "target": "SHORT20",
+      "history": "full_hl252"
+    },
+    {
+      "horizon": "morning",
+      "unit_id": "fef4cdb3daa48a3ae99a629f",
+      "method_id": "R3-a0-full_hl120",
+      "tree_id": "t330-a128af1774384992",
+      "family": "regression",
+      "target": "R3",
+      "history": "full_hl120"
+    },
+    {
+      "horizon": "morning",
+      "unit_id": "4e644f8f531f41ee96bcce41",
+      "method_id": "R3-a0-full_hl120",
+      "tree_id": "t330-bd120263bc587015",
+      "family": "regression",
+      "target": "R3",
+      "history": "full_hl120"
+    },
+    {
+      "horizon": "close",
+      "unit_id": "8e630da12c680159f0f41c80",
+      "method_id": "SHORT20-full_hl60",
+      "tree_id": "t330-a128af1774384992",
+      "family": "ranking",
+      "target": "SHORT20",
+      "history": "full_hl60"
+    },
+    {
+      "horizon": "close",
+      "unit_id": "c66cb8a92f753321d2b33ee6",
+      "method_id": "R3-a0-full_hl20",
+      "tree_id": "t330-a128af1774384992",
+      "family": "regression",
+      "target": "R3",
+      "history": "full_hl20"
+    },
+    {
+      "horizon": "close",
+      "unit_id": "7c52fa67589bb16fed9ce6c8",
+      "method_id": "R3-a0-full_hl20",
+      "tree_id": "t330-bd120263bc587015",
+      "family": "regression",
+      "target": "R3",
+      "history": "full_hl20"
+    },
+    {
+      "horizon": "morning",
+      "unit_id": "6990615356892d778912f24e",
+      "method_id": "SHORT20-full_hl60",
+      "tree_id": "t330-a128af1774384992",
+      "family": "ranking",
+      "target": "SHORT20",
+      "history": "full_hl60"
+    },
+    {
+      "horizon": "morning",
+      "unit_id": "fa31b2edc483bdd0af8b91da",
+      "method_id": "R3-a0-full_hl20",
+      "tree_id": "t330-a128af1774384992",
+      "family": "regression",
+      "target": "R3",
+      "history": "full_hl20"
+    },
+    {
+      "horizon": "morning",
+      "unit_id": "5992d29669c7332184578a13",
+      "method_id": "R3-a0-full_hl20",
+      "tree_id": "t330-bd120263bc587015",
+      "family": "regression",
+      "target": "R3",
+      "history": "full_hl20"
+    },
+    {
+      "horizon": "close",
+      "unit_id": "1bf487401ed35b6cf0eb72e3",
+      "method_id": "SHORT20-rolling_120",
+      "tree_id": "t330-a128af1774384992",
+      "family": "ranking",
+      "target": "SHORT20",
+      "history": "rolling_120"
+    },
+    {
+      "horizon": "close",
+      "unit_id": "efedbcbd0762c02453ded9ea",
+      "method_id": "R3-a0-full_hl252",
+      "tree_id": "t330-a128af1774384992",
+      "family": "regression",
+      "target": "R3",
+      "history": "full_hl252"
+    },
+    {
+      "horizon": "close",
+      "unit_id": "081ce14a568f07504f26a8f1",
+      "method_id": "R3-a0-full_hl252",
+      "tree_id": "t330-bd120263bc587015",
+      "family": "regression",
+      "target": "R3",
+      "history": "full_hl252"
+    },
+    {
+      "horizon": "morning",
+      "unit_id": "0de6ad45f98257065aad4d5c",
+      "method_id": "SHORT20-rolling_120",
+      "tree_id": "t330-a128af1774384992",
+      "family": "ranking",
+      "target": "SHORT20",
+      "history": "rolling_120"
+    },
+    {
+      "horizon": "morning",
+      "unit_id": "c19ad674712641a24faf9c49",
+      "method_id": "R3-a0-full_hl252",
+      "tree_id": "t330-a128af1774384992",
+      "family": "regression",
+      "target": "R3",
+      "history": "full_hl252"
+    },
+    {
+      "horizon": "morning",
+      "unit_id": "2211e43382a0775feff10d64",
+      "method_id": "R3-a0-full_hl252",
+      "tree_id": "t330-bd120263bc587015",
+      "family": "regression",
+      "target": "R3",
+      "history": "full_hl252"
+    },
+    {
+      "horizon": "close",
+      "unit_id": "578341ec767ca4e219addb5a",
+      "method_id": "SHORT20-rolling_252",
+      "tree_id": "t330-a128af1774384992",
+      "family": "ranking",
+      "target": "SHORT20",
+      "history": "rolling_252"
+    },
+    {
+      "horizon": "close",
+      "unit_id": "c88508fc8deaa34130b90ef3",
+      "method_id": "R3-a0-full_hl60",
+      "tree_id": "t330-a128af1774384992",
+      "family": "regression",
+      "target": "R3",
+      "history": "full_hl60"
+    },
+    {
+      "horizon": "close",
+      "unit_id": "999028b38fcb44527322cabe",
+      "method_id": "R3-a0-full_hl60",
+      "tree_id": "t330-bd120263bc587015",
+      "family": "regression",
+      "target": "R3",
+      "history": "full_hl60"
+    },
+    {
+      "horizon": "morning",
+      "unit_id": "71ca55a8609b9f8afaa2d403",
+      "method_id": "SHORT20-rolling_252",
+      "tree_id": "t330-a128af1774384992",
+      "family": "ranking",
+      "target": "SHORT20",
+      "history": "rolling_252"
+    },
+    {
+      "horizon": "morning",
+      "unit_id": "9c07c4e690bc7ff8ebe83c2e",
+      "method_id": "R3-a0-full_hl60",
+      "tree_id": "t330-a128af1774384992",
+      "family": "regression",
+      "target": "R3",
+      "history": "full_hl60"
+    },
+    {
+      "horizon": "morning",
+      "unit_id": "e906eaaa4f23b5f629b1b1aa",
+      "method_id": "R3-a0-full_hl60",
+      "tree_id": "t330-bd120263bc587015",
+      "family": "regression",
+      "target": "R3",
+      "history": "full_hl60"
+    },
+    {
+      "horizon": "close",
+      "unit_id": "394c3c362dac96cf84b0c51a",
+      "method_id": "PAIR10-full_hl120",
+      "tree_id": "t330-a128af1774384992",
+      "family": "ranking",
+      "target": "LONG10",
+      "history": "full_hl120"
+    },
+    {
+      "horizon": "close",
+      "unit_id": "a0cff264e1c5442ec6d3933b",
+      "method_id": "R3-a0-rolling_120",
+      "tree_id": "t330-a128af1774384992",
+      "family": "regression",
+      "target": "R3",
+      "history": "rolling_120"
+    },
+    {
+      "horizon": "close",
+      "unit_id": "94298fc3c530f4f491726a48",
+      "method_id": "R3-a0-rolling_120",
+      "tree_id": "t330-bd120263bc587015",
+      "family": "regression",
+      "target": "R3",
+      "history": "rolling_120"
+    },
+    {
+      "horizon": "morning",
+      "unit_id": "a27f54faa5409784353a1e40",
+      "method_id": "PAIR10-full_hl120",
+      "tree_id": "t330-a128af1774384992",
+      "family": "ranking",
+      "target": "LONG10",
+      "history": "full_hl120"
+    },
+    {
+      "horizon": "morning",
+      "unit_id": "5fd44033f0ee1d069a20807e",
+      "method_id": "R3-a0-rolling_120",
+      "tree_id": "t330-a128af1774384992",
+      "family": "regression",
+      "target": "R3",
+      "history": "rolling_120"
+    },
+    {
+      "horizon": "morning",
+      "unit_id": "9f80097f81d5be005be6fd62",
+      "method_id": "R3-a0-rolling_120",
+      "tree_id": "t330-bd120263bc587015",
+      "family": "regression",
+      "target": "R3",
+      "history": "rolling_120"
+    },
+    {
+      "horizon": "close",
+      "unit_id": "13a1bc74eacca03798e80b4b",
+      "method_id": "PAIR10-full_hl20",
+      "tree_id": "t330-a128af1774384992",
+      "family": "ranking",
+      "target": "LONG10",
+      "history": "full_hl20"
+    },
+    {
+      "horizon": "close",
+      "unit_id": "ef03e48a9780c1317217604b",
+      "method_id": "R3-a0-rolling_252",
+      "tree_id": "t330-a128af1774384992",
+      "family": "regression",
+      "target": "R3",
+      "history": "rolling_252"
+    },
+    {
+      "horizon": "close",
+      "unit_id": "bcbf0f8d3580811485e11d5c",
+      "method_id": "R3-a0-rolling_252",
+      "tree_id": "t330-bd120263bc587015",
+      "family": "regression",
+      "target": "R3",
+      "history": "rolling_252"
+    },
+    {
+      "horizon": "morning",
+      "unit_id": "580481f8ac351373a6fa22dd",
+      "method_id": "PAIR10-full_hl20",
+      "tree_id": "t330-a128af1774384992",
+      "family": "ranking",
+      "target": "LONG10",
+      "history": "full_hl20"
+    },
+    {
+      "horizon": "morning",
+      "unit_id": "082da295e2e9e5502b8fd8e8",
+      "method_id": "R3-a0-rolling_252",
+      "tree_id": "t330-a128af1774384992",
+      "family": "regression",
+      "target": "R3",
+      "history": "rolling_252"
+    },
+    {
+      "horizon": "morning",
+      "unit_id": "408d15774c229087ab2570bc",
+      "method_id": "R3-a0-rolling_252",
+      "tree_id": "t330-bd120263bc587015",
+      "family": "regression",
+      "target": "R3",
+      "history": "rolling_252"
+    },
+    {
+      "horizon": "close",
+      "unit_id": "ed11c4b7d40e83f546f1d523",
+      "method_id": "PAIR10-full_hl252",
+      "tree_id": "t330-a128af1774384992",
+      "family": "ranking",
+      "target": "LONG10",
+      "history": "full_hl252"
+    },
+    {
+      "horizon": "close",
+      "unit_id": "f63a37f28468c6d117b765ba",
+      "method_id": "R5-a0-full_hl120",
+      "tree_id": "t330-a128af1774384992",
+      "family": "regression",
+      "target": "R5",
+      "history": "full_hl120"
+    },
+    {
+      "horizon": "close",
+      "unit_id": "61321cb11ec9f538909028f0",
+      "method_id": "R5-a0-full_hl120",
+      "tree_id": "t330-bd120263bc587015",
+      "family": "regression",
+      "target": "R5",
+      "history": "full_hl120"
+    },
+    {
+      "horizon": "morning",
+      "unit_id": "3f7081b5d9fb3db3ffeb7bbe",
+      "method_id": "PAIR10-full_hl252",
+      "tree_id": "t330-a128af1774384992",
+      "family": "ranking",
+      "target": "LONG10",
+      "history": "full_hl252"
+    },
+    {
+      "horizon": "morning",
+      "unit_id": "8f68fe047c3df937525b5f53",
+      "method_id": "R5-a0-full_hl120",
+      "tree_id": "t330-a128af1774384992",
+      "family": "regression",
+      "target": "R5",
+      "history": "full_hl120"
+    },
+    {
+      "horizon": "morning",
+      "unit_id": "e50d23c75c033771a25e5cfd",
+      "method_id": "R5-a0-full_hl120",
+      "tree_id": "t330-bd120263bc587015",
+      "family": "regression",
+      "target": "R5",
+      "history": "full_hl120"
+    },
+    {
+      "horizon": "close",
+      "unit_id": "94e3217e134b81a2412f60c1",
+      "method_id": "PAIR10-full_hl60",
+      "tree_id": "t330-a128af1774384992",
+      "family": "ranking",
+      "target": "LONG10",
+      "history": "full_hl60"
+    },
+    {
+      "horizon": "close",
+      "unit_id": "2da14722ea99a844d247a1ef",
+      "method_id": "R5-a0-full_hl20",
+      "tree_id": "t330-a128af1774384992",
+      "family": "regression",
+      "target": "R5",
+      "history": "full_hl20"
+    },
+    {
+      "horizon": "close",
+      "unit_id": "bafcccc240246e27f4340415",
+      "method_id": "R5-a0-full_hl20",
+      "tree_id": "t330-bd120263bc587015",
+      "family": "regression",
+      "target": "R5",
+      "history": "full_hl20"
+    },
+    {
+      "horizon": "morning",
+      "unit_id": "856465880a57580d04b1370f",
+      "method_id": "PAIR10-full_hl60",
+      "tree_id": "t330-a128af1774384992",
+      "family": "ranking",
+      "target": "LONG10",
+      "history": "full_hl60"
+    },
+    {
+      "horizon": "morning",
+      "unit_id": "07b1cf9cb22783381cc1ce8b",
+      "method_id": "R5-a0-full_hl20",
+      "tree_id": "t330-a128af1774384992",
+      "family": "regression",
+      "target": "R5",
+      "history": "full_hl20"
+    },
+    {
+      "horizon": "morning",
+      "unit_id": "8278f5ef628d3a13505dd6b4",
+      "method_id": "R5-a0-full_hl20",
+      "tree_id": "t330-bd120263bc587015",
+      "family": "regression",
+      "target": "R5",
+      "history": "full_hl20"
+    },
+    {
+      "horizon": "close",
+      "unit_id": "3747ac63245e16fbaccd5f21",
+      "method_id": "PAIR10-rolling_120",
+      "tree_id": "t330-a128af1774384992",
+      "family": "ranking",
+      "target": "LONG10",
+      "history": "rolling_120"
+    },
+    {
+      "horizon": "close",
+      "unit_id": "5532bfbcfdd311ca2b4c1094",
+      "method_id": "R5-a0-full_hl252",
+      "tree_id": "t330-a128af1774384992",
+      "family": "regression",
+      "target": "R5",
+      "history": "full_hl252"
+    },
+    {
+      "horizon": "close",
+      "unit_id": "8c1f59d7574bdd6e8e2cefc9",
+      "method_id": "R5-a0-full_hl252",
+      "tree_id": "t330-bd120263bc587015",
+      "family": "regression",
+      "target": "R5",
+      "history": "full_hl252"
+    },
+    {
+      "horizon": "morning",
+      "unit_id": "d67704550c42e9b6c24d2656",
+      "method_id": "PAIR10-rolling_120",
+      "tree_id": "t330-a128af1774384992",
+      "family": "ranking",
+      "target": "LONG10",
+      "history": "rolling_120"
+    },
+    {
+      "horizon": "morning",
+      "unit_id": "069bd72e76a2de46a57c6e89",
+      "method_id": "R5-a0-full_hl252",
+      "tree_id": "t330-a128af1774384992",
+      "family": "regression",
+      "target": "R5",
+      "history": "full_hl252"
+    },
+    {
+      "horizon": "morning",
+      "unit_id": "f1d7a1deb8ae86cddbcac200",
+      "method_id": "R5-a0-full_hl252",
+      "tree_id": "t330-bd120263bc587015",
+      "family": "regression",
+      "target": "R5",
+      "history": "full_hl252"
+    },
+    {
+      "horizon": "close",
+      "unit_id": "e2fb5939eb39222f207373eb",
+      "method_id": "PAIR10-rolling_252",
+      "tree_id": "t330-a128af1774384992",
+      "family": "ranking",
+      "target": "LONG10",
+      "history": "rolling_252"
+    },
+    {
+      "horizon": "close",
+      "unit_id": "0c354623e921bba3cc6613e5",
+      "method_id": "R5-a0-full_hl60",
+      "tree_id": "t330-a128af1774384992",
+      "family": "regression",
+      "target": "R5",
+      "history": "full_hl60"
+    },
+    {
+      "horizon": "close",
+      "unit_id": "3fc4fe0f36ee2b079f4401c0",
+      "method_id": "R5-a0-full_hl60",
+      "tree_id": "t330-bd120263bc587015",
+      "family": "regression",
+      "target": "R5",
+      "history": "full_hl60"
+    },
+    {
+      "horizon": "morning",
+      "unit_id": "e387b5fd411ff66da4cfce27",
+      "method_id": "PAIR10-rolling_252",
+      "tree_id": "t330-a128af1774384992",
+      "family": "ranking",
+      "target": "LONG10",
+      "history": "rolling_252"
+    },
+    {
+      "horizon": "morning",
+      "unit_id": "1e98b8c942a14ea8eb9c1560",
+      "method_id": "R5-a0-full_hl60",
+      "tree_id": "t330-a128af1774384992",
+      "family": "regression",
+      "target": "R5",
+      "history": "full_hl60"
+    },
+    {
+      "horizon": "morning",
+      "unit_id": "32c1887feda749661d7c2693",
+      "method_id": "R5-a0-full_hl60",
+      "tree_id": "t330-bd120263bc587015",
+      "family": "regression",
+      "target": "R5",
+      "history": "full_hl60"
+    },
+    {
+      "horizon": "close",
+      "unit_id": "cafe85953730e3b5044ae27c",
+      "method_id": "R5-a0-rolling_120",
+      "tree_id": "t330-a128af1774384992",
+      "family": "regression",
+      "target": "R5",
+      "history": "rolling_120"
+    },
+    {
+      "horizon": "close",
+      "unit_id": "3a8e195e1c6866436a11ff22",
+      "method_id": "R5-a0-rolling_120",
+      "tree_id": "t330-bd120263bc587015",
+      "family": "regression",
+      "target": "R5",
+      "history": "rolling_120"
+    },
+    {
+      "horizon": "morning",
+      "unit_id": "7d9eb181cf420bd08f5f63a2",
+      "method_id": "R5-a0-rolling_120",
+      "tree_id": "t330-a128af1774384992",
+      "family": "regression",
+      "target": "R5",
+      "history": "rolling_120"
+    },
+    {
+      "horizon": "morning",
+      "unit_id": "800e042cf246d2dc1aad6501",
+      "method_id": "R5-a0-rolling_120",
+      "tree_id": "t330-bd120263bc587015",
+      "family": "regression",
+      "target": "R5",
+      "history": "rolling_120"
+    },
+    {
+      "horizon": "close",
+      "unit_id": "0a106064f3bb7837db397084",
+      "method_id": "R5-a0-rolling_252",
+      "tree_id": "t330-a128af1774384992",
+      "family": "regression",
+      "target": "R5",
+      "history": "rolling_252"
+    },
+    {
+      "horizon": "close",
+      "unit_id": "8e66d6e3e8d11fb3674947c5",
+      "method_id": "R5-a0-rolling_252",
+      "tree_id": "t330-bd120263bc587015",
+      "family": "regression",
+      "target": "R5",
+      "history": "rolling_252"
+    },
+    {
+      "horizon": "morning",
+      "unit_id": "3ea000f8628482ca220fe835",
+      "method_id": "R5-a0-rolling_252",
+      "tree_id": "t330-a128af1774384992",
+      "family": "regression",
+      "target": "R5",
+      "history": "rolling_252"
+    },
+    {
+      "horizon": "morning",
+      "unit_id": "a27a600a57150c35b93763eb",
+      "method_id": "R5-a0-rolling_252",
+      "tree_id": "t330-bd120263bc587015",
+      "family": "regression",
+      "target": "R5",
+      "history": "rolling_252"
+    },
+    {
+      "horizon": "close",
+      "unit_id": "ed4afca798291513c4a2b80b",
+      "method_id": "R2-a0-full_hl120",
+      "tree_id": "t330-a128af1774384992",
+      "family": "regression",
+      "target": "R2",
+      "history": "full_hl120"
+    },
+    {
+      "horizon": "close",
+      "unit_id": "f29f23cf36f94c3fce85ce84",
+      "method_id": "R2-a0-full_hl120",
+      "tree_id": "t330-bd120263bc587015",
+      "family": "regression",
+      "target": "R2",
+      "history": "full_hl120"
+    },
+    {
+      "horizon": "morning",
+      "unit_id": "e2fa2526c134c75c3840eb3b",
+      "method_id": "R2-a0-full_hl120",
+      "tree_id": "t330-a128af1774384992",
+      "family": "regression",
+      "target": "R2",
+      "history": "full_hl120"
+    },
+    {
+      "horizon": "morning",
+      "unit_id": "1ced336f2ff5b136e84cc80a",
+      "method_id": "R2-a0-full_hl120",
+      "tree_id": "t330-bd120263bc587015",
+      "family": "regression",
+      "target": "R2",
+      "history": "full_hl120"
+    },
+    {
+      "horizon": "close",
+      "unit_id": "ac04c2d56efe7304a91c6078",
+      "method_id": "R2-a0-full_hl20",
+      "tree_id": "t330-a128af1774384992",
+      "family": "regression",
+      "target": "R2",
+      "history": "full_hl20"
+    },
+    {
+      "horizon": "close",
+      "unit_id": "27c6800add58b5afaccf612c",
+      "method_id": "R2-a0-full_hl20",
+      "tree_id": "t330-bd120263bc587015",
+      "family": "regression",
+      "target": "R2",
+      "history": "full_hl20"
+    },
+    {
+      "horizon": "morning",
+      "unit_id": "ef17efd74257e3cb856c320a",
+      "method_id": "R2-a0-full_hl20",
+      "tree_id": "t330-a128af1774384992",
+      "family": "regression",
+      "target": "R2",
+      "history": "full_hl20"
+    },
+    {
+      "horizon": "morning",
+      "unit_id": "680215ac988491d4efb8eea0",
+      "method_id": "R2-a0-full_hl20",
+      "tree_id": "t330-bd120263bc587015",
+      "family": "regression",
+      "target": "R2",
+      "history": "full_hl20"
+    },
+    {
+      "horizon": "close",
+      "unit_id": "cef243caed5311c6036fb504",
+      "method_id": "R2-a0-full_hl252",
+      "tree_id": "t330-a128af1774384992",
+      "family": "regression",
+      "target": "R2",
+      "history": "full_hl252"
+    },
+    {
+      "horizon": "close",
+      "unit_id": "055e0beb8316c69c3034c227",
+      "method_id": "R2-a0-full_hl252",
+      "tree_id": "t330-bd120263bc587015",
+      "family": "regression",
+      "target": "R2",
+      "history": "full_hl252"
+    },
+    {
+      "horizon": "morning",
+      "unit_id": "b38b432f744b1860fdea7b3d",
+      "method_id": "R2-a0-full_hl252",
+      "tree_id": "t330-a128af1774384992",
+      "family": "regression",
+      "target": "R2",
+      "history": "full_hl252"
+    },
+    {
+      "horizon": "morning",
+      "unit_id": "0579b5b6565a7bd8d98bd06b",
+      "method_id": "R2-a0-full_hl252",
+      "tree_id": "t330-bd120263bc587015",
+      "family": "regression",
+      "target": "R2",
+      "history": "full_hl252"
+    },
+    {
+      "horizon": "close",
+      "unit_id": "074b5a2a4e755d47ba1b0231",
+      "method_id": "R2-a0-full_hl60",
+      "tree_id": "t330-a128af1774384992",
+      "family": "regression",
+      "target": "R2",
+      "history": "full_hl60"
+    },
+    {
+      "horizon": "close",
+      "unit_id": "184428069d0fea53b64d261e",
+      "method_id": "R2-a0-full_hl60",
+      "tree_id": "t330-bd120263bc587015",
+      "family": "regression",
+      "target": "R2",
+      "history": "full_hl60"
+    },
+    {
+      "horizon": "morning",
+      "unit_id": "c68723821f6d10b146441894",
+      "method_id": "R2-a0-full_hl60",
+      "tree_id": "t330-a128af1774384992",
+      "family": "regression",
+      "target": "R2",
+      "history": "full_hl60"
+    },
+    {
+      "horizon": "morning",
+      "unit_id": "a9c7bf4c4bf880fc2a6ef841",
+      "method_id": "R2-a0-full_hl60",
+      "tree_id": "t330-bd120263bc587015",
+      "family": "regression",
+      "target": "R2",
+      "history": "full_hl60"
+    },
+    {
+      "horizon": "close",
+      "unit_id": "d267ce350c0f83644aeb5cb6",
+      "method_id": "R2-a0-rolling_120",
+      "tree_id": "t330-a128af1774384992",
+      "family": "regression",
+      "target": "R2",
+      "history": "rolling_120"
+    },
+    {
+      "horizon": "close",
+      "unit_id": "7a35e75e759db65795ccd0e5",
+      "method_id": "R2-a0-rolling_120",
+      "tree_id": "t330-bd120263bc587015",
+      "family": "regression",
+      "target": "R2",
+      "history": "rolling_120"
+    },
+    {
+      "horizon": "morning",
+      "unit_id": "a79599e990a907cf32531b45",
+      "method_id": "R2-a0-rolling_120",
+      "tree_id": "t330-a128af1774384992",
+      "family": "regression",
+      "target": "R2",
+      "history": "rolling_120"
+    },
+    {
+      "horizon": "morning",
+      "unit_id": "8cf53919e3eb493738cf3596",
+      "method_id": "R2-a0-rolling_120",
+      "tree_id": "t330-bd120263bc587015",
+      "family": "regression",
+      "target": "R2",
+      "history": "rolling_120"
+    },
+    {
+      "horizon": "close",
+      "unit_id": "db831afa41347ebd1cff4dac",
+      "method_id": "R2-a0-rolling_252",
+      "tree_id": "t330-a128af1774384992",
+      "family": "regression",
+      "target": "R2",
+      "history": "rolling_252"
+    },
+    {
+      "horizon": "close",
+      "unit_id": "0d0fb00e7b7a854c177f595b",
+      "method_id": "R2-a0-rolling_252",
+      "tree_id": "t330-bd120263bc587015",
+      "family": "regression",
+      "target": "R2",
+      "history": "rolling_252"
+    },
+    {
+      "horizon": "morning",
+      "unit_id": "015e41268b80405edaec5603",
+      "method_id": "R2-a0-rolling_252",
+      "tree_id": "t330-a128af1774384992",
+      "family": "regression",
+      "target": "R2",
+      "history": "rolling_252"
+    },
+    {
+      "horizon": "morning",
+      "unit_id": "9c0148343e2d48b50a3e0a77",
+      "method_id": "R2-a0-rolling_252",
+      "tree_id": "t330-bd120263bc587015",
+      "family": "regression",
+      "target": "R2",
+      "history": "rolling_252"
+    },
+    {
+      "horizon": "close",
+      "unit_id": "58e9b4253aa9cf2d484e7799",
+      "method_id": "R4-a0-full_hl120",
+      "tree_id": "t330-a128af1774384992",
+      "family": "regression",
+      "target": "R4",
+      "history": "full_hl120"
+    },
+    {
+      "horizon": "close",
+      "unit_id": "ce5b1f4db7bb79545c5a4a63",
+      "method_id": "R4-a0-full_hl120",
+      "tree_id": "t330-bd120263bc587015",
+      "family": "regression",
+      "target": "R4",
+      "history": "full_hl120"
+    },
+    {
+      "horizon": "morning",
+      "unit_id": "7a7630e4d99b109dfc6d5a62",
+      "method_id": "R4-a0-full_hl120",
+      "tree_id": "t330-a128af1774384992",
+      "family": "regression",
+      "target": "R4",
+      "history": "full_hl120"
+    },
+    {
+      "horizon": "morning",
+      "unit_id": "8048860f2dd52bfceaafe0f1",
+      "method_id": "R4-a0-full_hl120",
+      "tree_id": "t330-bd120263bc587015",
+      "family": "regression",
+      "target": "R4",
+      "history": "full_hl120"
+    },
+    {
+      "horizon": "close",
+      "unit_id": "c49bb3f01a2020754a898890",
+      "method_id": "R4-a0-full_hl20",
+      "tree_id": "t330-a128af1774384992",
+      "family": "regression",
+      "target": "R4",
+      "history": "full_hl20"
+    },
+    {
+      "horizon": "close",
+      "unit_id": "531ee920ecec66c978c8f1f9",
+      "method_id": "R4-a0-full_hl20",
+      "tree_id": "t330-bd120263bc587015",
+      "family": "regression",
+      "target": "R4",
+      "history": "full_hl20"
+    },
+    {
+      "horizon": "morning",
+      "unit_id": "2e678cdecf9c5cee3ff78147",
+      "method_id": "R4-a0-full_hl20",
+      "tree_id": "t330-a128af1774384992",
+      "family": "regression",
+      "target": "R4",
+      "history": "full_hl20"
+    },
+    {
+      "horizon": "morning",
+      "unit_id": "7bd536eb785eb64ed7294d68",
+      "method_id": "R4-a0-full_hl20",
+      "tree_id": "t330-bd120263bc587015",
+      "family": "regression",
+      "target": "R4",
+      "history": "full_hl20"
+    },
+    {
+      "horizon": "close",
+      "unit_id": "5900a86f76f6e5d7f46d5263",
+      "method_id": "R4-a0-full_hl252",
+      "tree_id": "t330-a128af1774384992",
+      "family": "regression",
+      "target": "R4",
+      "history": "full_hl252"
+    },
+    {
+      "horizon": "close",
+      "unit_id": "a3b5900b5d007f3e3a2679dd",
+      "method_id": "R4-a0-full_hl252",
+      "tree_id": "t330-bd120263bc587015",
+      "family": "regression",
+      "target": "R4",
+      "history": "full_hl252"
+    },
+    {
+      "horizon": "morning",
+      "unit_id": "f35ddd43e0d5ede44145d509",
+      "method_id": "R4-a0-full_hl252",
+      "tree_id": "t330-a128af1774384992",
+      "family": "regression",
+      "target": "R4",
+      "history": "full_hl252"
+    },
+    {
+      "horizon": "morning",
+      "unit_id": "5b9f00e57df82b118844dd4b",
+      "method_id": "R4-a0-full_hl252",
+      "tree_id": "t330-bd120263bc587015",
+      "family": "regression",
+      "target": "R4",
+      "history": "full_hl252"
+    },
+    {
+      "horizon": "close",
+      "unit_id": "cbfa6106718824310a7a1d30",
+      "method_id": "R4-a0-full_hl60",
+      "tree_id": "t330-a128af1774384992",
+      "family": "regression",
+      "target": "R4",
+      "history": "full_hl60"
+    },
+    {
+      "horizon": "close",
+      "unit_id": "15e306e7a3483b9ae6a62c5b",
+      "method_id": "R4-a0-full_hl60",
+      "tree_id": "t330-bd120263bc587015",
+      "family": "regression",
+      "target": "R4",
+      "history": "full_hl60"
+    },
+    {
+      "horizon": "morning",
+      "unit_id": "38802526c3f78394c2da2601",
+      "method_id": "R4-a0-full_hl60",
+      "tree_id": "t330-a128af1774384992",
+      "family": "regression",
+      "target": "R4",
+      "history": "full_hl60"
+    },
+    {
+      "horizon": "morning",
+      "unit_id": "e930dcc3589e2a39ae3145b4",
+      "method_id": "R4-a0-full_hl60",
+      "tree_id": "t330-bd120263bc587015",
+      "family": "regression",
+      "target": "R4",
+      "history": "full_hl60"
+    },
+    {
+      "horizon": "close",
+      "unit_id": "d63e4b883658f65d030674b4",
+      "method_id": "R4-a0-rolling_120",
+      "tree_id": "t330-a128af1774384992",
+      "family": "regression",
+      "target": "R4",
+      "history": "rolling_120"
+    },
+    {
+      "horizon": "close",
+      "unit_id": "0d0f4a4b9d6d9fa70f2906ef",
+      "method_id": "R4-a0-rolling_120",
+      "tree_id": "t330-bd120263bc587015",
+      "family": "regression",
+      "target": "R4",
+      "history": "rolling_120"
+    },
+    {
+      "horizon": "morning",
+      "unit_id": "7c12015a1be21976ac212078",
+      "method_id": "R4-a0-rolling_120",
+      "tree_id": "t330-a128af1774384992",
+      "family": "regression",
+      "target": "R4",
+      "history": "rolling_120"
+    },
+    {
+      "horizon": "morning",
+      "unit_id": "88183aa9e4c508340d5a08bd",
+      "method_id": "R4-a0-rolling_120",
+      "tree_id": "t330-bd120263bc587015",
+      "family": "regression",
+      "target": "R4",
+      "history": "rolling_120"
+    },
+    {
+      "horizon": "close",
+      "unit_id": "e3726410a5679e1c653779af",
+      "method_id": "R4-a0-rolling_252",
+      "tree_id": "t330-a128af1774384992",
+      "family": "regression",
+      "target": "R4",
+      "history": "rolling_252"
+    },
+    {
+      "horizon": "close",
+      "unit_id": "7996c496f1f7e71beeff3266",
+      "method_id": "R4-a0-rolling_252",
+      "tree_id": "t330-bd120263bc587015",
+      "family": "regression",
+      "target": "R4",
+      "history": "rolling_252"
+    },
+    {
+      "horizon": "morning",
+      "unit_id": "1b8d23a147fbf6872aba2871",
+      "method_id": "R4-a0-rolling_252",
+      "tree_id": "t330-a128af1774384992",
+      "family": "regression",
+      "target": "R4",
+      "history": "rolling_252"
+    },
+    {
+      "horizon": "morning",
+      "unit_id": "db771b6e71d4032f3d88aa77",
+      "method_id": "R4-a0-rolling_252",
+      "tree_id": "t330-bd120263bc587015",
+      "family": "regression",
+      "target": "R4",
+      "history": "rolling_252"
+    }
+  ],
+  "speed_gate_units": 19,
+  "model_threads": 1,
+  "shared_cpu_slots": 16,
+  "first_stage_cohort_window": 8,
+  "evaluation_workers": 8,
+  "second_stage_initial_cohort_window": 1,
+  "second_stage_memory_admission": "increase only after observed physical scope admission; pair10 has two paths per fold",
+  "guard": {
+    "memory_max_gib": 100,
+    "swap_max_bytes": 0,
+    "trading_window": "freeze",
+    "active_stop_gib": 80
+  },
+  "cache": {
+    "day_cache_days": 425,
+    "bin_cache_gib": 4,
+    "weight_rebinding": "reuse measure_szse344_search_design.restore_current_weights; native acceptance required"
+  },
+  "budget": {
+    "total_wall_seconds": 43200,
+    "reserve_seconds": 3600,
+    "include": [
+      "screening",
+      "fill_drain",
+      "recovery",
+      "m10",
+      "publication_readback"
+    ]
+  },
+  "storage_draft": {
+    "s3_new_payload_ceiling_gib": 6,
+    "control_and_logs_mib": 256,
+    "uncommitted_retry_reserve_gib": 1,
+    "ext4_control_mib": 64,
+    "ext4_free_reserve_gib": 1,
+    "hot_cache_gib": 8,
+    "capacity_admitted": false,
+    "sizing": "first-stage 2625000 fold-lane rows at full ceilings and three subsets, plus aggregate curves; remaining stages sized after actual quotas"
+  },
+  "formal_result_status": "await_sharpe_threshold",
+  "business_run_started": false
+}

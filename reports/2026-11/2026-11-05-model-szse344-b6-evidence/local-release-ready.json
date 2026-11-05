@@ -1,0 +1,10 @@
+{
+  "root": "D:\\MG\\_TaskRuntime\\sirui\\szse344-b6-20261105-01a1a9ba",
+  "files": 18,
+  "logical_bytes": 6640347,
+  "bytecode_files": 6,
+  "bytecode_bytes": 130004,
+  "plan_sha256": "117779355f171af37aaa0422a3b05209c7daf02c59ba72fff50196c5a79d8b31",
+  "resource_reference_method": "Restart Manager exact registered file set, zero users; no process stop",
+  "validated_utc": "2026-11-05T04:02:45.1801259Z"
+}

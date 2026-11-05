@@ -1,0 +1,163 @@
+{
+  "schema": "szse344-b6-local-release-v1",
+  "root": "D:\\MG\\_TaskRuntime\\sirui\\szse344-b6-20261105-01a1a9ba",
+  "observed_utc": "2026-11-05T03:59:45.353653+00:00",
+  "files": [
+    {
+      "path": "D:\\MG\\_TaskRuntime\\sirui\\szse344-b6-20261105-01a1a9ba\\b6-design-r01.log",
+      "bytes": 1197,
+      "sha256": "dcca5a652314ec4e60ed22dfe22b0c262839433a106f89fb5bbcd365c615326c"
+    },
+    {
+      "path": "D:\\MG\\_TaskRuntime\\sirui\\szse344-b6-20261105-01a1a9ba\\b6-design-r01.log.json",
+      "bytes": 748,
+      "sha256": "8faf4cac427f13c26b8be65c3ab8501dba58de72d7d607e82e58341711fe16e1"
+    },
+    {
+      "path": "D:\\MG\\_TaskRuntime\\sirui\\szse344-b6-20261105-01a1a9ba\\cost-tests-r01.log",
+      "bytes": 2216,
+      "sha256": "def7d7ca01d58418d1b149d6de4443dba513bff25344b6b7882fe1379737e399"
+    },
+    {
+      "path": "D:\\MG\\_TaskRuntime\\sirui\\szse344-b6-20261105-01a1a9ba\\cost-tests-r01.log.json",
+      "bytes": 814,
+      "sha256": "323e6912ad354e969ac557a05b1bdae5f157cd1f30429518920ddf7f76ee5507"
+    },
+    {
+      "path": "D:\\MG\\_TaskRuntime\\sirui\\szse344-b6-20261105-01a1a9ba\\d8-summary-r01.log",
+      "bytes": 782,
+      "sha256": "11f8acddf053a14bdbd849a3493761dfa20b3f1fc0fc5332f35157ecc6a2b624"
+    },
+    {
+      "path": "D:\\MG\\_TaskRuntime\\sirui\\szse344-b6-20261105-01a1a9ba\\d8-summary-r01.log.json",
+      "bytes": 939,
+      "sha256": "26305b774cc15204a9f1ec67ef8126e36865803e73d74276f01301de6d00a1fa"
+    },
+    {
+      "path": "D:\\MG\\_TaskRuntime\\sirui\\szse344-b6-20261105-01a1a9ba\\d8-tests-r01.log",
+      "bytes": 3021,
+      "sha256": "ce5206a67a600314b9a11c4ae578415ddb75e2a3311fbd5cb048c43569e1d37c"
+    },
+    {
+      "path": "D:\\MG\\_TaskRuntime\\sirui\\szse344-b6-20261105-01a1a9ba\\d8-tests-r01.log.json",
+      "bytes": 914,
+      "sha256": "3bb794842aa95fe9a5636fa4819a2f06224df3759a8518ab8cb9c3783aea24b3"
+    },
+    {
+      "path": "D:\\MG\\_TaskRuntime\\sirui\\szse344-b6-20261105-01a1a9ba\\native-collection-r01.log",
+      "bytes": 913,
+      "sha256": "b051069060c01f6b42463c9a17611ac48ee8e84263dc44f24cda6e6c664714dd"
+    },
+    {
+      "path": "D:\\MG\\_TaskRuntime\\sirui\\szse344-b6-20261105-01a1a9ba\\native-collection-r01.log.json",
+      "bytes": 834,
+      "sha256": "8dc0410d9d155e7d503a5381667484f0f1e1f6cb4ce06d1ecfd15696858e3848"
+    },
+    {
+      "path": "D:\\MG\\_TaskRuntime\\sirui\\szse344-b6-20261105-01a1a9ba\\pytest-d8-r01\\test_minute_snapshot_persists_0\\halfhour.jsonl",
+      "bytes": 481,
+      "sha256": "90bbdeab6c97cae06de7349c21a3d0af50660cbe77aa69b53048fa13b0940d75"
+    },
+    {
+      "path": "D:\\MG\\_TaskRuntime\\sirui\\szse344-b6-20261105-01a1a9ba\\pytest-d8-r01\\test_minute_snapshot_persists_0\\minute.jsonl",
+      "bytes": 481,
+      "sha256": "90bbdeab6c97cae06de7349c21a3d0af50660cbe77aa69b53048fa13b0940d75"
+    },
+    {
+      "path": "D:\\MG\\_TaskRuntime\\sirui\\szse344-b6-20261105-01a1a9ba\\pytest-d8-r01\\test_minute_snapshot_persists_0\\scope\\cpu.stat",
+      "bytes": 20,
+      "sha256": "277f4707c4f2ac1f111c9e636f954db52263a68ac85e52a7f72ec4d5f70444c9"
+    },
+    {
+      "path": "D:\\MG\\_TaskRuntime\\sirui\\szse344-b6-20261105-01a1a9ba\\pytest-d8-r01\\test_minute_snapshot_persists_0\\scope\\memory.current",
+      "bytes": 3,
+      "sha256": "ad57366865126e55649ecb23ae1d48887544976efea46a48eb5d85a6eeb4d306"
+    },
+    {
+      "path": "D:\\MG\\_TaskRuntime\\sirui\\szse344-b6-20261105-01a1a9ba\\pytest-d8-r01\\test_minute_snapshot_persists_0\\scope\\memory.events",
+      "bytes": 26,
+      "sha256": "4faea2c740e51d78937704502d6964e93caf1eaf6dd7435d0e3ad7146ebeefb5"
+    },
+    {
+      "path": "D:\\MG\\_TaskRuntime\\sirui\\szse344-b6-20261105-01a1a9ba\\pytest-d8-r01\\test_minute_snapshot_persists_0\\scope\\memory.peak",
+      "bytes": 3,
+      "sha256": "27badc983df1780b60c2b3fa9d3a19a00e46aac798451f0febdca52920faaddf"
+    },
+    {
+      "path": "D:\\MG\\_TaskRuntime\\sirui\\szse344-b6-20261105-01a1a9ba\\pytest-d8-r01\\test_minute_snapshot_persists_0\\scope\\memory.swap.current",
+      "bytes": 1,
+      "sha256": "5feceb66ffc86f38d952786c6d696c79c2dbc239dd4e91b46729d73a27fb57e9"
+    },
+    {
+      "path": "D:\\MG\\_TaskRuntime\\sirui\\szse344-b6-20261105-01a1a9ba\\v4-verified-curves.json",
+      "bytes": 6626954,
+      "sha256": "9ef238658cb8a28392cc2f6aa31b705c878b778090922fc0940b122fba960ed2"
+    }
+  ],
+  "bytecode": [
+    {
+      "path": "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\scripts\\__pycache__\\project_szse344_b6.cpython-313.pyc",
+      "bytes": 25811,
+      "sha256": "0cab6664cbc4cf91cb2efa3a00e073f36af8d931cad5b57d3fd43b0ecbeb3df7"
+    },
+    {
+      "path": "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\scripts\\tests\\__pycache__\\test_szse344_d8.cpython-313-pytest-9.1.1.pyc",
+      "bytes": 35730,
+      "sha256": "36dc85b277cf60bdb6adc1ae793a4f3af971b70de590b09a3c213148eb016484"
+    },
+    {
+      "path": "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\scripts\\tests\\__pycache__\\test_szse344_b6.cpython-313-pytest-9.1.1.pyc",
+      "bytes": 29914,
+      "sha256": "9c26705d153fd6a2efd64756d8958b9b541861a0fdd28aab08b55cfda7340376"
+    },
+    {
+      "path": "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\scripts\\tests\\__pycache__\\test_project_szse344_b6.cpython-313-pytest-9.1.1.pyc",
+      "bytes": 14006,
+      "sha256": "792039ca188d3ffde8197408a0ce28df62882ac73138563023a39febb259cb4b"
+    },
+    {
+      "path": "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\因子\\algobench\\src\\algobench\\ml\\__pycache__\\szse344_stopping.cpython-313.pyc",
+      "bytes": 9834,
+      "sha256": "f39411e95793859f4f5e67cb8e0a37052c0e5fc55fd8a515d289f0018671f605"
+    },
+    {
+      "path": "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\因子\\algobench\\src\\algobench\\ml\\__pycache__\\szse344_b6.cpython-313.pyc",
+      "bytes": 14709,
+      "sha256": "8170ea9293eebd68458c557d5fbe487058564dea7a89ef591e52acf007b9f275"
+    }
+  ],
+  "logical_bytes": 6640347,
+  "bytecode_bytes": 130004,
+  "references": [],
+  "unreadable_same_user_pids": [
+    5364,
+    13108,
+    13120,
+    13736,
+    14528,
+    15756,
+    16116,
+    16180,
+    16824,
+    17380,
+    20060,
+    21252,
+    21656,
+    22184,
+    24784,
+    25196,
+    25824,
+    26968,
+    27592,
+    38908,
+    49648,
+    54304,
+    54308,
+    56648,
+    59616,
+    62664,
+    73264
+  ],
+  "retention": "test logs and receipts in Git; V4 signed S3 artifacts remain authoritative; derived curve snapshot and synthetic test payloads expired; native verification consumes neither",
+  "native_probe_pending": true
+}

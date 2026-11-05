@@ -1,0 +1,61 @@
+{
+  "tests": [
+    {
+      "name": "d8-tests-r01",
+      "summary": "19 passed, 1 skipped in 50.21s",
+      "wall_seconds": 52.134584499988705,
+      "pid": 50788,
+      "pid_still_exists": false,
+      "retained_log": "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\reports\\2026-11\\2026-11-05-model-szse344-b6-evidence\\d8-tests-r01.txt",
+      "sha256": "ce5206a67a600314b9a11c4ae578415ddb75e2a3311fbd5cb048c43569e1d37c"
+    },
+    {
+      "name": "d8-summary-r01",
+      "summary": "2 passed in 6.86s",
+      "wall_seconds": 8.38259419996757,
+      "pid": 13096,
+      "pid_still_exists": false,
+      "retained_log": "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\reports\\2026-11\\2026-11-05-model-szse344-b6-evidence\\d8-summary-r01.txt",
+      "sha256": "11f8acddf053a14bdbd849a3493761dfa20b3f1fc0fc5332f35157ecc6a2b624"
+    },
+    {
+      "name": "b6-design-r01",
+      "summary": "6 passed in 6.49s",
+      "wall_seconds": 7.983238099957816,
+      "pid": 64652,
+      "pid_still_exists": false,
+      "retained_log": "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\reports\\2026-11\\2026-11-05-model-szse344-b6-evidence\\b6-design-r01.txt",
+      "sha256": "dcca5a652314ec4e60ed22dfe22b0c262839433a106f89fb5bbcd365c615326c"
+    },
+    {
+      "name": "cost-tests-r01",
+      "summary": "13 passed in 8.26s",
+      "wall_seconds": 9.717969299992546,
+      "pid": 20992,
+      "pid_still_exists": false,
+      "retained_log": "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\reports\\2026-11\\2026-11-05-model-szse344-b6-evidence\\cost-tests-r01.txt",
+      "sha256": "def7d7ca01d58418d1b149d6de4443dba513bff25344b6b7882fe1379737e399"
+    },
+    {
+      "name": "native-collection-r01",
+      "summary": "3 skipped in 6.07s",
+      "wall_seconds": 7.4607490000198595,
+      "pid": 24016,
+      "pid_still_exists": false,
+      "retained_log": "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\reports\\2026-11\\2026-11-05-model-szse344-b6-evidence\\native-collection-r01.txt",
+      "sha256": "b051069060c01f6b42463c9a17611ac48ee8e84263dc44f24cda6e6c664714dd"
+    }
+  ],
+  "model": {
+    "settings": {
+      "model": "gpt-6.1-sol",
+      "model_reasoning_effort": "xhigh",
+      "plan_mode_reasoning_effort": "xhigh",
+      "review_model": "gpt-6.1-sol"
+    },
+    "actual_model": "gpt-6.1-sol",
+    "actual_effort": "xhigh",
+    "turn_id": "01a1a9bb-1938-7043-86ca-25f1293597b5",
+    "log": "C:\\Users\\19927\\.codex\\sessions\\2026\\11\\05\\rollout-2026-11-05T11-22-38-01a1a9ba-dd51-7e23-9fee-38d038213d80.jsonl"
+  }
+}

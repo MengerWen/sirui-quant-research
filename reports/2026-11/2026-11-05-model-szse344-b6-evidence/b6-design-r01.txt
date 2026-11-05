@@ -1,0 +1,15 @@
+{"console_isolated": true, "console_pids": [64652], "pid": 64652, "console_signal_audit": true}
+============================= test session starts =============================
+platform win32 -- Python 3.13.7, pytest-9.1.1, pluggy-1.6.0 -- C:\Python313\python.exe
+cachedir: .pytest_cache
+rootdir: D:\MG\_GitLinked\Quant_Research-Trading\26 Summer\❗思瑞投资\sirui-quant-research
+collecting ... collected 6 items
+
+scripts/tests/test_szse344_b6.py::test_first_stage_has_two_horizons_35_by_two_28_by_one_and_five_folds PASSED [ 16%]
+scripts/tests/test_szse344_b6.py::test_deep_tree_parameter_rule_and_complete_fixed_rate_pairwise_coverage PASSED [ 33%]
+scripts/tests/test_szse344_b6.py::test_quota_uses_equal_period_budgets_fold_tree_conversion_and_35_to_28_ratio PASSED [ 50%]
+scripts/tests/test_szse344_b6.py::test_less_than_three_in_either_period_stops_without_changing_design PASSED [ 66%]
+scripts/tests/test_szse344_b6.py::test_m10_uses_frozen_survivors_d8_same_deadline_and_no_screening PASSED [ 83%]
+scripts/tests/test_szse344_b6.py::test_m10_pairing_rejects_a_single_long10_leg PASSED [100%]
+
+============================== 6 passed in 6.49s ==============================

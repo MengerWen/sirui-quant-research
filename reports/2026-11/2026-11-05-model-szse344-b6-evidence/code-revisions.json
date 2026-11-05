@@ -1,0 +1,27 @@
+{
+  "remote": "https://github.com/MengerWen/sirui-quant-research.git",
+  "branch": "main",
+  "code_revision": "c39f8252c0beae66694db28bdbafb25d872c27e7",
+  "commits": [
+    {
+      "sha": "6b86134a7f3ee90e90d12665d3e430b0434942ba",
+      "purpose": "记录B6 W1–W3函数复用边界与有界验收预算"
+    },
+    {
+      "sha": "32500bbd5ab6fdd0d9be11d3c28df8fe84174474",
+      "purpose": "实现D8锚点停止与保护A并核对54个V4和V5曲线单元"
+    },
+    {
+      "sha": "b3c171f64086eb9e8f74f9c51f4bcf5198c90914",
+      "purpose": "准备B6固定学习率清单与预算名额及10分钟评价任务"
+    },
+    {
+      "sha": "a754f8194547783eb40488ced764196e7bbb5443",
+      "purpose": "按B6方法树规模和D8轮次离线外推预算并记录名额缺口"
+    },
+    {
+      "sha": "c39f8252c0beae66694db28bdbafb25d872c27e7",
+      "purpose": "增加原库模型预测与选股集合逐位核对入口并记录独占准入状态"
+    }
+  ]
+}
