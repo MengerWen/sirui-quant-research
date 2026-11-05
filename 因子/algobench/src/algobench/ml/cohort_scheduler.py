@@ -244,6 +244,9 @@ def _run_cohort_queue(contract, jobs, *, workers=16, cohort_window=16,
                         on_complete(job, result, states)
                     emit('cohort_complete', id=job['id'], censored=result['censored'])
                     return result
+            except BaseException:
+                cancelled.set()
+                raise
             finally:
                 for path in paths:
                     if hasattr(path.native, 'close'):

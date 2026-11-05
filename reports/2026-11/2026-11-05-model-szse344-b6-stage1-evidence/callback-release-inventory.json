@@ -1,0 +1,152 @@
+{
+  "process_references": [],
+  "restart_manager_references": 0,
+  "observed_utc": "2026-11-05T15:11:53.5540734Z",
+  "retained_logs": [
+    {
+      "sha256": "9D5012CA1F081B8BB22C1804923D8AA78369780C06C9929F8EE1E3F4EEB6C695",
+      "retained": "D:\\MG\\！Internship\\26 Summer\\❗思瑞投资\\sirui-quant-research\\reports\\2026-11\\2026-11-05-model-szse344-b6-stage1-evidence\\callback-green.txt",
+      "source": "D:\\MG\\_TaskRuntime\\sirui\\szse344-b6-callback-20261105-01a1a9ba\\callback-green.log"
+    },
+    {
+      "sha256": "6BF796B4589695BB78C0DF8A467DB7243D178529F2F3606AB20DCA27099C3A8B",
+      "retained": "D:\\MG\\！Internship\\26 Summer\\❗思瑞投资\\sirui-quant-research\\reports\\2026-11\\2026-11-05-model-szse344-b6-stage1-evidence\\callback-green.json",
+      "source": "D:\\MG\\_TaskRuntime\\sirui\\szse344-b6-callback-20261105-01a1a9ba\\callback-green.log.json"
+    },
+    {
+      "sha256": "B8AB5FEFCB0C8B33735492E3E98D48EF4959F66B3E7682EDDF2D3F960A749D7D",
+      "retained": "D:\\MG\\！Internship\\26 Summer\\❗思瑞投资\\sirui-quant-research\\reports\\2026-11\\2026-11-05-model-szse344-b6-stage1-evidence\\callback-red.txt",
+      "source": "D:\\MG\\_TaskRuntime\\sirui\\szse344-b6-callback-20261105-01a1a9ba\\callback-red.log"
+    },
+    {
+      "sha256": "9CE5AC85F7DEC813731B2E3E72498E2CAFC7A0F36369261428432A4E67568B56",
+      "retained": "D:\\MG\\！Internship\\26 Summer\\❗思瑞投资\\sirui-quant-research\\reports\\2026-11\\2026-11-05-model-szse344-b6-stage1-evidence\\callback-red.json",
+      "source": "D:\\MG\\_TaskRuntime\\sirui\\szse344-b6-callback-20261105-01a1a9ba\\callback-red.log.json"
+    }
+  ],
+  "purpose": "completed callback cancellation regression",
+  "logical_bytes": 11238.0,
+  "root": "D:\\MG\\_TaskRuntime\\sirui\\szse344-b6-callback-20261105-01a1a9ba",
+  "files": [
+    {
+      "mtime_utc_ticks": 639294881693748166,
+      "path": "D:\\MG\\_TaskRuntime\\sirui\\szse344-b6-callback-20261105-01a1a9ba\\callback-green.log",
+      "sha256": "9D5012CA1F081B8BB22C1804923D8AA78369780C06C9929F8EE1E3F4EEB6C695",
+      "bytes": 2632
+    },
+    {
+      "mtime_utc_ticks": 639294881698891725,
+      "path": "D:\\MG\\_TaskRuntime\\sirui\\szse344-b6-callback-20261105-01a1a9ba\\callback-green.log.json",
+      "sha256": "6BF796B4589695BB78C0DF8A467DB7243D178529F2F3606AB20DCA27099C3A8B",
+      "bytes": 820
+    },
+    {
+      "mtime_utc_ticks": 639294881073364993,
+      "path": "D:\\MG\\_TaskRuntime\\sirui\\szse344-b6-callback-20261105-01a1a9ba\\callback-red.log",
+      "sha256": "B8AB5FEFCB0C8B33735492E3E98D48EF4959F66B3E7682EDDF2D3F960A749D7D",
+      "bytes": 1451
+    },
+    {
+      "mtime_utc_ticks": 639294881078607252,
+      "path": "D:\\MG\\_TaskRuntime\\sirui\\szse344-b6-callback-20261105-01a1a9ba\\callback-red.log.json",
+      "sha256": "9CE5AC85F7DEC813731B2E3E72498E2CAFC7A0F36369261428432A4E67568B56",
+      "bytes": 837
+    },
+    {
+      "mtime_utc_ticks": 639294881693276446,
+      "path": "D:\\MG\\_TaskRuntime\\sirui\\szse344-b6-callback-20261105-01a1a9ba\\pytest-green\\test_execution_lineage_reuses_0\\current\\control\\receipts\\945def6d19c390fea7e4efa3.json",
+      "sha256": "FE939AB637AACF23EF0265AF6ECDD02288E51F56C2BB68E1C7DCE81B8ADC307C",
+      "bytes": 983
+    },
+    {
+      "mtime_utc_ticks": 639294881693360342,
+      "path": "D:\\MG\\_TaskRuntime\\sirui\\szse344-b6-callback-20261105-01a1a9ba\\pytest-green\\test_execution_lineage_reuses_0\\current\\objects\\receipts\\945def6d19c390fea7e4efa3.json",
+      "sha256": "FE939AB637AACF23EF0265AF6ECDD02288E51F56C2BB68E1C7DCE81B8ADC307C",
+      "bytes": 983
+    },
+    {
+      "mtime_utc_ticks": 639294881693111044,
+      "path": "D:\\MG\\_TaskRuntime\\sirui\\szse344-b6-callback-20261105-01a1a9ba\\pytest-green\\test_execution_lineage_reuses_0\\source\\control\\receipts\\945def6d19c390fea7e4efa3.json",
+      "sha256": "0EB12D5E5977ED4F600B914B1DC2B6417350ECB2DA11CCDA42F81CBEB533962B",
+      "bytes": 588
+    },
+    {
+      "mtime_utc_ticks": 639294881693199305,
+      "path": "D:\\MG\\_TaskRuntime\\sirui\\szse344-b6-callback-20261105-01a1a9ba\\pytest-green\\test_execution_lineage_reuses_0\\source\\objects\\receipts\\945def6d19c390fea7e4efa3.json",
+      "sha256": "0EB12D5E5977ED4F600B914B1DC2B6417350ECB2DA11CCDA42F81CBEB533962B",
+      "bytes": 588
+    },
+    {
+      "mtime_utc_ticks": 639294881693588583,
+      "path": "D:\\MG\\_TaskRuntime\\sirui\\szse344-b6-callback-20261105-01a1a9ba\\pytest-green\\test_execution_lineage_reuses_0\\source\\objects\\units\\945def6d19c390fea7e4efa3.json.gz",
+      "sha256": "11D510E067D2CDCD7559BD86D27A2F4C20BABD43670346B97AF99B522C1F0075",
+      "bytes": 7
+    },
+    {
+      "mtime_utc_ticks": 639294881688046161,
+      "path": "D:\\MG\\_TaskRuntime\\sirui\\szse344-b6-callback-20261105-01a1a9ba\\pytest-green\\test_fold_date_lookup_and_vers0\\clock.json",
+      "sha256": "295ED6921DC5EE5F1C166D0A8F405C08A8103E98AE92DC30F14729627786C1E6",
+      "bytes": 151
+    },
+    {
+      "mtime_utc_ticks": 639294881690651543,
+      "path": "D:\\MG\\_TaskRuntime\\sirui\\szse344-b6-callback-20261105-01a1a9ba\\pytest-green\\test_interrupted_publication_r0\\control\\receipts\\945def6d19c390fea7e4efa3.json",
+      "sha256": "656719DB8A835D48B7BCD9C2ECEA4503D8AB0E2D51DCB53438351E8487B0897B",
+      "bytes": 580
+    },
+    {
+      "mtime_utc_ticks": 639294881690796981,
+      "path": "D:\\MG\\_TaskRuntime\\sirui\\szse344-b6-callback-20261105-01a1a9ba\\pytest-green\\test_interrupted_publication_r0\\objects\\receipts\\945def6d19c390fea7e4efa3.json",
+      "sha256": "656719DB8A835D48B7BCD9C2ECEA4503D8AB0E2D51DCB53438351E8487B0897B",
+      "bytes": 580
+    },
+    {
+      "mtime_utc_ticks": 639294881690930128,
+      "path": "D:\\MG\\_TaskRuntime\\sirui\\szse344-b6-callback-20261105-01a1a9ba\\pytest-green\\test_interrupted_publication_r0\\objects\\units\\945def6d19c390fea7e4efa3.json.gz",
+      "sha256": "11D510E067D2CDCD7559BD86D27A2F4C20BABD43670346B97AF99B522C1F0075",
+      "bytes": 7
+    },
+    {
+      "mtime_utc_ticks": 639294881663215365,
+      "path": "D:\\MG\\_TaskRuntime\\sirui\\szse344-b6-callback-20261105-01a1a9ba\\pytest-green\\test_minute_snapshot_persists_0\\halfhour.jsonl",
+      "sha256": "879E4ADD8E6ACE598CCF2323CEC848E85A3455D27EB40933AB6B93AAF57A477C",
+      "bytes": 489
+    },
+    {
+      "mtime_utc_ticks": 639294881663205303,
+      "path": "D:\\MG\\_TaskRuntime\\sirui\\szse344-b6-callback-20261105-01a1a9ba\\pytest-green\\test_minute_snapshot_persists_0\\minute.jsonl",
+      "sha256": "879E4ADD8E6ACE598CCF2323CEC848E85A3455D27EB40933AB6B93AAF57A477C",
+      "bytes": 489
+    },
+    {
+      "mtime_utc_ticks": 639294881663014743,
+      "path": "D:\\MG\\_TaskRuntime\\sirui\\szse344-b6-callback-20261105-01a1a9ba\\pytest-green\\test_minute_snapshot_persists_0\\scope\\cpu.stat",
+      "sha256": "277F4707C4F2AC1F111C9E636F954DB52263A68AC85E52A7F72EC4D5F70444C9",
+      "bytes": 20
+    },
+    {
+      "mtime_utc_ticks": 639294881663014743,
+      "path": "D:\\MG\\_TaskRuntime\\sirui\\szse344-b6-callback-20261105-01a1a9ba\\pytest-green\\test_minute_snapshot_persists_0\\scope\\memory.current",
+      "sha256": "AD57366865126E55649ECB23AE1D48887544976EFEA46A48EB5D85A6EEB4D306",
+      "bytes": 3
+    },
+    {
+      "mtime_utc_ticks": 639294881663039848,
+      "path": "D:\\MG\\_TaskRuntime\\sirui\\szse344-b6-callback-20261105-01a1a9ba\\pytest-green\\test_minute_snapshot_persists_0\\scope\\memory.events",
+      "sha256": "4FAEA2C740E51D78937704502D6964E93CAF1EAF6DD7435D0E3AD7146EBEEFB5",
+      "bytes": 26
+    },
+    {
+      "mtime_utc_ticks": 639294881663014743,
+      "path": "D:\\MG\\_TaskRuntime\\sirui\\szse344-b6-callback-20261105-01a1a9ba\\pytest-green\\test_minute_snapshot_persists_0\\scope\\memory.peak",
+      "sha256": "27BADC983DF1780B60C2B3FA9D3A19A00E46AAC798451F0FEBDCA52920FAADDF",
+      "bytes": 3
+    },
+    {
+      "mtime_utc_ticks": 639294881663029787,
+      "path": "D:\\MG\\_TaskRuntime\\sirui\\szse344-b6-callback-20261105-01a1a9ba\\pytest-green\\test_minute_snapshot_persists_0\\scope\\memory.swap.current",
+      "sha256": "5FECEB66FFC86F38D952786C6D696C79C2DBC239DD4E91B46729D73A27FB57E9",
+      "bytes": 1
+    }
+  ]
+}

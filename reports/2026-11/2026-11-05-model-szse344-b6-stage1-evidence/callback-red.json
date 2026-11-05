@@ -1,0 +1,22 @@
+{
+  "started_at": "2026-11-05T15:08:15.808308+00:00",
+  "command": [
+    "C:\\Python313\\python.exe",
+    "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\scripts\\run_windows_pytest.py",
+    "--worker",
+    "scripts/tests/test_measure_szse344_cohort_queue.py::test_completion_rejection_cancels_queued_units_and_releases_models",
+    "--basetemp=D:\\MG\\_TaskRuntime\\sirui\\szse344-b6-callback-20261105-01a1a9ba\\pytest-red",
+    "-v",
+    "--tb=short"
+  ],
+  "cwd": "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research",
+  "timeout_seconds": 120.0,
+  "timed_out": false,
+  "creation_flags": [
+    "CREATE_NO_WINDOW",
+    "CREATE_NEW_PROCESS_GROUP"
+  ],
+  "pid": 56784,
+  "exit_code": 1,
+  "wall_seconds": 12.051837800012436
+}

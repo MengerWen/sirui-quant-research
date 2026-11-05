@@ -97,6 +97,22 @@ def test_expired_queue_is_censored_without_fitting_or_resetting_budget():
     assert all(r['censored'] and r['stopped_iteration'] is None and r['model_rounds']==0 for r in rows)
 
 
+def test_completion_rejection_cancels_queued_units_and_releases_models():
+    contract=trial.load_contract();plan=jobs(contract)
+    completed=[];initialized=[];PathProbe.closed=0
+    def event(kind,**fields):
+        if kind=='model_initialized':initialized.append(fields['id'])
+    def reject(job,result,states):
+        if result['censored']:return
+        completed.append(job['id'])
+        raise RuntimeError('completion rejected')
+    with pytest.raises(RuntimeError,match='completion rejected'):
+        run_cohort_queue(contract,plan,workers=2,cohort_window=1,path_factory=PathProbe,on_complete=reject,event=event)
+    assert completed==[plan[0]['id']]
+    assert initialized==[plan[0]['id']]*len(plan[0]['folds'])
+    assert PathProbe.closed==len(plan[0]['folds'])
+
+
 def test_native_scheduler_equivalence_with_synthetic_inputs():
     pytest.importorskip('lightgbm')
     # 合成训练只验证执行顺序与原库输出，不读取正式标签。

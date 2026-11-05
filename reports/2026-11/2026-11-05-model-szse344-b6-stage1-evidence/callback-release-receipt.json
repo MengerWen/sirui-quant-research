@@ -1,0 +1,9 @@
+{
+  "observed_utc": "2026-11-05T15:12:26.0894106Z",
+  "inventory_sha256": "CE6C42CA6A397CAC0D5C612B1B80A18C8DB03399E89F218CFFE586EB9A80E2BE",
+  "removed_logical_bytes": 11238.0,
+  "root": "D:\\MG\\_TaskRuntime\\sirui\\szse344-b6-callback-20261105-01a1a9ba",
+  "root_exists": false,
+  "retained_log_files": 4,
+  "removed_files": 20
+}
