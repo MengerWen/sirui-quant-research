@@ -100,7 +100,7 @@ def remove_entries(plan,objects):
         return list(executor.map(remove,plan['entries']))
 
 
-def apply(args):
+def verified_plan(args):
     root=allowed_root(args.root)
     batch2.guard.identity(args.revision)
     path=root/'retirement-plan-round15.json'
@@ -110,9 +110,25 @@ def apply(args):
     if retained(root,args.preregister_sha256)!=plan['retained']:
         raise ValueError('retained acceptance set changed')
     batch2.native_readback(root,[dict(path=str(path),sha256=batch2._sha256_file(path))])
+    return root,path,plan
+
+
+def delete(args):
+    root,path,plan=verified_plan(args)
     selected=targets(root,plan['primitive_attempts'])
     no_references([str(p) for p in selected],command_paths=plan['prefixes'])
     rows=remove_entries(plan,client('wangly'))
+    print(json.dumps(dict(stage='deleted',objects=len(rows),logical_bytes=sum(r['bytes'] for r in rows),
+        all_absent=all(r['absent'] for r in rows))),flush=True)
+
+
+def verify(args):
+    root,path,plan=verified_plan(args)
+    objects=client('wangly');rows=[]
+    for item in plan['entries']:
+        identity=item['identity']
+        if not objects.absent(identity['key']):raise ValueError('primitive deletion was not confirmed')
+        rows.append(dict(key=identity['key'],bytes=identity['bytes'],absent=True))
     retained(root,args.preregister_sha256)
     receipt=dict(complete=True,revision=args.revision,plan_sha256=batch2._sha256_file(path),
         removed=rows,removed_objects=len(rows),removed_logical_bytes=sum(r['bytes'] for r in rows),
@@ -126,10 +142,10 @@ def apply(args):
 
 if __name__=='__main__':
     p=argparse.ArgumentParser(description=__doc__)
-    p.add_argument('stage',choices=['prepare','apply'])
+    p.add_argument('stage',choices=['prepare','delete','verify'])
     p.add_argument('--root',type=Path,required=True)
     p.add_argument('--revision',required=True)
     p.add_argument('--preregister-sha256',required=True)
     p.add_argument('--primitive-attempt',action='append',default=[])
     a=p.parse_args()
-    {'prepare':prepare,'apply':apply}[a.stage](a)
+    {'prepare':prepare,'delete':delete,'verify':verify}[a.stage](a)

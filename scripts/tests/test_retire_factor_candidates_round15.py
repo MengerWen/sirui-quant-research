@@ -1,4 +1,5 @@
 from pathlib import Path
+import json
 import sys
 from types import SimpleNamespace
 
@@ -55,3 +56,30 @@ def test_incomplete_results_prevent_inventory_and_deletion(monkeypatch):
     args=SimpleNamespace(root=Path(plan()['root']),revision='published',preregister_sha256='frozen')
     with pytest.raises(ValueError,match='complete final acceptance'):
         r.prepare(args)
+
+
+def test_delete_phase_keeps_receipt_writing_separate(monkeypatch):
+    value=plan();root=Path(value['root'])
+    monkeypatch.setattr(r,'verified_plan',lambda a:(root,root/'plan.json',value))
+    monkeypatch.setattr(r,'no_references',lambda *a,**k:None)
+    monkeypatch.setattr(r,'client',lambda *a:Objects())
+    monkeypatch.setattr(r,'remove_entries',lambda p,o:[dict(key='signed',bytes=3,absent=True)])
+    monkeypatch.setattr(r,'durable_json',lambda *a:pytest.fail('delete phase must not publish a receipt'))
+    r.delete(SimpleNamespace())
+
+
+def test_verify_phase_requires_absence_and_never_deletes(monkeypatch,tmp_path):
+    value=plan();objects=Objects();path=tmp_path/'plan.json';path.write_text('{}')
+    monkeypatch.setattr(r,'verified_plan',lambda a:(tmp_path,path,value))
+    monkeypatch.setattr(r,'client',lambda *a:objects)
+    monkeypatch.setattr(r,'retained',lambda *a:[])
+    monkeypatch.setattr(r.batch2,'native_readback',lambda *a:None)
+    monkeypatch.setattr(r,'durable_json',lambda p,v:p.write_text(json.dumps(v)))
+    args=SimpleNamespace(revision='published',preregister_sha256='frozen')
+    with pytest.raises(ValueError,match='not confirmed'):r.verify(args)
+    assert not objects.deleted and not (tmp_path/'retirement-receipt-round15.json').exists()
+    objects.missing=True
+    r.verify(args)
+    receipt=json.loads((tmp_path/'retirement-receipt-round15.json').read_text())
+    assert receipt['normal_complete_recovery'] and receipt['removed_objects']==1
+    assert not objects.deleted
