@@ -37,6 +37,7 @@ SYMBOLS = {'IH': '000016.XSHG', 'IF': '000300.XSHG', 'IC': '000905.XSHG', 'IM': 
 GATE_DAYS = ('2024-08-14', '2025-10-23', '2025-09-01', '2026-06-22', '2026-10-28')
 TRADE_COLUMNS = ('code', 'data_time', 'price', 'qty', 'seq', 'channel_no', 'bid_id', 'ask_id')
 TASK_BUDGET = 64 << 20
+VENDOR_RULE_SHA = 'f2762ccd1295a9169e5f969518b9887bc8283c39e0727d102d690f78dba1c40b'
 SOURCE_SPECS = {
     'full': ('rqdata-1m/rq1m-full-20261031-r01', '1fdbbf7df987e24e99b07b9eafec37125f2d88bdb9a4aa518232fe56ccc8bc4f'),
     'prior': ('rqdata-1m/rq1m-szse-signal-20261029-r01', '51bea75412779bda89d2752ceeaae7729a0a20969da188b45845f6939c7da3d2'),
@@ -180,7 +181,55 @@ def switch_evidence(day, previous_day, old, new, daily):
     return dict(date=day, previous_date=previous_day, previous_dominant=old, dominant=new,
         prior_day_contracts=values, leaders=leaders, prior_day_joint_leader_match=matched,
         publication_time_proven=False,
-        reason='T−1量仓唯一共同领先，仅说明事前数据可解释，非供应商可知时点证明' if matched else '切换不能由T−1量仓唯一共同领先复现；不另选规则')
+        reason='T−1量仓双领先对照；不替代rule=0' if matched else '量仓双领先对照不满足；这不是rule=0的否决条件')
+
+
+def vendor_rule():
+    import ast
+    import importlib.util
+    spec = importlib.util.find_spec('rqdatac')
+    path = Path(spec.origin).parent/'services/future.py'
+    if sha256_file(path) != VENDOR_RULE_SHA:
+        raise ValueError('installed RQData rule contract differs')
+    tree = ast.parse(path.read_text(encoding='utf-8'))
+    doc = next(ast.get_docstring(n) for n in ast.walk(tree)
+               if isinstance(n, ast.FunctionDef) and n.name == 'get_dominant')
+    return dict(path=str(path), sha256=VENDOR_RULE_SHA, get_dominant_doc=doc,
+        rule=0, rank=1, threshold='other prior-close OI strictly greater than 1.1 times incumbent',
+        effective='next trading day', eligible='current and next calendar month; no repeated dominance')
+
+
+def rule0_evidence(switch, information, seen):
+    values = {r['rq_code']: r for r in switch['prior_day_contracts']}
+    old, new, day = switch['previous_dominant'], switch['dominant'], switch['date']
+    a, b = values.get(old, {}).get('open_interest'), values.get(new, {}).get('open_interest')
+    valid = all(v is not None and pd.notna(v) and float(v) >= 0 and float(v).is_integer() for v in (a,b))
+    next_month = str(pd.Period(day, freq='M') + 1)
+    allowed = new in information and information[new]['last_trading_date'][:7] in (day[:7], next_month)
+    exceeded = valid and 10*int(b) > 11*int(a)
+    repeated = new in seen
+    reproduced = bool(valid and exceeded and allowed and not repeated)
+    reasons = []
+    if not valid: reasons.append('prior_open_interest_missing_or_invalid')
+    elif not exceeded: reasons.append('prior_OI_not_strictly_above_1p1_incumbent')
+    if not allowed: reasons.append('outside_current_next_month')
+    if repeated: reasons.append('already_dominant_in_observed_history')
+    return dict(**switch, rule0_reproduced_from_tminus1=reproduced,
+        prior_incumbent_open_interest=int(a) if valid else None,
+        prior_new_open_interest=int(b) if valid else None, eligible_month=allowed,
+        repeated_in_observed_scope=repeated, rule0_failure_reasons=reasons,
+        actual_historical_publication_time_available=False)
+
+
+def reconcile_rule0(value, information):
+    result = []
+    for switch in value['switches']:
+        seen = {r['dominant'] for r in value['daily_records']
+                if r['symbol'] == switch['symbol'] and r['date'] < switch['date']}
+        result.append(rule0_evidence(switch, information, seen))
+    return dict(switches=result, vendor_contract=vendor_rule(),
+        status='reproduced_switches' if all(r['rule0_reproduced_from_tminus1'] for r in result) else 'stop_failed_symbols_at_m2',
+        boundary='Initial dominant is the signed first-day seed; no independent listing-to-scope replay. Actual historical delivery times are not persisted.')
 
 
 def price_at(frame, code, day, time_label, field):
@@ -263,9 +312,10 @@ def m2_l1(args, sources):
                 spot_0931_open=spot_open, spot_daily_open=None, spot_open_equal=None, missing=missing))
         if index % 20 == 0:
             print(json.dumps(dict(stage='m2_l1', date=day, completed_days=index+1)), flush=True)
-    return dict(dates=len(dates), daily_records=rows, switches=switches,
-        m2_status='review_required_asof_not_proven', l1_index_status='blocked_missing_index_daily',
-        note='量仓领先对照不等于供应商rule=0算法或发布时间证明；不能复现的切换逐个列出，各品种停在M2审核，不另选选约规则。')
+    value = dict(dates=len(dates), daily_records=rows, switches=switches,
+        l1_index_status='blocked_missing_index_daily')
+    value['rule0'] = reconcile_rule0(value, information)
+    return value
 
 
 def checked_trades(frame, day, market):
@@ -451,6 +501,12 @@ def run(args):
             file_samples={k: list(v.files)[:10] for k,v in sources.items()}, vendor_rule0_doc=vendor_doc)
     elif args.stage == 'm2l1':
         value = m2_l1(args, sources)
+    elif args.stage == 'm2rule0':
+        publication = ObjectPublication.for_path(args.root)
+        old, digest = publication.read_json(args.root/'m2l1-receipt.json', with_sha256=True)
+        value = reconcile_rule0(old['result'], sources['futures'].json('contract_information.json'))
+        value['input_receipt'] = dict(path=str(args.root/'m2l1-receipt.json'), sha256=digest,
+            note='Reuse the existing signed input comparison; no minute reread or new query')
     else:
         value = v1(args, sources)
     result = dict(stage=args.stage, account='wenjie', revision=args.revision, start=started, end=moment(),
@@ -463,7 +519,7 @@ def run(args):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('stage', choices=['inventory','m2l1','v1'])
+    parser.add_argument('stage', choices=['inventory','m2l1','m2rule0','v1'])
     parser.add_argument('--revision', required=True)
     parser.add_argument('--root', type=Path, required=True)
     parser.add_argument('--hot', type=Path, required=True)

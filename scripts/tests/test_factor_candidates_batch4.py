@@ -80,6 +80,23 @@ def test_prior_day_liquidity_explanation_never_claims_vendor_publication_proof()
     assert not check.switch_evidence(DAY,'2026-06-19','IM2606','IM2607',daily)['prior_day_joint_leader_match']
 
 
+@pytest.mark.parametrize('new_oi,new_volume,reproduced',[(111,1,True),(110,200,False),(109,200,False)])
+def test_rule0_uses_strict_1p1_prior_oi_and_does_not_require_volume_lead(new_oi,new_volume,reproduced):
+    daily=pd.DataFrame(dict(date=['2026-06-19']*2,rq_code=['IM2606','IM2607'],open_interest=[100,new_oi],volume=[100,new_volume]))
+    switch=check.switch_evidence(DAY,'2026-06-19','IM2606','IM2607',daily)
+    row=check.rule0_evidence(switch,{'IM2607':{'last_trading_date':'2026-07-17'}},{'IM2606'})
+    assert row['rule0_reproduced_from_tminus1'] is reproduced
+    assert row['actual_historical_publication_time_available'] is False
+
+
+def test_rule0_rejects_repeat_and_far_contract_instead_of_inventing_roll_rule():
+    daily=pd.DataFrame(dict(date=['2026-06-19']*2,rq_code=['IM2606','IM2609'],open_interest=[100,200],volume=[100,200]))
+    switch=check.switch_evidence(DAY,'2026-06-19','IM2606','IM2609',daily)
+    row=check.rule0_evidence(switch,{'IM2609':{'last_trading_date':'2026-09-18'}},{'IM2606','IM2609'})
+    assert not row['rule0_reproduced_from_tminus1']
+    assert set(row['rule0_failure_reasons'])=={'outside_current_next_month','already_dominant_in_observed_history'}
+
+
 def test_inclusive_gateway_projection_keeps_single_date_and_code_page():
     from snapshot.query_plan import QueryPlan
     from snapshot.io import DataTimeInterval
