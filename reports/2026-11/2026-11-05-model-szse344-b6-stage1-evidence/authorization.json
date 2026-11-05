@@ -1,0 +1,16 @@
+{
+  "user_confirmed": true,
+  "phases": [
+    "search-stage-1",
+    "development-stage1"
+  ],
+  "reference": "PLAN/2026-11-05-model-szse344-b6.md@0103fc25 W4: 先跑第一段; chat 01a1a9ba-dd51-7e23-9fee-38d038213d80 turn 01a1aaa2-890e-7213-a7af-028984856502",
+  "contract_hash": "d12a00f9274903dec19b0ae6d999a847c4ec9df0a8c7be851ad667a91abb0a2c",
+  "input_hash": "75d55670c8f2feaea7e0a1f9a8b3b3df6deb96c7beb6b200bba9bc58e39941e5",
+  "allowed_stages": [
+    1
+  ],
+  "stop_after": "stage1",
+  "user_instruction": "用户已批准 W4，只限第一段。第一段跑完停下，不进入第二段。",
+  "coordination_instruction": "你不用管这个，这个是claude方的任务。你就继续你需要干的活就行了"
+}

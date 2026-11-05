@@ -96,6 +96,9 @@ def training_units(manifest):
 
 
 def validate_stage_manifest(contract, manifest):
+    if manifest.get('schema') == 'szse344-stage-v2':
+        from .szse344_stage1 import validate_stage1
+        return validate_stage1(contract,manifest)
     if manifest.get('contract_hash') != contract.contract_hash() or manifest.get('study_id') != contract.study_id:
         raise ContractError('搜索清单合同与当前业务实现不同')
     approval = manifest['approval']

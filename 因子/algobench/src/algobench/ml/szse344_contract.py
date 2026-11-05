@@ -14,6 +14,7 @@ from .contracts import ContractError, logical_hash
 from .open5m_330_contract import load_open5m_330_contract, monthly_expanding_folds
 
 CONFIG = Path(__file__).resolve().parents[3] / 'configs/szse344_multih_v1.yaml'
+V2_CONFIG = CONFIG.with_name('szse344_multih_v2.yaml')
 HORIZONS = {'m10': '09:46', 'morning': '11:30', 'close': '15:00'}
 QUANTILES = (.01, .05, .10, .20)
 
@@ -32,6 +33,8 @@ class Szse344Contract:
         paths = [*modules.glob('szse344_*.py'), *modules.glob('open5m_330_*.py'),
             modules / 'bootstrap.py', modules / 'contracts.py', modules.parent / 'signal_horizon.py',
             CONFIG.parents[3] / 'scripts/run_szse344_multih.py']
+        if self.config['schema_version'] == 'szse344_multih_v2':
+            paths.append(CONFIG.parents[3] / 'scripts/run_szse344_stage1.py')
         source = {p.name: hashlib.sha256(p.read_bytes()).hexdigest() for p in sorted(paths)}
         return logical_hash({'config': self.config, 'legacy': self.science.contract_hash(), 'source': source})
 
@@ -52,10 +55,12 @@ class Szse344Contract:
 def load_contract(path=CONFIG):
     path = Path(path)
     config = yaml.safe_load(path.read_text(encoding='utf-8'))
-    expected = yaml.safe_load(CONFIG.read_text(encoding='utf-8'))
-    if config != expected or config['schema_version'] != 'szse344_multih_v1':
-        raise ContractError('配置偏离已登记的 szse344_multih_v1 合同')
+    versions = {'szse344_multih_v1': CONFIG, 'szse344_multih_v2': V2_CONFIG}
+    reference = versions.get(config.get('schema_version'))
+    if reference is None or config != yaml.safe_load(reference.read_text(encoding='utf-8')):
+        raise ContractError('配置偏离已登记的 szse344_multih 合同')
     legacy = load_open5m_330_contract(path.parent / config['legacy_config'])
+    # 复用原训练参数原语；v2可执行的63方法范围由独立批准清单约束。
     science = replace(legacy, tree_axes=replace(legacy.tree_axes, lambda_l2=tuple(config['lambda_l2'])),
         rounds=replace(legacy.rounds, max_boost_round_by_learning_rate={float(k): v for k, v in config['round_ceilings'].items()}))
     return Szse344Contract(config, science)
