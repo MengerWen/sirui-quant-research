@@ -78,6 +78,18 @@ def event(root,**value):
     print(json.dumps(value),flush=True)
 
 
+class SourceConnectionError(RuntimeError):pass
+
+
+def source_pid(process):
+    line=process.stdout.readline(8193)
+    if line.startswith(b'FC_COPY_PID=') and line.strip()[12:].isdigit():
+        return int(line.strip()[12:])
+    if process.poll() is None:process.terminate()
+    process.wait(timeout=30)
+    raise SourceConnectionError('SSH did not start the copy protocol: '+line.decode('utf-8',errors='replace').strip())
+
+
 def source_files(inventory,root,priority):
     unique={r['local']:r for r in inventory['files']}
     for i,row in enumerate(unique.values(),1):
@@ -87,15 +99,22 @@ def source_files(inventory,root,priority):
                 raise ValueError('existing local relay differs; preserve it')
             continue
         partial=target.with_suffix(target.suffix+'.partial')
+        connection_failures=0
         while not target.exists():
             priority.pause();offset=partial.stat().st_size if partial.exists() else 0
             if offset>row['bytes']:raise ValueError('local partial exceeds declared size')
             original_offset=offset
             tail_args='tail -c +'+str(original_offset+1)+' -- '+row['path']
-            command='printf \'%s\\n\' "$$"; exec tail -c +'+str(original_offset+1)+' -- '+shlex.quote(row['path'])
+            command='printf \'FC_COPY_PID=%s\\n\' "$$"; exec tail -c +'+str(original_offset+1)+' -- '+shlex.quote(row['path'])
             stderr=(root/'source-copy.stderr').open('ab')
             process=subprocess.Popen(['ssh','-T','sirui-server-wangly',command],stdout=subprocess.PIPE,stderr=stderr)
-            priority.process=process;remote_pid=int(process.stdout.readline().strip())
+            priority.process=process
+            try:remote_pid=source_pid(process)
+            except SourceConnectionError as error:
+                priority.process=None;stderr.close();connection_failures+=1
+                event(root,event='source_connection_error',id=row['id'],attempt=connection_failures,error=str(error))
+                if connection_failures>=3:raise
+                priority.check();time.sleep(5);continue
             event(root,event='source_copy_started',pid=remote_pid,path=row['path'],offset=offset)
             try:
                 with partial.open('ab') as stream:
