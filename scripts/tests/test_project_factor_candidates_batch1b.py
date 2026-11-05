@@ -66,12 +66,13 @@ def test_window_needs_both_scope_exit_and_stage1_completion(tmp_path,monkeypatch
         p.stage1_finished()
 
 
-def test_projection_stops_for_stage2_or_deadline(tmp_path,monkeypatch):
+@pytest.mark.parametrize('scope_name',['guard-sz344-b6-stage2-example.scope','guard-szse344-stage2-example.scope'])
+def test_projection_stops_for_stage2_or_deadline(tmp_path,monkeypatch,scope_name):
     import time
     monkeypatch.setattr(p,'CGROUP',tmp_path);monkeypatch.setattr(p,'_STOP',False)
     assert not p.stop_requested(time.monotonic()+10)
     assert p.stop_requested(time.monotonic()-1)
-    scope=tmp_path/'guard-sz344-b6-stage2-example.scope';scope.mkdir()
+    scope=tmp_path/scope_name;scope.mkdir()
     (scope/'cgroup.procs').write_text('123\n')
     assert p.stop_requested(time.monotonic()+10)
 

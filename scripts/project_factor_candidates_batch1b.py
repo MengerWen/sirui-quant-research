@@ -33,6 +33,10 @@ STAGE1_SCOPE = 'guard-sz344-b6-stage1-r03-7c4c3421.scope'
 _STOP = False
 
 
+def model_scopes():
+    return [p for p in CGROUP.glob('guard-*.scope') if 'b6' in p.name or 'stage2' in p.name]
+
+
 def sha(raw):
     return hashlib.sha256(raw).hexdigest()
 
@@ -68,7 +72,7 @@ def stage1_finished():
     scope = CGROUP/STAGE1_SCOPE
     if scope.exists():
         raise ValueError('B6 stage1 scope still exists')
-    for active in CGROUP.glob('guard-*b6*.scope'):
+    for active in model_scopes():
         raise ValueError('another B6 scope exists; model line has priority')
     progress_path = CONTROL/'progress.json'
     progress = json.loads(progress_path.read_text()) if progress_path.exists() else {}
@@ -81,7 +85,7 @@ def stage1_finished():
 def stop_requested(deadline):
     if _STOP or time.monotonic()>=deadline:
         return True
-    return any(CGROUP.glob('guard-*b6*.scope'))
+    return bool(model_scopes())
 
 
 def request_stop(*_):
@@ -95,7 +99,7 @@ def wait_for_coordinator(release, root, deadline):
     scope = Path(own).name
     if not scope.startswith('guard-') or not scope.endswith('.scope'):
         raise ValueError('projection must be inside its guarded scope')
-    durable_json(root/'ready.json',dict(scope=scope,pid=os.getpid(),account='wangly'))
+    durable_json(root/'ready.json',dict(scope=scope,pid=os.getpid(),account='wangly',release_file=str(release)))
     print(json.dumps(dict(event='ready_for_coordinator',scope=scope)),flush=True)
     hold_deadline=min(deadline,time.monotonic()+120)
     while not release.exists():
@@ -225,6 +229,8 @@ def main():
     root=a.root;root.mkdir(parents=True,exist_ok=True)
     if a.release_file.parent!=root:
         raise ValueError('coordinator release must be inside the task root')
+    if a.release_file.exists():
+        raise ValueError('each attempt requires a fresh coordinator release file')
     scope=wait_for_coordinator(a.release_file,root,deadline)
     finished=threading.Event()
     monitor=threading.Thread(target=enforce_window,args=(scope,deadline,finished),daemon=True)
