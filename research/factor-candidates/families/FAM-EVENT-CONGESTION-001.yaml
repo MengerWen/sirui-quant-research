@@ -67,7 +67,7 @@ computed_forms:
 overlap:
   nearest_existing: f04_fastcancel_1s_c；cph01_cancel_phase_kernel_energy
   note: 现有库没有跨股票公告到达统计；不同于算法单订单同步或市场成交拥挤 逐列对照补充：f04是订单快速撤单、cph01是撤单等待相位，不是公告首发时钟；现有库没有公司公告输入。
-  measured_max_abs_corr: 0.822008344433237
+  measured_max_abs_corr: 0.8204623061314823
 cost: C0
 download_estimate: 两公告族共用日期元信息；先取1个月估量，全期外推不超过2GiB且按每日剩余额度分批下载。历史记录可能改写是已知限制，事件按公司、报告期和事件类型去重。
 sources:
@@ -103,7 +103,7 @@ sources:
   url: ../sources/2026-10-31-round2-a.md
   note: 原报告族ID=FAM-EVENT-CONGESTION-001；文本起始行2282。逻辑六段逐字转写；数据状态与逐列对照由Codex核对。报告a统一口径见原文开头，报告b设计边界见原文开头。内部来源标识不构成外部文献checked=yes。
   checked: 'no'
-computed_forms_note: 每天以已确认合格事件涉及的不同公司数为下限；事件身份不明（含报告期不明）的公告均按合格计入上限，上限为已确认公司与身份不明公司并集的不同公司数，同一公司不重复计。上限减下限不超过上限的1%时，取下限除以T−1已知沪深A股公司总数，否则当天缺失；上限为0且覆盖完整时取0。入库时刻不明、来源不全等覆盖未知仍按原定义缺失。CONGESTION-02仍对新的主量使用截至T−1此前60个同口径观测、至少40有效值和样本标准差，标准差为0缺失。（第 15 轮审核，用户 2026-11-05 确认）
+computed_forms_note: 每天以已确认合格事件涉及的不同公司数为下限；事件身份不明（含报告期不明）的公告均按合格计入上限，上限为已确认公司与身份不明公司并集的不同公司数，同一公司不重复计。上限减下限不超过上限的1%时，取下限除以T−1已知沪深A股公司总数，否则当天缺失；上限为0且覆盖完整时取0。入库时刻不明、来源不全等覆盖未知仍按原定义缺失。CONGESTION-02仍对新的主量使用截至T−1此前60个同口径观测、至少40有效值和样本标准差，标准差为0缺失。（第 15 轮审核，用户 2026-11-05 确认） 第16轮全期两列签收，均为670/683个有效日、缺失13日；每列10个独立前缀和4项未来信息检查通过。152个旧缺失日恢复139日；新旧共同有效样本相关系数主量为1、历史标准化为0.857007514430。第15轮两列原载荷保留，新清单仅替代这两个ID，AGE-01沿用原签收值。验收清单见第3b批计算PLAN第16轮结果。
 review:
 - round: 2
   reviewer: Claude
@@ -143,7 +143,7 @@ variants:
   - 此前60/至少40有效的同口径历史比例
   computed_form: ts_zscore_own_history
   basis: 本族logic.observation及历史标准化形式；第3轮统一规则；第12轮审核3.4
-preregistration: PLAN/factor_preregister_candidates_batch3b_round15_v1.yaml
+preregistration: PLAN/factor_preregister_candidates_batch3b_round16_v1.yaml
 results:
 - research/factor-candidates/reviews/2026-11-04-batch3b-acceptance.md
 - research/factor-candidates/reviews/2026-11-04-round14-batch3b-checks.md
