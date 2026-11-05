@@ -1,0 +1,23 @@
+{
+  "started_at": "2026-11-05T03:44:41.582298+00:00",
+  "command": [
+    "C:\\Python313\\python.exe",
+    "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\scripts\\run_windows_pytest.py",
+    "--worker",
+    "scripts/tests/test_project_szse344_b6.py",
+    "scripts/tests/test_propose_szse344_search_design.py",
+    "--basetemp=D:\\MG\\_TaskRuntime\\sirui\\szse344-b6-20261105-01a1a9ba\\pytest-cost-r01",
+    "-v",
+    "--tb=short"
+  ],
+  "cwd": "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research",
+  "timeout_seconds": 180.0,
+  "timed_out": false,
+  "creation_flags": [
+    "CREATE_NO_WINDOW",
+    "CREATE_NEW_PROCESS_GROUP"
+  ],
+  "pid": 20992,
+  "exit_code": 0,
+  "wall_seconds": 9.717969299992546
+}

@@ -1,0 +1,3425 @@
+{
+  "schema": "szse344-b6-offline-cost-v1",
+  "approved": false,
+  "models_fitted": 0,
+  "sources": {
+    "b5": {
+      "path": "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\reports\\2026-11\\2026-11-03-model-szse344-b45-evidence\\b5-measurements.json",
+      "sha256": "23c756ef2ab64cc537f03af1ec8b2a3fe25cfe7b0beec57eee7fd4fffd4e1343"
+    },
+    "old_audit": {
+      "path": "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\reports\\2026-11\\2026-11-03-model-szse344-b45-evidence\\label-audit.parquet",
+      "sha256": "31695f12ad5dfd348f1751546257714010063bb2c369064d256cd098d168d25d"
+    },
+    "labels": {
+      "path": "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\reports\\2026-11\\2026-11-04-model-szse344-labels-v2b-v3-evidence\\v3-daily-labels.csv",
+      "sha256": "c75bbf6fdac94354d8028e0920063e5f706aebd559c582f20c3384ffc15ad617"
+    },
+    "u7": {
+      "path": "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\reports\\2026-11\\2026-11-03-model-szse344-u7-evidence\\measurement.json",
+      "sha256": "09dbc39fcf11a1cb6d21815049ec5353c2a2b6f1b42d04c15937377ff37e3b26"
+    },
+    "v4": {
+      "path": "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\reports\\2026-11\\2026-11-04-model-szse344-learning-rates-v4-rerun-evidence\\final-acceptance-and-unit-summary.json",
+      "sha256": "0808496146ea38dd921070ec636be8902c7ebb3af3dfb46b541900af7f762707"
+    },
+    "v5": {
+      "path": "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\reports\\2026-11\\2026-11-05-model-szse344-stopping-v5-evidence\\replay.json",
+      "sha256": "9a2cbd573ccb4b7a86a45590249d494da4c541456fe4a788e90d3941ac7c645f"
+    }
+  },
+  "draft_hash": "938275fcac26f123cef244b0a7e72bb91b3ef3dd4587444e0ed7fa1aac324aed",
+  "v4_cost_sanity": [
+    {
+      "id": "R1-D-close-0.1",
+      "cpu_seconds": 669.0954674240004,
+      "r0_rounds": 280,
+      "d8_rounds": 280,
+      "linear_d8_cpu_proxy": 669.0954674240004
+    },
+    {
+      "id": "LONG20-S-close-0.1",
+      "cpu_seconds": 3138.110526033001,
+      "r0_rounds": 210,
+      "d8_rounds": 210,
+      "linear_d8_cpu_proxy": 3138.110526033001
+    },
+    {
+      "id": "R1-S-morning-0.1",
+      "cpu_seconds": 1808.8903420960153,
+      "r0_rounds": 1000,
+      "d8_rounds": 530,
+      "linear_d8_cpu_proxy": 958.7118813108881
+    },
+    {
+      "id": "R1-S-close-0.1",
+      "cpu_seconds": 1823.6851968629746,
+      "r0_rounds": 1000,
+      "d8_rounds": 630,
+      "linear_d8_cpu_proxy": 1148.921674023674
+    },
+    {
+      "id": "R3-S-morning-0.1",
+      "cpu_seconds": 1867.450795999992,
+      "r0_rounds": 1000,
+      "d8_rounds": 600,
+      "linear_d8_cpu_proxy": 1120.4704775999953
+    },
+    {
+      "id": "R3-S-close-0.1",
+      "cpu_seconds": 1788.0781705579648,
+      "r0_rounds": 970,
+      "d8_rounds": 810,
+      "linear_d8_cpu_proxy": 1493.1374413937644
+    },
+    {
+      "id": "R5-S-morning-0.1",
+      "cpu_seconds": 1734.8461773879915,
+      "r0_rounds": 940,
+      "d8_rounds": 930,
+      "linear_d8_cpu_proxy": 1716.3903669902468
+    },
+    {
+      "id": "R5-S-close-0.1",
+      "cpu_seconds": 1161.7619913859974,
+      "r0_rounds": 630,
+      "d8_rounds": 450,
+      "linear_d8_cpu_proxy": 829.8299938471409
+    },
+    {
+      "id": "LONG20-S-morning-0.1",
+      "cpu_seconds": 3139.609169440995,
+      "r0_rounds": 210,
+      "d8_rounds": 210,
+      "linear_d8_cpu_proxy": 3139.609169440995
+    },
+    {
+      "id": "R1-D-morning-0.1",
+      "cpu_seconds": 995.59783602198,
+      "r0_rounds": 430,
+      "d8_rounds": 250,
+      "linear_d8_cpu_proxy": 578.8359511755698
+    },
+    {
+      "id": "R3-D-morning-0.1",
+      "cpu_seconds": 1264.0585309169887,
+      "r0_rounds": 500,
+      "d8_rounds": 370,
+      "linear_d8_cpu_proxy": 935.4033128785717
+    },
+    {
+      "id": "R3-D-close-0.1",
+      "cpu_seconds": 2192.0211781810035,
+      "r0_rounds": 950,
+      "d8_rounds": 930,
+      "linear_d8_cpu_proxy": 2145.8733639035086
+    },
+    {
+      "id": "R5-D-morning-0.1",
+      "cpu_seconds": 973.3702748999807,
+      "r0_rounds": 370,
+      "d8_rounds": 360,
+      "linear_d8_cpu_proxy": 947.0629701729541
+    },
+    {
+      "id": "R5-D-close-0.1",
+      "cpu_seconds": 1416.373386677007,
+      "r0_rounds": 580,
+      "d8_rounds": 370,
+      "linear_d8_cpu_proxy": 903.5485397767113
+    }
+  ],
+  "first_stage_oof_days": 104,
+  "second_stage_oof_days": 308,
+  "se_ratio_15_to_5": 0.5810872031479765,
+  "scenarios": [
+    {
+      "scenario": "v5_transfer",
+      "effective_cores": 14.403921483772393,
+      "first_stage": [
+        {
+          "horizon": "morning",
+          "family": "regression",
+          "tree_id": "t330-a128af1774384992",
+          "methods": 35,
+          "cpu_seconds": 51714.51282769491,
+          "wall_hours": 0.9973077448611055
+        },
+        {
+          "horizon": "morning",
+          "family": "regression",
+          "tree_id": "t330-bd120263bc587015",
+          "methods": 35,
+          "cpu_seconds": 25907.260687613387,
+          "wall_hours": 0.4996181984345331
+        },
+        {
+          "horizon": "morning",
+          "family": "ranking",
+          "tree_id": "t330-a128af1774384992",
+          "methods": 28,
+          "cpu_seconds": 48026.72532578152,
+          "wall_hours": 0.9261892360333361
+        },
+        {
+          "horizon": "close",
+          "family": "regression",
+          "tree_id": "t330-a128af1774384992",
+          "methods": 35,
+          "cpu_seconds": 41934.340753555145,
+          "wall_hours": 0.8086983812166632
+        },
+        {
+          "horizon": "close",
+          "family": "regression",
+          "tree_id": "t330-bd120263bc587015",
+          "methods": 35,
+          "cpu_seconds": 36166.773550790924,
+          "wall_hours": 0.6974715876956916
+        },
+        {
+          "horizon": "close",
+          "family": "ranking",
+          "tree_id": "t330-a128af1774384992",
+          "methods": 28,
+          "cpu_seconds": 40753.61556557763,
+          "wall_hours": 0.785928247454677
+        }
+      ],
+      "first_stage_hours": 4.715213395696007,
+      "second_stage_hours": 3.359610304220041,
+      "m10_hours": 0.5427486134221439,
+      "reserve_hours": 1.0,
+      "total_hours": 9.617572313338192,
+      "first_stage_budget_overrun_seconds": 0.0,
+      "quota": {
+        "status": "stop_insufficient_methods",
+        "admitted": false,
+        "remaining_wall_seconds": 22625.231775494376,
+        "effective_cores": 14.403921483772393,
+        "ratio": [
+          35,
+          28
+        ],
+        "rounding": "nearest integer regression quota; ranking receives remainder",
+        "periods": {
+          "morning": {
+            "methods": 1,
+            "regression": 1,
+            "ranking": 0,
+            "budget_seconds": 11312.615887747188,
+            "estimated_seconds": 3965.253735857648,
+            "inputs": {
+              "regression": {
+                "first_stage_cpu_seconds": 1108.8824787901185,
+                "conversion": {
+                  "stage2": 43.70858758172644,
+                  "m10": 7.798406682306007
+                },
+                "second_stage_cpu_seconds": 48467.68694203981,
+                "m10_cpu_seconds": 8647.51653248891
+              },
+              "ranking": {
+                "first_stage_cpu_seconds": 1715.2401902064828,
+                "conversion": {
+                  "stage2": 57.442392046175975,
+                  "m10": 6.3248968187296395
+                },
+                "second_stage_cpu_seconds": 98527.49945919824,
+                "m10_cpu_seconds": 10848.717222394205
+              }
+            },
+            "per_method_wall_seconds": {
+              "regression": 3965.253735857648,
+              "ranking": 7593.502700276228
+            },
+            "minimum_three_method_seconds": 15524.010171991524,
+            "deficit_to_three_seconds": 4211.394284244336
+          },
+          "close": {
+            "methods": 2,
+            "regression": 1,
+            "ranking": 1,
+            "budget_seconds": 11312.615887747188,
+            "estimated_seconds": 10083.238367654218,
+            "inputs": {
+              "regression": {
+                "first_stage_cpu_seconds": 1115.730204347801,
+                "conversion": {
+                  "stage2": 37.76490567048626,
+                  "m10": 7.750544440574509
+                },
+                "second_stage_cpu_seconds": 42135.44592090706,
+                "m10_cpu_seconds": 8647.51653248891
+              },
+              "ranking": {
+                "first_stage_cpu_seconds": 1455.4862701992013,
+                "conversion": {
+                  "stage2": 57.44231037137843,
+                  "m10": 7.45367197514644
+                },
+                "second_stage_cpu_seconds": 83606.49407406249,
+                "m10_cpu_seconds": 10848.717222394205
+              }
+            },
+            "per_method_wall_seconds": {
+              "regression": 3525.6344954815654,
+              "ranking": 6557.603872172653
+            },
+            "minimum_three_method_seconds": 13608.872863135784,
+            "deficit_to_three_seconds": 2296.2569753885964
+          }
+        },
+        "minimum_remaining_for_three_seconds": 31048.020343983047
+      },
+      "method_costs": [
+        {
+          "horizon": "morning",
+          "method_id": "R1-a0-full_no_decay",
+          "family": "regression",
+          "second_stage_cpu_seconds": 25154.695602837262,
+          "m10_cpu_seconds": 5255.655855862999
+        },
+        {
+          "horizon": "morning",
+          "method_id": "R1-a0-full_hl20",
+          "family": "regression",
+          "second_stage_cpu_seconds": 25154.695602837262,
+          "m10_cpu_seconds": 5255.655855862999
+        },
+        {
+          "horizon": "morning",
+          "method_id": "R1-a0-full_hl60",
+          "family": "regression",
+          "second_stage_cpu_seconds": 25154.695602837262,
+          "m10_cpu_seconds": 5255.655855862999
+        },
+        {
+          "horizon": "morning",
+          "method_id": "R1-a0-full_hl120",
+          "family": "regression",
+          "second_stage_cpu_seconds": 25154.695602837262,
+          "m10_cpu_seconds": 5255.655855862999
+        },
+        {
+          "horizon": "morning",
+          "method_id": "R1-a0-full_hl252",
+          "family": "regression",
+          "second_stage_cpu_seconds": 25154.695602837262,
+          "m10_cpu_seconds": 5255.655855862999
+        },
+        {
+          "horizon": "morning",
+          "method_id": "R1-a0-rolling_120",
+          "family": "regression",
+          "second_stage_cpu_seconds": 12994.480158326724,
+          "m10_cpu_seconds": 2697.505485714921
+        },
+        {
+          "horizon": "morning",
+          "method_id": "R1-a0-rolling_252",
+          "family": "regression",
+          "second_stage_cpu_seconds": 21546.298714821176,
+          "m10_cpu_seconds": 4496.550892677485
+        },
+        {
+          "horizon": "morning",
+          "method_id": "R2-a0-full_no_decay",
+          "family": "regression",
+          "second_stage_cpu_seconds": 59956.53893136352,
+          "m10_cpu_seconds": 10643.20225925579
+        },
+        {
+          "horizon": "morning",
+          "method_id": "R2-a0-full_hl20",
+          "family": "regression",
+          "second_stage_cpu_seconds": 59956.53893136352,
+          "m10_cpu_seconds": 10643.20225925579
+        },
+        {
+          "horizon": "morning",
+          "method_id": "R2-a0-full_hl60",
+          "family": "regression",
+          "second_stage_cpu_seconds": 59956.53893136352,
+          "m10_cpu_seconds": 10643.20225925579
+        },
+        {
+          "horizon": "morning",
+          "method_id": "R2-a0-full_hl120",
+          "family": "regression",
+          "second_stage_cpu_seconds": 59956.53893136352,
+          "m10_cpu_seconds": 10643.20225925579
+        },
+        {
+          "horizon": "morning",
+          "method_id": "R2-a0-full_hl252",
+          "family": "regression",
+          "second_stage_cpu_seconds": 59956.53893136352,
+          "m10_cpu_seconds": 10643.20225925579
+        },
+        {
+          "horizon": "morning",
+          "method_id": "R2-a0-rolling_120",
+          "family": "regression",
+          "second_stage_cpu_seconds": 24700.473242368786,
+          "m10_cpu_seconds": 4965.895517929576
+        },
+        {
+          "horizon": "morning",
+          "method_id": "R2-a0-rolling_252",
+          "family": "regression",
+          "second_stage_cpu_seconds": 48912.004986386164,
+          "m10_cpu_seconds": 8920.936579905063
+        },
+        {
+          "horizon": "morning",
+          "method_id": "R3-a0-full_no_decay",
+          "family": "regression",
+          "second_stage_cpu_seconds": 70061.17181769044,
+          "m10_cpu_seconds": 14176.078714508598
+        },
+        {
+          "horizon": "morning",
+          "method_id": "R3-a0-full_hl20",
+          "family": "regression",
+          "second_stage_cpu_seconds": 70061.17181769044,
+          "m10_cpu_seconds": 14176.078714508598
+        },
+        {
+          "horizon": "morning",
+          "method_id": "R3-a0-full_hl60",
+          "family": "regression",
+          "second_stage_cpu_seconds": 70061.17181769044,
+          "m10_cpu_seconds": 14176.078714508598
+        },
+        {
+          "horizon": "morning",
+          "method_id": "R3-a0-full_hl120",
+          "family": "regression",
+          "second_stage_cpu_seconds": 70061.17181769044,
+          "m10_cpu_seconds": 14176.078714508598
+        },
+        {
+          "horizon": "morning",
+          "method_id": "R3-a0-full_hl252",
+          "family": "regression",
+          "second_stage_cpu_seconds": 70061.17181769044,
+          "m10_cpu_seconds": 14176.078714508598
+        },
+        {
+          "horizon": "morning",
+          "method_id": "R3-a0-rolling_120",
+          "family": "regression",
+          "second_stage_cpu_seconds": 28874.622909176538,
+          "m10_cpu_seconds": 6820.042055947085
+        },
+        {
+          "horizon": "morning",
+          "method_id": "R3-a0-rolling_252",
+          "family": "regression",
+          "second_stage_cpu_seconds": 57125.90512416565,
+          "m10_cpu_seconds": 11951.817580199282
+        },
+        {
+          "horizon": "morning",
+          "method_id": "R4-a0-full_no_decay",
+          "family": "regression",
+          "second_stage_cpu_seconds": 80817.35839449383,
+          "m10_cpu_seconds": 12049.216664399864
+        },
+        {
+          "horizon": "morning",
+          "method_id": "R4-a0-full_hl20",
+          "family": "regression",
+          "second_stage_cpu_seconds": 80817.35839449383,
+          "m10_cpu_seconds": 12049.216664399864
+        },
+        {
+          "horizon": "morning",
+          "method_id": "R4-a0-full_hl60",
+          "family": "regression",
+          "second_stage_cpu_seconds": 80817.35839449383,
+          "m10_cpu_seconds": 12049.216664399864
+        },
+        {
+          "horizon": "morning",
+          "method_id": "R4-a0-full_hl120",
+          "family": "regression",
+          "second_stage_cpu_seconds": 80817.35839449383,
+          "m10_cpu_seconds": 12049.216664399864
+        },
+        {
+          "horizon": "morning",
+          "method_id": "R4-a0-full_hl252",
+          "family": "regression",
+          "second_stage_cpu_seconds": 80817.35839449383,
+          "m10_cpu_seconds": 12049.216664399864
+        },
+        {
+          "horizon": "morning",
+          "method_id": "R4-a0-rolling_120",
+          "family": "regression",
+          "second_stage_cpu_seconds": 33431.2140079303,
+          "m10_cpu_seconds": 5800.0151129199285
+        },
+        {
+          "horizon": "morning",
+          "method_id": "R4-a0-rolling_252",
+          "family": "regression",
+          "second_stage_cpu_seconds": 65912.39249659209,
+          "m10_cpu_seconds": 10148.642198768965
+        },
+        {
+          "horizon": "morning",
+          "method_id": "R5-a0-full_no_decay",
+          "family": "regression",
+          "second_stage_cpu_seconds": 35036.218007901916,
+          "m10_cpu_seconds": 5706.744616437648
+        },
+        {
+          "horizon": "morning",
+          "method_id": "R5-a0-full_hl20",
+          "family": "regression",
+          "second_stage_cpu_seconds": 35036.218007901916,
+          "m10_cpu_seconds": 5706.744616437648
+        },
+        {
+          "horizon": "morning",
+          "method_id": "R5-a0-full_hl60",
+          "family": "regression",
+          "second_stage_cpu_seconds": 35036.218007901916,
+          "m10_cpu_seconds": 5706.744616437648
+        },
+        {
+          "horizon": "morning",
+          "method_id": "R5-a0-full_hl120",
+          "family": "regression",
+          "second_stage_cpu_seconds": 35036.218007901916,
+          "m10_cpu_seconds": 5706.744616437648
+        },
+        {
+          "horizon": "morning",
+          "method_id": "R5-a0-full_hl252",
+          "family": "regression",
+          "second_stage_cpu_seconds": 35036.218007901916,
+          "m10_cpu_seconds": 5706.744616437648
+        },
+        {
+          "horizon": "morning",
+          "method_id": "R5-a0-rolling_120",
+          "family": "regression",
+          "second_stage_cpu_seconds": 17819.58669797938,
+          "m10_cpu_seconds": 2849.881433138256
+        },
+        {
+          "horizon": "morning",
+          "method_id": "R5-a0-rolling_252",
+          "family": "regression",
+          "second_stage_cpu_seconds": 29922.150862211514,
+          "m10_cpu_seconds": 4857.301227586809
+        },
+        {
+          "horizon": "morning",
+          "method_id": "LONG20-full_no_decay",
+          "family": "ranking",
+          "second_stage_cpu_seconds": 139874.30899480576,
+          "m10_cpu_seconds": 15188.862291945758
+        },
+        {
+          "horizon": "morning",
+          "method_id": "LONG20-full_hl20",
+          "family": "ranking",
+          "second_stage_cpu_seconds": 139874.30899480576,
+          "m10_cpu_seconds": 15188.862291945758
+        },
+        {
+          "horizon": "morning",
+          "method_id": "LONG20-full_hl60",
+          "family": "ranking",
+          "second_stage_cpu_seconds": 139874.30899480576,
+          "m10_cpu_seconds": 15188.862291945758
+        },
+        {
+          "horizon": "morning",
+          "method_id": "LONG20-full_hl120",
+          "family": "ranking",
+          "second_stage_cpu_seconds": 139874.30899480576,
+          "m10_cpu_seconds": 15188.862291945758
+        },
+        {
+          "horizon": "morning",
+          "method_id": "LONG20-full_hl252",
+          "family": "ranking",
+          "second_stage_cpu_seconds": 139874.30899480576,
+          "m10_cpu_seconds": 15188.862291945758
+        },
+        {
+          "horizon": "morning",
+          "method_id": "LONG20-rolling_120",
+          "family": "ranking",
+          "second_stage_cpu_seconds": 56183.4891491325,
+          "m10_cpu_seconds": 6249.60738267891
+        },
+        {
+          "horizon": "morning",
+          "method_id": "LONG20-rolling_252",
+          "family": "ranking",
+          "second_stage_cpu_seconds": 114092.739621288,
+          "m10_cpu_seconds": 12463.030632817383
+        },
+        {
+          "horizon": "morning",
+          "method_id": "SHORT20-full_no_decay",
+          "family": "ranking",
+          "second_stage_cpu_seconds": 139874.30899480576,
+          "m10_cpu_seconds": 15188.862291945758
+        },
+        {
+          "horizon": "morning",
+          "method_id": "SHORT20-full_hl20",
+          "family": "ranking",
+          "second_stage_cpu_seconds": 139874.30899480576,
+          "m10_cpu_seconds": 15188.862291945758
+        },
+        {
+          "horizon": "morning",
+          "method_id": "SHORT20-full_hl60",
+          "family": "ranking",
+          "second_stage_cpu_seconds": 139874.30899480576,
+          "m10_cpu_seconds": 15188.862291945758
+        },
+        {
+          "horizon": "morning",
+          "method_id": "SHORT20-full_hl120",
+          "family": "ranking",
+          "second_stage_cpu_seconds": 139874.30899480576,
+          "m10_cpu_seconds": 15188.862291945758
+        },
+        {
+          "horizon": "morning",
+          "method_id": "SHORT20-full_hl252",
+          "family": "ranking",
+          "second_stage_cpu_seconds": 139874.30899480576,
+          "m10_cpu_seconds": 15188.862291945758
+        },
+        {
+          "horizon": "morning",
+          "method_id": "SHORT20-rolling_120",
+          "family": "ranking",
+          "second_stage_cpu_seconds": 56183.4891491325,
+          "m10_cpu_seconds": 6249.60738267891
+        },
+        {
+          "horizon": "morning",
+          "method_id": "SHORT20-rolling_252",
+          "family": "ranking",
+          "second_stage_cpu_seconds": 114092.739621288,
+          "m10_cpu_seconds": 12463.030632817383
+        },
+        {
+          "horizon": "morning",
+          "method_id": "LONG10-full_no_decay",
+          "family": "ranking",
+          "second_stage_cpu_seconds": 81933.06594422882,
+          "m10_cpu_seconds": 9178.756190314945
+        },
+        {
+          "horizon": "morning",
+          "method_id": "LONG10-full_hl20",
+          "family": "ranking",
+          "second_stage_cpu_seconds": 81933.06594422882,
+          "m10_cpu_seconds": 9178.756190314945
+        },
+        {
+          "horizon": "morning",
+          "method_id": "LONG10-full_hl60",
+          "family": "ranking",
+          "second_stage_cpu_seconds": 81933.06594422882,
+          "m10_cpu_seconds": 9178.756190314945
+        },
+        {
+          "horizon": "morning",
+          "method_id": "LONG10-full_hl120",
+          "family": "ranking",
+          "second_stage_cpu_seconds": 81933.06594422882,
+          "m10_cpu_seconds": 9178.756190314945
+        },
+        {
+          "horizon": "morning",
+          "method_id": "LONG10-full_hl252",
+          "family": "ranking",
+          "second_stage_cpu_seconds": 81933.06594422882,
+          "m10_cpu_seconds": 9178.756190314945
+        },
+        {
+          "horizon": "morning",
+          "method_id": "LONG10-rolling_120",
+          "family": "ranking",
+          "second_stage_cpu_seconds": 33126.241049626304,
+          "m10_cpu_seconds": 3791.689950948021
+        },
+        {
+          "horizon": "morning",
+          "method_id": "LONG10-rolling_252",
+          "family": "ranking",
+          "second_stage_cpu_seconds": 66945.64791355573,
+          "m10_cpu_seconds": 7539.620735771041
+        },
+        {
+          "horizon": "morning",
+          "method_id": "SHORT10-full_no_decay",
+          "family": "ranking",
+          "second_stage_cpu_seconds": 81933.06594422882,
+          "m10_cpu_seconds": 9178.756190314945
+        },
+        {
+          "horizon": "morning",
+          "method_id": "SHORT10-full_hl20",
+          "family": "ranking",
+          "second_stage_cpu_seconds": 81933.06594422882,
+          "m10_cpu_seconds": 9178.756190314945
+        },
+        {
+          "horizon": "morning",
+          "method_id": "SHORT10-full_hl60",
+          "family": "ranking",
+          "second_stage_cpu_seconds": 81933.06594422882,
+          "m10_cpu_seconds": 9178.756190314945
+        },
+        {
+          "horizon": "morning",
+          "method_id": "SHORT10-full_hl120",
+          "family": "ranking",
+          "second_stage_cpu_seconds": 81933.06594422882,
+          "m10_cpu_seconds": 9178.756190314945
+        },
+        {
+          "horizon": "morning",
+          "method_id": "SHORT10-full_hl252",
+          "family": "ranking",
+          "second_stage_cpu_seconds": 81933.06594422882,
+          "m10_cpu_seconds": 9178.756190314945
+        },
+        {
+          "horizon": "morning",
+          "method_id": "SHORT10-rolling_120",
+          "family": "ranking",
+          "second_stage_cpu_seconds": 33126.241049626304,
+          "m10_cpu_seconds": 3791.689950948021
+        },
+        {
+          "horizon": "morning",
+          "method_id": "SHORT10-rolling_252",
+          "family": "ranking",
+          "second_stage_cpu_seconds": 66945.64791355573,
+          "m10_cpu_seconds": 7539.620735771041
+        },
+        {
+          "horizon": "close",
+          "method_id": "R1-a0-full_no_decay",
+          "family": "regression",
+          "second_stage_cpu_seconds": 21988.06232228651,
+          "m10_cpu_seconds": 5255.655855862999
+        },
+        {
+          "horizon": "close",
+          "method_id": "R1-a0-full_hl20",
+          "family": "regression",
+          "second_stage_cpu_seconds": 21988.06232228651,
+          "m10_cpu_seconds": 5255.655855862999
+        },
+        {
+          "horizon": "close",
+          "method_id": "R1-a0-full_hl60",
+          "family": "regression",
+          "second_stage_cpu_seconds": 21988.06232228651,
+          "m10_cpu_seconds": 5255.655855862999
+        },
+        {
+          "horizon": "close",
+          "method_id": "R1-a0-full_hl120",
+          "family": "regression",
+          "second_stage_cpu_seconds": 21988.06232228651,
+          "m10_cpu_seconds": 5255.655855862999
+        },
+        {
+          "horizon": "close",
+          "method_id": "R1-a0-full_hl252",
+          "family": "regression",
+          "second_stage_cpu_seconds": 21988.06232228651,
+          "m10_cpu_seconds": 5255.655855862999
+        },
+        {
+          "horizon": "close",
+          "method_id": "R1-a0-rolling_120",
+          "family": "regression",
+          "second_stage_cpu_seconds": 11356.083817065613,
+          "m10_cpu_seconds": 2697.505485714921
+        },
+        {
+          "horizon": "close",
+          "method_id": "R1-a0-rolling_252",
+          "family": "regression",
+          "second_stage_cpu_seconds": 18833.146150526634,
+          "m10_cpu_seconds": 4496.550892677485
+        },
+        {
+          "horizon": "close",
+          "method_id": "R2-a0-full_no_decay",
+          "family": "regression",
+          "second_stage_cpu_seconds": 53423.17640477481,
+          "m10_cpu_seconds": 10643.20225925579
+        },
+        {
+          "horizon": "close",
+          "method_id": "R2-a0-full_hl20",
+          "family": "regression",
+          "second_stage_cpu_seconds": 53423.17640477481,
+          "m10_cpu_seconds": 10643.20225925579
+        },
+        {
+          "horizon": "close",
+          "method_id": "R2-a0-full_hl60",
+          "family": "regression",
+          "second_stage_cpu_seconds": 53423.17640477481,
+          "m10_cpu_seconds": 10643.20225925579
+        },
+        {
+          "horizon": "close",
+          "method_id": "R2-a0-full_hl120",
+          "family": "regression",
+          "second_stage_cpu_seconds": 53423.17640477481,
+          "m10_cpu_seconds": 10643.20225925579
+        },
+        {
+          "horizon": "close",
+          "method_id": "R2-a0-full_hl252",
+          "family": "regression",
+          "second_stage_cpu_seconds": 53423.17640477481,
+          "m10_cpu_seconds": 10643.20225925579
+        },
+        {
+          "horizon": "close",
+          "method_id": "R2-a0-rolling_120",
+          "family": "regression",
+          "second_stage_cpu_seconds": 22207.19603304839,
+          "m10_cpu_seconds": 4965.895517929576
+        },
+        {
+          "horizon": "close",
+          "method_id": "R2-a0-rolling_252",
+          "family": "regression",
+          "second_stage_cpu_seconds": 43664.689272277654,
+          "m10_cpu_seconds": 8920.936579905063
+        },
+        {
+          "horizon": "close",
+          "method_id": "R3-a0-full_no_decay",
+          "family": "regression",
+          "second_stage_cpu_seconds": 63961.45375076377,
+          "m10_cpu_seconds": 14176.078714508598
+        },
+        {
+          "horizon": "close",
+          "method_id": "R3-a0-full_hl20",
+          "family": "regression",
+          "second_stage_cpu_seconds": 63961.45375076377,
+          "m10_cpu_seconds": 14176.078714508598
+        },
+        {
+          "horizon": "close",
+          "method_id": "R3-a0-full_hl60",
+          "family": "regression",
+          "second_stage_cpu_seconds": 63961.45375076377,
+          "m10_cpu_seconds": 14176.078714508598
+        },
+        {
+          "horizon": "close",
+          "method_id": "R3-a0-full_hl120",
+          "family": "regression",
+          "second_stage_cpu_seconds": 63961.45375076377,
+          "m10_cpu_seconds": 14176.078714508598
+        },
+        {
+          "horizon": "close",
+          "method_id": "R3-a0-full_hl252",
+          "family": "regression",
+          "second_stage_cpu_seconds": 63961.45375076377,
+          "m10_cpu_seconds": 14176.078714508598
+        },
+        {
+          "horizon": "close",
+          "method_id": "R3-a0-rolling_120",
+          "family": "regression",
+          "second_stage_cpu_seconds": 26782.683699629495,
+          "m10_cpu_seconds": 6820.042055947085
+        },
+        {
+          "horizon": "close",
+          "method_id": "R3-a0-rolling_252",
+          "family": "regression",
+          "second_stage_cpu_seconds": 52324.158373037295,
+          "m10_cpu_seconds": 11951.817580199282
+        },
+        {
+          "horizon": "close",
+          "method_id": "R4-a0-full_no_decay",
+          "family": "regression",
+          "second_stage_cpu_seconds": 69331.42787451012,
+          "m10_cpu_seconds": 12049.216664399864
+        },
+        {
+          "horizon": "close",
+          "method_id": "R4-a0-full_hl20",
+          "family": "regression",
+          "second_stage_cpu_seconds": 69331.42787451012,
+          "m10_cpu_seconds": 12049.216664399864
+        },
+        {
+          "horizon": "close",
+          "method_id": "R4-a0-full_hl60",
+          "family": "regression",
+          "second_stage_cpu_seconds": 69331.42787451012,
+          "m10_cpu_seconds": 12049.216664399864
+        },
+        {
+          "horizon": "close",
+          "method_id": "R4-a0-full_hl120",
+          "family": "regression",
+          "second_stage_cpu_seconds": 69331.42787451012,
+          "m10_cpu_seconds": 12049.216664399864
+        },
+        {
+          "horizon": "close",
+          "method_id": "R4-a0-full_hl252",
+          "family": "regression",
+          "second_stage_cpu_seconds": 69331.42787451012,
+          "m10_cpu_seconds": 12049.216664399864
+        },
+        {
+          "horizon": "close",
+          "method_id": "R4-a0-rolling_120",
+          "family": "regression",
+          "second_stage_cpu_seconds": 28733.581510828608,
+          "m10_cpu_seconds": 5800.0151129199285
+        },
+        {
+          "horizon": "close",
+          "method_id": "R4-a0-rolling_252",
+          "family": "regression",
+          "second_stage_cpu_seconds": 56569.31452590709,
+          "m10_cpu_seconds": 10148.642198768965
+        },
+        {
+          "horizon": "close",
+          "method_id": "R5-a0-full_no_decay",
+          "family": "regression",
+          "second_stage_cpu_seconds": 26833.45432954474,
+          "m10_cpu_seconds": 5706.744616437648
+        },
+        {
+          "horizon": "close",
+          "method_id": "R5-a0-full_hl20",
+          "family": "regression",
+          "second_stage_cpu_seconds": 26833.45432954474,
+          "m10_cpu_seconds": 5706.744616437648
+        },
+        {
+          "horizon": "close",
+          "method_id": "R5-a0-full_hl60",
+          "family": "regression",
+          "second_stage_cpu_seconds": 26833.45432954474,
+          "m10_cpu_seconds": 5706.744616437648
+        },
+        {
+          "horizon": "close",
+          "method_id": "R5-a0-full_hl120",
+          "family": "regression",
+          "second_stage_cpu_seconds": 26833.45432954474,
+          "m10_cpu_seconds": 5706.744616437648
+        },
+        {
+          "horizon": "close",
+          "method_id": "R5-a0-full_hl252",
+          "family": "regression",
+          "second_stage_cpu_seconds": 26833.45432954474,
+          "m10_cpu_seconds": 5706.744616437648
+        },
+        {
+          "horizon": "close",
+          "method_id": "R5-a0-rolling_120",
+          "family": "regression",
+          "second_stage_cpu_seconds": 13660.78646111428,
+          "m10_cpu_seconds": 2849.881433138256
+        },
+        {
+          "horizon": "close",
+          "method_id": "R5-a0-rolling_252",
+          "family": "regression",
+          "second_stage_cpu_seconds": 22921.09397891222,
+          "m10_cpu_seconds": 4857.301227586809
+        },
+        {
+          "horizon": "close",
+          "method_id": "LONG20-full_no_decay",
+          "family": "ranking",
+          "second_stage_cpu_seconds": 118691.7403850024,
+          "m10_cpu_seconds": 15188.862291945758
+        },
+        {
+          "horizon": "close",
+          "method_id": "LONG20-full_hl20",
+          "family": "ranking",
+          "second_stage_cpu_seconds": 118691.7403850024,
+          "m10_cpu_seconds": 15188.862291945758
+        },
+        {
+          "horizon": "close",
+          "method_id": "LONG20-full_hl60",
+          "family": "ranking",
+          "second_stage_cpu_seconds": 118691.7403850024,
+          "m10_cpu_seconds": 15188.862291945758
+        },
+        {
+          "horizon": "close",
+          "method_id": "LONG20-full_hl120",
+          "family": "ranking",
+          "second_stage_cpu_seconds": 118691.7403850024,
+          "m10_cpu_seconds": 15188.862291945758
+        },
+        {
+          "horizon": "close",
+          "method_id": "LONG20-full_hl252",
+          "family": "ranking",
+          "second_stage_cpu_seconds": 118691.7403850024,
+          "m10_cpu_seconds": 15188.862291945758
+        },
+        {
+          "horizon": "close",
+          "method_id": "LONG20-rolling_120",
+          "family": "ranking",
+          "second_stage_cpu_seconds": 47675.08578532292,
+          "m10_cpu_seconds": 6249.60738267891
+        },
+        {
+          "horizon": "close",
+          "method_id": "LONG20-rolling_252",
+          "family": "ranking",
+          "second_stage_cpu_seconds": 96814.50298842459,
+          "m10_cpu_seconds": 12463.030632817383
+        },
+        {
+          "horizon": "close",
+          "method_id": "SHORT20-full_no_decay",
+          "family": "ranking",
+          "second_stage_cpu_seconds": 118691.7403850024,
+          "m10_cpu_seconds": 15188.862291945758
+        },
+        {
+          "horizon": "close",
+          "method_id": "SHORT20-full_hl20",
+          "family": "ranking",
+          "second_stage_cpu_seconds": 118691.7403850024,
+          "m10_cpu_seconds": 15188.862291945758
+        },
+        {
+          "horizon": "close",
+          "method_id": "SHORT20-full_hl60",
+          "family": "ranking",
+          "second_stage_cpu_seconds": 118691.7403850024,
+          "m10_cpu_seconds": 15188.862291945758
+        },
+        {
+          "horizon": "close",
+          "method_id": "SHORT20-full_hl120",
+          "family": "ranking",
+          "second_stage_cpu_seconds": 118691.7403850024,
+          "m10_cpu_seconds": 15188.862291945758
+        },
+        {
+          "horizon": "close",
+          "method_id": "SHORT20-full_hl252",
+          "family": "ranking",
+          "second_stage_cpu_seconds": 118691.7403850024,
+          "m10_cpu_seconds": 15188.862291945758
+        },
+        {
+          "horizon": "close",
+          "method_id": "SHORT20-rolling_120",
+          "family": "ranking",
+          "second_stage_cpu_seconds": 47675.08578532292,
+          "m10_cpu_seconds": 6249.60738267891
+        },
+        {
+          "horizon": "close",
+          "method_id": "SHORT20-rolling_252",
+          "family": "ranking",
+          "second_stage_cpu_seconds": 96814.50298842459,
+          "m10_cpu_seconds": 12463.030632817383
+        },
+        {
+          "horizon": "close",
+          "method_id": "LONG10-full_no_decay",
+          "family": "ranking",
+          "second_stage_cpu_seconds": 69525.12486870434,
+          "m10_cpu_seconds": 9178.756190314945
+        },
+        {
+          "horizon": "close",
+          "method_id": "LONG10-full_hl20",
+          "family": "ranking",
+          "second_stage_cpu_seconds": 69525.12486870434,
+          "m10_cpu_seconds": 9178.756190314945
+        },
+        {
+          "horizon": "close",
+          "method_id": "LONG10-full_hl60",
+          "family": "ranking",
+          "second_stage_cpu_seconds": 69525.12486870434,
+          "m10_cpu_seconds": 9178.756190314945
+        },
+        {
+          "horizon": "close",
+          "method_id": "LONG10-full_hl120",
+          "family": "ranking",
+          "second_stage_cpu_seconds": 69525.12486870434,
+          "m10_cpu_seconds": 9178.756190314945
+        },
+        {
+          "horizon": "close",
+          "method_id": "LONG10-full_hl252",
+          "family": "ranking",
+          "second_stage_cpu_seconds": 69525.12486870434,
+          "m10_cpu_seconds": 9178.756190314945
+        },
+        {
+          "horizon": "close",
+          "method_id": "LONG10-rolling_120",
+          "family": "ranking",
+          "second_stage_cpu_seconds": 28109.61834836897,
+          "m10_cpu_seconds": 3791.689950948021
+        },
+        {
+          "horizon": "close",
+          "method_id": "LONG10-rolling_252",
+          "family": "ranking",
+          "second_stage_cpu_seconds": 56807.38364622462,
+          "m10_cpu_seconds": 7539.620735771041
+        },
+        {
+          "horizon": "close",
+          "method_id": "SHORT10-full_no_decay",
+          "family": "ranking",
+          "second_stage_cpu_seconds": 69525.12486870434,
+          "m10_cpu_seconds": 9178.756190314945
+        },
+        {
+          "horizon": "close",
+          "method_id": "SHORT10-full_hl20",
+          "family": "ranking",
+          "second_stage_cpu_seconds": 69525.12486870434,
+          "m10_cpu_seconds": 9178.756190314945
+        },
+        {
+          "horizon": "close",
+          "method_id": "SHORT10-full_hl60",
+          "family": "ranking",
+          "second_stage_cpu_seconds": 69525.12486870434,
+          "m10_cpu_seconds": 9178.756190314945
+        },
+        {
+          "horizon": "close",
+          "method_id": "SHORT10-full_hl120",
+          "family": "ranking",
+          "second_stage_cpu_seconds": 69525.12486870434,
+          "m10_cpu_seconds": 9178.756190314945
+        },
+        {
+          "horizon": "close",
+          "method_id": "SHORT10-full_hl252",
+          "family": "ranking",
+          "second_stage_cpu_seconds": 69525.12486870434,
+          "m10_cpu_seconds": 9178.756190314945
+        },
+        {
+          "horizon": "close",
+          "method_id": "SHORT10-rolling_120",
+          "family": "ranking",
+          "second_stage_cpu_seconds": 28109.61834836897,
+          "m10_cpu_seconds": 3791.689950948021
+        },
+        {
+          "horizon": "close",
+          "method_id": "SHORT10-rolling_252",
+          "family": "ranking",
+          "second_stage_cpu_seconds": 56807.38364622462,
+          "m10_cpu_seconds": 7539.620735771041
+        }
+      ],
+      "approved": false
+    },
+    {
+      "scenario": "r0_15fold",
+      "effective_cores": 14.403921483772393,
+      "first_stage": [
+        {
+          "horizon": "morning",
+          "family": "regression",
+          "tree_id": "t330-a128af1774384992",
+          "methods": 35,
+          "cpu_seconds": 72259.16579823472,
+          "wall_hours": 1.3935087414995255
+        },
+        {
+          "horizon": "morning",
+          "family": "regression",
+          "tree_id": "t330-bd120263bc587015",
+          "methods": 35,
+          "cpu_seconds": 33057.930610335265,
+          "wall_hours": 0.6375179504564988
+        },
+        {
+          "horizon": "morning",
+          "family": "ranking",
+          "tree_id": "t330-a128af1774384992",
+          "methods": 28,
+          "cpu_seconds": 48026.72532578152,
+          "wall_hours": 0.9261892360333361
+        },
+        {
+          "horizon": "close",
+          "family": "regression",
+          "tree_id": "t330-a128af1774384992",
+          "methods": 35,
+          "cpu_seconds": 54945.60024906671,
+          "wall_hours": 1.0596188512306834
+        },
+        {
+          "horizon": "close",
+          "family": "regression",
+          "tree_id": "t330-bd120263bc587015",
+          "methods": 35,
+          "cpu_seconds": 40373.07688848622,
+          "wall_hours": 0.7785896078904421
+        },
+        {
+          "horizon": "close",
+          "family": "ranking",
+          "tree_id": "t330-a128af1774384992",
+          "methods": 28,
+          "cpu_seconds": 40753.61556557763,
+          "wall_hours": 0.785928247454677
+        }
+      ],
+      "first_stage_hours": 5.581352634565164,
+      "second_stage_hours": 1.8276576210167115,
+      "m10_hours": 0.40109358350087954,
+      "reserve_hours": 1.0,
+      "total_hours": 8.810103839082753,
+      "first_stage_budget_overrun_seconds": 0.0,
+      "quota": {
+        "status": "stop_insufficient_methods",
+        "admitted": false,
+        "remaining_wall_seconds": 19507.13051556541,
+        "effective_cores": 14.403921483772393,
+        "ratio": [
+          35,
+          28
+        ],
+        "rounding": "nearest integer regression quota; ranking receives remainder",
+        "periods": {
+          "morning": {
+            "methods": 1,
+            "regression": 1,
+            "ranking": 0,
+            "budget_seconds": 9753.565257782706,
+            "estimated_seconds": 4265.209410277938,
+            "inputs": {
+              "regression": {
+                "first_stage_cpu_seconds": 1504.529948693857,
+                "conversion": {
+                  "stage2": 33.92193331205712,
+                  "m10": 6.911910846927826
+                },
+                "second_stage_cpu_seconds": 51036.56458558574,
+                "m10_cpu_seconds": 10399.176871904836
+              },
+              "ranking": {
+                "first_stage_cpu_seconds": 1715.2401902064828,
+                "conversion": {
+                  "stage2": 57.442392046175975,
+                  "m10": 6.3248968187296395
+                },
+                "second_stage_cpu_seconds": 98527.49945919824,
+                "m10_cpu_seconds": 10848.717222394205
+              }
+            },
+            "per_method_wall_seconds": {
+              "regression": 4265.209410277938,
+              "ranking": 7593.502700276228
+            },
+            "minimum_three_method_seconds": 16123.921520832104,
+            "deficit_to_three_seconds": 6370.356263049398
+          },
+          "close": {
+            "methods": 1,
+            "regression": 1,
+            "ranking": 0,
+            "budget_seconds": 9753.565257782706,
+            "estimated_seconds": 3758.2949259853885,
+            "inputs": {
+              "regression": {
+                "first_stage_cpu_seconds": 1361.6953876793275,
+                "conversion": {
+                  "stage2": 32.1180555875895,
+                  "m10": 7.636933315627703
+                },
+                "second_stage_cpu_seconds": 43735.00815484888,
+                "m10_cpu_seconds": 10399.176871904836
+              },
+              "ranking": {
+                "first_stage_cpu_seconds": 1455.4862701992013,
+                "conversion": {
+                  "stage2": 57.44231037137843,
+                  "m10": 7.45367197514644
+                },
+                "second_stage_cpu_seconds": 83606.49407406249,
+                "m10_cpu_seconds": 10848.717222394205
+              }
+            },
+            "per_method_wall_seconds": {
+              "regression": 3758.2949259853885,
+              "ranking": 6557.603872172653
+            },
+            "minimum_three_method_seconds": 14074.19372414343,
+            "deficit_to_three_seconds": 4320.628466360724
+          }
+        },
+        "minimum_remaining_for_three_seconds": 32247.843041664208
+      },
+      "method_costs": [
+        {
+          "horizon": "morning",
+          "method_id": "R1-a0-full_no_decay",
+          "family": "regression",
+          "second_stage_cpu_seconds": 28917.188848421378,
+          "m10_cpu_seconds": 7324.721857620399
+        },
+        {
+          "horizon": "morning",
+          "method_id": "R1-a0-full_hl20",
+          "family": "regression",
+          "second_stage_cpu_seconds": 28917.188848421378,
+          "m10_cpu_seconds": 7324.721857620399
+        },
+        {
+          "horizon": "morning",
+          "method_id": "R1-a0-full_hl60",
+          "family": "regression",
+          "second_stage_cpu_seconds": 28917.188848421378,
+          "m10_cpu_seconds": 7324.721857620399
+        },
+        {
+          "horizon": "morning",
+          "method_id": "R1-a0-full_hl120",
+          "family": "regression",
+          "second_stage_cpu_seconds": 28917.188848421378,
+          "m10_cpu_seconds": 7324.721857620399
+        },
+        {
+          "horizon": "morning",
+          "method_id": "R1-a0-full_hl252",
+          "family": "regression",
+          "second_stage_cpu_seconds": 28917.188848421378,
+          "m10_cpu_seconds": 7324.721857620399
+        },
+        {
+          "horizon": "morning",
+          "method_id": "R1-a0-rolling_120",
+          "family": "regression",
+          "second_stage_cpu_seconds": 14919.275841054918,
+          "m10_cpu_seconds": 3767.9420974441878
+        },
+        {
+          "horizon": "morning",
+          "method_id": "R1-a0-rolling_252",
+          "family": "regression",
+          "second_stage_cpu_seconds": 24763.47743064361,
+          "m10_cpu_seconds": 6269.283834736992
+        },
+        {
+          "horizon": "morning",
+          "method_id": "R2-a0-full_no_decay",
+          "family": "regression",
+          "second_stage_cpu_seconds": 64124.93194406506,
+          "m10_cpu_seconds": 12506.994151743678
+        },
+        {
+          "horizon": "morning",
+          "method_id": "R2-a0-full_hl20",
+          "family": "regression",
+          "second_stage_cpu_seconds": 64124.93194406506,
+          "m10_cpu_seconds": 12506.994151743678
+        },
+        {
+          "horizon": "morning",
+          "method_id": "R2-a0-full_hl60",
+          "family": "regression",
+          "second_stage_cpu_seconds": 64124.93194406506,
+          "m10_cpu_seconds": 12506.994151743678
+        },
+        {
+          "horizon": "morning",
+          "method_id": "R2-a0-full_hl120",
+          "family": "regression",
+          "second_stage_cpu_seconds": 64124.93194406506,
+          "m10_cpu_seconds": 12506.994151743678
+        },
+        {
+          "horizon": "morning",
+          "method_id": "R2-a0-full_hl252",
+          "family": "regression",
+          "second_stage_cpu_seconds": 64124.93194406506,
+          "m10_cpu_seconds": 12506.994151743678
+        },
+        {
+          "horizon": "morning",
+          "method_id": "R2-a0-rolling_120",
+          "family": "regression",
+          "second_stage_cpu_seconds": 26778.76930747716,
+          "m10_cpu_seconds": 5903.753628394873
+        },
+        {
+          "horizon": "morning",
+          "method_id": "R2-a0-rolling_252",
+          "family": "regression",
+          "second_stage_cpu_seconds": 52458.73201034586,
+          "m10_cpu_seconds": 10509.371356857655
+        },
+        {
+          "horizon": "morning",
+          "method_id": "R3-a0-full_no_decay",
+          "family": "regression",
+          "second_stage_cpu_seconds": 73989.48211281281,
+          "m10_cpu_seconds": 15439.526296815615
+        },
+        {
+          "horizon": "morning",
+          "method_id": "R3-a0-full_hl20",
+          "family": "regression",
+          "second_stage_cpu_seconds": 73989.48211281281,
+          "m10_cpu_seconds": 15439.526296815615
+        },
+        {
+          "horizon": "morning",
+          "method_id": "R3-a0-full_hl60",
+          "family": "regression",
+          "second_stage_cpu_seconds": 73989.48211281281,
+          "m10_cpu_seconds": 15439.526296815615
+        },
+        {
+          "horizon": "morning",
+          "method_id": "R3-a0-full_hl120",
+          "family": "regression",
+          "second_stage_cpu_seconds": 73989.48211281281,
+          "m10_cpu_seconds": 15439.526296815615
+        },
+        {
+          "horizon": "morning",
+          "method_id": "R3-a0-full_hl252",
+          "family": "regression",
+          "second_stage_cpu_seconds": 73989.48211281281,
+          "m10_cpu_seconds": 15439.526296815615
+        },
+        {
+          "horizon": "morning",
+          "method_id": "R3-a0-rolling_120",
+          "family": "regression",
+          "second_stage_cpu_seconds": 30905.166325823033,
+          "m10_cpu_seconds": 7476.729191532715
+        },
+        {
+          "horizon": "morning",
+          "method_id": "R3-a0-rolling_252",
+          "family": "regression",
+          "second_stage_cpu_seconds": 60491.5512412009,
+          "m10_cpu_seconds": 13035.360294168227
+        },
+        {
+          "horizon": "morning",
+          "method_id": "R4-a0-full_no_decay",
+          "family": "regression",
+          "second_stage_cpu_seconds": 82943.36673565314,
+          "m10_cpu_seconds": 14053.142855426293
+        },
+        {
+          "horizon": "morning",
+          "method_id": "R4-a0-full_hl20",
+          "family": "regression",
+          "second_stage_cpu_seconds": 82943.36673565314,
+          "m10_cpu_seconds": 14053.142855426293
+        },
+        {
+          "horizon": "morning",
+          "method_id": "R4-a0-full_hl60",
+          "family": "regression",
+          "second_stage_cpu_seconds": 82943.36673565314,
+          "m10_cpu_seconds": 14053.142855426293
+        },
+        {
+          "horizon": "morning",
+          "method_id": "R4-a0-full_hl120",
+          "family": "regression",
+          "second_stage_cpu_seconds": 82943.36673565314,
+          "m10_cpu_seconds": 14053.142855426293
+        },
+        {
+          "horizon": "morning",
+          "method_id": "R4-a0-full_hl252",
+          "family": "regression",
+          "second_stage_cpu_seconds": 82943.36673565314,
+          "m10_cpu_seconds": 14053.142855426293
+        },
+        {
+          "horizon": "morning",
+          "method_id": "R4-a0-rolling_120",
+          "family": "regression",
+          "second_stage_cpu_seconds": 34564.62214918468,
+          "m10_cpu_seconds": 6861.510015760041
+        },
+        {
+          "horizon": "morning",
+          "method_id": "R4-a0-rolling_252",
+          "family": "regression",
+          "second_stage_cpu_seconds": 67745.02980286034,
+          "m10_cpu_seconds": 11874.080072510875
+        },
+        {
+          "horizon": "morning",
+          "method_id": "R5-a0-full_no_decay",
+          "family": "regression",
+          "second_stage_cpu_seconds": 35171.09801361571,
+          "m10_cpu_seconds": 8136.916093907339
+        },
+        {
+          "horizon": "morning",
+          "method_id": "R5-a0-full_hl20",
+          "family": "regression",
+          "second_stage_cpu_seconds": 35171.09801361571,
+          "m10_cpu_seconds": 8136.916093907339
+        },
+        {
+          "horizon": "morning",
+          "method_id": "R5-a0-full_hl60",
+          "family": "regression",
+          "second_stage_cpu_seconds": 35171.09801361571,
+          "m10_cpu_seconds": 8136.916093907339
+        },
+        {
+          "horizon": "morning",
+          "method_id": "R5-a0-full_hl120",
+          "family": "regression",
+          "second_stage_cpu_seconds": 35171.09801361571,
+          "m10_cpu_seconds": 8136.916093907339
+        },
+        {
+          "horizon": "morning",
+          "method_id": "R5-a0-full_hl252",
+          "family": "regression",
+          "second_stage_cpu_seconds": 35171.09801361571,
+          "m10_cpu_seconds": 8136.916093907339
+        },
+        {
+          "horizon": "morning",
+          "method_id": "R5-a0-rolling_120",
+          "family": "regression",
+          "second_stage_cpu_seconds": 17886.105207858665,
+          "m10_cpu_seconds": 4046.257270398812
+        },
+        {
+          "horizon": "morning",
+          "method_id": "R5-a0-rolling_252",
+          "family": "regression",
+          "second_stage_cpu_seconds": 30036.692906211065,
+          "m10_cpu_seconds": 6920.396477298245
+        },
+        {
+          "horizon": "morning",
+          "method_id": "LONG20-full_no_decay",
+          "family": "ranking",
+          "second_stage_cpu_seconds": 139874.30899480576,
+          "m10_cpu_seconds": 15188.862291945758
+        },
+        {
+          "horizon": "morning",
+          "method_id": "LONG20-full_hl20",
+          "family": "ranking",
+          "second_stage_cpu_seconds": 139874.30899480576,
+          "m10_cpu_seconds": 15188.862291945758
+        },
+        {
+          "horizon": "morning",
+          "method_id": "LONG20-full_hl60",
+          "family": "ranking",
+          "second_stage_cpu_seconds": 139874.30899480576,
+          "m10_cpu_seconds": 15188.862291945758
+        },
+        {
+          "horizon": "morning",
+          "method_id": "LONG20-full_hl120",
+          "family": "ranking",
+          "second_stage_cpu_seconds": 139874.30899480576,
+          "m10_cpu_seconds": 15188.862291945758
+        },
+        {
+          "horizon": "morning",
+          "method_id": "LONG20-full_hl252",
+          "family": "ranking",
+          "second_stage_cpu_seconds": 139874.30899480576,
+          "m10_cpu_seconds": 15188.862291945758
+        },
+        {
+          "horizon": "morning",
+          "method_id": "LONG20-rolling_120",
+          "family": "ranking",
+          "second_stage_cpu_seconds": 56183.4891491325,
+          "m10_cpu_seconds": 6249.60738267891
+        },
+        {
+          "horizon": "morning",
+          "method_id": "LONG20-rolling_252",
+          "family": "ranking",
+          "second_stage_cpu_seconds": 114092.739621288,
+          "m10_cpu_seconds": 12463.030632817383
+        },
+        {
+          "horizon": "morning",
+          "method_id": "SHORT20-full_no_decay",
+          "family": "ranking",
+          "second_stage_cpu_seconds": 139874.30899480576,
+          "m10_cpu_seconds": 15188.862291945758
+        },
+        {
+          "horizon": "morning",
+          "method_id": "SHORT20-full_hl20",
+          "family": "ranking",
+          "second_stage_cpu_seconds": 139874.30899480576,
+          "m10_cpu_seconds": 15188.862291945758
+        },
+        {
+          "horizon": "morning",
+          "method_id": "SHORT20-full_hl60",
+          "family": "ranking",
+          "second_stage_cpu_seconds": 139874.30899480576,
+          "m10_cpu_seconds": 15188.862291945758
+        },
+        {
+          "horizon": "morning",
+          "method_id": "SHORT20-full_hl120",
+          "family": "ranking",
+          "second_stage_cpu_seconds": 139874.30899480576,
+          "m10_cpu_seconds": 15188.862291945758
+        },
+        {
+          "horizon": "morning",
+          "method_id": "SHORT20-full_hl252",
+          "family": "ranking",
+          "second_stage_cpu_seconds": 139874.30899480576,
+          "m10_cpu_seconds": 15188.862291945758
+        },
+        {
+          "horizon": "morning",
+          "method_id": "SHORT20-rolling_120",
+          "family": "ranking",
+          "second_stage_cpu_seconds": 56183.4891491325,
+          "m10_cpu_seconds": 6249.60738267891
+        },
+        {
+          "horizon": "morning",
+          "method_id": "SHORT20-rolling_252",
+          "family": "ranking",
+          "second_stage_cpu_seconds": 114092.739621288,
+          "m10_cpu_seconds": 12463.030632817383
+        },
+        {
+          "horizon": "morning",
+          "method_id": "LONG10-full_no_decay",
+          "family": "ranking",
+          "second_stage_cpu_seconds": 81933.06594422882,
+          "m10_cpu_seconds": 9178.756190314945
+        },
+        {
+          "horizon": "morning",
+          "method_id": "LONG10-full_hl20",
+          "family": "ranking",
+          "second_stage_cpu_seconds": 81933.06594422882,
+          "m10_cpu_seconds": 9178.756190314945
+        },
+        {
+          "horizon": "morning",
+          "method_id": "LONG10-full_hl60",
+          "family": "ranking",
+          "second_stage_cpu_seconds": 81933.06594422882,
+          "m10_cpu_seconds": 9178.756190314945
+        },
+        {
+          "horizon": "morning",
+          "method_id": "LONG10-full_hl120",
+          "family": "ranking",
+          "second_stage_cpu_seconds": 81933.06594422882,
+          "m10_cpu_seconds": 9178.756190314945
+        },
+        {
+          "horizon": "morning",
+          "method_id": "LONG10-full_hl252",
+          "family": "ranking",
+          "second_stage_cpu_seconds": 81933.06594422882,
+          "m10_cpu_seconds": 9178.756190314945
+        },
+        {
+          "horizon": "morning",
+          "method_id": "LONG10-rolling_120",
+          "family": "ranking",
+          "second_stage_cpu_seconds": 33126.241049626304,
+          "m10_cpu_seconds": 3791.689950948021
+        },
+        {
+          "horizon": "morning",
+          "method_id": "LONG10-rolling_252",
+          "family": "ranking",
+          "second_stage_cpu_seconds": 66945.64791355573,
+          "m10_cpu_seconds": 7539.620735771041
+        },
+        {
+          "horizon": "morning",
+          "method_id": "SHORT10-full_no_decay",
+          "family": "ranking",
+          "second_stage_cpu_seconds": 81933.06594422882,
+          "m10_cpu_seconds": 9178.756190314945
+        },
+        {
+          "horizon": "morning",
+          "method_id": "SHORT10-full_hl20",
+          "family": "ranking",
+          "second_stage_cpu_seconds": 81933.06594422882,
+          "m10_cpu_seconds": 9178.756190314945
+        },
+        {
+          "horizon": "morning",
+          "method_id": "SHORT10-full_hl60",
+          "family": "ranking",
+          "second_stage_cpu_seconds": 81933.06594422882,
+          "m10_cpu_seconds": 9178.756190314945
+        },
+        {
+          "horizon": "morning",
+          "method_id": "SHORT10-full_hl120",
+          "family": "ranking",
+          "second_stage_cpu_seconds": 81933.06594422882,
+          "m10_cpu_seconds": 9178.756190314945
+        },
+        {
+          "horizon": "morning",
+          "method_id": "SHORT10-full_hl252",
+          "family": "ranking",
+          "second_stage_cpu_seconds": 81933.06594422882,
+          "m10_cpu_seconds": 9178.756190314945
+        },
+        {
+          "horizon": "morning",
+          "method_id": "SHORT10-rolling_120",
+          "family": "ranking",
+          "second_stage_cpu_seconds": 33126.241049626304,
+          "m10_cpu_seconds": 3791.689950948021
+        },
+        {
+          "horizon": "morning",
+          "method_id": "SHORT10-rolling_252",
+          "family": "ranking",
+          "second_stage_cpu_seconds": 66945.64791355573,
+          "m10_cpu_seconds": 7539.620735771041
+        },
+        {
+          "horizon": "close",
+          "method_id": "R1-a0-full_no_decay",
+          "family": "regression",
+          "second_stage_cpu_seconds": 23877.47004769301,
+          "m10_cpu_seconds": 7324.721857620399
+        },
+        {
+          "horizon": "close",
+          "method_id": "R1-a0-full_hl20",
+          "family": "regression",
+          "second_stage_cpu_seconds": 23877.47004769301,
+          "m10_cpu_seconds": 7324.721857620399
+        },
+        {
+          "horizon": "close",
+          "method_id": "R1-a0-full_hl60",
+          "family": "regression",
+          "second_stage_cpu_seconds": 23877.47004769301,
+          "m10_cpu_seconds": 7324.721857620399
+        },
+        {
+          "horizon": "close",
+          "method_id": "R1-a0-full_hl120",
+          "family": "regression",
+          "second_stage_cpu_seconds": 23877.47004769301,
+          "m10_cpu_seconds": 7324.721857620399
+        },
+        {
+          "horizon": "close",
+          "method_id": "R1-a0-full_hl252",
+          "family": "regression",
+          "second_stage_cpu_seconds": 23877.47004769301,
+          "m10_cpu_seconds": 7324.721857620399
+        },
+        {
+          "horizon": "close",
+          "method_id": "R1-a0-rolling_120",
+          "family": "regression",
+          "second_stage_cpu_seconds": 12333.56619489573,
+          "m10_cpu_seconds": 3767.9420974441878
+        },
+        {
+          "horizon": "close",
+          "method_id": "R1-a0-rolling_252",
+          "family": "regression",
+          "second_stage_cpu_seconds": 20451.95061755618,
+          "m10_cpu_seconds": 6269.283834736992
+        },
+        {
+          "horizon": "close",
+          "method_id": "R2-a0-full_no_decay",
+          "family": "regression",
+          "second_stage_cpu_seconds": 55125.13599905952,
+          "m10_cpu_seconds": 12506.994151743678
+        },
+        {
+          "horizon": "close",
+          "method_id": "R2-a0-full_hl20",
+          "family": "regression",
+          "second_stage_cpu_seconds": 55125.13599905952,
+          "m10_cpu_seconds": 12506.994151743678
+        },
+        {
+          "horizon": "close",
+          "method_id": "R2-a0-full_hl60",
+          "family": "regression",
+          "second_stage_cpu_seconds": 55125.13599905952,
+          "m10_cpu_seconds": 12506.994151743678
+        },
+        {
+          "horizon": "close",
+          "method_id": "R2-a0-full_hl120",
+          "family": "regression",
+          "second_stage_cpu_seconds": 55125.13599905952,
+          "m10_cpu_seconds": 12506.994151743678
+        },
+        {
+          "horizon": "close",
+          "method_id": "R2-a0-full_hl252",
+          "family": "regression",
+          "second_stage_cpu_seconds": 55125.13599905952,
+          "m10_cpu_seconds": 12506.994151743678
+        },
+        {
+          "horizon": "close",
+          "method_id": "R2-a0-rolling_120",
+          "family": "regression",
+          "second_stage_cpu_seconds": 23063.61395393878,
+          "m10_cpu_seconds": 5903.753628394873
+        },
+        {
+          "horizon": "close",
+          "method_id": "R2-a0-rolling_252",
+          "family": "regression",
+          "second_stage_cpu_seconds": 45115.20020534824,
+          "m10_cpu_seconds": 10509.371356857655
+        },
+        {
+          "horizon": "close",
+          "method_id": "R3-a0-full_no_decay",
+          "family": "regression",
+          "second_stage_cpu_seconds": 65115.19516066391,
+          "m10_cpu_seconds": 15439.526296815615
+        },
+        {
+          "horizon": "close",
+          "method_id": "R3-a0-full_hl20",
+          "family": "regression",
+          "second_stage_cpu_seconds": 65115.19516066391,
+          "m10_cpu_seconds": 15439.526296815615
+        },
+        {
+          "horizon": "close",
+          "method_id": "R3-a0-full_hl60",
+          "family": "regression",
+          "second_stage_cpu_seconds": 65115.19516066391,
+          "m10_cpu_seconds": 15439.526296815615
+        },
+        {
+          "horizon": "close",
+          "method_id": "R3-a0-full_hl120",
+          "family": "regression",
+          "second_stage_cpu_seconds": 65115.19516066391,
+          "m10_cpu_seconds": 15439.526296815615
+        },
+        {
+          "horizon": "close",
+          "method_id": "R3-a0-full_hl252",
+          "family": "regression",
+          "second_stage_cpu_seconds": 65115.19516066391,
+          "m10_cpu_seconds": 15439.526296815615
+        },
+        {
+          "horizon": "close",
+          "method_id": "R3-a0-rolling_120",
+          "family": "regression",
+          "second_stage_cpu_seconds": 27382.345519327748,
+          "m10_cpu_seconds": 7476.729191532715
+        },
+        {
+          "horizon": "close",
+          "method_id": "R3-a0-rolling_252",
+          "family": "regression",
+          "second_stage_cpu_seconds": 53313.61558486143,
+          "m10_cpu_seconds": 13035.360294168227
+        },
+        {
+          "horizon": "close",
+          "method_id": "R4-a0-full_no_decay",
+          "family": "regression",
+          "second_stage_cpu_seconds": 71161.34996756067,
+          "m10_cpu_seconds": 14053.142855426293
+        },
+        {
+          "horizon": "close",
+          "method_id": "R4-a0-full_hl20",
+          "family": "regression",
+          "second_stage_cpu_seconds": 71161.34996756067,
+          "m10_cpu_seconds": 14053.142855426293
+        },
+        {
+          "horizon": "close",
+          "method_id": "R4-a0-full_hl60",
+          "family": "regression",
+          "second_stage_cpu_seconds": 71161.34996756067,
+          "m10_cpu_seconds": 14053.142855426293
+        },
+        {
+          "horizon": "close",
+          "method_id": "R4-a0-full_hl120",
+          "family": "regression",
+          "second_stage_cpu_seconds": 71161.34996756067,
+          "m10_cpu_seconds": 14053.142855426293
+        },
+        {
+          "horizon": "close",
+          "method_id": "R4-a0-full_hl252",
+          "family": "regression",
+          "second_stage_cpu_seconds": 71161.34996756067,
+          "m10_cpu_seconds": 14053.142855426293
+        },
+        {
+          "horizon": "close",
+          "method_id": "R4-a0-rolling_120",
+          "family": "regression",
+          "second_stage_cpu_seconds": 29702.897617005154,
+          "m10_cpu_seconds": 6861.510015760041
+        },
+        {
+          "horizon": "close",
+          "method_id": "R4-a0-rolling_252",
+          "family": "regression",
+          "second_stage_cpu_seconds": 58144.92881422717,
+          "m10_cpu_seconds": 11874.080072510875
+        },
+        {
+          "horizon": "close",
+          "method_id": "R5-a0-full_no_decay",
+          "family": "regression",
+          "second_stage_cpu_seconds": 29052.616792026925,
+          "m10_cpu_seconds": 8136.916093907339
+        },
+        {
+          "horizon": "close",
+          "method_id": "R5-a0-full_hl20",
+          "family": "regression",
+          "second_stage_cpu_seconds": 29052.616792026925,
+          "m10_cpu_seconds": 8136.916093907339
+        },
+        {
+          "horizon": "close",
+          "method_id": "R5-a0-full_hl60",
+          "family": "regression",
+          "second_stage_cpu_seconds": 29052.616792026925,
+          "m10_cpu_seconds": 8136.916093907339
+        },
+        {
+          "horizon": "close",
+          "method_id": "R5-a0-full_hl120",
+          "family": "regression",
+          "second_stage_cpu_seconds": 29052.616792026925,
+          "m10_cpu_seconds": 8136.916093907339
+        },
+        {
+          "horizon": "close",
+          "method_id": "R5-a0-full_hl252",
+          "family": "regression",
+          "second_stage_cpu_seconds": 29052.616792026925,
+          "m10_cpu_seconds": 8136.916093907339
+        },
+        {
+          "horizon": "close",
+          "method_id": "R5-a0-rolling_120",
+          "family": "regression",
+          "second_stage_cpu_seconds": 14753.27472420429,
+          "m10_cpu_seconds": 4046.257270398812
+        },
+        {
+          "horizon": "close",
+          "method_id": "R5-a0-rolling_252",
+          "family": "regression",
+          "second_stage_cpu_seconds": 24805.052353325882,
+          "m10_cpu_seconds": 6920.396477298245
+        },
+        {
+          "horizon": "close",
+          "method_id": "LONG20-full_no_decay",
+          "family": "ranking",
+          "second_stage_cpu_seconds": 118691.7403850024,
+          "m10_cpu_seconds": 15188.862291945758
+        },
+        {
+          "horizon": "close",
+          "method_id": "LONG20-full_hl20",
+          "family": "ranking",
+          "second_stage_cpu_seconds": 118691.7403850024,
+          "m10_cpu_seconds": 15188.862291945758
+        },
+        {
+          "horizon": "close",
+          "method_id": "LONG20-full_hl60",
+          "family": "ranking",
+          "second_stage_cpu_seconds": 118691.7403850024,
+          "m10_cpu_seconds": 15188.862291945758
+        },
+        {
+          "horizon": "close",
+          "method_id": "LONG20-full_hl120",
+          "family": "ranking",
+          "second_stage_cpu_seconds": 118691.7403850024,
+          "m10_cpu_seconds": 15188.862291945758
+        },
+        {
+          "horizon": "close",
+          "method_id": "LONG20-full_hl252",
+          "family": "ranking",
+          "second_stage_cpu_seconds": 118691.7403850024,
+          "m10_cpu_seconds": 15188.862291945758
+        },
+        {
+          "horizon": "close",
+          "method_id": "LONG20-rolling_120",
+          "family": "ranking",
+          "second_stage_cpu_seconds": 47675.08578532292,
+          "m10_cpu_seconds": 6249.60738267891
+        },
+        {
+          "horizon": "close",
+          "method_id": "LONG20-rolling_252",
+          "family": "ranking",
+          "second_stage_cpu_seconds": 96814.50298842459,
+          "m10_cpu_seconds": 12463.030632817383
+        },
+        {
+          "horizon": "close",
+          "method_id": "SHORT20-full_no_decay",
+          "family": "ranking",
+          "second_stage_cpu_seconds": 118691.7403850024,
+          "m10_cpu_seconds": 15188.862291945758
+        },
+        {
+          "horizon": "close",
+          "method_id": "SHORT20-full_hl20",
+          "family": "ranking",
+          "second_stage_cpu_seconds": 118691.7403850024,
+          "m10_cpu_seconds": 15188.862291945758
+        },
+        {
+          "horizon": "close",
+          "method_id": "SHORT20-full_hl60",
+          "family": "ranking",
+          "second_stage_cpu_seconds": 118691.7403850024,
+          "m10_cpu_seconds": 15188.862291945758
+        },
+        {
+          "horizon": "close",
+          "method_id": "SHORT20-full_hl120",
+          "family": "ranking",
+          "second_stage_cpu_seconds": 118691.7403850024,
+          "m10_cpu_seconds": 15188.862291945758
+        },
+        {
+          "horizon": "close",
+          "method_id": "SHORT20-full_hl252",
+          "family": "ranking",
+          "second_stage_cpu_seconds": 118691.7403850024,
+          "m10_cpu_seconds": 15188.862291945758
+        },
+        {
+          "horizon": "close",
+          "method_id": "SHORT20-rolling_120",
+          "family": "ranking",
+          "second_stage_cpu_seconds": 47675.08578532292,
+          "m10_cpu_seconds": 6249.60738267891
+        },
+        {
+          "horizon": "close",
+          "method_id": "SHORT20-rolling_252",
+          "family": "ranking",
+          "second_stage_cpu_seconds": 96814.50298842459,
+          "m10_cpu_seconds": 12463.030632817383
+        },
+        {
+          "horizon": "close",
+          "method_id": "LONG10-full_no_decay",
+          "family": "ranking",
+          "second_stage_cpu_seconds": 69525.12486870434,
+          "m10_cpu_seconds": 9178.756190314945
+        },
+        {
+          "horizon": "close",
+          "method_id": "LONG10-full_hl20",
+          "family": "ranking",
+          "second_stage_cpu_seconds": 69525.12486870434,
+          "m10_cpu_seconds": 9178.756190314945
+        },
+        {
+          "horizon": "close",
+          "method_id": "LONG10-full_hl60",
+          "family": "ranking",
+          "second_stage_cpu_seconds": 69525.12486870434,
+          "m10_cpu_seconds": 9178.756190314945
+        },
+        {
+          "horizon": "close",
+          "method_id": "LONG10-full_hl120",
+          "family": "ranking",
+          "second_stage_cpu_seconds": 69525.12486870434,
+          "m10_cpu_seconds": 9178.756190314945
+        },
+        {
+          "horizon": "close",
+          "method_id": "LONG10-full_hl252",
+          "family": "ranking",
+          "second_stage_cpu_seconds": 69525.12486870434,
+          "m10_cpu_seconds": 9178.756190314945
+        },
+        {
+          "horizon": "close",
+          "method_id": "LONG10-rolling_120",
+          "family": "ranking",
+          "second_stage_cpu_seconds": 28109.61834836897,
+          "m10_cpu_seconds": 3791.689950948021
+        },
+        {
+          "horizon": "close",
+          "method_id": "LONG10-rolling_252",
+          "family": "ranking",
+          "second_stage_cpu_seconds": 56807.38364622462,
+          "m10_cpu_seconds": 7539.620735771041
+        },
+        {
+          "horizon": "close",
+          "method_id": "SHORT10-full_no_decay",
+          "family": "ranking",
+          "second_stage_cpu_seconds": 69525.12486870434,
+          "m10_cpu_seconds": 9178.756190314945
+        },
+        {
+          "horizon": "close",
+          "method_id": "SHORT10-full_hl20",
+          "family": "ranking",
+          "second_stage_cpu_seconds": 69525.12486870434,
+          "m10_cpu_seconds": 9178.756190314945
+        },
+        {
+          "horizon": "close",
+          "method_id": "SHORT10-full_hl60",
+          "family": "ranking",
+          "second_stage_cpu_seconds": 69525.12486870434,
+          "m10_cpu_seconds": 9178.756190314945
+        },
+        {
+          "horizon": "close",
+          "method_id": "SHORT10-full_hl120",
+          "family": "ranking",
+          "second_stage_cpu_seconds": 69525.12486870434,
+          "m10_cpu_seconds": 9178.756190314945
+        },
+        {
+          "horizon": "close",
+          "method_id": "SHORT10-full_hl252",
+          "family": "ranking",
+          "second_stage_cpu_seconds": 69525.12486870434,
+          "m10_cpu_seconds": 9178.756190314945
+        },
+        {
+          "horizon": "close",
+          "method_id": "SHORT10-rolling_120",
+          "family": "ranking",
+          "second_stage_cpu_seconds": 28109.61834836897,
+          "m10_cpu_seconds": 3791.689950948021
+        },
+        {
+          "horizon": "close",
+          "method_id": "SHORT10-rolling_252",
+          "family": "ranking",
+          "second_stage_cpu_seconds": 56807.38364622462,
+          "m10_cpu_seconds": 7539.620735771041
+        }
+      ],
+      "approved": false
+    },
+    {
+      "scenario": "ceiling",
+      "effective_cores": 14.403921483772393,
+      "first_stage": [
+        {
+          "horizon": "morning",
+          "family": "regression",
+          "tree_id": "t330-a128af1774384992",
+          "methods": 35,
+          "cpu_seconds": 73542.74543868173,
+          "wall_hours": 1.418262410181062
+        },
+        {
+          "horizon": "morning",
+          "family": "regression",
+          "tree_id": "t330-bd120263bc587015",
+          "methods": 35,
+          "cpu_seconds": 70718.94963212618,
+          "wall_hours": 1.3638058703473157
+        },
+        {
+          "horizon": "morning",
+          "family": "ranking",
+          "tree_id": "t330-a128af1774384992",
+          "methods": 28,
+          "cpu_seconds": 214819.61525946893,
+          "wall_hours": 4.142768718718698
+        },
+        {
+          "horizon": "close",
+          "family": "regression",
+          "tree_id": "t330-a128af1774384992",
+          "methods": 35,
+          "cpu_seconds": 62405.58627117344,
+          "wall_hours": 1.2034837245437373
+        },
+        {
+          "horizon": "close",
+          "family": "regression",
+          "tree_id": "t330-bd120263bc587015",
+          "methods": 35,
+          "cpu_seconds": 60009.42488146942,
+          "wall_hours": 1.1572740595730717
+        },
+        {
+          "horizon": "close",
+          "family": "ranking",
+          "tree_id": "t330-a128af1774384992",
+          "methods": 28,
+          "cpu_seconds": 182287.58222435112,
+          "wall_hours": 3.515392635527111
+        }
+      ],
+      "first_stage_hours": 12.800987418890996,
+      "second_stage_hours": 0.0,
+      "m10_hours": 0.0,
+      "reserve_hours": 1.0,
+      "total_hours": 13.800987418890996,
+      "first_stage_budget_overrun_seconds": 6483.554708007585,
+      "quota": {
+        "status": "stop_insufficient_methods",
+        "admitted": false,
+        "remaining_wall_seconds": 0.0,
+        "effective_cores": 14.403921483772393,
+        "ratio": [
+          35,
+          28
+        ],
+        "rounding": "nearest integer regression quota; ranking receives remainder",
+        "periods": {
+          "morning": {
+            "methods": 0,
+            "regression": 0,
+            "ranking": 0,
+            "budget_seconds": 0.0,
+            "estimated_seconds": 0.0,
+            "inputs": {
+              "regression": {
+                "first_stage_cpu_seconds": 2060.8813581543986,
+                "conversion": {
+                  "stage2": 29.99785509604019,
+                  "m10": 9.739803065464542
+                },
+                "second_stage_cpu_seconds": 61822.02035204616,
+                "m10_cpu_seconds": 20072.578569710942
+              },
+              "ranking": {
+                "first_stage_cpu_seconds": 7672.129116409605,
+                "conversion": {
+                  "stage2": 21.34585280303818,
+                  "m10": 9.14014556280759
+                },
+                "second_stage_cpu_seconds": 163768.1388047828,
+                "m10_cpu_seconds": 70124.37690063816
+              }
+            },
+            "per_method_wall_seconds": {
+              "regression": 5685.576598985242,
+              "ranking": 16238.113764291667
+            },
+            "minimum_three_method_seconds": 27609.26696226215,
+            "deficit_to_three_seconds": 27609.26696226215
+          },
+          "close": {
+            "methods": 0,
+            "regression": 0,
+            "ranking": 0,
+            "budget_seconds": 0.0,
+            "estimated_seconds": 0.0,
+            "inputs": {
+              "regression": {
+                "first_stage_cpu_seconds": 1748.7858736091837,
+                "conversion": {
+                  "stage2": 29.99779675402532,
+                  "m10": 11.47800818420651
+                },
+                "second_stage_cpu_seconds": 52459.723202838904,
+                "m10_cpu_seconds": 20072.578569710942
+              },
+              "ranking": {
+                "first_stage_cpu_seconds": 6510.270793726825,
+                "conversion": {
+                  "stage2": 21.345825686153347,
+                  "m10": 10.771345635608384
+                },
+                "second_stage_cpu_seconds": 138967.105532548,
+                "m10_cpu_seconds": 70124.37690063816
+              }
+            },
+            "per_method_wall_seconds": {
+              "regression": 5035.594081394118,
+              "ranking": 14516.288683519331
+            },
+            "minimum_three_method_seconds": 24587.476846307567,
+            "deficit_to_three_seconds": 24587.476846307567
+          }
+        },
+        "minimum_remaining_for_three_seconds": 55218.5339245243
+      },
+      "method_costs": [
+        {
+          "horizon": "morning",
+          "method_id": "R1-a0-full_no_decay",
+          "family": "regression",
+          "second_stage_cpu_seconds": 38760.35242216832,
+          "m10_cpu_seconds": 16803.43676984978
+        },
+        {
+          "horizon": "morning",
+          "method_id": "R1-a0-full_hl20",
+          "family": "regression",
+          "second_stage_cpu_seconds": 38760.35242216832,
+          "m10_cpu_seconds": 16803.43676984978
+        },
+        {
+          "horizon": "morning",
+          "method_id": "R1-a0-full_hl60",
+          "family": "regression",
+          "second_stage_cpu_seconds": 38760.35242216832,
+          "m10_cpu_seconds": 16803.43676984978
+        },
+        {
+          "horizon": "morning",
+          "method_id": "R1-a0-full_hl120",
+          "family": "regression",
+          "second_stage_cpu_seconds": 38760.35242216832,
+          "m10_cpu_seconds": 16803.43676984978
+        },
+        {
+          "horizon": "morning",
+          "method_id": "R1-a0-full_hl252",
+          "family": "regression",
+          "second_stage_cpu_seconds": 38760.35242216832,
+          "m10_cpu_seconds": 16803.43676984978
+        },
+        {
+          "horizon": "morning",
+          "method_id": "R1-a0-rolling_120",
+          "family": "regression",
+          "second_stage_cpu_seconds": 19651.600315789292,
+          "m10_cpu_seconds": 8848.80370702399
+        },
+        {
+          "horizon": "morning",
+          "method_id": "R1-a0-rolling_252",
+          "family": "regression",
+          "second_stage_cpu_seconds": 33089.42657705956,
+          "m10_cpu_seconds": 14442.98075101102
+        },
+        {
+          "horizon": "morning",
+          "method_id": "R2-a0-full_no_decay",
+          "family": "regression",
+          "second_stage_cpu_seconds": 75893.34562833718,
+          "m10_cpu_seconds": 22150.67667896892
+        },
+        {
+          "horizon": "morning",
+          "method_id": "R2-a0-full_hl20",
+          "family": "regression",
+          "second_stage_cpu_seconds": 75893.34562833718,
+          "m10_cpu_seconds": 22150.67667896892
+        },
+        {
+          "horizon": "morning",
+          "method_id": "R2-a0-full_hl60",
+          "family": "regression",
+          "second_stage_cpu_seconds": 75893.34562833718,
+          "m10_cpu_seconds": 22150.67667896892
+        },
+        {
+          "horizon": "morning",
+          "method_id": "R2-a0-full_hl120",
+          "family": "regression",
+          "second_stage_cpu_seconds": 75893.34562833718,
+          "m10_cpu_seconds": 22150.67667896892
+        },
+        {
+          "horizon": "morning",
+          "method_id": "R2-a0-full_hl252",
+          "family": "regression",
+          "second_stage_cpu_seconds": 75893.34562833718,
+          "m10_cpu_seconds": 22150.67667896892
+        },
+        {
+          "horizon": "morning",
+          "method_id": "R2-a0-rolling_120",
+          "family": "regression",
+          "second_stage_cpu_seconds": 32286.851811237197,
+          "m10_cpu_seconds": 10707.107133251922
+        },
+        {
+          "horizon": "morning",
+          "method_id": "R2-a0-rolling_252",
+          "family": "regression",
+          "second_stage_cpu_seconds": 62362.296204799306,
+          "m10_cpu_seconds": 18128.733090000565
+        },
+        {
+          "horizon": "morning",
+          "method_id": "R3-a0-full_no_decay",
+          "family": "regression",
+          "second_stage_cpu_seconds": 86073.44263245015,
+          "m10_cpu_seconds": 24711.136059396653
+        },
+        {
+          "horizon": "morning",
+          "method_id": "R3-a0-full_hl20",
+          "family": "regression",
+          "second_stage_cpu_seconds": 86073.44263245015,
+          "m10_cpu_seconds": 24711.136059396653
+        },
+        {
+          "horizon": "morning",
+          "method_id": "R3-a0-full_hl60",
+          "family": "regression",
+          "second_stage_cpu_seconds": 86073.44263245015,
+          "m10_cpu_seconds": 24711.136059396653
+        },
+        {
+          "horizon": "morning",
+          "method_id": "R3-a0-full_hl120",
+          "family": "regression",
+          "second_stage_cpu_seconds": 86073.44263245015,
+          "m10_cpu_seconds": 24711.136059396653
+        },
+        {
+          "horizon": "morning",
+          "method_id": "R3-a0-full_hl252",
+          "family": "regression",
+          "second_stage_cpu_seconds": 86073.44263245015,
+          "m10_cpu_seconds": 24711.136059396653
+        },
+        {
+          "horizon": "morning",
+          "method_id": "R3-a0-rolling_120",
+          "family": "regression",
+          "second_stage_cpu_seconds": 36761.23534035995,
+          "m10_cpu_seconds": 11648.852699972098
+        },
+        {
+          "horizon": "morning",
+          "method_id": "R3-a0-rolling_252",
+          "family": "regression",
+          "second_stage_cpu_seconds": 70728.95029226186,
+          "m10_cpu_seconds": 20232.77266437041
+        },
+        {
+          "horizon": "morning",
+          "method_id": "R4-a0-full_no_decay",
+          "family": "regression",
+          "second_stage_cpu_seconds": 96253.5396365631,
+          "m10_cpu_seconds": 27271.595439824392
+        },
+        {
+          "horizon": "morning",
+          "method_id": "R4-a0-full_hl20",
+          "family": "regression",
+          "second_stage_cpu_seconds": 96253.5396365631,
+          "m10_cpu_seconds": 27271.595439824392
+        },
+        {
+          "horizon": "morning",
+          "method_id": "R4-a0-full_hl60",
+          "family": "regression",
+          "second_stage_cpu_seconds": 96253.5396365631,
+          "m10_cpu_seconds": 27271.595439824392
+        },
+        {
+          "horizon": "morning",
+          "method_id": "R4-a0-full_hl120",
+          "family": "regression",
+          "second_stage_cpu_seconds": 96253.5396365631,
+          "m10_cpu_seconds": 27271.595439824392
+        },
+        {
+          "horizon": "morning",
+          "method_id": "R4-a0-full_hl252",
+          "family": "regression",
+          "second_stage_cpu_seconds": 96253.5396365631,
+          "m10_cpu_seconds": 27271.595439824392
+        },
+        {
+          "horizon": "morning",
+          "method_id": "R4-a0-rolling_120",
+          "family": "regression",
+          "second_stage_cpu_seconds": 41235.61886948269,
+          "m10_cpu_seconds": 12590.598266692272
+        },
+        {
+          "horizon": "morning",
+          "method_id": "R4-a0-rolling_252",
+          "family": "regression",
+          "second_stage_cpu_seconds": 79095.60437972438,
+          "m10_cpu_seconds": 22336.812238740258
+        },
+        {
+          "horizon": "morning",
+          "method_id": "R5-a0-full_no_decay",
+          "family": "regression",
+          "second_stage_cpu_seconds": 47826.60667722131,
+          "m10_cpu_seconds": 20243.942155302164
+        },
+        {
+          "horizon": "morning",
+          "method_id": "R5-a0-full_hl20",
+          "family": "regression",
+          "second_stage_cpu_seconds": 47826.60667722131,
+          "m10_cpu_seconds": 20243.942155302164
+        },
+        {
+          "horizon": "morning",
+          "method_id": "R5-a0-full_hl60",
+          "family": "regression",
+          "second_stage_cpu_seconds": 47826.60667722131,
+          "m10_cpu_seconds": 20243.942155302164
+        },
+        {
+          "horizon": "morning",
+          "method_id": "R5-a0-full_hl120",
+          "family": "regression",
+          "second_stage_cpu_seconds": 47826.60667722131,
+          "m10_cpu_seconds": 20243.942155302164
+        },
+        {
+          "horizon": "morning",
+          "method_id": "R5-a0-full_hl252",
+          "family": "regression",
+          "second_stage_cpu_seconds": 47826.60667722131,
+          "m10_cpu_seconds": 20243.942155302164
+        },
+        {
+          "horizon": "morning",
+          "method_id": "R5-a0-rolling_120",
+          "family": "regression",
+          "second_stage_cpu_seconds": 23829.774029904693,
+          "m10_cpu_seconds": 10386.282855399904
+        },
+        {
+          "horizon": "morning",
+          "method_id": "R5-a0-rolling_252",
+          "family": "regression",
+          "second_stage_cpu_seconds": 40692.91951729641,
+          "m10_cpu_seconds": 17313.371016711008
+        },
+        {
+          "horizon": "morning",
+          "method_id": "LONG20-full_no_decay",
+          "family": "ranking",
+          "second_stage_cpu_seconds": 229911.61124199105,
+          "m10_cpu_seconds": 96272.26835417999
+        },
+        {
+          "horizon": "morning",
+          "method_id": "LONG20-full_hl20",
+          "family": "ranking",
+          "second_stage_cpu_seconds": 229911.61124199105,
+          "m10_cpu_seconds": 96272.26835417999
+        },
+        {
+          "horizon": "morning",
+          "method_id": "LONG20-full_hl60",
+          "family": "ranking",
+          "second_stage_cpu_seconds": 229911.61124199105,
+          "m10_cpu_seconds": 96272.26835417999
+        },
+        {
+          "horizon": "morning",
+          "method_id": "LONG20-full_hl120",
+          "family": "ranking",
+          "second_stage_cpu_seconds": 229911.61124199105,
+          "m10_cpu_seconds": 96272.26835417999
+        },
+        {
+          "horizon": "morning",
+          "method_id": "LONG20-full_hl252",
+          "family": "ranking",
+          "second_stage_cpu_seconds": 229911.61124199105,
+          "m10_cpu_seconds": 96272.26835417999
+        },
+        {
+          "horizon": "morning",
+          "method_id": "LONG20-rolling_120",
+          "family": "ranking",
+          "second_stage_cpu_seconds": 93277.86127679802,
+          "m10_cpu_seconds": 42304.17617192614
+        },
+        {
+          "horizon": "morning",
+          "method_id": "LONG20-rolling_252",
+          "family": "ranking",
+          "second_stage_cpu_seconds": 188150.51370833142,
+          "m10_cpu_seconds": 80095.36157658238
+        },
+        {
+          "horizon": "morning",
+          "method_id": "SHORT20-full_no_decay",
+          "family": "ranking",
+          "second_stage_cpu_seconds": 229911.61124199105,
+          "m10_cpu_seconds": 96272.26835417999
+        },
+        {
+          "horizon": "morning",
+          "method_id": "SHORT20-full_hl20",
+          "family": "ranking",
+          "second_stage_cpu_seconds": 229911.61124199105,
+          "m10_cpu_seconds": 96272.26835417999
+        },
+        {
+          "horizon": "morning",
+          "method_id": "SHORT20-full_hl60",
+          "family": "ranking",
+          "second_stage_cpu_seconds": 229911.61124199105,
+          "m10_cpu_seconds": 96272.26835417999
+        },
+        {
+          "horizon": "morning",
+          "method_id": "SHORT20-full_hl120",
+          "family": "ranking",
+          "second_stage_cpu_seconds": 229911.61124199105,
+          "m10_cpu_seconds": 96272.26835417999
+        },
+        {
+          "horizon": "morning",
+          "method_id": "SHORT20-full_hl252",
+          "family": "ranking",
+          "second_stage_cpu_seconds": 229911.61124199105,
+          "m10_cpu_seconds": 96272.26835417999
+        },
+        {
+          "horizon": "morning",
+          "method_id": "SHORT20-rolling_120",
+          "family": "ranking",
+          "second_stage_cpu_seconds": 93277.86127679802,
+          "m10_cpu_seconds": 42304.17617192614
+        },
+        {
+          "horizon": "morning",
+          "method_id": "SHORT20-rolling_252",
+          "family": "ranking",
+          "second_stage_cpu_seconds": 188150.51370833142,
+          "m10_cpu_seconds": 80095.36157658238
+        },
+        {
+          "horizon": "morning",
+          "method_id": "LONG10-full_no_decay",
+          "family": "ranking",
+          "second_stage_cpu_seconds": 138401.5572216728,
+          "m10_cpu_seconds": 60275.35760116939
+        },
+        {
+          "horizon": "morning",
+          "method_id": "LONG10-full_hl20",
+          "family": "ranking",
+          "second_stage_cpu_seconds": 138401.5572216728,
+          "m10_cpu_seconds": 60275.35760116939
+        },
+        {
+          "horizon": "morning",
+          "method_id": "LONG10-full_hl60",
+          "family": "ranking",
+          "second_stage_cpu_seconds": 138401.5572216728,
+          "m10_cpu_seconds": 60275.35760116939
+        },
+        {
+          "horizon": "morning",
+          "method_id": "LONG10-full_hl120",
+          "family": "ranking",
+          "second_stage_cpu_seconds": 138401.5572216728,
+          "m10_cpu_seconds": 60275.35760116939
+        },
+        {
+          "horizon": "morning",
+          "method_id": "LONG10-full_hl252",
+          "family": "ranking",
+          "second_stage_cpu_seconds": 138401.5572216728,
+          "m10_cpu_seconds": 60275.35760116939
+        },
+        {
+          "horizon": "morning",
+          "method_id": "LONG10-rolling_120",
+          "family": "ranking",
+          "second_stage_cpu_seconds": 56373.231224420495,
+          "m10_cpu_seconds": 26463.497509336376
+        },
+        {
+          "horizon": "morning",
+          "method_id": "LONG10-rolling_252",
+          "family": "ranking",
+          "second_stage_cpu_seconds": 113386.49473909008,
+          "m10_cpu_seconds": 50140.11157434254
+        },
+        {
+          "horizon": "morning",
+          "method_id": "SHORT10-full_no_decay",
+          "family": "ranking",
+          "second_stage_cpu_seconds": 138401.5572216728,
+          "m10_cpu_seconds": 60275.35760116939
+        },
+        {
+          "horizon": "morning",
+          "method_id": "SHORT10-full_hl20",
+          "family": "ranking",
+          "second_stage_cpu_seconds": 138401.5572216728,
+          "m10_cpu_seconds": 60275.35760116939
+        },
+        {
+          "horizon": "morning",
+          "method_id": "SHORT10-full_hl60",
+          "family": "ranking",
+          "second_stage_cpu_seconds": 138401.5572216728,
+          "m10_cpu_seconds": 60275.35760116939
+        },
+        {
+          "horizon": "morning",
+          "method_id": "SHORT10-full_hl120",
+          "family": "ranking",
+          "second_stage_cpu_seconds": 138401.5572216728,
+          "m10_cpu_seconds": 60275.35760116939
+        },
+        {
+          "horizon": "morning",
+          "method_id": "SHORT10-full_hl252",
+          "family": "ranking",
+          "second_stage_cpu_seconds": 138401.5572216728,
+          "m10_cpu_seconds": 60275.35760116939
+        },
+        {
+          "horizon": "morning",
+          "method_id": "SHORT10-rolling_120",
+          "family": "ranking",
+          "second_stage_cpu_seconds": 56373.231224420495,
+          "m10_cpu_seconds": 26463.497509336376
+        },
+        {
+          "horizon": "morning",
+          "method_id": "SHORT10-rolling_252",
+          "family": "ranking",
+          "second_stage_cpu_seconds": 113386.49473909008,
+          "m10_cpu_seconds": 50140.11157434254
+        },
+        {
+          "horizon": "close",
+          "method_id": "R1-a0-full_no_decay",
+          "family": "regression",
+          "second_stage_cpu_seconds": 32890.5350792734,
+          "m10_cpu_seconds": 16803.43676984978
+        },
+        {
+          "horizon": "close",
+          "method_id": "R1-a0-full_hl20",
+          "family": "regression",
+          "second_stage_cpu_seconds": 32890.5350792734,
+          "m10_cpu_seconds": 16803.43676984978
+        },
+        {
+          "horizon": "close",
+          "method_id": "R1-a0-full_hl60",
+          "family": "regression",
+          "second_stage_cpu_seconds": 32890.5350792734,
+          "m10_cpu_seconds": 16803.43676984978
+        },
+        {
+          "horizon": "close",
+          "method_id": "R1-a0-full_hl120",
+          "family": "regression",
+          "second_stage_cpu_seconds": 32890.5350792734,
+          "m10_cpu_seconds": 16803.43676984978
+        },
+        {
+          "horizon": "close",
+          "method_id": "R1-a0-full_hl252",
+          "family": "regression",
+          "second_stage_cpu_seconds": 32890.5350792734,
+          "m10_cpu_seconds": 16803.43676984978
+        },
+        {
+          "horizon": "close",
+          "method_id": "R1-a0-rolling_120",
+          "family": "regression",
+          "second_stage_cpu_seconds": 16675.603880786097,
+          "m10_cpu_seconds": 8848.80370702399
+        },
+        {
+          "horizon": "close",
+          "method_id": "R1-a0-rolling_252",
+          "family": "regression",
+          "second_stage_cpu_seconds": 28078.403888126817,
+          "m10_cpu_seconds": 14442.98075101102
+        },
+        {
+          "horizon": "close",
+          "method_id": "R2-a0-full_no_decay",
+          "family": "regression",
+          "second_stage_cpu_seconds": 64400.06966556311,
+          "m10_cpu_seconds": 22150.67667896892
+        },
+        {
+          "horizon": "close",
+          "method_id": "R2-a0-full_hl20",
+          "family": "regression",
+          "second_stage_cpu_seconds": 64400.06966556311,
+          "m10_cpu_seconds": 22150.67667896892
+        },
+        {
+          "horizon": "close",
+          "method_id": "R2-a0-full_hl60",
+          "family": "regression",
+          "second_stage_cpu_seconds": 64400.06966556311,
+          "m10_cpu_seconds": 22150.67667896892
+        },
+        {
+          "horizon": "close",
+          "method_id": "R2-a0-full_hl120",
+          "family": "regression",
+          "second_stage_cpu_seconds": 64400.06966556311,
+          "m10_cpu_seconds": 22150.67667896892
+        },
+        {
+          "horizon": "close",
+          "method_id": "R2-a0-full_hl252",
+          "family": "regression",
+          "second_stage_cpu_seconds": 64400.06966556311,
+          "m10_cpu_seconds": 22150.67667896892
+        },
+        {
+          "horizon": "close",
+          "method_id": "R2-a0-rolling_120",
+          "family": "regression",
+          "second_stage_cpu_seconds": 27397.363948825536,
+          "m10_cpu_seconds": 10707.107133251922
+        },
+        {
+          "horizon": "close",
+          "method_id": "R2-a0-rolling_252",
+          "family": "regression",
+          "second_stage_cpu_seconds": 52918.149559885846,
+          "m10_cpu_seconds": 18128.733090000565
+        },
+        {
+          "horizon": "close",
+          "method_id": "R3-a0-full_no_decay",
+          "family": "regression",
+          "second_stage_cpu_seconds": 73038.49398843713,
+          "m10_cpu_seconds": 24711.136059396653
+        },
+        {
+          "horizon": "close",
+          "method_id": "R3-a0-full_hl20",
+          "family": "regression",
+          "second_stage_cpu_seconds": 73038.49398843713,
+          "m10_cpu_seconds": 24711.136059396653
+        },
+        {
+          "horizon": "close",
+          "method_id": "R3-a0-full_hl60",
+          "family": "regression",
+          "second_stage_cpu_seconds": 73038.49398843713,
+          "m10_cpu_seconds": 24711.136059396653
+        },
+        {
+          "horizon": "close",
+          "method_id": "R3-a0-full_hl120",
+          "family": "regression",
+          "second_stage_cpu_seconds": 73038.49398843713,
+          "m10_cpu_seconds": 24711.136059396653
+        },
+        {
+          "horizon": "close",
+          "method_id": "R3-a0-full_hl252",
+          "family": "regression",
+          "second_stage_cpu_seconds": 73038.49398843713,
+          "m10_cpu_seconds": 24711.136059396653
+        },
+        {
+          "horizon": "close",
+          "method_id": "R3-a0-rolling_120",
+          "family": "regression",
+          "second_stage_cpu_seconds": 31194.153584513526,
+          "m10_cpu_seconds": 11648.852699972098
+        },
+        {
+          "horizon": "close",
+          "method_id": "R3-a0-rolling_252",
+          "family": "regression",
+          "second_stage_cpu_seconds": 60017.75799044226,
+          "m10_cpu_seconds": 20232.77266437041
+        },
+        {
+          "horizon": "close",
+          "method_id": "R4-a0-full_no_decay",
+          "family": "regression",
+          "second_stage_cpu_seconds": 81676.91831131115,
+          "m10_cpu_seconds": 27271.595439824392
+        },
+        {
+          "horizon": "close",
+          "method_id": "R4-a0-full_hl20",
+          "family": "regression",
+          "second_stage_cpu_seconds": 81676.91831131115,
+          "m10_cpu_seconds": 27271.595439824392
+        },
+        {
+          "horizon": "close",
+          "method_id": "R4-a0-full_hl60",
+          "family": "regression",
+          "second_stage_cpu_seconds": 81676.91831131115,
+          "m10_cpu_seconds": 27271.595439824392
+        },
+        {
+          "horizon": "close",
+          "method_id": "R4-a0-full_hl120",
+          "family": "regression",
+          "second_stage_cpu_seconds": 81676.91831131115,
+          "m10_cpu_seconds": 27271.595439824392
+        },
+        {
+          "horizon": "close",
+          "method_id": "R4-a0-full_hl252",
+          "family": "regression",
+          "second_stage_cpu_seconds": 81676.91831131115,
+          "m10_cpu_seconds": 27271.595439824392
+        },
+        {
+          "horizon": "close",
+          "method_id": "R4-a0-rolling_120",
+          "family": "regression",
+          "second_stage_cpu_seconds": 34990.943220201516,
+          "m10_cpu_seconds": 12590.598266692272
+        },
+        {
+          "horizon": "close",
+          "method_id": "R4-a0-rolling_252",
+          "family": "regression",
+          "second_stage_cpu_seconds": 67117.36642099867,
+          "m10_cpu_seconds": 22336.812238740258
+        },
+        {
+          "horizon": "close",
+          "method_id": "R5-a0-full_no_decay",
+          "family": "regression",
+          "second_stage_cpu_seconds": 40583.80299106953,
+          "m10_cpu_seconds": 20243.942155302164
+        },
+        {
+          "horizon": "close",
+          "method_id": "R5-a0-full_hl20",
+          "family": "regression",
+          "second_stage_cpu_seconds": 40583.80299106953,
+          "m10_cpu_seconds": 20243.942155302164
+        },
+        {
+          "horizon": "close",
+          "method_id": "R5-a0-full_hl60",
+          "family": "regression",
+          "second_stage_cpu_seconds": 40583.80299106953,
+          "m10_cpu_seconds": 20243.942155302164
+        },
+        {
+          "horizon": "close",
+          "method_id": "R5-a0-full_hl120",
+          "family": "regression",
+          "second_stage_cpu_seconds": 40583.80299106953,
+          "m10_cpu_seconds": 20243.942155302164
+        },
+        {
+          "horizon": "close",
+          "method_id": "R5-a0-full_hl252",
+          "family": "regression",
+          "second_stage_cpu_seconds": 40583.80299106953,
+          "m10_cpu_seconds": 20243.942155302164
+        },
+        {
+          "horizon": "close",
+          "method_id": "R5-a0-rolling_120",
+          "family": "regression",
+          "second_stage_cpu_seconds": 20221.04086786134,
+          "m10_cpu_seconds": 10386.282855399904
+        },
+        {
+          "horizon": "close",
+          "method_id": "R5-a0-rolling_252",
+          "family": "regression",
+          "second_stage_cpu_seconds": 34530.42855944849,
+          "m10_cpu_seconds": 17313.371016711008
+        },
+        {
+          "horizon": "close",
+          "method_id": "LONG20-full_no_decay",
+          "family": "ranking",
+          "second_stage_cpu_seconds": 195093.81575885302,
+          "m10_cpu_seconds": 96272.26835417999
+        },
+        {
+          "horizon": "close",
+          "method_id": "LONG20-full_hl20",
+          "family": "ranking",
+          "second_stage_cpu_seconds": 195093.81575885302,
+          "m10_cpu_seconds": 96272.26835417999
+        },
+        {
+          "horizon": "close",
+          "method_id": "LONG20-full_hl60",
+          "family": "ranking",
+          "second_stage_cpu_seconds": 195093.81575885302,
+          "m10_cpu_seconds": 96272.26835417999
+        },
+        {
+          "horizon": "close",
+          "method_id": "LONG20-full_hl120",
+          "family": "ranking",
+          "second_stage_cpu_seconds": 195093.81575885302,
+          "m10_cpu_seconds": 96272.26835417999
+        },
+        {
+          "horizon": "close",
+          "method_id": "LONG20-full_hl252",
+          "family": "ranking",
+          "second_stage_cpu_seconds": 195093.81575885302,
+          "m10_cpu_seconds": 96272.26835417999
+        },
+        {
+          "horizon": "close",
+          "method_id": "LONG20-rolling_120",
+          "family": "ranking",
+          "second_stage_cpu_seconds": 79151.90397294491,
+          "m10_cpu_seconds": 42304.17617192614
+        },
+        {
+          "horizon": "close",
+          "method_id": "LONG20-rolling_252",
+          "family": "ranking",
+          "second_stage_cpu_seconds": 159656.96498362062,
+          "m10_cpu_seconds": 80095.36157658238
+        },
+        {
+          "horizon": "close",
+          "method_id": "SHORT20-full_no_decay",
+          "family": "ranking",
+          "second_stage_cpu_seconds": 195093.81575885302,
+          "m10_cpu_seconds": 96272.26835417999
+        },
+        {
+          "horizon": "close",
+          "method_id": "SHORT20-full_hl20",
+          "family": "ranking",
+          "second_stage_cpu_seconds": 195093.81575885302,
+          "m10_cpu_seconds": 96272.26835417999
+        },
+        {
+          "horizon": "close",
+          "method_id": "SHORT20-full_hl60",
+          "family": "ranking",
+          "second_stage_cpu_seconds": 195093.81575885302,
+          "m10_cpu_seconds": 96272.26835417999
+        },
+        {
+          "horizon": "close",
+          "method_id": "SHORT20-full_hl120",
+          "family": "ranking",
+          "second_stage_cpu_seconds": 195093.81575885302,
+          "m10_cpu_seconds": 96272.26835417999
+        },
+        {
+          "horizon": "close",
+          "method_id": "SHORT20-full_hl252",
+          "family": "ranking",
+          "second_stage_cpu_seconds": 195093.81575885302,
+          "m10_cpu_seconds": 96272.26835417999
+        },
+        {
+          "horizon": "close",
+          "method_id": "SHORT20-rolling_120",
+          "family": "ranking",
+          "second_stage_cpu_seconds": 79151.90397294491,
+          "m10_cpu_seconds": 42304.17617192614
+        },
+        {
+          "horizon": "close",
+          "method_id": "SHORT20-rolling_252",
+          "family": "ranking",
+          "second_stage_cpu_seconds": 159656.96498362062,
+          "m10_cpu_seconds": 80095.36157658238
+        },
+        {
+          "horizon": "close",
+          "method_id": "LONG10-full_no_decay",
+          "family": "ranking",
+          "second_stage_cpu_seconds": 117442.04154009171,
+          "m10_cpu_seconds": 60275.35760116939
+        },
+        {
+          "horizon": "close",
+          "method_id": "LONG10-full_hl20",
+          "family": "ranking",
+          "second_stage_cpu_seconds": 117442.04154009171,
+          "m10_cpu_seconds": 60275.35760116939
+        },
+        {
+          "horizon": "close",
+          "method_id": "LONG10-full_hl60",
+          "family": "ranking",
+          "second_stage_cpu_seconds": 117442.04154009171,
+          "m10_cpu_seconds": 60275.35760116939
+        },
+        {
+          "horizon": "close",
+          "method_id": "LONG10-full_hl120",
+          "family": "ranking",
+          "second_stage_cpu_seconds": 117442.04154009171,
+          "m10_cpu_seconds": 60275.35760116939
+        },
+        {
+          "horizon": "close",
+          "method_id": "LONG10-full_hl252",
+          "family": "ranking",
+          "second_stage_cpu_seconds": 117442.04154009171,
+          "m10_cpu_seconds": 60275.35760116939
+        },
+        {
+          "horizon": "close",
+          "method_id": "LONG10-rolling_120",
+          "family": "ranking",
+          "second_stage_cpu_seconds": 47836.09531942562,
+          "m10_cpu_seconds": 26463.497509336376
+        },
+        {
+          "horizon": "close",
+          "method_id": "LONG10-rolling_252",
+          "family": "ranking",
+          "second_stage_cpu_seconds": 96215.22668495748,
+          "m10_cpu_seconds": 50140.11157434254
+        },
+        {
+          "horizon": "close",
+          "method_id": "SHORT10-full_no_decay",
+          "family": "ranking",
+          "second_stage_cpu_seconds": 117442.04154009171,
+          "m10_cpu_seconds": 60275.35760116939
+        },
+        {
+          "horizon": "close",
+          "method_id": "SHORT10-full_hl20",
+          "family": "ranking",
+          "second_stage_cpu_seconds": 117442.04154009171,
+          "m10_cpu_seconds": 60275.35760116939
+        },
+        {
+          "horizon": "close",
+          "method_id": "SHORT10-full_hl60",
+          "family": "ranking",
+          "second_stage_cpu_seconds": 117442.04154009171,
+          "m10_cpu_seconds": 60275.35760116939
+        },
+        {
+          "horizon": "close",
+          "method_id": "SHORT10-full_hl120",
+          "family": "ranking",
+          "second_stage_cpu_seconds": 117442.04154009171,
+          "m10_cpu_seconds": 60275.35760116939
+        },
+        {
+          "horizon": "close",
+          "method_id": "SHORT10-full_hl252",
+          "family": "ranking",
+          "second_stage_cpu_seconds": 117442.04154009171,
+          "m10_cpu_seconds": 60275.35760116939
+        },
+        {
+          "horizon": "close",
+          "method_id": "SHORT10-rolling_120",
+          "family": "ranking",
+          "second_stage_cpu_seconds": 47836.09531942562,
+          "m10_cpu_seconds": 26463.497509336376
+        },
+        {
+          "horizon": "close",
+          "method_id": "SHORT10-rolling_252",
+          "family": "ranking",
+          "second_stage_cpu_seconds": 96215.22668495748,
+          "m10_cpu_seconds": 50140.11157434254
+        }
+      ],
+      "approved": false
+    }
+  ],
+  "horizon_cost_factors": {
+    "morning": 1.1784585207995237,
+    "close": 1.0,
+    "m10": 1.0951251965211326
+  },
+  "interpolation_error": {
+    "median": 0.4038938209747841,
+    "maximum": 1.3777118990922954,
+    "basis": "signed_B5_leave_one_tree_out_diagnostic"
+  },
+  "tree_cost_donors": [
+    {
+      "tree_id": "t330-5de07a79d06558f5",
+      "donor_case": "stage2-tree-00",
+      "donor_tree": "t330-e1cfb132843d4f88",
+      "exact_parameters": false
+    },
+    {
+      "tree_id": "t330-629ac830010da9bf",
+      "donor_case": "stage2-tree-01",
+      "donor_tree": "t330-dc057b40c7e058c1",
+      "exact_parameters": false
+    },
+    {
+      "tree_id": "t330-5b2f2009d83985ee",
+      "donor_case": "stage2-tree-02",
+      "donor_tree": "t330-bb1868a2e27efe57",
+      "exact_parameters": false
+    },
+    {
+      "tree_id": "t330-0fbf3d0f8aa481b1",
+      "donor_case": "stage2-tree-03",
+      "donor_tree": "t330-0fbf3d0f8aa481b1",
+      "exact_parameters": true
+    },
+    {
+      "tree_id": "t330-78a69b63ab37c191",
+      "donor_case": "stage2-tree-05",
+      "donor_tree": "t330-451e3977b938350b",
+      "exact_parameters": false
+    },
+    {
+      "tree_id": "t330-f3f937c924b1bf58",
+      "donor_case": "stage2-tree-01",
+      "donor_tree": "t330-dc057b40c7e058c1",
+      "exact_parameters": false
+    },
+    {
+      "tree_id": "t330-1540791bd5642c5c",
+      "donor_case": "stage2-tree-04",
+      "donor_tree": "t330-712635238aaace68",
+      "exact_parameters": false
+    },
+    {
+      "tree_id": "t330-210170a794dc5a4c",
+      "donor_case": "stage2-tree-02",
+      "donor_tree": "t330-bb1868a2e27efe57",
+      "exact_parameters": false
+    },
+    {
+      "tree_id": "t330-d2bfc3dcf086c941",
+      "donor_case": "stage2-tree-10",
+      "donor_tree": "t330-7c61e1e9b88698fd",
+      "exact_parameters": false
+    },
+    {
+      "tree_id": "t330-96185e2fce4a72ee",
+      "donor_case": "stage2-tree-05",
+      "donor_tree": "t330-451e3977b938350b",
+      "exact_parameters": false
+    },
+    {
+      "tree_id": "t330-e77755d77e29752f",
+      "donor_case": "stage2-tree-08",
+      "donor_tree": "t330-bc7be7953bd62193",
+      "exact_parameters": false
+    },
+    {
+      "tree_id": "t330-5d9b69b5bc2c1cf9",
+      "donor_case": "stage2-tree-06",
+      "donor_tree": "t330-570cbc472b6cddaa",
+      "exact_parameters": false
+    },
+    {
+      "tree_id": "t330-2e2daecdec4b64cd",
+      "donor_case": "reg-five-close",
+      "donor_tree": "t330-a128af1774384992",
+      "exact_parameters": false
+    },
+    {
+      "tree_id": "t330-ec5093b33198b35b",
+      "donor_case": "stage2-tree-02",
+      "donor_tree": "t330-bb1868a2e27efe57",
+      "exact_parameters": false
+    },
+    {
+      "tree_id": "t330-4a755507a0ed6b17",
+      "donor_case": "stage2-tree-08",
+      "donor_tree": "t330-bc7be7953bd62193",
+      "exact_parameters": false
+    },
+    {
+      "tree_id": "t330-25e7bb54e67326f1",
+      "donor_case": "stage2-tree-06",
+      "donor_tree": "t330-570cbc472b6cddaa",
+      "exact_parameters": false
+    },
+    {
+      "tree_id": "t330-1f235da95d4fc382",
+      "donor_case": "reg-five-close",
+      "donor_tree": "t330-a128af1774384992",
+      "exact_parameters": false
+    },
+    {
+      "tree_id": "t330-5173e747443d3aa7",
+      "donor_case": "stage2-tree-01",
+      "donor_tree": "t330-dc057b40c7e058c1",
+      "exact_parameters": false
+    },
+    {
+      "tree_id": "t330-b8f267f789c837ac",
+      "donor_case": "stage2-tree-04",
+      "donor_tree": "t330-712635238aaace68",
+      "exact_parameters": false
+    },
+    {
+      "tree_id": "t330-67b15974c963383d",
+      "donor_case": "stage2-tree-00",
+      "donor_tree": "t330-e1cfb132843d4f88",
+      "exact_parameters": false
+    },
+    {
+      "tree_id": "t330-e24a734390a99349",
+      "donor_case": "stage2-tree-05",
+      "donor_tree": "t330-451e3977b938350b",
+      "exact_parameters": false
+    },
+    {
+      "tree_id": "t330-f03889c2bc97a03c",
+      "donor_case": "stage2-tree-11",
+      "donor_tree": "t330-558e52d3020e739d",
+      "exact_parameters": false
+    },
+    {
+      "tree_id": "t330-40ba810a472e4896",
+      "donor_case": "stage2-tree-01",
+      "donor_tree": "t330-dc057b40c7e058c1",
+      "exact_parameters": false
+    },
+    {
+      "tree_id": "t330-8f0ac4eb66eaa045",
+      "donor_case": "stage2-tree-09",
+      "donor_tree": "t330-7287401ca48f3cf3",
+      "exact_parameters": false
+    },
+    {
+      "tree_id": "t330-8163f87e94fa3686",
+      "donor_case": "stage2-tree-08",
+      "donor_tree": "t330-bc7be7953bd62193",
+      "exact_parameters": false
+    },
+    {
+      "tree_id": "t330-34e9f4cf59dcf568",
+      "donor_case": "stage2-tree-09",
+      "donor_tree": "t330-7287401ca48f3cf3",
+      "exact_parameters": false
+    },
+    {
+      "tree_id": "t330-a2edf2873f296547",
+      "donor_case": "reg-five-close",
+      "donor_tree": "t330-a128af1774384992",
+      "exact_parameters": false
+    },
+    {
+      "tree_id": "t330-35990323f3fc9606",
+      "donor_case": "stage2-tree-10",
+      "donor_tree": "t330-7c61e1e9b88698fd",
+      "exact_parameters": false
+    },
+    {
+      "tree_id": "t330-7a4e6df68c82e59d",
+      "donor_case": "stage2-tree-05",
+      "donor_tree": "t330-451e3977b938350b",
+      "exact_parameters": false
+    },
+    {
+      "tree_id": "t330-db99e8a4304458c3",
+      "donor_case": "reg-five-close",
+      "donor_tree": "t330-a128af1774384992",
+      "exact_parameters": false
+    },
+    {
+      "tree_id": "t330-f62160c6e1431514",
+      "donor_case": "stage2-tree-10",
+      "donor_tree": "t330-7c61e1e9b88698fd",
+      "exact_parameters": false
+    }
+  ],
+  "wall_seconds": 2.3600907999789342,
+  "assumptions": [
+    "B5 profile_cpu/scale_profile/halving_work unchanged; fixed, native and evaluation CPU kept separate",
+    "Training scales by label-v2 valid stock-days; evaluation by non-missing-reference stock-days; serialization by folds",
+    "B5 nearest-parameter distance unchanged; per-progress cost rescales by donor learning_rate/0.10",
+    "B5 whole-unit horizon CPU-per-training-row ratios retained; phase ratios are not multiplied independently",
+    "R3 cost interpolates R2/R4; unmeasured R2/R4 stop progress interpolates neighboring V4 targets",
+    "Tree stopping progress interpolates V4 shallow/deep by log leaf count; ranking proxies LONG20 shallow only",
+    "v5_transfer uses five-fold D8 stopping savings at 15 folds; r0_15fold removes that saving; ceiling uses1000 rounds and slow tree survivors",
+    "All stage2 ranking trees, other ranking targets, histories, m10 D8 stopping, and full15-fold continuous operation are unmeasured",
+    "M10 retrains/evaluates two survivors per selected method per source horizon; duplicate configurations are not credited",
+    "One-hour reserve is budgeted, not measured; effective cores transferred from complete U7 shared-queue measurement",
+    "Quota uses within-family average method cost; selected-method composition and interpolation errors can exceed remaining headroom",
+    "No new server cost training, selection, refit or test was performed"
+  ]
+}
