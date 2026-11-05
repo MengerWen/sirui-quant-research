@@ -1,0 +1,209 @@
+"""Project signed factor-bank inputs during the approved one-core wangly window."""
+from __future__ import annotations
+
+import argparse
+from datetime import datetime
+import hashlib
+import io
+import json
+import os
+from pathlib import Path
+import signal
+import subprocess
+import sys
+import time
+
+REPO = Path(__file__).resolve().parents[1]
+sys.path[:0] = [str(REPO/'因子/algobench/src'),str(REPO/'lv2_snapshot_workspace/src')]
+from algobench.durable_control import durable_json
+from algobench.artifact_io import ObjectPublication
+from build_factor_result_collection import load_collection
+from algobench.formal_model328_sources import source_panel_frame
+import pandas as pd
+import pyarrow as pa
+
+FACTORS = tuple(name+'__side_'+side+'__den_all_orders__win_0930_0935'
+                for name in ('f54_algo_union_strength','f126_algo_shock_withdrawal','f133_directional_taker_net')
+                for side in ('buy','sell'))
+CONTROL = Path('/home/wangly/.local/state/sirui/szse344-b6-stage1-20261105-01a1a9ba')
+CGROUP = Path('/sys/fs/cgroup/user.slice/user-1007.slice/user@1007.service/app.slice')
+_STOP = False
+
+
+def sha(raw):
+    return hashlib.sha256(raw).hexdigest()
+
+
+def checked_projection(raw, expected_sha256, mapping):
+    if sha(raw)!=expected_sha256:
+        raise ValueError('signed full source checksum differs')
+    frame = pd.read_parquet(io.BytesIO(raw),columns=['date','code',*mapping])
+    return project_frame(frame,mapping)
+
+
+def project_frame(frame, mapping):
+    if list(mapping.values())!=list(FACTORS) or len(mapping)!=6:
+        raise ValueError('exact six-column signed mapping required')
+    if not set(['date','code',*mapping])<=set(frame.columns):
+        raise ValueError('signed source lacks required projection columns')
+    result = frame[['date','code',*mapping]].rename(columns=mapping).copy()
+    if result.empty or result[['date','code']].isna().any().any() or result.duplicated(['date','code']).any():
+        raise ValueError('signed projection keys must be unique and nonmissing')
+    return result
+
+
+def recover_record(record, *, source_sha256, request_sha256):
+    if record['source_sha256']!=source_sha256 or record['request_sha256']!=request_sha256:
+        raise ValueError('projection recovery input identity differs')
+    p = Path(record['path'])
+    if p.stat().st_size!=record['bytes'] or sha(p.read_bytes())!=record['sha256']:
+        raise ValueError('completed projection checksum differs')
+    return record
+
+
+def stage1_finished():
+    scope = CGROUP/'guard-sz344-b6-stage1-r02-6c665cd4.scope'
+    if scope.exists():
+        raise ValueError('B6 stage1 scope still exists')
+    progress = json.loads((CONTROL/'progress.json').read_text())
+    complete_path = CONTROL/'complete.json'
+    complete = json.loads(complete_path.read_text()) if complete_path.exists() else {}
+    if not (progress.get('completed')==182 and progress.get('expected')==182 or complete.get('status')=='await_stage2_approval'):
+        raise ValueError('B6 stage1 did not complete; wait for user/controller')
+
+
+def stop_requested(deadline):
+    if _STOP or time.monotonic()>=deadline:
+        return True
+    return any('stage2' in p.name and (p/'cgroup.procs').read_text().strip()
+               for p in CGROUP.glob('guard-*.scope') if (p/'cgroup.procs').exists())
+
+
+def request_stop(*_):
+    global _STOP
+    _STOP = True
+
+
+def write_projected(frame, path):
+    if path.exists():
+        raise ValueError('uncommitted output exists; preserve it for inspection')
+    temporary = path.with_suffix('.parquet.partial')
+    if temporary.exists():
+        raise ValueError('uncommitted partial output exists; preserve it for inspection')
+    frame.to_parquet(temporary,index=False,compression='zstd')
+    pd.testing.assert_frame_equal(frame,pd.read_parquet(temporary),check_exact=True)
+    temporary.replace(path)
+    return dict(path=str(path),bytes=path.stat().st_size,sha256=sha(path.read_bytes()),rows=len(frame))
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--request',type=Path,required=True)
+    parser.add_argument('--root',type=Path,required=True)
+    parser.add_argument('--revision',required=True)
+    parser.add_argument('--maximum-seconds',type=int,default=1740)
+    a = parser.parse_args()
+    from sirui_trading_window import BEIJING, seconds_until_allowed
+    if os.getuid()!=1007 or Path.home()!=Path('/home/wangly'):
+        raise ValueError('approved wangly window required')
+    if subprocess.check_output(['git','rev-parse','HEAD'],text=True).strip()!=a.revision:
+        raise ValueError('executing revision differs')
+    if not 0<a.maximum_seconds<=1800 or seconds_until_allowed(datetime.now(BEIJING)):
+        raise ValueError('runtime or trading-window admission failed')
+    if a.root.parent!=Path('/tmp') or not a.root.name.startswith('wangly-fc-round18-a-') or a.root.is_symlink():
+        raise ValueError('projection root outside registered temporary namespace')
+    stage1_finished()
+    deadline=time.monotonic()+a.maximum_seconds
+    signal.signal(signal.SIGTERM,request_stop)
+    signal.signal(signal.SIGINT,request_stop)
+    pa.set_cpu_count(1);pa.set_io_thread_count(1)
+    raw_request=a.request.read_bytes();request=json.loads(raw_request);request_sha=sha(raw_request)
+    root=a.root;root.mkdir(parents=True,exist_ok=True)
+    state_path=root/'projection-manifest.json'
+    state=json.loads(state_path.read_text()) if state_path.exists() else dict(
+        schema='factor-candidates-batch1b-projection-v1',request_sha256=request_sha,
+        collection=request['collection'],records=[],complete=False)
+    if state['request_sha256']!=request_sha:
+        raise ValueError('projection request changed across resume')
+    collection_path=Path(request['collection']['path'])
+    publisher=ObjectPublication.for_path(collection_path)
+    document,identity=publisher.read_json(collection_path,with_sha256=True)
+    if identity!=request['collection']['sha256']:
+        raise ValueError('signed collection checksum differs')
+    local_collection=root/'signed-collection.json'
+    local_collection.write_text(json.dumps(document),encoding='utf-8')
+    collection=load_collection(local_collection,hot_root=root/'receipt-hot')
+    if len(collection.dates)!=683 or collection.dates[0]!='2024-01-02' or collection.dates[-1]!='2026-10-30':
+        raise ValueError('signed collection must cover exactly 683 formal days')
+    completed={r['id']:r for r in state['records']}
+    started=datetime.now(BEIJING).isoformat()
+    for day in collection.dates:
+        if stop_requested(deadline):
+            break
+        store=collection.store_for(day);store.hot_root.mkdir(parents=True,exist_ok=True)
+        source='old' if collection.exchange=='XSHE' else 'model328'
+        marker=store.read_json(store._base(day,source)/'COMMIT.json')
+        receipt_path=store.root/store._base(day,source)/'receipt.json'
+        receipt,receipt_sha=store.publisher.read_json(receipt_path,with_sha256=True)
+        if marker['receipt_sha256']!=receipt_sha or marker['run_identity_sha256']!=store.identity_hash:
+            raise ValueError('signed source receipt or COMMIT changed')
+        if (receipt.get('status')!='accepted' or receipt.get('business_correctness_passed') is not True
+                or receipt.get('resource_passed') is not True or receipt.get('date')!=day
+                or receipt.get('source')!=source or receipt.get('run_identity_sha256')!=store.identity_hash
+                or receipt.get('stock_keys_sha256')!=store.identity['stock_keys_sha256'][day]):
+            raise ValueError('source receipt is not scientifically accepted')
+        panels=[r for r in receipt['artifacts'] if r['role']=='panel']
+        if len(panels)!=1:
+            raise ValueError('one signed source panel required')
+        artifact=panels[0]
+        mapping={}
+        for name in FACTORS:
+            feature=next(r for r in store.manifest['features'] if r['model_column']==('old__'+name if source=='old' else name))
+            original=feature.get('original_column',feature['model_column'])
+            if original not in receipt['columns']:
+                raise ValueError('receipt does not bind the required original column')
+            mapping[original]=name
+        if day in completed:
+            recover_record(completed[day],source_sha256=artifact['sha256'],request_sha256=request_sha)
+            continue
+        frame=source_panel_frame(store,artifact,columns=['date','code',*mapping])
+        projected=project_frame(frame,mapping)
+        record=write_projected(projected,root/(day+'.parquet'))
+        record.update(id=day,source_path=artifact['path'],source_sha256=artifact['sha256'],
+                      receipt_path=str(receipt_path),receipt_sha256=receipt_sha,
+                      original_to_output=mapping,model_to_original={('old__'+v if source=='old' else v):k for k,v in mapping.items()},
+                      request_sha256=request_sha,kind='factor_projection')
+        state['records'].append(record);completed[day]=record
+        state.update(started=started,updated=datetime.now(BEIJING).isoformat(),revision=a.revision)
+        if sum(r['bytes'] for r in state['records'])+request.get('already_transferred_unique_bytes',0)>3<<30:
+            raise ValueError('projection transfer budget exceeded')
+        durable_json(state_path,state)
+        print(json.dumps(dict(projected=len(completed),day=day,bytes=record['bytes'])),flush=True)
+    if all(day in completed for day in collection.dates):
+        for item in request.get('copy_files',[]):
+            if stop_requested(deadline):
+                break
+            name='copy-'+item['sha256']+'-'+Path(item['path']).name
+            identifier='copy:'+item['sha256']+':'+item['path']
+            if identifier in completed:
+                recover_record(completed[identifier],source_sha256=item['sha256'],request_sha256=request_sha)
+                continue
+            target=root/name
+            ObjectPublication.for_path(item['path']).stage_verified(item['path'],target,
+                expected_sha256=item['sha256'],maximum_bytes=item['bytes'])
+            record=dict(id=identifier,path=str(target),bytes=target.stat().st_size,sha256=sha(target.read_bytes()),
+                source_path=item['path'],source_sha256=item['sha256'],request_sha256=request_sha,kind=item['kind'])
+            state['records'].append(record);completed[identifier]=record
+            if sum(r['bytes'] for r in state['records'])+request.get('already_transferred_unique_bytes',0)>3<<30:
+                raise ValueError('copy transfer budget exceeded')
+            durable_json(state_path,state)
+    state.update(complete=len(completed)==683+len(request.get('copy_files',[])),
+        stopped=stop_requested(deadline),ended=datetime.now(BEIJING).isoformat(),revision=a.revision,
+        output_bytes=sum(r['bytes'] for r in state['records']))
+    durable_json(state_path,state)
+    if not state['complete']:
+        raise SystemExit(3)
+
+
+if __name__=='__main__':
+    main()
