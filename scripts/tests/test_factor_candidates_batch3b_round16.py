@@ -134,3 +134,24 @@ def test_pressure_quality_separates_empty_windows_from_known_direction_dates():
     result=version.pressure_quality(flows)
     assert result['total_empty_window']==1 and result['empty_window_gate']['empty_etf_days']==1
     assert result['total_direction_below_95']==2 and len(result['known_direction_days'])==2
+
+
+@pytest.mark.parametrize('seconds,source_sha,admitted',[(1679.952,'source',True),(1800.001,'source',False),(1679.952,'other-source',False)])
+def test_short_run_admission_requires_signed_full_cost_and_the_same_announcement_source(tmp_path,monkeypatch,seconds,source_sha,admitted):
+    import run_factor_candidates_batch3b_compute as compute
+    old=tmp_path/'prior.json'
+    identities=dict(path=str(old),sha256='signed-prior')
+    proof=dict(status='verified',rows=3517578,days=683,wall_seconds=seconds,failed=[],source_manifest_sha256=source_sha)
+    monkeypatch.setattr(compute.source,'registered',lambda path:dict(congestion_policy='round16_interval'))
+    monkeypatch.setattr(compute,'sha256_file',lambda path:'signed-prior')
+    def read(path):
+        if Path(path)==old:return proof
+        if Path(path).name=='input-publication.json':return dict(manifest_sha256='source')
+        return dict(G=dict(acceptance=identities))
+    monkeypatch.setattr(compute,'read_json',read)
+    args=SimpleNamespace(preregister=tmp_path/'pre.yaml',families=['events'],root=tmp_path,revision='new-revision')
+    if admitted:
+        assert version.short_duration_evidence(args)['full_run_admitted']
+    else:
+        with pytest.raises(ValueError,match='under-30-minute'):
+            version.short_duration_evidence(args)
