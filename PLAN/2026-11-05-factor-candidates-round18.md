@@ -111,6 +111,8 @@ scope 已退出、但第一段没有完成（例如停在速度门或报错）�
 
 补投影继续调用 `physical_inventory` 核对签收收据，`source_panel_frame` 经 `stage_verified` 校验宽表全 SHA，`project_frame` 和 `write_projected` 复用六列映射、压缩和逐值回读。缺口清单绑定已提交的 r2 JSON。上轮相同入口完成 683 日和 114 个原样文件用时 424 秒，峰值 1.71 GiB。本轮只读并重建缺失的 654 日，30 分钟硬上限照用。
 
+wenjie `hdd-store/scratch/sirui/factor-candidates/round18-a/` 的 114 份原样文件共 1,416,171,719 字节，消费者为本轮 1b 和第 20 轮会话二的 4a、4c。第 1a 批月度输入和第 1c 批 RULESET-06 面板也在保留范围内。第 20 轮会话二的报告推送前保留这 114 份目标文件。报告推送后再核对其余消费者、运行引用和恢复义务，确认到期后按存储规约处置。
+
 ## D 部分（会话一）：1b 计算和验收
 
 照第 17 轮 PLAN 的 D 部分第 2–4 步执行，输入换成 C 部分传到 wenjie 的文件：
