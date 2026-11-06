@@ -1,8 +1,20 @@
 # 因子候选第 18 轮整合说明（会话一，2026-11-06）
 
-A、B 已完成。C 在 r03 第一段完成后的窗口内核验并投影全部输入；SSH 网关随后连续报错，传输停在本机 143/797 文件。按 PLAN 停在 C，D 未启动。两台服务器本任务的临时目录和源 scope 已清除，协调文件为 stopped；没有进模型。
+A、B 已完成。C 已把本机保留的 143 份文件传到 wenjie 并逐件核对原生回读 SHA。余下 654 日投影等待用户放行 wangly。D 等完整 C 清单和正式运行准入。
 
-本说明接续 [11-05 记录](2026-11-05-round18-integration.md)，最终 C/D 状态以[本轮输入和停止报告](2026-11-06-batch1b-acceptance-r2.md)及[其同名 JSON](2026-11-06-batch1b-acceptance-r2.json)为准。当前没有新的 1b 值文件或签收结果。
+本说明接续 [11-05 记录](2026-11-05-round18-integration.md)，r03 的 C/D 状态以[输入和停止报告](2026-11-06-batch1b-acceptance-r2.md)及[其同名 JSON](2026-11-06-batch1b-acceptance-r2.json)为准。当前没有新的 1b 值文件或签收结果。
+
+## C 的 r04 目标端签收
+
+wenjie 已接收 143 份文件、1,421,104,812 字节。114 份原样文件和 29 日投影均通过逐文件原生回读 SHA。完整签收凭证位于 `/home/wenjie/hdd-store/scratch/sirui/factor-candidates/round18-a/batch1b-transfer-receipt-143-r04.json`，SHA256 `df858debf8a06086fe4c089330154d20b1f621cc37356269a84db1d2c18da5db`。它仅覆盖这 143 份文件。654 日的待重建清单绑定 r2 JSON，原投影合计 112,439,195 字节。
+
+本次只使用 wenjie。接收端执行 `7ad008c48a239bb30f5ed435fa4e9811a153bd99`，scope `guard-fc-round18-a-batch1b-receive-r04-2e4ec2b5.scope`，服务器北京时间 2026-11-06T14:02:38+08:00 至 2026-11-06T15:01:49+08:00，guard 墙钟 3550.362 秒，退出 0。盘中本机发送上限 600,000 字节/秒。实测全程平均 3.20 Mbit/s，含逐件原生回读和凭证写入。1 核、2 GiB、swap 0，内存峰值 317,222,912 字节，CPU 5.196 秒。
+
+接收端使用 tmpfs 独立检出及控制目录，载荷直写 hdd-store。两目录和 scope 均已核对清除，释放 853,771,401 逻辑字节的 tmpfs 文件。本机保留 143 份中转副本供完整 C 续传，保留源为签收原件和已验收的目标端副本。19 项本机测试通过，已清理 12 份合成测试文件、41,587 字节，测试日志与 SHA 凭证留在任务根。
+
+wenjie 的 114 份原样文件共 1,416,171,719 字节。消费者为本轮 1b 和第 20 轮会话二的 4a、4c，包括第 1a 批月度输入和第 1c 批 RULESET-06 面板。第 20 轮会话二报告已推送（`db1af3f66c631201740fad8f45a700f9fc353e99`），其中 4a、4c 均停在准入前。三项消费义务仍在，全部 114 份继续保留。 [第 20 轮整合说明](2026-11-06-round20-integration.md)
+
+wangly 尚待用户回复“wangly 可以用”。D 等全部 797 份 C 输入完成 wenjie 原生核验。wenjie 个人系统盘复查余量 969,740,288 字节，距 D 准入的 1 GiB 加 64 MiB 尚差 171,110,400 字节。
 
 ## A 和提交状态
 
@@ -27,6 +39,8 @@ PLAN 与第 17 轮审核意见已原样合为 `4454c1d731ba5399eab18311eb0590d03
 | C：实际资源准入和目标合同 | `7ad008c48a239bb30f5ed435fa4e9811a153bd99` |
 | C：SSH连接错误的有界恢复 | `59a4b95e6c96a5113e288a97daf2f0dbd285dcfe` |
 | C/D：本轮运行与停止报告 | `06dc375e1210ba8074b280e55ebb57d8e11dfac4` |
+| C：654 日缺口入口和续传清理规则 | `8272d12172e34f240726d455daa58edfc2f86278` |
+| C：登记第 20 轮会话二为消费者 | `1770e604e31f387bf6171771b9d29a6aa3e8ff04` |
 
 服务器分发分开核对：本机改动在 main 提交、GitHub 包含目标提交、两台临时检出均核对为 `7ad008c48a239bb30f5ed435fa4e9811a153bd99`；实际业务运行只有 C 的 wangly 投影，wenjie 的 D 只是环境导入核对。两台主检出分别保持 wangly `aea5a001`、wenjie `154e2b8f`，清理后未改变。此次整合说明本身的提交见 Git 历史。
 
@@ -47,7 +61,7 @@ B 的 7 份输入曾在 B6 运行期间用 cat 整份读取，超出了“不用
 
 B 实际运行在 wenjie，代码 `45a16705f09832aac893bb18998a358436d67a03`，guard 原始北京时间为 11-05 18:11:39.859 至 18:12:03.565；1 核、2 GiB、swap 0，scope 墙钟 23.203 秒，CPU 3.317 秒、平均 0.143 核，内存峰值 632,627,200 字节。原生输出根为 `/home/wenjie/hdd-store/outputs/sirui/factor-candidates/batch3a/fc-batch3a-instability-20261105-r18/`，根内 5 份证据共 1,333,680 字节，另有 6,648 字节 guard 凭证；均已完整原生读取核验。
 
-## C：投影通过，传输停止
+## C 的 r03 投影和停止记录
 
 本机 11-06 00:35:54 核对 r03 scope 已退出、182/182、await_stage2_approval，满足总控 17:10 的两项前提。00:39:29 写入实际 scope 的 running 协调文件后放行。源作业为 1 核、4 GiB、swap 0；424.436 秒退出 0，CPU 24.797 秒，平均 0.0584 核，内存峰值 1,834,733,568 字节。原始服务器时间及相对本机约 77.4 秒的时钟差观测在 C/D 报告中保留。
 
@@ -62,9 +76,9 @@ B 实际运行在 wenjie，代码 `45a16705f09832aac893bb18998a358436d67a03`，g
 | 已到本机并完整 SHA 核验 | 143 | 1,421,104,812 |
 | 未到本机的投影 | 654 | 112,439,195 |
 
-本机传输 00:48:19 开始；首次错误后修复并验证 SSH 协议头处理，续传跳过已校验文件。最后成功在 01:15:51；01:15:52、01:15:57、01:16:02 三次资产匹配均返回 Core API 错误，按停止条件结束本阶段。连接恢复后只核对和清理，没有恢复传输。C 的 wenjie 数据接收程序未启动，输入未齐，故 D 不启动。总载荷预算小于 3 GiB；本轮未跨早盘暂停窗口。
+r03 本机传输 00:48:19 开始。最后成功在 01:15:51。01:15:52、01:15:57、01:16:02 三次资产匹配均返回 Core API 错误，按停止条件结束 r03。当时 C 数据尚未到达 wenjie。总载荷预算小于 3 GiB，传输未跨早盘暂停窗口。
 
-函数级复用：源分片复用 `load_collection`、签收 COMMIT/receipt、`ObjectPublication.stage_verified` 和 `source_panel_frame` 的完整源 SHA；`project_frame/write_projected` 只承担六列映射、主键验证、逐文件回读和输出 SHA。中转复用文件哈希及原生对象客户端；接收入口使用有界 256 MiB 文件、原生 PUT、HEAD 与完整 GET SHA、`durable_json/publish_file` 保存进度和最终合同。新增本机逐件中转处理两跳连接、保护窗口、模型优先和保留已完成文件；接收程序本轮只有单元验证，未运行真实载荷。
+源分片复用 `load_collection`、签收 COMMIT/receipt、`ObjectPublication.stage_verified` 和 `source_panel_frame` 的完整源 SHA。`project_frame/write_projected` 负责六列映射、主键验证、逐文件回读和输出 SHA。中转复用文件哈希及原生对象客户端。接收入口按 256 MiB 单文件上限处理原生 PUT、HEAD 与完整 GET SHA，并用 `durable_json/publish_file` 保存进度和最终合同。r04 已通过 143 份真实载荷的接收和原生回读验证。
 
 投影和原样副本只放源端已核对的 tmpfs；原件只读，标准 guard 凭证保留。源临时副本现已清除，654 个未转出的投影要从签收源重建，未验证其逐字节恢复。本机已保留 143 个文件，避免后续重复下载。
 
@@ -80,10 +94,10 @@ D 复用有效股票生命周期、PIT 行业、60/40 历史标准化、连续�
 
 wangly 本任务 scope 已不存在；`/tmp/wangly-fc-round18-a-01a1aab7-code-r03` 与 `/tmp/wangly-fc-round18-a-01a1aab7-inputs-r03` 已删除，合计 2,387,147,319 逻辑字节。wenjie `/tmp/wenjie-fc-round18-a-01a1aab7-r03` 与 `/tmp/wenjie-fc-round18-a-receive-01a1aab7-r03` 已删除，合计 510,189,753 逻辑字节。以上是 tmpfs 文件释放，不能计为系统盘或 S3 释放。清理前已核对进程的命令、cwd、maps、fd、链接和未提交/ignored 成果；均未用 force，未动模型线或其他任务目录。
 
-本机 10 处已完成测试及被正式代码替代的未执行备份，共 78 文件、271,946 字节已删除。143 份已验证载荷保留于 `D:\MG\_TaskRuntime\sirui\factor-candidates-round18-a-20261105-01a1aab7/relay/`，1,421,104,812 字节、预算 4 GiB，消费者是审核后的 C 续传；2026-11-09 复查。任务根当前 111 份小型证据、12,545,723 字节，预算 64 MiB，保留日志、SHA、原生凭证和删除收据。wenjie hdd-store 留存 B 的 7 份 434,834,747 字节输入，后续 D 对照仍需使用。
+本机 10 处已完成测试及被正式代码替代的未执行备份，共 78 文件、271,946 字节已删除。143 份已验证载荷保留于 `D:\MG\_TaskRuntime\sirui\factor-candidates-round18-a-20261105-01a1aab7/relay/`，1,421,104,812 字节、预算 4 GiB，供 C 续传，2026-11-09 复查。r03 收尾时任务根有 111 份小型证据、12,545,723 字节，预算 64 MiB。wenjie hdd-store 留存 B 的 7 份 434,834,747 字节输入，供后续 D 对照。
 
 协调文件 `D:/MG/_TaskRuntime/sirui/coordination/fc-round18-wangly-window.json` 最终为 stopped，原因中记录了部分传输、D 未启动和源临时目录已清除；没有写 done。全部本机观察和中转进程已退出，没有在 wangly 留监控或拷贝进程。
 
-目录校验通过，72 个维度、64 个族：computed 34、reviewed 18、in_model 8、idea 2、parked 1、rejected 1。当前配置和当前执行记录均核对为 `gpt-6.1-sol / xhigh`；本任务未主动发起其他模型请求。后续事项为补齐 654 日投影、完成全部 C 输入的 wenjie SHA 验证，再按 PLAN 做 D；本轮在报告推送后停下等待审核。
+目录校验通过，72 个维度、64 个族。computed 34、reviewed 18、in_model 8、idea 2、parked 1、rejected 1。配置和当前执行记录均核对为 `gpt-6.1-sol / xhigh`。后续按放行条件补齐 654 日投影并完成 wenjie 原生回读，D 再做运行准入。
 
 [同名 JSON](2026-11-06-round18-integration.json)保存提交、B 原生身份和统计、C/D 状态及清理凭证；完整 C 逐文件清单只保存在 C/D 报告 JSON 中。

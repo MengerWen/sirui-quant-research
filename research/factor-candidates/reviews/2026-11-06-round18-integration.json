@@ -1,7 +1,7 @@
 {
   "schema": "factor-candidates-round18-integration-v2",
-  "updated": "2026-11-06T01:47:44.722948+08:00",
-  "status": "A_B_complete_C_projection_complete_transfer_stopped_D_not_run",
+  "updated": "2026-11-06T15:04:27.009525+08:00",
+  "status": "A_B_complete_C_143_wenjie_verified_source_approval_pending_D_not_run",
   "commits": [
     {
       "purpose": "A：PLAN 与第17轮审核意见",
@@ -86,6 +86,16 @@
     {
       "purpose": "C/D：本轮运行与停止报告",
       "sha": "06dc375e1210ba8074b280e55ebb57d8e11dfac4",
+      "remote_main_ancestry_verified": true
+    },
+    {
+      "purpose": "C rebuild and retention-aware recovery",
+      "sha": "8272d12172e34f240726d455daa58edfc2f86278",
+      "remote_main_ancestry_verified": true
+    },
+    {
+      "purpose": "Round 20 input consumers and retention",
+      "sha": "1770e604e31f387bf6171771b9d29a6aa3e8ff04",
       "remote_main_ancestry_verified": true
     }
   ],
@@ -632,7 +642,7 @@
     "source_to_local_verified_bytes": 1421104812,
     "remaining_files": 654,
     "remaining_bytes": 112439195,
-    "wenjie_data_transfer_started": false,
+    "wenjie_data_transfer_started": true,
     "scope": "guard-fc-round18-a-batch1b-project-r03-e92bc5ed.scope",
     "timing": {
       "raw_server_start_beijing": "2026-11-06T00:40:22.570415+08:00",
@@ -659,6 +669,84 @@
       "state": "stopped",
       "ended": "2026-11-06T01:36:40.276427+08:00",
       "reason": "C传输连续三次SSH网关Core API错误，143/797文件已在本机完整SHA校验；wenjie数据传输和D均未启动。wangly本任务scope及两个临时目录已核对清除；本机保留143份已校验文件供后续续传。"
+    },
+    "r04_target": {
+      "stage": "wenjie_native_receipt_verified_143",
+      "account": "wenjie",
+      "scope": "guard-fc-round18-a-batch1b-receive-r04-2e4ec2b5.scope",
+      "revision": "7ad008c48a239bb30f5ed435fa4e9811a153bd99",
+      "resume_code": "8272d12172e34f240726d455daa58edfc2f86278",
+      "retention_commit": "1770e604e31f387bf6171771b9d29a6aa3e8ff04",
+      "files": 143,
+      "bytes": 1421104812,
+      "first_ack": "2026-11-06T14:08:21.703057+08:00",
+      "last_ack": "2026-11-06T15:01:49.013750+08:00",
+      "server_guard_start": "2026-11-06T14:02:38+08:00",
+      "server_guard_end": "2026-11-06T15:01:49+08:00",
+      "native_receipt": {
+        "path": "/home/wenjie/hdd-store/scratch/sirui/factor-candidates/round18-a/batch1b-transfer-receipt-143-r04.json",
+        "sha256": "df858debf8a06086fe4c089330154d20b1f621cc37356269a84db1d2c18da5db",
+        "bytes": 860662
+      },
+      "resources": {
+        "average_effective_cores": 0.0014635107919637761,
+        "cpu_system_seconds": 1.485519,
+        "cpu_throttled_seconds": 0.0,
+        "cpu_usage_seconds": 5.195993,
+        "cpu_user_seconds": 3.710474,
+        "io_read_bytes": 253952,
+        "io_read_operations": 205969,
+        "io_write_bytes": 0,
+        "io_write_operations": 867,
+        "memory_current_end_bytes": 22159360,
+        "memory_peak_bytes": 317222912,
+        "swap_peak_bytes": 0,
+        "wall_seconds": 3550.3619300462306
+      },
+      "received_original_files": 114,
+      "received_projection_dates": 29,
+      "missing_projection_dates": 654,
+      "missing_projection_original_bytes": 112439195,
+      "retention": {
+        "consumers": [
+          "round18 D 1b",
+          "round20 session2 4a",
+          "round20 session2 4c"
+        ],
+        "retain_until": "round20 session2 report is verified on remote main and all remaining consumer and recovery obligations are cleared",
+        "files": 114,
+        "bytes": 1416171719,
+        "round20_report_commit": "db1af3f66c631201740fad8f45a700f9fc353e99",
+        "round20_consumer_jobs": "4a and 4c stopped before admission; their input use is pending"
+      },
+      "cleanup": {
+        "at": "2026-11-06T15:03:15.078927+08:00",
+        "removed": [
+          {
+            "path": "/tmp/wenjie-fc-round18-a-01a1aab7-r04",
+            "files": 13244,
+            "logical_bytes": 851850744,
+            "allocated_bytes": 883073024
+          },
+          {
+            "path": "/tmp/wenjie-fc-round18-a-receive-01a1aab7-r04",
+            "files": 7,
+            "logical_bytes": 1920657,
+            "allocated_bytes": 1937408
+          }
+        ],
+        "guard_scope_absent": true,
+        "logical_bytes_removed": 853771401,
+        "allocated_bytes_removed": 885010432,
+        "system_free_bytes": 969740288
+      },
+      "local_relay_retained_files": 143,
+      "local_relay_retained_bytes": 1421104812,
+      "source_approval": "pending_explicit_user_release",
+      "D_started": false,
+      "D_system_free_bytes": 969740288,
+      "D_system_free_required_bytes": 1140850688,
+      "D_preflight": "pending_complete_input_and_system_disk_admission"
     }
   },
   "D": {
@@ -813,7 +901,7 @@
     "additional_model_requests": false
   },
   "unresolved": [
-    "654 projected daily files must be rebuilt from signed sources and relayed; all 797 files still need wenjie full native SHA verification",
-    "D quarter trial, full period, prefixes, future checks, missing rates and correlations have not run"
+    "Wangly source admission awaits explicit user permission and verification of B6/W5 units, processes and timers. Rebuild the missing 654 dates and validate the complete 797-file native transfer.",
+    "D requires complete C inputs and system free bytes of at least 1,140,850,688. The measured free bytes are 969,740,288. Quarter and full-period computations are pending."
   ]
 }
