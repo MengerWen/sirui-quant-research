@@ -5,7 +5,7 @@ import pytest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-from run_szse344_d19 import ReplayMismatch, verify_replay
+from run_szse344_d19 import ReplayMismatch, fixed_cohort, verify_replay
 from test_measure_szse344_cohort_queue import PathProbe, jobs, trial
 from algobench.ml.cohort_scheduler import run_cohort_queue
 
@@ -20,7 +20,7 @@ def test_fixed_rounds_preserve_seed_and_final_predictions():
             super().__init__(*args, **kwargs)
 
     tasks[0].update(fixed_rounds=20, seed=20260922)
-    result, = run_cohort_queue(contract, tasks, workers=2, path_factory=SeedProbe)
+    result, = run_cohort_queue(contract, tasks, workers=2, path_factory=SeedProbe, runner=fixed_cohort)
     assert result['stop_reason'] == 'fixed_rounds'
     assert set(result['predictions']) == {'f1', 'f2'}
     assert [p['iteration'] for p in result['checkpoint_curve']] == [20]

@@ -25,7 +25,9 @@ from algobench.durable_control import durable_json
 from algobench.ml.cohort_scheduler import run_cohort_queue
 from algobench.ml.contracts import ContractError, logical_hash
 from algobench.ml.szse344_contract import V2_CONFIG, immutable_json, load_contract
-from algobench.ml.szse344_runtime import sha256
+from algobench.ml.szse344_evaluation import checkpoint_summary, evaluate_checkpoint
+from algobench.ml.szse344_runtime import check_memory, sha256
+from algobench.ml.szse344_search import checkpoints
 from sirui_trading_window import ActiveTimer, active_monotonic
 
 
@@ -66,6 +68,40 @@ def verify_replay(reference, observed, iteration):
                       if f not in actual or w5.first.encoded(v) != w5.first.encoded(actual[f])]
             raise ReplayMismatch(f'{key} 轮次 {iteration} 累计量不同：{fields}')
     return len(left)
+
+
+def fixed_cohort(contract, unit, folds, block_for, *, manifest_hash, threads, workers,
+                 path_factory, subsets, dataset_cache, fixed_rounds, seed, fold_parallel=False):
+    candidate, = unit['candidates']
+    if fixed_rounds not in checkpoints(candidate['learning_rate'], candidate['max_boost_round']):
+        raise ContractError('固定轮数须来自冻结检查点')
+    states = []
+    for fold in folds:
+        train = [block_for(d) for d in fold.train_dates]
+        valid = [block_for(d) for d in fold.validation_dates]
+        path = path_factory(contract, candidate, train, valid, threads=threads,
+                            dataset_cache=dataset_cache, seed=seed)
+        states.append((fold, valid, [path]))
+        check_memory(w5.MEMORY_LINE)
+
+    def evaluate(state):
+        fold, valid, (path,) = state
+        scores = path.advance(fixed_rounds)
+        if not valid:
+            return fold.fold_id, scores, []
+        rows, _ = evaluate_checkpoint(candidate, scores, valid, subsets=subsets)
+        return fold.fold_id, scores, [dict(**r, fold_id=fold.fold_id, iteration=fixed_rounds) for r in rows]
+
+    if fold_parallel:
+        with ThreadPoolExecutor(max_workers=workers) as pool:
+            batches = list(pool.map(evaluate, states))
+    else:
+        batches = [evaluate(state) for state in states]
+    records = [r for _, _, rows in batches for r in rows]
+    return dict(status='development_complete', unit_id=unit['unit_id'], manifest_hash=manifest_hash,
+        stopped_iteration=fixed_rounds, stop_reason='fixed_rounds', records=records,
+        checkpoint_curve=[dict(iteration=fixed_rounds, metrics=checkpoint_summary(records))],
+        predictions={fold_id: [scores] for fold_id, scores, _ in batches}), states
 
 
 def member_jobs(members, data, folds, subsets):
@@ -186,7 +222,7 @@ def train_oof(contract, members, store, cache, monitor, check):
         if pending:
             run_cohort_queue(contract, pending, workers=16, evaluation_workers=8, cohort_window=3,
                 bin_slots=8, fold_parallel=True, path_factory=ledger.path_factory(), dataset_cache=cache,
-                deadline=check, on_complete=complete, event=ledger.event)
+                deadline=check, on_complete=complete, event=ledger.event, runner=fixed_cohort)
         if any(job['id'] not in receipts for job in batch):
             raise w5.W5TimeLimit()
         if batch[0]['seed'] == SEEDS[0] and any(receipts[j['id']]['replay_rows'] != 15*36 for j in batch):

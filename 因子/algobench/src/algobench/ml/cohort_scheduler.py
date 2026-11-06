@@ -87,13 +87,13 @@ class EvaluationWorkers:
             self.observer(candidate, blocks, result)
         return result
 
-    def cohort_runner(self):
+    def cohort_runner(self, runner=run_cohort):
         # 复用原函数代码，仅替换其评价执行位置，不改科学模块或全局函数。
-        runner = FunctionType(run_cohort.__code__,
-            {**run_cohort.__globals__, 'evaluate_checkpoint': self.evaluate},
-            run_cohort.__name__, run_cohort.__defaults__, run_cohort.__closure__)
-        runner.__kwdefaults__ = run_cohort.__kwdefaults__
-        return runner
+        bound = FunctionType(runner.__code__,
+            {**runner.__globals__, 'evaluate_checkpoint': self.evaluate},
+            runner.__name__, runner.__defaults__, runner.__closure__)
+        bound.__kwdefaults__ = runner.__kwdefaults__
+        return bound
 
 
 class CohortBudgetExpired(Exception):
@@ -104,12 +104,12 @@ def run_cohort_queue(contract, jobs, *, workers=16, cohort_window=16,
                      path_factory=NativePath, dataset_cache=None, deadline=None,
                      retain_metrics=True, on_complete=None, observer=None,
                      evaluation_workers=0, event=None, evaluation_function=evaluate_checkpoint,
-                     evaluation_observer=None, bin_slots=1, fold_parallel=False):
+                     evaluation_observer=None, bin_slots=1, fold_parallel=False, runner=run_cohort):
     if not 1 <= bin_slots <= workers or bin_slots != 1 and evaluation_workers == 0:
         raise ContractError('并行分箱必须使用共享CPU槽')
     options = dict(workers=workers, cohort_window=cohort_window, path_factory=path_factory,
         dataset_cache=dataset_cache, deadline=deadline, retain_metrics=retain_metrics,
-        on_complete=on_complete, observer=observer, event=event, fold_parallel=fold_parallel)
+        on_complete=on_complete, observer=observer, event=event, fold_parallel=fold_parallel, runner=runner)
     if evaluation_workers == 0:
         if evaluation_function is not evaluate_checkpoint or evaluation_observer is not None:
             raise ContractError('自定义评价及观察回调需要独立评价进程')
@@ -135,7 +135,7 @@ def run_cohort_queue(contract, jobs, *, workers=16, cohort_window=16,
             def __getattr__(self, name):
                 return getattr(self.native, name)
 
-        options.update(path_factory=BudgetedPath, runner=evaluation.cohort_runner())
+        options.update(path_factory=BudgetedPath, runner=evaluation.cohort_runner(runner))
         return _run_cohort_queue(contract, jobs, **options)
 
 

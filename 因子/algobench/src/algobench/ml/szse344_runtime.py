@@ -167,18 +167,12 @@ class NativePath:
 
 def run_cohort(contract, unit, folds, block_for, *, manifest_hash, threads=1, workers=16,
                path_factory=NativePath, subsets=None, dataset_cache=None, stopping_rule='R0',
-               through=None, prefix=None, fold_parallel=False, fixed_rounds=None, seed=None):
+               through=None, prefix=None, fold_parallel=False):
     execution_resources(threads,workers)
     candidates = unit['candidates']
     lead, pair = candidates[0], len(candidates) == 2
+    stopper = make_stopper(lead['learning_rate'], tracked_lanes(lead, pair=pair), stopping_rule)
     grid = checkpoints(lead['learning_rate'], lead['max_boost_round'])
-    if fixed_rounds is not None:
-        if fixed_rounds not in grid or through is not None or prefix is not None:
-            raise ContractError('固定轮数须来自冻结检查点')
-        grid = [fixed_rounds]
-        stopper = None
-    else:
-        stopper = make_stopper(lead['learning_rate'], tracked_lanes(lead, pair=pair), stopping_rule)
     if through is not None and (through not in grid or through >= grid[-1]):
         raise ContractError('共同检查点暂停轮次不合法')
     end = grid[-1] if through is None else through
@@ -206,12 +200,10 @@ def run_cohort(contract, unit, folds, block_for, *, manifest_hash, threads=1, wo
     for fold in folds:
         validation = [block_for(day) for day in fold.validation_dates]
         paths = [path_factory(contract, c, [block_for(d) for d in fold.train_dates], validation, threads=threads,
-            **({'dataset_cache':dataset_cache} if dataset_cache is not None else {}),
-            **({'seed': seed} if seed is not None else {})) for c in candidates]
+            **({'dataset_cache':dataset_cache} if dataset_cache is not None else {})) for c in candidates]
         states.append((fold, validation, paths))
         check_memory(limit)
     reason = 'round_ceiling' if through is None else 'halving_checkpoint'
-    predictions = {}
     with ThreadPoolExecutor(max_workers=workers) as pool:
         if start:
             replay = [pool.submit(p.advance_rounds, start) for _, _, paths in states for p in paths]
@@ -221,10 +213,6 @@ def run_cohort(contract, unit, folds, block_for, *, manifest_hash, threads=1, wo
             check_memory(limit)
 
             def fold_rows(fold, validation, scores):
-                if fixed_rounds is not None:
-                    predictions[fold.fold_id] = scores
-                if not validation and fixed_rounds is not None:
-                    return []
                 rows, _ = evaluate_checkpoint(lead, scores[0], validation,
                     paired_scores=scores[1] if pair else None, subsets=subsets)
                 return [dict(**r, fold_id=fold.fold_id, iteration=iteration) for r in rows]
@@ -242,7 +230,7 @@ def run_cohort(contract, unit, folds, block_for, *, manifest_hash, threads=1, wo
             summary = checkpoint_summary(current)
             records.extend(current)
             curve.append(dict(iteration=iteration, metrics=summary))
-            if stopper is not None and stopper.update(iteration, tracked(summary)):
+            if stopper.update(iteration, tracked(summary)):
                 reason = 'complete_oof_patience'
                 break
     status = 'development_checkpoint' if reason == 'halving_checkpoint' else 'development_complete'
@@ -250,9 +238,7 @@ def run_cohort(contract, unit, folds, block_for, *, manifest_hash, threads=1, wo
         unit_id=unit['unit_id'], records=records, checkpoint_curve=curve, stopped_iteration=iteration,
         stop_reason=reason, wall_seconds=time.perf_counter()-started, cpu_seconds=time.process_time()-cpu)
     result['effective_cores'] = result['cpu_seconds'] / result['wall_seconds']
-    if fixed_rounds is not None:
-        result.update(stop_reason='fixed_rounds', predictions=predictions)
-    elif stopping_rule == 'D8':
+    if stopping_rule == 'D8':
         result['stopping_rule'] = stopping_rule
         result['protection_a'] = stopper.audit(iteration, lead['max_boost_round'],
             primary_lane=primary_lane(lead, pair=pair))
