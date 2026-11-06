@@ -79,8 +79,9 @@ def fixed_cohort(contract, unit, folds, block_for, *, manifest_hash, threads, wo
     for fold in folds:
         train = [block_for(d) for d in fold.train_dates]
         valid = [block_for(d) for d in fold.validation_dates]
+        fold_seed = seed[fold.fold_id] if isinstance(seed, dict) else seed
         path = path_factory(contract, candidate, train, valid, threads=threads,
-                            dataset_cache=dataset_cache, seed=seed)
+                            dataset_cache=dataset_cache, seed=fold_seed)
         states.append((fold, valid, [path]))
         check_memory(w5.MEMORY_LINE)
 
@@ -297,6 +298,8 @@ def execution(args, *, phase):
             bin_threads=8, temporary_root=HOT, temporary_budget=8 << 30)
         cache.check_fields = w5.restore_current_weights
         yield contract, members, store, cache, monitor, check
+        if check():
+            raise w5.W5TimeLimit()
         status = 'complete'
     except w5.W5TimeLimit:
         status = 'time_limit_stop'
