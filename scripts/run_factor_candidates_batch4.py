@@ -243,8 +243,11 @@ def capacity(store, admission, args, identity, *, retained=0, covered=0):
     fixed = max(admission["s3_current_bytes"], args.s3_base_floor_bytes) if not plan else plan["base_bytes"]
     stable = dict(base_bytes=fixed, base_floor_bytes=args.s3_base_floor_bytes,
                   quota_bytes=admission["s3_quota_bytes"], budget_bytes=output_budget, identity=identity)
-    if plan and stable != plan:
-        raise ValueError("fixed account budget identity differs; reconcile before retrying")
+    if plan:
+        expected = {**stable, "identity": {k:v for k,v in stable["identity"].items() if k != "code_sha"}}
+        previous = {**plan, "identity": {k:v for k,v in plan["identity"].items() if k != "code_sha"}}
+        if expected != previous:
+            raise ValueError("fixed account budget identity differs; reconcile before retrying")
     if not 0 <= covered <= min(retained, output_budget):
         raise ValueError("retained and covered budget counters do not reconcile")
     peak = (max(admission["s3_current_bytes"], fixed + retained) + output_budget - covered
@@ -343,6 +346,8 @@ def snapshot_job(day):
     if len(audit) > 1:
         raise ValueError(f"sample stock split between query pages: {day}")
     stats["audit"] = audit[0] if audit else None
+    print(json.dumps(dict(stage="source_day", **{k:stats[k] for k in
+        ("date","wall_seconds","cpu_seconds","query_count","read_rows","bytes_read")})), flush=True)
     return table, stats
 
 
@@ -716,10 +721,11 @@ def run(args):
     from cleanup_s3_retired_trials import client
     retained, covered = native_capacity_state(store, client("wenjie"))
     capacity_proof = capacity(store, admission_proof, args, identity, retained=retained, covered=covered)
-    store.json("preflight.json", dict(admission_proof, capacity=capacity_proof), mutable=True)
+    control = Path() if args.attempt == "r01" else Path("attempts") / args.attempt
+    store.json(control / "preflight.json", dict(admission_proof, capacity=capacity_proof), mutable=True)
     inputs = sources.Inputs(args.hot)
     raw, rules, market, comparisons = inputs.inspect_copies(args.batch)
-    store.json("verified-input-copies.json", dict(
+    store.json(control / "verified-input-copies.json", dict(
         transfer_receipt=str(sources.TRANSFER_RECEIPT), transfer_receipt_sha256=sources.TRANSFER_RECEIPT_SHA,
         verified_at=moment(), files=inputs.inventory, bytes=sum(row["bytes"] for row in inputs.inventory)),
         mutable=True)
@@ -754,9 +760,13 @@ def main():
     parser.add_argument("--s3-base-floor-bytes", type=int, required=True,
                         help="Independently reconciled conservative minimum for the initial account base")
     parser.add_argument("--workers", type=int, default=15)
+    parser.add_argument("--attempt", default="r01",
+                        help="Use a fresh control subdirectory when retrying; value checkpoints remain immutable")
     args = parser.parse_args()
     if not 1 <= args.workers <= 15 or min(args.other_s3_bytes, args.s3_base_floor_bytes) < 0:
         parser.error("invalid account resource allocation")
+    if len(args.attempt) != 3 or args.attempt[0] != "r" or not args.attempt[1:].isascii() or not args.attempt[1:].isdigit():
+        parser.error("attempt must be rNN")
     if args.root.parent != ROOT/f"batch{args.batch}" or not args.root.name.startswith(f"fc-batch{args.batch}-"):
         parser.error("the new run root must be on the specified wenjie hdd-store path")
     if args.hot.parent != Path("/tmp") or not args.hot.name.startswith("wenjie-fc-round20-"):

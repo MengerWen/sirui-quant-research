@@ -22,6 +22,7 @@ import factor_candidates_batch4 as math4
 from snapshot.external_snapshot import external_gateway
 from snapshot.io import DataTimeInterval, StreamMetrics, load_table_code_range
 from snapshot.query_plan import QueryPlan
+from sirui_trading_window import BEIJING
 
 REPO = Path(__file__).resolve().parents[1]
 REVIEWS = REPO / "research/factor-candidates/reviews"
@@ -355,7 +356,7 @@ def arrival_times(raw, day):
     source = raw["source_receive_time"].astype("string")
     zoned = source.str.contains(r"(?:Z|[+-][0-9]{2}:?[0-9]{2})$", na=False)
     source_utc = pd.to_datetime(source.where(zoned), format="ISO8601", utc=True, errors="coerce")
-    arrival = utc.fillna(source_utc).dt.tz_convert("Asia/Shanghai").dt.tz_localize(None)
+    arrival = utc.fillna(source_utc).dt.tz_convert(BEIJING).dt.tz_localize(None)
     same_day = arrival.ge(pd.Timestamp(day)) & arrival.lt(pd.Timestamp(day) + pd.Timedelta(days=1))
     return arrival.where(same_day & arrival.ge(raw["source_event_time"]))
 

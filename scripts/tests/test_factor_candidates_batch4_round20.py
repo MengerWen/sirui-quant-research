@@ -283,3 +283,17 @@ def test_transfer_joins_on_source_path_and_sha_not_basename():
     received[0]["source_path"] = "/other/same.parquet"
     with pytest.raises(ValueError, match="source-path and SHA"):
         sources.bind_transfer(requested, document)
+
+
+def test_capacity_retains_original_base_across_code_only_restart(tmp_path):
+    from types import SimpleNamespace
+
+    args = SimpleNamespace(batch="4c", s3_base_floor_bytes=20_000_000_000, other_s3_bytes=0)
+    store = runner.Store(tmp_path / "results", tmp_path)
+    admission = dict(s3_current_bytes=10_000_000_000, s3_quota_bytes=50_000_000_000)
+    one = runner.capacity(store, admission, args, dict(code_sha="old", registry="v1"))
+    two = runner.capacity(store, admission, args, dict(code_sha="new", registry="v1"))
+    assert one["base_bytes"] == two["base_bytes"] == 20_000_000_000
+    assert store.get("capacity.json")["identity"]["code_sha"] == "old"
+    with pytest.raises(ValueError, match="capacity|budget identity"):
+        runner.capacity(store, admission, args, dict(code_sha="new", registry="v2"))
