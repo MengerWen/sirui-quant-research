@@ -167,7 +167,7 @@ class NativePath:
 
 def run_cohort(contract, unit, folds, block_for, *, manifest_hash, threads=1, workers=16,
                path_factory=NativePath, subsets=None, dataset_cache=None, stopping_rule='R0',
-               through=None, prefix=None):
+               through=None, prefix=None, fold_parallel=False):
     execution_resources(threads,workers)
     candidates = unit['candidates']
     lead, pair = candidates[0], len(candidates) == 2
@@ -211,13 +211,22 @@ def run_cohort(contract, unit, folds, block_for, *, manifest_hash, threads=1, wo
                 future.result()
         for iteration in (i for i in grid if start < i <= end):
             check_memory(limit)
-            jobs = [(paths, [pool.submit(p.advance, iteration) for p in paths]) for _, _, paths in states]
-            current = []
-            for (fold, validation, _), (_, futures) in zip(states, jobs, strict=True):
-                scores = [future.result() for future in futures]
+
+            def fold_rows(fold, validation, scores):
                 rows, _ = evaluate_checkpoint(lead, scores[0], validation,
                     paired_scores=scores[1] if pair else None, subsets=subsets)
-                current.extend([dict(**r, fold_id=fold.fold_id, iteration=iteration) for r in rows])
+                return [dict(**r, fold_id=fold.fold_id, iteration=iteration) for r in rows]
+
+            if fold_parallel:
+                def evaluate_fold(state):
+                    fold, validation, paths = state
+                    return fold_rows(fold, validation, [p.advance(iteration) for p in paths])
+                batches = pool.map(evaluate_fold, states)
+            else:
+                jobs = [[pool.submit(p.advance, iteration) for p in paths] for _, _, paths in states]
+                batches = (fold_rows(fold, validation, [f.result() for f in futures])
+                           for (fold, validation, _), futures in zip(states, jobs, strict=True))
+            current = [r for rows in batches for r in rows]
             summary = checkpoint_summary(current)
             records.extend(current)
             curve.append(dict(iteration=iteration, metrics=summary))

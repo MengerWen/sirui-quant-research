@@ -111,3 +111,28 @@ def test_gate_charges_restart_prefixes_and_evaluation_only_supplement():
     assert cpu['m10'] == 4 * (100+20*30)
     assert gate['projected_seconds'] == pytest.approx(500+sum(cpu.values())/3.5+3600)
     assert not w5.replay_projection(profiles, sample, 500, 1400, 1000)['admitted']
+
+
+def test_resume_gate_charges_only_new_sample_time_and_subtracts_inherited_work():
+    profiles = {(h, str(i)): dict(fixed_cpu=100, cpu_per_progress=20, stop_progress=30, native_share=.75)
+                for h in ('morning', 'close', 'm10') for i in range(31)}
+    carry = [('morning',str(i)) for i in range(4)] + [('close',str(i)) for i in range(3)]
+    sample = [(h,str(i)) for h in w5.HORIZONS for i in range(5,8)]
+    gate = w5.replay_projection(profiles, sample, 200, 1200, 100,
+                                inherited=carry, limit=w5.RESUME_LIMIT)
+    assert gate['sampled_units'] == 6 and gate['limit_seconds'] == w5.RESUME_LIMIT
+    assert gate['remaining_proxy_cpu_seconds']['r50_remaining'] == (62-7-6)*200
+    assert gate['projected_seconds'] == pytest.approx(200+3600+sum(
+        gate['remaining_proxy_cpu_seconds'].values())/12)
+    with pytest.raises(ContractError):
+        w5.replay_projection(profiles, [*sample[:-1],carry[0]], 200, 1200, 100,
+                             inherited=carry, limit=w5.RESUME_LIMIT)
+
+
+def test_parallel_fold_evaluation_preserves_the_signed_fold_order():
+    contract = load_contract()
+    plan = [dict(j, stopping_rule='D8') for j in jobs(contract, 2)]
+    options = dict(workers=4, cohort_window=2, path_factory=PathProbe, evaluation_workers=2)
+    reference = run_cohort_queue(contract, plan, **options)
+    parallel = run_cohort_queue(contract, plan, **options, fold_parallel=True, bin_slots=2)
+    assert [w5.first.payload(x) for x in parallel] == [w5.first.payload(x) for x in reference]

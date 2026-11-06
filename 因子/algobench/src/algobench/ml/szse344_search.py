@@ -168,7 +168,8 @@ def summarize_development(manifest, unit_results, *, expected_folds, through=Non
                 n = expected_folds.get(row['fold_id'])
                 if row['expected_days'] != n:
                     raise ContractError('每折预期日期数不一致')
-                if manifest.get('report_s7'):
+                s7_prefix = manifest.get('legacy_s7_prefix', {}).get(unit['unit_id'], 0)
+                if manifest.get('report_s7') and iteration > s7_prefix:
                     counts = row.get('s7', {})
                     if (set(counts) != {'selected', 'new_listing', 'delisting'}
                             or any(type(v) is not int or v < 0 or v > counts['selected'] for v in counts.values())):

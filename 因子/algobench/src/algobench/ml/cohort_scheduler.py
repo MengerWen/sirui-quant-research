@@ -49,9 +49,16 @@ class EvaluationWorkers:
         self.pool.shutdown(wait=True, cancel_futures=True)
 
     @contextmanager
-    def native_slot(self):
-        with self.slots:
+    def native_slot(self, count=1):
+        acquired = 0
+        try:
+            for _ in range(count):
+                self.slots.acquire()
+                acquired += 1
             yield
+        finally:
+            for _ in range(acquired):
+                self.slots.release()
 
     def evaluate(self, candidate, scores, blocks, **kwargs):
         # 特征不参加评价，避免每个检查点复制训练矩阵。
@@ -97,10 +104,12 @@ def run_cohort_queue(contract, jobs, *, workers=16, cohort_window=16,
                      path_factory=NativePath, dataset_cache=None, deadline=None,
                      retain_metrics=True, on_complete=None, observer=None,
                      evaluation_workers=0, event=None, evaluation_function=evaluate_checkpoint,
-                     evaluation_observer=None):
+                     evaluation_observer=None, bin_slots=1, fold_parallel=False):
+    if not 1 <= bin_slots <= workers or bin_slots != 1 and evaluation_workers == 0:
+        raise ContractError('并行分箱必须使用共享CPU槽')
     options = dict(workers=workers, cohort_window=cohort_window, path_factory=path_factory,
         dataset_cache=dataset_cache, deadline=deadline, retain_metrics=retain_metrics,
-        on_complete=on_complete, observer=observer, event=event)
+        on_complete=on_complete, observer=observer, event=event, fold_parallel=fold_parallel)
     if evaluation_workers == 0:
         if evaluation_function is not evaluate_checkpoint or evaluation_observer is not None:
             raise ContractError('自定义评价及观察回调需要独立评价进程')
@@ -111,7 +120,8 @@ def run_cohort_queue(contract, jobs, *, workers=16, cohort_window=16,
 
         class BudgetedPath:
             def __init__(self, *args, **kwargs):
-                with evaluation.native_slot():
+                # 只有一个单元持有初始化锁，多个槽的申请不会互相占住。
+                with evaluation.native_slot(bin_slots):
                     self.native = base(*args, **kwargs)
 
             def advance(self, iteration):
@@ -132,7 +142,7 @@ def run_cohort_queue(contract, jobs, *, workers=16, cohort_window=16,
 def _run_cohort_queue(contract, jobs, *, workers=16, cohort_window=16,
                      path_factory=NativePath, dataset_cache=None, deadline=None,
                      retain_metrics=True, on_complete=None, observer=None,
-                     runner=run_cohort, event=None):
+                     runner=run_cohort, event=None, fold_parallel=False):
     """成本测量和获批 Development 共用；回调负责各自的发布合同。
 
     原生初始化串行准入，推进任务共享一个执行池。每个单元仍由
@@ -225,6 +235,7 @@ def _run_cohort_queue(contract, jobs, *, workers=16, cohort_window=16,
                     manifest_hash=job['manifest_hash'], threads=1,
                     workers=min(workers, len(job['folds'])*len(job['unit']['candidates'])),
                     path_factory=ScheduledPath, subsets=job.get('subsets'), dataset_cache=dataset_cache,
+                    **({'fold_parallel': True} if fold_parallel else {}),
                     **{key: job[key] for key in ('stopping_rule', 'through', 'prefix') if key in job})
                 result = full if retain_metrics else {k: full[k] for k in
                     ('unit_id', 'stopped_iteration', 'stop_reason')}
