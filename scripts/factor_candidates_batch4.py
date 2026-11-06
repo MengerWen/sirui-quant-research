@@ -97,7 +97,7 @@ def market_history(rows, days):
     return f.reset_index(names="date")
 
 
-def instability_arrays(stamps, prices, start, end):
+def instability_arrays(stamps, prices, start, end, *, keep_path=False):
     targets = start + np.arange(60, dtype=np.int64) * 5_000_000_000
     previous = np.searchsorted(stamps, targets, side="left") - 1
     good = previous >= 0
@@ -109,6 +109,8 @@ def instability_arrays(stamps, prices, start, end):
     result = dict(grid_coverage=int(good.sum()), tail_coverage=len(tail),
                   longest_gap_seconds=longest, wiggle_bp=np.nan, variation_bp=np.nan,
                   flips=np.nan, tail_std_bp=np.nan)
+    if keep_path:
+        result["grid_path"] = sampled
     if good.sum() >= 48:
         values = sampled[good]
         changes = np.diff(values)

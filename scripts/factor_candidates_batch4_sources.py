@@ -372,7 +372,27 @@ def snapshot_intervals(day):
     return tuple(DataTimeInterval(f"{day} {start}", f"{day} {end}") for start, end in windows)
 
 
-def snapshot_page(frame, day):
+def book_evidence(frame, cutoff):
+    """The last valid event-time book in the allowed tail window, per stock."""
+    valid, bid, ask, _, _ = bbo(frame)
+    last = frame.loc[valid & bid & ask].groupby("code", sort=False).tail(1).set_index("code")
+    result = last[["bid_price_1", "ask_price_1", "bid_qty_1", "ask_qty_1"]].copy()
+    result.columns = ["bid", "ask", "bid_qty", "ask_qty"]
+    result["book_age_seconds"] = (cutoff - last.source_event_time).dt.total_seconds()
+    return result.to_dict("index")
+
+
+def event_auction_evidence(canonical, start, end):
+    times = canonical.source_event_time
+    matches = canonical.loc[times.ge(start) & times.lt(end)
+                            & np.isfinite(canonical.total_volume) & canonical.total_volume.gt(0)]
+    disagreement = matches.groupby("code")[["open_price", "total_volume"]].nunique(dropna=False).gt(1).any(axis=1)
+    prices = matches.groupby("code", sort=False).tail(1).set_index("code").open_price
+    prices = prices.where(prices.gt(0) & np.isfinite(prices) & ~disagreement)
+    return prices.to_dict(), set(disagreement.index[disagreement])
+
+
+def snapshot_page(frame, day, *, keep_comparison=False):
     """Canonicalize each page once, then reduce its contiguous per-stock arrays."""
     start, end = pd.Timestamp(f"{day} 09:20"), pd.Timestamp(f"{day} 09:25")
     canonical = canonical_page(frame, day)
@@ -407,9 +427,14 @@ def snapshot_page(frame, day):
         earlier = available.loc[event.lt(tail_start)]
         prior_valid, prior_bid, prior_ask, _, _ = bbo(earlier)
         stale = set(earlier.loc[prior_valid & prior_bid & prior_ask, "code"])
+        if keep_comparison:
+            attested = book_evidence(recent, cutoff)
+            observed = book_evidence(canonical.loc[canonical.source_event_time.ge(tail_start)], cutoff)
+            event_auction, ambiguous_auction = event_auction_evidence(canonical, end, opening_end)
     for code in codes:
         indices = groups.get(code, empty)
-        row = math4.instability_arrays(stamps[indices], prices[indices], start.value, end.value)
+        row = math4.instability_arrays(stamps[indices], prices[indices], start.value, end.value,
+                                       keep_path=keep_comparison)
         if day >= FORMAL_FIRST:
             if code in unknown:
                 book, mid = "unknown_arrival", np.nan
@@ -425,6 +450,14 @@ def snapshot_page(frame, day):
                 book, mid = "no_fresh_frame", np.nan
             row.update(auction=actual.get(code, np.nan), midpoint=mid, book_reason=book,
                        unknown_arrival_frames=int(unknown.get(code, 0)))
+            if keep_comparison:
+                proved = attested.get(code, {}) if book == "valid" else {}
+                event = observed.get(code, {})
+                for field in ("bid", "ask", "bid_qty", "ask_qty", "book_age_seconds"):
+                    row[field] = proved.get(field, np.nan)
+                    row["event_" + field] = event.get(field, np.nan)
+                row["event_auction"] = event_auction.get(code, np.nan)
+                row["event_auction_ambiguous"] = code in ambiguous_auction
         rows.append(dict(date=day, code=code, **row))
     return rows
 
