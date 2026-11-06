@@ -27,6 +27,8 @@ REPO = Path(__file__).resolve().parents[1]
 REVIEWS = REPO / "research/factor-candidates/reviews"
 COPY_RECEIPT = REVIEWS / "2026-11-06-batch1b-acceptance-r2.json"
 COPY_ROOT = Path("/home/wenjie/hdd-store/scratch/sirui/factor-candidates/round18-a")
+TRANSFER_RECEIPT = COPY_ROOT / "batch1b-transfer-receipt-143-r04.json"
+TRANSFER_RECEIPT_SHA = "df858debf8a06086fe4c089330154d20b1f621cc37356269a84db1d2c18da5db"
 CLOCK_SHA = "38de3ac2d808c9f6dd09c57cef91168545f99a4fb1a006758203719aa1bddae5"
 CALENDAR_RECEIPT = REVIEWS / "2026-11-02-round7-checks.json"
 CALENDAR_SHA = "0c589f6cd9036f9d3f82389520f4ba5867366ebfbe28c0776ff118ca4b235066"
@@ -44,15 +46,42 @@ MIB = 1 << 20
 
 def copy_inventory(receipt):
     request = receipt["projection"]["signed_request"]
-    rows = [dict(r, target=str(COPY_ROOT / f"copy-{r['sha256']}-{Path(r['path']).name}"))
-            for r in request["copy_files"]]
-    if len(rows) != request["copy_file_count"] or len({r["target"] for r in rows}) != len(rows):
+    rows = request["copy_files"]
+    if len(rows) != request["copy_file_count"] or len({(r["path"], r["sha256"]) for r in rows}) != len(rows):
         raise ValueError("copy inventory count or uniqueness differs")
     if len([r for r in rows if r["kind"] == "signed_pool_input"]) != 39:
         raise ValueError("signed monthly PIT inventory must cover 39 months")
     if any(r["bytes"] <= 0 or len(r["sha256"]) != 64 for r in rows):
         raise ValueError("invalid size or digest in signed copy inventory")
     return rows, request["references"]
+
+
+def bind_transfer(rows, receipt):
+    """Bind original source paths and SHA to the attested wenjie destinations."""
+    if not receipt["complete"] or not receipt["native_sha_verified"]:
+        raise ValueError("round 18 transfer receipt is incomplete")
+    received = {}
+    for row in receipt["files"]:
+        if row["kind"] == "factor_projection":
+            continue
+        key = row["source_path"], row["source_sha256"]
+        target = Path(row["target"])
+        if (key in received or target.parent != COPY_ROOT
+                or row["sha256"] != row["source_sha256"] or not row["native_sha_verified"]):
+            raise ValueError("invalid or duplicate native original in transfer receipt")
+        received[key] = row
+    expected = {(row["path"], row["sha256"]) for row in rows}
+    if len(expected) != len(rows) or expected != set(received):
+        raise ValueError("transfer source-path and SHA coverage differs from the signed request")
+    if len({row["target"] for row in received.values()}) != len(rows):
+        raise ValueError("native destinations repeat")
+    bound = []
+    for row in rows:
+        actual = received[row["path"], row["sha256"]]
+        if actual["bytes"] != row["bytes"] or actual["kind"] != row["kind"]:
+            raise ValueError("received copy size or source role differs")
+        bound.append(dict(row, target=actual["target"]))
+    return bound
 
 
 def stage(row, local):
@@ -71,7 +100,12 @@ class Inputs:
     """Only round18-a copies and originals that were signed on wenjie."""
     def __init__(self, hot):
         self.hot = Path(hot)
-        self.inventory, self.reference = copy_inventory(json.loads(COPY_RECEIPT.read_bytes()))
+        expected, self.reference = copy_inventory(json.loads(COPY_RECEIPT.read_bytes()))
+        publisher = ObjectPublication.for_path(TRANSFER_RECEIPT)
+        receipt, digest = publisher.read_json(TRANSFER_RECEIPT, with_sha256=True)
+        if digest != TRANSFER_RECEIPT_SHA:
+            raise ValueError("signed round 18 native transfer receipt differs")
+        self.inventory = bind_transfer(expected, receipt)
 
     def reference_inputs(self):
         root = Path(self.reference["source"])
@@ -109,9 +143,6 @@ class Inputs:
 
     def inspect_copies(self, batch):
         """Read every native copy through the signed SHA before admitting a run."""
-        missing = [r["target"] for r in self.inventory if not Path(r["target"]).is_file()]
-        if missing:
-            raise FileNotFoundError(f"{len(missing)} signed copies missing; first: {missing[0]}")
         monthly, rules, market_parts, panels = [], [], {}, []
         for row in self.inventory:
             with TemporaryDirectory(prefix="copy-", dir=self.hot) as name:

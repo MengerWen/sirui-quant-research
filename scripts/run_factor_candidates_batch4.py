@@ -240,9 +240,9 @@ def native_capacity_state(store, objects):
 def capacity(store, admission, args, identity, *, retained=0, covered=0):
     plan = store.get("capacity.json")
     output_budget = (256 if args.batch == "4a" else 1792) * MIB
-    fixed = admission["s3_current_bytes"] if not plan else plan["base_bytes"]
-    stable = dict(base_bytes=fixed, quota_bytes=admission["s3_quota_bytes"], budget_bytes=output_budget,
-                  identity=identity)
+    fixed = max(admission["s3_current_bytes"], args.s3_base_floor_bytes) if not plan else plan["base_bytes"]
+    stable = dict(base_bytes=fixed, base_floor_bytes=args.s3_base_floor_bytes,
+                  quota_bytes=admission["s3_quota_bytes"], budget_bytes=output_budget, identity=identity)
     if plan and stable != plan:
         raise ValueError("fixed account budget identity differs; reconcile before retrying")
     if not 0 <= covered <= min(retained, output_budget):
@@ -704,7 +704,8 @@ def run(args):
     store = Store(args.root, args.hot)
     records, registries = registrations(args.batch)
     identity = dict(batch=args.batch, registries=registries, code_sha=args.revision,
-                    copy_manifest_sha256=sha256(sources.COPY_RECEIPT), clock_sha256=sources.CLOCK_SHA if args.batch=="4c" else None)
+                    copy_manifest_sha256=sha256(sources.COPY_RECEIPT), transfer_receipt_sha256=sources.TRANSFER_RECEIPT_SHA,
+                    clock_sha256=sources.CLOCK_SHA if args.batch=="4c" else None)
     existing = store.get("COMPLETE.json")
     if existing:
         if existing["identity"] != identity:
@@ -718,6 +719,11 @@ def run(args):
     store.json("preflight.json", dict(admission_proof, capacity=capacity_proof), mutable=True)
     inputs = sources.Inputs(args.hot)
     raw, rules, market, comparisons = inputs.inspect_copies(args.batch)
+    store.json("verified-input-copies.json", dict(
+        transfer_receipt=str(sources.TRANSFER_RECEIPT), transfer_receipt_sha256=sources.TRANSFER_RECEIPT_SHA,
+        verified_at=moment(), files=inputs.inventory, bytes=sum(row["bytes"] for row in inputs.inventory)),
+        mutable=True)
+    print(json.dumps(dict(stage="input_copies_verified", files=len(inputs.inventory))), flush=True)
     reference, public = inputs.reference_inputs()
     days = [d for d in public if sources.WARMUP_FIRST <= d <= sources.LAST]
     pool = sources.signed_pool(raw, days)
@@ -745,9 +751,11 @@ def main():
     parser.add_argument("--root", type=Path, required=True)
     parser.add_argument("--hot", type=Path, required=True)
     parser.add_argument("--other-s3-bytes", type=int, required=True)
+    parser.add_argument("--s3-base-floor-bytes", type=int, required=True,
+                        help="Independently reconciled conservative minimum for the initial account base")
     parser.add_argument("--workers", type=int, default=15)
     args = parser.parse_args()
-    if not 1 <= args.workers <= 15 or args.other_s3_bytes < 0:
+    if not 1 <= args.workers <= 15 or min(args.other_s3_bytes, args.s3_base_floor_bytes) < 0:
         parser.error("invalid account resource allocation")
     if args.root.parent != ROOT/f"batch{args.batch}" or not args.root.name.startswith(f"fc-batch{args.batch}-"):
         parser.error("the new run root must be on the specified wenjie hdd-store path")

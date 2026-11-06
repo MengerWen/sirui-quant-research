@@ -49,7 +49,7 @@ def test_frozen_contracts_and_exact_r15_clock():
     calendar = json.loads(sources.CALENDAR_RECEIPT.read_bytes())["B3"]["calendar"]
     assert len(calendar) == 8753 and sources.canonical_hash(calendar) == sources.CALENDAR_SHA
     inventory, _ = sources.copy_inventory(json.loads(sources.COPY_RECEIPT.read_bytes()))
-    assert len(inventory) == 114 and all("wangly" not in row["target"] for row in inventory)
+    assert len(inventory) == 114 and len({(r["path"],r["sha256"]) for r in inventory}) == 114
 
 
 def test_calendar_extends_official_dates_and_retains_strict_five_day_rule():
@@ -268,3 +268,18 @@ def test_native_capacity_keeps_partial_objects_out_of_covered_bytes():
     store = type("Store",(),{"root":root,"get":lambda self,_:dict(
         file=dict(path=str(root/"primitives/one.parquet"),bytes=600))})()
     assert runner.native_capacity_state(store,objects)==(720,600)
+
+
+def test_transfer_joins_on_source_path_and_sha_not_basename():
+    ids = ["a" * 64, "b" * 64]
+    requested = [dict(path=f"/old/{i}/same.parquet", sha256=sha, kind="signed_pool_input", bytes=7)
+                 for i, sha in enumerate(ids)]
+    received = [dict(source_path=r["path"], source_sha256=r["sha256"], sha256=r["sha256"],
+                     kind=r["kind"], bytes=r["bytes"], native_sha_verified=True,
+                     target=str(sources.COPY_ROOT / f"delivered-{i}.parquet")) for i,r in enumerate(requested)]
+    document = dict(complete=True, native_sha_verified=True, files=received[::-1])
+    bound = sources.bind_transfer(requested, document)
+    assert [r["target"] for r in bound] == [r["target"] for r in received]
+    received[0]["source_path"] = "/other/same.parquet"
+    with pytest.raises(ValueError, match="source-path and SHA"):
+        sources.bind_transfer(requested, document)
