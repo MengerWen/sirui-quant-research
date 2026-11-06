@@ -224,15 +224,23 @@ def test_receiver_requires_explicit_clock_or_same_day_capture():
     assert arrival.iloc[2:].isna().all()
 
 
-def test_receiver_coerces_capture_epoch_overflow():
+def test_receiver_coerces_capture_epoch_overflow(monkeypatch):
     event = pd.Timestamp(DAY+" 09:34:57")
     expected = pd.Timestamp(DAY+" 09:34:58")
     micros = pd.Timestamp(DAY+" 01:34:58", tz="UTC").value//1_000
-    raw = pd.DataFrame({"source_event_time": [event]*5,
+    raw = pd.DataFrame({"source_event_time": [event]*6,
                         "capture_received_utc_us": [micros, 1e308, float("inf"),
-                                                    9.2e15, micros-86_400_000_000],
+                                                    9.2e15, micros-86_400_000_000, np.nan],
                         "source_receive_time": [None, DAY+"T09:34:58+08:00", None, None,
-                                                DAY+"T09:34:58+08:00"]})
+                                                DAY+"T09:34:58+08:00", None]})
+    decoder = pd.to_datetime
+
+    def finite_epochs(value, **kwargs):
+        if kwargs.get("unit") == "us" and kwargs.get("utc") and isinstance(value, pd.Series):
+            assert np.isfinite(value.to_numpy()).all()
+        return decoder(value, **kwargs)
+
+    monkeypatch.setattr(pd, "to_datetime", finite_epochs)
     with np.errstate(over="raise"):
         arrival = sources.arrival_times(raw, DAY)
     assert arrival.iloc[:2].eq(expected).all()

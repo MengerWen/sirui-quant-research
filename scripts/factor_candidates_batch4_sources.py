@@ -378,9 +378,11 @@ def arrival_times(raw, day):
     capture = pd.to_numeric(raw["capture_received_utc_us"], errors="coerce")
     zone_offset = pd.Timedelta(BEIJING.utcoffset(None))
     max_capture = (pd.Timestamp.max - zone_offset).floor("s").value // 1_000
-    # Pandas can overflow during float scaling before errors="coerce" takes effect.
-    representable = capture.gt(0) & capture.le(max_capture)
-    utc = pd.to_datetime(capture.where(representable), unit="us", utc=True, errors="coerce")
+    # Pandas 2.3.3 rounds an uninitialized fraction for NaN epochs. Convert
+    # finite placeholders first and restore the missing mask after conversion.
+    representable = (capture.gt(0) & capture.le(max_capture)).fillna(False)
+    utc = pd.to_datetime(capture.where(representable, 0), unit="us", utc=True,
+                         errors="coerce").where(representable)
     source_utc = zoned_source_utc(raw["source_receive_time"].astype("string"), day)
     received = utc.fillna(source_utc)
     utc_naive = pd.Series(pd.to_datetime(received.array.asi8, unit=received.dtype.unit, errors="coerce"),

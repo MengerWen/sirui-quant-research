@@ -27,9 +27,11 @@ CAP = 43_200
 OUTPUT_LIMIT = 3 << 30
 MIB = 1 << 20
 _BATCH_CONTEXT = None
-# The bounded capture decoder preserves successful reductions from the first
-# revision. Other decoder changes require a new checkpoint identity.
-_CAPTURE_ENGINE = "e33b96f6377229ea21d485a4458416c3b4584194b2f492345f094479c71dc869"
+# The capture decoder preserves successful reductions from the signed runs.
+# Other decoder changes require a new checkpoint identity.
+_CAPTURE_ENGINE = "430a286c69c90d969873819782cae68fb22f25f43728f3c9eb1b4c0884cb292d"
+_BOUNDED_ENGINE = "e33b96f6377229ea21d485a4458416c3b4584194b2f492345f094479c71dc869"
+_BOUNDED_REVISION = "320e1a73ebd633ad6397062a5018eeb6b4dcb5ef"
 _INITIAL_ENGINE = "a54b26bfbc10456433253fb37d516042ba74d2f5654af304b5f4530e07242570"
 _INITIAL_REVISION = "bc5551f4b7772f904f0d4fbf3687c2c85da783a9"
 _CAPTURE_MODULE = "factor_candidates_batch4_sources.py"
@@ -42,6 +44,18 @@ def checkpoint_engines():
     if engine[_CAPTURE_MODULE] == _CAPTURE_ENGINE:
         signed[_CAPTURE_MODULE] = _INITIAL_ENGINE
     return signed, engine
+
+
+def compatible_engine(receipt, engine):
+    signed = receipt.get("reducer_engine_sha256")
+    if signed == engine:
+        return True
+    if engine[_CAPTURE_MODULE] != _CAPTURE_ENGINE:
+        return False
+    if receipt["code_sha"] == _INITIAL_REVISION:
+        return signed is None
+    return (receipt["code_sha"] == _BOUNDED_REVISION
+            and signed == {**engine, _CAPTURE_MODULE: _BOUNDED_ENGINE})
 
 
 def signed_population(inputs, hot):
@@ -83,10 +97,8 @@ def publish_batch(store, label, identity, keys, revision, *, engine=None):
     if existing is not None:
         if existing["identity"] != identity or existing["keys"] != [list(key) for key in keys]:
             raise ValueError(f"source checkpoint identity differs: {label}")
-        signed_engine = existing.get("reducer_engine_sha256")
-        if engine is not None and signed_engine != engine:
-            if signed_engine is not None or existing["code_sha"] != _INITIAL_REVISION:
-                raise ValueError(f"source checkpoint reducer differs: {label}")
+        if engine is not None and not compatible_engine(existing, engine):
+            raise ValueError(f"source checkpoint reducer differs: {label}")
         for row in existing["files"]:
             store.read_frame(row)
         print(json.dumps(dict(stage="source_checkpoint_reused", label=label,

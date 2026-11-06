@@ -121,3 +121,12 @@ def test_speed_gate_extrapolates_both_markets_for_all_764_days():
     result = runner.speed_gate(dict(market_days=market_days,seconds=18.),days,1.)
     assert result["source_dates"]==764 and result["market_days"]==1528
     assert result["conservative_source_seconds"]==6876. and result["passed"]
+
+
+def test_recovery_accepts_only_the_signed_bounded_capture_revision():
+    _, engine = runner.checkpoint_engines()
+    previous = {**engine, runner._CAPTURE_MODULE: runner._BOUNDED_ENGINE}
+    receipt = dict(code_sha=runner._BOUNDED_REVISION, reducer_engine_sha256=previous)
+    assert runner.compatible_engine(receipt, engine)
+    assert not runner.compatible_engine({**receipt, "code_sha": "other"}, engine)
+    assert not runner.compatible_engine({**receipt, "reducer_engine_sha256": {}}, engine)
