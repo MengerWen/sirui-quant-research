@@ -1,0 +1,949 @@
+{
+  "revision": "ddf66766db866e23c95b7600f49d389983de1334",
+  "plan_sha256": "d0556571782c6c80945fa432dce82e05bcc3e008e2b4a377f65df2c2e22a09d2",
+  "plan_hash": "b72f28e964b838cbe82cb9d90cd850f907f25f5197f46c0da441fd0e45c19786",
+  "previous": {
+    "plan_sha256": "3052103899df4b62cde5d78d2a2dbef02556a2c622c433d69a214da551f1fcf7",
+    "gate_sha256": "3e46d548f13efce62b04c21889941a92eb3e2be3ba4351f94eacb0048a8d5495",
+    "evidence_sha256": "28ed7646fe74a2248b661b65224637549eeb5bea38c431101e6af61f17e93c04",
+    "sample_count": 7
+  },
+  "gate": {
+    "admitted": false,
+    "continuation": "native_replay",
+    "cpu_proxy_multiplier": 1.0614541765761234,
+    "effective_cores": 6.161928014737951,
+    "elapsed_seconds": 578.6620705127716,
+    "limit_seconds": 13432.757,
+    "measured_phase_wall_seconds": 538.3761150836945,
+    "measured_scope_cpu_seconds": 3317.434866,
+    "plan_hash": "b72f28e964b838cbe82cb9d90cd850f907f25f5197f46c0da441fd0e45c19786",
+    "projected_seconds": 19186.74063100166,
+    "remaining_proxy_cpu_seconds": {
+      "d8_tail": 9347.817737302383,
+      "m10": 10511.311711725997,
+      "r100": 21960.007283103067,
+      "r150": 14773.65783786841,
+      "r200": 9283.656017092642,
+      "r50_remaining": 21248.08269004636
+    },
+    "remaining_seconds": 15008.078560488888,
+    "reserve_seconds": 3600.0,
+    "sampled_units": 6
+  },
+  "gate_sha256": "d9745f8a0ea292e3829100c0f75e488ee5e7cb5150c8417c77dfa3277ab53880",
+  "formal_guard": {
+    "path": "/home/wangly/hdd-store/outputs/sirui/algobench/reports/guard/sz344-b6-w5-resume-r01_20261106T052433Z_a59e4ed205d549aab8360dcacc81d9c0.json",
+    "sha256": "1e3d7013e9d2908309034df223860e4d4b7c1025eb2b7dfc6ce4e49efb2a251c",
+    "exit_code": 3,
+    "resource_usage": {
+      "average_effective_cores": 5.8335044443545945,
+      "cpu_system_seconds": 151.897799,
+      "cpu_throttled_seconds": 1550.509,
+      "cpu_usage_seconds": 3391.311725,
+      "cpu_user_seconds": 3239.413926,
+      "io_read_bytes": 12263424,
+      "io_read_operations": 4868111,
+      "io_write_bytes": 1040847,
+      "io_write_operations": 104487,
+      "memory_current_end_bytes": 4322156544,
+      "memory_peak_bytes": 38005432320,
+      "swap_peak_bytes": 0,
+      "wall_seconds": 581.3506713416427
+    },
+    "timing": {
+      "active_wall_seconds": 580.6672410778701,
+      "boundary": "before child process creation through command exit; active clock excludes confirmed trading freezes",
+      "end_epoch": 1793943254.5310187,
+      "exit_code": 3,
+      "raw_wall_seconds": 580.6672037057579,
+      "schema_version": "guard-business-command-timing-v1",
+      "start_epoch": 1793942673.8638132
+    }
+  },
+  "native_probe": {
+    "revision": "ddf66766db866e23c95b7600f49d389983de1334",
+    "contract_hash": "55752d4523d31665b4160f367a17383b09497228fc90c9d8d24ceb5b9d8804d5",
+    "baseline_revision": "43497e80e645f37747b89173fc523927d191d240",
+    "baseline": {
+      "revision": "dbbe4caf6904cef7fbe0e1d4883c33ab25cc5919",
+      "guard_path": "/home/wangly/hdd-store/outputs/sirui/algobench/reports/guard/sz344-b6-w5-parallel-probe_20261106T050300Z_b63ab8b174ae4ef18faf019581328225.json",
+      "guard_sha256": "331bb8292f910e7b6f6606467daad4bbac95d3f66951a72bad746f39588fd9a1",
+      "log_sha256": "a92a42e1f7f56dd3b0aae260e99a71b11821de4aa6f1a36c9f6c6a41d290a5b7"
+    },
+    "settings": {
+      "cohort_window": 2,
+      "bin_slots": 8,
+      "fold_parallel": true
+    },
+    "enabled_checks": [
+      "reuse",
+      "resident",
+      "bins",
+      "folds",
+      "combined"
+    ],
+    "comparisons": {
+      "reuse": {
+        "event": "parallel_comparison",
+        "metrics": {
+          "792f8b16ee537df77afec31f": "66c5e38fbd7293dd9a2fb6ad9af446a078454bc5ea346f5e239ea3068507449f",
+          "7ab609ddac7c224964b3e2ed": "aaa5118e4b4011c20a4f8f98cb2e05b6ab90ca9e0e11e7fed9d4daae00935fdd"
+        },
+        "model_text": "cd001b3149071b5fc8e00c84ed1cfbe34a7bde8eb38cfc7b8f6cef0779aa84b5",
+        "prediction_bytes": "cd1aa126979818ac185f7b39c7ebe807b4882d3f162a369d2d85691e06725947",
+        "selection_masks": "cb9f0d452d5482a9a27b08b94e118dd8b370e6841f730b8817e5bcf2a6da5e15",
+        "comparisons": 8,
+        "cache_hits": 2,
+        "cache_misses": 2,
+        "cpu_seconds": 97.205961,
+        "wall_seconds": 83.90529740788043,
+        "effective_cores": 1.1585199505039878,
+        "peak_models": 2,
+        "bitwise": {
+          "metrics": true,
+          "model_text": true,
+          "prediction_bytes": true,
+          "selection_masks": true,
+          "comparisons": true
+        },
+        "equal": true
+      },
+      "resident": {
+        "event": "parallel_comparison",
+        "metrics": {
+          "792f8b16ee537df77afec31f": "66c5e38fbd7293dd9a2fb6ad9af446a078454bc5ea346f5e239ea3068507449f",
+          "7ab609ddac7c224964b3e2ed": "aaa5118e4b4011c20a4f8f98cb2e05b6ab90ca9e0e11e7fed9d4daae00935fdd"
+        },
+        "model_text": "cd001b3149071b5fc8e00c84ed1cfbe34a7bde8eb38cfc7b8f6cef0779aa84b5",
+        "prediction_bytes": "cd1aa126979818ac185f7b39c7ebe807b4882d3f162a369d2d85691e06725947",
+        "selection_masks": "cb9f0d452d5482a9a27b08b94e118dd8b370e6841f730b8817e5bcf2a6da5e15",
+        "comparisons": 8,
+        "cache_hits": 2,
+        "cache_misses": 2,
+        "cpu_seconds": 100.66276500000004,
+        "wall_seconds": 70.68208192288876,
+        "effective_cores": 1.424162422236218,
+        "peak_models": 4,
+        "bitwise": {
+          "metrics": true,
+          "model_text": true,
+          "prediction_bytes": true,
+          "selection_masks": true,
+          "comparisons": true
+        },
+        "equal": true
+      },
+      "bins": {
+        "event": "parallel_comparison",
+        "metrics": {
+          "792f8b16ee537df77afec31f": "66c5e38fbd7293dd9a2fb6ad9af446a078454bc5ea346f5e239ea3068507449f",
+          "7ab609ddac7c224964b3e2ed": "aaa5118e4b4011c20a4f8f98cb2e05b6ab90ca9e0e11e7fed9d4daae00935fdd"
+        },
+        "model_text": "cd001b3149071b5fc8e00c84ed1cfbe34a7bde8eb38cfc7b8f6cef0779aa84b5",
+        "prediction_bytes": "cd1aa126979818ac185f7b39c7ebe807b4882d3f162a369d2d85691e06725947",
+        "selection_masks": "cb9f0d452d5482a9a27b08b94e118dd8b370e6841f730b8817e5bcf2a6da5e15",
+        "comparisons": 8,
+        "cache_hits": 2,
+        "cache_misses": 2,
+        "cpu_seconds": 104.35264199999995,
+        "wall_seconds": 53.281936990097165,
+        "effective_cores": 1.9584994070203312,
+        "peak_models": 2,
+        "bitwise": {
+          "metrics": true,
+          "model_text": true,
+          "prediction_bytes": true,
+          "selection_masks": true,
+          "comparisons": true
+        },
+        "equal": true
+      },
+      "folds": {
+        "event": "parallel_comparison",
+        "metrics": {
+          "792f8b16ee537df77afec31f": "66c5e38fbd7293dd9a2fb6ad9af446a078454bc5ea346f5e239ea3068507449f",
+          "7ab609ddac7c224964b3e2ed": "aaa5118e4b4011c20a4f8f98cb2e05b6ab90ca9e0e11e7fed9d4daae00935fdd"
+        },
+        "model_text": "cd001b3149071b5fc8e00c84ed1cfbe34a7bde8eb38cfc7b8f6cef0779aa84b5",
+        "prediction_bytes": "cd1aa126979818ac185f7b39c7ebe807b4882d3f162a369d2d85691e06725947",
+        "selection_masks": "cb9f0d452d5482a9a27b08b94e118dd8b370e6841f730b8817e5bcf2a6da5e15",
+        "comparisons": 8,
+        "cache_hits": 2,
+        "cache_misses": 2,
+        "cpu_seconds": 103.97600499999999,
+        "wall_seconds": 90.84292040020227,
+        "effective_cores": 1.1445691589607732,
+        "peak_models": 2,
+        "bitwise": {
+          "metrics": true,
+          "model_text": true,
+          "prediction_bytes": true,
+          "selection_masks": true,
+          "comparisons": true
+        },
+        "equal": true
+      },
+      "combined": {
+        "event": "parallel_comparison",
+        "metrics": {
+          "792f8b16ee537df77afec31f": "66c5e38fbd7293dd9a2fb6ad9af446a078454bc5ea346f5e239ea3068507449f",
+          "7ab609ddac7c224964b3e2ed": "aaa5118e4b4011c20a4f8f98cb2e05b6ab90ca9e0e11e7fed9d4daae00935fdd"
+        },
+        "model_text": "cd001b3149071b5fc8e00c84ed1cfbe34a7bde8eb38cfc7b8f6cef0779aa84b5",
+        "prediction_bytes": "cd1aa126979818ac185f7b39c7ebe807b4882d3f162a369d2d85691e06725947",
+        "selection_masks": "cb9f0d452d5482a9a27b08b94e118dd8b370e6841f730b8817e5bcf2a6da5e15",
+        "comparisons": 8,
+        "cache_hits": 2,
+        "cache_misses": 2,
+        "cpu_seconds": 106.37526700000001,
+        "wall_seconds": 39.908587388694286,
+        "effective_cores": 2.6654731214599465,
+        "peak_models": 4,
+        "bitwise": {
+          "metrics": true,
+          "model_text": true,
+          "prediction_bytes": true,
+          "selection_masks": true,
+          "comparisons": true
+        },
+        "equal": true
+      }
+    },
+    "guard_pointer": "parallel-memory-guard.pointer",
+    "resident_peak": 30,
+    "memory": {
+      "metrics": {
+        "792f8b16ee537df77afec31f": "2f4fe3a269596854f5ace112ef70fa4ee4b40598b3b9ed4589e10c3344cad161",
+        "7ab609ddac7c224964b3e2ed": "ae98e49c19c7b1ddc7931ecc5c545efa72ecc1132644a43b15a95b1c84a4e8ee"
+      },
+      "model_text": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "prediction_bytes": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "selection_masks": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "comparisons": 0,
+      "cache_hits": 15,
+      "cache_misses": 15,
+      "cpu_seconds": 1149.1251989999998,
+      "wall_seconds": 172.59795969165862,
+      "effective_cores": 6.657814501706043,
+      "peak_models": 30
+    },
+    "scope": {
+      "elapsed_seconds": 216.05291736125946,
+      "interval_seconds": 29.62313262373209,
+      "scope": "/sys/fs/cgroup/user.slice/user-1007.slice/user@1007.service/app.slice/guard-sz344-b6-w5-parallel-memory-3d381677.scope",
+      "cpu_seconds": 1234.695742,
+      "effective_cores": 14.116078718325557,
+      "memory_current_bytes": 26359369728,
+      "memory_peak_bytes": 31467835392,
+      "swap_bytes": 0,
+      "final": false,
+      "memory_events": {
+        "low": 0,
+        "high": 0,
+        "max": 0,
+        "oom": 0,
+        "oom_kill": 0,
+        "oom_group_kill": 0,
+        "sock_throttled": 0
+      },
+      "model_rounds": 0,
+      "completed_units": 0,
+      "utc": "2026-11-06T13:23:13.909742+08:00"
+    },
+    "probes": [
+      "t330-210170a794dc5a4c",
+      "t330-5b2f2009d83985ee"
+    ],
+    "tested_folds": [
+      "fold_2024-07",
+      "fold_2025-09"
+    ],
+    "input_hash": "75d55670c8f2feaea7e0a1f9a8b3b3df6deb96c7beb6b200bba9bc58e39941e5",
+    "guard_path": "/home/wangly/hdd-store/outputs/sirui/algobench/reports/guard/sz344-b6-w5-parallel-memory_20261106T051935Z_b51d4e7aadc447b49fe1f8b2693f8cb0.json",
+    "guard_sha256": "8513fc0efb968a3754490e0cfb31c43a40e0d6665da5d8b34645a179053582fd",
+    "guard_usage": {
+      "average_effective_cores": 5.632970018985569,
+      "cpu_system_seconds": 70.64217,
+      "cpu_throttled_seconds": 2.350772,
+      "cpu_usage_seconds": 1236.365909,
+      "cpu_user_seconds": 1165.72374,
+      "io_read_bytes": 10919936,
+      "io_read_operations": 1756938,
+      "io_write_bytes": 57845,
+      "io_write_operations": 34244,
+      "memory_current_end_bytes": 25636864,
+      "memory_peak_bytes": 31467835392,
+      "swap_peak_bytes": 0,
+      "wall_seconds": 219.4873938318342
+    }
+  },
+  "phase_outcome": {
+    "capacity": {
+      "account_size": 299600336339,
+      "conservative_floor": 494517538071,
+      "hot_free_bytes": 349254914048,
+      "hot_limit_bytes": 8589934592,
+      "other_pending_bytes": 0,
+      "persistent_limit": 3489660928,
+      "projected_bytes": 499080940823,
+      "quota": 500000000000,
+      "quota_output": "Disk quotas for user wangly (uid 1007): \n     Filesystem  blocks   quota   limit   grace   files   quota   limit   grace\n      /dev/sdi2 8099700  10000000 10000000           99365       0       0        \n",
+      "retry_and_external_reserve_bytes": 1073741824
+    },
+    "contract_hash": "55752d4523d31665b4160f367a17383b09497228fc90c9d8d24ceb5b9d8804d5",
+    "elapsed_seconds": 578.7883467674255,
+    "error": null,
+    "executable": "/tmp/wangly-sirui-server-environment/ca84a8498b019bf0/venv/bin/python",
+    "library_sha256": "573d57e8a2c6290c2271b99b87afa7a802e796eafc9e8d66aefa0913cbc1616a",
+    "peak_models": 30,
+    "remaining_models": 0,
+    "resources": {
+      "completed_units": 6,
+      "cpu_seconds": 3389.4039479999997,
+      "effective_cores": 9.931531537860787,
+      "elapsed_seconds": 578.6486444901675,
+      "final": true,
+      "interval_seconds": 23.74277432449162,
+      "memory_current_bytes": 32246185984,
+      "memory_events": {
+        "high": 0,
+        "low": 0,
+        "max": 0,
+        "oom": 0,
+        "oom_group_kill": 0,
+        "oom_kill": 0,
+        "sock_throttled": 0
+      },
+      "memory_peak_bytes": 38005432320,
+      "model_rounds": 0,
+      "scope": "/sys/fs/cgroup/user.slice/user-1007.slice/user@1007.service/app.slice/guard-sz344-b6-w5-resume-r01-a70cec30.scope",
+      "swap_bytes": 0,
+      "utc": "2026-11-06T13:34:13.321966+08:00"
+    },
+    "revision": "ddf66766db866e23c95b7600f49d389983de1334",
+    "status": "speed_gate_stop"
+  },
+  "budget_remaining_seconds": 12852.08975892213,
+  "samples": [
+    {
+      "horizon": "morning",
+      "unit_id": "078144bb89e28d90e73c60f6",
+      "tree_id": "t330-5173e747443d3aa7",
+      "method_id": "R1-a0-full_no_decay",
+      "receipt": "/home/wangly/hdd-store/outputs/sirui/szse344-b6-w5-resume-20261106/phases/morning-50-sample/078144bb89e28d90e73c60f6.json",
+      "receipt_sha256": "74e8760a45deff09ae29bd7e2d8e04d924aa63f1523c52738a850b0b647c80fc",
+      "payload_sha256": "2898ff088f0c80799f86284ff02ddec4e74757396a44538cf8c2f6f1873f966c",
+      "bytes": 170203,
+      "cost": {
+        "active_phase_seconds": 125.28747510910034,
+        "cohort_thread_cpu_seconds": 0.575094501,
+        "evaluation_cpu_seconds": 49.487531649999994,
+        "model_rounds": 750,
+        "native_cpu_seconds": 327.6684386929999,
+        "raw_cpu_seconds": 377.73106484399995,
+        "resident_wait_seconds": 0.00011182576417922974,
+        "wall_seconds": 125.12199884466827
+      },
+      "protection_a": {
+        "still_climbing": true,
+        "best_minus_anchor_se": 0.03875174222804179,
+        "round_gap": 10
+      },
+      "l20_round_50": {
+        "all": {
+          "days": 308,
+          "mean_bp": 0.853879264418293,
+          "sharpe": 0.4108757383817471,
+          "s7": {
+            "delisting": 0,
+            "new_listing": 244,
+            "selected": 175451
+          }
+        },
+        "zz500": {
+          "days": 308,
+          "mean_bp": -2.2110497285641797,
+          "sharpe": -0.9102325846448892,
+          "s7": {
+            "delisting": 0,
+            "new_listing": 0,
+            "selected": 13609
+          }
+        },
+        "zz1000": {
+          "days": 308,
+          "mean_bp": -0.7066640131539365,
+          "sharpe": -0.2820689968145416,
+          "s7": {
+            "delisting": 0,
+            "new_listing": 0,
+            "selected": 32500
+          }
+        }
+      }
+    },
+    {
+      "horizon": "morning",
+      "unit_id": "3cd8dc8c789a022258c70ac8",
+      "tree_id": "t330-35990323f3fc9606",
+      "method_id": "R1-a0-full_no_decay",
+      "receipt": "/home/wangly/hdd-store/outputs/sirui/szse344-b6-w5-resume-20261106/phases/morning-50-sample/3cd8dc8c789a022258c70ac8.json",
+      "receipt_sha256": "a97f5fa815826607e12295b2b79ef9406345c84518cfcc007323ebe2b85610f9",
+      "payload_sha256": "16451915342bf3db62e18c5c7903602c7404bd19ea51e087bfb9cc395a02b421",
+      "bytes": 170992,
+      "cost": {
+        "active_phase_seconds": 152.14491057395935,
+        "cohort_thread_cpu_seconds": 0.543339614,
+        "evaluation_cpu_seconds": 44.571292701000004,
+        "model_rounds": 750,
+        "native_cpu_seconds": 250.61897449699995,
+        "raw_cpu_seconds": 295.73360681199995,
+        "resident_wait_seconds": 0.00025259703397750854,
+        "wall_seconds": 151.79168959520757
+      },
+      "protection_a": {
+        "still_climbing": true,
+        "best_minus_anchor_se": 0.0690633389920128,
+        "round_gap": 10
+      },
+      "l20_round_50": {
+        "all": {
+          "days": 308,
+          "mean_bp": 0.4027564287357751,
+          "sharpe": 0.18679177089058413,
+          "s7": {
+            "delisting": 0,
+            "new_listing": 283,
+            "selected": 175451
+          }
+        },
+        "zz500": {
+          "days": 308,
+          "mean_bp": -0.6297519036378484,
+          "sharpe": -0.2639086068828321,
+          "s7": {
+            "delisting": 0,
+            "new_listing": 0,
+            "selected": 13609
+          }
+        },
+        "zz1000": {
+          "days": 308,
+          "mean_bp": 0.12751112632844652,
+          "sharpe": 0.04842875648888407,
+          "s7": {
+            "delisting": 0,
+            "new_listing": 0,
+            "selected": 32500
+          }
+        }
+      }
+    },
+    {
+      "horizon": "morning",
+      "unit_id": "6d4dadf40c0b9f145c466a68",
+      "tree_id": "t330-25e7bb54e67326f1",
+      "method_id": "R1-a0-full_no_decay",
+      "receipt": "/home/wangly/hdd-store/outputs/sirui/szse344-b6-w5-resume-20261106/phases/morning-50-sample/6d4dadf40c0b9f145c466a68.json",
+      "receipt_sha256": "d94b92341df02f34f8cd2839101ec36fc2e989ee70853254008bce0aa46b2f8e",
+      "payload_sha256": "5d6507da0bbadba635d859b55720b44deabe4f1638b9852737ec2cfb2ede81ec",
+      "bytes": 170195,
+      "cost": {
+        "active_phase_seconds": 161.65876054763794,
+        "cohort_thread_cpu_seconds": 0.5678353439999999,
+        "evaluation_cpu_seconds": 45.253521924,
+        "model_rounds": 750,
+        "native_cpu_seconds": 199.58632116100003,
+        "raw_cpu_seconds": 245.40767842900001,
+        "resident_wait_seconds": 0.00018266402184963226,
+        "wall_seconds": 161.46357203647494
+      },
+      "protection_a": {
+        "still_climbing": true,
+        "best_minus_anchor_se": 0.49255633887936356,
+        "round_gap": 10
+      },
+      "l20_round_50": {
+        "all": {
+          "days": 308,
+          "mean_bp": -0.014036280569254486,
+          "sharpe": -0.0070431476667744165,
+          "s7": {
+            "delisting": 0,
+            "new_listing": 201,
+            "selected": 175451
+          }
+        },
+        "zz500": {
+          "days": 308,
+          "mean_bp": -1.4303781476672914,
+          "sharpe": -0.6131179238276895,
+          "s7": {
+            "delisting": 0,
+            "new_listing": 0,
+            "selected": 13609
+          }
+        },
+        "zz1000": {
+          "days": 308,
+          "mean_bp": -1.5754712778268045,
+          "sharpe": -0.6650099915223421,
+          "s7": {
+            "delisting": 0,
+            "new_listing": 0,
+            "selected": 32500
+          }
+        }
+      }
+    },
+    {
+      "horizon": "close",
+      "unit_id": "6dbd759c5bee4a95b8a26b6c",
+      "tree_id": "t330-35990323f3fc9606",
+      "method_id": "R1-a0-full_no_decay",
+      "receipt": "/home/wangly/hdd-store/outputs/sirui/szse344-b6-w5-resume-20261106/phases/close-50-sample/6dbd759c5bee4a95b8a26b6c.json",
+      "receipt_sha256": "5d308c44a29e7dd06a82a10d8330bfecfb64bb1ca59a21637992ec908ca5782f",
+      "payload_sha256": "62843227a936178332be9a3c5f975cf327ba7e0044064ade7fafe7531532871b",
+      "bytes": 171933,
+      "cost": {
+        "active_phase_seconds": 212.8202292919159,
+        "cohort_thread_cpu_seconds": 0.559343263,
+        "evaluation_cpu_seconds": 45.56938355899999,
+        "model_rounds": 750,
+        "native_cpu_seconds": 226.7865619490001,
+        "raw_cpu_seconds": 272.91528877100006,
+        "resident_wait_seconds": 0.00015231221914291382,
+        "wall_seconds": 212.6301378365606
+      },
+      "protection_a": {
+        "still_climbing": true,
+        "best_minus_anchor_se": 0.23924166007645817,
+        "round_gap": 20
+      },
+      "l20_round_50": {
+        "all": {
+          "days": 308,
+          "mean_bp": 0.6170810637519428,
+          "sharpe": 0.2418315987426742,
+          "s7": {
+            "delisting": 0,
+            "new_listing": 66,
+            "selected": 175452
+          }
+        },
+        "zz500": {
+          "days": 308,
+          "mean_bp": -2.08776925743197,
+          "sharpe": -0.7413224507299524,
+          "s7": {
+            "delisting": 0,
+            "new_listing": 0,
+            "selected": 13609
+          }
+        },
+        "zz1000": {
+          "days": 308,
+          "mean_bp": -0.7413591354520982,
+          "sharpe": -0.24265314203835986,
+          "s7": {
+            "delisting": 0,
+            "new_listing": 0,
+            "selected": 32500
+          }
+        }
+      }
+    },
+    {
+      "horizon": "close",
+      "unit_id": "7142f404e1a031d914793043",
+      "tree_id": "t330-5173e747443d3aa7",
+      "method_id": "R1-a0-full_no_decay",
+      "receipt": "/home/wangly/hdd-store/outputs/sirui/szse344-b6-w5-resume-20261106/phases/close-50-sample/7142f404e1a031d914793043.json",
+      "receipt_sha256": "53fd00dd4136fe5fca22ff9f0f876b9dd3123cdb2f00de310969642a633b1e3b",
+      "payload_sha256": "c96234a81601fe3c8e61cadfa91d9507790e968533eee8e6bf96331aac773731",
+      "bytes": 171375,
+      "cost": {
+        "active_phase_seconds": 112.40958070755005,
+        "cohort_thread_cpu_seconds": 0.539113897,
+        "evaluation_cpu_seconds": 46.603407355,
+        "model_rounds": 750,
+        "native_cpu_seconds": 189.29243943799995,
+        "raw_cpu_seconds": 236.43496068999994,
+        "resident_wait_seconds": 9.365007281303406E-05,
+        "wall_seconds": 112.07328554056585
+      },
+      "protection_a": {
+        "still_climbing": true,
+        "best_minus_anchor_se": 0.4114266011696335,
+        "round_gap": 30
+      },
+      "l20_round_50": {
+        "all": {
+          "days": 308,
+          "mean_bp": 1.1319275356261775,
+          "sharpe": 0.4547678971575432,
+          "s7": {
+            "delisting": 0,
+            "new_listing": 40,
+            "selected": 175451
+          }
+        },
+        "zz500": {
+          "days": 308,
+          "mean_bp": -1.7118385810780195,
+          "sharpe": -0.5800208842217999,
+          "s7": {
+            "delisting": 0,
+            "new_listing": 0,
+            "selected": 13609
+          }
+        },
+        "zz1000": {
+          "days": 308,
+          "mean_bp": -1.4588537899852703,
+          "sharpe": -0.4956418521451995,
+          "s7": {
+            "delisting": 0,
+            "new_listing": 0,
+            "selected": 32500
+          }
+        }
+      }
+    },
+    {
+      "horizon": "close",
+      "unit_id": "a2a25ea47ff4d1f7a2f35b4c",
+      "tree_id": "t330-5d9b69b5bc2c1cf9",
+      "method_id": "R1-a0-full_no_decay",
+      "receipt": "/home/wangly/hdd-store/outputs/sirui/szse344-b6-w5-resume-20261106/phases/close-50-sample/a2a25ea47ff4d1f7a2f35b4c.json",
+      "receipt_sha256": "de703ff943fbedb124d24c1c87b123f42693d859f9a2a87696ef751d8ac3be19",
+      "payload_sha256": "9ca9d11556323cc3e82831f3614698365ea54fa6e8935cb48867722a578764d2",
+      "bytes": 171401,
+      "cost": {
+        "active_phase_seconds": 147.0557107925415,
+        "cohort_thread_cpu_seconds": 0.616439173,
+        "evaluation_cpu_seconds": 44.87430676800002,
+        "model_rounds": 750,
+        "native_cpu_seconds": 335.65644337199996,
+        "raw_cpu_seconds": 381.14718931299996,
+        "resident_wait_seconds": 0.00019015558063983917,
+        "wall_seconds": 146.85401038639247
+      },
+      "protection_a": {
+        "still_climbing": true,
+        "best_minus_anchor_se": 0.3377489111075659,
+        "round_gap": 10
+      },
+      "l20_round_50": {
+        "all": {
+          "days": 308,
+          "mean_bp": 0.3375103675989852,
+          "sharpe": 0.14381329316988492,
+          "s7": {
+            "delisting": 0,
+            "new_listing": 43,
+            "selected": 175451
+          }
+        },
+        "zz500": {
+          "days": 308,
+          "mean_bp": -3.0525713722216166,
+          "sharpe": -1.090343442702562,
+          "s7": {
+            "delisting": 0,
+            "new_listing": 0,
+            "selected": 13609
+          }
+        },
+        "zz1000": {
+          "days": 308,
+          "mean_bp": -1.9322488073217583,
+          "sharpe": -0.6834979823315199,
+          "s7": {
+            "delisting": 0,
+            "new_listing": 0,
+            "selected": 32500
+          }
+        }
+      }
+    }
+  ],
+  "carried": [
+    {
+      "receipt": "/home/wangly/hdd-store/outputs/sirui/szse344-b6-w5-resume-20261106/phases/carried-50/45114a4b8aa39f7a9141b48a.json",
+      "source": "/home/wangly/hdd-store/outputs/sirui/szse344-b6-w5-20261106/phases/morning-50-sample/45114a4b8aa39f7a9141b48a.json",
+      "payload_sha256": "5a5973ba60ac118e1fdc062baa412e2a64ae9709d32a8662aa45ccafa7e001a7",
+      "unit_id": "45114a4b8aa39f7a9141b48a",
+      "horizon": "morning",
+      "tree_id": "t330-5d9b69b5bc2c1cf9",
+      "protection_a": {
+        "still_climbing": true,
+        "best_minus_anchor_se": 0.14704917829348918,
+        "round_gap": 10
+      },
+      "l20_round_50": {
+        "all": {
+          "days": 308,
+          "mean_bp": -0.37714816366457676,
+          "sharpe": -0.18947351878156507,
+          "s7": null
+        },
+        "zz500": {
+          "days": 308,
+          "mean_bp": -1.6835012734889172,
+          "sharpe": -0.7408385304225388,
+          "s7": null
+        },
+        "zz1000": {
+          "days": 308,
+          "mean_bp": -1.9662180820922328,
+          "sharpe": -0.8491787947126392,
+          "s7": null
+        }
+      }
+    },
+    {
+      "receipt": "/home/wangly/hdd-store/outputs/sirui/szse344-b6-w5-resume-20261106/phases/carried-50/6acdab7c755c29f570e72669.json",
+      "source": "/home/wangly/hdd-store/outputs/sirui/szse344-b6-w5-20261106/phases/morning-50-sample/6acdab7c755c29f570e72669.json",
+      "payload_sha256": "9245abe637ab30bf46a63e59b7349dcfe6877904935301f71353d8b05e0f2583",
+      "unit_id": "6acdab7c755c29f570e72669",
+      "horizon": "morning",
+      "tree_id": "t330-40ba810a472e4896",
+      "protection_a": {
+        "still_climbing": true,
+        "best_minus_anchor_se": 0.018745579410862925,
+        "round_gap": 20
+      },
+      "l20_round_50": {
+        "all": {
+          "days": 308,
+          "mean_bp": 0.8913875026079453,
+          "sharpe": 0.42363309846819597,
+          "s7": null
+        },
+        "zz500": {
+          "days": 308,
+          "mean_bp": -1.1357349678251343,
+          "sharpe": -0.482332718275574,
+          "s7": null
+        },
+        "zz1000": {
+          "days": 308,
+          "mean_bp": 0.08849675108438183,
+          "sharpe": 0.035212926492432184,
+          "s7": null
+        }
+      }
+    },
+    {
+      "receipt": "/home/wangly/hdd-store/outputs/sirui/szse344-b6-w5-resume-20261106/phases/carried-50/8574ccb7526fea17a2a60a6c.json",
+      "source": "/home/wangly/hdd-store/outputs/sirui/szse344-b6-w5-20261106/phases/morning-50-sample/8574ccb7526fea17a2a60a6c.json",
+      "payload_sha256": "fa281c1683cb60e4f58e2c219cce73b7d69ba74c4ca8e521c9dc9c34d21b5042",
+      "unit_id": "8574ccb7526fea17a2a60a6c",
+      "horizon": "morning",
+      "tree_id": "t330-d2bfc3dcf086c941",
+      "protection_a": {
+        "still_climbing": true,
+        "best_minus_anchor_se": 0.30671703388881383,
+        "round_gap": 20
+      },
+      "l20_round_50": {
+        "all": {
+          "days": 308,
+          "mean_bp": 0.578473749272798,
+          "sharpe": 0.26689434534536793,
+          "s7": null
+        },
+        "zz500": {
+          "days": 308,
+          "mean_bp": -1.5950580741439324,
+          "sharpe": -0.6656442634825349,
+          "s7": null
+        },
+        "zz1000": {
+          "days": 308,
+          "mean_bp": -0.13632228481718325,
+          "sharpe": -0.05263487596824806,
+          "s7": null
+        }
+      }
+    },
+    {
+      "receipt": "/home/wangly/hdd-store/outputs/sirui/szse344-b6-w5-resume-20261106/phases/carried-50/15e6edd8eede46b8cb5bc5ea.json",
+      "source": "/home/wangly/hdd-store/outputs/sirui/szse344-b6-w5-20261106/phases/close-50-sample/15e6edd8eede46b8cb5bc5ea.json",
+      "payload_sha256": "07df94869b0a28abd509d89f0a637c77b78c22432cc5e63d233276e2673f4c84",
+      "unit_id": "15e6edd8eede46b8cb5bc5ea",
+      "horizon": "close",
+      "tree_id": "t330-40ba810a472e4896",
+      "protection_a": {
+        "still_climbing": true,
+        "best_minus_anchor_se": 0.02433487962993853,
+        "round_gap": 20
+      },
+      "l20_round_50": {
+        "all": {
+          "days": 308,
+          "mean_bp": 1.3979478325827757,
+          "sharpe": 0.5704593821395362,
+          "s7": null
+        },
+        "zz500": {
+          "days": 308,
+          "mean_bp": -2.1173885161496164,
+          "sharpe": -0.7365070650743788,
+          "s7": null
+        },
+        "zz1000": {
+          "days": 308,
+          "mean_bp": -0.6021789802466507,
+          "sharpe": -0.2117201632334702,
+          "s7": null
+        }
+      }
+    },
+    {
+      "receipt": "/home/wangly/hdd-store/outputs/sirui/szse344-b6-w5-resume-20261106/phases/carried-50/5ca33c0f89ad140663701d0f.json",
+      "source": "/home/wangly/hdd-store/outputs/sirui/szse344-b6-w5-20261106/phases/close-50-sample/5ca33c0f89ad140663701d0f.json",
+      "payload_sha256": "552059f7c2e418e89c21b04c2590c1a7568cdfeceb9ee7b3d3148fe8926ea2b5",
+      "unit_id": "5ca33c0f89ad140663701d0f",
+      "horizon": "close",
+      "tree_id": "t330-1f235da95d4fc382",
+      "protection_a": {
+        "still_climbing": true,
+        "best_minus_anchor_se": 0.0,
+        "round_gap": 0
+      },
+      "l20_round_50": {
+        "all": {
+          "days": 308,
+          "mean_bp": 0.39195243995666135,
+          "sharpe": 0.1515558231697417,
+          "s7": null
+        },
+        "zz500": {
+          "days": 308,
+          "mean_bp": -2.607930465992285,
+          "sharpe": -0.8973351853326373,
+          "s7": null
+        },
+        "zz1000": {
+          "days": 308,
+          "mean_bp": -1.588997571804723,
+          "sharpe": -0.5207414646602168,
+          "s7": null
+        }
+      }
+    },
+    {
+      "receipt": "/home/wangly/hdd-store/outputs/sirui/szse344-b6-w5-resume-20261106/phases/carried-50/7d29c772ab91b563845660bb.json",
+      "source": "/home/wangly/hdd-store/outputs/sirui/szse344-b6-w5-20261106/phases/close-50-sample/7d29c772ab91b563845660bb.json",
+      "payload_sha256": "55a84abce1abcd05ca4dd837bdb89817f7ed5a4d1508e042a7e4c39c764a06dd",
+      "unit_id": "7d29c772ab91b563845660bb",
+      "horizon": "close",
+      "tree_id": "t330-d2bfc3dcf086c941",
+      "protection_a": {
+        "still_climbing": true,
+        "best_minus_anchor_se": 0.2108912952918421,
+        "round_gap": 30
+      },
+      "l20_round_50": {
+        "all": {
+          "days": 308,
+          "mean_bp": 1.0844508459042705,
+          "sharpe": 0.43025175415568423,
+          "s7": null
+        },
+        "zz500": {
+          "days": 308,
+          "mean_bp": -3.3110135789430197,
+          "sharpe": -1.1393312777596456,
+          "s7": null
+        },
+        "zz1000": {
+          "days": 308,
+          "mean_bp": -0.47509170075787327,
+          "sharpe": -0.1621619237346367,
+          "s7": null
+        }
+      }
+    },
+    {
+      "receipt": "/home/wangly/hdd-store/outputs/sirui/szse344-b6-w5-resume-20261106/phases/carried-50/db521304f46249b70ed66b58.json",
+      "source": "/home/wangly/hdd-store/outputs/sirui/szse344-b6-w5-20261106/phases/close-50-sample/db521304f46249b70ed66b58.json",
+      "payload_sha256": "4d96068fced7228a9b75efa0e9f7350a2dbccb19746f9863d4af51e8a72d0542",
+      "unit_id": "db521304f46249b70ed66b58",
+      "horizon": "close",
+      "tree_id": "t330-e77755d77e29752f",
+      "protection_a": {
+        "still_climbing": true,
+        "best_minus_anchor_se": 0.14815508391222817,
+        "round_gap": 10
+      },
+      "l20_round_50": {
+        "all": {
+          "days": 308,
+          "mean_bp": 0.555420342073201,
+          "sharpe": 0.2353925684127193,
+          "s7": null
+        },
+        "zz500": {
+          "days": 308,
+          "mean_bp": -3.312764790291231,
+          "sharpe": -1.1830846579398155,
+          "s7": null
+        },
+        "zz1000": {
+          "days": 308,
+          "mean_bp": -2.2024651249851477,
+          "sharpe": -0.7715365680612962,
+          "s7": null
+        }
+      }
+    }
+  ],
+  "meters": [
+    {
+      "horizon": "morning",
+      "cpu": 1599.1655059999998,
+      "ids": [
+        "078144bb89e28d90e73c60f6",
+        "3cd8dc8c789a022258c70ac8",
+        "6d4dadf40c0b9f145c466a68"
+      ],
+      "manifest_hash": "f5f761ea8a3ddcbdd9f368087bf38d15dc486a1e09b90552db7f25ec537267b9",
+      "wall": 278.32313537597656
+    },
+    {
+      "horizon": "close",
+      "cpu": 1718.2693600000002,
+      "ids": [
+        "6dbd759c5bee4a95b8a26b6c",
+        "7142f404e1a031d914793043",
+        "a2a25ea47ff4d1f7a2f35b4c"
+      ],
+      "manifest_hash": "6213fd70e2e07894c703b08317f353a532fc1f0eb57e7231bf254ed9a667dc76",
+      "wall": 260.0529797077179
+    }
+  ],
+  "retention": {
+    "root": "/home/wangly/hdd-store/outputs/sirui/szse344-b6-w5-resume-20261106",
+    "objects": 25,
+    "bytes": 1392351,
+    "hot_files": 34,
+    "hot_dirs": 2,
+    "hot_logical_bytes": 4282560484
+  },
+  "recorded_at": "2026-11-06T13:35:59.836762+08:00",
+  "release": {
+    "released_at": "2026-11-06T13:36:29.940421+08:00",
+    "removed_files": 34,
+    "removed_directories": 3,
+    "logical_bytes": 4282560484,
+    "allocated_bytes": 4282662912,
+    "root_absent": true,
+    "no_task_scope_or_timer": true,
+    "lock_free": true,
+    "control_retained_bytes": 590478
+  }
+}
