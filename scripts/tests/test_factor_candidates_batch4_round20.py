@@ -239,6 +239,24 @@ def test_receiver_coerces_capture_epoch_overflow():
     assert arrival.iloc[2:].isna().all()
 
 
+def test_zoned_receipts_keep_fixed_offsets_without_tzdata_metadata(monkeypatch):
+    decoder = pd.to_datetime
+
+    def without_metadata(*args, **kwargs):
+        if kwargs.get("utc") and kwargs.get("format") == "ISO8601":
+            raise ImportError("Can't determine version for tzdata")
+        return decoder(*args, **kwargs)
+
+    monkeypatch.setattr(pd, "to_datetime", without_metadata)
+    source = pd.Series([DAY+"T09:34:58.123456789+08:00", DAY+"T01:34:58Z",
+                        DAY+"T03:34:58+0200", DAY+"T00:34:58-0100",
+                        DAY+"T09:34:58+08:60", DAY+"T01:34:58"], dtype="string")
+    utc = sources.zoned_source_utc(source, DAY)
+    assert utc.iloc[0] == pd.Timestamp(DAY+"T01:34:58.123456789Z")
+    assert utc.iloc[1:4].eq(pd.Timestamp(DAY+"T01:34:58Z")).all()
+    assert utc.iloc[4:].isna().all()
+
+
 def test_checkpoint_is_read_back_and_resume_rejects_changed_payload(tmp_path):
     store = runner.Store(tmp_path / "run", tmp_path)
     original = pd.DataFrame(dict(date=[DAY],code=[CODE],x=[1.]))

@@ -29,7 +29,7 @@ MIB = 1 << 20
 _BATCH_CONTEXT = None
 # The bounded capture decoder preserves successful reductions from the first
 # revision. Other decoder changes require a new checkpoint identity.
-_CAPTURE_ENGINE = "2d02f544aaae2ec401cb3819fd5fee65063adb69fe32b08f294820a1089ef873"
+_CAPTURE_ENGINE = "e33b96f6377229ea21d485a4458416c3b4584194b2f492345f094479c71dc869"
 _INITIAL_ENGINE = "a54b26bfbc10456433253fb37d516042ba74d2f5654af304b5f4530e07242570"
 _INITIAL_REVISION = "bc5551f4b7772f904f0d4fbf3687c2c85da783a9"
 _CAPTURE_MODULE = "factor_candidates_batch4_sources.py"

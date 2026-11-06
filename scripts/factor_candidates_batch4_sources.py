@@ -349,6 +349,30 @@ def clock_document():
     return data
 
 
+def zoned_source_utc(source, day):
+    zone = r"(?:Z|[+-][0-9]{2}:?[0-9]{2})$"
+    stamped = source.where(source.str.contains(zone, na=False))
+    try:
+        return pd.to_datetime(stamped, format="ISO8601", utc=True, errors="coerce")
+    except ImportError as error:
+        if str(error) != "Can't determine version for tzdata":
+            raise
+    # Signed Pandas builds without tzdata metadata can still decode fixed offsets.
+    parts = stamped.str.extract(r"([+-])([0-9]{2}):?([0-9]{2})$")
+    hours, minutes = (pd.to_numeric(parts[i], errors="coerce") for i in (1, 2))
+    valid = stamped.str.endswith("Z", na=False) | (hours.lt(24) & minutes.lt(60))
+    offset = (hours * 60 + minutes).fillna(0).astype("int64")
+    offset = offset.mask(parts[0].eq("-").fillna(False), -offset)
+    wall = pd.to_datetime(stamped.where(valid).str.replace(zone, "", regex=True),
+                          format="ISO8601", errors="coerce")
+    center, span = pd.Timestamp(day), pd.Timedelta(days=2)
+    wall = wall.where(wall.ge(center - span) & wall.lt(center + span))
+    utc = wall - pd.to_timedelta(offset, unit="min")
+    unit = np.datetime_data(utc.dtype)[0]
+    return pd.Series(pd.to_datetime(utc.array.asi8, unit=unit, utc=True, errors="coerce"),
+                     index=source.index)
+
+
 def arrival_times(raw, day):
     """Use a same-day UTC capture stamp or an explicitly zoned source receipt."""
     capture = pd.to_numeric(raw["capture_received_utc_us"], errors="coerce")
@@ -357,9 +381,7 @@ def arrival_times(raw, day):
     # Pandas can overflow during float scaling before errors="coerce" takes effect.
     representable = capture.gt(0) & capture.le(max_capture)
     utc = pd.to_datetime(capture.where(representable), unit="us", utc=True, errors="coerce")
-    source = raw["source_receive_time"].astype("string")
-    zoned = source.str.contains(r"(?:Z|[+-][0-9]{2}:?[0-9]{2})$", na=False)
-    source_utc = pd.to_datetime(source.where(zoned), format="ISO8601", utc=True, errors="coerce")
+    source_utc = zoned_source_utc(raw["source_receive_time"].astype("string"), day)
     received = utc.fillna(source_utc)
     utc_naive = pd.Series(pd.to_datetime(received.array.asi8, unit=received.dtype.unit, errors="coerce"),
                           index=raw.index)
