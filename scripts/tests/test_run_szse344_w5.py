@@ -9,10 +9,11 @@ import pytest
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 import run_szse344_w5 as w5
 from algobench.ml.cohort_scheduler import run_cohort_queue
-from algobench.ml.contracts import ContractError
+from algobench.ml.contracts import ContractError, logical_hash
 from algobench.ml.szse344_contract import V2_CONFIG, load_contract
 from algobench.ml.szse344_evaluation import evaluate_checkpoint
 from algobench.ml.szse344_quotes import QuoteDayBlock
+from algobench.ml.szse344_search import summarize_development, training_units
 from test_measure_szse344_cohort_queue import PathProbe, jobs
 
 
@@ -84,6 +85,20 @@ def test_s7_counts_the_exact_members_in_each_lane():
     lanes = {r['strategy']:r['s7'] for r in rows if r['q'] == .2}
     assert lanes['L']['new_listing'] == lanes['S']['delisting'] == 1
     assert lanes['A']['selected'] == lanes['L']['selected'] + lanes['S']['selected']
+
+    manifest = dict(horizon='close', stage=2, input_hash='toy', contract_hash='toy',
+                    stopping_rule='D8', candidates=[dict(candidate, tree_id='test')], report_s7=True)
+    unit = training_units(manifest)[0]
+    queued = dict(job, id=unit['unit_id'], unit=unit, manifest_hash=logical_hash(manifest),
+                  stopping_rule='D8', block_for=lambda day: replace(block, trade_date=day))
+    [result] = run_cohort_queue(load_contract(), [queued], path_factory=PathProbe, workers=2,
+                                evaluation_workers=1)
+    folds = {f.fold_id: len(f.validation_dates) for f in job['folds']}
+    summarize_development(manifest, {unit['unit_id']: result}, expected_folds=folds)
+    assert all('s7' in row for point in result['checkpoint_curve'] for row in point['metrics'])
+    del result['records'][0]['s7']
+    with pytest.raises(ContractError, match='S7'):
+        summarize_development(manifest, {unit['unit_id']: result}, expected_folds=folds)
 
 
 def test_gate_charges_restart_prefixes_and_evaluation_only_supplement():

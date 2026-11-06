@@ -97,7 +97,7 @@ def build_plan(contract, source, revision, approval):
                 for c in candidates]
         manifests[horizon] = dict(horizon=horizon, stage=2, contract_hash=contract.contract_hash(),
             input_hash=v4.COLLECTION_SHA, parent_hash=source['manifests'][horizon], stopping_rule='D8',
-            candidates=rows, fold_indices=list(range(15)), halving_rounds=list(ROUNDS))
+            candidates=rows, fold_indices=list(range(15)), halving_rounds=list(ROUNDS), report_s7=True)
     return dict(schema='szse344-b6-w5-v1', revision=revision, plan_revision=PLAN_REVISION,
         stage1=source, manifests=manifests, design_hash=design['draft_hash'], authorization=approval,
         replay='deterministic_native_rounds', limit_seconds=LIMIT, speed_gate_seconds=GATE,
@@ -362,7 +362,7 @@ def business(plan, run, data, folds, subsets, elapsed):
     store.put('frozen-survivors.json', dict(plan_hash=logical_hash(plan), candidates=survivors))
     m10 = m10_jobs(survivors, folds=folds, block_for=first.block_lookup(data['m10']),
                    manifest_hash=v4.COLLECTION_SHA, subsets=subsets)
-    supplement = dict(horizon='m10', stage=2, stopping_rule='D8', purpose='evaluation_only',
+    supplement = dict(horizon='m10', stage=2, stopping_rule='D8', purpose='evaluation_only', report_s7=True,
         contract_hash=run.contract.contract_hash(), input_hash=v4.COLLECTION_SHA,
         candidates=[j['unit']['candidates'][0] for j in m10], survivor_hash=logical_hash(survivors))
     store.put('m10/manifest.json', supplement)

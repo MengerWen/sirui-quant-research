@@ -168,6 +168,11 @@ def summarize_development(manifest, unit_results, *, expected_folds, through=Non
                 n = expected_folds.get(row['fold_id'])
                 if row['expected_days'] != n:
                     raise ContractError('每折预期日期数不一致')
+                if manifest.get('report_s7'):
+                    counts = row.get('s7', {})
+                    if (set(counts) != {'selected', 'new_listing', 'delisting'}
+                            or any(type(v) is not int or v < 0 or v > counts['selected'] for v in counts.values())):
+                        raise ContractError('W5 检查点缺少有效的 S7 入选统计')
                 for field, missing in (('total','missing_days'),('long','long_missing_days'),('short','short_missing_days')):
                     if row[field]['n'] + row[missing] != n or row[missing] < 0:
                         raise ContractError('累计有效日期数与缺失日期证据不一致')

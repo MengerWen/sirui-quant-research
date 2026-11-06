@@ -61,6 +61,8 @@ class EvaluationWorkers:
         for block, view in zip(blocks, views, strict=True):
             if getattr(block, 'short_return', None) is not None:
                 view.short_return, view.mid_return = block.short_return, block.mid_return
+            if getattr(block, 'security_flags', None) is not None:
+                view.security_flags = block.security_flags
         if kwargs.get('subsets'):
             dates = {str(b.trade_date) for b in blocks}
             kwargs['subsets'] = {name: {day: members for day, members in values.items() if day in dates}
