@@ -1,101 +1,925 @@
 {
   "schema": "factor-candidates-batch4a-acceptance-v1",
   "date": "2026-11-06",
-  "status": "blocked_before_launch",
-  "formal_acceptance_executed": false,
-  "accepted": [],
-  "failed": [],
-  "local_code": {
-    "sha": "7ee9e2f1a6429b833cc946a1279416044ca1c93b",
-    "github_verified": true,
-    "synced_to_wenjie": false
-  },
-  "preregistrations": [
-    {
-      "path": "PLAN/factor_preregister_candidates_batch4a_v1.yaml",
-      "sha256": "6d8550e01b0fc0425d05dd644085545443b177ca7c8fe1eedc119892a91fd8ef"
-    }
-  ],
-  "prerequisites": {
-    "system_disk": {
-      "status": "failed",
-      "account": "wenjie",
-      "filesystem": "/dev/sdi2",
-      "observations": [
-        "2026-11-06T14:26:38+08:00",
-        "2026-11-06T14:38:05+08:00",
-        "2026-11-06T14:49:18+08:00",
-        "2026-11-06T15:01:03+08:00"
-      ],
-      "used_kib": 9052988,
-      "hard_limit_kib": 10000000,
-      "free_bytes": 969740288,
-      "reserve_bytes": 1073741824,
-      "control_margin_bytes": 67108864,
-      "additional_bytes_needed": 171110400
+  "formal_acceptance_executed": true,
+  "acceptance": {
+    "status": "verified",
+    "gate": {
+      "identity": {
+        "batch": "4a",
+        "registries": [
+          {
+            "path": "PLAN/factor_preregister_candidates_batch4a_v1.yaml",
+            "sha256": "6d8550e01b0fc0425d05dd644085545443b177ca7c8fe1eedc119892a91fd8ef"
+          }
+        ],
+        "code_sha": "586b6059e87895ee6305b8a0dd440a28b61bf4ed",
+        "copy_manifest_sha256": "aac5553359a3de0fea189eac20b8f4158e4626029da5991ecbf0426d2fc96817",
+        "transfer_receipt_sha256": "df858debf8a06086fe4c089330154d20b1f621cc37356269a84db1d2c18da5db",
+        "clock_sha256": null
+      },
+      "quarter_days": 58,
+      "quarter_seconds": 27.57299424149096,
+      "projected_seconds": 347.0292203151139,
+      "upper_seconds": 465.23116599183464,
+      "cap_seconds": 21600,
+      "passed": true,
+      "preview": {
+        "path": "/home/wenjie/hdd-store/outputs/sirui/factor-candidates/batch4a/fc-batch4a-20261106-r01/trial/market-preview.parquet",
+        "sha256": "2087cb285ed399bb12f0d5bb728056e917acc6b58a245a2b6a021fe6b1007cb2",
+        "bytes": 17545,
+        "rows": 58
+      }
     },
-    "copy_inventory": {
-      "status": "incomplete",
-      "matched_filenames": 105,
-      "expected": 114,
-      "monthly_present": 39,
-      "monthly_expected": 39,
-      "comparison_present": 66,
-      "comparison_expected": 75,
-      "checked_at": "2026-11-06T15:01:03+08:00",
-      "sha256_verified": 0
+    "source": {
+      "days": 683,
+      "query_count": 0,
+      "read_rows": 0,
+      "bytes_read": 0,
+      "source_cpu_seconds": 390.150349924,
+      "checkpoint_seconds": 336.57346171326935,
+      "primitive_bytes": 293269,
+      "primitive_files_count": 32
     },
-    "account_resources": {
-      "at": "2026-11-06T15:01:03+08:00",
-      "peers": [
+    "accepted": [
+      "VAR-BASIS-IM-001-01",
+      "VAR-BASIS-IM-001-03",
+      "VAR-BASIS-LEAD-002-01",
+      "VAR-BASIS-LEAD-002-02",
+      "VAR-BASIS-LEAD-002-03",
+      "VAR-BASIS-LEAD-002-04",
+      "VAR-MARKET-ABSORB-001-01",
+      "VAR-MARKET-ABSORB-001-02",
+      "VAR-MARKET-ABSORB-001-03"
+    ],
+    "failed": [],
+    "independent_audits": [
+      {
+        "date": "2024-01-02",
+        "column": "VAR-BASIS-IM-001-01",
+        "prefix": true,
+        "future": true
+      },
+      {
+        "date": "2024-01-02",
+        "column": "VAR-BASIS-LEAD-002-01",
+        "prefix": true,
+        "future": true
+      },
+      {
+        "date": "2024-01-02",
+        "column": "VAR-BASIS-LEAD-002-02",
+        "prefix": true,
+        "future": true
+      },
+      {
+        "date": "2024-01-02",
+        "column": "VAR-BASIS-LEAD-002-03",
+        "prefix": true,
+        "future": true
+      },
+      {
+        "date": "2024-01-02",
+        "column": "VAR-BASIS-LEAD-002-04",
+        "prefix": true,
+        "future": true
+      },
+      {
+        "date": "2024-01-02",
+        "column": "VAR-MARKET-ABSORB-001-01",
+        "prefix": true,
+        "future": true
+      },
+      {
+        "date": "2024-01-02",
+        "column": "VAR-BASIS-IM-001-03",
+        "prefix": true,
+        "future": true
+      },
+      {
+        "date": "2024-01-02",
+        "column": "VAR-MARKET-ABSORB-001-02",
+        "prefix": true,
+        "future": true
+      },
+      {
+        "date": "2024-01-02",
+        "column": "VAR-MARKET-ABSORB-001-03",
+        "prefix": true,
+        "future": true
+      },
+      {
+        "date": "2024-04-26",
+        "column": "VAR-BASIS-IM-001-01",
+        "prefix": true,
+        "future": true
+      },
+      {
+        "date": "2024-04-26",
+        "column": "VAR-BASIS-LEAD-002-01",
+        "prefix": true,
+        "future": true
+      },
+      {
+        "date": "2024-04-26",
+        "column": "VAR-BASIS-LEAD-002-02",
+        "prefix": true,
+        "future": true
+      },
+      {
+        "date": "2024-04-26",
+        "column": "VAR-BASIS-LEAD-002-03",
+        "prefix": true,
+        "future": true
+      },
+      {
+        "date": "2024-04-26",
+        "column": "VAR-BASIS-LEAD-002-04",
+        "prefix": true,
+        "future": true
+      },
+      {
+        "date": "2024-04-26",
+        "column": "VAR-MARKET-ABSORB-001-01",
+        "prefix": true,
+        "future": true
+      },
+      {
+        "date": "2024-04-26",
+        "column": "VAR-BASIS-IM-001-03",
+        "prefix": true,
+        "future": true
+      },
+      {
+        "date": "2024-04-26",
+        "column": "VAR-MARKET-ABSORB-001-02",
+        "prefix": true,
+        "future": true
+      },
+      {
+        "date": "2024-04-26",
+        "column": "VAR-MARKET-ABSORB-001-03",
+        "prefix": true,
+        "future": true
+      },
+      {
+        "date": "2024-08-16",
+        "column": "VAR-BASIS-IM-001-01",
+        "prefix": true,
+        "future": true
+      },
+      {
+        "date": "2024-08-16",
+        "column": "VAR-BASIS-LEAD-002-01",
+        "prefix": true,
+        "future": true
+      },
+      {
+        "date": "2024-08-16",
+        "column": "VAR-BASIS-LEAD-002-02",
+        "prefix": true,
+        "future": true
+      },
+      {
+        "date": "2024-08-16",
+        "column": "VAR-BASIS-LEAD-002-03",
+        "prefix": true,
+        "future": true
+      },
+      {
+        "date": "2024-08-16",
+        "column": "VAR-BASIS-LEAD-002-04",
+        "prefix": true,
+        "future": true
+      },
+      {
+        "date": "2024-08-16",
+        "column": "VAR-MARKET-ABSORB-001-01",
+        "prefix": true,
+        "future": true
+      },
+      {
+        "date": "2024-08-16",
+        "column": "VAR-BASIS-IM-001-03",
+        "prefix": true,
+        "future": true
+      },
+      {
+        "date": "2024-08-16",
+        "column": "VAR-MARKET-ABSORB-001-02",
+        "prefix": true,
+        "future": true
+      },
+      {
+        "date": "2024-08-16",
+        "column": "VAR-MARKET-ABSORB-001-03",
+        "prefix": true,
+        "future": true
+      },
+      {
+        "date": "2024-12-11",
+        "column": "VAR-BASIS-IM-001-01",
+        "prefix": true,
+        "future": true
+      },
+      {
+        "date": "2024-12-11",
+        "column": "VAR-BASIS-LEAD-002-01",
+        "prefix": true,
+        "future": true
+      },
+      {
+        "date": "2024-12-11",
+        "column": "VAR-BASIS-LEAD-002-02",
+        "prefix": true,
+        "future": true
+      },
+      {
+        "date": "2024-12-11",
+        "column": "VAR-BASIS-LEAD-002-03",
+        "prefix": true,
+        "future": true
+      },
+      {
+        "date": "2024-12-11",
+        "column": "VAR-BASIS-LEAD-002-04",
+        "prefix": true,
+        "future": true
+      },
+      {
+        "date": "2024-12-11",
+        "column": "VAR-MARKET-ABSORB-001-01",
+        "prefix": true,
+        "future": true
+      },
+      {
+        "date": "2024-12-11",
+        "column": "VAR-BASIS-IM-001-03",
+        "prefix": true,
+        "future": true
+      },
+      {
+        "date": "2024-12-11",
+        "column": "VAR-MARKET-ABSORB-001-02",
+        "prefix": true,
+        "future": true
+      },
+      {
+        "date": "2024-12-11",
+        "column": "VAR-MARKET-ABSORB-001-03",
+        "prefix": true,
+        "future": true
+      },
+      {
+        "date": "2025-04-08",
+        "column": "VAR-BASIS-IM-001-01",
+        "prefix": true,
+        "future": true
+      },
+      {
+        "date": "2025-04-08",
+        "column": "VAR-BASIS-LEAD-002-01",
+        "prefix": true,
+        "future": true
+      },
+      {
+        "date": "2025-04-08",
+        "column": "VAR-BASIS-LEAD-002-02",
+        "prefix": true,
+        "future": true
+      },
+      {
+        "date": "2025-04-08",
+        "column": "VAR-BASIS-LEAD-002-03",
+        "prefix": true,
+        "future": true
+      },
+      {
+        "date": "2025-04-08",
+        "column": "VAR-BASIS-LEAD-002-04",
+        "prefix": true,
+        "future": true
+      },
+      {
+        "date": "2025-04-08",
+        "column": "VAR-MARKET-ABSORB-001-01",
+        "prefix": true,
+        "future": true
+      },
+      {
+        "date": "2025-04-08",
+        "column": "VAR-BASIS-IM-001-03",
+        "prefix": true,
+        "future": true
+      },
+      {
+        "date": "2025-04-08",
+        "column": "VAR-MARKET-ABSORB-001-02",
+        "prefix": true,
+        "future": true
+      },
+      {
+        "date": "2025-04-08",
+        "column": "VAR-MARKET-ABSORB-001-03",
+        "prefix": true,
+        "future": true
+      },
+      {
+        "date": "2025-07-28",
+        "column": "VAR-BASIS-IM-001-01",
+        "prefix": true,
+        "future": true
+      },
+      {
+        "date": "2025-07-28",
+        "column": "VAR-BASIS-LEAD-002-01",
+        "prefix": true,
+        "future": true
+      },
+      {
+        "date": "2025-07-28",
+        "column": "VAR-BASIS-LEAD-002-02",
+        "prefix": true,
+        "future": true
+      },
+      {
+        "date": "2025-07-28",
+        "column": "VAR-BASIS-LEAD-002-03",
+        "prefix": true,
+        "future": true
+      },
+      {
+        "date": "2025-07-28",
+        "column": "VAR-BASIS-LEAD-002-04",
+        "prefix": true,
+        "future": true
+      },
+      {
+        "date": "2025-07-28",
+        "column": "VAR-MARKET-ABSORB-001-01",
+        "prefix": true,
+        "future": true
+      },
+      {
+        "date": "2025-07-28",
+        "column": "VAR-BASIS-IM-001-03",
+        "prefix": true,
+        "future": true
+      },
+      {
+        "date": "2025-07-28",
+        "column": "VAR-MARKET-ABSORB-001-02",
+        "prefix": true,
+        "future": true
+      },
+      {
+        "date": "2025-07-28",
+        "column": "VAR-MARKET-ABSORB-001-03",
+        "prefix": true,
+        "future": true
+      },
+      {
+        "date": "2025-11-19",
+        "column": "VAR-BASIS-IM-001-01",
+        "prefix": true,
+        "future": true
+      },
+      {
+        "date": "2025-11-19",
+        "column": "VAR-BASIS-LEAD-002-01",
+        "prefix": true,
+        "future": true
+      },
+      {
+        "date": "2025-11-19",
+        "column": "VAR-BASIS-LEAD-002-02",
+        "prefix": true,
+        "future": true
+      },
+      {
+        "date": "2025-11-19",
+        "column": "VAR-BASIS-LEAD-002-03",
+        "prefix": true,
+        "future": true
+      },
+      {
+        "date": "2025-11-19",
+        "column": "VAR-BASIS-LEAD-002-04",
+        "prefix": true,
+        "future": true
+      },
+      {
+        "date": "2025-11-19",
+        "column": "VAR-MARKET-ABSORB-001-01",
+        "prefix": true,
+        "future": true
+      },
+      {
+        "date": "2025-11-19",
+        "column": "VAR-BASIS-IM-001-03",
+        "prefix": true,
+        "future": true
+      },
+      {
+        "date": "2025-11-19",
+        "column": "VAR-MARKET-ABSORB-001-02",
+        "prefix": true,
+        "future": true
+      },
+      {
+        "date": "2025-11-19",
+        "column": "VAR-MARKET-ABSORB-001-03",
+        "prefix": true,
+        "future": true
+      },
+      {
+        "date": "2026-03-17",
+        "column": "VAR-BASIS-IM-001-01",
+        "prefix": true,
+        "future": true
+      },
+      {
+        "date": "2026-03-17",
+        "column": "VAR-BASIS-LEAD-002-01",
+        "prefix": true,
+        "future": true
+      },
+      {
+        "date": "2026-03-17",
+        "column": "VAR-BASIS-LEAD-002-02",
+        "prefix": true,
+        "future": true
+      },
+      {
+        "date": "2026-03-17",
+        "column": "VAR-BASIS-LEAD-002-03",
+        "prefix": true,
+        "future": true
+      },
+      {
+        "date": "2026-03-17",
+        "column": "VAR-BASIS-LEAD-002-04",
+        "prefix": true,
+        "future": true
+      },
+      {
+        "date": "2026-03-17",
+        "column": "VAR-MARKET-ABSORB-001-01",
+        "prefix": true,
+        "future": true
+      },
+      {
+        "date": "2026-03-17",
+        "column": "VAR-BASIS-IM-001-03",
+        "prefix": true,
+        "future": true
+      },
+      {
+        "date": "2026-03-17",
+        "column": "VAR-MARKET-ABSORB-001-02",
+        "prefix": true,
+        "future": true
+      },
+      {
+        "date": "2026-03-17",
+        "column": "VAR-MARKET-ABSORB-001-03",
+        "prefix": true,
+        "future": true
+      },
+      {
+        "date": "2026-07-08",
+        "column": "VAR-BASIS-IM-001-01",
+        "prefix": true,
+        "future": true
+      },
+      {
+        "date": "2026-07-08",
+        "column": "VAR-BASIS-LEAD-002-01",
+        "prefix": true,
+        "future": true
+      },
+      {
+        "date": "2026-07-08",
+        "column": "VAR-BASIS-LEAD-002-02",
+        "prefix": true,
+        "future": true
+      },
+      {
+        "date": "2026-07-08",
+        "column": "VAR-BASIS-LEAD-002-03",
+        "prefix": true,
+        "future": true
+      },
+      {
+        "date": "2026-07-08",
+        "column": "VAR-BASIS-LEAD-002-04",
+        "prefix": true,
+        "future": true
+      },
+      {
+        "date": "2026-07-08",
+        "column": "VAR-MARKET-ABSORB-001-01",
+        "prefix": true,
+        "future": true
+      },
+      {
+        "date": "2026-07-08",
+        "column": "VAR-BASIS-IM-001-03",
+        "prefix": true,
+        "future": true
+      },
+      {
+        "date": "2026-07-08",
+        "column": "VAR-MARKET-ABSORB-001-02",
+        "prefix": true,
+        "future": true
+      },
+      {
+        "date": "2026-07-08",
+        "column": "VAR-MARKET-ABSORB-001-03",
+        "prefix": true,
+        "future": true
+      },
+      {
+        "date": "2026-10-30",
+        "column": "VAR-BASIS-IM-001-01",
+        "prefix": true,
+        "future": true
+      },
+      {
+        "date": "2026-10-30",
+        "column": "VAR-BASIS-LEAD-002-01",
+        "prefix": true,
+        "future": true
+      },
+      {
+        "date": "2026-10-30",
+        "column": "VAR-BASIS-LEAD-002-02",
+        "prefix": true,
+        "future": true
+      },
+      {
+        "date": "2026-10-30",
+        "column": "VAR-BASIS-LEAD-002-03",
+        "prefix": true,
+        "future": true
+      },
+      {
+        "date": "2026-10-30",
+        "column": "VAR-BASIS-LEAD-002-04",
+        "prefix": true,
+        "future": true
+      },
+      {
+        "date": "2026-10-30",
+        "column": "VAR-MARKET-ABSORB-001-01",
+        "prefix": true,
+        "future": true
+      },
+      {
+        "date": "2026-10-30",
+        "column": "VAR-BASIS-IM-001-03",
+        "prefix": true,
+        "future": true
+      },
+      {
+        "date": "2026-10-30",
+        "column": "VAR-MARKET-ABSORB-001-02",
+        "prefix": true,
+        "future": true
+      },
+      {
+        "date": "2026-10-30",
+        "column": "VAR-MARKET-ABSORB-001-03",
+        "prefix": true,
+        "future": true
+      }
+    ],
+    "n_N": {
+      "n": {
+        "0.0": 5032,
+        "0.01": 5065.82,
+        "0.05": 5076,
+        "0.25": 5097,
+        "0.5": 5125,
+        "0.75": 5172,
+        "0.95": 5203.9,
+        "0.99": 5213,
+        "1.0": 5216
+      },
+      "N": {
+        "0.0": 5052,
+        "0.01": 5084,
+        "0.05": 5088,
+        "0.25": 5101,
+        "0.5": 5128,
+        "0.75": 5175,
+        "0.95": 5207,
+        "0.99": 5216.18,
+        "1.0": 5220
+      },
+      "n_over_N": {
+        "0.0": 0.9889937106918238,
+        "0.01": 0.9952449458140566,
+        "0.05": 0.9972781603282034,
+        "0.25": 0.999019800039208,
+        "0.5": 0.9994139480367259,
+        "0.75": 0.9996142346484624,
+        "0.95": 1,
+        "0.99": 1,
+        "1.0": 1
+      }
+    },
+    "missing": [
+      {
+        "year": "2024",
+        "column": "VAR-BASIS-IM-001-01",
+        "rows": 242,
+        "missing": 0,
+        "rate": 0,
+        "structural_missing": 0
+      },
+      {
+        "year": "2024",
+        "column": "VAR-BASIS-IM-001-03",
+        "rows": 242,
+        "missing": 40,
+        "rate": 0.1652892561983471,
+        "structural_missing": 40
+      },
+      {
+        "year": "2024",
+        "column": "VAR-BASIS-LEAD-002-01",
+        "rows": 242,
+        "missing": 0,
+        "rate": 0,
+        "structural_missing": 0
+      },
+      {
+        "year": "2024",
+        "column": "VAR-BASIS-LEAD-002-02",
+        "rows": 242,
+        "missing": 0,
+        "rate": 0,
+        "structural_missing": 0
+      },
+      {
+        "year": "2024",
+        "column": "VAR-BASIS-LEAD-002-03",
+        "rows": 242,
+        "missing": 0,
+        "rate": 0,
+        "structural_missing": 0
+      },
+      {
+        "year": "2024",
+        "column": "VAR-BASIS-LEAD-002-04",
+        "rows": 242,
+        "missing": 0,
+        "rate": 0,
+        "structural_missing": 0
+      },
+      {
+        "year": "2024",
+        "column": "VAR-MARKET-ABSORB-001-01",
+        "rows": 242,
+        "missing": 0,
+        "rate": 0,
+        "structural_missing": 0
+      },
+      {
+        "year": "2024",
+        "column": "VAR-MARKET-ABSORB-001-02",
+        "rows": 242,
+        "missing": 40,
+        "rate": 0.1652892561983471,
+        "structural_missing": 40
+      },
+      {
+        "year": "2024",
+        "column": "VAR-MARKET-ABSORB-001-03",
+        "rows": 242,
+        "missing": 15,
+        "rate": 0.06198347107438017,
+        "structural_missing": 15
+      },
+      {
+        "year": "2025",
+        "column": "VAR-BASIS-IM-001-01",
+        "rows": 243,
+        "missing": 0,
+        "rate": 0,
+        "structural_missing": 0
+      },
+      {
+        "year": "2025",
+        "column": "VAR-BASIS-IM-001-03",
+        "rows": 243,
+        "missing": 0,
+        "rate": 0,
+        "structural_missing": 0
+      },
+      {
+        "year": "2025",
+        "column": "VAR-BASIS-LEAD-002-01",
+        "rows": 243,
+        "missing": 0,
+        "rate": 0,
+        "structural_missing": 0
+      },
+      {
+        "year": "2025",
+        "column": "VAR-BASIS-LEAD-002-02",
+        "rows": 243,
+        "missing": 0,
+        "rate": 0,
+        "structural_missing": 0
+      },
+      {
+        "year": "2025",
+        "column": "VAR-BASIS-LEAD-002-03",
+        "rows": 243,
+        "missing": 0,
+        "rate": 0,
+        "structural_missing": 0
+      },
+      {
+        "year": "2025",
+        "column": "VAR-BASIS-LEAD-002-04",
+        "rows": 243,
+        "missing": 0,
+        "rate": 0,
+        "structural_missing": 0
+      },
+      {
+        "year": "2025",
+        "column": "VAR-MARKET-ABSORB-001-01",
+        "rows": 243,
+        "missing": 0,
+        "rate": 0,
+        "structural_missing": 0
+      },
+      {
+        "year": "2025",
+        "column": "VAR-MARKET-ABSORB-001-02",
+        "rows": 243,
+        "missing": 0,
+        "rate": 0,
+        "structural_missing": 0
+      },
+      {
+        "year": "2025",
+        "column": "VAR-MARKET-ABSORB-001-03",
+        "rows": 243,
+        "missing": 0,
+        "rate": 0,
+        "structural_missing": 0
+      },
+      {
+        "year": "2026",
+        "column": "VAR-BASIS-IM-001-01",
+        "rows": 198,
+        "missing": 0,
+        "rate": 0,
+        "structural_missing": 0
+      },
+      {
+        "year": "2026",
+        "column": "VAR-BASIS-IM-001-03",
+        "rows": 198,
+        "missing": 0,
+        "rate": 0,
+        "structural_missing": 0
+      },
+      {
+        "year": "2026",
+        "column": "VAR-BASIS-LEAD-002-01",
+        "rows": 198,
+        "missing": 0,
+        "rate": 0,
+        "structural_missing": 0
+      },
+      {
+        "year": "2026",
+        "column": "VAR-BASIS-LEAD-002-02",
+        "rows": 198,
+        "missing": 0,
+        "rate": 0,
+        "structural_missing": 0
+      },
+      {
+        "year": "2026",
+        "column": "VAR-BASIS-LEAD-002-03",
+        "rows": 198,
+        "missing": 0,
+        "rate": 0,
+        "structural_missing": 0
+      },
+      {
+        "year": "2026",
+        "column": "VAR-BASIS-LEAD-002-04",
+        "rows": 198,
+        "missing": 0,
+        "rate": 0,
+        "structural_missing": 0
+      },
+      {
+        "year": "2026",
+        "column": "VAR-MARKET-ABSORB-001-01",
+        "rows": 198,
+        "missing": 0,
+        "rate": 0,
+        "structural_missing": 0
+      },
+      {
+        "year": "2026",
+        "column": "VAR-MARKET-ABSORB-001-02",
+        "rows": 198,
+        "missing": 0,
+        "rate": 0,
+        "structural_missing": 0
+      },
+      {
+        "year": "2026",
+        "column": "VAR-MARKET-ABSORB-001-03",
+        "rows": 198,
+        "missing": 0,
+        "rate": 0,
+        "structural_missing": 0
+      }
+    ],
+    "pairs_over_095": [
+      {
+        "left": "VAR-MARKET-ABSORB-001-01",
+        "right": "VAR-MARKET-ABSORB-001-03",
+        "n": 668,
+        "r": 0.966083919614067,
+        "above_095": true
+      }
+    ],
+    "files": [
+      {
+        "path": "/home/wenjie/hdd-store/outputs/sirui/factor-candidates/batch4a/fc-batch4a-20261106-r01/values/market.parquet",
+        "sha256": "222e8ecff67182518ad676ade4978c8f5433a00160cabc02ad283e270712976f",
+        "bytes": 63683,
+        "rows": 683
+      }
+    ],
+    "market_broadcast_passed": true,
+    "identity": {
+      "batch": "4a",
+      "registries": [
         {
-          "name": "guard-fc-round18-a-batch1b-receive-r04-2e4ec2b5.scope",
-          "cpu": 1,
-          "memory_limit_bytes": 2147483648,
-          "memory_current_bytes": 93536256
+          "path": "PLAN/factor_preregister_candidates_batch4a_v1.yaml",
+          "sha256": "6d8550e01b0fc0425d05dd644085545443b177ca7c8fe1eedc119892a91fd8ef"
         }
       ],
-      "expected_cpu": 16,
-      "expected_guard_memory_bytes": 51539607552,
-      "aggregate_cpu_limit": 16,
-      "aggregate_memory_limit_bytes": 107374182400,
-      "account_memory_current_bytes": 5066616832
+      "code_sha": "586b6059e87895ee6305b8a0dd440a28b61bf4ed",
+      "copy_manifest_sha256": "aac5553359a3de0fea189eac20b8f4158e4626029da5991ecbf0426d2fc96817",
+      "transfer_receipt_sha256": "df858debf8a06086fe4c089330154d20b1f621cc37356269a84db1d2c18da5db",
+      "clock_sha256": null
     },
-    "native_s3_capacity": "unverified_after_system_disk_stop",
-    "production_environment": "unverified_after_system_disk_stop"
+    "start": "2026-11-06T15:22:59.882232+08:00",
+    "end": "2026-11-06T15:29:14.764820+08:00",
+    "wall_seconds": 374.8826017603278,
+    "accounts": [
+      "wenjie"
+    ],
+    "root": "/home/wenjie/hdd-store/outputs/sirui/factor-candidates/batch4a/fc-batch4a-20261106-r01"
   },
-  "server_run": {
-    "started": false,
-    "account": "wenjie",
-    "start": null,
-    "end": null,
-    "executed_sha": null,
-    "intended_output_root": "/home/wenjie/hdd-store/outputs/sirui/factor-candidates/batch4a/fc-batch4a-20261106-r01/",
-    "output_files": [],
-    "output_bytes": 0,
-    "remote_checkout_created": false
+  "evidence": {
+    "acceptance_sha256": "e391fbe79077667ee7eb3c85207e7528b0a9ee001fa14aaa7f2f72d3d6d7aab6",
+    "complete_sha256": "aeef3c03bbd2308c9e0d608fc15e1c8828294c4f7e44c817e5b90ceb3188b55b",
+    "speed_gate_sha256": "498003c51aaaa5cef2f86402d5aa2b2d2bc4120d4ac0750a5528ec695c425e6b",
+    "inputs_sha256": "abea1d0d42e7c96dd374ac66771d161fe22b4ce8c054d1784c7b0f72c3f6af71",
+    "guard_sha256": "27653c2e27e1078e0f0101647ed9a875563c688840a1521d9dce80c7d86cb9b9",
+    "guard_path": "/home/wenjie/hdd-store/outputs/sirui/algobench/reports/guard/fc-round20-4a-01a1aab8_20261106T072259Z_bf219b3c752b40cab9593617de009456.json"
   },
-  "gate": {
-    "status": "not_run",
-    "cap_hours": 6,
-    "trial_seconds": null,
-    "projected_seconds": null,
-    "full_seconds": null
+  "inputs": {
+    "verified_at": "2026-11-06T15:23:11.836309+08:00",
+    "transfer_receipt": "/home/wenjie/hdd-store/scratch/sirui/factor-candidates/round18-a/batch1b-transfer-receipt-143-r04.json",
+    "transfer_receipt_sha256": "df858debf8a06086fe4c089330154d20b1f621cc37356269a84db1d2c18da5db",
+    "bytes": 1416171719,
+    "files": 114
   },
-  "formal_scope": {
-    "days": 683,
-    "stock_days": 3517578,
-    "first": "2024-01-02",
-    "last": "2026-10-30"
-  },
-  "per_column": {
-    "status": "not_computed",
-    "missing_rates": null,
-    "structural_missing": null,
-    "independent_prefixes": null,
-    "future_perturbations": null,
-    "correlations_over_095": null
-  },
-  "market_broadcast": null,
-  "absorb_n_N": null
+  "guard": {
+    "start_utc": "2026-11-06T07:22:59.138170Z",
+    "end_utc": "2026-11-06T07:29:17.651220Z",
+    "scope": "guard-fc-round20-4a-01a1aab8-9ecd535c.scope",
+    "exit": 0,
+    "average_effective_cores": 2.3452400659072197,
+    "cpu_system_seconds": 377.60167,
+    "cpu_throttled_seconds": 0,
+    "cpu_usage_seconds": 886.417733,
+    "cpu_user_seconds": 508.816064,
+    "io_read_bytes": 507904,
+    "io_read_operations": 18101219,
+    "io_write_bytes": 728,
+    "io_write_operations": 1639623,
+    "memory_current_end_bytes": 20598784,
+    "memory_peak_bytes": 7188135936,
+    "swap_peak_bytes": 0,
+    "wall_seconds": 377.96460408717394,
+    "business_wall": 376.5889213401824
+  }
 }

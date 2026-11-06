@@ -73,4 +73,35 @@ review:
   comments: '通过
 
     见 4.3'
-status: reviewed
+status: computed
+variants:
+- variant_id: VAR-MARKET-ABSORB-001-01
+  family_id: FAM-MARKET-ABSORB-001
+  definition: 在T−1已确定的沪深A股合格池N中，只纳入当日09:31标签分钟成交量大于0、09:31标签open与09:35标签close均有效的股票。对各股10000*ln(close_0935/open_0931)取等权截面中位数，单位bp。有效数n与T−1固定N之比至少90%，N=0缺失；T日缺成交或缺端点只减n。验收报n、N和n/N。
+  inputs:
+  - T−1已确定沪深A股名单及停复牌状态
+  - 当日09:31open与volume及09:35close
+  - 历史同口径市场量
+  computed_form: raw
+  basis: 第 19 轮审核 5节第2项，用户 2026-11-06 确认；主量照录；90%有效股票覆盖和首分钟open窗口类比已签收第2批VAR-BREADTH-ONESIDED-001-01，不沿用ETF的权重覆盖分母；历史变换参数逐列注明。
+- variant_id: VAR-MARKET-ABSORB-001-02
+  family_id: FAM-MARKET-ABSORB-001
+  definition: 01主量减此前60个交易日同口径均值，再除历史样本标准差ddof=1；至少40有效值，不含T，不取对数，零标准差缺失。历史主量仍须通过自身90%股票覆盖门；不补取热身。
+  inputs:
+  - T−1已确定沪深A股名单及停复牌状态
+  - 当日09:31open与volume及09:35close
+  - 历史同口径市场量
+  computed_form: ts_zscore_own_history
+  basis: 第 19 轮审核 5节第2项，用户 2026-11-06 确认；类比已签收第2批VAR-BREADTH-ONESIDED-001-02，采用60/40及样本标准差；第 18 轮审核接受。
+- variant_id: VAR-MARKET-ABSORB-001-03
+  family_id: FAM-MARKET-ABSORB-001
+  definition: 01主量减此前20交易日同口径主量中位数，至少15有效日，不含T；单位仍为bp，不另除尺度，缺历史则缺失。
+  inputs:
+  - T−1已确定沪深A股名单及停复牌状态
+  - 当日09:31open与volume及09:35close
+  - 历史同口径市场量
+  computed_form: vs_prior_window
+  basis: 第 19 轮审核 5节第2项，用户 2026-11-06 确认；类比已签收第2批VAR-CLOSE-CONCENTRATION-001-05的20日中位数、至少15有效值及排除本观测；第 18 轮审核接受。
+preregistration: PLAN/factor_preregister_candidates_batch4a_v1.yaml
+results:
+- research/factor-candidates/reviews/2026-11-06-batch4a-acceptance.md

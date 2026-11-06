@@ -316,13 +316,13 @@
 
 | ID | 名称 | 路线 | 状态 | 作用 | 作用层级 | 成本档 |
 | --- | --- | --- | --- | --- | --- | --- |
-| FAM-BASIS-IM-001 | 中证 1000 期指年化基差 | A | reviewed | conditioner | market | C1 |
+| FAM-BASIS-IM-001 | 中证 1000 期指年化基差 | A | computed | conditioner | market | C1 |
 
 ### DIM-FUT-LEAD · 期现同步方向与领先滞后状态
 
 | ID | 名称 | 路线 | 状态 | 作用 | 作用层级 | 成本档 |
 | --- | --- | --- | --- | --- | --- | --- |
-| FAM-BASIS-LEAD-002 | 期指相对现货的开盘领先压力 | B | reviewed | predictor | market | C1 |
+| FAM-BASIS-LEAD-002 | 期指相对现货的开盘领先压力 | B | computed | predictor | market | C1 |
 | FAM-FUTLEAD-DOMINANCE-001 | 历史期指价格发现主导度 | A | computed | conditioner | market | C1 |
 
 ### DIM-FUT-TERM · 期货期限结构、到期与移仓状态
@@ -410,7 +410,7 @@
 
 | ID | 名称 | 路线 | 状态 | 作用 | 作用层级 | 成本档 |
 | --- | --- | --- | --- | --- | --- | --- |
-| FAM-MARKET-ABSORB-001 | 开盘后共同价格压力的释放方向 | B | reviewed | predictor | market | C1 |
+| FAM-MARKET-ABSORB-001 | 开盘后共同价格压力的释放方向 | B | computed | predictor | market | C1 |
 | FAM-MARKET-GAP-001 | 市场隔夜共同重估方向 | A | computed | control | market | C0 |
 
 ### DIM-MKT-CROWD · 市场拥挤下的信号近期有效性反馈

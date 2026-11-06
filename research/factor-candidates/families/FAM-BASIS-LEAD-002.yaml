@@ -86,4 +86,44 @@ review:
   comments: '通过
 
     改归 DIM-FUT-LEAD；见 4.3'
-status: reviewed
+status: computed
+variants:
+- variant_id: VAR-BASIS-LEAD-002-01
+  family_id: FAM-BASIS-LEAD-002
+  definition: IH对000016。同期简单收益差10000*((F_end/F_start−1)−(S_end/S_start−1))，单位bp。同一实际合约与对应指数均取09:31标签open和09:35标签close。使用当日开盘前可知的米筐主力合约（rule=0、rank=1）。第19轮M2按T−1收盘持仓量复现IH/IF/IC/IM各34个切换点。距最后交易日不足5个交易日改用下一合约，计T之后至最后交易日（含）的交易日；2026-10-30之后按lv2_snapshot_workspace/src/trading_holidays.json所载沪深休市公告，从工作日中剔除休市日。
+    指数起点未能与官方日线 open 核对。沪深交易规则2.4.2、3.3.1规定09:25–09:30不接受申报，该时段无成交，成分股仍处于开盘集合竞价结果；供应商约在分钟边界前3秒切分，09:31标签open落在09:30前后。
+  inputs:
+  - IH对000016的09:31标签open和09:35标签close
+  - 当日开盘前可知的合约与到期日
+  computed_form: raw
+  basis: 第 19 轮审核 3.1、3.3，用户 2026-11-06 确认；简单收益差类比已签收3b VAR-ETF-LEAD-001-01。
+- variant_id: VAR-BASIS-LEAD-002-02
+  family_id: FAM-BASIS-LEAD-002
+  definition: IF对000300。同期简单收益差10000*((F_end/F_start−1)−(S_end/S_start−1))，单位bp。同一实际合约与对应指数均取09:31标签open和09:35标签close。使用当日开盘前可知的米筐主力合约（rule=0、rank=1）。第19轮M2按T−1收盘持仓量复现IH/IF/IC/IM各34个切换点。距最后交易日不足5个交易日改用下一合约，计T之后至最后交易日（含）的交易日；2026-10-30之后按lv2_snapshot_workspace/src/trading_holidays.json所载沪深休市公告，从工作日中剔除休市日。
+    指数起点未能与官方日线 open 核对。沪深交易规则2.4.2、3.3.1规定09:25–09:30不接受申报，该时段无成交，成分股仍处于开盘集合竞价结果；供应商约在分钟边界前3秒切分，09:31标签open落在09:30前后。
+  inputs:
+  - IF对000300的09:31标签open和09:35标签close
+  - 当日开盘前可知的合约与到期日
+  computed_form: raw
+  basis: 第 19 轮审核 3.1、3.3，用户 2026-11-06 确认；简单收益差类比已签收3b VAR-ETF-LEAD-001-01。
+- variant_id: VAR-BASIS-LEAD-002-03
+  family_id: FAM-BASIS-LEAD-002
+  definition: IC对000905。同期简单收益差10000*((F_end/F_start−1)−(S_end/S_start−1))，单位bp。同一实际合约与对应指数均取09:31标签open和09:35标签close。使用当日开盘前可知的米筐主力合约（rule=0、rank=1）。第19轮M2按T−1收盘持仓量复现IH/IF/IC/IM各34个切换点。距最后交易日不足5个交易日改用下一合约，计T之后至最后交易日（含）的交易日；2026-10-30之后按lv2_snapshot_workspace/src/trading_holidays.json所载沪深休市公告，从工作日中剔除休市日。
+    指数起点未能与官方日线 open 核对。沪深交易规则2.4.2、3.3.1规定09:25–09:30不接受申报，该时段无成交，成分股仍处于开盘集合竞价结果；供应商约在分钟边界前3秒切分，09:31标签open落在09:30前后。
+  inputs:
+  - IC对000905的09:31标签open和09:35标签close
+  - 当日开盘前可知的合约与到期日
+  computed_form: raw
+  basis: 第 19 轮审核 3.1、3.3，用户 2026-11-06 确认；简单收益差类比已签收3b VAR-ETF-LEAD-001-01。
+- variant_id: VAR-BASIS-LEAD-002-04
+  family_id: FAM-BASIS-LEAD-002
+  definition: IM对000852。同期简单收益差10000*((F_end/F_start−1)−(S_end/S_start−1))，单位bp。同一实际合约与对应指数均取09:31标签open和09:35标签close。使用当日开盘前可知的米筐主力合约（rule=0、rank=1）。第19轮M2按T−1收盘持仓量复现IH/IF/IC/IM各34个切换点。距最后交易日不足5个交易日改用下一合约，计T之后至最后交易日（含）的交易日；2026-10-30之后按lv2_snapshot_workspace/src/trading_holidays.json所载沪深休市公告，从工作日中剔除休市日。
+    指数起点未能与官方日线 open 核对。沪深交易规则2.4.2、3.3.1规定09:25–09:30不接受申报，该时段无成交，成分股仍处于开盘集合竞价结果；供应商约在分钟边界前3秒切分，09:31标签open落在09:30前后。
+  inputs:
+  - IM对000852的09:31标签open和09:35标签close
+  - 当日开盘前可知的合约与到期日
+  computed_form: raw
+  basis: 第 19 轮审核 3.1、3.3，用户 2026-11-06 确认；简单收益差类比已签收3b VAR-ETF-LEAD-001-01。
+preregistration: PLAN/factor_preregister_candidates_batch4a_v1.yaml
+results:
+- research/factor-candidates/reviews/2026-11-06-batch4a-acceptance.md
