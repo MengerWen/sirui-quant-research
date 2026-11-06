@@ -236,7 +236,7 @@ def _run_cohort_queue(contract, jobs, *, workers=16, cohort_window=16,
                     workers=min(workers, len(job['folds'])*len(job['unit']['candidates'])),
                     path_factory=ScheduledPath, subsets=job.get('subsets'), dataset_cache=dataset_cache,
                     **({'fold_parallel': True} if fold_parallel else {}),
-                    **{key: job[key] for key in ('stopping_rule', 'through', 'prefix') if key in job})
+                    **{key: job[key] for key in ('stopping_rule', 'through', 'prefix', 'fixed_rounds', 'seed') if key in job})
                 result = full if retain_metrics else {k: full[k] for k in
                     ('unit_id', 'stopped_iteration', 'stop_reason')}
                 result = dict(result, status=full['status'] if retain_metrics else 'completed', censored=False)
