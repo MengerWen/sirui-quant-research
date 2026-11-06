@@ -1,0 +1,1603 @@
+{
+  "schema": "factor-candidates-batch4c-source-identities-review-v1",
+  "review_date": "2026-11-06",
+  "disposition": "awaiting_source_review_before_factor_computation",
+  "status": "source_only_complete",
+  "account": "wenjie",
+  "started": "2026-11-06T17:57:01.496585+08:00",
+  "ended": "2026-11-06T18:21:23.926880+08:00",
+  "wall_seconds": 1462.4302933160216,
+  "gate": {
+    "identity": {
+      "schema": "factor-candidates-batch4c-identity-source-v1",
+      "registries": [
+        {
+          "path": "PLAN/factor_preregister_candidates_batch4c_v1.yaml",
+          "sha256": "330deae6eb1b77678b8dccdba48060a4d7a7573fc6beaa26375a7d2008931d03"
+        },
+        {
+          "path": "PLAN/factor_preregister_candidates_batch3a_round19_v1.yaml",
+          "sha256": "4b65d7450d3e9d4cd9cdbf4b7d241c513585562169b6036fc0d2e1386e4abf43"
+        }
+      ],
+      "clock_sha256": "38de3ac2d808c9f6dd09c57cef91168545f99a4fb1a006758203719aa1bddae5",
+      "supplement_sha256": "3d43165b235b5ee4a2be1e9b595f43848494dfeaaf86a2c018c6a45cecc8d66d",
+      "transfer_receipt_sha256": "df858debf8a06086fe4c089330154d20b1f621cc37356269a84db1d2c18da5db",
+      "day_reduction_sha256": {
+        "factor_candidates_batch4_sources.py": "a54b26bfbc10456433253fb37d516042ba74d2f5654af304b5f4530e07242570",
+        "factor_candidates_batch4_identity_source.py": "4ef8da76ffb023a2bcfeef99131da5ccd9f083e2ee3e381a55e733ae481bd41a",
+        "factor_candidates_batch4.py": "87aa064e9871f08b86363750179202c7a1ee36944370bb11df5610d5cf60df6e"
+      }
+    },
+    "passed": true,
+    "cap_seconds": 43200,
+    "source_dates": 764,
+    "market_days": 1528,
+    "trial_market_days": 12,
+    "trial_seconds": 30.35288793221116,
+    "trial_serial_seconds": 55.01721609942615,
+    "startup_seconds": 26.090102640911937,
+    "effective_completion_factor": 0.5516979971752469,
+    "estimated_source_seconds": 4223.600378070686,
+    "conservative_source_seconds": 5234.155192404079,
+    "comparison_allowance_seconds": 1528,
+    "conservative_total_seconds": 6788.245295044991
+  },
+  "capacity": {
+    "current": 237696457328,
+    "quota": 644245094400,
+    "conservative_base": 631443746256,
+    "retained": 75811913,
+    "covered": 73906435,
+    "peak": 642988376342,
+    "other_pending_bytes": 5637144576
+  },
+  "market_day_counts": {
+    "single": 1525,
+    "mixed": 2,
+    "skipped_unknown_clock": 1
+  },
+  "mixed_days": [
+    {
+      "date": "2026-10-16",
+      "market": "sse",
+      "status": "mixed",
+      "unknown": [],
+      "pool_stocks": 2319,
+      "identities": [
+        {
+          "identity": "SSE_VENDOR_RECEIVE_DATE_PLUS_HHMMSS|e514c6381015402693dbe97bc1c15736",
+          "rows": 286744,
+          "stocks": 2319,
+          "layouts": [
+            {
+              "mapping_status": "SSE72_EMPIRICAL_V1",
+              "schema_version": "native-snapshot-v1",
+              "rows": 286744
+            }
+          ]
+        },
+        {
+          "identity": "xtp_data_time;receiver_unavailable|zt_20261016_85a2b84b47c5cd46",
+          "rows": 240074,
+          "stocks": 2315,
+          "layouts": [
+            {
+              "mapping_status": "mapped_rebuild_completeness_unproven",
+              "schema_version": "zt-xtp736-primary-20261016-v1",
+              "rows": 240074
+            }
+          ]
+        }
+      ],
+      "query_count": 11,
+      "read_rows": 526818,
+      "retained_rows": 526818,
+      "bytes_read": 219323028,
+      "sql_lock_wait_seconds": 0.00209612213075161,
+      "trading_window_wait_seconds": 0.00025289133191108704,
+      "parse_seconds": 0.552127031609416,
+      "max_page_rows": 120465,
+      "decoded_page_splits": 0,
+      "wall_seconds": 8.73592603392899,
+      "cpu_seconds": 6.683576736999999
+    },
+    {
+      "date": "2026-10-15",
+      "market": "sse",
+      "status": "mixed",
+      "unknown": [],
+      "pool_stocks": 2319,
+      "identities": [
+        {
+          "identity": "SSE_VENDOR_RECEIVE_DATE_PLUS_HHMMSS|36195fff1a6743559567d87d248deb79",
+          "rows": 46099,
+          "stocks": 2319,
+          "layouts": [
+            {
+              "mapping_status": "SSE72_EMPIRICAL_V1",
+              "schema_version": "native-snapshot-v1",
+              "rows": 46099
+            }
+          ]
+        },
+        {
+          "identity": "xtp_data_time;receiver_unavailable|zt_20261015_b78feee7d7e08e31",
+          "rows": 246102,
+          "stocks": 2314,
+          "layouts": [
+            {
+              "mapping_status": "mapped_rebuild_completeness_unproven",
+              "schema_version": "zt-xtp736-primary-20261016-v1",
+              "rows": 246102
+            }
+          ]
+        }
+      ],
+      "query_count": 11,
+      "read_rows": 292201,
+      "retained_rows": 292201,
+      "bytes_read": 121025480,
+      "sql_lock_wait_seconds": 0.002047598361968994,
+      "trading_window_wait_seconds": 0.0002887863665819168,
+      "parse_seconds": 0.23689681850373745,
+      "max_page_rows": 75928,
+      "decoded_page_splits": 0,
+      "wall_seconds": 6.192244503647089,
+      "cpu_seconds": 4.249249906999999
+    }
+  ],
+  "skipped_days": [
+    {
+      "date": "2026-10-14",
+      "market": "sse",
+      "status": "skipped_unknown_clock",
+      "unknown": [
+        "xtp_data_time;receiver_unavailable|zt_20261014_7a319c29415785d2"
+      ],
+      "pool_stocks": 2319,
+      "identities": [
+        {
+          "identity": "SSE_VENDOR_RECEIVE_DATE_PLUS_HHMMSS|b5e942bd8dc4451c872f627b8f993ffe",
+          "rows": 48721,
+          "stocks": 2319,
+          "layouts": [
+            {
+              "mapping_status": "SSE72_EMPIRICAL_V1",
+              "schema_version": "native-snapshot-v1",
+              "rows": 48721
+            }
+          ]
+        },
+        {
+          "identity": "xtp_data_time;receiver_unavailable|zt_20261014_7a319c29415785d2",
+          "rows": 240622,
+          "stocks": 2314,
+          "layouts": [
+            {
+              "mapping_status": "mapped_rebuild_completeness_unproven",
+              "schema_version": "zt-xtp736-primary-20261016-v1",
+              "rows": 240622
+            }
+          ]
+        }
+      ],
+      "query_count": 11,
+      "read_rows": 289343,
+      "retained_rows": 289343,
+      "bytes_read": 119586041,
+      "sql_lock_wait_seconds": 0.001977616921067238,
+      "trading_window_wait_seconds": 0.0002709459513425827,
+      "parse_seconds": 0.25433613173663616,
+      "max_page_rows": 75964,
+      "decoded_page_splits": 0,
+      "wall_seconds": 3.867798287421465,
+      "cpu_seconds": 1.9758435690000002
+    }
+  ],
+  "primitive_bytes": 73906435,
+  "source_cpu_seconds": 4510.268590987,
+  "query_count": 15299,
+  "read_rows": 285317699,
+  "bytes_read": 107154303976,
+  "max_page_rows": 120465,
+  "source_checkpoint_seconds": 3898.2736746314913,
+  "market_days_by_revision": {
+    "bc5551f4b7772f904f0d4fbf3687c2c85da783a9": 444,
+    "320e1a73ebd633ad6397062a5018eeb6b4dcb5ef": 528,
+    "73a162c6bbf051c92c7f356f48e27e732ecbdb22": 556
+  },
+  "selected_sources": null,
+  "factor_run": null,
+  "mixed_comparisons": [
+    {
+      "date": "2026-10-16",
+      "market": "sse",
+      "left": "SSE_VENDOR_RECEIVE_DATE_PLUS_HHMMSS|e514c6381015402693dbe97bc1c15736",
+      "right": "xtp_data_time;receiver_unavailable|zt_20261016_85a2b84b47c5cd46",
+      "left_stocks": 2319,
+      "right_stocks": 2315,
+      "stock_union": 2319,
+      "stocks_on_both": 2315,
+      "fields": {
+        "grid_path": {
+          "compared": 2297,
+          "equal": 1753,
+          "agreement": 0.7631693513278189,
+          "left_only": 0,
+          "right_only": 0,
+          "neither": 22,
+          "examples": [
+            {
+              "code": "600007",
+              "reason": "value_difference",
+              "slots": [
+                53
+              ],
+              "differing_slots": 1,
+              "left": [
+                20.5
+              ],
+              "right": [
+                20.62
+              ]
+            },
+            {
+              "code": "600021",
+              "reason": "value_difference",
+              "slots": [
+                12
+              ],
+              "differing_slots": 1,
+              "left": [
+                11.97
+              ],
+              "right": [
+                11.93
+              ]
+            },
+            {
+              "code": "600052",
+              "reason": "value_difference",
+              "slots": [
+                14
+              ],
+              "differing_slots": 1,
+              "left": [
+                4.05
+              ],
+              "right": [
+                4.04
+              ]
+            },
+            {
+              "code": "600055",
+              "reason": "value_difference",
+              "slots": [
+                31,
+                32
+              ],
+              "differing_slots": 2,
+              "left": [
+                10.19,
+                10.19
+              ],
+              "right": [
+                10.17,
+                10.17
+              ]
+            },
+            {
+              "code": "600067",
+              "reason": "value_difference",
+              "slots": [
+                9
+              ],
+              "differing_slots": 1,
+              "left": [
+                2.54
+              ],
+              "right": [
+                2.53
+              ]
+            }
+          ],
+          "compared_slots": 135782,
+          "equal_slots": 134127
+        },
+        "auction": {
+          "compared": 0,
+          "equal": 0,
+          "agreement": null,
+          "left_only": 0,
+          "right_only": 0,
+          "neither": 2319,
+          "examples": []
+        },
+        "two_sided_book": {
+          "compared": 0,
+          "equal": 0,
+          "agreement": null,
+          "left_only": 0,
+          "right_only": 0,
+          "neither": 2319,
+          "examples": []
+        },
+        "book_age_seconds": {
+          "compared": 0,
+          "equal": 0,
+          "agreement": null,
+          "left_only": 0,
+          "right_only": 0,
+          "neither": 2319,
+          "examples": []
+        },
+        "event_auction": {
+          "compared": 2271,
+          "equal": 2271,
+          "agreement": 1,
+          "left_only": 19,
+          "right_only": 0,
+          "neither": 29,
+          "examples": [
+            {
+              "code": "600035",
+              "reason": "one_missing",
+              "left": [
+                3.75
+              ],
+              "right": [
+                null
+              ]
+            },
+            {
+              "code": "600082",
+              "reason": "one_missing",
+              "left": [
+                3.21
+              ],
+              "right": [
+                null
+              ]
+            },
+            {
+              "code": "600148",
+              "reason": "one_missing",
+              "left": [
+                14.98
+              ],
+              "right": [
+                null
+              ]
+            },
+            {
+              "code": "600429",
+              "reason": "one_missing",
+              "left": [
+                4.63
+              ],
+              "right": [
+                null
+              ]
+            },
+            {
+              "code": "600683",
+              "reason": "one_missing",
+              "left": [
+                8.04
+              ],
+              "right": [
+                null
+              ]
+            }
+          ]
+        },
+        "event_two_sided_book": {
+          "compared": 2301,
+          "equal": 2294,
+          "agreement": 0.9969578444154715,
+          "left_only": 2,
+          "right_only": 0,
+          "neither": 16,
+          "examples": [
+            {
+              "code": "600365",
+              "reason": "one_missing",
+              "left": [
+                2.76,
+                2.77,
+                31100,
+                71000
+              ],
+              "right": [
+                null,
+                null,
+                null,
+                null
+              ]
+            },
+            {
+              "code": "600983",
+              "reason": "value_difference",
+              "left": [
+                7.4,
+                7.41,
+                6500,
+                7100
+              ],
+              "right": [
+                7.4,
+                7.41,
+                6500,
+                8600
+              ]
+            },
+            {
+              "code": "603280",
+              "reason": "value_difference",
+              "left": [
+                27.22,
+                27.29,
+                400,
+                100
+              ],
+              "right": [
+                27.22,
+                27.29,
+                200,
+                100
+              ]
+            },
+            {
+              "code": "603284",
+              "reason": "value_difference",
+              "left": [
+                38.51,
+                38.55,
+                100,
+                500
+              ],
+              "right": [
+                38.45,
+                38.56,
+                100,
+                2500
+              ]
+            },
+            {
+              "code": "603409",
+              "reason": "value_difference",
+              "left": [
+                16.41,
+                16.42,
+                1300,
+                500
+              ],
+              "right": [
+                16.41,
+                16.42,
+                1700,
+                500
+              ]
+            }
+          ]
+        },
+        "event_book_age_seconds": {
+          "compared": 2301,
+          "equal": 2292,
+          "agreement": 0.9960886571056062,
+          "left_only": 2,
+          "right_only": 0,
+          "neither": 16,
+          "examples": [
+            {
+              "code": "600365",
+              "reason": "one_missing",
+              "left": [
+                13
+              ],
+              "right": [
+                null
+              ]
+            },
+            {
+              "code": "600983",
+              "reason": "value_difference",
+              "left": [
+                1
+              ],
+              "right": [
+                10
+              ]
+            },
+            {
+              "code": "603280",
+              "reason": "value_difference",
+              "left": [
+                2
+              ],
+              "right": [
+                5
+              ]
+            },
+            {
+              "code": "603284",
+              "reason": "value_difference",
+              "left": [
+                4
+              ],
+              "right": [
+                7
+              ]
+            },
+            {
+              "code": "603409",
+              "reason": "value_difference",
+              "left": [
+                1
+              ],
+              "right": [
+                4
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "date": "2026-10-15",
+      "market": "sse",
+      "left": "SSE_VENDOR_RECEIVE_DATE_PLUS_HHMMSS|36195fff1a6743559567d87d248deb79",
+      "right": "xtp_data_time;receiver_unavailable|zt_20261015_b78feee7d7e08e31",
+      "left_stocks": 2319,
+      "right_stocks": 2314,
+      "stock_union": 2319,
+      "stocks_on_both": 2314,
+      "fields": {
+        "grid_path": {
+          "compared": 2104,
+          "equal": 194,
+          "agreement": 0.09220532319391635,
+          "left_only": 0,
+          "right_only": 193,
+          "neither": 22,
+          "examples": [
+            {
+              "code": "600000",
+              "reason": "value_difference",
+              "slots": [
+                45,
+                46,
+                47,
+                48,
+                49,
+                50
+              ],
+              "differing_slots": 15,
+              "left": [
+                9.59,
+                9.59,
+                9.59,
+                9.59,
+                9.59,
+                9.59
+              ],
+              "right": [
+                9.6,
+                9.6,
+                9.6,
+                9.6,
+                9.6,
+                9.61
+              ]
+            },
+            {
+              "code": "600006",
+              "reason": "value_difference",
+              "slots": [
+                0,
+                1,
+                2,
+                3,
+                4,
+                5
+              ],
+              "differing_slots": 20,
+              "left": [
+                5.21,
+                5.21,
+                5.21,
+                5.21,
+                5.21,
+                5.21
+              ],
+              "right": [
+                5.18,
+                5.18,
+                5.18,
+                5.18,
+                5.18,
+                5.18
+              ]
+            },
+            {
+              "code": "600007",
+              "reason": "value_difference",
+              "slots": [
+                50,
+                51,
+                52,
+                53,
+                54,
+                55
+              ],
+              "differing_slots": 10,
+              "left": [
+                20.8,
+                20.8,
+                20.8,
+                20.8,
+                20.8,
+                20.8
+              ],
+              "right": [
+                20.98,
+                20.98,
+                20.98,
+                20.98,
+                20.98,
+                20.98
+              ]
+            },
+            {
+              "code": "600009",
+              "reason": "value_difference",
+              "slots": [
+                19,
+                20,
+                21,
+                22,
+                23,
+                24
+              ],
+              "differing_slots": 28,
+              "left": [
+                23.5,
+                23.5,
+                23.5,
+                23.5,
+                23.5,
+                23.5
+              ],
+              "right": [
+                23.49,
+                23.49,
+                23.49,
+                23.49,
+                23.49,
+                23.49
+              ]
+            },
+            {
+              "code": "600010",
+              "reason": "one_missing",
+              "slots": [
+                0,
+                1,
+                2,
+                3,
+                4,
+                5
+              ],
+              "differing_slots": 60,
+              "left": [
+                null,
+                null,
+                null,
+                null,
+                null,
+                null
+              ],
+              "right": [
+                2.1,
+                2.1,
+                2.1,
+                2.1,
+                2.1,
+                2.1
+              ]
+            }
+          ],
+          "compared_slots": 124496,
+          "equal_slots": 85263
+        },
+        "auction": {
+          "compared": 0,
+          "equal": 0,
+          "agreement": null,
+          "left_only": 0,
+          "right_only": 0,
+          "neither": 2319,
+          "examples": []
+        },
+        "two_sided_book": {
+          "compared": 0,
+          "equal": 0,
+          "agreement": null,
+          "left_only": 0,
+          "right_only": 0,
+          "neither": 2319,
+          "examples": []
+        },
+        "book_age_seconds": {
+          "compared": 0,
+          "equal": 0,
+          "agreement": null,
+          "left_only": 0,
+          "right_only": 0,
+          "neither": 2319,
+          "examples": []
+        },
+        "event_auction": {
+          "compared": 2288,
+          "equal": 2288,
+          "agreement": 1,
+          "left_only": 12,
+          "right_only": 0,
+          "neither": 19,
+          "examples": [
+            {
+              "code": "600444",
+              "reason": "one_missing",
+              "left": [
+                13.86
+              ],
+              "right": [
+                null
+              ]
+            },
+            {
+              "code": "603055",
+              "reason": "one_missing",
+              "left": [
+                9.31
+              ],
+              "right": [
+                null
+              ]
+            },
+            {
+              "code": "603381",
+              "reason": "one_missing",
+              "left": [
+                13.95
+              ],
+              "right": [
+                null
+              ]
+            },
+            {
+              "code": "603489",
+              "reason": "one_missing",
+              "left": [
+                26.15
+              ],
+              "right": [
+                null
+              ]
+            },
+            {
+              "code": "603506",
+              "reason": "one_missing",
+              "left": [
+                11.15
+              ],
+              "right": [
+                null
+              ]
+            }
+          ]
+        },
+        "event_two_sided_book": {
+          "compared": 40,
+          "equal": 16,
+          "agreement": 0.4,
+          "left_only": 2,
+          "right_only": 2267,
+          "neither": 10,
+          "examples": [
+            {
+              "code": "600000",
+              "reason": "one_missing",
+              "left": [
+                null,
+                null,
+                null,
+                null
+              ],
+              "right": [
+                9.58,
+                9.59,
+                151100,
+                62500
+              ]
+            },
+            {
+              "code": "600004",
+              "reason": "one_missing",
+              "left": [
+                null,
+                null,
+                null,
+                null
+              ],
+              "right": [
+                7.79,
+                7.8,
+                15300,
+                247200
+              ]
+            },
+            {
+              "code": "600006",
+              "reason": "one_missing",
+              "left": [
+                null,
+                null,
+                null,
+                null
+              ],
+              "right": [
+                5.18,
+                5.19,
+                62000,
+                25700
+              ]
+            },
+            {
+              "code": "600007",
+              "reason": "one_missing",
+              "left": [
+                null,
+                null,
+                null,
+                null
+              ],
+              "right": [
+                20.76,
+                20.77,
+                300,
+                1700
+              ]
+            },
+            {
+              "code": "600008",
+              "reason": "one_missing",
+              "left": [
+                null,
+                null,
+                null,
+                null
+              ],
+              "right": [
+                2.76,
+                2.77,
+                229910,
+                3299700
+              ]
+            }
+          ]
+        },
+        "event_book_age_seconds": {
+          "compared": 40,
+          "equal": 0,
+          "agreement": 0,
+          "left_only": 2,
+          "right_only": 2267,
+          "neither": 10,
+          "examples": [
+            {
+              "code": "600000",
+              "reason": "one_missing",
+              "left": [
+                null
+              ],
+              "right": [
+                3
+              ]
+            },
+            {
+              "code": "600004",
+              "reason": "one_missing",
+              "left": [
+                null
+              ],
+              "right": [
+                1
+              ]
+            },
+            {
+              "code": "600006",
+              "reason": "one_missing",
+              "left": [
+                null
+              ],
+              "right": [
+                2
+              ]
+            },
+            {
+              "code": "600007",
+              "reason": "one_missing",
+              "left": [
+                null
+              ],
+              "right": [
+                6
+              ]
+            },
+            {
+              "code": "600008",
+              "reason": "one_missing",
+              "left": [
+                null
+              ],
+              "right": [
+                3
+              ]
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "comparison_seconds": 0.1815158762037754,
+  "identity": {
+    "schema": "factor-candidates-batch4c-identity-source-v1",
+    "registries": [
+      {
+        "path": "PLAN/factor_preregister_candidates_batch4c_v1.yaml",
+        "sha256": "330deae6eb1b77678b8dccdba48060a4d7a7573fc6beaa26375a7d2008931d03"
+      },
+      {
+        "path": "PLAN/factor_preregister_candidates_batch3a_round19_v1.yaml",
+        "sha256": "4b65d7450d3e9d4cd9cdbf4b7d241c513585562169b6036fc0d2e1386e4abf43"
+      }
+    ],
+    "clock_sha256": "38de3ac2d808c9f6dd09c57cef91168545f99a4fb1a006758203719aa1bddae5",
+    "supplement_sha256": "3d43165b235b5ee4a2be1e9b595f43848494dfeaaf86a2c018c6a45cecc8d66d",
+    "transfer_receipt_sha256": "df858debf8a06086fe4c089330154d20b1f621cc37356269a84db1d2c18da5db",
+    "day_reduction_sha256": {
+      "factor_candidates_batch4_sources.py": "a54b26bfbc10456433253fb37d516042ba74d2f5654af304b5f4530e07242570",
+      "factor_candidates_batch4_identity_source.py": "4ef8da76ffb023a2bcfeef99131da5ccd9f083e2ee3e381a55e733ae481bd41a",
+      "factor_candidates_batch4.py": "87aa064e9871f08b86363750179202c7a1ee36944370bb11df5610d5cf60df6e"
+    }
+  },
+  "code_sha": "73a162c6bbf051c92c7f356f48e27e732ecbdb22",
+  "formal_days": 683,
+  "warmup_days": 81,
+  "reducer_engine_sha256": {
+    "factor_candidates_batch4_sources.py": "430a286c69c90d969873819782cae68fb22f25f43728f3c9eb1b4c0884cb292d",
+    "factor_candidates_batch4_identity_source.py": "4ef8da76ffb023a2bcfeef99131da5ccd9f083e2ee3e381a55e733ae481bd41a",
+    "factor_candidates_batch4.py": "87aa064e9871f08b86363750179202c7a1ee36944370bb11df5610d5cf60df6e"
+  },
+  "planned_source_days": 764,
+  "summary_path": "/home/wenjie/hdd-store/outputs/sirui/factor-candidates/batch4c/fc-batch4c-20261106-r01/source-identities-r01/source-only-summary.json",
+  "summary_sha256": "845f1617dd3186798474634a7ff8502decf5f217a7ef7102e25ca14629a46915",
+  "summary_bytes": 1482477,
+  "speed_gate_sha256": "4b75953ae076d9ec8ce020df399844c043768ae7f67f282e762f5455c5118ae4",
+  "first_date": "2023-08-31",
+  "last_date": "2026-10-30",
+  "files_count": 100,
+  "mixed_files": [
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/factor-candidates/batch4c/fc-batch4c-20261106-r01/source-identities-r01/days/2026-10-16/sse/3d105093b7d1b9f2223f.parquet",
+      "sha256": "eb5070bd9b10f8e4325b8761d2a24f6190286190ebd71630d7bf2513402aa0dd",
+      "bytes": 183657,
+      "rows": 2319,
+      "date": "2026-10-16",
+      "market": "sse",
+      "source_identity": "SSE_VENDOR_RECEIVE_DATE_PLUS_HHMMSS|e514c6381015402693dbe97bc1c15736"
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/factor-candidates/batch4c/fc-batch4c-20261106-r01/source-identities-r01/days/2026-10-16/sse/06399f69d2e57c5e6dde.parquet",
+      "sha256": "c15e9c21660ff4d058f73f4cab09acd8d55e53c50db1f7c1e1ff1ea7eaa38575",
+      "bytes": 183854,
+      "rows": 2315,
+      "date": "2026-10-16",
+      "market": "sse",
+      "source_identity": "xtp_data_time;receiver_unavailable|zt_20261016_85a2b84b47c5cd46"
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/factor-candidates/batch4c/fc-batch4c-20261106-r01/source-identities-r01/days/2026-10-15/sse/0ba068709c9bebdfbfe3.parquet",
+      "sha256": "89bed93c38b2ac4c3579c7accaf0f128b167fb3291e16038f2b4b09d6a04fb27",
+      "bytes": 86156,
+      "rows": 2319,
+      "date": "2026-10-15",
+      "market": "sse",
+      "source_identity": "SSE_VENDOR_RECEIVE_DATE_PLUS_HHMMSS|36195fff1a6743559567d87d248deb79"
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/factor-candidates/batch4c/fc-batch4c-20261106-r01/source-identities-r01/days/2026-10-15/sse/c8aca1f2d743db3ce3f6.parquet",
+      "sha256": "5c6c53de4fe5481a842066a5e80b91f39775d8abe98394eaf8d5fe35c85fb86c",
+      "bytes": 186672,
+      "rows": 2314,
+      "date": "2026-10-15",
+      "market": "sse",
+      "source_identity": "xtp_data_time;receiver_unavailable|zt_20261015_b78feee7d7e08e31"
+    }
+  ],
+  "guard_attempts": [
+    {
+      "name": "fc-round20-source-01a1aab8",
+      "start_ts": "2026-11-06T08:46:58.822720Z",
+      "end_ts": "2026-11-06T09:06:25.978862Z",
+      "exit_code": 1,
+      "termination_reason": "command_nonzero_exit",
+      "resource_usage": {
+        "average_effective_cores": 1.1244661770292794,
+        "cpu_system_seconds": 155.091131,
+        "cpu_throttled_seconds": 0,
+        "cpu_usage_seconds": 1310.490284,
+        "cpu_user_seconds": 1155.399153,
+        "io_read_bytes": 495616,
+        "io_read_operations": 17987885,
+        "io_write_bytes": 610,
+        "io_write_operations": 18611800,
+        "memory_current_end_bytes": 20623360,
+        "memory_peak_bytes": 1647214592,
+        "swap_peak_bytes": 0,
+        "wall_seconds": 1165.4332613740116
+      },
+      "attempt": "r01",
+      "manifest": "/home/wenjie/hdd-store/outputs/sirui/algobench/reports/guard/fc-round20-source-01a1aab8_20261106T084658Z_0a5c5df3171e4202a124c16904285264.json",
+      "manifest_sha256": "aae1c54b44e6ea9e7d03ae547df2b77292665ddaad6f43123de74c41e8c77e2f",
+      "log": "/home/wenjie/hdd-store/outputs/sirui/factor-candidates/batch4c/fc-batch4c-20261106-r01/source-identities-r01/attempts/r01/launcher.log",
+      "log_sha256": "a4d4f4465745ddd378d82219a5553e217d5c4f11be943f4e7b4a9af88849d585",
+      "log_bytes": 73652,
+      "log_completed_days": {
+        "market_days": 447,
+        "queries": 4473,
+        "rows": 66072961
+      },
+      "frozen_seconds": 0
+    },
+    {
+      "name": "fc-round20-source-01a1aab8-r02",
+      "start_ts": "2026-11-06T09:28:14.693346Z",
+      "end_ts": "2026-11-06T09:51:45.941981Z",
+      "exit_code": 1,
+      "termination_reason": "command_nonzero_exit",
+      "resource_usage": {
+        "average_effective_cores": 1.2799031887240109,
+        "cpu_system_seconds": 113.698664,
+        "cpu_throttled_seconds": 0,
+        "cpu_usage_seconds": 1803.930369,
+        "cpu_user_seconds": 1690.231704,
+        "io_read_bytes": 991232,
+        "io_read_operations": 27496607,
+        "io_write_bytes": 797,
+        "io_write_operations": 28494110,
+        "memory_current_end_bytes": 18194432,
+        "memory_peak_bytes": 1656369152,
+        "swap_peak_bytes": 0,
+        "wall_seconds": 1409.427201129496
+      },
+      "attempt": "r02",
+      "manifest": "/home/wenjie/hdd-store/outputs/sirui/algobench/reports/guard/fc-round20-source-01a1aab8-r02_20261106T092814Z_27f71b13b5c34b26bc34e2699af2660d.json",
+      "manifest_sha256": "a42636c3e0e47122d38d9dfa1d2a7a0779bfd5928b432bd5bea674958145a233",
+      "log": "/home/wenjie/hdd-store/outputs/sirui/factor-candidates/batch4c/fc-batch4c-20261106-r01/source-identities-r01/attempts/r02/launcher.log",
+      "log_sha256": "1f95f6b89cfbee1bd4d74a799015a7454277e76ace91524f162de15744bcbae3",
+      "log_bytes": 91127,
+      "log_completed_days": {
+        "market_days": 535,
+        "queries": 5351,
+        "rows": 101212805
+      },
+      "frozen_seconds": 0
+    },
+    {
+      "name": "fc-round20-source-01a1aab8-r03",
+      "start_ts": "2026-11-06T09:57:00.626301Z",
+      "end_ts": "2026-11-06T10:21:25.183969Z",
+      "exit_code": 0,
+      "termination_reason": null,
+      "resource_usage": {
+        "average_effective_cores": 1.3600585051851852,
+        "cpu_system_seconds": 89.256515,
+        "cpu_throttled_seconds": 0,
+        "cpu_usage_seconds": 1990.803319,
+        "cpu_user_seconds": 1901.546803,
+        "io_read_bytes": 4108288,
+        "io_read_operations": 33179221,
+        "io_write_bytes": 795,
+        "io_write_operations": 34564062,
+        "memory_current_end_bytes": 24375296,
+        "memory_peak_bytes": 1680642048,
+        "swap_peak_bytes": 0,
+        "wall_seconds": 1463.7630009371787
+      },
+      "attempt": "r03",
+      "manifest": "/home/wenjie/hdd-store/outputs/sirui/algobench/reports/guard/fc-round20-source-01a1aab8-r03_20261106T095700Z_8c91334175544047a4651bdf3fa052e8.json",
+      "manifest_sha256": "75af3ffbd100ef42c6ac324d6f284ad71cdf9f344705ae35ffd0c305d0fe8daf",
+      "log": "/home/wenjie/hdd-store/outputs/sirui/factor-candidates/batch4c/fc-batch4c-20261106-r01/source-identities-r01/attempts/r03/launcher.log",
+      "log_sha256": "b101971b35028ffb816dcca3bff39cdf386437d9ddcfb9a622805726116cb20f",
+      "log_bytes": 94786,
+      "log_completed_days": {
+        "market_days": 556,
+        "queries": 5577,
+        "rows": 120075771
+      },
+      "frozen_seconds": 0
+    }
+  ],
+  "natural_seconds": 5666.361249,
+  "max_decoded_splits": 0,
+  "sql_wait_seconds": 2.810627931728959,
+  "parse_seconds": 382.8683962188661,
+  "known_extra_completed_from_interrupted_batch": {
+    "market_days": 10,
+    "queries": 102,
+    "rows": 2043838
+  },
+  "mixed_detected_but_skipped": [
+    {
+      "date": "2026-10-14",
+      "market": "sse"
+    }
+  ],
+  "mixed_day_field_evidence": {
+    "2026-10-15": {
+      "identities": {
+        "SSE_VENDOR_RECEIVE_DATE_PLUS_HHMMSS|36195fff1a6743559567d87d248deb79": {
+          "stocks": 2319,
+          "gap_auction_valid": 0,
+          "event_auction_ambiguous": 0,
+          "book_reason": {
+            "no_fresh_frame": 2319
+          }
+        },
+        "xtp_data_time;receiver_unavailable|zt_20261015_b78feee7d7e08e31": {
+          "stocks": 2314,
+          "gap_auction_valid": 0,
+          "event_auction_ambiguous": 0,
+          "book_reason": {
+            "unknown_arrival": 2314
+          }
+        }
+      },
+      "value_difference": {
+        "SSE_VENDOR_RECEIVE_DATE_PLUS_HHMMSS|36195fff1a6743559567d87d248deb79 <> xtp_data_time;receiver_unavailable|zt_20261015_b78feee7d7e08e31": {
+          "event_two_sided_book": [
+            {
+              "code": "600136",
+              "left": [
+                1.46,
+                1.47,
+                132900,
+                601200
+              ],
+              "right": [
+                1.46,
+                1.47,
+                136800,
+                601200
+              ]
+            },
+            {
+              "code": "600523",
+              "left": [
+                11.48,
+                11.5,
+                1000,
+                5300
+              ],
+              "right": [
+                11.48,
+                11.5,
+                1000,
+                6300
+              ]
+            },
+            {
+              "code": "600615",
+              "left": [
+                9.45,
+                9.47,
+                3100,
+                600
+              ],
+              "right": [
+                9.45,
+                9.47,
+                1600,
+                600
+              ]
+            }
+          ],
+          "event_book_age_seconds": [
+            {
+              "code": "600082",
+              "left": [
+                6
+              ],
+              "right": [
+                3
+              ]
+            },
+            {
+              "code": "600136",
+              "left": [
+                14
+              ],
+              "right": [
+                2
+              ]
+            },
+            {
+              "code": "600168",
+              "left": [
+                5
+              ],
+              "right": [
+                2
+              ]
+            }
+          ]
+        }
+      }
+    },
+    "2026-10-16": {
+      "identities": {
+        "SSE_VENDOR_RECEIVE_DATE_PLUS_HHMMSS|e514c6381015402693dbe97bc1c15736": {
+          "stocks": 2319,
+          "gap_auction_valid": 0,
+          "event_auction_ambiguous": 0,
+          "book_reason": {
+            "no_fresh_frame": 2319
+          }
+        },
+        "xtp_data_time;receiver_unavailable|zt_20261016_85a2b84b47c5cd46": {
+          "stocks": 2315,
+          "gap_auction_valid": 0,
+          "event_auction_ambiguous": 0,
+          "book_reason": {
+            "unknown_arrival": 2315
+          }
+        }
+      },
+      "value_difference": {
+        "SSE_VENDOR_RECEIVE_DATE_PLUS_HHMMSS|e514c6381015402693dbe97bc1c15736 <> xtp_data_time;receiver_unavailable|zt_20261016_85a2b84b47c5cd46": {
+          "event_two_sided_book": [
+            {
+              "code": "600983",
+              "left": [
+                7.4,
+                7.41,
+                6500,
+                7100
+              ],
+              "right": [
+                7.4,
+                7.41,
+                6500,
+                8600
+              ]
+            },
+            {
+              "code": "603280",
+              "left": [
+                27.22,
+                27.29,
+                400,
+                100
+              ],
+              "right": [
+                27.22,
+                27.29,
+                200,
+                100
+              ]
+            },
+            {
+              "code": "603284",
+              "left": [
+                38.51,
+                38.55,
+                100,
+                500
+              ],
+              "right": [
+                38.45,
+                38.56,
+                100,
+                2500
+              ]
+            }
+          ],
+          "event_book_age_seconds": [
+            {
+              "code": "600983",
+              "left": [
+                1
+              ],
+              "right": [
+                10
+              ]
+            },
+            {
+              "code": "603280",
+              "left": [
+                2
+              ],
+              "right": [
+                5
+              ]
+            },
+            {
+              "code": "603284",
+              "left": [
+                4
+              ],
+              "right": [
+                7
+              ]
+            }
+          ]
+        }
+      }
+    }
+  },
+  "batch3a_prior_source": {
+    "date": "2026-10-16",
+    "market": "sse",
+    "selected_identity": null,
+    "status": "无法确定",
+    "probe": {
+      "count": 5,
+      "identity": "xtp_data_time;receiver_unavailable|zt_20261016_85a2b84b47c5cd46",
+      "sql_sha256": "51308ad1da32c4107de71df7c6b27a93d107bb3530f4e2c6d7bf421d8fe8e929"
+    },
+    "inspected": {
+      "batch3a_prefix_entries": [
+        "fc-batch3a-instability-20261105-r17",
+        "fc-batch3a-instability-20261105-r18"
+      ],
+      "files": [
+        {
+          "path": "/home/wenjie/hdd-store/scratch/sirui/factor-candidates/round18-a/batch3a-inputs.json",
+          "present": true,
+          "sha256": "f6013321a445e52ef8ce6e965673f1e52ab08beed05924acbf563a0a4e53b72e",
+          "bytes": 4891,
+          "keys": [
+            "ended_epoch",
+            "files",
+            "payload_bytes",
+            "schema",
+            "sha_verified",
+            "source_allowed_tools_only",
+            "source_process_exited",
+            "started_epoch"
+          ],
+          "matches": [],
+          "matched_count": 0
+        },
+        {
+          "path": "/home/wenjie/hdd-store/scratch/sirui/factor-candidates/round18-a/batch3a-transfer-receipt.json",
+          "present": true,
+          "sha256": "11d28e242290b0efd6911ab2752decde659f583704e50c9febec16fe92ddaa06",
+          "bytes": 1765,
+          "keys": [
+            "account",
+            "bytes",
+            "ended_epoch",
+            "files",
+            "resumed_prefixes_verified",
+            "started_epoch",
+            "system_disk_payload_bytes"
+          ],
+          "matches": [],
+          "matched_count": 0
+        },
+        {
+          "path": "/home/wenjie/hdd-store/scratch/sirui/factor-candidates/round18-a/B-clock-map.json",
+          "present": true,
+          "sha256": "c3a6769982316c6ea8b5326acf013beb2080de96712174a875afa6f5fe4258c7",
+          "bytes": 2460775,
+          "keys": [
+            "complete",
+            "completion_revision",
+            "probes",
+            "revision",
+            "rules"
+          ],
+          "matches": [
+            {
+              "location": "/probes/1506",
+              "fields": [
+                "date",
+                "market",
+                "samples",
+                "sql_sha256"
+              ],
+              "market": "szse",
+              "identities": null
+            },
+            {
+              "location": "/probes/1507",
+              "fields": [
+                "date",
+                "market",
+                "samples",
+                "sql_sha256"
+              ],
+              "market": "sse",
+              "identities": null
+            }
+          ],
+          "matched_count": 2
+        },
+        {
+          "path": "/home/wenjie/hdd-store/outputs/sirui/factor-candidates/batch3a/fc-batch3a-20261105-r01/control/source-state-index-r15.json",
+          "present": false
+        },
+        {
+          "path": "/home/wenjie/hdd-store/outputs/sirui/factor-candidates/batch3a/fc-batch3a-20261105-r01/runs/full-r15-r02/acceptance.json",
+          "present": false
+        },
+        {
+          "path": "/home/wenjie/hdd-store/outputs/sirui/factor-candidates/batch3a/fc-batch3a-instability-20261105-r18/diagnosis.json",
+          "present": true,
+          "sha256": "aa324f2e4d4ac0f6cb6fb3faa88739269b6e00559caed8f700b30193561d3326",
+          "bytes": 185110,
+          "keys": [
+            "candidate_values_recomputed",
+            "complete",
+            "elapsed_seconds",
+            "inputs",
+            "interval_contract",
+            "queries",
+            "raw_snapshots_persisted",
+            "revision",
+            "samples",
+            "schema",
+            "started",
+            "updated"
+          ],
+          "matches": [],
+          "matched_count": 0
+        },
+        {
+          "path": "/home/wenjie/hdd-store/outputs/sirui/factor-candidates/batch3a/fc-batch3a-instability-20261105-r18/query-intents.json",
+          "present": true,
+          "sha256": "1ebb1edda158e51452073eb0ea7fbd7e0f5e52485e2da7ee77ebd9f8baf784fe",
+          "bytes": 1140047,
+          "keys": [
+            "intents"
+          ],
+          "matches": [],
+          "matched_count": 0
+        }
+      ]
+    },
+    "r17": [
+      {
+        "path": "/home/wenjie/hdd-store/outputs/sirui/factor-candidates/batch3a/fc-batch3a-instability-20261105-r17/diagnosis.json",
+        "present": true,
+        "sha256": "b9d3f0e0e8b1f3dcf14dfaebc58ba70a858b13304317124df5b0e10a37708656",
+        "matches": 0,
+        "contains_day": false
+      },
+      {
+        "path": "/home/wenjie/hdd-store/outputs/sirui/factor-candidates/batch3a/fc-batch3a-instability-20261105-r17/query-intents.json",
+        "present": true,
+        "sha256": "fbf8e09fc712a6384a5d045c9aa60dd202795c95a34d091df7bafd7ecfce0284",
+        "matches": 0,
+        "contains_day": false
+      }
+    ]
+  },
+  "recovery": {
+    "root_cause": "pandas-2.3.3-rounds-uninitialized-fractions-at-nan-epoch-positions",
+    "upstream_source": "https://github.com/pandas-dev/pandas/blob/v2.3.3/pandas/_libs/tslibs/conversion.pyx#L126-L144",
+    "deterministic_reproduction": "Initialize allocated float buffers with the finite float maximum. The original decoder raises in multiply for a null epoch. The fixed decoder preserves nulls and a 250 ns fractional capture in the same environment.",
+    "runtime": {
+      "pandas": "2.3.3",
+      "numpy": "2.4.6",
+      "lock_sha256": "ca84a8498b019bf0d0553f536c9e98cd8f40ad626b9f48f7d52014e5bc3c1a44",
+      "workers": 3,
+      "cpu_quota": 4,
+      "memory_bytes": 51539607552,
+      "sql_slots": 2
+    },
+    "first_attempt_business_log": {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/factor-candidates/batch4c/fc-batch4c-20261106-r01/source-identities-r01/attempts/r01/business.log",
+      "sha256": "9f62083a8773de069cda6adf02de6f301e5eee57152b322f36563fe4c2896a7c",
+      "bytes": 73494
+    }
+  },
+  "cleanup": {
+    "wenjie": {
+      "verified_at": "2026-11-06T18:24:12+08:00",
+      "paths": {
+        "/tmp/wenjie-fc-round20-source-01a1aab8": {
+          "dev": 37,
+          "inode": 116881946,
+          "uid": 1005,
+          "files": 13146,
+          "logical_bytes": 512168189,
+          "links": [],
+          "top": []
+        },
+        "/tmp/wenjie-fc-round20-source-01a1aab8-control": {
+          "dev": 37,
+          "inode": 116895794,
+          "uid": 1005,
+          "files": 9,
+          "logical_bytes": 333512,
+          "links": [],
+          "top": [
+            "business.log",
+            "guard-pointer.txt",
+            "guard-r02-pointer.txt",
+            "guard-r03-pointer.txt",
+            "launch-r02.log",
+            "launch-r03.log",
+            "launch.log",
+            "launcher-r02.pid",
+            "launcher-r03.pid"
+          ]
+        },
+        "/tmp/wenjie-fc-round20-source-01a1aab8-hot": {
+          "dev": 37,
+          "inode": 116895800,
+          "uid": 1005,
+          "files": 42,
+          "logical_bytes": 1333269,
+          "links": [],
+          "top": [
+            "reference"
+          ]
+        }
+      },
+      "source_scopes_absent": true,
+      "canonical_sha": "154e2b8fa949deb7b25ce78373b2e8dfc1c05ce6",
+      "system_quota_free_bytes": 2998120448
+    },
+    "local": {
+      "isolated_test_paths": [
+        {
+          "path": "D:\\MG\\_TaskRuntime\\sirui\\fc-round20-mixed-capture-01a1aab8",
+          "files": 12,
+          "bytes": 47506,
+          "log_sha256": "a66ebe2e1edeb165266dbe11c88b7a05bf7c5ffa36b1597c953bd7284d5990f7"
+        },
+        {
+          "path": "D:\\MG\\_TaskRuntime\\sirui\\fc-round20-mixed-capture-01a1aab8-r02",
+          "files": 12,
+          "bytes": 50783,
+          "log_sha256": "bb64dc2b4bba09465c01b8d8f174ecdb08beaebfd9f5bda17ae5705d57b0dcfc"
+        },
+        {
+          "path": "D:\\MG\\_TaskRuntime\\sirui\\fc-round20-mixed-capture-01a1aab8-r03",
+          "files": 12,
+          "bytes": 47519,
+          "log_sha256": "9d49846ca1c6ab0bbd3c97533c63eb16d780604f0d984340253d12438d665a44"
+        },
+        {
+          "path": "D:\\MG\\_TaskRuntime\\sirui\\fc-round20-mixed-capture-01a1aab8-r04",
+          "files": 12,
+          "bytes": 47521,
+          "log_sha256": "2451eb9411b7dbe076c123f758dde3c47d249b1f73a818aabf978942b49becfd"
+        }
+      ],
+      "initial_cleanup": {
+        "file_count": 12,
+        "logical_bytes": 47116,
+        "log_sha256": "77a62a8c9c39043c69dede5b90c02ead55236fe3335ab389b4bfad38431d35a0"
+      },
+      "final_tests_passed": 46,
+      "final_pytest_seconds": 5.42
+    }
+  }
+}
