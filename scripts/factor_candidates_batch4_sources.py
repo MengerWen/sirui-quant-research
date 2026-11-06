@@ -356,7 +356,12 @@ def arrival_times(raw, day):
     source = raw["source_receive_time"].astype("string")
     zoned = source.str.contains(r"(?:Z|[+-][0-9]{2}:?[0-9]{2})$", na=False)
     source_utc = pd.to_datetime(source.where(zoned), format="ISO8601", utc=True, errors="coerce")
-    arrival = utc.fillna(source_utc).dt.tz_convert(BEIJING).dt.tz_localize(None)
+    received = utc.fillna(source_utc)
+    utc_naive = pd.Series(pd.to_datetime(received.array.asi8, unit=received.dtype.unit, errors="coerce"),
+                          index=raw.index)
+    # The study dates use UTC+08:00. Epoch conversion keeps the signed server
+    # Pandas build from re-entering its optional time-zone data lookup.
+    arrival = utc_naive + pd.Timedelta(BEIJING.utcoffset(None))
     same_day = arrival.ge(pd.Timestamp(day)) & arrival.lt(pd.Timestamp(day) + pd.Timedelta(days=1))
     return arrival.where(same_day & arrival.ge(raw["source_event_time"]))
 
