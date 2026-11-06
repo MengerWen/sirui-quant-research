@@ -54,6 +54,16 @@ SAMPLE = 7
 RESUME_REVISION = '82e90c2bde2782dd890f2b42b62310837964b036'
 RESUME_TASK = 'szse344-b6-w5-resume-20261106'
 RESUME_LIMIT = 13432.757
+SECOND_RESUME_REVISION = 'a9c1b46c4955bafe8791f1929e76c1f56548774a'
+SECOND_RESUME_TASK = 'szse344-b6-w5-resume2-20261106'
+SECOND_RESUME_LIMIT = 6 * 3600
+PARALLEL_REFERENCE = 'ddf66766db866e23c95b7600f49d389983de1334'
+MEMORY_LINE = 80 << 30
+MEMORY_MARGIN = 12 << 30
+
+
+class W5TimeLimit(Exception):
+    """The active W5 clock reached its limit."""
 
 
 def bind_stage1():
@@ -220,6 +230,51 @@ def inherited_source():
                            evidence_sha256=sha256(path), sample_count=7)
 
 
+def second_inherited_source():
+    path = costs.REPORTS/'2026-11-06-model-szse344-b6-w5-resume-evidence.json'
+    evidence = costs.read_json(path)
+    root = OUTPUT.with_name(RESUME_TASK)
+    if Path(evidence['retention']['root']) != root or evidence['revision'] != PARALLEL_REFERENCE:
+        raise ContractError('W5 第一次续跑签收来源不同')
+    prior = v4.read_json(root/'plan.json', evidence['plan_sha256'])
+    gate = v4.read_json(root/'speed-gate.json', evidence['gate_sha256'])
+    old, older, old_binding = inherited_source()
+    if (logical_hash(prior) != evidence['plan_hash'] or gate['plan_hash'] != evidence['plan_hash']
+            or gate['admitted'] or prior['previous'] != old_binding):
+        raise ContractError('W5 第一次续跑清单或速度门身份不同')
+    recent = []
+    for row in evidence['samples']:
+        uid, horizon = row['unit_id'], row['horizon']
+        receipt = root/'phases'/f'{horizon}-50-sample'/(uid+'.json')
+        if str(receipt) != row['receipt'] or horizon not in HORIZONS:
+            raise ContractError('W5 第一次续跑收据路径不同')
+        recent.append(dict(row, receipt_path=str(receipt), payload=str(receipt.with_suffix('.json.gz'))))
+    if (len(recent) != 6 or len({r['unit_id'] for r in [*older,*recent]}) != 13
+            or [sum(r['horizon'] == h for r in recent) for h in HORIZONS] != [3, 3]):
+        raise ContractError('W5 第二次续跑缺少十三份独立签收')
+    for h in HORIZONS:
+        if prior['manifests'][h]['legacy_s7_prefix'] != {
+                r['unit_id']:50 for r in older if r['horizon'] == h}:
+            raise ContractError('W5 S7 历史缺口来源不同')
+    binding = dict(first=old_binding, plan_sha256=evidence['plan_sha256'],
+        gate_sha256=evidence['gate_sha256'], evidence_sha256=sha256(path), sample_count=13)
+    return [(old, older), (prior, recent)], binding, evidence
+
+
+def resident_admission(observed_peak, reference_window, current):
+    """Scale the whole measured scope peak, then leave room for later phases."""
+    if observed_peak <= 0 or reference_window < 1 or current < 0:
+        raise ContractError('缺少已验收驻留基线')
+    estimates = {str(n): max(current, math.ceil(observed_peak*n/reference_window))+MEMORY_MARGIN
+                 for n in (2,3,4)}
+    admitted = [n for n in (2,3,4) if estimates[str(n)] < MEMORY_LINE]
+    if not admitted:
+        raise ContractError('W5 驻留与内存余量不通过')
+    return dict(cohort_window=max(admitted), observed_peak_bytes=observed_peak,
+        reference_window=reference_window, startup_current_bytes=current, margin_bytes=MEMORY_MARGIN,
+        active_limit_bytes=MEMORY_LINE, projected_peak_bytes=estimates)
+
+
 def inherit_checkpoints(plan, old, sources, run):
     inherited = {h: {} for h in HORIZONS}
     for h in HORIZONS:
@@ -243,7 +298,7 @@ def inherit_checkpoints(plan, old, sources, run):
             run.store.put(f'phases/carried-50/{uid}.json', dict(**receipt,
                 source_receipt=row['receipt_path'], source_receipt_sha256=row['receipt_sha256'],
                 rebound_manifest_hash=rebound['manifest_hash'], rebound_payload_hash=logical_hash(rebound),
-                legacy_s7_through=50))
+                legacy_s7_through=after.get('legacy_s7_prefix', {}).get(uid, 0)))
     return inherited
 
 
@@ -298,7 +353,7 @@ def parallel_evidence(control, revision, contract):
 
 class Run:
     def __init__(self, contract, monitor, ledger, cache, expired, elapsed, folds, store=None, *,
-                 control=CONTROL, hot=HOT, settings=None):
+                 control=CONTROL, hot=HOT, settings=None, capacity_check=None):
         self.contract, self.monitor, self.ledger = contract, monitor, ledger
         self.cache, self.expired, self.store = cache, expired, store
         self.elapsed = elapsed
@@ -306,13 +361,20 @@ class Run:
         self.control, self.hot = control, hot
         self.settings = settings or dict(cohort_window=1, bin_slots=1, fold_parallel=False)
         self.phase_meters = {}
+        self.capacity_check = capacity_check
+
+    def check_time(self):
+        if self.expired():
+            raise W5TimeLimit()
 
     def phase(self, name, manifest, jobs, through, *, supplement=False, measure=False):
+        self.check_time()
         results, measured, timings = {}, {}, {}
         prefix = Path('phases') / name
         meter_key = Path('meters') / (name+'.json')
         lock = threading.Lock()
         for job in jobs:
+            self.check_time()
             path = prefix / (job['id'] + '.json')
             if self.store is None or self.store.absent(self.store.root / path):
                 continue
@@ -366,6 +428,8 @@ class Run:
         if measure and pending and len(pending) != len(jobs):
             raise ContractError('速度门样本存在缺口且无完整同批墙钟')
         if pending:
+            if self.capacity_check is not None:
+                self.capacity_check()
             options = dict(workers=16, evaluation_workers=8, **self.settings,
                 path_factory=self.ledger.path_factory(), dataset_cache=self.cache, deadline=self.expired,
                 on_complete=complete, event=event)
@@ -383,6 +447,7 @@ class Run:
             if meter['ids'] != sorted(results) or meter['manifest_hash'] != logical_hash(manifest):
                 raise ContractError('速度门同批墙钟与签收覆盖不同')
             self.phase_meters[name] = meter
+        self.check_time()
         if len(results) != len(jobs):
             raise ContractError('W5 有未签收单元，保留已完成的检查点')
         return results, measured
@@ -394,38 +459,32 @@ def jobs_for(manifest, folds, data, subsets):
             for u in training_units(manifest)]
 
 
-def business(plan, run, data, folds, subsets, elapsed, *, inherited=None):
+def speed_gate(plan, run, jobs, pools, carry, elapsed, *, continuing):
     manifests, store = plan['manifests'], run.store
     profiles = proxy_profiles(manifests)
-    jobs = {h: jobs_for(manifests[h], folds, data[h], subsets) for h in HORIZONS}
-    pools = {h: {j['id']: j for j in jobs[h]} for h in HORIZONS}
-    for j in (j for rows in jobs.values() for j in rows):
-        run.ledger.candidates[j['unit']['candidates'][0]['candidate_id']] = j['id']
-
-    carry = inherited or {h: {} for h in HORIZONS}
     # 每个周期分层抽样，已签收单元不参与新测速。
     sample = {}
-    for h, n in zip(HORIZONS, (3, 3) if inherited else (3, 4), strict=True):
+    for h, n in zip(HORIZONS, (3, 3) if continuing else (3, 4), strict=True):
         ordered = sorted((j for j in jobs[h] if j['id'] not in carry[h]),
                          key=lambda j: phase_cpu(profiles[h, j['unit']['tree_id']], 0, 5))
         sample[h] = [ordered[round(i * (len(ordered)-1) / (n-1))] for i in range(n)]
-        if inherited:
+        if continuing:
             sample[h] = ordered_jobs(sample[h])
     gate_path = run.control / 'speed-gate.json'
     gate = costs.read_json(gate_path) if gate_path.exists() else None
     if gate is not None and gate['plan_hash'] != logical_hash(plan):
         raise ContractError('速度门所属清单不同')
     if gate is not None and not gate['admitted']:
-        return 'speed_gate_stop'
+        return gate, {}, {}
     current, last_phase, measurements = {}, {}, {}
     for h in HORIZONS:
         current[h], measurements[h] = run.phase(f'{h}-50-sample', manifests[h],
-                                  [dict(j, through=50) for j in sample[h]], 50, measure=bool(inherited))
+                                  [dict(j, through=50) for j in sample[h]], 50, measure=continuing)
         current[h].update(carry[h])
         last_phase[h] = {**dict.fromkeys(carry[h], 'carried-50'),
                          **{j['id']: f'{h}-50-sample' for j in sample[h]}}
     if gate is None:
-        if inherited:
+        if continuing:
             cpu = sum(r['cpu'] for r in run.phase_meters.values())
             wall = sum(r['wall'] for r in run.phase_meters.values())
         else:
@@ -445,7 +504,26 @@ def business(plan, run, data, folds, subsets, elapsed, *, inherited=None):
     print(json.dumps(dict(event='w5_speed_gate', **gate)), flush=True)
     if not gate['admitted']:
         durable_json(run.control / 'stopped.json', dict(status='speed_gate_stop', **gate))
-        return 'speed_gate_stop'
+    return gate, current, last_phase
+
+
+def business(plan, run, data, folds, subsets, elapsed, *, inherited=None):
+    manifests, store = plan['manifests'], run.store
+    jobs = {h: jobs_for(manifests[h], folds, data[h], subsets) for h in HORIZONS}
+    pools = {h: {j['id']: j for j in jobs[h]} for h in HORIZONS}
+    for j in (j for rows in jobs.values() for j in rows):
+        run.ledger.candidates[j['unit']['candidates'][0]['candidate_id']] = j['id']
+
+    carry = inherited or {h: {} for h in HORIZONS}
+    gate = None
+    if plan['speed_gate_seconds'] is None:
+        current = {h:dict(carry[h]) for h in HORIZONS}
+        last_phase = {h:dict.fromkeys(carry[h], 'carried-50') for h in HORIZONS}
+    else:
+        gate, current, last_phase = speed_gate(plan, run, jobs, pools, carry, elapsed,
+                                              continuing=bool(inherited))
+        if not gate['admitted']:
+            return 'speed_gate_stop'
 
     survivors, final_audits, final_sources = {}, {}, {}
     for h in HORIZONS:
@@ -475,6 +553,7 @@ def business(plan, run, data, folds, subsets, elapsed, *, inherited=None):
         survivors[h] = [pools[h][uid]['unit']['candidates'][0] for uid in active]
         final_audits[h] = [protection(row) for row in rows.values()]
         final_sources[h] = {uid: f'phases/{phase}/{uid}.json' for uid, phase in last.items()}
+    run.check_time()
     store.put('frozen-survivors.json', dict(plan_hash=logical_hash(plan), candidates=survivors))
     m10 = m10_jobs(survivors, folds=folds, block_for=first.block_lookup(data['m10']),
                    manifest_hash=v4.COLLECTION_SHA, subsets=subsets)
@@ -486,7 +565,7 @@ def business(plan, run, data, folds, subsets, elapsed, *, inherited=None):
         j['manifest_hash'] = logical_hash(supplement)
         run.ledger.candidates[j['unit']['candidates'][0]['candidate_id']] = j['id']
     run.phase('m10', supplement, m10, None, supplement=True)
-    run.monitor.check()
+    run.check_time()
     store.put('result.json', dict(status='await_sharpe_threshold', plan_hash=logical_hash(plan),
         metrics_receipts={**final_sources, 'm10': {j['id']: f"phases/m10/{j['id']}.json" for j in m10}},
         survivors=survivors, protection_a=final_audits, protection_a_summary={
@@ -498,15 +577,17 @@ def business(plan, run, data, folds, subsets, elapsed, *, inherited=None):
 def launch(args):
     import lightgbm as lgb
 
-    resume = args.phase == 'resume'
-    task = RESUME_TASK if resume else TASK
+    second = args.phase == 'resume2'
+    resume = args.phase in ('resume', 'resume2')
+    task, limit, plan_revision = {
+        'resume2': (SECOND_RESUME_TASK, SECOND_RESUME_LIMIT, SECOND_RESUME_REVISION),
+        'resume': (RESUME_TASK, RESUME_LIMIT, RESUME_REVISION),
+    }.get(args.phase, (TASK, LIMIT, PLAN_REVISION))
     control, hot, output = (CONTROL.with_name(task), HOT.with_name('wangly-'+task), OUTPUT.with_name(task))
-    limit = RESUME_LIMIT if resume else LIMIT
     if (os.getuid() != 1007 or Path.home() != Path('/home/wangly')
             or subprocess.check_output(['git', 'rev-parse', 'HEAD'], text=True).strip() != args.revision
             or subprocess.check_output(['git', 'status', '--porcelain=v1', '--untracked-files=all'], text=True).strip()
-            or subprocess.run(['git', 'merge-base', '--is-ancestor',
-                               RESUME_REVISION if resume else PLAN_REVISION, args.revision]).returncode):
+            or subprocess.run(['git', 'merge-base', '--is-ancestor', plan_revision, args.revision]).returncode):
         raise ContractError('W5 必须在 wangly 已发布且清洁的正式检出运行')
     for path in (control, hot):
         if any(p.is_symlink() for p in (path, *path.parents)) or path.exists() and path.stat().st_uid != os.getuid():
@@ -556,24 +637,51 @@ def launch(args):
         return expired.is_set()
 
     settings = None
-    carry_sources = None
+    carry_batches = []
     ledger = first.CpuLedger({}, monitor.check, resident_limit=15)
     try:
         if args.phase != 'probe':
-            proof = parallel_evidence(control, args.revision, contract) if resume else native_evidence(args.revision, contract)
+            if second:
+                proof = parallel_evidence(CONTROL.with_name(RESUME_TASK), PARALLEL_REFERENCE, contract)
+            elif resume:
+                proof = parallel_evidence(control, args.revision, contract)
+            else:
+                proof = native_evidence(args.revision, contract)
             plan = build_plan(contract, bind_stage1(), args.revision, dict(user_confirmed=True,
-                reference=('PLAN W5 续跑 82e90c2b' if resume
+                reference=(f'PLAN W5 {args.phase} {plan_revision[:8]}' if second
+                           else 'PLAN W5 续跑 82e90c2b' if resume
                            else 'PLAN W1.6–7 / W5 及会话 01a1aed7-46e3-7612-8e01-aa1e91d04dfd'),
                 phases=['development-stage2', 'm10-evaluation-only'], native_acceptance=proof))
             if resume:
-                previous, carry_sources, binding = inherited_source()
-                settings = proof['settings']
+                settings = dict(proof['settings'])
+                if second:
+                    carry_batches, binding, evidence = second_inherited_source()
+                    formal = evidence['formal_guard']
+                    guard = v4.read_json(Path(formal['path']), formal['sha256'])
+                    if (guard['git_revision'] != PARALLEL_REFERENCE or guard['killed_by_guard']
+                            or guard['exit_code'] != 3 or guard['resource_usage'] != formal['resource_usage']
+                            or guard['resource_usage']['swap_peak_bytes'] != 0):
+                        raise ContractError('W5 第一次续跑内存凭证不同')
+                    admission = resident_admission(guard['resource_usage']['memory_peak_bytes'],
+                        settings['cohort_window'], int((group/'memory.current').read_text()))
+                    memory_path = control/'resident-admission.json'
+                    if memory_path.exists():
+                        initial = costs.read_json(memory_path)
+                        if admission['cohort_window'] < initial['cohort_window']:
+                            raise ContractError('W5 恢复时驻留内存准入不足')
+                        admission = initial
+                    immutable_json(memory_path, admission)
+                    settings['cohort_window'] = admission['cohort_window']
+                    plan['resident_admission'] = admission
+                else:
+                    previous, sources, binding = inherited_source()
+                    carry_batches = [(previous, sources)]
                 ledger = first.CpuLedger({}, monitor.check, resident_limit=15*settings['cohort_window'])
-                plan.update(schema='szse344-b6-w5-resume-v1', plan_revision=RESUME_REVISION,
-                    previous=binding, limit_seconds=limit, speed_gate_seconds=limit,
+                plan.update(schema=f'szse344-b6-w5-{args.phase}-v1', plan_revision=plan_revision,
+                    previous=binding, limit_seconds=limit, speed_gate_seconds=None if second else limit,
                     resident_models=15*settings['cohort_window'], **settings)
                 for h, m in plan['manifests'].items():
-                    m['legacy_s7_prefix'] = {r['unit_id']:50 for r in carry_sources if r['horizon'] == h}
+                    m['legacy_s7_prefix'] = {r['unit_id']:50 for r in carry_batches[0][1] if r['horizon'] == h}
             clock_path = control / 'clock.json'
             if not clock_path.exists():
                 immutable_json(clock_path, dict(plan_hash=logical_hash(plan), started_epoch=started))
@@ -584,7 +692,7 @@ def launch(args):
             logs = sorted(set((costs.read_json(log_path) if log_path.exists() else []) + event_log_paths()))
             durable_json(log_path, logs)
             if elapsed() >= limit:
-                raise ContractError('W5 时钟已用完')
+                raise W5TimeLimit()
             timer = ActiveTimer(limit-elapsed(), expired.set)
             timer.start()
             store = first.Store(root=output, control=control/'published', hot=hot)
@@ -603,7 +711,8 @@ def launch(args):
                              temporary_root=hot, temporary_budget=8 << 30)
         cache.check_fields = restore_current_weights
         run = Run(contract, monitor, ledger, cache, check, elapsed, folds, store,
-                  control=control, hot=hot, settings=settings)
+                  control=control, hot=hot, settings=settings,
+                  capacity_check=(lambda: first.admission(task=task)) if second else None)
         if args.phase == 'probe':
             probe_plan = build_plan(contract, {'manifests': {h: 'bounded-probe' for h in HORIZONS}},
                                     args.revision, {})
@@ -618,9 +727,16 @@ def launch(args):
             run.phase('probe-100', manifest, [dict(job, through=100, prefix=prefix[job['id']])], 100)
             status = 'probe_passed'
         else:
+            run.check_time()
             store.put('input-receipt.json', dict(source=source, constituents=constituent))
-            carry = inherit_checkpoints(plan, previous, carry_sources, run) if resume else None
+            carry = {h: {} for h in HORIZONS} if resume else None
+            for previous, sources in carry_batches:
+                recovered = inherit_checkpoints(plan, previous, sources, run)
+                for h in HORIZONS:
+                    carry[h].update(recovered[h])
             status = business(plan, run, data, folds, subsets, elapsed, inherited=carry)
+    except W5TimeLimit:
+        status = 'time_limit_stop'
     except BaseException:
         error = traceback.format_exc()
         durable_json(control / f'error-{run_id}.json', dict(status='failed', traceback=error))
@@ -638,6 +754,8 @@ def launch(args):
             elapsed_seconds=elapsed(), resources=resource, peak_models=ledger.peak_models,
             remaining_models=ledger.current_models, capacity=capacity, error=error,
             executable=sys.executable, library_sha256=v4.LIBRARY_SHA)
+        if second:
+            outcome['limit_seconds'] = limit
         durable_json(control/f'{args.phase}-{run_id}.json', outcome)
         if store is not None:
             store.put(f'rounds/{run_id}.json', outcome)
@@ -646,14 +764,16 @@ def launch(args):
             durable_json(control/'probe-measurement.json', outcome)
         if status == 'await_sharpe_threshold' and not monitor.error:
             durable_json(control/'complete.json', outcome)
+        elif status == 'time_limit_stop':
+            durable_json(control/'stopped.json', outcome)
     monitor.check()
     print(json.dumps(dict(event='w5_exit', status=status), ensure_ascii=False), flush=True)
-    return 3 if status == 'speed_gate_stop' else 0
+    return {'speed_gate_stop': 3, 'time_limit_stop': 5}.get(status, 0)
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('phase', choices=('probe', 'run', 'resume'))
+    parser.add_argument('phase', choices=('probe', 'run', 'resume', 'resume2'))
     parser.add_argument('--revision', required=True)
     raise SystemExit(launch(parser.parse_args()))
 

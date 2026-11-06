@@ -2,6 +2,7 @@
 from dataclasses import replace
 from pathlib import Path
 import sys
+from types import SimpleNamespace
 
 import numpy as np
 import pytest
@@ -136,3 +137,47 @@ def test_parallel_fold_evaluation_preserves_the_signed_fold_order():
     reference = run_cohort_queue(contract, plan, **options)
     parallel = run_cohort_queue(contract, plan, **options, fold_parallel=True, bin_slots=2)
     assert [w5.first.payload(x) for x in parallel] == [w5.first.payload(x) for x in reference]
+
+
+def test_second_resume_admits_three_cohorts_from_the_measured_scope():
+    state = w5.resident_admission(38_005_432_320, 2, 1 << 30)
+    assert state['cohort_window'] == 3
+    assert state['projected_peak_bytes']['3'] < 80 << 30 < state['projected_peak_bytes']['4']
+    with pytest.raises(ContractError, match='内存余量'):
+        w5.resident_admission(38_005_432_320, 2, 68 << 30)
+
+
+def test_second_resume_uses_signed_first_rung_without_calling_the_gate(monkeypatch):
+    plan = dict(manifests={h: {'horizon': h} for h in w5.HORIZONS}, speed_gate_seconds=None)
+    signed = {h: {h + '-carry': dict(status='development_checkpoint', stopped_iteration=50)}
+              for h in w5.HORIZONS}
+    dispatched, objects = {}, {}
+
+    def jobs(manifest, *args):
+        return [dict(id=uid, unit=dict(candidates=[dict(candidate_id=uid, max_bin=63)]))
+                for uid in (manifest['horizon'] + '-carry', manifest['horizon'] + '-new')]
+
+    def phase(name, manifest, pending, through, **kwargs):
+        dispatched[name] = list(pending)
+        return {j['id']: dict(status='development_checkpoint', stopped_iteration=through)
+                for j in pending}, {}
+
+    def unexpected(*args, **kwargs):
+        pytest.fail('Second resume has no speed gate')
+
+    monkeypatch.setattr(w5, 'jobs_for', jobs)
+    monkeypatch.setattr(w5, 'speed_gate', unexpected)
+    monkeypatch.setattr(w5, 'halving', lambda rows, through: dict(survivors=sorted(rows)[:1]))
+    monkeypatch.setattr(w5, 'protection', lambda row: row)
+    monkeypatch.setattr(w5, 'summarize_audits', lambda rows: {})
+    monkeypatch.setattr(w5, 'm10_jobs', lambda *args, **kwargs: [])
+    run = SimpleNamespace(store=SimpleNamespace(put=objects.__setitem__),
+        ledger=SimpleNamespace(candidates={}), contract=SimpleNamespace(contract_hash=lambda: 'contract'),
+        phase=phase, check_time=lambda: None)
+    data = dict.fromkeys((*w5.HORIZONS, 'm10'), {})
+    assert w5.business(plan, run, data, [], {}, lambda: 0, inherited=signed) == 'await_sharpe_threshold'
+    for h in w5.HORIZONS:
+        assert [j['id'] for j in dispatched[h + '-50']] == [h + '-new']
+        assert dispatched[h + '-100'][0]['prefix'] == signed[h][h + '-carry']
+    assert objects['m10/manifest.json']['purpose'] == 'evaluation_only'
+    assert objects['result.json']['speed_gate'] is None
