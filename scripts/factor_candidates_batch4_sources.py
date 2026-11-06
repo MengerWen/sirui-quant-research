@@ -352,7 +352,11 @@ def clock_document():
 def arrival_times(raw, day):
     """Use a same-day UTC capture stamp or an explicitly zoned source receipt."""
     capture = pd.to_numeric(raw["capture_received_utc_us"], errors="coerce")
-    utc = pd.to_datetime(capture.where(capture.gt(0)), unit="us", utc=True, errors="coerce")
+    zone_offset = pd.Timedelta(BEIJING.utcoffset(None))
+    max_capture = (pd.Timestamp.max - zone_offset).floor("s").value // 1_000
+    # Pandas can overflow during float scaling before errors="coerce" takes effect.
+    representable = capture.gt(0) & capture.le(max_capture)
+    utc = pd.to_datetime(capture.where(representable), unit="us", utc=True, errors="coerce")
     source = raw["source_receive_time"].astype("string")
     zoned = source.str.contains(r"(?:Z|[+-][0-9]{2}:?[0-9]{2})$", na=False)
     source_utc = pd.to_datetime(source.where(zoned), format="ISO8601", utc=True, errors="coerce")
@@ -361,7 +365,7 @@ def arrival_times(raw, day):
                           index=raw.index)
     # The study dates use UTC+08:00. Epoch conversion keeps the signed server
     # Pandas build from re-entering its optional time-zone data lookup.
-    arrival = utc_naive + pd.Timedelta(BEIJING.utcoffset(None))
+    arrival = utc_naive + zone_offset
     same_day = arrival.ge(pd.Timestamp(day)) & arrival.lt(pd.Timestamp(day) + pd.Timedelta(days=1))
     return arrival.where(same_day & arrival.ge(raw["source_event_time"]))
 

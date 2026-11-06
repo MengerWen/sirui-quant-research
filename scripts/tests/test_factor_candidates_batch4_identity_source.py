@@ -101,12 +101,16 @@ def test_batch_publishes_distinct_files_and_resumes_without_acquisition(monkeypa
     monkeypatch.setattr(runner.batch4,"map_jobs",execution)
     monkeypatch.setattr(runner,"account_sql_limit",lambda:2)
     store = Store(tmp_path/"published",tmp_path)
-    one = runner.publish_batch(store,"trial",{"clock":"one"},[(DAY,"sse")],"first")
+    signed, engine = runner.checkpoint_engines()
+    assert signed[runner._CAPTURE_MODULE] == runner._INITIAL_ENGINE
+    assert engine[runner._CAPTURE_MODULE] == runner._CAPTURE_ENGINE
+    identity = {"day_reduction_sha256": signed}
+    one = runner.publish_batch(store,"trial",identity,[(DAY,"sse")],runner._INITIAL_REVISION)
     assert len(one["files"])==2 and len({r["path"] for r in one["files"]})==2
     def no_queries(*_):
         raise AssertionError("signed market-day cannot be read from Doris again")
     monkeypatch.setattr(runner.batch4,"map_jobs",no_queries)
-    two = runner.publish_batch(store,"trial",{"clock":"one"},[(DAY,"sse")],"second")
+    two = runner.publish_batch(store,"trial",identity,[(DAY,"sse")],"second",engine=engine)
     assert one==two
 
 

@@ -224,6 +224,21 @@ def test_receiver_requires_explicit_clock_or_same_day_capture():
     assert arrival.iloc[2:].isna().all()
 
 
+def test_receiver_coerces_capture_epoch_overflow():
+    event = pd.Timestamp(DAY+" 09:34:57")
+    expected = pd.Timestamp(DAY+" 09:34:58")
+    micros = pd.Timestamp(DAY+" 01:34:58", tz="UTC").value//1_000
+    raw = pd.DataFrame({"source_event_time": [event]*5,
+                        "capture_received_utc_us": [micros, 1e308, float("inf"),
+                                                    9.2e15, micros-86_400_000_000],
+                        "source_receive_time": [None, DAY+"T09:34:58+08:00", None, None,
+                                                DAY+"T09:34:58+08:00"]})
+    with np.errstate(over="raise"):
+        arrival = sources.arrival_times(raw, DAY)
+    assert arrival.iloc[:2].eq(expected).all()
+    assert arrival.iloc[2:].isna().all()
+
+
 def test_checkpoint_is_read_back_and_resume_rejects_changed_payload(tmp_path):
     store = runner.Store(tmp_path / "run", tmp_path)
     original = pd.DataFrame(dict(date=[DAY],code=[CODE],x=[1.]))

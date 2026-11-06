@@ -27,6 +27,21 @@ CAP = 43_200
 OUTPUT_LIMIT = 3 << 30
 MIB = 1 << 20
 _BATCH_CONTEXT = None
+# The bounded capture decoder preserves successful reductions from the first
+# revision. Other decoder changes require a new checkpoint identity.
+_CAPTURE_ENGINE = "2d02f544aaae2ec401cb3819fd5fee65063adb69fe32b08f294820a1089ef873"
+_INITIAL_ENGINE = "a54b26bfbc10456433253fb37d516042ba74d2f5654af304b5f4530e07242570"
+_INITIAL_REVISION = "bc5551f4b7772f904f0d4fbf3687c2c85da783a9"
+_CAPTURE_MODULE = "factor_candidates_batch4_sources.py"
+
+
+def checkpoint_engines():
+    engine = {Path(module.__file__).name: sha256(Path(module.__file__))
+              for module in (sources, mixed, math4)}
+    signed = engine.copy()
+    if engine[_CAPTURE_MODULE] == _CAPTURE_ENGINE:
+        signed[_CAPTURE_MODULE] = _INITIAL_ENGINE
+    return signed, engine
 
 
 def signed_population(inputs, hot):
@@ -61,15 +76,21 @@ def market_jobs(days):
     return [(day, market) for day in days for market in MARKETS]
 
 
-def publish_batch(store, label, identity, keys, revision):
+def publish_batch(store, label, identity, keys, revision, *, engine=None):
     """Read back an immutable batch on resume. Source files never overwrite."""
     control = f"receipts/{label}.json"
     existing = store.get(control)
     if existing is not None:
         if existing["identity"] != identity or existing["keys"] != [list(key) for key in keys]:
             raise ValueError(f"source checkpoint identity differs: {label}")
+        signed_engine = existing.get("reducer_engine_sha256")
+        if engine is not None and signed_engine != engine:
+            if signed_engine is not None or existing["code_sha"] != _INITIAL_REVISION:
+                raise ValueError(f"source checkpoint reducer differs: {label}")
         for row in existing["files"]:
             store.read_frame(row)
+        print(json.dumps(dict(stage="source_checkpoint_reused", label=label,
+                              market_days=len(keys), code_sha=existing["code_sha"])), flush=True)
         return existing
     started = time.perf_counter()
     files, singles, daily = [], [], []
@@ -92,6 +113,8 @@ def publish_batch(store, label, identity, keys, revision):
         raise ValueError(f"checkpoint coverage differs: {label}")
     receipt = dict(identity=identity, code_sha=revision, keys=[list(key) for key in keys],
                    files=files, market_days=daily, seconds=time.perf_counter()-started)
+    if engine is not None:
+        receipt["reducer_engine_sha256"] = engine
     store.json(control, receipt)
     print(json.dumps(dict(stage="source_checkpoint", label=label, market_days=len(daily),
                           seconds=round(receipt["seconds"], 3),
@@ -198,6 +221,9 @@ def summarize(receipts, *, gate, capacity, start, wall):
     rows = [r for b in receipts for r in b["market_days"]]
     files = [r for b in receipts for r in b["files"]]
     counts = Counter(r["status"] for r in rows)
+    revisions = Counter()
+    for receipt in receipts:
+        revisions[receipt["code_sha"]] += len(receipt["market_days"])
     return dict(status="source_only_complete" if gate["passed"] else "speed_gate_stopped",
                 account="wenjie", started=start, ended=batch4.moment(),
                 wall_seconds=time.perf_counter()-wall, gate=gate, capacity=capacity,
@@ -211,6 +237,7 @@ def summarize(receipts, *, gate, capacity, start, wall):
                 bytes_read=sum(r["bytes_read"] for r in rows),
                 max_page_rows=max(r["max_page_rows"] for r in rows),
                 source_checkpoint_seconds=sum(b["seconds"] for b in receipts),
+                market_days_by_revision=dict(revisions),
                 selected_sources=None, factor_run=None)
 
 
@@ -232,11 +259,11 @@ def run(args):
     keys = market_jobs(days)
     if len(days) != 764 or set(population) != set(keys):
         raise ValueError("source-only scope differs from the 764-day, two-market frozen pool")
+    signed_engine, engine = checkpoint_engines()
     identity = dict(schema="factor-candidates-batch4c-identity-source-v1",
         registries=registry, clock_sha256=sources.CLOCK_SHA, supplement_sha256=supplement_sha,
         transfer_receipt_sha256=sources.TRANSFER_RECEIPT_SHA,
-        day_reduction_sha256={Path(module.__file__).name:sha256(Path(module.__file__))
-                              for module in (sources,mixed,math4)})
+        day_reduction_sha256=signed_engine)
     existing = store.get("source-only-summary.json")
     if existing is not None:
         if existing["identity"] != identity:
@@ -248,14 +275,15 @@ def run(args):
     objects = client("wenjie")
     capacity = check_capacity(store, objects, identity, args, [])
     store.json(f"admission-{args.revision[:12]}.json", dict(
-        **admit, capacity=capacity, source_only=True, verified_months=consumed), mutable=True)
+        **admit, capacity=capacity, source_only=True, verified_months=consumed,
+        reducer_engine_sha256=engine), mutable=True)
     _BATCH_CONTEXT = population, base, supplements
     sizes = {d:sum(len(population[d,m]) for m in MARKETS) for d in days}
     chosen, _ = batch4.source_schedule(days, sizes)
     trial_days = sorted(set(chosen) | {d for d,_ in supplements})
     remaining = [day for day in days if day not in trial_days]
     startup = time.perf_counter()-wall
-    trial = publish_batch(store, "trial", identity, market_jobs(trial_days), args.revision)
+    trial = publish_batch(store, "trial", identity, market_jobs(trial_days), args.revision, engine=engine)
     gate = store.get("speed-gate.json")
     if gate is None:
         gate = dict(identity=identity, **speed_gate(trial, days, startup))
@@ -273,7 +301,8 @@ def run(args):
                     raise ValueError("source-only system disk reserve no longer available")
                 capacity = check_capacity(store, objects, identity, args, receipts)
             receipts.append(publish_batch(store, f"batch-{offset//8:03d}", identity,
-                                          market_jobs(remaining[offset:offset+8]), args.revision))
+                                          market_jobs(remaining[offset:offset+8]), args.revision,
+                                          engine=engine))
             if sum(row["bytes"] for b in receipts for row in b["files"]) > OUTPUT_LIMIT:
                 raise ValueError("source-only day reductions exceed 3 GiB")
     capacity = check_capacity(store, objects, identity, args, receipts)
@@ -286,6 +315,7 @@ def run(args):
         result["mixed_comparisons"] = compare_mixed(store,result["market_days"],result["files"])
         result["comparison_seconds"] = time.perf_counter()-compare_started
     result.update(identity=identity, code_sha=args.revision, formal_days=683, warmup_days=81,
+                  reducer_engine_sha256=engine,
                   planned_source_days=764, ended=batch4.moment(), wall_seconds=time.perf_counter()-wall)
     receipt = store.json("source-only-summary.json", result)
     print(json.dumps(dict(stage=result["status"], receipt=receipt, markets=result["market_day_counts"],
