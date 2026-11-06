@@ -1,0 +1,101 @@
+{
+  "schema": "factor-candidates-batch4a-acceptance-v1",
+  "date": "2026-11-06",
+  "status": "blocked_before_launch",
+  "formal_acceptance_executed": false,
+  "accepted": [],
+  "failed": [],
+  "local_code": {
+    "sha": "7ee9e2f1a6429b833cc946a1279416044ca1c93b",
+    "github_verified": true,
+    "synced_to_wenjie": false
+  },
+  "preregistrations": [
+    {
+      "path": "PLAN/factor_preregister_candidates_batch4a_v1.yaml",
+      "sha256": "6d8550e01b0fc0425d05dd644085545443b177ca7c8fe1eedc119892a91fd8ef"
+    }
+  ],
+  "prerequisites": {
+    "system_disk": {
+      "status": "failed",
+      "account": "wenjie",
+      "filesystem": "/dev/sdi2",
+      "observations": [
+        "2026-11-06T14:26:38+08:00",
+        "2026-11-06T14:38:05+08:00",
+        "2026-11-06T14:49:18+08:00",
+        "2026-11-06T15:01:03+08:00"
+      ],
+      "used_kib": 9052988,
+      "hard_limit_kib": 10000000,
+      "free_bytes": 969740288,
+      "reserve_bytes": 1073741824,
+      "control_margin_bytes": 67108864,
+      "additional_bytes_needed": 171110400
+    },
+    "copy_inventory": {
+      "status": "incomplete",
+      "matched_filenames": 105,
+      "expected": 114,
+      "monthly_present": 39,
+      "monthly_expected": 39,
+      "comparison_present": 66,
+      "comparison_expected": 75,
+      "checked_at": "2026-11-06T15:01:03+08:00",
+      "sha256_verified": 0
+    },
+    "account_resources": {
+      "at": "2026-11-06T15:01:03+08:00",
+      "peers": [
+        {
+          "name": "guard-fc-round18-a-batch1b-receive-r04-2e4ec2b5.scope",
+          "cpu": 1,
+          "memory_limit_bytes": 2147483648,
+          "memory_current_bytes": 93536256
+        }
+      ],
+      "expected_cpu": 16,
+      "expected_guard_memory_bytes": 51539607552,
+      "aggregate_cpu_limit": 16,
+      "aggregate_memory_limit_bytes": 107374182400,
+      "account_memory_current_bytes": 5066616832
+    },
+    "native_s3_capacity": "unverified_after_system_disk_stop",
+    "production_environment": "unverified_after_system_disk_stop"
+  },
+  "server_run": {
+    "started": false,
+    "account": "wenjie",
+    "start": null,
+    "end": null,
+    "executed_sha": null,
+    "intended_output_root": "/home/wenjie/hdd-store/outputs/sirui/factor-candidates/batch4a/fc-batch4a-20261106-r01/",
+    "output_files": [],
+    "output_bytes": 0,
+    "remote_checkout_created": false
+  },
+  "gate": {
+    "status": "not_run",
+    "cap_hours": 6,
+    "trial_seconds": null,
+    "projected_seconds": null,
+    "full_seconds": null
+  },
+  "formal_scope": {
+    "days": 683,
+    "stock_days": 3517578,
+    "first": "2024-01-02",
+    "last": "2026-10-30"
+  },
+  "per_column": {
+    "status": "not_computed",
+    "missing_rates": null,
+    "structural_missing": null,
+    "independent_prefixes": null,
+    "future_perturbations": null,
+    "correlations_over_095": null
+  },
+  "market_broadcast": null,
+  "absorb_n_N": null
+}
