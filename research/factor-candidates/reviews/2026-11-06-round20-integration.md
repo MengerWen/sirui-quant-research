@@ -24,3 +24,17 @@ Windows 隔离 runner 的最终一轮覆盖第 20 轮新测试、第 19 轮核�
 本机测试目录 `D:/MG/_TaskRuntime/sirui/fc-round20-01a1aab8` 无运行引用，路径和链接检查通过。已移除 45 个文件，共 664,802 逻辑字节，复核目录已不存在。复跑入口和测试由 C 代码提交保留，未新增归档。服务器只有只读准入检查，未创建本轮热目录、运行检出和日量对象。
 
 族目录当前共 64 族，computed 34、reviewed 18、in_model 8、idea 2、parked 1、rejected 1。本轮没有满足更新族文件和 OVERVIEW 的验收条件。
+
+## 15:16 个人系统盘清理和接收凭证
+
+用户于 2026-11-06 授权清理三个指定旧版 VS Code 远程服务端。wenjie 在删除前分别核对绝对路径、属主、文件系统、嵌套挂载、目录清单及进程引用（`exe`、`cwd`、`maps`、打开文件）。三个目标与个人主目录同在设备 2178，仍占 `lru.json` 末三位。逐项重查身份后，在本文件系统内删除并用 `quota -w` 核对。
+
+| 路径 | 结果 | 删除前分配字节 | 实测配额释放字节 | 复核北京时间 |
+|---|---|---:|---:|---|
+| `/home/wenjie/.vscode-server/cli/servers/Stable-e646868227c3e3a9e3f24277c8c7220be42c0be7` | 已删，复查不存在 | 672,120,832 | 672,120,832 | 15:15:35 |
+| `/home/wenjie/.vscode-server/cli/servers/Stable-2c33b50b16c472efe58357d1d2a8a5414bc23fbf` | 已删，复查不存在 | 672,108,544 | 672,108,544 | 15:15:40 |
+| `/home/wenjie/.vscode-server/cli/servers/Stable-261c84cb1eddf11235f9e2c921425e9663fbe556` | 已删，复查不存在 | 672,104,448 | 672,104,448 | 15:15:44 |
+
+个人系统盘的配额使用量从 9,052,988 降至 7,083,912 KiB，实际释放 **2,016,333,824 字节**，余 **2,986,074,112 字节**（2.781 GiB）。15:16:14 复核三个目标均不存在。当前版、回退版、`extensions/`、`data/` 和三个 `code-` 程序的设备、inode 与属主一致，`lru.json` SHA-256 仍为 `002d6ca7ad957016d0c5c08e936dcfc800971ef225950a5d02328a81b21e5a59`。
+
+15:01:03 的目录检查发生在会话一传输结束之前。续跑核对已回读完成凭证 `/home/wenjie/hdd-store/scratch/sirui/factor-candidates/round18-a/batch1b-transfer-receipt-143-r04.json`，SHA-256 为 `df858debf8a06086fe4c089330154d20b1f621cc37356269a84db1d2c18da5db`。凭证的 143 项包含 114 份原样文件和 29 日投影。D、E 对原样文件按源路径和 SHA 匹配凭证并重核副本，文件名仅作定位线索。 [会话一签收说明](2026-11-06-round18-integration.md)
