@@ -1,0 +1,18 @@
+{
+  "schema": "factor-candidates-batch4c-clock-supplement-v1",
+  "r15_sha256": "38de3ac2d808c9f6dd09c57cef91168545f99a4fb1a006758203719aa1bddae5",
+  "decision": "用户 2026-11-06 确认",
+  "selection": null,
+  "entries": [
+    {
+      "date": "2026-10-16",
+      "market": "sse",
+      "source_time_basis": "SSE_VENDOR_RECEIVE_DATE_PLUS_HHMMSS",
+      "run_id": "e514c6381015402693dbe97bc1c15736",
+      "offset_hours": 0,
+      "basis": "按 R15 原核对方法新查 600000 的五个同身份样本。原始 timeStamp 与源事件时刻的偏移均为 0 小时。适用范围为已核验的沪市当日。",
+      "evidence": "research/factor-candidates/reviews/2026-11-06-batch4c-clock-audit.json",
+      "native_receipt_sha256": "88fa252576e5ae148d4ac437a4c4ed8eae0ff3f5ae7de63b478124c52eb54520"
+    }
+  ]
+}
