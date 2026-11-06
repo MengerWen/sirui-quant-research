@@ -1,6 +1,5 @@
-# 草案，未冻结。只登记候选合同；不授权取数或计算，不接入生产入口。
-# 分两步冻结：第一步GAP 01、03、05与VOL 01–02；第二步GAP 02、04、06。
-# 第一步与INSTABILITY补充草案一起冻结；本轮不冻结。VOL分钟来源以V1通过为前提。
+# 第一步已冻结为 factor_preregister_candidates_batch4c_v1.yaml（GAP 01、03、05；VOL 分钟版 03–04）。
+# 第二步保留 GAP 02、04、06 和 VOL 逐笔版 01–02，仍为草案。原草案记录保留。
 schema_version: factor_preregister_v1
 registry_version: factor_candidates_batch4c_draft_20261105
 review_commit: f699988352acec77c7d339092fa0cd435e396d2b

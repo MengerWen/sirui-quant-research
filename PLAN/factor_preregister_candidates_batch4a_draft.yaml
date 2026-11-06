@@ -1,7 +1,5 @@
-# 草案，未冻结。待测项及建议值均须审核；本文件不授权计算，也不接入生产入口。
-# 分两步冻结：第一步IM 01–03、LEAD 01–04、ABSORB 01–03；第二步LEAD 05–16、ABSORB 04。
-# 第一步仍须M2/L1核对及后续审核；本轮只更新草案，不冻结。第18轮审核接受的参数按记录执行。
-# YAML 合并键只复用同族合同；各记录仍对应一个候选数值列。参数依据见同日草案报告。
+# 第一步已冻结为 factor_preregister_candidates_batch4a_v1.yaml（IM 01、03；LEAD 01–04；ABSORB 01–03）。
+# 第二步保留 IM 02、LEAD 05–16、ABSORB 04，仍为草案。本文件保留两步的草案记录。
 schema_version: factor_preregister_v1
 registry_version: factor_candidates_batch4a_draft_20261105
 review_commit: f699988352acec77c7d339092fa0cd435e396d2b

@@ -1,0 +1,251 @@
+schema_version: factor_preregister_v1
+registry_version: factor_candidates_batch4c_v1_20261106
+mutation_policy: versioned_frozen_contract
+review_commit: 7aa7ee7549d8a665c474087bd1086f9d8bec238f
+decision_time: 09:35
+counts:
+  total: 5
+  stock: 5
+  market: 0
+  industry: 0
+  categorical: 0
+research_scope:
+  first: '2024-01-02'
+  last: '2026-10-30'
+  warmup_days: 0
+  total_days: 683
+  formal_first: '2024-01-02'
+  expected_days: 683
+  expected_rows: 3517578
+  universe: 两市已签收逐日PIT池；GAP与VOL只用683个正式日，不补取热身。
+scope_identities:
+  szse:
+    path: 因子/algobench/configs/open5m_corrected_344_scope_v3.json
+    file_sha256: 3801a197d562e7e83ba585566820d10a0dab9116ed28315757d790752a3ce821
+    content_sha256: 6614fc78927452ea9f45ab6fc7d15f7d9515cef41270a5ab6db3d1d8f9a7b784
+  sse:
+    path: 因子/algobench/configs/sse_public_340_scope_v3.json
+    file_sha256: a107b4dc945a2594a3f827d52ae2597efaa867d0d5054f877bf46667e179691a
+    content_sha256: 4137a50de897f42939892ad814bd4417e8791823d0fea34eb19db5f1221a6666
+input_versions:
+  daily:
+    source: wenjie /home/wenjie/hdd-store/scratch/sirui/factor-candidates/round18-a/；按 research/factor-candidates/reviews/2026-11-06-batch1b-acceptance-r2.json
+      的 projection.signed_request.copy_files 逐文件核对 SHA-256。
+    identity: 1a inputs/manifest.json SHA-256=ce23363e5c81c91199224cc16feebacb5229064925168197ccb27dacbe654e4a；副本按逐文件清单验签。
+    fields:
+    - prev_close
+    - limit_up
+    - limit_down
+    - listed_date
+    - de_listed_date
+    - board_type
+    - special_type
+    - status
+    latest: T日仅盘前已生效的参考昨收、真实限制价和参考属性；完整日价格最晚T−1；不将当日close当参考价。
+  snapshots:
+    source: wenjie经研究网关读Doris l2.snapshot，正式日单日按code范围分页取[09:15,09:30)和[09:34:45,09:35)；原始快照不落盘。
+    fields:
+    - code
+    - source_event_time
+    - source_time_basis
+    - run_id
+    - open_price
+    - total_volume
+    - num_trades
+    - bid_price_1
+    - ask_price_1
+    - bid_qty_1
+    - ask_qty_1
+    latest: 实际竞价成交只在[09:25,09:30)确认；双边盘口取严格早于09:35:00且截止前已到达的有效帧，最大年龄15秒。
+    identity: 复用3a-r15 clock-map SHA=38de3ac2d808c9f6dd09c57cef91168545f99a4fb1a006758203719aa1bddae5；按日期、source_time_basis、run_id匹配，未知身份先停，不统一减8小时。
+  minutes:
+    source: /home/wenjie/hdd-store/outputs/sirui/published/rqdata-1m/rq1m-full-20261031-r01
+    identity: manifest SHA=213a273157b8a35dbc218afc474958fb69e532d6d80a2c1536a8faf8509902ed；TRANSFER_MANIFEST SHA=1fdbbf7df987e24e99b07b9eafec37125f2d88bdb9a4aa518232fe56ccc8bc4f；coverage_index
+      SHA=3e5049016e780900f7b8650439a0835e2470126cc5fff96771640848639cf073。
+    fields:
+    - rq_code
+    - date
+    - timestamp
+    - open
+    - high
+    - low
+    - close
+    - volume
+    - total_turnover
+    latest: VOL用09:35标签close且该分钟volume>0。供应商约在分钟边界前3秒切分。第19轮V1中，分钟close与[09:34,09:35)内最后一笔逐笔价格不一致的样本，价差中位数11 bp、99%分位58 bp、最大167 bp。
+  industry:
+    source: wenjie /home/wenjie/hdd-store/scratch/sirui/factor-candidates/round18-a/；按 research/factor-candidates/reviews/2026-11-06-batch1b-acceptance-r2.json
+      的 projection.signed_request.copy_files 逐文件核对 SHA-256。
+    identity: 1a参考源manifest SHA-256=1abaae96ad2a2d604b84801a0468b77ceade80d0e4df2ce559534137ebdcc0db；逐对象验签。
+    latest: 严格snapshot_date < D−1的最近月末；未知不补最新分类。
+  calendar:
+    source: wenjie /home/wenjie/hdd-store/scratch/sirui/factor-candidates/round18-a/；按 research/factor-candidates/reviews/2026-11-06-batch1b-acceptance-r2.json
+      的 projection.signed_request.copy_files 逐文件核对 SHA-256。
+    latest: T日前公布的交易所交易日历
+    first: '1990-12-19'
+    last: '2026-10-30'
+    count: 8753
+    sha256: 0c589f6cd9036f9d3f82389520f4ba5867366ebfbe28c0776ff118ca4b235066
+    evidence: research/factor-candidates/reviews/2026-11-02-round7-checks.json#B3.calendar
+  previous_minutes:
+    source: /home/wenjie/hdd-store/outputs/sirui/published/rqdata-1m/rq1m-szse-signal-20261029-r01
+    identity: manifest SHA=8db32c822a5b34dc7155fce94ed8ebda40eee6298bc83fe6b2d48debf8134d6f；TRANSFER_MANIFEST SHA=51bea75412779bda89d2752ceeaae7729a0a20969da188b45845f6939c7da3d2。
+    latest: 2025-10-09至2026-06-30；按主源coverage_index联合读取，不把单一新根当作完整来源。
+  ruleset:
+    source: 已签收第1c批VAR-REGIME-RULESET-001-06；按1b副本清单核对面板SHA-256。
+    latest: T日开盘前有效的涨跌幅限制类别。
+deferred_variants: []
+records:
+- record_id: VAR-GAP-REJECTION-001-01
+  variant_id: VAR-GAP-REJECTION-001-01
+  family_id: FAM-GAP-REJECTION-001
+  batch: 4c
+  market_columns:
+    szse: fc__gap_rejection_001_01__mkt_szse
+    sse: fc__gap_rejection_001_01__mkt_sse
+  shared_market_column: null
+  definition: 比较已确认开盘集合竞价成交价、有效参考昨收与截止时点前最近已到达的有效双边盘口中价。初始跳空绝对幅度须超过两个最小价格单位，以减少一跳噪声；低开且中价已回到参考昨收及以上时记+1，高开且中价已回到参考昨收及以下时记-1，其余为0。除权参考无效、无开盘集合竞价成交、单边锁死盘口或最后快照陈旧超过15秒时缺失。跳空回补比例是同一逻辑的连续变体，不另立族。
+    A为已确认竞价成交价，P0为当日有效机械调整参考昨收，M为最后有效双边中价；中价分母2，状态量无归一化分母。A、P0、双边价格与数量须有效，买一<=卖一；A−P0严格越过两tick才有否决状态资格，其余合法情形为0。A股tick=0.01元。不能以首笔连续竞价成交或撮合前虚拟参考价替代竞价成交价；机械调整参考未知缺失，不盲用T−1close。
+  computed_form: raw
+  scope: stock
+  inputs:
+  - 已确认09:25开盘集合竞价成交
+  - 当日已生效参考昨收
+  - 截止前最近15秒内有效双边盘口
+  input_contracts:
+  - snapshots
+  - daily
+  - calendar
+  latest_time: 09:35 Asia/Shanghai
+  missing_rules:
+  - 只用事件严格早于09:35:00且当时已到达的信息；未知、输入无效、陈旧或来源未签收不填0；来源整项未签收则停列。
+  - 缺失以原PIT池股票日为分母；不能靠删行降低缺失率。历史仅向过去；不补取热身。
+  source_family:
+    path: research/factor-candidates/families/FAM-GAP-REJECTION-001.yaml
+    sha256: 4715cf5d99a0093b046852f515c74681121b46b6de7c92d3ab1e166e7eaa07c4
+    hash_scope: Git blob LF bytes
+  review_commit: 7aa7ee7549d8a665c474087bd1086f9d8bec238f
+  basis: 第 19 轮审核 3.6，用户 2026-11-06 确认；主量照录族computed_forms_note首段；tick按沪深3.3.11，实际竞价成交按沪3.5.2/深3.4.3，参考价按沪4.3.3/深4.4.3；有效双边校验类比已签收3a报价合同。
+- record_id: VAR-GAP-REJECTION-001-03
+  variant_id: VAR-GAP-REJECTION-001-03
+  family_id: FAM-GAP-REJECTION-001
+  batch: 4c
+  market_columns:
+    szse: fc__gap_rejection_001_03__mkt_szse
+    sse: fc__gap_rejection_001_03__mkt_sse
+  shared_market_column: null
+  definition: 01状态减同日剔除本股后的申万一级同业状态中位数，至少5个其他有效成员；自身缺失、行业未知或同业不足则缺失。行业快照严格早于D−1；不把同业缺值当0，无额外尺度分母。
+  computed_form: industry_relative
+  scope: stock
+  inputs:
+  - 已确认09:25开盘集合竞价成交
+  - 当日已生效参考昨收
+  - 截止前最近15秒内有效双边盘口
+  input_contracts:
+  - snapshots
+  - daily
+  - calendar
+  - industry
+  latest_time: 09:35 Asia/Shanghai
+  missing_rules:
+  - 只用事件严格早于09:35:00且当时已到达的信息；未知、输入无效、陈旧或来源未签收不填0；来源整项未签收则停列。
+  - 缺失以原PIT池股票日为分母；不能靠删行降低缺失率。历史仅向过去；不补取热身。
+  source_family:
+    path: research/factor-candidates/families/FAM-GAP-REJECTION-001.yaml
+    sha256: 4715cf5d99a0093b046852f515c74681121b46b6de7c92d3ab1e166e7eaa07c4
+    hash_scope: Git blob LF bytes
+  review_commit: 7aa7ee7549d8a665c474087bd1086f9d8bec238f
+  basis: 第 19 轮审核 3.6，用户 2026-11-06 确认；类比已签收3b VAR-ETF-PRESSURE-001-02的剔除自身、>=5其他有效成员及严格滞后行业；不取对数；第 18 轮审核接受。
+- record_id: VAR-GAP-REJECTION-001-05
+  variant_id: VAR-GAP-REJECTION-001-05
+  family_id: FAM-GAP-REJECTION-001
+  batch: 4c
+  market_columns:
+    szse: fc__gap_rejection_001_05__mkt_szse
+    sse: fc__gap_rejection_001_05__mkt_sse
+  shared_market_column: null
+  definition: 01状态作自身历史z；此前60个交易日槽、至少40有效值，分母为样本标准差ddof=1，不含T，不取对数；样本标准差为0缺失。合法0参与历史，缺值不参与；不把零标准差缺失填0。
+  computed_form: ts_zscore_own_history
+  scope: stock
+  inputs:
+  - 已确认09:25开盘集合竞价成交
+  - 当日已生效参考昨收
+  - 截止前最近15秒内有效双边盘口
+  input_contracts:
+  - snapshots
+  - daily
+  - calendar
+  latest_time: 09:35 Asia/Shanghai
+  missing_rules:
+  - 只用事件严格早于09:35:00且当时已到达的信息；未知、输入无效、陈旧或来源未签收不填0；来源整项未签收则停列。
+  - 缺失以原PIT池股票日为分母；不能靠删行降低缺失率。历史仅向过去；不补取热身。
+  source_family:
+    path: research/factor-candidates/families/FAM-GAP-REJECTION-001.yaml
+    sha256: 4715cf5d99a0093b046852f515c74681121b46b6de7c92d3ab1e166e7eaa07c4
+    hash_scope: Git blob LF bytes
+  review_commit: 7aa7ee7549d8a665c474087bd1086f9d8bec238f
+  basis: 第 19 轮审核 3.6，用户 2026-11-06 确认；类比已签收3b VAR-ETF-PRESSURE-001-03的60/40样本标准差；零方差日另报；第 18 轮审核接受。
+- record_id: VAR-VOL-LIMITROOM-001-03
+  variant_id: VAR-VOL-LIMITROOM-001-03
+  family_id: FAM-VOL-LIMITROOM-001
+  batch: 4c
+  market_columns:
+    szse: fc__vol_limitroom_001_03__mkt_szse
+    sse: fc__vol_limitroom_001_03__mkt_sse
+  shared_market_column: null
+  definition: 上行空间10000*(U/P−1)，U为当日有效涨停价。 P为09:35标签分钟close，该分钟volume>0。供应商约在分钟边界前3秒切分。第19轮V1中，分钟close与[09:34,09:35)内最后一笔逐笔价格不一致的样本，价差中位数11 bp、99%分位58
+    bp、最大167 bp。 使用T日盘前已生效的实际限制价，要求0<L≤P≤U且P有效；无价格限制日数值缺失，由VAR-REGIME-RULESET-001-06识别。单位bp。
+  computed_form: raw
+  scope: stock
+  inputs:
+  - 09:35标签分钟close与volume
+  - T日盘前有效的limit_up和limit_down
+  - VAR-REGIME-RULESET-001-06限制类别
+  input_contracts:
+  - daily
+  - minutes
+  - previous_minutes
+  - calendar
+  - ruleset
+  latest_time: 09:35 Asia/Shanghai
+  missing_rules:
+  - 限价交易日缺有效P、限价或参考身份时为缺失。越界价格停项核对，不截成0。
+  - 无价格限制日记缺失，由VAR-REGIME-RULESET-001-06区分；未知限制状态仍缺失。
+  source_family:
+    path: research/factor-candidates/families/FAM-VOL-LIMITROOM-001.yaml
+    sha256: 0cd0c730d4f887bd3a433f20a2c071ea101e04ea707c24689f6c49ddc5fe5bfb
+    hash_scope: Git blob LF bytes
+  review_commit: 7aa7ee7549d8a665c474087bd1086f9d8bec238f
+  basis: 第 19 轮审核 3.4，用户 2026-11-06 确认；不适用表达沿用第18轮审核4.3。
+- record_id: VAR-VOL-LIMITROOM-001-04
+  variant_id: VAR-VOL-LIMITROOM-001-04
+  family_id: FAM-VOL-LIMITROOM-001
+  batch: 4c
+  market_columns:
+    szse: fc__vol_limitroom_001_04__mkt_szse
+    sse: fc__vol_limitroom_001_04__mkt_sse
+  shared_market_column: null
+  definition: 下行空间10000*(1−L/P)，L为当日有效跌停价。 P为09:35标签分钟close，该分钟volume>0。供应商约在分钟边界前3秒切分。第19轮V1中，分钟close与[09:34,09:35)内最后一笔逐笔价格不一致的样本，价差中位数11 bp、99%分位58
+    bp、最大167 bp。 使用T日盘前已生效的实际限制价，要求0<L≤P≤U且P有效；无价格限制日数值缺失，由VAR-REGIME-RULESET-001-06识别。单位bp。
+  computed_form: other
+  scope: stock
+  inputs:
+  - 09:35标签分钟close与volume
+  - T日盘前有效的limit_up和limit_down
+  - VAR-REGIME-RULESET-001-06限制类别
+  input_contracts:
+  - daily
+  - minutes
+  - previous_minutes
+  - calendar
+  - ruleset
+  latest_time: 09:35 Asia/Shanghai
+  missing_rules:
+  - 限价交易日缺有效P、限价或参考身份时为缺失。越界价格停项核对，不截成0。
+  - 无价格限制日记缺失，由VAR-REGIME-RULESET-001-06区分；未知限制状态仍缺失。
+  source_family:
+    path: research/factor-candidates/families/FAM-VOL-LIMITROOM-001.yaml
+    sha256: 0cd0c730d4f887bd3a433f20a2c071ea101e04ea707c24689f6c49ddc5fe5bfb
+    hash_scope: Git blob LF bytes
+  review_commit: 7aa7ee7549d8a665c474087bd1086f9d8bec238f
+  basis: 第 19 轮审核 3.4，用户 2026-11-06 确认；不适用表达沿用第18轮审核4.3。

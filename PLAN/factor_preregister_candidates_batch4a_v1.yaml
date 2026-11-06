@@ -1,0 +1,365 @@
+schema_version: factor_preregister_v1
+registry_version: factor_candidates_batch4a_v1_20261106
+mutation_policy: versioned_frozen_contract
+review_commit: 7aa7ee7549d8a665c474087bd1086f9d8bec238f
+decision_time: 09:35
+counts:
+  total: 9
+  stock: 0
+  market: 9
+  industry: 0
+  categorical: 0
+research_scope:
+  first: '2024-01-02'
+  last: '2026-10-30'
+  warmup_days: 0
+  total_days: 683
+  formal_first: '2024-01-02'
+  expected_days: 683
+  expected_rows: 3517578
+  universe: 正式股票日沿用两市已签收逐日PIT池；market每列683个日期槽，每日只存一份shared_market，两市同值广播。
+scope_identities:
+  szse:
+    path: 因子/algobench/configs/open5m_corrected_344_scope_v3.json
+    file_sha256: 3801a197d562e7e83ba585566820d10a0dab9116ed28315757d790752a3ce821
+    content_sha256: 6614fc78927452ea9f45ab6fc7d15f7d9515cef41270a5ab6db3d1d8f9a7b784
+  sse:
+    path: 因子/algobench/configs/sse_public_340_scope_v3.json
+    file_sha256: a107b4dc945a2594a3f827d52ae2597efaa867d0d5054f877bf46667e179691a
+    content_sha256: 4137a50de897f42939892ad814bd4417e8791823d0fea34eb19db5f1221a6666
+input_versions:
+  minutes:
+    source: /home/wenjie/hdd-store/outputs/sirui/published/rqdata-1m/rq1m-full-20261031-r01
+    identity: manifest SHA=213a273157b8a35dbc218afc474958fb69e532d6d80a2c1536a8faf8509902ed；TRANSFER_MANIFEST SHA=1fdbbf7df987e24e99b07b9eafec37125f2d88bdb9a4aa518232fe56ccc8bc4f；coverage_index
+      SHA=3e5049016e780900f7b8650439a0835e2470126cc5fff96771640848639cf073。
+    fields:
+    - rq_code
+    - date
+    - timestamp
+    - open
+    - high
+    - low
+    - close
+    - volume
+    - total_turnover
+    latest: 2024-01-02至2026-10-30；当日最多09:35结束标签，事件严格早于09:35:00；不复权。覆盖索引指向的旧源也须读取。
+  previous_minutes:
+    source: /home/wenjie/hdd-store/outputs/sirui/published/rqdata-1m/rq1m-szse-signal-20261029-r01
+    identity: manifest SHA=8db32c822a5b34dc7155fce94ed8ebda40eee6298bc83fe6b2d48debf8134d6f；TRANSFER_MANIFEST SHA=51bea75412779bda89d2752ceeaae7729a0a20969da188b45845f6939c7da3d2。
+    latest: 2025-10-09至2026-06-30；按主源coverage_index联合读取，不把单一新根当作完整来源。
+  futures:
+    source: /home/wenjie/hdd-store/outputs/sirui/published/rqdata-futures-contracts/rq-futures-contracts-20261102-r01
+    identity: manifest SHA=8b23e7892546ad62f3165021b028853dbb578188cfd461598abed91406a3ac7d；TRANSFER_MANIFEST SHA=121199cdfd45bd31205e811183f4e9cd1a9330bea169f39c53f81e42594933ee。
+    fields:
+    - rq_code
+    - date
+    - timestamp
+    - open
+    - high
+    - low
+    - close
+    - volume
+    - total_turnover
+    - open_interest
+    - settlement
+    latest: 2023-12-01至2026-10-30共704日；以实际选中合约读取主源或补充源的同约分钟端点。
+  contracts:
+    source: 主分钟源dominant_contracts.json与contract_information.json，结合期货补充源合约信息
+    fields:
+    - order_book_id
+    - underlying_symbol
+    - listed_date
+    - last_trading_date
+    - de_listed_date
+    latest: 使用当日开盘前可知的米筐主力合约（rule=0、rank=1）。第19轮M2按T−1收盘持仓量复现IH/IF/IC/IM各34个切换点。距最后交易日不足5个交易日改用下一合约，计T之后至最后交易日（含）的交易日；2026-10-30之后按lv2_snapshot_workspace/src/trading_holidays.json所载沪深休市公告，从工作日中剔除休市日。
+    identity: 原签收清单的dominant_contracts.json、contract_information.json及期货补充源清单；按对应TRANSFER_MANIFEST记录逐文件验签。
+  instruments:
+    source: wenjie /home/wenjie/hdd-store/scratch/sirui/factor-candidates/round18-a/；按 research/factor-candidates/reviews/2026-11-06-batch1b-acceptance-r2.json
+      的 projection.signed_request.copy_files 逐文件核对 SHA-256。
+    identity: 1a manifest SHA=ce23363e5c81c91199224cc16feebacb5229064925168197ccb27dacbe654e4a
+    latest: MARKET-ABSORB名单及停复牌属性须截至T−1可知；T日分钟可用于有效数，不能用于回缩分母。
+  calendar:
+    source: wenjie /home/wenjie/hdd-store/scratch/sirui/factor-candidates/round18-a/；按 research/factor-candidates/reviews/2026-11-06-batch1b-acceptance-r2.json
+      的 projection.signed_request.copy_files 逐文件核对 SHA-256。
+    latest: 使用当日开盘前可知的米筐主力合约（rule=0、rank=1）。第19轮M2按T−1收盘持仓量复现IH/IF/IC/IM各34个切换点。距最后交易日不足5个交易日改用下一合约，计T之后至最后交易日（含）的交易日；2026-10-30之后按lv2_snapshot_workspace/src/trading_holidays.json所载沪深休市公告，从工作日中剔除休市日。
+    first: '1990-12-19'
+    last: '2026-10-30'
+    count: 8753
+    sha256: 0c589f6cd9036f9d3f82389520f4ba5867366ebfbe28c0776ff118ca4b235066
+    evidence: research/factor-candidates/reviews/2026-11-02-round7-checks.json#B3.calendar
+deferred_variants: []
+records:
+- record_id: VAR-BASIS-IM-001-01
+  variant_id: VAR-BASIS-IM-001-01
+  family_id: FAM-BASIS-IM-001
+  batch: 4a
+  market_columns:
+    szse: fc__basis_im_001_01__mkt_szse
+    sse: fc__basis_im_001_01__mkt_sse
+  shared_market_column: fc__basis_im_001_01__shared_market
+  definition: IM实际合约相对中证1000的年化基差=100*((F−S)/S)*365/n，F和S为同步的09:35标签close，正值为升水，单位%；n为最后交易日减T的剩余自然日数。到期日及n<=0时缺失。 使用当日开盘前可知的米筐主力合约（rule=0、rank=1）。第19轮M2按T−1收盘持仓量复现IH/IF/IC/IM各34个切换点。距最后交易日不足5个交易日改用下一合约，计T之后至最后交易日（含）的交易日；2026-10-30之后按lv2_snapshot_workspace/src/trading_holidays.json所载沪深休市公告，从工作日中剔除休市日。
+  computed_form: raw
+  scope: market
+  inputs:
+  - IM实际合约与000852的09:35标签close
+  - 当日开盘前可知的逐日主力映射与最后交易日
+  input_contracts:
+  - minutes
+  - previous_minutes
+  - futures
+  - contracts
+  - calendar
+  latest_time: 09:35 Asia/Shanghai
+  missing_rules:
+  - 缺输入、价格非正或身份不一致时缺失；来源未签收则停列；未知不填0，不用09:36，不将市场列作截面标准化。
+  - market每天只存一份shared_market；两市列名是广播别名，不是两份独立特征。缺失率以日期为分母，股票广播权重另报。
+  source_family:
+    path: research/factor-candidates/families/FAM-BASIS-IM-001.yaml
+    sha256: 530c6a62edee382c080f45bbd8bb30e8636b073e659d3f5a0ad41659a0e800cf
+    hash_scope: Git blob LF bytes
+  review_commit: 7aa7ee7549d8a665c474087bd1086f9d8bec238f
+  basis: 第 19 轮审核 3.1–3.2，用户 2026-11-06 确认；IM端点及年化口径沿用第18轮审核4.3。
+- record_id: VAR-BASIS-IM-001-03
+  variant_id: VAR-BASIS-IM-001-03
+  family_id: FAM-BASIS-IM-001
+  batch: 4a
+  market_columns:
+    szse: fc__basis_im_001_03__mkt_szse
+    sse: fc__basis_im_001_03__mkt_sse
+  shared_market_column: fc__basis_im_001_03__shared_market
+  definition: 对01的每日年化基差作自身历史z。以前60个交易日槽、至少40个有效值，历史均值和样本标准差（ddof=1），不含T；有符号量不取对数，标准差为0或历史不足则缺失，不补取热身。 换约后仍用按01规则当日选中合约的基差，不拼接价格。
+  computed_form: ts_zscore_own_history
+  scope: market
+  inputs:
+  - IM实际合约与000852的09:35标签close
+  - 当日开盘前可知的逐日主力映射与最后交易日
+  input_contracts:
+  - minutes
+  - previous_minutes
+  - futures
+  - contracts
+  - calendar
+  latest_time: 09:35 Asia/Shanghai
+  missing_rules:
+  - 缺输入、价格非正或身份不一致时缺失；来源未签收则停列；未知不填0，不用09:36，不将市场列作截面标准化。
+  - market每天只存一份shared_market；两市列名是广播别名，不是两份独立特征。缺失率以日期为分母，股票广播权重另报。
+  source_family:
+    path: research/factor-candidates/families/FAM-BASIS-IM-001.yaml
+    sha256: 530c6a62edee382c080f45bbd8bb30e8636b073e659d3f5a0ad41659a0e800cf
+    hash_scope: Git blob LF bytes
+  review_commit: 7aa7ee7549d8a665c474087bd1086f9d8bec238f
+  basis: 第 19 轮审核 3.1–3.2，用户 2026-11-06 确认；历史窗口类比已签收第2批VAR-FUTLEAD-DOMINANCE-001-02。
+- record_id: VAR-BASIS-LEAD-002-01
+  variant_id: VAR-BASIS-LEAD-002-01
+  family_id: FAM-BASIS-LEAD-002
+  batch: 4a
+  market_columns:
+    szse: fc__basis_lead_002_01__mkt_szse
+    sse: fc__basis_lead_002_01__mkt_sse
+  shared_market_column: fc__basis_lead_002_01__shared_market
+  definition: IH对000016。同期简单收益差10000*((F_end/F_start−1)−(S_end/S_start−1))，单位bp。同一实际合约与对应指数均取09:31标签open和09:35标签close。使用当日开盘前可知的米筐主力合约（rule=0、rank=1）。第19轮M2按T−1收盘持仓量复现IH/IF/IC/IM各34个切换点。距最后交易日不足5个交易日改用下一合约，计T之后至最后交易日（含）的交易日；2026-10-30之后按lv2_snapshot_workspace/src/trading_holidays.json所载沪深休市公告，从工作日中剔除休市日。
+    指数起点未能与官方日线 open 核对。沪深交易规则2.4.2、3.3.1规定09:25–09:30不接受申报，该时段无成交，成分股仍处于开盘集合竞价结果；供应商约在分钟边界前3秒切分，09:31标签open落在09:30前后。
+  computed_form: raw
+  scope: market
+  inputs:
+  - IH对000016的09:31标签open和09:35标签close
+  - 当日开盘前可知的合约与到期日
+  input_contracts:
+  - minutes
+  - previous_minutes
+  - futures
+  - contracts
+  - calendar
+  latest_time: 09:35 Asia/Shanghai
+  missing_rules:
+  - 缺输入、价格非正或身份不一致时缺失；来源未签收则停列；未知不填0，不用09:36，不将市场列作截面标准化。
+  - market每天只存一份shared_market；两市列名是广播别名，不是两份独立特征。缺失率以日期为分母，股票广播权重另报。
+  source_family:
+    path: research/factor-candidates/families/FAM-BASIS-LEAD-002.yaml
+    sha256: 745a16a48ca38f29446a2dac2bb862f3fa661b6d96c9b7c3afafc8dec79ecc6d
+    hash_scope: Git blob LF bytes
+  review_commit: 7aa7ee7549d8a665c474087bd1086f9d8bec238f
+  basis: 第 19 轮审核 3.1、3.3，用户 2026-11-06 确认；简单收益差类比已签收3b VAR-ETF-LEAD-001-01。
+- record_id: VAR-BASIS-LEAD-002-02
+  variant_id: VAR-BASIS-LEAD-002-02
+  family_id: FAM-BASIS-LEAD-002
+  batch: 4a
+  market_columns:
+    szse: fc__basis_lead_002_02__mkt_szse
+    sse: fc__basis_lead_002_02__mkt_sse
+  shared_market_column: fc__basis_lead_002_02__shared_market
+  definition: IF对000300。同期简单收益差10000*((F_end/F_start−1)−(S_end/S_start−1))，单位bp。同一实际合约与对应指数均取09:31标签open和09:35标签close。使用当日开盘前可知的米筐主力合约（rule=0、rank=1）。第19轮M2按T−1收盘持仓量复现IH/IF/IC/IM各34个切换点。距最后交易日不足5个交易日改用下一合约，计T之后至最后交易日（含）的交易日；2026-10-30之后按lv2_snapshot_workspace/src/trading_holidays.json所载沪深休市公告，从工作日中剔除休市日。
+    指数起点未能与官方日线 open 核对。沪深交易规则2.4.2、3.3.1规定09:25–09:30不接受申报，该时段无成交，成分股仍处于开盘集合竞价结果；供应商约在分钟边界前3秒切分，09:31标签open落在09:30前后。
+  computed_form: raw
+  scope: market
+  inputs:
+  - IF对000300的09:31标签open和09:35标签close
+  - 当日开盘前可知的合约与到期日
+  input_contracts:
+  - minutes
+  - previous_minutes
+  - futures
+  - contracts
+  - calendar
+  latest_time: 09:35 Asia/Shanghai
+  missing_rules:
+  - 缺输入、价格非正或身份不一致时缺失；来源未签收则停列；未知不填0，不用09:36，不将市场列作截面标准化。
+  - market每天只存一份shared_market；两市列名是广播别名，不是两份独立特征。缺失率以日期为分母，股票广播权重另报。
+  source_family:
+    path: research/factor-candidates/families/FAM-BASIS-LEAD-002.yaml
+    sha256: 745a16a48ca38f29446a2dac2bb862f3fa661b6d96c9b7c3afafc8dec79ecc6d
+    hash_scope: Git blob LF bytes
+  review_commit: 7aa7ee7549d8a665c474087bd1086f9d8bec238f
+  basis: 第 19 轮审核 3.1、3.3，用户 2026-11-06 确认；简单收益差类比已签收3b VAR-ETF-LEAD-001-01。
+- record_id: VAR-BASIS-LEAD-002-03
+  variant_id: VAR-BASIS-LEAD-002-03
+  family_id: FAM-BASIS-LEAD-002
+  batch: 4a
+  market_columns:
+    szse: fc__basis_lead_002_03__mkt_szse
+    sse: fc__basis_lead_002_03__mkt_sse
+  shared_market_column: fc__basis_lead_002_03__shared_market
+  definition: IC对000905。同期简单收益差10000*((F_end/F_start−1)−(S_end/S_start−1))，单位bp。同一实际合约与对应指数均取09:31标签open和09:35标签close。使用当日开盘前可知的米筐主力合约（rule=0、rank=1）。第19轮M2按T−1收盘持仓量复现IH/IF/IC/IM各34个切换点。距最后交易日不足5个交易日改用下一合约，计T之后至最后交易日（含）的交易日；2026-10-30之后按lv2_snapshot_workspace/src/trading_holidays.json所载沪深休市公告，从工作日中剔除休市日。
+    指数起点未能与官方日线 open 核对。沪深交易规则2.4.2、3.3.1规定09:25–09:30不接受申报，该时段无成交，成分股仍处于开盘集合竞价结果；供应商约在分钟边界前3秒切分，09:31标签open落在09:30前后。
+  computed_form: raw
+  scope: market
+  inputs:
+  - IC对000905的09:31标签open和09:35标签close
+  - 当日开盘前可知的合约与到期日
+  input_contracts:
+  - minutes
+  - previous_minutes
+  - futures
+  - contracts
+  - calendar
+  latest_time: 09:35 Asia/Shanghai
+  missing_rules:
+  - 缺输入、价格非正或身份不一致时缺失；来源未签收则停列；未知不填0，不用09:36，不将市场列作截面标准化。
+  - market每天只存一份shared_market；两市列名是广播别名，不是两份独立特征。缺失率以日期为分母，股票广播权重另报。
+  source_family:
+    path: research/factor-candidates/families/FAM-BASIS-LEAD-002.yaml
+    sha256: 745a16a48ca38f29446a2dac2bb862f3fa661b6d96c9b7c3afafc8dec79ecc6d
+    hash_scope: Git blob LF bytes
+  review_commit: 7aa7ee7549d8a665c474087bd1086f9d8bec238f
+  basis: 第 19 轮审核 3.1、3.3，用户 2026-11-06 确认；简单收益差类比已签收3b VAR-ETF-LEAD-001-01。
+- record_id: VAR-BASIS-LEAD-002-04
+  variant_id: VAR-BASIS-LEAD-002-04
+  family_id: FAM-BASIS-LEAD-002
+  batch: 4a
+  market_columns:
+    szse: fc__basis_lead_002_04__mkt_szse
+    sse: fc__basis_lead_002_04__mkt_sse
+  shared_market_column: fc__basis_lead_002_04__shared_market
+  definition: IM对000852。同期简单收益差10000*((F_end/F_start−1)−(S_end/S_start−1))，单位bp。同一实际合约与对应指数均取09:31标签open和09:35标签close。使用当日开盘前可知的米筐主力合约（rule=0、rank=1）。第19轮M2按T−1收盘持仓量复现IH/IF/IC/IM各34个切换点。距最后交易日不足5个交易日改用下一合约，计T之后至最后交易日（含）的交易日；2026-10-30之后按lv2_snapshot_workspace/src/trading_holidays.json所载沪深休市公告，从工作日中剔除休市日。
+    指数起点未能与官方日线 open 核对。沪深交易规则2.4.2、3.3.1规定09:25–09:30不接受申报，该时段无成交，成分股仍处于开盘集合竞价结果；供应商约在分钟边界前3秒切分，09:31标签open落在09:30前后。
+  computed_form: raw
+  scope: market
+  inputs:
+  - IM对000852的09:31标签open和09:35标签close
+  - 当日开盘前可知的合约与到期日
+  input_contracts:
+  - minutes
+  - previous_minutes
+  - futures
+  - contracts
+  - calendar
+  latest_time: 09:35 Asia/Shanghai
+  missing_rules:
+  - 缺输入、价格非正或身份不一致时缺失；来源未签收则停列；未知不填0，不用09:36，不将市场列作截面标准化。
+  - market每天只存一份shared_market；两市列名是广播别名，不是两份独立特征。缺失率以日期为分母，股票广播权重另报。
+  source_family:
+    path: research/factor-candidates/families/FAM-BASIS-LEAD-002.yaml
+    sha256: 745a16a48ca38f29446a2dac2bb862f3fa661b6d96c9b7c3afafc8dec79ecc6d
+    hash_scope: Git blob LF bytes
+  review_commit: 7aa7ee7549d8a665c474087bd1086f9d8bec238f
+  basis: 第 19 轮审核 3.1、3.3，用户 2026-11-06 确认；简单收益差类比已签收3b VAR-ETF-LEAD-001-01。
+- record_id: VAR-MARKET-ABSORB-001-01
+  variant_id: VAR-MARKET-ABSORB-001-01
+  family_id: FAM-MARKET-ABSORB-001
+  batch: 4a
+  market_columns:
+    szse: fc__market_absorb_001_01__mkt_szse
+    sse: fc__market_absorb_001_01__mkt_sse
+  shared_market_column: fc__market_absorb_001_01__shared_market
+  definition: 在T−1已确定的沪深A股合格池N中，只纳入当日09:31标签分钟成交量大于0、09:31标签open与09:35标签close均有效的股票。对各股10000*ln(close_0935/open_0931)取等权截面中位数，单位bp。有效数n与T−1固定N之比至少90%，N=0缺失；T日缺成交或缺端点只减n。验收报n、N和n/N。
+  computed_form: raw
+  scope: market
+  inputs:
+  - T−1已确定沪深A股名单及停复牌状态
+  - 当日09:31open与volume及09:35close
+  - 历史同口径市场量
+  input_contracts:
+  - minutes
+  - previous_minutes
+  - instruments
+  - calendar
+  latest_time: 09:35 Asia/Shanghai
+  missing_rules:
+  - 缺输入、价格非正或身份不一致时缺失；来源未签收则停列；未知不填0，不用09:36，不将市场列作截面标准化。
+  - market每天只存一份shared_market；两市列名是广播别名，不是两份独立特征。缺失率以日期为分母，股票广播权重另报。
+  source_family:
+    path: research/factor-candidates/families/FAM-MARKET-ABSORB-001.yaml
+    sha256: 0456342b30160e708f081a40d6a5a5c0246fe32b5f96b843901471e05f08aff8
+    hash_scope: Git blob LF bytes
+  review_commit: 7aa7ee7549d8a665c474087bd1086f9d8bec238f
+  basis: 第 19 轮审核 5节第2项，用户 2026-11-06 确认；主量照录；90%有效股票覆盖和首分钟open窗口类比已签收第2批VAR-BREADTH-ONESIDED-001-01，不沿用ETF的权重覆盖分母；历史变换参数逐列注明。
+- record_id: VAR-MARKET-ABSORB-001-02
+  variant_id: VAR-MARKET-ABSORB-001-02
+  family_id: FAM-MARKET-ABSORB-001
+  batch: 4a
+  market_columns:
+    szse: fc__market_absorb_001_02__mkt_szse
+    sse: fc__market_absorb_001_02__mkt_sse
+  shared_market_column: fc__market_absorb_001_02__shared_market
+  definition: 01主量减此前60个交易日同口径均值，再除历史样本标准差ddof=1；至少40有效值，不含T，不取对数，零标准差缺失。历史主量仍须通过自身90%股票覆盖门；不补取热身。
+  computed_form: ts_zscore_own_history
+  scope: market
+  inputs:
+  - T−1已确定沪深A股名单及停复牌状态
+  - 当日09:31open与volume及09:35close
+  - 历史同口径市场量
+  input_contracts:
+  - minutes
+  - previous_minutes
+  - instruments
+  - calendar
+  latest_time: 09:35 Asia/Shanghai
+  missing_rules:
+  - 缺输入、价格非正或身份不一致时缺失；来源未签收则停列；未知不填0，不用09:36，不将市场列作截面标准化。
+  - market每天只存一份shared_market；两市列名是广播别名，不是两份独立特征。缺失率以日期为分母，股票广播权重另报。
+  source_family:
+    path: research/factor-candidates/families/FAM-MARKET-ABSORB-001.yaml
+    sha256: 0456342b30160e708f081a40d6a5a5c0246fe32b5f96b843901471e05f08aff8
+    hash_scope: Git blob LF bytes
+  review_commit: 7aa7ee7549d8a665c474087bd1086f9d8bec238f
+  basis: 第 19 轮审核 5节第2项，用户 2026-11-06 确认；类比已签收第2批VAR-BREADTH-ONESIDED-001-02，采用60/40及样本标准差；第 18 轮审核接受。
+- record_id: VAR-MARKET-ABSORB-001-03
+  variant_id: VAR-MARKET-ABSORB-001-03
+  family_id: FAM-MARKET-ABSORB-001
+  batch: 4a
+  market_columns:
+    szse: fc__market_absorb_001_03__mkt_szse
+    sse: fc__market_absorb_001_03__mkt_sse
+  shared_market_column: fc__market_absorb_001_03__shared_market
+  definition: 01主量减此前20交易日同口径主量中位数，至少15有效日，不含T；单位仍为bp，不另除尺度，缺历史则缺失。
+  computed_form: vs_prior_window
+  scope: market
+  inputs:
+  - T−1已确定沪深A股名单及停复牌状态
+  - 当日09:31open与volume及09:35close
+  - 历史同口径市场量
+  input_contracts:
+  - minutes
+  - previous_minutes
+  - instruments
+  - calendar
+  latest_time: 09:35 Asia/Shanghai
+  missing_rules:
+  - 缺输入、价格非正或身份不一致时缺失；来源未签收则停列；未知不填0，不用09:36，不将市场列作截面标准化。
+  - market每天只存一份shared_market；两市列名是广播别名，不是两份独立特征。缺失率以日期为分母，股票广播权重另报。
+  source_family:
+    path: research/factor-candidates/families/FAM-MARKET-ABSORB-001.yaml
+    sha256: 0456342b30160e708f081a40d6a5a5c0246fe32b5f96b843901471e05f08aff8
+    hash_scope: Git blob LF bytes
+  review_commit: 7aa7ee7549d8a665c474087bd1086f9d8bec238f
+  basis: 第 19 轮审核 5节第2项，用户 2026-11-06 确认；类比已签收第2批VAR-CLOSE-CONCENTRATION-001-05的20日中位数、至少15有效值及排除本观测；第 18 轮审核接受。

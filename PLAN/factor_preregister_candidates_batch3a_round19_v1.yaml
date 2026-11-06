@@ -1,0 +1,207 @@
+schema_version: factor_preregister_v1
+registry_version: factor_candidates_batch3a_round19_v1_20261106
+mutation_policy: versioned_frozen_contract
+decision_date: '2026-11-06'
+review_commit: 7aa7ee7549d8a665c474087bd1086f9d8bec238f
+replaces_registry: PLAN/factor_preregister_candidates_batch3a_v1.yaml
+replaces_registry_sha256: 7ba956b20ef115f7c3a895cd80488fa7468e104dea5ffee7b0de997e979209bd
+replacement_policy: 本合同仅替换VAR-AUCTION-INSTABILITY-001-01至-05的定义，ID和列名保持，原注册表其余34列沿用。以新RUN_ID输出，原签收值保留。
+decision_time: 09:35
+records:
+- record_id: VAR-AUCTION-INSTABILITY-001-01
+  variant_id: VAR-AUCTION-INSTABILITY-001-01
+  family_id: FAM-AUCTION-INSTABILITY-001
+  batch: 3a
+  market_columns:
+    szse: fc__auction_instability_001_01__mkt_szse
+    sse: fc__auction_instability_001_01__mkt_sse
+  shared_market_column: null
+  definition: 网格相邻价变绝对值之和减首尾净变绝对值，以起始参考价换算bp，再除以历史分母。参考价按沪5.2.1集合竞价虚拟参考价格、深5.2.1集合竞价参考价；只取撮合前的参考帧。单边平稳变化为0。 I1：09:20首槽可沿用本日[09:15,09:20)最后有效参考帧，不跨日。I2：固定60个5秒槽[09:20:00,09:25:00)，只匹配槽时点之前最近的有效正参考价；沿用同一帧计有效，至少48槽。I3：尾段12槽中至少10个有效槽，样本标准差ddof=1。I4：不设网格内长空档上限，验收报告最长空档分布。
+    仅01–03使用此前20个有效交易日的同窗总绝对价变（各以自身起始参考价换算bp）中位数作为历史分母。历史不足20个有效日或分母为0时缺失；不含T。
+  computed_form: raw
+  scope: stock
+  inputs:
+  - 本日[09:15,09:25)已验证时钟的集合竞价参考价
+  - 此前按新合同重算的同窗历史观测
+  input_contracts:
+  - snapshots
+  - calendar
+  latest_time: 09:35 Asia/Shanghai
+  missing_rules:
+  - 保留逐日PIT股票池和全部正式交易日。未知或无效输入记缺失；不以删除股票日降低缺失率。
+  - 缺参考源、未知时钟或无有效正参考价的槽不计有效；不跨日沿用。
+  - 仅01–03使用此前20个有效交易日的同窗总绝对价变（各以自身起始参考价换算bp）中位数作为历史分母。历史不足20个有效日或分母为0时缺失；不含T。
+  source_family:
+    path: research/factor-candidates/families/FAM-AUCTION-INSTABILITY-001.yaml
+    sha256: 0584dc8b0d995c2a0d3fa303d7d3525ccae7c39a283c850b27a2c666c6cf7598
+    hash_scope: Git blob LF bytes at c60f6b1a17608a1f873b537fec044ad8e3c82909
+  review_commit: 7aa7ee7549d8a665c474087bd1086f9d8bec238f
+  basis: 第 19 轮审核 3.5–3.6，用户 2026-11-06 确认；第18轮第3节的r2诊断用于审核同日沿用有效帧的口径。
+- record_id: VAR-AUCTION-INSTABILITY-001-02
+  variant_id: VAR-AUCTION-INSTABILITY-001-02
+  family_id: FAM-AUCTION-INSTABILITY-001
+  batch: 3a
+  market_columns:
+    szse: fc__auction_instability_001_02__mkt_szse
+    sse: fc__auction_instability_001_02__mkt_sse
+  shared_market_column: null
+  definition: 01减同日剔除自身后的同行业主量中位数，至少5个其他有效成员，行业快照严格早于D−1。 I1：09:20首槽可沿用本日[09:15,09:20)最后有效参考帧，不跨日。I2：固定60个5秒槽[09:20:00,09:25:00)，只匹配槽时点之前最近的有效正参考价；沿用同一帧计有效，至少48槽。I3：尾段12槽中至少10个有效槽，样本标准差ddof=1。I4：不设网格内长空档上限，验收报告最长空档分布。
+    仅01–03使用此前20个有效交易日的同窗总绝对价变（各以自身起始参考价换算bp）中位数作为历史分母。历史不足20个有效日或分母为0时缺失；不含T。
+  computed_form: industry_relative
+  scope: stock
+  inputs:
+  - 本日[09:15,09:25)已验证时钟的集合竞价参考价
+  - 此前按新合同重算的同窗历史观测
+  - 严格滞后的申万一级月末行业快照
+  input_contracts:
+  - snapshots
+  - calendar
+  - industry
+  latest_time: 09:35 Asia/Shanghai
+  missing_rules:
+  - 保留逐日PIT股票池和全部正式交易日。未知或无效输入记缺失；不以删除股票日降低缺失率。
+  - 缺参考源、未知时钟或无有效正参考价的槽不计有效；不跨日沿用。
+  - 仅01–03使用此前20个有效交易日的同窗总绝对价变（各以自身起始参考价换算bp）中位数作为历史分母。历史不足20个有效日或分母为0时缺失；不含T。
+  source_family:
+    path: research/factor-candidates/families/FAM-AUCTION-INSTABILITY-001.yaml
+    sha256: 0584dc8b0d995c2a0d3fa303d7d3525ccae7c39a283c850b27a2c666c6cf7598
+    hash_scope: Git blob LF bytes at c60f6b1a17608a1f873b537fec044ad8e3c82909
+  review_commit: 7aa7ee7549d8a665c474087bd1086f9d8bec238f
+  basis: 第 19 轮审核 3.5–3.6，用户 2026-11-06 确认；第18轮第3节的r2诊断用于审核同日沿用有效帧的口径。
+- record_id: VAR-AUCTION-INSTABILITY-001-03
+  variant_id: VAR-AUCTION-INSTABILITY-001-03
+  family_id: FAM-AUCTION-INSTABILITY-001
+  batch: 3a
+  market_columns:
+    szse: fc__auction_instability_001_03__mkt_szse
+    sse: fc__auction_instability_001_03__mkt_sse
+  shared_market_column: null
+  definition: 对01作自身历史z，取此前60个同口径观测、至少40有效，不含T；样本标准差ddof=1，标准差为0缺失，不取对数。历史分母和标准化均用新网格输入重建。 I1：09:20首槽可沿用本日[09:15,09:20)最后有效参考帧，不跨日。I2：固定60个5秒槽[09:20:00,09:25:00)，只匹配槽时点之前最近的有效正参考价；沿用同一帧计有效，至少48槽。I3：尾段12槽中至少10个有效槽，样本标准差ddof=1。I4：不设网格内长空档上限，验收报告最长空档分布。
+    仅01–03使用此前20个有效交易日的同窗总绝对价变（各以自身起始参考价换算bp）中位数作为历史分母。历史不足20个有效日或分母为0时缺失；不含T。
+  computed_form: ts_zscore_own_history
+  scope: stock
+  inputs:
+  - 本日[09:15,09:25)已验证时钟的集合竞价参考价
+  - 此前按新合同重算的同窗历史观测
+  input_contracts:
+  - snapshots
+  - calendar
+  latest_time: 09:35 Asia/Shanghai
+  missing_rules:
+  - 保留逐日PIT股票池和全部正式交易日。未知或无效输入记缺失；不以删除股票日降低缺失率。
+  - 缺参考源、未知时钟或无有效正参考价的槽不计有效；不跨日沿用。
+  - 仅01–03使用此前20个有效交易日的同窗总绝对价变（各以自身起始参考价换算bp）中位数作为历史分母。历史不足20个有效日或分母为0时缺失；不含T。
+  source_family:
+    path: research/factor-candidates/families/FAM-AUCTION-INSTABILITY-001.yaml
+    sha256: 0584dc8b0d995c2a0d3fa303d7d3525ccae7c39a283c850b27a2c666c6cf7598
+    hash_scope: Git blob LF bytes at c60f6b1a17608a1f873b537fec044ad8e3c82909
+  review_commit: 7aa7ee7549d8a665c474087bd1086f9d8bec238f
+  basis: 第 19 轮审核 3.5–3.6，用户 2026-11-06 确认；第18轮第3节的r2诊断用于审核同日沿用有效帧的口径。
+- record_id: VAR-AUCTION-INSTABILITY-001-04
+  variant_id: VAR-AUCTION-INSTABILITY-001-04
+  family_id: FAM-AUCTION-INSTABILITY-001
+  batch: 3a
+  market_columns:
+    szse: fc__auction_instability_001_04__mkt_szse
+    sse: fc__auction_instability_001_04__mkt_sse
+  shared_market_column: null
+  definition: 取网格相邻价变，去掉零变化，计算相邻非零变化符号改变次数；非零变化少于2个为0。达到48槽覆盖门方可计算。 I1：09:20首槽可沿用本日[09:15,09:20)最后有效参考帧，不跨日。I2：固定60个5秒槽[09:20:00,09:25:00)，只匹配槽时点之前最近的有效正参考价；沿用同一帧计有效，至少48槽。I3：尾段12槽中至少10个有效槽，样本标准差ddof=1。I4：不设网格内长空档上限，验收报告最长空档分布。
+  computed_form: other
+  scope: stock
+  inputs:
+  - 本日[09:15,09:25)已验证时钟的集合竞价参考价
+  input_contracts:
+  - snapshots
+  - calendar
+  latest_time: 09:35 Asia/Shanghai
+  missing_rules:
+  - 保留逐日PIT股票池和全部正式交易日。未知或无效输入记缺失；不以删除股票日降低缺失率。
+  - 缺参考源、未知时钟或无有效正参考价的槽不计有效；不跨日沿用。
+  source_family:
+    path: research/factor-candidates/families/FAM-AUCTION-INSTABILITY-001.yaml
+    sha256: 0584dc8b0d995c2a0d3fa303d7d3525ccae7c39a283c850b27a2c666c6cf7598
+    hash_scope: Git blob LF bytes at c60f6b1a17608a1f873b537fec044ad8e3c82909
+  review_commit: 7aa7ee7549d8a665c474087bd1086f9d8bec238f
+  basis: 第 19 轮审核 3.5–3.6，用户 2026-11-06 确认；第18轮第3节的r2诊断用于审核同日沿用有效帧的口径。
+- record_id: VAR-AUCTION-INSTABILITY-001-05
+  variant_id: VAR-AUCTION-INSTABILITY-001-05
+  family_id: FAM-AUCTION-INSTABILITY-001
+  batch: 3a
+  market_columns:
+    szse: fc__auction_instability_001_05__mkt_szse
+    sse: fc__auction_instability_001_05__mkt_sse
+  shared_market_column: null
+  definition: 在[09:24,09:25)的12个5秒槽，对有效正参考价取对数后算样本标准差，乘10000。少于10个有效尾段槽缺失。 I1：09:20首槽可沿用本日[09:15,09:20)最后有效参考帧，不跨日。I2：固定60个5秒槽[09:20:00,09:25:00)，只匹配槽时点之前最近的有效正参考价；沿用同一帧计有效，至少48槽。I3：尾段12槽中至少10个有效槽，样本标准差ddof=1。I4：不设网格内长空档上限，验收报告最长空档分布。
+  computed_form: other
+  scope: stock
+  inputs:
+  - 本日[09:15,09:25)已验证时钟的集合竞价参考价
+  input_contracts:
+  - snapshots
+  - calendar
+  latest_time: 09:35 Asia/Shanghai
+  missing_rules:
+  - 保留逐日PIT股票池和全部正式交易日。未知或无效输入记缺失；不以删除股票日降低缺失率。
+  - 缺参考源、未知时钟或无有效正参考价的槽不计有效；不跨日沿用。
+  source_family:
+    path: research/factor-candidates/families/FAM-AUCTION-INSTABILITY-001.yaml
+    sha256: 0584dc8b0d995c2a0d3fa303d7d3525ccae7c39a283c850b27a2c666c6cf7598
+    hash_scope: Git blob LF bytes at c60f6b1a17608a1f873b537fec044ad8e3c82909
+  review_commit: 7aa7ee7549d8a665c474087bd1086f9d8bec238f
+  basis: 第 19 轮审核 3.5–3.6，用户 2026-11-06 确认；第18轮第3节的r2诊断用于审核同日沿用有效帧的口径。
+counts:
+  total: 5
+  stock: 5
+  market: 0
+  industry: 0
+  categorical: 0
+research_scope:
+  first: '2023-08-31'
+  last: '2026-10-30'
+  warmup_days: 81
+  total_days: 764
+  formal_first: '2024-01-02'
+  expected_days: 683
+  expected_rows: 3517578
+  universe: 已签收1a/1c逐日PIT池；热身仅历史窗口，不进入正式面板
+scope_identities:
+  szse:
+    path: 因子/algobench/configs/open5m_corrected_344_scope_v3.json
+    file_sha256: 3801a197d562e7e83ba585566820d10a0dab9116ed28315757d790752a3ce821
+    content_sha256: 6614fc78927452ea9f45ab6fc7d15f7d9515cef41270a5ab6db3d1d8f9a7b784
+  sse:
+    path: 因子/algobench/configs/sse_public_340_scope_v3.json
+    file_sha256: a107b4dc945a2594a3f827d52ae2597efaa867d0d5054f877bf46667e179691a
+    content_sha256: 4137a50de897f42939892ad814bd4417e8791823d0fea34eb19db5f1221a6666
+input_versions:
+  snapshots:
+    source: wenjie经研究网关读Doris l2.snapshot；[09:15,09:25)用于INSTABILITY，正式日与GAP合并取数。
+    fields:
+    - code
+    - source_event_time
+    - source_time_basis
+    - run_id
+    - opening_reference
+    identity: 用签收3a-r15 clock-map按日期、source_time_basis、run_id映射，SHA-256=38de3ac2d808c9f6dd09c57cef91168545f99a4fb1a006758203719aa1bddae5。
+    latest: 同日且严格早于5秒槽时点的有效竞价参考帧，沪深交易规则5.2.1。opening_reference为归约字段，源字段映射沿用3a。
+  industry:
+    source: wenjie /home/wenjie/hdd-store/scratch/sirui/factor-candidates/round18-a/；按 research/factor-candidates/reviews/2026-11-06-batch1b-acceptance-r2.json
+      的 projection.signed_request.copy_files 逐文件核对 SHA-256。
+    fields:
+    - industry_name
+    - industry_code
+    - snapshot_date
+    source_code: 因子/algobench/src/algobench/anchors/rqdata_industry_dataset.py
+    latest: D-1之前最近一个月末；严格snapshot_date < D-1，不用latest回填
+    dataset_identity: 两市39个月末历史快照，1a参考源manifest SHA=1abaae96ad2a2d604b84801a0468b77ceade80d0e4df2ce559534137ebdcc0db；逐对象SHA及严格snapshot_date<D−1绑定运行manifest
+    source_code_sha256: 0f496b28ad34594daa1909bb2ae850de2326563c4f06ff090bbbe629b2e242df
+    contract_version: round4-user-approved-20261031@8885b1986a0235dd56831899edb2a76b6ebd6076
+  calendar:
+    source: wenjie /home/wenjie/hdd-store/scratch/sirui/factor-candidates/round18-a/；按 research/factor-candidates/reviews/2026-11-06-batch1b-acceptance-r2.json
+      的 projection.signed_request.copy_files 逐文件核对 SHA-256。
+    latest: T日前公布的交易所交易日历
+    first: '1990-12-19'
+    last: '2026-10-30'
+    count: 8753
+    sha256: 0c589f6cd9036f9d3f82389520f4ba5867366ebfbe28c0776ff118ca4b235066
+    evidence: research/factor-candidates/reviews/2026-11-02-round7-checks.json#B3.calendar
