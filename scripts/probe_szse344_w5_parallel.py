@@ -9,6 +9,7 @@ import os
 from pathlib import Path
 import subprocess
 from tempfile import TemporaryDirectory
+import threading
 import time
 from types import ModuleType
 from unittest.mock import patch
@@ -41,11 +42,21 @@ def reference_runtime():
 
 
 def evaluate_mode(name, config, jobs, contract, hot, monitor, *, reference=None, separate=False,
-                  hash_paths=True):
+                  hash_paths=True, overlap=False):
     observations = {}
     runner = reference or szse344_runtime
     ledger = w.first.CpuLedger({j['unit']['candidates'][0]['candidate_id']: j['id'] for j in jobs},
                               monitor.check, resident_limit=15*config['cohort_window'])
+    barrier = threading.Barrier(config['cohort_window'], timeout=210) if overlap else None
+    initialized = {j['id']:0 for j in jobs}
+
+    def event(kind, **fields):
+        if barrier is not None and kind == 'model_initialized':
+            initialized[fields['id']] += 1
+        if barrier is not None and kind == 'initialization_released' and initialized[fields['id']] == 15:
+            # 初始化锁已经释放。只停在协调线程，原生池和CPU槽仍可供下一单元完成初始化。
+            barrier.wait()
+        ledger.event(kind, **fields)
     if reference is None:
         base = ledger.path_factory()
     else:
@@ -78,7 +89,7 @@ def evaluate_mode(name, config, jobs, contract, hot, monitor, *, reference=None,
                 with patch.object(cohort_scheduler, 'run_cohort', runner.run_cohort):
                     results.extend(cohort_scheduler.run_cohort_queue(contract, batch,
                         **config, workers=16, evaluation_workers=8, dataset_cache=cache,
-                        deadline=lambda: (monitor.check(), False)[1], path_factory=Captured))
+                        deadline=lambda: (monitor.check(), False)[1], path_factory=Captured, event=event))
                 caches.append(cache.summary())
             finally:
                 cache.close()
@@ -93,9 +104,28 @@ def evaluate_mode(name, config, jobs, contract, hot, monitor, *, reference=None,
                 cpu_seconds=used, wall_seconds=wall, effective_cores=used/wall, peak_models=ledger.peak_models)
 
 
+def reuse_comparisons(control):
+    path = Path((control/'parallel-guard.pointer').read_text().strip())
+    publication = w.ObjectPublication.for_path(path)
+    guard, digest = publication.read_json(path, with_sha256=True)
+    log = control/'parallel.log'
+    original = 'dbbe4caf6904cef7fbe0e1d4883c33ab25cc5919'
+    files = subprocess.check_output(['git','diff','--name-only',original,'HEAD','--',
+                                     'scripts','因子/algobench/src'], text=True).splitlines()
+    if (guard['git_revision'] != original or guard['exit_code'] != 1 or guard['killed_by_guard']
+            or set(files) - {'scripts/probe_szse344_w5_parallel.py','scripts/run_szse344_w5.py'}):
+        raise ContractError('原逐位对照的执行身份不同')
+    rows = {r.pop('mode'):r for r in (json.loads(s) for s in log.read_text().splitlines()
+            if s.startswith('{"event": "parallel_comparison"'))}
+    if set(rows) != {'reuse','resident','bins','folds','combined'} or not all(r['equal'] for r in rows.values()):
+        raise ContractError('原逐位对照的覆盖不同')
+    return rows, dict(revision=original, guard_path=str(path), guard_sha256=digest, log_sha256=sha256(log))
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--revision', required=True)
+    parser.add_argument('--memory-only', action='store_true')
     args = parser.parse_args()
     if (os.getuid() != 1007 or os.environ.get('MALLOC_ARENA_MAX') != '2'
             or sha256(lgb.basic._LIB._name) != w.v4.LIBRARY_SHA
@@ -136,9 +166,12 @@ def main():
         if len(pair) != 2:
             raise ContractError('探针缺少同周期同分箱参数的两套冻结树')
         small = [dict(j, folds=[folds[0], folds[-1]], through=20, block_for=clean) for j in pair]
-        baseline = evaluate_mode('baseline', SERIAL, small, contract, hot, monitor,
-                                 reference=reference_runtime(), separate=True)
-        comparisons = {}
+        if args.memory_only:
+            comparisons, baseline = reuse_comparisons(control)
+        else:
+            baseline = evaluate_mode('baseline', SERIAL, small, contract, hot, monitor,
+                                     reference=reference_runtime(), separate=True)
+            comparisons = {}
         variants = {
             'reuse': SERIAL,
             'resident': dict(SERIAL, cohort_window=2),
@@ -155,8 +188,9 @@ def main():
             print(json.dumps(dict(event='parallel_comparison', mode=name, **r)), flush=True)
             return r
 
-        for name, config in variants.items():
-            measure(name, config)
+        if not args.memory_only:
+            for name, config in variants.items():
+                measure(name, config)
         reuse = comparisons['reuse']
         if not reuse['equal'] or reuse['cache_hits'] < len(small[0]['folds']):
             raise ContractError('同周期同折的分箱复用未通过原库核对')
@@ -166,19 +200,22 @@ def main():
             if comparisons[name]['equal'] and (name != 'bins' or comparisons[name]['wall_seconds'] < reuse['wall_seconds']):
                 settings[key] = variants[name][key]
                 enabled.append(name)
-        if not measure('combined', settings)['equal']:
+        combined = comparisons['combined'] if args.memory_only else measure('combined', settings)
+        if not combined['equal']:
             raise ContractError('并行组合与原库基准不同')
         enabled.append('combined')
         actual = [dict(j, through=50) for j in pair]
-        memory = evaluate_mode('full-folds', settings, actual, contract, hot, monitor, hash_paths=False)
+        memory = evaluate_mode('full-folds', settings, actual, contract, hot, monitor,
+                               hash_paths=False, overlap=True)
         monitor.check()
         sample = monitor.sample()
         if (memory['peak_models'] != 15*settings['cohort_window'] or sample['memory_peak_bytes'] >= 80 << 30
                 or any(sample['memory_events'].get(k, 0) for k in ('max','oom','oom_kill'))):
-            raise ContractError('15 折组合的实际驻留或内存未通过准入')
+            raise ContractError(f'15 折组合未通过准入：驻留 {memory["peak_models"]}，峰值 {sample["memory_peak_bytes"]}')
         durable_json(control/'parallel-proof.json', dict(revision=args.revision,
             contract_hash=contract.contract_hash(), baseline_revision=BASELINE, baseline=baseline,
             settings=settings, enabled_checks=enabled, comparisons=comparisons,
+            guard_pointer='parallel-memory-guard.pointer' if args.memory_only else 'parallel-guard.pointer',
             resident_peak=memory['peak_models'], memory=memory, scope=sample,
             probes=[j['unit']['tree_id'] for j in pair], tested_folds=[folds[0].fold_id,folds[-1].fold_id],
             input_hash=w.v4.COLLECTION_SHA))

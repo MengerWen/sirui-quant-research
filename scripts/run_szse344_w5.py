@@ -276,7 +276,10 @@ def native_evidence(revision, contract):
 
 def parallel_evidence(control, revision, contract):
     proof = costs.read_json(control/'parallel-proof.json')
-    path = Path((control/'parallel-guard.pointer').read_text().strip())
+    pointer = proof.get('guard_pointer', 'parallel-guard.pointer')
+    if pointer not in ('parallel-guard.pointer', 'parallel-memory-guard.pointer'):
+        raise ContractError('W5 并行 guard 路径不符')
+    path = Path((control/pointer).read_text().strip())
     guard, digest = ObjectPublication.for_path(path).read_json(path, with_sha256=True)
     usage = guard['resource_usage']
     settings = proof['settings']
