@@ -118,7 +118,7 @@ class NativePath:
         if observer is not None:
             observer('binning', time.perf_counter() - started)
 
-    def advance(self, iteration):
+    def _advance_rounds(self, iteration):
         if iteration < self.iteration:
             raise ContractError('原生树路径不能倒退')
         while self.iteration < iteration and not self.terminal:
@@ -129,6 +129,12 @@ class NativePath:
                 self.observer('round', time.perf_counter() - started)
         # 自然终止后保留同一预测参加后续共同检查点。
         self.iteration = iteration
+
+    def advance_rounds(self, iteration):
+        self._advance_rounds(iteration)
+
+    def advance(self, iteration):
+        self._advance_rounds(iteration)
         if not self.validation:
             return []
         captured = []
@@ -159,11 +165,35 @@ class NativePath:
         self.validation = []
 
 
-def run_cohort(contract, unit, folds, block_for, *, manifest_hash, threads=1, workers=16, path_factory=NativePath, subsets=None,dataset_cache=None, stopping_rule='R0'):
+def run_cohort(contract, unit, folds, block_for, *, manifest_hash, threads=1, workers=16,
+               path_factory=NativePath, subsets=None, dataset_cache=None, stopping_rule='R0',
+               through=None, prefix=None):
     execution_resources(threads,workers)
     candidates = unit['candidates']
     lead, pair = candidates[0], len(candidates) == 2
     stopper = make_stopper(lead['learning_rate'], tracked_lanes(lead, pair=pair), stopping_rule)
+    grid = checkpoints(lead['learning_rate'], lead['max_boost_round'])
+    if through is not None and (through not in grid or through >= grid[-1]):
+        raise ContractError('共同检查点暂停轮次不合法')
+    end = grid[-1] if through is None else through
+    records, curve, start = [], [], 0
+
+    def tracked(summary):
+        return {(r['strategy'], r['q']): r for r in summary
+                if r['subset'] == 'all' and (r['strategy'], r['q']) in stopper.lanes}
+
+    if prefix is not None:
+        start = prefix['stopped_iteration']
+        curve = list(prefix['checkpoint_curve'])
+        records = list(prefix['records'])
+        if (prefix.get('manifest_hash') != manifest_hash or prefix.get('unit_id') != unit['unit_id']
+                or prefix.get('status') != 'development_checkpoint' or stopping_rule != 'D8'
+                or prefix.get('stopping_rule') != stopping_rule or not 0 < start < end
+                or [p['iteration'] for p in curve] != [i for i in grid if i <= start]):
+            raise ContractError('共同检查点前缀身份或轮次不同')
+        for point in curve:
+            if stopper.update(point['iteration'], tracked(point['metrics'])):
+                raise ContractError('共同检查点前缀已经触发D8停止')
     states = []
     started, cpu = time.perf_counter(), time.process_time()
     limit = int(contract.config['resource']['memory_limit_gib'] * 1024**3)
@@ -173,10 +203,13 @@ def run_cohort(contract, unit, folds, block_for, *, manifest_hash, threads=1, wo
             **({'dataset_cache':dataset_cache} if dataset_cache is not None else {})) for c in candidates]
         states.append((fold, validation, paths))
         check_memory(limit)
-    records, curve = [], []
-    reason = 'round_ceiling'
+    reason = 'round_ceiling' if through is None else 'halving_checkpoint'
     with ThreadPoolExecutor(max_workers=workers) as pool:
-        for iteration in checkpoints(lead['learning_rate'], lead['max_boost_round']):
+        if start:
+            replay = [pool.submit(p.advance_rounds, start) for _, _, paths in states for p in paths]
+            for future in replay:
+                future.result()
+        for iteration in (i for i in grid if start < i <= end):
             check_memory(limit)
             jobs = [(paths, [pool.submit(p.advance, iteration) for p in paths]) for _, _, paths in states]
             current = []
@@ -186,13 +219,13 @@ def run_cohort(contract, unit, folds, block_for, *, manifest_hash, threads=1, wo
                     paired_scores=scores[1] if pair else None, subsets=subsets)
                 current.extend([dict(**r, fold_id=fold.fold_id, iteration=iteration) for r in rows])
             summary = checkpoint_summary(current)
-            tracked = {(r['strategy'], r['q']): r for r in summary if r['subset'] == 'all' and (r['strategy'], r['q']) in stopper.lanes}
             records.extend(current)
             curve.append(dict(iteration=iteration, metrics=summary))
-            if stopper.update(iteration, tracked):
+            if stopper.update(iteration, tracked(summary)):
                 reason = 'complete_oof_patience'
                 break
-    result = dict(schema='szse344-cohort-v1', status='development_complete', manifest_hash=manifest_hash,
+    status = 'development_checkpoint' if reason == 'halving_checkpoint' else 'development_complete'
+    result = dict(schema='szse344-cohort-v1', status=status, manifest_hash=manifest_hash,
         unit_id=unit['unit_id'], records=records, checkpoint_curve=curve, stopped_iteration=iteration,
         stop_reason=reason, wall_seconds=time.perf_counter()-started, cpu_seconds=time.process_time()-cpu)
     result['effective_cores'] = result['cpu_seconds'] / result['wall_seconds']

@@ -116,6 +116,10 @@ def run_cohort_queue(contract, jobs, *, workers=16, cohort_window=16,
                 with evaluation.native_slot():
                     return self.native.advance(iteration)
 
+            def advance_rounds(self, iteration):
+                with evaluation.native_slot():
+                    return self.native.advance_rounds(iteration)
+
             def __getattr__(self, name):
                 return getattr(self.native, name)
 
@@ -147,7 +151,9 @@ def _run_cohort_queue(contract, jobs, *, workers=16, cohort_window=16,
             event(kind, **fields)
 
     def check_budget():
-        if cancelled.is_set() or deadline is not None and time.monotonic() >= deadline:
+        if cancelled.is_set():
+            raise CohortBudgetExpired('共同调度已取消')
+        if deadline is not None and (deadline() if callable(deadline) else time.monotonic() >= deadline):
             raise CohortBudgetExpired('共同调度的总墙钟预算结束')
 
     with ThreadPoolExecutor(max_workers=workers, thread_name_prefix='model') as models:
@@ -198,6 +204,10 @@ def _run_cohort_queue(contract, jobs, *, workers=16, cohort_window=16,
                     emit('advance_completed', id=job['id'], path=paths.index(self), iteration=iteration)
                     return value
 
+                def advance_rounds(self, iteration):
+                    check_budget()
+                    models.submit(self.native.advance_rounds, iteration).result()
+
                 def __getattr__(self, key):
                     return getattr(self.native, key)
 
@@ -213,7 +223,7 @@ def _run_cohort_queue(contract, jobs, *, workers=16, cohort_window=16,
                     manifest_hash=job['manifest_hash'], threads=1,
                     workers=min(workers, len(job['folds'])*len(job['unit']['candidates'])),
                     path_factory=ScheduledPath, subsets=job.get('subsets'), dataset_cache=dataset_cache,
-                    **({'stopping_rule': job['stopping_rule']} if 'stopping_rule' in job else {}))
+                    **{key: job[key] for key in ('stopping_rule', 'through', 'prefix') if key in job})
                 result = full if retain_metrics else {k: full[k] for k in
                     ('unit_id', 'stopped_iteration', 'stop_reason')}
                 result = dict(result, status=full['status'] if retain_metrics else 'completed', censored=False)

@@ -126,7 +126,7 @@ def validate_stage_manifest(contract, manifest):
     return manifest
 
 
-def summarize_development(manifest, unit_results, *, expected_folds):
+def summarize_development(manifest, unit_results, *, expected_folds, through=None):
     if not isinstance(expected_folds, dict) or not expected_folds or any(n < 1 for n in expected_folds.values()):
         raise ContractError('检查点验收需要独立的每折预期日期数')
     units = training_units(manifest)
@@ -135,7 +135,9 @@ def summarize_development(manifest, unit_results, *, expected_folds):
     output, audits = [], []
     for unit in units:
         result = unit_results[unit['unit_id']]
-        if result['manifest_hash'] != logical_hash(manifest) or result['status'] != 'development_complete':
+        partial = result['status'] == 'development_checkpoint'
+        if (result['manifest_hash'] != logical_hash(manifest)
+                or not (result['status'] == 'development_complete' or partial and through is not None)):
             raise ContractError('Development 结果来自不同清单或未完成')
         by_checkpoint = defaultdict(list)
         for row in result['records']:
@@ -146,9 +148,13 @@ def summarize_development(manifest, unit_results, *, expected_folds):
         pair = len(unit['candidates']) == 2
         grid = checkpoints(lead['learning_rate'], lead['max_boost_round'])
         stopped = result['stopped_iteration']
+        if through is not None and stopped > through:
+            raise ContractError('累计量超出本轮减半点')
         if sorted(by_checkpoint) != [i for i in grid if i <= stopped] or stopped not in grid:
             raise ContractError('共同检查点有缺口或包含清单以外的轮数')
-        if stopped != grid[-1] and result['stop_reason'] != 'complete_oof_patience':
+        if partial and (stopped != through or result['stop_reason'] != 'halving_checkpoint'):
+            raise ContractError('本轮未到指定减半点')
+        if not partial and stopped != grid[-1] and result['stop_reason'] != 'complete_oof_patience':
             raise ContractError('轮数未达到上限且没有合法共同停止结果')
         required_lanes = set(strategy_specs(lead, pair=pair))
         rule = manifest.get('stopping_rule', 'R0')
@@ -185,9 +191,10 @@ def summarize_development(manifest, unit_results, *, expected_folds):
             if result.get('protection_a') != audit or result.get('stopping_rule') != rule:
                 raise ContractError('保护A记录与完整检查点累计量不同')
             audits.append(dict(unit_id=unit['unit_id'], **audit))
-    result = dict(schema='szse344-development-v1', status='development_complete',
+    result = dict(schema='szse344-development-v1', status='development_complete' if through is None else 'development_checkpoint',
         contract_hash=manifest['contract_hash'], input_hash=manifest['input_hash'], manifest_hash=logical_hash(manifest),
-        horizon=manifest['horizon'], stage=manifest['stage'], next_phase='await_sharpe_threshold', rows=output)
+        horizon=manifest['horizon'], stage=manifest['stage'],
+        next_phase='await_sharpe_threshold' if through is None else 'halving_checkpoint', rows=output)
     if audits:
         result.update(protection_a=summarize_audits(audits), stopping_audits=audits)
     return result

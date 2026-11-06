@@ -429,43 +429,63 @@ def recover_units(plan, study):
     return selected, artifacts
 
 
-def prepare(contract):
+def prepare(contract, *, full_development=False):
     collection = read_json(V3/'collection.json', COLLECTION_SHA)
     if not collection['complete'] or collection['contract_publication']:
         raise ContractError('不是已接受的V3标签集合')
     features = read_json(Path(collection['feature_source']['path']), collection['feature_source']['sha256'])
     dates = collection['development']
-    folds = [contract.folds(dates)[i] for i in FIVE]
-    if [f.month_id for f in folds] != ['2024-09', '2024-12', '2025-03', '2025-06', '2025-09']:
+    calendar_folds = contract.folds(dates)
+    folds = list(calendar_folds) if full_development else [calendar_folds[i] for i in FIVE]
+    if not full_development and [f.month_id for f in folds] != ['2024-09', '2024-12', '2025-03', '2025-06', '2025-09']:
         raise ContractError('V4验证月份不同')
     by_feature = {r['date']: r for r in features['days']}
     by_label = {r['date']: r for r in collection['days']}
-    data = {h: {} for h in ('morning', 'close')}
+    data = {h: {} for h in ('morning', 'close', 'm10') if h != 'm10' or full_development}
+    pool_counts = {h: {} for h in data}
     def one(day):
         if day not in dates or day > '2025-09-30':
             raise ContractError('V4禁止读取test载荷')
         fr = by_feature[day]['artifacts']['features']
         panel = sources.read_frame(dict(fr, path=fr.get('persistent_path', fr['path'])))
-        blocks = {}
+        blocks, day_counts = {}, {}
         for horizon in data:
             labels = sources.read_frame(by_label[day]['artifacts'][horizon])
             if not labels.date.eq(day).all() or not labels.horizon.eq(horizon).all():
                 raise ContractError('标签日期或周期不同')
             blocks[horizon] = day_block(panel, labels, features['columns'])
-        left, right = blocks.values()
-        if not np.array_equal(left.stock_codes, right.stock_codes):
-            raise ContractError('两个周期入场池不同')
-        np.testing.assert_array_equal(left.features, right.features)
-        blocks['close'] = replace(right, features=left.features)
-        return day, blocks
+            if full_development:
+                keys = ['new_listing', 'delisting']
+                flags = labels.set_index('code')[keys]
+                eligible = flags.reindex(blocks[horizon].stock_codes)
+                if not eligible.isin([True, False]).all().all():
+                    raise ContractError('可选股的S7参考状态缺失')
+                blocks[horizon] = replace(blocks[horizon], security_flags={
+                    k: eligible[k].to_numpy(bool) for k in keys})
+                day_counts[horizon] = dict(stocks=len(labels), eligible=len(eligible),
+                    **{k: int(flags[k].eq(True).sum()) for k in keys},
+                    missing_reference=int(flags.isna().any(axis=1).sum()))
+        left = blocks['morning']
+        for horizon, right in blocks.items():
+            if horizon == 'morning':
+                continue
+            if not np.array_equal(left.stock_codes, right.stock_codes):
+                raise ContractError('周期入场池不同')
+            np.testing.assert_array_equal(left.features, right.features)
+            blocks[horizon] = replace(right, features=left.features)
+        return day, blocks, day_counts
     with ThreadPoolExecutor(max_workers=8) as pool:
-        for day, blocks in pool.map(one, dates):
+        for day, blocks, counts in pool.map(one, dates):
             for horizon, block in blocks.items():
                 data[horizon][day] = block
+                if full_development:
+                    pool_counts[horizon][day] = counts[horizon]
     source = dict(collection_sha256=COLLECTION_SHA, feature_source=collection['feature_source'],
                   development_dates=dates, validation_dates=[str(d) for f in folds for d in f.validation_dates],
                   columns=features['columns'], test_payloads_read=0, sql_queries=0,
                   feature_bytes=sum(b.features.nbytes for b in data['morning'].values()))
+    if full_development:
+        source['s7_pool_counts'] = pool_counts
     return data, folds, source
 
 

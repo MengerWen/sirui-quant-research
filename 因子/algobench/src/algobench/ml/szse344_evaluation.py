@@ -39,7 +39,7 @@ def metrics(total):
 
 
 def portfolio_day(scores, raw_return, no_long, no_short, *, q, short_scores=None,
-                  short_return=None, mid_return=None):
+                  short_return=None, mid_return=None, security_flags=None):
     score, returns = np.asarray(scores, float), np.asarray(raw_return, float)
     long_block, short_block = np.asarray(no_long, bool), np.asarray(no_short, bool)
     other = score if short_scores is None else np.asarray(short_scores, float)
@@ -75,7 +75,13 @@ def portfolio_day(scores, raw_return, no_long, no_short, *, q, short_scores=None
             output['benchmark'] = benchmark
         output.update({f'{side}_selected': int(group.members.sum()), f'{side}_trades': int(priced.sum()),
             f'{side}_missing_exit': int((admitted & ~priced).sum()), f'{side}_ties': group.tie_inclusions})
+        if security_flags is not None:
+            output[f'{side}_s7'] = dict(selected=output[f'{side}_selected'], **{
+                name: int(np.count_nonzero(flags & group.members))
+                for name, flags in security_flags.items()})
     output['A'] = (output['L'] + output['S']) / 2
+    if security_flags is not None:
+        output['A_s7'] = {key: output['L_s7'][key] + output['S_s7'][key] for key in output['L_s7']}
     return output
 
 
@@ -93,6 +99,7 @@ def evaluate_checkpoint(candidate, day_scores, blocks, *, paired_scores=None, su
         raise ContractError('检查点预测日期未对齐')
     names = ['all', *(subsets or {})]
     specs = strategy_specs(candidate, pair=paired_scores is not None)
+    report_s7 = len(blocks) > 0 and getattr(blocks[0], 'security_flags', None) is not None
     daily = []
     for i, (scores, block) in enumerate(zip(day_scores, blocks, strict=True)):
         for subset in names:
@@ -105,17 +112,20 @@ def evaluate_checkpoint(candidate, day_scores, blocks, *, paired_scores=None, su
             if candidate['family'] == 'ranking' and candidate['side'] == 'short' and second is None:
                 second = first
             by_q = {}
+            flags = getattr(block, 'security_flags', None)
+            flags = {name: values[mask] for name, values in flags.items()} if flags is not None else None
             for side, q in specs:
                 if q not in by_q:
                     quote_args = {}
                     if getattr(block, 'short_return', None) is not None:
                         quote_args = dict(short_return=block.short_return[mask], mid_return=block.mid_return[mask])
                     by_q[q] = portfolio_day(first, block.raw_return[mask], block.no_long[mask], block.no_short[mask],
-                                             q=q, short_scores=second, **quote_args)
+                                             q=q, short_scores=second, security_flags=flags, **quote_args)
                 result = by_q[q]
                 daily.append(dict(date=str(block.trade_date), subset=subset, strategy=side, q=q,
                     value=result[side], L=result['L'], S=result['S'],
                     missing_exit=result['L_missing_exit'] + result['S_missing_exit'],
+                    **({'s7': result[f'{side}_s7']} if flags is not None else {}),
                     **({k: result[k] for k in ('mid_L', 'benchmark')} if 'mid_L' in result else {})))
     records = []
     for subset in names:
@@ -128,7 +138,8 @@ def evaluate_checkpoint(candidate, day_scores, blocks, *, paired_scores=None, su
                 long_missing_days=len(blocks)-sum(bool(np.isfinite(r['L'])) for r in values),
                 short_missing_days=len(blocks)-sum(bool(np.isfinite(r['S'])) for r in values),
                 missing_exit=sum(r['missing_exit'] for r in values),
-                **({'mid_long': accumulator([r['mid_L'] for r in values])} if values and 'mid_L' in values[0] else {})))
+                **({'mid_long': accumulator([r['mid_L'] for r in values])} if values and 'mid_L' in values[0] else {}),
+                **({'s7': sum_s7(values)} if report_s7 else {})))
     return records, daily
 
 
@@ -178,8 +189,14 @@ def checkpoint_summary(records):
         'expected_days': sum(r['expected_days'] for r in rows),
         'missing_days': sum(r['missing_days'] for r in rows),
         'missing_exit': sum(r['missing_exit'] for r in rows),
+        **({'s7': sum_s7(rows)} if 's7' in rows[0] else {}),
         **({'mid_long': merge_accumulators([r['mid_long'] for r in rows])} if 'mid_long' in rows[0] else {})}
         for key, rows in groups.items()]
+
+
+def sum_s7(rows):
+    return {key: sum(row['s7'][key] for row in rows)
+            for key in ('selected', 'new_listing', 'delisting')}
 
 
 def split_test_report(daily, *, end):

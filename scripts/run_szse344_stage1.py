@@ -109,10 +109,10 @@ def cumulative_cores(prior_rounds, current_cpu, current_wall):
 
 
 class CpuLedger:
-    def __init__(self, candidate_units, check=lambda:None):
+    def __init__(self, candidate_units, check=lambda:None, *, resident_limit=RESIDENT_MODELS):
         self.candidates=candidate_units;self.check=check;self.lock=threading.Lock()
         self.values=defaultdict(lambda:dict(native_cpu_seconds=0.,evaluation_cpu_seconds=0.,resident_wait_seconds=0.))
-        self.slots=threading.BoundedSemaphore(RESIDENT_MODELS)
+        self.slots=threading.BoundedSemaphore(resident_limit)
         self.current_models=0;self.peak_models=0;self.created_models=0
 
     def add(self, unit, field, value):
@@ -143,6 +143,11 @@ class CpuLedger:
             def advance(self, iteration):
                 start=time.thread_time()
                 try:return super().advance(iteration)
+                finally:ledger.add(self.meter_unit,'native_cpu_seconds',time.thread_time()-start)
+
+            def advance_rounds(self, iteration):
+                start=time.thread_time()
+                try:return super().advance_rounds(iteration)
                 finally:ledger.add(self.meter_unit,'native_cpu_seconds',time.thread_time()-start)
 
             def close(self):
@@ -266,7 +271,7 @@ def native_acceptance(junit_name='native-junit.xml', guard_pointer='native-guard
         tested_revision=guard['git_revision'],tests=4,failures=0,skipped=0)
 
 
-def admission():
+def admission(*, task=TASK):
     account=client('wangly').account();quota=account['details']['quota']['quota']
     peak=max(account['size'],CAPACITY_FLOOR)+PERSISTENT_LIMIT+(1<<30)
     if peak>quota:raise ContractError('S3 capacity admission failed')
@@ -276,7 +281,7 @@ def admission():
     import shutil
     free=shutil.disk_usage('/tmp').free
     if free<8<<30:raise ContractError('Hot filesystem headroom failed')
-    if v4.other_computations(task=TASK):raise ContractError('Another computation overlaps the exclusive window')
+    if v4.other_computations(task=task):raise ContractError('Another computation overlaps the exclusive window')
     return dict(account_size=account['size'],conservative_floor=CAPACITY_FLOOR,quota=quota,projected_bytes=peak,
         persistent_limit=PERSISTENT_LIMIT,retry_and_external_reserve_bytes=1<<30,quota_output=output,
         hot_free_bytes=free,hot_limit_bytes=8<<30,other_pending_bytes=0)

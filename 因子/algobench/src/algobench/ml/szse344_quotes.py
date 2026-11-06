@@ -29,6 +29,7 @@ def window_bounds(day):
 class QuoteDayBlock(DayBlock):
     short_return: object
     mid_return: object
+    security_flags: object = None
 
 
 def snapshot_intervals(day):

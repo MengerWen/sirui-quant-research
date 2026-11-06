@@ -39,13 +39,13 @@ def validate_stage1(contract, manifest):
     return manifest
 
 
-def verify_unit(manifest, unit, result, expected_folds):
+def verify_unit(manifest, unit, result, expected_folds, *, through=None):
     if result.get('manifest_hash') != logical_hash(manifest) or result.get('unit_id') != unit['unit_id']:
         raise ContractError('Signed unit belongs to another manifest')
     # 完整身份先核对；投影只让原审计函数核验这个单元的全部折与检查点。
     projected = dict(manifest,candidates=unit['candidates'])
     view = dict(result,manifest_hash=logical_hash(projected))
-    return summarize_development(projected,{unit['unit_id']:view},expected_folds=expected_folds)
+    return summarize_development(projected,{unit['unit_id']:view},expected_folds=expected_folds,through=through)
 
 
 def dispatch_order(manifests):
@@ -112,10 +112,7 @@ def method_results(manifest, results):
         rows.append(dict(horizon=manifest['horizon'],method_id=mid,family=candidate['family'],
             target_id=candidate['target_id'],history_id=candidate['history_id'],lanes=best))
     regression=[r for r in rows if r['family']=='regression']
-    for lane in ('L:0.05','A:0.05','L:0.2','A:0.2'):
-        ranks=pd.Series([r['lanes'][lane]['mean_bp'] for r in regression]).rank(ascending=False,method='average')
-        for row,rank in zip(regression,ranks,strict=True):row.setdefault('lane_ranks',{})[lane]=float(rank)
-    for row in regression:row['s5_score']=statistics.mean(row['lane_ranks'].values())
+    rank_regression_lanes(regression)
     ranks=pd.Series([r['s5_score'] for r in regression]).rank(ascending=True,method='min')
     for row,rank in zip(regression,ranks,strict=True):row['family_rank']=int(rank)
     ranking=[r for r in rows if r['family']=='ranking']
@@ -127,6 +124,14 @@ def method_results(manifest, results):
         ranks=pd.Series([r['s5_score'] for r in group]).rank(ascending=False,method='min')
         for row,rank in zip(group,ranks,strict=True):row['strategy_rank']=int(rank)
     return sorted(rows,key=lambda r:(r['family'],r['family_rank'],r['method_id']))
+
+
+def rank_regression_lanes(regression):
+    """S5 对四条全市场序列等权，收益并列使用平均名次。"""
+    for lane in ('L:0.05','A:0.05','L:0.2','A:0.2'):
+        ranks=pd.Series([r['lanes'][lane]['mean_bp'] for r in regression],dtype=float).rank(ascending=False,method='average')
+        for row,rank in zip(regression,ranks,strict=True):row.setdefault('lane_ranks',{})[lane]=float(rank)
+    for row in regression:row['s5_score']=statistics.mean(row['lane_ranks'].values())
 
 
 def ranking_regression_comparison(manifest, results, methods):
