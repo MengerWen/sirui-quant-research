@@ -1,0 +1,474 @@
+{
+  "schema": "factor-candidates-batch4c-clock-audit-v1",
+  "status": "stopped",
+  "date": "2026-10-16",
+  "market": "sse",
+  "account": "wenjie",
+  "revision": "fe6b2bc47a75b43cde3abad44ae69ccf1001398a",
+  "start": "2026-11-06T16:19:40.188894+08:00",
+  "end": "2026-11-06T16:19:41.953749+08:00",
+  "wall_seconds": 1.7648548651486635,
+  "admission": {
+    "at": "2026-11-06T16:19:40.184641+08:00",
+    "revision": "fe6b2bc47a75b43cde3abad44ae69ccf1001398a",
+    "python": "/tmp/wenjie-sirui-server-environment/ca84a8498b019bf0/venv/bin/python",
+    "peers": [
+      {
+        "unit": "guard-fc-round20-sse-clock-1016-edbb9de3.scope",
+        "group": "/user.slice/user-1005.slice/user@1005.service/app.slice/guard-fc-round20-sse-clock-1016-edbb9de3.scope",
+        "cpu": 2,
+        "memory_max_bytes": 8589934592,
+        "memory_current_bytes": 98222080
+      }
+    ],
+    "account_memory_current_bytes": 5124173824,
+    "system_remaining_bytes": 2983051264,
+    "s3_current_bytes": 237696457328,
+    "s3_quota_bytes": 644245094400,
+    "s3_other_and_failure_reserve_bytes": 2147483648,
+    "own_output_budget_bytes": 67108864,
+    "own_guard_memory_bytes": 8589934592,
+    "raw_rows_persisted": false,
+    "environment": {
+      "path": "/tmp/wenjie-sirui-server-environment/ca84a8498b019bf0/COMPLETE.json",
+      "sha256": "f7284bbfd38b50fb573b3e6eb974ab75f30c04f4d41b12e2f67a2e5f3303d5df",
+      "pandas": "2.3.3",
+      "pyarrow": "25.0.0"
+    }
+  },
+  "columns": [
+    "code",
+    "source_event_time",
+    "source_time_basis",
+    "run_id"
+  ],
+  "code_ranges": [
+    [
+      600000,
+      605999
+    ],
+    [
+      688000,
+      689999
+    ]
+  ],
+  "logical_window": [
+    "09:15:00",
+    "09:35:00"
+  ],
+  "source_encodings": [
+    0,
+    8
+  ],
+  "r15_clock_sha256": "38de3ac2d808c9f6dd09c57cef91168545f99a4fb1a006758203719aa1bddae5",
+  "target": "SSE_VENDOR_RECEIVE_DATE_PLUS_HHMMSS|e514c6381015402693dbe97bc1c15736",
+  "r15_date_probes": [],
+  "r15_target_offset": null,
+  "pages": [
+    {
+      "code_range": [
+        "600000",
+        "600399"
+      ],
+      "query_count": 1,
+      "read_rows": 136769,
+      "retained_rows": 136769,
+      "bytes_read": 13348520,
+      "max_completed_query_rows": 136769
+    },
+    {
+      "code_range": [
+        "600400",
+        "600799"
+      ],
+      "query_count": 1,
+      "read_rows": 139657,
+      "retained_rows": 139657,
+      "bytes_read": 13630330,
+      "max_completed_query_rows": 139657
+    },
+    {
+      "code_range": [
+        "600800",
+        "601199"
+      ],
+      "query_count": 1,
+      "read_rows": 97858,
+      "retained_rows": 97858,
+      "bytes_read": 9550900,
+      "max_completed_query_rows": 97858
+    },
+    {
+      "code_range": [
+        "601200",
+        "601599"
+      ],
+      "query_count": 1,
+      "read_rows": 26348,
+      "retained_rows": 26348,
+      "bytes_read": 2571260,
+      "max_completed_query_rows": 26348
+    },
+    {
+      "code_range": [
+        "601600",
+        "601999"
+      ],
+      "query_count": 1,
+      "read_rows": 50872,
+      "retained_rows": 50872,
+      "bytes_read": 4963685,
+      "max_completed_query_rows": 50872
+    },
+    {
+      "code_range": [
+        "602000",
+        "602399"
+      ],
+      "query_count": 1,
+      "read_rows": 0,
+      "retained_rows": 0,
+      "bytes_read": 0,
+      "max_completed_query_rows": 0
+    },
+    {
+      "code_range": [
+        "602400",
+        "602799"
+      ],
+      "query_count": 1,
+      "read_rows": 0,
+      "retained_rows": 0,
+      "bytes_read": 0,
+      "max_completed_query_rows": 0
+    },
+    {
+      "code_range": [
+        "602800",
+        "603199"
+      ],
+      "query_count": 1,
+      "read_rows": 66237,
+      "retained_rows": 66237,
+      "bytes_read": 6466975,
+      "max_completed_query_rows": 66237
+    },
+    {
+      "code_range": [
+        "603200",
+        "603599"
+      ],
+      "query_count": 1,
+      "read_rows": 88169,
+      "retained_rows": 88169,
+      "bytes_read": 8608695,
+      "max_completed_query_rows": 88169
+    },
+    {
+      "code_range": [
+        "603600",
+        "603999"
+      ],
+      "query_count": 1,
+      "read_rows": 87704,
+      "retained_rows": 87704,
+      "bytes_read": 8563060,
+      "max_completed_query_rows": 87704
+    },
+    {
+      "code_range": [
+        "604000",
+        "604399"
+      ],
+      "query_count": 1,
+      "read_rows": 0,
+      "retained_rows": 0,
+      "bytes_read": 0,
+      "max_completed_query_rows": 0
+    },
+    {
+      "code_range": [
+        "604400",
+        "604799"
+      ],
+      "query_count": 1,
+      "read_rows": 0,
+      "retained_rows": 0,
+      "bytes_read": 0,
+      "max_completed_query_rows": 0
+    },
+    {
+      "code_range": [
+        "604800",
+        "605199"
+      ],
+      "query_count": 1,
+      "read_rows": 22235,
+      "retained_rows": 22235,
+      "bytes_read": 2171265,
+      "max_completed_query_rows": 22235
+    },
+    {
+      "code_range": [
+        "605200",
+        "605599"
+      ],
+      "query_count": 1,
+      "read_rows": 20018,
+      "retained_rows": 20018,
+      "bytes_read": 1954570,
+      "max_completed_query_rows": 20018
+    },
+    {
+      "code_range": [
+        "605600",
+        "605999"
+      ],
+      "query_count": 1,
+      "read_rows": 0,
+      "retained_rows": 0,
+      "bytes_read": 0,
+      "max_completed_query_rows": 0
+    },
+    {
+      "code_range": [
+        "688000",
+        "688399"
+      ],
+      "query_count": 1,
+      "read_rows": 124329,
+      "retained_rows": 124329,
+      "bytes_read": 12142105,
+      "max_completed_query_rows": 124329
+    },
+    {
+      "code_range": [
+        "688400",
+        "688799"
+      ],
+      "query_count": 1,
+      "read_rows": 87746,
+      "retained_rows": 87746,
+      "bytes_read": 8570065,
+      "max_completed_query_rows": 87746
+    },
+    {
+      "code_range": [
+        "688800",
+        "689199"
+      ],
+      "query_count": 1,
+      "read_rows": 9292,
+      "retained_rows": 9292,
+      "bytes_read": 907110,
+      "max_completed_query_rows": 9292
+    },
+    {
+      "code_range": [
+        "689200",
+        "689599"
+      ],
+      "query_count": 1,
+      "read_rows": 0,
+      "retained_rows": 0,
+      "bytes_read": 0,
+      "max_completed_query_rows": 0
+    },
+    {
+      "code_range": [
+        "689600",
+        "689999"
+      ],
+      "query_count": 1,
+      "read_rows": 0,
+      "retained_rows": 0,
+      "bytes_read": 0,
+      "max_completed_query_rows": 0
+    }
+  ],
+  "observed": [
+    {
+      "identity": "SSE_VENDOR_RECEIVE_DATE_PLUS_HHMMSS|e514c6381015402693dbe97bc1c15736",
+      "raw_window_offset_hours": 0,
+      "rows": 502262,
+      "stocks": 2320,
+      "clock_offset_hours": 0
+    },
+    {
+      "identity": "xtp_data_time;receiver_unavailable|zt_20261016_85a2b84b47c5cd46",
+      "raw_window_offset_hours": 0,
+      "rows": 454972,
+      "stocks": 2316,
+      "clock_offset_hours": 0
+    }
+  ],
+  "confirmed": [
+    {
+      "identity": "SSE_VENDOR_RECEIVE_DATE_PLUS_HHMMSS|e514c6381015402693dbe97bc1c15736",
+      "raw_window_offset_hours": 0,
+      "rows": 502262,
+      "stocks": 2320,
+      "clock_offset_hours": 0
+    },
+    {
+      "identity": "xtp_data_time;receiver_unavailable|zt_20261016_85a2b84b47c5cd46",
+      "raw_window_offset_hours": 0,
+      "rows": 454972,
+      "stocks": 2316,
+      "clock_offset_hours": 0
+    }
+  ],
+  "unresolved": [],
+  "offset_probe": {
+    "identity": "SSE_VENDOR_RECEIVE_DATE_PLUS_HHMMSS|e514c6381015402693dbe97bc1c15736",
+    "offset_hours": 0,
+    "samples": [
+      {
+        "code": "600000",
+        "source_event_time": "2026-10-16 10:30:38.000",
+        "source_time_basis": "SSE_VENDOR_RECEIVE_DATE_PLUS_HHMMSS",
+        "run_id": "e514c6381015402693dbe97bc1c15736",
+        "payload_sha256": "cda28a5e3289ef743d4cdff3ce009fc72ca1e17dac1e6fe20080f5f536d362a3",
+        "raw_event_clock": "2026-10-16 10:30:38",
+        "offset_hours": 0
+      },
+      {
+        "code": "600000",
+        "source_event_time": "2026-10-16 10:30:41.000",
+        "source_time_basis": "SSE_VENDOR_RECEIVE_DATE_PLUS_HHMMSS",
+        "run_id": "e514c6381015402693dbe97bc1c15736",
+        "payload_sha256": "f73bee4d1e251fdbfe6d70c900e94fa700412f61babc145a48f921f932aaa504",
+        "raw_event_clock": "2026-10-16 10:30:41",
+        "offset_hours": 0
+      },
+      {
+        "code": "600000",
+        "source_event_time": "2026-10-16 10:30:44.000",
+        "source_time_basis": "SSE_VENDOR_RECEIVE_DATE_PLUS_HHMMSS",
+        "run_id": "e514c6381015402693dbe97bc1c15736",
+        "payload_sha256": "4121478ececab41d9d735019fe53f67c74f6f52e2c900b39647717657bb1b7fa",
+        "raw_event_clock": "2026-10-16 10:30:44",
+        "offset_hours": 0
+      },
+      {
+        "code": "600000",
+        "source_event_time": "2026-10-16 10:30:47.000",
+        "source_time_basis": "SSE_VENDOR_RECEIVE_DATE_PLUS_HHMMSS",
+        "run_id": "e514c6381015402693dbe97bc1c15736",
+        "payload_sha256": "c90f7e6246015448e4063a167a7d988164877288c5febedbf804a93ef4022d64",
+        "raw_event_clock": "2026-10-16 10:30:47",
+        "offset_hours": 0
+      },
+      {
+        "code": "600000",
+        "source_event_time": "2026-10-16 10:30:50.000",
+        "source_time_basis": "SSE_VENDOR_RECEIVE_DATE_PLUS_HHMMSS",
+        "run_id": "e514c6381015402693dbe97bc1c15736",
+        "payload_sha256": "b2209d36e31339638643f13bc946cd379e61faaa87e87edcafca19e1def12e14",
+        "raw_event_clock": "2026-10-16 10:30:50",
+        "offset_hours": 0
+      }
+    ],
+    "sql_sha256": "338e6a22f79b722272cac549b7df4bd462745b0cf913d307f347f7f959c0ebbb",
+    "query_count": 1,
+    "read_rows": 5,
+    "bytes_read": 28483
+  },
+  "budget": {
+    "query_count": 21,
+    "bytes_read": 93477023,
+    "read_rows": 957239,
+    "retained_rows": 957239,
+    "max_queries": 40,
+    "max_bytes": 2684354600
+  },
+  "census_failure": null,
+  "clock_failure": null,
+  "raw_rows_persisted": false,
+  "census_receipt": {
+    "path": "/home/wenjie/hdd-store/outputs/sirui/factor-candidates/batch4c/fc-batch4c-20261106-r01/clock-audit/20261016-sse.json",
+    "sha256": "88fa252576e5ae148d4ac437a4c4ed8eae0ff3f5ae7de63b478124c52eb54520",
+    "bytes": 9871
+  },
+  "guard": {
+    "path": "/home/wenjie/hdd-store/outputs/sirui/algobench/reports/guard/fc-round20-sse-clock-1016_20261106T081937Z_756e72e605914999bcba4df440753927.json",
+    "sha256": "d0e35b5bd88caaeaffe9ba2ea4d2ccc9b6a2b52bf542697231a286f868c3ffd8",
+    "scope": "guard-fc-round20-sse-clock-1016-edbb9de3.scope",
+    "start_utc": "2026-11-06T08:19:37.683369Z",
+    "end_utc": "2026-11-06T08:19:44.757926Z",
+    "exit_code": 0,
+    "resource_usage": {
+      "average_effective_cores": 0.4076588494373673,
+      "cpu_system_seconds": 0.301471,
+      "cpu_throttled_seconds": 0,
+      "cpu_usage_seconds": 2.097418,
+      "cpu_user_seconds": 1.795946,
+      "io_read_bytes": 454656,
+      "io_read_operations": 50135,
+      "io_write_bytes": 20401,
+      "io_write_operations": 47734,
+      "memory_current_end_bytes": 16941056,
+      "memory_peak_bytes": 236994560,
+      "swap_peak_bytes": 0,
+      "wall_seconds": 5.145032428205013
+    }
+  },
+  "r15_base_rules_on_observed_identities": [
+    {
+      "identity": "SSE_VENDOR_RECEIVE_DATE_PLUS_HHMMSS|e514c6381015402693dbe97bc1c15736",
+      "offset_hours": null
+    },
+    {
+      "identity": "xtp_data_time;receiver_unavailable|zt_20261016_85a2b84b47c5cd46",
+      "offset_hours": 0
+    }
+  ],
+  "conclusion": {
+    "reason": "two_snapshot_source_identities",
+    "offset_probe_passed": true,
+    "supplement_written": false,
+    "E_resumed": false,
+    "speed_gate_executed": false
+  },
+  "cleanup": {
+    "verified_at": "2026-11-06T16:23:06+08:00",
+    "scope_absent": true,
+    "temp": [
+      {
+        "path": "/tmp/wenjie-fc-round20-clock-20261016",
+        "status": "removed_verified",
+        "inode": 116866644,
+        "device": 37,
+        "files": 13138,
+        "logical_bytes": 510756104
+      },
+      {
+        "path": "/tmp/wenjie-fc-round20-clock-20261016-control",
+        "status": "removed_verified",
+        "inode": 116880480,
+        "device": 37,
+        "files": 3,
+        "logical_bytes": 1067
+      },
+      {
+        "path": "/tmp/wenjie-fc-round20-clock-20261016-hot",
+        "status": "removed_verified",
+        "inode": 116880499,
+        "device": 37,
+        "files": 2,
+        "logical_bytes": 16538
+      }
+    ],
+    "local": {
+      "directory": "D:/MG/_TaskRuntime/sirui/fc-round20-clock-census-01a1aab8",
+      "status": "removed_verified",
+      "files": 5,
+      "logical_bytes": 5489
+    }
+  },
+  "local_tests": {
+    "passed": 21,
+    "seconds": 4.64,
+    "log_sha256": "1fd72f39bda3cb3f18f6f52082d0b76d8d414eff62eae19793917f71627367db"
+  }
+}
