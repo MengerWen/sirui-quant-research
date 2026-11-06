@@ -30,11 +30,51 @@ FACTORS = tuple(name+'__side_'+side+'__den_all_orders__win_0930_0935'
 CONTROL = Path('/home/wangly/.local/state/sirui/szse344-b6-stage1-20261105-01a1a9ba')
 CGROUP = Path('/sys/fs/cgroup/user.slice/user-1007.slice/user@1007.service/app.slice')
 STAGE1_SCOPE = 'guard-sz344-b6-stage1-r03-7c4c3421.scope'
+R2_REPORT = REPO/'research/factor-candidates/reviews/2026-11-06-batch1b-acceptance-r2.json'
 _STOP = False
 
 
 def model_scopes():
-    return [p for p in CGROUP.glob('guard-*.scope') if 'b6' in p.name or 'stage2' in p.name]
+    return [p for p in CGROUP.glob('guard-*.scope') if model_unit(p.name)]
+
+
+def model_unit(name):
+    return any(marker in name.lower() for marker in ('b6', 'w5', 'stage2'))
+
+
+def active_model_jobs():
+    """Check the account's model units, scheduled work, and standalone launchers."""
+    units = subprocess.check_output([
+        'systemctl', '--user', 'list-units', '--type=scope,timer,service',
+        '--all', '--plain', '--no-legend',
+    ], text=True, timeout=5)
+    jobs = []
+    for line in units.splitlines():
+        fields = line.split()
+        if len(fields) >= 4 and model_unit(fields[0]):
+            name, _, active, _ = fields[:4]
+            if name.endswith('.timer') or active in ('active', 'activating', 'deactivating'):
+                jobs.append(name)
+    for proc in Path('/proc').iterdir():
+        if not proc.name.isdecimal():
+            continue
+        try:
+            if proc.stat().st_uid != os.getuid():
+                continue
+            args = (proc/'cmdline').read_bytes().split(b'\0')
+        except (FileNotFoundError, ProcessLookupError):
+            continue
+        if any(arg.rsplit(b'/', 1)[-1] in (
+            b'run_szse344_stage1.py', b'run_szse344_stage2.py', b'run_szse344_w5.py',
+        ) for arg in args):
+            jobs.append(f'pid:{proc.name}')
+    return jobs
+
+
+def require_model_idle():
+    jobs = active_model_jobs()
+    if jobs:
+        raise ValueError('B6/W5 activity has priority: ' + ', '.join(jobs))
 
 
 def sha(raw):
@@ -110,10 +150,14 @@ def wait_for_coordinator(release, root, deadline):
     return scope
 
 
-def enforce_window(scope, deadline, finished):
+def enforce_window(scope, deadline, finished, *, check_model_jobs=False):
     """End this scope promptly even when a native input read is still blocked."""
     while not finished.wait(.5):
-        if stop_requested(deadline):
+        try:
+            stop = stop_requested(deadline) or (check_model_jobs and bool(active_model_jobs()))
+        except (OSError, subprocess.SubprocessError):
+            stop = True
+        if stop:
             subprocess.run(['systemctl','--user','stop',scope],timeout=10,check=False)
             return
 
@@ -154,24 +198,30 @@ def source_admission(root):
     return proof
 
 
-def write_projected(frame, path):
+def write_projected(frame, path, *, attempt=None):
     if path.exists():
-        raise ValueError('uncommitted output exists; preserve it for inspection')
-    temporary = path.with_suffix('.parquet.partial')
-    if temporary.exists():
-        raise ValueError('uncommitted partial output exists; preserve it for inspection')
-    frame.to_parquet(temporary,index=False,compression='zstd')
-    pd.testing.assert_frame_equal(frame,pd.read_parquet(temporary),check_exact=True)
-    temporary.replace(path)
+        if attempt is None:
+            raise ValueError('uncommitted output exists; preserve it for inspection')
+        pd.testing.assert_frame_equal(frame, pd.read_parquet(path), check_exact=True)
+    else:
+        suffix = '.parquet.partial' if attempt is None else f'.parquet.{attempt}.partial'
+        temporary = path.with_suffix(suffix)
+        if temporary.exists():
+            raise ValueError('uncommitted partial output exists; preserve it for inspection')
+        frame.to_parquet(temporary,index=False,compression='zstd')
+        pd.testing.assert_frame_equal(frame,pd.read_parquet(temporary),check_exact=True)
+        temporary.replace(path)
     return dict(path=str(path),bytes=path.stat().st_size,sha256=sha(path.read_bytes()),rows=len(frame))
 
 
-def physical_inventory(collection, request, deadline):
+def physical_inventory(collection, request, deadline, days=None):
     rows=[]
     expected={r['date']:r for r in request['source_receipts']}
     if set(expected)!=set(collection.dates):
         raise ValueError('signed receipt request does not cover the collection')
     for day in collection.dates:
+        if days is not None and day not in days:
+            continue
         if stop_requested(deadline):
             raise ValueError('window ended during physical inventory')
         store=collection.store_for(day)
@@ -206,6 +256,38 @@ def physical_inventory(collection, request, deadline):
         rows.append(dict(date=day,artifact=artifact,physical_bytes=size,receipt_path=str(receipt_path),
                          receipt_sha256=receipt_sha,original_to_output=mapping))
     return rows
+
+
+def rebuild_baseline(plan_bytes, request_sha):
+    """Bind the missing dates to the original, committed projection receipts."""
+    plan = json.loads(plan_bytes)
+    original_bytes = R2_REPORT.read_bytes()
+    if sha(original_bytes) != plan['report_sha256']:
+        raise ValueError('original projection report checksum differs')
+    report = json.loads(original_bytes)
+    original = report['projection']['manifest']
+    if not original['complete'] or original['request_sha256'] != request_sha:
+        raise ValueError('original projection and request differ')
+    dates = plan['days']
+    if len(dates) != 654 or len(set(dates)) != len(dates):
+        raise ValueError('rebuild requires the exact 654 missing projection dates')
+    rows = {r['id']: r for r in original['records'] if r['kind'] == 'factor_projection'}
+    retained = {r['id'] for r in report['transport']['local_relay']}
+    if len(rows) != 683 or set(dates) != set(rows) - retained:
+        raise ValueError('rebuild dates differ from the original missing projection set')
+    return {day: rows[day] for day in dates}
+
+
+def rebuild_comparison(record, original):
+    keys = ('source_path', 'source_sha256', 'receipt_path', 'receipt_sha256',
+            'original_to_output', 'model_to_original', 'rows')
+    if any(record[key] != original[key] for key in keys):
+        raise ValueError('rebuilt projection differs from the original source or row identity')
+    same_bytes = record['sha256'] == original['sha256']
+    return dict(original_projection_sha256=original['sha256'], original_projection_sha_match=same_bytes,
+                exact_signed_source_row_value_match=True,
+                sha_difference_reason=None if same_bytes else
+                'Parquet bytes differ. Exact ordered keys, dtypes and values match the signed source projection; the original r2 Parquet was removed.')
 
 
 def prepare_copies(items, root, state, completed, request_sha, already_transferred, deadline):
@@ -246,6 +328,7 @@ def main():
     parser.add_argument('--root',type=Path,required=True)
     parser.add_argument('--revision',required=True)
     parser.add_argument('--release-file',type=Path,required=True)
+    parser.add_argument('--rebuild-plan',type=Path)
     parser.add_argument('--maximum-seconds',type=int,default=1740)
     a = parser.parse_args()
     if os.getuid()!=1007 or Path.home()!=Path('/home/wangly'):
@@ -257,6 +340,8 @@ def main():
     if a.root.parent!=Path('/tmp') or not a.root.name.startswith('wangly-fc-round18-a-') or a.root.is_symlink():
         raise ValueError('projection root outside registered temporary namespace')
     stage1_finished()
+    if a.rebuild_plan is not None:
+        require_model_idle()
     deadline=time.monotonic()+a.maximum_seconds
     signal.signal(signal.SIGTERM,request_stop)
     signal.signal(signal.SIGINT,request_stop)
@@ -268,8 +353,11 @@ def main():
     if a.release_file.exists():
         raise ValueError('each attempt requires a fresh coordinator release file')
     scope=wait_for_coordinator(a.release_file,root,deadline)
+    if a.rebuild_plan is not None:
+        require_model_idle()
     finished=threading.Event()
-    monitor=threading.Thread(target=enforce_window,args=(scope,deadline,finished),daemon=True)
+    monitor=threading.Thread(target=enforce_window,args=(scope,deadline,finished),
+        kwargs={'check_model_jobs': a.rebuild_plan is not None}, daemon=True)
     monitor.start()
     try:
         source_admission(root)
@@ -279,12 +367,19 @@ def main():
 
 
 def project_inputs(a, request, request_sha, root, deadline):
+    plan_bytes = a.rebuild_plan.read_bytes() if a.rebuild_plan is not None else None
+    baseline = rebuild_baseline(plan_bytes, request_sha) if plan_bytes is not None else None
+    rebuild_sha = sha(plan_bytes) if plan_bytes is not None else None
     state_path=root/'projection-manifest.json'
     state=json.loads(state_path.read_text()) if state_path.exists() else dict(
         schema='factor-candidates-batch1b-projection-v1',request_sha256=request_sha,
         collection=request['collection'],records=[],complete=False)
     if state['request_sha256']!=request_sha:
         raise ValueError('projection request changed across resume')
+    if state_path.exists() and state.get('rebuild_plan_sha256') != rebuild_sha:
+        raise ValueError('rebuild plan changed across resume')
+    if baseline is not None:
+        state['rebuild_plan_sha256'] = rebuild_sha
     collection_path=Path(request['collection']['path'])
     publisher=ObjectPublication.for_path(collection_path)
     document,identity=publisher.read_json(collection_path,with_sha256=True)
@@ -297,12 +392,21 @@ def project_inputs(a, request, request_sha, root, deadline):
         raise ValueError('signed collection must cover exactly 683 formal days')
     completed={r['id']:r for r in state['records']}
     started=datetime.now(BEIJING).isoformat()
-    inventory=physical_inventory(collection,request,deadline)
+    inventory=physical_inventory(collection,request,deadline,days=baseline)
+    if baseline is not None:
+        for row in inventory:
+            original = baseline[row['date']]
+            if (row['artifact']['path'] != original['source_path'] or
+                    row['artifact']['sha256'] != original['source_sha256'] or
+                    row['receipt_sha256'] != original['receipt_sha256'] or
+                    row['original_to_output'] != original['original_to_output']):
+                raise ValueError('rebuild source receipt differs from r2: ' + row['date'])
     durable_json(root/'physical-source-manifest.json',dict(complete=True,request_sha256=request_sha,
         files=inventory,count=len(inventory),bytes=sum(r['physical_bytes'] for r in inventory)))
     print(json.dumps(dict(stage='physical_inventory_verified',files=len(inventory))),flush=True)
-    copies_ready=prepare_copies(request.get('copy_files',[]),root,state,completed,request_sha,
-                               request.get('already_transferred_unique_bytes',0),deadline)
+    copies_ready = baseline is not None or prepare_copies(
+        request.get('copy_files',[]),root,state,completed,request_sha,
+        request.get('already_transferred_unique_bytes',0),deadline)
     if copies_ready:
         for row in inventory:
             if stop_requested(deadline):
@@ -314,19 +418,24 @@ def project_inputs(a, request, request_sha, root, deadline):
             store=collection.store_for(day);store.hot_root.mkdir(parents=True,exist_ok=True)
             frame=source_panel_frame(store,artifact,columns=['date','code',*mapping])
             projected=project_frame(frame,mapping)
-            record=write_projected(projected,root/(day+'.parquet'))
+            attempt = a.release_file.name if baseline is not None else None
+            record=write_projected(projected,root/(day+'.parquet'),attempt=attempt)
             source='old' if collection.exchange=='XSHE' else 'model328'
             record.update(id=day,source_path=artifact['path'],source_sha256=artifact['sha256'],
                           receipt_path=row['receipt_path'],receipt_sha256=row['receipt_sha256'],
                           original_to_output=mapping,model_to_original={('old__'+v if source=='old' else v):k for k,v in mapping.items()},
                           request_sha256=request_sha,kind='factor_projection')
+            if baseline is not None:
+                record.update(rebuild_comparison(record, baseline[day]))
             state['records'].append(record);completed[day]=record
             state.update(started=started,updated=datetime.now(BEIJING).isoformat(),revision=a.revision)
             if sum(r['bytes'] for r in state['records'])+request.get('already_transferred_unique_bytes',0)>3<<30:
                 raise ValueError('projection transfer budget exceeded')
             durable_json(state_path,state)
             print(json.dumps(dict(stage='projected',files=sum(r['kind']=='factor_projection' for r in state['records']),day=day,bytes=record['bytes'])),flush=True)
-    state.update(complete=len(completed)==683+len(request.get('copy_files',[])),
+    complete = (set(completed) == set(baseline) if baseline is not None
+                else len(completed) == 683 + len(request.get('copy_files', [])))
+    state.update(complete=complete,
         stopped=stop_requested(deadline),ended=datetime.now(BEIJING).isoformat(),revision=a.revision,
         output_bytes=sum(r['bytes'] for r in state['records']))
     durable_json(state_path,state)

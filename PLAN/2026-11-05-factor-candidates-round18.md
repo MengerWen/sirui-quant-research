@@ -58,15 +58,15 @@
 
 **开始前提，两条都满足才开始：**
 
-1. `guard-sz344-b6-stage1-r02-6c665cd4.scope` 已退出；
-2. 控制根 `/home/wangly/.local/state/sirui/szse344-b6-stage1-20261105-01a1a9ba/` 显示第一段完成：182/182 个单元，或状态为 `await_stage2_approval`。
+1. 用户明确回复“wangly 可以用”。
+2. 现场确认 B6/W5 的 scope、进程和定时器均已退出。控制根 `/home/wangly/.local/state/sirui/szse344-b6-stage1-20261105-01a1a9ba/` 仍须显示第一段完成（182/182 个单元或 `await_stage2_approval`）。
 
 scope 已退出、但第一段没有完成（例如停在速度门或报错）：不开始，停在 C 部分汇报，等用户转达总控的意见。
 
 **协调文件：** 本机 `D:/MG/_TaskRuntime/sirui/coordination/fc-round18-wangly-window.json`。总控和模型线会读这个文件。
 
 - 开始投影前写入 `{"state": "running", "started": <北京时间>, "scope": <guard scope 名>, "account": "wangly"}`；
-- 结束（成功、失败或让路）后改写为 `{"state": "done" 或 "stopped", "ended": <北京时间>, "reason": ...}`，并确认 wangly 上本作业的 scope 和临时目录都已清除；
+- 结束后确认本作业的 scope 已退出。wenjie 完整核验 C 输入后，清理本任务在 wangly 的临时目录及本机中转副本，写 `{"state": "done", "ended": <北京时间>, "reason": ...}`。中途停止或让路时保留已校验投影与本机中转副本，写 `{"state": "stopped", "ended": <北京时间>, "reason": ...}`，在 reason 记下保留位置供续传；
 - 文件只写这几个字段，每次改写都原子替换。
 
 **让路：** 模型线优先。投影期间如果 wangly 上出现第二段的 scope，或总控、用户要求让路，立即停下本作业的 guard scope，协调文件写 `stopped`，之后再续跑。作业要能续跑：每个源文件的投影单独写出并记 SHA，续跑时跳过已完成且 SHA 一致的文件。
@@ -104,8 +104,12 @@ scope 已退出、但第一段没有完成（例如停在速度门或报错）�
    - 在 wangly 用 `run_guarded` 起一个作业：1 核，内存上限 4 GiB，swap 0，墙钟不超过 30 分钟；用原生 S3 读取签收原件，输出写到检查过的 `/tmp/wangly-fc-round18-a-<标识>/`；
    - 对照面板和 PIT 行业不需要投影的，原样读出并核对 SHA；
    - 超过 30 分钟就停下，写协调文件 `stopped`，汇报已完成的文件数。
-3. **传输：** 经本机中转到 wenjie 的 `round18-a/`，逐文件核对 SHA。核对通过后删掉 wangly 的临时目录和本机中转副本，写协调文件 `done`。
+3. **传输：** 经本机中转到 wenjie 的 `round18-a/`，逐文件原生回读并核对 SHA。全部通过后按窗口规则清理，写协调文件 `done`。SSH 网关连续三次报错时停止并汇报，保留当前断点。
 4. 记录：投影清单（源路径、源 SHA、列映射、输出 SHA、字节数）、作业的起止时间（北京时间）、guard 资源、传输耗时。
+
+**11-06 恢复：** 先将本机已核验的 143 份文件传至 wenjie 并逐件原生回读。剩余 654 日补投影须等用户明确回复“wangly 可以用”，现场确认 B6/W5 的 scope、进程和定时器均已退出，再按原资源合同放行。同一投影入口只重建缺口，先完整校验每个签收源分片，再与 11-06 的 1b r2 JSON 中对应投影 SHA 比对。SHA 不同时按行和值核对并记录原因和可用证据。投影和传输期间继续为 W5 让路。两跳串行，交易时段合计不超过 5 Mbit/s，08:50–09:35 暂停。D 启动以前验收完整 C 清单。
+
+补投影继续调用 `physical_inventory` 核对签收收据，`source_panel_frame` 经 `stage_verified` 校验宽表全 SHA，`project_frame` 和 `write_projected` 复用六列映射、压缩和逐值回读。缺口清单绑定已提交的 r2 JSON。上轮相同入口完成 683 日和 114 个原样文件用时 424 秒，峰值 1.71 GiB。本轮只读并重建缺失的 654 日，30 分钟硬上限照用。
 
 ## D 部分（会话一）：1b 计算和验收
 

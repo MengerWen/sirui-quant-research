@@ -52,7 +52,7 @@ class Priority:
         while not self.finished.is_set():
             try:
                 result=subprocess.run(['ssh','-T','sirui-server-wangly',
-                    'ls -d '+CGROUP+'guard-*b6*.scope '+CGROUP+'guard-*stage2*.scope'],
+                    'ls -d '+CGROUP+'guard-*b6*.scope '+CGROUP+'guard-*stage2*.scope '+CGROUP+'guard-*w5*.scope'],
                     capture_output=True,text=True,timeout=25)
                 if result.stdout.strip() or result.returncode not in (0,1,2):
                     self.reason='model scope appeared or priority could not be verified';self.stop.set()

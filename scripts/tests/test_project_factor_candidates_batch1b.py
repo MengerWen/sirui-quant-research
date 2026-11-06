@@ -1,5 +1,6 @@
 import hashlib
 import io
+import json
 import sys
 from pathlib import Path
 
@@ -66,7 +67,7 @@ def test_window_needs_both_scope_exit_and_stage1_completion(tmp_path,monkeypatch
         p.stage1_finished()
 
 
-@pytest.mark.parametrize('scope_name',['guard-sz344-b6-stage2-example.scope','guard-szse344-stage2-example.scope'])
+@pytest.mark.parametrize('scope_name',['guard-sz344-b6-stage2-example.scope','guard-szse344-stage2-example.scope','guard-szse344-w5-example.scope'])
 def test_projection_stops_for_stage2_or_deadline(tmp_path,monkeypatch,scope_name):
     import time
     monkeypatch.setattr(p,'CGROUP',tmp_path);monkeypatch.setattr(p,'_STOP',False)
@@ -142,3 +143,30 @@ def test_identical_copies_check_each_source_without_colliding(tmp_path,monkeypat
     assert p.prepare_copies(items,tmp_path,state,completed,'a'*64,0,time.monotonic()+60)
     assert reads==[r['path'] for r in items] and len(completed)==2
     assert state['records'][0]['path']==state['records'][1]['path']
+
+
+def test_rebuild_uses_only_dates_missing_from_r2_relay(tmp_path, monkeypatch):
+    report = tmp_path/'r2.json'
+    records = [dict(id=str(i), kind='factor_projection') for i in range(683)]
+    manifest = dict(complete=True, request_sha256='request', records=records)
+    report.write_text(json.dumps(dict(projection=dict(manifest=manifest),
+                                      transport=dict(local_relay=records[:29]))))
+    monkeypatch.setattr(p, 'R2_REPORT', report)
+    plan = dict(report_sha256=p.sha(report.read_bytes()), days=[r['id'] for r in records[29:]])
+    assert set(p.rebuild_baseline(json.dumps(plan).encode(), 'request')) == set(plan['days'])
+    plan['days'][0] = records[0]['id']
+    with pytest.raises(ValueError, match='missing projection set'):
+        p.rebuild_baseline(json.dumps(plan).encode(), 'request')
+
+
+def test_rebuild_recovers_a_complete_orphan_only_after_exact_value_check(tmp_path):
+    frame, _, mapping = source()
+    projected = p.project_frame(frame, mapping)
+    output = tmp_path/'2024-01-02.parquet'
+    expected = p.write_projected(projected, output, attempt='r01')
+    assert p.write_projected(projected, output, attempt='r02') == expected
+    changed = projected.copy()
+    changed.loc[0, p.FACTORS[0]] += 1
+    with pytest.raises(AssertionError):
+        p.write_projected(changed, output, attempt='r03')
+    assert p.sha(output.read_bytes()) == expected['sha256']
