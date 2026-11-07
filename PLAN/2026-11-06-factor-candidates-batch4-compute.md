@@ -66,3 +66,5 @@
 单列验收失败只拒签该列，其他列继续；自身代码缺陷修复并接续。冻结合同未覆盖、交易规则冲突或数据源异常按用户要求停止受影响项并汇报。完成 E3–E6、报告和推送后停下，不进模型。
 
 正式科学面板采用 `fc-batch4c-20261107-r02`，从 r01 的不可变凭证复用源日量、十个单股快照前缀和 683 日分钟端点，不消费其因子值。`primitive_store` 核对注册表、时钟补充、来源选择、转入清单后，通过原 `Store.read_frame` 验签读取。INSTABILITY-05 同时满足 I2 的全网格至少 48 槽和 I3 的尾段至少 10 槽；原始日量中的尾段统计作为归约量保留，最终列在股票归约和独立标量验收中共同执行两道覆盖门。续算新增 Doris 查询预算为 0。原 r01 的 148,854,679 字节在新运行的保守账户基数中加回，仍使用既有 1,792 MiB 结果包络、512 MiB 临时峰值和 2 GiB 故障余量。两个运行根及旧源日量保留至下一轮审核。
+
+相关性验收还纳入同日已推送 `d2f7cb08` 的第1b批六个股票层变体。沿用 `verify_factor_candidates_batch4.stock_pairs`、`Store.read_frame` 和 `factor_candidates_batch4_sources.stage`，读取原生manifest SHA `e021f6b8b744a4a7217fa3898ceb9d296705aec5e1a8bf85104e36aabef19a75` 的六个股票面板（140,952,975字节），逐文件验SHA并核对全量PIT键；只增加相关对，不改变因子定义或值，不读取wangly。该步骤使用2核/8 GiB guard，暂存 `/tmp/wenjie-fc-round20-comparison-01a1b43c`，沿用4 GiB热空间及64 MiB控制预算，验收后释放，结论留在r02原生运行证据。

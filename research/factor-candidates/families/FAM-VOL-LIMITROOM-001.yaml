@@ -69,7 +69,9 @@ sources:
   url: ../sources/2026-10-31-round2-a.md
   note: 原报告族ID=FAM-VOL-LIMITROOM-001；文本起始行1817。逻辑六段逐字转写；数据状态与逐列对照由Codex核对。报告a统一口径见原文开头，报告b设计边界见原文开头。内部来源标识不构成外部文献checked=yes。
   checked: 'no'
-computed_forms_note: 以09:35前最后有效成交价为参考，分别计算距当日有效涨停价的上涨空间bp和距跌停价的下跌空间bp；只使用在最近60秒内发生并已收到的成交。涨跌停价格按证券、日期、ST及上市阶段读取/计算，不能硬编码全市场10%或20%。两个距离是同一族的方向变体。无价格限制的交易日标为不适用，既不填零也不使用无限大。
+computed_forms_note: |-
+  以09:35前最后有效成交价为参考，分别计算距当日有效涨停价的上涨空间bp和距跌停价的下跌空间bp；只使用在最近60秒内发生并已收到的成交。涨跌停价格按证券、日期、ST及上市阶段读取/计算，不能硬编码全市场10%或20%。两个距离是同一族的方向变体。无价格限制的交易日标为不适用，既不填零也不使用无限大。
+  当前签收为分钟版03、04，RUN_ID=fc-batch4c-20261107-r02，09:35标签close且volume>0；逐笔版未在本轮计算。
 review:
 - round: 2
   reviewer: Claude
@@ -79,4 +81,28 @@ review:
   comments: '通过
 
     改归 DIM-PRICE-LIMIT；09:35 前最后成交价也可用 09:35 标签的分钟线收盘价（C1）'
-status: reviewed
+status: computed
+variants:
+- variant_id: VAR-VOL-LIMITROOM-001-03
+  family_id: FAM-VOL-LIMITROOM-001
+  definition: 上行空间10000*(U/P−1)，U为当日有效涨停价。 P为09:35标签分钟close，该分钟volume>0。供应商约在分钟边界前3秒切分。第19轮V1中，分钟close与[09:34,09:35)内最后一笔逐笔价格不一致的样本，价差中位数11 bp、99%分位58 bp、最大167 bp。
+    使用T日盘前已生效的实际限制价，要求0<L≤P≤U且P有效；无价格限制日数值缺失，由VAR-REGIME-RULESET-001-06识别。单位bp。
+  inputs:
+  - 09:35标签分钟close与volume
+  - T日盘前有效的limit_up和limit_down
+  - VAR-REGIME-RULESET-001-06限制类别
+  computed_form: raw
+  basis: 第 19 轮审核 3.4，用户 2026-11-06 确认；不适用表达沿用第18轮审核4.3。
+- variant_id: VAR-VOL-LIMITROOM-001-04
+  family_id: FAM-VOL-LIMITROOM-001
+  definition: 下行空间10000*(1−L/P)，L为当日有效跌停价。 P为09:35标签分钟close，该分钟volume>0。供应商约在分钟边界前3秒切分。第19轮V1中，分钟close与[09:34,09:35)内最后一笔逐笔价格不一致的样本，价差中位数11 bp、99%分位58 bp、最大167 bp。
+    使用T日盘前已生效的实际限制价，要求0<L≤P≤U且P有效；无价格限制日数值缺失，由VAR-REGIME-RULESET-001-06识别。单位bp。
+  inputs:
+  - 09:35标签分钟close与volume
+  - T日盘前有效的limit_up和limit_down
+  - VAR-REGIME-RULESET-001-06限制类别
+  computed_form: other
+  basis: 第 19 轮审核 3.4，用户 2026-11-06 确认；不适用表达沿用第18轮审核4.3。
+preregistration: PLAN/factor_preregister_candidates_batch4c_v1.yaml
+results:
+- research/factor-candidates/reviews/2026-11-07-batch4c-acceptance.md

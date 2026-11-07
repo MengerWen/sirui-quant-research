@@ -204,3 +204,6 @@ review:
   comments: 按第2.2、2.3、2.5节落实定义、数据及规则用语；引用docs/trading-rules.md对应条款；原报告逐字引用保留。状态保持reviewed。
   commit: 8980fe55d8c0239f970c8c519f6776adf648a4eb
 status: reviewed
+preregistration: PLAN/factor_preregister_candidates_batch4c_v1.yaml
+results:
+- research/factor-candidates/reviews/2026-11-07-batch4c-acceptance.md

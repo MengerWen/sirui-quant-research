@@ -477,7 +477,7 @@
 | --- | --- | --- | --- | --- | --- | --- |
 | FAM-LIMIT-CAGE-003 | 有效申报价格范围边界上的申报集中 | A | idea | conditioner | stock | C3 |
 | FAM-PREV-LIMIT-001 | 前日收盘价格约束方向 | A | computed | predictor | stock | C0 |
-| FAM-VOL-LIMITROOM-001 | 价格限制下的剩余移动空间 | A | reviewed | conditioner | stock | C2 |
+| FAM-VOL-LIMITROOM-001 | 价格限制下的剩余移动空间 | A | computed | conditioner | stock | C2 |
 
 ### DIM-PRICE-RESPONSE · 已发生订单流的价格响应与吸收
 
