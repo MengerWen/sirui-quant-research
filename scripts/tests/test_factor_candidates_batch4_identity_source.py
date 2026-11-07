@@ -51,7 +51,7 @@ def mock_page(frame_by_code, calls):
 def test_supplement_is_signed_date_market_only():
     base = sources.clock_document()
     scope, digest = mixed.supplemental_clocks(base)
-    assert list(scope) == [(DAY, "sse")] and len(digest) == 64
+    assert set(scope) == {(DAY, "sse"), ("2026-10-14", "sse")} and len(digest) == 64
     identity, offset = next(iter(scope[DAY,"sse"].items()))
     assert identity.startswith(BASIS+"|e514c638") and offset == 0
     assert identity not in base["base_rules"]

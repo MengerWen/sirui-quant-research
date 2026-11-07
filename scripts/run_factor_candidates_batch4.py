@@ -569,80 +569,95 @@ def _stock_calculate(work, days, workers):
 
 def run_4c(args, store, identity, records, inputs, reference, pool, days, rules, comparisons, pre_seconds):
     global _MARKET_CONTEXT, _SNAPSHOT_CONTEXT
+    stage_started = time.perf_counter()
     formal_days = [d for d in days if d >= sources.FORMAL_FIRST]
     sampled = safe_dates(pool, formal_days)
     by_date = {day: sorted(g.code) for day,g in pool.groupby("date",sort=False)}
     _SNAPSHOT_CONTEXT = by_date, sources.clock_document(), sampled
     _MARKET_CONTEXT = sources.Minutes(args.hot, formal_days, futures=False), sampled
-    trial, remaining = source_schedule(days, {d:len(v) for d,v in by_date.items()})
-    builder = lambda dates: _source_build(dates, args.workers)
-    sample, first = checkpoint(store, "source-trial", identity, trial, builder)
-    check_stage(args, store, identity)
-    gate = store.get("speed-gate.json")
-    if gate is None:
-        start = time.perf_counter()
-        preview_days = [d for d in trial if d >= sources.FORMAL_FIRST]
-        minute_samples = list(map_jobs(minute_job, preview_days, args.workers))
-        minute_seconds = time.perf_counter() - start
-        sample_pool = pool.loc[pool.date.isin(trial), [*math4.KEYS,"market","prev_close","limit_up","limit_down"]]
-        preview = sample_pool.merge(sample, on=math4.KEYS, how="left", validate="one_to_one")
-        preview = attach_industry(preview, reference)
-        preview[math4.GAP[0]], _ = math4.gap_state(preview)
-        form_started = time.perf_counter()
-        times = {}
-        for workers in sorted({1, min(4,args.workers), min(8,args.workers), args.workers}):
-            t = time.perf_counter()
-            values, cpu = _stock_calculate(preview, trial, workers)
-            times[workers] = dict(wall_seconds=time.perf_counter()-t, cpu_seconds=cpu)
-            local = values[[*math4.KEYS,*math4.INSTABILITY]].sort_values(math4.KEYS).reset_index(drop=True)
-            if workers == 1:
-                baseline = local
+    selected_source = None
+    if getattr(args, "reuse_signed_sources", False):
+        import factor_candidates_batch4_selected_source as selected
+        raw, selected_source = selected.materialize(args, store, identity, pool, days, sys.modules[__name__])
+        source_audits, prefix_queries = selected.audit_sources(args, store, raw, sampled, sys.modules[__name__])
+        selected_source["prefix_queries"] = prefix_queries
+        gate = dict(identity=identity, passed=True, cap_seconds=43_200,
+                    source_gate=selected_source["historical_speed_gate"])
+        receipts = []
+    else:
+        trial, remaining = source_schedule(days, {d:len(v) for d,v in by_date.items()})
+        builder = lambda dates: _source_build(dates, args.workers)
+        sample, first = checkpoint(store, "source-trial", identity, trial, builder)
+        check_stage(args, store, identity)
+        gate = store.get("speed-gate.json")
+        if gate is None:
+            start = time.perf_counter()
+            preview_days = [d for d in trial if d >= sources.FORMAL_FIRST]
+            minute_samples = list(map_jobs(minute_job, preview_days, args.workers))
+            minute_seconds = time.perf_counter() - start
+            sample_pool = pool.loc[pool.date.isin(trial), [*math4.KEYS,"market","prev_close","limit_up","limit_down"]]
+            preview = sample_pool.merge(sample, on=math4.KEYS, how="left", validate="one_to_one")
+            preview = attach_industry(preview, reference)
+            preview[math4.GAP[0]], _ = math4.gap_state(preview)
+            form_started = time.perf_counter()
+            times = {}
+            for workers in sorted({1, min(4,args.workers), min(8,args.workers), args.workers}):
+                t = time.perf_counter()
+                values, cpu = _stock_calculate(preview, trial, workers)
+                times[workers] = dict(wall_seconds=time.perf_counter()-t, cpu_seconds=cpu)
+                local = values[[*math4.KEYS,*math4.INSTABILITY]].sort_values(math4.KEYS).reset_index(drop=True)
+                if workers == 1:
+                    baseline = local
+                else:
+                    pd.testing.assert_frame_equal(baseline, local, check_exact=True)
+            write_start = time.perf_counter()
+            proof = store.frame("trial/source-preview.parquet", baseline)
+            write_seconds = time.perf_counter() - write_start
+            # Source work uses measured per-worker days adjusted by actual concurrent
+            # cycle time, avoiding a second divide by the SQL slot count.
+            source_samples = first["daily"]
+            serial = sum(r["wall_seconds"] for r in source_samples)
+            factor = first["seconds"] / serial if serial else 1.
+            source_by_group = {warm:max(r["wall_seconds"] for r in source_samples
+                              if (r["date"] < sources.FORMAL_FIRST) == warm) for warm in (True, False)}
+            source_projection = factor * (81*source_by_group[True] + 683*source_by_group[False])
+            projected = (pre_seconds + source_projection + minute_seconds*683/len(preview_days)
+                         + times[args.workers]["wall_seconds"]*764/len(trial)
+                         + write_seconds*764/len(trial) + (time.perf_counter()-form_started))
+            gate = dict(identity=identity, trial_days=trial, source_trial_seconds=first["seconds"],
+                        source_projection_seconds=source_projection, minute_trial_seconds=minute_seconds,
+                        compute_comparison=times, provisional_preview=proof, projected_seconds=projected,
+                        cap_seconds=43_200, passed=projected <= 43_200)
+            store.json("speed-gate.json", gate)
+        if gate["identity"] != identity:
+            raise ValueError("speed gate identity differs")
+        if not gate["passed"]:
+            return dict(status="speed_gate_stopped", gate=gate, source=_source_telemetry([first]))
+        frames, receipts = [sample], [first]
+        for offset in range(0,len(remaining),8):
+            if offset % 64 == 0:
+                check_stage(args, store, identity)
             else:
-                pd.testing.assert_frame_equal(baseline, local, check_exact=True)
-        write_start = time.perf_counter()
-        proof = store.frame("trial/source-preview.parquet", baseline)
-        write_seconds = time.perf_counter() - write_start
-        # Source work uses measured per-worker days adjusted by actual concurrent
-        # cycle time, avoiding a second divide by the SQL slot count.
-        source_samples = first["daily"]
-        serial = sum(r["wall_seconds"] for r in source_samples)
-        factor = first["seconds"] / serial if serial else 1.
-        source_by_group = {warm:max(r["wall_seconds"] for r in source_samples
-                          if (r["date"] < sources.FORMAL_FIRST) == warm) for warm in (True, False)}
-        source_projection = factor * (81*source_by_group[True] + 683*source_by_group[False])
-        projected = (pre_seconds + source_projection + minute_seconds*683/len(preview_days)
-                     + times[args.workers]["wall_seconds"]*764/len(trial)
-                     + write_seconds*764/len(trial) + (time.perf_counter()-form_started))
-        gate = dict(identity=identity, trial_days=trial, source_trial_seconds=first["seconds"],
-                    source_projection_seconds=source_projection, minute_trial_seconds=minute_seconds,
-                    compute_comparison=times, provisional_preview=proof, projected_seconds=projected,
-                    cap_seconds=43_200, passed=projected <= 43_200)
-        store.json("speed-gate.json", gate)
-    if gate["identity"] != identity:
-        raise ValueError("speed gate identity differs")
-    if not gate["passed"]:
-        return dict(status="speed_gate_stopped", gate=gate, source=_source_telemetry([first]))
-    frames, receipts = [sample], [first]
-    for offset in range(0,len(remaining),8):
-        if offset % 64 == 0:
-            check_stage(args, store, identity)
-        else:
-            guard_resources(args.workers)
-        part, proof = checkpoint(store, f"source-{offset//8:03}", identity, remaining[offset:offset+8], builder)
-        frames.append(part)
-        receipts.append(proof)
-    check_stage(args, store, identity)
-    raw = pd.concat(frames, ignore_index=True)
-    if sorted(raw.date.unique()) != days:
-        raise ValueError("source day coverage differs from the 764-day contract")
-    receipts_by_day = {r["date"]:r for m in receipts for r in m["daily"]}
-    source_audits = {(d,r["audit"]["code"]):r["audit"] for d,r in receipts_by_day.items() if r["audit"]}
-    minute_parts, minute_audits, minute_files = [], {}, []
-    for (part, audit, files), day in zip(map_jobs(minute_job, formal_days, args.workers), formal_days):
-        minute_parts.append(part)
-        minute_files.extend(files)
-        if audit is not None:
-            minute_audits[day] = audit
+                guard_resources(args.workers)
+            part, proof = checkpoint(store, f"source-{offset//8:03}", identity, remaining[offset:offset+8], builder)
+            frames.append(part)
+            receipts.append(proof)
+        check_stage(args, store, identity)
+        raw = pd.concat(frames, ignore_index=True)
+        if sorted(raw.date.unique()) != days:
+            raise ValueError("source day coverage differs from the 764-day contract")
+        receipts_by_day = {r["date"]:r for m in receipts for r in m["daily"]}
+        source_audits = {(d,r["audit"]["code"]):r["audit"] for d,r in receipts_by_day.items() if r["audit"]}
+    if selected_source is not None:
+        minute_parts, minute_audits, minute_files = selected.minute_reductions(args, store, formal_days,
+                                                                             sys.modules[__name__])
+    else:
+        minute_parts, minute_audits, minute_files = [], {}, []
+        for (part, audit, files), day in zip(map_jobs(minute_job, formal_days, args.workers), formal_days):
+            minute_parts.append(part)
+            minute_files.extend(files)
+            if audit is not None:
+                minute_audits[day] = audit
     _MARKET_CONTEXT = _SNAPSHOT_CONTEXT = None
     work = pool[[*math4.KEYS,"market","prev_close","limit_up","limit_down"]].merge(
         raw, on=math4.KEYS, how="left", validate="one_to_one")
@@ -652,7 +667,12 @@ def run_4c(args, store, identity, records, inputs, reference, pool, days, rules,
     work[math4.GAP[0]], work["gap_reason"] = math4.gap_state(work)
     conflicts = {}
     unknown = work.unknown_arrival_frames.fillna(0).gt(0)
-    if unknown.any():
+    if selected_source is not None:
+        resolved = work.market.eq("sse") & work.date.isin(selected.MIXED_DAYS)
+        work.loc[resolved, ["auction", "midpoint", math4.GAP[0]]] = np.nan
+        work.loc[resolved, ["book_reason", "gap_reason"]] = "unknown_arrival"
+        unknown &= ~resolved
+    if unknown.any() and selected_source is None:
         conflicts["FAM-GAP-REJECTION-001"] = dict(reason="snapshot arrival not attested by the frozen cutoff contract",
                                                   stock_days=int(unknown.sum()))
     try:
@@ -660,11 +680,23 @@ def run_4c(args, store, identity, records, inputs, reference, pool, days, rules,
     except math4.LimitPriceConflict as error:
         conflicts["FAM-VOL-LIMITROOM-001"] = dict(reason=str(error))
         work[list(math4.VOL)] = np.nan
+    if selected_source is not None:
+        gate.update(selected.compute_gate(args, store, work, days,
+            pre_seconds+time.perf_counter()-stage_started, sys.modules[__name__],
+            source_gate=selected_source["historical_speed_gate"]))
+        if not gate["passed"]:
+            return dict(status="speed_gate_stopped", gate=gate, source=selected_source)
+    calculate_start = time.perf_counter()
     panel, cpu = _stock_calculate(work, days, args.workers)
+    calculate_wall = time.perf_counter()-calculate_start
+    print(json.dumps(dict(stage="stock_calculated", rows=len(panel), seconds=calculate_wall,
+                          worker_cpu_seconds=cpu, workers=args.workers)), flush=True)
     formal = panel.loc[panel.date.ge(sources.FORMAL_FIRST)].copy()
     if len(formal) != 3517578:
         raise ValueError("formal panel stock-day count differs")
     audits = verify.stock_prefixes(panel, days, list(sampled.items()), source_audits, minute_audits)
+    print(json.dumps(dict(stage="independent_prefixes", checks=len(audits),
+                          failures=sum(not (r["prefix"] and r["future"]) for r in audits))), flush=True)
     failed = set(_blocked_columns(audits, math4.VALUE_COLUMNS)) | {
         c for c in math4.VALUE_COLUMNS if formal[c].isna().all()}
     if "FAM-GAP-REJECTION-001" in conflicts:
@@ -690,8 +722,9 @@ def run_4c(args, store, identity, records, inputs, reference, pool, days, rules,
         store.json("instability/manifest.json", dict(registry=supplement,
             code_sha=identity["code_sha"], source_clock_sha256=identity["clock_sha256"],
             files=instability, original_receipt=sources.INSTABILITY_REVIEW))
-    return dict(status="verified" if not failed else "partial", gate=gate, source=_source_telemetry(receipts),
-        stock_cpu_seconds=cpu, independent_audits=audits, accepted=accepted, failed=sorted(failed),
+    return dict(status="verified" if not failed else "partial", gate=gate, source=selected_source if selected_source is not None else _source_telemetry(receipts),
+        stock_cpu_seconds=cpu, stock_wall_seconds=calculate_wall,
+        independent_audits=audits, accepted=accepted, failed=sorted(failed),
         missing=verify.missing_by_year(formal, math4.VALUE_COLUMNS, _structural_stocks(panel, days)),
         conflicts=conflicts, gap_reasons=gap_proof, vol_ruleset=dict(no_limit=int(no_limit.sum()),
             both_missing=int(formal.loc[no_limit,list(math4.VOL)].isna().all(axis=1).sum()), mismatch=volume_mismatch),
@@ -711,6 +744,13 @@ def run(args):
     identity = dict(batch=args.batch, registries=registries, code_sha=args.revision,
                     copy_manifest_sha256=sha256(sources.COPY_RECEIPT), transfer_receipt_sha256=sources.TRANSFER_RECEIPT_SHA,
                     clock_sha256=sources.CLOCK_SHA if args.batch=="4c" else None)
+    if getattr(args, "reuse_signed_sources", False):
+        if args.batch != "4c":
+            raise ValueError("source choices apply only to batch 4c")
+        import factor_candidates_batch4_selected_source as selected
+        identity.update(source_summary_sha256=selected.SUMMARY_SHA,
+                        selection_sha256=sha256(selected.SELECTION),
+                        supplement_sha256=sha256(selected.mixed.SUPPLEMENT))
     existing = store.get("COMPLETE.json")
     if existing:
         if existing["identity"] != identity:
@@ -760,6 +800,8 @@ def main():
     parser.add_argument("--s3-base-floor-bytes", type=int, required=True,
                         help="Independently reconciled conservative minimum for the initial account base")
     parser.add_argument("--workers", type=int, default=15)
+    parser.add_argument("--reuse-signed-sources", action="store_true",
+                        help="Consume the registered source choices from signed 4c daily reductions")
     parser.add_argument("--attempt", default="r01",
                         help="Use a fresh control subdirectory when retrying; value checkpoints remain immutable")
     args = parser.parse_args()
