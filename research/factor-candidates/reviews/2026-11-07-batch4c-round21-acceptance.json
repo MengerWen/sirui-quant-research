@@ -1,0 +1,4823 @@
+{
+  "status": "verified",
+  "identity": {
+    "registry_sha256": "98aa0cca2600f8e08b5e7b3a8e06ada5f4f9078b9b0dfa58157445537f53a9ce",
+    "source_audit_sha256": "2c123ec061a88a7e34d71c5d40dfdaa0db49d4db15a3d8703b6777283ead8f4e",
+    "source_summary_sha256": "845f1617dd3186798474634a7ff8502decf5f217a7ef7102e25ca14629a46915",
+    "selection_sha256": "865fd18ba0b11681c9fbf04eb339aae6c8f5bcbb5628b28866f960476556873e",
+    "supplement_sha256": "e34fb0cd3a46856c21244d47c8fc21e154bf670e58157c6036af46daa4838747",
+    "clock_sha256": "38de3ac2d808c9f6dd09c57cef91168545f99a4fb1a006758203719aa1bddae5",
+    "transfer_receipt_sha256": "df858debf8a06086fe4c089330154d20b1f621cc37356269a84db1d2c18da5db",
+    "reducer_sha256": "473f87bb61b49ce4d47cc4d5f5d6eb309648d5a46d6c7256c8f05f43f21c8227",
+    "jobs_sha256": "3f5da65495782e75eed98ea1150a8f0cb12492cea0b99586e15e880483d1d9cf"
+  },
+  "code_sha": "672a8349e7ebaf438bac6d84f004fc31a7e1b843",
+  "start": "2026-11-07T14:43:51.857834+08:00",
+  "end": "2026-11-07T15:43:08.239118+08:00",
+  "wall_seconds": 3556.381322046742,
+  "root": "/home/wenjie/hdd-store/outputs/sirui/factor-candidates/batch4c/fc-batch4c-20261107-r03",
+  "accepted": [
+    "VAR-GAP-REJECTION-001-01",
+    "VAR-GAP-REJECTION-001-03",
+    "VAR-GAP-REJECTION-001-05"
+  ],
+  "failed": [],
+  "records": [
+    {
+      "record_id": "VAR-GAP-REJECTION-001-01",
+      "variant_id": "VAR-GAP-REJECTION-001-01",
+      "family_id": "FAM-GAP-REJECTION-001",
+      "batch": "4c",
+      "market_columns": {
+        "szse": "fc__gap_rejection_001_01__mkt_szse",
+        "sse": "fc__gap_rejection_001_01__mkt_sse"
+      },
+      "shared_market_column": null,
+      "definition": "比较已确认开盘集合竞价成交价、有效参考昨收与事件时刻严格早于09:35:00的最近有效双边盘口中价（不要求证明接收时刻，15秒鲜度按事件时刻计算）。初始跳空绝对幅度须超过两个最小价格单位，以减少一跳噪声；低开且中价已回到参考昨收及以上时记+1，高开且中价已回到参考昨收及以下时记-1，其余为0。除权参考无效、无开盘集合竞价成交、单边锁死盘口或最后快照陈旧超过15秒时缺失。跳空回补比例是同一逻辑的连续变体，不另立族。 A为已确认竞价成交价，P0为当日有效机械调整参考昨收，M为最后有效双边中价；中价分母2，状态量无归一化分母。A、P0、双边价格与数量须有效，买一<=卖一；A−P0严格越过两tick才有否决状态资格，其余合法情形为0。A股tick=0.01元。不能以首笔连续竞价成交或撮合前虚拟参考价替代竞价成交价；机械调整参考未知缺失，不盲用T−1close。",
+      "computed_form": "raw",
+      "scope": "stock",
+      "inputs": [
+        "已确认09:25开盘集合竞价成交",
+        "当日已生效参考昨收",
+        "截止前最近15秒内有效双边盘口"
+      ],
+      "input_contracts": [
+        "snapshots",
+        "daily",
+        "calendar"
+      ],
+      "latest_time": "09:35 Asia/Shanghai",
+      "missing_rules": [
+        "只用事件严格早于09:35:00的信息；未知、输入无效、陈旧或来源未签收不填0；来源整项未签收则停列。 不以接收时刻无法证实判缺失；盘口和竞价成交确认均按事件时刻，盘口鲜度按事件时刻计算。",
+        "缺失以原PIT池股票日为分母；不能靠删行降低缺失率。历史仅向过去；不补取热身。"
+      ],
+      "source_family": {
+        "path": "research/factor-candidates/families/FAM-GAP-REJECTION-001.yaml",
+        "sha256": "4715cf5d99a0093b046852f515c74681121b46b6de7c92d3ab1e166e7eaa07c4",
+        "hash_scope": "Git blob LF bytes"
+      },
+      "review_commit": "b720237dd8d953aec6bcafcfe5fc754a6273cdfc",
+      "basis": "第 19 轮审核 3.6，用户 2026-11-06 确认；主量照录族computed_forms_note首段；tick按沪深3.3.11，实际竞价成交按沪3.5.2/深3.4.3，参考价按沪4.3.3/深4.4.3；有效双边校验类比已签收3a报价合同。；（第 21 轮，用户 2026-11-07 确认），09:35事件截止以README第87–91行为准，仅替换到达口径，其余条件不变。"
+    },
+    {
+      "record_id": "VAR-GAP-REJECTION-001-03",
+      "variant_id": "VAR-GAP-REJECTION-001-03",
+      "family_id": "FAM-GAP-REJECTION-001",
+      "batch": "4c",
+      "market_columns": {
+        "szse": "fc__gap_rejection_001_03__mkt_szse",
+        "sse": "fc__gap_rejection_001_03__mkt_sse"
+      },
+      "shared_market_column": null,
+      "definition": "01状态减同日剔除本股后的申万一级同业状态中位数，至少5个其他有效成员；自身缺失、行业未知或同业不足则缺失。行业快照严格早于D−1；不把同业缺值当0，无额外尺度分母。",
+      "computed_form": "industry_relative",
+      "scope": "stock",
+      "inputs": [
+        "已确认09:25开盘集合竞价成交",
+        "当日已生效参考昨收",
+        "截止前最近15秒内有效双边盘口"
+      ],
+      "input_contracts": [
+        "snapshots",
+        "daily",
+        "calendar",
+        "industry"
+      ],
+      "latest_time": "09:35 Asia/Shanghai",
+      "missing_rules": [
+        "只用事件严格早于09:35:00的信息；未知、输入无效、陈旧或来源未签收不填0；来源整项未签收则停列。 不以接收时刻无法证实判缺失；盘口和竞价成交确认均按事件时刻，盘口鲜度按事件时刻计算。",
+        "缺失以原PIT池股票日为分母；不能靠删行降低缺失率。历史仅向过去；不补取热身。"
+      ],
+      "source_family": {
+        "path": "research/factor-candidates/families/FAM-GAP-REJECTION-001.yaml",
+        "sha256": "4715cf5d99a0093b046852f515c74681121b46b6de7c92d3ab1e166e7eaa07c4",
+        "hash_scope": "Git blob LF bytes"
+      },
+      "review_commit": "b720237dd8d953aec6bcafcfe5fc754a6273cdfc",
+      "basis": "第 19 轮审核 3.6，用户 2026-11-06 确认；类比已签收3b VAR-ETF-PRESSURE-001-02的剔除自身、>=5其他有效成员及严格滞后行业；不取对数；第 18 轮审核接受。；（第 21 轮，用户 2026-11-07 确认），09:35事件截止以README第87–91行为准，仅替换到达口径，其余条件不变。"
+    },
+    {
+      "record_id": "VAR-GAP-REJECTION-001-05",
+      "variant_id": "VAR-GAP-REJECTION-001-05",
+      "family_id": "FAM-GAP-REJECTION-001",
+      "batch": "4c",
+      "market_columns": {
+        "szse": "fc__gap_rejection_001_05__mkt_szse",
+        "sse": "fc__gap_rejection_001_05__mkt_sse"
+      },
+      "shared_market_column": null,
+      "definition": "01状态作自身历史z；此前60个交易日槽、至少40有效值，分母为样本标准差ddof=1，不含T，不取对数；样本标准差为0缺失。合法0参与历史，缺值不参与；不把零标准差缺失填0。",
+      "computed_form": "ts_zscore_own_history",
+      "scope": "stock",
+      "inputs": [
+        "已确认09:25开盘集合竞价成交",
+        "当日已生效参考昨收",
+        "截止前最近15秒内有效双边盘口"
+      ],
+      "input_contracts": [
+        "snapshots",
+        "daily",
+        "calendar"
+      ],
+      "latest_time": "09:35 Asia/Shanghai",
+      "missing_rules": [
+        "只用事件严格早于09:35:00的信息；未知、输入无效、陈旧或来源未签收不填0；来源整项未签收则停列。 不以接收时刻无法证实判缺失；盘口和竞价成交确认均按事件时刻，盘口鲜度按事件时刻计算。",
+        "缺失以原PIT池股票日为分母；不能靠删行降低缺失率。历史仅向过去；不补取热身。"
+      ],
+      "source_family": {
+        "path": "research/factor-candidates/families/FAM-GAP-REJECTION-001.yaml",
+        "sha256": "4715cf5d99a0093b046852f515c74681121b46b6de7c92d3ab1e166e7eaa07c4",
+        "hash_scope": "Git blob LF bytes"
+      },
+      "review_commit": "b720237dd8d953aec6bcafcfe5fc754a6273cdfc",
+      "basis": "第 19 轮审核 3.6，用户 2026-11-06 确认；类比已签收3b VAR-ETF-PRESSURE-001-03的60/40样本标准差；零方差日另报；第 18 轮审核接受。；（第 21 轮，用户 2026-11-07 确认），09:35事件截止以README第87–91行为准，仅替换到达口径，其余条件不变。"
+    }
+  ],
+  "files": [
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/factor-candidates/batch4c/fc-batch4c-20261107-r03/values/sse-2024.parquet",
+      "sha256": "5b9a3824be4f228e588e8df2874208b540857c4909325f4783aaeacd6dc2e989",
+      "bytes": 1356360,
+      "rows": 548233
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/factor-candidates/batch4c/fc-batch4c-20261107-r03/values/sse-2025.parquet",
+      "sha256": "a980c7cd5a7c8efef375ccb5d7fa6b202e753ab5e565c3f7bf2d7193e6cf0b0d",
+      "bytes": 1514850,
+      "rows": 554597
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/factor-candidates/batch4c/fc-batch4c-20261107-r03/values/sse-2026.parquet",
+      "sha256": "83b09c49f3c275d923aa4db3a5a34eb36fc2cabb06afcaa0842b68742e9fdcd2",
+      "bytes": 1277155,
+      "rows": 457386
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/factor-candidates/batch4c/fc-batch4c-20261107-r03/values/szse-2024.parquet",
+      "sha256": "839884ae1c69d644e409a2f3be4bcd5e77ae7ff331ab104b215c3a1eb152e926",
+      "bytes": 1672899,
+      "rows": 688083
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/factor-candidates/batch4c/fc-batch4c-20261107-r03/values/szse-2025.parquet",
+      "sha256": "f1daccb60ac51b180b032aaa9ffa35cd331062e1a4dbfd8dcdba2275e3f916b2",
+      "bytes": 1828805,
+      "rows": 696637
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/factor-candidates/batch4c/fc-batch4c-20261107-r03/values/szse-2026.parquet",
+      "sha256": "0e32cc2aeb0f2a809ef37a559fc460b50d9619a56f211c431b26730fbe5f1ade",
+      "bytes": 1542937,
+      "rows": 572642
+    }
+  ],
+  "coverage": {
+    "days": 683,
+    "rows": 3517578
+  },
+  "independent_audits": [
+    {
+      "date": "2024-01-02",
+      "code": "000709",
+      "column": "VAR-GAP-REJECTION-001-01",
+      "prefix": true,
+      "future": true
+    },
+    {
+      "date": "2024-01-02",
+      "code": "000709",
+      "column": "VAR-GAP-REJECTION-001-03",
+      "prefix": true,
+      "future": true
+    },
+    {
+      "date": "2024-01-02",
+      "code": "000709",
+      "column": "VAR-GAP-REJECTION-001-05",
+      "prefix": true,
+      "future": true
+    },
+    {
+      "date": "2024-04-26",
+      "code": "600501",
+      "column": "VAR-GAP-REJECTION-001-01",
+      "prefix": true,
+      "future": true
+    },
+    {
+      "date": "2024-04-26",
+      "code": "600501",
+      "column": "VAR-GAP-REJECTION-001-03",
+      "prefix": true,
+      "future": true
+    },
+    {
+      "date": "2024-04-26",
+      "code": "600501",
+      "column": "VAR-GAP-REJECTION-001-05",
+      "prefix": true,
+      "future": true
+    },
+    {
+      "date": "2024-08-16",
+      "code": "002205",
+      "column": "VAR-GAP-REJECTION-001-01",
+      "prefix": true,
+      "future": true
+    },
+    {
+      "date": "2024-08-16",
+      "code": "002205",
+      "column": "VAR-GAP-REJECTION-001-03",
+      "prefix": true,
+      "future": true
+    },
+    {
+      "date": "2024-08-16",
+      "code": "002205",
+      "column": "VAR-GAP-REJECTION-001-05",
+      "prefix": true,
+      "future": true
+    },
+    {
+      "date": "2024-12-11",
+      "code": "600990",
+      "column": "VAR-GAP-REJECTION-001-01",
+      "prefix": true,
+      "future": true
+    },
+    {
+      "date": "2024-12-11",
+      "code": "600990",
+      "column": "VAR-GAP-REJECTION-001-03",
+      "prefix": true,
+      "future": true
+    },
+    {
+      "date": "2024-12-11",
+      "code": "600990",
+      "column": "VAR-GAP-REJECTION-001-05",
+      "prefix": true,
+      "future": true
+    },
+    {
+      "date": "2025-04-08",
+      "code": "002723",
+      "column": "VAR-GAP-REJECTION-001-01",
+      "prefix": true,
+      "future": true
+    },
+    {
+      "date": "2025-04-08",
+      "code": "002723",
+      "column": "VAR-GAP-REJECTION-001-03",
+      "prefix": true,
+      "future": true
+    },
+    {
+      "date": "2025-04-08",
+      "code": "002723",
+      "column": "VAR-GAP-REJECTION-001-05",
+      "prefix": true,
+      "future": true
+    },
+    {
+      "date": "2025-07-28",
+      "code": "603194",
+      "column": "VAR-GAP-REJECTION-001-01",
+      "prefix": true,
+      "future": true
+    },
+    {
+      "date": "2025-07-28",
+      "code": "603194",
+      "column": "VAR-GAP-REJECTION-001-03",
+      "prefix": true,
+      "future": true
+    },
+    {
+      "date": "2025-07-28",
+      "code": "603194",
+      "column": "VAR-GAP-REJECTION-001-05",
+      "prefix": true,
+      "future": true
+    },
+    {
+      "date": "2025-11-19",
+      "code": "300210",
+      "column": "VAR-GAP-REJECTION-001-01",
+      "prefix": true,
+      "future": true
+    },
+    {
+      "date": "2025-11-19",
+      "code": "300210",
+      "column": "VAR-GAP-REJECTION-001-03",
+      "prefix": true,
+      "future": true
+    },
+    {
+      "date": "2025-11-19",
+      "code": "300210",
+      "column": "VAR-GAP-REJECTION-001-05",
+      "prefix": true,
+      "future": true
+    },
+    {
+      "date": "2026-03-17",
+      "code": "603908",
+      "column": "VAR-GAP-REJECTION-001-01",
+      "prefix": true,
+      "future": true
+    },
+    {
+      "date": "2026-03-17",
+      "code": "603908",
+      "column": "VAR-GAP-REJECTION-001-03",
+      "prefix": true,
+      "future": true
+    },
+    {
+      "date": "2026-03-17",
+      "code": "603908",
+      "column": "VAR-GAP-REJECTION-001-05",
+      "prefix": true,
+      "future": true
+    },
+    {
+      "date": "2026-07-08",
+      "code": "300723",
+      "column": "VAR-GAP-REJECTION-001-01",
+      "prefix": true,
+      "future": true
+    },
+    {
+      "date": "2026-07-08",
+      "code": "300723",
+      "column": "VAR-GAP-REJECTION-001-03",
+      "prefix": true,
+      "future": true
+    },
+    {
+      "date": "2026-07-08",
+      "code": "300723",
+      "column": "VAR-GAP-REJECTION-001-05",
+      "prefix": true,
+      "future": true
+    },
+    {
+      "date": "2026-10-30",
+      "code": "688267",
+      "column": "VAR-GAP-REJECTION-001-01",
+      "prefix": true,
+      "future": true
+    },
+    {
+      "date": "2026-10-30",
+      "code": "688267",
+      "column": "VAR-GAP-REJECTION-001-03",
+      "prefix": true,
+      "future": true
+    },
+    {
+      "date": "2026-10-30",
+      "code": "688267",
+      "column": "VAR-GAP-REJECTION-001-05",
+      "prefix": true,
+      "future": true
+    }
+  ],
+  "raw_source_audits": [
+    {
+      "date": "2024-01-02",
+      "code": "000709",
+      "prefix": true,
+      "future": true
+    },
+    {
+      "date": "2024-04-26",
+      "code": "600501",
+      "prefix": true,
+      "future": true
+    },
+    {
+      "date": "2024-08-16",
+      "code": "002205",
+      "prefix": true,
+      "future": true
+    },
+    {
+      "date": "2024-12-11",
+      "code": "600990",
+      "prefix": true,
+      "future": true
+    },
+    {
+      "date": "2025-04-08",
+      "code": "002723",
+      "prefix": true,
+      "future": true
+    },
+    {
+      "date": "2025-07-28",
+      "code": "603194",
+      "prefix": true,
+      "future": true
+    },
+    {
+      "date": "2025-11-19",
+      "code": "300210",
+      "prefix": true,
+      "future": true
+    },
+    {
+      "date": "2026-03-17",
+      "code": "603908",
+      "prefix": true,
+      "future": true
+    },
+    {
+      "date": "2026-07-08",
+      "code": "300723",
+      "prefix": true,
+      "future": true
+    },
+    {
+      "date": "2026-10-30",
+      "code": "688267",
+      "prefix": true,
+      "future": true
+    }
+  ],
+  "compute": {
+    "wall_seconds": 3.6594940815120935,
+    "cpu_seconds": 12.774088286,
+    "workers": 15
+  },
+  "benchmarks": [
+    {
+      "rows": 349696,
+      "wall_seconds": 0.5944150127470493,
+      "cpu_seconds": 0.5943555059999994,
+      "workers": 1
+    },
+    {
+      "rows": 349696,
+      "wall_seconds": 0.5713510159403086,
+      "cpu_seconds": 0.8655382939999986,
+      "workers": 4
+    },
+    {
+      "rows": 349696,
+      "wall_seconds": 0.702309800311923,
+      "cpu_seconds": 1.1673652319999996,
+      "workers": 8
+    },
+    {
+      "rows": 349696,
+      "wall_seconds": 0.9069309867918491,
+      "cpu_seconds": 1.7212381670000019,
+      "workers": 15
+    }
+  ],
+  "missing": [
+    {
+      "year": "2024",
+      "market": "sse",
+      "column": "VAR-GAP-REJECTION-001-01",
+      "rows": 548233,
+      "missing": 29697,
+      "rate": 0.054168574310557736,
+      "structural_missing": 0
+    },
+    {
+      "year": "2024",
+      "market": "sse",
+      "column": "VAR-GAP-REJECTION-001-03",
+      "rows": 548233,
+      "missing": 30071,
+      "rate": 0.05485076600642427,
+      "structural_missing": 0
+    },
+    {
+      "year": "2024",
+      "market": "sse",
+      "column": "VAR-GAP-REJECTION-001-05",
+      "rows": 548233,
+      "missing": 154720,
+      "rate": 0.2822157732205103,
+      "structural_missing": 137784
+    },
+    {
+      "year": "2024",
+      "market": "szse",
+      "column": "VAR-GAP-REJECTION-001-01",
+      "rows": 688083,
+      "missing": 17530,
+      "rate": 0.025476577680308917,
+      "structural_missing": 0
+    },
+    {
+      "year": "2024",
+      "market": "szse",
+      "column": "VAR-GAP-REJECTION-001-03",
+      "rows": 688083,
+      "missing": 17998,
+      "rate": 0.026156728185407867,
+      "structural_missing": 0
+    },
+    {
+      "year": "2024",
+      "market": "szse",
+      "column": "VAR-GAP-REJECTION-001-05",
+      "rows": 688083,
+      "missing": 153688,
+      "rate": 0.22335677527275052,
+      "structural_missing": 141914
+    },
+    {
+      "year": "2025",
+      "market": "sse",
+      "column": "VAR-GAP-REJECTION-001-01",
+      "rows": 554597,
+      "missing": 14350,
+      "rate": 0.02587464411094903,
+      "structural_missing": 0
+    },
+    {
+      "year": "2025",
+      "market": "sse",
+      "column": "VAR-GAP-REJECTION-001-03",
+      "rows": 554597,
+      "missing": 14824,
+      "rate": 0.026729318766599893,
+      "structural_missing": 0
+    },
+    {
+      "year": "2025",
+      "market": "sse",
+      "column": "VAR-GAP-REJECTION-001-05",
+      "rows": 554597,
+      "missing": 47215,
+      "rate": 0.08513389001382986,
+      "structural_missing": 34858
+    },
+    {
+      "year": "2025",
+      "market": "szse",
+      "column": "VAR-GAP-REJECTION-001-01",
+      "rows": 696637,
+      "missing": 8984,
+      "rate": 0.012896242950058638,
+      "structural_missing": 0
+    },
+    {
+      "year": "2025",
+      "market": "szse",
+      "column": "VAR-GAP-REJECTION-001-03",
+      "rows": 696637,
+      "missing": 9435,
+      "rate": 0.013543638939648626,
+      "structural_missing": 0
+    },
+    {
+      "year": "2025",
+      "market": "szse",
+      "column": "VAR-GAP-REJECTION-001-05",
+      "rows": 696637,
+      "missing": 33141,
+      "rate": 0.04757283922616801,
+      "structural_missing": 24994
+    },
+    {
+      "year": "2026",
+      "market": "sse",
+      "column": "VAR-GAP-REJECTION-001-01",
+      "rows": 457386,
+      "missing": 7738,
+      "rate": 0.016917876804274725,
+      "structural_missing": 0
+    },
+    {
+      "year": "2026",
+      "market": "sse",
+      "column": "VAR-GAP-REJECTION-001-03",
+      "rows": 457386,
+      "missing": 8049,
+      "rate": 0.017597827655415777,
+      "structural_missing": 0
+    },
+    {
+      "year": "2026",
+      "market": "sse",
+      "column": "VAR-GAP-REJECTION-001-05",
+      "rows": 457386,
+      "missing": 28659,
+      "rate": 0.06265823615064738,
+      "structural_missing": 21481
+    },
+    {
+      "year": "2026",
+      "market": "szse",
+      "column": "VAR-GAP-REJECTION-001-01",
+      "rows": 572642,
+      "missing": 7043,
+      "rate": 0.012299132791517214,
+      "structural_missing": 0
+    },
+    {
+      "year": "2026",
+      "market": "szse",
+      "column": "VAR-GAP-REJECTION-001-03",
+      "rows": 572642,
+      "missing": 7426,
+      "rate": 0.012967962531564223,
+      "structural_missing": 0
+    },
+    {
+      "year": "2026",
+      "market": "szse",
+      "column": "VAR-GAP-REJECTION-001-05",
+      "rows": 572642,
+      "missing": 23078,
+      "rate": 0.04030092099426867,
+      "structural_missing": 16902
+    }
+  ],
+  "structural_detail": [
+    {
+      "market": "sse",
+      "year": "2024",
+      "reason": "insufficient_history",
+      "rows": 113868
+    },
+    {
+      "market": "sse",
+      "year": "2024",
+      "reason": "zero_variance",
+      "rows": 40348
+    },
+    {
+      "market": "sse",
+      "year": "2025",
+      "reason": "insufficient_history",
+      "rows": 6478
+    },
+    {
+      "market": "sse",
+      "year": "2025",
+      "reason": "zero_variance",
+      "rows": 28646
+    },
+    {
+      "market": "sse",
+      "year": "2026",
+      "reason": "insufficient_history",
+      "rows": 2600
+    },
+    {
+      "market": "sse",
+      "year": "2026",
+      "reason": "zero_variance",
+      "rows": 19040
+    },
+    {
+      "market": "szse",
+      "year": "2024",
+      "reason": "insufficient_history",
+      "rows": 121975
+    },
+    {
+      "market": "szse",
+      "year": "2024",
+      "reason": "zero_variance",
+      "rows": 41421
+    },
+    {
+      "market": "szse",
+      "year": "2025",
+      "reason": "insufficient_history",
+      "rows": 3247
+    },
+    {
+      "market": "szse",
+      "year": "2025",
+      "reason": "zero_variance",
+      "rows": 22088
+    },
+    {
+      "market": "szse",
+      "year": "2026",
+      "reason": "insufficient_history",
+      "rows": 2776
+    },
+    {
+      "market": "szse",
+      "year": "2026",
+      "reason": "zero_variance",
+      "rows": 14429
+    }
+  ],
+  "gap_reasons": [
+    {
+      "market": "sse",
+      "year": "2024",
+      "gap_reason": "invalid_book",
+      "rows": 5
+    },
+    {
+      "market": "sse",
+      "year": "2024",
+      "gap_reason": "no_auction_trade",
+      "rows": 23662
+    },
+    {
+      "market": "sse",
+      "year": "2024",
+      "gap_reason": "no_fresh_frame",
+      "rows": 15
+    },
+    {
+      "market": "sse",
+      "year": "2024",
+      "gap_reason": "one_sided",
+      "rows": 4140
+    },
+    {
+      "market": "sse",
+      "year": "2024",
+      "gap_reason": "stale_observed_book",
+      "rows": 1875
+    },
+    {
+      "market": "sse",
+      "year": "2024",
+      "gap_reason": "valid",
+      "rows": 518536
+    },
+    {
+      "market": "sse",
+      "year": "2025",
+      "gap_reason": "invalid_book",
+      "rows": 7
+    },
+    {
+      "market": "sse",
+      "year": "2025",
+      "gap_reason": "no_auction_trade",
+      "rows": 10354
+    },
+    {
+      "market": "sse",
+      "year": "2025",
+      "gap_reason": "no_fresh_frame",
+      "rows": 1
+    },
+    {
+      "market": "sse",
+      "year": "2025",
+      "gap_reason": "one_sided",
+      "rows": 3168
+    },
+    {
+      "market": "sse",
+      "year": "2025",
+      "gap_reason": "stale_observed_book",
+      "rows": 820
+    },
+    {
+      "market": "sse",
+      "year": "2025",
+      "gap_reason": "valid",
+      "rows": 540247
+    },
+    {
+      "market": "sse",
+      "year": "2026",
+      "gap_reason": "invalid_book",
+      "rows": 5
+    },
+    {
+      "market": "sse",
+      "year": "2026",
+      "gap_reason": "no_auction_trade",
+      "rows": 5049
+    },
+    {
+      "market": "sse",
+      "year": "2026",
+      "gap_reason": "no_fresh_frame",
+      "rows": 1
+    },
+    {
+      "market": "sse",
+      "year": "2026",
+      "gap_reason": "one_sided",
+      "rows": 2508
+    },
+    {
+      "market": "sse",
+      "year": "2026",
+      "gap_reason": "stale_observed_book",
+      "rows": 175
+    },
+    {
+      "market": "sse",
+      "year": "2026",
+      "gap_reason": "valid",
+      "rows": 449648
+    },
+    {
+      "market": "szse",
+      "year": "2024",
+      "gap_reason": "invalid_book",
+      "rows": 5
+    },
+    {
+      "market": "szse",
+      "year": "2024",
+      "gap_reason": "no_auction_trade",
+      "rows": 11234
+    },
+    {
+      "market": "szse",
+      "year": "2024",
+      "gap_reason": "no_fresh_frame",
+      "rows": 31
+    },
+    {
+      "market": "szse",
+      "year": "2024",
+      "gap_reason": "one_sided",
+      "rows": 5431
+    },
+    {
+      "market": "szse",
+      "year": "2024",
+      "gap_reason": "stale_observed_book",
+      "rows": 829
+    },
+    {
+      "market": "szse",
+      "year": "2024",
+      "gap_reason": "valid",
+      "rows": 670553
+    },
+    {
+      "market": "szse",
+      "year": "2025",
+      "gap_reason": "no_auction_trade",
+      "rows": 4787
+    },
+    {
+      "market": "szse",
+      "year": "2025",
+      "gap_reason": "no_fresh_frame",
+      "rows": 3
+    },
+    {
+      "market": "szse",
+      "year": "2025",
+      "gap_reason": "one_sided",
+      "rows": 3910
+    },
+    {
+      "market": "szse",
+      "year": "2025",
+      "gap_reason": "stale_observed_book",
+      "rows": 284
+    },
+    {
+      "market": "szse",
+      "year": "2025",
+      "gap_reason": "valid",
+      "rows": 687653
+    },
+    {
+      "market": "szse",
+      "year": "2026",
+      "gap_reason": "invalid_book",
+      "rows": 2
+    },
+    {
+      "market": "szse",
+      "year": "2026",
+      "gap_reason": "no_auction_trade",
+      "rows": 3600
+    },
+    {
+      "market": "szse",
+      "year": "2026",
+      "gap_reason": "no_fresh_frame",
+      "rows": 2
+    },
+    {
+      "market": "szse",
+      "year": "2026",
+      "gap_reason": "one_sided",
+      "rows": 3198
+    },
+    {
+      "market": "szse",
+      "year": "2026",
+      "gap_reason": "stale_observed_book",
+      "rows": 241
+    },
+    {
+      "market": "szse",
+      "year": "2026",
+      "gap_reason": "valid",
+      "rows": 565599
+    }
+  ],
+  "correlation_pairs": [
+    {
+      "left": "VAR-GAP-REJECTION-001-01",
+      "right": "VAR-GAP-REJECTION-001-03",
+      "n": 3429775,
+      "r": 0.9849325864196661,
+      "above_095": true
+    },
+    {
+      "left": "VAR-GAP-REJECTION-001-01",
+      "right": "VAR-GAP-REJECTION-001-05",
+      "n": 3077077,
+      "r": 0.9423284445148112,
+      "above_095": false
+    },
+    {
+      "left": "VAR-GAP-REJECTION-001-03",
+      "right": "VAR-GAP-REJECTION-001-05",
+      "n": 3077077,
+      "r": 0.9300100766547553,
+      "above_095": false
+    },
+    {
+      "left": "VAR-GAP-REJECTION-001-01",
+      "right": "fc__activity_attention_001_01",
+      "signed_review": "2026-11-02-batch1a-acceptance.json",
+      "n": 3423368,
+      "r": 0.010755449685999128,
+      "above_095": false
+    },
+    {
+      "left": "VAR-GAP-REJECTION-001-01",
+      "right": "fc__activity_attention_001_02",
+      "signed_review": "2026-11-02-batch1a-acceptance.json",
+      "n": 3431370,
+      "r": 0.02374518287597836,
+      "above_095": false
+    },
+    {
+      "left": "VAR-GAP-REJECTION-001-01",
+      "right": "fc__activity_attention_001_03",
+      "signed_review": "2026-11-02-batch1a-acceptance.json",
+      "n": 3423210,
+      "r": 0.011114225815299212,
+      "above_095": false
+    },
+    {
+      "left": "VAR-GAP-REJECTION-001-01",
+      "right": "fc__activity_attention_001_04",
+      "signed_review": "2026-11-02-batch1a-acceptance.json",
+      "n": 3403105,
+      "r": 0.009174715652405524,
+      "above_095": false
+    },
+    {
+      "left": "VAR-GAP-REJECTION-001-01",
+      "right": "fc__activity_capacity_001_01",
+      "signed_review": "2026-11-02-batch1a-acceptance.json",
+      "n": 3424370,
+      "r": 0.008216849125623298,
+      "above_095": false
+    },
+    {
+      "left": "VAR-GAP-REJECTION-001-01",
+      "right": "fc__activity_capacity_001_02",
+      "signed_review": "2026-11-02-batch1a-acceptance.json",
+      "n": 3424370,
+      "r": 0.02084436080234781,
+      "above_095": false
+    },
+    {
+      "left": "VAR-GAP-REJECTION-001-01",
+      "right": "fc__activity_capacity_001_03",
+      "signed_review": "2026-11-02-batch1a-acceptance.json",
+      "n": 3424148,
+      "r": 0.032780397044876765,
+      "above_095": false
+    },
+    {
+      "left": "VAR-GAP-REJECTION-001-01",
+      "right": "fc__activity_capacity_001_04",
+      "signed_review": "2026-11-02-batch1a-acceptance.json",
+      "n": 3413996,
+      "r": 0.01711766138888946,
+      "above_095": false
+    },
+    {
+      "left": "VAR-GAP-REJECTION-001-01",
+      "right": "fc__activity_capacity_001_07",
+      "signed_review": "2026-11-02-batch1a-acceptance.json",
+      "n": 3424370,
+      "r": 0.01543251176040778,
+      "above_095": false
+    },
+    {
+      "left": "VAR-GAP-REJECTION-001-01",
+      "right": "fc__activity_grain_001_01",
+      "signed_review": "2026-11-02-batch1a-acceptance.json",
+      "n": 3431370,
+      "r": 0.008051806614136695,
+      "above_095": false
+    },
+    {
+      "left": "VAR-GAP-REJECTION-001-01",
+      "right": "fc__activity_grain_001_02",
+      "signed_review": "2026-11-02-batch1a-acceptance.json",
+      "n": 3423368,
+      "r": 0.0022907532769342633,
+      "above_095": false
+    },
+    {
+      "left": "VAR-GAP-REJECTION-001-01",
+      "right": "fc__activity_grain_001_03",
+      "signed_review": "2026-11-02-batch1a-acceptance.json",
+      "n": 3429125,
+      "r": 0.021730573050500322,
+      "above_095": false
+    },
+    {
+      "left": "VAR-GAP-REJECTION-001-01",
+      "right": "fc__activity_grain_001_04",
+      "signed_review": "2026-11-02-batch1a-acceptance.json",
+      "n": 3430292,
+      "r": -0.003691110375692401,
+      "above_095": false
+    },
+    {
+      "left": "VAR-GAP-REJECTION-001-01",
+      "right": "fc__activity_grain_001_05",
+      "signed_review": "2026-11-02-batch1a-acceptance.json",
+      "n": 3431370,
+      "r": -0.005191568556346479,
+      "above_095": false
+    },
+    {
+      "left": "VAR-GAP-REJECTION-001-01",
+      "right": "fc__activity_grain_001_06",
+      "signed_review": "2026-11-02-batch1a-acceptance.json",
+      "n": 3424370,
+      "r": 0.008085866099731552,
+      "above_095": false
+    },
+    {
+      "left": "VAR-GAP-REJECTION-001-01",
+      "right": "fc__gap_state_001_01",
+      "signed_review": "2026-11-02-batch1a-acceptance.json",
+      "n": 3432236,
+      "r": -0.10674569036953546,
+      "above_095": false
+    },
+    {
+      "left": "VAR-GAP-REJECTION-001-01",
+      "right": "fc__gap_state_001_02",
+      "signed_review": "2026-11-02-batch1a-acceptance.json",
+      "n": 3429775,
+      "r": -0.20821402475837805,
+      "above_095": false
+    },
+    {
+      "left": "VAR-GAP-REJECTION-001-01",
+      "right": "fc__gap_state_001_03",
+      "signed_review": "2026-11-02-batch1a-acceptance.json",
+      "n": 3422767,
+      "r": -0.2006020322607401,
+      "above_095": false
+    },
+    {
+      "left": "VAR-GAP-REJECTION-001-01",
+      "right": "fc__prev_limit_001_01",
+      "signed_review": "2026-11-02-batch1a-acceptance.json",
+      "n": 3430176,
+      "r": -0.022527838565532914,
+      "above_095": false
+    },
+    {
+      "left": "VAR-GAP-REJECTION-001-01",
+      "right": "fc__prev_limit_001_02",
+      "signed_review": "2026-11-02-batch1a-acceptance.json",
+      "n": 3430781,
+      "r": -0.020893328384415277,
+      "above_095": false
+    },
+    {
+      "left": "VAR-GAP-REJECTION-001-01",
+      "right": "fc__prev_path_001_01",
+      "signed_review": "2026-11-02-batch1a-acceptance.json",
+      "n": 3431370,
+      "r": -0.010801480862124128,
+      "above_095": false
+    },
+    {
+      "left": "VAR-GAP-REJECTION-001-01",
+      "right": "fc__prev_path_001_02",
+      "signed_review": "2026-11-02-batch1a-acceptance.json",
+      "n": 3429090,
+      "r": 0.006523316090299353,
+      "above_095": false
+    },
+    {
+      "left": "VAR-GAP-REJECTION-001-01",
+      "right": "fc__prev_path_001_03",
+      "signed_review": "2026-11-02-batch1a-acceptance.json",
+      "n": 3426478,
+      "r": 0.0001624773631860679,
+      "above_095": false
+    },
+    {
+      "left": "VAR-GAP-REJECTION-001-01",
+      "right": "fc__prev_path_001_04",
+      "signed_review": "2026-11-02-batch1a-acceptance.json",
+      "n": 3429125,
+      "r": -0.003973509779616592,
+      "above_095": false
+    },
+    {
+      "left": "VAR-GAP-REJECTION-001-01",
+      "right": "fc__prev_path_001_05",
+      "signed_review": "2026-11-02-batch1a-acceptance.json",
+      "n": 3420899,
+      "r": -0.014763453090512324,
+      "above_095": false
+    },
+    {
+      "left": "VAR-GAP-REJECTION-001-01",
+      "right": "fc__prev_path_001_06",
+      "signed_review": "2026-11-02-batch1a-acceptance.json",
+      "n": 3428386,
+      "r": -0.01569803739989734,
+      "above_095": false
+    },
+    {
+      "left": "VAR-GAP-REJECTION-001-01",
+      "right": "fc__vol_state_001_01",
+      "signed_review": "2026-11-02-batch1a-acceptance.json",
+      "n": 3424370,
+      "r": 0.01667641303855274,
+      "above_095": false
+    },
+    {
+      "left": "VAR-GAP-REJECTION-001-01",
+      "right": "fc__vol_state_001_02",
+      "signed_review": "2026-11-02-batch1a-acceptance.json",
+      "n": 3424148,
+      "r": 0.010699938321382059,
+      "above_095": false
+    },
+    {
+      "left": "VAR-GAP-REJECTION-001-01",
+      "right": "fc__vol_state_001_03",
+      "signed_review": "2026-11-02-batch1a-acceptance.json",
+      "n": 3413996,
+      "r": 0.017164732826908276,
+      "above_095": false
+    },
+    {
+      "left": "VAR-GAP-REJECTION-001-01",
+      "right": "fc__vol_state_001_05",
+      "signed_review": "2026-11-02-batch1a-acceptance.json",
+      "n": 3424370,
+      "r": 0.021898568449478843,
+      "above_095": false
+    },
+    {
+      "left": "VAR-GAP-REJECTION-001-03",
+      "right": "fc__activity_attention_001_01",
+      "signed_review": "2026-11-02-batch1a-acceptance.json",
+      "n": 3423210,
+      "r": 0.008278980286621997,
+      "above_095": false
+    },
+    {
+      "left": "VAR-GAP-REJECTION-001-03",
+      "right": "fc__activity_attention_001_02",
+      "signed_review": "2026-11-02-batch1a-acceptance.json",
+      "n": 3429125,
+      "r": 0.020914219704317713,
+      "above_095": false
+    },
+    {
+      "left": "VAR-GAP-REJECTION-001-03",
+      "right": "fc__activity_attention_001_03",
+      "signed_review": "2026-11-02-batch1a-acceptance.json",
+      "n": 3423210,
+      "r": 0.01142953423480183,
+      "above_095": false
+    },
+    {
+      "left": "VAR-GAP-REJECTION-001-03",
+      "right": "fc__activity_attention_001_04",
+      "signed_review": "2026-11-02-batch1a-acceptance.json",
+      "n": 3403105,
+      "r": 0.006221836028977515,
+      "above_095": false
+    },
+    {
+      "left": "VAR-GAP-REJECTION-001-03",
+      "right": "fc__activity_capacity_001_01",
+      "signed_review": "2026-11-02-batch1a-acceptance.json",
+      "n": 3424148,
+      "r": 0.008482636799073066,
+      "above_095": false
+    },
+    {
+      "left": "VAR-GAP-REJECTION-001-03",
+      "right": "fc__activity_capacity_001_02",
+      "signed_review": "2026-11-02-batch1a-acceptance.json",
+      "n": 3424148,
+      "r": 0.019353089875636845,
+      "above_095": false
+    },
+    {
+      "left": "VAR-GAP-REJECTION-001-03",
+      "right": "fc__activity_capacity_001_03",
+      "signed_review": "2026-11-02-batch1a-acceptance.json",
+      "n": 3424148,
+      "r": 0.03293416307842419,
+      "above_095": false
+    },
+    {
+      "left": "VAR-GAP-REJECTION-001-03",
+      "right": "fc__activity_capacity_001_04",
+      "signed_review": "2026-11-02-batch1a-acceptance.json",
+      "n": 3413996,
+      "r": 0.015243145352341555,
+      "above_095": false
+    },
+    {
+      "left": "VAR-GAP-REJECTION-001-03",
+      "right": "fc__activity_capacity_001_07",
+      "signed_review": "2026-11-02-batch1a-acceptance.json",
+      "n": 3424148,
+      "r": 0.015545156963075775,
+      "above_095": false
+    },
+    {
+      "left": "VAR-GAP-REJECTION-001-03",
+      "right": "fc__activity_grain_001_01",
+      "signed_review": "2026-11-02-batch1a-acceptance.json",
+      "n": 3429125,
+      "r": 0.007407094976222427,
+      "above_095": false
+    },
+    {
+      "left": "VAR-GAP-REJECTION-001-03",
+      "right": "fc__activity_grain_001_02",
+      "signed_review": "2026-11-02-batch1a-acceptance.json",
+      "n": 3423210,
+      "r": 0.0009546980003537786,
+      "above_095": false
+    },
+    {
+      "left": "VAR-GAP-REJECTION-001-03",
+      "right": "fc__activity_grain_001_03",
+      "signed_review": "2026-11-02-batch1a-acceptance.json",
+      "n": 3429125,
+      "r": 0.021754226056254142,
+      "above_095": false
+    },
+    {
+      "left": "VAR-GAP-REJECTION-001-03",
+      "right": "fc__activity_grain_001_04",
+      "signed_review": "2026-11-02-batch1a-acceptance.json",
+      "n": 3428268,
+      "r": -0.005788198277206856,
+      "above_095": false
+    },
+    {
+      "left": "VAR-GAP-REJECTION-001-03",
+      "right": "fc__activity_grain_001_05",
+      "signed_review": "2026-11-02-batch1a-acceptance.json",
+      "n": 3429125,
+      "r": -0.004235481551140842,
+      "above_095": false
+    },
+    {
+      "left": "VAR-GAP-REJECTION-001-03",
+      "right": "fc__activity_grain_001_06",
+      "signed_review": "2026-11-02-batch1a-acceptance.json",
+      "n": 3424148,
+      "r": 0.007758076423772089,
+      "above_095": false
+    },
+    {
+      "left": "VAR-GAP-REJECTION-001-03",
+      "right": "fc__gap_state_001_01",
+      "signed_review": "2026-11-02-batch1a-acceptance.json",
+      "n": 3429775,
+      "r": -0.20123595423485002,
+      "above_095": false
+    },
+    {
+      "left": "VAR-GAP-REJECTION-001-03",
+      "right": "fc__gap_state_001_02",
+      "signed_review": "2026-11-02-batch1a-acceptance.json",
+      "n": 3429775,
+      "r": -0.20782690273970994,
+      "above_095": false
+    },
+    {
+      "left": "VAR-GAP-REJECTION-001-03",
+      "right": "fc__gap_state_001_03",
+      "signed_review": "2026-11-02-batch1a-acceptance.json",
+      "n": 3422767,
+      "r": -0.19474152048161725,
+      "above_095": false
+    },
+    {
+      "left": "VAR-GAP-REJECTION-001-03",
+      "right": "fc__prev_limit_001_01",
+      "signed_review": "2026-11-02-batch1a-acceptance.json",
+      "n": 3428919,
+      "r": -0.02098780950557447,
+      "above_095": false
+    },
+    {
+      "left": "VAR-GAP-REJECTION-001-03",
+      "right": "fc__prev_limit_001_02",
+      "signed_review": "2026-11-02-batch1a-acceptance.json",
+      "n": 3429539,
+      "r": -0.019964819925416787,
+      "above_095": false
+    },
+    {
+      "left": "VAR-GAP-REJECTION-001-03",
+      "right": "fc__prev_path_001_01",
+      "signed_review": "2026-11-02-batch1a-acceptance.json",
+      "n": 3429125,
+      "r": -0.008942877477954076,
+      "above_095": false
+    },
+    {
+      "left": "VAR-GAP-REJECTION-001-03",
+      "right": "fc__prev_path_001_02",
+      "signed_review": "2026-11-02-batch1a-acceptance.json",
+      "n": 3427275,
+      "r": 0.005759265090846394,
+      "above_095": false
+    },
+    {
+      "left": "VAR-GAP-REJECTION-001-03",
+      "right": "fc__prev_path_001_03",
+      "signed_review": "2026-11-02-batch1a-acceptance.json",
+      "n": 3425045,
+      "r": 0.002288594110499497,
+      "above_095": false
+    },
+    {
+      "left": "VAR-GAP-REJECTION-001-03",
+      "right": "fc__prev_path_001_04",
+      "signed_review": "2026-11-02-batch1a-acceptance.json",
+      "n": 3429125,
+      "r": -0.004323488556357246,
+      "above_095": false
+    },
+    {
+      "left": "VAR-GAP-REJECTION-001-03",
+      "right": "fc__prev_path_001_05",
+      "signed_review": "2026-11-02-batch1a-acceptance.json",
+      "n": 3420899,
+      "r": -0.01020364764898466,
+      "above_095": false
+    },
+    {
+      "left": "VAR-GAP-REJECTION-001-03",
+      "right": "fc__prev_path_001_06",
+      "signed_review": "2026-11-02-batch1a-acceptance.json",
+      "n": 3426142,
+      "r": -0.008864914903603255,
+      "above_095": false
+    },
+    {
+      "left": "VAR-GAP-REJECTION-001-03",
+      "right": "fc__vol_state_001_01",
+      "signed_review": "2026-11-02-batch1a-acceptance.json",
+      "n": 3424148,
+      "r": 0.012011216312382616,
+      "above_095": false
+    },
+    {
+      "left": "VAR-GAP-REJECTION-001-03",
+      "right": "fc__vol_state_001_02",
+      "signed_review": "2026-11-02-batch1a-acceptance.json",
+      "n": 3424148,
+      "r": 0.011452302345752835,
+      "above_095": false
+    },
+    {
+      "left": "VAR-GAP-REJECTION-001-03",
+      "right": "fc__vol_state_001_03",
+      "signed_review": "2026-11-02-batch1a-acceptance.json",
+      "n": 3413996,
+      "r": 0.009560832171787895,
+      "above_095": false
+    },
+    {
+      "left": "VAR-GAP-REJECTION-001-03",
+      "right": "fc__vol_state_001_05",
+      "signed_review": "2026-11-02-batch1a-acceptance.json",
+      "n": 3424148,
+      "r": 0.01579664724211964,
+      "above_095": false
+    },
+    {
+      "left": "VAR-GAP-REJECTION-001-05",
+      "right": "fc__activity_attention_001_01",
+      "signed_review": "2026-11-02-batch1a-acceptance.json",
+      "n": 3073070,
+      "r": 0.014483764139583362,
+      "above_095": false
+    },
+    {
+      "left": "VAR-GAP-REJECTION-001-05",
+      "right": "fc__activity_attention_001_02",
+      "signed_review": "2026-11-02-batch1a-acceptance.json",
+      "n": 3076507,
+      "r": 0.008785120040407983,
+      "above_095": false
+    },
+    {
+      "left": "VAR-GAP-REJECTION-001-05",
+      "right": "fc__activity_attention_001_03",
+      "signed_review": "2026-11-02-batch1a-acceptance.json",
+      "n": 3073070,
+      "r": 0.0154743957182583,
+      "above_095": false
+    },
+    {
+      "left": "VAR-GAP-REJECTION-001-05",
+      "right": "fc__activity_attention_001_04",
+      "signed_review": "2026-11-02-batch1a-acceptance.json",
+      "n": 3060359,
+      "r": 0.014179450516935335,
+      "above_095": false
+    },
+    {
+      "left": "VAR-GAP-REJECTION-001-05",
+      "right": "fc__activity_capacity_001_01",
+      "signed_review": "2026-11-02-batch1a-acceptance.json",
+      "n": 3073750,
+      "r": -0.002000640075152188,
+      "above_095": false
+    },
+    {
+      "left": "VAR-GAP-REJECTION-001-05",
+      "right": "fc__activity_capacity_001_02",
+      "signed_review": "2026-11-02-batch1a-acceptance.json",
+      "n": 3073750,
+      "r": 0.0022843541538155707,
+      "above_095": false
+    },
+    {
+      "left": "VAR-GAP-REJECTION-001-05",
+      "right": "fc__activity_capacity_001_03",
+      "signed_review": "2026-11-02-batch1a-acceptance.json",
+      "n": 3073750,
+      "r": -0.0014985258958991057,
+      "above_095": false
+    },
+    {
+      "left": "VAR-GAP-REJECTION-001-05",
+      "right": "fc__activity_capacity_001_04",
+      "signed_review": "2026-11-02-batch1a-acceptance.json",
+      "n": 3070225,
+      "r": 0.014997097562100947,
+      "above_095": false
+    },
+    {
+      "left": "VAR-GAP-REJECTION-001-05",
+      "right": "fc__activity_capacity_001_07",
+      "signed_review": "2026-11-02-batch1a-acceptance.json",
+      "n": 3073750,
+      "r": -0.0008274000219168413,
+      "above_095": false
+    },
+    {
+      "left": "VAR-GAP-REJECTION-001-05",
+      "right": "fc__activity_grain_001_01",
+      "signed_review": "2026-11-02-batch1a-acceptance.json",
+      "n": 3076507,
+      "r": -0.0025045006574482493,
+      "above_095": false
+    },
+    {
+      "left": "VAR-GAP-REJECTION-001-05",
+      "right": "fc__activity_grain_001_02",
+      "signed_review": "2026-11-02-batch1a-acceptance.json",
+      "n": 3073070,
+      "r": 0.0007945018261257637,
+      "above_095": false
+    },
+    {
+      "left": "VAR-GAP-REJECTION-001-05",
+      "right": "fc__activity_grain_001_03",
+      "signed_review": "2026-11-02-batch1a-acceptance.json",
+      "n": 3076507,
+      "r": 0.0016451961953264029,
+      "above_095": false
+    },
+    {
+      "left": "VAR-GAP-REJECTION-001-05",
+      "right": "fc__activity_grain_001_04",
+      "signed_review": "2026-11-02-batch1a-acceptance.json",
+      "n": 3075763,
+      "r": -0.004506681688881859,
+      "above_095": false
+    },
+    {
+      "left": "VAR-GAP-REJECTION-001-05",
+      "right": "fc__activity_grain_001_05",
+      "signed_review": "2026-11-02-batch1a-acceptance.json",
+      "n": 3076507,
+      "r": 0.0027903038724773296,
+      "above_095": false
+    },
+    {
+      "left": "VAR-GAP-REJECTION-001-05",
+      "right": "fc__activity_grain_001_06",
+      "signed_review": "2026-11-02-batch1a-acceptance.json",
+      "n": 3073750,
+      "r": -0.0019044136326879647,
+      "above_095": false
+    },
+    {
+      "left": "VAR-GAP-REJECTION-001-05",
+      "right": "fc__gap_state_001_01",
+      "signed_review": "2026-11-02-batch1a-acceptance.json",
+      "n": 3077077,
+      "r": -0.2001339502350004,
+      "above_095": false
+    },
+    {
+      "left": "VAR-GAP-REJECTION-001-05",
+      "right": "fc__gap_state_001_02",
+      "signed_review": "2026-11-02-batch1a-acceptance.json",
+      "n": 3077077,
+      "r": -0.1990161309096237,
+      "above_095": false
+    },
+    {
+      "left": "VAR-GAP-REJECTION-001-05",
+      "right": "fc__gap_state_001_03",
+      "signed_review": "2026-11-02-batch1a-acceptance.json",
+      "n": 3077077,
+      "r": -0.20681573156070895,
+      "above_095": false
+    },
+    {
+      "left": "VAR-GAP-REJECTION-001-05",
+      "right": "fc__prev_limit_001_01",
+      "signed_review": "2026-11-02-batch1a-acceptance.json",
+      "n": 3076505,
+      "r": -0.025832343564366273,
+      "above_095": false
+    },
+    {
+      "left": "VAR-GAP-REJECTION-001-05",
+      "right": "fc__prev_limit_001_02",
+      "signed_review": "2026-11-02-batch1a-acceptance.json",
+      "n": 3077074,
+      "r": -0.024372426073626864,
+      "above_095": false
+    },
+    {
+      "left": "VAR-GAP-REJECTION-001-05",
+      "right": "fc__prev_path_001_01",
+      "signed_review": "2026-11-02-batch1a-acceptance.json",
+      "n": 3076507,
+      "r": -0.016353659580238482,
+      "above_095": false
+    },
+    {
+      "left": "VAR-GAP-REJECTION-001-05",
+      "right": "fc__prev_path_001_02",
+      "signed_review": "2026-11-02-batch1a-acceptance.json",
+      "n": 3074910,
+      "r": 0.0017626023569284877,
+      "above_095": false
+    },
+    {
+      "left": "VAR-GAP-REJECTION-001-05",
+      "right": "fc__prev_path_001_03",
+      "signed_review": "2026-11-02-batch1a-acceptance.json",
+      "n": 3073047,
+      "r": -0.008475669951806335,
+      "above_095": false
+    },
+    {
+      "left": "VAR-GAP-REJECTION-001-05",
+      "right": "fc__prev_path_001_04",
+      "signed_review": "2026-11-02-batch1a-acceptance.json",
+      "n": 3076507,
+      "r": -0.009052793151305166,
+      "above_095": false
+    },
+    {
+      "left": "VAR-GAP-REJECTION-001-05",
+      "right": "fc__prev_path_001_05",
+      "signed_review": "2026-11-02-batch1a-acceptance.json",
+      "n": 3076324,
+      "r": -0.01656035901084005,
+      "above_095": false
+    },
+    {
+      "left": "VAR-GAP-REJECTION-001-05",
+      "right": "fc__prev_path_001_06",
+      "signed_review": "2026-11-02-batch1a-acceptance.json",
+      "n": 3074005,
+      "r": -0.015235041572650598,
+      "above_095": false
+    },
+    {
+      "left": "VAR-GAP-REJECTION-001-05",
+      "right": "fc__vol_state_001_01",
+      "signed_review": "2026-11-02-batch1a-acceptance.json",
+      "n": 3073750,
+      "r": 0.009262938324429008,
+      "above_095": false
+    },
+    {
+      "left": "VAR-GAP-REJECTION-001-05",
+      "right": "fc__vol_state_001_02",
+      "signed_review": "2026-11-02-batch1a-acceptance.json",
+      "n": 3073750,
+      "r": 0.001914820908909556,
+      "above_095": false
+    },
+    {
+      "left": "VAR-GAP-REJECTION-001-05",
+      "right": "fc__vol_state_001_03",
+      "signed_review": "2026-11-02-batch1a-acceptance.json",
+      "n": 3070225,
+      "r": 0.02009787577540361,
+      "above_095": false
+    },
+    {
+      "left": "VAR-GAP-REJECTION-001-05",
+      "right": "fc__vol_state_001_05",
+      "signed_review": "2026-11-02-batch1a-acceptance.json",
+      "n": 3073750,
+      "r": 0.008074236055366764,
+      "above_095": false
+    },
+    {
+      "left": "VAR-GAP-REJECTION-001-01",
+      "right": "fc__gap_state_001_01",
+      "signed_review": "2026-11-02-batch1a-gap-acceptance.json",
+      "n": 3432236,
+      "r": -0.10674569036953546,
+      "above_095": false
+    },
+    {
+      "left": "VAR-GAP-REJECTION-001-01",
+      "right": "fc__gap_state_001_02",
+      "signed_review": "2026-11-02-batch1a-gap-acceptance.json",
+      "n": 3429775,
+      "r": -0.20808705827704863,
+      "above_095": false
+    },
+    {
+      "left": "VAR-GAP-REJECTION-001-01",
+      "right": "fc__gap_state_001_03",
+      "signed_review": "2026-11-02-batch1a-gap-acceptance.json",
+      "n": 3421730,
+      "r": -0.20099386648615478,
+      "above_095": false
+    },
+    {
+      "left": "VAR-GAP-REJECTION-001-03",
+      "right": "fc__gap_state_001_01",
+      "signed_review": "2026-11-02-batch1a-gap-acceptance.json",
+      "n": 3429775,
+      "r": -0.20123595423485002,
+      "above_095": false
+    },
+    {
+      "left": "VAR-GAP-REJECTION-001-03",
+      "right": "fc__gap_state_001_02",
+      "signed_review": "2026-11-02-batch1a-gap-acceptance.json",
+      "n": 3429775,
+      "r": -0.20771611572389637,
+      "above_095": false
+    },
+    {
+      "left": "VAR-GAP-REJECTION-001-03",
+      "right": "fc__gap_state_001_03",
+      "signed_review": "2026-11-02-batch1a-gap-acceptance.json",
+      "n": 3421730,
+      "r": -0.19512197495670366,
+      "above_095": false
+    },
+    {
+      "left": "VAR-GAP-REJECTION-001-05",
+      "right": "fc__gap_state_001_01",
+      "signed_review": "2026-11-02-batch1a-gap-acceptance.json",
+      "n": 3077077,
+      "r": -0.2001339502350004,
+      "above_095": false
+    },
+    {
+      "left": "VAR-GAP-REJECTION-001-05",
+      "right": "fc__gap_state_001_02",
+      "signed_review": "2026-11-02-batch1a-gap-acceptance.json",
+      "n": 3077077,
+      "r": -0.1988805487880393,
+      "above_095": false
+    },
+    {
+      "left": "VAR-GAP-REJECTION-001-05",
+      "right": "fc__gap_state_001_03",
+      "signed_review": "2026-11-02-batch1a-gap-acceptance.json",
+      "n": 3077077,
+      "r": -0.20686290082147532,
+      "above_095": false
+    },
+    {
+      "left": "VAR-GAP-REJECTION-001-01",
+      "right": "fc__float_supply_001_01",
+      "signed_review": "2026-11-02-batch1c-acceptance.json",
+      "n": 3432020,
+      "r": 0.015966565712145723,
+      "above_095": false
+    },
+    {
+      "left": "VAR-GAP-REJECTION-001-01",
+      "right": "fc__float_supply_001_04",
+      "signed_review": "2026-11-02-batch1c-acceptance.json",
+      "n": 3432020,
+      "r": -0.0022693610109506103,
+      "above_095": false
+    },
+    {
+      "left": "VAR-GAP-REJECTION-001-01",
+      "right": "fc__float_supply_001_08",
+      "signed_review": "2026-11-02-batch1c-acceptance.json",
+      "n": 3429775,
+      "r": 0.017684615166071976,
+      "above_095": false
+    },
+    {
+      "left": "VAR-GAP-REJECTION-001-01",
+      "right": "fc__tick_discreteness_001_01",
+      "signed_review": "2026-11-02-batch1c-acceptance.json",
+      "n": 3432236,
+      "r": -0.012627290285875835,
+      "above_095": false
+    },
+    {
+      "left": "VAR-GAP-REJECTION-001-01",
+      "right": "fc__tick_discreteness_001_03",
+      "signed_review": "2026-11-02-batch1c-acceptance.json",
+      "n": 3429775,
+      "r": -0.011705539769072387,
+      "above_095": false
+    },
+    {
+      "left": "VAR-GAP-REJECTION-001-01",
+      "right": "fc__regime_listingage_001_01",
+      "signed_review": "2026-11-02-batch1c-acceptance.json",
+      "n": 3431702,
+      "r": 0.004879042138542946,
+      "above_095": false
+    },
+    {
+      "left": "VAR-GAP-REJECTION-001-01",
+      "right": "fc__regime_listingage_001_02",
+      "signed_review": "2026-11-02-batch1c-acceptance.json",
+      "n": 107711,
+      "r": -0.04103021419897456,
+      "above_095": false
+    },
+    {
+      "left": "VAR-GAP-REJECTION-001-03",
+      "right": "fc__float_supply_001_01",
+      "signed_review": "2026-11-02-batch1c-acceptance.json",
+      "n": 3429775,
+      "r": 0.01705615124508952,
+      "above_095": false
+    },
+    {
+      "left": "VAR-GAP-REJECTION-001-03",
+      "right": "fc__float_supply_001_04",
+      "signed_review": "2026-11-02-batch1c-acceptance.json",
+      "n": 3429775,
+      "r": -0.0005566005384201741,
+      "above_095": false
+    },
+    {
+      "left": "VAR-GAP-REJECTION-001-03",
+      "right": "fc__float_supply_001_08",
+      "signed_review": "2026-11-02-batch1c-acceptance.json",
+      "n": 3429775,
+      "r": 0.017705542051993893,
+      "above_095": false
+    },
+    {
+      "left": "VAR-GAP-REJECTION-001-03",
+      "right": "fc__tick_discreteness_001_01",
+      "signed_review": "2026-11-02-batch1c-acceptance.json",
+      "n": 3429775,
+      "r": -0.01131492616677386,
+      "above_095": false
+    },
+    {
+      "left": "VAR-GAP-REJECTION-001-03",
+      "right": "fc__tick_discreteness_001_03",
+      "signed_review": "2026-11-02-batch1c-acceptance.json",
+      "n": 3429775,
+      "r": -0.011801717807909472,
+      "above_095": false
+    },
+    {
+      "left": "VAR-GAP-REJECTION-001-03",
+      "right": "fc__regime_listingage_001_01",
+      "signed_review": "2026-11-02-batch1c-acceptance.json",
+      "n": 3429241,
+      "r": 0.006870421051589218,
+      "above_095": false
+    },
+    {
+      "left": "VAR-GAP-REJECTION-001-03",
+      "right": "fc__regime_listingage_001_02",
+      "signed_review": "2026-11-02-batch1c-acceptance.json",
+      "n": 105250,
+      "r": -0.03439563295786575,
+      "above_095": false
+    },
+    {
+      "left": "VAR-GAP-REJECTION-001-05",
+      "right": "fc__float_supply_001_01",
+      "signed_review": "2026-11-02-batch1c-acceptance.json",
+      "n": 3077077,
+      "r": -0.002989088016866674,
+      "above_095": false
+    },
+    {
+      "left": "VAR-GAP-REJECTION-001-05",
+      "right": "fc__float_supply_001_04",
+      "signed_review": "2026-11-02-batch1c-acceptance.json",
+      "n": 3077077,
+      "r": 0.0015707211591792648,
+      "above_095": false
+    },
+    {
+      "left": "VAR-GAP-REJECTION-001-05",
+      "right": "fc__float_supply_001_08",
+      "signed_review": "2026-11-02-batch1c-acceptance.json",
+      "n": 3077077,
+      "r": -0.0022296365716092718,
+      "above_095": false
+    },
+    {
+      "left": "VAR-GAP-REJECTION-001-05",
+      "right": "fc__tick_discreteness_001_01",
+      "signed_review": "2026-11-02-batch1c-acceptance.json",
+      "n": 3077077,
+      "r": 0.0021980891593869492,
+      "above_095": false
+    },
+    {
+      "left": "VAR-GAP-REJECTION-001-05",
+      "right": "fc__tick_discreteness_001_03",
+      "signed_review": "2026-11-02-batch1c-acceptance.json",
+      "n": 3077077,
+      "r": 0.0040665150311014475,
+      "above_095": false
+    },
+    {
+      "left": "VAR-GAP-REJECTION-001-05",
+      "right": "fc__regime_listingage_001_01",
+      "signed_review": "2026-11-02-batch1c-acceptance.json",
+      "n": 3076632,
+      "r": 0.0009782127550867997,
+      "above_095": false
+    },
+    {
+      "left": "VAR-GAP-REJECTION-001-05",
+      "right": "fc__regime_listingage_001_02",
+      "signed_review": "2026-11-02-batch1c-acceptance.json",
+      "n": 96256,
+      "r": 0.00842783389317845,
+      "above_095": false
+    },
+    {
+      "left": "VAR-GAP-REJECTION-001-01",
+      "right": "fc__regime_reopen_001_01",
+      "signed_review": "2026-11-03-batch1c-reopen-w120-acceptance.json",
+      "n": 128450,
+      "r": -1.3374765517555554e-05,
+      "above_095": false
+    },
+    {
+      "left": "VAR-GAP-REJECTION-001-01",
+      "right": "fc__regime_reopen_001_02",
+      "signed_review": "2026-11-03-batch1c-reopen-w120-acceptance.json",
+      "n": 128461,
+      "r": -0.008962836407751393,
+      "above_095": false
+    },
+    {
+      "left": "VAR-GAP-REJECTION-001-03",
+      "right": "fc__regime_reopen_001_01",
+      "signed_review": "2026-11-03-batch1c-reopen-w120-acceptance.json",
+      "n": 128450,
+      "r": -0.0016213297094738633,
+      "above_095": false
+    },
+    {
+      "left": "VAR-GAP-REJECTION-001-03",
+      "right": "fc__regime_reopen_001_02",
+      "signed_review": "2026-11-03-batch1c-reopen-w120-acceptance.json",
+      "n": 128461,
+      "r": -0.007992747491916766,
+      "above_095": false
+    },
+    {
+      "left": "VAR-GAP-REJECTION-001-05",
+      "right": "fc__regime_reopen_001_01",
+      "signed_review": "2026-11-03-batch1c-reopen-w120-acceptance.json",
+      "n": 114203,
+      "r": -0.0015582186297549705,
+      "above_095": false
+    },
+    {
+      "left": "VAR-GAP-REJECTION-001-05",
+      "right": "fc__regime_reopen_001_02",
+      "signed_review": "2026-11-03-batch1c-reopen-w120-acceptance.json",
+      "n": 114203,
+      "r": -0.006054501343311293,
+      "above_095": false
+    },
+    {
+      "left": "VAR-GAP-REJECTION-001-01",
+      "right": "fc__close_concentration_001_01",
+      "signed_review": "2026-11-03-batch2-acceptance.json",
+      "n": 3426386,
+      "r": -0.009430848255237781,
+      "above_095": false
+    },
+    {
+      "left": "VAR-GAP-REJECTION-001-01",
+      "right": "fc__close_concentration_001_02",
+      "signed_review": "2026-11-03-batch2-acceptance.json",
+      "n": 3424141,
+      "r": -0.0020020318909320326,
+      "above_095": false
+    },
+    {
+      "left": "VAR-GAP-REJECTION-001-01",
+      "right": "fc__close_concentration_001_03",
+      "signed_review": "2026-11-03-batch2-acceptance.json",
+      "n": 3219152,
+      "r": -0.011885990056999415,
+      "above_095": false
+    },
+    {
+      "left": "VAR-GAP-REJECTION-001-01",
+      "right": "fc__close_concentration_001_04",
+      "signed_review": "2026-11-03-batch2-acceptance.json",
+      "n": 3345236,
+      "r": 0.0010022304439594714,
+      "above_095": false
+    },
+    {
+      "left": "VAR-GAP-REJECTION-001-01",
+      "right": "fc__close_concentration_001_05",
+      "signed_review": "2026-11-03-batch2-acceptance.json",
+      "n": 3345236,
+      "r": -0.0131233949150954,
+      "above_095": false
+    },
+    {
+      "left": "VAR-GAP-REJECTION-001-01",
+      "right": "fc__close_concentration_001_06",
+      "signed_review": "2026-11-03-batch2-acceptance.json",
+      "n": 3426386,
+      "r": -0.003933707373096211,
+      "above_095": false
+    },
+    {
+      "left": "VAR-GAP-REJECTION-001-01",
+      "right": "fc__prev_close_001_01",
+      "signed_review": "2026-11-03-batch2-acceptance.json",
+      "n": 3426386,
+      "r": -0.0017668125158922389,
+      "above_095": false
+    },
+    {
+      "left": "VAR-GAP-REJECTION-001-01",
+      "right": "fc__prev_close_001_02",
+      "signed_review": "2026-11-03-batch2-acceptance.json",
+      "n": 3424141,
+      "r": -0.0019561330730245748,
+      "above_095": false
+    },
+    {
+      "left": "VAR-GAP-REJECTION-001-01",
+      "right": "fc__prev_close_001_03",
+      "signed_review": "2026-11-03-batch2-acceptance.json",
+      "n": 3219152,
+      "r": -0.00041114538069043325,
+      "above_095": false
+    },
+    {
+      "left": "VAR-GAP-REJECTION-001-03",
+      "right": "fc__close_concentration_001_01",
+      "signed_review": "2026-11-03-batch2-acceptance.json",
+      "n": 3424141,
+      "r": -0.007082675328180573,
+      "above_095": false
+    },
+    {
+      "left": "VAR-GAP-REJECTION-001-03",
+      "right": "fc__close_concentration_001_02",
+      "signed_review": "2026-11-03-batch2-acceptance.json",
+      "n": 3424141,
+      "r": -0.0013620494870393428,
+      "above_095": false
+    },
+    {
+      "left": "VAR-GAP-REJECTION-001-03",
+      "right": "fc__close_concentration_001_03",
+      "signed_review": "2026-11-03-batch2-acceptance.json",
+      "n": 3219152,
+      "r": -0.010683684024936791,
+      "above_095": false
+    },
+    {
+      "left": "VAR-GAP-REJECTION-001-03",
+      "right": "fc__close_concentration_001_04",
+      "signed_review": "2026-11-03-batch2-acceptance.json",
+      "n": 3345078,
+      "r": 0.0011582208088706883,
+      "above_095": false
+    },
+    {
+      "left": "VAR-GAP-REJECTION-001-03",
+      "right": "fc__close_concentration_001_05",
+      "signed_review": "2026-11-03-batch2-acceptance.json",
+      "n": 3345078,
+      "r": -0.01125753071582645,
+      "above_095": false
+    },
+    {
+      "left": "VAR-GAP-REJECTION-001-03",
+      "right": "fc__close_concentration_001_06",
+      "signed_review": "2026-11-03-batch2-acceptance.json",
+      "n": 3424141,
+      "r": -0.0033637164126014596,
+      "above_095": false
+    },
+    {
+      "left": "VAR-GAP-REJECTION-001-03",
+      "right": "fc__prev_close_001_01",
+      "signed_review": "2026-11-03-batch2-acceptance.json",
+      "n": 3424141,
+      "r": -0.0014530448285948608,
+      "above_095": false
+    },
+    {
+      "left": "VAR-GAP-REJECTION-001-03",
+      "right": "fc__prev_close_001_02",
+      "signed_review": "2026-11-03-batch2-acceptance.json",
+      "n": 3424141,
+      "r": -0.0016155279304620527,
+      "above_095": false
+    },
+    {
+      "left": "VAR-GAP-REJECTION-001-03",
+      "right": "fc__prev_close_001_03",
+      "signed_review": "2026-11-03-batch2-acceptance.json",
+      "n": 3219152,
+      "r": -9.12983177445057e-05,
+      "above_095": false
+    },
+    {
+      "left": "VAR-GAP-REJECTION-001-05",
+      "right": "fc__close_concentration_001_01",
+      "signed_review": "2026-11-03-batch2-acceptance.json",
+      "n": 3076507,
+      "r": -0.012302458856044028,
+      "above_095": false
+    },
+    {
+      "left": "VAR-GAP-REJECTION-001-05",
+      "right": "fc__close_concentration_001_02",
+      "signed_review": "2026-11-03-batch2-acceptance.json",
+      "n": 3076507,
+      "r": -0.0025275597094281854,
+      "above_095": false
+    },
+    {
+      "left": "VAR-GAP-REJECTION-001-05",
+      "right": "fc__close_concentration_001_03",
+      "signed_review": "2026-11-03-batch2-acceptance.json",
+      "n": 3073225,
+      "r": -0.012820438802283205,
+      "above_095": false
+    },
+    {
+      "left": "VAR-GAP-REJECTION-001-05",
+      "right": "fc__close_concentration_001_04",
+      "signed_review": "2026-11-03-batch2-acceptance.json",
+      "n": 3073070,
+      "r": 0.002546342345640113,
+      "above_095": false
+    },
+    {
+      "left": "VAR-GAP-REJECTION-001-05",
+      "right": "fc__close_concentration_001_05",
+      "signed_review": "2026-11-03-batch2-acceptance.json",
+      "n": 3073070,
+      "r": -0.011374731346070824,
+      "above_095": false
+    },
+    {
+      "left": "VAR-GAP-REJECTION-001-05",
+      "right": "fc__close_concentration_001_06",
+      "signed_review": "2026-11-03-batch2-acceptance.json",
+      "n": 3076507,
+      "r": -0.002049183771382182,
+      "above_095": false
+    },
+    {
+      "left": "VAR-GAP-REJECTION-001-05",
+      "right": "fc__prev_close_001_01",
+      "signed_review": "2026-11-03-batch2-acceptance.json",
+      "n": 3076507,
+      "r": 0.0002247137007558249,
+      "above_095": false
+    },
+    {
+      "left": "VAR-GAP-REJECTION-001-05",
+      "right": "fc__prev_close_001_02",
+      "signed_review": "2026-11-03-batch2-acceptance.json",
+      "n": 3076507,
+      "r": -0.00011965554059677617,
+      "above_095": false
+    },
+    {
+      "left": "VAR-GAP-REJECTION-001-05",
+      "right": "fc__prev_close_001_03",
+      "signed_review": "2026-11-03-batch2-acceptance.json",
+      "n": 3073225,
+      "r": 0.0003889145281796115,
+      "above_095": false
+    },
+    {
+      "left": "VAR-GAP-REJECTION-001-01",
+      "right": "fc__tplusone_gainmass_001_01",
+      "signed_review": "2026-11-05-batch2-tplusone-acceptance-r3.json",
+      "n": 3422983,
+      "r": 0.10958889867600441,
+      "above_095": false
+    },
+    {
+      "left": "VAR-GAP-REJECTION-001-01",
+      "right": "fc__tplusone_gainmass_001_02",
+      "signed_review": "2026-11-05-batch2-tplusone-acceptance-r3.json",
+      "n": 3420738,
+      "r": 0.11367277986268133,
+      "above_095": false
+    },
+    {
+      "left": "VAR-GAP-REJECTION-001-01",
+      "right": "fc__tplusone_gainmass_001_03",
+      "signed_review": "2026-11-05-batch2-tplusone-acceptance-r3.json",
+      "n": 3215228,
+      "r": 0.10515822130482257,
+      "above_095": false
+    },
+    {
+      "left": "VAR-GAP-REJECTION-001-01",
+      "right": "fc__tplusone_gainmass_001_04",
+      "signed_review": "2026-11-05-batch2-tplusone-acceptance-r3.json",
+      "n": 3422983,
+      "r": 0.22630032057465868,
+      "above_095": false
+    },
+    {
+      "left": "VAR-GAP-REJECTION-001-01",
+      "right": "fc__tplusone_gainmass_001_05",
+      "signed_review": "2026-11-05-batch2-tplusone-acceptance-r3.json",
+      "n": 3422983,
+      "r": 0.13810071481590025,
+      "above_095": false
+    },
+    {
+      "left": "VAR-GAP-REJECTION-001-03",
+      "right": "fc__tplusone_gainmass_001_01",
+      "signed_review": "2026-11-05-batch2-tplusone-acceptance-r3.json",
+      "n": 3420738,
+      "r": 0.10985015180375911,
+      "above_095": false
+    },
+    {
+      "left": "VAR-GAP-REJECTION-001-03",
+      "right": "fc__tplusone_gainmass_001_02",
+      "signed_review": "2026-11-05-batch2-tplusone-acceptance-r3.json",
+      "n": 3420738,
+      "r": 0.11427381497096845,
+      "above_095": false
+    },
+    {
+      "left": "VAR-GAP-REJECTION-001-03",
+      "right": "fc__tplusone_gainmass_001_03",
+      "signed_review": "2026-11-05-batch2-tplusone-acceptance-r3.json",
+      "n": 3215228,
+      "r": 0.10404812835133481,
+      "above_095": false
+    },
+    {
+      "left": "VAR-GAP-REJECTION-001-03",
+      "right": "fc__tplusone_gainmass_001_04",
+      "signed_review": "2026-11-05-batch2-tplusone-acceptance-r3.json",
+      "n": 3420738,
+      "r": 0.22621147011184187,
+      "above_095": false
+    },
+    {
+      "left": "VAR-GAP-REJECTION-001-03",
+      "right": "fc__tplusone_gainmass_001_05",
+      "signed_review": "2026-11-05-batch2-tplusone-acceptance-r3.json",
+      "n": 3420738,
+      "r": 0.13791951967289937,
+      "above_095": false
+    },
+    {
+      "left": "VAR-GAP-REJECTION-001-05",
+      "right": "fc__tplusone_gainmass_001_01",
+      "signed_review": "2026-11-05-batch2-tplusone-acceptance-r3.json",
+      "n": 3074317,
+      "r": 0.10436307964607702,
+      "above_095": false
+    },
+    {
+      "left": "VAR-GAP-REJECTION-001-05",
+      "right": "fc__tplusone_gainmass_001_02",
+      "signed_review": "2026-11-05-batch2-tplusone-acceptance-r3.json",
+      "n": 3074317,
+      "r": 0.10656868081374457,
+      "above_095": false
+    },
+    {
+      "left": "VAR-GAP-REJECTION-001-05",
+      "right": "fc__tplusone_gainmass_001_03",
+      "signed_review": "2026-11-05-batch2-tplusone-acceptance-r3.json",
+      "n": 3070931,
+      "r": 0.10640995209838217,
+      "above_095": false
+    },
+    {
+      "left": "VAR-GAP-REJECTION-001-05",
+      "right": "fc__tplusone_gainmass_001_04",
+      "signed_review": "2026-11-05-batch2-tplusone-acceptance-r3.json",
+      "n": 3074317,
+      "r": 0.22167495530683973,
+      "above_095": false
+    },
+    {
+      "left": "VAR-GAP-REJECTION-001-05",
+      "right": "fc__tplusone_gainmass_001_05",
+      "signed_review": "2026-11-05-batch2-tplusone-acceptance-r3.json",
+      "n": 3074317,
+      "r": 0.12594558792599722,
+      "above_095": false
+    },
+    {
+      "left": "VAR-GAP-REJECTION-001-01",
+      "right": "fc__etf_pressure_001_01",
+      "signed_review": "2026-11-05-batch3b-acceptance-r3.json",
+      "n": 3427230,
+      "r": 0.021724134644941644,
+      "above_095": false
+    },
+    {
+      "left": "VAR-GAP-REJECTION-001-01",
+      "right": "fc__etf_pressure_001_02",
+      "signed_review": "2026-11-05-batch3b-acceptance-r3.json",
+      "n": 3424769,
+      "r": 0.01975954457076551,
+      "above_095": false
+    },
+    {
+      "left": "VAR-GAP-REJECTION-001-01",
+      "right": "fc__etf_pressure_001_03",
+      "signed_review": "2026-11-05-batch3b-acceptance-r3.json",
+      "n": 1255213,
+      "r": 0.01546236000317022,
+      "above_095": false
+    },
+    {
+      "left": "VAR-GAP-REJECTION-001-03",
+      "right": "fc__etf_pressure_001_01",
+      "signed_review": "2026-11-05-batch3b-acceptance-r3.json",
+      "n": 3424769,
+      "r": 0.01939023407032527,
+      "above_095": false
+    },
+    {
+      "left": "VAR-GAP-REJECTION-001-03",
+      "right": "fc__etf_pressure_001_02",
+      "signed_review": "2026-11-05-batch3b-acceptance-r3.json",
+      "n": 3424769,
+      "r": 0.017677875359530075,
+      "above_095": false
+    },
+    {
+      "left": "VAR-GAP-REJECTION-001-03",
+      "right": "fc__etf_pressure_001_03",
+      "signed_review": "2026-11-05-batch3b-acceptance-r3.json",
+      "n": 1255213,
+      "r": 0.014659529659797176,
+      "above_095": false
+    },
+    {
+      "left": "VAR-GAP-REJECTION-001-05",
+      "right": "fc__etf_pressure_001_01",
+      "signed_review": "2026-11-05-batch3b-acceptance-r3.json",
+      "n": 3072433,
+      "r": 0.02032442321114432,
+      "above_095": false
+    },
+    {
+      "left": "VAR-GAP-REJECTION-001-05",
+      "right": "fc__etf_pressure_001_02",
+      "signed_review": "2026-11-05-batch3b-acceptance-r3.json",
+      "n": 3072433,
+      "r": 0.017522257184454,
+      "above_095": false
+    },
+    {
+      "left": "VAR-GAP-REJECTION-001-05",
+      "right": "fc__etf_pressure_001_03",
+      "signed_review": "2026-11-05-batch3b-acceptance-r3.json",
+      "n": 1115482,
+      "r": 0.014443237672242,
+      "above_095": false
+    },
+    {
+      "left": "VAR-GAP-REJECTION-001-01",
+      "right": "fc__etf_lead_001_01",
+      "signed_review": "2026-11-04-batch3b-acceptance.json",
+      "n": 1226963,
+      "r": -0.014424843073678816,
+      "above_095": false
+    },
+    {
+      "left": "VAR-GAP-REJECTION-001-01",
+      "right": "fc__etf_lead_001_02",
+      "signed_review": "2026-11-04-batch3b-acceptance.json",
+      "n": 1154417,
+      "r": -0.013653771714695435,
+      "above_095": false
+    },
+    {
+      "left": "VAR-GAP-REJECTION-001-01",
+      "right": "fc__etf_lead_001_03",
+      "signed_review": "2026-11-04-batch3b-acceptance.json",
+      "n": 1224917,
+      "r": -0.01878724553532074,
+      "above_095": false
+    },
+    {
+      "left": "VAR-GAP-REJECTION-001-01",
+      "right": "fc__event_age_001_01",
+      "signed_review": "2026-11-04-batch3b-acceptance.json",
+      "n": 3044827,
+      "r": 0.004761515728522034,
+      "above_095": false
+    },
+    {
+      "left": "VAR-GAP-REJECTION-001-03",
+      "right": "fc__etf_lead_001_01",
+      "signed_review": "2026-11-04-batch3b-acceptance.json",
+      "n": 1226963,
+      "r": -0.01484642947789752,
+      "above_095": false
+    },
+    {
+      "left": "VAR-GAP-REJECTION-001-03",
+      "right": "fc__etf_lead_001_02",
+      "signed_review": "2026-11-04-batch3b-acceptance.json",
+      "n": 1154417,
+      "r": -0.012961637958455135,
+      "above_095": false
+    },
+    {
+      "left": "VAR-GAP-REJECTION-001-03",
+      "right": "fc__etf_lead_001_03",
+      "signed_review": "2026-11-04-batch3b-acceptance.json",
+      "n": 1224917,
+      "r": -0.017109230118581568,
+      "above_095": false
+    },
+    {
+      "left": "VAR-GAP-REJECTION-001-03",
+      "right": "fc__event_age_001_01",
+      "signed_review": "2026-11-04-batch3b-acceptance.json",
+      "n": 3044751,
+      "r": -0.0003617020598782131,
+      "above_095": false
+    },
+    {
+      "left": "VAR-GAP-REJECTION-001-05",
+      "right": "fc__etf_lead_001_01",
+      "signed_review": "2026-11-04-batch3b-acceptance.json",
+      "n": 1090409,
+      "r": -0.017532325740488165,
+      "above_095": false
+    },
+    {
+      "left": "VAR-GAP-REJECTION-001-05",
+      "right": "fc__etf_lead_001_02",
+      "signed_review": "2026-11-04-batch3b-acceptance.json",
+      "n": 1090048,
+      "r": -0.014590594509339217,
+      "above_095": false
+    },
+    {
+      "left": "VAR-GAP-REJECTION-001-05",
+      "right": "fc__etf_lead_001_03",
+      "signed_review": "2026-11-04-batch3b-acceptance.json",
+      "n": 1090184,
+      "r": -0.021572024568617232,
+      "above_095": false
+    },
+    {
+      "left": "VAR-GAP-REJECTION-001-05",
+      "right": "fc__event_age_001_01",
+      "signed_review": "2026-11-04-batch3b-acceptance.json",
+      "n": 2735643,
+      "r": 0.0077845156747893395,
+      "above_095": false
+    },
+    {
+      "left": "VAR-GAP-REJECTION-001-01",
+      "right": "fc__event_age_001_01",
+      "signed_review": "2026-11-05-batch3b-acceptance-r2.json",
+      "n": 3410462,
+      "r": 0.005725138162594201,
+      "above_095": false
+    },
+    {
+      "left": "VAR-GAP-REJECTION-001-03",
+      "right": "fc__event_age_001_01",
+      "signed_review": "2026-11-05-batch3b-acceptance-r2.json",
+      "n": 3410356,
+      "r": 0.0016932945251825827,
+      "above_095": false
+    },
+    {
+      "left": "VAR-GAP-REJECTION-001-05",
+      "right": "fc__event_age_001_01",
+      "signed_review": "2026-11-05-batch3b-acceptance-r2.json",
+      "n": 3065054,
+      "r": 0.007357809631835035,
+      "above_095": false
+    },
+    {
+      "left": "VAR-GAP-REJECTION-001-01",
+      "right": "fc__vol_limitroom_001_03",
+      "signed_review": "batch4c-r02",
+      "n": 3427682,
+      "r": -0.07446088254494142,
+      "above_095": false
+    },
+    {
+      "left": "VAR-GAP-REJECTION-001-01",
+      "right": "fc__vol_limitroom_001_04",
+      "signed_review": "batch4c-r02",
+      "n": 3427682,
+      "r": 0.05704228919154278,
+      "above_095": false
+    },
+    {
+      "left": "VAR-GAP-REJECTION-001-03",
+      "right": "fc__vol_limitroom_001_03",
+      "signed_review": "batch4c-r02",
+      "n": 3426249,
+      "r": -0.07393216693736625,
+      "above_095": false
+    },
+    {
+      "left": "VAR-GAP-REJECTION-001-03",
+      "right": "fc__vol_limitroom_001_04",
+      "signed_review": "batch4c-r02",
+      "n": 3426249,
+      "r": 0.053031174876612956,
+      "above_095": false
+    },
+    {
+      "left": "VAR-GAP-REJECTION-001-05",
+      "right": "fc__vol_limitroom_001_03",
+      "signed_review": "batch4c-r02",
+      "n": 3074890,
+      "r": -0.06954064814319526,
+      "above_095": false
+    },
+    {
+      "left": "VAR-GAP-REJECTION-001-05",
+      "right": "fc__vol_limitroom_001_04",
+      "signed_review": "batch4c-r02",
+      "n": 3074890,
+      "r": 0.05398154406269913,
+      "above_095": false
+    },
+    {
+      "left": "VAR-GAP-REJECTION-001-01",
+      "right": "fc__auction_instability_001_01",
+      "signed_review": "batch4c-r02",
+      "n": 3234832,
+      "r": -0.005249977542743807,
+      "above_095": false
+    },
+    {
+      "left": "VAR-GAP-REJECTION-001-01",
+      "right": "fc__auction_instability_001_02",
+      "signed_review": "batch4c-r02",
+      "n": 3234809,
+      "r": -0.005561541933078109,
+      "above_095": false
+    },
+    {
+      "left": "VAR-GAP-REJECTION-001-01",
+      "right": "fc__auction_instability_001_03",
+      "signed_review": "batch4c-r02",
+      "n": 3118944,
+      "r": -0.0049092056803347415,
+      "above_095": false
+    },
+    {
+      "left": "VAR-GAP-REJECTION-001-01",
+      "right": "fc__auction_instability_001_04",
+      "signed_review": "batch4c-r02",
+      "n": 3366081,
+      "r": 0.007530316899234272,
+      "above_095": false
+    },
+    {
+      "left": "VAR-GAP-REJECTION-001-01",
+      "right": "fc__auction_instability_001_05",
+      "signed_review": "batch4c-r02",
+      "n": 3366081,
+      "r": -0.0006190582535294519,
+      "above_095": false
+    },
+    {
+      "left": "VAR-GAP-REJECTION-001-03",
+      "right": "fc__auction_instability_001_01",
+      "signed_review": "batch4c-r02",
+      "n": 3234809,
+      "r": -0.005607662094162975,
+      "above_095": false
+    },
+    {
+      "left": "VAR-GAP-REJECTION-001-03",
+      "right": "fc__auction_instability_001_02",
+      "signed_review": "batch4c-r02",
+      "n": 3234809,
+      "r": -0.005810957799888916,
+      "above_095": false
+    },
+    {
+      "left": "VAR-GAP-REJECTION-001-03",
+      "right": "fc__auction_instability_001_03",
+      "signed_review": "batch4c-r02",
+      "n": 3118944,
+      "r": -0.0053367977897266685,
+      "above_095": false
+    },
+    {
+      "left": "VAR-GAP-REJECTION-001-03",
+      "right": "fc__auction_instability_001_04",
+      "signed_review": "batch4c-r02",
+      "n": 3363620,
+      "r": 0.005813546494998506,
+      "above_095": false
+    },
+    {
+      "left": "VAR-GAP-REJECTION-001-03",
+      "right": "fc__auction_instability_001_05",
+      "signed_review": "batch4c-r02",
+      "n": 3363620,
+      "r": -0.0018379627799807784,
+      "above_095": false
+    },
+    {
+      "left": "VAR-GAP-REJECTION-001-05",
+      "right": "fc__auction_instability_001_01",
+      "signed_review": "batch4c-r02",
+      "n": 2960432,
+      "r": -0.0029716262615994363,
+      "above_095": false
+    },
+    {
+      "left": "VAR-GAP-REJECTION-001-05",
+      "right": "fc__auction_instability_001_02",
+      "signed_review": "batch4c-r02",
+      "n": 2960432,
+      "r": -0.003220081494709433,
+      "above_095": false
+    },
+    {
+      "left": "VAR-GAP-REJECTION-001-05",
+      "right": "fc__auction_instability_001_03",
+      "signed_review": "batch4c-r02",
+      "n": 2897932,
+      "r": -0.0033950156290177137,
+      "above_095": false
+    },
+    {
+      "left": "VAR-GAP-REJECTION-001-05",
+      "right": "fc__auction_instability_001_04",
+      "signed_review": "batch4c-r02",
+      "n": 3022303,
+      "r": -0.0049966896293752346,
+      "above_095": false
+    },
+    {
+      "left": "VAR-GAP-REJECTION-001-05",
+      "right": "fc__auction_instability_001_05",
+      "signed_review": "batch4c-r02",
+      "n": 3022303,
+      "r": 0.003997917635742654,
+      "above_095": false
+    },
+    {
+      "left": "VAR-GAP-REJECTION-001-01",
+      "right": "fc__exec_crossday_001_01",
+      "signed_review": "batch1b-r18",
+      "n": 3401936,
+      "r": 0.008978752894920231,
+      "above_095": false
+    },
+    {
+      "left": "VAR-GAP-REJECTION-001-01",
+      "right": "fc__exec_crossday_001_02",
+      "signed_review": "batch1b-r18",
+      "n": 3416686,
+      "r": 0.003317709185284173,
+      "above_095": false
+    },
+    {
+      "left": "VAR-GAP-REJECTION-001-01",
+      "right": "fc__exec_crossday_001_04",
+      "signed_review": "batch1b-r18",
+      "n": 3400507,
+      "r": 0.011615367477488254,
+      "above_095": false
+    },
+    {
+      "left": "VAR-GAP-REJECTION-001-01",
+      "right": "fc__exec_crossday_001_05",
+      "signed_review": "batch1b-r18",
+      "n": 3194182,
+      "r": -0.0021690558401061817,
+      "above_095": false
+    },
+    {
+      "left": "VAR-GAP-REJECTION-001-01",
+      "right": "fc__industry_algoflow_001_01",
+      "signed_review": "batch1b-r18",
+      "n": 3429775,
+      "r": 0.13867342088129542,
+      "above_095": false
+    },
+    {
+      "left": "VAR-GAP-REJECTION-001-01",
+      "right": "fc__industry_algoflow_001_02",
+      "signed_review": "batch1b-r18",
+      "n": 3223760,
+      "r": 0.1389616953469359,
+      "above_095": false
+    },
+    {
+      "left": "VAR-GAP-REJECTION-001-03",
+      "right": "fc__exec_crossday_001_01",
+      "signed_review": "batch1b-r18",
+      "n": 3400507,
+      "r": 0.0068565506069314395,
+      "above_095": false
+    },
+    {
+      "left": "VAR-GAP-REJECTION-001-03",
+      "right": "fc__exec_crossday_001_02",
+      "signed_review": "batch1b-r18",
+      "n": 3414445,
+      "r": 0.00181387421501985,
+      "above_095": false
+    },
+    {
+      "left": "VAR-GAP-REJECTION-001-03",
+      "right": "fc__exec_crossday_001_04",
+      "signed_review": "batch1b-r18",
+      "n": 3400507,
+      "r": 0.01163471038507953,
+      "above_095": false
+    },
+    {
+      "left": "VAR-GAP-REJECTION-001-03",
+      "right": "fc__exec_crossday_001_05",
+      "signed_review": "batch1b-r18",
+      "n": 3194182,
+      "r": -0.0028627091216394387,
+      "above_095": false
+    },
+    {
+      "left": "VAR-GAP-REJECTION-001-03",
+      "right": "fc__industry_algoflow_001_01",
+      "signed_review": "batch1b-r18",
+      "n": 3429775,
+      "r": 0.12381092726574455,
+      "above_095": false
+    },
+    {
+      "left": "VAR-GAP-REJECTION-001-03",
+      "right": "fc__industry_algoflow_001_02",
+      "signed_review": "batch1b-r18",
+      "n": 3223760,
+      "r": 0.12491526912829802,
+      "above_095": false
+    },
+    {
+      "left": "VAR-GAP-REJECTION-001-05",
+      "right": "fc__exec_crossday_001_01",
+      "signed_review": "batch1b-r18",
+      "n": 3073046,
+      "r": -0.010537916499148089,
+      "above_095": false
+    },
+    {
+      "left": "VAR-GAP-REJECTION-001-05",
+      "right": "fc__exec_crossday_001_02",
+      "signed_review": "batch1b-r18",
+      "n": 3076506,
+      "r": -0.011089265055841008,
+      "above_095": false
+    },
+    {
+      "left": "VAR-GAP-REJECTION-001-05",
+      "right": "fc__exec_crossday_001_04",
+      "signed_review": "batch1b-r18",
+      "n": 3073046,
+      "r": -0.005638886546069822,
+      "above_095": false
+    },
+    {
+      "left": "VAR-GAP-REJECTION-001-05",
+      "right": "fc__exec_crossday_001_05",
+      "signed_review": "batch1b-r18",
+      "n": 3051942,
+      "r": -0.000655245980093695,
+      "above_095": false
+    },
+    {
+      "left": "VAR-GAP-REJECTION-001-05",
+      "right": "fc__industry_algoflow_001_01",
+      "signed_review": "batch1b-r18",
+      "n": 3077077,
+      "r": 0.138928379314041,
+      "above_095": false
+    },
+    {
+      "left": "VAR-GAP-REJECTION-001-05",
+      "right": "fc__industry_algoflow_001_02",
+      "signed_review": "batch1b-r18",
+      "n": 3074865,
+      "r": 0.13862337418157003,
+      "above_095": false
+    }
+  ],
+  "pairs_over_095": [
+    {
+      "left": "VAR-GAP-REJECTION-001-01",
+      "right": "VAR-GAP-REJECTION-001-03",
+      "n": 3429775,
+      "r": 0.9849325864196661,
+      "above_095": true
+    }
+  ],
+  "comparison_proof": {
+    "r02_complete_sha256": "3c1dc4c2365724196ca544d34b4fe7f2618c6ab3a146ff38fd81483b97c7baa2",
+    "batch1b_supplement_sha256": "09bf63f7b60b5df11dadd63c31f468aee9781284c387141aadbedf8a87cbfdfd",
+    "manifest": {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/factor-candidates/batch1b/fc-batch1b-20261107-r01/runs/r01/full/values/manifest.json",
+      "sha256": "e021f6b8b744a4a7217fa3898ceb9d296705aec5e1a8bf85104e36aabef19a75"
+    }
+  },
+  "source": {
+    "files": [
+      {
+        "path": "/home/wenjie/hdd-store/outputs/sirui/factor-candidates/batch4c/fc-batch4c-20261107-r03/events/daily/000.parquet",
+        "sha256": "f3a735f640facc8f796db646c8b389186ad44fa5ae9e87ada901f2cd38c174d4",
+        "bytes": 303954,
+        "rows": 15496
+      },
+      {
+        "path": "/home/wenjie/hdd-store/outputs/sirui/factor-candidates/batch4c/fc-batch4c-20261107-r03/events/daily/001.parquet",
+        "sha256": "f9369483de26ccb28028351ac842ae457f483cea1c1b93d2cde897eebb421f90",
+        "bytes": 646767,
+        "rows": 40775
+      },
+      {
+        "path": "/home/wenjie/hdd-store/outputs/sirui/factor-candidates/batch4c/fc-batch4c-20261107-r03/events/daily/002.parquet",
+        "sha256": "6e8e2e55191878bec50f8d073cf4f086765fe71b2f307583afd7f36da308b2a9",
+        "bytes": 663622,
+        "rows": 40803
+      },
+      {
+        "path": "/home/wenjie/hdd-store/outputs/sirui/factor-candidates/batch4c/fc-batch4c-20261107-r03/events/daily/003.parquet",
+        "sha256": "db947fc4e1f917d9e32e99172f66088fc760172e5b3b9ecc093a000752aa93a9",
+        "bytes": 653462,
+        "rows": 40823
+      },
+      {
+        "path": "/home/wenjie/hdd-store/outputs/sirui/factor-candidates/batch4c/fc-batch4c-20261107-r03/events/daily/004.parquet",
+        "sha256": "b9457b4ee097b7faa30fc313abdb53675ac85d8eaeebdbdee223605511102aaa",
+        "bytes": 647989,
+        "rows": 40844
+      },
+      {
+        "path": "/home/wenjie/hdd-store/outputs/sirui/factor-candidates/batch4c/fc-batch4c-20261107-r03/events/daily/005.parquet",
+        "sha256": "550b405f8b92bfd53c3a7b94593b8404e69162b0526ec2e57d2a339ad82f7a82",
+        "bytes": 668707,
+        "rows": 40855
+      },
+      {
+        "path": "/home/wenjie/hdd-store/outputs/sirui/factor-candidates/batch4c/fc-batch4c-20261107-r03/events/daily/006.parquet",
+        "sha256": "34fda3c96b805e4abdefedd749f950ee779f257a82ee4f9f6e24ac8d1ab8d096",
+        "bytes": 677891,
+        "rows": 40863
+      },
+      {
+        "path": "/home/wenjie/hdd-store/outputs/sirui/factor-candidates/batch4c/fc-batch4c-20261107-r03/events/daily/007.parquet",
+        "sha256": "baa3f9200d4d8f4d176e3e733cd0d0db0c365f157cb4252f0cd252f52cb6b131",
+        "bytes": 680816,
+        "rows": 40880
+      },
+      {
+        "path": "/home/wenjie/hdd-store/outputs/sirui/factor-candidates/batch4c/fc-batch4c-20261107-r03/events/daily/008.parquet",
+        "sha256": "525eba56837f48f32696b4be1744c67e6b21988d7da03aaeef9e5cbf1d92df9f",
+        "bytes": 663598,
+        "rows": 40899
+      },
+      {
+        "path": "/home/wenjie/hdd-store/outputs/sirui/factor-candidates/batch4c/fc-batch4c-20261107-r03/events/daily/009.parquet",
+        "sha256": "8324bc67ceab72916e714d1d7c4f53d6093c6e4bbe2acd17ce6aa85949cdcaf9",
+        "bytes": 657428,
+        "rows": 40915
+      },
+      {
+        "path": "/home/wenjie/hdd-store/outputs/sirui/factor-candidates/batch4c/fc-batch4c-20261107-r03/events/daily/010.parquet",
+        "sha256": "c443e60924c959c989d7e2a4f4c82c7705db4bedf84cd35227cf82a90c74aa9f",
+        "bytes": 637336,
+        "rows": 40899
+      },
+      {
+        "path": "/home/wenjie/hdd-store/outputs/sirui/factor-candidates/batch4c/fc-batch4c-20261107-r03/events/daily/011.parquet",
+        "sha256": "0cd0083f88e3248e19b950c66bf1f4816a8599532d099160d3369877ff7cba7f",
+        "bytes": 677139,
+        "rows": 40910
+      },
+      {
+        "path": "/home/wenjie/hdd-store/outputs/sirui/factor-candidates/batch4c/fc-batch4c-20261107-r03/events/daily/012.parquet",
+        "sha256": "235b16f02ae216738f9b84c99eb6dc7591142abe3a595a85a6c1f056943e411b",
+        "bytes": 671381,
+        "rows": 40912
+      },
+      {
+        "path": "/home/wenjie/hdd-store/outputs/sirui/factor-candidates/batch4c/fc-batch4c-20261107-r03/events/daily/013.parquet",
+        "sha256": "98d2f9a4d78a6eaee5b6d3bf5d5917334b7186518fba9db3fa8252ae1583de2d",
+        "bytes": 671765,
+        "rows": 40911
+      },
+      {
+        "path": "/home/wenjie/hdd-store/outputs/sirui/factor-candidates/batch4c/fc-batch4c-20261107-r03/events/daily/014.parquet",
+        "sha256": "77c6354cd2d3807e88d32f357e6d7236d816d08dd34d2c283293f8b7d4952b76",
+        "bytes": 668047,
+        "rows": 40916
+      },
+      {
+        "path": "/home/wenjie/hdd-store/outputs/sirui/factor-candidates/batch4c/fc-batch4c-20261107-r03/events/daily/015.parquet",
+        "sha256": "4fa0c3f7dc09ec8948b5e2bf18585a5058b3a505237e781a0b439bb850e30087",
+        "bytes": 660421,
+        "rows": 40907
+      },
+      {
+        "path": "/home/wenjie/hdd-store/outputs/sirui/factor-candidates/batch4c/fc-batch4c-20261107-r03/events/daily/016.parquet",
+        "sha256": "dde4a9d09f751e9a6864c392fa6ef9e66b7afbbbffe309536b0b7196457ab58c",
+        "bytes": 662713,
+        "rows": 40880
+      },
+      {
+        "path": "/home/wenjie/hdd-store/outputs/sirui/factor-candidates/batch4c/fc-batch4c-20261107-r03/events/daily/017.parquet",
+        "sha256": "35fe9b6aa8787ed359c36984d19db2b2d29cecff397373c32e8a879b6508044a",
+        "bytes": 665398,
+        "rows": 40854
+      },
+      {
+        "path": "/home/wenjie/hdd-store/outputs/sirui/factor-candidates/batch4c/fc-batch4c-20261107-r03/events/daily/018.parquet",
+        "sha256": "104bfa493eb37bf5985dc04dd0aa1ba8781f29f30b89be226ce20b5336e78dbc",
+        "bytes": 660426,
+        "rows": 40849
+      },
+      {
+        "path": "/home/wenjie/hdd-store/outputs/sirui/factor-candidates/batch4c/fc-batch4c-20261107-r03/events/daily/019.parquet",
+        "sha256": "54ef33aa7e036771289f0d79eafed067f772451aba5179cbdb65f64ef01d7c02",
+        "bytes": 659192,
+        "rows": 40823
+      },
+      {
+        "path": "/home/wenjie/hdd-store/outputs/sirui/factor-candidates/batch4c/fc-batch4c-20261107-r03/events/daily/020.parquet",
+        "sha256": "c96e001a21fccea08de2c30d9c129c81987d19003d1c529466c7c162abfa45ab",
+        "bytes": 654198,
+        "rows": 40791
+      },
+      {
+        "path": "/home/wenjie/hdd-store/outputs/sirui/factor-candidates/batch4c/fc-batch4c-20261107-r03/events/daily/021.parquet",
+        "sha256": "f56081f1a14d3fdf003caf1ee54df376b4dd623f76e867c979eada8f685907dd",
+        "bytes": 652805,
+        "rows": 40782
+      },
+      {
+        "path": "/home/wenjie/hdd-store/outputs/sirui/factor-candidates/batch4c/fc-batch4c-20261107-r03/events/daily/022.parquet",
+        "sha256": "0070c67b8a0fdb1d80a2df6c9bda5963594795e89e384330ec0ef8e309c30960",
+        "bytes": 654656,
+        "rows": 40787
+      },
+      {
+        "path": "/home/wenjie/hdd-store/outputs/sirui/factor-candidates/batch4c/fc-batch4c-20261107-r03/events/daily/023.parquet",
+        "sha256": "7d0277fe2fec83eaeeecd2d2f804314e09647e54a3050805b023c08a390c5049",
+        "bytes": 658895,
+        "rows": 40797
+      },
+      {
+        "path": "/home/wenjie/hdd-store/outputs/sirui/factor-candidates/batch4c/fc-batch4c-20261107-r03/events/daily/024.parquet",
+        "sha256": "30f4b7c64473843ff9b7c650266b71a05e0304941f9f3836f727a77500a8e18c",
+        "bytes": 648277,
+        "rows": 40806
+      },
+      {
+        "path": "/home/wenjie/hdd-store/outputs/sirui/factor-candidates/batch4c/fc-batch4c-20261107-r03/events/daily/025.parquet",
+        "sha256": "15997a6c10e40a165e867e3843efd5bc21b7e5f5ba7940801466b50471993f5d",
+        "bytes": 668760,
+        "rows": 40839
+      },
+      {
+        "path": "/home/wenjie/hdd-store/outputs/sirui/factor-candidates/batch4c/fc-batch4c-20261107-r03/events/daily/026.parquet",
+        "sha256": "4fe6c8e821a35457c86c4f04ab88783a6af65eff961861a23107ebdfd0a34e61",
+        "bytes": 665725,
+        "rows": 40860
+      },
+      {
+        "path": "/home/wenjie/hdd-store/outputs/sirui/factor-candidates/batch4c/fc-batch4c-20261107-r03/events/daily/027.parquet",
+        "sha256": "cbe3c4f401e9935bf6174b8d9b8f1cea3ec35fafc9c457bc677f22c2abe18aa2",
+        "bytes": 659431,
+        "rows": 40873
+      },
+      {
+        "path": "/home/wenjie/hdd-store/outputs/sirui/factor-candidates/batch4c/fc-batch4c-20261107-r03/events/daily/028.parquet",
+        "sha256": "371e308864b9e749584e0958f5c3b09073a24e08137736b0ea263482354661ff",
+        "bytes": 654486,
+        "rows": 40899
+      },
+      {
+        "path": "/home/wenjie/hdd-store/outputs/sirui/factor-candidates/batch4c/fc-batch4c-20261107-r03/events/daily/029.parquet",
+        "sha256": "5a5e11ed5ff0babec5195953afeea6382285d44f4ce181c16d6d381b35ec8073",
+        "bytes": 657457,
+        "rows": 40923
+      },
+      {
+        "path": "/home/wenjie/hdd-store/outputs/sirui/factor-candidates/batch4c/fc-batch4c-20261107-r03/events/daily/030.parquet",
+        "sha256": "d8b4980cdfb75297a17e3bb1a5f0a04cd9fa4ef832c93c40ec8e808b236f619e",
+        "bytes": 671534,
+        "rows": 40948
+      },
+      {
+        "path": "/home/wenjie/hdd-store/outputs/sirui/factor-candidates/batch4c/fc-batch4c-20261107-r03/events/daily/031.parquet",
+        "sha256": "c723e4233925fc696414230af7d3001425b74f5830900d9f275a6dc071795f0e",
+        "bytes": 661613,
+        "rows": 40974
+      },
+      {
+        "path": "/home/wenjie/hdd-store/outputs/sirui/factor-candidates/batch4c/fc-batch4c-20261107-r03/events/daily/032.parquet",
+        "sha256": "e6a7e46fba937095d4528d7c7705def62fe3f61c622eb9972127b699c1374f75",
+        "bytes": 668713,
+        "rows": 41006
+      },
+      {
+        "path": "/home/wenjie/hdd-store/outputs/sirui/factor-candidates/batch4c/fc-batch4c-20261107-r03/events/daily/033.parquet",
+        "sha256": "4a570cc96f7d1f6827bc4dfaf46781944fe06b506399aa02d70941f10e759bca",
+        "bytes": 677257,
+        "rows": 41042
+      },
+      {
+        "path": "/home/wenjie/hdd-store/outputs/sirui/factor-candidates/batch4c/fc-batch4c-20261107-r03/events/daily/034.parquet",
+        "sha256": "1b5e64f0fbb1f687adb681b2755c193125a140102dc3ca89b630b70b08343653",
+        "bytes": 688165,
+        "rows": 41040
+      },
+      {
+        "path": "/home/wenjie/hdd-store/outputs/sirui/factor-candidates/batch4c/fc-batch4c-20261107-r03/events/daily/035.parquet",
+        "sha256": "665c5e49e6b689dca61c237c8370e9563aa6bf0ce89bd269e6ed17b971f9d5ba",
+        "bytes": 683619,
+        "rows": 41044
+      },
+      {
+        "path": "/home/wenjie/hdd-store/outputs/sirui/factor-candidates/batch4c/fc-batch4c-20261107-r03/events/daily/036.parquet",
+        "sha256": "01ff4080bb75be4959ac14357607076957b4475acf9f0dbfa5c80704428a28f8",
+        "bytes": 680849,
+        "rows": 41050
+      },
+      {
+        "path": "/home/wenjie/hdd-store/outputs/sirui/factor-candidates/batch4c/fc-batch4c-20261107-r03/events/daily/037.parquet",
+        "sha256": "d35074d82db49d6e3213c04a2c09379ab09517feb63ebdc5cb5356dcada81cc5",
+        "bytes": 689122,
+        "rows": 41086
+      },
+      {
+        "path": "/home/wenjie/hdd-store/outputs/sirui/factor-candidates/batch4c/fc-batch4c-20261107-r03/events/daily/038.parquet",
+        "sha256": "047904bf69307f8f8529e2136e1b2ce13d68a18b75731249138405d91478fe76",
+        "bytes": 676766,
+        "rows": 41120
+      },
+      {
+        "path": "/home/wenjie/hdd-store/outputs/sirui/factor-candidates/batch4c/fc-batch4c-20261107-r03/events/daily/039.parquet",
+        "sha256": "66b7bf43c623b8ac909ef83fdd4f7259264f5451bf2eb8fc645bc1765e5a8ad6",
+        "bytes": 677725,
+        "rows": 41155
+      },
+      {
+        "path": "/home/wenjie/hdd-store/outputs/sirui/factor-candidates/batch4c/fc-batch4c-20261107-r03/events/daily/040.parquet",
+        "sha256": "d0e31c500e2142b1fb281e214424efe2a33182b8f1825fd6878bb244fb35409e",
+        "bytes": 675292,
+        "rows": 41177
+      },
+      {
+        "path": "/home/wenjie/hdd-store/outputs/sirui/factor-candidates/batch4c/fc-batch4c-20261107-r03/events/daily/041.parquet",
+        "sha256": "f89a7c417e78a36e00d1a7550bf149e82f94b88a63818acb2451d43b51700e04",
+        "bytes": 695056,
+        "rows": 41162
+      },
+      {
+        "path": "/home/wenjie/hdd-store/outputs/sirui/factor-candidates/batch4c/fc-batch4c-20261107-r03/events/daily/042.parquet",
+        "sha256": "8956ad1001b41a733154eddfa30422259d3128271d73a597da931ccedbf15f1b",
+        "bytes": 683870,
+        "rows": 41183
+      },
+      {
+        "path": "/home/wenjie/hdd-store/outputs/sirui/factor-candidates/batch4c/fc-batch4c-20261107-r03/events/daily/043.parquet",
+        "sha256": "07c1f77e07c115ba415fd353bc1c075e7b988bf2c0c4aeff233f32e88a78f3c9",
+        "bytes": 681965,
+        "rows": 41178
+      },
+      {
+        "path": "/home/wenjie/hdd-store/outputs/sirui/factor-candidates/batch4c/fc-batch4c-20261107-r03/events/daily/044.parquet",
+        "sha256": "b7930b1887f773fcfbb567b8f1c793293954bbcd10764c089d289f38298cb52c",
+        "bytes": 683965,
+        "rows": 41204
+      },
+      {
+        "path": "/home/wenjie/hdd-store/outputs/sirui/factor-candidates/batch4c/fc-batch4c-20261107-r03/events/daily/045.parquet",
+        "sha256": "4f5dcac532b4e9a382e3d11f6e724a119aa7f1fd6aac986673b6c786ca0e992c",
+        "bytes": 668904,
+        "rows": 41212
+      },
+      {
+        "path": "/home/wenjie/hdd-store/outputs/sirui/factor-candidates/batch4c/fc-batch4c-20261107-r03/events/daily/046.parquet",
+        "sha256": "b4bc1c582de812c11d133e7913354171580fd0d3aa02976461af3bbc30754803",
+        "bytes": 692369,
+        "rows": 41196
+      },
+      {
+        "path": "/home/wenjie/hdd-store/outputs/sirui/factor-candidates/batch4c/fc-batch4c-20261107-r03/events/daily/047.parquet",
+        "sha256": "a838629d6ad081d9469f41cdf6990e6f823722a58d3925dde58b8dc7e6212c3d",
+        "bytes": 694146,
+        "rows": 41187
+      },
+      {
+        "path": "/home/wenjie/hdd-store/outputs/sirui/factor-candidates/batch4c/fc-batch4c-20261107-r03/events/daily/048.parquet",
+        "sha256": "bc98dfc71ccfcff3158e7bc5667dffb96eeafb7cd7d1610e30a918bde50f5eff",
+        "bytes": 694511,
+        "rows": 41191
+      },
+      {
+        "path": "/home/wenjie/hdd-store/outputs/sirui/factor-candidates/batch4c/fc-batch4c-20261107-r03/events/daily/049.parquet",
+        "sha256": "71bf0eb2a549967f5e121e01ce15af54eb3e1b2f86ebc77ee0c813b7ef6e1c6c",
+        "bytes": 680874,
+        "rows": 41212
+      },
+      {
+        "path": "/home/wenjie/hdd-store/outputs/sirui/factor-candidates/batch4c/fc-batch4c-20261107-r03/events/daily/050.parquet",
+        "sha256": "2f41b92e0e519613979750bc312ff6065d9a97065a5ad5bbe4a73e5c2a7859db",
+        "bytes": 662388,
+        "rows": 41216
+      },
+      {
+        "path": "/home/wenjie/hdd-store/outputs/sirui/factor-candidates/batch4c/fc-batch4c-20261107-r03/events/daily/051.parquet",
+        "sha256": "d6079b1fb9d3413357cbfa600df214ef3901f3336176d1213fd22e2e5be0a6f7",
+        "bytes": 653041,
+        "rows": 41216
+      },
+      {
+        "path": "/home/wenjie/hdd-store/outputs/sirui/factor-candidates/batch4c/fc-batch4c-20261107-r03/events/daily/052.parquet",
+        "sha256": "433eedeaff7d837e19e1d21dfecd9cdcdacbf49e040aad662e42dd0a00a917ce",
+        "bytes": 706287,
+        "rows": 41224
+      },
+      {
+        "path": "/home/wenjie/hdd-store/outputs/sirui/factor-candidates/batch4c/fc-batch4c-20261107-r03/events/daily/053.parquet",
+        "sha256": "c701f3014b770d523a8311cb006b4891ce26c7acb84ace5e8d1a1db07b67fdab",
+        "bytes": 702623,
+        "rows": 41247
+      },
+      {
+        "path": "/home/wenjie/hdd-store/outputs/sirui/factor-candidates/batch4c/fc-batch4c-20261107-r03/events/daily/054.parquet",
+        "sha256": "5140da1029bed9f6d092f817243081a6702e45b086fa025e6379a0064a7b6c85",
+        "bytes": 702081,
+        "rows": 41261
+      },
+      {
+        "path": "/home/wenjie/hdd-store/outputs/sirui/factor-candidates/batch4c/fc-batch4c-20261107-r03/events/daily/055.parquet",
+        "sha256": "34128a8d2fbdaddb10ceee6f59379efe214dd49d9d74aab39e8390f488fde5c4",
+        "bytes": 695934,
+        "rows": 41290
+      },
+      {
+        "path": "/home/wenjie/hdd-store/outputs/sirui/factor-candidates/batch4c/fc-batch4c-20261107-r03/events/daily/056.parquet",
+        "sha256": "08609ecab54e551dd8a6572e4884a218f656fe4545c9c082be27624aff6bd6aa",
+        "bytes": 709100,
+        "rows": 41317
+      },
+      {
+        "path": "/home/wenjie/hdd-store/outputs/sirui/factor-candidates/batch4c/fc-batch4c-20261107-r03/events/daily/057.parquet",
+        "sha256": "f67c9707864a1b21ece681cf3465d44545864dcd1118677a0b5b0917f3961a9a",
+        "bytes": 701894,
+        "rows": 41330
+      },
+      {
+        "path": "/home/wenjie/hdd-store/outputs/sirui/factor-candidates/batch4c/fc-batch4c-20261107-r03/events/daily/058.parquet",
+        "sha256": "0f4ac3cf6296ce3317b343c0409a41dd938c49bcbbe8eae9d9a48c32aae209cd",
+        "bytes": 668928,
+        "rows": 41346
+      },
+      {
+        "path": "/home/wenjie/hdd-store/outputs/sirui/factor-candidates/batch4c/fc-batch4c-20261107-r03/events/daily/059.parquet",
+        "sha256": "a20e90f08595bb8d5ecdcd9dff6fd939e2b96b292fb5fc3664b88be7a6853b8f",
+        "bytes": 704890,
+        "rows": 41358
+      },
+      {
+        "path": "/home/wenjie/hdd-store/outputs/sirui/factor-candidates/batch4c/fc-batch4c-20261107-r03/events/daily/060.parquet",
+        "sha256": "8c3794cd69ca4dde6db39249cc5bf691077979880ae3f317318f45254dbd31d1",
+        "bytes": 718441,
+        "rows": 41404
+      },
+      {
+        "path": "/home/wenjie/hdd-store/outputs/sirui/factor-candidates/batch4c/fc-batch4c-20261107-r03/events/daily/061.parquet",
+        "sha256": "fca371662dc80a9fa9e59659b75e5d60bd03ca1c5eb3fe66a3c58a523ced4bf2",
+        "bytes": 729090,
+        "rows": 41449
+      },
+      {
+        "path": "/home/wenjie/hdd-store/outputs/sirui/factor-candidates/batch4c/fc-batch4c-20261107-r03/events/daily/062.parquet",
+        "sha256": "b511de2cde2713c944c1fc7f853c0a29469933add40b188e75005c4f80dbf050",
+        "bytes": 737871,
+        "rows": 41461
+      },
+      {
+        "path": "/home/wenjie/hdd-store/outputs/sirui/factor-candidates/batch4c/fc-batch4c-20261107-r03/events/daily/063.parquet",
+        "sha256": "98f4443c94a4dd0c597fb6ea707ee6de6387296b1e51fab1858a6bc09951c308",
+        "bytes": 716068,
+        "rows": 41463
+      },
+      {
+        "path": "/home/wenjie/hdd-store/outputs/sirui/factor-candidates/batch4c/fc-batch4c-20261107-r03/events/daily/064.parquet",
+        "sha256": "5aaa172a21844f8d2e70119ae81179b8d80e0b6c563b22cff00575ae6f5ac6a3",
+        "bytes": 731205,
+        "rows": 41494
+      },
+      {
+        "path": "/home/wenjie/hdd-store/outputs/sirui/factor-candidates/batch4c/fc-batch4c-20261107-r03/events/daily/065.parquet",
+        "sha256": "c353c701f8b3ec19b79647424e550291954edfc72bf144400909b3e3fa9b1816",
+        "bytes": 736975,
+        "rows": 41512
+      },
+      {
+        "path": "/home/wenjie/hdd-store/outputs/sirui/factor-candidates/batch4c/fc-batch4c-20261107-r03/events/daily/066.parquet",
+        "sha256": "20e8fdb11967b1ab3076791739b559ebb57d97217c9480cffaaaabe7ab429ddf",
+        "bytes": 734577,
+        "rows": 41519
+      },
+      {
+        "path": "/home/wenjie/hdd-store/outputs/sirui/factor-candidates/batch4c/fc-batch4c-20261107-r03/events/daily/067.parquet",
+        "sha256": "9504b2f6bb2affe1f7c38ffd4f31881071db3ae3817523dcacee0773f4e48adb",
+        "bytes": 721194,
+        "rows": 41524
+      },
+      {
+        "path": "/home/wenjie/hdd-store/outputs/sirui/factor-candidates/batch4c/fc-batch4c-20261107-r03/events/daily/068.parquet",
+        "sha256": "9dc100876806327b5ae2037e0edbd78046f39dcc08d6a5d8f4dd5c67d6c8d96e",
+        "bytes": 721895,
+        "rows": 41540
+      },
+      {
+        "path": "/home/wenjie/hdd-store/outputs/sirui/factor-candidates/batch4c/fc-batch4c-20261107-r03/events/daily/069.parquet",
+        "sha256": "dc85edaa3f9912f9cf3b51b36e84cb68ff6244560581faf5ce8b0860fb3472ef",
+        "bytes": 729020,
+        "rows": 41568
+      },
+      {
+        "path": "/home/wenjie/hdd-store/outputs/sirui/factor-candidates/batch4c/fc-batch4c-20261107-r03/events/daily/070.parquet",
+        "sha256": "916f48bebcb626c0b22cdc54ad85caa31c03467442c0f445f5b14d670cbd2673",
+        "bytes": 735752,
+        "rows": 41595
+      },
+      {
+        "path": "/home/wenjie/hdd-store/outputs/sirui/factor-candidates/batch4c/fc-batch4c-20261107-r03/events/daily/071.parquet",
+        "sha256": "fd6aa9ec6d6bae40b080767da0bdc677af86cf7ad030384cb758595068b4b6df",
+        "bytes": 736010,
+        "rows": 41611
+      },
+      {
+        "path": "/home/wenjie/hdd-store/outputs/sirui/factor-candidates/batch4c/fc-batch4c-20261107-r03/events/daily/072.parquet",
+        "sha256": "81af40b581c6e1a3ae9af0d6d4a71a7f1077fa6120123499106370c77b1e95ea",
+        "bytes": 735045,
+        "rows": 41641
+      },
+      {
+        "path": "/home/wenjie/hdd-store/outputs/sirui/factor-candidates/batch4c/fc-batch4c-20261107-r03/events/daily/073.parquet",
+        "sha256": "0f580eb425b136892458548d0ef6e87f920833f025c6f8473587baa2ff59a6fb",
+        "bytes": 739533,
+        "rows": 41652
+      },
+      {
+        "path": "/home/wenjie/hdd-store/outputs/sirui/factor-candidates/batch4c/fc-batch4c-20261107-r03/events/daily/074.parquet",
+        "sha256": "cc66f141b2b09dad5a51cb8ed772deab4c643a7c4d35b36ff8ca14bc81bdaac9",
+        "bytes": 735314,
+        "rows": 41649
+      },
+      {
+        "path": "/home/wenjie/hdd-store/outputs/sirui/factor-candidates/batch4c/fc-batch4c-20261107-r03/events/daily/075.parquet",
+        "sha256": "2da0b3dde154ee07fb6d70d84e6d735e3c8c9ebe429894c7d851aa134235f26b",
+        "bytes": 724771,
+        "rows": 41644
+      },
+      {
+        "path": "/home/wenjie/hdd-store/outputs/sirui/factor-candidates/batch4c/fc-batch4c-20261107-r03/events/daily/076.parquet",
+        "sha256": "3294ae5d66fe773cf47aa2f8d0b07f3482c6999199a16de6be377048e11dc252",
+        "bytes": 730588,
+        "rows": 41620
+      },
+      {
+        "path": "/home/wenjie/hdd-store/outputs/sirui/factor-candidates/batch4c/fc-batch4c-20261107-r03/events/daily/077.parquet",
+        "sha256": "7992a28e7d861c2cad9c6bcdd8e91c2bed0f1cc9da02fba8d06c5065c55e40e9",
+        "bytes": 676609,
+        "rows": 41598
+      },
+      {
+        "path": "/home/wenjie/hdd-store/outputs/sirui/factor-candidates/batch4c/fc-batch4c-20261107-r03/events/daily/078.parquet",
+        "sha256": "07045c58a4959286e117c522a97640edc952ec604c2381405d87e237f4a3a980",
+        "bytes": 706339,
+        "rows": 41612
+      },
+      {
+        "path": "/home/wenjie/hdd-store/outputs/sirui/factor-candidates/batch4c/fc-batch4c-20261107-r03/events/daily/079.parquet",
+        "sha256": "f1e64508c2693737ffd6f9710357733f0178188eb449a5f18db904e3f12a30b2",
+        "bytes": 717094,
+        "rows": 41645
+      },
+      {
+        "path": "/home/wenjie/hdd-store/outputs/sirui/factor-candidates/batch4c/fc-batch4c-20261107-r03/events/daily/080.parquet",
+        "sha256": "3702bd6f3d8c2effead84e0af8b38de037a8bcbee6c214af9a7ecbfad775e43a",
+        "bytes": 708859,
+        "rows": 41676
+      },
+      {
+        "path": "/home/wenjie/hdd-store/outputs/sirui/factor-candidates/batch4c/fc-batch4c-20261107-r03/events/daily/081.parquet",
+        "sha256": "8151d78bcb8f0cb7e93624e7c82f5122eb9af45b2e2356e2758d4c8159748f7b",
+        "bytes": 718027,
+        "rows": 41703
+      },
+      {
+        "path": "/home/wenjie/hdd-store/outputs/sirui/factor-candidates/batch4c/fc-batch4c-20261107-r03/events/daily/082.parquet",
+        "sha256": "616a4492918905c05406a9f531bc844be0a730d62ef7e88f99994eacd57e0cd8",
+        "bytes": 708279,
+        "rows": 41741
+      },
+      {
+        "path": "/home/wenjie/hdd-store/outputs/sirui/factor-candidates/batch4c/fc-batch4c-20261107-r03/events/daily/083.parquet",
+        "sha256": "f15b8a8fb92720a478f824c466d07bbb63d993110d8fea6468f95c8008914c36",
+        "bytes": 709296,
+        "rows": 41769
+      },
+      {
+        "path": "/home/wenjie/hdd-store/outputs/sirui/factor-candidates/batch4c/fc-batch4c-20261107-r03/events/daily/084.parquet",
+        "sha256": "8d6a9a5f0e074b77772a05c639d662d205f7a2f73e319f20a9174f0c9618810e",
+        "bytes": 706413,
+        "rows": 42960
+      },
+      {
+        "path": "/home/wenjie/hdd-store/outputs/sirui/factor-candidates/batch4c/fc-batch4c-20261107-r03/events/daily/085.parquet",
+        "sha256": "9ad112fa6a891cd67e029bbc7262650e5f322716a4329db2ba96f4ee46a33734",
+        "bytes": 574191,
+        "rows": 33652
+      }
+    ],
+    "market_days": 1366,
+    "stocks": 3510245,
+    "query_count": 16360,
+    "read_rows": 358620943,
+    "retained_rows": 358375990,
+    "bytes_read": 130438232619,
+    "sql_lock_wait_seconds": 2.8323879670351744,
+    "trading_window_wait_seconds": 0.15164101496338844,
+    "parse_seconds": 344.29735250398517
+  },
+  "retained_source_bytes": 74170364,
+  "retained_source_files": 102,
+  "retention_policy": "long_term_no_lifecycle_retirement",
+  "doris_authorization": "用户 2026-11-07 允许查询Doris",
+  "unchanged_variants": [
+    "VAR-VOL-LIMITROOM-001-03",
+    "VAR-VOL-LIMITROOM-001-04",
+    "VAR-AUCTION-INSTABILITY-001-01",
+    "VAR-AUCTION-INSTABILITY-001-02",
+    "VAR-AUCTION-INSTABILITY-001-03",
+    "VAR-AUCTION-INSTABILITY-001-04",
+    "VAR-AUCTION-INSTABILITY-001-05"
+  ],
+  "native_acceptance_receipt": {
+    "path": "/home/wenjie/hdd-store/outputs/sirui/factor-candidates/batch4c/fc-batch4c-20261107-r03/acceptance.json",
+    "sha256": "081998b88cf62af9eb27c56d2a2984960fa5eafe1cf6d13d44f421773ac3f2ce"
+  },
+  "native_complete_receipt": {
+    "path": "/home/wenjie/hdd-store/outputs/sirui/factor-candidates/batch4c/fc-batch4c-20261107-r03/COMPLETE.json",
+    "sha256": "e43b3bf4e4e53133997fa9093eba1c1e1ea73a3ac7e69f80359a3cde77e7a0f7"
+  },
+  "runtime_receipt": {
+    "path": "/home/wenjie/hdd-store/outputs/sirui/factor-candidates/batch4c/fc-batch4c-20261107-r03/runtime/compute-execution.json",
+    "sha256": "611b6c045c885a104602c704991f519390e3be01cfcfa41f43a14a50cce4dfa2",
+    "bytes": 36364
+  },
+  "guards": [
+    {
+      "pointer": "compute-guard-pointer.txt",
+      "path": "/home/wenjie/hdd-store/outputs/sirui/algobench/reports/guard/fc-gap-round21-compute-01a1b49f-r01_20261107T064048Z_7806c393d4e24e53ba075e57e3e971a3.json",
+      "sha256": "eb0d1cba7dff7f9ad4734d0b3f11bc672f815db4460fdb7f241468df7f0c6a5b",
+      "bytes": 7086,
+      "document": {
+        "argv": [
+          "/tmp/wenjie-sirui-server-environment/ca84a8498b019bf0/venv/bin/python",
+          "-u",
+          "scripts/run_factor_candidates_batch4_round21.py",
+          "--revision",
+          "36fe54962a2e72f7ee94fee46cf15dcba2a9e808",
+          "--hot",
+          "/tmp/wenjie-fc-round20-gap-round21-01a1b49f-hot",
+          "--root",
+          "/home/wenjie/hdd-store/outputs/sirui/factor-candidates/batch4c/fc-batch4c-20261107-r03",
+          "--workers",
+          "15",
+          "--other-s3-bytes",
+          "5637144576",
+          "--s3-base-floor-bytes",
+          "239354111922",
+          "--attempt",
+          "r01"
+        ],
+        "business_command_timing": {
+          "active_wall_seconds": 54.03589711897075,
+          "boundary": "before child process creation through command exit; active clock excludes confirmed trading freezes",
+          "command": [
+            "/tmp/wenjie-sirui-server-environment/ca84a8498b019bf0/venv/bin/python",
+            "-u",
+            "scripts/run_factor_candidates_batch4_round21.py",
+            "--revision",
+            "36fe54962a2e72f7ee94fee46cf15dcba2a9e808",
+            "--hot",
+            "/tmp/wenjie-fc-round20-gap-round21-01a1b49f-hot",
+            "--root",
+            "/home/wenjie/hdd-store/outputs/sirui/factor-candidates/batch4c/fc-batch4c-20261107-r03",
+            "--workers",
+            "15",
+            "--other-s3-bytes",
+            "5637144576",
+            "--s3-base-floor-bytes",
+            "239354111922",
+            "--attempt",
+            "r01"
+          ],
+          "end_epoch": 1794033703.477907,
+          "exit_code": 1,
+          "raw_wall_seconds": 54.03587302751839,
+          "schema_version": "guard-business-command-timing-v1",
+          "start_epoch": 1794033649.4420326
+        },
+        "cleanup_elapsed_seconds": 0.0,
+        "cpu_quota": "1600%",
+        "end_ts": "2026-11-07T06:41:44.541102Z",
+        "exit_code": 1,
+        "git_revision": "36fe54962a2e72f7ee94fee46cf15dcba2a9e808",
+        "guard_error": null,
+        "hostname": "dataserver-1",
+        "killed_by_guard": false,
+        "lock_name": "heavy_task",
+        "memory_high": null,
+        "memory_max": "48G",
+        "memory_swap_max": "0",
+        "mode": "systemd",
+        "name": "fc-gap-round21-compute-01a1b49f-r01",
+        "parent_slice": {
+          "events_delta": {
+            "high": 0,
+            "low": 0,
+            "max": 0,
+            "oom": 0,
+            "oom_group_kill": 0,
+            "oom_kill": 0,
+            "sock_throttled": 0
+          },
+          "events_end": {
+            "high": 23015259,
+            "low": 0,
+            "max": 0,
+            "oom": 0,
+            "oom_group_kill": 0,
+            "oom_kill": 0,
+            "sock_throttled": 0
+          },
+          "events_source": "memory.events.local",
+          "events_start": {
+            "high": 23015259,
+            "low": 0,
+            "max": 0,
+            "oom": 0,
+            "oom_group_kill": 0,
+            "oom_kill": 0,
+            "sock_throttled": 0
+          },
+          "high": 128849018880,
+          "max": 137438953472,
+          "path": "/sys/fs/cgroup/user.slice/user-1005.slice",
+          "peak_bytes": 8836554752
+        },
+        "peak_source": "memory.peak",
+        "psi_memory": {
+          "end": "some avg10=3.12 avg60=1.45 avg300=0.39 total=24236840967\nfull avg10=3.12 avg60=1.45 avg300=0.39 total=24037854322",
+          "start": "some avg10=0.00 avg60=0.00 avg300=0.00 total=24235413675\nfull avg10=0.00 avg60=0.00 avg300=0.00 total=24036427172"
+        },
+        "resource_evidence": {
+          "average_effective_cores": {
+            "source": "cgroup_v2",
+            "status": "observed"
+          },
+          "cpu_system_seconds": {
+            "source": "cgroup_v2",
+            "status": "observed"
+          },
+          "cpu_throttled_seconds": {
+            "source": "cgroup_v2",
+            "status": "observed"
+          },
+          "cpu_usage_seconds": {
+            "source": "cgroup_v2",
+            "status": "observed"
+          },
+          "cpu_user_seconds": {
+            "source": "cgroup_v2",
+            "status": "observed"
+          },
+          "io_read_bytes": {
+            "source": "procfs_cgroup_processes",
+            "status": "observed"
+          },
+          "io_read_operations": {
+            "source": "procfs_cgroup_processes",
+            "status": "observed"
+          },
+          "io_write_bytes": {
+            "source": "procfs_cgroup_processes",
+            "status": "observed"
+          },
+          "io_write_operations": {
+            "source": "procfs_cgroup_processes",
+            "status": "observed"
+          },
+          "memory_current_end_bytes": {
+            "source": "cgroup_v2",
+            "status": "observed"
+          },
+          "memory_peak_bytes": {
+            "source": "cgroup_v2",
+            "status": "observed"
+          },
+          "swap_peak_bytes": {
+            "source": "cgroup_v2",
+            "status": "observed"
+          },
+          "wall_seconds": {
+            "source": "guard_monotonic_clock",
+            "status": "observed"
+          }
+        },
+        "resource_usage": {
+          "average_effective_cores": 0.7169254407194847,
+          "cpu_system_seconds": 21.77725,
+          "cpu_throttled_seconds": 0.0,
+          "cpu_usage_seconds": 39.494199,
+          "cpu_user_seconds": 17.71695,
+          "io_read_bytes": 110592,
+          "io_read_operations": 367126,
+          "io_write_bytes": 811,
+          "io_write_operations": 108148,
+          "memory_current_end_bytes": 22421504,
+          "memory_peak_bytes": 4633403392,
+          "swap_peak_bytes": 0,
+          "wall_seconds": 55.08829336613417
+        },
+        "scope": {
+          "events_delta": {
+            "high": 0,
+            "low": 0,
+            "max": 0,
+            "oom": 0,
+            "oom_group_kill": 0,
+            "oom_kill": 0,
+            "sock_throttled": 0
+          },
+          "events_end": {
+            "high": 0,
+            "low": 0,
+            "max": 0,
+            "oom": 0,
+            "oom_group_kill": 0,
+            "oom_kill": 0,
+            "sock_throttled": 0
+          },
+          "events_source": "memory.events",
+          "events_start": {
+            "high": 0,
+            "low": 0,
+            "max": 0,
+            "oom": 0,
+            "oom_group_kill": 0,
+            "oom_kill": 0,
+            "sock_throttled": 0
+          }
+        },
+        "scope_cleanup_by_guard": false,
+        "scope_empty_after_cleanup": null,
+        "scope_kill_escalated": false,
+        "scope_memory_peak_bytes": 4633403392,
+        "scope_unit": "guard-fc-gap-round21-compute-01a1b49f-r01-21b30dcb.scope",
+        "sentinel_exit_code": 1,
+        "start_ts": "2026-11-07T06:40:48.850078Z",
+        "termination_reason": "command_nonzero_exit",
+        "trading_window": {
+          "active_wall_seconds": 55.08829336613417,
+          "backup": {
+            "attempts": [],
+            "check_failures": 0,
+            "checkpoints": {
+              "missing_requested": "2026-11-07T08:57:00+08:00",
+              "missing_started": "2026-11-07T08:52:00+08:00",
+              "thaw": "2026-11-07T09:36:00+08:00"
+            },
+            "errors": [],
+            "last_check_error": null,
+            "retry_seconds": 30
+          },
+          "freeze_intervals": [],
+          "frozen_seconds": 0,
+          "helper_event_log": "/run/user/1005/sirui-trading-events/guard-fc-gap-round21-compute-01a1b49f-r01-21b30dcb.scope.jsonl",
+          "helper_events": [],
+          "helper_python": "/usr/bin/python3.14",
+          "policy": "freeze",
+          "start_wait_seconds": 3.2000000000000005e-05,
+          "test_override": null,
+          "test_pause_grace_seconds": null,
+          "test_skipped_timers": []
+        },
+        "watchdog": {
+          "check_interval_seconds": 60.0,
+          "cpu_progress": {
+            "enabled": true,
+            "last_observed_delta_usec": 0,
+            "marks": 0,
+            "min_delta_usec": 1000000,
+            "usage_baseline_usec": 29082
+          },
+          "enabled": true,
+          "idle_seconds": 55.06617928855121,
+          "last_progress_source": "command_started",
+          "last_progress_ts": "2026-11-07T06:40:49.440985Z",
+          "paths": [
+            "/tmp/wenjie-fc-round20-gap-round21-01a1b49f-control/compute.log"
+          ],
+          "termination_reason": null,
+          "timeout_seconds": 900.0,
+          "trigger_ts": null,
+          "triggered": false
+        }
+      }
+    },
+    {
+      "pointer": "compute-r02-guard-pointer.txt",
+      "path": "/home/wenjie/hdd-store/outputs/sirui/algobench/reports/guard/fc-gap-round21-compute-01a1b49f-r02_20261107T064351Z_abdf5520cde14c5cb9358c9d4fc89952.json",
+      "sha256": "91dcc33c1fd8fd721a4e76e40f0ed2738e3187b7b44bea6cffa6c8deaf7ec0fc",
+      "bytes": 6882,
+      "document": {
+        "argv": [
+          "/tmp/wenjie-sirui-server-environment/ca84a8498b019bf0/venv/bin/python",
+          "-u",
+          "scripts/run_factor_candidates_batch4_round21.py",
+          "--revision",
+          "672a8349e7ebaf438bac6d84f004fc31a7e1b843",
+          "--hot",
+          "/tmp/wenjie-fc-round20-gap-round21-01a1b49f-hot",
+          "--workers",
+          "15",
+          "--other-s3-bytes",
+          "5637144576",
+          "--s3-base-floor-bytes",
+          "239354111922",
+          "--attempt",
+          "r02"
+        ],
+        "business_command_timing": {
+          "active_wall_seconds": 3560.5420291740447,
+          "boundary": "before child process creation through command exit; active clock excludes confirmed trading freezes",
+          "command": [
+            "/tmp/wenjie-sirui-server-environment/ca84a8498b019bf0/venv/bin/python",
+            "-u",
+            "scripts/run_factor_candidates_batch4_round21.py",
+            "--revision",
+            "672a8349e7ebaf438bac6d84f004fc31a7e1b843",
+            "--hot",
+            "/tmp/wenjie-fc-round20-gap-round21-01a1b49f-hot",
+            "--workers",
+            "15",
+            "--other-s3-bytes",
+            "5637144576",
+            "--s3-base-floor-bytes",
+            "239354111922",
+            "--attempt",
+            "r02"
+          ],
+          "end_epoch": 1794037392.0824053,
+          "exit_code": 0,
+          "raw_wall_seconds": 3560.5419903043658,
+          "schema_version": "guard-business-command-timing-v1",
+          "start_epoch": 1794033831.5404134
+        },
+        "cleanup_elapsed_seconds": 0.0,
+        "cpu_quota": "1600%",
+        "end_ts": "2026-11-07T07:43:12.923594Z",
+        "exit_code": 0,
+        "git_revision": "672a8349e7ebaf438bac6d84f004fc31a7e1b843",
+        "guard_error": null,
+        "hostname": "dataserver-1",
+        "killed_by_guard": false,
+        "lock_name": "heavy_task",
+        "memory_high": null,
+        "memory_max": "48G",
+        "memory_swap_max": "0",
+        "mode": "systemd",
+        "name": "fc-gap-round21-compute-01a1b49f-r02",
+        "parent_slice": {
+          "events_delta": {
+            "high": 0,
+            "low": 0,
+            "max": 0,
+            "oom": 0,
+            "oom_group_kill": 0,
+            "oom_kill": 0,
+            "sock_throttled": 0
+          },
+          "events_end": {
+            "high": 23015259,
+            "low": 0,
+            "max": 0,
+            "oom": 0,
+            "oom_group_kill": 0,
+            "oom_kill": 0,
+            "sock_throttled": 0
+          },
+          "events_source": "memory.events.local",
+          "events_start": {
+            "high": 23015259,
+            "low": 0,
+            "max": 0,
+            "oom": 0,
+            "oom_group_kill": 0,
+            "oom_kill": 0,
+            "sock_throttled": 0
+          },
+          "high": 128849018880,
+          "max": 137438953472,
+          "path": "/sys/fs/cgroup/user.slice/user-1005.slice",
+          "peak_bytes": 10285993984
+        },
+        "peak_source": "memory.peak",
+        "psi_memory": {
+          "end": "some avg10=0.52 avg60=1.97 avg300=1.08 total=24247082224\nfull avg10=0.52 avg60=1.97 avg300=1.08 total=24048087725",
+          "start": "some avg10=0.00 avg60=0.17 avg300=0.24 total=24236858992\nfull avg10=0.00 avg60=0.17 avg300=0.24 total=24037872345"
+        },
+        "resource_evidence": {
+          "average_effective_cores": {
+            "source": "cgroup_v2",
+            "status": "observed"
+          },
+          "cpu_system_seconds": {
+            "source": "cgroup_v2",
+            "status": "observed"
+          },
+          "cpu_throttled_seconds": {
+            "source": "cgroup_v2",
+            "status": "observed"
+          },
+          "cpu_usage_seconds": {
+            "source": "cgroup_v2",
+            "status": "observed"
+          },
+          "cpu_user_seconds": {
+            "source": "cgroup_v2",
+            "status": "observed"
+          },
+          "io_read_bytes": {
+            "source": "procfs_cgroup_processes",
+            "status": "observed"
+          },
+          "io_read_operations": {
+            "source": "procfs_cgroup_processes",
+            "status": "observed"
+          },
+          "io_write_bytes": {
+            "source": "procfs_cgroup_processes",
+            "status": "observed"
+          },
+          "io_write_operations": {
+            "source": "procfs_cgroup_processes",
+            "status": "observed"
+          },
+          "memory_current_end_bytes": {
+            "source": "cgroup_v2",
+            "status": "observed"
+          },
+          "memory_peak_bytes": {
+            "source": "cgroup_v2",
+            "status": "observed"
+          },
+          "swap_peak_bytes": {
+            "source": "cgroup_v2",
+            "status": "observed"
+          },
+          "wall_seconds": {
+            "source": "guard_monotonic_clock",
+            "status": "observed"
+          }
+        },
+        "resource_usage": {
+          "average_effective_cores": 1.539483896444313,
+          "cpu_system_seconds": 367.249224,
+          "cpu_throttled_seconds": 0.0,
+          "cpu_usage_seconds": 5482.232848,
+          "cpu_user_seconds": 5114.983624,
+          "io_read_bytes": 2617344,
+          "io_read_operations": 95133168,
+          "io_write_bytes": 714,
+          "io_write_operations": 97820751,
+          "memory_current_end_bytes": 19324928,
+          "memory_peak_bytes": 6219743232,
+          "swap_peak_bytes": 0,
+          "wall_seconds": 3561.084893880412
+        },
+        "scope": {
+          "events_delta": {
+            "high": 0,
+            "low": 0,
+            "max": 0,
+            "oom": 0,
+            "oom_group_kill": 0,
+            "oom_kill": 0,
+            "sock_throttled": 0
+          },
+          "events_end": {
+            "high": 0,
+            "low": 0,
+            "max": 0,
+            "oom": 0,
+            "oom_group_kill": 0,
+            "oom_kill": 0,
+            "sock_throttled": 0
+          },
+          "events_source": "memory.events",
+          "events_start": {
+            "high": 0,
+            "low": 0,
+            "max": 0,
+            "oom": 0,
+            "oom_group_kill": 0,
+            "oom_kill": 0,
+            "sock_throttled": 0
+          }
+        },
+        "scope_cleanup_by_guard": false,
+        "scope_empty_after_cleanup": null,
+        "scope_kill_escalated": false,
+        "scope_memory_peak_bytes": 6219743232,
+        "scope_unit": "guard-fc-gap-round21-compute-01a1b49f-r02-a3fa7365.scope",
+        "sentinel_exit_code": 0,
+        "start_ts": "2026-11-07T06:43:51.237320Z",
+        "termination_reason": null,
+        "trading_window": {
+          "active_wall_seconds": 3561.084893880412,
+          "backup": {
+            "attempts": [],
+            "check_failures": 0,
+            "checkpoints": {
+              "missing_requested": "2026-11-07T08:57:00+08:00",
+              "missing_started": "2026-11-07T08:52:00+08:00",
+              "thaw": "2026-11-07T09:36:00+08:00"
+            },
+            "errors": [],
+            "last_check_error": null,
+            "retry_seconds": 30
+          },
+          "freeze_intervals": [],
+          "frozen_seconds": 0,
+          "helper_event_log": "/run/user/1005/sirui-trading-events/guard-fc-gap-round21-compute-01a1b49f-r02-a3fa7365.scope.jsonl",
+          "helper_events": [],
+          "helper_python": "/usr/bin/python3.14",
+          "policy": "freeze",
+          "start_wait_seconds": 3.9999999999999996e-05,
+          "test_override": null,
+          "test_pause_grace_seconds": null,
+          "test_skipped_timers": []
+        },
+        "watchdog": {
+          "check_interval_seconds": 60.0,
+          "cpu_progress": {
+            "enabled": true,
+            "last_observed_delta_usec": 51966424,
+            "marks": 59,
+            "min_delta_usec": 1000000,
+            "usage_baseline_usec": 5472841695
+          },
+          "enabled": true,
+          "idle_seconds": 12.344587897881866,
+          "last_progress_source": "cgroup_cpu_usage",
+          "last_progress_ts": "2026-11-07T07:43:00.495666Z",
+          "paths": [
+            "/tmp/wenjie-fc-round20-gap-round21-01a1b49f-control/compute-r02.log"
+          ],
+          "termination_reason": null,
+          "timeout_seconds": 900.0,
+          "trigger_ts": null,
+          "triggered": false
+        }
+      }
+    },
+    {
+      "pointer": "unit-guard-pointer.txt",
+      "path": "/home/wenjie/hdd-store/outputs/sirui/algobench/reports/guard/fc-gap-round21-unit-01a1b49f_20261107T064045Z_22975107e76c4d4e9444a70fafb96619.json",
+      "sha256": "4c6d45fcfa8478466ee0b7d7fa4b55d63d78138be12a6c6ae35001fd1cd6df7e",
+      "bytes": 6635,
+      "document": {
+        "argv": [
+          "/tmp/wenjie-sirui-server-environment/ca84a8498b019bf0/venv/bin/python",
+          "-m",
+          "pytest",
+          "scripts/tests/test_factor_candidates_batch4_round21.py",
+          "scripts/tests/test_factor_candidates_batch4_round21_compute.py",
+          "--basetemp",
+          "/tmp/wenjie-fc-round20-gap-round21-01a1b49f-control/pytest",
+          "-q",
+          "--tb=short"
+        ],
+        "business_command_timing": {
+          "active_wall_seconds": 0.9291470553725958,
+          "boundary": "before child process creation through command exit; active clock excludes confirmed trading freezes",
+          "command": [
+            "/tmp/wenjie-sirui-server-environment/ca84a8498b019bf0/venv/bin/python",
+            "-m",
+            "pytest",
+            "scripts/tests/test_factor_candidates_batch4_round21.py",
+            "scripts/tests/test_factor_candidates_batch4_round21_compute.py",
+            "--basetemp",
+            "/tmp/wenjie-fc-round20-gap-round21-01a1b49f-control/pytest",
+            "-q",
+            "--tb=short"
+          ],
+          "end_epoch": 1794033647.5160043,
+          "exit_code": 0,
+          "raw_wall_seconds": 0.9291189759969711,
+          "schema_version": "guard-business-command-timing-v1",
+          "start_epoch": 1794033646.586885
+        },
+        "cleanup_elapsed_seconds": 0.0,
+        "cpu_quota": "200%",
+        "end_ts": "2026-11-07T06:40:48.328381Z",
+        "exit_code": 0,
+        "git_revision": "36fe54962a2e72f7ee94fee46cf15dcba2a9e808",
+        "guard_error": null,
+        "hostname": "dataserver-1",
+        "killed_by_guard": false,
+        "lock_name": "heavy_task",
+        "memory_high": null,
+        "memory_max": "8G",
+        "memory_swap_max": "0",
+        "mode": "systemd",
+        "name": "fc-gap-round21-unit-01a1b49f",
+        "parent_slice": {
+          "events_delta": {
+            "high": 0,
+            "low": 0,
+            "max": 0,
+            "oom": 0,
+            "oom_group_kill": 0,
+            "oom_kill": 0,
+            "sock_throttled": 0
+          },
+          "events_end": {
+            "high": 23015259,
+            "low": 0,
+            "max": 0,
+            "oom": 0,
+            "oom_group_kill": 0,
+            "oom_kill": 0,
+            "sock_throttled": 0
+          },
+          "events_source": "memory.events.local",
+          "events_start": {
+            "high": 23015259,
+            "low": 0,
+            "max": 0,
+            "oom": 0,
+            "oom_group_kill": 0,
+            "oom_kill": 0,
+            "sock_throttled": 0
+          },
+          "high": 128849018880,
+          "max": 137438953472,
+          "path": "/sys/fs/cgroup/user.slice/user-1005.slice",
+          "peak_bytes": 4412022784
+        },
+        "peak_source": "memory.peak",
+        "psi_memory": {
+          "end": "some avg10=0.00 avg60=0.00 avg300=0.00 total=24235413675\nfull avg10=0.00 avg60=0.00 avg300=0.00 total=24036427172",
+          "start": "some avg10=0.00 avg60=0.00 avg300=0.00 total=24235410037\nfull avg10=0.00 avg60=0.00 avg300=0.00 total=24036423533"
+        },
+        "resource_evidence": {
+          "average_effective_cores": {
+            "source": "cgroup_v2",
+            "status": "observed"
+          },
+          "cpu_system_seconds": {
+            "source": "cgroup_v2",
+            "status": "observed"
+          },
+          "cpu_throttled_seconds": {
+            "source": "cgroup_v2",
+            "status": "observed"
+          },
+          "cpu_usage_seconds": {
+            "source": "cgroup_v2",
+            "status": "observed"
+          },
+          "cpu_user_seconds": {
+            "source": "cgroup_v2",
+            "status": "observed"
+          },
+          "io_read_bytes": {
+            "source": "procfs_cgroup_processes",
+            "status": "observed"
+          },
+          "io_read_operations": {
+            "source": "procfs_cgroup_processes",
+            "status": "observed"
+          },
+          "io_write_bytes": {
+            "source": "procfs_cgroup_processes",
+            "status": "observed"
+          },
+          "io_write_operations": {
+            "source": "procfs_cgroup_processes",
+            "status": "observed"
+          },
+          "memory_current_end_bytes": {
+            "source": "cgroup_v2",
+            "status": "observed"
+          },
+          "memory_peak_bytes": {
+            "source": "cgroup_v2",
+            "status": "observed"
+          },
+          "swap_peak_bytes": {
+            "source": "cgroup_v2",
+            "status": "observed"
+          },
+          "wall_seconds": {
+            "source": "guard_monotonic_clock",
+            "status": "observed"
+          }
+        },
+        "resource_usage": {
+          "average_effective_cores": 0.3869043315848583,
+          "cpu_system_seconds": 0.05308,
+          "cpu_throttled_seconds": 0.0,
+          "cpu_usage_seconds": 0.668467,
+          "cpu_user_seconds": 0.615387,
+          "io_read_bytes": 2072576,
+          "io_read_operations": 3603,
+          "io_write_bytes": 660,
+          "io_write_operations": 24,
+          "memory_current_end_bytes": 12124160,
+          "memory_peak_bytes": 95887360,
+          "swap_peak_bytes": 0,
+          "wall_seconds": 1.7277320139110088
+        },
+        "scope": {
+          "events_delta": {
+            "high": 0,
+            "low": 0,
+            "max": 0,
+            "oom": 0,
+            "oom_group_kill": 0,
+            "oom_kill": 0,
+            "sock_throttled": 0
+          },
+          "events_end": {
+            "high": 0,
+            "low": 0,
+            "max": 0,
+            "oom": 0,
+            "oom_group_kill": 0,
+            "oom_kill": 0,
+            "sock_throttled": 0
+          },
+          "events_source": "memory.events",
+          "events_start": {
+            "high": 0,
+            "low": 0,
+            "max": 0,
+            "oom": 0,
+            "oom_group_kill": 0,
+            "oom_kill": 0,
+            "sock_throttled": 0
+          }
+        },
+        "scope_cleanup_by_guard": false,
+        "scope_empty_after_cleanup": null,
+        "scope_kill_escalated": false,
+        "scope_memory_peak_bytes": 95887360,
+        "scope_unit": "guard-fc-gap-round21-unit-01a1b49f-6dda3a8f.scope",
+        "sentinel_exit_code": 0,
+        "start_ts": "2026-11-07T06:40:45.995802Z",
+        "termination_reason": null,
+        "trading_window": {
+          "active_wall_seconds": 1.7277320139110088,
+          "backup": {
+            "attempts": [],
+            "check_failures": 0,
+            "checkpoints": {
+              "missing_requested": "2026-11-07T08:57:00+08:00",
+              "missing_started": "2026-11-07T08:52:00+08:00",
+              "thaw": "2026-11-07T09:36:00+08:00"
+            },
+            "errors": [],
+            "last_check_error": null,
+            "retry_seconds": 30
+          },
+          "freeze_intervals": [],
+          "frozen_seconds": 0,
+          "helper_event_log": "/run/user/1005/sirui-trading-events/guard-fc-gap-round21-unit-01a1b49f-6dda3a8f.scope.jsonl",
+          "helper_events": [],
+          "helper_python": "/usr/bin/python3.14",
+          "policy": "freeze",
+          "start_wait_seconds": 3.4e-05,
+          "test_override": null,
+          "test_pause_grace_seconds": null,
+          "test_skipped_timers": []
+        },
+        "watchdog": {
+          "check_interval_seconds": 60.0,
+          "cpu_progress": {
+            "enabled": true,
+            "last_observed_delta_usec": 0,
+            "marks": 0,
+            "min_delta_usec": 1000000,
+            "usage_baseline_usec": 28631
+          },
+          "enabled": true,
+          "idle_seconds": 1.7070400305092335,
+          "last_progress_source": "command_started",
+          "last_progress_ts": "2026-11-07T06:40:46.586014Z",
+          "paths": [
+            "/tmp/wenjie-fc-round20-gap-round21-01a1b49f-control/unit.log"
+          ],
+          "termination_reason": null,
+          "timeout_seconds": 180.0,
+          "trigger_ts": null,
+          "triggered": false
+        }
+      }
+    },
+    {
+      "pointer": "unit-r02-guard-pointer.txt",
+      "path": "/home/wenjie/hdd-store/outputs/sirui/algobench/reports/guard/fc-gap-round21-unit-01a1b49f-r02_20261107T064349Z_09ba3ab21f0140d892f57d50fd90db2c.json",
+      "sha256": "3af533255e866c57799962a5ca193280004948d61d4996c717f00fe5269abc65",
+      "bytes": 6659,
+      "document": {
+        "argv": [
+          "/tmp/wenjie-sirui-server-environment/ca84a8498b019bf0/venv/bin/python",
+          "-m",
+          "pytest",
+          "scripts/tests/test_factor_candidates_batch4_round21.py",
+          "scripts/tests/test_factor_candidates_batch4_round21_compute.py",
+          "--basetemp",
+          "/tmp/wenjie-fc-round20-gap-round21-01a1b49f-control/pytest-r02",
+          "-q",
+          "--tb=short"
+        ],
+        "business_command_timing": {
+          "active_wall_seconds": 0.7012606468051672,
+          "boundary": "before child process creation through command exit; active clock excludes confirmed trading freezes",
+          "command": [
+            "/tmp/wenjie-sirui-server-environment/ca84a8498b019bf0/venv/bin/python",
+            "-m",
+            "pytest",
+            "scripts/tests/test_factor_candidates_batch4_round21.py",
+            "scripts/tests/test_factor_candidates_batch4_round21_compute.py",
+            "--basetemp",
+            "/tmp/wenjie-fc-round20-gap-round21-01a1b49f-control/pytest-r02",
+            "-q",
+            "--tb=short"
+          ],
+          "end_epoch": 1794033830.3871224,
+          "exit_code": 0,
+          "raw_wall_seconds": 0.7012330163270235,
+          "schema_version": "guard-business-command-timing-v1",
+          "start_epoch": 1794033829.6858876
+        },
+        "cleanup_elapsed_seconds": 0.0,
+        "cpu_quota": "200%",
+        "end_ts": "2026-11-07T06:43:50.904017Z",
+        "exit_code": 0,
+        "git_revision": "672a8349e7ebaf438bac6d84f004fc31a7e1b843",
+        "guard_error": null,
+        "hostname": "dataserver-1",
+        "killed_by_guard": false,
+        "lock_name": "heavy_task",
+        "memory_high": null,
+        "memory_max": "8G",
+        "memory_swap_max": "0",
+        "mode": "systemd",
+        "name": "fc-gap-round21-unit-01a1b49f-r02",
+        "parent_slice": {
+          "events_delta": {
+            "high": 0,
+            "low": 0,
+            "max": 0,
+            "oom": 0,
+            "oom_group_kill": 0,
+            "oom_kill": 0,
+            "sock_throttled": 0
+          },
+          "events_end": {
+            "high": 23015259,
+            "low": 0,
+            "max": 0,
+            "oom": 0,
+            "oom_group_kill": 0,
+            "oom_kill": 0,
+            "sock_throttled": 0
+          },
+          "events_source": "memory.events.local",
+          "events_start": {
+            "high": 23015259,
+            "low": 0,
+            "max": 0,
+            "oom": 0,
+            "oom_group_kill": 0,
+            "oom_kill": 0,
+            "sock_throttled": 0
+          },
+          "high": 128849018880,
+          "max": 137438953472,
+          "path": "/sys/fs/cgroup/user.slice/user-1005.slice",
+          "peak_bytes": 4212703232
+        },
+        "peak_source": "memory.peak",
+        "psi_memory": {
+          "end": "some avg10=0.00 avg60=0.17 avg300=0.24 total=24236858992\nfull avg10=0.00 avg60=0.17 avg300=0.24 total=24037872345",
+          "start": "some avg10=0.00 avg60=0.17 avg300=0.24 total=24236858992\nfull avg10=0.00 avg60=0.17 avg300=0.24 total=24037872345"
+        },
+        "resource_evidence": {
+          "average_effective_cores": {
+            "source": "cgroup_v2",
+            "status": "observed"
+          },
+          "cpu_system_seconds": {
+            "source": "cgroup_v2",
+            "status": "observed"
+          },
+          "cpu_throttled_seconds": {
+            "source": "cgroup_v2",
+            "status": "observed"
+          },
+          "cpu_usage_seconds": {
+            "source": "cgroup_v2",
+            "status": "observed"
+          },
+          "cpu_user_seconds": {
+            "source": "cgroup_v2",
+            "status": "observed"
+          },
+          "io_read_bytes": {
+            "source": "procfs_cgroup_processes",
+            "status": "observed"
+          },
+          "io_read_operations": {
+            "source": "procfs_cgroup_processes",
+            "status": "observed"
+          },
+          "io_write_bytes": {
+            "source": "procfs_cgroup_processes",
+            "status": "observed"
+          },
+          "io_write_operations": {
+            "source": "procfs_cgroup_processes",
+            "status": "observed"
+          },
+          "memory_current_end_bytes": {
+            "source": "cgroup_v2",
+            "status": "observed"
+          },
+          "memory_peak_bytes": {
+            "source": "cgroup_v2",
+            "status": "observed"
+          },
+          "swap_peak_bytes": {
+            "source": "cgroup_v2",
+            "status": "observed"
+          },
+          "wall_seconds": {
+            "source": "guard_monotonic_clock",
+            "status": "observed"
+          }
+        },
+        "resource_usage": {
+          "average_effective_cores": 0.5792621586398017,
+          "cpu_system_seconds": 0.056948,
+          "cpu_throttled_seconds": 0.0,
+          "cpu_usage_seconds": 0.69646,
+          "cpu_user_seconds": 0.639512,
+          "io_read_bytes": 2129920,
+          "io_read_operations": 3731,
+          "io_write_bytes": 665,
+          "io_write_operations": 26,
+          "memory_current_end_bytes": 12378112,
+          "memory_peak_bytes": 95621120,
+          "swap_peak_bytes": 0,
+          "wall_seconds": 1.2023226264864206
+        },
+        "scope": {
+          "events_delta": {
+            "high": 0,
+            "low": 0,
+            "max": 0,
+            "oom": 0,
+            "oom_group_kill": 0,
+            "oom_kill": 0,
+            "sock_throttled": 0
+          },
+          "events_end": {
+            "high": 0,
+            "low": 0,
+            "max": 0,
+            "oom": 0,
+            "oom_group_kill": 0,
+            "oom_kill": 0,
+            "sock_throttled": 0
+          },
+          "events_source": "memory.events",
+          "events_start": {
+            "high": 0,
+            "low": 0,
+            "max": 0,
+            "oom": 0,
+            "oom_group_kill": 0,
+            "oom_kill": 0,
+            "sock_throttled": 0
+          }
+        },
+        "scope_cleanup_by_guard": false,
+        "scope_empty_after_cleanup": null,
+        "scope_kill_escalated": false,
+        "scope_memory_peak_bytes": 95621120,
+        "scope_unit": "guard-fc-gap-round21-unit-01a1b49f-r02-0ba6eaa4.scope",
+        "sentinel_exit_code": 0,
+        "start_ts": "2026-11-07T06:43:49.170336Z",
+        "termination_reason": null,
+        "trading_window": {
+          "active_wall_seconds": 1.2023226264864206,
+          "backup": {
+            "attempts": [],
+            "check_failures": 0,
+            "checkpoints": {
+              "missing_requested": "2026-11-07T08:57:00+08:00",
+              "missing_started": "2026-11-07T08:52:00+08:00",
+              "thaw": "2026-11-07T09:36:00+08:00"
+            },
+            "errors": [],
+            "last_check_error": null,
+            "retry_seconds": 30
+          },
+          "freeze_intervals": [],
+          "frozen_seconds": 0,
+          "helper_event_log": "/run/user/1005/sirui-trading-events/guard-fc-gap-round21-unit-01a1b49f-r02-0ba6eaa4.scope.jsonl",
+          "helper_events": [],
+          "helper_python": "/usr/bin/python3.14",
+          "policy": "freeze",
+          "start_wait_seconds": 4.3e-05,
+          "test_override": null,
+          "test_pause_grace_seconds": null,
+          "test_skipped_timers": []
+        },
+        "watchdog": {
+          "check_interval_seconds": 60.0,
+          "cpu_progress": {
+            "enabled": true,
+            "last_observed_delta_usec": 0,
+            "marks": 0,
+            "min_delta_usec": 1000000,
+            "usage_baseline_usec": 30693
+          },
+          "enabled": true,
+          "idle_seconds": 1.186456423252821,
+          "last_progress_source": "command_started",
+          "last_progress_ts": "2026-11-07T06:43:49.685264Z",
+          "paths": [
+            "/tmp/wenjie-fc-round20-gap-round21-01a1b49f-control/unit-r02.log"
+          ],
+          "termination_reason": null,
+          "timeout_seconds": 180.0,
+          "trigger_ts": null,
+          "triggered": false
+        }
+      }
+    }
+  ],
+  "prior_source_audit": {
+    "guard_identity": {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/algobench/reports/guard/fc-gap-round21-audit-01a1b49f_20261107T061948Z_94ffcb06a6db4f91beb83e23c6b76a63.json",
+      "sha256": "7d01001b0b3f916d0ecf9fab3ade7db9b9746d949b9bbb6680bb3d39632fc036"
+    },
+    "document": {
+      "argv": [
+        "/tmp/wenjie-sirui-server-environment/ca84a8498b019bf0/venv/bin/python",
+        "-u",
+        "scripts/check_factor_candidates_batch4_round21.py",
+        "--revision",
+        "548ea42fc27e54c347a0045275e7002008d368fa",
+        "--root",
+        "/home/wenjie/hdd-store/outputs/sirui/factor-candidates/batch4c/fc-batch4c-20261107-r03",
+        "--hot",
+        "/tmp/wenjie-fc-round20-gap-round21-01a1b49f-hot"
+      ],
+      "business_command_timing": {
+        "active_wall_seconds": 7.544559037312865,
+        "boundary": "before child process creation through command exit; active clock excludes confirmed trading freezes",
+        "command": [
+          "/tmp/wenjie-sirui-server-environment/ca84a8498b019bf0/venv/bin/python",
+          "-u",
+          "scripts/check_factor_candidates_batch4_round21.py",
+          "--revision",
+          "548ea42fc27e54c347a0045275e7002008d368fa",
+          "--root",
+          "/home/wenjie/hdd-store/outputs/sirui/factor-candidates/batch4c/fc-batch4c-20261107-r03",
+          "--hot",
+          "/tmp/wenjie-fc-round20-gap-round21-01a1b49f-hot"
+        ],
+        "end_epoch": 1794032396.7391136,
+        "exit_code": 0,
+        "raw_wall_seconds": 7.544535906985402,
+        "schema_version": "guard-business-command-timing-v1",
+        "start_epoch": 1794032389.1945758
+      },
+      "cleanup_elapsed_seconds": 0.0,
+      "cpu_quota": "200%",
+      "end_ts": "2026-11-07T06:19:57.529169Z",
+      "exit_code": 0,
+      "git_revision": "548ea42fc27e54c347a0045275e7002008d368fa",
+      "guard_error": null,
+      "hostname": "dataserver-1",
+      "killed_by_guard": false,
+      "lock_name": "heavy_task",
+      "memory_high": null,
+      "memory_max": "8G",
+      "memory_swap_max": "0",
+      "mode": "systemd",
+      "name": "fc-gap-round21-audit-01a1b49f",
+      "parent_slice": {
+        "events_delta": {
+          "high": 0,
+          "low": 0,
+          "max": 0,
+          "oom": 0,
+          "oom_group_kill": 0,
+          "oom_kill": 0,
+          "sock_throttled": 0
+        },
+        "events_end": {
+          "high": 23015259,
+          "low": 0,
+          "max": 0,
+          "oom": 0,
+          "oom_group_kill": 0,
+          "oom_kill": 0,
+          "sock_throttled": 0
+        },
+        "events_source": "memory.events.local",
+        "events_start": {
+          "high": 23015259,
+          "low": 0,
+          "max": 0,
+          "oom": 0,
+          "oom_group_kill": 0,
+          "oom_kill": 0,
+          "sock_throttled": 0
+        },
+        "high": 128849018880,
+        "max": 137438953472,
+        "path": "/sys/fs/cgroup/user.slice/user-1005.slice",
+        "peak_bytes": 4504748032
+      },
+      "peak_source": "memory.peak",
+      "psi_memory": {
+        "end": "some avg10=0.00 avg60=0.01 avg300=0.00 total=24234819220\nfull avg10=0.00 avg60=0.01 avg300=0.00 total=24035833275",
+        "start": "some avg10=0.00 avg60=0.02 avg300=0.00 total=24234806962\nfull avg10=0.00 avg60=0.02 avg300=0.00 total=24035821109"
+      },
+      "resource_evidence": {
+        "average_effective_cores": {
+          "source": "cgroup_v2",
+          "status": "observed"
+        },
+        "cpu_system_seconds": {
+          "source": "cgroup_v2",
+          "status": "observed"
+        },
+        "cpu_throttled_seconds": {
+          "source": "cgroup_v2",
+          "status": "observed"
+        },
+        "cpu_usage_seconds": {
+          "source": "cgroup_v2",
+          "status": "observed"
+        },
+        "cpu_user_seconds": {
+          "source": "cgroup_v2",
+          "status": "observed"
+        },
+        "io_read_bytes": {
+          "source": "procfs_cgroup_processes",
+          "status": "observed"
+        },
+        "io_read_operations": {
+          "source": "procfs_cgroup_processes",
+          "status": "observed"
+        },
+        "io_write_bytes": {
+          "source": "procfs_cgroup_processes",
+          "status": "observed"
+        },
+        "io_write_operations": {
+          "source": "procfs_cgroup_processes",
+          "status": "observed"
+        },
+        "memory_current_end_bytes": {
+          "source": "cgroup_v2",
+          "status": "observed"
+        },
+        "memory_peak_bytes": {
+          "source": "cgroup_v2",
+          "status": "observed"
+        },
+        "swap_peak_bytes": {
+          "source": "cgroup_v2",
+          "status": "observed"
+        },
+        "wall_seconds": {
+          "source": "guard_monotonic_clock",
+          "status": "observed"
+        }
+      },
+      "resource_usage": {
+        "average_effective_cores": 0.9354903637663837,
+        "cpu_system_seconds": 2.018028,
+        "cpu_throttled_seconds": 0.0,
+        "cpu_usage_seconds": 7.777218,
+        "cpu_user_seconds": 5.759189,
+        "io_read_bytes": 1466368,
+        "io_read_operations": 79956,
+        "io_write_bytes": 700,
+        "io_write_operations": 6350,
+        "memory_current_end_bytes": 20480000,
+        "memory_peak_bytes": 208297984,
+        "swap_peak_bytes": 0,
+        "wall_seconds": 8.313520161435008
+      },
+      "scope": {
+        "events_delta": {
+          "high": 0,
+          "low": 0,
+          "max": 0,
+          "oom": 0,
+          "oom_group_kill": 0,
+          "oom_kill": 0,
+          "sock_throttled": 0
+        },
+        "events_end": {
+          "high": 0,
+          "low": 0,
+          "max": 0,
+          "oom": 0,
+          "oom_group_kill": 0,
+          "oom_kill": 0,
+          "sock_throttled": 0
+        },
+        "events_source": "memory.events",
+        "events_start": {
+          "high": 0,
+          "low": 0,
+          "max": 0,
+          "oom": 0,
+          "oom_group_kill": 0,
+          "oom_kill": 0,
+          "sock_throttled": 0
+        }
+      },
+      "scope_cleanup_by_guard": false,
+      "scope_empty_after_cleanup": null,
+      "scope_kill_escalated": false,
+      "scope_memory_peak_bytes": 208297984,
+      "scope_unit": "guard-fc-gap-round21-audit-01a1b49f-96e07b49.scope",
+      "sentinel_exit_code": 0,
+      "start_ts": "2026-11-07T06:19:48.547803Z",
+      "termination_reason": null,
+      "trading_window": {
+        "active_wall_seconds": 8.313520161435008,
+        "backup": {
+          "attempts": [],
+          "check_failures": 0,
+          "checkpoints": {
+            "missing_requested": "2026-11-07T08:57:00+08:00",
+            "missing_started": "2026-11-07T08:52:00+08:00",
+            "thaw": "2026-11-07T09:36:00+08:00"
+          },
+          "errors": [],
+          "last_check_error": null,
+          "retry_seconds": 30
+        },
+        "freeze_intervals": [],
+        "frozen_seconds": 0,
+        "helper_event_log": "/run/user/1005/sirui-trading-events/guard-fc-gap-round21-audit-01a1b49f-96e07b49.scope.jsonl",
+        "helper_events": [],
+        "helper_python": "/usr/bin/python3.14",
+        "policy": "freeze",
+        "start_wait_seconds": 5.6e-05,
+        "test_override": null,
+        "test_pause_grace_seconds": null,
+        "test_skipped_timers": []
+      },
+      "watchdog": {
+        "check_interval_seconds": 60.0,
+        "cpu_progress": {
+          "enabled": true,
+          "last_observed_delta_usec": 0,
+          "marks": 0,
+          "min_delta_usec": 1000000,
+          "usage_baseline_usec": 29658
+        },
+        "enabled": true,
+        "idle_seconds": 8.298293087631464,
+        "last_progress_source": "command_started",
+        "last_progress_ts": "2026-11-07T06:19:49.193858Z",
+        "paths": [
+          "/tmp/wenjie-fc-round20-gap-round21-01a1b49f-control/audit.log"
+        ],
+        "termination_reason": null,
+        "timeout_seconds": 300.0,
+        "trigger_ts": null,
+        "triggered": false
+      }
+    },
+    "native_audit": {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/factor-candidates/batch4c/fc-batch4c-20261107-r03/source-audit.json",
+      "sha256": "2c123ec061a88a7e34d71c5d40dfdaa0db49d4db15a3d8703b6777283ead8f4e"
+    }
+  },
+  "storage": {
+    "original_daily_files": 102,
+    "original_daily_bytes": 74170364,
+    "new_daily_files": 86,
+    "new_daily_bytes": 58644679,
+    "total_daily_files": 188,
+    "total_daily_bytes": 132815043,
+    "value_files": 6,
+    "value_bytes": 9193006,
+    "run_objects": 208,
+    "run_bytes": 70173897,
+    "retention_receipts": [
+      {
+        "path": "/home/wenjie/hdd-store/outputs/sirui/factor-candidates/batch4c/fc-batch4c-20261107-r03/retention.json",
+        "sha256": "b6adaa7d46576c3e1e6e62f5792baa2898ff621f50165002700668bfba08b9de",
+        "bytes": 31018
+      },
+      {
+        "path": "/home/wenjie/hdd-store/outputs/sirui/factor-candidates/batch4c/fc-batch4c-20261107-r03/events/retention.json",
+        "sha256": "1193b6a6364aa5f87eb6aebec34d3d50729d6b0d45d4eb96198c14abbb1367ba",
+        "bytes": 23634
+      }
+    ],
+    "policy": "long_term_no_lifecycle_retirement",
+    "new_guard_files": 4,
+    "new_guard_bytes": 27262,
+    "run_directory_markers": 9,
+    "run_payload_objects": 199
+  },
+  "release": {
+    "summary": {
+      "verified_at": "2026-11-07T15:46:52.702912+08:00",
+      "absent": [
+        "/tmp/wenjie-fc-round20-gap-round21-01a1b49f",
+        "/tmp/wenjie-fc-round20-gap-round21-01a1b49f-hot",
+        "/tmp/wenjie-fc-round20-gap-round21-01a1b49f-control"
+      ],
+      "all_files_reverified": 194,
+      "all_bytes_reverified": 142008049,
+      "original_source_files": 102,
+      "original_source_bytes": 74170364,
+      "new_source_files": 86,
+      "new_source_bytes": 58644679,
+      "value_files": 6,
+      "value_bytes": 9193006,
+      "released_files": 13240,
+      "released_logical_bytes": 521448410,
+      "release_filesystem": "tmpfs logical bytes; not ext4 quota release",
+      "system_free_bytes": 2222469120,
+      "r02_acceptance_sha256": "7a37ac357ce9942cc3d9765f7117b1dc49747e92b6b3b84f88a416310a5d36f3",
+      "acceptance_sha256": "081998b88cf62af9eb27c56d2a2984960fa5eafe1cf6d13d44f421773ac3f2ce"
+    },
+    "proof": {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/factor-candidates/batch4c/fc-batch4c-20261107-r03/runtime/compute-release-verified.json",
+      "sha256": "bacd15151c2e2ba9887549a61b0fd015df578b4ee8a9347f8e0824edbcb1c27a",
+      "bytes": 838
+    },
+    "run_objects": 208,
+    "run_bytes": 70173897
+  },
+  "release_prepared": {
+    "path": "/home/wenjie/hdd-store/outputs/sirui/factor-candidates/batch4c/fc-batch4c-20261107-r03/runtime/compute-release-prepared.json",
+    "sha256": "0e27279091eb127ae6b629619417a531249a5b82a3d71e8e38220fe1a999b557",
+    "bytes": 990
+  },
+  "value_distribution": {
+    "0.0": 2834171,
+    "1.0": 339685,
+    "-1.0": 258380,
+    "nan": 85342
+  },
+  "missing_summary": [
+    {
+      "column": "VAR-GAP-REJECTION-001-01",
+      "rows": 3517578,
+      "missing": 85342,
+      "rate": 0.024261579984864584,
+      "structural_missing": 0,
+      "signed": true
+    },
+    {
+      "column": "VAR-GAP-REJECTION-001-03",
+      "rows": 3517578,
+      "missing": 87803,
+      "rate": 0.024961209104673726,
+      "structural_missing": 0,
+      "signed": true
+    },
+    {
+      "column": "VAR-GAP-REJECTION-001-05",
+      "rows": 3517578,
+      "missing": 440501,
+      "rate": 0.12522849528851954,
+      "structural_missing": 377933,
+      "signed": true
+    }
+  ],
+  "gap_reason_totals": {
+    "invalid_book": 24,
+    "no_auction_trade": 58686,
+    "no_fresh_frame": 53,
+    "one_sided": 22355,
+    "stale_observed_book": 4224,
+    "valid": 3432236
+  },
+  "family_status_counts": {
+    "computed": 44,
+    "rejected": 1,
+    "reviewed": 8,
+    "parked": 1,
+    "idea": 2,
+    "in_model": 8
+  },
+  "checks": {
+    "windows": "10 passed",
+    "linux": "10 passed",
+    "prefix_groups": 30,
+    "raw_prefix_groups": 10,
+    "all_passed": true,
+    "parallel_workers": [
+      1,
+      4,
+      8,
+      15
+    ],
+    "parallel_exact": true
+  },
+  "execution_commits": [
+    {
+      "sha": "672a8349e7ebaf438bac6d84f004fc31a7e1b843",
+      "subject": "核对GAP查询时刻精度与补充验签身份"
+    },
+    {
+      "sha": "36fe54962a2e72f7ee94fee46cf15dcba2a9e808",
+      "subject": "实现GAP事件日量补查、独立前缀与三列复算验收"
+    },
+    {
+      "sha": "85a995593d2638b17f6c292b798073c88799988d",
+      "subject": "登记GAP第21轮Doris补查与复算授权"
+    }
+  ],
+  "model": {
+    "main": "gpt-6.1-sol",
+    "effort": "xhigh",
+    "auxiliary_codex_calls": 0
+  },
+  "local": {
+    "root": "D:\\MG\\_TaskRuntime\\sirui\\fc-gap-round21-20261107-01a1b49f",
+    "review_date": "2026-11-14",
+    "test_payload_files": 0,
+    "retained": "bounded tests, monitoring, native execution and cleanup receipts",
+    "retained_file_count": 21,
+    "retained_logical_bytes": 738657
+  },
+  "r02_unchanged_sha256": "7a37ac357ce9942cc3d9765f7117b1dc49747e92b6b3b84f88a416310a5d36f3",
+  "performance_limits": "The 16 CPU quota was not saturated. Source pages were acquired and reduced in two processes; history includes process and IPC overhead plus serial industry reduction. This run is not evidence of an optimal 16 CPU configuration.",
+  "end_to_end_business_timing": {
+    "active_wall_seconds": 3560.5420291740447,
+    "boundary": "before child process creation through command exit; active clock excludes confirmed trading freezes",
+    "command": [
+      "/tmp/wenjie-sirui-server-environment/ca84a8498b019bf0/venv/bin/python",
+      "-u",
+      "scripts/run_factor_candidates_batch4_round21.py",
+      "--revision",
+      "672a8349e7ebaf438bac6d84f004fc31a7e1b843",
+      "--hot",
+      "/tmp/wenjie-fc-round20-gap-round21-01a1b49f-hot",
+      "--workers",
+      "15",
+      "--other-s3-bytes",
+      "5637144576",
+      "--s3-base-floor-bytes",
+      "239354111922",
+      "--attempt",
+      "r02"
+    ],
+    "end_epoch": 1794037392.0824053,
+    "exit_code": 0,
+    "raw_wall_seconds": 3560.5419903043658,
+    "schema_version": "guard-business-command-timing-v1",
+    "start_epoch": 1794033831.5404134,
+    "start_beijing": "2026-11-07T14:43:51.540413+08:00",
+    "end_beijing": "2026-11-07T15:43:12.082405+08:00",
+    "guard_manifest": {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/algobench/reports/guard/fc-gap-round21-compute-01a1b49f-r02_20261107T064351Z_abdf5520cde14c5cb9358c9d4fc89952.json",
+      "sha256": "91dcc33c1fd8fd721a4e76e40f0ed2738e3187b7b44bea6cffa6c8deaf7ec0fc"
+    }
+  }
+}

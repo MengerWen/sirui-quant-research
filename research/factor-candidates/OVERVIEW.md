@@ -441,7 +441,7 @@
 
 | ID | 名称 | 路线 | 状态 | 作用 | 作用层级 | 成本档 |
 | --- | --- | --- | --- | --- | --- | --- |
-| FAM-GAP-REJECTION-001 | 开盘对隔夜定价的否决 | A | reviewed | predictor | stock | C2 |
+| FAM-GAP-REJECTION-001 | 开盘对隔夜定价的否决 | A | computed | predictor | stock | C2 |
 | FAM-GAP-STATE-001 | 机械调整后的个股隔夜重估 | A | computed | control | stock | C0 |
 
 ### DIM-OWNERSHIP · 持有人集中与机构共同持有
