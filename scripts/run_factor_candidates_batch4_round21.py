@@ -155,7 +155,7 @@ def acquire_job(job):
     def sql(spec):
         return (mixed.bounded_clock_sql(spec, rules) + " AND source_time_basis = " + quote(basis)
                 + " AND run_id = " + quote(run_id))
-    interval = DataTimeInterval(day + (" 09:25" if kind == "event_endpoints" else " 09:30"), day + " 09:35")
+    interval = DataTimeInterval(day + (" 09:25:00" if kind == "event_endpoints" else " 09:30:00"), day + " 09:35:00")
     totals = dict.fromkeys(mixed.METRICS, 0)
     chunks, audits = [], []
     maximum = splits = 0
@@ -413,6 +413,7 @@ def extra_comparisons(inputs,hot):
     proof,h=ObjectPublication.for_path(proof_path).read_json(proof_path,with_sha256=True)
     if h!=supplement["receipt"]["sha256"] or proof!=supplement["document"]:
         raise ValueError("native batch 1b supplemental comparison differs from its signed review")
+    proof_sha=h
     manifest=proof.get("manifest") or proof.get("source_manifest")
     if manifest is not None:
         manifest_path=Path(manifest["path"])
@@ -423,7 +424,7 @@ def extra_comparisons(inputs,hot):
             result.append(dict(row,target=row["path"],review="batch1b-r18",columns=row.get("columns",[])))
     else:
         raise ValueError("the signed batch 1b source manifest is absent")
-    return result,dict(r02_complete_sha256=digest,batch1b_supplement_sha256=h,manifest=manifest)
+    return result,dict(r02_complete_sha256=digest,batch1b_supplement_sha256=proof_sha,manifest=manifest)
 
 
 def run(args):

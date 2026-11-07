@@ -92,6 +92,8 @@ def test_query_uses_registered_identity_one_day_code_ranges_and_four_parse_threa
         def code_range_spec(self,table,codes):return SimpleNamespace(data_time_intervals=[SimpleNamespace(start_inclusive=DAY+" 09:25",end_exclusive=DAY+" 09:35")])
     def create(day,codes,**kw):
         assert day==DAY and codes==["600000"] and kw["tables"]==("snapshot",)
+        from snapshot.io import validate_data_time_intervals
+        validate_data_time_intervals(day,kw["data_time_intervals_by_table"]["snapshot"])
         return Plan()
     def read(spec,arrow_threads,metrics):
         assert arrow_threads==4
