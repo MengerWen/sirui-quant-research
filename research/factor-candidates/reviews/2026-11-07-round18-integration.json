@@ -1,0 +1,1086 @@
+{
+  "schema": "factor-candidates-round18-integration-v2",
+  "execute_date": "2026-11-07",
+  "A": "complete",
+  "B": "complete_30_queries_no_recompute",
+  "C": "stopped_gateway_three_consecutive_errors",
+  "D": "not_started",
+  "report": {
+    "path": "2026-11-07-batch1b-acceptance-r2.json",
+    "sha256": "c26d3e4840166cf3cc1e323ab3e64a338cbb335691d36b2de9336df70196acaf",
+    "bytes": 3495857,
+    "initial_report_commit": "575167a898dfd35c278ff2c689cc103976184b1b"
+  },
+  "source_rebuild": {
+    "files": 654,
+    "bytes": 112439195,
+    "all_SHA_equal_original": true,
+    "code": "1770e604e31f387bf6171771b9d29a6aa3e8ff04",
+    "guard": "guard-fc-round18-a-project-r04-9d7a72a7.scope",
+    "resources": {
+      "average_effective_cores": 0.13127275121312157,
+      "cpu_system_seconds": 5.765782,
+      "cpu_throttled_seconds": 0.0,
+      "cpu_usage_seconds": 23.534128,
+      "cpu_user_seconds": 17.768346,
+      "io_read_bytes": 909312,
+      "io_read_operations": 44616,
+      "io_write_bytes": 0,
+      "io_write_operations": 52279,
+      "memory_current_end_bytes": 141955072,
+      "memory_peak_bytes": 343601152,
+      "swap_peak_bytes": 0,
+      "wall_seconds": 179.27656564302742
+    },
+    "exit_code": 0
+  },
+  "transfer": {
+    "expected_files": 797,
+    "expected_C_bytes": 1533544007,
+    "planned_unique_payload_with_B_bytes": 1968378754,
+    "wenjie_verified_files": 143,
+    "wenjie_verified_bytes": 1421104812,
+    "remaining_to_local_files": 634,
+    "remaining_to_local_bytes": 109031741,
+    "wenjie_missing_files": 654,
+    "wenjie_missing_bytes": 112439195,
+    "consecutive_gateway_errors": [
+      {
+        "at": "2026-11-07T12:30:43.344977+08:00",
+        "event": "source_connection_error",
+        "id": "2024-03-19",
+        "attempt": 1,
+        "error": "SSH did not start the copy protocol: 必须是唯一的资产 192.168.209.22"
+      },
+      {
+        "at": "2026-11-07T12:30:48.581855+08:00",
+        "event": "source_connection_error",
+        "id": "2024-03-19",
+        "attempt": 2,
+        "error": "SSH did not start the copy protocol: match asset failed: Core API 发生错误"
+      },
+      {
+        "at": "2026-11-07T12:30:53.828103+08:00",
+        "event": "source_connection_error",
+        "id": "2024-03-19",
+        "attempt": 3,
+        "error": "SSH did not start the copy protocol: match asset failed: Core API 发生错误"
+      }
+    ]
+  },
+  "local_verified": {
+    "files": 163,
+    "bytes": 1424512266,
+    "full_SHA_recheck_passed": true
+  },
+  "D_unverified": {
+    "formal_days": 683,
+    "columns": 16,
+    "quarter_run": false,
+    "full_run": false,
+    "six_hour_gate_evaluated": false,
+    "prefix_checks": false,
+    "future_checks": false,
+    "missing_rates": false,
+    "correlations": false,
+    "market_daily_equality": false,
+    "reason": "Complete C native verification on wenjie is required.",
+    "preregistration": {
+      "original": "PLAN/factor_preregister_candidates_batch1_v1.yaml",
+      "original_git_blob_sha256": "b3aba68fb12e0c00848c8894a01a72c2bbd438074a250eaa1f44eed1f106a1c7",
+      "supplement": "PLAN/factor_preregister_candidates_batch1b_round18_v1.yaml",
+      "supplement_git_blob_sha256": "1fc4d814103cd21508f60d38d34299018fce629751b39224b29f61eb4ebbe80e",
+      "replacement": "VAR-INDUSTRY-ALGOFLOW-001-01 definition only; option 2; user confirmed 2026-11-05"
+    }
+  },
+  "code_sync": {
+    "projection": "1770e604e31f387bf6171771b9d29a6aa3e8ff04",
+    "resume_entry_commit": "8272d12172e34f240726d455daa58edfc2f86278",
+    "wangly_primary_preserved": "1998919617530c211901368aa3f381c265e9ce6e",
+    "wenjie_primary_preserved": "154e2b8fa949deb7b25ce78373b2e8dfc1c05ce6",
+    "wenjie_r05_checkout_accepted": false
+  },
+  "wenjie_preparation": {
+    "quota_used_KiB": 7750304,
+    "quota_limit_KiB": 10000000,
+    "quota_free_bytes": 2303688704,
+    "code_dir": "/tmp/wenjie-fc-round18-a-code-01a1aab7-r05",
+    "control_dir": "/tmp/wenjie-fc-round18-a-receive-01a1aab7-r05",
+    "checkout_missing_git_blobs": [
+      "1dafd2032ceba68b6aea3f3d91e635990ed3bec5",
+      "5cee9c790ed1b78abe0e4caf89dfa4cfd9e12c56"
+    ],
+    "official_github_refetch_started": true,
+    "local_ssh_session_interrupted": true,
+    "remote_fetch_exit_verified": false,
+    "checkout_revision_accepted": false
+  },
+  "coordination": {
+    "state": "stopped",
+    "ended": "2026-11-07T12:34:11.1126203+08:00",
+    "reason": "2026-11-07 补投影 654 日均完成且与原 r2 SHA 一致；续传在本机 163/797 时连续三次 SSH 网关连接错误，按约定停止，不换方式重试。保留 wangly /tmp/wangly-fc-round18-a-inputs-01a1aab7-r04/ 的 654 日投影及 /tmp/wangly-fc-round18-a-code-01a1aab7-r04/；保留本机 D:/MG/_TaskRuntime/sirui/factor-candidates-round18-a-20261105-01a1aab7/relay/。wenjie 仍仅核验通过 143/797，D 未启动。"
+  },
+  "retention": {
+    "deletions_executed": false,
+    "released_bytes": 0,
+    "source_projection_dir": "/tmp/wangly-fc-round18-a-inputs-01a1aab7-r04",
+    "source_code_dir": "/tmp/wangly-fc-round18-a-code-01a1aab7-r04",
+    "source_projection_files": 654,
+    "source_projection_bytes": 112439195,
+    "source_retained_for": "Continue C transfer without recomputing verified projections.",
+    "local_relay_dir": "D:\\MG\\_TaskRuntime\\sirui\\factor-candidates-round18-a-20261105-01a1aab7\\relay",
+    "local_relay_files": 163,
+    "local_relay_bytes": 1424512266,
+    "cleanup_event": "After complete C native SHA validation on wenjie.",
+    "local_payload_budget_bytes": 4294967296,
+    "local_control_budget_bytes": 67108864,
+    "review_date": "2026-11-09",
+    "wenjie_unprojected_files": {
+      "task": "factor-candidates-round18-C",
+      "account": "wenjie",
+      "root": "/home/wenjie/hdd-store/scratch/sirui/factor-candidates/round18-a",
+      "files": [
+        {
+          "id": "copy:07e3bc0cddeb5724e1e5c4f39dbc0009dedbd0bb89198b9cdd35f02912ba9720:/home/wangly/hdd-store/outputs/sirui/factor-candidates/batch1a/fc-batch1a-20261102-r01/values/szse-2024.parquet",
+          "source_path": "/home/wangly/hdd-store/outputs/sirui/factor-candidates/batch1a/fc-batch1a-20261102-r01/values/szse-2024.parquet",
+          "target": "/home/wenjie/hdd-store/scratch/sirui/factor-candidates/round18-a/copy-07e3bc0cddeb5724e1e5c4f39dbc0009dedbd0bb89198b9cdd35f02912ba9720-szse-2024.parquet",
+          "bytes": 141239569,
+          "sha256": "07e3bc0cddeb5724e1e5c4f39dbc0009dedbd0bb89198b9cdd35f02912ba9720",
+          "kind": "signed_comparison"
+        },
+        {
+          "id": "copy:b01e22f54691d85adbc3d24ed36e38b9e96e6d32fe06d224ad9e20d7e88def1c:/home/wangly/hdd-store/outputs/sirui/factor-candidates/batch1a/fc-batch1a-20261102-r01/values/szse-2025.parquet",
+          "source_path": "/home/wangly/hdd-store/outputs/sirui/factor-candidates/batch1a/fc-batch1a-20261102-r01/values/szse-2025.parquet",
+          "target": "/home/wenjie/hdd-store/scratch/sirui/factor-candidates/round18-a/copy-b01e22f54691d85adbc3d24ed36e38b9e96e6d32fe06d224ad9e20d7e88def1c-szse-2025.parquet",
+          "bytes": 143724401,
+          "sha256": "b01e22f54691d85adbc3d24ed36e38b9e96e6d32fe06d224ad9e20d7e88def1c",
+          "kind": "signed_comparison"
+        },
+        {
+          "id": "copy:fb157857721636fad82cd1e86f80934b8d161f5b45455ed152cd174c72925fe1:/home/wangly/hdd-store/outputs/sirui/factor-candidates/batch1a/fc-batch1a-20261102-r01/values/szse-2026.parquet",
+          "source_path": "/home/wangly/hdd-store/outputs/sirui/factor-candidates/batch1a/fc-batch1a-20261102-r01/values/szse-2026.parquet",
+          "target": "/home/wenjie/hdd-store/scratch/sirui/factor-candidates/round18-a/copy-fb157857721636fad82cd1e86f80934b8d161f5b45455ed152cd174c72925fe1-szse-2026.parquet",
+          "bytes": 120612734,
+          "sha256": "fb157857721636fad82cd1e86f80934b8d161f5b45455ed152cd174c72925fe1",
+          "kind": "signed_comparison"
+        },
+        {
+          "id": "copy:97c2b2a9b0d5c47a2eb8b34ab8635471d53de6711e4b5ed09f38ffd8af565f50:/home/wangly/hdd-store/outputs/sirui/factor-candidates/batch1a/fc-batch1a-20261102-r01/values/sse-2024.parquet",
+          "source_path": "/home/wangly/hdd-store/outputs/sirui/factor-candidates/batch1a/fc-batch1a-20261102-r01/values/sse-2024.parquet",
+          "target": "/home/wenjie/hdd-store/scratch/sirui/factor-candidates/round18-a/copy-97c2b2a9b0d5c47a2eb8b34ab8635471d53de6711e4b5ed09f38ffd8af565f50-sse-2024.parquet",
+          "bytes": 113245616,
+          "sha256": "97c2b2a9b0d5c47a2eb8b34ab8635471d53de6711e4b5ed09f38ffd8af565f50",
+          "kind": "signed_comparison"
+        },
+        {
+          "id": "copy:20dfc34cb59ef3ddcb3319a162742a24d34401884e0d648e875eb1383c8ca104:/home/wangly/hdd-store/outputs/sirui/factor-candidates/batch1a/fc-batch1a-20261102-r01/values/sse-2025.parquet",
+          "source_path": "/home/wangly/hdd-store/outputs/sirui/factor-candidates/batch1a/fc-batch1a-20261102-r01/values/sse-2025.parquet",
+          "target": "/home/wenjie/hdd-store/scratch/sirui/factor-candidates/round18-a/copy-20dfc34cb59ef3ddcb3319a162742a24d34401884e0d648e875eb1383c8ca104-sse-2025.parquet",
+          "bytes": 114824871,
+          "sha256": "20dfc34cb59ef3ddcb3319a162742a24d34401884e0d648e875eb1383c8ca104",
+          "kind": "signed_comparison"
+        },
+        {
+          "id": "copy:dc9ce2ff0baaa8c9bfdab95e19c00b4ea5e811e4c642b29198213211138699c7:/home/wangly/hdd-store/outputs/sirui/factor-candidates/batch1a/fc-batch1a-20261102-r01/values/sse-2026.parquet",
+          "source_path": "/home/wangly/hdd-store/outputs/sirui/factor-candidates/batch1a/fc-batch1a-20261102-r01/values/sse-2026.parquet",
+          "target": "/home/wenjie/hdd-store/scratch/sirui/factor-candidates/round18-a/copy-dc9ce2ff0baaa8c9bfdab95e19c00b4ea5e811e4c642b29198213211138699c7-sse-2026.parquet",
+          "bytes": 97160059,
+          "sha256": "dc9ce2ff0baaa8c9bfdab95e19c00b4ea5e811e4c642b29198213211138699c7",
+          "kind": "signed_comparison"
+        },
+        {
+          "id": "copy:b8379dae643579830ae7fb55333e4a2274bf4f973f9bf818d2140cd3d9dc82cd:/home/wangly/hdd-store/outputs/sirui/factor-candidates/batch1a/fc-batch1a-20261102-r01/values/market.parquet",
+          "source_path": "/home/wangly/hdd-store/outputs/sirui/factor-candidates/batch1a/fc-batch1a-20261102-r01/values/market.parquet",
+          "target": "/home/wenjie/hdd-store/scratch/sirui/factor-candidates/round18-a/copy-b8379dae643579830ae7fb55333e4a2274bf4f973f9bf818d2140cd3d9dc82cd-market.parquet",
+          "bytes": 23255,
+          "sha256": "b8379dae643579830ae7fb55333e4a2274bf4f973f9bf818d2140cd3d9dc82cd",
+          "kind": "signed_comparison"
+        },
+        {
+          "id": "copy:f9972a4f6679d29ee71ce9edbea6167a6c00f81bd4a1ce4acad56a52074e34d1:/home/wangly/hdd-store/outputs/sirui/factor-candidates/batch1a/fc-batch1a-20261102-r02/values/szse-2024.parquet",
+          "source_path": "/home/wangly/hdd-store/outputs/sirui/factor-candidates/batch1a/fc-batch1a-20261102-r02/values/szse-2024.parquet",
+          "target": "/home/wenjie/hdd-store/scratch/sirui/factor-candidates/round18-a/copy-f9972a4f6679d29ee71ce9edbea6167a6c00f81bd4a1ce4acad56a52074e34d1-szse-2024.parquet",
+          "bytes": 13309657,
+          "sha256": "f9972a4f6679d29ee71ce9edbea6167a6c00f81bd4a1ce4acad56a52074e34d1",
+          "kind": "signed_comparison"
+        },
+        {
+          "id": "copy:cb01c1aeeca8458de0988e1a3c0ad13e7f7d5bf32796009548541b7f85c8ed93:/home/wangly/hdd-store/outputs/sirui/factor-candidates/batch1a/fc-batch1a-20261102-r02/values/szse-2025.parquet",
+          "source_path": "/home/wangly/hdd-store/outputs/sirui/factor-candidates/batch1a/fc-batch1a-20261102-r02/values/szse-2025.parquet",
+          "target": "/home/wenjie/hdd-store/scratch/sirui/factor-candidates/round18-a/copy-cb01c1aeeca8458de0988e1a3c0ad13e7f7d5bf32796009548541b7f85c8ed93-szse-2025.parquet",
+          "bytes": 13953276,
+          "sha256": "cb01c1aeeca8458de0988e1a3c0ad13e7f7d5bf32796009548541b7f85c8ed93",
+          "kind": "signed_comparison"
+        },
+        {
+          "id": "copy:62dd9a407ca5320d3f2ca2e708936c59d83c6647fd03e4d6625516ca7f59fa22:/home/wangly/hdd-store/outputs/sirui/factor-candidates/batch1a/fc-batch1a-20261102-r02/values/szse-2026.parquet",
+          "source_path": "/home/wangly/hdd-store/outputs/sirui/factor-candidates/batch1a/fc-batch1a-20261102-r02/values/szse-2026.parquet",
+          "target": "/home/wenjie/hdd-store/scratch/sirui/factor-candidates/round18-a/copy-62dd9a407ca5320d3f2ca2e708936c59d83c6647fd03e4d6625516ca7f59fa22-szse-2026.parquet",
+          "bytes": 12121796,
+          "sha256": "62dd9a407ca5320d3f2ca2e708936c59d83c6647fd03e4d6625516ca7f59fa22",
+          "kind": "signed_comparison"
+        },
+        {
+          "id": "copy:3f43107b25a70d2f8c52357ee2d72aa914c3c0262f558e25ce60102ef620fda8:/home/wangly/hdd-store/outputs/sirui/factor-candidates/batch1a/fc-batch1a-20261102-r02/values/sse-2024.parquet",
+          "source_path": "/home/wangly/hdd-store/outputs/sirui/factor-candidates/batch1a/fc-batch1a-20261102-r02/values/sse-2024.parquet",
+          "target": "/home/wenjie/hdd-store/scratch/sirui/factor-candidates/round18-a/copy-3f43107b25a70d2f8c52357ee2d72aa914c3c0262f558e25ce60102ef620fda8-sse-2024.parquet",
+          "bytes": 10628818,
+          "sha256": "3f43107b25a70d2f8c52357ee2d72aa914c3c0262f558e25ce60102ef620fda8",
+          "kind": "signed_comparison"
+        },
+        {
+          "id": "copy:9f7c3f258fca1ce50837862b8cd4eee48a3bc9bb63000857828b76765b229fc3:/home/wangly/hdd-store/outputs/sirui/factor-candidates/batch1a/fc-batch1a-20261102-r02/values/sse-2025.parquet",
+          "source_path": "/home/wangly/hdd-store/outputs/sirui/factor-candidates/batch1a/fc-batch1a-20261102-r02/values/sse-2025.parquet",
+          "target": "/home/wenjie/hdd-store/scratch/sirui/factor-candidates/round18-a/copy-9f7c3f258fca1ce50837862b8cd4eee48a3bc9bb63000857828b76765b229fc3-sse-2025.parquet",
+          "bytes": 10986279,
+          "sha256": "9f7c3f258fca1ce50837862b8cd4eee48a3bc9bb63000857828b76765b229fc3",
+          "kind": "signed_comparison"
+        },
+        {
+          "id": "copy:7ac40531a4ec428682359791258ebfd61b5a4e499d05ed57a27568ecf403a027:/home/wangly/hdd-store/outputs/sirui/factor-candidates/batch1a/fc-batch1a-20261102-r02/values/sse-2026.parquet",
+          "source_path": "/home/wangly/hdd-store/outputs/sirui/factor-candidates/batch1a/fc-batch1a-20261102-r02/values/sse-2026.parquet",
+          "target": "/home/wenjie/hdd-store/scratch/sirui/factor-candidates/round18-a/copy-7ac40531a4ec428682359791258ebfd61b5a4e499d05ed57a27568ecf403a027-sse-2026.parquet",
+          "bytes": 9645137,
+          "sha256": "7ac40531a4ec428682359791258ebfd61b5a4e499d05ed57a27568ecf403a027",
+          "kind": "signed_comparison"
+        },
+        {
+          "id": "copy:4ea51de75c005d43b1e38d6e83fc7574934e309e4ceb9fd3a376bd5f3be7620c:/home/wangly/hdd-store/outputs/sirui/factor-candidates/batch1a/fc-batch1a-20261102-r02/values/market.parquet",
+          "source_path": "/home/wangly/hdd-store/outputs/sirui/factor-candidates/batch1a/fc-batch1a-20261102-r02/values/market.parquet",
+          "target": "/home/wenjie/hdd-store/scratch/sirui/factor-candidates/round18-a/copy-4ea51de75c005d43b1e38d6e83fc7574934e309e4ceb9fd3a376bd5f3be7620c-market.parquet",
+          "bytes": 15762,
+          "sha256": "4ea51de75c005d43b1e38d6e83fc7574934e309e4ceb9fd3a376bd5f3be7620c",
+          "kind": "signed_comparison"
+        },
+        {
+          "id": "copy:321ddc2ac34e0bf52cf8748dc3f55e919c22923b659e2f3a91cb6bd6417a79a8:/home/wangly/hdd-store/outputs/sirui/factor-candidates/batch1c/fc-batch1c-20261102-r01/values/szse-2024.parquet",
+          "source_path": "/home/wangly/hdd-store/outputs/sirui/factor-candidates/batch1c/fc-batch1c-20261102-r01/values/szse-2024.parquet",
+          "target": "/home/wenjie/hdd-store/scratch/sirui/factor-candidates/round18-a/copy-321ddc2ac34e0bf52cf8748dc3f55e919c22923b659e2f3a91cb6bd6417a79a8-szse-2024.parquet",
+          "bytes": 19531960,
+          "sha256": "321ddc2ac34e0bf52cf8748dc3f55e919c22923b659e2f3a91cb6bd6417a79a8",
+          "kind": "signed_comparison"
+        },
+        {
+          "id": "copy:ea634bb34edbe04f10c80c23fc15411a9675fdc8344ae59d25d86754b5884655:/home/wangly/hdd-store/outputs/sirui/factor-candidates/batch1c/fc-batch1c-20261102-r01/values/szse-2025.parquet",
+          "source_path": "/home/wangly/hdd-store/outputs/sirui/factor-candidates/batch1c/fc-batch1c-20261102-r01/values/szse-2025.parquet",
+          "target": "/home/wenjie/hdd-store/scratch/sirui/factor-candidates/round18-a/copy-ea634bb34edbe04f10c80c23fc15411a9675fdc8344ae59d25d86754b5884655-szse-2025.parquet",
+          "bytes": 19797501,
+          "sha256": "ea634bb34edbe04f10c80c23fc15411a9675fdc8344ae59d25d86754b5884655",
+          "kind": "signed_comparison"
+        },
+        {
+          "id": "copy:e94cee8ab211be89f8ff3d29e8b014ef32f49f29fe52e3174ae808dc251f9d87:/home/wangly/hdd-store/outputs/sirui/factor-candidates/batch1c/fc-batch1c-20261102-r01/values/szse-2026.parquet",
+          "source_path": "/home/wangly/hdd-store/outputs/sirui/factor-candidates/batch1c/fc-batch1c-20261102-r01/values/szse-2026.parquet",
+          "target": "/home/wenjie/hdd-store/scratch/sirui/factor-candidates/round18-a/copy-e94cee8ab211be89f8ff3d29e8b014ef32f49f29fe52e3174ae808dc251f9d87-szse-2026.parquet",
+          "bytes": 16580021,
+          "sha256": "e94cee8ab211be89f8ff3d29e8b014ef32f49f29fe52e3174ae808dc251f9d87",
+          "kind": "signed_comparison"
+        },
+        {
+          "id": "copy:31baaa27c9673210c95c84fd8ac55265a8f1d7d7ff139bd3355c7155a8679b76:/home/wangly/hdd-store/outputs/sirui/factor-candidates/batch1c/fc-batch1c-20261102-r01/values/sse-2024.parquet",
+          "source_path": "/home/wangly/hdd-store/outputs/sirui/factor-candidates/batch1c/fc-batch1c-20261102-r01/values/sse-2024.parquet",
+          "target": "/home/wenjie/hdd-store/scratch/sirui/factor-candidates/round18-a/copy-31baaa27c9673210c95c84fd8ac55265a8f1d7d7ff139bd3355c7155a8679b76-sse-2024.parquet",
+          "bytes": 15280043,
+          "sha256": "31baaa27c9673210c95c84fd8ac55265a8f1d7d7ff139bd3355c7155a8679b76",
+          "kind": "signed_comparison"
+        },
+        {
+          "id": "copy:cce66ed4f90fd86eedd837264f28f94eaf65cb932a8ad7d4942af3317a8da83e:/home/wangly/hdd-store/outputs/sirui/factor-candidates/batch1c/fc-batch1c-20261102-r01/values/sse-2025.parquet",
+          "source_path": "/home/wangly/hdd-store/outputs/sirui/factor-candidates/batch1c/fc-batch1c-20261102-r01/values/sse-2025.parquet",
+          "target": "/home/wenjie/hdd-store/scratch/sirui/factor-candidates/round18-a/copy-cce66ed4f90fd86eedd837264f28f94eaf65cb932a8ad7d4942af3317a8da83e-sse-2025.parquet",
+          "bytes": 15406357,
+          "sha256": "cce66ed4f90fd86eedd837264f28f94eaf65cb932a8ad7d4942af3317a8da83e",
+          "kind": "signed_comparison"
+        },
+        {
+          "id": "copy:a3c09d43b61c7577c24a9c8b28cbbe647d4e9bd26d01ab847331cb80fb48e179:/home/wangly/hdd-store/outputs/sirui/factor-candidates/batch1c/fc-batch1c-20261102-r01/values/sse-2026.parquet",
+          "source_path": "/home/wangly/hdd-store/outputs/sirui/factor-candidates/batch1c/fc-batch1c-20261102-r01/values/sse-2026.parquet",
+          "target": "/home/wenjie/hdd-store/scratch/sirui/factor-candidates/round18-a/copy-a3c09d43b61c7577c24a9c8b28cbbe647d4e9bd26d01ab847331cb80fb48e179-sse-2026.parquet",
+          "bytes": 12975831,
+          "sha256": "a3c09d43b61c7577c24a9c8b28cbbe647d4e9bd26d01ab847331cb80fb48e179",
+          "kind": "signed_comparison"
+        },
+        {
+          "id": "copy:ae9dc5363ebf37614ecdae9acd668160a52b6df3dde59646c7f68f47abb1a4a5:/home/wangly/hdd-store/outputs/sirui/factor-candidates/batch1c/fc-batch1c-ruleset06-20261102-r02/values/szse-2024.parquet",
+          "source_path": "/home/wangly/hdd-store/outputs/sirui/factor-candidates/batch1c/fc-batch1c-ruleset06-20261102-r02/values/szse-2024.parquet",
+          "target": "/home/wenjie/hdd-store/scratch/sirui/factor-candidates/round18-a/copy-ae9dc5363ebf37614ecdae9acd668160a52b6df3dde59646c7f68f47abb1a4a5-szse-2024.parquet",
+          "bytes": 315708,
+          "sha256": "ae9dc5363ebf37614ecdae9acd668160a52b6df3dde59646c7f68f47abb1a4a5",
+          "kind": "signed_comparison"
+        },
+        {
+          "id": "copy:c089c001b8cf295c5c0973f1490764ccade4ccf892b0470ae248de43b1b89747:/home/wangly/hdd-store/outputs/sirui/factor-candidates/batch1c/fc-batch1c-ruleset06-20261102-r02/values/szse-2025.parquet",
+          "source_path": "/home/wangly/hdd-store/outputs/sirui/factor-candidates/batch1c/fc-batch1c-ruleset06-20261102-r02/values/szse-2025.parquet",
+          "target": "/home/wenjie/hdd-store/scratch/sirui/factor-candidates/round18-a/copy-c089c001b8cf295c5c0973f1490764ccade4ccf892b0470ae248de43b1b89747-szse-2025.parquet",
+          "bytes": 317111,
+          "sha256": "c089c001b8cf295c5c0973f1490764ccade4ccf892b0470ae248de43b1b89747",
+          "kind": "signed_comparison"
+        },
+        {
+          "id": "copy:2e7a71d84ea05f2415f86a746b395fbdc6ea946e2fba791a8277498468348850:/home/wangly/hdd-store/outputs/sirui/factor-candidates/batch1c/fc-batch1c-ruleset06-20261102-r02/values/szse-2026.parquet",
+          "source_path": "/home/wangly/hdd-store/outputs/sirui/factor-candidates/batch1c/fc-batch1c-ruleset06-20261102-r02/values/szse-2026.parquet",
+          "target": "/home/wenjie/hdd-store/scratch/sirui/factor-candidates/round18-a/copy-2e7a71d84ea05f2415f86a746b395fbdc6ea946e2fba791a8277498468348850-szse-2026.parquet",
+          "bytes": 261413,
+          "sha256": "2e7a71d84ea05f2415f86a746b395fbdc6ea946e2fba791a8277498468348850",
+          "kind": "signed_comparison"
+        },
+        {
+          "id": "copy:7d717805a7de46beac5eca69374488e78b4100ed4c10691a126fcb83afe15726:/home/wangly/hdd-store/outputs/sirui/factor-candidates/batch1c/fc-batch1c-ruleset06-20261102-r02/values/sse-2024.parquet",
+          "source_path": "/home/wangly/hdd-store/outputs/sirui/factor-candidates/batch1c/fc-batch1c-ruleset06-20261102-r02/values/sse-2024.parquet",
+          "target": "/home/wenjie/hdd-store/scratch/sirui/factor-candidates/round18-a/copy-7d717805a7de46beac5eca69374488e78b4100ed4c10691a126fcb83afe15726-sse-2024.parquet",
+          "bytes": 214779,
+          "sha256": "7d717805a7de46beac5eca69374488e78b4100ed4c10691a126fcb83afe15726",
+          "kind": "signed_comparison"
+        },
+        {
+          "id": "copy:9bb1550a549fd3d607c031ff7efc85af372d660f2a2b9f88583f1d9d7f2b6790:/home/wangly/hdd-store/outputs/sirui/factor-candidates/batch1c/fc-batch1c-ruleset06-20261102-r02/values/sse-2025.parquet",
+          "source_path": "/home/wangly/hdd-store/outputs/sirui/factor-candidates/batch1c/fc-batch1c-ruleset06-20261102-r02/values/sse-2025.parquet",
+          "target": "/home/wenjie/hdd-store/scratch/sirui/factor-candidates/round18-a/copy-9bb1550a549fd3d607c031ff7efc85af372d660f2a2b9f88583f1d9d7f2b6790-sse-2025.parquet",
+          "bytes": 206663,
+          "sha256": "9bb1550a549fd3d607c031ff7efc85af372d660f2a2b9f88583f1d9d7f2b6790",
+          "kind": "signed_comparison"
+        },
+        {
+          "id": "copy:5df6a7a05c161e450ee78e5c63838f6a60dbe101caf41508cbdbbb2729871b83:/home/wangly/hdd-store/outputs/sirui/factor-candidates/batch1c/fc-batch1c-ruleset06-20261102-r02/values/sse-2026.parquet",
+          "source_path": "/home/wangly/hdd-store/outputs/sirui/factor-candidates/batch1c/fc-batch1c-ruleset06-20261102-r02/values/sse-2026.parquet",
+          "target": "/home/wenjie/hdd-store/scratch/sirui/factor-candidates/round18-a/copy-5df6a7a05c161e450ee78e5c63838f6a60dbe101caf41508cbdbbb2729871b83-sse-2026.parquet",
+          "bytes": 171090,
+          "sha256": "5df6a7a05c161e450ee78e5c63838f6a60dbe101caf41508cbdbbb2729871b83",
+          "kind": "signed_comparison"
+        },
+        {
+          "id": "copy:0d019093a10bdf0f276094d4e72e23a21ebe5b8d50e3a3f0595423f03e48e3a4:/home/wangly/hdd-store/outputs/sirui/factor-candidates/batch1c/fc-batch1c-reopen-w120-20261103-r02/values/szse-2024.parquet",
+          "source_path": "/home/wangly/hdd-store/outputs/sirui/factor-candidates/batch1c/fc-batch1c-reopen-w120-20261103-r02/values/szse-2024.parquet",
+          "target": "/home/wenjie/hdd-store/scratch/sirui/factor-candidates/round18-a/copy-0d019093a10bdf0f276094d4e72e23a21ebe5b8d50e3a3f0595423f03e48e3a4-szse-2024.parquet",
+          "bytes": 375189,
+          "sha256": "0d019093a10bdf0f276094d4e72e23a21ebe5b8d50e3a3f0595423f03e48e3a4",
+          "kind": "signed_comparison"
+        },
+        {
+          "id": "copy:fc25031e35dd03570d382bd4f5a78160b76c62f61f91f19f5c3c37aca8b1036d:/home/wangly/hdd-store/outputs/sirui/factor-candidates/batch1c/fc-batch1c-reopen-w120-20261103-r02/values/szse-2025.parquet",
+          "source_path": "/home/wangly/hdd-store/outputs/sirui/factor-candidates/batch1c/fc-batch1c-reopen-w120-20261103-r02/values/szse-2025.parquet",
+          "target": "/home/wenjie/hdd-store/scratch/sirui/factor-candidates/round18-a/copy-fc25031e35dd03570d382bd4f5a78160b76c62f61f91f19f5c3c37aca8b1036d-szse-2025.parquet",
+          "bytes": 415933,
+          "sha256": "fc25031e35dd03570d382bd4f5a78160b76c62f61f91f19f5c3c37aca8b1036d",
+          "kind": "signed_comparison"
+        },
+        {
+          "id": "copy:589e1cef2029fb57c00a476da10f3e211b1cc5c6a9fc93874b99320b1793c21c:/home/wangly/hdd-store/outputs/sirui/factor-candidates/batch1c/fc-batch1c-reopen-w120-20261103-r02/values/szse-2026.parquet",
+          "source_path": "/home/wangly/hdd-store/outputs/sirui/factor-candidates/batch1c/fc-batch1c-reopen-w120-20261103-r02/values/szse-2026.parquet",
+          "target": "/home/wenjie/hdd-store/scratch/sirui/factor-candidates/round18-a/copy-589e1cef2029fb57c00a476da10f3e211b1cc5c6a9fc93874b99320b1793c21c-szse-2026.parquet",
+          "bytes": 351218,
+          "sha256": "589e1cef2029fb57c00a476da10f3e211b1cc5c6a9fc93874b99320b1793c21c",
+          "kind": "signed_comparison"
+        },
+        {
+          "id": "copy:f26c68ffe5a961a87306a543431ad872b63c4abbaf95ca758bf899f694eb0b05:/home/wangly/hdd-store/outputs/sirui/factor-candidates/batch1c/fc-batch1c-reopen-w120-20261103-r02/values/sse-2024.parquet",
+          "source_path": "/home/wangly/hdd-store/outputs/sirui/factor-candidates/batch1c/fc-batch1c-reopen-w120-20261103-r02/values/sse-2024.parquet",
+          "target": "/home/wenjie/hdd-store/scratch/sirui/factor-candidates/round18-a/copy-f26c68ffe5a961a87306a543431ad872b63c4abbaf95ca758bf899f694eb0b05-sse-2024.parquet",
+          "bytes": 260506,
+          "sha256": "f26c68ffe5a961a87306a543431ad872b63c4abbaf95ca758bf899f694eb0b05",
+          "kind": "signed_comparison"
+        },
+        {
+          "id": "copy:8fd7c4ae82a2514830286357e5016b9a7c2e843a3661202a7054afba0f9dfd11:/home/wangly/hdd-store/outputs/sirui/factor-candidates/batch1c/fc-batch1c-reopen-w120-20261103-r02/values/sse-2025.parquet",
+          "source_path": "/home/wangly/hdd-store/outputs/sirui/factor-candidates/batch1c/fc-batch1c-reopen-w120-20261103-r02/values/sse-2025.parquet",
+          "target": "/home/wenjie/hdd-store/scratch/sirui/factor-candidates/round18-a/copy-8fd7c4ae82a2514830286357e5016b9a7c2e843a3661202a7054afba0f9dfd11-sse-2025.parquet",
+          "bytes": 275796,
+          "sha256": "8fd7c4ae82a2514830286357e5016b9a7c2e843a3661202a7054afba0f9dfd11",
+          "kind": "signed_comparison"
+        },
+        {
+          "id": "copy:1eb91d2490c50ceb1f0580d5d3a4f646c8573e1f9571f9f242b19af909f43440:/home/wangly/hdd-store/outputs/sirui/factor-candidates/batch1c/fc-batch1c-reopen-w120-20261103-r02/values/sse-2026.parquet",
+          "source_path": "/home/wangly/hdd-store/outputs/sirui/factor-candidates/batch1c/fc-batch1c-reopen-w120-20261103-r02/values/sse-2026.parquet",
+          "target": "/home/wenjie/hdd-store/scratch/sirui/factor-candidates/round18-a/copy-1eb91d2490c50ceb1f0580d5d3a4f646c8573e1f9571f9f242b19af909f43440-sse-2026.parquet",
+          "bytes": 229954,
+          "sha256": "1eb91d2490c50ceb1f0580d5d3a4f646c8573e1f9571f9f242b19af909f43440",
+          "kind": "signed_comparison"
+        },
+        {
+          "id": "copy:17e0bcdad75b2edff16bff841d12cdac6b90c8b3b4e78cde08ffd0fa27d49faf:/home/wangly/hdd-store/outputs/sirui/factor-candidates/batch1c/fc-batch1c-2-20261103-r01/values/market.parquet",
+          "source_path": "/home/wangly/hdd-store/outputs/sirui/factor-candidates/batch1c/fc-batch1c-2-20261103-r01/values/market.parquet",
+          "target": "/home/wenjie/hdd-store/scratch/sirui/factor-candidates/round18-a/copy-17e0bcdad75b2edff16bff841d12cdac6b90c8b3b4e78cde08ffd0fa27d49faf-market.parquet",
+          "bytes": 68630,
+          "sha256": "17e0bcdad75b2edff16bff841d12cdac6b90c8b3b4e78cde08ffd0fa27d49faf",
+          "kind": "signed_comparison"
+        },
+        {
+          "id": "copy:b4c7c94b46d45c18ba05eabd8d1030d974e8002d680855068224ef303b0fd5b8:/home/wangly/hdd-store/outputs/sirui/factor-candidates/batch2/fc-batch2-20261103-r01/values-r02/sse-2024.parquet",
+          "source_path": "/home/wangly/hdd-store/outputs/sirui/factor-candidates/batch2/fc-batch2-20261103-r01/values-r02/sse-2024.parquet",
+          "target": "/home/wenjie/hdd-store/scratch/sirui/factor-candidates/round18-a/copy-b4c7c94b46d45c18ba05eabd8d1030d974e8002d680855068224ef303b0fd5b8-sse-2024.parquet",
+          "bytes": 30451443,
+          "sha256": "b4c7c94b46d45c18ba05eabd8d1030d974e8002d680855068224ef303b0fd5b8",
+          "kind": "signed_comparison"
+        },
+        {
+          "id": "copy:4aa8e92d464c33c6bb182c76ff90769207acc7e46d958691f64bcdc068071af8:/home/wangly/hdd-store/outputs/sirui/factor-candidates/batch2/fc-batch2-20261103-r01/values-r02/sse-2025.parquet",
+          "source_path": "/home/wangly/hdd-store/outputs/sirui/factor-candidates/batch2/fc-batch2-20261103-r01/values-r02/sse-2025.parquet",
+          "target": "/home/wenjie/hdd-store/scratch/sirui/factor-candidates/round18-a/copy-4aa8e92d464c33c6bb182c76ff90769207acc7e46d958691f64bcdc068071af8-sse-2025.parquet",
+          "bytes": 32766673,
+          "sha256": "4aa8e92d464c33c6bb182c76ff90769207acc7e46d958691f64bcdc068071af8",
+          "kind": "signed_comparison"
+        },
+        {
+          "id": "copy:0fa0749f1e3f5d0b0c9f0da8451bab65bd082610eb1d1a715b56591191937d08:/home/wangly/hdd-store/outputs/sirui/factor-candidates/batch2/fc-batch2-20261103-r01/values-r02/sse-2026.parquet",
+          "source_path": "/home/wangly/hdd-store/outputs/sirui/factor-candidates/batch2/fc-batch2-20261103-r01/values-r02/sse-2026.parquet",
+          "target": "/home/wenjie/hdd-store/scratch/sirui/factor-candidates/round18-a/copy-0fa0749f1e3f5d0b0c9f0da8451bab65bd082610eb1d1a715b56591191937d08-sse-2026.parquet",
+          "bytes": 28049682,
+          "sha256": "0fa0749f1e3f5d0b0c9f0da8451bab65bd082610eb1d1a715b56591191937d08",
+          "kind": "signed_comparison"
+        },
+        {
+          "id": "copy:acff9145e5cfb212c8c8ff9191a8cdbb75b249675e7a8fc5ca5bc8edb1a545eb:/home/wangly/hdd-store/outputs/sirui/factor-candidates/batch2/fc-batch2-20261103-r01/values-r02/szse-2024.parquet",
+          "source_path": "/home/wangly/hdd-store/outputs/sirui/factor-candidates/batch2/fc-batch2-20261103-r01/values-r02/szse-2024.parquet",
+          "target": "/home/wenjie/hdd-store/scratch/sirui/factor-candidates/round18-a/copy-acff9145e5cfb212c8c8ff9191a8cdbb75b249675e7a8fc5ca5bc8edb1a545eb-szse-2024.parquet",
+          "bytes": 37176796,
+          "sha256": "acff9145e5cfb212c8c8ff9191a8cdbb75b249675e7a8fc5ca5bc8edb1a545eb",
+          "kind": "signed_comparison"
+        },
+        {
+          "id": "copy:241e1b11bdc49d6e3cc6e3c5612f90ade67de8c8ae1341f9d21218da5ea67363:/home/wangly/hdd-store/outputs/sirui/factor-candidates/batch2/fc-batch2-20261103-r01/values-r02/szse-2025.parquet",
+          "source_path": "/home/wangly/hdd-store/outputs/sirui/factor-candidates/batch2/fc-batch2-20261103-r01/values-r02/szse-2025.parquet",
+          "target": "/home/wenjie/hdd-store/scratch/sirui/factor-candidates/round18-a/copy-241e1b11bdc49d6e3cc6e3c5612f90ade67de8c8ae1341f9d21218da5ea67363-szse-2025.parquet",
+          "bytes": 40375479,
+          "sha256": "241e1b11bdc49d6e3cc6e3c5612f90ade67de8c8ae1341f9d21218da5ea67363",
+          "kind": "signed_comparison"
+        },
+        {
+          "id": "copy:b6f53849bf3460b638a631862e5172071599e92cb2757796617fe2110382ba96:/home/wangly/hdd-store/outputs/sirui/factor-candidates/batch2/fc-batch2-20261103-r01/values-r02/szse-2026.parquet",
+          "source_path": "/home/wangly/hdd-store/outputs/sirui/factor-candidates/batch2/fc-batch2-20261103-r01/values-r02/szse-2026.parquet",
+          "target": "/home/wenjie/hdd-store/scratch/sirui/factor-candidates/round18-a/copy-b6f53849bf3460b638a631862e5172071599e92cb2757796617fe2110382ba96-szse-2026.parquet",
+          "bytes": 34289261,
+          "sha256": "b6f53849bf3460b638a631862e5172071599e92cb2757796617fe2110382ba96",
+          "kind": "signed_comparison"
+        },
+        {
+          "id": "copy:089db39323185a95473c1e03596e8650101885f09a9998e11006039265d8a26f:/home/wangly/hdd-store/outputs/sirui/factor-candidates/batch2/fc-batch2-20261103-r01/values-r02/market-2024.parquet",
+          "source_path": "/home/wangly/hdd-store/outputs/sirui/factor-candidates/batch2/fc-batch2-20261103-r01/values-r02/market-2024.parquet",
+          "target": "/home/wenjie/hdd-store/scratch/sirui/factor-candidates/round18-a/copy-089db39323185a95473c1e03596e8650101885f09a9998e11006039265d8a26f-market-2024.parquet",
+          "bytes": 46984,
+          "sha256": "089db39323185a95473c1e03596e8650101885f09a9998e11006039265d8a26f",
+          "kind": "signed_comparison"
+        },
+        {
+          "id": "copy:6fc87ce0ab820cf15aa4f25cbb8ecb64830ea9d742a55bf40166bd69423cf2c3:/home/wangly/hdd-store/outputs/sirui/factor-candidates/batch2/fc-batch2-20261103-r01/values-r02/market-2025.parquet",
+          "source_path": "/home/wangly/hdd-store/outputs/sirui/factor-candidates/batch2/fc-batch2-20261103-r01/values-r02/market-2025.parquet",
+          "target": "/home/wenjie/hdd-store/scratch/sirui/factor-candidates/round18-a/copy-6fc87ce0ab820cf15aa4f25cbb8ecb64830ea9d742a55bf40166bd69423cf2c3-market-2025.parquet",
+          "bytes": 49443,
+          "sha256": "6fc87ce0ab820cf15aa4f25cbb8ecb64830ea9d742a55bf40166bd69423cf2c3",
+          "kind": "signed_comparison"
+        },
+        {
+          "id": "copy:25ff23b2faf796174dde0ad18bccc88a6e72a6b772befc233b3c1ecbe200b0b4:/home/wangly/hdd-store/outputs/sirui/factor-candidates/batch2/fc-batch2-20261103-r01/values-r02/market-2026.parquet",
+          "source_path": "/home/wangly/hdd-store/outputs/sirui/factor-candidates/batch2/fc-batch2-20261103-r01/values-r02/market-2026.parquet",
+          "target": "/home/wenjie/hdd-store/scratch/sirui/factor-candidates/round18-a/copy-25ff23b2faf796174dde0ad18bccc88a6e72a6b772befc233b3c1ecbe200b0b4-market-2026.parquet",
+          "bytes": 43341,
+          "sha256": "25ff23b2faf796174dde0ad18bccc88a6e72a6b772befc233b3c1ecbe200b0b4",
+          "kind": "signed_comparison"
+        },
+        {
+          "id": "copy:3c0ee2db50aa56d3160f348ddcf6e908938095749ebb3b2b455dd09c141c26dc:/home/wangly/hdd-store/outputs/sirui/factor-candidates/batch2/fc-batch2-tplusone-20261104-r01/runs/round15-r01/values/sse-2024.parquet",
+          "source_path": "/home/wangly/hdd-store/outputs/sirui/factor-candidates/batch2/fc-batch2-tplusone-20261104-r01/runs/round15-r01/values/sse-2024.parquet",
+          "target": "/home/wenjie/hdd-store/scratch/sirui/factor-candidates/round18-a/copy-3c0ee2db50aa56d3160f348ddcf6e908938095749ebb3b2b455dd09c141c26dc-sse-2024.parquet",
+          "bytes": 18389581,
+          "sha256": "3c0ee2db50aa56d3160f348ddcf6e908938095749ebb3b2b455dd09c141c26dc",
+          "kind": "signed_comparison"
+        },
+        {
+          "id": "copy:ef2c0849ae1572a96879bac86b02061cfdd44b329b0b16470ecd483e2fed7285:/home/wangly/hdd-store/outputs/sirui/factor-candidates/batch2/fc-batch2-tplusone-20261104-r01/runs/round15-r01/values/sse-2025.parquet",
+          "source_path": "/home/wangly/hdd-store/outputs/sirui/factor-candidates/batch2/fc-batch2-tplusone-20261104-r01/runs/round15-r01/values/sse-2025.parquet",
+          "target": "/home/wenjie/hdd-store/scratch/sirui/factor-candidates/round18-a/copy-ef2c0849ae1572a96879bac86b02061cfdd44b329b0b16470ecd483e2fed7285-sse-2025.parquet",
+          "bytes": 19556047,
+          "sha256": "ef2c0849ae1572a96879bac86b02061cfdd44b329b0b16470ecd483e2fed7285",
+          "kind": "signed_comparison"
+        },
+        {
+          "id": "copy:d8f29a3650fee3865429cc153d3a545bca5f1f42de16cdf1525a47895c3ece25:/home/wangly/hdd-store/outputs/sirui/factor-candidates/batch2/fc-batch2-tplusone-20261104-r01/runs/round15-r01/values/sse-2026.parquet",
+          "source_path": "/home/wangly/hdd-store/outputs/sirui/factor-candidates/batch2/fc-batch2-tplusone-20261104-r01/runs/round15-r01/values/sse-2026.parquet",
+          "target": "/home/wenjie/hdd-store/scratch/sirui/factor-candidates/round18-a/copy-d8f29a3650fee3865429cc153d3a545bca5f1f42de16cdf1525a47895c3ece25-sse-2026.parquet",
+          "bytes": 16139285,
+          "sha256": "d8f29a3650fee3865429cc153d3a545bca5f1f42de16cdf1525a47895c3ece25",
+          "kind": "signed_comparison"
+        },
+        {
+          "id": "copy:ab327d9c157df0b83cb464731fcf5c1263f73adc340f5b94f8e56f9ec892a507:/home/wangly/hdd-store/outputs/sirui/factor-candidates/batch2/fc-batch2-tplusone-20261104-r01/runs/round15-r01/values/szse-2024.parquet",
+          "source_path": "/home/wangly/hdd-store/outputs/sirui/factor-candidates/batch2/fc-batch2-tplusone-20261104-r01/runs/round15-r01/values/szse-2024.parquet",
+          "target": "/home/wenjie/hdd-store/scratch/sirui/factor-candidates/round18-a/copy-ab327d9c157df0b83cb464731fcf5c1263f73adc340f5b94f8e56f9ec892a507-szse-2024.parquet",
+          "bytes": 22501793,
+          "sha256": "ab327d9c157df0b83cb464731fcf5c1263f73adc340f5b94f8e56f9ec892a507",
+          "kind": "signed_comparison"
+        },
+        {
+          "id": "copy:62b264cb34088780f81ae8c9812ee7b5c53a206b18a4ab9e02ef85bbd0d3f9d2:/home/wangly/hdd-store/outputs/sirui/factor-candidates/batch2/fc-batch2-tplusone-20261104-r01/runs/round15-r01/values/szse-2025.parquet",
+          "source_path": "/home/wangly/hdd-store/outputs/sirui/factor-candidates/batch2/fc-batch2-tplusone-20261104-r01/runs/round15-r01/values/szse-2025.parquet",
+          "target": "/home/wenjie/hdd-store/scratch/sirui/factor-candidates/round18-a/copy-62b264cb34088780f81ae8c9812ee7b5c53a206b18a4ab9e02ef85bbd0d3f9d2-szse-2025.parquet",
+          "bytes": 24164227,
+          "sha256": "62b264cb34088780f81ae8c9812ee7b5c53a206b18a4ab9e02ef85bbd0d3f9d2",
+          "kind": "signed_comparison"
+        },
+        {
+          "id": "copy:f2129d40f76535aaa094ef474d1064e44c55e6172f2bee27b5128a5c357bf77c:/home/wangly/hdd-store/outputs/sirui/factor-candidates/batch2/fc-batch2-tplusone-20261104-r01/runs/round15-r01/values/szse-2026.parquet",
+          "source_path": "/home/wangly/hdd-store/outputs/sirui/factor-candidates/batch2/fc-batch2-tplusone-20261104-r01/runs/round15-r01/values/szse-2026.parquet",
+          "target": "/home/wenjie/hdd-store/scratch/sirui/factor-candidates/round18-a/copy-f2129d40f76535aaa094ef474d1064e44c55e6172f2bee27b5128a5c357bf77c-szse-2026.parquet",
+          "bytes": 19803691,
+          "sha256": "f2129d40f76535aaa094ef474d1064e44c55e6172f2bee27b5128a5c357bf77c",
+          "kind": "signed_comparison"
+        },
+        {
+          "id": "copy:183b10c615cf26a24364a7f43b47233e059430af969127f95cd28e019dcebce2:/home/wangly/hdd-store/outputs/sirui/factor-candidates/batch3a/fc-batch3a-20261105-r01/runs/full-r15-r02/values/market-2024.parquet",
+          "source_path": "/home/wangly/hdd-store/outputs/sirui/factor-candidates/batch3a/fc-batch3a-20261105-r01/runs/full-r15-r02/values/market-2024.parquet",
+          "target": "/home/wenjie/hdd-store/scratch/sirui/factor-candidates/round18-a/copy-183b10c615cf26a24364a7f43b47233e059430af969127f95cd28e019dcebce2-market-2024.parquet",
+          "bytes": 43164,
+          "sha256": "183b10c615cf26a24364a7f43b47233e059430af969127f95cd28e019dcebce2",
+          "kind": "signed_comparison"
+        },
+        {
+          "id": "copy:23a7f6d5efedc37f602bf005c10d1cd0370aa5f17deb807be2d31a206a760679:/home/wangly/hdd-store/outputs/sirui/factor-candidates/batch3a/fc-batch3a-20261105-r01/runs/full-r15-r02/values/market-2025.parquet",
+          "source_path": "/home/wangly/hdd-store/outputs/sirui/factor-candidates/batch3a/fc-batch3a-20261105-r01/runs/full-r15-r02/values/market-2025.parquet",
+          "target": "/home/wenjie/hdd-store/scratch/sirui/factor-candidates/round18-a/copy-23a7f6d5efedc37f602bf005c10d1cd0370aa5f17deb807be2d31a206a760679-market-2025.parquet",
+          "bytes": 42520,
+          "sha256": "23a7f6d5efedc37f602bf005c10d1cd0370aa5f17deb807be2d31a206a760679",
+          "kind": "signed_comparison"
+        },
+        {
+          "id": "copy:56b33326530f3c1f87733429959c99961c6328f68bbaacb60bc238b535753da8:/home/wangly/hdd-store/outputs/sirui/factor-candidates/batch3a/fc-batch3a-20261105-r01/runs/full-r15-r02/values/market-2026.parquet",
+          "source_path": "/home/wangly/hdd-store/outputs/sirui/factor-candidates/batch3a/fc-batch3a-20261105-r01/runs/full-r15-r02/values/market-2026.parquet",
+          "target": "/home/wenjie/hdd-store/scratch/sirui/factor-candidates/round18-a/copy-56b33326530f3c1f87733429959c99961c6328f68bbaacb60bc238b535753da8-market-2026.parquet",
+          "bytes": 36818,
+          "sha256": "56b33326530f3c1f87733429959c99961c6328f68bbaacb60bc238b535753da8",
+          "kind": "signed_comparison"
+        },
+        {
+          "id": "copy:fd5f7a31480373d1c28fdaad6d642326097e1dd8cebf6ca20b947ee60146f8d6:/home/wangly/hdd-store/outputs/sirui/factor-candidates/batch3a/fc-batch3a-20261105-r01/runs/full-r15-r02/values/industry-2024.parquet",
+          "source_path": "/home/wangly/hdd-store/outputs/sirui/factor-candidates/batch3a/fc-batch3a-20261105-r01/runs/full-r15-r02/values/industry-2024.parquet",
+          "target": "/home/wenjie/hdd-store/scratch/sirui/factor-candidates/round18-a/copy-fd5f7a31480373d1c28fdaad6d642326097e1dd8cebf6ca20b947ee60146f8d6-industry-2024.parquet",
+          "bytes": 134928,
+          "sha256": "fd5f7a31480373d1c28fdaad6d642326097e1dd8cebf6ca20b947ee60146f8d6",
+          "kind": "signed_comparison"
+        },
+        {
+          "id": "copy:9e25cefc60119b14d086459c70b452ef22606add5732907b9f4ebb60446f81f1:/home/wangly/hdd-store/outputs/sirui/factor-candidates/batch3a/fc-batch3a-20261105-r01/runs/full-r15-r02/values/industry-2025.parquet",
+          "source_path": "/home/wangly/hdd-store/outputs/sirui/factor-candidates/batch3a/fc-batch3a-20261105-r01/runs/full-r15-r02/values/industry-2025.parquet",
+          "target": "/home/wenjie/hdd-store/scratch/sirui/factor-candidates/round18-a/copy-9e25cefc60119b14d086459c70b452ef22606add5732907b9f4ebb60446f81f1-industry-2025.parquet",
+          "bytes": 142827,
+          "sha256": "9e25cefc60119b14d086459c70b452ef22606add5732907b9f4ebb60446f81f1",
+          "kind": "signed_comparison"
+        },
+        {
+          "id": "copy:8bcdd9d09591a93ae2d74eb0f29d51229624062b47383ffb83e4ab0d0d27b15f:/home/wangly/hdd-store/outputs/sirui/factor-candidates/batch3a/fc-batch3a-20261105-r01/runs/full-r15-r02/values/industry-2026.parquet",
+          "source_path": "/home/wangly/hdd-store/outputs/sirui/factor-candidates/batch3a/fc-batch3a-20261105-r01/runs/full-r15-r02/values/industry-2026.parquet",
+          "target": "/home/wenjie/hdd-store/scratch/sirui/factor-candidates/round18-a/copy-8bcdd9d09591a93ae2d74eb0f29d51229624062b47383ffb83e4ab0d0d27b15f-industry-2026.parquet",
+          "bytes": 118277,
+          "sha256": "8bcdd9d09591a93ae2d74eb0f29d51229624062b47383ffb83e4ab0d0d27b15f",
+          "kind": "signed_comparison"
+        },
+        {
+          "id": "copy:238ac531082e744630c3c3a6e15df579784c429bae0bb7ac38ddeb001d9478bd:/home/wangly/hdd-store/outputs/sirui/factor-candidates/batch3b/fc-batch3b-round16-20261105-01a1a973/pressure-r01/values-r01/sse-2024.parquet",
+          "source_path": "/home/wangly/hdd-store/outputs/sirui/factor-candidates/batch3b/fc-batch3b-round16-20261105-01a1a973/pressure-r01/values-r01/sse-2024.parquet",
+          "target": "/home/wenjie/hdd-store/scratch/sirui/factor-candidates/round18-a/copy-238ac531082e744630c3c3a6e15df579784c429bae0bb7ac38ddeb001d9478bd-sse-2024.parquet",
+          "bytes": 6737067,
+          "sha256": "238ac531082e744630c3c3a6e15df579784c429bae0bb7ac38ddeb001d9478bd",
+          "kind": "signed_comparison"
+        },
+        {
+          "id": "copy:683754c43ddc104ff7abc3d5e68c2d4e33233ca3f986bd1820193cfc8c958a9b:/home/wangly/hdd-store/outputs/sirui/factor-candidates/batch3b/fc-batch3b-round16-20261105-01a1a973/pressure-r01/values-r01/sse-2025.parquet",
+          "source_path": "/home/wangly/hdd-store/outputs/sirui/factor-candidates/batch3b/fc-batch3b-round16-20261105-01a1a973/pressure-r01/values-r01/sse-2025.parquet",
+          "target": "/home/wenjie/hdd-store/scratch/sirui/factor-candidates/round18-a/copy-683754c43ddc104ff7abc3d5e68c2d4e33233ca3f986bd1820193cfc8c958a9b-sse-2025.parquet",
+          "bytes": 6768444,
+          "sha256": "683754c43ddc104ff7abc3d5e68c2d4e33233ca3f986bd1820193cfc8c958a9b",
+          "kind": "signed_comparison"
+        },
+        {
+          "id": "copy:d30b8bd5bb82c1b33dc39d4cfe09e943b72618d683d2a7a43f84d86b2798f69d:/home/wangly/hdd-store/outputs/sirui/factor-candidates/batch3b/fc-batch3b-round16-20261105-01a1a973/pressure-r01/values-r01/sse-2026.parquet",
+          "source_path": "/home/wangly/hdd-store/outputs/sirui/factor-candidates/batch3b/fc-batch3b-round16-20261105-01a1a973/pressure-r01/values-r01/sse-2026.parquet",
+          "target": "/home/wenjie/hdd-store/scratch/sirui/factor-candidates/round18-a/copy-d30b8bd5bb82c1b33dc39d4cfe09e943b72618d683d2a7a43f84d86b2798f69d-sse-2026.parquet",
+          "bytes": 5594808,
+          "sha256": "d30b8bd5bb82c1b33dc39d4cfe09e943b72618d683d2a7a43f84d86b2798f69d",
+          "kind": "signed_comparison"
+        },
+        {
+          "id": "copy:fdd8f783ec8b24e76b9c2f131ee6b78a31b523de85e3d7cfa9f4247417db6b1b:/home/wangly/hdd-store/outputs/sirui/factor-candidates/batch3b/fc-batch3b-round16-20261105-01a1a973/pressure-r01/values-r01/szse-2024.parquet",
+          "source_path": "/home/wangly/hdd-store/outputs/sirui/factor-candidates/batch3b/fc-batch3b-round16-20261105-01a1a973/pressure-r01/values-r01/szse-2024.parquet",
+          "target": "/home/wenjie/hdd-store/scratch/sirui/factor-candidates/round18-a/copy-fdd8f783ec8b24e76b9c2f131ee6b78a31b523de85e3d7cfa9f4247417db6b1b-szse-2024.parquet",
+          "bytes": 6492721,
+          "sha256": "fdd8f783ec8b24e76b9c2f131ee6b78a31b523de85e3d7cfa9f4247417db6b1b",
+          "kind": "signed_comparison"
+        },
+        {
+          "id": "copy:bce5da2e9738187e4f858326d24978f511dc7a69a9100ccb338af607a3b5e989:/home/wangly/hdd-store/outputs/sirui/factor-candidates/batch3b/fc-batch3b-round16-20261105-01a1a973/pressure-r01/values-r01/szse-2025.parquet",
+          "source_path": "/home/wangly/hdd-store/outputs/sirui/factor-candidates/batch3b/fc-batch3b-round16-20261105-01a1a973/pressure-r01/values-r01/szse-2025.parquet",
+          "target": "/home/wenjie/hdd-store/scratch/sirui/factor-candidates/round18-a/copy-bce5da2e9738187e4f858326d24978f511dc7a69a9100ccb338af607a3b5e989-szse-2025.parquet",
+          "bytes": 6412278,
+          "sha256": "bce5da2e9738187e4f858326d24978f511dc7a69a9100ccb338af607a3b5e989",
+          "kind": "signed_comparison"
+        },
+        {
+          "id": "copy:235da3ea52e5b1be7ee6d98e49ec124f86739ec075148c8145a3d6cf488830d9:/home/wangly/hdd-store/outputs/sirui/factor-candidates/batch3b/fc-batch3b-round16-20261105-01a1a973/pressure-r01/values-r01/szse-2026.parquet",
+          "source_path": "/home/wangly/hdd-store/outputs/sirui/factor-candidates/batch3b/fc-batch3b-round16-20261105-01a1a973/pressure-r01/values-r01/szse-2026.parquet",
+          "target": "/home/wenjie/hdd-store/scratch/sirui/factor-candidates/round18-a/copy-235da3ea52e5b1be7ee6d98e49ec124f86739ec075148c8145a3d6cf488830d9-szse-2026.parquet",
+          "bytes": 5401956,
+          "sha256": "235da3ea52e5b1be7ee6d98e49ec124f86739ec075148c8145a3d6cf488830d9",
+          "kind": "signed_comparison"
+        },
+        {
+          "id": "copy:1cf5a5fdc2a8a6e007763d9c37519210a5e7c5a3b6e7a867252f7a9517136b1b:/home/wangly/hdd-store/outputs/sirui/factor-candidates/batch3b/fc-batch3b-round16-20261105-01a1a973/congestion-r01/values-r01/market-2024.parquet",
+          "source_path": "/home/wangly/hdd-store/outputs/sirui/factor-candidates/batch3b/fc-batch3b-round16-20261105-01a1a973/congestion-r01/values-r01/market-2024.parquet",
+          "target": "/home/wenjie/hdd-store/scratch/sirui/factor-candidates/round18-a/copy-1cf5a5fdc2a8a6e007763d9c37519210a5e7c5a3b6e7a867252f7a9517136b1b-market-2024.parquet",
+          "bytes": 7000,
+          "sha256": "1cf5a5fdc2a8a6e007763d9c37519210a5e7c5a3b6e7a867252f7a9517136b1b",
+          "kind": "signed_comparison"
+        },
+        {
+          "id": "copy:06839ab82ec1036c4ea5f8918d35a8e53e77f403c8ae7d14941df0cc8b88dea4:/home/wangly/hdd-store/outputs/sirui/factor-candidates/batch3b/fc-batch3b-round16-20261105-01a1a973/congestion-r01/values-r01/market-2025.parquet",
+          "source_path": "/home/wangly/hdd-store/outputs/sirui/factor-candidates/batch3b/fc-batch3b-round16-20261105-01a1a973/congestion-r01/values-r01/market-2025.parquet",
+          "target": "/home/wenjie/hdd-store/scratch/sirui/factor-candidates/round18-a/copy-06839ab82ec1036c4ea5f8918d35a8e53e77f403c8ae7d14941df0cc8b88dea4-market-2025.parquet",
+          "bytes": 6912,
+          "sha256": "06839ab82ec1036c4ea5f8918d35a8e53e77f403c8ae7d14941df0cc8b88dea4",
+          "kind": "signed_comparison"
+        },
+        {
+          "id": "copy:2e79333a52215d5ff825396a5e2e6ee6c400e0062aeff9d91cad3cf9eee64d6b:/home/wangly/hdd-store/outputs/sirui/factor-candidates/batch3b/fc-batch3b-round16-20261105-01a1a973/congestion-r01/values-r01/market-2026.parquet",
+          "source_path": "/home/wangly/hdd-store/outputs/sirui/factor-candidates/batch3b/fc-batch3b-round16-20261105-01a1a973/congestion-r01/values-r01/market-2026.parquet",
+          "target": "/home/wenjie/hdd-store/scratch/sirui/factor-candidates/round18-a/copy-2e79333a52215d5ff825396a5e2e6ee6c400e0062aeff9d91cad3cf9eee64d6b-market-2026.parquet",
+          "bytes": 6397,
+          "sha256": "2e79333a52215d5ff825396a5e2e6ee6c400e0062aeff9d91cad3cf9eee64d6b",
+          "kind": "signed_comparison"
+        },
+        {
+          "id": "copy:af2cad1853b1b624217efb91e188816252591070da5cf8fc542d4fd9ccbabc36:/home/wangly/hdd-store/outputs/sirui/factor-candidates/batch1a/fc-batch1a-20261102-r01/inputs/2023-08.parquet",
+          "source_path": "/home/wangly/hdd-store/outputs/sirui/factor-candidates/batch1a/fc-batch1a-20261102-r01/inputs/2023-08.parquet",
+          "target": "/home/wenjie/hdd-store/scratch/sirui/factor-candidates/round18-a/copy-af2cad1853b1b624217efb91e188816252591070da5cf8fc542d4fd9ccbabc36-2023-08.parquet",
+          "bytes": 282533,
+          "sha256": "af2cad1853b1b624217efb91e188816252591070da5cf8fc542d4fd9ccbabc36",
+          "kind": "signed_pool_input"
+        },
+        {
+          "id": "copy:df23dedbe08bd1f7e6de88df2b528981ef85470fcb6b5a414e8a5cc1af66e4cd:/home/wangly/hdd-store/outputs/sirui/factor-candidates/batch1a/fc-batch1a-20261102-r01/inputs/2023-09.parquet",
+          "source_path": "/home/wangly/hdd-store/outputs/sirui/factor-candidates/batch1a/fc-batch1a-20261102-r01/inputs/2023-09.parquet",
+          "target": "/home/wenjie/hdd-store/scratch/sirui/factor-candidates/round18-a/copy-df23dedbe08bd1f7e6de88df2b528981ef85470fcb6b5a414e8a5cc1af66e4cd-2023-09.parquet",
+          "bytes": 3541794,
+          "sha256": "df23dedbe08bd1f7e6de88df2b528981ef85470fcb6b5a414e8a5cc1af66e4cd",
+          "kind": "signed_pool_input"
+        },
+        {
+          "id": "copy:5cfb9281917bf8e48d8f127803e1f219e060503b7157073af77155dba84471b8:/home/wangly/hdd-store/outputs/sirui/factor-candidates/batch1a/fc-batch1a-20261102-r01/inputs/2023-10.parquet",
+          "source_path": "/home/wangly/hdd-store/outputs/sirui/factor-candidates/batch1a/fc-batch1a-20261102-r01/inputs/2023-10.parquet",
+          "target": "/home/wenjie/hdd-store/scratch/sirui/factor-candidates/round18-a/copy-5cfb9281917bf8e48d8f127803e1f219e060503b7157073af77155dba84471b8-2023-10.parquet",
+          "bytes": 3058422,
+          "sha256": "5cfb9281917bf8e48d8f127803e1f219e060503b7157073af77155dba84471b8",
+          "kind": "signed_pool_input"
+        },
+        {
+          "id": "copy:ecfa36c2de28225412589aff08f4a7d7537cbd8091c353bec8451bd39c7e5500:/home/wangly/hdd-store/outputs/sirui/factor-candidates/batch1a/fc-batch1a-20261102-r01/inputs/2023-11.parquet",
+          "source_path": "/home/wangly/hdd-store/outputs/sirui/factor-candidates/batch1a/fc-batch1a-20261102-r01/inputs/2023-11.parquet",
+          "target": "/home/wenjie/hdd-store/scratch/sirui/factor-candidates/round18-a/copy-ecfa36c2de28225412589aff08f4a7d7537cbd8091c353bec8451bd39c7e5500-2023-11.parquet",
+          "bytes": 3929630,
+          "sha256": "ecfa36c2de28225412589aff08f4a7d7537cbd8091c353bec8451bd39c7e5500",
+          "kind": "signed_pool_input"
+        },
+        {
+          "id": "copy:4e6dae6c7065ecb08bcba667390813d3c35c7ef3a3ec08c62caffa9b3c18922d:/home/wangly/hdd-store/outputs/sirui/factor-candidates/batch1a/fc-batch1a-20261102-r01/inputs/2023-12.parquet",
+          "source_path": "/home/wangly/hdd-store/outputs/sirui/factor-candidates/batch1a/fc-batch1a-20261102-r01/inputs/2023-12.parquet",
+          "target": "/home/wenjie/hdd-store/scratch/sirui/factor-candidates/round18-a/copy-4e6dae6c7065ecb08bcba667390813d3c35c7ef3a3ec08c62caffa9b3c18922d-2023-12.parquet",
+          "bytes": 3751752,
+          "sha256": "4e6dae6c7065ecb08bcba667390813d3c35c7ef3a3ec08c62caffa9b3c18922d",
+          "kind": "signed_pool_input"
+        },
+        {
+          "id": "copy:23cffffa3725c21733cf1133d31b9ab9d5d6d7e3f3970919f9418c5154afffb8:/home/wangly/hdd-store/outputs/sirui/factor-candidates/batch1a/fc-batch1a-20261102-r01/inputs/2024-01.parquet",
+          "source_path": "/home/wangly/hdd-store/outputs/sirui/factor-candidates/batch1a/fc-batch1a-20261102-r01/inputs/2024-01.parquet",
+          "target": "/home/wenjie/hdd-store/scratch/sirui/factor-candidates/round18-a/copy-23cffffa3725c21733cf1133d31b9ab9d5d6d7e3f3970919f9418c5154afffb8-2024-01.parquet",
+          "bytes": 3825831,
+          "sha256": "23cffffa3725c21733cf1133d31b9ab9d5d6d7e3f3970919f9418c5154afffb8",
+          "kind": "signed_pool_input"
+        },
+        {
+          "id": "copy:01829443637f01ca1ed6e0cab457fd126139c4e522436871e71c0bf2ece4cb23:/home/wangly/hdd-store/outputs/sirui/factor-candidates/batch1a/fc-batch1a-20261102-r01/inputs/2024-02.parquet",
+          "source_path": "/home/wangly/hdd-store/outputs/sirui/factor-candidates/batch1a/fc-batch1a-20261102-r01/inputs/2024-02.parquet",
+          "target": "/home/wenjie/hdd-store/scratch/sirui/factor-candidates/round18-a/copy-01829443637f01ca1ed6e0cab457fd126139c4e522436871e71c0bf2ece4cb23-2024-02.parquet",
+          "bytes": 2734466,
+          "sha256": "01829443637f01ca1ed6e0cab457fd126139c4e522436871e71c0bf2ece4cb23",
+          "kind": "signed_pool_input"
+        },
+        {
+          "id": "copy:4829af6a7a183968d38e78296629f41b0ebf67203ecbd05e369bd66a76126b83:/home/wangly/hdd-store/outputs/sirui/factor-candidates/batch1a/fc-batch1a-20261102-r01/inputs/2024-03.parquet",
+          "source_path": "/home/wangly/hdd-store/outputs/sirui/factor-candidates/batch1a/fc-batch1a-20261102-r01/inputs/2024-03.parquet",
+          "target": "/home/wenjie/hdd-store/scratch/sirui/factor-candidates/round18-a/copy-4829af6a7a183968d38e78296629f41b0ebf67203ecbd05e369bd66a76126b83-2024-03.parquet",
+          "bytes": 3718790,
+          "sha256": "4829af6a7a183968d38e78296629f41b0ebf67203ecbd05e369bd66a76126b83",
+          "kind": "signed_pool_input"
+        },
+        {
+          "id": "copy:7e6b5a1d74b98204d0669a98449e6c6eab5c035d17afc11f0a75a286738b2ce9:/home/wangly/hdd-store/outputs/sirui/factor-candidates/batch1a/fc-batch1a-20261102-r01/inputs/2024-04.parquet",
+          "source_path": "/home/wangly/hdd-store/outputs/sirui/factor-candidates/batch1a/fc-batch1a-20261102-r01/inputs/2024-04.parquet",
+          "target": "/home/wenjie/hdd-store/scratch/sirui/factor-candidates/round18-a/copy-7e6b5a1d74b98204d0669a98449e6c6eab5c035d17afc11f0a75a286738b2ce9-2024-04.parquet",
+          "bytes": 3587925,
+          "sha256": "7e6b5a1d74b98204d0669a98449e6c6eab5c035d17afc11f0a75a286738b2ce9",
+          "kind": "signed_pool_input"
+        },
+        {
+          "id": "copy:711eaa851616232e15cf50561e66e955a2e0b09e6218398cda288477598a5a6d:/home/wangly/hdd-store/outputs/sirui/factor-candidates/batch1a/fc-batch1a-20261102-r01/inputs/2024-05.parquet",
+          "source_path": "/home/wangly/hdd-store/outputs/sirui/factor-candidates/batch1a/fc-batch1a-20261102-r01/inputs/2024-05.parquet",
+          "target": "/home/wenjie/hdd-store/scratch/sirui/factor-candidates/round18-a/copy-711eaa851616232e15cf50561e66e955a2e0b09e6218398cda288477598a5a6d-2024-05.parquet",
+          "bytes": 3566312,
+          "sha256": "711eaa851616232e15cf50561e66e955a2e0b09e6218398cda288477598a5a6d",
+          "kind": "signed_pool_input"
+        },
+        {
+          "id": "copy:5a868b59431f0fb6c8aff0fc8c0b15899971ceef469b4b0018d7a9ab3ed30ad1:/home/wangly/hdd-store/outputs/sirui/factor-candidates/batch1a/fc-batch1a-20261102-r01/inputs/2024-06.parquet",
+          "source_path": "/home/wangly/hdd-store/outputs/sirui/factor-candidates/batch1a/fc-batch1a-20261102-r01/inputs/2024-06.parquet",
+          "target": "/home/wenjie/hdd-store/scratch/sirui/factor-candidates/round18-a/copy-5a868b59431f0fb6c8aff0fc8c0b15899971ceef469b4b0018d7a9ab3ed30ad1-2024-06.parquet",
+          "bytes": 3379689,
+          "sha256": "5a868b59431f0fb6c8aff0fc8c0b15899971ceef469b4b0018d7a9ab3ed30ad1",
+          "kind": "signed_pool_input"
+        },
+        {
+          "id": "copy:c1f611509b37e6c805b7a8f522d401a5e6abfccaf290de5abb9911954c0f0257:/home/wangly/hdd-store/outputs/sirui/factor-candidates/batch1a/fc-batch1a-20261102-r01/inputs/2024-07.parquet",
+          "source_path": "/home/wangly/hdd-store/outputs/sirui/factor-candidates/batch1a/fc-batch1a-20261102-r01/inputs/2024-07.parquet",
+          "target": "/home/wenjie/hdd-store/scratch/sirui/factor-candidates/round18-a/copy-c1f611509b37e6c805b7a8f522d401a5e6abfccaf290de5abb9911954c0f0257-2024-07.parquet",
+          "bytes": 3936437,
+          "sha256": "c1f611509b37e6c805b7a8f522d401a5e6abfccaf290de5abb9911954c0f0257",
+          "kind": "signed_pool_input"
+        },
+        {
+          "id": "copy:49e55bd4b5ac455e9fd6995a73050fac538fa9db3c06ec14eb37a978c8c6ce7f:/home/wangly/hdd-store/outputs/sirui/factor-candidates/batch1a/fc-batch1a-20261102-r01/inputs/2024-08.parquet",
+          "source_path": "/home/wangly/hdd-store/outputs/sirui/factor-candidates/batch1a/fc-batch1a-20261102-r01/inputs/2024-08.parquet",
+          "target": "/home/wenjie/hdd-store/scratch/sirui/factor-candidates/round18-a/copy-49e55bd4b5ac455e9fd6995a73050fac538fa9db3c06ec14eb37a978c8c6ce7f-2024-08.parquet",
+          "bytes": 3781574,
+          "sha256": "49e55bd4b5ac455e9fd6995a73050fac538fa9db3c06ec14eb37a978c8c6ce7f",
+          "kind": "signed_pool_input"
+        },
+        {
+          "id": "copy:176ed9917e2e55bb11cb01f850ca41a28e10eda02eb4ef61ff7123551bbb1287:/home/wangly/hdd-store/outputs/sirui/factor-candidates/batch1a/fc-batch1a-20261102-r01/inputs/2024-09.parquet",
+          "source_path": "/home/wangly/hdd-store/outputs/sirui/factor-candidates/batch1a/fc-batch1a-20261102-r01/inputs/2024-09.parquet",
+          "target": "/home/wenjie/hdd-store/scratch/sirui/factor-candidates/round18-a/copy-176ed9917e2e55bb11cb01f850ca41a28e10eda02eb4ef61ff7123551bbb1287-2024-09.parquet",
+          "bytes": 3318765,
+          "sha256": "176ed9917e2e55bb11cb01f850ca41a28e10eda02eb4ef61ff7123551bbb1287",
+          "kind": "signed_pool_input"
+        },
+        {
+          "id": "copy:2892d9282f9cd83e7bff70ae7de1dbed4ec511e3b61f10e57008a6f0ac3c5ae1:/home/wangly/hdd-store/outputs/sirui/factor-candidates/batch1a/fc-batch1a-20261102-r01/inputs/2024-10.parquet",
+          "source_path": "/home/wangly/hdd-store/outputs/sirui/factor-candidates/batch1a/fc-batch1a-20261102-r01/inputs/2024-10.parquet",
+          "target": "/home/wenjie/hdd-store/scratch/sirui/factor-candidates/round18-a/copy-2892d9282f9cd83e7bff70ae7de1dbed4ec511e3b61f10e57008a6f0ac3c5ae1-2024-10.parquet",
+          "bytes": 3292485,
+          "sha256": "2892d9282f9cd83e7bff70ae7de1dbed4ec511e3b61f10e57008a6f0ac3c5ae1",
+          "kind": "signed_pool_input"
+        },
+        {
+          "id": "copy:ce39a5f746a8e6ad6a2cb4309a4ebf0e9ecb3eeb1816a8b132e00e7e6df1d5ff:/home/wangly/hdd-store/outputs/sirui/factor-candidates/batch1a/fc-batch1a-20261102-r01/inputs/2024-11.parquet",
+          "source_path": "/home/wangly/hdd-store/outputs/sirui/factor-candidates/batch1a/fc-batch1a-20261102-r01/inputs/2024-11.parquet",
+          "target": "/home/wenjie/hdd-store/scratch/sirui/factor-candidates/round18-a/copy-ce39a5f746a8e6ad6a2cb4309a4ebf0e9ecb3eeb1816a8b132e00e7e6df1d5ff-2024-11.parquet",
+          "bytes": 3805142,
+          "sha256": "ce39a5f746a8e6ad6a2cb4309a4ebf0e9ecb3eeb1816a8b132e00e7e6df1d5ff",
+          "kind": "signed_pool_input"
+        },
+        {
+          "id": "copy:fd5b4bcd1976fb3f379cfc0552c8846694e7c3cf607a11a4ebcb2b8cd695b1a1:/home/wangly/hdd-store/outputs/sirui/factor-candidates/batch1a/fc-batch1a-20261102-r01/inputs/2024-12.parquet",
+          "source_path": "/home/wangly/hdd-store/outputs/sirui/factor-candidates/batch1a/fc-batch1a-20261102-r01/inputs/2024-12.parquet",
+          "target": "/home/wenjie/hdd-store/scratch/sirui/factor-candidates/round18-a/copy-fd5b4bcd1976fb3f379cfc0552c8846694e7c3cf607a11a4ebcb2b8cd695b1a1-2024-12.parquet",
+          "bytes": 3968422,
+          "sha256": "fd5b4bcd1976fb3f379cfc0552c8846694e7c3cf607a11a4ebcb2b8cd695b1a1",
+          "kind": "signed_pool_input"
+        },
+        {
+          "id": "copy:e8fb9b6fff453698bc46795937c74260aec599d71c5d441ed48cc51dc13151b6:/home/wangly/hdd-store/outputs/sirui/factor-candidates/batch1a/fc-batch1a-20261102-r01/inputs/2025-01.parquet",
+          "source_path": "/home/wangly/hdd-store/outputs/sirui/factor-candidates/batch1a/fc-batch1a-20261102-r01/inputs/2025-01.parquet",
+          "target": "/home/wenjie/hdd-store/scratch/sirui/factor-candidates/round18-a/copy-e8fb9b6fff453698bc46795937c74260aec599d71c5d441ed48cc51dc13151b6-2025-01.parquet",
+          "bytes": 3257233,
+          "sha256": "e8fb9b6fff453698bc46795937c74260aec599d71c5d441ed48cc51dc13151b6",
+          "kind": "signed_pool_input"
+        },
+        {
+          "id": "copy:0431c428179b9578320779f4c1be5b43840ddb4e9cd7805756f0ac01c0383953:/home/wangly/hdd-store/outputs/sirui/factor-candidates/batch1a/fc-batch1a-20261102-r01/inputs/2025-02.parquet",
+          "source_path": "/home/wangly/hdd-store/outputs/sirui/factor-candidates/batch1a/fc-batch1a-20261102-r01/inputs/2025-02.parquet",
+          "target": "/home/wenjie/hdd-store/scratch/sirui/factor-candidates/round18-a/copy-0431c428179b9578320779f4c1be5b43840ddb4e9cd7805756f0ac01c0383953-2025-02.parquet",
+          "bytes": 3303359,
+          "sha256": "0431c428179b9578320779f4c1be5b43840ddb4e9cd7805756f0ac01c0383953",
+          "kind": "signed_pool_input"
+        },
+        {
+          "id": "copy:633b8898f966987e0edff031b84aed294078ea621a66af57efd3e395936d85b7:/home/wangly/hdd-store/outputs/sirui/factor-candidates/batch1a/fc-batch1a-20261102-r01/inputs/2025-03.parquet",
+          "source_path": "/home/wangly/hdd-store/outputs/sirui/factor-candidates/batch1a/fc-batch1a-20261102-r01/inputs/2025-03.parquet",
+          "target": "/home/wenjie/hdd-store/scratch/sirui/factor-candidates/round18-a/copy-633b8898f966987e0edff031b84aed294078ea621a66af57efd3e395936d85b7-2025-03.parquet",
+          "bytes": 3787594,
+          "sha256": "633b8898f966987e0edff031b84aed294078ea621a66af57efd3e395936d85b7",
+          "kind": "signed_pool_input"
+        },
+        {
+          "id": "copy:5e03e17079fa16470b229b0809edd48e6e9e601e4ac07a3f8e0bb77e911caf33:/home/wangly/hdd-store/outputs/sirui/factor-candidates/batch1a/fc-batch1a-20261102-r01/inputs/2025-04.parquet",
+          "source_path": "/home/wangly/hdd-store/outputs/sirui/factor-candidates/batch1a/fc-batch1a-20261102-r01/inputs/2025-04.parquet",
+          "target": "/home/wenjie/hdd-store/scratch/sirui/factor-candidates/round18-a/copy-5e03e17079fa16470b229b0809edd48e6e9e601e4ac07a3f8e0bb77e911caf33-2025-04.parquet",
+          "bytes": 3782948,
+          "sha256": "5e03e17079fa16470b229b0809edd48e6e9e601e4ac07a3f8e0bb77e911caf33",
+          "kind": "signed_pool_input"
+        },
+        {
+          "id": "copy:be0b1801b5127a03634f25ebdaa88ad2a01861183e1ebb1f4514e345719dcf0d:/home/wangly/hdd-store/outputs/sirui/factor-candidates/batch1a/fc-batch1a-20261102-r01/inputs/2025-05.parquet",
+          "source_path": "/home/wangly/hdd-store/outputs/sirui/factor-candidates/batch1a/fc-batch1a-20261102-r01/inputs/2025-05.parquet",
+          "target": "/home/wenjie/hdd-store/scratch/sirui/factor-candidates/round18-a/copy-be0b1801b5127a03634f25ebdaa88ad2a01861183e1ebb1f4514e345719dcf0d-2025-05.parquet",
+          "bytes": 3418784,
+          "sha256": "be0b1801b5127a03634f25ebdaa88ad2a01861183e1ebb1f4514e345719dcf0d",
+          "kind": "signed_pool_input"
+        },
+        {
+          "id": "copy:53e3e2c6773d8be8b2f8662c1732d75fc0bfa6f4694adfd09e1da0c447f6a690:/home/wangly/hdd-store/outputs/sirui/factor-candidates/batch1a/fc-batch1a-20261102-r01/inputs/2025-06.parquet",
+          "source_path": "/home/wangly/hdd-store/outputs/sirui/factor-candidates/batch1a/fc-batch1a-20261102-r01/inputs/2025-06.parquet",
+          "target": "/home/wenjie/hdd-store/scratch/sirui/factor-candidates/round18-a/copy-53e3e2c6773d8be8b2f8662c1732d75fc0bfa6f4694adfd09e1da0c447f6a690-2025-06.parquet",
+          "bytes": 3607671,
+          "sha256": "53e3e2c6773d8be8b2f8662c1732d75fc0bfa6f4694adfd09e1da0c447f6a690",
+          "kind": "signed_pool_input"
+        },
+        {
+          "id": "copy:f8468ea8ee39654c40c418836fd1a86b9622fc77f34b304a99c74d02035b49b8:/home/wangly/hdd-store/outputs/sirui/factor-candidates/batch1a/fc-batch1a-20261102-r01/inputs/2025-07.parquet",
+          "source_path": "/home/wangly/hdd-store/outputs/sirui/factor-candidates/batch1a/fc-batch1a-20261102-r01/inputs/2025-07.parquet",
+          "target": "/home/wenjie/hdd-store/scratch/sirui/factor-candidates/round18-a/copy-f8468ea8ee39654c40c418836fd1a86b9622fc77f34b304a99c74d02035b49b8-2025-07.parquet",
+          "bytes": 4184743,
+          "sha256": "f8468ea8ee39654c40c418836fd1a86b9622fc77f34b304a99c74d02035b49b8",
+          "kind": "signed_pool_input"
+        },
+        {
+          "id": "copy:3e2885ac9d9c6e4894947c9ad105dba8061e3eb95163703351a01290d6ab0423:/home/wangly/hdd-store/outputs/sirui/factor-candidates/batch1a/fc-batch1a-20261102-r01/inputs/2025-08.parquet",
+          "source_path": "/home/wangly/hdd-store/outputs/sirui/factor-candidates/batch1a/fc-batch1a-20261102-r01/inputs/2025-08.parquet",
+          "target": "/home/wenjie/hdd-store/scratch/sirui/factor-candidates/round18-a/copy-3e2885ac9d9c6e4894947c9ad105dba8061e3eb95163703351a01290d6ab0423-2025-08.parquet",
+          "bytes": 3776715,
+          "sha256": "3e2885ac9d9c6e4894947c9ad105dba8061e3eb95163703351a01290d6ab0423",
+          "kind": "signed_pool_input"
+        },
+        {
+          "id": "copy:a8c8bc3dcc3a04c5fb4075929dad0e80e4356d49fd15aeb06dd7b73ef647b053:/home/wangly/hdd-store/outputs/sirui/factor-candidates/batch1a/fc-batch1a-20261102-r01/inputs/2025-09.parquet",
+          "source_path": "/home/wangly/hdd-store/outputs/sirui/factor-candidates/batch1a/fc-batch1a-20261102-r01/inputs/2025-09.parquet",
+          "target": "/home/wenjie/hdd-store/scratch/sirui/factor-candidates/round18-a/copy-a8c8bc3dcc3a04c5fb4075929dad0e80e4356d49fd15aeb06dd7b73ef647b053-2025-09.parquet",
+          "bytes": 4042521,
+          "sha256": "a8c8bc3dcc3a04c5fb4075929dad0e80e4356d49fd15aeb06dd7b73ef647b053",
+          "kind": "signed_pool_input"
+        },
+        {
+          "id": "copy:231287e754062c3f82de452213b6404c05a2370808dd186678eeca31ef9371a7:/home/wangly/hdd-store/outputs/sirui/factor-candidates/batch1a/fc-batch1a-20261102-r01/inputs/2025-10.parquet",
+          "source_path": "/home/wangly/hdd-store/outputs/sirui/factor-candidates/batch1a/fc-batch1a-20261102-r01/inputs/2025-10.parquet",
+          "target": "/home/wenjie/hdd-store/scratch/sirui/factor-candidates/round18-a/copy-231287e754062c3f82de452213b6404c05a2370808dd186678eeca31ef9371a7-2025-10.parquet",
+          "bytes": 3218655,
+          "sha256": "231287e754062c3f82de452213b6404c05a2370808dd186678eeca31ef9371a7",
+          "kind": "signed_pool_input"
+        },
+        {
+          "id": "copy:fa2830fb7d374130159c14f4fdf0cd4ffefc34783b5f0f99e2b9b5c7c0e8b045:/home/wangly/hdd-store/outputs/sirui/factor-candidates/batch1a/fc-batch1a-20261102-r01/inputs/2025-11.parquet",
+          "source_path": "/home/wangly/hdd-store/outputs/sirui/factor-candidates/batch1a/fc-batch1a-20261102-r01/inputs/2025-11.parquet",
+          "target": "/home/wenjie/hdd-store/scratch/sirui/factor-candidates/round18-a/copy-fa2830fb7d374130159c14f4fdf0cd4ffefc34783b5f0f99e2b9b5c7c0e8b045-2025-11.parquet",
+          "bytes": 3704005,
+          "sha256": "fa2830fb7d374130159c14f4fdf0cd4ffefc34783b5f0f99e2b9b5c7c0e8b045",
+          "kind": "signed_pool_input"
+        },
+        {
+          "id": "copy:ada0fdff3df97fbb439c4754e60512819d3c4d83cc1a1b5fb023e22b7de6a762:/home/wangly/hdd-store/outputs/sirui/factor-candidates/batch1a/fc-batch1a-20261102-r01/inputs/2025-12.parquet",
+          "source_path": "/home/wangly/hdd-store/outputs/sirui/factor-candidates/batch1a/fc-batch1a-20261102-r01/inputs/2025-12.parquet",
+          "target": "/home/wenjie/hdd-store/scratch/sirui/factor-candidates/round18-a/copy-ada0fdff3df97fbb439c4754e60512819d3c4d83cc1a1b5fb023e22b7de6a762-2025-12.parquet",
+          "bytes": 4259213,
+          "sha256": "ada0fdff3df97fbb439c4754e60512819d3c4d83cc1a1b5fb023e22b7de6a762",
+          "kind": "signed_pool_input"
+        },
+        {
+          "id": "copy:e8960aa091f74306ffa702cad9fb4d160b9a731af06c1331527ee3142659b944:/home/wangly/hdd-store/outputs/sirui/factor-candidates/batch1a/fc-batch1a-20261102-r01/inputs/2026-01.parquet",
+          "source_path": "/home/wangly/hdd-store/outputs/sirui/factor-candidates/batch1a/fc-batch1a-20261102-r01/inputs/2026-01.parquet",
+          "target": "/home/wenjie/hdd-store/scratch/sirui/factor-candidates/round18-a/copy-e8960aa091f74306ffa702cad9fb4d160b9a731af06c1331527ee3142659b944-2026-01.parquet",
+          "bytes": 3872955,
+          "sha256": "e8960aa091f74306ffa702cad9fb4d160b9a731af06c1331527ee3142659b944",
+          "kind": "signed_pool_input"
+        },
+        {
+          "id": "copy:e9c5d010a484087ba865ad3a22280e409aee0c9a479e1af00e624ba936c52c67:/home/wangly/hdd-store/outputs/sirui/factor-candidates/batch1a/fc-batch1a-20261102-r01/inputs/2026-02.parquet",
+          "source_path": "/home/wangly/hdd-store/outputs/sirui/factor-candidates/batch1a/fc-batch1a-20261102-r01/inputs/2026-02.parquet",
+          "target": "/home/wenjie/hdd-store/scratch/sirui/factor-candidates/round18-a/copy-e9c5d010a484087ba865ad3a22280e409aee0c9a479e1af00e624ba936c52c67-2026-02.parquet",
+          "bytes": 2762409,
+          "sha256": "e9c5d010a484087ba865ad3a22280e409aee0c9a479e1af00e624ba936c52c67",
+          "kind": "signed_pool_input"
+        },
+        {
+          "id": "copy:7990190ec84a2b4e75e68e30a8a8af7904095e36e325bef82ee9b04c904cec50:/home/wangly/hdd-store/outputs/sirui/factor-candidates/batch1a/fc-batch1a-20261102-r01/inputs/2026-03.parquet",
+          "source_path": "/home/wangly/hdd-store/outputs/sirui/factor-candidates/batch1a/fc-batch1a-20261102-r01/inputs/2026-03.parquet",
+          "target": "/home/wenjie/hdd-store/scratch/sirui/factor-candidates/round18-a/copy-7990190ec84a2b4e75e68e30a8a8af7904095e36e325bef82ee9b04c904cec50-2026-03.parquet",
+          "bytes": 4213325,
+          "sha256": "7990190ec84a2b4e75e68e30a8a8af7904095e36e325bef82ee9b04c904cec50",
+          "kind": "signed_pool_input"
+        },
+        {
+          "id": "copy:e8fbf2e552e082a188a0b3ddf33b5231ed9595711e1a86c90da32d3acf39680b:/home/wangly/hdd-store/outputs/sirui/factor-candidates/batch1a/fc-batch1a-20261102-r01/inputs/2026-04.parquet",
+          "source_path": "/home/wangly/hdd-store/outputs/sirui/factor-candidates/batch1a/fc-batch1a-20261102-r01/inputs/2026-04.parquet",
+          "target": "/home/wenjie/hdd-store/scratch/sirui/factor-candidates/round18-a/copy-e8fbf2e552e082a188a0b3ddf33b5231ed9595711e1a86c90da32d3acf39680b-2026-04.parquet",
+          "bytes": 4007337,
+          "sha256": "e8fbf2e552e082a188a0b3ddf33b5231ed9595711e1a86c90da32d3acf39680b",
+          "kind": "signed_pool_input"
+        },
+        {
+          "id": "copy:4db2473ca367f39e7df68bf4d5563fb21068b31bc406abbd85a4a04acf114a2d:/home/wangly/hdd-store/outputs/sirui/factor-candidates/batch1a/fc-batch1a-20261102-r01/inputs/2026-05.parquet",
+          "source_path": "/home/wangly/hdd-store/outputs/sirui/factor-candidates/batch1a/fc-batch1a-20261102-r01/inputs/2026-05.parquet",
+          "target": "/home/wenjie/hdd-store/scratch/sirui/factor-candidates/round18-a/copy-4db2473ca367f39e7df68bf4d5563fb21068b31bc406abbd85a4a04acf114a2d-2026-05.parquet",
+          "bytes": 3478101,
+          "sha256": "4db2473ca367f39e7df68bf4d5563fb21068b31bc406abbd85a4a04acf114a2d",
+          "kind": "signed_pool_input"
+        },
+        {
+          "id": "copy:b8ba2c0808046448ee431d4233624da63e009b3da64ca14d15dbf7c1ccc6bf24:/home/wangly/hdd-store/outputs/sirui/factor-candidates/batch1a/fc-batch1a-20261102-r01/inputs/2026-06.parquet",
+          "source_path": "/home/wangly/hdd-store/outputs/sirui/factor-candidates/batch1a/fc-batch1a-20261102-r01/inputs/2026-06.parquet",
+          "target": "/home/wenjie/hdd-store/scratch/sirui/factor-candidates/round18-a/copy-b8ba2c0808046448ee431d4233624da63e009b3da64ca14d15dbf7c1ccc6bf24-2026-06.parquet",
+          "bytes": 4087936,
+          "sha256": "b8ba2c0808046448ee431d4233624da63e009b3da64ca14d15dbf7c1ccc6bf24",
+          "kind": "signed_pool_input"
+        },
+        {
+          "id": "copy:45731ca5dc7e812bb53323cd0476ee8e3ed1c909b66810a3bec9682b549fb41b:/home/wangly/hdd-store/outputs/sirui/factor-candidates/batch1a/fc-batch1a-20261102-r01/inputs/2026-07.parquet",
+          "source_path": "/home/wangly/hdd-store/outputs/sirui/factor-candidates/batch1a/fc-batch1a-20261102-r01/inputs/2026-07.parquet",
+          "target": "/home/wenjie/hdd-store/scratch/sirui/factor-candidates/round18-a/copy-45731ca5dc7e812bb53323cd0476ee8e3ed1c909b66810a3bec9682b549fb41b-2026-07.parquet",
+          "bytes": 4311243,
+          "sha256": "45731ca5dc7e812bb53323cd0476ee8e3ed1c909b66810a3bec9682b549fb41b",
+          "kind": "signed_pool_input"
+        },
+        {
+          "id": "copy:9ddeb6874a788e0470a9c809e826331c17c1d2321110d78c696bb3a38abbe89e:/home/wangly/hdd-store/outputs/sirui/factor-candidates/batch1a/fc-batch1a-20261102-r01/inputs/2026-08.parquet",
+          "source_path": "/home/wangly/hdd-store/outputs/sirui/factor-candidates/batch1a/fc-batch1a-20261102-r01/inputs/2026-08.parquet",
+          "target": "/home/wenjie/hdd-store/scratch/sirui/factor-candidates/round18-a/copy-9ddeb6874a788e0470a9c809e826331c17c1d2321110d78c696bb3a38abbe89e-2026-08.parquet",
+          "bytes": 3987089,
+          "sha256": "9ddeb6874a788e0470a9c809e826331c17c1d2321110d78c696bb3a38abbe89e",
+          "kind": "signed_pool_input"
+        },
+        {
+          "id": "copy:4be2a392c6ab573716edc8996621a840c291c185ca7f3487a418cad72d149058:/home/wangly/hdd-store/outputs/sirui/factor-candidates/batch1a/fc-batch1a-20261102-r01/inputs/2026-09.parquet",
+          "source_path": "/home/wangly/hdd-store/outputs/sirui/factor-candidates/batch1a/fc-batch1a-20261102-r01/inputs/2026-09.parquet",
+          "target": "/home/wenjie/hdd-store/scratch/sirui/factor-candidates/round18-a/copy-4be2a392c6ab573716edc8996621a840c291c185ca7f3487a418cad72d149058-2026-09.parquet",
+          "bytes": 3976274,
+          "sha256": "4be2a392c6ab573716edc8996621a840c291c185ca7f3487a418cad72d149058",
+          "kind": "signed_pool_input"
+        },
+        {
+          "id": "copy:7896d03319c3db5eedbf0f0ab7a9cfd7ebddcdfb2a45e06862486f8b7b6929a9:/home/wangly/hdd-store/outputs/sirui/factor-candidates/batch1a/fc-batch1a-20261102-r01/inputs/2026-10.parquet",
+          "source_path": "/home/wangly/hdd-store/outputs/sirui/factor-candidates/batch1a/fc-batch1a-20261102-r01/inputs/2026-10.parquet",
+          "target": "/home/wenjie/hdd-store/scratch/sirui/factor-candidates/round18-a/copy-7896d03319c3db5eedbf0f0ab7a9cfd7ebddcdfb2a45e06862486f8b7b6929a9-2026-10.parquet",
+          "bytes": 3250623,
+          "sha256": "7896d03319c3db5eedbf0f0ab7a9cfd7ebddcdfb2a45e06862486f8b7b6929a9",
+          "kind": "signed_pool_input"
+        },
+        {
+          "id": "copy:6e5b46c881356f49eb896202fd691517fd9dd7ce992166ac027bd2a22e85fbc5:/home/wangly/hdd-store/outputs/sirui/factor-candidates/batch3b/fc-batch3b-20261104-r01/values-r06/sse-2024.parquet",
+          "source_path": "/home/wangly/hdd-store/outputs/sirui/factor-candidates/batch3b/fc-batch3b-20261104-r01/values-r06/sse-2024.parquet",
+          "target": "/home/wenjie/hdd-store/scratch/sirui/factor-candidates/round18-a/copy-6e5b46c881356f49eb896202fd691517fd9dd7ce992166ac027bd2a22e85fbc5-sse-2024.parquet",
+          "bytes": 1009613,
+          "sha256": "6e5b46c881356f49eb896202fd691517fd9dd7ce992166ac027bd2a22e85fbc5",
+          "kind": "signed_comparison"
+        },
+        {
+          "id": "copy:9578850d89a753051b448fb0a31514780bf5e1a03937d94923067b0db031d8d5:/home/wangly/hdd-store/outputs/sirui/factor-candidates/batch3b/fc-batch3b-20261104-r01/values-r06/sse-2025.parquet",
+          "source_path": "/home/wangly/hdd-store/outputs/sirui/factor-candidates/batch3b/fc-batch3b-20261104-r01/values-r06/sse-2025.parquet",
+          "target": "/home/wenjie/hdd-store/scratch/sirui/factor-candidates/round18-a/copy-9578850d89a753051b448fb0a31514780bf5e1a03937d94923067b0db031d8d5-sse-2025.parquet",
+          "bytes": 967966,
+          "sha256": "9578850d89a753051b448fb0a31514780bf5e1a03937d94923067b0db031d8d5",
+          "kind": "signed_comparison"
+        },
+        {
+          "id": "copy:be8d88b9f247099a6bbccf6b0e2ce5694da0830fe0e733299b84dc6f7f6b2111:/home/wangly/hdd-store/outputs/sirui/factor-candidates/batch3b/fc-batch3b-20261104-r01/values-r06/sse-2026.parquet",
+          "source_path": "/home/wangly/hdd-store/outputs/sirui/factor-candidates/batch3b/fc-batch3b-20261104-r01/values-r06/sse-2026.parquet",
+          "target": "/home/wenjie/hdd-store/scratch/sirui/factor-candidates/round18-a/copy-be8d88b9f247099a6bbccf6b0e2ce5694da0830fe0e733299b84dc6f7f6b2111-sse-2026.parquet",
+          "bytes": 763047,
+          "sha256": "be8d88b9f247099a6bbccf6b0e2ce5694da0830fe0e733299b84dc6f7f6b2111",
+          "kind": "signed_comparison"
+        },
+        {
+          "id": "copy:b7c2103bda56489b301bc52cf8e55e2b27d634b16e1b0118a31701bd57ed3429:/home/wangly/hdd-store/outputs/sirui/factor-candidates/batch3b/fc-batch3b-20261104-r01/values-r06/szse-2024.parquet",
+          "source_path": "/home/wangly/hdd-store/outputs/sirui/factor-candidates/batch3b/fc-batch3b-20261104-r01/values-r06/szse-2024.parquet",
+          "target": "/home/wenjie/hdd-store/scratch/sirui/factor-candidates/round18-a/copy-b7c2103bda56489b301bc52cf8e55e2b27d634b16e1b0118a31701bd57ed3429-szse-2024.parquet",
+          "bytes": 1382602,
+          "sha256": "b7c2103bda56489b301bc52cf8e55e2b27d634b16e1b0118a31701bd57ed3429",
+          "kind": "signed_comparison"
+        },
+        {
+          "id": "copy:d59fb066779e627142dfcae12d1182fb5fb5211208a95a1e1f5b4bfab026ebcd:/home/wangly/hdd-store/outputs/sirui/factor-candidates/batch3b/fc-batch3b-20261104-r01/values-r06/szse-2025.parquet",
+          "source_path": "/home/wangly/hdd-store/outputs/sirui/factor-candidates/batch3b/fc-batch3b-20261104-r01/values-r06/szse-2025.parquet",
+          "target": "/home/wenjie/hdd-store/scratch/sirui/factor-candidates/round18-a/copy-d59fb066779e627142dfcae12d1182fb5fb5211208a95a1e1f5b4bfab026ebcd-szse-2025.parquet",
+          "bytes": 1201773,
+          "sha256": "d59fb066779e627142dfcae12d1182fb5fb5211208a95a1e1f5b4bfab026ebcd",
+          "kind": "signed_comparison"
+        },
+        {
+          "id": "copy:696f6e4aaf42ed9e19a563496dee9214fd0bd9f3e60ce99ca5543d2cc6471013:/home/wangly/hdd-store/outputs/sirui/factor-candidates/batch3b/fc-batch3b-20261104-r01/values-r06/szse-2026.parquet",
+          "source_path": "/home/wangly/hdd-store/outputs/sirui/factor-candidates/batch3b/fc-batch3b-20261104-r01/values-r06/szse-2026.parquet",
+          "target": "/home/wenjie/hdd-store/scratch/sirui/factor-candidates/round18-a/copy-696f6e4aaf42ed9e19a563496dee9214fd0bd9f3e60ce99ca5543d2cc6471013-szse-2026.parquet",
+          "bytes": 955996,
+          "sha256": "696f6e4aaf42ed9e19a563496dee9214fd0bd9f3e60ce99ca5543d2cc6471013",
+          "kind": "signed_comparison"
+        },
+        {
+          "id": "copy:2ab5c82b3a1bdf1d6c0769b1ed3662d98896a5ad6fd41831dfb4e5a4fc897bee:/home/wangly/hdd-store/outputs/sirui/factor-candidates/batch3b/fc-batch3b-round15-20261105-r01/values-r03/sse-2024.parquet",
+          "source_path": "/home/wangly/hdd-store/outputs/sirui/factor-candidates/batch3b/fc-batch3b-round15-20261105-r01/values-r03/sse-2024.parquet",
+          "target": "/home/wenjie/hdd-store/scratch/sirui/factor-candidates/round18-a/copy-2ab5c82b3a1bdf1d6c0769b1ed3662d98896a5ad6fd41831dfb4e5a4fc897bee-sse-2024.parquet",
+          "bytes": 590295,
+          "sha256": "2ab5c82b3a1bdf1d6c0769b1ed3662d98896a5ad6fd41831dfb4e5a4fc897bee",
+          "kind": "signed_comparison"
+        },
+        {
+          "id": "copy:ed26db92459d3dc3cee98e184c5ba7834553a35ec73e69d2e34689828c0cbfce:/home/wangly/hdd-store/outputs/sirui/factor-candidates/batch3b/fc-batch3b-round15-20261105-r01/values-r03/sse-2025.parquet",
+          "source_path": "/home/wangly/hdd-store/outputs/sirui/factor-candidates/batch3b/fc-batch3b-round15-20261105-r01/values-r03/sse-2025.parquet",
+          "target": "/home/wenjie/hdd-store/scratch/sirui/factor-candidates/round18-a/copy-ed26db92459d3dc3cee98e184c5ba7834553a35ec73e69d2e34689828c0cbfce-sse-2025.parquet",
+          "bytes": 521389,
+          "sha256": "ed26db92459d3dc3cee98e184c5ba7834553a35ec73e69d2e34689828c0cbfce",
+          "kind": "signed_comparison"
+        },
+        {
+          "id": "copy:d7b541d49f16070c5b17dfbb8a62f94a11e69512f55caeaaf419f9b586dcd161:/home/wangly/hdd-store/outputs/sirui/factor-candidates/batch3b/fc-batch3b-round15-20261105-r01/values-r03/sse-2026.parquet",
+          "source_path": "/home/wangly/hdd-store/outputs/sirui/factor-candidates/batch3b/fc-batch3b-round15-20261105-r01/values-r03/sse-2026.parquet",
+          "target": "/home/wenjie/hdd-store/scratch/sirui/factor-candidates/round18-a/copy-d7b541d49f16070c5b17dfbb8a62f94a11e69512f55caeaaf419f9b586dcd161-sse-2026.parquet",
+          "bytes": 438613,
+          "sha256": "d7b541d49f16070c5b17dfbb8a62f94a11e69512f55caeaaf419f9b586dcd161",
+          "kind": "signed_comparison"
+        },
+        {
+          "id": "copy:6232ba9d549bcd2ba90b66479ca89f28ecc5926a9436783a9e3ca39d1eb521a6:/home/wangly/hdd-store/outputs/sirui/factor-candidates/batch3b/fc-batch3b-round15-20261105-r01/values-r03/szse-2024.parquet",
+          "source_path": "/home/wangly/hdd-store/outputs/sirui/factor-candidates/batch3b/fc-batch3b-round15-20261105-r01/values-r03/szse-2024.parquet",
+          "target": "/home/wenjie/hdd-store/scratch/sirui/factor-candidates/round18-a/copy-6232ba9d549bcd2ba90b66479ca89f28ecc5926a9436783a9e3ca39d1eb521a6-szse-2024.parquet",
+          "bytes": 939213,
+          "sha256": "6232ba9d549bcd2ba90b66479ca89f28ecc5926a9436783a9e3ca39d1eb521a6",
+          "kind": "signed_comparison"
+        },
+        {
+          "id": "copy:77b7acdaaf11fb841a18f2f1f2531aaa4f6f9116e8a2d32b03d0949ef3e7e0cc:/home/wangly/hdd-store/outputs/sirui/factor-candidates/batch3b/fc-batch3b-round15-20261105-r01/values-r03/szse-2025.parquet",
+          "source_path": "/home/wangly/hdd-store/outputs/sirui/factor-candidates/batch3b/fc-batch3b-round15-20261105-r01/values-r03/szse-2025.parquet",
+          "target": "/home/wenjie/hdd-store/scratch/sirui/factor-candidates/round18-a/copy-77b7acdaaf11fb841a18f2f1f2531aaa4f6f9116e8a2d32b03d0949ef3e7e0cc-szse-2025.parquet",
+          "bytes": 734426,
+          "sha256": "77b7acdaaf11fb841a18f2f1f2531aaa4f6f9116e8a2d32b03d0949ef3e7e0cc",
+          "kind": "signed_comparison"
+        },
+        {
+          "id": "copy:7a5eef90fec222eaa569a3a743db8eb1981d89cb655bed9710d93ae882e7d672:/home/wangly/hdd-store/outputs/sirui/factor-candidates/batch3b/fc-batch3b-round15-20261105-r01/values-r03/szse-2026.parquet",
+          "source_path": "/home/wangly/hdd-store/outputs/sirui/factor-candidates/batch3b/fc-batch3b-round15-20261105-r01/values-r03/szse-2026.parquet",
+          "target": "/home/wenjie/hdd-store/scratch/sirui/factor-candidates/round18-a/copy-7a5eef90fec222eaa569a3a743db8eb1981d89cb655bed9710d93ae882e7d672-szse-2026.parquet",
+          "bytes": 619308,
+          "sha256": "7a5eef90fec222eaa569a3a743db8eb1981d89cb655bed9710d93ae882e7d672",
+          "kind": "signed_comparison"
+        }
+      ],
+      "consumers": [
+        "round18 D 1b",
+        "round20 session2 4a",
+        "round20 session2 4c"
+      ],
+      "retain_until": "round20 session2 report is verified on remote main and all remaining consumer and recovery obligations are cleared",
+      "source_of_record": "signed source paths and full SHA in files",
+      "review_date": "2026-11-09"
+    },
+    "wenjie_unprojected_files_consumer_status": "Round18 D is pending; Round20 session2 4a/4c remain registered consumers. Retain all 114 until all actual consumers and recovery obligations are checked.",
+    "wenjie_r05_dirs_retained_reason": "Git fetch remote exit and checkout state must be checked before cleanup."
+  },
+  "local_runtime_space": {
+    "control_files": 139,
+    "control_bytes": 22086050,
+    "payload_files": 163,
+    "payload_bytes": 1424512266
+  },
+  "family_status_counts": {
+    "computed": 37,
+    "rejected": 1,
+    "reviewed": 15,
+    "parked": 1,
+    "idea": 2,
+    "in_model": 8
+  },
+  "B_report": "2026-11-05-batch3a-instability-diagnosis-r2.md",
+  "prior_integration": "2026-11-06-round18-integration.md",
+  "deletions_executed": false,
+  "entered_model": false
+}

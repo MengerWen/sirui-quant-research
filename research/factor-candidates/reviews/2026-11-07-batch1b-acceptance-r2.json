@@ -38661,7 +38661,7 @@
       "source_of_record": "signed source paths and full SHA in files",
       "review_date": "2026-11-09"
     },
-    "wenjie_unprojected_files_consumer_status": "Round18 D and Round20 session2 4a/4c consumption obligations remain; retain all 114.",
+    "wenjie_unprojected_files_consumer_status": "Round18 D is pending; Round20 session2 4a/4c remain registered consumers. Retain all 114 until all actual consumers and recovery obligations are checked.",
     "wenjie_r05_dirs_retained_reason": "Git fetch remote exit and checkout state must be checked before cleanup."
   },
   "checks": {
