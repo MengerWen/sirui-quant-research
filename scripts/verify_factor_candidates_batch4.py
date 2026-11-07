@@ -154,7 +154,8 @@ def _stock_prefix(frame, code, day, calendar, day_frame):
         math4.VOL[0]: room[0], math4.VOL[1]: room[1],
         math4.INSTABILITY[0]: instability, math4.INSTABILITY[1]: relative(instability, math4.INSTABILITY[0]),
         math4.INSTABILITY[2]: scalar_z(instability, [ratio(d) for d in tail]),
-        math4.INSTABILITY[3]: row.flips, math4.INSTABILITY[4]: row.tail_std_bp,
+        math4.INSTABILITY[3]: row.flips,
+        math4.INSTABILITY[4]: row.tail_std_bp if row.grid_coverage >= 48 and row.tail_coverage >= 10 else nan,
     }
 
 

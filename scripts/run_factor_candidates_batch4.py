@@ -752,6 +752,11 @@ def run(args):
         identity.update(source_summary_sha256=selected.SUMMARY_SHA,
                         selection_sha256=sha256(selected.SELECTION),
                         supplement_sha256=sha256(selected.mixed.SUPPLEMENT))
+        if getattr(args, "reuse_primitives_from", None):
+            prior = ObjectPublication.for_path(args.reuse_primitives_from)
+            _, digest = prior.read_json(args.reuse_primitives_from/"COMPLETE.json", with_sha256=True)
+            identity.update(primitive_continuation_root=str(args.reuse_primitives_from),
+                            primitive_complete_sha256=digest)
     existing = store.get("COMPLETE.json")
     if existing:
         if existing["identity"] != identity:
@@ -803,9 +808,15 @@ def main():
     parser.add_argument("--workers", type=int, default=15)
     parser.add_argument("--reuse-signed-sources", action="store_true",
                         help="Consume the registered source choices from signed 4c daily reductions")
+    parser.add_argument("--reuse-primitives-from", type=Path,
+                        help="Reuse immutable daily and minute primitives from the approved batch 4c run")
     parser.add_argument("--attempt", default="r01",
                         help="Use a fresh control subdirectory when retrying; value checkpoints remain immutable")
     args = parser.parse_args()
+    if args.reuse_primitives_from is not None and (not args.reuse_signed_sources
+            or args.reuse_primitives_from != ROOT/"batch4c/fc-batch4c-20261107-r01"
+            or args.root == args.reuse_primitives_from):
+        parser.error("primitive continuation requires a separate result root and the approved signed source")
     if not 1 <= args.workers <= 15 or min(args.other_s3_bytes, args.s3_base_floor_bytes) < 0:
         parser.error("invalid account resource allocation")
     if len(args.attempt) != 3 or args.attempt[0] != "r" or not args.attempt[1:].isascii() or not args.attempt[1:].isdigit():

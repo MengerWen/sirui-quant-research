@@ -21,6 +21,21 @@ SELECTION = sources.REPO / "PLAN/factor_candidates_batch4c_source_selection_v1.j
 MIXED_DAYS = ("2026-10-14", "2026-10-15", "2026-10-16")
 
 
+def primitive_store(args, store, runner):
+    previous = getattr(args, "reuse_primitives_from", None)
+    if previous is None:
+        return store
+    cache = runner.Store(previous, args.hot)
+    receipt = cache.get("COMPLETE.json")
+    if (receipt is None or receipt["identity"]["source_summary_sha256"] != SUMMARY_SHA
+            or receipt["identity"]["selection_sha256"] != sha256(SELECTION)
+            or receipt["identity"]["supplement_sha256"] != sha256(mixed.SUPPLEMENT)
+            or receipt["identity"]["transfer_receipt_sha256"] != sources.TRANSFER_RECEIPT_SHA
+            or receipt["identity"]["registries"] != runner.registrations("4c")[1]):
+        raise ValueError("primitive continuation receipt does not match the frozen inputs")
+    return cache
+
+
 def selection_document():
     doc = json.loads(SELECTION.read_bytes())
     if (doc["schema"] != "factor-candidates-batch4c-source-selection-v1"
@@ -67,6 +82,7 @@ def validate_inventory(summary, choices, days):
 
 def materialize(args, store, identity, pool, days, runner):
     started = time.perf_counter()
+    cache = primitive_store(args, store, runner)
     choices = selection_document()
     original = runner.Store(SOURCE_ROOT, args.hot)
     summary, digest = original.publisher.read_json(SOURCE_ROOT / "source-only-summary.json", with_sha256=True)
@@ -86,8 +102,10 @@ def materialize(args, store, identity, pool, days, runner):
         raise ValueError("the selected October 14 clock lacks its five-sample supplement")
     repair_identity = dict(summary_sha256=digest, selection_sha256=sha256(SELECTION),
                            supplement_sha256=supplement_sha)
-    repair = store.get("source-repair/receipt.json")
+    repair = cache.get("source-repair/receipt.json")
     if repair is None:
+        if cache is not store:
+            raise ValueError("the selected primitive continuation lacks its signed source repair")
         codes = sorted(pool.loc[pool.date.eq(repair_key[0]) & pool.market.eq(repair_key[1]), "code"])
         tables, stats = mixed.acquire_market_day(*repair_key, codes, clocks, supplements)
         counts = {r["identity"]: r["rows"] for r in stats["identities"]}
@@ -104,7 +122,7 @@ def materialize(args, store, identity, pool, days, runner):
     if repair["identity"] != repair_identity:
         raise ValueError("clock-qualified source repair identity changed")
     for row in repair["files"]:
-        frames.append(select_frame(store.read_frame(row), choices))
+        frames.append(select_frame(cache.read_frame(row), choices))
     raw = pd.concat(frames, ignore_index=True)
     if raw.duplicated(math4.KEYS).any() or set(raw.date) != set(days):
         raise ValueError("selected source reductions contain duplicate keys or lack a source day")
@@ -113,6 +131,7 @@ def materialize(args, store, identity, pool, days, runner):
         original_files=consumed, original_primitive_bytes=summary["primitive_bytes"], repair=repair,
         historical_query_count=summary["query_count"], historical_read_rows=summary["read_rows"],
         historical_bytes_read=summary["bytes_read"], historical_speed_gate=summary["gate"],
+        primitive_continuation_root=str(cache.root),
         restore_seconds=time.perf_counter()-started)
     print(json.dumps(dict(stage="selected_sources_restored", files=len(consumed), rows=len(raw),
                           seconds=source_proof["restore_seconds"], repair=repair["stats"])), flush=True)
@@ -121,12 +140,15 @@ def materialize(args, store, identity, pool, days, runner):
 
 def audit_sources(args, store, raw, sampled, runner):
     """Replay ten independent single-stock prefixes against immutable daily primitives."""
-    existing = store.get("source-prefixes.json")
+    cache = primitive_store(args, store, runner)
+    existing = cache.get("source-prefixes.json")
     identity = dict(summary_sha256=SUMMARY_SHA, selection_sha256=sha256(SELECTION))
     if existing is not None:
         if existing["identity"] != identity:
             raise ValueError("source prefix identity changed")
         return {(r["date"], r["code"]): r for r in existing["audits"]}, existing["queries"]
+    if cache is not store:
+        raise ValueError("the primitive continuation lacks its signed source prefixes")
     clocks = sources.clock_document()
     audits, queries = [], []
     for day, code in sampled.items():
@@ -147,14 +169,17 @@ def audit_sources(args, store, raw, sampled, runner):
 
 
 def minute_reductions(args, store, days, runner):
+    cache = primitive_store(args, store, runner)
     parts, audits, files = [], {}, {}
     started = time.perf_counter()
     for offset in range(0, len(days), 32):
         runner.guard_resources(args.workers)
         label = f"minutes/{offset//32:03d}"
         batch = days[offset:offset+32]
-        receipt = store.get(label + ".json")
+        receipt = cache.get(label + ".json")
         if receipt is None:
+            if cache is not store:
+                raise ValueError("the primitive continuation lacks a signed minute batch")
             chunks, checks, consumed = [], {}, {}
             for day, (part, audit, inputs) in zip(batch, runner.map_jobs(runner.minute_job, batch, args.workers)):
                 chunks.append(part)
@@ -167,7 +192,7 @@ def minute_reductions(args, store, days, runner):
             store.json(label + ".json", receipt)
         if receipt["days"] != batch:
             raise ValueError("signed minute checkpoint calendar changed")
-        parts.append(store.read_frame(receipt["file"]))
+        parts.append(cache.read_frame(receipt["file"]))
         audits.update(receipt["audits"])
         files.update({r["path"]: r for r in receipt["files"]})
         print(json.dumps(dict(stage="minute_endpoints", completed_days=offset+len(batch),

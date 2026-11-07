@@ -167,7 +167,8 @@ def test_twenty_valid_history_and_five_other_industry_members():
     for j in range(6):
         for i, day in enumerate(days):
             data.append(dict(date=day,code=f"{j:06}",industry="A", variation_bp=np.nan if i % 4==1 else 2.,
-                             wiggle_bp=float(j),flips=0,tail_std_bp=0.,**{math4.GAP[0]:float(j%2)}))
+                             wiggle_bp=float(j),flips=0,tail_std_bp=0.,grid_coverage=60,tail_coverage=12,
+                             **{math4.GAP[0]:float(j%2)}))
     result = math4.stock_cross(math4.stock_history(pd.DataFrame(data),days))
     first = result.loc[result.code.eq("000000")].reset_index(drop=True)
     assert first.loc[:25,math4.INSTABILITY[0]].isna().all()

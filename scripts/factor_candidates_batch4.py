@@ -234,5 +234,6 @@ def stock_cross(stock):
     for target, primary in ((GAP[1], GAP[0]), (INSTABILITY[1], INSTABILITY[0])):
         stock[target] = industry_relative(stock, stock[primary])
     stock[INSTABILITY[3]] = stock["flips"]
-    stock[INSTABILITY[4]] = stock["tail_std_bp"]
+    stock[INSTABILITY[4]] = stock["tail_std_bp"].where(
+        stock["grid_coverage"].ge(48) & stock["tail_coverage"].ge(10))
     return stock
