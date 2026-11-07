@@ -172,9 +172,9 @@
 
 | ID | 名称 | 路线 | 状态 | 作用 | 作用层级 | 成本档 |
 | --- | --- | --- | --- | --- | --- | --- |
-| FAM-CROWD-COMMONFLOW-001 | 全市场共同算法主动方向 | A | reviewed | predictor | market | C3 |
-| FAM-CROWD-SYNC-001 | 全市场算法流同向同步度 | A | reviewed | conditioner | market | C3 |
-| FAM-CROWD-WITHDRAWAL-001 | 全市场算法报价撤退广度 | A | reviewed | conditioner | market | C0 |
+| FAM-CROWD-COMMONFLOW-001 | 全市场共同算法主动方向 | A | computed | predictor | market | C3 |
+| FAM-CROWD-SYNC-001 | 全市场算法流同向同步度 | A | computed | conditioner | market | C3 |
+| FAM-CROWD-WITHDRAWAL-001 | 全市场算法报价撤退广度 | A | computed | conditioner | market | C0 |
 
 ### DIM-ANALYST · 分析师覆盖、分歧与近期观点修正
 
@@ -279,7 +279,7 @@
 
 | ID | 名称 | 路线 | 状态 | 作用 | 作用层级 | 成本档 |
 | --- | --- | --- | --- | --- | --- | --- |
-| FAM-EXEC-CROSSDAY-001 | 跨日算法方向持续性 | A | reviewed | predictor | stock | C0 |
+| FAM-EXEC-CROSSDAY-001 | 跨日算法方向持续性 | A | computed | predictor | stock | C0 |
 | FAM-XDAY-RETENTION-002 | 历史同向算法流的价格留存率 | A | reviewed | conditioner | stock | C1 |
 
 ### DIM-EXEC-PROGRESS · 执行进度与正常成交容量
@@ -356,7 +356,7 @@
 
 | ID | 名称 | 路线 | 状态 | 作用 | 作用层级 | 成本档 |
 | --- | --- | --- | --- | --- | --- | --- |
-| FAM-INDUSTRY-ALGOFLOW-001 | 同业共同算法主动流 | A | reviewed | predictor | stock | C3 |
+| FAM-INDUSTRY-ALGOFLOW-001 | 同业共同算法主动流 | A | computed | predictor | stock | C3 |
 | FAM-INDUSTRY-LEADLAG-001 | 高流动性同业先动与个股未吸收差额 | B | reviewed | predictor | stock | C2 |
 
 ### DIM-LEADER-OPEN · 事前定义龙头的开盘与信息传播

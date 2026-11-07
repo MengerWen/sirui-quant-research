@@ -166,7 +166,7 @@ review:
   comments: '通过
 
     先算 4.2 的低成本变体'
-status: reviewed
+status: computed
 variants:
 - variant_id: VAR-INDUSTRY-ALGOFLOW-001-01
   family_id: FAM-INDUSTRY-ALGOFLOW-001
@@ -202,3 +202,5 @@ variants:
   - f54_algo_union_strength__side_buy__den_all_orders__win_0930_0935
   - f54_algo_union_strength__side_sell__den_all_orders__win_0930_0935
 preregistration: PLAN/factor_preregister_candidates_batch1_v1.yaml
+results:
+- research/factor-candidates/reviews/2026-11-07-batch1b-acceptance-r2.md

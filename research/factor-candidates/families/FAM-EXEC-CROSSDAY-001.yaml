@@ -182,7 +182,7 @@ review:
   verdict: pass
   commit: 3815ff97671728657161d6544197d923a044bcaa
   comments: 通过
-status: reviewed
+status: computed
 variants:
 - variant_id: VAR-EXEC-CROSSDAY-001-01
   family_id: FAM-EXEC-CROSSDAY-001
@@ -285,3 +285,5 @@ variants:
   - f54_algo_union_strength__side_sell__den_all_orders__win_0930_0935
   dropped_reason: P14：主量已登记自身历史标准化，不再登记vs_prior_window
 preregistration: PLAN/factor_preregister_candidates_batch1_v1.yaml
+results:
+- research/factor-candidates/reviews/2026-11-07-batch1b-acceptance-r2.md

@@ -113,8 +113,12 @@ L1只用单日、代码范围、原始字段和账户共享SQL名额；不使用
 计算与 Doris 查询只在 wenjie。只在 wangly 的输入先做只读清单，经本机中转到 wenjie hdd-store；两会话合计超过 3 GiB 时停在相应传输项。一个季度试跑的全期外推不超过 6 小时才进入全期。逐列独立前缀复算、未来信息、按年市场缺失率、全部已签收批次相关性及 market 每日同值，按第 17 轮 PLAN 验收。
 
 
-## 第 18 轮：投影副本和 ALGOFLOW 补充预注册（2026-11-06）
+## 第 18 轮：投影副本、ALGOFLOW 补充定义与全期签收（2026-11-07）
 
-1b 正式期沿用 683 日、16 列和结构性热身缺失口径。ALGOFLOW-01 按 `PLAN/factor_preregister_candidates_batch1b_round18_v1.yaml` 的单列补充定义：剔除本股后的同行 f54 净量均值减行业外有效股票同口径均值，不叠加末尾同行中位数模板；-02 对同一主量做历史标准化。（第 18 轮，用户 2026-11-05 确认）原冻结注册表 Git LF 字节 SHA256 为 `b3aba68fb12e0c00848c8894a01a72c2bbd438074a250eaa1f44eed1f106a1c7`，原文件和其余七处模板句保持。
+1b 为两市 2024-01-02 至 2026-10-30、683 日、16 列。ALGOFLOW-01 按 `PLAN/factor_preregister_candidates_batch1b_round18_v1.yaml` 的单列补充定义：剔除本股后同行有效 f54 净量均值，减行业外有效股票同口径均值；-02 对同一主量做历史标准化。（第 18 轮，用户 2026-11-05 确认）原冻结注册表 Git LF SHA256 为 `b3aba68fb12e0c00848c8894a01a72c2bbd438074a250eaa1f44eed1f106a1c7`，原文件和其余七处模板句保持。热身不足记结构性缺失，不回填。
 
-计算输入改为签收宽表完整 SHA 核验后的六列投影及已签收对照副本，目标为 wenjie `hdd-store/scratch/sirui/factor-candidates/round18-a/`。本轮 683 日投影和 114 份原样文件核验完成；SSH 网关 Core API 连续三次错误后停在本机 143/797 文件。C 数据载荷尚未发往 wenjie，D 的季度速度门和全期验收未执行，族状态保持 reviewed。两台临时检出和源投影目录已清除，本机已验证文件保留供续传。见[本轮记录](../research/factor-candidates/reviews/2026-11-06-batch1b-acceptance-r2.md)及同名 JSON；输入齐备并逐文件验证后，再按第 17 轮 D 第 2–4 步执行。
+计算输入为完整源 SHA 核验后的六列投影及原样签收副本，wenjie `hdd-store/scratch/sirui/factor-candidates/round18-a/` 的 797 份全部原生回读通过。输入合同 SHA256 `9f523762b01e8ec4102cc2188d10fac3c29ec08a66ed2521ef86027db5de6ef1`。1b 执行代码 `11d49741ce608b6798c8954856ec1ec4fe69106e`，在 wenjie 的 16 核、48 GiB、swap 0 guard 运行。
+
+季度 58 日外推完整边界 1112.920 秒，通过 6 小时门，直接全期；全期入口实测 433.317 秒。16 列全部签收，独立前缀及未来信息各 160/160、market 同值及首季逐位重叠全部通过。对照原已签收批次和新增第 4a 批，比较 2392 对，11 对高相关均为本批 COMMONFLOW 族内。缺失按年市场分列结构性及其他缺失。
+
+正式输出为 `/home/wenjie/hdd-store/outputs/sirui/factor-candidates/batch1b/fc-batch1b-20261107-r01/`；11 份全期值与覆盖文件共 141,092,774 字节，含季度、凭证及日志的 27 对象共 156,729,025 字节。全部输出已原生回读，主临时检出、热目录、wangly 投影及本机中转已按引用检查清理。wenjie 的 114 份原样输入继续登记本轮 1b 和第 20 轮会话二 4a、4c 为消费者，待全部消费和恢复义务核对后再处置。五族改为 computed，未进模型。见[验收报告](../research/factor-candidates/reviews/2026-11-07-batch1b-acceptance-r2.md)和同名 JSON。
