@@ -1,0 +1,145 @@
+{
+  "schema": "factor-candidates-batch4c-clock-audit-v1",
+  "status": "passed",
+  "date": "2026-10-14",
+  "market": "sse",
+  "account": "wenjie",
+  "revision": "c4a1c1f6810d1c3f4098ae92160a0f6606752691",
+  "start": "2026-11-07T12:26:05.195225+08:00",
+  "end": "2026-11-07T12:26:05.234582+08:00",
+  "wall_seconds": 0.03934819623827934,
+  "admission": {
+    "at": "2026-11-07T12:26:05.178351+08:00",
+    "revision": "c4a1c1f6810d1c3f4098ae92160a0f6606752691",
+    "python": "/tmp/wenjie-sirui-server-environment/ca84a8498b019bf0/venv/bin/python",
+    "peers": [
+      {
+        "unit": "guard-fc-round20-clock-01a1b43c-f94c18b9.scope",
+        "group": "/user.slice/user-1005.slice/user@1005.service/app.slice/guard-fc-round20-clock-01a1b43c-f94c18b9.scope",
+        "cpu": 2.0,
+        "memory_max_bytes": 8589934592,
+        "memory_current_bytes": 100585472
+      }
+    ],
+    "account_memory_current_bytes": 4747821056,
+    "system_remaining_bytes": 2228178944,
+    "s3_current_bytes": 239204789588,
+    "s3_quota_bytes": 644245094400,
+    "s3_other_and_failure_reserve_bytes": 2147483648,
+    "own_output_budget_bytes": 67108864,
+    "own_guard_memory_bytes": 8589934592,
+    "raw_rows_persisted": false,
+    "environment": {
+      "path": "/tmp/wenjie-sirui-server-environment/ca84a8498b019bf0/COMPLETE.json",
+      "sha256": "f7284bbfd38b50fb573b3e6eb974ab75f30c04f4d41b12e2f67a2e5f3303d5df",
+      "pandas": "2.3.3",
+      "pyarrow": "25.0.0"
+    }
+  },
+  "columns": [
+    "code",
+    "source_event_time",
+    "source_time_basis",
+    "run_id"
+  ],
+  "code_ranges": [
+    [
+      600000,
+      605999
+    ],
+    [
+      688000,
+      689999
+    ]
+  ],
+  "logical_window": [
+    "09:15:00",
+    "09:35:00"
+  ],
+  "source_encodings": [
+    0,
+    8
+  ],
+  "r15_clock_sha256": "38de3ac2d808c9f6dd09c57cef91168545f99a4fb1a006758203719aa1bddae5",
+  "target": "xtp_data_time;receiver_unavailable|zt_20261014_7a319c29415785d2",
+  "probe_only": true,
+  "r15_date_probes": [],
+  "r15_target_offset": null,
+  "pages": [],
+  "observed": [],
+  "confirmed": [],
+  "unresolved": [],
+  "offset_probe": {
+    "identity": "xtp_data_time;receiver_unavailable|zt_20261014_7a319c29415785d2",
+    "offset_hours": 0,
+    "samples": [
+      {
+        "code": "600000",
+        "source_event_time": "2026-10-14 09:15:02.000",
+        "source_time_basis": "xtp_data_time;receiver_unavailable",
+        "run_id": "zt_20261014_7a319c29415785d2",
+        "payload_sha256": "cc6454c724e3b5d51d1d2f5eee7f1b1418463d2c110f276d70e89e8b62c404c8",
+        "raw_event_clock": "2026-10-14 09:15:02",
+        "offset_hours": 0
+      },
+      {
+        "code": "600000",
+        "source_event_time": "2026-10-14 09:15:05.000",
+        "source_time_basis": "xtp_data_time;receiver_unavailable",
+        "run_id": "zt_20261014_7a319c29415785d2",
+        "payload_sha256": "32ac51673665ac70fc030661993154fe869f43184941a11799be20b39b2657a1",
+        "raw_event_clock": "2026-10-14 09:15:05",
+        "offset_hours": 0
+      },
+      {
+        "code": "600000",
+        "source_event_time": "2026-10-14 09:15:08.000",
+        "source_time_basis": "xtp_data_time;receiver_unavailable",
+        "run_id": "zt_20261014_7a319c29415785d2",
+        "payload_sha256": "63c954077f6210dd729dd893246c4eeb021125dee079ef66869e8ccd6a1577ec",
+        "raw_event_clock": "2026-10-14 09:15:08",
+        "offset_hours": 0
+      },
+      {
+        "code": "600000",
+        "source_event_time": "2026-10-14 09:15:11.000",
+        "source_time_basis": "xtp_data_time;receiver_unavailable",
+        "run_id": "zt_20261014_7a319c29415785d2",
+        "payload_sha256": "5eab6d3c5ca3f7666f0b83774e571de79b603f6fad47b6681928ebe8e2f3c059",
+        "raw_event_clock": "2026-10-14 09:15:11",
+        "offset_hours": 0
+      },
+      {
+        "code": "600000",
+        "source_event_time": "2026-10-14 09:15:14.000",
+        "source_time_basis": "xtp_data_time;receiver_unavailable",
+        "run_id": "zt_20261014_7a319c29415785d2",
+        "payload_sha256": "cff4405629a734bee80c1a241dcca506ec301fe9f7a534b5f358ff6d6a523e05",
+        "raw_event_clock": "2026-10-14 09:15:14",
+        "offset_hours": 0
+      }
+    ],
+    "sql_sha256": "04684fac9a53b13aa73e237ecd1692e7bfb3bfc2bd45529990d9befefa4bd690",
+    "query_count": 1,
+    "read_rows": 5,
+    "bytes_read": 9265
+  },
+  "budget": {
+    "query_count": 1,
+    "bytes_read": 9265,
+    "read_rows": 5,
+    "retained_rows": 5,
+    "max_queries": 40,
+    "max_bytes": 2684354600
+  },
+  "census_failure": null,
+  "clock_failure": null,
+  "raw_rows_persisted": false,
+  "census_receipt": {
+    "path": "/home/wenjie/hdd-store/outputs/sirui/factor-candidates/batch4c/fc-batch4c-20261107-r01/clock-audit/20261014-sse.json",
+    "sha256": "dd70780ae51a64d506fe442febfd516ac0816d542b0eaaac34eaa150ff7a791a",
+    "bytes": 4553
+  },
+  "decision": "用户 2026-11-07 确认",
+  "census_evidence": "research/factor-candidates/reviews/2026-11-06-batch4c-source-identities.json"
+}
