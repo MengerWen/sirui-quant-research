@@ -5,7 +5,6 @@ import argparse
 from datetime import datetime, timedelta, timezone
 import json
 from pathlib import Path, PurePosixPath
-import shlex
 import subprocess
 import threading
 import time
@@ -69,7 +68,9 @@ class Priority:
             self.check();wait,rate=transfer_window(datetime.now(BEIJING))
             if not wait:return rate
             time.sleep(min(1,wait))
-    def close(self):self.finished.set();self.thread.join(timeout=30)
+    def close(self):
+        self.finished.set()
+        if self.thread.ident is not None:self.thread.join(timeout=30)
 
 
 def event(root,**value):
@@ -90,55 +91,102 @@ def source_pid(process):
     raise SourceConnectionError('SSH did not start the copy protocol: '+line.decode('utf-8',errors='replace').strip())
 
 
+def source_script():
+    """在同一 SSH 连接逐件读取已准备文件，每件先检查模型 scope。"""
+    return """fc_copy() {
+set -euo pipefail
+printf 'FC_COPY_PID=%s\\n' "$$"
+while IFS=$'\\t' read -r offset total path; do
+    case "$offset:$total" in *[!0-9:]*|:*|*:) exit 3;; esac
+    case "$path" in /tmp/wangly-fc-round18-a-*/*) :;; *) exit 3;; esac
+    scopes=$(ls -d """+CGROUP+"""guard-*b6*.scope """+CGROUP+"""guard-*stage2*.scope """+CGROUP+"""guard-*w5*.scope 2>/dev/null || :)
+    if [ -n "$scopes" ]; then printf 'FC_YIELD\\n'; exit 75; fi
+    test -f "$path" && test ! -L "$path"
+    test "$(stat -c %s -- "$path")" = "$total"
+    test "$offset" -le "$total"
+    printf 'FC_BEGIN\\t%s\\t%s\\t%s\\n' "$offset" "$total" "$path"
+    tail -c +$((offset+1)) -- "$path"
+    printf 'FC_END\\n'
+done
+printf 'FC_COMPLETE\\n'
+}
+fc_copy
+"""
+
+
 def source_files(inventory,root,priority):
     unique={r['local']:r for r in inventory['files']}
+    pending=[]
     for i,row in enumerate(unique.values(),1):
         priority.pause();target=Path(row['local']);target.parent.mkdir(parents=True,exist_ok=True)
+        source=PurePosixPath(row['path'])
+        if (source.parent.parent!=PurePosixPath('/tmp') or
+                not source.parent.name.startswith('wangly-fc-round18-a-') or
+                any(c in row['path'] for c in ('\t','\r','\n'))):
+            raise ValueError('relay can read only prepared task files')
         if target.exists():
             if target.stat().st_size!=row['bytes'] or hash_file(target)!=row['sha256']:
                 raise ValueError('existing local relay differs; preserve it')
-            continue
-        partial=target.with_suffix(target.suffix+'.partial')
-        connection_failures=0
-        while not target.exists():
-            priority.pause();offset=partial.stat().st_size if partial.exists() else 0
-            if offset>row['bytes']:raise ValueError('local partial exceeds declared size')
-            original_offset=offset
-            tail_args='tail -c +'+str(original_offset+1)+' -- '+row['path']
-            command='printf \'FC_COPY_PID=%s\\n\' "$$"; exec tail -c +'+str(original_offset+1)+' -- '+shlex.quote(row['path'])
-            stderr=(root/'source-copy.stderr').open('ab')
-            process=subprocess.Popen(['ssh','-T','sirui-server-wangly',command],stdout=subprocess.PIPE,stderr=stderr)
+        else:pending.append((i,row))
+    if not pending:return
+    process=None;stderr=None
+    try:
+        for attempt in range(1,4):
+            priority.pause();stderr=(root/'source-copy.stderr').open('ab')
+            process=subprocess.Popen(['ssh','-T','-o','BatchMode=yes','-o','ConnectTimeout=20',
+                '-o','ServerAliveInterval=15','-o','ServerAliveCountMax=2',
+                'sirui-server-wangly','bash -s'],stdin=subprocess.PIPE,stdout=subprocess.PIPE,stderr=stderr)
             priority.process=process
-            try:remote_pid=source_pid(process)
-            except SourceConnectionError as error:
-                priority.process=None;stderr.close();connection_failures+=1
-                event(root,event='source_connection_error',id=row['id'],attempt=connection_failures,error=str(error))
-                if connection_failures>=3:raise
-                priority.check();time.sleep(5);continue
-            event(root,event='source_copy_started',pid=remote_pid,path=row['path'],offset=offset)
+            timer=threading.Timer(45,lambda:process.terminate() if process.poll() is None else None)
+            timer.start()
             try:
-                with partial.open('ab') as stream:
-                    while offset<row['bytes']:
-                        priority.check();wait,rate=transfer_window(datetime.now(BEIJING))
-                        if wait:break
-                        tick=time.monotonic();block=process.stdout.read(min(1<<16,row['bytes']-offset))
-                        if not block:raise ValueError('source copy ended before its declared size')
-                        stream.write(block);offset+=len(block)
-                        if rate:time.sleep(max(0,len(block)/rate-(time.monotonic()-tick)))
-                if offset==row['bytes']:
-                    if process.stdout.read(1) or process.wait(timeout=30)!=0:
-                        raise ValueError('source copy length or exit differs')
-                    if hash_file(partial)!=row['sha256']:raise ValueError('source relay full SHA differs')
-                    partial.replace(target)
-            finally:
-                if process.poll() is None:process.terminate()
-                process.wait(timeout=30);priority.process=None;stderr.close()
-                if offset<row['bytes']:
-                    # The PID came from this SSH child; require the exact task path before signalling it.
-                    cleanup='args=$(ps -p '+str(remote_pid)+' -o args=); case "$args" in '+shlex.quote(tail_args)+') kill -TERM '+str(remote_pid)+';; "") :;; *) printf "copy PID changed; preserving it\\n" >&2; exit 3;; esac'
-                    result=subprocess.run(['ssh','-T','sirui-server-wangly',cleanup],capture_output=True,text=True,timeout=30)
-                    if result.returncode:raise RuntimeError('source copy cleanup could not be verified: '+result.stderr)
-        event(root,event='source_file_verified',completed=i,expected=len(unique),bytes=row['bytes'],id=row['id'])
+                process.stdin.write(source_script().encode());process.stdin.flush()
+                remote_pid=source_pid(process)
+            except (SourceConnectionError,BrokenPipeError) as error:
+                if process.poll() is None:process.terminate();process.wait(timeout=30)
+                try:process.stdin.close()
+                except BrokenPipeError:pass
+                priority.process=None;stderr.close();stderr=None
+                event(root,event='source_connection_error',id=pending[0][1]['id'],attempt=attempt,error=str(error))
+                if attempt==3:raise SourceConnectionError(str(error)) from error
+                priority.check();time.sleep(5)
+            else:break
+            finally:timer.cancel()
+        event(root,event='source_stream_started',pid=remote_pid,pending=len(pending))
+        for i,row in pending:
+            priority.pause();target=Path(row['local']);partial=target.with_suffix(target.suffix+'.partial')
+            offset=partial.stat().st_size if partial.exists() else 0
+            if offset>row['bytes']:raise ValueError('local partial exceeds declared size')
+            request=f"{offset}\t{row['bytes']}\t{row['path']}\n"
+            process.stdin.write(request.encode());process.stdin.flush()
+            header=process.stdout.readline(8193)
+            if header==b'FC_YIELD\n':raise RuntimeError('model scope appeared; source yielded')
+            if header!=('FC_BEGIN\t'+request).encode():raise ValueError('source file identity or size differs')
+            event(root,event='source_copy_started',pid=remote_pid,path=row['path'],offset=offset)
+            with partial.open('ab') as stream:
+                while offset<row['bytes']:
+                    priority.check();wait,rate=transfer_window(datetime.now(BEIJING))
+                    if wait:raise RuntimeError('protected trading window reached; retain partial')
+                    tick=time.monotonic();block=process.stdout.read(min(1<<16,row['bytes']-offset))
+                    if not block:raise ValueError('source copy ended before its declared size')
+                    stream.write(block);offset+=len(block)
+                    if rate:time.sleep(max(0,len(block)/rate-(time.monotonic()-tick)))
+            if process.stdout.readline(8193)!=b'FC_END\n':raise ValueError('source file frame length differs')
+            if hash_file(partial)!=row['sha256']:raise ValueError('source relay full SHA differs')
+            partial.replace(target)
+            event(root,event='source_file_verified',completed=i,expected=len(unique),bytes=row['bytes'],id=row['id'])
+        process.stdin.close()
+        if process.stdout.readline(8193)!=b'FC_COMPLETE\n' or process.wait(timeout=30)!=0:
+            raise ValueError('source stream did not finish cleanly')
+    finally:
+        if process is not None:
+            if process.stdin is not None and not process.stdin.closed:
+                try:process.stdin.close()
+                except BrokenPipeError:pass
+            try:process.wait(timeout=5)
+            except subprocess.TimeoutExpired:process.terminate();process.wait(timeout=30)
+        priority.process=None
+        if stderr is not None:stderr.close()
 
 
 def receiver_event(process):
@@ -187,7 +235,8 @@ def main():
     parser.add_argument('--hop',choices=('source','target'),required=True)
     parser.add_argument('--receiver-command-file',type=Path)
     args=parser.parse_args();inventory=json.loads(args.inventory.read_text(encoding='utf-8'))
-    priority=Priority(args.runtime);priority.thread.start()
+    priority=Priority(args.runtime)
+    if args.hop=='target':priority.thread.start()
     try:
         if args.hop=='source':source_files(inventory,args.runtime,priority)
         else:target_files(inventory,args.runtime,priority,args.receiver_command_file.read_text(encoding='utf-8').strip())
