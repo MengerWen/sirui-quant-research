@@ -39,10 +39,14 @@ def select_events(frame, choices):
 
 def event_evidence(frame):
     """Separate retained endpoints from absent event-side missing-reason evidence."""
-    missing_fields = sorted(set(EVENT_FIELDS) - set(frame.columns))
-    if missing_fields:
-        return dict(missing_fields=missing_fields)
     formal = frame.loc[frame.date.ge(sources.FORMAL_FIRST)]
+    missing_fields = sorted(set(EVENT_FIELDS) - set(frame.columns))
+    if missing_fields or formal.empty:
+        scope = formal.groupby(["date", "market"]).agg(
+            stocks=("code", "size"), first_code=("code", "min"), last_code=("code", "max"))
+        return dict(missing_fields=missing_fields if len(formal) else [], formal_rows=len(formal),
+                    missing_event_rows=len(formal) if missing_fields else 0,
+                    requery_scope=scope.reset_index().assign(kind="event_endpoints").to_dict("records"))
     auction = formal.event_auction.to_numpy(float)
     age = formal.event_book_age_seconds.to_numpy(float)
     book = formal[["event_bid", "event_ask", "event_bid_qty", "event_ask_qty"]].to_numpy(float)
@@ -52,7 +56,11 @@ def event_evidence(frame):
     no_book = formal.loc[confirmed & ~valid]
     unavailable = no_book[["date", "market", "code", "source_identity", "book_reason"]].copy()
     unavailable["event_reason_identifiable"] = "event_book_reason" in formal.columns
-    return dict(missing_fields=[], formal_rows=len(formal), confirmed_auction=int(confirmed.sum()),
+    scope = no_book.groupby(["date", "market"]).agg(
+        stocks=("code", "size"), first_code=("code", "min"), last_code=("code", "max"))
+    return dict(missing_fields=[], formal_rows=len(formal), missing_event_rows=0,
+                requery_scope=scope.reset_index().assign(kind="event_missing_reason").to_dict("records"),
+                confirmed_auction=int(confirmed.sum()),
                 event_book_rows=int(valid.sum()),
                 nonpositive_event_age=int((np.isfinite(age) & (age <= 0)).sum()),
                 over_15s_event_age=int((np.isfinite(age) & (age > 15)).sum()),
@@ -103,10 +111,11 @@ def audit(args):
             raise ValueError("selected source repeats stock-day keys")
         return result
 
-    results, unavailable, partitions = [], [], set()
+    results, unavailable, partitions, query_scope = [], [], set(), []
     totals = Counter()
     with ThreadPoolExecutor(max_workers=2) as executor:
         for result in executor.map(inspect, jobs):
+            query_scope.extend(result.pop("requery_scope"))
             for row in result.pop("partitions"):
                 key = row["date"], row["market"]
                 if key in partitions:
@@ -129,6 +138,12 @@ def audit(args):
     missing_fields = sorted({c for r in results for c in r["missing_fields"]})
     indistinguishable = bool(len(absent) and not all("event_book_reason" in r["columns"] for r in results))
     status = "requires_source_evidence" if missing_fields or indistinguishable else "event_evidence_complete"
+    query_keys = {(r["date"], r["market"]) for r in query_scope}
+    history = [r for r in summary["market_days"] if (r["date"], r["market"]) in query_keys]
+    query_rows = sum(r["stocks"] for r in query_scope)
+    for row in query_scope:
+        row["pages_at_80_codes"] = (row["stocks"] + 79) // 80
+        row["pages_at_512_codes"] = (row["stocks"] + 511) // 512
     record = dict(schema="factor-candidates-batch4c-round21-source-audit-v1", status=status,
         started_at=began, completed_at=runner.moment(), wall_seconds=time.perf_counter()-started,
         code_sha=revision, interpreter=sys.executable, argv=sys.argv, scope=str(scope),
@@ -140,16 +155,23 @@ def audit(args):
         confirmed_auction_without_fresh_event_book=len(absent),
         legacy_book_reasons={str(k): int(v) for k, v in reasons.items()},
         affected_market_days=groups.reset_index().to_dict("records"),
-        affected_stock_days=absent[["date", "market", "code", "source_identity"]].to_dict("records"),
+        requery_scope=query_scope, requery_market_days=len(query_keys), requery_stock_days=query_rows,
+        requery_pages_at_80_codes=sum(r["pages_at_80_codes"] for r in query_scope),
+        requery_pages_at_512_codes=sum(r["pages_at_512_codes"] for r in query_scope),
+        historical_same_market_days=dict(query_count=sum(r["query_count"] for r in history),
+            read_rows=sum(r["read_rows"] for r in history), bytes_read=sum(r["bytes_read"] for r in history),
+            interpretation="Historical wider-window reads; not a measured forecast for the new windows."),
         doris_new_queries=0, doris_new_rows=0, doris_new_bytes=0,
-        reason="Retained event endpoints do not distinguish one-sided, stale, invalid and absent books."
-               if indistinguishable else None,
+        reasons=(["Single-source reductions retained CORE_FIELDS and omitted event endpoints."] if missing_fields else [])
+            + (["Retained event endpoints do not distinguish one-sided, stale, invalid and absent books."]
+               if indistinguishable else []),
         retention=dict(policy="long_term_no_lifecycle_retirement", decision="用户 2026-11-07 确认",
                        roots=[str(selected.SOURCE_ROOT), str(REPAIR_ROOT / "source-repair")]))
     store = runner.Store(args.root, args.hot)
     proof = store.json("source-audit.json", record)
     print(json.dumps(dict(status=status, proof=proof, totals=dict(totals),
                          affected_market_days=len(groups), affected_stock_days=len(absent),
+                         requery_market_days=len(query_keys), requery_stock_days=query_rows,
                          legacy_book_reasons=record["legacy_book_reasons"])), flush=True)
     return record
 

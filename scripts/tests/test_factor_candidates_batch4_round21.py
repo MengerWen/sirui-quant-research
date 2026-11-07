@@ -34,7 +34,10 @@ def test_missing_two_sided_endpoint_does_not_identify_one_sided_or_stale_reason(
 
 def test_absent_event_fields_are_reported_before_any_numeric_substitution():
     result = event_evidence(events().drop(columns="event_auction"))
-    assert result == {"missing_fields": ["event_auction"]}
+    assert result["missing_fields"] == ["event_auction"]
+    assert result["missing_event_rows"] == 4
+    assert result["requery_scope"] == [dict(date="2026-10-14", market="sse", stocks=4,
+        first_code="600000", last_code="600003", kind="event_endpoints")]
 
 
 def test_source_selection_preserves_event_evidence_and_saved_objects():
