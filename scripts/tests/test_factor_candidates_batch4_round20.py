@@ -195,7 +195,7 @@ def test_source_day_uses_guarded_gateway_shape_and_produces_only_daily_values(mo
     raw = frame([("09:19:59",10.,{}),("09:25:00",10.,{"open_price":10.,"total_volume":100}),
                  ("09:34:54",10.,{})])
     raw["capture_received_utc_us"] = [
-        int(pd.Timestamp(t).tz_localize("Asia/Shanghai").timestamp()*1e6)
+        pd.Timestamp(t).value // 1000 - 8 * 3600 * 1_000_000
         for t in raw.arrival_time]
     raw["source_receive_time"] = None
     raw["source_time_basis"] = "DISK_SZ_ORIGTIME_MILLISECONDS"
