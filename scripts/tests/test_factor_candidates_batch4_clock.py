@@ -40,19 +40,21 @@ def test_existing_rules_and_offset_probe_do_not_hide_other_identities():
                           {}, {"offset_hours": 0}, clock.IDENTITY)[-1]
 
 
-def test_probe_requires_five_fresh_samples_of_the_exact_identity(monkeypatch):
-    basis, run = clock.IDENTITY.split("|")
+@pytest.mark.parametrize("day,identity", [(clock.DAY, clock.IDENTITY),
+    ("2026-10-14", "xtp_data_time;receiver_unavailable|zt_20261014_7a319c29415785d2")])
+def test_probe_requires_five_fresh_samples_of_the_exact_identity(monkeypatch, day, identity):
+    basis, run = identity.split("|")
     sample = dict(code="600000", source_time_basis=basis, run_id=run, offset_hours=0)
     budget = object()
     count = 4
 
-    def verify(frame, day, *, force, query_budget):
+    def verify(frame, requested_day, *, force, query_budget):
         assert frame.to_dict("records") == [dict(code="600000",source_time_basis=basis,run_id=run)]
-        assert day == clock.DAY and force and query_budget is budget
-        return [dict(identity=clock.IDENTITY, offset_hours=0, samples=[sample]*count)]
+        assert requested_day == day and force and query_budget is budget
+        return [dict(identity=identity, offset_hours=0, samples=[sample]*count)]
 
     monkeypatch.setattr(clock, "verify_page_clocks", verify)
     with pytest.raises(ValueError, match="five-sample"):
-        clock.probe(clock.DAY, clock.IDENTITY, {}, budget)
+        clock.probe(day, identity, {}, budget)
     count = 5
-    assert clock.probe(clock.DAY, clock.IDENTITY, {}, budget)["offset_hours"] == 0
+    assert clock.probe(day, identity, {}, budget)["offset_hours"] == 0

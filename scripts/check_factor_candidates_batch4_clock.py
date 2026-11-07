@@ -124,11 +124,20 @@ def main():
     parser.add_argument("--revision", required=True)
     parser.add_argument("--hot", type=Path, required=True)
     parser.add_argument("--out", type=Path, required=True)
+    parser.add_argument("--day", default=DAY)
+    parser.add_argument("--identity", default=IDENTITY)
+    parser.add_argument("--probe-only", action="store_true",
+                        help="Verify five raw clocks for an identity already covered by a source census")
     args = parser.parse_args()
+    day, identity = args.day, args.identity
+    if (day, identity) not in ((DAY, IDENTITY), ("2026-10-14",
+            "xtp_data_time;receiver_unavailable|zt_20261014_7a319c29415785d2")):
+        parser.error("clock audit must match an authorized Shanghai market-day identity")
     if (args.hot.parent != Path("/tmp") or not args.hot.name.startswith("wenjie-fc-round20-")
-            or args.out.parent != Path("/home/wenjie/hdd-store/outputs/sirui/factor-candidates/batch4c/"
-                                      "fc-batch4c-20261106-r01/clock-audit")
-            or args.out.name != "20261016-sse.json"):
+            or args.out.parent not in {Path("/home/wenjie/hdd-store/outputs/sirui/factor-candidates/batch4c/")
+                                      / run / "clock-audit" for run in
+                                      ("fc-batch4c-20261106-r01", "fc-batch4c-20261107-r01")}
+            or args.out.name != day.replace("-", "") + "-sse.json"):
         parser.error("use the approved wenjie clock audit and hot directories")
     args.out.parent.mkdir(parents=True, exist_ok=True)
     if args.out.exists() or (args.hot / "budget.json").exists():
@@ -136,30 +145,34 @@ def main():
     admitted = admission(args)
     document = clock_document()
     rules = dict(document["base_rules"])
-    rules.update(document["by_date"].get(DAY, {}))
+    rules.update(document["by_date"].get(day, {}))
     budget = Budget(args.hot)
     budget.value["XSHG"].update(max_queries=MAX_QUERIES, max_bytes=MAX_QUERIES * ((64 << 20) + 1))
     started, start = moment(), time.perf_counter()
     groups, pages, check = {}, [], None
     census_failure = clock_failure = None
     try:
-        groups, pages = census(DAY, budget)
+        if not args.probe_only:
+            groups, pages = census(day, budget)
     except (ValueError, OSError, RuntimeError, gateway.DorisQueryError) as error:
         census_failure = f"{type(error).__name__}: {error}"
     if not census_failure:
         try:
-            check = probe(DAY, IDENTITY, groups, budget)
+            check = probe(day, identity, groups, budget)
         except (ValueError, OSError, RuntimeError, KeyError, TypeError, gateway.DorisQueryError) as error:
             clock_failure = f"{type(error).__name__}: {error}"
-    observed, confirmed, unresolved, passes = classify(groups, rules, check, IDENTITY)
+    observed, confirmed, unresolved, passes = classify(groups, rules, check, identity)
+    if args.probe_only:
+        passes = check is not None
     data = dict(schema="factor-candidates-batch4c-clock-audit-v1",
                 status="passed" if passes and not census_failure else "stopped",
-                date=DAY, market=MARKET, account="wenjie", revision=args.revision, start=started,
+                date=day, market=MARKET, account="wenjie", revision=args.revision, start=started,
                 end=moment(), wall_seconds=time.perf_counter() - start, admission=admitted,
                 columns=COLUMNS, code_ranges=RANGES, logical_window=["09:15:00","09:35:00"],
-                source_encodings=OFFSETS, r15_clock_sha256=CLOCK_SHA, target=IDENTITY,
-                r15_date_probes=[r for r in document["probes"] if r["date"] == DAY and r["market"] == MARKET],
-                r15_target_offset=rules.get(IDENTITY), pages=pages, observed=observed, confirmed=confirmed,
+                source_encodings=OFFSETS, r15_clock_sha256=CLOCK_SHA, target=identity,
+                probe_only=args.probe_only,
+                r15_date_probes=[r for r in document["probes"] if r["date"] == day and r["market"] == MARKET],
+                r15_target_offset=rules.get(identity), pages=pages, observed=observed, confirmed=confirmed,
                 unresolved=unresolved, offset_probe=check, budget=budget.value["XSHG"],
                 census_failure=census_failure, clock_failure=clock_failure, raw_rows_persisted=False)
     receipt = publish(args.out, data)
