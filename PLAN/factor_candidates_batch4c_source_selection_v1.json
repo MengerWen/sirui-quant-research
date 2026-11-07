@@ -1,0 +1,47 @@
+{
+  "schema": "factor-candidates-batch4c-source-selection-v1",
+  "r15_sha256": "38de3ac2d808c9f6dd09c57cef91168545f99a4fb1a006758203719aa1bddae5",
+  "decision": "用户 2026-11-07 确认",
+  "row_count_evidence": "research/factor-candidates/reviews/2026-11-06-batch4c-source-identities.json",
+  "entries": [
+    {
+      "date": "2026-10-14",
+      "market": "sse",
+      "source_time_basis": "xtp_data_time;receiver_unavailable",
+      "run_id": "zt_20261014_7a319c29415785d2",
+      "selected_rows": 240622,
+      "unselected_identity": "SSE_VENDOR_RECEIVE_DATE_PLUS_HHMMSS|b5e942bd8dc4451c872f627b8f993ffe",
+      "unselected_rows": 48721,
+      "basis": "冻结4c窗口内帧数较多的一路；未选日量保留，不进因子计算",
+      "decision": "用户 2026-11-07 确认",
+      "clock_gate": "R15同方法五样本核对；通过补登记，失败按时钟未核实缺失并继续",
+      "gap_missing_reason": "到达时刻无法证实"
+    },
+    {
+      "date": "2026-10-15",
+      "market": "sse",
+      "source_time_basis": "xtp_data_time;receiver_unavailable",
+      "run_id": "zt_20261015_b78feee7d7e08e31",
+      "selected_rows": 246102,
+      "unselected_identity": "SSE_VENDOR_RECEIVE_DATE_PLUS_HHMMSS|36195fff1a6743559567d87d248deb79",
+      "unselected_rows": 46099,
+      "basis": "冻结4c窗口内帧数较多的一路；未选日量保留，不进因子计算",
+      "decision": "用户 2026-11-07 确认",
+      "clock_gate": "已登记",
+      "gap_missing_reason": "到达时刻无法证实"
+    },
+    {
+      "date": "2026-10-16",
+      "market": "sse",
+      "source_time_basis": "SSE_VENDOR_RECEIVE_DATE_PLUS_HHMMSS",
+      "run_id": "e514c6381015402693dbe97bc1c15736",
+      "selected_rows": 286744,
+      "unselected_identity": "xtp_data_time;receiver_unavailable|zt_20261016_85a2b84b47c5cd46",
+      "unselected_rows": 240074,
+      "basis": "冻结4c窗口内帧数较多的一路；未选日量保留，不进因子计算",
+      "decision": "用户 2026-11-07 确认",
+      "clock_gate": "已登记",
+      "gap_missing_reason": "到达时刻无法证实"
+    }
+  ]
+}
