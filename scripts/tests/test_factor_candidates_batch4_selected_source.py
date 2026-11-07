@@ -62,3 +62,24 @@ def test_raw_stock_prefix_compares_cached_primitives_and_excludes_cutoff_frame()
     reduced = sources.snapshot_page(raw, day)
     result = runner._raw_snapshot_audit(day, raw, reduced, "600000")
     assert result["prefix"] and result["future"]
+
+
+def test_published_stock_panels_preserve_keys_values_and_order(tmp_path):
+    import run_factor_candidates_batch4 as runner
+    rows = []
+    for code, market in (("600000", "sse"), ("000001", "szse")):
+        for day in ("2026-10-16", "2026-10-14"):
+            rows.append(dict(date=day, code=code, market=market,
+                             **{c: float(i) for i, c in enumerate(math4.VALUE_COLUMNS)}))
+    panel = pd.DataFrame(rows, index=[19, 8, 47, 26])
+    before = panel.copy(deep=True)
+    records, _ = runner.registrations("4c")
+    store = runner.Store(tmp_path/"published", tmp_path)
+    outputs = runner._write_stocks(store, panel, records, list(math4.VALUE_COLUMNS))
+    assert len(outputs) == 4
+    for row in outputs:
+        restored = store.read_frame(row)
+        assert restored.date.tolist() == ["2026-10-14", "2026-10-16"]
+        assert restored.index.equals(pd.RangeIndex(2))
+        assert len(restored.columns) == 7
+    pd.testing.assert_frame_equal(panel, before)

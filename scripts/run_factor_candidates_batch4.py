@@ -183,6 +183,7 @@ class Store:
             return self._publish(local, relative, allow_existing=mutable)
 
     def frame(self, relative, frame):
+        frame = frame.reset_index(drop=True)
         with TemporaryDirectory(dir=self.hot, prefix="values-") as directory:
             local = Path(directory) / "frame.parquet"
             frame.to_parquet(local, index=False, compression="zstd")
