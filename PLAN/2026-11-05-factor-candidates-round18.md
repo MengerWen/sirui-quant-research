@@ -117,6 +117,8 @@ wenjie `hdd-store/scratch/sirui/factor-candidates/round18-a/` 的 114 份原样�
 
 ## D 部分（会话一）：1b 计算和验收
 
+11-07 启动时，第 4a 批 9 列也已签收。对照复用 `Inputs.stage/frame` 的原生完整 SHA 和 `comparison_registry/correlation_inputs` 的日期广播与成对有效观测，额外绑定 4a 的冻结注册、已发布报告及原生 acceptance/COMPLETE SHA。其 683 日市场面板已在 wenjie，仅 63,683 字节，不增加 wangly 传输，不改变 C 原请求与签收源。扩展只补充对照元数据，不改 1b 定义或数值；对照身份加入 D 科学身份。验收覆盖原有批次和新增 4a，分类字符串仍不作任意数值编码。
+
 照第 17 轮 PLAN 的 D 部分第 2–4 步执行，输入换成 C 部分传到 wenjie 的文件：
 
 - 范围：2024-01-02 至 2026-10-30，683 日、两市，定义按第 1 批预注册，热身前的缺失记为结构性缺失；

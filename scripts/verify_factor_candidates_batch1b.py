@@ -259,6 +259,9 @@ def comparison_registry(request,repo):
                 records=yaml.safe_load((Path(repo)/'PLAN/factor_preregister_candidates_batch2_v1.yaml').read_text(encoding='utf-8'))['records']
             elif 'batch3b-acceptance' in path.name:
                 records=yaml.safe_load((Path(repo)/'PLAN/factor_preregister_candidates_batch3b_v1.yaml').read_text(encoding='utf-8'))['records']
+            elif path.name=='2026-11-06-batch4a-acceptance.json':
+                records=yaml.safe_load((Path(repo)/'PLAN/factor_preregister_candidates_batch4a_v1.yaml').read_text(encoding='utf-8'))['records']
+                accepted=report['acceptance']['accepted']
             else:raise ValueError('accepted source mapping missing: '+item['path'])
             records=[r for r in records if r['variant_id'] not in blocked and
                      (not isinstance(accepted,list) or r['variant_id'] in accepted)]

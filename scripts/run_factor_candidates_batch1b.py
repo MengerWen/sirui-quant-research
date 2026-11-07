@@ -95,6 +95,39 @@ def native_json(path, expected=None):
     return obj,actual
 
 
+def add_accepted_4a_comparisons(request,files,repo=REPO):
+    """绑定已在 wenjie 签收的 4a 对照，不修改原 C 传输合同。"""
+    relative='research/factor-candidates/reviews/2026-11-06-batch4a-acceptance.json'
+    raw=(Path(repo)/relative).read_bytes().replace(b'\r\n',b'\n')
+    report_sha=hashlib.sha256(raw).hexdigest()
+    if report_sha!='1671d17ef1f32b3d9d94514c7e4bb65c6b953db38c7869254071be3dd21afebd':
+        raise ValueError('accepted 4a report binding differs')
+    report=json.loads(raw);accepted=report['acceptance'];root=Path(accepted['root'])
+    if not report['formal_acceptance_executed'] or accepted['status']!='verified' or accepted['failed']:
+        raise ValueError('4a comparison is not accepted')
+    registry=accepted['identity']['registries']
+    if len(registry)!=1 or registry[0]['path']!='PLAN/factor_preregister_candidates_batch4a_v1.yaml':
+        raise ValueError('4a registry identity differs')
+    source=Path(repo)/registry[0]['path'];canonical=source.read_bytes().replace(b'\r\n',b'\n')
+    if hashlib.sha256(canonical).hexdigest()!=registry[0]['sha256']:
+        raise ValueError('accepted 4a registry checksum differs')
+    records=load_yaml_document(source)['records']
+    if set(accepted['accepted'])!={r['variant_id'] for r in records} or len(records)!=9:
+        raise ValueError('accepted 4a records differ')
+    native,native_sha=native_json(root/'acceptance.json',report['evidence']['acceptance_sha256'])
+    complete,complete_sha=native_json(root/'COMPLETE.json',report['evidence']['complete_sha256'])
+    for document in (native,complete):
+        if any(document[k]!=accepted[k] for k in ('status','accepted','failed','identity','files')):
+            raise ValueError('native accepted 4a identity differs')
+    request['source_bindings'].append(dict(path=relative,sha256=report_sha))
+    for row in accepted['files']:
+        request['copy_files'].append(dict(row,kind='signed_comparison',review=Path(relative).name))
+        files[row['path']]=dict(row,target=row['path'],source_path=row['path'],kind='signed_comparison')
+    return dict(report=relative,report_sha256=report_sha,registry=registry,
+        native_acceptance_sha256=native_sha,native_complete_sha256=complete_sha,
+        files=accepted['files'],accepted=accepted['accepted'])
+
+
 class Inputs:
     def __init__(self, transfer, hot):
         self.hot=Path(hot);self.hot.mkdir(parents=True,exist_ok=True)
@@ -102,7 +135,7 @@ class Inputs:
         t=self.transfer
         if not t.get('complete') or not t.get('native_sha_verified') or not t['projection']['complete']:
             raise ValueError('C inputs have not completed native transfer verification')
-        self.request=t['request']
+        self.request=json.loads(json.dumps(t['request']))
         if t['projection']['request_sha256']!=t['request_sha256']:
             raise ValueError('transfer request and source projection differ')
         source={r['id']:r for r in t['projection']['records']}
@@ -116,7 +149,7 @@ class Inputs:
         self.files={r['source_path']:r for r in self.rows.values() if r['kind']!='factor_projection'}
         for r in t.get('existing_files',[]):self.files[r['source_path']]=r
         self.reference=self.hot/'reference'
-        self.scientific_bindings={}
+        self.scientific_bindings={'accepted_4a_comparisons':add_accepted_4a_comparisons(self.request,self.files)}
 
     def stage(self,row):
         target=row.get('target',row.get('path'))

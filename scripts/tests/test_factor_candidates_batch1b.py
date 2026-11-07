@@ -223,3 +223,22 @@ def test_correlation_kernel_preserves_daily_and_stock_day_denominators(monkeypat
     r=pairs[frozenset(['VAR-new-m','VAR-old-m'])]
     assert r['n']==2 and r['r']==pytest.approx(1.) and r['denominator']=='dates'
     assert len(pairs)==5 and result['market_shared'] and 'VAR-category' in result['categorical_skipped']
+
+
+def test_signed_4a_comparisons_bind_native_identity_and_all_nine_columns(monkeypatch):
+    import copy,json
+    import run_factor_candidates_batch1b as runner
+    import verify_factor_candidates_batch1b as audit
+    report=json.loads((runner.REPO/'research/factor-candidates/reviews/2026-11-06-batch4a-acceptance.json').read_text(encoding='utf-8'))
+    monkeypatch.setattr(runner,'native_json',lambda path,expected:(copy.deepcopy(report['acceptance']),expected))
+    request=dict(source_bindings=[],copy_files=[]);files={}
+    binding=runner.add_accepted_4a_comparisons(request,files)
+    assert len(binding['accepted'])==9 and len(files)==1
+    mapping,sources=audit.comparison_registry(request,runner.REPO)
+    assert {r['variant_id'] for records in mapping.values() for r in records}==set(binding['accepted'])
+    assert len(sources)==1 and next(iter(files.values()))['bytes']==63683
+    def changed(path,expected):
+        value=copy.deepcopy(report['acceptance']);value['accepted']=value['accepted'][:-1];return value,expected
+    monkeypatch.setattr(runner,'native_json',changed)
+    with pytest.raises(ValueError,match='native accepted 4a identity'):
+        runner.add_accepted_4a_comparisons(dict(source_bindings=[],copy_files=[]),{})
