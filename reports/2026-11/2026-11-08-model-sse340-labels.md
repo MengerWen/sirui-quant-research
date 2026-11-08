@@ -6,6 +6,8 @@
 
 开发前补充复用评核：继续直接调用 `iter_snapshot_summaries/build_quote_labels`，只调整沪市入口的放行消费；恢复仍完整回读四份载荷。容量复用 `produce_szse344_quotes.capitalization`，将沪市签收月分片和数值读取器注入其已有函数，父进程一次构造全期 T−1 市值，worker 读取同一热缓存，避免每天按股重复计算。日级调度沿用有界进程池和签收顺序，增加批次 scope 计量、持久累计时钟及三/六小时速度门；深市源码、合同和既有数值不变。本机续跑测试/证据目录为 `D:/MG/_TaskRuntime/sirui/sse340-resume-20261108-01a1bb92`，预算 256 MiB，结束后释放测试夹具，日志摘要进入本报告证据。
 
+全期报告入口 `finalize_sse340_labels` 复用 `summarize_szse344_quotes.paired_moments/combine_moments`、`measure_szse344_quotes.distribution`、各日 `audit_day` 生成的容量及排除记录，以及现有 `put_json` 不可变发布。新增的逐日缺侧归约只消费已签收窗口，`no_limit_price` 秒数为缺任一侧时间的并集，不把双侧空白重复相加；停牌股票另有标签排除记录。全期摘要不重复取快照，也不改写 L1/L2 收据。
+
 L1 通过，L2 三日检查完成但未放行；L3 未启动，未发布 683 日标签集合。停止条件有两项：全期读取归约墙钟外推 14,472.833507 秒（4.0202 小时），超过 3 小时；`688615/2024-10-08` 的入场及 10 分钟出场窗口有快照、但两侧报价整窗为空，需要审定。另两天的独立检查已完成。
 
 执行范围为 L1–L3；依据 `d20cb2d9` 的 PLAN 和 H1–H11。运行账户为 wenjie；输入只读，深市已签收对象不得写入。
