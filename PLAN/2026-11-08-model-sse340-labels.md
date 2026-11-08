@@ -9,7 +9,7 @@
 - [沪市因子图谱](../reports/2026-11/2026-11-05-sse683-factor-atlas.md)：股票池、日期，以及已签收的分钟线和价格参考。
 - 根目录 `AGENT.md`；[代码复用与计算效率规约](../docs/agents/compute-efficiency.md)；[服务器写入与产物生命周期准则](../docs/agents/storage-lifecycle.md)；[交易规则摘要](../docs/trading-rules.md)。
 
-**本 PLAN 授权：** 待用户确认后填写。
+**本 PLAN 授权（用户 2026-11-08："所有运行之类的事情都交给codex。我同意完整搜两段"）：** L1–L3，一次做完，由 Codex 执行。
 
 **不授权：** 沪市搜索、训练、选优、test；改 H1–H3 或深市 D 系列决定；实盘。
 
