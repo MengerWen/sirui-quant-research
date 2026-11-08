@@ -272,6 +272,20 @@ def scope_sample():
     return sample
 
 
+def collection_manifest(verified, dates, development, gate, deferred=(), reason=None):
+    deferred = sorted(set(deferred))
+    actual = [r['row']['date'] for r in verified]
+    if actual != [d for d in dates if d not in deferred] or not set(deferred) <= set(dates):
+        raise ContractError('签收集合与已声明缺口不符')
+    if deferred and not reason:
+        raise ContractError('未签收日期必须记录原因')
+    return dict(schema='sse340-label-partial-collection-v1' if deferred else 'sse340-label-collection-v1',
+        complete=not deferred, science=science(), science_hash=logical_hash(science()),
+        approval_revision=APPROVAL, l2_acceptance=gate, dates=actual, development=development,
+        **(dict(expected_dates=dates, deferred_days=deferred, deferred_reason=reason) if deferred else {}),
+        days=[dict(date=r['row']['date'], receipt=r['receipt'], artifacts=r['row']['artifacts']) for r in verified])
+
+
 def main():
     global _CAPS, _CLOCK
     current_start = active_monotonic()
@@ -356,20 +370,6 @@ def main():
         state['batches'].append(value); state.update(elapsed_seconds=elapsed(), completed=len(selected))
         durable_json(state_path, state)
         return value
-
-
-def collection_manifest(verified, dates, development, gate, deferred=(), reason=None):
-    deferred = sorted(set(deferred))
-    actual = [r['row']['date'] for r in verified]
-    if actual != [d for d in dates if d not in deferred] or not set(deferred) <= set(dates):
-        raise ContractError('签收集合与已声明缺口不符')
-    if deferred and not reason:
-        raise ContractError('未签收日期必须记录原因')
-    return dict(schema='sse340-label-partial-collection-v1' if deferred else 'sse340-label-collection-v1',
-        complete=not deferred, science=science(), science_hash=logical_hash(science()),
-        approval_revision=APPROVAL, l2_acceptance=gate, dates=actual, development=development,
-        **(dict(expected_dates=dates, deferred_days=deferred, deferred_reason=reason) if deferred else {}),
-        days=[dict(date=r['row']['date'], receipt=r['receipt'], artifacts=r['row']['artifacts']) for r in verified])
     pending = [d for d in dev if d not in selected and d not in deferred]
     benchmarks = state.get('benchmarks', [])
     if len(benchmarks) < 3:

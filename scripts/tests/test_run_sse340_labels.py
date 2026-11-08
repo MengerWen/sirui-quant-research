@@ -1,4 +1,5 @@
 from pathlib import Path
+import json
 import sys
 
 import pytest
@@ -85,3 +86,35 @@ def test_deferred_day_stays_unsigned_while_other_days_have_exact_recovery_covera
         run.collection_manifest(rows, dates, dates, {})
     with pytest.raises(run.ContractError, match='必须记录原因'):
         run.collection_manifest(rows, dates, dates, {}, [dates[1]])
+
+
+def test_main_fully_retained_partial_resume_publishes_verified_coverage_without_queries(monkeypatch, tmp_path):
+    from types import SimpleNamespace
+    import sys
+    dates = (pd.bdate_range('2024-01-02', periods=425).strftime('%Y-%m-%d').tolist()
+        + pd.bdate_range('2025-10-09', periods=258).strftime('%Y-%m-%d').tolist())
+    deferred = '2026-01-09'
+    def row(day):
+        return dict(row=dict(date=day, artifacts={}), receipt=dict(path=day, sha256=day))
+    monkeypatch.setattr(sys, 'argv', ['run', '--defer-date', deferred, '--defer-reason', 'pending'])
+    monkeypatch.setattr(run, 'CONTROL', tmp_path)
+    monkeypatch.setattr(run, 'initialize', lambda: None)
+    monkeypatch.setattr(run, '_SOURCES', SimpleNamespace(dates=dates))
+    monkeypatch.setattr(run, '_CLOCK', None)
+    monkeypatch.setattr(run, 'admission', lambda: None)
+    monkeypatch.setattr(run, 'produce_day', row)
+    monkeypatch.setattr(run, 'recover', lambda day: None if day == deferred else row(day))
+    monkeypatch.setattr(run, 'l2_gate', lambda rows: dict(passed=True))
+    monkeypatch.setattr(run, 'prepare_capitalization', lambda: (None, 'cap', {}))
+    (tmp_path/'l3-state.json').write_text(json.dumps(dict(science_hash=run.logical_hash(run.science()),
+        elapsed_seconds=1., batches=[], benchmarks=[dict(workers=12, throughput_days_per_second=1.)])))
+    published = {}
+    def put(name, value):
+        published[name] = value
+        return dict(path=name, sha256=run.logical_hash(value))
+    monkeypatch.setattr(run, 'put_json', put)
+    run.main()
+    partial, = [v for k, v in published.items() if k.startswith('partial-collection-')]
+    assert partial['complete'] is False and len(partial['days']) == 682
+    assert partial['deferred_days'] == [deferred]
+    assert json.loads((tmp_path/'l3-state.json').read_text())['completed'] == 682
