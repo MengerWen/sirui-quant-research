@@ -17,7 +17,7 @@ import measure_szse344_learning_rates as trial
 import _szse344_v4_runtime as runtime
 from algobench.ml.cohort_scheduler import run_cohort_queue
 from algobench.ml.contracts import ContractError
-from algobench.ml.szse344_evaluation import evaluate_checkpoint
+from algobench.ml.szse344_evaluation import evaluate_excess_checkpoint as evaluate_checkpoint
 from algobench.ml.szse344_quotes import QuoteDayBlock
 from test_measure_szse344_cohort_queue import PathProbe, jobs
 

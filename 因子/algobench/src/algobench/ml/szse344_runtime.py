@@ -17,7 +17,7 @@ from .contracts import ContractError, logical_hash
 from .open5m_330_ranking import build_training_spec, build_dataset, assert_effective_identity, dataset_parameters
 from .open5m_330_runtime import assemble_training_block, ancestor_memory_snapshot, process_tree_rss_bytes
 from .szse344_contract import checkpoints, immutable_json, require_authorization
-from .szse344_evaluation import CohortStopper, checkpoint_summary, evaluate_checkpoint, tracked_lanes
+from .szse344_evaluation import CohortStopper, checkpoint_summary, evaluate_excess_checkpoint as evaluate_checkpoint, tracked_lanes
 from .szse344_stopping import make_stopper, primary_lane
 from .szse344_search import training_units, summarize_development, select_results, validate_stage_manifest
 

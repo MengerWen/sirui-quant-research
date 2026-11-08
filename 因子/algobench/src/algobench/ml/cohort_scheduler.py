@@ -9,7 +9,7 @@ from types import FunctionType, SimpleNamespace
 
 from .contracts import ContractError
 from .szse344_runtime import NativePath, execution_resources, run_cohort
-from .szse344_evaluation import evaluate_checkpoint
+from .szse344_evaluation import evaluate_excess_checkpoint as evaluate_checkpoint
 
 
 _evaluation_slots = None

@@ -26,7 +26,7 @@ from algobench.ml.open5m_330_data import history_policy_from_method,training_dat
 from algobench.ml.open5m_330_evaluation import select_quantile_group
 from algobench.ml.szse344_contract import load_contract, checkpoints, immutable_json
 from algobench.ml.szse344_data import preprocess_features
-from algobench.ml.szse344_evaluation import CohortStopper, checkpoint_summary, evaluate_checkpoint, tracked_lanes
+from algobench.ml.szse344_evaluation import CohortStopper, checkpoint_summary, evaluate_excess_checkpoint as evaluate_checkpoint, tracked_lanes
 from algobench.ml.szse344_runtime import NativePath, sha256, run_cohort
 from algobench.ml.szse344_search import tree_catalog
 

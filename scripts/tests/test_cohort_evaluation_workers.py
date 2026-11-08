@@ -9,7 +9,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from test_measure_szse344_cohort_queue import jobs, PathProbe
 from measure_szse344_cohort_queue import load_contract
 from algobench.ml.cohort_scheduler import run_cohort_queue, EvaluationWorkers
-from algobench.ml.szse344_evaluation import evaluate_checkpoint
+from algobench.ml.szse344_evaluation import evaluate_excess_checkpoint as evaluate_checkpoint
 from algobench.ml.szse344_quotes import QuoteDayBlock
 
 

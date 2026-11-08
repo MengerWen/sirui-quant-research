@@ -62,3 +62,24 @@
 ## 4. 提交与汇报
 
 按 `AGENTS.md` 的提交规则，每项完整改动单独提交推送，用 `git commit -- <路径>`。服务器只运行 GitHub 已包含并已同步的 SHA。汇报包括各 commit SHA、E1 测试结果、E2 新口径表格、E3 判定、两侧股数不等的统计和可选口径、本地提交 / GitHub 推送 / 服务器同步 / 业务运行四项状态。
+
+## 5. 开发前复用评核与执行约束
+
+2026-11-08，基于 `8cc53ec2` 阅读实现、调用链、测试及 07c23378 报告的执行证据后登记。
+
+| 函数与路径 | 已有合同、测试与成本 | 本次决定 |
+| --- | --- | --- |
+| `szse344_evaluation.portfolio_day` → `select_quantile_group` | 阈值并列全部入选；先选股后按 no_long/no_short 过滤；缺失出场保留缺失，无头寸记零。旧实现给 L 减基准、S 加基准、A 两侧各 q。 | 扩展显式 `return_basis`；新绝对口径为默认，历史调用显式选择 `excess`。沿用全部选股和缺失规则；新 A 使用各 q/2，两侧成交数不等时只记录腿与股数，A 不作数值裁决。 |
+| `evaluate_checkpoint` → `accumulator` → `checkpoint_summary` → `metrics` | 日等权；n/sum/sum_sq；年化因子 252，样本标准差，t 使用日数。现有 multih、W5、cohort-worker 测试覆盖累计量与并行一致。 | 在同一调用链增加绝对收益、事后列、A 待定状态及逐日成交数；旧路径字段和浮点归约保持不变，用冻结已知累计量和已签收 OOF 实测复核。 |
+| `report_szse344_d19.read_oof`、`keys_for_blocks`、`split_scores` | 校验 float32、有限值、预测行数、逐日股键及对象 SHA；既有 T3 用四路读取。 | 直接复用键序与分数拆分；只读已有预测，不执行 Booster 或训练入口。 |
+| `report_szse344_d19.industry_and_size`、`neutralized_scores` | 历史申万一级快照严格早于 T−1；签收 L1 的滞后流通 A 市值；全市场 OLS 残差用于全部子集；已有单元测试及 T3/T5 覆盖实测。 | 直接复用控制项与残差；只重算集成的 D4，保留覆盖计数。事后基准使用中性化剔除前的全市场收益。 |
+| `select_szse344_d19.source_payload`、W5 累计量及 `run_szse344_d19.verify_replay` | 校验 W5 收据与正文 SHA，重绑定科学身份；T2 原种子 10 套、每套 540 行逐位核对。 | 只读签收源；E3 按每检查点同期日历加回基准均值，所选点用已存原种子预测计算绝对 Sharpe；不重训。 |
+| `ObjectPublication`、`sources.read_frame`、`first.Store`、`coordination_lock`、`run_guarded.py` | 原生对象完整回读、不可变发布、账户重任务锁、cgroup 与交易冻结。旧 T3 输入 68.66 秒、评价 69.97 秒；T5 含模型预测共 272.83 秒。 | 复用签收读取、发布和 guard。新增离线编排仅组织既有预测/标签，避免读取 344 因子矩阵、模型和训练数据；最多四路、4 核/16 GiB/swap 0。 |
+
+输入以旧报告证据绑定的五份核心文档 SHA 和 v2 已接受标签集合为准；按已存预测的完整日股键对齐标签，不重新定义股票池。Development 为 308 日、50 份预测；test 为 176/82 日、四个多列预测对象。新口径只生成汇总及逐日序列，单模型和集成均覆盖三组股票池、四档 q。旧报告开头增加口径说明，正文保留。
+
+资源与生命周期：本机 `D:/MG/_TaskRuntime/sirui/szse344-absolute-returns-20261108/` 保存本任务日志、PID/退出码和有界证据（预算 32 MiB），pytest basetemp 在该目录，验收后释放夹具。服务器控制根为 `/home/wangly/.local/state/sirui/szse344-absolute-returns-20261108`（预算 32 MiB）；持久唯一来源为同名 `outputs/sirui` 结果根（汇总和压缩逐日序列预算 96 MiB）；热暂存为 `/tmp/wangly-szse344-absolute-returns-20261108`（预算 256 MiB）。仅缓存当前阶段标签、每周期预测和数值序列，预计驻留低于 4 GiB，保留至少 4 GiB 同时分配余量。旧签收源原样保留，最终汇总由报告读取，逐日序列用于口径复核；复查日 2026-11-15。发布完整回读后释放热副本，不复制旧预测或模型。
+
+正式运行前逐项登记：科学正确性由新合成已知答案、旧累计量逐位核对及签收身份验证；执行身份绑定实际 GitHub/main SHA、环境、argv 与 guard；规模固定如上；连续稳定性和驻留由本次分阶段记录；恢复依赖不可变分片签收，已完成分片回读复用；容量在启动前按账户实际 quota、桶摘要、热空间和写入探针检查。预计正式离线计算少于 30 分钟，按比例原则直接运行，不额外做 8/16 核测速，授权上限为 4 核。实际时间、CPU、吞吐、峰值和未验证范围写入结果证据。
+
+E1 验证：Windows 独立 runner 覆盖 102 个相关测试；累计 100 项回归通过，D20 与历史学习率两个文件的 23 项通过，二者合计覆盖全部 102 项。证据为本任务控制目录的 `e1-r01.log`、`e1-r02.log` 及 runner JSON。冻结旧实现输出的 rows/daily/summary SHA 为 `33e52975b3a7bb3d11ce09ad2f4df8693a862936fd3d07522d339e79af47fce4`，显式 excess 路径逐字节一致。新口径覆盖四档 q、q/2、并列、禁入、缺失出场、全市场事后基准和 A 待定状态跨分片归约。

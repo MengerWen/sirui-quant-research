@@ -6,7 +6,10 @@ import pytest
 
 from algobench.ml.contracts import ContractError
 from algobench.ml.szse344_data import day_block
-from algobench.ml.szse344_evaluation import evaluate_checkpoint, portfolio_day, checkpoint_summary
+from algobench.ml.szse344_evaluation import evaluate_excess_checkpoint as evaluate_checkpoint, checkpoint_summary
+from functools import partial
+from algobench.ml.szse344_evaluation import portfolio_day as _portfolio_day
+portfolio_day = partial(_portfolio_day, return_basis="excess")
 from algobench.ml.szse344_quotes import (SNAPSHOT_COLUMNS, WINDOWS, QuoteDayBlock,
     build_quote_labels, minute_capacity, normalize_quotes, snapshot_intervals, summarize_stock_quotes)
 

@@ -22,7 +22,7 @@ from algobench.ml.contracts import ContractError, logical_hash
 from algobench.ml.open5m_330_candidates import (AXIS_ORDER,build_formal_candidates,
     generate_pairwise_rows,build_coverage_receipt)
 from algobench.ml.szse344_contract import load_contract, immutable_json
-from algobench.ml.szse344_evaluation import evaluate_checkpoint
+from algobench.ml.szse344_evaluation import evaluate_excess_checkpoint as evaluate_checkpoint
 from algobench.ml.szse344_inputs import PreparedInputs
 from algobench.ml.szse344_dataset_cache import DatasetCache
 from algobench.ml.szse344_runtime import NativePath,run_cohort,sha256

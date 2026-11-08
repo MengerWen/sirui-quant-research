@@ -25,7 +25,7 @@ from algobench.durable_control import durable_json
 from algobench.ml.cohort_scheduler import run_cohort_queue
 from algobench.ml.contracts import ContractError, logical_hash
 from algobench.ml.szse344_contract import V2_CONFIG, immutable_json, load_contract
-from algobench.ml.szse344_evaluation import checkpoint_summary, evaluate_checkpoint
+from algobench.ml.szse344_evaluation import checkpoint_summary, evaluate_excess_checkpoint as evaluate_checkpoint
 from algobench.ml.szse344_runtime import check_memory, sha256
 from algobench.ml.szse344_search import checkpoints
 from sirui_trading_window import ActiveTimer, active_monotonic

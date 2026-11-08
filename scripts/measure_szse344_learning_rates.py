@@ -34,7 +34,7 @@ from algobench.ml.open5m_330_candidates import build_formal_candidates
 from algobench.ml.szse344_contract import checkpoints, immutable_json, load_contract
 from algobench.ml.szse344_data import day_block, index_members
 from algobench.ml.szse344_dataset_cache import DatasetCache
-from algobench.ml.szse344_evaluation import (CohortStopper, accumulator, evaluate_checkpoint,
+from algobench.ml.szse344_evaluation import (CohortStopper, accumulator, evaluate_excess_checkpoint as evaluate_checkpoint,
                                            merge_accumulators, metrics, tracked_lanes)
 from algobench.ml.szse344_runtime import NativePath, sha256
 from algobench.ml.szse344_search import training_units

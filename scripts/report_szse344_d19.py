@@ -13,7 +13,7 @@ import run_szse344_d19 as run
 from run_szse344_d19 import w5
 from algobench.formal_style_evaluation import _residualise
 from algobench.ml.contracts import ContractError, logical_hash
-from algobench.ml.szse344_evaluation import checkpoint_summary, evaluate_checkpoint
+from algobench.ml.szse344_evaluation import checkpoint_summary, evaluate_excess_checkpoint as evaluate_checkpoint
 from algobench.ml.szse344_stopping import standard_errors
 from produce_szse344_quotes import capitalization
 from run_factor_candidates_batch2 import REFERENCE

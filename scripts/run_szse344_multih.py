@@ -17,7 +17,7 @@ sys.path.insert(0, str(REPO / 'lv2_snapshot_workspace/src'))
 from algobench.ml.contracts import ContractError, logical_hash
 from algobench.ml.szse344_contract import load_contract, immutable_json, require_authorization
 from algobench.ml.szse344_data import common_test_end
-from algobench.ml.szse344_evaluation import evaluate_checkpoint, split_test_report
+from algobench.ml.szse344_evaluation import evaluate_excess_checkpoint as evaluate_checkpoint, split_test_report
 from algobench.ml.szse344_inputs import PreparedInputs, prepare_inputs
 from algobench.ml.szse344_runtime import run_development, final_refit, sha256
 from algobench.ml.szse344_search import build_stage_manifest, select_results, training_units, validate_stage_manifest
