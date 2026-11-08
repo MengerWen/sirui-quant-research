@@ -26,7 +26,6 @@ import run_szse344_d19 as d19
 from run_szse344_d19 import w5
 from select_szse344_d19 import SOURCE_EVIDENCE, source_payload, THRESHOLD
 from _system_storage_policy import SYSTEM_FREE_RESERVE_BYTES
-from release_model328_order_audits import probe_write
 from algobench.durable_control import durable_json
 from algobench.ml.cohort_scheduler import EvaluationWorkers
 from algobench.ml.contracts import ContractError, logical_hash
@@ -95,10 +94,16 @@ def admission():
         raise ContractError('Hot filesystem admission failed')
     if w5.v4.other_computations(task=TASK):
         raise ContractError('Another research computation occupies wangly')
+    probe = json.loads((CONTROL/'storage-probe.json').read_text())
+    target = Path(probe['path'])
+    if (target.parent != OUTPUT or not target.name.startswith('capacity-probe-')
+            or not probe['available'] or not probe['readback_sha256'] == probe['sha256']
+            or not w5.first.client('wangly').absent(target.relative_to('/home/wangly/hdd-store').as_posix())):
+        raise ContractError('Task write/readback/delete probe is not complete')
     return dict(account=account, conservative_floor=baseline, projected_bytes=projected,
         persistent_limit_bytes=PERSISTENT_LIMIT, other_pending_bytes=0,
         failure_reserve_bytes=1 << 30, personal_free_bytes=free,
-        quota_output=output, hot_free_bytes=hot_free)
+        quota_output=output, hot_free_bytes=hot_free, write_probe=probe)
 
 
 def block_from_labels(labels, keys, day, horizon):
@@ -315,11 +320,6 @@ def main():
         capacity = admission()
         durable_json(CONTROL/'admission.json', capacity)
         store = w5.first.Store(root=OUTPUT, control=CONTROL, hot=HOT)
-        capacity['write_probe'] = probe_write(SimpleNamespace(root=OUTPUT, hot_root=HOT,
-            publisher=w5.ObjectPublication.for_path(OUTPUT)))
-        if not capacity['write_probe']['available']:
-            raise ContractError('Persistent write/readback/delete probe failed')
-        durable_json(CONTROL/'admission.json', capacity)
         proof = w5.costs.read_json(EVIDENCE)['summary']
         docs = {name: w5.v4.read_json(d19.OUTPUT/name, sha) for name, sha in proof['documents'].items()}
         members, oof, frozen, test = [docs[k] for k in ('members.json', 'oof.json', 'frozen.json', 'test.json')]
