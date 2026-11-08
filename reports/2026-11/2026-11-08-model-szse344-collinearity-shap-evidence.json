@@ -1,0 +1,123 @@
+{
+  "schema": "szse344-collinearity-shap-preflight-v1",
+  "status": "stopped_contract_identity_mismatch",
+  "date": "2026-11-08",
+  "plan": "PLAN/2026-11-08-model-szse344-collinearity-shap.md",
+  "stop_rule": "section 4: input identity mismatch",
+  "runtime_model": {
+    "model": "gpt-6.1-sol",
+    "effort": "xhigh",
+    "source": "current session turn_context"
+  },
+  "identity_preflight": {
+    "checked_at": "2026-11-08T15:03:18.687588+00:00",
+    "server": "wangly",
+    "server_revision": "d32792e40f9f620113aa3da33900636993c890d1",
+    "server_branch": "main",
+    "executable": "/tmp/wangly-sirui-server-environment/ca84a8498b019bf0/venv/bin/python",
+    "collection_sha256": "75d55670c8f2feaea7e0a1f9a8b3b3df6deb96c7beb6b200bba9bc58e39941e5",
+    "complete": true,
+    "development_days": 425,
+    "first": "2024-01-02",
+    "last": "2025-09-30",
+    "feature_source": {
+      "path": "/home/wangly/hdd-store/outputs/sirui/model-szse344-b/20261102-01a1901d/b45-20261103/features.json",
+      "sha256": "3e66b9765a14bc8be4f509947ce91460001998b26e09331d7e17e3bb977f112c"
+    },
+    "actual_contract_hash": "2d813985066d575f231032f8d25379eafcea45b88a2e9962ea668b16c4b21527",
+    "registered_contract_hash": "55752d4523d31665b4160f367a17383b09497228fc90c9d8d24ceb5b9d8804d5",
+    "members_sha256": "5b6aca09ab04e41f2fa0499e69935300aea67e33ad72ead97533a8419186999b",
+    "members_logical_hash": "cc3d1008ec6814162967e6fa805a0083d17b808239ce37140e8cdfbe7dc82267",
+    "input_hash": "75d55670c8f2feaea7e0a1f9a8b3b3df6deb96c7beb6b200bba9bc58e39941e5",
+    "reference_check": "no_references passed",
+    "test_payloads_read": 0,
+    "training_calls": 0,
+    "model_prediction_calls": 0
+  },
+  "source_identity": {
+    "local_revision": "25da5d1a4e865cf18941aa408a425ce8f0eb68e7",
+    "plan_revision": "75883913ac57130d216127c71bddd7f97425488d",
+    "frozen_t2_revision": "cff61cabf9f047c9c6be9f89cb818ed17bcf92ba",
+    "change_revision": "133346a063e541df2fee14c19a311253e6b0bb4e",
+    "current_contract_hash": "2d813985066d575f231032f8d25379eafcea45b88a2e9962ea668b16c4b21527",
+    "reconstructed_frozen_contract_hash": "55752d4523d31665b4160f367a17383b09497228fc90c9d8d24ceb5b9d8804d5",
+    "changed_hash_bound_sources": [
+      {
+        "path": "scripts/run_szse344_multih.py",
+        "frozen_sha256": "38d56ac65a93f9a833e89cd02354a396284f294bd0723d1fe3e6ae335c551e11",
+        "current_sha256": "15ebc5b21a84a11ca10d9d112b303c6c4dc8e78ca0202017a18dfb25a6c24476"
+      },
+      {
+        "path": "因子/algobench/src/algobench/ml/szse344_evaluation.py",
+        "frozen_sha256": "72fc7dbf828d34b68105dea35025f78b005562bba4a3614d40462288acc72319",
+        "current_sha256": "15524c99316e2ba4079f272fa715ba132e1281a1477942786828995535e47039"
+      },
+      {
+        "path": "因子/algobench/src/algobench/ml/szse344_runtime.py",
+        "frozen_sha256": "f955c32d8cd55b306b05c29647181aedb1a40df2b9bd06b1aac93423e73e3e1f",
+        "current_sha256": "72ecfe7976ebe505b94f7ed48a16f1e0e309b12ee8334b665b219a21b4519397"
+      }
+    ]
+  },
+  "execution": {
+    "S1": "not_started",
+    "S2": "not_started",
+    "oof_comparison": "not_run",
+    "shap": "not_run",
+    "sampling": "not_entered",
+    "training_calls": 0,
+    "model_prediction_calls": 0,
+    "sql_queries": 0,
+    "test_payloads_read": 0,
+    "guard_created": false,
+    "business_wall_seconds": null,
+    "scope_cpu_seconds": null,
+    "effective_cores": null,
+    "memory_peak_bytes": null,
+    "wenjie": "not_connected"
+  },
+  "storage_snapshot": {
+    "account": "wangly",
+    "s3_account_bytes": 300171353597,
+    "s3_quota_bytes": 500000000000,
+    "ext4_used_KiB": 8152744,
+    "ext4_hard_limit_KiB": 10000000,
+    "hot_filesystem": "tmpfs",
+    "write_probe": "not_run",
+    "formal_admission": "not_run"
+  },
+  "coordination": {
+    "root": "D:/MG/_TaskRuntime/sirui/coordination",
+    "window": "szse344-collinearity-shap-wangly-window.json",
+    "release": "szse344-collinearity-shap-wangly-release.json",
+    "live_scope_or_timer": false,
+    "heavy_lock_available": true,
+    "server_checkout_references": "no_references passed"
+  },
+  "distribution": {
+    "server_sync": "not_performed",
+    "business": "not_started",
+    "report_commit": "see coordination release record",
+    "remote_verification": "see coordination release record"
+  },
+  "artifacts": {
+    "retained_source": "this evidence and sibling report in GitHub",
+    "server_output_roots_created": 0,
+    "fold_models_saved": 0,
+    "row_shap_saved": 0,
+    "worktrees_created": 0,
+    "temporary_local_files": [
+      {
+        "path": "D:\\MG\\_TaskRuntime\\sirui\\szse344-collinearity-shap-20261108\\identity-preflight.json",
+        "bytes": 1197,
+        "sha256": "b25b9a3e58bf43fd7dee6b96a120a1cc3c00eb841c120d540a80b3cae0fdc21c"
+      },
+      {
+        "path": "D:\\MG\\_TaskRuntime\\sirui\\szse344-collinearity-shap-20261108\\source-identity.json",
+        "bytes": 1304,
+        "sha256": "549d402c8dd07e077926ff301712c99ac4592ddca6a5f3a253c989247f138eea"
+      }
+    ],
+    "review_date": "2026-11-15"
+  }
+}
