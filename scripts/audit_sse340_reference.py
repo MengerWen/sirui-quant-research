@@ -41,7 +41,7 @@ def main():
     audit = source.Sources().audit()
     audit.update(revision=subprocess.check_output(['git', 'rev-parse', 'HEAD'], text=True).strip(),
         utc=datetime.now(timezone.utc).isoformat(), capacity=capacity)
-    local = CONTROL / 'reference-audit.json'
+    local = CONTROL / ('reference-audit-' + audit['revision'][:12] + '.json')
     immutable_json(local, audit)
     target = OUTPUT / local.name
     pub = source.ObjectPublication.for_path(target)

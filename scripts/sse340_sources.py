@@ -70,7 +70,9 @@ def reference_frame(day, frame, codes, calendar):
     bad_halted |= volume.isna() | (halted.notna() & halted.ne(volume.eq(0)))
     new_listing = (age >= 1) & (age <= 5) & ~listed.isna()
     limits = selected[['limit_up', 'limit_down']].apply(pd.to_numeric, errors='coerce')
-    bad_limits = (~np.isfinite(limits).all(axis=1) | limits.le(0).any(axis=1)) & ~new_listing
+    # 已签收日线的两侧 0 是无价格限制；退市整理首日也适用。
+    bad_limits = ((~np.isfinite(limits).all(axis=1) & ~new_listing)
+        | limits.lt(0).any(axis=1) | (limits.limit_up.eq(0) ^ limits.limit_down.eq(0)))
     gaps = []
     for code in selected.index[missing | bad_listing | bad_halted | bad_limits]:
         gaps.append(dict(date=day, code=code, missing_row=bool(missing.loc[code]),
@@ -142,6 +144,8 @@ class Sources:
                 rows.append(dict(date=day, stocks=len(codes), missing=len(missing),
                     halted=None if reference is None else int(reference.halted.sum()),
                     new_listing=None if reference is None else int(reference.new_listing.sum()),
+                    no_limit_price=None if reference is None else int((reference.limit_up.eq(0)
+                        & reference.limit_down.eq(0)).sum()),
                     code_sha256=self.identities[day]['code_sha256']))
         return dict(schema='sse340-reference-audit-v1', passed=not gaps,
             collection_sha256=COLLECTION_SHA, prices_sha256=PRICES_SHA,

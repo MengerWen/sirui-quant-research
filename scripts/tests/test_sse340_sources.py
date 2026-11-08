@@ -49,6 +49,15 @@ def test_reference_gap_does_not_inherit_szse_missing_reference_exceptions():
     assert source.reference_frame('2024-01-08', frame, frame.code.tolist(), ['2020-01-01', '2024-01-08'])[1]
 
 
+def test_signed_zero_limits_cover_unlimited_delisting_session():
+    frame = reference()
+    frame.loc[0, ['limit_up', 'limit_down']] = 0.
+    result, gaps = source.reference_frame('2024-01-08', frame, frame.code.tolist(), ['2020-01-01', '2024-01-08'])
+    assert not gaps and result.loc[0, 'limit_up'] == 0.
+    frame.loc[0, 'limit_down'] = 9.
+    assert source.reference_frame('2024-01-08', frame, frame.code.tolist(), ['2020-01-01', '2024-01-08'])[1]
+
+
 def test_szse_signed_source_contract_is_byte_identical():
     assert load_contract(V2_CONFIG).contract_hash() == '2d813985066d575f231032f8d25379eafcea45b88a2e9962ea668b16c4b21527'
 
