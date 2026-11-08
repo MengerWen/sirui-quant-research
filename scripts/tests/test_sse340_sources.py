@@ -1,6 +1,7 @@
 import json
 from pathlib import Path
 import sys
+import subprocess
 
 import numpy as np
 import pandas as pd
@@ -60,6 +61,24 @@ def test_signed_zero_limits_cover_unlimited_delisting_session():
 
 def test_szse_signed_source_contract_is_byte_identical():
     assert load_contract(V2_CONFIG).contract_hash() == '2d813985066d575f231032f8d25379eafcea45b88a2e9962ea668b16c4b21527'
+
+
+def test_szse_signed_label_accumulator_and_result_manifests_keep_original_bytes():
+    root = Path(__file__).resolve().parents[2]
+    paths = [
+        'reports/2026-11/2026-11-04-model-szse344-labels-v2b-v3-evidence/v3-collection.json',
+        'reports/2026-11/2026-11-05-model-szse344-b6-stage1.md',
+        'reports/2026-11/2026-11-06-model-szse344-b6-w5-resume2-evidence.json',
+        'reports/2026-11/2026-11-07-model-szse344-selection-test.md',
+        'reports/2026-11/2026-11-07-model-szse344-selection-test-evidence.json',
+        'reports/2026-11/2026-11-08-model-szse344-absolute-returns.md',
+        'reports/2026-11/2026-11-08-model-szse344-absolute-returns-evidence.json',
+        'reports/2026-11/2026-11-08-model-szse344-absolute-returns-models.md',
+    ]
+    for path in paths:
+        original = subprocess.check_output(['git', 'rev-parse', 'd20cb2d9:'+path], cwd=root)
+        current = subprocess.check_output(['git', 'hash-object', '--path='+path, path], cwd=root)
+        assert current == original, path
 
 
 def test_sse_and_szse_share_quote_math_and_duplicate_and_0925_contract():
