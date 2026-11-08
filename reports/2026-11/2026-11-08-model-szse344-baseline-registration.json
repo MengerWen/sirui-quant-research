@@ -1,0 +1,2410 @@
+{
+  "schema": "szse344-baseline-registration-v1",
+  "baseline_id": "szse344-baseline-v1",
+  "date": "2026-11-08",
+  "account": "wangly",
+  "scope": {
+    "authorized": [
+      "R1",
+      "R2"
+    ],
+    "excluded": [
+      "C1-C4",
+      "A 两侧股数不等时的处理",
+      "D2f 容量、换手率、涨跌停影响日数补报",
+      "实盘"
+    ],
+    "training_calls": 0,
+    "model_prediction_calls": 0,
+    "SQL_queries": 0,
+    "recomputed_statistics": 0
+  },
+  "provenance": {
+    "plan": {
+      "path": "PLAN/2026-11-08-model-szse344-baseline-registration.md",
+      "revision": "3b9272d7786c189635ee8aeaa6598b0a91dbfc76"
+    },
+    "decisions": {
+      "path": "decisions/2026-11-03-szse344-model-design.md",
+      "sections": [
+        "D19",
+        "D20",
+        "D21",
+        "D22"
+      ],
+      "revision": "3b9272d7786c189635ee8aeaa6598b0a91dbfc76"
+    },
+    "d20_evidence": {
+      "path": "reports/2026-11/2026-11-08-model-szse344-absolute-returns-evidence.json",
+      "revision": "d32792e40f9f620113aa3da33900636993c890d1",
+      "bytes": 2706519,
+      "sha256": "bf26a4ab7bd51f60ee9900d847fd9533246f450c5425473c1ea759a027f56723",
+      "hash_basis": "Git blob bytes at revision",
+      "metrics_location": "evaluation[*].ensemble.metrics; subset=all; strategy=L",
+      "archive_metric_values_equal": true
+    },
+    "d20_result": {
+      "path": "/home/wangly/hdd-store/outputs/sirui/szse344-absolute-returns-20261108/result.json",
+      "sha256": "82e8ecbf2f77efb8437e05206eb20262d89d6247f19765ea780910b39723664a",
+      "bytes": 14653026
+    },
+    "source_documents": [
+      {
+        "path": "/home/wangly/hdd-store/outputs/sirui/szse344-selection-test-20261107/development.json",
+        "bytes": 2216909,
+        "sha256": "0b8b5d2cbc754803d52dd0c530332d3cadf58856adecb555bd6c70a9dc94d027"
+      },
+      {
+        "path": "/home/wangly/hdd-store/outputs/sirui/szse344-selection-test-20261107/frozen.json",
+        "bytes": 233172,
+        "sha256": "daa14c62aa39bc3aa2151e65daa38c29f7f67ef82658467c713fcf3ab0f3415a"
+      },
+      {
+        "path": "/home/wangly/hdd-store/outputs/sirui/szse344-selection-test-20261107/members.json",
+        "bytes": 25330,
+        "sha256": "5b6aca09ab04e41f2fa0499e69935300aea67e33ad72ead97533a8419186999b"
+      },
+      {
+        "path": "/home/wangly/hdd-store/outputs/sirui/szse344-selection-test-20261107/oof.json",
+        "bytes": 45739,
+        "sha256": "cb990fcb9639f2ace67ec247dcb0f2e37c175a76412aba23762b7400970c97d1"
+      },
+      {
+        "path": "/home/wangly/hdd-store/outputs/sirui/szse344-selection-test-20261107/test.json",
+        "bytes": 3895554,
+        "sha256": "defb6023df83044c9773158f66413ce335fd597b4f90bea0118bf5ca4853debb"
+      }
+    ]
+  },
+  "identity": {
+    "contract_version": "szse344_multih_v2",
+    "contract_hash": "55752d4523d31665b4160f367a17383b09497228fc90c9d8d24ceb5b9d8804d5",
+    "input_hash": "75d55670c8f2feaea7e0a1f9a8b3b3df6deb96c7beb6b200bba9bc58e39941e5",
+    "member_manifest_schema": "szse344-d19-members-v1",
+    "members_logical_hash": "cc3d1008ec6814162967e6fa805a0083d17b808239ce37140e8cdfbe7dc82267",
+    "feature_count": 344,
+    "method": "R1-a0-full_no_decay",
+    "learning_rate": 0.1,
+    "seeds": [
+      20260918,
+      20260919,
+      20260920,
+      20260921,
+      20260922
+    ],
+    "folds": 15,
+    "members": {
+      "morning": [
+        {
+          "tree_id": "t330-5173e747443d3aa7",
+          "rounds": 110,
+          "method_id": "R1-a0-full_no_decay",
+          "learning_rate": 0.1
+        },
+        {
+          "tree_id": "t330-40ba810a472e4896",
+          "rounds": 170,
+          "method_id": "R1-a0-full_no_decay",
+          "learning_rate": 0.1
+        },
+        {
+          "tree_id": "t330-f3f937c924b1bf58",
+          "rounds": 60,
+          "method_id": "R1-a0-full_no_decay",
+          "learning_rate": 0.1
+        },
+        {
+          "tree_id": "t330-210170a794dc5a4c",
+          "rounds": 50,
+          "method_id": "R1-a0-full_no_decay",
+          "learning_rate": 0.1
+        },
+        {
+          "tree_id": "t330-e77755d77e29752f",
+          "rounds": 60,
+          "method_id": "R1-a0-full_no_decay",
+          "learning_rate": 0.1
+        }
+      ],
+      "close": [
+        {
+          "tree_id": "t330-25e7bb54e67326f1",
+          "rounds": 90,
+          "method_id": "R1-a0-full_no_decay",
+          "learning_rate": 0.1
+        },
+        {
+          "tree_id": "t330-8f0ac4eb66eaa045",
+          "rounds": 100,
+          "method_id": "R1-a0-full_no_decay",
+          "learning_rate": 0.1
+        },
+        {
+          "tree_id": "t330-e77755d77e29752f",
+          "rounds": 60,
+          "method_id": "R1-a0-full_no_decay",
+          "learning_rate": 0.1
+        },
+        {
+          "tree_id": "t330-34e9f4cf59dcf568",
+          "rounds": 50,
+          "method_id": "R1-a0-full_no_decay",
+          "learning_rate": 0.1
+        },
+        {
+          "tree_id": "t330-8163f87e94fa3686",
+          "rounds": 110,
+          "method_id": "R1-a0-full_no_decay",
+          "learning_rate": 0.1
+        }
+      ]
+    },
+    "ensemble": {
+      "models_per_horizon": 25,
+      "weight": "equal",
+      "stored_prediction_dtype": "float32",
+      "mean_dtype": "float64"
+    },
+    "native_library_sha256": "573d57e8a2c6290c2271b99b87afa7a802e796eafc9e8d66aefa0913cbc1616a",
+    "D20_D18_audit": {
+      "status": "unchanged",
+      "unchanged": true,
+      "threshold": 3.0
+    }
+  },
+  "code_revisions": {
+    "T1_members": "093de42e9a3bdf204d4097a06d77ee52497caed3",
+    "T2_oof": "cff61cabf9f047c9c6be9f89cb818ed17bcf92ba",
+    "T3_T5_models_and_test": "1998919617530c211901368aa3f381c265e9ce6e",
+    "D20_evaluation": "2c9c55556f40767eac7f98ce6372e1017fe78b0b"
+  },
+  "coverage": {
+    "development": {
+      "start": "2024-01-02",
+      "end": "2025-09-30",
+      "days": 425
+    },
+    "oof": {
+      "start": "2024-07-01",
+      "end": "2025-09-30",
+      "days": 308
+    },
+    "test_seen": {
+      "start": "2025-10-09",
+      "end": "2026-06-30",
+      "days": 176
+    },
+    "test_unseen": {
+      "start": "2026-07-01",
+      "end": "2026-10-30",
+      "days": 82
+    }
+  },
+  "evaluation_policy": {
+    "decisions": [
+      "D20",
+      "D21"
+    ],
+    "L": "出场买一时间加权均价 / 入场卖一时间加权均价 - 1；绝对收益，不减基准",
+    "S": "不单独报告，也不用于选优或新因子比较",
+    "A": "待定口径；两侧股数不等的处理未定，本次不作决定",
+    "posthoc": [
+      "全市场同期中间价收益均值",
+      "超额 L",
+      "中间价 L"
+    ],
+    "posthoc_use": "只报告，不参与选优或新因子比较",
+    "display": "收益均值 bp / 年化 Sharpe / t",
+    "sharpe_annualization": 252
+  },
+  "ensemble_results": [
+    {
+      "stage": "development",
+      "horizon": "morning",
+      "days": 308,
+      "metrics": [
+        {
+          "subset": "all",
+          "strategy": "L",
+          "q": 0.01,
+          "days": 308,
+          "mean_bp": 72.04645521669262,
+          "sharpe": 7.364178099499293,
+          "t": 8.141405215130558,
+          "expected_days": 308,
+          "missing_days": 0,
+          "missing_exit": 0,
+          "unequal_days": 21,
+          "return_basis": "absolute",
+          "status": "complete",
+          "posthoc": {
+            "benchmark": {
+              "days": 308,
+              "mean_bp": 16.459952845109157,
+              "sharpe": 2.68978790223651,
+              "t": 2.9736724124518847
+            },
+            "excess_L": {
+              "days": 308,
+              "mean_bp": 55.58650237158346,
+              "sharpe": 7.349215690667131,
+              "t": 8.124863649778495
+            },
+            "mid_L": {
+              "days": 308,
+              "mean_bp": 84.20590786146226,
+              "sharpe": 8.593763978556396,
+              "t": 9.500763551247797
+            }
+          }
+        },
+        {
+          "subset": "all",
+          "strategy": "L",
+          "q": 0.05,
+          "days": 308,
+          "mean_bp": 38.247232852489354,
+          "sharpe": 5.0657247548128295,
+          "t": 5.600369434309752,
+          "expected_days": 308,
+          "missing_days": 0,
+          "missing_exit": 0,
+          "unequal_days": 51,
+          "return_basis": "absolute",
+          "status": "complete",
+          "posthoc": {
+            "benchmark": {
+              "days": 308,
+              "mean_bp": 16.459952845109157,
+              "sharpe": 2.68978790223651,
+              "t": 2.9736724124518847
+            },
+            "excess_L": {
+              "days": 308,
+              "mean_bp": 21.7872800073802,
+              "sharpe": 5.452390881403275,
+              "t": 6.027844921323278
+            },
+            "mid_L": {
+              "days": 308,
+              "mean_bp": 49.459312940891145,
+              "sharpe": 6.5397467280288915,
+              "t": 7.229962040275412
+            }
+          }
+        },
+        {
+          "subset": "all",
+          "strategy": "L",
+          "q": 0.1,
+          "days": 308,
+          "mean_bp": 25.894399042373134,
+          "sharpe": 3.6424483159142516,
+          "t": 4.026878127383162,
+          "expected_days": 308,
+          "missing_days": 0,
+          "missing_exit": 0,
+          "unequal_days": 68,
+          "return_basis": "absolute",
+          "status": "complete",
+          "posthoc": {
+            "benchmark": {
+              "days": 308,
+              "mean_bp": 16.459952845109157,
+              "sharpe": 2.68978790223651,
+              "t": 2.9736724124518847
+            },
+            "excess_L": {
+              "days": 308,
+              "mean_bp": 9.43444619726398,
+              "sharpe": 3.2866099670473687,
+              "t": 3.6334840309794822
+            },
+            "mid_L": {
+              "days": 308,
+              "mean_bp": 36.694567309581494,
+              "sharpe": 5.153847670198282,
+              "t": 5.697792982898347
+            }
+          }
+        },
+        {
+          "subset": "all",
+          "strategy": "L",
+          "q": 0.2,
+          "days": 308,
+          "mean_bp": 17.346675245182745,
+          "sharpe": 2.526477187640944,
+          "t": 2.793125624265782,
+          "expected_days": 308,
+          "missing_days": 0,
+          "missing_exit": 1,
+          "unequal_days": 94,
+          "return_basis": "absolute",
+          "status": "complete",
+          "posthoc": {
+            "benchmark": {
+              "days": 308,
+              "mean_bp": 16.459952845109157,
+              "sharpe": 2.68978790223651,
+              "t": 2.9736724124518847
+            },
+            "excess_L": {
+              "days": 308,
+              "mean_bp": 0.8867224000735865,
+              "sharpe": 0.4311692956985485,
+              "t": 0.47667559165129464
+            },
+            "mid_L": {
+              "days": 308,
+              "mean_bp": 27.990560899655094,
+              "sharpe": 4.072516123466985,
+              "t": 4.502335978070893
+            }
+          }
+        }
+      ]
+    },
+    {
+      "stage": "development",
+      "horizon": "close",
+      "days": 308,
+      "metrics": [
+        {
+          "subset": "all",
+          "strategy": "L",
+          "q": 0.01,
+          "days": 308,
+          "mean_bp": 61.873645172045556,
+          "sharpe": 5.075481530352697,
+          "t": 5.611155955519573,
+          "expected_days": 308,
+          "missing_days": 0,
+          "missing_exit": 2,
+          "unequal_days": 22,
+          "return_basis": "absolute",
+          "status": "complete",
+          "posthoc": {
+            "benchmark": {
+              "days": 308,
+              "mean_bp": 12.969429432498933,
+              "sharpe": 1.4827621716887922,
+              "t": 1.6392552589414193
+            },
+            "excess_L": {
+              "days": 308,
+              "mean_bp": 48.90421573954663,
+              "sharpe": 5.8599313391164705,
+              "t": 6.478397849698068
+            },
+            "mid_L": {
+              "days": 308,
+              "mean_bp": 73.34332772085277,
+              "sharpe": 6.007015780259465,
+              "t": 6.641005817621543
+            }
+          }
+        },
+        {
+          "subset": "all",
+          "strategy": "L",
+          "q": 0.05,
+          "days": 308,
+          "mean_bp": 34.02080317776844,
+          "sharpe": 3.2496991459815434,
+          "t": 3.5926775829197197,
+          "expected_days": 308,
+          "missing_days": 0,
+          "missing_exit": 4,
+          "unequal_days": 55,
+          "return_basis": "absolute",
+          "status": "complete",
+          "posthoc": {
+            "benchmark": {
+              "days": 308,
+              "mean_bp": 12.969429432498933,
+              "sharpe": 1.4827621716887922,
+              "t": 1.6392552589414193
+            },
+            "excess_L": {
+              "days": 308,
+              "mean_bp": 21.051373745269498,
+              "sharpe": 4.654955385722718,
+              "t": 5.14624681009545
+            },
+            "mid_L": {
+              "days": 308,
+              "mean_bp": 44.7905280777427,
+              "sharpe": 4.274504364456198,
+              "t": 4.725642380545927
+            }
+          }
+        },
+        {
+          "subset": "all",
+          "strategy": "L",
+          "q": 0.1,
+          "days": 308,
+          "mean_bp": 23.209691441159222,
+          "sharpe": 2.2833197332533217,
+          "t": 2.524304943871882,
+          "expected_days": 308,
+          "missing_days": 0,
+          "missing_exit": 4,
+          "unequal_days": 72,
+          "return_basis": "absolute",
+          "status": "complete",
+          "posthoc": {
+            "benchmark": {
+              "days": 308,
+              "mean_bp": 12.969429432498933,
+              "sharpe": 1.4827621716887922,
+              "t": 1.6392552589414193
+            },
+            "excess_L": {
+              "days": 308,
+              "mean_bp": 10.240262008660288,
+              "sharpe": 3.077030416835902,
+              "t": 3.4017851203851865
+            },
+            "mid_L": {
+              "days": 308,
+              "mean_bp": 33.74971897556524,
+              "sharpe": 3.3180785582667727,
+              "t": 3.668273867564761
+            }
+          }
+        },
+        {
+          "subset": "all",
+          "strategy": "L",
+          "q": 0.2,
+          "days": 308,
+          "mean_bp": 14.983006860596484,
+          "sharpe": 1.5223072110973959,
+          "t": 1.682973944954138,
+          "expected_days": 308,
+          "missing_days": 0,
+          "missing_exit": 4,
+          "unequal_days": 96,
+          "return_basis": "absolute",
+          "status": "complete",
+          "posthoc": {
+            "benchmark": {
+              "days": 308,
+              "mean_bp": 12.969429432498933,
+              "sharpe": 1.4827621716887922,
+              "t": 1.6392552589414193
+            },
+            "excess_L": {
+              "days": 308,
+              "mean_bp": 2.013577428097552,
+              "sharpe": 0.8568350439416857,
+              "t": 0.947266782660751
+            },
+            "mid_L": {
+              "days": 308,
+              "mean_bp": 25.571795015470943,
+              "sharpe": 2.597582147539188,
+              "t": 2.8717351151710298
+            }
+          }
+        }
+      ]
+    },
+    {
+      "stage": "seen",
+      "horizon": "morning",
+      "days": 176,
+      "metrics": [
+        {
+          "subset": "all",
+          "strategy": "L",
+          "q": 0.01,
+          "days": 176,
+          "mean_bp": 29.101903102632104,
+          "sharpe": 3.2962024409106987,
+          "t": 2.754672288821558,
+          "expected_days": 176,
+          "missing_days": 0,
+          "missing_exit": 1,
+          "unequal_days": 7,
+          "return_basis": "absolute",
+          "status": "complete",
+          "posthoc": {
+            "benchmark": {
+              "days": 176,
+              "mean_bp": 0.8514798112938196,
+              "sharpe": 0.17428993309598007,
+              "t": 0.14565599580935054
+            },
+            "excess_L": {
+              "days": 176,
+              "mean_bp": 28.25042329133828,
+              "sharpe": 3.940985523563184,
+              "t": 3.293524535285222
+            },
+            "mid_L": {
+              "days": 176,
+              "mean_bp": 38.27191341895437,
+              "sharpe": 4.330889971707734,
+              "t": 3.6193719302332417
+            }
+          }
+        },
+        {
+          "subset": "all",
+          "strategy": "L",
+          "q": 0.05,
+          "days": 176,
+          "mean_bp": 17.175722230078655,
+          "sharpe": 2.502244609454933,
+          "t": 2.091153079667709,
+          "expected_days": 176,
+          "missing_days": 0,
+          "missing_exit": 2,
+          "unequal_days": 25,
+          "return_basis": "absolute",
+          "status": "complete",
+          "posthoc": {
+            "benchmark": {
+              "days": 176,
+              "mean_bp": 0.8514798112938196,
+              "sharpe": 0.17428993309598007,
+              "t": 0.14565599580935054
+            },
+            "excess_L": {
+              "days": 176,
+              "mean_bp": 16.324242418784834,
+              "sharpe": 3.4829779808682293,
+              "t": 2.9107626423037742
+            },
+            "mid_L": {
+              "days": 176,
+              "mean_bp": 25.55998430187799,
+              "sharpe": 3.7224181618728633,
+              "t": 3.1108654100396205
+            }
+          }
+        },
+        {
+          "subset": "all",
+          "strategy": "L",
+          "q": 0.1,
+          "days": 176,
+          "mean_bp": 11.680886474840053,
+          "sharpe": 1.816527552141299,
+          "t": 1.5180918646434745,
+          "expected_days": 176,
+          "missing_days": 0,
+          "missing_exit": 4,
+          "unequal_days": 38,
+          "return_basis": "absolute",
+          "status": "complete",
+          "posthoc": {
+            "benchmark": {
+              "days": 176,
+              "mean_bp": 0.8514798112938196,
+              "sharpe": 0.17428993309598007,
+              "t": 0.14565599580935054
+            },
+            "excess_L": {
+              "days": 176,
+              "mean_bp": 10.829406663546234,
+              "sharpe": 2.7646044324408345,
+              "t": 2.310410041894736
+            },
+            "mid_L": {
+              "days": 176,
+              "mean_bp": 19.916432727132904,
+              "sharpe": 3.0984766552950513,
+              "t": 2.5894306957504694
+            }
+          }
+        },
+        {
+          "subset": "all",
+          "strategy": "L",
+          "q": 0.2,
+          "days": 176,
+          "mean_bp": 5.144306244880201,
+          "sharpe": 0.8683285453015586,
+          "t": 0.7256716249121126,
+          "expected_days": 176,
+          "missing_days": 0,
+          "missing_exit": 5,
+          "unequal_days": 60,
+          "return_basis": "absolute",
+          "status": "complete",
+          "posthoc": {
+            "benchmark": {
+              "days": 176,
+              "mean_bp": 0.8514798112938196,
+              "sharpe": 0.17428993309598007,
+              "t": 0.14565599580935054
+            },
+            "excess_L": {
+              "days": 176,
+              "mean_bp": 4.292826433586382,
+              "sharpe": 1.3979390172953001,
+              "t": 1.1682728659535426
+            },
+            "mid_L": {
+              "days": 176,
+              "mean_bp": 13.45206145793036,
+              "sharpe": 2.2731016006142677,
+              "t": 1.8996557708870694
+            }
+          }
+        }
+      ]
+    },
+    {
+      "stage": "seen",
+      "horizon": "close",
+      "days": 176,
+      "metrics": [
+        {
+          "subset": "all",
+          "strategy": "L",
+          "q": 0.01,
+          "days": 176,
+          "mean_bp": 32.33629448559415,
+          "sharpe": 3.0276108307694862,
+          "t": 2.530207354179516,
+          "expected_days": 176,
+          "missing_days": 0,
+          "missing_exit": 2,
+          "unequal_days": 9,
+          "return_basis": "absolute",
+          "status": "complete",
+          "posthoc": {
+            "benchmark": {
+              "days": 176,
+              "mean_bp": 2.192097542934185,
+              "sharpe": 0.32818359764518545,
+              "t": 0.27426660779645023
+            },
+            "excess_L": {
+              "days": 176,
+              "mean_bp": 30.144196942659956,
+              "sharpe": 3.8382780807024255,
+              "t": 3.207690806387769
+            },
+            "mid_L": {
+              "days": 176,
+              "mean_bp": 40.66137443731289,
+              "sharpe": 3.804751000953942,
+              "t": 3.179671860596701
+            }
+          }
+        },
+        {
+          "subset": "all",
+          "strategy": "L",
+          "q": 0.05,
+          "days": 176,
+          "mean_bp": 21.872459022524918,
+          "sharpe": 2.457633516446858,
+          "t": 2.053871103245948,
+          "expected_days": 176,
+          "missing_days": 0,
+          "missing_exit": 2,
+          "unequal_days": 20,
+          "return_basis": "absolute",
+          "status": "complete",
+          "posthoc": {
+            "benchmark": {
+              "days": 176,
+              "mean_bp": 2.192097542934185,
+              "sharpe": 0.32818359764518545,
+              "t": 0.27426660779645023
+            },
+            "excess_L": {
+              "days": 176,
+              "mean_bp": 19.680361479590733,
+              "sharpe": 3.760079540322816,
+              "t": 3.1423394342947093
+            },
+            "mid_L": {
+              "days": 176,
+              "mean_bp": 30.054322727395352,
+              "sharpe": 3.3769843103932597,
+              "t": 2.822182577188838
+            }
+          }
+        },
+        {
+          "subset": "all",
+          "strategy": "L",
+          "q": 0.1,
+          "days": 176,
+          "mean_bp": 15.887979477856002,
+          "sharpe": 1.8769704833705863,
+          "t": 1.56860468073934,
+          "expected_days": 176,
+          "missing_days": 0,
+          "missing_exit": 2,
+          "unequal_days": 34,
+          "return_basis": "absolute",
+          "status": "complete",
+          "posthoc": {
+            "benchmark": {
+              "days": 176,
+              "mean_bp": 2.192097542934185,
+              "sharpe": 0.32818359764518545,
+              "t": 0.27426660779645023
+            },
+            "excess_L": {
+              "days": 176,
+              "mean_bp": 13.695881934921818,
+              "sharpe": 3.193931343747668,
+              "t": 2.669203218777262
+            },
+            "mid_L": {
+              "days": 176,
+              "mean_bp": 24.062432213184053,
+              "sharpe": 2.8443953593480673,
+              "t": 2.377092188756448
+            }
+          }
+        },
+        {
+          "subset": "all",
+          "strategy": "L",
+          "q": 0.2,
+          "days": 176,
+          "mean_bp": 9.59250748441642,
+          "sharpe": 1.2060046765193613,
+          "t": 1.0078712464272144,
+          "expected_days": 176,
+          "missing_days": 0,
+          "missing_exit": 2,
+          "unequal_days": 51,
+          "return_basis": "absolute",
+          "status": "complete",
+          "posthoc": {
+            "benchmark": {
+              "days": 176,
+              "mean_bp": 2.192097542934185,
+              "sharpe": 0.32818359764518545,
+              "t": 0.27426660779645023
+            },
+            "excess_L": {
+              "days": 176,
+              "mean_bp": 7.400409941482232,
+              "sharpe": 2.278208184003766,
+              "t": 1.9039233982569832
+            },
+            "mid_L": {
+              "days": 176,
+              "mean_bp": 17.910684911841212,
+              "sharpe": 2.2549394378493477,
+              "t": 1.8844774536051465
+            }
+          }
+        }
+      ]
+    },
+    {
+      "stage": "unseen",
+      "horizon": "morning",
+      "days": 82,
+      "metrics": [
+        {
+          "subset": "all",
+          "strategy": "L",
+          "q": 0.01,
+          "days": 82,
+          "mean_bp": 12.596274151628684,
+          "sharpe": 1.3667559785866925,
+          "t": 0.7796463285743948,
+          "expected_days": 82,
+          "missing_days": 0,
+          "missing_exit": 0,
+          "unequal_days": 3,
+          "return_basis": "absolute",
+          "status": "complete",
+          "posthoc": {
+            "benchmark": {
+              "days": 82,
+              "mean_bp": -7.598064492337112,
+              "sharpe": -1.1252037554968979,
+              "t": -0.6418563303292939
+            },
+            "excess_L": {
+              "days": 82,
+              "mean_bp": 20.1943386439658,
+              "sharpe": 2.952783066531925,
+              "t": 1.6843727139052245
+            },
+            "mid_L": {
+              "days": 82,
+              "mean_bp": 22.313502759721697,
+              "sharpe": 2.4186490617305108,
+              "t": 1.379683638214639
+            }
+          }
+        },
+        {
+          "subset": "all",
+          "strategy": "L",
+          "q": 0.05,
+          "days": 82,
+          "mean_bp": -14.228231787496497,
+          "sharpe": -1.647573966488015,
+          "t": -0.9398349187068561,
+          "expected_days": 82,
+          "missing_days": 0,
+          "missing_exit": 1,
+          "unequal_days": 9,
+          "return_basis": "absolute",
+          "status": "complete",
+          "posthoc": {
+            "benchmark": {
+              "days": 82,
+              "mean_bp": -7.598064492337112,
+              "sharpe": -1.1252037554968979,
+              "t": -0.6418563303292939
+            },
+            "excess_L": {
+              "days": 82,
+              "mean_bp": -6.630167295159383,
+              "sharpe": -1.231603775050915,
+              "t": -0.7025506941405376
+            },
+            "mid_L": {
+              "days": 82,
+              "mean_bp": -5.20035569141098,
+              "sharpe": -0.601875445119774,
+              "t": -0.3433312079102401
+            }
+          }
+        },
+        {
+          "subset": "all",
+          "strategy": "L",
+          "q": 0.1,
+          "days": 82,
+          "mean_bp": -23.021891352019946,
+          "sharpe": -2.6519866736030067,
+          "t": -1.512787729409342,
+          "expected_days": 82,
+          "missing_days": 0,
+          "missing_exit": 1,
+          "unequal_days": 13,
+          "return_basis": "absolute",
+          "status": "complete",
+          "posthoc": {
+            "benchmark": {
+              "days": 82,
+              "mean_bp": -7.598064492337112,
+              "sharpe": -1.1252037554968979,
+              "t": -0.6418563303292939
+            },
+            "excess_L": {
+              "days": 82,
+              "mean_bp": -15.423826859682835,
+              "sharpe": -3.140882742449749,
+              "t": -1.7916714739128532
+            },
+            "mid_L": {
+              "days": 82,
+              "mean_bp": -14.006009769488433,
+              "sharpe": -1.6134969976131794,
+              "t": -0.9203962009778272
+            }
+          }
+        },
+        {
+          "subset": "all",
+          "strategy": "L",
+          "q": 0.2,
+          "days": 82,
+          "mean_bp": -27.604541158441474,
+          "sharpe": -3.2222090854547556,
+          "t": -1.8380629188625217,
+          "expected_days": 82,
+          "missing_days": 0,
+          "missing_exit": 1,
+          "unequal_days": 27,
+          "return_basis": "absolute",
+          "status": "complete",
+          "posthoc": {
+            "benchmark": {
+              "days": 82,
+              "mean_bp": -7.598064492337112,
+              "sharpe": -1.1252037554968979,
+              "t": -0.6418563303292939
+            },
+            "excess_L": {
+              "days": 82,
+              "mean_bp": -20.006476666104362,
+              "sharpe": -4.645789361890327,
+              "t": -2.6501238524474675
+            },
+            "mid_L": {
+              "days": 82,
+              "mean_bp": -18.210084406301966,
+              "sharpe": -2.1263964854651607,
+              "t": -1.2129723512903245
+            }
+          }
+        }
+      ]
+    },
+    {
+      "stage": "unseen",
+      "horizon": "close",
+      "days": 82,
+      "metrics": [
+        {
+          "subset": "all",
+          "strategy": "L",
+          "q": 0.01,
+          "days": 82,
+          "mean_bp": 3.9001463691390206,
+          "sharpe": 0.2920807841202311,
+          "t": 0.166613290561161,
+          "expected_days": 82,
+          "missing_days": 0,
+          "missing_exit": 0,
+          "unequal_days": 4,
+          "return_basis": "absolute",
+          "status": "complete",
+          "posthoc": {
+            "benchmark": {
+              "days": 82,
+              "mean_bp": -4.339975896309808,
+              "sharpe": -0.44026278726195456,
+              "t": -0.25114158714100004
+            },
+            "excess_L": {
+              "days": 82,
+              "mean_bp": 8.240122265448822,
+              "sharpe": 0.9688840789689454,
+              "t": 0.5526860147803688
+            },
+            "mid_L": {
+              "days": 82,
+              "mean_bp": 12.942921861511236,
+              "sharpe": 0.9684127959353739,
+              "t": 0.5524171781390077
+            }
+          }
+        },
+        {
+          "subset": "all",
+          "strategy": "L",
+          "q": 0.05,
+          "days": 82,
+          "mean_bp": -16.367568713715023,
+          "sharpe": -1.1874332591875711,
+          "t": -0.6773542574220361,
+          "expected_days": 82,
+          "missing_days": 0,
+          "missing_exit": 0,
+          "unequal_days": 11,
+          "return_basis": "absolute",
+          "status": "complete",
+          "posthoc": {
+            "benchmark": {
+              "days": 82,
+              "mean_bp": -4.339975896309808,
+              "sharpe": -0.44026278726195456,
+              "t": -0.25114158714100004
+            },
+            "excess_L": {
+              "days": 82,
+              "mean_bp": -12.027592817405218,
+              "sharpe": -1.5856926661111193,
+              "t": -0.9045356191960944
+            },
+            "mid_L": {
+              "days": 82,
+              "mean_bp": -7.593261566343219,
+              "sharpe": -0.5505766171356576,
+              "t": -0.314068527867426
+            }
+          }
+        },
+        {
+          "subset": "all",
+          "strategy": "L",
+          "q": 0.1,
+          "days": 82,
+          "mean_bp": -26.671378828157692,
+          "sharpe": -1.9716040459128172,
+          "t": -1.1246732261510644,
+          "expected_days": 82,
+          "missing_days": 0,
+          "missing_exit": 0,
+          "unequal_days": 16,
+          "return_basis": "absolute",
+          "status": "complete",
+          "posthoc": {
+            "benchmark": {
+              "days": 82,
+              "mean_bp": -4.339975896309808,
+              "sharpe": -0.44026278726195456,
+              "t": -0.25114158714100004
+            },
+            "excess_L": {
+              "days": 82,
+              "mean_bp": -22.33140293184789,
+              "sharpe": -3.3246909224987826,
+              "t": -1.896522211705386
+            },
+            "mid_L": {
+              "days": 82,
+              "mean_bp": -17.76319735038949,
+              "sharpe": -1.3127266048833408,
+              "t": -0.7488260479222839
+            }
+          }
+        },
+        {
+          "subset": "all",
+          "strategy": "L",
+          "q": 0.2,
+          "days": 82,
+          "mean_bp": -27.538039131794957,
+          "sharpe": -2.119192942045756,
+          "t": -1.208863193351632,
+          "expected_days": 82,
+          "missing_days": 0,
+          "missing_exit": 0,
+          "unequal_days": 26,
+          "return_basis": "absolute",
+          "status": "complete",
+          "posthoc": {
+            "benchmark": {
+              "days": 82,
+              "mean_bp": -4.339975896309808,
+              "sharpe": -0.44026278726195456,
+              "t": -0.25114158714100004
+            },
+            "excess_L": {
+              "days": 82,
+              "mean_bp": -23.198063235485158,
+              "sharpe": -4.230448034089242,
+              "t": -2.413198354115147
+            },
+            "mid_L": {
+              "days": 82,
+              "mean_bp": -18.15433017638936,
+              "sharpe": -1.397135683361235,
+              "t": -0.7969759950706322
+            }
+          }
+        }
+      ]
+    }
+  ],
+  "seed_variation": {
+    "source": "D20 inputs.documents[development.json] 绑定的已签收 development.json；horizons.<horizon>.seed_spread.<tree_id>.seed_sd_bp",
+    "source_sha256": "0b8b5d2cbc754803d52dd0c530332d3cadf58856adecb555bd6c70a9dc94d027",
+    "definition": "同一套树五个种子的 Development L5 均值样本标准差；原签收为超额口径，作为 D19 历史种子波动参考",
+    "absolute_seed_sd_status": "D20 证据未单列绝对口径种子标准差；本次只摘录原签收值，不重算或改称绝对口径统计",
+    "rows": [
+      {
+        "horizon": "morning",
+        "tree_id": "t330-5173e747443d3aa7",
+        "seed_sd_bp": 0.9534878369484489
+      },
+      {
+        "horizon": "morning",
+        "tree_id": "t330-40ba810a472e4896",
+        "seed_sd_bp": 0.5309958401226257
+      },
+      {
+        "horizon": "morning",
+        "tree_id": "t330-f3f937c924b1bf58",
+        "seed_sd_bp": 0.42663167072578245
+      },
+      {
+        "horizon": "morning",
+        "tree_id": "t330-210170a794dc5a4c",
+        "seed_sd_bp": 0.9182016254854026
+      },
+      {
+        "horizon": "morning",
+        "tree_id": "t330-e77755d77e29752f",
+        "seed_sd_bp": 0.6765284804542882
+      },
+      {
+        "horizon": "close",
+        "tree_id": "t330-25e7bb54e67326f1",
+        "seed_sd_bp": 1.736466700973538
+      },
+      {
+        "horizon": "close",
+        "tree_id": "t330-8f0ac4eb66eaa045",
+        "seed_sd_bp": 1.2373396054357892
+      },
+      {
+        "horizon": "close",
+        "tree_id": "t330-e77755d77e29752f",
+        "seed_sd_bp": 0.5485079701933652
+      },
+      {
+        "horizon": "close",
+        "tree_id": "t330-34e9f4cf59dcf568",
+        "seed_sd_bp": 1.5283876873486988
+      },
+      {
+        "horizon": "close",
+        "tree_id": "t330-8163f87e94fa3686",
+        "seed_sd_bp": 1.389714452298944
+      }
+    ]
+  },
+  "execution_assumptions": [
+    "09:35:00 信息截止，09:35–09:36 进场，未计计算和下单延迟。",
+    "买入按卖一价、卖出按买一价，以报价实际持续时长加权；每笔申报假设不超过对方第一档挂单量，未按实际下单金额核对。",
+    "11:30 周期出场窗口为 [11:00, 11:30)，收盘周期为 [14:27, 14:57)，不使用收盘集合竞价价格。",
+    "当天买卖默认对深市全部候选股票都有底仓（T+0）。",
+    "不计手续费和印花税；选中股票每笔等权，先算每日收益，再对日期等权。",
+    "涨跌停按 D2e：对方没有申报的时段按涨跌停价计入均价并标记；入场窗口整段无卖一沿用 no_long，整段无买一沿用 no_short；封死时段实际无法成交。"
+  ],
+  "roots": {
+    "selection": "/home/wangly/hdd-store/outputs/sirui/szse344-selection-test-20261107",
+    "d20": "/home/wangly/hdd-store/outputs/sirui/szse344-absolute-returns-20261108"
+  },
+  "object_counts": {
+    "d20_daily": 6,
+    "final_model": 50,
+    "oof_prediction": 50,
+    "test_prediction": 4
+  },
+  "registered_object_bytes": 446766891,
+  "objects": [
+    {
+      "kind": "oof_prediction",
+      "id": "morning-t330-5173e747443d3aa7-20260918",
+      "horizon": "morning",
+      "tree_id": "t330-5173e747443d3aa7",
+      "iteration": 110,
+      "seed": 20260918,
+      "bytes": 4115019,
+      "path": "/home/wangly/hdd-store/outputs/sirui/szse344-selection-test-20261107/oof/morning-t330-5173e747443d3aa7-20260918.parquet",
+      "sha256": "3699676dcdc6c39062064446a944845f1d40b40e741371369546b2746ed32286"
+    },
+    {
+      "kind": "oof_prediction",
+      "id": "morning-t330-5173e747443d3aa7-20260919",
+      "horizon": "morning",
+      "tree_id": "t330-5173e747443d3aa7",
+      "iteration": 110,
+      "seed": 20260919,
+      "bytes": 4113888,
+      "path": "/home/wangly/hdd-store/outputs/sirui/szse344-selection-test-20261107/oof/morning-t330-5173e747443d3aa7-20260919.parquet",
+      "sha256": "2368330e597ee68833b7c8a4fd1aff06964ef39b5d790a9bd02b4376f23fbb1f"
+    },
+    {
+      "kind": "oof_prediction",
+      "id": "morning-t330-5173e747443d3aa7-20260920",
+      "horizon": "morning",
+      "tree_id": "t330-5173e747443d3aa7",
+      "iteration": 110,
+      "seed": 20260920,
+      "bytes": 4116210,
+      "path": "/home/wangly/hdd-store/outputs/sirui/szse344-selection-test-20261107/oof/morning-t330-5173e747443d3aa7-20260920.parquet",
+      "sha256": "585aad52060af54c82aa94030be1409f5640c7f1140a1895407c1a743b7920aa"
+    },
+    {
+      "kind": "oof_prediction",
+      "id": "morning-t330-5173e747443d3aa7-20260921",
+      "horizon": "morning",
+      "tree_id": "t330-5173e747443d3aa7",
+      "iteration": 110,
+      "seed": 20260921,
+      "bytes": 4114951,
+      "path": "/home/wangly/hdd-store/outputs/sirui/szse344-selection-test-20261107/oof/morning-t330-5173e747443d3aa7-20260921.parquet",
+      "sha256": "75193a6098db94bc4bdc3485926c48ebd60aef36da97886b318278880cd41b03"
+    },
+    {
+      "kind": "oof_prediction",
+      "id": "morning-t330-5173e747443d3aa7-20260922",
+      "horizon": "morning",
+      "tree_id": "t330-5173e747443d3aa7",
+      "iteration": 110,
+      "seed": 20260922,
+      "bytes": 4114749,
+      "path": "/home/wangly/hdd-store/outputs/sirui/szse344-selection-test-20261107/oof/morning-t330-5173e747443d3aa7-20260922.parquet",
+      "sha256": "9ccb862c6e5a82693f72c157989e71df2d4136b3e3fc5711c36c47fe17646936"
+    },
+    {
+      "kind": "oof_prediction",
+      "id": "morning-t330-40ba810a472e4896-20260918",
+      "horizon": "morning",
+      "tree_id": "t330-40ba810a472e4896",
+      "iteration": 170,
+      "seed": 20260918,
+      "bytes": 4120639,
+      "path": "/home/wangly/hdd-store/outputs/sirui/szse344-selection-test-20261107/oof/morning-t330-40ba810a472e4896-20260918.parquet",
+      "sha256": "6ea67471b54923c4a9e1d93e36c98e9d9dd4c27726e6e268edf0012716c37b05"
+    },
+    {
+      "kind": "oof_prediction",
+      "id": "morning-t330-40ba810a472e4896-20260919",
+      "horizon": "morning",
+      "tree_id": "t330-40ba810a472e4896",
+      "iteration": 170,
+      "seed": 20260919,
+      "bytes": 4120381,
+      "path": "/home/wangly/hdd-store/outputs/sirui/szse344-selection-test-20261107/oof/morning-t330-40ba810a472e4896-20260919.parquet",
+      "sha256": "739911d5be8dcca13179f172f5657cc458f2388d99684e02122b31a93167b1fc"
+    },
+    {
+      "kind": "oof_prediction",
+      "id": "morning-t330-40ba810a472e4896-20260920",
+      "horizon": "morning",
+      "tree_id": "t330-40ba810a472e4896",
+      "iteration": 170,
+      "seed": 20260920,
+      "bytes": 4120806,
+      "path": "/home/wangly/hdd-store/outputs/sirui/szse344-selection-test-20261107/oof/morning-t330-40ba810a472e4896-20260920.parquet",
+      "sha256": "6a4dbdf39524acc9de9834d60d455f706230e7ce8ef3ddc0d5f8b8fd2b13fe39"
+    },
+    {
+      "kind": "oof_prediction",
+      "id": "morning-t330-40ba810a472e4896-20260921",
+      "horizon": "morning",
+      "tree_id": "t330-40ba810a472e4896",
+      "iteration": 170,
+      "seed": 20260921,
+      "bytes": 4119826,
+      "path": "/home/wangly/hdd-store/outputs/sirui/szse344-selection-test-20261107/oof/morning-t330-40ba810a472e4896-20260921.parquet",
+      "sha256": "7f76204da7b3f0dea850ab25eec894919e911d047c1062efe2e48e6f17b845bb"
+    },
+    {
+      "kind": "oof_prediction",
+      "id": "morning-t330-40ba810a472e4896-20260922",
+      "horizon": "morning",
+      "tree_id": "t330-40ba810a472e4896",
+      "iteration": 170,
+      "seed": 20260922,
+      "bytes": 4118480,
+      "path": "/home/wangly/hdd-store/outputs/sirui/szse344-selection-test-20261107/oof/morning-t330-40ba810a472e4896-20260922.parquet",
+      "sha256": "e1f24703d16561810be1c4e6bc59c92a84b9290b9b14e67f0c7e11eafb6218b0"
+    },
+    {
+      "kind": "oof_prediction",
+      "id": "morning-t330-f3f937c924b1bf58-20260918",
+      "horizon": "morning",
+      "tree_id": "t330-f3f937c924b1bf58",
+      "iteration": 60,
+      "seed": 20260918,
+      "bytes": 4103673,
+      "path": "/home/wangly/hdd-store/outputs/sirui/szse344-selection-test-20261107/oof/morning-t330-f3f937c924b1bf58-20260918.parquet",
+      "sha256": "5e83bf8647702152a2e69b00eb158e67ce7aebe638607b7e52eaffffb2489ad7"
+    },
+    {
+      "kind": "oof_prediction",
+      "id": "morning-t330-f3f937c924b1bf58-20260919",
+      "horizon": "morning",
+      "tree_id": "t330-f3f937c924b1bf58",
+      "iteration": 60,
+      "seed": 20260919,
+      "bytes": 4102861,
+      "path": "/home/wangly/hdd-store/outputs/sirui/szse344-selection-test-20261107/oof/morning-t330-f3f937c924b1bf58-20260919.parquet",
+      "sha256": "2a7b30aa1d5ac32d802a3cfc137c1dfd5c12cc0e7d5859bdf2ca5befc383f51a"
+    },
+    {
+      "kind": "oof_prediction",
+      "id": "morning-t330-f3f937c924b1bf58-20260920",
+      "horizon": "morning",
+      "tree_id": "t330-f3f937c924b1bf58",
+      "iteration": 60,
+      "seed": 20260920,
+      "bytes": 4103258,
+      "path": "/home/wangly/hdd-store/outputs/sirui/szse344-selection-test-20261107/oof/morning-t330-f3f937c924b1bf58-20260920.parquet",
+      "sha256": "9c8622087022858cb9d2118aa22912243f197f6c8dbfcfe033736d0feed70841"
+    },
+    {
+      "kind": "oof_prediction",
+      "id": "morning-t330-f3f937c924b1bf58-20260921",
+      "horizon": "morning",
+      "tree_id": "t330-f3f937c924b1bf58",
+      "iteration": 60,
+      "seed": 20260921,
+      "bytes": 4102921,
+      "path": "/home/wangly/hdd-store/outputs/sirui/szse344-selection-test-20261107/oof/morning-t330-f3f937c924b1bf58-20260921.parquet",
+      "sha256": "04f18550a69ee4bbf5fb59c21a24e39983ed777f56ed972bfd95c3ae1673a7ca"
+    },
+    {
+      "kind": "oof_prediction",
+      "id": "morning-t330-f3f937c924b1bf58-20260922",
+      "horizon": "morning",
+      "tree_id": "t330-f3f937c924b1bf58",
+      "iteration": 60,
+      "seed": 20260922,
+      "bytes": 4103161,
+      "path": "/home/wangly/hdd-store/outputs/sirui/szse344-selection-test-20261107/oof/morning-t330-f3f937c924b1bf58-20260922.parquet",
+      "sha256": "4b3368d5a8c5bc0a5e35c3d9171d354903088024676666bed0d2788f1913393e"
+    },
+    {
+      "kind": "oof_prediction",
+      "id": "morning-t330-210170a794dc5a4c-20260918",
+      "horizon": "morning",
+      "tree_id": "t330-210170a794dc5a4c",
+      "iteration": 50,
+      "seed": 20260918,
+      "bytes": 4118114,
+      "path": "/home/wangly/hdd-store/outputs/sirui/szse344-selection-test-20261107/oof/morning-t330-210170a794dc5a4c-20260918.parquet",
+      "sha256": "0769514fac3aa17026a4b503c8ad5c3ab7a8e5902ad850a3e8709bcb2825182f"
+    },
+    {
+      "kind": "oof_prediction",
+      "id": "morning-t330-210170a794dc5a4c-20260919",
+      "horizon": "morning",
+      "tree_id": "t330-210170a794dc5a4c",
+      "iteration": 50,
+      "seed": 20260919,
+      "bytes": 4117016,
+      "path": "/home/wangly/hdd-store/outputs/sirui/szse344-selection-test-20261107/oof/morning-t330-210170a794dc5a4c-20260919.parquet",
+      "sha256": "97d6695984120c7182f617707aab0f6577a99d16d2c89c2ad3920c8a4e5cc149"
+    },
+    {
+      "kind": "oof_prediction",
+      "id": "morning-t330-210170a794dc5a4c-20260920",
+      "horizon": "morning",
+      "tree_id": "t330-210170a794dc5a4c",
+      "iteration": 50,
+      "seed": 20260920,
+      "bytes": 4118646,
+      "path": "/home/wangly/hdd-store/outputs/sirui/szse344-selection-test-20261107/oof/morning-t330-210170a794dc5a4c-20260920.parquet",
+      "sha256": "482f259251038025dbec8ca86bcfcb581404e4f87f686e4d2b843219da48d39c"
+    },
+    {
+      "kind": "oof_prediction",
+      "id": "morning-t330-210170a794dc5a4c-20260921",
+      "horizon": "morning",
+      "tree_id": "t330-210170a794dc5a4c",
+      "iteration": 50,
+      "seed": 20260921,
+      "bytes": 4118038,
+      "path": "/home/wangly/hdd-store/outputs/sirui/szse344-selection-test-20261107/oof/morning-t330-210170a794dc5a4c-20260921.parquet",
+      "sha256": "6ea30577195504c3cff661341b3599b9dffe3055a1b7a98363e6f11c2934bfe9"
+    },
+    {
+      "kind": "oof_prediction",
+      "id": "morning-t330-210170a794dc5a4c-20260922",
+      "horizon": "morning",
+      "tree_id": "t330-210170a794dc5a4c",
+      "iteration": 50,
+      "seed": 20260922,
+      "bytes": 4117720,
+      "path": "/home/wangly/hdd-store/outputs/sirui/szse344-selection-test-20261107/oof/morning-t330-210170a794dc5a4c-20260922.parquet",
+      "sha256": "dc420d0b33979d0243181f483f572bfb0c69b7b103b0960d143b8dda74c82703"
+    },
+    {
+      "kind": "oof_prediction",
+      "id": "morning-t330-e77755d77e29752f-20260918",
+      "horizon": "morning",
+      "tree_id": "t330-e77755d77e29752f",
+      "iteration": 60,
+      "seed": 20260918,
+      "bytes": 4110030,
+      "path": "/home/wangly/hdd-store/outputs/sirui/szse344-selection-test-20261107/oof/morning-t330-e77755d77e29752f-20260918.parquet",
+      "sha256": "858311bc8961aa5e7a2c3d24aa660c126c597c33f6e54930eeea09e475756631"
+    },
+    {
+      "kind": "oof_prediction",
+      "id": "morning-t330-e77755d77e29752f-20260919",
+      "horizon": "morning",
+      "tree_id": "t330-e77755d77e29752f",
+      "iteration": 60,
+      "seed": 20260919,
+      "bytes": 4109942,
+      "path": "/home/wangly/hdd-store/outputs/sirui/szse344-selection-test-20261107/oof/morning-t330-e77755d77e29752f-20260919.parquet",
+      "sha256": "84fa56fefe62dd80d6323659ffea906013c35d06d79ccd16408d16ede874d7ff"
+    },
+    {
+      "kind": "oof_prediction",
+      "id": "morning-t330-e77755d77e29752f-20260920",
+      "horizon": "morning",
+      "tree_id": "t330-e77755d77e29752f",
+      "iteration": 60,
+      "seed": 20260920,
+      "bytes": 4110361,
+      "path": "/home/wangly/hdd-store/outputs/sirui/szse344-selection-test-20261107/oof/morning-t330-e77755d77e29752f-20260920.parquet",
+      "sha256": "72243583f4d16f9d22711596d206fa66865c30a91b9d169d827f02fdf6329535"
+    },
+    {
+      "kind": "oof_prediction",
+      "id": "morning-t330-e77755d77e29752f-20260921",
+      "horizon": "morning",
+      "tree_id": "t330-e77755d77e29752f",
+      "iteration": 60,
+      "seed": 20260921,
+      "bytes": 4109543,
+      "path": "/home/wangly/hdd-store/outputs/sirui/szse344-selection-test-20261107/oof/morning-t330-e77755d77e29752f-20260921.parquet",
+      "sha256": "2688570deb50b3c6a1ddb0ee57a26a579aee160da165d3b3c333e62b3a637245"
+    },
+    {
+      "kind": "oof_prediction",
+      "id": "morning-t330-e77755d77e29752f-20260922",
+      "horizon": "morning",
+      "tree_id": "t330-e77755d77e29752f",
+      "iteration": 60,
+      "seed": 20260922,
+      "bytes": 4109805,
+      "path": "/home/wangly/hdd-store/outputs/sirui/szse344-selection-test-20261107/oof/morning-t330-e77755d77e29752f-20260922.parquet",
+      "sha256": "e5ba7bed7b89a9001bb40628c170945e3f3937df8dfd3ba5c9019d1df569002d"
+    },
+    {
+      "kind": "oof_prediction",
+      "id": "close-t330-25e7bb54e67326f1-20260918",
+      "horizon": "close",
+      "tree_id": "t330-25e7bb54e67326f1",
+      "iteration": 90,
+      "seed": 20260918,
+      "bytes": 4096949,
+      "path": "/home/wangly/hdd-store/outputs/sirui/szse344-selection-test-20261107/oof/close-t330-25e7bb54e67326f1-20260918.parquet",
+      "sha256": "38ccd3fd89ff0dbeea1db9aa57a98ce811c5d21d9018a499ea2f0fb1cd6f76e8"
+    },
+    {
+      "kind": "oof_prediction",
+      "id": "close-t330-25e7bb54e67326f1-20260919",
+      "horizon": "close",
+      "tree_id": "t330-25e7bb54e67326f1",
+      "iteration": 90,
+      "seed": 20260919,
+      "bytes": 4097291,
+      "path": "/home/wangly/hdd-store/outputs/sirui/szse344-selection-test-20261107/oof/close-t330-25e7bb54e67326f1-20260919.parquet",
+      "sha256": "de7576b77aa72101fa664c9785258a25facade000c9732daa99adb6c4050e5bc"
+    },
+    {
+      "kind": "oof_prediction",
+      "id": "close-t330-25e7bb54e67326f1-20260920",
+      "horizon": "close",
+      "tree_id": "t330-25e7bb54e67326f1",
+      "iteration": 90,
+      "seed": 20260920,
+      "bytes": 4095751,
+      "path": "/home/wangly/hdd-store/outputs/sirui/szse344-selection-test-20261107/oof/close-t330-25e7bb54e67326f1-20260920.parquet",
+      "sha256": "f1f7e7d69c7c4f83731a247802bd28775640e92f1185131629d40a44f8fb360d"
+    },
+    {
+      "kind": "oof_prediction",
+      "id": "close-t330-25e7bb54e67326f1-20260921",
+      "horizon": "close",
+      "tree_id": "t330-25e7bb54e67326f1",
+      "iteration": 90,
+      "seed": 20260921,
+      "bytes": 4096351,
+      "path": "/home/wangly/hdd-store/outputs/sirui/szse344-selection-test-20261107/oof/close-t330-25e7bb54e67326f1-20260921.parquet",
+      "sha256": "41674531365ca3d50b126f196877e2d62b8a30edf8e5321b6e92a16b65ca0513"
+    },
+    {
+      "kind": "oof_prediction",
+      "id": "close-t330-25e7bb54e67326f1-20260922",
+      "horizon": "close",
+      "tree_id": "t330-25e7bb54e67326f1",
+      "iteration": 90,
+      "seed": 20260922,
+      "bytes": 4097622,
+      "path": "/home/wangly/hdd-store/outputs/sirui/szse344-selection-test-20261107/oof/close-t330-25e7bb54e67326f1-20260922.parquet",
+      "sha256": "3d59aaa0737556b933f669104ee7a565e378b85e4ac065542e9c22187d19fe11"
+    },
+    {
+      "kind": "oof_prediction",
+      "id": "close-t330-8f0ac4eb66eaa045-20260918",
+      "horizon": "close",
+      "tree_id": "t330-8f0ac4eb66eaa045",
+      "iteration": 100,
+      "seed": 20260918,
+      "bytes": 4084646,
+      "path": "/home/wangly/hdd-store/outputs/sirui/szse344-selection-test-20261107/oof/close-t330-8f0ac4eb66eaa045-20260918.parquet",
+      "sha256": "cf116324d6448c9c27055498b78e9d4bcf97b43280672d5dc45eadde99a10970"
+    },
+    {
+      "kind": "oof_prediction",
+      "id": "close-t330-8f0ac4eb66eaa045-20260919",
+      "horizon": "close",
+      "tree_id": "t330-8f0ac4eb66eaa045",
+      "iteration": 100,
+      "seed": 20260919,
+      "bytes": 4085891,
+      "path": "/home/wangly/hdd-store/outputs/sirui/szse344-selection-test-20261107/oof/close-t330-8f0ac4eb66eaa045-20260919.parquet",
+      "sha256": "9a9de1f0e4de563f77125f45bccf23710b7cbdf97e440a6ec87cd95005400a9a"
+    },
+    {
+      "kind": "oof_prediction",
+      "id": "close-t330-8f0ac4eb66eaa045-20260920",
+      "horizon": "close",
+      "tree_id": "t330-8f0ac4eb66eaa045",
+      "iteration": 100,
+      "seed": 20260920,
+      "bytes": 4085278,
+      "path": "/home/wangly/hdd-store/outputs/sirui/szse344-selection-test-20261107/oof/close-t330-8f0ac4eb66eaa045-20260920.parquet",
+      "sha256": "1c33f813d5be35571dcb8ceed1dab8a557e39bacbe70546ecc91724736d21991"
+    },
+    {
+      "kind": "oof_prediction",
+      "id": "close-t330-8f0ac4eb66eaa045-20260921",
+      "horizon": "close",
+      "tree_id": "t330-8f0ac4eb66eaa045",
+      "iteration": 100,
+      "seed": 20260921,
+      "bytes": 4085057,
+      "path": "/home/wangly/hdd-store/outputs/sirui/szse344-selection-test-20261107/oof/close-t330-8f0ac4eb66eaa045-20260921.parquet",
+      "sha256": "d5102f5733a961fd510a187a894e31086eb2370c822f18f9cb2b1b8a2d001446"
+    },
+    {
+      "kind": "oof_prediction",
+      "id": "close-t330-8f0ac4eb66eaa045-20260922",
+      "horizon": "close",
+      "tree_id": "t330-8f0ac4eb66eaa045",
+      "iteration": 100,
+      "seed": 20260922,
+      "bytes": 4084355,
+      "path": "/home/wangly/hdd-store/outputs/sirui/szse344-selection-test-20261107/oof/close-t330-8f0ac4eb66eaa045-20260922.parquet",
+      "sha256": "fa96e96ae1b3fa74acd53b5a9613946156d17aee9d7ce80a1b6fa693bbffdebb"
+    },
+    {
+      "kind": "oof_prediction",
+      "id": "close-t330-e77755d77e29752f-20260918",
+      "horizon": "close",
+      "tree_id": "t330-e77755d77e29752f",
+      "iteration": 60,
+      "seed": 20260918,
+      "bytes": 4072294,
+      "path": "/home/wangly/hdd-store/outputs/sirui/szse344-selection-test-20261107/oof/close-t330-e77755d77e29752f-20260918.parquet",
+      "sha256": "903dd46b4b60732451aec81ca82e3bcda2e91c1e9d8e2bed40acf87b8aa0b776"
+    },
+    {
+      "kind": "oof_prediction",
+      "id": "close-t330-e77755d77e29752f-20260919",
+      "horizon": "close",
+      "tree_id": "t330-e77755d77e29752f",
+      "iteration": 60,
+      "seed": 20260919,
+      "bytes": 4072450,
+      "path": "/home/wangly/hdd-store/outputs/sirui/szse344-selection-test-20261107/oof/close-t330-e77755d77e29752f-20260919.parquet",
+      "sha256": "7edcd28a1a5a9a26f811de9a8e1eb8ff2351af857e2d6b6ce6063a76bd11d933"
+    },
+    {
+      "kind": "oof_prediction",
+      "id": "close-t330-e77755d77e29752f-20260920",
+      "horizon": "close",
+      "tree_id": "t330-e77755d77e29752f",
+      "iteration": 60,
+      "seed": 20260920,
+      "bytes": 4072594,
+      "path": "/home/wangly/hdd-store/outputs/sirui/szse344-selection-test-20261107/oof/close-t330-e77755d77e29752f-20260920.parquet",
+      "sha256": "d2297b4c36ddded9d16f4f89b52ccd36d7e596d04c044256e3123d560027151b"
+    },
+    {
+      "kind": "oof_prediction",
+      "id": "close-t330-e77755d77e29752f-20260921",
+      "horizon": "close",
+      "tree_id": "t330-e77755d77e29752f",
+      "iteration": 60,
+      "seed": 20260921,
+      "bytes": 4072537,
+      "path": "/home/wangly/hdd-store/outputs/sirui/szse344-selection-test-20261107/oof/close-t330-e77755d77e29752f-20260921.parquet",
+      "sha256": "4a4616c573069ada7a05badeba9e1a88b705627affb080f2ae44f43611a9c5f7"
+    },
+    {
+      "kind": "oof_prediction",
+      "id": "close-t330-e77755d77e29752f-20260922",
+      "horizon": "close",
+      "tree_id": "t330-e77755d77e29752f",
+      "iteration": 60,
+      "seed": 20260922,
+      "bytes": 4072594,
+      "path": "/home/wangly/hdd-store/outputs/sirui/szse344-selection-test-20261107/oof/close-t330-e77755d77e29752f-20260922.parquet",
+      "sha256": "71950aab504cec07890ba55939be93590126d2dcbfc951667af452a792617854"
+    },
+    {
+      "kind": "oof_prediction",
+      "id": "close-t330-34e9f4cf59dcf568-20260918",
+      "horizon": "close",
+      "tree_id": "t330-34e9f4cf59dcf568",
+      "iteration": 50,
+      "seed": 20260918,
+      "bytes": 4088579,
+      "path": "/home/wangly/hdd-store/outputs/sirui/szse344-selection-test-20261107/oof/close-t330-34e9f4cf59dcf568-20260918.parquet",
+      "sha256": "fba6a0cbe33e9748a43c79cd9e125902c6f69f2ce836f46048cb2c2468ad6006"
+    },
+    {
+      "kind": "oof_prediction",
+      "id": "close-t330-34e9f4cf59dcf568-20260919",
+      "horizon": "close",
+      "tree_id": "t330-34e9f4cf59dcf568",
+      "iteration": 50,
+      "seed": 20260919,
+      "bytes": 4089091,
+      "path": "/home/wangly/hdd-store/outputs/sirui/szse344-selection-test-20261107/oof/close-t330-34e9f4cf59dcf568-20260919.parquet",
+      "sha256": "70eb9300ee5448dc3dc8a4e00ef0f4b62d88c56ac32a3d60c684026258b7ed3e"
+    },
+    {
+      "kind": "oof_prediction",
+      "id": "close-t330-34e9f4cf59dcf568-20260920",
+      "horizon": "close",
+      "tree_id": "t330-34e9f4cf59dcf568",
+      "iteration": 50,
+      "seed": 20260920,
+      "bytes": 4088861,
+      "path": "/home/wangly/hdd-store/outputs/sirui/szse344-selection-test-20261107/oof/close-t330-34e9f4cf59dcf568-20260920.parquet",
+      "sha256": "308acb18e5d02d162d730997f7c21a20bf005548ea28f9829ae1f4af0c92aebb"
+    },
+    {
+      "kind": "oof_prediction",
+      "id": "close-t330-34e9f4cf59dcf568-20260921",
+      "horizon": "close",
+      "tree_id": "t330-34e9f4cf59dcf568",
+      "iteration": 50,
+      "seed": 20260921,
+      "bytes": 4088718,
+      "path": "/home/wangly/hdd-store/outputs/sirui/szse344-selection-test-20261107/oof/close-t330-34e9f4cf59dcf568-20260921.parquet",
+      "sha256": "f35bae48439c5430d67c9236e2d15edb1fe7596a1004736a47ad1548d65cfba3"
+    },
+    {
+      "kind": "oof_prediction",
+      "id": "close-t330-34e9f4cf59dcf568-20260922",
+      "horizon": "close",
+      "tree_id": "t330-34e9f4cf59dcf568",
+      "iteration": 50,
+      "seed": 20260922,
+      "bytes": 4088333,
+      "path": "/home/wangly/hdd-store/outputs/sirui/szse344-selection-test-20261107/oof/close-t330-34e9f4cf59dcf568-20260922.parquet",
+      "sha256": "85d3ffa1a3075b7ca0d2070c442c9deea00b8f91c5b26b947283edb6f861f4b0"
+    },
+    {
+      "kind": "oof_prediction",
+      "id": "close-t330-8163f87e94fa3686-20260918",
+      "horizon": "close",
+      "tree_id": "t330-8163f87e94fa3686",
+      "iteration": 110,
+      "seed": 20260918,
+      "bytes": 4091432,
+      "path": "/home/wangly/hdd-store/outputs/sirui/szse344-selection-test-20261107/oof/close-t330-8163f87e94fa3686-20260918.parquet",
+      "sha256": "e3241b8c4e116db0479b5d162badef75c3c42aaee3a43745cb811363f9ca0c98"
+    },
+    {
+      "kind": "oof_prediction",
+      "id": "close-t330-8163f87e94fa3686-20260919",
+      "horizon": "close",
+      "tree_id": "t330-8163f87e94fa3686",
+      "iteration": 110,
+      "seed": 20260919,
+      "bytes": 4093016,
+      "path": "/home/wangly/hdd-store/outputs/sirui/szse344-selection-test-20261107/oof/close-t330-8163f87e94fa3686-20260919.parquet",
+      "sha256": "7d6a7cf58414e8944b87cd1bc718aa732c47a988e8e69564ecb941e89352d538"
+    },
+    {
+      "kind": "oof_prediction",
+      "id": "close-t330-8163f87e94fa3686-20260920",
+      "horizon": "close",
+      "tree_id": "t330-8163f87e94fa3686",
+      "iteration": 110,
+      "seed": 20260920,
+      "bytes": 4092200,
+      "path": "/home/wangly/hdd-store/outputs/sirui/szse344-selection-test-20261107/oof/close-t330-8163f87e94fa3686-20260920.parquet",
+      "sha256": "c408472af00270115787d59c7735b08bbb1fd772aad32f9f58d5ded03f951321"
+    },
+    {
+      "kind": "oof_prediction",
+      "id": "close-t330-8163f87e94fa3686-20260921",
+      "horizon": "close",
+      "tree_id": "t330-8163f87e94fa3686",
+      "iteration": 110,
+      "seed": 20260921,
+      "bytes": 4091052,
+      "path": "/home/wangly/hdd-store/outputs/sirui/szse344-selection-test-20261107/oof/close-t330-8163f87e94fa3686-20260921.parquet",
+      "sha256": "f717aad5341c7a875788ceab4c9152975614ba40c39c6c1a0ede59cabfc2f0e9"
+    },
+    {
+      "kind": "oof_prediction",
+      "id": "close-t330-8163f87e94fa3686-20260922",
+      "horizon": "close",
+      "tree_id": "t330-8163f87e94fa3686",
+      "iteration": 110,
+      "seed": 20260922,
+      "bytes": 4092596,
+      "path": "/home/wangly/hdd-store/outputs/sirui/szse344-selection-test-20261107/oof/close-t330-8163f87e94fa3686-20260922.parquet",
+      "sha256": "20d0344226f166607424510e2f69a89dd2447d150575b70d04cbc0734a0281be"
+    },
+    {
+      "kind": "final_model",
+      "id": "morning-t330-5173e747443d3aa7-20260918",
+      "horizon": "morning",
+      "tree_id": "t330-5173e747443d3aa7",
+      "iteration": 110,
+      "seed": 20260918,
+      "bytes": 198595,
+      "path": "/home/wangly/hdd-store/outputs/sirui/szse344-selection-test-20261107/models/morning-t330-5173e747443d3aa7-20260918.txt",
+      "sha256": "7e4ba9f76b83aba4b64a9a78785da1a8c7de2df6d6f4e530149d7f76bddd29fd"
+    },
+    {
+      "kind": "final_model",
+      "id": "morning-t330-5173e747443d3aa7-20260919",
+      "horizon": "morning",
+      "tree_id": "t330-5173e747443d3aa7",
+      "iteration": 110,
+      "seed": 20260919,
+      "bytes": 198520,
+      "path": "/home/wangly/hdd-store/outputs/sirui/szse344-selection-test-20261107/models/morning-t330-5173e747443d3aa7-20260919.txt",
+      "sha256": "141f210704f316fc1b0e7d4709ed6cba7b61af008db256ccd918b463a7bb50b6"
+    },
+    {
+      "kind": "final_model",
+      "id": "morning-t330-5173e747443d3aa7-20260920",
+      "horizon": "morning",
+      "tree_id": "t330-5173e747443d3aa7",
+      "iteration": 110,
+      "seed": 20260920,
+      "bytes": 198175,
+      "path": "/home/wangly/hdd-store/outputs/sirui/szse344-selection-test-20261107/models/morning-t330-5173e747443d3aa7-20260920.txt",
+      "sha256": "30377ad57dccc7bc371dadf75c59a7085f0f73702ab636d3baddcc6e55869809"
+    },
+    {
+      "kind": "final_model",
+      "id": "morning-t330-5173e747443d3aa7-20260921",
+      "horizon": "morning",
+      "tree_id": "t330-5173e747443d3aa7",
+      "iteration": 110,
+      "seed": 20260921,
+      "bytes": 198286,
+      "path": "/home/wangly/hdd-store/outputs/sirui/szse344-selection-test-20261107/models/morning-t330-5173e747443d3aa7-20260921.txt",
+      "sha256": "ab86080c63bbecf60c5f942aeec51bec600ed095c0156fa367bceb263205825d"
+    },
+    {
+      "kind": "final_model",
+      "id": "morning-t330-5173e747443d3aa7-20260922",
+      "horizon": "morning",
+      "tree_id": "t330-5173e747443d3aa7",
+      "iteration": 110,
+      "seed": 20260922,
+      "bytes": 198689,
+      "path": "/home/wangly/hdd-store/outputs/sirui/szse344-selection-test-20261107/models/morning-t330-5173e747443d3aa7-20260922.txt",
+      "sha256": "d7afb820aa6d066bde9dc31b95e4e8a9a4ea647febea5527cb008ac3f56e2db6"
+    },
+    {
+      "kind": "final_model",
+      "id": "morning-t330-40ba810a472e4896-20260918",
+      "horizon": "morning",
+      "tree_id": "t330-40ba810a472e4896",
+      "iteration": 170,
+      "seed": 20260918,
+      "bytes": 294169,
+      "path": "/home/wangly/hdd-store/outputs/sirui/szse344-selection-test-20261107/models/morning-t330-40ba810a472e4896-20260918.txt",
+      "sha256": "d8214c7ccfa362b8c6c78e1a72ed39c850abfe5da15ecf4c9bab7956a943a1a2"
+    },
+    {
+      "kind": "final_model",
+      "id": "morning-t330-40ba810a472e4896-20260919",
+      "horizon": "morning",
+      "tree_id": "t330-40ba810a472e4896",
+      "iteration": 170,
+      "seed": 20260919,
+      "bytes": 293961,
+      "path": "/home/wangly/hdd-store/outputs/sirui/szse344-selection-test-20261107/models/morning-t330-40ba810a472e4896-20260919.txt",
+      "sha256": "82e93f36a9332066345798b135bd42fe9132b6190e7aae99dfa4fc44d727635a"
+    },
+    {
+      "kind": "final_model",
+      "id": "morning-t330-40ba810a472e4896-20260920",
+      "horizon": "morning",
+      "tree_id": "t330-40ba810a472e4896",
+      "iteration": 170,
+      "seed": 20260920,
+      "bytes": 294128,
+      "path": "/home/wangly/hdd-store/outputs/sirui/szse344-selection-test-20261107/models/morning-t330-40ba810a472e4896-20260920.txt",
+      "sha256": "6ab357fddd2cd1ca687c6d1ed24d09d7c1e5927a23a9cf04e3fab761becad17e"
+    },
+    {
+      "kind": "final_model",
+      "id": "morning-t330-40ba810a472e4896-20260921",
+      "horizon": "morning",
+      "tree_id": "t330-40ba810a472e4896",
+      "iteration": 170,
+      "seed": 20260921,
+      "bytes": 294289,
+      "path": "/home/wangly/hdd-store/outputs/sirui/szse344-selection-test-20261107/models/morning-t330-40ba810a472e4896-20260921.txt",
+      "sha256": "2849b8e29525786709b79e919ff19e7509a6ad126369c4758d0390c0024f5b37"
+    },
+    {
+      "kind": "final_model",
+      "id": "morning-t330-40ba810a472e4896-20260922",
+      "horizon": "morning",
+      "tree_id": "t330-40ba810a472e4896",
+      "iteration": 170,
+      "seed": 20260922,
+      "bytes": 294154,
+      "path": "/home/wangly/hdd-store/outputs/sirui/szse344-selection-test-20261107/models/morning-t330-40ba810a472e4896-20260922.txt",
+      "sha256": "a1ed06bcc904f917a2639add8db560c8e7b25c9ade96624e22554986956fbe94"
+    },
+    {
+      "kind": "final_model",
+      "id": "morning-t330-f3f937c924b1bf58-20260918",
+      "horizon": "morning",
+      "tree_id": "t330-f3f937c924b1bf58",
+      "iteration": 60,
+      "seed": 20260918,
+      "bytes": 119025,
+      "path": "/home/wangly/hdd-store/outputs/sirui/szse344-selection-test-20261107/models/morning-t330-f3f937c924b1bf58-20260918.txt",
+      "sha256": "d85879792742592c710e891a0ca20ef5937933ff6fe4f0bbee511be2209062aa"
+    },
+    {
+      "kind": "final_model",
+      "id": "morning-t330-f3f937c924b1bf58-20260919",
+      "horizon": "morning",
+      "tree_id": "t330-f3f937c924b1bf58",
+      "iteration": 60,
+      "seed": 20260919,
+      "bytes": 119289,
+      "path": "/home/wangly/hdd-store/outputs/sirui/szse344-selection-test-20261107/models/morning-t330-f3f937c924b1bf58-20260919.txt",
+      "sha256": "7efc8403b25e88fd969901b66da5c059c1319e06157c0e46ce016e01bb2d97c1"
+    },
+    {
+      "kind": "final_model",
+      "id": "morning-t330-f3f937c924b1bf58-20260920",
+      "horizon": "morning",
+      "tree_id": "t330-f3f937c924b1bf58",
+      "iteration": 60,
+      "seed": 20260920,
+      "bytes": 118583,
+      "path": "/home/wangly/hdd-store/outputs/sirui/szse344-selection-test-20261107/models/morning-t330-f3f937c924b1bf58-20260920.txt",
+      "sha256": "a5134630366dc330e78eead403068c24e5c146ff7743d87b575a3ae8f5bbe7a7"
+    },
+    {
+      "kind": "final_model",
+      "id": "morning-t330-f3f937c924b1bf58-20260921",
+      "horizon": "morning",
+      "tree_id": "t330-f3f937c924b1bf58",
+      "iteration": 60,
+      "seed": 20260921,
+      "bytes": 119301,
+      "path": "/home/wangly/hdd-store/outputs/sirui/szse344-selection-test-20261107/models/morning-t330-f3f937c924b1bf58-20260921.txt",
+      "sha256": "984ac5edd439eed125f9f410af2f3ab52834412b07ef28776ab290ad1d318612"
+    },
+    {
+      "kind": "final_model",
+      "id": "morning-t330-f3f937c924b1bf58-20260922",
+      "horizon": "morning",
+      "tree_id": "t330-f3f937c924b1bf58",
+      "iteration": 60,
+      "seed": 20260922,
+      "bytes": 118873,
+      "path": "/home/wangly/hdd-store/outputs/sirui/szse344-selection-test-20261107/models/morning-t330-f3f937c924b1bf58-20260922.txt",
+      "sha256": "37c044c42c12caf7fc75adba2db9be1b4313a2f45eca1332e8145318b4143968"
+    },
+    {
+      "kind": "final_model",
+      "id": "morning-t330-210170a794dc5a4c-20260918",
+      "horizon": "morning",
+      "tree_id": "t330-210170a794dc5a4c",
+      "iteration": 50,
+      "seed": 20260918,
+      "bytes": 335295,
+      "path": "/home/wangly/hdd-store/outputs/sirui/szse344-selection-test-20261107/models/morning-t330-210170a794dc5a4c-20260918.txt",
+      "sha256": "40663f0992dbe2ee982fe2288a4bf178768424c74576e70f9912ee98816e7ac7"
+    },
+    {
+      "kind": "final_model",
+      "id": "morning-t330-210170a794dc5a4c-20260919",
+      "horizon": "morning",
+      "tree_id": "t330-210170a794dc5a4c",
+      "iteration": 50,
+      "seed": 20260919,
+      "bytes": 335203,
+      "path": "/home/wangly/hdd-store/outputs/sirui/szse344-selection-test-20261107/models/morning-t330-210170a794dc5a4c-20260919.txt",
+      "sha256": "1a0484e9f80998d838a9122094974e4cdf112e5fb154511ad37a3971933f94e1"
+    },
+    {
+      "kind": "final_model",
+      "id": "morning-t330-210170a794dc5a4c-20260920",
+      "horizon": "morning",
+      "tree_id": "t330-210170a794dc5a4c",
+      "iteration": 50,
+      "seed": 20260920,
+      "bytes": 335041,
+      "path": "/home/wangly/hdd-store/outputs/sirui/szse344-selection-test-20261107/models/morning-t330-210170a794dc5a4c-20260920.txt",
+      "sha256": "ed12b96c4b672e3f4d56918d9aa447c9248a9a50a1d59ac09c7b359dc7ed6b93"
+    },
+    {
+      "kind": "final_model",
+      "id": "morning-t330-210170a794dc5a4c-20260921",
+      "horizon": "morning",
+      "tree_id": "t330-210170a794dc5a4c",
+      "iteration": 50,
+      "seed": 20260921,
+      "bytes": 334956,
+      "path": "/home/wangly/hdd-store/outputs/sirui/szse344-selection-test-20261107/models/morning-t330-210170a794dc5a4c-20260921.txt",
+      "sha256": "114fdba3c814445034b1ee8b8dd8d45cf834f4cffef148e0323d55c83a297f94"
+    },
+    {
+      "kind": "final_model",
+      "id": "morning-t330-210170a794dc5a4c-20260922",
+      "horizon": "morning",
+      "tree_id": "t330-210170a794dc5a4c",
+      "iteration": 50,
+      "seed": 20260922,
+      "bytes": 334869,
+      "path": "/home/wangly/hdd-store/outputs/sirui/szse344-selection-test-20261107/models/morning-t330-210170a794dc5a4c-20260922.txt",
+      "sha256": "255796711e52e1c17e1ff72f8c5f8cb76e0bde8fafdb3e5f354933afd9efdd73"
+    },
+    {
+      "kind": "final_model",
+      "id": "morning-t330-e77755d77e29752f-20260918",
+      "horizon": "morning",
+      "tree_id": "t330-e77755d77e29752f",
+      "iteration": 60,
+      "seed": 20260918,
+      "bytes": 210730,
+      "path": "/home/wangly/hdd-store/outputs/sirui/szse344-selection-test-20261107/models/morning-t330-e77755d77e29752f-20260918.txt",
+      "sha256": "7b6d26d136be2b2ed180bbfd7738b83189ded5b1d58febd4a2abb58836e94b57"
+    },
+    {
+      "kind": "final_model",
+      "id": "morning-t330-e77755d77e29752f-20260919",
+      "horizon": "morning",
+      "tree_id": "t330-e77755d77e29752f",
+      "iteration": 60,
+      "seed": 20260919,
+      "bytes": 210919,
+      "path": "/home/wangly/hdd-store/outputs/sirui/szse344-selection-test-20261107/models/morning-t330-e77755d77e29752f-20260919.txt",
+      "sha256": "599fd66adafa55278b6b98d267995f33b4a15fcfabc5e0f00fff9f8fba96fd55"
+    },
+    {
+      "kind": "final_model",
+      "id": "morning-t330-e77755d77e29752f-20260920",
+      "horizon": "morning",
+      "tree_id": "t330-e77755d77e29752f",
+      "iteration": 60,
+      "seed": 20260920,
+      "bytes": 210779,
+      "path": "/home/wangly/hdd-store/outputs/sirui/szse344-selection-test-20261107/models/morning-t330-e77755d77e29752f-20260920.txt",
+      "sha256": "0591166fd4788fd0dd5dee19c509201a77e446646740fc7cbe0dd56422abc6ca"
+    },
+    {
+      "kind": "final_model",
+      "id": "morning-t330-e77755d77e29752f-20260921",
+      "horizon": "morning",
+      "tree_id": "t330-e77755d77e29752f",
+      "iteration": 60,
+      "seed": 20260921,
+      "bytes": 211157,
+      "path": "/home/wangly/hdd-store/outputs/sirui/szse344-selection-test-20261107/models/morning-t330-e77755d77e29752f-20260921.txt",
+      "sha256": "bb190a28ba0fc31deaef9a69f80f696ddad0d244e776dda41a2179886165032d"
+    },
+    {
+      "kind": "final_model",
+      "id": "morning-t330-e77755d77e29752f-20260922",
+      "horizon": "morning",
+      "tree_id": "t330-e77755d77e29752f",
+      "iteration": 60,
+      "seed": 20260922,
+      "bytes": 210949,
+      "path": "/home/wangly/hdd-store/outputs/sirui/szse344-selection-test-20261107/models/morning-t330-e77755d77e29752f-20260922.txt",
+      "sha256": "4f9a51f80ec20e74ad017dbc84e2535b6a25f83570796ab0ffbacfee86dc3bdf"
+    },
+    {
+      "kind": "final_model",
+      "id": "close-t330-25e7bb54e67326f1-20260918",
+      "horizon": "close",
+      "tree_id": "t330-25e7bb54e67326f1",
+      "iteration": 90,
+      "seed": 20260918,
+      "bytes": 555990,
+      "path": "/home/wangly/hdd-store/outputs/sirui/szse344-selection-test-20261107/models/close-t330-25e7bb54e67326f1-20260918.txt",
+      "sha256": "9f0ec7f87c6da5660980cdef31b673b86997fafa1b07c1ea92335e124d94b395"
+    },
+    {
+      "kind": "final_model",
+      "id": "close-t330-25e7bb54e67326f1-20260919",
+      "horizon": "close",
+      "tree_id": "t330-25e7bb54e67326f1",
+      "iteration": 90,
+      "seed": 20260919,
+      "bytes": 549382,
+      "path": "/home/wangly/hdd-store/outputs/sirui/szse344-selection-test-20261107/models/close-t330-25e7bb54e67326f1-20260919.txt",
+      "sha256": "929875e28af0f44b3f7d41463a3eaa6e98a7f2f20e5d5ab7cdbcaf222f0eaec9"
+    },
+    {
+      "kind": "final_model",
+      "id": "close-t330-25e7bb54e67326f1-20260920",
+      "horizon": "close",
+      "tree_id": "t330-25e7bb54e67326f1",
+      "iteration": 90,
+      "seed": 20260920,
+      "bytes": 560400,
+      "path": "/home/wangly/hdd-store/outputs/sirui/szse344-selection-test-20261107/models/close-t330-25e7bb54e67326f1-20260920.txt",
+      "sha256": "f5a7cfe508668f462ae3eabc335b5d72b310b37318485e8874620372525f0613"
+    },
+    {
+      "kind": "final_model",
+      "id": "close-t330-25e7bb54e67326f1-20260921",
+      "horizon": "close",
+      "tree_id": "t330-25e7bb54e67326f1",
+      "iteration": 90,
+      "seed": 20260921,
+      "bytes": 554351,
+      "path": "/home/wangly/hdd-store/outputs/sirui/szse344-selection-test-20261107/models/close-t330-25e7bb54e67326f1-20260921.txt",
+      "sha256": "6ffcb3c571fe25adb5e9db792801fcc6b3962c94c9d5a4795bf6bcbb4843de2b"
+    },
+    {
+      "kind": "final_model",
+      "id": "close-t330-25e7bb54e67326f1-20260922",
+      "horizon": "close",
+      "tree_id": "t330-25e7bb54e67326f1",
+      "iteration": 90,
+      "seed": 20260922,
+      "bytes": 555441,
+      "path": "/home/wangly/hdd-store/outputs/sirui/szse344-selection-test-20261107/models/close-t330-25e7bb54e67326f1-20260922.txt",
+      "sha256": "dfcc15d9879919cf1af2c3199e415fc7a9a2abb3d6238305654d6dc4c3af6072"
+    },
+    {
+      "kind": "final_model",
+      "id": "close-t330-8f0ac4eb66eaa045-20260918",
+      "horizon": "close",
+      "tree_id": "t330-8f0ac4eb66eaa045",
+      "iteration": 100,
+      "seed": 20260918,
+      "bytes": 264724,
+      "path": "/home/wangly/hdd-store/outputs/sirui/szse344-selection-test-20261107/models/close-t330-8f0ac4eb66eaa045-20260918.txt",
+      "sha256": "52fa2354459e2b53f8fe486bd2fd019dc3364c67280786f75a3aa1ef0c435524"
+    },
+    {
+      "kind": "final_model",
+      "id": "close-t330-8f0ac4eb66eaa045-20260919",
+      "horizon": "close",
+      "tree_id": "t330-8f0ac4eb66eaa045",
+      "iteration": 100,
+      "seed": 20260919,
+      "bytes": 263850,
+      "path": "/home/wangly/hdd-store/outputs/sirui/szse344-selection-test-20261107/models/close-t330-8f0ac4eb66eaa045-20260919.txt",
+      "sha256": "e692a690556d1933cc935ead8715b4df23f380c6b278bbcdc250322c5e8be3d9"
+    },
+    {
+      "kind": "final_model",
+      "id": "close-t330-8f0ac4eb66eaa045-20260920",
+      "horizon": "close",
+      "tree_id": "t330-8f0ac4eb66eaa045",
+      "iteration": 100,
+      "seed": 20260920,
+      "bytes": 264037,
+      "path": "/home/wangly/hdd-store/outputs/sirui/szse344-selection-test-20261107/models/close-t330-8f0ac4eb66eaa045-20260920.txt",
+      "sha256": "0be9e8f8c75026de298e21a22efd62a66db8409576ec34ebaf181942c017e464"
+    },
+    {
+      "kind": "final_model",
+      "id": "close-t330-8f0ac4eb66eaa045-20260921",
+      "horizon": "close",
+      "tree_id": "t330-8f0ac4eb66eaa045",
+      "iteration": 100,
+      "seed": 20260921,
+      "bytes": 261337,
+      "path": "/home/wangly/hdd-store/outputs/sirui/szse344-selection-test-20261107/models/close-t330-8f0ac4eb66eaa045-20260921.txt",
+      "sha256": "a88ba6df46b717d13cf86f35d1f53baeeffa5bceae32d14bc6cb2bbf1b90a4e0"
+    },
+    {
+      "kind": "final_model",
+      "id": "close-t330-8f0ac4eb66eaa045-20260922",
+      "horizon": "close",
+      "tree_id": "t330-8f0ac4eb66eaa045",
+      "iteration": 100,
+      "seed": 20260922,
+      "bytes": 266424,
+      "path": "/home/wangly/hdd-store/outputs/sirui/szse344-selection-test-20261107/models/close-t330-8f0ac4eb66eaa045-20260922.txt",
+      "sha256": "4a84fd71c1592b8866eb8f36496144484c4d2eb7da7eb7a04db9adc284e969fd"
+    },
+    {
+      "kind": "final_model",
+      "id": "close-t330-e77755d77e29752f-20260918",
+      "horizon": "close",
+      "tree_id": "t330-e77755d77e29752f",
+      "iteration": 60,
+      "seed": 20260918,
+      "bytes": 210864,
+      "path": "/home/wangly/hdd-store/outputs/sirui/szse344-selection-test-20261107/models/close-t330-e77755d77e29752f-20260918.txt",
+      "sha256": "671cf27eac09cc2a87255eee533a3c34666f4dce6e332824db848cf790d398fe"
+    },
+    {
+      "kind": "final_model",
+      "id": "close-t330-e77755d77e29752f-20260919",
+      "horizon": "close",
+      "tree_id": "t330-e77755d77e29752f",
+      "iteration": 60,
+      "seed": 20260919,
+      "bytes": 210994,
+      "path": "/home/wangly/hdd-store/outputs/sirui/szse344-selection-test-20261107/models/close-t330-e77755d77e29752f-20260919.txt",
+      "sha256": "9e52d7159677e282d236eb6ea4410ddacc50d0ecdf49ca238547a94ac50726b6"
+    },
+    {
+      "kind": "final_model",
+      "id": "close-t330-e77755d77e29752f-20260920",
+      "horizon": "close",
+      "tree_id": "t330-e77755d77e29752f",
+      "iteration": 60,
+      "seed": 20260920,
+      "bytes": 210930,
+      "path": "/home/wangly/hdd-store/outputs/sirui/szse344-selection-test-20261107/models/close-t330-e77755d77e29752f-20260920.txt",
+      "sha256": "b1f1fbb405b1b73885010d8e1b9630a2af2a8cc96d117453088fb94bf5e75466"
+    },
+    {
+      "kind": "final_model",
+      "id": "close-t330-e77755d77e29752f-20260921",
+      "horizon": "close",
+      "tree_id": "t330-e77755d77e29752f",
+      "iteration": 60,
+      "seed": 20260921,
+      "bytes": 210888,
+      "path": "/home/wangly/hdd-store/outputs/sirui/szse344-selection-test-20261107/models/close-t330-e77755d77e29752f-20260921.txt",
+      "sha256": "f7962b406fe6c6d826ba385ba4aa85d72630f860b029fec88878e9f2c3bbf985"
+    },
+    {
+      "kind": "final_model",
+      "id": "close-t330-e77755d77e29752f-20260922",
+      "horizon": "close",
+      "tree_id": "t330-e77755d77e29752f",
+      "iteration": 60,
+      "seed": 20260922,
+      "bytes": 210810,
+      "path": "/home/wangly/hdd-store/outputs/sirui/szse344-selection-test-20261107/models/close-t330-e77755d77e29752f-20260922.txt",
+      "sha256": "deec95928b1ab174e87fdff716f9cb7dac4dbf7ea57b49d2b1747afebf754d50"
+    },
+    {
+      "kind": "final_model",
+      "id": "close-t330-34e9f4cf59dcf568-20260918",
+      "horizon": "close",
+      "tree_id": "t330-34e9f4cf59dcf568",
+      "iteration": 50,
+      "seed": 20260918,
+      "bytes": 333045,
+      "path": "/home/wangly/hdd-store/outputs/sirui/szse344-selection-test-20261107/models/close-t330-34e9f4cf59dcf568-20260918.txt",
+      "sha256": "2c4ee72336a915fa3bdbf7da55459f7507e58d347852d6d527e9263ccae57205"
+    },
+    {
+      "kind": "final_model",
+      "id": "close-t330-34e9f4cf59dcf568-20260919",
+      "horizon": "close",
+      "tree_id": "t330-34e9f4cf59dcf568",
+      "iteration": 50,
+      "seed": 20260919,
+      "bytes": 333211,
+      "path": "/home/wangly/hdd-store/outputs/sirui/szse344-selection-test-20261107/models/close-t330-34e9f4cf59dcf568-20260919.txt",
+      "sha256": "9761d5382b31aa088c91694a3ef3c4b1c6c01a187e802b0589ef50a687301121"
+    },
+    {
+      "kind": "final_model",
+      "id": "close-t330-34e9f4cf59dcf568-20260920",
+      "horizon": "close",
+      "tree_id": "t330-34e9f4cf59dcf568",
+      "iteration": 50,
+      "seed": 20260920,
+      "bytes": 332868,
+      "path": "/home/wangly/hdd-store/outputs/sirui/szse344-selection-test-20261107/models/close-t330-34e9f4cf59dcf568-20260920.txt",
+      "sha256": "4782bd3fd491d01e1d19a4d6ac16af50e435b9c6abaaaf404b1fb38a424c18ff"
+    },
+    {
+      "kind": "final_model",
+      "id": "close-t330-34e9f4cf59dcf568-20260921",
+      "horizon": "close",
+      "tree_id": "t330-34e9f4cf59dcf568",
+      "iteration": 50,
+      "seed": 20260921,
+      "bytes": 332833,
+      "path": "/home/wangly/hdd-store/outputs/sirui/szse344-selection-test-20261107/models/close-t330-34e9f4cf59dcf568-20260921.txt",
+      "sha256": "061d8eab484b0586a8e971795d5a07491dccc97621880f8c8ca3277ad8964bcd"
+    },
+    {
+      "kind": "final_model",
+      "id": "close-t330-34e9f4cf59dcf568-20260922",
+      "horizon": "close",
+      "tree_id": "t330-34e9f4cf59dcf568",
+      "iteration": 50,
+      "seed": 20260922,
+      "bytes": 333206,
+      "path": "/home/wangly/hdd-store/outputs/sirui/szse344-selection-test-20261107/models/close-t330-34e9f4cf59dcf568-20260922.txt",
+      "sha256": "ebb7336e49c2aa9b1e8c1439f91ff84ae1fe3eae8684d5d1c20b081bbc74033a"
+    },
+    {
+      "kind": "final_model",
+      "id": "close-t330-8163f87e94fa3686-20260918",
+      "horizon": "close",
+      "tree_id": "t330-8163f87e94fa3686",
+      "iteration": 110,
+      "seed": 20260918,
+      "bytes": 364678,
+      "path": "/home/wangly/hdd-store/outputs/sirui/szse344-selection-test-20261107/models/close-t330-8163f87e94fa3686-20260918.txt",
+      "sha256": "df6498155646316b792a76b05bbbf7b11c58059d81a9cf1a9983e7f3e237038f"
+    },
+    {
+      "kind": "final_model",
+      "id": "close-t330-8163f87e94fa3686-20260919",
+      "horizon": "close",
+      "tree_id": "t330-8163f87e94fa3686",
+      "iteration": 110,
+      "seed": 20260919,
+      "bytes": 365187,
+      "path": "/home/wangly/hdd-store/outputs/sirui/szse344-selection-test-20261107/models/close-t330-8163f87e94fa3686-20260919.txt",
+      "sha256": "ca82399df9bfd62c23f56c561b13c3f381f2cb510869fc6d39277f04b3ab4773"
+    },
+    {
+      "kind": "final_model",
+      "id": "close-t330-8163f87e94fa3686-20260920",
+      "horizon": "close",
+      "tree_id": "t330-8163f87e94fa3686",
+      "iteration": 110,
+      "seed": 20260920,
+      "bytes": 364903,
+      "path": "/home/wangly/hdd-store/outputs/sirui/szse344-selection-test-20261107/models/close-t330-8163f87e94fa3686-20260920.txt",
+      "sha256": "3a829fc86cf68bf168a101b149a40503f1323cb4b5e6cf6598f6b31e70c17347"
+    },
+    {
+      "kind": "final_model",
+      "id": "close-t330-8163f87e94fa3686-20260921",
+      "horizon": "close",
+      "tree_id": "t330-8163f87e94fa3686",
+      "iteration": 110,
+      "seed": 20260921,
+      "bytes": 363375,
+      "path": "/home/wangly/hdd-store/outputs/sirui/szse344-selection-test-20261107/models/close-t330-8163f87e94fa3686-20260921.txt",
+      "sha256": "b3d79af79a1521fb061639333c9e6a2bcefa3dcf3cc0189da10126b4496f67ba"
+    },
+    {
+      "kind": "final_model",
+      "id": "close-t330-8163f87e94fa3686-20260922",
+      "horizon": "close",
+      "tree_id": "t330-8163f87e94fa3686",
+      "iteration": 110,
+      "seed": 20260922,
+      "bytes": 365539,
+      "path": "/home/wangly/hdd-store/outputs/sirui/szse344-selection-test-20261107/models/close-t330-8163f87e94fa3686-20260922.txt",
+      "sha256": "4c6e11e3eda1336b8869cda62061659d825ff0879652a264022f32b77ba404c4"
+    },
+    {
+      "kind": "test_prediction",
+      "id": "morning-seen",
+      "horizon": "morning",
+      "stage": "seen",
+      "bytes": 62977507,
+      "path": "/home/wangly/hdd-store/outputs/sirui/szse344-selection-test-20261107/test/morning-seen.parquet",
+      "sha256": "0f3a3350f216f482f81a107847d1aa51a85bfcfab4428165477b1c0428822a4e"
+    },
+    {
+      "kind": "test_prediction",
+      "id": "close-seen",
+      "horizon": "close",
+      "stage": "seen",
+      "bytes": 62377550,
+      "path": "/home/wangly/hdd-store/outputs/sirui/szse344-selection-test-20261107/test/close-seen.parquet",
+      "sha256": "e0432ce45d9b2ee9406ae76b0d2a831183b47ba63e8ba24c794c99904e68b586"
+    },
+    {
+      "kind": "test_prediction",
+      "id": "morning-unseen",
+      "horizon": "morning",
+      "stage": "unseen",
+      "bytes": 35569009,
+      "path": "/home/wangly/hdd-store/outputs/sirui/szse344-selection-test-20261107/test/morning-unseen.parquet",
+      "sha256": "6e8f4a391abf0c879cd5e050c57e2c2274a027361490f65a4b928dc9ce30b8e4"
+    },
+    {
+      "kind": "test_prediction",
+      "id": "close-unseen",
+      "horizon": "close",
+      "stage": "unseen",
+      "bytes": 35302156,
+      "path": "/home/wangly/hdd-store/outputs/sirui/szse344-selection-test-20261107/test/close-unseen.parquet",
+      "sha256": "9f1f5a093d5e0b125a6c2bbbed09712367aeec70d5448583fe99d7e3680bbaa0"
+    },
+    {
+      "kind": "d20_daily",
+      "id": "development-morning",
+      "bytes": 8356207,
+      "path": "/home/wangly/hdd-store/outputs/sirui/szse344-absolute-returns-20261108/development-morning.parquet",
+      "sha256": "47bda1130c48b3b57ed967ee25d48514bc575ce3844382cdb037aea986f9bea2"
+    },
+    {
+      "kind": "d20_daily",
+      "id": "development-close",
+      "bytes": 8482921,
+      "path": "/home/wangly/hdd-store/outputs/sirui/szse344-absolute-returns-20261108/development-close.parquet",
+      "sha256": "dc7ac1706d21d7153bcf11df56579a365e6d0f38f3236fe910af3e3c0c14d546"
+    },
+    {
+      "kind": "d20_daily",
+      "id": "test-morning-seen",
+      "bytes": 4801055,
+      "path": "/home/wangly/hdd-store/outputs/sirui/szse344-absolute-returns-20261108/test-morning-seen.parquet",
+      "sha256": "42933a7aaedc506f801b52ecb1206c72ef70443b90fdc95460ba1dd849cdfc07"
+    },
+    {
+      "kind": "d20_daily",
+      "id": "test-close-seen",
+      "bytes": 4919389,
+      "path": "/home/wangly/hdd-store/outputs/sirui/szse344-absolute-returns-20261108/test-close-seen.parquet",
+      "sha256": "50aa02a9a27ed4ce10f40d9f0d2d43a3c8e178c7241e88a352b4af8e7a05372c"
+    },
+    {
+      "kind": "d20_daily",
+      "id": "test-morning-unseen",
+      "bytes": 2245201,
+      "path": "/home/wangly/hdd-store/outputs/sirui/szse344-absolute-returns-20261108/test-morning-unseen.parquet",
+      "sha256": "102449d79bea717204912232d1824aa4b4e5bba83aae1ab266f9832da3f7146b"
+    },
+    {
+      "kind": "d20_daily",
+      "id": "test-close-unseen",
+      "bytes": 2303118,
+      "path": "/home/wangly/hdd-store/outputs/sirui/szse344-absolute-returns-20261108/test-close-unseen.parquet",
+      "sha256": "d7c9e6685b5934147497c26196b3fc3e787d60e20124bbfcfdcbcf5e8dc40831"
+    }
+  ],
+  "readback": {
+    "status": "verified",
+    "started_at": "2026-11-08T14:23:13.485335+00:00",
+    "completed_at": "2026-11-08T14:23:25.929010+00:00",
+    "elapsed_seconds": 12.443658784031868,
+    "server_head": "d32792e40f9f620113aa3da33900636993c890d1",
+    "server_checkout_modified": false,
+    "interpreter": "/usr/bin/python3.14",
+    "implementation": [
+      "algobench.artifact_io.ObjectPublication.read_json(with_sha256=True)",
+      "algobench.artifact_io.ObjectPublication.object_size",
+      "algobench.artifact_io.ObjectPublication.readback_sha256"
+    ],
+    "object_order": "sequential",
+    "complete_object_hashes": 110,
+    "source_documents_verified": 5,
+    "d20_result_verified": true
+  },
+  "formal_link": {
+    "path": "/home/wangly/hdd-store/outputs/sirui/formal-results/szse344-baseline-v1",
+    "target": "/home/wangly/hdd-store/outputs/sirui/szse344-selection-test-20261107",
+    "status": "verified",
+    "verified_at": "2026-11-08T22:29:22.649117+08:00",
+    "created": true,
+    "new_entries": [
+      "szse344-baseline-v1"
+    ],
+    "removed_entries": [],
+    "other_entries_unchanged": true,
+    "before_count": 12,
+    "after_count": 13,
+    "before_inventory_sha256": "ec322230094e3946e531925400125ee4831bd591740e81819609282adb572653",
+    "server_head": "d32792e40f9f620113aa3da33900636993c890d1"
+  },
+  "artifacts": {
+    "server_payload_copies": 0,
+    "server_file_writes": "仅 formal_link 所列链接",
+    "local_temporary_root": "D:\\MG\\_TaskRuntime\\sirui\\szse344-baseline-registration-20261108",
+    "local_temporary_budget_bytes": 2097152,
+    "retention_source": "本登记 md/json、已签收对象及协调目录中的开始和结束记录",
+    "temporary_cleanup": "已释放 5 个本任务临时文件，共 131758 逻辑字节；任务临时目录已不存在",
+    "review_date": "2026-11-15",
+    "local_cleanup": {
+      "removed_files": 5,
+      "removed_logical_bytes": 131758,
+      "task_root_absent": true,
+      "remaining": []
+    }
+  }
+}
