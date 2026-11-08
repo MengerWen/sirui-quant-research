@@ -85,3 +85,5 @@
 E1 验证：Windows 独立 runner 覆盖 102 个相关测试；累计 100 项回归通过，D20 与历史学习率两个文件的 23 项通过，二者合计覆盖全部 102 项。证据为本任务控制目录的 `e1-r01.log`、`e1-r02.log` 及 runner JSON。冻结旧实现输出的 rows/daily/summary SHA 为 `33e52975b3a7bb3d11ce09ad2f4df8693a862936fd3d07522d339e79af47fce4`，显式 excess 路径逐字节一致。新口径覆盖四档 q、q/2、并列、禁入、缺失出场、全市场事后基准和 A 待定状态跨分片归约。
 
 离线编排入口为 `scripts/recompute_szse344_absolute_returns.py`。单模型评价直接使用 `EvaluationWorkers(4, 4, evaluator=evaluate_checkpoint)`，保留既有 spawn、共享 CPU 槽和仅传评价字段的行为。新增标签对齐函数只接收已签收预测键，核对其集合恰等于原 `selection_eligible`，按原键序重排；不加载或重算因子。容量组合沿用 `client.account`、W5 保守基数及 `SYSTEM_FREE_RESERVE_BYTES`，按本任务 96 MiB 包络准入；现有 `first.admission` 固定为训练包络，故不原样调用。写入探针使用 `ObjectPublication.upload/readback_sha256` 和 `Objects.head/hash/delete/absent`，限定本任务前缀；准备、条件删除、缺失核对分别执行。model328 的专用探针限制在因子库命名空间，不适用于此根。13 项 D20 与编排测试通过，另一次 5 项编排回归通过（`e2-r01.log`、`e2-r02.log`）。
+
+精度合同：T2 的 `verify_replay` 比较原生预测下的累计量，`prediction_table` 随后把预测转换为 float32 保存。离线重算按本 PLAN 使用已存 float32；新 excess 路径与 `8cc53ec2` 旧评价器在完全相同的已存输入上逐字段、逐位核对。原生累计量与保存精度引起的边界并列差异另列 `legacy_replay.native_differences`，单列全市场 L5 是否一致，不把 T2 原生核对凭证改写成保存后的预测逐位等价。此项复用已发布 Git 对象中的旧评价器，不训练，也不改变预测、成员、轮数或门槛。

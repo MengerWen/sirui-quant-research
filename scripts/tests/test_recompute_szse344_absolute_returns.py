@@ -83,3 +83,20 @@ def test_phase_measures_cpu_delta_and_wall_instead_of_cumulative_cpu(monkeypatch
     with task.phase('test', ledger):
         pass
     assert ledger[0]['cpu_seconds'] == 4 and ledger[0]['effective_cores'] == 2
+
+
+def test_signed_float32_uses_same_input_excess_reference_and_reports_native_precision(monkeypatch):
+    from types import SimpleNamespace
+    block = SimpleNamespace(trade_date='2025-01-06', size=4, stock_codes=np.array(list('abcd')),
+        raw_return=np.array([.1, .2, .3, .4]), short_return=np.array([-.1, -.2, -.3, -.4]),
+        mid_return=np.array([.11, .21, .31, .41]), no_long=np.zeros(4, bool), no_short=np.zeros(4, bool))
+    scores = np.arange(4, dtype=np.float32)
+    original, _ = task.excess_reference().evaluate_checkpoint({'family': 'regression'}, [scores], [block])
+    expected = [dict(**r, fold_id='f1', iteration=10) for r in original]
+    expected[0]['short'] = dict(expected[0]['short'], sum=999.)
+    monkeypatch.setattr(task.w5.v4, 'read_json', lambda *args: expected)
+    result = task.verify_saved_originals(dict(iteration=10, totals=dict(path='signed', sha256='sha')),
+        scores, [block], [SimpleNamespace(fold_id='f1', validation_dates=['2025-01-06'])], None)
+    assert result['saved_float32_vs_8cc53ec2_rows'] == 12
+    assert result['native_matching_rows'] == 11 and result['native_full_market_L5_totals_match']
+    assert result['native_differences'][0]['field'] == 'short'

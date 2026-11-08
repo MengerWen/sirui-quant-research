@@ -6,6 +6,7 @@ from collections import Counter, defaultdict
 from concurrent.futures import ThreadPoolExecutor
 from contextlib import contextmanager
 from datetime import date, datetime, timezone
+from functools import lru_cache
 import json
 import os
 from pathlib import Path
@@ -13,7 +14,7 @@ import shutil
 import subprocess
 import sys
 import time
-from types import SimpleNamespace
+from types import ModuleType, SimpleNamespace
 
 import _bootstrap
 import numpy as np
@@ -172,15 +173,44 @@ def evaluate_models(blocks, predictions, identities, subsets):
 def verify_saved_originals(receipts, predictions, blocks, folds, subsets):
     by_day = {str(b.trade_date): (b, score) for b, score in
               zip(blocks, report.split_scores(predictions, blocks), strict=True)}
-    observed = []
+    observed, reference = [], []
+    legacy = excess_reference()
     for fold in folds:
         selected = [by_day[str(d)] for d in fold.validation_dates]
         rows, _ = evaluate_checkpoint({'family': 'regression'}, [s for _, s in selected],
             [b for b, _ in selected], subsets=subsets, return_basis='excess')
         observed += [dict(**r, fold_id=fold.fold_id, iteration=receipts['iteration']) for r in rows]
+        original, _ = legacy.evaluate_checkpoint({'family': 'regression'}, [s for _, s in selected],
+            [b for b, _ in selected], subsets=subsets)
+        reference += [dict(**r, fold_id=fold.fold_id, iteration=receipts['iteration']) for r in original]
     bound = receipts['totals']
     expected = w5.v4.read_json(Path(bound['path']), bound['sha256'])
-    return d19.verify_replay(expected, observed, receipts['iteration'])
+    identical = d19.verify_replay(reference, observed, receipts['iteration'])
+    native, saved = [d19.accumulation_rows(rows, receipts['iteration']) for rows in (expected, observed)]
+    if native.keys() != saved.keys():
+        raise ContractError('Saved OOF evaluation lacks native accumulator coverage')
+    differences = []
+    for key, row in native.items():
+        for field, value in row.items():
+            if field not in saved[key] or w5.first.encoded(value) != w5.first.encoded(saved[key][field]):
+                differences.append(dict(fold_id=key[0], subset=key[1], strategy=key[2], q=key[3],
+                    field=field, native=value, saved=saved[key].get(field)))
+    return dict(saved_float32_vs_8cc53ec2_rows=identical, native_rows=len(native),
+        native_matching_rows=len(native)-len({(r['fold_id'], r['subset'], r['strategy'], r['q']) for r in differences}),
+        native_full_market_L5_totals_match=not any((r['subset'], r['strategy'], r['q'], r['field']) ==
+            ('all', 'L', .05, 'total') for r in differences), native_differences=differences)
+
+
+@lru_cache(maxsize=1)
+def excess_reference():
+    """The published historical evaluator provides a same-input numerical reference."""
+    path = '因子/algobench/src/algobench/ml/szse344_evaluation.py'
+    source = subprocess.check_output(['git', 'show', '8cc53ec2:'+path])
+    module = ModuleType('algobench.ml._d20_excess_reference')
+    module.__package__ = 'algobench.ml'
+    sys.modules[module.__name__] = module
+    exec(compile(source, '<8cc53ec2:'+path+'>', 'exec'), module.__dict__)
+    return module
 
 
 def evaluate_ensemble(blocks, scores, subsets, controls):
@@ -359,7 +389,7 @@ def main():
                 raise ContractError('Signed test calendar must contain 258 days')
             controls = report.industry_and_size(sorted(set(days+test_days)))
             subsets, _ = w5.v4.prepare_subsets(folds)
-        development, benchmark_maps = {}, {}
+        development, benchmark_maps, legacy_replay = {}, {}, {}
         for horizon in w5.HORIZONS:
             with phase('development-'+horizon, ledger):
                 receipts = [r for r in oof['receipts'] if r['horizon'] == horizon]
@@ -372,7 +402,9 @@ def main():
                     predictions = list(pool.map(lambda r: report.read_oof(r, expected), receipts))
                 replay = {r['id']: verify_saved_originals(r, p, blocks, folds, subsets)
                           for r, p in zip(receipts, predictions, strict=True) if r['seed'] == d19.SEEDS[0]}
-                emit('saved_oof_excess_verified', horizon=horizon, rows=replay)
+                legacy_replay[horizon] = replay
+                emit('saved_oof_excess_verified', horizon=horizon,
+                    rows={key: {k: v for k, v in row.items() if k != 'native_differences'} for key, row in replay.items()})
                 identities = [{k: r[k] for k in ('id', 'tree_id', 'iteration', 'seed')} for r in receipts]
                 identity = dict(source_identity, horizon=horizon, segment='development')
                 development[horizon] = publish_group(store, 'development-'+horizon, identity,
@@ -410,7 +442,7 @@ def main():
             store.put('d18-audit.json', audit)
         result = dict(status='complete' if audit['unchanged'] else audit['status'], revision=revision,
             inputs=source_identity, development=development, test=results, d18=audit,
-            controls=controls[2], resources=ledger, capacity=capacity, training_calls=0,
+            controls=controls[2], legacy_replay=legacy_replay, resources=ledger, capacity=capacity, training_calls=0,
             model_prediction_calls=0, SQL_queries=0, published_bytes=store.published_bytes)
         store.put('result.json', result)
         durable_json(CONTROL/'outcome.json', dict(status=result['status'], revision=revision,
