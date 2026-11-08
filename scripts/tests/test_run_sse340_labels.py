@@ -15,17 +15,27 @@ def trial(seconds):
 def test_l2_projects_account_wall_without_dividing_sql_or_cpu_parallelism():
     result = run.l2_gate(trial(15.))
     assert result['passed'] and result['projected_683_seconds'] == 10245.
-    assert not run.l2_gate(trial(16.))['passed']
+    assert run.l2_gate(trial(16.))['passed']
     with pytest.raises(run.ContractError, match='三日'):
         run.l2_gate(list(reversed(trial(15.))))
 
 
-def test_l2_preserves_all_independent_days_but_blocks_l3_on_unreviewed_quotes():
+def test_l2_approved_two_sided_absence_reuses_original_receipts():
     rows = trial(10.)
     rows[0]['row']['review_cases'] = [dict(code='688615', window='entry', both_missing_seconds=3.)]
     gate = run.l2_gate(rows)
-    assert not gate['passed'] and len(gate['days']) == 3
-    assert gate['review_cases'] == [dict(date=run.DAYS[0], code='688615', window='entry', both_missing_seconds=3.)]
+    assert gate['passed'] and len(gate['days']) == 3
+    assert not gate['review_cases'] and gate['approval_revision'] == run.APPROVAL
+    rows[0]['row']['review_cases'][0]['crossed_count'] = 1
+    assert not run.l2_gate(rows)['passed']
+
+
+def test_l3_speed_gate_uses_measured_parallel_throughput_and_preserves_elapsed():
+    assert run.label_speed_gate(100., 30, .2)['status'] == 'continue'
+    assert run.label_speed_gate(100., 30, .05)['status'] == 'optimize'
+    assert run.label_speed_gate(100., 30, .05, optimized=True)['status'] == 'continue'
+    assert run.label_speed_gate(100., 30, .02, optimized=True)['status'] == 'stop'
+    assert run.label_speed_gate(500., 30, .2)['projected_683_seconds'] == 500.+653/.2
 
 
 def test_quote_science_reuses_signed_core_and_binds_sse_sources():

@@ -11,8 +11,10 @@ import multiprocessing as mp
 import os
 from pathlib import Path
 import subprocess
+from types import FunctionType, SimpleNamespace
 from tempfile import TemporaryDirectory
 import time
+import uuid
 
 import numpy as np
 import pandas as pd
@@ -25,6 +27,7 @@ from audit_sse340_reference import TASK, CONTROL, OUTPUT, admission
 from algobench.artifact_io import ObjectPublication
 from algobench.durable_control import durable_json
 from algobench.factor_candidates_batch1c import lagged_float_a_market_cap
+from algobench.formal_factor_resources import observe_scope_resources
 from algobench.ml.contracts import ContractError, logical_hash
 from algobench.ml.szse344_contract import immutable_json
 from algobench.ml.szse344_quotes import (WINDOWS, SNAPSHOT_COLUMNS, QuoteDuplicateAudit,
@@ -37,18 +40,26 @@ LABELS = OUTPUT / 'labels'
 DAYS = ['2024-10-08', '2025-07-01', '2026-06-30']
 _SOURCES = None
 _REVISION = None
+_CAPS = None
+_CLOCK = None
+APPROVAL = '7922939bec1b9431d71fb6bfc9e2a629d71f89cd'
 
 
 class LabelReview(ContractError):
     """任务书规定的报价或覆盖停止条件。"""
 
 
-def initialize():
-    global _SOURCES, _REVISION
+def initialize(cap_sha=None):
+    global _SOURCES, _REVISION, _CAPS
     pa.set_cpu_count(1); pa.set_io_thread_count(1)
     _SOURCES = sources.Sources()
     _REVISION = subprocess.check_output(['git', 'rev-parse', 'HEAD'], text=True).strip()
     HOT.mkdir(parents=True, exist_ok=True)
+    if cap_sha is not None:
+        path = HOT / 'capitalization.parquet'
+        if hashlib.sha256(path.read_bytes()).hexdigest() != cap_sha:
+            raise ContractError('共享容量市值缓存 SHA 不同')
+        _CAPS = pd.read_parquet(path)
 
 
 @lru_cache(maxsize=2)
@@ -123,6 +134,24 @@ def capitalization_for_day(day, codes, calendar, history):
     return cap
 
 
+def prepare_capitalization():
+    records = [_SOURCES.month_record(m) for m in sorted({d[:7] for d in _SOURCES.dates})]
+    def read(record, *, columns):
+        frame = sources.read_frame(record, columns=columns)
+        for column in ('close', 'circulation_a'):
+            frame[column] = pd.to_numeric(frame[column], errors='raise')
+        return frame
+    reader = SimpleNamespace(read_frame=read, L1_MANIFEST_SHA=logical_hash(records))
+    original = production.capitalization
+    reused = FunctionType(original.__code__, {**original.__globals__, 'sources': reader},
+                          original.__name__, original.__defaults__, original.__closure__)
+    wide, info = reused(dict(l1_manifest=dict(files=records, days=_SOURCES.dates),
+                              features=dict(dates=_SOURCES.dates)))
+    path = HOT / 'capitalization.parquet'; wide.to_parquet(path, compression='zstd')
+    digest = hashlib.sha256(path.read_bytes()).hexdigest()
+    return wide, digest, info
+
+
 def produce_day(day):
     existing = recover(day)
     if existing:
@@ -159,7 +188,7 @@ def produce_day(day):
         frame['missing_reference'] = False
     active = set(reference.loc[~reference.halted, 'code'])
     review = windows.loc[windows.code.isin(active) & (
-        windows.both_missing_seconds.gt(0) | windows.crossed_count.gt(0)
+        windows.crossed_count.gt(0)
         | (windows.uncovered_seconds.gt(0) & ~windows.missing_quote))]
     review_cases = json.loads(review[['code', 'window', 'both_missing_seconds', 'crossed_count',
         'uncovered_seconds', 'missing_quote', 'no_limit_price', 'bid_mean', 'ask_mean',
@@ -169,7 +198,9 @@ def produce_day(day):
     previous = [d for d in _SOURCES.calendar if d < day]
     prior = previous[-1] if previous else None
     cap = pd.Series(np.nan, index=codes, dtype=float)
-    if prior and prior >= _SOURCES.dates[0]:
+    if _CAPS is not None:
+        cap = _CAPS.loc[day].reindex(codes)
+    elif prior and prior >= _SOURCES.dates[0]:
         left = reference_month(prior[:7])
         history = left if prior[:7] == day[:7] else pd.concat([left, current], ignore_index=True)
         cap = capitalization_for_day(day, codes, _SOURCES.calendar, history)
@@ -178,6 +209,13 @@ def produce_day(day):
     old = {h: pd.DataFrame(dict(code=old.code, raw_return=old[column], label_valid=old[column].notna()))
         for h, column in [('m10', 'ret_10m'), ('morning', 'ret_lunch'), ('close', 'ret_close')]}
     audit['comparison'] = production.comparisons(labels, old, windows)
+    from summarize_szse344_quotes import paired_moments
+    audit['comparison_moments'] = []
+    for horizon, frame in labels.items():
+        previous = old[horizon].set_index('code').reindex(frame.code)
+        keep = frame.label_valid.to_numpy(bool) & previous.label_valid.fillna(False).to_numpy(bool)
+        audit['comparison_moments'].append(dict(horizon=horizon,
+            **paired_moments(frame.mid_return.to_numpy()[keep], previous.raw_return.to_numpy()[keep])))
     artifacts = {}
     with TemporaryDirectory(prefix=day+'-', dir=HOT) as tmp:
         for name, frame in dict(windows=windows, **labels).items():
@@ -205,35 +243,75 @@ def l2_gate(rows):
     walls = [r['row']['snapshot_wall_seconds'] for r in rows]
     projection = float(np.mean(walls)*683)
     review_cases = [dict(date=r['row']['date'], **case) for r in rows
-                    for case in r['row'].get('review_cases', [])]
-    return dict(passed=not review_cases and projection <= 3*3600, projected_683_seconds=projection,
+                    for case in r['row'].get('review_cases', [])
+                    if case.get('crossed_count', 0) or (case.get('uncovered_seconds', 0) and not case.get('missing_quote'))]
+    return dict(passed=not review_cases, approval_revision=APPROVAL, projected_683_seconds=projection,
         review_cases=review_cases,
         sampled_min_max_seconds=[min(walls)*683, max(walls)*683],
         boundary='账户共享SQL下的读取解析及按股归约，不重复除并发度',
         days=[r['receipt'] for r in rows])
 
 
+def label_speed_gate(elapsed, completed, throughput, *, optimized=False):
+    if not 0 < completed <= 683 or throughput <= 0 or elapsed < 0:
+        raise ContractError('标签速度门输入无效')
+    projected = elapsed + (683-completed) / throughput
+    status = ('stop' if optimized and projected > 6*3600 else
+              'optimize' if not optimized and projected > 3*3600 else 'continue')
+    return dict(elapsed_seconds=elapsed, completed=completed, throughput=throughput,
+        projected_683_seconds=projected, optimized=optimized, status=status)
+
+
+def scope_sample():
+    sample = observe_scope_resources(); scope = Path(sample['scope'])
+    cpu = dict(line.split() for line in (scope/'cpu.stat').read_text().splitlines())
+    sample.update(cpu_seconds=int(cpu['usage_usec'])/1e6,
+        memory_current_bytes=int((scope/'memory.current').read_text()))
+    if sample['memory_current_bytes'] >= 80 << 30:
+        raise ContractError('标签派发线 80 GiB 内存准入未通过')
+    return sample
+
+
 def main():
+    global _CAPS, _CLOCK
+    current_start = active_monotonic()
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--phase', choices=('l2', 'all'), default='all')
+    parser.add_argument('--optimized', action='store_true')
+    parser.add_argument('--workers', type=int, choices=(4,8,12))
     args = parser.parse_args()
     admission(); initialize()
     rows = [produce_day(day) for day in DAYS]
-    gate = l2_gate(rows); put_json('l2-gate.json', gate)
+    gate = l2_gate(rows); put_json('l2-approved-7922939b.json', gate)
     if not gate['passed']:
         if gate['review_cases']:
             raise LabelReview('L2 出现未审定的报价情形：' + json.dumps(gate['review_cases'], ensure_ascii=False))
-        raise LabelReview('L2 全期标签墙钟外推超过 3 小时：' + str(gate['projected_683_seconds']))
+        raise LabelReview('L2 放行未通过')
     if args.phase == 'l2':
         return
     selected = {r['row']['date']: r for r in rows}
     dev = [d for d in _SOURCES.dates if d <= '2025-10-08']
     if len(dev) != 425:
         raise ContractError('沪市 Development 不是 425 日')
+    state_path = CONTROL/'l3-state.json'
+    state = json.loads(state_path.read_text()) if state_path.exists() else dict(
+        science_hash=logical_hash(science()), elapsed_seconds=0., batches=[])
+    if state['science_hash'] != logical_hash(science()):
+        raise ContractError('L3 累计时钟科学身份不同')
+    previous_elapsed = state['elapsed_seconds']; run_id = uuid.uuid4().hex[:12]
+    elapsed = lambda: previous_elapsed + active_monotonic()-current_start
+    _CLOCK = (state_path, state, elapsed)
+    _CAPS, cap_sha, cap_info = prepare_capitalization()
+    with ThreadPoolExecutor(max_workers=8) as pool:
+        for row in pool.map(recover, _SOURCES.dates):
+            if row is not None:
+                selected[row['row']['date']] = row
     def batch(days, workers):
         admission()
         started = active_monotonic()
-        with ProcessPoolExecutor(max_workers=workers, mp_context=mp.get_context('spawn'), initializer=initialize) as pool:
+        before = scope_sample()
+        with ProcessPoolExecutor(max_workers=workers, mp_context=mp.get_context('spawn'), initializer=initialize,
+                                 initargs=(cap_sha,)) as pool:
             queue = iter(days)
             futures = {}
             def fill():
@@ -250,7 +328,10 @@ def main():
                         day = futures.pop(future)
                         row = future.result()
                         selected[day] = row
-                        durable_json(CONTROL/'label-progress.json', dict(completed=len(selected), expected=683))
+                        state.update(elapsed_seconds=elapsed(), completed=len(selected))
+                        durable_json(state_path, state)
+                        durable_json(CONTROL/'label-progress.json', dict(completed=len(selected), expected=683,
+                            elapsed_seconds=elapsed(), resources=scope_sample()))
                         if row['row'].get('review_cases'):
                             raise LabelReview('全期标签出现未审定报价：' + day)
                     fill()
@@ -259,15 +340,30 @@ def main():
                     future.cancel()
                 raise
         wall = active_monotonic()-started
-        return dict(workers=workers, dates=days, wall_seconds=wall, throughput_days_per_second=len(days)/wall)
+        after = scope_sample(); cpu = after['cpu_seconds']-before['cpu_seconds']
+        value = dict(workers=workers, dates=days, wall_seconds=wall, cpu_seconds=cpu,
+            effective_cores=cpu/wall, memory_peak_bytes=after['memory_peak_bytes'],
+            throughput_days_per_second=len(days)/wall)
+        state['batches'].append(value); state.update(elapsed_seconds=elapsed(), completed=len(selected))
+        durable_json(state_path, state)
+        return value
     pending = [d for d in dev if d not in selected]
-    benchmarks = []
-    for workers in (4, 8, 14):
-        days, pending = pending[:workers], pending[workers:]
-        benchmarks.append(batch(days, workers))
-    chosen = max(benchmarks, key=lambda row: row['throughput_days_per_second'])['workers']
-    put_json('parallelism.json', dict(selected_workers=chosen, measurements=benchmarks,
-        boundary='不同的正式起始日期批次，含进程初始化与完整发布；不重复取已签收快照'))
+    benchmarks = state.get('benchmarks', [])
+    if len(benchmarks) < 3:
+        for workers in (4, 8, 12):
+            if any(r['workers']==workers for r in benchmarks):
+                continue
+            days, pending = pending[:workers], pending[workers:]
+            if not days:
+                continue
+            benchmarks.append(batch(days, workers)); state['benchmarks']=benchmarks
+            durable_json(state_path, state)
+    fastest = max(benchmarks, key=lambda row: row['throughput_days_per_second'])
+    chosen = args.workers or fastest['workers']
+    speed = label_speed_gate(elapsed(), len(selected), fastest['throughput_days_per_second'], optimized=args.optimized)
+    put_json('l3-runs/'+run_id+'-speed.json', dict(**speed, selected_workers=chosen, measurements=benchmarks))
+    if speed['status'] != 'continue':
+        raise LabelReview('L3 速度门：'+json.dumps(speed))
     for days in (dev, [d for d in _SOURCES.dates if d not in dev]):
         pending = [d for d in days if d not in selected]
         if pending:
@@ -279,11 +375,21 @@ def main():
     if any(r is None for r in verified):
         raise ContractError('沪市标签全期回读缺日')
     collection = dict(schema='sse340-label-collection-v1', complete=True, science=science(),
-        science_hash=logical_hash(science()), dates=_SOURCES.dates, development=dev,
+        science_hash=logical_hash(science()), approval_revision=APPROVAL, l2_acceptance=gate,
+        dates=_SOURCES.dates, development=dev,
         days=[dict(date=r['row']['date'], receipt=r['receipt'], artifacts=r['row']['artifacts']) for r in verified])
     result = put_json('collection.json', collection)
+    state.update(elapsed_seconds=elapsed(), completed=683, collection=result, speed_gate=speed,
+                 capitalization=cap_info, revision=_REVISION)
+    durable_json(state_path, state); put_json('l3-runs/'+run_id+'-complete.json', state)
     print(json.dumps(dict(complete=True, collection=result)), flush=True)
 
 
 if __name__ == '__main__':
-    main()
+    try:
+        main()
+    finally:
+        if _CLOCK is not None:
+            clock_path, clock_state, clock_elapsed = _CLOCK
+            clock_state['elapsed_seconds'] = clock_elapsed()
+            durable_json(clock_path, clock_state)
