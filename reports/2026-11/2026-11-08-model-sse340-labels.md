@@ -8,6 +8,8 @@
 
 全期报告入口 `finalize_sse340_labels` 复用 `summarize_szse344_quotes.paired_moments/combine_moments`、`measure_szse344_quotes.distribution`、各日 `audit_day` 生成的容量及排除记录，以及现有 `put_json` 不可变发布。新增的逐日缺侧归约只消费已签收窗口，`no_limit_price` 秒数为缺任一侧时间的并集，不把双侧空白重复相加；停牌股票另有标签排除记录。全期摘要不重复取快照，也不改写 L1/L2 收据。
 
+日级恢复后遇到 `603056/2026-01-09/close` 无效标签缺少已审定排除原因。诊断入口继续调用原 `iter_snapshot_summaries/build_quote_labels`，只重读该股四窗并保存窗口凭证；不改标签语义。其余日期继续复用原 `produce_day/recover` 和同一累计时钟。新增显式延后日期清单，发布的部分集合必须精确列出缺口并保持 `complete=false`，不能代替全期签收或放行 test。
+
 L1 通过，L2 三日检查完成但未放行；L3 未启动，未发布 683 日标签集合。停止条件有两项：全期读取归约墙钟外推 14,472.833507 秒（4.0202 小时），超过 3 小时；`688615/2024-10-08` 的入场及 10 分钟出场窗口有快照、但两侧报价整窗为空，需要审定。另两天的独立检查已完成。
 
 执行范围为 L1–L3；依据 `d20cb2d9` 的 PLAN 和 H1–H11。运行账户为 wenjie；输入只读，深市已签收对象不得写入。

@@ -73,3 +73,15 @@ def test_signed_day_recovery_reads_all_four_payloads_and_rejects_changed_identit
     row['science_hash'] = 'wrong-market'
     with pytest.raises(run.ContractError, match='恢复身份'):
         run.recover(day)
+
+
+def test_deferred_day_stays_unsigned_while_other_days_have_exact_recovery_coverage():
+    dates = ['2024-01-02', '2024-01-03', '2024-01-04']
+    rows = [dict(row=dict(date=d, artifacts={}), receipt=dict(path=d, sha256=d)) for d in (dates[0], dates[2])]
+    result = run.collection_manifest(rows, dates, dates, {}, [dates[1]], 'unreviewed valuation')
+    assert result['complete'] is False and result['dates'] == [dates[0], dates[2]]
+    assert result['expected_dates'] == dates and result['deferred_days'] == [dates[1]]
+    with pytest.raises(run.ContractError, match='缺口不符'):
+        run.collection_manifest(rows, dates, dates, {})
+    with pytest.raises(run.ContractError, match='必须记录原因'):
+        run.collection_manifest(rows, dates, dates, {}, [dates[1]])

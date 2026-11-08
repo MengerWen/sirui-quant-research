@@ -279,8 +279,17 @@ def main():
     parser.add_argument('--phase', choices=('l2', 'all'), default='all')
     parser.add_argument('--optimized', action='store_true')
     parser.add_argument('--workers', type=int, choices=(4,8,12))
+    parser.add_argument('--defer-date', action='append', default=[])
+    parser.add_argument('--defer-reason')
     args = parser.parse_args()
     admission(); initialize()
+    deferred = sorted(set(args.defer_date))
+    if deferred and (not args.defer_reason or not set(deferred) <= set(_SOURCES.dates)):
+        raise ContractError('延后日期须在签收日历中并记录未审定原因')
+    if deferred:
+        put_json('deferred-days-'+logical_hash(deferred)[:12]+'.json', dict(
+            dates=deferred, reason=args.defer_reason, science_hash=logical_hash(science()),
+            acceptance=False, authorization='Finish unaffected dates under user instruction'))
     rows = [produce_day(day) for day in DAYS]
     gate = l2_gate(rows); put_json('l2-approved-7922939b.json', gate)
     if not gate['passed']:
@@ -347,7 +356,21 @@ def main():
         state['batches'].append(value); state.update(elapsed_seconds=elapsed(), completed=len(selected))
         durable_json(state_path, state)
         return value
-    pending = [d for d in dev if d not in selected]
+
+
+def collection_manifest(verified, dates, development, gate, deferred=(), reason=None):
+    deferred = sorted(set(deferred))
+    actual = [r['row']['date'] for r in verified]
+    if actual != [d for d in dates if d not in deferred] or not set(deferred) <= set(dates):
+        raise ContractError('签收集合与已声明缺口不符')
+    if deferred and not reason:
+        raise ContractError('未签收日期必须记录原因')
+    return dict(schema='sse340-label-partial-collection-v1' if deferred else 'sse340-label-collection-v1',
+        complete=not deferred, science=science(), science_hash=logical_hash(science()),
+        approval_revision=APPROVAL, l2_acceptance=gate, dates=actual, development=development,
+        **(dict(expected_dates=dates, deferred_days=deferred, deferred_reason=reason) if deferred else {}),
+        days=[dict(date=r['row']['date'], receipt=r['receipt'], artifacts=r['row']['artifacts']) for r in verified])
+    pending = [d for d in dev if d not in selected and d not in deferred]
     benchmarks = state.get('benchmarks', [])
     if len(benchmarks) < 3:
         for workers in (4, 8, 12):
@@ -365,24 +388,22 @@ def main():
     if speed['status'] != 'continue':
         raise LabelReview('L3 速度门：'+json.dumps(speed))
     for days in (dev, [d for d in _SOURCES.dates if d not in dev]):
-        pending = [d for d in days if d not in selected]
+        pending = [d for d in days if d not in selected and d not in deferred]
         if pending:
             batch(pending, chosen)
-        if not all(d in selected for d in days):
+        if not all(d in selected or d in deferred for d in days):
             raise ContractError('沪市标签阶段日期缺口')
     with ThreadPoolExecutor(max_workers=8) as pool:
-        verified = list(pool.map(recover, _SOURCES.dates))
+        verified = list(pool.map(recover, [d for d in _SOURCES.dates if d not in deferred]))
     if any(r is None for r in verified):
         raise ContractError('沪市标签全期回读缺日')
-    collection = dict(schema='sse340-label-collection-v1', complete=True, science=science(),
-        science_hash=logical_hash(science()), approval_revision=APPROVAL, l2_acceptance=gate,
-        dates=_SOURCES.dates, development=dev,
-        days=[dict(date=r['row']['date'], receipt=r['receipt'], artifacts=r['row']['artifacts']) for r in verified])
-    result = put_json('collection.json', collection)
-    state.update(elapsed_seconds=elapsed(), completed=683, collection=result, speed_gate=speed,
+    collection = collection_manifest(verified, _SOURCES.dates, dev, gate, deferred, args.defer_reason)
+    result = put_json('partial-collection-'+logical_hash(deferred)[:12]+'.json' if deferred else 'collection.json', collection)
+    state.update(elapsed_seconds=elapsed(), completed=len(verified),
+                 **({'partial_collection': result, 'deferred_days': deferred} if deferred else {'collection': result}), speed_gate=speed,
                  capitalization=cap_info, revision=_REVISION)
-    durable_json(state_path, state); put_json('l3-runs/'+run_id+'-complete.json', state)
-    print(json.dumps(dict(complete=True, collection=result)), flush=True)
+    durable_json(state_path, state); put_json('l3-runs/'+run_id+('-partial.json' if deferred else '-complete.json'), state)
+    print(json.dumps(dict(complete=not deferred, collection=result)), flush=True)
 
 
 if __name__ == '__main__':
