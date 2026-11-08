@@ -122,3 +122,16 @@ def test_d8_pending_a_requires_decision_without_changing_deep_stopper():
     stopper = StandardErrorStopper(.1, (('L', .05), ('A', .05), ('L', .2), ('A', .2)))
     with pytest.raises(ContractError, match='at least two actual OOF days'):
         stopper.update(10, {k: scores[k] for k in stopper.lanes})
+
+
+def test_signed_label_diagnostic_uses_only_eligible_rows_and_deterministic_scores():
+    import pandas as pd
+    from audit_sse340_search_admission import diagnostic_block
+    frame = pd.DataFrame(dict(date=['2024-09-02']*3, code=['600002', '600001', '600003'],
+        selection_eligible=[True, True, False], raw_return=[.001, .002, .003],
+        short_return=[-.001, -.002, -.003], mid_return=[.003, .004, .005],
+        no_long=[False, True, False], no_short=[False]*3))
+    block, scores = diagnostic_block(frame)
+    assert block.stock_codes.tolist() == ['600001', '600002']
+    assert scores.argmax() == 0 and block.no_long[0]
+    assert block.raw_return.tolist() == [.002, .001]
