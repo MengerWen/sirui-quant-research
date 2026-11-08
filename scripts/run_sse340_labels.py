@@ -2,7 +2,7 @@
 from __future__ import annotations
 
 import argparse
-from concurrent.futures import ProcessPoolExecutor, ThreadPoolExecutor
+from concurrent.futures import ProcessPoolExecutor, ThreadPoolExecutor, wait, FIRST_COMPLETED
 from dataclasses import asdict
 from functools import lru_cache
 import hashlib
@@ -145,9 +145,13 @@ def produce_day(day):
     for frame in labels.values():
         frame['delisting'] = reference.set_index('code').delisting.reindex(frame.code).to_numpy(bool)
         frame['missing_reference'] = False
-        if (frame.quote_review_required & ~frame.halted).any():
-            raise LabelReview('D2e/V1.7 以外的缺报价或交叉报价：' + day + '/' +
-                ','.join(frame.loc[frame.quote_review_required & ~frame.halted, 'code'].head(20)))
+    active = set(reference.loc[~reference.halted, 'code'])
+    review = windows.loc[windows.code.isin(active) & (
+        windows.both_missing_seconds.gt(0) | windows.crossed_count.gt(0)
+        | (windows.uncovered_seconds.gt(0) & ~windows.missing_quote))]
+    review_cases = json.loads(review[['code', 'window', 'both_missing_seconds', 'crossed_count',
+        'uncovered_seconds', 'missing_quote', 'no_limit_price', 'bid_mean', 'ask_mean',
+        'mid_mean', 'start_quote_time']].to_json(orient='records'))
     # 容量市值只取 T-1；首日没有已签收前日来源时保留 missing 档。
     current = reference_month(day[:7])
     previous = [d for d in _SOURCES.calendar if d < day]
@@ -171,8 +175,9 @@ def produce_day(day):
             frame.to_parquet(path, index=False, compression='zstd')
             pd.testing.assert_frame_equal(pd.read_parquet(path), frame, check_exact=True)
             artifacts[name] = publish(path, 'days/'+day+'/'+path.name)
-    row = dict(schema='sse340-quote-day-v1', complete=True, date=day,
+    row = dict(schema='sse340-quote-day-v1', complete=True, accepted=not review_cases, date=day,
         revision=_REVISION,
+        review_cases=review_cases,
         science_hash=logical_hash(science()), code_sha256=_SOURCES.identities[day]['code_sha256'],
         artifacts=artifacts, telemetry=telemetry, backfill=backfill, duplicate_audit=duplicates.result(),
         minute_sources=minute_sources, snapshot_wall_seconds=fetched,
@@ -189,7 +194,10 @@ def l2_gate(rows):
         raise ContractError('L2 三日覆盖不同')
     walls = [r['row']['snapshot_wall_seconds'] for r in rows]
     projection = float(np.mean(walls)*683)
-    return dict(passed=projection <= 3*3600, projected_683_seconds=projection,
+    review_cases = [dict(date=r['row']['date'], **case) for r in rows
+                    for case in r['row'].get('review_cases', [])]
+    return dict(passed=not review_cases and projection <= 3*3600, projected_683_seconds=projection,
+        review_cases=review_cases,
         sampled_min_max_seconds=[min(walls)*683, max(walls)*683],
         boundary='账户共享SQL下的读取解析及按股归约，不重复除并发度',
         days=[r['receipt'] for r in rows])
@@ -203,6 +211,8 @@ def main():
     rows = [produce_day(day) for day in DAYS]
     gate = l2_gate(rows); put_json('l2-gate.json', gate)
     if not gate['passed']:
+        if gate['review_cases']:
+            raise LabelReview('L2 出现未审定的报价情形：' + json.dumps(gate['review_cases'], ensure_ascii=False))
         raise LabelReview('L2 全期标签墙钟外推超过 3 小时：' + str(gate['projected_683_seconds']))
     if args.phase == 'l2':
         return
@@ -214,9 +224,30 @@ def main():
         admission()
         started = active_monotonic()
         with ProcessPoolExecutor(max_workers=workers, mp_context=mp.get_context('spawn'), initializer=initialize) as pool:
-            for row in pool.map(produce_day, days, chunksize=1):
-                selected[row['row']['date']] = row
-                durable_json(CONTROL/'label-progress.json', dict(completed=len(selected), expected=683))
+            queue = iter(days)
+            futures = {}
+            def fill():
+                while len(futures) < workers:
+                    day = next(queue, None)
+                    if day is None:
+                        break
+                    futures[pool.submit(produce_day, day)] = day
+            fill()
+            try:
+                while futures:
+                    done, _ = wait(futures, return_when=FIRST_COMPLETED)
+                    for future in done:
+                        day = futures.pop(future)
+                        row = future.result()
+                        selected[day] = row
+                        durable_json(CONTROL/'label-progress.json', dict(completed=len(selected), expected=683))
+                        if row['row'].get('review_cases'):
+                            raise LabelReview('全期标签出现未审定报价：' + day)
+                    fill()
+            except BaseException:
+                for future in futures:
+                    future.cancel()
+                raise
         wall = active_monotonic()-started
         return dict(workers=workers, dates=days, wall_seconds=wall, throughput_days_per_second=len(days)/wall)
     pending = [d for d in dev if d not in selected]

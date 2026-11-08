@@ -19,6 +19,14 @@ def test_l2_projects_account_wall_without_dividing_sql_or_cpu_parallelism():
         run.l2_gate(list(reversed(trial(15.))))
 
 
+def test_l2_preserves_all_independent_days_but_blocks_l3_on_unreviewed_quotes():
+    rows = trial(10.)
+    rows[0]['row']['review_cases'] = [dict(code='688615', window='entry', both_missing_seconds=3.)]
+    gate = run.l2_gate(rows)
+    assert not gate['passed'] and len(gate['days']) == 3
+    assert gate['review_cases'] == [dict(date=run.DAYS[0], code='688615', window='entry', both_missing_seconds=3.)]
+
+
 def test_quote_science_reuses_signed_core_and_binds_sse_sources():
     value = run.science()
     assert value['collection_sha256'] == run.sources.COLLECTION_SHA
