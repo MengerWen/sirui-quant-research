@@ -2,6 +2,7 @@ from pathlib import Path
 import sys
 
 import pytest
+import pandas as pd
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 import run_sse340_labels as run
@@ -32,6 +33,14 @@ def test_quote_science_reuses_signed_core_and_binds_sse_sources():
     assert value['collection_sha256'] == run.sources.COLLECTION_SHA
     assert value['windows']['entry'] == ('09:35:00', '09:36:00')
     assert len(value['quote_implementation_sha256']) == 64
+
+
+def test_capacity_decodes_signed_l1_numeric_strings_and_uses_only_prior_values():
+    days = ['2024-01-02', '2024-01-03']
+    frame = pd.DataFrame(dict(date=days, code='688001', close=['10.0', '99999'],
+        circulation_a=['200', '88888888']))
+    cap = run.capitalization_for_day(days[-1], ['688001'], days, frame)
+    assert cap['688001'] == 2000.
 
 
 def test_signed_day_recovery_reads_all_four_payloads_and_rejects_changed_identity(monkeypatch):

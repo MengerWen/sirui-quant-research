@@ -111,6 +111,18 @@ def minutes(day, codes):
     return bars, row['sources'], row
 
 
+def capitalization_for_day(day, codes, calendar, history):
+    cap = pd.Series(np.nan, index=codes, dtype=float)
+    history = history.loc[history.code.isin(codes) & history.date.le(day)].copy()
+    for column in ('close', 'circulation_a'):
+        history[column] = pd.to_numeric(history[column], errors='raise')
+    grid = [d for d in calendar if history.date.min() <= d <= day]
+    for code, group in history.groupby('code', sort=False):
+        group = group.set_index('date').reindex(grid)
+        cap.loc[code] = lagged_float_a_market_cap(group).iloc[-1]
+    return cap
+
+
 def produce_day(day):
     existing = recover(day)
     if existing:
@@ -160,9 +172,7 @@ def produce_day(day):
     if prior and prior >= _SOURCES.dates[0]:
         left = reference_month(prior[:7])
         history = left if prior[:7] == day[:7] else pd.concat([left, current], ignore_index=True)
-        for code, group in history.loc[history.code.isin(codes) & history.date.le(day)].groupby('code', sort=False):
-            group = group.set_index('date').reindex([d for d in _SOURCES.calendar if history.date.min() <= d <= day])
-            cap.loc[code] = lagged_float_a_market_cap(group).iloc[-1]
+        cap = capitalization_for_day(day, codes, _SOURCES.calendar, history)
     audit = production.audit_day(day, codes, reference, windows, labels, cap)
     old = sources.read_frame(old_record)
     old = {h: pd.DataFrame(dict(code=old.code, raw_return=old[column], label_valid=old[column].notna()))
