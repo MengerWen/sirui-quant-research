@@ -41,3 +41,15 @@ def test_full_history_comparison_merges_moments_and_weights_price_bands_by_stock
         assert row['counterparty_minus_mid_bp'] == pytest.approx(-10.)
     assert all(row['mean_bp'] == pytest.approx(2.6) for row in result['price_bands'])
     assert all(row['exclusions'] == {'no_limit_price': 2} for row in result['label_counts'])
+
+
+def test_partial_audit_keeps_explicit_gap_and_never_claims_full_acceptance():
+    dates = [f'd{i:03d}' for i in range(683)]
+    actual = dates[:500]+dates[501:]
+    collection = dict(dates=actual, days=[dict(date=d) for d in actual], development=dates[:425],
+        complete=False, expected_dates=dates, deferred_days=[dates[500]],
+        deferred_reason='undefined valuation', approval_revision=audit.APPROVAL)
+    assert audit.validate_collection(collection, dates) == [dates[500]]
+    collection['complete'] = True
+    with pytest.raises(audit.ContractError, match='覆盖'):
+        audit.validate_collection(collection, dates)

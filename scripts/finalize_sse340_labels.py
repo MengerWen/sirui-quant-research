@@ -136,20 +136,29 @@ def summarize(days):
         capacity_daily_median_distributions=capacities)
 
 
+def validate_collection(collection, expected_dates):
+    deferred = collection.get('deferred_days', [])
+    expected = [d for d in expected_dates if d not in deferred]
+    if (len(expected_dates) != 683 or len(set(expected_dates)) != 683
+            or collection['dates'] != expected or [r['date'] for r in collection['days']] != expected
+            or len(collection['development']) != 425 or collection['approval_revision'] != APPROVAL
+            or collection['complete'] != (not deferred)
+            or deferred and (collection.get('expected_dates') != expected_dates or not collection.get('deferred_reason'))):
+        raise ContractError('标签签收覆盖或已声明缺口不符')
+    return deferred
+
+
 def main():
     started = time.monotonic()
     state = json.loads((CONTROL/'l3-state.json').read_text())
-    ref = state['collection']; collection = sources.read_json(ref['path'], ref['sha256'])
-    if (not collection['complete'] or len(collection['dates']) != 683
-            or [r['date'] for r in collection['days']] != collection['dates']
-            or len(collection['development']) != 425 or collection['approval_revision'] != APPROVAL):
-        raise ContractError('L3 集合未完整签收')
+    ref = state.get('collection') or state['partial_collection']
+    collection = sources.read_json(ref['path'], ref['sha256'])
     source = sources.Sources()
-    if collection['dates'] != source.dates:
-        raise ContractError('标签与因子日期集合不同')
+    deferred = validate_collection(collection, source.dates)
     with ThreadPoolExecutor(max_workers=8) as pool:
         days = list(pool.map(lambda record: read_day(record, {r['date']: r for r in source.prices['days']}), collection['days']))
-    value = dict(schema='sse340-label-summary-v1', complete=True, collection=ref,
+    value = dict(schema='sse340-label-summary-v1', complete=collection['complete'], collection=ref,
+        expected_days=683, signed_days=len(collection['days']), deferred_days=deferred,
         science_hash=collection['science_hash'], approval_revision=APPROVAL, **summarize(days),
         daily_labels=[r for day in days for r in day['label_audit']],
         daily_window_counts=[r for day in days for r in day['counts']],
@@ -165,7 +174,7 @@ def main():
         verification='full native SHA readback of all daily receipts and four payloads per day',
         revision=subprocess.check_output(['git', 'rev-parse', 'HEAD'], text=True).strip(),
         utc=datetime.now(timezone.utc).isoformat(), wall_seconds=time.monotonic()-started)
-    result = put_json('summary.json', value)
+    result = put_json('partial-summary.json' if deferred else 'summary.json', value)
     print(json.dumps(dict(summary=result, counts=value['label_counts'], comparisons=value['comparisons'],
         missing_side_windows=len(value['missing_side_details']), wall_seconds=value['wall_seconds'])), flush=True)
 

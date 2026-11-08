@@ -28,7 +28,8 @@ def diagnostic_block(frame):
 
 def main():
     state = json.loads((CONTROL/'l3-state.json').read_text())
-    ref = state['collection']; collection = sources.read_json(ref['path'], ref['sha256'])
+    ref = state.get('collection') or state['partial_collection']
+    collection = sources.read_json(ref['path'], ref['sha256'])
     base = load_contract(V2_CONFIG)
     design = search.prepared_design(base, sources.COLLECTION_SHA, ref['sha256'])
     proofs = []
@@ -64,6 +65,7 @@ def main():
                 L=r['L'], S=r['S'], L_trades=r['L_trades'], S_trades=r['S_trades'],
                 A_pending=r['A_pending']) for r in daily if r['strategy'] == 'A']))
     result = dict(schema='sse340-search-admission-v1', label_collection=ref,
+        label_collection_complete=collection['complete'], deferred_days=collection.get('deferred_days', []),
         preparation=design, proofs=proofs, training_calls=0, test_predictions_read=0,
         scores='deterministic diagnostic ordering of signed Development labels; no fitted model',
         contract_published=False, revision=subprocess.check_output(['git', 'rev-parse', 'HEAD'], text=True).strip())
