@@ -448,8 +448,10 @@ def main():
     capacity = admission()
     pa.set_cpu_count(1)
     pa.set_io_thread_count(1)
-    w5.queue.CONTROL = CONTROL
     monitor = w5.queue.Monitor()
+    scope_name = monitor.group.name
+    w5.queue.CONTROL = CONTROL/'attempts'/scope_name
+    w5.queue.CONTROL.mkdir(parents=True, exist_ok=True)
     quota, period = map(int, (monitor.group/'cpu.max').read_text().split())
     if (quota != 16*period or int((monitor.group/'memory.max').read_text()) != 100 << 30
             or int((monitor.group/'memory.swap.max').read_text()) != 0):
@@ -501,8 +503,9 @@ def main():
             return 0
         store.put('contract.json', dict(config=contract.config, contract_hash=contract.contract_hash(), design=design))
         store.put('inputs.json', receipt)
-        store.put('execution/'+revision+'.json', dict(revision=revision, library_sha256=library_sha,
-            executable=sys.executable, capacity=capacity, probe=probe))
+        store.put(Path('execution')/revision/(scope_name+'.json'),
+                  dict(revision=revision, scope=scope_name, library_sha256=library_sha,
+                       executable=sys.executable, capacity=capacity, probe=probe))
         first = {m['horizon']: m for m in design['manifests']}
         five = [folds[i] for i in selection.FIVE]
         run.expected = {f.fold_id: len(f.validation_dates) for f in five}
@@ -537,12 +540,14 @@ def main():
         print(json.dumps(dict(event='sse340_complete', **done)), flush=True)
         return 0
     finally:
-        cache.close()
-        monitor.finish()
-        if clock is not None:
-            clock.stop.set()
-            clock.thread.join()
-            clock.save()
+        try:
+            cache.close()
+            monitor.finish()
+        finally:
+            if clock is not None:
+                clock.stop.set()
+                clock.thread.join()
+                clock.save()
 
 
 if __name__ == '__main__':
