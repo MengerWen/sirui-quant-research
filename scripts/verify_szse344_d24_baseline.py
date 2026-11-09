@@ -97,10 +97,19 @@ def verify(temp):
     oof = w5.v4.read_json(Path(oof_object['path']), oof_object['sha256'])
     identity = baseline['identity']
     contract = d19.load_contract(d19.V2_CONFIG)
+    current_contract_hash = contract.contract_hash()
+    registered_t2 = baseline['code_revisions']['T2_oof']
+    repo = REPORTS.parents[1]
+    # The registered hash includes the historical evaluation source bytes.
+    # The D24 entry point has its own execution identity even for the same fit.
+    config_dir = d19.V2_CONFIG.parent
+    config_paths = [d19.V2_CONFIG.relative_to(repo), (config_dir / contract.config['legacy_config']).relative_to(repo)]
     if (logical_hash(members) != identity['members_logical_hash']
             or oof['members_hash'] != identity['members_logical_hash']
-            or contract.contract_hash() != identity['contract_hash']
-            or w5.v4.COLLECTION_SHA != identity['input_hash']):
+            or members['contract_hash'] != identity['contract_hash']
+            or members['input_hash'] != identity['input_hash']
+            or w5.v4.COLLECTION_SHA != identity['input_hash']
+            or subprocess.run(['git', 'diff', '--quiet', registered_t2, '--', *map(str, config_paths)]).returncode):
         raise ContractError('基准成员、预测或输入合同身份不同')
     member_parameters = [
         dict(horizon=h, tree_id=m['tree_id'], rounds=m['iteration'],
@@ -108,7 +117,8 @@ def verify(temp):
                 ('feature_fraction', 'bagging_fraction', 'bagging_freq', 'bagging_by_query')})
         for h, group in members['members'].items() for m in group
     ]
-    print(json.dumps(dict(event='members', parameters=member_parameters)), flush=True)
+    contract_hashes = dict(signed=identity['contract_hash'], execution=current_contract_hash)
+    print(json.dumps(dict(event='members', parameters=member_parameters, contract_hashes=contract_hashes)), flush=True)
 
     collection = w5.v4.read_json(w5.v4.V3/'collection.json', identity['input_hash'])
     folds = contract.folds(collection['development'])
@@ -193,7 +203,7 @@ def verify(temp):
     daily += verify_daily(ensemble, valid, daily20, daily23, 'ensemble')
     return dict(status='pass', id=job_id, fold=fold.fold_id, days=days, float32_rows=len(keys),
                 native_replay_rows=rows, daily=daily, seconds=perf_counter()-started,
-                fit=fit, signed_objects=readback, parameters=member_parameters,
+                fit=fit, signed_objects=readback, parameters=member_parameters, contract_hashes=contract_hashes,
                 sql_queries=0, test_payloads_read=0, result_root_writes=0)
 
 
