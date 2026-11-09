@@ -141,6 +141,24 @@ def test_bin_write_requires_peak_space_before_materialization(tmp_path,contract,
     finally:cache.close()
 
 
+def test_transient_binning_constructs_same_fields_without_writing_payload(tmp_path, contract, native_double):
+    from algobench.ml.szse344_runtime import training_spec
+
+    root = tmp_path/'transient'
+    cache = DatasetCache(root, 'signed-input', bin_threads=4, transient=True)
+    c = candidate(contract)
+    data = blocks()
+    try:
+        binding = cache.bind(contract, c, data, threads=1)
+        training = assemble_training_block(contract.science, c, data)
+        dataset = cache.dataset(binding, training_spec(contract, c, threads=1, maximum=4), training)
+        np.testing.assert_array_equal(dataset.get_label(), training['target'].astype(np.float32))
+        assert dataset.params['num_threads'] == 4
+        assert {path.name for path in root.iterdir()} == {'identity.json', 'cache.lock'}
+    finally:
+        cache.close()
+
+
 def test_bin_execution_identity_is_bound_and_immutable(tmp_path,native_double):
     cache=DatasetCache(tmp_path/'identity','signed-input',bin_threads=16)
     try:

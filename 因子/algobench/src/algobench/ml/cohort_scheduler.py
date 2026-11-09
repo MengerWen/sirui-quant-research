@@ -1,6 +1,6 @@
 """多单元共享模型执行池，沿用完整 OOF 的共同停止规则。"""
 from concurrent.futures import ProcessPoolExecutor, ThreadPoolExecutor, as_completed
-from contextlib import contextmanager
+from contextlib import contextmanager, nullcontext
 import multiprocessing
 import os
 import threading
@@ -36,6 +36,7 @@ class EvaluationWorkers:
             raise ContractError('评价进程及共享CPU槽必须在16核预算内')
         self.context = multiprocessing.get_context('spawn')
         self.slots = self.context.BoundedSemaphore(slots)
+        self.multi_slot_lock = threading.Lock()
         self.pool = ProcessPoolExecutor(max_workers=workers, mp_context=self.context,
             initializer=_evaluation_initializer, initargs=(self.slots, evaluator))
         self.worker_pids = set()
@@ -52,9 +53,11 @@ class EvaluationWorkers:
     def native_slot(self, count=1):
         acquired = 0
         try:
-            for _ in range(count):
-                self.slots.acquire()
-                acquired += 1
+            # 只串行多槽请求的取得，避免多个分箱工作各拿一部分槽后互等。
+            with self.multi_slot_lock if count > 1 else nullcontext():
+                for _ in range(count):
+                    self.slots.acquire()
+                    acquired += 1
             yield
         finally:
             for _ in range(acquired):
@@ -105,13 +108,18 @@ def run_cohort_queue(contract, jobs, *, workers=16, cohort_window=16,
                      retain_metrics=True, on_complete=None, observer=None,
                      evaluation_workers=0, event=None, evaluation_function=evaluate_checkpoint,
                      evaluation_observer=None, bin_slots=1, fold_parallel=False, runner=run_cohort,
-                     admit_job=None):
+                     admit_job=None, initialization_slots=1):
     if not 1 <= bin_slots <= workers or bin_slots != 1 and evaluation_workers == 0:
         raise ContractError('并行分箱必须使用共享CPU槽')
+    concurrent = initialization_slots > 1
+    if (not 1 <= initialization_slots <= cohort_window
+            or concurrent and (not evaluation_workers or not getattr(dataset_cache, 'transient', False)
+                               or initialization_slots + bin_slots - 1 > workers)):
+        raise ContractError('并行初始化要求有界在途数、独立评价和无共享写入的分箱')
     options = dict(workers=workers, cohort_window=cohort_window, path_factory=path_factory,
         dataset_cache=dataset_cache, deadline=deadline, retain_metrics=retain_metrics,
         on_complete=on_complete, observer=observer, event=event, fold_parallel=fold_parallel,
-        runner=runner, admit_job=admit_job)
+        runner=runner, admit_job=admit_job, initialization_slots=initialization_slots)
     if evaluation_workers == 0:
         if evaluation_function is not evaluate_checkpoint or evaluation_observer is not None:
             raise ContractError('自定义评价及观察回调需要独立评价进程')
@@ -122,8 +130,7 @@ def run_cohort_queue(contract, jobs, *, workers=16, cohort_window=16,
 
         class BudgetedPath:
             def __init__(self, *args, **kwargs):
-                # 只有一个单元持有初始化锁，多个槽的申请不会互相占住。
-                with evaluation.native_slot(bin_slots):
+                with evaluation.native_slot(1 if concurrent else bin_slots):
                     self.native = base(*args, **kwargs)
 
             def advance(self, iteration):
@@ -138,13 +145,19 @@ def run_cohort_queue(contract, jobs, *, workers=16, cohort_window=16,
                 return getattr(self.native, name)
 
         options.update(path_factory=BudgetedPath, runner=evaluation.cohort_runner(runner))
-        return _run_cohort_queue(contract, jobs, **options)
+        if not concurrent:
+            return _run_cohort_queue(contract, jobs, **options)
+        dataset_cache.claim_binning = lambda: evaluation.native_slot(bin_slots-1)
+        try:
+            return _run_cohort_queue(contract, jobs, **options)
+        finally:
+            dataset_cache.claim_binning = nullcontext
 
 
 def _run_cohort_queue(contract, jobs, *, workers=16, cohort_window=16,
                      path_factory=NativePath, dataset_cache=None, deadline=None,
                      retain_metrics=True, on_complete=None, observer=None,
-                     runner=run_cohort, event=None, fold_parallel=False, admit_job=None):
+                     runner=run_cohort, event=None, fold_parallel=False, admit_job=None, initialization_slots=1):
     """成本测量和获批 Development 共用；回调负责各自的发布合同。
 
     原生初始化串行准入，推进任务共享一个执行池。每个单元仍由
@@ -156,7 +169,10 @@ def _run_cohort_queue(contract, jobs, *, workers=16, cohort_window=16,
     identifiers = [j['id'] for j in jobs]
     if len(set(identifiers)) != len(identifiers):
         raise ContractError('共同调度单元身份重复')
-    initialization = threading.Lock()
+    initialization = threading.BoundedSemaphore(initialization_slots)
+    admission = threading.Condition()
+    order = {uid: i for i, uid in enumerate(identifiers)}
+    next_job = 0
     cancelled = threading.Event()
     results = {}
 
@@ -172,6 +188,7 @@ def _run_cohort_queue(contract, jobs, *, workers=16, cohort_window=16,
 
     with ThreadPoolExecutor(max_workers=workers, thread_name_prefix='model') as models:
         def one(job):
+            nonlocal next_job
             started = time.monotonic()
             thread_cpu = time.thread_time()
             paths = []
@@ -236,14 +253,25 @@ def _run_cohort_queue(contract, jobs, *, workers=16, cohort_window=16,
             try:
                 check_budget()
                 emit('initialization_wait', id=job['id'])
-                initialization.acquire()
-                initializing = True
+                if admit_job is None:
+                    initialization.acquire()
+                    initializing = True
+                else:
+                    with admission:
+                        while order[job['id']] != next_job:
+                            check_budget()
+                            admission.wait(.5)
+                        initialization.acquire()
+                        initializing = True
+                        next_job += 1
+                        admission.notify_all()
+                        check_budget()
+                        if not admit_job(job):
+                            release_initialization()
+                            emit('cohort_skipped', id=job['id'])
+                            return dict(id=job['id'], status='not_selected')
                 emit('initialization_acquired', id=job['id'])
                 check_budget()
-                if admit_job is not None and not admit_job(job):
-                    release_initialization()
-                    emit('cohort_skipped', id=job['id'])
-                    return dict(id=job['id'], status='not_selected')
                 full, states = runner(contract, job['unit'], job['folds'], job['block_for'],
                     manifest_hash=job['manifest_hash'], threads=1,
                     workers=min(workers, len(job['folds'])*len(job['unit']['candidates'])),

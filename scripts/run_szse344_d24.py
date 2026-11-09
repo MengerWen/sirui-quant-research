@@ -5,6 +5,7 @@ import argparse
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import replace
 import faulthandler
+from functools import lru_cache
 import json
 import os
 from pathlib import Path
@@ -39,6 +40,7 @@ DECISION = 'decisions/2026-11-09-szse344-factor-comparison.md'
 AUTHORIZATION = 'a4f1bd001b23fa764cd1d61baa51fe4ab499682a'
 LIMIT = 80 << 30
 GROUPS = ('G1', 'G2', 'G3', 'G4', 'G5', 'G6')
+PAUSE = WORK/'pause-dispatch'
 
 
 def absolute_checkpoint(candidate, scores, blocks, **kwargs):
@@ -51,18 +53,27 @@ def fixed_comparison(*args, **kwargs):
 
 def scheme_jobs(members, data, folds, source, schemes):
     positions = {name: i for i, name in enumerate(source['columns'])}
+    selections = {name: [*range(344), *(positions[row['variant_id']] for row in scheme['columns'])]
+                  for name, scheme in schemes.items()}
+    if selections['joint'] != list(range(len(source['columns']))):
+        raise ContractError('Joint scheme does not match the full frozen feature order')
+
+    @lru_cache(maxsize=2*len(data['morning']))
+    def project(name, day):
+        return np.ascontiguousarray(data['morning'][day].features[:, selections[name]])
+
+    class SchemeBlocks:
+        def __init__(self, name, horizon):
+            self.name, self.blocks = name, data[horizon]
+
+        def __getitem__(self, day):
+            block = self.blocks[day]
+            return block if self.name == 'joint' else replace(block, features=project(self.name, day))
+
     jobs = []
     for name in ('joint', *GROUPS):
         scheme = schemes[name]
-        indices = [*range(344), *(positions[row['variant_id']] for row in scheme['columns'])]
-        if name == 'joint' and indices != list(range(len(source['columns']))):
-            raise ContractError('Joint scheme does not match the full frozen feature order')
-        # The two horizons have the same eligible feature matrix.
-        view = {horizon: {} for horizon in w5.HORIZONS}
-        for day, block in data['morning'].items():
-            matrix = block.features if name == 'joint' else np.ascontiguousarray(block.features[:, indices])
-            for horizon in view:
-                view[horizon][day] = replace(data[horizon][day], features=matrix)
+        view = {horizon: SchemeBlocks(name, horizon) for horizon in w5.HORIZONS}
         comparison = {key: scheme[key] for key in ('scheme', 'input_hash', 'categorical_indices')}
         for job in d19.member_jobs(members, view, folds, None, comparison=comparison):
             uid = f'{name}--{job["id"]}'
@@ -118,6 +129,8 @@ class SeedDecision:
         return self.decision
 
     def admit(self, job):
+        if PAUSE.is_file():
+            return False
         return (job['comparison']['scheme'] == 'joint' or job['seed'] in d19.SEEDS[:2]
                 or self.value()['seeds'] == 5)
 
@@ -172,10 +185,10 @@ def dispatch(contract, jobs, cache, timer, on_complete, *, admit=None):
 
     try:
         return run_cohort_queue(
-            contract, jobs, workers=16, cohort_window=3, evaluation_workers=8, bin_slots=8,
+            contract, jobs, workers=16, cohort_window=6, evaluation_workers=8, bin_slots=4,
             path_factory=ledger.path_factory(), dataset_cache=cache, deadline=check,
             runner=fixed_comparison, evaluation_function=absolute_checkpoint, event=event,
-            observer=observe, admit_job=admit, on_complete=complete)
+            observer=observe, admit_job=admit, on_complete=complete, initialization_slots=3)
     finally:
         done.set()
         monitor.join()
@@ -184,7 +197,7 @@ def dispatch(contract, jobs, cache, timer, on_complete, *, admit=None):
 
 
 def create_cache(hot, identity):
-    cache = w5.DatasetCache(hot/'bins', identity, bin_threads=8,
+    cache = w5.DatasetCache(hot/'bins', identity, bin_threads=4, transient=True,
                             temporary_root=hot, temporary_budget=8 << 30)
     cache.check_fields = w5.restore_current_weights
     return cache
@@ -242,7 +255,7 @@ def train(hot, timer, *, revision, frozen_sha):
             raise ContractError('Formal jobs differ from frozen coverage')
     store = w5.first.Store(root=OUTPUT, control=WORK/'receipts', hot=hot)
     store.put('frozen-dedup.json', frozen)
-    store.put('baseline-replay.json', replay_receipt)
+    store.put(f'baseline-replay-{revision[:12]}.json', replay_receipt)
     receipts, lock = {}, Lock()
     choice = SeedDecision()
     expected_rows = sum(data['morning'][day].size for day in days)
@@ -301,6 +314,9 @@ def train(hot, timer, *, revision, frozen_sha):
     if timer.is_set():
         emit('wall_limit', signed=len(receipts))
         return 4
+    if PAUSE.is_file():
+        emit('dispatch_paused', signed=len(receipts))
+        return 5
     seed_choice = choice.value()
     expected = {job['id'] for job in jobs if job['comparison']['scheme'] == 'joint'
                 or job['seed'] in d19.SEEDS[:seed_choice['seeds']]}
