@@ -32,6 +32,7 @@ def path_risk(returns):
         wealth[start:end-1] = segment
         drawdown[start:end-1] = segment / np.maximum.accumulate(np.r_[1., segment])[1:] - 1
     return dict(wealth=[float(x) if np.isfinite(x) else None for x in wealth],
+                break_days=int((~np.isfinite(returns)).sum()),
                 max_drawdown=float(np.nanmin(drawdown)) if np.isfinite(drawdown).any() else None,
                 drawdown_days=longest_run(drawdown < 0), loss_streak=longest_run(returns < 0))
 
@@ -169,7 +170,9 @@ def trade_profile(scores, block, *, extras=None, q=.05, side='long'):
     positive, negative = values[values > 0], values[values < 0]
     result = dict(selected=count, admitted=int(admitted.sum()), priced=int(priced.sum()),
         blocked=int((selected & ~admitted).sum()), missing_exit=int((admitted & ~priced).sum()),
-        wins=int(len(positive)), winning_trades=float(len(positive)/len(values)) if len(values) else None,
+        wins=int(len(positive)), losses=int(len(negative)),
+        gain_sum=float(positive.sum()), loss_sum=float(negative.sum()),
+        winning_trades=float(len(positive)/len(values)) if len(values) else None,
         payoff=float(positive.mean()/-negative.mean()) if len(positive) and len(negative) else None,
         trade_p05=float(np.quantile(values,.05)) if len(values) else None,
         counterparty_minus_mid=float((returns-mid)[mid_priced].mean()) if mid_priced.any() else None)
@@ -256,6 +259,10 @@ def compare_scores(blocks, old, new, *, strata, extra=None, bootstrap=True, cost
         right = lanes['new'][strategy,q].to_numpy()
         lane_summary = dict(old=return_profile(left), new=return_profile(right),
                             delta=return_profile(right-left, compound=False))
+        lane_summary['daily'] = {
+            name: [float(value) if np.isfinite(value) else None for value in returns]
+            for name, returns in (('old', left), ('new', right), ('delta', right-left))
+        }
         lane_summary['strata'] = {
             key: {str(level): dict(old=metrics(accumulator(left[positions])),
                                    new=metrics(accumulator(right[positions])),

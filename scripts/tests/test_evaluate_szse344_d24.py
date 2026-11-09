@@ -5,12 +5,14 @@ from types import SimpleNamespace
 
 import numpy as np
 import pandas as pd
+import pytest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from evaluate_szse344_d24 import compare_signed_oof
 
 
-def test_signed_comparison_reuses_all_members_for_ensembles_and_pairing(monkeypatch):
+@pytest.mark.parametrize('seed_count', [2, 5])
+def test_signed_comparison_reuses_all_members_for_ensembles_and_pairing(monkeypatch, seed_count):
     import evaluate_szse344_d24 as run
 
     target = np.linspace(-.01,.01,100)
@@ -31,7 +33,12 @@ def test_signed_comparison_reuses_all_members_for_ensembles_and_pairing(monkeypa
 
     monkeypatch.setattr(run.report, 'read_oof', read)
     out = compare_signed_oof([block], old, new, members, 'morning', {'input_hash':'new'},
-                            strata=pd.DataFrame({'fold':['fold']}, index=['2024-07-01']), bootstrap=False)
-    assert len(seen) == 50
-    assert len(out['trees']) == len(out['seeds']) == 5 and len(out['members']) == 25
+                            strata=pd.DataFrame({'fold':['fold']}, index=['2024-07-01']), bootstrap=False,
+                            seeds=members['seeds'][:seed_count])
+    assert len(seen) == 10*seed_count
+    assert {seed for _, seed in seen} == set(range(seed_count))
+    assert len(out['trees']) == 5 and len(out['seeds']) == seed_count
+    assert len(out['members']) == out['member_count']['old'] == out['member_count']['new'] == 5*seed_count
     assert out['lanes']['L5']['delta']['mean_bp'] > 0
+    assert out['lanes']['L5']['old']['break_days'] == 0
+    assert len(out['lanes']['L5']['daily']['delta']) == 1

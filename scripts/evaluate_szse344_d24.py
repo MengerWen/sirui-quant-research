@@ -24,6 +24,10 @@ WINDOW_FIELDS = ('date', 'code', 'window', 'window_turnover', 'bid_qty_mean', 'a
 
 def read_window_exposure(record, day, horizon):
     frame = w5.v4.sources.read_frame(record, columns=WINDOW_FIELDS)
+    return window_exposure(frame, day, horizon)
+
+
+def window_exposure(frame, day, horizon):
     if not frame.date.eq(day).all() or frame.duplicated(['code','window']).any():
         raise ContractError(f'Invalid signed quote window keys for {day}')
     entry = frame.loc[frame.window.eq('entry')].set_index('code')
@@ -44,12 +48,15 @@ def read_window_exposure(record, day, horizon):
         exit_ask_notional=exit_.ask_notional_mean, limit_state=limit_proxy))
 
 
-def load_ensemble_members(receipts, blocks, members, horizon, *, input_hash=None):
-    expected = {(m['tree_id'], seed) for m in members['members'][horizon] for seed in members['seeds']}
-    horizon_rows = [r for r in receipts if r['horizon'] == horizon]
+def load_ensemble_members(receipts, blocks, members, horizon, *, input_hash=None, seeds=None):
+    seeds = tuple(members['seeds']) if seeds is None else tuple(seeds)
+    if seeds not in (tuple(members['seeds']), tuple(members['seeds'][:2])):
+        raise ContractError('D24 seed subset is outside the frozen comparisons')
+    expected = {(m['tree_id'], seed) for m in members['members'][horizon] for seed in seeds}
+    horizon_rows = [r for r in receipts if r['horizon'] == horizon and r['seed'] in seeds]
     found = {(r['tree_id'], r['seed']): r for r in horizon_rows}
-    if len(horizon_rows) != 25 or set(found) != expected:
-        raise ContractError(f'{horizon} member coverage differs from the 5 by 5 contract')
+    if len(horizon_rows) != len(expected) or set(found) != expected:
+        raise ContractError(f'{horizon} member coverage differs from the 5 by {len(seeds)} contract')
     keys = report.keys_for_blocks(blocks)
     result = {}
     for key in sorted(expected):
@@ -63,12 +70,12 @@ def load_ensemble_members(receipts, blocks, members, horizon, *, input_hash=None
 
 
 def compare_member_sets(blocks, old, new, *, strata, extra=None, controls=None, bootstrap=True):
-    if set(old) != set(new) or len(old) != 25:
-        raise ContractError('D24 requires the same frozen 25 prediction members on both sides')
+    if set(old) != set(new):
+        raise ContractError('D24 requires the same frozen prediction members on both sides')
     trees = sorted({tree for tree, _ in old})
     seeds = sorted({seed for _, seed in old})
-    if set(old) != {(tree, seed) for tree in trees for seed in seeds} or len(trees) != 5 or len(seeds) != 5:
-        raise ContractError('D24 member set is not a complete 5 by 5 grid')
+    if set(old) != {(tree, seed) for tree in trees for seed in seeds} or len(trees) != 5 or len(seeds) not in (2, 5):
+        raise ContractError('D24 member set is not a complete five-tree grid')
 
     def mean(vectors, keys):
         return report.split_scores(np.mean([vectors[key] for key in keys], axis=0, dtype=np.float64), blocks)
@@ -88,6 +95,7 @@ def compare_member_sets(blocks, old, new, *, strata, extra=None, controls=None, 
     keys = sorted(old)
     old_mean, new_mean = mean(old, keys), mean(new, keys)
     out = compare_scores(blocks, old_mean, new_mean, strata=strata, extra=extra, bootstrap=bootstrap)
+    out['member_count'] = dict(old=len(old), new=len(new), trees=len(trees), seeds=seeds)
     out['trees'] = {tree: paired_lanes([(tree,seed) for seed in seeds]) for tree in trees}
     out['seeds'] = {seed: paired_lanes([(tree,seed) for tree in trees]) for seed in seeds}
     out['members'] = {f'{tree}/{seed}': paired_lanes([(tree,seed)]) for tree, seed in keys}
@@ -108,9 +116,9 @@ def compare_member_sets(blocks, old, new, *, strata, extra=None, controls=None, 
 
 
 def compare_signed_oof(blocks, old_receipts, new_receipts, members, horizon, scheme, *, strata,
-                       extra=None, controls=None, bootstrap=True):
-    old = load_ensemble_members(old_receipts, blocks, members, horizon)
-    new = load_ensemble_members(new_receipts, blocks, members, horizon, input_hash=scheme['input_hash'])
+                       extra=None, controls=None, bootstrap=True, seeds=None):
+    old = load_ensemble_members(old_receipts, blocks, members, horizon, seeds=seeds)
+    new = load_ensemble_members(new_receipts, blocks, members, horizon, input_hash=scheme['input_hash'], seeds=seeds)
     return compare_member_sets(blocks, old, new, strata=strata, extra=extra, controls=controls,
                                bootstrap=bootstrap)
 
