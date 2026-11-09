@@ -32,9 +32,11 @@ EXCLUDED = (
 # For other families the documented main measurement is first in variant order.
 # These main series have a separate registered instrument or direction.
 PRIMARY = {
+    'FAM-BASIS-LEAD-002': ('01', '02', '03', '04'),
+    'FAM-VOL-LIMITROOM-001': ('03', '04'),
     'FAM-FUTLEAD-DOMINANCE-001': ('01', '04'),
-    'FAM-FUT-CURVESTATE-001': ('01', '04', '07', '10', '13'),
-    'FAM-FUT-OIMIGRATION-001': ('01', '04', '07', '10', '13'),
+    'FAM-FUT-CURVESTATE-001': ('01', '04', '07', '10'),
+    'FAM-FUT-OIMIGRATION-001': ('01', '05', '09', '13'),
 }
 
 
