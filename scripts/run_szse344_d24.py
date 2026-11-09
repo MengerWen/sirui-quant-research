@@ -25,10 +25,11 @@ import recompute_szse344_absolute_returns as d20
 import report_szse344_d19 as report
 from algobench.durable_control import durable_json
 from algobench.ml.cohort_scheduler import run_cohort_queue
-from algobench.ml.contracts import ContractError, logical_hash
+from algobench.ml.contracts import ContractError
 from algobench.ml.szse344_evaluation import evaluate_checkpoint
 from algobench.ml.szse344_runtime import sha256
 from sirui_trading_window import ActiveTimer, active_monotonic
+from szse344_d24_bins import IsolatedBins
 from verify_szse344_d24_baseline import equal_scores
 from verify_szse344_d24_development import d19, emit, registered_inputs, w5
 
@@ -41,6 +42,11 @@ AUTHORIZATION = 'a4f1bd001b23fa764cd1d61baa51fe4ab499682a'
 LIMIT = 80 << 30
 GROUPS = ('G1', 'G2', 'G3', 'G4', 'G5', 'G6')
 PAUSE = WORK/'pause-dispatch'
+RESUME_AUDIT = (
+    'joint--close-t330-8f0ac4eb66eaa045-20260919',
+    'G1--morning-t330-5173e747443d3aa7-20260918',
+    'G4--morning-t330-f3f937c924b1bf58-20260918',
+)
 
 
 def absolute_checkpoint(candidate, scores, blocks, **kwargs):
@@ -78,7 +84,7 @@ def scheme_jobs(members, data, folds, source, schemes):
         for job in d19.member_jobs(members, view, folds, None, comparison=comparison):
             uid = f'{name}--{job["id"]}'
             candidate, = job['unit']['candidates']
-            candidate.update(candidate_id=uid, comparison_input_hash=scheme['input_hash'])
+            candidate.update(candidate_id=uid, comparison_columns=tuple(selections[name]))
             job.update(id=uid, unit=dict(unit_id=uid, candidates=[candidate]))
             jobs.append(job)
     return sorted(jobs, key=lambda job: (
@@ -196,15 +202,24 @@ def dispatch(contract, jobs, cache, timer, on_complete, *, admit=None):
              expired=timer.is_set(), memory_pause=halt.is_set())
 
 
-def create_cache(hot, identity):
-    cache = w5.DatasetCache(hot/'bins', identity, bin_threads=4, transient=True,
-                            temporary_root=hot, temporary_budget=8 << 30)
-    cache.check_fields = w5.restore_current_weights
-    return cache
+def compare_prediction(hot, job, result, states, measures, reference, revision):
+    observed = d19.prediction_table(states, result['predictions'])
+    keys = report.keys_for_blocks([block for _, blocks, _ in states for block in blocks])
+    if any(not np.array_equal(observed[key].to_numpy(), keys[key].to_numpy()) for key in ('date', 'code')):
+        raise d19.ReplayMismatch(f'{job["id"]}: scheduled prediction keys differ')
+    expected = report.read_oof(reference, keys)
+    equal_scores(observed['score'].to_numpy(), expected, keys)
+    target = hot/f'replayed-{job["id"]}.parquet'
+    pq.write_table(observed, target, compression='zstd')
+    digest = sha256(target)
+    if digest != reference['prediction']['sha256']:
+        raise d19.ReplayMismatch(f'{job["id"]}: scheduled Parquet bytes differ')
+    return dict(status='pass', revision=revision, job=job['id'], folds=len(states),
+                prediction_rows=len(keys), prediction_sha256=digest, measured=measures)
 
 
 def replay(hot, timer, *, revision):
-    baseline, members, signed, contract, _, _ = registered_inputs()
+    _, members, signed, contract, _, _ = registered_inputs()
     w5.v4.sources.HOT = hot
     (hot/'reads').mkdir()
     data, folds, _ = w5.v4.prepare(contract, full_development=True, horizons=('morning',), workers=8)
@@ -212,23 +227,11 @@ def replay(hot, timer, *, revision):
     reference = next(row for row in signed if row['id'] == job['id'])
 
     def compare(job, result, states, measures):
-        observed = d19.prediction_table(states, result['predictions'])
-        keys = report.keys_for_blocks([block for _, blocks, _ in states for block in blocks])
-        if any(not np.array_equal(observed[key].to_numpy(), keys[key].to_numpy()) for key in ('date', 'code')):
-            raise d19.ReplayMismatch('Scheduled baseline prediction keys differ')
-        expected = report.read_oof(reference, keys)
-        equal_scores(observed['score'].to_numpy(), expected, keys)
-        target = hot/'replayed.parquet'
-        pq.write_table(observed, target, compression='zstd')
-        digest = sha256(target)
-        if digest != reference['prediction']['sha256']:
-            raise d19.ReplayMismatch('Scheduled baseline Parquet bytes differ')
-        proof = dict(status='pass', revision=revision, job=job['id'], folds=len(folds),
-                     prediction_rows=len(keys), prediction_sha256=digest, measured=measures)
+        proof = compare_prediction(hot, job, result, states, measures, reference, revision)
         durable_json(WORK/'baseline-replay.json', proof)
         emit('baseline_replay', **proof)
 
-    cache = create_cache(hot, baseline['identity']['input_hash'])
+    cache = IsolatedBins(data, hot)
     try:
         result, = dispatch(contract, [job], cache, timer, compare)
         if result['censored'] and not timer.is_set():
@@ -237,14 +240,53 @@ def replay(hot, timer, *, revision):
         cache.close()
 
 
-def train(hot, timer, *, revision, frozen_sha):
+def read_frozen(frozen_sha):
     frozen_path = WORK/'frozen-dedup.json'
     if sha256(frozen_path) != frozen_sha:
         raise ContractError('Frozen P1 dedup file differs')
-    frozen = json.loads(frozen_path.read_text(encoding='utf-8'))
+    return json.loads(frozen_path.read_text(encoding='utf-8'))
+
+
+def audit(hot, timer, *, revision, frozen_sha):
+    frozen = read_frozen(frozen_sha)
+    _, members, _, contract, _, _ = registered_inputs()
+    data, folds, source, schemes, _ = preparation.prepare(WORK/'input', hot, w5.queue.scope_path(),
+                                                           frozen_contract=frozen)
+    jobs = [job for job in scheme_jobs(members, data, folds, source, schemes) if job['id'] in RESUME_AUDIT]
+    if {job['id'] for job in jobs} != set(RESUME_AUDIT):
+        raise ContractError('Prior-member audit coverage differs')
+    store = w5.first.Store(root=OUTPUT, control=WORK/'receipts', hot=hot)
+    references = {job['id']: d19.recover(store, job, 'oof', {'prediction': '.parquet'}) for job in jobs}
+    if not all(references.values()):
+        raise ContractError('Signed prior-member audit object is unavailable')
+    proofs, lock = {}, Lock()
+
+    def compare(job, result, states, measures):
+        uid = job['id']
+        proof = compare_prediction(hot, job, result, states, measures, references[uid], revision)
+        with lock:
+            proofs[uid] = proof
+            emit('prior_member_replay', **proof)
+
+    cache = IsolatedBins(data, hot)
+    try:
+        dispatch(contract, jobs, cache, timer, compare)
+    finally:
+        cache.close()
+    if set(proofs) != set(RESUME_AUDIT):
+        raise ContractError('Prior-member audit did not complete')
+    durable_json(WORK/'audited-members.json', dict(revision=revision, members=proofs))
+
+
+def train(hot, timer, *, revision, frozen_sha):
+    frozen = read_frozen(frozen_sha)
     replay_receipt = json.loads((WORK/'baseline-replay.json').read_text(encoding='utf-8'))
     if replay_receipt['status'] != 'pass' or replay_receipt['revision'] != revision or replay_receipt['folds'] != 15:
         raise ContractError('Formal queue requires its signed 15-fold replay')
+    audit_receipt = json.loads((WORK/'audited-members.json').read_text(encoding='utf-8'))
+    if (audit_receipt['revision'] != revision or set(audit_receipt['members']) != set(RESUME_AUDIT)
+            or any(row['status'] != 'pass' for row in audit_receipt['members'].values())):
+        raise ContractError('Formal resume requires the signed prior-member replay')
     baseline, members, _, contract, _, days = registered_inputs()
     phases = []
     with d20.phase('prepare', phases):
@@ -256,6 +298,7 @@ def train(hot, timer, *, revision, frozen_sha):
     store = w5.first.Store(root=OUTPUT, control=WORK/'receipts', hot=hot)
     store.put('frozen-dedup.json', frozen)
     store.put(f'baseline-replay-{revision[:12]}.json', replay_receipt)
+    store.put(f'prior-member-audit-{revision[:12]}.json', audit_receipt)
     receipts, lock = {}, Lock()
     choice = SeedDecision()
     expected_rows = sum(data['morning'][day].size for day in days)
@@ -305,7 +348,7 @@ def train(hot, timer, *, revision, frozen_sha):
             if uid in joint_expected and joint_expected <= receipts.keys():
                 emit('joint_signed', members=[dict(id=k, **receipts[k]['measured']) for k in sorted(joint_expected)])
 
-    cache = create_cache(hot, logical_hash({name: row['input_hash'] for name, row in schemes.items()}))
+    cache = IsolatedBins(data, hot)
     try:
         with d20.phase('training', phases):
             dispatch(contract, pending, cache, timer, publish, admit=choice.admit)
@@ -333,7 +376,7 @@ def main():
     import lightgbm as lgb
 
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('phase', choices=('replay', 'train'))
+    parser.add_argument('phase', choices=('replay', 'audit', 'train'))
     parser.add_argument('--revision', required=True)
     parser.add_argument('--remaining-seconds', type=float, required=True)
     parser.add_argument('--frozen-sha')
@@ -349,12 +392,13 @@ def main():
     if (quota != 16*period or int((scope/'memory.max').read_text()) != 100 << 30
             or int((scope/'memory.swap.max').read_text())):
         raise ContractError('P1 requires the 16-core, 100-GiB and zero-swap scope')
-    if args.phase == 'train' and not args.frozen_sha:
-        parser.error('training requires --frozen-sha')
+    if args.phase != 'replay' and not args.frozen_sha:
+        parser.error('frozen comparisons require --frozen-sha')
     if not 0 < args.remaining_seconds <= 30*3600:
         parser.error('active P1 budget must be positive and at most 30 hours')
     pa.set_cpu_count(1)
     pa.set_io_thread_count(1)
+    lgb.basic._safe_call(lgb.basic._LIB.LGBM_SetMaxThreads(1))
     expired = Event()
     timer = ActiveTimer(args.remaining_seconds, expired.set)
     timer.start()
@@ -363,13 +407,18 @@ def main():
         with (WORK/f'{args.phase}-stacks.log').open('a') as stacks, TemporaryDirectory(
                 dir=WORK, prefix=f'{args.phase}-') as directory:
             faulthandler.register(signal.SIGUSR1, file=stacks, all_threads=True)
+            faulthandler.enable(file=stacks, all_threads=True)
             hot = Path(directory)
             if args.phase == 'replay':
                 replay(hot, expired, revision=revision)
                 return 4 if expired.is_set() else 0
+            if args.phase == 'audit':
+                audit(hot, expired, revision=revision, frozen_sha=args.frozen_sha)
+                return 4 if expired.is_set() else 0
             return train(hot, expired, revision=revision, frozen_sha=args.frozen_sha)
     finally:
         faulthandler.unregister(signal.SIGUSR1)
+        faulthandler.disable()
         timer.cancel()
 
 

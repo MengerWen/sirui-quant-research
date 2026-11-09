@@ -1,6 +1,5 @@
 """按已签收输入与实际行集合复用有界原生分箱。"""
 from collections import OrderedDict
-from contextlib import nullcontext
 import hashlib
 import json
 import os
@@ -18,7 +17,7 @@ from .szse344_contract import immutable_json
 
 class DatasetCache:
     def __init__(self, root, input_hash, *, budget_bytes=4*1024**3, entry_limit=2*1024**3, bin_threads=None,
-                 temporary_root=None, temporary_budget=16*1024**3, transient=False):
+                 temporary_root=None, temporary_budget=16*1024**3):
         import lightgbm as lgb
         from .szse344_runtime import sha256
         raw=Path(root).absolute()
@@ -41,8 +40,6 @@ class DatasetCache:
         self.input_hash=input_hash
         self.budget,self.entry_limit=budget_bytes,entry_limit
         self.bin_threads=bin_threads
-        self.transient=transient
-        self.claim_binning=nullcontext
         self.temporary_root=Path(temporary_root).resolve() if temporary_root else self.root
         self.temporary_budget=temporary_budget
         if self.root!=self.temporary_root and self.temporary_root not in self.root.parents:
@@ -50,8 +47,6 @@ class DatasetCache:
         backend=dict(lightgbm=lgb.__version__,library_sha256=sha256(lgb.basic._LIB._name))
         self._identity=dict(schema='szse344-bin-cache-v1',input_hash=input_hash,
             backend=backend,budget_bytes=budget_bytes,entry_limit=entry_limit,bin_threads=bin_threads)
-        if transient:
-            self._identity['transient'] = True
         immutable_json(self.root/'identity.json',self._identity)
         self.entries=OrderedDict()
         self.bytes=0
@@ -76,9 +71,6 @@ class DatasetCache:
         if self.lock.closed:raise ContractError('分箱缓存已关闭')
         if candidate['family']=='ranking' and threads!=1:
             raise ContractError('排名分箱复用固定每模型1线程')
-        if self.transient:
-            return dict(hit=False, categories=tuple(candidate.get('categorical_indices', ())),
-                        bin_threads=self.bin_threads or threads)
         import lightgbm as lgb
         from .szse344_runtime import training_spec,sha256
         admitted=set(training_dates_for_policy([b.trade_date for b in blocks],history_policy_from_method(candidate)))
@@ -101,8 +93,6 @@ class DatasetCache:
         identity=self.contracts[id(contract)][1]
         key_fields=dict(input_hash=self.input_hash,contract_hash=identity,rows=rows,
             parameters=bin_params,threads=threads,bin_threads=params['num_threads'],ranking=spec.is_ranking)
-        if candidate.get('comparison_input_hash'):
-            key_fields['comparison_input_hash'] = candidate['comparison_input_hash']
         if categories:
             key_fields['categorical_indices']=categories
         key=logical_hash(key_fields)
@@ -135,8 +125,8 @@ class DatasetCache:
         if self.lock.closed:raise ContractError('分箱缓存已关闭')
         import lightgbm as lgb
         from .szse344_runtime import sha256
+        path=self.root/(binding['key']+'.bin')
         if binding['hit']:
-            path=self.root/(binding['key']+'.bin')
             dataset=lgb.Dataset(str(path),label=training['target'],weight=training['weight'],group=training['group'],
                 params={**dataset_parameters(spec),**spec.parameters,'num_threads':binding['bin_threads']},free_raw_data=True)
             dataset.construct()
@@ -147,14 +137,8 @@ class DatasetCache:
             **({'categorical_feature': categories} if categories else {}))
         dataset.free_raw_data=True
         dataset._update_params({**spec.parameters,'num_threads':binding['bin_threads']})
-        with self.claim_binning():
-            dataset.construct()
-        if self.transient:
-            binding = dict(binding, rows=training['features'].shape[0], columns=training['features'].shape[1])
-            self.check_fields(dataset,training,binding)
-            return dataset
+        dataset.construct()
         self.check_fields(dataset,training,binding)
-        path=self.root/(binding['key']+'.bin')
         temporary=self.root/(binding['key']+'.partial')
         usage=sum(p.stat().st_size for p in self.temporary_root.rglob('*') if p.is_file())
         reserve=min(self.entry_limit,binding['rows']*(4*binding['columns']+16)+64*1024**2)
@@ -190,8 +174,7 @@ class DatasetCache:
     def summary(self):
         return dict(hits=self.hits,misses=self.misses,evictions=self.evictions,bytes=self.bytes,
             logical_bytes=sum(p.stat().st_size for p in self.root.iterdir() if p.is_file()),
-            budget_bytes=self.budget,entry_limit=self.entry_limit,bin_threads=self.bin_threads,
-            **({'transient': True} if self.transient else {}))
+            budget_bytes=self.budget,entry_limit=self.entry_limit,bin_threads=self.bin_threads)
 
     def execution_identity(self):
         identity=json.loads((self.root/'identity.json').read_text())
