@@ -76,7 +76,11 @@ def test_szse_signed_label_accumulator_and_result_manifests_keep_original_bytes(
         'reports/2026-11/2026-11-08-model-szse344-absolute-returns-models.md',
     ]
     for path in paths:
-        original = subprocess.check_output(['git', 'rev-parse', 'd20cb2d9:'+path], cwd=root)
+        # The separate D23 registration signed new human reports. The
+        # original D20 numerical receipt remains the reference.
+        revision = '31ce1672cbed55ba89175ea5a565c4a6b0eb8c96' if (
+            'absolute-returns' in path and path.endswith('.md')) else 'd20cb2d9'
+        original = subprocess.check_output(['git', 'rev-parse', revision+':'+path], cwd=root)
         current = subprocess.check_output(['git', 'hash-object', '--path='+path, path], cwd=root)
         assert current == original, path
 

@@ -161,7 +161,8 @@ def recover(store, job, stage, artifacts):
     return receipt
 
 
-def train_oof(contract, members, store, cache, monitor, check):
+def train_oof(contract, members, store, cache, monitor, check, *,
+              expected_replay_rows=None, report_totals=None):
     data, folds, source = w5.v4.prepare(contract, full_development=True)
     subsets, constituent = w5.v4.prepare_subsets(folds)
     if len(folds) != 15 or len(source['validation_dates']) != 308:
@@ -186,6 +187,7 @@ def train_oof(contract, members, store, cache, monitor, check):
                 durable_json(CONTROL/'replay-mismatch.json', dict(
                     id=uid, iteration=rounds, source=job['member']['source'], detail=str(error)))
                 raise
+        reporting = report_totals(job, states, scores) if report_totals is not None else result['records']
         table = prediction_table(states, scores)
         with lock:
             local = HOT/(uid+'.parquet')
@@ -193,7 +195,7 @@ def train_oof(contract, members, store, cache, monitor, check):
             prediction = store.publish(local, OUTPUT/stage/local.name)
             local.unlink()
             local = HOT/(uid+'.json.gz')
-            local.write_bytes(gzip.compress(w5.first.encoded(result['records']), compresslevel=1, mtime=0))
+            local.write_bytes(gzip.compress(w5.first.encoded(reporting), compresslevel=1, mtime=0))
             totals = store.publish(local, OUTPUT/stage/local.name)
             local.unlink()
             receipt = dict(id=uid, member_hash=job['manifest_hash'], iteration=rounds, seed=job['seed'],
@@ -226,7 +228,9 @@ def train_oof(contract, members, store, cache, monitor, check):
                 deadline=check, on_complete=complete, event=ledger.event, runner=fixed_cohort)
         if any(job['id'] not in receipts for job in batch):
             raise w5.W5TimeLimit()
-        if batch[0]['seed'] == SEEDS[0] and any(receipts[j['id']]['replay_rows'] != 15*36 for j in batch):
+        expected_rows = expected_replay_rows or (lambda job: 15*36)
+        if batch[0]['seed'] == SEEDS[0] and any(
+                receipts[j['id']]['replay_rows'] != expected_rows(j) for j in batch):
             raise ReplayMismatch('原种子的逐折逐指标核对未全部通过')
     store.put('oof.json', dict(status='complete', members_hash=logical_hash(members),
         peak_models=ledger.peak_models, receipts=[receipts[j['id']] for j in jobs]))

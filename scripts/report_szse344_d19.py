@@ -121,14 +121,20 @@ def l5(metrics):
     return next(r for r in metrics if (r['subset'], r['strategy'], r['q']) == ('all', 'L', .05))
 
 
-def development_report(store, members, data, folds, subsets, check):
+def development_report(store, members, data, folds, subsets, check, *, expected_replay_rows=None):
     oof = store.read('oof.json')
     jobs = list(run.member_jobs(members, data, folds, subsets))
     received = {r['id']: r for r in oof['receipts']}
     if (oof['status'] != 'complete' or oof['members_hash'] != logical_hash(members)
-            or len(received) != len(oof['receipts']) or set(received) != {j['id'] for j in jobs}
-            or sum(r['replay_rows'] == 15*36 for r in received.values()) != 10):
+            or len(received) != len(oof['receipts']) or set(received) != {j['id'] for j in jobs}):
         raise ContractError('T3 缺少完整签收的 OOF 或原种子对照')
+    if expected_replay_rows is None:
+        replay_valid = sum(r['replay_rows'] == 15*36 for r in received.values()) == 10
+    else:
+        replay_valid = all(received[j['id']]['replay_rows'] == (
+            expected_replay_rows(j) if j['seed'] == run.SEEDS[0] else None) for j in jobs)
+    if not replay_valid:
+        raise ContractError('T3 原种子逐折累计量覆盖不同')
     days = [str(d) for f in folds for d in f.validation_dates]
     controls = industry_and_size(days)
     results = {}
@@ -146,9 +152,13 @@ def development_report(store, members, data, folds, subsets, check):
             receipt = received[job['id']]
             record = receipt['totals']
             records = w5.v4.read_json(Path(record['path']), record['sha256'])
+            legs = records.get('daily_legs') if isinstance(records, dict) else None
+            if legs is not None:
+                records = records['records']
             metrics = checkpoint_summary(records)
             members_results.append(dict(id=job['id'], tree_id=job['member']['tree_id'],
-                iteration=job['fixed_rounds'], seed=job['seed'], metrics=metrics))
+                iteration=job['fixed_rounds'], seed=job['seed'], metrics=metrics,
+                **({'daily_legs_source': record} if legs is not None else {})))
         spread = {}
         for member in members['members'][horizon]:
             scores = [l5(r['metrics']) for r in members_results if r['tree_id'] == member['tree_id']]

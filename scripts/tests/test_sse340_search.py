@@ -135,3 +135,46 @@ def test_signed_label_diagnostic_uses_only_eligible_rows_and_deterministic_score
     assert block.stock_codes.tolist() == ['600001', '600002']
     assert scores.argmax() == 0 and block.no_long[0]
     assert block.raw_return.tolist() == [.002, .001]
+
+
+def test_d23_unequal_and_empty_legs_are_finite_d8_inputs():
+    from sse340_evaluation import evaluate_search, portfolio_day
+    blocks = [quote_block('2024-09-02', True), quote_block('2024-09-03')]
+    scores = [np.arange(100.), np.arange(100.)]
+    rows, daily = evaluate_search(dict(family='regression'), scores, blocks)
+    a5 = next(r for r in daily if r['strategy'] == 'A' and r['q'] == .05)
+    assert a5['L_trades'] != a5['S_trades']
+    assert a5['value'] == (a5['L']+a5['S'])/2
+    stopper = StandardErrorStopper(.1, (('L', .05), ('A', .05), ('L', .2), ('A', .2)))
+    tracked = search.validate_stopping_scores(dict(family='regression'), rows)
+    assert not stopper.update(10, {k: tracked[k] for k in stopper.lanes})
+    block = blocks[0]
+    mid = block.mid_return.copy()
+    mid[-1] = np.nan
+    val = portfolio_day(scores[0], block.raw_return, np.ones(100, bool), block.no_short,
+                        q=.05, short_return=block.short_return, mid_return=mid)
+    assert val['A_L_trades'] == 0 and val['A_L'] == 0.
+    assert val['A'] == val['A_S']/2
+    assert val['benchmark'] == mid[:-1].mean()
+
+
+def test_shanghai_executable_manifest_can_promote_a_single_ranking_head():
+    from run_sse340_search import load_contract, stage2_manifest, training_units as units
+    contract = load_contract()
+    design = search.prepared_design(contract, 'f'*64, 'a'*64, executable=True)
+    first = design['manifests'][0]
+    promoted = next(c for c in first['candidates'] if c['target_id'] == 'SHORT10')
+    second = stage2_manifest(contract, first, promoted['method_id'], design['second_stage_trees'],
+                             maximum=2300)
+    assert design['executable'] and first['market'] == 'XSHG'
+    assert len(units(first)) == 91
+    assert len(units(second))+len(second['skipped_trees']) == 31
+    assert all(len(u['candidates']) == 1 and u['candidates'][0]['target_id'] == 'SHORT10'
+               for u in units(second))
+
+
+def test_market_evaluation_worker_callbacks_are_serializable():
+    import pickle
+    from sse340_evaluation import evaluate_report, evaluate_search
+    for evaluator in (evaluate_report, evaluate_search):
+        assert pickle.loads(pickle.dumps(evaluator)) is evaluator

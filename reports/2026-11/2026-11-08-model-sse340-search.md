@@ -1,5 +1,9 @@
 # 沪市 340 两段搜索、选优与 test
 
+### H12 执行入口的复用评核
+
+沪市合同沿用 `Szse344Contract.folds`、`build_design`、`build_formal_candidates` 和深市目标及参数。输入端用 `FactorCollection.read_day` 读取沪市签收分片，复用 `day_block` 与原生成集。D23 适配器调用 `portfolio_day` 取得两腿和成交股数，再合并 A，继续使用 `evaluate_checkpoint` 的日期、子集和累计量约束。`Run.phase` 负责两个搜索阶段的发布与断点核验，`cohort_scheduler.run_cohort_queue` 负责资源调度。`rank_methods`、`halve_l5` 和 `select_members` 消费签收累计量。种子重训、预测保存、最终重训和冻结 test 沿用 `train_oof`、`development_report`、`final_refits`、`test_segment`。这些入口的账户、市场数据和评价回调在沪市入口绑定，保留深市签收源码身份。
+
 截至 2026-11-09，完成了 P1 的函数级复用评核、B6 63 方法/31 树准备、H5/H6/H7/H9 的绝对 L5 结果消费和 Windows 检查；**未发布可运行模型合同，P1 原生训练补验、P2–P5 业务未启动**。标签仅签收 682/683 日（Development 425 日完整，已看 test 缺 2026-01-09，未看段 82 日完整），不能放行完整搜索到 test。
 
 另有 D8 与 D20 的适用关系需审定。两项都属于用户列出的停止范围，未自行改变 H1–H11、深市 D 系列决定或 A 的处理。其余可独立进行的标签生产和准备检查已完成，服务器已释放。标签审计、全期速度门和逐日缺侧数据见[标签报告](2026-11-08-model-sse340-labels.md)。

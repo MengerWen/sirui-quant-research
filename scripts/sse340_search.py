@@ -16,8 +16,8 @@ class StoppingDecisionRequired(ContractError):
     """D8 的已登记序列没有经审定的数值，不能自行替换停止规则。"""
 
 
-def prepared_design(contract, feature_sha, label_sha):
-    """沿用 B6 树和方法生成器；未解决停止序列前不发布可运行合同。"""
+def prepared_design(contract, feature_sha, label_sha, *, executable=False):
+    """沿用 B6 树和方法生成器，绑定市场、来源和执行合同。"""
     design = build_design(contract)
     manifests = []
     binding = logical_hash(dict(market='XSHG', features=feature_sha, labels=label_sha))
@@ -27,17 +27,19 @@ def prepared_design(contract, feature_sha, label_sha):
             value = {k: v for k, v in candidate.items() if k != 'candidate_id'}
             candidates.append(dict(value, candidate_id='sse340-'+logical_hash(dict(
                 binding=binding, candidate=value))[:24]))
-        manifests.append(dict(schema='sse340-search-preparation-v1', published=False,
-            executable=False, market='XSHG', feature_count=340,
+        manifests.append(dict(schema='sse340-search-v1' if executable else 'sse340-search-preparation-v1',
+            published=executable, executable=executable, market='XSHG', feature_count=340,
             horizon=source['horizon'], stage=1, input_hash=binding, candidates=candidates,
-            fold_indices=list(FIVE), stopping_rule='D8'))
-    return dict(schema='sse340-search-preparation-v1', executable=False,
+            fold_indices=list(FIVE), stopping_rule='D8', contract_hash=contract.contract_hash()))
+    return dict(schema='sse340-search-v1' if executable else 'sse340-search-preparation-v1',
+        executable=executable,
         feature_sha256=feature_sha, label_sha256=label_sha,
         base_contract_hash=contract.contract_hash(), manifests=manifests,
         methods=design['methods'], first_stage_trees=design['first_stage_trees'],
         second_stage_trees=design['second_stage_trees'], coverage=design['coverage'],
         halving_rounds=design['halving_rounds'], halving_tree_counts=design['halving_tree_counts'],
-        unresolved=['D8 tracked A under D20 pending unequal legs'])
+        **({'return_policy': 'D20/D23/H12'} if executable else
+           {'unresolved': ['D8 tracked A under D20 pending unequal legs']}))
 
 
 def fullmarket_l5(candidate, scores, blocks):
