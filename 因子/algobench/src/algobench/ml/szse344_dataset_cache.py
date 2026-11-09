@@ -86,12 +86,16 @@ class DatasetCache:
         params={**dataset_parameters(spec),**spec.parameters}
         params['num_threads']=self.bin_threads or threads
         bin_params=lgb.Dataset(None,params=params).get_params()
+        categories=tuple(candidate.get('categorical_indices', ()))
         # feature_pre_filter=false时，官方Dataset.get_params不含叶子限制。
         if params.get('feature_pre_filter',False):raise ContractError('分箱复用要求禁用特征预过滤')
         if id(contract) not in self.contracts:self.contracts[id(contract)]=(contract,contract.contract_hash())
         identity=self.contracts[id(contract)][1]
-        key=logical_hash(dict(input_hash=self.input_hash,contract_hash=identity,rows=rows,
-            parameters=bin_params,threads=threads,bin_threads=params['num_threads'],ranking=spec.is_ranking))
+        key_fields=dict(input_hash=self.input_hash,contract_hash=identity,rows=rows,
+            parameters=bin_params,threads=threads,bin_threads=params['num_threads'],ranking=spec.is_ranking)
+        if categories:
+            key_fields['categorical_indices']=categories
+        key=logical_hash(key_fields)
         row=self.entries.get(key)
         if row:
             path=self.root/(key+'.bin')
@@ -100,7 +104,7 @@ class DatasetCache:
             self.entries.move_to_end(key)
             self.hits+=1
         else:self.misses+=1
-        return dict(key=key,hit=row is not None,rows=sum(r['count'] for r in rows),
+        return dict(key=key,hit=row is not None,rows=sum(r['count'] for r in rows),categories=categories,
             columns=rows[0]['columns'],parameters=bin_params,bin_threads=params['num_threads'])
 
     @staticmethod
@@ -128,7 +132,9 @@ class DatasetCache:
             dataset.construct()
             self.check_fields(dataset,training,binding)
             return dataset
-        dataset=build_dataset(spec,training['features'],training['target'],training['weight'],group=training['group'])
+        categories=binding.get('categories')
+        dataset=build_dataset(spec,training['features'],training['target'],training['weight'],group=training['group'],
+            **({'categorical_feature': categories} if categories else {}))
         dataset.free_raw_data=True
         dataset._update_params({**spec.parameters,'num_threads':binding['bin_threads']})
         dataset.construct()

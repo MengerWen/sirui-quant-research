@@ -293,6 +293,7 @@ def build_dataset(
     *,
     group: np.ndarray | None = None,
     reference: Any | None = None,
+    categorical_feature: tuple[int, ...] = (),
 ):
     require_booster_dependencies("lightgbm")
     import lightgbm as lgb
@@ -320,6 +321,7 @@ def build_dataset(
         group=None if group is None else np.asarray(group, dtype=np.int64),
         free_raw_data=False, reference=reference,
         params=dataset_parameters(spec),
+        **({'categorical_feature': list(categorical_feature)} if categorical_feature else {}),
     )
     return dataset
 

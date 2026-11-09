@@ -51,7 +51,7 @@ def read_oof(receipt, expected):
     return data['score'].to_numpy()
 
 
-def industry_and_size(dates):
+def industry_for_days(dates):
     dates = sorted(set(map(str, dates)))
     manifest = w5.v4.read_json(REFERENCE/'manifest.json', INDUSTRY_SHA)
     if not manifest['complete'] or manifest['cutoff'] < dates[-1]:
@@ -69,6 +69,12 @@ def industry_and_size(dates):
         if not frame['mode'].isin(['historical', 'missing']).all() or frame['code'].duplicated().any():
             raise ContractError('申万快照包含非历史分类或重复证券')
         series[stamp] = frame.set_index('code')['industry']
+    return {day: series[previous[day]] for day in dates}, previous
+
+
+def industry_and_size(dates):
+    dates = sorted(set(map(str, dates)))
+    industry, previous = industry_for_days(dates)
     sources = w5.v4.sources
     l1 = w5.v4.read_json(sources.L1_ROOT/'manifest.json', sources.L1_MANIFEST_SHA)
     if not l1['complete'] or not set(dates).issubset(l1['days']):
@@ -76,7 +82,7 @@ def industry_and_size(dates):
     l1 = dict(l1, days=[d for d in l1['days'] if d <= dates[-1]],
               files=[r for r in l1['files'] if r['month'] <= dates[-1][:7]])
     caps, receipt = capitalization(dict(l1_manifest=l1, features={'dates': dates}))
-    return {day: series[previous[day]] for day in dates}, caps, dict(
+    return industry, caps, dict(
         industry_manifest_sha256=INDUSTRY_SHA, snapshots=previous, cap=receipt,
         method='raw ensemble score OLS on Shenwan L1 indicators and log lagged float A market cap')
 

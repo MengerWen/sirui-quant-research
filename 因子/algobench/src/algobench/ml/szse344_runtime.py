@@ -90,6 +90,11 @@ class NativePath:
         estimate = sum(b.features.nbytes + b.raw_return.nbytes for b in [*train_blocks, *validation]) * 3
         check_memory(memory_limit, reserve=estimate)
         self.observer = observer
+        categories = tuple(candidate.get('categorical_indices', ()))
+        if categories and (
+                tuple(sorted(set(categories))) != categories
+                or any(type(i) is not int or i < 0 or i >= train_blocks[0].features.shape[1] for i in categories)):
+            raise ContractError('原生类别列位置无效')
         started = time.perf_counter()
         binding = dataset_cache.bind(contract, candidate, train_blocks, threads=threads, seed=seed) if dataset_cache else None
         if binding and binding['hit']:
@@ -104,14 +109,16 @@ class NativePath:
         if dataset_cache:
             dataset = dataset_cache.dataset(binding, self.spec, training)
         else:
-            dataset = build_dataset(self.spec, training['features'], training['target'], training['weight'], group=training['group'])
+            dataset = build_dataset(self.spec, training['features'], training['target'], training['weight'],
+                group=training['group'], **({'categorical_feature': categories} if categories else {}))
         dataset.free_raw_data = True
         self.booster = lgb.Booster(params=self.spec.parameters, train_set=dataset)
         self.iteration, self.terminal, self.threads = 0, False, threads
         if validation:
             features = np.concatenate([b.features for b in validation])
             valid = lgb.Dataset(features, label=np.zeros(len(features)), reference=dataset, free_raw_data=True,
-                params=dataset_parameters(self.spec))
+                params=dataset_parameters(self.spec),
+                **({'categorical_feature': list(categories)} if categories else {}))
             if self.spec.is_ranking:
                 valid.set_group([b.size for b in validation])
             self.booster.add_valid(valid, 'oof')

@@ -429,7 +429,8 @@ def recover_units(plan, study):
     return selected, artifacts
 
 
-def prepare(contract, *, full_development=False, fold_ids=None, horizons=None, workers=8):
+def prepare(contract, *, full_development=False, fold_ids=None, horizons=None, workers=8,
+            append_day=None, added_columns=()):
     collection = read_json(V3/'collection.json', COLLECTION_SHA)
     if not collection['complete'] or collection['contract_publication']:
         raise ContractError('不是已接受的V3标签集合')
@@ -476,13 +477,22 @@ def prepare(contract, *, full_development=False, fold_ids=None, horizons=None, w
                     **{k: int(flags[k].eq(True).sum()) for k in keys},
                     missing_reference=int(flags.isna().any(axis=1).sum()))
         left = blocks[primary]
+        matrix = left.features
+        if append_day is not None:
+            extended = append_day(panel)
+            if list(extended.columns) != [*panel.columns, *added_columns] or not extended[panel.columns].equals(panel):
+                raise ContractError('新增列改变原始因子键或数值')
+            added = extended.set_index('code').loc[left.stock_codes, list(added_columns)].to_numpy(dtype=np.float64)
+            matrix = np.column_stack((left.features, added))
+            np.testing.assert_array_equal(matrix[:, :left.features.shape[1]].view(np.uint64),
+                                          left.features.view(np.uint64))
         for horizon, right in blocks.items():
-            if horizon == primary:
-                continue
             if not np.array_equal(left.stock_codes, right.stock_codes):
                 raise ContractError('周期入场池不同')
-            np.testing.assert_array_equal(left.features, right.features)
-            blocks[horizon] = replace(right, features=left.features)
+            if horizon != primary:
+                np.testing.assert_array_equal(left.features, right.features)
+            if horizon != primary or append_day is not None:
+                blocks[horizon] = replace(right, features=matrix)
         return day, blocks, day_counts
     with ThreadPoolExecutor(max_workers=workers) as pool:
         for day, blocks, counts in pool.map(one, dates):
@@ -492,7 +502,7 @@ def prepare(contract, *, full_development=False, fold_ids=None, horizons=None, w
                     pool_counts[horizon][day] = counts[horizon]
     source = dict(collection_sha256=COLLECTION_SHA, feature_source=collection['feature_source'],
                   development_dates=dates, validation_dates=[str(d) for f in folds for d in f.validation_dates],
-                  columns=features['columns'], test_payloads_read=0, sql_queries=0,
+                  columns=[*features['columns'], *added_columns], test_payloads_read=0, sql_queries=0,
                   feature_bytes=sum(b.features.nbytes for b in data[primary].values()))
     if full_development:
         source['s7_pool_counts'] = pool_counts

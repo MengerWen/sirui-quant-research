@@ -4,6 +4,7 @@ from __future__ import annotations
 import argparse
 from concurrent.futures import ThreadPoolExecutor
 from contextlib import contextmanager
+from functools import partial
 import gzip
 import json
 import os
@@ -71,7 +72,8 @@ def verify_replay(reference, observed, iteration):
 
 
 def fixed_cohort(contract, unit, folds, block_for, *, manifest_hash, threads, workers,
-                 path_factory, subsets, dataset_cache, fixed_rounds, seed, fold_parallel=False):
+                 path_factory, subsets, dataset_cache, fixed_rounds, seed, fold_parallel=False,
+                 checkpoint_evaluator=evaluate_checkpoint):
     candidate, = unit['candidates']
     if fixed_rounds not in checkpoints(candidate['learning_rate'], candidate['max_boost_round']):
         raise ContractError('固定轮数须来自冻结检查点')
@@ -88,9 +90,9 @@ def fixed_cohort(contract, unit, folds, block_for, *, manifest_hash, threads, wo
     def evaluate(state):
         fold, valid, (path,) = state
         scores = path.advance(fixed_rounds)
-        if not valid:
+        if not valid or checkpoint_evaluator is None:
             return fold.fold_id, scores, []
-        rows, _ = evaluate_checkpoint(candidate, scores, valid, subsets=subsets)
+        rows, _ = checkpoint_evaluator(candidate, scores, valid, subsets=subsets)
         return fold.fold_id, scores, [dict(**r, fold_id=fold.fold_id, iteration=fixed_rounds) for r in rows]
 
     if fold_parallel:
@@ -105,18 +107,24 @@ def fixed_cohort(contract, unit, folds, block_for, *, manifest_hash, threads, wo
         predictions={fold_id: [scores] for fold_id, scores, _ in batches}), states
 
 
-def member_jobs(members, data, folds, subsets):
-    for horizon in w5.HORIZONS:
+def member_jobs(members, data, folds, subsets, *, comparison=None, horizons=w5.HORIZONS):
+    manifest_hash = logical_hash(members)
+    if comparison is not None:
+        manifest_hash = logical_hash(dict(members=manifest_hash, comparison=comparison))
+    for horizon in horizons:
         for member in members['members'][horizon]:
             for seed in SEEDS:
                 candidate = dict(member['candidate'])
+                if comparison is not None:
+                    candidate['categorical_indices'] = comparison['categorical_indices']
                 job_id = f'{horizon}-{member["tree_id"]}-{seed}'
                 candidate['candidate_id'] = job_id
                 unit = dict(unit_id=job_id, candidates=[candidate])
                 yield dict(id=job_id, unit=unit, horizon=horizon, member=member,
                     seed=seed, fixed_rounds=member['iteration'], folds=folds,
                     block_for=w5.first.block_lookup(data[horizon]), subsets=subsets,
-                    manifest_hash=logical_hash(members))
+                    manifest_hash=manifest_hash,
+                    **({'comparison': comparison} if comparison is not None else {}))
 
 
 def prediction_table(states, scores):
@@ -146,14 +154,15 @@ def load_members(expected_hash):
 
 def recover(store, job, stage, artifacts):
     name = Path(stage)/f'{job["id"]}.json'
-    if store.absent(OUTPUT/name):
+    if store.absent(store.root/name):
         return None
     receipt = store.read(name)
     if (receipt['id'] != job['id'] or receipt['member_hash'] != job['manifest_hash']
-            or receipt['iteration'] != job['fixed_rounds'] or receipt['seed'] != job['seed']):
+            or receipt['iteration'] != job['fixed_rounds'] or receipt['seed'] != job['seed']
+            or receipt.get('comparison') != job.get('comparison')):
         raise ContractError(f'{stage} 收据身份不同')
     for key, suffix in artifacts.items():
-        target = OUTPUT/stage/(job['id']+suffix)
+        target = store.root/stage/(job['id']+suffix)
         record = receipt[key]
         if (record['path'] != str(target)
                 or w5.ObjectPublication.for_path(target).readback_sha256(target) != record['sha256']):
@@ -162,13 +171,22 @@ def recover(store, job, stage, artifacts):
 
 
 def train_oof(contract, members, store, cache, monitor, check, *,
-              expected_replay_rows=None, report_totals=None):
-    data, folds, source = w5.v4.prepare(contract, full_development=True)
+              expected_replay_rows=None, report_totals=None, prepared=None, comparison=None):
+    if comparison is None:
+        if prepared is not None:
+            raise ContractError('自定义输入需要方案身份')
+        data, folds, source = w5.v4.prepare(contract, full_development=True)
+    else:
+        if (prepared is None or store.root == OUTPUT or comparison['input_hash'] == members['input_hash']
+                or cache.input_hash != comparison['input_hash']):
+            raise ContractError('新特征方案需要独立的输入、缓存和结果身份')
+        data, folds, source = prepared
     subsets, constituent = w5.v4.prepare_subsets(folds)
     if len(folds) != 15 or len(source['validation_dates']) != 308:
         raise ContractError('D19 OOF 需要 15 折和 308 天')
     store.put('development-inputs.json', dict(source=source, constituents=constituent))
-    jobs = list(member_jobs(members, data, folds, subsets))
+    jobs = list(member_jobs(members, data, folds, subsets, comparison=comparison))
+    runner = fixed_cohort if comparison is None else partial(fixed_cohort, checkpoint_evaluator=None)
     receipts, lock = {}, threading.Lock()
     ledger = w5.first.CpuLedger({job['id']: job['id'] for job in jobs}, check, resident_limit=45)
     stage = 'oof'
@@ -179,7 +197,7 @@ def train_oof(contract, members, store, cache, monitor, check, *,
         uid, rounds = job['id'], job['fixed_rounds']
         scores = result.pop('predictions')
         replay_rows = None
-        if job['seed'] == SEEDS[0]:
+        if comparison is None and job['seed'] == SEEDS[0]:
             reference = source_payload(job['member']['source'])
             try:
                 replay_rows = verify_replay(reference['records'], result['records'], rounds)
@@ -190,23 +208,25 @@ def train_oof(contract, members, store, cache, monitor, check, *,
         reporting = report_totals(job, states, scores) if report_totals is not None else result['records']
         table = prediction_table(states, scores)
         with lock:
-            local = HOT/(uid+'.parquet')
+            local = store.hot/(uid+'.parquet')
             pq.write_table(table, local, compression='zstd')
-            prediction = store.publish(local, OUTPUT/stage/local.name)
+            prediction = store.publish(local, store.root/stage/local.name)
             local.unlink()
-            local = HOT/(uid+'.json.gz')
+            local = store.hot/(uid+'.json.gz')
             local.write_bytes(gzip.compress(w5.first.encoded(reporting), compresslevel=1, mtime=0))
-            totals = store.publish(local, OUTPUT/stage/local.name)
+            totals = store.publish(local, store.root/stage/local.name)
             local.unlink()
             receipt = dict(id=uid, member_hash=job['manifest_hash'], iteration=rounds, seed=job['seed'],
                 horizon=job['horizon'], tree_id=job['member']['tree_id'], replay_rows=replay_rows,
                 prediction_rows=table.num_rows, prediction=prediction, totals=totals,
-                model_rounds=result['model_rounds'])
+                model_rounds=result['model_rounds'],
+                **({'comparison': comparison} if comparison is not None else {}))
             store.put(Path(stage)/f'{uid}.json', receipt)
             receipts[uid] = receipt
             monitor.completed += 1
             monitor.rounds += result['model_rounds']
-            durable_json(CONTROL/'progress-oof.json', dict(completed=len(receipts), expected=len(jobs),
+            progress = CONTROL if comparison is None else store.control
+            durable_json(progress/'progress-oof.json', dict(completed=len(receipts), expected=len(jobs),
                 original_seed_verified=sum(r['replay_rows'] is not None for r in receipts.values()), last=uid))
             print(json.dumps(dict(event='oof_signed', **receipt)), flush=True)
 
@@ -225,14 +245,15 @@ def train_oof(contract, members, store, cache, monitor, check, *,
         if pending:
             run_cohort_queue(contract, pending, workers=16, evaluation_workers=8, cohort_window=3,
                 bin_slots=8, fold_parallel=True, path_factory=ledger.path_factory(), dataset_cache=cache,
-                deadline=check, on_complete=complete, event=ledger.event, runner=fixed_cohort)
+                deadline=check, on_complete=complete, event=ledger.event, runner=runner)
         if any(job['id'] not in receipts for job in batch):
             raise w5.W5TimeLimit()
         expected_rows = expected_replay_rows or (lambda job: 15*36)
-        if batch[0]['seed'] == SEEDS[0] and any(
+        if comparison is None and batch[0]['seed'] == SEEDS[0] and any(
                 receipts[j['id']]['replay_rows'] != expected_rows(j) for j in batch):
             raise ReplayMismatch('原种子的逐折逐指标核对未全部通过')
     store.put('oof.json', dict(status='complete', members_hash=logical_hash(members),
+        **({'comparison': comparison} if comparison is not None else {}),
         peak_models=ledger.peak_models, receipts=[receipts[j['id']] for j in jobs]))
 
 
