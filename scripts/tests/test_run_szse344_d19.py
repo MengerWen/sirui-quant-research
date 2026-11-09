@@ -1,5 +1,7 @@
 from pathlib import Path
+from functools import partial
 import sys
+from threading import Event
 
 import pytest
 
@@ -24,6 +26,45 @@ def test_fixed_rounds_preserve_seed_and_final_predictions():
     assert result['stop_reason'] == 'fixed_rounds'
     assert set(result['predictions']) == {'f1', 'f2'}
     assert [p['iteration'] for p in result['checkpoint_curve']] == [20]
+
+
+def test_pipeline_advances_first_fold_while_second_is_preparing():
+    contract = trial.load_contract()
+    task, = jobs(contract, count=1)
+    task.update(fixed_rounds=20, seed=20260918)
+    first_advance = Event()
+    closed = []
+
+    class FoldProbe(PathProbe):
+        def __init__(self, contract, candidate, training, validation, **kwargs):
+            self.first = len(training) == 1
+            if not self.first:
+                assert first_advance.wait(2)
+            super().__init__(contract, candidate, training, validation, **kwargs)
+
+        def advance(self, iteration):
+            if self.first:
+                first_advance.set()
+            return super().advance(iteration)
+
+        def close(self):
+            closed.append(self.first)
+
+    result, = run_cohort_queue(contract, [task], workers=2, path_factory=FoldProbe,
+        runner=partial(fixed_cohort, pipeline_folds=True), admit_job=lambda job: True)
+    assert set(result['predictions']) == {'f1', 'f2'}
+    assert sorted(closed) == [False, True]
+
+
+def test_queue_checks_admission_before_any_native_initialization():
+    contract = trial.load_contract()
+    task, = jobs(contract, count=1)
+
+    def forbidden(*args, **kwargs):
+        pytest.fail('a skipped member must never initialize a native model')
+
+    row, = run_cohort_queue(contract, [task], path_factory=forbidden, admit_job=lambda job: False)
+    assert row == {'id': task['id'], 'status': 'not_selected'}
 
 
 def test_original_seed_replay_compares_signed_floats_and_legacy_fields():

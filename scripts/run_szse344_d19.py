@@ -73,32 +73,44 @@ def verify_replay(reference, observed, iteration):
 
 def fixed_cohort(contract, unit, folds, block_for, *, manifest_hash, threads, workers,
                  path_factory, subsets, dataset_cache, fixed_rounds, seed, fold_parallel=False,
-                 checkpoint_evaluator=evaluate_checkpoint):
+                 checkpoint_evaluator=evaluate_checkpoint, pipeline_folds=False):
     candidate, = unit['candidates']
     if fixed_rounds not in checkpoints(candidate['learning_rate'], candidate['max_boost_round']):
         raise ContractError('固定轮数须来自冻结检查点')
-    states = []
-    for fold in folds:
+    def initialize(fold):
         train = [block_for(d) for d in fold.train_dates]
         valid = [block_for(d) for d in fold.validation_dates]
         fold_seed = seed[fold.fold_id] if isinstance(seed, dict) else seed
         path = path_factory(contract, candidate, train, valid, threads=threads,
                             dataset_cache=dataset_cache, seed=fold_seed)
-        states.append((fold, valid, [path]))
         check_memory(w5.MEMORY_LINE)
+        return fold, valid, [path]
 
     def evaluate(state):
         fold, valid, (path,) = state
-        scores = path.advance(fixed_rounds)
+        try:
+            scores = path.advance(fixed_rounds)
+        finally:
+            if pipeline_folds:
+                path.close()
         if not valid or checkpoint_evaluator is None:
             return fold.fold_id, scores, []
         rows, _ = checkpoint_evaluator(candidate, scores, valid, subsets=subsets)
         return fold.fold_id, scores, [dict(**r, fold_id=fold.fold_id, iteration=fixed_rounds) for r in rows]
 
-    if fold_parallel:
+    if pipeline_folds:
+        states, pending = [], []
+        with ThreadPoolExecutor(max_workers=workers, thread_name_prefix='fixed-fold') as pool:
+            for fold in folds:
+                states.append(initialize(fold))
+                pending.append(pool.submit(evaluate, states[-1]))
+            batches = [task.result() for task in pending]
+    elif fold_parallel:
+        states = [initialize(fold) for fold in folds]
         with ThreadPoolExecutor(max_workers=workers) as pool:
             batches = list(pool.map(evaluate, states))
     else:
+        states = [initialize(fold) for fold in folds]
         batches = [evaluate(state) for state in states]
     records = [r for _, _, rows in batches for r in rows]
     return dict(status='development_complete', unit_id=unit['unit_id'], manifest_hash=manifest_hash,

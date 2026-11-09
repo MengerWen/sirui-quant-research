@@ -104,12 +104,14 @@ def run_cohort_queue(contract, jobs, *, workers=16, cohort_window=16,
                      path_factory=NativePath, dataset_cache=None, deadline=None,
                      retain_metrics=True, on_complete=None, observer=None,
                      evaluation_workers=0, event=None, evaluation_function=evaluate_checkpoint,
-                     evaluation_observer=None, bin_slots=1, fold_parallel=False, runner=run_cohort):
+                     evaluation_observer=None, bin_slots=1, fold_parallel=False, runner=run_cohort,
+                     admit_job=None):
     if not 1 <= bin_slots <= workers or bin_slots != 1 and evaluation_workers == 0:
         raise ContractError('并行分箱必须使用共享CPU槽')
     options = dict(workers=workers, cohort_window=cohort_window, path_factory=path_factory,
         dataset_cache=dataset_cache, deadline=deadline, retain_metrics=retain_metrics,
-        on_complete=on_complete, observer=observer, event=event, fold_parallel=fold_parallel, runner=runner)
+        on_complete=on_complete, observer=observer, event=event, fold_parallel=fold_parallel,
+        runner=runner, admit_job=admit_job)
     if evaluation_workers == 0:
         if evaluation_function is not evaluate_checkpoint or evaluation_observer is not None:
             raise ContractError('自定义评价及观察回调需要独立评价进程')
@@ -142,7 +144,7 @@ def run_cohort_queue(contract, jobs, *, workers=16, cohort_window=16,
 def _run_cohort_queue(contract, jobs, *, workers=16, cohort_window=16,
                      path_factory=NativePath, dataset_cache=None, deadline=None,
                      retain_metrics=True, on_complete=None, observer=None,
-                     runner=run_cohort, event=None, fold_parallel=False):
+                     runner=run_cohort, event=None, fold_parallel=False, admit_job=None):
     """成本测量和获批 Development 共用；回调负责各自的发布合同。
 
     原生初始化串行准入，推进任务共享一个执行池。每个单元仍由
@@ -203,6 +205,7 @@ def _run_cohort_queue(contract, jobs, *, workers=16, cohort_window=16,
                     check_budget()
                     emit('model_initialization_queued', id=job['id'], path=index)
                     self.native = models.submit(path_factory, *args, observer=observe, **kwargs).result()
+                    self.closed = False
                     paths.append(self)
                     emit('model_initialized', id=job['id'], path=index)
                     if len(paths) == len(job['folds'])*len(job['unit']['candidates']):
@@ -220,6 +223,12 @@ def _run_cohort_queue(contract, jobs, *, workers=16, cohort_window=16,
                     check_budget()
                     models.submit(self.native.advance_rounds, iteration).result()
 
+                def close(self):
+                    if not self.closed:
+                        self.closed = True
+                        if hasattr(self.native, 'close'):
+                            self.native.close()
+
                 def __getattr__(self, key):
                     return getattr(self.native, key)
 
@@ -231,6 +240,10 @@ def _run_cohort_queue(contract, jobs, *, workers=16, cohort_window=16,
                 initializing = True
                 emit('initialization_acquired', id=job['id'])
                 check_budget()
+                if admit_job is not None and not admit_job(job):
+                    release_initialization()
+                    emit('cohort_skipped', id=job['id'])
+                    return dict(id=job['id'], status='not_selected')
                 full, states = runner(contract, job['unit'], job['folds'], job['block_for'],
                     manifest_hash=job['manifest_hash'], threads=1,
                     workers=min(workers, len(job['folds'])*len(job['unit']['candidates'])),
@@ -249,8 +262,7 @@ def _run_cohort_queue(contract, jobs, *, workers=16, cohort_window=16,
                 release_initialization()
                 cancelled.set()
                 for path in paths:
-                    if hasattr(path.native, 'close'):
-                        path.native.close()
+                    path.close()
                 raise
             try:
                 release_initialization()
@@ -272,8 +284,7 @@ def _run_cohort_queue(contract, jobs, *, workers=16, cohort_window=16,
                 raise
             finally:
                 for path in paths:
-                    if hasattr(path.native, 'close'):
-                        path.native.close()
+                    path.close()
 
         with ThreadPoolExecutor(max_workers=cohort_window, thread_name_prefix='cohort') as cohorts:
             futures = {cohorts.submit(one, job): job['id'] for job in jobs}

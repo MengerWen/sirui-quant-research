@@ -93,6 +93,8 @@ class DatasetCache:
         identity=self.contracts[id(contract)][1]
         key_fields=dict(input_hash=self.input_hash,contract_hash=identity,rows=rows,
             parameters=bin_params,threads=threads,bin_threads=params['num_threads'],ranking=spec.is_ranking)
+        if candidate.get('comparison_input_hash'):
+            key_fields['comparison_input_hash'] = candidate['comparison_input_hash']
         if categories:
             key_fields['categorical_indices']=categories
         key=logical_hash(key_fields)

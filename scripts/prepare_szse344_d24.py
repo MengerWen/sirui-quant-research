@@ -263,7 +263,7 @@ def preferred_evidence(directory, hot):
         for left,right in pairs.items()]
 
 
-def prepare(directory, hot, scope, *, timing_contract=None):
+def prepare(directory, hot, scope, *, timing_contract=None, frozen_contract=None):
     started = perf_counter()
     inventory = metadata()
     audits = [json.loads((directory/f'native-{a}.json').read_text(encoding='utf-8'))
@@ -276,11 +276,13 @@ def prepare(directory, hot, scope, *, timing_contract=None):
     columns = inventory['candidates']
     values, identities, failures = load_candidates(audits, directory, columns, hot, set(calendar))
     usable = [r for r in columns if r['variant_id'] in values]
-    if timing_contract is not None:
-        retained = set(timing_contract['retained'])
-        if not retained <= {r['variant_id'] for r in usable}:
-            raise ContractError('计时试训缺少冻结列')
+    locked = timing_contract if timing_contract is not None else frozen_contract
+    if locked is not None:
+        retained = set(locked['retained'])
+        if failures or not retained <= {r['variant_id'] for r in usable}:
+            raise ContractError(f'冻结输入缺少已验签的列：{failures}')
         usable = [r for r in usable if r['variant_id'] in retained]
+    if timing_contract is not None:
         calendar = [str(d) for d in (*first.train_dates, *first.validation_dates)]
     names = [r['variant_id'] for r in usable]
     emit('sources', faults=failures, admitted=len(usable), seconds=perf_counter()-started)
@@ -297,7 +299,7 @@ def prepare(directory, hot, scope, *, timing_contract=None):
 
     def append(panel):
         date = panel.date.iloc[0]
-        if timing_contract is None and date in (calendar[116], calendar[117], calendar[-2]):
+        if locked is None and date in (calendar[116], calendar[117], calendar[-2]):
             samples[date] = panel
         daily = {name: series.iloc[by_day[name].get(date, slice(0,0))] if name in by_day else series
                  for name, series in values.items()}
@@ -309,23 +311,32 @@ def prepare(directory, hot, scope, *, timing_contract=None):
         workers=4, append_day=append, added_columns=names)
     prefix = {day: prefix_probe(samples[day], day, values, usable, industries) for day in sorted(samples)}
     samples.clear()
+    adv20 = values.get('VAR-ACTIVITY-CAPACITY-001-01') if frozen_contract is not None else None
     del values
     blocks = data['morning']
     original = source['columns'][:344]
     positions = {n: i for i, n in enumerate(source['columns'])}
-    if timing_contract is not None:
-        if original != timing_contract['base_columns']:
-            raise ContractError('计时试训的原 344 列不同')
+    if locked is not None:
+        if original != locked['base_columns']:
+            raise ContractError('冻结合同的原 344 列不同')
         fields = ('retained','removed','exceptions','numeric_pair_count')
-        digest = logical_hash({k: timing_contract[k] for k in fields})
-        schemes = timing_contract['schemes']
+        digest = logical_hash({k: locked[k] for k in fields})
+        schemes = locked['schemes']
+        if set(schemes) != {*inventory['groups'], 'joint'}:
+            raise ContractError('冻结合同的七套方案覆盖不同')
         for name, scheme in schemes.items():
             added = [r for r in usable if name == 'joint' or r['group'] == name]
             if added:
                 expected = scheme_identity(name, baseline['identity']['input_hash'], added,
                     {r['variant_id']: identities[r['variant_id']] for r in added}, digest)
                 if expected != scheme:
-                    raise ContractError(f'{name} 冻结试训合同不同')
+                    raise ContractError(f'{name} 冻结输入合同不同')
+        if frozen_contract is not None:
+            if len(blocks) != 425 or len(folds) != 15 or len(source['validation_dates']) != 308:
+                raise ContractError('冻结输入日历不同')
+            if any(not scheme['columns'] for scheme in schemes.values()):
+                raise ContractError('正式方案的冻结新增列不能为空')
+            return data, folds, source, schemes, adv20
         r = next(x for x in baseline['provenance']['source_documents'] if x['path'].endswith('/members.json'))
         members = w5.v4.read_json(Path(r['path']), r['sha256'])
         if logical_hash(members) != baseline['identity']['members_logical_hash']:
