@@ -232,13 +232,18 @@ def prepare(directory, hot, scope, *, time_trials=False):
     w5.v4.sources.HOT = hot
     (hot/'reads').mkdir()
     industries = report.industry_for_days(calendar)[0] if any(r['scope']=='industry' for r in usable) else {}
-    prefix = {}
+    samples = {}
     by_day = daily_slices(values)
+    for series in values.values():
+        if not isinstance(series.index, pd.MultiIndex):
+            # Pandas builds the shared date lookup lazily.
+            if not series.index.is_unique:
+                raise ContractError('市场层日历键重复')
 
     def append(panel):
         date = panel.date.iloc[0]
         if date in (calendar[116], calendar[117], calendar[-2]):
-            prefix[date] = prefix_probe(panel, date, values, usable, industries)
+            samples[date] = panel
         daily = {name: series.iloc[by_day[name].get(date, slice(0,0))] if name in by_day else series
                  for name, series in values.items()}
         return append_features(panel, daily, usable, industry=industries.get(date))
@@ -246,6 +251,8 @@ def prepare(directory, hot, scope, *, time_trials=False):
     contract = d19.load_contract(d19.V2_CONFIG)
     data, folds, source = w5.v4.prepare(contract, full_development=True, horizons=('morning','close'),
         workers=4, append_day=append, added_columns=names)
+    prefix = {day: prefix_probe(samples[day], day, values, usable, industries) for day in sorted(samples)}
+    samples.clear()
     del values
     blocks = data['morning']
     if len(blocks) != 425 or len(source['validation_dates']) != 308:
