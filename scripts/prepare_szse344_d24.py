@@ -88,10 +88,12 @@ def load_candidates(audits, directory, candidates, hot, calendar):
         if not variants[vid] or len(variants[vid]) != len(sources.get(vid, [])):
             failures[vid] = '未取得全部原生签收对象'
             continue
-        series = pd.concat(variants[vid]) if len(variants[vid]) > 1 else variants[vid][0]
-        if series.index.has_duplicates:
-            failures[vid] = 'Development 分片键重叠'
+        shard_dates = [set(s.index.levels[0] if isinstance(s.index, pd.MultiIndex) else s.index)
+                       for s in variants[vid]]
+        if len(set.union(*shard_dates)) != sum(map(len, shard_dates)):
+            failures[vid] = 'Development 分片日期重叠'
             continue
+        series = pd.concat(variants[vid]) if len(variants[vid]) > 1 else variants[vid][0]
         if row['type'] == 'categorical':
             unique = set(series.dropna().unique())
             if not unique <= set(row['categorical']['values']):
@@ -149,6 +151,26 @@ def prefix_probe(panel, date, values, columns, industries):
         actual = append_features(panel, values_under_test, sample, industry=industries.get(date))
         pd.testing.assert_frame_equal(current, actual, check_exact=True)
     return dict(date=date, columns=[r['variant_id'] for r in sample], rows=len(panel), status='pass')
+
+
+def daily_slices(values):
+    """Locate contiguous daily segments before constructing any stock-day join index."""
+    slices = {}
+    for name, series in values.items():
+        if not isinstance(series.index, pd.MultiIndex):
+            continue
+        codes = series.index.codes[0]
+        boundaries = np.r_[0, np.flatnonzero(codes[1:] != codes[:-1])+1, len(codes)]
+        runs = codes[boundaries[:-1]]
+        if len(np.unique(runs)) != len(runs):
+            series = series.sort_index(level=0, sort_remaining=False)
+            values[name] = series
+            codes = series.index.codes[0]
+            boundaries = np.r_[0, np.flatnonzero(codes[1:] != codes[:-1])+1, len(codes)]
+            runs = codes[boundaries[:-1]]
+        slices[name] = {series.index.levels[0][code]: slice(start, stop)
+                        for code, start, stop in zip(runs, boundaries[:-1], boundaries[1:], strict=True)}
+    return slices
 
 
 def fit_sample(contract, members, horizon, fold, blocks, scheme, indices, hot, scope):
@@ -211,12 +233,15 @@ def prepare(directory, hot, scope, *, time_trials=False):
     (hot/'reads').mkdir()
     industries = report.industry_for_days(calendar)[0] if any(r['scope']=='industry' for r in usable) else {}
     prefix = {}
+    by_day = daily_slices(values)
 
     def append(panel):
         date = panel.date.iloc[0]
         if date in (calendar[116], calendar[117], calendar[-2]):
             prefix[date] = prefix_probe(panel, date, values, usable, industries)
-        return append_features(panel, values, usable, industry=industries.get(date))
+        daily = {name: series.iloc[by_day[name].get(date, slice(0,0))] if name in by_day else series
+                 for name, series in values.items()}
+        return append_features(panel, daily, usable, industry=industries.get(date))
 
     contract = d19.load_contract(d19.V2_CONFIG)
     data, folds, source = w5.v4.prepare(contract, full_development=True, horizons=('morning','close'),
