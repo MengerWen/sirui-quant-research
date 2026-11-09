@@ -140270,5 +140270,181 @@
       "2026-01-09 close midpoint denominator zero with finite execution prices",
       "D8 tracked A undefined under D20 unequal legs"
     ]
+  },
+  "h13_complete": {
+    "h13": {
+      "approval": "6e36b508c3623c139e71ba736833f66a75cb9a60",
+      "day": "2026-01-09",
+      "partial_collection": {
+        "path": "/home/wenjie/hdd-store/outputs/sirui/sse340-20261108-01a1bb92/labels/partial-collection-ff814f89636f.json",
+        "sha256": "ee319ef260845cee9992b5b919c28cff247e89c3a9c8cb9c980b97f7de3b69cc"
+      },
+      "science": {
+        "base_sha256": "a0e36df4a67fd4672227b0c3ab98b7bfb81f63f083126359ab00563297fd3ce5",
+        "calendar_sha256": "c95fb30b60fe739547bad8f2c763100ddb67d834b5dc30b36a136655502f6627",
+        "collection_sha256": "cbb07fd89a3a3a6c451bd81c34cf4834ad670cb688c07acdb7d86595b1cbd158",
+        "h13_approval": "6e36b508c3623c139e71ba736833f66a75cb9a60",
+        "increment_sha256": "5f915e93e6fda05dad60e83f224edfd99a33f9381f6a7ad9df114ef516cb639f",
+        "policy_sha256": "224747b42c1887ea5b46d1ad3f2024ad1e5b3046a2a0014edd952250c0183c36",
+        "prices_sha256": "94389dab41086c6bfbf6920f6b647699efd3049189baee274ebeb7e292dfeecf",
+        "quote_implementation_sha256": "8fba5c3172975036e67fd0959a3fa9171f59ba45b95883fa120a8d772bf4acf9",
+        "reference_policy": "signed-universe-zero-pair-unlimited-v1",
+        "schema": "sse340-quote-labels-v1",
+        "windows": {
+          "close": [
+            "14:27:00",
+            "14:57:00"
+          ],
+          "entry": [
+            "09:35:00",
+            "09:36:00"
+          ],
+          "m10": [
+            "09:45:00",
+            "09:46:00"
+          ],
+          "morning": [
+            "11:00:00",
+            "11:30:00"
+          ]
+        }
+      },
+      "windows": [
+        {
+          "code": "603056",
+          "window": "close"
+        }
+      ]
+    },
+    "summary_keys": [
+      "approval_revision",
+      "capacity_daily_median_distributions",
+      "collection",
+      "comparisons",
+      "complete",
+      "daily_duplicates",
+      "daily_labels",
+      "daily_quote_impacts",
+      "daily_unique_counts",
+      "daily_window_counts",
+      "deferred_days",
+      "expected_days",
+      "label_counts",
+      "missing_side_details",
+      "missing_start_cases",
+      "price_bands",
+      "production_state",
+      "query_telemetry",
+      "report_database_queries",
+      "revision",
+      "schema",
+      "science_hash",
+      "signed_days",
+      "traded_without_snapshot",
+      "utc",
+      "verification",
+      "wall_seconds"
+    ],
+    "daily_window_counts": [
+      {
+        "active_stocks": 2295,
+        "both_missing_no_limit_price_seconds": 0,
+        "both_missing_no_limit_price_stocks": 0,
+        "both_missing_seconds": 1800,
+        "both_missing_stocks": 1,
+        "date": "2026-01-09",
+        "no_limit_price_seconds": 0,
+        "no_limit_price_stocks": 0,
+        "window": "close"
+      },
+      {
+        "active_stocks": 2295,
+        "both_missing_no_limit_price_seconds": 0,
+        "both_missing_no_limit_price_stocks": 0,
+        "both_missing_seconds": 0,
+        "both_missing_stocks": 0,
+        "date": "2026-01-09",
+        "no_limit_price_seconds": 0,
+        "no_limit_price_stocks": 0,
+        "window": "entry"
+      },
+      {
+        "active_stocks": 2295,
+        "both_missing_no_limit_price_seconds": 0,
+        "both_missing_no_limit_price_stocks": 0,
+        "both_missing_seconds": 0,
+        "both_missing_stocks": 0,
+        "date": "2026-01-09",
+        "no_limit_price_seconds": 0,
+        "no_limit_price_stocks": 0,
+        "window": "m10"
+      },
+      {
+        "active_stocks": 2295,
+        "both_missing_no_limit_price_seconds": 0,
+        "both_missing_no_limit_price_stocks": 0,
+        "both_missing_seconds": 0,
+        "both_missing_stocks": 0,
+        "date": "2026-01-09",
+        "no_limit_price_seconds": 0,
+        "no_limit_price_stocks": 0,
+        "window": "morning"
+      }
+    ],
+    "daily_unique_counts": [
+      {
+        "both_missing_stocks": 1,
+        "date": "2026-01-09",
+        "no_limit_price_stocks": 0
+      }
+    ],
+    "h13-guard": {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/algobench/reports/guard/sse340-h13-labels_20261109T015352Z_4415cb86517146fdbd6cbd3c850eceee.json",
+      "sha256": "f2325b6db2803599c774d059fd981826b04a53c6bf8afa3f85faa5a4318c774c",
+      "exit_code": 0,
+      "resource_usage": {
+        "average_effective_cores": 1.6370272186579833,
+        "cpu_system_seconds": 38.915502,
+        "cpu_throttled_seconds": 0,
+        "cpu_usage_seconds": 117.510406,
+        "cpu_user_seconds": 78.594903,
+        "io_read_bytes": 6815744,
+        "io_read_operations": 2034716,
+        "io_write_bytes": 2142617,
+        "io_write_operations": 233644,
+        "memory_current_end_bytes": 26107904,
+        "memory_peak_bytes": 1268592640,
+        "swap_peak_bytes": 0,
+        "wall_seconds": 71.7828052341938
+      }
+    },
+    "h13-summary-guard": {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/algobench/reports/guard/sse340-h13-summary_20261109T015536Z_78820335111e46fe96251e6d7fa9e24c.json",
+      "sha256": "bae490a6c3ecebf2ee929201f7424f7c95b64e2421702e44ca2f3fe8af9354a3",
+      "exit_code": 0,
+      "resource_usage": {
+        "average_effective_cores": 1.4672595222388334,
+        "cpu_system_seconds": 2.802444,
+        "cpu_throttled_seconds": 0,
+        "cpu_usage_seconds": 22.220634,
+        "cpu_user_seconds": 19.41819,
+        "io_read_bytes": 5308416,
+        "io_read_operations": 17576,
+        "io_write_bytes": 5652879,
+        "io_write_operations": 12,
+        "memory_current_end_bytes": 33517568,
+        "memory_peak_bytes": 526503936,
+        "swap_peak_bytes": 0,
+        "wall_seconds": 15.14431064389646
+      }
+    },
+    "day": {
+      "date": "2026-01-09",
+      "receipt": {
+        "bytes": 71998,
+        "path": "/home/wenjie/hdd-store/outputs/sirui/sse340-20261108-01a1bb92/labels/receipts/2026-01-09.json",
+        "sha256": "7a4cdd327dfc585d7033f4151c41fbbbc51d84112b1e0a0ee100433555bd0c70"
+      }
+    }
   }
 }
