@@ -77,9 +77,11 @@ def read_day(record, price_by_day):
     returns = []
     for horizon, frame in labels.items():
         valid = frame.label_valid.to_numpy(bool)
-        returns.append(dict(horizon=horizon, n=int(valid.sum()),
+        paired = valid & frame.mid_return.notna().to_numpy()
+        returns.append(dict(horizon=horizon, n=int(valid.sum()), paired=int(paired.sum()),
             long_sum=float(frame.raw_return.to_numpy()[valid].sum()),
-            mid_sum=float(frame.mid_return.to_numpy()[valid].sum())))
+            paired_long_sum=float(frame.raw_return.to_numpy()[paired].sum()),
+            mid_sum=float(frame.mid_return.to_numpy()[paired].sum())))
     metrics = receipt['telemetry']
     return dict(date=day, receipt=ref, counts=counts, details=details,
         daily_unique_both_missing_stocks=len({r['code'] for r in details if r['both_missing_seconds']}),
@@ -112,7 +114,8 @@ def summarize(days):
         n = sum(r['n'] for r in returns)
         comparisons.append(dict(horizon=horizon, **combine_moments(moments),
             valid_stock_days=n, counterparty_mean_bp=sum(r['long_sum'] for r in returns)/n*1e4,
-            counterparty_minus_mid_bp=sum(r['long_sum']-r['mid_sum'] for r in returns)/n*1e4))
+            counterparty_minus_mid_bp=sum(r.get('paired_long_sum', r['long_sum'])-r['mid_sum'] for r in returns)
+            /sum(r.get('paired', r['n']) for r in returns)*1e4))
         grouped = defaultdict(list)
         for day in days:
             for row in day['comparisons']:

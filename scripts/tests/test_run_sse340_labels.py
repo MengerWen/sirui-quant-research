@@ -46,6 +46,40 @@ def test_quote_science_reuses_signed_core_and_binds_sse_sources():
     assert len(value['quote_implementation_sha256']) == 64
 
 
+def test_h13_preserves_execution_returns_with_missing_mid_and_signed_builder_behavior():
+    from sse340_quote_policy import build_h13_labels
+    day = run.H13_DAY
+    codes = ['603056', '603057', '603058']
+    reference = pd.DataFrame(dict(date=day, code=codes, halted=False, new_listing=False,
+                                  limit_down=[8., 8., 0.], limit_up=[12., 12., 0.]))
+    windows = pd.DataFrame([
+        dict(date=day, code=code, window=window, window_seconds=60.,
+             missing_quote=False, uncovered_seconds=0., crossed_count=0,
+             both_missing_seconds=60. if special else 0.,
+             no_bid_seconds=60. if special else 0., no_ask_seconds=60. if special else 0.,
+             bid_mean=(8. if code == codes[0] else float('nan')) if special else 10.,
+             ask_mean=(12. if code == codes[0] else float('nan')) if special else 10.,
+             mid_mean=float('nan') if special else 10.,
+             no_limit_price=special and code == codes[2])
+        for code in codes for window in run.WINDOWS
+        for special in [window == 'close' and code != codes[1]]
+    ])
+    labels, affected = build_h13_labels(windows, reference, codes, day=day, enforce_floor=False)
+    assert affected == [dict(code='603056', window='close')]
+    close = labels['close'].set_index('code')
+    assert close.loc['603056', 'label_valid']
+    assert close.loc['603056', 'raw_return'] == 8./10.-1
+    assert close.loc['603056', 'short_return'] == 10./12.-1
+    assert pd.isna(close.loc['603056', 'mid_return'])
+    assert close.loc['603058', 'exclusion_reason'] == 'no_limit_price'
+    regular = windows.loc[windows.code.eq('603057')]
+    ref = reference.loc[reference.code.eq('603057')]
+    legacy = run.build_quote_labels(regular, ref, ['603057'], day=day, enforce_floor=False)
+    for horizon, frame in legacy.items():
+        pd.testing.assert_frame_equal(frame, labels[horizon].loc[labels[horizon].code.eq('603057')]
+                                      .reset_index(drop=True), check_exact=True)
+
+
 def test_capacity_decodes_signed_l1_numeric_strings_and_uses_only_prior_values():
     days = ['2024-01-02', '2024-01-03']
     frame = pd.DataFrame(dict(date=days, code='688001', close=['10.0', '99999'],

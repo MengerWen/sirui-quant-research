@@ -43,6 +43,10 @@ _REVISION = None
 _CAPS = None
 _CLOCK = None
 APPROVAL = '7922939bec1b9431d71fb6bfc9e2a629d71f89cd'
+H13_APPROVAL = '6e36b508c3623c139e71ba736833f66a75cb9a60'
+H13_DAY = '2026-01-09'
+H13_PARTIAL = dict(path=str(LABELS/'partial-collection-ff814f89636f.json'),
+                   sha256='ee319ef260845cee9992b5b919c28cff247e89c3a9c8cb9c980b97f7de3b69cc')
 
 
 class LabelReview(ContractError):
@@ -67,12 +71,17 @@ def reference_month(month):
     return sources.read_frame(_SOURCES.month_record(month))
 
 
-def science():
-    return dict(schema='sse340-quote-labels-v1', collection_sha256=sources.COLLECTION_SHA,
+def science(day=None):
+    value = dict(schema='sse340-quote-labels-v1', collection_sha256=sources.COLLECTION_SHA,
         base_sha256=sources.BASE_SHA, increment_sha256=sources.INCREMENT_SHA,
         calendar_sha256=sources.CALENDAR_SHA, prices_sha256=sources.PRICES_SHA,
         windows=WINDOWS, reference_policy='signed-universe-zero-pair-unlimited-v1',
         quote_implementation_sha256=hashlib.sha256(Path(production.build_quote_labels.__code__.co_filename).read_bytes()).hexdigest())
+    if day == H13_DAY:
+        import sse340_quote_policy
+        value.update(h13_approval=H13_APPROVAL,
+                     policy_sha256=hashlib.sha256(Path(sse340_quote_policy.__file__).read_bytes()).hexdigest())
+    return value
 
 
 def publish(local, relative):
@@ -99,7 +108,7 @@ def recover(day):
     if pair is None:
         return None
     row, digest = pair
-    if (row['date'] != day or row['science_hash'] != logical_hash(science())
+    if (row['date'] != day or row['science_hash'] != logical_hash(science(day))
             or set(row['artifacts']) != {'windows', 'm10', 'morning', 'close'}):
         raise ContractError('沪市日级恢复身份不同')
     for record in row['artifacts'].values():
@@ -182,7 +191,12 @@ def produce_day(day):
     windows = windows.merge(minute_capacity(bars, codes, day=day),
         on=['date', 'code', 'window'], validate='one_to_one').sort_values(['code', 'window']).reset_index(drop=True)
     del bars, pieces
-    labels = build_quote_labels(windows, reference, codes, day=day)
+    h13_windows = []
+    if day == H13_DAY:
+        from sse340_quote_policy import build_h13_labels
+        labels, h13_windows = build_h13_labels(windows, reference, codes, day=day)
+    else:
+        labels = build_quote_labels(windows, reference, codes, day=day)
     for frame in labels.values():
         frame['delisting'] = reference.set_index('code').delisting.reindex(frame.code).to_numpy(bool)
         frame['missing_reference'] = False
@@ -193,6 +207,8 @@ def produce_day(day):
     review_cases = json.loads(review[['code', 'window', 'both_missing_seconds', 'crossed_count',
         'uncovered_seconds', 'missing_quote', 'no_limit_price', 'bid_mean', 'ask_mean',
         'mid_mean', 'start_quote_time']].to_json(orient='records'))
+    if day == H13_DAY and review_cases:
+        raise LabelReview('补日出现未审定报价：' + json.dumps(review_cases))
     # 容量市值只取 T-1；首日没有已签收前日来源时保留 missing 档。
     current = reference_month(day[:7])
     previous = [d for d in _SOURCES.calendar if d < day]
@@ -226,11 +242,12 @@ def produce_day(day):
     row = dict(schema='sse340-quote-day-v1', complete=True, accepted=not review_cases, date=day,
         revision=_REVISION,
         review_cases=review_cases,
-        science_hash=logical_hash(science()), code_sha256=_SOURCES.identities[day]['code_sha256'],
+        science_hash=logical_hash(science(day)), code_sha256=_SOURCES.identities[day]['code_sha256'],
         artifacts=artifacts, telemetry=telemetry, backfill=backfill, duplicate_audit=duplicates.result(),
         minute_sources=minute_sources, snapshot_wall_seconds=fetched,
         wall_seconds=active_monotonic()-started, cpu_seconds=time.process_time()-cpu,
         raw_snapshot_persisted=False, **audit,
+        **({'h13_windows': h13_windows} if day == H13_DAY else {}),
         **({'quote_audit': diagnostic.result()} if day in DAYS else {}))
     receipt = put_json('receipts/'+day+'.json', row)
     print(json.dumps(dict(date=day, wall_seconds=row['wall_seconds'], snapshot_wall_seconds=fetched)), flush=True)
@@ -286,17 +303,58 @@ def collection_manifest(verified, dates, development, gate, deferred=(), reason=
         days=[dict(date=r['row']['date'], receipt=r['receipt'], artifacts=r['row']['artifacts']) for r in verified])
 
 
+def complete_h13(started):
+    global _CLOCK
+    partial = sources.read_json(**dict(path=H13_PARTIAL['path'], expected=H13_PARTIAL['sha256']))
+    dates = _SOURCES.dates
+    expected_prior = [d for d in dates if d != H13_DAY]
+    if (partial['complete'] or partial['deferred_days'] != [H13_DAY]
+            or partial['expected_dates'] != dates or partial['dates'] != expected_prior
+            or [r['date'] for r in partial['days']] != expected_prior):
+        raise ContractError('H13 补签要求原集合仅缺 2026-01-09')
+    state_path = CONTROL/'l3-state.json'
+    state = json.loads(state_path.read_text())
+    prior_seconds = state['elapsed_seconds']
+    elapsed = lambda: prior_seconds + active_monotonic()-started
+    _CLOCK = (state_path, state, elapsed)
+    with ThreadPoolExecutor(max_workers=8) as pool:
+        prior = list(pool.map(recover, expected_prior))
+    if any(row is None or row['receipt'] != signed['receipt']
+           or row['row']['artifacts'] != signed['artifacts']
+           for row, signed in zip(prior, partial['days'], strict=True)):
+        raise ContractError('原 682 日签收身份与保留源不同')
+    supplement = produce_day(H13_DAY)
+    verified = sorted([*prior, recover(H13_DAY)], key=lambda r: r['row']['date'])
+    collection = collection_manifest(verified, dates, partial['development'], partial['l2_acceptance'])
+    collection['h13'] = dict(approval=H13_APPROVAL, partial_collection=H13_PARTIAL,
+                             day=H13_DAY, science=science(H13_DAY),
+                             windows=supplement['row']['h13_windows'])
+    ref = put_json('collection.json', collection)
+    if sources.read_json(ref['path'], ref['sha256']) != json.loads(json.dumps(collection)):
+        raise ContractError('H13 完整集合读回内容不同')
+    state.update(collection=ref, completed=683, deferred_days=[], elapsed_seconds=elapsed(),
+                 revision=_REVISION)
+    durable_json(state_path, state)
+    print(json.dumps(dict(collection=ref, reused=682, supplement=supplement['receipt'],
+                          h13_windows=collection['h13']['windows'], resources=scope_sample())), flush=True)
+
+
 def main():
     global _CAPS, _CLOCK
     current_start = active_monotonic()
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('--phase', choices=('l2', 'all'), default='all')
+    parser.add_argument('--phase', choices=('l2', 'all', 'h13'), default='all')
     parser.add_argument('--optimized', action='store_true')
     parser.add_argument('--workers', type=int, choices=(4,8,12))
     parser.add_argument('--defer-date', action='append', default=[])
     parser.add_argument('--defer-reason')
     args = parser.parse_args()
     admission(); initialize()
+    if args.phase == 'h13':
+        if args.defer_date:
+            parser.error('H13 补签不接受延后日期')
+        complete_h13(current_start)
+        return
     deferred = sorted(set(args.defer_date))
     if deferred and (not args.defer_reason or not set(deferred) <= set(_SOURCES.dates)):
         raise ContractError('延后日期须在签收日历中并记录未审定原因')
