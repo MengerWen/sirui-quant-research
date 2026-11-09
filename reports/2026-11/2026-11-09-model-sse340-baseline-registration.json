@@ -1,0 +1,2609 @@
+{
+  "schema": "sse340-baseline-registration-v1",
+  "baseline_id": "sse340-baseline-v1",
+  "date": "2026-11-09",
+  "account": "wenjie",
+  "scope": {
+    "authorized": [
+      "Q1",
+      "Q2"
+    ],
+    "Q2_payload_copies": 0,
+    "Q2_training_calls": 0,
+    "Q2_SQL_queries": 0
+  },
+  "provenance": {
+    "plan": {
+      "path": "PLAN/2026-11-09-model-sse340-close-and-registration.md",
+      "git_revision": "5a48a9a6899c36407c2fb26aad3a7a3a8598b2e3"
+    },
+    "decisions": "decisions/2026-11-08-sse340-model-design.md",
+    "search_report": {
+      "path": "reports/2026-11/2026-11-08-model-sse340-search.md",
+      "prior_revision": "9051bb8f8330d119bbaa3623f0fa87d8ab1abca9"
+    },
+    "deep_baseline": {
+      "git_revision": "31ce1672cbed55ba89175ea5a565c4a6b0eb8c96",
+      "sha256": "0f132ef7c7d52bc25d21871be952dbd93bcf40fb13d9d005e563300b35be9d24"
+    }
+  },
+  "identity": {
+    "contract_version": "sse340_multih_v1",
+    "contract_hash": "899511acdaeaa9aa2b2ac0bd3fc4dc5b15bbc038c67f2c8802b8aaf0cd7b02a0",
+    "contract_sha256": "6f5a200fa16331410f096851ffb5f62cf423818bf906546c898af5c15a29f426",
+    "label_collection_sha256": "3233be64d5542a4e4e72617aff6fafa771269aa0907055834e927d9f182552c1",
+    "feature_count": 340,
+    "learning_rate": 0.1,
+    "seeds": [
+      20260918,
+      20260919,
+      20260920,
+      20260921,
+      20260922
+    ],
+    "folds": 15,
+    "ensemble": "25 个最终模型等权平均。预测以 float32 保存，集成均值用 float64。",
+    "horizons": {
+      "morning": {
+        "member_manifest_schema": "sse340-d19-members-v1",
+        "members_logical_hash": "b4da691edbba29072348d51d7a340aae009af06cdd1cfbd8556a995dfaec9c52",
+        "members": [
+          {
+            "tree_id": "t330-2e2daecdec4b64cd",
+            "unit_id": "1f21ca1c9be2c056c90da8da",
+            "iteration": 170,
+            "mean_bp": 21.919011596430583,
+            "sharpe": 3.6619459762481408,
+            "se_bp": 5.414195649898537,
+            "halving_eliminated": false,
+            "source": {
+              "path": "/home/wenjie/hdd-store/outputs/sirui/sse340-20261108-01a1bb92/search/phases/morning-stage2-final/1f21ca1c9be2c056c90da8da.json",
+              "payload_path": "/home/wenjie/hdd-store/outputs/sirui/sse340-20261108-01a1bb92/search/phases/morning-stage2-final/1f21ca1c9be2c056c90da8da.json.gz",
+              "payload_sha256": "fbc3f6181d4ca327874edfe31e840d1460af647073645f1ee025565ec5eedfbb",
+              "through": null
+            }
+          },
+          {
+            "tree_id": "t330-f3f937c924b1bf58",
+            "unit_id": "3404362a9c91163c9951d27c",
+            "iteration": 200,
+            "mean_bp": 21.573796955329815,
+            "sharpe": 3.4910989452106334,
+            "se_bp": 5.58971083008651,
+            "halving_eliminated": false,
+            "source": {
+              "path": "/home/wenjie/hdd-store/outputs/sirui/sse340-20261108-01a1bb92/search/phases/morning-stage2-final/3404362a9c91163c9951d27c.json",
+              "payload_path": "/home/wenjie/hdd-store/outputs/sirui/sse340-20261108-01a1bb92/search/phases/morning-stage2-final/3404362a9c91163c9951d27c.json.gz",
+              "payload_sha256": "2faefe8b1ff3de90ad10f576d506dc1b77fa1e7c40dec6f4b525cb6abb325920",
+              "through": null
+            }
+          },
+          {
+            "tree_id": "t330-5173e747443d3aa7",
+            "unit_id": "b8fe45185a03ce0159f180e3",
+            "iteration": 100,
+            "mean_bp": 21.523062600829157,
+            "sharpe": 3.4816202104083858,
+            "se_bp": 5.5917479380493775,
+            "halving_eliminated": true,
+            "source": {
+              "path": "/home/wenjie/hdd-store/outputs/sirui/sse340-20261108-01a1bb92/search/phases/morning-stage2-200/b8fe45185a03ce0159f180e3.json",
+              "payload_path": "/home/wenjie/hdd-store/outputs/sirui/sse340-20261108-01a1bb92/search/phases/morning-stage2-200/b8fe45185a03ce0159f180e3.json.gz",
+              "payload_sha256": "a5803c883bcc9c10f2d52f14031a59087dece8a5f9b269a4ac5cb9b3e6701356",
+              "through": 200
+            }
+          },
+          {
+            "tree_id": "t330-629ac830010da9bf",
+            "unit_id": "f0ae062e6a9e5cb82e5346e8",
+            "iteration": 50,
+            "mean_bp": 21.16706716680933,
+            "sharpe": 3.481616165586302,
+            "se_bp": 5.499265782353499,
+            "halving_eliminated": true,
+            "source": {
+              "path": "/home/wenjie/hdd-store/outputs/sirui/sse340-20261108-01a1bb92/search/phases/morning-stage2-150/f0ae062e6a9e5cb82e5346e8.json",
+              "payload_path": "/home/wenjie/hdd-store/outputs/sirui/sse340-20261108-01a1bb92/search/phases/morning-stage2-150/f0ae062e6a9e5cb82e5346e8.json.gz",
+              "payload_sha256": "0e437f841decd9db563ebbb37399d00a10daca759014714301b6eaf21ed201b1",
+              "through": 150
+            }
+          },
+          {
+            "tree_id": "t330-210170a794dc5a4c",
+            "unit_id": "894fd165c0bd903ff0c79c37",
+            "iteration": 60,
+            "mean_bp": 21.140630016213905,
+            "sharpe": 3.3533131083678223,
+            "se_bp": 5.702545132606665,
+            "halving_eliminated": true,
+            "source": {
+              "path": "/home/wenjie/hdd-store/outputs/sirui/sse340-20261108-01a1bb92/search/phases/morning-stage2-150/894fd165c0bd903ff0c79c37.json",
+              "payload_path": "/home/wenjie/hdd-store/outputs/sirui/sse340-20261108-01a1bb92/search/phases/morning-stage2-150/894fd165c0bd903ff0c79c37.json.gz",
+              "payload_sha256": "ba6b01617d304eeab6f5f81aabdddb00559b076fc13a365dbb076d57c59c1107",
+              "through": 150
+            }
+          }
+        ],
+        "method": "R1-a0-rolling_252",
+        "rule": "H9",
+        "sharpe_threshold": 3,
+        "original_seed_replay_rows": 900,
+        "native_library_sha256": "573d57e8a2c6290c2271b99b87afa7a802e796eafc9e8d66aefa0913cbc1616a"
+      },
+      "close": {
+        "member_manifest_schema": "sse340-h14-members-v1",
+        "members_logical_hash": "60b4dcbca6384f9d5fc709f15fcb23035f30aec303ec808dd576d12e2b51e770",
+        "members": [
+          {
+            "tree_id": "t330-25e7bb54e67326f1",
+            "unit_id": "ea977b7bfea0e770ef80cdb5",
+            "iteration": 90,
+            "mean_bp": 17.32679198321134,
+            "sharpe": 1.9367294233723034,
+            "se_bp": 8.092340032167206,
+            "halving_eliminated": true,
+            "source": {
+              "path": "/home/wenjie/hdd-store/outputs/sirui/sse340-20261108-01a1bb92/search/phases/close-stage2-150/ea977b7bfea0e770ef80cdb5.json",
+              "payload_path": "/home/wenjie/hdd-store/outputs/sirui/sse340-20261108-01a1bb92/search/phases/close-stage2-150/ea977b7bfea0e770ef80cdb5.json.gz",
+              "payload_sha256": "bb3c8b9fc1523c2ecc87aacc960aa81d7fd7f5f45126042d9f39600b9915f5f7",
+              "through": 150
+            }
+          },
+          {
+            "tree_id": "t330-5173e747443d3aa7",
+            "unit_id": "0ec6c867a6a407cb2cf72ba4",
+            "iteration": 90,
+            "mean_bp": 17.13786377483451,
+            "sharpe": 1.9513907341188566,
+            "se_bp": 7.94396569522632,
+            "halving_eliminated": true,
+            "source": {
+              "path": "/home/wenjie/hdd-store/outputs/sirui/sse340-20261108-01a1bb92/search/phases/close-stage2-200/0ec6c867a6a407cb2cf72ba4.json",
+              "payload_path": "/home/wenjie/hdd-store/outputs/sirui/sse340-20261108-01a1bb92/search/phases/close-stage2-200/0ec6c867a6a407cb2cf72ba4.json.gz",
+              "payload_sha256": "26d25d02d95ff216a9cfa141349e566e091cfa6aa8bb7c8057f8e2a3967b7683",
+              "through": 200
+            }
+          },
+          {
+            "tree_id": "t330-8163f87e94fa3686",
+            "unit_id": "0cf56b0816e8924199ffd3bf",
+            "iteration": 120,
+            "mean_bp": 16.302950816155878,
+            "sharpe": 1.8249857494813495,
+            "se_bp": 8.080377541404811,
+            "halving_eliminated": true,
+            "source": {
+              "path": "/home/wenjie/hdd-store/outputs/sirui/sse340-20261108-01a1bb92/search/phases/close-stage2-200/0cf56b0816e8924199ffd3bf.json",
+              "payload_path": "/home/wenjie/hdd-store/outputs/sirui/sse340-20261108-01a1bb92/search/phases/close-stage2-200/0cf56b0816e8924199ffd3bf.json.gz",
+              "payload_sha256": "a19612b057aae16e77311d714ecc14633007ca2d116748d787fea9ed6e5d012f",
+              "through": 200
+            }
+          },
+          {
+            "tree_id": "t330-5de07a79d06558f5",
+            "unit_id": "e3671c68ad427276fcd6a5da",
+            "iteration": 190,
+            "mean_bp": 16.276016408362356,
+            "sharpe": 1.8985887552515957,
+            "se_bp": 7.754291567482862,
+            "halving_eliminated": false,
+            "source": {
+              "path": "/home/wenjie/hdd-store/outputs/sirui/sse340-20261108-01a1bb92/search/phases/close-stage2-final/e3671c68ad427276fcd6a5da.json",
+              "payload_path": "/home/wenjie/hdd-store/outputs/sirui/sse340-20261108-01a1bb92/search/phases/close-stage2-final/e3671c68ad427276fcd6a5da.json.gz",
+              "payload_sha256": "d233033452831f25a4fca5a423f94bb591fe19c0acb02e53ec158c4efa8d7b51",
+              "through": null
+            }
+          },
+          {
+            "tree_id": "t330-629ac830010da9bf",
+            "unit_id": "792b02f6b767e4372eff4453",
+            "iteration": 100,
+            "mean_bp": 16.07958570915338,
+            "sharpe": 1.867920782685335,
+            "se_bp": 7.786482519537778,
+            "halving_eliminated": true,
+            "source": {
+              "path": "/home/wenjie/hdd-store/outputs/sirui/sse340-20261108-01a1bb92/search/phases/close-stage2-150/792b02f6b767e4372eff4453.json",
+              "payload_path": "/home/wenjie/hdd-store/outputs/sirui/sse340-20261108-01a1bb92/search/phases/close-stage2-150/792b02f6b767e4372eff4453.json.gz",
+              "payload_sha256": "5a93bdada6946f730110ef30a5e5a1bb380226a2473748f3cd8086a8a4c77934",
+              "through": 150
+            }
+          }
+        ],
+        "method": "R1-a0-full_hl120",
+        "rule": "H14",
+        "sharpe_threshold": null,
+        "original_seed_replay_rows": 900,
+        "native_library_sha256": "573d57e8a2c6290c2271b99b87afa7a802e796eafc9e8d66aefa0913cbc1616a"
+      }
+    }
+  },
+  "code_revisions": {
+    "original_682_day_labels": [
+      "63f5998fbd4a246e50bf2240d563548039e626f6",
+      "37c7239dda0a2c7fa6c7c6e9ee58415565eb0ffb",
+      "5b47fab8ef9d66d3f3fc51dca23f99459f350644"
+    ],
+    "H13_labels": "9924e1916501d9f2c4ee6a9f6e2df9049c598b9b",
+    "P3_P4_stage_search": "26a942a66dbfad8df13b181fb4c1bfc3fcfed4ad",
+    "T1_morning": "26a942a66dbfad8df13b181fb4c1bfc3fcfed4ad",
+    "T2_morning": [
+      "26a942a66dbfad8df13b181fb4c1bfc3fcfed4ad",
+      "343609377612de4cf07cc70c563fa4290e7c32b2"
+    ],
+    "T3_T5_morning": "343609377612de4cf07cc70c563fa4290e7c32b2",
+    "T1_T5_close_attempts": [
+      "0b83eb37981357e8912c4640392dfd2d7a399b9d"
+    ],
+    "T4_close": [
+      "0b83eb37981357e8912c4640392dfd2d7a399b9d"
+    ],
+    "Q2_object_readback": "0b83eb37981357e8912c4640392dfd2d7a399b9d"
+  },
+  "coverage": {
+    "development": {
+      "start": "2024-01-02",
+      "end": "2025-09-30",
+      "days": 425
+    },
+    "oof": {
+      "start": "2024-07-01",
+      "end": "2025-09-30",
+      "days": 308
+    },
+    "test_seen": {
+      "start": "2025-10-09",
+      "end": "2026-06-30",
+      "days": 176
+    },
+    "test_unseen": {
+      "start": "2026-07-01",
+      "end": "2026-10-30",
+      "days": 82
+    },
+    "label_days": 683
+  },
+  "evaluation_policy": {
+    "decisions": [
+      "D20",
+      "D21",
+      "D23",
+      "H11",
+      "H13"
+    ],
+    "L": "出场买一时间加权均价 / 入场卖一时间加权均价 - 1；绝对收益，不减基准",
+    "S": "不单独报告，也不用于选优或新因子比较",
+    "A": "D23 为多空两腿各分配一半资金。每日 A_q = (L_{q/2} + S_{q/2}) / 2，两腿各按实际成交股票等权，股数不等的日子也纳入。入选但全部不可交易的一腿沿用 0，有头寸但缺估值的一腿沿用缺失。",
+    "posthoc": [
+      "全市场同期中间价收益均值",
+      "超额 L",
+      "中间价 L"
+    ],
+    "posthoc_use": "只报告，不参与选优或新因子比较",
+    "display": "收益均值 bp / 年化 Sharpe / t",
+    "sharpe_annualization": 252
+  },
+  "ensemble_results": [
+    {
+      "stage": "development",
+      "horizon": "morning",
+      "days": 308,
+      "metrics": [
+        {
+          "subset": "all",
+          "strategy": "L",
+          "q": 0.01,
+          "days": 308,
+          "mean_bp": 46.08586467821766,
+          "sharpe": 5.883912583227128,
+          "t": 6.504910112605058,
+          "expected_days": 308,
+          "missing_days": 0,
+          "missing_exit": 2,
+          "unequal_days": 12,
+          "return_basis": "absolute",
+          "posthoc": {
+            "benchmark": {
+              "days": 308,
+              "mean_bp": 12.56636643777335,
+              "sharpe": 2.4150678713530835,
+              "t": 2.669957990840161
+            },
+            "excess_L": {
+              "days": 308,
+              "mean_bp": 33.51949824044433,
+              "sharpe": 5.366094469240297,
+              "t": 5.93244064802379
+            },
+            "mid_L": {
+              "days": 308,
+              "mean_bp": 57.90758503684643,
+              "sharpe": 7.37135466044219,
+              "t": 8.149339201774792
+            }
+          }
+        },
+        {
+          "subset": "all",
+          "strategy": "A",
+          "q": 0.01,
+          "days": 308,
+          "mean_bp": 8.302354562289178,
+          "sharpe": 1.8142913478518445,
+          "t": 2.00577455373758,
+          "expected_days": 308,
+          "missing_days": 0,
+          "missing_exit": 2,
+          "unequal_days": 7,
+          "return_basis": "absolute"
+        },
+        {
+          "subset": "all",
+          "strategy": "L",
+          "q": 0.05,
+          "days": 308,
+          "mean_bp": 21.4380093605766,
+          "sharpe": 3.451472817460398,
+          "t": 3.8157467698756506,
+          "expected_days": 308,
+          "missing_days": 0,
+          "missing_exit": 2,
+          "unequal_days": 89,
+          "return_basis": "absolute",
+          "posthoc": {
+            "benchmark": {
+              "days": 308,
+              "mean_bp": 12.56636643777335,
+              "sharpe": 2.4150678713530835,
+              "t": 2.669957990840161
+            },
+            "excess_L": {
+              "days": 308,
+              "mean_bp": 8.871642922803254,
+              "sharpe": 2.724879231152865,
+              "t": 3.012467336255385
+            },
+            "mid_L": {
+              "days": 308,
+              "mean_bp": 32.418671742066834,
+              "sharpe": 5.206418885504055,
+              "t": 5.755912648212427
+            }
+          }
+        },
+        {
+          "subset": "all",
+          "strategy": "A",
+          "q": 0.05,
+          "days": 308,
+          "mean_bp": -5.842813967842989,
+          "sharpe": -2.2096812919037534,
+          "t": -2.4428945838375116,
+          "expected_days": 308,
+          "missing_days": 0,
+          "missing_exit": 2,
+          "unequal_days": 45,
+          "return_basis": "absolute"
+        },
+        {
+          "subset": "all",
+          "strategy": "L",
+          "q": 0.1,
+          "days": 308,
+          "mean_bp": 13.954129378668851,
+          "sharpe": 2.336505338306163,
+          "t": 2.5831038426079838,
+          "expected_days": 308,
+          "missing_days": 0,
+          "missing_exit": 2,
+          "unequal_days": 127,
+          "return_basis": "absolute",
+          "posthoc": {
+            "benchmark": {
+              "days": 308,
+              "mean_bp": 12.56636643777335,
+              "sharpe": 2.4150678713530835,
+              "t": 2.669957990840161
+            },
+            "excess_L": {
+              "days": 308,
+              "mean_bp": 1.3877629408954992,
+              "sharpe": 0.575907411591763,
+              "t": 0.6366895994115507
+            },
+            "mid_L": {
+              "days": 308,
+              "mean_bp": 24.457904382016654,
+              "sharpe": 4.087921563202644,
+              "t": 4.51936733251543
+            }
+          }
+        },
+        {
+          "subset": "all",
+          "strategy": "A",
+          "q": 0.1,
+          "days": 308,
+          "mean_bp": -9.246674265900925,
+          "sharpe": -3.9802333977965523,
+          "t": -4.400313586177518,
+          "expected_days": 308,
+          "missing_days": 0,
+          "missing_exit": 2,
+          "unequal_days": 89,
+          "return_basis": "absolute"
+        },
+        {
+          "subset": "all",
+          "strategy": "L",
+          "q": 0.2,
+          "days": 308,
+          "mean_bp": 9.225510759197334,
+          "sharpe": 1.6142399000510501,
+          "t": 1.7846093566967118,
+          "expected_days": 308,
+          "missing_days": 0,
+          "missing_exit": 2,
+          "unequal_days": 161,
+          "return_basis": "absolute",
+          "posthoc": {
+            "benchmark": {
+              "days": 308,
+              "mean_bp": 12.56636643777335,
+              "sharpe": 2.4150678713530835,
+              "t": 2.669957990840161
+            },
+            "excess_L": {
+              "days": 308,
+              "mean_bp": -3.340855678576014,
+              "sharpe": -1.8850594251825286,
+              "t": -2.0840116069511585
+            },
+            "mid_L": {
+              "days": 308,
+              "mean_bp": 19.565557167617705,
+              "sharpe": 3.4197392425362074,
+              "t": 3.7806639827822615
+            }
+          }
+        },
+        {
+          "subset": "all",
+          "strategy": "A",
+          "q": 0.2,
+          "days": 308,
+          "mean_bp": -11.159008004149376,
+          "sharpe": -5.5828859293154505,
+          "t": -6.172112624964655,
+          "expected_days": 308,
+          "missing_days": 0,
+          "missing_exit": 2,
+          "unequal_days": 127,
+          "return_basis": "absolute"
+        }
+      ]
+    },
+    {
+      "stage": "development",
+      "horizon": "close",
+      "days": 308,
+      "metrics": [
+        {
+          "subset": "all",
+          "strategy": "L",
+          "q": 0.01,
+          "days": 308,
+          "mean_bp": 37.61178201202242,
+          "sharpe": 3.6299457752279904,
+          "t": 4.013056048589001,
+          "expected_days": 308,
+          "missing_days": 0,
+          "missing_exit": 2,
+          "unequal_days": 9,
+          "return_basis": "absolute",
+          "posthoc": {
+            "benchmark": {
+              "days": 308,
+              "mean_bp": 9.957543648358332,
+              "sharpe": 1.3151956957551878,
+              "t": 1.4540035495701247
+            },
+            "excess_L": {
+              "days": 308,
+              "mean_bp": 27.654238363664085,
+              "sharpe": 3.8800682312869226,
+              "t": 4.289576828052213
+            },
+            "mid_L": {
+              "days": 308,
+              "mean_bp": 48.55273741669204,
+              "sharpe": 4.678795789522574,
+              "t": 5.1726033681803445
+            }
+          }
+        },
+        {
+          "subset": "all",
+          "strategy": "A",
+          "q": 0.01,
+          "days": 308,
+          "mean_bp": 31.814903450512276,
+          "sharpe": 5.588127713676815,
+          "t": 6.1779076356175215,
+          "expected_days": 308,
+          "missing_days": 0,
+          "missing_exit": 2,
+          "unequal_days": 6,
+          "return_basis": "absolute"
+        },
+        {
+          "subset": "all",
+          "strategy": "L",
+          "q": 0.05,
+          "days": 308,
+          "mean_bp": 16.840301817052314,
+          "sharpe": 1.8887675988540475,
+          "t": 2.0881111471931257,
+          "expected_days": 308,
+          "missing_days": 0,
+          "missing_exit": 2,
+          "unequal_days": 41,
+          "return_basis": "absolute",
+          "posthoc": {
+            "benchmark": {
+              "days": 308,
+              "mean_bp": 9.957543648358332,
+              "sharpe": 1.3151956957551878,
+              "t": 1.4540035495701247
+            },
+            "excess_L": {
+              "days": 308,
+              "mean_bp": 6.882758168693982,
+              "sharpe": 1.9021797777929481,
+              "t": 2.102938868913606
+            },
+            "mid_L": {
+              "days": 308,
+              "mean_bp": 26.783209048534708,
+              "sharpe": 3.003416275743494,
+              "t": 3.3204016252959208
+            }
+          }
+        },
+        {
+          "subset": "all",
+          "strategy": "A",
+          "q": 0.05,
+          "days": 308,
+          "mean_bp": -0.2810272613146265,
+          "sharpe": -0.08983818505426089,
+          "t": -0.09931985055716587,
+          "expected_days": 308,
+          "missing_days": 0,
+          "missing_exit": 2,
+          "unequal_days": 23,
+          "return_basis": "absolute"
+        },
+        {
+          "subset": "all",
+          "strategy": "L",
+          "q": 0.1,
+          "days": 308,
+          "mean_bp": 11.642481118207712,
+          "sharpe": 1.378040259075286,
+          "t": 1.5234808284522905,
+          "expected_days": 308,
+          "missing_days": 0,
+          "missing_exit": 2,
+          "unequal_days": 61,
+          "return_basis": "absolute",
+          "posthoc": {
+            "benchmark": {
+              "days": 308,
+              "mean_bp": 9.957543648358332,
+              "sharpe": 1.3151956957551878,
+              "t": 1.4540035495701247
+            },
+            "excess_L": {
+              "days": 308,
+              "mean_bp": 1.6849374698493824,
+              "sharpe": 0.6310024600103105,
+              "t": 0.6975994672151459
+            },
+            "mid_L": {
+              "days": 308,
+              "mean_bp": 21.441431935279002,
+              "sharpe": 2.538309732780011,
+              "t": 2.8062069951128583
+            }
+          }
+        },
+        {
+          "subset": "all",
+          "strategy": "A",
+          "q": 0.1,
+          "days": 308,
+          "mean_bp": -5.201597754055647,
+          "sharpe": -2.022780553130338,
+          "t": -2.2362680426536286,
+          "expected_days": 308,
+          "missing_days": 0,
+          "missing_exit": 2,
+          "unequal_days": 41,
+          "return_basis": "absolute"
+        },
+        {
+          "subset": "all",
+          "strategy": "L",
+          "q": 0.2,
+          "days": 308,
+          "mean_bp": 7.272655691351873,
+          "sharpe": 0.9009977526898483,
+          "t": 0.9960904942085516,
+          "expected_days": 308,
+          "missing_days": 0,
+          "missing_exit": 2,
+          "unequal_days": 83,
+          "return_basis": "absolute",
+          "posthoc": {
+            "benchmark": {
+              "days": 308,
+              "mean_bp": 9.957543648358332,
+              "sharpe": 1.3151956957551878,
+              "t": 1.4540035495701247
+            },
+            "excess_L": {
+              "days": 308,
+              "mean_bp": -2.6848879570064605,
+              "sharpe": -1.4652934317465125,
+              "t": -1.6199428402918072
+            },
+            "mid_L": {
+              "days": 308,
+              "mean_bp": 17.178618135558025,
+              "sharpe": 2.1288122209939018,
+              "t": 2.3534904620533044
+            }
+          }
+        },
+        {
+          "subset": "all",
+          "strategy": "A",
+          "q": 0.2,
+          "days": 308,
+          "mean_bp": -8.089818873758666,
+          "sharpe": -3.9399478238711523,
+          "t": -4.355776208452625,
+          "expected_days": 308,
+          "missing_days": 0,
+          "missing_exit": 2,
+          "unequal_days": 61,
+          "return_basis": "absolute"
+        }
+      ]
+    },
+    {
+      "stage": "seen",
+      "horizon": "morning",
+      "days": 176,
+      "metrics": [
+        {
+          "subset": "all",
+          "strategy": "L",
+          "q": 0.01,
+          "days": 176,
+          "mean_bp": 35.60672883104549,
+          "sharpe": 4.330722090218334,
+          "t": 3.6192316298436427,
+          "expected_days": 176,
+          "missing_days": 0,
+          "missing_exit": 0,
+          "unequal_days": 6,
+          "return_basis": "absolute",
+          "posthoc": {
+            "benchmark": {
+              "days": 176,
+              "mean_bp": 2.548908033384169,
+              "sharpe": 0.6153100544045494,
+              "t": 0.5142213156765933
+            },
+            "excess_L": {
+              "days": 176,
+              "mean_bp": 33.057820797661314,
+              "sharpe": 4.642718527142709,
+              "t": 3.8799704510821797
+            },
+            "mid_L": {
+              "days": 176,
+              "mean_bp": 44.792787762467015,
+              "sharpe": 5.448312545541528,
+              "t": 4.553214148429394
+            }
+          }
+        },
+        {
+          "subset": "all",
+          "strategy": "A",
+          "q": 0.01,
+          "days": 176,
+          "mean_bp": 10.482532277627175,
+          "sharpe": 2.110763550286114,
+          "t": 1.7639880937110486,
+          "expected_days": 176,
+          "missing_days": 0,
+          "missing_exit": 0,
+          "unequal_days": 3,
+          "return_basis": "absolute"
+        },
+        {
+          "subset": "all",
+          "strategy": "L",
+          "q": 0.05,
+          "days": 176,
+          "mean_bp": 19.404383511452956,
+          "sharpe": 2.7134421279203558,
+          "t": 2.267653146642916,
+          "expected_days": 176,
+          "missing_days": 0,
+          "missing_exit": 0,
+          "unequal_days": 19,
+          "return_basis": "absolute",
+          "posthoc": {
+            "benchmark": {
+              "days": 176,
+              "mean_bp": 2.548908033384169,
+              "sharpe": 0.6153100544045494,
+              "t": 0.5142213156765933
+            },
+            "excess_L": {
+              "days": 176,
+              "mean_bp": 16.855475478068787,
+              "sharpe": 3.0749618625153783,
+              "t": 2.569779127253466
+            },
+            "mid_L": {
+              "days": 176,
+              "mean_bp": 28.28532691072177,
+              "sharpe": 3.95408756489285,
+              "t": 3.304474053958552
+            }
+          }
+        },
+        {
+          "subset": "all",
+          "strategy": "A",
+          "q": 0.05,
+          "days": 176,
+          "mean_bp": -0.40121375923247443,
+          "sharpe": -0.09988570266514002,
+          "t": -0.08347556987583259,
+          "expected_days": 176,
+          "missing_days": 0,
+          "missing_exit": 0,
+          "unequal_days": 10,
+          "return_basis": "absolute"
+        },
+        {
+          "subset": "all",
+          "strategy": "L",
+          "q": 0.1,
+          "days": 176,
+          "mean_bp": 12.508198729037911,
+          "sharpe": 1.899629845806395,
+          "t": 1.587541356778886,
+          "expected_days": 176,
+          "missing_days": 0,
+          "missing_exit": 0,
+          "unequal_days": 27,
+          "return_basis": "absolute",
+          "posthoc": {
+            "benchmark": {
+              "days": 176,
+              "mean_bp": 2.548908033384169,
+              "sharpe": 0.6153100544045494,
+              "t": 0.5142213156765933
+            },
+            "excess_L": {
+              "days": 176,
+              "mean_bp": 9.959290695653744,
+              "sharpe": 2.1428106268256157,
+              "t": 1.7907701846971584
+            },
+            "mid_L": {
+              "days": 176,
+              "mean_bp": 21.339711969052903,
+              "sharpe": 3.241459373739606,
+              "t": 2.708922911213658
+            }
+          }
+        },
+        {
+          "subset": "all",
+          "strategy": "A",
+          "q": 0.1,
+          "days": 176,
+          "mean_bp": -2.823816504913395,
+          "sharpe": -0.7308530116042986,
+          "t": -0.6107818237377144,
+          "expected_days": 176,
+          "missing_days": 0,
+          "missing_exit": 0,
+          "unequal_days": 19,
+          "return_basis": "absolute"
+        },
+        {
+          "subset": "all",
+          "strategy": "L",
+          "q": 0.2,
+          "days": 176,
+          "mean_bp": 5.372724822657393,
+          "sharpe": 0.9310614315002279,
+          "t": 0.7780981813227456,
+          "expected_days": 176,
+          "missing_days": 0,
+          "missing_exit": 0,
+          "unequal_days": 45,
+          "return_basis": "absolute",
+          "posthoc": {
+            "benchmark": {
+              "days": 176,
+              "mean_bp": 2.548908033384169,
+              "sharpe": 0.6153100544045494,
+              "t": 0.5142213156765933
+            },
+            "excess_L": {
+              "days": 176,
+              "mean_bp": 2.8238167892732227,
+              "sharpe": 0.8211983359093903,
+              "t": 0.6862843954848165
+            },
+            "mid_L": {
+              "days": 176,
+              "mean_bp": 14.137992045767689,
+              "sharpe": 2.4517803548222306,
+              "t": 2.048979552311685
+            }
+          }
+        },
+        {
+          "subset": "all",
+          "strategy": "A",
+          "q": 0.2,
+          "days": 176,
+          "mean_bp": -4.603358397754875,
+          "sharpe": -1.3154319537367316,
+          "t": -1.0993208141026154,
+          "expected_days": 176,
+          "missing_days": 0,
+          "missing_exit": 0,
+          "unequal_days": 27,
+          "return_basis": "absolute"
+        }
+      ]
+    },
+    {
+      "stage": "seen",
+      "horizon": "close",
+      "days": 176,
+      "metrics": [
+        {
+          "subset": "all",
+          "strategy": "L",
+          "q": 0.01,
+          "days": 176,
+          "mean_bp": 41.330512902538196,
+          "sharpe": 3.7667659730888956,
+          "t": 3.14792735899957,
+          "expected_days": 176,
+          "missing_days": 0,
+          "missing_exit": 1,
+          "unequal_days": 5,
+          "return_basis": "absolute",
+          "posthoc": {
+            "benchmark": {
+              "days": 176,
+              "mean_bp": 3.8478799052085986,
+              "sharpe": 0.6493752278757849,
+              "t": 0.5426899522537769
+            },
+            "excess_L": {
+              "days": 176,
+              "mean_bp": 37.482632997329596,
+              "sharpe": 4.531052637666227,
+              "t": 3.7866500507543126
+            },
+            "mid_L": {
+              "days": 176,
+              "mean_bp": 49.16680413826294,
+              "sharpe": 4.480202250681181,
+              "t": 3.7441538283848943
+            }
+          }
+        },
+        {
+          "subset": "all",
+          "strategy": "A",
+          "q": 0.01,
+          "days": 176,
+          "mean_bp": 30.909795068700774,
+          "sharpe": 5.082585283324421,
+          "t": 4.2475718911481035,
+          "expected_days": 176,
+          "missing_days": 0,
+          "missing_exit": 1,
+          "unequal_days": 2,
+          "return_basis": "absolute"
+        },
+        {
+          "subset": "all",
+          "strategy": "L",
+          "q": 0.05,
+          "days": 176,
+          "mean_bp": 24.173327763102858,
+          "sharpe": 2.469432266686918,
+          "t": 2.0637314473575916,
+          "expected_days": 176,
+          "missing_days": 0,
+          "missing_exit": 1,
+          "unequal_days": 17,
+          "return_basis": "absolute",
+          "posthoc": {
+            "benchmark": {
+              "days": 176,
+              "mean_bp": 3.8478799052085986,
+              "sharpe": 0.6493752278757849,
+              "t": 0.5426899522537769
+            },
+            "excess_L": {
+              "days": 176,
+              "mean_bp": 20.325447857894265,
+              "sharpe": 3.1549154940907824,
+              "t": 2.6365972481788797
+            },
+            "mid_L": {
+              "days": 176,
+              "mean_bp": 32.02443270322064,
+              "sharpe": 3.2731422483805406,
+              "t": 2.7354006347055067
+            }
+          }
+        },
+        {
+          "subset": "all",
+          "strategy": "A",
+          "q": 0.05,
+          "days": 176,
+          "mean_bp": 9.973337048265584,
+          "sharpe": 2.3856164503078694,
+          "t": 1.993685656516987,
+          "expected_days": 176,
+          "missing_days": 0,
+          "missing_exit": 1,
+          "unequal_days": 10,
+          "return_basis": "absolute"
+        },
+        {
+          "subset": "all",
+          "strategy": "L",
+          "q": 0.1,
+          "days": 176,
+          "mean_bp": 16.276560251318152,
+          "sharpe": 1.80522336886712,
+          "t": 1.5086448355330486,
+          "expected_days": 176,
+          "missing_days": 0,
+          "missing_exit": 2,
+          "unequal_days": 22,
+          "return_basis": "absolute",
+          "posthoc": {
+            "benchmark": {
+              "days": 176,
+              "mean_bp": 3.8478799052085986,
+              "sharpe": 0.6493752278757849,
+              "t": 0.5426899522537769
+            },
+            "excess_L": {
+              "days": 176,
+              "mean_bp": 12.428680346109552,
+              "sharpe": 2.3761974575593205,
+              "t": 1.985814101666166
+            },
+            "mid_L": {
+              "days": 176,
+              "mean_bp": 24.15931306389632,
+              "sharpe": 2.6815071990703174,
+              "t": 2.240964778702631
+            }
+          }
+        },
+        {
+          "subset": "all",
+          "strategy": "A",
+          "q": 0.1,
+          "days": 176,
+          "mean_bp": 3.2947812853363505,
+          "sharpe": 0.8224972959988326,
+          "t": 0.6873699505824831,
+          "expected_days": 176,
+          "missing_days": 0,
+          "missing_exit": 1,
+          "unequal_days": 17,
+          "return_basis": "absolute"
+        },
+        {
+          "subset": "all",
+          "strategy": "L",
+          "q": 0.2,
+          "days": 176,
+          "mean_bp": 7.352441503374687,
+          "sharpe": 0.9422996938885216,
+          "t": 0.7874901196306928,
+          "expected_days": 176,
+          "missing_days": 0,
+          "missing_exit": 2,
+          "unequal_days": 35,
+          "return_basis": "absolute",
+          "posthoc": {
+            "benchmark": {
+              "days": 176,
+              "mean_bp": 3.8478799052085986,
+              "sharpe": 0.6493752278757849,
+              "t": 0.5426899522537769
+            },
+            "excess_L": {
+              "days": 176,
+              "mean_bp": 3.504561598166086,
+              "sharpe": 0.9915065479481219,
+              "t": 0.8286128236296066
+            },
+            "mid_L": {
+              "days": 176,
+              "mean_bp": 15.382447714606919,
+              "sharpe": 1.973096938352756,
+              "t": 1.6489386063731295
+            }
+          }
+        },
+        {
+          "subset": "all",
+          "strategy": "A",
+          "q": 0.2,
+          "days": 176,
+          "mean_bp": -0.8601324038743612,
+          "sharpe": -0.24189977500699855,
+          "t": -0.20215827723853136,
+          "expected_days": 176,
+          "missing_days": 0,
+          "missing_exit": 2,
+          "unequal_days": 22,
+          "return_basis": "absolute"
+        }
+      ]
+    },
+    {
+      "stage": "unseen",
+      "horizon": "morning",
+      "days": 82,
+      "metrics": [
+        {
+          "subset": "all",
+          "strategy": "L",
+          "q": 0.01,
+          "days": 82,
+          "mean_bp": 2.001123861522666,
+          "sharpe": 0.19466098121084635,
+          "t": 0.11104156242627998,
+          "expected_days": 82,
+          "missing_days": 0,
+          "missing_exit": 0,
+          "unequal_days": 4,
+          "return_basis": "absolute",
+          "posthoc": {
+            "benchmark": {
+              "days": 82,
+              "mean_bp": -8.731783056464455,
+              "sharpe": -1.5038655357364872,
+              "t": -0.8578585072800892
+            },
+            "excess_L": {
+              "days": 82,
+              "mean_bp": 10.73290691798712,
+              "sharpe": 1.2998354971452246,
+              "t": 0.7414725005614216
+            },
+            "mid_L": {
+              "days": 82,
+              "mean_bp": 11.14865378778731,
+              "sharpe": 1.0856010115886154,
+              "t": 0.6192655135534331
+            }
+          }
+        },
+        {
+          "subset": "all",
+          "strategy": "A",
+          "q": 0.01,
+          "days": 82,
+          "mean_bp": 2.779155429863553,
+          "sharpe": 0.501532576126599,
+          "t": 0.2860920586876796,
+          "expected_days": 82,
+          "missing_days": 0,
+          "missing_exit": 0,
+          "unequal_days": 2,
+          "return_basis": "absolute"
+        },
+        {
+          "subset": "all",
+          "strategy": "L",
+          "q": 0.05,
+          "days": 82,
+          "mean_bp": -31.446630106542667,
+          "sharpe": -2.8182690467663707,
+          "t": -1.6076411222421367,
+          "expected_days": 82,
+          "missing_days": 0,
+          "missing_exit": 0,
+          "unequal_days": 10,
+          "return_basis": "absolute",
+          "posthoc": {
+            "benchmark": {
+              "days": 82,
+              "mean_bp": -8.731783056464455,
+              "sharpe": -1.5038655357364872,
+              "t": -0.8578585072800892
+            },
+            "excess_L": {
+              "days": 82,
+              "mean_bp": -22.714847050078216,
+              "sharpe": -2.693702977765264,
+              "t": -1.5365841962925
+            },
+            "mid_L": {
+              "days": 82,
+              "mean_bp": -21.628469077632325,
+              "sharpe": -1.9412484410172717,
+              "t": -1.1073573070848532
+            }
+          }
+        },
+        {
+          "subset": "all",
+          "strategy": "A",
+          "q": 0.05,
+          "days": 82,
+          "mean_bp": -30.392040390132003,
+          "sharpe": -5.167277508428587,
+          "t": -2.947599279819692,
+          "expected_days": 82,
+          "missing_days": 0,
+          "missing_exit": 0,
+          "unequal_days": 7,
+          "return_basis": "absolute"
+        },
+        {
+          "subset": "all",
+          "strategy": "L",
+          "q": 0.1,
+          "days": 82,
+          "mean_bp": -34.740437888761974,
+          "sharpe": -3.314326435156281,
+          "t": -1.8906099386802533,
+          "expected_days": 82,
+          "missing_days": 0,
+          "missing_exit": 0,
+          "unequal_days": 16,
+          "return_basis": "absolute",
+          "posthoc": {
+            "benchmark": {
+              "days": 82,
+              "mean_bp": -8.731783056464455,
+              "sharpe": -1.5038655357364872,
+              "t": -0.8578585072800892
+            },
+            "excess_L": {
+              "days": 82,
+              "mean_bp": -26.008654832297523,
+              "sharpe": -3.5255324713445093,
+              "t": -2.0110893902186158
+            },
+            "mid_L": {
+              "days": 82,
+              "mean_bp": -24.726263342527197,
+              "sharpe": -2.3605471108609803,
+              "t": -1.3465402143788194
+            }
+          }
+        },
+        {
+          "subset": "all",
+          "strategy": "A",
+          "q": 0.1,
+          "days": 82,
+          "mean_bp": -35.013725165275446,
+          "sharpe": -5.762348349621506,
+          "t": -3.2870488990980977,
+          "expected_days": 82,
+          "missing_days": 0,
+          "missing_exit": 0,
+          "unequal_days": 10,
+          "return_basis": "absolute"
+        },
+        {
+          "subset": "all",
+          "strategy": "L",
+          "q": 0.2,
+          "days": 82,
+          "mean_bp": -33.193934620921226,
+          "sharpe": -3.6395680855687322,
+          "t": -2.076139369402594,
+          "expected_days": 82,
+          "missing_days": 0,
+          "missing_exit": 0,
+          "unequal_days": 20,
+          "return_basis": "absolute",
+          "posthoc": {
+            "benchmark": {
+              "days": 82,
+              "mean_bp": -8.731783056464455,
+              "sharpe": -1.5038655357364872,
+              "t": -0.8578585072800892
+            },
+            "excess_L": {
+              "days": 82,
+              "mean_bp": -24.46215156445678,
+              "sharpe": -4.515184866393881,
+              "t": -2.5756223927835347
+            },
+            "mid_L": {
+              "days": 82,
+              "mean_bp": -23.067007252283297,
+              "sharpe": -2.53167331276445,
+              "t": -1.4441566997845632
+            }
+          }
+        },
+        {
+          "subset": "all",
+          "strategy": "A",
+          "q": 0.2,
+          "days": 82,
+          "mean_bp": -35.022177079427415,
+          "sharpe": -6.31363388733164,
+          "t": -3.6015218205308717,
+          "expected_days": 82,
+          "missing_days": 0,
+          "missing_exit": 0,
+          "unequal_days": 16,
+          "return_basis": "absolute"
+        }
+      ]
+    },
+    {
+      "stage": "unseen",
+      "horizon": "close",
+      "days": 82,
+      "metrics": [
+        {
+          "subset": "all",
+          "strategy": "L",
+          "q": 0.01,
+          "days": 82,
+          "mean_bp": -38.39846213524754,
+          "sharpe": -2.455287946657707,
+          "t": -1.4005837641801293,
+          "expected_days": 82,
+          "missing_days": 0,
+          "missing_exit": 0,
+          "unequal_days": 1,
+          "return_basis": "absolute",
+          "posthoc": {
+            "benchmark": {
+              "days": 82,
+              "mean_bp": -7.823528926797626,
+              "sharpe": -0.9151192913015371,
+              "t": -0.5220166634344015
+            },
+            "excess_L": {
+              "days": 82,
+              "mean_bp": -30.574933208449913,
+              "sharpe": -2.8483806501333775,
+              "t": -1.6248178541389682
+            },
+            "mid_L": {
+              "days": 82,
+              "mean_bp": -30.397302597474848,
+              "sharpe": -1.945536678466789,
+              "t": -1.109803470581448
+            }
+          }
+        },
+        {
+          "subset": "all",
+          "strategy": "A",
+          "q": 0.01,
+          "days": 82,
+          "mean_bp": 3.832203563142008,
+          "sharpe": 0.4784336314497321,
+          "t": 0.27291559727583004,
+          "expected_days": 82,
+          "missing_days": 0,
+          "missing_exit": 0,
+          "unequal_days": 1,
+          "return_basis": "absolute"
+        },
+        {
+          "subset": "all",
+          "strategy": "L",
+          "q": 0.05,
+          "days": 82,
+          "mean_bp": -48.93636446703199,
+          "sharpe": -2.9735166259342476,
+          "t": -1.6961998752416727,
+          "expected_days": 82,
+          "missing_days": 0,
+          "missing_exit": 0,
+          "unequal_days": 2,
+          "return_basis": "absolute",
+          "posthoc": {
+            "benchmark": {
+              "days": 82,
+              "mean_bp": -7.823528926797626,
+              "sharpe": -0.9151192913015371,
+              "t": -0.5220166634344015
+            },
+            "excess_L": {
+              "days": 82,
+              "mean_bp": -41.11283554023436,
+              "sharpe": -3.734215361518304,
+              "t": -2.13012954933212
+            },
+            "mid_L": {
+              "days": 82,
+              "mean_bp": -40.39510209017147,
+              "sharpe": -2.455589497195658,
+              "t": -1.4007557793558276
+            }
+          }
+        },
+        {
+          "subset": "all",
+          "strategy": "A",
+          "q": 0.05,
+          "days": 82,
+          "mean_bp": -20.836135902293442,
+          "sharpe": -3.110829597568331,
+          "t": -1.7745280888199697,
+          "expected_days": 82,
+          "missing_days": 0,
+          "missing_exit": 0,
+          "unequal_days": 2,
+          "return_basis": "absolute"
+        },
+        {
+          "subset": "all",
+          "strategy": "L",
+          "q": 0.1,
+          "days": 82,
+          "mean_bp": -43.358237974335054,
+          "sharpe": -2.8849095173926225,
+          "t": -1.645655222105049,
+          "expected_days": 82,
+          "missing_days": 0,
+          "missing_exit": 1,
+          "unequal_days": 7,
+          "return_basis": "absolute",
+          "posthoc": {
+            "benchmark": {
+              "days": 82,
+              "mean_bp": -7.823528926797626,
+              "sharpe": -0.9151192913015371,
+              "t": -0.5220166634344015
+            },
+            "excess_L": {
+              "days": 82,
+              "mean_bp": -35.534709047537426,
+              "sharpe": -3.9053451268467,
+              "t": -2.227748067442461
+            },
+            "mid_L": {
+              "days": 82,
+              "mean_bp": -34.608512223650784,
+              "sharpe": -2.3041556735751003,
+              "t": -1.314372528462836
+            }
+          }
+        },
+        {
+          "subset": "all",
+          "strategy": "A",
+          "q": 0.1,
+          "days": 82,
+          "mean_bp": -30.387352986274724,
+          "sharpe": -4.445671735894836,
+          "t": -2.5359696253324384,
+          "expected_days": 82,
+          "missing_days": 0,
+          "missing_exit": 0,
+          "unequal_days": 2,
+          "return_basis": "absolute"
+        },
+        {
+          "subset": "all",
+          "strategy": "L",
+          "q": 0.2,
+          "days": 82,
+          "mean_bp": -33.68567781267198,
+          "sharpe": -2.5912830773452997,
+          "t": -1.4781602343077491,
+          "expected_days": 82,
+          "missing_days": 0,
+          "missing_exit": 1,
+          "unequal_days": 13,
+          "return_basis": "absolute",
+          "posthoc": {
+            "benchmark": {
+              "days": 82,
+              "mean_bp": -7.823528926797626,
+              "sharpe": -0.9151192913015371,
+              "t": -0.5220166634344015
+            },
+            "excess_L": {
+              "days": 82,
+              "mean_bp": -25.862148885874362,
+              "sharpe": -4.097659137957917,
+              "t": -2.3374508344655247
+            },
+            "mid_L": {
+              "days": 82,
+              "mean_bp": -24.514438503997305,
+              "sharpe": -1.8876360204881055,
+              "t": -1.0767748713857075
+            }
+          }
+        },
+        {
+          "subset": "all",
+          "strategy": "A",
+          "q": 0.2,
+          "days": 82,
+          "mean_bp": -31.12576939799743,
+          "sharpe": -5.086192380418067,
+          "t": -2.9013454325010533,
+          "expected_days": 82,
+          "missing_days": 0,
+          "missing_exit": 1,
+          "unequal_days": 7,
+          "return_basis": "absolute"
+        }
+      ]
+    }
+  ],
+  "seed_variation": {
+    "definition": "同一套树五个种子的 Development 绝对 L5 均值样本标准差",
+    "rows": [
+      {
+        "horizon": "morning",
+        "tree_id": "t330-210170a794dc5a4c",
+        "se_bp_by_seed": [
+          5.702545132606665,
+          5.688163837228886,
+          5.652696692027162,
+          5.77803384955841,
+          5.72361173349298
+        ],
+        "seed_sd_bp": 1.03259414458861,
+        "w5_se_bp": 5.702545132606665
+      },
+      {
+        "horizon": "morning",
+        "tree_id": "t330-2e2daecdec4b64cd",
+        "se_bp_by_seed": [
+          5.414195649898537,
+          5.450751708802685,
+          5.42884560428321,
+          5.415990377492311,
+          5.455364144861553
+        ],
+        "seed_sd_bp": 0.7398826820073325,
+        "w5_se_bp": 5.414195649898537
+      },
+      {
+        "horizon": "morning",
+        "tree_id": "t330-5173e747443d3aa7",
+        "se_bp_by_seed": [
+          5.5917479380493775,
+          5.656236480584719,
+          5.636503090867257,
+          5.633393767145189,
+          5.526467760405719
+        ],
+        "seed_sd_bp": 1.109186537622533,
+        "w5_se_bp": 5.5917479380493775
+      },
+      {
+        "horizon": "morning",
+        "tree_id": "t330-629ac830010da9bf",
+        "se_bp_by_seed": [
+          5.499265782353499,
+          5.507813882882132,
+          5.484880359321236,
+          5.445553955793237,
+          5.378962888303401
+        ],
+        "seed_sd_bp": 0.4349331069793202,
+        "w5_se_bp": 5.499265782353499
+      },
+      {
+        "horizon": "morning",
+        "tree_id": "t330-f3f937c924b1bf58",
+        "se_bp_by_seed": [
+          5.58971083008651,
+          5.594697218517185,
+          5.598428813518884,
+          5.553068913933044,
+          5.502780917400122
+        ],
+        "seed_sd_bp": 1.1257909068049194,
+        "w5_se_bp": 5.58971083008651
+      },
+      {
+        "horizon": "close",
+        "tree_id": "t330-25e7bb54e67326f1",
+        "se_bp_by_seed": [
+          8.092340032167206,
+          8.094588137955816,
+          7.995380055987501,
+          8.11121448338053,
+          8.06072722759836
+        ],
+        "seed_sd_bp": 1.3957440429727095,
+        "w5_se_bp": 8.092340032167206
+      },
+      {
+        "horizon": "close",
+        "tree_id": "t330-5173e747443d3aa7",
+        "se_bp_by_seed": [
+          7.94396569522632,
+          8.08148599391275,
+          7.866724259787904,
+          8.088759155225937,
+          7.965272855083204
+        ],
+        "seed_sd_bp": 1.2084739030561056,
+        "w5_se_bp": 7.94396569522632
+      },
+      {
+        "horizon": "close",
+        "tree_id": "t330-5de07a79d06558f5",
+        "se_bp_by_seed": [
+          7.754291567482862,
+          7.81405280183147,
+          7.743615709939988,
+          7.7571656491909,
+          7.775906580765192
+        ],
+        "seed_sd_bp": 0.5680391183953107,
+        "w5_se_bp": 7.754291567482862
+      },
+      {
+        "horizon": "close",
+        "tree_id": "t330-629ac830010da9bf",
+        "se_bp_by_seed": [
+          7.786482519537778,
+          7.814042872136278,
+          7.8723991370577036,
+          8.021398644227299,
+          7.907666976511048
+        ],
+        "seed_sd_bp": 0.8877473927591234,
+        "w5_se_bp": 7.786482519537778
+      },
+      {
+        "horizon": "close",
+        "tree_id": "t330-8163f87e94fa3686",
+        "se_bp_by_seed": [
+          8.080377541404811,
+          8.11904191731901,
+          8.19910901359085,
+          8.221027846133289,
+          8.1471256419092
+        ],
+        "seed_sd_bp": 1.1728195794898473,
+        "w5_se_bp": 8.080377541404811
+      }
+    ]
+  },
+  "execution_assumptions": [
+    "09:35:00 信息截止，09:35–09:36 进场，未计计算和下单延迟。",
+    "买入按卖一价、卖出按买一价，以报价实际持续时长加权；每笔申报假设不超过对方第一档挂单量，未按实际下单金额核对。",
+    "11:30 周期出场窗口为 [11:00, 11:30)，收盘周期为 [14:27, 14:57)，不使用收盘集合竞价价格。",
+    "当天买卖默认对沪市全部候选股票都有底仓（T+0）。",
+    "不计手续费和印花税；选中股票每笔等权，先算每日收益，再对日期等权。",
+    "涨跌停按 D2e：对方没有申报的时段按涨跌停价计入均价并标记；入场窗口整段无卖一沿用 no_long，整段无买一沿用 no_short；封死时段实际无法成交。"
+  ],
+  "roots": {
+    "search": "/home/wenjie/hdd-store/outputs/sirui/sse340-20261108-01a1bb92/search",
+    "close": "/home/wenjie/hdd-store/outputs/sirui/sse340-20261108-01a1bb92/search/close-h14"
+  },
+  "object_counts": {
+    "contract": 1,
+    "label_collection": 1,
+    "members": 2,
+    "oof": 2,
+    "development": 2,
+    "frozen": 2,
+    "test": 2,
+    "complete": 2,
+    "oof_prediction": 50,
+    "final_model": 50,
+    "test_prediction": 4
+  },
+  "registered_object_bytes": 360442495,
+  "objects": [
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse340-20261108-01a1bb92/search/contract.json",
+      "bytes": 273937,
+      "sha256": "6f5a200fa16331410f096851ffb5f62cf423818bf906546c898af5c15a29f426",
+      "kind": "contract"
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse340-20261108-01a1bb92/labels/collection.json",
+      "bytes": 965763,
+      "sha256": "3233be64d5542a4e4e72617aff6fafa771269aa0907055834e927d9f182552c1",
+      "kind": "label_collection"
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse340-20261108-01a1bb92/search/members.json",
+      "bytes": 9716,
+      "sha256": "8242139fc2c265b730a942133328683e5750c87df97987ca269ace4f7f6cbb00",
+      "kind": "members",
+      "horizon": "morning"
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse340-20261108-01a1bb92/search/oof.json",
+      "bytes": 23079,
+      "sha256": "3c6633cf2cc8c8640d5e312d45ef86a9d54e579e7d843079a90ea6f59a353a35",
+      "kind": "oof",
+      "horizon": "morning"
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse340-20261108-01a1bb92/search/development.json",
+      "bytes": 3337808,
+      "sha256": "baa6948aa3f5111472aaa2ed710e6949a3aef9d1716b2829a087c3370467640d",
+      "kind": "development",
+      "horizon": "morning"
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse340-20261108-01a1bb92/search/frozen.json",
+      "bytes": 120607,
+      "sha256": "f91f9db87e61371b2c8399a8d4710842ca90cce900626f0198688ae3f14d69da",
+      "kind": "frozen",
+      "horizon": "morning"
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse340-20261108-01a1bb92/search/test.json",
+      "bytes": 3806623,
+      "sha256": "70f762e194023428a27651c2c12e33f856a8328abacfc29e19b98a4fc4857a98",
+      "kind": "test",
+      "horizon": "morning"
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse340-20261108-01a1bb92/search/complete.json",
+      "bytes": 247,
+      "sha256": "17120def3fc9e5e20168b9872cd7a08f951bbf5bcb788e1336804b5bdd368f68",
+      "kind": "complete",
+      "horizon": "morning"
+    },
+    {
+      "bytes": 3345862,
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse340-20261108-01a1bb92/search/oof/morning-t330-2e2daecdec4b64cd-20260918.parquet",
+      "sha256": "f1f0c93fd5be2936d1fd98bd4209faace5263ebdaf862db9b2155e9baabfabc7",
+      "horizon": "morning",
+      "kind": "oof_prediction",
+      "id": "morning-t330-2e2daecdec4b64cd-20260918"
+    },
+    {
+      "bytes": 3345573,
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse340-20261108-01a1bb92/search/oof/morning-t330-2e2daecdec4b64cd-20260919.parquet",
+      "sha256": "45d3b7755bd13018caef90687a0d7d36af152b1742835d0ea4f2a047395b3f29",
+      "horizon": "morning",
+      "kind": "oof_prediction",
+      "id": "morning-t330-2e2daecdec4b64cd-20260919"
+    },
+    {
+      "bytes": 3345337,
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse340-20261108-01a1bb92/search/oof/morning-t330-2e2daecdec4b64cd-20260920.parquet",
+      "sha256": "4ba2f532235300ba1ff509f3ee3ad0e46baf4692fe7cd1e6c61e9aeee8fcbbe4",
+      "horizon": "morning",
+      "kind": "oof_prediction",
+      "id": "morning-t330-2e2daecdec4b64cd-20260920"
+    },
+    {
+      "bytes": 3345855,
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse340-20261108-01a1bb92/search/oof/morning-t330-2e2daecdec4b64cd-20260921.parquet",
+      "sha256": "bdc6efdd63a5363567884c784e3d8b1af4121e4105948ffd3ee02f163fb6b2bd",
+      "horizon": "morning",
+      "kind": "oof_prediction",
+      "id": "morning-t330-2e2daecdec4b64cd-20260921"
+    },
+    {
+      "bytes": 3345787,
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse340-20261108-01a1bb92/search/oof/morning-t330-2e2daecdec4b64cd-20260922.parquet",
+      "sha256": "738ab8928db5593ef4ecfb2e8d0242ce47fb7e0ab6056399abd9308dea15c0b4",
+      "horizon": "morning",
+      "kind": "oof_prediction",
+      "id": "morning-t330-2e2daecdec4b64cd-20260922"
+    },
+    {
+      "bytes": 3352009,
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse340-20261108-01a1bb92/search/oof/morning-t330-f3f937c924b1bf58-20260918.parquet",
+      "sha256": "fa88ebb60546fc2b7d721fa90150ddb00aebf6ee4444a19ded6f11dc385bfbcd",
+      "horizon": "morning",
+      "kind": "oof_prediction",
+      "id": "morning-t330-f3f937c924b1bf58-20260918"
+    },
+    {
+      "bytes": 3351970,
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse340-20261108-01a1bb92/search/oof/morning-t330-f3f937c924b1bf58-20260919.parquet",
+      "sha256": "877cf480d3a84bd84132cdbe8a7507016f254325b3e23eec81d8a1b406384ea7",
+      "horizon": "morning",
+      "kind": "oof_prediction",
+      "id": "morning-t330-f3f937c924b1bf58-20260919"
+    },
+    {
+      "bytes": 3352003,
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse340-20261108-01a1bb92/search/oof/morning-t330-f3f937c924b1bf58-20260920.parquet",
+      "sha256": "f983f6415f6bf643d48e8abea23906bf0957e089599133b4355c69da738f6b9b",
+      "horizon": "morning",
+      "kind": "oof_prediction",
+      "id": "morning-t330-f3f937c924b1bf58-20260920"
+    },
+    {
+      "bytes": 3351654,
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse340-20261108-01a1bb92/search/oof/morning-t330-f3f937c924b1bf58-20260921.parquet",
+      "sha256": "509fa04d227947ae8f2e2463e392cb06f68139b080c7daab69a8133a90bb183d",
+      "horizon": "morning",
+      "kind": "oof_prediction",
+      "id": "morning-t330-f3f937c924b1bf58-20260921"
+    },
+    {
+      "bytes": 3351228,
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse340-20261108-01a1bb92/search/oof/morning-t330-f3f937c924b1bf58-20260922.parquet",
+      "sha256": "a2b071c04a990055d0724ccdc5ae1e458ec655914b56afe4d7647af9f2b3affc",
+      "horizon": "morning",
+      "kind": "oof_prediction",
+      "id": "morning-t330-f3f937c924b1bf58-20260922"
+    },
+    {
+      "bytes": 3349146,
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse340-20261108-01a1bb92/search/oof/morning-t330-5173e747443d3aa7-20260918.parquet",
+      "sha256": "faebb74d8c941abc31d841f649632030e348616f4f6db0c18fb03af6f499a9d9",
+      "horizon": "morning",
+      "kind": "oof_prediction",
+      "id": "morning-t330-5173e747443d3aa7-20260918"
+    },
+    {
+      "bytes": 3349354,
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse340-20261108-01a1bb92/search/oof/morning-t330-5173e747443d3aa7-20260919.parquet",
+      "sha256": "ba6f0297064a62264c4f065dce4f39c13ba6b4c1fd59fef669f34ab0ce100977",
+      "horizon": "morning",
+      "kind": "oof_prediction",
+      "id": "morning-t330-5173e747443d3aa7-20260919"
+    },
+    {
+      "bytes": 3349688,
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse340-20261108-01a1bb92/search/oof/morning-t330-5173e747443d3aa7-20260920.parquet",
+      "sha256": "917ea160cf3a95e48c3be8e10b4a99cf9fe436e20b74c0c1a19907c6464297c6",
+      "horizon": "morning",
+      "kind": "oof_prediction",
+      "id": "morning-t330-5173e747443d3aa7-20260920"
+    },
+    {
+      "bytes": 3349467,
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse340-20261108-01a1bb92/search/oof/morning-t330-5173e747443d3aa7-20260921.parquet",
+      "sha256": "71ea70379ffc06ea968a2dc8875f78056c61a7eec3c4811c3148ff2c454e7c21",
+      "horizon": "morning",
+      "kind": "oof_prediction",
+      "id": "morning-t330-5173e747443d3aa7-20260921"
+    },
+    {
+      "bytes": 3349489,
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse340-20261108-01a1bb92/search/oof/morning-t330-5173e747443d3aa7-20260922.parquet",
+      "sha256": "121491a4ac171152de05b19375d7891415e4e0af4d4e940b89ffc846faf930a1",
+      "horizon": "morning",
+      "kind": "oof_prediction",
+      "id": "morning-t330-5173e747443d3aa7-20260922"
+    },
+    {
+      "bytes": 3342021,
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse340-20261108-01a1bb92/search/oof/morning-t330-629ac830010da9bf-20260918.parquet",
+      "sha256": "4d0a83a3c6e1ed504d4a750a3445d5f40ccfac2255be16f5c10839b3e1f0917f",
+      "horizon": "morning",
+      "kind": "oof_prediction",
+      "id": "morning-t330-629ac830010da9bf-20260918"
+    },
+    {
+      "bytes": 3340229,
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse340-20261108-01a1bb92/search/oof/morning-t330-629ac830010da9bf-20260919.parquet",
+      "sha256": "ed4d485d759fc931fefbff09df69383aa44c035f7f2dcf43f6ebc7c01f54474d",
+      "horizon": "morning",
+      "kind": "oof_prediction",
+      "id": "morning-t330-629ac830010da9bf-20260919"
+    },
+    {
+      "bytes": 3340780,
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse340-20261108-01a1bb92/search/oof/morning-t330-629ac830010da9bf-20260920.parquet",
+      "sha256": "018cb4e2a48667569d339a0ff887666c66a2af14b17253141b2c4e97d3658787",
+      "horizon": "morning",
+      "kind": "oof_prediction",
+      "id": "morning-t330-629ac830010da9bf-20260920"
+    },
+    {
+      "bytes": 3340123,
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse340-20261108-01a1bb92/search/oof/morning-t330-629ac830010da9bf-20260921.parquet",
+      "sha256": "feddc2ea3c0a669862ce771e75bbf3900f729df99c7488a12d989cf81b669864",
+      "horizon": "morning",
+      "kind": "oof_prediction",
+      "id": "morning-t330-629ac830010da9bf-20260921"
+    },
+    {
+      "bytes": 3340482,
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse340-20261108-01a1bb92/search/oof/morning-t330-629ac830010da9bf-20260922.parquet",
+      "sha256": "67ce71fa0705dab5f644d2ba4aa59fec6f11c1c6060a4d053503b4992b6a42cf",
+      "horizon": "morning",
+      "kind": "oof_prediction",
+      "id": "morning-t330-629ac830010da9bf-20260922"
+    },
+    {
+      "bytes": 3355484,
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse340-20261108-01a1bb92/search/oof/morning-t330-210170a794dc5a4c-20260918.parquet",
+      "sha256": "0ac6d97ae751d0c4d338eb9cd991dd0dc11584c2e3db4ba6bf0de0c130350e9e",
+      "horizon": "morning",
+      "kind": "oof_prediction",
+      "id": "morning-t330-210170a794dc5a4c-20260918"
+    },
+    {
+      "bytes": 3355803,
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse340-20261108-01a1bb92/search/oof/morning-t330-210170a794dc5a4c-20260919.parquet",
+      "sha256": "00e22ce248c5ef0e5ca1441b511aa3f7647fd30f07abc46c57942dd2d88859de",
+      "horizon": "morning",
+      "kind": "oof_prediction",
+      "id": "morning-t330-210170a794dc5a4c-20260919"
+    },
+    {
+      "bytes": 3355406,
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse340-20261108-01a1bb92/search/oof/morning-t330-210170a794dc5a4c-20260920.parquet",
+      "sha256": "280870e8597d6359079e4d4178af355bbc2bd886d413a43535d4fd008adc3db3",
+      "horizon": "morning",
+      "kind": "oof_prediction",
+      "id": "morning-t330-210170a794dc5a4c-20260920"
+    },
+    {
+      "bytes": 3355806,
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse340-20261108-01a1bb92/search/oof/morning-t330-210170a794dc5a4c-20260921.parquet",
+      "sha256": "8dbe7cc89cbc70105ce9118b494d9ed8c409974166742946d23746d56dfa9889",
+      "horizon": "morning",
+      "kind": "oof_prediction",
+      "id": "morning-t330-210170a794dc5a4c-20260921"
+    },
+    {
+      "bytes": 3354842,
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse340-20261108-01a1bb92/search/oof/morning-t330-210170a794dc5a4c-20260922.parquet",
+      "sha256": "505555521bd9ab37d7f54687c344a5e094ba9fdeb95660bc707fd285df13758f",
+      "horizon": "morning",
+      "kind": "oof_prediction",
+      "id": "morning-t330-210170a794dc5a4c-20260922"
+    },
+    {
+      "bytes": 160496,
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse340-20261108-01a1bb92/search/models/morning-t330-2e2daecdec4b64cd-20260918.txt",
+      "sha256": "d81979c99f866d4dec11a1303d6de0c625dd0d62d557ba6b20fd74a37e193a33",
+      "horizon": "morning",
+      "kind": "final_model",
+      "id": "morning-t330-2e2daecdec4b64cd-20260918"
+    },
+    {
+      "bytes": 160840,
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse340-20261108-01a1bb92/search/models/morning-t330-2e2daecdec4b64cd-20260919.txt",
+      "sha256": "96032182a1d978be201dc7d67c11cf355ee19db9cb86b848ce76f81f52a45f30",
+      "horizon": "morning",
+      "kind": "final_model",
+      "id": "morning-t330-2e2daecdec4b64cd-20260919"
+    },
+    {
+      "bytes": 160616,
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse340-20261108-01a1bb92/search/models/morning-t330-2e2daecdec4b64cd-20260920.txt",
+      "sha256": "bd48b67b6f992006859c74c4bb89ca7a9e5fdfe68bf2a676b4cc4df23a68b18e",
+      "horizon": "morning",
+      "kind": "final_model",
+      "id": "morning-t330-2e2daecdec4b64cd-20260920"
+    },
+    {
+      "bytes": 160576,
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse340-20261108-01a1bb92/search/models/morning-t330-2e2daecdec4b64cd-20260921.txt",
+      "sha256": "8344b781e0aeecc34e4841e3623b31bf5b7a54210ffaf522c152b1fc57062355",
+      "horizon": "morning",
+      "kind": "final_model",
+      "id": "morning-t330-2e2daecdec4b64cd-20260921"
+    },
+    {
+      "bytes": 160558,
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse340-20261108-01a1bb92/search/models/morning-t330-2e2daecdec4b64cd-20260922.txt",
+      "sha256": "42de68c4cf4720f3ed0826e948ea8b9c84fb067023fe1451729bd6435f51e03c",
+      "horizon": "morning",
+      "kind": "final_model",
+      "id": "morning-t330-2e2daecdec4b64cd-20260922"
+    },
+    {
+      "bytes": 332046,
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse340-20261108-01a1bb92/search/models/morning-t330-f3f937c924b1bf58-20260918.txt",
+      "sha256": "a43bfd35a3f2c14bc075890778f4addd28bf8773bd13328ae9ca22ae39ccc326",
+      "horizon": "morning",
+      "kind": "final_model",
+      "id": "morning-t330-f3f937c924b1bf58-20260918"
+    },
+    {
+      "bytes": 332714,
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse340-20261108-01a1bb92/search/models/morning-t330-f3f937c924b1bf58-20260919.txt",
+      "sha256": "f9960cba2b15a30103c4e8531d04a3a28d6c168c550996547309b398fa6fc342",
+      "horizon": "morning",
+      "kind": "final_model",
+      "id": "morning-t330-f3f937c924b1bf58-20260919"
+    },
+    {
+      "bytes": 332456,
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse340-20261108-01a1bb92/search/models/morning-t330-f3f937c924b1bf58-20260920.txt",
+      "sha256": "dd3c316bc16266fb8e57d879c777b648a38e7b71914e0f2a683f14b5a89aa061",
+      "horizon": "morning",
+      "kind": "final_model",
+      "id": "morning-t330-f3f937c924b1bf58-20260920"
+    },
+    {
+      "bytes": 332587,
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse340-20261108-01a1bb92/search/models/morning-t330-f3f937c924b1bf58-20260921.txt",
+      "sha256": "91b7d64af5d30947b5427405d136b524d0fd81b5dd45bf85ddeecd5a899975d6",
+      "horizon": "morning",
+      "kind": "final_model",
+      "id": "morning-t330-f3f937c924b1bf58-20260921"
+    },
+    {
+      "bytes": 332572,
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse340-20261108-01a1bb92/search/models/morning-t330-f3f937c924b1bf58-20260922.txt",
+      "sha256": "1e99888992048aa8cc32b56766d6c1fedac44742577bc25393f340451b1e9812",
+      "horizon": "morning",
+      "kind": "final_model",
+      "id": "morning-t330-f3f937c924b1bf58-20260922"
+    },
+    {
+      "bytes": 178243,
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse340-20261108-01a1bb92/search/models/morning-t330-5173e747443d3aa7-20260918.txt",
+      "sha256": "10e1cfc8a533d0ddfdbb63ce93aa02d7c8b386d0fd9b6e78da14039529ebf0d9",
+      "horizon": "morning",
+      "kind": "final_model",
+      "id": "morning-t330-5173e747443d3aa7-20260918"
+    },
+    {
+      "bytes": 178192,
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse340-20261108-01a1bb92/search/models/morning-t330-5173e747443d3aa7-20260919.txt",
+      "sha256": "7bbc1f432a4d5e2f735bd4ec7122bc137342ced1a1d2720114d823811c65bda2",
+      "horizon": "morning",
+      "kind": "final_model",
+      "id": "morning-t330-5173e747443d3aa7-20260919"
+    },
+    {
+      "bytes": 178145,
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse340-20261108-01a1bb92/search/models/morning-t330-5173e747443d3aa7-20260920.txt",
+      "sha256": "ae91060f9acea962301c39f3a94b5d3c9d3cfb84620622da2e1a8b8448fefb22",
+      "horizon": "morning",
+      "kind": "final_model",
+      "id": "morning-t330-5173e747443d3aa7-20260920"
+    },
+    {
+      "bytes": 178133,
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse340-20261108-01a1bb92/search/models/morning-t330-5173e747443d3aa7-20260921.txt",
+      "sha256": "29cb80ea0a105972dd5c0ba5513a6bb11d95ce7c4ef16320e57571e6c6c9c2d3",
+      "horizon": "morning",
+      "kind": "final_model",
+      "id": "morning-t330-5173e747443d3aa7-20260921"
+    },
+    {
+      "bytes": 177968,
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse340-20261108-01a1bb92/search/models/morning-t330-5173e747443d3aa7-20260922.txt",
+      "sha256": "c0dc3deb61ca214e33a3b1d1646b7d02ea04dbacc008eccf4843d66d8534d800",
+      "horizon": "morning",
+      "kind": "final_model",
+      "id": "morning-t330-5173e747443d3aa7-20260922"
+    },
+    {
+      "bytes": 97827,
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse340-20261108-01a1bb92/search/models/morning-t330-629ac830010da9bf-20260918.txt",
+      "sha256": "08a23987a43e5897d6718d2006014c9be9f3832450a9df434b721df2610b076f",
+      "horizon": "morning",
+      "kind": "final_model",
+      "id": "morning-t330-629ac830010da9bf-20260918"
+    },
+    {
+      "bytes": 97809,
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse340-20261108-01a1bb92/search/models/morning-t330-629ac830010da9bf-20260919.txt",
+      "sha256": "05123658df5dc495da52a7d1f3fbe096fbfda4ed1a594ad0c23de480fc79d876",
+      "horizon": "morning",
+      "kind": "final_model",
+      "id": "morning-t330-629ac830010da9bf-20260919"
+    },
+    {
+      "bytes": 97782,
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse340-20261108-01a1bb92/search/models/morning-t330-629ac830010da9bf-20260920.txt",
+      "sha256": "0c0686f6a988d6b05e74ff7d99fd6a2deee0aa98a5a7a4276ddf675cfc235a32",
+      "horizon": "morning",
+      "kind": "final_model",
+      "id": "morning-t330-629ac830010da9bf-20260920"
+    },
+    {
+      "bytes": 98031,
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse340-20261108-01a1bb92/search/models/morning-t330-629ac830010da9bf-20260921.txt",
+      "sha256": "4ceac937131bd5894311d04ff5bb08b1731010d6b6e01336d5a6b34314edd06c",
+      "horizon": "morning",
+      "kind": "final_model",
+      "id": "morning-t330-629ac830010da9bf-20260921"
+    },
+    {
+      "bytes": 97956,
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse340-20261108-01a1bb92/search/models/morning-t330-629ac830010da9bf-20260922.txt",
+      "sha256": "4956c0f9ceb8ba829b4a6f599d57e135bb1ccadfbb6d27b79d5dfe9b95279572",
+      "horizon": "morning",
+      "kind": "final_model",
+      "id": "morning-t330-629ac830010da9bf-20260922"
+    },
+    {
+      "bytes": 395370,
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse340-20261108-01a1bb92/search/models/morning-t330-210170a794dc5a4c-20260918.txt",
+      "sha256": "b1b6442b6df9e717fe0ba96c795a62196495374dcadac832f0ef738c0bf927c2",
+      "horizon": "morning",
+      "kind": "final_model",
+      "id": "morning-t330-210170a794dc5a4c-20260918"
+    },
+    {
+      "bytes": 395380,
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse340-20261108-01a1bb92/search/models/morning-t330-210170a794dc5a4c-20260919.txt",
+      "sha256": "bd2c7dba6260bf978d4b44aa7f5e85e83ee03b705aa26b5b04953c6449819612",
+      "horizon": "morning",
+      "kind": "final_model",
+      "id": "morning-t330-210170a794dc5a4c-20260919"
+    },
+    {
+      "bytes": 395141,
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse340-20261108-01a1bb92/search/models/morning-t330-210170a794dc5a4c-20260920.txt",
+      "sha256": "52288bb30d9a62270a0cc092668184a9aafc8cd76a82b7719536b13d54e26273",
+      "horizon": "morning",
+      "kind": "final_model",
+      "id": "morning-t330-210170a794dc5a4c-20260920"
+    },
+    {
+      "bytes": 395257,
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse340-20261108-01a1bb92/search/models/morning-t330-210170a794dc5a4c-20260921.txt",
+      "sha256": "1d74e4f886eb507321f9f7d76761759c77411ae792e5ae6787e359ccaa9e3915",
+      "horizon": "morning",
+      "kind": "final_model",
+      "id": "morning-t330-210170a794dc5a4c-20260921"
+    },
+    {
+      "bytes": 395597,
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse340-20261108-01a1bb92/search/models/morning-t330-210170a794dc5a4c-20260922.txt",
+      "sha256": "5303cd4e1f0f7403d8585b9b0ec6cb9f022556728e112043ce1beefc593afba8",
+      "horizon": "morning",
+      "kind": "final_model",
+      "id": "morning-t330-210170a794dc5a4c-20260922"
+    },
+    {
+      "bytes": 53263317,
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse340-20261108-01a1bb92/search/test/morning-seen.parquet",
+      "sha256": "204fe2e6fd0501134f09b7b1b9f5990313d9f000c4af37ccbf43d87283e35514",
+      "horizon": "morning",
+      "kind": "test_prediction",
+      "id": "seen"
+    },
+    {
+      "bytes": 28395197,
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse340-20261108-01a1bb92/search/test/morning-unseen.parquet",
+      "sha256": "2991dd7b1714ccc959c9d7d4b5c52b1ede9d8d8bc665d072b182d4530492cfd2",
+      "horizon": "morning",
+      "kind": "test_prediction",
+      "id": "unseen"
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse340-20261108-01a1bb92/search/close-h14/members.json",
+      "bytes": 63625,
+      "sha256": "809ba81572df90151db47800bca3dc094367f9e63c58f4592c5e86bbbc399ee5",
+      "kind": "members",
+      "horizon": "close"
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse340-20261108-01a1bb92/search/close-h14/oof.json",
+      "bytes": 23389,
+      "sha256": "b65e120401ee05bf0d2b5502eb53b91ecd55365809a24a35d28d8702fcc97f2e",
+      "kind": "oof",
+      "horizon": "close"
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse340-20261108-01a1bb92/search/close-h14/development.json",
+      "bytes": 3336271,
+      "sha256": "d4b0cb889c7303d7f78b75bbd5912c8aac23598dabe84b4319d637ef51f9acc8",
+      "kind": "development",
+      "horizon": "close"
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse340-20261108-01a1bb92/search/close-h14/frozen.json",
+      "bytes": 120692,
+      "sha256": "497192bdc26a84823b1dd5dd67750a141935528a22df29f0769b908307e4a4ff",
+      "kind": "frozen",
+      "horizon": "close"
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse340-20261108-01a1bb92/search/close-h14/test.json",
+      "bytes": 3800093,
+      "sha256": "2be74df261d007754b35ab4f299b41106a9f26d12f4ffecfbc6e7be356922205",
+      "kind": "test",
+      "horizon": "close"
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse340-20261108-01a1bb92/search/close-h14/complete.json",
+      "bytes": 150,
+      "sha256": "859fad57d6a1dfd6e9e54f01f5f070c063fa2ff02d46f37e33a29e46f8c063d0",
+      "kind": "complete",
+      "horizon": "close"
+    },
+    {
+      "bytes": 3349395,
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse340-20261108-01a1bb92/search/close-h14/oof/close-t330-25e7bb54e67326f1-20260918.parquet",
+      "sha256": "95be635f7d34f00b33af40ab77bca4a74c0fab5069559f6af7cabec52d6c8166",
+      "horizon": "close",
+      "kind": "oof_prediction",
+      "id": "close-t330-25e7bb54e67326f1-20260918"
+    },
+    {
+      "bytes": 3347780,
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse340-20261108-01a1bb92/search/close-h14/oof/close-t330-25e7bb54e67326f1-20260919.parquet",
+      "sha256": "c9579ec124b137c39466fcf31ee906848d8ed309e3ce3a7e1c080b41b16dfba7",
+      "horizon": "close",
+      "kind": "oof_prediction",
+      "id": "close-t330-25e7bb54e67326f1-20260919"
+    },
+    {
+      "bytes": 3346977,
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse340-20261108-01a1bb92/search/close-h14/oof/close-t330-25e7bb54e67326f1-20260920.parquet",
+      "sha256": "e8ed33c674a0dea7b468b301f83bd7223b7e94686c41a4d26815ea91db301217",
+      "horizon": "close",
+      "kind": "oof_prediction",
+      "id": "close-t330-25e7bb54e67326f1-20260920"
+    },
+    {
+      "bytes": 3347502,
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse340-20261108-01a1bb92/search/close-h14/oof/close-t330-25e7bb54e67326f1-20260921.parquet",
+      "sha256": "b315726c55beb09537f78f856962039258b00df91715823013198592d8cb1b60",
+      "horizon": "close",
+      "kind": "oof_prediction",
+      "id": "close-t330-25e7bb54e67326f1-20260921"
+    },
+    {
+      "bytes": 3346627,
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse340-20261108-01a1bb92/search/close-h14/oof/close-t330-25e7bb54e67326f1-20260922.parquet",
+      "sha256": "484d2ea10608d532f1f232dc31e13dae70bbe31ef776ee365e2e81ea0159e810",
+      "horizon": "close",
+      "kind": "oof_prediction",
+      "id": "close-t330-25e7bb54e67326f1-20260922"
+    },
+    {
+      "bytes": 3335388,
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse340-20261108-01a1bb92/search/close-h14/oof/close-t330-5173e747443d3aa7-20260918.parquet",
+      "sha256": "f7158486775ae386e34c2c3938e288c3a45649738569420bfcf722223d10c1c7",
+      "horizon": "close",
+      "kind": "oof_prediction",
+      "id": "close-t330-5173e747443d3aa7-20260918"
+    },
+    {
+      "bytes": 3336119,
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse340-20261108-01a1bb92/search/close-h14/oof/close-t330-5173e747443d3aa7-20260919.parquet",
+      "sha256": "95a41132211e30c3c20c2c1920939032256d75fce36b4c6c1f05f0b13dffa214",
+      "horizon": "close",
+      "kind": "oof_prediction",
+      "id": "close-t330-5173e747443d3aa7-20260919"
+    },
+    {
+      "bytes": 3335816,
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse340-20261108-01a1bb92/search/close-h14/oof/close-t330-5173e747443d3aa7-20260920.parquet",
+      "sha256": "1a6e5f5609147b954c1d5f2073fbff9078ddf078da0a823e37e6a44a731763df",
+      "horizon": "close",
+      "kind": "oof_prediction",
+      "id": "close-t330-5173e747443d3aa7-20260920"
+    },
+    {
+      "bytes": 3336498,
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse340-20261108-01a1bb92/search/close-h14/oof/close-t330-5173e747443d3aa7-20260921.parquet",
+      "sha256": "658e0b98ac903f62fa395026c518275d19fa6594b5287db8d7b36737c299c265",
+      "horizon": "close",
+      "kind": "oof_prediction",
+      "id": "close-t330-5173e747443d3aa7-20260921"
+    },
+    {
+      "bytes": 3335937,
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse340-20261108-01a1bb92/search/close-h14/oof/close-t330-5173e747443d3aa7-20260922.parquet",
+      "sha256": "7f46f4705bdf17d51ae06206836d602643cc130993f62cc83e869cf55f62c241",
+      "horizon": "close",
+      "kind": "oof_prediction",
+      "id": "close-t330-5173e747443d3aa7-20260922"
+    },
+    {
+      "bytes": 3344864,
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse340-20261108-01a1bb92/search/close-h14/oof/close-t330-8163f87e94fa3686-20260918.parquet",
+      "sha256": "7857ef48c7fd6d41773bed647c0a1d7f5e93541c356be6033e4bee141e80a90b",
+      "horizon": "close",
+      "kind": "oof_prediction",
+      "id": "close-t330-8163f87e94fa3686-20260918"
+    },
+    {
+      "bytes": 3345702,
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse340-20261108-01a1bb92/search/close-h14/oof/close-t330-8163f87e94fa3686-20260919.parquet",
+      "sha256": "3e4505fa9c16fc161cd5ddcbba954d3932307f7d08de62a981b1e957235c7617",
+      "horizon": "close",
+      "kind": "oof_prediction",
+      "id": "close-t330-8163f87e94fa3686-20260919"
+    },
+    {
+      "bytes": 3346257,
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse340-20261108-01a1bb92/search/close-h14/oof/close-t330-8163f87e94fa3686-20260920.parquet",
+      "sha256": "3a7147175d63632660d2e75c1d6e65e9433664b00e91d5a12284cd39d8e4071a",
+      "horizon": "close",
+      "kind": "oof_prediction",
+      "id": "close-t330-8163f87e94fa3686-20260920"
+    },
+    {
+      "bytes": 3345954,
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse340-20261108-01a1bb92/search/close-h14/oof/close-t330-8163f87e94fa3686-20260921.parquet",
+      "sha256": "7ac029e1261e6c8c41befbae2ad6e56836cc1c7f8baa8aec3bf61c25eb82f4fb",
+      "horizon": "close",
+      "kind": "oof_prediction",
+      "id": "close-t330-8163f87e94fa3686-20260921"
+    },
+    {
+      "bytes": 3347598,
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse340-20261108-01a1bb92/search/close-h14/oof/close-t330-8163f87e94fa3686-20260922.parquet",
+      "sha256": "c48eec2016c75103a9e3758a7cdf4ae275ce5e137b63e2bb8aac31e0d04f4db6",
+      "horizon": "close",
+      "kind": "oof_prediction",
+      "id": "close-t330-8163f87e94fa3686-20260922"
+    },
+    {
+      "bytes": 3334078,
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse340-20261108-01a1bb92/search/close-h14/oof/close-t330-5de07a79d06558f5-20260918.parquet",
+      "sha256": "b760d320ee6941fb30c42fd169789ec25900dc90f895d085796c6e4c80b88c8a",
+      "horizon": "close",
+      "kind": "oof_prediction",
+      "id": "close-t330-5de07a79d06558f5-20260918"
+    },
+    {
+      "bytes": 3335082,
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse340-20261108-01a1bb92/search/close-h14/oof/close-t330-5de07a79d06558f5-20260919.parquet",
+      "sha256": "3ac602739feb7772b733f03e15cdf50d77e389eb1c612c9bedea3b020730a031",
+      "horizon": "close",
+      "kind": "oof_prediction",
+      "id": "close-t330-5de07a79d06558f5-20260919"
+    },
+    {
+      "bytes": 3334327,
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse340-20261108-01a1bb92/search/close-h14/oof/close-t330-5de07a79d06558f5-20260920.parquet",
+      "sha256": "f049d225e8e28c5b34541d906081e43536416ecd4725ccc8e378e579a647335a",
+      "horizon": "close",
+      "kind": "oof_prediction",
+      "id": "close-t330-5de07a79d06558f5-20260920"
+    },
+    {
+      "bytes": 3334622,
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse340-20261108-01a1bb92/search/close-h14/oof/close-t330-5de07a79d06558f5-20260921.parquet",
+      "sha256": "244499298a42978bd3865241dffd4258b22b17a0e602cef639e824cd8e6b2361",
+      "horizon": "close",
+      "kind": "oof_prediction",
+      "id": "close-t330-5de07a79d06558f5-20260921"
+    },
+    {
+      "bytes": 3335001,
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse340-20261108-01a1bb92/search/close-h14/oof/close-t330-5de07a79d06558f5-20260922.parquet",
+      "sha256": "2d6461f8fd5bab5628b1e02a87c27c643b1963269010c1f07c0ae9d3bdef26aa",
+      "horizon": "close",
+      "kind": "oof_prediction",
+      "id": "close-t330-5de07a79d06558f5-20260922"
+    },
+    {
+      "bytes": 3333561,
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse340-20261108-01a1bb92/search/close-h14/oof/close-t330-629ac830010da9bf-20260918.parquet",
+      "sha256": "b7a7a0580b4a4695081ee37eccb45b3ce125c508a8d143018211377a080d43dc",
+      "horizon": "close",
+      "kind": "oof_prediction",
+      "id": "close-t330-629ac830010da9bf-20260918"
+    },
+    {
+      "bytes": 3333362,
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse340-20261108-01a1bb92/search/close-h14/oof/close-t330-629ac830010da9bf-20260919.parquet",
+      "sha256": "18d2b3f56922a22436e5bb8a79f070e838c9be155a5544e7b696d53f5720699c",
+      "horizon": "close",
+      "kind": "oof_prediction",
+      "id": "close-t330-629ac830010da9bf-20260919"
+    },
+    {
+      "bytes": 3333287,
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse340-20261108-01a1bb92/search/close-h14/oof/close-t330-629ac830010da9bf-20260920.parquet",
+      "sha256": "a45a65183d28dc98e065ebe00f3b776cb7278184cb7a669bdf81b3ceb68a9fa9",
+      "horizon": "close",
+      "kind": "oof_prediction",
+      "id": "close-t330-629ac830010da9bf-20260920"
+    },
+    {
+      "bytes": 3333312,
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse340-20261108-01a1bb92/search/close-h14/oof/close-t330-629ac830010da9bf-20260921.parquet",
+      "sha256": "cf28e98471d08c0e0489783a859a9ed3e4cca8b7e4d54f3968742f0f142dced7",
+      "horizon": "close",
+      "kind": "oof_prediction",
+      "id": "close-t330-629ac830010da9bf-20260921"
+    },
+    {
+      "bytes": 3333556,
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse340-20261108-01a1bb92/search/close-h14/oof/close-t330-629ac830010da9bf-20260922.parquet",
+      "sha256": "c800a61127e7fdb26cc047d4cf1d8c5984cb5d1d06ce99a6a0c1a42c09416f6e",
+      "horizon": "close",
+      "kind": "oof_prediction",
+      "id": "close-t330-629ac830010da9bf-20260922"
+    },
+    {
+      "bytes": 640450,
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse340-20261108-01a1bb92/search/close-h14/models/close-t330-25e7bb54e67326f1-20260918.txt",
+      "sha256": "d224b943504e66661bd04e0f0eaf2b2a6a99a6c7948cdda0d35abcc1583764e7",
+      "horizon": "close",
+      "kind": "final_model",
+      "id": "close-t330-25e7bb54e67326f1-20260918"
+    },
+    {
+      "bytes": 642715,
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse340-20261108-01a1bb92/search/close-h14/models/close-t330-25e7bb54e67326f1-20260919.txt",
+      "sha256": "3aaeb29964d80f975b2b9c8b9a2140ac9f82c68127ccb3324984f392dccb9132",
+      "horizon": "close",
+      "kind": "final_model",
+      "id": "close-t330-25e7bb54e67326f1-20260919"
+    },
+    {
+      "bytes": 640786,
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse340-20261108-01a1bb92/search/close-h14/models/close-t330-25e7bb54e67326f1-20260920.txt",
+      "sha256": "1ff5d2521e173497587eae5e7d2dcb44d5bc661e8c1e6fe7de1639596bab3139",
+      "horizon": "close",
+      "kind": "final_model",
+      "id": "close-t330-25e7bb54e67326f1-20260920"
+    },
+    {
+      "bytes": 637289,
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse340-20261108-01a1bb92/search/close-h14/models/close-t330-25e7bb54e67326f1-20260921.txt",
+      "sha256": "68777ffd5e6f1857d409552164743b78837cdc2c089b819ce82ccd4bf54dd013",
+      "horizon": "close",
+      "kind": "final_model",
+      "id": "close-t330-25e7bb54e67326f1-20260921"
+    },
+    {
+      "bytes": 649839,
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse340-20261108-01a1bb92/search/close-h14/models/close-t330-25e7bb54e67326f1-20260922.txt",
+      "sha256": "c49d8cc51f5f55cf193f8a3360f4272368730d4584c7a39521c39603417c1a42",
+      "horizon": "close",
+      "kind": "final_model",
+      "id": "close-t330-25e7bb54e67326f1-20260922"
+    },
+    {
+      "bytes": 183210,
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse340-20261108-01a1bb92/search/close-h14/models/close-t330-5173e747443d3aa7-20260918.txt",
+      "sha256": "d61d8b2b0028bce034b11344709eb7703e97d9557f82b0cf2689ba94177fc162",
+      "horizon": "close",
+      "kind": "final_model",
+      "id": "close-t330-5173e747443d3aa7-20260918"
+    },
+    {
+      "bytes": 183246,
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse340-20261108-01a1bb92/search/close-h14/models/close-t330-5173e747443d3aa7-20260919.txt",
+      "sha256": "d8b37d77999b9c7ad1437078014786ddf3eba32f2de5514bbaf850af1c948d91",
+      "horizon": "close",
+      "kind": "final_model",
+      "id": "close-t330-5173e747443d3aa7-20260919"
+    },
+    {
+      "bytes": 183273,
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse340-20261108-01a1bb92/search/close-h14/models/close-t330-5173e747443d3aa7-20260920.txt",
+      "sha256": "0be68a009a8c09c2f446ff98a5292fd4b34e30d590e0acc1706bb9bf13fb4559",
+      "horizon": "close",
+      "kind": "final_model",
+      "id": "close-t330-5173e747443d3aa7-20260920"
+    },
+    {
+      "bytes": 183393,
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse340-20261108-01a1bb92/search/close-h14/models/close-t330-5173e747443d3aa7-20260921.txt",
+      "sha256": "d70eb949986ff288252b1198e416bd1c5494b12a8387fc80b1af9322da1c8673",
+      "horizon": "close",
+      "kind": "final_model",
+      "id": "close-t330-5173e747443d3aa7-20260921"
+    },
+    {
+      "bytes": 183022,
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse340-20261108-01a1bb92/search/close-h14/models/close-t330-5173e747443d3aa7-20260922.txt",
+      "sha256": "eb5bd86a4ea69747a766fad2b9bb066844167040f649980ed335153eb8ab7b04",
+      "horizon": "close",
+      "kind": "final_model",
+      "id": "close-t330-5173e747443d3aa7-20260922"
+    },
+    {
+      "bytes": 445026,
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse340-20261108-01a1bb92/search/close-h14/models/close-t330-8163f87e94fa3686-20260918.txt",
+      "sha256": "86c08544ef5216a02354acd1172aff2501fa96fa8ee8c2a151eb63deb3f0b21e",
+      "horizon": "close",
+      "kind": "final_model",
+      "id": "close-t330-8163f87e94fa3686-20260918"
+    },
+    {
+      "bytes": 449121,
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse340-20261108-01a1bb92/search/close-h14/models/close-t330-8163f87e94fa3686-20260919.txt",
+      "sha256": "0a4853a6f27e7e329419b6669945cecd274d9706afcc7fe0f8653f537dfecebc",
+      "horizon": "close",
+      "kind": "final_model",
+      "id": "close-t330-8163f87e94fa3686-20260919"
+    },
+    {
+      "bytes": 453203,
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse340-20261108-01a1bb92/search/close-h14/models/close-t330-8163f87e94fa3686-20260920.txt",
+      "sha256": "4e90999210d015873d0006968e72e7a7882441469571e5b03a04ed800a39c353",
+      "horizon": "close",
+      "kind": "final_model",
+      "id": "close-t330-8163f87e94fa3686-20260920"
+    },
+    {
+      "bytes": 451895,
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse340-20261108-01a1bb92/search/close-h14/models/close-t330-8163f87e94fa3686-20260921.txt",
+      "sha256": "9b20afcde5914028c38bc61175b38d2ea2856a81f2dcb4478e663f3fd8bf3702",
+      "horizon": "close",
+      "kind": "final_model",
+      "id": "close-t330-8163f87e94fa3686-20260921"
+    },
+    {
+      "bytes": 449491,
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse340-20261108-01a1bb92/search/close-h14/models/close-t330-8163f87e94fa3686-20260922.txt",
+      "sha256": "98c3314810aa9ecbf5c05a6496cf9c47edb9c0922f1cbe415fb5bab46b6a23ad",
+      "horizon": "close",
+      "kind": "final_model",
+      "id": "close-t330-8163f87e94fa3686-20260922"
+    },
+    {
+      "bytes": 195101,
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse340-20261108-01a1bb92/search/close-h14/models/close-t330-5de07a79d06558f5-20260918.txt",
+      "sha256": "a6a248fefb295bbfc3b878142867fdd54a0cadff9c40b71406309232f8c84150",
+      "horizon": "close",
+      "kind": "final_model",
+      "id": "close-t330-5de07a79d06558f5-20260918"
+    },
+    {
+      "bytes": 194895,
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse340-20261108-01a1bb92/search/close-h14/models/close-t330-5de07a79d06558f5-20260919.txt",
+      "sha256": "47cd6d147ca415a1b348779cfcbf67927772d8cd88784a8c6441867c252e04ff",
+      "horizon": "close",
+      "kind": "final_model",
+      "id": "close-t330-5de07a79d06558f5-20260919"
+    },
+    {
+      "bytes": 195273,
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse340-20261108-01a1bb92/search/close-h14/models/close-t330-5de07a79d06558f5-20260920.txt",
+      "sha256": "372bd6815a3f85f998c531becd0bd9f3fcdc1fdd1a93f353cc232eaf2d99bb21",
+      "horizon": "close",
+      "kind": "final_model",
+      "id": "close-t330-5de07a79d06558f5-20260920"
+    },
+    {
+      "bytes": 195044,
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse340-20261108-01a1bb92/search/close-h14/models/close-t330-5de07a79d06558f5-20260921.txt",
+      "sha256": "64ad3d797ba7cb596cd6d69c0ba5170394474327e20597e0fb27d0c3b1b325e1",
+      "horizon": "close",
+      "kind": "final_model",
+      "id": "close-t330-5de07a79d06558f5-20260921"
+    },
+    {
+      "bytes": 195214,
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse340-20261108-01a1bb92/search/close-h14/models/close-t330-5de07a79d06558f5-20260922.txt",
+      "sha256": "a3fa0f421276635364fd02a3a932af74621c551098ada5f786c28214a7af3056",
+      "horizon": "close",
+      "kind": "final_model",
+      "id": "close-t330-5de07a79d06558f5-20260922"
+    },
+    {
+      "bytes": 200600,
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse340-20261108-01a1bb92/search/close-h14/models/close-t330-629ac830010da9bf-20260918.txt",
+      "sha256": "4f846a00ef9bc56634147418bc308e72a8d3593a2a400964bd6d56009feab1d7",
+      "horizon": "close",
+      "kind": "final_model",
+      "id": "close-t330-629ac830010da9bf-20260918"
+    },
+    {
+      "bytes": 200451,
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse340-20261108-01a1bb92/search/close-h14/models/close-t330-629ac830010da9bf-20260919.txt",
+      "sha256": "af670ed73ee3ef555ae81c5f079ef5bae8dc21457c384b905c800c85cb7a1418",
+      "horizon": "close",
+      "kind": "final_model",
+      "id": "close-t330-629ac830010da9bf-20260919"
+    },
+    {
+      "bytes": 200686,
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse340-20261108-01a1bb92/search/close-h14/models/close-t330-629ac830010da9bf-20260920.txt",
+      "sha256": "fe588f7928ce6d1b3a607d0e5920bdb60f3c4101ccd9309ecf53150801f958ae",
+      "horizon": "close",
+      "kind": "final_model",
+      "id": "close-t330-629ac830010da9bf-20260920"
+    },
+    {
+      "bytes": 200539,
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse340-20261108-01a1bb92/search/close-h14/models/close-t330-629ac830010da9bf-20260921.txt",
+      "sha256": "5b0d1e687348ff0c19f8d4622a9ed37cbf96b1431eaf716cfbbd4f4c770df1bc",
+      "horizon": "close",
+      "kind": "final_model",
+      "id": "close-t330-629ac830010da9bf-20260921"
+    },
+    {
+      "bytes": 200720,
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse340-20261108-01a1bb92/search/close-h14/models/close-t330-629ac830010da9bf-20260922.txt",
+      "sha256": "6acdd4518f2b33b2991eac36f54128e959f7fc98129a3476df4a78239d2d13e2",
+      "horizon": "close",
+      "kind": "final_model",
+      "id": "close-t330-629ac830010da9bf-20260922"
+    },
+    {
+      "bytes": 53132353,
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse340-20261108-01a1bb92/search/close-h14/test/close-seen.parquet",
+      "sha256": "2f1322262370afc4473d38f4f422146db4eea7cb04975d37a53af213e7ef737d",
+      "horizon": "close",
+      "kind": "test_prediction",
+      "id": "seen"
+    },
+    {
+      "bytes": 28388854,
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse340-20261108-01a1bb92/search/close-h14/test/close-unseen.parquet",
+      "sha256": "8180715a8c490c06a4b2a8f4b2aca2554bd1bec6c5240f38fa29aeedaeb446af",
+      "horizon": "close",
+      "kind": "test_prediction",
+      "id": "unseen"
+    }
+  ],
+  "readback": {
+    "status": "passed",
+    "started_at": "2026-11-09T19:43:48.890539+08:00",
+    "completed_at": "2026-11-09T19:43:52.693739+08:00",
+    "elapsed_seconds": 3.803248278796673,
+    "server_head": "0b83eb37981357e8912c4640392dfd2d7a399b9d",
+    "object_count": 118,
+    "complete_object_hashes": 118,
+    "verified_bytes": 360442495,
+    "implementation": "ObjectPublication.object_size and complete readback_sha256",
+    "workers": 4
+  },
+  "formal_link": {
+    "path": "/home/wenjie/hdd-store/outputs/sirui/formal-results/sse340-baseline-v1",
+    "target": "/home/wenjie/hdd-store/outputs/sirui/sse340-20261108-01a1bb92/search",
+    "status": "verified",
+    "created": true,
+    "verified_at": "2026-11-09T19:44:43.854819+08:00",
+    "new_entries": [
+      "sse340-baseline-v1"
+    ],
+    "removed_entries": [],
+    "target_contract_sha256": "6f5a200fa16331410f096851ffb5f62cf423818bf906546c898af5c15a29f426",
+    "mount_target_status": "permission_denied",
+    "other_entries_unchanged": true,
+    "before_count": 7,
+    "after_count": 8,
+    "before_inventory_sha256": "2a1b8c0cd97c73d6cbd76e1028e77741abfcf740cd23cecb83c081ba13df508a",
+    "server_head": "0b83eb37981357e8912c4640392dfd2d7a399b9d"
+  },
+  "artifacts": {
+    "server_payload_copies": 0,
+    "server_new_entries": [
+      "sse340-baseline-v1"
+    ]
+  }
+}
