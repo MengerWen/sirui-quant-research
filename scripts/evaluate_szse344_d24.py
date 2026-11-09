@@ -62,7 +62,7 @@ def load_ensemble_members(receipts, blocks, members, horizon, *, input_hash=None
     return result
 
 
-def compare_member_sets(blocks, old, new, *, strata, extra=None, bootstrap=True):
+def compare_member_sets(blocks, old, new, *, strata, extra=None, controls=None, bootstrap=True):
     if set(old) != set(new) or len(old) != 25:
         raise ContractError('D24 requires the same frozen 25 prediction members on both sides')
     trees = sorted({tree for tree, _ in old})
@@ -73,24 +73,46 @@ def compare_member_sets(blocks, old, new, *, strata, extra=None, bootstrap=True)
     def mean(vectors, keys):
         return report.split_scores(np.mean([vectors[key] for key in keys], axis=0, dtype=np.float64), blocks)
 
-    def paired_lanes(keys):
-        sequences = []
-        for vectors in (old, new):
-            _, daily = evaluate_checkpoint({'family':'regression'}, mean(vectors, keys), blocks, a_allocation='d23')
-            sequences.append({lane: np.array([r['value'] for r in daily if r['strategy'] == lane and r['q'] == .05])
-                              for lane in ('L','A')})
-        left, right = sequences
+    def core(blocks, vectors):
+        _, daily = evaluate_checkpoint({'family':'regression'}, vectors, blocks, a_allocation='d23')
+        return {lane: np.array([r['value'] for r in daily if r['strategy'] == lane and r['q'] == .05])
+                for lane in ('L','A')}
+
+    def pair(left, right):
         return {k: dict(old=metrics(accumulator(left[k])), new=metrics(accumulator(right[k])),
                         delta=metrics(accumulator(right[k]-left[k]))) for k in left}
 
+    def paired_lanes(keys):
+        return pair(core(blocks, mean(old, keys)), core(blocks, mean(new, keys)))
+
     keys = sorted(old)
-    out = compare_scores(blocks, mean(old, keys), mean(new, keys), strata=strata, extra=extra, bootstrap=bootstrap)
+    old_mean, new_mean = mean(old, keys), mean(new, keys)
+    out = compare_scores(blocks, old_mean, new_mean, strata=strata, extra=extra, bootstrap=bootstrap)
     out['trees'] = {tree: paired_lanes([(tree,seed) for seed in seeds]) for tree in trees}
     out['seeds'] = {seed: paired_lanes([(tree,seed) for tree in trees]) for seed in seeds}
     out['members'] = {f'{tree}/{seed}': paired_lanes([(tree,seed)]) for tree, seed in keys}
     out['prediction_delta'] = dict(rmse=float(np.sqrt(np.mean(
-        np.square(np.concatenate(mean(new, keys)) - np.concatenate(mean(old, keys)))))))
+        np.square(np.concatenate(new_mean) - np.concatenate(old_mean))))))
+    if controls is not None:
+        industry, cap = controls
+        sequences, count = [], 0
+        for scores in (old_mean, new_mean):
+            adjusted = [report.neutralized_scores(b, x, industry[str(b.trade_date)], cap.loc[str(b.trade_date)])
+                        for b, x in zip(blocks, scores, strict=True)]
+            neutral, vectors = zip(*adjusted, strict=True)
+            count = sum(b.size for b in neutral)
+            sequences.append(core(neutral, vectors))
+        out['neutralized'] = dict(coverage_rows=count, original_rows=sum(b.size for b in blocks),
+                                  paired=pair(*sequences))
     return out
+
+
+def compare_signed_oof(blocks, old_receipts, new_receipts, members, horizon, scheme, *, strata,
+                       extra=None, controls=None, bootstrap=True):
+    old = load_ensemble_members(old_receipts, blocks, members, horizon)
+    new = load_ensemble_members(new_receipts, blocks, members, horizon, input_hash=scheme['input_hash'])
+    return compare_member_sets(blocks, old, new, strata=strata, extra=extra, controls=controls,
+                               bootstrap=bootstrap)
 
 
 def probe_windows():
