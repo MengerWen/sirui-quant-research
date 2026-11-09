@@ -216,7 +216,7 @@ def fit_sample(contract, members, horizon, fold, blocks, scheme, indices, hot, s
                 start_scope_memory=quota_before, observed_scope_memory_peak=peak[0], **measure)
 
 
-def prepare(directory, hot, scope, *, time_trials=False):
+def prepare(directory, hot, scope, *, timing_contract=None):
     started = perf_counter()
     inventory = metadata()
     audits = [json.loads((directory/f'native-{a}.json').read_text(encoding='utf-8'))
@@ -224,9 +224,17 @@ def prepare(directory, hot, scope, *, time_trials=False):
     baseline = json.loads((REPORTS/(STEM+'baseline-registration.json')).read_text(encoding='utf-8'))
     collection = w5.v4.read_json(w5.v4.V3/'collection.json', baseline['identity']['input_hash'])
     calendar = collection['development']
+    contract = d19.load_contract(d19.V2_CONFIG)
+    first = contract.folds(calendar)[0]
     columns = inventory['candidates']
     values, identities, failures = load_candidates(audits, directory, columns, hot, set(calendar))
     usable = [r for r in columns if r['variant_id'] in values]
+    if timing_contract is not None:
+        retained = set(timing_contract['retained'])
+        if not retained <= {r['variant_id'] for r in usable}:
+            raise ContractError('计时试训缺少冻结列')
+        usable = [r for r in usable if r['variant_id'] in retained]
+        calendar = [str(d) for d in (*first.train_dates, *first.validation_dates)]
     names = [r['variant_id'] for r in usable]
     emit('sources', faults=failures, admitted=len(usable), seconds=perf_counter()-started)
     w5.v4.sources.HOT = hot
@@ -242,41 +250,35 @@ def prepare(directory, hot, scope, *, time_trials=False):
 
     def append(panel):
         date = panel.date.iloc[0]
-        if date in (calendar[116], calendar[117], calendar[-2]):
+        if timing_contract is None and date in (calendar[116], calendar[117], calendar[-2]):
             samples[date] = panel
         daily = {name: series.iloc[by_day[name].get(date, slice(0,0))] if name in by_day else series
                  for name, series in values.items()}
         return append_features(panel, daily, usable, industry=industries.get(date))
 
-    contract = d19.load_contract(d19.V2_CONFIG)
-    data, folds, source = w5.v4.prepare(contract, full_development=True, horizons=('morning','close'),
+    data, folds, source = w5.v4.prepare(contract, full_development=True,
+        fold_ids=(first.fold_id,) if timing_contract is not None else None,
+        horizons=('morning',) if timing_contract is not None else ('morning','close'),
         workers=4, append_day=append, added_columns=names)
     prefix = {day: prefix_probe(samples[day], day, values, usable, industries) for day in sorted(samples)}
     samples.clear()
     del values
     blocks = data['morning']
-    if len(blocks) != 425 or len(source['validation_dates']) != 308:
-        raise ContractError('Development or OOF date coverage differs')
-    observations = coverage(blocks, usable, folds)
-    emit('coverage', observations=observations, prefix=prefix,
-         stock_days=sum(b.size for b in blocks.values()), feature_bytes=source['feature_bytes'],
-         seconds=perf_counter()-started)
-
     original = source['columns'][:344]
-    dedup = deduplicate(list(blocks.values()), original, usable, inventory['dedup_order'], inventory['preferred'])
-    kept = set(dedup['retained'])
-    schemes = {}
     positions = {n: i for i, n in enumerate(source['columns'])}
-    for name in (*inventory['groups'], 'joint'):
-        added = [r for r in usable if r['variant_id'] in kept and (name == 'joint' or r['group'] == name)]
-        if not added:
-            schemes[name] = dict(scheme=name, columns=[], status='empty_after_dedup')
-            continue
-        sources = {r['variant_id']: identities[r['variant_id']] for r in added}
-        schemes[name] = scheme_identity(name, baseline['identity']['input_hash'], added, sources, logical_hash(dedup))
-    emit('dedup', **dedup, base_columns=original, schemes=schemes, seconds=perf_counter()-started)
-
-    if time_trials:
+    if timing_contract is not None:
+        if original != timing_contract['base_columns']:
+            raise ContractError('计时试训的原 344 列不同')
+        fields = ('retained','removed','exceptions','numeric_pair_count')
+        digest = logical_hash({k: timing_contract[k] for k in fields})
+        schemes = timing_contract['schemes']
+        for name, scheme in schemes.items():
+            added = [r for r in usable if name == 'joint' or r['group'] == name]
+            if added:
+                expected = scheme_identity(name, baseline['identity']['input_hash'], added,
+                    {r['variant_id']: identities[r['variant_id']] for r in added}, digest)
+                if expected != scheme:
+                    raise ContractError(f'{name} 冻结试训合同不同')
         r = next(x for x in baseline['provenance']['source_documents'] if x['path'].endswith('/members.json'))
         members = w5.v4.read_json(Path(r['path']), r['sha256'])
         if logical_hash(members) != baseline['identity']['members_logical_hash']:
@@ -286,14 +288,38 @@ def prepare(directory, hot, scope, *, time_trials=False):
                 continue
             indices = [*range(344), *(positions[r['variant_id']] for r in scheme['columns'])]
             emit('trial', **fit_sample(contract, members, 'morning', folds[0], blocks, scheme, indices, hot, scope))
-    emit('complete', seconds=perf_counter()-started, test_payloads_read=0, sql_queries=0, result_root_writes=0)
+        emit('complete', mode='timing', seconds=perf_counter()-started, test_payloads_read=0,
+             sql_queries=0, result_root_writes=0)
+        return
+
+    if len(blocks) != 425 or len(source['validation_dates']) != 308:
+        raise ContractError('Development or OOF date coverage differs')
+    observations = coverage(blocks, usable, folds)
+    emit('coverage', observations=observations, prefix=prefix,
+         stock_days=sum(b.size for b in blocks.values()), feature_bytes=source['feature_bytes'],
+         seconds=perf_counter()-started)
+
+    dedup = deduplicate(list(blocks.values()), original, usable, inventory['dedup_order'], inventory['preferred'])
+    kept = set(dedup['retained'])
+    schemes = {}
+    for name in (*inventory['groups'], 'joint'):
+        added = [r for r in usable if r['variant_id'] in kept and (name == 'joint' or r['group'] == name)]
+        if not added:
+            schemes[name] = dict(scheme=name, columns=[], status='empty_after_dedup')
+            continue
+        sources = {r['variant_id']: identities[r['variant_id']] for r in added}
+        schemes[name] = scheme_identity(name, baseline['identity']['input_hash'], added, sources, logical_hash(dedup))
+    emit('dedup', **dedup, base_columns=original, schemes=schemes, seconds=perf_counter()-started)
+
+    emit('complete', mode='dedup', seconds=perf_counter()-started, test_payloads_read=0,
+         sql_queries=0, result_root_writes=0)
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--revision', required=True)
     parser.add_argument('--input-audits', type=Path, required=True)
-    parser.add_argument('--time-trials', action='store_true')
+    parser.add_argument('--timing-contract', type=Path)
     args = parser.parse_args()
     revision = subprocess.check_output(['git', 'rev-parse', 'HEAD'], text=True).strip()
     if (os.getuid() != 1007 or revision != args.revision
@@ -307,8 +333,9 @@ def main():
         raise ContractError('wangly has active jobs or insufficient hot capacity')
     pa.set_cpu_count(1)
     pa.set_io_thread_count(1)
+    timing_contract = json.loads(args.timing_contract.read_text(encoding='utf-8')) if args.timing_contract else None
     with TemporaryDirectory(prefix='wangly-'+TASK+'-') as temp:
-        prepare(args.input_audits, Path(temp), scope, time_trials=args.time_trials)
+        prepare(args.input_audits, Path(temp), scope, timing_contract=timing_contract)
 
 
 if __name__ == '__main__':
