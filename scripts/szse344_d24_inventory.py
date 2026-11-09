@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import argparse
 from collections import Counter
+from datetime import date, datetime, time
 from hashlib import sha256
 import json
 import os
@@ -125,6 +126,25 @@ def part_matches(path, scope):
     return bool(re.fullmatch(rf'{key}(?:-202[45])?\.parquet', name))
 
 
+def read_development(path, columns, *, first='2024-01-02', last='2025-09-30'):
+    import pyarrow as pa
+    import pyarrow.parquet as pq
+
+    if not '2024-01-02' <= first <= last <= '2025-09-30':
+        raise ValueError('Candidate values must stay within Development')
+    kind = pq.read_schema(path).field('date').type
+    if pa.types.is_dictionary(kind):
+        kind = kind.value_type
+    if pa.types.is_date(kind):
+        first, last = date.fromisoformat(first), date.fromisoformat(last)
+    elif pa.types.is_timestamp(kind):
+        first = datetime.combine(date.fromisoformat(first), time.min)
+        last = datetime.combine(date.fromisoformat(last), time.min)
+    elif not (pa.types.is_string(kind) or pa.types.is_large_string(kind)):
+        raise ValueError(f'Unsupported signed date type: {kind}')
+    return pq.read_table(path, columns=columns, filters=[('date', '>=', first), ('date', '<=', last)])
+
+
 def signed_sources(inventory, root=ROOT):
     by_id = {r['variant_id']: r for r in inventory['candidates']}
     sources = {}
@@ -210,7 +230,6 @@ def signed_sources(inventory, root=ROOT):
 
 def native_audit(inventory, account, export=None):
     import _bootstrap
-    import pyarrow as pa
     import pyarrow.parquet as pq
     from algobench.artifact_io import ObjectPublication
     from algobench.ml.szse344_runtime import sha256 as file_sha256
@@ -300,15 +319,12 @@ def native_audit(inventory, account, export=None):
                             columns=resolved, status='verified')
                 if export is not None and resolved:
                     keys = [name for name in ('date', 'code', 'industry') if name in schema]
-                    frame = parquet.read(columns=[*keys, *sorted(set(resolved.values()))]).to_pandas()
-                    dates = frame.date.astype(str)
-                    development = frame.loc[dates.between('2024-01-02', '2025-09-30')]
+                    development = read_development(local, [*keys, *sorted(set(resolved.values()))])
                     target = export / (record['sha256'] + '.parquet')
                     with target.open('xb') as handle:
-                        pq.write_table(pa.Table.from_pandas(development, preserve_index=False), handle,
-                                       compression='zstd')
+                        pq.write_table(development, handle, compression='zstd')
                     part['projection'] = dict(path=str(target), sha256=file_sha256(target),
-                                              bytes=target.stat().st_size, rows=len(development))
+                                              bytes=target.stat().st_size, rows=development.num_rows)
                 objects[path] = part
                 parquet.close()
             except (OSError, ValueError, RuntimeError) as error:

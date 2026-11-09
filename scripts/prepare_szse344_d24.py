@@ -26,7 +26,7 @@ import run_szse344_d19 as d19
 from algobench.ml.contracts import ContractError, logical_hash
 from algobench.ml.szse344_comparison import append_features, deduplicate, pair_evidence, scheme_identity
 from algobench.ml.szse344_runtime import NativePath, sha256
-from szse344_d24_inventory import metadata
+from szse344_d24_inventory import metadata, read_development
 from verify_szse344_d24_baseline import REPORTS, STEM
 
 
@@ -40,6 +40,7 @@ def emit(event, **values):
 
 def load_candidates(audits, directory, candidates, hot, calendar):
     parts, sources, failures = {}, {}, {}
+    first, last = min(calendar), max(calendar)
     for audit in audits:
         failures.update(audit['failures'])
         for vid, records in audit['variants'].items():
@@ -66,7 +67,8 @@ def load_candidates(audits, directory, candidates, hot, calendar):
             scopes = {by_id[v]['scope'] for v in columns}
             scope, = scopes
             keys = {'market': ['date'], 'stock': ['date', 'code'], 'industry': ['date', 'industry']}[scope]
-            frame = pq.read_table(frame_path, columns=[*keys, *sorted(set(columns.values()))]).to_pandas()
+            frame = read_development(frame_path, [*keys, *sorted(set(columns.values()))],
+                                     first=first, last=last).to_pandas()
             frame['date'] = frame.date.astype(str)
             frame = frame.loc[frame.date.isin(calendar)].copy()
             if scope == 'stock':
