@@ -170,7 +170,7 @@ def signed_sources(inventory, root=ROOT):
     bind(ids(run['records']), report, run['files'], native(d['native_control_readback'], 'acceptance.json'))
     d, report = review_file('2026-11-03-batch1c-reopen-w120-acceptance', root)
     run = d['acceptance']['manifest']
-    bind(ids(run['records']), report, run['files'], d['native_acceptance'])
+    bind(ids(run['records']), report, run['files'], native(d['native_acceptance'], 'acceptance.json'))
     d, report = review_file('2026-11-03-batch1c-2-acceptance', root)
     run = d['acceptance']
     bind(batch('1c-2'), report, run['manifest']['files'],
@@ -196,19 +196,31 @@ def signed_sources(inventory, root=ROOT):
 
     d, report = review_file('2026-11-06-batch4a-acceptance', root)
     bind(d['acceptance']['accepted'], report, d['acceptance']['files'])
-    for name in ('2026-11-07-batch4c-acceptance', '2026-11-07-batch4c-round21-acceptance'):
-        d, report = review_file(name, root)
-        bind(d['accepted'], report, d['files'], d['native_acceptance_receipt'])
+    d, report = review_file('2026-11-07-batch4c-acceptance', root)
+    for instability in (False, True):
+        bound = [v for v in d['accepted'] if ('-INSTABILITY-' in v) == instability]
+        parts = [r for r in d['files'] if ('/instability/values/' in r['path']) == instability]
+        bind(bound, report, parts, d['native_acceptance_receipt'])
+    d, report = review_file('2026-11-07-batch4c-round21-acceptance', root)
+    bind(d['accepted'], report, d['files'], d['native_acceptance_receipt'])
     return sources
 
 
-def native_audit(inventory, account):
+def native_audit(inventory, account, export=None):
     import _bootstrap
+    import pyarrow as pa
     import pyarrow.parquet as pq
     from algobench.artifact_io import ObjectPublication
+    from algobench.ml.szse344_runtime import sha256 as file_sha256
 
     if Path.home() != Path('/home') / account or os.name != 'posix':
         raise ValueError('Read candidate values on their native account')
+    if export is not None:
+        export = export.absolute()
+        if (account != 'wenjie' or export.parent != Path('/tmp')
+                or not export.name.startswith('wenjie-szse344-d24-p0-') or export.exists()):
+            raise ValueError('Expected a new task-scoped wenjie projection directory')
+        export.mkdir(mode=0o700)
     candidates = {r['variant_id']: r for r in inventory['candidates']}
     started = perf_counter()
     objects, control, by_variant, errors = {}, {}, {}, {}
@@ -282,8 +294,20 @@ def native_audit(inventory, account):
                         errors[vid] = f'{path}: missing registered column or join key'
                     else:
                         resolved[vid] = column
-                objects[path] = dict(bytes=size, sha256=record['sha256'], rows=parquet.metadata.num_rows,
-                                     columns=resolved, status='verified')
+                part = dict(bytes=size, sha256=record['sha256'], rows=parquet.metadata.num_rows,
+                            columns=resolved, status='verified')
+                if export is not None and resolved:
+                    keys = [name for name in ('date', 'code', 'industry') if name in schema]
+                    frame = parquet.read(columns=[*keys, *sorted(set(resolved.values()))]).to_pandas()
+                    dates = frame.date.astype(str)
+                    development = frame.loc[dates.between('2024-01-02', '2025-09-30')]
+                    target = export / (record['sha256'] + '.parquet')
+                    with target.open('xb') as handle:
+                        pq.write_table(pa.Table.from_pandas(development, preserve_index=False), handle,
+                                       compression='zstd')
+                    part['projection'] = dict(path=str(target), sha256=file_sha256(target),
+                                              bytes=target.stat().st_size, rows=len(development))
+                objects[path] = part
                 parquet.close()
             except (OSError, ValueError, RuntimeError) as error:
                 for vid in variants:
@@ -299,9 +323,10 @@ def native_audit(inventory, account):
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--native', choices=('wenjie', 'wangly'))
+    parser.add_argument('--export-development', type=Path)
     args = parser.parse_args()
     result = metadata()
     result['signed_sources'] = signed_sources(result)
     if args.native:
-        result = native_audit(result, args.native)
+        result = native_audit(result, args.native, export=args.export_development)
     print(json.dumps(result, ensure_ascii=False, indent=2, allow_nan=False))
