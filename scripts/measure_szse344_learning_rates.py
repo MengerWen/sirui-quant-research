@@ -429,7 +429,7 @@ def recover_units(plan, study):
     return selected, artifacts
 
 
-def prepare(contract, *, full_development=False):
+def prepare(contract, *, full_development=False, fold_ids=None, horizons=None, workers=8):
     collection = read_json(V3/'collection.json', COLLECTION_SHA)
     if not collection['complete'] or collection['contract_publication']:
         raise ContractError('不是已接受的V3标签集合')
@@ -439,9 +439,19 @@ def prepare(contract, *, full_development=False):
     folds = list(calendar_folds) if full_development else [calendar_folds[i] for i in FIVE]
     if not full_development and [f.month_id for f in folds] != ['2024-09', '2024-12', '2025-03', '2025-06', '2025-09']:
         raise ContractError('V4验证月份不同')
+    if fold_ids is not None:
+        folds = [fold for fold in folds if fold.fold_id in fold_ids]
+        if not folds or {fold.fold_id for fold in folds} != set(fold_ids):
+            raise ContractError('验证折不在冻结日历内')
+        required = {str(d) for fold in folds for d in (*fold.train_dates, *fold.validation_dates)}
+        dates = [day for day in dates if day in required]
     by_feature = {r['date']: r for r in features['days']}
     by_label = {r['date']: r for r in collection['days']}
-    data = {h: {} for h in ('morning', 'close', 'm10') if h != 'm10' or full_development}
+    available = ('morning', 'close', 'm10') if full_development else ('morning', 'close')
+    if horizons is not None and (not horizons or not set(horizons) <= set(available)):
+        raise ContractError('验证周期不在冻结合同内')
+    data = {h: {} for h in available if horizons is None or h in horizons}
+    primary = next(iter(data))
     pool_counts = {h: {} for h in data}
     def one(day):
         if day not in dates or day > '2025-09-30':
@@ -465,16 +475,16 @@ def prepare(contract, *, full_development=False):
                 day_counts[horizon] = dict(stocks=len(labels), eligible=len(eligible),
                     **{k: int(flags[k].eq(True).sum()) for k in keys},
                     missing_reference=int(flags.isna().any(axis=1).sum()))
-        left = blocks['morning']
+        left = blocks[primary]
         for horizon, right in blocks.items():
-            if horizon == 'morning':
+            if horizon == primary:
                 continue
             if not np.array_equal(left.stock_codes, right.stock_codes):
                 raise ContractError('周期入场池不同')
             np.testing.assert_array_equal(left.features, right.features)
             blocks[horizon] = replace(right, features=left.features)
         return day, blocks, day_counts
-    with ThreadPoolExecutor(max_workers=8) as pool:
+    with ThreadPoolExecutor(max_workers=workers) as pool:
         for day, blocks, counts in pool.map(one, dates):
             for horizon, block in blocks.items():
                 data[horizon][day] = block
@@ -483,7 +493,7 @@ def prepare(contract, *, full_development=False):
     source = dict(collection_sha256=COLLECTION_SHA, feature_source=collection['feature_source'],
                   development_dates=dates, validation_dates=[str(d) for f in folds for d in f.validation_dates],
                   columns=features['columns'], test_payloads_read=0, sql_queries=0,
-                  feature_bytes=sum(b.features.nbytes for b in data['morning'].values()))
+                  feature_bytes=sum(b.features.nbytes for b in data[primary].values()))
     if full_development:
         source['s7_pool_counts'] = pool_counts
     return data, folds, source

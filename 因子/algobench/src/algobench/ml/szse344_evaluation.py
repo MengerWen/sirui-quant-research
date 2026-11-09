@@ -94,10 +94,13 @@ def _portfolio_day(scores, raw_return, no_long, no_short, *, q, short_scores=Non
 
 def portfolio_day(scores, raw_return, no_long, no_short, *, q, short_scores=None,
                   short_return=None, mid_return=None, security_flags=None,
-                  return_basis='absolute', benchmark_return=None):
+                  return_basis='absolute', benchmark_return=None, a_allocation='d20'):
     """D20 对手价绝对收益；excess 完整保留历史选股及累计量口径。"""
     if return_basis not in ('absolute', 'excess'):
         raise ContractError('未知收益口径')
+    if a_allocation not in ('d20', 'd23') or (
+            a_allocation == 'd23' and (return_basis != 'absolute' or short_return is None)):
+        raise ContractError('D23 需要绝对对手价两腿')
     args = dict(short_scores=short_scores, short_return=short_return, mid_return=mid_return,
                 security_flags=security_flags, return_basis=return_basis,
                 benchmark_return=benchmark_return)
@@ -107,7 +110,7 @@ def portfolio_day(scores, raw_return, no_long, no_short, *, q, short_scores=None
     half = _portfolio_day(scores, raw_return, no_long, no_short, q=q/2, **args)
     result.update(A_L=half['L'], A_S=half['S'], A_L_trades=half['L_trades'],
                   A_S_trades=half['S_trades'], A_missing_exit=half['L_missing_exit']+half['S_missing_exit'])
-    result['A_pending'] = half['L_trades'] != half['S_trades']
+    result['A_pending'] = a_allocation == 'd20' and half['L_trades'] != half['S_trades']
     result['A'] = math.nan if result['A_pending'] else (half['L'] + half['S'])/2
     if security_flags is not None:
         result['A_s7'] = half['A_s7']
@@ -123,7 +126,7 @@ def strategy_specs(candidate, *, pair=False):
 
 
 def evaluate_checkpoint(candidate, day_scores, blocks, *, paired_scores=None, subsets=None,
-                        return_basis='absolute', benchmark_returns=None):
+                        return_basis='absolute', benchmark_returns=None, a_allocation='d20'):
     """每折每检查点的策略及两条腿；子集独立选股且只供报告。"""
     if len(day_scores) != len(blocks) or (paired_scores is not None and len(paired_scores) != len(blocks)):
         raise ContractError('检查点预测日期未对齐')
@@ -157,6 +160,7 @@ def evaluate_checkpoint(candidate, day_scores, blocks, *, paired_scores=None, su
                     by_q[q] = portfolio_day(first, block.raw_return[mask], block.no_long[mask], block.no_short[mask],
                                              q=q, short_scores=second, security_flags=flags,
                                              return_basis=return_basis,
+                                             a_allocation=a_allocation,
                                              benchmark_return=benchmark if absolute else None, **quote_args)
                 result = by_q[q]
                 a = absolute and side == 'A'

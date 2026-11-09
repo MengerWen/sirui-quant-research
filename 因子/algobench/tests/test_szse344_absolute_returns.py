@@ -75,6 +75,16 @@ def test_subsets_use_full_market_posthoc_benchmark():
     assert sample['excess_L'] == sample['L']-sample['benchmark']
 
 
+def test_d23_allocates_half_to_each_leg_on_unequal_days():
+    blocks, scores = blocks_and_scores()
+    rows, daily = evaluate_checkpoint({'family': 'regression'}, scores, blocks, a_allocation='d23')
+    a = next(r for r in rows if r['strategy'] == 'A' and r['q'] == .01)
+    legs = [r for r in daily if r['strategy'] == 'A' and r['q'] == .01]
+    assert not a['A_pending'] and a['unequal_days'] == 3
+    assert a['total']['n'] == len(legs) == 3
+    assert all(r['value'] == (r['L'] + r['S']) / 2 for r in legs)
+
+
 def test_pending_fold_cannot_be_silently_dropped_when_merging():
     blocks, scores = blocks_and_scores()
     original = evaluate_checkpoint({'family': 'regression'}, scores[:1], blocks[:1])[0]
