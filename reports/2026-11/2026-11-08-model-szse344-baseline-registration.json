@@ -6,18 +6,19 @@
   "scope": {
     "authorized": [
       "R1",
-      "R2"
+      "R2",
+      "R3"
     ],
     "excluded": [
       "C1-C4",
-      "A 两侧股数不等时的处理",
       "D2f 容量、换手率、涨跌停影响日数补报",
       "实盘"
     ],
     "training_calls": 0,
     "model_prediction_calls": 0,
     "SQL_queries": 0,
-    "recomputed_statistics": 0
+    "recomputed_statistics": 1944,
+    "recomputed_statistics_unit": "D23 daily A series summarized"
   },
   "provenance": {
     "plan": {
@@ -74,7 +75,20 @@
         "bytes": 3895554,
         "sha256": "defb6023df83044c9773158f66413ce335fd597b4f90bea0118bf5ca4853debb"
       }
-    ]
+    ],
+    "d23": {
+      "evidence": "2026-11-09-model-szse344-d23-evidence.json",
+      "summary": {
+        "path": "/home/wangly/hdd-store/outputs/sirui/szse344-absolute-returns-20261108/d23-r3-result.json",
+        "sha256": "2fa1987578aed7a98e70140eb70175d77691fcf3ebe3913ec3e2c7c9ec7395bb",
+        "bytes": 870632
+      },
+      "daily": {
+        "bytes": 3072481,
+        "path": "/home/wangly/hdd-store/outputs/sirui/szse344-absolute-returns-20261108/d23-r3-daily.parquet",
+        "sha256": "a32a9a5d56c2460a84401cb7e0867cb09ddbdfba660eded051b987736035d514"
+      }
+    }
   },
   "identity": {
     "contract_version": "szse344_multih_v2",
@@ -176,7 +190,8 @@
     "T1_members": "093de42e9a3bdf204d4097a06d77ee52497caed3",
     "T2_oof": "cff61cabf9f047c9c6be9f89cb818ed17bcf92ba",
     "T3_T5_models_and_test": "1998919617530c211901368aa3f381c265e9ce6e",
-    "D20_evaluation": "2c9c55556f40767eac7f98ce6372e1017fe78b0b"
+    "D20_evaluation": "2c9c55556f40767eac7f98ce6372e1017fe78b0b",
+    "D23_R3": "b441d5c91cb0571420158346a774d5c4510fa827"
   },
   "coverage": {
     "development": {
@@ -203,11 +218,12 @@
   "evaluation_policy": {
     "decisions": [
       "D20",
-      "D21"
+      "D21",
+      "D23"
     ],
     "L": "出场买一时间加权均价 / 入场卖一时间加权均价 - 1；绝对收益，不减基准",
     "S": "不单独报告，也不用于选优或新因子比较",
-    "A": "待定口径；两侧股数不等的处理未定，本次不作决定",
+    "A": "D23 为多空两腿各分配一半资金。每日 A_q = (L_{q/2} + S_{q/2}) / 2，两腿各按实际成交股票等权，股数不等的日子也纳入。入选但全部不可交易的一腿沿用 0，有头寸但缺估值的一腿沿用缺失。",
     "posthoc": [
       "全市场同期中间价收益均值",
       "超额 L",
@@ -362,6 +378,66 @@
               "t": 4.502335978070893
             }
           }
+        },
+        {
+          "days": 308,
+          "expected_days": 308,
+          "mean_bp": 48.01651543917118,
+          "missing_days": 0,
+          "missing_exit": 0,
+          "q": 0.01,
+          "sharpe": 8.911198838372563,
+          "strategy": "A",
+          "subset": "all",
+          "t": 9.85170099304423,
+          "unequal_days": 13,
+          "return_basis": "absolute",
+          "status": "complete"
+        },
+        {
+          "days": 308,
+          "expected_days": 308,
+          "mean_bp": 9.046823361213018,
+          "missing_days": 0,
+          "missing_exit": 0,
+          "q": 0.05,
+          "sharpe": 2.723071036875012,
+          "strategy": "A",
+          "subset": "all",
+          "t": 3.0104683022661494,
+          "unequal_days": 34,
+          "return_basis": "absolute",
+          "status": "complete"
+        },
+        {
+          "days": 308,
+          "expected_days": 308,
+          "mean_bp": 0.951969844428205,
+          "missing_days": 0,
+          "missing_exit": 0,
+          "q": 0.1,
+          "sharpe": 0.3405204128131619,
+          "strategy": "A",
+          "subset": "all",
+          "t": 0.3764594809193958,
+          "unequal_days": 51,
+          "return_basis": "absolute",
+          "status": "complete"
+        },
+        {
+          "days": 308,
+          "expected_days": 308,
+          "mean_bp": -4.626936896162163,
+          "missing_days": 0,
+          "missing_exit": 0,
+          "q": 0.2,
+          "sharpe": -2.008558051495828,
+          "strategy": "A",
+          "subset": "all",
+          "t": -2.2205444754863337,
+          "unequal_days": 68,
+          "return_basis": "absolute",
+          "status": "complete"
         }
       ]
     },
@@ -509,6 +585,66 @@
               "t": 2.8717351151710298
             }
           }
+        },
+        {
+          "days": 308,
+          "expected_days": 308,
+          "mean_bp": 72.92904063836049,
+          "missing_days": 0,
+          "missing_exit": 2,
+          "q": 0.01,
+          "sharpe": 11.336028942441692,
+          "strategy": "A",
+          "subset": "all",
+          "t": 12.532451538229475,
+          "unequal_days": 13,
+          "return_basis": "absolute",
+          "status": "complete"
+        },
+        {
+          "days": 308,
+          "expected_days": 308,
+          "mean_bp": 23.79733910081595,
+          "missing_days": 0,
+          "missing_exit": 4,
+          "q": 0.05,
+          "sharpe": 6.6012195665948115,
+          "strategy": "A",
+          "subset": "all",
+          "t": 7.297922820382494,
+          "unequal_days": 42,
+          "return_basis": "absolute",
+          "status": "complete"
+        },
+        {
+          "days": 308,
+          "expected_days": 308,
+          "mean_bp": 9.078557980853933,
+          "missing_days": 0,
+          "missing_exit": 4,
+          "q": 0.1,
+          "sharpe": 2.9774845024608902,
+          "strategy": "A",
+          "subset": "all",
+          "t": 3.291732971253601,
+          "unequal_days": 55,
+          "return_basis": "absolute",
+          "status": "complete"
+        },
+        {
+          "days": 308,
+          "expected_days": 308,
+          "mean_bp": 0.37493016789454164,
+          "missing_days": 0,
+          "missing_exit": 4,
+          "q": 0.2,
+          "sharpe": 0.14353849329453808,
+          "strategy": "A",
+          "subset": "all",
+          "t": 0.15868777507697576,
+          "unequal_days": 72,
+          "return_basis": "absolute",
+          "status": "complete"
         }
       ]
     },
@@ -656,6 +792,66 @@
               "t": 1.8996557708870694
             }
           }
+        },
+        {
+          "days": 176,
+          "expected_days": 176,
+          "mean_bp": 23.022949065740313,
+          "missing_days": 0,
+          "missing_exit": 1,
+          "q": 0.01,
+          "sharpe": 4.326251157430187,
+          "strategy": "A",
+          "subset": "all",
+          "t": 3.61549522260608,
+          "unequal_days": 5,
+          "return_basis": "absolute",
+          "status": "complete"
+        },
+        {
+          "days": 176,
+          "expected_days": 176,
+          "mean_bp": 4.998710027861644,
+          "missing_days": 0,
+          "missing_exit": 2,
+          "q": 0.05,
+          "sharpe": 1.4240406415172697,
+          "strategy": "A",
+          "subset": "all",
+          "t": 1.1900862776679118,
+          "unequal_days": 16,
+          "return_basis": "absolute",
+          "status": "complete"
+        },
+        {
+          "days": 176,
+          "expected_days": 176,
+          "mean_bp": 1.0043193125989403,
+          "missing_days": 0,
+          "missing_exit": 2,
+          "q": 0.1,
+          "sharpe": 0.30125955976988633,
+          "strategy": "A",
+          "subset": "all",
+          "t": 0.25176589603258864,
+          "unequal_days": 25,
+          "return_basis": "absolute",
+          "status": "complete"
+        },
+        {
+          "days": 176,
+          "expected_days": 176,
+          "mean_bp": -1.6780329779163758,
+          "missing_days": 0,
+          "missing_exit": 4,
+          "q": 0.2,
+          "sharpe": -0.5569479035068224,
+          "strategy": "A",
+          "subset": "all",
+          "t": -0.4654474303719115,
+          "unequal_days": 38,
+          "return_basis": "absolute",
+          "status": "complete"
         }
       ]
     },
@@ -803,6 +999,66 @@
               "t": 1.8844774536051465
             }
           }
+        },
+        {
+          "days": 176,
+          "expected_days": 176,
+          "mean_bp": 46.529202268287904,
+          "missing_days": 0,
+          "missing_exit": 2,
+          "q": 0.01,
+          "sharpe": 7.796944631000305,
+          "strategy": "A",
+          "subset": "all",
+          "t": 6.515991568332942,
+          "unequal_days": 6,
+          "return_basis": "absolute",
+          "status": "complete"
+        },
+        {
+          "days": 176,
+          "expected_days": 176,
+          "mean_bp": 15.667256329354554,
+          "missing_days": 0,
+          "missing_exit": 2,
+          "q": 0.05,
+          "sharpe": 3.923469798011696,
+          "strategy": "A",
+          "subset": "all",
+          "t": 3.2788864526248758,
+          "unequal_days": 15,
+          "return_basis": "absolute",
+          "status": "complete"
+        },
+        {
+          "days": 176,
+          "expected_days": 176,
+          "mean_bp": 8.310198308669193,
+          "missing_days": 0,
+          "missing_exit": 2,
+          "q": 0.1,
+          "sharpe": 2.312145867513809,
+          "strategy": "A",
+          "subset": "all",
+          "t": 1.9322854900847175,
+          "unequal_days": 20,
+          "return_basis": "absolute",
+          "status": "complete"
+        },
+        {
+          "days": 176,
+          "expected_days": 176,
+          "mean_bp": 3.101810518212813,
+          "missing_days": 0,
+          "missing_exit": 2,
+          "q": 0.2,
+          "sharpe": 0.957008419401574,
+          "strategy": "A",
+          "subset": "all",
+          "t": 0.7997823617793557,
+          "unequal_days": 34,
+          "return_basis": "absolute",
+          "status": "complete"
         }
       ]
     },
@@ -950,6 +1206,66 @@
               "t": -1.2129723512903245
             }
           }
+        },
+        {
+          "days": 82,
+          "expected_days": 82,
+          "mean_bp": 10.096920999975323,
+          "missing_days": 0,
+          "missing_exit": 0,
+          "q": 0.01,
+          "sharpe": 1.897860648772613,
+          "strategy": "A",
+          "subset": "all",
+          "t": 1.0826073638188465,
+          "unequal_days": 1,
+          "return_basis": "absolute",
+          "status": "complete"
+        },
+        {
+          "days": 82,
+          "expected_days": 82,
+          "mean_bp": -15.481827962457078,
+          "missing_days": 0,
+          "missing_exit": 1,
+          "q": 0.05,
+          "sharpe": -3.5139782435666764,
+          "strategy": "A",
+          "subset": "all",
+          "t": -2.004498446840549,
+          "unequal_days": 6,
+          "return_basis": "absolute",
+          "status": "complete"
+        },
+        {
+          "days": 82,
+          "expected_days": 82,
+          "mean_bp": -23.15619507310987,
+          "missing_days": 0,
+          "missing_exit": 1,
+          "q": 0.1,
+          "sharpe": -5.380515453461916,
+          "strategy": "A",
+          "subset": "all",
+          "t": -3.0692378045912436,
+          "unequal_days": 9,
+          "return_basis": "absolute",
+          "status": "complete"
+        },
+        {
+          "days": 82,
+          "expected_days": 82,
+          "mean_bp": -26.48777678001289,
+          "missing_days": 0,
+          "missing_exit": 1,
+          "q": 0.2,
+          "sharpe": -6.463863546352878,
+          "strategy": "A",
+          "subset": "all",
+          "t": -3.6872181730136355,
+          "unequal_days": 13,
+          "return_basis": "absolute",
+          "status": "complete"
         }
       ]
     },
@@ -1097,6 +1413,66 @@
               "t": -0.7969759950706322
             }
           }
+        },
+        {
+          "days": 82,
+          "expected_days": 82,
+          "mean_bp": 38.71754364035176,
+          "missing_days": 0,
+          "missing_exit": 0,
+          "q": 0.01,
+          "sharpe": 5.236826606704561,
+          "strategy": "A",
+          "subset": "all",
+          "t": 2.9872725645728297,
+          "unequal_days": 3,
+          "return_basis": "absolute",
+          "status": "complete"
+        },
+        {
+          "days": 82,
+          "expected_days": 82,
+          "mean_bp": -12.769398249936316,
+          "missing_days": 0,
+          "missing_exit": 0,
+          "q": 0.05,
+          "sharpe": -2.3086887534221057,
+          "strategy": "A",
+          "subset": "all",
+          "t": -1.3169583587904317,
+          "unequal_days": 6,
+          "return_basis": "absolute",
+          "status": "complete"
+        },
+        {
+          "days": 82,
+          "expected_days": 82,
+          "mean_bp": -20.281948903088303,
+          "missing_days": 0,
+          "missing_exit": 0,
+          "q": 0.1,
+          "sharpe": -3.5288490846566463,
+          "strategy": "A",
+          "subset": "all",
+          "t": -2.0129813046734424,
+          "unequal_days": 11,
+          "return_basis": "absolute",
+          "status": "complete"
+        },
+        {
+          "days": 82,
+          "expected_days": 82,
+          "mean_bp": -26.499551510510134,
+          "missing_days": 0,
+          "missing_exit": 0,
+          "q": 0.2,
+          "sharpe": -4.929959916657772,
+          "strategy": "A",
+          "subset": "all",
+          "t": -2.8122248662235223,
+          "unequal_days": 16,
+          "return_basis": "absolute",
+          "status": "complete"
         }
       ]
     }
