@@ -22,6 +22,7 @@ import finish_szse344_d19 as finish
 import report_szse344_d19 as report
 import run_szse344_d19 as d19
 import run_szse344_w5 as w5
+from select_szse344_d19 import source_payload
 import sse340_search as selection
 import sse340_sources as sources
 from audit_sse340_reference import CONTROL as LABEL_CONTROL, OUTPUT as LABEL_OUTPUT, admission
@@ -44,6 +45,11 @@ from sirui_trading_window import active_monotonic
 CONTROL = LABEL_CONTROL/'search'
 OUTPUT = LABEL_OUTPUT/'search'
 HOT = Path('/tmp/wenjie-sse340-search-20261109')
+CLOSE_HOT = Path('/tmp/wenjie-sse340-close-20261109')
+CLOSE_MANIFEST_SHA = 'db84d2a9a9a3a848b0342adff355ff4c7bdf9f02e1fc2abead4ae7f7211c83b4'
+CLOSE_SELECTION_SHA = 'edee740eef237344fd21dec438eb48496d4dc7c95b7a3b9738d40aa6abebcbce'
+CONTRACT_SHA = '6f5a200fa16331410f096851ffb5f62cf423818bf906546c898af5c15a29f426'
+BASE_CONTRACT_HASH = '2d813985066d575f231032f8d25379eafcea45b88a2e9962ea668b16c4b21527'
 LIMIT = 20*3600
 
 
@@ -58,19 +64,26 @@ class SearchContract(Szse344Contract):
         return self.identity
 
 
-def load_contract():
+def load_contract(*, close_only=False):
     base = w5.load_contract(w5.V2_CONFIG)
-    if base.contract_hash() != '2d813985066d575f231032f8d25379eafcea45b88a2e9962ea668b16c4b21527':
+    if not close_only and base.contract_hash() != BASE_CONTRACT_HASH:
         raise ContractError('已签收深市合同身份不同')
-    return SearchContract(dict(base.config, schema_version='sse340_multih_v1', study_id='sse340_multih_v1',
+    contract = SearchContract(dict(base.config, schema_version='sse340_multih_v1', study_id='sse340_multih_v1',
         market='XSHG', feature_count=340, feature_sha256=sources.COLLECTION_SHA, label_sha256=LABEL_SHA,
         component_manifest_sha256=COMPONENTS_SHA, industry_manifest_sha256=report.INDUSTRY_SHA,
-        base_contract_hash=base.contract_hash(), approval=H13_APPROVAL, return_basis='D20/D23/H12'), base.science)
+        base_contract_hash=BASE_CONTRACT_HASH, approval=H13_APPROVAL, return_basis='D20/D23/H12'), base.science)
+    if close_only:
+        # H14 inherits the signed search configuration. T2 tests the current
+        # shared runtime against the signed original-seed accumulators.
+        signed = sources.read_json(OUTPUT/'contract.json', CONTRACT_SHA)
+        if signed['config'] != contract.config or signed['contract_hash'] != contract.contract_hash():
+            raise ContractError('H14 的沪市科学合同不同')
+    return contract
 
 
 class Store(w5.first.Store):
-    def __init__(self, root=OUTPUT, control=CONTROL/'published'):
-        self.root, self.control, self.hot = root, control, HOT
+    def __init__(self, root=OUTPUT, control=CONTROL/'published', hot=HOT):
+        self.root, self.control, self.hot = root, control, hot
         self.objects = client('wenjie')
         self.publish_lock = threading.Lock()
         self.published_bytes = sum(row['bytes'] for row in listing(self.objects,
@@ -307,7 +320,8 @@ def score_report(blocks, scores, subsets, *, controls=None):
     return value
 
 
-def finish_model(contract, members, store, cache, monitor, check, inputs, data, folds, receipt, revision):
+def finish_model(contract, members, store, cache, monitor, check, inputs, data, folds, receipt, revision,
+                 *, control=CONTROL):
     horizons = tuple(h for h in w5.HORIZONS if members['members'][h])
     if not horizons:
         return
@@ -334,7 +348,7 @@ def finish_model(contract, members, store, cache, monitor, check, inputs, data, 
         return dict(records=rows, daily_legs=daily)
 
     train_oof = bind(d19.train_oof, w5=market, member_jobs=member_jobs, recover=recover,
-                    run_cohort_queue=run_queue, HOT=HOT, CONTROL=CONTROL, OUTPUT=store.root)
+                    run_cohort_queue=run_queue, HOT=store.hot, CONTROL=control, OUTPUT=store.root)
     with meter('T2', monitor):
         train_oof(contract, members, store, cache, monitor, check,
                   expected_replay_rows=expected_replay_rows, report_totals=report_totals)
@@ -354,7 +368,7 @@ def finish_model(contract, members, store, cache, monitor, check, inputs, data, 
         runner = SimpleNamespace(recover=recover, fixed_cohort=d19.fixed_cohort)
         refit = bind(finish.final_refits, w5=market, run=runner, final_jobs=final_jobs,
             optional=lambda _, name: store.optional(name), run_cohort_queue=run_queue,
-            HOT=HOT, CONTROL=CONTROL, OUTPUT=store.root)
+            HOT=store.hot, CONTROL=control, OUTPUT=store.root)
         frozen = refit(contract, members, store, cache, monitor, check, data,
                        receipt['development_dates'], revision)
     data.clear()
@@ -375,8 +389,8 @@ def finish_model(contract, members, store, cache, monitor, check, inputs, data, 
         report_market = SimpleNamespace(check_time=report.check_time, keys_for_blocks=report.keys_for_blocks,
             split_scores=report.split_scores, score_report=score_report)
         test_segment = bind(finish.test_segment, w5=market, report=report_market,
-            optional=lambda _, name: store.optional(name), HOT=HOT, CONTROL=CONTROL, OUTPUT=store.root,
-            test_predictions=bind(finish.test_predictions, HOT=HOT),
+            optional=lambda _, name: store.optional(name), HOT=store.hot, CONTROL=control, OUTPUT=store.root,
+            test_predictions=bind(finish.test_predictions, HOT=store.hot),
             EvaluationWorkers=partial(EvaluationWorkers, evaluator=evaluate_report))
         rows = []
         for segment, start, stop in finish.SEGMENTS:
@@ -392,6 +406,44 @@ def finish_model(contract, members, store, cache, monitor, check, inputs, data, 
                     r for r in m['metrics'] if r['strategy'] in ('L', 'A')]) for m in row['models']]))
         store.put('test.json', dict(status='complete', end=inputs.test_end, days=len(inputs.test_dates),
                                   frozen_hash=frozen_hash, controls=controls[2], rows=rows, training_calls=0))
+
+
+def close_members(contract, folds, check):
+    """Freeze H14 from the latest cumulative, signed payload of each H7 tree."""
+    manifest = sources.read_json(OUTPUT/'close-stage2-manifest.json', CLOSE_MANIFEST_SHA)
+    selection_record = sources.read_json(OUTPUT/'close-stage2-selection.json', CLOSE_SELECTION_SHA)
+    contract_hash = contract.contract_hash()
+    units = training_units(manifest)
+    expected = {fold.fold_id: len(fold.validation_dates) for fold in folds}
+    references = selection_record['source_receipts']
+    if (manifest['contract_hash'] != contract_hash
+            or manifest['horizon'] != 'close' or manifest['stage'] != 2
+            or len(units) != 31 or len({u['tree_id'] for u in units}) != 31
+            or {u['method_id'] for u in units} != {'R1-a0-full_hl120'}
+            or set(references) != {u['unit_id'] for u in units}
+            or len(expected) != 15 or sum(expected.values()) != 308):
+        raise ContractError('H14 的已签收合同、候选或折覆盖不同')
+    ranking = []
+    for unit in units:
+        check()
+        uid = unit['unit_id']
+        source = references[uid]
+        value = source_payload(source)
+        verify_unit(manifest, unit, value, expected, through=source['through'])
+        point = best_close_checkpoint(value['records'])
+        ranking.append(dict(**point, unit_id=uid, tree_id=unit['tree_id'],
+            candidate=unit['candidates'][0], source=source,
+            halving_eliminated=uid not in selection_record['last_survivors']))
+    ranking.sort(key=lambda row: (-row['mean_bp'], row['tree_id']))
+    return dict(schema='sse340-h14-members-v1', input_hash=LABEL_SHA, contract_hash=contract_hash,
+        rule='H14', sharpe_threshold=None, seeds=list(d19.SEEDS), eligible=dict(morning=0, close=len(ranking)),
+        members=dict(morning=[], close=ranking[:5]), close_ranking=ranking)
+
+
+def best_close_checkpoint(records):
+    point = min(selection.l5_points(records), key=lambda row: (-row['mean_bp'], row['iteration']))
+    return dict(iteration=point['iteration'], mean_bp=point['mean_bp'], sharpe=point['sharpe'],
+                days=point['days'], se_bp=selection.standard_errors(point)['mean_bp'])
 
 
 def native_probe(run, contract, design, data, folds):
@@ -429,7 +481,7 @@ def main():
     import lightgbm as lgb
 
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('--phase', choices=('probe', 'business'), required=True)
+    parser.add_argument('--phase', choices=('probe', 'business', 'close-h14'), required=True)
     parser.add_argument('--revision', required=True)
     args = parser.parse_args()
     revision = subprocess.check_output(['git', 'rev-parse', 'HEAD'], text=True).strip()
@@ -441,7 +493,9 @@ def main():
     library_sha = w5.sha256(lgb.basic._LIB._name)
     if os.environ.get('MALLOC_ARENA_MAX') != '2' or library_sha != w5.v4.LIBRARY_SHA:
         raise ContractError('原生库或分配器身份不同')
-    for path in (HOT, CONTROL):
+    close_only = args.phase == 'close-h14'
+    hot, control = (CLOSE_HOT, CONTROL/'close-h14') if close_only else (HOT, CONTROL)
+    for path in (hot, control):
         if any(p.is_symlink() for p in (path, *path.parents)) or path.exists() and path.stat().st_uid != os.getuid():
             raise ContractError('沪市热根或控制根边界不同')
         path.mkdir(mode=0o700, exist_ok=True)
@@ -450,13 +504,13 @@ def main():
     pa.set_io_thread_count(1)
     monitor = w5.queue.Monitor()
     scope_name = monitor.group.name
-    w5.queue.CONTROL = CONTROL/'attempts'/scope_name
+    w5.queue.CONTROL = control/'attempts'/scope_name
     w5.queue.CONTROL.mkdir(parents=True, exist_ok=True)
     quota, period = map(int, (monitor.group/'cpu.max').read_text().split())
     if (quota != 16*period or int((monitor.group/'memory.max').read_text()) != 100 << 30
             or int((monitor.group/'memory.swap.max').read_text()) != 0):
         raise ContractError('沪市搜索要求 16 核、100GiB、swap 0')
-    contract = load_contract()
+    contract = load_contract(close_only=close_only)
     probe_path = CONTROL/'probe-acceptance.json'
     clock = None
     started = active_monotonic()
@@ -473,17 +527,36 @@ def main():
 
     def expired():
         monitor.check()
-        return elapsed() >= (LIMIT if clock else 1750)
+        return not close_only and elapsed() >= (LIMIT if clock else 1750)
 
     monitor.sample()
     monitor.thread.start()
-    cache = w5.DatasetCache(HOT/'bins', LABEL_SHA, budget_bytes=4 << 30,
-                            bin_threads=8, temporary_root=HOT, temporary_budget=8 << 30)
+    cache = w5.DatasetCache(hot/'bins', LABEL_SHA, budget_bytes=4 << 30,
+                            bin_threads=8, temporary_root=hot, temporary_budget=8 << 30)
     cache.check_fields = w5.restore_current_weights
     try:
         with meter('inputs', monitor):
-            inputs = MarketInputs(HOT)
+            inputs = MarketInputs(hot)
             data, folds, receipt = inputs.development(contract)
+        if close_only:
+            store = Store(OUTPUT/'close-h14', control/'published', hot)
+            peak = int((monitor.group/'memory.peak').read_text())
+            if peak+12*(1 << 30) >= w5.MEMORY_LINE:
+                raise ContractError('沪市收盘含预留的内存准入未通过')
+            store.put(Path('execution')/(scope_name+'.json'), dict(revision=revision,
+                scope=scope_name, library_sha256=library_sha, interpreter=sys.executable,
+                capacity=capacity, initial_peak_bytes=peak, dispatch_limit_bytes=w5.MEMORY_LINE))
+            with meter('T1', monitor):
+                members = close_members(contract, folds, monitor.check)
+                store.put('members.json', members)
+                print(json.dumps(dict(event='close_members_frozen',
+                    member_hash=logical_hash(members), members=members['members']['close'])), flush=True)
+            finish_model(contract, members, store, cache, monitor, expired, inputs, data, folds, receipt,
+                         revision, control=control)
+            done = dict(status='complete', member_hash=logical_hash(members), test_horizons=['close'])
+            store.put('complete.json', done)
+            print(json.dumps(dict(event='sse340_close_complete', **done)), flush=True)
+            return 0
         design = selection.prepared_design(contract, sources.COLLECTION_SHA, LABEL_SHA, executable=True)
         ledger = w5.first.CpuLedger({}, monitor.check, resident_limit=60)
         settings = dict(cohort_window=3, bin_slots=8, fold_parallel=True)

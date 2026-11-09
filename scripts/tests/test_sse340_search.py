@@ -81,6 +81,17 @@ def test_h9_requires_same_checkpoint_sharpe_and_only_stops_its_horizon():
     assert search.select_members(dict(list(values.items())[:4]))['status'] == 'insufficient_qualified_trees'
 
 
+def test_h14_uses_best_l5_even_below_sharpe_gate():
+    from run_sse340_search import best_close_checkpoint
+
+    low_sharpe = [.26, -.4, .2]
+    rows = [record(.001, 50), record(.02, 100, values=low_sharpe),
+            record(.02, 150, values=low_sharpe)]
+    best = best_close_checkpoint(rows)
+    assert best['iteration'] == 100
+    assert best['sharpe'] < 3
+
+
 def test_excess_duplicate_or_missing_fold_data_cannot_be_selected():
     wrong = record(.001); wrong['return_basis'] = 'excess'
     with pytest.raises(ContractError, match='绝对'):

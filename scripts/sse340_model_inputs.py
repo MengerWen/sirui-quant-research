@@ -100,5 +100,7 @@ class MarketInputs:
             read_frame=sources.read_frame, L1_ROOT=sources.BASE, L1_MANIFEST_SHA=binding))
         capitalization = bind(report.capitalization, sources=SimpleNamespace(
             read_frame=cap_frame, L1_MANIFEST_SHA=binding))
+        market = SimpleNamespace(v4=v4_market)
+        industry_for_days = bind(report.industry_for_days, REFERENCE=REFERENCE, w5=market)
         return bind(report.industry_and_size, REFERENCE=REFERENCE, capitalization=capitalization,
-                    w5=SimpleNamespace(v4=v4_market))(days)
+                    industry_for_days=industry_for_days, w5=market)(days)

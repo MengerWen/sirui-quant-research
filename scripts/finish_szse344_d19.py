@@ -96,7 +96,8 @@ def final_refits(contract, members, store, cache, monitor, check, data, dates, r
             with progress_lock:
                 receipts[uid] = receipt
                 monitor.completed += 1
-                durable_json(CONTROL/'progress-models.json', dict(completed=len(receipts), expected=50, last=uid))
+                durable_json(CONTROL/'progress-models.json', dict(
+                    completed=len(receipts), expected=len(jobs)*len(SEEDS), last=uid))
         with progress_lock:
             monitor.rounds += result['model_rounds']
 

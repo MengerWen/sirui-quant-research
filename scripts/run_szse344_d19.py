@@ -73,10 +73,12 @@ def verify_replay(reference, observed, iteration):
 
 def fixed_cohort(contract, unit, folds, block_for, *, manifest_hash, threads, workers,
                  path_factory, subsets, dataset_cache, fixed_rounds, seed, fold_parallel=False,
-                 checkpoint_evaluator=evaluate_checkpoint, pipeline_folds=False):
+                 checkpoint_evaluator=..., pipeline_folds=False):
     candidate, = unit['candidates']
     if fixed_rounds not in checkpoints(candidate['learning_rate'], candidate['max_boost_round']):
         raise ContractError('固定轮数须来自冻结检查点')
+    if checkpoint_evaluator is ...:
+        checkpoint_evaluator = evaluate_checkpoint
     def initialize(fold):
         train = [block_for(d) for d in fold.train_dates]
         valid = [block_for(d) for d in fold.validation_dates]
