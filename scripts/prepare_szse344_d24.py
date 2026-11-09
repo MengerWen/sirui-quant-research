@@ -4,6 +4,7 @@ from __future__ import annotations
 import argparse
 from collections import defaultdict
 from dataclasses import replace
+from datetime import date
 from functools import partial
 import json
 import os
@@ -13,6 +14,7 @@ import subprocess
 from tempfile import TemporaryDirectory
 from threading import Event, Thread
 from time import perf_counter, process_time
+from types import SimpleNamespace
 
 import numpy as np
 import pandas as pd
@@ -22,7 +24,7 @@ import pyarrow.parquet as pq
 import report_szse344_d19 as report
 import run_szse344_d19 as d19
 from algobench.ml.contracts import ContractError, logical_hash
-from algobench.ml.szse344_comparison import append_features, deduplicate, scheme_identity
+from algobench.ml.szse344_comparison import append_features, deduplicate, pair_evidence, scheme_identity
 from algobench.ml.szse344_runtime import NativePath, sha256
 from szse344_d24_inventory import metadata
 from verify_szse344_d24_baseline import REPORTS, STEM
@@ -48,7 +50,7 @@ def load_candidates(audits, directory, candidates, hot, calendar):
     by_id = {r['variant_id']: r for r in candidates}
     variants = defaultdict(list)
     for path, record in parts.items():
-        columns = {v: c for v, c in record['columns'].items() if v not in failures}
+        columns = {v: c for v, c in record['columns'].items() if v in by_id and v not in failures}
         if not columns:
             continue
         frame_path = hot / (record['sha256'] + '.parquet')
@@ -216,6 +218,49 @@ def fit_sample(contract, members, horizon, fold, blocks, scheme, indices, hot, s
                 start_scope_memory=quota_before, observed_scope_memory_peak=peak[0], **measure)
 
 
+def preferred_evidence(directory, hot):
+    """Read only the candidate columns and labels needed for all 12 designated pairs."""
+    from concurrent.futures import ThreadPoolExecutor
+
+    inventory = metadata()
+    pairs = inventory['preferred']
+    requested = set(pairs) | set(pairs.values())
+    columns = [r for r in inventory['candidates'] if r['variant_id'] in requested]
+    names = [r['variant_id'] for r in columns]
+    positions = {name:i for i,name in enumerate(names)}
+    scopes = {r['variant_id']:r['scope'] for r in columns}
+    audits = [json.loads((directory/f'native-{a}.json').read_text(encoding='utf-8'))
+              for a in ('wangly','wenjie')]
+    collection = w5.v4.read_json(w5.v4.V3/'collection.json', w5.v4.COLLECTION_SHA)
+    calendar = collection['development']
+    values, _, errors = load_candidates(audits, directory, columns, hot, set(calendar))
+    if set(values) != requested:
+        raise ContractError(f'指定配对的签收输入不完整：{errors}')
+    by_day = daily_slices(values)
+    for series in values.values():
+        if not isinstance(series.index, pd.MultiIndex) and not series.index.is_unique:
+            raise ContractError('市场层日历键重复')
+    lookup = {r['date']:r['artifacts']['morning'] for r in collection['days'] if r['date'] in calendar}
+    w5.v4.sources.HOT = hot
+    (hot/'reads').mkdir()
+
+    def one(day):
+        labels = w5.v4.sources.read_frame(lookup[day], columns=['date','code','selection_eligible'])
+        if not labels.date.eq(day).all() or labels.code.duplicated().any():
+            raise ContractError('指定配对的股票日键与签收不同')
+        daily = {name:series.iloc[by_day[name].get(day,slice(0,0))] if name in by_day else series
+                 for name,series in values.items()}
+        aligned = append_features(labels[['date','code']], daily, columns)
+        matrix = aligned.loc[labels.selection_eligible,names].to_numpy(dtype=np.float64)
+        return SimpleNamespace(trade_date=date.fromisoformat(day), features=matrix, size=len(matrix))
+
+    with ThreadPoolExecutor(max_workers=4) as pool:
+        blocks = list(pool.map(one, calendar))
+    return [dict(candidate=left, representative=right, **pair_evidence(
+        blocks,positions[left],positions[right],daily=scopes[left]==scopes[right]=='market'))
+        for left,right in pairs.items()]
+
+
 def prepare(directory, hot, scope, *, timing_contract=None):
     started = perf_counter()
     inventory = metadata()
@@ -319,7 +364,9 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--revision', required=True)
     parser.add_argument('--input-audits', type=Path, required=True)
-    parser.add_argument('--timing-contract', type=Path)
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument('--timing-contract', type=Path)
+    mode.add_argument('--preferred-audit', action='store_true')
     args = parser.parse_args()
     revision = subprocess.check_output(['git', 'rev-parse', 'HEAD'], text=True).strip()
     if (os.getuid() != 1007 or revision != args.revision
@@ -335,7 +382,10 @@ def main():
     pa.set_io_thread_count(1)
     timing_contract = json.loads(args.timing_contract.read_text(encoding='utf-8')) if args.timing_contract else None
     with TemporaryDirectory(prefix='wangly-'+TASK+'-') as temp:
-        prepare(args.input_audits, Path(temp), scope, timing_contract=timing_contract)
+        if args.preferred_audit:
+            emit('preferred_pairs', rows=preferred_evidence(args.input_audits, Path(temp)))
+        else:
+            prepare(args.input_audits, Path(temp), scope, timing_contract=timing_contract)
 
 
 if __name__ == '__main__':
