@@ -114,6 +114,8 @@ class Inputs:
         if record is None:
             return pd.DataFrame(columns=DAY_FIELDS).set_index(['date', 'code'])
         frame = self.read(record, columns=DAY_FIELDS)
+        numeric = ['limit_up', 'limit_down', 'volume']
+        frame[numeric] = frame[numeric].apply(pd.to_numeric, errors='coerce')
         return frame.set_index(['date', 'code'], verify_integrity=True).sort_index()
 
     def reference(self, day):
@@ -330,7 +332,7 @@ def carry_day(inputs, day, prior, same_day):
                 bytes=sum(t['bytes_read'] for t in log), sql_work_seconds=sum(t['elapsed_seconds'] for t in log))
 
 
-def resolve_carry(inputs, days, control, revision):
+def resolve_carry(inputs, days, control, revision, *, pilot_days=0):
     calendar = add_trading_tail(inputs.dates)
     ordinal = {day: i for i, day in enumerate(calendar)}
     scheduled = defaultdict(lambda: {'morning': defaultdict(list), 'close': defaultdict(list)})
@@ -338,7 +340,7 @@ def resolve_carry(inputs, days, control, revision):
         for key, lot in lots_for_day(day):
             scheduled[day.day][day.horizon][key].append(lot)
     pending = defaultdict(list)
-    total, recovered = Counter(), 0
+    total, recovered, processed = Counter(), 0, 0
     for day in calendar:
         today = scheduled.get(day)
         morning = today['morning'] if today else {}
@@ -365,8 +367,11 @@ def resolve_carry(inputs, days, control, revision):
                     for _, leg, i in mapping.pop((code, side)):
                         leg.incomplete[i] = True
             total.update({k: values[k] for k in ('sql_queries', 'rows', 'bytes', 'sql_work_seconds')})
+            processed += 1
             print(json.dumps(dict(event='carry_day', date=day, pending=len(pending),
                                   recovered=recovered, **total)), flush=True)
+            if processed == pilot_days:
+                return dict(total, recovered_dates=recovered, processed_dates=processed)
         for key, lots in list(pending.items()):
             pending[key] = [lot for lot in lots if ordinal[day] - ordinal[lot[0].day] < 5]
             if not pending[key]:
@@ -377,7 +382,7 @@ def resolve_carry(inputs, days, control, revision):
                     pending[key].extend(lots)
     if pending:
         raise ContractError('Carry calendar ended with positions younger than five trading days')
-    return dict(total, recovered_dates=recovered)
+    return dict(total, recovered_dates=recovered, processed_dates=processed)
 
 
 def fraction_counts(values):
@@ -489,8 +494,12 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--revision', required=True)
     parser.add_argument('--control', required=True, type=Path)
-    parser.add_argument('--inventory-only', action='store_true')
+    stages = parser.add_mutually_exclusive_group()
+    stages.add_argument('--inventory-only', action='store_true')
+    stages.add_argument('--pilot-days', type=int, default=0)
     args = parser.parse_args()
+    if args.pilot_days < 0:
+        parser.error('--pilot-days must be nonnegative')
     account = Path.home().name
     if (account not in MARKETS or Path.cwd() != ROOT
             or subprocess.check_output(['git', 'rev-parse', 'HEAD'], text=True).strip() != args.revision
@@ -548,7 +557,14 @@ def main():
                               first_stock_sessions=dict(starts),
                               elapsed=active_monotonic() - started, resources=scope_sample())), flush=True)
         return
-    carried = resolve_carry(inputs, [d for days in results.values() for d in days], control, args.revision)
+    carry_start = active_monotonic()
+    carried = resolve_carry(inputs, [d for days in results.values() for d in days], control,
+                            args.revision, pilot_days=args.pilot_days)
+    if args.pilot_days:
+        print(json.dumps(dict(event='pilot', account=account, carry=carried, admission=admission,
+                              carry_seconds=active_monotonic() - carry_start, resources=scope_sample())),
+              flush=True)
+        return
     root = Path.home() / 'hdd-store/outputs/sirui' / control.name
     groups, published = {}, 0
     for (horizon, stage), days in results.items():

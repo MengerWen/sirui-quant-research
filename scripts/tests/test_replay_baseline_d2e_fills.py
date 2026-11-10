@@ -10,6 +10,15 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 import replay_baseline_d2e_fills as replay
 
 
+def test_reference_normalizes_the_signed_string_price_and_volume_fields():
+    records = {'2026-11': {'path': 'signed'}}
+    frame = pd.DataFrame({'date': ['2026-11-02'], 'code': ['600001'],
+                          'limit_up': ['14.25'], 'limit_down': ['11.67'], 'volume': ['3000']})
+    inputs = SimpleNamespace(reference_records=records, read=lambda record, columns: frame.copy())
+    row = replay.Inputs.reference_month.__wrapped__(inputs, '2026-11').iloc[0]
+    assert (row.limit_up, row.limit_down, row.volume) == (14.25, 11.67, 3000)
+
+
 def test_unresolved_selected_position_keeps_the_day_missing():
     n = 20
     scores = np.arange(n, dtype=float)
