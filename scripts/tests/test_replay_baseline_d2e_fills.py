@@ -10,6 +10,15 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 import replay_baseline_d2e_fills as replay
 
 
+def test_exact_pages_join_only_adjacent_target_codes():
+    spec = SimpleNamespace(codes=('000001', '000002', '000010', '300001'))
+    base = "SELECT code FROM snapshot WHERE date = '2026-11-02' AND code >= '000001' AND code <= '300001';"
+    sql = replay.exact_page_sql(lambda _: base, spec)
+    assert sql == (base[:-1] + " AND ((code >= '000001' AND code <= '000002')"
+                   " OR (code >= '000010' AND code <= '000010')"
+                   " OR (code >= '300001' AND code <= '300001'));")
+
+
 def test_reference_normalizes_the_signed_string_price_and_volume_fields():
     records = {'2026-11': {'path': 'signed'}}
     frame = pd.DataFrame({'date': ['2026-11-02'], 'code': ['600001'],

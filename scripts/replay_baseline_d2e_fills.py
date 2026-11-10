@@ -4,6 +4,7 @@ from __future__ import annotations
 import argparse
 from collections import Counter, defaultdict
 from concurrent.futures import ThreadPoolExecutor
+from contextlib import contextmanager
 from dataclasses import asdict, dataclass
 from datetime import date, timedelta
 from functools import lru_cache
@@ -14,6 +15,7 @@ from pathlib import Path
 import shutil
 import subprocess
 from types import SimpleNamespace
+from unittest.mock import patch
 
 import _bootstrap
 import numpy as np
@@ -37,6 +39,7 @@ from report_szse344_d19 import read_oof
 from release_factor_computation_h0 import quota
 from run_szse344_d19 import w5
 from sirui_trading_window import active_monotonic, is_trading_day
+from snapshot import io as snapshot_io
 from snapshot.external_snapshot import external_gateway
 from snapshot.io import DataTimeInterval
 from snapshot.query_plan import QueryPlan, iter_raw_day_by_code
@@ -56,6 +59,8 @@ WINDOW_FIELDS = ['code', 'window', 'ask_mean', 'bid_mean', 'window_seconds', 'sn
                  'missing_quote']
 DAY_FIELDS = ['date', 'code', 'limit_up', 'limit_down', 'volume']
 OUTPUT_LIMIT = 192 << 20
+EXACT_PAGE_WIDTH = 24
+COMPATIBLE_CARRY_REVISIONS = {'d1f82fa2c264eabc93a1be283725a2dff55485d9'}
 
 
 class Inputs:
@@ -254,6 +259,30 @@ def windows_for_day(day, *, afternoon):
     return ('09:30:00', '09:35:00'), ('09:35:00', '11:30:00')
 
 
+def exact_page_sql(builder, spec):
+    sql = builder(spec)
+    if len(spec.codes) == 1:
+        return sql
+    if len(spec.codes) > EXACT_PAGE_WIDTH:
+        raise ContractError('Carry page exceeds the exact code range budget')
+    ranges = []
+    for code in sorted(spec.codes):
+        if ranges and int(code) == int(ranges[-1][1]) + 1:
+            ranges[-1] = ranges[-1][0], code
+        else:
+            ranges.append((code, code))
+    predicate = ' OR '.join(f"(code >= '{lo}' AND code <= '{hi}')" for lo, hi in ranges)
+    return sql.removesuffix(';') + ' AND (' + predicate + ');'
+
+
+@contextmanager
+def exact_carry_gateway(day, columns):
+    with external_gateway(day, columns, history=False, date_column='date', physical={}):
+        builder = snapshot_io.build_select_sql
+        with patch.object(snapshot_io, 'build_select_sql', lambda spec: exact_page_sql(builder, spec)):
+            yield
+
+
 def resolve_session(day, pending, start, end, log, *, require_trade=False):
     if not pending:
         return {}
@@ -262,10 +291,10 @@ def resolve_session(day, pending, start, end, log, *, require_trade=False):
     intervals = (DataTimeInterval(str(start), str(end)),)
     columns = (*SNAPSHOT_COLUMNS, 'total_volume') if require_trade else SNAPSHOT_COLUMNS
     found, covered, traded = {}, set(), set()
-    with external_gateway(day, columns, history=False, date_column='date', physical={}):
+    with exact_carry_gateway(day, columns):
         plan = QueryPlan.for_research(day, codes, tables=('snapshot',), columns_by_table={'snapshot': columns},
                                      data_time_intervals_by_table={'snapshot': intervals},
-                                     range_priority_codes=codes)
+                                     code_range_page_size=EXACT_PAGE_WIDTH, adaptive_page_size=False)
         for stock in iter_raw_day_by_code(plan, arrow_threads=2, telemetry_sink=lambda t: log.append(asdict(t))):
             quotes = normalize_quotes(stock.snapshot, day=day, codes=[stock.code])
             if not quotes.empty:
@@ -340,7 +369,7 @@ def resolve_carry(inputs, days, control, revision, *, pilot_days=0):
         for key, lot in lots_for_day(day):
             scheduled[day.day][day.horizon][key].append(lot)
     pending = defaultdict(list)
-    total, recovered, processed = Counter(), 0, 0
+    total, recovered_totals, recovered, processed = Counter(), Counter(), 0, 0
     for day in calendar:
         today = scheduled.get(day)
         morning = today['morning'] if today else {}
@@ -350,10 +379,15 @@ def resolve_carry(inputs, days, control, revision, *, pilot_days=0):
             path = control / 'carry' / f'{day}.json'
             if path.exists():
                 receipt = json.loads(path.read_text())
-                if receipt['identity'] != json.loads(json.dumps(identity)):
+                observed_identity = receipt['identity']
+                expected_identity = json.loads(json.dumps(identity))
+                if observed_identity['revision'] in COMPATIBLE_CARRY_REVISIONS:
+                    expected_identity['revision'] = observed_identity['revision']
+                if observed_identity != expected_identity:
                     raise ContractError(f'Carry receipt identity differs: {day}')
                 values = receipt['values']
                 recovered += 1
+                recovered_totals.update({k: values[k] for k in ('sql_queries', 'rows', 'bytes', 'sql_work_seconds')})
             else:
                 values = carry_day(inputs, day, set(pending), set(morning))
                 durable_json(path, dict(identity=identity, values=values))
@@ -371,7 +405,8 @@ def resolve_carry(inputs, days, control, revision, *, pilot_days=0):
             print(json.dumps(dict(event='carry_day', date=day, pending=len(pending),
                                   recovered=recovered, **total)), flush=True)
             if processed == pilot_days:
-                return dict(total, recovered_dates=recovered, processed_dates=processed)
+                return dict(total, recovered_dates=recovered, recovered_sql=dict(recovered_totals),
+                            processed_dates=processed)
         for key, lots in list(pending.items()):
             pending[key] = [lot for lot in lots if ordinal[day] - ordinal[lot[0].day] < 5]
             if not pending[key]:
@@ -382,7 +417,7 @@ def resolve_carry(inputs, days, control, revision, *, pilot_days=0):
                     pending[key].extend(lots)
     if pending:
         raise ContractError('Carry calendar ended with positions younger than five trading days')
-    return dict(total, recovered_dates=recovered, processed_dates=processed)
+    return dict(total, recovered_dates=recovered, recovered_sql=dict(recovered_totals), processed_dates=processed)
 
 
 def fraction_counts(values):
