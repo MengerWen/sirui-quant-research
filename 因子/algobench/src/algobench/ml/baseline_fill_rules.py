@@ -148,6 +148,16 @@ class Position:
             realized += self.remaining * tranche(self.terminal_price)
         return self.entry_fraction * realized
 
+    def turnover(self):
+        """Return buy and sell notional on unit planned opening capital."""
+        if not self.entry_fraction:
+            return 0., 0.
+        if self.side == 'long':
+            exited = fsum(sale.fraction * sale.price / self.entry_price for sale in self.sales)
+            return self.entry_fraction, self.entry_fraction * exited
+        covered = fsum(sale.fraction * sale.price / self.entry_price for sale in self.sales)
+        return self.entry_fraction * covered, self.entry_fraction
+
 
 @dataclass
 class LegState:
@@ -155,17 +165,26 @@ class LegState:
 
     held: dict = field(default_factory=dict)
 
-    def trade(self, scores, codes, eligible, positions, stamp, q, *, side):
+    def selection(self, scores, codes, eligible, stamp, q, *, side, intersection=None):
         self.held = {code: (lot, weight) for code, (lot, weight) in self.held.items()
                      if lot.released > stamp}
         occupied = fsum(lot.outstanding(stamp) * weight for lot, weight in self.held.values())
         blocked = np.isin(codes, list(self.held))
         selected = select(scores, np.asarray(eligible, bool) & ~blocked, q, side=side)
-        if not selected.size:
-            return selected, 0., occupied, int((blocked & eligible).sum())
+        if intersection is not None:
+            selected = selected[intersection[selected]]
+        return selected, occupied, int((blocked & eligible).sum())
+
+    def register(self, selected, codes, positions, stamp):
         for i in selected:
-            lot = positions[i]
-            if lot.released > stamp and lot.entry_fraction:
+            lot = positions.get(i)
+            if lot is not None and lot.released > stamp and lot.entry_fraction:
                 self.held[codes[i]] = lot, 1. / len(selected)
+
+    def trade(self, scores, codes, eligible, positions, stamp, q, *, side):
+        selected, occupied, blocked = self.selection(scores, codes, eligible, stamp, q, side=side)
+        if not selected.size:
+            return selected, 0., occupied, blocked
+        self.register(selected, codes, dict(enumerate(positions)), stamp)
         result = fsum(positions[i].planned_return() for i in selected) / len(selected)
-        return selected, result, occupied, int((blocked & eligible).sum())
+        return selected, result, occupied, blocked

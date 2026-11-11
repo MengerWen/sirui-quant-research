@@ -2,12 +2,15 @@
 from __future__ import annotations
 
 import argparse
+import gzip
+import hashlib
 import json
 from pathlib import Path
 import shutil
 import subprocess
 
 import _bootstrap
+import pandas as pd
 import pyarrow as pa
 
 from algobench.durable_control import durable_json
@@ -62,11 +65,117 @@ def require_frozen_gate(control):
     return gate[0]
 
 
+def read_open_state(inputs, dates, control, *, pilot):
+    local = control / 'market-open-book'
+    states = {}
+    for month in sorted({d[:7] for d in dates}):
+        if pilot:
+            for day in dates:
+                if day.startswith(month):
+                    frame = pd.read_parquet(local / f'{day}.parquet')
+                    states[day] = frame.set_index('code', verify_integrity=True)
+            continue
+        receipt = json.loads((local / f'{month}.json').read_text())
+        shard = local / f'{month}.parquet'
+        if receipt['identity'] != inputs.identity:
+            raise ContractError(f'Open-state identity mismatch: {month}')
+        with shard.open('rb') as stream:
+            if hashlib.file_digest(stream, 'sha256').hexdigest() != receipt['artifact']['sha256']:
+                raise ContractError(f'Open-state digest differs: {month}')
+        frame = pd.read_parquet(shard)
+        for key, part in frame.groupby('date', sort=False):
+            states[key] = part.set_index('code', verify_integrity=True)
+    if sorted(states) != dates:
+        raise ContractError('Open-state date coverage differs from the frozen evaluation')
+    return states
+
+
+def run_replay(args, inputs, dates, control, output, objects, admission, gate):
+    from baseline_fill_evaluation import evaluate, history_results, read_previous, summarize_audits
+    from baseline_fill_membership import load_membership
+    from baseline_fill_replay import calendar_until, make_positions, mark_remaining, prepare, replay_carry
+    from measure_szse344_quotes import distribution
+
+    started = active_monotonic()
+    states = read_open_state(inputs, dates, control, pilot=args.pilot)
+    daily, window_sql = prepare(inputs, states, dates, control, pilot=args.pilot)
+    positions, scheduled = make_positions(daily)
+    print(json.dumps(dict(event='carry_inventory', stock_horizon_side=len(positions))), flush=True)
+    carry_root = control
+    if args.pilot:
+        carry_root = control / 'carry-pilot'
+        carry_root.mkdir(exist_ok=True)
+    pending, marks, delists, carry_sql = replay_carry(inputs, daily, positions, scheduled, dates,
+                                                      args.data_through, carry_root)
+    mark_sql = mark_remaining(positions, pending, marks, dates, args.data_through)
+    members = load_membership(inputs, args.membership, dates) if args.membership else None
+    prev = dict(read_previous(inputs))
+    calendar = list(calendar_until(dates, args.data_through))
+    result = evaluate(daily, positions, prev, membership=members, calendar=calendar)
+    portfolios, legs, pages, stats, ranks, audits, terminal, delays = result
+    metrics = history_results(portfolios)
+    if not args.pilot and any(row[mode]['days'] != row['calendar_days']
+                              for row in metrics for mode in ('main', 'scheduled')):
+        raise ContractError('Corrected score must retain every evaluation date')
+    exposures = []
+    by_leg = ['stage', 'horizon', 'strategy', 'q', 'side', 'mode']
+    for key, part in legs.groupby(by_leg, sort=False):
+        exposures.append(dict(zip(by_leg, key), selected=int(part.selected.sum()),
+            carry=int(part.carry.sum()), same_day_carry=int(part.same_day_carry.sum()),
+            blocked_old=int(part.blocked_old.sum()), occupied=distribution(part.occupied)))
+    summary = dict(schema='baseline-fill-rules-v1', account=inputs.account, revision=args.revision,
+        inputs=inputs.identity, original_gate=gate, admission=admission, dates=dates,
+        data_through=args.data_through, window_sql=window_sql, carry_sql=carry_sql, mark_sql=mark_sql,
+        delisting_dates_known=len(delists), stock_horizon_side_carry=len(positions),
+        static_filters={stage: dict(row) for stage, row in stats.items()},
+        rank_profile=[dict(stage=s, horizon=h, **r) for (s, h), r in ranks.items()],
+        original_audit=summarize_audits(audits), metrics=metrics, exposures=exposures,
+        terminal=terminal, delays=[dict(stage=t, horizon=h, side=s, days=d, lots=n)
+                                  for (t, h, s, d), n in delays.items()])
+    if args.pilot:
+        print(json.dumps(dict(event='replay_pilot_complete', account=inputs.account, window_sql=window_sql,
+            carry_sql=carry_sql, mark_sql=mark_sql, terminal=len(terminal), days=len(dates),
+            lots=len(positions), elapsed=active_monotonic()-started, scope=scope_sample())), flush=True)
+        return
+    artifacts = {}
+    fills = carry_result_rows(daily, positions)
+    for name, frame in (('daily', portfolios), ('daily-legs', legs), ('carry-results', fills)):
+        path = control / f'{name}.parquet'
+        frame.to_parquet(path, index=False, compression='zstd')
+        artifacts[name] = publish(path, output / path.name, objects)
+    if pages:
+        path = control / 'dashboard-daily.json.gz'
+        with gzip.open(path, 'wt', encoding='utf-8', compresslevel=3) as stream:
+            json.dump(pages, stream, separators=(',', ':'), allow_nan=False)
+        artifacts['dashboard'] = publish(path, output / path.name, objects)
+    summary.update(artifacts=artifacts, elapsed=active_monotonic()-started, scope=scope_sample())
+    path = control / 'summary.json'
+    durable_json(path, summary)
+    print(json.dumps(dict(event='complete', **publish(path, output / path.name, objects))), flush=True)
+
+
+def carry_result_rows(daily, positions):
+    rows = []
+    for (day, horizon, side, i), outcomes in positions.items():
+        code = daily[day][horizon].block.stock_codes[i]
+        for mode, lot in outcomes.items():
+            rows.append(dict(date=day, horizon=horizon, side=side, code=code, mode=mode,
+                entry_fraction=lot.entry_fraction, entry_price=lot.entry_price,
+                realized_fraction=1-lot.remaining, return_=lot.planned_return(),
+                terminal=lot.terminal, terminal_stamp=lot.terminal_stamp, terminal_price=lot.terminal_price,
+                exit_stamp=[s.stamp for s in lot.sales], exit_fraction=[s.fraction for s in lot.sales],
+                exit_price=[s.price for s in lot.sales]))
+    return pd.DataFrame(rows)
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--revision', required=True)
     parser.add_argument('--control', type=Path, required=True)
     parser.add_argument('--pilot', action='store_true')
+    parser.add_argument('--stage', choices=['open', 'replay'], default='open')
+    parser.add_argument('--data-through')
+    parser.add_argument('--membership', type=Path)
     args = parser.parse_args()
     account, control, output, objects, admission = verify_context(args)
     gate = require_frozen_gate(control)
@@ -76,6 +185,13 @@ def main():
     inputs = FillInputs(account, control)
     coverages = inputs.registry['coverage']
     days = [d for d in inputs.dates if coverages['oof']['start'] <= d <= coverages['test_unseen']['end']]
+    if args.stage == 'replay':
+        if args.data_through is None:
+            parser.error('--data-through is required for replay')
+        if args.pilot:
+            days = days[:3]
+        run_replay(args, inputs, days, control, output, objects, admission, gate)
+        return
     if args.pilot:
         days = ['2024-07-01', '2025-11-03', '2026-10-30']
     totals = open_book_stage(inputs, days, control, output, objects, publish, pilot=args.pilot)

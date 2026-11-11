@@ -49,7 +49,7 @@ class FillInputs(Inputs):
         return frame.set_index(['date', 'code'], verify_integrity=True).sort_index()
 
     def windows(self, day):
-        fields = (*WINDOW_FIELDS, 'start_quote_time', 'max_gap_seconds')
+        fields = (*WINDOW_FIELDS, 'start_quote_time', 'max_gap_seconds', 'minute_traded_rows')
         return self.read(self.labels[day]['windows'], columns=fields)
 
     def label(self, day, horizon):
@@ -165,12 +165,16 @@ def recover_windows(windows, reference, codes):
             continue
         group = group.set_index('code', verify_integrity=True)
         limits = reference.reindex(group.index)
-        valid_rows = group.index.intersection(codes)
+        valid_rows = group.index.intersection(codes).intersection(reference.index)
         group, limits = group.loc[valid_rows], limits.loc[valid_rows]
         for side, limit in (('bid', limits.limit_down), ('ask', limits.limit_up)):
             side_fill = window_side_fill(group, limit, side)
             part = pd.DataFrame({'fraction': side_fill.fraction, 'price': side_fill.price},
                                 index=group.index).reindex(codes)
+            part['signed_fraction'] = part.fraction
+            part['signed_price'] = part.price
+            part['minute_traded_rows'] = group.minute_traded_rows.reindex(codes)
+            part['max_gap_seconds'] = group.max_gap_seconds.reindex(codes)
             recovered[window, side] = part
     return recovered
 
