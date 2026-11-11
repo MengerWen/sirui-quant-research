@@ -165,15 +165,18 @@ class LegState:
 
     held: dict = field(default_factory=dict)
 
-    def selection(self, scores, codes, eligible, stamp, q, *, side, intersection=None):
+    def available(self, codes, stamp):
         self.held = {code: (lot, weight) for code, (lot, weight) in self.held.items()
                      if lot.released > stamp}
+        return ~np.isin(codes, list(self.held))
+
+    def selection(self, scores, codes, eligible, stamp, q, *, side, intersection=None):
+        available = self.available(codes, stamp)
         occupied = fsum(lot.outstanding(stamp) * weight for lot, weight in self.held.values())
-        blocked = np.isin(codes, list(self.held))
-        selected = select(scores, np.asarray(eligible, bool) & ~blocked, q, side=side)
+        selected = select(scores, np.asarray(eligible, bool) & available, q, side=side)
         if intersection is not None:
             selected = selected[intersection[selected]]
-        return selected, occupied, int((blocked & eligible).sum())
+        return selected, occupied, int((~available & eligible).sum())
 
     def register(self, selected, codes, positions, stamp):
         for i in selected:

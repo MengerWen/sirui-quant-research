@@ -18,7 +18,7 @@ from measure_szse344_quotes import distribution
 from replay_baseline_d2e_fills import LANES, SIDES
 
 
-PRIOR_SHA = {'wangly': '83857d5ba87b46ab027c3502667594822ab8f845c54dc27214dbfdd749e46',
+PRIOR_SHA = {'wangly': '83857d5ba87b46ab027c3502667594824802ab8f845c54dc27214dbfdd749e46',
              'wenjie': '4688adbddbb68010662980495d9b47b99a3204f1cdbcbe5b02bb8d2607a0a502'}
 BUY_FEE = .9e-4
 SELL_FEE = 5.9e-4
@@ -306,7 +306,14 @@ def page_day(data, sides, ready, pool, states, midnight):
     for name, member in pool.items():
         base = ready & member
         reference = data.block.mid_return
-        valid = base & np.isfinite(reference)
+        eligible_reference = base
+        if name != 'all':
+            position_time = midnight + DECISION
+            reference_state = states['reference', name, data.horizon]
+            eligible_reference = base & reference_state.available(data.block.stock_codes, position_time)
+            reference_state.register(np.flatnonzero(eligible_reference), data.block.stock_codes,
+                                     sides['long'].lots, position_time)
+        valid = eligible_reference & np.isfinite(reference)
         item = dict(signal=signal(data.scores, sides['long'].result, base),
                     pool_mid=float(reference[valid].mean()) if valid.any() else None)
         for method in ('within', 'intersect') if name != 'all' else ('within',):
