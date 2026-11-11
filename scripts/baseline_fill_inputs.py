@@ -24,8 +24,6 @@ LABEL_FIELDS = ('code', 'date', 'horizon', 'selection_eligible', 'raw_return', '
                 'halted', 'missing_reference', 'exclusion_reason')
 REFERENCE_FIELDS = ('date', 'code', 'limit_up', 'limit_down', 'volume', 'is_st',
                     'de_listed_date', 'close', 'prev_close')
-MARKET_PREFIXES = {'wangly': ('000', '001', '002', '003', '300', '301'),
-                   'wenjie': ('600', '601', '603', '605', '688', '689')}
 
 
 class FillInputs(Inputs):
@@ -42,8 +40,10 @@ class FillInputs(Inputs):
         record = self.reference_records.get(month)
         if record is None:
             return pd.DataFrame(columns=REFERENCE_FIELDS).set_index(['date', 'code'])
-        frame = self.read(record, columns=REFERENCE_FIELDS)
-        frame = frame.loc[frame.code.str.startswith(MARKET_PREFIXES[self.account])].copy()
+        fields = (*REFERENCE_FIELDS, 'market') if self.account == 'wangly' else REFERENCE_FIELDS
+        frame = self.read(record, columns=fields)
+        if self.account == 'wangly':
+            frame = frame.loc[frame.market.eq('szse'), list(REFERENCE_FIELDS)].copy()
         numbers = ['limit_up', 'limit_down', 'volume', 'close', 'prev_close']
         frame[numbers] = frame[numbers].apply(pd.to_numeric, errors='coerce')
         return frame.set_index(['date', 'code'], verify_integrity=True).sort_index()

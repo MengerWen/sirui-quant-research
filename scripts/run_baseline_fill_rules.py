@@ -15,7 +15,7 @@ import pyarrow as pa
 
 from algobench.durable_control import durable_json
 from algobench.ml.contracts import ContractError
-from baseline_fill_inputs import FillInputs, open_book_stage
+from baseline_fill_inputs import FillInputs, bool_values, open_book_stage
 from replay_baseline_d2e_fills import (
     MARKETS, ROOT, active_monotonic, client, publish, quota, scope_sample, w5,
 )
@@ -90,6 +90,27 @@ def read_open_state(inputs, dates, control, *, pilot):
     return states
 
 
+def reconcile_reference_states(inputs, states):
+    """Keep observed decision books and reconcile the reference fields to signed L1."""
+    rows = []
+    for day, state in states.items():
+        reference = inputs.reference(day)
+        missing = state.reference_missing & reference.volume.reindex(state.index).notna()
+        if not missing.any():
+            continue
+        codes = state.index[missing]
+        if inputs.account != 'wangly' or set(codes) != {'302132'}:
+            raise ContractError(f'Open state has unexplained reference coverage: {day}')
+        changes = reference.loc[codes]
+        state.loc[codes, 'reference_missing'] = False
+        state.loc[codes, 'risk_warning'] = bool_values(changes.is_st)
+        state.loc[codes, 'delisted_date'] = pd.to_datetime(changes.de_listed_date, errors='coerce')
+        state.loc[codes, 'close'] = changes.close
+        state.loc[codes, 'prev_close'] = changes.prev_close
+        rows.append(state.loc[codes].reset_index())
+    return pd.concat(rows, ignore_index=True) if rows else pd.DataFrame()
+
+
 def run_replay(args, inputs, dates, control, output, objects, admission, gate):
     from baseline_fill_evaluation import (
         evaluate, history_results, read_previous, static_filter_counts, summarize_audits,
@@ -105,6 +126,7 @@ def run_replay(args, inputs, dates, control, output, objects, admission, gate):
         args.data_through, endpoint_sql = verified_data_end(inputs.account, dates[-1], args.data_through,
                                                             signed_days=inputs.dates)
     states = read_open_state(inputs, dates, control, pilot=args.pilot)
+    corrected_states = reconcile_reference_states(inputs, states)
     daily, window_sql = prepare(inputs, states, dates, control, pilot=args.pilot)
     positions, scheduled = make_positions(daily)
     print(json.dumps(dict(event='carry_inventory', stock_horizon_side=len(positions))), flush=True)
@@ -154,7 +176,10 @@ def run_replay(args, inputs, dates, control, output, objects, admission, gate):
         return
     artifacts = {}
     fills = carry_result_rows(daily, positions)
-    for name, frame in (('daily', portfolios), ('daily-legs', legs), ('carry-results', fills)):
+    frames = [('daily', portfolios), ('daily-legs', legs), ('carry-results', fills)]
+    if len(corrected_states):
+        frames.append(('open-state-correction', corrected_states))
+    for name, frame in frames:
         path = control / f'{name}.parquet'
         frame.to_parquet(path, index=False, compression='zstd')
         artifacts[name] = publish(path, output / path.name, objects)

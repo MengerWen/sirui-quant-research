@@ -282,9 +282,21 @@ def replay_carry(inputs, daily, positions, scheduled, dates, end, control):
                                      for code, groups in sorted(demands.items())})
             if receipt.exists():
                 saved = json.loads(receipt.read_text())
-                if saved['identity'] != identity:
+                original = saved['identity']
+                if ({k: v for k, v in original.items() if k != 'demands'} !=
+                        {k: v for k, v in identity.items() if k != 'demands'}):
                     raise ContractError(f'Carry checkpoint identity differs: {day}/{session[0]}')
                 responses, work = saved['responses'], saved['sql']
+                if original['demands'] != identity['demands']:
+                    missing = {code: groups for code, groups in demands.items()
+                               if original['demands'].get(code) != identity['demands'][code]}
+                    added = Counter()
+                    changed = delayed_session(day, session, missing, added)
+                    responses = {code: value for code, value in responses.items() if code in demands}
+                    responses.update(changed)
+                    work = Counter(work)
+                    work.update(added)
+                    durable_json(receipt, dict(identity=identity, responses=responses, sql=work))
             else:
                 work = Counter()
                 responses = delayed_session(day, session, demands, work)
