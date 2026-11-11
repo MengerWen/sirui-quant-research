@@ -81,3 +81,23 @@
 ## 7. 授权范围
 
 用户把本 PLAN 交给 Codex 即授权 P0–P3：只读核查、米筐小量补取、Doris 稀疏补算顺延、离线汇总、页面更新和部署。不授权重训、改冻结对象或扩大成交规则。P0 触发停止条件时，后续阶段等用户决定。
+
+## 8. 执行前复用评核（2026-11-11）
+
+评价日为 2024-07-01 至 2026-10-30：开发 OOF 308 日、已看 176 日、未看 82 日，共 566 日；建仓日另向前定位。P0 只读来源和小量米筐响应，不启动 SQL、训练或组合回放。以下决定以本地 `362939a8` 的实际函数、调用链及测试为依据。
+
+| 函数与调用链 | 契约、测试和实测依据 | 本轮决定与限制 |
+| --- | --- | --- |
+| `replay_baseline_d2e_fills.Inputs.__init__/predictions/read_frame` → `FillInputs` | 登记 JSON 与对象哈希绑定；OOF 对 25 份 float32 预测取 float64 均值，Test 直接读冻结 ensemble；核对日期与有效分数。F1–F9 报告已记录两市原登记 96 格逐值一致 | 复用输入身份和分数读取。不能为合并排序按市场另做标准化；P0 核分数覆盖时只需键列，避免重复读取 25 份相同键 |
+| `FillInputs.reference_month`、`security_state`、`recover_windows`；`baseline_fill_evaluation.eligible/executions` | F2a/b/c/e 静态状态与计划资金毛收益；`test_baseline_fill_replay` 覆盖 09:35 截止、缺侧及无有效出场价。reference 当前只选 close/prev_close 等字段 | 复用 F2 状态和毛收益；不能把 `net` 费用收益带入本轮。复权须另查原始签收 schema，不能把未复权 close 当复权价 |
+| `baseline_fill_replay.make_positions/replay_carry/mark_remaining`、`run_baseline_fill_rules.carry_result_rows`、`exact_carry_gateway` | 已签收 carry-results 保存各出场切片、收益与终态。`make_positions` 遍历整个冻结预测池中需要顺延的股票，并非仅旧入选股。F1–F9 正式回放记录：wangly 344.97 秒、wenjie 792.61 秒；含读取和回放的阶段，不能当新增任务工期 | 先核签收逐股结果覆盖，再决定是否确有补算；有缺口才调用原有稀疏单日、时间窗和账户 SQL 网关。F2d 需按新配置重新维护，不能直接复制旧组合的占用标记 |
+| `baseline_fill_membership.load_membership` → `szse344_data.index_members` | 页面 gzip 和组件 manifest 校验哈希；页面使用 D−1 之前的月度快照，`index_members` 明确采用前月月末。已签收组件 manifest 含 70 个成分分片、52,500 行，代码只构建 CSI500/1000 | 仅复用来源定位和哈希核查。不能把月末快照直接当作逐日有效名单，也不能用沪深过滤后的结果判断北交所是否存在 |
+| `rqdata_fetch.fetch_index_components/normalize_index_components` | 已有范围请求 `index_components(start_date, end_date, return_create_tm=True)`；标准化仅保留深市及可选沪市；`build_index_component_events` 明示 create time 仅为供应商时点代理 | 复用范围请求形式，先检查原始日期键、完整证券代码及 create time；不直接调用会滤掉北交所的标准化函数。逐日有效性与公告时点分别核实 |
+| `download_factor_candidates_batch3b.download_weights/weight_frame`、`Downloads.request/existing/store` | `test_download_factor_candidates_batch3b` 覆盖非负有限权重、唯一代码、已签收复用、已派发未签收拒绝自动重试及完整回读。`weight_frame` 只允许沪深代码 | 复用 `index_weights(index, day)` 调用和响应校验思路；不运行原 ETF 循环、不复用其固定 ETF 契约。P0 保留原始代码，按全任务最多 50 次计数，失败也计入 |
+| `open5m_330_evaluation.select_quantile_group`、`baseline_fill_rules.LegState.selection/register`、`leg_specs` | 向上取整、边界同分全纳入；先筛 F2 再取分位；A 每腿 q/2，按配置保存未平仓状态；既有相关测试和 F1–F9 正式回放 | P1 直接复用分位和持仓状态；在完整成分池中排除无分数者。两种合并方式分别维护状态 |
+| `szse344_evaluation.accumulator/metrics` | 有限值累计、样本标准差 ddof=1、Sharpe 乘 sqrt(252)、t 乘 sqrt(n)；该函数不返回年化收益 | P2 复用日均/Sharpe/t，先单独要求逐日 e_t 全覆盖。年化收益按既有报告约定另核，不能声称当前 metrics 已提供 |
+| `ObjectPublication.for_path/read_json/readback_sha256/object_size`；`run_guarded.py` | 当前两账户 JSON 控制对象用原生对象接口，绑定字节哈希；guard 记录 CPU/内存/IO，交易窗冻结。相关测试位于 `test_formal_object_publication` 和 guard 测试 | P0 复用只读原生对象入口。P1–P2 若进入正式计算再做容量、依赖和 guard 准入；不得把目录不可读当对象不存在 |
+
+P0 为小量 IO 核查，串行供应商调用以控制 50 次上限；不为小响应启动 16 核任务。两市来源各自核验。P1–P2 的并行和全期准入仅在 P0 通过后补全，以上既有耗时不代替本轮实测。
+
+本地 P0 证据唯一保留在 `reports/2026-11/2026-11-11-baseline-base-position-p0/`，预计不超过 8 个文本/JSON 文件、2 MiB，用于复核停止条件与后续承接；不保存原始公司行情。操作暂存如需要，使用 `D:/MG/_TaskRuntime/sirui/base-position-p0-20261111-01a1c9ef/`，不超过 16 MiB；阶段验收后清理可重建载荷，保留必要运行回执，复查日期 2026-11-18。P0 不新增服务器持久结果或后台任务。
