@@ -11,7 +11,7 @@ import pandas as pd
 from algobench.ml.baseline_fill_rules import DECISION, SECOND, book_present
 from algobench.ml.contracts import ContractError
 from algobench.ml.szse344_fill_correction import window_side_fill
-from algobench.ml.szse344_quotes import SNAPSHOT_COLUMNS, normalize_quotes
+from algobench.ml.szse344_quotes import SNAPSHOT_COLUMNS
 from replay_baseline_d2e_fills import Inputs, WINDOW_FIELDS, exact_carry_gateway
 from snapshot.external_snapshot import external_gateway
 from snapshot.io import DataTimeInterval
@@ -24,6 +24,8 @@ LABEL_FIELDS = ('code', 'date', 'horizon', 'selection_eligible', 'raw_return', '
                 'halted', 'missing_reference', 'exclusion_reason')
 REFERENCE_FIELDS = ('date', 'code', 'limit_up', 'limit_down', 'volume', 'is_st',
                     'de_listed_date', 'close', 'prev_close')
+MARKET_PREFIXES = {'wangly': ('000', '001', '002', '003', '300', '301'),
+                   'wenjie': ('600', '601', '603', '605', '688', '689')}
 
 
 class FillInputs(Inputs):
@@ -41,6 +43,7 @@ class FillInputs(Inputs):
         if record is None:
             return pd.DataFrame(columns=REFERENCE_FIELDS).set_index(['date', 'code'])
         frame = self.read(record, columns=REFERENCE_FIELDS)
+        frame = frame.loc[frame.code.str.startswith(MARKET_PREFIXES[self.account])].copy()
         numbers = ['limit_up', 'limit_down', 'volume', 'close', 'prev_close']
         frame[numbers] = frame[numbers].apply(pd.to_numeric, errors='coerce')
         return frame.set_index(['date', 'code'], verify_integrity=True).sort_index()
@@ -96,7 +99,7 @@ def open_book(day, codes, stats):
             if raw.empty:
                 continue
             latest = None
-            for _, stamp, *book in raw.itertuples(index=False, name=None):
+            for _, stamp, *book in raw.to_numpy(dtype=object, copy=False):
                 if not isinstance(stamp, str) or not stamp.startswith(day + ' '):
                     raise ContractError(f'Invalid snapshot source event time: {day}/{code}')
                 if stamp <= cutoff and (latest is None or stamp >= latest[0]):
@@ -179,21 +182,27 @@ def open_book_stage(inputs, days, control, output, objects, publish, *, pilot=Fa
     import json
     import os
 
-    local = control / 'open-book'
+    local = control / 'market-open-book'
     local.mkdir(exist_ok=True)
     total = Counter()
     for month, dates in pd.Series(days).groupby(lambda i: days[i][:7], sort=False):
         shard = local / f'{month}.parquet'
         seal = local / f'{month}.json'
         if seal.exists() and shard.exists():
-            total.update(json.loads(seal.read_text())['totals'])
+            completed = json.loads(seal.read_text())
+            if completed['identity'] != inputs.identity or completed['dates'] != list(dates):
+                raise ContractError(f'Open-book shard identity mismatch: {month}')
+            total.update(completed['totals'])
             continue
         rows, monthly = [], Counter()
         for day in dates:
             partial = local / f'{day}.parquet'
             receipt = local / f'{day}.json'
             if receipt.exists() and partial.exists():
-                stats = json.loads(receipt.read_text())
+                checkpoint = json.loads(receipt.read_text())
+                if checkpoint.get('identity') != inputs.identity:
+                    raise ContractError(f'Open-book checkpoint identity mismatch: {day}')
+                stats = checkpoint['stats']
                 frame = pd.read_parquet(partial)
             else:
                 started = active_monotonic()
@@ -208,7 +217,7 @@ def open_book_stage(inputs, days, control, output, objects, publish, *, pilot=Fa
                 tmp = partial.with_suffix('.tmp')
                 frame.to_parquet(tmp, index=False, compression='zstd')
                 os.replace(tmp, partial)
-                durable_json(receipt, stats)
+                durable_json(receipt, dict(identity=inputs.identity, stats=stats))
                 print(json.dumps(dict(event='open_book_day', date=day, **stats)), flush=True)
             rows.append(frame)
             monthly.update(stats)
