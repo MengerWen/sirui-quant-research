@@ -1,0 +1,260 @@
+{
+  "path": "D:\\MG\\\uff01Internship\\BUILD\\\u6c47\u62a5\\.local\\runs\\model-index-review-20261109\\demo-membership.json.gz",
+  "sha256": "7d8e2c2567fd187d7bc01e59d756bfc5d9a5fb59108485b47eb1fe6304ac96cc",
+  "catalog": [
+    {
+      "id": "csi2000",
+      "label": "\u4e2d\u8bc1 2000",
+      "rq": "932000.INDX",
+      "size": 2000,
+      "market": "both",
+      "group": "\u8de8\u5e02\u573a",
+      "variable": true
+    }
+  ],
+  "snapshots": [
+    {
+      "date": "2024-05-31",
+      "count": 2000,
+      "exchanges": [
+        "XSHE",
+        "XSHG"
+      ]
+    },
+    {
+      "date": "2024-06-28",
+      "count": 2000,
+      "exchanges": [
+        "XSHE",
+        "XSHG"
+      ]
+    },
+    {
+      "date": "2024-07-31",
+      "count": 2000,
+      "exchanges": [
+        "XSHE",
+        "XSHG"
+      ]
+    },
+    {
+      "date": "2024-08-30",
+      "count": 2000,
+      "exchanges": [
+        "XSHE",
+        "XSHG"
+      ]
+    },
+    {
+      "date": "2024-09-30",
+      "count": 2000,
+      "exchanges": [
+        "XSHE",
+        "XSHG"
+      ]
+    },
+    {
+      "date": "2024-10-31",
+      "count": 2000,
+      "exchanges": [
+        "XSHE",
+        "XSHG"
+      ]
+    },
+    {
+      "date": "2024-11-29",
+      "count": 2000,
+      "exchanges": [
+        "XSHE",
+        "XSHG"
+      ]
+    },
+    {
+      "date": "2024-12-31",
+      "count": 1993,
+      "exchanges": [
+        "XSHE",
+        "XSHG"
+      ]
+    },
+    {
+      "date": "2025-01-27",
+      "count": 1993,
+      "exchanges": [
+        "XSHE",
+        "XSHG"
+      ]
+    },
+    {
+      "date": "2025-02-28",
+      "count": 1993,
+      "exchanges": [
+        "XSHE",
+        "XSHG"
+      ]
+    },
+    {
+      "date": "2025-03-31",
+      "count": 1993,
+      "exchanges": [
+        "XSHE",
+        "XSHG"
+      ]
+    },
+    {
+      "date": "2025-04-30",
+      "count": 1993,
+      "exchanges": [
+        "XSHE",
+        "XSHG"
+      ]
+    },
+    {
+      "date": "2025-05-30",
+      "count": 1993,
+      "exchanges": [
+        "XSHE",
+        "XSHG"
+      ]
+    },
+    {
+      "date": "2025-06-30",
+      "count": 1980,
+      "exchanges": [
+        "XSHE",
+        "XSHG"
+      ]
+    },
+    {
+      "date": "2025-07-31",
+      "count": 1980,
+      "exchanges": [
+        "XSHE",
+        "XSHG"
+      ]
+    },
+    {
+      "date": "2025-08-29",
+      "count": 1979,
+      "exchanges": [
+        "XSHE",
+        "XSHG"
+      ]
+    },
+    {
+      "date": "2025-09-30",
+      "count": 1979,
+      "exchanges": [
+        "XSHE",
+        "XSHG"
+      ]
+    },
+    {
+      "date": "2025-10-31",
+      "count": 1978,
+      "exchanges": [
+        "XSHE",
+        "XSHG"
+      ]
+    },
+    {
+      "date": "2025-11-28",
+      "count": 1978,
+      "exchanges": [
+        "XSHE",
+        "XSHG"
+      ]
+    },
+    {
+      "date": "2025-12-31",
+      "count": 1969,
+      "exchanges": [
+        "XSHE",
+        "XSHG"
+      ]
+    },
+    {
+      "date": "2026-01-30",
+      "count": 1969,
+      "exchanges": [
+        "XSHE",
+        "XSHG"
+      ]
+    },
+    {
+      "date": "2026-02-27",
+      "count": 1969,
+      "exchanges": [
+        "XSHE",
+        "XSHG"
+      ]
+    },
+    {
+      "date": "2026-03-31",
+      "count": 1969,
+      "exchanges": [
+        "XSHE",
+        "XSHG"
+      ]
+    },
+    {
+      "date": "2026-04-30",
+      "count": 1969,
+      "exchanges": [
+        "XSHE",
+        "XSHG"
+      ]
+    },
+    {
+      "date": "2026-05-29",
+      "count": 1958,
+      "exchanges": [
+        "XSHE",
+        "XSHG"
+      ]
+    },
+    {
+      "date": "2026-06-30",
+      "count": 1961,
+      "exchanges": [
+        "XSHE",
+        "XSHG"
+      ]
+    },
+    {
+      "date": "2026-07-31",
+      "count": 1961,
+      "exchanges": [
+        "XSHE",
+        "XSHG"
+      ]
+    },
+    {
+      "date": "2026-08-31",
+      "count": 1961,
+      "exchanges": [
+        "XSHE",
+        "XSHG"
+      ]
+    },
+    {
+      "date": "2026-09-30",
+      "count": 1961,
+      "exchanges": [
+        "XSHE",
+        "XSHG"
+      ]
+    },
+    {
+      "date": "2026-10-30",
+      "count": 1961,
+      "exchanges": [
+        "XSHE",
+        "XSHG"
+      ]
+    }
+  ],
+  "original_fetch_script": "D:/MG/\uff01Internship/BUILD/\u6c47\u62a5/.local/runs/model-index-review-20261109/fetch_demo_membership.py",
+  "fetch_script_keeps_BJSE_and_XBEI": true,
+  "daily_response_matches_all_monthly_snapshots": true
+}
