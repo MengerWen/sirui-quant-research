@@ -91,12 +91,18 @@ def read_open_state(inputs, dates, control, *, pilot):
 
 
 def run_replay(args, inputs, dates, control, output, objects, admission, gate):
-    from baseline_fill_evaluation import evaluate, history_results, read_previous, summarize_audits
+    from baseline_fill_evaluation import (
+        evaluate, history_results, read_previous, static_filter_counts, summarize_audits,
+    )
     from baseline_fill_membership import load_membership
-    from baseline_fill_replay import calendar_until, make_positions, mark_remaining, prepare, replay_carry
+    from baseline_fill_replay import (calendar_until, make_positions, mark_remaining, prepare,
+                                     replay_carry, verified_data_end)
     from measure_szse344_quotes import distribution
 
     started = active_monotonic()
+    endpoint_sql = {}
+    if not args.pilot:
+        args.data_through, endpoint_sql = verified_data_end(inputs.account, dates[-1], args.data_through)
     states = read_open_state(inputs, dates, control, pilot=args.pilot)
     daily, window_sql = prepare(inputs, states, dates, control, pilot=args.pilot)
     positions, scheduled = make_positions(daily)
@@ -118,16 +124,24 @@ def run_replay(args, inputs, dates, control, output, objects, admission, gate):
                               for row in metrics for mode in ('main', 'scheduled')):
         raise ContractError('Corrected score must retain every evaluation date')
     exposures = []
+    from collections import Counter, defaultdict
+    market_filters = defaultdict(Counter)
+    for day in dates:
+        market_filters[daily[day]['morning'].stage].update(static_filter_counts(states[day]))
     by_leg = ['stage', 'horizon', 'strategy', 'q', 'side', 'mode']
     for key, part in legs.groupby(by_leg, sort=False):
         exposures.append(dict(zip(by_leg, key), selected=int(part.selected.sum()),
             carry=int(part.carry.sum()), same_day_carry=int(part.same_day_carry.sum()),
-            blocked_old=int(part.blocked_old.sum()), occupied=distribution(part.occupied)))
+            blocked_old=int(part.blocked_old.sum()), occupied=distribution(part.occupied),
+            delays={name: int(part[name].sum()) for name in
+                    ('delay_0', 'delay_1', 'delay_2_5', 'delay_6_plus', 'terminal_lots')}))
     summary = dict(schema='baseline-fill-rules-v1', account=inputs.account, revision=args.revision,
         inputs=inputs.identity, original_gate=gate, admission=admission, dates=dates,
-        data_through=args.data_through, window_sql=window_sql, carry_sql=carry_sql, mark_sql=mark_sql,
+        data_through=args.data_through, endpoint_sql=endpoint_sql, window_sql=window_sql,
+        carry_sql=carry_sql, mark_sql=mark_sql,
         delisting_dates_known=len(delists), stock_horizon_side_carry=len(positions),
         static_filters={stage: dict(row) for stage, row in stats.items()},
+        market_filters={stage: dict(row) for stage, row in market_filters.items()},
         rank_profile=[dict(stage=s, horizon=h, **r) for (s, h), r in ranks.items()],
         original_audit=summarize_audits(audits), metrics=metrics, exposures=exposures,
         terminal=terminal, delays=[dict(stage=t, horizon=h, side=s, days=d, lots=n)

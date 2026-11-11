@@ -233,6 +233,7 @@ def evaluate(daily, positions, previous_groups, *, membership=None, calendar):
                              if members is not None})
             for strategy, q in LANES:
                 modes = {}
+                diagnostic_keys = []
                 for mode, sides in used.items():
                     values = []
                     for side, quantile in leg_specs(strategy, q):
@@ -241,12 +242,19 @@ def evaluate(daily, positions, previous_groups, *, membership=None, calendar):
                         if mode == 'main':
                             audits[key].append(original_audit(data, side, quantile, sides[side], prior,
                                                              with_decomposition=True))
+                            diagnostic_keys.append(key)
                         value = portfolio_leg(data, sides[side], ready, states[mode, 'all', horizon, strategy, q, side],
-                            quantile, side, midnight, selected_lots=selected_lots if mode == 'main' else None)
+                            quantile, side, midnight, selected_lots=selected_lots if mode == 'main' else None,
+                            calendar=calendar)
                         values.append(value['gross'])
                         leg_rows.append(dict(date=day, stage=data.stage, horizon=horizon, strategy=strategy,
                                              q=q, side=side, mode=mode, **value))
                     modes[mode] = float(np.mean(values))
+                if (not np.isfinite(data.original[strategy, q]) or
+                        any(audits[key][-1][3] is None for key in diagnostic_keys)):
+                    for key in diagnostic_keys:
+                        selected, by_status, classes, _, diff = audits[key][-1]
+                        audits[key][-1] = selected, by_status, classes, None, diff
                 daily_rows.append(dict(date=day, stage=data.stage, horizon=horizon, strategy=strategy,
                     q=q, original=data.original[strategy, q], **modes))
             if membership is not None:
@@ -270,7 +278,8 @@ def evaluate(daily, positions, previous_groups, *, membership=None, calendar):
             audits, terminal, close_delays)
 
 
-def portfolio_leg(data, execution, ready, state, q, side, midnight, *, intersection=None, selected_lots=None):
+def portfolio_leg(data, execution, ready, state, q, side, midnight, *, intersection=None,
+                  selected_lots=None, calendar=None):
     selected, occupied, blocked = state.selection(data.scores, data.block.stock_codes, ready,
         midnight + DECISION, q, side=side, intersection=intersection)
     state.register(selected, data.block.stock_codes, execution.lots, midnight + DECISION)
@@ -278,10 +287,18 @@ def portfolio_leg(data, execution, ready, state, q, side, midnight, *, intersect
     carry = [execution.lots[i] for i in carried]
     if selected_lots is not None:
         selected_lots.update((data.day, data.horizon, side, i) for i in carried)
-    return dict(gross=mean(execution.result, selected), net=mean(execution.net, selected),
+    result = dict(gross=mean(execution.result, selected), net=mean(execution.net, selected),
                 selected=len(selected), fills=int((execution.entry[selected] > 0).sum()),
                 carry=len(carry), occupied=occupied, blocked_old=blocked,
                 same_day_carry=sum(lot.released < midnight + 86_400_000_000_000 for lot in carry))
+    if calendar is not None:
+        start = calendar.searchsorted(data.day)
+        delays = [calendar.searchsorted(pd.Timestamp(lot.released).normalize()) - start
+                  for lot in carry if not lot.terminal]
+        result.update(delay_0=delays.count(0), delay_1=delays.count(1),
+            delay_2_5=sum(2 <= d <= 5 for d in delays), delay_6_plus=sum(d >= 6 for d in delays),
+            terminal_lots=sum(bool(lot.terminal) for lot in carry))
+    return result
 
 
 def page_day(data, sides, ready, pool, states, midnight):

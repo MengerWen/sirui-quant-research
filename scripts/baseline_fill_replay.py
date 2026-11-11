@@ -163,6 +163,23 @@ def calendar_until(days, data_through):
         current += timedelta(days=1)
 
 
+def verified_data_end(account, evaluation_end, requested):
+    codes = (['000001', '000002', '300059', '300750'] if account == 'wangly'
+             else ['600000', '600036', '600519', '601318'])
+    stats = Counter()
+    candidates = list(calendar_until([evaluation_end], requested))
+    for day in reversed(candidates):
+        found = 0
+        for code, raw in query(day, codes, [(CLOSE_PM - MINUTE, CLOSE_PM)], stats, sparse=True):
+            quotes = normalize_quotes(raw, day=day, codes=[code])
+            if quotes.last_price.gt(0).any():
+                found += 1
+        if found >= 2:
+            print(json.dumps(dict(event='snapshot_endpoint', date=day, anchors=found, **stats)), flush=True)
+            return day, dict(stats)
+    raise ContractError('The snapshot source does not cover the end of evaluation')
+
+
 def delayed_session(day, session, demands, stats):
     start, end = session
     midpoint = CLOSE_AM - 30 * MINUTE if start == OPEN_AM else CLOSE_PM - 30 * MINUTE
