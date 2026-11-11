@@ -40,15 +40,15 @@ class ExitSlice:
 
 
 class QuoteSide:
-    """One session, with a maximum quote lifetime at gaps in the snapshot stream."""
+    """A side of the book in one continuous session, including explicit empty updates."""
 
-    def __init__(self, times, prices, quantities, end, *, lifetime=3 * SECOND):
+    def __init__(self, times, prices, quantities, end):
         times = np.asarray(times, dtype=np.int64)
         prices = np.asarray(prices, dtype=float)
         if (times.ndim != 1 or times.shape != prices.shape or times.shape != np.shape(quantities)
-                or np.any(times[1:] <= times[:-1]) or np.any(times >= end) or lifetime <= 0):
+                or np.any(times[1:] <= times[:-1]) or np.any(times >= end)):
             raise ValueError('Invalid session quote grid')
-        ends = np.minimum(np.r_[times[1:], end][:len(times)], times + lifetime)
+        ends = np.r_[times[1:], end][:len(times)]
         valid = book_present(prices, quantities)
         self.starts, self.ends, self.prices = times[valid], ends[valid], prices[valid]
         self.end = end

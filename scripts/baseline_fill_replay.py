@@ -75,7 +75,6 @@ def correct_unknown_windows(day, fills, active, stats):
         for side in ('bid', 'ask'):
             frame = fills[window, side]
             unknown = frame.fraction.isna() | (frame.fraction.gt(0) & ~frame.price.gt(0))
-            unknown |= frame.max_gap_seconds.gt(30) & frame.fraction.gt(0)
             codes.update(frame.index[unknown & active & frame.in_label_universe])
         for code, raw in query(day, codes, [(start - 3 * SECOND, end)], stats, sparse=True):
             series, _ = book_sides(day, code, raw, end)
@@ -99,7 +98,7 @@ def prepare(inputs, states, dates, control, *, pilot=False):
             stage_of.update({d: stage for d in dates if cov['start'] <= d <= cov['end']})
             for horizon in ('morning', 'close'):
                 scores = inputs.predictions(horizon, stage, pool)
-                predictions[horizon, stage] = {day: part for day, part in scores.groupby('date', sort=False)
+                predictions[horizon, stage] = {day: part for day, part in scores.groupby('date', sort=False, observed=True)
                                               if day in stage_of and stage_of[day] == stage}
 
         def load(day):
@@ -151,23 +150,26 @@ def make_positions(daily):
     return positions, scheduled
 
 
-def calendar_until(days, data_through):
+def calendar_until(days, data_through, *, signed_days=()):
     end = date.fromisoformat(data_through)
     current = date.fromisoformat(days[0])
     if end < date.fromisoformat(days[-1]):
         raise ContractError('Terminal snapshot date precedes the evaluation calendar')
+    signed = set(signed_days)
+    signed_end = max(signed, default='')
     while current <= end:
         day = current.isoformat()
-        if is_trading_day(current):
+        is_session = day in signed if day <= signed_end else is_trading_day(current)
+        if is_session:
             yield day
         current += timedelta(days=1)
 
 
-def verified_data_end(account, evaluation_end, requested):
+def verified_data_end(account, evaluation_end, requested, *, signed_days=()):
     codes = (['000001', '000002', '300059', '300750'] if account == 'wangly'
              else ['600000', '600036', '600519', '601318'])
     stats = Counter()
-    candidates = list(calendar_until([evaluation_end], requested))
+    candidates = list(calendar_until([evaluation_end], requested, signed_days=signed_days))
     for day in reversed(candidates):
         found = 0
         for code, raw in query(day, codes, [(CLOSE_PM - MINUTE, CLOSE_PM)], stats, sparse=True):
@@ -184,30 +186,25 @@ def delayed_session(day, session, demands, stats):
     start, end = session
     midpoint = CLOSE_AM - 30 * MINUTE if start == OPEN_AM else CLOSE_PM - 30 * MINUTE
     early_end = start + 5 * MINUTE
-    day_start = pd.Timestamp(day)
-    split = day_start + pd.Timedelta(early_end, unit='ns')
     responses = {}
     incomplete = {}
 
     def encode(tranches):
         return [[s.stamp, s.fraction, s.price] for s in tranches]
 
-    for code, raw in query(day, list(demands), [(start, early_end), (midpoint - 3 * SECOND, end)],
-                           stats, sparse=True):
-        times = pd.to_datetime(raw.source_event_time, format='mixed')
-        early, _ = book_sides(day, code, raw.loc[times.lt(split)], early_end)
-        final, mark = book_sides(day, code, raw.loc[times.ge(split)], end)
+    main_codes = [code for code, groups in demands.items() if any(mode == 'main' for mode, _ in groups)]
+    scheduled_codes = [code for code, groups in demands.items() if any(mode == 'scheduled' for mode, _ in groups)]
+    for code, raw in query(day, main_codes, [(start, early_end)], stats, sparse=True):
+        early, mark = book_sides(day, code, raw, early_end)
         fills = {}
         for mode, side in demands[code]:
-            book = SIDES[side][1]
-            if mode == 'scheduled':
-                fills[mode + '/' + side] = encode(final[book].scheduled_slice(midpoint))
+            if mode != 'main':
+                continue
+            first = encode(early[SIDES[side][1]].minute_slices(start))
+            if first and first[-1][1] == 1:
+                fills[mode + '/' + side] = first
             else:
-                first = encode(early[book].minute_slices(start))
-                if first and first[-1][1] == 1:
-                    fills[mode + '/' + side] = first
-                else:
-                    incomplete.setdefault(code, []).append(side)
+                incomplete.setdefault(code, []).append(side)
         responses[code] = dict(fills=fills, mark=mark)
     for code, raw in query(day, list(incomplete), [(start, end)], stats, sparse=True):
         series, mark = book_sides(day, code, raw, end)
@@ -215,15 +212,23 @@ def delayed_session(day, session, demands, stats):
             responses[code]['fills']['main/' + side] = encode(series[SIDES[side][1]].minute_slices(start))
         if mark is not None:
             responses[code]['mark'] = mark
+    for code, raw in query(day, scheduled_codes, [(midpoint - 3 * SECOND, end)], stats, sparse=True):
+        series, mark = book_sides(day, code, raw, end)
+        response = responses.setdefault(code, dict(fills={}, mark=None))
+        for mode, side in demands[code]:
+            if mode == 'scheduled':
+                response['fills'][mode + '/' + side] = encode(series[SIDES[side][1]].scheduled_slice(midpoint))
+        if mark is not None:
+            response['mark'] = mark
     return responses
 
 
 def replay_carry(inputs, daily, positions, scheduled, dates, end, control):
     pending, marks, delist_dates = defaultdict(list), {}, {}
-    control = control / ('carry-' + end)
+    control = control / ('carry-signed-windows-' + end)
     control.mkdir(exist_ok=True)
     totals = Counter()
-    for day in calendar_until(dates, end):
+    for day in calendar_until(dates, end, signed_days=inputs.dates):
         before = int(pd.Timestamp(day).value)
         stats = Counter()
         active = inputs.reference(day)
@@ -244,13 +249,31 @@ def replay_carry(inputs, daily, positions, scheduled, dates, end, control):
                     if key[1] == 'morning':
                         pending[code].append(key)
             demands = {}
+            horizon = 'morning' if session[0] == OPEN_AM else 'close'
+            signed = daily.get(day, {}).get(horizon)
             for code, keys in pending.items():
                 if code in active.index and active.at[code, 'volume'] == 0:
                     continue
                 asks = {(mode, key[2]) for key in keys for mode, lot in positions[key].items()
                         if lot.remaining}
+                if signed is not None:
+                    for side in SIDES:
+                        pair = ('scheduled', side)
+                        frame = signed.fills[horizon, SIDES[side][1]]
+                        if pair not in asks or code not in frame.index:
+                            continue
+                        fraction, price = frame.loc[code, ['fraction', 'price']]
+                        if fraction > 0:
+                            for key in keys:
+                                if key[2] == side:
+                                    positions[key]['scheduled'].fill(ExitSlice(before + session[1], fraction, price))
+                        asks.remove(pair)
                 if asks:
                     demands[code] = asks
+            for code, keys in list(pending.items()):
+                pending[code] = [key for key in keys if any(p.remaining for p in positions[key].values())]
+                if not pending[code]:
+                    del pending[code]
             if not demands:
                 continue
             receipt = control / f'{day}-{session[0]}.json'
@@ -286,25 +309,22 @@ def replay_carry(inputs, daily, positions, scheduled, dates, end, control):
     return pending, marks, delist_dates, dict(totals)
 
 
-def mark_remaining(positions, pending, marks, dates, end):
+def mark_remaining(positions, pending, marks, dates, end, *, signed_days):
     """Read only remaining stock keys backwards until a latest price is observed."""
     stats = Counter()
     need = set(pending)
-    start = date.fromisoformat(dates[0])
-    day = date.fromisoformat(end)
-    while need and day >= start:
-        if is_trading_day(day):
-            name = day.isoformat()
-            for code, raw in query(name, need, [(9 * 60 * MINUTE, 16 * 60 * MINUTE)], stats, sparse=True):
-                if raw.empty:
-                    continue
-                frame = normalize_quotes(raw, day=name, codes=[code])
-                last = frame.loc[frame.last_price.gt(0)].tail(1)
-                if not last.empty:
-                    row = last.iloc[0]
-                    marks[code] = int(row.source_event_time.value), float(row.last_price)
-                    need.remove(code)
-        day -= timedelta(days=1)
+    for day in reversed(list(calendar_until(dates, end, signed_days=signed_days))):
+        if not need:
+            break
+        for code, raw in query(day, need, [(9 * 60 * MINUTE, 16 * 60 * MINUTE)], stats, sparse=True):
+            if raw.empty:
+                continue
+            frame = normalize_quotes(raw, day=day, codes=[code])
+            last = frame.loc[frame.last_price.gt(0)].tail(1)
+            if not last.empty:
+                row = last.iloc[0]
+                marks[code] = int(row.source_event_time.value), float(row.last_price)
+                need.remove(code)
     if need:
         raise ContractError(f'No terminal latest price found for {sorted(need)}')
     for code, keys in pending.items():

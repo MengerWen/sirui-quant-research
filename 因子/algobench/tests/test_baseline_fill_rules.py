@@ -27,8 +27,9 @@ def test_unfilled_entry_stays_cash(side, expected):
 
 @pytest.mark.parametrize('side', ['long', 'short'])
 def test_retry_partial_minute_then_full(side):
-    times = np.r_[np.arange(0, 30, 3), np.arange(60, 120, 3)] * SECOND
-    source = QuoteSide(times, np.where(times < MINUTE, 12., 8.), np.ones(len(times)), 120 * SECOND)
+    times = np.r_[np.arange(0, 33, 3), np.arange(60, 120, 3)] * SECOND
+    quantity = np.where(times == 30 * SECOND, 0, 1)
+    source = QuoteSide(times, np.where(times < MINUTE, 12., 8.), quantity, 120 * SECOND)
     lot = Position(side, 1., 10.)
     for fill in source.minute_slices(0):
         lot.fill(fill)
@@ -85,3 +86,9 @@ def test_delisting_and_terminal_valuation(side):
     expected = -.2 if side == 'long' else .25
     assert marked.planned_return() == pytest.approx(.5 * .75 * expected)
     assert marked.outstanding(3 * DAY) == .375
+
+
+def test_sparse_unchanged_book_carries_to_next_snapshot():
+    source = QuoteSide([0, 27 * SECOND], [10, 12], [100, 100], MINUTE)
+    trades = list(source.minute_slices(0))
+    assert trades == [ExitSlice(MINUTE, 1., (27*10 + 33*12) / 60)]

@@ -102,7 +102,8 @@ def run_replay(args, inputs, dates, control, output, objects, admission, gate):
     started = active_monotonic()
     endpoint_sql = {}
     if not args.pilot:
-        args.data_through, endpoint_sql = verified_data_end(inputs.account, dates[-1], args.data_through)
+        args.data_through, endpoint_sql = verified_data_end(inputs.account, dates[-1], args.data_through,
+                                                            signed_days=inputs.dates)
     states = read_open_state(inputs, dates, control, pilot=args.pilot)
     daily, window_sql = prepare(inputs, states, dates, control, pilot=args.pilot)
     positions, scheduled = make_positions(daily)
@@ -113,10 +114,10 @@ def run_replay(args, inputs, dates, control, output, objects, admission, gate):
         carry_root.mkdir(exist_ok=True)
     pending, marks, delists, carry_sql = replay_carry(inputs, daily, positions, scheduled, dates,
                                                       args.data_through, carry_root)
-    mark_sql = mark_remaining(positions, pending, marks, dates, args.data_through)
+    mark_sql = mark_remaining(positions, pending, marks, dates, args.data_through, signed_days=inputs.dates)
     members = load_membership(inputs, args.membership, dates) if args.membership else None
     prev = dict(read_previous(inputs))
-    calendar = list(calendar_until(dates, args.data_through))
+    calendar = list(calendar_until(dates, args.data_through, signed_days=inputs.dates))
     result = evaluate(daily, positions, prev, membership=members, calendar=calendar)
     portfolios, legs, pages, stats, ranks, audits, terminal, delays = result
     metrics = history_results(portfolios)
