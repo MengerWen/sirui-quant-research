@@ -1,0 +1,171 @@
+"""Selection and execution for the F1–F9 frozen-baseline replay."""
+from __future__ import annotations
+
+from dataclasses import dataclass, field
+from math import fsum
+
+import numpy as np
+
+from .open5m_330_evaluation import select_quantile_group
+
+
+SECOND = 1_000_000_000
+MINUTE = 60 * SECOND
+OPEN_AM = (9 * 60 + 30) * MINUTE
+CLOSE_AM = (11 * 60 + 30) * MINUTE
+OPEN_PM = 13 * 60 * MINUTE
+CLOSE_PM = (14 * 60 + 57) * MINUTE
+DECISION = (9 * 60 + 35) * MINUTE
+DAY = 24 * 60 * MINUTE
+
+
+def book_present(prices, quantities):
+    prices, quantities = np.asarray(prices, float), np.asarray(quantities, float)
+    return np.isfinite(prices) & (prices > 0) & np.isfinite(quantities) & (quantities > 0)
+
+
+def select(scores, eligible, q, *, side):
+    admitted = np.flatnonzero(eligible)
+    if not admitted.size:
+        return admitted
+    tail = 'top' if side == 'long' else 'bottom'
+    return admitted[select_quantile_group(np.asarray(scores)[admitted], quantile=q, tail=tail).members]
+
+
+@dataclass(frozen=True)
+class ExitSlice:
+    stamp: int
+    fraction: float
+    price: float
+
+
+class QuoteSide:
+    """One session, with a maximum quote lifetime at gaps in the snapshot stream."""
+
+    def __init__(self, times, prices, quantities, end, *, lifetime=3 * SECOND):
+        times = np.asarray(times, dtype=np.int64)
+        prices = np.asarray(prices, dtype=float)
+        if (times.ndim != 1 or times.shape != prices.shape or times.shape != np.shape(quantities)
+                or np.any(times[1:] <= times[:-1]) or np.any(times >= end) or lifetime <= 0):
+            raise ValueError('Invalid session quote grid')
+        ends = np.minimum(np.r_[times[1:], end][:len(times)], times + lifetime)
+        valid = book_present(prices, quantities)
+        self.starts, self.ends, self.prices = times[valid], ends[valid], prices[valid]
+        self.end = end
+
+    def measure(self, start, end):
+        left = self.ends.searchsorted(start, side='right')
+        right = self.starts.searchsorted(end, side='left')
+        overlap = np.minimum(self.ends[left:right], end) - np.maximum(self.starts[left:right], start)
+        duration = int(overlap.sum())
+        price = float(overlap @ self.prices[left:right]) / duration if duration else 0.
+        return duration, price
+
+    def minute_slices(self, start):
+        i = self.starts.searchsorted(start, side='left')
+        while i < len(self.starts):
+            begin = int(self.starts[i])
+            end = min(begin + MINUTE, self.end)
+            duration, price = self.measure(begin, end)
+            yield ExitSlice(end, duration / MINUTE, price)
+            if duration == MINUTE:
+                break
+            i = self.starts.searchsorted(end, side='left')
+
+    def scheduled_slice(self, start):
+        duration, price = self.measure(start, self.end)
+        if duration:
+            yield ExitSlice(self.end, duration / (self.end - start), price)
+
+
+@dataclass
+class Position:
+    """Fractions are relative to actual entry quantity. Each retry acts on the remainder."""
+
+    side: str
+    entry_fraction: float
+    entry_price: float
+    remaining: float = 1.
+    sales: list[ExitSlice] = field(default_factory=list)
+    terminal: str = ''
+    terminal_stamp: int = 0
+    terminal_price: float = 0.
+
+    def __post_init__(self):
+        if self.side not in ('long', 'short') or not 0 <= self.entry_fraction <= 1:
+            raise ValueError('Invalid entry fraction or direction')
+        if self.entry_fraction == 0:
+            self.remaining = 0.
+        elif not np.isfinite(self.entry_price) or self.entry_price <= 0:
+            raise ValueError('Filled entry requires a positive price')
+
+    def fill(self, trade):
+        if not 0 <= trade.fraction <= 1:
+            raise ValueError('Invalid exit fraction')
+        if not self.remaining or not trade.fraction:
+            return
+        if (not np.isfinite(trade.price) or trade.price <= 0
+                or self.sales and trade.stamp < self.sales[-1].stamp):
+            raise ValueError('Invalid exit price or chronology')
+        self.sales.append(ExitSlice(trade.stamp, self.remaining * trade.fraction, trade.price))
+        self.remaining *= 1 - trade.fraction
+
+    def finish(self, *, stamp, delisted=False, last_price=0.):
+        if self.remaining <= 0:
+            return
+        if not delisted and (not np.isfinite(last_price) or last_price <= 0):
+            raise ValueError('Open position requires a valid terminal valuation')
+        self.terminal = 'delisted' if delisted else 'marked'
+        self.terminal_stamp = stamp
+        self.terminal_price = float(last_price)
+
+    @property
+    def released(self):
+        if self.terminal == 'delisted':
+            return self.terminal_stamp
+        if not self.remaining and self.sales:
+            return self.sales[-1].stamp
+        return np.iinfo(np.int64).max if self.remaining else 0
+
+    def outstanding(self, stamp):
+        if stamp >= self.released:
+            return 0.
+        exited = fsum(sale.fraction for sale in self.sales if sale.stamp <= stamp)
+        return self.entry_fraction * max(0., 1 - exited)
+
+    def planned_return(self):
+        if self.remaining and not self.terminal:
+            raise ValueError('Open position requires terminal valuation')
+        direction = self.side
+
+        def tranche(price):
+            return price / self.entry_price - 1 if direction == 'long' else self.entry_price / price - 1
+
+        realized = fsum(sale.fraction * tranche(sale.price) for sale in self.sales)
+        if self.terminal == 'delisted':
+            realized -= self.remaining
+        if self.terminal == 'marked':
+            realized += self.remaining * tranche(self.terminal_price)
+        return self.entry_fraction * realized
+
+
+@dataclass
+class LegState:
+    """Track a single configuration, independently of other q, horizons and legs."""
+
+    held: dict = field(default_factory=dict)
+
+    def trade(self, scores, codes, eligible, positions, stamp, q, *, side):
+        self.held = {code: (lot, weight) for code, (lot, weight) in self.held.items()
+                     if lot.released > stamp}
+        occupied = fsum(lot.outstanding(stamp) * weight for lot, weight in self.held.values())
+        blocked = np.isin(codes, list(self.held))
+        selected = select(scores, np.asarray(eligible, bool) & ~blocked, q, side=side)
+        if not selected.size:
+            return selected, 0., occupied, int((blocked & eligible).sum())
+        for i in selected:
+            lot = positions[i]
+            if lot.released > stamp and lot.entry_fraction:
+                self.held[codes[i]] = lot, 1. / len(selected)
+        result = fsum(positions[i].planned_return() for i in selected) / len(selected)
+        return selected, result, occupied, int((blocked & eligible).sum())
