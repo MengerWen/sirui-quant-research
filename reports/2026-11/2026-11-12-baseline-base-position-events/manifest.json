@@ -1,0 +1,107 @@
+{
+  "schema": "base-position-source-evidence-manifest-v1",
+  "byte_contract": "Git staged blob bytes; manifest excludes itself",
+  "probe_code_sha": "2f610f91a5f844d196ed6ad7fd7896c367367843",
+  "checks": [
+    "python_AST",
+    "snapshot_compressed_and_payload_sha256",
+    "snapshot_count_and_numeric_fields",
+    "25_event_reproduction",
+    "membership_count_conservation",
+    "prior_publication_request_date",
+    "JSON_parse",
+    "git_diff_check"
+  ],
+  "files": [
+    {
+      "path": "csi-authorized-agents.json",
+      "bytes": 2570,
+      "sha256": "0ad7fddda50b8cd2982dcf9fb737c2567352beef2658cb358ef007e9566f6c0f"
+    },
+    {
+      "path": "csi-technical-documents.json",
+      "bytes": 2138,
+      "sha256": "30f55bcf0c37c9c11772c014c94001ad6f7b26c9c0c46c0ddafeef3e4c1190ea"
+    },
+    {
+      "path": "doris-catalog.json",
+      "bytes": 599,
+      "sha256": "0f9c3300b22b49d52cdcc2585d4eebd28d5813f25f8a1aa8c64046db371e6510"
+    },
+    {
+      "path": "doris-relevant-schemas.json",
+      "bytes": 3606,
+      "sha256": "a5f5c564a3653d79e5780952f1bb9a8fb0a5f232020f55cfb2bdaf0e40567e0b"
+    },
+    {
+      "path": "events.json",
+      "bytes": 60499,
+      "sha256": "c81515c83c088c13f735ce73ef3c38ff141f619f6ad370427dd110ab41881533"
+    },
+    {
+      "path": "local-cleanup.json",
+      "bytes": 355,
+      "sha256": "b428f3242a7f22f6ec11363c2a2f476c0def2bea28c42a4044b15ca3df222078"
+    },
+    {
+      "path": "rq-initialization-2024-06-27.json.xz",
+      "bytes": 6188,
+      "sha256": "6eed9ea77d54d92c080911e8d4ae1de501f651daaa9bbab807d90f928e6ca6be"
+    },
+    {
+      "path": "rq-initialization-2024-06-28.json.xz",
+      "bytes": 6116,
+      "sha256": "dbcae62ba077f7c4ad40020129137329fc5c7944884e0d69a9b0718fa21fef9c"
+    },
+    {
+      "path": "rq-initialization-probe.json",
+      "bytes": 11261,
+      "sha256": "6534a1f5ed190375bcd14a47fc777e11e9e4ca36a9fb777509667607a788d0cd"
+    },
+    {
+      "path": "rq-sdk-interfaces.json",
+      "bytes": 14524,
+      "sha256": "0da23f618770021bc7e374ed768a6a1c200b6766f15bd0234170cd5871420ea9"
+    },
+    {
+      "path": "server-data-catalog.json",
+      "bytes": 4753,
+      "sha256": "dac3103c74757f41827b76a6b9a972b76cad324c6f01dab84382a34a0bd062c5"
+    },
+    {
+      "path": "server-source-entries.json",
+      "bytes": 2481,
+      "sha256": "1f7513354eeb3e9a48313a0f70ae5a3824b4861494f05399c9ce0fef0b6d09da"
+    },
+    {
+      "path": "source-ledger.json",
+      "bytes": 3983,
+      "sha256": "4adae4d82ae71e3cf2bcea8693221e39e95317298c2c1141b60b9e95e2281226"
+    },
+    {
+      "path": "wangly-data-subcatalog.json",
+      "bytes": 1017,
+      "sha256": "9db69c97366d7e4a07310f96e0a894677789081c6085020fae8c087f5673ebfc"
+    },
+    {
+      "path": "wangly-preflight.json",
+      "bytes": 1795,
+      "sha256": "0561bea2e9b336d99f5dd74c3de6ff4afe09c194008badafcf57e55db31a265c"
+    },
+    {
+      "path": "wangly-sync.json",
+      "bytes": 4603,
+      "sha256": "5922f24fa8cf556a0b797c0598a025b99432b49e68dc3092c14a133f11edf6d8"
+    },
+    {
+      "path": "wenjie-preflight.json",
+      "bytes": 1978,
+      "sha256": "ff0d7d2ba8c0cc95df2a042fc372198e7b0d4d2e286ae141c89c5c29ffe45f62"
+    },
+    {
+      "path": "wind-connection-probe.json",
+      "bytes": 440,
+      "sha256": "316602d5906f12f631b8005f8b3e8550837ce102f55b06090a6f9421494c3797"
+    }
+  ]
+}

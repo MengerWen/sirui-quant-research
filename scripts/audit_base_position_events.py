@@ -9,6 +9,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 COMPONENTS = ROOT / 'reports/2026-11/2026-11-11-baseline-base-position-p0/components-probe.json.xz'
 PROBE = ROOT / 'reports/2026-11/2026-11-12-baseline-base-position-p0/rq-daily-probe.json'
+INITIALIZATION = ROOT / 'reports/2026-11/2026-11-12-baseline-base-position-events/rq-initialization-probe.json'
 
 
 def load_sources():
@@ -21,17 +22,21 @@ def load_sources():
 
 
 def events(rows):
-    result, previous = [], None
+    result, previous, previous_day = [], None, None
     for row in rows:
         current = {c for c in row['members'] if c.endswith(('.XSHE', '.XSHG'))}
         if previous is not None and current != previous and row['date'] >= '2024-07-01':
             result.append(dict(effective_date=row['date'], event_type='membership_change',
+                previous_trading_date=previous_day,
+                requested_official_file='932000weightnextday' + previous_day.replace('-', '') + '.zip',
+                requested_file_status='specification_based_request_not_observed_file',
                 source_create_time=row['source_create_time'],
                 added=sorted(current - previous), removed=sorted(previous - current),
                 members_before=len(previous), members_after=len(current),
                 weights_status='not_verified', publication_status='not_verified',
                 required='effective target holdings for the new mainland membership'))
         previous = current
+        previous_day = row['date']
     return result
 
 
@@ -52,16 +57,27 @@ def scope_comparison(rows, probe):
 
 def main():
     rows, probe = load_sources()
+    init = json.loads(INITIALIZATION.read_text(encoding='utf-8'))
+    candidate, = [r for r in init['records']
+                  if r.get('date') == '2024-06-28' and r.get('status') == 'completed']
+    if (not candidate['finite'] or not candidate['positive'] or candidate['duplicates']
+            or candidate['missing'] or candidate['extra']):
+        raise ValueError('initialization_snapshot_not_matched')
     member_map = {r['date']: set(r['members']) for r in rows}
     result = dict(schema='base-position-event-source-audit-v1',
         initialization=dict(evaluation_start='2024-07-01', candidate_reference_date='2024-06-28',
             membership_matches_evaluation_start=member_map['2024-06-28'] == member_map['2024-07-01'],
-            snapshot_status='not_verified', publication_status='not_verified',
+            snapshot_status='rq_month_end_membership_and_numeric_checks_passed',
+            snapshot_rows=candidate['rows'], snapshot_weight_sum=candidate['weight_sum'],
+            snapshot_sha256=candidate['payload_sha256'], publication_status='not_provided_by_interface',
+            requested_official_file='932000weightnextday20240628.zip',
+            requested_file_status='specification_based_request_not_observed_file',
             price_reference_requirement='same timestamp as weight snapshot'),
         membership_events=events(rows), scope_comparison=scope_comparison(rows, probe),
         internal_share_or_factor_events=dict(status='not_enumerated',
             required='official share and weight-factor event feed, including events without membership changes'),
-        rq_calls_before_this_round=dict(data=6, initialization=4, limit=50))
+        rq_calls_before_this_round=dict(data=6, initialization=4, limit=50),
+        rq_calls_after_this_round=dict(data=8, initialization=5, total=13, limit=50))
     print(json.dumps(result, ensure_ascii=False, indent=2))
 
 

@@ -1,0 +1,137 @@
+[
+  {
+    "account": "wenjie",
+    "config_files": [],
+    "prefixes": [
+      {
+        "prefix": "",
+        "truncated": "false",
+        "directories": [
+          ".cache/",
+          ".venvs/",
+          "bin/",
+          "data/",
+          "outputs/",
+          "python-envs/",
+          "scratch/",
+          "sirui-quant-research-a4f9d35/",
+          "sirui-quant-research-zero-pair/",
+          "sirui-quant-research.git-s3fs-backup-20260716-152902/",
+          "sirui-quant-research/",
+          "tmp/"
+        ],
+        "objects": []
+      },
+      {
+        "prefix": "data/",
+        "truncated": "false",
+        "directories": [],
+        "objects": [
+          "data/"
+        ]
+      },
+      {
+        "prefix": "datasets/",
+        "truncated": "false",
+        "directories": [],
+        "objects": []
+      },
+      {
+        "prefix": "outputs/sirui/",
+        "error_type": "StorageError"
+      }
+    ]
+  },
+  {
+    "account": "wangly",
+    "config_files": [],
+    "prefixes": [
+      {
+        "prefix": "",
+        "truncated": "false",
+        "directories": [
+          ".venvs/",
+          "home/",
+          "outputs/",
+          "scratch/"
+        ],
+        "objects": [
+          "_write_test",
+          "build_snapshot_100ms.py",
+          "read_day_parquet.py"
+        ]
+      },
+      {
+        "prefix": "data/",
+        "truncated": "false",
+        "directories": [],
+        "objects": []
+      },
+      {
+        "prefix": "datasets/",
+        "truncated": "false",
+        "directories": [],
+        "objects": []
+      },
+      {
+        "prefix": "outputs/sirui/",
+        "truncated": "false",
+        "directories": [
+          "outputs/sirui/acceptance/",
+          "outputs/sirui/algobench/",
+          "outputs/sirui/cleanup-archives/",
+          "outputs/sirui/code-archives/",
+          "outputs/sirui/corrected-replay-344-recalibration-20261020/",
+          "outputs/sirui/diagnostics/",
+          "outputs/sirui/doris-query-shapes-20261009T071158Z/",
+          "outputs/sirui/environment/",
+          "outputs/sirui/f40-daily-baseline-20261023-r01/",
+          "outputs/sirui/f40-daily-baseline-20261023-r02/",
+          "outputs/sirui/f40-full-period-20261024/",
+          "outputs/sirui/f40-p75-20261024/",
+          "outputs/sirui/factor-candidates/",
+          "outputs/sirui/formal-results/",
+          "outputs/sirui/full-recompute-admission-20261020/",
+          "outputs/sirui/imported/",
+          "outputs/sirui/model-szse344-b/",
+          "outputs/sirui/open5m-cancel-phase-30s-20260630-593bda452989-20260905T120102Z/",
+          "outputs/sirui/open5m-cancel-phase-30s-20260630-c0cd21bf2334-20260905T121009Z/",
+          "outputs/sirui/open5m-cancel-phase-30s-20260630-c0cd21bf2334-20260905T121118Z/",
+          "outputs/sirui/open5m-cancel-phase-benchmark-20260630-16f3b1e20dd8-20260905T114244Z/",
+          "outputs/sirui/open5m-cancel-phase-benchmark-20260630-6257c2aa82ef-20260905T113259Z/",
+          "outputs/sirui/open5m-cancel-phase-benchmark-20260630-b55d89e2d1b3-20260905T113108Z/",
+          "outputs/sirui/open5m-cancel-phase-benchmark-20260630-db405a9cd117-20260905T113735Z/",
+          "outputs/sirui/pair-native-engine-20261027/",
+          "outputs/sirui/pair-native-engine-20261029/",
+          "outputs/sirui/published/",
+          "outputs/sirui/server-factor-smoke-20261020/",
+          "outputs/sirui/storage-cleanup/",
+          "outputs/sirui/system-disk-archive/",
+          "outputs/sirui/system-disk-cleanup/",
+          "outputs/sirui/szse-model328-performance-20261018/",
+          "outputs/sirui/szse-t1-structural-20261026/",
+          "outputs/sirui/szse-z3-speed-20261027/",
+          "outputs/sirui/szse344-absolute-returns-20261108/",
+          "outputs/sirui/szse344-b6-stage1-20261105-01a1a9ba/",
+          "outputs/sirui/szse344-b6-w5-20261106/",
+          "outputs/sirui/szse344-b6-w5-resume-20261106/",
+          "outputs/sirui/szse344-b6-w5-resume2-20261106/",
+          "outputs/sirui/szse344-collinearity-shap-20261108/",
+          "outputs/sirui/szse344-d24-p1-20261109/",
+          "outputs/sirui/szse344-labels-v2-20261104-01a1a0ce/",
+          "outputs/sirui/szse344-lr-v4-20261104-01a1a0ce/",
+          "outputs/sirui/szse344-quotes-v2b-20261104-01a1a0ce/",
+          "outputs/sirui/szse344-quotes-v3-20261104-01a1a0ce/",
+          "outputs/sirui/szse344-selection-test-20261107/",
+          "outputs/sirui/wangly-d2e-fill-20261110-01a1c40e/",
+          "outputs/sirui/wangly-d2e-fill-f1f9-20261111-01a1c956/"
+        ],
+        "objects": [
+          "outputs/sirui/",
+          "outputs/sirui/doris-query-shapes-20261009T071158Z.guard.json",
+          "outputs/sirui/doris-query-shapes-20261009T071158Z.log"
+        ]
+      }
+    ]
+  }
+]

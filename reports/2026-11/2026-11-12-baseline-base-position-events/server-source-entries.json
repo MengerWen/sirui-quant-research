@@ -1,0 +1,98 @@
+[
+  {
+    "account": "wenjie",
+    "home_entries": [
+      "src",
+      "<stdout>.ARCHIVED.md",
+      "mihomo-source.yml",
+      "perf-v2-ml",
+      "launcher.pid",
+      "sirui-notebook-cache",
+      " \\",
+      "perf-v2-tests",
+      "\\;",
+      "\\",
+      "50{n++}",
+      "lib",
+      "cd",
+      "sirui-ml-runs",
+      "sirui-interval-runs.ARCHIVED.md",
+      "sirui-fixed-history-runs.ARCHIVED.md",
+      "echo",
+      "hdd-store"
+    ],
+    "config_directories": [
+      "Code",
+      "sirui",
+      "procps",
+      "mihomo",
+      "uv",
+      "htop",
+      "matplotlib"
+    ],
+    "environment_key_names": [],
+    "minio_aliases": {
+      "capacity": "127.0.0.1",
+      "gcs": "storage.googleapis.com",
+      "local": "localhost",
+      "play": "play.min.io",
+      "quota": "127.0.0.1",
+      "s3": "s3.amazonaws.com",
+      "usage": "127.0.0.1"
+    },
+    "src_entries": [
+      "lightgbm-cuda-overlay",
+      "LightGBM-v4.7.0",
+      "buildtools-local",
+      "sirui-audit-memory-20260916.ARCHIVED.md",
+      "default-environment-20261020-wenjie.log",
+      "sirui-ml-v2-build-tools",
+      "sirui-quant-research-archive-open3m-derived-20260806.ARCHIVED.md",
+      "sirui-ml-v2-local",
+      "nccl-local",
+      "sirui-raw-bank-production-2c5cc452.ARCHIVED.md",
+      "sirui-complete-graph-memory-20260916.ARCHIVED.md",
+      "sirui-fixed16-validation-2aa206cc.ARCHIVED.md",
+      "sirui-quant-research-perf-v2.ARCHIVED.md",
+      "lightgbm-cuda-wheel-stage",
+      "perf-evidence-v2.ARCHIVED.md",
+      "sirui-quant-research-merge-handles.ARCHIVED.md",
+      "build-wheels",
+      "sirui-quant-research",
+      "sirui-quant-research-merge-speed.ARCHIVED.md",
+      "LIGHTGBM_CUDA_BUILD.log",
+      "sirui-quant-research-calibration-d4ab0ca.ARCHIVED.md",
+      "LIGHTGBM_CUDA_CONFIGURE.log",
+      "sirui-ea.bundle",
+      "sirui-raw-bank-production-c67c5524.ARCHIVED.md"
+    ]
+  },
+  {
+    "account": "wangly",
+    "home_entries": [
+      "lib",
+      "src",
+      "rql2_venv",
+      "hdd-store"
+    ],
+    "config_directories": [
+      "procps",
+      "sirui",
+      "Code",
+      "matplotlib",
+      "sirui-github-deploy"
+    ],
+    "environment_key_names": [],
+    "minio_aliases": {
+      "gcs": "storage.googleapis.com",
+      "local": "localhost",
+      "play": "play.min.io",
+      "s3": "s3.amazonaws.com",
+      "sirui-wangly": "127.0.0.1"
+    },
+    "src_entries": [
+      "default-environment-20261020-wangly.log",
+      "sirui-quant-research"
+    ]
+  }
+]

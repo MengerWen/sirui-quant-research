@@ -1,0 +1,41 @@
+[
+  {
+    "prefix": "outputs/sirui/factor-candidates/",
+    "truncated": "false",
+    "directories": [
+      "outputs/sirui/factor-candidates/batch1a/",
+      "outputs/sirui/factor-candidates/batch1c/",
+      "outputs/sirui/factor-candidates/batch2/",
+      "outputs/sirui/factor-candidates/batch3a/",
+      "outputs/sirui/factor-candidates/batch3b/",
+      "outputs/sirui/factor-candidates/round10/",
+      "outputs/sirui/factor-candidates/round11/",
+      "outputs/sirui/factor-candidates/round12/",
+      "outputs/sirui/factor-candidates/round8/",
+      "outputs/sirui/factor-candidates/round9/"
+    ],
+    "objects": [
+      "outputs/sirui/factor-candidates/"
+    ]
+  },
+  {
+    "prefix": "outputs/sirui/imported/",
+    "truncated": "false",
+    "directories": [
+      "outputs/sirui/imported/wenjie/"
+    ],
+    "objects": [
+      "outputs/sirui/imported/"
+    ]
+  },
+  {
+    "prefix": "home/",
+    "truncated": "false",
+    "directories": [
+      "home/wangly/"
+    ],
+    "objects": [
+      "home/"
+    ]
+  }
+]

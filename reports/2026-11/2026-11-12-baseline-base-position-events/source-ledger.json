@@ -1,0 +1,97 @@
+{
+  "checked_at": "2026-11-12T01:41:10.266816+00:00",
+  "model": {
+    "name": "gpt-6-astra",
+    "effort": "xhigh",
+    "observed_turn_context": "2026-11-12T01:23:06.893Z"
+  },
+  "official_spec": {
+    "url": "https://oss-ch.csindex.com.cn/technical-documentation/cms_add/20260112160427-中证指数数据文件服务规范V4.5.4.pdf",
+    "bytes": 490050,
+    "sha256": "5eed1d83aef3a3158f86bce9c454a4db2728f89a228f375ea451f6465c5d3f7e",
+    "pdf_pages": 53,
+    "actual_historical_files_obtained": 0,
+    "pdf_page_sections": {
+      "2": "A-share normal publication before 18:00; preliminary files after announcement",
+      "20": "section 2.3 file patterns; filename date denotes publication date",
+      "29-30": "section 3.2.3 next-day effective holdings and reference prices",
+      "31-32": "section 3.2.4 proposed constituents, future shares and current information",
+      "33-35": "sections 3.2.6-7 company actions and future/current index shares",
+      "36": "section 3.2.8 original file generation time, size and checksum"
+    }
+  },
+  "csi_public_faq": {
+    "url": "https://oss-ch.csindex.com.cn/offenquestion/%E5%B8%B8%E8%A7%81%E9%97%AE%E9%A2%98%E7%AD%94%E7%96%91.pdf",
+    "scope": "latest constituents and prior-month-end public weights; not an event-history endpoint"
+  },
+  "csi_portal": {
+    "url": "https://bss.csindex.com.cn/",
+    "observed_final_url": "https://bss.csindex.com.cn/user/login/en?redirect=%2Fwelcome",
+    "status": "login page; no authorized session established"
+  },
+  "rq": {
+    "docs": "https://www.ricequant.com/doc/rqdata/python/indices-mod",
+    "sdk_version": "3.5.3.1",
+    "initialization_candidate": "2024-06-28",
+    "matched_members": 2000,
+    "publication_evidence": false,
+    "representative_adjustment": "2026-06-15",
+    "missing_new_mainland": 177,
+    "removed_mainland_still_weighted": 174,
+    "excluded_bjse": 42,
+    "cumulative_calls": {
+      "data": 8,
+      "initialization": 5,
+      "total": 13,
+      "limit": 50
+    }
+  },
+  "company": {
+    "metadata_sql": 7,
+    "business_sql": 0,
+    "databases": [
+      "factors",
+      "l1",
+      "l2"
+    ],
+    "direct_weight_or_index_share_schema_found": false,
+    "etf_component_fields": "membership only; no quantity or weight",
+    "share_structure_fields": "ordinary total/circulation/free_circulation; no official index adjustments or publication time",
+    "corporate_action_payload": "generic JSON schema; payload not queried and not assumed to contain official index events",
+    "native_s3_metadata_requests": 11,
+    "wenjie_outputs_catalog": "read failed; not treated as empty"
+  },
+  "local_resource_search": {
+    "project_scope": "project docs, code, configs, meeting records, Ricequant examples; filenames in Desktop and Downloads",
+    "wind_registered_version": "24.3.0",
+    "wind_executable": "D:/MG/Wind/bin/windnet.exe",
+    "wind_running_before_and_after": false,
+    "wind_probe": "wind-connection-probe.json",
+    "wind_history_permission": "not_verified",
+    "other_installed_authorized_vendor_matches": 0
+  },
+  "cloud_search": {
+    "google_drive_queries": [
+      "中证",
+      "weightnextday",
+      "932000",
+      "\"指数权重\""
+    ],
+    "exact_weightnextday_matches": 0,
+    "exact_932000_matches": 0,
+    "relevant_result": "existing research discussion, not an official data archive",
+    "outlook_queries": [
+      "csindex.com.cn",
+      "\"中证指数\"",
+      "\"中证\" \"数据\"",
+      "\"万得\" OR \"聚源\" OR \"财汇\""
+    ],
+    "official_source_matches": 0,
+    "gmail_status": "not_searched: tool requires unavailable link_id"
+  },
+  "limitations": [
+    "No company-wide assertion: only currently authorized accounts, sources and connected searches were checked.",
+    "Current service specifications establish product capability, not historical availability or purchased entitlement.",
+    "No third-party contact, purchase, new account, model training or portfolio replay was performed."
+  ]
+}

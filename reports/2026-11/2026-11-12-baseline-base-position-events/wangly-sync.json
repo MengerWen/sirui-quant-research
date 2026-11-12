@@ -1,0 +1,53 @@
+{
+  "branch": {
+    "returncode": 0,
+    "stdout": "main\n",
+    "stderr": ""
+  },
+  "status_before": {
+    "returncode": 0,
+    "stdout": "",
+    "stderr": ""
+  },
+  "origin": {
+    "returncode": 0,
+    "stdout": "git@github.com:MengerWen/sirui-quant-research.git\n",
+    "stderr": ""
+  },
+  "quota": {
+    "returncode": 0,
+    "stdout": "Disk quotas for user wangly (uid 1007): \n     Filesystem  blocks   quota   limit   grace   files   quota   limit   grace\n      /dev/sdi2 8246476  10000000 10000000          100822       0       0        \n",
+    "stderr": "quota: Cannot stat() mounted device tmpfs: No such file or directory\nquota: Cannot stat() mounted device tmpfs: No such file or directory\n"
+  },
+  "references": "passed",
+  "remote": {
+    "returncode": 0,
+    "stdout": "2f610f91a5f844d196ed6ad7fd7896c367367843\trefs/heads/main\n",
+    "stderr": ""
+  },
+  "fetch": {
+    "returncode": 0,
+    "stdout": "",
+    "stderr": "From github.com:MengerWen/sirui-quant-research\n * branch                main       -> FETCH_HEAD\n   c4b31a365..2f610f91a  main       -> origin/main\n"
+  },
+  "merge": {
+    "returncode": 0,
+    "stdout": "Updating c4b31a365..2f610f91a\nFast-forward\n PLAN/2026-11-11-baseline-base-position.md          |   18 +-\n decisions/2026-11-11-base-position.md              |    4 +\n .../events.json                                    | 2323 +++++++++++++\n .../2026-11-12-baseline-base-position-p0.md        |   68 +\n .../factor-asof-audit.json                         | 3474 ++++++++++++++++++++\n .../gate-result.json                               |   43 +\n .../manifest.json                                  |   77 +\n .../rq-daily-probe.json                            | 3338 +++++++++++++++++++\n .../rq-factor-events.json.xz                       |  Bin 0 -> 119412 bytes\n .../rq-factor-probe.json                           |   31 +\n .../server-closeout.json                           |   13 +\n .../wangly-coverage-receipt.json                   |   11 +\n .../wangly-coverage.jsonl                          |   36 +\n .../wangly-reference-inventory.jsonl               |    1 +\n .../wangly-schemas.jsonl                           |    1 +\n .../wenjie-coverage-receipt.json                   |   11 +\n .../wenjie-coverage.jsonl                          |    7 +\n .../wenjie-reference-inventory.jsonl               |    3 +\n .../wenjie-schemas.jsonl                           |    5 +\n scripts/audit_base_position_events.py              |   69 +\n scripts/probe_baseline_base_position.py            |   29 +\n 21 files changed, 9560 insertions(+), 2 deletions(-)\n create mode 100644 reports/2026-11/2026-11-12-baseline-base-position-events/events.json\n create mode 100644 reports/2026-11/2026-11-12-baseline-base-position-p0.md\n create mode 100644 reports/2026-11/2026-11-12-baseline-base-position-p0/factor-asof-audit.json\n create mode 100644 reports/2026-11/2026-11-12-baseline-base-position-p0/gate-result.json\n create mode 100644 reports/2026-11/2026-11-12-baseline-base-position-p0/manifest.json\n create mode 100644 reports/2026-11/2026-11-12-baseline-base-position-p0/rq-daily-probe.json\n create mode 100644 reports/2026-11/2026-11-12-baseline-base-position-p0/rq-factor-events.json.xz\n create mode 100644 reports/2026-11/2026-11-12-baseline-base-position-p0/rq-factor-probe.json\n create mode 100644 reports/2026-11/2026-11-12-baseline-base-position-p0/server-closeout.json\n create mode 100644 reports/2026-11/2026-11-12-baseline-base-position-p0/wangly-coverage-receipt.json\n create mode 100644 reports/2026-11/2026-11-12-baseline-base-position-p0/wangly-coverage.jsonl\n create mode 100644 reports/2026-11/2026-11-12-baseline-base-position-p0/wangly-reference-inventory.jsonl\n create mode 100644 reports/2026-11/2026-11-12-baseline-base-position-p0/wangly-schemas.jsonl\n create mode 100644 reports/2026-11/2026-11-12-baseline-base-position-p0/wenjie-coverage-receipt.json\n create mode 100644 reports/2026-11/2026-11-12-baseline-base-position-p0/wenjie-coverage.jsonl\n create mode 100644 reports/2026-11/2026-11-12-baseline-base-position-p0/wenjie-reference-inventory.jsonl\n create mode 100644 reports/2026-11/2026-11-12-baseline-base-position-p0/wenjie-schemas.jsonl\n create mode 100644 scripts/audit_base_position_events.py\n",
+    "stderr": ""
+  },
+  "head": {
+    "returncode": 0,
+    "stdout": "2f610f91a5f844d196ed6ad7fd7896c367367843\n",
+    "stderr": ""
+  },
+  "status_after": {
+    "returncode": 0,
+    "stdout": "",
+    "stderr": ""
+  },
+  "instructions": {
+    "returncode": 0,
+    "stdout": "",
+    "stderr": ""
+  }
+}

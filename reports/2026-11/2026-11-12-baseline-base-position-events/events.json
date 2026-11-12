@@ -4,14 +4,22 @@
     "evaluation_start": "2024-07-01",
     "candidate_reference_date": "2024-06-28",
     "membership_matches_evaluation_start": true,
-    "snapshot_status": "not_verified",
-    "publication_status": "not_verified",
+    "snapshot_status": "rq_month_end_membership_and_numeric_checks_passed",
+    "snapshot_rows": 2000,
+    "snapshot_weight_sum": 0.99992,
+    "snapshot_sha256": "92cc28acb0d876a618f2f3aaee96c7ee47d351f19b7299d2eede246ceec4bcda",
+    "publication_status": "not_provided_by_interface",
+    "requested_official_file": "932000weightnextday20240628.zip",
+    "requested_file_status": "specification_based_request_not_observed_file",
     "price_reference_requirement": "same timestamp as weight snapshot"
   },
   "membership_events": [
     {
       "effective_date": "2024-08-07",
       "event_type": "membership_change",
+      "previous_trading_date": "2024-08-06",
+      "requested_official_file": "932000weightnextday20240806.zip",
+      "requested_file_status": "specification_based_request_not_observed_file",
       "source_create_time": "2024-08-06 19:23:24",
       "added": [
         "688685.XSHG"
@@ -28,6 +36,9 @@
     {
       "effective_date": "2024-08-12",
       "event_type": "membership_change",
+      "previous_trading_date": "2024-08-09",
+      "requested_official_file": "932000weightnextday20240809.zip",
+      "requested_file_status": "specification_based_request_not_observed_file",
       "source_create_time": "2024-08-09 06:23:25",
       "added": [
         "688291.XSHG"
@@ -44,6 +55,9 @@
     {
       "effective_date": "2024-08-26",
       "event_type": "membership_change",
+      "previous_trading_date": "2024-08-23",
+      "requested_official_file": "932000weightnextday20240823.zip",
+      "requested_file_status": "specification_based_request_not_observed_file",
       "source_create_time": "2024-08-23 19:23:27",
       "added": [
         "001288.XSHE"
@@ -60,6 +74,9 @@
     {
       "effective_date": "2024-09-11",
       "event_type": "membership_change",
+      "previous_trading_date": "2024-09-10",
+      "requested_official_file": "932000weightnextday20240910.zip",
+      "requested_file_status": "specification_based_request_not_observed_file",
       "source_create_time": "2024-09-11 09:23:25",
       "added": [
         "300235.XSHE"
@@ -76,6 +93,9 @@
     {
       "effective_date": "2024-09-18",
       "event_type": "membership_change",
+      "previous_trading_date": "2024-09-13",
+      "requested_official_file": "932000weightnextday20240913.zip",
+      "requested_file_status": "specification_based_request_not_observed_file",
       "source_create_time": "2024-09-13 06:23:25",
       "added": [
         "688428.XSHG"
@@ -92,6 +112,9 @@
     {
       "effective_date": "2024-12-16",
       "event_type": "membership_change",
+      "previous_trading_date": "2024-12-13",
+      "requested_official_file": "932000weightnextday20241213.zip",
+      "requested_file_status": "specification_based_request_not_observed_file",
       "source_create_time": "2024-12-13 06:23:38",
       "added": [
         "000017.XSHE",
@@ -393,6 +416,9 @@
     {
       "effective_date": "2025-03-17",
       "event_type": "membership_change",
+      "previous_trading_date": "2025-03-14",
+      "requested_official_file": "932000weightnextday20250314.zip",
+      "requested_file_status": "specification_based_request_not_observed_file",
       "source_create_time": "2025-03-14 06:23:30",
       "added": [
         "603020.XSHG"
@@ -409,6 +435,9 @@
     {
       "effective_date": "2025-04-14",
       "event_type": "membership_change",
+      "previous_trading_date": "2025-04-11",
+      "requested_official_file": "932000weightnextday20250411.zip",
+      "requested_file_status": "specification_based_request_not_observed_file",
       "source_create_time": "2025-04-11 06:23:28",
       "added": [
         "002692.XSHE",
@@ -431,6 +460,9 @@
     {
       "effective_date": "2025-05-12",
       "event_type": "membership_change",
+      "previous_trading_date": "2025-05-09",
+      "requested_official_file": "932000weightnextday20250509.zip",
+      "requested_file_status": "specification_based_request_not_observed_file",
       "source_create_time": "2025-05-09 06:23:32",
       "added": [
         "001206.XSHE",
@@ -503,6 +535,9 @@
     {
       "effective_date": "2025-06-16",
       "event_type": "membership_change",
+      "previous_trading_date": "2025-06-13",
+      "requested_official_file": "932000weightnextday20250613.zip",
+      "requested_file_status": "specification_based_request_not_observed_file",
       "source_create_time": "2025-06-13 06:23:47",
       "added": [
         "000560.XSHE",
@@ -882,6 +917,9 @@
     {
       "effective_date": "2025-08-11",
       "event_type": "membership_change",
+      "previous_trading_date": "2025-08-08",
+      "requested_official_file": "932000weightnextday20250808.zip",
+      "requested_file_status": "specification_based_request_not_observed_file",
       "source_create_time": "2025-08-08 06:23:32",
       "added": [
         "301042.XSHE",
@@ -901,6 +939,9 @@
     {
       "effective_date": "2025-09-15",
       "event_type": "membership_change",
+      "previous_trading_date": "2025-09-12",
+      "requested_official_file": "932000weightnextday20250912.zip",
+      "requested_file_status": "specification_based_request_not_observed_file",
       "source_create_time": "2025-09-12 06:23:25",
       "added": [
         "603683.XSHG"
@@ -917,6 +958,9 @@
     {
       "effective_date": "2025-10-13",
       "event_type": "membership_change",
+      "previous_trading_date": "2025-10-10",
+      "requested_official_file": "932000weightnextday20251010.zip",
+      "requested_file_status": "specification_based_request_not_observed_file",
       "source_create_time": "2025-10-10 09:23:21",
       "added": [],
       "removed": [
@@ -931,6 +975,9 @@
     {
       "effective_date": "2025-11-17",
       "event_type": "membership_change",
+      "previous_trading_date": "2025-11-14",
+      "requested_official_file": "932000weightnextday20251114.zip",
+      "requested_file_status": "specification_based_request_not_observed_file",
       "source_create_time": "2025-11-14 06:23:28",
       "added": [
         "603150.XSHG",
@@ -949,6 +996,9 @@
     {
       "effective_date": "2025-12-15",
       "event_type": "membership_change",
+      "previous_trading_date": "2025-12-12",
+      "requested_official_file": "932000weightnextday20251212.zip",
+      "requested_file_status": "specification_based_request_not_observed_file",
       "source_create_time": "2025-12-01 19:23:31",
       "added": [
         "000025.XSHE",
@@ -1296,6 +1346,9 @@
     {
       "effective_date": "2026-01-12",
       "event_type": "membership_change",
+      "previous_trading_date": "2026-01-09",
+      "requested_official_file": "932000weightnextday20260109.zip",
+      "requested_file_status": "specification_based_request_not_observed_file",
       "source_create_time": "2026-01-07 06:23:30",
       "added": [
         "002862.XSHE",
@@ -1316,6 +1369,9 @@
     {
       "effective_date": "2026-02-05",
       "event_type": "membership_change",
+      "previous_trading_date": "2026-02-04",
+      "requested_official_file": "932000weightnextday20260204.zip",
+      "requested_file_status": "specification_based_request_not_observed_file",
       "source_create_time": "2026-02-02 19:23:29",
       "added": [
         "301557.XSHE"
@@ -1332,6 +1388,9 @@
     {
       "effective_date": "2026-03-16",
       "event_type": "membership_change",
+      "previous_trading_date": "2026-03-13",
+      "requested_official_file": "932000weightnextday20260313.zip",
+      "requested_file_status": "specification_based_request_not_observed_file",
       "source_create_time": "2026-03-03 19:23:17",
       "added": [
         "300871.XSHE",
@@ -1350,6 +1409,9 @@
     {
       "effective_date": "2026-04-13",
       "event_type": "membership_change",
+      "previous_trading_date": "2026-04-10",
+      "requested_official_file": "932000weightnextday20260410.zip",
+      "requested_file_status": "specification_based_request_not_observed_file",
       "source_create_time": "2026-04-03 19:23:25",
       "added": [
         "003016.XSHE",
@@ -1368,6 +1430,9 @@
     {
       "effective_date": "2026-05-11",
       "event_type": "membership_change",
+      "previous_trading_date": "2026-05-08",
+      "requested_official_file": "932000weightnextday20260508.zip",
+      "requested_file_status": "specification_based_request_not_observed_file",
       "source_create_time": "2026-05-07 19:27:22",
       "added": [
         "000407.XSHE",
@@ -1475,6 +1540,9 @@
     {
       "effective_date": "2026-06-15",
       "event_type": "membership_change",
+      "previous_trading_date": "2026-06-12",
+      "requested_official_file": "932000weightnextday20260612.zip",
+      "requested_file_status": "specification_based_request_not_observed_file",
       "source_create_time": "2026-06-01 19:23:53",
       "added": [
         "000019.XSHE",
@@ -1840,6 +1908,9 @@
     {
       "effective_date": "2026-08-17",
       "event_type": "membership_change",
+      "previous_trading_date": "2026-08-14",
+      "requested_official_file": "932000weightnextday20260814.zip",
+      "requested_file_status": "specification_based_request_not_observed_file",
       "source_create_time": "2026-08-07 19:23:19",
       "added": [
         "301386.XSHE",
@@ -1858,6 +1929,9 @@
     {
       "effective_date": "2026-09-14",
       "event_type": "membership_change",
+      "previous_trading_date": "2026-09-11",
+      "requested_official_file": "932000weightnextday20260911.zip",
+      "requested_file_status": "specification_based_request_not_observed_file",
       "source_create_time": "2026-09-02 06:23:25",
       "added": [
         "603608.XSHG"
@@ -1874,6 +1948,9 @@
     {
       "effective_date": "2026-10-12",
       "event_type": "membership_change",
+      "previous_trading_date": "2026-10-09",
+      "requested_official_file": "932000weightnextday20261009.zip",
+      "requested_file_status": "specification_based_request_not_observed_file",
       "source_create_time": "2026-10-09 19:23:21",
       "added": [
         "002259.XSHE"
@@ -1890,6 +1967,9 @@
     {
       "effective_date": "2026-10-19",
       "event_type": "membership_change",
+      "previous_trading_date": "2026-10-16",
+      "requested_official_file": "932000weightnextday20261016.zip",
+      "requested_file_status": "specification_based_request_not_observed_file",
       "source_create_time": "2026-10-14 19:23:25",
       "added": [
         "001268.XSHE"
@@ -2318,6 +2398,12 @@
   "rq_calls_before_this_round": {
     "data": 6,
     "initialization": 4,
+    "limit": 50
+  },
+  "rq_calls_after_this_round": {
+    "data": 8,
+    "initialization": 5,
+    "total": 13,
     "limit": 50
   }
 }

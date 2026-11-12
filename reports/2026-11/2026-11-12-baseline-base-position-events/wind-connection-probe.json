@@ -1,0 +1,12 @@
+{
+  "sdk": "D:\\MG\\Wind\\x64\\WindPy.py",
+  "sdk_sha256": "6fcc5c09e4fa3d9f5f9639b4a2b4962775c1122e28f8e6a6db1419666935fc01",
+  "python": "C:\\Python313\\python.exe",
+  "wait_seconds": 5,
+  "showmenu": false,
+  "temporary_file": "D:\\MG\\_TaskRuntime\\sirui\\base-position-p0-20261111-01a1c9ef\\site-packages\\WindPy.pth",
+  "connected_before": false,
+  "start_error_code": -2,
+  "connected_after": false,
+  "seconds": 0.2580804999997781
+}

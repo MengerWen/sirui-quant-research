@@ -1,0 +1,80 @@
+{
+  "url": "https://www.csindex.com.cn/csindex-home/dataServer/queryAgentslist",
+  "response": {
+    "code": "200",
+    "msg": "Success",
+    "data": [
+      {
+        "id": 2,
+        "indexDailyStaticData": true,
+        "indexDailyRealData": false,
+        "chineseMainland": true,
+        "chinaOutside": false,
+        "userName": "上海大智慧财汇数据科技有限公司",
+        "userEnName": "Financial China Information & Technology Co., Ltd",
+        "companyWebsite": "http://www.finchina.com/"
+      },
+      {
+        "id": 3,
+        "indexDailyStaticData": true,
+        "indexDailyRealData": false,
+        "chineseMainland": true,
+        "chinaOutside": false,
+        "userName": "上海恒生聚源数据服务有限公司",
+        "userEnName": "Gildata Service Co., Ltd",
+        "companyWebsite": "http://www.gildata.com.cn/"
+      },
+      {
+        "id": 4,
+        "indexDailyStaticData": true,
+        "indexDailyRealData": false,
+        "chineseMainland": true,
+        "chinaOutside": false,
+        "userName": "南京万得资讯科技有限公司",
+        "userEnName": "Nanjing Wind Information Co.,Ltd.",
+        "companyWebsite": "http://www.wind.com.cn/"
+      },
+      {
+        "id": 1,
+        "indexDailyStaticData": true,
+        "indexDailyRealData": false,
+        "chineseMainland": true,
+        "chinaOutside": false,
+        "userName": "东方财富信息股份有限公司",
+        "userEnName": "East Money Information Co., Ltd.",
+        "companyWebsite": "http://www.quant360.com/"
+      },
+      {
+        "id": 7,
+        "indexDailyStaticData": true,
+        "indexDailyRealData": false,
+        "chineseMainland": false,
+        "chinaOutside": true,
+        "userName": "FactSet Research Systems Inc.",
+        "userEnName": "FactSet Research Systems Inc.",
+        "companyWebsite": "http://www.factset.com/"
+      },
+      {
+        "id": 8,
+        "indexDailyStaticData": true,
+        "indexDailyRealData": false,
+        "chineseMainland": false,
+        "chinaOutside": true,
+        "userName": "RIMES Technologies Corporation",
+        "userEnName": "RIMES Technologies Corporation",
+        "companyWebsite": "http://www.rimes.com"
+      },
+      {
+        "id": 9,
+        "indexDailyStaticData": true,
+        "indexDailyRealData": false,
+        "chineseMainland": false,
+        "chinaOutside": true,
+        "userName": "Markit Equities Limited",
+        "userEnName": "Markit Equities Limited",
+        "companyWebsite": "http://www.markit.com/"
+      }
+    ],
+    "success": true
+  }
+}

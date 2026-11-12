@@ -1,0 +1,26 @@
+{
+  "url": "https://www.csindex.com.cn/csindex-home/webStatic/selectByPage?language=zh&page=technicalDocumentation",
+  "response": {
+    "code": "200",
+    "msg": "Success",
+    "data": [
+      {
+        "id": 35,
+        "webJson": "{\"list\":[{\"fileName\":\"钱龙各平台中证指数行情揭示说明\",\"filePath\":\"https://oss-ch.csindex.com.cn/technical-documentation/钱龙各平台中证指数行情揭示说明.pdf\",\"fileDate\":\"2021-09-13\",\"fileType\":\"pdf\"},{\"fileDate\":\"2026-08-03\",\"fileType\":\"pdf\",\"fileName\":\"中证指数行情传输接口规范(2.2)\",\"filePath\":\"https://oss-ch.csindex.com.cn/technical-documentation/cms_add/20260803092336-中证指数行情传输接口规范(2.2).pdf\"}]}",
+        "page": "technicalDocumentation",
+        "language": "zh",
+        "createTime": "2021-05-10",
+        "plate": "indexPress"
+      },
+      {
+        "id": 40,
+        "webJson": "{\"list\":[{\"fileName\":\"中证行业市盈率文件接口规范\",\"filePath\":\"https://oss-ch.csindex.com.cn/technical-documentation/中证行业市盈率文件接口规范.pdf\",\"fileDate\":\"2021-09-13\",\"fileType\":\"pdf\"},{\"fileDate\":\"2025-12-05\",\"fileType\":\"pdf\",\"fileName\":\"中证指数停复牌文件接口规范v1.2\",\"filePath\":\"https://oss-ch.csindex.com.cn/technical-documentation/cms_add/20251204165103-中证指数停复牌文件接口规范v1.2.pdf\"},{\"fileDate\":\"2026-01-12\",\"fileType\":\"pdf\",\"fileName\":\"中证指数数据文件服务规范（资讯商专用）V1.3.22\",\"filePath\":\"https://oss-ch.csindex.com.cn/technical-documentation/cms_add/20260112151836-中证指数数据文件服务规范（资讯商专用）V1.3.22.pdf\"},{\"fileDate\":\"2026-01-12\",\"fileType\":\"pdf\",\"fileName\":\"中证指数数据文件服务规范V4.5.4\",\"filePath\":\"https://oss-ch.csindex.com.cn/technical-documentation/cms_add/20260112160427-中证指数数据文件服务规范V4.5.4.pdf\"}]}",
+        "page": "technicalDocumentation",
+        "language": "zh",
+        "createTime": "2021-05-10",
+        "plate": "dataService"
+      }
+    ],
+    "success": true
+  }
+}
