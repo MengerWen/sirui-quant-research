@@ -38,6 +38,35 @@ def main():
     if hashlib.sha256(raw).hexdigest() != '8e7ac20e74ae7da1dc687f1b19baba682cdb80f9b9c7f0162ae7b0f72a6439c9':
         raise ValueError('membership_identity')
     members = {r['date']: set(r['members']) for r in json.loads(lzma.decompress(raw))['rows']}
+    if mode == 'initialization':
+        for day in ('2024-06-27', '2024-06-28'):
+            outside_window(allowed)
+            start = time.monotonic()
+            print(json.dumps(dict(status='request_started', api='index_weights', date=day)), flush=True)
+            data = rqdatac.index_weights('932000.INDX', date=day)
+            if data is None:
+                print(json.dumps(dict(status='empty', api='index_weights', date=day)), flush=True)
+                continue
+            codes = data.index.astype(str)
+            values = np.asarray(data, dtype=float)
+            actual = {c for c in codes if c.endswith(('.XSHG', '.XSHE'))}
+            expected = members[day]
+            payload = json.dumps(dict(zip(codes, values)), sort_keys=True, separators=(',', ':')).encode()
+            compressed = lzma.compress(payload)
+            if len(compressed) > 1 << 20:
+                raise ValueError('weight_evidence_budget')
+            print(json.dumps(dict(status='completed', api='index_weights', date=day,
+                rows=len(data), duplicates=int(codes.duplicated().sum()),
+                finite=bool(np.isfinite(values).all()), positive=bool((values > 0).all()),
+                weight_sum=float(values.sum()), missing=sorted(expected-actual),
+                extra=sorted(actual-expected), attributes=dict(data.attrs),
+                publication_status='not_provided_by_interface',
+                payload_sha256=hashlib.sha256(payload).hexdigest(),
+                compressed_sha256=hashlib.sha256(compressed).hexdigest(),
+                xz_base64=base64.b64encode(compressed).decode(),
+                seconds=time.monotonic()-start, python=sys.executable,
+                rqdatac_version=rqdatac.__version__), ensure_ascii=False), flush=True)
+        return
     if mode == 'factors':
         codes = sorted(set().union(*(v for d, v in members.items() if d >= '2024-06-14')))
         start = time.monotonic()
