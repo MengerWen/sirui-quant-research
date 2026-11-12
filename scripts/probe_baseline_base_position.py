@@ -27,6 +27,7 @@ def main():
     secret = json.load(sys.stdin)
     allowed = secret.pop('allow_trading_window', False)
     mode = secret.pop('mode', 'index')
+    days = secret.pop('days', [])
     outside_window(allowed)
     os.environ['RQDATAC_CONF'] = secret.pop('rqdatac_conf')
     if secret:
@@ -38,28 +39,42 @@ def main():
     if hashlib.sha256(raw).hexdigest() != '8e7ac20e74ae7da1dc687f1b19baba682cdb80f9b9c7f0162ae7b0f72a6439c9':
         raise ValueError('membership_identity')
     members = {r['date']: set(r['members']) for r in json.loads(lzma.decompress(raw))['rows']}
-    if mode == 'initialization':
-        for day in ('2024-06-27', '2024-06-28'):
+    if mode in ('initialization', 'event-weights'):
+        if mode == 'initialization':
+            days, api = ('2024-06-27', '2024-06-28'), 'index_weights'
+        else:
+            if (not isinstance(days, list) or not 1 <= len(days) <= 8
+                    or len(set(days)) != len(days) or any(day not in members for day in days)):
+                raise ValueError('invalid_event_probe_dates')
+            api = 'index_weights_ex'
+        for day in days:
             outside_window(allowed)
             start = time.monotonic()
-            print(json.dumps(dict(status='request_started', api='index_weights', date=day)), flush=True)
-            data = rqdatac.index_weights('932000.INDX', date=day)
+            print(json.dumps(dict(status='request_started', api=api, date=day)), flush=True)
+            data = getattr(rqdatac, api)('932000.INDX', date=day)
             if data is None:
-                print(json.dumps(dict(status='empty', api='index_weights', date=day)), flush=True)
+                print(json.dumps(dict(status='empty', api=api, date=day)), flush=True)
                 continue
             codes = data.index.astype(str)
             values = np.asarray(data, dtype=float)
             actual = {c for c in codes if c.endswith(('.XSHG', '.XSHE'))}
-            expected = members[day]
+            expected = {c for c in members[day] if c.endswith(('.XSHG', '.XSHE'))}
+            hs = codes.isin(actual)
+            mainland = values[hs]
             payload = json.dumps(dict(zip(codes, values)), sort_keys=True, separators=(',', ':')).encode()
             compressed = lzma.compress(payload)
             if len(compressed) > 1 << 20:
                 raise ValueError('weight_evidence_budget')
-            print(json.dumps(dict(status='completed', api='index_weights', date=day,
+            print(json.dumps(dict(status='completed', api=api, date=day,
                 rows=len(data), duplicates=int(codes.duplicated().sum()),
                 finite=bool(np.isfinite(values).all()), positive=bool((values > 0).all()),
                 weight_sum=float(values.sum()), missing=sorted(expected-actual),
                 extra=sorted(actual-expected), attributes=dict(data.attrs),
+                mainland_rows=len(mainland), expected_mainland_rows=len(expected),
+                mainland_finite=bool(np.isfinite(mainland).all()),
+                mainland_positive=bool((mainland > 0).all()),
+                mainland_nonpositive=sorted(c for c, v in zip(codes[hs], mainland) if v <= 0),
+                excluded_nonmainland=sorted(set(codes)-actual),
                 publication_status='not_provided_by_interface',
                 payload_sha256=hashlib.sha256(payload).hexdigest(),
                 compressed_sha256=hashlib.sha256(compressed).hexdigest(),
