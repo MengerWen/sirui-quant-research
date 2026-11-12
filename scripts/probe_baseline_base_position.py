@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 from datetime import datetime
+import base64
 import hashlib
 import json
 import lzma
@@ -12,10 +13,10 @@ import time
 from zoneinfo import ZoneInfo
 
 
-def outside_window():
+def outside_window(allowed=False):
     # 探针不建立后台任务，提前两分钟拒绝新调用以留出响应时间。
     now = datetime.now(ZoneInfo('Asia/Shanghai'))
-    if now.weekday() < 5 and '08:48' <= now.strftime('%H:%M') < '09:35':
+    if not allowed and now.weekday() < 5 and '08:48' <= now.strftime('%H:%M') < '09:35':
         raise RuntimeError('trading_window')
 
 
@@ -23,8 +24,10 @@ def main():
     import numpy as np
     import rqdatac
 
-    outside_window()
     secret = json.load(sys.stdin)
+    allowed = secret.pop('allow_trading_window', False)
+    mode = secret.pop('mode', 'index')
+    outside_window(allowed)
     os.environ['RQDATAC_CONF'] = secret.pop('rqdatac_conf')
     if secret:
         raise ValueError('unexpected_input')
@@ -35,8 +38,41 @@ def main():
     if hashlib.sha256(raw).hexdigest() != '8e7ac20e74ae7da1dc687f1b19baba682cdb80f9b9c7f0162ae7b0f72a6439c9':
         raise ValueError('membership_identity')
     members = {r['date']: set(r['members']) for r in json.loads(lzma.decompress(raw))['rows']}
+    if mode == 'factors':
+        codes = sorted(set().union(*(v for d, v in members.items() if d >= '2024-06-14')))
+        start = time.monotonic()
+        data = rqdatac.get_ex_factor(codes, end_date='2026-10-30').reset_index()
+        data['ex_date'] = data.ex_date.astype(str).str[:10]
+        fields = ['order_book_id', 'ex_date', 'ex_factor', 'ex_cum_factor']
+        data = data[fields].sort_values(['order_book_id', 'ex_date'], kind='stable')
+        if data.duplicated(['order_book_id', 'ex_date']).any():
+            raise ValueError('duplicate_factor_event')
+        values = data[['ex_factor', 'ex_cum_factor']].to_numpy(float)
+        if not np.isfinite(values).all() or (values <= 0).any() or (data.ex_date > '2026-10-30').any():
+            raise ValueError('invalid_factor_event')
+        # 全历史响应只保留建仓前最后一个种子及之后事件，其他行计哈希后释放。
+        seeds = data.loc[data.ex_date <= '2024-06-14'].groupby('order_book_id', sort=False).tail(1)
+        selected = data.loc[(data.ex_date > '2024-06-14') | data.index.isin(seeds.index)]
+        records = selected.to_dict('records')
+        payload = json.dumps(dict(index='932000.INDX', codes=codes, events=records,
+            seed_date='2024-06-14', cutoff='2026-10-30'), separators=(',', ':')).encode()
+        compressed = lzma.compress(payload)
+        if len(compressed) > 1 << 20:
+            raise ValueError('factor_evidence_budget')
+        print(json.dumps(dict(api='get_ex_factor', requested_codes=len(codes),
+            response_rows=len(data), retained_rows=len(selected), seed_codes=len(seeds),
+            without_pre_start_event=len(set(codes)-set(seeds.order_book_id)),
+            without_any_event=len(set(codes)-set(data.order_book_id)),
+            columns=fields, payload_sha256=hashlib.sha256(payload).hexdigest(),
+            response_values_sha256=hashlib.sha256(data.to_json(orient='split').encode()).hexdigest(),
+            compressed_sha256=hashlib.sha256(compressed).hexdigest(),
+            xz_base64=base64.b64encode(compressed).decode(), seconds=time.monotonic()-start,
+            allow_trading_window=allowed)), flush=True)
+        return
+    if mode != 'index':
+        raise ValueError('unknown_probe_mode')
     for day in ('2024-06-17', '2026-06-15'):
-        outside_window()
+        outside_window(allowed)
         start = time.monotonic()
         frame = rqdatac.index_weights_ex('932000.INDX', start_date=day, end_date=day)
         data = frame.reset_index()
@@ -50,7 +86,7 @@ def main():
             weight_sum=float(values.sum()), missing=sorted(expected-actual),
             extra=sorted(actual-expected), seconds=time.monotonic()-start,
             python=sys.executable, rqdatac_version=rqdatac.__version__), ensure_ascii=False), flush=True)
-    outside_window()
+    outside_window(allowed)
     start = time.monotonic()
     frame = rqdatac.get_price('932000.INDX', start_date='2024-06-14', end_date='2026-10-30',
         frequency='1d', fields=['close'], adjust_type='none', expect_df=True)
