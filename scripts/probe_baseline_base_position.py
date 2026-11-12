@@ -20,6 +20,57 @@ def outside_window(allowed=False):
         raise RuntimeError('trading_window')
 
 
+def recovery_checks(rqdatac, members, checks, allowed):
+    """读取固定小窗口，保留完整参考响应供名单、股本与持仓语义核查。"""
+    supported = {'monthly', 'daily', 'pcf', 'shares', 'prices'}
+    if (not isinstance(checks, list) or not checks or len(checks) > 5
+            or any(not isinstance(x, str) or x not in supported for x in checks)
+            or len(set(checks)) != len(checks)):
+        raise ValueError('invalid_recovery_checks')
+    codes = sorted(members['2026-06-15'])
+    for check in checks:
+        outside_window(allowed)
+        start = time.monotonic()
+        print(json.dumps(dict(status='request_started', check=check)), flush=True)
+        if check in ('monthly', 'daily'):
+            api = 'index_weights' if check == 'monthly' else 'index_weights_ex'
+            frame = getattr(rqdatac, api)('932000.INDX',
+                start_date='2026-06-12', end_date='2026-07-02')
+        elif check == 'pcf':
+            api = 'etf.get_components'
+            frame = rqdatac.etf.get_components('159531.XSHE', date='2026-06-15')
+        elif check == 'shares':
+            api = 'get_shares'
+            frame = rqdatac.get_shares(codes, start_date='2026-06-12',
+                end_date='2026-07-02', fields=['total', 'total_a', 'free_circulation'])
+        else:
+            api = 'get_price'
+            frame = rqdatac.get_price(codes, start_date='2026-06-12',
+                end_date='2026-07-02', frequency='1d', fields=['close'],
+                adjust_type='none', expect_df=True)
+        if frame is None:
+            print(json.dumps(dict(status='empty', check=check, api=api)), flush=True)
+            continue
+        if len(frame) > 80000:
+            raise ValueError('recovery_row_budget')
+        table = frame.reset_index()
+        payload = table.to_json(orient='table', date_format='iso',
+            double_precision=15, index=False).encode()
+        if len(payload) > 32 << 20:
+            raise ValueError('recovery_payload_budget')
+        compressed = lzma.compress(payload)
+        if len(compressed) > 2 << 20:
+            raise ValueError('recovery_evidence_budget')
+        print(json.dumps(dict(status='completed', check=check, api=api,
+            rows=len(table), columns=list(table), payload_bytes=len(payload),
+            compressed_bytes=len(compressed),
+            payload_sha256=hashlib.sha256(payload).hexdigest(),
+            compressed_sha256=hashlib.sha256(compressed).hexdigest(),
+            xz_base64=base64.b64encode(compressed).decode(),
+            seconds=time.monotonic()-start, python=sys.executable,
+            rqdatac_version=rqdatac.__version__), ensure_ascii=False), flush=True)
+
+
 def main():
     import numpy as np
     import rqdatac
@@ -28,6 +79,7 @@ def main():
     allowed = secret.pop('allow_trading_window', False)
     mode = secret.pop('mode', 'index')
     days = secret.pop('days', [])
+    checks = secret.pop('checks', [])
     outside_window(allowed)
     os.environ['RQDATAC_CONF'] = secret.pop('rqdatac_conf')
     if secret:
@@ -39,6 +91,9 @@ def main():
     if hashlib.sha256(raw).hexdigest() != '8e7ac20e74ae7da1dc687f1b19baba682cdb80f9b9c7f0162ae7b0f72a6439c9':
         raise ValueError('membership_identity')
     members = {r['date']: set(r['members']) for r in json.loads(lzma.decompress(raw))['rows']}
+    if mode == 'recovery':
+        recovery_checks(rqdatac, members, checks, allowed)
+        return
     if mode in ('initialization', 'event-weights'):
         if mode == 'initialization':
             days, api = ('2024-06-27', '2024-06-28'), 'index_weights'
