@@ -3,9 +3,11 @@ from __future__ import annotations
 
 from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime
+import base64
 import hashlib
 import io
 import json
+import lzma
 from pathlib import Path
 import resource
 import sys
@@ -23,6 +25,15 @@ from prepare_szse344_model_inputs import L1_ROOT, L1_MANIFEST_SHA, unwrap
 def main(config):
     account = config['account']
     assert account in ('wangly', 'wenjie')
+    raw = base64.b64decode(config['membership_xz_b64'], validate=True)
+    if hashlib.sha256(raw).hexdigest() != '8e7ac20e74ae7da1dc687f1b19baba682cdb80f9b9c7f0162ae7b0f72a6439c9':
+        raise ValueError('membership_identity')
+    member_rows = json.loads(lzma.decompress(raw))['rows']
+    suffix = '.XSHE' if account == 'wangly' else '.XSHG'
+    config['members'] = {r['date']: {c[:6] for c in r['members'] if c.endswith(suffix)}
+                         for r in member_rows}
+    config['all_members'] = {r['date']: {c[:6] for c in r['members'] if c.endswith(('.XSHE', '.XSHG'))}
+                             for r in member_rows}
     mount = Path('/home') / account / 'hdd-store'
     started, cpu = time.monotonic(), time.process_time()
 
@@ -45,6 +56,7 @@ def main(config):
         print(json.dumps(value), flush=True)
 
     for record in config['records']:
+        emit(dict(kind='reading_prediction', sha256=record['sha256']))
         column = 'score' if record['kind'] == 'oof_prediction' else 'ensemble'
         frame = read(record, ['date', 'code', column])
         frame['date'] = frame.date.astype(str).str[:10]
