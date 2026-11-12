@@ -1,0 +1,79 @@
+{
+  "owner_thread": "01a1cd48-f350-75e0-bda0-3b381f078619",
+  "purpose": "CSI2000 June 15 weight recovery diagnostics",
+  "review_after": "2026-11-19",
+  "files": [
+    {
+      "path": "closeout.json",
+      "bytes": 1559,
+      "sha256": "5f0ab4e381a6c7021488af0dbc181d4ae109b324a8b89315b7d31b9063617f50"
+    },
+    {
+      "path": "probe-r01.json",
+      "bytes": 4272,
+      "sha256": "4699ae920ee90f2790a41192d0c1cca9d395677b1063fc1cb2ec1241617f1d8b"
+    },
+    {
+      "path": "probe-r02.json",
+      "bytes": 1528,
+      "sha256": "3db1a0f89b7cce314c73c32842dd04b976209c273f9e9adc3fb28face14f09ca"
+    },
+    {
+      "path": "recovery-audit.json",
+      "bytes": 27365,
+      "sha256": "ce50b09ea77d2346f1f2bbbdfa8603edceb2cb20bdf96fb1f96f7bfece34a8f7"
+    },
+    {
+      "path": "rq-daily.json.xz",
+      "bytes": 101672,
+      "sha256": "f4bda2e3bbabc5632803d384d3578f4218cc46eaf5b56cbef1e7003c01a17221"
+    },
+    {
+      "path": "rq-event-weights-2026-08-17.json.xz",
+      "bytes": 4908,
+      "sha256": "1157788e667f55507373aefcafc7bb8a08485c7d6bd28ee5ef193e70d3d056bd"
+    },
+    {
+      "path": "rq-monthly.json.xz",
+      "bytes": 78116,
+      "sha256": "3413251c665a8bd99317ea489cd5300f88b2dd9d254ea1589515f4d08f3b7e64"
+    },
+    {
+      "path": "rq-pcf.json.xz",
+      "bytes": 2888,
+      "sha256": "cf548e09d1d028e8724a264e6cf238417914e49d13b679e25c46165d4e51dcf4"
+    },
+    {
+      "path": "rq-prices.json.xz",
+      "bytes": 113012,
+      "sha256": "23c7a5fb557b1ff23931d67078c3271fda41bfac6dda225b3c9406cf9f603ccb"
+    },
+    {
+      "path": "rq-shares.json.xz",
+      "bytes": 68852,
+      "sha256": "85f38d828fd71929d7f6f0de18260e36fb0250fb77f0fe9f6926bdd31390676f"
+    },
+    {
+      "path": "wangly-preflight.json",
+      "bytes": 1855,
+      "sha256": "9084f31db8f819b2abd9faa71915fed96750ec78a7cae63ee77984e472a10833"
+    },
+    {
+      "path": "wangly-sync.json",
+      "bytes": 5513,
+      "sha256": "7a7e58fe878603f5d20cb8ec44cb4fdcc6ad290b10c8aac8e43aaf51446ef3f5"
+    },
+    {
+      "path": "wenjie-preflight.json",
+      "bytes": 3588,
+      "sha256": "c3921880828461ceaa213d0d07474b1eec9c2c7dc4c57a71728cb4a4640203f1"
+    }
+  ],
+  "payload_bytes": 415128,
+  "api_calls_cumulative": 42,
+  "api_limit": 50,
+  "source_probe_commit": "ccd52f3002f44b903ce7d36bc5455e594ce8ef72",
+  "offline_audit_seconds": 0.82006150000052,
+  "diagnostic_only": true,
+  "retention": "git_reference_evidence_no_server_business_files"
+}

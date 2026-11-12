@@ -1,0 +1,37 @@
+{
+  "account": "wenjie",
+  "uid": 1005,
+  "repo": "/home/wenjie/src/sirui-quant-research",
+  "head": {
+    "exit": 0,
+    "text": "0455475a8397a8ed29ccd9fdd3d49a591e5b7278\n"
+  },
+  "branch": {
+    "exit": 0,
+    "text": "main\n"
+  },
+  "origin": {
+    "exit": 0,
+    "text": "git@github.com:MengerWen/sirui-quant-research.git\n"
+  },
+  "status": {
+    "exit": 0,
+    "text": ""
+  },
+  "ignored": {
+    "exit": 0,
+    "text": "!! .local-output/\n!! .pytest_cache/\n!! .pytest_tmp/\n!! lv2_snapshot_workspace/.pytest_cache/\n!! lv2_snapshot_workspace/src/__pycache__/\n!! lv2_snapshot_workspace/src/sirui_jsonl/__pycache__/\n!! lv2_snapshot_workspace/src/snapshot/__pycache__/\n!! lv2_snapshot_workspace/src/snapshot/replay/__pycache__/\n!! lv2_snapshot_workspace/tests/__pycache__/\n!! reports/2026-09/2026-09-11-old-factor-300s-evidence/__pycache__/\n!! reports/2026-09/2026-09-12-old-factor-performance-evidence/__pycache__/\n!! reports/2026-09/2026-09-16-complete-bbo-memory-evidence/\n!! reports/2026-09/2026-09-16-memory-growth-evidence/\n!! reports/2026-09/__pycache__/\n!! reports/2026-10/2026-10-08-sse-adapter-roundtrip-evidence/__pycache__/\n!! reports/2026-10/2026-10-10-sse-reconstructed-sequence-evidence/__pycache__/\n!! scripts/__pycache__/\n!! scripts/tests/__pycache__/\n!! \"\\345\\233\\240\\345\\255\\220/algobench/.pytest_cache/\"\n!! \"\\345\\233\\240\\345\\255\\220/algobench/algobench/__pycache__/\"\n!! \"\\345\\233\\240\\345\\255\\220/algobench/research/__pycache__/\"\n!! \"\\345\\233\\240\\345\\255\\220/algobench/scripts/__pycache__/\"\n!! \"\\345\\233\\240\\345\\255\\220/algobench/src/algobench/__pycache__/\"\n!! \"\\345\\233\\240\\345\\255\\220/algobench/src/algobench/anchors/__pycache__/\"\n!! \"\\345\\233\\240\\345\\255\\220/algobench/src/algobench/audits/__pycache__/\"\n!! \"\\345\\233\\240\\345\\255\\220/algobench/src/algobench/evalv2/__pycache__/\"\n!! \"\\345\\233\\240\\345\\255\\220/algobench/src/algobench/evalx/__pycache__/\"\n!! \"\\345\\233\\240\\345\\255\\220/algobench/src/algobench/formal/__pycache__/\"\n!! \"\\345\\233\\240\\345\\255\\220/algobench/src/algobench/methods/__pycache__/\"\n!! \"\\345\\233\\240\\345\\255\\220/algobench/src/algobench/ml/__pycache__/\"\n!! \"\\345\\233\\240\\345\\255\\220/algobench/tests/__pycache__/\"\n!! \"\\345\\233\\240\\345\\255\\220/algobench/tests/_tmp_evalv2_report_output/\"\n!! \"\\345\\233\\240\\345\\255\\220/clusterlob/src/clusterlob/__pycache__/\"\n!! \"\\345\\233\\240\\345\\255\\220/clusterlob/tests/__pycache__/\"\n!! \"\\345\\233\\240\\345\\255\\220/factor_lab/src/factor_lab/__pycache__/\"\n!! \"\\345\\233\\240\\345\\255\\220/factor_lab/src/factor_lab/factors/__pycache__/\"\n!! \"\\345\\233\\240\\345\\255\\220/factor_lab/tests/__pycache__/\"\n!! \"\\345\\233\\240\\345\\255\\220/lowlat/src/lowlat/__pycache__/\"\n!! \"\\345\\233\\240\\345\\255\\220/lowlat/tests/__pycache__/\"\n"
+  },
+  "worktrees": {
+    "exit": 0,
+    "text": "worktree /home/wenjie/src/sirui-quant-research\nHEAD 0455475a8397a8ed29ccd9fdd3d49a591e5b7278\nbranch refs/heads/main\n\nworktree /tmp/wenjie-sse-latest-20261103-01a19eb6/side-recovery-validation\nHEAD 3e21f59a4a9054411d382886a0b40c0d7cde2ff9\ndetached\n\n"
+  },
+  "quota": {
+    "exit": 0,
+    "text": "Disk quotas for user wenjie (uid 1005): \n     Filesystem  blocks   quota   limit   grace   files   quota   limit   grace\n      /dev/sdi2 9325628  10000000 10000000          151680       0       0        \n"
+  },
+  "running_references": {
+    "verified_clear": true
+  },
+  "wall_seconds": 1.0728858999991644
+}

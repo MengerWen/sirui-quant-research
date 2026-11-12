@@ -1,0 +1,50 @@
+{
+  "accounts": [
+    {
+      "account": "wangly",
+      "repo": "/home/wangly/src/sirui-quant-research",
+      "running_references_verified_clear": true,
+      "required_free_reserve_bytes": 1073741824,
+      "head": {
+        "exit": 0,
+        "text": "ccd52f3002f44b903ce7d36bc5455e594ce8ef72\n"
+      },
+      "branch": {
+        "exit": 0,
+        "text": "main\n"
+      },
+      "status": {
+        "exit": 0,
+        "text": ""
+      },
+      "quota": {
+        "exit": 0,
+        "text": "Disk quotas for user wangly (uid 1007): \n     Filesystem  blocks   quota   limit   grace   files   quota   limit   grace\n      /dev/sdi2 8248804  10000000 10000000          101019       0       0        \n"
+      }
+    },
+    {
+      "account": "wenjie",
+      "repo": "/home/wenjie/src/sirui-quant-research",
+      "running_references_verified_clear": true,
+      "required_free_reserve_bytes": 1073741824,
+      "head": {
+        "exit": 0,
+        "text": "0455475a8397a8ed29ccd9fdd3d49a591e5b7278\n"
+      },
+      "branch": {
+        "exit": 0,
+        "text": "main\n"
+      },
+      "status": {
+        "exit": 0,
+        "text": ""
+      },
+      "quota": {
+        "exit": 0,
+        "text": "Disk quotas for user wenjie (uid 1005): \n     Filesystem  blocks   quota   limit   grace   files   quota   limit   grace\n      /dev/sdi2 9325628  10000000 10000000          151680       0       0        \n"
+      }
+    }
+  ],
+  "no_business_files_created": true,
+  "no_temporary_worktree_created": true
+}

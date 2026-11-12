@@ -1,0 +1,51 @@
+{
+  "code_sha": "ccd52f3002f44b903ce7d36bc5455e594ce8ef72",
+  "exit": 0,
+  "wall_seconds": 1.460288700000092,
+  "records": [
+    {
+      "status": "request_started",
+      "api": "index_weights_ex",
+      "date": "2026-08-17"
+    },
+    {
+      "status": "completed",
+      "api": "index_weights_ex",
+      "date": "2026-08-17",
+      "rows": 1961,
+      "duplicates": 0,
+      "finite": true,
+      "positive": true,
+      "weight_sum": 0.98932,
+      "missing": [
+        "301386.XSHE",
+        "688592.XSHG"
+      ],
+      "extra": [
+        "600530.XSHG",
+        "688089.XSHG"
+      ],
+      "attributes": {},
+      "mainland_rows": 1961,
+      "expected_mainland_rows": 1961,
+      "mainland_finite": true,
+      "mainland_positive": true,
+      "mainland_nonpositive": [],
+      "excluded_nonmainland": [],
+      "publication_status": "not_provided_by_interface",
+      "payload_sha256": "f66f748cb027ec4fea649b4dfb067ca394a08be32a1a666278c49ad99ef9501a",
+      "compressed_sha256": "1157788e667f55507373aefcafc7bb8a08485c7d6bd28ee5ef193e70d3d056bd",
+      "seconds": 0.03635397553443909,
+      "python": "/tmp/wangly-sirui-server-environment/ca84a8498b019bf0/venv/bin/python",
+      "rqdatac_version": "3.5.3.1",
+      "evidence_file": "rq-event-weights-2026-08-17.json.xz"
+    }
+  ],
+  "resource": [
+    "WALL_SECONDS=0.53 CPU_USER=0.33 CPU_SYSTEM=0.10 PEAK_RSS_KIB=296320"
+  ],
+  "stderr_bytes": 381,
+  "previous_calls": 40,
+  "initializations": 1,
+  "attempts": 1
+}

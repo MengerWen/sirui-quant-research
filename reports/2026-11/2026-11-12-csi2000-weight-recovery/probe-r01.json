@@ -1,0 +1,136 @@
+{
+  "code_sha": "ccd52f3002f44b903ce7d36bc5455e594ce8ef72",
+  "exit": 0,
+  "wall_seconds": 6.222403600000689,
+  "records": [
+    {
+      "status": "request_started",
+      "check": "monthly"
+    },
+    {
+      "status": "completed",
+      "check": "monthly",
+      "api": "index_weights",
+      "rows": 28000,
+      "columns": [
+        "date",
+        "order_book_id",
+        "weight"
+      ],
+      "payload_bytes": 2293203,
+      "compressed_bytes": 78116,
+      "payload_sha256": "cc621829a2ba7ca53df3fa338e85ca7b5dc561e26ae23ce097865d4803a78829",
+      "compressed_sha256": "3413251c665a8bd99317ea489cd5300f88b2dd9d254ea1589515f4d08f3b7e64",
+      "seconds": 2.076793897897005,
+      "python": "/tmp/wangly-sirui-server-environment/ca84a8498b019bf0/venv/bin/python",
+      "rqdatac_version": "3.5.3.1",
+      "file": "rq-monthly.json.xz"
+    },
+    {
+      "status": "request_started",
+      "check": "daily"
+    },
+    {
+      "status": "completed",
+      "check": "daily",
+      "api": "index_weights_ex",
+      "rows": 28000,
+      "columns": [
+        "date",
+        "order_book_id",
+        "weight"
+      ],
+      "payload_bytes": 2293342,
+      "compressed_bytes": 101672,
+      "payload_sha256": "66faed5d61b6bb41b3f6f11369705be0b363e0277ec99822c220ed311e985196",
+      "compressed_sha256": "f4bda2e3bbabc5632803d384d3578f4218cc46eaf5b56cbef1e7003c01a17221",
+      "seconds": 0.4114502780139446,
+      "python": "/tmp/wangly-sirui-server-environment/ca84a8498b019bf0/venv/bin/python",
+      "rqdatac_version": "3.5.3.1",
+      "file": "rq-daily.json.xz"
+    },
+    {
+      "status": "request_started",
+      "check": "pcf"
+    },
+    {
+      "status": "completed",
+      "check": "pcf",
+      "api": "etf.get_components",
+      "rows": 669,
+      "columns": [
+        "order_book_id",
+        "trading_date",
+        "stock_code",
+        "stock_amount",
+        "cash_substitute",
+        "cash_substitute_proportion",
+        "fixed_cash_substitute",
+        "redeem_cash_substitute"
+      ],
+      "payload_bytes": 162946,
+      "compressed_bytes": 2888,
+      "payload_sha256": "cdce4338eac770be1abc4de94195516e7245a03e165a7a33e6a8e3be928cab43",
+      "compressed_sha256": "cf548e09d1d028e8724a264e6cf238417914e49d13b679e25c46165d4e51dcf4",
+      "seconds": 0.03563551604747772,
+      "python": "/tmp/wangly-sirui-server-environment/ca84a8498b019bf0/venv/bin/python",
+      "rqdatac_version": "3.5.3.1",
+      "file": "rq-pcf.json.xz"
+    },
+    {
+      "status": "request_started",
+      "check": "shares"
+    },
+    {
+      "status": "completed",
+      "check": "shares",
+      "api": "get_shares",
+      "rows": 27454,
+      "columns": [
+        "order_book_id",
+        "date",
+        "total",
+        "total_a",
+        "free_circulation"
+      ],
+      "payload_bytes": 3784402,
+      "compressed_bytes": 68852,
+      "payload_sha256": "d04c6b9bcccbe18c677b9826a23025417da26aefba3346088faad1576713ae5e",
+      "compressed_sha256": "85f38d828fd71929d7f6f0de18260e36fb0250fb77f0fe9f6926bdd31390676f",
+      "seconds": 0.9764423109591007,
+      "python": "/tmp/wangly-sirui-server-environment/ca84a8498b019bf0/venv/bin/python",
+      "rqdatac_version": "3.5.3.1",
+      "file": "rq-shares.json.xz"
+    },
+    {
+      "status": "request_started",
+      "check": "prices"
+    },
+    {
+      "status": "completed",
+      "check": "prices",
+      "api": "get_price",
+      "rows": 27454,
+      "columns": [
+        "order_book_id",
+        "date",
+        "close"
+      ],
+      "payload_bytes": 2324649,
+      "compressed_bytes": 113012,
+      "payload_sha256": "6e90cf8fde3a664442c351f61e525624ffb87a903db46a6c022734ef6350343d",
+      "compressed_sha256": "23c7a5fb557b1ff23931d67078c3271fda41bfac6dda225b3c9406cf9f603ccb",
+      "seconds": 0.6740286108106375,
+      "python": "/tmp/wangly-sirui-server-environment/ca84a8498b019bf0/venv/bin/python",
+      "rqdatac_version": "3.5.3.1",
+      "file": "rq-prices.json.xz"
+    }
+  ],
+  "resource": [
+    "WALL_SECONDS=4.81 CPU_USER=2.11 CPU_SYSTEM=0.21 PEAK_RSS_KIB=517724"
+  ],
+  "stderr_bytes": 381,
+  "previous_calls": 34,
+  "initializations": 1,
+  "attempts": 5
+}

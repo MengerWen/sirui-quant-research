@@ -1,0 +1,37 @@
+{
+  "account": "wangly",
+  "uid": 1007,
+  "repo": "/home/wangly/src/sirui-quant-research",
+  "head": {
+    "exit": 0,
+    "text": "f46b5478a28eb663db0e92b4d9aded30d4d6be25\n"
+  },
+  "branch": {
+    "exit": 0,
+    "text": "main\n"
+  },
+  "origin": {
+    "exit": 0,
+    "text": "git@github.com:MengerWen/sirui-quant-research.git\n"
+  },
+  "status": {
+    "exit": 0,
+    "text": ""
+  },
+  "ignored": {
+    "exit": 0,
+    "text": "!! .local-output/\n!! .pytest_cache/\n!! lv2_snapshot_workspace/.pytest_cache/\n!! lv2_snapshot_workspace/src/__pycache__/\n!! lv2_snapshot_workspace/src/sirui_jsonl/__pycache__/\n!! lv2_snapshot_workspace/src/snapshot/__pycache__/\n!! lv2_snapshot_workspace/src/snapshot/replay/__pycache__/\n!! scripts/__pycache__/\n!! scripts/tests/__pycache__/\n!! \"\\345\\233\\240\\345\\255\\220/algobench/src/algobench/__pycache__/\"\n!! \"\\345\\233\\240\\345\\255\\220/algobench/src/algobench/anchors/__pycache__/\"\n!! \"\\345\\233\\240\\345\\255\\220/algobench/src/algobench/formal/__pycache__/\"\n!! \"\\345\\233\\240\\345\\255\\220/algobench/src/algobench/ml/__pycache__/\"\n!! \"\\345\\233\\240\\345\\255\\220/algobench/tests/__pycache__/\"\n"
+  },
+  "worktrees": {
+    "exit": 0,
+    "text": "worktree /home/wangly/src/sirui-quant-research\nHEAD f46b5478a28eb663db0e92b4d9aded30d4d6be25\nbranch refs/heads/main\n\nworktree /tmp/wangly-storage-cleanup-20261103-01a19d05/repo\nHEAD e3005cef462c22108ca96d9e776bee8036665836\ndetached\n\n"
+  },
+  "quota": {
+    "exit": 0,
+    "text": "Disk quotas for user wangly (uid 1007): \n     Filesystem  blocks   quota   limit   grace   files   quota   limit   grace\n      /dev/sdi2 8248008  10000000 10000000          100949       0       0        \n"
+  },
+  "running_references": {
+    "verified_clear": true
+  },
+  "wall_seconds": 0.9342763000004197
+}
