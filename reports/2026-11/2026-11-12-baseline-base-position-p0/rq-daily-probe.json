@@ -1,0 +1,3338 @@
+{
+  "code_sha": "ea3448a9a4887cfd7e921651eda93562dc9402c2",
+  "account": "wangly",
+  "exit_code": 0,
+  "wall_seconds": 3.128350257873535,
+  "records": [
+    {
+      "api": "index_weights_ex",
+      "date": "2024-06-17",
+      "rows": 2000,
+      "columns": [
+        "date",
+        "order_book_id",
+        "weight"
+      ],
+      "duplicates": 0,
+      "finite": true,
+      "positive": false,
+      "weight_sum": 0.99997,
+      "missing": [],
+      "extra": [],
+      "seconds": 0.020672058686614037,
+      "python": "/tmp/wangly-sirui-server-environment/ca84a8498b019bf0/venv/bin/python",
+      "rqdatac_version": "3.5.3.1"
+    },
+    {
+      "api": "index_weights_ex",
+      "date": "2026-06-15",
+      "rows": 2000,
+      "columns": [
+        "date",
+        "order_book_id",
+        "weight"
+      ],
+      "duplicates": 0,
+      "finite": true,
+      "positive": true,
+      "weight_sum": 1.0001499999999999,
+      "missing": [
+        "000019.XSHE",
+        "000411.XSHE",
+        "000589.XSHE",
+        "000593.XSHE",
+        "000597.XSHE",
+        "000631.XSHE",
+        "000735.XSHE",
+        "000756.XSHE",
+        "001285.XSHE",
+        "001313.XSHE",
+        "001325.XSHE",
+        "001356.XSHE",
+        "001360.XSHE",
+        "001396.XSHE",
+        "002079.XSHE",
+        "002201.XSHE",
+        "002219.XSHE",
+        "002228.XSHE",
+        "002242.XSHE",
+        "002333.XSHE",
+        "002357.XSHE",
+        "002375.XSHE",
+        "002390.XSHE",
+        "002489.XSHE",
+        "002543.XSHE",
+        "002564.XSHE",
+        "002612.XSHE",
+        "002649.XSHE",
+        "002677.XSHE",
+        "002697.XSHE",
+        "002718.XSHE",
+        "002777.XSHE",
+        "002788.XSHE",
+        "002826.XSHE",
+        "002842.XSHE",
+        "002871.XSHE",
+        "003012.XSHE",
+        "003018.XSHE",
+        "300079.XSHE",
+        "300151.XSHE",
+        "300191.XSHE",
+        "300232.XSHE",
+        "300259.XSHE",
+        "300358.XSHE",
+        "300401.XSHE",
+        "300406.XSHE",
+        "300470.XSHE",
+        "300511.XSHE",
+        "300658.XSHE",
+        "300692.XSHE",
+        "300705.XSHE",
+        "300741.XSHE",
+        "300816.XSHE",
+        "300834.XSHE",
+        "300856.XSHE",
+        "300917.XSHE",
+        "300995.XSHE",
+        "301003.XSHE",
+        "301046.XSHE",
+        "301079.XSHE",
+        "301148.XSHE",
+        "301178.XSHE",
+        "301235.XSHE",
+        "301259.XSHE",
+        "301265.XSHE",
+        "301283.XSHE",
+        "301303.XSHE",
+        "301362.XSHE",
+        "301373.XSHE",
+        "301449.XSHE",
+        "301491.XSHE",
+        "301508.XSHE",
+        "301528.XSHE",
+        "301575.XSHE",
+        "301667.XSHE",
+        "301668.XSHE",
+        "301687.XSHE",
+        "600020.XSHG",
+        "600125.XSHG",
+        "600197.XSHG",
+        "600223.XSHG",
+        "600469.XSHG",
+        "600488.XSHG",
+        "600526.XSHG",
+        "600593.XSHG",
+        "600603.XSHG",
+        "600861.XSHG",
+        "600894.XSHG",
+        "600897.XSHG",
+        "600903.XSHG",
+        "601163.XSHG",
+        "601500.XSHG",
+        "601566.XSHG",
+        "601968.XSHG",
+        "603090.XSHG",
+        "603128.XSHG",
+        "603151.XSHG",
+        "603192.XSHG",
+        "603197.XSHG",
+        "603216.XSHG",
+        "603217.XSHG",
+        "603229.XSHG",
+        "603269.XSHG",
+        "603281.XSHG",
+        "603309.XSHG",
+        "603334.XSHG",
+        "603352.XSHG",
+        "603370.XSHG",
+        "603383.XSHG",
+        "603387.XSHG",
+        "603391.XSHG",
+        "603558.XSHG",
+        "603696.XSHG",
+        "603798.XSHG",
+        "603817.XSHG",
+        "603829.XSHG",
+        "603889.XSHG",
+        "603926.XSHG",
+        "603995.XSHG",
+        "605005.XSHG",
+        "605007.XSHG",
+        "605009.XSHG",
+        "605183.XSHG",
+        "605222.XSHG",
+        "605287.XSHG",
+        "605365.XSHG",
+        "605377.XSHG",
+        "605566.XSHG",
+        "688007.XSHG",
+        "688011.XSHG",
+        "688013.XSHG",
+        "688087.XSHG",
+        "688098.XSHG",
+        "688119.XSHG",
+        "688125.XSHG",
+        "688157.XSHG",
+        "688170.XSHG",
+        "688171.XSHG",
+        "688185.XSHG",
+        "688215.XSHG",
+        "688231.XSHG",
+        "688237.XSHG",
+        "688267.XSHG",
+        "688276.XSHG",
+        "688282.XSHG",
+        "688283.XSHG",
+        "688291.XSHG",
+        "688293.XSHG",
+        "688307.XSHG",
+        "688330.XSHG",
+        "688334.XSHG",
+        "688335.XSHG",
+        "688337.XSHG",
+        "688345.XSHG",
+        "688348.XSHG",
+        "688377.XSHG",
+        "688398.XSHG",
+        "688419.XSHG",
+        "688480.XSHG",
+        "688501.XSHG",
+        "688509.XSHG",
+        "688553.XSHG",
+        "688557.XSHG",
+        "688583.XSHG",
+        "688610.XSHG",
+        "688625.XSHG",
+        "688628.XSHG",
+        "688667.XSHG",
+        "688679.XSHG",
+        "688682.XSHG",
+        "688689.XSHG",
+        "688696.XSHG",
+        "688699.XSHG",
+        "688750.XSHG",
+        "688757.XSHG",
+        "688758.XSHG",
+        "688786.XSHG"
+      ],
+      "extra": [
+        "000042.XSHE",
+        "000506.XSHE",
+        "000534.XSHE",
+        "000548.XSHE",
+        "000592.XSHE",
+        "000906.XSHE",
+        "000962.XSHE",
+        "000973.XSHE",
+        "001219.XSHE",
+        "001256.XSHE",
+        "001267.XSHE",
+        "001279.XSHE",
+        "001324.XSHE",
+        "001359.XSHE",
+        "001896.XSHE",
+        "002159.XSHE",
+        "002181.XSHE",
+        "002246.XSHE",
+        "002250.XSHE",
+        "002282.XSHE",
+        "002290.XSHE",
+        "002442.XSHE",
+        "002535.XSHE",
+        "002549.XSHE",
+        "002636.XSHE",
+        "002639.XSHE",
+        "002661.XSHE",
+        "002732.XSHE",
+        "002759.XSHE",
+        "002768.XSHE",
+        "002792.XSHE",
+        "002799.XSHE",
+        "002838.XSHE",
+        "002888.XSHE",
+        "002922.XSHE",
+        "002949.XSHE",
+        "002961.XSHE",
+        "003010.XSHE",
+        "003028.XSHE",
+        "300112.XSHE",
+        "300153.XSHE",
+        "300154.XSHE",
+        "300176.XSHE",
+        "300322.XSHE",
+        "300342.XSHE",
+        "300412.XSHE",
+        "300425.XSHE",
+        "300436.XSHE",
+        "300439.XSHE",
+        "300469.XSHE",
+        "300503.XSHE",
+        "300514.XSHE",
+        "300577.XSHE",
+        "300583.XSHE",
+        "300680.XSHE",
+        "300684.XSHE",
+        "300694.XSHE",
+        "300707.XSHE",
+        "300713.XSHE",
+        "300730.XSHE",
+        "300778.XSHE",
+        "300784.XSHE",
+        "300795.XSHE",
+        "300796.XSHE",
+        "300806.XSHE",
+        "300814.XSHE",
+        "300831.XSHE",
+        "300833.XSHE",
+        "300908.XSHE",
+        "300928.XSHE",
+        "300969.XSHE",
+        "300990.XSHE",
+        "301005.XSHE",
+        "301102.XSHE",
+        "301173.XSHE",
+        "301195.XSHE",
+        "301196.XSHE",
+        "301216.XSHE",
+        "301225.XSHE",
+        "301331.XSHE",
+        "301332.XSHE",
+        "301389.XSHE",
+        "301396.XSHE",
+        "301413.XSHE",
+        "301421.XSHE",
+        "301486.XSHE",
+        "301488.XSHE",
+        "301489.XSHE",
+        "301520.XSHE",
+        "301552.XSHE",
+        "301577.XSHE",
+        "301578.XSHE",
+        "301581.XSHE",
+        "301585.XSHE",
+        "301598.XSHE",
+        "301601.XSHE",
+        "301618.XSHE",
+        "301633.XSHE",
+        "301662.XSHE",
+        "600035.XSHG",
+        "600184.XSHG",
+        "600229.XSHG",
+        "600268.XSHG",
+        "600283.XSHG",
+        "600345.XSHG",
+        "600359.XSHG",
+        "600371.XSHG",
+        "600386.XSHG",
+        "600391.XSHG",
+        "600439.XSHG",
+        "600533.XSHG",
+        "600540.XSHG",
+        "600560.XSHG",
+        "600706.XSHG",
+        "600790.XSHG",
+        "600807.XSHG",
+        "600817.XSHG",
+        "600834.XSHG",
+        "600983.XSHG",
+        "603066.XSHG",
+        "603067.XSHG",
+        "603070.XSHG",
+        "603091.XSHG",
+        "603096.XSHG",
+        "603107.XSHG",
+        "603116.XSHG",
+        "603124.XSHG",
+        "603153.XSHG",
+        "603166.XSHG",
+        "603205.XSHG",
+        "603213.XSHG",
+        "603237.XSHG",
+        "603301.XSHG",
+        "603310.XSHG",
+        "603319.XSHG",
+        "603357.XSHG",
+        "603409.XSHG",
+        "603511.XSHG",
+        "603587.XSHG",
+        "603648.XSHG",
+        "603676.XSHG",
+        "603706.XSHG",
+        "603768.XSHG",
+        "603779.XSHG",
+        "603788.XSHG",
+        "603801.XSHG",
+        "603929.XSHG",
+        "603950.XSHG",
+        "603970.XSHG",
+        "603992.XSHG",
+        "605098.XSHG",
+        "605158.XSHG",
+        "605186.XSHG",
+        "605196.XSHG",
+        "605218.XSHG",
+        "605266.XSHG",
+        "605300.XSHG",
+        "605368.XSHG",
+        "688025.XSHG",
+        "688031.XSHG",
+        "688167.XSHG",
+        "688195.XSHG",
+        "688353.XSHG",
+        "688368.XSHG",
+        "688388.XSHG",
+        "688389.XSHG",
+        "688392.XSHG",
+        "688531.XSHG",
+        "688533.XSHG",
+        "688593.XSHG",
+        "688627.XSHG",
+        "688668.XSHG",
+        "688691.XSHG",
+        "688793.XSHG",
+        "920001.BJSE",
+        "920077.BJSE",
+        "920122.BJSE",
+        "920174.BJSE",
+        "920190.BJSE",
+        "920208.BJSE",
+        "920239.BJSE",
+        "920247.BJSE",
+        "920249.BJSE",
+        "920261.BJSE",
+        "920273.BJSE",
+        "920368.BJSE",
+        "920394.BJSE",
+        "920402.BJSE",
+        "920418.BJSE",
+        "920489.BJSE",
+        "920491.BJSE",
+        "920509.BJSE",
+        "920510.BJSE",
+        "920533.BJSE",
+        "920571.BJSE",
+        "920576.BJSE",
+        "920593.BJSE",
+        "920599.BJSE",
+        "920640.BJSE",
+        "920682.BJSE",
+        "920693.BJSE",
+        "920701.BJSE",
+        "920720.BJSE",
+        "920735.BJSE",
+        "920779.BJSE",
+        "920790.BJSE",
+        "920819.BJSE",
+        "920821.BJSE",
+        "920839.BJSE",
+        "920879.BJSE",
+        "920885.BJSE",
+        "920946.BJSE",
+        "920953.BJSE",
+        "920971.BJSE",
+        "920978.BJSE",
+        "920985.BJSE"
+      ],
+      "seconds": 0.014380961656570435,
+      "python": "/tmp/wangly-sirui-server-environment/ca84a8498b019bf0/venv/bin/python",
+      "rqdatac_version": "3.5.3.1"
+    },
+    {
+      "api": "get_price",
+      "index": "932000.INDX",
+      "adjust_type": "none",
+      "missing_dates": [],
+      "extra_dates": [],
+      "duplicates": 0,
+      "rows": [
+        {
+          "order_book_id": "932000.INDX",
+          "date": "2024-06-14",
+          "close": 1922.2296
+        },
+        {
+          "order_book_id": "932000.INDX",
+          "date": "2024-06-17",
+          "close": 1913.9081
+        },
+        {
+          "order_book_id": "932000.INDX",
+          "date": "2024-06-18",
+          "close": 1943.0244
+        },
+        {
+          "order_book_id": "932000.INDX",
+          "date": "2024-06-19",
+          "close": 1932.2596
+        },
+        {
+          "order_book_id": "932000.INDX",
+          "date": "2024-06-20",
+          "close": 1887.0701
+        },
+        {
+          "order_book_id": "932000.INDX",
+          "date": "2024-06-21",
+          "close": 1884.904
+        },
+        {
+          "order_book_id": "932000.INDX",
+          "date": "2024-06-24",
+          "close": 1809.2038
+        },
+        {
+          "order_book_id": "932000.INDX",
+          "date": "2024-06-25",
+          "close": 1810.9475
+        },
+        {
+          "order_book_id": "932000.INDX",
+          "date": "2024-06-26",
+          "close": 1865.1312
+        },
+        {
+          "order_book_id": "932000.INDX",
+          "date": "2024-06-27",
+          "close": 1827.1356
+        },
+        {
+          "order_book_id": "932000.INDX",
+          "date": "2024-06-28",
+          "close": 1840.8442
+        },
+        {
+          "order_book_id": "932000.INDX",
+          "date": "2024-07-01",
+          "close": 1855.3525
+        },
+        {
+          "order_book_id": "932000.INDX",
+          "date": "2024-07-02",
+          "close": 1857.0284
+        },
+        {
+          "order_book_id": "932000.INDX",
+          "date": "2024-07-03",
+          "close": 1834.8683
+        },
+        {
+          "order_book_id": "932000.INDX",
+          "date": "2024-07-04",
+          "close": 1784.4043
+        },
+        {
+          "order_book_id": "932000.INDX",
+          "date": "2024-07-05",
+          "close": 1803.2755
+        },
+        {
+          "order_book_id": "932000.INDX",
+          "date": "2024-07-08",
+          "close": 1751.6118
+        },
+        {
+          "order_book_id": "932000.INDX",
+          "date": "2024-07-09",
+          "close": 1787.4421
+        },
+        {
+          "order_book_id": "932000.INDX",
+          "date": "2024-07-10",
+          "close": 1773.5562
+        },
+        {
+          "order_book_id": "932000.INDX",
+          "date": "2024-07-11",
+          "close": 1833.2207
+        },
+        {
+          "order_book_id": "932000.INDX",
+          "date": "2024-07-12",
+          "close": 1823.8549
+        },
+        {
+          "order_book_id": "932000.INDX",
+          "date": "2024-07-15",
+          "close": 1792.4433
+        },
+        {
+          "order_book_id": "932000.INDX",
+          "date": "2024-07-16",
+          "close": 1794.256
+        },
+        {
+          "order_book_id": "932000.INDX",
+          "date": "2024-07-17",
+          "close": 1763.2776
+        },
+        {
+          "order_book_id": "932000.INDX",
+          "date": "2024-07-18",
+          "close": 1760.2742
+        },
+        {
+          "order_book_id": "932000.INDX",
+          "date": "2024-07-19",
+          "close": 1770.1602
+        },
+        {
+          "order_book_id": "932000.INDX",
+          "date": "2024-07-22",
+          "close": 1780.25
+        },
+        {
+          "order_book_id": "932000.INDX",
+          "date": "2024-07-23",
+          "close": 1745.6419
+        },
+        {
+          "order_book_id": "932000.INDX",
+          "date": "2024-07-24",
+          "close": 1715.8815
+        },
+        {
+          "order_book_id": "932000.INDX",
+          "date": "2024-07-25",
+          "close": 1722.8758
+        },
+        {
+          "order_book_id": "932000.INDX",
+          "date": "2024-07-26",
+          "close": 1755.5554
+        },
+        {
+          "order_book_id": "932000.INDX",
+          "date": "2024-07-29",
+          "close": 1763.7276
+        },
+        {
+          "order_book_id": "932000.INDX",
+          "date": "2024-07-30",
+          "close": 1776.2671
+        },
+        {
+          "order_book_id": "932000.INDX",
+          "date": "2024-07-31",
+          "close": 1837.7854
+        },
+        {
+          "order_book_id": "932000.INDX",
+          "date": "2024-08-01",
+          "close": 1843.561
+        },
+        {
+          "order_book_id": "932000.INDX",
+          "date": "2024-08-02",
+          "close": 1818.9
+        },
+        {
+          "order_book_id": "932000.INDX",
+          "date": "2024-08-05",
+          "close": 1767.8627
+        },
+        {
+          "order_book_id": "932000.INDX",
+          "date": "2024-08-06",
+          "close": 1803.5415
+        },
+        {
+          "order_book_id": "932000.INDX",
+          "date": "2024-08-07",
+          "close": 1807.216
+        },
+        {
+          "order_book_id": "932000.INDX",
+          "date": "2024-08-08",
+          "close": 1795.9625
+        },
+        {
+          "order_book_id": "932000.INDX",
+          "date": "2024-08-09",
+          "close": 1784.0239
+        },
+        {
+          "order_book_id": "932000.INDX",
+          "date": "2024-08-12",
+          "close": 1767.2108
+        },
+        {
+          "order_book_id": "932000.INDX",
+          "date": "2024-08-13",
+          "close": 1780.2908
+        },
+        {
+          "order_book_id": "932000.INDX",
+          "date": "2024-08-14",
+          "close": 1775.8069
+        },
+        {
+          "order_book_id": "932000.INDX",
+          "date": "2024-08-15",
+          "close": 1794.3189
+        },
+        {
+          "order_book_id": "932000.INDX",
+          "date": "2024-08-16",
+          "close": 1790.6877
+        },
+        {
+          "order_book_id": "932000.INDX",
+          "date": "2024-08-19",
+          "close": 1780.801
+        },
+        {
+          "order_book_id": "932000.INDX",
+          "date": "2024-08-20",
+          "close": 1749.9962
+        },
+        {
+          "order_book_id": "932000.INDX",
+          "date": "2024-08-21",
+          "close": 1747.1418
+        },
+        {
+          "order_book_id": "932000.INDX",
+          "date": "2024-08-22",
+          "close": 1716.375
+        },
+        {
+          "order_book_id": "932000.INDX",
+          "date": "2024-08-23",
+          "close": 1707.4426
+        },
+        {
+          "order_book_id": "932000.INDX",
+          "date": "2024-08-26",
+          "close": 1727.2397
+        },
+        {
+          "order_book_id": "932000.INDX",
+          "date": "2024-08-27",
+          "close": 1695.7661
+        },
+        {
+          "order_book_id": "932000.INDX",
+          "date": "2024-08-28",
+          "close": 1704.0253
+        },
+        {
+          "order_book_id": "932000.INDX",
+          "date": "2024-08-29",
+          "close": 1731.3154
+        },
+        {
+          "order_book_id": "932000.INDX",
+          "date": "2024-08-30",
+          "close": 1768.3792
+        },
+        {
+          "order_book_id": "932000.INDX",
+          "date": "2024-09-02",
+          "close": 1739.7006
+        },
+        {
+          "order_book_id": "932000.INDX",
+          "date": "2024-09-03",
+          "close": 1758.2991
+        },
+        {
+          "order_book_id": "932000.INDX",
+          "date": "2024-09-04",
+          "close": 1746.2709
+        },
+        {
+          "order_book_id": "932000.INDX",
+          "date": "2024-09-05",
+          "close": 1764.6179
+        },
+        {
+          "order_book_id": "932000.INDX",
+          "date": "2024-09-06",
+          "close": 1730.5672
+        },
+        {
+          "order_book_id": "932000.INDX",
+          "date": "2024-09-09",
+          "close": 1726.6683
+        },
+        {
+          "order_book_id": "932000.INDX",
+          "date": "2024-09-10",
+          "close": 1737.4309
+        },
+        {
+          "order_book_id": "932000.INDX",
+          "date": "2024-09-11",
+          "close": 1724.023
+        },
+        {
+          "order_book_id": "932000.INDX",
+          "date": "2024-09-12",
+          "close": 1721.7225
+        },
+        {
+          "order_book_id": "932000.INDX",
+          "date": "2024-09-13",
+          "close": 1695.7567
+        },
+        {
+          "order_book_id": "932000.INDX",
+          "date": "2024-09-18",
+          "close": 1684.9222
+        },
+        {
+          "order_book_id": "932000.INDX",
+          "date": "2024-09-19",
+          "close": 1725.4217
+        },
+        {
+          "order_book_id": "932000.INDX",
+          "date": "2024-09-20",
+          "close": 1723.3003
+        },
+        {
+          "order_book_id": "932000.INDX",
+          "date": "2024-09-23",
+          "close": 1729.4002
+        },
+        {
+          "order_book_id": "932000.INDX",
+          "date": "2024-09-24",
+          "close": 1784.4117
+        },
+        {
+          "order_book_id": "932000.INDX",
+          "date": "2024-09-25",
+          "close": 1806.7082
+        },
+        {
+          "order_book_id": "932000.INDX",
+          "date": "2024-09-26",
+          "close": 1861.5923
+        },
+        {
+          "order_book_id": "932000.INDX",
+          "date": "2024-09-27",
+          "close": 1950.0088
+        },
+        {
+          "order_book_id": "932000.INDX",
+          "date": "2024-09-30",
+          "close": 2166.1692
+        },
+        {
+          "order_book_id": "932000.INDX",
+          "date": "2024-10-08",
+          "close": 2353.9612
+        },
+        {
+          "order_book_id": "932000.INDX",
+          "date": "2024-10-09",
+          "close": 2133.5609
+        },
+        {
+          "order_book_id": "932000.INDX",
+          "date": "2024-10-10",
+          "close": 2131.2704
+        },
+        {
+          "order_book_id": "932000.INDX",
+          "date": "2024-10-11",
+          "close": 2046.3114
+        },
+        {
+          "order_book_id": "932000.INDX",
+          "date": "2024-10-14",
+          "close": 2121.2369
+        },
+        {
+          "order_book_id": "932000.INDX",
+          "date": "2024-10-15",
+          "close": 2096.4245
+        },
+        {
+          "order_book_id": "932000.INDX",
+          "date": "2024-10-16",
+          "close": 2108.0424
+        },
+        {
+          "order_book_id": "932000.INDX",
+          "date": "2024-10-17",
+          "close": 2106.2514
+        },
+        {
+          "order_book_id": "932000.INDX",
+          "date": "2024-10-18",
+          "close": 2170.7608
+        },
+        {
+          "order_book_id": "932000.INDX",
+          "date": "2024-10-21",
+          "close": 2225.8743
+        },
+        {
+          "order_book_id": "932000.INDX",
+          "date": "2024-10-22",
+          "close": 2245.2956
+        },
+        {
+          "order_book_id": "932000.INDX",
+          "date": "2024-10-23",
+          "close": 2246.4357
+        },
+        {
+          "order_book_id": "932000.INDX",
+          "date": "2024-10-24",
+          "close": 2244.9642
+        },
+        {
+          "order_book_id": "932000.INDX",
+          "date": "2024-10-25",
+          "close": 2298.2709
+        },
+        {
+          "order_book_id": "932000.INDX",
+          "date": "2024-10-28",
+          "close": 2366.5709
+        },
+        {
+          "order_book_id": "932000.INDX",
+          "date": "2024-10-29",
+          "close": 2321.3292
+        },
+        {
+          "order_book_id": "932000.INDX",
+          "date": "2024-10-30",
+          "close": 2334.1643
+        },
+        {
+          "order_book_id": "932000.INDX",
+          "date": "2024-10-31",
+          "close": 2377.0018
+        },
+        {
+          "order_book_id": "932000.INDX",
+          "date": "2024-11-01",
+          "close": 2274.5729
+        },
+        {
+          "order_book_id": "932000.INDX",
+          "date": "2024-11-04",
+          "close": 2321.0845
+        },
+        {
+          "order_book_id": "932000.INDX",
+          "date": "2024-11-05",
+          "close": 2395.0998
+        },
+        {
+          "order_book_id": "932000.INDX",
+          "date": "2024-11-06",
+          "close": 2416.5875
+        },
+        {
+          "order_book_id": "932000.INDX",
+          "date": "2024-11-07",
+          "close": 2473.049
+        },
+        {
+          "order_book_id": "932000.INDX",
+          "date": "2024-11-08",
+          "close": 2482.1227
+        },
+        {
+          "order_book_id": "932000.INDX",
+          "date": "2024-11-11",
+          "close": 2537.5929
+        },
+        {
+          "order_book_id": "932000.INDX",
+          "date": "2024-11-12",
+          "close": 2507.4179
+        },
+        {
+          "order_book_id": "932000.INDX",
+          "date": "2024-11-13",
+          "close": 2508.8272
+        },
+        {
+          "order_book_id": "932000.INDX",
+          "date": "2024-11-14",
+          "close": 2430.5804
+        },
+        {
+          "order_book_id": "932000.INDX",
+          "date": "2024-11-15",
+          "close": 2378.0039
+        },
+        {
+          "order_book_id": "932000.INDX",
+          "date": "2024-11-18",
+          "close": 2307.7814
+        },
+        {
+          "order_book_id": "932000.INDX",
+          "date": "2024-11-19",
+          "close": 2379.7421
+        },
+        {
+          "order_book_id": "932000.INDX",
+          "date": "2024-11-20",
+          "close": 2444.9983
+        },
+        {
+          "order_book_id": "932000.INDX",
+          "date": "2024-11-21",
+          "close": 2453.8735
+        },
+        {
+          "order_book_id": "932000.INDX",
+          "date": "2024-11-22",
+          "close": 2371.1367
+        },
+        {
+          "order_book_id": "932000.INDX",
+          "date": "2024-11-25",
+          "close": 2407.8501
+        },
+        {
+          "order_book_id": "932000.INDX",
+          "date": "2024-11-26",
+          "close": 2377.6208
+        },
+        {
+          "order_book_id": "932000.INDX",
+          "date": "2024-11-27",
+          "close": 2418.5787
+        },
+        {
+          "order_book_id": "932000.INDX",
+          "date": "2024-11-28",
+          "close": 2427.5938
+        },
+        {
+          "order_book_id": "932000.INDX",
+          "date": "2024-11-29",
+          "close": 2471.1295
+        },
+        {
+          "order_book_id": "932000.INDX",
+          "date": "2024-12-02",
+          "close": 2531.7734
+        },
+        {
+          "order_book_id": "932000.INDX",
+          "date": "2024-12-03",
+          "close": 2540.511
+        },
+        {
+          "order_book_id": "932000.INDX",
+          "date": "2024-12-04",
+          "close": 2504.7565
+        },
+        {
+          "order_book_id": "932000.INDX",
+          "date": "2024-12-05",
+          "close": 2547.4249
+        },
+        {
+          "order_book_id": "932000.INDX",
+          "date": "2024-12-06",
+          "close": 2570.6753
+        },
+        {
+          "order_book_id": "932000.INDX",
+          "date": "2024-12-09",
+          "close": 2566.7099
+        },
+        {
+          "order_book_id": "932000.INDX",
+          "date": "2024-12-10",
+          "close": 2592.3694
+        },
+        {
+          "order_book_id": "932000.INDX",
+          "date": "2024-12-11",
+          "close": 2635.5793
+        },
+        {
+          "order_book_id": "932000.INDX",
+          "date": "2024-12-12",
+          "close": 2663.7905
+        },
+        {
+          "order_book_id": "932000.INDX",
+          "date": "2024-12-13",
+          "close": 2621.8223
+        },
+        {
+          "order_book_id": "932000.INDX",
+          "date": "2024-12-16",
+          "close": 2602.4299
+        },
+        {
+          "order_book_id": "932000.INDX",
+          "date": "2024-12-17",
+          "close": 2487.4074
+        },
+        {
+          "order_book_id": "932000.INDX",
+          "date": "2024-12-18",
+          "close": 2508.2061
+        },
+        {
+          "order_book_id": "932000.INDX",
+          "date": "2024-12-19",
+          "close": 2512.3021
+        },
+        {
+          "order_book_id": "932000.INDX",
+          "date": "2024-12-20",
+          "close": 2545.813
+        },
+        {
+          "order_book_id": "932000.INDX",
+          "date": "2024-12-23",
+          "close": 2421.6529
+        },
+        {
+          "order_book_id": "932000.INDX",
+          "date": "2024-12-24",
+          "close": 2445.9536
+        },
+        {
+          "order_book_id": "932000.INDX",
+          "date": "2024-12-25",
+          "close": 2388.9483
+        },
+        {
+          "order_book_id": "932000.INDX",
+          "date": "2024-12-26",
+          "close": 2429.6606
+        },
+        {
+          "order_book_id": "932000.INDX",
+          "date": "2024-12-27",
+          "close": 2447.4776
+        },
+        {
+          "order_book_id": "932000.INDX",
+          "date": "2024-12-30",
+          "close": 2419.2275
+        },
+        {
+          "order_book_id": "932000.INDX",
+          "date": "2024-12-31",
+          "close": 2348.1075
+        },
+        {
+          "order_book_id": "932000.INDX",
+          "date": "2025-01-02",
+          "close": 2313.7993
+        },
+        {
+          "order_book_id": "932000.INDX",
+          "date": "2025-01-03",
+          "close": 2211.0665
+        },
+        {
+          "order_book_id": "932000.INDX",
+          "date": "2025-01-06",
+          "close": 2192.4701
+        },
+        {
+          "order_book_id": "932000.INDX",
+          "date": "2025-01-07",
+          "close": 2256.7082
+        },
+        {
+          "order_book_id": "932000.INDX",
+          "date": "2025-01-08",
+          "close": 2264.0206
+        },
+        {
+          "order_book_id": "932000.INDX",
+          "date": "2025-01-09",
+          "close": 2276.2734
+        },
+        {
+          "order_book_id": "932000.INDX",
+          "date": "2025-01-10",
+          "close": 2206.9074
+        },
+        {
+          "order_book_id": "932000.INDX",
+          "date": "2025-01-13",
+          "close": 2206.3599
+        },
+        {
+          "order_book_id": "932000.INDX",
+          "date": "2025-01-14",
+          "close": 2324.7826
+        },
+        {
+          "order_book_id": "932000.INDX",
+          "date": "2025-01-15",
+          "close": 2318.0474
+        },
+        {
+          "order_book_id": "932000.INDX",
+          "date": "2025-01-16",
+          "close": 2335.1331
+        },
+        {
+          "order_book_id": "932000.INDX",
+          "date": "2025-01-17",
+          "close": 2332.6573
+        },
+        {
+          "order_book_id": "932000.INDX",
+          "date": "2025-01-20",
+          "close": 2360.7668
+        },
+        {
+          "order_book_id": "932000.INDX",
+          "date": "2025-01-21",
+          "close": 2365.5769
+        },
+        {
+          "order_book_id": "932000.INDX",
+          "date": "2025-01-22",
+          "close": 2334.365
+        },
+        {
+          "order_book_id": "932000.INDX",
+          "date": "2025-01-23",
+          "close": 2328.3962
+        },
+        {
+          "order_book_id": "932000.INDX",
+          "date": "2025-01-24",
+          "close": 2362.2023
+        },
+        {
+          "order_book_id": "932000.INDX",
+          "date": "2025-01-27",
+          "close": 2322.824
+        },
+        {
+          "order_book_id": "932000.INDX",
+          "date": "2025-02-05",
+          "close": 2355.0711
+        },
+        {
+          "order_book_id": "932000.INDX",
+          "date": "2025-02-06",
+          "close": 2421.6349
+        },
+        {
+          "order_book_id": "932000.INDX",
+          "date": "2025-02-07",
+          "close": 2458.5009
+        },
+        {
+          "order_book_id": "932000.INDX",
+          "date": "2025-02-10",
+          "close": 2512.8083
+        },
+        {
+          "order_book_id": "932000.INDX",
+          "date": "2025-02-11",
+          "close": 2505.6511
+        },
+        {
+          "order_book_id": "932000.INDX",
+          "date": "2025-02-12",
+          "close": 2538.4526
+        },
+        {
+          "order_book_id": "932000.INDX",
+          "date": "2025-02-13",
+          "close": 2510.6488
+        },
+        {
+          "order_book_id": "932000.INDX",
+          "date": "2025-02-14",
+          "close": 2506.6525
+        },
+        {
+          "order_book_id": "932000.INDX",
+          "date": "2025-02-17",
+          "close": 2551.3773
+        },
+        {
+          "order_book_id": "932000.INDX",
+          "date": "2025-02-18",
+          "close": 2479.3598
+        },
+        {
+          "order_book_id": "932000.INDX",
+          "date": "2025-02-19",
+          "close": 2552.7549
+        },
+        {
+          "order_book_id": "932000.INDX",
+          "date": "2025-02-20",
+          "close": 2584.4687
+        },
+        {
+          "order_book_id": "932000.INDX",
+          "date": "2025-02-21",
+          "close": 2617.6703
+        },
+        {
+          "order_book_id": "932000.INDX",
+          "date": "2025-02-24",
+          "close": 2622.3816
+        },
+        {
+          "order_book_id": "932000.INDX",
+          "date": "2025-02-25",
+          "close": 2619.679
+        },
+        {
+          "order_book_id": "932000.INDX",
+          "date": "2025-02-26",
+          "close": 2661.1473
+        },
+        {
+          "order_book_id": "932000.INDX",
+          "date": "2025-02-27",
+          "close": 2653.2951
+        },
+        {
+          "order_book_id": "932000.INDX",
+          "date": "2025-02-28",
+          "close": 2542.8524
+        },
+        {
+          "order_book_id": "932000.INDX",
+          "date": "2025-03-03",
+          "close": 2547.4529
+        },
+        {
+          "order_book_id": "932000.INDX",
+          "date": "2025-03-04",
+          "close": 2587.01
+        },
+        {
+          "order_book_id": "932000.INDX",
+          "date": "2025-03-05",
+          "close": 2605.9622
+        },
+        {
+          "order_book_id": "932000.INDX",
+          "date": "2025-03-06",
+          "close": 2659.6743
+        },
+        {
+          "order_book_id": "932000.INDX",
+          "date": "2025-03-07",
+          "close": 2644.2955
+        },
+        {
+          "order_book_id": "932000.INDX",
+          "date": "2025-03-10",
+          "close": 2654.6475
+        },
+        {
+          "order_book_id": "932000.INDX",
+          "date": "2025-03-11",
+          "close": 2662.3533
+        },
+        {
+          "order_book_id": "932000.INDX",
+          "date": "2025-03-12",
+          "close": 2681.8863
+        },
+        {
+          "order_book_id": "932000.INDX",
+          "date": "2025-03-13",
+          "close": 2632.5662
+        },
+        {
+          "order_book_id": "932000.INDX",
+          "date": "2025-03-14",
+          "close": 2679.8238
+        },
+        {
+          "order_book_id": "932000.INDX",
+          "date": "2025-03-17",
+          "close": 2700.723
+        },
+        {
+          "order_book_id": "932000.INDX",
+          "date": "2025-03-18",
+          "close": 2716.9011
+        },
+        {
+          "order_book_id": "932000.INDX",
+          "date": "2025-03-19",
+          "close": 2702.1068
+        },
+        {
+          "order_book_id": "932000.INDX",
+          "date": "2025-03-20",
+          "close": 2705.7788
+        },
+        {
+          "order_book_id": "932000.INDX",
+          "date": "2025-03-21",
+          "close": 2648.5611
+        },
+        {
+          "order_book_id": "932000.INDX",
+          "date": "2025-03-24",
+          "close": 2598.3669
+        },
+        {
+          "order_book_id": "932000.INDX",
+          "date": "2025-03-25",
+          "close": 2572.8175
+        },
+        {
+          "order_book_id": "932000.INDX",
+          "date": "2025-03-26",
+          "close": 2603.1516
+        },
+        {
+          "order_book_id": "932000.INDX",
+          "date": "2025-03-27",
+          "close": 2584.219
+        },
+        {
+          "order_book_id": "932000.INDX",
+          "date": "2025-03-28",
+          "close": 2545.2395
+        },
+        {
+          "order_book_id": "932000.INDX",
+          "date": "2025-03-31",
+          "close": 2514.3392
+        },
+        {
+          "order_book_id": "932000.INDX",
+          "date": "2025-04-01",
+          "close": 2536.6711
+        },
+        {
+          "order_book_id": "932000.INDX",
+          "date": "2025-04-02",
+          "close": 2543.5847
+        },
+        {
+          "order_book_id": "932000.INDX",
+          "date": "2025-04-03",
+          "close": 2517.5123
+        },
+        {
+          "order_book_id": "932000.INDX",
+          "date": "2025-04-07",
+          "close": 2194.4786
+        },
+        {
+          "order_book_id": "932000.INDX",
+          "date": "2025-04-08",
+          "close": 2183.1187
+        },
+        {
+          "order_book_id": "932000.INDX",
+          "date": "2025-04-09",
+          "close": 2248.3397
+        },
+        {
+          "order_book_id": "932000.INDX",
+          "date": "2025-04-10",
+          "close": 2318.5597
+        },
+        {
+          "order_book_id": "932000.INDX",
+          "date": "2025-04-11",
+          "close": 2341.0599
+        },
+        {
+          "order_book_id": "932000.INDX",
+          "date": "2025-04-14",
+          "close": 2392.1414
+        },
+        {
+          "order_book_id": "932000.INDX",
+          "date": "2025-04-15",
+          "close": 2390.9521
+        },
+        {
+          "order_book_id": "932000.INDX",
+          "date": "2025-04-16",
+          "close": 2350.1019
+        },
+        {
+          "order_book_id": "932000.INDX",
+          "date": "2025-04-17",
+          "close": 2363.2559
+        },
+        {
+          "order_book_id": "932000.INDX",
+          "date": "2025-04-18",
+          "close": 2358.631
+        },
+        {
+          "order_book_id": "932000.INDX",
+          "date": "2025-04-21",
+          "close": 2412.6639
+        },
+        {
+          "order_book_id": "932000.INDX",
+          "date": "2025-04-22",
+          "close": 2412.2985
+        },
+        {
+          "order_book_id": "932000.INDX",
+          "date": "2025-04-23",
+          "close": 2440.6076
+        },
+        {
+          "order_book_id": "932000.INDX",
+          "date": "2025-04-24",
+          "close": 2415.5516
+        },
+        {
+          "order_book_id": "932000.INDX",
+          "date": "2025-04-25",
+          "close": 2422.4874
+        },
+        {
+          "order_book_id": "932000.INDX",
+          "date": "2025-04-28",
+          "close": 2388.0251
+        },
+        {
+          "order_book_id": "932000.INDX",
+          "date": "2025-04-29",
+          "close": 2411.6782
+        },
+        {
+          "order_book_id": "932000.INDX",
+          "date": "2025-04-30",
+          "close": 2442.8915
+        },
+        {
+          "order_book_id": "932000.INDX",
+          "date": "2025-05-06",
+          "close": 2522.3095
+        },
+        {
+          "order_book_id": "932000.INDX",
+          "date": "2025-05-07",
+          "close": 2540.9823
+        },
+        {
+          "order_book_id": "932000.INDX",
+          "date": "2025-05-08",
+          "close": 2568.667
+        },
+        {
+          "order_book_id": "932000.INDX",
+          "date": "2025-05-09",
+          "close": 2530.3446
+        },
+        {
+          "order_book_id": "932000.INDX",
+          "date": "2025-05-12",
+          "close": 2570.7334
+        },
+        {
+          "order_book_id": "932000.INDX",
+          "date": "2025-05-13",
+          "close": 2562.9121
+        },
+        {
+          "order_book_id": "932000.INDX",
+          "date": "2025-05-14",
+          "close": 2565.7075
+        },
+        {
+          "order_book_id": "932000.INDX",
+          "date": "2025-05-15",
+          "close": 2531.9618
+        },
+        {
+          "order_book_id": "932000.INDX",
+          "date": "2025-05-16",
+          "close": 2554.778
+        },
+        {
+          "order_book_id": "932000.INDX",
+          "date": "2025-05-19",
+          "close": 2576.7256
+        },
+        {
+          "order_book_id": "932000.INDX",
+          "date": "2025-05-20",
+          "close": 2598.3569
+        },
+        {
+          "order_book_id": "932000.INDX",
+          "date": "2025-05-21",
+          "close": 2577.5636
+        },
+        {
+          "order_book_id": "932000.INDX",
+          "date": "2025-05-22",
+          "close": 2545.831
+        },
+        {
+          "order_book_id": "932000.INDX",
+          "date": "2025-05-23",
+          "close": 2515.8813
+        },
+        {
+          "order_book_id": "932000.INDX",
+          "date": "2025-05-26",
+          "close": 2547.4564
+        },
+        {
+          "order_book_id": "932000.INDX",
+          "date": "2025-05-27",
+          "close": 2552.6575
+        },
+        {
+          "order_book_id": "932000.INDX",
+          "date": "2025-05-28",
+          "close": 2543.968
+        },
+        {
+          "order_book_id": "932000.INDX",
+          "date": "2025-05-29",
+          "close": 2588.547
+        },
+        {
+          "order_book_id": "932000.INDX",
+          "date": "2025-05-30",
+          "close": 2543.1976
+        },
+        {
+          "order_book_id": "932000.INDX",
+          "date": "2025-06-03",
+          "close": 2564.1167
+        },
+        {
+          "order_book_id": "932000.INDX",
+          "date": "2025-06-04",
+          "close": 2591.1784
+        },
+        {
+          "order_book_id": "932000.INDX",
+          "date": "2025-06-05",
+          "close": 2606.5146
+        },
+        {
+          "order_book_id": "932000.INDX",
+          "date": "2025-06-06",
+          "close": 2601.4941
+        },
+        {
+          "order_book_id": "932000.INDX",
+          "date": "2025-06-09",
+          "close": 2638.8858
+        },
+        {
+          "order_book_id": "932000.INDX",
+          "date": "2025-06-10",
+          "close": 2617.3296
+        },
+        {
+          "order_book_id": "932000.INDX",
+          "date": "2025-06-11",
+          "close": 2628.8683
+        },
+        {
+          "order_book_id": "932000.INDX",
+          "date": "2025-06-12",
+          "close": 2635.583
+        },
+        {
+          "order_book_id": "932000.INDX",
+          "date": "2025-06-13",
+          "close": 2582.0367
+        },
+        {
+          "order_book_id": "932000.INDX",
+          "date": "2025-06-16",
+          "close": 2609.6711
+        },
+        {
+          "order_book_id": "932000.INDX",
+          "date": "2025-06-17",
+          "close": 2605.9732
+        },
+        {
+          "order_book_id": "932000.INDX",
+          "date": "2025-06-18",
+          "close": 2598.6865
+        },
+        {
+          "order_book_id": "932000.INDX",
+          "date": "2025-06-19",
+          "close": 2547.9906
+        },
+        {
+          "order_book_id": "932000.INDX",
+          "date": "2025-06-20",
+          "close": 2524.8062
+        },
+        {
+          "order_book_id": "932000.INDX",
+          "date": "2025-06-23",
+          "close": 2573.8394
+        },
+        {
+          "order_book_id": "932000.INDX",
+          "date": "2025-06-24",
+          "close": 2631.0436
+        },
+        {
+          "order_book_id": "932000.INDX",
+          "date": "2025-06-25",
+          "close": 2657.4055
+        },
+        {
+          "order_book_id": "932000.INDX",
+          "date": "2025-06-26",
+          "close": 2652.534
+        },
+        {
+          "order_book_id": "932000.INDX",
+          "date": "2025-06-27",
+          "close": 2664.9703
+        },
+        {
+          "order_book_id": "932000.INDX",
+          "date": "2025-06-30",
+          "close": 2705.9813
+        },
+        {
+          "order_book_id": "932000.INDX",
+          "date": "2025-07-01",
+          "close": 2713.6682
+        },
+        {
+          "order_book_id": "932000.INDX",
+          "date": "2025-07-02",
+          "close": 2690.6791
+        },
+        {
+          "order_book_id": "932000.INDX",
+          "date": "2025-07-03",
+          "close": 2709.8858
+        },
+        {
+          "order_book_id": "932000.INDX",
+          "date": "2025-07-04",
+          "close": 2680.6835
+        },
+        {
+          "order_book_id": "932000.INDX",
+          "date": "2025-07-07",
+          "close": 2698.6939
+        },
+        {
+          "order_book_id": "932000.INDX",
+          "date": "2025-07-08",
+          "close": 2733.4372
+        },
+        {
+          "order_book_id": "932000.INDX",
+          "date": "2025-07-09",
+          "close": 2731.206
+        },
+        {
+          "order_book_id": "932000.INDX",
+          "date": "2025-07-10",
+          "close": 2729.9444
+        },
+        {
+          "order_book_id": "932000.INDX",
+          "date": "2025-07-11",
+          "close": 2742.9699
+        },
+        {
+          "order_book_id": "932000.INDX",
+          "date": "2025-07-14",
+          "close": 2760.4326
+        },
+        {
+          "order_book_id": "932000.INDX",
+          "date": "2025-07-15",
+          "close": 2741.4809
+        },
+        {
+          "order_book_id": "932000.INDX",
+          "date": "2025-07-16",
+          "close": 2759.0598
+        },
+        {
+          "order_book_id": "932000.INDX",
+          "date": "2025-07-17",
+          "close": 2789.0395
+        },
+        {
+          "order_book_id": "932000.INDX",
+          "date": "2025-07-18",
+          "close": 2790.7649
+        },
+        {
+          "order_book_id": "932000.INDX",
+          "date": "2025-07-21",
+          "close": 2826.2895
+        },
+        {
+          "order_book_id": "932000.INDX",
+          "date": "2025-07-22",
+          "close": 2826.4909
+        },
+        {
+          "order_book_id": "932000.INDX",
+          "date": "2025-07-23",
+          "close": 2801.4877
+        },
+        {
+          "order_book_id": "932000.INDX",
+          "date": "2025-07-24",
+          "close": 2832.8678
+        },
+        {
+          "order_book_id": "932000.INDX",
+          "date": "2025-07-25",
+          "close": 2841.2916
+        },
+        {
+          "order_book_id": "932000.INDX",
+          "date": "2025-07-28",
+          "close": 2861.5064
+        },
+        {
+          "order_book_id": "932000.INDX",
+          "date": "2025-07-29",
+          "close": 2872.0657
+        },
+        {
+          "order_book_id": "932000.INDX",
+          "date": "2025-07-30",
+          "close": 2846.3288
+        },
+        {
+          "order_book_id": "932000.INDX",
+          "date": "2025-07-31",
+          "close": 2827.9729
+        },
+        {
+          "order_book_id": "932000.INDX",
+          "date": "2025-08-01",
+          "close": 2840.9412
+        },
+        {
+          "order_book_id": "932000.INDX",
+          "date": "2025-08-04",
+          "close": 2885.3139
+        },
+        {
+          "order_book_id": "932000.INDX",
+          "date": "2025-08-05",
+          "close": 2911.2842
+        },
+        {
+          "order_book_id": "932000.INDX",
+          "date": "2025-08-06",
+          "close": 2946.0201
+        },
+        {
+          "order_book_id": "932000.INDX",
+          "date": "2025-08-07",
+          "close": 2948.1274
+        },
+        {
+          "order_book_id": "932000.INDX",
+          "date": "2025-08-08",
+          "close": 2941.4675
+        },
+        {
+          "order_book_id": "932000.INDX",
+          "date": "2025-08-11",
+          "close": 2991.5948
+        },
+        {
+          "order_book_id": "932000.INDX",
+          "date": "2025-08-12",
+          "close": 2993.3164
+        },
+        {
+          "order_book_id": "932000.INDX",
+          "date": "2025-08-13",
+          "close": 3024.426
+        },
+        {
+          "order_book_id": "932000.INDX",
+          "date": "2025-08-14",
+          "close": 2967.9281
+        },
+        {
+          "order_book_id": "932000.INDX",
+          "date": "2025-08-15",
+          "close": 3028.2287
+        },
+        {
+          "order_book_id": "932000.INDX",
+          "date": "2025-08-18",
+          "close": 3093.1144
+        },
+        {
+          "order_book_id": "932000.INDX",
+          "date": "2025-08-19",
+          "close": 3114.6111
+        },
+        {
+          "order_book_id": "932000.INDX",
+          "date": "2025-08-20",
+          "close": 3127.8015
+        },
+        {
+          "order_book_id": "932000.INDX",
+          "date": "2025-08-21",
+          "close": 3104.5337
+        },
+        {
+          "order_book_id": "932000.INDX",
+          "date": "2025-08-22",
+          "close": 3126.0277
+        },
+        {
+          "order_book_id": "932000.INDX",
+          "date": "2025-08-25",
+          "close": 3162.6244
+        },
+        {
+          "order_book_id": "932000.INDX",
+          "date": "2025-08-26",
+          "close": 3163.1485
+        },
+        {
+          "order_book_id": "932000.INDX",
+          "date": "2025-08-27",
+          "close": 3089.8463
+        },
+        {
+          "order_book_id": "932000.INDX",
+          "date": "2025-08-28",
+          "close": 3112.2762
+        },
+        {
+          "order_book_id": "932000.INDX",
+          "date": "2025-08-29",
+          "close": 3101.5438
+        },
+        {
+          "order_book_id": "932000.INDX",
+          "date": "2025-09-01",
+          "close": 3134.7334
+        },
+        {
+          "order_book_id": "932000.INDX",
+          "date": "2025-09-02",
+          "close": 3072.4003
+        },
+        {
+          "order_book_id": "932000.INDX",
+          "date": "2025-09-03",
+          "close": 3010.1112
+        },
+        {
+          "order_book_id": "932000.INDX",
+          "date": "2025-09-04",
+          "close": 2966.6048
+        },
+        {
+          "order_book_id": "932000.INDX",
+          "date": "2025-09-05",
+          "close": 3048.0796
+        },
+        {
+          "order_book_id": "932000.INDX",
+          "date": "2025-09-08",
+          "close": 3085.2103
+        },
+        {
+          "order_book_id": "932000.INDX",
+          "date": "2025-09-09",
+          "close": 3045.3593
+        },
+        {
+          "order_book_id": "932000.INDX",
+          "date": "2025-09-10",
+          "close": 3055.1137
+        },
+        {
+          "order_book_id": "932000.INDX",
+          "date": "2025-09-11",
+          "close": 3113.6487
+        },
+        {
+          "order_book_id": "932000.INDX",
+          "date": "2025-09-12",
+          "close": 3113.9337
+        },
+        {
+          "order_book_id": "932000.INDX",
+          "date": "2025-09-15",
+          "close": 3110.6046
+        },
+        {
+          "order_book_id": "932000.INDX",
+          "date": "2025-09-16",
+          "close": 3160.7777
+        },
+        {
+          "order_book_id": "932000.INDX",
+          "date": "2025-09-17",
+          "close": 3174.1685
+        },
+        {
+          "order_book_id": "932000.INDX",
+          "date": "2025-09-18",
+          "close": 3139.755
+        },
+        {
+          "order_book_id": "932000.INDX",
+          "date": "2025-09-19",
+          "close": 3113.4021
+        },
+        {
+          "order_book_id": "932000.INDX",
+          "date": "2025-09-22",
+          "close": 3126.7278
+        },
+        {
+          "order_book_id": "932000.INDX",
+          "date": "2025-09-23",
+          "close": 3082.0908
+        },
+        {
+          "order_book_id": "932000.INDX",
+          "date": "2025-09-24",
+          "close": 3124.8833
+        },
+        {
+          "order_book_id": "932000.INDX",
+          "date": "2025-09-25",
+          "close": 3105.76
+        },
+        {
+          "order_book_id": "932000.INDX",
+          "date": "2025-09-26",
+          "close": 3057.6976
+        },
+        {
+          "order_book_id": "932000.INDX",
+          "date": "2025-09-29",
+          "close": 3083.337
+        },
+        {
+          "order_book_id": "932000.INDX",
+          "date": "2025-09-30",
+          "close": 3093.3127
+        },
+        {
+          "order_book_id": "932000.INDX",
+          "date": "2025-10-09",
+          "close": 3113.0059
+        },
+        {
+          "order_book_id": "932000.INDX",
+          "date": "2025-10-10",
+          "close": 3091.4807
+        },
+        {
+          "order_book_id": "932000.INDX",
+          "date": "2025-10-13",
+          "close": 3085.5392
+        },
+        {
+          "order_book_id": "932000.INDX",
+          "date": "2025-10-14",
+          "close": 3036.9306
+        },
+        {
+          "order_book_id": "932000.INDX",
+          "date": "2025-10-15",
+          "close": 3088.4591
+        },
+        {
+          "order_book_id": "932000.INDX",
+          "date": "2025-10-16",
+          "close": 3050.4203
+        },
+        {
+          "order_book_id": "932000.INDX",
+          "date": "2025-10-17",
+          "close": 2963.3308
+        },
+        {
+          "order_book_id": "932000.INDX",
+          "date": "2025-10-20",
+          "close": 3005.7514
+        },
+        {
+          "order_book_id": "932000.INDX",
+          "date": "2025-10-21",
+          "close": 3063.8456
+        },
+        {
+          "order_book_id": "932000.INDX",
+          "date": "2025-10-22",
+          "close": 3052.4469
+        },
+        {
+          "order_book_id": "932000.INDX",
+          "date": "2025-10-23",
+          "close": 3045.8366
+        },
+        {
+          "order_book_id": "932000.INDX",
+          "date": "2025-10-24",
+          "close": 3074.4913
+        },
+        {
+          "order_book_id": "932000.INDX",
+          "date": "2025-10-27",
+          "close": 3103.5237
+        },
+        {
+          "order_book_id": "932000.INDX",
+          "date": "2025-10-28",
+          "close": 3108.8665
+        },
+        {
+          "order_book_id": "932000.INDX",
+          "date": "2025-10-29",
+          "close": 3118.328
+        },
+        {
+          "order_book_id": "932000.INDX",
+          "date": "2025-10-30",
+          "close": 3071.3842
+        },
+        {
+          "order_book_id": "932000.INDX",
+          "date": "2025-10-31",
+          "close": 3103.7385
+        },
+        {
+          "order_book_id": "932000.INDX",
+          "date": "2025-11-03",
+          "close": 3127.7601
+        },
+        {
+          "order_book_id": "932000.INDX",
+          "date": "2025-11-04",
+          "close": 3100.9496
+        },
+        {
+          "order_book_id": "932000.INDX",
+          "date": "2025-11-05",
+          "close": 3124.9333
+        },
+        {
+          "order_book_id": "932000.INDX",
+          "date": "2025-11-06",
+          "close": 3143.7167
+        },
+        {
+          "order_book_id": "932000.INDX",
+          "date": "2025-11-07",
+          "close": 3131.1258
+        },
+        {
+          "order_book_id": "932000.INDX",
+          "date": "2025-11-10",
+          "close": 3150.3517
+        },
+        {
+          "order_book_id": "932000.INDX",
+          "date": "2025-11-11",
+          "close": 3162.9626
+        },
+        {
+          "order_book_id": "932000.INDX",
+          "date": "2025-11-12",
+          "close": 3141.3218
+        },
+        {
+          "order_book_id": "932000.INDX",
+          "date": "2025-11-13",
+          "close": 3179.871
+        },
+        {
+          "order_book_id": "932000.INDX",
+          "date": "2025-11-14",
+          "close": 3158.8906
+        },
+        {
+          "order_book_id": "932000.INDX",
+          "date": "2025-11-17",
+          "close": 3178.7502
+        },
+        {
+          "order_book_id": "932000.INDX",
+          "date": "2025-11-18",
+          "close": 3136.8281
+        },
+        {
+          "order_book_id": "932000.INDX",
+          "date": "2025-11-19",
+          "close": 3092.4723
+        },
+        {
+          "order_book_id": "932000.INDX",
+          "date": "2025-11-20",
+          "close": 3066.7756
+        },
+        {
+          "order_book_id": "932000.INDX",
+          "date": "2025-11-21",
+          "close": 2944.5633
+        },
+        {
+          "order_book_id": "932000.INDX",
+          "date": "2025-11-24",
+          "close": 2999.2626
+        },
+        {
+          "order_book_id": "932000.INDX",
+          "date": "2025-11-25",
+          "close": 3051.7084
+        },
+        {
+          "order_book_id": "932000.INDX",
+          "date": "2025-11-26",
+          "close": 3041.4159
+        },
+        {
+          "order_book_id": "932000.INDX",
+          "date": "2025-11-27",
+          "close": 3050.924
+        },
+        {
+          "order_book_id": "932000.INDX",
+          "date": "2025-11-28",
+          "close": 3091.3782
+        },
+        {
+          "order_book_id": "932000.INDX",
+          "date": "2025-12-01",
+          "close": 3112.9618
+        },
+        {
+          "order_book_id": "932000.INDX",
+          "date": "2025-12-02",
+          "close": 3098.2434
+        },
+        {
+          "order_book_id": "932000.INDX",
+          "date": "2025-12-03",
+          "close": 3066.4164
+        },
+        {
+          "order_book_id": "932000.INDX",
+          "date": "2025-12-04",
+          "close": 3043.529
+        },
+        {
+          "order_book_id": "932000.INDX",
+          "date": "2025-12-05",
+          "close": 3100.3133
+        },
+        {
+          "order_book_id": "932000.INDX",
+          "date": "2025-12-08",
+          "close": 3145.7298
+        },
+        {
+          "order_book_id": "932000.INDX",
+          "date": "2025-12-09",
+          "close": 3128.9699
+        },
+        {
+          "order_book_id": "932000.INDX",
+          "date": "2025-12-10",
+          "close": 3134.4949
+        },
+        {
+          "order_book_id": "932000.INDX",
+          "date": "2025-12-11",
+          "close": 3081.3346
+        },
+        {
+          "order_book_id": "932000.INDX",
+          "date": "2025-12-12",
+          "close": 3101.7655
+        },
+        {
+          "order_book_id": "932000.INDX",
+          "date": "2025-12-15",
+          "close": 3094.4264
+        },
+        {
+          "order_book_id": "932000.INDX",
+          "date": "2025-12-16",
+          "close": 3041.0041
+        },
+        {
+          "order_book_id": "932000.INDX",
+          "date": "2025-12-17",
+          "close": 3063.8605
+        },
+        {
+          "order_book_id": "932000.INDX",
+          "date": "2025-12-18",
+          "close": 3066.0946
+        },
+        {
+          "order_book_id": "932000.INDX",
+          "date": "2025-12-19",
+          "close": 3111.1622
+        },
+        {
+          "order_book_id": "932000.INDX",
+          "date": "2025-12-22",
+          "close": 3137.9195
+        },
+        {
+          "order_book_id": "932000.INDX",
+          "date": "2025-12-23",
+          "close": 3118.2996
+        },
+        {
+          "order_book_id": "932000.INDX",
+          "date": "2025-12-24",
+          "close": 3166.7413
+        },
+        {
+          "order_book_id": "932000.INDX",
+          "date": "2025-12-25",
+          "close": 3208.14
+        },
+        {
+          "order_book_id": "932000.INDX",
+          "date": "2025-12-26",
+          "close": 3206.5109
+        },
+        {
+          "order_book_id": "932000.INDX",
+          "date": "2025-12-29",
+          "close": 3205.927
+        },
+        {
+          "order_book_id": "932000.INDX",
+          "date": "2025-12-30",
+          "close": 3200.1755
+        },
+        {
+          "order_book_id": "932000.INDX",
+          "date": "2025-12-31",
+          "close": 3203.2319
+        },
+        {
+          "order_book_id": "932000.INDX",
+          "date": "2026-01-05",
+          "close": 3257.0905
+        },
+        {
+          "order_book_id": "932000.INDX",
+          "date": "2026-01-06",
+          "close": 3296.7971
+        },
+        {
+          "order_book_id": "932000.INDX",
+          "date": "2026-01-07",
+          "close": 3313.9154
+        },
+        {
+          "order_book_id": "932000.INDX",
+          "date": "2026-01-08",
+          "close": 3356.8917
+        },
+        {
+          "order_book_id": "932000.INDX",
+          "date": "2026-01-09",
+          "close": 3412.8377
+        },
+        {
+          "order_book_id": "932000.INDX",
+          "date": "2026-01-12",
+          "close": 3507.1141
+        },
+        {
+          "order_book_id": "932000.INDX",
+          "date": "2026-01-13",
+          "close": 3444.3116
+        },
+        {
+          "order_book_id": "932000.INDX",
+          "date": "2026-01-14",
+          "close": 3477.3626
+        },
+        {
+          "order_book_id": "932000.INDX",
+          "date": "2026-01-15",
+          "close": 3443.4653
+        },
+        {
+          "order_book_id": "932000.INDX",
+          "date": "2026-01-16",
+          "close": 3445.0691
+        },
+        {
+          "order_book_id": "932000.INDX",
+          "date": "2026-01-19",
+          "close": 3484.432
+        },
+        {
+          "order_book_id": "932000.INDX",
+          "date": "2026-01-20",
+          "close": 3449.8185
+        },
+        {
+          "order_book_id": "932000.INDX",
+          "date": "2026-01-21",
+          "close": 3484.1848
+        },
+        {
+          "order_book_id": "932000.INDX",
+          "date": "2026-01-22",
+          "close": 3519.0616
+        },
+        {
+          "order_book_id": "932000.INDX",
+          "date": "2026-01-23",
+          "close": 3584.3964
+        },
+        {
+          "order_book_id": "932000.INDX",
+          "date": "2026-01-26",
+          "close": 3527.6287
+        },
+        {
+          "order_book_id": "932000.INDX",
+          "date": "2026-01-27",
+          "close": 3537.2076
+        },
+        {
+          "order_book_id": "932000.INDX",
+          "date": "2026-01-28",
+          "close": 3511.3732
+        },
+        {
+          "order_book_id": "932000.INDX",
+          "date": "2026-01-29",
+          "close": 3468.8146
+        },
+        {
+          "order_book_id": "932000.INDX",
+          "date": "2026-01-30",
+          "close": 3464.6869
+        },
+        {
+          "order_book_id": "932000.INDX",
+          "date": "2026-02-02",
+          "close": 3381.3605
+        },
+        {
+          "order_book_id": "932000.INDX",
+          "date": "2026-02-03",
+          "close": 3476.9308
+        },
+        {
+          "order_book_id": "932000.INDX",
+          "date": "2026-02-04",
+          "close": 3480.8289
+        },
+        {
+          "order_book_id": "932000.INDX",
+          "date": "2026-02-05",
+          "close": 3438.212
+        },
+        {
+          "order_book_id": "932000.INDX",
+          "date": "2026-02-06",
+          "close": 3452.7846
+        },
+        {
+          "order_book_id": "932000.INDX",
+          "date": "2026-02-09",
+          "close": 3525.8316
+        },
+        {
+          "order_book_id": "932000.INDX",
+          "date": "2026-02-10",
+          "close": 3522.2271
+        },
+        {
+          "order_book_id": "932000.INDX",
+          "date": "2026-02-11",
+          "close": 3506.9743
+        },
+        {
+          "order_book_id": "932000.INDX",
+          "date": "2026-02-12",
+          "close": 3516.2864
+        },
+        {
+          "order_book_id": "932000.INDX",
+          "date": "2026-02-13",
+          "close": 3493.1845
+        },
+        {
+          "order_book_id": "932000.INDX",
+          "date": "2026-02-24",
+          "close": 3536.6924
+        },
+        {
+          "order_book_id": "932000.INDX",
+          "date": "2026-02-25",
+          "close": 3573.6295
+        },
+        {
+          "order_book_id": "932000.INDX",
+          "date": "2026-02-26",
+          "close": 3601.8886
+        },
+        {
+          "order_book_id": "932000.INDX",
+          "date": "2026-02-27",
+          "close": 3630.8267
+        },
+        {
+          "order_book_id": "932000.INDX",
+          "date": "2026-03-02",
+          "close": 3570.2415
+        },
+        {
+          "order_book_id": "932000.INDX",
+          "date": "2026-03-03",
+          "close": 3421.7463
+        },
+        {
+          "order_book_id": "932000.INDX",
+          "date": "2026-03-04",
+          "close": 3419.5692
+        },
+        {
+          "order_book_id": "932000.INDX",
+          "date": "2026-03-05",
+          "close": 3475.276
+        },
+        {
+          "order_book_id": "932000.INDX",
+          "date": "2026-03-06",
+          "close": 3521.9498
+        },
+        {
+          "order_book_id": "932000.INDX",
+          "date": "2026-03-09",
+          "close": 3492.6216
+        },
+        {
+          "order_book_id": "932000.INDX",
+          "date": "2026-03-10",
+          "close": 3568.9584
+        },
+        {
+          "order_book_id": "932000.INDX",
+          "date": "2026-03-11",
+          "close": 3559.2449
+        },
+        {
+          "order_book_id": "932000.INDX",
+          "date": "2026-03-12",
+          "close": 3517.9944
+        },
+        {
+          "order_book_id": "932000.INDX",
+          "date": "2026-03-13",
+          "close": 3471.4975
+        },
+        {
+          "order_book_id": "932000.INDX",
+          "date": "2026-03-16",
+          "close": 3482.1787
+        },
+        {
+          "order_book_id": "932000.INDX",
+          "date": "2026-03-17",
+          "close": 3395.1872
+        },
+        {
+          "order_book_id": "932000.INDX",
+          "date": "2026-03-18",
+          "close": 3448.3654
+        },
+        {
+          "order_book_id": "932000.INDX",
+          "date": "2026-03-19",
+          "close": 3360.3286
+        },
+        {
+          "order_book_id": "932000.INDX",
+          "date": "2026-03-20",
+          "close": 3273.5389
+        },
+        {
+          "order_book_id": "932000.INDX",
+          "date": "2026-03-23",
+          "close": 3097.1313
+        },
+        {
+          "order_book_id": "932000.INDX",
+          "date": "2026-03-24",
+          "close": 3213.0021
+        },
+        {
+          "order_book_id": "932000.INDX",
+          "date": "2026-03-25",
+          "close": 3286.4031
+        },
+        {
+          "order_book_id": "932000.INDX",
+          "date": "2026-03-26",
+          "close": 3234.4746
+        },
+        {
+          "order_book_id": "932000.INDX",
+          "date": "2026-03-27",
+          "close": 3285.1181
+        },
+        {
+          "order_book_id": "932000.INDX",
+          "date": "2026-03-30",
+          "close": 3297.1653
+        },
+        {
+          "order_book_id": "932000.INDX",
+          "date": "2026-03-31",
+          "close": 3242.2182
+        },
+        {
+          "order_book_id": "932000.INDX",
+          "date": "2026-04-01",
+          "close": 3309.0422
+        },
+        {
+          "order_book_id": "932000.INDX",
+          "date": "2026-04-02",
+          "close": 3251.0498
+        },
+        {
+          "order_book_id": "932000.INDX",
+          "date": "2026-04-03",
+          "close": 3183.9575
+        },
+        {
+          "order_book_id": "932000.INDX",
+          "date": "2026-04-07",
+          "close": 3227.6057
+        },
+        {
+          "order_book_id": "932000.INDX",
+          "date": "2026-04-08",
+          "close": 3369.8474
+        },
+        {
+          "order_book_id": "932000.INDX",
+          "date": "2026-04-09",
+          "close": 3344.6689
+        },
+        {
+          "order_book_id": "932000.INDX",
+          "date": "2026-04-10",
+          "close": 3368.1968
+        },
+        {
+          "order_book_id": "932000.INDX",
+          "date": "2026-04-13",
+          "close": 3378.44
+        },
+        {
+          "order_book_id": "932000.INDX",
+          "date": "2026-04-14",
+          "close": 3421.6042
+        },
+        {
+          "order_book_id": "932000.INDX",
+          "date": "2026-04-15",
+          "close": 3405.5198
+        },
+        {
+          "order_book_id": "932000.INDX",
+          "date": "2026-04-16",
+          "close": 3469.3604
+        },
+        {
+          "order_book_id": "932000.INDX",
+          "date": "2026-04-17",
+          "close": 3486.9088
+        },
+        {
+          "order_book_id": "932000.INDX",
+          "date": "2026-04-20",
+          "close": 3519.78
+        },
+        {
+          "order_book_id": "932000.INDX",
+          "date": "2026-04-21",
+          "close": 3513.4243
+        },
+        {
+          "order_book_id": "932000.INDX",
+          "date": "2026-04-22",
+          "close": 3541.8714
+        },
+        {
+          "order_book_id": "932000.INDX",
+          "date": "2026-04-23",
+          "close": 3485.3865
+        },
+        {
+          "order_book_id": "932000.INDX",
+          "date": "2026-04-24",
+          "close": 3458.9175
+        },
+        {
+          "order_book_id": "932000.INDX",
+          "date": "2026-04-27",
+          "close": 3493.789
+        },
+        {
+          "order_book_id": "932000.INDX",
+          "date": "2026-04-28",
+          "close": 3453.1333
+        },
+        {
+          "order_book_id": "932000.INDX",
+          "date": "2026-04-29",
+          "close": 3494.3908
+        },
+        {
+          "order_book_id": "932000.INDX",
+          "date": "2026-04-30",
+          "close": 3512.5554
+        },
+        {
+          "order_book_id": "932000.INDX",
+          "date": "2026-05-06",
+          "close": 3583.9252
+        },
+        {
+          "order_book_id": "932000.INDX",
+          "date": "2026-05-07",
+          "close": 3653.1161
+        },
+        {
+          "order_book_id": "932000.INDX",
+          "date": "2026-05-08",
+          "close": 3689.5483
+        },
+        {
+          "order_book_id": "932000.INDX",
+          "date": "2026-05-11",
+          "close": 3731.607
+        },
+        {
+          "order_book_id": "932000.INDX",
+          "date": "2026-05-12",
+          "close": 3698.8677
+        },
+        {
+          "order_book_id": "932000.INDX",
+          "date": "2026-05-13",
+          "close": 3753.2471
+        },
+        {
+          "order_book_id": "932000.INDX",
+          "date": "2026-05-14",
+          "close": 3679.3023
+        },
+        {
+          "order_book_id": "932000.INDX",
+          "date": "2026-05-15",
+          "close": 3663.8329
+        },
+        {
+          "order_book_id": "932000.INDX",
+          "date": "2026-05-18",
+          "close": 3674.7006
+        },
+        {
+          "order_book_id": "932000.INDX",
+          "date": "2026-05-19",
+          "close": 3714.6643
+        },
+        {
+          "order_book_id": "932000.INDX",
+          "date": "2026-05-20",
+          "close": 3700.6371
+        },
+        {
+          "order_book_id": "932000.INDX",
+          "date": "2026-05-21",
+          "close": 3570.5252
+        },
+        {
+          "order_book_id": "932000.INDX",
+          "date": "2026-05-22",
+          "close": 3664.5212
+        },
+        {
+          "order_book_id": "932000.INDX",
+          "date": "2026-05-25",
+          "close": 3674.8203
+        },
+        {
+          "order_book_id": "932000.INDX",
+          "date": "2026-05-26",
+          "close": 3609.1698
+        },
+        {
+          "order_book_id": "932000.INDX",
+          "date": "2026-05-27",
+          "close": 3534.2034
+        },
+        {
+          "order_book_id": "932000.INDX",
+          "date": "2026-05-28",
+          "close": 3589.6986
+        },
+        {
+          "order_book_id": "932000.INDX",
+          "date": "2026-05-29",
+          "close": 3470.6919
+        },
+        {
+          "order_book_id": "932000.INDX",
+          "date": "2026-06-01",
+          "close": 3468.8676
+        },
+        {
+          "order_book_id": "932000.INDX",
+          "date": "2026-06-02",
+          "close": 3460.3172
+        },
+        {
+          "order_book_id": "932000.INDX",
+          "date": "2026-06-03",
+          "close": 3467.0201
+        },
+        {
+          "order_book_id": "932000.INDX",
+          "date": "2026-06-04",
+          "close": 3462.2428
+        },
+        {
+          "order_book_id": "932000.INDX",
+          "date": "2026-06-05",
+          "close": 3466.5158
+        },
+        {
+          "order_book_id": "932000.INDX",
+          "date": "2026-06-08",
+          "close": 3354.7062
+        },
+        {
+          "order_book_id": "932000.INDX",
+          "date": "2026-06-09",
+          "close": 3429.466
+        },
+        {
+          "order_book_id": "932000.INDX",
+          "date": "2026-06-10",
+          "close": 3368.0292
+        },
+        {
+          "order_book_id": "932000.INDX",
+          "date": "2026-06-11",
+          "close": 3346.8774
+        },
+        {
+          "order_book_id": "932000.INDX",
+          "date": "2026-06-12",
+          "close": 3363.5154
+        },
+        {
+          "order_book_id": "932000.INDX",
+          "date": "2026-06-15",
+          "close": 3480.167
+        },
+        {
+          "order_book_id": "932000.INDX",
+          "date": "2026-06-16",
+          "close": 3537.9445
+        },
+        {
+          "order_book_id": "932000.INDX",
+          "date": "2026-06-17",
+          "close": 3547.9501
+        },
+        {
+          "order_book_id": "932000.INDX",
+          "date": "2026-06-18",
+          "close": 3561.7105
+        },
+        {
+          "order_book_id": "932000.INDX",
+          "date": "2026-06-22",
+          "close": 3589.0089
+        },
+        {
+          "order_book_id": "932000.INDX",
+          "date": "2026-06-23",
+          "close": 3571.3476
+        },
+        {
+          "order_book_id": "932000.INDX",
+          "date": "2026-06-24",
+          "close": 3569.4094
+        },
+        {
+          "order_book_id": "932000.INDX",
+          "date": "2026-06-25",
+          "close": 3538.0935
+        },
+        {
+          "order_book_id": "932000.INDX",
+          "date": "2026-06-26",
+          "close": 3446.9849
+        },
+        {
+          "order_book_id": "932000.INDX",
+          "date": "2026-06-29",
+          "close": 3415.0058
+        },
+        {
+          "order_book_id": "932000.INDX",
+          "date": "2026-06-30",
+          "close": 3494.5864
+        },
+        {
+          "order_book_id": "932000.INDX",
+          "date": "2026-07-01",
+          "close": 3545.3819
+        },
+        {
+          "order_book_id": "932000.INDX",
+          "date": "2026-07-02",
+          "close": 3481.7066
+        },
+        {
+          "order_book_id": "932000.INDX",
+          "date": "2026-07-03",
+          "close": 3487.715
+        },
+        {
+          "order_book_id": "932000.INDX",
+          "date": "2026-07-06",
+          "close": 3413.5572
+        },
+        {
+          "order_book_id": "932000.INDX",
+          "date": "2026-07-07",
+          "close": 3313.1095
+        },
+        {
+          "order_book_id": "932000.INDX",
+          "date": "2026-07-08",
+          "close": 3233.4737
+        },
+        {
+          "order_book_id": "932000.INDX",
+          "date": "2026-07-09",
+          "close": 3277.0738
+        },
+        {
+          "order_book_id": "932000.INDX",
+          "date": "2026-07-10",
+          "close": 3272.9877
+        },
+        {
+          "order_book_id": "932000.INDX",
+          "date": "2026-07-13",
+          "close": 3088.0007
+        },
+        {
+          "order_book_id": "932000.INDX",
+          "date": "2026-07-14",
+          "close": 3143.758
+        },
+        {
+          "order_book_id": "932000.INDX",
+          "date": "2026-07-15",
+          "close": 3118.7468
+        },
+        {
+          "order_book_id": "932000.INDX",
+          "date": "2026-07-16",
+          "close": 3060.6182
+        },
+        {
+          "order_book_id": "932000.INDX",
+          "date": "2026-07-17",
+          "close": 2871.411
+        },
+        {
+          "order_book_id": "932000.INDX",
+          "date": "2026-07-20",
+          "close": 2754.7279
+        },
+        {
+          "order_book_id": "932000.INDX",
+          "date": "2026-07-21",
+          "close": 2821.8145
+        },
+        {
+          "order_book_id": "932000.INDX",
+          "date": "2026-07-22",
+          "close": 2786.2781
+        },
+        {
+          "order_book_id": "932000.INDX",
+          "date": "2026-07-23",
+          "close": 2832.8432
+        },
+        {
+          "order_book_id": "932000.INDX",
+          "date": "2026-07-24",
+          "close": 2754.6389
+        },
+        {
+          "order_book_id": "932000.INDX",
+          "date": "2026-07-27",
+          "close": 2851.7202
+        },
+        {
+          "order_book_id": "932000.INDX",
+          "date": "2026-07-28",
+          "close": 2803.3707
+        },
+        {
+          "order_book_id": "932000.INDX",
+          "date": "2026-07-29",
+          "close": 2815.1152
+        },
+        {
+          "order_book_id": "932000.INDX",
+          "date": "2026-07-30",
+          "close": 2722.1273
+        },
+        {
+          "order_book_id": "932000.INDX",
+          "date": "2026-07-31",
+          "close": 2809.2143
+        },
+        {
+          "order_book_id": "932000.INDX",
+          "date": "2026-08-03",
+          "close": 2839.1571
+        },
+        {
+          "order_book_id": "932000.INDX",
+          "date": "2026-08-04",
+          "close": 2920.8145
+        },
+        {
+          "order_book_id": "932000.INDX",
+          "date": "2026-08-05",
+          "close": 3000.2908
+        },
+        {
+          "order_book_id": "932000.INDX",
+          "date": "2026-08-06",
+          "close": 3036.4679
+        },
+        {
+          "order_book_id": "932000.INDX",
+          "date": "2026-08-07",
+          "close": 3085.257
+        },
+        {
+          "order_book_id": "932000.INDX",
+          "date": "2026-08-10",
+          "close": 3120.8289
+        },
+        {
+          "order_book_id": "932000.INDX",
+          "date": "2026-08-11",
+          "close": 3105.7378
+        },
+        {
+          "order_book_id": "932000.INDX",
+          "date": "2026-08-12",
+          "close": 3159.9817
+        },
+        {
+          "order_book_id": "932000.INDX",
+          "date": "2026-08-13",
+          "close": 3124.7932
+        },
+        {
+          "order_book_id": "932000.INDX",
+          "date": "2026-08-14",
+          "close": 3149.1391
+        },
+        {
+          "order_book_id": "932000.INDX",
+          "date": "2026-08-17",
+          "close": 3225.6361
+        },
+        {
+          "order_book_id": "932000.INDX",
+          "date": "2026-08-18",
+          "close": 3217.1122
+        },
+        {
+          "order_book_id": "932000.INDX",
+          "date": "2026-08-19",
+          "close": 3037.1112
+        },
+        {
+          "order_book_id": "932000.INDX",
+          "date": "2026-08-20",
+          "close": 3084.5852
+        },
+        {
+          "order_book_id": "932000.INDX",
+          "date": "2026-08-21",
+          "close": 3091.3694
+        },
+        {
+          "order_book_id": "932000.INDX",
+          "date": "2026-08-24",
+          "close": 3045.137
+        },
+        {
+          "order_book_id": "932000.INDX",
+          "date": "2026-08-25",
+          "close": 3094.2935
+        },
+        {
+          "order_book_id": "932000.INDX",
+          "date": "2026-08-26",
+          "close": 3091.3397
+        },
+        {
+          "order_book_id": "932000.INDX",
+          "date": "2026-08-27",
+          "close": 3152.4541
+        },
+        {
+          "order_book_id": "932000.INDX",
+          "date": "2026-08-28",
+          "close": 3149.1759
+        },
+        {
+          "order_book_id": "932000.INDX",
+          "date": "2026-08-31",
+          "close": 3180.13
+        },
+        {
+          "order_book_id": "932000.INDX",
+          "date": "2026-09-01",
+          "close": 3174.6163
+        },
+        {
+          "order_book_id": "932000.INDX",
+          "date": "2026-09-02",
+          "close": 3154.3944
+        },
+        {
+          "order_book_id": "932000.INDX",
+          "date": "2026-09-03",
+          "close": 3153.7786
+        },
+        {
+          "order_book_id": "932000.INDX",
+          "date": "2026-09-04",
+          "close": 3120.61
+        },
+        {
+          "order_book_id": "932000.INDX",
+          "date": "2026-09-07",
+          "close": 3172.3544
+        },
+        {
+          "order_book_id": "932000.INDX",
+          "date": "2026-09-08",
+          "close": 3189.7567
+        },
+        {
+          "order_book_id": "932000.INDX",
+          "date": "2026-09-09",
+          "close": 3181.8688
+        },
+        {
+          "order_book_id": "932000.INDX",
+          "date": "2026-09-10",
+          "close": 3130.9604
+        },
+        {
+          "order_book_id": "932000.INDX",
+          "date": "2026-09-11",
+          "close": 3073.668
+        },
+        {
+          "order_book_id": "932000.INDX",
+          "date": "2026-09-14",
+          "close": 3104.5704
+        },
+        {
+          "order_book_id": "932000.INDX",
+          "date": "2026-09-15",
+          "close": 3068.612
+        },
+        {
+          "order_book_id": "932000.INDX",
+          "date": "2026-09-16",
+          "close": 3132.9682
+        },
+        {
+          "order_book_id": "932000.INDX",
+          "date": "2026-09-17",
+          "close": 3136.5773
+        },
+        {
+          "order_book_id": "932000.INDX",
+          "date": "2026-09-18",
+          "close": 3192.2066
+        },
+        {
+          "order_book_id": "932000.INDX",
+          "date": "2026-09-21",
+          "close": 3256.5305
+        },
+        {
+          "order_book_id": "932000.INDX",
+          "date": "2026-09-22",
+          "close": 3258.6651
+        },
+        {
+          "order_book_id": "932000.INDX",
+          "date": "2026-09-23",
+          "close": 3259.7898
+        },
+        {
+          "order_book_id": "932000.INDX",
+          "date": "2026-09-24",
+          "close": 3209.6326
+        },
+        {
+          "order_book_id": "932000.INDX",
+          "date": "2026-09-28",
+          "close": 3104.8441
+        },
+        {
+          "order_book_id": "932000.INDX",
+          "date": "2026-09-29",
+          "close": 3128.9542
+        },
+        {
+          "order_book_id": "932000.INDX",
+          "date": "2026-09-30",
+          "close": 3107.2648
+        },
+        {
+          "order_book_id": "932000.INDX",
+          "date": "2026-10-08",
+          "close": 3064.0022
+        },
+        {
+          "order_book_id": "932000.INDX",
+          "date": "2026-10-09",
+          "close": 3065.2988
+        },
+        {
+          "order_book_id": "932000.INDX",
+          "date": "2026-10-12",
+          "close": 3000.9452
+        },
+        {
+          "order_book_id": "932000.INDX",
+          "date": "2026-10-13",
+          "close": 3024.9508
+        },
+        {
+          "order_book_id": "932000.INDX",
+          "date": "2026-10-14",
+          "close": 2960.1874
+        },
+        {
+          "order_book_id": "932000.INDX",
+          "date": "2026-10-15",
+          "close": 2862.5847
+        },
+        {
+          "order_book_id": "932000.INDX",
+          "date": "2026-10-16",
+          "close": 2868.9849
+        },
+        {
+          "order_book_id": "932000.INDX",
+          "date": "2026-10-19",
+          "close": 2855.6636
+        },
+        {
+          "order_book_id": "932000.INDX",
+          "date": "2026-10-20",
+          "close": 2902.7
+        },
+        {
+          "order_book_id": "932000.INDX",
+          "date": "2026-10-21",
+          "close": 2902.2333
+        },
+        {
+          "order_book_id": "932000.INDX",
+          "date": "2026-10-22",
+          "close": 2804.4573
+        },
+        {
+          "order_book_id": "932000.INDX",
+          "date": "2026-10-23",
+          "close": 2856.2698
+        },
+        {
+          "order_book_id": "932000.INDX",
+          "date": "2026-10-26",
+          "close": 2818.984
+        },
+        {
+          "order_book_id": "932000.INDX",
+          "date": "2026-10-27",
+          "close": 2729.5021
+        },
+        {
+          "order_book_id": "932000.INDX",
+          "date": "2026-10-28",
+          "close": 2800.6992
+        },
+        {
+          "order_book_id": "932000.INDX",
+          "date": "2026-10-29",
+          "close": 2709.1946
+        },
+        {
+          "order_book_id": "932000.INDX",
+          "date": "2026-10-30",
+          "close": 2616.7385
+        }
+      ],
+      "seconds": 1.8191565722227097
+    }
+  ],
+  "stderr_bytes": 313
+}

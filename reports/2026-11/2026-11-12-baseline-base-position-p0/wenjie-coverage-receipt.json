@@ -1,0 +1,11 @@
+{
+  "account": "wenjie",
+  "code_sha": "0455475a8397a8ed29ccd9fdd3d49a591e5b7278",
+  "wall_seconds": 2.4570982456207275,
+  "stdin_bytes": 19596,
+  "exit_code": 0,
+  "stderr": "",
+  "completed_records": 7,
+  "requested_objects": 2,
+  "allow_trading_window": true
+}

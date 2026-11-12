@@ -1,0 +1,11 @@
+{
+  "account": "wangly",
+  "code_sha": "594b2b0de32e1baf0179a7528af9c5dd59448031",
+  "wall_seconds": 8.24595332145691,
+  "stdin_bytes": 19657,
+  "exit_code": 0,
+  "stderr": "",
+  "completed_records": 36,
+  "requested_objects": 6,
+  "allow_trading_window": true
+}

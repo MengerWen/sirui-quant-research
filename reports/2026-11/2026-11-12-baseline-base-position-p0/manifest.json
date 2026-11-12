@@ -1,0 +1,77 @@
+{
+  "hash_scope": "Git blob bytes; text uses repository-normalized line endings",
+  "files": [
+    {
+      "path": "factor-asof-audit.json",
+      "bytes": 68391,
+      "sha256": "24eca6d085fa4e1c34a6a18ab40dd51dad2f35e4e4b8b46928acc4b28dd277e3"
+    },
+    {
+      "path": "gate-result.json",
+      "bytes": 1145,
+      "sha256": "b78c4f501ee64f27ac479a63e8b71346b364d45a6a799a940efc2f4c1d6e0bd3"
+    },
+    {
+      "path": "rq-daily-probe.json",
+      "bytes": 81917,
+      "sha256": "3484261ee5c58507b9b52484ffec7a12bcf66ef74b3b619e0c6c20a31c40165c"
+    },
+    {
+      "path": "rq-factor-events.json.xz",
+      "bytes": 119412,
+      "sha256": "7e6504eaada075becb48d85786eaba52b6accbf5ec808f7f87bdc36a16748452"
+    },
+    {
+      "path": "rq-factor-probe.json",
+      "bytes": 935,
+      "sha256": "11719d8e625d4a9a152cc32ba41ee7ef1a0d452757bdaa0fc99f52005d136b78"
+    },
+    {
+      "path": "server-closeout.json",
+      "bytes": 2246,
+      "sha256": "17f00619f144b84620ae28b009e803b5676f71e1371c32ded10633dcf72977dc"
+    },
+    {
+      "path": "wangly-coverage-receipt.json",
+      "bytes": 262,
+      "sha256": "ed7ecf5ba3c97f4499eeeababb85b7bf68df808d0e8698233703c4b5dbc9287f"
+    },
+    {
+      "path": "wangly-coverage.jsonl",
+      "bytes": 170398,
+      "sha256": "c97bdaa1d3e0d72e2d15dcb9695ab500b182b62a2e106ca70cf40894a6ad34c5"
+    },
+    {
+      "path": "wangly-reference-inventory.jsonl",
+      "bytes": 1570,
+      "sha256": "f34858dea9abe2d0ad716726ae70604deba623a87a8b4ff3ee50314322767a40"
+    },
+    {
+      "path": "wangly-schemas.jsonl",
+      "bytes": 527,
+      "sha256": "bca1969fc909dae33a217b42580a6a24c2d666fda77a74f869937e1dedde638c"
+    },
+    {
+      "path": "wenjie-coverage-receipt.json",
+      "bytes": 263,
+      "sha256": "53bd6d8921a57fb2a7e9fee434c8a5b315d115beb47b5aad8c1178ea04127d30"
+    },
+    {
+      "path": "wenjie-coverage.jsonl",
+      "bytes": 80440,
+      "sha256": "a3dfb905a016c4b68503856e15efe21cee1417eee4b3df50b3c86a6bcbd920e2"
+    },
+    {
+      "path": "wenjie-reference-inventory.jsonl",
+      "bytes": 19270,
+      "sha256": "4abbe4e681207bbe03061eb0c7d5803705be6548ab8f0e8a6d446776d0eb4a41"
+    },
+    {
+      "path": "wenjie-schemas.jsonl",
+      "bytes": 2226,
+      "sha256": "a62aa89c4c44119537a115f9c88f9902076ab297e040a577bc747b4ca342d5ed"
+    }
+  ],
+  "purpose": "P0 source identity, coverage and stopping-condition audit",
+  "review_date": "2026-11-18"
+}

@@ -1,0 +1,3474 @@
+{
+  "dates": 577,
+  "member_days": 1143005,
+  "asof_event_member_days": 1131981,
+  "pre_first_event_member_days": 11024,
+  "first_late_codes": 133,
+  "first_late_nonunit_initial": [],
+  "successive_factor_ratio_exceptions": 0,
+  "successive_factor_ratio_exception_examples": [],
+  "daily_coverage": [
+    {
+      "date": "2024-06-14",
+      "members": 2000,
+      "asof_event": 1969,
+      "pre_first_event": 31
+    },
+    {
+      "date": "2024-06-17",
+      "members": 2000,
+      "asof_event": 1953,
+      "pre_first_event": 47
+    },
+    {
+      "date": "2024-06-18",
+      "members": 2000,
+      "asof_event": 1955,
+      "pre_first_event": 45
+    },
+    {
+      "date": "2024-06-19",
+      "members": 2000,
+      "asof_event": 1957,
+      "pre_first_event": 43
+    },
+    {
+      "date": "2024-06-20",
+      "members": 2000,
+      "asof_event": 1957,
+      "pre_first_event": 43
+    },
+    {
+      "date": "2024-06-21",
+      "members": 2000,
+      "asof_event": 1962,
+      "pre_first_event": 38
+    },
+    {
+      "date": "2024-06-24",
+      "members": 2000,
+      "asof_event": 1962,
+      "pre_first_event": 38
+    },
+    {
+      "date": "2024-06-25",
+      "members": 2000,
+      "asof_event": 1965,
+      "pre_first_event": 35
+    },
+    {
+      "date": "2024-06-26",
+      "members": 2000,
+      "asof_event": 1967,
+      "pre_first_event": 33
+    },
+    {
+      "date": "2024-06-27",
+      "members": 2000,
+      "asof_event": 1968,
+      "pre_first_event": 32
+    },
+    {
+      "date": "2024-06-28",
+      "members": 2000,
+      "asof_event": 1971,
+      "pre_first_event": 29
+    },
+    {
+      "date": "2024-07-01",
+      "members": 2000,
+      "asof_event": 1971,
+      "pre_first_event": 29
+    },
+    {
+      "date": "2024-07-02",
+      "members": 2000,
+      "asof_event": 1972,
+      "pre_first_event": 28
+    },
+    {
+      "date": "2024-07-03",
+      "members": 2000,
+      "asof_event": 1973,
+      "pre_first_event": 27
+    },
+    {
+      "date": "2024-07-04",
+      "members": 2000,
+      "asof_event": 1974,
+      "pre_first_event": 26
+    },
+    {
+      "date": "2024-07-05",
+      "members": 2000,
+      "asof_event": 1974,
+      "pre_first_event": 26
+    },
+    {
+      "date": "2024-07-08",
+      "members": 2000,
+      "asof_event": 1975,
+      "pre_first_event": 25
+    },
+    {
+      "date": "2024-07-09",
+      "members": 2000,
+      "asof_event": 1978,
+      "pre_first_event": 22
+    },
+    {
+      "date": "2024-07-10",
+      "members": 2000,
+      "asof_event": 1978,
+      "pre_first_event": 22
+    },
+    {
+      "date": "2024-07-11",
+      "members": 2000,
+      "asof_event": 1979,
+      "pre_first_event": 21
+    },
+    {
+      "date": "2024-07-12",
+      "members": 2000,
+      "asof_event": 1982,
+      "pre_first_event": 18
+    },
+    {
+      "date": "2024-07-15",
+      "members": 2000,
+      "asof_event": 1982,
+      "pre_first_event": 18
+    },
+    {
+      "date": "2024-07-16",
+      "members": 2000,
+      "asof_event": 1982,
+      "pre_first_event": 18
+    },
+    {
+      "date": "2024-07-17",
+      "members": 2000,
+      "asof_event": 1982,
+      "pre_first_event": 18
+    },
+    {
+      "date": "2024-07-18",
+      "members": 2000,
+      "asof_event": 1982,
+      "pre_first_event": 18
+    },
+    {
+      "date": "2024-07-19",
+      "members": 2000,
+      "asof_event": 1982,
+      "pre_first_event": 18
+    },
+    {
+      "date": "2024-07-22",
+      "members": 2000,
+      "asof_event": 1983,
+      "pre_first_event": 17
+    },
+    {
+      "date": "2024-07-23",
+      "members": 2000,
+      "asof_event": 1983,
+      "pre_first_event": 17
+    },
+    {
+      "date": "2024-07-24",
+      "members": 2000,
+      "asof_event": 1983,
+      "pre_first_event": 17
+    },
+    {
+      "date": "2024-07-25",
+      "members": 2000,
+      "asof_event": 1983,
+      "pre_first_event": 17
+    },
+    {
+      "date": "2024-07-26",
+      "members": 2000,
+      "asof_event": 1983,
+      "pre_first_event": 17
+    },
+    {
+      "date": "2024-07-29",
+      "members": 2000,
+      "asof_event": 1983,
+      "pre_first_event": 17
+    },
+    {
+      "date": "2024-07-30",
+      "members": 2000,
+      "asof_event": 1983,
+      "pre_first_event": 17
+    },
+    {
+      "date": "2024-07-31",
+      "members": 2000,
+      "asof_event": 1983,
+      "pre_first_event": 17
+    },
+    {
+      "date": "2024-08-01",
+      "members": 2000,
+      "asof_event": 1983,
+      "pre_first_event": 17
+    },
+    {
+      "date": "2024-08-02",
+      "members": 2000,
+      "asof_event": 1983,
+      "pre_first_event": 17
+    },
+    {
+      "date": "2024-08-05",
+      "members": 2000,
+      "asof_event": 1983,
+      "pre_first_event": 17
+    },
+    {
+      "date": "2024-08-06",
+      "members": 2000,
+      "asof_event": 1983,
+      "pre_first_event": 17
+    },
+    {
+      "date": "2024-08-07",
+      "members": 2000,
+      "asof_event": 1983,
+      "pre_first_event": 17
+    },
+    {
+      "date": "2024-08-08",
+      "members": 2000,
+      "asof_event": 1983,
+      "pre_first_event": 17
+    },
+    {
+      "date": "2024-08-09",
+      "members": 2000,
+      "asof_event": 1984,
+      "pre_first_event": 16
+    },
+    {
+      "date": "2024-08-12",
+      "members": 2000,
+      "asof_event": 1984,
+      "pre_first_event": 16
+    },
+    {
+      "date": "2024-08-13",
+      "members": 2000,
+      "asof_event": 1984,
+      "pre_first_event": 16
+    },
+    {
+      "date": "2024-08-14",
+      "members": 2000,
+      "asof_event": 1984,
+      "pre_first_event": 16
+    },
+    {
+      "date": "2024-08-15",
+      "members": 2000,
+      "asof_event": 1984,
+      "pre_first_event": 16
+    },
+    {
+      "date": "2024-08-16",
+      "members": 2000,
+      "asof_event": 1984,
+      "pre_first_event": 16
+    },
+    {
+      "date": "2024-08-19",
+      "members": 2000,
+      "asof_event": 1984,
+      "pre_first_event": 16
+    },
+    {
+      "date": "2024-08-20",
+      "members": 2000,
+      "asof_event": 1984,
+      "pre_first_event": 16
+    },
+    {
+      "date": "2024-08-21",
+      "members": 2000,
+      "asof_event": 1984,
+      "pre_first_event": 16
+    },
+    {
+      "date": "2024-08-22",
+      "members": 2000,
+      "asof_event": 1984,
+      "pre_first_event": 16
+    },
+    {
+      "date": "2024-08-23",
+      "members": 2000,
+      "asof_event": 1984,
+      "pre_first_event": 16
+    },
+    {
+      "date": "2024-08-26",
+      "members": 2000,
+      "asof_event": 1984,
+      "pre_first_event": 16
+    },
+    {
+      "date": "2024-08-27",
+      "members": 2000,
+      "asof_event": 1984,
+      "pre_first_event": 16
+    },
+    {
+      "date": "2024-08-28",
+      "members": 2000,
+      "asof_event": 1984,
+      "pre_first_event": 16
+    },
+    {
+      "date": "2024-08-29",
+      "members": 2000,
+      "asof_event": 1984,
+      "pre_first_event": 16
+    },
+    {
+      "date": "2024-08-30",
+      "members": 2000,
+      "asof_event": 1984,
+      "pre_first_event": 16
+    },
+    {
+      "date": "2024-09-02",
+      "members": 2000,
+      "asof_event": 1984,
+      "pre_first_event": 16
+    },
+    {
+      "date": "2024-09-03",
+      "members": 2000,
+      "asof_event": 1984,
+      "pre_first_event": 16
+    },
+    {
+      "date": "2024-09-04",
+      "members": 2000,
+      "asof_event": 1984,
+      "pre_first_event": 16
+    },
+    {
+      "date": "2024-09-05",
+      "members": 2000,
+      "asof_event": 1984,
+      "pre_first_event": 16
+    },
+    {
+      "date": "2024-09-06",
+      "members": 2000,
+      "asof_event": 1984,
+      "pre_first_event": 16
+    },
+    {
+      "date": "2024-09-09",
+      "members": 2000,
+      "asof_event": 1984,
+      "pre_first_event": 16
+    },
+    {
+      "date": "2024-09-10",
+      "members": 2000,
+      "asof_event": 1984,
+      "pre_first_event": 16
+    },
+    {
+      "date": "2024-09-11",
+      "members": 2000,
+      "asof_event": 1984,
+      "pre_first_event": 16
+    },
+    {
+      "date": "2024-09-12",
+      "members": 2000,
+      "asof_event": 1984,
+      "pre_first_event": 16
+    },
+    {
+      "date": "2024-09-13",
+      "members": 2000,
+      "asof_event": 1984,
+      "pre_first_event": 16
+    },
+    {
+      "date": "2024-09-18",
+      "members": 2000,
+      "asof_event": 1984,
+      "pre_first_event": 16
+    },
+    {
+      "date": "2024-09-19",
+      "members": 2000,
+      "asof_event": 1984,
+      "pre_first_event": 16
+    },
+    {
+      "date": "2024-09-20",
+      "members": 2000,
+      "asof_event": 1984,
+      "pre_first_event": 16
+    },
+    {
+      "date": "2024-09-23",
+      "members": 2000,
+      "asof_event": 1984,
+      "pre_first_event": 16
+    },
+    {
+      "date": "2024-09-24",
+      "members": 2000,
+      "asof_event": 1984,
+      "pre_first_event": 16
+    },
+    {
+      "date": "2024-09-25",
+      "members": 2000,
+      "asof_event": 1984,
+      "pre_first_event": 16
+    },
+    {
+      "date": "2024-09-26",
+      "members": 2000,
+      "asof_event": 1984,
+      "pre_first_event": 16
+    },
+    {
+      "date": "2024-09-27",
+      "members": 2000,
+      "asof_event": 1984,
+      "pre_first_event": 16
+    },
+    {
+      "date": "2024-09-30",
+      "members": 2000,
+      "asof_event": 1984,
+      "pre_first_event": 16
+    },
+    {
+      "date": "2024-10-08",
+      "members": 2000,
+      "asof_event": 1984,
+      "pre_first_event": 16
+    },
+    {
+      "date": "2024-10-09",
+      "members": 2000,
+      "asof_event": 1984,
+      "pre_first_event": 16
+    },
+    {
+      "date": "2024-10-10",
+      "members": 2000,
+      "asof_event": 1984,
+      "pre_first_event": 16
+    },
+    {
+      "date": "2024-10-11",
+      "members": 2000,
+      "asof_event": 1984,
+      "pre_first_event": 16
+    },
+    {
+      "date": "2024-10-14",
+      "members": 2000,
+      "asof_event": 1984,
+      "pre_first_event": 16
+    },
+    {
+      "date": "2024-10-15",
+      "members": 2000,
+      "asof_event": 1984,
+      "pre_first_event": 16
+    },
+    {
+      "date": "2024-10-16",
+      "members": 2000,
+      "asof_event": 1984,
+      "pre_first_event": 16
+    },
+    {
+      "date": "2024-10-17",
+      "members": 2000,
+      "asof_event": 1984,
+      "pre_first_event": 16
+    },
+    {
+      "date": "2024-10-18",
+      "members": 2000,
+      "asof_event": 1984,
+      "pre_first_event": 16
+    },
+    {
+      "date": "2024-10-21",
+      "members": 2000,
+      "asof_event": 1984,
+      "pre_first_event": 16
+    },
+    {
+      "date": "2024-10-22",
+      "members": 2000,
+      "asof_event": 1984,
+      "pre_first_event": 16
+    },
+    {
+      "date": "2024-10-23",
+      "members": 2000,
+      "asof_event": 1984,
+      "pre_first_event": 16
+    },
+    {
+      "date": "2024-10-24",
+      "members": 2000,
+      "asof_event": 1984,
+      "pre_first_event": 16
+    },
+    {
+      "date": "2024-10-25",
+      "members": 2000,
+      "asof_event": 1984,
+      "pre_first_event": 16
+    },
+    {
+      "date": "2024-10-28",
+      "members": 2000,
+      "asof_event": 1984,
+      "pre_first_event": 16
+    },
+    {
+      "date": "2024-10-29",
+      "members": 2000,
+      "asof_event": 1984,
+      "pre_first_event": 16
+    },
+    {
+      "date": "2024-10-30",
+      "members": 2000,
+      "asof_event": 1984,
+      "pre_first_event": 16
+    },
+    {
+      "date": "2024-10-31",
+      "members": 2000,
+      "asof_event": 1984,
+      "pre_first_event": 16
+    },
+    {
+      "date": "2024-11-01",
+      "members": 2000,
+      "asof_event": 1984,
+      "pre_first_event": 16
+    },
+    {
+      "date": "2024-11-04",
+      "members": 2000,
+      "asof_event": 1984,
+      "pre_first_event": 16
+    },
+    {
+      "date": "2024-11-05",
+      "members": 2000,
+      "asof_event": 1984,
+      "pre_first_event": 16
+    },
+    {
+      "date": "2024-11-06",
+      "members": 2000,
+      "asof_event": 1984,
+      "pre_first_event": 16
+    },
+    {
+      "date": "2024-11-07",
+      "members": 2000,
+      "asof_event": 1984,
+      "pre_first_event": 16
+    },
+    {
+      "date": "2024-11-08",
+      "members": 2000,
+      "asof_event": 1984,
+      "pre_first_event": 16
+    },
+    {
+      "date": "2024-11-11",
+      "members": 2000,
+      "asof_event": 1984,
+      "pre_first_event": 16
+    },
+    {
+      "date": "2024-11-12",
+      "members": 2000,
+      "asof_event": 1984,
+      "pre_first_event": 16
+    },
+    {
+      "date": "2024-11-13",
+      "members": 2000,
+      "asof_event": 1984,
+      "pre_first_event": 16
+    },
+    {
+      "date": "2024-11-14",
+      "members": 2000,
+      "asof_event": 1984,
+      "pre_first_event": 16
+    },
+    {
+      "date": "2024-11-15",
+      "members": 2000,
+      "asof_event": 1984,
+      "pre_first_event": 16
+    },
+    {
+      "date": "2024-11-18",
+      "members": 2000,
+      "asof_event": 1984,
+      "pre_first_event": 16
+    },
+    {
+      "date": "2024-11-19",
+      "members": 2000,
+      "asof_event": 1984,
+      "pre_first_event": 16
+    },
+    {
+      "date": "2024-11-20",
+      "members": 2000,
+      "asof_event": 1984,
+      "pre_first_event": 16
+    },
+    {
+      "date": "2024-11-21",
+      "members": 2000,
+      "asof_event": 1984,
+      "pre_first_event": 16
+    },
+    {
+      "date": "2024-11-22",
+      "members": 2000,
+      "asof_event": 1984,
+      "pre_first_event": 16
+    },
+    {
+      "date": "2024-11-25",
+      "members": 2000,
+      "asof_event": 1984,
+      "pre_first_event": 16
+    },
+    {
+      "date": "2024-11-26",
+      "members": 2000,
+      "asof_event": 1984,
+      "pre_first_event": 16
+    },
+    {
+      "date": "2024-11-27",
+      "members": 2000,
+      "asof_event": 1984,
+      "pre_first_event": 16
+    },
+    {
+      "date": "2024-11-28",
+      "members": 2000,
+      "asof_event": 1984,
+      "pre_first_event": 16
+    },
+    {
+      "date": "2024-11-29",
+      "members": 2000,
+      "asof_event": 1984,
+      "pre_first_event": 16
+    },
+    {
+      "date": "2024-12-02",
+      "members": 2000,
+      "asof_event": 1984,
+      "pre_first_event": 16
+    },
+    {
+      "date": "2024-12-03",
+      "members": 2000,
+      "asof_event": 1984,
+      "pre_first_event": 16
+    },
+    {
+      "date": "2024-12-04",
+      "members": 2000,
+      "asof_event": 1984,
+      "pre_first_event": 16
+    },
+    {
+      "date": "2024-12-05",
+      "members": 2000,
+      "asof_event": 1984,
+      "pre_first_event": 16
+    },
+    {
+      "date": "2024-12-06",
+      "members": 2000,
+      "asof_event": 1984,
+      "pre_first_event": 16
+    },
+    {
+      "date": "2024-12-09",
+      "members": 2000,
+      "asof_event": 1984,
+      "pre_first_event": 16
+    },
+    {
+      "date": "2024-12-10",
+      "members": 2000,
+      "asof_event": 1984,
+      "pre_first_event": 16
+    },
+    {
+      "date": "2024-12-11",
+      "members": 2000,
+      "asof_event": 1984,
+      "pre_first_event": 16
+    },
+    {
+      "date": "2024-12-12",
+      "members": 2000,
+      "asof_event": 1984,
+      "pre_first_event": 16
+    },
+    {
+      "date": "2024-12-13",
+      "members": 2000,
+      "asof_event": 1984,
+      "pre_first_event": 16
+    },
+    {
+      "date": "2024-12-16",
+      "members": 1993,
+      "asof_event": 1969,
+      "pre_first_event": 24
+    },
+    {
+      "date": "2024-12-17",
+      "members": 1993,
+      "asof_event": 1969,
+      "pre_first_event": 24
+    },
+    {
+      "date": "2024-12-18",
+      "members": 1993,
+      "asof_event": 1969,
+      "pre_first_event": 24
+    },
+    {
+      "date": "2024-12-19",
+      "members": 1993,
+      "asof_event": 1969,
+      "pre_first_event": 24
+    },
+    {
+      "date": "2024-12-20",
+      "members": 1993,
+      "asof_event": 1969,
+      "pre_first_event": 24
+    },
+    {
+      "date": "2024-12-23",
+      "members": 1993,
+      "asof_event": 1969,
+      "pre_first_event": 24
+    },
+    {
+      "date": "2024-12-24",
+      "members": 1993,
+      "asof_event": 1969,
+      "pre_first_event": 24
+    },
+    {
+      "date": "2024-12-25",
+      "members": 1993,
+      "asof_event": 1969,
+      "pre_first_event": 24
+    },
+    {
+      "date": "2024-12-26",
+      "members": 1993,
+      "asof_event": 1969,
+      "pre_first_event": 24
+    },
+    {
+      "date": "2024-12-27",
+      "members": 1993,
+      "asof_event": 1969,
+      "pre_first_event": 24
+    },
+    {
+      "date": "2024-12-30",
+      "members": 1993,
+      "asof_event": 1969,
+      "pre_first_event": 24
+    },
+    {
+      "date": "2024-12-31",
+      "members": 1993,
+      "asof_event": 1969,
+      "pre_first_event": 24
+    },
+    {
+      "date": "2025-01-02",
+      "members": 1993,
+      "asof_event": 1969,
+      "pre_first_event": 24
+    },
+    {
+      "date": "2025-01-03",
+      "members": 1993,
+      "asof_event": 1969,
+      "pre_first_event": 24
+    },
+    {
+      "date": "2025-01-06",
+      "members": 1993,
+      "asof_event": 1969,
+      "pre_first_event": 24
+    },
+    {
+      "date": "2025-01-07",
+      "members": 1993,
+      "asof_event": 1969,
+      "pre_first_event": 24
+    },
+    {
+      "date": "2025-01-08",
+      "members": 1993,
+      "asof_event": 1969,
+      "pre_first_event": 24
+    },
+    {
+      "date": "2025-01-09",
+      "members": 1993,
+      "asof_event": 1969,
+      "pre_first_event": 24
+    },
+    {
+      "date": "2025-01-10",
+      "members": 1993,
+      "asof_event": 1969,
+      "pre_first_event": 24
+    },
+    {
+      "date": "2025-01-13",
+      "members": 1993,
+      "asof_event": 1969,
+      "pre_first_event": 24
+    },
+    {
+      "date": "2025-01-14",
+      "members": 1993,
+      "asof_event": 1969,
+      "pre_first_event": 24
+    },
+    {
+      "date": "2025-01-15",
+      "members": 1993,
+      "asof_event": 1969,
+      "pre_first_event": 24
+    },
+    {
+      "date": "2025-01-16",
+      "members": 1993,
+      "asof_event": 1969,
+      "pre_first_event": 24
+    },
+    {
+      "date": "2025-01-17",
+      "members": 1993,
+      "asof_event": 1969,
+      "pre_first_event": 24
+    },
+    {
+      "date": "2025-01-20",
+      "members": 1993,
+      "asof_event": 1969,
+      "pre_first_event": 24
+    },
+    {
+      "date": "2025-01-21",
+      "members": 1993,
+      "asof_event": 1969,
+      "pre_first_event": 24
+    },
+    {
+      "date": "2025-01-22",
+      "members": 1993,
+      "asof_event": 1969,
+      "pre_first_event": 24
+    },
+    {
+      "date": "2025-01-23",
+      "members": 1993,
+      "asof_event": 1970,
+      "pre_first_event": 23
+    },
+    {
+      "date": "2025-01-24",
+      "members": 1993,
+      "asof_event": 1970,
+      "pre_first_event": 23
+    },
+    {
+      "date": "2025-01-27",
+      "members": 1993,
+      "asof_event": 1970,
+      "pre_first_event": 23
+    },
+    {
+      "date": "2025-02-05",
+      "members": 1993,
+      "asof_event": 1970,
+      "pre_first_event": 23
+    },
+    {
+      "date": "2025-02-06",
+      "members": 1993,
+      "asof_event": 1970,
+      "pre_first_event": 23
+    },
+    {
+      "date": "2025-02-07",
+      "members": 1993,
+      "asof_event": 1970,
+      "pre_first_event": 23
+    },
+    {
+      "date": "2025-02-10",
+      "members": 1993,
+      "asof_event": 1970,
+      "pre_first_event": 23
+    },
+    {
+      "date": "2025-02-11",
+      "members": 1993,
+      "asof_event": 1970,
+      "pre_first_event": 23
+    },
+    {
+      "date": "2025-02-12",
+      "members": 1993,
+      "asof_event": 1970,
+      "pre_first_event": 23
+    },
+    {
+      "date": "2025-02-13",
+      "members": 1993,
+      "asof_event": 1970,
+      "pre_first_event": 23
+    },
+    {
+      "date": "2025-02-14",
+      "members": 1993,
+      "asof_event": 1970,
+      "pre_first_event": 23
+    },
+    {
+      "date": "2025-02-17",
+      "members": 1993,
+      "asof_event": 1970,
+      "pre_first_event": 23
+    },
+    {
+      "date": "2025-02-18",
+      "members": 1993,
+      "asof_event": 1970,
+      "pre_first_event": 23
+    },
+    {
+      "date": "2025-02-19",
+      "members": 1993,
+      "asof_event": 1970,
+      "pre_first_event": 23
+    },
+    {
+      "date": "2025-02-20",
+      "members": 1993,
+      "asof_event": 1970,
+      "pre_first_event": 23
+    },
+    {
+      "date": "2025-02-21",
+      "members": 1993,
+      "asof_event": 1970,
+      "pre_first_event": 23
+    },
+    {
+      "date": "2025-02-24",
+      "members": 1993,
+      "asof_event": 1970,
+      "pre_first_event": 23
+    },
+    {
+      "date": "2025-02-25",
+      "members": 1993,
+      "asof_event": 1970,
+      "pre_first_event": 23
+    },
+    {
+      "date": "2025-02-26",
+      "members": 1993,
+      "asof_event": 1970,
+      "pre_first_event": 23
+    },
+    {
+      "date": "2025-02-27",
+      "members": 1993,
+      "asof_event": 1970,
+      "pre_first_event": 23
+    },
+    {
+      "date": "2025-02-28",
+      "members": 1993,
+      "asof_event": 1970,
+      "pre_first_event": 23
+    },
+    {
+      "date": "2025-03-03",
+      "members": 1993,
+      "asof_event": 1970,
+      "pre_first_event": 23
+    },
+    {
+      "date": "2025-03-04",
+      "members": 1993,
+      "asof_event": 1970,
+      "pre_first_event": 23
+    },
+    {
+      "date": "2025-03-05",
+      "members": 1993,
+      "asof_event": 1970,
+      "pre_first_event": 23
+    },
+    {
+      "date": "2025-03-06",
+      "members": 1993,
+      "asof_event": 1970,
+      "pre_first_event": 23
+    },
+    {
+      "date": "2025-03-07",
+      "members": 1993,
+      "asof_event": 1970,
+      "pre_first_event": 23
+    },
+    {
+      "date": "2025-03-10",
+      "members": 1993,
+      "asof_event": 1970,
+      "pre_first_event": 23
+    },
+    {
+      "date": "2025-03-11",
+      "members": 1993,
+      "asof_event": 1970,
+      "pre_first_event": 23
+    },
+    {
+      "date": "2025-03-12",
+      "members": 1993,
+      "asof_event": 1970,
+      "pre_first_event": 23
+    },
+    {
+      "date": "2025-03-13",
+      "members": 1993,
+      "asof_event": 1970,
+      "pre_first_event": 23
+    },
+    {
+      "date": "2025-03-14",
+      "members": 1993,
+      "asof_event": 1970,
+      "pre_first_event": 23
+    },
+    {
+      "date": "2025-03-17",
+      "members": 1993,
+      "asof_event": 1970,
+      "pre_first_event": 23
+    },
+    {
+      "date": "2025-03-18",
+      "members": 1993,
+      "asof_event": 1970,
+      "pre_first_event": 23
+    },
+    {
+      "date": "2025-03-19",
+      "members": 1993,
+      "asof_event": 1970,
+      "pre_first_event": 23
+    },
+    {
+      "date": "2025-03-20",
+      "members": 1993,
+      "asof_event": 1970,
+      "pre_first_event": 23
+    },
+    {
+      "date": "2025-03-21",
+      "members": 1993,
+      "asof_event": 1970,
+      "pre_first_event": 23
+    },
+    {
+      "date": "2025-03-24",
+      "members": 1993,
+      "asof_event": 1970,
+      "pre_first_event": 23
+    },
+    {
+      "date": "2025-03-25",
+      "members": 1993,
+      "asof_event": 1970,
+      "pre_first_event": 23
+    },
+    {
+      "date": "2025-03-26",
+      "members": 1993,
+      "asof_event": 1970,
+      "pre_first_event": 23
+    },
+    {
+      "date": "2025-03-27",
+      "members": 1993,
+      "asof_event": 1970,
+      "pre_first_event": 23
+    },
+    {
+      "date": "2025-03-28",
+      "members": 1993,
+      "asof_event": 1970,
+      "pre_first_event": 23
+    },
+    {
+      "date": "2025-03-31",
+      "members": 1993,
+      "asof_event": 1970,
+      "pre_first_event": 23
+    },
+    {
+      "date": "2025-04-01",
+      "members": 1993,
+      "asof_event": 1970,
+      "pre_first_event": 23
+    },
+    {
+      "date": "2025-04-02",
+      "members": 1993,
+      "asof_event": 1970,
+      "pre_first_event": 23
+    },
+    {
+      "date": "2025-04-03",
+      "members": 1993,
+      "asof_event": 1970,
+      "pre_first_event": 23
+    },
+    {
+      "date": "2025-04-07",
+      "members": 1993,
+      "asof_event": 1970,
+      "pre_first_event": 23
+    },
+    {
+      "date": "2025-04-08",
+      "members": 1993,
+      "asof_event": 1970,
+      "pre_first_event": 23
+    },
+    {
+      "date": "2025-04-09",
+      "members": 1993,
+      "asof_event": 1970,
+      "pre_first_event": 23
+    },
+    {
+      "date": "2025-04-10",
+      "members": 1993,
+      "asof_event": 1970,
+      "pre_first_event": 23
+    },
+    {
+      "date": "2025-04-11",
+      "members": 1993,
+      "asof_event": 1970,
+      "pre_first_event": 23
+    },
+    {
+      "date": "2025-04-14",
+      "members": 1993,
+      "asof_event": 1970,
+      "pre_first_event": 23
+    },
+    {
+      "date": "2025-04-15",
+      "members": 1993,
+      "asof_event": 1970,
+      "pre_first_event": 23
+    },
+    {
+      "date": "2025-04-16",
+      "members": 1993,
+      "asof_event": 1970,
+      "pre_first_event": 23
+    },
+    {
+      "date": "2025-04-17",
+      "members": 1993,
+      "asof_event": 1970,
+      "pre_first_event": 23
+    },
+    {
+      "date": "2025-04-18",
+      "members": 1993,
+      "asof_event": 1970,
+      "pre_first_event": 23
+    },
+    {
+      "date": "2025-04-21",
+      "members": 1993,
+      "asof_event": 1970,
+      "pre_first_event": 23
+    },
+    {
+      "date": "2025-04-22",
+      "members": 1993,
+      "asof_event": 1970,
+      "pre_first_event": 23
+    },
+    {
+      "date": "2025-04-23",
+      "members": 1993,
+      "asof_event": 1970,
+      "pre_first_event": 23
+    },
+    {
+      "date": "2025-04-24",
+      "members": 1993,
+      "asof_event": 1970,
+      "pre_first_event": 23
+    },
+    {
+      "date": "2025-04-25",
+      "members": 1993,
+      "asof_event": 1970,
+      "pre_first_event": 23
+    },
+    {
+      "date": "2025-04-28",
+      "members": 1993,
+      "asof_event": 1970,
+      "pre_first_event": 23
+    },
+    {
+      "date": "2025-04-29",
+      "members": 1993,
+      "asof_event": 1970,
+      "pre_first_event": 23
+    },
+    {
+      "date": "2025-04-30",
+      "members": 1993,
+      "asof_event": 1970,
+      "pre_first_event": 23
+    },
+    {
+      "date": "2025-05-06",
+      "members": 1993,
+      "asof_event": 1970,
+      "pre_first_event": 23
+    },
+    {
+      "date": "2025-05-07",
+      "members": 1993,
+      "asof_event": 1970,
+      "pre_first_event": 23
+    },
+    {
+      "date": "2025-05-08",
+      "members": 1993,
+      "asof_event": 1970,
+      "pre_first_event": 23
+    },
+    {
+      "date": "2025-05-09",
+      "members": 1993,
+      "asof_event": 1970,
+      "pre_first_event": 23
+    },
+    {
+      "date": "2025-05-12",
+      "members": 1993,
+      "asof_event": 1970,
+      "pre_first_event": 23
+    },
+    {
+      "date": "2025-05-13",
+      "members": 1993,
+      "asof_event": 1970,
+      "pre_first_event": 23
+    },
+    {
+      "date": "2025-05-14",
+      "members": 1993,
+      "asof_event": 1970,
+      "pre_first_event": 23
+    },
+    {
+      "date": "2025-05-15",
+      "members": 1993,
+      "asof_event": 1970,
+      "pre_first_event": 23
+    },
+    {
+      "date": "2025-05-16",
+      "members": 1993,
+      "asof_event": 1970,
+      "pre_first_event": 23
+    },
+    {
+      "date": "2025-05-19",
+      "members": 1993,
+      "asof_event": 1970,
+      "pre_first_event": 23
+    },
+    {
+      "date": "2025-05-20",
+      "members": 1993,
+      "asof_event": 1970,
+      "pre_first_event": 23
+    },
+    {
+      "date": "2025-05-21",
+      "members": 1993,
+      "asof_event": 1970,
+      "pre_first_event": 23
+    },
+    {
+      "date": "2025-05-22",
+      "members": 1993,
+      "asof_event": 1970,
+      "pre_first_event": 23
+    },
+    {
+      "date": "2025-05-23",
+      "members": 1993,
+      "asof_event": 1970,
+      "pre_first_event": 23
+    },
+    {
+      "date": "2025-05-26",
+      "members": 1993,
+      "asof_event": 1970,
+      "pre_first_event": 23
+    },
+    {
+      "date": "2025-05-27",
+      "members": 1993,
+      "asof_event": 1971,
+      "pre_first_event": 22
+    },
+    {
+      "date": "2025-05-28",
+      "members": 1993,
+      "asof_event": 1971,
+      "pre_first_event": 22
+    },
+    {
+      "date": "2025-05-29",
+      "members": 1993,
+      "asof_event": 1971,
+      "pre_first_event": 22
+    },
+    {
+      "date": "2025-05-30",
+      "members": 1993,
+      "asof_event": 1971,
+      "pre_first_event": 22
+    },
+    {
+      "date": "2025-06-03",
+      "members": 1993,
+      "asof_event": 1971,
+      "pre_first_event": 22
+    },
+    {
+      "date": "2025-06-04",
+      "members": 1993,
+      "asof_event": 1971,
+      "pre_first_event": 22
+    },
+    {
+      "date": "2025-06-05",
+      "members": 1993,
+      "asof_event": 1971,
+      "pre_first_event": 22
+    },
+    {
+      "date": "2025-06-06",
+      "members": 1993,
+      "asof_event": 1971,
+      "pre_first_event": 22
+    },
+    {
+      "date": "2025-06-09",
+      "members": 1993,
+      "asof_event": 1971,
+      "pre_first_event": 22
+    },
+    {
+      "date": "2025-06-10",
+      "members": 1993,
+      "asof_event": 1972,
+      "pre_first_event": 21
+    },
+    {
+      "date": "2025-06-11",
+      "members": 1993,
+      "asof_event": 1973,
+      "pre_first_event": 20
+    },
+    {
+      "date": "2025-06-12",
+      "members": 1993,
+      "asof_event": 1973,
+      "pre_first_event": 20
+    },
+    {
+      "date": "2025-06-13",
+      "members": 1993,
+      "asof_event": 1973,
+      "pre_first_event": 20
+    },
+    {
+      "date": "2025-06-16",
+      "members": 1980,
+      "asof_event": 1959,
+      "pre_first_event": 21
+    },
+    {
+      "date": "2025-06-17",
+      "members": 1980,
+      "asof_event": 1959,
+      "pre_first_event": 21
+    },
+    {
+      "date": "2025-06-18",
+      "members": 1980,
+      "asof_event": 1959,
+      "pre_first_event": 21
+    },
+    {
+      "date": "2025-06-19",
+      "members": 1980,
+      "asof_event": 1960,
+      "pre_first_event": 20
+    },
+    {
+      "date": "2025-06-20",
+      "members": 1980,
+      "asof_event": 1962,
+      "pre_first_event": 18
+    },
+    {
+      "date": "2025-06-23",
+      "members": 1980,
+      "asof_event": 1962,
+      "pre_first_event": 18
+    },
+    {
+      "date": "2025-06-24",
+      "members": 1980,
+      "asof_event": 1962,
+      "pre_first_event": 18
+    },
+    {
+      "date": "2025-06-25",
+      "members": 1980,
+      "asof_event": 1962,
+      "pre_first_event": 18
+    },
+    {
+      "date": "2025-06-26",
+      "members": 1980,
+      "asof_event": 1963,
+      "pre_first_event": 17
+    },
+    {
+      "date": "2025-06-27",
+      "members": 1980,
+      "asof_event": 1963,
+      "pre_first_event": 17
+    },
+    {
+      "date": "2025-06-30",
+      "members": 1980,
+      "asof_event": 1963,
+      "pre_first_event": 17
+    },
+    {
+      "date": "2025-07-01",
+      "members": 1980,
+      "asof_event": 1963,
+      "pre_first_event": 17
+    },
+    {
+      "date": "2025-07-02",
+      "members": 1980,
+      "asof_event": 1964,
+      "pre_first_event": 16
+    },
+    {
+      "date": "2025-07-03",
+      "members": 1980,
+      "asof_event": 1965,
+      "pre_first_event": 15
+    },
+    {
+      "date": "2025-07-04",
+      "members": 1980,
+      "asof_event": 1965,
+      "pre_first_event": 15
+    },
+    {
+      "date": "2025-07-07",
+      "members": 1980,
+      "asof_event": 1965,
+      "pre_first_event": 15
+    },
+    {
+      "date": "2025-07-08",
+      "members": 1980,
+      "asof_event": 1965,
+      "pre_first_event": 15
+    },
+    {
+      "date": "2025-07-09",
+      "members": 1980,
+      "asof_event": 1966,
+      "pre_first_event": 14
+    },
+    {
+      "date": "2025-07-10",
+      "members": 1980,
+      "asof_event": 1966,
+      "pre_first_event": 14
+    },
+    {
+      "date": "2025-07-11",
+      "members": 1980,
+      "asof_event": 1966,
+      "pre_first_event": 14
+    },
+    {
+      "date": "2025-07-14",
+      "members": 1980,
+      "asof_event": 1966,
+      "pre_first_event": 14
+    },
+    {
+      "date": "2025-07-15",
+      "members": 1980,
+      "asof_event": 1966,
+      "pre_first_event": 14
+    },
+    {
+      "date": "2025-07-16",
+      "members": 1980,
+      "asof_event": 1966,
+      "pre_first_event": 14
+    },
+    {
+      "date": "2025-07-17",
+      "members": 1980,
+      "asof_event": 1966,
+      "pre_first_event": 14
+    },
+    {
+      "date": "2025-07-18",
+      "members": 1980,
+      "asof_event": 1966,
+      "pre_first_event": 14
+    },
+    {
+      "date": "2025-07-21",
+      "members": 1980,
+      "asof_event": 1966,
+      "pre_first_event": 14
+    },
+    {
+      "date": "2025-07-22",
+      "members": 1980,
+      "asof_event": 1966,
+      "pre_first_event": 14
+    },
+    {
+      "date": "2025-07-23",
+      "members": 1980,
+      "asof_event": 1966,
+      "pre_first_event": 14
+    },
+    {
+      "date": "2025-07-24",
+      "members": 1980,
+      "asof_event": 1966,
+      "pre_first_event": 14
+    },
+    {
+      "date": "2025-07-25",
+      "members": 1980,
+      "asof_event": 1966,
+      "pre_first_event": 14
+    },
+    {
+      "date": "2025-07-28",
+      "members": 1980,
+      "asof_event": 1966,
+      "pre_first_event": 14
+    },
+    {
+      "date": "2025-07-29",
+      "members": 1980,
+      "asof_event": 1966,
+      "pre_first_event": 14
+    },
+    {
+      "date": "2025-07-30",
+      "members": 1980,
+      "asof_event": 1966,
+      "pre_first_event": 14
+    },
+    {
+      "date": "2025-07-31",
+      "members": 1980,
+      "asof_event": 1966,
+      "pre_first_event": 14
+    },
+    {
+      "date": "2025-08-01",
+      "members": 1980,
+      "asof_event": 1966,
+      "pre_first_event": 14
+    },
+    {
+      "date": "2025-08-04",
+      "members": 1980,
+      "asof_event": 1966,
+      "pre_first_event": 14
+    },
+    {
+      "date": "2025-08-05",
+      "members": 1980,
+      "asof_event": 1966,
+      "pre_first_event": 14
+    },
+    {
+      "date": "2025-08-06",
+      "members": 1980,
+      "asof_event": 1966,
+      "pre_first_event": 14
+    },
+    {
+      "date": "2025-08-07",
+      "members": 1980,
+      "asof_event": 1966,
+      "pre_first_event": 14
+    },
+    {
+      "date": "2025-08-08",
+      "members": 1980,
+      "asof_event": 1966,
+      "pre_first_event": 14
+    },
+    {
+      "date": "2025-08-11",
+      "members": 1979,
+      "asof_event": 1965,
+      "pre_first_event": 14
+    },
+    {
+      "date": "2025-08-12",
+      "members": 1979,
+      "asof_event": 1965,
+      "pre_first_event": 14
+    },
+    {
+      "date": "2025-08-13",
+      "members": 1979,
+      "asof_event": 1965,
+      "pre_first_event": 14
+    },
+    {
+      "date": "2025-08-14",
+      "members": 1979,
+      "asof_event": 1965,
+      "pre_first_event": 14
+    },
+    {
+      "date": "2025-08-15",
+      "members": 1979,
+      "asof_event": 1965,
+      "pre_first_event": 14
+    },
+    {
+      "date": "2025-08-18",
+      "members": 1979,
+      "asof_event": 1965,
+      "pre_first_event": 14
+    },
+    {
+      "date": "2025-08-19",
+      "members": 1979,
+      "asof_event": 1965,
+      "pre_first_event": 14
+    },
+    {
+      "date": "2025-08-20",
+      "members": 1979,
+      "asof_event": 1965,
+      "pre_first_event": 14
+    },
+    {
+      "date": "2025-08-21",
+      "members": 1979,
+      "asof_event": 1965,
+      "pre_first_event": 14
+    },
+    {
+      "date": "2025-08-22",
+      "members": 1979,
+      "asof_event": 1965,
+      "pre_first_event": 14
+    },
+    {
+      "date": "2025-08-25",
+      "members": 1979,
+      "asof_event": 1965,
+      "pre_first_event": 14
+    },
+    {
+      "date": "2025-08-26",
+      "members": 1979,
+      "asof_event": 1965,
+      "pre_first_event": 14
+    },
+    {
+      "date": "2025-08-27",
+      "members": 1979,
+      "asof_event": 1965,
+      "pre_first_event": 14
+    },
+    {
+      "date": "2025-08-28",
+      "members": 1979,
+      "asof_event": 1965,
+      "pre_first_event": 14
+    },
+    {
+      "date": "2025-08-29",
+      "members": 1979,
+      "asof_event": 1965,
+      "pre_first_event": 14
+    },
+    {
+      "date": "2025-09-01",
+      "members": 1979,
+      "asof_event": 1965,
+      "pre_first_event": 14
+    },
+    {
+      "date": "2025-09-02",
+      "members": 1979,
+      "asof_event": 1965,
+      "pre_first_event": 14
+    },
+    {
+      "date": "2025-09-03",
+      "members": 1979,
+      "asof_event": 1965,
+      "pre_first_event": 14
+    },
+    {
+      "date": "2025-09-04",
+      "members": 1979,
+      "asof_event": 1965,
+      "pre_first_event": 14
+    },
+    {
+      "date": "2025-09-05",
+      "members": 1979,
+      "asof_event": 1965,
+      "pre_first_event": 14
+    },
+    {
+      "date": "2025-09-08",
+      "members": 1979,
+      "asof_event": 1965,
+      "pre_first_event": 14
+    },
+    {
+      "date": "2025-09-09",
+      "members": 1979,
+      "asof_event": 1965,
+      "pre_first_event": 14
+    },
+    {
+      "date": "2025-09-10",
+      "members": 1979,
+      "asof_event": 1965,
+      "pre_first_event": 14
+    },
+    {
+      "date": "2025-09-11",
+      "members": 1979,
+      "asof_event": 1965,
+      "pre_first_event": 14
+    },
+    {
+      "date": "2025-09-12",
+      "members": 1979,
+      "asof_event": 1965,
+      "pre_first_event": 14
+    },
+    {
+      "date": "2025-09-15",
+      "members": 1979,
+      "asof_event": 1965,
+      "pre_first_event": 14
+    },
+    {
+      "date": "2025-09-16",
+      "members": 1979,
+      "asof_event": 1965,
+      "pre_first_event": 14
+    },
+    {
+      "date": "2025-09-17",
+      "members": 1979,
+      "asof_event": 1965,
+      "pre_first_event": 14
+    },
+    {
+      "date": "2025-09-18",
+      "members": 1979,
+      "asof_event": 1965,
+      "pre_first_event": 14
+    },
+    {
+      "date": "2025-09-19",
+      "members": 1979,
+      "asof_event": 1965,
+      "pre_first_event": 14
+    },
+    {
+      "date": "2025-09-22",
+      "members": 1979,
+      "asof_event": 1965,
+      "pre_first_event": 14
+    },
+    {
+      "date": "2025-09-23",
+      "members": 1979,
+      "asof_event": 1965,
+      "pre_first_event": 14
+    },
+    {
+      "date": "2025-09-24",
+      "members": 1979,
+      "asof_event": 1965,
+      "pre_first_event": 14
+    },
+    {
+      "date": "2025-09-25",
+      "members": 1979,
+      "asof_event": 1965,
+      "pre_first_event": 14
+    },
+    {
+      "date": "2025-09-26",
+      "members": 1979,
+      "asof_event": 1965,
+      "pre_first_event": 14
+    },
+    {
+      "date": "2025-09-29",
+      "members": 1979,
+      "asof_event": 1965,
+      "pre_first_event": 14
+    },
+    {
+      "date": "2025-09-30",
+      "members": 1979,
+      "asof_event": 1965,
+      "pre_first_event": 14
+    },
+    {
+      "date": "2025-10-09",
+      "members": 1979,
+      "asof_event": 1965,
+      "pre_first_event": 14
+    },
+    {
+      "date": "2025-10-10",
+      "members": 1979,
+      "asof_event": 1965,
+      "pre_first_event": 14
+    },
+    {
+      "date": "2025-10-13",
+      "members": 1978,
+      "asof_event": 1964,
+      "pre_first_event": 14
+    },
+    {
+      "date": "2025-10-14",
+      "members": 1978,
+      "asof_event": 1964,
+      "pre_first_event": 14
+    },
+    {
+      "date": "2025-10-15",
+      "members": 1978,
+      "asof_event": 1964,
+      "pre_first_event": 14
+    },
+    {
+      "date": "2025-10-16",
+      "members": 1978,
+      "asof_event": 1964,
+      "pre_first_event": 14
+    },
+    {
+      "date": "2025-10-17",
+      "members": 1978,
+      "asof_event": 1964,
+      "pre_first_event": 14
+    },
+    {
+      "date": "2025-10-20",
+      "members": 1978,
+      "asof_event": 1964,
+      "pre_first_event": 14
+    },
+    {
+      "date": "2025-10-21",
+      "members": 1978,
+      "asof_event": 1964,
+      "pre_first_event": 14
+    },
+    {
+      "date": "2025-10-22",
+      "members": 1978,
+      "asof_event": 1964,
+      "pre_first_event": 14
+    },
+    {
+      "date": "2025-10-23",
+      "members": 1978,
+      "asof_event": 1964,
+      "pre_first_event": 14
+    },
+    {
+      "date": "2025-10-24",
+      "members": 1978,
+      "asof_event": 1964,
+      "pre_first_event": 14
+    },
+    {
+      "date": "2025-10-27",
+      "members": 1978,
+      "asof_event": 1964,
+      "pre_first_event": 14
+    },
+    {
+      "date": "2025-10-28",
+      "members": 1978,
+      "asof_event": 1964,
+      "pre_first_event": 14
+    },
+    {
+      "date": "2025-10-29",
+      "members": 1978,
+      "asof_event": 1964,
+      "pre_first_event": 14
+    },
+    {
+      "date": "2025-10-30",
+      "members": 1978,
+      "asof_event": 1964,
+      "pre_first_event": 14
+    },
+    {
+      "date": "2025-10-31",
+      "members": 1978,
+      "asof_event": 1964,
+      "pre_first_event": 14
+    },
+    {
+      "date": "2025-11-03",
+      "members": 1978,
+      "asof_event": 1964,
+      "pre_first_event": 14
+    },
+    {
+      "date": "2025-11-04",
+      "members": 1978,
+      "asof_event": 1964,
+      "pre_first_event": 14
+    },
+    {
+      "date": "2025-11-05",
+      "members": 1978,
+      "asof_event": 1964,
+      "pre_first_event": 14
+    },
+    {
+      "date": "2025-11-06",
+      "members": 1978,
+      "asof_event": 1964,
+      "pre_first_event": 14
+    },
+    {
+      "date": "2025-11-07",
+      "members": 1978,
+      "asof_event": 1964,
+      "pre_first_event": 14
+    },
+    {
+      "date": "2025-11-10",
+      "members": 1978,
+      "asof_event": 1964,
+      "pre_first_event": 14
+    },
+    {
+      "date": "2025-11-11",
+      "members": 1978,
+      "asof_event": 1964,
+      "pre_first_event": 14
+    },
+    {
+      "date": "2025-11-12",
+      "members": 1978,
+      "asof_event": 1964,
+      "pre_first_event": 14
+    },
+    {
+      "date": "2025-11-13",
+      "members": 1978,
+      "asof_event": 1964,
+      "pre_first_event": 14
+    },
+    {
+      "date": "2025-11-14",
+      "members": 1978,
+      "asof_event": 1964,
+      "pre_first_event": 14
+    },
+    {
+      "date": "2025-11-17",
+      "members": 1978,
+      "asof_event": 1964,
+      "pre_first_event": 14
+    },
+    {
+      "date": "2025-11-18",
+      "members": 1978,
+      "asof_event": 1964,
+      "pre_first_event": 14
+    },
+    {
+      "date": "2025-11-19",
+      "members": 1978,
+      "asof_event": 1964,
+      "pre_first_event": 14
+    },
+    {
+      "date": "2025-11-20",
+      "members": 1978,
+      "asof_event": 1964,
+      "pre_first_event": 14
+    },
+    {
+      "date": "2025-11-21",
+      "members": 1978,
+      "asof_event": 1964,
+      "pre_first_event": 14
+    },
+    {
+      "date": "2025-11-24",
+      "members": 1978,
+      "asof_event": 1964,
+      "pre_first_event": 14
+    },
+    {
+      "date": "2025-11-25",
+      "members": 1978,
+      "asof_event": 1964,
+      "pre_first_event": 14
+    },
+    {
+      "date": "2025-11-26",
+      "members": 1978,
+      "asof_event": 1964,
+      "pre_first_event": 14
+    },
+    {
+      "date": "2025-11-27",
+      "members": 1978,
+      "asof_event": 1964,
+      "pre_first_event": 14
+    },
+    {
+      "date": "2025-11-28",
+      "members": 1978,
+      "asof_event": 1964,
+      "pre_first_event": 14
+    },
+    {
+      "date": "2025-12-01",
+      "members": 1978,
+      "asof_event": 1964,
+      "pre_first_event": 14
+    },
+    {
+      "date": "2025-12-02",
+      "members": 1978,
+      "asof_event": 1964,
+      "pre_first_event": 14
+    },
+    {
+      "date": "2025-12-03",
+      "members": 1978,
+      "asof_event": 1964,
+      "pre_first_event": 14
+    },
+    {
+      "date": "2025-12-04",
+      "members": 1978,
+      "asof_event": 1964,
+      "pre_first_event": 14
+    },
+    {
+      "date": "2025-12-05",
+      "members": 1978,
+      "asof_event": 1964,
+      "pre_first_event": 14
+    },
+    {
+      "date": "2025-12-08",
+      "members": 1978,
+      "asof_event": 1964,
+      "pre_first_event": 14
+    },
+    {
+      "date": "2025-12-09",
+      "members": 1978,
+      "asof_event": 1964,
+      "pre_first_event": 14
+    },
+    {
+      "date": "2025-12-10",
+      "members": 1978,
+      "asof_event": 1964,
+      "pre_first_event": 14
+    },
+    {
+      "date": "2025-12-11",
+      "members": 1978,
+      "asof_event": 1964,
+      "pre_first_event": 14
+    },
+    {
+      "date": "2025-12-12",
+      "members": 1978,
+      "asof_event": 1964,
+      "pre_first_event": 14
+    },
+    {
+      "date": "2025-12-15",
+      "members": 1969,
+      "asof_event": 1947,
+      "pre_first_event": 22
+    },
+    {
+      "date": "2025-12-16",
+      "members": 1969,
+      "asof_event": 1947,
+      "pre_first_event": 22
+    },
+    {
+      "date": "2025-12-17",
+      "members": 1969,
+      "asof_event": 1947,
+      "pre_first_event": 22
+    },
+    {
+      "date": "2025-12-18",
+      "members": 1969,
+      "asof_event": 1947,
+      "pre_first_event": 22
+    },
+    {
+      "date": "2025-12-19",
+      "members": 1969,
+      "asof_event": 1947,
+      "pre_first_event": 22
+    },
+    {
+      "date": "2025-12-22",
+      "members": 1969,
+      "asof_event": 1947,
+      "pre_first_event": 22
+    },
+    {
+      "date": "2025-12-23",
+      "members": 1969,
+      "asof_event": 1947,
+      "pre_first_event": 22
+    },
+    {
+      "date": "2025-12-24",
+      "members": 1969,
+      "asof_event": 1947,
+      "pre_first_event": 22
+    },
+    {
+      "date": "2025-12-25",
+      "members": 1969,
+      "asof_event": 1947,
+      "pre_first_event": 22
+    },
+    {
+      "date": "2025-12-26",
+      "members": 1969,
+      "asof_event": 1947,
+      "pre_first_event": 22
+    },
+    {
+      "date": "2025-12-29",
+      "members": 1969,
+      "asof_event": 1947,
+      "pre_first_event": 22
+    },
+    {
+      "date": "2025-12-30",
+      "members": 1969,
+      "asof_event": 1947,
+      "pre_first_event": 22
+    },
+    {
+      "date": "2025-12-31",
+      "members": 1969,
+      "asof_event": 1947,
+      "pre_first_event": 22
+    },
+    {
+      "date": "2026-01-05",
+      "members": 1969,
+      "asof_event": 1947,
+      "pre_first_event": 22
+    },
+    {
+      "date": "2026-01-06",
+      "members": 1969,
+      "asof_event": 1947,
+      "pre_first_event": 22
+    },
+    {
+      "date": "2026-01-07",
+      "members": 1969,
+      "asof_event": 1947,
+      "pre_first_event": 22
+    },
+    {
+      "date": "2026-01-08",
+      "members": 1969,
+      "asof_event": 1947,
+      "pre_first_event": 22
+    },
+    {
+      "date": "2026-01-09",
+      "members": 1969,
+      "asof_event": 1947,
+      "pre_first_event": 22
+    },
+    {
+      "date": "2026-01-12",
+      "members": 1969,
+      "asof_event": 1947,
+      "pre_first_event": 22
+    },
+    {
+      "date": "2026-01-13",
+      "members": 1969,
+      "asof_event": 1947,
+      "pre_first_event": 22
+    },
+    {
+      "date": "2026-01-14",
+      "members": 1969,
+      "asof_event": 1947,
+      "pre_first_event": 22
+    },
+    {
+      "date": "2026-01-15",
+      "members": 1969,
+      "asof_event": 1947,
+      "pre_first_event": 22
+    },
+    {
+      "date": "2026-01-16",
+      "members": 1969,
+      "asof_event": 1947,
+      "pre_first_event": 22
+    },
+    {
+      "date": "2026-01-19",
+      "members": 1969,
+      "asof_event": 1947,
+      "pre_first_event": 22
+    },
+    {
+      "date": "2026-01-20",
+      "members": 1969,
+      "asof_event": 1947,
+      "pre_first_event": 22
+    },
+    {
+      "date": "2026-01-21",
+      "members": 1969,
+      "asof_event": 1947,
+      "pre_first_event": 22
+    },
+    {
+      "date": "2026-01-22",
+      "members": 1969,
+      "asof_event": 1947,
+      "pre_first_event": 22
+    },
+    {
+      "date": "2026-01-23",
+      "members": 1969,
+      "asof_event": 1947,
+      "pre_first_event": 22
+    },
+    {
+      "date": "2026-01-26",
+      "members": 1969,
+      "asof_event": 1947,
+      "pre_first_event": 22
+    },
+    {
+      "date": "2026-01-27",
+      "members": 1969,
+      "asof_event": 1947,
+      "pre_first_event": 22
+    },
+    {
+      "date": "2026-01-28",
+      "members": 1969,
+      "asof_event": 1947,
+      "pre_first_event": 22
+    },
+    {
+      "date": "2026-01-29",
+      "members": 1969,
+      "asof_event": 1947,
+      "pre_first_event": 22
+    },
+    {
+      "date": "2026-01-30",
+      "members": 1969,
+      "asof_event": 1947,
+      "pre_first_event": 22
+    },
+    {
+      "date": "2026-02-02",
+      "members": 1969,
+      "asof_event": 1947,
+      "pre_first_event": 22
+    },
+    {
+      "date": "2026-02-03",
+      "members": 1969,
+      "asof_event": 1947,
+      "pre_first_event": 22
+    },
+    {
+      "date": "2026-02-04",
+      "members": 1969,
+      "asof_event": 1947,
+      "pre_first_event": 22
+    },
+    {
+      "date": "2026-02-05",
+      "members": 1969,
+      "asof_event": 1947,
+      "pre_first_event": 22
+    },
+    {
+      "date": "2026-02-06",
+      "members": 1969,
+      "asof_event": 1947,
+      "pre_first_event": 22
+    },
+    {
+      "date": "2026-02-09",
+      "members": 1969,
+      "asof_event": 1947,
+      "pre_first_event": 22
+    },
+    {
+      "date": "2026-02-10",
+      "members": 1969,
+      "asof_event": 1947,
+      "pre_first_event": 22
+    },
+    {
+      "date": "2026-02-11",
+      "members": 1969,
+      "asof_event": 1947,
+      "pre_first_event": 22
+    },
+    {
+      "date": "2026-02-12",
+      "members": 1969,
+      "asof_event": 1947,
+      "pre_first_event": 22
+    },
+    {
+      "date": "2026-02-13",
+      "members": 1969,
+      "asof_event": 1947,
+      "pre_first_event": 22
+    },
+    {
+      "date": "2026-02-24",
+      "members": 1969,
+      "asof_event": 1947,
+      "pre_first_event": 22
+    },
+    {
+      "date": "2026-02-25",
+      "members": 1969,
+      "asof_event": 1947,
+      "pre_first_event": 22
+    },
+    {
+      "date": "2026-02-26",
+      "members": 1969,
+      "asof_event": 1947,
+      "pre_first_event": 22
+    },
+    {
+      "date": "2026-02-27",
+      "members": 1969,
+      "asof_event": 1947,
+      "pre_first_event": 22
+    },
+    {
+      "date": "2026-03-02",
+      "members": 1969,
+      "asof_event": 1947,
+      "pre_first_event": 22
+    },
+    {
+      "date": "2026-03-03",
+      "members": 1969,
+      "asof_event": 1947,
+      "pre_first_event": 22
+    },
+    {
+      "date": "2026-03-04",
+      "members": 1969,
+      "asof_event": 1947,
+      "pre_first_event": 22
+    },
+    {
+      "date": "2026-03-05",
+      "members": 1969,
+      "asof_event": 1947,
+      "pre_first_event": 22
+    },
+    {
+      "date": "2026-03-06",
+      "members": 1969,
+      "asof_event": 1947,
+      "pre_first_event": 22
+    },
+    {
+      "date": "2026-03-09",
+      "members": 1969,
+      "asof_event": 1947,
+      "pre_first_event": 22
+    },
+    {
+      "date": "2026-03-10",
+      "members": 1969,
+      "asof_event": 1947,
+      "pre_first_event": 22
+    },
+    {
+      "date": "2026-03-11",
+      "members": 1969,
+      "asof_event": 1947,
+      "pre_first_event": 22
+    },
+    {
+      "date": "2026-03-12",
+      "members": 1969,
+      "asof_event": 1947,
+      "pre_first_event": 22
+    },
+    {
+      "date": "2026-03-13",
+      "members": 1969,
+      "asof_event": 1947,
+      "pre_first_event": 22
+    },
+    {
+      "date": "2026-03-16",
+      "members": 1969,
+      "asof_event": 1947,
+      "pre_first_event": 22
+    },
+    {
+      "date": "2026-03-17",
+      "members": 1969,
+      "asof_event": 1947,
+      "pre_first_event": 22
+    },
+    {
+      "date": "2026-03-18",
+      "members": 1969,
+      "asof_event": 1947,
+      "pre_first_event": 22
+    },
+    {
+      "date": "2026-03-19",
+      "members": 1969,
+      "asof_event": 1947,
+      "pre_first_event": 22
+    },
+    {
+      "date": "2026-03-20",
+      "members": 1969,
+      "asof_event": 1947,
+      "pre_first_event": 22
+    },
+    {
+      "date": "2026-03-23",
+      "members": 1969,
+      "asof_event": 1947,
+      "pre_first_event": 22
+    },
+    {
+      "date": "2026-03-24",
+      "members": 1969,
+      "asof_event": 1947,
+      "pre_first_event": 22
+    },
+    {
+      "date": "2026-03-25",
+      "members": 1969,
+      "asof_event": 1947,
+      "pre_first_event": 22
+    },
+    {
+      "date": "2026-03-26",
+      "members": 1969,
+      "asof_event": 1947,
+      "pre_first_event": 22
+    },
+    {
+      "date": "2026-03-27",
+      "members": 1969,
+      "asof_event": 1947,
+      "pre_first_event": 22
+    },
+    {
+      "date": "2026-03-30",
+      "members": 1969,
+      "asof_event": 1947,
+      "pre_first_event": 22
+    },
+    {
+      "date": "2026-03-31",
+      "members": 1969,
+      "asof_event": 1947,
+      "pre_first_event": 22
+    },
+    {
+      "date": "2026-04-01",
+      "members": 1969,
+      "asof_event": 1947,
+      "pre_first_event": 22
+    },
+    {
+      "date": "2026-04-02",
+      "members": 1969,
+      "asof_event": 1947,
+      "pre_first_event": 22
+    },
+    {
+      "date": "2026-04-03",
+      "members": 1969,
+      "asof_event": 1947,
+      "pre_first_event": 22
+    },
+    {
+      "date": "2026-04-07",
+      "members": 1969,
+      "asof_event": 1947,
+      "pre_first_event": 22
+    },
+    {
+      "date": "2026-04-08",
+      "members": 1969,
+      "asof_event": 1947,
+      "pre_first_event": 22
+    },
+    {
+      "date": "2026-04-09",
+      "members": 1969,
+      "asof_event": 1947,
+      "pre_first_event": 22
+    },
+    {
+      "date": "2026-04-10",
+      "members": 1969,
+      "asof_event": 1947,
+      "pre_first_event": 22
+    },
+    {
+      "date": "2026-04-13",
+      "members": 1969,
+      "asof_event": 1947,
+      "pre_first_event": 22
+    },
+    {
+      "date": "2026-04-14",
+      "members": 1969,
+      "asof_event": 1947,
+      "pre_first_event": 22
+    },
+    {
+      "date": "2026-04-15",
+      "members": 1969,
+      "asof_event": 1947,
+      "pre_first_event": 22
+    },
+    {
+      "date": "2026-04-16",
+      "members": 1969,
+      "asof_event": 1947,
+      "pre_first_event": 22
+    },
+    {
+      "date": "2026-04-17",
+      "members": 1969,
+      "asof_event": 1947,
+      "pre_first_event": 22
+    },
+    {
+      "date": "2026-04-20",
+      "members": 1969,
+      "asof_event": 1947,
+      "pre_first_event": 22
+    },
+    {
+      "date": "2026-04-21",
+      "members": 1969,
+      "asof_event": 1947,
+      "pre_first_event": 22
+    },
+    {
+      "date": "2026-04-22",
+      "members": 1969,
+      "asof_event": 1947,
+      "pre_first_event": 22
+    },
+    {
+      "date": "2026-04-23",
+      "members": 1969,
+      "asof_event": 1947,
+      "pre_first_event": 22
+    },
+    {
+      "date": "2026-04-24",
+      "members": 1969,
+      "asof_event": 1947,
+      "pre_first_event": 22
+    },
+    {
+      "date": "2026-04-27",
+      "members": 1969,
+      "asof_event": 1947,
+      "pre_first_event": 22
+    },
+    {
+      "date": "2026-04-28",
+      "members": 1969,
+      "asof_event": 1947,
+      "pre_first_event": 22
+    },
+    {
+      "date": "2026-04-29",
+      "members": 1969,
+      "asof_event": 1947,
+      "pre_first_event": 22
+    },
+    {
+      "date": "2026-04-30",
+      "members": 1969,
+      "asof_event": 1947,
+      "pre_first_event": 22
+    },
+    {
+      "date": "2026-05-06",
+      "members": 1969,
+      "asof_event": 1947,
+      "pre_first_event": 22
+    },
+    {
+      "date": "2026-05-07",
+      "members": 1969,
+      "asof_event": 1947,
+      "pre_first_event": 22
+    },
+    {
+      "date": "2026-05-08",
+      "members": 1969,
+      "asof_event": 1947,
+      "pre_first_event": 22
+    },
+    {
+      "date": "2026-05-11",
+      "members": 1958,
+      "asof_event": 1936,
+      "pre_first_event": 22
+    },
+    {
+      "date": "2026-05-12",
+      "members": 1958,
+      "asof_event": 1936,
+      "pre_first_event": 22
+    },
+    {
+      "date": "2026-05-13",
+      "members": 1958,
+      "asof_event": 1936,
+      "pre_first_event": 22
+    },
+    {
+      "date": "2026-05-14",
+      "members": 1958,
+      "asof_event": 1936,
+      "pre_first_event": 22
+    },
+    {
+      "date": "2026-05-15",
+      "members": 1958,
+      "asof_event": 1936,
+      "pre_first_event": 22
+    },
+    {
+      "date": "2026-05-18",
+      "members": 1958,
+      "asof_event": 1936,
+      "pre_first_event": 22
+    },
+    {
+      "date": "2026-05-19",
+      "members": 1958,
+      "asof_event": 1936,
+      "pre_first_event": 22
+    },
+    {
+      "date": "2026-05-20",
+      "members": 1958,
+      "asof_event": 1936,
+      "pre_first_event": 22
+    },
+    {
+      "date": "2026-05-21",
+      "members": 1958,
+      "asof_event": 1936,
+      "pre_first_event": 22
+    },
+    {
+      "date": "2026-05-22",
+      "members": 1958,
+      "asof_event": 1936,
+      "pre_first_event": 22
+    },
+    {
+      "date": "2026-05-25",
+      "members": 1958,
+      "asof_event": 1936,
+      "pre_first_event": 22
+    },
+    {
+      "date": "2026-05-26",
+      "members": 1958,
+      "asof_event": 1936,
+      "pre_first_event": 22
+    },
+    {
+      "date": "2026-05-27",
+      "members": 1958,
+      "asof_event": 1936,
+      "pre_first_event": 22
+    },
+    {
+      "date": "2026-05-28",
+      "members": 1958,
+      "asof_event": 1936,
+      "pre_first_event": 22
+    },
+    {
+      "date": "2026-05-29",
+      "members": 1958,
+      "asof_event": 1936,
+      "pre_first_event": 22
+    },
+    {
+      "date": "2026-06-01",
+      "members": 1958,
+      "asof_event": 1936,
+      "pre_first_event": 22
+    },
+    {
+      "date": "2026-06-02",
+      "members": 1958,
+      "asof_event": 1936,
+      "pre_first_event": 22
+    },
+    {
+      "date": "2026-06-03",
+      "members": 1958,
+      "asof_event": 1936,
+      "pre_first_event": 22
+    },
+    {
+      "date": "2026-06-04",
+      "members": 1958,
+      "asof_event": 1937,
+      "pre_first_event": 21
+    },
+    {
+      "date": "2026-06-05",
+      "members": 1958,
+      "asof_event": 1937,
+      "pre_first_event": 21
+    },
+    {
+      "date": "2026-06-08",
+      "members": 1958,
+      "asof_event": 1937,
+      "pre_first_event": 21
+    },
+    {
+      "date": "2026-06-09",
+      "members": 1958,
+      "asof_event": 1937,
+      "pre_first_event": 21
+    },
+    {
+      "date": "2026-06-10",
+      "members": 1958,
+      "asof_event": 1938,
+      "pre_first_event": 20
+    },
+    {
+      "date": "2026-06-11",
+      "members": 1958,
+      "asof_event": 1938,
+      "pre_first_event": 20
+    },
+    {
+      "date": "2026-06-12",
+      "members": 1958,
+      "asof_event": 1938,
+      "pre_first_event": 20
+    },
+    {
+      "date": "2026-06-15",
+      "members": 1961,
+      "asof_event": 1937,
+      "pre_first_event": 24
+    },
+    {
+      "date": "2026-06-16",
+      "members": 1961,
+      "asof_event": 1937,
+      "pre_first_event": 24
+    },
+    {
+      "date": "2026-06-17",
+      "members": 1961,
+      "asof_event": 1937,
+      "pre_first_event": 24
+    },
+    {
+      "date": "2026-06-18",
+      "members": 1961,
+      "asof_event": 1939,
+      "pre_first_event": 22
+    },
+    {
+      "date": "2026-06-22",
+      "members": 1961,
+      "asof_event": 1939,
+      "pre_first_event": 22
+    },
+    {
+      "date": "2026-06-23",
+      "members": 1961,
+      "asof_event": 1939,
+      "pre_first_event": 22
+    },
+    {
+      "date": "2026-06-24",
+      "members": 1961,
+      "asof_event": 1940,
+      "pre_first_event": 21
+    },
+    {
+      "date": "2026-06-25",
+      "members": 1961,
+      "asof_event": 1941,
+      "pre_first_event": 20
+    },
+    {
+      "date": "2026-06-26",
+      "members": 1961,
+      "asof_event": 1941,
+      "pre_first_event": 20
+    },
+    {
+      "date": "2026-06-29",
+      "members": 1961,
+      "asof_event": 1941,
+      "pre_first_event": 20
+    },
+    {
+      "date": "2026-06-30",
+      "members": 1961,
+      "asof_event": 1941,
+      "pre_first_event": 20
+    },
+    {
+      "date": "2026-07-01",
+      "members": 1961,
+      "asof_event": 1941,
+      "pre_first_event": 20
+    },
+    {
+      "date": "2026-07-02",
+      "members": 1961,
+      "asof_event": 1941,
+      "pre_first_event": 20
+    },
+    {
+      "date": "2026-07-03",
+      "members": 1961,
+      "asof_event": 1941,
+      "pre_first_event": 20
+    },
+    {
+      "date": "2026-07-06",
+      "members": 1961,
+      "asof_event": 1942,
+      "pre_first_event": 19
+    },
+    {
+      "date": "2026-07-07",
+      "members": 1961,
+      "asof_event": 1942,
+      "pre_first_event": 19
+    },
+    {
+      "date": "2026-07-08",
+      "members": 1961,
+      "asof_event": 1942,
+      "pre_first_event": 19
+    },
+    {
+      "date": "2026-07-09",
+      "members": 1961,
+      "asof_event": 1943,
+      "pre_first_event": 18
+    },
+    {
+      "date": "2026-07-10",
+      "members": 1961,
+      "asof_event": 1943,
+      "pre_first_event": 18
+    },
+    {
+      "date": "2026-07-13",
+      "members": 1961,
+      "asof_event": 1943,
+      "pre_first_event": 18
+    },
+    {
+      "date": "2026-07-14",
+      "members": 1961,
+      "asof_event": 1943,
+      "pre_first_event": 18
+    },
+    {
+      "date": "2026-07-15",
+      "members": 1961,
+      "asof_event": 1943,
+      "pre_first_event": 18
+    },
+    {
+      "date": "2026-07-16",
+      "members": 1961,
+      "asof_event": 1944,
+      "pre_first_event": 17
+    },
+    {
+      "date": "2026-07-17",
+      "members": 1961,
+      "asof_event": 1944,
+      "pre_first_event": 17
+    },
+    {
+      "date": "2026-07-20",
+      "members": 1961,
+      "asof_event": 1944,
+      "pre_first_event": 17
+    },
+    {
+      "date": "2026-07-21",
+      "members": 1961,
+      "asof_event": 1944,
+      "pre_first_event": 17
+    },
+    {
+      "date": "2026-07-22",
+      "members": 1961,
+      "asof_event": 1944,
+      "pre_first_event": 17
+    },
+    {
+      "date": "2026-07-23",
+      "members": 1961,
+      "asof_event": 1944,
+      "pre_first_event": 17
+    },
+    {
+      "date": "2026-07-24",
+      "members": 1961,
+      "asof_event": 1944,
+      "pre_first_event": 17
+    },
+    {
+      "date": "2026-07-27",
+      "members": 1961,
+      "asof_event": 1944,
+      "pre_first_event": 17
+    },
+    {
+      "date": "2026-07-28",
+      "members": 1961,
+      "asof_event": 1945,
+      "pre_first_event": 16
+    },
+    {
+      "date": "2026-07-29",
+      "members": 1961,
+      "asof_event": 1945,
+      "pre_first_event": 16
+    },
+    {
+      "date": "2026-07-30",
+      "members": 1961,
+      "asof_event": 1945,
+      "pre_first_event": 16
+    },
+    {
+      "date": "2026-07-31",
+      "members": 1961,
+      "asof_event": 1945,
+      "pre_first_event": 16
+    },
+    {
+      "date": "2026-08-03",
+      "members": 1961,
+      "asof_event": 1945,
+      "pre_first_event": 16
+    },
+    {
+      "date": "2026-08-04",
+      "members": 1961,
+      "asof_event": 1945,
+      "pre_first_event": 16
+    },
+    {
+      "date": "2026-08-05",
+      "members": 1961,
+      "asof_event": 1945,
+      "pre_first_event": 16
+    },
+    {
+      "date": "2026-08-06",
+      "members": 1961,
+      "asof_event": 1945,
+      "pre_first_event": 16
+    },
+    {
+      "date": "2026-08-07",
+      "members": 1961,
+      "asof_event": 1945,
+      "pre_first_event": 16
+    },
+    {
+      "date": "2026-08-10",
+      "members": 1961,
+      "asof_event": 1945,
+      "pre_first_event": 16
+    },
+    {
+      "date": "2026-08-11",
+      "members": 1961,
+      "asof_event": 1945,
+      "pre_first_event": 16
+    },
+    {
+      "date": "2026-08-12",
+      "members": 1961,
+      "asof_event": 1945,
+      "pre_first_event": 16
+    },
+    {
+      "date": "2026-08-13",
+      "members": 1961,
+      "asof_event": 1945,
+      "pre_first_event": 16
+    },
+    {
+      "date": "2026-08-14",
+      "members": 1961,
+      "asof_event": 1945,
+      "pre_first_event": 16
+    },
+    {
+      "date": "2026-08-17",
+      "members": 1961,
+      "asof_event": 1945,
+      "pre_first_event": 16
+    },
+    {
+      "date": "2026-08-18",
+      "members": 1961,
+      "asof_event": 1945,
+      "pre_first_event": 16
+    },
+    {
+      "date": "2026-08-19",
+      "members": 1961,
+      "asof_event": 1945,
+      "pre_first_event": 16
+    },
+    {
+      "date": "2026-08-20",
+      "members": 1961,
+      "asof_event": 1945,
+      "pre_first_event": 16
+    },
+    {
+      "date": "2026-08-21",
+      "members": 1961,
+      "asof_event": 1945,
+      "pre_first_event": 16
+    },
+    {
+      "date": "2026-08-24",
+      "members": 1961,
+      "asof_event": 1945,
+      "pre_first_event": 16
+    },
+    {
+      "date": "2026-08-25",
+      "members": 1961,
+      "asof_event": 1945,
+      "pre_first_event": 16
+    },
+    {
+      "date": "2026-08-26",
+      "members": 1961,
+      "asof_event": 1945,
+      "pre_first_event": 16
+    },
+    {
+      "date": "2026-08-27",
+      "members": 1961,
+      "asof_event": 1945,
+      "pre_first_event": 16
+    },
+    {
+      "date": "2026-08-28",
+      "members": 1961,
+      "asof_event": 1945,
+      "pre_first_event": 16
+    },
+    {
+      "date": "2026-08-31",
+      "members": 1961,
+      "asof_event": 1945,
+      "pre_first_event": 16
+    },
+    {
+      "date": "2026-09-01",
+      "members": 1961,
+      "asof_event": 1945,
+      "pre_first_event": 16
+    },
+    {
+      "date": "2026-09-02",
+      "members": 1961,
+      "asof_event": 1945,
+      "pre_first_event": 16
+    },
+    {
+      "date": "2026-09-03",
+      "members": 1961,
+      "asof_event": 1945,
+      "pre_first_event": 16
+    },
+    {
+      "date": "2026-09-04",
+      "members": 1961,
+      "asof_event": 1945,
+      "pre_first_event": 16
+    },
+    {
+      "date": "2026-09-07",
+      "members": 1961,
+      "asof_event": 1945,
+      "pre_first_event": 16
+    },
+    {
+      "date": "2026-09-08",
+      "members": 1961,
+      "asof_event": 1945,
+      "pre_first_event": 16
+    },
+    {
+      "date": "2026-09-09",
+      "members": 1961,
+      "asof_event": 1945,
+      "pre_first_event": 16
+    },
+    {
+      "date": "2026-09-10",
+      "members": 1961,
+      "asof_event": 1945,
+      "pre_first_event": 16
+    },
+    {
+      "date": "2026-09-11",
+      "members": 1961,
+      "asof_event": 1945,
+      "pre_first_event": 16
+    },
+    {
+      "date": "2026-09-14",
+      "members": 1961,
+      "asof_event": 1945,
+      "pre_first_event": 16
+    },
+    {
+      "date": "2026-09-15",
+      "members": 1961,
+      "asof_event": 1945,
+      "pre_first_event": 16
+    },
+    {
+      "date": "2026-09-16",
+      "members": 1961,
+      "asof_event": 1945,
+      "pre_first_event": 16
+    },
+    {
+      "date": "2026-09-17",
+      "members": 1961,
+      "asof_event": 1945,
+      "pre_first_event": 16
+    },
+    {
+      "date": "2026-09-18",
+      "members": 1961,
+      "asof_event": 1945,
+      "pre_first_event": 16
+    },
+    {
+      "date": "2026-09-21",
+      "members": 1961,
+      "asof_event": 1945,
+      "pre_first_event": 16
+    },
+    {
+      "date": "2026-09-22",
+      "members": 1961,
+      "asof_event": 1945,
+      "pre_first_event": 16
+    },
+    {
+      "date": "2026-09-23",
+      "members": 1961,
+      "asof_event": 1945,
+      "pre_first_event": 16
+    },
+    {
+      "date": "2026-09-24",
+      "members": 1961,
+      "asof_event": 1945,
+      "pre_first_event": 16
+    },
+    {
+      "date": "2026-09-28",
+      "members": 1961,
+      "asof_event": 1945,
+      "pre_first_event": 16
+    },
+    {
+      "date": "2026-09-29",
+      "members": 1961,
+      "asof_event": 1945,
+      "pre_first_event": 16
+    },
+    {
+      "date": "2026-09-30",
+      "members": 1961,
+      "asof_event": 1945,
+      "pre_first_event": 16
+    },
+    {
+      "date": "2026-10-08",
+      "members": 1961,
+      "asof_event": 1945,
+      "pre_first_event": 16
+    },
+    {
+      "date": "2026-10-09",
+      "members": 1961,
+      "asof_event": 1945,
+      "pre_first_event": 16
+    },
+    {
+      "date": "2026-10-12",
+      "members": 1961,
+      "asof_event": 1945,
+      "pre_first_event": 16
+    },
+    {
+      "date": "2026-10-13",
+      "members": 1961,
+      "asof_event": 1945,
+      "pre_first_event": 16
+    },
+    {
+      "date": "2026-10-14",
+      "members": 1961,
+      "asof_event": 1945,
+      "pre_first_event": 16
+    },
+    {
+      "date": "2026-10-15",
+      "members": 1961,
+      "asof_event": 1945,
+      "pre_first_event": 16
+    },
+    {
+      "date": "2026-10-16",
+      "members": 1961,
+      "asof_event": 1945,
+      "pre_first_event": 16
+    },
+    {
+      "date": "2026-10-19",
+      "members": 1961,
+      "asof_event": 1945,
+      "pre_first_event": 16
+    },
+    {
+      "date": "2026-10-20",
+      "members": 1961,
+      "asof_event": 1945,
+      "pre_first_event": 16
+    },
+    {
+      "date": "2026-10-21",
+      "members": 1961,
+      "asof_event": 1945,
+      "pre_first_event": 16
+    },
+    {
+      "date": "2026-10-22",
+      "members": 1961,
+      "asof_event": 1945,
+      "pre_first_event": 16
+    },
+    {
+      "date": "2026-10-23",
+      "members": 1961,
+      "asof_event": 1945,
+      "pre_first_event": 16
+    },
+    {
+      "date": "2026-10-26",
+      "members": 1961,
+      "asof_event": 1945,
+      "pre_first_event": 16
+    },
+    {
+      "date": "2026-10-27",
+      "members": 1961,
+      "asof_event": 1945,
+      "pre_first_event": 16
+    },
+    {
+      "date": "2026-10-28",
+      "members": 1961,
+      "asof_event": 1945,
+      "pre_first_event": 16
+    },
+    {
+      "date": "2026-10-29",
+      "members": 1961,
+      "asof_event": 1945,
+      "pre_first_event": 16
+    },
+    {
+      "date": "2026-10-30",
+      "members": 1961,
+      "asof_event": 1945,
+      "pre_first_event": 16
+    }
+  ]
+}

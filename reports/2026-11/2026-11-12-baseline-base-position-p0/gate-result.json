@@ -1,0 +1,43 @@
+{
+  "status": "blocked_official_weights",
+  "at_utc": "2026-11-12T01:02:05.328293+00:00",
+  "model": "gpt-6-astra",
+  "effort": "xhigh",
+  "p0_independent_checks_complete": true,
+  "p1_p2_p3_started": false,
+  "index_days": 577,
+  "price_member_days": 1143005,
+  "daily_membership_evaluation_days": 566,
+  "score_coverage": {
+    "wenjie_morning": {
+      "days": 566,
+      "member_days": 413197,
+      "missing_scores": 532
+    },
+    "wenjie_close": {
+      "days": 566,
+      "member_days": 413197,
+      "missing_scores": 532
+    },
+    "wangly_morning": {
+      "days": 566,
+      "member_days": 707808,
+      "missing_scores": 1050
+    },
+    "wangly_close": {
+      "days": 566,
+      "member_days": 707808,
+      "missing_scores": 1050
+    }
+  },
+  "corporate_action_joint_trade_conversion": "P1 validation pending",
+  "official_weights_missing_codes_20260615": 177,
+  "official_weights_extra_codes_20260615": 216,
+  "rq_data_calls_cumulative": 6,
+  "rq_init_calls_cumulative": 4,
+  "sql_queries": 0,
+  "allow_trading_window": true,
+  "local_runtime_created": false,
+  "server_result_created": false,
+  "evidence_limit_bytes": 2097152
+}

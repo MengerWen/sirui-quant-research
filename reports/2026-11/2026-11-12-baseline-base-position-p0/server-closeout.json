@@ -1,0 +1,13 @@
+{
+  "wenjie": {
+    "exit_code": 0,
+    "output": "0455475a8397a8ed29ccd9fdd3d49a591e5b7278\nmain\nDisk quotas for user wenjie (uid 1005): \n     Filesystem  blocks   quota   limit   grace   files   quota   limit   grace\n      /dev/sdi2 9325628  10000000 10000000          151680       0       0        \n    PID COMMAND         %CPU   RSS COMMAND\n1171539 code-a5b5009513  0.0  8108 /home/wenjie/.vscode-server/code-a5b500951314efd502d07465bd138dfbd714a960 --cli-data-dir /home/wenjie/.vscode-server/cli agent host\n  77858 code-125df4672b  0.0 10124 /home/wenjie/.vscode-server/code-125df4672b8a6a34975303c6b0baa124e560a4f7 --cli-data-dir /home/wenjie/.vscode-server/cli agent host\n  77727 systemd          0.0 12196 /usr/lib/systemd/systemd --user --deserialize=10\n1982990 dbus-daemon      0.0  1664 /usr/bin/dbus-daemon --session --address=systemd: --nofork --nopidfile --systemd-activation --syslog-only\n  77729 (sd-pam)         0.0  2028 (sd-pam)\n2706094 sshd-session     0.0  7636 sshd-session: wenjie@notty",
+    "stderr": "quota: Cannot stat() mounted device tmpfs: No such file or directory\nquota: Cannot stat() mounted device tmpfs: No such file or directory\n"
+  },
+  "wangly": {
+    "exit_code": 0,
+    "output": "c4b31a365833b3d8c0e82cea70c71e00a49ad777\nmain\nDisk quotas for user wangly (uid 1007): \n     Filesystem  blocks   quota   limit   grace   files   quota   limit   grace\n      /dev/sdi2 8246476  10000000 10000000          100822       0       0        \n    PID COMMAND         %CPU   RSS COMMAND\n 531847 systemd          0.0 13828 /usr/lib/systemd/systemd --user --deserialize=10\n 532229 code-645f29cc31  0.0  7536 /home/wangly/.vscode-server/code-645f29cc3176500b4b5762ba887cf2a7f0ffdf2c --cli-data-dir /home/wangly/.vscode-server/cli agent host\n 353476 dbus-daemon      0.0  3248 /usr/bin/dbus-daemon --session --address=systemd: --nofork --nopidfile --systemd-activation --syslog-only\n 531849 (sd-pam)         0.0  2516 (sd-pam)\n1977444 sshd-session     0.0  7532 sshd-session: wangly@notty",
+    "stderr": "quota: Cannot stat() mounted device tmpfs: No such file or directory\nquota: Cannot stat() mounted device tmpfs: No such file or directory\n"
+  },
+  "at_utc": "2026-11-12T00:59:33.822231+00:00"
+}

@@ -1,0 +1,31 @@
+{
+  "code_sha": "c4b31a365833b3d8c0e82cea70c71e00a49ad777",
+  "exit_code": 0,
+  "wall_seconds": 4.238124847412109,
+  "records": [
+    {
+      "api": "get_ex_factor",
+      "requested_codes": 2742,
+      "response_rows": 26157,
+      "retained_rows": 8500,
+      "seed_codes": 2588,
+      "without_pre_start_event": 154,
+      "without_any_event": 21,
+      "columns": [
+        "order_book_id",
+        "ex_date",
+        "ex_factor",
+        "ex_cum_factor"
+      ],
+      "payload_sha256": "674160bc304f8b61faf859e8327ee8d7b60441375e75c9c99c0452ce4f1b982d",
+      "response_values_sha256": "8cb5f3ae4cf42b4389f27dbfa93a2e7e64e755eb0e90edf13c0d45cdc95ccd84",
+      "compressed_sha256": "7e6504eaada075becb48d85786eaba52b6accbf5ec808f7f87bdc36a16748452",
+      "seconds": 2.72322534956038,
+      "allow_trading_window": true,
+      "compressed_bytes": 119412
+    }
+  ],
+  "stderr_bytes": 313,
+  "api_calls": 1,
+  "initializations": 1
+}
