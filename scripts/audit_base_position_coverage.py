@@ -39,7 +39,8 @@ def main(config):
 
     def read(record, columns):
         now = datetime.now(ZoneInfo('Asia/Shanghai'))
-        if now.weekday() < 5 and '08:49' <= now.strftime('%H:%M') < '09:35':
+        if (not config.get('allow_trading_window', False) and now.weekday() < 5
+                and '08:49' <= now.strftime('%H:%M') < '09:35'):
             raise RuntimeError('trading_window')
         if account == 'wenjie':
             from sse340_sources import read_frame
@@ -103,7 +104,8 @@ def main(config):
     emit(dict(kind='resources', wall_seconds=time.monotonic() - started,
               cpu_seconds=time.process_time() - cpu,
               max_rss_kib=resource.getrusage(resource.RUSAGE_SELF).ru_maxrss,
-              sql_queries=0, workers=4 if account == 'wangly' else 1))
+              sql_queries=0, workers=4 if account == 'wangly' else 1,
+              allow_trading_window=config.get('allow_trading_window', False)))
 
 
 if __name__ == '__main__':
