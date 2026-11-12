@@ -1,0 +1,60 @@
+{
+  "checked_at": "2026-11-12T02:35:37.873267+00:00",
+  "sources": [
+    {
+      "url": "https://www.ricequant.com/doc/rqdata/python/indices-mod",
+      "access_method": "Jina Reader",
+      "reader_response_bytes": 883028,
+      "reader_response_sha256": "4244491bbed7b18491304a533e83023f6b3206c6a39421161e6bfcea2075d5d1",
+      "finding": "月度接口只约定月度更新和查询日期。日度接口以月末名单和 ETF 清单自算；2026-03-18 起中证 2000 改为仅按上月末名单计算。未查到该接口历史发布时刻或逐期修订版本规则。"
+    },
+    {
+      "url": "https://www.ricequant.com/doc/rqdata/python/changelogs",
+      "access_method": "Jina Reader",
+      "reader_response_bytes": 37081,
+      "reader_response_sha256": "98374a1cac73944ec0cdbf3613b968c7a49f720865c7332b468a091000262402",
+      "finding": "2024-03-15 已引入日度接口。2026-11-06 的发布日前回填说明只针对指数 2023-08-31 正式发布之前，不能据此判定本轮 2024—2026 数据发生事后回填。"
+    },
+    {
+      "url": "https://www.ricequant.com/doc/sources/rqalpha-plus/api/data-api.md",
+      "access_method": "Jina Reader",
+      "reader_response_bytes": 65556,
+      "reader_response_sha256": "82a544058f200dfc98df765ad0cbe34119d22b6279518190a8d16df6a455c726",
+      "finding": "RQAlpha 的指数权重默认取 T-1，是回测框架的日期约定，支持将该数据用于历史查询；没有说明 RQData 每个历史月末快照在随后首个交易日盘前已发布，也没有说明修订保留方式。"
+    },
+    {
+      "url": "https://www.ricequant.com/doc/rqdata/python/manual",
+      "access_method": "Jina Reader",
+      "reader_response_bytes": 10085,
+      "reader_response_sha256": "b6aef016b6ae6790612c61856e1cad21a2d523e4f32820bee9347d314c736470",
+      "finding": "使用说明涵盖连接、初始化和查询；本次读取未找到指数权重的小时级更新时间及历史修订保证。"
+    },
+    {
+      "url": "https://assets.ricequant.com/welcome/%E7%B1%B3%E7%AD%90RQData%E9%87%91%E8%9E%8D%E6%95%B0%E6%8D%AE%E8%A7%A3%E5%86%B3%E6%96%B9%E6%A1%88%E7%AE%80%E4%BB%8B.a528f1bd.pdf",
+      "access_method": "Jina Reader",
+      "reader_response_bytes": 12853,
+      "reader_response_sha256": "03c88042d5fe8bda9fc99e6432f06fbd01f946fccdac325d1dca8982958924b8",
+      "finding": "官方产品材料将指数成分权重列为月度更新；未列月末权重首次发布时刻。其他数据盘后更新不能自动推广到指数权重。"
+    }
+  ],
+  "initialization": {
+    "date": "2024-06-28",
+    "data_status": "membership_and_numeric_pass",
+    "timing_status": "unverified_with_partial_vendor_convention_evidence",
+    "not_a_proven_lookahead": true,
+    "remaining": "first-availability and reference-price convention, via vendor rule or historical record; no mandatory flg format"
+  },
+  "direct_weight_route": "Official target weights with applicable publication/effectiveness convention and same-reference prices suffice; adjustment event calendar remains necessary.",
+  "reconstructed_share_route": "Requires official adjusted shares, weighting factors and effective events; ordinary free-float is insufficient.",
+  "event_weights": {
+    "data_status": "see event-weight-coverage.json",
+    "source_status": "supplier_self_calculated; equivalence to official target weights not established",
+    "timing_status": "unverified; positive numeric checks alone do not resolve semantics or timing"
+  },
+  "methods_not_adopted": [
+    "future month-end backfill",
+    "lagged rebalance",
+    "market-cap proxy",
+    "shortened evaluation period"
+  ]
+}

@@ -1,15 +1,21 @@
 {
-  "schema": "base-position-source-evidence-manifest-v1",
+  "schema": "base-position-source-evidence-manifest-v2",
   "byte_contract": "Git staged blob bytes; manifest excludes itself",
-  "probe_code_sha": "2f610f91a5f844d196ed6ad7fd7896c367367843",
+  "probe_code_shas": [
+    "2f610f91a5f844d196ed6ad7fd7896c367367843",
+    "f46b5478a28eb663db0e92b4d9aded30d4d6be25"
+  ],
   "checks": [
     "python_AST",
-    "snapshot_compressed_and_payload_sha256",
-    "snapshot_count_and_numeric_fields",
+    "all_JSON_parse",
+    "historical_raw_receipts_unchanged",
+    "18_full_event_response_hash_and_numeric_readback",
     "25_event_reproduction",
-    "membership_count_conservation",
-    "prior_publication_request_date",
-    "JSON_parse",
+    "7_numeric_pass_11_zero_1_membership_gap_6_documented_untried",
+    "174_zero_stock_events_171_new_members",
+    "88_document_inferred_stale_membership_days",
+    "tampered_hash_rejected",
+    "cumulative_34_RQ_calls",
     "git_diff_check"
   ],
   "files": [
@@ -34,6 +40,16 @@
       "sha256": "a5f5c564a3653d79e5780952f1bb9a8fb0a5f232020f55cfb2bdaf0e40567e0b"
     },
     {
+      "path": "event-probes-closeout.json",
+      "bytes": 3373,
+      "sha256": "60d3e5d0b5eaa262dbd6418cbf058015397524b3cacee0483787c49109de616d"
+    },
+    {
+      "path": "event-weight-coverage.json",
+      "bytes": 145437,
+      "sha256": "721cf890ba06f5a0048c7b3e94c5bdd1736182fc2cb754696ebad91e51429636"
+    },
+    {
       "path": "events.json",
       "bytes": 60499,
       "sha256": "c81515c83c088c13f735ce73ef3c38ff141f619f6ad370427dd110ab41881533"
@@ -42,6 +58,111 @@
       "path": "local-cleanup.json",
       "bytes": 355,
       "sha256": "b428f3242a7f22f6ec11363c2a2f476c0def2bea28c42a4044b15ca3df222078"
+    },
+    {
+      "path": "rq-event-probe-r01.json",
+      "bytes": 6566,
+      "sha256": "eac16f373b38132d97766d0b3ee477a15f4fbe56e8e6f925ef9d678c99d2733f"
+    },
+    {
+      "path": "rq-event-probe-r02.json",
+      "bytes": 8404,
+      "sha256": "0ea5820017d7feaee78f2240c7b3d11f2ab9e359238aba61aef39e66bb548daa"
+    },
+    {
+      "path": "rq-event-probe-r03.json",
+      "bytes": 9764,
+      "sha256": "2ca2243b1c3217e88e77ac1b5f8b7252adfc349b3998b7096715b5df013385ed"
+    },
+    {
+      "path": "rq-event-weights-2024-08-07.json.xz",
+      "bytes": 8240,
+      "sha256": "be86943a38b6bad7a888064bd3d35123302b3ae50502195e574becb1152f8c57"
+    },
+    {
+      "path": "rq-event-weights-2024-08-12.json.xz",
+      "bytes": 8284,
+      "sha256": "bbbb36a4c97fce52c4ba29b00601921a9d152ad5512ee86c93853ba5613f5d0c"
+    },
+    {
+      "path": "rq-event-weights-2024-08-26.json.xz",
+      "bytes": 8316,
+      "sha256": "1967252c10e3e9a004a114136c62d3146de71c2adb55fd92b0204f8c3221b1da"
+    },
+    {
+      "path": "rq-event-weights-2024-09-11.json.xz",
+      "bytes": 4820,
+      "sha256": "ed1de6ac09593a1289435ad0828a1dffe53e957cc70171ac0d1ade90a8bdbce6"
+    },
+    {
+      "path": "rq-event-weights-2024-09-18.json.xz",
+      "bytes": 4880,
+      "sha256": "178a6959379125c25a8f05ecbc3de9b0a965d213c99fbc8f5de178792a19a2fe"
+    },
+    {
+      "path": "rq-event-weights-2024-12-16.json.xz",
+      "bytes": 9152,
+      "sha256": "7ac8ad6beeed3ea8eac35d6233798726a3b5b479aaad210a42f260cf7d160086"
+    },
+    {
+      "path": "rq-event-weights-2025-03-17.json.xz",
+      "bytes": 4944,
+      "sha256": "f45345b9e56eb261abb260c158c8e87bb833d9c55a9c5bbeb68e1251b3366e2d"
+    },
+    {
+      "path": "rq-event-weights-2025-04-14.json.xz",
+      "bytes": 4888,
+      "sha256": "baa13b36b885f44020a38cd03c0d18e7a3d877310a168a31d9c1eded9625c7dc"
+    },
+    {
+      "path": "rq-event-weights-2025-05-12.json.xz",
+      "bytes": 8636,
+      "sha256": "5c0c186488eb0dd498a32b92bd318ed6a090b3678ad68985e10cba48757b236e"
+    },
+    {
+      "path": "rq-event-weights-2025-06-16.json.xz",
+      "bytes": 8988,
+      "sha256": "7e667439f90e1775fc3180f39f444266990ebb5c6e837f631193c71de1a7fa5b"
+    },
+    {
+      "path": "rq-event-weights-2025-08-11.json.xz",
+      "bytes": 8264,
+      "sha256": "f4fa8b00df2df6fd12083235e50d85e137d83041cd326be17c61a4e701dca80c"
+    },
+    {
+      "path": "rq-event-weights-2025-09-15.json.xz",
+      "bytes": 8408,
+      "sha256": "abe29555525d5936f2459ba0b7ba638adc24d88f623f4673cfee1ed62791d7c0"
+    },
+    {
+      "path": "rq-event-weights-2025-10-13.json.xz",
+      "bytes": 8336,
+      "sha256": "21938e28ef5c4b4cbb6c4a840171558bbc03a6c7a259dfbbdeb5025e2a0d0f57"
+    },
+    {
+      "path": "rq-event-weights-2025-11-17.json.xz",
+      "bytes": 4872,
+      "sha256": "73367435a89616aebb2e2743c22adb786a73f39e1bdb657a5ac1d6e00842a706"
+    },
+    {
+      "path": "rq-event-weights-2025-12-15.json.xz",
+      "bytes": 6056,
+      "sha256": "586e02e34671c64b77701f73afe7ebb05b1ea57734d8177a0aea6308c30e5327"
+    },
+    {
+      "path": "rq-event-weights-2026-01-12.json.xz",
+      "bytes": 8392,
+      "sha256": "02af20ce6b9c13d7a864cdf28a432b319798f202ae4697a33de279faf4fe2230"
+    },
+    {
+      "path": "rq-event-weights-2026-02-05.json.xz",
+      "bytes": 8428,
+      "sha256": "0709370bbb7fed1aac4224936405f0f9aa706920f556ac4db50e2ab253815066"
+    },
+    {
+      "path": "rq-event-weights-2026-03-16.json.xz",
+      "bytes": 8432,
+      "sha256": "1ec90951968eb8491103db1ca8bfa780a3d702d474b39957ec9558593bd339ae"
     },
     {
       "path": "rq-initialization-2024-06-27.json.xz",
@@ -57,6 +178,11 @@
       "path": "rq-initialization-probe.json",
       "bytes": 11261,
       "sha256": "6534a1f5ed190375bcd14a47fc777e11e9e4ca36a9fb777509667607a788d0cd"
+    },
+    {
+      "path": "rq-publication-review.json",
+      "bytes": 3637,
+      "sha256": "34c7a978cffe123a6307b2c6de4247c88750724996edb3347ee34be375f4d738"
     },
     {
       "path": "rq-sdk-interfaces.json",
@@ -84,6 +210,11 @@
       "sha256": "9db69c97366d7e4a07310f96e0a894677789081c6085020fae8c087f5673ebfc"
     },
     {
+      "path": "wangly-event-sync-r01.json",
+      "bytes": 5032,
+      "sha256": "df5f321b802381db7b4e7e5cf3a51d9bd1a6e681212c1517f33ecd69b2f83dd2"
+    },
+    {
       "path": "wangly-preflight.json",
       "bytes": 1795,
       "sha256": "0561bea2e9b336d99f5dd74c3de6ff4afe09c194008badafcf57e55db31a265c"
@@ -103,5 +234,7 @@
       "bytes": 440,
       "sha256": "316602d5906f12f631b8005f8b3e8550837ce102f55b06090a6f9421494c3797"
     }
-  ]
+  ],
+  "total_bytes_excluding_manifest": 443455,
+  "file_count_excluding_manifest": 43
 }
