@@ -31,9 +31,13 @@ ZERO_RECOVERY_WINDOWS = {
 }
 
 
-def recovery_checks(rqdatac, members, checks, allowed, zero_windows=False):
+ZERO_PCF_DATES = {'2025-04-14', '2025-04-15', '2025-04-16'}
+
+
+def recovery_checks(rqdatac, members, checks, allowed, zero_windows=False, zero_pcf=False):
     """读取固定小窗口，保留完整参考响应供名单、股本与持仓语义核查。"""
-    supported = set(ZERO_RECOVERY_WINDOWS) if zero_windows else {'monthly', 'daily', 'pcf', 'shares', 'prices'}
+    supported = (ZERO_PCF_DATES if zero_pcf else set(ZERO_RECOVERY_WINDOWS) if zero_windows
+                 else {'monthly', 'daily', 'pcf', 'shares', 'prices'})
     if (not isinstance(checks, list) or not checks or len(checks) > len(supported)
             or any(not isinstance(x, str) or x not in supported for x in checks)
             or len(set(checks)) != len(checks)):
@@ -43,7 +47,10 @@ def recovery_checks(rqdatac, members, checks, allowed, zero_windows=False):
         outside_window(allowed)
         start = time.monotonic()
         print(json.dumps(dict(status='request_started', check=check)), flush=True)
-        if zero_windows:
+        if zero_pcf:
+            api = 'etf.get_components'
+            frame = rqdatac.etf.get_components('159531.XSHE', date=check)
+        elif zero_windows:
             api = 'index_weights_ex'
             begin, end = ZERO_RECOVERY_WINDOWS[check]
             frame = rqdatac.index_weights_ex('932000.INDX', start_date=begin, end_date=end)
@@ -106,8 +113,9 @@ def main():
     if hashlib.sha256(raw).hexdigest() != '8e7ac20e74ae7da1dc687f1b19baba682cdb80f9b9c7f0162ae7b0f72a6439c9':
         raise ValueError('membership_identity')
     members = {r['date']: set(r['members']) for r in json.loads(lzma.decompress(raw))['rows']}
-    if mode in ('recovery', 'zero-recovery'):
-        recovery_checks(rqdatac, members, checks, allowed, zero_windows=mode == 'zero-recovery')
+    if mode in ('recovery', 'zero-recovery', 'zero-pcf'):
+        recovery_checks(rqdatac, members, checks, allowed, zero_windows=mode == 'zero-recovery',
+                        zero_pcf=mode == 'zero-pcf')
         return
     if mode in ('initialization', 'event-weights'):
         if mode == 'initialization':
