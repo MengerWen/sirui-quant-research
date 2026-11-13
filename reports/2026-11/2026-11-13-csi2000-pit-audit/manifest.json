@@ -2,8 +2,8 @@
   "files": [
     {
       "file": "lookup-status.json",
-      "bytes": 418,
-      "sha256": "39d691cfc6927c3ac5f3c76ba3a1d33e3d0f0d6108bf6c5c5b403951a750e22c"
+      "bytes": 530,
+      "sha256": "93a36976d1ac9c751996cb630f6651b399f212e35213b9b8cd05b400ab57541e"
     },
     {
       "file": "pit-audit.json",
@@ -32,13 +32,13 @@
     },
     {
       "file": "source-contract.json",
-      "bytes": 1187,
-      "sha256": "85fe103e339e1d641d86e6d080db47fbb0961f709b153b205bce5b283a4fa069"
+      "bytes": 2317,
+      "sha256": "3564e2a58fca49f301b90c7b896f39db71101d42512c62934de49a8d1df3f51e"
     },
     {
       "file": "supplier-question.md",
-      "bytes": 1334,
-      "sha256": "a47776a0e9324268a7a6018f5c1df8c045c1b0be3b090b2c532cc2bbf9c082dc"
+      "bytes": 1145,
+      "sha256": "0dffb8351caa364f4ce0182051706248e2e67731ed4bba872d485f77463f930c"
     },
     {
       "file": "sync.json",
@@ -51,5 +51,5 @@
       "sha256": "a8828c7f4fef136c8422fa9d2c18a2ebfd5f9cf4f03731365ff0a60ab05d111f"
     }
   ],
-  "total_bytes": 372152
+  "total_bytes": 373205
 }

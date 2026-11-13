@@ -13,6 +13,9 @@
   "supplier_contact": {
     "url": "https://www.ricequant.com/welcome/store/",
     "email": "support@ricequant.com",
-    "message_sent": false
+    "message_sent": false,
+    "authorization": "declined",
+    "followup_contact_planned": false,
+    "decision_date": "2026-11-13"
   }
 }

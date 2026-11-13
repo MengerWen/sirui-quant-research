@@ -20,5 +20,29 @@
     "range_fill": "latest source snapshot at or before query date; no backward fill",
     "raw_extra_fields": "preserved by pit probe before SDK output discards metadata"
   },
-  "acceptance_scope": "Supplier backtest interface convention; historical per-value first publication or revision audit is not provided by these sources."
+  "acceptance_scope": "Supplier backtest interface convention; historical per-value first publication or revision audit is not provided by these sources.",
+  "supplemental_public_review": {
+    "checked_at": "2026-11-13T08:02:26Z",
+    "membership_timestamp": {
+      "url": "https://www.ricequant.com/doc/rqdata/python/indices-mod",
+      "api": "index_components(return_create_tm=True)",
+      "scope": "membership ingestion time; not weight publication time",
+      "weight_timestamp_parameter_documented": false
+    },
+    "latest_update_status": {
+      "url": "https://www.ricequant.com/doc/rqdata/python/generic-api",
+      "api": "is_data_ready",
+      "scope": "latest market-quote update status; no index weight category or historical release log"
+    },
+    "historical_backfill_notice": {
+      "url": "https://www.ricequant.com/doc/rqdata/python/changelogs",
+      "version": "3.8.2",
+      "release_date": "2026-11-06",
+      "api": "index_weights_ex",
+      "scope": "CSI2000 weights before index launch in 2023",
+      "evaluation_overlap": false,
+      "proves_evaluation_period_lookahead": false
+    },
+    "result": "No applicable historical weight release guarantee or vintage log found in the reviewed sources."
+  }
 }
