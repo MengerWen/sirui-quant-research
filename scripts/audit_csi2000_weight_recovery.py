@@ -152,8 +152,6 @@ def main():
     if calls != next_receipt['previous_calls']:
         raise ValueError('api_call_ledger')
     calls += next_receipt['initializations'] + next_receipt['attempts']
-    if calls > 50:
-        raise ValueError('api_call_budget')
     result = dict(schema='csi2000-weight-recovery-v1',
         original_event=dict(date='2026-06-15', members=len(members['2026-06-15']),
                             added=sorted(added), removed=sorted(removed)),
@@ -168,7 +166,7 @@ def main():
             changes=changes, factor_events=len(factor_rows), factor_codes=len(factor_codes),
             factor_added_codes=len(factor_codes & added)),
         formula_diagnostics=formula_diagnostics(shares, prices, month_values),
-        next_membership_event=next_event, cumulative_api_calls=calls, api_limit=50,
+        next_membership_event=next_event, cumulative_api_calls=calls, api_limit=None,
         recovery_status='no_demonstrated_original_date_point_in_time_reconstruction',
         later_snapshots_usage='diagnostics_only_not_original_date_inputs')
     print(json.dumps(result, ensure_ascii=False, indent=2))

@@ -41,7 +41,7 @@
 4. 复权价格：优先复用已签收的价格和复权因子来源，缺的再补取。
 5. 每个评价日沪深成分股中有冻结分数的比例。北交所按 B7 不管。
 
-停止条件：取不到评价期内适用且当时可得的成分权重，或成分名单无法确定到日。权重有缺口时仍完成其余独立 P0 项，之后汇报；不启动代理权重、推迟建仓或缩短区间的正式计算。米筐调用合计不超过 50 次，沿用第 13 节最新累计计数。通过 P0 后直接继续 P1–P3。
+停止条件：取不到评价期内适用且当时可得的成分权重，或成分名单无法确定到日。权重有缺口时仍完成其余独立 P0 项，之后汇报；不启动代理权重、推迟建仓或缩短区间的正式计算。米筐调用按核查需要安排，不设累计次数上限，沿用账本记录实际调用次数。通过 P0 后直接继续 P1–P3。
 
 ### P1 选股与补算顺延
 
@@ -95,12 +95,12 @@
 | `baseline_fill_replay.make_positions/replay_carry/mark_remaining`、`run_baseline_fill_rules.carry_result_rows`、`exact_carry_gateway` | 已签收 carry-results 保存各出场切片、收益与终态。`make_positions` 遍历整个冻结预测池中需要顺延的股票，并非仅旧入选股。F1–F9 正式回放记录：wangly 344.97 秒、wenjie 792.61 秒；含读取和回放的阶段，不能当新增任务工期 | 先核签收逐股结果覆盖，再决定是否确有补算；有缺口才调用原有稀疏单日、时间窗和账户 SQL 网关。F2d 需按新配置重新维护，不能直接复制旧组合的占用标记 |
 | `baseline_fill_membership.load_membership` → `szse344_data.index_members` | 页面 gzip 和组件 manifest 校验哈希；页面使用 D−1 之前的月度快照，`index_members` 明确采用前月月末。已签收组件 manifest 含 70 个成分分片、52,500 行，代码只构建 CSI500/1000 | 仅复用来源定位和哈希核查。不能把月末快照直接当作逐日有效名单，也不能用沪深过滤后的结果判断北交所是否存在 |
 | `rqdata_fetch.fetch_index_components/normalize_index_components` | 已有范围请求 `index_components(start_date, end_date, return_create_tm=True)`；标准化仅保留深市及可选沪市；`build_index_component_events` 明示 create time 仅为供应商时点代理 | 复用范围请求形式，先检查原始日期键、完整证券代码及 create time；不直接调用会滤掉北交所的标准化函数。逐日有效性与公告时点分别核实 |
-| `download_factor_candidates_batch3b.download_weights/weight_frame`、`Downloads.request/existing/store` | `test_download_factor_candidates_batch3b` 覆盖非负有限权重、唯一代码、已签收复用、已派发未签收拒绝自动重试及完整回读。`weight_frame` 只允许沪深代码 | 复用 `index_weights(index, day)` 调用和响应校验思路；不运行原 ETF 循环、不复用其固定 ETF 契约。P0 保留原始代码，按全任务最多 50 次计数，失败也计入 |
+| `download_factor_candidates_batch3b.download_weights/weight_frame`、`Downloads.request/existing/store` | `test_download_factor_candidates_batch3b` 覆盖非负有限权重、唯一代码、已签收复用、已派发未签收拒绝自动重试及完整回读。`weight_frame` 只允许沪深代码 | 复用 `index_weights(index, day)` 调用和响应校验思路；不运行原 ETF 循环、不复用其固定 ETF 契约。P0 保留原始代码，如实记录全任务调用次数，失败也计入，不设累计次数上限 |
 | `open5m_330_evaluation.select_quantile_group`、`baseline_fill_rules.LegState.selection/register`、`leg_specs` | 向上取整、边界同分全纳入；先筛 F2 再取分位；A 每腿 q/2，按配置保存未平仓状态；既有相关测试和 F1–F9 正式回放 | P1 直接复用分位和持仓状态；在完整成分池中排除无分数者。两种合并方式分别维护状态 |
 | `szse344_evaluation.accumulator/metrics` | 有限值累计、样本标准差 ddof=1、Sharpe 乘 sqrt(252)、t 乘 sqrt(n)；该函数不返回年化收益 | P2 复用日均/Sharpe/t，先单独要求逐日 e_t 全覆盖。年化收益按既有报告约定另核，不能声称当前 metrics 已提供 |
 | `ObjectPublication.for_path/read_json/readback_sha256/object_size`；`run_guarded.py` | 当前两账户 JSON 控制对象用原生对象接口，绑定字节哈希；guard 记录 CPU/内存/IO，交易窗冻结。相关测试位于 `test_formal_object_publication` 和 guard 测试 | P0 复用只读原生对象入口。P1–P2 若进入正式计算再做容量、依赖和 guard 准入；不得把目录不可读当对象不存在 |
 
-P0 为小量 IO 核查，串行供应商调用以控制 50 次上限；不为小响应启动 16 核任务。两市来源各自核验。P1–P2 的并行和全期准入仅在 P0 通过后补全，以上既有耗时不代替本轮实测。
+P0 为小量 IO 核查，串行供应商调用并记录实际调用次数；不为小响应启动 16 核任务。两市来源各自核验。P1–P2 的并行和全期准入仅在 P0 通过后补全，以上既有耗时不代替本轮实测。
 
 本地 P0 证据唯一保留在 `reports/2026-11/2026-11-11-baseline-base-position-p0/`，预计不超过 8 个文本/JSON 文件、2 MiB，用于复核停止条件与后续承接；不保存原始公司行情。操作暂存如需要，使用 `D:/MG/_TaskRuntime/sirui/base-position-p0-20261111-01a1c9ef/`，不超过 16 MiB；阶段验收后清理可重建载荷，保留必要运行回执，复查日期 2026-11-18。P0 不新增服务器持久结果或后台任务。
 
@@ -157,8 +157,13 @@ P0 是有界 IO 核查，供应商请求串行；两市独立来源检查可并�
 
 ## 13. 六月缺口恢复核查与当前调用计数
 
-约束为仅用米筐和 Doris、研究口径不变、绝对不能前视。窗口取数和离线诊断见[六月权重恢复报告](../reports/2026-11/2026-11-12-csi2000-weight-recovery.md)及同名证据目录。新增 6 次数据请求和 2 次初始化后，**全任务当前累计 42/50，剩余 8 次**；以该目录 `probe-r01.json`、`probe-r02.json` 承接原 34 次账本，不能从旧事件报告的 34 次重新计算余额。
+约束为仅用米筐和 Doris、研究口径不变、绝对不能前视。窗口取数和离线诊断见[六月权重恢复报告](../reports/2026-11/2026-11-12-csi2000-weight-recovery.md)及同名证据目录。新增 6 次数据请求和 2 次初始化后，**本轮结束时全任务累计实际调用 42 次**；以该目录 `probe-r01.json`、`probe-r02.json` 承接原 34 次账本，历史调用计数连续承接，不重置。
 
 实测月度接口到 2026-06-30、日度接口到 2026-07-01 才出现完整新名单；6 月 15 日权重缺口没有恢复。下一次实际成分变更为 8 月 17 日，追加实测仍缺新增 2 只、保留删除 2 只。因此全期名单事件当前为 7 个数值与名单检查通过、11 个数值问题、2 个实测名单缺口、5 个未请求且按定义推断受限；旧分类文件为当时的签收记录，保持原字节。
 
 南方 ETF 当日 669 条清单中没有这 177 只新增股；普通股本及价格齐全，但直接自由流通和靠档公式均未复现完整月末快照。所有事后数据仅供诊断，不回填原日、不生成代理权重、不将延迟调仓混入原口径。发布时间可由适用的供应商历史更新约定等证据证明，不机械要求每条记录都有时间戳；目前仍无足够依据恢复原日正式目标。米筐原始历史档案或人工修复尚未验证，未联系供应商。两条腿与评价区间保持原定义，P1–P3 未启动。
+
+
+## 14. 调用次数记录
+
+米筐取数不设置累计调用上限，按任务所需范围执行；记录实际成功、失败及初始化次数。第 11–13 节的旧有分母是当时运行记录，不作为后续约束。最新取数与证据见 [名单与零权重核查](2026-11-13-csi2000-membership-weight-audit.md)。
