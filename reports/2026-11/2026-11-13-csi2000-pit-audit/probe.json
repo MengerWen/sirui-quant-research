@@ -1,0 +1,46 @@
+{
+  "at": "2026-11-13T07:47:19.646412+00:00",
+  "code_sha": "289ef4baf00369bfb53dd6423c0577578e1dad95",
+  "exit": 0,
+  "ssh_seconds": 1.8569428000009793,
+  "previous_calls": 54,
+  "initializations": 1,
+  "attempts": 2,
+  "records": [
+    {
+      "status": "request_started",
+      "check": "monthly-snapshots"
+    },
+    {
+      "status": "completed",
+      "check": "monthly-snapshots",
+      "rows": 60000,
+      "payload_bytes": 3147265,
+      "compressed_bytes": 161536,
+      "payload_sha256": "71b7862723b02be70455cf3185063b1eba6f6e10d5d7d37027ff29e2d4624b82",
+      "compressed_sha256": "3dfa064f90e3703f90e1b26fd5c9a6fdd2227c68e9d8acf5bffb1a3de00060d7",
+      "seconds": 0.7435176633298397,
+      "python": "/tmp/wangly-sirui-server-environment/ca84a8498b019bf0/venv/bin/python",
+      "rqdatac_version": "3.5.3.1",
+      "file": "rq-monthly-snapshots.json.xz"
+    },
+    {
+      "status": "request_started",
+      "check": "trading-calendar"
+    },
+    {
+      "status": "completed",
+      "check": "trading-calendar",
+      "rows": 587,
+      "payload_bytes": 7632,
+      "compressed_bytes": 620,
+      "payload_sha256": "7d1920b9614e673fda88dda1f4d6de142113883dd44a546bd53c91f47210efc1",
+      "compressed_sha256": "89b74e717a0feed1548321025aa2cafb22e9b86431186875d9129f26c476ef6c",
+      "seconds": 0.014232443645596504,
+      "python": "/tmp/wangly-sirui-server-environment/ca84a8498b019bf0/venv/bin/python",
+      "rqdatac_version": "3.5.3.1",
+      "file": "rq-trading-calendar.json.xz"
+    }
+  ],
+  "stderr": "/tmp/wangly-sirui-server-environment/ca84a8498b019bf0/venv/lib/python3.14/site-packages/rqdatac/client.py:263: UserWarning: Your account will be expired after  358 days. Please call us at 0755-22676337 to upgrade or purchase or renew your contract.\n  warnings.warn(\"Your account will be expired after  {} days. \"\nWALL_SECONDS=1.17 CPU_USER=0.88 CPU_SYSTEM=0.06 PEAK_RSS_KIB=188176\n"
+}

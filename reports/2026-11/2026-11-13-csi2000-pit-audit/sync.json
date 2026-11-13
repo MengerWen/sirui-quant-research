@@ -1,0 +1,13 @@
+{
+  "target_sha": "289ef4baf00369bfb53dd6423c0577578e1dad95",
+  "initial_local_wait": "timed_out_after_60_seconds",
+  "followup_exit": 1,
+  "stdout": "289ef4baf00369bfb53dd6423c0577578e1dad95\n289ef4baf00369bfb53dd6423c0577578e1dad95\n    PID    PPID     ELAPSED COMMAND\n",
+  "stderr": "",
+  "final_verification": {
+    "exit": 0,
+    "stdout": "289ef4baf00369bfb53dd6423c0577578e1dad95\nmain\n",
+    "clean": true,
+    "at": "2026-11-13T07:55:58.797961+00:00"
+  }
+}

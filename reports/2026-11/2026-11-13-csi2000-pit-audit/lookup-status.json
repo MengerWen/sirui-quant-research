@@ -1,0 +1,18 @@
+{
+  "gmail_personal": {
+    "query": "ricequant OR 米筐 OR index_weights",
+    "matches": 0
+  },
+  "outlook": {
+    "attempts": 2,
+    "status": "transport_then_internal_error"
+  },
+  "gmail_berkeley": {
+    "status": "requires_reauthentication"
+  },
+  "supplier_contact": {
+    "url": "https://www.ricequant.com/welcome/store/",
+    "email": "support@ricequant.com",
+    "message_sent": false
+  }
+}

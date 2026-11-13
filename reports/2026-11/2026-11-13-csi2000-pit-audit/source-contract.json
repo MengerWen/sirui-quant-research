@@ -1,0 +1,24 @@
+{
+  "checked_at": "2026-11-13T07:46:02.490Z",
+  "historical_rqalpha": {
+    "repository": "ricequant/rqalpha",
+    "commit": "402b725ee25e325490fbe89deaf97cf061f94d47",
+    "commit_date": "2024-02-26T06:19:56Z",
+    "url": "https://github.com/ricequant/rqalpha/blob/402b725ee25e325490fbe89deaf97cf061f94d47/rqalpha/apis/api_rqdatac.py",
+    "default_date": "previous_trading_date(strategy_date)",
+    "explicit_date_rejection": "date > previous_trading_date(strategy_date)",
+    "delegates_to": "rqdatac.index_weights",
+    "historical_rule_checked": true
+  },
+  "current_docs": {
+    "url": "https://www.ricequant.com/doc/rqalpha-plus/api/data-api#index-weights-指数成分股权重",
+    "convention": "T-1 query date; no historical publication log promised"
+  },
+  "rqdata_sdk": {
+    "version": "3.5.3.1",
+    "month_range_rpc": "index_weights_v2",
+    "range_fill": "latest source snapshot at or before query date; no backward fill",
+    "raw_extra_fields": "preserved by pit probe before SDK output discards metadata"
+  },
+  "acceptance_scope": "Supplier backtest interface convention; historical per-value first publication or revision audit is not provided by these sources."
+}

@@ -1,0 +1,16 @@
+{
+  "checks": [
+    "zero_weight_keeps_old_target",
+    "two_pending_events_coalesce",
+    "same_day_weight_not_used",
+    "unheld_new_member_not_eligible",
+    "initial_same_day_snapshot_rejected",
+    "all_566_days_ordered",
+    "25_events_covered",
+    "period_end_does_not_use_after_end_execution",
+    "historical_seed_and_june_snapshot_match_signed_inputs"
+  ],
+  "full_audit_seconds": 0.8619431000006443,
+  "rows": 566,
+  "passed": true
+}

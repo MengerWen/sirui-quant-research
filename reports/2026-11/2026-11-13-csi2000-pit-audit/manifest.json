@@ -1,0 +1,55 @@
+{
+  "files": [
+    {
+      "file": "lookup-status.json",
+      "bytes": 418,
+      "sha256": "39d691cfc6927c3ac5f3c76ba3a1d33e3d0f0d6108bf6c5c5b403951a750e22c"
+    },
+    {
+      "file": "pit-audit.json",
+      "bytes": 202658,
+      "sha256": "f89cc38a02312ed57dfa07aae9c460c5bb6b1ab43a37195105397795853d4771"
+    },
+    {
+      "file": "preflight.json",
+      "bytes": 1500,
+      "sha256": "2e12678492a058fb124381388186017722f7a021e8580db3bd4360e0932cede7"
+    },
+    {
+      "file": "probe.json",
+      "bytes": 1960,
+      "sha256": "4d1772128ebda34f91de08a38dac73db548818b439f125d7a932b49bcb540c7d"
+    },
+    {
+      "file": "rq-monthly-snapshots.json.xz",
+      "bytes": 161536,
+      "sha256": "3dfa064f90e3703f90e1b26fd5c9a6fdd2227c68e9d8acf5bffb1a3de00060d7"
+    },
+    {
+      "file": "rq-trading-calendar.json.xz",
+      "bytes": 620,
+      "sha256": "89b74e717a0feed1548321025aa2cafb22e9b86431186875d9129f26c476ef6c"
+    },
+    {
+      "file": "source-contract.json",
+      "bytes": 1187,
+      "sha256": "85fe103e339e1d641d86e6d080db47fbb0961f709b153b205bce5b283a4fa069"
+    },
+    {
+      "file": "supplier-question.md",
+      "bytes": 1334,
+      "sha256": "a47776a0e9324268a7a6018f5c1df8c045c1b0be3b090b2c532cc2bbf9c082dc"
+    },
+    {
+      "file": "sync.json",
+      "bytes": 479,
+      "sha256": "c419e667ef3dc6af1ef919bb6e0db92eaedb954ae96f45a59ce5c482c6764bc3"
+    },
+    {
+      "file": "verification.json",
+      "bytes": 460,
+      "sha256": "a8828c7f4fef136c8422fa9d2c18a2ebfd5f9cf4f03731365ff0a60ab05d111f"
+    }
+  ],
+  "total_bytes": 372152
+}
