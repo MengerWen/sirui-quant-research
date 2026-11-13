@@ -20,10 +20,21 @@ def outside_window(allowed=False):
         raise RuntimeError('trading_window')
 
 
-def recovery_checks(rqdatac, members, checks, allowed):
+ZERO_RECOVERY_WINDOWS = {
+    'zero-2024-08': ('2024-08-06', '2024-09-03'),
+    'zero-2024-12': ('2024-12-13', '2025-01-03'),
+    'zero-2025-04-05': ('2025-04-11', '2025-06-03'),
+    'zero-2025-06': ('2025-06-13', '2025-07-03'),
+    'zero-2025-08': ('2025-08-08', '2025-09-03'),
+    'zero-2025-11-12': ('2025-11-14', '2026-01-05'),
+    'zero-2026-02': ('2026-02-04', '2026-03-03'),
+}
+
+
+def recovery_checks(rqdatac, members, checks, allowed, zero_windows=False):
     """读取固定小窗口，保留完整参考响应供名单、股本与持仓语义核查。"""
-    supported = {'monthly', 'daily', 'pcf', 'shares', 'prices'}
-    if (not isinstance(checks, list) or not checks or len(checks) > 5
+    supported = set(ZERO_RECOVERY_WINDOWS) if zero_windows else {'monthly', 'daily', 'pcf', 'shares', 'prices'}
+    if (not isinstance(checks, list) or not checks or len(checks) > len(supported)
             or any(not isinstance(x, str) or x not in supported for x in checks)
             or len(set(checks)) != len(checks)):
         raise ValueError('invalid_recovery_checks')
@@ -32,7 +43,11 @@ def recovery_checks(rqdatac, members, checks, allowed):
         outside_window(allowed)
         start = time.monotonic()
         print(json.dumps(dict(status='request_started', check=check)), flush=True)
-        if check in ('monthly', 'daily'):
+        if zero_windows:
+            api = 'index_weights_ex'
+            begin, end = ZERO_RECOVERY_WINDOWS[check]
+            frame = rqdatac.index_weights_ex('932000.INDX', start_date=begin, end_date=end)
+        elif check in ('monthly', 'daily'):
             api = 'index_weights' if check == 'monthly' else 'index_weights_ex'
             frame = getattr(rqdatac, api)('932000.INDX',
                 start_date='2026-06-12', end_date='2026-07-02')
@@ -91,8 +106,8 @@ def main():
     if hashlib.sha256(raw).hexdigest() != '8e7ac20e74ae7da1dc687f1b19baba682cdb80f9b9c7f0162ae7b0f72a6439c9':
         raise ValueError('membership_identity')
     members = {r['date']: set(r['members']) for r in json.loads(lzma.decompress(raw))['rows']}
-    if mode == 'recovery':
-        recovery_checks(rqdatac, members, checks, allowed)
+    if mode in ('recovery', 'zero-recovery'):
+        recovery_checks(rqdatac, members, checks, allowed, zero_windows=mode == 'zero-recovery')
         return
     if mode in ('initialization', 'event-weights'):
         if mode == 'initialization':
