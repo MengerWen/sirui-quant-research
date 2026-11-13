@@ -34,6 +34,39 @@ ZERO_RECOVERY_WINDOWS = {
 ZERO_PCF_DATES = {'2025-04-14', '2025-04-15', '2025-04-16'}
 
 
+def pit_monthly(rqdatac, allowed):
+    """保留月度接口沿用前的快照日期与元数据，避免重复展开历史权重。"""
+    from rqdatac.client import get_client
+
+    for check in ('monthly-snapshots', 'trading-calendar'):
+        outside_window(allowed)
+        start = time.monotonic()
+        print(json.dumps(dict(status='request_started', check=check)), flush=True)
+        if check == 'monthly-snapshots':
+            data = get_client().execute('index_weights_v2', '932000.INDX',
+                                        20240614, 20261030, market='cn')
+            rows = sum(len(row['data']) for row in data)
+        else:
+            data = [str(d) for d in rqdatac.get_trading_dates('2024-05-31', '2026-11-02')]
+            rows = len(data)
+        if not data or rows > 80000:
+            raise ValueError('pit_response_rows')
+        payload = json.dumps(data, ensure_ascii=False, sort_keys=True,
+                             separators=(',', ':'), default=str).encode()
+        if len(payload) > 32 << 20:
+            raise ValueError('pit_payload_budget')
+        compressed = lzma.compress(payload)
+        if len(compressed) > 2 << 20:
+            raise ValueError('pit_evidence_budget')
+        print(json.dumps(dict(status='completed', check=check, rows=rows,
+            payload_bytes=len(payload), compressed_bytes=len(compressed),
+            payload_sha256=hashlib.sha256(payload).hexdigest(),
+            compressed_sha256=hashlib.sha256(compressed).hexdigest(),
+            xz_base64=base64.b64encode(compressed).decode(),
+            seconds=time.monotonic()-start, python=sys.executable,
+            rqdatac_version=rqdatac.__version__), ensure_ascii=False), flush=True)
+
+
 def recovery_checks(rqdatac, members, checks, allowed, zero_windows=False, zero_pcf=False):
     """读取固定小窗口，保留完整参考响应供名单、股本与持仓语义核查。"""
     supported = (ZERO_PCF_DATES if zero_pcf else set(ZERO_RECOVERY_WINDOWS) if zero_windows
@@ -107,6 +140,9 @@ def main():
     if secret:
         raise ValueError('unexpected_input')
     rqdatac.init()
+    if mode == 'pit-monthly':
+        pit_monthly(rqdatac, allowed)
+        return
     root = Path(__file__).resolve().parents[1]
     source = root / 'reports/2026-11/2026-11-11-baseline-base-position-p0/components-probe.json.xz'
     raw = source.read_bytes()
