@@ -1,0 +1,929 @@
+{
+  "url": "https://www.csindex.com.cn/csindex-home/announcement/queryAnnouncementByVo",
+  "request": {
+    "lang": "cn",
+    "classlist": [],
+    "indexlist": [],
+    "page": {
+      "desc": "",
+      "key": "",
+      "page": 7,
+      "rows": 100
+    },
+    "related_topics": [],
+    "typelist": []
+  },
+  "retrieved_at": "2026-11-13T06:54:51.990906+00:00",
+  "response": {
+    "data": [
+      {
+        "id": 15182,
+        "title": "新指速览丨中证800红利指数、中证1000红利指数正式发布",
+        "theme": "新指数发布",
+        "publishDate": "2024-03-15",
+        "noticeType": "news",
+        "fileUrl": null,
+        "fileName": null
+      },
+      {
+        "id": 15180,
+        "title": "关于发布中证800红利指数和中证1000红利指数的公告",
+        "theme": "新指数发布",
+        "publishDate": "2024-03-15",
+        "noticeType": "announcement",
+        "fileUrl": null,
+        "fileName": null
+      },
+      {
+        "id": 15178,
+        "title": "关于修订中证港股通TMT主题指数的公告",
+        "theme": "规则变更",
+        "publishDate": "2024-03-14",
+        "noticeType": "announcement",
+        "fileUrl": null,
+        "fileName": null
+      },
+      {
+        "id": 15175,
+        "title": "新指速览丨中证香港人工智能主题指数、中证港股通人工智能主题指数正式发布",
+        "theme": "新指数发布",
+        "publishDate": "2024-03-13",
+        "noticeType": "news",
+        "fileUrl": null,
+        "fileName": null
+      },
+      {
+        "id": 15173,
+        "title": "关于发布中证港股通人工智能主题指数等2条指数的公告",
+        "theme": "新指数发布",
+        "publishDate": "2024-03-13",
+        "noticeType": "announcement",
+        "fileUrl": null,
+        "fileName": null
+      },
+      {
+        "id": 15170,
+        "title": "关于修订中证800能源指数编制方案的公告",
+        "theme": "规则变更",
+        "publishDate": "2024-03-12",
+        "noticeType": "announcement",
+        "fileUrl": null,
+        "fileName": null
+      },
+      {
+        "id": 15172,
+        "title": "关于调整创新成指样本股的公告",
+        "theme": "指数调样",
+        "publishDate": "2024-03-12",
+        "noticeType": "announcement",
+        "fileUrl": null,
+        "fileName": null
+      },
+      {
+        "id": 15169,
+        "title": "关于调整三板指数样本股的公告",
+        "theme": "指数调样",
+        "publishDate": "2024-03-11",
+        "noticeType": "announcement",
+        "fileUrl": null,
+        "fileName": null
+      },
+      {
+        "id": 15167,
+        "title": "关于CSI-SSE交易所大型发行人CDX组合与CSI-SSE交易所民企CDX组合定期调整的公告",
+        "theme": "其他",
+        "publishDate": "2024-03-11",
+        "noticeType": "announcement",
+        "fileUrl": null,
+        "fileName": null
+      },
+      {
+        "id": 15165,
+        "title": "关于发布中证苏州工业园区指数等2条指数的公告",
+        "theme": "新指数发布",
+        "publishDate": "2024-03-10",
+        "noticeType": "announcement",
+        "fileUrl": null,
+        "fileName": null
+      },
+      {
+        "id": 15164,
+        "title": "新指速览丨中证港股通行业综合指数系列、中证香港300行业指数系列新指数正式发布",
+        "theme": "新指数发布",
+        "publishDate": "2024-03-08",
+        "noticeType": "news",
+        "fileUrl": null,
+        "fileName": null
+      },
+      {
+        "id": 15163,
+        "title": "关于调整三板指数样本股的公告",
+        "theme": "指数调样",
+        "publishDate": "2024-03-08",
+        "noticeType": "announcement",
+        "fileUrl": null,
+        "fileName": null
+      },
+      {
+        "id": 15161,
+        "title": "关于发布中证港股通可选消费综合指数等15条指数的公告",
+        "theme": "新指数发布",
+        "publishDate": "2024-03-08",
+        "noticeType": "announcement",
+        "fileUrl": null,
+        "fileName": null
+      },
+      {
+        "id": 15160,
+        "title": "新指速览丨中证沪深港旅游休闲指数正式发布",
+        "theme": "新指数发布",
+        "publishDate": "2024-03-07",
+        "noticeType": "news",
+        "fileUrl": null,
+        "fileName": null
+      },
+      {
+        "id": 15158,
+        "title": "关于发布中证沪深港旅游休闲指数的公告",
+        "theme": "新指数发布",
+        "publishDate": "2024-03-07",
+        "noticeType": "announcement",
+        "fileUrl": null,
+        "fileName": null
+      },
+      {
+        "id": 15157,
+        "title": "关于三板成指、三板做市、三板活跃样本股定期调整的公告",
+        "theme": "指数调样",
+        "publishDate": "2024-03-01",
+        "noticeType": "announcement",
+        "fileUrl": null,
+        "fileName": null
+      },
+      {
+        "id": 15156,
+        "title": "关于调整创新成指样本股的公告",
+        "theme": "指数调样",
+        "publishDate": "2024-03-01",
+        "noticeType": "announcement",
+        "fileUrl": null,
+        "fileName": null
+      },
+      {
+        "id": 15155,
+        "title": "中证恒生沪港通 AH 股精明指数每月股份类别转换结果",
+        "theme": "指数调样",
+        "publishDate": "2024-02-29",
+        "noticeType": "announcement",
+        "fileUrl": null,
+        "fileName": null
+      },
+      {
+        "id": 15151,
+        "title": "关于发布上证科创板ESG指数等3条指数的公告",
+        "theme": "新指数发布",
+        "publishDate": "2024-02-28",
+        "noticeType": "announcement",
+        "fileUrl": null,
+        "fileName": null
+      },
+      {
+        "id": 15150,
+        "title": "关于调整三板指数样本股的公告",
+        "theme": "指数调样",
+        "publishDate": "2024-02-28",
+        "noticeType": "announcement",
+        "fileUrl": null,
+        "fileName": null
+      },
+      {
+        "id": 15146,
+        "title": "关于科创50等指数一季度定期调整结果的公告",
+        "theme": "指数调样",
+        "publishDate": "2024-02-23",
+        "noticeType": "announcement",
+        "fileUrl": null,
+        "fileName": null
+      },
+      {
+        "id": 15148,
+        "title": "关于北证50（899050）样本股定期调整的公告",
+        "theme": "指数调样",
+        "publishDate": "2024-02-23",
+        "noticeType": "announcement",
+        "fileUrl": null,
+        "fileName": null
+      },
+      {
+        "id": 15145,
+        "title": "关于调整三板指数样本股的公告",
+        "theme": "指数调样",
+        "publishDate": "2024-02-20",
+        "noticeType": "announcement",
+        "fileUrl": null,
+        "fileName": null
+      },
+      {
+        "id": 15144,
+        "title": "关于调整三板做市样本股的公告",
+        "theme": "指数调样",
+        "publishDate": "2024-02-19",
+        "noticeType": "announcement",
+        "fileUrl": null,
+        "fileName": null
+      },
+      {
+        "id": 15143,
+        "title": "关于调整三板医药样本股的公告",
+        "theme": "指数调样",
+        "publishDate": "2024-02-08",
+        "noticeType": "announcement",
+        "fileUrl": null,
+        "fileName": null
+      },
+      {
+        "id": 15142,
+        "title": "中证A50指数——助力投资端改革，服务中长期资金配置需求",
+        "theme": "其他",
+        "publishDate": "2024-02-06",
+        "noticeType": "news",
+        "fileUrl": null,
+        "fileName": null
+      },
+      {
+        "id": 15140,
+        "title": "关于发布上证资产支持证券指数系列的公告",
+        "theme": "新指数发布",
+        "publishDate": "2024-02-02",
+        "noticeType": "announcement",
+        "fileUrl": null,
+        "fileName": null
+      },
+      {
+        "id": 15138,
+        "title": "关于发布中证资产支持证券指数系列的公告",
+        "theme": "新指数发布",
+        "publishDate": "2024-02-02",
+        "noticeType": "announcement",
+        "fileUrl": null,
+        "fileName": null
+      },
+      {
+        "id": 15137,
+        "title": "关于调整创新成指样本股的公告",
+        "theme": "指数调样",
+        "publishDate": "2024-02-02",
+        "noticeType": "announcement",
+        "fileUrl": null,
+        "fileName": null
+      },
+      {
+        "id": 15136,
+        "title": "中证恒生沪港通 AH 股精明指数每月股份类别转换结果",
+        "theme": "指数调样",
+        "publishDate": "2024-02-01",
+        "noticeType": "announcement",
+        "fileUrl": null,
+        "fileName": null
+      },
+      {
+        "id": 15133,
+        "title": "关于修订中证锂电池主题指数的公告",
+        "theme": "规则变更",
+        "publishDate": "2024-01-31",
+        "noticeType": "announcement",
+        "fileUrl": null,
+        "fileName": null
+      },
+      {
+        "id": 15132,
+        "title": "关于调整三板成指样本股的公告",
+        "theme": "指数调样",
+        "publishDate": "2024-01-31",
+        "noticeType": "announcement",
+        "fileUrl": null,
+        "fileName": null
+      },
+      {
+        "id": 15131,
+        "title": "重估央企价值 提振市场信心 从中证央企系列指数探寻央企投资价值",
+        "theme": "其他",
+        "publishDate": "2024-01-29",
+        "noticeType": "news",
+        "fileUrl": null,
+        "fileName": null
+      },
+      {
+        "id": 15127,
+        "title": "中证恒生沪港通 AH 股精明指数半年度指数检讨结果",
+        "theme": "指数调样",
+        "publishDate": "2024-01-26",
+        "noticeType": "announcement",
+        "fileUrl": null,
+        "fileName": null
+      },
+      {
+        "id": 15125,
+        "title": "新机遇，“芯”未来 ——芯片指数专题推介沙龙活动成功举办",
+        "theme": "其他",
+        "publishDate": "2024-01-25",
+        "noticeType": "news",
+        "fileUrl": null,
+        "fileName": null
+      },
+      {
+        "id": 15126,
+        "title": "关于调整三板成指样本股的公告",
+        "theme": "指数调样",
+        "publishDate": "2024-01-25",
+        "noticeType": "announcement",
+        "fileUrl": null,
+        "fileName": null
+      },
+      {
+        "id": 15122,
+        "title": "中证沪深港新能源汽车50指数等3条指数即将发布，助力经济绿色转型，服务区域协调发展",
+        "theme": "新指数发布",
+        "publishDate": "2024-01-18",
+        "noticeType": "news",
+        "fileUrl": null,
+        "fileName": null
+      },
+      {
+        "id": 15123,
+        "title": "关于发布中证沪深港新能源汽车50指数等3条指数的公告",
+        "theme": "新指数发布",
+        "publishDate": "2024-01-18",
+        "noticeType": "announcement",
+        "fileUrl": null,
+        "fileName": null
+      },
+      {
+        "id": 15119,
+        "title": "关于调整三板消费样本股的公告",
+        "theme": "指数调样",
+        "publishDate": "2024-01-17",
+        "noticeType": "announcement",
+        "fileUrl": null,
+        "fileName": null
+      },
+      {
+        "id": 15118,
+        "title": "中证指数公司2023年度十大业务热点",
+        "theme": "其他",
+        "publishDate": "2024-01-16",
+        "noticeType": "news",
+        "fileUrl": null,
+        "fileName": null
+      },
+      {
+        "id": 15117,
+        "title": "关于提供北京证券交易所债券估值数据的公告",
+        "theme": "其他",
+        "publishDate": "2024-01-15",
+        "noticeType": "announcement",
+        "fileUrl": null,
+        "fileName": null
+      },
+      {
+        "id": 15116,
+        "title": "关于调整三板做市样本股的公告",
+        "theme": "指数调样",
+        "publishDate": "2024-01-12",
+        "noticeType": "announcement",
+        "fileUrl": null,
+        "fileName": null
+      },
+      {
+        "id": 15114,
+        "title": "关于修订中证高分红指数编制方案的公告",
+        "theme": "规则变更",
+        "publishDate": "2024-01-12",
+        "noticeType": "announcement",
+        "fileUrl": null,
+        "fileName": null
+      },
+      {
+        "id": 15113,
+        "title": "关于调整三板研发样本股的公告",
+        "theme": "指数调样",
+        "publishDate": "2024-01-10",
+        "noticeType": "announcement",
+        "fileUrl": null,
+        "fileName": null
+      },
+      {
+        "id": 15112,
+        "title": "关于调整三板医药样本股的公告",
+        "theme": "指数调样",
+        "publishDate": "2024-01-09",
+        "noticeType": "announcement",
+        "fileUrl": null,
+        "fileName": null
+      },
+      {
+        "id": 15109,
+        "title": "中证恒生沪港通AH股精明指数每月股份类别转换结果",
+        "theme": "指数调样",
+        "publishDate": "2024-01-04",
+        "noticeType": "announcement",
+        "fileUrl": null,
+        "fileName": null
+      },
+      {
+        "id": 15108,
+        "title": "关于调整三板消费样本股的公告",
+        "theme": "指数调样",
+        "publishDate": "2024-01-04",
+        "noticeType": "announcement",
+        "fileUrl": null,
+        "fileName": null
+      },
+      {
+        "id": 15106,
+        "title": "中证新交所亚洲新兴市场科技指数即将发布",
+        "theme": "新指数发布",
+        "publishDate": "2023-12-30",
+        "noticeType": "news",
+        "fileUrl": null,
+        "fileName": null
+      },
+      {
+        "id": 15102,
+        "title": "关于中证中票50指数等35条指数2023年四季度定期调整结果的公告",
+        "theme": "指数调样",
+        "publishDate": "2023-12-29",
+        "noticeType": "announcement",
+        "fileUrl": null,
+        "fileName": null
+      },
+      {
+        "id": 15104,
+        "title": "关于上证企债30指数等5条指数2023年四季度定期调整结果的公告",
+        "theme": "指数调样",
+        "publishDate": "2023-12-29",
+        "noticeType": "announcement",
+        "fileUrl": null,
+        "fileName": null
+      },
+      {
+        "id": 15101,
+        "title": "关于发布中证投资级公司分类参考结果的公告",
+        "theme": "其他",
+        "publishDate": "2023-12-29",
+        "noticeType": "announcement",
+        "fileUrl": null,
+        "fileName": null
+      },
+      {
+        "id": 15098,
+        "title": "助力企业直接债务融资，上证增信产业债指数系列即将发布",
+        "theme": "新指数发布",
+        "publishDate": "2023-12-28",
+        "noticeType": "news",
+        "fileUrl": null,
+        "fileName": null
+      },
+      {
+        "id": 15099,
+        "title": "关于发布上证增信产业债指数系列的公告",
+        "theme": "新指数发布",
+        "publishDate": "2023-12-28",
+        "noticeType": "announcement",
+        "fileUrl": null,
+        "fileName": null
+      },
+      {
+        "id": 15097,
+        "title": "关于新增发布中证央企发行人交易所债券与中证分行业债券收益率曲线的公告",
+        "theme": "其他",
+        "publishDate": "2023-12-27",
+        "noticeType": "announcement",
+        "fileUrl": null,
+        "fileName": null
+      },
+      {
+        "id": 15094,
+        "title": "中证市场龙头50指数即将发布",
+        "theme": "新指数发布",
+        "publishDate": "2023-12-22",
+        "noticeType": "news",
+        "fileUrl": null,
+        "fileName": null
+      },
+      {
+        "id": 15095,
+        "title": "关于发布中证市场龙头50指数的公告",
+        "theme": "新指数发布",
+        "publishDate": "2023-12-22",
+        "noticeType": "announcement",
+        "fileUrl": null,
+        "fileName": null
+      },
+      {
+        "id": 15093,
+        "title": "汇聚硬科技，科创领未来——科创系列指数推介沙龙活动于北京成功举办",
+        "theme": "其他",
+        "publishDate": "2023-12-21",
+        "noticeType": "news",
+        "fileUrl": null,
+        "fileName": null
+      },
+      {
+        "id": 15090,
+        "title": "聚焦有色金属细分产业投资机遇，中证工业金属50指数等3条指数即将发布",
+        "theme": "新指数发布",
+        "publishDate": "2023-12-20",
+        "noticeType": "news",
+        "fileUrl": null,
+        "fileName": null
+      },
+      {
+        "id": 15091,
+        "title": "关于发布中证工业金属50指数等3条指数的公告",
+        "theme": "新指数发布",
+        "publishDate": "2023-12-20",
+        "noticeType": "announcement",
+        "fileUrl": null,
+        "fileName": null
+      },
+      {
+        "id": 15089,
+        "title": "汇聚硬科技，科创领未来——科创系列指数推介报告会于深圳成功举办",
+        "theme": "其他",
+        "publishDate": "2023-12-18",
+        "noticeType": "news",
+        "fileUrl": null,
+        "fileName": null
+      },
+      {
+        "id": 15087,
+        "title": "关于更新发布《中证指数有限公司股票指数计算与维护细则》的公告",
+        "theme": "规则变更",
+        "publishDate": "2023-12-15",
+        "noticeType": "announcement",
+        "fileUrl": null,
+        "fileName": null
+      },
+      {
+        "id": 15082,
+        "title": "聚焦超长期债券投资，上证30年期国债指数等2条指数即将发布",
+        "theme": "新指数发布",
+        "publishDate": "2023-12-15",
+        "noticeType": "news",
+        "fileUrl": null,
+        "fileName": null
+      },
+      {
+        "id": 15085,
+        "title": "关于发布上证30年期国债指数的公告",
+        "theme": "新指数发布",
+        "publishDate": "2023-12-15",
+        "noticeType": "announcement",
+        "fileUrl": null,
+        "fileName": null
+      },
+      {
+        "id": 15083,
+        "title": "关于发布中证30年期国债指数的公告",
+        "theme": "新指数发布",
+        "publishDate": "2023-12-15",
+        "noticeType": "announcement",
+        "fileUrl": null,
+        "fileName": null
+      },
+      {
+        "id": 15078,
+        "title": "关于发布上证分行业信用债指数系列的公告",
+        "theme": "新指数发布",
+        "publishDate": "2023-12-14",
+        "noticeType": "announcement",
+        "fileUrl": null,
+        "fileName": null
+      },
+      {
+        "id": 15080,
+        "title": "关于发布中证分行业信用债指数系列的公告",
+        "theme": "新指数发布",
+        "publishDate": "2023-12-14",
+        "noticeType": "announcement",
+        "fileUrl": null,
+        "fileName": null
+      },
+      {
+        "id": 15077,
+        "title": "关于调整三板指数样本股的公告",
+        "theme": "指数调样",
+        "publishDate": "2023-12-13",
+        "noticeType": "announcement",
+        "fileUrl": null,
+        "fileName": null
+      },
+      {
+        "id": 15076,
+        "title": "汇聚硬科技 科创领未来——科创系列指数推介沙龙北京场活动成功举办",
+        "theme": "其他",
+        "publishDate": "2023-12-13",
+        "noticeType": "news",
+        "fileUrl": null,
+        "fileName": null
+      },
+      {
+        "id": 15075,
+        "title": "“汇聚硬科技，科创领未来”科创系列指数推介沙龙深圳场成功举办",
+        "theme": "其他",
+        "publishDate": "2023-12-11",
+        "noticeType": "news",
+        "fileUrl": null,
+        "fileName": null
+      },
+      {
+        "id": 15073,
+        "title": "关于发布中证A50指数的公告",
+        "theme": "新指数发布",
+        "publishDate": "2023-12-08",
+        "noticeType": "announcement",
+        "fileUrl": null,
+        "fileName": null
+      },
+      {
+        "id": 15072,
+        "title": "中证A50指数即将发布，多维度刻画资本市场结构特征，持续服务中长期资金配置需求",
+        "theme": "新指数发布",
+        "publishDate": "2023-12-08",
+        "noticeType": "news",
+        "fileUrl": null,
+        "fileName": null
+      },
+      {
+        "id": 15067,
+        "title": "汇聚硬科技 科创领未来——科创系列指数推介沙龙上海场活动成功举办",
+        "theme": "其他",
+        "publishDate": "2023-12-08",
+        "noticeType": "news",
+        "fileUrl": null,
+        "fileName": null
+      },
+      {
+        "id": 15068,
+        "title": "关于修订中证港股通医疗综合指数编制方案的公告",
+        "theme": "规则变更",
+        "publishDate": "2023-12-08",
+        "noticeType": "announcement",
+        "fileUrl": null,
+        "fileName": null
+      },
+      {
+        "id": 15070,
+        "title": "关于发布中证新交所亚洲新兴市场科技指数的公告",
+        "theme": "新指数发布",
+        "publishDate": "2023-12-08",
+        "noticeType": "announcement",
+        "fileUrl": null,
+        "fileName": null
+      },
+      {
+        "id": 15066,
+        "title": "关于调整三板服务样本股的公告",
+        "theme": "指数调样",
+        "publishDate": "2023-12-06",
+        "noticeType": "announcement",
+        "fileUrl": null,
+        "fileName": null
+      },
+      {
+        "id": 15065,
+        "title": "关于调整三板成指样本股的公告",
+        "theme": "指数调样",
+        "publishDate": "2023-12-05",
+        "noticeType": "announcement",
+        "fileUrl": null,
+        "fileName": null
+      },
+      {
+        "id": 15063,
+        "title": "调整中华交易服务互联互通指数系列样本股的公告",
+        "theme": "指数调样",
+        "publishDate": "2023-12-04",
+        "noticeType": "announcement",
+        "fileUrl": null,
+        "fileName": null
+      },
+      {
+        "id": 15061,
+        "title": "关于发布中证佛山制造指数等11条指数的公告",
+        "theme": "新指数发布",
+        "publishDate": "2023-12-01",
+        "noticeType": "announcement",
+        "fileUrl": null,
+        "fileName": null
+      },
+      {
+        "id": 15060,
+        "title": "关于三板指数样本股定期调整的公告",
+        "theme": "指数调样",
+        "publishDate": "2023-12-01",
+        "noticeType": "announcement",
+        "fileUrl": null,
+        "fileName": null
+      },
+      {
+        "id": 15059,
+        "title": "中证ESG评价项目荣获2021-2022年度上海金融创新奖三等奖",
+        "theme": "其他",
+        "publishDate": "2023-12-01",
+        "noticeType": "news",
+        "fileUrl": null,
+        "fileName": null
+      },
+      {
+        "id": 15057,
+        "title": "关于修订中证细分能源产业主题指数编制方案的公告",
+        "theme": "规则变更",
+        "publishDate": "2023-11-30",
+        "noticeType": "announcement",
+        "fileUrl": null,
+        "fileName": null
+      },
+      {
+        "id": 15055,
+        "title": "中证恒生沪港通AH股精明指数每月股份类别转换结果",
+        "theme": "指数调样",
+        "publishDate": "2023-11-30",
+        "noticeType": "announcement",
+        "fileUrl": null,
+        "fileName": null
+      },
+      {
+        "id": 15054,
+        "title": "关于调整三板指数样本股的公告",
+        "theme": "指数调样",
+        "publishDate": "2023-11-28",
+        "noticeType": "announcement",
+        "fileUrl": null,
+        "fileName": null
+      },
+      {
+        "id": 15052,
+        "title": "中证华夏银行绿色经济财富指数发布活动成功举办",
+        "theme": "其他",
+        "publishDate": "2023-11-25",
+        "noticeType": "news",
+        "fileUrl": null,
+        "fileName": null
+      },
+      {
+        "id": 15043,
+        "title": "中证指数公司公布沪深300等指数样本定期调整方案",
+        "theme": "指数调样",
+        "publishDate": "2023-11-24",
+        "noticeType": "news",
+        "fileUrl": null,
+        "fileName": null
+      },
+      {
+        "id": 15044,
+        "title": "关于沪深300、中证500、中证1000等指数定期调整结果的公告",
+        "theme": "指数调样",
+        "publishDate": "2023-11-24",
+        "noticeType": "announcement",
+        "fileUrl": null,
+        "fileName": null
+      },
+      {
+        "id": 15046,
+        "title": "关于上证50、上证180、上证380等指数定期调整结果的公告",
+        "theme": "指数调样",
+        "publishDate": "2023-11-24",
+        "noticeType": "announcement",
+        "fileUrl": null,
+        "fileName": null
+      },
+      {
+        "id": 15048,
+        "title": "关于北证50（899050）样本股定期调整的公告",
+        "theme": "指数调样",
+        "publishDate": "2023-11-24",
+        "noticeType": "announcement",
+        "fileUrl": null,
+        "fileName": null
+      },
+      {
+        "id": 15050,
+        "title": "调整中华交易服务中国跨境指数系列、中国海外民企指数、香港生物科技指数、半导体芯片行业指数等指数样本股的公告",
+        "theme": "指数调样",
+        "publishDate": "2023-11-24",
+        "noticeType": "announcement",
+        "fileUrl": null,
+        "fileName": null
+      },
+      {
+        "id": 15041,
+        "title": "关于调整创新成指样本股的公告",
+        "theme": "指数调样",
+        "publishDate": "2023-11-22",
+        "noticeType": "announcement",
+        "fileUrl": null,
+        "fileName": null
+      },
+      {
+        "id": 15040,
+        "title": "固收有道，指点未来：第7期 探知上证基准做市债券指数",
+        "theme": "其他",
+        "publishDate": "2023-11-22",
+        "noticeType": "news",
+        "fileUrl": null,
+        "fileName": null
+      },
+      {
+        "id": 15037,
+        "title": "关于发布中证香港30指数等2条指数的公告",
+        "theme": "新指数发布",
+        "publishDate": "2023-11-21",
+        "noticeType": "announcement",
+        "fileUrl": null,
+        "fileName": null
+      },
+      {
+        "id": 15039,
+        "title": "服务跨境投资需求，中证香港30指数、中证港股通30指数即将发布",
+        "theme": "新指数发布",
+        "publishDate": "2023-11-21",
+        "noticeType": "news",
+        "fileUrl": null,
+        "fileName": null
+      },
+      {
+        "id": 15034,
+        "title": "关于发布中证华夏银行绿色经济财富指数的公告",
+        "theme": "新指数发布",
+        "publishDate": "2023-11-20",
+        "noticeType": "announcement",
+        "fileUrl": null,
+        "fileName": null
+      },
+      {
+        "id": 15036,
+        "title": "关于调整三板成指样本股的公告",
+        "theme": "指数调样",
+        "publishDate": "2023-11-20",
+        "noticeType": "announcement",
+        "fileUrl": null,
+        "fileName": null
+      },
+      {
+        "id": 15033,
+        "title": "关于将北交所证券纳入中证全指指数样本空间的公告",
+        "theme": "规则变更",
+        "publishDate": "2023-11-17",
+        "noticeType": "announcement",
+        "fileUrl": null,
+        "fileName": null
+      },
+      {
+        "id": 15032,
+        "title": "更好服务多层次资本市场建设，支持中小企业创新发展，北交所证券即将纳入中证跨市场指数体系",
+        "theme": "规则变更",
+        "publishDate": "2023-11-17",
+        "noticeType": "news",
+        "fileUrl": null,
+        "fileName": null
+      },
+      {
+        "id": 15031,
+        "title": "中国上市公司协会、中证指数有限公司联合发布《中国上市公司ESG发展报告（2023年）》",
+        "theme": "其他",
+        "publishDate": "2023-11-17",
+        "noticeType": "news",
+        "fileUrl": null,
+        "fileName": null
+      },
+      {
+        "id": 15030,
+        "title": "关于调整三板指数样本股的公告",
+        "theme": "指数调样",
+        "publishDate": "2023-11-15",
+        "noticeType": "announcement",
+        "fileUrl": null,
+        "fileName": null
+      },
+      {
+        "id": 15029,
+        "title": "中证指数公募REITs估值与投资主题沙龙成功举办",
+        "theme": "其他",
+        "publishDate": "2023-11-14",
+        "noticeType": "news",
+        "fileUrl": null,
+        "fileName": null
+      }
+    ],
+    "append": null,
+    "size": 43,
+    "total": 4226,
+    "code": "200",
+    "msg": "Success",
+    "pageSize": 100,
+    "currentPage": 7,
+    "success": true
+  }
+}

@@ -1,0 +1,32 @@
+{
+  "url": "https://www.csindex.com.cn/csindex-home/announcement/queryAnnouncementById?id=3006120",
+  "retrieved_at": "2026-11-13T06:55:43.300145+00:00",
+  "response": {
+    "code": "200",
+    "msg": "Success",
+    "data": {
+      "imgList": [],
+      "enclosureList": [
+        {
+          "id": 3002604,
+          "fileName": "指数样本调整名单.xlsx",
+          "fileUrl": "https://oss-ch.csindex.com.cn/notice/20260506173749-指数样本调整名单.xlsx",
+          "noticeId": 3006120,
+          "createAt": "2026-05-06",
+          "createUser": "1571749098446069762",
+          "updateAt": null,
+          "updateUser": null,
+          "status": 1,
+          "type": 0
+        }
+      ],
+      "id": 3006120,
+      "noticeStatus": 1,
+      "publishDate": "2026-05-06",
+      "title": "关于中证1000等指数样本临时调整的公告",
+      "content": "<div class=\"weditor\"><p style=\"text-align: justify;\"><font face=\"微软雅黑\" size=\"3\">　　根据指数临时调样规则及编制方案，中证指数有限公司决定调整中证1000和中证A500指数样本，于2026年5月8日收市后生效，调整名单见附件。</font></p><p style=\"text-align: right;\"><u style=\"text-align: right;\"><font face=\"微软雅黑\" size=\"3\" style=\"text-align: right;\"><br style=\"text-align: right;\"/></font></u></p><p style=\"text-align: justify;\"><span style=\"text-align: justify;\"><font face=\"微软雅黑\" size=\"3\" style=\"\">　　附件：</font></span><a class=\"file iconfont 3002604 xlsx\" target=\"_blank\" href=\"https://oss-ch.csindex.com.cn/notice/20260506173749-指数样本调整名单.xlsx\"><span class=\"ml5\"><font face=\"微软雅黑\" size=\"3\">指数样本调整名单</font></span></a></p><p style=\"text-align: right;\"><font face=\"微软雅黑\" size=\"3\" style=\"text-align: right;\"><br style=\"text-align: right;\"/></font></p><p style=\"text-align: right;\"><font face=\"微软雅黑\" size=\"3\" style=\"text-align: right;\">中证指数有限公司</font></p><p style=\"text-align: right;\"><font face=\"微软雅黑\" size=\"3\" style=\"text-align: right;\">2026年5月6日</font></p></div>",
+      "contentSource": "中证指数有限公司"
+    },
+    "success": true
+  }
+}

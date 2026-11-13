@@ -1,0 +1,55 @@
+{
+  "date": "2025-04-14",
+  "code": "000793",
+  "name_now": "ST华闻",
+  "url": "https://www.cninfo.com.cn/new/hisAnnouncement/query",
+  "request": {
+    "pageNum": 1,
+    "pageSize": 30,
+    "tabName": "fulltext",
+    "column": "szse",
+    "stock": "000793,gssz0000793",
+    "searchkey": "风险警示",
+    "seDate": "2025-01-24~2025-04-14",
+    "sortName": "time",
+    "sortType": "asc",
+    "isHLtitle": "false"
+  },
+  "retrieved_at": "2026-11-13T06:59:47.829064+00:00",
+  "response": {
+    "classifiedAnnouncements": null,
+    "totalSecurities": 0,
+    "totalAnnouncement": 1,
+    "totalRecordNum": 1,
+    "announcements": [
+      {
+        "id": null,
+        "secCode": "000793",
+        "secName": "华闻集团",
+        "orgId": "gssz0000793",
+        "announcementId": "1222807374",
+        "announcementTitle": "关于公司股票被实施其他风险警示暨停复牌的公告",
+        "announcementTime": 1742140800000,
+        "adjunctUrl": "finalpage/2025-03-17/1222807374.PDF",
+        "adjunctSize": 370,
+        "adjunctType": "PDF",
+        "storageTime": null,
+        "columnId": "09020202||250101||251302||2705",
+        "pageColumn": "SZZB",
+        "announcementType": "01010503||010112||012399||012501",
+        "associateAnnouncement": null,
+        "important": null,
+        "batchNum": null,
+        "announcementContent": "",
+        "orgName": null,
+        "tileSecName": "华闻集团",
+        "shortTitle": "关于公司股票被实施其他风险警示暨停复牌的公告",
+        "announcementTypeName": null,
+        "secNameList": null
+      }
+    ],
+    "categoryList": null,
+    "hasMore": false,
+    "totalpages": 0
+  }
+}

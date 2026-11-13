@@ -1,0 +1,55 @@
+{
+  "date": "2026-05-11",
+  "code": "603922",
+  "name_now": "ST金鸿顺",
+  "url": "https://www.cninfo.com.cn/new/hisAnnouncement/query",
+  "request": {
+    "pageNum": 1,
+    "pageSize": 30,
+    "tabName": "fulltext",
+    "column": "sse",
+    "stock": "603922,9900032570",
+    "searchkey": "风险警示",
+    "seDate": "2026-02-20~2026-05-11",
+    "sortName": "time",
+    "sortType": "asc",
+    "isHLtitle": "false"
+  },
+  "retrieved_at": "2026-11-13T07:04:10.354911+00:00",
+  "response": {
+    "classifiedAnnouncements": null,
+    "totalSecurities": 0,
+    "totalAnnouncement": 1,
+    "totalRecordNum": 1,
+    "announcements": [
+      {
+        "id": null,
+        "secCode": "603922",
+        "secName": "金鸿顺",
+        "orgId": "9900032570",
+        "announcementId": "1225235683",
+        "announcementTitle": "金鸿顺关于实施其他风险警示的公告",
+        "announcementTime": 1777392000000,
+        "adjunctUrl": "finalpage/2026-04-29/1225235683.PDF",
+        "adjunctSize": 152,
+        "adjunctType": "PDF",
+        "storageTime": null,
+        "columnId": "250401||251302||2705",
+        "pageColumn": "SHZB",
+        "announcementType": "01010503||010113||012501",
+        "associateAnnouncement": null,
+        "important": null,
+        "batchNum": null,
+        "announcementContent": "",
+        "orgName": null,
+        "tileSecName": "金鸿顺",
+        "shortTitle": "金鸿顺关于实施其他风险警示的公告",
+        "announcementTypeName": null,
+        "secNameList": null
+      }
+    ],
+    "categoryList": null,
+    "hasMore": false,
+    "totalpages": 0
+  }
+}

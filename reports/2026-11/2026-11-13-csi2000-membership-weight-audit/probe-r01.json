@@ -1,0 +1,175 @@
+{
+  "retrieved_at": "2026-11-13T06:55:48.277791+00:00",
+  "commit": "4e57a4b1c50ea3bf301bca5e39a1b068e76391b8",
+  "exit": 0,
+  "previous_calls": 42,
+  "initializations": 1,
+  "attempts": 7,
+  "records": [
+    {
+      "status": "request_started",
+      "check": "zero-2024-08"
+    },
+    {
+      "status": "completed",
+      "check": "zero-2024-08",
+      "api": "index_weights_ex",
+      "rows": 42000,
+      "columns": [
+        "date",
+        "order_book_id",
+        "weight"
+      ],
+      "payload_bytes": 3758421,
+      "compressed_bytes": 162072,
+      "payload_sha256": "4484264ad543a6c6a77931c19e696497dd9d043da6210d89bfe1d0cf9b6554fd",
+      "compressed_sha256": "994f839e10e375b681d84f812ffe9ff675d2b85aba77c72d7eb61991b39924ef",
+      "seconds": 0.554171197116375,
+      "python": "/tmp/wangly-sirui-server-environment/ca84a8498b019bf0/venv/bin/python",
+      "rqdatac_version": "3.5.3.1",
+      "file": "rq-zero-2024-08.json.xz"
+    },
+    {
+      "status": "request_started",
+      "check": "zero-2024-12"
+    },
+    {
+      "status": "completed",
+      "check": "zero-2024-12",
+      "api": "index_weights_ex",
+      "rows": 30000,
+      "columns": [
+        "date",
+        "order_book_id",
+        "weight"
+      ],
+      "payload_bytes": 2635453,
+      "compressed_bytes": 121924,
+      "payload_sha256": "5785d8383e3c00b57b62eadae4043e22daec816d539a75bf30cd7fcd106dc8f7",
+      "compressed_sha256": "0913fa1ef61e83fdad4c30ea9a966cefbe9859819d91b1cb36858cf0e74f9e97",
+      "seconds": 0.38763117976486683,
+      "python": "/tmp/wangly-sirui-server-environment/ca84a8498b019bf0/venv/bin/python",
+      "rqdatac_version": "3.5.3.1",
+      "file": "rq-zero-2024-12.json.xz"
+    },
+    {
+      "status": "request_started",
+      "check": "zero-2025-04-05"
+    },
+    {
+      "status": "completed",
+      "check": "zero-2025-04-05",
+      "api": "index_weights_ex",
+      "rows": 68000,
+      "columns": [
+        "date",
+        "order_book_id",
+        "weight"
+      ],
+      "payload_bytes": 5907312,
+      "compressed_bytes": 257356,
+      "payload_sha256": "4572bb85a8abf66416cd661a9cefd60573cede723092ec2434ac6e6227ca1355",
+      "compressed_sha256": "6972c88074629a0804310bb6c9b1c961f861c5ca5ed8b03f2fc4eb7978fcd91b",
+      "seconds": 0.9343684129416943,
+      "python": "/tmp/wangly-sirui-server-environment/ca84a8498b019bf0/venv/bin/python",
+      "rqdatac_version": "3.5.3.1",
+      "file": "rq-zero-2025-04-05.json.xz"
+    },
+    {
+      "status": "request_started",
+      "check": "zero-2025-06"
+    },
+    {
+      "status": "completed",
+      "check": "zero-2025-06",
+      "api": "index_weights_ex",
+      "rows": 30000,
+      "columns": [
+        "date",
+        "order_book_id",
+        "weight"
+      ],
+      "payload_bytes": 2688931,
+      "compressed_bytes": 123800,
+      "payload_sha256": "a4e9946ac164412c21fa3c0f6095b850ef952745bd5f12d2dc4b891b35f1f49c",
+      "compressed_sha256": "a1a6ef4313cdab009aa20539d9b62ad558f0484e43a0dd98ef1f65679efca6c7",
+      "seconds": 0.4456396568566561,
+      "python": "/tmp/wangly-sirui-server-environment/ca84a8498b019bf0/venv/bin/python",
+      "rqdatac_version": "3.5.3.1",
+      "file": "rq-zero-2025-06.json.xz"
+    },
+    {
+      "status": "request_started",
+      "check": "zero-2025-08"
+    },
+    {
+      "status": "completed",
+      "check": "zero-2025-08",
+      "api": "index_weights_ex",
+      "rows": 38000,
+      "columns": [
+        "date",
+        "order_book_id",
+        "weight"
+      ],
+      "payload_bytes": 3368679,
+      "compressed_bytes": 147328,
+      "payload_sha256": "01f779fe7540ae1d10dba5839a471a16e985200ff2cb5d6dd48c7d6a98ebd5e9",
+      "compressed_sha256": "ef6a48a8096bd2a04ffcaf133a1e16c1536c45d5e10eda1fae17034de63b853f",
+      "seconds": 0.48510746471583843,
+      "python": "/tmp/wangly-sirui-server-environment/ca84a8498b019bf0/venv/bin/python",
+      "rqdatac_version": "3.5.3.1",
+      "file": "rq-zero-2025-08.json.xz"
+    },
+    {
+      "status": "request_started",
+      "check": "zero-2025-11-12"
+    },
+    {
+      "status": "completed",
+      "check": "zero-2025-11-12",
+      "api": "index_weights_ex",
+      "rows": 70000,
+      "columns": [
+        "date",
+        "order_book_id",
+        "weight"
+      ],
+      "payload_bytes": 5999168,
+      "compressed_bytes": 271500,
+      "payload_sha256": "4c7be530a20f773e09cf9d2af12247dc4d4205e1f7cf8e2dace77110036f4368",
+      "compressed_sha256": "3d32d3737bd1f5c6fde3dfec9549a1b8bf11870283c62961ea31a3a1e2329379",
+      "seconds": 0.905119439586997,
+      "python": "/tmp/wangly-sirui-server-environment/ca84a8498b019bf0/venv/bin/python",
+      "rqdatac_version": "3.5.3.1",
+      "file": "rq-zero-2025-11-12.json.xz"
+    },
+    {
+      "status": "request_started",
+      "check": "zero-2026-02"
+    },
+    {
+      "status": "completed",
+      "check": "zero-2026-02",
+      "api": "index_weights_ex",
+      "rows": 28000,
+      "columns": [
+        "date",
+        "order_book_id",
+        "weight"
+      ],
+      "payload_bytes": 2512879,
+      "compressed_bytes": 112064,
+      "payload_sha256": "53f4f2fd04f64b31d221f5f05dc0dbf16a9e33af460f2d63cb1d74ebcd63785e",
+      "compressed_sha256": "4076193f04f6a8604225c9ce05dc31dc368af8056fba755b7cfdf838e98da99b",
+      "seconds": 0.31424447894096375,
+      "python": "/tmp/wangly-sirui-server-environment/ca84a8498b019bf0/venv/bin/python",
+      "rqdatac_version": "3.5.3.1",
+      "file": "rq-zero-2026-02.json.xz"
+    }
+  ],
+  "metrics": [
+    "WALL_SECONDS=4.57 CPU_USER=3.58 CPU_SYSTEM=0.23 PEAK_RSS_KIB=380912"
+  ],
+  "stderr_bytes": 381
+}

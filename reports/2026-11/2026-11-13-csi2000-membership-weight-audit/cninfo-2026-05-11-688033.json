@@ -1,0 +1,55 @@
+{
+  "date": "2026-05-11",
+  "code": "688033",
+  "name_now": "*ST天宜",
+  "url": "https://www.cninfo.com.cn/new/hisAnnouncement/query",
+  "request": {
+    "pageNum": 1,
+    "pageSize": 30,
+    "tabName": "fulltext",
+    "column": "sse",
+    "stock": "688033,9900039155",
+    "searchkey": "风险警示",
+    "seDate": "2026-02-20~2026-05-11",
+    "sortName": "time",
+    "sortType": "asc",
+    "isHLtitle": "false"
+  },
+  "retrieved_at": "2026-11-13T07:04:12.829819+00:00",
+  "response": {
+    "classifiedAnnouncements": null,
+    "totalSecurities": 0,
+    "totalAnnouncement": 1,
+    "totalRecordNum": 1,
+    "announcements": [
+      {
+        "id": null,
+        "secCode": "688033",
+        "secName": "天宜新材",
+        "orgId": "9900039155",
+        "announcementId": "1225262123",
+        "announcementTitle": "关于公司股票被实施退市风险警示及叠加其他风险警示暨停牌的公告",
+        "announcementTime": 1777478400000,
+        "adjunctUrl": "finalpage/2026-04-30/1225262123.PDF",
+        "adjunctSize": 155,
+        "adjunctType": "PDF",
+        "storageTime": null,
+        "columnId": "251302||253201||2705",
+        "pageColumn": "SHKCB",
+        "announcementType": "01010503||010123||012107||012399||012501",
+        "associateAnnouncement": null,
+        "important": null,
+        "batchNum": null,
+        "announcementContent": "",
+        "orgName": null,
+        "tileSecName": "天宜新材",
+        "shortTitle": "关于公司股票被实施退市风险警示及叠加其他风险警示暨停牌的公告",
+        "announcementTypeName": null,
+        "secNameList": null
+      }
+    ],
+    "categoryList": null,
+    "hasMore": false,
+    "totalpages": 0
+  }
+}

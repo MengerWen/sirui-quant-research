@@ -1,0 +1,32 @@
+{
+  "url": "https://www.csindex.com.cn/csindex-home/announcement/queryAnnouncementById?id=15575",
+  "retrieved_at": "2026-11-13T06:55:43.680406+00:00",
+  "response": {
+    "code": "200",
+    "msg": "Success",
+    "data": {
+      "imgList": [],
+      "enclosureList": [
+        {
+          "id": 5442,
+          "fileName": "指数样本调整名单.xlsx",
+          "fileUrl": "https://oss-ch.csindex.com.cn/notice/20250307171319-指数样本调整名单.xlsx",
+          "noticeId": 15575,
+          "createAt": "2025-03-07",
+          "createUser": "1571749098446069762",
+          "updateAt": null,
+          "updateUser": null,
+          "status": 1,
+          "type": 0
+        }
+      ],
+      "id": 15575,
+      "noticeStatus": 1,
+      "publishDate": "2025-03-07",
+      "title": "关于调整中证1000指数样本的公告",
+      "content": "<div class=\"weditor\"><p><font face=\"微软雅黑\" size=\"3\">　　根据指数临时调样规则及编制方案，中证指数有限公司决定调整中证1000指数样本，于2025年3月14日收市后生效，调整名单见附件。</font></p><p data-we-empty-p=\"\" style=\"text-align: right;\"><font face=\"微软雅黑\" size=\"3\"><br/></font></p><p><font face=\"微软雅黑\" size=\"3\">附件：<a class=\"file iconfont 5442 xlsx\" target=\"_blank\" href=\"https://oss-ch.csindex.com.cn/notice/20250307171319-指数样本调整名单.xlsx\"><span class=\"ml5\">指数样本调整名单</span></a></font></p><p style=\"text-align: right;\"><u style=\"text-align: right;\"><font face=\"微软雅黑\" size=\"3\"><br style=\"text-align: right;\"/></font></u></p><p style=\"text-align: right;\"><font face=\"微软雅黑\" size=\"3\">中证指数有限公司</font></p><p style=\"text-align: right;\"><font face=\"微软雅黑\" size=\"3\">2025年3月7日</font></p></div>",
+      "contentSource": "中证指数有限公司"
+    },
+    "success": true
+  }
+}

@@ -1,0 +1,32 @@
+{
+  "url": "https://www.csindex.com.cn/csindex-home/announcement/queryAnnouncementById?id=15342",
+  "retrieved_at": "2026-11-13T06:55:43.788524+00:00",
+  "response": {
+    "code": "200",
+    "msg": "Success",
+    "data": {
+      "imgList": [],
+      "enclosureList": [
+        {
+          "id": 4683,
+          "fileName": "指数样本调整名单.xlsx",
+          "fileUrl": "https://oss-ch.csindex.com.cn/notice/20240805161706-指数样本调整名单.xlsx",
+          "noticeId": 15342,
+          "createAt": "2024-08-05",
+          "createUser": "1571749098446069762",
+          "updateAt": null,
+          "updateUser": null,
+          "status": 1,
+          "type": 0
+        }
+      ],
+      "id": 15342,
+      "noticeStatus": 1,
+      "publishDate": "2024-08-05",
+      "title": "关于临时调整中证1000指数样本的公告",
+      "content": "<div class=\"weditor\"><div class=\"weditor\"><p><font face=\"微软雅黑\" size=\"3\">　　根据指数临时调样规则及编制方案，中证指数有限公司决定调整中证1000指数样本，于2024年8月6日收市后生效，调整名单见附件。</font></p><p data-we-empty-p=\"\" style=\"text-align: right;\"><font face=\"微软雅黑\" size=\"3\"><br style=\"text-align: right;\"/></font></p><p><font face=\"微软雅黑\" size=\"3\">附件：<a class=\"file iconfont 4683 xlsx\" target=\"_blank\" href=\"https://oss-ch.csindex.com.cn/notice/20240805161706-指数样本调整名单.xlsx\"><span class=\"ml5\">指数样本调整名单</span></a></font></p><p style=\"text-align: right;\"><u style=\"text-align: right;\"><font face=\"微软雅黑\" size=\"3\"><br style=\"text-align: right;\"/></font></u></p><p style=\"text-align: right;\"><font face=\"微软雅黑\" size=\"3\">中证指数有限公司</font></p><p style=\"text-align: right;\"><font face=\"微软雅黑\" size=\"3\">2024年8月5日</font></p></div></div>",
+      "contentSource": "中证指数有限公司"
+    },
+    "success": true
+  }
+}

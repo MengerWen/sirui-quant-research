@@ -1,0 +1,929 @@
+{
+  "url": "https://www.csindex.com.cn/csindex-home/announcement/queryAnnouncementByVo",
+  "request": {
+    "lang": "cn",
+    "classlist": [],
+    "indexlist": [],
+    "page": {
+      "desc": "",
+      "key": "",
+      "page": 2,
+      "rows": 100
+    },
+    "related_topics": [],
+    "typelist": []
+  },
+  "retrieved_at": "2026-11-13T06:54:51.604472+00:00",
+  "response": {
+    "data": [
+      {
+        "id": 3006122,
+        "title": "关于调整三板指数样本股的公告",
+        "theme": "指数调样",
+        "publishDate": "2026-05-08",
+        "noticeType": "announcement",
+        "fileUrl": null,
+        "fileName": null
+      },
+      {
+        "id": 3006121,
+        "title": "关于调整三板指数样本股的公告",
+        "theme": "指数调样",
+        "publishDate": "2026-05-07",
+        "noticeType": "announcement",
+        "fileUrl": null,
+        "fileName": null
+      },
+      {
+        "id": 3006120,
+        "title": "关于中证1000等指数样本临时调整的公告",
+        "theme": "指数调样",
+        "publishDate": "2026-05-06",
+        "noticeType": "announcement",
+        "fileUrl": null,
+        "fileName": null
+      },
+      {
+        "id": 3006117,
+        "title": "关于调整三板指数样本股的公告",
+        "theme": "指数调样",
+        "publishDate": "2026-04-30",
+        "noticeType": "announcement",
+        "fileUrl": null,
+        "fileName": null
+      },
+      {
+        "id": 3006114,
+        "title": "关于发布上证高成长产业债指数系列的公告",
+        "theme": "新指数发布",
+        "publishDate": "2026-04-29",
+        "noticeType": "announcement",
+        "fileUrl": null,
+        "fileName": null
+      },
+      {
+        "id": 3006116,
+        "title": "关于调整三板指数样本股的公告",
+        "theme": "指数调样",
+        "publishDate": "2026-04-29",
+        "noticeType": "announcement",
+        "fileUrl": null,
+        "fileName": null
+      },
+      {
+        "id": 3006112,
+        "title": "关于发布中证中节能气候债券指数系列的公告",
+        "theme": "新指数发布",
+        "publishDate": "2026-04-28",
+        "noticeType": "announcement",
+        "fileUrl": null,
+        "fileName": null
+      },
+      {
+        "id": 3006111,
+        "title": "关于调整三板指数样本股的公告",
+        "theme": "指数调样",
+        "publishDate": "2026-04-27",
+        "noticeType": "announcement",
+        "fileUrl": null,
+        "fileName": null
+      },
+      {
+        "id": 3006109,
+        "title": "关于发布上证ESG领先AAA债券指数的公告",
+        "theme": "新指数发布",
+        "publishDate": "2026-04-23",
+        "noticeType": "announcement",
+        "fileUrl": null,
+        "fileName": null
+      },
+      {
+        "id": 3006107,
+        "title": "关于发布中证ESG领先AAA债券指数等3条指数的公告",
+        "theme": "新指数发布",
+        "publishDate": "2026-04-23",
+        "noticeType": "announcement",
+        "fileUrl": null,
+        "fileName": null
+      },
+      {
+        "id": 3006106,
+        "title": "关于调整三板成指样本股的公告",
+        "theme": "指数调样",
+        "publishDate": "2026-04-21",
+        "noticeType": "announcement",
+        "fileUrl": null,
+        "fileName": null
+      },
+      {
+        "id": 3006105,
+        "title": "关于调整三板指数样本股的公告",
+        "theme": "指数调样",
+        "publishDate": "2026-04-16",
+        "noticeType": "announcement",
+        "fileUrl": null,
+        "fileName": null
+      },
+      {
+        "id": 3006104,
+        "title": "关于调整三板指数样本股的公告",
+        "theme": "指数调样",
+        "publishDate": "2026-04-15",
+        "noticeType": "announcement",
+        "fileUrl": null,
+        "fileName": null
+      },
+      {
+        "id": 3006103,
+        "title": "关于调整三板成指样本股的公告",
+        "theme": "指数调样",
+        "publishDate": "2026-04-14",
+        "noticeType": "announcement",
+        "fileUrl": null,
+        "fileName": null
+      },
+      {
+        "id": 3006100,
+        "title": "关于发布上证AAA综合债指数系列的公告",
+        "theme": "新指数发布",
+        "publishDate": "2026-04-10",
+        "noticeType": "announcement",
+        "fileUrl": null,
+        "fileName": null
+      },
+      {
+        "id": 3006097,
+        "title": "关于发布中证交易所AAA综合债指数系列的公告",
+        "theme": "新指数发布",
+        "publishDate": "2026-04-10",
+        "noticeType": "announcement",
+        "fileUrl": null,
+        "fileName": null
+      },
+      {
+        "id": 3006099,
+        "title": "关于终止计算、维护与发布中证公共卫生主题指数等2条指数的公告",
+        "theme": "其他",
+        "publishDate": "2026-04-10",
+        "noticeType": "announcement",
+        "fileUrl": null,
+        "fileName": null
+      },
+      {
+        "id": 3006096,
+        "title": "关于调整三板指数样本股的公告",
+        "theme": "指数调样",
+        "publishDate": "2026-04-09",
+        "noticeType": "announcement",
+        "fileUrl": null,
+        "fileName": null
+      },
+      {
+        "id": 3006094,
+        "title": "关于发布中证高等级综合债指数系列的公告",
+        "theme": "新指数发布",
+        "publishDate": "2026-04-08",
+        "noticeType": "announcement",
+        "fileUrl": null,
+        "fileName": null
+      },
+      {
+        "id": 3006092,
+        "title": "关于修订中证华福福建100指数编制方案的公告",
+        "theme": "规则变更",
+        "publishDate": "2026-04-03",
+        "noticeType": "announcement",
+        "fileUrl": null,
+        "fileName": null
+      },
+      {
+        "id": 3006091,
+        "title": "每月观察 | 服务农业强国战略，把握指数配置机遇",
+        "theme": "其他",
+        "publishDate": "2026-04-03",
+        "noticeType": "news",
+        "fileUrl": null,
+        "fileName": null
+      },
+      {
+        "id": 3006089,
+        "title": "关于发布上证科创股债恒定比例指数系列等15条指数的公告",
+        "theme": "新指数发布",
+        "publishDate": "2026-04-02",
+        "noticeType": "announcement",
+        "fileUrl": null,
+        "fileName": null
+      },
+      {
+        "id": 3006087,
+        "title": "关于发布中证科创创业股债恒定比例指数系列等15条指数的公告",
+        "theme": "新指数发布",
+        "publishDate": "2026-04-02",
+        "noticeType": "announcement",
+        "fileUrl": null,
+        "fileName": null
+      },
+      {
+        "id": 3006082,
+        "title": "关于发布中证科创创业可转换债券指数等3条指数的公告",
+        "theme": "新指数发布",
+        "publishDate": "2026-03-31",
+        "noticeType": "announcement",
+        "fileUrl": null,
+        "fileName": null
+      },
+      {
+        "id": 3006084,
+        "title": "关于发布上证科创板公司可转换债券指数的公告",
+        "theme": "新指数发布",
+        "publishDate": "2026-03-31",
+        "noticeType": "announcement",
+        "fileUrl": null,
+        "fileName": null
+      },
+      {
+        "id": 3006086,
+        "title": "关于调整三板指数样本股的公告",
+        "theme": "指数调样",
+        "publishDate": "2026-03-31",
+        "noticeType": "announcement",
+        "fileUrl": null,
+        "fileName": null
+      },
+      {
+        "id": 3006081,
+        "title": "关于中证商品期货成份等指数定期调整结果的公告",
+        "theme": "指数调样",
+        "publishDate": "2026-03-31",
+        "noticeType": "announcement",
+        "fileUrl": null,
+        "fileName": null
+      },
+      {
+        "id": 3006080,
+        "title": "关于调整创新成指样本股的公告",
+        "theme": "指数调样",
+        "publishDate": "2026-03-30",
+        "noticeType": "announcement",
+        "fileUrl": null,
+        "fileName": null
+      },
+      {
+        "id": 3006078,
+        "title": "关于发布中证印制电路板指数的公告",
+        "theme": "新指数发布",
+        "publishDate": "2026-03-30",
+        "noticeType": "announcement",
+        "fileUrl": null,
+        "fileName": null
+      },
+      {
+        "id": 3006076,
+        "title": "以典型实践引领高质量披露，上交所发布《沪市公司可持续信息披露代表性实践案例集》",
+        "theme": "其他",
+        "publishDate": "2026-03-27",
+        "noticeType": "news",
+        "fileUrl": null,
+        "fileName": null
+      },
+      {
+        "id": 3006077,
+        "title": "关于调整三板指数样本股的公告",
+        "theme": "指数调样",
+        "publishDate": "2026-03-27",
+        "noticeType": "announcement",
+        "fileUrl": null,
+        "fileName": null
+      },
+      {
+        "id": 3006075,
+        "title": "中证智选盈利价值等权重指数发布，以定制化工具赋能银行理财资产配置",
+        "theme": "新指数发布",
+        "publishDate": "2026-03-24",
+        "noticeType": "news",
+        "fileUrl": null,
+        "fileName": null
+      },
+      {
+        "id": 3006072,
+        "title": "关于发布中证智选盈利价值等权重指数的公告",
+        "theme": "新指数发布",
+        "publishDate": "2026-03-20",
+        "noticeType": "announcement",
+        "fileUrl": null,
+        "fileName": null
+      },
+      {
+        "id": 3006071,
+        "title": "关于调整三板做市样本股的公告",
+        "theme": "指数调样",
+        "publishDate": "2026-03-19",
+        "noticeType": "announcement",
+        "fileUrl": null,
+        "fileName": null
+      },
+      {
+        "id": 3006069,
+        "title": "关于发布中证新兴产业60指数的公告",
+        "theme": "新指数发布",
+        "publishDate": "2026-03-18",
+        "noticeType": "announcement",
+        "fileUrl": null,
+        "fileName": null
+      },
+      {
+        "id": 3006068,
+        "title": "关于调整三板指数样本股的公告",
+        "theme": "指数调样",
+        "publishDate": "2026-03-17",
+        "noticeType": "announcement",
+        "fileUrl": null,
+        "fileName": null
+      },
+      {
+        "id": 3006066,
+        "title": "【转发】调整中华交易服务互联互通指数系列样本股的公告",
+        "theme": "指数调样",
+        "publishDate": "2026-03-12",
+        "noticeType": "announcement",
+        "fileUrl": null,
+        "fileName": null
+      },
+      {
+        "id": 3006064,
+        "title": "关于CSI-SSE交易所大型发行人CDX组合与CSI-SSE交易所民企CDX组合定期调整的公告",
+        "theme": "其他",
+        "publishDate": "2026-03-11",
+        "noticeType": "announcement",
+        "fileUrl": null,
+        "fileName": null
+      },
+      {
+        "id": 3006063,
+        "title": "关于调整三板指数样本股的公告",
+        "theme": "指数调样",
+        "publishDate": "2026-03-11",
+        "noticeType": "announcement",
+        "fileUrl": null,
+        "fileName": null
+      },
+      {
+        "id": 3006061,
+        "title": "【转发】中证恒生沪港通AH股精明指数每月股份类别转换结果",
+        "theme": "指数调样",
+        "publishDate": "2026-03-05",
+        "noticeType": "announcement",
+        "fileUrl": null,
+        "fileName": null
+      },
+      {
+        "id": 3006060,
+        "title": "关于调整三板指数样本股的公告",
+        "theme": "指数调样",
+        "publishDate": "2026-03-03",
+        "noticeType": "announcement",
+        "fileUrl": null,
+        "fileName": null
+      },
+      {
+        "id": 3006058,
+        "title": "关于科创50等指数一季度定期调整结果的公告",
+        "theme": "指数调样",
+        "publishDate": "2026-02-27",
+        "noticeType": "announcement",
+        "fileUrl": null,
+        "fileName": null
+      },
+      {
+        "id": 3006056,
+        "title": "关于北证50（899050）样本股定期调整的公告",
+        "theme": "指数调样",
+        "publishDate": "2026-02-27",
+        "noticeType": "announcement",
+        "fileUrl": null,
+        "fileName": null
+      },
+      {
+        "id": 3006055,
+        "title": "关于调整三板指数样本股的公告",
+        "theme": "指数调样",
+        "publishDate": "2026-02-24",
+        "noticeType": "announcement",
+        "fileUrl": null,
+        "fileName": null
+      },
+      {
+        "id": 3006052,
+        "title": "关于修订中证金牛基金指数系列等3条指数编制方案的公告",
+        "theme": "规则变更",
+        "publishDate": "2026-02-12",
+        "noticeType": "announcement",
+        "fileUrl": null,
+        "fileName": null
+      },
+      {
+        "id": 3006050,
+        "title": "关于发布中证港股通机器人主题指数等2条指数的公告",
+        "theme": "新指数发布",
+        "publishDate": "2026-02-12",
+        "noticeType": "announcement",
+        "fileUrl": null,
+        "fileName": null
+      },
+      {
+        "id": 3006054,
+        "title": "2025年指数“十大”关键词",
+        "theme": "其他",
+        "publishDate": "2026-02-12",
+        "noticeType": "news",
+        "fileUrl": null,
+        "fileName": null
+      },
+      {
+        "id": 3006049,
+        "title": "关于调整三板指数样本股的公告",
+        "theme": "指数调样",
+        "publishDate": "2026-02-11",
+        "noticeType": "announcement",
+        "fileUrl": null,
+        "fileName": null
+      },
+      {
+        "id": 3006048,
+        "title": "年度回顾 | 2025 我们这一年",
+        "theme": "其他",
+        "publishDate": "2026-02-11",
+        "noticeType": "news",
+        "fileUrl": null,
+        "fileName": null
+      },
+      {
+        "id": 3006047,
+        "title": "中证指数公司126条指数入选业绩比较基准要素库",
+        "theme": "其他",
+        "publishDate": "2026-02-11",
+        "noticeType": "news",
+        "fileUrl": null,
+        "fileName": null
+      },
+      {
+        "id": 3006046,
+        "title": "关于调整三板指数样本股的公告",
+        "theme": "指数调样",
+        "publishDate": "2026-02-05",
+        "noticeType": "announcement",
+        "fileUrl": null,
+        "fileName": null
+      },
+      {
+        "id": 3006045,
+        "title": "关于调整创新成指样本股的公告",
+        "theme": "指数调样",
+        "publishDate": "2026-02-02",
+        "noticeType": "announcement",
+        "fileUrl": null,
+        "fileName": null
+      },
+      {
+        "id": 3006043,
+        "title": "【转发】中证恒生沪港通AH股精明指数半年度指数检讨结果",
+        "theme": "指数调样",
+        "publishDate": "2026-01-30",
+        "noticeType": "announcement",
+        "fileUrl": null,
+        "fileName": null
+      },
+      {
+        "id": 3006041,
+        "title": "关于中证1000指数样本临时调整的公告",
+        "theme": "指数调样",
+        "publishDate": "2026-01-30",
+        "noticeType": "announcement",
+        "fileUrl": null,
+        "fileName": null
+      },
+      {
+        "id": 3006039,
+        "title": "关于发布中证高等级科技创新债券指数等9条指数的公告",
+        "theme": "新指数发布",
+        "publishDate": "2026-01-30",
+        "noticeType": "announcement",
+        "fileUrl": null,
+        "fileName": null
+      },
+      {
+        "id": 3006036,
+        "title": "产品动态丨中证A500指数ETF首登港交所",
+        "theme": "其他",
+        "publishDate": "2026-01-29",
+        "noticeType": "news",
+        "fileUrl": null,
+        "fileName": null
+      },
+      {
+        "id": 3006037,
+        "title": "关于修订中证科技创新信用债指数的公告",
+        "theme": "规则变更",
+        "publishDate": "2026-01-29",
+        "noticeType": "announcement",
+        "fileUrl": null,
+        "fileName": null
+      },
+      {
+        "id": 3006034,
+        "title": "【转发】调整中华交易服务互联互通指数系列样本股的公告",
+        "theme": "指数调样",
+        "publishDate": "2026-01-27",
+        "noticeType": "announcement",
+        "fileUrl": null,
+        "fileName": null
+      },
+      {
+        "id": 3006033,
+        "title": "关于调整三板指数样本股的公告",
+        "theme": "指数调样",
+        "publishDate": "2026-01-21",
+        "noticeType": "announcement",
+        "fileUrl": null,
+        "fileName": null
+      },
+      {
+        "id": 3006032,
+        "title": "科创综指发布一周年·刻画科创板“全景图”",
+        "theme": "其他",
+        "publishDate": "2026-01-20",
+        "noticeType": "news",
+        "fileUrl": null,
+        "fileName": null
+      },
+      {
+        "id": 3006031,
+        "title": "关于调整三板做市样本股的公告",
+        "theme": "指数调样",
+        "publishDate": "2026-01-12",
+        "noticeType": "announcement",
+        "fileUrl": null,
+        "fileName": null
+      },
+      {
+        "id": 3006030,
+        "title": "上证180指数焕新一周年·筑沪市价值标杆",
+        "theme": "规则变更",
+        "publishDate": "2026-01-12",
+        "noticeType": "news",
+        "fileUrl": null,
+        "fileName": null
+      },
+      {
+        "id": 3006029,
+        "title": "关于调整创新成指样本股的公告",
+        "theme": "指数调样",
+        "publishDate": "2026-01-08",
+        "noticeType": "announcement",
+        "fileUrl": null,
+        "fileName": null
+      },
+      {
+        "id": 3006027,
+        "title": "关于中证1000等指数样本临时调整的公告",
+        "theme": "指数调样",
+        "publishDate": "2026-01-06",
+        "noticeType": "announcement",
+        "fileUrl": null,
+        "fileName": null
+      },
+      {
+        "id": 3006023,
+        "title": "关于发布中证全债指数（全价）等15条债券全价指数的公告",
+        "theme": "新指数发布",
+        "publishDate": "2025-12-31",
+        "noticeType": "announcement",
+        "fileUrl": null,
+        "fileName": null
+      },
+      {
+        "id": 3006021,
+        "title": "关于更新《中证指数有限公司债券指数计算与维护细则》的公告",
+        "theme": "其他",
+        "publishDate": "2025-12-31",
+        "noticeType": "announcement",
+        "fileUrl": null,
+        "fileName": null
+      },
+      {
+        "id": 3006019,
+        "title": "关于发布中证智选电网主题指数的公告",
+        "theme": "新指数发布",
+        "publishDate": "2025-12-29",
+        "noticeType": "announcement",
+        "fileUrl": null,
+        "fileName": null
+      },
+      {
+        "id": 3006017,
+        "title": "关于修订中证香港300金融服务指数的公告",
+        "theme": "规则变更",
+        "publishDate": "2025-12-29",
+        "noticeType": "announcement",
+        "fileUrl": null,
+        "fileName": null
+      },
+      {
+        "id": 3006016,
+        "title": "深化区域金融合作 共享数字经济机遇 中证东盟数字经济主题指数正式发布",
+        "theme": "新指数发布",
+        "publishDate": "2025-12-26",
+        "noticeType": "news",
+        "fileUrl": null,
+        "fileName": null
+      },
+      {
+        "id": 3006015,
+        "title": "关于调整三板做市样本股的公告",
+        "theme": "指数调样",
+        "publishDate": "2025-12-22",
+        "noticeType": "announcement",
+        "fileUrl": null,
+        "fileName": null
+      },
+      {
+        "id": 3006013,
+        "title": "关于发布中证东盟数字经济主题指数的公告",
+        "theme": "新指数发布",
+        "publishDate": "2025-12-18",
+        "noticeType": "announcement",
+        "fileUrl": null,
+        "fileName": null
+      },
+      {
+        "id": 3006012,
+        "title": "关于调整三板做市样本股的公告",
+        "theme": "指数调样",
+        "publishDate": "2025-12-17",
+        "noticeType": "announcement",
+        "fileUrl": null,
+        "fileName": null
+      },
+      {
+        "id": 3006011,
+        "title": "无限青春▪与“指”同行——中证指数有限公司2026年实习生招收公告",
+        "theme": "其他",
+        "publishDate": "2025-12-12",
+        "noticeType": "announcement",
+        "fileUrl": null,
+        "fileName": null
+      },
+      {
+        "id": 3006010,
+        "title": "关于调整三板成指样本股的公告",
+        "theme": "指数调样",
+        "publishDate": "2025-12-11",
+        "noticeType": "announcement",
+        "fileUrl": null,
+        "fileName": null
+      },
+      {
+        "id": 3006009,
+        "title": "关于调整三板指数样本股的公告",
+        "theme": "指数调样",
+        "publishDate": "2025-12-10",
+        "noticeType": "announcement",
+        "fileUrl": null,
+        "fileName": null
+      },
+      {
+        "id": 3006007,
+        "title": "调整中华交易服务互联互通指数系列样本股的公告",
+        "theme": "指数调样",
+        "publishDate": "2025-12-08",
+        "noticeType": "announcement",
+        "fileUrl": null,
+        "fileName": null
+      },
+      {
+        "id": 3006006,
+        "title": "中证指数有限公司2025年度社会招聘公告",
+        "theme": "其他",
+        "publishDate": "2025-12-03",
+        "noticeType": "announcement",
+        "fileUrl": null,
+        "fileName": null
+      },
+      {
+        "id": 3005993,
+        "title": "调整中华交易服务中国跨境指数系列、中国海外民企指数、香港生物科技指数、半导体芯片行业指数等指数样本股的公告",
+        "theme": "指数调样",
+        "publishDate": "2025-11-28",
+        "noticeType": "announcement",
+        "fileUrl": null,
+        "fileName": null
+      },
+      {
+        "id": 3006005,
+        "title": "中证绿色收入数据产品即将发布 助力书写绿色金融大文章",
+        "theme": "其他",
+        "publishDate": "2025-11-28",
+        "noticeType": "news",
+        "fileUrl": null,
+        "fileName": null
+      },
+      {
+        "id": 3006003,
+        "title": "关于发布中证绿色收入数据产品的公告",
+        "theme": "其他",
+        "publishDate": "2025-11-28",
+        "noticeType": "announcement",
+        "fileUrl": null,
+        "fileName": null
+      },
+      {
+        "id": 3006002,
+        "title": "中证指数公司公布沪深300等指数样本定期调整方案",
+        "theme": "指数调样",
+        "publishDate": "2025-11-28",
+        "noticeType": "news",
+        "fileUrl": null,
+        "fileName": null
+      },
+      {
+        "id": 3006000,
+        "title": "关于沪深300、中证500、中证1000、中证A500等指数定期调整结果的公告",
+        "theme": "指数调样",
+        "publishDate": "2025-11-28",
+        "noticeType": "announcement",
+        "fileUrl": null,
+        "fileName": null
+      },
+      {
+        "id": 3005998,
+        "title": "关于上证50、上证180、上证380等指数定期调整结果的公告",
+        "theme": "指数调样",
+        "publishDate": "2025-11-28",
+        "noticeType": "announcement",
+        "fileUrl": null,
+        "fileName": null
+      },
+      {
+        "id": 3005995,
+        "title": "关于北证指数样本股定期调整的公告",
+        "theme": "指数调样",
+        "publishDate": "2025-11-28",
+        "noticeType": "announcement",
+        "fileUrl": null,
+        "fileName": null
+      },
+      {
+        "id": 3005997,
+        "title": "关于三板指数样本股定期调整的公告",
+        "theme": "指数调样",
+        "publishDate": "2025-11-28",
+        "noticeType": "announcement",
+        "fileUrl": null,
+        "fileName": null
+      },
+      {
+        "id": 3005991,
+        "title": "关于更新发布《中证指数有限公司中证行业分类标准说明》的公告",
+        "theme": "行业分类",
+        "publishDate": "2025-11-28",
+        "noticeType": "announcement",
+        "fileUrl": null,
+        "fileName": null
+      },
+      {
+        "id": 3005990,
+        "title": "关于调整三板指数样本股的公告",
+        "theme": "指数调样",
+        "publishDate": "2025-11-26",
+        "noticeType": "announcement",
+        "fileUrl": null,
+        "fileName": null
+      },
+      {
+        "id": 1006148,
+        "title": "关于调整三板做市样本股的公告",
+        "theme": "指数调样",
+        "publishDate": "2025-11-21",
+        "noticeType": "announcement",
+        "fileUrl": null,
+        "fileName": null
+      },
+      {
+        "id": 1006147,
+        "title": "关于调整三板指数样本股的公告",
+        "theme": "指数调样",
+        "publishDate": "2025-11-19",
+        "noticeType": "announcement",
+        "fileUrl": null,
+        "fileName": null
+      },
+      {
+        "id": 1006146,
+        "title": "中国上市公司协会与中证指数有限公司联合发布《中国上市公司ESG发展报告（2025年）》",
+        "theme": "其他",
+        "publishDate": "2025-11-19",
+        "noticeType": "news",
+        "fileUrl": null,
+        "fileName": null
+      },
+      {
+        "id": 1006144,
+        "title": "关于发布中证2000 ESG基准指数等2条指数的公告",
+        "theme": "新指数发布",
+        "publishDate": "2025-11-18",
+        "noticeType": "announcement",
+        "fileUrl": null,
+        "fileName": null
+      },
+      {
+        "id": 1006140,
+        "title": "关于修订中证海洋经济主题指数编制方案的公告",
+        "theme": "规则变更",
+        "publishDate": "2025-11-14",
+        "noticeType": "announcement",
+        "fileUrl": null,
+        "fileName": null
+      },
+      {
+        "id": 1006138,
+        "title": "关于修订上证海洋经济主题指数编制方案的公告",
+        "theme": "规则变更",
+        "publishDate": "2025-11-14",
+        "noticeType": "announcement",
+        "fileUrl": null,
+        "fileName": null
+      },
+      {
+        "id": 1006142,
+        "title": "关于更新《中证指数有限公司股票指数样本调整规则》等的公告",
+        "theme": "规则变更",
+        "publishDate": "2025-11-14",
+        "noticeType": "announcement",
+        "fileUrl": null,
+        "fileName": null
+      },
+      {
+        "id": 1006136,
+        "title": "关于终止计算、维护与发布中证万得大数据产业指数和中证行业潜力指数的公告",
+        "theme": "其他",
+        "publishDate": "2025-11-13",
+        "noticeType": "announcement",
+        "fileUrl": null,
+        "fileName": null
+      },
+      {
+        "id": 1006135,
+        "title": "深化跨境指数合作，中证新交所合编指数系列扩容",
+        "theme": "新指数发布",
+        "publishDate": "2025-11-12",
+        "noticeType": "news",
+        "fileUrl": null,
+        "fileName": null
+      },
+      {
+        "id": 1006132,
+        "title": "关于发布中证新交所亚洲精选100指数等2条指数的公告",
+        "theme": "新指数发布",
+        "publishDate": "2025-11-11",
+        "noticeType": "announcement",
+        "fileUrl": null,
+        "fileName": null
+      },
+      {
+        "id": 1006134,
+        "title": "关于调整三板成指样本股的公告",
+        "theme": "指数调样",
+        "publishDate": "2025-11-11",
+        "noticeType": "announcement",
+        "fileUrl": null,
+        "fileName": null
+      },
+      {
+        "id": 1006130,
+        "title": "关于发布中证沪深港互联互通中国50指数等2条指数的公告",
+        "theme": "新指数发布",
+        "publishDate": "2025-11-10",
+        "noticeType": "announcement",
+        "fileUrl": null,
+        "fileName": null
+      },
+      {
+        "id": 1006128,
+        "title": "关于修订中证农银乡村振兴指数编制方案的公告",
+        "theme": "规则变更",
+        "publishDate": "2025-11-07",
+        "noticeType": "announcement",
+        "fileUrl": null,
+        "fileName": null
+      }
+    ],
+    "append": null,
+    "size": 43,
+    "total": 4226,
+    "code": "200",
+    "msg": "Success",
+    "pageSize": 100,
+    "currentPage": 2,
+    "success": true
+  }
+}

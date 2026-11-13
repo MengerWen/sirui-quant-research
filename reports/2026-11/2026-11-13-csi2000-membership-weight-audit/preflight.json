@@ -1,0 +1,5 @@
+{
+  "exit": 0,
+  "stdout": "null\n{\"cmd\": [\"git\", \"status\", \"--porcelain\"], \"exit\": 0, \"out\": \"\"}\n{\"cmd\": [\"git\", \"rev-parse\", \"HEAD\"], \"exit\": 0, \"out\": \"cb4b369dda51019060e65e6d2609e9a33c58fb42\\n\"}\n{\"cmd\": [\"git\", \"branch\", \"--show-current\"], \"exit\": 0, \"out\": \"main\\n\"}\n{\"cmd\": [\"quota\", \"-s\"], \"exit\": 0, \"out\": \"Disk quotas for user wangly (uid 1007): \\n     Filesystem   space   quota   limit   grace   files   quota   limit   grace\\n      /dev/sdi2   8057M   9766M   9766M            102k       0       0        \\n\"}\n",
+  "stderr": ""
+}

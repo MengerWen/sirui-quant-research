@@ -1,0 +1,55 @@
+{
+  "date": "2025-05-12",
+  "code": "605199",
+  "name_now": "ST葫芦娃",
+  "url": "https://www.cninfo.com.cn/new/hisAnnouncement/query",
+  "request": {
+    "pageNum": 1,
+    "pageSize": 30,
+    "tabName": "fulltext",
+    "column": "sse",
+    "stock": "605199,9900039731",
+    "searchkey": "风险警示",
+    "seDate": "2025-02-21~2025-05-12",
+    "sortName": "time",
+    "sortType": "asc",
+    "isHLtitle": "false"
+  },
+  "retrieved_at": "2026-11-13T06:59:49.492497+00:00",
+  "response": {
+    "classifiedAnnouncements": null,
+    "totalSecurities": 0,
+    "totalAnnouncement": 1,
+    "totalRecordNum": 1,
+    "announcements": [
+      {
+        "id": null,
+        "secCode": "605199",
+        "secName": "葫芦娃",
+        "orgId": "9900039731",
+        "announcementId": "1223387331",
+        "announcementTitle": "海南葫芦娃药业集团股份有限公司关于实施其他风险警示暨停牌的公告",
+        "announcementTime": 1745856000000,
+        "adjunctUrl": "finalpage/2025-04-29/1223387331.PDF",
+        "adjunctSize": 116,
+        "adjunctType": "PDF",
+        "storageTime": null,
+        "columnId": "250401||251302||2705",
+        "pageColumn": "SHZB",
+        "announcementType": "01010503||010113||012399||012501",
+        "associateAnnouncement": null,
+        "important": null,
+        "batchNum": null,
+        "announcementContent": "",
+        "orgName": null,
+        "tileSecName": "葫芦娃",
+        "shortTitle": "海南葫芦娃药业集团股份有限公司关于实施其他风险警示暨停牌的公告",
+        "announcementTypeName": null,
+        "secNameList": null
+      }
+    ],
+    "categoryList": null,
+    "hasMore": false,
+    "totalpages": 0
+  }
+}

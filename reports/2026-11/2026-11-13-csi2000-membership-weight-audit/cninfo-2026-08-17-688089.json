@@ -1,0 +1,55 @@
+{
+  "date": "2026-08-17",
+  "code": "688089",
+  "name_now": "ST嘉必优",
+  "url": "https://www.cninfo.com.cn/new/hisAnnouncement/query",
+  "request": {
+    "pageNum": 1,
+    "pageSize": 30,
+    "tabName": "fulltext",
+    "column": "sse",
+    "stock": "688089,9900033197",
+    "searchkey": "风险警示",
+    "seDate": "2026-05-29~2026-08-17",
+    "sortName": "time",
+    "sortType": "asc",
+    "isHLtitle": "false"
+  },
+  "retrieved_at": "2026-11-13T07:04:19.043908+00:00",
+  "response": {
+    "classifiedAnnouncements": null,
+    "totalSecurities": 0,
+    "totalAnnouncement": 1,
+    "totalRecordNum": 1,
+    "announcements": [
+      {
+        "id": null,
+        "secCode": "688089",
+        "secName": "嘉必优",
+        "orgId": "9900033197",
+        "announcementId": "1225441065",
+        "announcementTitle": "嘉必优生物技术(武汉)股份有限公司关于被实施其他风险警示暨停牌的公告",
+        "announcementTime": 1784908800000,
+        "adjunctUrl": "finalpage/2026-07-25/1225441065.PDF",
+        "adjunctSize": 131,
+        "adjunctType": "PDF",
+        "storageTime": null,
+        "columnId": "251302||253201||2705",
+        "pageColumn": "SHKCB",
+        "announcementType": "01010503||010123||012399||012501",
+        "associateAnnouncement": null,
+        "important": null,
+        "batchNum": null,
+        "announcementContent": "",
+        "orgName": null,
+        "tileSecName": "嘉必优",
+        "shortTitle": "嘉必优生物技术(武汉)股份有限公司关于被实施其他风险警示暨停牌的公告",
+        "announcementTypeName": null,
+        "secNameList": null
+      }
+    ],
+    "categoryList": null,
+    "hasMore": false,
+    "totalpages": 0
+  }
+}

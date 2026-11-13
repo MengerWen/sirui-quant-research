@@ -1,0 +1,55 @@
+{
+  "date": "2025-09-15",
+  "code": "603825",
+  "name_now": "ST华扬",
+  "url": "https://www.cninfo.com.cn/new/hisAnnouncement/query",
+  "request": {
+    "pageNum": 1,
+    "pageSize": 30,
+    "tabName": "fulltext",
+    "column": "sse",
+    "stock": "603825,9900024448",
+    "searchkey": "风险警示",
+    "seDate": "2025-06-27~2025-09-15",
+    "sortName": "time",
+    "sortType": "asc",
+    "isHLtitle": "false"
+  },
+  "retrieved_at": "2026-11-13T06:59:49.553201+00:00",
+  "response": {
+    "classifiedAnnouncements": null,
+    "totalSecurities": 0,
+    "totalAnnouncement": 1,
+    "totalRecordNum": 1,
+    "announcements": [
+      {
+        "id": null,
+        "secCode": "603825",
+        "secName": "华扬联众",
+        "orgId": "9900024448",
+        "announcementId": "1224561595",
+        "announcementTitle": "华扬联众数字技术股份有限公司关于实施其他风险警示暨停牌的公告",
+        "announcementTime": 1755878400000,
+        "adjunctUrl": "finalpage/2025-08-23/1224561595.pdf",
+        "adjunctSize": 117,
+        "adjunctType": "PDF",
+        "storageTime": null,
+        "columnId": "250401||251302||2705",
+        "pageColumn": "SHZB",
+        "announcementType": "01010503||010113||012399||012501",
+        "associateAnnouncement": null,
+        "important": null,
+        "batchNum": null,
+        "announcementContent": "",
+        "orgName": null,
+        "tileSecName": "华扬联众",
+        "shortTitle": "华扬联众数字技术股份有限公司关于实施其他风险警示暨停牌的公告",
+        "announcementTypeName": null,
+        "secNameList": null
+      }
+    ],
+    "categoryList": null,
+    "hasMore": false,
+    "totalpages": 0
+  }
+}

@@ -1,0 +1,55 @@
+{
+  "date": "2026-03-16",
+  "code": "002731",
+  "name_now": "萃华退",
+  "url": "https://www.cninfo.com.cn/new/hisAnnouncement/query",
+  "request": {
+    "pageNum": 1,
+    "pageSize": 30,
+    "tabName": "fulltext",
+    "column": "szse",
+    "stock": "002731,9900022974",
+    "searchkey": "风险警示",
+    "seDate": "2025-12-26~2026-03-16",
+    "sortName": "time",
+    "sortType": "asc",
+    "isHLtitle": "false"
+  },
+  "retrieved_at": "2026-11-13T06:59:49.974846+00:00",
+  "response": {
+    "classifiedAnnouncements": null,
+    "totalSecurities": 0,
+    "totalAnnouncement": 1,
+    "totalRecordNum": 1,
+    "announcements": [
+      {
+        "id": null,
+        "secCode": "002731",
+        "secName": "萃华珠宝",
+        "orgId": "9900022974",
+        "announcementId": "1224971967",
+        "announcementTitle": "关于公司主要银行账户被冻结暨股票交易被实施其他风险警示及股票停牌的公告",
+        "announcementTime": 1770393600000,
+        "adjunctUrl": "finalpage/2026-02-07/1224971967.PDF",
+        "adjunctSize": 90,
+        "adjunctType": "PDF",
+        "storageTime": null,
+        "columnId": "09020202||250101||251302||2705",
+        "pageColumn": "SZZB",
+        "announcementType": "01010503||010112||012399||012501",
+        "associateAnnouncement": null,
+        "important": null,
+        "batchNum": null,
+        "announcementContent": "",
+        "orgName": null,
+        "tileSecName": "萃华珠宝",
+        "shortTitle": "关于公司主要银行账户被冻结暨股票交易被实施其他风险警示及股票停牌的公告",
+        "announcementTypeName": null,
+        "secNameList": null
+      }
+    ],
+    "categoryList": null,
+    "hasMore": false,
+    "totalpages": 0
+  }
+}

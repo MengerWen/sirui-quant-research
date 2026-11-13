@@ -1,0 +1,24 @@
+{
+  "verified_at": "2026-11-13T07:17:45.031776+00:00",
+  "checks": [
+    {
+      "script": "audit_csi2000_zero_recovery.py",
+      "exit": 0,
+      "seconds": 1.5535,
+      "output_matches_saved": true
+    },
+    {
+      "script": "audit_csi2000_membership_causes.py",
+      "exit": 0,
+      "seconds": 0.1684,
+      "output_matches_saved": true
+    }
+  ],
+  "official_attachment_hashes": 12,
+  "temp_directory_created": false,
+  "source_phase_commits": [
+    "4e57a4b1c50ea3bf301bca5e39a1b068e76391b8",
+    "5caaef82f0bd1171a25911385ee5d080f80c8c87"
+  ],
+  "call_cap_removed_commit": "e4af8a3007710e1676fe5b85df32ab05087018e4"
+}

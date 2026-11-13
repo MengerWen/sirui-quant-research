@@ -1,0 +1,32 @@
+{
+  "url": "https://www.csindex.com.cn/csindex-home/announcement/queryAnnouncementById?id=3006227",
+  "retrieved_at": "2026-11-13T06:55:43.577555+00:00",
+  "response": {
+    "code": "200",
+    "msg": "Success",
+    "data": {
+      "imgList": [],
+      "enclosureList": [
+        {
+          "id": 3002969,
+          "fileName": "附件：指数样本调整名单.xlsx",
+          "fileUrl": "https://oss-ch.csindex.com.cn/notice/20261013171630-附件：指数样本调整名单.xlsx",
+          "noticeId": 3006227,
+          "createAt": "2026-10-13",
+          "createUser": "1571749098446069762",
+          "updateAt": null,
+          "updateUser": null,
+          "status": 1,
+          "type": 0
+        }
+      ],
+      "id": 3006227,
+      "noticeStatus": 1,
+      "publishDate": "2026-09-09",
+      "title": "关于沪深300等指数样本临时调整的公告",
+      "content": "<div class=\"weditor\"><div class=\"weditor\"><div class=\"weditor\"><div class=\"weditor\"><p><font face=\"微软雅黑\" size=\"3\">　　针对中金公司（601995）换股吸收合并东兴证券（601198）、信达证券（601059）事项，根据指数编制规则，中证指数有限公司决定自东兴证券、信达证券退市日起，对沪深300等指数进行样本调整，调整名单见附件。</font></p><p><font face=\"微软雅黑\" size=\"3\"><br/></font></p><p><a class=\"file iconfont 3002969 xlsx\" target=\"_blank\" href=\"https://oss-ch.csindex.com.cn/notice/20261013171630-附件：指数样本调整名单.xlsx\"><span class=\"ml5\">附件：指数样本调整名单</span></a><font face=\"微软雅黑\" size=\"3\"></font></p><p style=\"text-align: right;\"><font face=\"微软雅黑\" size=\"3\"><br style=\"text-align: right;\"/>中证指数有限公司<br style=\"text-align: right;\"/>2026年9月9日</font></p></div></div></div></div>",
+      "contentSource": "中证指数有限公司"
+    },
+    "success": true
+  }
+}

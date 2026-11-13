@@ -1,0 +1,55 @@
+{
+  "date": "2026-05-11",
+  "code": "300430",
+  "name_now": "*ST益通",
+  "url": "https://www.cninfo.com.cn/new/hisAnnouncement/query",
+  "request": {
+    "pageNum": 1,
+    "pageSize": 30,
+    "tabName": "fulltext",
+    "column": "szse",
+    "stock": "300430,9900023829",
+    "searchkey": "风险警示",
+    "seDate": "2026-02-20~2026-05-11",
+    "sortName": "time",
+    "sortType": "asc",
+    "isHLtitle": "false"
+  },
+  "retrieved_at": "2026-11-13T07:03:49.029414+00:00",
+  "response": {
+    "classifiedAnnouncements": null,
+    "totalSecurities": 0,
+    "totalAnnouncement": 1,
+    "totalRecordNum": 1,
+    "announcements": [
+      {
+        "id": null,
+        "secCode": "300430",
+        "secName": "诚益通",
+        "orgId": "9900023829",
+        "announcementId": "1225268570",
+        "announcementTitle": "关于公司股票交易被实施退市风险警示叠加其他风险警示暨停牌的公告",
+        "announcementTime": 1777478400000,
+        "adjunctUrl": "finalpage/2026-04-30/1225268570.PDF",
+        "adjunctSize": 94,
+        "adjunctType": "PDF",
+        "storageTime": null,
+        "columnId": "09020202||160201||160203||250301||251302||2705",
+        "pageColumn": "SZCY",
+        "announcementType": "01010503||010112||010115||012107||012399||012501",
+        "associateAnnouncement": null,
+        "important": null,
+        "batchNum": null,
+        "announcementContent": "",
+        "orgName": null,
+        "tileSecName": "诚益通",
+        "shortTitle": "关于公司股票交易被实施退市风险警示叠加其他风险警示暨停牌的公告",
+        "announcementTypeName": null,
+        "secNameList": null
+      }
+    ],
+    "categoryList": null,
+    "hasMore": false,
+    "totalpages": 0
+  }
+}

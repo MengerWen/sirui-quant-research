@@ -1,0 +1,55 @@
+{
+  "date": "2026-03-16",
+  "code": "002512",
+  "name_now": "ST达华",
+  "url": "https://www.cninfo.com.cn/new/hisAnnouncement/query",
+  "request": {
+    "pageNum": 1,
+    "pageSize": 30,
+    "tabName": "fulltext",
+    "column": "szse",
+    "stock": "002512,9900016127",
+    "searchkey": "风险警示",
+    "seDate": "2025-12-26~2026-03-16",
+    "sortName": "time",
+    "sortType": "asc",
+    "isHLtitle": "false"
+  },
+  "retrieved_at": "2026-11-13T06:59:49.924390+00:00",
+  "response": {
+    "classifiedAnnouncements": null,
+    "totalSecurities": 0,
+    "totalAnnouncement": 1,
+    "totalRecordNum": 1,
+    "announcements": [
+      {
+        "id": null,
+        "secCode": "002512",
+        "secName": "达华智能",
+        "orgId": "9900016127",
+        "announcementId": "1224989178",
+        "announcementTitle": "关于公司股票交易将被实施其他风险警示暨股票停复牌的提示性公告",
+        "announcementTime": 1772196963000,
+        "adjunctUrl": "finalpage/2026-02-27/1224989178.PDF",
+        "adjunctSize": 94,
+        "adjunctType": "PDF",
+        "storageTime": null,
+        "columnId": "09020202||250101||251302||2705",
+        "pageColumn": "SZZB",
+        "announcementType": "01010503||010112||012399||012501",
+        "associateAnnouncement": null,
+        "important": null,
+        "batchNum": null,
+        "announcementContent": "",
+        "orgName": null,
+        "tileSecName": "达华智能",
+        "shortTitle": "关于公司股票交易将被实施其他风险警示暨股票停复牌的提示性公告",
+        "announcementTypeName": null,
+        "secNameList": null
+      }
+    ],
+    "categoryList": null,
+    "hasMore": false,
+    "totalpages": 0
+  }
+}

@@ -1,0 +1,55 @@
+{
+  "date": "2026-05-11",
+  "code": "601010",
+  "name_now": "ST文峰",
+  "url": "https://www.cninfo.com.cn/new/hisAnnouncement/query",
+  "request": {
+    "pageNum": 1,
+    "pageSize": 30,
+    "tabName": "fulltext",
+    "column": "sse",
+    "stock": "601010,9900019963",
+    "searchkey": "风险警示",
+    "seDate": "2026-02-20~2026-05-11",
+    "sortName": "time",
+    "sortType": "asc",
+    "isHLtitle": "false"
+  },
+  "retrieved_at": "2026-11-13T07:04:02.735278+00:00",
+  "response": {
+    "classifiedAnnouncements": null,
+    "totalSecurities": 0,
+    "totalAnnouncement": 1,
+    "totalRecordNum": 1,
+    "announcements": [
+      {
+        "id": null,
+        "secCode": "601010",
+        "secName": "文峰股份",
+        "orgId": "9900019963",
+        "announcementId": "1225234874",
+        "announcementTitle": "文峰股份关于实施其他风险警示暨停牌的公告",
+        "announcementTime": 1777392000000,
+        "adjunctUrl": "finalpage/2026-04-29/1225234874.PDF",
+        "adjunctSize": 151,
+        "adjunctType": "PDF",
+        "storageTime": null,
+        "columnId": "250401||251302||2705",
+        "pageColumn": "SHZB",
+        "announcementType": "01010503||010113||012399||012501",
+        "associateAnnouncement": null,
+        "important": null,
+        "batchNum": null,
+        "announcementContent": "",
+        "orgName": null,
+        "tileSecName": "文峰股份",
+        "shortTitle": "文峰股份关于实施其他风险警示暨停牌的公告",
+        "announcementTypeName": null,
+        "secNameList": null
+      }
+    ],
+    "categoryList": null,
+    "hasMore": false,
+    "totalpages": 0
+  }
+}

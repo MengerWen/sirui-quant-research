@@ -1,0 +1,98 @@
+{
+  "retrieved_at": "2026-11-13T07:06:24.194776+00:00",
+  "commit": "5caaef82f0bd1171a25911385ee5d080f80c8c87",
+  "exit": 0,
+  "previous_calls": 50,
+  "initializations": 1,
+  "attempts": 3,
+  "records": [
+    {
+      "status": "request_started",
+      "check": "2025-04-14"
+    },
+    {
+      "status": "completed",
+      "check": "2025-04-14",
+      "api": "etf.get_components",
+      "rows": 2001,
+      "columns": [
+        "order_book_id",
+        "trading_date",
+        "stock_code",
+        "stock_amount",
+        "cash_substitute",
+        "cash_substitute_proportion",
+        "fixed_cash_substitute",
+        "redeem_cash_substitute"
+      ],
+      "payload_bytes": 484057,
+      "compressed_bytes": 6820,
+      "payload_sha256": "692ea34a19a9f69b83004371360ba47a7af74a7c655c0594e7ea56736d8907c6",
+      "compressed_sha256": "a7ee9926af386e808144b14cfb72989ba2671c2aa7f2ebf9326ba661019c4475",
+      "seconds": 1.9238568432629108,
+      "python": "/tmp/wangly-sirui-server-environment/ca84a8498b019bf0/venv/bin/python",
+      "rqdatac_version": "3.5.3.1",
+      "file": "rq-pcf-2025-04-14.json.xz"
+    },
+    {
+      "status": "request_started",
+      "check": "2025-04-15"
+    },
+    {
+      "status": "completed",
+      "check": "2025-04-15",
+      "api": "etf.get_components",
+      "rows": 2001,
+      "columns": [
+        "order_book_id",
+        "trading_date",
+        "stock_code",
+        "stock_amount",
+        "cash_substitute",
+        "cash_substitute_proportion",
+        "fixed_cash_substitute",
+        "redeem_cash_substitute"
+      ],
+      "payload_bytes": 484019,
+      "compressed_bytes": 6860,
+      "payload_sha256": "d1d3de4470c85e1f16be4dea081f470b484f24ed96893541754aca7485c9b197",
+      "compressed_sha256": "b4c2d30cfdfd944080c9d2567fdda244755a8f7d0a2dc7d1c33db336da9cc437",
+      "seconds": 0.03332647681236267,
+      "python": "/tmp/wangly-sirui-server-environment/ca84a8498b019bf0/venv/bin/python",
+      "rqdatac_version": "3.5.3.1",
+      "file": "rq-pcf-2025-04-15.json.xz"
+    },
+    {
+      "status": "request_started",
+      "check": "2025-04-16"
+    },
+    {
+      "status": "completed",
+      "check": "2025-04-16",
+      "api": "etf.get_components",
+      "rows": 2001,
+      "columns": [
+        "order_book_id",
+        "trading_date",
+        "stock_code",
+        "stock_amount",
+        "cash_substitute",
+        "cash_substitute_proportion",
+        "fixed_cash_substitute",
+        "redeem_cash_substitute"
+      ],
+      "payload_bytes": 484013,
+      "compressed_bytes": 6836,
+      "payload_sha256": "a2002aa7fb0597248bbef511a35214804069bd36a5317efc0f46b4d13e31c7f8",
+      "compressed_sha256": "1cee6cd933c79e6557638d2b249ab0fcd05bf39fe32e221895518b37102f4d2d",
+      "seconds": 0.03231622278690338,
+      "python": "/tmp/wangly-sirui-server-environment/ca84a8498b019bf0/venv/bin/python",
+      "rqdatac_version": "3.5.3.1",
+      "file": "rq-pcf-2025-04-16.json.xz"
+    }
+  ],
+  "metrics": [
+    "WALL_SECONDS=2.70 CPU_USER=0.90 CPU_SYSTEM=0.19 PEAK_RSS_KIB=487904"
+  ],
+  "stderr_bytes": 381
+}

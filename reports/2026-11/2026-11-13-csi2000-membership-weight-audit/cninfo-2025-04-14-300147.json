@@ -1,0 +1,55 @@
+{
+  "date": "2025-04-14",
+  "code": "300147",
+  "name_now": "*ST香雪",
+  "url": "https://www.cninfo.com.cn/new/hisAnnouncement/query",
+  "request": {
+    "pageNum": 1,
+    "pageSize": 30,
+    "tabName": "fulltext",
+    "column": "szse",
+    "stock": "300147,9900015987",
+    "searchkey": "风险警示",
+    "seDate": "2025-01-24~2025-04-14",
+    "sortName": "time",
+    "sortType": "asc",
+    "isHLtitle": "false"
+  },
+  "retrieved_at": "2026-11-13T06:59:47.980840+00:00",
+  "response": {
+    "classifiedAnnouncements": null,
+    "totalSecurities": 0,
+    "totalAnnouncement": 1,
+    "totalRecordNum": 1,
+    "announcements": [
+      {
+        "id": null,
+        "secCode": "300147",
+        "secName": "香雪制药",
+        "orgId": "9900015987",
+        "announcementId": "1222870257",
+        "announcementTitle": "关于公司股票交易将被实施其他风险警示暨股票停复牌的提示性公告",
+        "announcementTime": 1742745600000,
+        "adjunctUrl": "finalpage/2025-03-24/1222870257.PDF",
+        "adjunctSize": 198,
+        "adjunctType": "PDF",
+        "storageTime": null,
+        "columnId": "09020202||160201||160203||250301||251302||2705",
+        "pageColumn": "SZCY",
+        "announcementType": "01010503||010112||010115||012399||012501",
+        "associateAnnouncement": null,
+        "important": null,
+        "batchNum": null,
+        "announcementContent": "",
+        "orgName": null,
+        "tileSecName": "香雪制药",
+        "shortTitle": "关于公司股票交易将被实施其他风险警示暨股票停复牌的提示性公告",
+        "announcementTypeName": null,
+        "secNameList": null
+      }
+    ],
+    "categoryList": null,
+    "hasMore": false,
+    "totalpages": 0
+  }
+}

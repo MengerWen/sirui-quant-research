@@ -1,0 +1,55 @@
+{
+  "date": "2026-05-11",
+  "code": "002431",
+  "name_now": "ST棕榈",
+  "url": "https://www.cninfo.com.cn/new/hisAnnouncement/query",
+  "request": {
+    "pageNum": 1,
+    "pageSize": 30,
+    "tabName": "fulltext",
+    "column": "szse",
+    "stock": "002431,9900012875",
+    "searchkey": "风险警示",
+    "seDate": "2026-02-20~2026-05-11",
+    "sortName": "time",
+    "sortType": "asc",
+    "isHLtitle": "false"
+  },
+  "retrieved_at": "2026-11-13T06:59:50.829642+00:00",
+  "response": {
+    "classifiedAnnouncements": null,
+    "totalSecurities": 0,
+    "totalAnnouncement": 1,
+    "totalRecordNum": 1,
+    "announcements": [
+      {
+        "id": null,
+        "secCode": "002431",
+        "secName": "棕榈股份",
+        "orgId": "9900012875",
+        "announcementId": "1225193616",
+        "announcementTitle": "关于公司股票被实施其他风险警示暨停复牌公告",
+        "announcementTime": 1777046400000,
+        "adjunctUrl": "finalpage/2026-04-25/1225193616.PDF",
+        "adjunctSize": 145,
+        "adjunctType": "PDF",
+        "storageTime": null,
+        "columnId": "09020202||250101||251302||2705",
+        "pageColumn": "SZZB",
+        "announcementType": "01010503||010112||012399||012501",
+        "associateAnnouncement": null,
+        "important": null,
+        "batchNum": null,
+        "announcementContent": "",
+        "orgName": null,
+        "tileSecName": "棕榈股份",
+        "shortTitle": "关于公司股票被实施其他风险警示暨停复牌公告",
+        "announcementTypeName": null,
+        "secNameList": null
+      }
+    ],
+    "categoryList": null,
+    "hasMore": false,
+    "totalpages": 0
+  }
+}

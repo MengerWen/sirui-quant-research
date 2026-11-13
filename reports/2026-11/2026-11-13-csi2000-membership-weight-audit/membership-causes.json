@@ -1,0 +1,1151 @@
+{
+  "schema": "csi2000-membership-causes-v1",
+  "events": [
+    {
+      "date": "2024-08-07",
+      "category": "调入中证1000",
+      "added": [
+        "688685.XSHG"
+      ],
+      "removed": [
+        {
+          "code": "688332.XSHG",
+          "reason": "调入中证1000",
+          "sources": [
+            "https://oss-ch.csindex.com.cn/notice/20240805161706-指数样本调整名单.xlsx"
+          ]
+        }
+      ],
+      "counts": {
+        "调入中证1000": 1
+      },
+      "evidence_scope": "调出原因已逐股对照；除公告直接列示者外，调入替补及全部生效日仍以米筐名单观察为准。"
+    },
+    {
+      "date": "2024-08-12",
+      "category": "风险警示",
+      "added": [
+        "688291.XSHG"
+      ],
+      "removed": [
+        {
+          "code": "600831.XSHG",
+          "reason": "风险警示",
+          "sources": [
+            "https://static.cninfo.com.cn/finalpage/2024-07-06/1220541955.PDF"
+          ]
+        }
+      ],
+      "counts": {
+        "风险警示": 1
+      },
+      "evidence_scope": "调出原因已逐股对照；除公告直接列示者外，调入替补及全部生效日仍以米筐名单观察为准。"
+    },
+    {
+      "date": "2024-08-26",
+      "category": "调入中证1000",
+      "added": [
+        "001288.XSHE"
+      ],
+      "removed": [
+        {
+          "code": "688300.XSHG",
+          "reason": "调入中证1000",
+          "sources": [
+            "https://oss-ch.csindex.com.cn/notice/20240822155157-指数样本调整名单.xlsx"
+          ]
+        }
+      ],
+      "counts": {
+        "调入中证1000": 1
+      },
+      "evidence_scope": "调出原因已逐股对照；除公告直接列示者外，调入替补及全部生效日仍以米筐名单观察为准。"
+    },
+    {
+      "date": "2024-09-11",
+      "category": "退市",
+      "added": [
+        "300235.XSHE"
+      ],
+      "removed": [
+        {
+          "code": "000861.XSHE",
+          "reason": "退市",
+          "sources": [
+            "https://disc.static.szse.cn/disc/disk03/finalpage/2024-09-06/242e7be7-2f4c-4340-8609-75a9009b527d.PDF"
+          ]
+        }
+      ],
+      "counts": {
+        "退市": 1
+      },
+      "evidence_scope": "调出原因已逐股对照；除公告直接列示者外，调入替补及全部生效日仍以米筐名单观察为准。"
+    },
+    {
+      "date": "2024-09-18",
+      "category": "调入中证1000",
+      "added": [
+        "688428.XSHG"
+      ],
+      "removed": [
+        {
+          "code": "301500.XSHE",
+          "reason": "调入中证1000",
+          "sources": [
+            "https://oss-ch.csindex.com.cn/notice/20240906161814-指数样本调整名单.xlsx"
+          ]
+        }
+      ],
+      "counts": {
+        "调入中证1000": 1
+      },
+      "evidence_scope": "调出原因已逐股对照；除公告直接列示者外，调入替补及全部生效日仍以米筐名单观察为准。"
+    },
+    {
+      "date": "2025-03-17",
+      "category": "调入中证1000",
+      "added": [
+        "603020.XSHG"
+      ],
+      "removed": [
+        {
+          "code": "300360.XSHE",
+          "reason": "调入中证1000",
+          "sources": [
+            "https://oss-ch.csindex.com.cn/notice/20250307171319-指数样本调整名单.xlsx"
+          ]
+        }
+      ],
+      "counts": {
+        "调入中证1000": 1
+      },
+      "evidence_scope": "调出原因已逐股对照；除公告直接列示者外，调入替补及全部生效日仍以米筐名单观察为准。"
+    },
+    {
+      "date": "2025-04-14",
+      "category": "风险警示与调入中证1000并存",
+      "added": [
+        "002692.XSHE",
+        "300936.XSHE",
+        "301176.XSHE",
+        "688793.XSHG"
+      ],
+      "removed": [
+        {
+          "code": "000793.XSHE",
+          "reason": "风险警示",
+          "sources": [
+            "https://static.cninfo.com.cn/finalpage/2025-03-17/1222807374.PDF"
+          ]
+        },
+        {
+          "code": "300052.XSHE",
+          "reason": "风险警示",
+          "sources": [
+            "https://static.cninfo.com.cn/finalpage/2025-03-17/1222806463.PDF"
+          ]
+        },
+        {
+          "code": "300147.XSHE",
+          "reason": "风险警示",
+          "sources": [
+            "https://static.cninfo.com.cn/finalpage/2025-03-24/1222870257.PDF"
+          ]
+        },
+        {
+          "code": "301004.XSHE",
+          "reason": "调入中证1000",
+          "sources": [
+            "https://oss-ch.csindex.com.cn/notice/20250408163642-指数样本调整名单.xlsx"
+          ]
+        }
+      ],
+      "counts": {
+        "风险警示": 3,
+        "调入中证1000": 1
+      },
+      "evidence_scope": "调出原因已逐股对照；除公告直接列示者外，调入替补及全部生效日仍以米筐名单观察为准。"
+    },
+    {
+      "date": "2025-05-12",
+      "category": "风险警示与调入中证1000并存",
+      "added": [
+        "001206.XSHE",
+        "002159.XSHE",
+        "002753.XSHE",
+        "002893.XSHE",
+        "300407.XSHE",
+        "300701.XSHE",
+        "300720.XSHE",
+        "300956.XSHE",
+        "301016.XSHE",
+        "301036.XSHE",
+        "301577.XSHE",
+        "301578.XSHE",
+        "301588.XSHE",
+        "600250.XSHG",
+        "600371.XSHG",
+        "603016.XSHG",
+        "603037.XSHG",
+        "603201.XSHG",
+        "603577.XSHG",
+        "603607.XSHG",
+        "603726.XSHG",
+        "605169.XSHG",
+        "605488.XSHG",
+        "688090.XSHG",
+        "688592.XSHG",
+        "688651.XSHG",
+        "688682.XSHG",
+        "688689.XSHG",
+        "688693.XSHG"
+      ],
+      "removed": [
+        {
+          "code": "000518.XSHE",
+          "reason": "风险警示",
+          "sources": [
+            "https://static.cninfo.com.cn/finalpage/2025-04-29/1223383966.PDF"
+          ]
+        },
+        {
+          "code": "000589.XSHE",
+          "reason": "调入中证1000",
+          "sources": [
+            "https://oss-ch.csindex.com.cn/notice/20250507145455-指数样本调整名单.xlsx"
+          ]
+        },
+        {
+          "code": "002047.XSHE",
+          "reason": "风险警示",
+          "sources": [
+            "https://static.cninfo.com.cn/finalpage/2025-04-25/1223286801.PDF"
+          ]
+        },
+        {
+          "code": "002253.XSHE",
+          "reason": "风险警示",
+          "sources": [
+            "https://static.cninfo.com.cn/finalpage/2025-04-28/1223327490.PDF"
+          ]
+        },
+        {
+          "code": "002305.XSHE",
+          "reason": "风险警示",
+          "sources": [
+            "https://static.cninfo.com.cn/finalpage/2025-04-29/1223381687.PDF"
+          ]
+        },
+        {
+          "code": "002306.XSHE",
+          "reason": "风险警示",
+          "sources": [
+            "https://static.cninfo.com.cn/finalpage/2025-04-15/1223097496.PDF"
+          ]
+        },
+        {
+          "code": "002529.XSHE",
+          "reason": "风险警示",
+          "sources": [
+            "https://static.cninfo.com.cn/finalpage/2025-04-28/1223330239.PDF"
+          ]
+        },
+        {
+          "code": "002630.XSHE",
+          "reason": "风险警示",
+          "sources": [
+            "https://static.cninfo.com.cn/finalpage/2025-04-29/1223390829.PDF"
+          ]
+        },
+        {
+          "code": "002693.XSHE",
+          "reason": "风险警示",
+          "sources": [
+            "https://static.cninfo.com.cn/finalpage/2025-04-29/1223384524.PDF"
+          ]
+        },
+        {
+          "code": "002762.XSHE",
+          "reason": "风险警示",
+          "sources": [
+            "https://static.cninfo.com.cn/finalpage/2025-04-23/1223221720.PDF"
+          ]
+        },
+        {
+          "code": "003032.XSHE",
+          "reason": "风险警示",
+          "sources": [
+            "https://static.cninfo.com.cn/finalpage/2025-04-22/1223197666.PDF"
+          ]
+        },
+        {
+          "code": "300093.XSHE",
+          "reason": "风险警示",
+          "sources": [
+            "https://static.cninfo.com.cn/finalpage/2025-04-29/1223386116.PDF"
+          ]
+        },
+        {
+          "code": "300211.XSHE",
+          "reason": "风险警示",
+          "sources": [
+            "https://static.cninfo.com.cn/finalpage/2025-04-30/1223413745.PDF"
+          ]
+        },
+        {
+          "code": "300326.XSHE",
+          "reason": "风险警示",
+          "sources": [
+            "https://static.cninfo.com.cn/finalpage/2025-04-29/1223385365.PDF",
+            "https://static.cninfo.com.cn/finalpage/2025-04-30/1223425489.PDF"
+          ]
+        },
+        {
+          "code": "300344.XSHE",
+          "reason": "风险警示",
+          "sources": [
+            "https://static.cninfo.com.cn/finalpage/2025-04-29/1223388116.PDF"
+          ]
+        },
+        {
+          "code": "300561.XSHE",
+          "reason": "风险警示",
+          "sources": [
+            "https://static.cninfo.com.cn/finalpage/2025-04-23/1223222831.pdf"
+          ]
+        },
+        {
+          "code": "301215.XSHE",
+          "reason": "调入中证1000",
+          "sources": [
+            "https://oss-ch.csindex.com.cn/notice/20250507145455-指数样本调整名单.xlsx"
+          ]
+        },
+        {
+          "code": "301377.XSHE",
+          "reason": "调入中证1000",
+          "sources": [
+            "https://oss-ch.csindex.com.cn/notice/20250507145455-指数样本调整名单.xlsx"
+          ]
+        },
+        {
+          "code": "600130.XSHG",
+          "reason": "风险警示",
+          "sources": [
+            "https://static.cninfo.com.cn/finalpage/2025-04-29/1223373967.PDF"
+          ]
+        },
+        {
+          "code": "600200.XSHG",
+          "reason": "风险警示",
+          "sources": [
+            "https://static.cninfo.com.cn/finalpage/2025-04-30/1223419400.PDF"
+          ]
+        },
+        {
+          "code": "600228.XSHG",
+          "reason": "风险警示",
+          "sources": [
+            "https://static.cninfo.com.cn/finalpage/2025-04-25/1223283641.PDF"
+          ]
+        },
+        {
+          "code": "600238.XSHG",
+          "reason": "风险警示",
+          "sources": [
+            "https://static.cninfo.com.cn/finalpage/2025-04-30/1223425798.PDF"
+          ]
+        },
+        {
+          "code": "600525.XSHG",
+          "reason": "风险警示",
+          "sources": [
+            "https://static.cninfo.com.cn/finalpage/2025-04-29/1223389882.PDF"
+          ]
+        },
+        {
+          "code": "600636.XSHG",
+          "reason": "风险警示",
+          "sources": [
+            "https://static.cninfo.com.cn/finalpage/2025-04-26/1223306440.PDF"
+          ]
+        },
+        {
+          "code": "600892.XSHG",
+          "reason": "风险警示",
+          "sources": [
+            "https://static.cninfo.com.cn/finalpage/2025-04-30/1223426421.PDF"
+          ]
+        },
+        {
+          "code": "601089.XSHG",
+          "reason": "调入中证1000",
+          "sources": [
+            "https://oss-ch.csindex.com.cn/notice/20250507145455-指数样本调整名单.xlsx"
+          ]
+        },
+        {
+          "code": "603227.XSHG",
+          "reason": "调入中证1000",
+          "sources": [
+            "https://oss-ch.csindex.com.cn/notice/20250507145455-指数样本调整名单.xlsx"
+          ]
+        },
+        {
+          "code": "603261.XSHG",
+          "reason": "风险警示",
+          "sources": [
+            "https://static.cninfo.com.cn/finalpage/2025-04-26/1223317101.PDF"
+          ]
+        },
+        {
+          "code": "605199.XSHG",
+          "reason": "风险警示",
+          "sources": [
+            "https://static.cninfo.com.cn/finalpage/2025-04-29/1223387331.PDF"
+          ]
+        }
+      ],
+      "counts": {
+        "风险警示": 24,
+        "调入中证1000": 5
+      },
+      "evidence_scope": "调出原因已逐股对照；除公告直接列示者外，调入替补及全部生效日仍以米筐名单观察为准。"
+    },
+    {
+      "date": "2025-08-11",
+      "category": "调入中证1000",
+      "added": [
+        "301042.XSHE",
+        "603500.XSHG"
+      ],
+      "removed": [
+        {
+          "code": "002543.XSHE",
+          "reason": "调入中证1000",
+          "sources": [
+            "https://oss-ch.csindex.com.cn/notice/20250805165545-指数样本调整名单.xls"
+          ]
+        },
+        {
+          "code": "300917.XSHE",
+          "reason": "调入中证1000",
+          "sources": [
+            "https://oss-ch.csindex.com.cn/notice/20250805165545-指数样本调整名单.xls"
+          ]
+        },
+        {
+          "code": "688660.XSHG",
+          "reason": "调入中证1000",
+          "sources": [
+            "https://oss-ch.csindex.com.cn/notice/20250805165545-指数样本调整名单.xls"
+          ]
+        }
+      ],
+      "counts": {
+        "调入中证1000": 3
+      },
+      "evidence_scope": "调出原因已逐股对照；除公告直接列示者外，调入替补及全部生效日仍以米筐名单观察为准。"
+    },
+    {
+      "date": "2025-09-15",
+      "category": "风险警示",
+      "added": [
+        "603683.XSHG"
+      ],
+      "removed": [
+        {
+          "code": "603825.XSHG",
+          "reason": "风险警示",
+          "sources": [
+            "https://static.cninfo.com.cn/finalpage/2025-08-23/1224561595.pdf"
+          ]
+        }
+      ],
+      "counts": {
+        "风险警示": 1
+      },
+      "evidence_scope": "调出原因已逐股对照；除公告直接列示者外，调入替补及全部生效日仍以米筐名单观察为准。"
+    },
+    {
+      "date": "2025-10-13",
+      "category": "风险警示",
+      "added": [],
+      "removed": [
+        {
+          "code": "600624.XSHG",
+          "reason": "风险警示",
+          "sources": [
+            "https://static.cninfo.com.cn/finalpage/2025-09-20/1224672384.PDF"
+          ]
+        }
+      ],
+      "counts": {
+        "风险警示": 1
+      },
+      "evidence_scope": "调出原因已逐股对照；除公告直接列示者外，调入替补及全部生效日仍以米筐名单观察为准。"
+    },
+    {
+      "date": "2025-11-17",
+      "category": "风险警示",
+      "added": [
+        "603150.XSHG",
+        "603286.XSHG"
+      ],
+      "removed": [
+        {
+          "code": "000698.XSHE",
+          "reason": "风险警示",
+          "sources": [
+            "https://static.cninfo.com.cn/finalpage/2025-10-01/1224696715.PDF"
+          ]
+        },
+        {
+          "code": "002122.XSHE",
+          "reason": "风险警示",
+          "sources": [
+            "https://static.cninfo.com.cn/finalpage/2025-10-30/1224768534.PDF"
+          ]
+        }
+      ],
+      "counts": {
+        "风险警示": 2
+      },
+      "evidence_scope": "调出原因已逐股对照；除公告直接列示者外，调入替补及全部生效日仍以米筐名单观察为准。"
+    },
+    {
+      "date": "2026-01-12",
+      "category": "风险警示与调入中证1000并存",
+      "added": [
+        "002862.XSHE",
+        "603020.XSHG",
+        "605500.XSHG"
+      ],
+      "removed": [
+        {
+          "code": "002055.XSHE",
+          "reason": "风险警示",
+          "sources": [
+            "https://static.cninfo.com.cn/finalpage/2025-12-31/1224914902.PDF"
+          ]
+        },
+        {
+          "code": "300173.XSHE",
+          "reason": "风险警示",
+          "sources": [
+            "https://static.cninfo.com.cn/finalpage/2025-12-20/1224888619.PDF"
+          ]
+        },
+        {
+          "code": "301101.XSHE",
+          "reason": "调入中证1000",
+          "sources": [
+            "https://oss-ch.csindex.com.cn/notice/20260106171931-指数样本调整名单.xlsx"
+          ]
+        }
+      ],
+      "counts": {
+        "风险警示": 2,
+        "调入中证1000": 1
+      },
+      "evidence_scope": "调出原因已逐股对照；除公告直接列示者外，调入替补及全部生效日仍以米筐名单观察为准。"
+    },
+    {
+      "date": "2026-02-05",
+      "category": "调入中证1000",
+      "added": [
+        "301557.XSHE"
+      ],
+      "removed": [
+        {
+          "code": "688486.XSHG",
+          "reason": "调入中证1000",
+          "sources": [
+            "https://oss-ch.csindex.com.cn/notice/20260130153742-指数样本调整名单.xlsx"
+          ]
+        }
+      ],
+      "counts": {
+        "调入中证1000": 1
+      },
+      "evidence_scope": "调出原因已逐股对照；除公告直接列示者外，调入替补及全部生效日仍以米筐名单观察为准。"
+    },
+    {
+      "date": "2026-03-16",
+      "category": "风险警示",
+      "added": [
+        "300871.XSHE",
+        "605259.XSHG"
+      ],
+      "removed": [
+        {
+          "code": "002512.XSHE",
+          "reason": "风险警示",
+          "sources": [
+            "https://static.cninfo.com.cn/finalpage/2026-02-27/1224989178.PDF"
+          ]
+        },
+        {
+          "code": "002731.XSHE",
+          "reason": "风险警示",
+          "sources": [
+            "https://static.cninfo.com.cn/finalpage/2026-02-07/1224971967.PDF"
+          ]
+        }
+      ],
+      "counts": {
+        "风险警示": 2
+      },
+      "evidence_scope": "调出原因已逐股对照；除公告直接列示者外，调入替补及全部生效日仍以米筐名单观察为准。"
+    },
+    {
+      "date": "2026-04-13",
+      "category": "风险警示",
+      "added": [
+        "003016.XSHE",
+        "603948.XSHG"
+      ],
+      "removed": [
+        {
+          "code": "002538.XSHE",
+          "reason": "风险警示",
+          "sources": [
+            "https://static.cninfo.com.cn/finalpage/2026-03-27/1225045525.PDF"
+          ]
+        },
+        {
+          "code": "603429.XSHG",
+          "reason": "风险警示",
+          "sources": [
+            "https://static.cninfo.com.cn/finalpage/2026-03-21/1225022358.PDF"
+          ]
+        }
+      ],
+      "counts": {
+        "风险警示": 2
+      },
+      "evidence_scope": "调出原因已逐股对照；除公告直接列示者外，调入替补及全部生效日仍以米筐名单观察为准。"
+    },
+    {
+      "date": "2026-05-11",
+      "category": "风险警示与调入中证1000并存",
+      "added": [
+        "000407.XSHE",
+        "000565.XSHE",
+        "001367.XSHE",
+        "002098.XSHE",
+        "002107.XSHE",
+        "002278.XSHE",
+        "002674.XSHE",
+        "002774.XSHE",
+        "002811.XSHE",
+        "003036.XSHE",
+        "300050.XSHE",
+        "300132.XSHE",
+        "300150.XSHE",
+        "300427.XSHE",
+        "300512.XSHE",
+        "300644.XSHE",
+        "300746.XSHE",
+        "300789.XSHE",
+        "300819.XSHE",
+        "300897.XSHE",
+        "300920.XSHE",
+        "300960.XSHE",
+        "301008.XSHE",
+        "301032.XSHE",
+        "301066.XSHE",
+        "301331.XSHE",
+        "301468.XSHE",
+        "603076.XSHG",
+        "603086.XSHG",
+        "603163.XSHG",
+        "603585.XSHG",
+        "603655.XSHG",
+        "603657.XSHG",
+        "603790.XSHG",
+        "603928.XSHG",
+        "605169.XSHG",
+        "688077.XSHG",
+        "688109.XSHG",
+        "688199.XSHG",
+        "688273.XSHG",
+        "688379.XSHG"
+      ],
+      "removed": [
+        {
+          "code": "000010.XSHE",
+          "reason": "风险警示",
+          "sources": [
+            "https://static.cninfo.com.cn/finalpage/2026-04-29/1225251716.PDF"
+          ]
+        },
+        {
+          "code": "000078.XSHE",
+          "reason": "风险警示",
+          "sources": [
+            "https://static.cninfo.com.cn/finalpage/2026-04-30/1225269098.PDF"
+          ]
+        },
+        {
+          "code": "000610.XSHE",
+          "reason": "风险警示",
+          "sources": [
+            "https://static.cninfo.com.cn/finalpage/2026-04-24/1225173668.PDF"
+          ]
+        },
+        {
+          "code": "000639.XSHE",
+          "reason": "风险警示",
+          "sources": [
+            "https://static.cninfo.com.cn/finalpage/2026-04-29/1225247389.PDF"
+          ]
+        },
+        {
+          "code": "000677.XSHE",
+          "reason": "风险警示",
+          "sources": [
+            "https://static.cninfo.com.cn/finalpage/2026-04-30/1225266382.PDF"
+          ]
+        },
+        {
+          "code": "000838.XSHE",
+          "reason": "风险警示",
+          "sources": [
+            "https://static.cninfo.com.cn/finalpage/2026-04-24/1225170536.PDF"
+          ]
+        },
+        {
+          "code": "000911.XSHE",
+          "reason": "风险警示",
+          "sources": [
+            "https://static.cninfo.com.cn/finalpage/2026-04-29/1225245896.PDF"
+          ]
+        },
+        {
+          "code": "001382.XSHE",
+          "reason": "调入中证1000",
+          "sources": [
+            "https://oss-ch.csindex.com.cn/notice/20260506173749-指数样本调整名单.xlsx"
+          ]
+        },
+        {
+          "code": "002082.XSHE",
+          "reason": "风险警示",
+          "sources": [
+            "https://static.cninfo.com.cn/finalpage/2026-04-30/1225268899.PDF"
+          ]
+        },
+        {
+          "code": "002102.XSHE",
+          "reason": "风险警示",
+          "sources": [
+            "https://static.cninfo.com.cn/finalpage/2026-04-29/1225251583.PDF"
+          ]
+        },
+        {
+          "code": "002121.XSHE",
+          "reason": "调入中证1000",
+          "sources": [
+            "https://oss-ch.csindex.com.cn/notice/20260506173749-指数样本调整名单.xlsx"
+          ]
+        },
+        {
+          "code": "002175.XSHE",
+          "reason": "风险警示",
+          "sources": [
+            "https://static.cninfo.com.cn/finalpage/2026-04-29/1225227092.PDF"
+          ]
+        },
+        {
+          "code": "002198.XSHE",
+          "reason": "风险警示",
+          "sources": [
+            "https://static.cninfo.com.cn/finalpage/2026-04-30/1225265919.PDF"
+          ]
+        },
+        {
+          "code": "002227.XSHE",
+          "reason": "风险警示",
+          "sources": [
+            "https://static.cninfo.com.cn/finalpage/2026-04-21/1225133126.PDF"
+          ]
+        },
+        {
+          "code": "002323.XSHE",
+          "reason": "风险警示",
+          "sources": [
+            "https://static.cninfo.com.cn/finalpage/2026-04-29/1225251686.PDF"
+          ]
+        },
+        {
+          "code": "002431.XSHE",
+          "reason": "风险警示",
+          "sources": [
+            "https://static.cninfo.com.cn/finalpage/2026-04-25/1225193616.PDF"
+          ]
+        },
+        {
+          "code": "002514.XSHE",
+          "reason": "风险警示",
+          "sources": [
+            "https://static.cninfo.com.cn/finalpage/2026-04-30/1225266381.PDF"
+          ]
+        },
+        {
+          "code": "002547.XSHE",
+          "reason": "风险警示",
+          "sources": [
+            "https://static.cninfo.com.cn/finalpage/2026-04-29/1225249078.PDF"
+          ]
+        },
+        {
+          "code": "002598.XSHE",
+          "reason": "风险警示",
+          "sources": [
+            "https://static.cninfo.com.cn/finalpage/2026-04-04/1225080609.PDF"
+          ]
+        },
+        {
+          "code": "002667.XSHE",
+          "reason": "风险警示",
+          "sources": [
+            "https://static.cninfo.com.cn/finalpage/2026-04-30/1225269071.PDF"
+          ]
+        },
+        {
+          "code": "002726.XSHE",
+          "reason": "风险警示",
+          "sources": [
+            "https://static.cninfo.com.cn/finalpage/2026-04-29/1225252038.PDF"
+          ]
+        },
+        {
+          "code": "002827.XSHE",
+          "reason": "调入中证1000",
+          "sources": [
+            "https://oss-ch.csindex.com.cn/notice/20260506173749-指数样本调整名单.xlsx"
+          ]
+        },
+        {
+          "code": "002977.XSHE",
+          "reason": "风险警示",
+          "sources": [
+            "https://static.cninfo.com.cn/finalpage/2026-04-23/1225156047.PDF"
+          ]
+        },
+        {
+          "code": "300081.XSHE",
+          "reason": "风险警示",
+          "sources": [
+            "https://static.cninfo.com.cn/finalpage/2026-04-03/1225080773.pdf"
+          ]
+        },
+        {
+          "code": "300245.XSHE",
+          "reason": "风险警示",
+          "sources": [
+            "https://static.cninfo.com.cn/finalpage/2026-04-28/1225219856.PDF"
+          ]
+        },
+        {
+          "code": "300396.XSHE",
+          "reason": "风险警示",
+          "sources": [
+            "https://static.cninfo.com.cn/finalpage/2026-05-08/1225284651.PDF"
+          ]
+        },
+        {
+          "code": "300430.XSHE",
+          "reason": "风险警示",
+          "sources": [
+            "https://static.cninfo.com.cn/finalpage/2026-04-30/1225268570.PDF"
+          ]
+        },
+        {
+          "code": "300872.XSHE",
+          "reason": "调入中证1000",
+          "sources": [
+            "https://oss-ch.csindex.com.cn/notice/20260506173749-指数样本调整名单.xlsx"
+          ]
+        },
+        {
+          "code": "301030.XSHE",
+          "reason": "风险警示",
+          "sources": [
+            "https://static.cninfo.com.cn/finalpage/2026-04-30/1225268780.PDF"
+          ]
+        },
+        {
+          "code": "600053.XSHG",
+          "reason": "风险警示",
+          "sources": [
+            "https://static.cninfo.com.cn/finalpage/2026-04-29/1225250914.PDF"
+          ]
+        },
+        {
+          "code": "600180.XSHG",
+          "reason": "风险警示",
+          "sources": [
+            "https://static.cninfo.com.cn/finalpage/2026-04-29/1225251103.PDF"
+          ]
+        },
+        {
+          "code": "600187.XSHG",
+          "reason": "风险警示",
+          "sources": [
+            "https://static.cninfo.com.cn/finalpage/2026-04-30/1225268438.PDF"
+          ]
+        },
+        {
+          "code": "600226.XSHG",
+          "reason": "调入中证1000",
+          "sources": [
+            "https://oss-ch.csindex.com.cn/notice/20260506173749-指数样本调整名单.xlsx"
+          ]
+        },
+        {
+          "code": "600239.XSHG",
+          "reason": "风险警示",
+          "sources": [
+            "https://static.cninfo.com.cn/finalpage/2026-04-29/1225250502.PDF"
+          ]
+        },
+        {
+          "code": "600476.XSHG",
+          "reason": "风险警示",
+          "sources": [
+            "https://static.cninfo.com.cn/finalpage/2026-04-28/1225222498.PDF",
+            "https://static.cninfo.com.cn/finalpage/2026-04-29/1225227384.PDF"
+          ]
+        },
+        {
+          "code": "600537.XSHG",
+          "reason": "风险警示",
+          "sources": [
+            "https://static.cninfo.com.cn/finalpage/2026-04-28/1225208200.PDF",
+            "https://static.cninfo.com.cn/finalpage/2026-04-29/1225228133.PDF"
+          ]
+        },
+        {
+          "code": "600730.XSHG",
+          "reason": "风险警示",
+          "sources": [
+            "https://static.cninfo.com.cn/finalpage/2026-04-25/1225182732.PDF"
+          ]
+        },
+        {
+          "code": "600818.XSHG",
+          "reason": "风险警示",
+          "sources": [
+            "https://static.cninfo.com.cn/finalpage/2026-04-28/1225221644.PDF"
+          ]
+        },
+        {
+          "code": "600965.XSHG",
+          "reason": "风险警示",
+          "sources": [
+            "https://static.cninfo.com.cn/finalpage/2026-04-30/1225266131.PDF"
+          ]
+        },
+        {
+          "code": "601010.XSHG",
+          "reason": "风险警示",
+          "sources": [
+            "https://static.cninfo.com.cn/finalpage/2026-04-29/1225234874.PDF"
+          ]
+        },
+        {
+          "code": "603008.XSHG",
+          "reason": "风险警示",
+          "sources": [
+            "https://static.cninfo.com.cn/finalpage/2026-04-25/1225185958.PDF"
+          ]
+        },
+        {
+          "code": "603189.XSHG",
+          "reason": "风险警示",
+          "sources": [
+            "https://static.cninfo.com.cn/finalpage/2026-04-30/1225265981.PDF"
+          ]
+        },
+        {
+          "code": "603359.XSHG",
+          "reason": "风险警示",
+          "sources": [
+            "https://static.cninfo.com.cn/finalpage/2026-04-29/1225256589.PDF"
+          ]
+        },
+        {
+          "code": "603378.XSHG",
+          "reason": "风险警示",
+          "sources": [
+            "https://static.cninfo.com.cn/finalpage/2026-04-30/1225268165.PDF",
+            "https://static.cninfo.com.cn/finalpage/2026-05-01/1225272915.PDF"
+          ]
+        },
+        {
+          "code": "603718.XSHG",
+          "reason": "风险警示",
+          "sources": [
+            "https://static.cninfo.com.cn/finalpage/2026-04-30/1225261829.PDF"
+          ]
+        },
+        {
+          "code": "603922.XSHG",
+          "reason": "风险警示",
+          "sources": [
+            "https://static.cninfo.com.cn/finalpage/2026-04-29/1225235683.PDF"
+          ]
+        },
+        {
+          "code": "605336.XSHG",
+          "reason": "风险警示",
+          "sources": [
+            "https://static.cninfo.com.cn/finalpage/2026-04-22/1225139423.PDF"
+          ]
+        },
+        {
+          "code": "688033.XSHG",
+          "reason": "风险警示",
+          "sources": [
+            "https://static.cninfo.com.cn/finalpage/2026-04-30/1225262123.PDF"
+          ]
+        },
+        {
+          "code": "688066.XSHG",
+          "reason": "风险警示",
+          "sources": [
+            "https://static.cninfo.com.cn/finalpage/2026-04-30/1225265910.PDF"
+          ]
+        },
+        {
+          "code": "688102.XSHG",
+          "reason": "调入中证1000",
+          "sources": [
+            "https://oss-ch.csindex.com.cn/notice/20260506173749-指数样本调整名单.xlsx"
+          ]
+        },
+        {
+          "code": "688201.XSHG",
+          "reason": "风险警示",
+          "sources": [
+            "https://static.cninfo.com.cn/finalpage/2026-04-28/1225207508.PDF"
+          ]
+        },
+        {
+          "code": "688622.XSHG",
+          "reason": "风险警示",
+          "sources": [
+            "https://static.cninfo.com.cn/finalpage/2026-04-29/1225239101.PDF"
+          ]
+        }
+      ],
+      "counts": {
+        "风险警示": 46,
+        "调入中证1000": 6
+      },
+      "evidence_scope": "调出原因已逐股对照；除公告直接列示者外，调入替补及全部生效日仍以米筐名单观察为准。"
+    },
+    {
+      "date": "2026-08-17",
+      "category": "风险警示",
+      "added": [
+        "301386.XSHE",
+        "688592.XSHG"
+      ],
+      "removed": [
+        {
+          "code": "600530.XSHG",
+          "reason": "风险警示",
+          "sources": [
+            "https://static.cninfo.com.cn/finalpage/2026-08-01/1225452476.PDF"
+          ]
+        },
+        {
+          "code": "688089.XSHG",
+          "reason": "风险警示",
+          "sources": [
+            "https://static.cninfo.com.cn/finalpage/2026-07-25/1225441065.PDF"
+          ]
+        }
+      ],
+      "counts": {
+        "风险警示": 2
+      },
+      "evidence_scope": "调出原因已逐股对照；除公告直接列示者外，调入替补及全部生效日仍以米筐名单观察为准。"
+    },
+    {
+      "date": "2026-09-14",
+      "category": "风险警示",
+      "added": [
+        "603608.XSHG"
+      ],
+      "removed": [
+        {
+          "code": "301117.XSHE",
+          "reason": "风险警示",
+          "sources": [
+            "https://static.cninfo.com.cn/finalpage/2026-08-24/1225493909.pdf"
+          ]
+        }
+      ],
+      "counts": {
+        "风险警示": 1
+      },
+      "evidence_scope": "调出原因已逐股对照；除公告直接列示者外，调入替补及全部生效日仍以米筐名单观察为准。"
+    },
+    {
+      "date": "2026-10-12",
+      "category": "调入中证1000",
+      "added": [
+        "002259.XSHE"
+      ],
+      "removed": [
+        {
+          "code": "300277.XSHE",
+          "reason": "调入中证1000",
+          "sources": [
+            "https://oss-ch.csindex.com.cn/notice/20261008162847-指数样本调整名单.xlsx"
+          ]
+        }
+      ],
+      "counts": {
+        "调入中证1000": 1
+      },
+      "evidence_scope": "调出原因已逐股对照；除公告直接列示者外，调入替补及全部生效日仍以米筐名单观察为准。"
+    },
+    {
+      "date": "2026-10-19",
+      "category": "调入中证1000",
+      "added": [
+        "001268.XSHE"
+      ],
+      "removed": [
+        {
+          "code": "603680.XSHG",
+          "reason": "调入中证1000",
+          "sources": [
+            "https://oss-ch.csindex.com.cn/notice/20261013171630-附件：指数样本调整名单.xlsx"
+          ]
+        }
+      ],
+      "counts": {
+        "调入中证1000": 1
+      },
+      "evidence_scope": "调出原因已逐股对照；除公告直接列示者外，调入替补及全部生效日仍以米筐名单观察为准。"
+    }
+  ],
+  "event_counts": {
+    "调入中证1000": 8,
+    "风险警示": 8,
+    "退市": 1,
+    "风险警示与调入中证1000并存": 4
+  },
+  "removal_counts": {
+    "调入中证1000": 23,
+    "风险警示": 87,
+    "退市": 1
+  },
+  "scope": "已保留的沪深名单，非完整含北交所名单；不将调入调出数量差直接解释为数据缺失。"
+}

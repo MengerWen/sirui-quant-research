@@ -1,0 +1,55 @@
+{
+  "date": "2026-05-11",
+  "code": "600180",
+  "name_now": "*ST瑞茂",
+  "url": "https://www.cninfo.com.cn/new/hisAnnouncement/query",
+  "request": {
+    "pageNum": 1,
+    "pageSize": 30,
+    "tabName": "fulltext",
+    "column": "sse",
+    "stock": "600180,gssh0600180",
+    "searchkey": "风险警示",
+    "seDate": "2026-02-20~2026-05-11",
+    "sortName": "time",
+    "sortType": "asc",
+    "isHLtitle": "false"
+  },
+  "retrieved_at": "2026-11-13T07:03:52.741655+00:00",
+  "response": {
+    "classifiedAnnouncements": null,
+    "totalSecurities": 0,
+    "totalAnnouncement": 1,
+    "totalRecordNum": 1,
+    "announcements": [
+      {
+        "id": null,
+        "secCode": "600180",
+        "secName": "瑞茂通",
+        "orgId": "gssh0600180",
+        "announcementId": "1225251103",
+        "announcementTitle": "瑞茂通关于公司股票被实施退市风险警示并叠加其他风险警示暨停牌的公告",
+        "announcementTime": 1777392000000,
+        "adjunctUrl": "finalpage/2026-04-29/1225251103.PDF",
+        "adjunctSize": 116,
+        "adjunctType": "PDF",
+        "storageTime": null,
+        "columnId": "250401||251302||2705",
+        "pageColumn": "SHZB",
+        "announcementType": "01010503||010113||012107||012399||012501",
+        "associateAnnouncement": null,
+        "important": null,
+        "batchNum": null,
+        "announcementContent": "",
+        "orgName": null,
+        "tileSecName": "瑞茂通",
+        "shortTitle": "瑞茂通关于公司股票被实施退市风险警示并叠加其他风险警示暨停牌的公告",
+        "announcementTypeName": null,
+        "secNameList": null
+      }
+    ],
+    "categoryList": null,
+    "hasMore": false,
+    "totalpages": 0
+  }
+}

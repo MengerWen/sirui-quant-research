@@ -1,0 +1,55 @@
+{
+  "date": "2024-08-12",
+  "code": "600831",
+  "name_now": "广电网络",
+  "url": "https://www.cninfo.com.cn/new/hisAnnouncement/query",
+  "request": {
+    "pageNum": 1,
+    "pageSize": 30,
+    "tabName": "fulltext",
+    "column": "sse",
+    "stock": "600831,gssh0600831",
+    "searchkey": "风险警示",
+    "seDate": "2024-05-24~2024-08-12",
+    "sortName": "time",
+    "sortType": "asc",
+    "isHLtitle": "false"
+  },
+  "retrieved_at": "2026-11-13T06:59:47.819052+00:00",
+  "response": {
+    "classifiedAnnouncements": null,
+    "totalSecurities": 0,
+    "totalAnnouncement": 1,
+    "totalRecordNum": 1,
+    "announcements": [
+      {
+        "id": null,
+        "secCode": "600831",
+        "secName": "广电网络",
+        "orgId": "gssh0600831",
+        "announcementId": "1220541955",
+        "announcementTitle": "关于实施其他风险警示暨停牌的公告",
+        "announcementTime": 1720195200000,
+        "adjunctUrl": "finalpage/2024-07-06/1220541955.PDF",
+        "adjunctSize": 595,
+        "adjunctType": "PDF",
+        "storageTime": null,
+        "columnId": "250401||251302||2705",
+        "pageColumn": "SHZB",
+        "announcementType": "01010503||010113||012399||012501",
+        "associateAnnouncement": null,
+        "important": null,
+        "batchNum": null,
+        "announcementContent": "",
+        "orgName": null,
+        "tileSecName": "广电网络",
+        "shortTitle": "关于实施其他风险警示暨停牌的公告",
+        "announcementTypeName": null,
+        "secNameList": null
+      }
+    ],
+    "categoryList": null,
+    "hasMore": false,
+    "totalpages": 0
+  }
+}

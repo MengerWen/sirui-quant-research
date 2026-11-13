@@ -1,0 +1,55 @@
+{
+  "date": "2025-11-17",
+  "code": "002122",
+  "name_now": "ST汇洲",
+  "url": "https://www.cninfo.com.cn/new/hisAnnouncement/query",
+  "request": {
+    "pageNum": 1,
+    "pageSize": 30,
+    "tabName": "fulltext",
+    "column": "szse",
+    "stock": "002122,9900002421",
+    "searchkey": "风险警示",
+    "seDate": "2025-08-29~2025-11-17",
+    "sortName": "time",
+    "sortType": "asc",
+    "isHLtitle": "false"
+  },
+  "retrieved_at": "2026-11-13T06:59:49.673271+00:00",
+  "response": {
+    "classifiedAnnouncements": null,
+    "totalSecurities": 0,
+    "totalAnnouncement": 1,
+    "totalRecordNum": 1,
+    "announcements": [
+      {
+        "id": null,
+        "secCode": "002122",
+        "secName": "汇洲智能",
+        "orgId": "9900002421",
+        "announcementId": "1224768534",
+        "announcementTitle": "关于公司股票交易被实施其他风险警示暨股票停复牌的提示性公告",
+        "announcementTime": 1761753600000,
+        "adjunctUrl": "finalpage/2025-10-30/1224768534.PDF",
+        "adjunctSize": 127,
+        "adjunctType": "PDF",
+        "storageTime": null,
+        "columnId": "09020202||250101||251302||2705",
+        "pageColumn": "SZZB",
+        "announcementType": "01010503||010112||012399||012501",
+        "associateAnnouncement": null,
+        "important": null,
+        "batchNum": null,
+        "announcementContent": "",
+        "orgName": null,
+        "tileSecName": "汇洲智能",
+        "shortTitle": "关于公司股票交易被实施其他风险警示暨股票停复牌的提示性公告",
+        "announcementTypeName": null,
+        "secNameList": null
+      }
+    ],
+    "categoryList": null,
+    "hasMore": false,
+    "totalpages": 0
+  }
+}

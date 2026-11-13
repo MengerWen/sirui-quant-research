@@ -1,0 +1,55 @@
+{
+  "date": "2026-08-17",
+  "code": "600530",
+  "name_now": "ST交昂",
+  "url": "https://www.cninfo.com.cn/new/hisAnnouncement/query",
+  "request": {
+    "pageNum": 1,
+    "pageSize": 30,
+    "tabName": "fulltext",
+    "column": "sse",
+    "stock": "600530,gssh0600530",
+    "searchkey": "风险警示",
+    "seDate": "2026-05-29~2026-08-17",
+    "sortName": "time",
+    "sortType": "asc",
+    "isHLtitle": "false"
+  },
+  "retrieved_at": "2026-11-13T07:04:17.816703+00:00",
+  "response": {
+    "classifiedAnnouncements": null,
+    "totalSecurities": 0,
+    "totalAnnouncement": 1,
+    "totalRecordNum": 1,
+    "announcements": [
+      {
+        "id": null,
+        "secCode": "600530",
+        "secName": "交大昂立",
+        "orgId": "gssh0600530",
+        "announcementId": "1225452476",
+        "announcementTitle": "关于实施其他风险警示暨停牌的公告",
+        "announcementTime": 1785513600000,
+        "adjunctUrl": "finalpage/2026-08-01/1225452476.PDF",
+        "adjunctSize": 106,
+        "adjunctType": "PDF",
+        "storageTime": null,
+        "columnId": "250401||251302||2705",
+        "pageColumn": "SHZB",
+        "announcementType": "01010503||010113||012399||012501",
+        "associateAnnouncement": null,
+        "important": null,
+        "batchNum": null,
+        "announcementContent": "",
+        "orgName": null,
+        "tileSecName": "交大昂立",
+        "shortTitle": "关于实施其他风险警示暨停牌的公告",
+        "announcementTypeName": null,
+        "secNameList": null
+      }
+    ],
+    "categoryList": null,
+    "hasMore": false,
+    "totalpages": 0
+  }
+}

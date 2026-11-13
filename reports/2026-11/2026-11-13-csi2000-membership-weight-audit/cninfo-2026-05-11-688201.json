@@ -1,0 +1,55 @@
+{
+  "date": "2026-05-11",
+  "code": "688201",
+  "name_now": "ST信安",
+  "url": "https://www.cninfo.com.cn/new/hisAnnouncement/query",
+  "request": {
+    "pageNum": 1,
+    "pageSize": 30,
+    "tabName": "fulltext",
+    "column": "sse",
+    "stock": "688201,9900041393",
+    "searchkey": "风险警示",
+    "seDate": "2026-02-20~2026-05-11",
+    "sortName": "time",
+    "sortType": "asc",
+    "isHLtitle": "false"
+  },
+  "retrieved_at": "2026-11-13T07:04:15.370454+00:00",
+  "response": {
+    "classifiedAnnouncements": null,
+    "totalSecurities": 0,
+    "totalAnnouncement": 1,
+    "totalRecordNum": 1,
+    "announcements": [
+      {
+        "id": null,
+        "secCode": "688201",
+        "secName": "信安世纪",
+        "orgId": "9900041393",
+        "announcementId": "1225207508",
+        "announcementTitle": "关于实施其他风险警示暨股票停牌的公告",
+        "announcementTime": 1777305600000,
+        "adjunctUrl": "finalpage/2026-04-28/1225207508.PDF",
+        "adjunctSize": 158,
+        "adjunctType": "PDF",
+        "storageTime": null,
+        "columnId": "251302||253201||2705",
+        "pageColumn": "SHKCB",
+        "announcementType": "01010503||010123||012399||012501",
+        "associateAnnouncement": null,
+        "important": null,
+        "batchNum": null,
+        "announcementContent": "",
+        "orgName": null,
+        "tileSecName": "信安世纪",
+        "shortTitle": "关于实施其他风险警示暨股票停牌的公告",
+        "announcementTypeName": null,
+        "secNameList": null
+      }
+    ],
+    "categoryList": null,
+    "hasMore": false,
+    "totalpages": 0
+  }
+}
