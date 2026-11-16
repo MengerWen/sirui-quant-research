@@ -1,0 +1,192 @@
+{
+  "root": "D:/MG/_TaskRuntime/sirui/csi2000-fees-20261116",
+  "files": [
+    {
+      "path": "D:/MG/_TaskRuntime/sirui/csi2000-fees-20261116/accounting-tests.log",
+      "bytes": 198,
+      "sha256": "3911b0a05ac2cc3c7b9ed4c441def491dbeed1f258211650e9d461e9dcd59f4d"
+    },
+    {
+      "path": "D:/MG/_TaskRuntime/sirui/csi2000-fees-20261116/accounting-tests.log.json",
+      "bytes": 938,
+      "sha256": "b1f95cc4ee895c2b9c46bd57d335561e154eacc89b6a91c0a06daf5b30ad9c9b"
+    },
+    {
+      "path": "D:/MG/_TaskRuntime/sirui/csi2000-fees-20261116/config.json",
+      "bytes": 525,
+      "sha256": "b8946f50766cd86c6824cb7ffe1d32cbf8b19bb39d8d68788b5c52430bb69bea"
+    },
+    {
+      "path": "D:/MG/_TaskRuntime/sirui/csi2000-fees-20261116/deploy.log",
+      "bytes": 4147,
+      "sha256": "b119f90fff3006e6b286c81ce17f281c39e08285960f29cf946a369bc00cd931"
+    },
+    {
+      "path": "D:/MG/_TaskRuntime/sirui/csi2000-fees-20261116/import-wenjie/carry-wenjie.parquet",
+      "bytes": 406506,
+      "sha256": "eedd20c83600cbae3912442e0f5d218163e179382ca1fb6ad86b7b16fdaabb5c"
+    },
+    {
+      "path": "D:/MG/_TaskRuntime/sirui/csi2000-fees-20261116/import-wenjie/manifest-wenjie.json",
+      "bytes": 47885,
+      "sha256": "fa64e1089c5b3ca5aa2aabbe7aa65e0bb7c35a64379cbeb98a03aa63f38a35a6"
+    },
+    {
+      "path": "D:/MG/_TaskRuntime/sirui/csi2000-fees-20261116/import-wenjie/signals-wenjie-2024-07.parquet",
+      "bytes": 1216404,
+      "sha256": "104cc6e57db9a746dd10edeee8f1c12e4c63e9c0462fe464dfb0a4eeb36ea0d8"
+    },
+    {
+      "path": "D:/MG/_TaskRuntime/sirui/csi2000-fees-20261116/import-wenjie/signals-wenjie-2024-08.parquet",
+      "bytes": 1159972,
+      "sha256": "cfe27e7c8a8aa44ae584b4825011a995f7bd527b1888ee5d42e086c490e7b520"
+    },
+    {
+      "path": "D:/MG/_TaskRuntime/sirui/csi2000-fees-20261116/import-wenjie/signals-wenjie-2024-09.parquet",
+      "bytes": 1005332,
+      "sha256": "0ce838a6a9eedede11b236c663ba1b2e3d0c8aadc5d1cd088915568df2138c53"
+    },
+    {
+      "path": "D:/MG/_TaskRuntime/sirui/csi2000-fees-20261116/import-wenjie/signals-wenjie-2024-10.parquet",
+      "bytes": 943670,
+      "sha256": "edf237420d3ac98a18ce1deaa33699d452b16fc6607afbec00bbb243d1274552"
+    },
+    {
+      "path": "D:/MG/_TaskRuntime/sirui/csi2000-fees-20261116/import-wenjie/signals-wenjie-2024-11.parquet",
+      "bytes": 1104987,
+      "sha256": "0958982dda8f6c49cda0931a9a23a8edaa4608409adb3227f6c96e7176cbba72"
+    },
+    {
+      "path": "D:/MG/_TaskRuntime/sirui/csi2000-fees-20261116/import-wenjie/signals-wenjie-2024-12.parquet",
+      "bytes": 1165322,
+      "sha256": "e6cc4625c49e4cbdc5d6caed292f176f666c5f5c56464fbc740d257fac381e32"
+    },
+    {
+      "path": "D:/MG/_TaskRuntime/sirui/csi2000-fees-20261116/import-wenjie/signals-wenjie-2025-01.parquet",
+      "bytes": 959624,
+      "sha256": "2a11e4fcab7b4df9a7345d6b077d6714e5686480694a3be35f943a3500cf389c"
+    },
+    {
+      "path": "D:/MG/_TaskRuntime/sirui/csi2000-fees-20261116/import-wenjie/signals-wenjie-2025-02.parquet",
+      "bytes": 951518,
+      "sha256": "930d51a772bbf25f613e3ae7d48e92884dd83ec59410963fa2920edbb044b8a5"
+    },
+    {
+      "path": "D:/MG/_TaskRuntime/sirui/csi2000-fees-20261116/import-wenjie/signals-wenjie-2025-03.parquet",
+      "bytes": 1099025,
+      "sha256": "d9f23359cb6f2fa3fc475e31a9ec0468cce154e121f24ad94c12c9078577c375"
+    },
+    {
+      "path": "D:/MG/_TaskRuntime/sirui/csi2000-fees-20261116/import-wenjie/signals-wenjie-2025-04.parquet",
+      "bytes": 1100329,
+      "sha256": "da716def9696fed7fb23053217f2de3c74eb1cb63582061be36ec51cb31ea63f"
+    },
+    {
+      "path": "D:/MG/_TaskRuntime/sirui/csi2000-fees-20261116/import-wenjie/signals-wenjie-2025-05.parquet",
+      "bytes": 1019337,
+      "sha256": "2db6fbd7a4641c2e58765e075b8793bda902c0aeadab906306a6276a63f1d157"
+    },
+    {
+      "path": "D:/MG/_TaskRuntime/sirui/csi2000-fees-20261116/import-wenjie/signals-wenjie-2025-06.parquet",
+      "bytes": 1070655,
+      "sha256": "28b8932fdae6d84698ac8a7edebcf5592274260a32071a4410d289e8ae283a1a"
+    },
+    {
+      "path": "D:/MG/_TaskRuntime/sirui/csi2000-fees-20261116/import-wenjie/signals-wenjie-2025-07.parquet",
+      "bytes": 1233979,
+      "sha256": "9f4623895769bbba748b1830e3c6e565f80c5d28776e051b2d4f5324e02c6705"
+    },
+    {
+      "path": "D:/MG/_TaskRuntime/sirui/csi2000-fees-20261116/import-wenjie/signals-wenjie-2025-08.parquet",
+      "bytes": 1113261,
+      "sha256": "f448b1c25ea797288ef3c87ee5eabd12d6838d7bdade64c70224dd1124bb4607"
+    },
+    {
+      "path": "D:/MG/_TaskRuntime/sirui/csi2000-fees-20261116/import-wenjie/signals-wenjie-2025-09.parquet",
+      "bytes": 1177112,
+      "sha256": "bf58e17b3af8d7d046163eabda4f1d931a07ffd7e3824a661d9fbdf3c5371723"
+    },
+    {
+      "path": "D:/MG/_TaskRuntime/sirui/csi2000-fees-20261116/import-wenjie/signals-wenjie-2025-10.parquet",
+      "bytes": 908807,
+      "sha256": "b439b2a83f508d2700f42cd212086ee5c76bfdd4fa0692246ad9ec69c1fc5203"
+    },
+    {
+      "path": "D:/MG/_TaskRuntime/sirui/csi2000-fees-20261116/import-wenjie/signals-wenjie-2025-11.parquet",
+      "bytes": 1074212,
+      "sha256": "67b2335f56773b2d60f34819e9d64d2a2480fdb0dc41068d22f15eec7cdbc568"
+    },
+    {
+      "path": "D:/MG/_TaskRuntime/sirui/csi2000-fees-20261116/import-wenjie/signals-wenjie-2025-12.parquet",
+      "bytes": 1260143,
+      "sha256": "173d502720d1429661fe82fb3d330c2b6ff43cf286c7f700886eafc2e32fe8aa"
+    },
+    {
+      "path": "D:/MG/_TaskRuntime/sirui/csi2000-fees-20261116/import-wenjie/signals-wenjie-2026-01.parquet",
+      "bytes": 1083858,
+      "sha256": "5e33b38086c27b40c6e18157b8d48462a4c34fbb450601dd82429110a34279af"
+    },
+    {
+      "path": "D:/MG/_TaskRuntime/sirui/csi2000-fees-20261116/import-wenjie/signals-wenjie-2026-02.parquet",
+      "bytes": 761090,
+      "sha256": "feb5c34ef8a429690ecff69c95cc58752218768238f33d3ab1bc06fa3a78de44"
+    },
+    {
+      "path": "D:/MG/_TaskRuntime/sirui/csi2000-fees-20261116/import-wenjie/signals-wenjie-2026-03.parquet",
+      "bytes": 1195421,
+      "sha256": "a44abe84cfc7399e9ac26862018603c75d21d15f6bb80a87b18389b35fbad0ba"
+    },
+    {
+      "path": "D:/MG/_TaskRuntime/sirui/csi2000-fees-20261116/import-wenjie/signals-wenjie-2026-04.parquet",
+      "bytes": 1145227,
+      "sha256": "5978cb217740fad5905d4282c975166f3a6ac55ddf2fe10dd24899fe76cdd2bd"
+    },
+    {
+      "path": "D:/MG/_TaskRuntime/sirui/csi2000-fees-20261116/import-wenjie/signals-wenjie-2026-05.parquet",
+      "bytes": 974802,
+      "sha256": "3b91b6f35eaa216cd40d4191345bba5ddf1b3a1d4087499cd812cd2c5296b166"
+    },
+    {
+      "path": "D:/MG/_TaskRuntime/sirui/csi2000-fees-20261116/import-wenjie/signals-wenjie-2026-06.parquet",
+      "bytes": 1165545,
+      "sha256": "c97665b947282ec8d5dbbc3a9925caff60cd28db753ecbb192a13fdc01a469e0"
+    },
+    {
+      "path": "D:/MG/_TaskRuntime/sirui/csi2000-fees-20261116/import-wenjie/signals-wenjie-2026-07.parquet",
+      "bytes": 1281272,
+      "sha256": "8d66d972b5914dead019475ae2eb0d8eb2f320687877f4fc6c2464ba4492b192"
+    },
+    {
+      "path": "D:/MG/_TaskRuntime/sirui/csi2000-fees-20261116/import-wenjie/signals-wenjie-2026-08.parquet",
+      "bytes": 1173992,
+      "sha256": "ec39841afaaeccf207193ea0d2c52ec4c60b43650c9fabdb033bdc74e9d8f2c7"
+    },
+    {
+      "path": "D:/MG/_TaskRuntime/sirui/csi2000-fees-20261116/import-wenjie/signals-wenjie-2026-09.parquet",
+      "bytes": 1170242,
+      "sha256": "b6eaf95c64eca11ca0c4a41aadf0390c8ea723fd336f4b8cf9d38920dde0f35e"
+    },
+    {
+      "path": "D:/MG/_TaskRuntime/sirui/csi2000-fees-20261116/import-wenjie/signals-wenjie-2026-10.parquet",
+      "bytes": 947109,
+      "sha256": "722efc7b2077d9600ad4d216869ebdc18643c0283c971e96241f96820b8e86da"
+    },
+    {
+      "path": "D:/MG/_TaskRuntime/sirui/csi2000-fees-20261116/market-comparison.json",
+      "bytes": 13934910,
+      "sha256": "22ae75d9a44901deed1784deb9c301b88be1f0dd92bf844d4a759ceabe8c3035"
+    },
+    {
+      "path": "D:/MG/_TaskRuntime/sirui/csi2000-fees-20261116/run-receipt.json",
+      "bytes": 2574,
+      "sha256": "94fe6739846e69575f911ccb1df17f9f289ea00b91a2703487c1bad520eb6575"
+    },
+    {
+      "path": "D:/MG/_TaskRuntime/sirui/csi2000-fees-20261116/runtime-receipt.json",
+      "bytes": 8247,
+      "sha256": "15297e395803a1e26a6df10e091ade4656879e814d9c5fc622ea88ad9518fb97"
+    }
+  ],
+  "logical_bytes": 44868177,
+  "preservation": "Signed preparation inputs remain in their original S3 roots; net results and runtime/configuration/log evidence remain in the fees result root. Test counts and deployment status are retained in the report and receipts."
+}

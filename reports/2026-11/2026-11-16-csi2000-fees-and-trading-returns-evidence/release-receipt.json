@@ -1,0 +1,50 @@
+{
+  "deployment_source": "9ea883c711b9392f91a9cea60ab5a615c8314b98",
+  "worker_version": "1894f683-4da3-4623-bef2-911bbc022764",
+  "command": "npm run deploy",
+  "exit_code": 0,
+  "build_seconds": 42.9,
+  "wrangler_seconds": 50.4,
+  "total_seconds": 96.7,
+  "attachments_reused": 8192,
+  "render_reused": 50,
+  "hash_hits": 8192,
+  "assets_uploaded": 51,
+  "result_sha256": "22ae75d9a44901deed1784deb9c301b88be1f0dd92bf844d4a759ceabe8c3035",
+  "research_execution": "aced0b3be36ca8f13a4cd305b21999c09729ec9a",
+  "research_report": "9a0e7d6306dedcbbbaf10e5331ae6a29fca7f28f",
+  "checks": {
+    "accounting_tests": 42,
+    "page_tests": 8,
+    "subtests": 6,
+    "display_filters": 64,
+    "gross_reference_rows": 36224
+  },
+  "deploy_log_sha256": "b119f90fff3006e6b286c81ce17f281c39e08285960f29cf946a369bc00cd931",
+  "cleanup": {
+    "windows": {
+      "path": "D:/MG/_TaskRuntime/sirui/csi2000-fees-20261116",
+      "files": 37,
+      "logical_bytes": 44868177,
+      "absent": true
+    },
+    "servers": [
+      {
+        "account": "wangly",
+        "path": "/tmp/wangly-csi2000-base-position-20261116-fees-01a1e361",
+        "files": 135,
+        "logical_bytes": 154255032,
+        "absent": true
+      },
+      {
+        "account": "wenjie",
+        "path": "/tmp/wenjie-csi2000-base-position-20261116-fees-01a1e361",
+        "files": 30,
+        "logical_bytes": 30916638,
+        "absent": true
+      }
+    ],
+    "retained": "Signed inputs in original roots; 65 net data objects plus 7 config/log/receipt objects in the new fees result root; generic guard manifests retained.",
+    "review_after": "2026-11-23"
+  }
+}

@@ -1,0 +1,26 @@
+{
+  "windows": {
+    "path": "D:/MG/_TaskRuntime/sirui/csi2000-fees-20261116",
+    "files": 37,
+    "logical_bytes": 44868177,
+    "absent": true
+  },
+  "servers": [
+    {
+      "account": "wangly",
+      "path": "/tmp/wangly-csi2000-base-position-20261116-fees-01a1e361",
+      "files": 135,
+      "logical_bytes": 154255032,
+      "absent": true
+    },
+    {
+      "account": "wenjie",
+      "path": "/tmp/wenjie-csi2000-base-position-20261116-fees-01a1e361",
+      "files": 30,
+      "logical_bytes": 30916638,
+      "absent": true
+    }
+  ],
+  "retained": "Signed inputs in original roots; 65 net data objects plus 7 config/log/receipt objects in the new fees result root; generic guard manifests retained.",
+  "review_after": "2026-11-23"
+}
