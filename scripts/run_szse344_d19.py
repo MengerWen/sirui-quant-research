@@ -4,7 +4,6 @@ from __future__ import annotations
 import argparse
 from concurrent.futures import ThreadPoolExecutor
 from contextlib import contextmanager
-from functools import partial
 import gzip
 import json
 import os
@@ -121,6 +120,10 @@ def fixed_cohort(contract, unit, folds, block_for, *, manifest_hash, threads, wo
         predictions={fold_id: [scores] for fold_id, scores, _ in batches}), states
 
 
+def prediction_cohort(*args, **kwargs):
+    return fixed_cohort(*args, checkpoint_evaluator=None, **kwargs)
+
+
 def member_jobs(members, data, folds, subsets, *, comparison=None, horizons=w5.HORIZONS):
     manifest_hash = logical_hash(members)
     if comparison is not None:
@@ -200,7 +203,7 @@ def train_oof(contract, members, store, cache, monitor, check, *,
         raise ContractError('D19 OOF 需要 15 折和 308 天')
     store.put('development-inputs.json', dict(source=source, constituents=constituent))
     jobs = list(member_jobs(members, data, folds, subsets, comparison=comparison))
-    runner = fixed_cohort if comparison is None else partial(fixed_cohort, checkpoint_evaluator=None)
+    runner = fixed_cohort if comparison is None else prediction_cohort
     receipts, lock = {}, threading.Lock()
     ledger = w5.first.CpuLedger({job['id']: job['id'] for job in jobs}, check, resident_limit=45)
     stage = 'oof'
