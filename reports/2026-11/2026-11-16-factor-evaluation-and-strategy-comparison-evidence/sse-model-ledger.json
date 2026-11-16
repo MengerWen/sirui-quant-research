@@ -1,0 +1,315 @@
+{
+  "dates": [
+    "2024-07-01",
+    "2026-10-30"
+  ],
+  "days": 566,
+  "configurations": 192,
+  "defaults": {
+    "morning": {
+      "oof": {
+        "sh": {
+          "B0": 0.0023858640962207255,
+          "SSE+": 0.002828195830758603
+        },
+        "sz": {
+          "B0": 0.008916483546290616,
+          "SSE+": 0.008148871532445225
+        },
+        "all": {
+          "B0": 0.006565460544265455,
+          "SSE+": 0.006233428279838041
+        }
+      },
+      "test_seen": {
+        "sh": {
+          "B0": 0.001066084227149166,
+          "SSE+": 0.002463910791648442
+        },
+        "sz": {
+          "B0": 0.0012078366412634628,
+          "SSE+": -0.00021395117973882038
+        },
+        "all": {
+          "B0": 0.0011558604950974083,
+          "SSE+": 0.0007679364735121246
+        }
+      },
+      "test_unseen": {
+        "sh": {
+          "B0": -0.0016356020100632995,
+          "SSE+": -0.0019218985603243809
+        },
+        "sz": {
+          "B0": -0.0010845504475543266,
+          "SSE+": -0.0007790847833660339
+        },
+        "all": {
+          "B0": -0.0012923966907188759,
+          "SSE+": -0.0012101325588155666
+        }
+      },
+      "all": {
+        "sh": {
+          "B0": 0.0011246240462450105,
+          "SSE+": 0.00348774533929613
+        },
+        "sz": {
+          "B0": 0.009053656240166212,
+          "SSE+": 0.006389377119466661
+        },
+        "all": {
+          "B0": 0.006199204650354579,
+          "SSE+": 0.00534478967860527
+        }
+      }
+    },
+    "close": {
+      "oof": {
+        "sh": {
+          "B0": -0.0002162393244742497,
+          "SSE+": 0.0016076593751773566
+        },
+        "sz": {
+          "B0": 0.006895367277956639,
+          "SSE+": 0.00582842928810078
+        },
+        "all": {
+          "B0": 0.004335188901081519,
+          "SSE+": 0.004308952119448347
+        }
+      },
+      "test_seen": {
+        "sh": {
+          "B0": 0.002038640157638392,
+          "SSE+": 0.001116565803767541
+        },
+        "sz": {
+          "B0": 0.0017670638396425525,
+          "SSE+": 0.001176451246921853
+        },
+        "all": {
+          "B0": 0.001866642322926859,
+          "SSE+": 0.0011544931408391042
+        }
+      },
+      "test_unseen": {
+        "sh": {
+          "B0": -0.0018529708475037133,
+          "SSE+": -0.002135066506031951
+        },
+        "sz": {
+          "B0": -0.001186792519547765,
+          "SSE+": -0.0010001955636006958
+        },
+        "all": {
+          "B0": -0.0014380624045524564,
+          "SSE+": -0.001428247451861347
+        }
+      },
+      "all": {
+        "sh": {
+          "B0": -0.00017602461104245271,
+          "SSE+": -0.0005250760677022064
+        },
+        "sz": {
+          "B0": 0.007810541319075592,
+          "SSE+": 0.006062399521247939
+        },
+        "all": {
+          "B0": 0.004935377584233095,
+          "SSE+": 0.003690908309225886
+        }
+      }
+    }
+  },
+  "comparisons": {
+    "morning": {
+      "oof": {
+        "p": 1.0,
+        "lag5": 0.3542044980639504
+      },
+      "test_seen": {
+        "p": 1.0,
+        "lag5": 0.09078322412574809
+      },
+      "test_unseen": {
+        "p": 1.0,
+        "lag5": 0.637228994120787
+      },
+      "all": {
+        "p": 1.0,
+        "lag5": 0.21557724130340278
+      }
+    },
+    "close": {
+      "oof": {
+        "p": 1.0,
+        "lag5": 0.9263690439229959
+      },
+      "test_seen": {
+        "p": 0.14715067156538922,
+        "lag5": 0.009810044771025948
+      },
+      "test_unseen": {
+        "p": 1.0,
+        "lag5": 0.9019430959354561
+      },
+      "all": {
+        "p": 1.0,
+        "lag5": 0.15546636173068404
+      }
+    }
+  },
+  "pairedSignal": {
+    "morning": {
+      "B0": {
+        "ic": 0.048732933762970915,
+        "rankIC": 0.017098244130737388,
+        "icDays": 566,
+        "rankDays": 566
+      },
+      "SSE+": {
+        "ic": 0.047718089336861995,
+        "rankIC": 0.02112809749785185,
+        "icDays": 566,
+        "rankDays": 566
+      }
+    },
+    "close": {
+      "B0": {
+        "ic": 0.03645838894150744,
+        "rankIC": 0.01414234692925731,
+        "icDays": 566,
+        "rankDays": 566
+      },
+      "SSE+": {
+        "ic": 0.032068293590152605,
+        "rankIC": 0.005546322219333688,
+        "icDays": 566,
+        "rankDays": 566
+      }
+    }
+  },
+  "model": {
+    "frozen_hash": "51747d2362294a7b53bbc3f5f153317ae99c1780b5091524a024cad657fd947a",
+    "input_hash": "c57333f059591cfe4230dd61c985b17daae77323854aaa5e269e4cbf6b117525",
+    "models": 50,
+    "oof_days": 308,
+    "readback_revision": "6bdb6f5792308934b20ceb9f45cb12ce0010e8b4",
+    "retained": 144,
+    "revision": "d1eb76f2f0507c8d39f478808413c08e3a634cf1",
+    "schema": "sse-factor-extension-result-v1",
+    "scores": {
+      "bytes": 20040411,
+      "path": "/home/wenjie/hdd-store/outputs/sirui/wenjie-sse-factor-extension-20261116/predictions.parquet",
+      "sha256": "ede7383da82de6c78aa48539a9259f4d1bda42a55228a41b9029371ba099287f"
+    },
+    "status": "complete",
+    "test_days": 258,
+    "version_id": "SSE+"
+  },
+  "ledger": {
+    "revision": "ce9da0236c2e560c7de25fe06156c99bc401dea4",
+    "sha256": "4091212f16543c8b5d7b76868846358cebd3eb76a4187f572de19ae240a8beb7"
+  },
+  "input": {
+    "candidates": 165,
+    "removed": 21,
+    "retained": 144,
+    "base": 340,
+    "days": 683,
+    "development": 425,
+    "source_objects": 64,
+    "projection_sha256": "3347eae55b44b7ff500f2fe0bebd3e0d0ffff1cb776aae5d248610ce5d6558d1"
+  },
+  "fit": {
+    "initial_revision": "f63e303f383da66af8c9ab6d0ab168a454d4f672",
+    "initial_members": 16,
+    "isolated_members": 34,
+    "fold_fits": 750,
+    "final_fits": 50,
+    "stages": {
+      "development_inputs": {
+        "active_seconds": 141.29578114114702,
+        "scope_cpu_seconds": 372.593267,
+        "effective_cores": 2.6369737581039243,
+        "scope_memory_peak_bytes": 17340817408
+      },
+      "isolated_bin_verification": {
+        "active_seconds": 56.02131797559559,
+        "scope_cpu_seconds": 68.33648200000005,
+        "effective_cores": 1.2198299588340509,
+        "scope_memory_peak_bytes": 21722685440
+      },
+      "oof": {
+        "active_seconds": 2279.5105963647366,
+        "scope_cpu_seconds": 27000.0024,
+        "effective_cores": 11.844648778144931,
+        "scope_memory_peak_bytes": 34184847360
+      },
+      "final_refits": {
+        "active_seconds": 381.55156501941383,
+        "scope_cpu_seconds": 3494.1566969999985,
+        "effective_cores": 9.157757475905548,
+        "scope_memory_peak_bytes": 35940638720
+      },
+      "test_inference": {
+        "active_seconds": 339.1676267012954,
+        "scope_cpu_seconds": 1122.524504000001,
+        "effective_cores": 3.309645189069319,
+        "scope_memory_peak_bytes": 35940638720
+      },
+      "prediction_readback": {
+        "active_seconds": 9.678473183885217,
+        "scope_cpu_seconds": 7.870187,
+        "effective_cores": 0.8131641066179698,
+        "scope_memory_peak_bytes": 993275904
+      }
+    },
+    "exact_fold": {
+      "id": "fold_2025-09",
+      "rows": 50134
+    },
+    "guards": [
+      "/home/wenjie/hdd-store/outputs/sirui/algobench/reports/guard/sse-factor-extension_20261116T154042Z_b8537819761c4e65a4fe50738e1617b2.json",
+      "/home/wenjie/hdd-store/outputs/sirui/algobench/reports/guard/sse-factor-isolated_20261116T161528Z_e4039f34a9d444e6b4115c912dce6456.json",
+      "/home/wenjie/hdd-store/outputs/sirui/algobench/reports/guard/sse-factor-readback_20261116T171103Z_cc3042ed978541a3bd6c7daee5af35bc.json"
+    ],
+    "completed_receipt_sha256": "44a72e45f4ea549c183479641a40ee5420d294ff58e5c09f0639ebfcb110439f"
+  },
+  "strategy": {
+    "path": "/home/wangly/hdd-store/outputs/sirui/wangly-factor-strategy-comparison-20261116-sse/comparison.json",
+    "bytes": 93114643,
+    "baseline_sha256": "cccc7033c09e85bd4e4f1a5c7d1712d3acbb8bd04a2cb836f537b6a3217ecb4c",
+    "prepared_sha256": "31c47dec036a2db434ce69377e3e415db5e957ef3e6b2c18784e36887e435074",
+    "guard": "/home/wangly/hdd-store/outputs/sirui/algobench/reports/guard/sse-strategy-replay_20261116T171238Z_930b03a2157040308210a37c1315cbda.json",
+    "paths": 384,
+    "records": 217344,
+    "wall_seconds": 234.97373010404408,
+    "cpu_seconds": 434.508477,
+    "memory_peak_bytes": 5410926592,
+    "swap_peak_bytes": 0
+  },
+  "presentation": {
+    "revision": "2aedf0b0c510d56453ad271cda382f08045d614d",
+    "version": "238e89c3-9a23-41d7-8fcc-a30f6d3b69a4",
+    "asset": "sse-strategy-ea31abea8a6c.js",
+    "asset_sha256": "ea31abea8a6cf89d65fa006d470fc80c7ebcdffd09c93cb39263d9e3159bd892",
+    "tests": 55,
+    "offline_chart_check": "passed"
+  },
+  "retention": {
+    "review_on": "2026-11-23",
+    "released_windows_transfers_bytes": 116273836,
+    "released_windows_fixture_bytes": 4579959,
+    "released_server_temporary_bytes": 6139851682,
+    "local_control": "D:/MG/_TaskRuntime/sirui/factor-strategy-comparison-20261116",
+    "server_controls": [
+      "/tmp/wenjie-sse-factor-extension-20261116",
+      "/tmp/wangly-factor-strategy-comparison-20261116-sse",
+      "/tmp/wangly-sse-factor-extension-20261116",
+      "/tmp/wangly-high-frequency-increment-20261116"
+    ]
+  }
+}
