@@ -1,6 +1,6 @@
 registry_version: high-frequency-increment-v1
 registered: '2026-11-16'
-status: awaiting_family_review_and_data_admission
+status: awaiting_technical_and_data_admission
 decision: decisions/2026-11-16-factor-evaluation-and-model-versions.md
 definition_source: reports/2026-11/2026-11-16-high-frequency-factor-research.md
 baseline: B0
@@ -31,7 +31,6 @@ dedup:
   representative_order: [batch, family_id, variant_id]
   check: [common_valid_sample, reversible_transform, shared_raw_quantity, missing_mask]
 admission:
-  reviewer_role: Claude
   required: [specified_family, latest_review_pass, market_data_contract, causal_checks, resource_admission]
   unknown_is_missing: true
   missing_is_not_zero: true
