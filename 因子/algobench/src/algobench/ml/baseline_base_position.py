@@ -1,0 +1,155 @@
+"""Self-financing base holdings and the share/cash differences from adding T."""
+from __future__ import annotations
+
+from dataclasses import dataclass
+
+import numpy as np
+
+from .contracts import ContractError
+
+
+def target_units(weights, reference, opening, nav):
+    """Convert weights at their reference close, then size at the execution open.
+
+    Prices are in the same economic share units on both dates. Multiplying each
+    observed price by its as-of cumulative factor lets those units stay fixed
+    across splits and reinvested dividends, including on open T transactions.
+    """
+    weights, reference, opening = (np.asarray(x, dtype=float) for x in (weights, reference, opening))
+    if (weights.ndim != 1 or weights.shape != reference.shape or weights.shape != opening.shape
+            or not np.isfinite(weights).all() or np.any(weights < 0)
+            or not np.isfinite(nav) or nav <= 0):
+        raise ContractError('Invalid base sizing inputs')
+    active = weights > 0
+    if (not active.any() or not np.isfinite(reference[active]).all()
+            or not np.isfinite(opening[active]).all()
+            or np.any(reference[active] <= 0) or np.any(opening[active] <= 0)):
+        raise ContractError('Base sizing requires positive as-of marks for target securities')
+    relative = weights[active] / reference[active]
+    target = np.zeros_like(weights)
+    target[active] = relative * (nav / (relative @ opening[active]))
+    return target
+
+
+def market_value(units, prices):
+    active = units != 0
+    marks = prices[active]
+    if not np.isfinite(marks).all() or np.any(marks < 0):
+        raise ContractError('Missing valuation for a held security')
+    return float(units[active] @ marks)
+
+
+class BaseBook:
+    def __init__(self, size, nominal):
+        if not np.isfinite(nominal) or nominal <= 0:
+            raise ContractError('Initial nominal value must be finite and positive')
+        self.units = np.zeros(size)
+        self.target = np.zeros(size)
+        self.cash = float(nominal)
+
+    def open(self, prices, executable, target=None):
+        if target is not None:
+            self.target = target.copy()
+        changed = np.asarray(executable, dtype=bool) & (self.target != self.units)
+        self.cash -= market_value(self.target[changed] - self.units[changed], prices[changed])
+        self.units[changed] = self.target[changed]
+
+    def retire(self, indices):
+        self.units[indices] = 0.
+        self.target[indices] = 0.
+
+    def value(self, prices):
+        return self.cash + market_value(self.units, prices)
+
+
+@dataclass
+class OpenTrade:
+    direction: int
+    remaining: float
+    entry_price: float
+
+
+class OverlayBook:
+    """Maintain actual inventory and cash flows of its deviation from the base."""
+
+    def __init__(self, size):
+        self.units = np.zeros(size)
+        self.base_units = np.zeros(size)
+        self.salable = np.zeros(size)
+        self.cash_difference = 0.
+        self.pending: dict[int, OpenTrade] = {}
+
+    def open(self, base_units, prices, executable):
+        self.salable[:] = self.units
+        target = base_units.copy()
+        reserved = np.zeros_like(self.units)
+        for index, lot in self.pending.items():
+            target[index] += lot.direction * lot.remaining
+            if lot.direction == 1:
+                reserved[index] = lot.remaining
+        # A reduction can use only physical shares that a prior long T does not
+        # need for its exit. A later short cover can make a blocked reduction
+        # executable on a subsequent open.
+        target = np.maximum(target, reserved)
+        traded = np.asarray(executable, dtype=bool) & (target != self.units)
+        self.salable[traded] = np.minimum(self.salable[traded], target[traded])
+        actual_cash_flow = market_value(self.units[traded] - target[traded], prices[traded])
+        base_cash_flow = market_value(self.base_units - base_units, prices)
+        self.cash_difference += actual_cash_flow - base_cash_flow
+        self.units[traded] = target[traded]
+        self.base_units[:] = base_units
+
+    def enter(self, index, direction, budget, price, fraction):
+        if index in self.pending or budget <= 0 or fraction == 0:
+            return 0.
+        if (direction not in (-1, 1) or not 0 < fraction <= 1
+                or not np.isfinite(price) or price <= 0 or not np.isfinite(budget)):
+            raise ContractError('Invalid T entry')
+        quantity = min(budget / price * fraction, self.salable[index])
+        if quantity > 0:
+            self.pending[index] = OpenTrade(direction, quantity, price)
+            self._trade(index, direction * quantity, price)
+        return quantity
+
+    def exit(self, index, quantity, price, *, final=False):
+        lot = self.pending[index]
+        if final or abs(quantity - lot.remaining) <= lot.remaining * 1e-12:
+            quantity = lot.remaining
+        if (not 0 < quantity <= lot.remaining or not np.isfinite(price) or price <= 0):
+            raise ContractError('Invalid T exit')
+        self._trade(index, -lot.direction * quantity, price)
+        lot.remaining -= quantity
+        if not lot.remaining:
+            del self.pending[index]
+
+    def _trade(self, index, signed_quantity, price):
+        if signed_quantity < 0:
+            available = min(self.units[index], self.salable[index])
+            if -signed_quantity > available + abs(available) * 1e-12:
+                raise ContractError('T sale exceeds salable holdings')
+            self.salable[index] = max(0., self.salable[index] + signed_quantity)
+        self.units[index] = max(0., self.units[index] + signed_quantity)
+        self.cash_difference -= signed_quantity * price
+
+    def retire(self, indices):
+        for index in indices:
+            lot = self.pending.pop(index, None)
+            if lot is not None and lot.direction == -1:
+                # F5 charges the remaining entry notional as a loss on either
+                # side. Remove the short sale proceeds as well as that loss.
+                self.cash_difference -= 2 * lot.remaining * lot.entry_price
+        self.units[indices] = 0.
+        self.base_units[indices] = 0.
+
+    def value(self, base, prices):
+        return self.cash_difference + market_value(self.units - base.units, prices)
+
+
+def daily_values(base, addition, previous_base, previous_addition):
+    wealth = base + addition
+    previous_wealth = previous_base + previous_addition
+    pnl = addition - previous_addition
+    return dict(base=base, addition=addition, wealth=wealth, pnl=pnl,
+                enhancement=pnl / previous_base if previous_base > 0 else None,
+                base_return=(base - previous_base) / previous_base if previous_base > 0 else None,
+                wealth_return=(wealth - previous_wealth) / previous_wealth if previous_wealth > 0 else None)
