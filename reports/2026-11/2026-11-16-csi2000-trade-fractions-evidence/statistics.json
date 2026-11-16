@@ -1,0 +1,150 @@
+{
+  "sha256": "cccc7033c09e85bd4e4f1a5c7d1712d3acbb8bd04a2cb836f537b6a3217ecb4c",
+  "bytes": 41520993,
+  "configurations": 192,
+  "days": 566,
+  "metrics": [
+    {
+      "ratio": 10,
+      "cycle": "morning",
+      "market": "sse",
+      "cumulative_pct": 0.11246240462450105,
+      "mean_bp": 0.022956579972956522,
+      "sharpe": 0.5169449803843548,
+      "volatility_pct": 0.11190858549170522,
+      "drawdown_pp": 0.39115757850694577,
+      "trade_mean_bp": 9.97273306623625
+    },
+    {
+      "ratio": 10,
+      "cycle": "morning",
+      "market": "szse",
+      "cumulative_pct": 0.9053656240166211,
+      "mean_bp": 0.1229584876750519,
+      "sharpe": 2.361914352598926,
+      "volatility_pct": 0.13118824084378092,
+      "drawdown_pp": 0.3147572449996284,
+      "trade_mean_bp": 18.3545858486863
+    },
+    {
+      "ratio": 10,
+      "cycle": "close",
+      "market": "sse",
+      "cumulative_pct": -0.017602461104245272,
+      "mean_bp": 0.0029019915502527566,
+      "sharpe": 0.04948686850808905,
+      "volatility_pct": 0.14777695431347757,
+      "drawdown_pp": 0.35643080999583404,
+      "trade_mean_bp": 4.244349555758945
+    },
+    {
+      "ratio": 10,
+      "cycle": "close",
+      "market": "szse",
+      "cumulative_pct": 0.7810541319075592,
+      "mean_bp": 0.10610627309455016,
+      "sharpe": 1.5394020650015854,
+      "volatility_pct": 0.17369588769389563,
+      "drawdown_pp": 0.2558270697982266,
+      "trade_mean_bp": 16.34030843305069
+    },
+    {
+      "ratio": 20,
+      "cycle": "morning",
+      "market": "sse",
+      "cumulative_pct": 0.22492480924900798,
+      "mean_bp": 0.045913159945913606,
+      "sharpe": 0.5169449803843609,
+      "volatility_pct": 0.22381717098341053,
+      "drawdown_pp": 0.7823151570138906,
+      "trade_mean_bp": 9.97273306623625
+    },
+    {
+      "ratio": 20,
+      "cycle": "morning",
+      "market": "szse",
+      "cumulative_pct": 1.8107312480332496,
+      "mean_bp": 0.24591697535010437,
+      "sharpe": 2.3619143525989323,
+      "volatility_pct": 0.2623764816875618,
+      "drawdown_pp": 0.6295144899992524,
+      "trade_mean_bp": 18.3545858486863
+    },
+    {
+      "ratio": 20,
+      "cycle": "close",
+      "market": "sse",
+      "cumulative_pct": -0.03520492220849482,
+      "mean_bp": 0.0058039831005049355,
+      "sharpe": 0.04948686850808412,
+      "volatility_pct": 0.29555390862695513,
+      "drawdown_pp": 0.7128616199916673,
+      "trade_mean_bp": 4.244349555758945
+    },
+    {
+      "ratio": 20,
+      "cycle": "close",
+      "market": "szse",
+      "cumulative_pct": 1.5621082638151162,
+      "mean_bp": 0.21221254618909988,
+      "sharpe": 1.5394020650015825,
+      "volatility_pct": 0.3473917753877912,
+      "drawdown_pp": 0.5116541395964541,
+      "trade_mean_bp": 16.34030843305069
+    },
+    {
+      "ratio": 30,
+      "cycle": "morning",
+      "market": "sse",
+      "cumulative_pct": 0.33739305689805643,
+      "mean_bp": 0.06887082632855812,
+      "sharpe": 0.516953159410684,
+      "volatility_pct": 0.33572574069537564,
+      "drawdown_pp": 1.1734727355208363,
+      "trade_mean_bp": 9.972479256699621
+    },
+    {
+      "ratio": 30,
+      "cycle": "morning",
+      "market": "szse",
+      "cumulative_pct": 2.716096872049855,
+      "mean_bp": 0.36887546302515434,
+      "sharpe": 2.3619143525989155,
+      "volatility_pct": 0.39356472253134306,
+      "drawdown_pp": 0.9442717349988576,
+      "trade_mean_bp": 18.354585848686295
+    },
+    {
+      "ratio": 30,
+      "cycle": "close",
+      "market": "sse",
+      "cumulative_pct": -0.05284059278551784,
+      "mean_bp": 0.008699799921773105,
+      "sharpe": 0.049451732500045996,
+      "volatility_pct": 0.4433311978068278,
+      "drawdown_pp": 1.0692924299874962,
+      "trade_mean_bp": 4.241254827925856
+    },
+    {
+      "ratio": 30,
+      "cycle": "close",
+      "market": "szse",
+      "cumulative_pct": 2.3431623957226466,
+      "mean_bp": 0.31831881928364647,
+      "sharpe": 1.5394020650015663,
+      "volatility_pct": 0.5210876630816869,
+      "drawdown_pp": 0.7674812093946992,
+      "trade_mean_bp": 16.34030843305069
+    }
+  ],
+  "scaling_checks": {
+    "20": {
+      "max_amount_deviation": 1.214306433183765e-16,
+      "discrete_rows_differ": 0
+    },
+    "30": {
+      "max_amount_deviation": 1.974256575682995e-05,
+      "discrete_rows_differ": 0
+    }
+  }
+}
