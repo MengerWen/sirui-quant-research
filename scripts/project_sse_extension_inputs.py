@@ -32,7 +32,9 @@ def project(args):
     directory = control / 'projection'
     directory.mkdir(mode=0o700)
     pa.set_cpu_count(4)
-    source = Path('/home') / account / CALENDAR.relative_to('/home/wenjie')
+    proof = Path('research/factor-candidates/reviews/2026-11-02-batch1a-acceptance.json')
+    mirrors = json.loads(proof.read_bytes())['references']
+    source = Path(mirrors['source' if account == 'wenjie' else 'target']) / CALENDAR.name
     calendar, digest = ObjectPublication.for_path(source).read_json(source, with_sha256=True)
     if digest != CALENDAR_SHA:
         raise ContractError('Shanghai projection calendar checksum differs')
