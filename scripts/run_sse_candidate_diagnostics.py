@@ -20,6 +20,7 @@ import pandas as pd
 import pyarrow as pa
 import pyarrow.parquet as pq
 from algobench.artifact_io import ObjectPublication
+from algobench.depth_match_evaluation import ols
 from algobench.depth_match_run import json_safe
 from algobench.ml.baseline_fill_rules import ExitSlice, Position
 from algobench.ml.contracts import ContractError
@@ -27,6 +28,7 @@ from baseline_base_sources import schedule_inputs
 from baseline_fill_evaluation import signal
 from candidate_diagnostic_statistics import market_summary, stats
 from evaluate_factor_increment import diagnose
+from evaluate_szse_model328_factors import density
 from run_baseline_base_position import checkpoint_path, read_artifact, verified_payload
 from szse344_d24_inventory import ROOT, metadata, native_audit, read_period, signed_sources
 
@@ -154,7 +156,36 @@ def stock_result(part, source, dates, *, min_names=30):
         periods[name] = {key:value for key,value in summary.items() if key not in {'ic','rank_ic','spread','groups'}}
         periods[name].update({key:compact(summary[key]) for key in ('ic','rank_ic','spread')})
         periods[name]['groups'] = [compact(group) for group in summary['groups']]
-    return dict(periods=periods,daily=[[r['ic'],r['rank_ic'],r['spread'],r['pairs']] for r in diagnostics['daily']])
+    return dict(periods=periods,
+                daily=[[r['ic'],r['rank_ic'],r['spread'],r['pairs']] for r in diagnostics['daily']],
+                shape=factor_shape(values,part.label.to_numpy()) if min_names==30 else None)
+
+
+def factor_shape(x, y):
+    finite = x[np.isfinite(x)]
+    if not len(finite):
+        return None
+    lo,q01,p25,p50,p75,q99,hi = np.quantile(finite,[0,.01,.25,.5,.75,.99,1])
+    left,right = (q01,q99) if q99>q01 else (lo,hi)
+    if left==right:
+        left,right = left-.5,right+.5
+    counts,edges = np.histogram(finite,bins=42,range=(left,right))
+    paired = np.isfinite(x)&np.isfinite(y)
+    xx,yy = x[paired],y[paired]
+    scatter = None
+    if len(xx):
+        xb,yb = np.quantile(xx,[.01,.99]),np.quantile(yy,[.01,.99])
+        if xb[0]==xb[1]:
+            xb = [xx.min(),xx.max()]
+        if yb[0]==yb[1]:
+            yb = [yy.min(),yy.max()]
+        scatter = density(xx,yy,[*xb,*yb])
+        if scatter['included']+scatter['outside']!=len(xx):
+            raise ContractError('Density stock-day count drifted')
+    return dict(fit=ols(xx,yy),scatter=scatter,raw=dict(
+        counts=counts.tolist(),edges=edges.tolist(),excluded=int(len(finite)-counts.sum()),
+        available=len(finite),points=[lo,q01,p25,p50,p75,q99,hi],mean=float(finite.mean()),
+        sd=float(finite.std(ddof=1)) if len(finite)>1 else None))
 
 
 def compact(value):
