@@ -1,0 +1,36 @@
+family_id: FAM-EARNINGS-SURPRISE-001
+dimension_id: DIM-EARNINGS-NEWS
+name: 已披露盈利内容的方向与幅度
+route: A
+a_question:
+- Q3
+role: conditioner
+scope: stock
+logic:
+  observation: 建议族 `FAM-EARNINGS-SURPRISE-001`，A/Q3 条件变量。第一列可取 `SUE=(当季单季利润−去年同季单季利润)/过去已披露同季差额的标准差`。从累计财报还原单季值时，必须使用在该披露日已知的各季度版本；不使用后来重述值。没有足够历史或不能核对公告可得日时缺失。
+  prediction: 它与 EVENT-AGE/CONGESTION 的区别是“消息说了什么”，后两者只知道消息什么时候出现、同批有多少。预计同向 SUE 与买/卖算法压力一致时，信号可能更有信息基础；先作为条件变量，不因为季度漂移文献而假定
+    09:35 后 10 分钟就有收益。失败情形包括预告已充分披露、会计一次性项目、市场预期与同比基准不同、开盘已充分定价。
+availability:
+  decision_time: 09:35
+  inputs:
+  - 全部当日信息严格早于09:35:00；历史估计仅使用前一交易日及以前；响应窗口必须完整落在截点之前。
+data:
+- source: PIT财报与首次披露日、修订版本
+  status: to_check
+  note: 数值字段、历史版本及公告可得日尚未验收。 交易规则按docs/trading-rules.md第8节核对，研究定义见来源第4.1节。
+overlap:
+  nearest_existing: 来源需要 PIT 财报、首次披露日期、修订版本和已有公告分类；清单声称 PIT 财务接口可用，但字段与历史版本本次未验。可复用 `factor_candidates_batch3b_events.financial_events/event_day`
+    的公告类别和日历关系，不能让它替代财务数值的 PIT 版本管理。最小 1 列 SUE，公告年龄继续用旧列，不另复制。去重对照 EVENT-AGE、EVENT-CONGESTION、GAP-STATE、PREV-PATH
+    及 STYLE-EXPOSURE。原作者研究支持盈利消息反应受注意力分散影响；论文不是该 SUE 公式或当前 A 股日内收益的验证。[Hirshleifer、Lim、Teoh 2006 作者原稿](https://users.nber.org/~confer/2006/bef06/hirshleifer.pdf)
+cost: C0
+sources:
+- type: research_report
+  who: GPT高频因子研究
+  date: '2026-11-16'
+  title: 高频数据因子增量研究，第4.1节
+  url: ../../../reports/2026-11/2026-11-16-high-frequency-factor-research.md
+  checked: 'no'
+  note: logic.observation和prediction逐字摘录；内部报告链接不是外部书目核验。文献范围和局限保留在报告中。
+status: idea
+review: []
+specification_note: 本轮登记想法，未运行取数、计算或训练。主模型周期仍为上午、收盘；10分钟仅诊断衰减。实现前补齐六段逻辑、正式变体、字段覆盖及审核；不以当前条目替代计算预注册。

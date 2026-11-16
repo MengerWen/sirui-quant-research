@@ -1,0 +1,36 @@
+family_id: FAM-OWNERSHIP-FRAGILITY-001
+dimension_id: DIM-OWNERSHIP
+name: 持有结构对应的共同流动性压力
+route: A
+a_question:
+- Q4
+role: conditioner
+scope: stock
+logic:
+  observation: 建议族 `FAM-OWNERSHIP-FRAGILITY-001`，A/Q4 条件变量。若有按公开日可得的基金持仓和基金资金流，对个股 i 定义 `h_(i,f)=基金f持有i的市值/基金f的AUM`，以历史基金净资金流金额向量的协方差
+    Σ 计算 `Fragility_i=h_i'Σh_i / float_cap_i²`。h 是基金内个股配置比例，Σ 的单位为金额平方；分母使用同币种的个股流通市值平方，不能混用持股数量、基金流入比例和资金流金额。
+  prediction: 它与实时 CROWD-SYNC、INDUSTRY-ALGOFLOW 不同：这里是既有持有人是否容易一起承受赎回，而非当天流量是否恰好同步。高值不提供买卖方向，假设在高频共同卖压和撤退出现时，算法信号更易受被迫交易影响。收益方向可反转，主要用于上午到收盘的风险条件，而非新增长期选股目标。
+availability:
+  decision_time: 09:35
+  inputs:
+  - 全部当日信息严格早于09:35:00；历史估计仅使用前一交易日及以前；响应窗口必须完整落在截点之前。
+data:
+- source: 按公开日可得的基金持仓、AUM、收益调整后净资金流、个股流通市值
+  status: to_check
+  note: 数值字段、历史版本及公告可得日尚未验收。 交易规则按docs/trading-rules.md第8节核对，研究定义见来源第4.2节。
+overlap:
+  nearest_existing: 最小 1 列；数据需要基金披露持仓、公告时间、基金规模与收益调整后的资金流。本次清单没有确认这组完整数据，状态为 `to_check`，优先级低于高频主线。现有历史面板、行业和 PIT
+    join 能复用，持仓/基金流源适配器没有查到可直接满足该合同的实现；不能用当前持仓回填过去。去重对照 FLOAT-SUPPLY、STYLE-EXPOSURE、ETF-PRESSURE、CROWD 三族。持仓披露滞后、非公募账户不可见和季度持仓内漂移是主要失败情形。原文研究
+    1990–2007 年美国共同基金持有股票，主要解释季度后续波动与共振，不证明日内方向 alpha。[Greenwood、Thesmar 原文](https://www.hbs.edu/ris/Publication%20Files/Stock%20Price%20Fragility_eac0d3cb-4174-4a4f-af7d-610ff4e9de48.pdf)
+cost: C0
+sources:
+- type: research_report
+  who: GPT高频因子研究
+  date: '2026-11-16'
+  title: 高频数据因子增量研究，第4.2节
+  url: ../../../reports/2026-11/2026-11-16-high-frequency-factor-research.md
+  checked: 'no'
+  note: logic.observation和prediction逐字摘录；内部报告链接不是外部书目核验。文献范围和局限保留在报告中。
+status: idea
+review: []
+specification_note: 本轮登记想法，未运行取数、计算或训练。主模型周期仍为上午、收盘；10分钟仅诊断衰减。实现前补齐六段逻辑、正式变体、字段覆盖及审核；不以当前条目替代计算预注册。

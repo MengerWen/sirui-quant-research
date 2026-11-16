@@ -1,0 +1,40 @@
+family_id: FAM-EVENT-SEQUENCE-001
+dimension_id: DIM-PRICE-RESPONSE
+name: 撤单先行还是成交先行
+route: A
+a_question:
+- Q2
+- Q3
+role: conditioner
+scope: stock
+logic:
+  observation: '对每个固定 10 秒箱，建立两条从 0 开始的累计路径。买向使用 `X=卖侧最优两档撤销量/历史深度`，`Y=主动买成交量/历史深度`；卖向对称。箱内按确认的事件先后计算
+
+
+    `Area_s = Σ_n[X_(n−1)·ΔY_n − Y_(n−1)·ΔX_n]`，再除以两条路径总变差之积；两条路径任一无变化时记合法零，缺源时缺失。对已完成 10 秒箱取均值，得到买向、卖向两列。'
+  prediction: 总撤单和总成交完全相同，先撤单后成交与先成交后撤单仍会有不同 Area。前者表示主动成交到来前供给已经退出，后者表示流动性供给对已经发生的成交作反应。买向 Area 高，假设更容易出现买向压力放大；卖向对称，先检验
+    10 分钟条件效应。这个方向是本报告的经济假设，不是路径签名数学定理。
+availability:
+  decision_time: 09:35
+  inputs:
+  - 全部当日信息严格早于09:35:00；历史估计仅使用前一交易日及以前；响应窗口必须完整落在截点之前。
+data:
+- source: Doris l2.order/trade/cancel；必要的开盘前上下文与现有因果回放
+  status: to_check
+  note: 2026-10-27清单只确认数据类别。本次未查询Doris，未验证全历史十档、订单身份或队列覆盖。 交易规则按docs/trading-rules.md第8节核对，研究定义见来源第3.8节。
+overlap:
+  nearest_existing: 对照 p21–p31 的撤退、冲击跟随、补单响应，cancel-phase 相位统计，以及原始 X/Y 总量。保持每箱总量而置换顺序后，Area 应改变；若所有增量都可由既有滞后响应解释则合并。顺序噪声、高频来回撤挂和不足
+    10 分钟的效应衰减是主要失败情形。路径签名原文证明二阶有向面积能保留路径顺序信息，示例并不构成本项目交易证据。[Chevyrev、Kormilitzin 原文“Geometric intuition”“Signed
+    area”](https://arxiv.org/html/1603.03788v2)
+cost: C3
+sources:
+- type: research_report
+  who: GPT高频因子研究
+  date: '2026-11-16'
+  title: 高频数据因子增量研究，第3.8节
+  url: ../../../reports/2026-11/2026-11-16-high-frequency-factor-research.md
+  checked: 'no'
+  note: logic.observation和prediction逐字摘录；内部报告链接不是外部书目核验。文献范围和局限保留在报告中。
+status: idea
+review: []
+specification_note: 本轮登记想法，未运行取数、计算或训练。主模型周期仍为上午、收盘；10分钟仅诊断衰减。实现前补齐六段逻辑、正式变体、字段覆盖及审核；不以当前条目替代计算预注册。

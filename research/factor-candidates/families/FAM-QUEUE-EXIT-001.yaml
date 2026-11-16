@@ -1,0 +1,38 @@
+family_id: FAM-QUEUE-EXIT-001
+dimension_id: DIM-CANCEL-SUPPLY
+name: 单位在险挂单量的成交退出与撤单退出
+route: A
+a_question:
+- Q2
+- Q3
+role: conditioner
+scope: stock
+logic:
+  observation: 对窗口内每一时刻位于最优两档、且订单身份和剩余量已知的挂单，累计股数时间暴露 `E_s=∫Σ_o remaining_o(u)du`。只计退出前仍在该范围的成交量 `V^trade_s` 与撤销量
+    `V^cancel_s`，得到 `h^trade_s=V^trade_s/E_s`、`h^cancel_s=V^cancel_s/E_s`。两个最小方向列是 `H_trade=h^trade_ask−h^trade_bid`
+    和 `H_cancel=h^cancel_ask−h^cancel_bid`，必要尺度取自身过去历史，单位为秒倒数。
+  prediction: 相同撤单总量，来自长期庞大挂单量或来自短暂稀薄队列，含义不同。本族以在险量作分母，并保留“被成交”与“自行撤回”的差别。H_trade 高是假设买方持续吸收供给；H_cancel 高是假设卖方主动退出，买向压力更容易推价。两者均只能作为
+    Q2/Q3 条件量，不能由撤单直接断言知情。
+availability:
+  decision_time: 09:35
+  inputs:
+  - 全部当日信息严格早于09:35:00；历史估计仅使用前一交易日及以前；响应窗口必须完整落在截点之前。
+data:
+- source: Doris l2.order/trade/cancel；必要的开盘前上下文与现有因果回放
+  status: to_check
+  note: 2026-10-27清单只确认数据类别。本次未查询Doris，未验证全历史十档、订单身份或队列覆盖。 交易规则按docs/trading-rules.md第8节核对，研究定义见来源第3.5节。
+overlap:
+  nearest_existing: 对照 f03–f07、cancel-phase 全部列、`FAM-CROWD-WITHDRAWAL-001`、REFILL 与本报告第 2、6、7 族。整窗分子相同而分母不同是本族新增信息；单纯“撤单/成交量比”不足以替代。档位迁移不算退出事件；订单断链、部分成交错误、在险暴露为零时缺失。竞争风险文献说明执行和撤销应区分，但原文模型的独立性假设不在这里照搬；这里先做观测退出率，并未估计个人订单的真实概率。[Hollifield、Miller、Sandås、Slive
+    原文第 5 节](https://users.nber.org/~confer/2002/micro02/slive.pdf)
+cost: C3
+sources:
+- type: research_report
+  who: GPT高频因子研究
+  date: '2026-11-16'
+  title: 高频数据因子增量研究，第3.5节
+  url: ../../../reports/2026-11/2026-11-16-high-frequency-factor-research.md
+  checked: 'no'
+  note: logic.observation和prediction逐字摘录；内部报告链接不是外部书目核验。文献范围和局限保留在报告中。
+status: idea
+review: []
+specification_note: 本轮登记想法，未运行取数、计算或训练。主模型周期仍为上午、收盘；10分钟仅诊断衰减。实现前补齐六段逻辑、正式变体、字段覆盖及审核；不以当前条目替代计算预注册。

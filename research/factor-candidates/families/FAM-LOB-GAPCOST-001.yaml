@@ -1,0 +1,41 @@
+family_id: FAM-LOB-GAPCOST-001
+dimension_id: DIM-LOB-SHAPE
+name: 十档中的条件成交成本弯曲程度
+route: A
+a_question:
+- Q2
+role: conditioner
+scope: stock
+logic:
+  observation: '以过去 20 日开盘主动成交的中位股数 `q0` 为固定探测量。对每个有效十档状态，分别计算沿买入和卖出方向成交 x 股的绝对成本 `C_s(x)=|VWAP_s(x)−mid|/tick`。保留两列：
+
+
+    `G_ask = time_mean[C_ask(2q0)−C_ask(q0)]`，`G_bid = time_mean[C_bid(2q0)−C_bid(q0)]`。
+
+
+    这是“从 q0 再多成交 q0 所面对的平均价格成本增量”，不把它误称为严格二阶导数。十档不能覆盖 2q0 的帧按超出可见深度缺失，并单记覆盖率。'
+  prediction: 静态最优档厚度、前置比例或扫过几档，不能唯一确定跨越空档要付多少 tick。G_ask 高表示新增买入更容易推动价格；G_bid 高表示新增卖出更容易推动价格。两列是方向条件变量，交互由模型学习，不把对称高成本当成净买入。主要针对
+    10 分钟，供给快速补齐时应衰减。
+availability:
+  decision_time: 09:35
+  inputs:
+  - 全部当日信息严格早于09:35:00；历史估计仅使用前一交易日及以前；响应窗口必须完整落在截点之前。
+data:
+- source: Doris l2.snapshot 十档快照
+  status: to_check
+  note: 2026-10-27清单只确认数据类别。本次未查询Doris，未验证全历史十档、订单身份或队列覆盖。 交易规则按docs/trading-rules.md第8节核对，研究定义见来源第3.4节。
+overlap:
+  nearest_existing: 对照 x03、x25–x28、p10/p11、`FAM-ACTIVITY-CAPACITY-001`、`FAM-TICK-DISCRETENESS-001`、`FAM-VOL-LIMITROOM-001`，先排除只是小市值、价差和低价暴露。涨跌停和单双边盘口会使曲线不可比较，须单列。所谓“虚拟冲击”没有成交概率、隐藏供给或冲击后的补量，不能当作真实成交成本。伦敦交易所研究把大价格变化与最优档后方空档联系起来，只提供微观机制依据。[Farmer
+    等原文](https://arxiv.org/abs/cond-mat/0312703)
+cost: C2
+sources:
+- type: research_report
+  who: GPT高频因子研究
+  date: '2026-11-16'
+  title: 高频数据因子增量研究，第3.4节
+  url: ../../../reports/2026-11/2026-11-16-high-frequency-factor-research.md
+  checked: 'no'
+  note: logic.observation和prediction逐字摘录；内部报告链接不是外部书目核验。文献范围和局限保留在报告中。
+status: idea
+review: []
+specification_note: 本轮登记想法，未运行取数、计算或训练。主模型周期仍为上午、收盘；10分钟仅诊断衰减。实现前补齐六段逻辑、正式变体、字段覆盖及审核；不以当前条目替代计算预注册。

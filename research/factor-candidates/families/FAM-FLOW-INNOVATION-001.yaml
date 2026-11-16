@@ -1,0 +1,38 @@
+family_id: FAM-FLOW-INNOVATION-001
+dimension_id: DIM-LOB-FLOW
+name: 可预测成交流之外的方向创新
+route: A
+a_question:
+- Q1
+- Q3
+role: conditioner
+scope: stock
+logic:
+  observation: 将同一主动订单的成交腿按已知因果身份合并为成交事件，方向 `ε_n∈{−1,+1}`。用过去 20 日的开盘成交事件估计 `p_n=P(ε_n=+1 | ε_(n−1), spread_state)`；预测时只用
+    n 前状态。首列为 `U_sign=mean[ε_n−(2p_n−1)]`。次列只用按过去同状态成交量中位数划分的大成交事件，计算同一式子 `U_large`；不用当日后半段确定“大单”门槛。
+  prediction: EXEC-PACE 测成交占比加速，长串同向单和算法子单列测持续性；这里测在既有持续性之外出现了多少额外买/卖方向。正创新假设提高买向信号的后续持续性，但它也可能在当前成交时已被充分定价，因此首选
+    Q1/Q3 条件变量，不预设独立 alpha。
+availability:
+  decision_time: 09:35
+  inputs:
+  - 全部当日信息严格早于09:35:00；历史估计仅使用前一交易日及以前；响应窗口必须完整落在截点之前。
+data:
+- source: Doris l2.order/trade/cancel；必要的开盘前上下文与现有因果回放
+  status: to_check
+  note: 2026-10-27清单只确认数据类别。本次未查询Doris，未验证全历史十档、订单身份或队列覆盖。 交易规则按docs/trading-rules.md第8节核对，研究定义见来源第3.3节。
+overlap:
+  nearest_existing: 对照 `FAM-EXEC-PACE-001`、`FAM-EXEC-CROSSDAY-001`、f27/f36、x13/x14 成交方向及第 7 族。若仅是净成交比例的单调变换，合并。主动单切分规则、方向错判和状态样本稀疏会制造假创新。订单流可预测不等于收益可预测；原作者的冲击框架正说明流动性和价格会抵消可预测订单流。公式是该区分的简化观测，当前
+    A 股可获利性仍未知。[Bouchaud、Farmer、Lillo 第 6.3 节与附录 2](https://arxiv.org/html/0809.0822v1)；[Madhavan、Richardson、Roomans
+    的作者所在机构原稿页](https://archive.nyu.edu/handle/2451/27092)
+cost: C2
+sources:
+- type: research_report
+  who: GPT高频因子研究
+  date: '2026-11-16'
+  title: 高频数据因子增量研究，第3.3节
+  url: ../../../reports/2026-11/2026-11-16-high-frequency-factor-research.md
+  checked: 'no'
+  note: logic.observation和prediction逐字摘录；内部报告链接不是外部书目核验。文献范围和局限保留在报告中。
+status: idea
+review: []
+specification_note: 本轮登记想法，未运行取数、计算或训练。主模型周期仍为上午、收盘；10分钟仅诊断衰减。实现前补齐六段逻辑、正式变体、字段覆盖及审核；不以当前条目替代计算预注册。

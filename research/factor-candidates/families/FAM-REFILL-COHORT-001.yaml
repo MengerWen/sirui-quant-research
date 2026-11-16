@@ -1,0 +1,42 @@
+family_id: FAM-REFILL-COHORT-001
+dimension_id: DIM-LOB-RESILIENCE
+name: 补单批次的保留与实际承接
+route: A
+a_question:
+- Q2
+role: conditioner
+scope: stock
+logic:
+  observation: '沿用已有 RESPONSE-REFILL 的冲击选取和固定绝对价区间，但在事件结束后前 5 秒，只给新加入的对侧订单建立批次 C。到事件后 10 秒，计算
+
+
+    `K_s = median_events{ [Σ_(o∈C) remaining_o(t+10s) + Σ_(o∈C) executed_o(t,t+10s)] / shock_consumed_qty }`。
+
+
+    首批只有买向冲击对应卖盘、卖向冲击对应买盘两列。分子等于该批次新增量扣除该批次撤销量；已经真实成交的补量仍算完成了承接，避免把成功提供流动性的订单误判成“不存活”。'
+  prediction: 现有 REFILL 将固定价区间内新旧订单的撤销一并扣除；本族跟踪冲击后新供给自身是否很快撤掉。旧订单退出而新订单接力，与新订单一到就撤，是不同的供给状态。K 越高，假设同向后续算法压力的价格推动越弱；为
+    Q2 条件变量，作用期先看 10 分钟。
+availability:
+  decision_time: 09:35
+  inputs:
+  - 全部当日信息严格早于09:35:00；历史估计仅使用前一交易日及以前；响应窗口必须完整落在截点之前。
+data:
+- source: Doris l2.order/trade/cancel；必要的开盘前上下文与现有因果回放
+  status: to_check
+  note: 2026-10-27清单只确认数据类别。本次未查询Doris，未验证全历史十档、订单身份或队列覆盖。 交易规则按docs/trading-rules.md第8节核对，研究定义见来源第3.2节。
+overlap:
+  nearest_existing: 同时对照 REFILL、RETENTION、p03/f100、p26–p28/f123–f125、p35/f132，以及第 5、6 族。若增量仅来自改变 1 秒到 10 秒窗口，应并回旧族。批次样本不足、冲击分母为零、订单量不守恒时缺失。盘口离开固定区间后，剩余挂单未必能成交；K
+    只能表示该价区间的承诺，不能表示整本订单簿真实供给。中国市场原文按主动单激进程度区分恢复，支持条件化研究；样本是 2003 年深市 31 只 A 股、12 只 B 股，不能代表当前小盘 A 股。[Xu 等原文第 2.2、3
+    节](https://arxiv.org/html/1602.00731v2)
+cost: C3
+sources:
+- type: research_report
+  who: GPT高频因子研究
+  date: '2026-11-16'
+  title: 高频数据因子增量研究，第3.2节
+  url: ../../../reports/2026-11/2026-11-16-high-frequency-factor-research.md
+  checked: 'no'
+  note: logic.observation和prediction逐字摘录；内部报告链接不是外部书目核验。文献范围和局限保留在报告中。
+status: idea
+review: []
+specification_note: 本轮登记想法，未运行取数、计算或训练。主模型周期仍为上午、收盘；10分钟仅诊断衰减。实现前补齐六段逻辑、正式变体、字段覆盖及审核；不以当前条目替代计算预注册。

@@ -1,0 +1,36 @@
+family_id: FAM-QUEUE-AGE-001
+dimension_id: DIM-CANCEL-SUPPLY
+name: 当前队列的年龄构成
+route: A
+a_question:
+- Q2
+role: conditioner
+scope: stock
+logic:
+  observation: 每个可见状态 t，对最优两档的每张挂单计算 `age_o=t−submit_o`。以其剩余股数为权重，求 `A_s(t)=Σ remaining_o·1[age_o≥10s]/Σ remaining_o`；首批保留买、卖侧各一列的时间均值。10
+    秒只是一项待预注册的固定观测尺度，不从结果挑阈值。
+  prediction: 旧 x07/x08 统计最优报价多久未更新；价位不动时，队列可以已经全部换手，本族仍能区分。同一买向算法压力下，卖侧老订单占比高，假设供给较有承诺、推动更弱；买侧老订单占比高则可能提供支撑。也有相反机制：老卖单可能是陈旧报价，容易被信息单消耗。因此登记为
+    Q2 条件变量，方向是条件性的，不把“越老越好”写成单调收益因子。
+availability:
+  decision_time: 09:35
+  inputs:
+  - 全部当日信息严格早于09:35:00；历史估计仅使用前一交易日及以前；响应窗口必须完整落在截点之前。
+data:
+- source: Doris l2.order/trade/cancel；必要的开盘前上下文与现有因果回放
+  status: to_check
+  note: 2026-10-27清单只确认数据类别。本次未查询Doris，未验证全历史十档、订单身份或队列覆盖。 交易规则按docs/trading-rules.md第8节核对，研究定义见来源第3.6节。
+overlap:
+  nearest_existing: 对照 x07/x08、快撤/刷新/冰山、队列改善与竞争列，以及第 2、5 族。若控制盘口深度后只是低成交活跃度，应并回旧族或不进入本批。隐藏单补量、重挂更换 ID、沪市提交时间不完整会破坏年龄。竞争风险原文的持续时间建模支持考虑订单年龄，但没有验证这里的
+    10 秒年龄份额及 A 股收益方向。[Hollifield 等原文](https://users.nber.org/~confer/2002/micro02/slive.pdf)
+cost: C3
+sources:
+- type: research_report
+  who: GPT高频因子研究
+  date: '2026-11-16'
+  title: 高频数据因子增量研究，第3.6节
+  url: ../../../reports/2026-11/2026-11-16-high-frequency-factor-research.md
+  checked: 'no'
+  note: logic.observation和prediction逐字摘录；内部报告链接不是外部书目核验。文献范围和局限保留在报告中。
+status: idea
+review: []
+specification_note: 本轮登记想法，未运行取数、计算或训练。主模型周期仍为上午、收盘；10分钟仅诊断衰减。实现前补齐六段逻辑、正式变体、字段覆盖及审核；不以当前条目替代计算预注册。

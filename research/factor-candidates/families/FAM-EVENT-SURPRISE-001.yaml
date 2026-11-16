@@ -1,0 +1,38 @@
+family_id: FAM-EVENT-SURPRISE-001
+dimension_id: DIM-TRADING-TEMPO
+name: 盘口状态条件下的新增与撤单意外
+route: A
+a_question:
+- Q2
+- Q4
+role: conditioner
+scope: stock
+logic:
+  observation: 用过去 20 日估计每侧的新增、撤销事件强度 `λ_k(state,minute)`；state 首批只含事前盘口不平衡三档和价差一 tick/多 tick，避免高维稀疏。对当日窗口计算补偿残差
+    `Z_k=[N_k−∫λ_k(S_(u−),minute(u))du]/sqrt[1+∫λ_kdu]`。仅保留 `Z_add=Z_add_bid−Z_add_ask` 与 `Z_cancel=Z_cancel_ask−Z_cancel_bid`。
+  prediction: 活跃或薄盘口本来就可能有更多撤单。本族询问在当前状态已知后是否仍发生异常撤退或异常供给。Z_add 正偏向新增买方需求，Z_cancel 正偏向卖方供给退出；主要作为 Q2/Q4 条件变量。这里是有条件的事件计数创新，第
+    3 族是既有成交序列条件下的买卖方向创新，观测对象不同。
+availability:
+  decision_time: 09:35
+  inputs:
+  - 全部当日信息严格早于09:35:00；历史估计仅使用前一交易日及以前；响应窗口必须完整落在截点之前。
+data:
+- source: Doris l2.order/trade/cancel；必要的开盘前上下文与现有因果回放
+  status: to_check
+  note: 2026-10-27清单只确认数据类别。本次未查询Doris，未验证全历史十档、订单身份或队列覆盖。 交易规则按docs/trading-rules.md第8节核对，研究定义见来源第3.7节。
+overlap:
+  nearest_existing: 对照原始事件强度、f03–f07、cancel-phase、CROWD-WITHDRAWAL 和第 5 族。在控制计数、深度、价差、时段后还须有增量。原 Queue-Reactive
+    论文支持状态依赖强度；其样本为 2010 年 1 月至 2012 年 3 月的巴黎市场，主要展示两只大 tick 股票且剔除了开收盘各一小时，恰好提示本项目开盘窗口必须重估。报价冻结、极端消息和状态漂移会使历史强度失真，不将异常强度直接解释为内幕信息。[Huang、Lehalle、Rosenbaum
+    原文第 2 节](https://arxiv.org/html/1312.0563v2)
+cost: C3
+sources:
+- type: research_report
+  who: GPT高频因子研究
+  date: '2026-11-16'
+  title: 高频数据因子增量研究，第3.7节
+  url: ../../../reports/2026-11/2026-11-16-high-frequency-factor-research.md
+  checked: 'no'
+  note: logic.observation和prediction逐字摘录；内部报告链接不是外部书目核验。文献范围和局限保留在报告中。
+status: idea
+review: []
+specification_note: 本轮登记想法，未运行取数、计算或训练。主模型周期仍为上午、收盘；10分钟仅诊断衰减。实现前补齐六段逻辑、正式变体、字段覆盖及审核；不以当前条目替代计算预注册。

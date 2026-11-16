@@ -94,14 +94,14 @@
 | DIM-AUCTION-DEMAND | 2 | 2 | 1 | — | — |
 | DIM-AUCTION-PRICE | — | — | 2 | 2 | — |
 | DIM-BUYBACK | — | — | — | — | — |
-| DIM-CANCEL-SUPPLY | — | — | — | — | — |
+| DIM-CANCEL-SUPPLY | — | 2 | 1 | — | — |
 | DIM-CB-CONVERSION | — | — | — | — | — |
 | DIM-CB-LEAD | — | — | — | — | — |
 | DIM-COMMODITY-LINK | — | — | — | — | — |
 | DIM-CONNECT-FLOW | — | — | — | — | — |
 | DIM-CORP-ACTIONS | — | — | — | — | — |
 | DIM-CROSS-CLOCK | — | — | — | — | — |
-| DIM-EARNINGS-NEWS | — | — | — | — | — |
+| DIM-EARNINGS-NEWS | — | — | 1 | — | — |
 | DIM-ECONOMIC-NETWORK | — | — | — | — | — |
 | DIM-ETF-BASKET | — | — | — | — | — |
 | DIM-ETF-CREATION | — | — | — | — | — |
@@ -128,9 +128,9 @@
 | DIM-LHB | — | — | — | — | — |
 | DIM-LIQUIDITY-COMMON | — | 2 | — | 2 | — |
 | DIM-LOB-DEPTH | — | — | — | — | — |
-| DIM-LOB-FLOW | — | — | — | — | — |
-| DIM-LOB-RESILIENCE | — | — | — | — | — |
-| DIM-LOB-SHAPE | — | — | — | — | — |
+| DIM-LOB-FLOW | 1 | — | 1 | — | 1 |
+| DIM-LOB-RESILIENCE | — | 1 | — | — | — |
+| DIM-LOB-SHAPE | — | 1 | — | — | — |
 | DIM-MACRO-RELEASE | — | — | — | — | — |
 | DIM-MARGIN-SHORT | — | — | — | — | — |
 | DIM-MARKET-BREADTH | — | 1 | 1 | 3 | — |
@@ -142,18 +142,18 @@
 | DIM-OPTION-SKEW | — | — | — | — | — |
 | DIM-ORDER-SIZE | — | — | — | — | — |
 | DIM-OVERNIGHT-GAP | — | 1 | 2 | 1 | — |
-| DIM-OWNERSHIP | — | — | — | — | — |
+| DIM-OWNERSHIP | — | — | — | 1 | — |
 | DIM-PLEDGE-PRESSURE | — | — | — | — | — |
 | DIM-PREV-ACTIVITY | — | 1 | 1 | 1 | 1 |
 | DIM-PREV-RETURNS | 1 | — | 1 | 1 | 1 |
 | DIM-PRICE-ANCHORS | — | — | — | — | — |
 | DIM-PRICE-LIMIT | 1 | 2 | 1 | 2 | — |
-| DIM-PRICE-RESPONSE | — | 3 | 1 | — | — |
+| DIM-PRICE-RESPONSE | — | 4 | 2 | — | — |
 | DIM-RATES-LIQUIDITY | — | — | — | — | — |
 | DIM-STYLE-STATE | — | — | 1 | 2 | — |
 | DIM-TPLUSONE-INVENTORY | — | 1 | — | 1 | — |
 | DIM-TRADING-REGIME | — | — | 2 | 3 | — |
-| DIM-TRADING-TEMPO | — | — | — | — | — |
+| DIM-TRADING-TEMPO | — | 1 | — | 1 | — |
 | DIM-US-OVERNIGHT | — | — | — | — | — |
 | DIM-VALUATION-QUALITY | — | — | — | — | — |
 | DIM-VOLATILITY-STATE | — | 1 | — | 1 | — |
@@ -210,7 +210,10 @@
 
 ### DIM-CANCEL-SUPPLY · 对手方撤退、重挂与挂单承诺
 
-暂无候选族。
+| ID | 名称 | 路线 | 状态 | 作用 | 作用层级 | 成本档 |
+| --- | --- | --- | --- | --- | --- | --- |
+| FAM-QUEUE-AGE-001 | 当前队列的年龄构成 | A | idea | conditioner | stock | C3 |
+| FAM-QUEUE-EXIT-001 | 单位在险挂单量的成交退出与撤单退出 | A | idea | conditioner | stock | C3 |
 
 ### DIM-CB-CONVERSION · 转股溢价、股性与转债条款状态
 
@@ -238,7 +241,9 @@
 
 ### DIM-EARNINGS-NEWS · 财报、预告、快报及公告前预期
 
-暂无候选族。
+| ID | 名称 | 路线 | 状态 | 作用 | 作用层级 | 成本档 |
+| --- | --- | --- | --- | --- | --- | --- |
+| FAM-EARNINGS-SURPRISE-001 | 已披露盈利内容的方向与幅度 | A | idea | conditioner | stock | C0 |
 
 ### DIM-ECONOMIC-NETWORK · 供应链、客户及主题关联的信息传播
 
@@ -380,15 +385,22 @@
 
 ### DIM-LOB-FLOW · 全市场参与者的主动流与盘口供需失衡
 
-暂无候选族。
+| ID | 名称 | 路线 | 状态 | 作用 | 作用层级 | 成本档 |
+| --- | --- | --- | --- | --- | --- | --- |
+| FAM-FLOW-INNOVATION-001 | 可预测成交流之外的方向创新 | A | idea | conditioner | stock | C2 |
+| FAM-LOB-DEEPFLOW-001 | 逐档净流相对 L1 的增量 | B | idea | predictor | stock | C2 |
 
 ### DIM-LOB-RESILIENCE · 盘口韧性、补单速度与潜在承接
 
-暂无候选族。
+| ID | 名称 | 路线 | 状态 | 作用 | 作用层级 | 成本档 |
+| --- | --- | --- | --- | --- | --- | --- |
+| FAM-REFILL-COHORT-001 | 补单批次的保留与实际承接 | A | idea | conditioner | stock | C3 |
 
 ### DIM-LOB-SHAPE · 多档盘口形状、价格空档与挂单集中
 
-暂无候选族。
+| ID | 名称 | 路线 | 状态 | 作用 | 作用层级 | 成本档 |
+| --- | --- | --- | --- | --- | --- | --- |
+| FAM-LOB-GAPCOST-001 | 十档中的条件成交成本弯曲程度 | A | idea | conditioner | stock | C2 |
 
 ### DIM-MACRO-RELEASE · 宏观/政策发布、预期差与事件日历
 
@@ -446,7 +458,9 @@
 
 ### DIM-OWNERSHIP · 持有人集中与机构共同持有
 
-暂无候选族。
+| ID | 名称 | 路线 | 状态 | 作用 | 作用层级 | 成本档 |
+| --- | --- | --- | --- | --- | --- | --- |
+| FAM-OWNERSHIP-FRAGILITY-001 | 持有结构对应的共同流动性压力 | A | idea | conditioner | stock | C0 |
 
 ### DIM-PLEDGE-PRESSURE · 质押、信用事件与非两融强制卖出线索
 
@@ -483,6 +497,7 @@
 
 | ID | 名称 | 路线 | 状态 | 作用 | 作用层级 | 成本档 |
 | --- | --- | --- | --- | --- | --- | --- |
+| FAM-EVENT-SEQUENCE-001 | 撤单先行还是成交先行 | A | idea | conditioner | stock | C3 |
 | FAM-RESPONSE-REFILL-001 | 对侧净补单对已发生冲击的吸收 | A | reviewed | conditioner | stock | C3 |
 | FAM-RESPONSE-RETENTION-001 | 已完成订单流冲击的价格保留 | A | reviewed | conditioner | stock | C3 |
 | FAM-RESPONSE-SLOPE-001 | 单位算法主动流的已发生价格响应 | A | reviewed | conditioner | stock | C3 |
@@ -514,7 +529,9 @@
 
 ### DIM-TRADING-TEMPO · 成交到达节奏、交易密集度与价格发现速度
 
-暂无候选族。
+| ID | 名称 | 路线 | 状态 | 作用 | 作用层级 | 成本档 |
+| --- | --- | --- | --- | --- | --- | --- |
+| FAM-EVENT-SURPRISE-001 | 盘口状态条件下的新增与撤单意外 | A | idea | conditioner | stock | C3 |
 
 ### DIM-US-OVERNIGHT · 美股、ADR与海外行业消息
 
@@ -562,4 +579,4 @@
 | --- | --- |
 | yes | 353 |
 | failed | 6 |
-| no | 357 |
+| no | 367 |
