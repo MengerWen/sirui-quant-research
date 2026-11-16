@@ -7,6 +7,7 @@ a_question:
 role: conditioner
 scope: stock
 logic:
+  mechanism: 受冲击后的新补单能够留下或成交时，可能承担了同向后续流的供给。
   observation: '沿用已有 RESPONSE-REFILL 的冲击选取和固定绝对价区间，但在事件结束后前 5 秒，只给新加入的对侧订单建立批次 C。到事件后 10 秒，计算
 
 
@@ -16,6 +17,9 @@ logic:
     首批只有买向冲击对应卖盘、卖向冲击对应买盘两列。分子等于该批次新增量扣除该批次撤销量；已经真实成交的补量仍算完成了承接，避免把成功提供流动性的订单误判成“不存活”。'
   prediction: 现有 REFILL 将固定价区间内新旧订单的撤销一并扣除；本族跟踪冲击后新供给自身是否很快撤掉。旧订单退出而新订单接力，与新订单一到就撤，是不同的供给状态。K 越高，假设同向后续算法压力的价格推动越弱；为
     Q2 条件变量，作用期先看 10 分钟。
+  horizon: 冲击结束后 5 秒建 cohort、10 秒结算，后续 10 分钟为主。
+  link_to_algo: Q2：区分真正保留或成交的同批对侧补单与既有挂单退出。
+  falsifier: 若区别只来自窗口长度，或按订单守恒重建后失去差异，应并回旧 REFILL。
 availability:
   decision_time: 09:35
   inputs:
@@ -24,6 +28,16 @@ data:
 - source: Doris l2.order/trade/cancel；必要的开盘前上下文与现有因果回放
   status: to_check
   note: 2026-10-27清单只确认数据类别。本次未查询Doris，未验证全历史十档、订单身份或队列覆盖。 交易规则按docs/trading-rules.md第8节核对，研究定义见来源第3.2节。
+  fields:
+  - 成交时点
+  - 冲击方向及耗尽股数
+  - 原始委托ID
+  - 固定绝对价区间
+  - 新增及后续撤销成交股数
+  frequency: event
+  history_from: 完整输入目标从 2024-01-02；历史暖启动及实际可用起点待按市场核实
+  coverage: 沪深独立；训练池和策略可交易池的股票日覆盖待核
+  point_in_time: 窗口与历史严格前视截断；实际源时间和身份待核
 overlap:
   nearest_existing: 同时对照 REFILL、RETENTION、p03/f100、p26–p28/f123–f125、p35/f132，以及第 5、6 族。若增量仅来自改变 1 秒到 10 秒窗口，应并回旧族。批次样本不足、冲击分母为零、订单量不守恒时缺失。盘口离开固定区间后，剩余挂单未必能成交；K
     只能表示该价区间的承诺，不能表示整本订单簿真实供给。中国市场原文按主动单激进程度区分恢复，支持条件化研究；样本是 2003 年深市 31 只 A 股、12 只 B 股，不能代表当前小盘 A 股。[Xu 等原文第 2.2、3
@@ -37,6 +51,14 @@ sources:
   url: ../../../reports/2026-11/2026-11-16-high-frequency-factor-research.md
   checked: 'no'
   note: logic.observation和prediction逐字摘录；内部报告链接不是外部书目核验。文献范围和局限保留在报告中。
-status: idea
+status: specified
 review: []
-specification_note: 本轮登记想法，未运行取数、计算或训练。主模型周期仍为上午、收盘；10分钟仅诊断衰减。实现前补齐六段逻辑、正式变体、字段覆盖及审核；不以当前条目替代计算预注册。
+specification_note: 两列定义见同 ID 预注册；按本族研究逻辑补齐。等待 Claude 审核和两市数据准入，未生产、评测或训练。
+direction:
+  target: algo_signal_strength
+  sign: negative
+computed_forms:
+- other
+computed_forms_note: 沿用 RESPONSE-REFILL 的冲击选择和固定价格区间。新 cohort 剩余量与已成交量之和除冲击耗尽股数，买卖分列。响应端点须严格早于 09:35；身份断链、分母不正或样本不足记缺失。
+download_estimate: 使用公司已登记数据类别；原始逐笔不落盘。各市场冷取数和派生量须在代表日测量，当前未估全期。
+preregistration: PLAN/factor_preregister_high_frequency_increment_v1.yaml

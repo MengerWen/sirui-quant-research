@@ -8,10 +8,14 @@ a_question:
 role: conditioner
 scope: stock
 logic:
+  mechanism: 超出既有方向持续性与事前价差可解释的成交方向，可能对应尚未完成的主动压力。
   observation: 将同一主动订单的成交腿按已知因果身份合并为成交事件，方向 `ε_n∈{−1,+1}`。用过去 20 日的开盘成交事件估计 `p_n=P(ε_n=+1 | ε_(n−1), spread_state)`；预测时只用
     n 前状态。首列为 `U_sign=mean[ε_n−(2p_n−1)]`。次列只用按过去同状态成交量中位数划分的大成交事件，计算同一式子 `U_large`；不用当日后半段确定“大单”门槛。
   prediction: EXEC-PACE 测成交占比加速，长串同向单和算法子单列测持续性；这里测在既有持续性之外出现了多少额外买/卖方向。正创新假设提高买向信号的后续持续性，但它也可能在当前成交时已被充分定价，因此首选
     Q1/Q3 条件变量，不预设独立 alpha。
+  horizon: 09:35–09:45 为主，对照上午和收盘。
+  link_to_algo: Q1/Q3：把意外成交方向作为算法信号的条件变量。
+  falsifier: 若与净成交比例是单调变换或条件化后没有增量，应并入既有族。
 availability:
   decision_time: 09:35
   inputs:
@@ -20,6 +24,17 @@ data:
 - source: Doris l2.order/trade/cancel；必要的开盘前上下文与现有因果回放
   status: to_check
   note: 2026-10-27清单只确认数据类别。本次未查询Doris，未验证全历史十档、订单身份或队列覆盖。 交易规则按docs/trading-rules.md第8节核对，研究定义见来源第3.3节。
+  fields:
+  - 事件时间
+  - 证券代码
+  - 主动方身份
+  - 关联订单ID
+  - 成交股数
+  - 事前价差
+  frequency: event
+  history_from: 完整输入目标从 2024-01-02；历史暖启动及实际可用起点待按市场核实
+  coverage: 沪深独立；训练池和策略可交易池的股票日覆盖待核
+  point_in_time: 窗口与历史严格前视截断；实际源时间和身份待核
 overlap:
   nearest_existing: 对照 `FAM-EXEC-PACE-001`、`FAM-EXEC-CROSSDAY-001`、f27/f36、x13/x14 成交方向及第 7 族。若仅是净成交比例的单调变换，合并。主动单切分规则、方向错判和状态样本稀疏会制造假创新。订单流可预测不等于收益可预测；原作者的冲击框架正说明流动性和价格会抵消可预测订单流。公式是该区分的简化观测，当前
     A 股可获利性仍未知。[Bouchaud、Farmer、Lillo 第 6.3 节与附录 2](https://arxiv.org/html/0809.0822v1)；[Madhavan、Richardson、Roomans
@@ -33,6 +48,14 @@ sources:
   url: ../../../reports/2026-11/2026-11-16-high-frequency-factor-research.md
   checked: 'no'
   note: logic.observation和prediction逐字摘录；内部报告链接不是外部书目核验。文献范围和局限保留在报告中。
-status: idea
+status: specified
 review: []
-specification_note: 本轮登记想法，未运行取数、计算或训练。主模型周期仍为上午、收盘；10分钟仅诊断衰减。实现前补齐六段逻辑、正式变体、字段覆盖及审核；不以当前条目替代计算预注册。
+specification_note: 两列定义见同 ID 预注册；按本族研究逻辑补齐。等待 Claude 审核和两市数据准入，未生产、评测或训练。
+direction:
+  target: algo_signal_strength
+  sign: unknown
+computed_forms:
+- other
+computed_forms_note: 严格前 20 日估计上一个已知成交方向与事前价差状态下的概率；分别对全部及大额主动事件取方向残差均值。未知方向不进入分母，历史不足或当日无有效事件记缺失。
+download_estimate: 使用公司已登记数据类别；原始逐笔不落盘。各市场冷取数和派生量须在代表日测量，当前未估全期。
+preregistration: PLAN/factor_preregister_high_frequency_increment_v1.yaml

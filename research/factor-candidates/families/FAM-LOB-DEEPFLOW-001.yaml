@@ -5,6 +5,7 @@ route: B
 role: predictor
 scope: stock
 logic:
+  mechanism: 深档供给与需求的变化可能包含 L1 未解释的信息。
   observation: '对相邻可见盘口状态 n−1、n 和第 l 档，采用逐档 OFI：
 
 
@@ -14,6 +15,9 @@ logic:
 
     令 `X_l=Σ_n e_l,n / D_l^(D−1)`，D 为过去同窗口平均双侧深度。取 `X_2:5=mean(X_2,…,X_5)` 与 `X_6:10`，各自减去过去日样本中由 `X_1` 线性解释的部分，得到两个残差列。历史回归只解释特征，不使用收益标签。'
   prediction: 旧 x09–x12 是历史事件轴 OFI 在算法订单时点的方向关联；本族观察全体订单的逐档供需，检验在 L1 已知后深档是否仍提供方向信息。残差为正，假设后续收益偏正；主要检验 09:35–09:45。深档若只表达远离成交价的低承诺挂单，关系可能为零甚至反向。
+  horizon: 09:35–09:45 为主，上午与收盘检查是否衰减。
+  link_to_algo: B 路线：检验剩余深档方向与后续收益的关系。
+  falsifier: 在同等 L1、深度和市值下残差不提供增量，或结果完全来自档位迁移。
 availability:
   decision_time: 09:35
   inputs:
@@ -22,6 +26,15 @@ data:
 - source: Doris l2.snapshot 十档快照
   status: to_check
   note: 2026-10-27清单只确认数据类别。本次未查询Doris，未验证全历史十档、订单身份或队列覆盖。 交易规则按docs/trading-rules.md第8节核对，研究定义见来源第3.1节。
+  fields:
+  - 撮合时间
+  - 证券代码
+  - 买卖1至10档价格和股数
+  - 快照身份
+  frequency: snapshot
+  history_from: 完整输入目标从 2024-01-02；历史暖启动及实际可用起点待按市场核实
+  coverage: 沪深独立；训练池和策略可交易池的股票日覆盖待核
+  point_in_time: 窗口与历史严格前视截断；实际源时间和身份待核
 overlap:
   nearest_existing: 对照 `f66–f69` OFI 关联、x04/x05 不平衡、x25–x28 形状、`FAM-RESPONSE-SLOPE-001`，并核对深档残差是否仍由总深度或低价股暴露解释。最主要风险是价格档位平移、快照间遗漏和深档撤单。论文研究的是
     2016 年 6 只 Nasdaq 股票的同期价格变化，而且排除了开收盘附近；它支持“多档有额外信息”的研究问题，不支持本项目开盘后收益方向。[Xu、Gould、Howison 原文第 3–5 节](https://arxiv.org/html/1907.06230v2)
@@ -34,6 +47,14 @@ sources:
   url: ../../../reports/2026-11/2026-11-16-high-frequency-factor-research.md
   checked: 'no'
   note: logic.observation和prediction逐字摘录；内部报告链接不是外部书目核验。文献范围和局限保留在报告中。
-status: idea
+status: specified
 review: []
-specification_note: 本轮登记想法，未运行取数、计算或训练。主模型周期仍为上午、收盘；10分钟仅诊断衰减。实现前补齐六段逻辑、正式变体、字段覆盖及审核；不以当前条目替代计算预注册。
+specification_note: 两列定义见同 ID 预注册；按本族研究逻辑补齐。等待 Claude 审核和两市数据准入，未生产、评测或训练。
+direction:
+  target: return
+  sign: positive
+computed_forms:
+- other
+computed_forms_note: L2–L5、L6–L10 对 L1 的历史线性残差。无效十档、同钟冲突、尾部过旧、历史深度为零或回归不可识别均缺失。
+download_estimate: 使用公司已登记数据类别；原始逐笔不落盘。各市场冷取数和派生量须在代表日测量，当前未估全期。
+preregistration: PLAN/factor_preregister_high_frequency_increment_v1.yaml

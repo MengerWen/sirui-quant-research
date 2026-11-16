@@ -212,8 +212,8 @@
 
 | ID | 名称 | 路线 | 状态 | 作用 | 作用层级 | 成本档 |
 | --- | --- | --- | --- | --- | --- | --- |
-| FAM-QUEUE-AGE-001 | 当前队列的年龄构成 | A | idea | conditioner | stock | C3 |
-| FAM-QUEUE-EXIT-001 | 单位在险挂单量的成交退出与撤单退出 | A | idea | conditioner | stock | C3 |
+| FAM-QUEUE-AGE-001 | 当前队列的年龄构成 | A | specified | conditioner | stock | C3 |
+| FAM-QUEUE-EXIT-001 | 单位在险挂单量的成交退出与撤单退出 | A | specified | conditioner | stock | C3 |
 
 ### DIM-CB-CONVERSION · 转股溢价、股性与转债条款状态
 
@@ -387,20 +387,20 @@
 
 | ID | 名称 | 路线 | 状态 | 作用 | 作用层级 | 成本档 |
 | --- | --- | --- | --- | --- | --- | --- |
-| FAM-FLOW-INNOVATION-001 | 可预测成交流之外的方向创新 | A | idea | conditioner | stock | C2 |
-| FAM-LOB-DEEPFLOW-001 | 逐档净流相对 L1 的增量 | B | idea | predictor | stock | C2 |
+| FAM-FLOW-INNOVATION-001 | 可预测成交流之外的方向创新 | A | specified | conditioner | stock | C2 |
+| FAM-LOB-DEEPFLOW-001 | 逐档净流相对 L1 的增量 | B | specified | predictor | stock | C2 |
 
 ### DIM-LOB-RESILIENCE · 盘口韧性、补单速度与潜在承接
 
 | ID | 名称 | 路线 | 状态 | 作用 | 作用层级 | 成本档 |
 | --- | --- | --- | --- | --- | --- | --- |
-| FAM-REFILL-COHORT-001 | 补单批次的保留与实际承接 | A | idea | conditioner | stock | C3 |
+| FAM-REFILL-COHORT-001 | 补单批次的保留与实际承接 | A | specified | conditioner | stock | C3 |
 
 ### DIM-LOB-SHAPE · 多档盘口形状、价格空档与挂单集中
 
 | ID | 名称 | 路线 | 状态 | 作用 | 作用层级 | 成本档 |
 | --- | --- | --- | --- | --- | --- | --- |
-| FAM-LOB-GAPCOST-001 | 十档中的条件成交成本弯曲程度 | A | idea | conditioner | stock | C2 |
+| FAM-LOB-GAPCOST-001 | 十档中的条件成交成本弯曲程度 | A | specified | conditioner | stock | C2 |
 
 ### DIM-MACRO-RELEASE · 宏观/政策发布、预期差与事件日历
 
@@ -497,7 +497,7 @@
 
 | ID | 名称 | 路线 | 状态 | 作用 | 作用层级 | 成本档 |
 | --- | --- | --- | --- | --- | --- | --- |
-| FAM-EVENT-SEQUENCE-001 | 撤单先行还是成交先行 | A | idea | conditioner | stock | C3 |
+| FAM-EVENT-SEQUENCE-001 | 撤单先行还是成交先行 | A | specified | conditioner | stock | C3 |
 | FAM-RESPONSE-REFILL-001 | 对侧净补单对已发生冲击的吸收 | A | reviewed | conditioner | stock | C3 |
 | FAM-RESPONSE-RETENTION-001 | 已完成订单流冲击的价格保留 | A | reviewed | conditioner | stock | C3 |
 | FAM-RESPONSE-SLOPE-001 | 单位算法主动流的已发生价格响应 | A | reviewed | conditioner | stock | C3 |
@@ -531,7 +531,7 @@
 
 | ID | 名称 | 路线 | 状态 | 作用 | 作用层级 | 成本档 |
 | --- | --- | --- | --- | --- | --- | --- |
-| FAM-EVENT-SURPRISE-001 | 盘口状态条件下的新增与撤单意外 | A | idea | conditioner | stock | C3 |
+| FAM-EVENT-SURPRISE-001 | 盘口状态条件下的新增与撤单意外 | A | specified | conditioner | stock | C3 |
 
 ### DIM-US-OVERNIGHT · 美股、ADR与海外行业消息
 
@@ -569,7 +569,16 @@
 
 状态为 `specified` 且尚无 `pass` 记录的族。
 
-无。
+| ID | 名称 | 维度 |
+| --- | --- | --- |
+| FAM-EVENT-SEQUENCE-001 | 撤单先行还是成交先行 | DIM-PRICE-RESPONSE |
+| FAM-EVENT-SURPRISE-001 | 盘口状态条件下的新增与撤单意外 | DIM-TRADING-TEMPO |
+| FAM-FLOW-INNOVATION-001 | 可预测成交流之外的方向创新 | DIM-LOB-FLOW |
+| FAM-LOB-DEEPFLOW-001 | 逐档净流相对 L1 的增量 | DIM-LOB-FLOW |
+| FAM-LOB-GAPCOST-001 | 十档中的条件成交成本弯曲程度 | DIM-LOB-SHAPE |
+| FAM-QUEUE-AGE-001 | 当前队列的年龄构成 | DIM-CANCEL-SUPPLY |
+| FAM-QUEUE-EXIT-001 | 单位在险挂单量的成交退出与撤单退出 | DIM-CANCEL-SUPPLY |
+| FAM-REFILL-COHORT-001 | 补单批次的保留与实际承接 | DIM-LOB-RESILIENCE |
 
 ## 出处抽查
 
