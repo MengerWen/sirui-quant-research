@@ -8,7 +8,7 @@ import pytest
 import _bootstrap
 from algobench.ml.contracts import ContractError
 from baseline_base_evaluation import Configuration
-from run_baseline_g2_comparison import D24, ROOT, baseline_gate, member_records, replace_scores
+from run_baseline_g2_comparison import D24, ROOT, baseline_gate, member_records, period_metrics, replace_scores
 
 
 def test_frozen_g2_grid_matches_registered_models_and_rejects_missing_or_changed_members():
@@ -60,3 +60,15 @@ def test_baseline_gate_checks_amounts_and_discrete_results_separately():
     bad[0]['selected_sz'] = 4
     with pytest.raises(ContractError, match='selection'):
         baseline_gate(bad, config, old, 1)
+
+
+def test_period_metrics_start_from_previous_marks_and_sum_market_amounts():
+    rows = [dict(date='2025-09-30', stage='oof', markets=([30, 80], [3, -1], [1,1])),
+            dict(date='2025-10-09', stage='test_seen', markets=([32, 75], [-2, 5], [1,1])),
+            dict(date='2026-07-01', stage='test_unseen', markets=([34, 85], [4, 2], [1,1]))]
+    result = period_metrics(rows, [20,80])
+    seen = result['test_seen']['markets']
+    assert seen['all']['absolute'] == pytest.approx(110/112 - 1)
+    assert seen['all']['excess'] == pytest.approx(1/110)
+    assert seen['sh']['excess'] == pytest.approx(-5/30)
+    assert result['all']['markets']['all']['absolute'] == pytest.approx(.25)

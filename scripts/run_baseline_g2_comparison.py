@@ -19,7 +19,7 @@ from algobench.durable_control import durable_json
 from algobench.ml.baseline_fill_rules import BUY_FEE, SELL_FEE
 from algobench.ml.contracts import ContractError
 from algobench.ml.szse344_comparison_metrics import paired_hac, holm
-from baseline_base_evaluation import HORIZONS, WEIGHTS, base_path, evaluate, verify_rows
+from baseline_base_evaluation import HORIZONS, WEIGHTS, base_path, evaluate, ratio_metrics, verify_rows
 from baseline_base_sources import build_price_days, model_days, read_price_sources, schedule_inputs
 from baseline_fill_inputs import FillInputs
 from replay_baseline_d2e_fills import ROOT, publish, scope_sample
@@ -103,6 +103,31 @@ def run_one(job):
     return rows, time.process_time() - started
 
 
+def period_metrics(rows, initial, *, periods=('oof', 'test_seen', 'test_unseen', 'all')):
+    result = {}
+    base = np.asarray([row['markets'][0] for row in rows])
+    addition = np.asarray([row['markets'][1] for row in rows])
+    initial = np.asarray(initial)
+    for period in periods:
+        positions = [i for i, row in enumerate(rows) if period == 'all' or row['stage'] == period]
+        if not positions:
+            continue
+        start, stop = positions[0], positions[-1] + 1
+        if positions != list(range(start, stop)):
+            raise ContractError('Comparison periods must be continuous in the frozen calendar')
+        before_b = base[start-1] if start else initial
+        before_a = addition[start-1] if start else np.zeros(2)
+        metrics = {}
+        for market, columns in (('sh', [0]), ('sz', [1]), ('all', [0, 1])):
+            start_wealth = float((before_b + before_a)[columns].sum())
+            segment_wealth = (base[start:stop, columns] + addition[start:stop, columns]).sum(axis=1)
+            metrics[market] = dict(absolute=float(segment_wealth[-1] / start_wealth - 1),
+                excess=float((addition[stop-1] - before_a)[columns].sum() / before_b[columns].sum()),
+                max_drawdown=ratio_metrics(segment_wealth, start_wealth)['max_drawdown'])
+        result[period] = dict(start=rows[start]['date'], end=rows[stop-1]['date'], days=len(positions), markets=metrics)
+    return result
+
+
 def export_market(cfg, control):
     source = Path(cfg['east_source']) / 'prepare/manifest.json'
     local = control / 'export'
@@ -125,9 +150,14 @@ def export_market(cfg, control):
 
 def run(cfg, control, output, objects, revision):
     full_dates, members, snapshots, plan, _ = schedule_inputs()
-    dates = [day for day in full_dates if day <= END]
-    if len(dates) != 308:
+    oof_dates = [day for day in full_dates if day <= END]
+    if len(oof_dates) != 308:
         raise ContractError('Expected 308 Development sessions')
+    model_source = cfg.get('candidate_model')
+    version = model_source['version_id'] if model_source else 'G2'
+    if version != 'G2':
+        raise ContractError('G2 adapter requires the registered G2 model source')
+    dates = full_dates if model_source else oof_dates
     origin = Path(cfg['attribution_source'])
     signed, source_sha = ObjectPublication.for_path(origin).read_json(origin / 'aggregate.json', with_sha256=True)
     if source_sha != cfg['aggregate_sha256']:
@@ -135,17 +165,26 @@ def run(cfg, control, output, objects, revision):
     prepared = signed['identity']['science']
     west, west_sha, ws, wc = load_market(cfg, 'wangly', control, origin, full_dates, prepared, pilot=False)
     east, east_sha, es, ec = load_market(cfg, 'wenjie', control, origin, full_dates, prepared, pilot=False)
-    if west['stages'] != east['stages'] or any(west['stages'][day] != 'oof' for day in dates):
+    if west['stages'] != east['stages'] or any(west['stages'][day] != 'oof' for day in oof_dates):
         raise ContractError('The two markets use different Development coverage')
+    stages = [west['stages'][day] for day in dates]
+    if model_source and stages != ['oof'] * 308 + ['test_seen'] * 176 + ['test_unseen'] * 82:
+        raise ContractError('Full candidate requires 308/176/82 signed sessions')
     old_path = Path(cfg['baseline_result']['path'])
     old, old_sha = ObjectPublication.for_path(old_path).read_json(old_path, with_sha256=True)
     if old_sha != cfg['baseline_result']['sha256'] or old['fees'] != dict(buy=BUY_FEE, sell=SELL_FEE):
         raise ContractError('Fee baseline identity differs')
-    identity = dict(schema='csi2000-g2-development-v1', revision=revision, d24_sha256=digest(D24),
+    identity = dict(schema='csi2000-versioned-comparison-v1' if model_source else 'csi2000-g2-development-v1',
+                    revision=revision, d24_sha256=digest(D24),
                     baseline_sha256=old_sha, prepared_sha256=source_sha,
                     manifests=dict(wangly=west_sha, wenjie=east_sha), dates=dates,
                     fees=dict(buy=BUY_FEE, sell=SELL_FEE), trade_fractions=cfg['trade_fractions'])
-    jobs = [(name, c) for name in ('baseline', 'G2') for c in configurations(cfg)]
+    if model_source:
+        identity['candidate_model'] = model_source
+        identity['versions'] = [dict(version_id='B0', parent_version_id=None,
+            markets=dict(sse='sse340', szse='szse344')),
+            dict(version_id=version, parent_version_id='B0', markets=dict(sse='sse340', szse=version))]
+    jobs = [(name, c) for name in ('baseline', version) for c in configurations(cfg)]
     results, todo = {}, []
     for name, config in jobs:
         prior = previous_checkpoint(output, name, config.key, identity)
@@ -157,12 +196,28 @@ def run(cfg, control, output, objects, revision):
     cpu = 0.
     if todo:
         inputs = FillInputs('wangly', control)
-        predictions, receipts = read_g2(inputs, json.loads(D24.read_bytes()), dates)
+        predictions, receipts = read_g2(inputs, json.loads(D24.read_bytes()), oof_dates)
+        if model_source:
+            from run_factor_model_comparison import read_test_predictions
+            from algobench.ml.contracts import logical_hash
+
+            def verified(name):
+                record = model_source[name]
+                path = Path(record['path'])
+                value, actual = ObjectPublication.for_path(path).read_json(path, with_sha256=True)
+                if actual != record['sha256']:
+                    raise ContractError(f'{name} source SHA differs')
+                return value
+
+            frozen = verified('frozen')
+            test = read_test_predictions(verified('test'), expected_frozen_hash=logical_hash(frozen),
+                dates=dates[len(oof_dates):], read_frame=inputs.read, frozen_models=frozen['models'])
+            predictions = pd.concat([predictions, test], ignore_index=True)
         full_codes = sorted(set().union(*members.values()))
         codes = [name[:6] for name in full_codes]
-        plan = [row for row in plan if row['execution_date'] <= END]
+        plan = [row for row in plan if row['execution_date'] <= dates[-1]]
         prices, _ = read_price_sources(inputs, sorted(set(dates) | {r['snapshot_date'] for r in plan}), codes)
-        days = build_price_days(prices, codes, dates, members, snapshots, plan, dict.fromkeys(dates, 'oof'))
+        days = build_price_days(prices, codes, dates, members, snapshots, plan, dict(zip(dates, stages, strict=True)))
         shanghai = np.asarray([code.endswith('.XSHG') for code in full_codes])
         books = {weight: base_path(days, weight, 1., market=(~shanghai).astype(np.int8),
                                   fee_rates=(BUY_FEE, SELL_FEE)) for weight in WEIGHTS}
@@ -172,7 +227,7 @@ def run(cfg, control, output, objects, revision):
         carry = carry.loc[carry.date.isin(dates)].copy()
         changed = replace_scores(signals, predictions, set(np.asarray(codes)[~shanghai]))
         models = {name: model_days(frame, carry, days, codes)
-                  for name, frame in (('baseline', signals), ('G2', changed))}
+                  for name, frame in (('baseline', signals), (version, changed))}
         global WORK
         WORK = days, books, models, shanghai
         with ProcessPoolExecutor(max_workers=cfg['workers'], mp_context=mp.get_context('fork')) as pool:
@@ -192,20 +247,39 @@ def run(cfg, control, output, objects, revision):
         emit('resumed', reused=len(results), recomputed=0)
     result = dict(identity=identity, dates=dates, configurations=[dict(key=c.key, **asdict(c)) for c in configurations(cfg)],
                   base=old['base'], initial=old['initial'], series={}, statistics={}, primary={})
+    if model_source:
+        result.update(stages=stages, trading={}, statistics_by_period={}, metrics_by_period={})
     result['base'] = {key: value[:len(dates)] for key, value in result['base'].items()}
     for config in configurations(cfg):
-        left, right = (results[name, config.key] for name in ('baseline', 'G2'))
+        left, right = (results[name, config.key] for name in ('baseline', version))
         baseline_gate(left, config, old, len(dates))
-        for name, rows in (('baseline', left), ('G2', right)):
+        for name, rows in (('baseline', left), (version, right)):
             result['series'].setdefault(name, {})[config.key] = [
                 [*r['markets'][1], r['selected_sh'], r['selected_sz'], *r['markets'][2]] for r in rows]
             result['statistics'].setdefault(name, {})[config.key] = dict(
                 cumulative=rows[-1]['addition'], daily_enhancement_bp=float(np.mean([r['enhancement'] for r in rows])) * 1e4)
+            if model_source:
+                result['trading'].setdefault(name, {})[config.key] = [r['trading'] for r in rows]
+                result['metrics_by_period'].setdefault(name, {})[config.key] = period_metrics(
+                    rows, old['initial'][config.weight])
         if config.q == 5 and config.trade_fraction == .1:
             result['primary'][config.key] = paired_hac([r['enhancement'] for r in left], [r['enhancement'] for r in right])
+            if model_source:
+                for stage in ('oof', 'test_seen', 'test_unseen', 'all'):
+                    keys = [i for i, label in enumerate(stages) if stage == 'all' or label == stage]
+                    result['statistics_by_period'].setdefault(stage, {})[config.key] = paired_hac(
+                        [left[i]['enhancement'] for i in keys], [right[i]['enhancement'] for i in keys])
     adjusted = holm({key: value['lags']['5']['p_normal'] for key, value in result['primary'].items()})
     for key, value in result['primary'].items():
         value['holm_p'] = adjusted[key]
+    if model_source:
+        for primary in result['statistics_by_period'].values():
+            observed = {key: row['lags']['5']['p_normal'] for key, row in primary.items()}
+            missing = {f'{candidate}/{key}': None for candidate in ('H01','H02','H03','H04','HALL') for key in primary}
+            adjusted = holm({**observed, **missing})
+            for key, row in primary.items():
+                row['holm_p'] = adjusted[key]
+                row['holm_family_size'] = len(adjusted)
     durable_json(control / 'comparison.json', result)
     record = publish(control / 'comparison.json', output / 'comparison.json', objects)
     emit('complete', artifact=record, identity=identity, paths=len(results), rows=len(results)*len(dates))
@@ -219,7 +293,9 @@ def main():
     args = parser.parse_args()
     cfg = json.loads(args.config.read_bytes())
     args.control = Path(cfg['control'])
-    account, control, output, objects, admission = verify_context(args, run_name='baseline-g2', output_limit=250 << 20)
+    run_name = 'factor-strategy-comparison' if cfg.get('candidate_model') else 'baseline-g2'
+    output_limit = (1 << 30) if cfg.get('candidate_model') else (250 << 20)
+    account, control, output, objects, admission = verify_context(args, run_name=run_name, output_limit=output_limit)
     control.mkdir(exist_ok=True)
     pa.set_cpu_count(4)
     pa.set_io_thread_count(1)
