@@ -5,7 +5,10 @@ import argparse
 from copy import deepcopy
 import json
 from pathlib import Path
+import shutil
+from tempfile import TemporaryDirectory
 from types import SimpleNamespace
+from uuid import uuid4
 
 import _bootstrap
 import numpy as np
@@ -136,6 +139,8 @@ def run(args):
         args, run_name='factor-strategy-comparison', output_limit=1 << 30)
     if account != 'wangly':
         raise ContractError('G2 最终模型在 wangly 运行')
+    if shutil.disk_usage('/tmp').free < 16 << 30:
+        raise ContractError('G2 需要 16 GiB 热暂存余量')
     pa.set_cpu_count(4)
     pa.set_io_thread_count(1)
     hot = control / 'hot'
@@ -160,8 +165,14 @@ def run(args):
         if original_columns != source.columns[:344]:
             raise ContractError('Test 原 344 列顺序不同')
         members = g2_members(members, source.scheme, source.source_hash, source.columns)
-        store.put('inputs.json', dict(schema='factor-comparison-input-v1', version_id='G2',
-            code_revision=args.revision, admission=admission, sources=source.sources,
+        if args.probe:
+            days = [test_dates[0], test_dates[175], test_dates[176], test_dates[-1]]
+            blocks = source.test_inputs(days, factors, labels, check)
+            print(json.dumps(dict(event='test_input_probe', days=days,
+                columns=len(source.columns), valid_rows=[b['morning'].size for b in blocks],
+                source_hash=source.source_hash, admission=admission)), flush=True)
+            return
+        store.put('inputs.json', dict(schema='factor-comparison-input-v1', version_id='G2', sources=source.sources,
             source_hash=source.source_hash, members=members, test_dates=test_dates,
             oof_dates=oof_dates, development_dates=collection['development']))
     with timing.phase('oof_reuse_verification', phases):
@@ -176,15 +187,17 @@ def run(args):
             if prepared['columns'] != source.columns or len(data['morning']) != 425:
                 raise ContractError('G2 最终训练列序或覆盖不同')
         with timing.phase('final_refits', phases):
-            cache = IsolatedBins(data, hot, workers=2, threads=4)
             recover = bind(d19.recover, OUTPUT=output)
             refit = bind(finish.final_refits, HOT=hot, CONTROL=control, OUTPUT=output,
                 optional=optional, run=SimpleNamespace(recover=recover, fixed_cohort=d19.fixed_cohort))
-            try:
-                frozen = refit(contract, members, store, cache, monitor, check, data,
-                    prepared['development_dates'], args.revision)
-            finally:
-                cache.close()
+            with TemporaryDirectory(dir=hot, prefix='bin-') as tmp:
+                cache = IsolatedBins(data, Path(tmp), workers=2, threads=4)
+                try:
+                    frozen = refit(contract, members, store, cache, monitor, check, data,
+                        prepared['development_dates'], args.revision)
+                finally:
+                    cache.close()
+                    data.clear()
         data.clear()
     elif frozen['member_hash'] != logical_hash(members) or len(frozen['models']) != 50:
         raise ContractError('G2 最终模型冻结身份不同')
@@ -222,11 +235,13 @@ def run(args):
             store.put('test.json', previous)
         predictions = read_test_predictions(previous, expected_frozen_hash=frozen_hash,
             dates=test_dates, read_frame=d19.w5.v4.sources.read_frame, frozen_models=frozen['models'])
-    store.put('complete.json', dict(schema='factor-model-comparison-v1', status='complete',
-        version_id='G2', parent_version_id='B0', code_revision=args.revision,
+    complete = dict(schema='factor-model-comparison-v1', status='complete',
+        version_id='G2', parent_version_id='B0',
         member_hash=logical_hash(members), frozen_hash=frozen_hash, models=50,
-        oof_days=308, test_days=258, test_rows=len(predictions), source_hash=source.source_hash,
-        phases=phases, scope=timing.scope_sample()))
+        oof_days=308, test_days=258, test_rows=len(predictions), source_hash=source.source_hash)
+    store.put('complete.json', complete)
+    store.put(f'rounds/{uuid4().hex}.json', dict(code_revision=args.revision, admission=admission,
+        phases=phases, scope=timing.scope_sample(), complete=complete))
     print(json.dumps(dict(event='complete', models=50, oof_days=308, test_days=258,
                          output=str(output), frozen_hash=frozen_hash)), flush=True)
 
@@ -235,4 +250,5 @@ if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--control', type=Path, required=True)
     parser.add_argument('--revision', required=True)
+    parser.add_argument('--probe', action='store_true')
     run(parser.parse_args())
