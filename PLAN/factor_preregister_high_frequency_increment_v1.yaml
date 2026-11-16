@@ -1,0 +1,81 @@
+registry_version: high-frequency-increment-v1
+registered: '2026-11-16'
+status: awaiting_family_review_and_data_admission
+decision: decisions/2026-11-16-factor-evaluation-and-model-versions.md
+definition_source: reports/2026-11/2026-11-16-high-frequency-factor-research.md
+baseline: B0
+markets: [sse, szse]
+decision_time: '09:35:00'
+window: {start_inclusive: '09:30:00', end_exclusive: '09:35:00'}
+history: {trading_days: 20, minimum_valid_days: 10, last_day: D-1}
+periods:
+  development: {first: '2024-01-02', last: '2025-09-30', days: 425}
+  oof: {first: '2024-07-01', last: '2025-09-30', days: 308}
+  test_seen: {first: '2025-10-09', last: '2026-06-30', days: 176, use: research_history}
+  test_unseen: {first: '2026-07-01', last: '2026-10-30', days: 82, use: research_history}
+  strategy: {days: 566, continuous_inventory: true}
+  factor_diagnostics: {days: 683}
+model:
+  parameter_search: false
+  frozen_members_per_market: 50
+  folds: 15
+  oof_fits_per_new_scheme_market: 750
+  final_fits_per_new_scheme_market: 50
+  total_new_high_frequency_fits_if_all_admitted: 8000
+  g2_new_final_fits: 50
+  g2_oof: reuse_signed_identical_members
+dedup:
+  sample: Development
+  absolute_correlation_threshold: 0.95
+  baseline_columns: preserve_all
+  representative_order: [batch, family_id, variant_id]
+  check: [common_valid_sample, reversible_transform, shared_raw_quantity, missing_mask]
+admission:
+  reviewer_role: Claude
+  required: [specified_family, latest_review_pass, market_data_contract, causal_checks, resource_admission]
+  unknown_is_missing: true
+  missing_is_not_zero: true
+  low_ic_is_not_rejection: true
+  removal_rule: Development degradation exceeds same_configuration_seed_noise
+statistics:
+  primary_q: 5
+  primary_trade_fraction: 0.1
+  configurations_per_candidate: 16
+  candidates: [G2, H01, H02, H03, H04, HALL]
+  holm_family_size_per_period: 96
+  primary_period: oof
+  descriptive_periods: [test_seen, test_unseen, strategy]
+  primary_hac_lag: 5
+  sensitivity_hac_lags: [1, 10]
+  unavailable_candidates: retain_in_family_size
+  test_selects_variants_or_direction: false
+experiments:
+  - {version_id: G2, parent_version_id: B0, scope: sse_original_plus_szse_g2, batch: G2}
+  - {version_id: H01, parent_version_id: B0, batches: [H01]}
+  - {version_id: H02, parent_version_id: B0, batches: [H02]}
+  - {version_id: H03, parent_version_id: B0, batches: [H03]}
+  - {version_id: H04, parent_version_id: B0, batches: [H04]}
+  - {version_id: HALL, parent_version_id: B0, batches: [H01, H02, H03, H04]}
+finite_family_ablation:
+  trigger: batch Development degradation exceeds seed noise
+  schemes: one_family_removed_from_affected_batch
+  maximum_extra_schemes_per_market: 8
+  maximum_extra_fits_if_both_markets: 12800
+  activation: record_before_running_and_recheck_full_budget
+records:
+  - {variant_id: VAR-LOB-DEEPFLOW-001-01, family_id: FAM-LOB-DEEPFLOW-001, batch: H01, definition: L2_to_L5_flow_residual_given_L1, source_contract: official_snapshot_10_levels, scope: stock, direction: positive, status: not_admitted}
+  - {variant_id: VAR-LOB-DEEPFLOW-001-02, family_id: FAM-LOB-DEEPFLOW-001, batch: H01, definition: L6_to_L10_flow_residual_given_L1, source_contract: official_snapshot_10_levels, scope: stock, direction: positive, status: not_admitted}
+  - {variant_id: VAR-LOB-GAPCOST-001-01, family_id: FAM-LOB-GAPCOST-001, batch: H01, definition: time_mean_ask_cost_2q0_minus_q0, source_contract: official_snapshot_10_levels_and_prior_aggressive_size, scope: stock, direction: conditional, status: not_admitted}
+  - {variant_id: VAR-LOB-GAPCOST-001-02, family_id: FAM-LOB-GAPCOST-001, batch: H01, definition: time_mean_bid_cost_2q0_minus_q0, source_contract: official_snapshot_10_levels_and_prior_aggressive_size, scope: stock, direction: conditional, status: not_admitted}
+  - {variant_id: VAR-FLOW-INNOVATION-001-01, family_id: FAM-FLOW-INNOVATION-001, batch: H02, definition: mean_signed_trade_innovation, source_contract: causal_aggressive_order_events, scope: stock, direction: conditional, status: not_admitted}
+  - {variant_id: VAR-FLOW-INNOVATION-001-02, family_id: FAM-FLOW-INNOVATION-001, batch: H02, definition: mean_large_signed_trade_innovation, source_contract: causal_aggressive_order_events, scope: stock, direction: conditional, status: not_admitted}
+  - {variant_id: VAR-REFILL-COHORT-001-01, family_id: FAM-REFILL-COHORT-001, batch: H03, definition: sell_refill_remaining_plus_executed_over_buy_shock_consumption, source_contract: shared_original_order_inventory, scope: stock, direction: conditional, status: not_admitted}
+  - {variant_id: VAR-REFILL-COHORT-001-02, family_id: FAM-REFILL-COHORT-001, batch: H03, definition: buy_refill_remaining_plus_executed_over_sell_shock_consumption, source_contract: shared_original_order_inventory, scope: stock, direction: conditional, status: not_admitted}
+  - {variant_id: VAR-QUEUE-EXIT-001-01, family_id: FAM-QUEUE-EXIT-001, batch: H03, definition: ask_minus_bid_trade_hazard, source_contract: shared_top2_inventory, scope: stock, direction: conditional, status: not_admitted}
+  - {variant_id: VAR-QUEUE-EXIT-001-02, family_id: FAM-QUEUE-EXIT-001, batch: H03, definition: ask_minus_bid_cancel_hazard, source_contract: shared_top2_inventory, scope: stock, direction: conditional, status: not_admitted}
+  - {variant_id: VAR-QUEUE-AGE-001-01, family_id: FAM-QUEUE-AGE-001, batch: H03, definition: time_mean_bid_top2_remaining_age_ge_10s_share, source_contract: shared_top2_original_submit_time, scope: stock, direction: conditional, status: not_admitted}
+  - {variant_id: VAR-QUEUE-AGE-001-02, family_id: FAM-QUEUE-AGE-001, batch: H03, definition: time_mean_ask_top2_remaining_age_ge_10s_share, source_contract: shared_top2_original_submit_time, scope: stock, direction: conditional, status: not_admitted}
+  - {variant_id: VAR-EVENT-SURPRISE-001-01, family_id: FAM-EVENT-SURPRISE-001, batch: H04, definition: bid_minus_ask_add_compensated_count, source_contract: shared_prior_state_exposure, scope: stock, direction: conditional, status: not_admitted}
+  - {variant_id: VAR-EVENT-SURPRISE-001-02, family_id: FAM-EVENT-SURPRISE-001, batch: H04, definition: ask_minus_bid_cancel_compensated_count, source_contract: shared_prior_state_exposure, scope: stock, direction: conditional, status: not_admitted}
+  - {variant_id: VAR-EVENT-SEQUENCE-001-01, family_id: FAM-EVENT-SEQUENCE-001, batch: H04, definition: mean_completed_10s_buy_area, source_contract: comparable_event_order_or_joint_timestamp_jumps, scope: stock, direction: conditional, status: not_admitted}
+  - {variant_id: VAR-EVENT-SEQUENCE-001-02, family_id: FAM-EVENT-SEQUENCE-001, batch: H04, definition: mean_completed_10s_sell_area, source_contract: comparable_event_order_or_joint_timestamp_jumps, scope: stock, direction: conditional, status: not_admitted}
