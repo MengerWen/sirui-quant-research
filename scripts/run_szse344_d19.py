@@ -121,7 +121,7 @@ def fixed_cohort(contract, unit, folds, block_for, *, manifest_hash, threads, wo
 
 
 def prediction_cohort(*args, **kwargs):
-    return fixed_cohort(*args, checkpoint_evaluator=None, **kwargs)
+    return fixed_cohort(*args, checkpoint_evaluator=None, pipeline_folds=True, **kwargs)
 
 
 def member_jobs(members, data, folds, subsets, *, comparison=None, horizons=w5.HORIZONS):

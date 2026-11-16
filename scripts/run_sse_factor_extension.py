@@ -7,6 +7,7 @@ from dataclasses import replace
 import json
 import os
 from pathlib import Path
+from tempfile import TemporaryDirectory
 from types import SimpleNamespace
 
 import _bootstrap
@@ -22,6 +23,7 @@ import report_szse344_d19 as report
 import run_sse340_search as search
 import run_szse344_d19 as d19
 import sse340_sources as sources
+from algobench.ml.cohort_scheduler import run_cohort_queue
 from algobench.durable_control import durable_json
 from algobench.ml.contracts import ContractError, logical_hash
 from algobench.ml.szse344_comparison import append_features, deduplicate
@@ -33,6 +35,7 @@ from run_factor_model_comparison import g2_members, read_test_predictions
 from sse340_evaluation import bind
 from sse340_model_inputs import LABEL_SHA, REFERENCE, MarketInputs
 from szse344_d24_inventory import ROOT, metadata
+from szse344_d24_bins import IsolatedBins
 
 VERSION = 'SSE+'
 HORIZONS = ('morning', 'close')
@@ -221,6 +224,37 @@ def infer(inputs, manifests, inventory, scheme, frozen, store, monitor):
     return result
 
 
+def isolated_queue(contract, jobs, **options):
+    options.update(bin_slots=4, initialization_slots=min(3, len(jobs)))
+    return run_cohort_queue(contract, jobs, **options)
+
+
+def verify_isolated_fold(contract, members, data, fold, training, store, cache, check):
+    name = 'isolated-binning-verification.json'
+    if store.optional(name) is not None:
+        return
+    job = next(d19.member_jobs(members, data, [fold], None, comparison=training))
+    previous = store.optional(Path('oof') / (job['id'] + '.json'))
+    if previous is None:
+        return
+    observed = {}
+
+    def collect(job, result, states):
+        if not result['censored']:
+            observed['scores'] = d19.prediction_table(states, result['predictions']).to_pandas()
+
+    run_cohort_queue(contract, [job], workers=16, cohort_window=1, bin_slots=4,
+        evaluation_workers=8, dataset_cache=cache, deadline=check, runner=d19.prediction_cohort,
+        on_complete=collect)
+    expected = sources.read_frame(previous['prediction'])
+    keys = observed['scores'][['date', 'code']]
+    exact = expected.set_index(['date', 'code'], verify_integrity=True).reindex(pd.MultiIndex.from_frame(keys))
+    np.testing.assert_array_equal(observed['scores'].score.to_numpy(), exact.score.to_numpy())
+    store.put(name, dict(rows=len(keys), fold=fold.fold_id, member=job['id'],
+        reference=previous['prediction'], input_hash=training['input_hash'], equality='float32_exact'))
+    print(json.dumps(dict(event='isolated_bin_verified', rows=len(keys), fold=fold.fold_id)), flush=True)
+
+
 def run(args):
     account, control, output, _, admission = verify_context(args, run_name=RUN_NAME, output_limit=6 << 30)
     if (account != 'wenjie' or admission['cores'] != 16 or admission['hot_free'] < 16 << 30
@@ -267,27 +301,30 @@ def run(args):
 
     store = search.Store(output, control / 'receipts', hot)
     store.put('inputs.json', dict(source=receipt, scheme=scheme, members=members, probe=probe))
-    cache = search.w5.DatasetCache(hot / 'bins', scheme['input_hash'], budget_bytes=4 << 30,
-                                   bin_threads=8, temporary_root=hot, temporary_budget=8 << 30)
-    cache.check_fields = search.w5.restore_current_weights
     recover = bind(d19.recover, OUTPUT=store.root)
     check = monitor.check
     market = SimpleNamespace(HORIZONS=HORIZONS, first=search.w5.first, W5TimeLimit=search.w5.W5TimeLimit,
         v4=SimpleNamespace(prepare_subsets=lambda _: (None, {})))
-    try:
-        with search.meter('oof', monitor):
-            train_oof = bind(d19.train_oof, w5=market, recover=recover, CONTROL=control)
-            training = {k: scheme[k] for k in ('scheme', 'input_hash', 'categorical_indices')}
-            train_oof(contract, members, store, cache, monitor, check,
-                      prepared=(data, folds, receipt), comparison=training)
-        with search.meter('final_refits', monitor):
-            refit = bind(finish.final_refits, HOT=hot, CONTROL=control, OUTPUT=output,
-                optional=lambda _, name: store.optional(name),
-                run=SimpleNamespace(recover=recover, fixed_cohort=d19.fixed_cohort))
-            frozen = refit(contract, members, store, cache, monitor, check, data,
-                           receipt['development_dates'], args.revision)
-    finally:
-        cache.close()
+    with TemporaryDirectory(dir=hot, prefix='training-bins-') as directory:
+        cache = IsolatedBins(data, Path(directory), input_hash=scheme['input_hash'])
+        training = {k: scheme[k] for k in ('scheme', 'input_hash', 'categorical_indices')}
+        try:
+            with search.meter('isolated_bin_verification', monitor):
+                verify_isolated_fold(contract, members, data, folds[-1], training, store, cache, check)
+            with search.meter('oof', monitor):
+                train_oof = bind(d19.train_oof, w5=market, recover=recover, CONTROL=control,
+                                 run_cohort_queue=isolated_queue)
+                train_oof(contract, members, store, cache, monitor, check,
+                          prepared=(data, folds, receipt), comparison=training)
+            with search.meter('final_refits', monitor):
+                refit = bind(finish.final_refits, HOT=hot, CONTROL=control, OUTPUT=output,
+                    optional=lambda _, name: store.optional(name), run_cohort_queue=isolated_queue,
+                    run=SimpleNamespace(recover=recover, fixed_cohort=d19.fixed_cohort))
+                frozen = refit(contract, members, store, cache, monitor, check, data,
+                               receipt['development_dates'], args.revision)
+        finally:
+            cache.close()
+        print(json.dumps(dict(event='isolated_bin_usage', **cache.summary())), flush=True)
     data.clear()
     with search.meter('test_inference', monitor):
         test = infer(inputs, manifests, inventory, scheme, frozen, store, monitor)

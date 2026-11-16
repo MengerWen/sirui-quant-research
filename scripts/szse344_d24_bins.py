@@ -73,11 +73,12 @@ def _write_bin(path, spec, slices, columns, target, weight, group, categories, t
 class IsolatedBins:
     transient = True
 
-    def __init__(self, data, hot, *, workers=3, threads=4):
+    def __init__(self, data, hot, *, workers=3, threads=4, input_hash=None):
         self.root = hot/'isolated-bins'
         self.root.mkdir()
         path, self.offsets, self.columns = shared_features(data, hot, workers=workers)
         self.threads = threads
+        self.input_hash = input_hash
         self.claim_binning = nullcontext
         self.pool = ProcessPoolExecutor(max_workers=workers, mp_context=multiprocessing.get_context('spawn'),
             initializer=_open_shared, initargs=(path,))
