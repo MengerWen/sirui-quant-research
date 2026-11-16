@@ -52,7 +52,7 @@ class MarketInputs:
             return panel if columns is None else panel[columns]
         return sources.read_frame(record, columns=columns)
 
-    def development(self, contract):
+    def development(self, contract, *, append_day=None, added_columns=()):
         def read_json(path, expected):
             if Path(path) == LABELS/'collection.json' and expected == LABEL_SHA:
                 return self.collection
@@ -62,7 +62,8 @@ class MarketInputs:
 
         prepare = bind(v4.prepare, read_json=read_json, COLLECTION_SHA=LABEL_SHA,
                        V3=LABELS, sources=SimpleNamespace(read_frame=self.read_frame))
-        blocks, folds, receipt = prepare(contract, full_development=True)
+        blocks, folds, receipt = prepare(contract, full_development=True, append_day=append_day,
+                                         added_columns=added_columns)
         return {h: blocks[h] for h in ('morning', 'close')}, folds, receipt
 
     def subsets(self, days):

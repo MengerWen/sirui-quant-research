@@ -84,9 +84,9 @@ class G2Inputs:
         return bind(finish.prepare_test, w5=market)(days, tagged, labels, self.columns, check)
 
 
-def g2_members(members, scheme, source_hash, columns):
+def g2_members(members, scheme, source_hash, columns, *, version_id='G2'):
     result = deepcopy(members)
-    result['comparison'] = dict(version_id='G2', parent_version_id='B0',
+    result['comparison'] = dict(version_id=version_id, parent_version_id='B0',
         development_input_hash=scheme['input_hash'], full_source_hash=source_hash,
         feature_columns=columns)
     for rows in result['members'].values():
