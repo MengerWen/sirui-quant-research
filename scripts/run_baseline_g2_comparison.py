@@ -95,8 +95,9 @@ def read_sse_model(model_source, directory, dates):
         raise ContractError('Shanghai model completion identity differs')
     table = read_artifact(record['scores'], directory)
     if (list(table.columns) != ['date', 'code', 'score', 'horizon']
-            or sorted(set(table.date)) != dates or set(table.horizon) != set(HORIZONS)
-            or len(table) != record['scores']['rows'] or not np.isfinite(table.score).all()):
+            or table.duplicated(['date', 'code', 'horizon']).any() or set(table.horizon) != set(HORIZONS)
+            or any(sorted(part.date.unique()) != dates for _, part in table.groupby('horizon'))
+            or table.score.dtype != np.float64 or not np.isfinite(table.score).all()):
         raise ContractError('Shanghai model scores do not match the replay')
     return table, record
 
