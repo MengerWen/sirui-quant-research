@@ -25,7 +25,7 @@ OUTPUT_LIMIT = 512 << 20
 HOT_LIMIT = 1 << 30
 
 
-def verify_context(args):
+def verify_context(args, *, run_name='d2e-fill-f1f9', output_limit=OUTPUT_LIMIT):
     account = Path.home().name
     revision = subprocess.check_output(['git', 'rev-parse', 'HEAD'], text=True).strip()
     branch = subprocess.check_output(['git', 'branch', '--show-current'], text=True).strip()
@@ -38,14 +38,14 @@ def verify_context(args):
     if cpu > 16 * period or memory != 100 << 30 or int((scope / 'memory.swap.max').read_text()):
         raise ContractError('Use a guarded scope within the account resource limits')
     control = args.control.resolve()
-    if control.parent != Path('/tmp') or not control.name.startswith(f'{account}-d2e-fill-f1f9-'):
+    if control.parent != Path('/tmp') or not control.name.startswith(f'{account}-{run_name}-'):
         raise ContractError('Use an account-specific control path under /tmp')
     output = Path.home() / 'hdd-store/outputs/sirui' / control.name
     objects = client(account)
     info = objects.account()
     ext4 = quota()['available_bytes']
     hot = shutil.disk_usage('/tmp').free
-    if (info['size'] + OUTPUT_LIMIT + (1 << 30) > info['details']['quota']['quota']
+    if (info['size'] + output_limit + (1 << 30) > info['details']['quota']['quota']
             or ext4 < (1 << 30) + (8 << 20) or hot < HOT_LIMIT):
         raise ContractError('Insufficient S3, personal system disk or hot storage headroom')
     return account, control, output, objects, dict(cores=cpu / period, memory=memory,

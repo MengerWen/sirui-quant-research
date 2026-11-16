@@ -1,0 +1,79 @@
+import numpy as np
+import pytest
+
+import _bootstrap
+from algobench.ml.baseline_fill_rules import DECISION, MINUTE
+from algobench.ml.contracts import ContractError
+from baseline_base_evaluation import (
+    CONFIGURATIONS, Configuration, ExecutionDay, PriceDay, base_path, evaluate, select_market,
+    summarize, verify_rows,
+)
+from baseline_base_sources import schedule_inputs
+from run_baseline_base_position import logical_digest, verified_payload
+
+
+def test_schedule_respects_actual_delay_and_end():
+    dates, _, _, plan, pending = schedule_inputs()
+    assert len(dates) == 566
+    assert len(CONFIGURATIONS) == len({c.key for c in CONFIGURATIONS}) == 64
+    assert (plan[0]['snapshot_date'], plan[0]['execution_date']) == ('2024-06-28', '2024-07-01')
+    assert (plan[-1]['snapshot_date'], plan[-1]['execution_date']) == ('2026-09-30', '2026-10-08')
+    assert all(r['snapshot_date'] <= r['query_date'] < r['execution_date'] for r in plan)
+    assert all(e <= r['execution_date'] for r in plan for e in r['covered_events'])
+    assert pending == ['2026-10-12', '2026-10-19']
+
+
+def test_combined_uses_raw_scores_and_same_market_ties_expand_once():
+    scores = [1., .5, 2., 2.]
+    eligible = np.array([True, True, True, True])
+    sh = np.array([True, True, False, False])
+    combined = select_market(scores, eligible, sh, .01, side='long', sorting='combined')
+    separate = select_market(scores, eligible, sh, .01, side='long', sorting='separate')
+    assert combined.tolist() == [2, 3]
+    assert separate.tolist() == [0, 2, 3]
+
+
+def test_carry_marks_through_split_across_segment_and_ends_before_future_exit():
+    base_ns = 1_720_000_000_000_000_000
+    stamps = [base_ns + i * 1440 * MINUTE for i in range(4)]
+    prices = [10., 9.8, 10.1, 10.2]
+    labels = ('oof', 'oof', 'test_seen', 'test_unseen')
+    weights = np.array([1., 0.])
+    days = [
+        PriceDay(str(i), stamp, stage, np.array([10., 20.]), np.array([price, 20.]),
+                 np.array([1. if i < 2 else 2., 1.]), np.array([True, True]),
+                 np.array([True, True]), np.array([], int),
+                 weights if i == 0 else None, np.array([10., 20.]) if i == 0 else None)
+        for i, (stamp, price, stage) in enumerate(zip(stamps, prices, labels, strict=True))
+    ]
+    # Long enters on day 1 and can exit only after the evaluation ends.
+    # A current score on day 3 is blocked by F2d. A missing score on day 2
+    # leaves its existing exposure to move with the day 2 mark.
+    far_exit = stamps[-1] + 1500 * MINUTE
+    executions = [
+        ExecutionDay(np.array([1. if i != 2 else np.nan, 9.]), np.array([True, True]),
+                     {'long': np.array([1., 1.])}, {'long': np.array([10., 20.])},
+                     {'long': np.ones(2)}, {'long': np.array([10.1, 20.])},
+                     {(0, 'long'): ((far_exit, 1., 100.),)} if i == 1 else {},
+                     stamp + DECISION + 40 * MINUTE)
+        for i, stamp in enumerate(stamps)
+    ]
+    config = Configuration('index', 'combined', 'morning', 'L', 20)
+    base = base_path(days, config.weight, 1000.)
+    rows = evaluate(config, days, base, executions, np.array([True, False]), 1000.)
+    assert [r['filled'] for r in rows] == [0, 1, 0, 0]
+    assert [r['addition'] for r in rows] == pytest.approx([0., -2., 1., 2.])
+    assert [r['pnl'] for r in rows] == pytest.approx([0., -2., 3., 1.])
+    assert [r['days'] for r in summarize(rows, 1000.)] == [2, 1, 1]
+    verify_rows(rows, [d.date for d in days], config, 1000.)
+    with pytest.raises(ContractError, match='Incomplete'):
+        verify_rows(rows[1:], [d.date for d in days], config, 1000.)
+
+
+def test_corrupted_checkpoint_is_rejected():
+    value = {'rows': [{'base': 100, 'addition': -2, 'wealth': 98}]}
+    checkpoint = dict(value=value, payload_sha256=logical_digest(value))
+    assert verified_payload(checkpoint) == value
+    value['rows'][0]['wealth'] = 97
+    with pytest.raises(ContractError, match='payload hash'):
+        verified_payload(checkpoint)

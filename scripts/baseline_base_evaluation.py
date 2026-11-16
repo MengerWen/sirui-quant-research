@@ -1,0 +1,212 @@
+"""Continuous evaluation of the two-market frozen baselines on a common base."""
+from __future__ import annotations
+
+from dataclasses import dataclass
+from heapq import heappop, heappush
+from itertools import product
+from math import sqrt
+
+import numpy as np
+
+from algobench.ml.baseline_base_position import BaseBook, OverlayBook, daily_values, target_units
+from algobench.ml.baseline_fill_rules import DECISION, select
+from algobench.ml.contracts import ContractError
+
+
+WEIGHTS = ('index', 'equal')
+SORTING = ('combined', 'separate')
+HORIZONS = ('morning', 'close')
+QUANTILES = (1, 5, 10, 20)
+STAGES = ('oof', 'test_seen', 'test_unseen')
+TOLERANCE = dict(rtol=1e-10, atol=1e-12)
+
+
+@dataclass(frozen=True)
+class Configuration:
+    weight: str
+    sorting: str
+    horizon: str
+    strategy: str
+    q: int
+
+    @property
+    def key(self):
+        return '-'.join((self.weight, self.sorting, self.horizon, self.strategy, str(self.q)))
+
+
+CONFIGURATIONS = tuple(Configuration(*key) for key in product(
+    WEIGHTS, SORTING, HORIZONS, ('L', 'A'), QUANTILES))
+
+
+@dataclass(frozen=True)
+class PriceDay:
+    date: str
+    stamp: int
+    stage: str
+    opening: np.ndarray
+    closing: np.ndarray
+    factors: np.ndarray
+    executable: np.ndarray
+    members: np.ndarray
+    retired: np.ndarray
+    weights: np.ndarray | None = None
+    reference: np.ndarray | None = None
+
+
+@dataclass(frozen=True)
+class BaseDay:
+    units: np.ndarray
+    budget: np.ndarray
+    value: float
+
+
+def base_path(days, weight, nominal):
+    book = BaseBook(len(days[0].opening), nominal)
+    result = []
+    budget = np.zeros_like(book.units)
+    for day in days:
+        book.retire(day.retired)
+        target = None
+        if day.weights is not None:
+            opening_value = book.value(day.opening)
+            if weight == 'index':
+                target = target_units(day.weights, day.reference, day.opening, opening_value)
+            else:
+                target = target_units(day.weights > 0, day.opening, day.opening, opening_value)
+        book.open(day.opening, day.executable, target)
+        value = book.value(day.closing)
+        result.append(BaseDay(book.units.copy(), budget, value))
+        budget = .1 * book.units * np.where(book.units > 0, day.closing, 0.)
+    return result
+
+
+def select_market(scores, admitted, shanghai, q, *, side, sorting):
+    if sorting == 'combined':
+        return select(scores, admitted, q, side=side)
+    return np.concatenate([select(scores, admitted & group, q, side=side)
+                           for group in (shanghai, ~shanghai)])
+
+
+@dataclass(frozen=True)
+class ExecutionDay:
+    score: np.ndarray
+    eligible: np.ndarray
+    entry_fraction: dict
+    entry_price: dict
+    exit_fraction: dict
+    exit_price: dict
+    delayed: dict
+    exit_stamp: int
+
+    def trade_slices(self, index, side):
+        tranches = self.delayed.get((index, side))
+        if tranches is not None:
+            return tranches
+        fraction = self.exit_fraction[side][index]
+        if fraction:
+            return ((self.exit_stamp, fraction, self.exit_price[side][index]),)
+        return ()
+
+
+def evaluate(config, days, base, executions, shanghai, nominal):
+    overlay = OverlayBook(len(shanghai))
+    previous_base, previous_add = nominal, 0.
+    results, exits = [], []
+    day_stamps = {day.stamp: day for day in days}
+    day_ns = 86_400_000_000_000
+    final_stamp = days[-1].stamp + day_ns
+    legs = (('long', 1, config.q / 100),) if config.strategy == 'L' else (
+        ('long', 1, config.q / 200), ('short', -1, config.q / 200))
+
+    def settle(cutoff):
+        while exits and exits[0][0] <= cutoff:
+            stamp, index, direction, shares, raw_price, final = heappop(exits)
+            day_stamp = stamp - ((stamp - days[0].stamp) % day_ns)
+            if (index, direction) not in overlay.pending or day_stamp not in day_stamps:
+                raise ContractError('An exit did not match a live position and evaluation day')
+            overlay.exit(index, direction, shares,
+                         raw_price * day_stamps[day_stamp].factors[index], final=final)
+
+    for day, benchmark, orders in zip(days, base, executions, strict=True):
+        overlay.retire(day.retired)
+        overlay.open(benchmark.units, day.opening, day.executable)
+        settle(day.stamp + DECISION)
+        admitted = orders.eligible & day.members & (benchmark.units > 0) & np.isfinite(orders.score)
+        for index, _ in overlay.pending:
+            admitted[index] = False
+        selected_sh, selected_sz, filled = 0, 0, 0
+        for side, direction, q in legs:
+            selected = select_market(orders.score, admitted, shanghai, q, side=side,
+                                     sorting=config.sorting)
+            selected_sh += int(shanghai[selected].sum())
+            selected_sz += len(selected) - int(shanghai[selected].sum())
+            for index in selected:
+                fraction = orders.entry_fraction[side][index]
+                price = orders.entry_price[side][index] * day.factors[index]
+                shares = overlay.enter(index, direction, benchmark.budget[index], price, fraction)
+                if not shares:
+                    continue
+                filled += 1
+                remaining = 1.
+                for stamp, sold, raw_price in orders.trade_slices(index, side):
+                    if stamp <= day.stamp + DECISION or not 0 < sold <= remaining + 1e-12:
+                        raise ContractError('Exit slices do not match their entry')
+                    remaining -= sold
+                    if stamp < final_stamp:
+                        heappush(exits, (stamp, index, direction, shares * sold, raw_price,
+                                         remaining <= 1e-12))
+        settle(day.stamp + day_ns - 1)
+        addition = overlay.value(benchmark, day.closing)
+        results.append(dict(date=day.date, stage=day.stage, config=config.key,
+                            selected_sh=selected_sh, selected_sz=selected_sz, filled=filled,
+                            **daily_values(benchmark.value, addition, previous_base, previous_add)))
+        previous_base, previous_add = benchmark.value, addition
+    return results
+
+
+def ratio_metrics(values, initial):
+    curve = np.asarray([initial, *values], dtype=float)
+    unavailable = dict(annual=None, volatility=None, max_drawdown=None)
+    if not (np.isfinite(curve).all() and (curve > 0).all()):
+        return unavailable
+    returns = curve[1:] / curve[:-1] - 1
+    return dict(annual=float((curve[-1] / initial) ** (252 / len(values)) - 1),
+                volatility=float(returns.std(ddof=1) * sqrt(252)) if len(returns) > 1 else None,
+                max_drawdown=float(np.min(curve / np.maximum.accumulate(curve) - 1)))
+
+
+def summarize(rows, nominal):
+    summaries = []
+    previous_b, previous_a = nominal, 0.
+    for stage in STAGES:
+        part = [row for row in rows if row['stage'] == stage]
+        if not part:
+            continue
+        e = np.asarray([r['enhancement'] for r in part if r['enhancement'] is not None], dtype=float)
+        count = len(e)
+        mean = float(e.mean()) if count else None
+        sd = float(e.std(ddof=1)) if count > 1 else 0.
+        summaries.append(dict(config=part[0]['config'], stage=stage, days=len(part), effective_days=count,
+                              mean_bp=mean * 10_000 if count else None,
+                              linear_annual=mean * 252 if count else None,
+                              sharpe=mean / sd * sqrt(252) if sd > 0 else None,
+                              t=mean / sd * sqrt(count) if sd > 0 else None,
+                              cumulative_addition=(part[-1]['addition'] - previous_a) / nominal,
+                              base=ratio_metrics([r['base'] for r in part], previous_b),
+                              wealth=ratio_metrics([r['wealth'] for r in part], previous_b + previous_a)))
+        previous_b, previous_a = part[-1]['base'], part[-1]['addition']
+    return summaries
+
+
+def verify_rows(rows, dates, config, nominal):
+    if [(r['date'], r['config']) for r in rows] != [(date, config.key) for date in dates]:
+        raise ContractError(f'Incomplete daily results for {config.key}')
+    b, a, w, pnl = (np.asarray([r[name] for r in rows]) for name in ('base', 'addition', 'wealth', 'pnl'))
+    if not all(np.isfinite(x).all() for x in (b, a, w, pnl)):
+        raise ContractError(f'Non-finite valuations for {config.key}')
+    np.testing.assert_allclose(w / nominal, (b + a) / nominal, **TOLERANCE)
+    np.testing.assert_allclose(np.diff(w, prepend=nominal) / nominal,
+                               (np.diff(b, prepend=nominal) + pnl) / nominal, **TOLERANCE)
+    if (w > 0).all():
+        linked = np.cumprod([1 + row['wealth_return'] for row in rows])
+        np.testing.assert_allclose(linked, w / nominal, **TOLERANCE)

@@ -41,8 +41,8 @@ def test_two_base_weights_and_homogeneous_amounts(scale, weights, expected_base,
     overlay.open(base.units, opening, [True, True])
     long = overlay.enter(0, 1, .1 * previous[0], 10, 1.)
     short = overlay.enter(1, -1, .1 * previous[1], 20, 1.)
-    overlay.exit(0, long, 10.2)
-    overlay.exit(1, short, 19)
+    overlay.exit(0, 1, long, 10.2)
+    overlay.exit(1, -1, short, 19)
     close = arr(10.1, 19.8)
     b, a = base.value(close), overlay.value(base, close)
     row = daily_values(b, a, scale, 0.)
@@ -58,7 +58,7 @@ def test_same_day_buy_cannot_increase_salable_inventory(adjusted, quantity):
     overlay.open(arr(adjusted), arr(10), [True])
     sold = overlay.enter(0, -1, 1000, 10, 1.)
     assert sold == quantity
-    overlay.exit(0, sold, 9)
+    overlay.exit(0, -1, sold, 9)
     assert overlay.units[0] == adjusted
     base = BaseBook(1, 10 * adjusted)
     base.open(arr(10), [True], arr(adjusted))
@@ -75,8 +75,8 @@ def test_prior_short_and_base_reduction_keep_separate_targets():
     base.open(arr(10), [True], arr(50))
     overlay.open(base.units, arr(10), [True])
     assert overlay.units[0] == 0
-    assert overlay.enter(0, 1, 1000, 10, 1.) == 0
-    overlay.exit(0, sold, 9)
+    assert overlay.salable[0] == 0
+    overlay.exit(0, -1, sold, 9)
     assert overlay.units[0] == 100
     overlay.open(base.units, arr(10), [True])
     assert overlay.units[0] == 50
@@ -94,7 +94,7 @@ def test_prior_long_keeps_old_inventory_for_its_exit_and_marks_daily():
     base.open(arr(10), [True], arr(0))
     overlay.open(base.units, arr(10), [True])
     assert overlay.units[0] == 100
-    overlay.exit(0, bought, 10.1)
+    overlay.exit(0, 1, bought, 10.1)
     assert overlay.units[0] == 0
     assert overlay.value(base, arr(10.1)) == pytest.approx(10)
 
@@ -109,7 +109,7 @@ def test_economic_units_cross_split_without_an_extra_gain():
     post_split_mark = 2 * 4.9
     overlay.open(base.units, arr(post_split_mark), [True])
     assert overlay.value(base, arr(post_split_mark)) == pytest.approx(-2)
-    overlay.exit(0, quantity, 2 * 5.1)
+    overlay.exit(0, 1, quantity, 2 * 5.1)
     assert overlay.value(base, arr(10.2)) == pytest.approx(2)
 
 

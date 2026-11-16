@@ -77,13 +77,13 @@ class OverlayBook:
         self.base_units = np.zeros(size)
         self.salable = np.zeros(size)
         self.cash_difference = 0.
-        self.pending: dict[int, OpenTrade] = {}
+        self.pending: dict[tuple[int, int], OpenTrade] = {}
 
     def open(self, base_units, prices, executable):
         self.salable[:] = self.units
         target = base_units.copy()
         reserved = np.zeros_like(self.units)
-        for index, lot in self.pending.items():
+        for (index, _), lot in self.pending.items():
             target[index] += lot.direction * lot.remaining
             if lot.direction == 1:
                 reserved[index] = lot.remaining
@@ -100,19 +100,23 @@ class OverlayBook:
         self.base_units[:] = base_units
 
     def enter(self, index, direction, budget, price, fraction):
-        if index in self.pending or budget <= 0 or fraction == 0:
+        key = index, direction
+        if key in self.pending or budget <= 0 or fraction == 0:
             return 0.
         if (direction not in (-1, 1) or not 0 < fraction <= 1
                 or not np.isfinite(price) or price <= 0 or not np.isfinite(budget)):
             raise ContractError('Invalid T entry')
-        quantity = min(budget / price * fraction, self.salable[index])
+        long = self.pending.get((index, 1))
+        reserved = long.remaining if direction == -1 and long else 0.
+        quantity = min(budget / price * fraction, self.salable[index] - reserved)
         if quantity > 0:
-            self.pending[index] = OpenTrade(direction, quantity, price)
+            self.pending[key] = OpenTrade(direction, quantity, price)
             self._trade(index, direction * quantity, price)
-        return quantity
+        return max(0., quantity)
 
-    def exit(self, index, quantity, price, *, final=False):
-        lot = self.pending[index]
+    def exit(self, index, direction, quantity, price, *, final=False):
+        key = index, direction
+        lot = self.pending[key]
         if final or abs(quantity - lot.remaining) <= lot.remaining * 1e-12:
             quantity = lot.remaining
         if (not 0 < quantity <= lot.remaining or not np.isfinite(price) or price <= 0):
@@ -120,7 +124,7 @@ class OverlayBook:
         self._trade(index, -lot.direction * quantity, price)
         lot.remaining -= quantity
         if not lot.remaining:
-            del self.pending[index]
+            del self.pending[key]
 
     def _trade(self, index, signed_quantity, price):
         if signed_quantity < 0:
@@ -133,8 +137,9 @@ class OverlayBook:
 
     def retire(self, indices):
         for index in indices:
-            lot = self.pending.pop(index, None)
-            if lot is not None and lot.direction == -1:
+            self.pending.pop((index, 1), None)
+            lot = self.pending.pop((index, -1), None)
+            if lot is not None:
                 # F5 charges the remaining entry notional as a loss on either
                 # side. Remove the short sale proceeds as well as that loss.
                 self.cash_difference -= 2 * lot.remaining * lot.entry_price
