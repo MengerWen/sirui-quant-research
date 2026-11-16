@@ -1,0 +1,238 @@
+"""将已签收的 G2 开发期预测接入中证2000扣费账簿。"""
+from __future__ import annotations
+
+import argparse
+from concurrent.futures import ProcessPoolExecutor, ThreadPoolExecutor, as_completed
+from dataclasses import asdict
+import json
+import multiprocessing as mp
+from pathlib import Path
+import time
+
+import _bootstrap
+import numpy as np
+import pandas as pd
+import pyarrow as pa
+
+from algobench.artifact_io import ObjectPublication
+from algobench.durable_control import durable_json
+from algobench.ml.baseline_fill_rules import BUY_FEE, SELL_FEE
+from algobench.ml.contracts import ContractError
+from algobench.ml.szse344_comparison_metrics import paired_hac, holm
+from baseline_base_evaluation import HORIZONS, WEIGHTS, base_path, evaluate, verify_rows
+from baseline_base_sources import build_price_days, model_days, read_price_sources, schedule_inputs
+from baseline_fill_inputs import FillInputs
+from replay_baseline_d2e_fills import ROOT, publish, scope_sample
+from run_baseline_base_position import (
+    configurations, digest, emit, load_market, previous_checkpoint, seal_json, verified_payload,
+)
+from run_baseline_fill_rules import verify_context
+
+D24 = ROOT / 'reports/2026-11/2026-11-10-model-szse344-factor-comparison.json'
+END = '2025-09-30'
+WORK = None
+
+
+def member_records(document, registry, horizon):
+    rows = [r for r in document['signed_oof_inventory']['receipts']
+            if r['comparison']['scheme'] == 'G2' and r['horizon'] == horizon]
+    baseline = [r for r in registry['objects'] if r['kind'] == 'oof_prediction' and r['horizon'] == horizon]
+    expected = {(r['tree_id'], r['seed']): r for r in baseline}
+    found = {(r['tree_id'], r['seed']): r for r in rows}
+    input_hash = document['dedup']['frozen']['schemes']['G2']['input_hash']
+    if len(expected) != 25 or len(rows) != 25 or set(found) != set(expected):
+        raise ContractError('G2 requires the registered five-tree by five-seed grid')
+    for key, row in found.items():
+        if (row['iteration'] != expected[key]['iteration']
+                or row['comparison']['input_hash'] != input_hash):
+            raise ContractError('G2 input or iteration identity differs')
+    return [found[key] for key in sorted(found)]
+
+
+def read_g2(inputs, document, dates):
+    tables, receipts = [], []
+    with ThreadPoolExecutor(max_workers=4) as pool:
+        for horizon in HORIZONS:
+            rows = member_records(document, inputs.registry, horizon)
+            first = inputs.read_frame(rows[0]['prediction'])
+            keys = first[['date', 'code']]
+            if (keys.duplicated().any() or sorted(set(keys.date)) != dates
+                    or len(keys) != rows[0]['prediction_rows']):
+                raise ContractError('G2 development keys or calendar differ')
+            expected = pa.Table.from_pandas(keys, preserve_index=False)
+            # 每个成员都经已有读取入口核对完整SHA、float32和日股键。
+            arrays = list(pool.map(lambda row: inputs.read_member(row, expected), rows))
+            tables.append(keys.assign(score=np.mean(arrays, axis=0, dtype=np.float64), horizon=horizon))
+            receipts.extend(rows)
+    return pd.concat(tables, ignore_index=True), receipts
+
+
+def replace_scores(signals, predictions, west_codes):
+    keys = ['date', 'horizon', 'code']
+    if signals.duplicated(keys).any() or predictions.duplicated(keys).any():
+        raise ContractError('Duplicate factor comparison keys')
+    result = signals.copy()
+    selected = result.code.isin(west_codes)
+    source = predictions.set_index(keys, verify_integrity=True).score
+    wanted = pd.MultiIndex.from_frame(result.loc[selected, keys])
+    scores = source.reindex(wanted).to_numpy(float)
+    if not np.isfinite(scores).all():
+        raise ContractError('G2 misses an admitted baseline stock-day')
+    result.loc[selected, 'score'] = scores
+    return result
+
+
+def baseline_gate(rows, config, signed, count):
+    if [r['date'] for r in rows] != signed['dates'][:count]:
+        raise ContractError('Baseline gate calendar differs')
+    for i, row in enumerate(rows):
+        base, addition, fills = row['markets']
+        expected = signed['series'][config.key][i]
+        np.testing.assert_allclose(base, signed['base'][config.weight][i], rtol=1e-10, atol=1e-12)
+        np.testing.assert_allclose(addition, expected[:2], rtol=1e-10, atol=1e-12)
+        if [row['selected_sh'], row['selected_sz'], *fills] != expected[2:]:
+            raise ContractError('Baseline gate selection or execution differs')
+
+
+def run_one(job):
+    name, config = job
+    days, books, models, shanghai = WORK
+    started = time.process_time()
+    rows = evaluate(config, days, books[config.weight], models[name][config.horizon],
+                    shanghai, 1., fee_rates=(BUY_FEE, SELL_FEE))
+    return rows, time.process_time() - started
+
+
+def export_market(cfg, control):
+    source = Path(cfg['east_source']) / 'prepare/manifest.json'
+    local = control / 'export'
+    local.mkdir(exist_ok=True)
+    publication = ObjectPublication.for_path(source)
+    manifest = local / 'manifest-wenjie.json'
+    publication.stage_verified(source, manifest, expected_sha256=cfg['wenjie_manifest_sha256'],
+                               maximum_bytes=1 << 20)
+    value = verified_payload(json.loads(manifest.read_bytes()))
+    total = manifest.stat().st_size
+    for record in value['artifacts']:
+        item = Path(record['path'])
+        total += record['bytes']
+        if total > 100 << 20:
+            raise ContractError('Market transfer exceeds its budget')
+        publication.stage_verified(item, local / item.name, expected_sha256=record['sha256'],
+                                   maximum_bytes=100 << 20)
+    emit('export_complete', files=len(value['artifacts']) + 1, bytes=total)
+
+
+def run(cfg, control, output, objects, revision):
+    full_dates, members, snapshots, plan, _ = schedule_inputs()
+    dates = [day for day in full_dates if day <= END]
+    if len(dates) != 308:
+        raise ContractError('Expected 308 Development sessions')
+    origin = Path(cfg['attribution_source'])
+    signed, source_sha = ObjectPublication.for_path(origin).read_json(origin / 'aggregate.json', with_sha256=True)
+    if source_sha != cfg['aggregate_sha256']:
+        raise ContractError('Prepared aggregate hash differs')
+    prepared = signed['identity']['science']
+    west, west_sha, ws, wc = load_market(cfg, 'wangly', control, origin, full_dates, prepared, pilot=False)
+    east, east_sha, es, ec = load_market(cfg, 'wenjie', control, origin, full_dates, prepared, pilot=False)
+    if west['stages'] != east['stages'] or any(west['stages'][day] != 'oof' for day in dates):
+        raise ContractError('The two markets use different Development coverage')
+    old_path = Path(cfg['baseline_result']['path'])
+    old, old_sha = ObjectPublication.for_path(old_path).read_json(old_path, with_sha256=True)
+    if old_sha != cfg['baseline_result']['sha256'] or old['fees'] != dict(buy=BUY_FEE, sell=SELL_FEE):
+        raise ContractError('Fee baseline identity differs')
+    identity = dict(schema='csi2000-g2-development-v1', revision=revision, d24_sha256=digest(D24),
+                    baseline_sha256=old_sha, prepared_sha256=source_sha,
+                    manifests=dict(wangly=west_sha, wenjie=east_sha), dates=dates,
+                    fees=dict(buy=BUY_FEE, sell=SELL_FEE), trade_fractions=cfg['trade_fractions'])
+    jobs = [(name, c) for name in ('baseline', 'G2') for c in configurations(cfg)]
+    results, todo = {}, []
+    for name, config in jobs:
+        prior = previous_checkpoint(output, name, config.key, identity)
+        if prior is None:
+            todo.append((name, config))
+        else:
+            verify_rows(prior['rows'], dates, config, 1.)
+            results[name, config.key] = prior['rows']
+    cpu = 0.
+    if todo:
+        inputs = FillInputs('wangly', control)
+        predictions, receipts = read_g2(inputs, json.loads(D24.read_bytes()), dates)
+        full_codes = sorted(set().union(*members.values()))
+        codes = [name[:6] for name in full_codes]
+        plan = [row for row in plan if row['execution_date'] <= END]
+        prices, _ = read_price_sources(inputs, sorted(set(dates) | {r['snapshot_date'] for r in plan}), codes)
+        days = build_price_days(prices, codes, dates, members, snapshots, plan, dict.fromkeys(dates, 'oof'))
+        shanghai = np.asarray([code.endswith('.XSHG') for code in full_codes])
+        books = {weight: base_path(days, weight, 1., market=(~shanghai).astype(np.int8),
+                                  fee_rates=(BUY_FEE, SELL_FEE)) for weight in WEIGHTS}
+        signals = pd.concat([ws, es], ignore_index=True)
+        signals = signals.loc[signals.date.isin(dates)].copy()
+        carry = pd.concat([wc, ec], ignore_index=True)
+        carry = carry.loc[carry.date.isin(dates)].copy()
+        changed = replace_scores(signals, predictions, set(np.asarray(codes)[~shanghai]))
+        models = {name: model_days(frame, carry, days, codes)
+                  for name, frame in (('baseline', signals), ('G2', changed))}
+        global WORK
+        WORK = days, books, models, shanghai
+        with ProcessPoolExecutor(max_workers=cfg['workers'], mp_context=mp.get_context('fork')) as pool:
+            active = {pool.submit(run_one, job): job for job in todo}
+            for future in as_completed(active):
+                name, config = active[future]
+                rows, seconds = future.result()
+                verify_rows(rows, dates, config, 1.)
+                if name == 'baseline':
+                    baseline_gate(rows, config, old, len(dates))
+                value = dict(identity=identity, rows=rows, cpu_seconds=seconds)
+                seal_json(control / 'checkpoint.json', output / name / (config.key + '.json'), value, objects)
+                results[name, config.key] = rows
+                cpu += seconds
+        emit('computed', paths=len(todo), cpu_seconds=cpu, prediction_members=len(receipts), scope=scope_sample())
+    else:
+        emit('resumed', reused=len(results), recomputed=0)
+    result = dict(identity=identity, dates=dates, configurations=[dict(key=c.key, **asdict(c)) for c in configurations(cfg)],
+                  base=old['base'], initial=old['initial'], series={}, statistics={}, primary={})
+    result['base'] = {key: value[:len(dates)] for key, value in result['base'].items()}
+    for config in configurations(cfg):
+        left, right = (results[name, config.key] for name in ('baseline', 'G2'))
+        baseline_gate(left, config, old, len(dates))
+        for name, rows in (('baseline', left), ('G2', right)):
+            result['series'].setdefault(name, {})[config.key] = [
+                [*r['markets'][1], r['selected_sh'], r['selected_sz'], *r['markets'][2]] for r in rows]
+            result['statistics'].setdefault(name, {})[config.key] = dict(
+                cumulative=rows[-1]['addition'], daily_enhancement_bp=float(np.mean([r['enhancement'] for r in rows])) * 1e4)
+        if config.q == 5 and config.trade_fraction == .1:
+            result['primary'][config.key] = paired_hac([r['enhancement'] for r in left], [r['enhancement'] for r in right])
+    adjusted = holm({key: value['lags']['5']['p_normal'] for key, value in result['primary'].items()})
+    for key, value in result['primary'].items():
+        value['holm_p'] = adjusted[key]
+    durable_json(control / 'comparison.json', result)
+    record = publish(control / 'comparison.json', output / 'comparison.json', objects)
+    emit('complete', artifact=record, identity=identity, paths=len(results), rows=len(results)*len(dates))
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--config', type=Path, required=True)
+    parser.add_argument('--revision', required=True)
+    parser.add_argument('--export-market', action='store_true')
+    args = parser.parse_args()
+    cfg = json.loads(args.config.read_bytes())
+    args.control = Path(cfg['control'])
+    account, control, output, objects, admission = verify_context(args, run_name='baseline-g2', output_limit=250 << 20)
+    control.mkdir(exist_ok=True)
+    pa.set_cpu_count(4)
+    pa.set_io_thread_count(1)
+    if account != cfg['account'] or not 1 <= cfg['workers'] <= admission['cores']:
+        raise ContractError('Account or worker budget differs')
+    emit('admitted', account=account, revision=args.revision, admission=admission)
+    if args.export_market and account == 'wenjie':
+        export_market(cfg, control)
+    elif not args.export_market and account == 'wangly':
+        run(cfg, control, output, objects, args.revision)
+    else:
+        raise ContractError('Use wenjie for export and wangly for comparison')
+
+
+if __name__ == '__main__':
+    main()
