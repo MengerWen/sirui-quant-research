@@ -9,7 +9,7 @@ from baseline_base_evaluation import (
     summarize, verify_rows,
 )
 from baseline_base_sources import schedule_inputs
-from run_baseline_base_position import logical_digest, verified_payload
+from run_baseline_base_position import configurations, logical_digest, verified_payload
 
 
 def test_schedule_respects_actual_delay_and_end():
@@ -110,7 +110,8 @@ def test_market_ledger_attributes_trades_and_excludes_rebalance_transfers():
         assert sum(row['markets'][1]) == pytest.approx(row['addition'])
 
 
-def test_trade_statistics_use_executed_notionals_and_net_cash():
+@pytest.mark.parametrize('fraction', [.1, .2, .3])
+def test_trade_statistics_use_executed_notionals_and_net_cash(fraction):
     stamp = 1_720_000_000_000_000_000
     market = np.array([0, 1], dtype=np.int8)
     prices = np.array([10., 20.])
@@ -124,12 +125,29 @@ def test_trade_statistics_use_executed_notionals_and_net_cash():
                   for day in days]
     rates = (.9e-4, 5.9e-4)
     books = base_path(days, 'index', 100., market=market, fee_rates=rates)
-    config = Configuration('index', 'separate', 'morning', 'L', 20)
+    config = Configuration('index', 'separate', 'morning', 'L', 20, fraction)
     rows = evaluate(config, days, books, executions, market == 0, 100., fee_rates=rates)
     assert rows[0]['filled'] == 0
-    np.testing.assert_allclose(rows[1]['trading'], [[4., .4, .002956], [6., -.6, .003726]])
-    assert rows[1]['addition'] == pytest.approx(-.206682)
+    np.testing.assert_allclose(rows[1]['trading'],
+                               np.array([[4., .4, .002956], [6., -.6, .003726]]) * (fraction / .1))
+    assert rows[1]['addition'] == pytest.approx(-.206682 * (fraction / .1))
     assert sum(rows[1]['markets'][0]) == pytest.approx(rows[1]['base'])
     assert sum(rows[1]['markets'][1]) == pytest.approx(rows[1]['addition'])
     assert rows[0]['base'] == pytest.approx(99.991)
     verify_rows(rows, [d.date for d in days], config, 100.)
+
+
+def test_fraction_grid_and_inventory_cap():
+    grid = configurations({'trade_fractions': [.1, .2, .3]})
+    assert len(grid) == len({c.key for c in grid}) == 192
+    assert tuple(grid[:64]) == CONFIGURATIONS
+    with pytest.raises(ContractError, match='fraction'):
+        configurations({'trade_fractions': [.1, .1]})
+    from algobench.ml.baseline_base_position import OverlayBook
+    quantities = []
+    for fraction in (.1, .2, .3):
+        book = OverlayBook(1)
+        book.units[:] = 10
+        book.open(np.array([10.]), np.array([10.]), np.array([True]))
+        quantities.append(book.enter(0, 1, 100 * fraction, 1., 1.))
+    assert quantities == [10., 10., 10.]

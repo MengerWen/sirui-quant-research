@@ -30,10 +30,12 @@ class Configuration:
     horizon: str
     strategy: str
     q: int
+    trade_fraction: float = .1
 
     @property
     def key(self):
-        return '-'.join((self.weight, self.sorting, self.horizon, self.strategy, str(self.q)))
+        key = '-'.join((self.weight, self.sorting, self.horizon, self.strategy, str(self.q)))
+        return key if self.trade_fraction == .1 else key + f'-t{self.trade_fraction * 100:g}'
 
 
 CONFIGURATIONS = tuple(Configuration(*key) for key in product(
@@ -133,6 +135,8 @@ class ExecutionDay:
 
 
 def evaluate(config, days, base, executions, shanghai, nominal, *, fee_rates=(0., 0.)):
+    if config.trade_fraction not in (.1, .2, .3):
+        raise ContractError('T fraction must be 10%, 20% or 30%')
     market = (~shanghai).astype(np.int8) if base[0].initial is not None else None
     overlay = OverlayBook(len(shanghai), market, fee_rates)
     previous_base, previous_add = nominal, 0.
@@ -186,7 +190,8 @@ def evaluate(config, days, base, executions, shanghai, nominal, *, fee_rates=(0.
             for index in selected:
                 fraction = orders.entry_fraction[side][index]
                 price = orders.entry_price[side][index] * day.factors[index]
-                shares = overlay.enter(index, direction, benchmark.budget[index], price, fraction)
+                shares = overlay.enter(index, direction, benchmark.budget[index] * (config.trade_fraction / .1),
+                                       price, fraction)
                 if not shares:
                     continue
                 group = 0 if shanghai[index] else 1

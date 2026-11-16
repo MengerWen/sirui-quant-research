@@ -4,7 +4,7 @@ from __future__ import annotations
 import argparse
 from collections import Counter
 from concurrent.futures import ProcessPoolExecutor, as_completed
-from dataclasses import asdict
+from dataclasses import asdict, replace
 import hashlib
 import json
 import multiprocessing as mp
@@ -34,9 +34,18 @@ from run_baseline_fill_rules import verify_context
 
 SCHEMA = 'csi2000-base-position-v1'
 RUN_NAME = 'csi2000-base-position-20261116'
-OUTPUT_LIMIT = 200 << 20
+OUTPUT_LIMIT = 600 << 20
 PILOT_DAYS = ('2024-07-01', '2024-07-02', '2024-09-02', '2026-07-01', '2026-10-30')
 WORK = None
+
+
+def configurations(cfg):
+    fractions = cfg.get('trade_fractions', [.1])
+    if (not isinstance(fractions, list) or not fractions or len(set(fractions)) != len(fractions)
+            or any(value not in (.1, .2, .3) for value in fractions)):
+        raise ContractError('Invalid T fraction configuration')
+    return tuple(replace(config, trade_fraction=fraction)
+                 for fraction in fractions for config in CONFIGURATIONS)
 
 
 def digest(path):
@@ -212,7 +221,7 @@ def _evaluate(config):
     days, books, models, shanghai, nominal, fees = WORK
     start = time.process_time()
     rows = evaluate(config, days, books[config.weight], models[config.horizon], shanghai, nominal, fee_rates=fees)
-    if any(fees):
+    if any(fees) and config.trade_fraction == .1:
         gross = evaluate(config, days, books['gross-' + config.weight], models[config.horizon], shanghai, nominal)
         for row, reference in zip(rows, gross, strict=True):
             row['gross_reference'] = {k: reference[k] for k in (
@@ -257,7 +266,7 @@ def run_evaluation(args, cfg, account, control, output, objects, science):
     local.mkdir(exist_ok=True)
     todo = []
     reused = 0
-    for config in CONFIGURATIONS:
+    for config in configurations(cfg):
         old = previous_checkpoint(output, lane, config.key, identity)
         if old is None:
             todo.append(config)
@@ -311,7 +320,7 @@ def export_summary(cfg, control, output, objects, science):
     dates, _, _, plan, pending = schedule_inputs()
     all_rows, summaries = [], []
     contract = None
-    for config in CONFIGURATIONS:
+    for config in configurations(cfg):
         path = checkpoint_path(output, 'evaluate', config.key)
         value = verified_payload(ObjectPublication.for_path(path).read_json(path))
         identity = value['identity']
@@ -327,7 +336,7 @@ def export_summary(cfg, control, output, objects, science):
         summaries.extend(stats)
         all_rows.extend(rows)
     result = dict(schema=SCHEMA, nominal=nominal, identity=contract, dates=dates,
-                  configurations=[dict(key=c.key, **asdict(c)) for c in CONFIGURATIONS],
+                  configurations=[dict(key=c.key, **asdict(c)) for c in configurations(cfg)],
                   daily=all_rows, statistics=summaries, weight_schedule=plan, pending_events=pending)
     path = control / 'aggregate.json'
     durable_json(path, result)
@@ -349,8 +358,10 @@ def export_attribution(cfg, control, output, objects, science):
         result.update(fees=dict(buy=BUY_FEE, sell=SELL_FEE), trading={})
     expected = dict(science=science, manifests=signed['identity']['manifests'], dates=dates,
                     nominal=nominal, aggregate_sha256=digest)
+    result['trade_fractions'] = cfg.get('trade_fractions', [.1])
+    originals = {(row['config'], row['date']): row for row in original}
     offset = 0
-    for config in CONFIGURATIONS:
+    for config in configurations(cfg):
         checkpoint = previous_checkpoint(output, 'evaluate', config.key, expected)
         if checkpoint is None:
             raise ContractError(f'Missing market evaluation: {config.key}')
@@ -359,16 +370,18 @@ def export_attribution(cfg, control, output, objects, science):
         bases, overlay = [], []
         initial = checkpoint['initial_by_market']
         np.testing.assert_allclose(sum(initial), nominal, rtol=1e-10, atol=1e-12)
-        for row, old in zip(rows, original[offset:offset + len(dates)], strict=True):
-            reference = row.get('gross_reference', row)
-            for key in ('date', 'stage', 'config', 'selected_sh', 'selected_sz', 'filled'):
-                if (reference.get(key, row[key])) != old[key]:
-                    raise ContractError(f'Original discrete result differs: {key}')
+        for row in rows:
             b, a, fills = row['markets']
-            rb, ra, rf = reference['markets']
-            np.testing.assert_allclose([sum(rb), sum(ra), sum(rf), reference['wealth']],
-                                       [old['base'], old['addition'], old['filled'], old['wealth']],
-                                       rtol=1e-10, atol=1e-12)
+            if config.trade_fraction == .1:
+                old = originals[config.key, row['date']]
+                reference = row.get('gross_reference', row)
+                for key in ('date', 'stage', 'config', 'selected_sh', 'selected_sz', 'filled'):
+                    if reference.get(key, row[key]) != old[key]:
+                        raise ContractError(f'Original discrete result differs: {key}')
+                rb, ra, rf = reference['markets']
+                np.testing.assert_allclose([sum(rb), sum(ra), sum(rf), reference['wealth']],
+                                           [old['base'], old['addition'], old['filled'], old['wealth']],
+                                           rtol=1e-10, atol=1e-12)
             np.testing.assert_allclose([sum(b), sum(a), sum(fills)],
                                        [row['base'], row['addition'], row['filled']], rtol=1e-10, atol=1e-12)
             if row['filled'] != sum(fills) or any(
@@ -385,8 +398,8 @@ def export_attribution(cfg, control, output, objects, science):
         if cfg.get('tax_fees'):
             result['trading'][config.key] = [row['trading'] for row in rows]
         offset += len(dates)
-    if offset != len(original):
-        raise ContractError('Original aggregate has extra rows')
+    if offset != len(configurations(cfg)) * len(dates) or len(original) != len(CONFIGURATIONS) * len(dates):
+        raise ContractError('Aggregate configuration coverage differs')
     path = control / 'market-comparison.json'
     durable_json(path, result)
     receipt = publish(path, output / path.name, objects)
@@ -421,6 +434,9 @@ def main():
     pa.set_io_thread_count(1)
     control.mkdir(mode=0o700, exist_ok=True)
     science = science_identity(args.revision)
+    if 'trade_fractions' in cfg:
+        configurations(cfg)
+        science['trade_fractions'] = cfg['trade_fractions']
     if args.tax_fees:
         science['fees'] = dict(buy=BUY_FEE, sell=SELL_FEE)
     emit('started', account=account, stage=args.stage, pilot=args.pilot,
