@@ -8,7 +8,9 @@ from math import sqrt
 
 import numpy as np
 
-from algobench.ml.baseline_base_position import BaseBook, OverlayBook, daily_values, market_value, target_units
+from algobench.ml.baseline_base_position import (
+    BaseBook, OverlayBook, daily_values, market_value, target_units, transaction_fees,
+)
 from algobench.ml.baseline_fill_rules import DECISION, select
 from algobench.ml.contracts import ContractError
 
@@ -62,8 +64,8 @@ class BaseDay:
     initial: tuple | None = None
 
 
-def base_path(days, weight, nominal, *, market=None):
-    book = BaseBook(len(days[0].opening), nominal)
+def base_path(days, weight, nominal, *, market=None, fee_rates=(0., 0.)):
+    book = BaseBook(len(days[0].opening), nominal, fee_rates)
     result = []
     budget = np.zeros_like(book.units)
     initial = None
@@ -93,7 +95,8 @@ def base_path(days, weight, nominal, *, market=None):
         if groups:
             change = book.units - before
             for i, members in enumerate(groups):
-                cash[i] -= market_value(change[members], day.opening[members])
+                cash[i] -= (market_value(change[members], day.opening[members])
+                            + transaction_fees(change[members], day.opening[members], fee_rates))
             attributed = tuple(cash[i] + market_value(book.units[m], day.closing[m])
                                for i, m in enumerate(groups))
         result.append(BaseDay(book.units.copy(), budget, value, attributed, initial))
@@ -129,9 +132,9 @@ class ExecutionDay:
         return ()
 
 
-def evaluate(config, days, base, executions, shanghai, nominal):
+def evaluate(config, days, base, executions, shanghai, nominal, *, fee_rates=(0., 0.)):
     market = (~shanghai).astype(np.int8) if base[0].initial is not None else None
-    overlay = OverlayBook(len(shanghai), market)
+    overlay = OverlayBook(len(shanghai), market, fee_rates)
     previous_base, previous_add = nominal, 0.
     results, exits = [], []
     day_stamps = {day.stamp: day for day in days}
@@ -139,6 +142,15 @@ def evaluate(config, days, base, executions, shanghai, nominal):
     final_stamp = days[-1].stamp + day_ns
     legs = (('long', 1, config.q / 100),) if config.strategy == 'L' else (
         ('long', 1, config.q / 200), ('short', -1, config.q / 200))
+    batches = {}
+    # Each row holds actual entry notional, gross profit and paid T fees by market.
+    trading = np.zeros((len(days), 2, 3))
+
+    def batch_pnl(index, direction, quantity, price, *, executed):
+        entry_day, group, entry_price = batches[index, direction]
+        trading[entry_day, group, 1] += direction * quantity * (price - entry_price)
+        if executed:
+            trading[entry_day, group, 2] += quantity * price * fee_rates[1 if direction == 1 else 0]
 
     def settle(cutoff):
         while exits and exits[0][0] <= cutoff:
@@ -146,10 +158,19 @@ def evaluate(config, days, base, executions, shanghai, nominal):
             day_stamp = stamp - ((stamp - days[0].stamp) % day_ns)
             if (index, direction) not in overlay.pending or day_stamp not in day_stamps:
                 raise ContractError('An exit did not match a live position and evaluation day')
-            overlay.exit(index, direction, shares,
-                         raw_price * day_stamps[day_stamp].factors[index], final=final)
+            price = raw_price * day_stamps[day_stamp].factors[index]
+            quantity = overlay.pending[index, direction].remaining if final else shares
+            batch_pnl(index, direction, quantity, price, executed=True)
+            overlay.exit(index, direction, quantity, price, final=final)
+            if (index, direction) not in overlay.pending:
+                del batches[index, direction]
 
-    for day, benchmark, orders in zip(days, base, executions, strict=True):
+    for at, (day, benchmark, orders) in enumerate(zip(days, base, executions, strict=True)):
+        for (index, direction), lot in list(overlay.pending.items()):
+            if index in day.retired:
+                # F5 assigns a complete loss to the unexecuted remainder on both sides.
+                entry_day, group, _ = batches.pop((index, direction))
+                trading[entry_day, group, 1] -= lot.remaining * lot.entry_price
         overlay.retire(day.retired)
         overlay.open(benchmark.units, day.opening, day.executable)
         settle(day.stamp + DECISION)
@@ -168,6 +189,10 @@ def evaluate(config, days, base, executions, shanghai, nominal):
                 shares = overlay.enter(index, direction, benchmark.budget[index], price, fraction)
                 if not shares:
                     continue
+                group = 0 if shanghai[index] else 1
+                batches[index, direction] = at, group, price
+                trading[at, group, 0] += shares * price
+                trading[at, group, 2] += shares * price * fee_rates[0 if direction == 1 else 1]
                 filled += 1
                 if market is not None:
                     filled_sh += int(shanghai[index])
@@ -188,6 +213,10 @@ def evaluate(config, days, base, executions, shanghai, nominal):
             results[-1]['markets'] = [list(benchmark.markets), list(overlay.market_values(benchmark, day.closing)),
                                       [filled_sh, filled - filled_sh]]
         previous_base, previous_add = benchmark.value, addition
+    for (index, direction), lot in overlay.pending.items():
+        batch_pnl(index, direction, lot.remaining, days[-1].closing[index], executed=False)
+    for row, trades in zip(results, trading, strict=True):
+        row['trading'] = trades.tolist()
     return results
 
 

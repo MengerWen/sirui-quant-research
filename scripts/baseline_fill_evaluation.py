@@ -9,7 +9,7 @@ import numpy as np
 import pandas as pd
 
 from algobench.artifact_io import ObjectPublication
-from algobench.ml.baseline_fill_rules import DECISION, LegState
+from algobench.ml.baseline_fill_rules import BUY_FEE, SELL_FEE, DECISION, LegState
 from algobench.ml.contracts import ContractError
 from algobench.ml.open5m_330_evaluation import daily_rankic, select_quantile_group
 from algobench.ml.szse344_evaluation import accumulator, metrics
@@ -20,8 +20,6 @@ from replay_baseline_d2e_fills import LANES, SIDES
 
 PRIOR_SHA = {'wangly': '83857d5ba87b46ab027c3502667594824802ab8f845c54dc27214dbfdd749e46',
              'wenjie': '4688adbddbb68010662980495d9b47b99a3204f1cdbcbe5b02bb8d2607a0a502'}
-BUY_FEE = .9e-4
-SELL_FEE = 5.9e-4
 
 
 @dataclass

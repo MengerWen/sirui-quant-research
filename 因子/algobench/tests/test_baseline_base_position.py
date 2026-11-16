@@ -121,3 +121,33 @@ def test_daily_link_and_nonpositive_wealth():
     assert (1 + first['wealth_return']) * (1 + second['wealth_return']) == pytest.approx(1.2)
     assert daily_values(100, -110, 100, 0)['wealth_return'] == -1.1
     assert daily_values(100, -100, 100, -110)['wealth_return'] is None
+
+
+@pytest.mark.parametrize('direction,exit_price,expected', [(1, 11., .99261), (-1, 9., .99329)])
+def test_actual_fills_pay_their_own_side_fee(direction, exit_price, expected):
+    rates = (.9e-4, 5.9e-4)
+    base = BaseBook(1, 100., rates)
+    base.open(arr(10.), [True], arr(10.))
+    overlay = OverlayBook(1, np.array([0]), rates)
+    overlay.open(base.units, arr(10.), [True])
+    overlay.open(base.units, arr(10.), [True])
+    quantity = overlay.enter(0, direction, 20., 10., .5)
+    assert quantity == 1.
+    overlay.exit(0, direction, .4, exit_price)
+    overlay.exit(0, direction, .6, exit_price, final=True)
+    assert overlay.value(base, arr(10.)) == pytest.approx(expected)
+    assert overlay.market_values(base, arr(10.)) == pytest.approx((expected, 0.))
+    assert base.value(arr(10.)) == pytest.approx(99.991)
+
+
+def test_marks_and_unfilled_entries_do_not_pay_exit_fees():
+    base = BaseBook(1, 100.)
+    base.open(arr(10.), [True], arr(10.))
+    overlay = OverlayBook(1, fee_rates=(.9e-4, 5.9e-4))
+    overlay.open(base.units, arr(10.), [True])
+    overlay.open(base.units, arr(10.), [True])
+    assert overlay.enter(0, 1, 10., 10., 0.) == 0.
+    assert overlay.fees_difference == 0.
+    overlay.enter(0, 1, 10., 10., 1.)
+    assert overlay.value(base, arr(11.)) == pytest.approx(.9991)
+    assert overlay.fees_difference == pytest.approx(.0009)

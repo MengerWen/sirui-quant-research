@@ -39,19 +39,31 @@ def market_value(units, prices):
     return float(units[active] @ marks)
 
 
+def transaction_fees(quantities, prices, rates):
+    quantities = np.asarray(quantities, dtype=float)
+    active = quantities != 0
+    notionals = quantities[active] * np.asarray(prices)[active]
+    return float(np.sum(np.abs(notionals) * np.where(notionals > 0, rates[0], rates[1])))
+
+
 class BaseBook:
-    def __init__(self, size, nominal):
+    def __init__(self, size, nominal, fee_rates=(0., 0.)):
         if not np.isfinite(nominal) or nominal <= 0:
             raise ContractError('Initial nominal value must be finite and positive')
         self.units = np.zeros(size)
         self.target = np.zeros(size)
         self.cash = float(nominal)
+        self.fee_rates = fee_rates
+        self.fees = 0.
 
     def open(self, prices, executable, target=None):
         if target is not None:
             self.target = target.copy()
         changed = np.asarray(executable, dtype=bool) & (self.target != self.units)
-        self.cash -= market_value(self.target[changed] - self.units[changed], prices[changed])
+        change = self.target[changed] - self.units[changed]
+        cost = transaction_fees(change, prices[changed], self.fee_rates)
+        self.cash -= market_value(change, prices[changed]) + cost
+        self.fees += cost
         self.units[changed] = self.target[changed]
 
     def retire(self, indices):
@@ -72,7 +84,7 @@ class OpenTrade:
 class OverlayBook:
     """Maintain actual inventory and cash flows of its deviation from the base."""
 
-    def __init__(self, size, market=None):
+    def __init__(self, size, market=None, fee_rates=(0., 0.)):
         self.units = np.zeros(size)
         self.base_units = np.zeros(size)
         self.salable = np.zeros(size)
@@ -80,6 +92,8 @@ class OverlayBook:
         self.market = market
         self.market_cash = np.zeros(2) if market is not None else None
         self.pending: dict[tuple[int, int], OpenTrade] = {}
+        self.fee_rates = fee_rates
+        self.fees_difference = 0.
 
     def open(self, base_units, prices, executable):
         self.salable[:] = self.units
@@ -98,6 +112,10 @@ class OverlayBook:
         actual_cash_flow = market_value(self.units[traded] - target[traded], prices[traded])
         base_cash_flow = market_value(self.base_units - base_units, prices)
         self.cash_difference += actual_cash_flow - base_cash_flow
+        actual_fees = transaction_fees(target[traded] - self.units[traded], prices[traded], self.fee_rates)
+        base_fees = transaction_fees(base_units - self.base_units, prices, self.fee_rates)
+        self.cash_difference -= actual_fees - base_fees
+        self.fees_difference += actual_fees - base_fees
         if self.market_cash is not None:
             actual_change = self.units[traded] - target[traded]
             base_change = self.base_units - base_units
@@ -108,6 +126,8 @@ class OverlayBook:
                 self.market_cash[i] += (
                     market_value(actual_change[traded_members], prices[traded][traded_members])
                     - market_value(base_change[members], prices[members])
+                    - transaction_fees(-actual_change[traded_members], prices[traded][traded_members], self.fee_rates)
+                    + transaction_fees(-base_change[members], prices[members], self.fee_rates)
                 )
         self.units[traded] = target[traded]
         self.base_units[:] = base_units
@@ -146,7 +166,9 @@ class OverlayBook:
                 raise ContractError('T sale exceeds salable holdings')
             self.salable[index] = max(0., self.salable[index] + signed_quantity)
         self.units[index] = max(0., self.units[index] + signed_quantity)
-        self._cash(index, -signed_quantity * price)
+        cost = abs(signed_quantity * price) * self.fee_rates[0 if signed_quantity > 0 else 1]
+        self.fees_difference += cost
+        self._cash(index, -signed_quantity * price - cost)
 
     def _cash(self, index, amount):
         self.cash_difference += amount

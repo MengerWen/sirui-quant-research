@@ -108,3 +108,28 @@ def test_market_ledger_attributes_trades_and_excludes_rebalance_transfers():
     for row in rows:
         assert sum(row['markets'][0]) == pytest.approx(row['base'])
         assert sum(row['markets'][1]) == pytest.approx(row['addition'])
+
+
+def test_trade_statistics_use_executed_notionals_and_net_cash():
+    stamp = 1_720_000_000_000_000_000
+    market = np.array([0, 1], dtype=np.int8)
+    prices = np.array([10., 20.])
+    days = [PriceDay(str(i), stamp + i * 1440 * MINUTE, 'oof', prices, prices,
+                     np.ones(2), np.ones(2, bool), np.ones(2, bool), np.array([], int),
+                     np.array([.4, .6]) if i == 0 else None, prices if i == 0 else None)
+            for i in range(2)]
+    executions = [ExecutionDay(np.array([1., 2.]), np.ones(2, bool),
+                    {'long': np.ones(2)}, {'long': prices}, {'long': np.ones(2)},
+                    {'long': np.array([11., 18.])}, {}, day.stamp + DECISION + 40 * MINUTE)
+                  for day in days]
+    rates = (.9e-4, 5.9e-4)
+    books = base_path(days, 'index', 100., market=market, fee_rates=rates)
+    config = Configuration('index', 'separate', 'morning', 'L', 20)
+    rows = evaluate(config, days, books, executions, market == 0, 100., fee_rates=rates)
+    assert rows[0]['filled'] == 0
+    np.testing.assert_allclose(rows[1]['trading'], [[4., .4, .002956], [6., -.6, .003726]])
+    assert rows[1]['addition'] == pytest.approx(-.206682)
+    assert sum(rows[1]['markets'][0]) == pytest.approx(rows[1]['base'])
+    assert sum(rows[1]['markets'][1]) == pytest.approx(rows[1]['addition'])
+    assert rows[0]['base'] == pytest.approx(99.991)
+    verify_rows(rows, [d.date for d in days], config, 100.)

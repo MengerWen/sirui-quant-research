@@ -19,6 +19,7 @@ import pyarrow as pa
 from algobench.artifact_io import ObjectPublication
 from algobench.durable_control import durable_json
 from algobench.ml.contracts import ContractError
+from algobench.ml.baseline_fill_rules import BUY_FEE, SELL_FEE
 from audit_base_position_events import COMPONENTS
 from audit_csi2000_pit import EVIDENCE
 from baseline_base_evaluation import CONFIGURATIONS, STAGES, WEIGHTS, base_path, evaluate, summarize, verify_rows
@@ -208,9 +209,14 @@ def load_market(cfg, account, control, output, dates, science, *, pilot):
 
 
 def _evaluate(config):
-    days, books, models, shanghai, nominal = WORK
+    days, books, models, shanghai, nominal, fees = WORK
     start = time.process_time()
-    rows = evaluate(config, days, books[config.weight], models[config.horizon], shanghai, nominal)
+    rows = evaluate(config, days, books[config.weight], models[config.horizon], shanghai, nominal, fee_rates=fees)
+    if any(fees):
+        gross = evaluate(config, days, books['gross-' + config.weight], models[config.horizon], shanghai, nominal)
+        for row, reference in zip(rows, gross, strict=True):
+            row['gross_reference'] = {k: reference[k] for k in (
+                'base', 'addition', 'wealth', 'markets', 'selected_sh', 'selected_sz', 'filled')}
     return rows, time.process_time() - start
 
 
@@ -231,6 +237,11 @@ def run_evaluation(args, cfg, account, control, output, objects, science):
     lane = 'evaluate-pilot' if args.pilot else 'evaluate'
     source = attribution_source(cfg) if args.market_attribution else output
     prepared = science_identity(cfg['prepared_revision']) if args.market_attribution else science
+    if args.tax_fees:
+        signed, source_sha = ObjectPublication.for_path(source).read_json(source / 'aggregate.json', with_sha256=True)
+        if source_sha != cfg['aggregate_sha256'] or signed['identity']['science']['revision'] != cfg['prepared_revision']:
+            raise ContractError('Prepared source identity differs')
+        prepared = signed['identity']['science']
     west, west_sha, west_signals, west_carry = load_market(
         cfg, 'wangly', control, source, market_dates, prepared, pilot=args.pilot)
     east, east_sha, east_signals, east_carry = load_market(
@@ -270,12 +281,15 @@ def run_evaluation(args, cfg, account, control, output, objects, science):
     days = build_price_days(prices, codes, dates, members, snapshots, plan, stage)
     shanghai = np.asarray([code.endswith('.XSHG') for code in full_codes])
     market = (~shanghai).astype(np.int8) if args.market_attribution else None
-    books = {k: base_path(days, k, nominal, market=market) for k in WEIGHTS}
+    fees = (BUY_FEE, SELL_FEE) if args.tax_fees else (0., 0.)
+    books = {k: base_path(days, k, nominal, market=market, fee_rates=fees) for k in WEIGHTS}
+    if args.tax_fees:
+        books.update({'gross-' + k: base_path(days, k, nominal, market=market) for k in WEIGHTS})
     signals = pd.concat([west_signals, east_signals], ignore_index=True)
     carry = pd.concat([west_carry, east_carry], ignore_index=True)
     models = model_days(signals, carry, days, codes, inactive=dates if args.pilot else ())
     global WORK
-    WORK = days, books, models, shanghai, nominal
+    WORK = days, books, models, shanghai, nominal, fees
     cpu = {}
     with ProcessPoolExecutor(max_workers=int(cfg['workers']), mp_context=mp.get_context('fork')) as pool:
         active = {pool.submit(_evaluate, config): config for config in todo}
@@ -328,9 +342,11 @@ def export_attribution(cfg, control, output, objects, science):
         raise ContractError('Original aggregate identity differs')
     dates, original = signed['dates'], signed['daily']
     nominal = signed['nominal']
-    result = dict(schema='csi2000-market-attribution-v1', nominal=nominal, dates=dates,
+    result = dict(schema='csi2000-market-attribution-v2' if cfg.get('tax_fees') else 'csi2000-market-attribution-v1', nominal=nominal, dates=dates,
                   stages=[r['stage'] for r in original[:len(dates)]], original_sha256=digest,
                   revision=science['revision'], base={}, initial={}, series={})
+    if cfg.get('tax_fees'):
+        result.update(fees=dict(buy=BUY_FEE, sell=SELL_FEE), trading={})
     expected = dict(science=science, manifests=signed['identity']['manifests'], dates=dates,
                     nominal=nominal, aggregate_sha256=digest)
     offset = 0
@@ -344,13 +360,17 @@ def export_attribution(cfg, control, output, objects, science):
         initial = checkpoint['initial_by_market']
         np.testing.assert_allclose(sum(initial), nominal, rtol=1e-10, atol=1e-12)
         for row, old in zip(rows, original[offset:offset + len(dates)], strict=True):
+            reference = row.get('gross_reference', row)
             for key in ('date', 'stage', 'config', 'selected_sh', 'selected_sz', 'filled'):
-                if row[key] != old[key]:
+                if (reference.get(key, row[key])) != old[key]:
                     raise ContractError(f'Original discrete result differs: {key}')
             b, a, fills = row['markets']
-            np.testing.assert_allclose([sum(b), sum(a), sum(fills), row['wealth']],
+            rb, ra, rf = reference['markets']
+            np.testing.assert_allclose([sum(rb), sum(ra), sum(rf), reference['wealth']],
                                        [old['base'], old['addition'], old['filled'], old['wealth']],
                                        rtol=1e-10, atol=1e-12)
+            np.testing.assert_allclose([sum(b), sum(a), sum(fills)],
+                                       [row['base'], row['addition'], row['filled']], rtol=1e-10, atol=1e-12)
             if row['filled'] != sum(fills) or any(
                     n < 0 or n > row[key] for n, key in zip(fills, ('selected_sh', 'selected_sz'), strict=True)):
                 raise ContractError('Market fills differ from the signed totals')
@@ -362,6 +382,8 @@ def export_attribution(cfg, control, output, objects, science):
         result['base'][config.weight] = bases
         result['initial'][config.weight] = initial
         result['series'][config.key] = overlay
+        if cfg.get('tax_fees'):
+            result['trading'][config.key] = [row['trading'] for row in rows]
         offset += len(dates)
     if offset != len(original):
         raise ContractError('Original aggregate has extra rows')
@@ -378,12 +400,17 @@ def main():
     parser.add_argument('--stage', choices=('prepare', 'evaluate', 'summarize'), required=True)
     parser.add_argument('--pilot', action='store_true')
     parser.add_argument('--resume', action='store_true')
+    parser.add_argument('--tax-fees', action='store_true')
     parser.add_argument('--market-attribution', action='store_true',
                         help='Attribute the existing 11.16 replay to Shanghai and Shenzhen')
     args = parser.parse_args()
     if args.market_attribution and (args.pilot or args.stage == 'prepare'):
         parser.error('Market attribution consumes the signed full evaluation inputs')
     cfg = json.loads(args.config.read_bytes())
+    if args.tax_fees and (not args.market_attribution or args.pilot or args.stage == 'prepare'):
+        parser.error('Tax evaluation consumes signed full market inputs')
+    if bool(cfg.get('tax_fees')) != args.tax_fees:
+        parser.error('Tax option and recorded configuration must agree')
     args.control = Path(cfg['control'])
     account, control, output, objects, admission = verify_context(
         args, run_name=RUN_NAME, output_limit=OUTPUT_LIMIT)
@@ -394,6 +421,8 @@ def main():
     pa.set_io_thread_count(1)
     control.mkdir(mode=0o700, exist_ok=True)
     science = science_identity(args.revision)
+    if args.tax_fees:
+        science['fees'] = dict(buy=BUY_FEE, sell=SELL_FEE)
     emit('started', account=account, stage=args.stage, pilot=args.pilot,
          control=str(control), output=str(output), admission=admission, science=science)
     if args.stage == 'prepare':

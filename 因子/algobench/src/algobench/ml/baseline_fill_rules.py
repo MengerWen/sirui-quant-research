@@ -17,6 +17,8 @@ OPEN_PM = 13 * 60 * MINUTE
 CLOSE_PM = (14 * 60 + 57) * MINUTE
 DECISION = (9 * 60 + 35) * MINUTE
 DAY = 24 * 60 * MINUTE
+BUY_FEE = .9e-4
+SELL_FEE = 5.9e-4
 
 
 def book_present(prices, quantities):
