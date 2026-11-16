@@ -1,0 +1,18 @@
+{
+  "account": "wangly",
+  "control": "/tmp/wangly-baseline-g2-20261116-01a1e3d6",
+  "workers": 16,
+  "trade_fractions": [
+    0.1,
+    0.2,
+    0.3
+  ],
+  "attribution_source": "/home/wangly/hdd-store/outputs/sirui/wangly-csi2000-base-position-20261116-01a1e30d",
+  "aggregate_sha256": "31c47dec036a2db434ce69377e3e415db5e957ef3e6b2c18784e36887e435074",
+  "east_source": "/home/wenjie/hdd-store/outputs/sirui/wenjie-csi2000-base-position-20261116-01a1e30d",
+  "wenjie_manifest_sha256": "fa64e1089c5b3ca5aa2aabbe7aa65e0bb7c35a64379cbeb98a03aa63f38a35a6",
+  "baseline_result": {
+    "path": "/home/wangly/hdd-store/outputs/sirui/wangly-csi2000-base-position-20261116-ratios-01a1e3a7/market-comparison.json",
+    "sha256": "cccc7033c09e85bd4e4f1a5c7d1712d3acbb8bd04a2cb836f537b6a3217ecb4c"
+  }
+}

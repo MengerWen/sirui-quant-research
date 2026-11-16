@@ -1,0 +1,11 @@
+{"console_isolated": true, "console_pids": [50860], "pid": 50860, "console_signal_audit": true}
+..............................                                           [100%]
+============================== warnings summary ===============================
+::test_score_join_preserves_shanghai_execution_fields_and_input_order
+::test_score_join_preserves_shanghai_execution_fields_and_input_order
+::test_score_join_preserves_shanghai_execution_fields_and_input_order
+  D:\MG\_GitLinked\Quant_Research-Trading\26 Summer\❗思瑞投资\sirui-quant-research\scripts\run_baseline_g2_comparison.py:76: Pandas4Warning: The 'verify_integrity' keyword in DataFrame.set_index is deprecated and will be removed in a future version. Directly check the result.index.is_unique instead.
+    source = predictions.set_index(keys, verify_integrity=True).score
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+30 passed, 3 warnings in 6.77s
