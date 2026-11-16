@@ -77,3 +77,34 @@ def test_corrupted_checkpoint_is_rejected():
     value['rows'][0]['wealth'] = 97
     with pytest.raises(ContractError, match='payload hash'):
         verified_payload(checkpoint)
+
+
+def test_market_ledger_attributes_trades_and_excludes_rebalance_transfers():
+    stamp = 1_720_000_000_000_000_000
+    market = np.array([0, 1], dtype=np.int8)
+    prices = np.array([10., 20.])
+    days = [
+        PriceDay(str(i), stamp + i * 1440 * MINUTE, 'oof', prices, prices,
+                 np.ones(2), np.ones(2, dtype=bool), np.ones(2, dtype=bool),
+                 np.array([], int), weights, prices)
+        for i, weights in enumerate((np.array([.4, .6]), None, np.array([.5, .5])))
+    ]
+    executions = [
+        ExecutionDay(np.array([1., 2.]), np.array([i == 1, i == 1]),
+                     {'long': np.ones(2)}, {'long': prices},
+                     {'long': np.ones(2)}, {'long': np.array([11., 18.])}, {},
+                     day.stamp + DECISION + 40 * MINUTE)
+        for i, day in enumerate(days)
+    ]
+    config = Configuration('index', 'separate', 'morning', 'L', 20)
+    base = base_path(days, 'index', 100., market=market)
+    assert base[0].initial == (40., 60.)
+    np.testing.assert_allclose(base[2].units, [5., 2.5])
+    assert base[2].markets == pytest.approx([40., 60.])
+    rows = evaluate(config, days, base, executions, market == 0, 100.)
+    assert rows[1]['markets'][1] == pytest.approx([.4, -.6])
+    assert rows[2]['markets'][1] == pytest.approx([.4, -.6])
+    assert rows[1]['markets'][2] == [1, 1]
+    for row in rows:
+        assert sum(row['markets'][0]) == pytest.approx(row['base'])
+        assert sum(row['markets'][1]) == pytest.approx(row['addition'])

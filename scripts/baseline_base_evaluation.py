@@ -8,7 +8,7 @@ from math import sqrt
 
 import numpy as np
 
-from algobench.ml.baseline_base_position import BaseBook, OverlayBook, daily_values, target_units
+from algobench.ml.baseline_base_position import BaseBook, OverlayBook, daily_values, market_value, target_units
 from algobench.ml.baseline_fill_rules import DECISION, select
 from algobench.ml.contracts import ContractError
 
@@ -58,12 +58,17 @@ class BaseDay:
     units: np.ndarray
     budget: np.ndarray
     value: float
+    markets: tuple | None = None
+    initial: tuple | None = None
 
 
-def base_path(days, weight, nominal):
+def base_path(days, weight, nominal, *, market=None):
     book = BaseBook(len(days[0].opening), nominal)
     result = []
     budget = np.zeros_like(book.units)
+    initial = None
+    cash = None
+    groups = () if market is None else (market == 0, market == 1)
     for day in days:
         book.retire(day.retired)
         target = None
@@ -73,9 +78,25 @@ def base_path(days, weight, nominal):
                 target = target_units(day.weights, day.reference, day.opening, opening_value)
             else:
                 target = target_units(day.weights > 0, day.opening, day.opening, opening_value)
+        if groups and initial is None:
+            if target is None:
+                raise ContractError('Market attribution requires a base target on the first day')
+            shanghai = market_value(target[groups[0]], day.opening[groups[0]])
+            initial = (shanghai, nominal - shanghai)
+            if min(initial) <= 0:
+                raise ContractError('Both markets need positive initial base capital')
+            cash = list(initial)
+        before = book.units.copy() if groups else None
         book.open(day.opening, day.executable, target)
         value = book.value(day.closing)
-        result.append(BaseDay(book.units.copy(), budget, value))
+        attributed = None
+        if groups:
+            change = book.units - before
+            for i, members in enumerate(groups):
+                cash[i] -= market_value(change[members], day.opening[members])
+            attributed = tuple(cash[i] + market_value(book.units[m], day.closing[m])
+                               for i, m in enumerate(groups))
+        result.append(BaseDay(book.units.copy(), budget, value, attributed, initial))
         budget = .1 * book.units * np.where(book.units > 0, day.closing, 0.)
     return result
 
@@ -109,7 +130,8 @@ class ExecutionDay:
 
 
 def evaluate(config, days, base, executions, shanghai, nominal):
-    overlay = OverlayBook(len(shanghai))
+    market = (~shanghai).astype(np.int8) if base[0].initial is not None else None
+    overlay = OverlayBook(len(shanghai), market)
     previous_base, previous_add = nominal, 0.
     results, exits = [], []
     day_stamps = {day.stamp: day for day in days}
@@ -134,7 +156,7 @@ def evaluate(config, days, base, executions, shanghai, nominal):
         admitted = orders.eligible & day.members & (benchmark.units > 0) & np.isfinite(orders.score)
         for index, _ in overlay.pending:
             admitted[index] = False
-        selected_sh, selected_sz, filled = 0, 0, 0
+        selected_sh, selected_sz, filled, filled_sh = 0, 0, 0, 0
         for side, direction, q in legs:
             selected = select_market(orders.score, admitted, shanghai, q, side=side,
                                      sorting=config.sorting)
@@ -147,6 +169,8 @@ def evaluate(config, days, base, executions, shanghai, nominal):
                 if not shares:
                     continue
                 filled += 1
+                if market is not None:
+                    filled_sh += int(shanghai[index])
                 remaining = 1.
                 for stamp, sold, raw_price in orders.trade_slices(index, side):
                     if stamp <= day.stamp + DECISION or not 0 < sold <= remaining + 1e-12:
@@ -160,6 +184,9 @@ def evaluate(config, days, base, executions, shanghai, nominal):
         results.append(dict(date=day.date, stage=day.stage, config=config.key,
                             selected_sh=selected_sh, selected_sz=selected_sz, filled=filled,
                             **daily_values(benchmark.value, addition, previous_base, previous_add)))
+        if market is not None:
+            results[-1]['markets'] = [list(benchmark.markets), list(overlay.market_values(benchmark, day.closing)),
+                                      [filled_sh, filled - filled_sh]]
         previous_base, previous_add = benchmark.value, addition
     return results
 

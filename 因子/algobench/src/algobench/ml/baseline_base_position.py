@@ -72,11 +72,13 @@ class OpenTrade:
 class OverlayBook:
     """Maintain actual inventory and cash flows of its deviation from the base."""
 
-    def __init__(self, size):
+    def __init__(self, size, market=None):
         self.units = np.zeros(size)
         self.base_units = np.zeros(size)
         self.salable = np.zeros(size)
         self.cash_difference = 0.
+        self.market = market
+        self.market_cash = np.zeros(2) if market is not None else None
         self.pending: dict[tuple[int, int], OpenTrade] = {}
 
     def open(self, base_units, prices, executable):
@@ -96,6 +98,17 @@ class OverlayBook:
         actual_cash_flow = market_value(self.units[traded] - target[traded], prices[traded])
         base_cash_flow = market_value(self.base_units - base_units, prices)
         self.cash_difference += actual_cash_flow - base_cash_flow
+        if self.market_cash is not None:
+            actual_change = self.units[traded] - target[traded]
+            base_change = self.base_units - base_units
+            actual_market = self.market[traded]
+            for i in range(2):
+                members = self.market == i
+                traded_members = actual_market == i
+                self.market_cash[i] += (
+                    market_value(actual_change[traded_members], prices[traded][traded_members])
+                    - market_value(base_change[members], prices[members])
+                )
         self.units[traded] = target[traded]
         self.base_units[:] = base_units
 
@@ -133,7 +146,12 @@ class OverlayBook:
                 raise ContractError('T sale exceeds salable holdings')
             self.salable[index] = max(0., self.salable[index] + signed_quantity)
         self.units[index] = max(0., self.units[index] + signed_quantity)
-        self.cash_difference -= signed_quantity * price
+        self._cash(index, -signed_quantity * price)
+
+    def _cash(self, index, amount):
+        self.cash_difference += amount
+        if self.market_cash is not None:
+            self.market_cash[self.market[index]] += amount
 
     def retire(self, indices):
         for index in indices:
@@ -142,12 +160,17 @@ class OverlayBook:
             if lot is not None:
                 # F5 charges the remaining entry notional as a loss on either
                 # side. Remove the short sale proceeds as well as that loss.
-                self.cash_difference -= 2 * lot.remaining * lot.entry_price
+                self._cash(index, -2 * lot.remaining * lot.entry_price)
         self.units[indices] = 0.
         self.base_units[indices] = 0.
 
     def value(self, base, prices):
         return self.cash_difference + market_value(self.units - base.units, prices)
+
+    def market_values(self, base, prices):
+        difference = self.units - base.units
+        return tuple(float(self.market_cash[i]) + market_value(
+            difference[self.market == i], prices[self.market == i]) for i in range(2))
 
 
 def daily_values(base, addition, previous_base, previous_addition):

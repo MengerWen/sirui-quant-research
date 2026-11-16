@@ -214,6 +214,14 @@ def _evaluate(config):
     return rows, time.process_time() - start
 
 
+def attribution_source(cfg):
+    path = Path(cfg['attribution_source'])
+    expected = Path.home() / 'hdd-store/outputs/sirui'
+    if path.parent != expected or not path.name.startswith('wangly-' + RUN_NAME + '-'):
+        raise ContractError('Market attribution needs a signed prior result root')
+    return path
+
+
 def run_evaluation(args, cfg, account, control, output, objects, science):
     if account != 'wangly':
         raise ContractError('The two-market L1 source and aggregate results are held by wangly')
@@ -221,15 +229,19 @@ def run_evaluation(args, cfg, account, control, output, objects, science):
     market_dates = list(PILOT_DAYS) if args.pilot else calendar
     dates = calendar[:calendar.index(max(market_dates)) + 1] if args.pilot else calendar
     lane = 'evaluate-pilot' if args.pilot else 'evaluate'
+    source = attribution_source(cfg) if args.market_attribution else output
+    prepared = science_identity(cfg['prepared_revision']) if args.market_attribution else science
     west, west_sha, west_signals, west_carry = load_market(
-        cfg, 'wangly', control, output, market_dates, science, pilot=args.pilot)
+        cfg, 'wangly', control, source, market_dates, prepared, pilot=args.pilot)
     east, east_sha, east_signals, east_carry = load_market(
-        cfg, 'wenjie', control, output, market_dates, science, pilot=args.pilot)
+        cfg, 'wenjie', control, source, market_dates, prepared, pilot=args.pilot)
     if west['stages'] != east['stages']:
         raise ContractError('The frozen markets use different evaluation segments')
     nominal = float(cfg.get('nominal', 1.))
     identity = dict(science=science, manifests={'wangly': west_sha, 'wenjie': east_sha},
                     dates=dates, nominal=nominal)
+    if args.market_attribution:
+        identity['aggregate_sha256'] = cfg['aggregate_sha256']
     local = control / lane
     local.mkdir(exist_ok=True)
     todo = []
@@ -256,11 +268,12 @@ def run_evaluation(args, cfg, account, control, output, objects, science):
     stage = {d: name for name in STAGES for d in dates
              if inputs.registry['coverage'][name]['start'] <= d <= inputs.registry['coverage'][name]['end']}
     days = build_price_days(prices, codes, dates, members, snapshots, plan, stage)
-    books = {k: base_path(days, k, nominal) for k in WEIGHTS}
+    shanghai = np.asarray([code.endswith('.XSHG') for code in full_codes])
+    market = (~shanghai).astype(np.int8) if args.market_attribution else None
+    books = {k: base_path(days, k, nominal, market=market) for k in WEIGHTS}
     signals = pd.concat([west_signals, east_signals], ignore_index=True)
     carry = pd.concat([west_carry, east_carry], ignore_index=True)
     models = model_days(signals, carry, days, codes, inactive=dates if args.pilot else ())
-    shanghai = np.asarray([code.endswith('.XSHG') for code in full_codes])
     global WORK
     WORK = days, books, models, shanghai, nominal
     cpu = {}
@@ -272,7 +285,7 @@ def run_evaluation(args, cfg, account, control, output, objects, science):
             verify_rows(rows, dates, config, nominal)
             target = checkpoint_path(output, lane, config.key)
             record = seal_json(local / target.name, target, dict(identity=identity, rows=rows,
-                cpu_seconds=cpu[config.key]), objects)
+                cpu_seconds=cpu[config.key], initial_by_market=books[config.weight][0].initial), objects)
             emit('configuration_signed', config=config.key, rows=len(rows), receipt=record)
     emit('evaluation_complete', reused=reused, site_ready=not args.pilot,
          evaluation_cpu_seconds=sum(cpu.values()), price_source_files=reference,
@@ -308,6 +321,56 @@ def export_summary(cfg, control, output, objects, science):
     emit('aggregate_complete', daily_rows=len(all_rows), statistics=len(summaries), artifact=receipt)
 
 
+def export_attribution(cfg, control, output, objects, science):
+    origin = attribution_source(cfg) / 'aggregate.json'
+    signed, digest = ObjectPublication.for_path(origin).read_json(origin, with_sha256=True)
+    if digest != cfg['aggregate_sha256'] or signed['identity']['science']['revision'] != cfg['prepared_revision']:
+        raise ContractError('Original aggregate identity differs')
+    dates, original = signed['dates'], signed['daily']
+    nominal = signed['nominal']
+    result = dict(schema='csi2000-market-attribution-v1', nominal=nominal, dates=dates,
+                  stages=[r['stage'] for r in original[:len(dates)]], original_sha256=digest,
+                  revision=science['revision'], base={}, initial={}, series={})
+    expected = dict(science=science, manifests=signed['identity']['manifests'], dates=dates,
+                    nominal=nominal, aggregate_sha256=digest)
+    offset = 0
+    for config in CONFIGURATIONS:
+        checkpoint = previous_checkpoint(output, 'evaluate', config.key, expected)
+        if checkpoint is None:
+            raise ContractError(f'Missing market evaluation: {config.key}')
+        rows = checkpoint['rows']
+        verify_rows(rows, dates, config, nominal)
+        bases, overlay = [], []
+        initial = checkpoint['initial_by_market']
+        np.testing.assert_allclose(sum(initial), nominal, rtol=1e-10, atol=1e-12)
+        for row, old in zip(rows, original[offset:offset + len(dates)], strict=True):
+            for key in ('date', 'stage', 'config', 'selected_sh', 'selected_sz', 'filled'):
+                if row[key] != old[key]:
+                    raise ContractError(f'Original discrete result differs: {key}')
+            b, a, fills = row['markets']
+            np.testing.assert_allclose([sum(b), sum(a), sum(fills), row['wealth']],
+                                       [old['base'], old['addition'], old['filled'], old['wealth']],
+                                       rtol=1e-10, atol=1e-12)
+            if row['filled'] != sum(fills) or any(
+                    n < 0 or n > row[key] for n, key in zip(fills, ('selected_sh', 'selected_sz'), strict=True)):
+                raise ContractError('Market fills differ from the signed totals')
+            bases.append(b)
+            overlay.append([*a, row['selected_sh'], row['selected_sz'], *fills])
+        if config.weight in result['base'] and (bases != result['base'][config.weight]
+                                                  or initial != result['initial'][config.weight]):
+            raise ContractError('Market base path differs across configurations')
+        result['base'][config.weight] = bases
+        result['initial'][config.weight] = initial
+        result['series'][config.key] = overlay
+        offset += len(dates)
+    if offset != len(original):
+        raise ContractError('Original aggregate has extra rows')
+    path = control / 'market-comparison.json'
+    durable_json(path, result)
+    receipt = publish(path, output / path.name, objects)
+    emit('attribution_complete', daily_rows=offset, configurations=len(result['series']), artifact=receipt)
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--config', type=Path, required=True)
@@ -315,7 +378,11 @@ def main():
     parser.add_argument('--stage', choices=('prepare', 'evaluate', 'summarize'), required=True)
     parser.add_argument('--pilot', action='store_true')
     parser.add_argument('--resume', action='store_true')
+    parser.add_argument('--market-attribution', action='store_true',
+                        help='Attribute the existing 11.16 replay to Shanghai and Shenzhen')
     args = parser.parse_args()
+    if args.market_attribution and (args.pilot or args.stage == 'prepare'):
+        parser.error('Market attribution consumes the signed full evaluation inputs')
     cfg = json.loads(args.config.read_bytes())
     args.control = Path(cfg['control'])
     account, control, output, objects, admission = verify_context(
@@ -334,7 +401,10 @@ def main():
     elif args.stage == 'evaluate':
         run_evaluation(args, cfg, account, control, output, objects, science)
     elif account == 'wangly' and not args.pilot:
-        export_summary(cfg, control, output, objects, science)
+        if args.market_attribution:
+            export_attribution(cfg, control, output, objects, science)
+        else:
+            export_summary(cfg, control, output, objects, science)
     else:
         raise ContractError('Summary requires a complete evaluation on wangly')
     emit('finished', stage=args.stage, elapsed=time.monotonic() - started, scope=scope_sample())
