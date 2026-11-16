@@ -98,7 +98,7 @@ def frozen_members(contract, training_scheme, all_columns):
     identity = registry['identity']
     references = {r['horizon']: r for r in registry['objects'] if r['kind'] == 'members'}
     if (identity['feature_count'] != 340 or tuple(identity['seeds']) != d19.SEEDS
-            or search.load_contract().contract_hash() != identity['contract_hash']):
+            or contract.contract_hash() != identity['contract_hash']):
         raise ContractError('Shanghai B0 contract differs')
     selected = {}
     for horizon in HORIZONS:
@@ -235,7 +235,8 @@ def run(args):
     monitor.thread.start()
     pa.set_cpu_count(1)
     pa.set_io_thread_count(1)
-    contract = search.load_contract()
+    # The registered Shanghai contract provides the scientific identity.
+    contract = search.load_contract(close_only=True)
     with search.meter('development_inputs', monitor):
         inputs = MarketInputs(hot)
         manifests = verify_projections(control, inputs.dates)
