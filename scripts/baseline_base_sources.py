@@ -95,18 +95,19 @@ def window_rows(inputs, day, state, predictions, carry, stats):
     if allowed.empty:
         return []
     fills = recover_windows(inputs.windows(day), inputs.reference(day), allowed)
+    signed_codes = {key: set(rows.index) for key, rows in carry.items()}
     for (window, book_side), frame in fills.items():
         keys = list(predictions.values()) if window == 'entry' else [predictions[window]]
         frame['in_label_universe'] = frame.index.isin(set().union(*(x.index for x in keys)))
         # The existing carry object already signs the actual entry and all exits.
         if window == 'entry':
             direction, = (name for name, sides in SIDES.items() if sides[0] == book_side)
-            needs_entry = set().union(*(set(score.index) - set(carry.get((h, direction), ()))
+            needs_entry = set().union(*(set(score.index) - signed_codes.get((h, direction), set())
                                         for h, score in predictions.items()))
             eligible_signed = set(frame.index) - needs_entry
         else:
             direction, = (name for name, sides in SIDES.items() if sides[1] == book_side)
-            eligible_signed = set(carry.get((window, direction), ()))
+            eligible_signed = signed_codes.get((window, direction), set())
         frame.loc[frame.index.isin(eligible_signed), 'in_label_universe'] = False
     correct_unknown_windows(day, fills, pd.Series(True, index=allowed), stats)
     chunks = []
@@ -199,7 +200,9 @@ def build_price_days(prices, codes, dates, members, snapshots, plan, stages):
         position = bisect_left(price_days, day)
         if position < len(price_days):
             actions_on_day.setdefault(price_days[position], []).append((i, factor))
-    retire_dates = prices.dropna(subset=['de_listed_date']).groupby('code').de_listed_date.min()
+    exits = pd.to_datetime(prices.de_listed_date, errors='coerce')
+    retire_dates = prices.assign(de_listed_date=exits).dropna(
+        subset=['de_listed_date']).groupby('code').de_listed_date.min()
     last = np.full(len(codes), np.nan)
     close_at = {}
     opens = {r['execution_date']: r['snapshot_date'] for r in plan}
@@ -217,7 +220,7 @@ def build_price_days(prices, codes, dates, members, snapshots, plan, stages):
         mark_open = np.where(tradable, opening * current, np.where(halted, known_halt_mark, np.nan))
         mark_close = np.where(np.isfinite(closing) & (closing > 0), closing * current,
                               np.where(halted, known_halt_mark, np.nan))
-        retired = np.flatnonzero(codes.isin(retire_dates.index[retire_dates.astype(str).str[:10].le(day)]))
+        retired = np.flatnonzero(codes.isin(retire_dates.index[retire_dates.le(pd.Timestamp(day))]))
         tradable[retired] = False
         mark_open[retired] = mark_close[retired] = 0.
         last = np.where(np.isfinite(mark_close), mark_close, last)
@@ -247,12 +250,20 @@ def model_days(signals, carry, days, codes, *, inactive=()):
     groups = {(d, h): group.set_index('code', verify_integrity=True)
               for (d, h), group in signals.groupby(['date', 'horizon'], sort=False)}
     by_entry = {}
+    day_by_stamp = {day.stamp: day for day in days}
     selected_keys = set(zip(signals.date, signals.horizon, signals.code))
+    if carry.duplicated(['date', 'horizon', 'code', 'side']).any():
+        raise ContractError('Duplicate signed carry identity')
     for row in carry.itertuples(index=False):
         if (row.date, row.horizon, row.code) not in selected_keys:
             continue
         identity = row.date, row.horizon
-        by_entry.setdefault(identity, {})[index.get_loc(row.code), row.side] = tuple(
+        location = index.get_loc(row.code)
+        if row.terminal == 'delisted' and days[0].stamp <= row.terminal_stamp <= days[-1].stamp:
+            terminal = day_by_stamp.get(row.terminal_stamp)
+            if terminal is None or location not in terminal.retired:
+                raise ContractError(f'F5 terminal date mismatches the signed reference: {row.code}')
+        by_entry.setdefault(identity, {})[location, row.side] = tuple(
             zip(row.exit_stamp, row.exit_fraction, row.exit_price, strict=True))
     empty = signals.iloc[:0].set_index('code')
     inactive = set(inactive) - set(signals.date)
