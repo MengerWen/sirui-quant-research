@@ -244,10 +244,11 @@ def run(args):
         data, folds, receipt, scheme = prepare(inputs, contract, manifests, inventory)
         members = frozen_members(contract, scheme, receipt['columns'])
     probe_path = control / 'native-probe.json'
-    if args.probe:
+    if args.probe or not probe_path.exists():
         with search.meter('native_probe', monitor):
             measures = [fit_sample(contract, members, h, folds[-1], data[h], scheme,
-                list(range(len(receipt['columns']))), hot, monitor.group) for h in HORIZONS]
+                list(range(len(receipt['columns']))), hot, monitor.group, memory_limit=45 << 30)
+                for h in HORIZONS]
         peak = int((monitor.group / 'memory.peak').read_text())
         if peak >= 45 << 30:
             raise ContractError('Shanghai probe exceeds reserved memory')
@@ -255,7 +256,9 @@ def run(args):
             member_hash=logical_hash(members), measures=measures, admission=admission, peak_bytes=peak))
         print(json.dumps(dict(event='probe_complete', retained=len(scheme['columns']),
                               measures=measures, peak_bytes=peak), ensure_ascii=False), flush=True)
-        return
+        if args.probe:
+            monitor.finish()
+            return
 
     probe = json.loads(probe_path.read_bytes())
     if (probe['revision'] != args.revision or probe['input_hash'] != scheme['input_hash']
@@ -299,7 +302,9 @@ def run(args):
                         frozen_hash=logical_hash(frozen), scores=signed)
         store.put('complete.json', complete)
         durable_json(control / 'model-complete.json', complete)
+        monitor.check()
         print(json.dumps(dict(event='model_complete', **complete)), flush=True)
+    monitor.finish()
 
 
 if __name__ == '__main__':

@@ -177,7 +177,7 @@ def daily_slices(values):
     return slices
 
 
-def fit_sample(contract, members, horizon, fold, blocks, scheme, indices, hot, scope):
+def fit_sample(contract, members, horizon, fold, blocks, scheme, indices, hot, scope, *, memory_limit=15 << 30):
     block_map = {str(d): replace(blocks[str(d)], features=blocks[str(d)].features[:, indices])
                  for d in (*fold.train_dates, *fold.validation_dates)}
     identity = dict(input_hash=scheme['input_hash'], categorical_indices=scheme['categorical_indices'])
@@ -202,7 +202,7 @@ def fit_sample(contract, members, horizon, fold, blocks, scheme, indices, hot, s
             try:
                 result, states = d19.fixed_cohort(
                     contract, job['unit'], job['folds'], job['block_for'], manifest_hash=job['manifest_hash'],
-                    threads=1, workers=1, path_factory=partial(NativePath, memory_limit=15 << 30), subsets=None,
+                    threads=1, workers=1, path_factory=partial(NativePath, memory_limit=memory_limit), subsets=None,
                     dataset_cache=cache, fixed_rounds=job['fixed_rounds'], seed=job['seed'],
                     checkpoint_evaluator=None)
                 prediction = d19.prediction_table(states, result['predictions'])
