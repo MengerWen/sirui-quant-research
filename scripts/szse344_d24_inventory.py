@@ -120,9 +120,11 @@ def review_file(name, root=ROOT):
     return json.loads(raw), dict(path=path.as_posix(), sha256=sha256(raw).hexdigest())
 
 
-def part_matches(path, scope, *, include_test=False):
+def part_matches(path, scope, *, include_test=False, market='szse'):
+    if market not in {'sse', 'szse'}:
+        raise ValueError(f'Unknown candidate market: {market}')
     name = PurePosixPath(path).name
-    key = {'stock': 'szse', 'market': 'market', 'industry': 'industry'}[scope]
+    key = {'stock': market, 'market': 'market', 'industry': 'industry'}[scope]
     years = '[456]' if include_test else '[45]'
     return bool(re.fullmatch(rf'{key}(?:-202{years})?\.parquet', name))
 
@@ -152,7 +154,7 @@ def read_period(path, columns, *, first, last):
     return pq.read_table(path, columns=columns, filters=[('date', '>=', first), ('date', '<=', last)])
 
 
-def signed_sources(inventory, root=ROOT, *, include_test=False):
+def signed_sources(inventory, root=ROOT, *, include_test=False, market='szse'):
     by_id = {r['variant_id']: r for r in inventory['candidates']}
     sources = {}
 
@@ -161,7 +163,8 @@ def signed_sources(inventory, root=ROOT, *, include_test=False):
             receipt = dict(receipt, path=receipt['native_path'])
         for variant in set(ids) & by_id.keys():
             scope = by_id[variant]['scope']
-            paths = [r for r in files or [] if part_matches(r['path'], scope, include_test=include_test)]
+            paths = [r for r in files or []
+                     if part_matches(r['path'], scope, include_test=include_test, market=market)]
             if not paths and manifest is None:
                 raise ValueError(f'{variant}: no Development objects in {report["path"]}')
             loc = PurePosixPath((paths or [manifest])[0]['path'])
@@ -235,7 +238,7 @@ def signed_sources(inventory, root=ROOT, *, include_test=False):
     return sources
 
 
-def native_audit(inventory, account, export=None, *, include_test=False):
+def native_audit(inventory, account, export=None, *, include_test=False, market='szse', consume=None):
     import _bootstrap
     import pyarrow.parquet as pq
     from algobench.artifact_io import ObjectPublication
@@ -280,7 +283,8 @@ def native_audit(inventory, account, export=None, *, include_test=False):
                 manifest = check_control(source['manifest'])
                 declared = manifest['files']
                 if not parts:
-                    parts = [r for r in declared if part_matches(r['path'], candidates[vid]['scope'], include_test=include_test)]
+                    parts = [r for r in declared if part_matches(
+                        r['path'], candidates[vid]['scope'], include_test=include_test, market=market)]
                 if not {(r['path'], r['sha256']) for r in parts} <= {
                         (r['path'], r['sha256']) for r in declared}:
                     raise ValueError('manifest differs from registered objects')
@@ -318,7 +322,10 @@ def native_audit(inventory, account, export=None, *, include_test=False):
                 for vid in variants:
                     row = candidates[vid]
                     keys = {'market': {'date'}, 'stock': {'date', 'code'}, 'industry': {'date', 'industry'}}[row['scope']]
-                    names = [row['column'], row['aliases']['szse'], vid]
+                    if market == 'sse' and row['scope'] == 'stock':
+                        names = [row['aliases'].get('sse'), vid]
+                    else:
+                        names = [row['column'], row['aliases'].get(market), vid]
                     column = next((name for name in names if name in schema), None)
                     if column is None or not keys <= schema:
                         errors[vid] = f'{path}: missing registered column or join key'
@@ -337,6 +344,8 @@ def native_audit(inventory, account, export=None, *, include_test=False):
                                               bytes=target.stat().st_size, rows=development.num_rows)
                 objects[path] = part
                 parquet.close()
+                if consume is not None and resolved:
+                    consume(local, record, resolved)
             except (OSError, ValueError, RuntimeError) as error:
                 for vid in variants:
                     errors[vid] = f'{path}: {error}'
@@ -354,11 +363,13 @@ if __name__ == '__main__':
     parser.add_argument('--export-development', type=Path)
     parser.add_argument('--include-test', action='store_true')
     parser.add_argument('--group', choices=('G1', 'G2', 'G3', 'G4', 'G5', 'G6'))
+    parser.add_argument('--market', choices=('sse', 'szse'), default='szse')
     args = parser.parse_args()
     result = metadata()
     if args.group:
         result['candidates'] = [r for r in result['candidates'] if r['group'] == args.group]
-    result['signed_sources'] = signed_sources(result, include_test=args.include_test)
+    result['signed_sources'] = signed_sources(result, include_test=args.include_test, market=args.market)
     if args.native:
-        result = native_audit(result, args.native, export=args.export_development, include_test=args.include_test)
+        result = native_audit(result, args.native, export=args.export_development,
+                              include_test=args.include_test, market=args.market)
     print(json.dumps(result, ensure_ascii=False, indent=2, allow_nan=False))
