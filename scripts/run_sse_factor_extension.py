@@ -152,7 +152,7 @@ def prepare(inputs, contract, manifests, inventory):
     return data, folds, receipt, dict(scheme, input_hash=logical_hash(scheme))
 
 
-def stage_predictions(store, decisions, inputs, readback, oof_dates, target):
+def stage_predictions(decisions, inputs, readback, frozen, oof_dates, target):
     rows = []
     for horizon in HORIZONS:
         members = [r for r in decisions['receipts'] if r['horizon'] == horizon]
@@ -167,8 +167,17 @@ def stage_predictions(store, decisions, inputs, readback, oof_dates, target):
         with ThreadPoolExecutor(max_workers=8) as pool:
             members_scores = list(pool.map(lambda row: read_oof(row, expected), members))
         rows.append(keys.assign(score=np.mean(members_scores, axis=0, dtype=np.float64), horizon=horizon))
-    rows.append(read_test_predictions(readback, expected_frozen_hash=readback['frozen_hash'],
-        dates=inputs.test_dates, read_frame=sources.read_frame, frozen_models=store.read('frozen.json')['models']))
+    frozen_hash = logical_hash(frozen)
+    model_by_id = {r['id']: r for r in frozen['models']}
+    def test_member(row):
+        # The compact Test receipt binds member IDs through the frozen manifest hash.
+        if set(row) == {'id'}:
+            return {k: model_by_id[row['id']][k] for k in ('id', 'tree_id', 'seed', 'iteration')}
+        return row
+    full_test = dict(readback, rows=[dict(part, models=[test_member(r) for r in part['models']])
+                                     for part in readback['rows']])
+    rows.append(read_test_predictions(full_test, expected_frozen_hash=frozen_hash,
+        dates=inputs.test_dates, read_frame=sources.read_frame, frozen_models=frozen['models']))
     result = pd.concat(rows, ignore_index=True)
     if (result.duplicated(['date', 'code', 'horizon']).any()
             or sorted(set(result.date)) != oof_dates + inputs.test_dates):
@@ -215,13 +224,41 @@ def infer(inputs, manifests, inventory, scheme, frozen, store, monitor):
                 signed = store.publish(local, store.root / 'test' / local.name)
                 local.unlink()
                 row = dict(horizon=horizon, segment=segment, frozen_hash=frozen_hash, prediction=signed,
-                           prediction_rows=frame.num_rows, models=[dict(id=r['id']) for r in models])
+                           prediction_rows=frame.num_rows, models=[{k: r[k] for k in ('id', 'tree_id', 'seed', 'iteration')} for r in models])
                 store.put(name, row)
             rows.append(row)
     result = dict(status='complete', frozen_hash=frozen_hash, rows=rows, end=inputs.test_end,
                   days=len(inputs.test_dates), training_calls=0, version_id=VERSION)
     store.put('test.json', result)
     return result
+
+
+def publish_predictions(store, inputs, control, revision, monitor):
+    with search.meter('prediction_readback', monitor):
+        source = store.read('inputs.json')
+        oof = store.read('oof.json')
+        frozen = store.read('frozen.json')
+        test = store.read('test.json')
+        member_hash = logical_hash(source['members'])
+        revisions = {r['fit_revision'] for r in frozen['models']}
+        if (oof['members_hash'] != member_hash or frozen['member_hash'] != member_hash
+                or oof['status'] != 'complete' or frozen['status'] != 'frozen'
+                or len(frozen['models']) != 50 or len(revisions) != 1
+                or frozen['days'] != source['source']['development_dates']):
+            raise ContractError('Shanghai OOF and refit lineage differs')
+        artifact = stage_predictions(oof, inputs, test, frozen, source['source']['validation_dates'],
+                                     control / 'predictions.parquet')
+        signed = store.publish(control / artifact['path'], store.root / artifact['path'])
+        scheme = source['scheme']
+        complete = dict(schema='sse-factor-extension-result-v1', status='complete', version_id=VERSION,
+                        revision=revisions.pop(), readback_revision=revision,
+                        input_hash=scheme['input_hash'], retained=len(scheme['columns']),
+                        oof_days=308, test_days=258, models=len(frozen['models']),
+                        frozen_hash=logical_hash(frozen), scores=signed)
+        monitor.check()
+        store.put('complete.json', complete)
+        durable_json(control / 'model-complete.json', complete)
+        print(json.dumps(dict(event='model_complete', **complete)), flush=True)
 
 
 def isolated_queue(contract, jobs, **options):
@@ -271,6 +308,11 @@ def run(args):
     pa.set_io_thread_count(1)
     # The registered Shanghai contract provides the scientific identity.
     contract = search.load_contract(close_only=True)
+    if args.readback_only:
+        store = search.Store(output, control / 'receipts', hot)
+        publish_predictions(store, MarketInputs(hot), control, args.revision, monitor)
+        monitor.finish()
+        return
     with search.meter('development_inputs', monitor):
         inputs = MarketInputs(hot)
         manifests = verify_projections(control, inputs.dates)
@@ -328,18 +370,7 @@ def run(args):
     data.clear()
     with search.meter('test_inference', monitor):
         test = infer(inputs, manifests, inventory, scheme, frozen, store, monitor)
-    with search.meter('prediction_readback', monitor):
-        oof = store.read('oof.json')
-        artifact = stage_predictions(store, oof, inputs, test, receipt['validation_dates'], control / 'predictions.parquet')
-        signed = store.publish(control / artifact['path'], output / artifact['path'])
-        complete = dict(schema='sse-factor-extension-result-v1', status='complete', version_id=VERSION,
-                        revision=args.revision, input_hash=scheme['input_hash'], retained=len(scheme['columns']),
-                        oof_days=308, test_days=258, models=len(frozen['models']),
-                        frozen_hash=logical_hash(frozen), scores=signed)
-        store.put('complete.json', complete)
-        durable_json(control / 'model-complete.json', complete)
-        monitor.check()
-        print(json.dumps(dict(event='model_complete', **complete)), flush=True)
+    publish_predictions(store, inputs, control, args.revision, monitor)
     monitor.finish()
 
 
@@ -347,5 +378,7 @@ if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--revision', required=True)
     parser.add_argument('--control', type=Path, required=True)
-    parser.add_argument('--probe', action='store_true')
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument('--probe', action='store_true')
+    mode.add_argument('--readback-only', action='store_true')
     run(parser.parse_args())
