@@ -117,5 +117,40 @@
     "display_rows": 566,
     "display_stages": 3,
     "display_static_tests": 3
-  }
+  },
+  "cleanup": {
+    "windows": [
+      {
+        "path": "D:\\MG\\_TaskRuntime\\sirui\\csi2000-market-compare-20261116",
+        "files": 33,
+        "bytes": 35625888
+      },
+      {
+        "path": "D:\\MG\\！Internship\\BUILD\\汇报\\.local\\runs\\csi2000-market-compare-20261116",
+        "files": 1,
+        "bytes": 4556
+      }
+    ],
+    "servers": [
+      {
+        "path": "/tmp/wenjie-csi2000-base-position-20261116-market-compare",
+        "files": 30,
+        "bytes": 30916638,
+        "absent": true
+      },
+      {
+        "path": "/tmp/wangly-csi2000-base-position-20261116-market-compare",
+        "files": 129,
+        "bytes": 114871186,
+        "absent": true
+      }
+    ],
+    "retained": {
+      "objects": 65,
+      "bytes": 33209574
+    },
+    "review_after": "2026-11-23"
+  },
+  "worker_version": "a5771418-fb5d-43c9-8a8a-5cf541a2a578",
+  "deployment_source": "d6372cb0acaeddf0432caf2da16bf7baa3c796e4"
 }
