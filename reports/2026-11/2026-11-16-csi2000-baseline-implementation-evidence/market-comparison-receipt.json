@@ -1,0 +1,121 @@
+{
+  "path": "/home/wangly/hdd-store/outputs/sirui/wangly-csi2000-base-position-20261116-market-compare/market-comparison.json",
+  "sha256": "abdbadc722d7455eb4105a69d325f500a7def03b8f2ffccffcf133761b6be9ba",
+  "bytes": 4708095,
+  "rows": 36224,
+  "configs": 64,
+  "dates": 566,
+  "original_sha256": "31c47dec036a2db434ce69377e3e415db5e957ef3e6b2c18784e36887e435074",
+  "revision": "d45e92dcfc4ca62a2cbd0f55ebae7d5d513ee225",
+  "initial": {
+    "index": [
+      0.35217060512198384,
+      0.6478293948780162
+    ],
+    "equal": [
+      0.3600000000000001,
+      0.6399999999999999
+    ]
+  },
+  "scope": {
+    "evaluate": {
+      "guard_path": "/home/wangly/hdd-store/outputs/sirui/algobench/reports/guard/csi2000-market-evaluate_20261116T074503Z_10cbca2757344a72bd2da37c8511a4a9.json",
+      "sha256": "320fe9ae975c49f5d16ae039d4fadb7e8e840d6caae2bd2cda7a11d149ce56c5",
+      "start": "2026-11-16T07:45:03.789879Z",
+      "end": "2026-11-16T07:45:28.044101Z",
+      "exit_code": 0,
+      "elapsed": 21.0415076687932,
+      "usage": {
+        "average_effective_cores": 2.9544870038167304,
+        "cpu_system_seconds": 12.175663,
+        "cpu_throttled_seconds": 0.237135,
+        "cpu_usage_seconds": 71.079731,
+        "cpu_user_seconds": 58.904067,
+        "io_read_bytes": 0,
+        "io_read_operations": 15518,
+        "io_write_bytes": 4096000,
+        "io_write_operations": 1148,
+        "memory_current_end_bytes": 106151936,
+        "memory_peak_bytes": 4063629312,
+        "swap_peak_bytes": 0,
+        "wall_seconds": 24.058231059461832
+      },
+      "scope": {
+        "cpu_seconds": 70.487627,
+        "memory_current_bytes": 1948172288,
+        "memory_peak_bytes": 4063629312,
+        "memory_events": {
+          "low": "0",
+          "high": "0",
+          "max": "0",
+          "oom": "0",
+          "oom_kill": "0",
+          "oom_group_kill": "0",
+          "sock_throttled": "0"
+        }
+      }
+    },
+    "summarize": {
+      "guard_path": "/home/wangly/hdd-store/outputs/sirui/algobench/reports/guard/csi2000-market-summarize_20261116T074528Z_22ba40121b1c43d28b1fe4e2b3afd390.json",
+      "sha256": "50a1fb7dd1e3d0aac9533fe4bb0971e0d755f42680498d655a37b751cd0d5adb",
+      "start": "2026-11-16T07:45:28.244409Z",
+      "end": "2026-11-16T07:45:33.417178Z",
+      "exit_code": 0,
+      "elapsed": 2.079075528308749,
+      "usage": {
+        "average_effective_cores": 0.8265416948460489,
+        "cpu_system_seconds": 0.23013,
+        "cpu_throttled_seconds": 0,
+        "cpu_usage_seconds": 4.150267,
+        "cpu_user_seconds": 3.920137,
+        "io_read_bytes": 0,
+        "io_read_operations": 12460,
+        "io_write_bytes": 0,
+        "io_write_operations": 332,
+        "memory_current_end_bytes": 24924160,
+        "memory_peak_bytes": 230428672,
+        "swap_peak_bytes": 0,
+        "wall_seconds": 5.021243363618851
+      },
+      "scope": {
+        "cpu_seconds": 3.946085,
+        "memory_current_bytes": 189480960,
+        "memory_peak_bytes": 230428672,
+        "memory_events": {
+          "low": "0",
+          "high": "0",
+          "max": "0",
+          "oom": "0",
+          "oom_kill": "0",
+          "oom_group_kill": "0",
+          "sock_throttled": "0"
+        }
+      }
+    }
+  },
+  "retained": {
+    "objects": 65,
+    "bytes": 33209574
+  },
+  "config": {
+    "account": "wangly",
+    "control": "/tmp/wangly-csi2000-base-position-20261116-market-compare",
+    "workers": 16,
+    "nominal": 1,
+    "attribution_source": "/home/wangly/hdd-store/outputs/sirui/wangly-csi2000-base-position-20261116-01a1e30d",
+    "prepared_revision": "d793c15fd1911f546e734dda2052c78cc07bf708",
+    "aggregate_sha256": "31c47dec036a2db434ce69377e3e415db5e957ef3e6b2c18784e36887e435074",
+    "wenjie_manifest_sha256": "fa64e1089c5b3ca5aa2aabbe7aa65e0bb7c35a64379cbeb98a03aa63f38a35a6"
+  },
+  "page_source": "d6372cb0acaeddf0432caf2da16bf7baa3c796e4",
+  "checks": {
+    "numeric_tests": 38,
+    "original_aggregate_rows": 36224,
+    "market_additivity_rtol": 1e-10,
+    "market_additivity_atol": 1e-12,
+    "display_filters": 64,
+    "display_rows": 566,
+    "display_stages": 3,
+    "display_static_tests": 3
+  }
+}
