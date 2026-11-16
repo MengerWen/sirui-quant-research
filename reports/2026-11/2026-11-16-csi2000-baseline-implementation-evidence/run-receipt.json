@@ -1,0 +1,577 @@
+{
+  "science": {
+    "schema": "csi2000-base-position-v1",
+    "revision": "d793c15fd1911f546e734dda2052c78cc07bf708",
+    "sources": {
+      "reports/2026-11/2026-11-11-baseline-base-position-p0/components-probe.json.xz": "8e7ac20e74ae7da1dc687f1b19baba682cdb80f9b9c7f0162ae7b0f72a6439c9",
+      "reports/2026-11/2026-11-12-baseline-base-position-p0/rq-factor-events.json.xz": "7e6504eaada075becb48d85786eaba52b6accbf5ec808f7f87bdc36a16748452",
+      "reports/2026-11/2026-11-13-csi2000-pit-audit/rq-monthly-snapshots.json.xz": "3dfa064f90e3703f90e1b26fd5c9a6fdd2227c68e9d8acf5bffb1a3de00060d7",
+      "reports/2026-11/2026-11-13-csi2000-pit-audit/rq-trading-calendar.json.xz": "89b74e717a0feed1548321025aa2cafb22e9b86431186875d9129f26c476ef6c",
+      "decisions/2026-11-11-base-position.md": "d4380517846c06241fdf2ac1f22f549641096cc1e0cfa86037ebc662774eaee4",
+      "decisions/2026-11-11-fill-rules.md": "90e347d318deabc0e82f354f4ce83264a7c0cfa18b483e079faa3aaca9bb0b91"
+    }
+  },
+  "manifest_sha256": {
+    "wangly": "382d21ee31e94cedc61b0f12be12733ce9f0150accff359d9c88c12bf17e21bc",
+    "wenjie": "fa64e1089c5b3ca5aa2aabbe7aa65e0bb7c35a64379cbeb98a03aa63f38a35a6"
+  },
+  "path": "/home/wangly/hdd-store/outputs/sirui/wangly-csi2000-base-position-20261116-01a1e30d/aggregate.json",
+  "sha256": "31c47dec036a2db434ce69377e3e415db5e957ef3e6b2c18784e36887e435074",
+  "bytes": 16911984,
+  "dates": [
+    "2024-07-01",
+    "2026-10-30"
+  ],
+  "rows": 36224,
+  "configs": 64,
+  "segments": 192,
+  "nominal": 1,
+  "weight_schedule": [
+    {
+      "execution_date": "2024-07-01",
+      "snapshot_date": "2024-06-28",
+      "query_date": "2024-06-28",
+      "action": "initialize",
+      "members": 2000,
+      "covered_events": [],
+      "weight_sum": 0.99992
+    },
+    {
+      "execution_date": "2024-09-02",
+      "snapshot_date": "2024-08-30",
+      "query_date": "2024-08-30",
+      "action": "rebalance",
+      "members": 2000,
+      "covered_events": [
+        "2024-08-07",
+        "2024-08-12",
+        "2024-08-26"
+      ],
+      "weight_sum": 1.0002
+    },
+    {
+      "execution_date": "2024-10-08",
+      "snapshot_date": "2024-09-30",
+      "query_date": "2024-09-30",
+      "action": "rebalance",
+      "members": 2000,
+      "covered_events": [
+        "2024-09-11",
+        "2024-09-18"
+      ],
+      "weight_sum": 0.99997
+    },
+    {
+      "execution_date": "2025-01-02",
+      "snapshot_date": "2024-12-31",
+      "query_date": "2024-12-31",
+      "action": "rebalance",
+      "members": 1993,
+      "covered_events": [
+        "2024-12-16"
+      ],
+      "weight_sum": 0.99713
+    },
+    {
+      "execution_date": "2025-04-01",
+      "snapshot_date": "2025-03-31",
+      "query_date": "2025-03-31",
+      "action": "rebalance",
+      "members": 1993,
+      "covered_events": [
+        "2025-03-17"
+      ],
+      "weight_sum": 0.997
+    },
+    {
+      "execution_date": "2025-05-06",
+      "snapshot_date": "2025-04-30",
+      "query_date": "2025-04-30",
+      "action": "rebalance",
+      "members": 1993,
+      "covered_events": [
+        "2025-04-14"
+      ],
+      "weight_sum": 0.99662
+    },
+    {
+      "execution_date": "2025-06-03",
+      "snapshot_date": "2025-05-30",
+      "query_date": "2025-05-30",
+      "action": "rebalance",
+      "members": 1993,
+      "covered_events": [
+        "2025-05-12"
+      ],
+      "weight_sum": 0.99638
+    },
+    {
+      "execution_date": "2025-07-01",
+      "snapshot_date": "2025-06-30",
+      "query_date": "2025-06-30",
+      "action": "rebalance",
+      "members": 1980,
+      "covered_events": [
+        "2025-06-16"
+      ],
+      "weight_sum": 0.99139
+    },
+    {
+      "execution_date": "2025-09-01",
+      "snapshot_date": "2025-08-29",
+      "query_date": "2025-08-29",
+      "action": "rebalance",
+      "members": 1979,
+      "covered_events": [
+        "2025-08-11"
+      ],
+      "weight_sum": 0.99217
+    },
+    {
+      "execution_date": "2025-10-09",
+      "snapshot_date": "2025-09-30",
+      "query_date": "2025-09-30",
+      "action": "rebalance",
+      "members": 1979,
+      "covered_events": [
+        "2025-09-15"
+      ],
+      "weight_sum": 0.99231
+    },
+    {
+      "execution_date": "2025-11-03",
+      "snapshot_date": "2025-10-31",
+      "query_date": "2025-10-31",
+      "action": "rebalance",
+      "members": 1978,
+      "covered_events": [
+        "2025-10-13"
+      ],
+      "weight_sum": 0.99174
+    },
+    {
+      "execution_date": "2025-12-01",
+      "snapshot_date": "2025-11-28",
+      "query_date": "2025-11-28",
+      "action": "rebalance",
+      "members": 1978,
+      "covered_events": [
+        "2025-11-17"
+      ],
+      "weight_sum": 0.9929
+    },
+    {
+      "execution_date": "2026-01-05",
+      "snapshot_date": "2025-12-31",
+      "query_date": "2025-12-31",
+      "action": "rebalance",
+      "members": 1969,
+      "covered_events": [
+        "2025-12-15"
+      ],
+      "weight_sum": 0.99022
+    },
+    {
+      "execution_date": "2026-02-02",
+      "snapshot_date": "2026-01-30",
+      "query_date": "2026-01-30",
+      "action": "rebalance",
+      "members": 1969,
+      "covered_events": [
+        "2026-01-12"
+      ],
+      "weight_sum": 0.98993
+    },
+    {
+      "execution_date": "2026-03-02",
+      "snapshot_date": "2026-02-27",
+      "query_date": "2026-02-27",
+      "action": "rebalance",
+      "members": 1969,
+      "covered_events": [
+        "2026-02-05"
+      ],
+      "weight_sum": 0.99056
+    },
+    {
+      "execution_date": "2026-04-01",
+      "snapshot_date": "2026-03-31",
+      "query_date": "2026-03-31",
+      "action": "rebalance",
+      "members": 1969,
+      "covered_events": [
+        "2026-03-16"
+      ],
+      "weight_sum": 0.99168
+    },
+    {
+      "execution_date": "2026-05-06",
+      "snapshot_date": "2026-04-30",
+      "query_date": "2026-04-30",
+      "action": "rebalance",
+      "members": 1969,
+      "covered_events": [
+        "2026-04-13"
+      ],
+      "weight_sum": 0.99182
+    },
+    {
+      "execution_date": "2026-06-01",
+      "snapshot_date": "2026-05-29",
+      "query_date": "2026-05-29",
+      "action": "rebalance",
+      "members": 1958,
+      "covered_events": [
+        "2026-05-11"
+      ],
+      "weight_sum": 0.99063
+    },
+    {
+      "execution_date": "2026-07-01",
+      "snapshot_date": "2026-06-30",
+      "query_date": "2026-06-30",
+      "action": "rebalance",
+      "members": 1961,
+      "covered_events": [
+        "2026-06-15"
+      ],
+      "weight_sum": 0.98842
+    },
+    {
+      "execution_date": "2026-09-01",
+      "snapshot_date": "2026-08-31",
+      "query_date": "2026-08-31",
+      "action": "rebalance",
+      "members": 1961,
+      "covered_events": [
+        "2026-08-17"
+      ],
+      "weight_sum": 0.98946
+    },
+    {
+      "execution_date": "2026-10-08",
+      "snapshot_date": "2026-09-30",
+      "query_date": "2026-09-30",
+      "action": "rebalance",
+      "members": 1961,
+      "covered_events": [
+        "2026-09-14"
+      ],
+      "weight_sum": 0.98913
+    }
+  ],
+  "pending_events": [
+    "2026-10-12",
+    "2026-10-19"
+  ],
+  "checks": {
+    "daily_value_max_error": 2.220446049250313e-16,
+    "daily_delta_max_error": 4.215378046623641e-16,
+    "geometric_link_max_error": 1.1324274851176597e-14,
+    "first_day_fills": 0,
+    "shared_base_paths": 2
+  },
+  "stage_logs": {
+    "wangly": {
+      "evaluate-formal": {
+        "guard": "/home/wangly/hdd-store/outputs/sirui/algobench/reports/guard/csi2000-evaluate-formal_20261116T071131Z_776e0ba597fb4dff9c8a3228fbfc9f1a.json",
+        "result": {
+          "total": 36224,
+          "queries": 0,
+          "summary": [
+            {
+              "event": "evaluation_complete",
+              "reused": 0,
+              "site_ready": true,
+              "evaluation_cpu_seconds": 43.738502483000005,
+              "pending_events": [
+                "2026-10-12",
+                "2026-10-19"
+              ],
+              "scope": {
+                "cpu_seconds": 59.355952,
+                "memory_current_bytes": 2371543040,
+                "memory_peak_bytes": 4341841920,
+                "memory_events": {
+                  "low": "0",
+                  "high": "0",
+                  "max": "0",
+                  "oom": "0",
+                  "oom_kill": "0",
+                  "oom_group_kill": "0",
+                  "sock_throttled": "0"
+                }
+              }
+            },
+            {
+              "event": "finished",
+              "stage": "evaluate",
+              "elapsed": 26.278855077922344,
+              "scope": {
+                "cpu_seconds": 59.464933,
+                "memory_current_bytes": 1911439360,
+                "memory_peak_bytes": 4341841920,
+                "memory_events": {
+                  "low": "0",
+                  "high": "0",
+                  "max": "0",
+                  "oom": "0",
+                  "oom_kill": "0",
+                  "oom_group_kill": "0",
+                  "sock_throttled": "0"
+                }
+              }
+            }
+          ]
+        }
+      },
+      "evaluate-pilot": {
+        "guard": "/home/wangly/hdd-store/outputs/sirui/algobench/reports/guard/csi2000-evaluate-pilot_20261116T070901Z_a61fca13c6d74efaa892ae3666f3d034.json",
+        "result": {
+          "total": 36224,
+          "queries": 0,
+          "summary": [
+            {
+              "event": "evaluation_complete",
+              "reused": 0,
+              "site_ready": false,
+              "evaluation_cpu_seconds": 2.937206695,
+              "pending_events": [
+                "2026-10-12",
+                "2026-10-19"
+              ],
+              "scope": {
+                "cpu_seconds": 13.504336,
+                "memory_current_bytes": 1321447424,
+                "memory_peak_bytes": 1772814336,
+                "memory_events": {
+                  "low": "0",
+                  "high": "0",
+                  "max": "0",
+                  "oom": "0",
+                  "oom_kill": "0",
+                  "oom_group_kill": "0",
+                  "sock_throttled": "0"
+                }
+              }
+            },
+            {
+              "event": "finished",
+              "stage": "evaluate",
+              "elapsed": 35.199479607865214,
+              "scope": {
+                "cpu_seconds": 13.573296,
+                "memory_current_bytes": 1242832896,
+                "memory_peak_bytes": 1772814336,
+                "memory_events": {
+                  "low": "0",
+                  "high": "0",
+                  "max": "0",
+                  "oom": "0",
+                  "oom_kill": "0",
+                  "oom_group_kill": "0",
+                  "sock_throttled": "0"
+                }
+              }
+            }
+          ]
+        }
+      },
+      "prepare-formal": {
+        "guard": "/home/wangly/hdd-store/outputs/sirui/algobench/reports/guard/csi2000-prepare-formal_20261116T070939Z_996c43d0f03440389b91f9e1783260ce.json",
+        "result": {
+          "total": 1405458,
+          "queries": 0,
+          "summary": [
+            {
+              "event": "market_prepare_complete",
+              "account": "wangly",
+              "manifest": {
+                "path": "/home/wangly/hdd-store/outputs/sirui/wangly-csi2000-base-position-20261116-01a1e30d/prepare/manifest.json",
+                "bytes": 48166,
+                "sha256": "382d21ee31e94cedc61b0f12be12733ce9f0150accff359d9c88c12bf17e21bc"
+              }
+            },
+            {
+              "event": "finished",
+              "stage": "prepare",
+              "elapsed": 108.91012176498771,
+              "scope": {
+                "cpu_seconds": 42.596805,
+                "memory_current_bytes": 1086664704,
+                "memory_peak_bytes": 1281814528,
+                "memory_events": {
+                  "low": "0",
+                  "high": "0",
+                  "max": "0",
+                  "oom": "0",
+                  "oom_kill": "0",
+                  "oom_group_kill": "0",
+                  "sock_throttled": "0"
+                }
+              }
+            }
+          ]
+        }
+      },
+      "prepare-pilot": {
+        "guard": "/home/wangly/hdd-store/outputs/sirui/algobench/reports/guard/csi2000-prepare-pilot_20261116T070846Z_578f091ccbc84f19bb2ae7f2a9ca5a1b.json",
+        "result": {
+          "total": 12452,
+          "queries": 0,
+          "summary": [
+            {
+              "event": "market_prepare_complete",
+              "account": "wangly",
+              "manifest": {
+                "path": "/home/wangly/hdd-store/outputs/sirui/wangly-csi2000-base-position-20261116-01a1e30d/prepare-pilot/manifest.json",
+                "bytes": 10435,
+                "sha256": "085c8223f2030d5055b26b55474ca6ebf7b1a8b1d1b63449b1da021629f8bd17"
+              }
+            },
+            {
+              "event": "finished",
+              "stage": "prepare",
+              "elapsed": 11.394819546490908,
+              "scope": {
+                "cpu_seconds": 11.41812,
+                "memory_current_bytes": 891371520,
+                "memory_peak_bytes": 1041002496,
+                "memory_events": {
+                  "low": "0",
+                  "high": "0",
+                  "max": "0",
+                  "oom": "0",
+                  "oom_kill": "0",
+                  "oom_group_kill": "0",
+                  "sock_throttled": "0"
+                }
+              }
+            }
+          ]
+        }
+      },
+      "summarize-formal": {
+        "guard": "/home/wangly/hdd-store/outputs/sirui/algobench/reports/guard/csi2000-summarize-formal_20261116T071201Z_2743bd6b548548baa56ab3e6c49cf571.json",
+        "result": {
+          "total": 0,
+          "queries": 0,
+          "summary": [
+            {
+              "event": "aggregate_complete",
+              "daily_rows": 36224,
+              "statistics": 192,
+              "artifact": {
+                "path": "/home/wangly/hdd-store/outputs/sirui/wangly-csi2000-base-position-20261116-01a1e30d/aggregate.json",
+                "bytes": 16911984,
+                "sha256": "31c47dec036a2db434ce69377e3e415db5e957ef3e6b2c18784e36887e435074"
+              }
+            },
+            {
+              "event": "finished",
+              "stage": "summarize",
+              "elapsed": 1.636597190052271,
+              "scope": {
+                "cpu_seconds": 3.334811,
+                "memory_current_bytes": 227344384,
+                "memory_peak_bytes": 347082752,
+                "memory_events": {
+                  "low": "0",
+                  "high": "0",
+                  "max": "0",
+                  "oom": "0",
+                  "oom_kill": "0",
+                  "oom_group_kill": "0",
+                  "sock_throttled": "0"
+                }
+              }
+            }
+          ]
+        }
+      },
+      "resume-formal": {
+        "guard": "/home/wangly/hdd-store/outputs/sirui/algobench/reports/guard/csi2000-evaluate-formal_20261116T071319Z_75b361b0b0c248c2a1f88cbbd2f64f45.json",
+        "reused_configs": 64,
+        "seconds": 6.316921386867762,
+        "cpu_seconds": 9.348549,
+        "memory_peak_bytes": 797794304
+      }
+    },
+    "wenjie": {
+      "prepare-formal": {
+        "guard": "/home/wenjie/hdd-store/outputs/sirui/algobench/reports/guard/csi2000-prepare-formal_20261116T070217Z_e089bfe582a34f5abdc8bdf465192a84.json",
+        "result": {
+          "total": 819810,
+          "queries": 0,
+          "summary": [
+            {
+              "event": "market_prepare_complete",
+              "account": "wenjie",
+              "manifest": {
+                "path": "/home/wenjie/hdd-store/outputs/sirui/wenjie-csi2000-base-position-20261116-01a1e30d/prepare/manifest.json",
+                "bytes": 47885,
+                "sha256": "fa64e1089c5b3ca5aa2aabbe7aa65e0bb7c35a64379cbeb98a03aa63f38a35a6"
+              }
+            },
+            {
+              "event": "finished",
+              "stage": "prepare",
+              "elapsed": 146.62501488812268,
+              "scope": {
+                "cpu_seconds": 29.876814,
+                "memory_current_bytes": 889073664,
+                "memory_peak_bytes": 1061494784,
+                "memory_events": {
+                  "low": "0",
+                  "high": "0",
+                  "max": "0",
+                  "oom": "0",
+                  "oom_kill": "0",
+                  "oom_group_kill": "0",
+                  "sock_throttled": "0"
+                }
+              }
+            }
+          ]
+        }
+      },
+      "prepare-pilot": {
+        "guard": "/home/wenjie/hdd-store/outputs/sirui/algobench/reports/guard/csi2000-prepare-pilot_20261116T070114Z_6f22f53d9010440b8df04543cfafb85f.json",
+        "result": {
+          "total": 7288,
+          "queries": 0,
+          "summary": [
+            {
+              "event": "market_prepare_complete",
+              "account": "wenjie",
+              "manifest": {
+                "path": "/home/wenjie/hdd-store/outputs/sirui/wenjie-csi2000-base-position-20261116-01a1e30d/prepare-pilot/manifest.json",
+                "bytes": 10159,
+                "sha256": "442f8c69946f8dd6a3dd83acfb23194699c68cd1b9107b1afe9890d08bb70253"
+              }
+            },
+            {
+              "event": "finished",
+              "stage": "prepare",
+              "elapsed": 7.428656682372093,
+              "scope": {
+                "cpu_seconds": 6.555965,
+                "memory_current_bytes": 722378752,
+                "memory_peak_bytes": 871559168,
+                "memory_events": {
+                  "low": "0",
+                  "high": "0",
+                  "max": "0",
+                  "oom": "0",
+                  "oom_kill": "0",
+                  "oom_group_kill": "0",
+                  "sock_throttled": "0"
+                }
+              }
+            }
+          ]
+        }
+      }
+    }
+  }
+}
