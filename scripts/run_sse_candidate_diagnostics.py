@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import argparse
+from bisect import bisect_left
 from concurrent.futures import ProcessPoolExecutor, ThreadPoolExecutor
 import gzip
 from hashlib import sha256
@@ -140,12 +141,12 @@ def categorical_result(part, source, dates):
     return dict(periods=periods,levels=levels,daily=[[int(n),*row] for n,row in zip(total, sizes.to_numpy(),strict=True)])
 
 
-def stock_result(part, source, dates):
+def stock_result(part, source, dates, *, min_names=30):
     values = source.reindex(pd.MultiIndex.from_frame(part[['date','code']])).to_numpy(float)
     with warnings.catch_warnings():
         warnings.filterwarnings('ignore',message='invalid value encountered in divide',category=RuntimeWarning)
         warnings.filterwarnings('ignore',message='An input array is constant')
-        diagnostics = diagnose(part.assign(factor=values),dates,factor='factor',labels=['label'])['label']
+        diagnostics = diagnose(part.assign(factor=values),dates,factor='factor',labels=['label'],min_names=min_names)['label']
     periods = {}
     for name,summary in diagnostics['periods'].items():
         if name not in PERIODS:
@@ -162,8 +163,46 @@ def compact(value):
                 hac=dict(n=hac['n'],lags={'5':{k:v for k,v in hac['lags'].get('5',{}).items() if k in {'t','se','p_normal'}}}))
 
 
+def industry_labels(account, hot, dates, horizons):
+    proof = ROOT/'research/factor-candidates/reviews/2026-11-02-batch1a-acceptance.json'
+    ref = json.loads(proof.read_bytes())['references']
+    root = Path(ref['target' if account=='wangly' else 'source'])
+    manifest_path = root/'manifest.json'
+    manifest,digest = ObjectPublication.for_path(manifest_path).read_json(manifest_path,with_sha256=True)
+    if digest!=ref['manifest_sha256'] or not manifest['complete']:
+        raise ContractError('Historical industry reference SHA differs')
+    rows = [row for row in manifest['files'] if row['kind']=='industry']
+    snapshots = sorted({row['snapshot_date'] for row in rows})
+    cutoffs = (pd.DatetimeIndex(dates)-pd.Timedelta(days=1)).strftime('%Y-%m-%d')
+    indices = [bisect_left(snapshots, cutoff)-1 for cutoff in cutoffs]
+    if any(i<0 for i in indices):
+        raise ContractError('No strictly earlier industry map for Shanghai session')
+    by_day = {day:snapshots[i] for day,i in zip(dates,indices,strict=True)}
+    required = set(by_day.values())
+
+    def read(row):
+        source = root/row['path']
+        target = hot/(row['sha256']+'.parquet')
+        ObjectPublication.for_path(source).stage_verified(source,target,expected_sha256=row['sha256'],maximum_bytes=8<<20)
+        frame = pd.read_parquet(target,columns=['code','industry'])
+        frame['code'] = frame.code.astype(str).str.split('.').str[0].str.zfill(6)
+        return frame.assign(snapshot=row['snapshot_date'])
+
+    with ThreadPoolExecutor(max_workers=4) as pool:
+        mapping = pd.concat(pool.map(read,(row for row in rows if row['snapshot_date'] in required)),ignore_index=True)
+    result = {}
+    for horizon,frame in horizons.items():
+        joined = frame.assign(snapshot=frame.date.map(by_day)).merge(
+            mapping,on=['snapshot','code'],how='left',validate='many_to_one')
+        aggregated = joined.dropna(subset=['industry']).groupby(['date','industry'],as_index=False).label.mean()
+        if sorted(set(aggregated.date))!=dates:
+            raise ContractError('Historical industry labels do not cover the replay')
+        result[horizon] = aggregated.rename(columns={'industry':'code'})
+    return result,digest
+
+
 def evaluate(variant):
-    dates, horizons, reference, items = STATE
+    dates, horizons, reference, items, industry = STATE
     kind, source = items[variant]
     started = process_time()
     if kind == 'market':
@@ -175,8 +214,9 @@ def evaluate(variant):
     else:
         raw = pd.to_numeric(source,errors='raise')
         years = sorted({key[0][:4] for key in raw.index})
-        results = {'coverage':{'rows':len(raw),'valid':int(raw.notna().sum()),'years':years,
-                               'days':len(set(raw.index.get_level_values('date')))}}
+        results = {h:stock_result(part,raw,dates,min_names=5) for h,part in industry.items()}
+        results['coverage'] = dict(rows=len(raw),valid=int(raw.notna().sum()),years=years,
+                                   days=len(set(raw.index.get_level_values('date'))))
     return variant,results,process_time()-started
 
 
@@ -232,7 +272,10 @@ def run(args):
     with TemporaryDirectory(prefix=f'{args.account}-sse-candidate-diag-') as hot:
         horizons, preparation, carry = load_labels(args.account,Path(hot),cfg,dates)
         items,audit,bounds = gather(args.account,dates,inventory)
-        STATE = dates,horizons,daily_reference(horizons),items
+        industries, industry_sha = ({},None)
+        if any(kind=='industry' for kind,_ in items.values()):
+            industries,industry_sha = industry_labels(args.account,Path(hot),dates,horizons)
+        STATE = dates,horizons,daily_reference(horizons),items,industries
         prepared = monotonic()-started
         if items and args.workers > 1:
             with ProcessPoolExecutor(max_workers=args.workers,mp_context=multiprocessing.get_context('fork')) as pool:
@@ -241,7 +284,8 @@ def run(args):
             rows = [evaluate(item) for item in items]
     tags = {key:kind for key,(kind,_) in items.items()}
     output = dict(schema='sse-candidate-diagnostics-v1',account=args.account,revision=revision,dates=dates,
-        preparation_sha256=preparation,carry_sha256=carry,sources=audit, input_days={k:len(v) for k,v in bounds.items()},
+        preparation_sha256=preparation,carry_sha256=carry,industry_sha256=industry_sha,
+        sources=audit, input_days={k:len(v) for k,v in bounds.items()},
         variants={key:dict(kind=tags[key],results=result) for key,result,_ in rows},
         workers=args.workers,elapsed=monotonic()-started,input_seconds=prepared,
         worker_cpu_seconds=sum(cpu for _,_,cpu in rows))
