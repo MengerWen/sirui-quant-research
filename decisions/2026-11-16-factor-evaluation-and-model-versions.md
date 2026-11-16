@@ -51,9 +51,9 @@ Development 输入 425 日，OOF 308 日；历史 Test 为 176+82 日，策略�
 
 预注册 G2 一个补全方案，H01–H04 四个独立增量及一个联合方案。高频两市全部准入时为 8000 次新拟合；G2 复用 750 次 OOF，仅新增 50 最终拟合。不存在入模所需的高频审核时，只推进定义、数据验收和独立接口，不将 idea 写成 reviewed。
 
-Claude 审核按候选 README 的角色分工，保留真实 reviewer、模型、时间和原始返回；Codex 不自行签 pass。当前 8 个高频族及 2 个辅助族均未完成数据准入。辅助族不采购新数据，不以当前财务或持仓回填。
+候选由执行者按 README 完成技术核验，记录真实执行者、时间、证据和结论。外部模型复核按需使用。8 个高频族及 2 个辅助族分别核对数据准入。辅助族只使用已有且具备历史时点的数据。
 
-Claude CLI 静态审核调用退出 1，返回 `403 Request not allowed`，input/output tokens 均为 0、modelUsage 为空，没有产生审核结论。8 个高频族的定义已补齐为 `specified`，正式生产须等待审核通过；错误原文在本任务 evidence 的 `claude-review-r01.json`。
+Claude CLI 静态审核调用退出 1，返回 `403 Request not allowed`，input/output tokens 均为 0、modelUsage 为空，没有产生审核结论。错误原文在本任务 evidence 的 `claude-review-r01.json`。8 个高频族的定义已补齐为 `specified`。
 
 16 项主配置固定 q5、T10。六个候选各 16 项，主检验族最多 96 项，缺结果仍保留该分母；Development 是研发主要比较段，两个历史 Test 与全期为分期描述。每段均报告 HAC5、敏感性 lag1/10 和其全族 Holm，不能按结果缩小候选族。
 

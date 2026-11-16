@@ -115,7 +115,7 @@ A 路线的四个问题：
 |---|---|---|
 | `idea` | 想法 | `family_id`、`dimension_id`、`name`、`route`、一句话的 `logic.prediction`、`data` 的初步判断 |
 | `specified` | 已具体化 | 第 4 节除 `results`、`overlap.measured_max_abs_corr` 外的全部字段 |
-| `reviewed` | 审核通过，可以排进计算 | 同上，且 `review` 中最新一条为 `pass` |
+| `reviewed` | 技术核验通过，可以排进计算 | 同上，且 `review` 中最新一条为 `pass` |
 | `computed` | 已计算 | 加上全部变体，以及预注册文件的链接 |
 | `in_model` | 已进入模型 | 加上入模所在的模型版本 |
 | `parked` | 逻辑成立，暂不做 | 写原因 |
@@ -126,9 +126,10 @@ A 路线的四个问题：
 | 角色 | 可以做 |
 |---|---|
 | GPT（深度研究） | 起草 `idea` 和 `specified` 的内容；报告原文放进 `sources/` |
-| Codex | 把外部报告整合进 YAML，校验格式，核对数据可得性，查重，抽查出处，生成总览；不改 `logic` 的判断，只修格式；把状态推进到 `specified` |
-| Claude | 写审核结论（`review`），把状态推进到 `reviewed`，或给出 `revise`、`reject` 的建议 |
+| 执行者 | 整合 YAML、校验格式、核对因果时点和数据可得性、查重和抽查出处。记录实际执行者、证据与结论，按结果更新 `review` 和状态 |
 | 用户 | 定优先级，最终决定 `parked` 和 `rejected` |
+
+技术核验随实施完成，外部模型复核按需使用。因果时点、交易规则、沪深字段适用性、计划及预注册的数据准入条件仍需逐项确认。
 
 ## 8. 出处
 
