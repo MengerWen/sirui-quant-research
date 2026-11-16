@@ -261,7 +261,7 @@ def run(args):
             return
 
     probe = json.loads(probe_path.read_bytes())
-    if (probe['revision'] != args.revision or probe['input_hash'] != scheme['input_hash']
+    if (probe['input_hash'] != scheme['input_hash']
             or probe['member_hash'] != logical_hash(members) or probe['peak_bytes'] >= 45 << 30):
         raise ContractError('Shanghai native probe identity differs')
 
@@ -276,8 +276,7 @@ def run(args):
         v4=SimpleNamespace(prepare_subsets=lambda _: (None, {})))
     try:
         with search.meter('oof', monitor):
-            train_oof = bind(d19.train_oof, w5=market, recover=recover,
-                CONTROL=control, HOT=hot, OUTPUT=store.root)
+            train_oof = bind(d19.train_oof, w5=market, recover=recover, CONTROL=control)
             training = {k: scheme[k] for k in ('scheme', 'input_hash', 'categorical_indices')}
             train_oof(contract, members, store, cache, monitor, check,
                       prepared=(data, folds, receipt), comparison=training)
