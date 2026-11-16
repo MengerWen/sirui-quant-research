@@ -1,0 +1,19 @@
+{
+  "source_commit": "9b0e558fa35073fc3612bfbe795c68ff80d1d16c",
+  "remote_main_verified": true,
+  "method": "npm run deploy",
+  "worker": "internship-dashboard",
+  "version": "e0d78882-cbf0-46ad-b0dc-2ef7d053a729",
+  "url": "https://internship-dashboard.mengerwenjie.workers.dev/#/daily/2026-11-16",
+  "exit_code": 0,
+  "build_seconds": 37.9,
+  "wrangler_seconds": 72.0,
+  "total_seconds": 113.2,
+  "assets_reused": 8192,
+  "assets_copied": 1,
+  "daily_renders_reused": 50,
+  "uploaded_assets": 53,
+  "already_uploaded_assets": 9011,
+  "browser_checked": false,
+  "post_deployment_page_test": false
+}

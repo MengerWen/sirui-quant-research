@@ -1,0 +1,15 @@
+Running as unit: guard-g2-export-d299677c.scope; invocation ID: c18e80a242624f8b82b382af365b00db
+Traceback (most recent call last):
+  File "/home/wenjie/src/sirui-quant-research/scripts/run_baseline_g2_comparison.py", line 238, in <module>
+    main()
+    ~~~~^^
+  File "/home/wenjie/src/sirui-quant-research/scripts/run_baseline_g2_comparison.py", line 220, in main
+    cfg = json.loads(args.config.read_bytes())
+                     ~~~~~~~~~~~~~~~~~~~~~~^^
+  File "/usr/lib/python3.14/pathlib/__init__.py", line 778, in read_bytes
+    with self.open(mode='rb', buffering=0) as f:
+         ~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.14/pathlib/__init__.py", line 772, in open
+    return io.open(self, mode, buffering, encoding, errors, newline)
+           ~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+FileNotFoundError: [Errno 2] No such file or directory: '/tmp/wenjie-baseline-g2-20261116-01a1e3d6/config.json'

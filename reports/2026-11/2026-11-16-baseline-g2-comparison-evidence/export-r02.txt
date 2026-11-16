@@ -1,0 +1,3 @@
+Running as unit: guard-g2-export-r02-4286665c.scope; invocation ID: 89222a7a830e4f098672bd9728982d6f
+{"event": "admitted", "account": "wenjie", "revision": "9eab1f3d280ca37bf5614dc4cd8b174f12cdc185", "admission": {"cores": 16.0, "memory": 107374182400, "account_bytes": 241336434033, "account_limit": 644245094400, "ext4_free": 1368752128, "hot_free": 397410664448}}
+{"event": "export_complete", "files": 30, "bytes": 30916638}

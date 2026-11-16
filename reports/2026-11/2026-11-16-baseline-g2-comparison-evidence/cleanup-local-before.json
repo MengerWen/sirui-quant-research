@@ -1,0 +1,244 @@
+{
+  "root": "D:\\MG\\_TaskRuntime\\sirui\\hf-factor-expansion-20261116",
+  "links": 0,
+  "process_references": 0,
+  "files": [
+    {
+      "path": "D:\\MG\\_TaskRuntime\\sirui\\hf-factor-expansion-20261116\\cleanup-wangly-before.json",
+      "bytes": 9651,
+      "sha256": "598d261c657e8d95801b668f57a82fde660076b7a64759ec38aa43a29c49fdbd"
+    },
+    {
+      "path": "D:\\MG\\_TaskRuntime\\sirui\\hf-factor-expansion-20261116\\cleanup-wenjie-before.json",
+      "bytes": 5124,
+      "sha256": "68858d294b60641305393c2903d509a397ef97d8c118cd18dfe0125a1c698724"
+    },
+    {
+      "path": "D:\\MG\\_TaskRuntime\\sirui\\hf-factor-expansion-20261116\\compare.log",
+      "bytes": 5899,
+      "sha256": "726c63461e21ad714b7a4b576b45bef9dd6965f94ab17d48024a1ccb8780d098"
+    },
+    {
+      "path": "D:\\MG\\_TaskRuntime\\sirui\\hf-factor-expansion-20261116\\comparison.json",
+      "bytes": 17133773,
+      "sha256": "4b88a81eb861cd09870d8940817c0ac6501d04590a2080abeb05c6d33454e0c6"
+    },
+    {
+      "path": "D:\\MG\\_TaskRuntime\\sirui\\hf-factor-expansion-20261116\\config-wangly.json",
+      "bytes": 812,
+      "sha256": "74e64712ab1fe82c6ce23db56d2d889e8b42895f78a569d4a6087f1cedb0d430"
+    },
+    {
+      "path": "D:\\MG\\_TaskRuntime\\sirui\\hf-factor-expansion-20261116\\config-wenjie.json",
+      "bytes": 812,
+      "sha256": "1cd54b806cf097cda60e7c6c2234d668292a492d15dd74a80b945dd0f41fa931"
+    },
+    {
+      "path": "D:\\MG\\_TaskRuntime\\sirui\\hf-factor-expansion-20261116\\dashboard-deploy.log",
+      "bytes": 4237,
+      "sha256": "5eebca29171a60dd589cd30b0df879cfbe6f6b4def86bd8e12a497ccc022cee2"
+    },
+    {
+      "path": "D:\\MG\\_TaskRuntime\\sirui\\hf-factor-expansion-20261116\\dashboard-tests.log",
+      "bytes": 197,
+      "sha256": "eab9c80240a52849c90bb4814582331e25427bc3e4058a4d748705cac9f1b2ee"
+    },
+    {
+      "path": "D:\\MG\\_TaskRuntime\\sirui\\hf-factor-expansion-20261116\\dashboard-tests.log.json",
+      "bytes": 793,
+      "sha256": "67e209cb8248e8585757b53a1c3b802516da1c12061a3a8e35bb29f24866b09d"
+    },
+    {
+      "path": "D:\\MG\\_TaskRuntime\\sirui\\hf-factor-expansion-20261116\\export-r02.log",
+      "bytes": 428,
+      "sha256": "f8353ccdeb95ef66c61533d77a97eea8460e94de1bf6cc3294888de93e16bec2"
+    },
+    {
+      "path": "D:\\MG\\_TaskRuntime\\sirui\\hf-factor-expansion-20261116\\export.log",
+      "bytes": 943,
+      "sha256": "bd8f414147d3367680c561256399cfd88ab856bc4a36ea708bf594cec160cd6a"
+    },
+    {
+      "path": "D:\\MG\\_TaskRuntime\\sirui\\hf-factor-expansion-20261116\\guards-wangly.json",
+      "bytes": 10730,
+      "sha256": "ace09e6fe487b39bb1c92907c935b896df4ef3bf9a523f2eb54cb4aa82fa71cc"
+    },
+    {
+      "path": "D:\\MG\\_TaskRuntime\\sirui\\hf-factor-expansion-20261116\\guards-wenjie.json",
+      "bytes": 10866,
+      "sha256": "0e69920fcb59520870195b3c970551abd7240ead26184f89e6dd8104950cf52c"
+    },
+    {
+      "path": "D:\\MG\\_TaskRuntime\\sirui\\hf-factor-expansion-20261116\\resume.log",
+      "bytes": 5616,
+      "sha256": "ff215d54da362aa213d111cc82825c1d0564db7815188b4a8015ae22d4d75f79"
+    },
+    {
+      "path": "D:\\MG\\_TaskRuntime\\sirui\\hf-factor-expansion-20261116\\retained-objects.json",
+      "bytes": 121,
+      "sha256": "80dc7dcdae96eac7b93b6dc49bb4344377a70a2002f68003355c68c71ed7c412"
+    },
+    {
+      "path": "D:\\MG\\_TaskRuntime\\sirui\\hf-factor-expansion-20261116\\tests-r01.log",
+      "bytes": 958,
+      "sha256": "242f3e0cfb50e5d48ba496a11855f48a0fe170f02e039e5189908360476c4e04"
+    },
+    {
+      "path": "D:\\MG\\_TaskRuntime\\sirui\\hf-factor-expansion-20261116\\tests-r01.log.json",
+      "bytes": 875,
+      "sha256": "a8e9234ef760a2cbdbd68f63392897392a198614c421a723cba9e15558cb1d36"
+    },
+    {
+      "path": "D:\\MG\\_TaskRuntime\\sirui\\hf-factor-expansion-20261116\\export\\carry-wenjie.parquet",
+      "bytes": 406506,
+      "sha256": "eedd20c83600cbae3912442e0f5d218163e179382ca1fb6ad86b7b16fdaabb5c"
+    },
+    {
+      "path": "D:\\MG\\_TaskRuntime\\sirui\\hf-factor-expansion-20261116\\export\\manifest-wenjie.json",
+      "bytes": 47885,
+      "sha256": "fa64e1089c5b3ca5aa2aabbe7aa65e0bb7c35a64379cbeb98a03aa63f38a35a6"
+    },
+    {
+      "path": "D:\\MG\\_TaskRuntime\\sirui\\hf-factor-expansion-20261116\\export\\signals-wenjie-2024-07.parquet",
+      "bytes": 1216404,
+      "sha256": "104cc6e57db9a746dd10edeee8f1c12e4c63e9c0462fe464dfb0a4eeb36ea0d8"
+    },
+    {
+      "path": "D:\\MG\\_TaskRuntime\\sirui\\hf-factor-expansion-20261116\\export\\signals-wenjie-2024-08.parquet",
+      "bytes": 1159972,
+      "sha256": "cfe27e7c8a8aa44ae584b4825011a995f7bd527b1888ee5d42e086c490e7b520"
+    },
+    {
+      "path": "D:\\MG\\_TaskRuntime\\sirui\\hf-factor-expansion-20261116\\export\\signals-wenjie-2024-09.parquet",
+      "bytes": 1005332,
+      "sha256": "0ce838a6a9eedede11b236c663ba1b2e3d0c8aadc5d1cd088915568df2138c53"
+    },
+    {
+      "path": "D:\\MG\\_TaskRuntime\\sirui\\hf-factor-expansion-20261116\\export\\signals-wenjie-2024-10.parquet",
+      "bytes": 943670,
+      "sha256": "edf237420d3ac98a18ce1deaa33699d452b16fc6607afbec00bbb243d1274552"
+    },
+    {
+      "path": "D:\\MG\\_TaskRuntime\\sirui\\hf-factor-expansion-20261116\\export\\signals-wenjie-2024-11.parquet",
+      "bytes": 1104987,
+      "sha256": "0958982dda8f6c49cda0931a9a23a8edaa4608409adb3227f6c96e7176cbba72"
+    },
+    {
+      "path": "D:\\MG\\_TaskRuntime\\sirui\\hf-factor-expansion-20261116\\export\\signals-wenjie-2024-12.parquet",
+      "bytes": 1165322,
+      "sha256": "e6cc4625c49e4cbdc5d6caed292f176f666c5f5c56464fbc740d257fac381e32"
+    },
+    {
+      "path": "D:\\MG\\_TaskRuntime\\sirui\\hf-factor-expansion-20261116\\export\\signals-wenjie-2025-01.parquet",
+      "bytes": 959624,
+      "sha256": "2a11e4fcab7b4df9a7345d6b077d6714e5686480694a3be35f943a3500cf389c"
+    },
+    {
+      "path": "D:\\MG\\_TaskRuntime\\sirui\\hf-factor-expansion-20261116\\export\\signals-wenjie-2025-02.parquet",
+      "bytes": 951518,
+      "sha256": "930d51a772bbf25f613e3ae7d48e92884dd83ec59410963fa2920edbb044b8a5"
+    },
+    {
+      "path": "D:\\MG\\_TaskRuntime\\sirui\\hf-factor-expansion-20261116\\export\\signals-wenjie-2025-03.parquet",
+      "bytes": 1099025,
+      "sha256": "d9f23359cb6f2fa3fc475e31a9ec0468cce154e121f24ad94c12c9078577c375"
+    },
+    {
+      "path": "D:\\MG\\_TaskRuntime\\sirui\\hf-factor-expansion-20261116\\export\\signals-wenjie-2025-04.parquet",
+      "bytes": 1100329,
+      "sha256": "da716def9696fed7fb23053217f2de3c74eb1cb63582061be36ec51cb31ea63f"
+    },
+    {
+      "path": "D:\\MG\\_TaskRuntime\\sirui\\hf-factor-expansion-20261116\\export\\signals-wenjie-2025-05.parquet",
+      "bytes": 1019337,
+      "sha256": "2db6fbd7a4641c2e58765e075b8793bda902c0aeadab906306a6276a63f1d157"
+    },
+    {
+      "path": "D:\\MG\\_TaskRuntime\\sirui\\hf-factor-expansion-20261116\\export\\signals-wenjie-2025-06.parquet",
+      "bytes": 1070655,
+      "sha256": "28b8932fdae6d84698ac8a7edebcf5592274260a32071a4410d289e8ae283a1a"
+    },
+    {
+      "path": "D:\\MG\\_TaskRuntime\\sirui\\hf-factor-expansion-20261116\\export\\signals-wenjie-2025-07.parquet",
+      "bytes": 1233979,
+      "sha256": "9f4623895769bbba748b1830e3c6e565f80c5d28776e051b2d4f5324e02c6705"
+    },
+    {
+      "path": "D:\\MG\\_TaskRuntime\\sirui\\hf-factor-expansion-20261116\\export\\signals-wenjie-2025-08.parquet",
+      "bytes": 1113261,
+      "sha256": "f448b1c25ea797288ef3c87ee5eabd12d6838d7bdade64c70224dd1124bb4607"
+    },
+    {
+      "path": "D:\\MG\\_TaskRuntime\\sirui\\hf-factor-expansion-20261116\\export\\signals-wenjie-2025-09.parquet",
+      "bytes": 1177112,
+      "sha256": "bf58e17b3af8d7d046163eabda4f1d931a07ffd7e3824a661d9fbdf3c5371723"
+    },
+    {
+      "path": "D:\\MG\\_TaskRuntime\\sirui\\hf-factor-expansion-20261116\\export\\signals-wenjie-2025-10.parquet",
+      "bytes": 908807,
+      "sha256": "b439b2a83f508d2700f42cd212086ee5c76bfdd4fa0692246ad9ec69c1fc5203"
+    },
+    {
+      "path": "D:\\MG\\_TaskRuntime\\sirui\\hf-factor-expansion-20261116\\export\\signals-wenjie-2025-11.parquet",
+      "bytes": 1074212,
+      "sha256": "67b2335f56773b2d60f34819e9d64d2a2480fdb0dc41068d22f15eec7cdbc568"
+    },
+    {
+      "path": "D:\\MG\\_TaskRuntime\\sirui\\hf-factor-expansion-20261116\\export\\signals-wenjie-2025-12.parquet",
+      "bytes": 1260143,
+      "sha256": "173d502720d1429661fe82fb3d330c2b6ff43cf286c7f700886eafc2e32fe8aa"
+    },
+    {
+      "path": "D:\\MG\\_TaskRuntime\\sirui\\hf-factor-expansion-20261116\\export\\signals-wenjie-2026-01.parquet",
+      "bytes": 1083858,
+      "sha256": "5e33b38086c27b40c6e18157b8d48462a4c34fbb450601dd82429110a34279af"
+    },
+    {
+      "path": "D:\\MG\\_TaskRuntime\\sirui\\hf-factor-expansion-20261116\\export\\signals-wenjie-2026-02.parquet",
+      "bytes": 761090,
+      "sha256": "feb5c34ef8a429690ecff69c95cc58752218768238f33d3ab1bc06fa3a78de44"
+    },
+    {
+      "path": "D:\\MG\\_TaskRuntime\\sirui\\hf-factor-expansion-20261116\\export\\signals-wenjie-2026-03.parquet",
+      "bytes": 1195421,
+      "sha256": "a44abe84cfc7399e9ac26862018603c75d21d15f6bb80a87b18389b35fbad0ba"
+    },
+    {
+      "path": "D:\\MG\\_TaskRuntime\\sirui\\hf-factor-expansion-20261116\\export\\signals-wenjie-2026-04.parquet",
+      "bytes": 1145227,
+      "sha256": "5978cb217740fad5905d4282c975166f3a6ac55ddf2fe10dd24899fe76cdd2bd"
+    },
+    {
+      "path": "D:\\MG\\_TaskRuntime\\sirui\\hf-factor-expansion-20261116\\export\\signals-wenjie-2026-05.parquet",
+      "bytes": 974802,
+      "sha256": "3b91b6f35eaa216cd40d4191345bba5ddf1b3a1d4087499cd812cd2c5296b166"
+    },
+    {
+      "path": "D:\\MG\\_TaskRuntime\\sirui\\hf-factor-expansion-20261116\\export\\signals-wenjie-2026-06.parquet",
+      "bytes": 1165545,
+      "sha256": "c97665b947282ec8d5dbbc3a9925caff60cd28db753ecbb192a13fdc01a469e0"
+    },
+    {
+      "path": "D:\\MG\\_TaskRuntime\\sirui\\hf-factor-expansion-20261116\\export\\signals-wenjie-2026-07.parquet",
+      "bytes": 1281272,
+      "sha256": "8d66d972b5914dead019475ae2eb0d8eb2f320687877f4fc6c2464ba4492b192"
+    },
+    {
+      "path": "D:\\MG\\_TaskRuntime\\sirui\\hf-factor-expansion-20261116\\export\\signals-wenjie-2026-08.parquet",
+      "bytes": 1173992,
+      "sha256": "ec39841afaaeccf207193ea0d2c52ec4c60b43650c9fabdb033bdc74e9d8f2c7"
+    },
+    {
+      "path": "D:\\MG\\_TaskRuntime\\sirui\\hf-factor-expansion-20261116\\export\\signals-wenjie-2026-09.parquet",
+      "bytes": 1170242,
+      "sha256": "b6eaf95c64eca11ca0c4a41aadf0390c8ea723fd336f4b8cf9d38920dde0f35e"
+    },
+    {
+      "path": "D:\\MG\\_TaskRuntime\\sirui\\hf-factor-expansion-20261116\\export\\signals-wenjie-2026-10.parquet",
+      "bytes": 947109,
+      "sha256": "722efc7b2077d9600ad4d216869ebdc18643c0283c971e96241f96820b8e86da"
+    }
+  ],
+  "count": 47,
+  "bytes": 48108473
+}

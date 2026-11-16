@@ -1,0 +1,37 @@
+{
+  "status": "removed",
+  "targets": [
+    {
+      "root": "D:\\MG\\_TaskRuntime\\sirui\\hf-factor-expansion-20261116",
+      "files": 47,
+      "logical_bytes": 48108473,
+      "exists_after": false,
+      "links_before": 0,
+      "process_references_before": 0
+    },
+    {
+      "root": "/tmp/wangly-baseline-g2-20261116-01a1e3d6",
+      "files": 66,
+      "logical_bytes": 99093333,
+      "exists_after": false,
+      "links_before": 0,
+      "process_references_before": 0
+    },
+    {
+      "root": "/tmp/wenjie-baseline-g2-20261116-01a1e3d6",
+      "files": 35,
+      "logical_bytes": 30919079,
+      "exists_after": false,
+      "links_before": 0,
+      "process_references_before": 0
+    }
+  ],
+  "files": 148,
+  "logical_bytes": 178120885,
+  "retained_result_objects": 385,
+  "retained_result_bytes": 144352588,
+  "retained_result_sha256": "4b88a81eb861cd09870d8940817c0ac6501d04590a2080abeb05c6d33454e0c6",
+  "worktrees_created": 0,
+  "failed_removals": [],
+  "remaining_task_temporaries": []
+}
