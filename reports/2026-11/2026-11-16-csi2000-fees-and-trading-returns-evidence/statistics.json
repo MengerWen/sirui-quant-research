@@ -1,0 +1,3842 @@
+[
+  {
+    "config": "equal-combined-close-A-1",
+    "market": "sse",
+    "stage": "oof",
+    "calendar_days": 308,
+    "trading_days": 303,
+    "trading_mean_net_bp": 7.5245864869436785,
+    "account_mean_enhancement_bp": -0.008711854236493798,
+    "cumulative_net_addition": -0.0004456421638201414
+  },
+  {
+    "config": "equal-combined-close-A-1",
+    "market": "sse",
+    "stage": "test_seen",
+    "calendar_days": 176,
+    "trading_days": 176,
+    "trading_mean_net_bp": -16.930603481753003,
+    "account_mean_enhancement_bp": -0.01984173692905993,
+    "cumulative_net_addition": -0.0006712614961880825
+  },
+  {
+    "config": "equal-combined-close-A-1",
+    "market": "sse",
+    "stage": "test_unseen",
+    "calendar_days": 82,
+    "trading_days": 82,
+    "trading_mean_net_bp": 20.56468768720638,
+    "account_mean_enhancement_bp": 0.02551453364855069,
+    "cumulative_net_addition": 0.000388124105728601
+  },
+  {
+    "config": "equal-combined-close-A-1",
+    "market": "szse",
+    "stage": "oof",
+    "calendar_days": 308,
+    "trading_days": 307,
+    "trading_mean_net_bp": 12.197230447889984,
+    "account_mean_enhancement_bp": 0.01896355981430064,
+    "cumulative_net_addition": 0.000707087828253171
+  },
+  {
+    "config": "equal-combined-close-A-1",
+    "market": "szse",
+    "stage": "test_seen",
+    "calendar_days": 176,
+    "trading_days": 176,
+    "trading_mean_net_bp": 13.447473236838356,
+    "account_mean_enhancement_bp": 0.010148446917522298,
+    "cumulative_net_addition": 0.0003286398215821521
+  },
+  {
+    "config": "equal-combined-close-A-1",
+    "market": "szse",
+    "stage": "test_unseen",
+    "calendar_days": 82,
+    "trading_days": 82,
+    "trading_mean_net_bp": -15.300617573305086,
+    "account_mean_enhancement_bp": -0.0078130964179719,
+    "cumulative_net_addition": -0.0001181870980632277
+  },
+  {
+    "config": "equal-combined-close-A-10",
+    "market": "sse",
+    "stage": "oof",
+    "calendar_days": 308,
+    "trading_days": 307,
+    "trading_mean_net_bp": -27.895871266357585,
+    "account_mean_enhancement_bp": -0.30985234638413095,
+    "cumulative_net_addition": -0.01303307608166546
+  },
+  {
+    "config": "equal-combined-close-A-10",
+    "market": "sse",
+    "stage": "test_seen",
+    "calendar_days": 176,
+    "trading_days": 176,
+    "trading_mean_net_bp": -17.586043444276648,
+    "account_mean_enhancement_bp": -0.1851544535103585,
+    "cumulative_net_addition": -0.006033371969281015
+  },
+  {
+    "config": "equal-combined-close-A-10",
+    "market": "sse",
+    "stage": "test_unseen",
+    "calendar_days": 82,
+    "trading_days": 82,
+    "trading_mean_net_bp": -34.34518298539187,
+    "account_mean_enhancement_bp": -0.37222914684259534,
+    "cumulative_net_addition": -0.005589546903947522
+  },
+  {
+    "config": "equal-combined-close-A-10",
+    "market": "szse",
+    "stage": "oof",
+    "calendar_days": 308,
+    "trading_days": 307,
+    "trading_mean_net_bp": -2.5631590891949925,
+    "account_mean_enhancement_bp": -0.03179111447853701,
+    "cumulative_net_addition": -0.0012950848267296372
+  },
+  {
+    "config": "equal-combined-close-A-10",
+    "market": "szse",
+    "stage": "test_seen",
+    "calendar_days": 176,
+    "trading_days": 176,
+    "trading_mean_net_bp": 0.502547284761303,
+    "account_mean_enhancement_bp": -0.0024169102105050374,
+    "cumulative_net_addition": -0.0001326795541136233
+  },
+  {
+    "config": "equal-combined-close-A-10",
+    "market": "szse",
+    "stage": "test_unseen",
+    "calendar_days": 82,
+    "trading_days": 82,
+    "trading_mean_net_bp": -35.306590157298004,
+    "account_mean_enhancement_bp": -0.34131407387689416,
+    "cumulative_net_addition": -0.004910739343843344
+  },
+  {
+    "config": "equal-combined-close-A-20",
+    "market": "sse",
+    "stage": "oof",
+    "calendar_days": 308,
+    "trading_days": 307,
+    "trading_mean_net_bp": -27.566853542128047,
+    "account_mean_enhancement_bp": -0.6174995279026994,
+    "cumulative_net_addition": -0.0251918647481391
+  },
+  {
+    "config": "equal-combined-close-A-20",
+    "market": "sse",
+    "stage": "test_seen",
+    "calendar_days": 176,
+    "trading_days": 176,
+    "trading_mean_net_bp": -17.902950202453,
+    "account_mean_enhancement_bp": -0.38880070894530644,
+    "cumulative_net_addition": -0.012697313811177698
+  },
+  {
+    "config": "equal-combined-close-A-20",
+    "market": "sse",
+    "stage": "test_unseen",
+    "calendar_days": 82,
+    "trading_days": 82,
+    "trading_mean_net_bp": -36.92662947645877,
+    "account_mean_enhancement_bp": -0.7850005020149294,
+    "cumulative_net_addition": -0.011828359194327965
+  },
+  {
+    "config": "equal-combined-close-A-20",
+    "market": "szse",
+    "stage": "oof",
+    "calendar_days": 308,
+    "trading_days": 307,
+    "trading_mean_net_bp": -7.102449244086002,
+    "account_mean_enhancement_bp": -0.13919659900817122,
+    "cumulative_net_addition": -0.0058468803986675135
+  },
+  {
+    "config": "equal-combined-close-A-20",
+    "market": "szse",
+    "stage": "test_seen",
+    "calendar_days": 176,
+    "trading_days": 176,
+    "trading_mean_net_bp": -4.182135896043152,
+    "account_mean_enhancement_bp": -0.087983813620703,
+    "cumulative_net_addition": -0.0028570835656426888
+  },
+  {
+    "config": "equal-combined-close-A-20",
+    "market": "szse",
+    "stage": "test_unseen",
+    "calendar_days": 82,
+    "trading_days": 82,
+    "trading_mean_net_bp": -40.418645333319056,
+    "account_mean_enhancement_bp": -0.782633175482472,
+    "cumulative_net_addition": -0.011181466548872964
+  },
+  {
+    "config": "equal-combined-close-A-5",
+    "market": "sse",
+    "stage": "oof",
+    "calendar_days": 308,
+    "trading_days": 307,
+    "trading_mean_net_bp": -27.421732068234785,
+    "account_mean_enhancement_bp": -0.15011330743928264,
+    "cumulative_net_addition": -0.00629496314253506
+  },
+  {
+    "config": "equal-combined-close-A-5",
+    "market": "sse",
+    "stage": "test_seen",
+    "calendar_days": 176,
+    "trading_days": 176,
+    "trading_mean_net_bp": -19.012148130102894,
+    "account_mean_enhancement_bp": -0.09687353624433365,
+    "cumulative_net_addition": -0.0032043915255132536
+  },
+  {
+    "config": "equal-combined-close-A-5",
+    "market": "sse",
+    "stage": "test_unseen",
+    "calendar_days": 82,
+    "trading_days": 82,
+    "trading_mean_net_bp": -21.044368503796555,
+    "account_mean_enhancement_bp": -0.121729361765693,
+    "cumulative_net_addition": -0.0018280482750538726
+  },
+  {
+    "config": "equal-combined-close-A-5",
+    "market": "szse",
+    "stage": "oof",
+    "calendar_days": 308,
+    "trading_days": 307,
+    "trading_mean_net_bp": 1.9754341221453506,
+    "account_mean_enhancement_bp": 0.00790866253146297,
+    "cumulative_net_addition": 0.0003182158192773481
+  },
+  {
+    "config": "equal-combined-close-A-5",
+    "market": "szse",
+    "stage": "test_seen",
+    "calendar_days": 176,
+    "trading_days": 176,
+    "trading_mean_net_bp": 5.029541433077397,
+    "account_mean_enhancement_bp": 0.02024647913349823,
+    "cumulative_net_addition": 0.0006286145025216311
+  },
+  {
+    "config": "equal-combined-close-A-5",
+    "market": "szse",
+    "stage": "test_unseen",
+    "calendar_days": 82,
+    "trading_days": 82,
+    "trading_mean_net_bp": -29.080084476629395,
+    "account_mean_enhancement_bp": -0.12912300221432488,
+    "cumulative_net_addition": -0.0018855508440814316
+  },
+  {
+    "config": "equal-combined-close-L-1",
+    "market": "sse",
+    "stage": "oof",
+    "calendar_days": 308,
+    "trading_days": 286,
+    "trading_mean_net_bp": 26.242196097877027,
+    "account_mean_enhancement_bp": 0.01054172017540614,
+    "cumulative_net_addition": 0.00033808710192067935
+  },
+  {
+    "config": "equal-combined-close-L-1",
+    "market": "sse",
+    "stage": "test_seen",
+    "calendar_days": 176,
+    "trading_days": 175,
+    "trading_mean_net_bp": 24.35885489005636,
+    "account_mean_enhancement_bp": 0.024636792009966414,
+    "cumulative_net_addition": 0.0008598611519923577
+  },
+  {
+    "config": "equal-combined-close-L-1",
+    "market": "sse",
+    "stage": "test_unseen",
+    "calendar_days": 82,
+    "trading_days": 82,
+    "trading_mean_net_bp": -67.06636705419675,
+    "account_mean_enhancement_bp": -0.03423107042473611,
+    "cumulative_net_addition": -0.0005213330415523669
+  },
+  {
+    "config": "equal-combined-close-L-1",
+    "market": "szse",
+    "stage": "oof",
+    "calendar_days": 308,
+    "trading_days": 307,
+    "trading_mean_net_bp": 43.794831240679834,
+    "account_mean_enhancement_bp": 0.06005798361644907,
+    "cumulative_net_addition": 0.0023321474688554568
+  },
+  {
+    "config": "equal-combined-close-L-1",
+    "market": "szse",
+    "stage": "test_seen",
+    "calendar_days": 176,
+    "trading_days": 176,
+    "trading_mean_net_bp": 29.54042751522006,
+    "account_mean_enhancement_bp": 0.036902623363879714,
+    "cumulative_net_addition": 0.0011633539684188304
+  },
+  {
+    "config": "equal-combined-close-L-1",
+    "market": "szse",
+    "stage": "test_unseen",
+    "calendar_days": 82,
+    "trading_days": 82,
+    "trading_mean_net_bp": -17.082284040818056,
+    "account_mean_enhancement_bp": -0.019547576568266025,
+    "cumulative_net_addition": -0.00029423169516289035
+  },
+  {
+    "config": "equal-combined-close-L-10",
+    "market": "sse",
+    "stage": "oof",
+    "calendar_days": 308,
+    "trading_days": 307,
+    "trading_mean_net_bp": 5.7754161927637995,
+    "account_mean_enhancement_bp": 0.014893961976116464,
+    "cumulative_net_addition": -0.00014347070354463204
+  },
+  {
+    "config": "equal-combined-close-L-10",
+    "market": "sse",
+    "stage": "test_seen",
+    "calendar_days": 176,
+    "trading_days": 176,
+    "trading_mean_net_bp": 10.700986364210454,
+    "account_mean_enhancement_bp": 0.09158416850409197,
+    "cumulative_net_addition": 0.0030872230135165725
+  },
+  {
+    "config": "equal-combined-close-L-10",
+    "market": "sse",
+    "stage": "test_unseen",
+    "calendar_days": 82,
+    "trading_days": 82,
+    "trading_mean_net_bp": -57.00032337066878,
+    "account_mean_enhancement_bp": -0.4852996354127961,
+    "cumulative_net_addition": -0.007366210142171571
+  },
+  {
+    "config": "equal-combined-close-L-10",
+    "market": "szse",
+    "stage": "oof",
+    "calendar_days": 308,
+    "trading_days": 307,
+    "trading_mean_net_bp": 17.745843246900908,
+    "account_mean_enhancement_bp": 0.21737718261432723,
+    "cumulative_net_addition": 0.008187168036924396
+  },
+  {
+    "config": "equal-combined-close-L-10",
+    "market": "szse",
+    "stage": "test_seen",
+    "calendar_days": 176,
+    "trading_days": 176,
+    "trading_mean_net_bp": 12.775984010313271,
+    "account_mean_enhancement_bp": 0.12902318874513186,
+    "cumulative_net_addition": 0.004018693078711905
+  },
+  {
+    "config": "equal-combined-close-L-10",
+    "market": "szse",
+    "stage": "test_unseen",
+    "calendar_days": 82,
+    "trading_days": 82,
+    "trading_mean_net_bp": -35.94648720504029,
+    "account_mean_enhancement_bp": -0.38069789376772595,
+    "cumulative_net_addition": -0.005508118812364932
+  },
+  {
+    "config": "equal-combined-close-L-20",
+    "market": "sse",
+    "stage": "oof",
+    "calendar_days": 308,
+    "trading_days": 307,
+    "trading_mean_net_bp": 1.7513029131996625,
+    "account_mean_enhancement_bp": -0.0020484966138116754,
+    "cumulative_net_addition": -0.0012197638359295311
+  },
+  {
+    "config": "equal-combined-close-L-20",
+    "market": "sse",
+    "stage": "test_seen",
+    "calendar_days": 176,
+    "trading_days": 176,
+    "trading_mean_net_bp": 0.34198120081457895,
+    "account_mean_enhancement_bp": -0.006878892151732986,
+    "cumulative_net_addition": -0.00038753744903063865
+  },
+  {
+    "config": "equal-combined-close-L-20",
+    "market": "sse",
+    "stage": "test_unseen",
+    "calendar_days": 82,
+    "trading_days": 82,
+    "trading_mean_net_bp": -49.197702093198494,
+    "account_mean_enhancement_bp": -0.8462474112759646,
+    "cumulative_net_addition": -0.01293863337941136
+  },
+  {
+    "config": "equal-combined-close-L-20",
+    "market": "szse",
+    "stage": "oof",
+    "calendar_days": 308,
+    "trading_days": 307,
+    "trading_mean_net_bp": 10.367710062178112,
+    "account_mean_enhancement_bp": 0.23106219546512105,
+    "cumulative_net_addition": 0.008279199251705003
+  },
+  {
+    "config": "equal-combined-close-L-20",
+    "market": "szse",
+    "stage": "test_seen",
+    "calendar_days": 176,
+    "trading_days": 176,
+    "trading_mean_net_bp": 6.251069621921364,
+    "account_mean_enhancement_bp": 0.11244473375965587,
+    "cumulative_net_addition": 0.00331193865070401
+  },
+  {
+    "config": "equal-combined-close-L-20",
+    "market": "szse",
+    "stage": "test_unseen",
+    "calendar_days": 82,
+    "trading_days": 82,
+    "trading_mean_net_bp": -35.8961151836559,
+    "account_mean_enhancement_bp": -0.7578207940800663,
+    "cumulative_net_addition": -0.010950306382196835
+  },
+  {
+    "config": "equal-combined-close-L-5",
+    "market": "sse",
+    "stage": "oof",
+    "calendar_days": 308,
+    "trading_days": 307,
+    "trading_mean_net_bp": 8.372775643060447,
+    "account_mean_enhancement_bp": 0.008257244632971589,
+    "cumulative_net_addition": -0.0002162393244742497
+  },
+  {
+    "config": "equal-combined-close-L-5",
+    "market": "sse",
+    "stage": "test_seen",
+    "calendar_days": 176,
+    "trading_days": 176,
+    "trading_mean_net_bp": 24.586163017963298,
+    "account_mean_enhancement_bp": 0.10509451293974102,
+    "cumulative_net_addition": 0.003604522813390138
+  },
+  {
+    "config": "equal-combined-close-L-5",
+    "market": "sse",
+    "stage": "test_unseen",
+    "calendar_days": 82,
+    "trading_days": 82,
+    "trading_mean_net_bp": -54.87255261679626,
+    "account_mean_enhancement_bp": -0.2365529074013001,
+    "cumulative_net_addition": -0.0035643080999583406
+  },
+  {
+    "config": "equal-combined-close-L-5",
+    "market": "szse",
+    "stage": "oof",
+    "calendar_days": 308,
+    "trading_days": 307,
+    "trading_mean_net_bp": 27.447413519134784,
+    "account_mean_enhancement_bp": 0.17799868517896966,
+    "cumulative_net_addition": 0.006895367277956639
+  },
+  {
+    "config": "equal-combined-close-L-5",
+    "market": "szse",
+    "stage": "test_seen",
+    "calendar_days": 176,
+    "trading_days": 176,
+    "trading_mean_net_bp": 17.16225954667693,
+    "account_mean_enhancement_bp": 0.0967566006737447,
+    "cumulative_net_addition": 0.003035564343236099
+  },
+  {
+    "config": "equal-combined-close-L-5",
+    "market": "szse",
+    "stage": "test_unseen",
+    "calendar_days": 82,
+    "trading_days": 82,
+    "trading_mean_net_bp": -27.007797145315582,
+    "account_mean_enhancement_bp": -0.14386105100227237,
+    "cumulative_net_addition": -0.0021203903021171453
+  },
+  {
+    "config": "equal-combined-morning-A-1",
+    "market": "sse",
+    "stage": "oof",
+    "calendar_days": 308,
+    "trading_days": 298,
+    "trading_mean_net_bp": 2.564327915316805,
+    "account_mean_enhancement_bp": -0.007383347243459738,
+    "cumulative_net_addition": -0.0003639222848091668
+  },
+  {
+    "config": "equal-combined-morning-A-1",
+    "market": "sse",
+    "stage": "test_seen",
+    "calendar_days": 176,
+    "trading_days": 176,
+    "trading_mean_net_bp": -19.858970600420616,
+    "account_mean_enhancement_bp": -0.020874741239324337,
+    "cumulative_net_addition": -0.0006872038167860226
+  },
+  {
+    "config": "equal-combined-morning-A-1",
+    "market": "sse",
+    "stage": "test_unseen",
+    "calendar_days": 82,
+    "trading_days": 82,
+    "trading_mean_net_bp": -28.11074713454247,
+    "account_mean_enhancement_bp": -0.028178433000402934,
+    "cumulative_net_addition": -0.0004058804548233293
+  },
+  {
+    "config": "equal-combined-morning-A-1",
+    "market": "szse",
+    "stage": "oof",
+    "calendar_days": 308,
+    "trading_days": 307,
+    "trading_mean_net_bp": 35.99902940595547,
+    "account_mean_enhancement_bp": 0.04258407815421411,
+    "cumulative_net_addition": 0.0018012752937235257
+  },
+  {
+    "config": "equal-combined-morning-A-1",
+    "market": "szse",
+    "stage": "test_seen",
+    "calendar_days": 176,
+    "trading_days": 176,
+    "trading_mean_net_bp": -9.804174981789458,
+    "account_mean_enhancement_bp": -0.01194815040569906,
+    "cumulative_net_addition": -0.0003988935355181704
+  },
+  {
+    "config": "equal-combined-morning-A-1",
+    "market": "szse",
+    "stage": "test_unseen",
+    "calendar_days": 82,
+    "trading_days": 82,
+    "trading_mean_net_bp": -18.057600747491257,
+    "account_mean_enhancement_bp": -0.023166739691573828,
+    "cumulative_net_addition": -0.0003382637222897549
+  },
+  {
+    "config": "equal-combined-morning-A-10",
+    "market": "sse",
+    "stage": "oof",
+    "calendar_days": 308,
+    "trading_days": 307,
+    "trading_mean_net_bp": -19.052625630760453,
+    "account_mean_enhancement_bp": -0.21723057673280238,
+    "cumulative_net_addition": -0.008946094035649147
+  },
+  {
+    "config": "equal-combined-morning-A-10",
+    "market": "sse",
+    "stage": "test_seen",
+    "calendar_days": 176,
+    "trading_days": 176,
+    "trading_mean_net_bp": -11.293186864929345,
+    "account_mean_enhancement_bp": -0.12949125592317218,
+    "cumulative_net_addition": -0.004239792106783358
+  },
+  {
+    "config": "equal-combined-morning-A-10",
+    "market": "sse",
+    "stage": "test_unseen",
+    "calendar_days": 82,
+    "trading_days": 82,
+    "trading_mean_net_bp": -47.81187891045685,
+    "account_mean_enhancement_bp": -0.45955049619237953,
+    "cumulative_net_addition": -0.006894640131703439
+  },
+  {
+    "config": "equal-combined-morning-A-10",
+    "market": "szse",
+    "stage": "oof",
+    "calendar_days": 308,
+    "trading_days": 307,
+    "trading_mean_net_bp": -1.4422321310268953,
+    "account_mean_enhancement_bp": -0.02260342431444135,
+    "cumulative_net_addition": -0.000641028813573745
+  },
+  {
+    "config": "equal-combined-morning-A-10",
+    "market": "szse",
+    "stage": "test_seen",
+    "calendar_days": 176,
+    "trading_days": 176,
+    "trading_mean_net_bp": -4.251770252016314,
+    "account_mean_enhancement_bp": -0.05146554293283264,
+    "cumulative_net_addition": -0.0016625202022325924
+  },
+  {
+    "config": "equal-combined-morning-A-10",
+    "market": "szse",
+    "stage": "test_unseen",
+    "calendar_days": 82,
+    "trading_days": 82,
+    "trading_mean_net_bp": -33.6263301782303,
+    "account_mean_enhancement_bp": -0.3624942329652366,
+    "cumulative_net_addition": -0.0051456125231725
+  },
+  {
+    "config": "equal-combined-morning-A-20",
+    "market": "sse",
+    "stage": "oof",
+    "calendar_days": 308,
+    "trading_days": 307,
+    "trading_mean_net_bp": -23.130119676871665,
+    "account_mean_enhancement_bp": -0.495686565631838,
+    "cumulative_net_addition": -0.01977537528918476
+  },
+  {
+    "config": "equal-combined-morning-A-20",
+    "market": "sse",
+    "stage": "test_seen",
+    "calendar_days": 176,
+    "trading_days": 176,
+    "trading_mean_net_bp": -13.708528089817328,
+    "account_mean_enhancement_bp": -0.3033730237375892,
+    "cumulative_net_addition": -0.009903247505948143
+  },
+  {
+    "config": "equal-combined-morning-A-20",
+    "market": "sse",
+    "stage": "test_unseen",
+    "calendar_days": 82,
+    "trading_days": 82,
+    "trading_mean_net_bp": -44.70451700253654,
+    "account_mean_enhancement_bp": -0.8863961194663008,
+    "cumulative_net_addition": -0.013316027274699093
+  },
+  {
+    "config": "equal-combined-morning-A-20",
+    "market": "szse",
+    "stage": "oof",
+    "calendar_days": 308,
+    "trading_days": 307,
+    "trading_mean_net_bp": -7.152075767598523,
+    "account_mean_enhancement_bp": -0.14783193091050226,
+    "cumulative_net_addition": -0.00590548624714957
+  },
+  {
+    "config": "equal-combined-morning-A-20",
+    "market": "szse",
+    "stage": "test_seen",
+    "calendar_days": 176,
+    "trading_days": 176,
+    "trading_mean_net_bp": -8.308051508254561,
+    "account_mean_enhancement_bp": -0.1722507676684893,
+    "cumulative_net_addition": -0.005596312935097408
+  },
+  {
+    "config": "equal-combined-morning-A-20",
+    "market": "szse",
+    "stage": "test_unseen",
+    "calendar_days": 82,
+    "trading_days": 82,
+    "trading_mean_net_bp": -37.54956051559597,
+    "account_mean_enhancement_bp": -0.770554609014119,
+    "cumulative_net_addition": -0.010910492756542836
+  },
+  {
+    "config": "equal-combined-morning-A-5",
+    "market": "sse",
+    "stage": "oof",
+    "calendar_days": 308,
+    "trading_days": 307,
+    "trading_mean_net_bp": -12.487118552270584,
+    "account_mean_enhancement_bp": -0.10089854915062807,
+    "cumulative_net_addition": -0.004225271963650797
+  },
+  {
+    "config": "equal-combined-morning-A-5",
+    "market": "sse",
+    "stage": "test_seen",
+    "calendar_days": 176,
+    "trading_days": 176,
+    "trading_mean_net_bp": -11.20339773303839,
+    "account_mean_enhancement_bp": -0.06572712078744145,
+    "cumulative_net_addition": -0.0021704794427108414
+  },
+  {
+    "config": "equal-combined-morning-A-5",
+    "market": "sse",
+    "stage": "test_unseen",
+    "calendar_days": 82,
+    "trading_days": 82,
+    "trading_mean_net_bp": -31.115577100014495,
+    "account_mean_enhancement_bp": -0.14976928534093037,
+    "cumulative_net_addition": -0.0022219912709107487
+  },
+  {
+    "config": "equal-combined-morning-A-5",
+    "market": "szse",
+    "stage": "oof",
+    "calendar_days": 308,
+    "trading_days": 307,
+    "trading_mean_net_bp": 4.853323965488719,
+    "account_mean_enhancement_bp": 0.022708216545780178,
+    "cumulative_net_addition": 0.0012413507055427395
+  },
+  {
+    "config": "equal-combined-morning-A-5",
+    "market": "szse",
+    "stage": "test_seen",
+    "calendar_days": 176,
+    "trading_days": 176,
+    "trading_mean_net_bp": -2.407623568148086,
+    "account_mean_enhancement_bp": -0.01996206730737617,
+    "cumulative_net_addition": -0.0006707311794790315
+  },
+  {
+    "config": "equal-combined-morning-A-5",
+    "market": "szse",
+    "stage": "test_unseen",
+    "calendar_days": 82,
+    "trading_days": 82,
+    "trading_mean_net_bp": -29.54535301082652,
+    "account_mean_enhancement_bp": -0.17321730201196575,
+    "cumulative_net_addition": -0.0024541713570040754
+  },
+  {
+    "config": "equal-combined-morning-L-1",
+    "market": "sse",
+    "stage": "oof",
+    "calendar_days": 308,
+    "trading_days": 288,
+    "trading_mean_net_bp": 45.554367842884545,
+    "account_mean_enhancement_bp": 0.0371597009975347,
+    "cumulative_net_addition": 0.0014578448635319257
+  },
+  {
+    "config": "equal-combined-morning-L-1",
+    "market": "sse",
+    "stage": "test_seen",
+    "calendar_days": 176,
+    "trading_days": 175,
+    "trading_mean_net_bp": 28.362379304393396,
+    "account_mean_enhancement_bp": 0.01597158093960884,
+    "cumulative_net_addition": 0.0005326213427027508
+  },
+  {
+    "config": "equal-combined-morning-L-1",
+    "market": "sse",
+    "stage": "test_unseen",
+    "calendar_days": 82,
+    "trading_days": 81,
+    "trading_mean_net_bp": 46.16282949502959,
+    "account_mean_enhancement_bp": 0.02356320055027548,
+    "cumulative_net_addition": 0.0003647914016669478
+  },
+  {
+    "config": "equal-combined-morning-L-1",
+    "market": "szse",
+    "stage": "oof",
+    "calendar_days": 308,
+    "trading_days": 307,
+    "trading_mean_net_bp": 71.82861787351392,
+    "account_mean_enhancement_bp": 0.10863049683089643,
+    "cumulative_net_addition": 0.004474797041438329
+  },
+  {
+    "config": "equal-combined-morning-L-1",
+    "market": "szse",
+    "stage": "test_seen",
+    "calendar_days": 176,
+    "trading_days": 176,
+    "trading_mean_net_bp": 16.8231809071313,
+    "account_mean_enhancement_bp": 0.020859006348587034,
+    "cumulative_net_addition": 0.0006525663961352746
+  },
+  {
+    "config": "equal-combined-morning-L-1",
+    "market": "szse",
+    "stage": "test_unseen",
+    "calendar_days": 82,
+    "trading_days": 82,
+    "trading_mean_net_bp": -5.747612679033067,
+    "account_mean_enhancement_bp": -0.006380104036942641,
+    "cumulative_net_addition": -0.00010525672149761698
+  },
+  {
+    "config": "equal-combined-morning-L-10",
+    "market": "sse",
+    "stage": "oof",
+    "calendar_days": 308,
+    "trading_days": 307,
+    "trading_mean_net_bp": 10.883104829623647,
+    "account_mean_enhancement_bp": 0.0731718757427302,
+    "cumulative_net_addition": 0.0023518800356645405
+  },
+  {
+    "config": "equal-combined-morning-L-10",
+    "market": "sse",
+    "stage": "test_seen",
+    "calendar_days": 176,
+    "trading_days": 176,
+    "trading_mean_net_bp": 7.3204323864772505,
+    "account_mean_enhancement_bp": 0.06408328074973242,
+    "cumulative_net_addition": 0.0021896751872050165
+  },
+  {
+    "config": "equal-combined-morning-L-10",
+    "market": "sse",
+    "stage": "test_unseen",
+    "calendar_days": 82,
+    "trading_days": 82,
+    "trading_mean_net_bp": -46.962844643589214,
+    "account_mean_enhancement_bp": -0.4590089658302656,
+    "cumulative_net_addition": -0.00688701192550001
+  },
+  {
+    "config": "equal-combined-morning-L-10",
+    "market": "szse",
+    "stage": "oof",
+    "calendar_days": 308,
+    "trading_days": 307,
+    "trading_mean_net_bp": 23.521737413292232,
+    "account_mean_enhancement_bp": 0.28553978527741114,
+    "cumulative_net_addition": 0.010982374823144955
+  },
+  {
+    "config": "equal-combined-morning-L-10",
+    "market": "szse",
+    "stage": "test_seen",
+    "calendar_days": 176,
+    "trading_days": 176,
+    "trading_mean_net_bp": 5.42317754952087,
+    "account_mean_enhancement_bp": 0.04033030333265962,
+    "cumulative_net_addition": 0.0012093522615528865
+  },
+  {
+    "config": "equal-combined-morning-L-10",
+    "market": "szse",
+    "stage": "test_unseen",
+    "calendar_days": 82,
+    "trading_days": 82,
+    "trading_mean_net_bp": -34.488630023909565,
+    "account_mean_enhancement_bp": -0.3396756819759928,
+    "cumulative_net_addition": -0.0048565432875328
+  },
+  {
+    "config": "equal-combined-morning-L-20",
+    "market": "sse",
+    "stage": "oof",
+    "calendar_days": 308,
+    "trading_days": 307,
+    "trading_mean_net_bp": 5.294068333921029,
+    "account_mean_enhancement_bp": 0.06084126278040613,
+    "cumulative_net_addition": 0.0012289608623812177
+  },
+  {
+    "config": "equal-combined-morning-L-20",
+    "market": "sse",
+    "stage": "test_seen",
+    "calendar_days": 176,
+    "trading_days": 176,
+    "trading_mean_net_bp": -2.724266628276029,
+    "account_mean_enhancement_bp": -0.07820716120278706,
+    "cumulative_net_addition": -0.0026794192355573047
+  },
+  {
+    "config": "equal-combined-morning-L-20",
+    "market": "sse",
+    "stage": "test_unseen",
+    "calendar_days": 82,
+    "trading_days": 82,
+    "trading_mean_net_bp": -45.10015507763709,
+    "account_mean_enhancement_bp": -0.9198100404636621,
+    "cumulative_net_addition": -0.013810592727347446
+  },
+  {
+    "config": "equal-combined-morning-L-20",
+    "market": "szse",
+    "stage": "oof",
+    "calendar_days": 308,
+    "trading_days": 307,
+    "trading_mean_net_bp": 14.170148161796355,
+    "account_mean_enhancement_bp": 0.32284850767217627,
+    "cumulative_net_addition": 0.011901862710053867
+  },
+  {
+    "config": "equal-combined-morning-L-20",
+    "market": "szse",
+    "stage": "test_seen",
+    "calendar_days": 176,
+    "trading_days": 176,
+    "trading_mean_net_bp": 0.8579847937061444,
+    "account_mean_enhancement_bp": -0.0012902809978836472,
+    "cumulative_net_addition": -0.00020818594730715527
+  },
+  {
+    "config": "equal-combined-morning-L-20",
+    "market": "szse",
+    "stage": "test_unseen",
+    "calendar_days": 82,
+    "trading_days": 82,
+    "trading_mean_net_bp": -38.00970061374987,
+    "account_mean_enhancement_bp": -0.7195605054696096,
+    "cumulative_net_addition": -0.010313340271443316
+  },
+  {
+    "config": "equal-combined-morning-L-5",
+    "market": "sse",
+    "stage": "oof",
+    "calendar_days": 308,
+    "trading_days": 307,
+    "trading_mean_net_bp": 21.306212216162603,
+    "account_mean_enhancement_bp": 0.06586768980592317,
+    "cumulative_net_addition": 0.0023858640962207255
+  },
+  {
+    "config": "equal-combined-morning-L-5",
+    "market": "sse",
+    "stage": "test_seen",
+    "calendar_days": 176,
+    "trading_days": 176,
+    "trading_mean_net_bp": 16.023264032351523,
+    "account_mean_enhancement_bp": 0.056667729481081,
+    "cumulative_net_addition": 0.0018849451696301637
+  },
+  {
+    "config": "equal-combined-morning-L-5",
+    "market": "sse",
+    "stage": "test_unseen",
+    "calendar_days": 82,
+    "trading_days": 82,
+    "trading_mean_net_bp": -45.445212654052504,
+    "account_mean_enhancement_bp": -0.21057737297806348,
+    "cumulative_net_addition": -0.0031461852196058787
+  },
+  {
+    "config": "equal-combined-morning-L-5",
+    "market": "szse",
+    "stage": "oof",
+    "calendar_days": 308,
+    "trading_days": 307,
+    "trading_mean_net_bp": 33.83570766546322,
+    "account_mean_enhancement_bp": 0.2248153684366587,
+    "cumulative_net_addition": 0.008916483546290616
+  },
+  {
+    "config": "equal-combined-morning-L-5",
+    "market": "szse",
+    "stage": "test_seen",
+    "calendar_days": 176,
+    "trading_days": 176,
+    "trading_mean_net_bp": 12.15710093105468,
+    "account_mean_enhancement_bp": 0.06464397041014217,
+    "cumulative_net_addition": 0.002074891556501481
+  },
+  {
+    "config": "equal-combined-morning-L-5",
+    "market": "szse",
+    "stage": "test_unseen",
+    "calendar_days": 82,
+    "trading_days": 82,
+    "trading_mean_net_bp": -26.303305032378933,
+    "account_mean_enhancement_bp": -0.13446302739751867,
+    "cumulative_net_addition": -0.001937718862625885
+  },
+  {
+    "config": "equal-separate-close-A-1",
+    "market": "sse",
+    "stage": "oof",
+    "calendar_days": 308,
+    "trading_days": 307,
+    "trading_mean_net_bp": -17.66399602976457,
+    "account_mean_enhancement_bp": -0.024621199282588983,
+    "cumulative_net_addition": -0.0011359681947077799
+  },
+  {
+    "config": "equal-separate-close-A-1",
+    "market": "sse",
+    "stage": "test_seen",
+    "calendar_days": 176,
+    "trading_days": 176,
+    "trading_mean_net_bp": -3.682967402879606,
+    "account_mean_enhancement_bp": -0.007755765824906125,
+    "cumulative_net_addition": -0.0002728516168614465
+  },
+  {
+    "config": "equal-separate-close-A-1",
+    "market": "sse",
+    "stage": "test_unseen",
+    "calendar_days": 82,
+    "trading_days": 82,
+    "trading_mean_net_bp": -9.091401325545542,
+    "account_mean_enhancement_bp": -0.004372967732153651,
+    "cumulative_net_addition": -6.037772639726562e-05
+  },
+  {
+    "config": "equal-separate-close-A-1",
+    "market": "szse",
+    "stage": "oof",
+    "calendar_days": 308,
+    "trading_days": 307,
+    "trading_mean_net_bp": 13.497158545052041,
+    "account_mean_enhancement_bp": 0.017083561937571407,
+    "cumulative_net_addition": 0.0006304561199104217
+  },
+  {
+    "config": "equal-separate-close-A-1",
+    "market": "szse",
+    "stage": "test_seen",
+    "calendar_days": 176,
+    "trading_days": 176,
+    "trading_mean_net_bp": 9.920902723696717,
+    "account_mean_enhancement_bp": 0.011858779611102715,
+    "cumulative_net_addition": 0.0003851198582667195
+  },
+  {
+    "config": "equal-separate-close-A-1",
+    "market": "szse",
+    "stage": "test_unseen",
+    "calendar_days": 82,
+    "trading_days": 82,
+    "trading_mean_net_bp": -11.74867922670828,
+    "account_mean_enhancement_bp": -0.017434877310988268,
+    "cumulative_net_addition": -0.0002428296049982333
+  },
+  {
+    "config": "equal-separate-close-A-10",
+    "market": "sse",
+    "stage": "oof",
+    "calendar_days": 308,
+    "trading_days": 307,
+    "trading_mean_net_bp": -21.172062900291273,
+    "account_mean_enhancement_bp": -0.22625893004678507,
+    "cumulative_net_addition": -0.009602642512157259
+  },
+  {
+    "config": "equal-separate-close-A-10",
+    "market": "sse",
+    "stage": "test_seen",
+    "calendar_days": 176,
+    "trading_days": 176,
+    "trading_mean_net_bp": -9.785649539969599,
+    "account_mean_enhancement_bp": -0.10593207677534816,
+    "cumulative_net_addition": -0.0034854778199250205
+  },
+  {
+    "config": "equal-separate-close-A-10",
+    "market": "sse",
+    "stage": "test_unseen",
+    "calendar_days": 82,
+    "trading_days": 82,
+    "trading_mean_net_bp": -35.656834486688375,
+    "account_mean_enhancement_bp": -0.3696537557375085,
+    "cumulative_net_addition": -0.005541641977881145
+  },
+  {
+    "config": "equal-separate-close-A-10",
+    "market": "szse",
+    "stage": "oof",
+    "calendar_days": 308,
+    "trading_days": 307,
+    "trading_mean_net_bp": -8.847955691763701,
+    "account_mean_enhancement_bp": -0.09338793072274869,
+    "cumulative_net_addition": -0.003803753695725225
+  },
+  {
+    "config": "equal-separate-close-A-10",
+    "market": "szse",
+    "stage": "test_seen",
+    "calendar_days": 176,
+    "trading_days": 176,
+    "trading_mean_net_bp": -3.0330272829266374,
+    "account_mean_enhancement_bp": -0.0351562376191477,
+    "cumulative_net_addition": -0.001112344311978564
+  },
+  {
+    "config": "equal-separate-close-A-10",
+    "market": "szse",
+    "stage": "test_unseen",
+    "calendar_days": 82,
+    "trading_days": 82,
+    "trading_mean_net_bp": -36.52811326779168,
+    "account_mean_enhancement_bp": -0.37838778960676184,
+    "cumulative_net_addition": -0.005424601432355807
+  },
+  {
+    "config": "equal-separate-close-A-20",
+    "market": "sse",
+    "stage": "oof",
+    "calendar_days": 308,
+    "trading_days": 307,
+    "trading_mean_net_bp": -21.3357241389127,
+    "account_mean_enhancement_bp": -0.44177425600898806,
+    "cumulative_net_addition": -0.018213488428815535
+  },
+  {
+    "config": "equal-separate-close-A-20",
+    "market": "sse",
+    "stage": "test_seen",
+    "calendar_days": 176,
+    "trading_days": 176,
+    "trading_mean_net_bp": -13.930841232726555,
+    "account_mean_enhancement_bp": -0.29295810723957355,
+    "cumulative_net_addition": -0.009688895770306608
+  },
+  {
+    "config": "equal-separate-close-A-20",
+    "market": "sse",
+    "stage": "test_unseen",
+    "calendar_days": 82,
+    "trading_days": 82,
+    "trading_mean_net_bp": -38.3584506500774,
+    "account_mean_enhancement_bp": -0.7826341883286269,
+    "cumulative_net_addition": -0.011820611049700318
+  },
+  {
+    "config": "equal-separate-close-A-20",
+    "market": "szse",
+    "stage": "oof",
+    "calendar_days": 308,
+    "trading_days": 307,
+    "trading_mean_net_bp": -12.525158080142617,
+    "account_mean_enhancement_bp": -0.255604442657171,
+    "cumulative_net_addition": -0.010442034841841032
+  },
+  {
+    "config": "equal-separate-close-A-20",
+    "market": "szse",
+    "stage": "test_seen",
+    "calendar_days": 176,
+    "trading_days": 176,
+    "trading_mean_net_bp": -6.936793056399943,
+    "account_mean_enhancement_bp": -0.1448024266675813,
+    "cumulative_net_addition": -0.004604390233966536
+  },
+  {
+    "config": "equal-separate-close-A-20",
+    "market": "szse",
+    "stage": "test_unseen",
+    "calendar_days": 82,
+    "trading_days": 82,
+    "trading_mean_net_bp": -39.91301765837469,
+    "account_mean_enhancement_bp": -0.8062966830425804,
+    "cumulative_net_addition": -0.011513359266234773
+  },
+  {
+    "config": "equal-separate-close-A-5",
+    "market": "sse",
+    "stage": "oof",
+    "calendar_days": 308,
+    "trading_days": 307,
+    "trading_mean_net_bp": -19.177034668539847,
+    "account_mean_enhancement_bp": -0.10586432927883445,
+    "cumulative_net_addition": -0.004660902242569982
+  },
+  {
+    "config": "equal-separate-close-A-5",
+    "market": "sse",
+    "stage": "test_seen",
+    "calendar_days": 176,
+    "trading_days": 176,
+    "trading_mean_net_bp": -8.497674781265042,
+    "account_mean_enhancement_bp": -0.04804949144959976,
+    "cumulative_net_addition": -0.0016043566064180292
+  },
+  {
+    "config": "equal-separate-close-A-5",
+    "market": "sse",
+    "stage": "test_unseen",
+    "calendar_days": 82,
+    "trading_days": 82,
+    "trading_mean_net_bp": -27.549937576914296,
+    "account_mean_enhancement_bp": -0.14148447643502723,
+    "cumulative_net_addition": -0.0021088778492030762
+  },
+  {
+    "config": "equal-separate-close-A-5",
+    "market": "szse",
+    "stage": "oof",
+    "calendar_days": 308,
+    "trading_days": 307,
+    "trading_mean_net_bp": -3.892959799721418,
+    "account_mean_enhancement_bp": -0.02111273448377377,
+    "cumulative_net_addition": -0.000816856784435472
+  },
+  {
+    "config": "equal-separate-close-A-5",
+    "market": "szse",
+    "stage": "test_seen",
+    "calendar_days": 176,
+    "trading_days": 176,
+    "trading_mean_net_bp": -1.4258814726608493,
+    "account_mean_enhancement_bp": -0.010355124418678337,
+    "cumulative_net_addition": -0.0003339562890781358
+  },
+  {
+    "config": "equal-separate-close-A-5",
+    "market": "szse",
+    "stage": "test_unseen",
+    "calendar_days": 82,
+    "trading_days": 82,
+    "trading_mean_net_bp": -29.715152521676544,
+    "account_mean_enhancement_bp": -0.16070820338414102,
+    "cumulative_net_addition": -0.002315690804955425
+  },
+  {
+    "config": "equal-separate-close-L-1",
+    "market": "sse",
+    "stage": "oof",
+    "calendar_days": 308,
+    "trading_days": 307,
+    "trading_mean_net_bp": 3.4515437595798844,
+    "account_mean_enhancement_bp": 0.005506524366982652,
+    "cumulative_net_addition": -0.00010291342516508788
+  },
+  {
+    "config": "equal-separate-close-L-1",
+    "market": "sse",
+    "stage": "test_seen",
+    "calendar_days": 176,
+    "trading_days": 176,
+    "trading_mean_net_bp": 28.220996571711837,
+    "account_mean_enhancement_bp": 0.03537429586253468,
+    "cumulative_net_addition": 0.0011845775085099323
+  },
+  {
+    "config": "equal-separate-close-L-1",
+    "market": "sse",
+    "stage": "test_unseen",
+    "calendar_days": 82,
+    "trading_days": 82,
+    "trading_mean_net_bp": -46.63239452439261,
+    "account_mean_enhancement_bp": -0.04963056315924926,
+    "cumulative_net_addition": -0.000758663493575241
+  },
+  {
+    "config": "equal-separate-close-L-1",
+    "market": "szse",
+    "stage": "oof",
+    "calendar_days": 308,
+    "trading_days": 307,
+    "trading_mean_net_bp": 46.807928131528655,
+    "account_mean_enhancement_bp": 0.05403368676693957,
+    "cumulative_net_addition": 0.0021242951495605658
+  },
+  {
+    "config": "equal-separate-close-L-1",
+    "market": "szse",
+    "stage": "test_seen",
+    "calendar_days": 176,
+    "trading_days": 176,
+    "trading_mean_net_bp": 29.589875593115547,
+    "account_mean_enhancement_bp": 0.032466807618573006,
+    "cumulative_net_addition": 0.0010258636755713702
+  },
+  {
+    "config": "equal-separate-close-L-1",
+    "market": "szse",
+    "stage": "test_unseen",
+    "calendar_days": 82,
+    "trading_days": 82,
+    "trading_mean_net_bp": -8.904112525152012,
+    "account_mean_enhancement_bp": -0.011130472593679332,
+    "cumulative_net_addition": -0.0001699580282278956
+  },
+  {
+    "config": "equal-separate-close-L-10",
+    "market": "sse",
+    "stage": "oof",
+    "calendar_days": 308,
+    "trading_days": 307,
+    "trading_mean_net_bp": 4.196321745637655,
+    "account_mean_enhancement_bp": 0.04537807230562693,
+    "cumulative_net_addition": 0.001028817395836889
+  },
+  {
+    "config": "equal-separate-close-L-10",
+    "market": "sse",
+    "stage": "test_seen",
+    "calendar_days": 176,
+    "trading_days": 176,
+    "trading_mean_net_bp": 8.998764080159498,
+    "account_mean_enhancement_bp": 0.08779213095503084,
+    "cumulative_net_addition": 0.0029130821711121067
+  },
+  {
+    "config": "equal-separate-close-L-10",
+    "market": "sse",
+    "stage": "test_unseen",
+    "calendar_days": 82,
+    "trading_days": 82,
+    "trading_mean_net_bp": -53.42814680031927,
+    "account_mean_enhancement_bp": -0.5285712299380245,
+    "cumulative_net_addition": -0.008019221263896311
+  },
+  {
+    "config": "equal-separate-close-L-10",
+    "market": "szse",
+    "stage": "oof",
+    "calendar_days": 308,
+    "trading_days": 307,
+    "trading_mean_net_bp": 19.28982447734995,
+    "account_mean_enhancement_bp": 0.20023872043470367,
+    "cumulative_net_addition": 0.007443856644006684
+  },
+  {
+    "config": "equal-separate-close-L-10",
+    "market": "szse",
+    "stage": "test_seen",
+    "calendar_days": 176,
+    "trading_days": 176,
+    "trading_mean_net_bp": 12.344841949999251,
+    "account_mean_enhancement_bp": 0.11762512914181723,
+    "cumulative_net_addition": 0.003676021049014959
+  },
+  {
+    "config": "equal-separate-close-L-10",
+    "market": "szse",
+    "stage": "test_unseen",
+    "calendar_days": 82,
+    "trading_days": 82,
+    "trading_mean_net_bp": -36.208347989652296,
+    "account_mean_enhancement_bp": -0.3582414594565591,
+    "cumulative_net_addition": -0.005191090526912428
+  },
+  {
+    "config": "equal-separate-close-L-20",
+    "market": "sse",
+    "stage": "oof",
+    "calendar_days": 308,
+    "trading_days": 307,
+    "trading_mean_net_bp": 1.1253444143483482,
+    "account_mean_enhancement_bp": 0.025439257878604,
+    "cumulative_net_addition": -7.213907974497626e-05
+  },
+  {
+    "config": "equal-separate-close-L-20",
+    "market": "sse",
+    "stage": "test_seen",
+    "calendar_days": 176,
+    "trading_days": 176,
+    "trading_mean_net_bp": -0.1491458718883297,
+    "account_mean_enhancement_bp": -0.01510848310772984,
+    "cumulative_net_addition": -0.0006705650964234867
+  },
+  {
+    "config": "equal-separate-close-L-20",
+    "market": "sse",
+    "stage": "test_unseen",
+    "calendar_days": 82,
+    "trading_days": 82,
+    "trading_mean_net_bp": -44.87338889320025,
+    "account_mean_enhancement_bp": -0.8803116741246872,
+    "cumulative_net_addition": -0.013442816447308093
+  },
+  {
+    "config": "equal-separate-close-L-20",
+    "market": "szse",
+    "stage": "oof",
+    "calendar_days": 308,
+    "trading_days": 307,
+    "trading_mean_net_bp": 10.777661488308924,
+    "account_mean_enhancement_bp": 0.21360645207194026,
+    "cumulative_net_addition": 0.007516627923391024
+  },
+  {
+    "config": "equal-separate-close-L-20",
+    "market": "szse",
+    "stage": "test_seen",
+    "calendar_days": 176,
+    "trading_days": 176,
+    "trading_mean_net_bp": 7.131672914915607,
+    "account_mean_enhancement_bp": 0.12611525513525118,
+    "cumulative_net_addition": 0.0037835931461245834
+  },
+  {
+    "config": "equal-separate-close-L-20",
+    "market": "szse",
+    "stage": "test_unseen",
+    "calendar_days": 82,
+    "trading_days": 82,
+    "trading_mean_net_bp": -36.468540606516925,
+    "account_mean_enhancement_bp": -0.7181227038627608,
+    "cumulative_net_addition": -0.01038891462159896
+  },
+  {
+    "config": "equal-separate-close-L-5",
+    "market": "sse",
+    "stage": "oof",
+    "calendar_days": 308,
+    "trading_days": 307,
+    "trading_mean_net_bp": 5.759044037934367,
+    "account_mean_enhancement_bp": 0.03147353039323233,
+    "cumulative_net_addition": 0.0006590480246452381
+  },
+  {
+    "config": "equal-separate-close-L-5",
+    "market": "sse",
+    "stage": "test_seen",
+    "calendar_days": 176,
+    "trading_days": 176,
+    "trading_mean_net_bp": 23.176241134528265,
+    "account_mean_enhancement_bp": 0.12721761160984238,
+    "cumulative_net_addition": 0.004314035492972189
+  },
+  {
+    "config": "equal-separate-close-L-5",
+    "market": "sse",
+    "stage": "test_unseen",
+    "calendar_days": 82,
+    "trading_days": 82,
+    "trading_mean_net_bp": -49.70515883216534,
+    "account_mean_enhancement_bp": -0.2511212119040827,
+    "cumulative_net_addition": -0.0037648710157567543
+  },
+  {
+    "config": "equal-separate-close-L-5",
+    "market": "szse",
+    "stage": "oof",
+    "calendar_days": 308,
+    "trading_days": 307,
+    "trading_mean_net_bp": 28.758154810942944,
+    "account_mean_enhancement_bp": 0.15440218690933713,
+    "cumulative_net_addition": 0.005940086357076844
+  },
+  {
+    "config": "equal-separate-close-L-5",
+    "market": "szse",
+    "stage": "test_seen",
+    "calendar_days": 176,
+    "trading_days": 176,
+    "trading_mean_net_bp": 18.540760007044362,
+    "account_mean_enhancement_bp": 0.09213599708310735,
+    "cumulative_net_addition": 0.0029137284260161017
+  },
+  {
+    "config": "equal-separate-close-L-5",
+    "market": "szse",
+    "stage": "test_unseen",
+    "calendar_days": 82,
+    "trading_days": 82,
+    "trading_mean_net_bp": -26.3363773480366,
+    "account_mean_enhancement_bp": -0.1370197465197569,
+    "cumulative_net_addition": -0.002020136691117265
+  },
+  {
+    "config": "equal-separate-morning-A-1",
+    "market": "sse",
+    "stage": "oof",
+    "calendar_days": 308,
+    "trading_days": 307,
+    "trading_mean_net_bp": -5.178785665976684,
+    "account_mean_enhancement_bp": -0.006356497116832507,
+    "cumulative_net_addition": -0.00035344087345148475
+  },
+  {
+    "config": "equal-separate-morning-A-1",
+    "market": "sse",
+    "stage": "test_seen",
+    "calendar_days": 176,
+    "trading_days": 176,
+    "trading_mean_net_bp": -16.04321041585424,
+    "account_mean_enhancement_bp": -0.023204008085680718,
+    "cumulative_net_addition": -0.000775595791024638
+  },
+  {
+    "config": "equal-separate-morning-A-1",
+    "market": "sse",
+    "stage": "test_unseen",
+    "calendar_days": 82,
+    "trading_days": 82,
+    "trading_mean_net_bp": -19.43324477597614,
+    "account_mean_enhancement_bp": -0.027899847671642997,
+    "cumulative_net_addition": -0.0004100885516613603
+  },
+  {
+    "config": "equal-separate-morning-A-1",
+    "market": "szse",
+    "stage": "oof",
+    "calendar_days": 308,
+    "trading_days": 307,
+    "trading_mean_net_bp": 26.98136052052456,
+    "account_mean_enhancement_bp": 0.03572091246818238,
+    "cumulative_net_addition": 0.001481414992957301
+  },
+  {
+    "config": "equal-separate-morning-A-1",
+    "market": "szse",
+    "stage": "test_seen",
+    "calendar_days": 176,
+    "trading_days": 176,
+    "trading_mean_net_bp": -7.356566447784634,
+    "account_mean_enhancement_bp": -0.009791789506596411,
+    "cumulative_net_addition": -0.00031590709453332267
+  },
+  {
+    "config": "equal-separate-morning-A-1",
+    "market": "szse",
+    "stage": "test_unseen",
+    "calendar_days": 82,
+    "trading_days": 82,
+    "trading_mean_net_bp": -12.217886669058375,
+    "account_mean_enhancement_bp": -0.017217408786987246,
+    "cumulative_net_addition": -0.00025018317045938306
+  },
+  {
+    "config": "equal-separate-morning-A-10",
+    "market": "sse",
+    "stage": "oof",
+    "calendar_days": 308,
+    "trading_days": 307,
+    "trading_mean_net_bp": -17.4079743768087,
+    "account_mean_enhancement_bp": -0.18496246622701737,
+    "cumulative_net_addition": -0.0075697663011110175
+  },
+  {
+    "config": "equal-separate-morning-A-10",
+    "market": "sse",
+    "stage": "test_seen",
+    "calendar_days": 176,
+    "trading_days": 176,
+    "trading_mean_net_bp": -8.417657905618016,
+    "account_mean_enhancement_bp": -0.09351939802804783,
+    "cumulative_net_addition": -0.00308425032623023
+  },
+  {
+    "config": "equal-separate-morning-A-10",
+    "market": "sse",
+    "stage": "test_unseen",
+    "calendar_days": 82,
+    "trading_days": 82,
+    "trading_mean_net_bp": -43.384814541251366,
+    "account_mean_enhancement_bp": -0.4574693720714524,
+    "cumulative_net_addition": -0.006805043392091307
+  },
+  {
+    "config": "equal-separate-morning-A-10",
+    "market": "szse",
+    "stage": "oof",
+    "calendar_days": 308,
+    "trading_days": 307,
+    "trading_mean_net_bp": -5.880417767357212,
+    "account_mean_enhancement_bp": -0.0626735212250219,
+    "cumulative_net_addition": -0.00226684120692369
+  },
+  {
+    "config": "equal-separate-morning-A-10",
+    "market": "szse",
+    "stage": "test_seen",
+    "calendar_days": 176,
+    "trading_days": 176,
+    "trading_mean_net_bp": -6.899742711779665,
+    "account_mean_enhancement_bp": -0.07541202147152737,
+    "cumulative_net_addition": -0.0024429313092352942
+  },
+  {
+    "config": "equal-separate-morning-A-10",
+    "market": "szse",
+    "stage": "test_unseen",
+    "calendar_days": 82,
+    "trading_days": 82,
+    "trading_mean_net_bp": -35.342497515517906,
+    "account_mean_enhancement_bp": -0.3663140594508558,
+    "cumulative_net_addition": -0.005209916763159934
+  },
+  {
+    "config": "equal-separate-morning-A-20",
+    "market": "sse",
+    "stage": "oof",
+    "calendar_days": 308,
+    "trading_days": 307,
+    "trading_mean_net_bp": -18.714099352200524,
+    "account_mean_enhancement_bp": -0.3873561261367156,
+    "cumulative_net_addition": -0.01564524405238941
+  },
+  {
+    "config": "equal-separate-morning-A-20",
+    "market": "sse",
+    "stage": "test_seen",
+    "calendar_days": 176,
+    "trading_days": 176,
+    "trading_mean_net_bp": -12.597623424502345,
+    "account_mean_enhancement_bp": -0.2642074540387769,
+    "cumulative_net_addition": -0.008656248348732841
+  },
+  {
+    "config": "equal-separate-morning-A-20",
+    "market": "sse",
+    "stage": "test_unseen",
+    "calendar_days": 82,
+    "trading_days": 82,
+    "trading_mean_net_bp": -41.15096990508466,
+    "account_mean_enhancement_bp": -0.8500071667021255,
+    "cumulative_net_addition": -0.012720087588028643
+  },
+  {
+    "config": "equal-separate-morning-A-20",
+    "market": "szse",
+    "stage": "oof",
+    "calendar_days": 308,
+    "trading_days": 307,
+    "trading_mean_net_bp": -10.61814103671599,
+    "account_mean_enhancement_bp": -0.21818149829758401,
+    "cumulative_net_addition": -0.008622677100377745
+  },
+  {
+    "config": "equal-separate-morning-A-20",
+    "market": "szse",
+    "stage": "test_seen",
+    "calendar_days": 176,
+    "trading_days": 176,
+    "trading_mean_net_bp": -9.73274437084694,
+    "account_mean_enhancement_bp": -0.20135117865363206,
+    "cumulative_net_addition": -0.006494794189365278
+  },
+  {
+    "config": "equal-separate-morning-A-20",
+    "market": "szse",
+    "stage": "test_unseen",
+    "calendar_days": 82,
+    "trading_days": 82,
+    "trading_mean_net_bp": -38.2845684786083,
+    "account_mean_enhancement_bp": -0.7727197743199558,
+    "cumulative_net_addition": -0.010971491673868622
+  },
+  {
+    "config": "equal-separate-morning-A-5",
+    "market": "sse",
+    "stage": "oof",
+    "calendar_days": 308,
+    "trading_days": 307,
+    "trading_mean_net_bp": -13.949594970212647,
+    "account_mean_enhancement_bp": -0.07546708319016088,
+    "cumulative_net_addition": -0.0031457154000766557
+  },
+  {
+    "config": "equal-separate-morning-A-5",
+    "market": "sse",
+    "stage": "test_seen",
+    "calendar_days": 176,
+    "trading_days": 176,
+    "trading_mean_net_bp": -4.98239469201149,
+    "account_mean_enhancement_bp": -0.031206188670135415,
+    "cumulative_net_addition": -0.0010534447328068598
+  },
+  {
+    "config": "equal-separate-morning-A-5",
+    "market": "sse",
+    "stage": "test_unseen",
+    "calendar_days": 82,
+    "trading_days": 82,
+    "trading_mean_net_bp": -36.45921442812559,
+    "account_mean_enhancement_bp": -0.19742788202092185,
+    "cumulative_net_addition": -0.002918265430716457
+  },
+  {
+    "config": "equal-separate-morning-A-5",
+    "market": "szse",
+    "stage": "oof",
+    "calendar_days": 308,
+    "trading_days": 307,
+    "trading_mean_net_bp": 0.15800830263793778,
+    "account_mean_enhancement_bp": 0.0006960808270864105,
+    "cumulative_net_addition": 0.00030862743543455545
+  },
+  {
+    "config": "equal-separate-morning-A-5",
+    "market": "szse",
+    "stage": "test_seen",
+    "calendar_days": 176,
+    "trading_days": 176,
+    "trading_mean_net_bp": -5.15382946213367,
+    "account_mean_enhancement_bp": -0.029301472609531424,
+    "cumulative_net_addition": -0.0009584548419418487
+  },
+  {
+    "config": "equal-separate-morning-A-5",
+    "market": "szse",
+    "stage": "test_unseen",
+    "calendar_days": 82,
+    "trading_days": 82,
+    "trading_mean_net_bp": -30.375015514632334,
+    "account_mean_enhancement_bp": -0.1621335707287098,
+    "cumulative_net_addition": -0.0022938593609445083
+  },
+  {
+    "config": "equal-separate-morning-L-1",
+    "market": "sse",
+    "stage": "oof",
+    "calendar_days": 308,
+    "trading_days": 307,
+    "trading_mean_net_bp": 28.07582980558273,
+    "account_mean_enhancement_bp": 0.04340404564741251,
+    "cumulative_net_addition": 0.0016147889262555866
+  },
+  {
+    "config": "equal-separate-morning-L-1",
+    "market": "sse",
+    "stage": "test_seen",
+    "calendar_days": 176,
+    "trading_days": 176,
+    "trading_mean_net_bp": 22.093133654001036,
+    "account_mean_enhancement_bp": 0.025293538806963875,
+    "cumulative_net_addition": 0.0008452470632479505
+  },
+  {
+    "config": "equal-separate-morning-L-1",
+    "market": "sse",
+    "stage": "test_unseen",
+    "calendar_days": 82,
+    "trading_days": 82,
+    "trading_mean_net_bp": 2.171526936468029,
+    "account_mean_enhancement_bp": 0.004095072666490618,
+    "cumulative_net_addition": 6.559692443409114e-05
+  },
+  {
+    "config": "equal-separate-morning-L-1",
+    "market": "szse",
+    "stage": "oof",
+    "calendar_days": 308,
+    "trading_days": 307,
+    "trading_mean_net_bp": 76.44410384221206,
+    "account_mean_enhancement_bp": 0.09784197875281406,
+    "cumulative_net_addition": 0.004025287996593283
+  },
+  {
+    "config": "equal-separate-morning-L-1",
+    "market": "szse",
+    "stage": "test_seen",
+    "calendar_days": 176,
+    "trading_days": 176,
+    "trading_mean_net_bp": 18.059287855370368,
+    "account_mean_enhancement_bp": 0.01921544621030118,
+    "cumulative_net_addition": 0.0006021276646159596
+  },
+  {
+    "config": "equal-separate-morning-L-1",
+    "market": "szse",
+    "stage": "test_unseen",
+    "calendar_days": 82,
+    "trading_days": 82,
+    "trading_mean_net_bp": 7.201860477936351,
+    "account_mean_enhancement_bp": 0.011417688980885602,
+    "cumulative_net_addition": 0.00014615878529456618
+  },
+  {
+    "config": "equal-separate-morning-L-10",
+    "market": "sse",
+    "stage": "oof",
+    "calendar_days": 308,
+    "trading_days": 307,
+    "trading_mean_net_bp": 9.33679761619919,
+    "account_mean_enhancement_bp": 0.10827911551779294,
+    "cumulative_net_addition": 0.0035614308351982556
+  },
+  {
+    "config": "equal-separate-morning-L-10",
+    "market": "sse",
+    "stage": "test_seen",
+    "calendar_days": 176,
+    "trading_days": 176,
+    "trading_mean_net_bp": 5.896633811864006,
+    "account_mean_enhancement_bp": 0.05364609079816147,
+    "cumulative_net_addition": 0.0018276840790843725
+  },
+  {
+    "config": "equal-separate-morning-L-10",
+    "market": "sse",
+    "stage": "test_unseen",
+    "calendar_days": 82,
+    "trading_days": 82,
+    "trading_mean_net_bp": -45.12871697209498,
+    "account_mean_enhancement_bp": -0.4355188031704355,
+    "cumulative_net_addition": -0.006497965586928577
+  },
+  {
+    "config": "equal-separate-morning-L-10",
+    "market": "szse",
+    "stage": "oof",
+    "calendar_days": 308,
+    "trading_days": 307,
+    "trading_mean_net_bp": 23.958691186097017,
+    "account_mean_enhancement_bp": 0.2583479271083873,
+    "cumulative_net_addition": 0.01001019235772777
+  },
+  {
+    "config": "equal-separate-morning-L-10",
+    "market": "szse",
+    "stage": "test_seen",
+    "calendar_days": 176,
+    "trading_days": 176,
+    "trading_mean_net_bp": 6.1190857641423495,
+    "account_mean_enhancement_bp": 0.04703773967691567,
+    "cumulative_net_addition": 0.0014512182010027995
+  },
+  {
+    "config": "equal-separate-morning-L-10",
+    "market": "szse",
+    "stage": "test_unseen",
+    "calendar_days": 82,
+    "trading_days": 82,
+    "trading_mean_net_bp": -34.00611164951212,
+    "account_mean_enhancement_bp": -0.3384267023297563,
+    "cumulative_net_addition": -0.004854720850410649
+  },
+  {
+    "config": "equal-separate-morning-L-20",
+    "market": "sse",
+    "stage": "oof",
+    "calendar_days": 308,
+    "trading_days": 307,
+    "trading_mean_net_bp": 4.421156391394428,
+    "account_mean_enhancement_bp": 0.1016801662207531,
+    "cumulative_net_addition": 0.0029328352760397934
+  },
+  {
+    "config": "equal-separate-morning-L-20",
+    "market": "sse",
+    "stage": "test_seen",
+    "calendar_days": 176,
+    "trading_days": 176,
+    "trading_mean_net_bp": -2.252711668646787,
+    "account_mean_enhancement_bp": -0.05735614149928187,
+    "cumulative_net_addition": -0.0019579055185345233
+  },
+  {
+    "config": "equal-separate-morning-L-20",
+    "market": "sse",
+    "stage": "test_unseen",
+    "calendar_days": 82,
+    "trading_days": 82,
+    "trading_mean_net_bp": -44.0960067064249,
+    "account_mean_enhancement_bp": -0.8580627456833954,
+    "cumulative_net_addition": -0.012880515568936648
+  },
+  {
+    "config": "equal-separate-morning-L-20",
+    "market": "szse",
+    "stage": "oof",
+    "calendar_days": 308,
+    "trading_days": 307,
+    "trading_mean_net_bp": 14.298164129600874,
+    "account_mean_enhancement_bp": 0.2946537162295001,
+    "cumulative_net_addition": 0.010883908934433197
+  },
+  {
+    "config": "equal-separate-morning-L-20",
+    "market": "szse",
+    "stage": "test_seen",
+    "calendar_days": 176,
+    "trading_days": 176,
+    "trading_mean_net_bp": 0.7277262617357118,
+    "account_mean_enhancement_bp": -0.006778708874345689,
+    "cumulative_net_addition": -0.000390680844298267
+  },
+  {
+    "config": "equal-separate-morning-L-20",
+    "market": "szse",
+    "stage": "test_unseen",
+    "calendar_days": 82,
+    "trading_days": 82,
+    "trading_mean_net_bp": -38.02216870222468,
+    "account_mean_enhancement_bp": -0.7401423786102646,
+    "cumulative_net_addition": -0.010595459685191964
+  },
+  {
+    "config": "equal-separate-morning-L-5",
+    "market": "sse",
+    "stage": "oof",
+    "calendar_days": 308,
+    "trading_days": 307,
+    "trading_mean_net_bp": 13.393113208965005,
+    "account_mean_enhancement_bp": 0.0804014859680078,
+    "cumulative_net_addition": 0.0027915217210521498
+  },
+  {
+    "config": "equal-separate-morning-L-5",
+    "market": "sse",
+    "stage": "test_seen",
+    "calendar_days": 176,
+    "trading_days": 176,
+    "trading_mean_net_bp": 14.275928530532543,
+    "account_mean_enhancement_bp": 0.073653486370525,
+    "cumulative_net_addition": 0.0024512682392239427
+  },
+  {
+    "config": "equal-separate-morning-L-5",
+    "market": "sse",
+    "stage": "test_unseen",
+    "calendar_days": 82,
+    "trading_days": 82,
+    "trading_mean_net_bp": -44.825875360831915,
+    "account_mean_enhancement_bp": -0.22262800857110604,
+    "cumulative_net_addition": -0.0032842026670165873
+  },
+  {
+    "config": "equal-separate-morning-L-5",
+    "market": "szse",
+    "stage": "oof",
+    "calendar_days": 308,
+    "trading_days": 307,
+    "trading_mean_net_bp": 35.126761260173005,
+    "account_mean_enhancement_bp": 0.19920646751050966,
+    "cumulative_net_addition": 0.007988771728219133
+  },
+  {
+    "config": "equal-separate-morning-L-5",
+    "market": "szse",
+    "stage": "test_seen",
+    "calendar_days": 176,
+    "trading_days": 176,
+    "trading_mean_net_bp": 12.168384594289247,
+    "account_mean_enhancement_bp": 0.055117635793295414,
+    "cumulative_net_addition": 0.0017528870432124124
+  },
+  {
+    "config": "equal-separate-morning-L-5",
+    "market": "szse",
+    "stage": "test_unseen",
+    "calendar_days": 82,
+    "trading_days": 82,
+    "trading_mean_net_bp": -25.26883977599489,
+    "account_mean_enhancement_bp": -0.12993705587697732,
+    "cumulative_net_addition": -0.0018791573228536924
+  },
+  {
+    "config": "index-combined-close-A-1",
+    "market": "sse",
+    "stage": "oof",
+    "calendar_days": 308,
+    "trading_days": 303,
+    "trading_mean_net_bp": 6.919503110405458,
+    "account_mean_enhancement_bp": -0.012907915273833842,
+    "cumulative_net_addition": -0.0006193538545392211
+  },
+  {
+    "config": "index-combined-close-A-1",
+    "market": "sse",
+    "stage": "test_seen",
+    "calendar_days": 176,
+    "trading_days": 176,
+    "trading_mean_net_bp": -11.622812373323214,
+    "account_mean_enhancement_bp": -0.020185546964023898,
+    "cumulative_net_addition": -0.0007367607809667313
+  },
+  {
+    "config": "index-combined-close-A-1",
+    "market": "sse",
+    "stage": "test_unseen",
+    "calendar_days": 82,
+    "trading_days": 82,
+    "trading_mean_net_bp": 13.457023375648507,
+    "account_mean_enhancement_bp": 0.07226408467288586,
+    "cumulative_net_addition": 0.0011108355644989924
+  },
+  {
+    "config": "index-combined-close-A-1",
+    "market": "szse",
+    "stage": "oof",
+    "calendar_days": 308,
+    "trading_days": 307,
+    "trading_mean_net_bp": 13.501543562906779,
+    "account_mean_enhancement_bp": 0.031033554224752635,
+    "cumulative_net_addition": 0.0012368227538638054
+  },
+  {
+    "config": "index-combined-close-A-1",
+    "market": "szse",
+    "stage": "test_seen",
+    "calendar_days": 176,
+    "trading_days": 176,
+    "trading_mean_net_bp": 5.291703267274567,
+    "account_mean_enhancement_bp": 0.0014559958175692932,
+    "cumulative_net_addition": 3.385147139295619e-05
+  },
+  {
+    "config": "index-combined-close-A-1",
+    "market": "szse",
+    "stage": "test_unseen",
+    "calendar_days": 82,
+    "trading_days": 82,
+    "trading_mean_net_bp": -28.067965210587126,
+    "account_mean_enhancement_bp": -0.037815407310869416,
+    "cumulative_net_addition": -0.0005610453787475858
+  },
+  {
+    "config": "index-combined-close-A-10",
+    "market": "sse",
+    "stage": "oof",
+    "calendar_days": 308,
+    "trading_days": 307,
+    "trading_mean_net_bp": -27.250825505486365,
+    "account_mean_enhancement_bp": -0.3264328509604077,
+    "cumulative_net_addition": -0.013495916221219524
+  },
+  {
+    "config": "index-combined-close-A-10",
+    "market": "sse",
+    "stage": "test_seen",
+    "calendar_days": 176,
+    "trading_days": 176,
+    "trading_mean_net_bp": -10.466725413954334,
+    "account_mean_enhancement_bp": -0.12812000626228595,
+    "cumulative_net_addition": -0.004012406191833131
+  },
+  {
+    "config": "index-combined-close-A-10",
+    "market": "sse",
+    "stage": "test_unseen",
+    "calendar_days": 82,
+    "trading_days": 82,
+    "trading_mean_net_bp": -39.34267669099808,
+    "account_mean_enhancement_bp": -0.6441432469455207,
+    "cumulative_net_addition": -0.009872208133236013
+  },
+  {
+    "config": "index-combined-close-A-10",
+    "market": "szse",
+    "stage": "oof",
+    "calendar_days": 308,
+    "trading_days": 307,
+    "trading_mean_net_bp": -5.794323601092214,
+    "account_mean_enhancement_bp": -0.07809006586056524,
+    "cumulative_net_addition": -0.0032315836984782003
+  },
+  {
+    "config": "index-combined-close-A-10",
+    "market": "szse",
+    "stage": "test_seen",
+    "calendar_days": 176,
+    "trading_days": 176,
+    "trading_mean_net_bp": 0.2183504869440642,
+    "account_mean_enhancement_bp": -0.0025530075106859505,
+    "cumulative_net_addition": -0.00019801476540659584
+  },
+  {
+    "config": "index-combined-close-A-10",
+    "market": "szse",
+    "stage": "test_unseen",
+    "calendar_days": 82,
+    "trading_days": 82,
+    "trading_mean_net_bp": -44.47257119039743,
+    "account_mean_enhancement_bp": -0.5815928567775016,
+    "cumulative_net_addition": -0.008206674113485074
+  },
+  {
+    "config": "index-combined-close-A-20",
+    "market": "sse",
+    "stage": "oof",
+    "calendar_days": 308,
+    "trading_days": 307,
+    "trading_mean_net_bp": -25.75104454399476,
+    "account_mean_enhancement_bp": -0.6102100401083327,
+    "cumulative_net_addition": -0.024568177253333535
+  },
+  {
+    "config": "index-combined-close-A-20",
+    "market": "sse",
+    "stage": "test_seen",
+    "calendar_days": 176,
+    "trading_days": 176,
+    "trading_mean_net_bp": -12.738572209382255,
+    "account_mean_enhancement_bp": -0.33356061989994573,
+    "cumulative_net_addition": -0.010779781926034059
+  },
+  {
+    "config": "index-combined-close-A-20",
+    "market": "sse",
+    "stage": "test_unseen",
+    "calendar_days": 82,
+    "trading_days": 82,
+    "trading_mean_net_bp": -43.343489224601655,
+    "account_mean_enhancement_bp": -1.2690876666092006,
+    "cumulative_net_addition": -0.019504447285168404
+  },
+  {
+    "config": "index-combined-close-A-20",
+    "market": "szse",
+    "stage": "oof",
+    "calendar_days": 308,
+    "trading_days": 307,
+    "trading_mean_net_bp": -8.834028514344924,
+    "account_mean_enhancement_bp": -0.19240425993799717,
+    "cumulative_net_addition": -0.008060214557338975
+  },
+  {
+    "config": "index-combined-close-A-20",
+    "market": "szse",
+    "stage": "test_seen",
+    "calendar_days": 176,
+    "trading_days": 176,
+    "trading_mean_net_bp": -3.559601263573517,
+    "account_mean_enhancement_bp": -0.09063564607520204,
+    "cumulative_net_addition": -0.0029575116335221543
+  },
+  {
+    "config": "index-combined-close-A-20",
+    "market": "szse",
+    "stage": "test_unseen",
+    "calendar_days": 82,
+    "trading_days": 82,
+    "trading_mean_net_bp": -49.09786438965275,
+    "account_mean_enhancement_bp": -1.195576551231931,
+    "cumulative_net_addition": -0.016677792378149717
+  },
+  {
+    "config": "index-combined-close-A-5",
+    "market": "sse",
+    "stage": "oof",
+    "calendar_days": 308,
+    "trading_days": 307,
+    "trading_mean_net_bp": -27.698038672056036,
+    "account_mean_enhancement_bp": -0.16835517822929927,
+    "cumulative_net_addition": -0.006988092211262103
+  },
+  {
+    "config": "index-combined-close-A-5",
+    "market": "sse",
+    "stage": "test_seen",
+    "calendar_days": 176,
+    "trading_days": 176,
+    "trading_mean_net_bp": -11.76659785963396,
+    "account_mean_enhancement_bp": -0.07230668553053148,
+    "cumulative_net_addition": -0.0023551106404105762
+  },
+  {
+    "config": "index-combined-close-A-5",
+    "market": "sse",
+    "stage": "test_unseen",
+    "calendar_days": 82,
+    "trading_days": 82,
+    "trading_mean_net_bp": -26.772659942099125,
+    "account_mean_enhancement_bp": -0.2165476675246322,
+    "cumulative_net_addition": -0.003332790142399017
+  },
+  {
+    "config": "index-combined-close-A-5",
+    "market": "szse",
+    "stage": "oof",
+    "calendar_days": 308,
+    "trading_days": 307,
+    "trading_mean_net_bp": -1.631565696851305,
+    "account_mean_enhancement_bp": -0.012692427366516212,
+    "cumulative_net_addition": -0.0004986511736780774
+  },
+  {
+    "config": "index-combined-close-A-5",
+    "market": "szse",
+    "stage": "test_seen",
+    "calendar_days": 176,
+    "trading_days": 176,
+    "trading_mean_net_bp": 3.8107392365966466,
+    "account_mean_enhancement_bp": 0.022448242001692188,
+    "cumulative_net_addition": 0.0006787323157437559
+  },
+  {
+    "config": "index-combined-close-A-5",
+    "market": "szse",
+    "stage": "test_unseen",
+    "calendar_days": 82,
+    "trading_days": 82,
+    "trading_mean_net_bp": -36.548451013439475,
+    "account_mean_enhancement_bp": -0.22688421454790492,
+    "cumulative_net_addition": -0.0032779725868858373
+  },
+  {
+    "config": "index-combined-close-L-1",
+    "market": "sse",
+    "stage": "oof",
+    "calendar_days": 308,
+    "trading_days": 286,
+    "trading_mean_net_bp": 33.005841414151554,
+    "account_mean_enhancement_bp": 0.002809924846054273,
+    "cumulative_net_addition": -9.140065204028052e-05
+  },
+  {
+    "config": "index-combined-close-L-1",
+    "market": "sse",
+    "stage": "test_seen",
+    "calendar_days": 176,
+    "trading_days": 175,
+    "trading_mean_net_bp": 24.37039483974406,
+    "account_mean_enhancement_bp": 0.04458861140913193,
+    "cumulative_net_addition": 0.0015960601412024474
+  },
+  {
+    "config": "index-combined-close-L-1",
+    "market": "sse",
+    "stage": "test_unseen",
+    "calendar_days": 82,
+    "trading_days": 82,
+    "trading_mean_net_bp": -86.87562390884266,
+    "account_mean_enhancement_bp": -0.131939237371804,
+    "cumulative_net_addition": -0.002104061662243527
+  },
+  {
+    "config": "index-combined-close-L-1",
+    "market": "szse",
+    "stage": "oof",
+    "calendar_days": 308,
+    "trading_days": 307,
+    "trading_mean_net_bp": 38.981716754210986,
+    "account_mean_enhancement_bp": 0.06257058606450432,
+    "cumulative_net_addition": 0.0023977877186281004
+  },
+  {
+    "config": "index-combined-close-L-1",
+    "market": "szse",
+    "stage": "test_seen",
+    "calendar_days": 176,
+    "trading_days": 176,
+    "trading_mean_net_bp": 20.06307372651705,
+    "account_mean_enhancement_bp": 0.05251856679159066,
+    "cumulative_net_addition": 0.001613022015633552
+  },
+  {
+    "config": "index-combined-close-L-1",
+    "market": "szse",
+    "stage": "test_unseen",
+    "calendar_days": 82,
+    "trading_days": 82,
+    "trading_mean_net_bp": -39.464056824633985,
+    "account_mean_enhancement_bp": -0.08520658057390015,
+    "cumulative_net_addition": -0.0012339398647993084
+  },
+  {
+    "config": "index-combined-close-L-10",
+    "market": "sse",
+    "stage": "oof",
+    "calendar_days": 308,
+    "trading_days": 307,
+    "trading_mean_net_bp": 5.766848101601309,
+    "account_mean_enhancement_bp": 0.012950801814292937,
+    "cumulative_net_addition": -0.00029511187002431754
+  },
+  {
+    "config": "index-combined-close-L-10",
+    "market": "sse",
+    "stage": "test_seen",
+    "calendar_days": 176,
+    "trading_days": 176,
+    "trading_mean_net_bp": 18.374846747015606,
+    "account_mean_enhancement_bp": 0.2230568426871346,
+    "cumulative_net_addition": 0.007674823661422516
+  },
+  {
+    "config": "index-combined-close-L-10",
+    "market": "sse",
+    "stage": "test_unseen",
+    "calendar_days": 82,
+    "trading_days": 82,
+    "trading_mean_net_bp": -79.13385589652165,
+    "account_mean_enhancement_bp": -1.212857402360245,
+    "cumulative_net_addition": -0.018925419234310552
+  },
+  {
+    "config": "index-combined-close-L-10",
+    "market": "szse",
+    "stage": "oof",
+    "calendar_days": 308,
+    "trading_days": 307,
+    "trading_mean_net_bp": 16.478927020683447,
+    "account_mean_enhancement_bp": 0.20602087882106354,
+    "cumulative_net_addition": 0.007398435886999207
+  },
+  {
+    "config": "index-combined-close-L-10",
+    "market": "szse",
+    "stage": "test_seen",
+    "calendar_days": 176,
+    "trading_days": 176,
+    "trading_mean_net_bp": 11.641746691555523,
+    "account_mean_enhancement_bp": 0.15845629265569516,
+    "cumulative_net_addition": 0.004796772015163343
+  },
+  {
+    "config": "index-combined-close-L-10",
+    "market": "szse",
+    "stage": "test_unseen",
+    "calendar_days": 82,
+    "trading_days": 82,
+    "trading_mean_net_bp": -51.02243234506591,
+    "account_mean_enhancement_bp": -0.8789494769820243,
+    "cumulative_net_addition": -0.012372023094316073
+  },
+  {
+    "config": "index-combined-close-L-20",
+    "market": "sse",
+    "stage": "oof",
+    "calendar_days": 308,
+    "trading_days": 307,
+    "trading_mean_net_bp": 1.337171071610421,
+    "account_mean_enhancement_bp": -0.0008528478916260911,
+    "cumulative_net_addition": -0.001115152831265114
+  },
+  {
+    "config": "index-combined-close-L-20",
+    "market": "sse",
+    "stage": "test_seen",
+    "calendar_days": 176,
+    "trading_days": 176,
+    "trading_mean_net_bp": 6.736409304173454,
+    "account_mean_enhancement_bp": 0.11499468295024413,
+    "cumulative_net_addition": 0.0037503068667332526
+  },
+  {
+    "config": "index-combined-close-L-20",
+    "market": "sse",
+    "stage": "test_unseen",
+    "calendar_days": 82,
+    "trading_days": 82,
+    "trading_mean_net_bp": -69.78601476726863,
+    "account_mean_enhancement_bp": -1.8086777140247041,
+    "cumulative_net_addition": -0.028275952205780743
+  },
+  {
+    "config": "index-combined-close-L-20",
+    "market": "szse",
+    "stage": "oof",
+    "calendar_days": 308,
+    "trading_days": 307,
+    "trading_mean_net_bp": 9.407153632804226,
+    "account_mean_enhancement_bp": 0.2146018623967492,
+    "cumulative_net_addition": 0.007251763599699061
+  },
+  {
+    "config": "index-combined-close-L-20",
+    "market": "szse",
+    "stage": "test_seen",
+    "calendar_days": 176,
+    "trading_days": 176,
+    "trading_mean_net_bp": 6.963197738964223,
+    "account_mean_enhancement_bp": 0.14325851610425594,
+    "cumulative_net_addition": 0.004123852777269907
+  },
+  {
+    "config": "index-combined-close-L-20",
+    "market": "szse",
+    "stage": "test_unseen",
+    "calendar_days": 82,
+    "trading_days": 82,
+    "trading_mean_net_bp": -50.47976023929951,
+    "account_mean_enhancement_bp": -1.5385055717521934,
+    "cumulative_net_addition": -0.02167559590641015
+  },
+  {
+    "config": "index-combined-close-L-5",
+    "market": "sse",
+    "stage": "oof",
+    "calendar_days": 308,
+    "trading_days": 307,
+    "trading_mean_net_bp": 8.726147759351592,
+    "account_mean_enhancement_bp": -0.005891299048707653,
+    "cumulative_net_addition": -0.0008795900092769167
+  },
+  {
+    "config": "index-combined-close-L-5",
+    "market": "sse",
+    "stage": "test_seen",
+    "calendar_days": 176,
+    "trading_days": 176,
+    "trading_mean_net_bp": 31.811781134189424,
+    "account_mean_enhancement_bp": 0.2166073402946076,
+    "cumulative_net_addition": 0.007575922352384024
+  },
+  {
+    "config": "index-combined-close-L-5",
+    "market": "sse",
+    "stage": "test_unseen",
+    "calendar_days": 82,
+    "trading_days": 82,
+    "trading_mean_net_bp": -74.20896648990235,
+    "account_mean_enhancement_bp": -0.6785663046226943,
+    "cumulative_net_addition": -0.010564399807793232
+  },
+  {
+    "config": "index-combined-close-L-5",
+    "market": "szse",
+    "stage": "oof",
+    "calendar_days": 308,
+    "trading_days": 307,
+    "trading_mean_net_bp": 24.820696998491673,
+    "account_mean_enhancement_bp": 0.1632332825263973,
+    "cumulative_net_addition": 0.0060373486977823845
+  },
+  {
+    "config": "index-combined-close-L-5",
+    "market": "szse",
+    "stage": "test_seen",
+    "calendar_days": 176,
+    "trading_days": 176,
+    "trading_mean_net_bp": 13.917239530123823,
+    "account_mean_enhancement_bp": 0.12348909944954055,
+    "cumulative_net_addition": 0.0037555369917077084
+  },
+  {
+    "config": "index-combined-close-L-5",
+    "market": "szse",
+    "stage": "test_unseen",
+    "calendar_days": 82,
+    "trading_days": 82,
+    "trading_mean_net_bp": -43.784555883314354,
+    "account_mean_enhancement_bp": -0.42644718782871416,
+    "cumulative_net_addition": -0.006091109910721007
+  },
+  {
+    "config": "index-combined-morning-A-1",
+    "market": "sse",
+    "stage": "oof",
+    "calendar_days": 308,
+    "trading_days": 298,
+    "trading_mean_net_bp": 4.778740429155504,
+    "account_mean_enhancement_bp": -0.003232099761903793,
+    "cumulative_net_addition": -0.0001373114756750501
+  },
+  {
+    "config": "index-combined-morning-A-1",
+    "market": "sse",
+    "stage": "test_seen",
+    "calendar_days": 176,
+    "trading_days": 176,
+    "trading_mean_net_bp": -8.816085099270401,
+    "account_mean_enhancement_bp": -0.0033678525721351693,
+    "cumulative_net_addition": -5.797639157812857e-05
+  },
+  {
+    "config": "index-combined-morning-A-1",
+    "market": "sse",
+    "stage": "test_unseen",
+    "calendar_days": 82,
+    "trading_days": 82,
+    "trading_mean_net_bp": -39.704231746242655,
+    "account_mean_enhancement_bp": -0.03825929702631209,
+    "cumulative_net_addition": -0.0005771213920218945
+  },
+  {
+    "config": "index-combined-morning-A-1",
+    "market": "szse",
+    "stage": "oof",
+    "calendar_days": 308,
+    "trading_days": 307,
+    "trading_mean_net_bp": 36.25531340671968,
+    "account_mean_enhancement_bp": 0.06154890355445989,
+    "cumulative_net_addition": 0.002606371527355142
+  },
+  {
+    "config": "index-combined-morning-A-1",
+    "market": "szse",
+    "stage": "test_seen",
+    "calendar_days": 176,
+    "trading_days": 176,
+    "trading_mean_net_bp": -6.281287774074943,
+    "account_mean_enhancement_bp": -0.004638618688370573,
+    "cumulative_net_addition": -0.0001940335823036048
+  },
+  {
+    "config": "index-combined-morning-A-1",
+    "market": "szse",
+    "stage": "test_unseen",
+    "calendar_days": 82,
+    "trading_days": 82,
+    "trading_mean_net_bp": -29.1358835181011,
+    "account_mean_enhancement_bp": -0.0547991909932692,
+    "cumulative_net_addition": -0.0007876246707976633
+  },
+  {
+    "config": "index-combined-morning-A-10",
+    "market": "sse",
+    "stage": "oof",
+    "calendar_days": 308,
+    "trading_days": 307,
+    "trading_mean_net_bp": -18.51781628091738,
+    "account_mean_enhancement_bp": -0.23321990842793386,
+    "cumulative_net_addition": -0.009384032058956203
+  },
+  {
+    "config": "index-combined-morning-A-10",
+    "market": "sse",
+    "stage": "test_seen",
+    "calendar_days": 176,
+    "trading_days": 176,
+    "trading_mean_net_bp": -0.7929387747868114,
+    "account_mean_enhancement_bp": -0.04234162010620971,
+    "cumulative_net_addition": -0.0013188149387966244
+  },
+  {
+    "config": "index-combined-morning-A-10",
+    "market": "sse",
+    "stage": "test_unseen",
+    "calendar_days": 82,
+    "trading_days": 82,
+    "trading_mean_net_bp": -59.678816254060116,
+    "account_mean_enhancement_bp": -0.8174500830533558,
+    "cumulative_net_addition": -0.012309274808307312
+  },
+  {
+    "config": "index-combined-morning-A-10",
+    "market": "szse",
+    "stage": "oof",
+    "calendar_days": 308,
+    "trading_days": 307,
+    "trading_mean_net_bp": -1.88590151060147,
+    "account_mean_enhancement_bp": -0.025129352214936368,
+    "cumulative_net_addition": -0.0006658697893853168
+  },
+  {
+    "config": "index-combined-morning-A-10",
+    "market": "szse",
+    "stage": "test_seen",
+    "calendar_days": 176,
+    "trading_days": 176,
+    "trading_mean_net_bp": -1.8366654047558308,
+    "account_mean_enhancement_bp": -0.027798344630249775,
+    "cumulative_net_addition": -0.0009286296569905293
+  },
+  {
+    "config": "index-combined-morning-A-10",
+    "market": "szse",
+    "stage": "test_unseen",
+    "calendar_days": 82,
+    "trading_days": 82,
+    "trading_mean_net_bp": -40.2764936110319,
+    "account_mean_enhancement_bp": -0.5720723334889084,
+    "cumulative_net_addition": -0.00787046696591171
+  },
+  {
+    "config": "index-combined-morning-A-20",
+    "market": "sse",
+    "stage": "oof",
+    "calendar_days": 308,
+    "trading_days": 307,
+    "trading_mean_net_bp": -21.065172155173496,
+    "account_mean_enhancement_bp": -0.4898909345312768,
+    "cumulative_net_addition": -0.01921308719291729
+  },
+  {
+    "config": "index-combined-morning-A-20",
+    "market": "sse",
+    "stage": "test_seen",
+    "calendar_days": 176,
+    "trading_days": 176,
+    "trading_mean_net_bp": -5.638472132959529,
+    "account_mean_enhancement_bp": -0.16333419349603276,
+    "cumulative_net_addition": -0.0052227315617421445
+  },
+  {
+    "config": "index-combined-morning-A-20",
+    "market": "sse",
+    "stage": "test_unseen",
+    "calendar_days": 82,
+    "trading_days": 82,
+    "trading_mean_net_bp": -53.94735366699728,
+    "account_mean_enhancement_bp": -1.4314373261295241,
+    "cumulative_net_addition": -0.021546308341220708
+  },
+  {
+    "config": "index-combined-morning-A-20",
+    "market": "szse",
+    "stage": "oof",
+    "calendar_days": 308,
+    "trading_days": 307,
+    "trading_mean_net_bp": -6.354582535806993,
+    "account_mean_enhancement_bp": -0.14552322070445434,
+    "cumulative_net_addition": -0.0057269213921564525
+  },
+  {
+    "config": "index-combined-morning-A-20",
+    "market": "szse",
+    "stage": "test_seen",
+    "calendar_days": 176,
+    "trading_days": 176,
+    "trading_mean_net_bp": -7.086928987846177,
+    "account_mean_enhancement_bp": -0.18149585532599788,
+    "cumulative_net_addition": -0.005918168154971948
+  },
+  {
+    "config": "index-combined-morning-A-20",
+    "market": "szse",
+    "stage": "test_unseen",
+    "calendar_days": 82,
+    "trading_days": 82,
+    "trading_mean_net_bp": -44.12557615755126,
+    "account_mean_enhancement_bp": -1.1399900908301863,
+    "cumulative_net_addition": -0.01560787169598641
+  },
+  {
+    "config": "index-combined-morning-A-5",
+    "market": "sse",
+    "stage": "oof",
+    "calendar_days": 308,
+    "trading_days": 307,
+    "trading_mean_net_bp": -13.535643112637745,
+    "account_mean_enhancement_bp": -0.12026293383800257,
+    "cumulative_net_addition": -0.004952180306238962
+  },
+  {
+    "config": "index-combined-morning-A-5",
+    "market": "sse",
+    "stage": "test_seen",
+    "calendar_days": 176,
+    "trading_days": 176,
+    "trading_mean_net_bp": 0.5528088165527697,
+    "account_mean_enhancement_bp": -0.008560038023128274,
+    "cumulative_net_addition": -8.047737128756098e-05
+  },
+  {
+    "config": "index-combined-morning-A-5",
+    "market": "sse",
+    "stage": "test_unseen",
+    "calendar_days": 82,
+    "trading_days": 82,
+    "trading_mean_net_bp": -43.350437522068574,
+    "account_mean_enhancement_bp": -0.2824300706497509,
+    "cumulative_net_addition": -0.004244213477442631
+  },
+  {
+    "config": "index-combined-morning-A-5",
+    "market": "szse",
+    "stage": "oof",
+    "calendar_days": 308,
+    "trading_days": 307,
+    "trading_mean_net_bp": 3.796723187302498,
+    "account_mean_enhancement_bp": 0.0259341003216604,
+    "cumulative_net_addition": 0.0013696159982066755
+  },
+  {
+    "config": "index-combined-morning-A-5",
+    "market": "szse",
+    "stage": "test_seen",
+    "calendar_days": 176,
+    "trading_days": 176,
+    "trading_mean_net_bp": -1.2874254611047296,
+    "account_mean_enhancement_bp": -0.013407613666113595,
+    "cumulative_net_addition": -0.0005324747965937275
+  },
+  {
+    "config": "index-combined-morning-A-5",
+    "market": "szse",
+    "stage": "test_unseen",
+    "calendar_days": 82,
+    "trading_days": 82,
+    "trading_mean_net_bp": -35.138531757149146,
+    "account_mean_enhancement_bp": -0.2852073344562979,
+    "cumulative_net_addition": -0.003945243935949944
+  },
+  {
+    "config": "index-combined-morning-L-1",
+    "market": "sse",
+    "stage": "oof",
+    "calendar_days": 308,
+    "trading_days": 288,
+    "trading_mean_net_bp": 49.211020124771025,
+    "account_mean_enhancement_bp": 0.04579412838718366,
+    "cumulative_net_addition": 0.0017794559528807683
+  },
+  {
+    "config": "index-combined-morning-L-1",
+    "market": "sse",
+    "stage": "test_seen",
+    "calendar_days": 176,
+    "trading_days": 175,
+    "trading_mean_net_bp": 24.298723274628543,
+    "account_mean_enhancement_bp": 0.020386250925037652,
+    "cumulative_net_addition": 0.0007287448824468264
+  },
+  {
+    "config": "index-combined-morning-L-1",
+    "market": "sse",
+    "stage": "test_unseen",
+    "calendar_days": 82,
+    "trading_days": 81,
+    "trading_mean_net_bp": 3.4786302087281515,
+    "account_mean_enhancement_bp": -0.0019368904031146822,
+    "cumulative_net_addition": -1.5074235216369646e-05
+  },
+  {
+    "config": "index-combined-morning-L-1",
+    "market": "szse",
+    "stage": "oof",
+    "calendar_days": 308,
+    "trading_days": 307,
+    "trading_mean_net_bp": 67.39599015371287,
+    "account_mean_enhancement_bp": 0.12687951998082125,
+    "cumulative_net_addition": 0.005206016742882628
+  },
+  {
+    "config": "index-combined-morning-L-1",
+    "market": "szse",
+    "stage": "test_seen",
+    "calendar_days": 176,
+    "trading_days": 176,
+    "trading_mean_net_bp": 11.883411316420087,
+    "account_mean_enhancement_bp": 0.0327679383078773,
+    "cumulative_net_addition": 0.0009779040622554613
+  },
+  {
+    "config": "index-combined-morning-L-1",
+    "market": "szse",
+    "stage": "test_unseen",
+    "calendar_days": 82,
+    "trading_days": 82,
+    "trading_mean_net_bp": -17.636758472584898,
+    "account_mean_enhancement_bp": -0.053214122103421815,
+    "cumulative_net_addition": -0.0007846862571879547
+  },
+  {
+    "config": "index-combined-morning-L-10",
+    "market": "sse",
+    "stage": "oof",
+    "calendar_days": 308,
+    "trading_days": 307,
+    "trading_mean_net_bp": 10.333262951399803,
+    "account_mean_enhancement_bp": 0.08206277218298227,
+    "cumulative_net_addition": 0.002700741535394964
+  },
+  {
+    "config": "index-combined-morning-L-10",
+    "market": "sse",
+    "stage": "test_seen",
+    "calendar_days": 176,
+    "trading_days": 176,
+    "trading_mean_net_bp": 12.23045182088901,
+    "account_mean_enhancement_bp": 0.17242949878565886,
+    "cumulative_net_addition": 0.005736255188105831
+  },
+  {
+    "config": "index-combined-morning-L-10",
+    "market": "sse",
+    "stage": "test_unseen",
+    "calendar_days": 82,
+    "trading_days": 82,
+    "trading_mean_net_bp": -62.13191376271114,
+    "account_mean_enhancement_bp": -1.0980883065289886,
+    "cumulative_net_addition": -0.01652781687158292
+  },
+  {
+    "config": "index-combined-morning-L-10",
+    "market": "szse",
+    "stage": "oof",
+    "calendar_days": 308,
+    "trading_days": 307,
+    "trading_mean_net_bp": 23.980826338428553,
+    "account_mean_enhancement_bp": 0.3262220834786453,
+    "cumulative_net_addition": 0.01252206360231931
+  },
+  {
+    "config": "index-combined-morning-L-10",
+    "market": "szse",
+    "stage": "test_seen",
+    "calendar_days": 176,
+    "trading_days": 176,
+    "trading_mean_net_bp": 4.781193481351122,
+    "account_mean_enhancement_bp": 0.047989060410968856,
+    "cumulative_net_addition": 0.001267462678802632
+  },
+  {
+    "config": "index-combined-morning-L-10",
+    "market": "szse",
+    "stage": "test_unseen",
+    "calendar_days": 82,
+    "trading_days": 82,
+    "trading_mean_net_bp": -46.33015016966499,
+    "account_mean_enhancement_bp": -0.7691646488650263,
+    "cumulative_net_addition": -0.010595440669798648
+  },
+  {
+    "config": "index-combined-morning-L-20",
+    "market": "sse",
+    "stage": "oof",
+    "calendar_days": 308,
+    "trading_days": 307,
+    "trading_mean_net_bp": 5.74924587976837,
+    "account_mean_enhancement_bp": 0.07779497073433336,
+    "cumulative_net_addition": 0.0019590607749825502
+  },
+  {
+    "config": "index-combined-morning-L-20",
+    "market": "sse",
+    "stage": "test_seen",
+    "calendar_days": 176,
+    "trading_days": 176,
+    "trading_mean_net_bp": 2.7949695130122323,
+    "account_mean_enhancement_bp": 0.04537528742828034,
+    "cumulative_net_addition": 0.001340401027036908
+  },
+  {
+    "config": "index-combined-morning-L-20",
+    "market": "sse",
+    "stage": "test_unseen",
+    "calendar_days": 82,
+    "trading_days": 82,
+    "trading_mean_net_bp": -57.08013223256125,
+    "account_mean_enhancement_bp": -1.7673449654554974,
+    "cumulative_net_addition": -0.026577725451341367
+  },
+  {
+    "config": "index-combined-morning-L-20",
+    "market": "szse",
+    "stage": "oof",
+    "calendar_days": 308,
+    "trading_days": 307,
+    "trading_mean_net_bp": 14.96466964111409,
+    "account_mean_enhancement_bp": 0.36685213205768785,
+    "cumulative_net_addition": 0.013633755757705689
+  },
+  {
+    "config": "index-combined-morning-L-20",
+    "market": "szse",
+    "stage": "test_seen",
+    "calendar_days": 176,
+    "trading_days": 176,
+    "trading_mean_net_bp": 1.6775621978903843,
+    "account_mean_enhancement_bp": 0.005531633680553637,
+    "cumulative_net_addition": -0.00022269990436019792
+  },
+  {
+    "config": "index-combined-morning-L-20",
+    "market": "szse",
+    "stage": "test_unseen",
+    "calendar_days": 82,
+    "trading_days": 82,
+    "trading_mean_net_bp": -48.717036693991616,
+    "account_mean_enhancement_bp": -1.4136757016497743,
+    "cumulative_net_addition": -0.019539969845537453
+  },
+  {
+    "config": "index-combined-morning-L-5",
+    "market": "sse",
+    "stage": "oof",
+    "calendar_days": 308,
+    "trading_days": 307,
+    "trading_mean_net_bp": 18.59707925206803,
+    "account_mean_enhancement_bp": 0.06242972903507299,
+    "cumulative_net_addition": 0.002235008409449958
+  },
+  {
+    "config": "index-combined-morning-L-5",
+    "market": "sse",
+    "stage": "test_seen",
+    "calendar_days": 176,
+    "trading_days": 176,
+    "trading_mean_net_bp": 20.434690486099246,
+    "account_mean_enhancement_bp": 0.12056184840625596,
+    "cumulative_net_addition": 0.003954159090680607
+  },
+  {
+    "config": "index-combined-morning-L-5",
+    "market": "sse",
+    "stage": "test_unseen",
+    "calendar_days": 82,
+    "trading_days": 82,
+    "trading_mean_net_bp": -67.37180129917498,
+    "account_mean_enhancement_bp": -0.6068177466756619,
+    "cumulative_net_addition": -0.009124216320039192
+  },
+  {
+    "config": "index-combined-morning-L-5",
+    "market": "szse",
+    "stage": "oof",
+    "calendar_days": 308,
+    "trading_days": 307,
+    "trading_mean_net_bp": 32.31264476625537,
+    "account_mean_enhancement_bp": 0.2473691082374508,
+    "cumulative_net_addition": 0.009788425121363407
+  },
+  {
+    "config": "index-combined-morning-L-5",
+    "market": "szse",
+    "stage": "test_seen",
+    "calendar_days": 176,
+    "trading_days": 176,
+    "trading_mean_net_bp": 11.260070709865703,
+    "account_mean_enhancement_bp": 0.0990046700989832,
+    "cumulative_net_addition": 0.0030621390729770326
+  },
+  {
+    "config": "index-combined-morning-L-5",
+    "market": "szse",
+    "stage": "test_unseen",
+    "calendar_days": 82,
+    "trading_days": 82,
+    "trading_mean_net_bp": -39.670926944338774,
+    "account_mean_enhancement_bp": -0.37486194489804986,
+    "cumulative_net_addition": -0.005188950300786589
+  },
+  {
+    "config": "index-separate-close-A-1",
+    "market": "sse",
+    "stage": "oof",
+    "calendar_days": 308,
+    "trading_days": 307,
+    "trading_mean_net_bp": -14.305140040263158,
+    "account_mean_enhancement_bp": -0.02984696604413172,
+    "cumulative_net_addition": -0.001319506982384315
+  },
+  {
+    "config": "index-separate-close-A-1",
+    "market": "sse",
+    "stage": "test_seen",
+    "calendar_days": 176,
+    "trading_days": 176,
+    "trading_mean_net_bp": -1.6640613925844407,
+    "account_mean_enhancement_bp": -2.926299361538249e-07,
+    "cumulative_net_addition": 2.3859425633421323e-05
+  },
+  {
+    "config": "index-separate-close-A-1",
+    "market": "sse",
+    "stage": "test_unseen",
+    "calendar_days": 82,
+    "trading_days": 82,
+    "trading_mean_net_bp": -23.4154842690894,
+    "account_mean_enhancement_bp": -0.041063716834677945,
+    "cumulative_net_addition": -0.0006408214824973654
+  },
+  {
+    "config": "index-separate-close-A-1",
+    "market": "szse",
+    "stage": "oof",
+    "calendar_days": 308,
+    "trading_days": 307,
+    "trading_mean_net_bp": 14.044163620522816,
+    "account_mean_enhancement_bp": 0.024886233759381756,
+    "cumulative_net_addition": 0.0009838497782886512
+  },
+  {
+    "config": "index-separate-close-A-1",
+    "market": "szse",
+    "stage": "test_seen",
+    "calendar_days": 176,
+    "trading_days": 176,
+    "trading_mean_net_bp": 3.658004990680499,
+    "account_mean_enhancement_bp": 0.003287370003282146,
+    "cumulative_net_addition": 8.077949196026999e-05
+  },
+  {
+    "config": "index-separate-close-A-1",
+    "market": "szse",
+    "stage": "test_unseen",
+    "calendar_days": 82,
+    "trading_days": 82,
+    "trading_mean_net_bp": -9.299578167461686,
+    "account_mean_enhancement_bp": -0.022089173115038135,
+    "cumulative_net_addition": -0.00032062605819805067
+  },
+  {
+    "config": "index-separate-close-A-10",
+    "market": "sse",
+    "stage": "oof",
+    "calendar_days": 308,
+    "trading_days": 307,
+    "trading_mean_net_bp": -21.19160077031284,
+    "account_mean_enhancement_bp": -0.25254982557752104,
+    "cumulative_net_addition": -0.010612987298882657
+  },
+  {
+    "config": "index-separate-close-A-10",
+    "market": "sse",
+    "stage": "test_seen",
+    "calendar_days": 176,
+    "trading_days": 176,
+    "trading_mean_net_bp": -1.1758119513812086,
+    "account_mean_enhancement_bp": -0.013948540700465325,
+    "cumulative_net_addition": -0.0003274101909992431
+  },
+  {
+    "config": "index-separate-close-A-10",
+    "market": "sse",
+    "stage": "test_unseen",
+    "calendar_days": 82,
+    "trading_days": 82,
+    "trading_mean_net_bp": -44.083179517133054,
+    "account_mean_enhancement_bp": -0.6992902054601662,
+    "cumulative_net_addition": -0.010697127542039326
+  },
+  {
+    "config": "index-separate-close-A-10",
+    "market": "szse",
+    "stage": "oof",
+    "calendar_days": 308,
+    "trading_days": 307,
+    "trading_mean_net_bp": -11.673727411639977,
+    "account_mean_enhancement_bp": -0.13696765752567233,
+    "cumulative_net_addition": -0.00560494120650733
+  },
+  {
+    "config": "index-separate-close-A-10",
+    "market": "szse",
+    "stage": "test_seen",
+    "calendar_days": 176,
+    "trading_days": 176,
+    "trading_mean_net_bp": -3.7122086061505173,
+    "account_mean_enhancement_bp": -0.04183357780698047,
+    "cumulative_net_addition": -0.0013564921391590503
+  },
+  {
+    "config": "index-separate-close-A-10",
+    "market": "szse",
+    "stage": "test_unseen",
+    "calendar_days": 82,
+    "trading_days": 82,
+    "trading_mean_net_bp": -43.89556626877939,
+    "account_mean_enhancement_bp": -0.6028532309146865,
+    "cumulative_net_addition": -0.008514727014383699
+  },
+  {
+    "config": "index-separate-close-A-20",
+    "market": "sse",
+    "stage": "oof",
+    "calendar_days": 308,
+    "trading_days": 307,
+    "trading_mean_net_bp": -20.56143439609195,
+    "account_mean_enhancement_bp": -0.451230514059214,
+    "cumulative_net_addition": -0.0182467014720729
+  },
+  {
+    "config": "index-separate-close-A-20",
+    "market": "sse",
+    "stage": "test_seen",
+    "calendar_days": 176,
+    "trading_days": 176,
+    "trading_mean_net_bp": -8.031868699734009,
+    "account_mean_enhancement_bp": -0.21403630318928174,
+    "cumulative_net_addition": -0.0070262846815315584
+  },
+  {
+    "config": "index-separate-close-A-20",
+    "market": "sse",
+    "stage": "test_unseen",
+    "calendar_days": 82,
+    "trading_days": 82,
+    "trading_mean_net_bp": -46.694316398925174,
+    "account_mean_enhancement_bp": -1.3456291470831223,
+    "cumulative_net_addition": -0.0207071353986173
+  },
+  {
+    "config": "index-separate-close-A-20",
+    "market": "szse",
+    "stage": "oof",
+    "calendar_days": 308,
+    "trading_days": 307,
+    "trading_mean_net_bp": -14.036814872557223,
+    "account_mean_enhancement_bp": -0.3165391082275206,
+    "cumulative_net_addition": -0.012919990489048102
+  },
+  {
+    "config": "index-separate-close-A-20",
+    "market": "szse",
+    "stage": "test_seen",
+    "calendar_days": 176,
+    "trading_days": 176,
+    "trading_mean_net_bp": -6.300029489508463,
+    "account_mean_enhancement_bp": -0.1524174558213577,
+    "cumulative_net_addition": -0.0048107828435875345
+  },
+  {
+    "config": "index-separate-close-A-20",
+    "market": "szse",
+    "stage": "test_unseen",
+    "calendar_days": 82,
+    "trading_days": 82,
+    "trading_mean_net_bp": -47.87023470072972,
+    "account_mean_enhancement_bp": -1.1934326157964903,
+    "cumulative_net_addition": -0.01667086495988912
+  },
+  {
+    "config": "index-separate-close-A-5",
+    "market": "sse",
+    "stage": "oof",
+    "calendar_days": 308,
+    "trading_days": 307,
+    "trading_mean_net_bp": -19.496486873980388,
+    "account_mean_enhancement_bp": -0.1243673771612421,
+    "cumulative_net_addition": -0.005371266586824866
+  },
+  {
+    "config": "index-separate-close-A-5",
+    "market": "sse",
+    "stage": "test_seen",
+    "calendar_days": 176,
+    "trading_days": 176,
+    "trading_mean_net_bp": -1.2421173961955934,
+    "account_mean_enhancement_bp": -0.007617559945530412,
+    "cumulative_net_addition": -0.00023074757401243687
+  },
+  {
+    "config": "index-separate-close-A-5",
+    "market": "sse",
+    "stage": "test_unseen",
+    "calendar_days": 82,
+    "trading_days": 82,
+    "trading_mean_net_bp": -38.7895625701816,
+    "account_mean_enhancement_bp": -0.36304365751693884,
+    "cumulative_net_addition": -0.005574374080940404
+  },
+  {
+    "config": "index-separate-close-A-5",
+    "market": "szse",
+    "stage": "oof",
+    "calendar_days": 308,
+    "trading_days": 307,
+    "trading_mean_net_bp": -6.4887622467498804,
+    "account_mean_enhancement_bp": -0.03609655924057272,
+    "cumulative_net_addition": -0.001400957718781253
+  },
+  {
+    "config": "index-separate-close-A-5",
+    "market": "szse",
+    "stage": "test_seen",
+    "calendar_days": 176,
+    "trading_days": 176,
+    "trading_mean_net_bp": -2.2720080898361696,
+    "account_mean_enhancement_bp": -0.014567766503676914,
+    "cumulative_net_addition": -0.0004781622461674513
+  },
+  {
+    "config": "index-separate-close-A-5",
+    "market": "szse",
+    "stage": "test_unseen",
+    "calendar_days": 82,
+    "trading_days": 82,
+    "trading_mean_net_bp": -36.738707420003415,
+    "account_mean_enhancement_bp": -0.26006758938211394,
+    "cumulative_net_addition": -0.0037155351214545867
+  },
+  {
+    "config": "index-separate-close-L-1",
+    "market": "sse",
+    "stage": "oof",
+    "calendar_days": 308,
+    "trading_days": 307,
+    "trading_mean_net_bp": 7.949514080816832,
+    "account_mean_enhancement_bp": 0.0033125808298530824,
+    "cumulative_net_addition": -0.00017523576502100524
+  },
+  {
+    "config": "index-separate-close-L-1",
+    "market": "sse",
+    "stage": "test_seen",
+    "calendar_days": 176,
+    "trading_days": 176,
+    "trading_mean_net_bp": 24.358580613482346,
+    "account_mean_enhancement_bp": 0.049904737771846015,
+    "cumulative_net_addition": 0.0017004865600039549
+  },
+  {
+    "config": "index-separate-close-L-1",
+    "market": "sse",
+    "stage": "test_unseen",
+    "calendar_days": 82,
+    "trading_days": 82,
+    "trading_mean_net_bp": -67.81725363198284,
+    "account_mean_enhancement_bp": -0.18890475541741122,
+    "cumulative_net_addition": -0.002974260359391757
+  },
+  {
+    "config": "index-separate-close-L-1",
+    "market": "szse",
+    "stage": "oof",
+    "calendar_days": 308,
+    "trading_days": 307,
+    "trading_mean_net_bp": 43.65904604789349,
+    "account_mean_enhancement_bp": 0.06008125590676693,
+    "cumulative_net_addition": 0.0023381233715062525
+  },
+  {
+    "config": "index-separate-close-L-1",
+    "market": "szse",
+    "stage": "test_seen",
+    "calendar_days": 176,
+    "trading_days": 176,
+    "trading_mean_net_bp": 19.642004130857984,
+    "account_mean_enhancement_bp": 0.042654904818168166,
+    "cumulative_net_addition": 0.0012990211822822431
+  },
+  {
+    "config": "index-separate-close-L-1",
+    "market": "szse",
+    "stage": "test_unseen",
+    "calendar_days": 82,
+    "trading_days": 82,
+    "trading_mean_net_bp": -33.64290194338349,
+    "account_mean_enhancement_bp": -0.0673769979906956,
+    "cumulative_net_addition": -0.0009968814870677223
+  },
+  {
+    "config": "index-separate-close-L-10",
+    "market": "sse",
+    "stage": "oof",
+    "calendar_days": 308,
+    "trading_days": 307,
+    "trading_mean_net_bp": 3.5739262841471713,
+    "account_mean_enhancement_bp": 0.0318088426153178,
+    "cumulative_net_addition": 0.00048039430540802323
+  },
+  {
+    "config": "index-separate-close-L-10",
+    "market": "sse",
+    "stage": "test_seen",
+    "calendar_days": 176,
+    "trading_days": 176,
+    "trading_mean_net_bp": 17.044953583123537,
+    "account_mean_enhancement_bp": 0.24310150298250705,
+    "cumulative_net_addition": 0.008287231288945224
+  },
+  {
+    "config": "index-separate-close-L-10",
+    "market": "sse",
+    "stage": "test_unseen",
+    "calendar_days": 82,
+    "trading_days": 82,
+    "trading_mean_net_bp": -73.99252045220359,
+    "account_mean_enhancement_bp": -1.3038826171001827,
+    "cumulative_net_addition": -0.020295335858877665
+  },
+  {
+    "config": "index-separate-close-L-10",
+    "market": "szse",
+    "stage": "oof",
+    "calendar_days": 308,
+    "trading_days": 307,
+    "trading_mean_net_bp": 17.915652904395632,
+    "account_mean_enhancement_bp": 0.18843712530038906,
+    "cumulative_net_addition": 0.006653879838261339
+  },
+  {
+    "config": "index-separate-close-L-10",
+    "market": "szse",
+    "stage": "test_seen",
+    "calendar_days": 176,
+    "trading_days": 176,
+    "trading_mean_net_bp": 10.906678599329208,
+    "account_mean_enhancement_bp": 0.14299640200939748,
+    "cumulative_net_addition": 0.004335900490051484
+  },
+  {
+    "config": "index-separate-close-L-10",
+    "market": "szse",
+    "stage": "test_unseen",
+    "calendar_days": 82,
+    "trading_days": 82,
+    "trading_mean_net_bp": -51.47985577158482,
+    "account_mean_enhancement_bp": -0.838203824476344,
+    "cumulative_net_addition": -0.011838123449155176
+  },
+  {
+    "config": "index-separate-close-L-20",
+    "market": "sse",
+    "stage": "oof",
+    "calendar_days": 308,
+    "trading_days": 307,
+    "trading_mean_net_bp": 1.0819365465707864,
+    "account_mean_enhancement_bp": 0.02707838835412329,
+    "cumulative_net_addition": 4.016313430122584e-05
+  },
+  {
+    "config": "index-separate-close-L-20",
+    "market": "sse",
+    "stage": "test_seen",
+    "calendar_days": 176,
+    "trading_days": 176,
+    "trading_mean_net_bp": 5.9864275641972045,
+    "account_mean_enhancement_bp": 0.11088445937126425,
+    "cumulative_net_addition": 0.0036948894927750797
+  },
+  {
+    "config": "index-separate-close-L-20",
+    "market": "sse",
+    "stage": "test_unseen",
+    "calendar_days": 82,
+    "trading_days": 82,
+    "trading_mean_net_bp": -63.73457998646679,
+    "account_mean_enhancement_bp": -1.8906407293513532,
+    "cumulative_net_addition": -0.029431939295042727
+  },
+  {
+    "config": "index-separate-close-L-20",
+    "market": "szse",
+    "stage": "oof",
+    "calendar_days": 308,
+    "trading_days": 307,
+    "trading_mean_net_bp": 10.024863211687965,
+    "account_mean_enhancement_bp": 0.19865455703794235,
+    "cumulative_net_addition": 0.0065377153837417705
+  },
+  {
+    "config": "index-separate-close-L-20",
+    "market": "szse",
+    "stage": "test_seen",
+    "calendar_days": 176,
+    "trading_days": 176,
+    "trading_mean_net_bp": 7.466540615108434,
+    "account_mean_enhancement_bp": 0.15542167278727895,
+    "cumulative_net_addition": 0.004568015802291491
+  },
+  {
+    "config": "index-separate-close-L-20",
+    "market": "szse",
+    "stage": "test_unseen",
+    "calendar_days": 82,
+    "trading_days": 82,
+    "trading_mean_net_bp": -51.187633827512364,
+    "account_mean_enhancement_bp": -1.45281023227712,
+    "cumulative_net_addition": -0.02052576491503981
+  },
+  {
+    "config": "index-separate-close-L-5",
+    "market": "sse",
+    "stage": "oof",
+    "calendar_days": 308,
+    "trading_days": 307,
+    "trading_mean_net_bp": 4.251831174939651,
+    "account_mean_enhancement_bp": 0.00715835609147244,
+    "cumulative_net_addition": -0.00043105258863850417
+  },
+  {
+    "config": "index-separate-close-L-5",
+    "market": "sse",
+    "stage": "test_seen",
+    "calendar_days": 176,
+    "trading_days": 176,
+    "trading_mean_net_bp": 29.536993598703848,
+    "account_mean_enhancement_bp": 0.26246697613787007,
+    "cumulative_net_addition": 0.009055655567544774
+  },
+  {
+    "config": "index-separate-close-L-5",
+    "market": "sse",
+    "stage": "test_unseen",
+    "calendar_days": 82,
+    "trading_days": 82,
+    "trading_mean_net_bp": -72.4751940448206,
+    "account_mean_enhancement_bp": -0.7144382440334451,
+    "cumulative_net_addition": -0.011088805438740633
+  },
+  {
+    "config": "index-separate-close-L-5",
+    "market": "szse",
+    "stage": "oof",
+    "calendar_days": 308,
+    "trading_days": 307,
+    "trading_mean_net_bp": 25.70432404830153,
+    "account_mean_enhancement_bp": 0.14258519458783808,
+    "cumulative_net_addition": 0.005218832581529668
+  },
+  {
+    "config": "index-separate-close-L-5",
+    "market": "szse",
+    "stage": "test_seen",
+    "calendar_days": 176,
+    "trading_days": 176,
+    "trading_mean_net_bp": 14.632458341085579,
+    "account_mean_enhancement_bp": 0.11772531397676801,
+    "cumulative_net_addition": 0.00360356966723027
+  },
+  {
+    "config": "index-separate-close-L-5",
+    "market": "szse",
+    "stage": "test_unseen",
+    "calendar_days": 82,
+    "trading_days": 82,
+    "trading_mean_net_bp": -43.37787598277932,
+    "account_mean_enhancement_bp": -0.41546499934210357,
+    "cumulative_net_addition": -0.005962155037457135
+  },
+  {
+    "config": "index-separate-morning-A-1",
+    "market": "sse",
+    "stage": "oof",
+    "calendar_days": 308,
+    "trading_days": 307,
+    "trading_mean_net_bp": -6.8939996969021715,
+    "account_mean_enhancement_bp": -0.008784140251922512,
+    "cumulative_net_addition": -0.0003629443186265624
+  },
+  {
+    "config": "index-separate-morning-A-1",
+    "market": "sse",
+    "stage": "test_seen",
+    "calendar_days": 176,
+    "trading_days": 176,
+    "trading_mean_net_bp": -3.790235292673396,
+    "account_mean_enhancement_bp": -0.005758153536951934,
+    "cumulative_net_addition": -0.00011420859237756451
+  },
+  {
+    "config": "index-separate-morning-A-1",
+    "market": "sse",
+    "stage": "test_unseen",
+    "calendar_days": 82,
+    "trading_days": 82,
+    "trading_mean_net_bp": -54.72579514771691,
+    "account_mean_enhancement_bp": -0.09147135681564113,
+    "cumulative_net_addition": -0.00135488399163141
+  },
+  {
+    "config": "index-separate-morning-A-1",
+    "market": "szse",
+    "stage": "oof",
+    "calendar_days": 308,
+    "trading_days": 307,
+    "trading_mean_net_bp": 29.24440656852817,
+    "account_mean_enhancement_bp": 0.05303494840824397,
+    "cumulative_net_addition": 0.0022113397886250963
+  },
+  {
+    "config": "index-separate-morning-A-1",
+    "market": "szse",
+    "stage": "test_seen",
+    "calendar_days": 176,
+    "trading_days": 176,
+    "trading_mean_net_bp": -0.9445084735095137,
+    "account_mean_enhancement_bp": 0.008709373634750928,
+    "cumulative_net_addition": 0.00027045206524043547
+  },
+  {
+    "config": "index-separate-morning-A-1",
+    "market": "szse",
+    "stage": "test_unseen",
+    "calendar_days": 82,
+    "trading_days": 82,
+    "trading_mean_net_bp": -21.05095127554231,
+    "account_mean_enhancement_bp": -0.037891332048883036,
+    "cumulative_net_addition": -0.0005554860984734103
+  },
+  {
+    "config": "index-separate-morning-A-10",
+    "market": "sse",
+    "stage": "oof",
+    "calendar_days": 308,
+    "trading_days": 307,
+    "trading_mean_net_bp": -17.28112303243983,
+    "account_mean_enhancement_bp": -0.20715469542905685,
+    "cumulative_net_addition": -0.008377941162263845
+  },
+  {
+    "config": "index-separate-morning-A-10",
+    "market": "sse",
+    "stage": "test_seen",
+    "calendar_days": 176,
+    "trading_days": 176,
+    "trading_mean_net_bp": 1.7757238143245044,
+    "account_mean_enhancement_bp": 0.017224027995433076,
+    "cumulative_net_addition": 0.0005949227852071871
+  },
+  {
+    "config": "index-separate-morning-A-10",
+    "market": "sse",
+    "stage": "test_unseen",
+    "calendar_days": 82,
+    "trading_days": 82,
+    "trading_mean_net_bp": -54.804292252929,
+    "account_mean_enhancement_bp": -0.8381922261354487,
+    "cumulative_net_addition": -0.01247732354388422
+  },
+  {
+    "config": "index-separate-morning-A-10",
+    "market": "szse",
+    "stage": "oof",
+    "calendar_days": 308,
+    "trading_days": 307,
+    "trading_mean_net_bp": -5.662016439529587,
+    "account_mean_enhancement_bp": -0.06490402953743948,
+    "cumulative_net_addition": -0.002262200481556321
+  },
+  {
+    "config": "index-separate-morning-A-10",
+    "market": "szse",
+    "stage": "test_seen",
+    "calendar_days": 176,
+    "trading_days": 176,
+    "trading_mean_net_bp": -4.590334266257621,
+    "account_mean_enhancement_bp": -0.06019491102530446,
+    "cumulative_net_addition": -0.0019675647751008995
+  },
+  {
+    "config": "index-separate-morning-A-10",
+    "market": "szse",
+    "stage": "test_unseen",
+    "calendar_days": 82,
+    "trading_days": 82,
+    "trading_mean_net_bp": -41.53417560590941,
+    "account_mean_enhancement_bp": -0.563425421586234,
+    "cumulative_net_addition": -0.007783814715478852
+  },
+  {
+    "config": "index-separate-morning-A-20",
+    "market": "sse",
+    "stage": "oof",
+    "calendar_days": 308,
+    "trading_days": 307,
+    "trading_mean_net_bp": -17.287766841543228,
+    "account_mean_enhancement_bp": -0.38832278774677437,
+    "cumulative_net_addition": -0.015410523652442644
+  },
+  {
+    "config": "index-separate-morning-A-20",
+    "market": "sse",
+    "stage": "test_seen",
+    "calendar_days": 176,
+    "trading_days": 176,
+    "trading_mean_net_bp": -4.871016541748799,
+    "account_mean_enhancement_bp": -0.1376565331796545,
+    "cumulative_net_addition": -0.004493138051475969
+  },
+  {
+    "config": "index-separate-morning-A-20",
+    "market": "sse",
+    "stage": "test_unseen",
+    "calendar_days": 82,
+    "trading_days": 82,
+    "trading_mean_net_bp": -50.709790727127114,
+    "account_mean_enhancement_bp": -1.397183150580989,
+    "cumulative_net_addition": -0.02091316646479672
+  },
+  {
+    "config": "index-separate-morning-A-20",
+    "market": "szse",
+    "stage": "oof",
+    "calendar_days": 308,
+    "trading_days": 307,
+    "trading_mean_net_bp": -9.695064688218283,
+    "account_mean_enhancement_bp": -0.2223428244412144,
+    "cumulative_net_addition": -0.008636140774697126
+  },
+  {
+    "config": "index-separate-morning-A-20",
+    "market": "szse",
+    "stage": "test_seen",
+    "calendar_days": 176,
+    "trading_days": 176,
+    "trading_mean_net_bp": -8.041913336932934,
+    "account_mean_enhancement_bp": -0.20133743684303262,
+    "cumulative_net_addition": -0.006482250040879466
+  },
+  {
+    "config": "index-separate-morning-A-20",
+    "market": "szse",
+    "stage": "test_unseen",
+    "calendar_days": 82,
+    "trading_days": 82,
+    "trading_mean_net_bp": -44.946812194720025,
+    "account_mean_enhancement_bp": -1.1344425934664006,
+    "cumulative_net_addition": -0.01556603880692749
+  },
+  {
+    "config": "index-separate-morning-A-5",
+    "market": "sse",
+    "stage": "oof",
+    "calendar_days": 308,
+    "trading_days": 307,
+    "trading_mean_net_bp": -14.964927944324357,
+    "account_mean_enhancement_bp": -0.09106787842097361,
+    "cumulative_net_addition": -0.003633273433930372
+  },
+  {
+    "config": "index-separate-morning-A-5",
+    "market": "sse",
+    "stage": "test_seen",
+    "calendar_days": 176,
+    "trading_days": 176,
+    "trading_mean_net_bp": 7.529324388865302,
+    "account_mean_enhancement_bp": 0.053820202748049814,
+    "cumulative_net_addition": 0.0018427321004846448
+  },
+  {
+    "config": "index-separate-morning-A-5",
+    "market": "sse",
+    "stage": "test_unseen",
+    "calendar_days": 82,
+    "trading_days": 82,
+    "trading_mean_net_bp": -53.7248308091256,
+    "account_mean_enhancement_bp": -0.43049971747700594,
+    "cumulative_net_addition": -0.006416731304806714
+  },
+  {
+    "config": "index-separate-morning-A-5",
+    "market": "szse",
+    "stage": "oof",
+    "calendar_days": 308,
+    "trading_days": 307,
+    "trading_mean_net_bp": -0.02975324555870242,
+    "account_mean_enhancement_bp": 0.0062112417625236945,
+    "cumulative_net_addition": 0.0005238953175154934
+  },
+  {
+    "config": "index-separate-morning-A-5",
+    "market": "szse",
+    "stage": "test_seen",
+    "calendar_days": 176,
+    "trading_days": 176,
+    "trading_mean_net_bp": -3.1958509831722384,
+    "account_mean_enhancement_bp": -0.020426148658982665,
+    "cumulative_net_addition": -0.0007191780987574977
+  },
+  {
+    "config": "index-separate-morning-A-5",
+    "market": "szse",
+    "stage": "test_unseen",
+    "calendar_days": 82,
+    "trading_days": 82,
+    "trading_mean_net_bp": -34.374147714208036,
+    "account_mean_enhancement_bp": -0.2501023547718239,
+    "cumulative_net_addition": -0.0034628997801327208
+  },
+  {
+    "config": "index-separate-morning-L-1",
+    "market": "sse",
+    "stage": "oof",
+    "calendar_days": 308,
+    "trading_days": 307,
+    "trading_mean_net_bp": 27.7676961946744,
+    "account_mean_enhancement_bp": 0.0400834585364321,
+    "cumulative_net_addition": 0.0014539866161058944
+  },
+  {
+    "config": "index-separate-morning-L-1",
+    "market": "sse",
+    "stage": "test_seen",
+    "calendar_days": 176,
+    "trading_days": 176,
+    "trading_mean_net_bp": 21.603709832752333,
+    "account_mean_enhancement_bp": 0.04385579305133029,
+    "cumulative_net_addition": 0.0015442453135012238
+  },
+  {
+    "config": "index-separate-morning-L-1",
+    "market": "sse",
+    "stage": "test_unseen",
+    "calendar_days": 82,
+    "trading_days": 82,
+    "trading_mean_net_bp": -41.6915116654497,
+    "account_mean_enhancement_bp": -0.11731703606531804,
+    "cumulative_net_addition": -0.0017469635949667866
+  },
+  {
+    "config": "index-separate-morning-L-1",
+    "market": "szse",
+    "stage": "oof",
+    "calendar_days": 308,
+    "trading_days": 307,
+    "trading_mean_net_bp": 75.46552845352113,
+    "account_mean_enhancement_bp": 0.1217087627595339,
+    "cumulative_net_addition": 0.005006437729376442
+  },
+  {
+    "config": "index-separate-morning-L-1",
+    "market": "szse",
+    "stage": "test_seen",
+    "calendar_days": 176,
+    "trading_days": 176,
+    "trading_mean_net_bp": 13.838778125496233,
+    "account_mean_enhancement_bp": 0.033071669015033014,
+    "cumulative_net_addition": 0.0009892361436395374
+  },
+  {
+    "config": "index-separate-morning-L-1",
+    "market": "szse",
+    "stage": "test_unseen",
+    "calendar_days": 82,
+    "trading_days": 82,
+    "trading_mean_net_bp": -7.6969033395064965,
+    "account_mean_enhancement_bp": -0.019143120215815802,
+    "cumulative_net_addition": -0.0003018395814114704
+  },
+  {
+    "config": "index-separate-morning-L-10",
+    "market": "sse",
+    "stage": "oof",
+    "calendar_days": 308,
+    "trading_days": 307,
+    "trading_mean_net_bp": 9.239049708173997,
+    "account_mean_enhancement_bp": 0.11106280207852902,
+    "cumulative_net_addition": 0.003668126583254562
+  },
+  {
+    "config": "index-separate-morning-L-10",
+    "market": "sse",
+    "stage": "test_seen",
+    "calendar_days": 176,
+    "trading_days": 176,
+    "trading_mean_net_bp": 10.02260778919881,
+    "account_mean_enhancement_bp": 0.14927274094776816,
+    "cumulative_net_addition": 0.004909048204656142
+  },
+  {
+    "config": "index-separate-morning-L-10",
+    "market": "sse",
+    "stage": "test_unseen",
+    "calendar_days": 82,
+    "trading_days": 82,
+    "trading_mean_net_bp": -60.91999882280179,
+    "account_mean_enhancement_bp": -1.0860078146511156,
+    "cumulative_net_addition": -0.01623260454073489
+  },
+  {
+    "config": "index-separate-morning-L-10",
+    "market": "szse",
+    "stage": "oof",
+    "calendar_days": 308,
+    "trading_days": 307,
+    "trading_mean_net_bp": 24.12929043145647,
+    "account_mean_enhancement_bp": 0.2948422546980296,
+    "cumulative_net_addition": 0.011425641314545692
+  },
+  {
+    "config": "index-separate-morning-L-10",
+    "market": "szse",
+    "stage": "test_seen",
+    "calendar_days": 176,
+    "trading_days": 176,
+    "trading_mean_net_bp": 5.853327399017941,
+    "account_mean_enhancement_bp": 0.06269604464492719,
+    "cumulative_net_addition": 0.0017750080412106866
+  },
+  {
+    "config": "index-separate-morning-L-10",
+    "market": "szse",
+    "stage": "test_unseen",
+    "calendar_days": 82,
+    "trading_days": 82,
+    "trading_mean_net_bp": -46.2921364443974,
+    "account_mean_enhancement_bp": -0.7559010700673412,
+    "cumulative_net_addition": -0.01043907989768807
+  },
+  {
+    "config": "index-separate-morning-L-20",
+    "market": "sse",
+    "stage": "oof",
+    "calendar_days": 308,
+    "trading_days": 307,
+    "trading_mean_net_bp": 5.156403655060043,
+    "account_mean_enhancement_bp": 0.11771103922019677,
+    "cumulative_net_addition": 0.0036508712847997745
+  },
+  {
+    "config": "index-separate-morning-L-20",
+    "market": "sse",
+    "stage": "test_seen",
+    "calendar_days": 176,
+    "trading_days": 176,
+    "trading_mean_net_bp": 3.4579051412365835,
+    "account_mean_enhancement_bp": 0.07364707703471314,
+    "cumulative_net_addition": 0.0023499689838476223
+  },
+  {
+    "config": "index-separate-morning-L-20",
+    "market": "sse",
+    "stage": "test_unseen",
+    "calendar_days": 82,
+    "trading_days": 82,
+    "trading_mean_net_bp": -56.887390018132436,
+    "account_mean_enhancement_bp": -1.7323473225176356,
+    "cumulative_net_addition": -0.026040011885689066
+  },
+  {
+    "config": "index-separate-morning-L-20",
+    "market": "szse",
+    "stage": "oof",
+    "calendar_days": 308,
+    "trading_days": 307,
+    "trading_mean_net_bp": 15.418619488226776,
+    "account_mean_enhancement_bp": 0.34733845638694966,
+    "cumulative_net_addition": 0.012919496552635492
+  },
+  {
+    "config": "index-separate-morning-L-20",
+    "market": "szse",
+    "stage": "test_seen",
+    "calendar_days": 176,
+    "trading_days": 176,
+    "trading_mean_net_bp": 1.527493338061476,
+    "account_mean_enhancement_bp": -0.00400529608276338,
+    "cumulative_net_addition": -0.0005501258717375831
+  },
+  {
+    "config": "index-separate-morning-L-20",
+    "market": "szse",
+    "stage": "test_unseen",
+    "calendar_days": 82,
+    "trading_days": 82,
+    "trading_mean_net_bp": -48.732207533645045,
+    "account_mean_enhancement_bp": -1.4126524556138607,
+    "cumulative_net_addition": -0.019511674573234238
+  },
+  {
+    "config": "index-separate-morning-L-5",
+    "market": "sse",
+    "stage": "oof",
+    "calendar_days": 308,
+    "trading_days": 307,
+    "trading_mean_net_bp": 11.905081830643214,
+    "account_mean_enhancement_bp": 0.07198482423206239,
+    "cumulative_net_addition": 0.00237492631780673
+  },
+  {
+    "config": "index-separate-morning-L-5",
+    "market": "sse",
+    "stage": "test_seen",
+    "calendar_days": 176,
+    "trading_days": 176,
+    "trading_mean_net_bp": 18.805160567678996,
+    "account_mean_enhancement_bp": 0.16578794936166502,
+    "cumulative_net_addition": 0.005468281214806834
+  },
+  {
+    "config": "index-separate-morning-L-5",
+    "market": "sse",
+    "stage": "test_unseen",
+    "calendar_days": 82,
+    "trading_days": 82,
+    "trading_mean_net_bp": -63.91021192670607,
+    "account_mean_enhancement_bp": -0.6467256700242596,
+    "cumulative_net_addition": -0.009594628366749455
+  },
+  {
+    "config": "index-separate-morning-L-5",
+    "market": "szse",
+    "stage": "oof",
+    "calendar_days": 308,
+    "trading_days": 307,
+    "trading_mean_net_bp": 33.753462235625676,
+    "account_mean_enhancement_bp": 0.22338902181636708,
+    "cumulative_net_addition": 0.008930225635022998
+  },
+  {
+    "config": "index-separate-morning-L-5",
+    "market": "szse",
+    "stage": "test_seen",
+    "calendar_days": 176,
+    "trading_days": 176,
+    "trading_mean_net_bp": 10.813562751237422,
+    "account_mean_enhancement_bp": 0.08108159622966625,
+    "cumulative_net_addition": 0.0024674917031847657
+  },
+  {
+    "config": "index-separate-morning-L-5",
+    "market": "szse",
+    "stage": "test_unseen",
+    "calendar_days": 82,
+    "trading_days": 82,
+    "trading_mean_net_bp": -38.573926581334376,
+    "account_mean_enhancement_bp": -0.35916892617082846,
+    "cumulative_net_addition": -0.005003933080006699
+  }
+]
