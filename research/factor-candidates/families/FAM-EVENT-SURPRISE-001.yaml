@@ -48,7 +48,7 @@ sources:
   note: logic.observation和prediction逐字摘录；内部报告链接不是外部书目核验。文献范围和局限保留在报告中。
 status: specified
 review: []
-specification_note: 两列定义见同 ID 预注册；按本族研究逻辑补齐。等待 Claude 审核和两市数据准入，未生产、评测或训练。
+specification_note: 两列定义与市场输入合同见预注册。计算按两市的实际因果与数据准入执行。
 direction:
   target: algo_signal_strength
   sign: unknown

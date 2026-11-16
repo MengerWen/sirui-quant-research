@@ -67,7 +67,7 @@ G2 持久根为 `/home/wangly/hdd-store/outputs/sirui/wangly-factor-strategy-com
 
 相关 Windows 测试经专用无窗口 launcher：dashboard 归档与旧生成器 8 项、研究输入 6 项、最终模型适配 6 项、账簿 13 项及新增因子诊断 1 项通过。页面纯 JS 核对合计金额、分段分母、零与缺失、共享筛选和导出；`build.py` 成功生成 11.13 和 11.16，`workspace:audit` 无未跟踪产物。未做浏览器、截图或部署后页面测试。
 
-Claude CLI 实际审核请求返回 `403 Request not allowed`，modelUsage 为空、input/output token 均 0。[原始返回](2026-11-16-factor-evaluation-and-strategy-comparison-evidence/claude-review-r01.json)保留。8 个高频族需要可用的 Claude 审核结论及随后独立数据准入。
+Claude CLI 实际审核请求返回 `403 Request not allowed`，modelUsage 为空、input/output token 均 0。[原始返回](2026-11-16-factor-evaluation-and-strategy-comparison-evidence/claude-review-r01.json)保留。8 个高频族按当前候选规则独立核对因果及数据准入。
 
 | 批次和族 | 两市尚须核实的主要输入 | 生产 / 诊断 / 入模 |
 | --- | --- | --- |
@@ -80,7 +80,7 @@ Claude CLI 实际审核请求返回 `403 Request not allowed`，modelUsage 为�
 | H04 `EVENT-SURPRISE` | 因果前态、状态积分、过去 20 日暴露与状态最小样本 | 未准入 / 无 / 未入模 |
 | H04 `EVENT-SEQUENCE` | 跨通道序号可比性、同钟联合跳跃及完整 10 秒箱 | 未准入 / 无 / 未入模 |
 
-H01–H04 的沪深独立实验和 HALL 联合实验均未运行。两个辅助族未验收：清单登记有 PIT 财务接口，未确认首次披露和历史修订覆盖；未找到基金持仓披露版次、AUM 与收益调整资金流的完整签收输入。续作从 [16 列预注册](../../PLAN/factor_preregister_high_frequency_increment_v1.yaml) 与各族 `specified` 文件接续，先审后做有界数据验收。
+H01–H04 的沪深独立实验和 HALL 联合实验均未运行。两个辅助族未验收：清单登记有 PIT 财务接口，未确认首次披露和历史修订覆盖；未找到基金持仓披露版次、AUM 与收益调整资金流的完整签收输入。续作从 [16 列预注册](../../PLAN/factor_preregister_high_frequency_increment_v1.yaml) 与各族 `specified` 文件接续，按各族条件开展有界数据验收。
 
 ## 产物与清理
 
