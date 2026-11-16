@@ -38,7 +38,7 @@ def emit(event, **values):
     print(json.dumps(dict(event=event, **values), allow_nan=False, ensure_ascii=False), flush=True)
 
 
-def load_candidates(audits, directory, candidates, hot, calendar):
+def load_candidates(audits, directory, candidates, hot, calendar, *, reader=read_development):
     parts, sources, failures = {}, {}, {}
     first, last = min(calendar), max(calendar)
     for audit in audits:
@@ -67,7 +67,7 @@ def load_candidates(audits, directory, candidates, hot, calendar):
             scopes = {by_id[v]['scope'] for v in columns}
             scope, = scopes
             keys = {'market': ['date'], 'stock': ['date', 'code'], 'industry': ['date', 'industry']}[scope]
-            frame = read_development(frame_path, [*keys, *sorted(set(columns.values()))],
+            frame = reader(frame_path, [*keys, *sorted(set(columns.values()))],
                                      first=first, last=last).to_pandas()
             frame['date'] = frame.date.astype(str)
             frame = frame.loc[frame.date.isin(calendar)].copy()

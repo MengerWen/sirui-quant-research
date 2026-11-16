@@ -120,18 +120,25 @@ def review_file(name, root=ROOT):
     return json.loads(raw), dict(path=path.as_posix(), sha256=sha256(raw).hexdigest())
 
 
-def part_matches(path, scope):
+def part_matches(path, scope, *, include_test=False):
     name = PurePosixPath(path).name
     key = {'stock': 'szse', 'market': 'market', 'industry': 'industry'}[scope]
-    return bool(re.fullmatch(rf'{key}(?:-202[45])?\.parquet', name))
+    years = '[456]' if include_test else '[45]'
+    return bool(re.fullmatch(rf'{key}(?:-202{years})?\.parquet', name))
 
 
 def read_development(path, columns, *, first='2024-01-02', last='2025-09-30'):
+    if not '2024-01-02' <= first <= last <= '2025-09-30':
+        raise ValueError('Candidate values must stay within Development')
+    return read_period(path, columns, first=first, last=last)
+
+
+def read_period(path, columns, *, first, last):
     import pyarrow as pa
     import pyarrow.parquet as pq
 
-    if not '2024-01-02' <= first <= last <= '2025-09-30':
-        raise ValueError('Candidate values must stay within Development')
+    if not '2024-01-02' <= first <= last <= '2026-10-30':
+        raise ValueError('Candidate period is outside the frozen input calendar')
     kind = pq.read_schema(path).field('date').type
     if pa.types.is_dictionary(kind):
         kind = kind.value_type
@@ -145,7 +152,7 @@ def read_development(path, columns, *, first='2024-01-02', last='2025-09-30'):
     return pq.read_table(path, columns=columns, filters=[('date', '>=', first), ('date', '<=', last)])
 
 
-def signed_sources(inventory, root=ROOT):
+def signed_sources(inventory, root=ROOT, *, include_test=False):
     by_id = {r['variant_id']: r for r in inventory['candidates']}
     sources = {}
 
@@ -154,7 +161,7 @@ def signed_sources(inventory, root=ROOT):
             receipt = dict(receipt, path=receipt['native_path'])
         for variant in set(ids) & by_id.keys():
             scope = by_id[variant]['scope']
-            paths = [r for r in files or [] if part_matches(r['path'], scope)]
+            paths = [r for r in files or [] if part_matches(r['path'], scope, include_test=include_test)]
             if not paths and manifest is None:
                 raise ValueError(f'{variant}: no Development objects in {report["path"]}')
             loc = PurePosixPath((paths or [manifest])[0]['path'])
@@ -228,7 +235,7 @@ def signed_sources(inventory, root=ROOT):
     return sources
 
 
-def native_audit(inventory, account, export=None):
+def native_audit(inventory, account, export=None, *, include_test=False):
     import _bootstrap
     import pyarrow.parquet as pq
     from algobench.artifact_io import ObjectPublication
@@ -238,8 +245,9 @@ def native_audit(inventory, account, export=None):
         raise ValueError('Read candidate values on their native account')
     if export is not None:
         export = export.absolute()
+        prefix = 'wenjie-factor-strategy-comparison-' if include_test else 'wenjie-szse344-d24-p0-'
         if (account != 'wenjie' or export.parent != Path('/tmp')
-                or not export.name.startswith('wenjie-szse344-d24-p0-') or export.exists()):
+                or not export.name.startswith(prefix) or export.exists()):
             raise ValueError('Expected a new task-scoped wenjie projection directory')
         export.mkdir(mode=0o700)
     candidates = {r['variant_id']: r for r in inventory['candidates']}
@@ -272,7 +280,7 @@ def native_audit(inventory, account, export=None):
                 manifest = check_control(source['manifest'])
                 declared = manifest['files']
                 if not parts:
-                    parts = [r for r in declared if part_matches(r['path'], candidates[vid]['scope'])]
+                    parts = [r for r in declared if part_matches(r['path'], candidates[vid]['scope'], include_test=include_test)]
                 if not {(r['path'], r['sha256']) for r in parts} <= {
                         (r['path'], r['sha256']) for r in declared}:
                     raise ValueError('manifest differs from registered objects')
@@ -292,7 +300,8 @@ def native_audit(inventory, account, export=None):
                 raise ValueError(f'ambiguous signed identity: {path}')
             by_path[path][1].append(vid)
 
-    with TemporaryDirectory(prefix=f'{account}-szse344-d24-verify-') as directory:
+    task = 'factor-strategy-comparison' if include_test else 'szse344-d24'
+    with TemporaryDirectory(prefix=f'{account}-{task}-verify-') as directory:
         for path, (record, variants) in by_path.items():
             local = Path(directory) / PurePosixPath(path).name
             try:
@@ -319,7 +328,8 @@ def native_audit(inventory, account, export=None):
                             columns=resolved, status='verified')
                 if export is not None and resolved:
                     keys = [name for name in ('date', 'code', 'industry') if name in schema]
-                    development = read_development(local, [*keys, *sorted(set(resolved.values()))])
+                    development = read_period(local, [*keys, *sorted(set(resolved.values()))],
+                        first='2024-01-02', last='2026-10-30' if include_test else '2025-09-30')
                     target = export / (record['sha256'] + '.parquet')
                     with target.open('xb') as handle:
                         pq.write_table(development, handle, compression='zstd')
@@ -342,9 +352,13 @@ if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--native', choices=('wenjie', 'wangly'))
     parser.add_argument('--export-development', type=Path)
+    parser.add_argument('--include-test', action='store_true')
+    parser.add_argument('--group', choices=('G1', 'G2', 'G3', 'G4', 'G5', 'G6'))
     args = parser.parse_args()
     result = metadata()
-    result['signed_sources'] = signed_sources(result)
+    if args.group:
+        result['candidates'] = [r for r in result['candidates'] if r['group'] == args.group]
+    result['signed_sources'] = signed_sources(result, include_test=args.include_test)
     if args.native:
-        result = native_audit(result, args.native, export=args.export_development)
+        result = native_audit(result, args.native, export=args.export_development, include_test=args.include_test)
     print(json.dumps(result, ensure_ascii=False, indent=2, allow_nan=False))
