@@ -1,4 +1,4 @@
-"""将已签收的 G2 开发期预测接入中证2000扣费账簿。"""
+"""将已签收的沪市或深市候选预测接入中证2000扣费账簿。"""
 from __future__ import annotations
 
 import argparse
@@ -24,7 +24,7 @@ from baseline_base_sources import build_price_days, model_days, read_price_sourc
 from baseline_fill_inputs import FillInputs
 from replay_baseline_d2e_fills import ROOT, publish, scope_sample
 from run_baseline_base_position import (
-    configurations, digest, emit, load_market, previous_checkpoint, seal_json, verified_payload,
+    configurations, digest, emit, load_market, previous_checkpoint, read_artifact, seal_json, verified_payload,
 )
 from run_baseline_fill_rules import verify_context
 
@@ -67,19 +67,60 @@ def read_g2(inputs, document, dates):
     return pd.concat(tables, ignore_index=True), receipts
 
 
-def replace_scores(signals, predictions, west_codes):
+def replace_scores(signals, predictions, market_codes):
     keys = ['date', 'horizon', 'code']
     if signals.duplicated(keys).any() or predictions.duplicated(keys).any():
         raise ContractError('Duplicate factor comparison keys')
     result = signals.copy()
-    selected = result.code.isin(west_codes)
+    selected = result.code.isin(market_codes)
     source = predictions.set_index(keys, verify_integrity=True).score
     wanted = pd.MultiIndex.from_frame(result.loc[selected, keys])
     scores = source.reindex(wanted).to_numpy(float)
     if not np.isfinite(scores).all():
-        raise ContractError('G2 misses an admitted baseline stock-day')
+        raise ContractError('Candidate misses an admitted baseline stock-day')
     result.loc[selected, 'score'] = scores
     return result
+
+
+def read_sse_model(model_source, directory, dates):
+    reference = model_source['complete']
+    local = directory / 'complete.json'
+    if digest(local) != reference['sha256']:
+        raise ContractError('Shanghai model completion SHA differs')
+    record = json.loads(local.read_bytes())
+    if (record['schema'] != 'sse-factor-extension-result-v1' or record['version_id'] != 'SSE+'
+            or record['status'] != 'complete' or record['oof_days'] != 308 or record['test_days'] != 258
+            or record['models'] != 50 or not 0 < record['retained'] <= 165
+            or str(Path(reference['path']).parent / 'predictions.parquet') != record['scores']['path']):
+        raise ContractError('Shanghai model completion identity differs')
+    table = read_artifact(record['scores'], directory)
+    if (list(table.columns) != ['date', 'code', 'score', 'horizon']
+            or sorted(set(table.date)) != dates or set(table.horizon) != set(HORIZONS)
+            or len(table) != record['scores']['rows'] or not np.isfinite(table.score).all()):
+        raise ContractError('Shanghai model scores do not match the replay')
+    return table, record
+
+
+def paired_signal(baseline, carry, predictions, dates):
+    from baseline_fill_evaluation import signal
+    from run_sse_candidate_diagnostics import merged_returns
+
+    keys = ['date', 'horizon', 'code']
+    paired = merged_returns(baseline, carry).merge(
+        predictions.rename(columns={'score': 'candidate_score'}),
+        on=keys, how='left', validate='one_to_one')
+    if not np.isfinite(paired[['score', 'candidate_score', 'label']]).all().all():
+        raise ContractError('Shanghai matched signal or outcome is absent')
+    rows = {name: {} for name in ('B0', 'SSE+')}
+    for horizon in HORIZONS:
+        parts = {day: part for day, part in paired.loc[paired.horizon.eq(horizon)].groupby('date')}
+        if sorted(parts) != dates:
+            raise ContractError('Shanghai matched signal calendar differs')
+        for name, field in (('B0', 'score'), ('SSE+', 'candidate_score')):
+            rows[name][horizon] = [
+                signal(part[field].to_numpy(), part.label.to_numpy(), np.ones(len(part), dtype=bool))
+                for part in (parts[day] for day in dates)]
+    return rows
 
 
 def baseline_gate(rows, config, signed, count):
@@ -155,16 +196,20 @@ def run(cfg, control, output, objects, revision):
         raise ContractError('Expected 308 Development sessions')
     model_source = cfg.get('candidate_model')
     version = model_source['version_id'] if model_source else 'G2'
-    if version != 'G2':
-        raise ContractError('G2 adapter requires the registered G2 model source')
+    if version not in ('G2', 'SSE+'):
+        raise ContractError('Unsupported candidate model version')
     dates = full_dates if model_source else oof_dates
     origin = Path(cfg['attribution_source'])
     signed, source_sha = ObjectPublication.for_path(origin).read_json(origin / 'aggregate.json', with_sha256=True)
     if source_sha != cfg['aggregate_sha256']:
         raise ContractError('Prepared aggregate hash differs')
     prepared = signed['identity']['science']
-    west, west_sha, ws, wc = load_market(cfg, 'wangly', control, origin, full_dates, prepared, pilot=False)
-    east, east_sha, es, ec = load_market(cfg, 'wenjie', control, origin, full_dates, prepared, pilot=False)
+    prepared_control = Path(cfg.get('prepared_control', str(control)))
+    if (prepared_control.parent != control.parent or not prepared_control.name.startswith(('wangly-factor-strategy-comparison-', 'wangly-baseline-g2-'))
+            or prepared_control.resolve() != prepared_control):
+        raise ContractError('Unexpected prepared market control root')
+    west, west_sha, ws, wc = load_market(cfg, 'wangly', prepared_control, origin, full_dates, prepared, pilot=False)
+    east, east_sha, es, ec = load_market(cfg, 'wenjie', prepared_control, origin, full_dates, prepared, pilot=False)
     if west['stages'] != east['stages'] or any(west['stages'][day] != 'oof' for day in oof_dates):
         raise ContractError('The two markets use different Development coverage')
     stages = [west['stages'][day] for day in dates]
@@ -175,15 +220,24 @@ def run(cfg, control, output, objects, revision):
     if old_sha != cfg['baseline_result']['sha256'] or old['fees'] != dict(buy=BUY_FEE, sell=SELL_FEE):
         raise ContractError('Fee baseline identity differs')
     identity = dict(schema='csi2000-versioned-comparison-v1' if model_source else 'csi2000-g2-development-v1',
-                    revision=revision, d24_sha256=digest(D24),
+                    revision=revision,
                     baseline_sha256=old_sha, prepared_sha256=source_sha,
                     manifests=dict(wangly=west_sha, wenjie=east_sha), dates=dates,
                     fees=dict(buy=BUY_FEE, sell=SELL_FEE), trade_fractions=cfg['trade_fractions'])
+    if version == 'G2':
+        identity['d24_sha256'] = digest(D24)
+    shanghai_model = version == 'SSE+'
+    signal_rows = None
     if model_source:
         identity['candidate_model'] = model_source
         identity['versions'] = [dict(version_id='B0', parent_version_id=None,
             markets=dict(sse='sse340', szse='szse344')),
-            dict(version_id=version, parent_version_id='B0', markets=dict(sse='sse340', szse=version))]
+            dict(version_id=version, parent_version_id='B0', markets=(
+                dict(sse=version, szse='szse344') if shanghai_model else dict(sse='sse340', szse=version)))]
+    if shanghai_model:
+        predictions, completed_model = read_sse_model(model_source, control / 'model', dates)
+        signal_rows = paired_signal(es, ec, predictions, dates)
+        identity['sse_model'] = completed_model
     jobs = [(name, c) for name in ('baseline', version) for c in configurations(cfg)]
     results, todo = {}, []
     for name, config in jobs:
@@ -196,8 +250,10 @@ def run(cfg, control, output, objects, revision):
     cpu = 0.
     if todo:
         inputs = FillInputs('wangly', control)
-        predictions, receipts = read_g2(inputs, json.loads(D24.read_bytes()), oof_dates)
-        if model_source:
+        receipts = []
+        if not shanghai_model:
+            predictions, receipts = read_g2(inputs, json.loads(D24.read_bytes()), oof_dates)
+        if model_source and not shanghai_model:
             from run_factor_model_comparison import read_test_predictions
             from algobench.ml.contracts import logical_hash
 
@@ -225,7 +281,8 @@ def run(cfg, control, output, objects, revision):
         signals = signals.loc[signals.date.isin(dates)].copy()
         carry = pd.concat([wc, ec], ignore_index=True)
         carry = carry.loc[carry.date.isin(dates)].copy()
-        changed = replace_scores(signals, predictions, set(np.asarray(codes)[~shanghai]))
+        market = shanghai if shanghai_model else ~shanghai
+        changed = replace_scores(signals, predictions, set(np.asarray(codes)[market]))
         models = {name: model_days(frame, carry, days, codes)
                   for name, frame in (('baseline', signals), (version, changed))}
         global WORK
@@ -249,6 +306,8 @@ def run(cfg, control, output, objects, revision):
                   base=old['base'], initial=old['initial'], series={}, statistics={}, primary={})
     if model_source:
         result.update(stages=stages, trading={}, statistics_by_period={}, metrics_by_period={})
+    if signal_rows is not None:
+        result['paired_signal'] = signal_rows
     result['base'] = {key: value[:len(dates)] for key, value in result['base'].items()}
     for config in configurations(cfg):
         left, right = (results[name, config.key] for name in ('baseline', version))
@@ -275,7 +334,8 @@ def run(cfg, control, output, objects, revision):
     if model_source:
         for primary in result['statistics_by_period'].values():
             observed = {key: row['lags']['5']['p_normal'] for key, row in primary.items()}
-            missing = {f'{candidate}/{key}': None for candidate in ('H01','H02','H03','H04','HALL') for key in primary}
+            reserved = () if shanghai_model else ('H01', 'H02', 'H03', 'H04', 'HALL')
+            missing = {f'{candidate}/{key}': None for candidate in reserved for key in primary}
             adjusted = holm({**observed, **missing})
             for key, row in primary.items():
                 row['holm_p'] = adjusted[key]

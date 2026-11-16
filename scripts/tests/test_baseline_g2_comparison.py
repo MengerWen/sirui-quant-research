@@ -8,7 +8,7 @@ import pytest
 import _bootstrap
 from algobench.ml.contracts import ContractError
 from baseline_base_evaluation import Configuration
-from run_baseline_g2_comparison import D24, ROOT, baseline_gate, member_records, period_metrics, replace_scores
+from run_baseline_g2_comparison import D24, ROOT, baseline_gate, member_records, paired_signal, period_metrics, replace_scores
 
 
 def test_frozen_g2_grid_matches_registered_models_and_rejects_missing_or_changed_members():
@@ -72,3 +72,21 @@ def test_period_metrics_start_from_previous_marks_and_sum_market_amounts():
     assert seen['all']['excess'] == pytest.approx(1/110)
     assert seen['sh']['excess'] == pytest.approx(-5/30)
     assert result['all']['markets']['all']['absolute'] == pytest.approx(.25)
+
+
+def test_shanghai_signal_pairs_original_and_replacement_on_same_stock_days():
+    dates = ['2024-07-01']
+    keys = ['date', 'horizon', 'code']
+    rows = pd.DataFrame(dict(date=dates*6, horizon=['morning']*3+['close']*3,
+        code=['600001', '600002', '600003']*2, score=[1., 2., 3.]*2,
+        long_entry_fraction=1., long_exit_fraction=1., long_entry_price=10.,
+        long_exit_price=[10.05, 10.2, 10.3]*2))
+    carry = pd.DataFrame(columns=[*keys, 'side', 'entry_fraction', 'entry_price', 'realized_fraction',
+        'exit_stamp', 'exit_fraction', 'exit_price', 'terminal', 'terminal_stamp', 'terminal_price'])
+    predictions = rows[keys].assign(score=[3., 2., 1.]*2)
+    result = paired_signal(rows, carry, predictions, dates)
+    for horizon in ('morning', 'close'):
+        assert result['B0'][horizon][0][1:] == pytest.approx([1., 3, 3])
+        assert result['SSE+'][horizon][0][1:] == pytest.approx([-1., 3, 3])
+    with pytest.raises(ContractError, match='absent'):
+        paired_signal(rows, carry, predictions.iloc[1:], dates)
