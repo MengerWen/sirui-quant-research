@@ -79,3 +79,13 @@
 深市从锁定来源复原默认 Python 环境后通过依赖审计。两市正式运行使用 Python 3.14、NumPy 2.4.6、pandas 2.3.3、PyArrow 25.0.0，guard 内存上限为 100 GiB，交换区上限为 0，正式阶段无 OOM 事件。
 
 正式聚合对象 `/home/wangly/hdd-store/outputs/sirui/wangly-csi2000-base-position-20261116-01a1e30d/aggregate.json` 共 16,911,984 字节，SHA-256 为 `31c47dec036a2db434ce69377e3e415db5e957ef3e6b2c18784e36887e435074`。原生对象回读、Windows 复核和 11.16 展示生成使用同一个哈希。 [运行收据](2026-11-16-csi2000-baseline-implementation-evidence/run-receipt.json)
+
+## 发布与收尾
+
+[11.16 日报](https://internship-dashboard.mengerwenjie.workers.dev/#/daily/2026-11-16)及[交互展示](https://internship-dashboard.mengerwenjie.workers.dev/#/daily/2026-11-16/show)已发布。最终部署源码为 `29fbc05fb6602c66614108e5c1011a4df85b475c`，Cloudflare Worker 版本为 `1121335a-b477-4cf1-89bf-44f1fe176051`。构建按首次提交的 Git 时间记录发布时间。11.9 两个原文件的 SHA-256 与任务开始时一致。 [网站发布收据](https://github.com/MengerWen/internship-dashboard/blob/916ed8c3029b7f6cdd38736b3d00f0e43bd9ce81/artifacts/csi2000-base-position-20261116/release-receipt.json)
+
+从沪市正式准备开始至聚合结果签收为 9 分 48 秒，包含输入中转及等待深市环境恢复。两市正式计算均无交易窗口扣时。沪市用本机中转 30 个派生文件，共 30,916,638 字节，汇总账户按签收逐个校验。Guard 的 I/O 计数与两市 S3 盘点见收尾收据。
+
+本任务移除沪市 73 个、深市 254 个热暂存文件，逻辑体积分别为 31,726,654 和 136,007,747 字节。本机移除中转、测试和发布日志共 46 个文件、48,175,851 字节。两市正式准备、正式回放和代表日试跑的签收对象继续留在原任务 S3，用于恢复和与后续模型同口径核对。沪市 68 个对象共 31,719,077 字节，深市 197 个对象共 104,661,974 字节。需要恢复时按生产方清单回读两市分片，沪市派生输入经本机中转后再运行汇总账户的 `evaluate --resume`。环境和其他任务材料保留。 [收尾收据](2026-11-16-csi2000-baseline-implementation-evidence/closeout.json)
+
+本次参考：executing-plans、Code、backtest-expert、shuorenhua、frontend-design、web-design-guidelines。

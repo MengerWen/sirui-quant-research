@@ -1,0 +1,228 @@
+{
+  "report_commit": "9830095363e5d4875fe5646901c76d98884484ef",
+  "business_revision": "d793c15fd1911f546e734dda2052c78cc07bf708",
+  "dashboard_deployment_source": "29fbc05fb6602c66614108e5c1011a4df85b475c",
+  "dashboard_receipt_commit": "916ed8c3029b7f6cdd38736b3d00f0e43bd9ce81",
+  "worker_version": "1121335a-b477-4cf1-89bf-44f1fe176051",
+  "formal_wall_seconds_from_first_prepare": 588.195775,
+  "scope_guards": {
+    "wenjie": {
+      "prepare-formal-r1.guard": {
+        "path": "/home/wenjie/hdd-store/outputs/sirui/algobench/reports/guard/csi2000-prepare-formal_20261116T070217Z_e089bfe582a34f5abdc8bdf465192a84.json",
+        "sha256": "aae61cd27142ce145450486baf70ea38d970d4198597b88d99631498df0657b5",
+        "start": "2026-11-16T07:02:17.135145Z",
+        "end": "2026-11-16T07:04:45.037059Z",
+        "exit_code": 0,
+        "frozen_seconds": 0,
+        "io": {
+          "io_read_bytes": 0,
+          "io_read_operations": 58826,
+          "io_write_bytes": 0,
+          "io_write_operations": 10183,
+          "memory_current_end_bytes": 51793920,
+          "memory_peak_bytes": 1061494784,
+          "swap_peak_bytes": 0
+        }
+      },
+      "prepare-pilot-r1.guard": {
+        "path": "/home/wenjie/hdd-store/outputs/sirui/algobench/reports/guard/csi2000-prepare-pilot_20261116T070114Z_6f22f53d9010440b8df04543cfafb85f.json",
+        "sha256": "a72f27188675434f104f69ff912e5f1addbb162aeae7be55b0f15b3b5532c17f",
+        "start": "2026-11-16T07:01:14.913900Z",
+        "end": "2026-11-16T07:01:23.593788Z",
+        "exit_code": 0,
+        "frozen_seconds": 0,
+        "io": {
+          "io_read_bytes": 2424832,
+          "io_read_operations": 14644,
+          "io_write_bytes": 4087808,
+          "io_write_operations": 802,
+          "memory_current_end_bytes": 30453760,
+          "memory_peak_bytes": 871559168,
+          "swap_peak_bytes": 0
+        }
+      }
+    },
+    "wangly": {
+      "evaluate-formal-r1.guard": {
+        "path": "/home/wangly/hdd-store/outputs/sirui/algobench/reports/guard/csi2000-evaluate-formal_20261116T071131Z_776e0ba597fb4dff9c8a3228fbfc9f1a.json",
+        "sha256": "96adbc4169d42392e6f1ebf669657f52e2f695e3e3313b34efe5a63b31e98e9d",
+        "start": "2026-11-16T07:11:31.616733Z",
+        "end": "2026-11-16T07:12:00.913509Z",
+        "exit_code": 0,
+        "frozen_seconds": 0,
+        "io": {
+          "io_read_bytes": 425984,
+          "io_read_operations": 15340,
+          "io_write_bytes": 0,
+          "io_write_operations": 1056,
+          "memory_current_end_bytes": 41852928,
+          "memory_peak_bytes": 4341841920,
+          "swap_peak_bytes": 0
+        }
+      },
+      "evaluate-formal-r2.guard": {
+        "path": "/home/wangly/hdd-store/outputs/sirui/algobench/reports/guard/csi2000-evaluate-formal_20261116T071319Z_75b361b0b0c248c2a1f88cbbd2f64f45.json",
+        "sha256": "36bfd82cf3c2e699faeb85c590c0545ac38fae980017e2f30e268ee110dca8be",
+        "start": "2026-11-16T07:13:19.947124Z",
+        "end": "2026-11-16T07:13:29.178106Z",
+        "exit_code": 0,
+        "frozen_seconds": 0,
+        "io": {
+          "io_read_bytes": 0,
+          "io_read_operations": 12984,
+          "io_write_bytes": 0,
+          "io_write_operations": 25,
+          "memory_current_end_bytes": 19771392,
+          "memory_peak_bytes": 797794304,
+          "swap_peak_bytes": 0
+        }
+      },
+      "evaluate-pilot-r1.guard": {
+        "path": "/home/wangly/hdd-store/outputs/sirui/algobench/reports/guard/csi2000-evaluate-pilot_20261116T070901Z_a61fca13c6d74efaa892ae3666f3d034.json",
+        "sha256": "51180261d33984f53b91474efe83facace46acb74c37731ec4d1bf1f01a87c51",
+        "start": "2026-11-16T07:09:01.143456Z",
+        "end": "2026-11-16T07:09:39.436622Z",
+        "exit_code": 0,
+        "frozen_seconds": 0,
+        "io": {
+          "io_read_bytes": 1679360,
+          "io_read_operations": 14182,
+          "io_write_bytes": 0,
+          "io_write_operations": 1056,
+          "memory_current_end_bytes": 37498880,
+          "memory_peak_bytes": 1772814336,
+          "swap_peak_bytes": 0
+        }
+      },
+      "prepare-formal-r1.guard": {
+        "path": "/home/wangly/hdd-store/outputs/sirui/algobench/reports/guard/csi2000-prepare-formal_20261116T070939Z_996c43d0f03440389b91f9e1783260ce.json",
+        "sha256": "764070ce64d3f81507721ce3e8d026087b04f6d26ff6b60d8223ba08174c067a",
+        "start": "2026-11-16T07:09:39.602089Z",
+        "end": "2026-11-16T07:11:31.421326Z",
+        "exit_code": 0,
+        "frozen_seconds": 0,
+        "io": {
+          "io_read_bytes": 655360,
+          "io_read_operations": 43405,
+          "io_write_bytes": 0,
+          "io_write_operations": 11975,
+          "memory_current_end_bytes": 70230016,
+          "memory_peak_bytes": 1281814528,
+          "swap_peak_bytes": 0
+        }
+      },
+      "prepare-pilot-r1.guard": {
+        "path": "/home/wangly/hdd-store/outputs/sirui/algobench/reports/guard/csi2000-prepare-pilot_20261116T070846Z_578f091ccbc84f19bb2ae7f2a9ca5a1b.json",
+        "sha256": "bb19f02b4fa543ce436bc80c0d86ec8695577a27bff355a2f0988bf3d59194cf",
+        "start": "2026-11-16T07:08:46.366399Z",
+        "end": "2026-11-16T07:09:00.569723Z",
+        "exit_code": 0,
+        "frozen_seconds": 0,
+        "io": {
+          "io_read_bytes": 30982144,
+          "io_read_operations": 15969,
+          "io_write_bytes": 4087808,
+          "io_write_operations": 937,
+          "memory_current_end_bytes": 38608896,
+          "memory_peak_bytes": 1041002496,
+          "swap_peak_bytes": 0
+        }
+      },
+      "summarize-formal-r1.guard": {
+        "path": "/home/wangly/hdd-store/outputs/sirui/algobench/reports/guard/csi2000-summarize-formal_20261116T071201Z_2743bd6b548548baa56ab3e6c49cf571.json",
+        "sha256": "ff481d60ab9b76ca890d1111a4de8fbf1906fa9d9402ffd1b2101dbdce9d2d8e",
+        "start": "2026-11-16T07:12:01.105396Z",
+        "end": "2026-11-16T07:12:05.330920Z",
+        "exit_code": 0,
+        "frozen_seconds": 0,
+        "io": {
+          "io_read_bytes": 0,
+          "io_read_operations": 12940,
+          "io_write_bytes": 0,
+          "io_write_operations": 1085,
+          "memory_current_end_bytes": 38514688,
+          "memory_peak_bytes": 347082752,
+          "swap_peak_bytes": 0
+        }
+      }
+    }
+  },
+  "retained_s3": {
+    "wenjie": {
+      "account": "wenjie",
+      "objects": 68,
+      "bytes": 31719077
+    },
+    "wangly": {
+      "account": "wangly",
+      "objects": 197,
+      "bytes": 104661974
+    }
+  },
+  "transfer": {
+    "wenjie_formal": 30916638,
+    "pilot": 318453
+  },
+  "released": {
+    "windows": [
+      {
+        "path": "D:\\MG\\_TaskRuntime\\sirui\\csi2000-baseline-20261116",
+        "files": 44,
+        "bytes": 48169008
+      },
+      {
+        "path": "D:\\MG\\！Internship\\BUILD\\汇报\\.local\\runs\\csi2000-base-position-20261116",
+        "files": 2,
+        "bytes": 6843
+      }
+    ],
+    "server": [
+      {
+        "account": "wenjie",
+        "path": "/tmp/wenjie-csi2000-base-position-20261116-01a1e30d",
+        "inode": 117856643,
+        "dev": 37,
+        "files": 73,
+        "bytes": 31726654,
+        "allocated": 31916032,
+        "fingerprint": "4efe933e31d3d4bb4898bdb80dd0241771a64a3c7e7675571467b699352412a0"
+      },
+      {
+        "account": "wangly",
+        "path": "/tmp/wangly-csi2000-base-position-20261116-01a1e30d",
+        "inode": 86249414,
+        "dev": 36,
+        "files": 254,
+        "bytes": 136007747,
+        "allocated": 136548352,
+        "fingerprint": "5e2a171bd2fb6e68ad96dae50e8c771b2d9351d697f0ec411a5aefd073c2e0ed"
+      }
+    ]
+  },
+  "configs": {
+    "prepare": {
+      "wenjie": {
+        "account": "wenjie",
+        "control": "/tmp/wenjie-csi2000-base-position-20261116-01a1e30d",
+        "workers": 8,
+        "nominal": 1,
+        "old_readback_sha256": "c7d393cb7c95f0604caa0493909a0a2d0401d280849cb0b65d3b6f3c24bdab73"
+      },
+      "wangly": {
+        "account": "wangly",
+        "control": "/tmp/wangly-csi2000-base-position-20261116-01a1e30d",
+        "workers": 16,
+        "nominal": 1,
+        "old_readback_sha256": "eb9e4e607c99e01e5d7ca2619adc62104ada5e362685e08bb538256f794bf2cf"
+      }
+    },
+    "evaluate_formal": {
+      "account": "wangly",
+      "control": "/tmp/wangly-csi2000-base-position-20261116-01a1e30d",
+      "workers": 16,
+      "nominal": 1,
+      "wenjie_manifest_sha256": "fa64e1089c5b3ca5aa2aabbe7aa65e0bb7c35a64379cbeb98a03aa63f38a35a6"
+    }
+  },
+  "review_after": "2026-11-23"
+}
