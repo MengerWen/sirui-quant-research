@@ -1,9 +1,11 @@
 """Replay R02 on signed Development signals and bounded official snapshots."""
 from argparse import ArgumentParser
+import ast
 from collections import Counter
 from hashlib import file_digest
 from itertools import combinations
 from pathlib import Path
+import subprocess
 from time import monotonic
 
 import _bootstrap
@@ -170,6 +172,32 @@ def summary(parents):
                 .drop_duplicates('order_id').nlargest(8, 'price_difference_bp').to_dict('records'))
 
 
+def pilot_revision(current, resume):
+    if resume is None:
+        return current
+    subprocess.run(['git', 'merge-base', '--is-ancestor', resume, current], check=True)
+    subprocess.run(['git', 'diff', '--exit-code', resume, current, '--',
+                    'scripts/_bootstrap.py', 'scripts/baseline_fill_inputs.py',
+                    'scripts/baseline_fill_replay.py', 'scripts/intraday_execution_scenarios.py',
+                    'scripts/replay_baseline_d2e_fills.py', 'scripts/run_baseline_base_position.py',
+                    'scripts/run_baseline_fill_rules.py', 'scripts/measure_szse344_quotes.py',
+                    'scripts/sse340_sources.py', 'reports/2026-11/*-baseline-registration.json',
+                    '因子', 'lv2_snapshot_workspace', 'requirements'], check=True)
+    name = 'scripts/run_intraday_execution_pilot.py'
+    old = subprocess.check_output(['git', 'show', f'{resume}:{name}'], encoding='utf-8')
+    new = Path(name).read_text(encoding='utf-8')
+
+    def science(source):
+        # Compare configuration and the functions used to produce result rows.
+        return [ast.dump(node, include_attributes=False) for node in ast.parse(source).body
+                if isinstance(node, ast.Assign) or (isinstance(node, ast.FunctionDef)
+                and node.name in {'signed_shard', 'freeze', 'execute', 'audit', 'summary'})]
+
+    if science(old) != science(new):
+        raise ContractError('Pilot matching or aggregation differs from the accepted revision')
+    return resume
+
+
 def run(args):
     account, control, output, objects, capacity = verify_context(
         args, run_name='intraday-r02', output_limit=64 << 20)
@@ -181,7 +209,8 @@ def run(args):
     if (sha != MANIFESTS[account] or manifest['identity']['science']['revision'] != SOURCE_REVISION
             or any(manifest['stages'].get(day) != 'oof' for day in DAYS)):
         raise ContractError('The signed Development input differs')
-    identity = dict(schema='intraday-r02-pilot-v1', revision=args.revision, account=account,
+    revision = pilot_revision(args.revision, args.resume_from_revision)
+    identity = dict(schema='intraday-r02-pilot-v1', revision=revision, account=account,
                     source=str(source), source_sha256=sha, days=list(DAYS), sizes=list(SIZES),
                     participation=PARTICIPATION, delay_ns=DELAY)
     inputs = FillInputs(account, control)
@@ -200,7 +229,7 @@ def run(args):
                 path = control / f'{day}-{suffix}.parquet'
                 frame.to_parquet(path, index=False, compression='zstd')
                 artifacts.append(publish(path, output / 'days' / path.name, objects))
-            value = dict(identity=identity, day=day, input=record, artifacts=artifacts,
+            value = dict(identity=identity, execution_revision=args.revision, day=day, input=record, artifacts=artifacts,
                          orders=len(parents), fills=len(fills), **timing, prepare_seconds=prep,
                          active_seconds=monotonic() - started, stats=summary(parents))
             seal_json(control / f'{day}.json', output / 'days' / f'{day}.json', value, objects)
@@ -233,4 +262,5 @@ if __name__ == '__main__':
     parser.add_argument('--revision', required=True)
     parser.add_argument('--control', type=Path, required=True)
     parser.add_argument('--first-day-only', action='store_true')
+    parser.add_argument('--resume-from-revision')
     run(parser.parse_args())
