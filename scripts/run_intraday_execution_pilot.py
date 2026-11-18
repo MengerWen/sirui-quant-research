@@ -50,7 +50,7 @@ def freeze(signals, reference, day):
     frozen = {}
     for horizon, frame in signals.loc[signals.date.eq(day)].groupby('horizon', sort=True):
         frame = frame.sort_values('code', kind='stable').set_index('code', verify_integrity=True)
-        take = select(frame.score.to_numpy(), np.isfinite(frame.score), 5, side='long')
+        take = select(frame.score.to_numpy(), np.isfinite(frame.score), .05, side='long')
         for code, signed in frame.iloc[take].iterrows():
             ref = reference.loc[code]
             previous = float(ref.prev_close)

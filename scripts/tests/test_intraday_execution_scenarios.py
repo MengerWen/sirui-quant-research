@@ -9,6 +9,7 @@ import _bootstrap
 
 from algobench.ml.baseline_fill_rules import BUY_FEE, SECOND
 from intraday_execution_scenarios import COLUMNS, Target, normalize, replay
+from run_intraday_execution_pilot import freeze
 
 
 DAY = '2025-02-10'
@@ -69,3 +70,16 @@ def test_all_fixed_orders_remain_with_no_counterparty_or_confirmed_halt():
     assert len(rows) == 6
     assert {r['unfilled_reason'] for r in rows} == {'halted', 'no_counterparty'}
     assert all(r['cancelled_shares'] == r['target_shares'] for r in rows)
+
+
+def test_freezes_top_five_percent_before_using_execution_prices():
+    codes = [f'{i:06d}' for i in range(40)]
+    signs = pd.DataFrame([(DAY, horizon, code, score, 1., 99., 1., 100.)
+                          for horizon in ('morning', 'close') for score, code in enumerate(codes)],
+                         columns=['date', 'horizon', 'code', 'score', 'long_entry_fraction',
+                                  'long_entry_price', 'long_exit_fraction', 'long_exit_price'])
+    reference = pd.DataFrame({'prev_close': 10.}, index=codes)
+    frozen = freeze(signs, reference, DAY)
+    assert {code for code, _, _ in frozen} == set(codes[-2:])
+    for (_, _, nominal), legs in frozen.items():
+        assert [target.shares for target, _ in legs] == [nominal // 10] * 2
