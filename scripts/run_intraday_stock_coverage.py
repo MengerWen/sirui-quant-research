@@ -245,6 +245,7 @@ def summarize(daily):
         daily.loc[part.index, 'strong_signal_day'] = strong
         daily.loc[part.index, 'tight_inventory_day'] = tight
         group = dict(zip(['stage', *keys], group_key, strict=True))
+        group['q'] = int(group['q'])
         distributions.append(dict(**group, days=len(part), strong_days=int(strong.sum()),
                                   tight_days=int(tight.sum()), both_days=int((strong & tight).sum()),
                                   old_top5_over_half_days=int(part.old_top5_share.gt(.5).sum()),
@@ -256,7 +257,7 @@ def summarize(daily):
             examples.append(dict(**group, tight=diagnostics.nsmallest(3, 'match_fraction_of_buy_plan').replace({np.nan: None}).to_dict('records'),
                                  strong=diagnostics.nlargest(3, 'score_median').replace({np.nan: None}).to_dict('records')))
     calibration = daily.loc[eligible & all_selected & daily.stage.eq('oof') & daily.sorting.eq('separate')]
-    ratios = {q: quantiles(part.pool_equivalent_initial_cash_ratio) for q, part in calibration.groupby('q')}
+    ratios = {int(q): quantiles(part.pool_equivalent_initial_cash_ratio) for q, part in calibration.groupby('q')}
     suggested = {round(r[k] * 100) for q, r in ratios.items() for k in ('p10', 'p50', 'p90')}
     return dict(distributions=distributions, examples=examples, oof_cash_equivalent=ratios,
                 candidate_cash_pct=sorted({max(1, n) for n in suggested} | {50}))
@@ -352,11 +353,13 @@ def run(args, control, output, objects, admission):
         file = local / name
         write_frame(frame, file)
         artifacts.append(file)
-    summary['cash_grid_distributions'] = [dict(zip(['sorting', 'horizon', 'q', 'weight', 'cash_pct', 'stage'], key),
-                                               **{s: quantiles(g[s]) for s in ['round_trip_upper_yuan',
-                                                                              'match_fraction_of_buy_plan']})
-                                         for key, g in scenarios.loc[scenarios.date.ne(dates[0])].groupby(
-                                             ['sorting', 'horizon', 'q', 'weight', 'initial_cash_pct', 'stage'])]
+    grouping = ['sorting', 'horizon', 'q', 'weight', 'initial_cash_pct', 'stage']
+    summary['cash_grid_distributions'] = []
+    for (sorting, horizon, q, weight, pct, stage), group in scenarios.loc[scenarios.date.ne(dates[0])].groupby(grouping):
+        summary['cash_grid_distributions'].append(dict(
+            sorting=sorting, horizon=horizon, q=int(q), weight=weight, cash_pct=int(pct), stage=stage,
+            round_trip_upper_yuan=quantiles(group.round_trip_upper_yuan),
+            match_fraction_of_buy_plan=quantiles(group.match_fraction_of_buy_plan)))
     summary_file = local / 'summary.json'
     durable_json(summary_file, summary)
     artifacts.append(summary_file)
