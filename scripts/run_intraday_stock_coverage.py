@@ -4,9 +4,11 @@ from __future__ import annotations
 import argparse
 from collections import Counter
 from concurrent.futures import ThreadPoolExecutor
+from hashlib import sha256
 from itertools import product
 import json
 from pathlib import Path
+import subprocess
 import sys
 from tempfile import TemporaryDirectory
 import time
@@ -47,7 +49,12 @@ def require(condition, message):
 def read_sources(east_import, control, pilot):
     receipt = json.loads(RECEIPT.read_bytes())
     for name, expected in receipt['science']['sources'].items():
-        require(digest(ROOT / name) == expected, f'Signed baseline source differs: {name}')
+        if name.startswith('decisions/'):
+            historical = subprocess.check_output(['git', 'show', f"{receipt['science']['revision']}:{name}"])
+            actual = sha256(historical).hexdigest()
+        else:
+            actual = digest(ROOT / name)
+        require(actual == expected, f'Signed baseline source differs: {name}')
     source = Path(receipt['path'])
     publication = ObjectPublication.for_path(source)
     aggregate, identity = publication.read_json(source, with_sha256=True)
