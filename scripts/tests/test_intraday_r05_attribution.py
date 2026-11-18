@@ -3,9 +3,13 @@ import sys
 
 import numpy as np
 import pandas as pd
+import pytest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from run_intraday_r05_attribution import adjusted, interval, prior_controls, spread, tail_members
+from run_baseline_base_position import logical_digest
+from run_intraday_r05_attribution import (
+    ObjectPublication, adjusted, interval, prior_controls, read_signed_checkpoint, spread, tail_members,
+)
 
 
 def test_price_attribution_removes_industry_and_within_industry_size():
@@ -40,3 +44,24 @@ def test_paired_interval_keeps_missing_date_lag():
     receipt = interval([1., 2., np.nan, 4.], [1., 4., 5., 7.])
     assert receipt['n'] == 3
     assert receipt['lags']['1']['overlaps'] == [3, 1]
+
+
+def test_month_readback_preserves_the_receipt_for_the_index(monkeypatch):
+    identity = {'revision': 'frozen'}
+    value = {'identity': identity, 'dates': ['2024-07-01']}
+    checkpoint = dict(value=value, payload_sha256=logical_digest(value))
+
+    class Publication:
+        def read_json(self, path, *, optional, with_sha256):
+            assert optional and with_sha256
+            return checkpoint, 'checksum'
+
+        def object_size(self, path):
+            return 123
+
+    monkeypatch.setattr(ObjectPublication, 'for_path', lambda _: Publication())
+    path = Path('attribution/2024-07.json')
+    assert read_signed_checkpoint(path, identity) == (
+        value, dict(path=str(path), sha256='checksum', bytes=123))
+    with pytest.raises(ValueError, match='Checkpoint identity'):
+        read_signed_checkpoint(path, {'revision': 'other'})

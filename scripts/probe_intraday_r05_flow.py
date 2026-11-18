@@ -14,7 +14,7 @@ from baseline_fill_inputs import query
 from run_baseline_base_position import previous_checkpoint, seal_json, verified_payload
 from run_baseline_fill_rules import verify_context
 from run_intraday_execution_pilot import MANIFESTS
-from run_intraday_r05_attribution import HORIZONS, signed_frame, signed_json, tail_members
+from run_intraday_r05_attribution import HORIZONS, read_signed_checkpoint, signed_frame, signed_json, tail_members
 from snapshot.io import DataTimeInterval
 from snapshot.query_plan import QueryPlan, iter_raw_day_by_code
 
@@ -189,7 +189,15 @@ def run(args):
         results.append(payload)
     value = dict(identity=identity, scope=scope, wall_seconds=monotonic()-started,
                  cpu_seconds=process_time()-cpu, days=results)
-    print(seal_json(control / 'flow-summary.json', output / 'flow' / 'summary.json', value, objects), flush=True)
+    target = output / 'flow' / 'summary.json'
+    old = read_signed_checkpoint(target, identity)
+    if old is None:
+        receipt = seal_json(control / 'flow-summary.json', target, value, objects)
+    else:
+        saved, receipt = old
+        if saved['days'] != results:
+            raise ValueError('Resumed flow differs from its signed index')
+    print(receipt, flush=True)
 
 
 if __name__ == '__main__':

@@ -21,7 +21,7 @@ from algobench.ml.open5m_330_evaluation import daily_rankic
 from algobench.ml.szse344_comparison_metrics import paired_hac
 from baseline_base_sources import schedule_inputs
 from report_szse344_d19 import INDUSTRY_SHA, REFERENCE as SZ_INDUSTRY, industry_for_days, w5
-from run_baseline_base_position import previous_checkpoint, seal_json, verified_payload
+from run_baseline_base_position import seal_json, verified_payload
 from run_baseline_fill_rules import verify_context
 from run_intraday_execution_pilot import MANIFESTS
 from sse340_evaluation import bind
@@ -289,6 +289,18 @@ def interval(left, right):
     return receipt
 
 
+def read_signed_checkpoint(path, identity):
+    objects = ObjectPublication.for_path(path)
+    item = objects.read_json(path, optional=True, with_sha256=True)
+    if item is None:
+        return None
+    document, checksum = item
+    value = verified_payload(document)
+    if value['identity'] != identity:
+        raise ValueError(f'Checkpoint identity differs: {path}')
+    return value, dict(path=str(path), sha256=checksum, bytes=objects.object_size(path))
+
+
 def run(args):
     account, control, output, objects, scope = verify_context(
         args, run_name='intraday-r05', output_limit=32 << 20)
@@ -299,14 +311,18 @@ def run(args):
         identity = dict(revision=args.revision, source=source, schema='intraday-r05-attribution-v1')
         calendar = sorted(l1.date.astype(str).str[:10].unique())
         controls = prior_controls(l1, calendar)
-        rows, receipts = [], []
+        rows, receipts, reused = [], [], []
         for month, record in signals.items():
             keys = [d for d in dates if d.startswith(month)]
-            checkpoint = previous_checkpoint(output, 'attribution', month, identity)
-            if checkpoint is not None:
+            month_path = output / 'attribution' / f'{month}.json'
+            old = read_signed_checkpoint(month_path, identity)
+            if old is not None:
+                checkpoint, receipt = old
                 if checkpoint['dates'] != keys or len(checkpoint['rows']) != len(keys) * 6:
                     raise ValueError(f'Checkpoint coverage differs: {month}')
                 rows.extend(checkpoint['rows'])
+                receipts.append(receipt)
+                reused.append(month)
                 print(f'{account} {month} reused', flush=True)
                 continue
             frozen = signed_frame(record, objects).set_index(
@@ -326,17 +342,25 @@ def run(args):
             payload = dict(identity=identity, dates=keys, rows=part, signal=record,
                            windows={d: windows[d]['sha256'] for d in keys},
                            industry_snapshots={d: stamps[d] for d in keys})
-            receipts.append(seal_json(control / 'month.json', output / 'attribution' / f'{month}.json',
-                                      payload, objects))
+            receipts.append(seal_json(control / 'month.json', month_path, payload, objects))
             rows.extend(part)
             print(f'{account} {month} {len(keys)} days {monotonic()-tic:.2f}s / {process_time()-cpu0:.2f} CPU-s',
                   flush=True)
         if len(rows) != 566 * 6:
             raise ValueError('Expected two scores on three holding windows for each R01 day')
-        report = dict(identity=identity, scope=scope, rows=len(rows), new_months=receipts,
+        report = dict(identity=identity, scope=scope, rows=len(rows), month_artifacts=receipts,
+                      reused_months=reused,
                       wall_seconds=monotonic()-started, cpu_seconds=process_time()-cpu,
                       summary=summarize(rows, dates))
-        summary = seal_json(control / 'summary.json', output / 'attribution' / 'summary.json', report, objects)
+        target = output / 'attribution' / 'summary.json'
+        old = read_signed_checkpoint(target, identity)
+        if old is None:
+            summary = seal_json(control / 'summary.json', target, report, objects)
+        else:
+            saved, summary = old
+            if (saved.get('month_artifacts', saved.get('new_months')) != receipts
+                    or saved['summary'] != report['summary'] or saved['rows'] != len(rows)):
+                raise ValueError('Resumed attribution differs from its signed index')
         print(summary, flush=True)
 
 
