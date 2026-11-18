@@ -60,28 +60,45 @@
 #intraday-roadmap .sources{overflow-wrap:anywhere;padding-left:1.3em}
 #intraday-roadmap .feedback{min-height:1.4em;color:var(--muted-foreground)}
 #intraday-roadmap .stageintro{margin:.4em 0 .7em;font-size:.93em;color:var(--muted-foreground)}
-#intraday-roadmap .maprow{display:grid;grid-template-columns:minmax(7.6em, .42fr) minmax(0,2fr);gap:.72em;padding:.42em 0;border-bottom:1px solid var(--border)}
-#intraday-roadmap .mapnodes{display:flex;gap:.3em;flex-wrap:wrap}
-#intraday-roadmap .mapnodes button{font-size:.88em;border:1px solid var(--border);border-radius:4px;padding:.22em .48em;color:var(--foreground);background:transparent}
-#intraday-roadmap .mapnodes button[data-role="当前"]{background:var(--primary);color:var(--primary-foreground)}
-#intraday-roadmap .mapnodes button[data-role="前置"],#intraday-roadmap .mapnodes button[data-role="下游"]{background:var(--accent)}
-#intraday-roadmap .mapnodes button[data-role="旁支"]{border-style:dashed}
+#intraday-roadmap .flow-head{display:flex;align-items:center;justify-content:space-between;gap:.5em 1em;flex-wrap:wrap;margin:1em 0 .5em}
+#intraday-roadmap .flow-head h2{font-size:1.12em;font-weight:500}
+#intraday-roadmap .flow-legend{display:flex;gap:.8em;flex-wrap:wrap;font-size:.86em;color:var(--muted-foreground)}
+#intraday-roadmap .flow-legend span{display:inline-flex;align-items:center;gap:.42em}
+#intraday-roadmap .flow-legend span::before{content:"";display:block;width:1.4em;border-top:2px solid currentColor}
+#intraday-roadmap .flow-legend .optional::before{border-top-style:dashed}
+#intraday-roadmap .flow-scroll{overflow-x:auto;padding:3px 0 .25em}
+#intraday-roadmap .flowchart{position:relative;min-width:748px;height:574px;background:var(--card,var(--background));border:1px solid var(--border,var(--muted));border-radius:8px}
+#intraday-roadmap .flowchart svg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;overflow:visible}
+#intraday-roadmap .flow-edge{stroke:var(--muted-foreground);stroke-opacity:.56;stroke-width:1.15;fill:none;vector-effect:non-scaling-stroke}
+#intraday-roadmap .flow-edge[data-optional]{stroke-dasharray:4 4}
+#intraday-roadmap .flow-edge[data-related]{stroke:var(--primary);stroke-opacity:1;stroke-width:1.8}
+#intraday-roadmap .flow-rank{position:absolute;left:1.15%;width:9%;color:var(--muted-foreground);font-size:.82em;line-height:1.3;transform:translateY(-50%)}
+#intraday-roadmap .flow-rank strong{display:block;color:var(--foreground);font-weight:500}
+#intraday-roadmap .flow-node{position:absolute;z-index:1;width:11.2%;height:43px;transform:translate(-50%,-50%);border:1px solid var(--border,var(--muted-foreground));border-radius:6px;background:var(--card,var(--background));color:var(--foreground);padding:0 .18em;line-height:1.19;font-size:clamp(.75em,1.4vw,.94em);white-space:nowrap}
+#intraday-roadmap .flow-node .code{display:block;color:var(--muted-foreground);font-size:.77em}
+#intraday-roadmap .flow-node[data-optional]{border-style:dashed}
+#intraday-roadmap .flow-node[data-related]{background:var(--accent)}
+#intraday-roadmap .flow-node[aria-current=true]{background:var(--primary);border-color:var(--primary);color:var(--primary-foreground)}
+#intraday-roadmap .flow-node[aria-current=true] .code{color:inherit}
+#intraday-roadmap .flow-node:hover{border-color:var(--primary)}
 #intraday-roadmap .depflow{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,.8fr) minmax(0,1fr);gap:.7em;padding:.55em 0}
 #intraday-roadmap .depflow>div{border-top:2px solid var(--border)}
 #intraday-roadmap .depflow .current{border-color:var(--primary)}
-@media(max-width:580px){#intraday-roadmap .maprow,#intraday-roadmap .depflow{grid-template-columns:1fr}}
+@media(max-width:580px){#intraday-roadmap .depflow{grid-template-columns:1fr}}
 #intraday-roadmap .actionrow{margin:.55em 0}
 @media(max-width:760px){#intraday-roadmap .grid{grid-template-columns:minmax(170px,.78fr) minmax(0,1.6fr);gap:.75em}#intraday-roadmap .rail{grid-template-columns:repeat(3,1fr)}#intraday-roadmap aside{padding-right:.65em}}
 @media(max-width:580px){#intraday-roadmap .mast{display:block}#intraday-roadmap .progress{text-align:left;margin-top:.45em}#intraday-roadmap .grid{display:block}#intraday-roadmap aside{border:0;padding:0;margin-bottom:1em}#intraday-roadmap .items{max-height:13em;overflow:auto}#intraday-roadmap .item{padding:.35em}#intraday-roadmap .item small{display:inline;margin-left:.4em}#intraday-roadmap .rail{gap:.22em}}
 </style>
 <header class="mast"><div><h1>日内策略研究路线图</h1><p>两亿元账户 · 现金、旧仓与滚动预测 · 思瑞投资</p></div><div class="progress" data-ui="progress" aria-live="polite"></div></header>
+<section aria-labelledby="intraday-flow-title">
+<div class="flow-head"><h2 id="intraday-flow-title">研究流程</h2><div class="flow-legend" aria-label="流程图图例"><span>必需交接</span><span class="optional">可选纳入综合核验</span></div></div>
+<div class="flow-scroll"><div class="flowchart" data-ui="overview" role="group" aria-label="六层研究流程图。点任务查看详情"></div></div>
+</section>
 <nav class="rail" data-ui="rail" aria-label="研究层级"></nav>
-<details data-ui="map"><summary>展开全图 · 查看跨层依赖</summary>
-<p class="hint">点击任一任务，以它为中心查看硬前置、直接下游和可选旁支。层级表示研究深度，各会话按自己的依赖启动。</p><div data-ui="overview"></div></details>
 <div class="grid">
 <aside><div class="switch" aria-label="任务范围"><button type="button" data-ui="layerMode">本层任务</button><button type="button" data-ui="readyMode">当前可开始</button></div>
 <p class="stageintro" data-ui="intro"></p><div class="items" data-ui="items"></div></aside>
-<section class="panel" aria-label="任务详情">
+<section class="panel" data-ui="panel" aria-label="任务详情">
 <div class="meta" data-ui="meta"></div><h2 data-ui="title"></h2><p class="why" data-ui="why"></p>
 <nav class="tabs" data-ui="tabs" aria-label="任务详情内容"></nav>
 <div data-ui="body"></div>
@@ -672,6 +689,22 @@
   const labels = {todo:"待开展", doing:"进行中", blocked:"受阻", done:"已交接"};
   const tabNames = {work:"步骤与验收", graph:"依赖与去向", prompt:"会话 Prompt"};
   const repo = "D:/MG/！Internship/26 Summer/❗思瑞投资/sirui-quant-research";
+  const flowWidth = 970;
+  const flowHeight = 574;
+  const nodeHalfHeight = 21.5;
+  const flowNodes = {
+    R07:[157,"隔夜证据"], R03:[281,"旧仓覆盖"], R02:[405,"成交情景"],
+    R01:[529,"输入与口径"], R06:[653,"轻量滚动试算"], R04:[777,"广搜因子"], R05:[901,"信号归因"],
+    R08:[354,"连续账户"], R09:[511,"阈值与配权"], R11:[650,"滚动预测"], R10:[778,"候选查重"],
+    R12:[320,"现金与恢复"], R13:[499,"滚动开平仓"], R14:[772,"分批验因子"],
+    R16:[225,"主动续持"], R15:[520,"组合交互"], R17:[759,"新因子入账"],
+    R18:[530,"统一核验"], R19:[530,"统一汇报"]
+  };
+  // Keep dependencies that skip a layer in the gaps between its task boxes.
+  const throughX = {
+    "R07-R16":136, "R03-R12":260, "R02-R12":285, "R02-R13":433,
+    "R01-R14":714, "R09-R15":414, "R14-R18":866, "R05-R18":904
+  };
   let records = {};
   let selected = "R01";
   let level = 1;
@@ -837,22 +870,105 @@
       }
     }
   }
+  function flowY(level) { return 36 + (level - 1) * 100; }
+  function svgNode(tag, attrs) {
+    const n = document.createElementNS("http://www.w3.org/2000/svg",tag);
+    for (const [key,value] of Object.entries(attrs)) n.setAttribute(key,String(value));
+    return n;
+  }
+  function edgePosition(edge, peers, endpoint) {
+    const other = endpoint === "from" ? "to" : "from";
+    peers.sort((a,b) => flowNodes[a[other]][0] - flowNodes[b[other]][0]);
+    return flowNodes[edge[endpoint]][0] + 10 * (peers.indexOf(edge) - (peers.length - 1) / 2);
+  }
+  function flowPath(points) {
+    const vertices = points.filter(([x,y],i) => i === 0 || x !== points[i-1][0] || y !== points[i-1][1]);
+    const toward = (a,b,r) => a.map((v,i) => v + Math.sign(b[i] - v) * r);
+    const distance = (a,b) => Math.abs(a[0] - b[0]) + Math.abs(a[1] - b[1]);
+    let d = "M" + vertices[0].join(" ");
+    for (let i=1;i<vertices.length-1;i++) {
+      const prev = vertices[i-1], corner = vertices[i], next = vertices[i+1];
+      const radius = Math.min(6,distance(prev,corner)/2,distance(corner,next)/2);
+      d += " L" + toward(corner,prev,radius).join(" ") + " Q" + corner.join(" ") + " " + toward(corner,next,radius).join(" ");
+    }
+    return d + " L" + vertices.at(-1).join(" ");
+  }
+  function renderFlowchart() {
+    const overview = ui.overview;
+    overview.replaceChildren();
+    const edges = tasks.flatMap(t => t.need.map(from => ({from,to:t.id,optional:false})));
+    edges.push(...byId.get("R18").side.map(from => ({from,to:"R18",optional:true})));
+    const bendsByLevel = new Map(levels.slice(0,-1).map((_,i) => [i+1,[]]));
+    for (const edge of edges) {
+      edge.source = byId.get(edge.from).level;
+      edge.target = byId.get(edge.to).level;
+      edge.start = edgePosition(edge,edges.filter(e=>e.from===edge.from),"from");
+      edge.end = edgePosition(edge,edges.filter(e=>e.to===edge.to),"to");
+      const via = throughX[edge.from+"-"+edge.to];
+      edge.bends = via === undefined
+        ? [{level:edge.source,from:edge.start,to:edge.end}]
+        : [{level:edge.source,from:edge.start,to:via},{level:edge.target-1,from:via,to:edge.end}];
+      for (const bend of edge.bends) bendsByLevel.get(bend.level).push(bend);
+    }
+    for (const [level,bends] of bendsByLevel) {
+      bends.sort((a,b) => (a.from+a.to) - (b.from+b.to));
+      bends.forEach((bend,i) => { bend.y = flowY(level) + 28 + (i+1)*44/(bends.length+1); });
+    }
+    const svg = svgNode("svg",{viewBox:"0 0 "+flowWidth+" "+flowHeight,preserveAspectRatio:"none","aria-hidden":"true"});
+    const defs = svgNode("defs",{});
+    for (const [id,fill] of [["intraday-arrow","var(--muted-foreground)"],["intraday-active-arrow","var(--primary)"]]) {
+      const marker = svgNode("marker",{id,viewBox:"0 0 8 8",refX:7,refY:4,markerWidth:6,markerHeight:6,orient:"auto"});
+      marker.append(svgNode("path",{d:"M0 0 L8 4 L0 8 Z",fill}));
+      defs.append(marker);
+    }
+    svg.append(defs);
+    const related = new Set();
+    const activeEdges = [];
+    for (const edge of edges) {
+      const points = [[edge.start,flowY(edge.source)+nodeHalfHeight]];
+      for (const bend of edge.bends) points.push([bend.from,bend.y],[bend.to,bend.y]);
+      points.push([edge.end,flowY(edge.target)-nodeHalfHeight-2]);
+      const active = edge.from === selected || edge.to === selected;
+      const path = svgNode("path",{d:flowPath(points),class:"flow-edge",
+        "data-from":edge.from,"data-to":edge.to,"marker-end":active?"url(#intraday-active-arrow)":"url(#intraday-arrow)"});
+      if (edge.optional) path.setAttribute("data-optional","");
+      if (active) {
+        related.add(edge.from === selected ? edge.to : edge.from);
+        path.setAttribute("data-related","");
+        activeEdges.push(path);
+      } else {
+        svg.append(path);
+      }
+    }
+    svg.append(...activeEdges);
+    overview.append(svg);
+    levels.forEach(([name],i) => {
+      const rank = el("div",undefined,"flow-rank");
+      rank.style.top = flowY(i+1)+"px";
+      rank.append(el("span","第 "+(i+1)+" 层"),el("strong",name));
+      overview.append(rank);
+    });
+    for (const [id,[x,label]] of Object.entries(flowNodes)) {
+      const task = byId.get(id);
+      const node = button("",() => {
+        openTask(id);
+        ui.panel.scrollIntoView?.({block:"start"});
+        ui.tabs.firstElementChild.focus();
+      },"flow-node");
+      node.style.left = 100*x/flowWidth+"%";
+      node.style.top = flowY(task.level)+"px";
+      node.dataset.task = id;
+      node.setAttribute("aria-label",id+" "+task.title);
+      if (id === selected) node.setAttribute("aria-current","true");
+      if (related.has(id)) node.setAttribute("data-related","");
+      if (task.track === "可选旁支") node.setAttribute("data-optional","");
+      node.append(el("span",id,"code"),el("span",label));
+      overview.append(node);
+    }
+  }
   function render() {
     const t=byId.get(selected);
-    ui.overview.replaceChildren();
-    levels.forEach(([name],i)=>{
-      const row=el("div",undefined,"maprow"),nodes=el("div",undefined,"mapnodes");
-      row.append(el("span","第 "+(i+1)+" 层 · "+name));
-      tasks.filter(x=>x.level===i+1).forEach(x=>{
-        let role="";
-        if(x.id===t.id) role="当前";
-        else if(t.need.includes(x.id)) role="前置";
-        else if(x.need.includes(t.id)) role="下游";
-        else if(t.side.includes(x.id) || x.side.includes(t.id)) role="旁支";
-        const b=button((role?role+" · ":"")+x.id+" "+x.title,()=>openTask(x.id,"graph"),"");
-        b.dataset.role=role;nodes.append(b);
-      }); row.append(nodes);ui.overview.append(row);
-    });
+    renderFlowchart();
     ui.progress.textContent=tasks.filter(x=>isDone(x.id)).length+" / "+tasks.length+" 已交接 · "+tasks.filter(ready).length+" 项可开始";
     ui.rail.replaceChildren();
     levels.forEach(([name],i)=>{
