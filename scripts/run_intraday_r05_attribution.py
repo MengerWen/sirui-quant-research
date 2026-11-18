@@ -55,13 +55,15 @@ def signed_json(path, expected):
 
 def signed_frame(record, objects, columns=None):
     path = Path(record['path'])
-    length = record['bytes']
-    if not 0 < length <= (64 << 20):
+    length = record.get('bytes')
+    maximum = 64 << 20
+    if length is not None and not 0 < length <= maximum:
         raise ValueError(f'Unexpected object size: {path}, {length}')
     key = path.relative_to(Path.home() / 'hdd-store').as_posix()
     with objects.request('GET', f'/{Path.home().name}/{key}') as response:
-        raw = response.read(length + 1)
-    if len(raw) != length or sha256(raw).hexdigest() != record['sha256']:
+        raw = response.read((length if length is not None else maximum) + 1)
+    if (len(raw) > maximum or (length is not None and len(raw) != length)
+            or sha256(raw).hexdigest() != record['sha256']):
         raise ValueError(f'Signed object differs: {path}')
     return pq.ParquetFile(BytesIO(raw)).read(columns=columns, use_threads=False).to_pandas(
         ignore_metadata=True)
@@ -307,7 +309,8 @@ def run(args):
                 rows.extend(checkpoint['rows'])
                 print(f'{account} {month} reused', flush=True)
                 continue
-            frozen = signed_frame(record, objects).set_index(['date', 'horizon', 'code'], verify_integrity=True)
+            frozen = signed_frame(record, objects).set_index(
+                ['date', 'horizon', 'code'], verify_integrity=True).sort_index()
             if set(frozen.index.unique('date')) != set(keys):
                 raise ValueError(f'Frozen signal dates differ: {month}')
 
