@@ -3,7 +3,10 @@
 #include <cstring>
 
 // Reuse the existing scalar C++ kernel in this experiment's shared library.
+#pragma GCC diagnostic push
+#pragma GCC diagnostic ignored "-Wsubobject-linkage"
 #include "../../native/pair_engine.cpp"
+#pragma GCC diagnostic pop
 
 namespace szse344 {
 extern "C" int szse344_score_probe(
