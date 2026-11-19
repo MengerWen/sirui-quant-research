@@ -144,7 +144,7 @@ def load_refresh_engine(runtime, hot):
 
 
 def selected_refresh(engine, prefix, cutoff, stock, *, include_f99=True, pair_scoring_mode="stream",
-                     matching_lock=None, members=MEMBERS):
+                     matching_lock=None, members=MEMBERS, factor_input=None, matching_memory_gib=16):
     started, cpu = perf_counter_ns(), process_time_ns()
     selected = copy(engine)
     selected.config = replace(engine.config, window_spec=rolling_window(cutoff, engine.config.window_spec),
@@ -155,11 +155,11 @@ def selected_refresh(engine, prefix, cutoff, stock, *, include_f99=True, pair_sc
         raise ValueError("refresh requires the requested frozen scorer specifications")
     execution = RefreshExecution(engine=selected, events=prefix, code=stock["code"], date=stock["date"],
         historical_baselines=None, pair_candidate_staging_path=None, pair_candidate_sinks=(),
-        source_projections_only=False, replay_plan=None, factor_input=None, event_prestate_observer=None)
+        source_projections_only=False, replay_plan=None, factor_input=factor_input, event_prestate_observer=None)
     execution.include_f99 = include_f99
     execution.members = members
     resources = F40Execution(stock=f"{stock['date']}/{stock['code']}", candidate_memory_bytes=128 * 1024**2,
-        matching_lock=matching_lock, matching_memory_bytes=16 * GIB if matching_lock else 0)
+        matching_lock=matching_lock, matching_memory_bytes=matching_memory_gib * GIB if matching_lock else 0)
     with pair_stock_native_scope(), f40_execution(resources):
         result = execution.run()
     if result is not None:
