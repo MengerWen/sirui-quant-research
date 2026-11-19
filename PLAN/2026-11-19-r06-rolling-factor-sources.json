@@ -23,5 +23,11 @@
       "path": "/home/wangly/hdd-store/outputs/sirui/szse-t1-structural-20261026/structural-601-v8/runtime_parameters.json",
       "sha256": "5b608dd623287cce07666741b6d158230c8aa43b7323e48d77181dd6bc0c6aeb"
     }
+  },
+  "heavy_sz_resource_reference": {
+    "path": "/home/wangly/hdd-store/outputs/sirui/algobench/reports/guard/corrected344-profile-000988_20261024T112958Z_86574c10649543fcacd81275a18a7ce8.json",
+    "sha256": "05e96f05349d7942fb9d40049e20cf7459ce0d519fee329093d132deecf01da3",
+    "date": "2026-03-19",
+    "code": "000988"
   }
 }

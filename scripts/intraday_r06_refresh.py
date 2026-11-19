@@ -6,6 +6,7 @@ from dataclasses import replace
 from hashlib import sha256
 import json
 from math import fsum
+import os
 from pathlib import Path
 from time import perf_counter_ns, process_time_ns
 
@@ -33,6 +34,7 @@ from snapshot.events import build_event_stream
 
 MEMBERS = ("f13_refresh_c", "f40_iceberg_c")
 ROOT = Path(__file__).resolve().parents[1]
+GIB = 1024**3
 
 
 class RefreshExecution(_StockDayExecution):
@@ -141,7 +143,8 @@ def load_refresh_engine(runtime, hot):
     return bound, parameters
 
 
-def selected_refresh(engine, prefix, cutoff, stock, *, include_f99=True, pair_scoring_mode="stream"):
+def selected_refresh(engine, prefix, cutoff, stock, *, include_f99=True, pair_scoring_mode="stream",
+                     matching_lock=None):
     started, cpu = perf_counter_ns(), process_time_ns()
     selected = copy(engine)
     selected.config = replace(engine.config, window_spec=rolling_window(cutoff, engine.config.window_spec),
@@ -154,7 +157,8 @@ def selected_refresh(engine, prefix, cutoff, stock, *, include_f99=True, pair_sc
         historical_baselines=None, pair_candidate_staging_path=None, pair_candidate_sinks=(),
         source_projections_only=False, replay_plan=None, factor_input=None, event_prestate_observer=None)
     execution.include_f99 = include_f99
-    resources = F40Execution(stock=f"{stock['date']}/{stock['code']}", candidate_memory_bytes=128 * 1024**2)
+    resources = F40Execution(stock=f"{stock['date']}/{stock['code']}", candidate_memory_bytes=128 * 1024**2,
+        matching_lock=matching_lock, matching_memory_bytes=16 * GIB if matching_lock else 0)
     with pair_stock_native_scope(), f40_execution(resources):
         result = execution.run()
     if result is not None:
@@ -173,13 +177,13 @@ def assert_refresh_equivalent(result, reference):
     np.testing.assert_allclose(result["values"], reference["values"], rtol=1e-12, atol=1e-12)
 
 
-def analyze_refresh(stock, definitions, engine, raw, anchors, timing):
+def analyze_refresh(stock, definitions, engine, raw, anchors, timing, *, matching_lock=None):
     results, audit = [], []
     failures = {}
     if stock["market"] == "XSHG":
         failures.update(E="matching_cutoff_q_equity_evidence_unavailable",
                         R="matching_cutoff_q_equity_evidence_unavailable")
-    elif stock["subset"] != "ordinary":
+    elif stock["subset"] != "ordinary" and matching_lock is None:
         failures.update(E="heavy_candidate_and_matching_workset_unverified",
                         R="heavy_candidate_and_matching_workset_unverified")
     elif engine is None or raw is None:
@@ -196,9 +200,10 @@ def analyze_refresh(stock, definitions, engine, raw, anchors, timing):
                 prefix = select_prefix(events, cutoff, basis)
                 reference = physical_prefix(raw, cutoff, basis)
                 pd.testing.assert_frame_equal(prefix, reference, check_exact=True)
-                computed = timing.measure(f"{basis}.refresh", selected_refresh, engine, prefix, cutoff, stock)
+                computed = timing.measure(f"{basis}.refresh", selected_refresh, engine, prefix, cutoff, stock,
+                                          matching_lock=matching_lock)
                 independent = timing.measure(f"{basis}.physical_reference", selected_refresh,
-                                             engine, reference, cutoff, stock)
+                                             engine, reference, cutoff, stock, matching_lock=matching_lock)
                 assert_refresh_equivalent(computed, independent)
                 diagnostics["bases"][basis] = dict(prefix=prefix_identity(prefix), rows=len(prefix),
                     score=None if computed is None else {k:v for k,v in computed.items()
@@ -240,6 +245,28 @@ def analyze_refresh(stock, definitions, engine, raw, anchors, timing):
     return results, {"points": audit, "first_failures": failures}
 
 
+def heavy_sz_admission(reference, stock):
+    """Retain the isolated opening resource proof and reserve the current matcher."""
+    if (stock["date"], stock["code"]) != (reference["date"], reference["code"]):
+        raise ValueError("heavy-stock profile identity differs")
+    old = read_json(reference["path"], reference["sha256"])
+    previous_peak = old["scope_memory_peak_bytes"]
+    if old["exit_code"] or not 0 < previous_peak < 16 * GIB:
+        raise ValueError("isolated opening resource proof exceeds the matching reservation")
+    account = Path(f"/sys/fs/cgroup/user.slice/user-{os.getuid()}.slice")
+    current = int((account / "memory.current").read_text())
+    maximum = int((account / "memory.max").read_text())
+    if current + 32 * GIB >= maximum:
+        raise ValueError("account lacks working margin for the isolated heavy stock")
+    runtime = Path(os.environ["SIRUI_GUARD_RUNTIME_ROOT"])
+    runtime.mkdir(parents=True, exist_ok=True)
+    return str(runtime / "f40-matching.lock"), dict(
+        opening_profile=reference, previous_peak_bytes=previous_peak,
+        account_memory_current=current, account_memory_maximum=maximum,
+        exact_match_graph_reservation=16 * GIB, components_serial=True,
+    )
+
+
 def run_b(registered, revision, control, sources):
     config = json.loads(sources.read_bytes())
     if config["schema"] != "r06-rolling-sources-v1":
@@ -269,10 +296,13 @@ def run_b(registered, revision, control, sources):
             anchors = {c["formal_column"]: panel.at[code, c["formal_column"]] for c in definitions}
         except (KeyError, OSError, RuntimeError, ValueError) as error:
             failures["anchors"] = str(error)
-        engine = raw = None
+        engine = raw = matching_lock = None
         queries = []
-        if market == "XSHE" and stock["subset"] == "ordinary":
+        if market == "XSHE":
             try:
+                if stock["subset"] == "heavy-sz":
+                    matching_lock, sources_found["heavy_admission"] = heavy_sz_admission(
+                        config["heavy_sz_resource_reference"], stock)
                 engine, sources_found["runtime"] = timing.measure("frozen_runtime", load_refresh_engine,
                                                                   config["refresh_runtime"][market], hot)
                 if sources_found["anchors"]["runtime"]["runtime_content_sha256"] != sources_found["runtime"]["content_sha256"]:
@@ -280,7 +310,8 @@ def run_b(registered, revision, control, sources):
                 raw = timing.measure("l2.bounded_gateway", query_stock, stock, queries)
             except (KeyError, OSError, RuntimeError, ValueError) as error:
                 failures["runtime_or_input"] = str(error)
-        rows, audit = analyze_refresh(stock, definitions, engine, raw, anchors, timing)
+        rows, audit = analyze_refresh(stock, definitions, engine, raw, anchors, timing,
+                                      matching_lock=matching_lock)
         audit.update(sources=sources_found, source_failures=failures)
         frame, receipt = write_checkpoint(root, stock_identity, stock, definitions, rows, audit, timing.records)
         frames.append(frame)
