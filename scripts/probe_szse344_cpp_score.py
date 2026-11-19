@@ -35,6 +35,13 @@ EXECUTABLE = "szse344_score_probe"
 KEYS = ("cancel_order_id", "cancel_seq", "replacement_order_id", "replacement_submit_seq")
 MAX_ROWS = 262144
 REFERENCE_SCORE = PairReducerSink._score_view_signature_arrays
+MATH_BACKENDS = {"scalar": 0, "numpy_svml": 1}
+SVML_REVISION = "3a713b13018325451c1b939d3914ceff5ec68e19"
+SVML_FILES = {
+    "LICENSE": "c17011467b4fe6e20fbfbeda4df09e58c2bca5480a063e55735a4000a379aad9",
+    "linux/avx512/svml_z0_exp_d_ha.s": "fd6538e25d5f689e34e35b136d3bda0d09b78142e468e15e6b895a889f5b0b60",
+    "linux/avx512/svml_z0_pow_d_ha.s": "24282a2d15f708249486a519a47e11a8d2696c14c6437115b0613e21cbf71e01",
+}
 
 
 def sha256(path):
@@ -53,12 +60,17 @@ def dependencies(path):
     return output.splitlines()
 
 
-def build(root, compiler):
+def build(root, compiler, svml_source):
+    svml_source = svml_source.resolve(strict=True)
+    if {name: sha256(svml_source / name) for name in SVML_FILES} != SVML_FILES:
+        raise ValueError("SVML sources differ from the NumPy 2.4.6 submodule revision")
+    assembly = [str(svml_source / name) for name in SVML_FILES if name.endswith(".s")]
     root.mkdir(parents=True, exist_ok=False)
     lib = root / LIBRARY
     exe = root / EXECUTABLE
     commands = [
-        [compiler, *FROZEN_FLAGS, "-o", str(lib), str(NATIVE / "score_probe.cpp")],
+        [compiler, *FROZEN_FLAGS, "-o", str(lib), str(NATIVE / "score_probe.cpp"),
+         *assembly],
         [compiler, *(flag for flag in FROZEN_FLAGS if flag != "-shared"),
          "-o", str(exe), str(NATIVE / "score_cli.cpp"), "-L", str(root),
          "-lszse344_score_probe", "-Wl,-rpath,$ORIGIN"],
@@ -71,11 +83,13 @@ def build(root, compiler):
     if not any(line.strip().startswith(LIBRARY + " => " + str(lib)) for line in linked):
         raise ValueError("standalone binary did not resolve the frozen probe library")
     atomic_write_json(root / "BUILD.json", dict(
-        revision=revision(), abi="SZSCORE1", compile_wall_seconds=time.perf_counter()-started,
+        revision=revision(), abi="SZSCORE2", compile_wall_seconds=time.perf_counter()-started,
         compiler=subprocess.check_output([compiler, "--version"], text=True).splitlines()[0],
         source_files={str(path.relative_to(ROOT)): sha256(path) for path in (
-            NATIVE_SOURCE, NATIVE / "score_probe.hpp", NATIVE / "score_probe.cpp", NATIVE / "score_cli.cpp"
+            NATIVE_SOURCE, NATIVE / "score_probe.hpp", NATIVE / "score_probe.cpp", NATIVE / "score_cli.cpp",
+            NATIVE / "svml_score_math.hpp",
         )},
+        svml=dict(revision=SVML_REVISION, files=SVML_FILES),
         commands=commands, linked_libraries=linked, library_dependencies=dependencies(lib),
         binary_sha256={p.name: sha256(p) for p in (lib, exe)},
     ))
@@ -112,7 +126,7 @@ def check_comparison():
         raise ValueError("comparison accepted an injected winner difference")
 
 
-def pair_block(columns, signature, build_root):
+def pair_block(columns, signature, build_root, math_backend):
     wall = time.perf_counter()
     inputs = np.ascontiguousarray([columns[name] for name in _FLOAT_INPUTS], dtype="<f8")
     keys = pd.DataFrame({name: np.asarray(columns[name], dtype="<i8") for name in KEYS})
@@ -131,9 +145,10 @@ def pair_block(columns, signature, build_root):
     native_winners = np.empty(count, dtype="<i8")
     lib = ct.CDLL(str(build_root / LIBRARY))
     score = lib.szse344_score_probe
-    score.argtypes = [ct.c_int64, ct.c_int64] + [ct.c_void_p] * 9
+    score.argtypes = [ct.c_int64] * 3 + [ct.c_void_p] * 9
     score.restype = ct.c_int
-    packed = struct.pack("<8sqq", b"SZSCORE1", size, count) + bytes(param)
+    backend = MATH_BACKENDS[math_backend]
+    packed = struct.pack("<8sqqq", b"SZSCORE2", size, count, backend) + bytes(param)
     arrays = (inputs, lanes, modes, anchors, sequence, ids)
     prep_seconds = time.perf_counter()-wall
 
@@ -152,7 +167,7 @@ def pair_block(columns, signature, build_root):
     a_reduce_seconds = time.perf_counter()-wall
 
     wall = time.perf_counter()
-    status = score(size, count, ct.byref(param),
+    status = score(size, count, backend, ct.byref(param),
                    *(x.ctypes.data for x in (*arrays, float_result, native_winners)))
     b_seconds = time.perf_counter()-wall
     if status:
@@ -170,7 +185,7 @@ def pair_block(columns, signature, build_root):
     standalone_winners = np.frombuffer(proc.stdout, dtype="<i8", count=count, offset=4*size*8)
     tie_axes = frame.loc[np.isfinite(expected[-1]), ["probe_anchor", "edge_score", "abs_delta_t_seconds"]]
     ties = int(tie_axes.duplicated(keep=False).sum())
-    return dict(rows=size, anchors=count, rows_in_score_and_time_ties=ties,
+    return dict(rows=size, anchors=count, rows_in_score_and_time_ties=ties, math_backend=math_backend,
         signature=str(signature), input_sha256=hashlib.sha256(data).hexdigest(),
         baseline_score_wall_seconds=a_score_seconds, baseline_reduction_wall_seconds=a_reduce_seconds,
         shared_library_wall_seconds=b_seconds, standalone_subprocess_wall_seconds=c_seconds,
@@ -219,7 +234,7 @@ def real_block(args):
         columns = options.get("projected_columns")
         if (signature.sequence == "seq_both" and columns is not None
                 and 0 < len(columns[_FLOAT_INPUTS[0]]) <= MAX_ROWS):
-            candidate.append(pair_block(columns, signature, args.build))
+            candidate.append(pair_block(columns, signature, args.build, args.math_backend))
             raise BlockProbed
         return REFERENCE_SCORE(self, view, signature, **options)
 
@@ -243,20 +258,27 @@ def main():
     compiler = sub.add_parser("build")
     compiler.add_argument("--build", type=Path, required=True)
     compiler.add_argument("--compiler", default="g++")
+    compiler.add_argument("--svml-source", type=Path, required=True)
     check = sub.add_parser("compare")
     for name in ("build", "output"):
         check.add_argument("--"+name, type=Path, required=True)
     check.add_argument("--date")
     check.add_argument("--code")
+    check.add_argument("--math-backend", choices=MATH_BACKENDS, default="scalar")
+    check.add_argument("--synthetic-powered", action="store_true")
     for name in ("runtime", "hot", "parameter-sources"):
         check.add_argument("--"+name, type=Path)
     args = parser.parse_args()
     args.build = args.build.resolve()
     if args.action == "build":
-        build(args.build, args.compiler)
+        build(args.build, args.compiler, args.svml_source)
         return
     if args.output.exists():
         raise FileExistsError("comparison output already exists")
+    if args.math_backend == "numpy_svml":
+        from numpy._core import _multiarray_umath
+        if np.__version__ != "2.4.6" or not _multiarray_umath.__cpu_features__.get("AVX512_SKX"):
+            raise ValueError("SVML probe requires the frozen NumPy 2.4.6 AVX512_SKX dispatch")
     manifest = json.loads((args.build / "BUILD.json").read_bytes())
     if (manifest["revision"] != revision() or
             manifest["binary_sha256"] != {name: sha256(args.build / name) for name in (LIBRARY, EXECUTABLE)}):
@@ -266,6 +288,8 @@ def main():
     if any((args.date, args.code, args.runtime, args.hot)):
         if not all((args.date, args.code, args.runtime, args.hot)) or args.hot.exists():
             parser.error("real-stock mode needs --date, --code, --runtime and a new --hot")
+        if args.synthetic_powered:
+            parser.error("--synthetic-powered applies to the synthetic block")
         from algobench.formal_factor_resources import observe_scope_resources
         observed = observe_scope_resources()
         if observed["cpu_cores"] != 16 or observed["memory_max_bytes"] != 100*1024**3:
@@ -275,7 +299,10 @@ def main():
         comparison = real_block(args)
     else:
         spec = PairScoreSignature("seq_both", .3, 40., .2, 2., 1., 1., 1., 1.)
-        comparison = pair_block(synthetic_columns(), spec, args.build)
+        if args.synthetic_powered:
+            from dataclasses import replace
+            spec = replace(spec, p=.7, w_t=.6, w_q=1.2, w_p=.8)
+        comparison = pair_block(synthetic_columns(), spec, args.build, args.math_backend)
     atomic_write_json(args.output, dict(
         schema_version="szse344-standalone-score-probe-v1", revision=revision(),
         numpy_version=np.__version__, build_sha256=sha256(args.build / "BUILD.json"),

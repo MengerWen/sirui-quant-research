@@ -34,12 +34,12 @@ void run() {
     static_assert(std::endian::native == std::endian::little);
     std::array<char, 8> magic;
     read(magic.data(), magic.size());
-    if (std::string_view(magic.data(), magic.size()) != "SZSCORE1") {
+    if (std::string_view(magic.data(), magic.size()) != "SZSCORE2") {
         throw std::runtime_error("unknown score probe protocol");
     }
-    std::array<std::int64_t, 2> shape;
+    std::array<std::int64_t, 3> shape;
     read(shape.data(), shape.size());
-    const auto [rows, anchors] = shape;
+    const auto [rows, anchors, backend] = shape;
     if (rows <= 0 || rows > max_probe_rows || anchors <= 0 || anchors > rows) {
         throw std::runtime_error("score probe shape exceeds its bounds");
     }
@@ -61,7 +61,7 @@ void run() {
 
     std::vector<double> output(rows * score_output_columns);
     std::vector<std::int64_t> winners(anchors);
-    if (szse344_score_probe(rows, anchors, signature.data(), input.data(), lanes.data(),
+    if (szse344_score_probe(rows, anchors, backend, signature.data(), input.data(), lanes.data(),
                             modes.data(), anchor.data(), sequence.data(), ids.data(),
                             output.data(), winners.data())) {
         throw std::runtime_error("score probe computation failed");
