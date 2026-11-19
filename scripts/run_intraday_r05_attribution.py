@@ -65,12 +65,23 @@ def signed_frame(record, objects, columns=None):
     if (len(raw) > maximum or (length is not None and len(raw) != length)
             or sha256(raw).hexdigest() != record['sha256']):
         raise ValueError(f'Signed object differs: {path}')
+    return decode_parquet(raw, columns)
+
+
+def decode_parquet(raw, columns=None):
     return pq.ParquetFile(BytesIO(raw)).read(columns=columns, use_threads=False).to_pandas(
         ignore_metadata=True)
 
 
-def sources(account, objects, pool):
-    root = Path.home() / 'hdd-store/outputs/sirui'
+def sources(account, objects, pool, *, transferred=None, include_limits=False):
+    home = Path.home() if transferred is None else Path('/home') / account
+    root = home / 'hdd-store/outputs/sirui'
+    read_json = signed_json if transferred is None else transferred.json
+
+    def read_frame(record, columns=None):
+        if transferred is not None:
+            return transferred.frame(record, columns)
+        return signed_frame(record, objects, columns)
     registry_date, model = ('2026-11-09', 'sse340') if account == 'wenjie' else ('2026-11-08', 'szse344')
     registry_raw = Path(f'reports/2026-11/{registry_date}-model-{model}-baseline-registration.json').read_bytes()
     registry = json.loads(registry_raw)
@@ -80,22 +91,22 @@ def sources(account, objects, pool):
         window_sha, = [r['sha256'] for r in registry['objects'] if r['kind'] == 'label_collection']
     else:
         window_sha = registry['identity']['input_hash']
-    window_data = signed_json(window_path, window_sha)
+    window_data = read_json(window_path, window_sha)
     if not window_data['complete'] or len(window_data['dates']) != 683:
         raise ValueError('Incomplete B0 window collection')
     windows = {r['date']: r['artifacts']['windows'] for r in window_data['days']}
     if list(windows) != window_data['dates']:
         raise ValueError('B0 window calendar differs')
     path = root / f'{account}-csi2000-base-position-20261116-01a1e30d/prepare/manifest.json'
-    prep = verified_payload(signed_json(path, MANIFESTS[account]))
+    prep = verified_payload(read_json(path, MANIFESTS[account]))
     signals = {Path(r['path']).stem[-7:]: r for r in prep['artifacts']
                if Path(r['path']).name.startswith(f'signals-{account}-')}
     identity = dict(model=f'{model}-baseline-v1',
                     registration_sha256=sha256(registry_raw).hexdigest(), windows_sha256=window_sha,
                     prepare_sha256=MANIFESTS[account])
     if account == 'wenjie':
-        base = signed_json(sh.BASE / 'manifest.json', sh.BASE_SHA)
-        inc = signed_json(sh.INCREMENT, sh.INCREMENT_SHA)
+        base = read_json(sh.BASE / 'manifest.json', sh.BASE_SHA)
+        inc = read_json(sh.INCREMENT, sh.INCREMENT_SHA)
         records = [dict(r, path=str(sh.BASE / r['path'])) for month in base['months'].values()
                    for r in month['files'] if r['dataset'] == 'universe']
         records.extend(r for month in inc['months'].values() for r in month['artifacts']
@@ -104,20 +115,21 @@ def sources(account, objects, pool):
         identity.update(l1_base=sh.BASE_SHA, l1_increment=sh.INCREMENT_SHA)
     else:
         l1 = w5.v4.sources
-        records = signed_json(l1.L1_ROOT / 'manifest.json', l1.L1_MANIFEST_SHA)['files']
+        records = read_json(l1.L1_ROOT / 'manifest.json', l1.L1_MANIFEST_SHA)['files']
         industry_root = SZ_INDUSTRY
         identity['l1_base'] = l1.L1_MANIFEST_SHA
 
     def read_l1(record):
         cols = ['date', 'code', 'close', 'prev_close', 'volume', 'circulation_a']
+        if include_limits:
+            cols.extend(['limit_up', 'limit_down'])
         extra = ['market'] if account == 'wangly' else []
-        frame = signed_frame(record, objects, cols + extra)
+        frame = read_frame(record, cols + extra)
         return frame.loc[frame.market.eq('szse'), cols] if extra else frame
 
     l1 = pd.concat(pool.map(read_l1, records), ignore_index=True)
     # Use the existing strictly lagged Shenwan snapshot contract with the native reader.
-    reader = SimpleNamespace(read_json=signed_json, sources=SimpleNamespace(
-        read_frame=lambda record, columns: signed_frame(record, objects, columns)))
+    reader = SimpleNamespace(read_json=read_json, sources=SimpleNamespace(read_frame=read_frame))
     dates, *_ = schedule_inputs()
     industry, stamps = bind(industry_for_days, REFERENCE=industry_root,
                             w5=SimpleNamespace(v4=reader))(dates)

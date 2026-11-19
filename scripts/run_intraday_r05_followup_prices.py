@@ -17,6 +17,7 @@ from algobench.ml.szse344_fill_correction import window_side_fill
 from baseline_base_evaluation import base_path
 from baseline_base_sources import build_price_days, read_price_sources, schedule_inputs
 from baseline_fill_inputs import FillInputs
+from r05_followup_inputs import SHANGHAI_ROOT, TransferredShanghai
 from replay_baseline_d2e_fills import publish
 from run_baseline_base_position import emit, seal_json, verified_payload
 from run_baseline_fill_rules import verify_context
@@ -337,18 +338,32 @@ def run(args):
     root = Path.home() / 'hdd-store/outputs/sirui'
     started = monotonic()
     inputs = FillInputs(account, control)
+    if args.shanghai_transfer and account != 'wangly':
+        raise ValueError('Transferred Shanghai inputs are admitted only on wangly')
+    source_account = 'wenjie' if args.shanghai_transfer else account
+    transferred = TransferredShanghai(control) if args.shanghai_transfer else None
+    read_json = transferred.json if transferred else signed_json
+    input_root = SHANGHAI_ROOT if transferred else root
+    local_root = control / 'shanghai-prices' if transferred else control
+    local_root.mkdir(exist_ok=True)
+
+    def read_frame(record, columns=None):
+        return transferred.frame(record, columns) if transferred else signed_frame(record, objects, columns)
+
     month_revision = compatible_month_revision(args.reuse_months_from, args.revision)
     with ThreadPoolExecutor(max_workers=8) as pool:
-        dates, l1, industry, _, signals, windows, source = sources(account, objects, pool)
+        dates, l1, industry, _, signals, windows, source = sources(
+            source_account, objects, pool, transferred=transferred, include_limits=bool(transferred))
         controls = prior_controls(l1, sorted(l1.date.astype(str).str[:10].unique()))
+        imported_limits = l1.set_index(['date', 'code'])[['limit_up', 'limit_down']] if transferred else None
         del l1
         inventory = inventory_days(inputs, dates) if account == 'wangly' else {}
-        old_root = root / f'{account}-intraday-r05-20261118-01a1edd5/attribution'
-        old = verified_payload(signed_json(old_root / 'summary.json', OLD[account]))
+        old_root = input_root / f'{source_account}-intraday-r05-20261118-01a1edd5/attribution'
+        old = verified_payload(read_json(old_root / 'summary.json', OLD[source_account]))
         old_months = {Path(r['path']).stem: r for r in old['new_months']}
         carry_source = json.loads(Path('reports/2026-11/2026-11-11-baseline-fill-rules-rerun.json').read_bytes())
-        carry_record = carry_source['markets'][account]['artifacts']['carry-results']
-        carry = signed_frame(carry_record, objects, ['date', 'horizon', 'code', 'mode', 'side', 'return_'])
+        carry_record = carry_source['markets'][source_account]['artifacts']['carry-results']
+        carry = read_frame(carry_record, ['date', 'horizon', 'code', 'mode', 'side', 'return_'])
         carry = carry.loc[carry['mode'].eq('main') & carry.side.eq('long')]
         delayed = {(day, h): group.set_index('code', verify_integrity=True).return_
                    for (day, h), group in carry.groupby(['date', 'horizon'])}
@@ -359,9 +374,9 @@ def run(args):
                 or not reuse_months <= set(selected) or bool(reuse_months) != bool(args.reuse_months_from)):
             raise ValueError('Invalid month or pilot checkpoint scope')
         identity = dict(schema='intraday-r05-followup-prices-v1', revision=args.revision, source=source,
-                        old_r05=OLD[account], carry=carry_record['sha256'])
+                        old_r05=OLD[source_account], carry=carry_record['sha256'])
         prior_identity = dict(identity, revision=month_revision)
-        target = output / 'prices'
+        target = output / ('prices-shanghai' if transferred else 'prices')
         results, files = [], {}
         for month in selected:
             days = [day for day in dates if day[:7] == month]
@@ -381,14 +396,14 @@ def run(args):
                 results.extend(payload['rows'])
                 continue
             tick, cpu = monotonic(), process_time()
-            frozen = signed_frame(signals[month], objects).set_index(
+            frozen = read_frame(signals[month]).set_index(
                 ['date', 'horizon', 'code'], verify_integrity=True).sort_index()
-            reference = verified_payload(signed_json(old_months[month]['path'], old_months[month]['sha256']))
+            reference = verified_payload(read_json(old_months[month]['path'], old_months[month]['sha256']))
             expected = {(r['date'], r['horizon'], r['window']): r for r in reference['rows']}
-            limits = inputs.reference_month(month)
+            limits = inputs.reference_month(month) if imported_limits is None else imported_limits
 
             def one_day(day):
-                win = signed_frame(windows[day], objects).set_index(['window', 'code'], verify_integrity=True)
+                win = read_frame(windows[day]).set_index(['window', 'code'], verify_integrity=True)
                 day_limits = limits.xs(day, level='date')
                 for h in HORIZONS:
                     frame = frozen.loc[(day, h)]
@@ -411,28 +426,29 @@ def run(args):
             outputs = [item for items in pool.map(lambda day: list(one_day(day)), days) for item in items]
             rows = [item[0] for item in outputs]
             labels = pd.concat([item[1] for item in outputs if item[1] is not None], ignore_index=True)
-            local = control / f'labels-{month}.parquet'
+            local = local_root / f'labels-{month}.parquet'
             labels.to_parquet(local, compression='zstd', index=False)
             artifact = publish(local, target / local.name, objects)
             payload = dict(identity=identity, dates=days, rows=rows, label_rows=len(labels), labels=artifact,
                            signal=signals[month], windows={day: windows[day]['sha256'] for day in days},
                            wall_seconds=monotonic() - tick, cpu_seconds=process_time() - cpu)
-            files[month] = seal_json(control / f'prices-{month}.json', path, payload, objects)
+            files[month] = seal_json(local_root / f'prices-{month}.json', path, payload, objects)
             results.extend(rows)
-            emit('prices_month', account=account, month=month, labels=len(labels), bytes=artifact['bytes'],
+            emit('prices_month', account=account, source_account=source_account, month=month,
+                 labels=len(labels), bytes=artifact['bytes'],
                  wall_seconds=payload['wall_seconds'], cpu_seconds=payload['cpu_seconds'], receipt=files[month])
         index = target / ('summary.json' if selected == list(signals) else 'pilot-summary.json')
         statistics = summarize(results)
         previous = read_signed_checkpoint(index, identity)
         if previous is None:
-            receipt = seal_json(control / 'prices-summary.json', index,
+            receipt = seal_json(local_root / 'prices-summary.json', index,
                 dict(identity=identity, files=files, scope=scope, wall_seconds=monotonic() - started,
                      summary=statistics), objects)
         else:
             checkpoint, receipt = previous
             if (checkpoint['files'], checkpoint['summary']) != (files, statistics):
                 raise ValueError('Resumed prices differ from the signed index')
-        emit('prices_complete', account=account, months=len(files), receipt=receipt)
+        emit('prices_complete', account=account, source_account=source_account, months=len(files), receipt=receipt)
 
 
 if __name__ == '__main__':
@@ -442,4 +458,5 @@ if __name__ == '__main__':
     parser.add_argument('--month', action='append')
     parser.add_argument('--reuse-months-from')
     parser.add_argument('--reuse-month', action='append', default=[])
+    parser.add_argument('--shanghai-transfer', action='store_true')
     run(parser.parse_args())

@@ -1,8 +1,11 @@
+from hashlib import sha256
+
 import numpy as np
 import pandas as pd
 import pytest
 
 import _bootstrap
+from r05_followup_inputs import SHANGHAI_ROOT, TransferredShanghai
 from run_intraday_r05_followup_prices import bands, day_window, quote_steps, summarize, window_vwap
 
 
@@ -56,3 +59,18 @@ def test_main_window_reduces_both_legs_and_keeps_inventory_distinct():
     full = next(row for row in statistics if row['phase'] == 'all')
     assert full['long']['values']['long_gross']['mean'] == pytest.approx(1e4 / 11)
     assert full['long']['values']['vwap']['n'] == 0
+
+
+def test_import_requires_original_byte_identity(tmp_path):
+    source = SHANGHAI_ROOT / 'r05-test' / 'manifest.json'
+    data = b'{"frozen": true}'
+    digest = sha256(data).hexdigest()
+    directory = tmp_path / 'shanghai-sources'
+    directory.mkdir()
+    staged = directory / digest
+    staged.write_bytes(data)
+    transfer = TransferredShanghai(tmp_path)
+    assert transfer.json(source, digest) == {'frozen': True}
+    staged.write_bytes(b'{"frozen":false}')
+    with pytest.raises(ValueError, match='object differs'):
+        transfer.json(source, digest)

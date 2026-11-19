@@ -16,6 +16,7 @@ from algobench.ml.baseline_fill_rules import BUY_FEE, MINUTE, SECOND, SELL_FEE
 from baseline_fill_inputs import query
 from intraday_execution_scenarios import COLUMNS, MAX_GAP, Target, normalize, reference_prices, tape_buckets
 from probe_intraday_r05_flow import DAYS, TRADE_COLUMNS, quote_marks, trade_bins
+from r05_followup_inputs import TransferredShanghai
 from run_baseline_base_position import emit, seal_json
 from run_baseline_fill_rules import verify_context
 from run_intraday_r05_attribution import (
@@ -324,9 +325,20 @@ def run(args):
     account, control, output, objects, scope = verify_context(
         args, run_name='intraday-r05-followup', output_limit=32 << 20)
     control.mkdir(exist_ok=True)
-    target = output/'flow'
+    if args.shanghai_transfer and account != 'wangly':
+        raise ValueError('Transferred Shanghai inputs are admitted only on wangly')
+    source_account = 'wenjie' if args.shanghai_transfer else account
+    transferred = TransferredShanghai(control) if args.shanghai_transfer else None
+    target = output / ('flow-shanghai' if transferred else 'flow')
+    local_root = control / 'shanghai-flow' if transferred else control
+    local_root.mkdir(exist_ok=True)
+
+    def read_frame(record):
+        return transferred.frame(record) if transferred else signed_frame(record, objects)
+
     with ThreadPoolExecutor(max_workers=8) as pool:
-        dates, l1, industries, _, signals, windows, source = sources(account, objects, pool)
+        dates, l1, industries, _, signals, windows, source = sources(
+            source_account, objects, pool, transferred=transferred)
         size, _, liquidity, activity, _ = prior_controls(l1, sorted(l1.date.astype(str).str[:10].unique()))
     del l1
     lock = sample_dates(dates, activity)
@@ -334,7 +346,7 @@ def run(args):
                     selected_dates=lock, trade_page_size=PAGE_SIZE)
     frozen = read_signed_checkpoint(target/'selection.json', identity)
     if frozen is None:
-        seal_json(control/'flow-selection.json', target/'selection.json', dict(identity=identity), objects)
+        seal_json(local_root/'flow-selection.json', target/'selection.json', dict(identity=identity), objects)
     development = [r['date'] for r in lock]
     if args.pilot:
         low, high = (next(r['date'] for r in lock if r['stratum']==side) for side in ('low','high'))
@@ -352,15 +364,15 @@ def run(args):
             month = day[:7]
             if month not in monthly:
                 monthly.clear()
-                monthly[month] = signed_frame(signals[month], objects).set_index(
+                monthly[month] = read_frame(signals[month]).set_index(
                     ['date','horizon','code'], verify_integrity=True).sort_index()
             frames = {h: monthly[month].loc[(day,h)] for h in HORIZONS}
-            quotes = signed_frame(windows[day], objects).set_index(['window','code'], verify_integrity=True)
+            quotes = read_frame(windows[day]).set_index(['window','code'], verify_integrity=True)
             tic, cpu = monotonic(), process_time()
             row = run_day(day, frames, quotes, industries[day], size.loc[day], liquidity.loc[day])
             payload = dict(identity=identity, row=row, wall_seconds=monotonic()-tic,
                            cpu_seconds=process_time()-cpu, signal=signals[month], window=windows[day])
-            record = seal_json(control/f'flow-{day}.json', target_day, payload, objects)
+            record = seal_json(local_root/f'flow-{day}.json', target_day, payload, objects)
         else:
             payload, record = old
         results.append(payload['row'])
@@ -377,12 +389,12 @@ def run(args):
     name = 'pilot-summary.json' if args.pilot else 'summary.json'
     previous = read_signed_checkpoint(target/name, identity)
     if previous is None:
-        receipt = seal_json(control/f'flow-{name}', target/name, report, objects)
+        receipt = seal_json(local_root/f'flow-{name}', target/name, report, objects)
     else:
         index, receipt = previous
         if (index['receipts'], index['summary']) != (records, report['summary']):
             raise ValueError('Resumed flow differs from the signed index')
-    emit('flow_complete', account=account, dates=len(records), receipt=receipt)
+    emit('flow_complete', account=account, source_account=source_account, dates=len(records), receipt=receipt)
 
 
 if __name__ == '__main__':
@@ -391,4 +403,5 @@ if __name__ == '__main__':
     parser.add_argument('--control', required=True, type=Path)
     parser.add_argument('--pilot', action='store_true')
     parser.add_argument('--diagnostics', action='store_true')
+    parser.add_argument('--shanghai-transfer', action='store_true')
     run(parser.parse_args())
