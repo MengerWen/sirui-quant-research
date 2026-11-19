@@ -3,7 +3,7 @@ import pandas as pd
 import pytest
 
 import _bootstrap
-from run_intraday_r05_followup_prices import bands, quote_steps, window_vwap
+from run_intraday_r05_followup_prices import bands, day_window, quote_steps, window_vwap
 
 
 def test_bands_keep_boundary_ties_and_flag_cross_tail_overlap():
@@ -32,3 +32,23 @@ def test_vwap_rejects_incomplete_and_duration_mismatched_minutes():
     assert window_vwap(rows, 'entry').iloc[0] == 5.
     assert window_vwap(rows, 'entry').iloc[1:].isna().all()
     assert window_vwap(rows, 'close').isna().all()
+
+
+def test_main_window_reduces_both_legs_and_keeps_inventory_distinct():
+    day = '2026-07-01'
+    codes = pd.Index([str(i) for i in range(20)], name='code')
+    frame = pd.DataFrame({'score': range(20)}, index=codes)
+    for side, entry, exit_ in (('long', 11., 12.), ('short', 10., 13.)):
+        frame[f'{side}_entry_price'], frame[f'{side}_exit_price'] = entry, exit_
+        frame[f'{side}_entry_fraction'], frame[f'{side}_exit_fraction'] = 1., 1.
+    quotes = pd.concat({
+        'entry': pd.DataFrame({'mid_mean': 10.5}, index=codes),
+        'morning': pd.DataFrame({'mid_mean': 12.5}, index=codes),
+    }, names=['window'])
+    controls = tuple(pd.DataFrame([range(1, 21)], index=[day], columns=codes) for _ in range(3))
+    state = pd.Series({day: 1.})
+    daily, labels = day_window(day, 'morning', 'morning', frame, quotes, (*controls, state, state),
+                               pd.Series('industry', index=codes), pd.Series(dtype=float), None, {'19'})
+    assert daily['legs']['long']['values']['short_gross'][1] == pytest.approx(-3000)
+    assert daily['legs']['short']['values']['long_gross'][1] == pytest.approx(1e4 / 11)
+    assert labels.loc[labels.old_inventory_positive, 'code'].tolist() == ['19']

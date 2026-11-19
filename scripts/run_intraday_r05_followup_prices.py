@@ -113,12 +113,11 @@ def quote_steps(panel, end, side):
 
 
 def summarize_frame(frame, fields, *, return_scale=1e4):
-    result = {}
-    for key in fields:
-        values = frame[key].dropna()
-        scale = 1 if key.endswith('_fraction') else return_scale
-        result[key] = [int(len(values)), float(values.mean() * scale) if len(values) else None]
-    return result
+    values = frame[list(fields)].to_numpy(float)
+    count = np.isfinite(values).sum(axis=0)
+    totals = np.where(np.isfinite(values), values, 0.).sum(axis=0)
+    return {key: [int(n), float(total / n * (1 if key.endswith('_fraction') else return_scale)) if n else None]
+            for key, n, total in zip(fields, count, totals, strict=True)}
 
 
 def rankics(frame):
@@ -180,12 +179,14 @@ def day_window(day, horizon, window, frame, quotes, controls, industry, delayed,
     panel['matched_mid'] = match_middle(panel) if window == horizon else np.nan
     rank = panel.liquidity_raw.rank(pct=True)
     panel['liquidity'] = rank.map(lambda x: bucket(x, PERCENTILES[2][1]))
+    step_tables = {}
+    for side in SIDES:
+        panel, step_tables[side] = quote_steps(panel, exit_.mid_mean.reindex(panel.index), side)
     legs = {}
     for side, sign in zip(SIDES, (1, -1), strict=True):
-        panel, steps = quote_steps(panel, exit_.mid_mean.reindex(panel.index), side)
         tail = panel['tail'].eq(sign)
         leg = panel.loc[tail]
-        leaps = steps.loc[tail].copy()
+        leaps = step_tables[side].loc[tail].copy()
         for name in ('side', 'four'):
             shift = leaps[f'{name}_mid'].mean() - sign * leg.mid.mean()
             leaps[f'{name}_mid_coverage'] = shift
@@ -391,10 +392,17 @@ def run(args):
             results.extend(rows)
             emit('prices_month', account=account, month=month, labels=len(labels), bytes=artifact['bytes'],
                  wall_seconds=payload['wall_seconds'], cpu_seconds=payload['cpu_seconds'], receipt=files[month])
-        receipt = seal_json(control / 'prices-summary.json', target / (
-            'summary.json' if selected == list(signals) else 'pilot-summary.json'),
-            dict(identity=identity, files=files, scope=scope, wall_seconds=monotonic() - started,
-                 summary=summarize(results)), objects)
+        index = target / ('summary.json' if selected == list(signals) else 'pilot-summary.json')
+        statistics = summarize(results)
+        previous = read_signed_checkpoint(index, identity)
+        if previous is None:
+            receipt = seal_json(control / 'prices-summary.json', index,
+                dict(identity=identity, files=files, scope=scope, wall_seconds=monotonic() - started,
+                     summary=statistics), objects)
+        else:
+            checkpoint, receipt = previous
+            if (checkpoint['files'], checkpoint['summary']) != (files, statistics):
+                raise ValueError('Resumed prices differ from the signed index')
         emit('prices_complete', account=account, months=len(files), receipt=receipt)
 
 
