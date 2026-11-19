@@ -149,6 +149,7 @@ def main():
     parser.add_argument("--batch", choices=("A", "B"), required=True)
     parser.add_argument("--subset", choices=SUBSETS)
     parser.add_argument("--scope-only", action="store_true")
+    parser.add_argument("--cost-only", action="store_true")
     parser.add_argument("--revision")
     parser.add_argument("--control", type=Path)
     parser.add_argument("--sources", type=Path)
@@ -167,6 +168,10 @@ def main():
     cgroup = Path("/proc/self/cgroup")
     if not cgroup.is_file() or "/guard-" not in cgroup.read_text():
         parser.error("data mode requires a server guard scope")
+    if args.cost_only:
+        from intraday_r06_rolling_cost import run_cost_only
+        run_cost_only(registered, head, args.control, args.sources)
+        return
     if args.batch == "A":
         from intraday_r06_rolling_run import run_a
         frame, receipts = run_a(registered, head, args.control, args.sources)

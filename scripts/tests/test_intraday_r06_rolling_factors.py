@@ -9,6 +9,7 @@ from intraday_r06_rolling_math import (
 )
 from intraday_r06_rolling_run import validate_checkpoint, write_checkpoint, BASES
 from intraday_r06_refresh import analyze_refresh, assert_refresh_equivalent
+from intraday_r06_rolling_cost import paired_measurement, summarize_points
 from intraday_r06_rolling_run import Timings
 from algobench.depth_match_factors import score_depth_match, aggregate_depth_match
 from algobench.algorithm_purpose_factors import maker_refresh_contribution
@@ -181,3 +182,12 @@ def test_heavy_refresh_preserves_all_registered_positions_when_admission_is_miss
         "historical_parameter_bundle_unverified",
     }
     assert audit["first_failures"]["E"] == "heavy_candidate_and_matching_workset_unverified"
+
+
+def test_cost_comparison_warms_once_and_records_three_paired_rounds():
+    calls = []
+    result = paired_measurement({"S": lambda: calls.append("S"), "S+CPH": lambda: calls.append("S+CPH")})
+    assert calls == ["S", "S+CPH", "S", "S+CPH", "S+CPH", "S", "S", "S+CPH"]
+    assert all(len(rounds) == 3 and all(r["wall_ns"] >= 0 for r in rounds) for rounds in result.values())
+    totals = summarize_points([{"timing": result}, {"timing": result}])
+    assert totals["S"]["round_wall_ns"] == [2*row["wall_ns"] for row in result["S"]]

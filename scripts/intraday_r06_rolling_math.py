@@ -222,7 +222,7 @@ class CostDistribution:
             self.shares = np.r_[0., np.cumsum(volume[order])]
             self.share_over_cost = np.r_[0., np.cumsum(volume[order] / self.cost)]
 
-    def score(self, current, cutoff):
+    def score(self, current, cutoff, *, verify=True):
         endpoint = current.loc[pd.to_datetime(current.timestamp).eq(cutoff)]
         if len(endpoint) > 1:
             raise ValueError("duplicate signed minute endpoint")
@@ -235,6 +235,8 @@ class CostDistribution:
         denominator = self.shares[-1]
         numerators = max(0., price * self.share_over_cost[index] - self.shares[index]), self.shares[index]
         values = tuple(value / denominator for value in numerators)
+        if not verify:
+            return values, numerators, denominator, None
         expected = scalar_cost(self.previous, price, self.k)[:2]
         np.testing.assert_allclose(values, expected, rtol=1e-6, atol=1e-8)
         return values, numerators, denominator, max(abs(x-y) for x, y in zip(values, expected, strict=True))

@@ -44,12 +44,12 @@ class RefreshExecution(_StockDayExecution):
         context = self.aggregation_context
         artifacts = self.artifacts
         spec = self.engine.config.window_spec
-        if tuple(sorted(self.proxy_scores)) != MEMBERS:
+        if tuple(sorted(self.proxy_scores)) != self.members:
             raise ValueError("refresh scorer outputs differ from the selected frozen inventory")
         buy_sell_mask = context.count_base_mask & context.sell_side_mask
         if not self.include_f99:
-            values = np.column_stack([self.proxy_scores[name] for name in MEMBERS])
-            masks = np.column_stack([self.proxy_observable[name] for name in MEMBERS])
+            values = np.column_stack([self.proxy_scores[name] for name in self.members])
+            masks = np.column_stack([self.proxy_observable[name] for name in self.members])
             passive = None
             context_ns = 0
         else:
@@ -144,19 +144,20 @@ def load_refresh_engine(runtime, hot):
 
 
 def selected_refresh(engine, prefix, cutoff, stock, *, include_f99=True, pair_scoring_mode="stream",
-                     matching_lock=None):
+                     matching_lock=None, members=MEMBERS):
     started, cpu = perf_counter_ns(), process_time_ns()
     selected = copy(engine)
     selected.config = replace(engine.config, window_spec=rolling_window(cutoff, engine.config.window_spec),
                               stock_scoring_mode="reference", pair_scoring_mode=pair_scoring_mode)
     selected.specifications = tuple(spec for spec in selected.specifications
-        if selected._count_proxy_alias_by_specification.get(spec.specification_id) in MEMBERS)
-    if len(selected.specifications) != len(MEMBERS):
-        raise ValueError("refresh requires exactly two validated scorer specifications")
+        if selected._count_proxy_alias_by_specification.get(spec.specification_id) in members)
+    if len(selected.specifications) != len(members) or (include_f99 and members != MEMBERS):
+        raise ValueError("refresh requires the requested frozen scorer specifications")
     execution = RefreshExecution(engine=selected, events=prefix, code=stock["code"], date=stock["date"],
         historical_baselines=None, pair_candidate_staging_path=None, pair_candidate_sinks=(),
         source_projections_only=False, replay_plan=None, factor_input=None, event_prestate_observer=None)
     execution.include_f99 = include_f99
+    execution.members = members
     resources = F40Execution(stock=f"{stock['date']}/{stock['code']}", candidate_memory_bytes=128 * 1024**2,
         matching_lock=matching_lock, matching_memory_bytes=16 * GIB if matching_lock else 0)
     with pair_stock_native_scope(), f40_execution(resources):
