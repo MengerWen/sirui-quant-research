@@ -34,6 +34,7 @@ LIBRARY = "libszse344_score_probe.so"
 EXECUTABLE = "szse344_score_probe"
 KEYS = ("cancel_order_id", "cancel_seq", "replacement_order_id", "replacement_submit_seq")
 MAX_ROWS = 262144
+REFERENCE_SCORE = PairReducerSink._score_view_signature_arrays
 
 
 def sha256(path):
@@ -137,7 +138,7 @@ def pair_block(columns, signature, build_root):
     prep_seconds = time.perf_counter()-wall
 
     wall = time.perf_counter()
-    scored = PairReducerSink._score_view_signature_arrays(
+    scored = REFERENCE_SCORE(
         None, None, signature, projected_columns=columns, component_cache={}
     )
     expected = np.ascontiguousarray([scored.array(name) for name in _COMPONENTS], dtype="<f8")
@@ -205,7 +206,6 @@ class BlockProbed(BaseException):
 def real_block(args):
     candidate = []
     input_tables = {}
-    original = PairReducerSink._score_view_signature_arrays
 
     def read(*positional, **options):
         item = read_matching_stock_input(*positional, **options)
@@ -221,7 +221,7 @@ def real_block(args):
                 and 0 < len(columns[_FLOAT_INPUTS[0]]) <= MAX_ROWS):
             candidate.append(pair_block(columns, signature, args.build))
             raise BlockProbed
-        return original(self, view, signature, **options)
+        return REFERENCE_SCORE(self, view, signature, **options)
 
     args.reference_only = True
     args.bounded_python = args.profile_pair = args.counterfactual = False
