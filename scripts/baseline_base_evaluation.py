@@ -134,9 +134,37 @@ class ExecutionDay:
         return ()
 
 
-def evaluate(config, days, base, executions, shanghai, nominal, *, fee_rates=(0., 0.)):
+@dataclass
+class EntryAudit:
+    date: str
+    index: int
+    side: str
+    status: str
+    planned: float
+    entry_fraction: float
+    window_end: int
+    entered: float = 0.
+    closed_entry: float = 0.
+    delayed_entry: float = 0.
+    closed_gross: float = 0.
+    terminal_gross: float = 0.
+    retired_gross: float = 0.
+    buy_fees: float = 0.
+    sell_fees: float = 0.
+
+    def fee(self, amount, direction, rates):
+        if direction == 1:
+            self.buy_fees += amount * rates[0]
+        else:
+            self.sell_fees += amount * rates[1]
+
+
+def evaluate(config, days, base, executions, shanghai, nominal, *, fee_rates=(0., 0.),
+             entry_audit=None, fixed_membership=False):
     if config.trade_fraction not in (.1, .2, .3):
         raise ContractError('T fraction must be 10%, 20% or 30%')
+    if config.strategy not in ('L', 'S', 'A'):
+        raise ContractError('Unknown T strategy')
     market = (~shanghai).astype(np.int8) if base[0].initial is not None else None
     overlay = OverlayBook(len(shanghai), market, fee_rates)
     previous_base, previous_add = nominal, 0.
@@ -144,17 +172,30 @@ def evaluate(config, days, base, executions, shanghai, nominal, *, fee_rates=(0.
     day_stamps = {day.stamp: day for day in days}
     day_ns = 86_400_000_000_000
     final_stamp = days[-1].stamp + day_ns
-    legs = (('long', 1, config.q / 100),) if config.strategy == 'L' else (
-        ('long', 1, config.q / 200), ('short', -1, config.q / 200))
+    if config.strategy == 'A':
+        legs = (('long', 1, config.q / 200), ('short', -1, config.q / 200))
+    else:
+        side, direction = ('long', 1) if config.strategy == 'L' else ('short', -1)
+        legs = ((side, direction, config.q / 100),)
     batches = {}
     # Each row holds actual entry notional, gross profit and paid T fees by market.
     trading = np.zeros((len(days), 2, 3))
 
-    def batch_pnl(index, direction, quantity, price, *, executed):
-        entry_day, group, entry_price = batches[index, direction]
-        trading[entry_day, group, 1] += direction * quantity * (price - entry_price)
-        if executed:
-            trading[entry_day, group, 2] += quantity * price * fee_rates[1 if direction == 1 else 0]
+    def batch_pnl(index, direction, quantity, price, *, stamp=None):
+        entry_day, group, entry_price, detail = batches[index, direction]
+        gross = direction * quantity * (price - entry_price)
+        trading[entry_day, group, 1] += gross
+        if stamp is not None:
+            notional = quantity * price
+            trading[entry_day, group, 2] += notional * fee_rates[1 if direction == 1 else 0]
+            if detail is not None:
+                detail.fee(notional, -direction, fee_rates)
+                detail.closed_gross += gross
+                detail.closed_entry += quantity * entry_price
+                if stamp > detail.window_end:
+                    detail.delayed_entry += quantity * entry_price
+        elif detail is not None:
+            detail.terminal_gross += gross
 
     def settle(cutoff):
         while exits and exits[0][0] <= cutoff:
@@ -164,7 +205,7 @@ def evaluate(config, days, base, executions, shanghai, nominal, *, fee_rates=(0.
                 raise ContractError('An exit did not match a live position and evaluation day')
             price = raw_price * day_stamps[day_stamp].factors[index]
             quantity = overlay.pending[index, direction].remaining if final else shares
-            batch_pnl(index, direction, quantity, price, executed=True)
+            batch_pnl(index, direction, quantity, price, stamp=stamp)
             overlay.exit(index, direction, quantity, price, final=final)
             if (index, direction) not in overlay.pending:
                 del batches[index, direction]
@@ -173,31 +214,55 @@ def evaluate(config, days, base, executions, shanghai, nominal, *, fee_rates=(0.
         for (index, direction), lot in list(overlay.pending.items()):
             if index in day.retired:
                 # F5 assigns a complete loss to the unexecuted remainder on both sides.
-                entry_day, group, _ = batches.pop((index, direction))
-                trading[entry_day, group, 1] -= lot.remaining * lot.entry_price
+                entry_day, group, _, detail = batches.pop((index, direction))
+                loss = lot.remaining * lot.entry_price
+                trading[entry_day, group, 1] -= loss
+                if detail is not None:
+                    detail.retired_gross -= loss
         overlay.retire(day.retired)
         overlay.open(benchmark.units, day.opening, day.executable)
         settle(day.stamp + DECISION)
-        admitted = orders.eligible & day.members & (benchmark.units > 0) & np.isfinite(orders.score)
+        frozen = orders.eligible & day.members & np.isfinite(orders.score)
+        admitted = frozen & (benchmark.units > 0)
         for index, _ in overlay.pending:
             admitted[index] = False
         selected_sh, selected_sz, filled, filled_sh = 0, 0, 0, 0
         for side, direction, q in legs:
-            selected = select_market(orders.score, admitted, shanghai, q, side=side,
+            selected = select_market(orders.score, frozen if fixed_membership else admitted, shanghai, q, side=side,
                                      sorting=config.sorting)
             selected_sh += int(shanghai[selected].sum())
             selected_sz += len(selected) - int(shanghai[selected].sum())
             for index in selected:
                 fraction = orders.entry_fraction[side][index]
+                planned = benchmark.budget[index] * (config.trade_fraction / .1)
+                detail = None
+                if entry_audit is not None:
+                    if benchmark.units[index] <= 0 or planned <= 0:
+                        status = 'no_budget'
+                    elif not admitted[index]:
+                        status = 'open_batch'
+                    elif fraction == 0:
+                        status = 'no_entry_fill'
+                    else:
+                        status = 'inventory'
+                    detail = EntryAudit(day.date, int(index), side, status, planned,
+                                        fraction, orders.exit_stamp)
+                    entry_audit.append(detail)
+                if not admitted[index]:
+                    continue
                 price = orders.entry_price[side][index] * day.factors[index]
-                shares = overlay.enter(index, direction, benchmark.budget[index] * (config.trade_fraction / .1),
-                                       price, fraction)
+                shares = overlay.enter(index, direction, planned, price, fraction)
                 if not shares:
                     continue
                 group = 0 if shanghai[index] else 1
-                batches[index, direction] = at, group, price
-                trading[at, group, 0] += shares * price
-                trading[at, group, 2] += shares * price * fee_rates[0 if direction == 1 else 1]
+                batches[index, direction] = at, group, price, detail
+                notional = shares * price
+                trading[at, group, 0] += notional
+                trading[at, group, 2] += notional * fee_rates[0 if direction == 1 else 1]
+                if detail is not None:
+                    detail.status = 'filled'
+                    detail.entered = notional
+                    detail.fee(notional, direction, fee_rates)
                 filled += 1
                 if market is not None:
                     filled_sh += int(shanghai[index])
@@ -219,7 +284,7 @@ def evaluate(config, days, base, executions, shanghai, nominal, *, fee_rates=(0.
                                       [filled_sh, filled - filled_sh]]
         previous_base, previous_add = benchmark.value, addition
     for (index, direction), lot in overlay.pending.items():
-        batch_pnl(index, direction, lot.remaining, days[-1].closing[index], executed=False)
+        batch_pnl(index, direction, lot.remaining, days[-1].closing[index])
     for row, trades in zip(results, trading, strict=True):
         row['trading'] = trades.tolist()
     return results

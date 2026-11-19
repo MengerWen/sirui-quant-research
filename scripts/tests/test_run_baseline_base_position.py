@@ -151,3 +151,40 @@ def test_fraction_grid_and_inventory_cap():
         book.open(np.array([10.]), np.array([10.]), np.array([True]))
         quantities.append(book.enter(0, 1, 100 * fraction, 1., 1.))
     assert quantities == [10., 10., 10.]
+
+
+def test_short_leg_audit_preserves_entry_denominator_and_delayed_buy_fee():
+    stamp = 1_720_000_000_000_000_000
+    day_ns = 1440 * MINUTE
+    prices = np.array([10., 10.])
+    shanghai = np.array([True, False])
+    days = [
+        PriceDay(str(i), stamp + i * day_ns, 'oof', prices, prices, np.ones(2),
+                 np.ones(2, bool), np.ones(2, bool), np.array([], int),
+                 np.array([.5, .5]) if i == 0 else None, prices if i == 0 else None)
+        for i in range(3)
+    ]
+    rates = (.9e-4, 5.9e-4)
+    base = base_path(days, 'equal', 100., market=(~shanghai).astype(np.int8), fee_rates=rates)
+    exits = ((stamp + day_ns + DECISION + 40 * MINUTE, .5, 9.),
+             (stamp + 2 * day_ns + DECISION - MINUTE, .5, 8.))
+    execution = [
+        ExecutionDay(np.array([1., 2.]), np.ones(2, bool), {'short': np.array([.5, 0.])},
+                     {'short': prices}, {'short': np.zeros(2)}, {'short': prices},
+                     {(0, 'short'): exits} if i == 1 else {},
+                     day.stamp + DECISION + 40 * MINUTE)
+        for i, day in enumerate(days)
+    ]
+    audit = []
+    config = Configuration('equal', 'separate', 'morning', 'S', 5)
+    rows = evaluate(config, days, base, execution, shanghai, 100., fee_rates=rates, entry_audit=audit)
+    batch = next(order for order in audit if order.date == '1' and order.side == 'short' and order.index == 0)
+    assert batch.planned == pytest.approx(base[1].budget[0])
+    assert batch.entered == pytest.approx(.5 * batch.planned)
+    assert batch.closed_entry == pytest.approx(batch.entered)
+    assert batch.delayed_entry == pytest.approx(.5 * batch.entered)
+    assert batch.closed_gross == pytest.approx(.15 * batch.entered)
+    assert batch.sell_fees == pytest.approx(rates[1] * batch.entered)
+    assert batch.buy_fees == pytest.approx(rates[0] * .85 * batch.entered)
+    assert rows[1]['trading'][0] == pytest.approx(
+        [batch.entered, batch.closed_gross, batch.buy_fees + batch.sell_fees])
