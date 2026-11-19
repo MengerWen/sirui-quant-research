@@ -1,0 +1,122 @@
+{
+  "schema_version": "szse344-cpp-comparison-protocol-v1",
+  "date": "2026-11-20",
+  "plan": "PLAN/2026-11-20-szse344-cpp-rewrite-experiment.md",
+  "plan_file_sha256": "3816e3faae33410d06892cd9e1a554f3b69859788caa20b49086c334a76ddcb4",
+  "exchange": "XSHE",
+  "timezone": "Asia/Shanghai",
+  "window": {
+    "start_inclusive": "09:30:00",
+    "end_exclusive": "09:35:00",
+    "initial_state": "按 A 的已验证原始页读取开盘前上下文"
+  },
+  "groups": {
+    "A": "08e9d370bcebf7db8e9e7faa1eac774b1402dab3 使用原生产配置",
+    "B": "Python 调用完整 C++ 引擎",
+    "C": "独立 C++ 读取相同有界原始页，链接与 B 同一构建"
+  },
+  "roles": [
+    {
+      "day": "2024-03-20",
+      "role": "ordinary_low",
+      "execution_order": "ABC"
+    },
+    {
+      "day": "2026-03-19",
+      "role": "ordinary_p75",
+      "execution_order": "BCA",
+      "repeat_orders": [
+        "BCA",
+        "CAB",
+        "ABC"
+      ]
+    },
+    {
+      "day": "2026-06-15",
+      "role": "ordinary_high",
+      "execution_order": "CAB"
+    },
+    {
+      "day": "2024-10-10",
+      "role": "development_heavy",
+      "execution_order": "ABC"
+    },
+    {
+      "day": "2024-12-30",
+      "role": "extreme",
+      "execution_order": "ABC"
+    },
+    {
+      "day": "2026-09-07",
+      "role": "ordinary_holdout",
+      "execution_order": "ABC"
+    },
+    {
+      "day": "2026-10-13",
+      "role": "heavy_holdout",
+      "execution_order": "BCA"
+    }
+  ],
+  "ordinary_holdout_selection": {
+    "cohort_size": 82,
+    "median": 23913090,
+    "selected": "2026-09-07",
+    "rows": 23911898,
+    "metric": "签收且验证摘要迁移映射的 old 来源遥测 table_rows 三表之和",
+    "excluded": [
+      "2026-07-02",
+      "2026-09-30",
+      "2026-10-13"
+    ],
+    "ties": "日期较早者优先",
+    "sources": {
+      "path": "/home/wangly/.local/state/sirui/szse344-cpp-20261120-01a1f4b7/historical-workload-r02.json",
+      "sha256": "33854d26156e01beb22825486bc92d9fe1f3297b37ee041a2838b59b8ad27bda",
+      "bytes": 87904
+    }
+  },
+  "scope_content_sha256": "6614fc78927452ea9f45ab6fc7d15f7d9515cef41270a5ab6db3d1d8f9a7b784",
+  "column_coverage": "coverage.tsv",
+  "canonical_sources": {
+    "old": 272,
+    "cancel_buy": 24,
+    "cancel_sell": 24,
+    "depth": 24
+  },
+  "clocks": [
+    "原始页可消费至全池在内存就绪，另计网关等待",
+    "统一启动至发布、回读、独立审计、签收及业务进程退出",
+    "已签收恢复单列",
+    "扣除 guard 交易冻结的活动墙钟与自然历时分别保留"
+  ],
+  "performance": {
+    "account": "wangly",
+    "shared_scope_cores": 16,
+    "guard_memory_gib": 100,
+    "swap_bytes": 0,
+    "sql": "沿用账户级双槽、有界三表页和 08:50–09:35 保护",
+    "native_precision": "不启用 fast-math 或 FMA 收缩。记录数学库、目标 ISA、ABI、编译器及二进制 SHA",
+    "cold": "新业务进程及新输出前缀；编译安装单列；公共缓存不干预",
+    "heavy_retry": "先完整一轮。耗时近似、争用或运行顺序可能改变判断时再按逆序复测。"
+  },
+  "criteria": {
+    "inputs": "逐股三表行数、字段类型、精确整数、值、顺序、空值与冻结股票池比对",
+    "state": "回放、生命周期、候选、并列选择、F40、F63 与留存科学凭证逐项核验",
+    "panels": "四来源和合并面板逐股逐列，核对键、列序、行序、类型、NULL/NaN、无穷、有限数位及正负零",
+    "resume": "中断恢复、完成后零新增、损坏拒绝，旧读取器完整读回",
+    "failures": "保留首个故障、失效轮次及真实身份。逐位差异不进入提速结论。"
+  },
+  "storage": {
+    "retained_panel_reference_estimate_bytes": 1380000000,
+    "experiment_s3_preflight_ceiling_bytes": 3000000000,
+    "fault_reserve_bytes": 10000000000,
+    "note": "实施各阶段复查系统盘、S3、热暂存及同账户任务预计增长。热暂存另测同时分配峰值。原始行情限定内存。签收后处理超期或重复派生物。",
+    "control_root": "/home/wangly/.local/state/sirui/szse344-cpp-20261120-01a1f4b7",
+    "review_date": "2026-11-27"
+  },
+  "numerics_and_execution": {
+    "A_frozen_before_candidate": true,
+    "candidate_frozen": false,
+    "formal_timing_started": false
+  }
+}
