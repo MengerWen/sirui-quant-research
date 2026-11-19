@@ -104,6 +104,19 @@ def test_preopen_executions_do_not_supply_public_execution_price_or_time():
     assert facts.quantity.tolist() == [100, 100]
 
 
+def test_rolling_window_keeps_context_order_execution_price():
+    from dataclasses import replace
+    from datetime import time
+
+    source = residual().loc[lambda f: f.seq.le(5)]
+    window = replace(WINDOW, evidence_start=time(9, 31), evidence_end_exclusive=time(9, 36))
+    replay = reconstruct_sse_orders(source, window_spec=window, capture_book_state=True)
+    fact = public_order_facts(replay).loc[10]
+    assert fact.execution_price == 100000.
+    assert fact.first_time == pd.Timestamp('2026-06-30 09:30:00')
+    assert 10 not in {order.order_id for order in replay.evidence_orders()}
+
+
 def test_public_facts_require_v2():
     from algobench.replay_options import ReplayOptions, NATIVE_SSE_REPLAY
     replay = reconstruct_sse_orders(residual(), window_spec=WINDOW,

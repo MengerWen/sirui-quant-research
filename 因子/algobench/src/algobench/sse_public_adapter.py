@@ -20,7 +20,8 @@ def public_order_facts(replay: SSEReconstruction,*,include_source_endpoints=Fals
         raise ValueError('SSE public v5 requires sse-native-resting-v2')
     if replay._numeric_order_projection is not None:
         return _numeric_public_order_facts(replay,include_source_endpoints=include_source_endpoints)
-    start = pd.Timestamp.combine(replay.day.date(), replay.window_spec.evidence_start)
+    # Earlier continuous-session trades still provide prices for context orders.
+    start = replay.day + pd.Timedelta(hours=9, minutes=30)
     rows = []
     for oid, order in replay.orders.items():
         if order.observed_qty <= 0:
