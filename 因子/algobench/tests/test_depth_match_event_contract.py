@@ -1,3 +1,5 @@
+from datetime import time
+
 import numpy as np
 import pandas as pd
 import pytest
@@ -67,6 +69,23 @@ def test_strict_lag_boundary_and_unknown_type():
     rows[-1]['ord_type'] = '?'
     with pytest.raises(ValueError, match='unknown source order type'):
         project_depth_match_events(pd.DataFrame(rows))
+
+
+def test_rolling_window_keeps_pre_window_orders_and_excludes_exact_one_second_state():
+    rows = [
+        event(1, '09:30:58', order_id=1, side='B', ord_type='L', price_tick=99),
+        event(2, '09:30:58.100', order_id=2, side='S', ord_type='L', price_tick=101, qty=200),
+        event(3, '09:30:58.200', order_id=3, side='S', ord_type='L', price_tick=102, qty=300),
+        event(4, '09:30:59', 'cancel', order_id=2, qty=100),
+        event(5, '09:31:00', order_id=5, side='B', ord_type='L', price_tick=101),
+        event(6, '09:36:00', 'trade', bid_id=5, ask_id=2, qty=100, price_tick=101),
+    ]
+    timing = dict(window_start=time(9, 31), cutoff=time(9, 36))
+    projection = project_depth_match_events(pd.DataFrame(rows), **timing)
+    pd.testing.assert_frame_equal(projection, project_depth_match_events(pd.DataFrame(rows[:-1]), **timing))
+    assert len(projection) == 1
+    match = projection.iloc[0]
+    assert (match.D1, match.lag_D1, match.p1, match.lag_p1, match.lag_observable) == (100, 200, 101, 101, True)
 
 
 def test_market_type_does_not_invent_second_level_reach():

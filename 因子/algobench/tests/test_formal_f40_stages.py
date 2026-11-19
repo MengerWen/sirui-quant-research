@@ -190,6 +190,32 @@ def test_target_scorer_assigns_completed_path_time_to_all_members():
     assert result.horizon_anchors.eq(orders.submit_ts.max()).all()
 
 
+def test_f40_refill_at_cutoff_cannot_change_already_observed_match_support():
+    from algobench.formal_f40_stages import match_f40_sources
+    from algobench.formal_structural_calibration import build_f40_trade_episodes
+
+    orders = lifecycle_case()
+    cutoff = orders.submit_ts.max()
+    parameters = StructuralCalibrationParameters(theta_wall_seconds=2., theta_events=100.,
+        f40_episode_wall_seconds=.3, f40_episode_event_gap=10, f40_search_wall_seconds=3.11,
+        f40_search_event_gap=100, f40_price_upper_ticks=4, lambda40=.001)
+
+    def matched(frame, endpoint):
+        visible = frame.loc[frame.submit_ts.lt(endpoint)]
+        episodes, _, _ = build_f40_trade_episodes(visible, canonical_events=None,
+            episode_wall_seconds=.3, episode_event_gap=10)
+        matches, _ = match_f40_sources(episodes, visible, parameters, raw_units_per_tick=1.)
+        return matches
+
+    early = matched(orders, cutoff)
+    more = matched(orders, cutoff+pd.Timedelta(milliseconds=1))
+    assert 300 not in set(early.replacement_order_id)
+    assert 300 in set(more.replacement_order_id)
+    changed = orders.copy(deep=True)
+    changed.loc[changed.order_id.eq(300), "submit_price_tick"] += 100
+    pd.testing.assert_frame_equal(early, matched(changed.sample(frac=1, random_state=7), cutoff))
+
+
 @pytest.mark.parametrize("theta_length", [.001, 1., 17.3])
 def test_path_scores_keep_component_edge_order_with_one_lifecycle_lookup(monkeypatch, theta_length):
     rng = np.random.default_rng(402)
