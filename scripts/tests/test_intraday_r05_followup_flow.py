@@ -2,6 +2,7 @@ import numpy as np
 import pandas as pd
 
 import _bootstrap
+import run_intraday_r05_followup_flow as flow
 from run_intraday_r05_followup_flow import normalized_flow, sample_dates
 
 
@@ -24,3 +25,18 @@ def test_flow_keeps_zero_prints_distinct_from_unknown_direction():
     assert zero['volume'] == 0 and zero['signed_known'] is None
     assert unknown['volume'] == 99 and unknown['signed_known'] is None and unknown['signed_all'] is None
     assert short['signed_known'] == .5
+
+
+def test_wire_audit_measures_target_and_non_target_bytes_on_identical_rows(monkeypatch):
+    frame = pd.DataFrame(dict(horizon='morning', code=[f'{i:06d}' for i in range(20)], score=np.arange(20)))
+
+    def trades(day, codes, clocks, *, page_size=flow.PAGE_SIZE):
+        metrics = dict(read_rows=2 if page_size == 1 else 4, retained_rows=2,
+                       bytes_read=100 if page_size == 1 else 270)
+        return ({code: {} for code in codes}, {}, metrics)
+
+    monkeypatch.setattr(flow, 'trades', trades)
+    result = flow.wire_audit('2024-07-01', frame)
+    assert result['codes'] == 2
+    assert result['exact_target_wire_bytes'] == 100
+    assert result['exact_non_target_wire_bytes'] == 170

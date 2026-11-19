@@ -70,11 +70,11 @@ def matched_tails(frozen, industry, size, liquidity):
     return frame.loc[frame['tail'].ne(0), ['tail', 'industry', 'match', 'distance']]
 
 
-def trades(day, codes, clocks):
+def trades(day, codes, clocks, *, page_size=PAGE_SIZE):
     plan = QueryPlan.for_research(day, codes, tables=('trade',),
         columns_by_table={'trade': TRADE_COLUMNS},
         data_time_intervals_by_table={'trade': (DataTimeInterval(str(clocks[0]), str(clocks[5])),)},
-        code_range_page_size=PAGE_SIZE, adaptive_page_size=False)
+        code_range_page_size=page_size, adaptive_page_size=False)
     audit = Counter()
     audit['side_values'] = Counter()
     observed, measurement = {}, {}
@@ -272,7 +272,9 @@ def run_day(day, frames, quotes, industries, size, liquidity):
                 if price_rows:
                     joint = pd.DataFrame(price_rows)
                     for before, after in (('m10', 'm15'), ('m15', 'm55'), ('m55', 'morning'), ('morning', 'close')):
-                        path[f'{after}_minus_{before}_mid'] = describe(joint[f'{after}_mid']-joint[f'{before}_mid'])
+                        for price in ('mid', 'net'):
+                            pair = joint[[f'{before}_{price}', f'{after}_{price}']].to_numpy(float)
+                            path[f'{after}_minus_{before}_{price}'] = describe(pair[:, 1] - pair[:, 0])
                 groups[label] = dict(stocks=len(panel), windows=window_stats, path=path,
                                      duration=describe(persistence), regression=regress(reg, day))
             output.append(dict(horizon=horizon, direction=direction, panels=groups,
@@ -321,6 +323,24 @@ def aggregate(results, calendar, weights):
     return records
 
 
+def wire_audit(day, frame):
+    tails = set()
+    for _, sample in frame.groupby('horizon'):
+        selected = tail_members(sample.set_index('code', verify_integrity=True))
+        tails.update(selected.index[selected.ne(0)])
+    wanted = sorted(tails)[::max(1, len(tails)//16)][:16]
+    clocks = [pd.Timestamp(f'{day} {time}') for time in CLOCKS]
+    exact, exact_audit, point = trades(day, wanted, clocks, page_size=1)
+    wide, wide_audit, ranges = trades(day, wanted, clocks)
+    if (exact, exact_audit) != (wide, wide_audit) or point['read_rows'] != point['retained_rows']:
+        raise ValueError('Wire comparison changed the requested-stock observations')
+    if point['retained_rows'] != ranges['retained_rows'] or point['bytes_read'] > ranges['bytes_read']:
+        raise ValueError('Wire comparison produced incompatible query totals')
+    return dict(day=day, codes=len(wanted), exact_target_wire_bytes=point['bytes_read'],
+                exact_non_target_wire_bytes=ranges['bytes_read'] - point['bytes_read'],
+                single_code_pages=point, wider_code_pages=ranges)
+
+
 def run(args):
     account, control, output, objects, scope = verify_context(
         args, run_name='intraday-r05-followup', output_limit=32 << 20)
@@ -344,6 +364,20 @@ def run(args):
     lock = sample_dates(dates, activity)
     identity = dict(schema='intraday-r05-followup-flow-v1', revision=args.revision, inputs=source,
                     selected_dates=lock, trade_page_size=PAGE_SIZE)
+    if args.wire_audit_only:
+        receipt_path = target/'wire-audit.json'
+        previous = read_signed_checkpoint(receipt_path, identity)
+        if previous is None:
+            day = lock[0]['date']
+            shard = read_frame(signals[day[:7]])
+            result = wire_audit(day, shard.loc[shard.date.eq(day)])
+            receipt = seal_json(local_root/'flow-wire-audit.json', receipt_path,
+                                dict(identity=identity, result=result, scope=scope), objects)
+        else:
+            saved, receipt = previous
+            result = saved['result']
+        emit('wire_audit', source_account=source_account, receipt=receipt, result=result)
+        return
     frozen = read_signed_checkpoint(target/'selection.json', identity)
     if frozen is None:
         seal_json(local_root/'flow-selection.json', target/'selection.json', dict(identity=identity), objects)
@@ -404,4 +438,5 @@ if __name__ == '__main__':
     parser.add_argument('--pilot', action='store_true')
     parser.add_argument('--diagnostics', action='store_true')
     parser.add_argument('--shanghai-transfer', action='store_true')
+    parser.add_argument('--wire-audit-only', action='store_true')
     run(parser.parse_args())
