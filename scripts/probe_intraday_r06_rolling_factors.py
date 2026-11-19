@@ -167,10 +167,14 @@ def main():
     cgroup = Path("/proc/self/cgroup")
     if not cgroup.is_file() or "/guard-" not in cgroup.read_text():
         parser.error("data mode requires a server guard scope")
-    if args.batch != "A":
-        parser.error("batch B requires a verified refresh scorer and a separate resource scope")
-    from intraday_r06_rolling_run import run_a
-    frame, receipts = run_a(registered, head, args.control, args.sources)
+    if args.batch == "A":
+        from intraday_r06_rolling_run import run_a
+        frame, receipts = run_a(registered, head, args.control, args.sources)
+    else:
+        if args.subset is None:
+            parser.error("B data mode requires an explicit subset and a separate guard")
+        from intraday_r06_refresh import run_b
+        frame, receipts = run_b(registered, head, args.control, args.sources)
     print(frame.groupby(["market", "basis", "group", "status"]).size().to_string(), flush=True)
     print(json.dumps(dict(stage="readback_complete", rows=len(frame), stock_days=len(receipts))), flush=True)
 

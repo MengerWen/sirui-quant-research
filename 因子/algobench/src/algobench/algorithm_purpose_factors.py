@@ -375,7 +375,7 @@ def build_algorithm_purpose_factors(
 
     contributions: dict[str, np.ndarray] = {}
     contributions["p01_maker_wide_spread"] = union * passive * x01
-    contributions["p02_maker_refresh"] = refresh * passive
+    contributions["p02_maker_refresh"] = maker_refresh_contribution(refresh, passive)
     if not raw_bank:
         contributions["p03_maker_depletion_refill"] = refresh * passive * liquidity_1000_submit
     contributions["p04_maker_against_book"] = union * passive * x05
@@ -516,6 +516,11 @@ def build_algorithm_purpose_factors(
             "non_algo_label_created": False,
         },
     )
+
+
+def maker_refresh_contribution(refresh, passive_neartouch):
+    """The F99 order contribution before the all-orders directional reduction."""
+    return refresh * passive_neartouch
 
 
 def _historical_maker_taker_contrast(contributions, opposing_passive_flow):

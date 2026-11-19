@@ -190,6 +190,7 @@ def build_order_context_matrix(
     marketability_scale_ticks: float = 1.0,
     book_decay_ticks: float | None = None,
     input_options=None,
+    window_spec=None,
 ) -> ContextMatrixResult:
     """Build all 28 order contexts with one shared event-history scan."""
 
@@ -209,13 +210,13 @@ def build_order_context_matrix(
             raise ValueError("the v2 book shape requires the frozen BBO scale")
         book_decay_ticks = _positive(book_decay_ticks, "book_decay_ticks")
     output_ids = ORDER_CONTEXT_IDS_V2 if contract_v2 else ORDER_CONTEXT_IDS
-    _validate_evidence_timestamps(lifecycle, "submit_ts", "lifecycle")
-    _validate_evidence_timestamps(event_prestate, "ts", "event_prestate")
+    _validate_evidence_timestamps(lifecycle, "submit_ts", "lifecycle", window_spec=window_spec)
+    _validate_evidence_timestamps(event_prestate, "ts", "event_prestate", window_spec=window_spec)
     if "ts" in order_prestate:
-        _validate_evidence_timestamps(order_prestate, "ts", "order_prestate")
+        _validate_evidence_timestamps(order_prestate, "ts", "order_prestate", window_spec=window_spec)
     impacts = market_impacts if market_impacts is not None else pd.DataFrame()
     if not impacts.empty and "shock_ts" in impacts:
-        _validate_evidence_timestamps(impacts, "shock_ts", "market_impacts")
+        _validate_evidence_timestamps(impacts, "shock_ts", "market_impacts", window_spec=window_spec)
 
     axis = _build_event_axis(event_prestate, impacts)
     order_ids = pd.to_numeric(lifecycle["order_id"], errors="raise").to_numpy(
@@ -1147,7 +1148,7 @@ def _context_position(ids: Sequence[str], prefix: str) -> int:
     return matches[0]
 
 
-def _validate_evidence_timestamps(frame: pd.DataFrame, column: str, label: str) -> None:
+def _validate_evidence_timestamps(frame: pd.DataFrame, column: str, label: str, *, window_spec=None) -> None:
     if frame.empty or column not in frame:
         return
     timestamps = to_datetime(frame[column], errors="raise")
@@ -1156,12 +1157,17 @@ def _validate_evidence_timestamps(frame: pd.DataFrame, column: str, label: str) 
     normalised = timestamps.dt.normalize()
     if normalised.nunique() != 1:
         raise ValueError(f"{label} must contain exactly one stock-day")
-    start = normalised.iloc[0] + EVIDENCE_START
-    end = normalised.iloc[0] + EVIDENCE_END
+    if window_spec is None:
+        start = normalised.iloc[0] + EVIDENCE_START
+        end = normalised.iloc[0] + EVIDENCE_END
+    else:
+        date = normalised.iloc[0].date()
+        start = pd.Timestamp.combine(date, window_spec.evidence_start)
+        end = pd.Timestamp.combine(date, window_spec.evidence_end_exclusive)
     if bool((timestamps >= end).any()):
-        raise ValueError(f"{label}.{column} must be strictly before 09:35:00")
+        raise ValueError(f"{label}.{column} must be strictly before {end.time()}")
     if bool((timestamps < start).any()):
-        raise ValueError(f"{label}.{column} must be inside [09:30:00, 09:35:00)")
+        raise ValueError(f"{label}.{column} must be inside [{start.time()}, {end.time()})")
 
 
 def _numeric(values: pd.Series | object) -> np.ndarray:

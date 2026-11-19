@@ -8,7 +8,11 @@ from intraday_r06_rolling_math import (
     CostDistribution, prepare_szse_lifecycle, rolling_window, score_cph, select_prefix,
 )
 from intraday_r06_rolling_run import validate_checkpoint, write_checkpoint, BASES
+from intraday_r06_refresh import analyze_refresh, assert_refresh_equivalent
+from intraday_r06_rolling_run import Timings
 from algobench.depth_match_factors import score_depth_match, aggregate_depth_match
+from algobench.algorithm_purpose_factors import maker_refresh_contribution
+from algobench.formal_contexts import _validate_evidence_timestamps
 
 
 @pytest.mark.parametrize(("batch", "subset", "cells", "points"), [
@@ -141,3 +145,39 @@ def test_checkpoint_binds_identity_and_checks_output_and_sidecars(tmp_path):
     (tmp_path / "timing.json").write_text("{}", encoding="utf-8")
     with pytest.raises(ValueError, match="sidecar differs"):
         validate_checkpoint(tmp_path, identity, stock, definitions)
+
+
+def test_maker_refresh_retains_order_axis_and_new_cutoff_is_exclusive():
+    f13 = np.array([.6, .1, .6])
+    f40 = np.array([0., .8, .1])
+    passive = np.array([0., .5, 1.])
+    result = maker_refresh_contribution(np.maximum(f13, f40), passive)
+    np.testing.assert_array_equal(result, [0., .4, .6])
+    assert result.sum() / 3 == pytest.approx(1/3)
+    cutoff = pd.Timestamp("2024-07-02 09:36")
+    window = rolling_window(cutoff)
+    f = pd.DataFrame({"ts": [cutoff - pd.Timedelta(milliseconds=1)]})
+    _validate_evidence_timestamps(f, "ts", "fixture", window_spec=window)
+    f.loc[0, "ts"] = cutoff
+    with pytest.raises(ValueError, match="strictly before 09:36:00"):
+        _validate_evidence_timestamps(f, "ts", "fixture", window_spec=window)
+
+
+def test_refresh_reference_rejects_changed_match_even_if_value_is_equal():
+    result = dict(denominator=2., observable=[1, 2, 1], order_axis={"hash": "order"},
+                  masks={"hash": "mask"}, f13_edges=[1, 2], f40_edges=[1, 3], values=[.1, .2, .1])
+    assert_refresh_equivalent(result, result)
+    with pytest.raises(ValueError, match="f40_edges"):
+        assert_refresh_equivalent(result, {**result, "f40_edges": [2, 3]})
+
+
+def test_heavy_refresh_preserves_all_registered_positions_when_admission_is_missing():
+    s = scope("B", "heavy-sz")
+    stock, = s["stock_days"]
+    rows, audit = analyze_refresh(stock, s["columns"]["XSHE"], None, None, {}, Timings())
+    assert len(rows) == 27
+    assert {row["status"] for row in rows} == {"blocked"}
+    assert {row["reason"] for row in rows if row["basis"] == "P"} == {
+        "historical_parameter_bundle_unverified",
+    }
+    assert audit["first_failures"]["E"] == "heavy_candidate_and_matching_workset_unverified"

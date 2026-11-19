@@ -13,5 +13,15 @@
   "gainmass": {
     "path": "/home/wangly/hdd-store/outputs/sirui/factor-candidates/batch2/fc-batch2-tplusone-20261104-r01/runs/round15-r01/COMPLETE.json",
     "sha256": "8e14bb307d07c70d887e026cd58b461c74634647634b4bc2b9cd61caf2a4ec44"
+  },
+  "refresh_runtime": {
+    "XSHG": {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse-public340-calibration-20261029-17e9a303-01a1885a/runtime_parameters.json",
+      "sha256": "36a3f59383eaabe00e088cc4eca9d50b7bc30ca1c1cbe1a29ff34d873b1dffb9"
+    },
+    "XSHE": {
+      "path": "/home/wangly/hdd-store/outputs/sirui/szse-t1-structural-20261026/structural-601-v8/runtime_parameters.json",
+      "sha256": "5b608dd623287cce07666741b6d158230c8aa43b7323e48d77181dd6bc0c6aeb"
+    }
   }
 }
