@@ -1,0 +1,199 @@
+{
+  "guard": {
+    "ledger": {
+      "path": "/home/wangly/hdd-store/outputs/sirui/algobench/reports/guard/r05-followup-ledger_20261119T112550Z_47a215698fc841d6ab53ad50de8330a7.json",
+      "sha256": "631bd1269210f33447737dbe94477830433f1830c0d7602d28a22a0363dbb8b9",
+      "exit_code": 0,
+      "cpu_quota": "1600%",
+      "resources": {
+        "average_effective_cores": 1.5222237669358654,
+        "cpu_system_seconds": 17.631087,
+        "cpu_throttled_seconds": 0,
+        "cpu_usage_seconds": 53.668146,
+        "cpu_user_seconds": 36.037059,
+        "io_read_bytes": 11755520,
+        "io_read_operations": 14782,
+        "io_write_bytes": 4121207,
+        "io_write_operations": 344,
+        "memory_current_end_bytes": 42860544,
+        "memory_peak_bytes": 7388569600,
+        "swap_peak_bytes": 0,
+        "wall_seconds": 35.25641050003469
+      }
+    },
+    "prices-full": {
+      "path": "/home/wangly/hdd-store/outputs/sirui/algobench/reports/guard/r05-followup-prices-full_20261119T114353Z_16c1fa507adf4911bcbffb9ed7f6f43f.json",
+      "sha256": "ca94027a0e041917cd70b7d63c2eda0167cece2a381fcb09e91a9b811568a362",
+      "exit_code": 0,
+      "cpu_quota": "1600%",
+      "resources": {
+        "average_effective_cores": 0.9982095074600309,
+        "cpu_system_seconds": 38.723635,
+        "cpu_throttled_seconds": 0,
+        "cpu_usage_seconds": 276.867201,
+        "cpu_user_seconds": 238.143566,
+        "io_read_bytes": 12804096,
+        "io_read_operations": 37075,
+        "io_write_bytes": 4121238,
+        "io_write_operations": 15634,
+        "memory_current_end_bytes": 194191360,
+        "memory_peak_bytes": 1571233792,
+        "swap_peak_bytes": 0,
+        "wall_seconds": 277.3638188485056
+      }
+    },
+    "prices-sh-prefix": {
+      "path": "/home/wangly/hdd-store/outputs/sirui/algobench/reports/guard/r05-followup-prices-sh-prefix_20261119T121911Z_b6d881a0798f4357bb751a82a709e4eb.json",
+      "sha256": "ff1f870b92c94c57213fcdd722e64e0890788003f4520b80e17fa2fec6b77179",
+      "exit_code": 0,
+      "cpu_quota": "800%",
+      "resources": {
+        "average_effective_cores": 1.0944675236514292,
+        "cpu_system_seconds": 10.045884,
+        "cpu_throttled_seconds": 0,
+        "cpu_usage_seconds": 87.863787,
+        "cpu_user_seconds": 77.817902,
+        "io_read_bytes": 2310144,
+        "io_read_operations": 17248,
+        "io_write_bytes": 759,
+        "io_write_operations": 3406,
+        "memory_current_end_bytes": 67469312,
+        "memory_peak_bytes": 1442398208,
+        "swap_peak_bytes": 0,
+        "wall_seconds": 80.27993988059461
+      }
+    },
+    "prices-sh-full-isolated": {
+      "path": "/home/wangly/hdd-store/outputs/sirui/algobench/reports/guard/r05-followup-prices-sh-full-isolated_20261119T123459Z_5774300027fa4cca96d65295930282ff.json",
+      "sha256": "20cbc59a20c5565a6181e99a1d521d98c9db719a62fb4ea1861ec4ed3b4768f1",
+      "exit_code": 0,
+      "cpu_quota": "800%",
+      "resources": {
+        "average_effective_cores": 1.1123905390789235,
+        "cpu_system_seconds": 21.79142,
+        "cpu_throttled_seconds": 0,
+        "cpu_usage_seconds": 182.505219,
+        "cpu_user_seconds": 160.713799,
+        "io_read_bytes": 0,
+        "io_read_operations": 27607,
+        "io_write_bytes": 880,
+        "io_write_operations": 7331,
+        "memory_current_end_bytes": 125583360,
+        "memory_peak_bytes": 1497096192,
+        "swap_peak_bytes": 0,
+        "wall_seconds": 164.06577778980136
+      }
+    },
+    "flow-full": {
+      "path": "/home/wangly/hdd-store/outputs/sirui/algobench/reports/guard/r05-followup-flow-full_20261119T115142Z_515eb407a1b8458b940ddffd9a53a74f.json",
+      "sha256": "05b13a4fe2b027c9556024e48efb9c7410179f50e7486285a8de88526767b5e7",
+      "exit_code": 0,
+      "cpu_quota": "1600%",
+      "resources": {
+        "average_effective_cores": 0.6611296509244833,
+        "cpu_system_seconds": 87.607455,
+        "cpu_throttled_seconds": 0,
+        "cpu_usage_seconds": 497.290068,
+        "cpu_user_seconds": 409.682612,
+        "io_read_bytes": 21417984,
+        "io_read_operations": 12078395,
+        "io_write_bytes": 554,
+        "io_write_operations": 15231226,
+        "memory_current_end_bytes": 40529920,
+        "memory_peak_bytes": 1156612096,
+        "swap_peak_bytes": 0,
+        "wall_seconds": 752.1823704391718
+      }
+    },
+    "r05-followup-flow-sh-full": {
+      "path": "/home/wangly/hdd-store/outputs/sirui/algobench/reports/guard/r05-followup-flow-sh-full_20261119T121729Z_c3eb4970a50f44468dfe6b376d9a938d.json",
+      "sha256": "3e8f141ee794e1f6016fba4d542106334164ebf0defdc428afbed96476e38c4e",
+      "exit_code": 0,
+      "cpu_quota": "800%",
+      "resources": {
+        "average_effective_cores": 0.9520010615151421,
+        "cpu_system_seconds": 22.524926,
+        "cpu_throttled_seconds": 0,
+        "cpu_usage_seconds": 267.344609,
+        "cpu_user_seconds": 244.819683,
+        "io_read_bytes": 0,
+        "io_read_operations": 8270327,
+        "io_write_bytes": 604,
+        "io_write_operations": 9837875,
+        "memory_current_end_bytes": 32980992,
+        "memory_peak_bytes": 1181474816,
+        "swap_peak_bytes": 0,
+        "wall_seconds": 280.8238559886813
+      }
+    },
+    "flow-wire-sz": {
+      "path": "/home/wangly/hdd-store/outputs/sirui/algobench/reports/guard/r05-followup-flow-wire-sz_20261119T120502Z_9c4fd49642364f29a1f19e9f729160a3.json",
+      "sha256": "4442ef26e40c7b25337dd4d5d629609427fd8b9dbdb23d868e7d55831fb0c475",
+      "exit_code": 0,
+      "cpu_quota": "1600%",
+      "resources": {
+        "average_effective_cores": 0.9939662441926815,
+        "cpu_system_seconds": 8.081438,
+        "cpu_throttled_seconds": 0,
+        "cpu_usage_seconds": 15.18293,
+        "cpu_user_seconds": 7.101492,
+        "io_read_bytes": 10600448,
+        "io_read_operations": 267815,
+        "io_write_bytes": 4121136,
+        "io_write_operations": 309222,
+        "memory_current_end_bytes": 29966336,
+        "memory_peak_bytes": 1016762368,
+        "swap_peak_bytes": 0,
+        "wall_seconds": 15.275096200406551
+      }
+    },
+    "r05-followup-flow-wire-sh": {
+      "path": "/home/wangly/hdd-store/outputs/sirui/algobench/reports/guard/r05-followup-flow-wire-sh_20261119T121658Z_69623fd4bca2493fa4cbb84fa99cdfd8.json",
+      "sha256": "72ec76c0e59c09e2e4592c8d63a30ada4f855bff3c85cb71e4011a85395d55b4",
+      "exit_code": 0,
+      "cpu_quota": "800%",
+      "resources": {
+        "average_effective_cores": 0.7201033698823055,
+        "cpu_system_seconds": 0.781719,
+        "cpu_throttled_seconds": 0,
+        "cpu_usage_seconds": 6.621702,
+        "cpu_user_seconds": 5.839982,
+        "io_read_bytes": 1720320,
+        "io_read_operations": 151243,
+        "io_write_bytes": 580,
+        "io_write_operations": 178032,
+        "memory_current_end_bytes": 20598784,
+        "memory_peak_bytes": 1119752192,
+        "swap_peak_bytes": 0,
+        "wall_seconds": 9.195488143712282
+      }
+    }
+  },
+  "inventory_sidecar": {
+    "path": "/home/wangly/hdd-store/outputs/sirui/wangly-intraday-r05-followup-20261119-01a1f382/inventory/r09-base-new-holdings.parquet",
+    "bytes": 13228,
+    "sha256": "b2cedf05a49f95960ee737626a04701ccc7be870e24d69c3bc5224362ed0fabf",
+    "rows": 2751
+  },
+  "server_hot_cleanup": {
+    "files_removed": 908,
+    "logical_bytes_removed": 950369336,
+    "retained_s3_objects": 205,
+    "retained_s3_bytes": 363171950,
+    "remaining_hot_files": 25,
+    "remaining_hot_bytes": 353528
+  },
+  "isolated_checkout_cleanup": {
+    "path": "/tmp/wangly-r05-prices-runtime-20261119-01a1f382",
+    "files_removed": 15615,
+    "logical_bytes_removed": 1575675325
+  },
+  "local_cleanup": {
+    "path": "D:/MG/_TaskRuntime/sirui/20261119-r05-followup",
+    "files_removed": 4,
+    "logical_bytes_removed": 590419529,
+    "retained_files": 29,
+    "retained_logical_bytes": 3447274,
+    "review_on": "2026-11-26"
+  }
+}
