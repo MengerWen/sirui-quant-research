@@ -362,7 +362,10 @@ def run(args):
         dates, l1, industry, _, signals, windows, source = sources(
             source_account, objects, pool, transferred=transferred, include_limits=bool(transferred))
         controls = prior_controls(l1, sorted(l1.date.astype(str).str[:10].unique()))
-        imported_limits = l1.set_index(['date', 'code'])[['limit_up', 'limit_down']] if transferred else None
+        imported_limits = None
+        if transferred:
+            imported_limits = l1.set_index(['date', 'code'], verify_integrity=True)[['limit_up', 'limit_down']]
+            imported_limits = imported_limits.apply(pd.to_numeric, errors='coerce').sort_index()
         del l1
         inventory, additions = inventory_days(inputs, dates) if account == 'wangly' else ({}, None)
         old_root = input_root / f'{source_account}-intraday-r05-20261118-01a1edd5/attribution'
