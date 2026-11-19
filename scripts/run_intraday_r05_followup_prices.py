@@ -328,7 +328,10 @@ def compatible_month_revision(previous, current):
         raise ValueError('The price checkpoint revision is outside current main history')
     script = 'scripts/run_intraday_r05_followup_prices.py'
     changes = subprocess.check_output(['git', 'diff', '--name-only', previous, current], text=True).splitlines()
-    if any(path != script and not path.startswith('scripts/tests/') and not path.endswith('.md') for path in changes):
+    unrelated = ('scripts/tests/', 'scripts/intraday_r06_', 'scripts/probe_intraday_r06_')
+    r06_config = 'PLAN/2026-11-19-r06-rolling-factor-sources.json'
+    if any(path not in (script, r06_config) and not path.startswith(unrelated) and not path.endswith('.md')
+           for path in changes):
         raise ValueError('Other scientific dependencies changed since the price pilot')
     marker, new_import = '\ndef state_comparisons(', 'import subprocess\n'
     old, new = (subprocess.check_output(['git', 'show', f'{rev}:{script}'], text=True)
