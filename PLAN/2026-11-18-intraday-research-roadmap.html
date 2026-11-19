@@ -66,6 +66,8 @@
 #intraday-roadmap .flow-legend span{display:inline-flex;align-items:center;gap:.42em}
 #intraday-roadmap .flow-legend span::before{content:"";display:block;width:1.4em;border-top:2px solid currentColor}
 #intraday-roadmap .flow-legend .optional::before{border-top-style:dashed}
+#intraday-roadmap .flow-legend .conditional::before{border-top-style:dotted}
+#intraday-roadmap .flow-edge[data-conditional]{stroke-dasharray:1.4 3}
 #intraday-roadmap .flow-scroll{overflow-x:auto;padding:3px 0 .25em}
 #intraday-roadmap .flowchart{position:relative;min-width:748px;height:574px;background:var(--card,var(--background));border:1px solid var(--border,var(--muted));border-radius:8px}
 #intraday-roadmap .flowchart svg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;overflow:visible}
@@ -91,13 +93,15 @@
 </style>
 <header class="mast"><div><h1>日内策略研究路线图</h1><p>一亿元账户 · 预测能力与全仓扣费收益</p></div><div class="progress" data-ui="progress" aria-live="polite"></div></header>
 <section aria-label="研究进展">
-  <p><strong>现在可并行开展五项研究。</strong> R08 建连续账户，R09 定每轮买入门槛，R10 查重新旧因子，R11 验证盘中新信息。另可直接复制<a href="#R14-pools">R14 已有模型跨股票池比较 Prompt</a>。点任务的「会话 Prompt」可复制整项或单阶段指令。</p>
+  <p><strong>按现有交付，可同时开五个研究会话。</strong> 各链接直接打开当前可做的 Prompt：<a href="#R08-start">R08 连续账户</a>、<a href="#R09-p1">R09 09:35 机会门槛</a>、<a href="#R10-start">R10 两份调研查重</a>、<a href="#R11-start">R11 滚动预测</a>、<a href="#R14-pools">R14 冻结模型跨池</a>。</p>
   <details><summary>一亿元账户怎么比</summary><p>中证 2000 保留作历史参照。中证 500、1000、2000 各用一亿元、等权现货和现金各 5,000 万元独立建账。国证 2000 用于核对小盘结论是否依赖成分名单。每轮先筛出所有值得买的股票，再按现金和同股可卖旧股决定订单。R12 比较股现比，R13 检验多次判断；以全仓扣费收益、同配比被动底仓、回撤和次日逐股周转一起判断。</p><p>中性成交取决策后预定窗口的 VWAP，买卖使用相同规则，费用按实际买额 0.9 bp、卖额 5.9 bp。通过较好／较差价格和容量做敏感性。两亿元历史样例、三日逐档探针继续用原分母。</p></details>
-  <details><summary>历轮因子研究有什么价值</summary><p>外部研究、Claude 审阅和本地核验留下 74 个登记族，44 族有正式计算结果。深市比较从 165 个候选变体留下 143 个新列。G2 的 9 族 34 列在三个研发折外主档显著改善；六组一起加入未见显著改善。</p><p>沿旧账户规则，仅替换深市 G2 后，566 日的 16 个主配置均有小幅改善，每日仅 0.00630–0.01971 bp，均未通过多重比较校正。沪市扩因子也因时段而异。R04 已登记三个会话，①②报告的 142 和 159 行可先对回旧库。③当前仅见研究启动回执，终稿到齐后交 R10 续查，R14 验预测，R17 再验全仓。研究仓库的完整评议和原始对照列在 R10 的原始资料中。</p></details>
+  <details><summary>历轮因子研究有什么价值</summary><p>外部研究、Claude 审阅和本地核验留下 74 个登记族，44 族有正式计算结果。深市比较从 165 个候选变体留下 143 个新列。G2 的 9 族 34 列在三个研发折外主档显著改善；六组一起加入未见显著改善。</p><p>沿旧账户规则，仅替换深市 G2 后，566 日的 16 个主配置均有小幅改善，每日仅 0.00630–0.01971 bp，均未通过多重比较校正。沪市扩因子也因时段而异。R04 已定位①②报告。R10 核对其 142 和 159 行候选，再与旧库查重。R14 验证预测，R17 用同一账户检验收益。研究仓库的完整评议和原始对照列在 R10 的原始资料中。</p></details>
 </section>
 <section aria-labelledby="intraday-flow-title">
-<div class="flow-head"><h2 id="intraday-flow-title">研究流程</h2><div class="flow-legend" aria-label="流程图图例"><span>必需交接</span><span class="optional">可选纳入综合核验</span></div></div>
+<div class="flow-head"><h2 id="intraday-flow-title">研究流程</h2><div class="flow-legend" aria-label="流程图图例"><span>启动所需交接</span><span class="conditional">R10 仅供 R14 新因子分项</span><span class="optional">可选纳入综合核验</span></div></div>
 <div class="flow-scroll"><div class="flowchart" data-ui="overview" role="group" aria-label="六层研究流程图。点任务查看详情"></div></div>
+<p class="hint"><strong>按交付启动，层级只分组。</strong> R14 有两个入口，R01 可直接启动冻结模型跨池，R10 的首批候选供新因子检验。R14 任一可用预测和 R08 连续账到齐，R17 就能做原设置对照。</p>
+<details><summary>后续阶段还要等哪些交接</summary><ul><li>R08 连续账 → R09 配权；R11 同刻分数 → R09 分时门槛。两者可并行。</li><li>R08 → R12 固定轮；R08＋R11 → R13 的 50/50 滚动试验；R13 冻结规则 → R12 滚动复验。</li><li>R09 配权＋R12 固定轮＋R13 规则 → R15 四格设置；R12 滚动复验 → R15 风险归因。</li><li>R15 锁定设置＋R17 原设置对照 → R17 预测与设置交叉；R17 原设置跨池对照 → R12 对其他候选池复验。</li><li>R18 收齐 R05、R14、R15、R17 后交 R19。主动隔夜 R16 可选。</li></ul></details>
 </section>
 <nav class="rail" data-ui="rail" aria-label="研究层级"></nav>
 <div class="grid">
@@ -108,6 +112,7 @@
 <nav class="tabs" data-ui="tabs" aria-label="任务详情内容"></nav>
 <div data-ui="body"></div>
 <div class="foot"><details data-ui="record"><summary>登记本任务进度与交接结果</summary>
+<label>此次交付 <select data-ui="receipt"></select></label>
 <p class="hint">填写结果文件路径或版本及一句结论。标为“已交接”后，下游 Prompt 会带上这条记录。</p>
 <label>交接记录<textarea data-ui="note" rows="2" maxlength="180" placeholder="文件或对象路径、版本，以及适用范围或否定结论"></textarea></label>
 <div class="tools actionrow"><label>进度 <select data-ui="status"><option value="todo">待开展</option><option value="doing">进行中</option><option value="blocked">受阻</option><option value="done">已交接</option></select></label>
@@ -128,15 +133,15 @@
   "levels": [
     [
       "既有证据",
-      "R01–R07 有可复用交接。R04 已定位三个来源，①②报告已有交付，③待取得终稿。"
+      "R01–R07 已有可复用的交接。R04 交两份已出报告的入口，候选原表由 R10 逐行核对。"
     ],
     [
-      "当前可并行",
-      "R08–R11 四项可并行。R14 的冻结模型跨池比较也可另开会话，只需 R01。"
+      "基础研究",
+      "可开五个会话：R08 连续账、R09 固定时点机会、R10 候选查重、R11 滚动预测，以及 R14 冻结模型跨池。"
     ],
     [
       "分项比较",
-      "R12 先用固定信号比较股现比，R13 从 50/50 试滚动，R14 逐批比较预测。滚动规则冻结后回测相同股现网格。跨池预测与新候选准入可并行。"
+      "R08 交账就能做 R12 固定轮。R08 和 R11 交齐就能做 R13。R14 跨池只需 R01，新增族按 R10 的批次启动。"
     ],
     [
       "账户贡献",
@@ -164,7 +169,7 @@
     "horiz": "旧深市持有期｜reports/2026-10/2026-10-29-signal-horizon-decay.md",
     "night": "旧深市隔夜分段｜reports/2026-10/2026-10-30-signal-overnight-hold.md",
     "fee": "现有税费与交易收益口径｜reports/2026-11/2026-11-16-csi2000-fees-and-trading-returns.md",
-    "review": "历轮候选工作评议与三个外部会话入口｜reports/2026-11/2026-11-19-factor-candidate-workflow-review.md",
+    "review": "历轮候选工作评议与已交付的外部调研入口｜reports/2026-11/2026-11-19-factor-candidate-workflow-review.md",
     "depth": "三日逐档成交与同股库存算例｜reports/2026-11/2026-11-18-intraday-execution-depth-and-account.md",
     "d24": "深市七方案冻结列与折外比较｜reports/2026-11/2026-11-10-model-szse344-factor-comparison.md",
     "full": "G2 全期对照｜reports/2026-11/2026-11-16-factor-evaluation-and-strategy-comparison.md",
@@ -277,30 +282,30 @@
     {
       "id": "R04",
       "level": 1,
-      "title": "登记三个外部因子研究会话",
+      "title": "已交付的两份外部因子调研",
       "track": "因子研究",
-      "effort": "①②可交接 · ③待终稿",
+      "effort": "已交接 · 两份报告入口",
       "need": [],
       "side": [],
       "ref": [
         "review",
         "cat"
       ],
-      "why": "三次独立调研逐一保留来源和原编号，先将已取得的材料交给 R10。",
-      "out": "三个会话的来源清单；①②报告和附件入口可交接，③保留终稿待取状态。",
-      "gate": "区分启动回执、最终报告、附件实收与逐行验真；只有读到第三份原表才登记其行数。",
-      "branch": "附件不可读时保留已核验的正文和缺行范围；③补齐后增量交接。",
+      "why": "把两份调研的报告、附件入口和原编号交给 R10，便于逐行核对。",
+      "out": "①②的报告摘要、候选表入口和来源登记。",
+      "gate": "分别记录报告自述数量、实际读到的附件和可核对的行数。",
+      "branch": "附件暂时不可读时记录缺失范围，先交能够追溯原编号的材料。",
       "phases": [
         ["定位与交付",
-         "读历轮因子工作评议“现在怎样接手”中的①②③三个原会话。",
-         "核对①的 142 条规格、30 列和②的 159 行候选、26 个字段，按原文定位报告、CSV、工作簿和来源表。重读③并检查是否新增终稿或附件；只有启动回执时，保留状态和空行数。",
-         "列三份来源的会话、交付状态、已取附件、实际行数和缺口；先交①②，③可单独补交。"],
+         "历轮因子工作评议的①②来源登记。",
+         "逐份定位报告、候选 CSV、工作簿及来源记录。核对发行版本、原编号和附件可读范围。",
+         "两份报告的来源、已取附件、实际行数和缺口。"],
         ["限定补充范围",
          "已取得的各份报告所列机理、公式、时点、来源及排重说明。",
          "区分原文实证、A 股迁移和新假设，只对 R10 指出的机制／字段缺口补充一手来源与最小证伪实验。",
          "逐份来源与缺口交给 R10，本地合并行数由 R10 核实。"]
       ],
-      "result": "已登记①②③。①报告 142 条规格，②报告 159 行候选；③仅见 Deep Research 启动回执，终稿和行数待核对。①②可先交 R10，附件待逐行核验。",
+      "result": "①报告 142 条规格、30 列，②报告 159 行候选、26 个字段。两份报告共声称 301 行，去重和附件逐行核对由 R10 接手。",
       "report": "reports/2026-11/2026-11-19-factor-candidate-workflow-review.md"
     },
     {
@@ -432,7 +437,8 @@
          "前两阶段及 R02 的三日实证。",
          "买卖均按决策后预定窗口 VWAP 作中性，按可见量作宽松限制；较好／较差价双腿对称。停牌、涨跌停、零成交、剩余单与跨日估值连续处理。分现金不足、旧股不足、两者兼有及市场量不足记原因。",
          "交 R09/R12/R13/R17 同一入口、两天对账凭证、机会与成交两表及覆盖。"]
-      ]
+      ],
+      "sequence": "可立即从头做到交付。完成两天逐股对账并接入简化成交后，把可回放的账户交给 R09、R12、R13、R17。"
     },
     {
       "id": "R09",
@@ -462,17 +468,22 @@
         ["冻结机会门槛",
          "09:35 B0、R05 同窗纯多标签、费用与中性成交假设。",
          "用严格更早的开发数据把分数校准为预期收益，扣往返成本；用相同股票池比较净边际门槛与前 5%／10%／15%。每轮从全部合格股票独立筛选，含已买过的股票。弱日可零只；保留每轮分数、门槛和全部机会。",
-         "交 R11/R13 可重复应用的固定时点门槛；逐日入选数、净边际、错失与避免的收益及阈值附近稳定性。"],
+         "交固定 09:35 的机会表、阈值与校准方法，列逐日入选数、净边际和阈值附近的稳定性。盘中各时点需用该时点的标签另行校准。"],
         ["把机会变成订单",
          "第一阶段全机会表；R08 账簿和 R03 单股上界到齐后评价。",
-         "同名单同预算比较等额、信号分档及受集中度约束的单票量，再固定配权只换门槛。逐时点记录资格、已有目标、在途订单和最终限量，解释未成交与账户约束。R11 有新分数后按时点／剩余持有期重新校准。",
-         "交 R12/R15 冻结机会表和仓位规则、共同日配对与适用时点；注明哪项尚缺连续账户。"]
-      ]
+         "同名单同预算比较等额、信号分档及受集中度约束的单票量，再固定配权只换门槛。逐时点记录资格、已有目标、在途订单和最终限量，解释未成交与账户约束。",
+         "交 R15 可替换的固定门槛和仓位规则、共同日对照。"],
+        ["按盘中时点校准",
+         "R09 的 09:35 校准方法、R11 同股同刻的新旧分数和各持有期标签。",
+         "逐时点用严格更早的开发数据，重新估计相同分数对应的净边际。含当日已买股票，保存全部机会并比较固定比例对照。",
+         "分时点的门槛、覆盖、配对区间及证据不足的时段。可与阶段 2 的账户配权分别开展。"]
+      ],
+      "sequence": "先签 09:35 机会表。R08 到齐后做账户配权；R11 到齐后可另做分时段门槛。后两项可并行。"
     },
     {
       "id": "R10",
       "level": 2,
-      "title": "三个来源的候选与历轮因子查重",
+      "title": "两份调研与历轮因子查重",
       "track": "因子研究",
       "effort": "P0 · 立即并行",
       "need": [
@@ -494,18 +505,19 @@
       ],
       "why": "先找真正新增的信息，避免重算已有列，尽快把首个有证据的族交给 R14。",
       "out": "候选逐行去向、数据缺口、第一批可检验的族及其版本。",
-      "gate": "可交接的首批有完整来源、近邻与准入凭证；清单始终区分已映射、待取回、待审和已计算。",
+      "gate": "首批移交须有原编号、经济近邻、可得时点与准入凭证。若全部可核候选均未准入，交逐项依据及实际覆盖，供 R14 判断证据边界。",
       "branch": "批间互不阻塞。某外部表缺行时先验有原件的族，完整覆盖声明等附件对齐。",
       "phases": [
         ["找回原件并映射",
-         "R04 的三个原会话与交付状态、历轮评议、候选 YAML、D24 P1 和沪市冻结列。",
-         "先接①②；用“来源会话＋原编号”作键，分别核对原件行数、表内及跨表重复，再按观测、时点和公式对照旧 74 族、B0、G2、SSE+ 及 H01–04。③回执只登记来源；读到终稿后按同一程序加入。",
+         "R04 的①②报告与候选表入口、历轮评议、候选 YAML、D24 P1 和沪市冻结列。",
+         "用来源与原编号作键，核对①的 142 条规格和②的 159 行候选。先查表内和跨表重复，再按观测、时点与公式对照旧 74 族、B0、G2、SSE+ 及 H01–04。缺附件时先处理可逐行核验的部分。",
          "双向对照表可找回每个原编号；缺失附件和未覆盖项可计数。"],
         ["按族交付第一批",
          "已定位的候选、原始字段定义、两市覆盖和现有实现。",
          "优先日频／Barra 风格及其变化、可复用竞价／缺口、滚动续流／承接，各写最接近列、假说和可证伪对照。核实历史可得日、到达时点、字段授权及缺失，估输入与算量。按现行登记规则记录实际核验人，外部评议按需。 按中证 500／1000／2000 分别记数据覆盖，国证 2000 作小盘名单对照。",
-         "至少一批可复用或新准入的 family/variant、字段/时间合同、时钟证据、优先理由和负清单。首批可交 R14，余批继续映射。"]
-      ]
+         "至少一批可复用或新准入的 family/variant、字段/时间合同、时钟证据、优先理由和负清单。首批可交 R14，余批继续映射。 若核完本批后无合格项，交负清单、排除依据及缺表范围。"]
+      ],
+      "sequence": "只接①②已出报告的来源。先交可追溯的第一批，R14 可按批启动。若本批全部被排除，注明是否还有未核候选。"
     },
     {
       "id": "R11",
@@ -544,7 +556,8 @@
          "面板、冻结特征、同一训练合同及早期校准规则。",
          "用时间向前的训练折生成分数，先早盘再按覆盖扩展。分全体／新入选／重复入选／退出名单，看头部未来净边际、RankIC 和日度配对，新入选从该刻计收益。名单变化量同时报告。",
          "交 R13 整张机会面板、沿用旧分数对照、可重放预测、版本与时点适用范围。"]
-      ]
+      ],
+      "sequence": "从时钟核验开始，通过的市场和时段先交同刻旧分数、新分数及未来标签给 R13。"
     },
     {
       "id": "R12",
@@ -581,10 +594,11 @@
          "主方案以同股恢复为目标。把跨股卖出恢复总比例单独重放，即使总市值恢复也记录 A/B 个股偏差，并在次日再荐 B 时核算错失。报现金占用、剩余可卖股、未平隔夜与现金／旧仓／两者同时不足的机会净值。",
          "在全账户净收益、被动底仓增强、回撤、次日恢复和受限机会之间给出可行区间。"],
         ["滚动后复验",
-         "固定时点配比表；后续读取 R13 已冻结滚动策略和 R09 对应门槛。",
-         "固定同一滚动规则和预算，在相同日期重放原网格；比较机会是否真的转移到仍有旧股的股票，早平释放的现金和已耗尽的旧股分别计。用更晚时段验证所选范围的稳定性。 标明各结论适用池。R17 同配置跨池回放后，才对有竞争力的池复验相同的配比网格。",
+         "R12 固定信号配比与逐股周转结果、R13 冻结时钟及退出规则。门槛沿用 R13 已签版本。",
+         "固定同一滚动规则和预算，在相同日期重放原网格；比较机会是否真的转移到仍有旧股的股票，早平释放的现金和已耗尽的旧股分别计。用更晚时段验证所选范围的稳定性。 标明各结论适用池。在原参照池交付。其他池的配比复验放在 R17 原设置跨池账户交付以后，单独标明。",
          "两轮分别签收；固定轮可先供 R13/R15，滚动复验结果供 R15/R18。"]
-      ]
+      ],
+      "sequence": "先签固定信号的配比与逐股周转。R13 冻结规则后复验主池同一网格；有竞争力的其他池再用 R17 的原设置跨池账户单独复验。"
     },
     {
       "id": "R13",
@@ -620,15 +634,16 @@
          "建立目标仓位差额，同向可维持、补到目标或不动，反向可平仓；先撤在途重单，到期执行约定退出。固定入场清单比较定时退出、反向退出和到期后备；同时给可用旧股和现金是否回笼。",
          "同股事件轨迹、提前退出增益、漏掉的后续机会及收盘／次晨偏差。"],
         ["确定可复用规则",
-         "R09 按时段校准结果到齐后增加门槛对照。",
+         "前两阶段的机会和成交轨迹，含已预设的朴素门槛。若 R09 已有分时段门槛，可加作独立对照。",
          "早盘、稍晚时段、午休前后分别报告收益与可用量；多次执行同一母单单列为 R02 情景。冻结可回放规则，再交 R12 复验配比和 R15 做交互。",
          "冻结时钟、阈值版本、退出规则和无增益或覆盖不足的时段。"]
-      ]
+      ],
+      "sequence": "有 R08 连续账和 R11 同刻双分数即可用 50/50 与朴素门槛启动。R12 配比和 R09 分时门槛可后接。"
     },
     {
       "id": "R14",
       "level": 3,
-      "title": "新增因子能否提高预测能力",
+      "title": "跨股票池比较与新增因子检验",
       "track": "因子研究",
       "effort": "P0 冻结模型跨池 · 新族待 R10",
       "need": [
@@ -649,13 +664,13 @@
         "d24",
         "full"
       ],
-      "why": "在相同决策时点和未来标签下，新增的一族信息能否改善模型判别与头部收益。",
-      "out": "预测增量和逐组分数，注明是否有足够理由进入账户比较。",
+      "why": "冻结模型在不同股票池表现如何？另按候选批次检验，新因子能否提高同一时点的预测能力？两项可以并行。",
+      "out": "冻结模型分池比较表；每批新增族的折外增量、版本化分数或有覆盖说明的负结果。两项分别签收。",
       "gate": "旧组、全组和新组的证据分别列示；开发段定方案，已看晚段只用于复核。 单列冻结模型跨池结果与本轮新族结论。",
       "branch": "尚无新族胜出时交付明确负结果，R17 可用 G2/SSE+ 对照说明账户影响；不强制替换 B0。",
       "phases": [
         ["冻结第一批",
-         "R10 任一已准入族、历轮复核、D24 P1、两市 B0 及既有 G2／SSE+。",
+         "R10 任一已准入族、历轮复核、D24 P1、两市 B0 及既有 G2／SSE+。 若 R10 交回完整负清单，核对范围后直接交筛查结论，分别标示未纳入实测与实测无增量。",
          "复用已签收列和分数；新增列冻结机制、经济近邻、主要对照、时点、周期、模型及成本预算。查日线／Barra 是否当时可得，覆盖和残差化只用此前数据。固定时点批可独立于滚动启动。",
          "逐族预注册、实际使用的列和旧预测身份；同源候选共享扫描。"],
         ["生产与消融",
@@ -680,10 +695,11 @@
         "brief": [
           "冻结模型跨股票池比较",
           "从 R01 输入索引定位两市未按中证 2000 过滤的 B0 原预测、准入标签与交易窗；从 G2 全期比较和沪市扩因子报告定位深市 G2、沪市 SSE+ 同版本折外／历史预测。核对历史有效成分、日期、证券、交易所、时点和周期键。已按中证 2000 筛过的准备分片只能对回该池。",
-          "固定原训练范围、模型、分数、09:35 决策、11:30／收盘标签和筛选口径。在中证 500／1000／2000 当时有效的成分内分沪深排名，另用国证 2000 检验小盘结论对名单的敏感性。先列各池应有、可打分、可配对、缺行情的股票日，再在各池新旧共同样本取前 5% 纯多作固定对照。区分池内排名和全市场选后取交集。按决策前市值分层，结合行业及流动性控制，查旧模型是否只在小盘或特定市场条件下占优。复用现有预测，不分池重训。",
+          "固定原训练范围、模型、分数、09:35 决策、11:30／收盘标签和筛选口径。在中证 500／1000／2000 当时有效的成分内分沪深排名，另用国证 2000 检验小盘结论对名单的敏感性。先列各池应有、可打分、可配对、缺行情的股票日，再在各池新旧共同样本取前 5% 纯多作固定对照。区分池内排名和全市场选后取交集。按决策前市值分层，结合行业及流动性控制，查旧模型是否只在小盘或特定市场条件下占优。复用现有预测，不分池重训。 把指数间的差异按共同交易日比较，各池内部的模型差异按共同股票日比较；分别列实际覆盖和重叠样本。",
           "交回股票池 × 市场 × 周期的 B0、增强、增强减 B0 对照表，注明覆盖、RankIC、前 5% 后续毛／净 bp、扣费规则、配对日数和按日配对区间。分列 308 日研发折外、176 日及末 82 日已看历史。列各池水平和增量两种排序，保留缺失、并列和排序不稳。预测结果供 R17 做等本金账户比较。"
         ]
-      }
+      },
+      "sequence": "冻结模型跨池只需 R01，可立即独立签收并交 R17。新增族从 R10 首批准入开始，可按批交版本化分数或有依据的负结果。"
     },
     {
       "id": "R15",
@@ -709,14 +725,15 @@
       "branch": "某格无覆盖时报告能识别的主效应和共同样本，空格保留。",
       "phases": [
         ["固定分数做四格",
-         "R09 冻结门槛与仓位，R12 配比，R13 时钟及退出；各格读取同一已生成的预测流。",
+         "R09 固定机会门槛与仓位、R12 固定轮配比和逐股周转、R13 冻结时钟与退出。预先写明四格使用同一条预测流。",
          "冻结账户、费用和恢复规则。比较原时点／多次判断 × 原分配／新分配，四格均以相同本金和日历重放。门槛 × 权重另作次级四格，现金 × 恢复直接引用 R12。",
          "逐格净值、日增量、样本与共同配置；锁定用于 R17/R18 的原设置和新设置。"],
         ["归因并核对风险",
          "四格事件账、R12 滚动后配比复验。",
          "交互按 联合改动−只改时点−只改分配＋原设置 计算，按日配对。分同股周转、被动隔夜、跨股偏离、费用、坏日回撤与次晨损失；点名真正解除的是现金约束还是旧股约束。",
          "交 R18 设置贡献及交互区间，逐股轨迹可回溯。"]
-      ]
+      ],
+      "sequence": "R09 仓位、R12 固定轮和 R13 滚动规则到齐先做四格，锁定设置后即交 R17。风险归因再读 R12 的滚动配比复验。"
     },
     {
       "id": "R16",
@@ -748,7 +765,8 @@
          "两条尾盘路径和次晨的新一轮全部机会。",
          "分收盘至开盘盯市、开盘至实际成交、次晨错失机会及费用，对跳空、停牌和跌停作敏感性。比较全仓而非只看保留下来的赢家。",
          "主动续持净贡献、尾部损失与不确定性；独立交 R18。"]
-      ]
+      ],
+      "sequence": "可选。R07 与 R12 的尾盘快照齐备后才研究主动留仓。被动留仓始终计入主账。"
     },
     {
       "id": "R17",
@@ -777,14 +795,15 @@
       "branch": "没有对齐时钟的分数则保留固定时点证据，说明哪项交互还不能识别。",
       "phases": [
         ["固定设置只换预测",
-         "R08 一亿元连续账、R14 版本化分数／负结果、B0、已签收两市历史模型。",
+         "R08 可连续回放的账户，加 R14 已交回的冻结模型跨池分数或已签预测批。先比已到齐的版本和股票池。",
          "先在相同 09:35、50/50、门槛、费用及退出下，只替换一方或两市模型。默认各市用自己的模型、分市场选股。分列深市 G2、沪市 SSE+ 和本轮新族，合排仅作有标识的重放。 中证 500／1000／2000 各自建立一亿元、50/50 的独立账户，在同一套规则下比较；各自另配同股现比被动底仓，报告全仓净收益、净增强、回撤、次日受同股旧仓约束的机会。先固定配置跨池，再交 R12 检验配比。",
          "逐日配对净值与成交事件、预测指标、两市及合计金额。先用原设置即可开始。"],
         ["预测与设置交叉",
-         "R15 冻结原／新设置，R13 签收对应时点的滚动分数。",
+         "阶段 1 的账户配对、R15 已锁定的原／新交易设置。涉及滚动的格子需 R11/R14 对应时点的分数与 R13 的回放规则。",
          "完成 原／增强预测 × 原／新设置 四格，计算模型增量、设置增量及交互。比较零成交、单票旧仓、现金、费用和被动隔夜能解释多少差额。每格使用当时可用的分数，缺滚动增强预测时标空格。",
          "交 R18 模型与设置交叉表、逐股差异样例和可识别范围。"]
-      ]
+      ],
+      "sequence": "R08 加 R14 任一可用预测交付即可做原设置账户对照。R15 锁定新旧设置后再做交叉；不同模型按各自已签时钟进入相应格子。"
     },
     {
       "id": "R18",
@@ -812,14 +831,15 @@
       "branch": "三日探针不支持的容量结论保留待验，区间跨零时保留方向与幅度。",
       "phases": [
         ["复算和核对来源",
-         "R14 预测、R15 设置和 R17 账户配对，以及 R08/R12/R13 的底账。",
+         "R14 预测、R15 设置和 R17 账户配对，以及 R08/R12/R13 的底账。 核对 R14 分支和 R17 四格各自的来源，允许有据可查的负结果或不可识别项。",
          "抽普通日、旧仓紧日和最差日，追踪信号、成交、费用、收盘和次晨。核对本金、版本、同配比被动基准及两市加总；回到 R05 检查是否只是市场敞口变化。",
          "逐条来源、复算差异和已解决／仍缺证据的结果表。"],
         ["界定结论",
          "共同交易日、分期、成本情景和可用的 R16 证据。",
          "按 308、176、82 日及全期报告绝对和配对结果、回撤、区间和主检验族。比较 VWAP 双腿的较好／较差成交、时钟推迟及宽松容量；列盈利、零或负增量、未识别项。主动隔夜可选，所有被动留仓必计。 将选池也算入开发期的模型选择；核对候选池预先冻结、晚段身份、模型与股票池的交互。区间重叠或排序不稳时保留中证 2000 参照。",
          "交 R19 可引用的结论、适用条件、反例及下一步需要的新样本。"]
-      ]
+      ],
+      "sequence": "收齐 R05 归因、R14 新族结论、R15 设置贡献和 R17 账户交叉结论再汇总。接受可核验的负结果；R16 可选。"
     },
     {
       "id": "R19",
@@ -851,7 +871,8 @@
          "R18 给出的不确定性、成本和范围。",
          "列可复用结果、值得扩展的因子／时段、股现可行区间和仍需实测的成交假设。明确哪条结论会改变资源安排，每个决策附证据与下一次最小实验。",
          "供用户选择汇报时间的内部稿，引用可追到源，不代为发送。"]
-      ]
+      ],
+      "sequence": "引用 R18 已核验的结果和证据边界，形成统一报告。"
     }
   ]
 };
@@ -868,9 +889,9 @@
   const nodeHalfHeight = 21.5;
   const flowNodes = {
     R07:[157,"隔夜证据"], R03:[281,"旧仓覆盖"], R02:[405,"成交情景"],
-    R01:[529,"输入与口径"], R06:[653,"轻量滚动试算"], R04:[777,"三个调研来源"], R05:[901,"信号归因"],
+    R01:[529,"输入与口径"], R06:[653,"轻量滚动试算"], R04:[777,"两份调研"], R05:[901,"信号归因"],
     R08:[354,"连续账户"], R09:[511,"阈值与配权"], R11:[650,"滚动预测"], R10:[778,"候选查重"],
-    R12:[320,"股现比与周转"], R13:[499,"滚动开平仓"], R14:[772,"分批验因子"],
+    R12:[320,"股现比与周转"], R13:[499,"滚动开平仓"], R14:[772,"跨池／新因子"],
     R16:[225,"主动续持"], R15:[520,"组合交互"], R17:[759,"模型账户贡献"],
     R18:[530,"统一核验"], R19:[530,"统一汇报"]
   };
@@ -884,12 +905,13 @@
   let level = 2;
   let mode = "layer";
   let tab = "work";
+  let promptScope = -1;
 
   function readRecords(value, strict=false) {
     if (!value || typeof value !== "object" || Array.isArray(value)) throw Error("记录结构不正确");
     const clean = {};
     for (const [id, row] of Object.entries(value)) {
-      const valid = byId.has(id) && row && Object.hasOwn(labels,row.status) && typeof row.note === "string" && row.note.length <= 180 && (row.status !== "done" || row.note.trim());
+      const valid = (byId.has(id) || Object.hasOwn(deliveries,id)) && row && Object.hasOwn(labels,row.status) && typeof row.note === "string" && row.note.length <= 180 && (row.status !== "done" || row.note.trim());
       if (valid) clean[id] = {status:row.status, note:row.note.trim()};
       else if (strict) throw Error("有未知任务、无效状态或缺少交接记录");
     }
@@ -903,13 +925,17 @@
     level = byId.get(selected).level;
     mode = snapshot.mode === "ready" ? "ready" : "layer";
     tab = Object.hasOwn(tabNames,snapshot.tab) ? snapshot.tab : "work";
+    const t=byId.get(selected), scope=snapshot.promptScope;
+    const validScope=(scope==="pools" && t.early) || (Number.isInteger(scope) && t.phases[scope]);
+    promptScope=validScope ? scope : -1;
     return true;
   }
   function persist() {
-    if (location.protocol==="file:" && location.hash && location.hash!=="#"+selected) {
-      try { history.replaceState(null,"","#"+selected); } catch {}
+    if (location.hash) {
+      const suffix=tab!=="prompt" ? "" : promptScope==="pools" ? "-pools" : promptScope>=0 ? "-p"+(promptScope+1) : "-start";
+      try { history.replaceState(null,"","#"+selected+suffix); } catch {}
     }
-    const snapshot = {version:key, records, selected, mode, tab};
+    const snapshot = {version:key, records, selected, mode, tab, promptScope};
     let local = false;
     try { localStorage.setItem(key,JSON.stringify(snapshot)); local = true; } catch {}
     if (window.openai?.setWidgetState) {
@@ -921,21 +947,112 @@
   }
   function record(id) {
     if (records[id]) return records[id];
-    const result = byId.get(id).result;
+    const parent=parentReceipt[id];
+    if (parent && records[parent]?.status==="done" && isDone(parent)) return records[parent];
+    const result = byId.get(id)?.result;
     return result ? {status:"done",note:result} : {status:"todo",note:""};
   }
   function isDone(id) {
-    return record(id).status === "done" && byId.get(id).need.every(isDone);
+    return record(id).status==="done" && gatesMet(requirements(id));
   }
-  function ready(t) {
-    return record(t.id).status === "todo" && (t.need.every(isDone) || t.early?.need.every(isDone) === true);
+  // A task can hand over an input before its remaining comparisons finish.
+  const deliveries = {
+    "R09-opps": {name:"09:35 机会表", needs:["R01","R05"], scope:0},
+    "R09-roll": {name:"分时点门槛", needs:["R09-opps","R11"], scope:2},
+    "R12-roll": {name:"滚动规则下的配比复验", needs:["R12","R13"], scope:2},
+    "R14-pools": {name:"冻结模型跨池比较", needs:["R01"], scope:"pools"},
+    "R15-settings": {name:"四格的原／新设置", needs:["R09","R12","R13"], scope:0},
+    "R17-base": {name:"原设置下的账户配对", needs:["R08",["R14-pools","R14"]], scope:0}
+  };
+  const parentReceipt = {"R09-opps":"R09","R15-settings":"R15","R17-base":"R17"};
+  const mainDelivery = {
+    R09:"固定门槛与账户配权", R10:"首批准入或有依据的排除结论",
+    R12:"固定信号的配比与逐股周转", R14:"本轮新增族的预测结论",
+    R15:"设置贡献与风险归因", R17:"预测与设置交叉结论"
+  };
+  const finalNeeds = {
+    R09:["R01","R05","R08"], R15:["R09","R12-roll","R13"],
+    R17:["R08","R14",["R15-settings","R15"]]
+  };
+  const phaseNeeds = {
+    R09:[["R01","R05"],["R09-opps","R08"],["R09-opps","R11"]],
+    R12:[["R02","R03","R08"],["R02","R03","R08"],["R12","R13"]],
+    R15:[["R09","R12","R13"],["R15-settings","R12-roll"]],
+    R17:[["R08",["R14-pools","R14"]],["R17-base",["R15-settings","R15"]]]
+  };
+  function requirements(id) {
+    return deliveries[id]?.needs || finalNeeds[id] || byId.get(id).need;
   }
+  function deliveredName(id) {
+    return id.split("-")[0]+" "+(deliveries[id]?.name || mainDelivery[id] || byId.get(id).title);
+  }
+  function alternatives(gate) { return Array.isArray(gate) ? gate : [gate]; }
+  function gatesMet(gates) { return gates.every(g=>alternatives(g).some(isDone)); }
+  function gateNames(gates) { return gates.map(g=>alternatives(g).map(deliveredName).join(" 或 ")).join("；"); }
+  function scopedIDs(id) { return Object.keys(deliveries).filter(k=>k.startsWith(id+"-")); }
+  function stageRequirements(t, i) {
+    if (i==="pools") return t.early.need;
+    return phaseNeeds[t.id]?.[i] || t.need;
+  }
+  function openScopes(t) {
+    const available=[];
+    function add(receipt, needs, scope) {
+      if (record(receipt).status==="todo" && gatesMet(needs)) available.push(scope);
+    }
+    switch(t.id) {
+      case "R09":
+        add("R09-opps",t.need,0);
+        add(t.id,phaseNeeds.R09[1],1);
+        add("R09-roll",phaseNeeds.R09[2],2);
+        break;
+      case "R12":
+        add(t.id,t.need,0);
+        add("R12-roll",deliveries["R12-roll"].needs,2);
+        break;
+      case "R14":
+        add("R14-pools",t.early.need,"pools");
+        add(t.id,t.need,0);
+        break;
+      case "R15":
+        add("R15-settings",phaseNeeds.R15[0],0);
+        add(t.id,phaseNeeds.R15[1],1);
+        break;
+      case "R17":
+        add("R17-base",phaseNeeds.R17[0],0);
+        add(t.id,phaseNeeds.R17[1],1);
+        break;
+      default:
+        add(t.id,t.need,-1);
+    }
+    return available;
+  }
+  function startScope(t) { return openScopes(t)[0] ?? null; }
+  function scopeName(t,i) {
+    if (i==="pools") return t.early.brief[0];
+    return t.phases[i]?.[0] || t.title;
+  }
+  function receiptFor(t,i) {
+    return scopedIDs(t.id).find(k=>deliveries[k].scope===i) || t.id;
+  }
+  function reportProgress(id) {
+    ui.status.value=record(id).status;
+    ui.note.value=record(id).note;
+  }
+  function selectReceipt(t,i) {
+    ui.receipt.replaceChildren();
+    for (const id of [t.id,...scopedIDs(t.id)]) {
+      const opt=el("option",deliveredName(id)); opt.value=id; ui.receipt.append(opt);
+    }
+    ui.receipt.value=receiptFor(t,i);
+    reportProgress(ui.receipt.value);
+  }
+  function ready(t) { return startScope(t)!==null; }
   function status(t) {
-    const current = record(t.id);
-    if (current.status === "done" && !isDone(t.id)) return "上游待复核";
-    if (current.status !== "todo") return labels[current.status];
-    if (ready(t) && !t.need.every(isDone)) return "跨池比较可开始";
-    return ready(t) ? "可开始" : "待上游";
+    const i=startScope(t);
+    if (i!==null) return i===-1 ? "可开始" : scopeName(t,i)+"可开始";
+    const current=record(t.id);
+    if (current.status==="done" && !isDone(t.id)) return "上游待复核";
+    return current.status==="todo" ? "待上游或分项交接" : labels[current.status];
   }
   function el(tag, text, cls) {
     const n = document.createElement(tag);
@@ -951,7 +1068,7 @@
     return tasks.filter(t => mode === "ready" ? ready(t) : t.level === level);
   }
   function openTask(id, pane="work") {
-    selected = id; level = byId.get(id).level; mode = "layer"; tab = pane;
+    selected = id; level = byId.get(id).level; mode = "layer"; tab = pane; promptScope = startScope(byId.get(id)) ?? -1;
     ui.record.open = false; render(); persist();
   }
   function source(ref) {
@@ -959,10 +1076,11 @@
     return {name,path};
   }
   function handoff(id) {
-    const task = byId.get(id);
-    const note = record(id).note;
+    const task = byId.get(id.split("-")[0]);
+    const saved = record(id).note;
+    const note = (task.id==="R04" || task.id==="R10") ? saved.split(/(?<=[。！？；])/).filter(part=>!/(?:③|第三份|第三个调研|三个来源|三个会话|6afd6599-9ff4)/.test(part)).join("") : saved;
     const report = signedReports[id];
-    const label = "- " + id + " " + task.title;
+    const label = "- " + deliveredName(id);
     const evidence = [task.result, note && note!==task.result ? note : "",report && "原始材料入口 " + report].filter(Boolean).join(" · ");
     if (evidence) return label + "。核对 " + evidence;
     return label + "。在路线图交接说明、已登记报告和随消息附上的材料里定位可读产物。需要的结果为" + task.out;
@@ -970,7 +1088,7 @@
   function makePrompt(t, phaseIndex=-1) {
     const independent = phaseIndex === "pools" ? t.early : null;
     const phase = independent?.brief || phases[t.id]?.[phaseIndex];
-    const needed = independent?.need || t.need;
+    const needed = independent?.need || (phase ? stageRequirements(t,phaseIndex) : t.need);
     const sources = independent?.ref || t.ref;
     const title = t.id + " " + t.title + (independent ? " · "+phase[0] : phase ? " · 阶段 "+(phaseIndex+1)+" "+phase[0] : "");
     const parts = [
@@ -979,7 +1097,7 @@
       "优先级：" + (independent ? "P0，可立即独立开展" : t.effort) + "。"+(t.result ? "本任务已有下列范围的结果。先读取签收，只复核或补明确缺口。" : "使用既有实现和已签收数据，产物应支持新会话独立接续。"),
       "在思瑞投资的 sirui-quant-research 研究仓库中工作。先读 AGENTS.md，按仓库相对路径定位原始资料与交接结果。"
     ];
-    if (needed.length) parts.push("## 所需上游结果\n\n"+needed.map(handoff).join("\n"));
+    if (needed.length) parts.push("## 所需上游结果\n\n"+needed.map(g=>alternatives(g).map(handoff).join("\n  或者\n")).join("\n"));
     const optional = independent ? [] : t.side.filter(id=>record(id).note || signedReports[id]);
     if (optional.length) parts.push("## 可参考的既有材料\n\n"+optional.map(handoff).join("\n"));
     const note = record(t.id).note;
@@ -997,9 +1115,11 @@
       ["R08","R09","R12","R13","R15","R16","R17","R18","R19"].includes(t.id)
         ? "中证 2000 为历史参照。比较不同股票池时，各自用一亿元、等权现货与现金各五千万元独立起步，按当时有效成分分市场选股。每轮先记全部合格机会，再按当前现金、同股剩余可卖旧股和在途订单成交。逐股跟踪收盘和次日恢复。中性取决策后预定窗 VWAP，双腿较好／较差价作敏感性，给可观察量上限。按实际买额 0.9 bp、卖额 5.9 bp 扣费。以整户扣费净值、同配比被动账户、回撤和逐股周转为主要结果。"
         : "冻结沪深各自的 B0 和分市场基准，09:35 固定预测作对照。区分研究折外 308 日、已看历史 176＋82 日与全期 566 日。历史两亿元、三日执行试验和八个股票日的试算各用原分母。机会评分只用当时可得信息，与此前是否买过该股无关。"));
+    if (phase && !independent && t.id==="R14" && phaseIndex===0) parts.push("本分项从已签首批候选开始，与冻结模型跨池比较可以分别开工。");
+    if (t.sequence && !independent) parts.push("## 开工与交接顺序\n\n"+t.sequence);
     if (t.early && !phase) parts.push("## 可独立开工 · "+t.early.brief[0]+"\n\n"+t.early.brief.slice(1).join("\n\n"));
     if (phase) {
-      if (phaseIndex > 0) parts.push("先在本任务记录中定位上一阶段「"+t.phases[phaseIndex-1][0]+"」的产物，核对版本与覆盖。");
+      if (phaseIndex > 0 && !(t.id==="R09" && phaseIndex===2)) parts.push("先在本任务记录中定位上一阶段「"+t.phases[phaseIndex-1][0]+"」的产物，核对版本与覆盖。");
       parts.push("## 阶段输入\n\n"+phase[1],"## 本阶段执行\n\n"+phase[2],"## 本阶段交付与验收\n\n"+phase[3]);
     } else {
       parts.push("## 工作顺序\n\n"+t.phases.map(([name,input,action,receipt],i)=>
@@ -1027,14 +1147,15 @@
     const panel = ui.body; panel.replaceChildren();
     if (tab === "graph") {
       const flow=el("div",undefined,"depflow"), before=el("div"), center=el("div",undefined,"current"), after=el("div");
-      groupLinks(before,"前置 →",t.need,"独立启动");
+      groupLinks(before,t.id==="R14" ? "两条分项的上游 →" : "主要上游 →",t.need,"独立启动");
       center.append(el("h3","当前任务"),el("p",t.id+" "+t.title));
       groupLinks(after,"→ 直接下游",tasks.filter(x=>x.need.includes(t.id)).map(x=>x.id),"本项是终点。");
       flow.append(before,center,after);panel.append(flow);
+      if(t.sequence) panel.append(el("p",t.sequence,"hint"));
       for(const id of t.need){
         panel.append(el("p",id + " 交接内容 · " + (record(id).note || byId.get(id).out),"hint"));
       }
-      groupLinks(panel,"可参考的旁支",t.side,"本项没有额外旁支。");
+      groupLinks(panel,"阶段输入与可参考的旁支",t.side,"本项没有额外旁支。");
       groupLinks(panel,"也可供这些会话参考",tasks.filter(x=>x.side.includes(t.id)).map(x=>x.id),"没有其他会话登记为旁支引用。");
     } else if (tab === "prompt") {
       panel.append(el("p", "在研究项目新开会话，选择整项或阶段后复制。Prompt 带入研究口径、来源和已登记的交接结果。","hint"));
@@ -1044,10 +1165,14 @@
         const full=el("option","整项任务");full.value="-1";select.append(full);
         if (t.early) {
           const opt=el("option","独立会话 · "+t.early.brief[0]);opt.value="pools";select.append(opt);
-          if (location.hash==="#"+t.id+"-pools") { select.value="pools";box.value=makePrompt(t,"pools"); }
         }
         phases[t.id].forEach(([name],i)=>{const opt=el("option","阶段 "+(i+1)+" · "+name);opt.value=String(i);select.append(opt);});
-        select.addEventListener("change",()=>{box.value=makePrompt(t,Number(select.value));ui.feedback.textContent="已切换本次会话范围。";});
+        select.value=String(promptScope);box.value=makePrompt(t,promptScope);
+        select.addEventListener("change", () => {
+          promptScope=select.value==="pools" ? "pools" : Number(select.value);
+          box.value=makePrompt(t,promptScope);selectReceipt(t,promptScope);persist();
+          ui.feedback.textContent="已切换本次会话范围。";
+        });
         scope.append(select);panel.append(scope);
       }
       const bar = el("div",undefined,"tools actionrow");
@@ -1057,10 +1182,10 @@
       },"btn primary"));
       panel.append(bar,box);
     } else {
-      const needed = t.need.filter(id => !isDone(id));
-      panel.append(el("p",needed.length ? "待交接 · " + needed.map(id => id+" "+byId.get(id).title).join("、") : (t.need.length ? "所需上游已交接。" : "可与同层其他任务并行开始。"),"hint"));
+      const first=startScope(t);
+      panel.append(el("p",first!==null ? "现在可以开始 · "+scopeName(t,first) : status(t),"hint"));
       if (t.result) panel.append(el("h3","已有结果"),el("p",t.result),el("p","材料入口 · "+t.report,"hint"));
-      if (t.early) panel.append(el("p","独立分项 · "+t.early.brief[0]+"，只需 "+t.early.need.join("、")+"。新增因子阶段另等 R10。","hint"));
+      if (t.sequence) panel.append(el("p",t.sequence,"hint"));
       panel.append(el("h3","执行步骤"));
       const ol = el("ol"); t.phases.forEach(([name,,action])=>ol.append(el("li",name+"。"+action))); panel.append(ol);
       const box = el("div",undefined,"box"); box.append(el("h3","应交回的结果"),el("p",t.out),el("h3","可交接的条件"),el("p",t.gate));panel.append(box);
@@ -1137,6 +1262,7 @@
       const path = svgNode("path",{d:flowPath(points),class:"flow-edge",
         "data-from":edge.from,"data-to":edge.to,"marker-end":active?"url(#intraday-active-arrow)":"url(#intraday-arrow)"});
       if (edge.optional) path.setAttribute("data-optional","");
+      if (edge.from==="R10" && edge.to==="R14") path.setAttribute("data-conditional","");
       if (active) {
         related.add(edge.from === selected ? edge.to : edge.from);
         path.setAttribute("data-related","");
@@ -1184,15 +1310,22 @@
     });
     ui.layerMode.setAttribute("aria-pressed",String(mode==="layer"));
     ui.readyMode.setAttribute("aria-pressed",String(mode==="ready"));
-    ui.intro.textContent=mode==="ready"?"跨层显示前置结果已到齐、尚待开展的任务。":levels[level-1][1];
+    ui.intro.textContent=mode==="ready"?"点任务可复制当前已具备输入的分项 Prompt。":levels[level-1][1];
     ui.items.replaceChildren();
     const list=workList();
     if (!list.length) ui.items.append(el("p","当前没有待启动任务。可回到本层查看进行中或受阻的工作。","hint"));
     for (const item of list) {
-      const b=button("",()=>{ selected=item.id;level=item.level;tab="work";ui.record.open=false;render();persist(); },"item");
-      b.setAttribute("aria-current",String(item.id===selected));const body=el("span",item.title);
-      body.append(el("small",status(item)+" · "+(item.effort)));
-      b.append(el("span",item.id,"code"),body);ui.items.append(b);
+      const scopes=mode==="ready" ? openScopes(item) : [startScope(item) ?? -1];
+      for(const scope of scopes) {
+        const b=button("",()=>{
+          selected=item.id; level=item.level; promptScope=scope;
+          tab=mode==="ready" ? "prompt" : "work"; ui.record.open=false; render(); persist();
+        },"item");
+        b.setAttribute("aria-current",String(item.id===selected && (mode!=="ready" || scope===promptScope)));
+        const body=el("span",mode==="ready" ? scopeName(item,scope) : item.title);
+        body.append(el("small",mode==="ready" ? "可开始 · "+item.effort : status(item)+" · "+item.effort));
+        b.append(el("span",item.id,"code"),body);ui.items.append(b);
+      }
     }
     ui.meta.textContent=t.id+"　/　第 "+t.level+" 层　·　"+t.track+"　·　"+t.effort+"　·　"+status(t);
     ui.title.textContent=t.title;ui.why.textContent=t.why;
@@ -1200,32 +1333,39 @@
       const b=button(v,()=>{tab=k;render();persist();},"");b.setAttribute("aria-pressed",String(tab===k));ui.tabs.append(b);
     }
     renderDetails(t);
-    ui.status.value=record(t.id).status;ui.note.value=record(t.id).note;ui.feedback.textContent="";
+    selectReceipt(t,promptScope);ui.feedback.textContent="";
   }
   ui.layerMode.addEventListener("click",()=>{mode="layer";render();persist();});
   ui.readyMode.addEventListener("click",()=>{
     mode="ready";const items=workList();
     if(items.length&&!items.some(t=>t.id===selected)){selected=items[0].id;level=items[0].level;tab="work";}
+    if(items.length){promptScope=startScope(byId.get(selected));tab="prompt";}
     render();persist();
   });
+  ui.receipt.addEventListener("change",()=>reportProgress(ui.receipt.value));
   ui.save.addEventListener("click",()=>{
-    const t=byId.get(selected), state=ui.status.value, note=ui.note.value.trim();
-    if(state==="done" && (!note || !t.need.every(isDone))){
-      ui.feedback.textContent=!note?"请先填写可核对的交接结果。":"请先登记必需上游的交接结果。";return;
+    const id=ui.receipt.value, state=ui.status.value, note=ui.note.value.trim();
+    if(state==="done" && (!note || !gatesMet(requirements(id)))) {
+      ui.feedback.textContent=!note ? "请填写可核对的交接结果。" : "签收这项交付还需："+gateNames(requirements(id));return;
     }
-    const prior=record(t.id);
-    const affected=new Set();
-    if (prior.status==="done" && (state!=="done" || note!==prior.note)) {
-      affected.add(t.id);
-      for(const child of tasks) {
-        if(child.need.some(id=>affected.has(id))){
-          affected.add(child.id);
-          if(record(child.id).status==="done") records[child.id]={status:"blocked",note:record(child.id).note};
+    updateRecords({[id]:{status:state,note}});
+    mode="layer";render();ui.receipt.value=id;reportProgress(id);ui.feedback.textContent=deliveredName(id)+"的进度已保存。";persist();
+  });
+  function updateRecords(changes) {
+    const affected=new Set(Object.keys(changes).filter(id=>isDone(id) && (changes[id].status!=="done" || changes[id].note!==record(id).note)));
+    records={...records,...changes};
+    let size;
+    do {
+      size=affected.size;
+      for(const id of [...byId.keys(),...Object.keys(deliveries)]) {
+        if(affected.has(id) || Object.hasOwn(changes,id)) continue;
+        if(requirements(id).some(g=>alternatives(g).every(x=>affected.has(x)||!isDone(x)) && alternatives(g).some(x=>affected.has(x)))) {
+          affected.add(id);
+          if(record(id).status==="done") records[id]={status:"blocked",note:record(id).note};
         }
       }
-    }
-    records[t.id]={status:state,note};mode="layer";render();ui.feedback.textContent=t.id+" 的进度已保存。"+(affected.size>1?"已交接的相关下游需复核。":"");persist();
-  });
+    } while(size!==affected.size);
+  }
   ui.exportState.addEventListener("click",()=>{
     ui.transferText.value=JSON.stringify({version:key,records},null,2);ui.transferText.focus();ui.transferText.select();
     ui.transferInfo.textContent="已生成并选中当前交接记录，可复制保存。";
@@ -1235,27 +1375,20 @@
       const input=JSON.parse(ui.transferText.value);
       if(input.version!==key)throw Error("路线图版本不匹配");
       const clean=readRecords(input.records,true);
-      const affected=new Set();
-      for(const t of tasks) {
-        const incoming=clean[t.id], prior=record(t.id);
-        if(incoming && prior.status==="done" && (incoming.status!=="done" || incoming.note!==prior.note)) affected.add(t.id);
-        if(t.need.some(id=>affected.has(id))) {
-          affected.add(t.id);
-          if(!incoming && prior.status==="done") records[t.id]={status:"blocked",note:prior.note};
-        }
-      }
-      records={...records,...clean};render();persist();ui.transferInfo.textContent="已合并 "+Object.keys(clean).length+" 项。";
+      updateRecords(clean);render();persist();ui.transferInfo.textContent="已合并 "+Object.keys(clean).length+" 项。";
     } catch(err) {ui.transferInfo.textContent="未合并。"+err.message;}
   });
   try { stateFrom(JSON.parse(localStorage.getItem(key)||"null")); } catch {}
   try { stateFrom(window.openai?.widgetState?.privateContent); } catch {}
   function applyTaskLink() {
-    const match = /^#(R\d{2})(-pools)?$/.exec(location.hash);
+    const match=/^#(R\d{2})(?:-(pools|start|p[1-9]\d*))?$/.exec(location.hash);
     if (!match) return false;
-    const target = byId.get(match[1]);
-    if (!target || (match[2] && !target.early)) return false;
-    selected=target.id;level=target.level;mode="layer";
-    if (match[2]) tab="prompt";
+    const target=byId.get(match[1]), suffix=match[2];
+    if(!target || (suffix==="pools" && !target.early)) return false;
+    let i=-1;
+    if(suffix==="pools") i="pools";
+    else if(suffix && suffix!=="start") {i=Number(suffix.slice(1))-1;if(!target.phases[i]) return false;}
+    selected=target.id;level=target.level;mode="layer";tab=suffix?"prompt":"work";promptScope=suffix ? i : (startScope(target) ?? -1);
     return true;
   }
   applyTaskLink();
