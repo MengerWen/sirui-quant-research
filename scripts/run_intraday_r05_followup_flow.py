@@ -199,11 +199,11 @@ def regress(observations, day):
                 later_slope=beta, after_slope=after)
 
 
-def run_day(day, frames, quotes, industries, size, liquidity):
+def run_day(day, frames, quotes, industries, size, liquidity, *, page_size=PAGE_SIZE):
     membership = {h: matched_tails(frames[h], industries, size, liquidity) for h in HORIZONS}
     codes = sorted(set().union(*(set(m.index) | set(m.match.dropna()) for m in membership.values())))
     clocks = [pd.Timestamp(f'{day} {time}') for time in CLOCKS]
-    tape, audit, trade_sql = trades(day, codes, clocks)
+    tape, audit, trade_sql = trades(day, codes, clocks, page_size=page_size)
     points, twap, vwap, quote_sql = snapshots(day, codes, clocks)
     missing_marks = [None] * len(clocks)
     output = []
@@ -363,7 +363,7 @@ def run(args):
     del l1
     lock = sample_dates(dates, activity)
     identity = dict(schema='intraday-r05-followup-flow-v1', revision=args.revision, inputs=source,
-                    selected_dates=lock, trade_page_size=PAGE_SIZE)
+                    selected_dates=lock, trade_page_size=args.trade_page_size)
     if args.wire_audit_only:
         receipt_path = target/'wire-audit.json'
         previous = read_signed_checkpoint(receipt_path, identity)
@@ -403,7 +403,8 @@ def run(args):
             frames = {h: monthly[month].loc[(day,h)] for h in HORIZONS}
             quotes = read_frame(windows[day]).set_index(['window','code'], verify_integrity=True)
             tic, cpu = monotonic(), process_time()
-            row = run_day(day, frames, quotes, industries[day], size.loc[day], liquidity.loc[day])
+            row = run_day(day, frames, quotes, industries[day], size.loc[day], liquidity.loc[day],
+                          page_size=args.trade_page_size)
             payload = dict(identity=identity, row=row, wall_seconds=monotonic()-tic,
                            cpu_seconds=process_time()-cpu, signal=signals[month], window=windows[day])
             record = seal_json(local_root/f'flow-{day}.json', target_day, payload, objects)
@@ -439,4 +440,5 @@ if __name__ == '__main__':
     parser.add_argument('--diagnostics', action='store_true')
     parser.add_argument('--shanghai-transfer', action='store_true')
     parser.add_argument('--wire-audit-only', action='store_true')
+    parser.add_argument('--trade-page-size', type=int, choices=(1, PAGE_SIZE), default=PAGE_SIZE)
     run(parser.parse_args())
