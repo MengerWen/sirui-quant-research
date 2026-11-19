@@ -1,0 +1,17 @@
+{
+  "schema": "r06-rolling-sources-v1",
+  "anchors": {
+    "XSHG": {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse-latest-20261103-01a19eb6/collections/2026-10-30/collection.json",
+      "sha256": "cbb07fd89a3a3a6c451bd81c34cf4834ad670cb688c07acdb7d86595b1cbd158"
+    },
+    "XSHE": {
+      "path": "/home/wangly/hdd-store/outputs/sirui/published/szse-model328-factor-bank/szse-incremental-completion-20261101/result-collection-final.json",
+      "sha256": "3837fdfe461bf053eeb1f59d6aef8f6e2d550dfe3c11aac2875cd802b11549f6"
+    }
+  },
+  "gainmass": {
+    "path": "/home/wangly/hdd-store/outputs/sirui/factor-candidates/batch2/fc-batch2-tplusone-20261104-r01/runs/round15-r01/COMPLETE.json",
+    "sha256": "8e14bb307d07c70d887e026cd58b461c74634647634b4bc2b9cd61caf2a4ec44"
+  }
+}

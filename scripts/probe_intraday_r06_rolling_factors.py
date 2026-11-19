@@ -1,14 +1,18 @@
-"""Fixed scope and offline source verification for the R06 rolling preflight."""
+"""Fixed scope and guarded execution for the R06 rolling preflight."""
 from __future__ import annotations
 
 import argparse
 from dataclasses import asdict, dataclass
 from datetime import datetime, timedelta
+from hashlib import sha256
 import json
+from pathlib import Path
+import subprocess
 
 import _bootstrap
 from algobench.formal_corrected344_manifest import CURRENT_METHOD_SCOPE, load_corrected344_manifest
 from algobench.formal_model328_manifest import content_hash
+from algobench.formal_preregister_loader import load_preregister_document
 from algobench.formal_sse_production import production_manifest
 from factor_candidates_tplusone_round15 import COLUMNS as GAINMASS_COLUMNS
 
@@ -16,6 +20,7 @@ from factor_candidates_tplusone_round15 import COLUMNS as GAINMASS_COLUMNS
 BASELINE = "db1b8bdb311f"
 PLAN = "PLAN/2026-11-19-r06-rolling-factor-preflight.md"
 GAINMASS_ACCEPTANCE = "research/factor-candidates/reviews/2026-11-05-batch2-tplusone-acceptance-r3.md"
+GAINMASS_REGISTRY = "PLAN/factor_preregister_candidates_batch2_round14_v1.yaml"
 CPH01 = ("cph01_cancel_phase_kernel_energy__age_1000_10000ms__period_1000ms"
          "__kernel_heat_20ms__den_event_pairs__win_0930_0935")
 CPH04 = ("cph04_cancel_phase_kernel_attention_energy__age_1000_10000ms__period_1000ms"
@@ -43,7 +48,7 @@ class StockDay:
         return MARKETS[self.code]
 
     def record(self):
-        return {**asdict(self), "market": self.market}
+        return {**asdict(self), "cutoffs": list(self.cutoffs), "market": self.market}
 
 
 def stock_days(batch, subset=None):
@@ -87,12 +92,20 @@ def columns(batch, market, manifest):
         selected.append(dict(formal_column=matches[0]["model_column"], original_column=name,
                              direction=direction, group=group, source=source,
                              source_sha256=manifest["content_sha256"]))
+        if group == "cph":
+            selected[-1]["denominator"] = "all_orders_squared" if name == CPH04 else "event_pairs"
     if batch == "A":
+        preregister = _bootstrap.CHECKOUT_ROOT / GAINMASS_REGISTRY
+        records = load_preregister_document(preregister)["records"]
+        market_key = {"XSHG": "sse", "XSHE": "szse"}[market]
         for name in ("VAR-TPLUSONE-GAINMASS-001-01", "VAR-TPLUSONE-GAINMASS-001-04"):
-            if GAINMASS_COLUMNS.count(name) != 1:
+            matches = [entry for entry in records if entry["variant_id"] == name]
+            if GAINMASS_COLUMNS.count(name) != 1 or len(matches) != 1:
                 raise ValueError(f"Round 15 registry does not identify {name}")
-            selected.append(dict(formal_column=name, original_column=name, direction=None,
-                                 group="gainmass", source=GAINMASS_ACCEPTANCE))
+            selected.append(dict(formal_column=matches[0]["market_columns"][market_key],
+                                 original_column=name, direction=None, group="gainmass",
+                                 source=GAINMASS_ACCEPTANCE,
+                                 source_sha256=sha256(preregister.read_bytes()).hexdigest()))
     if len({entry["formal_column"] for entry in selected}) != len(selected):
         raise ValueError(f"duplicate {market} columns")
     return selected
@@ -135,11 +148,31 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--batch", choices=("A", "B"), required=True)
     parser.add_argument("--subset", choices=SUBSETS)
-    parser.add_argument("--scope-only", action="store_true", required=True)
+    parser.add_argument("--scope-only", action="store_true")
+    parser.add_argument("--revision")
+    parser.add_argument("--control", type=Path)
+    parser.add_argument("--sources", type=Path)
     args = parser.parse_args()
     if args.batch == "A" and args.subset is not None:
         parser.error("--subset is only valid for B")
-    print(json.dumps(scope(args.batch, args.subset), indent=2, allow_nan=False))
+    registered = scope(args.batch, args.subset)
+    if args.scope_only:
+        print(json.dumps(registered, indent=2, allow_nan=False))
+        return
+    if not (args.revision and args.control and args.sources):
+        parser.error("data mode requires --revision, --control and --sources")
+    head = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=_bootstrap.CHECKOUT_ROOT, text=True).strip()
+    if args.revision != head:
+        parser.error("checkout revision differs")
+    cgroup = Path("/proc/self/cgroup")
+    if not cgroup.is_file() or "/guard-" not in cgroup.read_text():
+        parser.error("data mode requires a server guard scope")
+    if args.batch != "A":
+        parser.error("batch B requires a verified refresh scorer and a separate resource scope")
+    from intraday_r06_rolling_run import run_a
+    frame, receipts = run_a(registered, head, args.control, args.sources)
+    print(frame.groupby(["market", "basis", "group", "status"]).size().to_string(), flush=True)
+    print(json.dumps(dict(stage="readback_complete", rows=len(frame), stock_days=len(receipts))), flush=True)
 
 
 if __name__ == "__main__":

@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 from datetime import time as clock_time
+from dataclasses import replace
 import time
 
 import numpy as np
@@ -11,6 +12,8 @@ from .event_windows import CanonicalEventArrays, CanonicalEventBlock, split_even
 from .event_prestate_accel import build_event_prestate_with_depth_accelerated, njit
 from .formal_evaluation_specs import FactorWindowSpec
 from .depth_match_registry import depth_match_registry_hash
+from .depth_match_factors import window_bounds
+from .formal_model328_manifest import content_hash
 
 WINDOW = FactorWindowSpec('open5m', 'mkt_szse', 'win_0930_0935', clock_time(9, 30),
                          clock_time(9, 35), 'same_day', depth_match_registry_hash())
@@ -150,12 +153,12 @@ def prepare_depth_match_kernels():
     _adjacent.disable_compile()
 
 
-def _canonical(frame: pd.DataFrame) -> CanonicalEventBlock:
+def _canonical(frame: pd.DataFrame, window_spec=WINDOW) -> CanonicalEventBlock:
     frame = frame.copy().reset_index(drop=True)
     ts = frame.ts.to_numpy(dtype='datetime64[ns]').astype(np.int64)
-    day = pd.Timestamp(frame.ts.iloc[0]).normalize()
-    start, end = (day + pd.Timedelta(hours=9, minutes=30)).value, (day + pd.Timedelta(hours=9, minutes=35)).value
-    evidence = ts >= start
+    day = pd.Timestamp(frame.ts.iloc[0]).date()
+    start, end = window_bounds(day, window_spec.evidence_start, window_spec.evidence_end_exclusive)
+    evidence = (ts >= start) & (ts < end)
     frame['event_pos'] = np.arange(len(frame), dtype=np.int64)
     frame['formal_view'] = np.where(evidence, 'evidence', 'context')
     kinds = frame.etype.map({'order': 0, 'trade': 1, 'cancel': 2})
@@ -169,12 +172,14 @@ def _canonical(frame: pd.DataFrame) -> CanonicalEventBlock:
         frame.event_pos.to_numpy(np.int64), ts, frame.qty.to_numpy(np.int64), frame.price_tick.to_numpy(np.int64),
         frame.order_id.to_numpy(np.int64), frame.bid_id.to_numpy(np.int64), frame.ask_id.to_numpy(np.int64), side, types)
     return CanonicalEventBlock(frame, np.flatnonzero(~evidence), np.flatnonzero(evidence),
-                               np.array([], dtype=np.int64), WINDOW, a)
+                               np.array([], dtype=np.int64), window_spec, a)
 
 
 def project_depth_match_events(events: pd.DataFrame, *, compact=True, canonical_ordered=False,
                                submission_evidence=None, replay_options=None, replay_plan=None,
-                               order_domain='v6_economic', shared_replay=None) -> pd.DataFrame:
+                               order_domain='v6_economic', shared_replay=None,
+                               window_start=WINDOW.evidence_start,
+                               cutoff=WINDOW.evidence_end_exclusive) -> pd.DataFrame:
     """Project one stock-day; discard forbidden events before inspecting their payload."""
     if events.empty:
         return pd.DataFrame(columns=PROJECT_COLUMNS)
@@ -188,7 +193,14 @@ def project_depth_match_events(events: pd.DataFrame, *, compact=True, canonical_
         stamps = stamps.dt.tz_convert('Asia/Shanghai').dt.tz_localize(None)
     if stamps.isna().any() or stamps.dt.normalize().nunique() != 1:
         raise ValueError('events must have one valid exchange date')
-    end = (stamps.iloc[0].normalize() + pd.Timedelta(hours=9, minutes=35)).value
+    _, end = window_bounds(stamps.iloc[0].date(), window_start, cutoff)
+    window = WINDOW
+    rolling = (window_start, cutoff) != (WINDOW.evidence_start, WINDOW.evidence_end_exclusive)
+    if rolling:
+        window = replace(WINDOW, evidence_start=window_start, evidence_end_exclusive=cutoff,
+                         spec_hash=content_hash([WINDOW.spec_hash, str(window_start), str(cutoff)]))
+        if shared_replay is not None or replay_plan is not None:
+            raise ValueError('opening replay cannot be supplied for a rolling DM window')
     events['ts'] = stamps
     events = events.loc[stamps.to_numpy(dtype='datetime64[ns]').astype(np.int64) < end].copy()
     if events.empty:
@@ -200,7 +212,7 @@ def project_depth_match_events(events: pd.DataFrame, *, compact=True, canonical_
     if is_sse_frame(events):
         if replay_options.fix_a or replay_plan is not None:
             raise ValueError("SZSE replay options require native SZSE events")
-        replay = reconstruct_sse_orders(events, window_spec=WINDOW, submissions=submission_evidence,
+        replay = reconstruct_sse_orders(events, window_spec=window, submissions=submission_evidence,
                                         replay_options=replay_options)
         return depth_projection(replay)
     if order_domain not in ('v6_economic', 'historical_all_submissions'):
@@ -212,7 +224,7 @@ def project_depth_match_events(events: pd.DataFrame, *, compact=True, canonical_
     if order_domain == 'v6_economic' and replay_plan is None:
         from .szse_replay import ReplayPlan
         from snapshot.replay.visible import OBSERVABLE_IMMEDIATE_RESIDUAL, LIMIT_TERMINAL_CLOSURE
-        replay_plan = ReplayPlan.from_events(events,
+        replay_plan = ReplayPlan.from_events(events, cutoff=pd.Timestamp(end, unit='ns'),
             cancel_classification=OBSERVABLE_IMMEDIATE_RESIDUAL,
             terminal_closure=LIMIT_TERMINAL_CLOSURE)
         plan_builds += 1
@@ -240,7 +252,7 @@ def project_depth_match_events(events: pd.DataFrame, *, compact=True, canonical_
     replay_calls, shared_reuses = 0, 0
     multiple_channels = events.channel_no.nunique() > 1
     for channel, frame in events.groupby('channel_no', sort=False):
-        block = _canonical(frame)
+        block = _canonical(frame, window)
         a = block.event_arrays
         if np.any(a.ts_ns[1:] < a.ts_ns[:-1]):
             raise ValueError('event time reverses reliable sequence')

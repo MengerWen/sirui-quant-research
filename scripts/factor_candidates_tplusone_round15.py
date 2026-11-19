@@ -23,17 +23,17 @@ def minute_grid(frame, day):
     return f.sort_values(['rq_code', 'timestamp'], kind='stable')
 
 
-def reduce_day(previous, current, refs, day, previous_day):
-    """Use today's 09:35 close, yesterday's shares and price-only scale k."""
+def reduce_day(previous, current, refs, day, previous_day, *, endpoint="09:35"):
+    """Use today's selected minute close, yesterday's shares and price-only scale k."""
     out = refs[['code', 'k', 'previous_shares']].copy().reset_index(drop=True)
     if out.code.duplicated().any():
         raise ValueError('duplicate frozen pool reference')
     c = current.copy()
     c['timestamp'] = pd.to_datetime(c.timestamp, errors='raise')
-    c = c.loc[c.timestamp.eq(pd.Timestamp(day+' 09:35'))].copy()
+    c = c.loc[c.timestamp.eq(pd.Timestamp(f'{day} {endpoint}'))].copy()
     c['code'] = c.rq_code.astype(str).str[:6]
     if c.code.duplicated().any():
-        raise ValueError('duplicate 09:35 endpoint')
+        raise ValueError(f'duplicate {endpoint} endpoint')
     out = out.merge(c[['code', 'close', 'volume']].rename(columns={'close': 'current_price', 'volume': 'endpoint_volume'}),
                     on='code', how='left', validate='one_to_one')
     for name in ('current_price', 'endpoint_volume', 'k', 'previous_shares'):

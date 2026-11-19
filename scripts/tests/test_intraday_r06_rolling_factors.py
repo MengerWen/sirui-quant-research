@@ -1,6 +1,14 @@
 import pytest
+import numpy as np
+import pandas as pd
+from datetime import time
 
 from probe_intraday_r06_rolling_factors import CPH01, columns, scope
+from intraday_r06_rolling_math import (
+    CostDistribution, prepare_szse_lifecycle, rolling_window, score_cph, select_prefix,
+)
+from intraday_r06_rolling_run import validate_checkpoint, write_checkpoint, BASES
+from algobench.depth_match_factors import score_depth_match, aggregate_depth_match
 
 
 @pytest.mark.parametrize(("batch", "subset", "cells", "points"), [
@@ -34,3 +42,102 @@ def test_wrong_direction_fails_exact_registry_lookup():
         columns("A", "XSHG", {"features": [
             dict(original_column=CPH01, direction="buy", source="cancel_sell"),
         ]})
+
+
+def test_prefix_timestamp_and_retransmission_are_cutoff_local():
+    cutoff = pd.Timestamp("2024-07-02 09:36")
+    before = cutoff - pd.Timedelta(milliseconds=1)
+    after = cutoff + pd.Timedelta(milliseconds=1)
+    events = pd.DataFrame([
+        (3, 2, before, before, 20, "trade"),
+        (3, 1, before, before, 10, "order"),
+        (3, 1, before, after, 10, "order"),
+        (3, 3, before, after, 30, "cancel"),
+        (3, 4, cutoff, cutoff, 40, "trade"),
+    ], columns=["channel_no", "seq", "ts", "received_ts", "qty", "evtype"])
+    assert select_prefix(events, cutoff, "E").seq.tolist() == [1, 2, 3]
+    result = select_prefix(events, cutoff, "R")
+    assert result.seq.tolist() == [1, 2]
+    perturbed = events.sample(frac=1, random_state=7)
+    perturbed.loc[perturbed.seq.eq(4), "qty"] = 999
+    pd.testing.assert_frame_equal(result, select_prefix(perturbed, cutoff, "R"))
+    assert select_prefix(perturbed, cutoff + pd.Timedelta(minutes=1), "R").seq.tolist() == [1, 2, 3, 4]
+    perturbed.loc[perturbed.seq.eq(1) & perturbed.received_ts.eq(after), "qty"] = 9
+    pd.testing.assert_frame_equal(result, select_prefix(perturbed, cutoff, "R"))
+    with pytest.raises(ValueError, match="conflicting payload"):
+        select_prefix(perturbed, cutoff + pd.Timedelta(minutes=1), "R")
+
+
+def test_cph_rolling_start_and_side_specific_order_denominator():
+    cutoff = pd.Timestamp("2024-07-02 09:36")
+    start = cutoff - pd.Timedelta(minutes=5)
+    rows = []
+    entries = [(1, "S", -1000, 10), (2, "S", 0, 1000), (3, "S", 0, 2000),
+               (4, "S", 0, None), (5, "B", 0, 1000), (6, "B", 0, 2000)]
+    for order_id, side, ms, cancel_ms in entries:
+        common = dict(code="000001", channel_no=2014, order_id=order_id, side=side,
+                      qty=100, bid_id=0, ask_id=0)
+        rows.append(dict(common, etype="order", price_tick=10000, ord_type="L",
+                         ts=start + pd.Timedelta(milliseconds=ms)))
+        if cancel_ms is not None:
+            rows.append(dict(common, etype="cancel", price_tick=0, ord_type="",
+                             ts=start + pd.Timedelta(milliseconds=cancel_ms)))
+    events = pd.DataFrame(rows).sort_values("ts", kind="stable").reset_index(drop=True)
+    events["seq"] = np.arange(1, len(events) + 1)
+    lifecycle, canonical = prepare_szse_lifecycle(events, cutoff)
+    defs = [c for c in scope("A")["columns"]["XSHE"] if c["group"] == "cph"]
+    values, diagnostics = score_cph(lifecycle, canonical, lifecycle, canonical, cutoff, defs, rolling_window(cutoff))
+    assert diagnostics["sell"]["eligible_orders"] == 3
+    assert diagnostics["sell"]["cancel_events"] == 2
+    assert values[defs[0]["formal_column"]][0] == pytest.approx(1)
+    assert values[defs[1]["formal_column"]][0] == pytest.approx(2/9)
+    assert values[defs[2]["formal_column"]][0] == pytest.approx(1)
+
+
+def test_dm_recency_and_persistence_use_the_rolling_clock():
+    start, cutoff = time(9, 59), time(10, 4)
+    frame = pd.DataFrame([
+        dict(submit_ns=stamp.value, side=-1, Q=200, D1=200, D2=300, p1=101, p2=102,
+             channel_no=1, A=1, R2=0, B1=1, E=1, excess_cancel=0,
+             lag_observable=True, lag_D1=100, lag_p1=101, state_reason="observed")
+        for stamp in pd.date_range("2024-07-02 09:59", periods=5, freq="min")
+    ])
+    options = dict(window_start=start, cutoff=cutoff)
+    scores, _ = score_depth_match(frame, **options)
+    assert scores[:, 10].tolist() == [1/32, 1/16, 1/8, 1/4, 1/2]
+    values, diag = aggregate_depth_match(frame, **options)
+    assert values["dm12_persistent_sell"] == pytest.approx(1)
+    assert values["dm11_recent_sell"] == pytest.approx(sum(scores[:, 10])/5)
+    assert diag["N"] == 5
+
+
+def test_gainmass_endpoint_and_strict_winning_price_are_causal():
+    yesterday = "2024-07-01"
+    stamps = pd.date_range(yesterday+" 09:31", periods=120, freq="min").append(
+        pd.date_range(yesterday+" 13:01", periods=120, freq="min"))
+    prior = pd.DataFrame(dict(rq_code="000001.XSHE", timestamp=stamps, volume=100., total_turnover=1000.))
+    prior.loc[:119, "total_turnover"] = 800.
+    distribution = CostDistribution(prior, yesterday, .5)
+    cutoff = pd.Timestamp("2024-07-02 09:36")
+    current = pd.DataFrame(dict(timestamp=[cutoff, cutoff+pd.Timedelta(minutes=1)], close=[5., 9.], volume=100.))
+    assert distribution.score(current, cutoff)[0] == pytest.approx((.125, .5))
+    current.loc[1, "close"] = 1e6
+    assert distribution.score(current, cutoff)[0] == pytest.approx((.125, .5))
+    current.loc[0, "volume"] = 0
+    assert np.isnan(distribution.score(current, cutoff)[0]).all()
+
+
+def test_checkpoint_binds_identity_and_checks_output_and_sidecars(tmp_path):
+    stock = dict(date="2024-07-02", market="XSHE", code="000001", cutoffs=["09:35"])
+    definitions = [{"formal_column": "cph"}]
+    rows = [dict(date=stock["date"], market=stock["market"], code=stock["code"],
+                 cutoff="09:35", formal_column="cph", basis=basis, value=None) for basis in BASES]
+    identity = {"input": "frozen"}
+    frame, report = write_checkpoint(tmp_path, identity, stock, definitions, rows, [], [])
+    assert len(frame) == 3
+    assert validate_checkpoint(tmp_path, identity, stock, definitions)[1] == report
+    with pytest.raises(ValueError, match="identity differs"):
+        validate_checkpoint(tmp_path, {"input": "other"}, stock, definitions)
+    (tmp_path / "timing.json").write_text("{}", encoding="utf-8")
+    with pytest.raises(ValueError, match="sidecar differs"):
+        validate_checkpoint(tmp_path, identity, stock, definitions)

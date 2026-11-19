@@ -1,6 +1,7 @@
 """All twelve scores and two-side reductions with explicit observability."""
 from __future__ import annotations
 
+from datetime import time
 import numpy as np
 import pandas as pd
 
@@ -30,7 +31,21 @@ def _adjacent_scan(A,exact,ts,sides,channels,q):
 _adjacent=njit(cache=True,nogil=True)(_adjacent_scan) if njit else _adjacent_scan
 
 
-def score_depth_match(p: pd.DataFrame) -> tuple[np.ndarray, np.ndarray]:
+OPEN_START = time(9, 30)
+OPEN_END = time(9, 35)
+MINUTE_NS = 60_000_000_000
+
+
+def window_bounds(day, start, cutoff):
+    start_ns = pd.Timestamp.combine(day, start).value
+    end_ns = pd.Timestamp.combine(day, cutoff).value
+    if end_ns - start_ns != 5 * MINUTE_NS:
+        raise ValueError('DM requires a five-minute window')
+    return start_ns, end_ns
+
+
+def score_depth_match(p: pd.DataFrame, *, window_start=OPEN_START,
+                      cutoff=OPEN_END) -> tuple[np.ndarray, np.ndarray]:
     """Audit interface; production releases this stock-local array after reduction."""
     if p.empty:
         return np.empty((0,12)), np.empty((0,12), dtype=object)
@@ -66,9 +81,7 @@ def score_depth_match(p: pd.DataFrame) -> tuple[np.ndarray, np.ndarray]:
     second = np.where((d2 > 0) & (p.p2.to_numpy(np.int64) > 0),1,-1)
     s[:,8]=_and(A,R2,second,(q == d+d2).astype(np.int8))
     s[:,9]=_and(A,(q>d).astype(np.int8),B1,E,excess)
-    midnight = pd.Timestamp(int(ts[0]), unit='ns').normalize().value
-    end=midnight+34_500_000_000_000
-    start=end-300_000_000_000
+    start, end = window_bounds(pd.Timestamp(int(ts[0]), unit='ns').date(), window_start, cutoff)
     if np.any((ts<start)|(ts>=end)):
         raise ValueError('submission outside factor window')
     s[:,10]=exact*np.exp2(-(end-ts)/60_000_000_000)
@@ -105,8 +118,8 @@ def score_depth_match(p: pd.DataFrame) -> tuple[np.ndarray, np.ndarray]:
     return s,reasons
 
 
-def aggregate_depth_match(p: pd.DataFrame) -> tuple[dict,dict]:
-    scores,reasons=score_depth_match(p)
+def aggregate_depth_match(p: pd.DataFrame, *, window_start=OPEN_START, cutoff=OPEN_END) -> tuple[dict,dict]:
+    scores,reasons=score_depth_match(p, window_start=window_start, cutoff=cutoff)
     n=len(p)
     values={}
     diag={'N':n}
@@ -120,7 +133,9 @@ def aggregate_depth_match(p: pd.DataFrame) -> tuple[dict,dict]:
             numerator=float(np.nansum(v))
             if k == 11 and numerator:
                 selected=p.loc[mask].submit_ns.to_numpy(np.int64)[v==1]
-                minutes=(selected//60_000_000_000)%60-30
+                start, _ = window_bounds(pd.Timestamp(int(selected[0]), unit='ns').date(),
+                                         window_start, cutoff)
+                minutes=(selected-start)//MINUTE_NS
                 bins=np.bincount(minutes,minlength=5)
                 prob=bins[bins>0]/numerator
                 entropy=float(-np.sum(prob*np.log(prob))/np.log(5))
