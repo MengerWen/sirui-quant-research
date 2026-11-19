@@ -1,0 +1,220 @@
+#include <arrow/api.h>
+#include <arrow/io/api.h>
+#include <arrow/ipc/api.h>
+
+#include <algorithm>
+#include <array>
+#include <bit>
+#include <cfenv>
+#include <cmath>
+#include <cstdint>
+#include <iostream>
+#include <optional>
+#include <stdexcept>
+#include <string>
+#include <string_view>
+#include <tuple>
+#include <utility>
+#include <vector>
+
+namespace {
+constexpr std::int64_t max_input_bytes = 256 * 1024 * 1024;
+constexpr std::int64_t max_rows = 3000000;
+constexpr std::int64_t ns_per_day = 86400LL * 1000000000;
+
+enum class Kind : std::size_t { order, trade, cancel };
+
+template <class T>
+T checked(arrow::Result<T> value) {
+    if (!value.ok()) throw std::runtime_error(value.status().ToString());
+    return std::move(value).ValueUnsafe();
+}
+
+void checked(const arrow::Status& status) {
+    if (!status.ok()) throw std::runtime_error(status.ToString());
+}
+
+struct Event {
+    Kind kind;
+    std::int64_t sequence, channel, timestamp, quantity, price;
+    std::int64_t id, bid, ask;
+    std::optional<std::string_view> side, order_type;
+};
+
+void read(char* buffer, std::streamsize size) {
+    if (!std::cin.read(buffer, size)) throw std::runtime_error("truncated raw page stream");
+}
+
+std::shared_ptr<arrow::Schema> raw_schema(Kind kind) {
+    using arrow::field;
+    std::vector<std::shared_ptr<arrow::Field>> fields{
+        field("seq", arrow::int64()), field("channel_no", arrow::int32()),
+        field("code", arrow::utf8()), field("qty", arrow::int64()),
+    };
+    if (kind != Kind::cancel) fields.push_back(field("price", arrow::float64()));
+    fields.push_back(field("data_time", arrow::timestamp(arrow::TimeUnit::NANO)));
+    fields.push_back(field("side", arrow::utf8()));
+    if (kind == Kind::trade) {
+        fields.push_back(field("bid_id", arrow::int64()));
+        fields.push_back(field("ask_id", arrow::int64()));
+    } else {
+        fields.push_back(field("order_id", arrow::int64()));
+    }
+    if (kind == Kind::order) fields.push_back(field("ord_type", arrow::utf8()));
+    return arrow::schema(std::move(fields));
+}
+
+template <class Array>
+const Array& column(const arrow::RecordBatch& batch, std::string_view name) {
+    return static_cast<const Array&>(*batch.GetColumnByName(std::string(name)));
+}
+
+template <class Array>
+auto identity(const Array& data, std::int64_t i) {
+    if (data.IsNull(i)) throw std::runtime_error("unexpected null in event identity or numeric input");
+    return data.Value(i);
+}
+
+std::optional<std::string_view> label(const arrow::StringArray& data, std::int64_t i) {
+    if (data.IsNull(i)) return std::nullopt;
+    return data.GetView(i);
+}
+
+std::int64_t price_ticks(double price) {
+    const auto ticks = std::nearbyint(price * 10000.0);
+    constexpr auto bound = 0x1p63;
+    if (!std::isfinite(ticks) || ticks >= bound || ticks < -bound) {
+        throw std::runtime_error("source price cannot be normalized as int64 ticks");
+    }
+    return static_cast<std::int64_t>(ticks);
+}
+
+void append_events(const arrow::RecordBatch& batch, Kind kind, std::string_view stock,
+                   std::int64_t day, std::vector<Event>& events) {
+    const auto& codes = column<arrow::StringArray>(batch, "code");
+    const auto& sequences = column<arrow::Int64Array>(batch, "seq");
+    const auto& channels = column<arrow::Int32Array>(batch, "channel_no");
+    const auto& timestamps = column<arrow::TimestampArray>(batch, "data_time");
+    const auto& quantities = column<arrow::Int64Array>(batch, "qty");
+    const auto& sides = column<arrow::StringArray>(batch, "side");
+    const auto* prices = kind == Kind::cancel ? nullptr : &column<arrow::DoubleArray>(batch, "price");
+    const auto* ids = kind == Kind::trade ? nullptr : &column<arrow::Int64Array>(batch, "order_id");
+    const auto* bids = kind == Kind::trade ? &column<arrow::Int64Array>(batch, "bid_id") : nullptr;
+    const auto* asks = kind == Kind::trade ? &column<arrow::Int64Array>(batch, "ask_id") : nullptr;
+    const auto* types = kind == Kind::order ? &column<arrow::StringArray>(batch, "ord_type") : nullptr;
+    const auto blank = std::optional<std::string_view>("");
+    for (std::int64_t i = 0; i < batch.num_rows(); ++i) {
+        const auto ts = identity(timestamps, i);
+        if (label(codes, i) != stock || ts < day || ts >= day + ns_per_day) {
+            throw std::runtime_error("event lies outside the requested stock-day");
+        }
+        events.push_back(Event{kind, identity(sequences, i), identity(channels, i), ts,
+            identity(quantities, i), prices ? price_ticks(identity(*prices, i)) : 0,
+            ids ? identity(*ids, i) : 0, bids ? identity(*bids, i) : 0, asks ? identity(*asks, i) : 0,
+            kind == Kind::order ? label(sides, i) : blank,
+            types ? label(*types, i) : blank});
+    }
+}
+
+std::shared_ptr<arrow::RecordBatch> encode(std::string_view stock, const std::vector<Event>& events) {
+    using arrow::field;
+    auto types = arrow::timestamp(arrow::TimeUnit::NANO);
+    auto schema = arrow::schema({field("evtype", arrow::utf8()), field("seq", arrow::int64()),
+        field("channel_no", arrow::int64()), field("code", arrow::utf8()), field("ts", types),
+        field("qty", arrow::int64()), field("price_i", arrow::int64()), field("side", arrow::utf8()),
+        field("order_id", arrow::int64()), field("ord_type", arrow::utf8()),
+        field("bid_id", arrow::int64()), field("ask_id", arrow::int64())});
+    arrow::StringBuilder kind, code, side, order_type;
+    arrow::Int64Builder sequence, channel, quantity, price, id, bid, ask;
+    arrow::TimestampBuilder timestamp(types, arrow::default_memory_pool());
+    constexpr std::array<std::string_view, 3> names{"order", "trade", "cancel"};
+    for (const auto& event : events) {
+        checked(kind.Append(names[static_cast<std::size_t>(event.kind)]));
+        checked(sequence.Append(event.sequence));
+        checked(channel.Append(event.channel));
+        checked(code.Append(stock));
+        checked(timestamp.Append(event.timestamp));
+        checked(quantity.Append(event.quantity));
+        checked(price.Append(event.price));
+        checked(event.side ? side.Append(*event.side) : side.AppendNull());
+        checked(id.Append(event.id));
+        checked(event.order_type ? order_type.Append(*event.order_type) : order_type.AppendNull());
+        checked(bid.Append(event.bid));
+        checked(ask.Append(event.ask));
+    }
+    return arrow::RecordBatch::Make(schema, static_cast<std::int64_t>(events.size()),
+        {checked(kind.Finish()), checked(sequence.Finish()), checked(channel.Finish()),
+         checked(code.Finish()), checked(timestamp.Finish()), checked(quantity.Finish()),
+         checked(price.Finish()), checked(side.Finish()), checked(id.Finish()),
+         checked(order_type.Finish()), checked(bid.Finish()), checked(ask.Finish())});
+}
+
+void run() {
+    static_assert(std::endian::native == std::endian::little);
+    if (std::fegetround() != FE_TONEAREST) throw std::runtime_error("unsupported rounding mode");
+    std::array<char, 8> magic;
+    std::array<char, 6> stock;
+    std::int64_t day;
+    read(magic.data(), magic.size());
+    read(stock.data(), stock.size());
+    read(reinterpret_cast<char*>(&day), sizeof(day));
+    const std::string_view code(stock.data(), stock.size());
+    if (std::string_view(magic.data(), magic.size()) != "SZPAGES1"
+        || !std::all_of(stock.begin(), stock.end(), [](char c) { return c >= '0' && c <= '9'; })
+        || code.starts_with("6") || day < 0 || day > INT64_MAX - ns_per_day || day % ns_per_day != 0) {
+        throw std::runtime_error("invalid raw page stream identity");
+    }
+
+    std::vector<Event> events;
+    std::vector<std::shared_ptr<arrow::RecordBatch>> retained_pages;
+    std::int64_t total_bytes = 0;
+    for (const auto kind : {Kind::order, Kind::trade, Kind::cancel}) {
+        std::int64_t size;
+        read(reinterpret_cast<char*>(&size), sizeof(size));
+        if (size <= 0 || size > max_input_bytes - total_bytes) {
+            throw std::runtime_error("raw input exceeds its byte budget");
+        }
+        total_bytes += size;
+        auto bytes = checked(arrow::AllocateBuffer(size));
+        read(reinterpret_cast<char*>(bytes->mutable_data()), size);
+        auto stream = std::make_shared<arrow::io::BufferReader>(std::move(bytes));
+        auto reader = checked(arrow::ipc::RecordBatchStreamReader::Open(stream));
+        if (!reader->schema()->Equals(*raw_schema(kind))) throw std::runtime_error("raw table schema differs");
+        while (auto batch = checked(reader->Next())) {
+            checked(batch->ValidateFull());
+            if (batch->num_rows() > max_rows - static_cast<std::int64_t>(events.size())) {
+                throw std::runtime_error("raw input exceeds its row budget");
+            }
+            append_events(*batch, kind, code, day, events);
+            retained_pages.push_back(std::move(batch));
+        }
+        if (checked(stream->Tell()) != size) throw std::runtime_error("unexpected bytes after table IPC");
+    }
+    if (std::cin.peek() != std::char_traits<char>::eof()) throw std::runtime_error("unexpected trailing input");
+
+    std::stable_sort(events.begin(), events.end(), [](const Event& left, const Event& right) {
+        return std::tie(left.channel, left.sequence) < std::tie(right.channel, right.sequence);
+    });
+    auto batch = encode(code, events);
+    auto sink = checked(arrow::io::BufferOutputStream::Create());
+    auto writer = checked(arrow::ipc::MakeStreamWriter(sink, batch->schema()));
+    checked(writer->WriteRecordBatch(*batch));
+    checked(writer->Close());
+    auto body = checked(sink->Finish());
+    if (!std::cout.write(reinterpret_cast<const char*>(body->data()), body->size()).flush()) {
+        throw std::runtime_error("event stream write failed");
+    }
+}
+}
+
+int main() {
+    std::ios::sync_with_stdio(false);
+    std::cin.tie(nullptr);
+    try {
+        run();
+        return 0;
+    } catch (const std::exception& error) {
+        std::cerr << error.what() << '\n';
+        return 1;
+    }
+}
