@@ -305,13 +305,20 @@ def inventory_days(inputs, dates):
     calendar, members, snapshots, plan, _ = schedule_inputs()
     if calendar != dates:
         raise ValueError('Price and inventory calendars differ')
-    codes = sorted({code[:6] for members_on_day in members.values() for code in members_on_day})
+    codes = np.asarray(sorted({code[:6] for members_on_day in members.values() for code in members_on_day}))
     l1, _ = read_price_sources(inputs, sorted(set(dates) | {r['snapshot_date'] for r in plan}), codes)
     stages = {day: phase for phase, (start, end) in PHASES.items() if phase != 'all'
               for day in dates if start <= day <= end}
     days = build_price_days(l1, codes, dates, members, snapshots, plan, stages)
     base = base_path(days, 'equal', 1., fee_rates=(BUY_FEE, SELL_FEE))
-    return {day: set(np.asarray(codes)[book.units > 0]) for day, book in zip(dates, base, strict=True)}
+    previous = np.zeros(len(codes), dtype=bool)
+    ready, additions = {}, []
+    for day, book in zip(dates, base, strict=True):
+        current = book.units > 0
+        ready[day] = set(codes[previous & current])
+        additions.extend((day, code) for code in codes[current & ~previous])
+        previous = current
+    return ready, pd.DataFrame(additions, columns=['date', 'code'])
 
 
 def compatible_month_revision(previous, current):
@@ -357,7 +364,7 @@ def run(args):
         controls = prior_controls(l1, sorted(l1.date.astype(str).str[:10].unique()))
         imported_limits = l1.set_index(['date', 'code'])[['limit_up', 'limit_down']] if transferred else None
         del l1
-        inventory = inventory_days(inputs, dates) if account == 'wangly' else {}
+        inventory, additions = inventory_days(inputs, dates) if account == 'wangly' else ({}, None)
         old_root = input_root / f'{source_account}-intraday-r05-20261118-01a1edd5/attribution'
         old = verified_payload(read_json(old_root / 'summary.json', OLD[source_account]))
         old_months = {Path(r['path']).stem: r for r in old['new_months']}
@@ -439,14 +446,20 @@ def run(args):
                  wall_seconds=payload['wall_seconds'], cpu_seconds=payload['cpu_seconds'], receipt=files[month])
         index = target / ('summary.json' if selected == list(signals) else 'pilot-summary.json')
         statistics = summarize(results)
+        inventory_receipt = None
+        if transferred and selected == list(signals):
+            local = local_root / 'r09-base-new-holdings.parquet'
+            additions.to_parquet(local, compression='zstd', index=False)
+            inventory_receipt = publish(local, output/'inventory'/local.name, objects)
         previous = read_signed_checkpoint(index, identity)
         if previous is None:
             receipt = seal_json(local_root / 'prices-summary.json', index,
                 dict(identity=identity, files=files, scope=scope, wall_seconds=monotonic() - started,
-                     summary=statistics), objects)
+                     summary=statistics, r09_inventory_sidecar=inventory_receipt), objects)
         else:
             checkpoint, receipt = previous
-            if (checkpoint['files'], checkpoint['summary']) != (files, statistics):
+            if (checkpoint['files'], checkpoint['summary'], checkpoint.get('r09_inventory_sidecar')) != (
+                    files, statistics, inventory_receipt):
                 raise ValueError('Resumed prices differ from the signed index')
         emit('prices_complete', account=account, source_account=source_account, months=len(files), receipt=receipt)
 
