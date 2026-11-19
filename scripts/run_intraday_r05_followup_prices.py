@@ -3,6 +3,7 @@ from argparse import ArgumentParser
 from concurrent.futures import ThreadPoolExecutor
 import json
 from pathlib import Path
+import subprocess
 from time import monotonic, process_time
 
 import _bootstrap
@@ -261,7 +262,7 @@ def state_comparisons(rows, side):
     return result
 
 
-def piece(rows, field):
+def piece(rows):
     return np.array([row[1] for row in rows], dtype=float)
 
 
@@ -312,6 +313,23 @@ def inventory_days(inputs, dates):
     return {day: set(np.asarray(codes)[book.units > 0]) for day, book in zip(dates, base, strict=True)}
 
 
+def compatible_month_revision(previous, current):
+    if not previous:
+        return current
+    if subprocess.run(['git', 'merge-base', '--is-ancestor', previous, current], check=False).returncode:
+        raise ValueError('The price checkpoint revision is outside current main history')
+    script = 'scripts/run_intraday_r05_followup_prices.py'
+    changes = subprocess.check_output(['git', 'diff', '--name-only', previous, current], text=True).splitlines()
+    if any(path != script and not path.startswith('scripts/tests/') and not path.endswith('.md') for path in changes):
+        raise ValueError('Other scientific dependencies changed since the price pilot')
+    marker, new_import = '\ndef state_comparisons(', 'import subprocess\n'
+    old, new = (subprocess.check_output(['git', 'show', f'{rev}:{script}'], text=True)
+                .split(marker)[0].replace(new_import, '') for rev in (previous, current))
+    if old != new:
+        raise ValueError('Daily computation changed since the price pilot')
+    return previous
+
+
 def run(args):
     account, control, output, objects, scope = verify_context(
         args, run_name='intraday-r05-followup', output_limit=192 << 20)
@@ -319,6 +337,7 @@ def run(args):
     root = Path.home() / 'hdd-store/outputs/sirui'
     started = monotonic()
     inputs = FillInputs(account, control)
+    month_revision = compatible_month_revision(args.reuse_months_from, args.revision)
     with ThreadPoolExecutor(max_workers=8) as pool:
         dates, l1, industry, _, signals, windows, source = sources(account, objects, pool)
         controls = prior_controls(l1, sorted(l1.date.astype(str).str[:10].unique()))
@@ -335,19 +354,29 @@ def run(args):
                    for (day, h), group in carry.groupby(['date', 'horizon'])}
         empty = pd.Series(dtype=float)
         selected = args.month or list(signals)
+        reuse_months = set(args.reuse_month)
+        if (len(selected) != len(set(selected)) or not set(selected) <= signals.keys()
+                or not reuse_months <= set(selected) or bool(reuse_months) != bool(args.reuse_months_from)):
+            raise ValueError('Invalid month or pilot checkpoint scope')
         identity = dict(schema='intraday-r05-followup-prices-v1', revision=args.revision, source=source,
                         old_r05=OLD[account], carry=carry_record['sha256'])
+        prior_identity = dict(identity, revision=month_revision)
         target = output / 'prices'
         results, files = [], {}
         for month in selected:
             days = [day for day in dates if day[:7] == month]
             path = target / f'{month}.json'
-            old_checkpoint = read_signed_checkpoint(path, identity)
-            if old_checkpoint is not None:
-                payload, receipt = old_checkpoint
+            previous = read_signed_checkpoint(path, prior_identity if month in reuse_months else identity)
+            if previous is None and month in reuse_months:
+                raise ValueError(f'Expected signed pilot checkpoint is missing: {month}')
+            if previous is not None:
+                payload, receipt = previous
                 verified = signed_frame(payload['labels'], objects, ['date', 'horizon'])
                 if set(verified.date) != set(days) or len(verified) != payload['label_rows']:
                     raise ValueError(f'Resumed label coverage differs: {month}')
+                expected_windows = {day: windows[day]['sha256'] for day in days}
+                if payload['dates'] != days or payload['windows'] != expected_windows or payload['signal'] != signals[month]:
+                    raise ValueError(f'Resumed input objects differ: {month}')
                 files[month] = receipt
                 results.extend(payload['rows'])
                 continue
@@ -411,4 +440,6 @@ if __name__ == '__main__':
     parser.add_argument('--revision', required=True)
     parser.add_argument('--control', required=True, type=Path)
     parser.add_argument('--month', action='append')
+    parser.add_argument('--reuse-months-from')
+    parser.add_argument('--reuse-month', action='append', default=[])
     run(parser.parse_args())

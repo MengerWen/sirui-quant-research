@@ -3,7 +3,7 @@ import pandas as pd
 import pytest
 
 import _bootstrap
-from run_intraday_r05_followup_prices import bands, day_window, quote_steps, window_vwap
+from run_intraday_r05_followup_prices import bands, day_window, quote_steps, summarize, window_vwap
 
 
 def test_bands_keep_boundary_ties_and_flag_cross_tail_overlap():
@@ -52,3 +52,7 @@ def test_main_window_reduces_both_legs_and_keeps_inventory_distinct():
     assert daily['legs']['long']['values']['short_gross'][1] == pytest.approx(-3000)
     assert daily['legs']['short']['values']['long_gross'][1] == pytest.approx(1e4 / 11)
     assert labels.loc[labels.old_inventory_positive, 'code'].tolist() == ['19']
+    statistics = summarize([daily, dict(daily, date='2026-07-02')])
+    full = next(row for row in statistics if row['phase'] == 'all')
+    assert full['long']['values']['long_gross']['mean'] == pytest.approx(1e4 / 11)
+    assert full['long']['values']['vwap']['n'] == 0
