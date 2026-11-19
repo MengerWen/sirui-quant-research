@@ -1,6 +1,7 @@
 """Execute bounded R06 comparisons and publish stock-day receipts."""
 from __future__ import annotations
 
+from collections import Counter
 from dataclasses import asdict
 from hashlib import sha256
 import io
@@ -13,6 +14,8 @@ import pandas as pd
 
 from algobench.durable_control import durable_bytes, durable_json
 from algobench.formal_model328_manifest import content_hash
+from algobench.rolling_cancel_gap import CancelGapScan, MINUTE
+from baseline_fill_inputs import query as query_snapshots
 from intraday_r06_rolling_math import (
     CostDistribution, GROUP_TOLERANCES, clock_audit, physical_prefix, prefix_identity,
     prepare_szse_lifecycle, rolling_window, score_cph, score_dm, select_prefix,
@@ -52,6 +55,26 @@ def query_stock(stock, queries):
     if len(items) > 1 or (items and (items[0].date, items[0].code) != (day, code)):
         raise ValueError("query returned a different stock-day")
     return items[0] if items else None
+
+
+def snapshot_coverage(stock, telemetry):
+    day, code = stock["date"], stock["code"]
+    midnight = pd.Timestamp(day).value
+    right = np.array([pd.Timestamp(f"{day} {label}").value for label in stock["cutoffs"]],
+                     dtype=np.int64)
+    windows = [(int(right[0] - midnight - 5 * MINUTE), int(right[-1] - midnight))]
+    results = dict(query_snapshots(day, [code], windows, telemetry,
+                                   columns=("code", "source_event_time")))
+    snapshot = results.get(code)
+    if snapshot is None:
+        return {label: None for label in stock["cutoffs"]}
+    timestamps = pd.to_datetime(snapshot.source_event_time)
+    if timestamps.isna().any() or timestamps.dt.tz is not None:
+        raise ValueError("snapshot clock is not a valid local exchange time")
+    stamps = timestamps.to_numpy(dtype="datetime64[ns]").view("int64")
+    scan = CancelGapScan(np.empty(0, dtype=np.int64), stamps)
+    _, _, covered, _ = scan.measure(right - 5 * MINUTE, right)
+    return dict(zip(stock["cutoffs"], map(bool, covered), strict=True))
 
 
 def expected_keys(stock, columns):
@@ -143,7 +166,7 @@ def score_l2(raw, events, cutoff, columns, basis, stopped, timing):
     return outputs, diagnostics, None
 
 
-def analyze_stock(stock, columns, inputs, timing, anchors):
+def analyze_stock(stock, columns, inputs, timing, anchors, heartbeat):
     day, market, code = (stock[k] for k in ("date", "market", "code"))
     raw, gain = inputs
     rows, audit = [], []
@@ -162,7 +185,7 @@ def analyze_stock(stock, columns, inputs, timing, anchors):
 
     for label in stock["cutoffs"]:
         cutoff = pd.Timestamp(f"{day} {label}")
-        point = dict(cutoff=label, bases={})
+        point = dict(cutoff=label, bases={}, snapshot_9s_covered=heartbeat.get(label))
         if events is not None:
             point["clocks"] = clock_audit(events, cutoff)
         values = {}
@@ -189,14 +212,21 @@ def analyze_stock(stock, columns, inputs, timing, anchors):
                 })
             except (AssertionError, ValueError) as error:
                 stopped["E"]["gainmass"] = f"{label} {type(error).__name__}: {str(error)[:400]}"
+        if label == "09:35":
+            for col in columns:
+                name, group = col["formal_column"], col["group"]
+                anchor = anchors.get(name)
+                entry = values.get("E", {}).get(name)
+                if entry is not None and anchor is not None and not anchor_value(entry[0], anchor, group):
+                    stopped["E"].setdefault(group, f"{label} {name} signed anchor mismatch "
+                                           f"observed={entry[0]!r} stored={anchor!r}")
         for col in columns:
             group, name = col["group"], col["formal_column"]
             anchor = anchors.get(name)
             entry = values.get("E", {}).get(name)
-            if label == "09:35" and entry is not None and anchor is not None:
-                if not anchor_value(entry[0], anchor, group):
-                    stopped["E"][group] = (f"{label} {name} signed anchor mismatch "
-                                           f"observed={entry[0]!r} stored={anchor!r}")
+            incoming = values.get("R", {}).get(name)
+            r_minus_e = (incoming[0] - entry[0] if entry is not None and incoming is not None
+                         and np.isfinite(entry[0]) and np.isfinite(incoming[0]) else None)
             for basis in BASES:
                 scored = values.get(basis, {}).get(name)
                 reason = stopped[basis].get(group)
@@ -212,6 +242,7 @@ def analyze_stock(stock, columns, inputs, timing, anchors):
                     value=observed if reason is None else None, diagnostic_value=observed if reason else None,
                     anchor_0935=anchor, numerator=numerator, denominator=denominator, observable_orders=count,
                     reference_abs_error=error, formula_match=scored is not None,
+                    diagnostic_r_minus_e=r_minus_e if basis == "R" else None,
                     anchor_match=None if entry is None or anchor is None or label != "09:35"
                     else anchor_value(entry[0], anchor, group), market_pit=False,
                     parameter_pit=group in ("cph", "dm"),
@@ -276,12 +307,19 @@ def run_a(registered, revision, control, sources):
         except (OSError, RuntimeError, ValueError) as error:
             raw = None
             errors["l2"] = str(error)
-        rows, audit = analyze_stock(stock, columns, (raw, gain), timing, anchors)
-        audit.update(anchors=evidence, source_failures=errors)
+        snapshot_io = Counter()
+        try:
+            heartbeat = timing.measure("snapshot.gateway_and_nine_second_gate", snapshot_coverage, stock, snapshot_io)
+        except (OSError, RuntimeError, ValueError) as error:
+            heartbeat = {}
+            errors["snapshot"] = str(error)
+        rows, audit = analyze_stock(stock, columns, (raw, gain), timing, anchors, heartbeat)
+        audit.update(anchors=evidence, source_failures=errors, snapshot_io=dict(snapshot_io))
         frame, receipt = write_checkpoint(root, stock_identity, stock, columns, rows, audit, timing.records)
         frames.append(frame)
         results.append(dict(market=market, date=day, code=code, receipt=receipt["values"], reused=False,
-                            sql_queries=sum(row["query_count"] for row in queries), queries=queries,
+                            sql_queries=sum(row["query_count"] for row in queries) + snapshot_io["sql"],
+                            queries=queries, snapshot_io=dict(snapshot_io),
                             first_failures=audit["first_failures"], source_failures=errors,
                             timings=timing.records))
         print(json.dumps(dict(stage="stock_complete", market=market, date=day, code=code)), flush=True)
