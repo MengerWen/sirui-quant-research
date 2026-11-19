@@ -14,6 +14,12 @@
 
 资料入口：[报告原件及来源清单](../../research/factor-candidates/sources/INDEX.md)、[第一轮逐行整合](../../research/factor-candidates/reviews/2026-10-30-round1-integration.md)、[第二轮 Claude 逐族评议](../../research/factor-candidates/reviews/2026-10-31-round2-claude-review.md)、[P1a 整合与逐项去向](../../research/factor-candidates/reviews/2026-11-02-p1a-integration.md)、[1b 数值验收](../../research/factor-candidates/reviews/2026-11-07-batch1b-acceptance-r2.md)、[GAP 时钟与签收](../../research/factor-candidates/reviews/2026-11-07-batch4c-round21-acceptance.md)、[D24 冻结决定](../../decisions/2026-11-09-szse344-factor-comparison.md)。
 
+## Claude 参与了哪几项决定
+
+早期 Claude 提出的算法痕迹评价分五个问题：与外部锚是否同向、能否与流动性等混杂变量区分、个案机制能否复核、跨日与跨参数是否稳定、相对已有变量是否提供增量。这套办法适合评价“观测量到底测到了什么”。深市开盘五分钟机械撤单已有具体例子：601 日、1,719,612 个股票日里能重复观察到整秒年龄峰，但控制市场状态后许多关系变弱，方向和年度不稳定。当时冻结的是数据定义和测量证据。今天 R06 可以复用时间窗口和计数方法，R11／R14 仍需各自检验未来收益。[Claude 最初构想](<D:/MG/==OBrepository==/Quant & Internship/26 Summer/！思瑞投资/因子/找算法痕迹/设计评价体系/claude最初构想.md>) · [开盘撤单原决议](<D:/MG/==OBrepository==/Quant & Internship/26 Summer/！思瑞投资/因子/prompt/新因子决议.md>) · [601 日原结果](../2026-09/2026-09-11-mechanical-cancel-report-bundle/2026-09-11-mechanical-cancel-prescreen-research.md)
+
+在 10 月的候选机制库，逻辑清楚、可计算、没有重复，才值得登记。登记规则允许直接预测、调节原信号、控制暴露三种用途。因子族原则上给模型一次试验机会；是否拿掉，参考开发期变差的幅度与同配置只换随机种子的波动。11 月 9 日的 D24 进一步把用户与 Claude 讨论的方案落成可复算的比较合同，指定两周期、主档、去重、共同有效样本、种子对照和配对推断。Claude 复审还定位了 IC 与 IM 持仓迁移列优先顺序的误读，P1 修正并重新冻结。分别保留“列值得算”“组进入受控试验”“版本值得替换基准”三项决定，可以避免用单列 IC 提前抛弃有交互的因子，也能避免用组内一个好看的数替整个账户背书。[候选登记规则](../../research/factor-candidates/README.md) · [D24 原决议与 Claude 复审](../../decisions/2026-11-09-szse344-factor-comparison.md)
+
 ## 哪些因子已经带来过改善
 
 深市 D24 使用同一 308 个研发折外日。原模型和增强模型各用五套树配置 × 五个种子，在同日比较 11:30、收盘的 L5 与 A5。L5 是前 5% 纯多，A5 是头尾各 2.5%、两腿各半资本。下表说的是这套交易标签；“显著”均指原 28 项联合 Holm 校正。
