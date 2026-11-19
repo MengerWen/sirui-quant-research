@@ -2,7 +2,7 @@
 import pandas as pd
 import pytest
 
-from run_intraday_r05_close_vwap import close_prices
+from run_intraday_r05_close_vwap import close_prices, source_counts_match
 
 
 def observation(code, minute, volume, turnover):
@@ -46,3 +46,11 @@ def test_duplicate_stock_minute_is_a_contract_error():
     codes = pd.Index(['000001.XSHE'], name='rq_code')
     with pytest.raises(ValueError, match='Duplicate signed stock minute'):
         close_prices(pd.DataFrame(rows + rows[:1]), codes, pd.Series(True, index=codes))
+
+
+def test_only_signed_prior_shards_may_omit_a_row_count():
+    coverage = pd.DataFrame({'status': ['returned', 'prior'], 'rows': [240, None]})
+    assert source_counts_match(coverage, pd.Series([240, 240]))
+    assert not source_counts_match(coverage, pd.Series([239, 240]))
+    assert not source_counts_match(coverage, pd.Series([240, 0]))
+    assert not source_counts_match(coverage.assign(status='returned'), pd.Series([240, 240]))

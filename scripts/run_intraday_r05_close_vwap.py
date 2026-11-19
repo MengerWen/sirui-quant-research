@@ -4,6 +4,7 @@ from collections import Counter
 from concurrent.futures import ThreadPoolExecutor
 from functools import partial
 from pathlib import Path
+import subprocess
 from time import monotonic, process_time
 
 import _bootstrap
@@ -64,6 +65,12 @@ def close_prices(bars, codes, source_available):
     }, index=codes)
 
 
+def source_counts_match(coverage, counts):
+    # The published coverage index omits the row count for signed prior shards.
+    prior_without_total = coverage.status.eq('prior') & coverage.rows.isna()
+    return bool((counts.eq(coverage.rows) | (prior_without_total & counts.gt(0))).all())
+
+
 class MinuteSource:
     def __init__(self, objects):
         self.objects = objects
@@ -97,7 +104,7 @@ class MinuteSource:
             data = signed_frame(receipt, self.objects, columns=BAR_FIELDS)
             data = data.loc[data.rq_code.isin(group.index)]
             counts = data.groupby('rq_code', sort=False).size().reindex(group.index, fill_value=0)
-            if not counts.eq(group.rows).all():
+            if not source_counts_match(group, counts):
                 raise ValueError(f'Minute coverage changed: {day}/{path}')
             end = pd.to_datetime(data.timestamp)
             if end.dt.tz is not None:
@@ -231,6 +238,23 @@ def saved_month(value, month, objects):
     return rows
 
 
+def reused_revisions(args, selected):
+    reuse = set(args.reuse_month)
+    if not reuse and not args.reuse_revision:
+        return {}
+    if not reuse or not args.reuse_revision or not reuse.issubset(selected) or args.benchmark_day:
+        raise ValueError('Specify the exact signed months and their compatible previous revision')
+    if subprocess.run(['git', 'merge-base', '--is-ancestor', args.reuse_revision, args.revision]).returncode:
+        raise ValueError('The previous checkpoint revision is outside the published history')
+    changed = set(subprocess.check_output(
+        ['git', 'diff', '--name-only', args.reuse_revision, args.revision], text=True).splitlines())
+    if any(not p.endswith('.md') and p not in (
+            'scripts/run_intraday_r05_close_vwap.py', 'scripts/tests/test_intraday_r05_close_vwap.py'
+    ) for p in changed):
+        raise ValueError('The reused checkpoint has different scientific dependencies')
+    return {month: args.reuse_revision for month in sorted(reuse)}
+
+
 def run(args):
     account, control, output, objects, scope = verify_context(
         args, run_name='intraday-r05-close-vwap', output_limit=SCOPE_BYTES)
@@ -253,6 +277,7 @@ def run(args):
     selected = sorted({day[:7] for day in args.benchmark_day} or set(args.month) or set(months))
     if not set(selected).issubset(months):
         raise ValueError('Requested month outside R05 full calendar')
+    previous_revisions = reused_revisions(args, selected)
 
     began, cpu = monotonic(), process_time()
     emit('strict_close_start', selected=selected, scope=scope, workers=args.workers, identity=identity)
@@ -261,7 +286,10 @@ def run(args):
         for month in selected:
             tick = monotonic()
             index = output / f'close-{month}.json'
-            checkpoint = None if args.benchmark_day else read_signed_checkpoint(index, identity)
+            month_identity = dict(identity, revision=previous_revisions.get(month, args.revision))
+            checkpoint = None if args.benchmark_day else read_signed_checkpoint(index, month_identity)
+            if month in previous_revisions and checkpoint is None:
+                raise ValueError(f'Required compatible checkpoint absent: {month}')
             if checkpoint is None:
                 dates, base, receipts = month_baseline(month, indices, objects)
                 if args.benchmark_day:
@@ -299,7 +327,8 @@ def run(args):
         index = output / 'summary.json'
         value = dict(identity=identity, files=files, days=len(rows), signed_bytes=signed_bytes,
                      input_bytes=sum(r['inputs']['bytes'] for r in rows), summary=summarize_days(rows),
-                     r09_inventory_sidecar=indices['sse']['r09_inventory_sidecar'])
+                     r09_inventory_sidecar=indices['sse']['r09_inventory_sidecar'],
+                     previous_revisions=previous_revisions)
         checkpoint = read_signed_checkpoint(index, identity)
         if checkpoint is None:
             local = control / index.name
@@ -321,4 +350,6 @@ if __name__ == '__main__':
     parser.add_argument('--workers', type=int, required=True)
     parser.add_argument('--month', action='append', default=[])
     parser.add_argument('--benchmark-day', action='append', default=[])
+    parser.add_argument('--reuse-revision')
+    parser.add_argument('--reuse-month', action='append', default=[])
     run(parser.parse_args())
