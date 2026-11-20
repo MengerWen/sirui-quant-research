@@ -3,11 +3,15 @@
 #include <arrow/ipc/api.h>
 
 #include "opening_replay.hpp"
+#ifdef SZSE344_OPENING_CANDIDATES
+#include "opening_candidates.hpp"
+#endif
 
 #include <algorithm>
 #include <array>
 #include <bit>
 #include <cfenv>
+#include <charconv>
 #include <cmath>
 #include <cstdint>
 #include <iostream>
@@ -237,7 +241,61 @@ std::shared_ptr<arrow::RecordBatch> encode_opening_book(const std::vector<Event>
     return batch.finish();
 }
 
-void run(std::string_view mode) {
+#ifdef SZSE344_OPENING_CANDIDATES
+template <class T>
+T parse_number(std::string_view value) {
+    T result;
+    const auto* end = value.data() + value.size();
+    const auto parsed = std::from_chars(value.data(), end, result);
+    if (parsed.ec != std::errc{} || parsed.ptr != end) {
+        throw std::invalid_argument("invalid candidate option");
+    }
+    return result;
+}
+
+std::shared_ptr<arrow::RecordBatch> encode_opening_candidates(const std::vector<Event>& events,
+        const szse344::ReplayPlan& plan, std::int64_t day, char** config) {
+    const auto audit = parse_number<int>(config[5]);
+    const auto row_limit = parse_number<std::size_t>(config[6]);
+    if ((audit != 0 && audit != 1) || !row_limit || row_limit > 262144) {
+        throw std::invalid_argument("invalid probe candidate bounds");
+    }
+    const szse344::CandidateOptions options{
+        parse_number<std::int64_t>(config[0]), parse_number<std::int64_t>(config[1]),
+        parse_number<std::int64_t>(config[2]), 64 * 1024 * 1024,
+        parse_number<double>(config[3]), parse_number<double>(config[4]), audit == 1};
+    IntegerBatch discrete{"old_order_id", "cancel_seq", "new_order_id", "new_order_seq", "flags", "mode"};
+    std::array<arrow::DoubleBuilder, 13> floating;
+    constexpr std::array<const char*, 13> names{
+        "qty_gate_distance_fraction", "qty_log_distance_best", "price_gate_distance_ticks",
+        "replacement_marketability", "special_marketability_tick_gap", "abs_delta_t_seconds",
+        "abs_delta_event_count", "abs_log_qty_ratio_cancelled", "abs_log_qty_ratio_residual",
+        "directed_price_change_ticks", "old_price_tick", "cancel_spread_ticks_pre", "bbo_distance_ticks"};
+    std::size_t emitted = 0;
+    const auto scan = szse344::visit_opening_candidates(events, plan, day, options, [&](const auto& edge) {
+        discrete.append({edge.old_order_id, edge.cancel_sequence, edge.new_order_id, edge.new_order_sequence,
+            edge.flags, edge.mode});
+        for (std::size_t column = 0; column < names.size(); ++column) {
+            checked(floating[column].Append(edge.values[column]));
+        }
+        return ++emitted < row_limit;
+    });
+    auto result = discrete.finish();
+    for (std::size_t column = 0; column < names.size(); ++column) {
+        result = checked(result->AddColumn(result->num_columns(), arrow::field(names[column], arrow::float64()),
+            checked(floating[column].Finish())));
+    }
+    std::string counts;
+    for (auto count : scan.counts) {
+        if (!counts.empty()) counts += ',';
+        counts += std::to_string(count);
+    }
+    return result->ReplaceSchemaMetadata(arrow::key_value_metadata(
+        {"counts", "exhausted"}, {counts, scan.exhausted ? "1" : "0"}));
+}
+#endif
+
+void run(std::string_view mode, [[maybe_unused]] char** config) {
     static_assert(std::endian::native == std::endian::little);
     if (std::fegetround() != FE_TONEAREST) throw std::runtime_error("unsupported rounding mode");
     std::array<char, 8> magic;
@@ -312,6 +370,10 @@ void run(std::string_view mode) {
     } else {
         szse344::keep_opening_events(events, day);
         const auto plan = szse344::make_replay_plan(events, day, evidence);
+#ifdef SZSE344_OPENING_CANDIDATES
+        if (mode == "opening-candidates") batch = encode_opening_candidates(events, plan, day, config);
+        else
+#endif
         batch = mode == "opening-plan" ? encode_opening_plan(events, plan)
                                        : encode_opening_book(events, plan, day);
     }
@@ -335,11 +397,17 @@ int main(int argc, char** argv) {
             throw std::runtime_error("the Arrow stream requires binary standard I/O");
         }
 #endif
-        const std::string_view mode = argc == 2 ? argv[1] : "events";
-        if (argc > 2 || (mode != "events" && mode != "opening-plan" && mode != "opening-book")) {
-            throw std::runtime_error("expected events, opening-plan or opening-book");
+        const std::string_view mode = argc > 1 ? argv[1] : "events";
+#ifdef SZSE344_OPENING_CANDIDATES
+        if (mode == "opening-candidates" && argc == 9) {
+            run(mode, argv + 2);
+            return 0;
         }
-        run(mode);
+#endif
+        if (argc > 2 || (mode != "events" && mode != "opening-plan" && mode != "opening-book")) {
+            throw std::runtime_error("invalid SZSE page executable mode or options");
+        }
+        run(mode, nullptr);
         return 0;
     } catch (const std::exception& error) {
         std::cerr << error.what() << '\n';

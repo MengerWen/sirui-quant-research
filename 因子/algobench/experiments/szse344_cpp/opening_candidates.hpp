@@ -1,0 +1,39 @@
+#pragma once
+
+#include "opening_replay.hpp"
+
+#include <array>
+#include <functional>
+
+namespace szse344 {
+
+struct CandidateOptions {
+    std::int64_t wall_limit_ns;
+    std::int64_t event_limit;
+    std::int64_t raw_units_per_tick;
+    std::int64_t workspace_limit;
+    double quantity_fraction;
+    double price_limit;
+    bool full_enumeration_audit;
+};
+
+struct CandidateEdge {
+    std::int64_t old_order_id, cancel_sequence, new_order_id, new_order_sequence;
+    std::array<double, 13> values;
+    std::uint32_t flags;
+    std::uint8_t mode;
+};
+
+// Return false to stop after this row without visiting the remaining windows.
+using CandidateVisitor = std::function<bool(const CandidateEdge&)>;
+using CandidateCounts = std::array<std::int64_t, 15>;
+
+struct CandidateScan {
+    CandidateCounts counts;
+    bool exhausted;
+};
+
+CandidateScan visit_opening_candidates(std::span<const Event> events, const ReplayPlan& plan,
+    std::int64_t day, const CandidateOptions& options, const CandidateVisitor& visitor);
+
+}  // namespace szse344

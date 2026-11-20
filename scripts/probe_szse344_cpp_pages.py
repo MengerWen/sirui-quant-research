@@ -29,6 +29,8 @@ from snapshot.query_plan import QueryPlan
 ROOT = Path(__file__).resolve().parents[1]
 SOURCE = ROOT / "因子/algobench/experiments/szse344_cpp/page_cli.cpp"
 REPLAY_SOURCES = (SOURCE.with_name("opening_replay.cpp"), SOURCE.with_name("opening_replay.hpp"))
+CANDIDATE_SOURCES = (SOURCE.with_name("opening_candidates.cpp"), SOURCE.with_name("opening_candidates.hpp"),
+                     ROOT / "因子/algobench/native/pair_engine.cpp")
 EXE = "szse344_page_probe"
 TABLES = ("order", "trade", "cancel")
 MAX_BYTES = 256 * 1024**2
@@ -39,7 +41,7 @@ EVENT_SCHEMA = pa.schema([
 ])
 
 
-def build(output, compiler):
+def build(output, compiler, *, with_candidates=False):
     output.mkdir(parents=True, exist_ok=False)
     directory = Path(pa.get_library_dirs()[0]).resolve()
     libraries = sorted(directory.glob("libarrow.so.*"))
@@ -49,12 +51,15 @@ def build(output, compiler):
     exe = output / EXE
     argv = [compiler, *(flag for flag in FROZEN_FLAGS if flag != "-shared"), str(SOURCE), str(REPLAY_SOURCES[0]),
             "-isystem", pa.get_include(), str(library), f"-Wl,-rpath,{directory}", "-o", str(exe)]
+    if with_candidates:
+        argv[1:1] = ["-DSZSE344_OPENING_CANDIDATES", str(CANDIDATE_SOURCES[0])]
     started = time.perf_counter()
     subprocess.run(argv, check=True)
     atomic_write_json(output / "BUILD.json", dict(
         command=argv, compile_wall_seconds=time.perf_counter()-started,
         revision=revision(), source_sha256=sha256(SOURCE), executable_sha256=sha256(exe),
         replay_source_sha256={path.name: sha256(path) for path in REPLAY_SOURCES},
+        candidate_source_sha256={path.name: sha256(path) for path in CANDIDATE_SOURCES} if with_candidates else {},
         compiler=subprocess.check_output([compiler, "--version"], text=True).splitlines()[0],
         arrow=dict(version=pa.__version__, path=str(library), sha256=sha256(library)),
         dependencies=dependencies(exe),
@@ -167,8 +172,7 @@ def stock_day(day, code):
     return {name: getattr(frames, name) for name in TABLES}, queries
 
 
-def opening_reference(tables, day, channel_rows):
-    from algobench.event_prestate_accel import build_event_prestate_with_depth_accelerated
+def opening_reference_inputs(tables, day, channel_rows):
     from algobench.event_windows import canonicalize_event_block, split_event_windows
     from snapshot.replay.options import ReplayOptions, CUTOFF_REPLAY
     from snapshot.replay.szse import ChannelClosureEvidence, ReplayPlan
@@ -184,6 +188,15 @@ def opening_reference(tables, day, channel_rows):
             [(seq, bid, ask) for _, seq, _, bid, ask in channel_rows], dtype=np.int64)},
             dict(source_day=day, cutoff_exclusive=cutoff))
         plan = plan.with_channel_closures(evidence)
+    events = build_event_stream(*raw).rename(columns={"evtype": "etype", "price_i": "price_tick"})
+    windows = split_event_windows(canonicalize_event_block(events))
+    return options, plan, windows
+
+
+def opening_reference(tables, day, channel_rows):
+    from algobench.event_prestate_accel import build_event_prestate_with_depth_accelerated
+
+    options, plan, windows = opening_reference_inputs(tables, day, channel_rows)
     frame = getattr(plan.classifications, "_columnar_frame", None)
     if frame is None:
         frame = pd.DataFrame.from_records([row._asdict() for row in plan.classifications.values()])
@@ -205,8 +218,6 @@ def opening_reference(tables, day, channel_rows):
     rows["market_price"] = np.asarray([plan.market_prices.get(oid, 0) for oid in orders.index], np.int64)
     rows["label"] = pa.array(classes.label, type=pa.string())
 
-    events = build_event_stream(*raw).rename(columns={"evtype": "etype", "price_i": "price_tick"})
-    windows = split_event_windows(canonicalize_event_block(events))
     replay = build_event_prestate_with_depth_accelerated(
         windows, top_n=5, event_prestate_columns=(), emitted_event_legs=(),
         include_future=False, checkpoint_top_n=5, checkpoint_level_counts=True,
@@ -245,7 +256,7 @@ def compare_opening(exe, day, code, tables, page_rows, *, channel_rows=()):
                 raw_tables_persisted=False, channel_evidence_rows=len(channel_rows))
 
 
-def synthetic_opening(exe):
+def synthetic_opening(exe, *, candidate_build=None):
     day, code = "2026-03-19", "000001"
 
     def frames(orders, trades=(), cancels=()):
@@ -279,6 +290,11 @@ def synthetic_opening(exe):
     proved_by_price = frames([(1, 1, "S", 100, 10., "L", "09:29:00"), *end[1:]], fill)
     own_best = frames([asks[0], (2, 10, "B", 200, 0., "U", "09:30:00")],
                      cancels=[(3, 10, "B", 200, "09:30:00")])
+    replacement = frames([asks[0], (2, 10, "B", 300, 9.98, "L", "09:30:00"),
+                          (3, 11, "B", 100, 9.98, "L", "09:30:00.030"),
+                          (5, 12, "B", 300, 9.98, "L", "09:30:00.090"),
+                          (6, 13, "B", 100, 9.98, "L", "09:30:00.070")],
+                         cancels=[(4, 10, "B", 100, "09:30:00.040")])
     cases = {name: compare_opening(exe, day, code, dict(zip(TABLES, source, strict=True)), 1)
              for name, source in (("sweeping_limit", sweep), ("market_residual", market),
                                   ("cancelled_market", cancelled_market), ("cancelled_own_best", own_best),
@@ -306,7 +322,93 @@ def synthetic_opening(exe):
     reject(frames([asks[0]], cancels=[(2, 1, "S", 101, "09:30:00")]))
     reject(proved_by_price, [(2, 8, pd.Timestamp(day + " 09:34:59.990").value, 0, 0)])
     reject(proved_by_price, [(1, 8, pd.Timestamp(day + " 09:35:00").value, 0, 0)])
+    if candidate_build is not None:
+        from algobench.formal_candidate_gates import CandidateGateConfig
+        for audit in (True, False):
+            result = compare_candidates(exe, day, code, dict(zip(TABLES, replacement, strict=True)), 2,
+                gate=CandidateGateConfig(), candidate_build=candidate_build, full_audit=audit)
+            if not result["exhausted"] or not result["rows"]:
+                raise ValueError("candidate fixture did not exercise a complete nonempty cursor")
+            cases["candidates_full" if audit else "candidates_grouped"] = result
     return cases
+
+
+def compare_candidates(exe, day, code, tables, page_rows, *, gate, candidate_build, full_audit, limit=4096):
+    from algobench.event_prestate_accel import build_event_prestate_with_depth_accelerated
+    from algobench.formal_engine import _prepare_direct_pair_inputs
+    from algobench.formal_pair_native import PairNativeExecution, pair_native_execution
+    from algobench.formal_pair_native_stock import NativeCandidateCursor, VALUE_NAMES, COUNT_NAMES
+    from algobench.formal_pairing import _prepare_pair_tick_projection, _prepare_spread_lookup
+    from algobench.formal_price_units import resolve_quote_tick_metadata
+
+    started = time.perf_counter()
+    options, plan, windows = opening_reference_inputs(tables, day, ())
+    prestate, _ = build_event_prestate_with_depth_accelerated(windows, top_n=1,
+        event_prestate_columns=("seq", "event_leg", "action_order_id", "best_bid_tick_pre",
+            "best_ask_tick_pre", "amount_reference_price_tick_pre", "spread_ticks_pre", "qty"),
+        emitted_event_legs=("order", "cancel"), include_future=False, replay_options=options, replay_plan=plan)
+    _, prepared = _prepare_direct_pair_inputs(windows, prestate, materialize_lifecycle=False)
+    orders, cancels, csr = prepared.orders, prepared.cancels, prepared.child_csr
+    spreads = _prepare_spread_lookup(prestate).lookup(cancels.cancel_seq, orders.order_id[cancels.cancel_old_position])
+    quote = resolve_quote_tick_metadata(date=day, code=code)
+    ticks = _prepare_pair_tick_projection(orders, spreads, quote)
+    reference_columns = {name: [] for name in ("old_order_id", "cancel_seq", "new_order_id", "new_order_seq",
+                                               "flags", "mode", *VALUE_NAMES)}
+    reference_counts = np.zeros(len(COUNT_NAMES), dtype=np.int64)
+    reference_rows = 0
+    with pair_native_execution(PairNativeExecution(enabled=True, build_manifest=str(candidate_build))):
+        cursor = NativeCandidateCursor(orders, cancels, csr,
+            order_segments=np.zeros(len(orders), dtype=np.int64),
+            cancel_segments=np.zeros(len(cancels), dtype=np.int64),
+            cancel_spreads=spreads, tick_projection=ticks, config=gate,
+            full_enumeration_audit=full_audit)
+        try:
+            while not cursor.finished and reference_rows < limit:
+                chunk = cursor.next(65536)
+                cp, rp = chunk.cancel_positions, chunk.replacement_positions
+                reference_counts += chunk.counts
+                fields = (orders.order_id[cancels.cancel_old_position[cp]], cancels.cancel_seq[cp],
+                          orders.order_id[rp], orders.submit_seq[rp], chunk.gate_flags, chunk.modes, *chunk.values)
+                for name, column in zip(reference_columns, fields, strict=True):
+                    reference_columns[name].append(column[:limit-reference_rows])
+                reference_rows += min(len(cp), limit-reference_rows)
+            reference_complete = cursor.finished and reference_rows < limit
+        finally:
+            cursor.close()
+    python_seconds = time.perf_counter() - started
+
+    data, pages, identities = envelope(tables, day, code, page_rows)
+    command = [str(exe), "opening-candidates", str(gate.pair_horizon_nanoseconds),
+               str(gate.event_horizon if gate.event_horizon is not None else -1),
+               str(quote.raw_units_per_tick), str(gate.quantity_gate_fraction if gate.quantity_gate_fraction is not None else -1),
+               str(gate.limit_price_gate_ticks if gate.limit_price_gate_ticks is not None else -1),
+               str(int(full_audit)), str(limit)]
+    started = time.perf_counter()
+    run = subprocess.run(command, input=data, check=True, stdout=subprocess.PIPE, timeout=90)
+    native_seconds = time.perf_counter() - started
+    with pa.ipc.open_stream(run.stdout) as stream:
+        actual = stream.read_all()
+    exhausted = actual.schema.metadata[b"exhausted"] == b"1"
+    counts = [int(value) for value in actual.schema.metadata[b"counts"].split(b",")]
+    if (actual.num_rows != reference_rows or exhausted != reference_complete
+            or len(counts) != len(COUNT_NAMES) or exhausted and not np.array_equal(counts, reference_counts)):
+        raise ValueError("native candidate coverage or count differs from prepared reference")
+    for name, blocks in reference_columns.items():
+        lhs = np.concatenate(blocks) if blocks else np.empty(0)
+        rhs = actual[name].combine_chunks().to_numpy()
+        if name in VALUE_NAMES:
+            match = (np.isnan(lhs) & np.isnan(rhs)) | (lhs.view(np.uint64) == rhs.view(np.uint64))
+        else:
+            match = lhs == rhs
+        if not match.all():
+            index = int(np.flatnonzero(~match)[0])
+            raise ValueError(f"candidate field {name} differs at row {index}: {lhs[index]} != {rhs[index]}")
+    return dict(rows=actual.num_rows, exhausted=exhausted, counts=dict(zip(COUNT_NAMES, counts, strict=True)),
+                full_enumeration_audit=full_audit, pages=pages, input_tables=identities,
+                frozen_gate_hash=gate.config_hash, quote_tick_hash=quote.metadata_hash,
+                output_sha256=hashlib.sha256(run.stdout).hexdigest(),
+                prepared_reference_wall_seconds=python_seconds, standalone_wall_seconds=native_seconds,
+                raw_tables_persisted=False)
 
 
 def main():
@@ -315,37 +417,55 @@ def main():
     compiler = modes.add_parser("build")
     compiler.add_argument("--build", type=Path, required=True)
     compiler.add_argument("--compiler", default="g++")
+    compiler.add_argument("--with-candidates", action="store_true")
     run = modes.add_parser("compare")
     run.add_argument("--build", type=Path, required=True)
     run.add_argument("--output", type=Path, required=True)
     run.add_argument("--date")
     run.add_argument("--code")
     run.add_argument("--opening-replay", action="store_true")
+    run.add_argument("--candidate-reference-build", type=Path)
+    run.add_argument("--runtime", type=Path)
+    run.add_argument("--full-candidate-audit", action="store_true")
     args = parser.parse_args()
     args.build = args.build.resolve()
     if args.action == "build":
-        build(args.build, args.compiler)
+        build(args.build, args.compiler, with_candidates=args.with_candidates)
         return 0
     if args.output.exists():
         raise FileExistsError("probe receipt already exists")
     manifest_path = args.build / "BUILD.json"
     manifest = json.loads(manifest_path.read_bytes())
     exe = args.build / EXE
+    candidate_sources = manifest.get("candidate_source_sha256", {})
     if (manifest["revision"] != revision() or manifest["executable_sha256"] != sha256(exe)
             or manifest["source_sha256"] != sha256(SOURCE)
             or manifest["replay_source_sha256"] != {path.name: sha256(path) for path in REPLAY_SOURCES}
+            or candidate_sources and candidate_sources != {path.name: sha256(path) for path in CANDIDATE_SOURCES}
             or manifest["arrow"]["sha256"] != sha256(manifest["arrow"]["path"])):
         raise ValueError("page decoder build inputs or executable changed")
     if bool(args.date) != bool(args.code):
         parser.error("--date and --code are required together")
+    if args.candidate_reference_build and (not candidate_sources or not args.opening_replay
+            or bool(args.runtime) != bool(args.date)):
+        parser.error("candidate comparison needs a candidate-enabled build and opening replay, with a frozen runtime on real inputs")
+    if not args.candidate_reference_build and (args.runtime or args.full_candidate_audit):
+        parser.error("candidate configuration requires a reference build")
     if args.date:
         day, code = args.date, args.code
         data, queries = stock_day(day, code)
         compare_stock = compare_opening if args.opening_replay else compare
         cases = {"raw_page_batches": compare_stock(exe, day, code, data, 65536)}
+        if args.candidate_reference_build:
+            from algobench.formal_engine import load_frozen_gate_bundle
+            specs = load_formal_evaluation_specs(
+                ROOT / "因子/algobench/configs/formal_evaluation_intraday_open5m_2025_2026h1_v1.yaml")
+            gate = load_frozen_gate_bundle(args.runtime, window_spec=specs.factor_windows["open5m_v1"]).gate
+            cases["opening_candidates"] = compare_candidates(exe, day, code, data, 65536,
+                gate=gate, candidate_build=args.candidate_reference_build, full_audit=args.full_candidate_audit)
     elif args.opening_replay:
         day, code, queries = None, None, []
-        cases = synthetic_opening(exe)
+        cases = synthetic_opening(exe, candidate_build=args.candidate_reference_build)
     else:
         day, code = "2026-03-19", "000001"
         data = synthetic(day, code)
@@ -365,6 +485,8 @@ def main():
         schema_version=("szse344-opening-replay-probe-v1" if args.opening_replay
                         else "szse344-standalone-page-probe-v1"), date=day, code=code,
         real_stock=args.date is not None, cases=cases, queries=queries,
+        candidate_reference_build_sha256=sha256(args.candidate_reference_build) if args.candidate_reference_build else None,
+        runtime_sha256=sha256(args.runtime) if args.runtime else None,
         build_sha256=sha256(manifest_path), cpplib_dependencies=dependencies(exe),
     ))
     return 0
