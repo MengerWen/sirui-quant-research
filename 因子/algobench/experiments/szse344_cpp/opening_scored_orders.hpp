@@ -53,6 +53,8 @@ struct OpeningStockMatchingEvidence {
     std::int64_t f40_candidate_nanoseconds, f40_graph_nanoseconds, f40_assignment_nanoseconds;
     std::int64_t bbo_transitions, bbo_edges, bbo_matches, bbo_nanoseconds;
     std::int64_t response_template_assignments, response_template_nanoseconds;
+    std::int64_t aggressive_nodes, censored_nodes, special_positive_gap_edges;
+    double positive_count_numerator, censored_positive_count_numerator;
 };
 
 std::vector<OpeningScoredOrder> opening_scored_orders(std::span<const Event> events, const ReplayPlan& plan,

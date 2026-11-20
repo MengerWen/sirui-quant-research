@@ -70,6 +70,7 @@ struct OpeningPairWinners {
     CandidateCounts counts;
     std::vector<OpeningPairWinner> rows;
     std::vector<ChainOrderPrestate> order_prestate;
+    std::int64_t special_positive_gap_edges;
 };
 
 struct RepostDirection {

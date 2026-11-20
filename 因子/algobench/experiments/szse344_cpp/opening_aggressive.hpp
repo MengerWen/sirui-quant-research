@@ -15,6 +15,8 @@ struct AggressiveDirection {
 struct OpeningAggressiveFactors {
     std::int64_t denominator, aggressive_orders, clusters;
     std::array<AggressiveDirection, 2> directions;
+    std::int64_t censored_nodes;
+    double positive_count_numerator, censored_positive_count_numerator;
 };
 
 struct AggressiveOptions {

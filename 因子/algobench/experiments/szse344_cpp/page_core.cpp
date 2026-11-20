@@ -821,14 +821,25 @@ std::shared_ptr<arrow::RecordBatch> encode_scored_orders(const std::vector<Event
                 "f40_episodes", "f40_candidates", "f40_positive_edges", "f40_matches", "f40_valid_paths",
                 "f40_max_component_edges", "f40_candidate_nanoseconds", "f40_graph_nanoseconds", "f40_assignment_nanoseconds",
                 "bbo_transitions", "bbo_edges", "bbo_matches", "bbo_nanoseconds",
-                "response_template_assignments", "response_template_nanoseconds"};
+                "response_template_assignments", "response_template_nanoseconds",
+                "nodes", "censored_nodes", "special_positive_gap_edges"};
             matching_audit.append({matching.chain_candidates_examined, matching.chain_candidates_retained, matching.chain_matches,
                 matching.f40_episodes, matching.f40_candidates, matching.f40_positive_edges, matching.f40_matches,
                 matching.f40_valid_paths, matching.f40_max_component_edges, matching.f40_candidate_nanoseconds,
                 matching.f40_graph_nanoseconds, matching.f40_assignment_nanoseconds, matching.bbo_transitions, matching.bbo_edges,
                 matching.bbo_matches, matching.bbo_nanoseconds, matching.response_template_assignments,
-                matching.response_template_nanoseconds});
-            append("matching", source_rows(*matching_audit.finish()));
+                matching.response_template_nanoseconds, matching.aggressive_nodes, matching.censored_nodes,
+                matching.special_positive_gap_edges});
+            auto batch = matching_audit.finish();
+            const std::array audit_names{"positive_count_numerator", "censored_positive_count_numerator"};
+            const std::array audit_values{matching.positive_count_numerator, matching.censored_positive_count_numerator};
+            for (std::size_t i = 0; i < audit_names.size(); ++i) {
+                arrow::DoubleBuilder numerator_builder;
+                checked(numerator_builder.Append(audit_values[i]));
+                batch = checked(batch->AddColumn(batch->num_columns(), arrow::field(audit_names[i], arrow::float64()),
+                    checked(numerator_builder.Finish())));
+            }
+            append("matching", source_rows(*batch));
             const auto auxiliary = encode_opening_auxiliary(events, plan, day);
             append("cancel", auxiliary->GetColumnByName("cancel"));
             append("depth", auxiliary->GetColumnByName("depth"));

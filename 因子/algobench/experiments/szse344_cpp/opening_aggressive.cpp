@@ -185,12 +185,19 @@ OpeningAggressiveFactors opening_aggressive_factors(std::span<const Event> event
             begin = end_index;
         }
     }
+    std::vector<double> positive, censored_positive;
     for (std::size_t i = 0; i < orders.size(); ++i) {
         if (!orders[i].eligible) continue;
         ++result.denominator;
         auto& side = result.directions[plan.orders[i].side == Side::buy ? 0 : 1];
         ++side.orders;
         const bool timely = attribution[i].anchor < end - maximum_gap;
+        if (!timely && orders[i].first_trade != events.size()) ++result.censored_nodes;
+        const auto raw = attribution[i].scores[0];
+        if (std::isfinite(raw) && raw > 0.0) {
+            positive.push_back(raw);
+            if (!timely) censored_positive.push_back(raw);
+        }
         for (std::size_t j = 0; j < side.value.size(); ++j) {
             const auto value = attribution[i].scores[j];
             const bool observed = timely && std::isfinite(value);
@@ -201,6 +208,8 @@ OpeningAggressiveFactors opening_aggressive_factors(std::span<const Event> event
             }
         }
     }
+    result.positive_count_numerator = 0.0 + opening_math::numpy_pairwise_sum(positive);
+    result.censored_positive_count_numerator = 0.0 + opening_math::numpy_pairwise_sum(censored_positive);
     for (auto& side : result.directions) {
         for (std::size_t j = 0; j < side.value.size(); ++j) {
             side.value[j] = result.denominator ? side.numerator[j]/static_cast<double>(result.denominator) : missing;

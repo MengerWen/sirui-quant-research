@@ -586,6 +586,7 @@ OpeningPairWinners match_opening_candidates(std::span<const Event> events, const
         }
     }
     const auto scan = scan_stock(stock, options, [&](const CandidateEdge& edge) {
+        if ((edge.flags & (1U << 5)) && edge.values[4] > 0.0) ++result.special_positive_gap_edges;
         buffer.push_back(edge);
         if (buffer.size() == tile_size) flush();
         return true;

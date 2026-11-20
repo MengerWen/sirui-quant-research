@@ -26,10 +26,12 @@ from algobench.formal_evaluation_specs import load_formal_evaluation_specs
 from algobench.formal_engine import load_frozen_gate_bundle
 from algobench.formal_exactness import frame_exactness_identity, identities_sha256
 from algobench.formal_factor_resources import observe_scope_resources
+from algobench.formal_factor_run_schedule import business_clock
 from algobench.formal_model328_manifest import content_hash
 from algobench.formal_model328_sources import resource_settings, source_panel_frame, validate_source_keys
 from algobench.formal_panel import FORMAL_L2_COLUMNS_BY_TABLE, _dated_query_intervals
 from algobench.formal_price_units import resolve_quote_tick_metadata
+from algobench.formal_production_audit import CENSORING_FIELDS, daily_production_audit, read_accepted_day_audit
 from algobench.formal_production_source_gaps import production_source_registry, registered_source_candidate
 from algobench.formal_reference import load_formal_universe
 from algobench.formal_structural_binding import validate_structural_binding
@@ -305,6 +307,32 @@ def compare_auxiliary_audit(reference, native, source):
                 reference_only=sorted(set(reference) - set(native)), native_only=sorted(set(native) - set(reference)))
 
 
+def compare_production_audit(mirror, day, payloads):
+    codes = tuple(payloads)
+    available = {code for code, row in payloads.items() if row["raw_rows"]}
+    proxy = []
+    for code in codes:
+        if code in available:
+            row = payloads[code]["sources"]["matching"]
+            proxy.append(dict(code=code, special_positive_gap_edges=row["special_positive_gap_edges"],
+                aggressive_censoring=dict(specification_id="f26_adjacent_v2", observation="strict_lt_fixed_3.11_seconds",
+                    message_axis="S", **{field: row[field] for field in CENSORING_FIELDS})))
+    native = daily_production_audit(dict(date=day, expected_codes=list(codes), available_codes=sorted(available),
+        no_evidence_codes=sorted(set(codes) - available), stock_proxy_bank_telemetry=proxy), market="XSHE")
+    reference = read_accepted_day_audit(mirror, day)
+    left = [row for row in reference["stocks"] if row["code"] in payloads]
+    differences = {}
+    for signed, measured in zip(left, native["stocks"], strict=True):
+        if signed["code"] != measured["code"]:
+            raise ValueError("signed production audit stock order differs")
+        delta = {key: [signed[key], value] for key, value in measured.items() if signed[key] != value}
+        if delta:
+            differences[measured["code"]] = delta
+    return native, dict(compared_stocks=len(left), differing_stocks=len(differences),
+        discrepancies=dict(list(differences.items())[:12]), native_sha256=native["content_sha256"],
+        reference_sha256=reference["content_sha256"])
+
+
 def reference_day(args, staging):
     if args.reference:
         item = json.loads(args.reference.read_bytes())
@@ -345,6 +373,7 @@ def main(argv=None):
     parser.add_argument("--iceberg-budget-mib", type=int, default=1024)
     parser.add_argument("--verify-signed-inputs", action="store_true")
     parser.add_argument("--trace-input-codes", nargs="+", default=[])
+    parser.add_argument("--publish-experiment", type=Path)
     args = parser.parse_args(argv)
     if args.driver == "native-stream" and not args.include_old:
         parser.error("the standalone stock stream produces all four sources")
@@ -357,6 +386,8 @@ def main(argv=None):
         parser.error("native worker count is used by the independent C++ stream")
     if args.trace_input_codes and (not args.verify_signed_inputs or args.checkpoints):
         parser.error("raw multiset tracing requires signed input comparison on a fresh run")
+    if args.publish_experiment and (not args.include_old or not args.verify_signed_inputs or args.sample_codes or args.checkpoints):
+        parser.error("native publication requires a fresh full-pool comparison of all four sources")
     if not 0 < args.response_budget_mib <= 65536 or not 0 < args.iceberg_budget_mib <= 65536:
         parser.error("native matching workspaces must fit the guard")
     if (args.response_budget_mib, args.iceberg_budget_mib) != (2048, 1024) and (
@@ -422,6 +453,7 @@ def main(argv=None):
                               exchange="XSHE", hot_root=root / "reference")
     mirror.hot_root.mkdir(parents=True)
     started = perf_counter()
+    active_started = business_clock()
     payloads = {}
     if checkpoints:
         for code in codes:
@@ -526,6 +558,7 @@ def main(argv=None):
             for key in ("differing_columns", "missing_fields")) for row in comparisons.values())
     input_comparison = None
     maxima_comparison = None
+    method_comparison = None
     if args.verify_signed_inputs:
         a_maxima = {}
         def collect_maxima(rows):
@@ -564,12 +597,16 @@ def main(argv=None):
                 different_stocks=len(maximum_differences), discrepancies=dict(list(maximum_differences.items())[:8]),
                 artifact_sha256=sha256(maxima_path))
             accepted = accepted and not maximum_differences
+            daily_method_audit, method_comparison = compare_production_audit(mirror, day, payloads)
+            atomic_write_json(root / "production-audit.json", daily_method_audit)
+            accepted = accepted and not method_comparison["differing_stocks"]
     schema = "szse344-native-four-source-panel-probe-v1" if args.include_old else "szse344-native-auxiliary-day-v1"
-    atomic_write_json(root / "comparison.json", dict(schema_version=schema,
+    evidence = dict(schema_version=schema,
         date=day, driver=args.driver, accepted=accepted, coverage="sample" if args.sample_codes else "full_pool",
         scientific_audits_checked=False,
         signed_input_comparison=input_comparison,
         order_maxima_comparison=maxima_comparison,
+        production_method_comparison=method_comparison,
         stock_checkpoints=dict(reused=reused, newly_scored=len(missing), identity=checkpoints.identity if checkpoints else None),
         sources=comparisons, revision=manifest["revision"], library_sha256=manifest["library_sha256"],
         reference_receipt_sha256=reference_hash, input_preflight_sha256=sha256(args.input_preflight),
@@ -580,7 +617,24 @@ def main(argv=None):
             for code, row in payloads.items()},
         last_stock_ready_seconds=stocks_ready-started, panel_ready_seconds=ready-started,
         comparison_complete_seconds=perf_counter()-started,
-        raw_tables_persisted=False))
+        raw_tables_persisted=False)
+    atomic_write_json(root / "comparison.json", evidence)
+    if args.publish_experiment:
+        if not accepted or maxima_comparison["stocks_without_signed_arrays"]:
+            raise ValueError("experiment publication requires a passing comparator and complete signed order maxima coverage")
+        from _szse344_cpp_publication import publish_experiment_panels
+        def validate_readback(expected, actual):
+            if exact_panel_difference(expected, actual, model_columns):
+                raise ValueError("the original result reader returned different native experiment values")
+        execution = {key: evidence[key] for key in ("date", "driver", "revision", "library_sha256",
+            "runtime_sha256", "input_preflight_sha256", "universe_sha256", "panel_ready_seconds")}
+        execution["executable_sha256"] = manifest["executable_sha256"]
+        published = publish_experiment_panels(args.publish_experiment, root / "publish-stage",
+            day=day, manifest=mirror.manifest, scientific_identity=baseline["identity"]["scientific_identity"],
+            execution=execution, panels=panels, audits=audits, merged=merged, order_maxima_path=maxima_path,
+            production_audit=daily_method_audit, evidence=evidence, resources=resources,
+            validate_readback=validate_readback, started=active_started)
+        atomic_write_json(root / "publication.json", published)
     print(json.dumps(dict(date=day, accepted=accepted, rows=len(codes), sources=comparisons)))
     return 0 if accepted else 1
 

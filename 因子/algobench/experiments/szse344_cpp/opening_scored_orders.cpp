@@ -49,7 +49,14 @@ std::vector<OpeningScoredOrder> opening_scored_orders(std::span<const Event> eve
     opening_repost_factors(events, plan, day, options.candidate, options.repost, options.refresh_ticks, options.repost_price_ticks,
         options.priority_price_ticks, options.priority_queue, sink(repost_begin, aggressive_begin - repost_begin),
         retreat, options.impact_response.quantity_reduction);
-    opening_aggressive_factors(events, plan, day, options.aggressive, sink(aggressive_begin, chain_begin - aggressive_begin));
+    const auto aggressive = opening_aggressive_factors(events, plan, day, options.aggressive,
+        sink(aggressive_begin, chain_begin - aggressive_begin));
+    if (evidence) {
+        evidence->aggressive_nodes = aggressive.aggressive_orders;
+        evidence->censored_nodes = aggressive.censored_nodes;
+        evidence->positive_count_numerator = aggressive.positive_count_numerator;
+        evidence->censored_positive_count_numerator = aggressive.censored_positive_count_numerator;
+    }
     {
         const auto winners = match_opening_candidates(events, plan, day, options.candidate, options.scoring, &options.impact_response);
         opening_chain_factors(events, plan, day, winners, options.chain, sink(chain_begin, iceberg_begin - chain_begin));
@@ -57,6 +64,7 @@ std::vector<OpeningScoredOrder> opening_scored_orders(std::span<const Event> eve
             evidence->chain_candidates_examined = winners.counts[14];
             evidence->chain_candidates_retained = winners.counts[13];
             evidence->chain_matches = static_cast<std::int64_t>(winners.rows.size());
+            evidence->special_positive_gap_edges = winners.special_positive_gap_edges;
         }
     }
     {
