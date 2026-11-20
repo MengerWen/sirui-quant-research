@@ -307,7 +307,7 @@ def compare_opening(exe, day, code, tables, page_rows, *, channel_rows=()):
 
 
 def synthetic_opening(exe, *, candidate_build=None, check_depth=False, check_phase=False,
-                      check_score=False, check_lifecycle=False, full_match=False):
+                      check_score=False, check_lifecycle=False, check_fifo=False, full_match=False):
     day, code = "2026-03-19", "000001"
 
     def frames(orders, trades=(), cancels=()):
@@ -360,6 +360,10 @@ def synthetic_opening(exe, *, candidate_build=None, check_depth=False, check_pha
                 table[name] += 2**53
     cases["wide_native_id"] = compare_opening(exe, day, code,
         dict(zip(TABLES, unresolved, strict=True)), 2)
+    if check_fifo:
+        for name, source in (("market_residual", market), ("sweeping_limit", sweep),
+                             ("same_level_cancels", replacement), ("cutoff", unresolved)):
+            cases["fifo_" + name] = compare_fifo(exe, day, code, dict(zip(TABLES, source, strict=True)), 2)
     if check_depth:
         match = frames([asks[0], (2, 10, "B", 100, 10., "L", "09:30:00"),
                         (4, 40, "S", 200, 10., "L", "09:31:00"),
@@ -454,6 +458,34 @@ def compare_depth(exe, day, code, tables, page_rows):
             expected.setdefault(field, []).append(value)
     return compare_factor_columns(exe, "opening-depth", day, code, tables, page_rows, expected,
                                   reference_seconds, orders=audit["N"])
+
+
+def compare_fifo(exe, day, code, tables, page_rows):
+    from algobench.event_prestate_accel import build_event_prestate_with_depth_accelerated
+
+    started = time.perf_counter()
+    options, plan, windows = opening_reference_inputs(tables, day, ())
+    legs = ("order", "trade_bid", "trade_ask", "cancel")
+    fields = ("seq", "action_order_id", "event_leg", "qty_ahead_pre")
+    prestate, _ = build_event_prestate_with_depth_accelerated(windows, top_n=1,
+        event_prestate_columns=fields, emitted_event_legs=legs, include_future=False,
+        replay_options=options, replay_plan=plan)
+    expected = pa.table(dict(seq=prestate.seq.to_numpy(np.int64),
+        action_order_id=prestate.action_order_id.to_numpy(np.int64),
+        event_leg=prestate.event_leg.map(dict(zip(legs, range(len(legs)), strict=True))).to_numpy(np.int64),
+        qty_ahead_pre=pa.array(prestate.qty_ahead_pre, type=pa.int64(), from_pandas=True)))
+    reference_seconds = time.perf_counter() - started
+    payload, pages, identities = envelope(tables, day, code, page_rows)
+    started = time.perf_counter()
+    run = subprocess.run([str(exe), "opening-fifo"], input=payload, check=True,
+                         stdout=subprocess.PIPE, timeout=60)
+    native_seconds = time.perf_counter() - started
+    with pa.ipc.open_stream(run.stdout) as stream:
+        actual = stream.read_all()
+    check_frames(expected, actual)
+    return dict(rows=actual.num_rows, pages=pages, input_tables=identities,
+        python_wall_seconds=reference_seconds, standalone_wall_seconds=native_seconds,
+        output_sha256=hashlib.sha256(run.stdout).hexdigest(), raw_tables_persisted=False)
 
 
 def compare_phase(exe, day, code, tables, page_rows):
@@ -851,6 +883,7 @@ def main():
     run.add_argument("--opening-replay", action="store_true")
     run.add_argument("--opening-depth", action="store_true")
     run.add_argument("--opening-phase", action="store_true")
+    run.add_argument("--opening-fifo", action="store_true")
     run.add_argument("--cancel-lifecycle", action="store_true")
     run.add_argument("--candidate-reference-build", type=Path)
     run.add_argument("--score-candidates", action="store_true")
@@ -881,8 +914,8 @@ def main():
     if bool(args.date) != bool(args.code):
         parser.error("--date and --code are required together")
     factor_comparison = args.opening_depth or args.opening_phase or args.cancel_lifecycle
-    if factor_comparison and not args.opening_replay:
-        parser.error("factor comparison requires opening replay")
+    if (factor_comparison or args.opening_fifo) and not args.opening_replay:
+        parser.error("factor and FIFO comparisons require opening replay")
     if factor_comparison:
         svml = manifest["depth_svml"]
         if (not svml or svml["revision"] != SVML_REVISION
@@ -918,6 +951,8 @@ def main():
         data, queries = stock_day(day, code)
         compare_stock = compare_opening if args.opening_replay else compare
         cases = {"raw_page_batches": compare_stock(exe, day, code, data, 65536)}
+        if args.opening_fifo:
+            cases["opening_fifo"] = compare_fifo(exe, day, code, data, 65536)
         if args.opening_depth:
             cases["opening_depth"] = compare_depth(exe, day, code, data, 65536)
         if args.opening_phase:
@@ -948,7 +983,7 @@ def main():
         cases = synthetic_opening(exe, candidate_build=args.candidate_reference_build,
                                   check_depth=args.opening_depth, check_phase=args.opening_phase,
                                   check_score=args.score_candidates, check_lifecycle=args.cancel_lifecycle,
-                                  full_match=args.full_local_match)
+                                  check_fifo=args.opening_fifo, full_match=args.full_local_match)
     else:
         day, code = "2026-03-19", "000001"
         data = synthetic(day, code)

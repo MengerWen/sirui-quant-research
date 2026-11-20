@@ -247,6 +247,33 @@ std::shared_ptr<arrow::RecordBatch> encode_opening_book(const std::vector<Event>
     return batch.finish();
 }
 
+std::shared_ptr<arrow::RecordBatch> encode_opening_fifo(const std::vector<Event>& events,
+                                                      const szse344::ReplayPlan& plan, std::int64_t day) {
+    IntegerBatch batch{"seq", "action_order_id", "event_leg", "qty_ahead_pre"};
+    szse344::OpeningReplay replay(events, plan, day, true);
+    const auto start = day + (9 * 3600 + 30 * 60) * 1000000000LL;
+    for (std::size_t i = 0; i < events.size(); ++i) {
+        const auto& event = events[i];
+        if (event.timestamp >= start) {
+            if (event.kind == Kind::trade) {
+                batch.append({event.sequence, event.bid, 1, replay.quantity_ahead_of_next()});
+                batch.append({event.sequence, event.ask, 2, replay.quantity_ahead_of_next(1)});
+            } else {
+                const auto& order = plan.orders[plan.slots[i].first];
+                const bool projected = order.terminal || order.visibility == szse344::Visibility::immediate_no_residual;
+                if (event.kind == Kind::order && (!projected || order.initial_quantity > 0)) {
+                    batch.append({event.sequence, event.id, 0, replay.quantity_ahead_of_next()});
+                }
+                if (event.kind == Kind::cancel && !(projected && order.removed_cancel_sequence == event.sequence)) {
+                    batch.append({event.sequence, event.id, 3, replay.quantity_ahead_of_next()});
+                }
+            }
+        }
+        replay.apply_next();
+    }
+    return batch.finish();
+}
+
 std::shared_ptr<arrow::RecordBatch> encode_opening_depth(const std::vector<Event>& events,
                                                        const szse344::ReplayPlan& plan, std::int64_t day) {
     IntegerBatch audit{"factor_index", "orders", "side_orders", "observable", "dependency_unknown",
@@ -551,6 +578,8 @@ void run(std::string_view mode, char** config) {
         const auto plan = szse344::make_replay_plan(events, day, evidence);
         if (mode == "opening-depth") {
             batch = encode_opening_depth(events, plan, day);
+        } else if (mode == "opening-fifo") {
+            batch = encode_opening_fifo(events, plan, day);
         } else if (mode == "cancel-lifecycle") {
             batch = encode_cancel_lifecycle(events, plan, day, config);
 #ifdef SZSE344_OPENING_PHASE
@@ -600,7 +629,8 @@ int main(int argc, char** argv) {
             return 0;
         }
 #endif
-        bool valid = mode == "events" || mode == "opening-plan" || mode == "opening-book" || mode == "opening-depth";
+        bool valid = mode == "events" || mode == "opening-plan" || mode == "opening-book"
+            || mode == "opening-depth" || mode == "opening-fifo";
 #ifdef SZSE344_OPENING_PHASE
         valid = valid || mode == "opening-phase";
 #endif

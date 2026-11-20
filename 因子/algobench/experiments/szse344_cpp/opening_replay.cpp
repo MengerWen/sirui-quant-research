@@ -270,9 +270,119 @@ std::string_view visibility_name(Visibility value) {
     return names.at(static_cast<std::size_t>(value));
 }
 
-OpeningReplay::OpeningReplay(std::span<const Event> events, const ReplayPlan& plan, std::int64_t day)
+namespace {
+class Fenwick {
+public:
+    Fenwick() = default;
+    explicit Fenwick(std::size_t size) : nodes_(size + 1) {}
+
+    std::int64_t prefix(std::size_t count) const {
+        std::int64_t total = 0;
+        for (auto i = count; i; i -= block_width(i)) total += nodes_[i];
+        return total;
+    }
+
+    void add(std::size_t index, std::int64_t quantity) {
+        for (auto i = index + 1; i < nodes_.size(); i += block_width(i)) {
+            nodes_[i] = add_quantity(nodes_[i], quantity);
+        }
+    }
+
+    std::size_t append(std::int64_t value) {
+        if (nodes_.empty()) nodes_.push_back(0);
+        const auto i = nodes_.size();
+        const auto window = prefix(i - 1) - prefix(i - block_width(i));
+        nodes_.push_back(add_quantity(window, value));
+        return i - 1;
+    }
+
+private:
+    static std::size_t block_width(std::size_t i) { return i & (~i + 1); }
+    std::vector<std::int64_t> nodes_;
+};
+}  // namespace
+
+struct OpeningReplay::QueueIndex {
+    struct Position {
+        std::size_t price = missing;
+        std::size_t ordinal = missing;
+    };
+    struct Direction {
+        Fenwick volume;
+        std::vector<Fenwick> levels;
+        std::int64_t total = 0;
+    };
+
+    QueueIndex(std::span<const Event> events, const ReplayPlan& plan) : positions(plan.orders.size()) {
+        for (const auto& order : plan.orders) {
+            const auto limit = events[order.event].price;
+            if (limit > 0) prices.push_back(limit);
+            if (order.market_price > 0) prices.push_back(order.market_price);
+        }
+        std::sort(prices.begin(), prices.end());
+        prices.erase(std::unique(prices.begin(), prices.end()), prices.end());
+        for (auto& side : sides) {
+            side.volume = Fenwick(prices.size());
+            side.levels.resize(prices.size());
+        }
+    }
+
+    std::size_t price_at(std::int64_t price) const {
+        const auto index = std::lower_bound(prices.begin(), prices.end(), price);
+        return index != prices.end() && *index == price ? static_cast<std::size_t>(index - prices.begin()) : missing;
+    }
+
+    static std::size_t side_at(Side side) { return side == Side::buy ? 0 : 1; }
+
+    std::int64_t better(Side side, std::size_t price) const {
+        const auto& tree = sides[side_at(side)];
+        return side == Side::buy ? tree.total - tree.volume.prefix(price + 1) : tree.volume.prefix(price);
+    }
+
+    std::optional<std::int64_t> new_order(Side side, std::int64_t price) const {
+        const auto position = price_at(price);
+        if (position == missing) return std::nullopt;
+        const auto& tree = sides[side_at(side)].volume;
+        return better(side, position) + (tree.prefix(position + 1) - tree.prefix(position));
+    }
+
+    std::optional<std::int64_t> existing_order(std::size_t slot, Side side) const {
+        const auto& position = positions[slot];
+        if (position.price == missing) return std::nullopt;
+        return better(side, position.price) + sides[side_at(side)].levels[position.price].prefix(position.ordinal);
+    }
+
+    void publish(std::size_t slot, Side side, const LiveOrder& order) {
+        const auto price = price_at(order.price);
+        if (price == missing || positions[slot].price != missing) {
+            throw std::logic_error("invalid SZSE FIFO registration");
+        }
+        auto& tree = sides[side_at(side)];
+        tree.volume.add(price, order.remaining);
+        tree.total = add_quantity(tree.total, order.remaining);
+        positions[slot] = {price, tree.levels[price].append(order.remaining)};
+    }
+
+    void consume(std::size_t slot, Side side, std::int64_t quantity) {
+        const auto& pos = positions[slot];
+        if (pos.price == missing) return;
+        auto& tree = sides[side_at(side)];
+        tree.volume.add(pos.price, -quantity);
+        tree.total = add_quantity(tree.total, -quantity);
+        tree.levels[pos.price].add(pos.ordinal, -quantity);
+    }
+
+    std::vector<std::int64_t> prices;
+    std::vector<Position> positions;
+    std::array<Direction, 2> sides;
+};
+
+OpeningReplay::~OpeningReplay() = default;
+
+OpeningReplay::OpeningReplay(std::span<const Event> events, const ReplayPlan& plan, std::int64_t day, bool capture_fifo)
     : events_(events), plan_(plan), orders_(plan.orders.size()), releases_(events.size(), missing),
       deferred_(plan.orders.size()) {
+    if (capture_fifo) queues_ = std::make_unique<QueueIndex>(events, plan);
     for (std::size_t index = 0; index < events.size(); ++index) {
         const auto& event = events[index];
         if (event.kind != Kind::trade) continue;
@@ -300,6 +410,21 @@ OpeningReplay::OpeningReplay(std::span<const Event> events, const ReplayPlan& pl
     }
 }
 
+std::optional<std::int64_t> OpeningReplay::quantity_ahead_of_next(std::size_t trade_leg) const {
+    if (!queues_ || position_ >= events_.size() || trade_leg > 1) {
+        throw std::logic_error("FIFO prestate requires an active queued replay");
+    }
+    const auto& event = events_[position_];
+    const auto& slots = plan_.slots[position_];
+    if (event.kind != Kind::trade && trade_leg != 0) throw std::out_of_range("invalid SZSE action leg");
+    const auto slot = trade_leg == 0 ? slots.first : slots.second;
+    const auto& info = plan_.orders[slot];
+    if (event.kind != Kind::order) return queues_->existing_order(slot, info.side);
+    if (info.type == OrderType::market) return std::nullopt;
+    const auto price = info.type == OrderType::own_best ? depth_.best(info.side) : event.price;
+    return queues_->new_order(info.side, price);
+}
+
 void OpeningReplay::apply_next() {
     if (position_ >= events_.size()) throw std::out_of_range("SZSE replay is complete");
     const auto& event = events_[position_];
@@ -308,10 +433,17 @@ void OpeningReplay::apply_next() {
         const auto& order = plan_.orders[first];
         const auto price = order.type == OrderType::own_best ? depth_.best(order.side) : event.price;
         orders_[first] = {event.quantity, price, true, false};
-        if (!deferred_[first] && order.type != OrderType::market) publish(orders_[first], order.side, depth_);
+        if (!deferred_[first] && order.type != OrderType::market) {
+            publish(orders_[first], order.side, depth_);
+            if (queues_ && orders_[first].resting) queues_->publish(first, order.side, orders_[first]);
+        }
     } else {
-        consume(orders_, plan_, depth_, first, event.quantity);
-        if (event.kind == Kind::trade) consume(orders_, plan_, depth_, second_leg, event.quantity);
+        const auto reduce = [&](auto slot) {
+            consume(orders_, plan_, depth_, slot, event.quantity);
+            if (queues_) queues_->consume(slot, plan_.orders[slot].side, event.quantity);
+        };
+        reduce(first);
+        if (event.kind == Kind::trade) reduce(second_leg);
     }
     const auto release = releases_[position_++];
     if (release != missing) {
@@ -321,6 +453,7 @@ void OpeningReplay::apply_next() {
             if (live.resting) throw std::runtime_error("SZSE episode residual is already resting");
             live.price = order.type == OrderType::limit ? events_[order.event].price : order.market_price;
             publish(live, order.side, depth_);
+            if (queues_ && live.resting) queues_->publish(release, order.side, live);
         }
     }
 }

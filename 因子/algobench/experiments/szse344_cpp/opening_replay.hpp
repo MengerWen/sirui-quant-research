@@ -4,6 +4,7 @@
 #include <cstdint>
 #include <functional>
 #include <map>
+#include <memory>
 #include <optional>
 #include <span>
 #include <string_view>
@@ -83,14 +84,17 @@ struct DepthState {
 
 class OpeningReplay {
 public:
-    OpeningReplay(std::span<const Event> events, const ReplayPlan& plan, std::int64_t day);
+    OpeningReplay(std::span<const Event> events, const ReplayPlan& plan, std::int64_t day, bool capture_fifo = false);
+    ~OpeningReplay();
 
     const DepthState& depth() const { return depth_; }
     const LiveOrder& order(std::size_t slot) const { return orders_.at(slot); }
+    std::optional<std::int64_t> quantity_ahead_of_next(std::size_t trade_leg = 0) const;
 
     void apply_next();
 
 private:
+    struct QueueIndex;
     std::span<const Event> events_;
     const ReplayPlan& plan_;
     std::size_t position_ = 0;
@@ -98,6 +102,7 @@ private:
     std::vector<std::size_t> releases_;
     std::vector<bool> deferred_;
     DepthState depth_;
+    std::unique_ptr<QueueIndex> queues_;
 };
 
 }  // namespace szse344
