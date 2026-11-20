@@ -16,6 +16,7 @@ import numpy as np
 import pandas as pd
 import pyarrow as pa
 
+from _szse344_cpp_checkpoints import NativeCheckpoints
 from algobench.cancel_phase_registry import cancel_phase_columns
 from algobench.config import load_config
 from algobench.depth_match_registry import depth_match_columns
@@ -111,6 +112,7 @@ class AuxiliaryConsumer:
     old_runtime: dict | None = None
     old_gate: object = None
     old_structural: dict | None = None
+    checkpoints: NativeCheckpoints | None = None
 
     def command(self, item):
         if self.old_runtime is None:
@@ -130,9 +132,12 @@ class AuxiliaryConsumer:
         encoded = run_page(driver, payload, options, timeout=600 if self.old_runtime else 90)
         completed = perf_counter()
         rows = decode_sources(encoded, item.date, item.code, old=self.old_runtime is not None)
-        return ConsumerOutput(payload=dict(sources=rows, pack_seconds=packed-started,
+        metrics = dict(pack_seconds=packed-started,
             option_seconds=configured-packed, native_seconds=completed-configured, raw_rows=sum(row["rows"] for row in identities.values()),
-            payload_bytes=len(payload), input_pages=pages, input_tables=identities))
+            payload_bytes=len(payload), input_pages=pages, input_tables=identities)
+        if self.checkpoints:
+            self.checkpoints.save(item.code, encoded, metrics)
+        return ConsumerOutput(payload=dict(sources=rows, **metrics))
 
 
 def empty_stock(day, code):
@@ -140,7 +145,7 @@ def empty_stock(day, code):
     return CodeDayInput(date=day, code=code, **tables)
 
 
-def native_stock_stream(consumer, plan, day, codes, settings, query):
+def native_stock_stream(consumer, plan, day, codes, settings, query, *, stop_after=0):
     """Use the common gateway and let the C++ executable schedule all scored stocks."""
     submitted = {}
     answers = {}
@@ -171,8 +176,12 @@ def native_stock_stream(consumer, plan, day, codes, settings, query):
                     code = row.pop("code")
                     row["stream_seconds"] = perf_counter() - row.pop("submitted_at")
                     row["native_seconds"] = nanoseconds / 1e9
-                    row["sources"] = decode_sources(payload, day, code, old=True)
-                    answers[code] = row
+                    sources = decode_sources(payload, day, code, old=True)
+                    if consumer.checkpoints:
+                        consumer.checkpoints.save(code, payload, row)
+                    answers[code] = dict(sources=sources, **row)
+                    if len(answers) == stop_after:
+                        raise InterruptedError(f"injected interruption after {stop_after} stock checkpoints")
             except BaseException:
                 if proc.poll() is None:
                     proc.terminate()
@@ -210,8 +219,7 @@ def native_stock_stream(consumer, plan, day, codes, settings, query):
             except BaseException:
                 if proc.poll() is None:
                     proc.terminate()
-                if incoming.done():
-                    incoming.result()
+                incoming.result()
                 raise
             incoming.result()
         if proc.wait() or set(answers) != set(codes):
@@ -246,9 +254,16 @@ def main(argv=None):
     parser.add_argument("--driver", choices=("binding", "standalone", "native-stream"), required=True)
     parser.add_argument("--sample-codes", nargs="+")
     parser.add_argument("--include-old", action="store_true")
+    parser.add_argument("--checkpoints", type=Path)
+    parser.add_argument("--inject-stop-after", type=int, default=0)
     args = parser.parse_args(argv)
     if args.driver == "native-stream" and not args.include_old:
         parser.error("the standalone stock stream produces all four sources")
+    if args.checkpoints and not args.include_old:
+        parser.error("native checkpoints are bound to a full four-source run")
+    if args.inject_stop_after and not (args.checkpoints and args.driver == "native-stream"
+            and args.sample_codes and 0 < args.inject_stop_after < len(args.sample_codes)):
+        parser.error("interrupt injection requires a proper synchronized subset of a checkpointed sample")
     root = args.output.resolve()
     day = args.date
     observed = observe_scope_resources()
@@ -283,8 +298,6 @@ def main(argv=None):
     specs = load_formal_evaluation_specs(
         ROOT / "因子/algobench/configs/formal_evaluation_intraday_open5m_2025_2026h1_v1.yaml")
     intervals = specs.consumer_required_time_intervals(["intraday_open5m_vwap0944_0945_v1"], build_labels=False)
-    plan = QueryPlan.for_research(day, codes, tables=TABLES, columns_by_table=FORMAL_L2_COLUMNS_BY_TABLE,
-                                 data_time_intervals_by_table=_dated_query_intervals(day, intervals))
     resources = json.loads(args.resource_config.read_bytes())
     settings = resource_settings(resources)
     settings = replace(settings, compute_workers=min(settings.compute_workers, 16-settings.parser_threads_per_stream),
@@ -292,18 +305,35 @@ def main(argv=None):
     use_binding = args.driver == "binding"
     gate = load_frozen_gate_bundle(args.runtime, window_spec=specs.factor_windows["open5m_v1"]).gate if args.include_old else None
     structural = validate_structural_binding(runtime["structural_calibration"]) if args.include_old else None
+    checkpoints = NativeCheckpoints.initialize(args.checkpoints, dict(date=day, driver=args.driver,
+        runtime_sha256=sha256(args.runtime), library_sha256=manifest["library_sha256"],
+        executable_sha256=manifest["executable_sha256"], scope_sha256=baseline["identity"]["scientific_identity"]["feature_manifest_sha256"],
+        reference_sha256=reference["sha256"], stock_keys_sha256=content_hash(codes), input_preflight=sha256(args.input_preflight),
+        resource_config=sha256(args.resource_config))) if args.checkpoints else None
     consumer = AuxiliaryConsumer(str(core if use_binding else executable), use_binding,
-        runtime if args.include_old else None, gate, structural)
+        runtime if args.include_old else None, gate, structural, checkpoints)
     query = []
     root.mkdir(parents=True, exist_ok=False)
     mirror = collection_store(dict(root=baseline["output_root"], object_publication=baseline.get("object_publication")),
                               exchange="XSHE", hot_root=root / "reference")
     mirror.hot_root.mkdir(parents=True)
     started = perf_counter()
-    if args.driver == "native-stream":
-        payloads = native_stock_stream(consumer, plan, day, frozenset(codes), settings, query)
-        payloads = {code: payloads[code] for code in codes}
-    else:
+    payloads = {}
+    if checkpoints:
+        for code in codes:
+            state = checkpoints.load(code)
+            if state is not None:
+                encoded, metrics = state
+                payloads[code] = dict(sources=decode_sources(encoded, day, code, old=True), **metrics)
+    reused = len(payloads)
+    missing = tuple(code for code in codes if code not in payloads)
+    if missing:
+        plan = QueryPlan.for_research(day, missing, tables=TABLES, columns_by_table=FORMAL_L2_COLUMNS_BY_TABLE,
+                                     data_time_intervals_by_table=_dated_query_intervals(day, intervals))
+    if missing and args.driver == "native-stream":
+        payloads.update(native_stock_stream(consumer, plan, day, frozenset(missing), settings, query,
+                                           stop_after=args.inject_stop_after))
+    elif missing:
         scheduler = DailyScheduler(settings, telemetry_sink=lambda row: query.append(asdict(row)),
                                    stop_on_failed_streaming_date=True)
         scheduler.register("auxiliary", consumer)
@@ -311,10 +341,9 @@ def main(argv=None):
                             failure_path=root / "scheduler-failures.jsonl")
         records = {row.code: row for row in run.tasks}
         if (len(run.dates) != 1 or run.dates[0].status not in ("done", "complete")
-                or len(records) != len(run.tasks) or set(records) != set(codes)):
+                or len(records) != len(run.tasks) or set(records) != set(missing)):
             raise ValueError(f"auxiliary scheduler did not complete the registered stock pool: {run.dates!r}")
-        payloads = {}
-        for code in codes:
+        for code in missing:
             row = records[code]
             if row.status == "skipped_no_data":
                 payloads[code] = consumer(empty_stock(day, code)).payload
@@ -322,6 +351,7 @@ def main(argv=None):
                 payloads[code] = row.payload
             else:
                 raise ValueError(f"auxiliary stock status differs: {day}/{code}: {row.error}")
+    payloads = {code: payloads[code] for code in codes}
     ready = perf_counter()
     comparisons = {}
     panels = {}
@@ -375,6 +405,7 @@ def main(argv=None):
     atomic_write_json(root / "comparison.json", dict(schema_version=schema,
         date=day, driver=args.driver, accepted=accepted, coverage="sample" if args.sample_codes else "full_pool",
         scientific_audits_checked=False,
+        stock_checkpoints=dict(reused=reused, newly_scored=len(missing), identity=checkpoints.identity if checkpoints else None),
         sources=comparisons, revision=manifest["revision"], library_sha256=manifest["library_sha256"],
         reference_receipt_sha256=reference["sha256"], input_preflight_sha256=sha256(args.input_preflight),
         runtime_sha256=sha256(args.runtime), universe_sha256=content_hash(codes), queries=query,
