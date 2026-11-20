@@ -749,6 +749,40 @@
       ]
     }
   },
+  "cancel_to_marketable": {
+    "revision": "3e4b96d2fad6a97477ed91e9934d1c057b651701",
+    "date": "2024-03-20",
+    "code": "002085",
+    "run_path": "/home/wangly/.local/state/sirui/szse344-cpp-20261120-01a1f4b7/execution-2024-03-20-002085-r01.json",
+    "run_sha256": "47affc94cc1cee3da3d1a0210835320de3313d09c0cc8d1adab53fe786c0c75a",
+    "guard_path": "/home/wangly/hdd-store/outputs/sirui/algobench/reports/guard/szse344-execution-2024-03-20-002085-r01_20261120T024815Z_067db8f5b07d40cfbcbf9ebdf9f0d09f.json",
+    "guard_sha256": "177c9ecb5593d831ae9b25e3a724e18d3282087dc95c311d270826b9725e12f4",
+    "scope_memory_peak_bytes": 1399914496,
+    "build_sha256": "13348264650a8a63d8a141ab42db282a86baeca863cc08bcd1f4e7ba09729b01",
+    "library_sha256": "d5523ea65f4bca5261c69ab1f5025350281274e74acc16e8e3f5fd54c1b7e155",
+    "runtime_sha256": "5b608dd623287cce07666741b6d158230c8aa43b7323e48d77181dd6bc0c6aeb",
+    "native_wall_seconds": 0.49101465940475464,
+    "orders": 71749,
+    "output_sha256": "f1617886ed0a183fe671a25243dcef7260686ecb98aea5e84cd7c5f8a34ac8ea",
+    "python_wall_seconds": 7.532786305993795,
+    "raw_tables_persisted": false,
+    "rows": 26,
+    "winners_per_factor": [
+      10285,
+      10215,
+      10033,
+      10285,
+      10285,
+      10283,
+      10283,
+      10283,
+      10285,
+      10285,
+      10285,
+      10285,
+      10215
+    ]
+  },
   "fifo_and_repost": {
     "priority-2024-03-20-002085": {
       "date": "2024-03-20",
