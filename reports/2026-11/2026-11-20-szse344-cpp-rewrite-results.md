@@ -87,7 +87,7 @@ F19 的买卖两列在 002085 的完整窗口上逐位通过，含分子、分�
 
 F32、F34、F35、F37 的 8 个方向列复用同一订单链和原生 FIFO。002085 样本在相同匹配边上核对改价、队列改善、成本节省、执行完成及其归约审计，连同前 6 列共 14 列逐位通过。C++ 按 CPython 的补偿求和顺序归约正式链统计，再按正式方向矩阵顺序求分子。单股进程实测 0.428 秒。[订单链扩展凭证](2026-11-20-szse344-cpp-rewrite-evidence/opening-source-probes.json) · [CPython 3.14 求和源码](https://raw.githubusercontent.com/python/cpython/v3.14.0/Python/bltinmodule.c)
 
-F28、F33 和 F36 从生成候选时已有的委托前报价、可成交性和同一组订单链计算，在 002085 的完整窗口逐位通过。六个新增方向列和此前的 14 列共同核对因子值、分子分母及可观测性。参考调用 `component_scores`、`_bbo_follow_residual` 和 `score_aggressive_escalation_run`。单股完整探针耗时 0.403 秒。[订单链十组因子凭证](2026-11-20-szse344-cpp-rewrite-evidence/chains.json)
+F28、F33 和 F36 从生成候选时已有的委托前报价、可成交性和同一组订单链计算。F38、F41 再对每条入选边查询 12 项盘口冲击，按链归约响应及相邻订单间隔。002085 的 12 组订单链因子共 24 个方向列，因子值、分子分母和可观测性逐位一致。参考调用 `component_scores`、`_bbo_follow_residual` 和 `_unified_response_scores_for_edges`。完整探针耗时 0.490 秒，并复核了 12 个基础响应方向列。[订单链因子凭证](2026-11-20-szse344-cpp-rewrite-evidence/chains.json)
 
 F26、F27 的四个方向列在三只真实股票的完整窗口通过。原生以正式主动腿、同侧顺序、3.11 秒和 10% 整数数量门槛组簇，保留严格右删失。002085、300059、001391 的簇数分别是 25,549、100,500、94,045。四列及分子、分母、可观测性与已注册的相邻版本评分函数逐位一致。[主动成交簇凭证](2026-11-20-szse344-cpp-rewrite-evidence/opening-source-probes.json)
 
