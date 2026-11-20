@@ -120,18 +120,20 @@ public:
     std::vector<std::int64_t> order_ahead, cancel_ahead, cancel_best;
     std::vector<std::int64_t> terminal_time, terminal_sequence;
     std::vector<double> marketability, execution_speed;
+    bool off_tick_axis = false;
 
 private:
     static double price_or_missing(std::int64_t value) {
         return value > 0 ? static_cast<double>(value) : missing;
     }
 
-    static double ticks(std::int64_t raw, std::int64_t units, bool allow_zero) {
+    double ticks(std::int64_t raw, std::int64_t units, bool allow_zero) {
         if (raw < 0 || (!allow_zero && raw == 0)) return missing;
-        if (raw % units || raw > (1LL << 53)) {
-            throw std::runtime_error("candidate price differs from the verified quote tick lattice");
+        if (raw > (1LL << 53)) {
+            throw std::runtime_error("candidate raw quote exceeds the exact float64 integer range");
         }
-        return static_cast<double>(raw / units);
+        off_tick_axis |= raw % units != 0;
+        return static_cast<double>(raw) / static_cast<double>(units);
     }
 };
 
@@ -289,6 +291,42 @@ void validate_candidate_options(const CandidateOptions& options) {
     }
 }
 
+void validate_candidate_ticks(const CandidateStock& stock) {
+    const auto integral = [](double value) { return !std::isfinite(value) || value == std::trunc(value); };
+    const auto require = [&](double value) {
+        if (!integral(value)) throw std::runtime_error("consumed candidate quote differs from the verified tick lattice");
+    };
+    const auto& i = stock.integer;
+    const auto& f = stock.floating;
+    // The production projector checks the selected operands after the identity and sequence gates.
+    CandidateCursor probe(stock);
+    for (std::int64_t cancel = 0; cancel < stock.cancels; ++cancel) {
+        probe.cancel = cancel;
+        const auto old = i[StockColumns::cancel_owner][cancel];
+        for (auto at = i[StockColumns::window_start][cancel]; at < i[StockColumns::window_end][cancel]; ++at) {
+            const auto next = i[StockColumns::axis][at];
+            if (!probe.event_eligible(next) || stock.side[old] != stock.side[next] || i[StockColumns::order_id][old] == i[StockColumns::order_id][next]
+                    || i[StockColumns::submit_seq][next] <= i[StockColumns::submit_seq][old]
+                    || i[StockColumns::submit_time][next] < i[StockColumns::submit_time][old]) continue;
+            const auto kind = stock.kind[next];
+            if (kind == static_cast<int>(OrderType::market) + 1) continue;
+            if (kind == static_cast<int>(OrderType::limit) + 1) {
+                require(f[StockColumns::submit_ticks][next]);
+                if (stock.kind[old] == 1) require(f[StockColumns::submit_ticks][old]);
+            }
+            require(f[stock.side[old] == 1 ? StockColumns::ask_ticks : StockColumns::bid_ticks][next]);
+            require(f[kind == 1 ? StockColumns::submit_ticks : StockColumns::effective_ticks][next]);
+        }
+    }
+    CandidateCursor validation(stock);
+    CandidateCounts counts{};
+    validation.advance(INT64_MAX, counts.data(), [&](const CandidateRow& row, std::int64_t) {
+        const auto old = i[StockColumns::cancel_owner][row.cancel];
+        if (stock.kind[old] == 1) require(f[StockColumns::submit_ticks][old]);
+        require(f[StockColumns::spread_ticks][row.cancel]);
+    });
+}
+
 template<class Consumer>
 auto with_candidate_cursor(StockColumns& stock, const CandidateOptions& options, const Consumer& consume) {
     const auto canonical = stock.add_windows(options);
@@ -304,6 +342,7 @@ auto with_candidate_cursor(StockColumns& stock, const CandidateOptions& options,
         options.event_limit, options.wall_limit_ns, canonical, options.workspace_limit,
         options.quantity_fraction, options.price_limit, integer.data(), floating.data(),
         stock.side.data(), stock.kind.data()};
+    if (stock.off_tick_axis) validate_candidate_ticks(input);
     CandidateCursor cursor(input);
     return consume(cursor);
 }
