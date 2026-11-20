@@ -2,8 +2,6 @@
 #include "opening_math.hpp"
 
 #define POCKETFFT_NO_MULTITHREADING
-#include "pocketfft_hdronly.h"
-
 #include <algorithm>
 #include <cmath>
 #include <complex>
@@ -11,6 +9,12 @@
 #include <numbers>
 #include <numeric>
 #include <stdexcept>
+
+#if defined(__GNUC__) && !defined(__clang__)
+#pragma GCC diagnostic push
+#pragma GCC diagnostic ignored "-Wmaybe-uninitialized"
+#endif
+#include "pocketfft_hdronly.h"
 
 extern "C" double scipy_cblas_ddot64_(std::int64_t length, const double* lhs, std::int64_t lx,
                                       const double* rhs, std::int64_t rx);
@@ -58,6 +62,10 @@ std::vector<double> heat_smooth(std::vector<double> probabilities, std::span<con
                   spectrum.data(), probabilities.data(), 1.0 / static_cast<double>(width), 1);
     return probabilities;
 }
+
+#if defined(__GNUC__) && !defined(__clang__)
+#pragma GCC diagnostic pop
+#endif
 
 double cross_fit(std::span<const double> even, std::span<const double> odd, std::span<const double> heat) {
     const auto n_even = std::accumulate(even.begin(), even.end(), 0.0);
