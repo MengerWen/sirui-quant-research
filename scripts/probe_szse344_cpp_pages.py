@@ -1245,7 +1245,68 @@ def compare_order_contexts(exe, day, code, tables, page_rows, *, runtime, candid
         python_wall_seconds=reference_time, output_sha256=hashlib.sha256(result).hexdigest())
 
 
-def compare_scored_orders(exe, day, code, tables, page_rows, *, runtime_path, reference, hot_root, proxies=False, purposes=False):
+def explain_scored_orders(day, code, tables, orders, stock, *, runtime_path, gate, window, hot_root, config):
+    from unittest.mock import patch
+
+    from algobench import formal_engine
+    from algobench.config import load_config
+    from algobench.formal_corrected344_manifest import CURRENT_METHOD_SCOPE
+    from algobench.formal_f40_execution import F40Execution
+    from algobench.formal_panel import FormalPanelConsumer
+    from algobench.replay_options import CUTOFF_REPLAY, ReplayOptions
+    from snapshot.scheduler import CodeDayInput
+
+    collected = {}
+    original = formal_engine.build_formal_proxy_bank
+
+    def capture(**options):
+        if collected:
+            raise ValueError("unexpected repeated A stock reduction")
+        collected.update(options)
+        return original(**options)
+
+    consumer = FormalPanelConsumer(cfg=load_config(config), output_root=hot_root / "engine",
+        preregister_path=ROOT / "PLAN/factor_preregister_intraday_open5m_raw_bank_v5.yaml",
+        feature_manifest_path=CURRENT_METHOD_SCOPE, frozen_parameters_path=runtime_path, phase="evaluation",
+        train_artifact_mode="sufficient", pair_scoring_mode="stream", event_replay_mode="fused",
+        response_execution_mode="optimized", stock_scoring_mode="matrix", order_audit_storage="summary",
+        share_depth_replay=True, derived_scratch_root=hot_root / "derived", derived_run_id="reference-diagnostics",
+        window_spec=window, candidate_gate_config=gate.gate, frozen_gate_bundle_hash=gate.bundle_sha256,
+        replay_options=ReplayOptions(CUTOFF_REPLAY, True),
+        f40_resources=F40Execution(matching_lock=str(hot_root / "matching.lock"), candidate_memory_bytes=1024**3,
+                                  business_revision=revision()))
+    with patch.object(formal_engine, "build_formal_proxy_bank", capture):
+        reference = consumer(CodeDayInput(date=day, code=code, **tables)).payload["row"].iloc[0]
+    matrix = collected["scorer_scores"]
+    aliases = orders.column_names[4:]
+    compare_numeric("A lifecycle order ids", matrix.order_ids, orders["order_id"].to_numpy())
+    values = orders.select(aliases).to_pandas().to_numpy(np.float64)
+    expected = matrix.contributions[:, [matrix.column_index[name] for name in aliases]]
+    low, high = (orders[name].to_numpy() for name in ("observed_low", "observed_high"))
+    actual_mask = np.column_stack([((low if i < 64 else high) >> (i % 64)) & 1 for i in range(len(aliases))]).astype(bool)
+    expected_mask = matrix.available[:, [matrix.column_index[name] for name in aliases]]
+    differences = {}
+    for i, name in enumerate(aliases):
+        mask_delta = np.flatnonzero(actual_mask[:, i] != expected_mask[:, i])
+        value_delta = np.flatnonzero(values[:, i].view(np.uint64) != expected[:, i].view(np.uint64))
+        if not len(mask_delta) and not len(value_delta):
+            continue
+        differences[name] = dict(mask_differences=len(mask_delta), value_differences=len(value_delta), examples=[
+            dict(order_id=int(matrix.order_ids[j]), reference=float(expected[j, i]), native=float(values[j, i]),
+                 reference_mask=bool(expected_mask[j, i]), native_mask=bool(actual_mask[j, i]))
+            for j in np.union1d(mask_delta, value_delta)[:4]])
+    old_columns = sorted(set(stock.index) & set(reference.index) - {"date", "code"})
+    expected_panel = stock[old_columns].to_numpy(np.float64)
+    replayed_panel = reference[old_columns].to_numpy(np.float64)
+    panel_same = ((np.isnan(expected_panel) & np.isnan(replayed_panel))
+                  | (expected_panel.view(np.uint64) == replayed_panel.view(np.uint64)))
+    return dict(registered_scorers=len(matrix.names), orders=len(matrix.order_ids), per_order_differences=differences,
+        reference_panel_columns=len(old_columns), reference_panel_differences=[
+            name for name, same in zip(old_columns, panel_same, strict=True) if not same])
+
+
+def compare_scored_orders(exe, day, code, tables, page_rows, *, runtime_path, reference, hot_root, proxies=False,
+                          purposes=False, diagnostic_config=None):
     from dataclasses import replace
 
     from algobench.formal_aggregation import HorizonSpec
@@ -1278,7 +1339,8 @@ def compare_scored_orders(exe, day, code, tables, page_rows, *, runtime_path, re
     specs = load_formal_evaluation_specs(
         ROOT / "因子/algobench/configs/formal_evaluation_intraday_open5m_2025_2026h1_v1.yaml")
     window = specs.factor_windows["open5m_v1"]
-    gate = load_frozen_gate_bundle(runtime_path, window_spec=window).gate
+    bundle = load_frozen_gate_bundle(runtime_path, window_spec=window)
+    gate = bundle.gate
     tick = resolve_quote_tick_metadata(date=day, code=code)
     groups = runtime["structural_calibration"]["parameter_groups"]
     params = ScoreParameters.from_mapping(opening_score_parameters(runtime),
@@ -1367,11 +1429,15 @@ def compare_scored_orders(exe, day, code, tables, page_rows, *, runtime_path, re
             compare_direction(alias, side, value)
     if purposes and matched != retained:
         raise ValueError("opening source inventory differs from scope v3: " + repr(sorted(retained - matched)))
+    diagnosis = None
+    if diagnostic_config is not None:
+        diagnosis = explain_scored_orders(day, code, tables, orders, stock, runtime_path=runtime_path,
+            gate=bundle, window=window, hot_root=hot_root, config=diagnostic_config)
     return dict(orders=orders.num_rows, scorers=len(aliases), source_columns=len(matched),
         exact_columns=len(matched) - len(discrepancies), discrepancies=discrepancies,
         input_tables=identities, pages=pages, native_wall_seconds=elapsed,
         output_sha256=hashlib.sha256(result).hexdigest(), reference_panel_sha256=artifact["sha256"],
-        reference_receipt_sha256=reference_item["sha256"])
+        reference_receipt_sha256=reference_item["sha256"], diagnosis=diagnosis)
 
 
 def compare_bbo_matches(exe, day, code, tables, page_rows, *, gate, runtime, candidate_build):
@@ -1970,6 +2036,7 @@ def main():
     run.add_argument("--opening-scored-orders", action="store_true")
     run.add_argument("--opening-proxy-orders", action="store_true")
     run.add_argument("--opening-full-orders", action="store_true")
+    run.add_argument("--scored-order-reference-config", type=Path)
     run.add_argument("--accepted-reference", type=Path)
     run.add_argument("--reference-hot-root", type=Path)
     run.add_argument("--f40-assignment-budget-mib", type=int, default=0)
@@ -2059,7 +2126,8 @@ def main():
         if args.opening_scored_orders or args.opening_proxy_orders or args.opening_full_orders:
             cases["opening_scored_orders"] = compare_scored_orders(exe, day, code, data, 65536,
                 runtime_path=args.runtime, reference=args.accepted_reference, hot_root=args.reference_hot_root,
-                proxies=args.opening_proxy_orders, purposes=args.opening_full_orders)
+                proxies=args.opening_proxy_orders, purposes=args.opening_full_orders,
+                diagnostic_config=args.scored_order_reference_config)
         if args.opening_bbo_matches or args.opening_response_templates:
             from algobench.formal_engine import load_frozen_gate_bundle
 
