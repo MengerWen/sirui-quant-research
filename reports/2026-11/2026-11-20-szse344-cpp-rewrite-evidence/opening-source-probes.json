@@ -918,6 +918,30 @@
       "rows": 120108
     }
   ],
+  "extended_order_chains": {
+    "date": "2024-03-20",
+    "code": "002085",
+    "run_path": "/home/wangly/.local/state/sirui/szse344-cpp-20261120-01a1f4b7/chain-2024-03-20-002085-r03.json",
+    "run_sha256": "65e1707b942afd97ef694cc98a7f915dfac2bff248bdabea4c5c83389f057a68",
+    "guard_path": "/home/wangly/hdd-store/outputs/sirui/algobench/reports/guard/szse344-chain-2024-03-20-002085-r03_20261120T032401Z_7b78210199d448a887549b4e41eee8ee.json",
+    "guard_sha256": "17cae3985e02f0a876840e60c5cd7f2af94965330e98e7c2702d0c2e7b130ef4",
+    "scope_memory_peak_bytes": 1347616768,
+    "guard_exit_code": 0,
+    "revision": "f3fbfff84ddcc9e9d3b38e589d74659892fcd8b0",
+    "runtime_sha256": "5b608dd623287cce07666741b6d158230c8aa43b7323e48d77181dd6bc0c6aeb",
+    "build_sha256": "8cdc21588b7b3060f5c483782c37640a64db4e41fa5311ea9300c1bbdda21cb2",
+    "library_sha256": "4630add58adaacd7d815929fd83d4e79f68d875ad38cae9d4efbe28ab8e07c0d",
+    "chain_counts": {
+      "components": 7002,
+      "edges": 10285,
+      "valid_paths": 58
+    },
+    "native_wall_seconds": 0.4276364352554083,
+    "output_sha256": "ce661b780101f0e331c86049e7c734fd2bb034e3a155914f4946591f58496ee2",
+    "python_wall_seconds": 3.887253876775503,
+    "raw_tables_persisted": false,
+    "rows": 14
+  },
   "order_chains": {
     "date": "2024-03-20",
     "code": "002085",
