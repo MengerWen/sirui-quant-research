@@ -194,7 +194,7 @@ Score score_order(const Event& event, const Order& info, const OrderState& state
 }  // namespace
 
 DepthFactors opening_depth_factors(std::span<const Event> events, const ReplayPlan& plan, std::int64_t day) {
-    opening_math::require_frozen_depth_math();
+    opening_math::require_frozen_svml();
     OpeningReplay replay(events, plan, day);
     std::vector<OrderState> orders(plan.orders.size());
     std::vector<Checkpoint> checkpoints;

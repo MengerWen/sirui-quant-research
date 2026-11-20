@@ -4,6 +4,9 @@
 
 #include "opening_replay.hpp"
 #include "opening_depth.hpp"
+#ifdef SZSE344_OPENING_PHASE
+#include "opening_cancel_phase.hpp"
+#endif
 #ifdef SZSE344_OPENING_CANDIDATES
 #include "opening_candidates.hpp"
 #endif
@@ -268,6 +271,36 @@ std::shared_ptr<arrow::RecordBatch> encode_opening_depth(const std::vector<Event
     return batch;
 }
 
+#ifdef SZSE344_OPENING_PHASE
+std::shared_ptr<arrow::RecordBatch> encode_opening_phase(const std::vector<Event>& events,
+                                                       const szse344::ReplayPlan& plan, std::int64_t day) {
+    IntegerBatch audit{"factor_index", "direction", "eligible_orders", "cancel_orders", "cancel_events",
+        "event_pair_weight", "cross_order_pair_weight", "nonempty_phase_bins_500ms", "nonempty_cycles_500ms",
+        "cross_cycle_pair_weight_500ms", "nonempty_phase_bins_1000ms", "nonempty_cycles_1000ms",
+        "cross_cycle_pair_weight_1000ms"};
+    arrow::DoubleBuilder values, effective;
+    const auto result = szse344::opening_cancel_phase(events, plan, day);
+    for (std::size_t side = 0; side < result.size(); ++side) {
+        const auto& data = result[side];
+        const auto short_period = data.periods[0], long_period = data.periods[1];
+        for (std::size_t i = 0; i < data.values.size(); ++i) {
+            audit.append({static_cast<std::int64_t>(i), static_cast<std::int64_t>(side),
+                data.eligible_orders, data.cancel_orders, data.cancel_events, data.event_pairs,
+                data.cross_order_pairs, short_period.nonempty_phases, short_period.nonempty_cycles,
+                short_period.cross_cycle_pairs, long_period.nonempty_phases, long_period.nonempty_cycles,
+                long_period.cross_cycle_pairs});
+            checked(values.Append(data.values[i]));
+            checked(effective.Append(data.effective_orders));
+        }
+    }
+    auto batch = audit.finish();
+    batch = checked(batch->AddColumn(batch->num_columns(), arrow::field("value", arrow::float64()),
+        checked(values.Finish())));
+    return checked(batch->AddColumn(batch->num_columns(), arrow::field("n_eff", arrow::float64()),
+        checked(effective.Finish())));
+}
+#endif
+
 #ifdef SZSE344_OPENING_CANDIDATES
 template <class T>
 T parse_number(std::string_view value) {
@@ -397,14 +430,20 @@ void run(std::string_view mode, [[maybe_unused]] char** config) {
     } else {
         szse344::keep_opening_events(events, day);
         const auto plan = szse344::make_replay_plan(events, day, evidence);
-        if (mode == "opening-depth") batch = encode_opening_depth(events, plan, day);
-        else
-#ifdef SZSE344_OPENING_CANDIDATES
-        if (mode == "opening-candidates") batch = encode_opening_candidates(events, plan, day, config);
-        else
+        if (mode == "opening-depth") {
+            batch = encode_opening_depth(events, plan, day);
+#ifdef SZSE344_OPENING_PHASE
+        } else if (mode == "opening-phase") {
+            batch = encode_opening_phase(events, plan, day);
 #endif
-        batch = mode == "opening-plan" ? encode_opening_plan(events, plan)
-                                       : encode_opening_book(events, plan, day);
+#ifdef SZSE344_OPENING_CANDIDATES
+        } else if (mode == "opening-candidates") {
+            batch = encode_opening_candidates(events, plan, day, config);
+#endif
+        } else {
+            batch = mode == "opening-plan" ? encode_opening_plan(events, plan)
+                                           : encode_opening_book(events, plan, day);
+        }
     }
     auto sink = checked(arrow::io::BufferOutputStream::Create());
     auto writer = checked(arrow::ipc::MakeStreamWriter(sink, batch->schema()));
@@ -433,8 +472,11 @@ int main(int argc, char** argv) {
             return 0;
         }
 #endif
-        if (argc > 2 || (mode != "events" && mode != "opening-plan" && mode != "opening-book"
-                        && mode != "opening-depth")) {
+        bool valid = mode == "events" || mode == "opening-plan" || mode == "opening-book" || mode == "opening-depth";
+#ifdef SZSE344_OPENING_PHASE
+        valid = valid || mode == "opening-phase";
+#endif
+        if (argc > 2 || !valid) {
             throw std::runtime_error("invalid SZSE page executable mode or options");
         }
         run(mode, nullptr);

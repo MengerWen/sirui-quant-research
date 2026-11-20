@@ -59,6 +59,8 @@ C++ 开盘回放实现 v7 合同的初始撮合分类、即时撤余、同频道
 
 深度 24 列沿用 `project_depth_match_events` 和 `aggregate_depth_match` 的经济订单域、执行确认、委托提交前价量、严格一秒回看及原分母。独立程序从盘口计算可观测性、分子、缺失原因、近期权重和持续性熵。生产 NumPy 的双精度数组 `exp2`、`log` 使用已锁定的 AVX-512 SVML 实现，原生程序绑定同一源码校验和，以复核该平台上的逐位结果。[深度定义](../../因子/algobench/src/algobench/depth_match_registry.py) · [NumPy 数学分派](https://raw.githubusercontent.com/numpy/numpy/v2.4.6/numpy/_core/src/umath/loops_umath_fp.dispatch.c.src)
 
+买卖撤单分别使用 `build_cancel_phase_lifecycle` 和 `build_cancel_phase_event_table` 的原始订单域、数量守恒、10 毫秒网格和 1 至 10 秒排他年龄上界。原生计算复用 NumPy 2.4.6 对应的 PocketFFT、OpenBLAS 和 SVML，保留周期汇总、256 订单分块及热核顺序，并输出分母审计。撤单来源的经济域与候选可见量投影各按其正式定义计算。[撤单定义](../../因子/algobench/src/algobench/cancel_phase_registry.py) · [NumPy FFT 接口](https://raw.githubusercontent.com/numpy/numpy/v2.4.6/numpy/fft/_pocketfft_umath.cpp)
+
 | 股票 | Python 规范化（毫秒） | Python 打包页（毫秒） | C++ 子进程（毫秒） | SVML 共享库评分加选优（毫秒） | SVML 独立进程评分加选优（毫秒） |
 | --- | ---: | ---: | ---: | ---: | ---: |
 | 002085 | 81.9 | 126.4 | 68.4 | 3.17 | 20.25 |

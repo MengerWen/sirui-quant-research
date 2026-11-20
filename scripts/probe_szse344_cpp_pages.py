@@ -6,6 +6,7 @@ from dataclasses import asdict
 import hashlib
 import json
 from pathlib import Path
+from shutil import copyfile
 import struct
 import subprocess
 import time
@@ -36,6 +37,12 @@ DEPTH_SVML_FILES = {
     "linux/avx512/svml_z0_exp2_d_ha.s": "c7bee9116061694cc7b85ff6071333b3e36c9e25c6eb64ca9c6b54cbe2902022",
     "linux/avx512/svml_z0_log_d_ha.s": "24708becd6d7676ddc33c4030ed8a3bed86f82614a4eaf017f74017b3a3cc995",
 }
+PHASE_SOURCES = (SOURCE.with_name("opening_cancel_phase.cpp"), SOURCE.with_name("opening_cancel_phase.hpp"))
+POCKETFFT_REVISION = "33ae5dc94c9cdc7f1c78346504a85de87cadaa12"
+POCKETFFT_FILES = {
+    "pocketfft_hdronly.h": "50f4ddbe60432325f560c706b6f1c49f9e0949fc7f20ae6499f2299e37d9790c",
+    "LICENSE.md": "a85ca13fdf90160b64a0698215868c13b74d835ad0a4e2ba44713b8c5058a056",
+}
 CANDIDATE_SOURCES = (SOURCE.with_name("opening_candidates.cpp"), SOURCE.with_name("opening_candidates.hpp"),
                      ROOT / "因子/algobench/native/pair_engine.cpp")
 EXE = "szse344_page_probe"
@@ -48,7 +55,7 @@ EVENT_SCHEMA = pa.schema([
 ])
 
 
-def build(output, compiler, *, with_candidates=False, svml_source=None):
+def build(output, compiler, *, with_candidates=False, svml_source=None, pocketfft_source=None):
     output.mkdir(parents=True, exist_ok=False)
     directory = Path(pa.get_library_dirs()[0]).resolve()
     libraries = sorted(directory.glob("libarrow.so.*"))
@@ -61,14 +68,34 @@ def build(output, compiler, *, with_candidates=False, svml_source=None):
             "-isystem", pa.get_include(), str(library), f"-Wl,-rpath,{directory}", "-o", str(exe)]
     if with_candidates:
         argv[1:1] = ["-DSZSE344_OPENING_CANDIDATES", str(CANDIDATE_SOURCES[0])]
-    svml = None
+    if pocketfft_source is not None and svml_source is None:
+        raise ValueError("cancel phase requires the matching NumPy FFT and SVML dependencies")
+    phase = svml = None
     if svml_source is not None:
         svml_source = svml_source.resolve(strict=True)
-        files = {name: sha256(svml_source / name) for name in DEPTH_SVML_FILES}
-        if files != DEPTH_SVML_FILES:
-            raise ValueError("depth math sources differ from the frozen NumPy SVML inputs")
+        expected_files = dict(DEPTH_SVML_FILES)
+        if pocketfft_source is not None:
+            exp = "linux/avx512/svml_z0_exp_d_ha.s"
+            expected_files[exp] = SVML_FILES[exp]
+        files = {name: sha256(svml_source / name) for name in expected_files}
+        if files != expected_files:
+            raise ValueError("math sources differ from the frozen NumPy SVML inputs")
         argv[1:1] = ["-DSZSE344_DEPTH_SVML", *(str(svml_source / name) for name in files if name.endswith(".s"))]
         svml = dict(revision=SVML_REVISION, source=str(svml_source), files=files)
+    if pocketfft_source is not None:
+        pocketfft_source = pocketfft_source.resolve(strict=True)
+        if {name: sha256(pocketfft_source / name) for name in POCKETFFT_FILES} != POCKETFFT_FILES:
+            raise ValueError("PocketFFT sources differ from the NumPy 2.4.6 submodule")
+        libraries = sorted((Path(np.__file__).resolve().parents[1] / "numpy.libs").glob("libscipy_openblas64_*.so"))
+        if np.__version__ != "2.4.6" or len(libraries) != 1:
+            raise ValueError("cancel phase must link the frozen NumPy 2.4.6 OpenBLAS")
+        blas = libraries[0]
+        argv[1:1] = ["-DSZSE344_OPENING_PHASE", str(PHASE_SOURCES[0]), "-isystem", str(pocketfft_source)]
+        argv.extend((str(blas), f"-Wl,-rpath,{blas.parent}"))
+        phase = dict(source=str(pocketfft_source), revision=POCKETFFT_REVISION, files=POCKETFFT_FILES,
+                     blas_path=str(blas), blas_sha256=sha256(blas),
+                     cpp_sources={path.name: sha256(path) for path in PHASE_SOURCES})
+        copyfile(pocketfft_source / "LICENSE.md", output / "POCKETFFT-LICENSE.md")
     started = time.perf_counter()
     subprocess.run(argv, check=True)
     atomic_write_json(output / "BUILD.json", dict(
@@ -77,6 +104,7 @@ def build(output, compiler, *, with_candidates=False, svml_source=None):
         replay_source_sha256={path.name: sha256(path) for path in REPLAY_SOURCES},
         depth_source_sha256={path.name: sha256(path) for path in DEPTH_SOURCES},
         depth_svml=svml,
+        cancel_phase=phase,
         candidate_source_sha256={path.name: sha256(path) for path in CANDIDATE_SOURCES} if with_candidates else {},
         compiler=subprocess.check_output([compiler, "--version"], text=True).splitlines()[0],
         arrow=dict(version=pa.__version__, path=str(library), sha256=sha256(library)),
@@ -274,7 +302,7 @@ def compare_opening(exe, day, code, tables, page_rows, *, channel_rows=()):
                 raw_tables_persisted=False, channel_evidence_rows=len(channel_rows))
 
 
-def synthetic_opening(exe, *, candidate_build=None, check_depth=False):
+def synthetic_opening(exe, *, candidate_build=None, check_depth=False, check_phase=False):
     day, code = "2026-03-19", "000001"
 
     def frames(orders, trades=(), cancels=()):
@@ -337,6 +365,17 @@ def synthetic_opening(exe, *, candidate_build=None, check_depth=False):
                              ("cutoff", unresolved), ("cutoff_closes_by_price", proved_by_price),
                              ("no_visible_orders", own_best)):
             cases["depth_" + name] = compare_depth(exe, day, code, dict(zip(TABLES, source, strict=True)), 2)
+    if check_phase:
+        varied = frames([
+            (1, 11, "B", 600, 9.99, "L", "09:30:00"),
+            (2, 21, "S", 600, 10.01, "L", "09:30:00"),
+            (3, 12, "B", 600, 9.99, "L", "09:30:00.050"),
+            (4, 22, "S", 600, 10.01, "L", "09:30:00.100")], cancels=[
+            (5, 11, "B", 100, "09:30:01.010"), (6, 21, "S", 100, "09:30:01.500"),
+            (7, 12, "B", 100, "09:30:01.650"), (8, 21, "S", 100, "09:30:02.010"),
+            (9, 11, "B", 100, "09:30:02.700"), (10, 22, "S", 100, "09:30:03.110")])
+        for name, source in (("varied_cycles", varied), ("empty_age_window", market)):
+            cases["phase_" + name] = compare_phase(exe, day, code, dict(zip(TABLES, source, strict=True)), 2)
 
     def reject(source, channel_rows=()):
         payload, _, _ = envelope(dict(zip(TABLES, source, strict=True)), day, code, 1,
@@ -394,20 +433,51 @@ def compare_depth(exe, day, code, tables, page_rows):
                "entropy": audit.get(f"{name}__entropy", np.nan)}
         for field, value in row.items():
             expected.setdefault(field, []).append(value)
+    return compare_factor_columns(exe, "opening-depth", day, code, tables, page_rows, expected,
+                                  reference_seconds, orders=audit["N"])
+
+
+def compare_phase(exe, day, code, tables, page_rows):
+    from types import SimpleNamespace
+    from algobench.formal_cancel_source import CancellationConsumer
+    from algobench.cancel_phase_registry import cancel_phase_columns
+    from snapshot.replay.options import ReplayOptions, CUTOFF_REPLAY
+
+    started = time.perf_counter()
+    consumer = CancellationConsumer(replay_options=ReplayOptions(CUTOFF_REPLAY, True))
+    reference = consumer(SimpleNamespace(date=day, code=code, **tables)).payload["results"]
+    reference_seconds = time.perf_counter() - started
+    expected = {}
+    counts = ("eligible_orders", "cancel_orders", "cancel_events", "event_pair_weight",
+        "cross_order_pair_weight", "nonempty_phase_bins_500ms", "nonempty_cycles_500ms",
+        "cross_cycle_pair_weight_500ms", "nonempty_phase_bins_1000ms", "nonempty_cycles_1000ms",
+        "cross_cycle_pair_weight_1000ms")
+    for direction, side in enumerate(("buy", "sell")):
+        factors, audit, _ = reference[side]
+        for i, name in enumerate(cancel_phase_columns()):
+            row = {"factor_index": i, "direction": direction, **{field: audit[field] for field in counts},
+                   "value": factors[name], "n_eff": audit["n_eff"]}
+            for field, value in row.items():
+                expected.setdefault(field, []).append(value)
+    return compare_factor_columns(exe, "opening-phase", day, code, tables, page_rows, expected,
+        reference_seconds, events={side: reference[side][1]["cancel_events"] for side in ("buy", "sell")})
+
+
+def compare_factor_columns(exe, mode, day, code, tables, page_rows, expected, reference_seconds, **receipt):
     payload, pages, identities = envelope(tables, day, code, page_rows)
     started = time.perf_counter()
-    run = subprocess.run([str(exe), "opening-depth"], input=payload, check=True,
+    run = subprocess.run([str(exe), mode], input=payload, check=True,
                          stdout=subprocess.PIPE, timeout=60)
     native_seconds = time.perf_counter() - started
     with pa.ipc.open_stream(run.stdout) as decoded:
         actual = decoded.read_all()
-    if actual.num_rows != len(values) or actual.column_names != list(expected):
-        raise ValueError("depth source schema differs from the frozen 24-column contract")
+    if actual.num_rows != len(expected["value"]) or actual.column_names != list(expected):
+        raise ValueError(f"{mode} source schema differs from the frozen contract")
     for name, column in expected.items():
-        compare_numeric("depth " + name, np.asarray(column), actual[name].combine_chunks().to_numpy())
-    return dict(rows=actual.num_rows, orders=audit["N"], pages=pages, input_tables=identities,
+        compare_numeric(f"{mode} {name}", np.asarray(column), actual[name].combine_chunks().to_numpy())
+    return dict(rows=actual.num_rows, pages=pages, input_tables=identities,
                 python_wall_seconds=reference_seconds, standalone_wall_seconds=native_seconds,
-                output_sha256=hashlib.sha256(run.stdout).hexdigest(), raw_tables_persisted=False)
+                output_sha256=hashlib.sha256(run.stdout).hexdigest(), raw_tables_persisted=False, **receipt)
 
 
 def compare_candidates(exe, day, code, tables, page_rows, *, gate, candidate_build, full_audit, limit=4096):
@@ -490,6 +560,7 @@ def main():
     compiler.add_argument("--compiler", default="g++")
     compiler.add_argument("--with-candidates", action="store_true")
     compiler.add_argument("--svml-source", type=Path)
+    compiler.add_argument("--pocketfft-source", type=Path)
     run = modes.add_parser("compare")
     run.add_argument("--build", type=Path, required=True)
     run.add_argument("--output", type=Path, required=True)
@@ -497,13 +568,15 @@ def main():
     run.add_argument("--code")
     run.add_argument("--opening-replay", action="store_true")
     run.add_argument("--opening-depth", action="store_true")
+    run.add_argument("--opening-phase", action="store_true")
     run.add_argument("--candidate-reference-build", type=Path)
     run.add_argument("--runtime", type=Path)
     run.add_argument("--full-candidate-audit", action="store_true")
     args = parser.parse_args()
     args.build = args.build.resolve()
     if args.action == "build":
-        build(args.build, args.compiler, with_candidates=args.with_candidates, svml_source=args.svml_source)
+        build(args.build, args.compiler, with_candidates=args.with_candidates, svml_source=args.svml_source,
+              pocketfft_source=args.pocketfft_source)
         return 0
     if args.output.exists():
         raise FileExistsError("probe receipt already exists")
@@ -520,13 +593,21 @@ def main():
         raise ValueError("page decoder build inputs or executable changed")
     if bool(args.date) != bool(args.code):
         parser.error("--date and --code are required together")
-    if args.opening_depth and not args.opening_replay:
-        parser.error("depth comparison requires opening replay")
-    if args.opening_depth:
+    if (args.opening_depth or args.opening_phase) and not args.opening_replay:
+        parser.error("factor comparison requires opening replay")
+    if args.opening_depth or args.opening_phase:
         svml = manifest["depth_svml"]
-        if (not svml or svml["revision"] != SVML_REVISION or svml["files"] != DEPTH_SVML_FILES
-                or {name: sha256(Path(svml["source"]) / name) for name in DEPTH_SVML_FILES} != DEPTH_SVML_FILES):
-            raise ValueError("depth comparison requires the verified SVML build")
+        if (not svml or svml["revision"] != SVML_REVISION
+                or any(svml["files"].get(name) != val for name, val in DEPTH_SVML_FILES.items())
+                or {name: sha256(Path(svml["source"]) / name) for name in svml["files"]} != svml["files"]):
+            raise ValueError("factor comparison requires the verified SVML build")
+    if args.opening_phase:
+        phase = manifest["cancel_phase"]
+        if (not phase or phase["revision"] != POCKETFFT_REVISION or phase["files"] != POCKETFFT_FILES
+                or phase["cpp_sources"] != {path.name: sha256(path) for path in PHASE_SOURCES}
+                or sha256(phase["blas_path"]) != phase["blas_sha256"]
+                or {name: sha256(Path(phase["source"]) / name) for name in POCKETFFT_FILES} != POCKETFFT_FILES):
+            raise ValueError("phase comparison requires the verified PocketFFT and OpenBLAS build")
     if args.candidate_reference_build and (not candidate_sources or not args.opening_replay
             or bool(args.runtime) != bool(args.date)):
         parser.error("candidate comparison needs a candidate-enabled build and opening replay, with a frozen runtime on real inputs")
@@ -539,6 +620,8 @@ def main():
         cases = {"raw_page_batches": compare_stock(exe, day, code, data, 65536)}
         if args.opening_depth:
             cases["opening_depth"] = compare_depth(exe, day, code, data, 65536)
+        if args.opening_phase:
+            cases["opening_phase"] = compare_phase(exe, day, code, data, 65536)
         if args.candidate_reference_build:
             from algobench.formal_engine import load_frozen_gate_bundle
             specs = load_formal_evaluation_specs(
@@ -548,7 +631,8 @@ def main():
                 gate=gate, candidate_build=args.candidate_reference_build, full_audit=args.full_candidate_audit)
     elif args.opening_replay:
         day, code, queries = None, None, []
-        cases = synthetic_opening(exe, candidate_build=args.candidate_reference_build, check_depth=args.opening_depth)
+        cases = synthetic_opening(exe, candidate_build=args.candidate_reference_build,
+                                  check_depth=args.opening_depth, check_phase=args.opening_phase)
     else:
         day, code = "2026-03-19", "000001"
         data = synthetic(day, code)

@@ -1,6 +1,5 @@
 #pragma once
 
-#include <array>
 #include <span>
 #include <stdexcept>
 
@@ -8,19 +7,20 @@
 #include <immintrin.h>
 
 extern "C" __m512d __svml_exp28_ha(__m512d);
+extern "C" __m512d __svml_exp8_ha(__m512d);
 extern "C" __m512d __svml_log8_ha(__m512d);
 #endif
 
 namespace szse344 {
 namespace opening_math {
 
-inline void require_frozen_depth_math() {
+inline void require_frozen_svml() {
 #ifdef SZSE344_DEPTH_SVML
     if (__builtin_cpu_supports("avx512f") && __builtin_cpu_supports("avx512dq")
         && __builtin_cpu_supports("avx512bw") && __builtin_cpu_supports("avx512vl")
         && __builtin_cpu_supports("avx512cd") && __builtin_cpu_supports("fma")) return;
 #endif
-    throw std::runtime_error("opening depth factors require the frozen NumPy SVML math backend");
+    throw std::runtime_error("opening factors require the frozen NumPy SVML math backend");
 }
 
 #ifdef SZSE344_DEPTH_SVML
@@ -41,7 +41,7 @@ inline void depth_exp2([[maybe_unused]] std::span<double> values) {
 #ifdef SZSE344_DEPTH_SVML
     unary<__svml_exp28_ha, 0>(values);
 #else
-    require_frozen_depth_math();
+    require_frozen_svml();
 #endif
 }
 
@@ -49,7 +49,15 @@ inline void depth_log([[maybe_unused]] std::span<double> values) {
 #ifdef SZSE344_DEPTH_SVML
     unary<__svml_log8_ha, 1>(values);
 #else
-    require_frozen_depth_math();
+    require_frozen_svml();
+#endif
+}
+
+inline void phase_exp([[maybe_unused]] std::span<double> values) {
+#ifdef SZSE344_DEPTH_SVML
+    unary<__svml_exp8_ha, 0>(values);
+#else
+    require_frozen_svml();
 #endif
 }
 
