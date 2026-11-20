@@ -558,14 +558,26 @@ def main(argv=None):
             for key in ("differing_columns", "missing_fields")) for row in comparisons.values())
     input_comparison = None
     maxima_comparison = None
+    matching_comparison = None
     method_comparison = None
     if args.verify_signed_inputs:
         a_maxima = {}
+        a_matching = {}
         def collect_maxima(rows):
             for row in rows:
+                code = row["code"]
+                if code not in payloads:
+                    continue
                 directional = row.get("mechanism_audit", {}).get("directional_maxima")
-                if directional and row["code"] in payloads:
-                    a_maxima[row["code"]] = reference_opening_attribution(directional)
+                if directional:
+                    a_maxima[code] = reference_opening_attribution(directional)
+                f40 = row.get("f40_matching", [])
+                bbo = row.get("bbo_matching", [])
+                if len(f40) == 1 and len(bbo) == 2:
+                    a_matching[code] = dict(f40_episodes=f40[0]["episode_count"], f40_candidates=f40[0]["candidates"],
+                        f40_positive_edges=f40[0]["retained_candidates"], f40_matches=f40[0]["matched_edge_count"],
+                        bbo_edges=sum(item["matching_graph_edges"] for item in bbo),
+                        bbo_matches=sum(item["matched_edges"] for item in bbo))
         a_evidence = scientific_audits(baseline, audit_frame_identity=frame_exactness_identity, retained_exactness=None,
             proxy_maxima_reader=collect_maxima if args.include_old else None)
         a_inputs = {row["code"]: row["input_tables_sha256"] for row in a_evidence["exactness"]}
@@ -597,6 +609,16 @@ def main(argv=None):
                 different_stocks=len(maximum_differences), discrepancies=dict(list(maximum_differences.items())[:8]),
                 artifact_sha256=sha256(maxima_path))
             accepted = accepted and not maximum_differences
+            matching_differences = {}
+            for code, expected in sorted(a_matching.items()):
+                actual = payloads[code]["sources"]["matching"]
+                delta = {field: [value, actual[field]] for field, value in expected.items() if value != actual[field]}
+                if delta:
+                    matching_differences[code] = delta
+            matching_comparison = dict(compared_stocks=len(a_matching),
+                stocks_without_signed_counts=len(covered - a_matching.keys()),
+                differing_stocks=len(matching_differences), discrepancies=dict(list(matching_differences.items())[:12]))
+            accepted = accepted and not matching_differences
             daily_method_audit, method_comparison = compare_production_audit(mirror, day, payloads)
             atomic_write_json(root / "production-audit.json", daily_method_audit)
             accepted = accepted and not method_comparison["differing_stocks"]
@@ -606,6 +628,7 @@ def main(argv=None):
         scientific_audits_checked=False,
         signed_input_comparison=input_comparison,
         order_maxima_comparison=maxima_comparison,
+        matching_counts_comparison=matching_comparison,
         production_method_comparison=method_comparison,
         stock_checkpoints=dict(reused=reused, newly_scored=len(missing), identity=checkpoints.identity if checkpoints else None),
         sources=comparisons, revision=manifest["revision"], library_sha256=manifest["library_sha256"],
@@ -635,7 +658,8 @@ def main(argv=None):
             production_audit=daily_method_audit, evidence=evidence, resources=resources,
             validate_readback=validate_readback, started=active_started)
         atomic_write_json(root / "publication.json", published)
-    print(json.dumps(dict(date=day, accepted=accepted, rows=len(codes), sources=comparisons)))
+    print(json.dumps(dict(date=day, accepted=accepted, rows=len(codes), comparison=str(root / "comparison.json"),
+        source_differences={name: row["difference"] for name, row in comparisons.items() if row["difference"]})))
     return 0 if accepted else 1
 
 
