@@ -16,6 +16,7 @@ constexpr double missing = std::numeric_limits<double>::quiet_NaN();
 
 struct Ledger {
     std::int64_t remaining = 0, last_cancel = -1, last_child = -1;
+    std::int64_t submitted = 0, traded = 0;
     bool eligible = false;
 };
 
@@ -29,6 +30,7 @@ std::vector<Ledger> opening_ledger(std::span<const Event> events, const ReplayPl
         if (event.kind == Kind::order) {
             auto& row = ledger[first];
             row.remaining = projected ? order.initial_quantity : event.quantity;
+            row.submitted = row.remaining;
             row.eligible = event.timestamp >= start && row.remaining > 0;
             continue;
         }
@@ -39,6 +41,7 @@ std::vector<Ledger> opening_ledger(std::span<const Event> events, const ReplayPl
             row.remaining -= event.quantity;
             row.last_child = event.timestamp;
             if (event.kind == Kind::cancel) row.last_cancel = event.timestamp;
+            else row.traded += event.quantity;
         };
         if (event.kind == Kind::trade) {
             apply(first);
@@ -61,9 +64,70 @@ std::size_t find_component(std::span<std::size_t> parent, std::size_t slot) {
 struct Chain {
     std::vector<std::size_t> members;
     std::vector<double> strengths;
+    std::vector<double> quantity_strengths, directed;
+    double improvement_sum = 0.0;
+    std::size_t improvement_count = 0;
     bool strict_time = true;
     std::int64_t latest_tail = -1;
 };
+
+struct CompensatedSum {
+    double sum = 0.0, correction = 0.0;
+    void add(double value) {
+        const auto total = sum + value;
+        correction += std::abs(sum) >= std::abs(value) ? (sum - total) + value : (value - total) + sum;
+        sum = total;
+    }
+    double value() const { return correction != 0.0 && std::isfinite(correction) ? sum + correction : sum; }
+};
+
+double saturation(double value, double scale) { return 1.0 - std::exp(-value / scale); }
+
+std::array<double, 4> chain_statistics(Chain& chain, std::span<const Ledger> ledger,
+        std::span<const std::size_t> incoming, const ChainOptions& options) {
+    CompensatedSum quality, log_qty, absolute_change, saving, targets, fills;
+    std::int64_t positive = 0, negative = 0;
+    for (auto strength : chain.strengths) quality.add(strength);
+    for (auto strength : chain.quantity_strengths) if (strength > 0.0) log_qty.add(std::log(strength));
+    for (auto change : chain.directed) {
+        absolute_change.add(std::abs(change));
+        saving.add(std::max(-change, 0.0));
+        positive += change > 0;
+        negative += change < 0;
+    }
+    bool has_root = false;
+    for (auto slot : chain.members) {
+        if (!incoming[slot]) {
+            targets.add(static_cast<double>(ledger[slot].submitted));
+            has_root = true;
+        }
+        fills.add(static_cast<double>(ledger[slot].traded));
+    }
+    if (!has_root) targets.add(static_cast<double>(ledger[chain.members.front()].submitted));
+    const auto completion = std::min(fills.value() / targets.value(), 1.0);
+    const auto nonzero = positive + negative;
+    const auto consistency = nonzero ? static_cast<double>(std::abs(positive-negative)) / nonzero : 0.0;
+    const auto length = saturation(static_cast<double>(chain.members.size()-1), options.length_scale);
+    const auto mean = quality.value() / static_cast<double>(chain.strengths.size());
+    const auto common = mean * length;
+    const auto conservation = chain.quantity_strengths.empty() ? missing
+        : std::find(chain.quantity_strengths.begin(), chain.quantity_strengths.end(), 0.0) != chain.quantity_strengths.end()
+            ? 0.0 : std::exp(log_qty.value() / static_cast<double>(chain.quantity_strengths.size()));
+    const auto repricing = chain.directed.empty() ? missing
+        : (common * (static_cast<double>(nonzero) / chain.directed.size())) * consistency
+            * saturation(absolute_change.value() / static_cast<double>(chain.directed.size()), options.price_scale);
+    auto ordered = chain.strengths;
+    std::sort(ordered.begin(), ordered.end());
+    const auto location = static_cast<double>(ordered.size()-1) * 0.2;
+    const auto lower = static_cast<std::size_t>(location);
+    const auto fraction = location - static_cast<double>(lower);
+    const auto a = ordered[lower], b = ordered[std::min(lower+1, ordered.size()-1)];
+    const auto quality_q20 = fraction < 0.5 ? a + (b-a)*fraction : b - (b-a)*(1.0-fraction);
+    const auto queue = chain.improvement_count ? (quality_q20 * length) * conservation
+        * (chain.improvement_sum / static_cast<double>(chain.improvement_count)) : missing;
+    return {repricing, queue, common * conservation * completion * consistency * saturation(saving.value(), options.price_scale),
+        common * conservation * completion};
+}
 }  // namespace
 
 OpeningChainFactors opening_chain_factors(std::span<const Event> events, const ReplayPlan& plan,
@@ -71,6 +135,8 @@ OpeningChainFactors opening_chain_factors(std::span<const Event> events, const R
     opening_math::require_frozen_svml();
     if (!std::isfinite(options.incident_scale) || options.incident_scale <= 0
             || !std::isfinite(options.length_scale) || options.length_scale <= 0
+            || !std::isfinite(options.price_scale) || options.price_scale <= 0
+            || !std::isfinite(options.queue_scale) || options.queue_scale <= 0
             || !(options.bottleneck_threshold > 0 && options.bottleneck_threshold < 1)
             || options.horizon_ns < 0 || options.horizon_ns > 300 * second + 1) {
         throw std::invalid_argument("invalid frozen chain parameters");
@@ -109,6 +175,13 @@ OpeningChainFactors opening_chain_factors(std::span<const Event> events, const R
         const auto slot = find_component(parent, owner.at(edge.old_order_id));
         auto& chain = chains[slot];
         chain.strengths.push_back(edge.scores[3]);
+        if (std::isfinite(edge.scores[1])) chain.quantity_strengths.push_back(edge.scores[1]);
+        if (std::isfinite(edge.directed_price_ticks)) chain.directed.push_back(edge.directed_price_ticks);
+        if (edge.old_queue_ahead >= 0 && edge.new_queue_ahead >= 0) {
+            const auto old = static_cast<double>(edge.old_queue_ahead), next = static_cast<double>(edge.new_queue_ahead);
+            chain.improvement_sum += old > 0 ? saturation(std::max(old-next, 0.0) / old, options.queue_scale) : 0.0;
+            ++chain.improvement_count;
+        }
         chain.strict_time &= static_cast<double>(edge.new_order_sequence) > static_cast<double>(edge.cancel_sequence);
     }
     const auto terminal = [&](std::size_t slot) -> std::int64_t {
@@ -116,7 +189,7 @@ OpeningChainFactors opening_chain_factors(std::span<const Event> events, const R
         return order.remaining > 0 || order.last_child < 0 ? end : order.last_child;
     };
     std::vector<std::int64_t> anchor(ledger.size(), -1);
-    std::vector<std::array<double, 2>> path(ledger.size());
+    std::vector<std::array<double, 6>> path(ledger.size());
     for (std::size_t slot = 0; slot < ledger.size(); ++slot) {
         if (!ledger[slot].eligible) continue;
         anchor[slot] = ledger[slot].last_cancel >= 0 ? ledger[slot].last_cancel : terminal(slot);
@@ -135,7 +208,9 @@ OpeningChainFactors opening_chain_factors(std::span<const Event> events, const R
                 return incoming[slot] <= 1 && outgoing[slot] <= 1;
             });
         if (chain.latest_tail < 0) chain.latest_tail = terminal(chain.members.back());
-        std::array<double, 2> score{};
+        std::array<double, 6> score{};
+        const auto extra = chain_statistics(chain, ledger, incoming, options);
+        std::copy(extra.begin(), extra.end(), score.begin()+2);
         if (valid) {
             ++result.valid_paths;
             const auto minimum = *std::min_element(chain.strengths.begin(), chain.strengths.end());
@@ -159,8 +234,11 @@ OpeningChainFactors opening_chain_factors(std::span<const Event> events, const R
         auto& side = result.directions[plan.orders[slot].side == Side::buy ? 0 : 1];
         ++side.orders;
         if (anchor[slot] < start || anchor[slot] >= end || anchor[slot] > end - options.horizon_ns) continue;
-        const std::array score{1.0 - std::exp(-incident[slot] / options.incident_scale), path[slot][0], path[slot][1]};
+        const auto& values = path[slot];
+        const std::array score{saturation(incident[slot], options.incident_scale),
+            values[0], values[1], values[2], values[3], values[4], values[5]};
         for (std::size_t col = 0; col < score.size(); ++col) {
+            if (!std::isfinite(score[col])) continue;
             side.numerator[col] += score[col];
             ++side.observable[col];
         }

@@ -577,7 +577,7 @@ std::shared_ptr<arrow::RecordBatch> encode_opening_candidates(const std::vector<
     if ((audit != 0 && audit != 1) || !row_limit || row_limit > 262144) {
         throw std::invalid_argument("invalid probe candidate bounds");
     }
-    const szse344::CandidateOptions options{
+    szse344::CandidateOptions options{
         parse_number<std::int64_t>(config[0]), parse_number<std::int64_t>(config[1]),
         parse_number<std::int64_t>(config[2]), 64 * 1024 * 1024,
         parse_number<double>(config[3]), parse_number<double>(config[4]), audit == 1, score};
@@ -587,7 +587,9 @@ std::shared_ptr<arrow::RecordBatch> encode_opening_candidates(const std::vector<
     if (mode == "opening-matched") return encode_opening_winners(events, plan, day, options, signature);
     if (mode == "opening-chains") {
         const szse344::ChainOptions scales{parse_number<double>(config[8]), parse_number<double>(config[9]),
-            parse_number<double>(config[10]), parse_number<std::int64_t>(config[11])};
+            parse_number<double>(config[10]), parse_number<std::int64_t>(config[11]),
+            parse_number<double>(config[12]), parse_number<double>(config[13])};
+        options.capture_fifo = true;
         const auto winners = szse344::match_opening_candidates(events, plan, day, options, signature);
         const auto factors = szse344::opening_chain_factors(events, plan, day, winners, scales);
         return encode_directional_factors(factors)->ReplaceSchemaMetadata(arrow::key_value_metadata(
@@ -643,7 +645,7 @@ int option_count(std::string_view mode) {
     if (mode == "opening-candidates") return 7;
     if (mode == "opening-scored" || mode == "opening-matched") return 8;
     if (mode == "opening-repost") return 14;
-    if (mode == "opening-chains") return 12;
+    if (mode == "opening-chains") return 14;
     if (mode == "opening-f40-candidates") return 12;
 #ifdef SZSE344_F40_MATCHING
     if (mode == "opening-f40-matching") return 14;

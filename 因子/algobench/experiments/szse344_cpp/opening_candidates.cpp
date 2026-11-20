@@ -403,7 +403,8 @@ OpeningPairWinners match_opening_candidates(std::span<const Event> events, const
             if (!scored.winner[row]) continue;
             const auto& edge = buffer[row];
             const OpeningPairWinner winner{edge.old_order_id, edge.cancel_sequence, edge.new_order_id,
-                edge.new_order_sequence, edge.cancel_timestamp, edge.values[5], scored.components[row]};
+                edge.new_order_sequence, edge.cancel_timestamp, edge.values[5], scored.components[row], edge.values[9],
+                edge.old_queue_ahead, edge.new_queue_ahead};
             if (result.rows.empty() || result.rows.back().cancel_sequence != edge.cancel_sequence) {
                 result.rows.push_back(winner);
             } else {

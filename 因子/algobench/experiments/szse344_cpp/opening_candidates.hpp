@@ -54,6 +54,8 @@ struct OpeningPairWinner {
     std::int64_t old_order_id, cancel_sequence, new_order_id, new_order_sequence, cancel_timestamp;
     double delta_seconds;
     std::array<double, 4> scores;
+    double directed_price_ticks;
+    std::int64_t old_queue_ahead, new_queue_ahead;
 };
 
 struct OpeningPairWinners {

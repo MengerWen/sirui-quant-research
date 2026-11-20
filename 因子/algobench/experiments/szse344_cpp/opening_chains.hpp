@@ -5,8 +5,8 @@
 namespace szse344 {
 
 struct ChainDirection {
-    std::array<double, 3> value, numerator;
-    std::array<std::int64_t, 3> observable;
+    std::array<double, 7> value, numerator;
+    std::array<std::int64_t, 7> observable;
     std::int64_t orders;
 };
 
@@ -18,6 +18,7 @@ struct OpeningChainFactors {
 struct ChainOptions {
     double incident_scale, length_scale, bottleneck_threshold;
     std::int64_t horizon_ns;
+    double price_scale, queue_scale;
 };
 
 OpeningChainFactors opening_chain_factors(std::span<const Event> events, const ReplayPlan& plan,

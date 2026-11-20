@@ -766,6 +766,8 @@ def compare_candidates(exe, day, code, tables, page_rows, *, gate, candidate_bui
                             row.extend(array[index] for array in observed.values())
                             rank = (-row[-1], row[5], row[3], row[2])
                             if seq not in full_winners or rank < full_winners[seq][0]:
+                                if winner_reference is not None:
+                                    row.append(field_map["directed_price_change_ticks"][index])
                                 full_winners[seq] = (rank, row)
                         continue
                     log_inputs.append(ratios[:, :limit-reference_rows])
@@ -1040,8 +1042,8 @@ def compare_chain_factors(exe, day, code, tables, page_rows, *, gate, signature,
     from algobench.formal_event_replay import build_formal_event_replay
     from algobench.formal_pair_native import _signature_parameter
     from algobench.formal_price_units import resolve_quote_tick_metadata
-    from algobench.formal_primitives import sat
-    from algobench.formal_scorers import _chain_node_output, _simple_path_scorer_output
+    from algobench import formal_scorers as scorers
+    from algobench.formal_scoring_workspace import ScoringWorkspace, chain_cache_key, matching_cache_key, pair_score_key
     from algobench.formal_simple_paths import simple_path_quality
 
     started = time.perf_counter()
@@ -1053,12 +1055,13 @@ def compare_chain_factors(exe, day, code, tables, page_rows, *, gate, signature,
     replay = build_formal_event_replay(windows, mode="fused", replay_options=options, replay_plan=plan)
     lifecycle = replay.lifecycle
     context = AggregationContext.from_lifecycle(lifecycle)
-    artifacts = SimpleNamespace(lifecycle=lifecycle, pair_stock_context=None)
+    artifacts = SimpleNamespace(lifecycle=lifecycle, pair_stock_context=None, event_prestate=replay.event_prestate,
+        order_prestate=replay.event_prestate[replay.event_prestate.event_leg.eq("order")].set_index("action_order_id"))
     quote = resolve_quote_tick_metadata(date=day, code=code)
     by_side = lifecycle.set_index("order_id").side
     matched = pd.DataFrame(winners, columns=("cancel_order_id", "cancel_seq", "replacement_order_id",
         "replacement_submit_seq", "cancel_ts", "abs_delta_t_seconds", "time_similarity",
-        "quantity_similarity", "price_similarity", "edge_score"))
+        "quantity_similarity", "price_similarity", "edge_score", "directed_price_change_ticks"))
     matched["side"] = matched.cancel_order_id.map(by_side)
     matched["cancel_ts"] = pd.to_datetime(matched.cancel_ts, unit="ns")
     matched = matched.sort_values(["cancel_order_id", "cancel_seq", "replacement_order_id"], kind="stable")
@@ -1066,16 +1069,17 @@ def compare_chain_factors(exe, day, code, tables, page_rows, *, gate, signature,
     chain = build_order_chains(lifecycle, replay.event_prestate, matched, matching="match_local_best")
     scales = runtime["parameters"]
     threshold = runtime["structural_calibration"]["parameter_groups"]["f31_bottleneck_threshold"]["values"]["tau_hc"]
-    params = ScoreParameters.from_mapping({**scales, "contract_version": 2, "tau_hc": threshold})
-    incident = dict.fromkeys(map(int, lifecycle.order_id), 0.0)
-    for row in matched.itertuples(index=False):
-        incident[row.cancel_order_id] += row.edge_score
-        incident[row.replacement_order_id] += row.edge_score
-    soft = pd.Series({key: sat(value, c=params.theta_incident_strength) for key, value in incident.items()},
-                     dtype=np.float64)
-    outputs = (_chain_node_output(artifacts, "soft_run_membership", chain, soft),
-               _simple_path_scorer_output(artifacts, params, chain, high_confidence=False),
-               _simple_path_scorer_output(artifacts, params, chain, high_confidence=True))
+    params = ScoreParameters.from_mapping({**scales, "contract_version": 2, "tau_hc": threshold},
+        registered_sequence="seq_both", registered_matching="match_local_best")
+    score_key = pair_score_key(params, quantity_component="best_of_cancelled_or_residual", include_price=True)
+    match_key = matching_cache_key(score_key, matching=params.matching, transform_identity=("identity",))
+    cache_key = chain_cache_key(match_key, chain_variant="standard", chain_parameter_signature=("build_order_chains_v1",))
+    workspace = ScoringWorkspace(matrix_scoring=True)
+    workspace.store("chain", cache_key, chain)
+    with workspace.activate():
+        outputs = tuple(getattr(scorers, f"score_{name}")(artifacts, params) for name in (
+            "soft_run_membership", "long_run_saturation", "high_confidence_run", "repricing_run",
+            "queue_optimizing_run", "cost_saving_run", "execution_completing_run"))
     horizon = HorizonSpec("chain", "chain_end_ts", signature.theta_wall_seconds, p=signature.p)
     contributions, observable = [], []
     for output in outputs:
@@ -1089,7 +1093,8 @@ def compare_chain_factors(exe, day, code, tables, page_rows, *, gate, signature,
                   edges=len(chain.edges))
     horizon_ns = min(pd.Timedelta(seconds=horizon.horizon_seconds).value, 300_000_000_001)
     mode_args = [*candidate_options(gate, quote, False), bytes(_signature_parameter(signature)).hex(),
-                 *map(str, (params.theta_incident_strength, params.theta_chain_length, threshold, horizon_ns))]
+                 *map(str, (params.theta_incident_strength, params.theta_chain_length, threshold, horizon_ns,
+                            params.c_price, params.c_queue_improvement))]
     return compare_factor_columns(exe, "opening-chains", day, code, tables, page_rows, expected,
         time.perf_counter()-started, mode_args=mode_args, metadata=counts, chain_counts=counts)
 
