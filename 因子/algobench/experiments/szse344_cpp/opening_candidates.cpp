@@ -401,11 +401,28 @@ void scan_opening_pair_components(CandidateCursor& cursor, const Signature& sign
         }
         rows.clear();
     };
-    cursor.advance(INT64_MAX, counts.data(), [&](const CandidateRow& row, std::int64_t) {
-        if (partition && cursor.p.side[cursor.p.integer[4][row.cancel]] != static_cast<int>(*partition)) return;
+    const auto collect = [&](const CandidateRow& row, std::int64_t) {
         rows.push_back(row);
         if (rows.size() == tile_rows) flush();
-    });
+    };
+    if (partition) {
+        const auto side = static_cast<std::int8_t>(*partition);
+        const auto belongs = [&](auto cancel) { return cursor.p.side[cursor.p.integer[4][cancel]] == side; };
+        // Restrict enumeration to whole cancellations so tiles keep their original pair order.
+        for (std::int64_t begin = cursor.cancel, limit = cursor.stop; begin < limit;) {
+            if (!belongs(begin)) { ++begin; continue; }
+            auto end = begin + 1;
+            while (end < limit && belongs(end)) ++end;
+            cursor.cancel = begin;
+            cursor.stop = end;
+            CandidateCounts part{};
+            cursor.advance(INT64_MAX, part.data(), collect);
+            for (std::size_t i = 0; i < counts.size(); ++i) counts[i] += part[i];
+            begin = end;
+        }
+    } else {
+        cursor.advance(INT64_MAX, counts.data(), collect);
+    }
     flush();
 #else
     static_cast<void>(cursor);
