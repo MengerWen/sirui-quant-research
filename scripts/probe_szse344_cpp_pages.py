@@ -26,7 +26,7 @@ from benchmark_production_pair_stock import read_matching_stock_input
 from probe_szse344_cpp_score import dependencies, revision, sha256, SVML_FILES, SVML_REVISION
 from snapshot.events import EVENT_COLUMNS, build_event_stream
 from snapshot.page_processing import arrow_column_types
-from snapshot.query_plan import QueryPlan
+from snapshot.query_plan import QueryPlan, iter_raw_day_by_code
 
 ROOT = Path(__file__).resolve().parents[1]
 SOURCE = ROOT / "因子/algobench/experiments/szse344_cpp/page_core.cpp"
@@ -338,7 +338,7 @@ def synthetic(day, code):
     return dict(order=order, trade=trade, cancel=cancel)
 
 
-def stock_day(day, code):
+def stock_day(day, code, *, peers=()):
     from algobench.formal_factor_resources import observe_scope_resources
     resources = observe_scope_resources()
     if resources["cpu_cores"] != 16 or resources["memory_max_bytes"] != 100*1024**3:
@@ -347,10 +347,18 @@ def stock_day(day, code):
         ROOT / "因子/algobench/configs/formal_evaluation_intraday_open5m_2025_2026h1_v1.yaml"
     )
     intervals = specs.consumer_required_time_intervals(["intraday_open5m_vwap0944_0945_v1"], build_labels=False)
-    plan = QueryPlan.for_research(day, [code], tables=TABLES, columns_by_table=FORMAL_L2_COLUMNS_BY_TABLE,
+    plan = QueryPlan.for_research(day, [code, *peers], tables=TABLES, columns_by_table=FORMAL_L2_COLUMNS_BY_TABLE,
                                 data_time_intervals_by_table=_dated_query_intervals(day, intervals))
     queries = []
-    frames = read_matching_stock_input(plan, code=code, telemetry_sink=lambda row: queries.append(asdict(row)))
+    def record(row):
+        queries.append(asdict(row))
+    if peers:
+        target = [item for item in iter_raw_day_by_code(plan, arrow_threads=4, telemetry_sink=record) if item.code == code]
+        if len(target) != 1:
+            raise ValueError("bounded grouped query did not deliver exactly one target stock")
+        frames, = target
+    else:
+        frames = read_matching_stock_input(plan, code=code, telemetry_sink=record)
     return {name: getattr(frames, name) for name in TABLES}, queries
 
 
@@ -1426,6 +1434,60 @@ def opening_stock_options(runtime, gate, tick, day, code, *, proxies=False, purp
     return options
 
 
+def native_stock_output_identities(encoded):
+    with pa.ipc.open_stream(encoded) as stream:
+        packet = stream.read_next_batch()
+    expected = ("factors", "proxies", "order_maxima", "matching", "f40_matching_edges", "cancel", "depth")
+    if packet.num_rows != 1 or tuple(packet.column_names) != expected:
+        raise ValueError("input-order probe requires the full native stock envelope")
+    identities = {name: hashlib.sha256(packet.select([name]).serialize()).hexdigest()
+                  for name in expected if name != "matching"}
+    audit = pa.RecordBatch.from_struct_array(packet["matching"][0].values)
+    counts = audit.select([name for name in audit.column_names if not name.endswith("_nanoseconds")])
+    identities["matching"] = hashlib.sha256(counts.serialize()).hexdigest()
+    return identities
+
+
+def compare_stock_input_order(exe, day, code, tables, *, peers, runtime_path):
+    from algobench.formal_engine import load_frozen_gate_bundle
+    from algobench.formal_exactness import frame_input_identities, identities_sha256
+    from algobench.formal_price_units import resolve_quote_tick_metadata
+
+    specs = load_formal_evaluation_specs(
+        ROOT / "因子/algobench/configs/formal_evaluation_intraday_open5m_2025_2026h1_v1.yaml")
+    bundle = load_frozen_gate_bundle(runtime_path, window_spec=specs.factor_windows["open5m_v1"])
+    tick = resolve_quote_tick_metadata(date=day, code=code)
+    options = ("opening-four-sources", *opening_stock_options(
+        json.loads(runtime_path.read_bytes()), bundle.gate, tick, day, code, purposes=True))
+    reference = {name: frame_input_identities(frame) for name, frame in tables.items()}
+    def row_profile(data):
+        return {name: dict(duplicate_rows=int(frame.duplicated().sum()),
+                           null_counts={column: int(count) for column, count in frame.isna().sum().items()})
+                for name, frame in data.items()}
+    original, original_pages, _ = envelope(tables, day, code, 65536)
+    expected = native_stock_output_identities(run_page(exe, original, options, timeout=240))
+    grouped, grouped_queries = stock_day(day, code, peers=peers)
+    variants = {}
+    for label, data, page_size in (
+            ("grouped_gateway", grouped, 65536),
+            ("reversed_rows", {name: frame.iloc[::-1].reset_index(drop=True) for name, frame in tables.items()}, 1024)):
+        identities = {name: frame_input_identities(frame) for name, frame in data.items()}
+        delta = {kind: [name for name in TABLES if reference[name][kind] != identities[name][kind]]
+                 for kind in ("ordered", "multiset")}
+        payload, pages, _ = envelope(data, day, code, page_size)
+        output = native_stock_output_identities(run_page(exe, payload, options, timeout=240))
+        variant = dict(input_comparison=delta, input_tables=identities,
+            input_ordered_sha256=identities_sha256({name: row["ordered"] for name, row in identities.items()}),
+            row_profile=row_profile(data), output_sha256=output,
+            changed_outputs=[name for name in expected if expected[name] != output[name]], pages=pages)
+        variants[label] = variant
+    return dict(single_stock_input=reference,
+        single_stock_input_ordered_sha256=identities_sha256({name: row["ordered"] for name, row in reference.items()}),
+        single_stock_row_profile=row_profile(tables), single_stock_output_sha256=expected,
+        single_stock_pages=original_pages, grouped_query_peers=list(peers),
+        grouped_queries=grouped_queries, comparisons=variants, raw_tables_persisted=False)
+
+
 def compare_scored_orders(exe, day, code, tables, page_rows, *, runtime_path, reference, hot_root, proxies=False,
                           purposes=False, diagnostic_config=None):
     from algobench.formal_engine import load_frozen_gate_bundle
@@ -2138,6 +2200,7 @@ def main():
     run.add_argument("--opening-scored-orders", action="store_true")
     run.add_argument("--opening-proxy-orders", action="store_true")
     run.add_argument("--opening-full-orders", action="store_true")
+    run.add_argument("--input-order-peers", nargs="+")
     run.add_argument("--scored-order-reference-config", type=Path)
     run.add_argument("--accepted-reference", type=Path)
     run.add_argument("--reference-hot-root", type=Path)
@@ -2170,7 +2233,7 @@ def main():
         parser.error("candidate configuration requires a reference build")
     uses_runtime = (args.cancel_lifecycle or args.candidate_reference_build or args.f40_episodes
                     or args.aggressive_factors or args.opening_window_states or args.opening_scored_orders
-                    or args.opening_proxy_orders or args.opening_full_orders)
+                    or args.opening_proxy_orders or args.opening_full_orders or args.input_order_peers)
     if uses_runtime and bool(args.runtime) != bool(args.date):
         parser.error("real factor comparisons require the frozen runtime")
     if args.runtime and not uses_runtime:
@@ -2213,11 +2276,21 @@ def main():
         if not args.f40_candidates or not 0 < args.f40_assignment_budget_mib <= 65536:
             parser.error("F40 matching requires a candidate comparison and a positive graph budget up to 64 GiB")
         check_assignment_dependency(manifest)
+    if args.input_order_peers:
+        peers = args.input_order_peers
+        if (not (args.date and args.opening_replay and candidate_sources) or args.code in peers
+                or len(peers) > 8 or len(peers) != len(set(peers))):
+            parser.error("input-order comparison needs one stock and up to eight distinct grouped-query peers")
+        check_auxiliary_dependencies(manifest, phase=True)
+        check_assignment_dependency(manifest)
     if args.date:
         day, code = args.date, args.code
         data, queries = stock_day(day, code)
         compare_stock = compare_opening if args.opening_replay else compare
         cases = {"raw_page_batches": compare_stock(exe, day, code, data, 65536)}
+        if args.input_order_peers:
+            cases["opening_input_order"] = compare_stock_input_order(exe, day, code, data,
+                peers=args.input_order_peers, runtime_path=args.runtime)
         if args.opening_fifo:
             cases["opening_fifo"] = compare_fifo(exe, day, code, data, 65536)
         if args.opening_impacts:

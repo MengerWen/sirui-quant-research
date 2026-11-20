@@ -8,7 +8,7 @@ import pytest
 
 from algobench.formal_raw_consensus_audit import maximum_audit
 from algobench.formal_production_audit import daily_production_audit
-from probe_szse344_cpp_pages import compare_opening_attribution, reference_opening_attribution
+from probe_szse344_cpp_pages import compare_opening_attribution, native_stock_output_identities, reference_opening_attribution
 import run_szse344_cpp_aux_day as day_run
 from run_szse344_cpp_aux_day import exact_panel_difference
 
@@ -39,6 +39,24 @@ def test_stored_panel_comparison_distinguishes_valid_nan_from_null(tmp_path):
     assert count == 1
     assert difference == dict(date="2026-03-19", code="002085", column="factor",
                               expected_null=True, actual_null=False)
+
+
+def test_input_order_comparison_checks_edge_weight_independently_of_stage_time():
+    def packet(weight, stage_time):
+        batch = pa.RecordBatch.from_pydict(dict(
+            factors=[0.5], proxies=[0.4], order_maxima=[37],
+            matching=[[{"f40_matches": 1, "f40_assignment_nanoseconds": stage_time}]],
+            f40_matching_edges=[[{"order_id": 2**53 + 1, "W": weight}]],
+            cancel=[0.2], depth=[0.3]))
+        target = pa.BufferOutputStream()
+        with pa.ipc.new_stream(target, batch.schema) as writer:
+            writer.write_batch(batch)
+        return native_stock_output_identities(target.getvalue())
+
+    original = packet(0.5, 103)
+    assert packet(0.5, 108) == original
+    changed = packet(np.nextafter(0.5, 1.0), 108)
+    assert [column for column in original if original[column] != changed[column]] == ["f40_matching_edges"]
 
 
 def test_order_attribution_detects_changed_tied_members_with_the_same_maxima_and_counts():
