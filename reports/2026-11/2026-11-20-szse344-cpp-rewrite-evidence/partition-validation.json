@@ -1,0 +1,561 @@
+{
+  "schema_version": "szse344-bbo-partition-validation-v1",
+  "runs": {
+    "p75-partition-sample-r01": {
+      "path": "/home/wangly/hdd-store/outputs/sirui/algobench/reports/guard/szse344-four-sources-p75-partition-sample-r01_20261120T054851Z_1fb36e900c9f4cc8a2b672c7403de9da.json",
+      "sha256": "ca3ff0c77dec90c57f3290ac6d03e4512db7577c45719dc337dc83cdfdfd57d7",
+      "clock": {
+        "active_wall_seconds": 17.416803615167737,
+        "boundary": "before child process creation through command exit; active clock excludes confirmed trading freezes",
+        "command": [
+          "/tmp/wangly-sirui-server-environment/ca84a8498b019bf0/venv/bin/python",
+          "scripts/run_szse344_cpp_aux_day.py",
+          "--build",
+          "/tmp/wangly-szse344-cpp-20261120-01a1f4b7/opening-four-sources-build-r14",
+          "--reference",
+          "/home/wangly/.local/state/sirui/szse344-cpp-20261120-01a1f4b7/a-fresh-reference.json",
+          "--input-preflight",
+          "/home/wangly/.local/state/sirui/szse-incremental-completion-20261101-01a195fc/compat-inputs-r04/input-preflight.json",
+          "--resource-config",
+          "因子/algobench/configs/szse_model328_resources_incremental_v1.json",
+          "--runtime",
+          "/home/wangly/hdd-store/outputs/sirui/szse-t1-structural-20261026/structural-601-v8/runtime_parameters.json",
+          "--output",
+          "/tmp/wangly-szse344-cpp-20261120-01a1f4b7/szse344-four-sources-p75-partition-sample-r01",
+          "--date",
+          "2026-03-19",
+          "--driver",
+          "native-stream",
+          "--include-old",
+          "--sample-codes",
+          "002085",
+          "--response-budget-mib",
+          "4096",
+          "--iceberg-budget-mib",
+          "2048",
+          "--verify-signed-inputs"
+        ],
+        "end_epoch": 1795153748.9317927,
+        "exit_code": 0,
+        "raw_wall_seconds": 17.416733415797353,
+        "schema_version": "guard-business-command-timing-v1",
+        "start_epoch": 1795153731.5150573
+      },
+      "resources": {
+        "average_effective_cores": 0.9782058928773238,
+        "cpu_system_seconds": 2.463655,
+        "cpu_throttled_seconds": 0,
+        "cpu_usage_seconds": 17.159211,
+        "cpu_user_seconds": 14.695556,
+        "io_read_bytes": 0,
+        "io_read_operations": 9598,
+        "io_write_bytes": 8192,
+        "io_write_operations": 8636,
+        "memory_current_end_bytes": 26558464,
+        "memory_peak_bytes": 5074051072,
+        "swap_peak_bytes": 0,
+        "wall_seconds": 17.541512604802847
+      },
+      "receipt": "/tmp/wangly-szse344-cpp-20261120-01a1f4b7/szse344-four-sources-p75-partition-sample-r01/comparison.json",
+      "receipt_sha256": "1bf8ad1ab8145485774e661e2672bde8e29fda2db7683de4cb5fa9275314402b",
+      "date": "2026-03-19",
+      "driver": "native-stream",
+      "coverage": "sample",
+      "accepted": true,
+      "revision": "ce685625c4519f83fd151dd9cb05d6fefd042e35",
+      "library_sha256": "4ffea4ddd8b558fc4b3c067995f02a6cf283ede69a1630fbab6160b3b79e1ac1",
+      "comparison_complete_seconds": 14.532932583242655,
+      "panel_ready_seconds": 0.19236146844923496,
+      "last_stock_ready_seconds": 0.18642093986272812,
+      "signed_input_comparison": {
+        "compared_stocks": 1,
+        "different_stocks": [],
+        "no_data_stocks": 0,
+        "reference_input_sha256": "1b7d588ab74081fba595a220a2092d83ac4bbf0c5114b6d37d3a9434e1e0c877",
+        "uncovered_nonempty": []
+      },
+      "order_maxima_comparison": {
+        "artifact_sha256": "626420152cdf5f7383f39d1bc50db411e8c85107274672cb98f9ea74d867f40e",
+        "compared_stocks": 1,
+        "different_stocks": 0,
+        "stocks_without_signed_arrays": 0
+      },
+      "sources": {
+        "cancel_buy": {
+          "audit_sha256": "bf5082da40125321dc6db76ccf6059eb932e032f74481b42878a1f94077125b1",
+          "columns": 24,
+          "difference": null,
+          "panel_sha256": "5ddb48f20464a35cfd25120324f15bd92e200f804c20196d7a4e53aff3ea4b29",
+          "reference_sha256": "2bf8e7d5a4320c187a1db75744aa08f096d5fdeee6b2a8ce684c84deb5ec142a",
+          "rows": 1
+        },
+        "cancel_sell": {
+          "audit_sha256": "2a7586925b20f8127af802116a6dea73dcacb9c1b07d70fc1747dd2c40a3a899",
+          "columns": 24,
+          "difference": null,
+          "panel_sha256": "6a17749443a530645a72bfa202c055da752b6db178dbe39fa0484b7319a4006c",
+          "reference_sha256": "4c3775604880ff8debbde5472dc3a89431f95395ce7db719a5622a07c0d53766",
+          "rows": 1
+        },
+        "depth": {
+          "audit_sha256": "1bd26ea836940372a057e489c3594a6b10db7cb9d8ea3aea5ee528b586e23705",
+          "columns": 24,
+          "difference": null,
+          "panel_sha256": "fae659bd9c6d4d9fe92e3051bbb8a1e4fdbe282fe42281c63b353bf5426bfcf7",
+          "reference_sha256": "88aba6b87fe58628c63bfecc36da2245b38f100d7d22b740dc4d3648649e9244",
+          "rows": 1
+        },
+        "model344": {
+          "columns": 344,
+          "difference": null,
+          "panel_sha256": "cd4e55e55dd20650c1118391b4230cf59220a21fe5996ec182c8a44a98afac1d",
+          "reference_sha256": "7381539040f0ea847f95c01e360c6344149151e4e3dcf4e7471114a4155cf0d1",
+          "rows": 1
+        },
+        "old": {
+          "audit_sha256": "bc266af17524109ed9a63063f2b5b4019500fe98a4097f0a3bd7749a05fd21be",
+          "columns": 272,
+          "difference": null,
+          "panel_sha256": "05fddffc445ec1b537c337197cd8d0fb96db7a110acd094cbb9ab584481612e5",
+          "reference_sha256": "75b233022ea551932431d6659706b9e2561d126c6740c8cca1aba8f57da594cd",
+          "rows": 1
+        }
+      },
+      "aux_audits": {
+        "cancel_buy": {
+          "columns": 12,
+          "diff": {},
+          "missing": []
+        },
+        "cancel_sell": {
+          "columns": 12,
+          "diff": {},
+          "missing": []
+        },
+        "depth": {
+          "columns": 109,
+          "diff": {},
+          "missing": []
+        }
+      },
+      "native_workload": {
+        "002085": {
+          "raw_rows": 9293,
+          "native_seconds": 0.069039977,
+          "matching": {
+            "bbo_edges": 1435,
+            "bbo_matches": 221,
+            "bbo_nanoseconds": 4362500,
+            "bbo_transitions": 226,
+            "chain_candidates_examined": 23303,
+            "chain_candidates_retained": 1379,
+            "chain_matches": 332,
+            "f40_assignment_nanoseconds": 263287,
+            "f40_candidate_nanoseconds": 3054207,
+            "f40_candidates": 99833,
+            "f40_episodes": 855,
+            "f40_graph_nanoseconds": 1744644,
+            "f40_matches": 826,
+            "f40_max_component_edges": 15221,
+            "f40_positive_edges": 19924,
+            "f40_valid_paths": 543,
+            "response_template_assignments": 50692,
+            "response_template_nanoseconds": 5122499
+          },
+          "response_budget_bytes": 4294967296,
+          "iceberg_budget_bytes": 2147483648
+        }
+      }
+    },
+    "p75-native-attribution-r02": {
+      "path": "/home/wangly/hdd-store/outputs/sirui/algobench/reports/guard/szse344-four-sources-p75-native-attribution-r02_20261120T054909Z_fa7a620e319542fc95ed23937e4ca8d5.json",
+      "sha256": "dfdbe8cd4b9c65415e484ab110c6fbb4f3a5651fb581f184e8e685f683a61bad",
+      "clock": {
+        "active_wall_seconds": 61.49014345370233,
+        "boundary": "before child process creation through command exit; active clock excludes confirmed trading freezes",
+        "command": [
+          "/tmp/wangly-sirui-server-environment/ca84a8498b019bf0/venv/bin/python",
+          "scripts/run_szse344_cpp_aux_day.py",
+          "--build",
+          "/tmp/wangly-szse344-cpp-20261120-01a1f4b7/opening-four-sources-build-r14",
+          "--reference",
+          "/home/wangly/.local/state/sirui/szse344-cpp-20261120-01a1f4b7/a-fresh-reference.json",
+          "--input-preflight",
+          "/home/wangly/.local/state/sirui/szse-incremental-completion-20261101-01a195fc/compat-inputs-r04/input-preflight.json",
+          "--resource-config",
+          "因子/algobench/configs/szse_model328_resources_incremental_v1.json",
+          "--runtime",
+          "/home/wangly/hdd-store/outputs/sirui/szse-t1-structural-20261026/structural-601-v8/runtime_parameters.json",
+          "--output",
+          "/tmp/wangly-szse344-cpp-20261120-01a1f4b7/szse344-four-sources-p75-native-attribution-r02",
+          "--date",
+          "2026-03-19",
+          "--driver",
+          "native-stream",
+          "--include-old",
+          "--verify-signed-inputs",
+          "--trace-input-codes",
+          "300658"
+        ],
+        "end_epoch": 1795153810.9087644,
+        "exit_code": 1,
+        "raw_wall_seconds": 61.49013309367001,
+        "schema_version": "guard-business-command-timing-v1",
+        "start_epoch": 1795153749.4186301
+      },
+      "resources": {
+        "average_effective_cores": 8.268155366511657,
+        "cpu_system_seconds": 68.798321,
+        "cpu_throttled_seconds": 0,
+        "cpu_usage_seconds": 509.45595,
+        "cpu_user_seconds": 440.657628,
+        "io_read_bytes": 0,
+        "io_read_operations": 390325,
+        "io_write_bytes": 8192,
+        "io_write_operations": 956261,
+        "memory_current_end_bytes": 50388992,
+        "memory_peak_bytes": 5889843200,
+        "swap_peak_bytes": 0,
+        "wall_seconds": 61.616639675572515
+      },
+      "receipt": "/tmp/wangly-szse344-cpp-20261120-01a1f4b7/szse344-four-sources-p75-native-attribution-r02/comparison.json",
+      "receipt_sha256": "acea378f4a8318a3a00502c4543173a8990c33e9465953fd99730881ee8e84c2",
+      "date": "2026-03-19",
+      "driver": "native-stream",
+      "coverage": "full_pool",
+      "accepted": false,
+      "revision": "ce685625c4519f83fd151dd9cb05d6fefd042e35",
+      "library_sha256": "4ffea4ddd8b558fc4b3c067995f02a6cf283ede69a1630fbab6160b3b79e1ac1",
+      "comparison_complete_seconds": 58.27007284387946,
+      "panel_ready_seconds": 43.509974885731936,
+      "last_stock_ready_seconds": 43.19766218960285,
+      "signed_input_comparison": {
+        "compared_stocks": 2878,
+        "different_stocks": [
+          "300658"
+        ],
+        "no_data_stocks": 6,
+        "reference_input_sha256": "0eb96042a688633d6eb53a7b5961c33fd608238223bd278a40310365b7e5bf41",
+        "traced": {
+          "300658": {
+            "multiset_differences": [],
+            "ordered_differences": [
+              "order"
+            ]
+          }
+        },
+        "uncovered_nonempty": []
+      },
+      "order_maxima_comparison": {
+        "artifact_sha256": "c05f24ddbcea64381a71ee3c244b13cb546454ae4b49ee487176dc8c75c1bb3b",
+        "compared_stocks": 2878,
+        "different_stocks": 0,
+        "stocks_without_signed_arrays": 0
+      },
+      "sources": {
+        "cancel_buy": {
+          "audit_sha256": "256e8567a268a76fda5ea898aed654c8b1276741ed4367eea3a449397bd0976e",
+          "columns": 24,
+          "difference": null,
+          "panel_sha256": "2bf8e7d5a4320c187a1db75744aa08f096d5fdeee6b2a8ce684c84deb5ec142a",
+          "reference_sha256": "2bf8e7d5a4320c187a1db75744aa08f096d5fdeee6b2a8ce684c84deb5ec142a",
+          "rows": 2884
+        },
+        "cancel_sell": {
+          "audit_sha256": "f852a6cef01ac7bffb68a0783e2ff8f1d4cae14549e5018346ad392590325315",
+          "columns": 24,
+          "difference": null,
+          "panel_sha256": "4c3775604880ff8debbde5472dc3a89431f95395ce7db719a5622a07c0d53766",
+          "reference_sha256": "4c3775604880ff8debbde5472dc3a89431f95395ce7db719a5622a07c0d53766",
+          "rows": 2884
+        },
+        "depth": {
+          "audit_sha256": "756e97c148cc0baedcbe9ac7e773fa47782eba83759937053ab96a5614707104",
+          "columns": 24,
+          "difference": null,
+          "panel_sha256": "88aba6b87fe58628c63bfecc36da2245b38f100d7d22b740dc4d3648649e9244",
+          "reference_sha256": "88aba6b87fe58628c63bfecc36da2245b38f100d7d22b740dc4d3648649e9244",
+          "rows": 2884
+        },
+        "model344": {
+          "columns": 344,
+          "difference": null,
+          "panel_sha256": "7381539040f0ea847f95c01e360c6344149151e4e3dcf4e7471114a4155cf0d1",
+          "reference_sha256": "7381539040f0ea847f95c01e360c6344149151e4e3dcf4e7471114a4155cf0d1",
+          "rows": 2884
+        },
+        "old": {
+          "audit_sha256": "df9a6b5cc165e5c37e42619994144a15aa0306a02d014b117326172f674e7bb1",
+          "columns": 272,
+          "difference": null,
+          "panel_sha256": "75b233022ea551932431d6659706b9e2561d126c6740c8cca1aba8f57da594cd",
+          "reference_sha256": "75b233022ea551932431d6659706b9e2561d126c6740c8cca1aba8f57da594cd",
+          "rows": 2884
+        }
+      },
+      "aux_audits": {
+        "cancel_buy": {
+          "columns": 12,
+          "diff": {},
+          "missing": []
+        },
+        "cancel_sell": {
+          "columns": 12,
+          "diff": {},
+          "missing": []
+        },
+        "depth": {
+          "columns": 109,
+          "diff": {},
+          "missing": []
+        }
+      },
+      "native_workload": {
+        "300164": {
+          "raw_rows": 172872,
+          "native_seconds": 15.786412344,
+          "matching": {
+            "bbo_edges": 8735171,
+            "bbo_matches": 17863,
+            "bbo_nanoseconds": 9107029956,
+            "bbo_transitions": 9356,
+            "chain_candidates_examined": 19077178,
+            "chain_candidates_retained": 1196286,
+            "chain_matches": 18351,
+            "f40_assignment_nanoseconds": 221202984,
+            "f40_candidate_nanoseconds": 1026542832,
+            "f40_candidates": 55473877,
+            "f40_episodes": 25521,
+            "f40_graph_nanoseconds": 986306701,
+            "f40_matches": 25345,
+            "f40_max_component_edges": 6720260,
+            "f40_positive_edges": 10753781,
+            "f40_valid_paths": 11934,
+            "response_template_assignments": 1277369,
+            "response_template_nanoseconds": 806748193
+          },
+          "response_budget_bytes": 2593080000,
+          "iceberg_budget_bytes": 2593080000
+        },
+        "000988": {
+          "raw_rows": 142913,
+          "native_seconds": 20.10150533,
+          "matching": {
+            "bbo_edges": 6947809,
+            "bbo_matches": 19419,
+            "bbo_nanoseconds": 12701055192,
+            "bbo_transitions": 10353,
+            "chain_candidates_examined": 13920566,
+            "chain_candidates_retained": 2908350,
+            "chain_matches": 13844,
+            "f40_assignment_nanoseconds": 836504702,
+            "f40_candidate_nanoseconds": 843178890,
+            "f40_candidates": 57213362,
+            "f40_episodes": 26667,
+            "f40_graph_nanoseconds": 797975323,
+            "f40_matches": 25969,
+            "f40_max_component_edges": 6784790,
+            "f40_positive_edges": 11312562,
+            "f40_valid_paths": 11350,
+            "response_template_assignments": 1126954,
+            "response_template_nanoseconds": 740519198
+          },
+          "response_budget_bytes": 2147483648,
+          "iceberg_budget_bytes": 2143695000
+        },
+        "002565": {
+          "raw_rows": 188408,
+          "native_seconds": 16.536887232,
+          "matching": {
+            "bbo_edges": 6637176,
+            "bbo_matches": 13462,
+            "bbo_nanoseconds": 8750292272,
+            "bbo_transitions": 6813,
+            "chain_candidates_examined": 20986783,
+            "chain_candidates_retained": 1585050,
+            "chain_matches": 16527,
+            "f40_assignment_nanoseconds": 438588922,
+            "f40_candidate_nanoseconds": 1013268548,
+            "f40_candidates": 61686087,
+            "f40_episodes": 27726,
+            "f40_graph_nanoseconds": 948347136,
+            "f40_matches": 27035,
+            "f40_max_component_edges": 6409471,
+            "f40_positive_edges": 11504475,
+            "f40_valid_paths": 14350,
+            "response_template_assignments": 1333775,
+            "response_template_nanoseconds": 986353531
+          },
+          "response_budget_bytes": 2826120000,
+          "iceberg_budget_bytes": 2826120000
+        }
+      }
+    },
+    "2026-06-15-000636-r01": {
+      "path": "/home/wangly/hdd-store/outputs/sirui/algobench/reports/guard/szse344-four-sources-2026-06-15-000636-r01_20261120T055011Z_6df4858564ee4dc484de28dc815144f8.json",
+      "sha256": "9a51c9ad044aafd3690739b5150466bfd874693c594d293026f725b7e8c54c07",
+      "clock": {
+        "active_wall_seconds": 19.31571028381586,
+        "boundary": "before child process creation through command exit; active clock excludes confirmed trading freezes",
+        "command": [
+          "/tmp/wangly-sirui-server-environment/ca84a8498b019bf0/venv/bin/python",
+          "scripts/run_szse344_cpp_aux_day.py",
+          "--build",
+          "/tmp/wangly-szse344-cpp-20261120-01a1f4b7/opening-four-sources-build-r14",
+          "--reference-collection",
+          "reports/2026-11/2026-11-01-szse-incremental-completion-evidence/result-collection-final.json",
+          "--input-preflight",
+          "/home/wangly/.local/state/sirui/szse-incremental-completion-20261101-01a195fc/compat-inputs-r04/input-preflight.json",
+          "--resource-config",
+          "因子/algobench/configs/szse_model328_resources_incremental_v1.json",
+          "--runtime",
+          "/home/wangly/hdd-store/outputs/sirui/szse-t1-structural-20261026/structural-601-v8/runtime_parameters.json",
+          "--output",
+          "/tmp/wangly-szse344-cpp-20261120-01a1f4b7/szse344-four-sources-2026-06-15-000636-r01",
+          "--date",
+          "2026-06-15",
+          "--driver",
+          "native-stream",
+          "--include-old",
+          "--sample-codes",
+          "000636",
+          "--response-budget-mib",
+          "12288",
+          "--iceberg-budget-mib",
+          "4096",
+          "--verify-signed-inputs"
+        ],
+        "end_epoch": 1795153830.7306373,
+        "exit_code": 0,
+        "raw_wall_seconds": 19.315693022683263,
+        "schema_version": "guard-business-command-timing-v1",
+        "start_epoch": 1795153811.4149425
+      },
+      "resources": {
+        "average_effective_cores": 0.9699074610659499,
+        "cpu_system_seconds": 1.467357,
+        "cpu_throttled_seconds": 0,
+        "cpu_usage_seconds": 18.951522,
+        "cpu_user_seconds": 17.484165,
+        "io_read_bytes": 16384,
+        "io_read_operations": 15456,
+        "io_write_bytes": 8192,
+        "io_write_operations": 14310,
+        "memory_current_end_bytes": 25231360,
+        "memory_peak_bytes": 1167405056,
+        "swap_peak_bytes": 0,
+        "wall_seconds": 19.53951563499868
+      },
+      "receipt": "/tmp/wangly-szse344-cpp-20261120-01a1f4b7/szse344-four-sources-2026-06-15-000636-r01/comparison.json",
+      "receipt_sha256": "e67035f112770cbb52a4cda0a3483ea6213cdf50b98b7c93eb32dc8e81339e94",
+      "date": "2026-06-15",
+      "driver": "native-stream",
+      "coverage": "sample",
+      "accepted": true,
+      "revision": "ce685625c4519f83fd151dd9cb05d6fefd042e35",
+      "library_sha256": "4ffea4ddd8b558fc4b3c067995f02a6cf283ede69a1630fbab6160b3b79e1ac1",
+      "comparison_complete_seconds": 16.90243403799832,
+      "panel_ready_seconds": 15.482750555500388,
+      "last_stock_ready_seconds": 15.476675394922495,
+      "signed_input_comparison": {
+        "compared_stocks": 1,
+        "different_stocks": [],
+        "no_data_stocks": 0,
+        "reference_input_sha256": "54a91c038c98023dce82b61ee3fb76efb01a61150149796b460b1f9afc41a855",
+        "uncovered_nonempty": []
+      },
+      "order_maxima_comparison": {
+        "artifact_sha256": "10a48f21dd72e9aff1ef9d94942da8d09c36a7ac83be1350cb913c4382641af3",
+        "compared_stocks": 0,
+        "different_stocks": 0,
+        "stocks_without_signed_arrays": 1
+      },
+      "sources": {
+        "cancel_buy": {
+          "audit_sha256": "7be98b17af3effc25a23ea1824839b578f33d872b65dc929d2d380f3ee7e5dc6",
+          "columns": 24,
+          "difference": null,
+          "panel_sha256": "bfb8fa406d9bd05a86d0826a05014ed19d9ec522656e6777e1e2504360854703",
+          "reference_sha256": "ea90f785342e6b429d14d90b9d7d24b0d3a150236668a5f68ae947cdbec7bd29",
+          "rows": 1
+        },
+        "cancel_sell": {
+          "audit_sha256": "be57d5fa84a8ab9bb58fd3fd204c76a791b382c94c0ecee1432b3319a69991fe",
+          "columns": 24,
+          "difference": null,
+          "panel_sha256": "5bdb00fa14d96399350a161e271268ab77201cc6504c6e77102821ec149556a2",
+          "reference_sha256": "f6b1894aa249377c0b36fecd4d9596eed2f5c50a7050794c582c5dba718b6273",
+          "rows": 1
+        },
+        "depth": {
+          "audit_sha256": "0e0feac6f5f17342d7e2d8eb9fbb43c525c65076575a42addb56b55038066d72",
+          "columns": 24,
+          "difference": null,
+          "panel_sha256": "9a25153d60799cdc75999952f316bdaf595f818a6353f4bcb94c36c43fc3d79e",
+          "reference_sha256": "04b60cdf8e9aa4b7f89676471aa67135aac9d5c599736c0aa0efdd527604fe53",
+          "rows": 1
+        },
+        "model344": {
+          "columns": 344,
+          "difference": null,
+          "panel_sha256": "ce44002f3a0d8b6cfdb01eef5f9e7d8346ae63d3ec6f5cc54e7b65a847eeb8af",
+          "reference_sha256": "85ca323b1a2049e376a31a137425c3caa4530ebd059d3e375f59ec9307286bd4",
+          "rows": 1
+        },
+        "old": {
+          "audit_sha256": "6b06d65a27cbf1cedb5ce9770ce5954637043b07dc510f8cacf1ff93143d6a31",
+          "columns": 272,
+          "difference": null,
+          "panel_sha256": "dc41df7137e9389e6803250bb2933155f89810f92f5776ecb061bb63737db012",
+          "reference_sha256": "26292af0c3542b09fffe77aca745d6870c54bb76bf6026da11b5a6bc1e3f1030",
+          "rows": 1
+        }
+      },
+      "aux_audits": {
+        "cancel_buy": {
+          "columns": 12,
+          "diff": {},
+          "missing": []
+        },
+        "cancel_sell": {
+          "columns": 12,
+          "diff": {},
+          "missing": []
+        },
+        "depth": {
+          "columns": 109,
+          "diff": {},
+          "missing": []
+        }
+      },
+      "native_workload": {
+        "000636": {
+          "raw_rows": 175502,
+          "native_seconds": 15.188199197,
+          "matching": {
+            "bbo_edges": 9142447,
+            "bbo_matches": 21900,
+            "bbo_nanoseconds": 8409638493,
+            "bbo_transitions": 12052,
+            "chain_candidates_examined": 10223878,
+            "chain_candidates_retained": 1678604,
+            "chain_matches": 9586,
+            "f40_assignment_nanoseconds": 1375581503,
+            "f40_candidate_nanoseconds": 977264083,
+            "f40_candidates": 63144065,
+            "f40_episodes": 33871,
+            "f40_graph_nanoseconds": 930526367,
+            "f40_matches": 33233,
+            "f40_max_component_edges": 9923031,
+            "f40_positive_edges": 13136342,
+            "f40_valid_paths": 13976,
+            "response_template_assignments": 1406259,
+            "response_template_nanoseconds": 531698804
+          },
+          "response_budget_bytes": 12884901888,
+          "iceberg_budget_bytes": 4294967296
+        }
+      }
+    }
+  }
+}
