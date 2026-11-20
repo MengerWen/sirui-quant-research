@@ -1259,9 +1259,28 @@ def compare_order_contexts(exe, day, code, tables, page_rows, *, runtime, candid
         observed = np.asarray(actual[f"observed_{i}"].to_numpy(zero_copy_only=False), dtype=bool)
         compare_numeric(name + " coverage", expected.coverage[:, i], observed)
         compare_numeric(name, expected.values[:, i], actual[f"value_{i}"].to_numpy())
+    old_result = run_page(exe, payload, ("opening-order-contexts", *map(str, (*config[:2], 1.0, *config[3:]))),
+                          timeout=180)
+    with pa.ipc.open_stream(old_result) as stream:
+        old = stream.read_next_batch()
+    compare_numeric("F63 reference scale order id", expected.order_ids, old["order_id"].to_numpy())
+    scale = expected.scale_comparison
+    passive, aggressive = (expected.ids.index(name) for name in ("x06_passive_neartouch", "x15_aggressive"))
+    for version, batch in (("old", old), ("new", actual)):
+        context = batch[f"value_{passive}"].to_numpy()
+        coverage = batch[f"observed_{passive}"].to_numpy(zero_copy_only=False)
+        marketability = batch[f"value_{aggressive}"].to_numpy()
+        observed = batch[f"observed_{aggressive}"].to_numpy(zero_copy_only=False)
+        compare_numeric(f"F63 {version} context", scale[version + "_context"], context)
+        compare_numeric(f"F63 {version} coverage", scale[version + "_coverage"], coverage)
+        compare_numeric(f"F63 {version} marketability", scale[version + "_marketability"],
+                        np.where(observed, marketability, np.nan))
     return dict(orders=actual.num_rows, context_columns=len(expected.ids), pages=pages, input_tables=identities,
         depth_scale=depth, coverage=expected.telemetry["coverage_by_context"], native_wall_seconds=native_time,
-        python_wall_seconds=reference_time, output_sha256=hashlib.sha256(result).hexdigest())
+        python_wall_seconds=reference_time, output_sha256=hashlib.sha256(result).hexdigest(),
+        f63_scale_comparison=dict(reference_scale=1.0, current_scale=params.theta_marketability_ticks,
+            orders=len(expected.order_ids), changed_contexts=int(np.count_nonzero(scale["old_context"] != scale["new_context"])),
+            reference_scale_sha256=hashlib.sha256(old_result).hexdigest()))
 
 
 OPENING_MAXIMUM_GROUPS = ("all", "L", "P", "C", "R")
