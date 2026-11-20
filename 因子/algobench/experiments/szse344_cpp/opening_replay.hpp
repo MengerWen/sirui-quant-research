@@ -1,0 +1,103 @@
+#pragma once
+
+#include <cstddef>
+#include <cstdint>
+#include <functional>
+#include <map>
+#include <optional>
+#include <span>
+#include <string_view>
+#include <vector>
+
+namespace szse344 {
+
+enum class Kind : std::size_t { order, trade, cancel };
+enum class Side : std::int8_t { buy = 1, sell = -1 };
+enum class OrderType : std::int8_t { limit, market, own_best };
+
+struct Event {
+    Kind kind;
+    std::int64_t sequence, channel, timestamp, quantity, price;
+    std::int64_t id, bid, ask;
+    std::optional<std::string_view> side, order_type;
+};
+
+struct ChannelMessage {
+    std::int64_t sequence, bid, ask;
+};
+
+enum class Visibility {
+    published, active_cancel, immediate_no_residual, missing_own_quote,
+    zero_fill, partial_remainder, delayed_multilevel_cancel, multilevel_missing_cancel,
+    missing_opposite_quote,
+};
+
+enum class TerminalProof { none, opposite_empty, opposite_outside_limit, channel_successor };
+
+struct Order {
+    std::size_t event;
+    Side side;
+    OrderType type;
+    std::int64_t initial_quantity, initial_levels, initial_messages;
+    std::size_t initial_end;
+    bool contiguous = false;
+    std::int64_t market_price = 0, visible_price = 0, published_remainder = 0;
+    Visibility visibility = Visibility::published;
+    bool automatic = false, uncertain = false, terminal = false;
+    TerminalProof terminal_proof = TerminalProof::none;
+    std::optional<std::int64_t> removed_cancel_sequence = std::nullopt;
+    std::optional<std::int64_t> witness_sequence = std::nullopt;
+};
+
+struct EventSlots {
+    std::size_t first;
+    std::size_t second;
+};
+
+struct ReplayPlan {
+    std::vector<Order> orders;
+    std::vector<EventSlots> slots;
+};
+
+// The input is a single stock-day ordered by native channel sequence.
+// Exclude the right endpoint before any state is derived.
+void keep_opening_events(std::vector<Event>& events, std::int64_t day);
+
+ReplayPlan make_replay_plan(std::span<const Event> events, std::int64_t day,
+                            std::span<const ChannelMessage> channel = {});
+std::string_view visibility_name(Visibility value);
+
+struct LiveOrder {
+    std::int64_t remaining = 0, price = 0;
+    bool seen = false, resting = false;
+};
+
+struct DepthState {
+    std::map<std::int64_t, std::int64_t, std::greater<>> bids;
+    std::map<std::int64_t, std::int64_t> asks;
+    std::int64_t bid_quantity = 0, ask_quantity = 0;
+
+    std::int64_t best(Side side) const;
+    void change(Side side, std::int64_t price, std::int64_t delta);
+};
+
+class OpeningReplay {
+public:
+    OpeningReplay(std::span<const Event> events, const ReplayPlan& plan, std::int64_t day);
+
+    const DepthState& depth() const { return depth_; }
+    const LiveOrder& order(std::size_t slot) const { return orders_.at(slot); }
+
+    void apply_next();
+
+private:
+    std::span<const Event> events_;
+    const ReplayPlan& plan_;
+    std::size_t position_ = 0;
+    std::vector<LiveOrder> orders_;
+    std::vector<std::size_t> releases_;
+    std::vector<bool> deferred_;
+    DepthState depth_;
+};
+
+}  // namespace szse344

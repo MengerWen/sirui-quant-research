@@ -11,6 +11,7 @@ import subprocess
 import time
 
 import _bootstrap
+import numpy as np
 import pandas as pd
 import pyarrow as pa
 
@@ -27,6 +28,7 @@ from snapshot.query_plan import QueryPlan
 
 ROOT = Path(__file__).resolve().parents[1]
 SOURCE = ROOT / "因子/algobench/experiments/szse344_cpp/page_cli.cpp"
+REPLAY_SOURCES = (SOURCE.with_name("opening_replay.cpp"), SOURCE.with_name("opening_replay.hpp"))
 EXE = "szse344_page_probe"
 TABLES = ("order", "trade", "cancel")
 MAX_BYTES = 256 * 1024**2
@@ -45,13 +47,14 @@ def build(output, compiler):
         raise ValueError("the installed Arrow development files must include one versioned libarrow")
     library = libraries[0]
     exe = output / EXE
-    argv = [compiler, *(flag for flag in FROZEN_FLAGS if flag != "-shared"), str(SOURCE),
+    argv = [compiler, *(flag for flag in FROZEN_FLAGS if flag != "-shared"), str(SOURCE), str(REPLAY_SOURCES[0]),
             "-isystem", pa.get_include(), str(library), f"-Wl,-rpath,{directory}", "-o", str(exe)]
     started = time.perf_counter()
     subprocess.run(argv, check=True)
     atomic_write_json(output / "BUILD.json", dict(
         command=argv, compile_wall_seconds=time.perf_counter()-started,
         revision=revision(), source_sha256=sha256(SOURCE), executable_sha256=sha256(exe),
+        replay_source_sha256={path.name: sha256(path) for path in REPLAY_SOURCES},
         compiler=subprocess.check_output([compiler, "--version"], text=True).splitlines()[0],
         arrow=dict(version=pa.__version__, path=str(library), sha256=sha256(library)),
         dependencies=dependencies(exe),
@@ -63,8 +66,9 @@ def typed_raw_table(frame, label):
     return pa.Table.from_pandas(frame, schema=schema, preserve_index=False, nthreads=1)
 
 
-def envelope(data, day, code, page_rows):
-    header = struct.pack("<8s6sq", b"SZPAGES1", code.encode("ascii"), pd.Timestamp(day).value)
+def envelope(data, day, code, page_rows, *, channel_rows=()):
+    version = b"SZPAGES2" if channel_rows else b"SZPAGES1"
+    header = struct.pack("<8s6sq", version, code.encode("ascii"), pd.Timestamp(day).value)
     pieces = [header]
     payload_bytes = 0
     pages = {}
@@ -84,6 +88,11 @@ def envelope(data, day, code, page_rows):
         pieces.extend((struct.pack("<q", stream.size), stream))
         pages[kind] = len(batches)
         identities[kind] = frame_exactness_identity(frame)
+    if channel_rows:
+        if payload_bytes + len(channel_rows)*40 > MAX_BYTES:
+            raise MemoryError("channel evidence exceeds the serialized limit")
+        pieces.extend((struct.pack("<q", len(channel_rows)),
+                       *(struct.pack("<5q", *row) for row in channel_rows)))
     payload = b"".join(pieces)
     return payload, pages, identities
 
@@ -158,6 +167,148 @@ def stock_day(day, code):
     return {name: getattr(frames, name) for name in TABLES}, queries
 
 
+def opening_reference(tables, day, channel_rows):
+    from algobench.event_prestate_accel import build_event_prestate_with_depth_accelerated
+    from algobench.event_windows import canonicalize_event_block, split_event_windows
+    from snapshot.replay.options import ReplayOptions, CUTOFF_REPLAY
+    from snapshot.replay.szse import ChannelClosureEvidence, ReplayPlan
+
+    cutoff = pd.Timestamp(day + " 09:35:00")
+    raw = [tables[name].loc[tables[name].data_time.lt(cutoff)] for name in TABLES]
+    options = ReplayOptions(CUTOFF_REPLAY, True)
+    plan = ReplayPlan.from_tables(*raw, day=day, cutoff=cutoff,
+        cancel_classification=options.cancel_classification, terminal_closure=options.terminal_closure)
+    if channel_rows:
+        channel = channel_rows[0][0]
+        evidence = ChannelClosureEvidence({channel: np.asarray(
+            [(seq, bid, ask) for _, seq, _, bid, ask in channel_rows], dtype=np.int64)},
+            dict(source_day=day, cutoff_exclusive=cutoff))
+        plan = plan.with_channel_closures(evidence)
+    frame = getattr(plan.classifications, "_columnar_frame", None)
+    if frame is None:
+        frame = pd.DataFrame.from_records([row._asdict() for row in plan.classifications.values()])
+    classifications = frame.set_index("order_id")
+    orders = plan.orders._columnar_frame.set_index("order_id")
+    classes = classifications.loc[orders.index]
+    rows = dict(order_id=orders.index.to_numpy())
+    for name in ("initial_quantity", "initial_levels", "initial_messages", "initial_end_seq"):
+        rows[name] = orders[name].to_numpy(np.int64)
+    rows["initial_end_time_ns"] = orders.initial_end_time.to_numpy("datetime64[ns]").view(np.int64)
+    rows["initial_block_contiguous"] = orders.initial_block_contiguous.to_numpy(np.int64)
+    for name in ("automatic", "uncertain", "terminal_incomplete", "resting_price_tick", "published_remainder"):
+        rows[name] = classes[name].to_numpy(np.int64)
+    rows["removed_cancel_seq"] = pa.array(classes.removed_cancel_seq, type=pa.int64())
+    rows["terminal_price_proof"] = np.asarray([
+        {"opposite_empty": 1, "opposite_outside_limit": 2}.get(
+            plan.terminal_price_proofs.get(oid, {}).get("reason"), 0) for oid in orders.index], np.int64)
+    rows["channel_witness_seq"] = pa.array([plan.closure_proofs.get(oid) for oid in orders.index], type=pa.int64())
+    rows["market_price"] = np.asarray([plan.market_prices.get(oid, 0) for oid in orders.index], np.int64)
+    rows["label"] = pa.array(classes.label, type=pa.string())
+
+    events = build_event_stream(*raw).rename(columns={"evtype": "etype", "price_i": "price_tick"})
+    windows = split_event_windows(canonicalize_event_block(events))
+    replay = build_event_prestate_with_depth_accelerated(
+        windows, top_n=5, event_prestate_columns=(), emitted_event_legs=(),
+        include_future=False, checkpoint_top_n=5, checkpoint_level_counts=True,
+        replay_options=options, replay_plan=plan)
+    if replay is None:
+        raise ValueError("production checkpoint kernel unavailable for the replay sample")
+    _, checkpoints = replay
+    names = ("best_bid", "best_bid_qty", "second_bid", "best_ask", "best_ask_qty", "second_ask",
+             "bid_top5_qty", "ask_top5_qty", "bid_top5_count", "ask_top5_count")
+    book = dict(ts_ns=checkpoints.ts_ns, seq=checkpoints.seq)
+    book.update(zip(names, checkpoints.values.T, strict=True))
+    return {"opening-plan": pa.table(rows), "opening-book": pa.table(book)}
+
+
+def compare_opening(exe, day, code, tables, page_rows, *, channel_rows=()):
+    started = time.perf_counter()
+    reference = opening_reference(tables, day, channel_rows)
+    reference_seconds = time.perf_counter() - started
+    started = time.perf_counter()
+    payload, pages, identities = envelope(tables, day, code, page_rows, channel_rows=channel_rows)
+    encode_seconds = time.perf_counter() - started
+    output = {}
+    for name, expected in reference.items():
+        started = time.perf_counter()
+        process = subprocess.run([str(exe), name], input=payload, check=True,
+                                 stdout=subprocess.PIPE, timeout=60)
+        elapsed = time.perf_counter() - started
+        with pa.ipc.open_stream(process.stdout) as readback:
+            actual = readback.read_all()
+        check_frames(expected, actual)
+        output[name] = dict(rows=actual.num_rows, wall_seconds=elapsed,
+                            sha256=hashlib.sha256(process.stdout).hexdigest())
+    return dict(outputs=output, pages=pages, input_tables=identities,
+                payload_bytes=len(payload), payload_sha256=hashlib.sha256(payload).hexdigest(),
+                reference_wall_seconds=reference_seconds, python_page_packing_seconds=encode_seconds,
+                raw_tables_persisted=False, channel_evidence_rows=len(channel_rows))
+
+
+def synthetic_opening(exe):
+    day, code = "2026-03-19", "000001"
+
+    def frames(orders, trades=(), cancels=()):
+        schemas = (("seq", "order_id", "side", "qty", "price", "ord_type", "data_time"),
+                   ("seq", "bid_id", "ask_id", "qty", "price", "side", "data_time"),
+                   ("seq", "order_id", "side", "qty", "data_time"))
+        raw = []
+        for values, names in zip((orders, trades, cancels), schemas, strict=True):
+            frame = pd.DataFrame(values, columns=names).assign(channel_no=1, code=code)
+            frame["data_time"] = pd.to_datetime(day + " " + frame.data_time.astype(str), format="mixed")
+            for name in set(names) & {"seq", "order_id", "bid_id", "ask_id", "qty"}:
+                frame[name] = frame[name].astype(np.int64)
+            raw.append(frame)
+        return raw
+
+    asks = [(1, 1, "S", 100, 10., "L", "09:29:00"),
+            (2, 2, "S", 100, 10.01, "L", "09:29:00")]
+    fills = [(4, 10, 1, 100, 10., "N", "09:30:00"),
+             (5, 10, 2, 100, 10.01, "N", "09:30:00")]
+    sweep = frames([*asks, (3, 10, "B", 300, 10.01, "L", "09:30:00"),
+                    (6, 30, "B", 100, 0., "U", "09:30:01")], fills)
+    market = frames([*asks, (3, 10, "B", 200, 0., "M", "09:30:00"),
+                     (6, 30, "B", 100, 0., "U", "09:30:01")], fills[:1])
+    cancelled_market = frames([*asks, (3, 10, "B", 200, 0., "M", "09:30:00")], fills[:1],
+                              [(5, 10, "B", 100, "09:30:00")])
+    end = [(1, 1, "S", 200, 10., "L", "09:29:00"),
+           (2, 10, "B", 200, 10., "L", "09:34:59.900"),
+           (4, 100, "S", 200, 10., "L", "09:35:00")]
+    fill = [(3, 10, 1, 100, 10., "N", "09:34:59.900")]
+    unresolved = frames(end, fill)
+    proved_by_price = frames([(1, 1, "S", 100, 10., "L", "09:29:00"), *end[1:]], fill)
+    own_best = frames([asks[0], (2, 10, "B", 200, 0., "U", "09:30:00")],
+                     cancels=[(3, 10, "B", 200, "09:30:00")])
+    cases = {name: compare_opening(exe, day, code, dict(zip(TABLES, source, strict=True)), 1)
+             for name, source in (("sweeping_limit", sweep), ("market_residual", market),
+                                  ("cancelled_market", cancelled_market), ("cancelled_own_best", own_best),
+                                  ("cutoff_unproved", unresolved), ("cutoff_proved_by_price", proved_by_price))}
+    evidence = [(1, 4, pd.Timestamp(day + " 09:34:59.950").value, 10, 300),
+                (1, 8, pd.Timestamp(day + " 09:34:59.990").value, 0, 0)]
+    cases["cutoff_proved_by_channel"] = compare_opening(exe, day, code,
+        dict(zip(TABLES, unresolved, strict=True)), 2, channel_rows=evidence)
+    for table in unresolved:
+        for name in ("seq", "bid_id", "ask_id", "order_id"):
+            if name in table:
+                table[name] += 2**53
+    cases["wide_native_id"] = compare_opening(exe, day, code,
+        dict(zip(TABLES, unresolved, strict=True)), 2)
+
+    def reject(source, channel_rows=()):
+        payload, _, _ = envelope(dict(zip(TABLES, source, strict=True)), day, code, 1,
+                                 channel_rows=channel_rows)
+        run = subprocess.run([str(exe), "opening-book"], input=payload, stdout=subprocess.PIPE,
+                             stderr=subprocess.PIPE, timeout=10)
+        if not run.returncode or run.stdout:
+            raise ValueError("opening replay accepted invalid native input")
+
+    reject(frames([asks[0], (1, 2, "S", 100, 10.01, "L", "09:29:00")]))
+    reject(frames([asks[0]], cancels=[(2, 1, "S", 101, "09:30:00")]))
+    reject(proved_by_price, [(2, 8, pd.Timestamp(day + " 09:34:59.990").value, 0, 0)])
+    reject(proved_by_price, [(1, 8, pd.Timestamp(day + " 09:35:00").value, 0, 0)])
+    return cases
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     modes = parser.add_subparsers(dest="action", required=True)
@@ -169,6 +320,7 @@ def main():
     run.add_argument("--output", type=Path, required=True)
     run.add_argument("--date")
     run.add_argument("--code")
+    run.add_argument("--opening-replay", action="store_true")
     args = parser.parse_args()
     args.build = args.build.resolve()
     if args.action == "build":
@@ -180,6 +332,8 @@ def main():
     manifest = json.loads(manifest_path.read_bytes())
     exe = args.build / EXE
     if (manifest["revision"] != revision() or manifest["executable_sha256"] != sha256(exe)
+            or manifest["source_sha256"] != sha256(SOURCE)
+            or manifest["replay_source_sha256"] != {path.name: sha256(path) for path in REPLAY_SOURCES}
             or manifest["arrow"]["sha256"] != sha256(manifest["arrow"]["path"])):
         raise ValueError("page decoder build inputs or executable changed")
     if bool(args.date) != bool(args.code):
@@ -187,7 +341,11 @@ def main():
     if args.date:
         day, code = args.date, args.code
         data, queries = stock_day(day, code)
-        cases = {"raw_page_batches": compare(exe, day, code, data, 65536)}
+        compare_stock = compare_opening if args.opening_replay else compare
+        cases = {"raw_page_batches": compare_stock(exe, day, code, data, 65536)}
+    elif args.opening_replay:
+        day, code, queries = None, None, []
+        cases = synthetic_opening(exe)
     else:
         day, code = "2026-03-19", "000001"
         data = synthetic(day, code)
@@ -204,7 +362,8 @@ def main():
             if rejected.returncode == 0 or rejected.stdout:
                 raise ValueError("native raw page decoder accepted a damaged stream")
     atomic_write_json(args.output, dict(
-        schema_version="szse344-standalone-page-probe-v1", date=day, code=code,
+        schema_version=("szse344-opening-replay-probe-v1" if args.opening_replay
+                        else "szse344-standalone-page-probe-v1"), date=day, code=code,
         real_stock=args.date is not None, cases=cases, queries=queries,
         build_sha256=sha256(manifest_path), cpplib_dependencies=dependencies(exe),
     ))
