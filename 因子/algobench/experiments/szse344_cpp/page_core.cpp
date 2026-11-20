@@ -333,6 +333,22 @@ std::shared_ptr<arrow::RecordBatch> encode_opening_phase(const std::vector<Event
     return checked(batch->AddColumn(batch->num_columns(), arrow::field("n_eff", arrow::float64()),
         checked(effective.Finish())));
 }
+
+std::shared_ptr<arrow::Array> source_rows(const arrow::RecordBatch& batch) {
+    arrow::Int32Builder offsets;
+    checked(offsets.Append(0));
+    checked(offsets.Append(static_cast<std::int32_t>(batch.num_rows())));
+    const auto values = checked(arrow::StructArray::Make(batch.columns(), batch.schema()->fields()));
+    return checked(arrow::ListArray::FromArrays(*checked(offsets.Finish()), *values));
+}
+
+std::shared_ptr<arrow::RecordBatch> encode_opening_auxiliary(const std::vector<Event>& events,
+        const szse344::ReplayPlan& plan, std::int64_t day) {
+    const auto cancel = source_rows(*encode_opening_phase(events, plan, day));
+    const auto depth = source_rows(*encode_opening_depth(events, plan, day));
+    return arrow::RecordBatch::Make(arrow::schema({arrow::field("cancel", cancel->type(), false),
+        arrow::field("depth", depth->type(), false)}), 1, {cancel, depth});
+}
 #endif
 
 template <class T>
@@ -515,7 +531,7 @@ int option_count(std::string_view mode) {
     if (mode == "opening-repost") return 14;
 #endif
 #ifdef SZSE344_OPENING_PHASE
-    if (mode == "opening-phase") return 0;
+    if (mode == "opening-phase" || mode == "opening-auxiliary") return 0;
 #endif
     if (mode == "events" || mode == "opening-plan" || mode == "opening-book"
             || mode == "opening-depth" || mode == "opening-fifo") return 0;
@@ -614,6 +630,8 @@ std::shared_ptr<arrow::Buffer> run(arrow::io::InputStream& source, std::string_v
 #ifdef SZSE344_OPENING_PHASE
         } else if (mode == "opening-phase") {
             batch = encode_opening_phase(events, plan, day);
+        } else if (mode == "opening-auxiliary") {
+            batch = encode_opening_auxiliary(events, plan, day);
 #endif
 #ifdef SZSE344_OPENING_CANDIDATES
         } else if (mode == "opening-candidates" || mode == "opening-scored" || mode == "opening-matched"

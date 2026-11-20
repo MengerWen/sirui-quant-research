@@ -144,6 +144,43 @@ def check_page_rejection(driver, payload, options=()):
     raise ValueError("native decoder accepted an invalid page")
 
 
+def page_build(build_root):
+    build_root = build_root.resolve(strict=True)
+    manifest_path = build_root / "BUILD.json"
+    manifest = json.loads(manifest_path.read_bytes())
+    executable, core = build_root / EXE, build_root / LIBRARY
+    candidates = manifest.get("candidate_source_sha256", {})
+    if (manifest["revision"] != revision() or manifest["executable_sha256"] != sha256(executable)
+            or manifest["library_sha256"] != sha256(core) or manifest["abi_sha256"] != sha256(ABI_HEADER)
+            or manifest["cli_source_sha256"] != sha256(CLI_SOURCE)
+            or manifest["source_sha256"] != sha256(SOURCE)
+            or manifest["replay_source_sha256"] != {path.name: sha256(path) for path in REPLAY_SOURCES}
+            or manifest["depth_source_sha256"] != {path.name: sha256(path) for path in DEPTH_SOURCES}
+            or manifest["cancel_lifecycle_source_sha256"] != {path.name: sha256(path) for path in CANCEL_LIFECYCLE_SOURCES}
+            or candidates and candidates != {path.name: sha256(path) for path in CANDIDATE_SOURCES}
+            or manifest["arrow"]["sha256"] != sha256(manifest["arrow"]["path"])):
+        raise ValueError("page decoder build inputs or executable changed")
+    cli_dependencies = dependencies(executable)
+    if not any(line.strip().startswith(f"{LIBRARY} => {core} ") for line in cli_dependencies):
+        raise ValueError("standalone decoder and Python binding must resolve the same shared core")
+    return manifest, executable, core, cli_dependencies
+
+
+def check_auxiliary_dependencies(manifest, *, phase=False):
+    svml = manifest["depth_svml"]
+    if (not svml or svml["revision"] != SVML_REVISION
+            or any(svml["files"].get(name) != val for name, val in DEPTH_SVML_FILES.items())
+            or {name: sha256(Path(svml["source"]) / name) for name in svml["files"]} != svml["files"]):
+        raise ValueError("factor comparison requires the verified SVML build")
+    if phase:
+        fft = manifest["cancel_phase"]
+        if (not fft or fft["revision"] != POCKETFFT_REVISION or fft["files"] != POCKETFFT_FILES
+                or fft["cpp_sources"] != {path.name: sha256(path) for path in PHASE_SOURCES}
+                or sha256(fft["blas_path"]) != fft["blas_sha256"]
+                or {name: sha256(Path(fft["source"]) / name) for name in POCKETFFT_FILES} != POCKETFFT_FILES):
+            raise ValueError("phase comparison requires the verified PocketFFT and OpenBLAS build")
+
+
 def typed_raw_table(frame, label):
     schema = pa.schema(arrow_column_types(FORMAL_L2_COLUMNS_BY_TABLE[label]).items())
     return pa.Table.from_pandas(frame, schema=schema, preserve_index=False, nthreads=1)
@@ -960,23 +997,8 @@ def main():
         return 0
     if args.output.exists():
         raise FileExistsError("probe receipt already exists")
-    manifest_path = args.build / "BUILD.json"
-    manifest = json.loads(manifest_path.read_bytes())
-    executable, core = args.build / EXE, args.build / LIBRARY
+    manifest, executable, core, cli_dependencies = page_build(args.build)
     candidate_sources = manifest.get("candidate_source_sha256", {})
-    if (manifest["revision"] != revision() or manifest["executable_sha256"] != sha256(executable)
-            or manifest["library_sha256"] != sha256(core) or manifest["abi_sha256"] != sha256(ABI_HEADER)
-            or manifest["cli_source_sha256"] != sha256(CLI_SOURCE)
-            or manifest["source_sha256"] != sha256(SOURCE)
-            or manifest["replay_source_sha256"] != {path.name: sha256(path) for path in REPLAY_SOURCES}
-            or manifest["depth_source_sha256"] != {path.name: sha256(path) for path in DEPTH_SOURCES}
-            or manifest["cancel_lifecycle_source_sha256"] != {path.name: sha256(path) for path in CANCEL_LIFECYCLE_SOURCES}
-            or candidate_sources and candidate_sources != {path.name: sha256(path) for path in CANDIDATE_SOURCES}
-            or manifest["arrow"]["sha256"] != sha256(manifest["arrow"]["path"])):
-        raise ValueError("page decoder build inputs or executable changed")
-    cli_dependencies = dependencies(executable)
-    if not any(line.strip().startswith(f"{LIBRARY} => {core} ") for line in cli_dependencies):
-        raise ValueError("standalone decoder and Python binding must resolve the same shared core")
     exe = NativePageCore(core) if args.shared_binding else executable
     if bool(args.date) != bool(args.code):
         parser.error("--date and --code are required together")
@@ -984,18 +1006,7 @@ def main():
     if (factor_comparison or args.opening_fifo) and not args.opening_replay:
         parser.error("factor and FIFO comparisons require opening replay")
     if factor_comparison:
-        svml = manifest["depth_svml"]
-        if (not svml or svml["revision"] != SVML_REVISION
-                or any(svml["files"].get(name) != val for name, val in DEPTH_SVML_FILES.items())
-                or {name: sha256(Path(svml["source"]) / name) for name in svml["files"]} != svml["files"]):
-            raise ValueError("factor comparison requires the verified SVML build")
-    if args.opening_phase:
-        phase = manifest["cancel_phase"]
-        if (not phase or phase["revision"] != POCKETFFT_REVISION or phase["files"] != POCKETFFT_FILES
-                or phase["cpp_sources"] != {path.name: sha256(path) for path in PHASE_SOURCES}
-                or sha256(phase["blas_path"]) != phase["blas_sha256"]
-                or {name: sha256(Path(phase["source"]) / name) for name in POCKETFFT_FILES} != POCKETFFT_FILES):
-            raise ValueError("phase comparison requires the verified PocketFFT and OpenBLAS build")
+        check_auxiliary_dependencies(manifest, phase=args.opening_phase)
     if args.candidate_reference_build and (not candidate_sources or not args.opening_replay
             or bool(args.runtime) != bool(args.date)):
         parser.error("candidate comparison needs a candidate-enabled build and opening replay, with a frozen runtime on real inputs")
@@ -1071,7 +1082,7 @@ def main():
         real_stock=args.date is not None, cases=cases, queries=queries,
         candidate_reference_build_sha256=sha256(args.candidate_reference_build) if args.candidate_reference_build else None,
         runtime_sha256=sha256(args.runtime) if args.runtime else None,
-        build_sha256=sha256(manifest_path), cpplib_dependencies=cli_dependencies,
+        build_sha256=sha256(args.build / "BUILD.json"), cpplib_dependencies=cli_dependencies,
     ))
     return 0
 
