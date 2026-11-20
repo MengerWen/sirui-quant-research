@@ -485,7 +485,7 @@ def compare_phase(exe, day, code, tables, page_rows):
 def compare_cancel_lifecycle(exe, day, code, tables, page_rows, *, scales):
     from types import SimpleNamespace
     from algobench import formal_scorers as scoring
-    from algobench.formal_aggregation import AggregationContext, HorizonSpec, factor_observability, reduce_count_directional_matrix
+    from algobench.formal_aggregation import AggregationContext, HorizonSpec, factor_observability
     from algobench.formal_engine import ScoreParameters
     from algobench.formal_event_replay import build_formal_event_replay
     from algobench.formal_factor_input import DEFAULT_FACTOR_INPUT_OPTIONS
@@ -521,6 +521,17 @@ def compare_cancel_lifecycle(exe, day, code, tables, page_rows, *, scales):
         contributions.append(np.where(visible, score, 0.0))
     matrix = np.column_stack(contributions)
     mask_matrix = np.column_stack(observable)
+    expected = directional_reference(context, matrix, mask_matrix)
+    reference_seconds = time.perf_counter() - started
+    args = (wall, scales["theta_events"], scales["theta_bbo_ticks"], scales["theta_marketability_ticks"],
+            quote.raw_units_per_tick)
+    return compare_factor_columns(exe, "cancel-lifecycle", day, code, tables, page_rows, expected, reference_seconds,
+                                  mode_args=tuple(map(str, args)), orders=int(context.window_count))
+
+
+def directional_reference(context, matrix, mask_matrix):
+    from algobench.formal_aggregation import reduce_count_directional_matrix
+
     aggregate = reduce_count_directional_matrix(context, matrix, minimum=-1., maximum=1.)
     expected = {}
     for direction, side, mask in ((0, "buy", context.buy_side_mask), (1, "sell", context.sell_side_mask)):
@@ -532,11 +543,7 @@ def compare_cancel_lifecycle(exe, day, code, tables, page_rows, *, scales):
                        side_orders=int(mask.sum()), observable=int(known[i]), value=value, numerator=numerator[i])
             for field, number in row.items():
                 expected.setdefault(field, []).append(number)
-    reference_seconds = time.perf_counter() - started
-    args = (wall, scales["theta_events"], scales["theta_bbo_ticks"], scales["theta_marketability_ticks"],
-            quote.raw_units_per_tick)
-    return compare_factor_columns(exe, "cancel-lifecycle", day, code, tables, page_rows, expected, reference_seconds,
-                                  mode_args=tuple(map(str, args)), orders=int(context.window_count))
+    return expected
 
 
 def compare_factor_columns(exe, mode, day, code, tables, page_rows, expected, reference_seconds,
@@ -557,16 +564,12 @@ def compare_factor_columns(exe, mode, day, code, tables, page_rows, expected, re
                 output_sha256=hashlib.sha256(run.stdout).hexdigest(), raw_tables_persisted=False, **receipt)
 
 
-def compare_candidates(exe, day, code, tables, page_rows, *, gate, candidate_build, full_audit,
-                       signature=None, limit=4096, full_match=False):
+def candidate_reference_inputs(tables, day, code):
     from algobench.event_prestate_accel import build_event_prestate_with_depth_accelerated
     from algobench.formal_engine import _prepare_direct_pair_inputs
-    from algobench.formal_pair_native import PairNativeExecution, pair_native_execution, _signature_parameter
-    from algobench.formal_pair_native_stock import NativeCandidateCursor, VALUE_NAMES, COUNT_NAMES
     from algobench.formal_pairing import _prepare_pair_tick_projection, _prepare_spread_lookup
     from algobench.formal_price_units import resolve_quote_tick_metadata
 
-    started = time.perf_counter()
     options, plan, windows = opening_reference_inputs(tables, day, ())
     prestate, _ = build_event_prestate_with_depth_accelerated(windows, top_n=1,
         event_prestate_columns=("seq", "event_leg", "action_order_id", "best_bid_tick_pre",
@@ -577,6 +580,30 @@ def compare_candidates(exe, day, code, tables, page_rows, *, gate, candidate_bui
     spreads = _prepare_spread_lookup(prestate).lookup(cancels.cancel_seq, orders.order_id[cancels.cancel_old_position])
     quote = resolve_quote_tick_metadata(date=day, code=code)
     ticks = _prepare_pair_tick_projection(orders, spreads, quote)
+    return orders, cancels, csr, spreads, quote, ticks
+
+
+def candidate_options(gate, quote, full_audit, limit=4096):
+    return [str(gate.pair_horizon_nanoseconds),
+        str(gate.event_horizon if gate.event_horizon is not None else -1), str(quote.raw_units_per_tick),
+        str(gate.quantity_gate_fraction if gate.quantity_gate_fraction is not None else -1),
+        str(gate.limit_price_gate_ticks if gate.limit_price_gate_ticks is not None else -1),
+        str(int(full_audit)), str(limit)]
+
+
+def candidate_quantities(orders, cancels, cp, rp, flags):
+    qty, cancelled, residual = orders.submit_qty[rp], cancels.cancel_event_qty[cp], cancels.remaining_before[cp]
+    return np.stack(((qty + 1e-12) / (cancelled + 1e-12),
+        (qty + 1e-12) / (residual + 1e-12), qty / np.where(flags & 1, cancelled, residual)))
+
+
+def compare_candidates(exe, day, code, tables, page_rows, *, gate, candidate_build, full_audit,
+                       signature=None, limit=4096, full_match=False):
+    from algobench.formal_pair_native import PairNativeExecution, pair_native_execution, _signature_parameter
+    from algobench.formal_pair_native_stock import NativeCandidateCursor, VALUE_NAMES, COUNT_NAMES
+
+    started = time.perf_counter()
+    orders, cancels, csr, spreads, quote, ticks = candidate_reference_inputs(tables, day, code)
     names = ("old_order_id", "cancel_seq", "new_order_id", "new_order_seq", "flags", "mode", *VALUE_NAMES)
     reference_columns = {name: [] for name in names}
     reference_counts = np.zeros(len(COUNT_NAMES), dtype=np.int64)
@@ -599,9 +626,7 @@ def compare_candidates(exe, day, code, tables, page_rows, *, gate, candidate_bui
                           orders.order_id[rp], orders.submit_seq[rp], chunk.gate_flags, chunk.modes, *chunk.values)
                 field_map = dict(zip(names, fields, strict=True))
                 if signature is not None:
-                    qty, cancelled, residual = orders.submit_qty[rp], cancels.cancel_event_qty[cp], cancels.remaining_before[cp]
-                    ratios = np.stack(((qty + 1e-12) / (cancelled + 1e-12),
-                        (qty + 1e-12) / (residual + 1e-12), qty / np.where(chunk.gate_flags & 1, cancelled, residual)))
+                    ratios = candidate_quantities(orders, cancels, cp, rp, chunk.gate_flags)
                     if full_match and len(cp):
                         observed, picks = reference_pair_scores(field_map, [ratios], signature)
                         for index in picks:
@@ -625,11 +650,7 @@ def compare_candidates(exe, day, code, tables, page_rows, *, gate, candidate_bui
 
     data, pages, identities = envelope(tables, day, code, page_rows)
     mode = "opening-matched" if full_match else "opening-candidates" if signature is None else "opening-scored"
-    command = [str(exe), mode, str(gate.pair_horizon_nanoseconds),
-               str(gate.event_horizon if gate.event_horizon is not None else -1),
-               str(quote.raw_units_per_tick), str(gate.quantity_gate_fraction if gate.quantity_gate_fraction is not None else -1),
-               str(gate.limit_price_gate_ticks if gate.limit_price_gate_ticks is not None else -1),
-               str(int(full_audit)), str(limit)]
+    command = [str(exe), mode, *candidate_options(gate, quote, full_audit, limit)]
     if signature is not None:
         command.append(bytes(_signature_parameter(signature)).hex())
     started = time.perf_counter()
@@ -668,12 +689,8 @@ def compare_candidates(exe, day, code, tables, page_rows, *, gate, candidate_bui
                 raw_tables_persisted=False, scores=score_receipt)
 
 
-def reference_pair_scores(columns, log_inputs, signature):
-    from algobench.formal_pair_native import _COMPONENTS, _FLOAT_INPUTS
-    from algobench.formal_pairing import match_candidate_edges
-    from probe_szse344_cpp_score import REFERENCE_SCORE, KEYS
-
-    rows = len(columns["cancel_seq"])
+def reference_pair_score_inputs(columns, log_inputs):
+    from algobench.formal_pair_native import _FLOAT_INPUTS
     values = {name: columns[name] for name in _FLOAT_INPUTS}
     ratios = np.concatenate(log_inputs, axis=1) if log_inputs else np.empty((3, 0))
     derived = np.abs(np.log(ratios))
@@ -681,6 +698,16 @@ def reference_pair_scores(columns, log_inputs, signature):
     values["price_gate_lane"] = np.where(columns["flags"].astype(np.int64) & (1 << 6),
         "limit_tick", "special_or_marketable")
     values["sequence_mode"] = np.where(columns["mode"].astype(np.int64) & 1, "cancel_first", "replace_first")
+    return values
+
+
+def reference_pair_scores(columns, log_inputs, signature):
+    from algobench.formal_pair_native import _COMPONENTS
+    from algobench.formal_pairing import match_candidate_edges
+    from probe_szse344_cpp_score import REFERENCE_SCORE, KEYS
+
+    rows = len(columns["cancel_seq"])
+    values = reference_pair_score_inputs(columns, log_inputs)
     expected = REFERENCE_SCORE(None, None, signature, projected_columns=values, component_cache={})
     fields = ("old_order_id", "cancel_seq", "new_order_id", "new_order_seq")
     frame = pd.DataFrame({dst: columns[src] for dst, src in zip(KEYS, fields, strict=True)})
@@ -715,6 +742,98 @@ def compare_full_winners(actual, expected):
         compare_numeric(name, values, actual[name].combine_chunks().to_numpy()[order])
 
 
+def compare_repost_factors(exe, day, code, tables, page_rows, *, gate, candidate_build, signature):
+    from dataclasses import replace
+    from types import SimpleNamespace
+    from algobench.event_windows import split_event_windows
+    from algobench.formal_aggregation import AggregationContext, HorizonSpec, factor_observability
+    from algobench.formal_event_replay import build_formal_event_replay
+    from algobench.formal_pair_native import PairNativeExecution, pair_native_execution, _signature_parameter
+    from algobench.formal_pair_native_stock import NativeCandidateCursor
+    from algobench.formal_pairing import match_candidate_edges
+    from algobench.formal_primitives import exponential_array_exact
+    from algobench.formal_response_engine import _response_time_kernel_hybrid_batch
+    from algobench.formal_scorers import _pair_evidence_output
+    from probe_szse344_cpp_score import REFERENCE_SCORE
+
+    started = time.perf_counter()
+    signatures = (replace(signature, quantity_component="cancelled", quantity_gate_fraction=.1),
+        replace(signature, quantity_component="residual", quantity_gate_fraction=.1),
+        replace(signature, quantity_component="residual", quantity_gate_fraction=.1, include_price=False))
+    refresh_ticks, price_ticks = 1.0, signature.theta_price
+    orders, cancels, csr, spreads, quote, ticks = candidate_reference_inputs(tables, day, code)
+    specs = load_formal_evaluation_specs(
+        ROOT / "因子/algobench/configs/formal_evaluation_intraday_open5m_2025_2026h1_v1.yaml")
+    window = specs.factor_windows["open5m_v1"]
+    options, plan, raw_windows = opening_reference_inputs(tables, day, ())
+    windows = split_event_windows(raw_windows.canonical_block, window_spec=window)
+    replay = build_formal_event_replay(windows, mode="fused", replay_options=options, replay_plan=plan)
+    lifecycle = replay.lifecycle
+    context = AggregationContext.from_lifecycle(lifecycle)
+    artifacts = SimpleNamespace(lifecycle=lifecycle, pair_stock_context=None)
+    start, end = (pd.Timestamp(f"{day} {clock}").value
+                  for clock in (window.evidence_start, window.evidence_end_exclusive))
+    parents = cancels.cancel_old_position
+    urgency = _response_time_kernel_hybrid_batch(
+        orders.submit_ts_ns[parents], cancels.cancel_ts_ns, orders.submit_seq[parents],
+        cancels.cancel_seq, signature.theta_wall_seconds, signature.theta_events, signature.p, start, end)
+    winners = [{} for _ in range(8)]
+    with pair_native_execution(PairNativeExecution(enabled=True, build_manifest=str(candidate_build))):
+        cursor = NativeCandidateCursor(orders, cancels, csr,
+            order_segments=np.zeros(len(orders), dtype=np.int64),
+            cancel_segments=np.zeros(len(cancels), dtype=np.int64),
+            cancel_spreads=spreads, tick_projection=ticks, config=gate, full_enumeration_audit=False)
+        try:
+            while not cursor.finished:
+                chunk = cursor.next(65536)
+                cp, rp = chunk.cancel_positions, chunk.replacement_positions
+                if not len(cp):
+                    continue
+                columns = chunk.columns()
+                columns.update(flags=chunk.gate_flags, mode=chunk.modes)
+                ratios = candidate_quantities(orders, cancels, cp, rp, chunk.gate_flags)
+                inputs = reference_pair_score_inputs(columns, [ratios])
+                scores = [REFERENCE_SCORE(None, None, spec, projected_columns=inputs, component_cache={}).array("edge_score")
+                          for spec in signatures]
+                directed, base = columns["directed_price_change_ticks"], scores[0]
+                cancel_first = (chunk.modes & 1) != 0
+                variants = (base, np.where(cancel_first, base, np.nan), np.where(cancel_first, np.nan, base),
+                    base * urgency[cp], scores[1], scores[2] * exponential_array_exact(-np.abs(directed) / refresh_ticks),
+                    scores[2] * (1.0 - exponential_array_exact(-np.maximum(-directed, 0.) / price_ticks)),
+                    scores[2] * (1.0 - exponential_array_exact(-np.maximum(directed, 0.) / price_ticks)))
+                frame = pd.DataFrame(dict(cancel_order_id=orders.order_id[parents[cp]], cancel_seq=cancels.cancel_seq[cp],
+                    replacement_order_id=orders.order_id[rp], replacement_submit_seq=orders.submit_seq[rp],
+                    abs_delta_t_seconds=columns["abs_delta_t_seconds"], cancel_ts=pd.to_datetime(cancels.cancel_ts_ns[cp])))
+                for retained, values in zip(winners, variants, strict=True):
+                    frame["edge_score"] = values
+                    picked = match_candidate_edges(frame, mode="local_best")
+                    for row in picked.itertuples(index=False):
+                        key = row.cancel_seq
+                        rank = (-row.edge_score, row.abs_delta_t_seconds, row.replacement_submit_seq, row.replacement_order_id)
+                        if key not in retained or rank < retained[key][0]:
+                            retained[key] = (rank, row)
+        finally:
+            cursor.close()
+
+    contributions, observable = [], []
+    for winner in winners:
+        matched = pd.DataFrame.from_records([row._asdict() for _, row in winner.values()])
+        result = _pair_evidence_output(artifacts, "repost", matched)
+        observed = factor_observability(pd.Series(result.horizon_anchors), HorizonSpec("repost", "cancel_ts",
+            signature.theta_wall_seconds, p=signature.p), window_spec=window).to_numpy(bool)
+        values = result.scores.to_numpy(np.float64)
+        visible = np.isfinite(values) & observed & context.lifecycle_quality_mask
+        observable.append(visible)
+        contributions.append(np.where(visible, values, 0.))
+    expected = directional_reference(context, np.column_stack(contributions), np.column_stack(observable))
+    reference_seconds = time.perf_counter() - started
+    mode_args = [*candidate_options(gate, quote, False), *(bytes(_signature_parameter(x)).hex() for x in signatures),
+                 str(refresh_ticks), str(price_ticks)]
+    return compare_factor_columns(exe, "opening-repost", day, code, tables, page_rows, expected,
+        reference_seconds, mode_args=mode_args, orders=int(context.window_count),
+        winners_per_factor=[len(value) for value in winners])
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     modes = parser.add_subparsers(dest="action", required=True)
@@ -736,6 +855,7 @@ def main():
     run.add_argument("--candidate-reference-build", type=Path)
     run.add_argument("--score-candidates", action="store_true")
     run.add_argument("--full-local-match", action="store_true")
+    run.add_argument("--repost-factors", action="store_true")
     run.add_argument("--runtime", type=Path)
     run.add_argument("--full-candidate-audit", action="store_true")
     args = parser.parse_args()
@@ -791,6 +911,8 @@ def main():
         parser.error("scored candidate comparison requires the matching SVML candidate build")
     if args.full_local_match and not args.score_candidates:
         parser.error("full local matching requires the scored candidate comparison")
+    if args.repost_factors and (not args.score_candidates or not args.date):
+        parser.error("repost comparison requires a scored real-stock sample")
     if args.date:
         day, code = args.date, args.code
         data, queries = stock_day(day, code)
@@ -818,6 +940,9 @@ def main():
             cases["opening_candidates"] = compare_candidates(exe, day, code, data, 65536,
                 gate=gate, candidate_build=args.candidate_reference_build, full_audit=args.full_candidate_audit,
                 signature=signature, full_match=args.full_local_match)
+            if args.repost_factors:
+                cases["opening_repost"] = compare_repost_factors(exe, day, code, data, 65536,
+                    gate=gate, candidate_build=args.candidate_reference_build, signature=signature)
     elif args.opening_replay:
         day, code, queries = None, None, []
         cases = synthetic_opening(exe, candidate_build=args.candidate_reference_build,

@@ -387,6 +387,35 @@ std::shared_ptr<arrow::RecordBatch> encode_opening_winners(const std::vector<Eve
     return with_candidate_counts(batch, winners.counts, true);
 }
 
+std::shared_ptr<arrow::RecordBatch> encode_repost_factors(const std::vector<Event>& events,
+        const szse344::ReplayPlan& plan, std::int64_t day, const szse344::CandidateOptions& options,
+        char** config) {
+    std::array<std::byte, 3 * szse344::signature_bytes> signatures;
+    for (std::size_t i = 0; i < 3; ++i) {
+        const auto block = opening_signature(config[7 + i]);
+        std::copy(block.begin(), block.end(), signatures.begin() + i * block.size());
+    }
+    const auto result = szse344::opening_repost_factors(events, plan, day, options, signatures,
+        parse_number<double>(config[10]), parse_number<double>(config[11]));
+    IntegerBatch audit{"factor_index", "direction", "denominator", "side_orders", "observable"};
+    arrow::DoubleBuilder values, numerator;
+    for (std::size_t direction = 0; direction < result.directions.size(); ++direction) {
+        const auto& side = result.directions[direction];
+        for (std::size_t i = 0; i < side.value.size(); ++i) {
+            audit.append({static_cast<std::int64_t>(i), static_cast<std::int64_t>(direction),
+                result.denominator, side.orders, side.observable[i]});
+            checked(values.Append(side.value[i]));
+            checked(numerator.Append(side.numerator[i]));
+        }
+    }
+    auto batch = audit.finish();
+    batch = checked(batch->AddColumn(batch->num_columns(), arrow::field("value", arrow::float64()),
+        checked(values.Finish())));
+    batch = checked(batch->AddColumn(batch->num_columns(), arrow::field("numerator", arrow::float64()),
+        checked(numerator.Finish())));
+    return with_candidate_counts(batch, result.counts, true);
+}
+
 std::shared_ptr<arrow::RecordBatch> encode_opening_candidates(const std::vector<Event>& events,
         const szse344::ReplayPlan& plan, std::int64_t day, char** config, std::string_view mode) {
     const bool score = mode != "opening-candidates";
@@ -399,6 +428,7 @@ std::shared_ptr<arrow::RecordBatch> encode_opening_candidates(const std::vector<
         parse_number<std::int64_t>(config[0]), parse_number<std::int64_t>(config[1]),
         parse_number<std::int64_t>(config[2]), 64 * 1024 * 1024,
         parse_number<double>(config[3]), parse_number<double>(config[4]), audit == 1, score};
+    if (mode == "opening-repost") return encode_repost_factors(events, plan, day, options, config);
     const auto signature = score ? opening_signature(config[7])
                                  : std::array<std::byte, szse344::signature_bytes>{};
     if (mode == "opening-matched") return encode_opening_winners(events, plan, day, options, signature);
@@ -528,7 +558,8 @@ void run(std::string_view mode, char** config) {
             batch = encode_opening_phase(events, plan, day);
 #endif
 #ifdef SZSE344_OPENING_CANDIDATES
-        } else if (mode == "opening-candidates" || mode == "opening-scored" || mode == "opening-matched") {
+        } else if (mode == "opening-candidates" || mode == "opening-scored" || mode == "opening-matched"
+                || mode == "opening-repost") {
             batch = encode_opening_candidates(events, plan, day, config, mode);
 #endif
         } else {
@@ -563,7 +594,8 @@ int main(int argc, char** argv) {
         }
 #ifdef SZSE344_OPENING_CANDIDATES
         if ((mode == "opening-candidates" && argc == 9)
-            || ((mode == "opening-scored" || mode == "opening-matched") && argc == 10)) {
+            || ((mode == "opening-scored" || mode == "opening-matched") && argc == 10)
+            || (mode == "opening-repost" && argc == 14)) {
             run(mode, argv + 2);
             return 0;
         }
