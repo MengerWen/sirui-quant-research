@@ -36,7 +36,8 @@ ABI_HEADER = SOURCE.with_name("page_core.hpp")
 REPLAY_SOURCES = (SOURCE.with_name("opening_replay.cpp"), SOURCE.with_name("opening_replay.hpp"))
 F40_SOURCES = (SOURCE.with_name("opening_f40.cpp"), SOURCE.with_name("opening_f40.hpp"))
 F40_MATCHING_SOURCES = (SOURCE.with_name("opening_f40_matching.cpp"), SOURCE.with_name("opening_f40_matching.hpp"),
-                        SOURCE.with_name("opening_scored_orders.cpp"), SOURCE.with_name("opening_scored_orders.hpp"))
+                        SOURCE.with_name("opening_scored_orders.cpp"), SOURCE.with_name("opening_scored_orders.hpp"),
+                        SOURCE.with_name("opening_attribution.cpp"), SOURCE.with_name("opening_attribution.hpp"))
 SCIPY_LSAP_VERSION = "1.18.0"
 ORDER_CONTEXT_SVML = {
     "linux/avx512/svml_z0_expm1_d_ha.s": "fbe1d10456ca98fd600203802c6eda843baf1d488bccb51378f8eb96399f06f3",
@@ -100,7 +101,7 @@ def build(output, compiler, *, with_candidates=False, svml_source=None, pocketff
         copyfile(SOURCE.with_name("NUMPY-TANH-LICENSE.txt"), output / "NUMPY-TANH-LICENSE.txt")
     if pocketfft_source is not None and svml_source is None:
         raise ValueError("cancel phase requires the matching NumPy FFT and SVML dependencies")
-    phase = svml = lsap = None
+    phase = svml = lsap = crypto = None
     if scipy_lsap_source is not None:
         import scipy
         scipy_lsap_source = scipy_lsap_source.resolve(strict=True)
@@ -109,6 +110,8 @@ def build(output, compiler, *, with_candidates=False, svml_source=None, pocketff
             raise ValueError("F40 assignment requires the frozen candidate and SciPy LSAP sources")
         argv[1:1] = ["-DSZSE344_F40_MATCHING", *(str(path) for path in F40_MATCHING_SOURCES if path.suffix == ".cpp"),
             "-isystem", str(scipy_lsap_source), str(scipy_lsap_source / "rectangular_lsap.cpp")]
+        crypto = Path(subprocess.check_output([compiler, "-print-file-name=libcrypto.so"], text=True).strip()).resolve(strict=True)
+        argv.append(str(crypto))
         lsap = dict(version=SCIPY_LSAP_VERSION, source=str(scipy_lsap_source), files=SCIPY_LSAP_FILES,
             sources={path.name: sha256(path) for path in F40_MATCHING_SOURCES})
         copyfile(scipy_lsap_source / "LICENSE.txt", output / "SCIPY-LSAP-LICENSE.txt")
@@ -156,6 +159,7 @@ def build(output, compiler, *, with_candidates=False, svml_source=None, pocketff
         depth_svml=svml,
         cancel_phase=phase,
         scipy_lsap=lsap,
+        attribution_crypto=dict(path=str(crypto), sha256=sha256(crypto)) if crypto else None,
         candidate_source_sha256={path.name: sha256(path) for path in CANDIDATE_SOURCES} if with_candidates else {},
         compiler=subprocess.check_output([compiler, "--version"], text=True).splitlines()[0],
         arrow=dict(version=pa.__version__, path=str(library), sha256=sha256(library)),
@@ -223,6 +227,12 @@ def check_auxiliary_dependencies(manifest, *, phase=False):
 
 def check_assignment_dependency(manifest):
     import scipy
+    crypto = manifest.get("attribution_crypto")
+    loaded = [line.split()[2] for line in manifest["library_dependencies"]
+              if line.strip().startswith("libcrypto.so.") and " => " in line]
+    if (not crypto or len(loaded) != 1 or Path(loaded[0]).resolve() != Path(crypto["path"])
+            or sha256(loaded[0]) != crypto["sha256"]):
+        raise ValueError("opening attribution requires the verified SHA-256 library")
     lsap = manifest.get("scipy_lsap")
     if (not lsap or lsap["version"] != scipy.__version__ or lsap["version"] != SCIPY_LSAP_VERSION
             or lsap["files"] != SCIPY_LSAP_FILES
@@ -237,7 +247,9 @@ def typed_raw_table(frame, label):
     return pa.Table.from_pandas(frame, schema=schema, preserve_index=False, nthreads=1)
 
 
-def envelope(data, day, code, page_rows, *, channel_rows=()):
+def envelope(data, day, code, page_rows, *, channel_rows=(), input_multisets=None):
+    from algobench.formal_exactness import frame_input_identities
+
     version = b"SZPAGES2" if channel_rows else b"SZPAGES1"
     header = struct.pack("<8s6sq", version, code.encode("ascii"), pd.Timestamp(day).value)
     pieces = [header]
@@ -258,7 +270,11 @@ def envelope(data, day, code, page_rows, *, channel_rows=()):
             raise MemoryError("raw page probe exceeds the 256 MiB serialized limit")
         pieces.extend((struct.pack("<q", stream.size), stream))
         pages[kind] = len(batches)
-        identities[kind] = frame_exactness_identity(frame)
+        if input_multisets is None:
+            identities[kind] = frame_exactness_identity(frame)
+        else:
+            identity = frame_input_identities(frame)
+            identities[kind], input_multisets[kind] = identity["ordered"], identity["multiset"]
     if channel_rows:
         if payload_bytes + len(channel_rows)*40 > MAX_BYTES:
             raise MemoryError("channel evidence exceeds the serialized limit")
@@ -1248,7 +1264,34 @@ def compare_order_contexts(exe, day, code, tables, page_rows, *, runtime, candid
         python_wall_seconds=reference_time, output_sha256=hashlib.sha256(result).hexdigest())
 
 
-def explain_scored_orders(day, code, tables, orders, stock, *, runtime_path, gate, window, hot_root, config):
+OPENING_MAXIMUM_GROUPS = ("all", "L", "P", "C", "R")
+OPENING_MAXIMUM_SIDES = {1: "buy", -1: "sell", 0: "unknown"}
+OPENING_MAXIMUM_FIELDS = ("order_count", "observable_count", "positive_count", "order_winner_sha256")
+
+
+def decode_opening_attribution(packet):
+    rows = pa.RecordBatch.from_struct_array(packet["order_maxima"][0].values).to_pylist()
+    if [(row["group"], row["side"]) for row in rows] != [
+            (i, side) for i in range(len(OPENING_MAXIMUM_GROUPS)) for side in OPENING_MAXIMUM_SIDES]:
+        raise ValueError("opening order maxima schema or order differs")
+    return {(OPENING_MAXIMUM_GROUPS[row["group"]], OPENING_MAXIMUM_SIDES[row["side"]]):
+        {name: row[name] for name in OPENING_MAXIMUM_FIELDS} for row in rows}
+
+
+def reference_opening_attribution(directional):
+    return {(group, side): {name: row[name] for name in OPENING_MAXIMUM_FIELDS}
+        for group, audit in directional.items() for side, row in audit["by_side"].items()}
+
+
+def compare_opening_attribution(native, expected):
+    if native.keys() != expected.keys():
+        raise ValueError("native and formal order maxima use different axes")
+    return [dict(group=group, side=side, reference=expected[group, side], native=row)
+        for (group, side), row in native.items() if row != expected[group, side]]
+
+
+def explain_scored_orders(day, code, tables, orders, stock, *, runtime_path, gate, window, hot_root, config,
+                          order_maxima=None):
     from unittest.mock import patch
 
     from algobench import formal_engine
@@ -1261,13 +1304,17 @@ def explain_scored_orders(day, code, tables, orders, stock, *, runtime_path, gat
     from snapshot.scheduler import CodeDayInput
 
     collected = {}
+    reference_maxima = {}
     original = formal_engine.build_formal_proxy_bank
 
     def capture(**options):
         if collected:
             raise ValueError("unexpected repeated A stock reduction")
         collected.update(options)
-        return original(**options)
+        result = original(**options)
+        if order_maxima is not None:
+            reference_maxima.update(result.telemetry["mechanism_audit"]["directional_maxima"])
+        return result
 
     consumer = FormalPanelConsumer(cfg=load_config(config), output_root=hot_root / "engine",
         preregister_path=load_feature_registry(CURRENT_METHOD_SCOPE).path,
@@ -1304,7 +1351,11 @@ def explain_scored_orders(day, code, tables, orders, stock, *, runtime_path, gat
     replayed_panel = reference[old_columns].to_numpy(np.float64)
     panel_same = ((np.isnan(expected_panel) & np.isnan(replayed_panel))
                   | (expected_panel.view(np.uint64) == replayed_panel.view(np.uint64)))
+    maxima_differences = None
+    if order_maxima is not None:
+        maxima_differences = compare_opening_attribution(order_maxima, reference_opening_attribution(reference_maxima))
     return dict(registered_scorers=len(matrix.names), orders=len(matrix.order_ids), per_order_differences=differences,
+        order_maxima_differences=maxima_differences,
         reference_panel_columns=len(old_columns), reference_panel_differences=[
             name for name, same in zip(old_columns, panel_same, strict=True) if not same])
 
@@ -1395,7 +1446,7 @@ def compare_scored_orders(exe, day, code, tables, page_rows, *, runtime_path, re
     elapsed = time.perf_counter() - started
     with pa.ipc.open_stream(result) as stream:
         packet = stream.read_next_batch()
-    outputs = ["orders", "factors"] + (["proxies"] if proxies or purposes else [])
+    outputs = ["orders", "factors"] + (["proxies"] if proxies or purposes else []) + (["order_maxima"] if purposes else [])
     if packet.num_rows != 1 or packet.column_names != outputs:
         raise ValueError("opening scored order output envelope differs")
     orders, factors = [pa.RecordBatch.from_struct_array(packet[name][0].values) for name in outputs[:2]]
@@ -1445,8 +1496,9 @@ def compare_scored_orders(exe, day, code, tables, page_rows, *, runtime_path, re
         raise ValueError("opening source inventory differs from scope v3: " + repr(sorted(retained - matched)))
     diagnosis = None
     if diagnostic_config is not None:
+        order_maxima = decode_opening_attribution(packet) if purposes else None
         diagnosis = explain_scored_orders(day, code, tables, orders, stock, runtime_path=runtime_path,
-            gate=bundle, window=window, hot_root=hot_root, config=diagnostic_config)
+            gate=bundle, window=window, hot_root=hot_root, config=diagnostic_config, order_maxima=order_maxima)
     return dict(orders=orders.num_rows, scorers=len(aliases), source_columns=len(matched),
         exact_columns=len(matched) - len(discrepancies), discrepancies=discrepancies,
         input_tables=identities, pages=pages, native_wall_seconds=elapsed,

@@ -39,8 +39,9 @@ from build_factor_result_collection import collection_store
 from build_szse_model328_performance_gate import read_reference, scientific_audits
 from compare_factor_bank_days import accepted_sample
 from probe_szse344_cpp_pages import (
-    ROOT, TABLES, NativePageCore, check_assignment_dependency, check_auxiliary_dependencies, envelope, opening_stock_options,
-    page_build, run_page, sha256,
+    ROOT, TABLES, NativePageCore, check_assignment_dependency, check_auxiliary_dependencies,
+    compare_opening_attribution, decode_opening_attribution, envelope, opening_stock_options,
+    page_build, reference_opening_attribution, run_page, sha256,
 )
 from snapshot.query_plan import QueryPlan, iter_raw_day_by_code
 from snapshot.scheduler import CodeDayInput, ConsumerOutput, DailyScheduler
@@ -59,7 +60,7 @@ def binding(path):
 def decode_sources(encoded, day, code, *, old=False):
     with pa.ipc.open_stream(encoded) as stream:
         packet = stream.read_all()
-    expected = ["factors", "proxies", "cancel", "depth"] if old else ["cancel", "depth"]
+    expected = ["factors", "proxies", "order_maxima", "cancel", "depth"] if old else ["cancel", "depth"]
     if packet.num_rows != 1 or packet.column_names != expected:
         raise ValueError("native stock output envelope differs")
     cancel, depth = [pa.RecordBatch.from_struct_array(packet[name][0].values).to_pylist()
@@ -104,6 +105,7 @@ def decode_sources(encoded, day, code, *, old=False):
             raise ValueError("native original source inventory or denominator differs")
         audit = dict(date=day, code=code, N=base[0]["denominator"])
         results["old"] = (dict(date=day, code=code, **values), audit)
+        results["order_maxima"] = decode_opening_attribution(packet)
     return results
 
 
@@ -117,6 +119,7 @@ class AuxiliaryConsumer:
     checkpoints: NativeCheckpoints | None = None
     response_budget: int = 2 * 1024**3
     iceberg_budget: int = 1024**3
+    trace_input_codes: frozenset[str] = frozenset()
 
     def command(self, item):
         if self.old_runtime is None:
@@ -128,8 +131,9 @@ class AuxiliaryConsumer:
 
     def __call__(self, item):
         started = perf_counter()
+        multisets = {} if item.code in self.trace_input_codes else None
         payload, pages, identities = envelope({kind: getattr(item, kind) for kind in TABLES},
-                                               item.date, item.code, 65536)
+                                               item.date, item.code, 65536, input_multisets=multisets)
         packed = perf_counter()
         driver = binding(self.driver) if self.use_binding else Path(self.driver)
         options = self.command(item)
@@ -140,6 +144,8 @@ class AuxiliaryConsumer:
         metrics = dict(pack_seconds=packed-started,
             option_seconds=configured-packed, native_seconds=completed-configured, raw_rows=sum(row["rows"] for row in identities.values()),
             payload_bytes=len(payload), input_pages=pages, input_tables=identities)
+        if multisets is not None:
+            metrics["input_table_multisets"] = multisets
         if self.checkpoints:
             self.checkpoints.save(item.code, encoded, metrics)
         return ConsumerOutput(payload=dict(sources=rows, **metrics))
@@ -194,7 +200,9 @@ def native_stock_stream(consumer, plan, day, codes, settings, query, *, stop_aft
 
         def send(item):
             started = perf_counter()
-            payload, pages, identities = envelope({kind: getattr(item, kind) for kind in TABLES}, day, item.code, 65536)
+            multisets = {} if item.code in consumer.trace_input_codes else None
+            payload, pages, identities = envelope({kind: getattr(item, kind) for kind in TABLES}, day, item.code, 65536,
+                                                  input_multisets=multisets)
             packed = perf_counter()
             _, *parameters = consumer.command(item)
             options = ("\0".join(parameters) + "\0").encode("ascii")
@@ -203,6 +211,8 @@ def native_stock_stream(consumer, plan, day, codes, settings, query, *, stop_aft
             budget = max(16 * 1024**2, raw * settings.streaming_memory_bytes_per_input_row, len(payload) + len(options))
             submitted[ordinal] = dict(code=item.code, pack_seconds=packed-started, option_seconds=perf_counter()-packed,
                 raw_rows=raw, payload_bytes=len(payload), input_pages=pages, input_tables=identities, submitted_at=perf_counter())
+            if multisets is not None:
+                submitted[ordinal]["input_table_multisets"] = multisets
             proc.stdin.write(request_header.pack(ordinal, budget, len(options), len(payload)))
             proc.stdin.write(options)
             proc.stdin.write(payload)
@@ -294,6 +304,7 @@ def main(argv=None):
     parser.add_argument("--response-budget-mib", type=int, default=2048)
     parser.add_argument("--iceberg-budget-mib", type=int, default=1024)
     parser.add_argument("--verify-signed-inputs", action="store_true")
+    parser.add_argument("--trace-input-codes", nargs="+", default=[])
     args = parser.parse_args(argv)
     if args.driver == "native-stream" and not args.include_old:
         parser.error("the standalone stock stream produces all four sources")
@@ -304,6 +315,8 @@ def main(argv=None):
         parser.error("interrupt injection requires a proper synchronized subset of a checkpointed sample")
     if args.native_workers is not None and args.driver != "native-stream":
         parser.error("native worker count is used by the independent C++ stream")
+    if args.trace_input_codes and (not args.verify_signed_inputs or args.checkpoints):
+        parser.error("raw multiset tracing requires signed input comparison on a fresh run")
     if not 0 < args.response_budget_mib <= 65536 or not 0 < args.iceberg_budget_mib <= 65536:
         parser.error("native matching workspaces must fit the guard")
     if (args.response_budget_mib, args.iceberg_budget_mib) != (2048, 1024) and (
@@ -336,6 +349,8 @@ def main(argv=None):
         if len(subset) != len(args.sample_codes) or not subset <= set(codes):
             raise ValueError("auxiliary sample code coverage differs from the accepted A universe")
         codes = tuple(code for code in codes if code in subset)
+    if not set(args.trace_input_codes) <= set(codes):
+        raise ValueError("input tracing requires registered stocks")
     if any(registered_source_candidate(registry, day, code) for code in codes):
         raise ValueError("selected auxiliary day contains registered source-gap rows")
     specs = load_formal_evaluation_specs(
@@ -360,7 +375,7 @@ def main(argv=None):
         iceberg_budget_mib=args.iceberg_budget_mib)) if args.checkpoints else None
     consumer = AuxiliaryConsumer(str(core if use_binding else executable), use_binding,
         runtime if args.include_old else None, gate, structural, checkpoints,
-        args.response_budget_mib * 1024**2, args.iceberg_budget_mib * 1024**2)
+        args.response_budget_mib * 1024**2, args.iceberg_budget_mib * 1024**2, frozenset(args.trace_input_codes))
     query = []
     mirror = collection_store(dict(root=baseline["output_root"], object_publication=baseline.get("object_publication")),
                               exchange="XSHE", hot_root=root / "reference")
@@ -430,6 +445,14 @@ def main(argv=None):
         comparisons[source] = dict(rows=len(actual), columns=len(columns), difference=difference,
             panel_sha256=sha256(panel_path), audit_sha256=sha256(audit_path), reference_sha256=artifact["sha256"])
     if args.include_old:
+        maxima_path = root / "old-order-maxima.parquet"
+        maxima = [dict(date=day, code=code, mechanism_group=group, side=side, **row)
+            for code, payload in payloads.items() for (group, side), row in payload["sources"]["order_maxima"].items()]
+        pd.DataFrame(maxima).to_parquet(maxima_path, index=False)
+        by_stock = {code: {} for code in codes}
+        for row in pd.read_parquet(maxima_path).to_dict("records"):
+            by_stock[row.pop("code")][row.pop("mechanism_group"), row.pop("side")] = {
+                key: value for key, value in row.items() if key != "date"}
         feature_records = mirror.manifest["features"]
         model_columns = [row["model_column"] for row in feature_records]
         pieces = [panels["old"][["date", "code"]]]
@@ -450,8 +473,16 @@ def main(argv=None):
             reference_sha256=artifact["sha256"])
     accepted = not any(row["difference"] for row in comparisons.values())
     input_comparison = None
+    maxima_comparison = None
     if args.verify_signed_inputs:
-        a_evidence = scientific_audits(baseline, audit_frame_identity=frame_exactness_identity, retained_exactness=None)
+        a_maxima = {}
+        def collect_maxima(rows):
+            for row in rows:
+                directional = row.get("mechanism_audit", {}).get("directional_maxima")
+                if directional and row["code"] in payloads:
+                    a_maxima[row["code"]] = reference_opening_attribution(directional)
+        a_evidence = scientific_audits(baseline, audit_frame_identity=frame_exactness_identity, retained_exactness=None,
+            proxy_maxima_reader=collect_maxima if args.include_old else None)
         a_inputs = {row["code"]: row["input_tables_sha256"] for row in a_evidence["exactness"]}
         if not a_inputs or len(a_inputs) != len(a_evidence["exactness"]):
             raise ValueError("signed A input evidence is empty or has repeated stock keys")
@@ -462,12 +493,31 @@ def main(argv=None):
         input_comparison = dict(compared_stocks=len(covered), different_stocks=differences, uncovered_nonempty=uncovered,
             no_data_stocks=len(set(codes) - covered) - len(uncovered),
             reference_input_sha256=identities_sha256({code:a_inputs[code] for code in sorted(covered)}))
+        if args.trace_input_codes:
+            traced_references = {row["code"]: row for row in a_evidence["exactness"] if row["code"] in args.trace_input_codes}
+            input_comparison["traced"] = {}
+            for code, row in traced_references.items():
+                ordered = row.get("input_tables")
+                multiset = row.get("input_table_multisets")
+                input_comparison["traced"][code] = dict(
+                    ordered_differences=None if ordered is None else [
+                        kind for kind in TABLES if ordered[kind] != payloads[code]["input_tables"][kind]],
+                    multiset_differences=None if multiset is None else [
+                        kind for kind in TABLES if multiset[kind] != payloads[code]["input_table_multisets"][kind]])
         accepted = accepted and not differences and not uncovered
+        if args.include_old:
+            maximum_differences = {code: delta for code in sorted(a_maxima)
+                if (delta := compare_opening_attribution(by_stock[code], a_maxima[code]))}
+            maxima_comparison = dict(compared_stocks=len(a_maxima), stocks_without_signed_arrays=len(covered - a_maxima.keys()),
+                different_stocks=len(maximum_differences), discrepancies=dict(list(maximum_differences.items())[:8]),
+                artifact_sha256=sha256(maxima_path))
+            accepted = accepted and not maximum_differences
     schema = "szse344-native-four-source-panel-probe-v1" if args.include_old else "szse344-native-auxiliary-day-v1"
     atomic_write_json(root / "comparison.json", dict(schema_version=schema,
         date=day, driver=args.driver, accepted=accepted, coverage="sample" if args.sample_codes else "full_pool",
         scientific_audits_checked=False,
         signed_input_comparison=input_comparison,
+        order_maxima_comparison=maxima_comparison,
         stock_checkpoints=dict(reused=reused, newly_scored=len(missing), identity=checkpoints.identity if checkpoints else None),
         sources=comparisons, revision=manifest["revision"], library_sha256=manifest["library_sha256"],
         reference_receipt_sha256=reference_hash, input_preflight_sha256=sha256(args.input_preflight),

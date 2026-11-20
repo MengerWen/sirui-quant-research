@@ -1,0 +1,39 @@
+import numpy as np
+import pandas as pd
+import pytest
+
+from algobench.formal_raw_consensus_audit import maximum_audit
+from probe_szse344_cpp_pages import compare_opening_attribution, reference_opening_attribution
+from run_szse344_cpp_aux_day import exact_panel_difference
+
+
+@pytest.mark.parametrize("changed", [np.nextafter(0.5, 1.0), np.nan, -0.0])
+def test_panel_comparison_identifies_a_changed_bit_or_missing_value(changed):
+    value = 0.0 if changed == 0.0 else 0.5
+    expected = pd.DataFrame({"date": ["2026-03-19"], "code": ["002085"], "factor": [value]})
+    actual = expected.copy()
+    assert exact_panel_difference(expected, actual, ["factor"], detailed=True) is None
+    actual.loc[0, "factor"] = changed
+    difference = exact_panel_difference(expected, actual, ["factor"], detailed=True)
+    assert difference["code"] == "002085"
+    assert difference["column"] == "factor"
+    assert difference["differing_positions"] == 1
+    assert difference["expected_bits"] != difference["actual_bits"]
+
+
+def test_order_attribution_detects_changed_tied_members_with_the_same_maxima_and_counts():
+    order_ids = np.array([2**53 + 1, 2**53 + 3], dtype=np.int64)
+    selected = np.ones(len(order_ids), dtype=bool)
+    observed = {name: selected for name in ("a", "b")}
+    columns = {"a": np.array([0.7, 0.7]), "b": np.array([0.7, 0.5])}
+    original = maximum_audit(order_ids, ("a", "b"), columns, observed, selected, {"buy": selected})
+    columns["b"] = columns["b"][::-1]
+    changed = maximum_audit(order_ids, ("a", "b"), columns, observed, selected, {"buy": selected})
+    expected = reference_opening_attribution({"all": original})
+    actual = reference_opening_attribution({"all": changed})
+    differences = compare_opening_attribution(actual, expected)
+    assert len(differences) == 1 and differences[0]["side"] == "buy"
+    left, right = differences[0]["reference"], differences[0]["native"]
+    assert left["observable_count"] == right["observable_count"] == 2
+    assert left["positive_count"] == right["positive_count"] == 2
+    assert left["order_winner_sha256"] != right["order_winner_sha256"]

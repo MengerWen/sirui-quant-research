@@ -76,7 +76,7 @@ def finalize(args):
     return 0
 
 
-def scientific_audits(sample, *, audit_frame_identity=None, retained_exactness=False):
+def scientific_audits(sample, *, audit_frame_identity=None, retained_exactness=False, proxy_maxima_reader=None):
     from compare_formal_window_outputs import collect_evidence
     from algobench.formal_accepted_detail_retention import matches_identity
     publisher = ObjectPublication(**sample["object_publication"]) if sample.get("object_publication") else None
@@ -117,7 +117,10 @@ def scientific_audits(sample, *, audit_frame_identity=None, retained_exactness=F
     with TemporaryDirectory(prefix="model328-scientific-audit-") as temporary:
         def read_manifest(bound):
             from algobench.formal_panel import resolve_day_manifest
-            return resolve_day_manifest(bound,object_publication=publisher,staging_root=temporary)
+            telemetry = resolve_day_manifest(bound,object_publication=publisher,staging_root=temporary)
+            if proxy_maxima_reader is not None:
+                proxy_maxima_reader(telemetry.get("stock_proxy_bank_telemetry", ()))
+            return telemetry
         evidence = collect_evidence(old_root, date=sample["date"], window_token="win_0930_0935",
             telemetry_record=record, manifest_reader=read_manifest, artifact_manifest_reader=read_artifact,
             retained_exactness=retained_exactness,

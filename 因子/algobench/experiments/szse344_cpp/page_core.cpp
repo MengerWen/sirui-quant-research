@@ -21,6 +21,7 @@
 #include "score_probe.hpp"
 #endif
 #ifdef SZSE344_F40_MATCHING
+#include "opening_attribution.hpp"
 #include "opening_f40_matching.hpp"
 #include "opening_scored_orders.hpp"
 #endif
@@ -801,6 +802,18 @@ std::shared_ptr<arrow::RecordBatch> encode_scored_orders(const std::vector<Event
             arrow::field("side", arrow::int64()), arrow::field("value", arrow::float64())}), length,
             {checked(aliases.Finish()), checked(side.Finish()), checked(value.Finish())});
         append("proxies", source_rows(*factors));
+        if (include_purposes) {
+            IntegerBatch counts{"group", "side", "order_count", "observable_count", "positive_count"};
+            arrow::StringBuilder digest;
+            for (const auto& row : szse344::opening_attribution(rows)) {
+                counts.append({row.group, row.side, row.orders, row.observable, row.positive});
+                checked(digest.Append(row.digest));
+            }
+            auto attribution = counts.finish();
+            attribution = checked(attribution->AddColumn(attribution->num_columns(),
+                arrow::field("order_winner_sha256", arrow::utf8()), checked(digest.Finish())));
+            append("order_maxima", source_rows(*attribution));
+        }
         if (day_sources) {
             const auto auxiliary = encode_opening_auxiliary(events, plan, day);
             append("cancel", auxiliary->GetColumnByName("cancel"));
