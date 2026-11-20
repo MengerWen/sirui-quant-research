@@ -51,7 +51,8 @@ POCKETFFT_FILES = {
 }
 CANDIDATE_SOURCES = (SOURCE.with_name("opening_candidates.cpp"), SOURCE.with_name("opening_candidates.hpp"),
                      SOURCE.with_name("score_probe.hpp"), SOURCE.with_name("svml_score_math.hpp"),
-                     ROOT / "因子/algobench/native/pair_engine.cpp")
+                     ROOT / "因子/algobench/native/pair_engine.cpp",
+                     SOURCE.with_name("opening_chains.cpp"), SOURCE.with_name("opening_chains.hpp"))
 EXE = "szse344_page_probe"
 LIBRARY = "libszse344_page_core.so"
 TABLES = ("order", "trade", "cancel")
@@ -76,7 +77,7 @@ def build(output, compiler, *, with_candidates=False, svml_source=None, pocketff
             "-isystem", pa.get_include(), str(library), f"-Wl,-rpath,{directory}",
             f"-Wl,-soname,{LIBRARY}", "-o", str(core)]
     if with_candidates:
-        argv[1:1] = ["-DSZSE344_OPENING_CANDIDATES", str(CANDIDATE_SOURCES[0])]
+        argv[1:1] = ["-DSZSE344_OPENING_CANDIDATES", str(CANDIDATE_SOURCES[0]), str(SOURCE.with_name("opening_chains.cpp"))]
     if pocketfft_source is not None and svml_source is None:
         raise ValueError("cancel phase requires the matching NumPy FFT and SVML dependencies")
     phase = svml = None
@@ -639,7 +640,7 @@ def directional_reference(context, matrix, mask_matrix):
 
 
 def compare_factor_columns(exe, mode, day, code, tables, page_rows, expected, reference_seconds,
-                           *, mode_args=(), **receipt):
+                           *, mode_args=(), metadata=None, **receipt):
     payload, pages, identities = envelope(tables, day, code, page_rows)
     started = time.perf_counter()
     encoded = run_page(exe, payload, (mode, *mode_args))
@@ -648,6 +649,8 @@ def compare_factor_columns(exe, mode, day, code, tables, page_rows, expected, re
         actual = decoded.read_all()
     if actual.num_rows != len(expected["value"]) or actual.column_names != list(expected):
         raise ValueError(f"{mode} source schema differs from the frozen contract")
+    if metadata is not None and actual.schema.metadata != {k.encode(): str(v).encode() for k, v in metadata.items()}:
+        raise ValueError(f"{mode} scientific counts differ from the formal reference")
     for name, column in expected.items():
         compare_numeric(f"{mode} {name}", np.asarray(column), actual[name].combine_chunks().to_numpy())
     return dict(rows=actual.num_rows, pages=pages, input_tables=identities,
@@ -689,7 +692,7 @@ def candidate_quantities(orders, cancels, cp, rp, flags):
 
 
 def compare_candidates(exe, day, code, tables, page_rows, *, gate, candidate_build, full_audit,
-                       signature=None, limit=4096, full_match=False):
+                       signature=None, limit=4096, full_match=False, winner_reference=None):
     from algobench.formal_pair_native import PairNativeExecution, pair_native_execution, _signature_parameter
     from algobench.formal_pair_native_stock import NativeCandidateCursor, VALUE_NAMES, COUNT_NAMES
 
@@ -757,6 +760,8 @@ def compare_candidates(exe, day, code, tables, page_rows, *, gate, candidate_bui
         if actual.num_rows != len(full_winners):
             raise ValueError("full candidate winner coverage differs")
         compare_full_winners(actual, full_winners)
+        if winner_reference is not None:
+            winner_reference.extend(row for _, row in full_winners.values())
         return dict(rows=actual.num_rows, candidates=counts[13], counts=dict(zip(COUNT_NAMES, counts, strict=True)),
                     exhausted=True, score_values_exact=True, input_tables=identities,
                     full_enumeration_audit=full_audit, output_sha256=hashlib.sha256(encoded).hexdigest(),
@@ -831,6 +836,69 @@ def compare_full_winners(actual, expected):
     for i, name in enumerate(names):
         values = np.fromiter((row[i] for row in rows), dtype=np.int64 if name in keys else np.float64, count=len(rows))
         compare_numeric(name, values, actual[name].combine_chunks().to_numpy()[order])
+
+
+def compare_chain_factors(exe, day, code, tables, page_rows, *, gate, signature, runtime, winners):
+    from types import SimpleNamespace
+    from algobench.event_windows import split_event_windows
+    from algobench.formal_aggregation import AggregationContext, HorizonSpec, factor_observability
+    from algobench.formal_chains import build_order_chains
+    from algobench.formal_engine import ScoreParameters
+    from algobench.formal_event_replay import build_formal_event_replay
+    from algobench.formal_pair_native import _signature_parameter
+    from algobench.formal_price_units import resolve_quote_tick_metadata
+    from algobench.formal_primitives import sat
+    from algobench.formal_scorers import _chain_node_output, _simple_path_scorer_output
+    from algobench.formal_simple_paths import simple_path_quality
+
+    started = time.perf_counter()
+    specs = load_formal_evaluation_specs(
+        ROOT / "因子/algobench/configs/formal_evaluation_intraday_open5m_2025_2026h1_v1.yaml")
+    window = specs.factor_windows["open5m_v1"]
+    options, plan, raw = opening_reference_inputs(tables, day, ())
+    windows = split_event_windows(raw.canonical_block, window_spec=window)
+    replay = build_formal_event_replay(windows, mode="fused", replay_options=options, replay_plan=plan)
+    lifecycle = replay.lifecycle
+    context = AggregationContext.from_lifecycle(lifecycle)
+    artifacts = SimpleNamespace(lifecycle=lifecycle, pair_stock_context=None)
+    quote = resolve_quote_tick_metadata(date=day, code=code)
+    by_side = lifecycle.set_index("order_id").side
+    matched = pd.DataFrame(winners, columns=("cancel_order_id", "cancel_seq", "replacement_order_id",
+        "replacement_submit_seq", "cancel_ts", "abs_delta_t_seconds", "time_similarity",
+        "quantity_similarity", "price_similarity", "edge_score"))
+    matched["side"] = matched.cancel_order_id.map(by_side)
+    matched["cancel_ts"] = pd.to_datetime(matched.cancel_ts, unit="ns")
+    matched = matched.sort_values(["cancel_order_id", "cancel_seq", "replacement_order_id"], kind="stable")
+    matched.attrs["formal_matching_mode"] = "match_local_best"
+    chain = build_order_chains(lifecycle, replay.event_prestate, matched, matching="match_local_best")
+    scales = runtime["parameters"]
+    threshold = runtime["structural_calibration"]["parameter_groups"]["f31_bottleneck_threshold"]["values"]["tau_hc"]
+    params = ScoreParameters.from_mapping({**scales, "contract_version": 2, "tau_hc": threshold})
+    incident = dict.fromkeys(map(int, lifecycle.order_id), 0.0)
+    for row in matched.itertuples(index=False):
+        incident[row.cancel_order_id] += row.edge_score
+        incident[row.replacement_order_id] += row.edge_score
+    soft = pd.Series({key: sat(value, c=params.theta_incident_strength) for key, value in incident.items()},
+                     dtype=np.float64)
+    outputs = (_chain_node_output(artifacts, "soft_run_membership", chain, soft),
+               _simple_path_scorer_output(artifacts, params, chain, high_confidence=False),
+               _simple_path_scorer_output(artifacts, params, chain, high_confidence=True))
+    horizon = HorizonSpec("chain", "chain_end_ts", signature.theta_wall_seconds, p=signature.p)
+    contributions, observable = [], []
+    for output in outputs:
+        values = output.scores.reindex(lifecycle.order_id).to_numpy(np.float64)
+        observed = factor_observability(output.horizon_anchors.reindex(lifecycle.order_id), horizon, window_spec=window)
+        visible = np.isfinite(values) & observed.to_numpy(bool) & context.lifecycle_quality_mask
+        observable.append(visible)
+        contributions.append(np.where(visible, values, 0.0))
+    expected = directional_reference(context, np.column_stack(contributions), np.column_stack(observable))
+    counts = dict(components=len(chain.chains), valid_paths=sum(path.valid for path in simple_path_quality(chain.edges)),
+                  edges=len(chain.edges))
+    horizon_ns = min(pd.Timedelta(seconds=horizon.horizon_seconds).value, 300_000_000_001)
+    mode_args = [*candidate_options(gate, quote, False), bytes(_signature_parameter(signature)).hex(),
+                 *map(str, (params.theta_incident_strength, params.theta_chain_length, threshold, horizon_ns))]
+    return compare_factor_columns(exe, "opening-chains", day, code, tables, page_rows, expected,
+        time.perf_counter()-started, mode_args=mode_args, metadata=counts, chain_counts=counts)
 
 
 def compare_repost_factors(exe, day, code, tables, page_rows, *, gate, candidate_build, signature, priority):
@@ -987,6 +1055,7 @@ def main():
     run.add_argument("--score-candidates", action="store_true")
     run.add_argument("--full-local-match", action="store_true")
     run.add_argument("--repost-factors", action="store_true")
+    run.add_argument("--chain-factors", action="store_true")
     run.add_argument("--runtime", type=Path)
     run.add_argument("--full-candidate-audit", action="store_true")
     args = parser.parse_args()
@@ -1024,6 +1093,8 @@ def main():
         parser.error("full local matching requires the scored candidate comparison")
     if args.repost_factors and (not args.score_candidates or not args.date):
         parser.error("repost comparison requires a scored real-stock sample")
+    if args.chain_factors and (not args.full_local_match or not args.date or args.full_candidate_audit):
+        parser.error("chain comparison requires a grouped real-stock full local match")
     if args.date:
         day, code = args.date, args.code
         data, queries = stock_day(day, code)
@@ -1050,9 +1121,13 @@ def main():
                 signature = PairScoreSignature("seq_both", scales["theta_wall_seconds"], scales["theta_events"],
                     scales["theta_qty"], scales["theta_price_ticks"], 1., 1., 1., 1.,
                     theta_marketability_ticks=scales["theta_marketability_ticks"])
+            winners = [] if args.chain_factors else None
             cases["opening_candidates"] = compare_candidates(exe, day, code, data, 65536,
                 gate=gate, candidate_build=args.candidate_reference_build, full_audit=args.full_candidate_audit,
-                signature=signature, full_match=args.full_local_match)
+                signature=signature, full_match=args.full_local_match, winner_reference=winners)
+            if args.chain_factors:
+                cases["opening_chains"] = compare_chain_factors(exe, day, code, data, 65536,
+                    gate=gate, signature=signature, winners=winners, runtime=json.loads(args.runtime.read_bytes()))
             if args.repost_factors:
                 priority = json.loads(args.runtime.read_bytes())["structural_calibration"]["parameter_groups"]["f16_priority_scales"]["values"]
                 cases["opening_repost"] = compare_repost_factors(exe, day, code, data, 65536,

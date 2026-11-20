@@ -64,30 +64,6 @@ double all_of(std::initializer_list<double> values) {
     return std::all_of(values.begin(), values.end(), [](double value) { return value == 1.0; }) ? 1.0 : missing;
 }
 
-// The side mask selects a contiguous NumPy sum, with NaNs replaced by positive zero.
-double pairwise_sum(std::span<const double> data) {
-    if (data.size() < 8) {
-        double result = -0.0;
-        for (auto value : data) result += value;
-        return result;
-    }
-    if (data.size() <= 128) {
-        std::array<double, 8> sums;
-        std::copy_n(data.begin(), sums.size(), sums.begin());
-        const auto multiple = data.size() - data.size() % 8;
-        for (std::size_t index = 8; index < multiple; index += 8) {
-            for (std::size_t lane = 0; lane < 8; ++lane) sums[lane] += data[index + lane];
-        }
-        double result = ((sums[0] + sums[1]) + (sums[2] + sums[3])) +
-                        ((sums[4] + sums[5]) + (sums[6] + sums[7]));
-        for (auto index = multiple; index < data.size(); ++index) result += data[index];
-        return result;
-    }
-    auto middle = data.size() / 2;
-    middle -= middle % 8;
-    return pairwise_sum(data.first(middle)) + pairwise_sum(data.subspan(middle));
-}
-
 double entropy(const std::array<std::int64_t, 5>& bins, double total) {
     std::array<double, 5> probabilities{};
     std::size_t count = 0;
@@ -102,7 +78,7 @@ double entropy(const std::array<std::int64_t, 5>& bins, double total) {
     for (std::size_t i = 0; i < active.size(); ++i) active[i] *= probabilities[i];
     double normalizer = 5.0;
     opening_math::depth_log({&normalizer, 1});
-    return -(0.0 + pairwise_sum(active)) / normalizer;
+    return -(0.0 + opening_math::numpy_pairwise_sum(active)) / normalizer;
 }
 
 void apply_trade(const Event& event, const EventSlots& slots, std::size_t index,
@@ -286,7 +262,7 @@ DepthFactors opening_depth_factors(std::span<const Event> events, const ReplayPl
         }
         for (std::size_t i = 0; i < result.sides[side].size(); ++i) {
             auto& factor = result.sides[side][i];
-            factor.numerator = 0.0 + pairwise_sum(sums[side][i]);
+            factor.numerator = 0.0 + opening_math::numpy_pairwise_sum(sums[side][i]);
             factor.entropy = missing;
             if (i == 11 && factor.numerator != 0) {
                 factor.entropy = entropy(bins[side], factor.numerator);

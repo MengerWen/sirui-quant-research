@@ -12,6 +12,7 @@
 #endif
 #ifdef SZSE344_OPENING_CANDIDATES
 #include "opening_candidates.hpp"
+#include "opening_chains.hpp"
 #include "score_probe.hpp"
 #endif
 
@@ -435,17 +436,8 @@ std::shared_ptr<arrow::RecordBatch> encode_opening_winners(const std::vector<Eve
     return with_candidate_counts(batch, winners.counts, true);
 }
 
-std::shared_ptr<arrow::RecordBatch> encode_repost_factors(const std::vector<Event>& events,
-        const szse344::ReplayPlan& plan, std::int64_t day, const szse344::CandidateOptions& options,
-        const char* const* config) {
-    std::array<std::byte, 3 * szse344::signature_bytes> signatures;
-    for (std::size_t i = 0; i < 3; ++i) {
-        const auto block = opening_signature(config[7 + i]);
-        std::copy(block.begin(), block.end(), signatures.begin() + i * block.size());
-    }
-    const auto result = szse344::opening_repost_factors(events, plan, day, options, signatures,
-        parse_number<double>(config[10]), parse_number<double>(config[11]),
-        parse_number<double>(config[12]), parse_number<double>(config[13]));
+template <class Result>
+std::shared_ptr<arrow::RecordBatch> encode_directional_factors(const Result& result) {
     IntegerBatch audit{"factor_index", "direction", "denominator", "side_orders", "observable"};
     arrow::DoubleBuilder values, numerator;
     for (std::size_t direction = 0; direction < result.directions.size(); ++direction) {
@@ -460,9 +452,22 @@ std::shared_ptr<arrow::RecordBatch> encode_repost_factors(const std::vector<Even
     auto batch = audit.finish();
     batch = checked(batch->AddColumn(batch->num_columns(), arrow::field("value", arrow::float64()),
         checked(values.Finish())));
-    batch = checked(batch->AddColumn(batch->num_columns(), arrow::field("numerator", arrow::float64()),
+    return checked(batch->AddColumn(batch->num_columns(), arrow::field("numerator", arrow::float64()),
         checked(numerator.Finish())));
-    return with_candidate_counts(batch, result.counts, true);
+}
+
+std::shared_ptr<arrow::RecordBatch> encode_repost_factors(const std::vector<Event>& events,
+        const szse344::ReplayPlan& plan, std::int64_t day, const szse344::CandidateOptions& options,
+        const char* const* config) {
+    std::array<std::byte, 3 * szse344::signature_bytes> signatures;
+    for (std::size_t i = 0; i < 3; ++i) {
+        const auto block = opening_signature(config[7 + i]);
+        std::copy(block.begin(), block.end(), signatures.begin() + i * block.size());
+    }
+    const auto result = szse344::opening_repost_factors(events, plan, day, options, signatures,
+        parse_number<double>(config[10]), parse_number<double>(config[11]),
+        parse_number<double>(config[12]), parse_number<double>(config[13]));
+    return with_candidate_counts(encode_directional_factors(result), result.counts, true);
 }
 
 std::shared_ptr<arrow::RecordBatch> encode_opening_candidates(const std::vector<Event>& events,
@@ -481,6 +486,15 @@ std::shared_ptr<arrow::RecordBatch> encode_opening_candidates(const std::vector<
     const auto signature = score ? opening_signature(config[7])
                                  : std::array<std::byte, szse344::signature_bytes>{};
     if (mode == "opening-matched") return encode_opening_winners(events, plan, day, options, signature);
+    if (mode == "opening-chains") {
+        const szse344::ChainOptions scales{parse_number<double>(config[8]), parse_number<double>(config[9]),
+            parse_number<double>(config[10]), parse_number<std::int64_t>(config[11])};
+        const auto winners = szse344::match_opening_candidates(events, plan, day, options, signature);
+        const auto factors = szse344::opening_chain_factors(events, plan, day, winners, scales);
+        return encode_directional_factors(factors)->ReplaceSchemaMetadata(arrow::key_value_metadata(
+            {"components", "valid_paths", "edges"},
+            {std::to_string(factors.components), std::to_string(factors.valid_paths), std::to_string(factors.edges)}));
+    }
     IntegerBatch discrete{"old_order_id", "cancel_seq", "new_order_id", "new_order_seq", "flags", "mode"};
     std::array<arrow::DoubleBuilder, 13> floating;
     constexpr std::array<const char*, 13> names{
@@ -529,6 +543,7 @@ int option_count(std::string_view mode) {
     if (mode == "opening-candidates") return 7;
     if (mode == "opening-scored" || mode == "opening-matched") return 8;
     if (mode == "opening-repost") return 14;
+    if (mode == "opening-chains") return 12;
 #endif
 #ifdef SZSE344_OPENING_PHASE
     if (mode == "opening-phase" || mode == "opening-auxiliary") return 0;
@@ -635,7 +650,7 @@ std::shared_ptr<arrow::Buffer> run(arrow::io::InputStream& source, std::string_v
 #endif
 #ifdef SZSE344_OPENING_CANDIDATES
         } else if (mode == "opening-candidates" || mode == "opening-scored" || mode == "opening-matched"
-                || mode == "opening-repost") {
+                || mode == "opening-repost" || mode == "opening-chains") {
             batch = encode_opening_candidates(events, plan, day, config, mode);
 #endif
         } else {

@@ -1,5 +1,7 @@
 #pragma once
 
+#include <algorithm>
+#include <array>
 #include <span>
 #include <stdexcept>
 
@@ -13,6 +15,29 @@ extern "C" __m512d __svml_log8_ha(__m512d);
 
 namespace szse344 {
 namespace opening_math {
+
+inline double numpy_pairwise_sum(std::span<const double> values) {
+    if (values.size() < 8) {
+        double result = -0.0;
+        for (auto value : values) result += value;
+        return result;
+    }
+    if (values.size() <= 128) {
+        std::array<double, 8> sums;
+        std::copy_n(values.begin(), sums.size(), sums.begin());
+        const auto multiple = values.size() - values.size() % 8;
+        for (std::size_t i = 8; i < multiple; i += 8) {
+            for (std::size_t lane = 0; lane < 8; ++lane) sums[lane] += values[i + lane];
+        }
+        double result = ((sums[0] + sums[1]) + (sums[2] + sums[3])) +
+                        ((sums[4] + sums[5]) + (sums[6] + sums[7]));
+        for (auto i = multiple; i < values.size(); ++i) result += values[i];
+        return result;
+    }
+    auto middle = values.size() / 2;
+    middle -= middle % 8;
+    return numpy_pairwise_sum(values.first(middle)) + numpy_pairwise_sum(values.subspan(middle));
+}
 
 inline void require_frozen_svml() {
 #ifdef SZSE344_DEPTH_SVML
