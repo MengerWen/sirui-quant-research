@@ -99,7 +99,7 @@ F43–F47 的六组基础响应在 002085 的完整窗口通过，共 12 个方�
 
 Scope v3 保留的 11 个窗口状态在 002085、300059 和 001391 逐位通过。C++ 从盘口后态按 1 秒墙钟取样，也保留逐事件前态用于核对成交冲击。对照使用 `build_window_states_v2`，三只股票分别有 299、294、299 个有效网格变化，窗口状态及其遮罩、成交计数均一致。完整探针分别耗时 0.065、0.658、0.647 秒。这些状态还要与逐订单行为强度组合才能得到对应因子列。[窗口状态凭证](2026-11-20-szse344-cpp-rewrite-evidence/window-states.json)
 
-002085 的 71,749 笔开盘委托已完成 28 项逐订单上下文对账，共 2,008,972 个值和对应遮罩。C++ 复用盘口冲击使用的事件前态，并复用正式混合时钟计算三个成交诊断项。F63 的近触上下文使用冻结最小报价单位和可成交性尺度。趋势计算使用 NumPy 2.4.6 的 float64 多项式系数及显式 FMA 顺序。原生含编码和传输耗时 0.162 秒。[逐订单上下文凭证](2026-11-20-szse344-cpp-rewrite-evidence/order-contexts.json) · [NumPy 双精度 tanh 源码](https://raw.githubusercontent.com/numpy/numpy/v2.4.6/numpy/_core/src/umath/loops_hyperbolic.dispatch.cpp.src)
+002085、300059 和 001391 的 71,749、453,997 和 548,153 笔开盘委托均完成 28 项逐订单上下文对账，数值和可观测遮罩逐位一致。C++ 复用盘口冲击使用的事件前态，并复用正式混合时钟计算三个成交诊断项。F63 的近触上下文使用冻结最小报价单位和可成交性尺度。趋势计算使用 NumPy 2.4.6 的 float64 多项式系数及显式 FMA 顺序。三只股票的原生探针含编码和传输分别耗时 0.162、1.144 和 1.419 秒。[逐订单上下文凭证](2026-11-20-szse344-cpp-rewrite-evidence/order-contexts.json) · [NumPy 双精度 tanh 源码](https://raw.githubusercontent.com/numpy/numpy/v2.4.6/numpy/_core/src/umath/loops_hyperbolic.dispatch.cpp.src)
 
 F40 的被动成交段在普通股、重股和极端股分别核对 24,522、123,720、120,108 段。订单归属、买卖方向、成交价、段终点时间和序号、消耗数量逐项一致。原生用委托提交前对手报价和相关事件邻接关系判定主动腿，以冻结的 41.45 秒和 353,703 序号差合并被动段。参考为 `build_f40_trade_episodes`。这一步覆盖匹配所用的被动成交段。[F40 成交段凭证](2026-11-20-szse344-cpp-rewrite-evidence/opening-source-probes.json)
 
