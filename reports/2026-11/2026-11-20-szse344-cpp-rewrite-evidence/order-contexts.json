@@ -1,0 +1,103 @@
+{
+  "rows": [
+    {
+      "date": "2024-03-20",
+      "code": "002085",
+      "driver": "standalone",
+      "library_sha256": "1620878ab839724515592d3aad99924bcc66821f606f31293168f9971c8b2da2",
+      "runtime_sha256": "5b608dd623287cce07666741b6d158230c8aa43b7323e48d77181dd6bc0c6aeb",
+      "receipt_path": "/home/wangly/.local/state/sirui/szse344-cpp-20261120-01a1f4b7/order-contexts-2024-03-20-002085-r02.json",
+      "receipt_sha256": "d5c3aa8e73abd87361aa6e48d2940b711a3a9414132c4dd83f3be73a24f234c5",
+      "guard": {
+        "path": "/home/wangly/hdd-store/outputs/sirui/algobench/reports/guard/szse344-order-contexts-2024-03-20-002085-r02_20261120T041408Z_285c64fe82f34a2491741021b6c01d1b.json",
+        "sha256": "2fd491bc5ac6c66c9b476d55ca901090121f61a30dc3d05dfd5dcf5eb4c85a5e",
+        "script_revision": "c827a737737aacf99c4cd261e48af55cc42a357d",
+        "timing": {
+          "active_wall_seconds": 6.979917237535119,
+          "boundary": "before child process creation through command exit; active clock excludes confirmed trading freezes",
+          "command": [
+            "/tmp/wangly-sirui-server-environment/ca84a8498b019bf0/venv/bin/python",
+            "scripts/probe_szse344_cpp_pages.py",
+            "compare",
+            "--build",
+            "/tmp/wangly-szse344-cpp-20261120-01a1f4b7/opening-order-contexts-build-r02",
+            "--output",
+            "/home/wangly/.local/state/sirui/szse344-cpp-20261120-01a1f4b7/order-contexts-2024-03-20-002085-r02.json",
+            "--opening-replay",
+            "--opening-order-contexts",
+            "--candidate-reference-build",
+            "/tmp/wangly-szse344-cpp-20261120-01a1f4b7/opening-candidate-ref-build-r01/BUILD.json",
+            "--runtime",
+            "/home/wangly/hdd-store/outputs/sirui/szse-t1-structural-20261026/structural-601-v8/runtime_parameters.json",
+            "--date",
+            "2024-03-20",
+            "--code",
+            "002085"
+          ],
+          "end_epoch": 1795148055.3638844,
+          "exit_code": 0,
+          "raw_wall_seconds": 6.979907747358084,
+          "schema_version": "guard-business-command-timing-v1",
+          "start_epoch": 1795148048.383975
+        },
+        "resources": {
+          "average_effective_cores": 0.9950517222484715,
+          "cpu_system_seconds": 0.88694,
+          "cpu_throttled_seconds": 0,
+          "cpu_usage_seconds": 6.984217,
+          "cpu_user_seconds": 6.097277,
+          "io_read_bytes": 0,
+          "io_read_operations": 33966,
+          "io_write_bytes": 24576,
+          "io_write_operations": 24343,
+          "memory_current_end_bytes": 18939904,
+          "memory_peak_bytes": 1512947712,
+          "swap_peak_bytes": 0,
+          "wall_seconds": 7.018948707729578
+        }
+      },
+      "status": "exact",
+      "context_columns": 28,
+      "coverage": {
+        "x01_spread_wide": 1,
+        "x02_queue_crowded": 0.9960556941560161,
+        "x03_opponent_thin": 1,
+        "x04_signed_book_imbalance": 1,
+        "x05_absolute_book_imbalance": 1,
+        "x06_passive_neartouch": 1,
+        "x07_stale_quote_250ms": 1,
+        "x08_stale_quote_1000ms": 1,
+        "x09_ofi8_align": 0.9999860625235195,
+        "x10_ofi8_oppose": 0.9999860625235195,
+        "x11_ofi32_align": 0.999972125047039,
+        "x12_ofi32_oppose": 0.999972125047039,
+        "x13_tradeflow8_align": 0.9999860625235195,
+        "x14_tradeflow8_oppose": 0.9999860625235195,
+        "x15_aggressive": 1,
+        "x16_depth_consuming": 1,
+        "x17_multilevel_sweep": 1,
+        "x18_instant_fill": 1,
+        "x19_trend8_align": 0.9999860625235195,
+        "x20_trend8_oppose": 0.9999860625235195,
+        "x21_trend32_align": 0.999972125047039,
+        "x22_trend32_oppose": 0.999972125047039,
+        "x23_short_volatility": 0.9999860625235195,
+        "x24_recent_jump": 0.9999860625235195,
+        "x25_common_book_frontloaded": 1,
+        "x26_relative_book_frontloaded": 1,
+        "x27_relative_best_depth": 1,
+        "x28_absolute_best_depth": 1
+      },
+      "depth_scale": 19900,
+      "native_wall_seconds": 0.1616362165659666,
+      "orders": 71749,
+      "output_sha256": "c6f9b46831e945c29cd9219c1028b2bdf59bc3642d780224543fc257e643ebe9",
+      "pages": {
+        "cancel": 1,
+        "order": 2,
+        "trade": 1
+      },
+      "python_wall_seconds": 2.7416466996073723
+    }
+  ]
+}
