@@ -782,8 +782,13 @@ OpeningImpactResponses opening_impact_responses(std::span<const Event> events, c
                 reducer.local.consume(row);
                 reducer.consume_responses(row);
             });
+            std::vector<std::size_t> cancel_axis(cancel_owner.size());
+            std::iota(cancel_axis.begin(), cancel_axis.end(), 0);
+            std::sort(cancel_axis.begin(), cancel_axis.end(), [&](auto first, auto second) {
+                return cancel_seq[first] < cancel_seq[second];
+            });
             for (std::size_t factor = 0; factor < groups.size(); ++factor) {
-                for (std::size_t cancel = 0; cancel < cancel_owner.size(); ++cancel) {
+                for (auto cancel : cancel_axis) {
                     const auto& winner = reducer.response_winners[factor * cancel_owner.size() + cancel];
                     const auto replacement = winner.local.replacement;
                     if (replacement < 0) continue;
