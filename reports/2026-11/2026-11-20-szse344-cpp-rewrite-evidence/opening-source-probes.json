@@ -511,5 +511,101 @@
         }
       }
     }
+  },
+  "cancel_lifecycle": {
+    "build": {
+      "path": "/tmp/wangly-szse344-cpp-20261120-01a1f4b7/opening-life-build-r01/BUILD.json",
+      "sha256": "33b4849f65ca68a9c9978f50dbab643ab4c1c8a8b7232d0423adcde98b4e312d",
+      "revision": "946bd50bee1170795cbb70c1f750fcfdc57de23c",
+      "executable_sha256": "f1e414fba2bec4f78818c42c993fdac2510c52c7ffffcf1edd59ae7fa4f81e6b"
+    },
+    "measurements": {
+      "life-2024-03-20-002085-r01": {
+        "path": "/home/wangly/.local/state/sirui/szse344-cpp-20261120-01a1f4b7/life-2024-03-20-002085-r01.json",
+        "sha256": "5b6f3ec59fadae12dc4714fd9e6e4a783fd65caeb4ac456fe6d3d50e0cd143a8",
+        "guard": {
+          "path": "/home/wangly/hdd-store/outputs/sirui/algobench/reports/guard/szse344-life-2024-03-20-002085-r01_20261120T020936Z_a4363135aab34569af0e99d07d3cfd9b.json",
+          "sha256": "98e5438e7608a0fdeb76d1b180797e98624fec465f0fce371670b7846986ddda",
+          "exit_code": 0
+        },
+        "cases": {
+          "cancel_lifecycle": {
+            "rows": 14,
+            "orders": 71749,
+            "output_sha256": "c4f599bd38e67d3596d93ae02ed7e026424d16ecd7929ec4391be02d4be9e7f7",
+            "python_wall_seconds": 12.884783146902919,
+            "standalone_wall_seconds": 0.06527825444936752
+          }
+        }
+      },
+      "life-2024-10-10-300059-r01": {
+        "path": "/home/wangly/.local/state/sirui/szse344-cpp-20261120-01a1f4b7/life-2024-10-10-300059-r01.json",
+        "sha256": "be6d854cd4064272c91b12e1921275fef0c039cccdafb7f704a9b5d8e453e5d2",
+        "guard": {
+          "path": "/home/wangly/hdd-store/outputs/sirui/algobench/reports/guard/szse344-life-2024-10-10-300059-r01_20261120T020956Z_aaea8f3e16fc4b2ca4b7281641992716.json",
+          "sha256": "139a16901d550b4b115665a8e74c032bf6076bf95defddc59113c835dc017ea3",
+          "exit_code": 0
+        },
+        "cases": {
+          "cancel_lifecycle": {
+            "rows": 14,
+            "orders": 453997,
+            "output_sha256": "d727bfc543ff085ffdde9f794d1eb29bc2050849ff7a66c39ac081d3056eeb0b",
+            "python_wall_seconds": 94.19074351340532,
+            "standalone_wall_seconds": 0.5273640044033527
+          }
+        }
+      },
+      "life-2024-12-30-001391-r01": {
+        "path": "/home/wangly/.local/state/sirui/szse344-cpp-20261120-01a1f4b7/life-2024-12-30-001391-r01.json",
+        "sha256": "a2e0d8522d671af6e00372ead43ad3f218e9d896ac365fadcfc93c8de936cb15",
+        "guard": {
+          "path": "/home/wangly/hdd-store/outputs/sirui/algobench/reports/guard/szse344-life-2024-12-30-001391-r01_20261120T021140Z_a7ff6854a8564eaf91f4c50662ce1a03.json",
+          "sha256": "a7151b37091e40dff6c20e59f67254fb5ef360ade19318f5eed36dfce8aa5a1f",
+          "exit_code": 0
+        },
+        "cases": {
+          "cancel_lifecycle": {
+            "rows": 14,
+            "orders": 548153,
+            "output_sha256": "75e74784659570ccaa425c43a86179946036f87b2588985150b398ed1375958f",
+            "python_wall_seconds": 102.51955038681626,
+            "standalone_wall_seconds": 0.7618763819336891
+          }
+        }
+      },
+      "life-synthetic-r01": {
+        "path": "/home/wangly/.local/state/sirui/szse344-cpp-20261120-01a1f4b7/life-synthetic-r01.json",
+        "sha256": "97f9bb62ad3faf053aae1bc81cfe47a4265a0ce686aba25b1918ea23230b0389",
+        "guard": {
+          "path": "/home/wangly/hdd-store/outputs/sirui/algobench/reports/guard/szse344-life-synthetic-r01_20261120T020931Z_047f167f8abc4014aab7ac1ab80b3105.json",
+          "sha256": "2b06a55654185c052cad2785c335d09f497585d689d9d1e37fd4ecdb945c2644",
+          "exit_code": 0
+        },
+        "cases": {
+          "cancel_lifecycle_directions": {
+            "rows": 14,
+            "orders": 4,
+            "output_sha256": "a6b983cf8e07876215888632c6ca88ae3c44ad1084659a83c60b345ca2f578f2",
+            "python_wall_seconds": 0.9571411553770304,
+            "standalone_wall_seconds": 0.005978850647807121
+          },
+          "cancel_lifecycle_post_fill": {
+            "rows": 14,
+            "orders": 1,
+            "output_sha256": "79639a2960ed712a8193d49d242a382f8ec0120c8a4b0d67694639cfe8bdbff8",
+            "python_wall_seconds": 0.047215411439538,
+            "standalone_wall_seconds": 0.007395027205348015
+          },
+          "cancel_lifecycle_right_censored": {
+            "rows": 14,
+            "orders": 1,
+            "output_sha256": "3c4554d3f2936223408c3ec92449450625cf3d6739be7a0bb11950451baa8bb7",
+            "python_wall_seconds": 0.04639292694628239,
+            "standalone_wall_seconds": 0.005510071292519569
+          }
+        }
+      }
+    }
   }
 }
