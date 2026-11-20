@@ -1,8 +1,11 @@
 #include "opening_candidates.hpp"
+#include "opening_math.hpp"
+#include "score_probe.hpp"
 
 #include <algorithm>
 #include <array>
 #include <cmath>
+#include <cstring>
 #include <limits>
 #include <numeric>
 #include <stdexcept>
@@ -11,6 +14,9 @@
 #pragma GCC diagnostic ignored "-Wsubobject-linkage"
 #include "../../native/pair_engine.cpp"
 #pragma GCC diagnostic pop
+#ifdef SZSE344_DEPTH_SVML
+#include "svml_score_math.hpp"
+#endif
 
 namespace szse344 {
 namespace {
@@ -241,14 +247,92 @@ CandidateScan visit_opening_candidates(std::span<const Event> events, const Repl
             const auto old = integer[StockColumns::cancel_owner][row.cancel];
             CandidateEdge edge{integer[StockColumns::order_id][old], integer[StockColumns::cancel_seq][row.cancel],
                 integer[StockColumns::order_id][row.replacement], integer[StockColumns::submit_seq][row.replacement],
-                {}, row.flags, row.mode};
+                {}, {}, row.flags, row.mode};
             std::copy_n(row.values, edge.values.size(), edge.values.begin());
+            if (options.prepare_score_log_inputs) {
+                const auto quantity = floating[StockColumns::submit_qty][row.replacement];
+                const auto cancelled = floating[StockColumns::cancel_qty][row.cancel];
+                const auto residual = floating[StockColumns::remaining_before][row.cancel];
+                edge.quantity_log_inputs = {(quantity + 1e-12) / (cancelled + 1e-12),
+                    (quantity + 1e-12) / (residual + 1e-12), quantity / (row.flags & 1U ? cancelled : residual)};
+            }
             halt = !visitor(edge);
         });
         for (std::size_t i = 0; i < result.counts.size(); ++i) result.counts[i] += counts[i];
     }
     result.exhausted = cursor.cancel == cursor.stop;
     return result;
+}
+
+OpeningScores score_opening_edges(std::span<const CandidateEdge> edges, std::span<const std::byte> signature) {
+    if (signature.size() != signature_bytes || edges.size() > max_probe_rows) {
+        throw std::invalid_argument("opening scoring requires a bounded batch and a typed signature");
+    }
+#ifdef SZSE344_DEPTH_SVML
+    const auto* loops = matching_math_loops();
+    if (!loops) throw std::runtime_error("opening scoring requires the frozen NumPy SVML backend");
+    Signature spec;
+    std::memcpy(&spec, signature.data(), sizeof(spec));
+    for (const auto scale : {spec.wall, spec.events, spec.quantity, spec.price, spec.power, spec.marketability}) {
+        if (!std::isfinite(scale) || scale <= 0) throw std::invalid_argument("invalid opening score scale");
+    }
+    for (const auto weight : {spec.wt, spec.wq, spec.wp}) {
+        if (!std::isfinite(weight) || weight < 0) throw std::invalid_argument("invalid opening score weight");
+    }
+    if (spec.sequence < 0 || spec.sequence > 2 || spec.quantity_source < 0 || spec.quantity_source > 2
+        || spec.include_price < 0 || spec.include_price > 1) {
+        throw std::invalid_argument("opening scoring signature selectors are invalid");
+    }
+    const auto count = static_cast<std::int64_t>(edges.size());
+    OpeningScores output{std::vector<std::array<double, 4>>(count), std::vector<bool>(count)};
+    if (!count) return output;
+    std::array<std::vector<double>, score_input_columns> input;
+    constexpr std::array<std::size_t, score_input_columns> indices{5, 6, 7, 8, 1, 2, 3, 4};
+    std::vector<std::int8_t> sequence_lanes(count), price_lanes(count);
+    std::vector<std::int64_t> anchors(count), sequence(count), ids(count);
+    for (auto& column : input) column.resize(count);
+    std::int64_t groups = 0;
+    for (std::int64_t row = 0; row < count; ++row) {
+        const auto& edge = edges[row];
+        if (row == 0 || edges[row - 1].cancel_sequence != edge.cancel_sequence) ++groups;
+        anchors[row] = groups - 1;
+        sequence[row] = edge.new_order_sequence;
+        ids[row] = edge.new_order_id;
+        sequence_lanes[row] = edge.mode & 1 ? 1 : 2;
+        price_lanes[row] = edge.flags & (1U << 6) ? 1 : 2;
+        for (std::size_t column = 0; column < indices.size(); ++column) {
+            input[column][row] = edge.values[indices[column]];
+        }
+        for (std::size_t lane = 0; lane < edge.quantity_log_inputs.size(); ++lane) {
+            input[lane + 2][row] = edge.quantity_log_inputs[lane];
+        }
+    }
+    for (std::size_t column = 2; column < 5; ++column) {
+        opening_math::depth_log(input[column]);
+        for (auto& value : input[column]) value = std::abs(value);
+    }
+    std::array<const double*, score_input_columns> columns;
+    for (std::size_t column = 0; column < columns.size(); ++column) columns[column] = input[column].data();
+    std::vector<double> result(count * score_output_columns);
+    std::vector<std::int64_t> winner(groups);
+    if (pair_score_many_production(count, 1, &spec, columns.data(), price_lanes.data(),
+        sequence_lanes.data(), result.data(), loops)
+        || pair_local_best(count, groups, anchors.data(), result.data() + 3 * count,
+            columns[0], sequence.data(), ids.data(), winner.data(), 0)) {
+        throw std::runtime_error(pair_engine_error());
+    }
+    for (std::int64_t row = 0; row < count; ++row) {
+        for (std::int64_t column = 0; column < score_output_columns; ++column) {
+            output.components[row][column] = result[column * count + row];
+        }
+    }
+    for (auto row : winner) {
+        if (row >= 0) output.winner[row] = true;
+    }
+    return output;
+#else
+    throw std::runtime_error("opening scoring requires the frozen NumPy SVML backend");
+#endif
 }
 
 }  // namespace szse344

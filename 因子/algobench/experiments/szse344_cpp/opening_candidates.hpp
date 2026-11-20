@@ -15,11 +15,13 @@ struct CandidateOptions {
     double quantity_fraction;
     double price_limit;
     bool full_enumeration_audit;
+    bool prepare_score_log_inputs;
 };
 
 struct CandidateEdge {
     std::int64_t old_order_id, cancel_sequence, new_order_id, new_order_sequence;
     std::array<double, 13> values;
+    std::array<double, 3> quantity_log_inputs;
     std::uint32_t flags;
     std::uint8_t mode;
 };
@@ -35,5 +37,12 @@ struct CandidateScan {
 
 CandidateScan visit_opening_candidates(std::span<const Event> events, const ReplayPlan& plan,
     std::int64_t day, const CandidateOptions& options, const CandidateVisitor& visitor);
+
+struct OpeningScores {
+    std::vector<std::array<double, 4>> components;
+    std::vector<bool> winner;
+};
+
+OpeningScores score_opening_edges(std::span<const CandidateEdge> edges, std::span<const std::byte> signature);
 
 }  // namespace szse344

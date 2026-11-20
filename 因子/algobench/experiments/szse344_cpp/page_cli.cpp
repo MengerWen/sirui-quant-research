@@ -9,6 +9,7 @@
 #endif
 #ifdef SZSE344_OPENING_CANDIDATES
 #include "opening_candidates.hpp"
+#include "score_probe.hpp"
 #endif
 
 #include <algorithm>
@@ -314,7 +315,7 @@ T parse_number(std::string_view value) {
 }
 
 std::shared_ptr<arrow::RecordBatch> encode_opening_candidates(const std::vector<Event>& events,
-        const szse344::ReplayPlan& plan, std::int64_t day, char** config) {
+        const szse344::ReplayPlan& plan, std::int64_t day, char** config, bool score) {
     const auto audit = parse_number<int>(config[5]);
     const auto row_limit = parse_number<std::size_t>(config[6]);
     if ((audit != 0 && audit != 1) || !row_limit || row_limit > 262144) {
@@ -323,7 +324,7 @@ std::shared_ptr<arrow::RecordBatch> encode_opening_candidates(const std::vector<
     const szse344::CandidateOptions options{
         parse_number<std::int64_t>(config[0]), parse_number<std::int64_t>(config[1]),
         parse_number<std::int64_t>(config[2]), 64 * 1024 * 1024,
-        parse_number<double>(config[3]), parse_number<double>(config[4]), audit == 1};
+        parse_number<double>(config[3]), parse_number<double>(config[4]), audit == 1, score};
     IntegerBatch discrete{"old_order_id", "cancel_seq", "new_order_id", "new_order_seq", "flags", "mode"};
     std::array<arrow::DoubleBuilder, 13> floating;
     constexpr std::array<const char*, 13> names{
@@ -331,8 +332,11 @@ std::shared_ptr<arrow::RecordBatch> encode_opening_candidates(const std::vector<
         "replacement_marketability", "special_marketability_tick_gap", "abs_delta_t_seconds",
         "abs_delta_event_count", "abs_log_qty_ratio_cancelled", "abs_log_qty_ratio_residual",
         "directed_price_change_ticks", "old_price_tick", "cancel_spread_ticks_pre", "bbo_distance_ticks"};
+    std::vector<szse344::CandidateEdge> scored_edges;
+    if (score) scored_edges.reserve(row_limit);
     std::size_t emitted = 0;
     const auto scan = szse344::visit_opening_candidates(events, plan, day, options, [&](const auto& edge) {
+        if (score) scored_edges.push_back(edge);
         discrete.append({edge.old_order_id, edge.cancel_sequence, edge.new_order_id, edge.new_order_sequence,
             edge.flags, edge.mode});
         for (std::size_t column = 0; column < names.size(); ++column) {
@@ -344,6 +348,32 @@ std::shared_ptr<arrow::RecordBatch> encode_opening_candidates(const std::vector<
     for (std::size_t column = 0; column < names.size(); ++column) {
         result = checked(result->AddColumn(result->num_columns(), arrow::field(names[column], arrow::float64()),
             checked(floating[column].Finish())));
+    }
+    if (score) {
+        const std::string_view encoded(config[7]);
+        std::array<std::byte, szse344::signature_bytes> signature{};
+        if (encoded.size() != signature.size() * 2) throw std::invalid_argument("invalid opening signature size");
+        for (std::size_t i = 0; i < signature.size(); ++i) {
+            unsigned number;
+            const auto* first = encoded.data() + i * 2;
+            const auto parsed = std::from_chars(first, first + 2, number, 16);
+            if (parsed.ec != std::errc{} || parsed.ptr != first + 2) {
+                throw std::invalid_argument("opening signature is not hexadecimal");
+            }
+            signature[i] = static_cast<std::byte>(number);
+        }
+        const auto scores = szse344::score_opening_edges(scored_edges, signature);
+        constexpr std::array score_names{"time_similarity", "quantity_similarity", "price_similarity", "edge_score"};
+        for (std::size_t i = 0; i < score_names.size(); ++i) {
+            arrow::DoubleBuilder column;
+            for (const auto& row : scores.components) checked(column.Append(row[i]));
+            result = checked(result->AddColumn(result->num_columns(), arrow::field(score_names[i], arrow::float64()),
+                checked(column.Finish())));
+        }
+        arrow::BooleanBuilder winner;
+        for (bool picked : scores.winner) checked(winner.Append(picked));
+        result = checked(result->AddColumn(result->num_columns(), arrow::field("winner", arrow::boolean()),
+            checked(winner.Finish())));
     }
     std::string counts;
     for (auto count : scan.counts) {
@@ -437,8 +467,8 @@ void run(std::string_view mode, [[maybe_unused]] char** config) {
             batch = encode_opening_phase(events, plan, day);
 #endif
 #ifdef SZSE344_OPENING_CANDIDATES
-        } else if (mode == "opening-candidates") {
-            batch = encode_opening_candidates(events, plan, day, config);
+        } else if (mode == "opening-candidates" || mode == "opening-scored") {
+            batch = encode_opening_candidates(events, plan, day, config, mode == "opening-scored");
 #endif
         } else {
             batch = mode == "opening-plan" ? encode_opening_plan(events, plan)
@@ -467,7 +497,7 @@ int main(int argc, char** argv) {
 #endif
         const std::string_view mode = argc > 1 ? argv[1] : "events";
 #ifdef SZSE344_OPENING_CANDIDATES
-        if (mode == "opening-candidates" && argc == 9) {
+        if ((mode == "opening-candidates" && argc == 9) || (mode == "opening-scored" && argc == 10)) {
             run(mode, argv + 2);
             return 0;
         }

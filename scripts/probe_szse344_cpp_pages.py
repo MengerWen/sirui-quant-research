@@ -44,6 +44,7 @@ POCKETFFT_FILES = {
     "LICENSE.md": "a85ca13fdf90160b64a0698215868c13b74d835ad0a4e2ba44713b8c5058a056",
 }
 CANDIDATE_SOURCES = (SOURCE.with_name("opening_candidates.cpp"), SOURCE.with_name("opening_candidates.hpp"),
+                     SOURCE.with_name("score_probe.hpp"), SOURCE.with_name("svml_score_math.hpp"),
                      ROOT / "因子/algobench/native/pair_engine.cpp")
 EXE = "szse344_page_probe"
 TABLES = ("order", "trade", "cancel")
@@ -77,6 +78,8 @@ def build(output, compiler, *, with_candidates=False, svml_source=None, pocketff
         if pocketfft_source is not None:
             exp = "linux/avx512/svml_z0_exp_d_ha.s"
             expected_files[exp] = SVML_FILES[exp]
+        if with_candidates:
+            expected_files.update(SVML_FILES)
         files = {name: sha256(svml_source / name) for name in expected_files}
         if files != expected_files:
             raise ValueError("math sources differ from the frozen NumPy SVML inputs")
@@ -302,7 +305,7 @@ def compare_opening(exe, day, code, tables, page_rows, *, channel_rows=()):
                 raw_tables_persisted=False, channel_evidence_rows=len(channel_rows))
 
 
-def synthetic_opening(exe, *, candidate_build=None, check_depth=False, check_phase=False):
+def synthetic_opening(exe, *, candidate_build=None, check_depth=False, check_phase=False, check_score=False):
     day, code = "2026-03-19", "000001"
 
     def frames(orders, trades=(), cancels=()):
@@ -391,9 +394,12 @@ def synthetic_opening(exe, *, candidate_build=None, check_depth=False, check_pha
     reject(proved_by_price, [(1, 8, pd.Timestamp(day + " 09:35:00").value, 0, 0)])
     if candidate_build is not None:
         from algobench.formal_candidate_gates import CandidateGateConfig
+        from algobench.formal_pair_reducers import PairScoreSignature
+        signature = (PairScoreSignature("seq_both", 0.3, 40.0, 0.2, 2.0, 0.7, 0.6, 1.2, 0.8,
+                         theta_marketability_ticks=2.0) if check_score else None)
         for audit in (True, False):
             result = compare_candidates(exe, day, code, dict(zip(TABLES, replacement, strict=True)), 2,
-                gate=CandidateGateConfig(), candidate_build=candidate_build, full_audit=audit)
+                gate=CandidateGateConfig(), candidate_build=candidate_build, full_audit=audit, signature=signature)
             if not result["exhausted"] or not result["rows"]:
                 raise ValueError("candidate fixture did not exercise a complete nonempty cursor")
             cases["candidates_full" if audit else "candidates_grouped"] = result
@@ -480,10 +486,11 @@ def compare_factor_columns(exe, mode, day, code, tables, page_rows, expected, re
                 output_sha256=hashlib.sha256(run.stdout).hexdigest(), raw_tables_persisted=False, **receipt)
 
 
-def compare_candidates(exe, day, code, tables, page_rows, *, gate, candidate_build, full_audit, limit=4096):
+def compare_candidates(exe, day, code, tables, page_rows, *, gate, candidate_build, full_audit,
+                       signature=None, limit=4096):
     from algobench.event_prestate_accel import build_event_prestate_with_depth_accelerated
     from algobench.formal_engine import _prepare_direct_pair_inputs
-    from algobench.formal_pair_native import PairNativeExecution, pair_native_execution
+    from algobench.formal_pair_native import PairNativeExecution, pair_native_execution, _signature_parameter
     from algobench.formal_pair_native_stock import NativeCandidateCursor, VALUE_NAMES, COUNT_NAMES
     from algobench.formal_pairing import _prepare_pair_tick_projection, _prepare_spread_lookup
     from algobench.formal_price_units import resolve_quote_tick_metadata
@@ -502,6 +509,7 @@ def compare_candidates(exe, day, code, tables, page_rows, *, gate, candidate_bui
     reference_columns = {name: [] for name in ("old_order_id", "cancel_seq", "new_order_id", "new_order_seq",
                                                "flags", "mode", *VALUE_NAMES)}
     reference_counts = np.zeros(len(COUNT_NAMES), dtype=np.int64)
+    log_inputs = []
     reference_rows = 0
     with pair_native_execution(PairNativeExecution(enabled=True, build_manifest=str(candidate_build))):
         cursor = NativeCandidateCursor(orders, cancels, csr,
@@ -518,6 +526,11 @@ def compare_candidates(exe, day, code, tables, page_rows, *, gate, candidate_bui
                           orders.order_id[rp], orders.submit_seq[rp], chunk.gate_flags, chunk.modes, *chunk.values)
                 for name, column in zip(reference_columns, fields, strict=True):
                     reference_columns[name].append(column[:limit-reference_rows])
+                if signature is not None:
+                    qty, cancelled, residual = orders.submit_qty[rp], cancels.cancel_event_qty[cp], cancels.remaining_before[cp]
+                    ratios = np.stack(((qty + 1e-12) / (cancelled + 1e-12),
+                        (qty + 1e-12) / (residual + 1e-12), qty / np.where(chunk.gate_flags & 1, cancelled, residual)))
+                    log_inputs.append(ratios[:, :limit-reference_rows])
                 reference_rows += min(len(cp), limit-reference_rows)
             reference_complete = cursor.finished and reference_rows < limit
         finally:
@@ -525,11 +538,13 @@ def compare_candidates(exe, day, code, tables, page_rows, *, gate, candidate_bui
     python_seconds = time.perf_counter() - started
 
     data, pages, identities = envelope(tables, day, code, page_rows)
-    command = [str(exe), "opening-candidates", str(gate.pair_horizon_nanoseconds),
+    command = [str(exe), "opening-candidates" if signature is None else "opening-scored", str(gate.pair_horizon_nanoseconds),
                str(gate.event_horizon if gate.event_horizon is not None else -1),
                str(quote.raw_units_per_tick), str(gate.quantity_gate_fraction if gate.quantity_gate_fraction is not None else -1),
                str(gate.limit_price_gate_ticks if gate.limit_price_gate_ticks is not None else -1),
                str(int(full_audit)), str(limit)]
+    if signature is not None:
+        command.append(bytes(_signature_parameter(signature)).hex())
     started = time.perf_counter()
     run = subprocess.run(command, input=data, check=True, stdout=subprocess.PIPE, timeout=90)
     native_seconds = time.perf_counter() - started
@@ -540,16 +555,47 @@ def compare_candidates(exe, day, code, tables, page_rows, *, gate, candidate_bui
     if (actual.num_rows != reference_rows or exhausted != reference_complete
             or len(counts) != len(COUNT_NAMES) or exhausted and not np.array_equal(counts, reference_counts)):
         raise ValueError("native candidate coverage or count differs from prepared reference")
-    for name, blocks in reference_columns.items():
-        lhs = np.concatenate(blocks) if blocks else np.empty(0)
+    ordered = {name: np.concatenate(blocks) if blocks else np.empty(0) for name, blocks in reference_columns.items()}
+    for name, lhs in ordered.items():
         rhs = actual[name].combine_chunks().to_numpy()
         compare_numeric("candidate " + name, lhs, rhs)
+    score_receipt = None
+    if signature is not None:
+        score_receipt = check_scores(ordered, log_inputs, signature, actual)
     return dict(rows=actual.num_rows, exhausted=exhausted, counts=dict(zip(COUNT_NAMES, counts, strict=True)),
                 full_enumeration_audit=full_audit, pages=pages, input_tables=identities,
                 frozen_gate_hash=gate.config_hash, quote_tick_hash=quote.metadata_hash,
                 output_sha256=hashlib.sha256(run.stdout).hexdigest(),
                 prepared_reference_wall_seconds=python_seconds, standalone_wall_seconds=native_seconds,
-                raw_tables_persisted=False)
+                raw_tables_persisted=False, scores=score_receipt)
+
+
+def check_scores(columns, log_inputs, signature, actual):
+    from algobench.formal_pair_native import _COMPONENTS, _FLOAT_INPUTS
+    from algobench.formal_pairing import match_candidate_edges
+    from probe_szse344_cpp_score import REFERENCE_SCORE, KEYS
+
+    rows = actual.num_rows
+    values = {name: columns[name] for name in _FLOAT_INPUTS}
+    ratios = np.concatenate(log_inputs, axis=1) if log_inputs else np.empty((3, 0))
+    derived = np.abs(np.log(ratios))
+    values.update(zip(_FLOAT_INPUTS[2:5], derived, strict=True))
+    values["price_gate_lane"] = np.where(columns["flags"].astype(np.int64) & (1 << 6),
+        "limit_tick", "special_or_marketable")
+    values["sequence_mode"] = np.where(columns["mode"].astype(np.int64) & 1, "cancel_first", "replace_first")
+    expected = REFERENCE_SCORE(None, None, signature, projected_columns=values, component_cache={})
+    for name in _COMPONENTS:
+        compare_numeric(name, expected.array(name), actual[name].combine_chunks().to_numpy())
+    fields = ("old_order_id", "cancel_seq", "new_order_id", "new_order_seq")
+    frame = pd.DataFrame({dst: columns[src] for dst, src in zip(KEYS, fields, strict=True)})
+    frame["edge_score"] = expected.array("edge_score")
+    frame["abs_delta_t_seconds"] = values["abs_delta_t_seconds"]
+    frame["offset"] = np.arange(rows)
+    selected = match_candidate_edges(frame, mode="local_best")
+    winners = np.zeros(rows, dtype=bool)
+    winners[selected.offset.to_numpy(np.int64)] = True
+    compare_numeric("winner", winners, actual["winner"].combine_chunks().to_numpy(zero_copy_only=False))
+    return dict(rows=rows, winners=int(winners.sum()), signature=str(signature), score_values_exact=True)
 
 
 def main():
@@ -570,6 +616,7 @@ def main():
     run.add_argument("--opening-depth", action="store_true")
     run.add_argument("--opening-phase", action="store_true")
     run.add_argument("--candidate-reference-build", type=Path)
+    run.add_argument("--score-candidates", action="store_true")
     run.add_argument("--runtime", type=Path)
     run.add_argument("--full-candidate-audit", action="store_true")
     args = parser.parse_args()
@@ -613,6 +660,10 @@ def main():
         parser.error("candidate comparison needs a candidate-enabled build and opening replay, with a frozen runtime on real inputs")
     if not args.candidate_reference_build and (args.runtime or args.full_candidate_audit):
         parser.error("candidate configuration requires a reference build")
+    if args.score_candidates and (not args.candidate_reference_build
+            or any((manifest.get("depth_svml") or {}).get("files", {}).get(name) != val
+                   for name, val in SVML_FILES.items())):
+        parser.error("scored candidate comparison requires the matching SVML candidate build")
     if args.date:
         day, code = args.date, args.code
         data, queries = stock_day(day, code)
@@ -627,12 +678,21 @@ def main():
             specs = load_formal_evaluation_specs(
                 ROOT / "因子/algobench/configs/formal_evaluation_intraday_open5m_2025_2026h1_v1.yaml")
             gate = load_frozen_gate_bundle(args.runtime, window_spec=specs.factor_windows["open5m_v1"]).gate
+            signature = None
+            if args.score_candidates:
+                from algobench.formal_pair_reducers import PairScoreSignature
+                scales = json.loads(args.runtime.read_bytes())["parameters"]
+                signature = PairScoreSignature("seq_both", scales["theta_wall_seconds"], scales["theta_events"],
+                    scales["theta_qty"], scales["theta_price_ticks"], 1., 1., 1., 1.,
+                    theta_marketability_ticks=scales["theta_marketability_ticks"])
             cases["opening_candidates"] = compare_candidates(exe, day, code, data, 65536,
-                gate=gate, candidate_build=args.candidate_reference_build, full_audit=args.full_candidate_audit)
+                gate=gate, candidate_build=args.candidate_reference_build, full_audit=args.full_candidate_audit,
+                signature=signature)
     elif args.opening_replay:
         day, code, queries = None, None, []
         cases = synthetic_opening(exe, candidate_build=args.candidate_reference_build,
-                                  check_depth=args.opening_depth, check_phase=args.opening_phase)
+                                  check_depth=args.opening_depth, check_phase=args.opening_phase,
+                                  check_score=args.score_candidates)
     else:
         day, code = "2026-03-19", "000001"
         data = synthetic(day, code)
