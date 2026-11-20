@@ -20,6 +20,7 @@ struct CandidateOptions {
 
 struct CandidateEdge {
     std::int64_t old_order_id, cancel_sequence, new_order_id, new_order_sequence;
+    std::int64_t cancel_timestamp;
     std::array<double, 13> values;
     std::array<double, 3> quantity_log_inputs;
     std::uint32_t flags;
@@ -44,5 +45,19 @@ struct OpeningScores {
 };
 
 OpeningScores score_opening_edges(std::span<const CandidateEdge> edges, std::span<const std::byte> signature);
+
+struct OpeningPairWinner {
+    std::int64_t old_order_id, cancel_sequence, new_order_id, new_order_sequence, cancel_timestamp;
+    double delta_seconds;
+    std::array<double, 4> scores;
+};
+
+struct OpeningPairWinners {
+    CandidateCounts counts;
+    std::vector<OpeningPairWinner> rows;
+};
+
+OpeningPairWinners match_opening_candidates(std::span<const Event> events, const ReplayPlan& plan,
+    std::int64_t day, CandidateOptions options, std::span<const std::byte> signature);
 
 }  // namespace szse344

@@ -247,7 +247,7 @@ CandidateScan visit_opening_candidates(std::span<const Event> events, const Repl
             const auto old = integer[StockColumns::cancel_owner][row.cancel];
             CandidateEdge edge{integer[StockColumns::order_id][old], integer[StockColumns::cancel_seq][row.cancel],
                 integer[StockColumns::order_id][row.replacement], integer[StockColumns::submit_seq][row.replacement],
-                {}, {}, row.flags, row.mode};
+                integer[StockColumns::cancel_time][row.cancel], {}, {}, row.flags, row.mode};
             std::copy_n(row.values, edge.values.size(), edge.values.begin());
             if (options.prepare_score_log_inputs) {
                 const auto quantity = floating[StockColumns::submit_qty][row.replacement];
@@ -333,6 +333,46 @@ OpeningScores score_opening_edges(std::span<const CandidateEdge> edges, std::spa
 #else
     throw std::runtime_error("opening scoring requires the frozen NumPy SVML backend");
 #endif
+}
+
+OpeningPairWinners match_opening_candidates(std::span<const Event> events, const ReplayPlan& plan,
+    std::int64_t day, CandidateOptions options, std::span<const std::byte> signature) {
+    constexpr std::size_t tile_size = 65536;
+    OpeningPairWinners result{};
+    std::vector<CandidateEdge> buffer;
+    buffer.reserve(tile_size);
+    const auto flush = [&] {
+        if (buffer.empty()) return;
+        const auto scored = score_opening_edges(buffer, signature);
+        for (std::size_t row = 0; row < buffer.size(); ++row) {
+            if (!scored.winner[row]) continue;
+            const auto& edge = buffer[row];
+            const OpeningPairWinner winner{edge.old_order_id, edge.cancel_sequence, edge.new_order_id,
+                edge.new_order_sequence, edge.cancel_timestamp, edge.values[5], scored.components[row]};
+            if (result.rows.empty() || result.rows.back().cancel_sequence != edge.cancel_sequence) {
+                result.rows.push_back(winner);
+            } else {
+                auto& previous = result.rows.back();
+                if (winner.scores[3] > previous.scores[3]
+                    || (winner.scores[3] == previous.scores[3]
+                        && std::tie(winner.delta_seconds, winner.new_order_sequence, winner.new_order_id)
+                         < std::tie(previous.delta_seconds, previous.new_order_sequence, previous.new_order_id))) {
+                    previous = winner;
+                }
+            }
+        }
+        buffer.clear();
+    };
+    options.prepare_score_log_inputs = true;
+    const auto scan = visit_opening_candidates(events, plan, day, options, [&](const CandidateEdge& edge) {
+        buffer.push_back(edge);
+        if (buffer.size() == tile_size) flush();
+        return true;
+    });
+    if (!scan.exhausted) throw std::logic_error("native candidate cursor did not finish");
+    flush();
+    result.counts = scan.counts;
+    return result;
 }
 
 }  // namespace szse344

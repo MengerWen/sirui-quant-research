@@ -339,8 +339,57 @@ std::shared_ptr<arrow::RecordBatch> encode_cancel_lifecycle(const std::vector<Ev
 }
 
 #ifdef SZSE344_OPENING_CANDIDATES
+std::array<std::byte, szse344::signature_bytes> opening_signature(std::string_view encoded) {
+    std::array<std::byte, szse344::signature_bytes> signature{};
+    if (encoded.size() != signature.size() * 2) throw std::invalid_argument("invalid opening signature size");
+    for (std::size_t i = 0; i < signature.size(); ++i) {
+        unsigned number;
+        const auto* first = encoded.data() + i * 2;
+        const auto parsed = std::from_chars(first, first + 2, number, 16);
+        if (parsed.ec != std::errc{} || parsed.ptr != first + 2) {
+            throw std::invalid_argument("opening signature is not hexadecimal");
+        }
+        signature[i] = static_cast<std::byte>(number);
+    }
+    return signature;
+}
+
+std::shared_ptr<arrow::RecordBatch> with_candidate_counts(const std::shared_ptr<arrow::RecordBatch>& result,
+                                            const szse344::CandidateCounts& totals, bool exhausted) {
+    std::string counts;
+    for (auto count : totals) {
+        if (!counts.empty()) counts += ',';
+        counts += std::to_string(count);
+    }
+    return result->ReplaceSchemaMetadata(arrow::key_value_metadata(
+        {"counts", "exhausted"}, {counts, exhausted ? "1" : "0"}));
+}
+
+std::shared_ptr<arrow::RecordBatch> encode_opening_winners(const std::vector<Event>& events,
+        const szse344::ReplayPlan& plan, std::int64_t day, const szse344::CandidateOptions& options,
+        std::span<const std::byte> signature) {
+    const auto winners = szse344::match_opening_candidates(events, plan, day, options, signature);
+    IntegerBatch discrete{"old_order_id", "cancel_seq", "new_order_id", "new_order_seq", "cancel_ts_ns"};
+    std::array<arrow::DoubleBuilder, 5> floats;
+    for (const auto& row : winners.rows) {
+        discrete.append({row.old_order_id, row.cancel_sequence, row.new_order_id, row.new_order_sequence,
+            row.cancel_timestamp});
+        checked(floats[0].Append(row.delta_seconds));
+        for (std::size_t i = 0; i < row.scores.size(); ++i) checked(floats[i+1].Append(row.scores[i]));
+    }
+    auto batch = discrete.finish();
+    constexpr std::array labels{"abs_delta_t_seconds", "time_similarity", "quantity_similarity",
+        "price_similarity", "edge_score"};
+    for (std::size_t i = 0; i < floats.size(); ++i) {
+        batch = checked(batch->AddColumn(batch->num_columns(), arrow::field(labels[i], arrow::float64()),
+            checked(floats[i].Finish())));
+    }
+    return with_candidate_counts(batch, winners.counts, true);
+}
+
 std::shared_ptr<arrow::RecordBatch> encode_opening_candidates(const std::vector<Event>& events,
-        const szse344::ReplayPlan& plan, std::int64_t day, char** config, bool score) {
+        const szse344::ReplayPlan& plan, std::int64_t day, char** config, std::string_view mode) {
+    const bool score = mode != "opening-candidates";
     const auto audit = parse_number<int>(config[5]);
     const auto row_limit = parse_number<std::size_t>(config[6]);
     if ((audit != 0 && audit != 1) || !row_limit || row_limit > 262144) {
@@ -350,6 +399,9 @@ std::shared_ptr<arrow::RecordBatch> encode_opening_candidates(const std::vector<
         parse_number<std::int64_t>(config[0]), parse_number<std::int64_t>(config[1]),
         parse_number<std::int64_t>(config[2]), 64 * 1024 * 1024,
         parse_number<double>(config[3]), parse_number<double>(config[4]), audit == 1, score};
+    const auto signature = score ? opening_signature(config[7])
+                                 : std::array<std::byte, szse344::signature_bytes>{};
+    if (mode == "opening-matched") return encode_opening_winners(events, plan, day, options, signature);
     IntegerBatch discrete{"old_order_id", "cancel_seq", "new_order_id", "new_order_seq", "flags", "mode"};
     std::array<arrow::DoubleBuilder, 13> floating;
     constexpr std::array<const char*, 13> names{
@@ -375,18 +427,6 @@ std::shared_ptr<arrow::RecordBatch> encode_opening_candidates(const std::vector<
             checked(floating[column].Finish())));
     }
     if (score) {
-        const std::string_view encoded(config[7]);
-        std::array<std::byte, szse344::signature_bytes> signature{};
-        if (encoded.size() != signature.size() * 2) throw std::invalid_argument("invalid opening signature size");
-        for (std::size_t i = 0; i < signature.size(); ++i) {
-            unsigned number;
-            const auto* first = encoded.data() + i * 2;
-            const auto parsed = std::from_chars(first, first + 2, number, 16);
-            if (parsed.ec != std::errc{} || parsed.ptr != first + 2) {
-                throw std::invalid_argument("opening signature is not hexadecimal");
-            }
-            signature[i] = static_cast<std::byte>(number);
-        }
         const auto scores = szse344::score_opening_edges(scored_edges, signature);
         constexpr std::array score_names{"time_similarity", "quantity_similarity", "price_similarity", "edge_score"};
         for (std::size_t i = 0; i < score_names.size(); ++i) {
@@ -400,13 +440,7 @@ std::shared_ptr<arrow::RecordBatch> encode_opening_candidates(const std::vector<
         result = checked(result->AddColumn(result->num_columns(), arrow::field("winner", arrow::boolean()),
             checked(winner.Finish())));
     }
-    std::string counts;
-    for (auto count : scan.counts) {
-        if (!counts.empty()) counts += ',';
-        counts += std::to_string(count);
-    }
-    return result->ReplaceSchemaMetadata(arrow::key_value_metadata(
-        {"counts", "exhausted"}, {counts, scan.exhausted ? "1" : "0"}));
+    return with_candidate_counts(result, scan.counts, scan.exhausted);
 }
 #endif
 
@@ -494,8 +528,8 @@ void run(std::string_view mode, char** config) {
             batch = encode_opening_phase(events, plan, day);
 #endif
 #ifdef SZSE344_OPENING_CANDIDATES
-        } else if (mode == "opening-candidates" || mode == "opening-scored") {
-            batch = encode_opening_candidates(events, plan, day, config, mode == "opening-scored");
+        } else if (mode == "opening-candidates" || mode == "opening-scored" || mode == "opening-matched") {
+            batch = encode_opening_candidates(events, plan, day, config, mode);
 #endif
         } else {
             batch = mode == "opening-plan" ? encode_opening_plan(events, plan)
@@ -528,7 +562,8 @@ int main(int argc, char** argv) {
             return 0;
         }
 #ifdef SZSE344_OPENING_CANDIDATES
-        if ((mode == "opening-candidates" && argc == 9) || (mode == "opening-scored" && argc == 10)) {
+        if ((mode == "opening-candidates" && argc == 9)
+            || ((mode == "opening-scored" || mode == "opening-matched") && argc == 10)) {
             run(mode, argv + 2);
             return 0;
         }
