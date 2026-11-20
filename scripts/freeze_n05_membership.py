@@ -62,8 +62,9 @@ def freeze(client, dates, reference):
     months = sorted({day[:7] for day in dates})
     for pool, expected in EXPECTED.items():
         events, changes = {}, {}
-        for offset in range(0, len(months), 3):
-            chunk = set(months[offset:offset + 3])
+        span = min(3, 80_000 // (31 * expected))
+        for offset in range(0, len(months), span):
+            chunk = set(months[offset:offset + span])
             days = [day for day in dates if day[:7] in chunk]
             start, end = days[0], days[-1]
             outside_window(False)
@@ -74,7 +75,7 @@ def freeze(client, dates, reference):
                 raise ValueError(f'Missing RQ component response: {pool}/{start}')
             rows = sum(len(values) for values, _ in result.values())
             if rows > 80_000:
-                raise ValueError(f'RQ component request exceeds row budget: {pool}/{start}')
+                raise ValueError(f'RQ component request exceeds row budget: {pool}/{start}: {rows}')
             batch = {}
             for stamp, (values, stored) in sorted(result.items()):
                 day = pd.Timestamp(stamp).date().isoformat()
