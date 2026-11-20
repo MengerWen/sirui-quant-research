@@ -82,4 +82,33 @@ OpeningRepostFactors opening_repost_factors(std::span<const Event> events, const
     std::int64_t day, CandidateOptions options, std::span<const std::byte> signatures,
     double refresh_ticks, double price_ticks, double priority_price_ticks, double priority_queue_scale);
 
+constexpr std::size_t impact_response_factors = 6;
+
+struct ImpactResponseOptions {
+    double price, quantity_reduction, queue_improvement;
+    std::int64_t lookback_ns, memory_limit;
+};
+
+struct ImpactResponseWinner {
+    std::int64_t factor, old_id, cancel_sequence, new_id, new_sequence, action_time, shock_sequence;
+    std::string_view source;
+    double score;
+};
+
+struct ImpactResponseDirection {
+    std::array<double, impact_response_factors> value, numerator;
+    std::array<std::int64_t, impact_response_factors> observable;
+    std::int64_t orders;
+};
+
+struct OpeningImpactResponses {
+    CandidateCounts counts;
+    std::int64_t denominator;
+    std::array<ImpactResponseDirection, 2> directions;
+};
+
+OpeningImpactResponses opening_impact_responses(std::span<const Event> events, const ReplayPlan& plan,
+    std::int64_t day, CandidateOptions options, std::span<const std::byte> signature,
+    const ImpactResponseOptions& response, const std::function<void(ImpactResponseWinner)>& audit);
+
 }  // namespace szse344

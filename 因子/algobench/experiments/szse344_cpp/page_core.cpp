@@ -604,6 +604,33 @@ std::shared_ptr<arrow::RecordBatch> encode_repost_factors(const std::vector<Even
     return with_candidate_counts(encode_directional_factors(result), result.counts, true);
 }
 
+std::shared_ptr<arrow::RecordBatch> encode_impact_responses(const std::vector<Event>& events,
+        const szse344::ReplayPlan& plan, std::int64_t day, const szse344::CandidateOptions& options,
+        const char* const* config) {
+    const auto signature = opening_signature(config[7]);
+    const szse344::ImpactResponseOptions response{
+        parse_number<double>(config[8]), parse_number<double>(config[9]), parse_number<double>(config[10]),
+        parse_number<std::int64_t>(config[11]), parse_number<std::int64_t>(config[12])};
+    IntegerBatch keys{"factor_index", "old_id", "cancel_seq", "new_id", "new_seq", "action_ts_ns", "shock_seq"};
+    arrow::DoubleBuilder score;
+    arrow::StringBuilder source;
+    const auto result = szse344::opening_impact_responses(events, plan, day, options, signature, response,
+        [&](const auto& row) {
+            keys.append({row.factor, row.old_id, row.cancel_sequence, row.new_id, row.new_sequence,
+                         row.action_time, row.shock_sequence});
+            checked(source.Append(row.source));
+            checked(score.Append(row.score));
+        });
+    auto rows = keys.finish();
+    rows = checked(rows->AddColumn(rows->num_columns(), arrow::field("source", arrow::utf8()), checked(source.Finish())));
+    rows = checked(rows->AddColumn(rows->num_columns(), arrow::field("score", arrow::float64()), checked(score.Finish())));
+    const auto winners = source_rows(*rows);
+    const auto factors = with_candidate_counts(encode_directional_factors(result), result.counts, true);
+    const auto values = source_rows(*factors);
+    return arrow::RecordBatch::Make(arrow::schema({arrow::field("winners", winners->type(), false),
+        arrow::field("factors", values->type(), false)}, factors->schema()->metadata()), 1, {winners, values});
+}
+
 std::shared_ptr<arrow::RecordBatch> encode_opening_candidates(const std::vector<Event>& events,
         const szse344::ReplayPlan& plan, std::int64_t day, const char* const* config, std::string_view mode) {
     const bool score = mode != "opening-candidates";
@@ -617,6 +644,7 @@ std::shared_ptr<arrow::RecordBatch> encode_opening_candidates(const std::vector<
         parse_number<std::int64_t>(config[2]), 64 * 1024 * 1024,
         parse_number<double>(config[3]), parse_number<double>(config[4]), audit == 1, score};
     if (mode == "opening-repost") return encode_repost_factors(events, plan, day, options, config);
+    if (mode == "opening-impact-responses") return encode_impact_responses(events, plan, day, options, config);
     const auto signature = score ? opening_signature(config[7])
                                  : std::array<std::byte, szse344::signature_bytes>{};
     if (mode == "opening-matched") return encode_opening_winners(events, plan, day, options, signature);
@@ -680,6 +708,7 @@ int option_count(std::string_view mode) {
     if (mode == "opening-candidates") return 7;
     if (mode == "opening-scored" || mode == "opening-matched") return 8;
     if (mode == "opening-repost") return 14;
+    if (mode == "opening-impact-responses") return 13;
     if (mode == "opening-chains") return 14;
     if (mode == "opening-f40-candidates") return 12;
     if (mode == "opening-aggressive") return 6;
@@ -805,7 +834,7 @@ std::shared_ptr<arrow::Buffer> run(arrow::io::InputStream& source, std::string_v
         } else if (mode == "opening-impacts") {
             batch = encode_opening_impacts(events, plan, day);
         } else if (mode == "opening-candidates" || mode == "opening-scored" || mode == "opening-matched"
-                || mode == "opening-repost" || mode == "opening-chains") {
+                || mode == "opening-repost" || mode == "opening-chains" || mode == "opening-impact-responses") {
             batch = encode_opening_candidates(events, plan, day, config, mode);
 #endif
         } else {

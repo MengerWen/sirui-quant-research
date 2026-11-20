@@ -1121,6 +1121,131 @@ def compare_aggressive_factors(exe, day, code, tables, page_rows, *, runtime):
         time.perf_counter()-started, mode_args=mode_args, metadata=counts, cluster_counts=counts)
 
 
+def compare_impact_responses(exe, day, code, tables, page_rows, *, gate, runtime, candidate_build):
+    from dataclasses import replace
+
+    from algobench.event_windows import split_event_windows
+    from algobench.formal_aggregation import AggregationContext, HorizonSpec, factor_observability
+    from algobench.formal_engine import ScoreParameters, SharedArtifacts, _prepare_direct_pair_inputs
+    from algobench.formal_event_replay import build_formal_event_replay
+    from algobench.formal_impacts import build_market_impacts
+    from algobench.formal_pair_native import PairNativeExecution, _signature_parameter, pair_native_execution
+    from algobench.formal_pair_native_response import NativeResponseBundle
+    from algobench.formal_pair_native_stock import NativeCandidateCursor, NativePairReducerPlan
+    from algobench.formal_pair_reducers import PairReductionPlan
+    from algobench.formal_pairing import _prepare_pair_tick_projection, _prepare_spread_lookup
+    from algobench.formal_price_units import resolve_quote_tick_metadata
+    from algobench.formal_response_engine import ResponseBatchEvaluator, build_pair_stock_context
+    from algobench.formal_scorers import _pair_evidence_output
+
+    started = time.perf_counter()
+    specs = load_formal_evaluation_specs(
+        ROOT / "因子/algobench/configs/formal_evaluation_intraday_open5m_2025_2026h1_v1.yaml")
+    window = specs.factor_windows["open5m_v1"]
+    options, plan, raw = opening_reference_inputs(tables, day, ())
+    windows = split_event_windows(raw.canonical_block, window_spec=window)
+    replay = build_formal_event_replay(windows, mode="fused", replay_options=options, replay_plan=plan)
+    lifecycle, prestate = replay.lifecycle, replay.event_prestate
+    quote = resolve_quote_tick_metadata(date=day, code=code)
+    artifacts = SharedArtifacts(code=code, date=day, lifecycle=lifecycle, event_prestate=prestate,
+        order_prestate=prestate[prestate.event_leg.eq("order")].set_index("action_order_id"), pair_candidates=None,
+        quote_tick_metadata=quote, market_impacts=build_market_impacts(prestate, replay_plan=plan),
+        factor_window_spec=window, response_lookback_seconds=gate.response_lookback_seconds)
+    artifacts = replace(artifacts, pair_stock_context=build_pair_stock_context(artifacts))
+    _, prepared = _prepare_direct_pair_inputs(windows, prestate, materialize_lifecycle=False)
+    orders, cancels, csr = prepared.orders, prepared.cancels, prepared.child_csr
+    spreads = _prepare_spread_lookup(prestate).lookup(cancels.cancel_seq, orders.order_id[cancels.cancel_old_position])
+    ticks = _prepare_pair_tick_projection(orders, spreads, quote)
+    params = ScoreParameters.from_mapping({**runtime["parameters"], "contract_version": 2,
+                                           "matching": "match_local_best", "sequence": "seq_both"})
+    factor_logic = (("queue_dilution_response", "queue_dilution_response_formal"),
+                    ("depletion_or_large_trade_response", "depletion_or_large_trade_response"),
+                    ("spread_regime_response", "spread_narrowing_response"),
+                    ("spread_regime_response", "spread_widening_response"),
+                    ("imbalance_flip_response", "imbalance_flip_response"),
+                    ("volatility_jump_response", "volatility_jump_response"))
+    reduction = PairReductionPlan.from_parameter_specs(
+        [(name, replace(params, registered_logic=registered)) for name, registered in factor_logic])
+    if len(reduction.signatures) != 1:
+        raise ValueError("opening impact factors differ in their frozen link signature")
+    reference_counts = np.zeros(15, dtype=np.int64)
+    with pair_native_execution(PairNativeExecution(enabled=True, build_manifest=str(candidate_build))):
+        evaluator = ResponseBatchEvaluator(context=artifacts.pair_stock_context, plan=reduction.response_plan,
+                                            execution_mode="optimized")
+        cursor = NativeCandidateCursor(orders, cancels, csr, order_segments=np.zeros(len(orders), np.int64),
+            cancel_segments=np.zeros(len(cancels), np.int64), cancel_spreads=spreads, tick_projection=ticks,
+            config=gate, full_enumeration_audit=False)
+        bundle = NativeResponseBundle(cursor, reduction.signatures, evaluator)
+        reducer = NativePairReducerPlan(cursor, reduction.signatures, responses=bundle)
+        try:
+            while not cursor.finished:
+                counts, _ = reducer.advance(1 << 24)
+                reference_counts += counts
+            indices, scores, _ = reducer.response_snapshot()
+            groups = tuple(reducer.response_groups)
+            labels = np.asarray(reducer.response_source_labels, dtype=object)
+        finally:
+            reducer.close()
+            bundle.close()
+            cursor.close()
+
+    context = AggregationContext.from_lifecycle(lifecycle)
+    spec = reduction.signatures[0]
+    horizon = HorizonSpec("impact_response", "pair_cancel_ts", spec.theta_wall_seconds, p=spec.p)
+    contributions, observable, winner_frames = [], [], []
+    outputs = {(item.base_logic, item.registered_logic): item for item in reduction.response_plan.outputs}
+    for i, logic in enumerate(factor_logic):
+        response_spec = outputs[logic]
+        group = groups.index(response_spec.compute_group)
+        selected = indices[0] == group
+        _, cp, rp, source, shock, action = indices[:, selected]
+        frame = pd.DataFrame(dict(factor_index=np.full(len(cp), i, np.int64),
+            old_id=orders.order_id[cancels.cancel_old_position[cp]], cancel_seq=cancels.cancel_seq[cp],
+            new_id=orders.order_id[rp], new_seq=orders.submit_seq[rp], action_ts_ns=action,
+            shock_seq=shock, source=labels[source], score=scores[3, selected]))
+        winner_frames.append(frame)
+        result = _pair_evidence_output(artifacts, "impact_response", frame.rename(columns={
+            "old_id": "cancel_order_id", "new_id": "replacement_order_id", "score": "edge_score",
+        }).assign(response_action_ts=pd.to_datetime(action)), anchor_column="response_action_ts")
+        observed = factor_observability(result.horizon_anchors, horizon, window_spec=window).to_numpy(bool)
+        values = result.scores.to_numpy(np.float64)
+        visible = np.isfinite(values) & observed & context.lifecycle_quality_mask
+        observable.append(visible)
+        contributions.append(np.where(visible, values, 0.0))
+    expected = directional_reference(context, np.column_stack(contributions), np.column_stack(observable))
+    expected_winners = pd.concat(winner_frames, ignore_index=True).sort_values(["factor_index", "cancel_seq"])
+    reference_time = time.perf_counter() - started
+    payload, pages, identities = envelope(tables, day, code, page_rows)
+    args = [*candidate_options(gate, quote, False), bytes(_signature_parameter(spec)).hex(),
+            str(params.c_price), str(params.c_quantity_reduction), str(params.c_queue_improvement),
+            str(round(gate.response_lookback_seconds * 1e9)), str(2 * 1024**3)]
+    started = time.perf_counter()
+    encoded = run_page(exe, payload, ("opening-impact-responses", *args), timeout=240)
+    native_time = time.perf_counter() - started
+    with pa.ipc.open_stream(encoded) as stream:
+        packet = stream.read_next_batch()
+    if packet.num_rows != 1 or packet.column_names != ["winners", "factors"]:
+        raise ValueError("opening impact response output envelope differs")
+    actual_winners, factors = [pa.RecordBatch.from_struct_array(packet[name][0].values)
+                               for name in packet.column_names]
+    if actual_winners.num_rows != len(expected_winners) or actual_winners.column_names != list(expected_winners):
+        raise ValueError("opening impact response winners schema or count differs")
+    if factors.num_rows != len(expected["value"]) or factors.column_names != list(expected):
+        raise ValueError("opening impact responses factor schema or count differs")
+    counts = np.array([int(count) for count in packet.schema.metadata[b"counts"].split(b",")], np.int64)
+    compare_numeric("opening impact response candidate counts", reference_counts, counts)
+    for name in actual_winners.column_names:
+        compare_numeric("opening impact winner " + name, expected_winners[name].to_numpy(),
+                        np.array(actual_winners[name].to_pylist(), dtype=object) if name == "source"
+                        else actual_winners[name].to_numpy())
+    for name, column in expected.items():
+        compare_numeric("opening impact factor " + name, np.asarray(column), factors[name].to_numpy())
+    return dict(rows=factors.num_rows, winners=actual_winners.num_rows,
+        positive_winners=int(np.count_nonzero(expected_winners.score.to_numpy() > 0)),
+        counts=counts.tolist(), pages=pages, input_tables=identities, native_wall_seconds=native_time,
+        python_wall_seconds=reference_time, output_sha256=hashlib.sha256(encoded).hexdigest())
+
+
 def compare_chain_factors(exe, day, code, tables, page_rows, *, gate, signature, runtime, winners):
     from types import SimpleNamespace
     from algobench.event_windows import split_event_windows
@@ -1347,6 +1472,7 @@ def main():
     run.add_argument("--f40-candidates", action="store_true")
     run.add_argument("--aggressive-factors", action="store_true")
     run.add_argument("--opening-impacts", action="store_true")
+    run.add_argument("--impact-response-factors", action="store_true")
     run.add_argument("--f40-assignment-budget-mib", type=int, default=0)
     run.add_argument("--runtime", type=Path)
     run.add_argument("--full-candidate-audit", action="store_true")
@@ -1366,7 +1492,7 @@ def main():
     factor_comparison = args.opening_depth or args.opening_phase or args.cancel_lifecycle
     if (factor_comparison or args.opening_fifo) and not args.opening_replay:
         parser.error("factor and FIFO comparisons require opening replay")
-    if factor_comparison or args.f40_candidates or args.aggressive_factors or args.opening_impacts:
+    if factor_comparison or args.f40_candidates or args.aggressive_factors or args.opening_impacts or args.impact_response_factors:
         check_auxiliary_dependencies(manifest, phase=args.opening_phase)
     if args.candidate_reference_build and (not candidate_sources or not args.opening_replay
             or bool(args.runtime) != bool(args.date)):
@@ -1396,6 +1522,8 @@ def main():
         parser.error("aggressive cluster comparison requires a real stock and candidate-enabled opening replay")
     if args.opening_impacts and (not args.date or not args.opening_replay or not candidate_sources):
         parser.error("market impact comparison requires a real stock and candidate-enabled opening replay")
+    if args.impact_response_factors and (not args.date or not args.candidate_reference_build):
+        parser.error("response factor comparison requires a real stock and an independent pair reference build")
     if args.f40_assignment_budget_mib:
         if not args.f40_candidates or not 0 < args.f40_assignment_budget_mib <= 65536:
             parser.error("F40 matching requires a candidate comparison and a positive graph budget up to 64 GiB")
@@ -1446,6 +1574,9 @@ def main():
                 priority = json.loads(args.runtime.read_bytes())["structural_calibration"]["parameter_groups"]["f16_priority_scales"]["values"]
                 cases["opening_repost"] = compare_repost_factors(exe, day, code, data, 65536,
                     gate=gate, candidate_build=args.candidate_reference_build, signature=signature, priority=priority)
+            if args.impact_response_factors:
+                cases["opening_impact_responses"] = compare_impact_responses(exe, day, code, data, 65536,
+                    gate=gate, runtime=json.loads(args.runtime.read_bytes()), candidate_build=args.candidate_reference_build)
     elif args.opening_replay:
         day, code, queries = None, None, []
         cases = synthetic_opening(exe, candidate_build=args.candidate_reference_build,
