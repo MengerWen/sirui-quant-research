@@ -1,3 +1,5 @@
+from types import SimpleNamespace
+
 import numpy as np
 import pandas as pd
 import pytest
@@ -59,3 +61,14 @@ def test_native_production_method_compares_the_signed_record_and_preserves_its_r
     payload[code]["sources"]["matching"]["censored_nodes"] = 2
     _, summary = day_run.compare_production_audit(object(), day, payload)
     assert summary["discrepancies"] == {code: {"censored_nodes": [1, 2]}}
+
+
+def test_heavy_workspaces_reserve_bounded_memory_for_both_stock_drivers():
+    stock, budgets = day_run.stock_workspace_option("300059:32768:16384")
+    consumer = day_run.AuxiliaryConsumer("experiment", True, memory_bytes_per_input_row=20_000,
+        stock_workspace={stock: budgets})
+    heavy = SimpleNamespace(code=stock, input_rows=992_730)
+    ordinary = SimpleNamespace(code="000001", input_rows=10_000)
+    assert consumer.workspace(heavy) == (32 * 1024**3, 16 * 1024**3)
+    assert consumer.estimated_stock_bytes(heavy) == 34 * 1024**3
+    assert consumer.estimated_stock_bytes(ordinary) == 200_000_000

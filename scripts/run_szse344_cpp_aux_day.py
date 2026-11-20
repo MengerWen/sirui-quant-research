@@ -3,7 +3,7 @@ from __future__ import annotations
 
 import argparse
 from concurrent.futures import ThreadPoolExecutor
-from dataclasses import asdict, dataclass, replace
+from dataclasses import asdict, dataclass, field, replace
 from functools import lru_cache
 import json
 from pathlib import Path
@@ -125,12 +125,20 @@ class AuxiliaryConsumer:
     iceberg_budget: int = 1024**3
     trace_input_codes: frozenset[str] = frozenset()
     memory_bytes_per_input_row: int = 0
+    stock_workspace: dict = field(default_factory=dict)
 
     def workspace(self, item):
         quota = item.input_rows * self.memory_bytes_per_input_row
         usable = quota * 3 // 4
-        return (max(self.response_budget, min(usable, 32 * 1024**3)),
-                max(self.iceberg_budget, min(usable, 16 * 1024**3)))
+        response, iceberg = self.stock_workspace.get(item.code, (self.response_budget, self.iceberg_budget))
+        return (max(response, min(usable, 32 * 1024**3)), max(iceberg, min(usable, 16 * 1024**3)))
+
+    def estimated_stock_bytes(self, item):
+        estimate = item.input_rows * self.memory_bytes_per_input_row
+        floors = self.stock_workspace.get(item.code)
+        if floors is None and (self.response_budget, self.iceberg_budget) != (2 * 1024**3, 1024**3):
+            floors = self.response_budget, self.iceberg_budget
+        return max(estimate, max(floors) + 2 * 1024**3) if floors else estimate
 
     def command(self, item):
         if self.old_runtime is None:
@@ -223,10 +231,7 @@ def native_stock_stream(consumer, plan, day, codes, settings, query, *, stop_aft
             ordinal = len(submitted)
             raw = sum(row["rows"] for row in identities.values())
             response, iceberg = consumer.workspace(item)
-            oversized = max(consumer.response_budget if consumer.response_budget > 2 * 1024**3 else 0,
-                            consumer.iceberg_budget if consumer.iceberg_budget > 1024**3 else 0)
-            budget = max(16 * 1024**2, raw * settings.streaming_memory_bytes_per_input_row,
-                         len(payload) + len(options) + oversized)
+            budget = max(16 * 1024**2, consumer.estimated_stock_bytes(item), len(payload) + len(options))
             submitted[ordinal] = dict(code=item.code, pack_seconds=packed-started, option_seconds=perf_counter()-packed,
                 raw_rows=raw, payload_bytes=len(payload), input_pages=pages, input_tables=identities, submitted_at=perf_counter(),
                 response_budget_bytes=response, iceberg_budget_bytes=iceberg)
@@ -355,6 +360,17 @@ def reference_day(args, staging):
     return sample, bank["acceptance"]["sha256"]
 
 
+def stock_workspace_option(token):
+    try:
+        code, response, iceberg = token.split(":")
+        mib = tuple(map(int, (response, iceberg)))
+    except ValueError as error:
+        raise argparse.ArgumentTypeError("workspace must be CODE:RESPONSE_MIB:F40_MIB") from error
+    if len(code) != 6 or not code.isascii() or not code.isdigit() or not all(0 < value <= 65536 for value in mib):
+        raise argparse.ArgumentTypeError("workspace requires a six-digit stock and positive MiB within 64 GiB")
+    return code, tuple(value * 1024**2 for value in mib)
+
+
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     for name in ("build", "input-preflight", "resource-config", "runtime", "output"):
@@ -371,6 +387,7 @@ def main(argv=None):
     parser.add_argument("--native-workers", type=int)
     parser.add_argument("--response-budget-mib", type=int, default=2048)
     parser.add_argument("--iceberg-budget-mib", type=int, default=1024)
+    parser.add_argument("--stock-workspace", action="append", type=stock_workspace_option, default=[])
     parser.add_argument("--verify-signed-inputs", action="store_true")
     parser.add_argument("--trace-input-codes", nargs="+", default=[])
     parser.add_argument("--publish-experiment", type=Path)
@@ -388,6 +405,10 @@ def main(argv=None):
         parser.error("raw multiset tracing requires signed input comparison on a fresh run")
     if args.publish_experiment and (not args.include_old or not args.verify_signed_inputs or args.sample_codes or args.checkpoints):
         parser.error("native publication requires a fresh full-pool comparison of all four sources")
+    stock_workspaces = dict(args.stock_workspace)
+    if args.stock_workspace and (not args.include_old or len(stock_workspaces) != len(args.stock_workspace)):
+        parser.error("explicit stock workspaces require unique stocks and all four sources")
+    workspace_identity = {code: list(budgets) for code, budgets in stock_workspaces.items()}
     if not 0 < args.response_budget_mib <= 65536 or not 0 < args.iceberg_budget_mib <= 65536:
         parser.error("native matching workspaces must fit the guard")
     if (args.response_budget_mib, args.iceberg_budget_mib) != (2048, 1024) and (
@@ -422,6 +443,8 @@ def main(argv=None):
         codes = tuple(code for code in codes if code in subset)
     if not set(args.trace_input_codes) <= set(codes):
         raise ValueError("input tracing requires registered stocks")
+    if not stock_workspaces.keys() <= set(codes):
+        raise ValueError("explicit workspaces require registered stocks")
     if any(registered_source_candidate(registry, day, code) for code in codes):
         raise ValueError("selected auxiliary day contains registered source-gap rows")
     specs = load_formal_evaluation_specs(
@@ -443,11 +466,11 @@ def main(argv=None):
         executable_sha256=manifest["executable_sha256"], scope_sha256=baseline["identity"]["scientific_identity"]["feature_manifest_sha256"],
         reference_sha256=reference_hash, stock_keys_sha256=content_hash(codes), input_preflight=sha256(args.input_preflight),
         resource_config=sha256(args.resource_config), response_budget_mib=args.response_budget_mib,
-        iceberg_budget_mib=args.iceberg_budget_mib)) if args.checkpoints else None
+        iceberg_budget_mib=args.iceberg_budget_mib, stock_workspace=workspace_identity)) if args.checkpoints else None
     consumer = AuxiliaryConsumer(str(core if use_binding else executable), use_binding,
         runtime if args.include_old else None, gate, structural, checkpoints,
         args.response_budget_mib * 1024**2, args.iceberg_budget_mib * 1024**2, frozenset(args.trace_input_codes),
-        settings.streaming_memory_bytes_per_input_row)
+        settings.streaming_memory_bytes_per_input_row, stock_workspaces)
     query = []
     mirror = collection_store(dict(root=baseline["output_root"], object_publication=baseline.get("object_publication")),
                               exchange="XSHE", hot_root=root / "reference")
@@ -465,13 +488,15 @@ def main(argv=None):
     missing = tuple(code for code in codes if code not in payloads)
     if missing:
         plan = QueryPlan.for_research(day, missing, tables=TABLES, columns_by_table=FORMAL_L2_COLUMNS_BY_TABLE,
-                                     data_time_intervals_by_table=_dated_query_intervals(day, intervals))
+            data_time_intervals_by_table=_dated_query_intervals(day, intervals),
+            range_priority_codes=tuple(code for code in stock_workspaces if code in missing))
     if missing and args.driver == "native-stream":
         payloads.update(native_stock_stream(consumer, plan, day, frozenset(missing), settings, query,
                                            stop_after=args.inject_stop_after))
     elif missing:
         scheduler = DailyScheduler(settings, telemetry_sink=lambda row: query.append(asdict(row)),
-                                   stop_on_failed_streaming_date=True)
+                                   stop_on_failed_streaming_date=True,
+                                   streaming_memory_estimator=consumer.estimated_stock_bytes)
         scheduler.register("auxiliary", consumer)
         run = scheduler.run([plan], manifest_path=root / "scheduler.jsonl", progress_hot_path=root / "progress.jsonl",
                             failure_path=root / "scheduler-failures.jsonl")
@@ -634,6 +659,7 @@ def main(argv=None):
         sources=comparisons, revision=manifest["revision"], library_sha256=manifest["library_sha256"],
         reference_receipt_sha256=reference_hash, input_preflight_sha256=sha256(args.input_preflight),
         native_workers=settings.compute_workers, response_budget_mib=args.response_budget_mib, iceberg_budget_mib=args.iceberg_budget_mib,
+        stock_workspace=workspace_identity,
         runtime_sha256=sha256(args.runtime), universe_sha256=content_hash(codes), queries=query,
         stock_metrics={code: {**{key: value for key, value in row.items() if key != "sources"},
             **({"matching": row["sources"]["matching"]} if args.include_old else {})}
