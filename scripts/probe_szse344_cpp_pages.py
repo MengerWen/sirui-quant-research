@@ -1252,6 +1252,7 @@ def explain_scored_orders(day, code, tables, orders, stock, *, runtime_path, gat
     from algobench.config import load_config
     from algobench.formal_corrected344_manifest import CURRENT_METHOD_SCOPE
     from algobench.formal_f40_execution import F40Execution
+    from algobench.formal_model328_manifest import load_feature_registry
     from algobench.formal_panel import FormalPanelConsumer
     from algobench.replay_options import CUTOFF_REPLAY, ReplayOptions
     from snapshot.scheduler import CodeDayInput
@@ -1266,7 +1267,7 @@ def explain_scored_orders(day, code, tables, orders, stock, *, runtime_path, gat
         return original(**options)
 
     consumer = FormalPanelConsumer(cfg=load_config(config), output_root=hot_root / "engine",
-        preregister_path=ROOT / "PLAN/factor_preregister_intraday_open5m_raw_bank_v5.yaml",
+        preregister_path=load_feature_registry(CURRENT_METHOD_SCOPE).path,
         feature_manifest_path=CURRENT_METHOD_SCOPE, frozen_parameters_path=runtime_path, phase="evaluation",
         train_artifact_mode="sufficient", pair_scoring_mode="stream", event_replay_mode="fused",
         response_execution_mode="optimized", stock_scoring_mode="matrix", order_audit_storage="summary",
@@ -1305,20 +1306,61 @@ def explain_scored_orders(day, code, tables, orders, stock, *, runtime_path, gat
             name for name, same in zip(old_columns, panel_same, strict=True) if not same])
 
 
-def compare_scored_orders(exe, day, code, tables, page_rows, *, runtime_path, reference, hot_root, proxies=False,
-                          purposes=False, diagnostic_config=None):
+def opening_stock_options(runtime, gate, tick, day, code, *, proxies=False, purposes=False,
+                          response_budget=2 * 1024**3, iceberg_budget=1024**3, structural_binding=None):
     from dataclasses import replace
 
     from algobench.formal_aggregation import HorizonSpec
-    from algobench.formal_engine import ScoreParameters, load_frozen_gate_bundle
+    from algobench.formal_engine import ScoreParameters
     from algobench.formal_pair_native import _signature_parameter
     from algobench.formal_pair_reducers import PairScoreSignature
-    from algobench.formal_price_units import resolve_quote_tick_metadata
-    from algobench.formal_model328_sources import source_panel_frame
     from algobench.formal_response_templates import THETA_MARKETABILITY_TICKS, THETA_PRICE_TICKS
     from algobench.formal_structural_binding import resolve_stock_structural_scales, validate_structural_binding
+
+
+    groups = runtime["structural_calibration"]["parameter_groups"]
+    params = ScoreParameters.from_mapping(opening_score_parameters(runtime),
+        registered_sequence="seq_both", registered_matching="match_local_best")
+    standard = PairScoreSignature.from_parameters(params, include_price=True)
+    unpriced = replace(standard, include_price=False)
+    cancelled = replace(standard, quantity_component="cancelled", quantity_gate_fraction=.1)
+    residual = replace(standard, quantity_component="residual", quantity_gate_fraction=.1)
+    packed = [bytes(_signature_parameter(signature)).hex()
+              for signature in (standard, cancelled, residual, replace(residual, include_price=False), unpriced)]
+    priority = groups["f16_priority_scales"]["values"]
+    iceberg = groups["f40_matching_gates"]["values"]
+    threshold = groups["f31_bottleneck_threshold"]["values"]["tau_hc"]
+    horizon = HorizonSpec("opening", "submit_ts", params.theta_wall_seconds, p=params.p)
+    horizon_ns = min(pd.Timedelta(seconds=horizon.horizon_seconds).value, 300_000_000_001)
+    options = [*candidate_options(gate, tick, False)[:5], *packed, *map(str, (
+        params.theta_wall_seconds, params.theta_events, params.theta_bbo_ticks, params.theta_marketability_ticks,
+        params.theta_qty, params.c_depth_consumption, params.c_state_response_ratio, params.theta_chain_length,
+        params.theta_incident_strength, threshold, horizon_ns, params.c_price, params.c_queue_improvement,
+        params.c_marketability_gain, params.c_quantity_reduction, round(gate.response_lookback_seconds * 1e9), response_budget,
+        iceberg["episode_wall_seconds"], iceberg["episode_event_gate"], int(iceberg["search_wall_seconds"] * 1e9),
+        iceberg["search_event_gate"], iceberg["price_upper_ticks"], iceberg["theta40_L"],
+        groups["lambda40"]["values"]["lambda40"], iceberg_budget, params.same_level_theta_ticks, params.c_price,
+        priority["c_priceprio"], priority["c_queue"], groups["lambda42"]["values"]["lambda42"],
+        THETA_PRICE_TICKS, THETA_MARKETABILITY_TICKS))]
+    if proxies or purposes:
+        binding = structural_binding if structural_binding is not None else validate_structural_binding(runtime["structural_calibration"])
+        if binding["content_sha256"] != runtime["structural_calibration_content_sha256"]:
+            raise ValueError("opening proxy columns require the actual frozen structural binding")
+        scales = resolve_stock_structural_scales(binding, code, date=day)
+        options.extend(map(str, (scales["depth_scale"], params.c_level_span, scales["lambda_rv"], params.p)))
+        if purposes:
+            options.append(str(scales["theta_p03"]))
+    return options
+
+
+def compare_scored_orders(exe, day, code, tables, page_rows, *, runtime_path, reference, hot_root, proxies=False,
+                          purposes=False, diagnostic_config=None):
+    from algobench.formal_engine import load_frozen_gate_bundle
+    from algobench.formal_model328_sources import source_panel_frame
+    from algobench.formal_price_units import resolve_quote_tick_metadata
     from build_factor_result_collection import collection_store
     from build_szse_model328_performance_gate import read_reference
+
 
     reference_item = json.loads(reference.read_bytes())
     baseline = read_reference(reference_item)
@@ -1342,38 +1384,7 @@ def compare_scored_orders(exe, day, code, tables, page_rows, *, runtime_path, re
     bundle = load_frozen_gate_bundle(runtime_path, window_spec=window)
     gate = bundle.gate
     tick = resolve_quote_tick_metadata(date=day, code=code)
-    groups = runtime["structural_calibration"]["parameter_groups"]
-    params = ScoreParameters.from_mapping(opening_score_parameters(runtime),
-        registered_sequence="seq_both", registered_matching="match_local_best")
-    standard = PairScoreSignature.from_parameters(params, include_price=True)
-    unpriced = replace(standard, include_price=False)
-    cancelled = replace(standard, quantity_component="cancelled", quantity_gate_fraction=.1)
-    residual = replace(standard, quantity_component="residual", quantity_gate_fraction=.1)
-    packed = [bytes(_signature_parameter(signature)).hex()
-              for signature in (standard, cancelled, residual, replace(residual, include_price=False), unpriced)]
-    priority = groups["f16_priority_scales"]["values"]
-    iceberg = groups["f40_matching_gates"]["values"]
-    threshold = groups["f31_bottleneck_threshold"]["values"]["tau_hc"]
-    horizon = HorizonSpec("opening", "submit_ts", params.theta_wall_seconds, p=params.p)
-    horizon_ns = min(pd.Timedelta(seconds=horizon.horizon_seconds).value, 300_000_000_001)
-    options = [*candidate_options(gate, tick, False)[:5], *packed, *map(str, (
-        params.theta_wall_seconds, params.theta_events, params.theta_bbo_ticks, params.theta_marketability_ticks,
-        params.theta_qty, params.c_depth_consumption, params.c_state_response_ratio, params.theta_chain_length,
-        params.theta_incident_strength, threshold, horizon_ns, params.c_price, params.c_queue_improvement,
-        params.c_marketability_gain, params.c_quantity_reduction, round(gate.response_lookback_seconds * 1e9), 2 * 1024**3,
-        iceberg["episode_wall_seconds"], iceberg["episode_event_gate"], int(iceberg["search_wall_seconds"] * 1e9),
-        iceberg["search_event_gate"], iceberg["price_upper_ticks"], iceberg["theta40_L"],
-        groups["lambda40"]["values"]["lambda40"], 1024**3, params.same_level_theta_ticks, params.c_price,
-        priority["c_priceprio"], priority["c_queue"], groups["lambda42"]["values"]["lambda42"],
-        THETA_PRICE_TICKS, THETA_MARKETABILITY_TICKS))]
-    if proxies or purposes:
-        binding = validate_structural_binding(runtime["structural_calibration"])
-        if binding["content_sha256"] != runtime["structural_calibration_content_sha256"]:
-            raise ValueError("opening proxy columns require the actual frozen structural binding")
-        scales = resolve_stock_structural_scales(binding, code, date=day)
-        options.extend(map(str, (scales["depth_scale"], params.c_level_span, scales["lambda_rv"], params.p)))
-        if purposes:
-            options.append(str(scales["theta_p03"]))
+    options = opening_stock_options(runtime, gate, tick, day, code, proxies=proxies, purposes=purposes)
     payload, pages, identities = envelope(tables, day, code, page_rows)
     started = time.perf_counter()
     mode = "opening-full-orders" if purposes else "opening-proxy-orders" if proxies else "opening-scored-orders"

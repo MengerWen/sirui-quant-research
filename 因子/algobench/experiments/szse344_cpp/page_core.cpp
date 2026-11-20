@@ -676,7 +676,8 @@ std::shared_ptr<arrow::RecordBatch> encode_bbo_matches(const std::vector<Event>&
 std::shared_ptr<arrow::RecordBatch> encode_scored_orders(const std::vector<Event>& events,
         const szse344::ReplayPlan& plan, std::int64_t day, const char* const* config, std::string_view mode) {
     const bool include_proxies = mode != "opening-scored-orders";
-    const bool include_purposes = mode == "opening-full-orders";
+    const bool day_sources = mode == "opening-four-sources";
+    const bool include_purposes = mode == "opening-full-orders" || day_sources;
     const auto integer = [&] { return parse_number<std::int64_t>(*config++); };
     const auto real = [&] { return parse_number<double>(*config++); };
     const auto candidate_wall = integer(), candidate_event = integer(), tick = integer();
@@ -714,14 +715,18 @@ std::shared_ptr<arrow::RecordBatch> encode_scored_orders(const std::vector<Event
     static_assert(szse344::opening_scored_order_columns.size() == 65);
     IntegerBatch identity{"order_id", "side"};
     arrow::UInt64Builder observed_low, observed_high;
-    checked(observed_low.Reserve(rows.size()));
-    checked(observed_high.Reserve(rows.size()));
+    if (!day_sources) {
+        checked(observed_low.Reserve(rows.size()));
+        checked(observed_high.Reserve(rows.size()));
+    }
     std::array<std::array<double, szse344::opening_scored_order_columns.size()>, 2> sums{};
     std::array<std::array<std::int64_t, szse344::opening_scored_order_columns.size()>, 2> known{};
     for (const auto& row : rows) {
-        identity.append({row.id, static_cast<std::int64_t>(row.side)});
-        observed_low.UnsafeAppend((row.observed << 1 >> 1).to_ullong());
-        observed_high.UnsafeAppend((row.observed >> 64).to_ullong());
+        if (!day_sources) {
+            identity.append({row.id, static_cast<std::int64_t>(row.side)});
+            observed_low.UnsafeAppend((row.observed << 1 >> 1).to_ullong());
+            observed_high.UnsafeAppend((row.observed >> 64).to_ullong());
+        }
         const auto side = row.side == szse344::Side::buy ? 0 : 1;
         for (std::size_t i = 0; i < row.contributions.size(); ++i) {
             sums[side][i] += row.contributions[i];
@@ -737,13 +742,16 @@ std::shared_ptr<arrow::RecordBatch> encode_scored_orders(const std::vector<Event
     columns.push_back(checked(observed_high.Finish()));
     IntegerBatch directions{"factor_index", "side", "denominator", "observable"};
     arrow::DoubleBuilder numerator, factor_value;
+    arrow::StringBuilder base_alias;
     const auto size = static_cast<std::int64_t>(rows.size());
     for (std::size_t factor = 0; factor < szse344::opening_scored_order_columns.size(); ++factor) {
         for (std::int64_t side = 0; side < 2; ++side) {
             directions.append({static_cast<std::int64_t>(factor), side == 0 ? 1 : -1, size, known[side][factor]});
             checked(numerator.Append(sums[side][factor]));
             checked(factor_value.Append(size ? sums[side][factor] / size : std::numeric_limits<double>::quiet_NaN()));
+            if (day_sources) checked(base_alias.Append(szse344::opening_scored_order_columns[factor]));
         }
+        if (day_sources) continue;
         arrow::DoubleBuilder values;
         checked(values.Reserve(rows.size()));
         for (const auto& row : rows) values.UnsafeAppend(row.contributions[factor]);
@@ -753,11 +761,17 @@ std::shared_ptr<arrow::RecordBatch> encode_scored_orders(const std::vector<Event
     auto values = directions.finish();
     values = checked(values->AddColumn(values->num_columns(), arrow::field("numerator", arrow::float64()), checked(numerator.Finish())));
     values = checked(values->AddColumn(values->num_columns(), arrow::field("value", arrow::float64()), checked(factor_value.Finish())));
-    const auto aggregates = source_rows(*values);
-    const auto order_scores = source_rows(*arrow::RecordBatch::Make(arrow::schema(fields), size, columns));
-    arrow::FieldVector output_schema{arrow::field("orders", order_scores->type(), false),
-        arrow::field("factors", aggregates->type(), false)};
-    arrow::ArrayVector output{order_scores, aggregates};
+    if (day_sources) {
+        values = checked(values->AddColumn(values->num_columns(), arrow::field("alias", arrow::utf8()), checked(base_alias.Finish())));
+    }
+    arrow::FieldVector output_schema;
+    arrow::ArrayVector output;
+    const auto append = [&](std::string name, std::shared_ptr<arrow::Array> data) {
+        output_schema.push_back(arrow::field(std::move(name), data->type(), false));
+        output.push_back(std::move(data));
+    };
+    if (!day_sources) append("orders", source_rows(*arrow::RecordBatch::Make(arrow::schema(fields), size, columns)));
+    append("factors", source_rows(*values));
     if (include_proxies) {
 #ifdef SZSE344_OPENING_PHASE
         const auto scale = real(), sweep = real(), lambda_rv = real(), power = real();
@@ -786,9 +800,12 @@ std::shared_ptr<arrow::RecordBatch> encode_scored_orders(const std::vector<Event
         const auto factors = arrow::RecordBatch::Make(arrow::schema({arrow::field("alias", arrow::utf8()),
             arrow::field("side", arrow::int64()), arrow::field("value", arrow::float64())}), length,
             {checked(aliases.Finish()), checked(side.Finish()), checked(value.Finish())});
-        auto proxies = source_rows(*factors);
-        output_schema.push_back(arrow::field("proxies", proxies->type(), false));
-        output.push_back(std::move(proxies));
+        append("proxies", source_rows(*factors));
+        if (day_sources) {
+            const auto auxiliary = encode_opening_auxiliary(events, plan, day);
+            append("cancel", auxiliary->GetColumnByName("cancel"));
+            append("depth", auxiliary->GetColumnByName("depth"));
+        }
 #else
         throw std::runtime_error("opening proxy bank requires the frozen window-state backend");
 #endif
@@ -997,6 +1014,7 @@ int option_count(std::string_view mode) {
 #ifdef SZSE344_OPENING_PHASE
     if (mode == "opening-proxy-orders") return 46;
     if (mode == "opening-full-orders") return 47;
+    if (mode == "opening-four-sources") return 47;
 #endif
 #endif
 #endif
@@ -1112,7 +1130,8 @@ std::shared_ptr<arrow::Buffer> run(arrow::io::InputStream& source, std::string_v
 #ifdef SZSE344_F40_MATCHING
         } else if (mode == "opening-f40-matching") {
             batch = encode_f40_matching(events, plan, day, config);
-        } else if (mode == "opening-scored-orders" || mode == "opening-proxy-orders" || mode == "opening-full-orders") {
+        } else if (mode == "opening-scored-orders" || mode == "opening-proxy-orders" || mode == "opening-full-orders"
+                || mode == "opening-four-sources") {
             batch = encode_scored_orders(events, plan, day, config, mode);
         } else if (mode == "opening-bbo-matches") {
             batch = encode_bbo_matches(events, plan, day, config);
