@@ -1345,6 +1345,120 @@ def compare_scored_orders(exe, day, code, tables, page_rows, *, runtime_path, re
         reference_receipt_sha256=reference_item["sha256"])
 
 
+def compare_bbo_matches(exe, day, code, tables, page_rows, *, gate, runtime, candidate_build):
+    from dataclasses import replace
+
+    from algobench.event_windows import split_event_windows
+    from algobench.formal_aggregation import AggregationContext, HorizonSpec, factor_observability
+    from algobench.formal_bbo_matching import BboResponseCollector, BboResponseInputs
+    from algobench.formal_engine import ScoreParameters, SharedArtifacts, _prepare_direct_pair_inputs
+    from algobench.formal_event_replay import build_formal_event_replay
+    from algobench.formal_pair_native import PairNativeExecution, _signature_parameter, pair_native_execution
+    from algobench.formal_pair_native_bbo import NativeBboBundle
+    from algobench.formal_pair_native_stock import NativeCandidateCursor, NativePairReducerPlan
+    from algobench.formal_pair_reducers import PairReductionPlan
+    from algobench.formal_pairing import _prepare_pair_tick_projection, _prepare_spread_lookup
+    from algobench.formal_price_units import resolve_quote_tick_metadata
+    from algobench.formal_response_engine import build_pair_stock_context
+
+    started = time.perf_counter()
+    specs = load_formal_evaluation_specs(
+        ROOT / "因子/algobench/configs/formal_evaluation_intraday_open5m_2025_2026h1_v1.yaml")
+    window = specs.factor_windows["open5m_v1"]
+    options, plan, raw = opening_reference_inputs(tables, day, ())
+    windows = split_event_windows(raw.canonical_block, window_spec=window)
+    replay = build_formal_event_replay(windows, mode="fused", replay_options=options, replay_plan=plan)
+    prestate = replay.event_prestate
+    quote = resolve_quote_tick_metadata(date=day, code=code)
+    artifacts = SharedArtifacts(code=code, date=day, lifecycle=replay.lifecycle, event_prestate=prestate,
+        order_prestate=prestate[prestate.event_leg.eq("order")].set_index("action_order_id"), pair_candidates=None,
+        quote_tick_metadata=quote, factor_window_spec=window, response_lookback_seconds=gate.response_lookback_seconds)
+    artifacts = replace(artifacts, pair_stock_context=build_pair_stock_context(artifacts))
+    _, prepared = _prepare_direct_pair_inputs(windows, prestate, materialize_lifecycle=False)
+    orders, cancels, csr = prepared.orders, prepared.cancels, prepared.child_csr
+    spreads = _prepare_spread_lookup(prestate).lookup(cancels.cancel_seq, orders.order_id[cancels.cancel_old_position])
+    ticks = _prepare_pair_tick_projection(orders, spreads, quote)
+    groups = runtime["structural_calibration"]["parameter_groups"]
+    params = ScoreParameters.from_mapping({**opening_score_parameters(runtime),
+        "lambda42": groups["lambda42"]["values"]["lambda42"],
+        "matching": "match_local_best", "sequence": "seq_both"})
+    logic = ("best_quote_response_own_bbo", "best_quote_response_opposite_bbo")
+    reduction = PairReductionPlan.from_parameter_specs([
+        ("best_quote_response", replace(params, registered_logic=name)) for name in logic])
+    if len(reduction.signatures) != 1 or len(reduction.bbo_specs) != 2:
+        raise ValueError("BBO contract must share one link signature across both specifications")
+    inputs = BboResponseInputs(artifacts)
+    collectors = [BboResponseCollector(artifacts, spec.params, inputs=inputs) for spec in reduction.bbo_specs]
+    with pair_native_execution(PairNativeExecution(enabled=True, build_manifest=str(candidate_build))):
+        cursor = NativeCandidateCursor(orders, cancels, csr, order_segments=np.zeros(len(orders), np.int64),
+            cancel_segments=np.zeros(len(cancels), np.int64), cancel_spreads=spreads, tick_projection=ticks,
+            config=gate, full_enumeration_audit=False)
+        bundle = NativeBboBundle(cursor, reduction.signatures, reduction.bbo_specs, collectors)
+        reducer = NativePairReducerPlan(cursor, reduction.signatures, bbos=bundle)
+        try:
+            while not cursor.finished:
+                reducer.advance(1 << 24)
+            references = dict(zip((item.params.registered_logic for item in reduction.bbo_specs),
+                                  reducer.bbo_results(), strict=True))
+        finally:
+            reducer.close()
+            bundle.close()
+            cursor.close()
+    context = AggregationContext.from_lifecycle(replay.lifecycle)
+    horizon = HorizonSpec("bbo_response", "pair_cancel_ts", params.theta_wall_seconds, p=params.p)
+    horizon_ns = min(pd.Timedelta(seconds=horizon.horizon_seconds).value, 300_000_000_001)
+    expected_matches, expected_orders, edges = [], [], []
+    for factor, name in enumerate(logic):
+        output = references[name]
+        result = output.matches
+        edges.append(output.telemetry["matching_graph_edges"])
+        expected_matches.append(pd.DataFrame(dict(factor_index=np.full(len(result), factor, np.int64),
+            event_sequence=result["episode_end_seq"], side=np.where(result["side"] == "B", 1, -1),
+            old_id=result["cancel_order_id"], new_id=result["replacement_order_id"],
+            action_time=pd.to_datetime(result["action_ts"]).to_numpy(dtype="datetime64[ns]").view(np.int64),
+            action_sequence=result["action_seq"],
+            new_time=pd.to_datetime(result["replacement_submit_ts"]).to_numpy(dtype="datetime64[ns]").view(np.int64),
+            new_sequence=result["replacement_submit_seq"], score=result["edge_score"])))
+        scores = pd.Series(0., index=context.order_id)
+        anchors = replay.lifecycle.set_index("order_id")["submit_ts"].reindex(scores.index).copy()
+        for role in ("cancel_order_id", "replacement_order_id"):
+            best = result.sort_values(["edge_score", "action_ts", "action_seq"],
+                                      ascending=[False, True, True], kind="stable").drop_duplicates(role)
+            ids = best[role].to_numpy(dtype=np.int64)
+            scores.loc[ids] = np.maximum(scores.loc[ids].to_numpy(), best.edge_score.to_numpy())
+            anchors.loc[ids] = pd.to_datetime(np.maximum(best.action_ts.to_numpy(), best.replacement_submit_ts.to_numpy()))
+        covered = factor_observability(anchors, horizon, window_spec=window).to_numpy(bool) & context.lifecycle_quality_mask
+        expected_orders.append(pd.DataFrame(dict(factor_index=np.full(len(scores), factor, np.int64),
+            order_id=context.order_id, value=np.where(covered, scores, 0.0), observed=covered)))
+    reference_seconds = time.perf_counter() - started
+    payload, pages, identities = envelope(tables, day, code, page_rows)
+    args = [*candidate_options(gate, quote, False)[:5], bytes(_signature_parameter(reduction.signatures[0])).hex(),
+            str(params.c_price), str(params.c_quantity_reduction), str(2 * 1024**3),
+            str(params.lambda42), str(horizon_ns)]
+    started = time.perf_counter()
+    encoded = run_page(exe, payload, ("opening-bbo-matches", *args), timeout=240)
+    native_seconds = time.perf_counter() - started
+    with pa.ipc.open_stream(encoded) as stream:
+        packet = stream.read_next_batch()
+    if packet.num_rows != 1 or packet.column_names != ["matches", "scores"]:
+        raise ValueError("BBO output envelope differs")
+    metadata = packet.schema.metadata
+    actual_counts = [int(metadata[key]) for key in (b"transitions", b"own_edges", b"opposite_edges")]
+    compare_numeric("BBO transitions and graphs", np.array([len(inputs.ts), *edges]), np.array(actual_counts))
+    for label, frames, keys in (("matches", expected_matches, ["factor_index", "side", "event_sequence", "new_id"]),
+                                ("scores", expected_orders, ["factor_index", "order_id"])):
+        got = pa.RecordBatch.from_struct_array(packet[label][0].values).to_pandas().sort_values(keys)
+        expected = pd.concat(frames, ignore_index=True).sort_values(keys)
+        if list(got) != list(expected) or len(got) != len(expected):
+            raise ValueError(f"BBO {label} schema or count differs")
+        for column in expected:
+            compare_numeric(f"BBO {label} {column}", expected[column].to_numpy(), got[column].to_numpy())
+    return dict(transitions=actual_counts[0], retained_edges=edges,
+        matched=[len(frame) for frame in expected_matches], scored_orders=len(context.order_id),
+        native_wall_seconds=native_seconds, python_wall_seconds=reference_seconds,
+        pages=pages, input_tables=identities, output_sha256=hashlib.sha256(encoded).hexdigest())
+
+
 def compare_impact_responses(exe, day, code, tables, page_rows, *, gate, runtime, candidate_build):
     from dataclasses import replace
 
@@ -1467,7 +1581,8 @@ def compare_impact_responses(exe, day, code, tables, page_rows, *, gate, runtime
     return dict(rows=factors.num_rows, winners=actual_winners.num_rows,
         positive_winners=int(np.count_nonzero(expected_winners.score.to_numpy() > 0)),
         counts=counts.tolist(), pages=pages, input_tables=identities, native_wall_seconds=native_time,
-        python_wall_seconds=reference_time, output_sha256=hashlib.sha256(encoded).hexdigest())
+        python_wall_seconds=reference_time, output_sha256=hashlib.sha256(encoded).hexdigest(),
+        direction_value_bits=[f"{bit:016x}" for bit in factors["value"].to_numpy().view(np.uint64)])
 
 
 def compare_chain_factors(exe, day, code, tables, page_rows, *, gate, signature, runtime, winners, candidate_build):
@@ -1716,6 +1831,7 @@ def main():
     run.add_argument("--aggressive-factors", action="store_true")
     run.add_argument("--opening-impacts", action="store_true")
     run.add_argument("--impact-response-factors", action="store_true")
+    run.add_argument("--opening-bbo-matches", action="store_true")
     run.add_argument("--opening-window-states", action="store_true")
     run.add_argument("--opening-order-contexts", action="store_true")
     run.add_argument("--opening-scored-orders", action="store_true")
@@ -1774,6 +1890,10 @@ def main():
         parser.error("market impact comparison requires a real stock and candidate-enabled opening replay")
     if args.impact_response_factors and (not args.date or not args.candidate_reference_build):
         parser.error("response factor comparison requires a real stock and an independent pair reference build")
+    if args.opening_bbo_matches:
+        if not (args.date and args.candidate_reference_build):
+            parser.error("BBO matching comparison requires a real stock and an independent pair reference build")
+        check_assignment_dependency(manifest)
     if args.opening_window_states and not args.date:
         parser.error("window state comparison requires a real stock")
     if args.opening_order_contexts and (not args.date or not args.candidate_reference_build):
@@ -1801,6 +1921,14 @@ def main():
         if args.opening_scored_orders:
             cases["opening_scored_orders"] = compare_scored_orders(exe, day, code, data, 65536,
                 runtime_path=args.runtime, reference=args.accepted_reference, hot_root=args.reference_hot_root)
+        if args.opening_bbo_matches:
+            from algobench.formal_engine import load_frozen_gate_bundle
+
+            specs = load_formal_evaluation_specs(
+                ROOT / "因子/algobench/configs/formal_evaluation_intraday_open5m_2025_2026h1_v1.yaml")
+            gate = load_frozen_gate_bundle(args.runtime, window_spec=specs.factor_windows["open5m_v1"]).gate
+            cases["opening_bbo_matches"] = compare_bbo_matches(exe, day, code, data, 65536, gate=gate,
+                runtime=json.loads(args.runtime.read_bytes()), candidate_build=args.candidate_reference_build)
         if args.opening_depth:
             cases["opening_depth"] = compare_depth(exe, day, code, data, 65536)
         if args.opening_phase:

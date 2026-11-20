@@ -4,6 +4,15 @@
 
 namespace szse344 {
 
+struct RankedMatchingEdge {
+    std::int32_t left, right;
+    double score;
+    std::int64_t identity;
+};
+
+std::vector<std::int64_t> match_ranked_positive_graph(std::span<const RankedMatchingEdge> edges,
+    std::int32_t left_count, std::int32_t right_count, double penalty);
+
 struct F40Matching {
     std::array<F40CandidateScan, 2> scans;
     std::vector<F40Candidate> selected;

@@ -18,6 +18,15 @@ using ImpactVisitor = std::function<void(const OpeningImpact&)>;
 void visit_opening_impacts(std::span<const Event> events, const ReplayPlan& plan,
     std::int64_t day, const ImpactVisitor& visitor);
 
+struct OpeningBboMove {
+    std::int64_t timestamp, sequence, bid, ask, delta;
+    bool bid_changed;
+    double strength;
+};
+
+std::vector<OpeningBboMove> opening_bbo_moves(std::span<const Event> events,
+    const ReplayPlan& plan, std::int64_t day);
+
 struct OpeningOrderContext {
     std::int64_t order_id;
     std::array<double, 28> values;

@@ -582,6 +582,57 @@ std::array<std::byte, szse344::signature_bytes> opening_signature(std::string_vi
 }
 
 #ifdef SZSE344_F40_MATCHING
+std::shared_ptr<arrow::RecordBatch> encode_bbo_matches(const std::vector<Event>& events,
+        const szse344::ReplayPlan& plan, std::int64_t day, const char* const* config) {
+    const auto tick = parse_number<std::int64_t>(config[2]);
+    const szse344::CandidateOptions candidates{parse_number<std::int64_t>(config[0]),
+        parse_number<std::int64_t>(config[1]), tick, 64 * 1024 * 1024,
+        parse_number<double>(config[3]), parse_number<double>(config[4]), false, true};
+    const auto signature = opening_signature(config[5]);
+    const szse344::ImpactResponseOptions response{parse_number<double>(config[6]), parse_number<double>(config[7]),
+        1.0, 0, parse_number<std::int64_t>(config[8])};
+    const auto penalty = parse_number<double>(config[9]);
+    const auto horizon = parse_number<std::int64_t>(config[10]);
+    struct Score {
+        std::size_t factor;
+        std::int64_t order_id;
+        double value;
+        bool observed;
+    };
+    std::vector<Score> contributions;
+    const auto result = szse344::opening_bbo_matches(events, plan, day, candidates, signature, response,
+        penalty, horizon, [&](auto order, auto factor, auto value, auto observed) {
+            contributions.push_back({factor, order, value, observed});
+        });
+    IntegerBatch matches{"factor_index", "event_sequence", "side", "old_id", "new_id",
+        "action_time", "action_sequence", "new_time", "new_sequence"};
+    arrow::DoubleBuilder match_scores;
+    for (const auto& row : result.rows) {
+        matches.append({row.factor, row.event_sequence, row.side, row.old_id, row.new_id, row.action_time,
+            row.action_sequence, row.new_time, row.new_sequence});
+        checked(match_scores.Append(row.score));
+    }
+    auto matching = matches.finish();
+    matching = checked(matching->AddColumn(matching->num_columns(), arrow::field("score", arrow::float64()),
+        checked(match_scores.Finish())));
+    IntegerBatch keys{"factor_index", "order_id"};
+    arrow::DoubleBuilder order_values;
+    arrow::BooleanBuilder order_mask;
+    for (const auto& row : contributions) {
+        keys.append({static_cast<std::int64_t>(row.factor), row.order_id});
+        checked(order_values.Append(row.value));
+        checked(order_mask.Append(row.observed));
+    }
+    auto scores = keys.finish();
+    scores = checked(scores->AddColumn(scores->num_columns(), arrow::field("value", arrow::float64()), checked(order_values.Finish())));
+    scores = checked(scores->AddColumn(scores->num_columns(), arrow::field("observed", arrow::boolean()), checked(order_mask.Finish())));
+    const auto m = source_rows(*matching), s = source_rows(*scores);
+    auto metadata = arrow::key_value_metadata({"transitions", "own_edges", "opposite_edges"},
+        {std::to_string(result.transitions), std::to_string(result.retained_edges[0]), std::to_string(result.retained_edges[1])});
+    return arrow::RecordBatch::Make(arrow::schema({arrow::field("matches", m->type(), false),
+        arrow::field("scores", s->type(), false)}, metadata), 1, {m, s});
+}
+
 std::shared_ptr<arrow::RecordBatch> encode_scored_orders(const std::vector<Event>& events,
         const szse344::ReplayPlan& plan, std::int64_t day, const char* const* config) {
     const auto integer = [&] { return parse_number<std::int64_t>(*config++); };
@@ -844,6 +895,9 @@ int option_count(std::string_view mode) {
     if (mode == "opening-scored" || mode == "opening-matched") return 8;
     if (mode == "opening-repost") return 14;
     if (mode == "opening-impact-responses") return 13;
+#ifdef SZSE344_F40_MATCHING
+    if (mode == "opening-bbo-matches") return 11;
+#endif
     if (mode == "opening-chains") return 19;
     if (mode == "opening-f40-candidates") return 12;
     if (mode == "opening-aggressive") return 6;
@@ -968,6 +1022,8 @@ std::shared_ptr<arrow::Buffer> run(arrow::io::InputStream& source, std::string_v
             batch = encode_f40_matching(events, plan, day, config);
         } else if (mode == "opening-scored-orders") {
             batch = encode_scored_orders(events, plan, day, config);
+        } else if (mode == "opening-bbo-matches") {
+            batch = encode_bbo_matches(events, plan, day, config);
 #endif
         } else if (mode == "opening-f40-candidates") {
             batch = encode_f40_candidates(events, plan, day, config);

@@ -58,10 +58,10 @@ std::vector<std::int64_t> solve_component(const Component& component, std::span<
         std::vector<std::int64_t> row_order(rows);
         if (solve_rectangular_linear_sum_assignment(rows, columns, objective.data(), true,
                 row_order.data(), solution.data())) {
-            throw std::runtime_error("F40 dense assignment failed");
+            throw std::runtime_error("dense assignment failed");
         }
         for (std::int64_t row = 0; row < rows; ++row) {
-            if (row_order[row] != row) throw std::logic_error("F40 dense row axis differs");
+            if (row_order[row] != row) throw std::logic_error("dense assignment row axis differs");
         }
         return solution;
     }
@@ -83,11 +83,78 @@ std::vector<std::int64_t> solve_component(const Component& component, std::span<
     }
     if (pair_sparse_assignment(rows, columns, edge_count, objective_offsets.data(),
             indices.data(), costs.data(), solution.data())) {
-        throw std::runtime_error("F40 sparse assignment failed");
+        throw std::runtime_error("sparse assignment failed");
     }
     return solution;
 }
 }  // namespace
+
+std::vector<std::int64_t> match_ranked_positive_graph(std::span<const RankedMatchingEdge> edges,
+    Position left_count, Position right_count, double penalty) {
+    if (left_count < 0 || right_count < 0 || left_count > INT32_MAX - right_count
+            || !std::isfinite(penalty) || penalty < 0.0) {
+        throw std::invalid_argument("invalid positive assignment axes or penalty");
+    }
+    if (edges.empty()) return {};
+    const auto total = left_count + right_count;
+    std::vector<Position> parent(total);
+    std::iota(parent.begin(), parent.end(), 0);
+    std::vector<std::int64_t> offsets(left_count + 1);
+    std::vector<bool> active_right(right_count);
+    for (const auto& edge : edges) {
+        if (edge.left < 0 || edge.left >= left_count || edge.right < 0 || edge.right >= right_count
+                || !std::isfinite(edge.score) || edge.score <= penalty) {
+            throw std::invalid_argument("invalid ranked positive edge");
+        }
+        ++offsets[edge.left + 1];
+        active_right[edge.right] = true;
+        const auto a = root(parent, edge.left), b = root(parent, left_count + edge.right);
+        parent[std::max(a, b)] = std::min(a, b);
+    }
+    const bool whole_dense = std::count_if(offsets.begin(), offsets.end(), [](auto n) { return n > 0; }) <= 256
+        && std::count(active_right.begin(), active_right.end(), true) <= 256;
+    std::unordered_map<Position, Component> components;
+    std::vector<Position> local_right(right_count, -1);
+    for (Position i = 0; i < total; ++i) {
+        const bool source = i < left_count;
+        if (!(source ? offsets[i + 1] > 0 : active_right[i - left_count])) continue;
+        auto& component = components[whole_dense ? 0 : root(parent, i)];
+        if (source) component.left.push_back(i);
+        else {
+            local_right[i - left_count] = static_cast<Position>(component.right.size());
+            component.right.push_back(i - left_count);
+        }
+    }
+    std::partial_sum(offsets.begin(), offsets.end(), offsets.begin());
+    std::vector<std::int64_t> next(offsets.begin(), offsets.end() - 1), identities(edges.size());
+    std::vector<Edge> graph(edges.size());
+    for (const auto& edge : edges) {
+        auto& cursor = next[edge.left];
+        const auto right = local_right[edge.right];
+        if (cursor > offsets[edge.left] && graph[cursor - 1].right >= right) {
+            throw std::invalid_argument("positive graph edges must be unique and sorted within each left row");
+        }
+        identities[cursor] = edge.identity;
+        graph[cursor++] = {edge.score, right};
+    }
+    std::vector<std::int64_t> output;
+    for (const auto& [_, component] : components) {
+        const bool dense = whole_dense || std::max(component.left.size(), component.right.size()) <= 128;
+        const auto selected = solve_component(component, offsets, graph, penalty, dense);
+        for (std::size_t row = 0; row < selected.size(); ++row) {
+            const auto j = selected[row];
+            if (j < 0) throw std::logic_error("assignment omitted a left node");
+            if (j >= static_cast<std::int64_t>(component.right.size())) continue;
+            const auto left = component.left[row];
+            const auto last = graph.begin() + offsets[left + 1];
+            const auto edge = std::lower_bound(graph.begin() + offsets[left], last, j,
+                [](const Edge& value, auto column) { return value.right < column; });
+            if (edge == last || edge->right != j) throw std::logic_error("assignment selected an absent edge");
+            output.push_back(identities[edge - graph.begin()]);
+        }
+    }
+    return output;
+}
 
 F40Matching match_f40_opening(std::span<const Event> events, const ReplayPlan& plan, std::int64_t day,
     std::span<const F40Episode> episodes, const F40CandidateOptions& options, std::int64_t graph_budget_bytes) {

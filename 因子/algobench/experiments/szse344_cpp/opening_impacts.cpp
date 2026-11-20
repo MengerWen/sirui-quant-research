@@ -179,6 +179,29 @@ void visit_opening_impacts(std::span<const Event> events, const ReplayPlan& plan
     visit_impacts(events, plan, prestate(events, plan, day), visitor);
 }
 
+std::vector<OpeningBboMove> opening_bbo_moves(std::span<const Event> events,
+    const ReplayPlan& plan, std::int64_t day) {
+    opening_math::require_frozen_svml();
+    const auto states = prestate(events, plan, day);
+    std::vector<OpeningBboMove> output;
+    std::vector<double> strengths;
+    for (std::size_t i = 0; i + 1 < states.size(); ++i) {
+        const auto& before = states[i];
+        const auto& after = states[i + 1];
+        const auto bid = before.bid.price, ask = before.ask.price;
+        if (bid <= 0 || ask <= bid || after.bid.price <= 0 || after.ask.price <= after.bid.price) continue;
+        const auto db = after.bid.price - bid, da = after.ask.price - ask;
+        if ((db != 0) == (da != 0)) continue;
+        const auto delta = db != 0 ? db : da;
+        const auto& event = events[before.event];
+        output.push_back({event.timestamp, event.sequence, bid, ask, delta, db != 0, 0.0});
+        strengths.push_back(-std::abs(static_cast<double>(delta)) / static_cast<double>(ask - bid));
+    }
+    opening_math::numpy_expm1(strengths);
+    for (std::size_t i = 0; i < output.size(); ++i) output[i].strength = -strengths[i];
+    return output;
+}
+
 namespace {
 constexpr double epsilon = 1e-12;
 constexpr auto open = (9 * 3600 + 30 * 60) * second;

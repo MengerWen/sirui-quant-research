@@ -123,4 +123,21 @@ OpeningImpactResponses opening_impact_responses(std::span<const Event> events, c
     const ImpactResponseOptions& response, const std::function<void(ImpactResponseWinner)>& audit,
     const OpeningOrderScoreSink& scores = {});
 
+struct OpeningBboMatch {
+    std::int64_t factor, event_sequence, side, old_id, new_id, action_time, action_sequence,
+        new_time, new_sequence;
+    double score;
+};
+
+struct OpeningBboMatches {
+    std::vector<OpeningBboMatch> rows;
+    std::array<std::int64_t, 2> retained_edges{};
+    std::int64_t transitions = 0;
+};
+
+OpeningBboMatches opening_bbo_matches(std::span<const Event> events, const ReplayPlan& plan,
+    std::int64_t day, CandidateOptions options, std::span<const std::byte> signature,
+    const ImpactResponseOptions& response, double penalty, std::int64_t horizon_ns,
+    const OpeningOrderScoreSink& scores = {});
+
 }  // namespace szse344
