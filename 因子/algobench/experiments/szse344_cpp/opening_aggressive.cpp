@@ -72,9 +72,11 @@ std::vector<OrderState> prepare(std::span<const Event> events, const ReplayPlan&
                 state.last_trade = i;
             }
             result[first].related = result[second_slot].related = i;
-            if (event.quantity > INT64_MAX-quantity) throw std::overflow_error("aggressive trade quantity overflow");
-            recent.push_back(i);
-            quantity += event.quantity;
+            if (event.timestamp >= start) {
+                if (event.quantity > INT64_MAX-quantity) throw std::overflow_error("aggressive trade quantity overflow");
+                recent.push_back(i);
+                quantity += event.quantity;
+            }
         } else if (order.removed_cancel_sequence != event.sequence
                 || !(order.terminal || order.visibility == Visibility::immediate_no_residual)) {
             result[first].related = i;

@@ -62,7 +62,8 @@ CANDIDATE_SOURCES = (SOURCE.with_name("opening_candidates.cpp"), SOURCE.with_nam
                      SOURCE.with_name("score_probe.hpp"), SOURCE.with_name("svml_score_math.hpp"),
                      ROOT / "因子/algobench/native/pair_engine.cpp",
                      SOURCE.with_name("opening_chains.cpp"), SOURCE.with_name("opening_chains.hpp"),
-                     SOURCE.with_name("opening_aggressive.cpp"), SOURCE.with_name("opening_aggressive.hpp"))
+                     SOURCE.with_name("opening_aggressive.cpp"), SOURCE.with_name("opening_aggressive.hpp"),
+                     SOURCE.with_name("opening_impacts.cpp"), SOURCE.with_name("opening_impacts.hpp"))
 EXE = "szse344_page_probe"
 LIBRARY = "libszse344_page_core.so"
 TABLES = ("order", "trade", "cancel")
@@ -1035,6 +1036,44 @@ def compare_f40_matching(exe, payload, episodes, lifecycle, parameters, units, i
         python_wall_seconds=reference_seconds, output_sha256=hashlib.sha256(result).hexdigest())
 
 
+def compare_market_impacts(exe, day, code, tables, page_rows):
+    from algobench.event_windows import split_event_windows
+    from algobench.formal_event_replay import build_formal_event_replay
+    from algobench.formal_impacts import build_market_impacts, MARKET_IMPACT_STRENGTH_COLUMNS
+
+    started = time.perf_counter()
+    specs = load_formal_evaluation_specs(
+        ROOT / "因子/algobench/configs/formal_evaluation_intraday_open5m_2025_2026h1_v1.yaml")
+    options, plan, raw = opening_reference_inputs(tables, day, ())
+    windows = split_event_windows(raw.canonical_block, window_spec=specs.factor_windows["open5m_v1"])
+    replay = build_formal_event_replay(windows, mode="fused", replay_options=options, replay_plan=plan)
+    reference = build_market_impacts(replay.event_prestate, replay_plan=plan)
+    floats = (*MARKET_IMPACT_STRENGTH_COLUMNS, "normal_trade_qty", "visible_trade_depth", "short_volatility", "normal_volatility")
+    ids = reference.trigger_order_ids
+    arrays = dict(shock_seq=reference.shock_seq.to_numpy(np.int64),
+        shock_ts=reference.shock_ts.to_numpy("datetime64[ns]").view(np.int64),
+        shock_event_pos=reference.shock_event_pos.to_numpy(np.int64),
+        shock_etype=reference.shock_etype.map({"order": 0, "trade": 1, "cancel": 2}).to_numpy(np.int64),
+        response_side=reference.response_side.map({"B": 1, "S": -1}).to_numpy(np.int64),
+        trigger_first=np.fromiter((x[0] for x in ids), dtype=np.int64, count=len(ids)),
+        trigger_second=np.fromiter((x[1] if len(x) > 1 else 0 for x in ids), dtype=np.int64, count=len(ids)))
+    arrays.update((name, reference[name].to_numpy(np.float64)) for name in floats)
+    reference_seconds = time.perf_counter()-started
+    payload, pages, identities = envelope(tables, day, code, page_rows)
+    started = time.perf_counter()
+    result = run_page(exe, payload, ("opening-impacts",), timeout=120)
+    elapsed = time.perf_counter()-started
+    with pa.ipc.open_stream(result) as stream:
+        actual = stream.read_all()
+    if actual.column_names != list(arrays) or actual.num_rows != len(reference):
+        raise ValueError("market impact row count or schema differs")
+    for name, values in arrays.items():
+        compare_numeric("market impact " + name, values, actual[name].combine_chunks().to_numpy())
+    return dict(rows=actual.num_rows, pages=pages, input_tables=identities,
+        peak_stream_bytes=len(result), native_wall_seconds=elapsed, python_wall_seconds=reference_seconds,
+        output_sha256=hashlib.sha256(result).hexdigest())
+
+
 def compare_aggressive_factors(exe, day, code, tables, page_rows, *, runtime):
     from types import SimpleNamespace
     from algobench.event_windows import split_event_windows
@@ -1303,6 +1342,7 @@ def main():
     run.add_argument("--f40-episodes", action="store_true")
     run.add_argument("--f40-candidates", action="store_true")
     run.add_argument("--aggressive-factors", action="store_true")
+    run.add_argument("--opening-impacts", action="store_true")
     run.add_argument("--f40-assignment-budget-mib", type=int, default=0)
     run.add_argument("--runtime", type=Path)
     run.add_argument("--full-candidate-audit", action="store_true")
@@ -1322,7 +1362,7 @@ def main():
     factor_comparison = args.opening_depth or args.opening_phase or args.cancel_lifecycle
     if (factor_comparison or args.opening_fifo) and not args.opening_replay:
         parser.error("factor and FIFO comparisons require opening replay")
-    if factor_comparison or args.f40_candidates or args.aggressive_factors:
+    if factor_comparison or args.f40_candidates or args.aggressive_factors or args.opening_impacts:
         check_auxiliary_dependencies(manifest, phase=args.opening_phase)
     if args.candidate_reference_build and (not candidate_sources or not args.opening_replay
             or bool(args.runtime) != bool(args.date)):
@@ -1350,6 +1390,8 @@ def main():
         parser.error("F40 candidates require the frozen episode comparison and candidate-enabled build")
     if args.aggressive_factors and (not args.date or not args.opening_replay or not candidate_sources):
         parser.error("aggressive cluster comparison requires a real stock and candidate-enabled opening replay")
+    if args.opening_impacts and (not args.date or not args.opening_replay or not candidate_sources):
+        parser.error("market impact comparison requires a real stock and candidate-enabled opening replay")
     if args.f40_assignment_budget_mib:
         if not args.f40_candidates or not 0 < args.f40_assignment_budget_mib <= 65536:
             parser.error("F40 matching requires a candidate comparison and a positive graph budget up to 64 GiB")
@@ -1361,6 +1403,8 @@ def main():
         cases = {"raw_page_batches": compare_stock(exe, day, code, data, 65536)}
         if args.opening_fifo:
             cases["opening_fifo"] = compare_fifo(exe, day, code, data, 65536)
+        if args.opening_impacts:
+            cases["opening_impacts"] = compare_market_impacts(exe, day, code, data, 65536)
         if args.opening_depth:
             cases["opening_depth"] = compare_depth(exe, day, code, data, 65536)
         if args.opening_phase:

@@ -15,6 +15,7 @@
 #include "opening_aggressive.hpp"
 #include "opening_candidates.hpp"
 #include "opening_chains.hpp"
+#include "opening_impacts.hpp"
 #include "score_probe.hpp"
 #endif
 #ifdef SZSE344_F40_MATCHING
@@ -412,6 +413,29 @@ std::shared_ptr<arrow::RecordBatch> encode_cancel_lifecycle(const std::vector<Ev
 }
 
 #ifdef SZSE344_OPENING_CANDIDATES
+std::shared_ptr<arrow::RecordBatch> encode_opening_impacts(const std::vector<Event>& events,
+        const szse344::ReplayPlan& plan, std::int64_t day) {
+    IntegerBatch keys{"shock_seq", "shock_ts", "shock_event_pos", "shock_etype", "response_side",
+                       "trigger_first", "trigger_second"};
+    std::array<arrow::DoubleBuilder, 16> values;
+    szse344::visit_opening_impacts(events, plan, day, [&](const auto& row) {
+        keys.append({row.sequence, row.timestamp, row.event_position, static_cast<std::int64_t>(row.kind),
+            static_cast<std::int64_t>(row.response_side), row.trigger_first, row.trigger_second});
+        for (std::size_t i = 0; i < values.size(); ++i) checked(values[i].Append(row.values[i]));
+    });
+    auto result = keys.finish();
+    constexpr std::array names{"own_bbo_aggressive_strength", "own_bbo_retreat_strength",
+        "opponent_bbo_toward_strength", "opponent_bbo_away_strength", "queue_dilution_strength",
+        "aggressive_trade_pressure_strength", "retreat_trade_pressure_strength", "spread_narrowing_strength",
+        "spread_widening_strength", "aggressive_imbalance_flip_strength", "retreat_imbalance_flip_strength",
+        "volatility_jump_strength", "normal_trade_qty", "visible_trade_depth", "short_volatility", "normal_volatility"};
+    for (std::size_t i = 0; i < values.size(); ++i) {
+        result = checked(result->AddColumn(result->num_columns(), arrow::field(names[i], arrow::float64()),
+            checked(values[i].Finish())));
+    }
+    return result;
+}
+
 szse344::F40CandidateOptions f40_candidate_options(const char* const* config) {
     return {parse_number<std::int64_t>(config[2]), parse_number<std::int64_t>(config[3]),
         parse_number<std::int64_t>(config[4]), parse_number<double>(config[5]), parse_number<double>(config[6]),
@@ -659,6 +683,7 @@ int option_count(std::string_view mode) {
     if (mode == "opening-chains") return 14;
     if (mode == "opening-f40-candidates") return 12;
     if (mode == "opening-aggressive") return 6;
+    if (mode == "opening-impacts") return 0;
 #ifdef SZSE344_F40_MATCHING
     if (mode == "opening-f40-matching") return 14;
 #endif
@@ -777,6 +802,8 @@ std::shared_ptr<arrow::Buffer> run(arrow::io::InputStream& source, std::string_v
             batch = encode_f40_candidates(events, plan, day, config);
         } else if (mode == "opening-aggressive") {
             batch = encode_aggressive_factors(events, plan, day, config);
+        } else if (mode == "opening-impacts") {
+            batch = encode_opening_impacts(events, plan, day);
         } else if (mode == "opening-candidates" || mode == "opening-scored" || mode == "opening-matched"
                 || mode == "opening-repost" || mode == "opening-chains") {
             batch = encode_opening_candidates(events, plan, day, config, mode);
