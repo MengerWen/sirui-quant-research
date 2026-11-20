@@ -1081,7 +1081,8 @@
     "timing": null,
     "scope_empty": null,
     "reason": "guard_infrastructure_error",
-    "raw_result_complete": false
+    "raw_result_complete": false,
+    "operator_action": "stopped the exploratory readback run at the scope update; no accepted A benchmark"
   },
   "retained_raw_input_digests": {
     "2024-03-20 000048": {
@@ -1537,5 +1538,694 @@
         }
       }
     }
-  }
+  },
+  "extreme_c": {
+    "guard": {
+      "path": "/home/wangly/hdd-store/outputs/sirui/algobench/reports/guard/szse344-four-sources-2024-12-30-c-extreme-r01_20261120T064825Z_fe630cecb2a0469c840a011a59304cba.json",
+      "sha256": "1dbff7371ce46cb31ec0887f01dfedc157c246e9afd175fb0096f3950c078f16",
+      "clock": {
+        "active_wall_seconds": 6815.543457571417,
+        "boundary": "before child process creation through command exit; active clock excludes confirmed trading freezes",
+        "command": [
+          "/tmp/wangly-sirui-server-environment/ca84a8498b019bf0/venv/bin/python",
+          "scripts/run_szse344_cpp_aux_day.py",
+          "--build",
+          "/tmp/wangly-szse344-cpp-20261120-01a1f4b7/opening-four-sources-build-r18",
+          "--reference-collection",
+          "reports/2026-11/2026-11-01-szse-incremental-completion-evidence/result-collection-final.json",
+          "--input-preflight",
+          "/home/wangly/.local/state/sirui/szse344-cpp-20261120-01a1f4b7/benchmark-input-2024-12-30-r01.json",
+          "--resource-config",
+          "因子/algobench/configs/szse_model328_resources_incremental_v1.json",
+          "--runtime",
+          "/home/wangly/hdd-store/outputs/sirui/szse-t1-structural-20261026/structural-601-v8/runtime_parameters.json",
+          "--output",
+          "/tmp/wangly-szse344-cpp-20261120-01a1f4b7/szse344-four-sources-2024-12-30-c-extreme-r01",
+          "--date",
+          "2024-12-30",
+          "--driver",
+          "native-stream",
+          "--include-old",
+          "--verify-signed-inputs",
+          "--stock-workspace",
+          "001391:49152:32768",
+          "--checkpoints",
+          "/tmp/wangly-szse344-cpp-20261120-01a1f4b7/extreme-2024-12-30-c-checkpoints-r01"
+        ],
+        "end_epoch": 1795164121.1592686,
+        "exit_code": 1,
+        "raw_wall_seconds": 6815.543447481468,
+        "schema_version": "guard-business-command-timing-v1",
+        "start_epoch": 1795157305.6158197
+      },
+      "resources": {
+        "average_effective_cores": 1.0421519862961723,
+        "cpu_system_seconds": 169.996979,
+        "cpu_throttled_seconds": 0,
+        "cpu_usage_seconds": 7103.276427,
+        "cpu_user_seconds": 6933.279448,
+        "io_read_bytes": 57344,
+        "io_read_operations": 311536,
+        "io_write_bytes": 8192,
+        "io_write_operations": 858280,
+        "memory_current_end_bytes": 315338752,
+        "memory_peak_bytes": 19527430144,
+        "swap_peak_bytes": 0,
+        "wall_seconds": 6815.969762956724
+      },
+      "cpu_quota": "1600%",
+      "memory_max": "100G",
+      "memory_swap_max": "0",
+      "revision": "07ea530650f53c97f2d74bc54519ce81bd236d06",
+      "trading_window": {
+        "active_wall_seconds": 6815.969762956724,
+        "backup": {
+          "attempts": [],
+          "check_failures": 0,
+          "checkpoints": {
+            "missing_requested": "2026-11-20T08:57:00+08:00",
+            "missing_started": "2026-11-20T08:52:00+08:00",
+            "thaw": "2026-11-20T09:36:00+08:00"
+          },
+          "errors": [],
+          "last_check_error": null,
+          "retry_seconds": 30
+        },
+        "freeze_intervals": [],
+        "frozen_seconds": 0,
+        "helper_event_log": "/home/wangly/.local/state/sirui/szse344-cpp-20261120-01a1f4b7/guard-runtime/trading-events/guard-szse344-four-sources-2024-12-30-c-extreme-r01-4b062f50.scope.jsonl",
+        "helper_events": [],
+        "helper_python": "/usr/bin/python3.14",
+        "policy": "freeze",
+        "start_wait_seconds": 0.000132,
+        "test_override": null,
+        "test_pause_grace_seconds": null,
+        "test_skipped_timers": []
+      },
+      "exit_code": 1,
+      "guard_error": null,
+      "watchdog": {
+        "check_interval_seconds": 30,
+        "cpu_progress": {
+          "enabled": true,
+          "last_observed_delta_usec": 30047960,
+          "marks": 226,
+          "min_delta_usec": 1000000,
+          "usage_baseline_usec": 7079026474
+        },
+        "enabled": true,
+        "idle_seconds": 1.0106740687042475,
+        "last_progress_source": "guard_log",
+        "last_progress_ts": "2026-11-20T08:42:00.676195Z",
+        "paths": [
+          "/home/wangly/.local/state/sirui/szse344-cpp-20261120-01a1f4b7"
+        ],
+        "termination_reason": null,
+        "timeout_seconds": 600,
+        "trigger_ts": null,
+        "triggered": false
+      }
+    },
+    "log": {
+      "path": "/home/wangly/.local/state/sirui/szse344-cpp-20261120-01a1f4b7/szse344-four-sources-2024-12-30-c-extreme-r01.log",
+      "sha256": "d496cd9e4fce5945616d5436c3e4bc9795d3630a98302882011cdea6e930dbc5"
+    },
+    "complete": true,
+    "comparison": {
+      "path": "/tmp/wangly-szse344-cpp-20261120-01a1f4b7/szse344-four-sources-2024-12-30-c-extreme-r01/comparison.json",
+      "sha256": "affd76398f94b5e7c288746c79efd652c675d694c7fa084c00ac18596eb4ef65"
+    },
+    "accepted": false,
+    "date": "2024-12-30",
+    "revision": "07ea530650f53c97f2d74bc54519ce81bd236d06",
+    "library_sha256": "a0e9acf0bc2a20cd9c5a99e5811b4e58fa04b2f39559c571fc1a8723d87bad7d",
+    "last_stock_ready_seconds": 6810.628471357748,
+    "panel_ready_seconds": 6810.970303690061,
+    "comparison_complete_seconds": 6812.753664173186,
+    "last_stock_packets": [
+      {
+        "code": "301600",
+        "factor_packet_received_seconds": 46.41809580847621
+      },
+      {
+        "code": "001391",
+        "factor_packet_received_seconds": 6810.584911299869
+      }
+    ],
+    "final_stock_gap_seconds": 6764.166815491393,
+    "stock_checkpoints": {
+      "identity": "3553a8050a82628f3082119aa946e0b5f6bff15aea8d9e107c4976e133fcc78c",
+      "newly_scored": 2848,
+      "reused": 0
+    },
+    "stock_workspace": {
+      "001391": [
+        51539607552,
+        34359738368
+      ]
+    },
+    "queries": [
+      {
+        "bytes_read": 859079516,
+        "code_count": 2837,
+        "data_time_intervals": [
+          {
+            "end_exclusive": "2024-12-30 09:35:00",
+            "start_inclusive": null
+          }
+        ],
+        "data_time_intervals_fingerprint": "ed3530079c154d97015693e8ec95fbc84344329df1f7b935f85ef1c54d2104bf",
+        "data_time_upper_bound": null,
+        "date": "2024-12-30",
+        "density_seed_date": null,
+        "discarded_rows": 995388,
+        "drain_seconds": 13.441336400806904,
+        "elapsed_seconds": 24.142564706504345,
+        "first_row_seconds": 0.03249524533748627,
+        "grouping_seconds": 9.58078938908875,
+        "initial_page_widths": [
+          80,
+          80,
+          80,
+          80
+        ],
+        "max_completed_query_bytes": 55839173,
+        "max_completed_query_rows": 828969,
+        "parse_seconds": 0.8686709348112345,
+        "parser_threads_per_query": 4,
+        "peak_rss_bytes": 1262137344,
+        "planned_tables": [
+          "order",
+          "trade",
+          "cancel"
+        ],
+        "query_count": 23,
+        "query_pushdown_fallback": false,
+        "read_rows": 12730543,
+        "retained_rows": 11735155,
+        "rows": 11735155,
+        "sql_first_byte_seconds": 5.722450053319335,
+        "sql_lock_wait_seconds": 0.02883726917207241,
+        "sql_timing_boundary": "client submission to first returned chunk; remaining transfer may overlap Doris execution",
+        "table": "order",
+        "table_parallelism": 1,
+        "trading_window_wait_seconds": 0.0010060984641313553,
+        "transfer_after_first_byte_seconds": 7.619716014713049
+      },
+      {
+        "bytes_read": 469122864,
+        "code_count": 2837,
+        "data_time_intervals": [
+          {
+            "end_exclusive": "2024-12-30 09:35:00",
+            "start_inclusive": null
+          }
+        ],
+        "data_time_intervals_fingerprint": "ed3530079c154d97015693e8ec95fbc84344329df1f7b935f85ef1c54d2104bf",
+        "data_time_upper_bound": null,
+        "date": "2024-12-30",
+        "density_seed_date": null,
+        "discarded_rows": 0,
+        "drain_seconds": 11.242810381576419,
+        "elapsed_seconds": 20.159029506146908,
+        "first_row_seconds": 0.02635585516691208,
+        "grouping_seconds": 8.243371678516269,
+        "initial_page_widths": [
+          80,
+          80,
+          80,
+          80
+        ],
+        "max_completed_query_bytes": 40887230,
+        "max_completed_query_rows": 556705,
+        "parse_seconds": 0.5155647732317448,
+        "parser_threads_per_query": 4,
+        "peak_rss_bytes": 1262137344,
+        "planned_tables": [
+          "order",
+          "trade",
+          "cancel"
+        ],
+        "query_count": 21,
+        "query_pushdown_fallback": false,
+        "read_rows": 6384940,
+        "retained_rows": 6384940,
+        "rows": 6384940,
+        "sql_first_byte_seconds": 4.94372583553195,
+        "sql_lock_wait_seconds": 0.026610637083649635,
+        "sql_timing_boundary": "client submission to first returned chunk; remaining transfer may overlap Doris execution",
+        "table": "trade",
+        "table_parallelism": 1,
+        "trading_window_wait_seconds": 0.0007901117205619812,
+        "transfer_after_first_byte_seconds": 6.184530440717936
+      },
+      {
+        "bytes_read": 115390809,
+        "code_count": 2837,
+        "data_time_intervals": [
+          {
+            "end_exclusive": "2024-12-30 09:35:00",
+            "start_inclusive": null
+          }
+        ],
+        "data_time_intervals_fingerprint": "ed3530079c154d97015693e8ec95fbc84344329df1f7b935f85ef1c54d2104bf",
+        "data_time_upper_bound": null,
+        "date": "2024-12-30",
+        "density_seed_date": null,
+        "discarded_rows": 0,
+        "drain_seconds": 4.393927590921521,
+        "elapsed_seconds": 7.3825201112776995,
+        "first_row_seconds": 0.03130077011883259,
+        "grouping_seconds": 2.7214196287095547,
+        "initial_page_widths": [
+          80,
+          80,
+          80,
+          80
+        ],
+        "max_completed_query_bytes": 13748862,
+        "max_completed_query_rows": 237188,
+        "parse_seconds": 0.20440571755170822,
+        "parser_threads_per_query": 4,
+        "peak_rss_bytes": 1262137344,
+        "planned_tables": [
+          "order",
+          "trade",
+          "cancel"
+        ],
+        "query_count": 21,
+        "query_pushdown_fallback": false,
+        "read_rows": 1985590,
+        "retained_rows": 1985590,
+        "rows": 1985590,
+        "sql_first_byte_seconds": 2.948847835883498,
+        "sql_lock_wait_seconds": 0.022674819454550743,
+        "sql_timing_boundary": "client submission to first returned chunk; remaining transfer may overlap Doris execution",
+        "table": "cancel",
+        "table_parallelism": 1,
+        "trading_window_wait_seconds": 0.0007347594946622849,
+        "transfer_after_first_byte_seconds": 1.3566499948501587
+      }
+    ],
+    "signed_input_comparison": {
+      "compared_stocks": 2837,
+      "different_stocks": [
+        "002826"
+      ],
+      "no_data_stocks": 11,
+      "reference_input_sha256": "0a380bc6e7a3b0e4b4a9b1a2d2ab85ba738f1449fc170477b0fc6e7e779a8cf0",
+      "uncovered_nonempty": []
+    },
+    "f40_edge_comparison": {
+      "artifact_sha256": "8cf9c01358b477390fd847e2d495c7c1fc3a85c89b8b3c6940b02e04bf873d3c",
+      "compared_edges": 0,
+      "compared_stocks": 0,
+      "differing_stocks": 0,
+      "discrepancies": {},
+      "stocks_without_signed_edges": 2848
+    },
+    "matching_counts_comparison": {
+      "compared_stocks": 0,
+      "differing_stocks": 0,
+      "discrepancies": {},
+      "stocks_without_signed_counts": 2837
+    },
+    "production_method_comparison": {
+      "compared_stocks": 2848,
+      "differing_stocks": 0,
+      "discrepancies": {},
+      "native_sha256": "2554888a94add39bc8933b847b70bb1af5ba0ed38d7e59c425df7f107373a51b",
+      "reference_artifact": {
+        "path": "/home/wangly/hdd-store/outputs/sirui/published/szse-model328-factor-bank/corrected344-v3-production-20261029T160636Z/factor-bank/old256/days/2024-12-30/production-r07/acceptance.json",
+        "sha256": "2f7baea8526444ffec2d19c6b749de50e6fbda64756548cd7db3e527a86df293"
+      },
+      "reference_sha256": "2554888a94add39bc8933b847b70bb1af5ba0ed38d7e59c425df7f107373a51b"
+    },
+    "universe_sha256": "44eec78b7786a5feaf84bab5b19dae61f9b5d785c9b37392146afa3e0d254a8b",
+    "input_preflight_sha256": "f465eec61a7c42ec9d3d8ab8a614903f88deac83498733c018c82993b59e8334",
+    "reference_receipt_sha256": "9ecf68a2210de4625ed1776dd4c17e10fc76d0c18c49bbdcbb4e6485ee7070e3",
+    "scientific_audits_checked": false,
+    "slowest_stock": {
+      "code": "001391",
+      "factor_packet_received_seconds": 6810.584911299869,
+      "iceberg_budget_bytes": 34359738368,
+      "input_pages": {
+        "cancel": 4,
+        "order": 11,
+        "trade": 6
+      },
+      "input_tables": {
+        "cancel": {
+          "columns": [
+            "seq",
+            "channel_no",
+            "code",
+            "qty",
+            "data_time",
+            "side",
+            "order_id"
+          ],
+          "dtypes": {
+            "channel_no": "int32",
+            "code": "string",
+            "data_time": "datetime64[ns]",
+            "order_id": "int64",
+            "qty": "int64",
+            "seq": "int64",
+            "side": "object"
+          },
+          "null_mask_sha256": "1ef94110522fc88da3d752db71e557518c05120780a6dcbafc11b445d8a6e1a6",
+          "rows": 237188,
+          "schema_version": "formal-exactness-identity-v1",
+          "values_sha256": "49c89eebc794f0e23d31197c333b7afc741821c2e40f1872d0cb0e4ca37c6d37"
+        },
+        "order": {
+          "columns": [
+            "seq",
+            "channel_no",
+            "code",
+            "qty",
+            "price",
+            "data_time",
+            "side",
+            "order_id",
+            "ord_type"
+          ],
+          "dtypes": {
+            "channel_no": "int32",
+            "code": "string",
+            "data_time": "datetime64[ns]",
+            "ord_type": "object",
+            "order_id": "int64",
+            "price": "float64",
+            "qty": "int64",
+            "seq": "int64",
+            "side": "object"
+          },
+          "null_mask_sha256": "bc9aca7e26bce16937d3833668b355f503e4d41e632533a704d86ada6b18649f",
+          "rows": 683615,
+          "schema_version": "formal-exactness-identity-v1",
+          "values_sha256": "b1aa8aa2361b2679485c5a6eb2d85a7c331f4847bc090cb93e8cc0a5647c6c3f"
+        },
+        "trade": {
+          "columns": [
+            "seq",
+            "channel_no",
+            "code",
+            "qty",
+            "price",
+            "data_time",
+            "side",
+            "bid_id",
+            "ask_id"
+          ],
+          "dtypes": {
+            "ask_id": "int64",
+            "bid_id": "int64",
+            "channel_no": "int32",
+            "code": "string",
+            "data_time": "datetime64[ns]",
+            "price": "float64",
+            "qty": "int64",
+            "seq": "int64",
+            "side": "object"
+          },
+          "null_mask_sha256": "9eff209a75faab577196d67ec01b271e9f989f82e164a193037af410e9b0f2dc",
+          "rows": 332076,
+          "schema_version": "formal-exactness-identity-v1",
+          "values_sha256": "7a35f981d617362e3d30a877f6e66ab4334f2241364f532fe84866e66114ddf3"
+        }
+      },
+      "matching": {
+        "bbo_edges": 199063354,
+        "bbo_matches": 61733,
+        "bbo_nanoseconds": 5711433291535,
+        "bbo_transitions": 31445,
+        "censored_nodes": 402,
+        "censored_positive_count_numerator": 25.679659267248155,
+        "chain_candidates_examined": 1809545945,
+        "chain_candidates_retained": 692866228,
+        "chain_matches": 198511,
+        "f40_assignment_nanoseconds": 108303798029,
+        "f40_candidate_nanoseconds": 36680421043,
+        "f40_candidates": 1683800549,
+        "f40_episodes": 120108,
+        "f40_graph_nanoseconds": 34940013588,
+        "f40_matches": 115843,
+        "f40_max_component_edges": 503270910,
+        "f40_positive_edges": 570171361,
+        "f40_valid_paths": 59288,
+        "nodes": 141723,
+        "positive_count_numerator": 10989.137577665662,
+        "response_template_assignments": 6324241,
+        "response_template_nanoseconds": 85684363418,
+        "special_positive_gap_edges": 0
+      },
+      "native_seconds": 6809.626073277,
+      "option_seconds": 0.0026472173631191254,
+      "pack_seconds": 0.43540108390152454,
+      "page_available_seconds": 0.4838933888822794,
+      "payload_bytes": 78114022,
+      "raw_rows": 1252879,
+      "response_budget_bytes": 51539607552,
+      "stream_seconds": 6809.662969399244
+    },
+    "other_stock_longest_compute": [
+      [
+        3.04085817,
+        "002130"
+      ],
+      [
+        4.23938551,
+        "002449"
+      ],
+      [
+        6.71996303,
+        "000759"
+      ]
+    ],
+    "native_f40_edges": 2856614,
+    "panels": {
+      "cancel_buy": {
+        "rows": 2848,
+        "columns": 24,
+        "difference": null,
+        "panel_sha256": "314029b4b6b7022b8343d8ec5520154fedac418948280a579f279d5d18561b0c",
+        "reference_sha256": "314029b4b6b7022b8343d8ec5520154fedac418948280a579f279d5d18561b0c",
+        "date_arrow_type": "string",
+        "code_arrow_type": "string",
+        "value_arrow_types": [
+          "double"
+        ],
+        "contract_column_order_sha256": "2d3f5596ab304ecb43ae02e043cc9f8c59022d8e31bda361a32154c51373f2ce",
+        "finite_values": 67448,
+        "nulls": 904,
+        "nan_values_including_nulls": 904,
+        "positive_inf": 0,
+        "negative_inf": 0,
+        "negative_zero": 0,
+        "signed_audit_columns": 12
+      },
+      "cancel_sell": {
+        "rows": 2848,
+        "columns": 24,
+        "difference": null,
+        "panel_sha256": "915d50c8ab6c67cc9c4510d9fb7ad6260e2b346f58f4de2dba11afbf186fd791",
+        "reference_sha256": "915d50c8ab6c67cc9c4510d9fb7ad6260e2b346f58f4de2dba11afbf186fd791",
+        "date_arrow_type": "string",
+        "code_arrow_type": "string",
+        "value_arrow_types": [
+          "double"
+        ],
+        "contract_column_order_sha256": "2d3f5596ab304ecb43ae02e043cc9f8c59022d8e31bda361a32154c51373f2ce",
+        "finite_values": 67610,
+        "nulls": 742,
+        "nan_values_including_nulls": 742,
+        "positive_inf": 0,
+        "negative_inf": 0,
+        "negative_zero": 0,
+        "signed_audit_columns": 12
+      },
+      "depth": {
+        "rows": 2848,
+        "columns": 24,
+        "difference": null,
+        "panel_sha256": "483f813b47387fc6ab9ba1bf65bb61e4134e89ac472a208292defe0633021077",
+        "reference_sha256": "483f813b47387fc6ab9ba1bf65bb61e4134e89ac472a208292defe0633021077",
+        "date_arrow_type": "string",
+        "code_arrow_type": "string",
+        "value_arrow_types": [
+          "double"
+        ],
+        "contract_column_order_sha256": "e9218065af1331e32201306fa7a799673d68acf95b3e51a55d68698b6df2c523",
+        "finite_values": 68088,
+        "nulls": 264,
+        "nan_values_including_nulls": 264,
+        "positive_inf": 0,
+        "negative_inf": 0,
+        "negative_zero": 147,
+        "signed_audit_columns": 109
+      },
+      "model344": {
+        "rows": 2848,
+        "columns": 344,
+        "difference": null,
+        "panel_sha256": "5ddeaa5bfa639929389f282e811f88bd9aa44999db6573f8308357ee17af06c3",
+        "reference_sha256": "5ddeaa5bfa639929389f282e811f88bd9aa44999db6573f8308357ee17af06c3",
+        "date_arrow_type": "string",
+        "code_arrow_type": "string",
+        "value_arrow_types": [
+          "double"
+        ],
+        "contract_column_order_sha256": "0d023ace9de0008626a5026d7a7a72ca7a42b1cd2fad12763194440b21d6ef3a",
+        "finite_values": 956874,
+        "nulls": 22838,
+        "nan_values_including_nulls": 22838,
+        "positive_inf": 0,
+        "negative_inf": 0,
+        "negative_zero": 147,
+        "signed_audit_columns": 0
+      },
+      "old": {
+        "rows": 2848,
+        "columns": 272,
+        "difference": null,
+        "panel_sha256": "75863d0de0e29bb126e846c6fd3c3c418278894b2a4f52bbb4e9e78adbbda0c6",
+        "reference_sha256": "75863d0de0e29bb126e846c6fd3c3c418278894b2a4f52bbb4e9e78adbbda0c6",
+        "date_arrow_type": "string",
+        "code_arrow_type": "string",
+        "value_arrow_types": [
+          "double"
+        ],
+        "contract_column_order_sha256": "8953a18ae0c77aa5c0e041536f86f060fd0d3ca261eea959f33e8ce479ad4155",
+        "finite_values": 753728,
+        "nulls": 20928,
+        "nan_values_including_nulls": 20928,
+        "positive_inf": 0,
+        "negative_inf": 0,
+        "negative_zero": 0,
+        "signed_audit_columns": 0
+      }
+    }
+  },
+  "extreme_other_stock_checkpoints": {
+    "observed_at": "2026-11-20T16:27:47.68351",
+    "done": 2847,
+    "latest_three": [
+      [
+        46.41809580847621,
+        "301600",
+        "/tmp/wangly-szse344-cpp-20261120-01a1f4b7/extreme-2024-12-30-c-checkpoints-r01/301600.json",
+        "e1c002da8375ca7b6b911b8289bfeeb17db63d6142216723d41907606d80c984"
+      ],
+      [
+        46.39458739385009,
+        "301633",
+        "/tmp/wangly-szse344-cpp-20261120-01a1f4b7/extreme-2024-12-30-c-checkpoints-r01/301633.json",
+        "36e70c52a4d3684345ddce405df7277565ffac9ba0a8e9cc9848a00ec93c79cb"
+      ],
+      [
+        46.390261717140675,
+        "301631",
+        "/tmp/wangly-szse344-cpp-20261120-01a1f4b7/extreme-2024-12-30-c-checkpoints-r01/301631.json",
+        "f8e1a56e3d511dc733b18b30b6a2210bc254051544c766a591b5c50490ce00d1"
+      ]
+    ],
+    "extreme_done": false
+  },
+  "historical_input_digest_receipts": [
+    {
+      "date": "2024-03-20",
+      "acceptance": {
+        "path": "/home/wangly/hdd-store/outputs/sirui/published/szse-model328-factor-bank/szse-incremental-completion-20261101/acceptances/bank-00.json",
+        "sha256": "9ecf68a2210de4625ed1776dd4c17e10fc76d0c18c49bbdcbb4e6485ee7070e3"
+      },
+      "reference_root": "/home/wangly/hdd-store/outputs/sirui/published/szse-model328-factor-bank/corrected344-v3-production-20261029T160636Z/factor-bank",
+      "stocks": {
+        "000048": {
+          "code": "000048",
+          "factor_telemetry_sha256": "c54cc106ba203d06af09ff60e211996e13663e54deae182d7d0be47c92bcf6d1",
+          "input_tables_sha256": "d92e8c3471752513d56b1f7492f0f555d56418bd7461525ab0332c85a3a30d7a",
+          "response_winners_sha256": "cf11017e2f2982d4bcb2afdb74d6be415ad285db94a3e7704cb47e08913dffbb",
+          "stock_day_sha256": "0fd2cf3a401a9189ab496a84fef6438db19970fd297c59c1e11239d985c58e60"
+        },
+        "002340": {
+          "code": "002340",
+          "factor_telemetry_sha256": "7872f234b66044632c08ecc13102647e4393a066730a45a7adb8c023ce2dd75a",
+          "input_tables_sha256": "dc6f2750bac143be4a104413535b7e1a9385422f93f367af4461a6c51082baea",
+          "response_winners_sha256": "462439eee6351888d5b01fca151add6279d43d183c9d7ae165f28c25b3972ef0",
+          "stock_day_sha256": "f70c5395b274c7a2d85c69e916c45404170cc0a28d5e653ff216f1af3d1ea3ef"
+        }
+      }
+    },
+    {
+      "date": "2026-06-15",
+      "acceptance": {
+        "path": "/home/wangly/hdd-store/outputs/sirui/published/szse-model328-factor-bank/szse-incremental-completion-20261101/acceptances/bank-00.json",
+        "sha256": "9ecf68a2210de4625ed1776dd4c17e10fc76d0c18c49bbdcbb4e6485ee7070e3"
+      },
+      "reference_root": "/home/wangly/hdd-store/outputs/sirui/published/szse-model328-factor-bank/corrected344-v3-production-20261029T160636Z/factor-bank",
+      "stocks": {
+        "000833": {
+          "code": "000833",
+          "factor_telemetry_sha256": "effebb185890c92ca7eb89334f2b987045507e3e1e16ca964a61b37b861e9912",
+          "input_tables_sha256": "a9df20c9287fda9c64ad77a0698391b0643746998f3d1e2dd87d74ef8ecd93ca",
+          "response_winners_sha256": "d61c54ebfaed7f88c9e9c52951ff3cbb821abf5422fd9abac799c46a87603ae8",
+          "stock_day_sha256": "4c8a42a7b7657cc1ed307bf4e15bb5e0d52547d4e708dbdb0bd7bcf6a76fc549"
+        }
+      }
+    }
+  ],
+  "historical_f40_inventory": [
+    {
+      "day": "2024-10-10",
+      "manifest_key": "/wangly/outputs/sirui/published/szse-model328-factor-bank/corrected344-v3-production-20261029T160636Z/factor-bank/old256/runs/2024-10-10/production-r07/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/date=2024-10-10/manifest.json",
+      "original_sha256": "b77033cc2f2bbbf7d1e642a2d520ed95f86631b3994d2c7b20547d702f99c52f",
+      "entry_names": [
+        "order_audit_summary"
+      ],
+      "f40": {}
+    },
+    {
+      "day": "2024-12-30",
+      "manifest_key": "/wangly/outputs/sirui/published/szse-model328-factor-bank/corrected344-v3-production-20261029T160636Z/factor-bank/old256/runs/2024-12-30/production-r07/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/date=2024-12-30/manifest.json",
+      "original_sha256": "122d1f6877b869f9783601d884432bd4580180c87c850bd8d8fbbca165d3ff4c",
+      "entry_names": [
+        "order_audit_summary"
+      ],
+      "f40": {}
+    },
+    {
+      "day": "2026-06-15",
+      "manifest_key": "/wangly/outputs/sirui/published/szse-model328-factor-bank/corrected344-v3-production-20261029T160636Z/factor-bank/old256/runs/2026-06-15/production-r07/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/date=2026-06-15/manifest.json",
+      "original_sha256": "af51fd63626a0c0eb6f722dc08dfe4bd21e103871881f6ed1881828443354d35",
+      "entry_names": [
+        "f40_matching_edges",
+        "f63_scale_comparison",
+        "order_audit_summary",
+        "raw_consensus_orders",
+        "response_template_winners"
+      ],
+      "f40": {
+        "stocks": 2893,
+        "rows": 4758292
+      }
+    },
+    {
+      "day": "2024-03-20",
+      "manifest_key": "/wangly/outputs/sirui/published/szse-model328-factor-bank/corrected344-v3-production-20261029T160636Z/factor-bank/old256/runs/2024-03-20/production-r06/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/date=2024-03-20/manifest.json",
+      "original_sha256": "8886f67ee51c62020119241dadf61ef42a192d867dce0f17af7521ec63560a1a",
+      "entry_names": [
+        "f40_matching_edges",
+        "f63_scale_comparison",
+        "order_audit_summary",
+        "raw_consensus_orders",
+        "response_template_winners"
+      ],
+      "f40": {
+        "stocks": 2844,
+        "rows": 1800359
+      }
+    }
+  ]
 }
