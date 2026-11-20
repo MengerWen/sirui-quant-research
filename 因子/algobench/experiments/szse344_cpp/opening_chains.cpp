@@ -79,9 +79,10 @@ double nonperiodicity(std::span<const double> intervals) {
     for (auto value : intervals) total.add(value);
     const auto mean = total.value() / static_cast<double>(intervals.size());
     if (!(mean > 0.0)) return 0.0;
+    const volatile double exponent = 2.0;
     for (auto value : intervals) {
         const auto delta = value - mean;
-        squared_deviation.add(std::pow(delta, 2.0));
+        squared_deviation.add(std::pow(delta, exponent));
     }
     const auto spread = std::sqrt(std::max(squared_deviation.value() / static_cast<double>(intervals.size()), 0.0));
     const auto cv = spread / mean;

@@ -101,6 +101,7 @@ struct ImpactResponseOptions {
     double price, quantity_reduction, queue_improvement;
     std::int64_t lookback_ns, memory_limit;
     double revision_bbo_scale = 0.0;
+    bool production_math = false;
 };
 
 OpeningPairWinners match_opening_candidates(std::span<const Event> events, const ReplayPlan& plan,

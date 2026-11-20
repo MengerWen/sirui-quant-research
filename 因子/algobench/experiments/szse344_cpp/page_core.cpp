@@ -705,7 +705,7 @@ std::shared_ptr<arrow::RecordBatch> encode_scored_orders(const std::vector<Event
         {wall, event, bbo, marketability, tick}, {wall, event, quantity, depth, state, length},
         {candidate_wall, candidate_event, tick, 64 * 1024 * 1024, quantity_gate, price_gate, false, true},
         {incident, length, threshold, horizon, price, queue, bbo, gain},
-        {price, quantity_reduction, queue, response_lookback, response_budget, bbo},
+        {price, quantity_reduction, queue, response_lookback, response_budget, bbo, true},
         {search_wall, search_gap, tick, search_price, wall, event, repost_price, quantity, iceberg_penalty},
         iceberg_graph_budget, episode_gap, episode_wall, iceberg_length, refresh, repost_price,
         priority_price, priority_queue, bbo_penalty, {wall, event, template_price, template_marketability, horizon, response_budget},

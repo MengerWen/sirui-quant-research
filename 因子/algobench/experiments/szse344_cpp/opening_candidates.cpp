@@ -308,6 +308,75 @@ auto with_candidate_cursor(StockColumns& stock, const CandidateOptions& options,
     return consume(cursor);
 }
 
+template<class Consume>
+void scan_opening_pair_components(CandidateCursor& cursor, const Signature& signature,
+    CandidateCounts& counts, const Consume& consume, double bbo_price = 0.0) {
+#ifdef SZSE344_DEPTH_SVML
+    const auto* loops = matching_math_loops();
+    if (!loops) throw std::runtime_error("opening pair scores require the frozen NumPy SVML backend");
+    constexpr std::size_t tile_rows = 65536;
+    std::vector<CandidateRow> rows;
+    rows.reserve(tile_rows);
+    std::array<std::vector<double>, 8> input;
+    std::array<const double*, 8> columns;
+    std::vector<std::int8_t> lanes, sequences;
+    std::vector<double> scores, chase;
+    const auto flush = [&] {
+        if (rows.empty()) return;
+        for (std::size_t j = 0; j < input.size(); ++j) {
+            input[j].resize(rows.size());
+            columns[j] = input[j].data();
+        }
+        lanes.resize(rows.size());
+        sequences.resize(rows.size());
+        if (bbo_price > 0.0) chase.resize(rows.size());
+        for (std::size_t i = 0; i < rows.size(); ++i) {
+            const auto& row = rows[i];
+            const double qty = cursor.p.floating[StockColumns::submit_qty][row.replacement];
+            const double cancelled = cursor.p.floating[StockColumns::cancel_qty][row.cancel];
+            const double residual = cursor.p.floating[StockColumns::remaining_before][row.cancel];
+            input[0][i] = row.values[5];
+            input[1][i] = row.values[6];
+            input[2][i] = (qty + 1e-12) / (cancelled + 1e-12);
+            input[3][i] = (qty + 1e-12) / (residual + 1e-12);
+            input[4][i] = qty / (row.flags & 1U ? cancelled : residual);
+            input[5][i] = row.values[2];
+            input[6][i] = row.values[3];
+            input[7][i] = row.values[4];
+            lanes[i] = row.flags & (1U << 6) ? 1 : 2;
+            sequences[i] = row.mode & 1 ? 1 : 2;
+            if (bbo_price > 0.0) chase[i] = -std::max(row.values[9], 0.0) / bbo_price;
+        }
+        auto& distance = input[2 + signature.quantity_source];
+        opening_math::depth_log(distance);
+        for (auto& value : distance) value = std::abs(value);
+        const auto n = rows.size();
+        scores.resize(4 * n);
+        if (pair_score_many_production(n, 1, &signature, columns.data(), lanes.data(), sequences.data(), scores.data(), loops)) {
+            throw std::runtime_error(pair_engine_error());
+        }
+        if (!chase.empty()) opening_math::numpy_expm1(chase);
+        for (std::size_t i = 0; i < n; ++i) {
+            consume(rows[i], ScoreComponents{scores[i], scores[n + i], scores[2 * n + i], scores[3 * n + i]},
+                    chase.empty() ? missing : -chase[i]);
+        }
+        rows.clear();
+    };
+    cursor.advance(INT64_MAX, counts.data(), [&](const CandidateRow& row, std::int64_t) {
+        rows.push_back(row);
+        if (rows.size() == tile_rows) flush();
+    });
+    flush();
+#else
+    static_cast<void>(cursor);
+    static_cast<void>(signature);
+    static_cast<void>(counts);
+    static_cast<void>(consume);
+    static_cast<void>(bbo_price);
+    throw std::runtime_error("opening pair scores require the frozen NumPy SVML backend");
+#endif
+}
+
 CandidateScan scan_stock(StockColumns& stock, const CandidateOptions& options, const CandidateVisitor& visitor) {
     return with_candidate_cursor(stock, options, [&](CandidateCursor& cursor) {
         CandidateScan result{};
@@ -923,10 +992,17 @@ OpeningImpactResponses opening_impact_responses(std::span<const Event> events, c
             const auto budget = response.memory_limit / 2;
             NativePairPlan reducer(cursor, 1, &spec, &display, nullptr, 0, nullptr, 0, nullptr, 0, &empty, budget);
             reducer.bind_response({1, static_cast<std::int64_t>(groups.size()), &profile, groups.data()}, budget);
-            cursor.advance(INT64_MAX, result.counts.data(), [&](const CandidateRow& row, std::int64_t) {
-                reducer.local.consume(row);
-                reducer.consume_responses(row);
-            });
+            if (response.production_math) {
+                scan_opening_pair_components(cursor, spec, result.counts, [&](const auto& row, const auto& score, double) {
+                    reducer.local.components[0] = score;
+                    reducer.consume_responses(row);
+                });
+            } else {
+                cursor.advance(INT64_MAX, result.counts.data(), [&](const CandidateRow& row, std::int64_t) {
+                    reducer.local.consume(row);
+                    reducer.consume_responses(row);
+                });
+            }
             std::vector<std::size_t> cancel_axis(cancel_owner.size());
             std::iota(cancel_axis.begin(), cancel_axis.end(), 0);
             std::sort(cancel_axis.begin(), cancel_axis.end(), [&](auto first, auto second) {
@@ -979,6 +1055,68 @@ OpeningImpactResponses opening_impact_responses(std::span<const Event> events, c
 
 #ifdef SZSE344_F40_MATCHING
 namespace {
+
+class OpeningBboWindow {
+public:
+    void consume(BboState& state, const CandidateStock& stock, const CandidateRow& row, double score, double chase) {
+        const auto& p = state.p;
+        const auto old = stock.integer[4][row.cancel];
+        if (!p.is_limit[old] || !(p.old_price[old] > 0.0) || !std::isfinite(score) || !(score > 0.0)) return;
+        const auto directed = std::isfinite(row.values[9]) ? row.values[9] : 0.0;
+        const auto qty = stock.floating[10][row.cancel];
+        const auto reduction = qty > 0.0 ? std::max(qty - stock.floating[0][row.replacement], 0.0) / qty : 0.0;
+        const auto retreat = std::max(1.0 - std::exp(-std::max(-directed, 0.0) / p.profile->price),
+            1.0 - std::exp(-reduction / p.profile->quantity));
+        const std::array amplitude{std::isfinite(chase) ? std::clamp(score * chase, 0.0, 1.0) : 0.0,
+                                   std::clamp(score * retreat, 0.0, 1.0)};
+        if (amplitude[0] == 0.0 && amplitude[1] == 0.0) return;
+        const bool buy = stock.side[old] == 1;
+        const auto ts = std::min(stock.integer[6][row.cancel], stock.integer[2][row.replacement]);
+        const auto seq = std::min(stock.integer[5][row.cancel], stock.integer[1][row.replacement]);
+        if (std::tie(old, ts, seq) != std::tie(old_, time_, sequence_)) prepare(p, old, ts, seq, buy);
+        for (std::size_t i = 0; i < events_.size(); ++i) {
+            const auto event = events_[i];
+            const auto kind = (buy ? 1 : -1) * p.delta[event] > 0.0 ? 0 : 1;
+            const auto value = weights_[i] * amplitude[kind];
+            if (value > p.penalty) {
+                put_bbo_edge(state.graph, event, buy ? 0 : 1, stock.integer[0][row.replacement], value, ts, seq,
+                    stock.integer[0][old], stock.integer[2][row.replacement], stock.integer[1][row.replacement], state.sources++);
+            }
+        }
+    }
+
+private:
+    void prepare(const BboSpec& p, std::int64_t old, std::int64_t ts, std::int64_t seq, bool buy) {
+        events_.clear();
+        weights_.clear();
+        old_ = old;
+        time_ = ts;
+        sequence_ = seq;
+        const auto first = std::max(std::lower_bound(p.timestamps, p.timestamps + p.events, ts - 3110000000LL),
+            std::upper_bound(p.timestamps, p.timestamps + p.events, p.submit_timestamps[old]));
+        const auto last = std::upper_bound(p.timestamps, p.timestamps + p.events, std::min(ts, p.terminal_timestamps[old]));
+        if (last > first && static_cast<std::uint64_t>(last - first) > static_cast<std::uint64_t>(p.cache_budget / 32)) {
+            throw std::length_error("opening BBO action window exceeds the recorded byte budget");
+        }
+        for (auto at = first; at < last; ++at) {
+            const auto event = at - p.timestamps;
+            const auto shock = p.sequences[event];
+            if (((p.changed[event] == buy) != p.own) || !(buy ? p.old_price[old] < p.ask[event] : p.old_price[old] > p.bid[event])
+                || p.submit_sequences[old] >= shock || shock >= seq
+                || (std::isfinite(p.terminal_sequences[old]) && shock > p.terminal_sequences[old])) continue;
+            const auto wall = static_cast<double>(ts - *at) / 1e9;
+            const auto gap = static_cast<double>(seq - shock - 1);
+            events_.push_back(event);
+            weights_.push_back(-.5 * weighted(wall / p.wall, p.power) - .5 * weighted(gap / p.event_scale, p.power));
+        }
+        opening_math::phase_exp(weights_);
+        for (std::size_t i = 0; i < events_.size(); ++i) weights_[i] = p.strength[events_[i]] * weights_[i];
+    }
+
+    std::int64_t old_ = -1, time_ = 0, sequence_ = 0;
+    std::vector<std::int64_t> events_;
+    std::vector<double> weights_;
+};
 
 auto bbo_action(OwnedBboGraph& graph, std::int64_t row) {
     return std::tuple(graph.at(3, row), graph.at(4, row), graph.at(5, row), graph.at(2, row));
@@ -1092,10 +1230,17 @@ OpeningBboMatches opening_bbo_matches(std::span<const Event> events, const Repla
             NativePairPlan reducer(cursor, 1, &spec, &display, nullptr, 0, nullptr, 0, nullptr, 0, &empty, budget);
             reducer.bind_bbo({2, specs.data()}, budget);
             CandidateCounts counts{};
-            cursor.advance(INT64_MAX, counts.data(), [&](const CandidateRow& row, std::int64_t) {
-                reducer.local.consume(row);
-                reducer.consume_bbo(row);
-            });
+            if (response.production_math) {
+                std::array<OpeningBboWindow, 2> kernels;
+                scan_opening_pair_components(cursor, spec, counts, [&](const auto& row, const auto& score, double chase) {
+                    for (std::size_t i = 0; i < kernels.size(); ++i) kernels[i].consume(*reducer.bbos[i], cursor.p, row, score.score, chase);
+                }, response.price);
+            } else {
+                cursor.advance(INT64_MAX, counts.data(), [&](const CandidateRow& row, std::int64_t) {
+                    reducer.local.consume(row);
+                    reducer.consume_bbo(row);
+                });
+            }
             for (std::size_t factor = 0; factor < result.retained_edges.size(); ++factor) {
                 auto& graph = reducer.bbos[factor]->graph;
                 result.retained_edges[factor] = graph.count;
