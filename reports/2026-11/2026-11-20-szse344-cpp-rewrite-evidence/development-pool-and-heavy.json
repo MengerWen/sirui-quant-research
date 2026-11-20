@@ -972,5 +972,570 @@
       "response_budget_bytes": 34359738368,
       "stream_seconds": 1084.406256120652
     }
+  },
+  "heavy_readback_verification": {
+    "cancel_buy": {
+      "rows": 2835,
+      "columns": 24,
+      "date_arrow_type": "string",
+      "code_arrow_type": "string",
+      "value_arrow_types": [
+        "double"
+      ],
+      "contract_column_order_sha256": "2d3f5596ab304ecb43ae02e043cc9f8c59022d8e31bda361a32154c51373f2ce",
+      "finite_values": 67554,
+      "nulls": 486,
+      "negative_inf": 0,
+      "positive_inf": 0,
+      "nan_values_including_nulls": 486,
+      "negative_zero": 0
+    },
+    "cancel_sell": {
+      "rows": 2835,
+      "columns": 24,
+      "date_arrow_type": "string",
+      "code_arrow_type": "string",
+      "value_arrow_types": [
+        "double"
+      ],
+      "contract_column_order_sha256": "2d3f5596ab304ecb43ae02e043cc9f8c59022d8e31bda361a32154c51373f2ce",
+      "finite_values": 67466,
+      "nulls": 574,
+      "negative_inf": 0,
+      "positive_inf": 0,
+      "nan_values_including_nulls": 574,
+      "negative_zero": 0
+    },
+    "depth": {
+      "rows": 2835,
+      "columns": 24,
+      "date_arrow_type": "string",
+      "code_arrow_type": "string",
+      "value_arrow_types": [
+        "double"
+      ],
+      "contract_column_order_sha256": "e9218065af1331e32201306fa7a799673d68acf95b3e51a55d68698b6df2c523",
+      "finite_values": 67872,
+      "nulls": 168,
+      "negative_inf": 0,
+      "positive_inf": 0,
+      "nan_values_including_nulls": 168,
+      "negative_zero": 127
+    },
+    "model344": {
+      "rows": 2835,
+      "columns": 344,
+      "date_arrow_type": "string",
+      "code_arrow_type": "string",
+      "value_arrow_types": [
+        "double"
+      ],
+      "contract_column_order_sha256": "0d023ace9de0008626a5026d7a7a72ca7a42b1cd2fad12763194440b21d6ef3a",
+      "finite_values": 963630,
+      "nulls": 11610,
+      "negative_inf": 0,
+      "positive_inf": 0,
+      "nan_values_including_nulls": 11610,
+      "negative_zero": 127
+    },
+    "old": {
+      "rows": 2835,
+      "columns": 272,
+      "date_arrow_type": "string",
+      "code_arrow_type": "string",
+      "value_arrow_types": [
+        "double"
+      ],
+      "contract_column_order_sha256": "8953a18ae0c77aa5c0e041536f86f060fd0d3ca261eea959f33e8ce479ad4155",
+      "finite_values": 760738,
+      "nulls": 10382,
+      "negative_inf": 0,
+      "positive_inf": 0,
+      "nan_values_including_nulls": 10382,
+      "negative_zero": 0
+    }
+  },
+  "heavy_tail_timing_limits": {
+    "longest_other_stock_submission_to_packet": [
+      [
+        33.09243992343545,
+        "002261"
+      ],
+      [
+        80.02975295111537,
+        "000158"
+      ],
+      [
+        81.9959357380867,
+        "300339"
+      ]
+    ],
+    "absolute_gap_available": false
+  },
+  "stopped_high_development_a": {
+    "path": "/home/wangly/hdd-store/outputs/sirui/algobench/reports/guard/dev-a-2026-06-15-r01_20261120T064410Z_ac63265298774444abf50fa750b2d883.json",
+    "sha256": "e8a4d8454667f5eea3dd5c3ad766e4ce012d587afe94e9fb190e8d2a9ab44c88",
+    "revision": "08e9d370bcebf7db8e9e7faa1eac774b1402dab3",
+    "exit_code": 4,
+    "sentinel_exit_code": null,
+    "timing": null,
+    "scope_empty": null,
+    "reason": "guard_infrastructure_error",
+    "raw_result_complete": false
+  },
+  "retained_raw_input_digests": {
+    "2024-03-20 000048": {
+      "szse344-four-sources-2024-03-20-b-full-r01": {
+        "path": "/tmp/wangly-szse344-cpp-20261120-01a1f4b7/szse344-four-sources-2024-03-20-b-full-r01/comparison.json",
+        "driver": "binding",
+        "accepted": false,
+        "signed_order_mismatch": false,
+        "trace": null,
+        "ordered": {
+          "cancel": [
+            "7d3421ae89c41cd97173dc0ca2171e864ceb77a36e7855529389362981eff307",
+            "cc413d733456e7f7b334d1e3c72f77150951f9250e0fa1114ce9df6c6498610c",
+            1363
+          ],
+          "order": [
+            "657cd8757df28d548f0f2547ae1512f8d7333f37036b26491eb56a68a7e1bcb8",
+            "ebc4e70411ce01ca747b4193b1feaba9522dfe4ee088ae99ea74cb91ddb41412",
+            6475
+          ],
+          "trade": [
+            "aadf5bc7cace1d5696ef700d0a0068982dee8840b0e59739b758f868ab41f23c",
+            "527ee619a3974df25fbb7d7311dfec67cfaa2929927947428e1dc2e48314fe05",
+            4211
+          ]
+        },
+        "multisets": {}
+      },
+      "szse344-four-sources-2024-03-20-c-full-r03": {
+        "path": "/tmp/wangly-szse344-cpp-20261120-01a1f4b7/szse344-four-sources-2024-03-20-c-full-r03/comparison.json",
+        "driver": "native-stream",
+        "accepted": false,
+        "signed_order_mismatch": true,
+        "trace": null,
+        "ordered": {
+          "cancel": [
+            "7d3421ae89c41cd97173dc0ca2171e864ceb77a36e7855529389362981eff307",
+            "cc413d733456e7f7b334d1e3c72f77150951f9250e0fa1114ce9df6c6498610c",
+            1363
+          ],
+          "order": [
+            "657cd8757df28d548f0f2547ae1512f8d7333f37036b26491eb56a68a7e1bcb8",
+            "ebc4e70411ce01ca747b4193b1feaba9522dfe4ee088ae99ea74cb91ddb41412",
+            6475
+          ],
+          "trade": [
+            "3288ae34608138f4c9a4a6b1a9222c32635e22717668e9c86ae39c8535466e7c",
+            "527ee619a3974df25fbb7d7311dfec67cfaa2929927947428e1dc2e48314fe05",
+            4211
+          ]
+        },
+        "multisets": {}
+      }
+    },
+    "2024-03-20 002340": {
+      "szse344-four-sources-2024-03-20-b-full-r01": {
+        "path": "/tmp/wangly-szse344-cpp-20261120-01a1f4b7/szse344-four-sources-2024-03-20-b-full-r01/comparison.json",
+        "driver": "binding",
+        "accepted": false,
+        "signed_order_mismatch": true,
+        "trace": null,
+        "ordered": {
+          "cancel": [
+            "6eb9205a93eca6ec0fb5836ca806d478260c3fec59c3ef9489528e2f04db2147",
+            "e239e6d8fb1b5bd6092c3cc80122975ca6e97c733bc5e459b13c0471f52e7ee2",
+            3904
+          ],
+          "order": [
+            "2641de5965075d314fcdc1dd1858beccb724a24048a899b099fa8b476b6989ad",
+            "cced30baecc1dbf58e077d83dad5b31da00502bcd1a720959e52687a3553ed06",
+            34856
+          ],
+          "trade": [
+            "e4b74ce98386f7ca0c2175022bbf58cdb1849834e9fd65bc9b3f5f3c74b0268c",
+            "1828ef4beeed0c4866aa873556ea86c719bba07284be57b6cdae5500f30b6b23",
+            18892
+          ]
+        },
+        "multisets": {}
+      },
+      "szse344-four-sources-2024-03-20-c-full-r03": {
+        "path": "/tmp/wangly-szse344-cpp-20261120-01a1f4b7/szse344-four-sources-2024-03-20-c-full-r03/comparison.json",
+        "driver": "native-stream",
+        "accepted": false,
+        "signed_order_mismatch": true,
+        "trace": null,
+        "ordered": {
+          "cancel": [
+            "6eb9205a93eca6ec0fb5836ca806d478260c3fec59c3ef9489528e2f04db2147",
+            "e239e6d8fb1b5bd6092c3cc80122975ca6e97c733bc5e459b13c0471f52e7ee2",
+            3904
+          ],
+          "order": [
+            "2641de5965075d314fcdc1dd1858beccb724a24048a899b099fa8b476b6989ad",
+            "cced30baecc1dbf58e077d83dad5b31da00502bcd1a720959e52687a3553ed06",
+            34856
+          ],
+          "trade": [
+            "e4b74ce98386f7ca0c2175022bbf58cdb1849834e9fd65bc9b3f5f3c74b0268c",
+            "1828ef4beeed0c4866aa873556ea86c719bba07284be57b6cdae5500f30b6b23",
+            18892
+          ]
+        },
+        "multisets": {}
+      }
+    },
+    "2026-06-15 000833": {
+      "szse344-four-sources-2026-06-15-b-full-r01": {
+        "path": "/tmp/wangly-szse344-cpp-20261120-01a1f4b7/szse344-four-sources-2026-06-15-b-full-r01/comparison.json",
+        "driver": "binding",
+        "accepted": false,
+        "signed_order_mismatch": true,
+        "trace": {
+          "multiset_differences": null,
+          "ordered_differences": null
+        },
+        "ordered": {
+          "cancel": [
+            "68bf052a66777fe3ce58610e93bd5c4940fb9e4d148bd69d8afb759dbbc62c9c",
+            "79fa8a2336922dea306625efca1a4acf884bf438c7edfcf12ef9d8efe98f4c7c",
+            5034
+          ],
+          "order": [
+            "9aae88eda8b5368998039710b7c97f255d9f47aec9509c59bde80819f1b95d23",
+            "a1eaab7b9aed9b04d449d55db4bf530958eb87aaf341d75517a4c448de0ced09",
+            23968
+          ],
+          "trade": [
+            "ff7edd0879f10140816cc807a9eb01124a9710aae30e145af21dc83a353259ee",
+            "deb424a87ff252c6d97c1443c345a456f4cfc976cfc1496cd5ccb1291cd98247",
+            13249
+          ]
+        },
+        "multisets": {
+          "cancel": [
+            "b94296aae4bf8a0336538c5b0128119292109990e99de852f8afe99f51d27eca",
+            "79fa8a2336922dea306625efca1a4acf884bf438c7edfcf12ef9d8efe98f4c7c",
+            5034
+          ],
+          "order": [
+            "e52249d919bdc3ad2053196029d90dbc25454e3ca05f682a6bfbfe95f0ffba16",
+            "a1eaab7b9aed9b04d449d55db4bf530958eb87aaf341d75517a4c448de0ced09",
+            23968
+          ],
+          "trade": [
+            "fa9f3511a5a4ef6a03f0abfa9f1637d12cc8b458ca530e39ea072f1a73ad9436",
+            "deb424a87ff252c6d97c1443c345a456f4cfc976cfc1496cd5ccb1291cd98247",
+            13249
+          ]
+        }
+      },
+      "szse344-four-sources-2026-06-15-c-full-r04": {
+        "path": "/tmp/wangly-szse344-cpp-20261120-01a1f4b7/szse344-four-sources-2026-06-15-c-full-r04/comparison.json",
+        "driver": "native-stream",
+        "accepted": false,
+        "signed_order_mismatch": true,
+        "trace": null,
+        "ordered": {
+          "cancel": [
+            "68bf052a66777fe3ce58610e93bd5c4940fb9e4d148bd69d8afb759dbbc62c9c",
+            "79fa8a2336922dea306625efca1a4acf884bf438c7edfcf12ef9d8efe98f4c7c",
+            5034
+          ],
+          "order": [
+            "9aae88eda8b5368998039710b7c97f255d9f47aec9509c59bde80819f1b95d23",
+            "a1eaab7b9aed9b04d449d55db4bf530958eb87aaf341d75517a4c448de0ced09",
+            23968
+          ],
+          "trade": [
+            "ff7edd0879f10140816cc807a9eb01124a9710aae30e145af21dc83a353259ee",
+            "deb424a87ff252c6d97c1443c345a456f4cfc976cfc1496cd5ccb1291cd98247",
+            13249
+          ]
+        },
+        "multisets": {}
+      }
+    },
+    "2026-03-19 300658": {
+      "szse344-four-sources-p75-binding-full-r02": {
+        "path": "/tmp/wangly-szse344-cpp-20261120-01a1f4b7/szse344-four-sources-p75-binding-full-r02/comparison.json",
+        "driver": "binding",
+        "accepted": false,
+        "signed_order_mismatch": false,
+        "trace": null,
+        "ordered": {
+          "cancel": [
+            "4d6120ea480b18b4d9d6377f65b07d08a76c61bda241b61413666af3f7f9e413",
+            "d73c72f38f4427338c9fb54b3299a5028d92c7071e44e1868c8962459e71faf0",
+            1235
+          ],
+          "order": [
+            "203ac562b175f6b205095ba5fea0b2dfb11ba8205f88001de5e34432369dac1b",
+            "8344be124e1ac8ad2eae989328ca6dae18e5703eae24519bad377fb6dc132478",
+            6239
+          ],
+          "trade": [
+            "1f29ec2972e0dc141d219c2f48dee5af9b6343afaaa646aa9c08e5ba098ab2fb",
+            "9b186f72b37460ea5a135278704c4cf5ef6b1d4cb482ad49ea0b18e52665ffec",
+            3905
+          ]
+        },
+        "multisets": {}
+      },
+      "szse344-four-sources-p75-binding-full-r03": {
+        "path": "/tmp/wangly-szse344-cpp-20261120-01a1f4b7/szse344-four-sources-p75-binding-full-r03/comparison.json",
+        "driver": "binding",
+        "accepted": true,
+        "signed_order_mismatch": false,
+        "trace": null,
+        "ordered": {
+          "cancel": [
+            "4d6120ea480b18b4d9d6377f65b07d08a76c61bda241b61413666af3f7f9e413",
+            "d73c72f38f4427338c9fb54b3299a5028d92c7071e44e1868c8962459e71faf0",
+            1235
+          ],
+          "order": [
+            "203ac562b175f6b205095ba5fea0b2dfb11ba8205f88001de5e34432369dac1b",
+            "8344be124e1ac8ad2eae989328ca6dae18e5703eae24519bad377fb6dc132478",
+            6239
+          ],
+          "trade": [
+            "1f29ec2972e0dc141d219c2f48dee5af9b6343afaaa646aa9c08e5ba098ab2fb",
+            "9b186f72b37460ea5a135278704c4cf5ef6b1d4cb482ad49ea0b18e52665ffec",
+            3905
+          ]
+        },
+        "multisets": {}
+      },
+      "szse344-four-sources-p75-binding-publish-r02": {
+        "path": "/tmp/wangly-szse344-cpp-20261120-01a1f4b7/szse344-four-sources-p75-binding-publish-r02/comparison.json",
+        "driver": "binding",
+        "accepted": true,
+        "signed_order_mismatch": false,
+        "trace": {
+          "multiset_differences": [],
+          "ordered_differences": []
+        },
+        "ordered": {
+          "cancel": [
+            "4d6120ea480b18b4d9d6377f65b07d08a76c61bda241b61413666af3f7f9e413",
+            "d73c72f38f4427338c9fb54b3299a5028d92c7071e44e1868c8962459e71faf0",
+            1235
+          ],
+          "order": [
+            "203ac562b175f6b205095ba5fea0b2dfb11ba8205f88001de5e34432369dac1b",
+            "8344be124e1ac8ad2eae989328ca6dae18e5703eae24519bad377fb6dc132478",
+            6239
+          ],
+          "trade": [
+            "1f29ec2972e0dc141d219c2f48dee5af9b6343afaaa646aa9c08e5ba098ab2fb",
+            "9b186f72b37460ea5a135278704c4cf5ef6b1d4cb482ad49ea0b18e52665ffec",
+            3905
+          ]
+        },
+        "multisets": {
+          "cancel": [
+            "bdc1232e037d8f9274c2d8a9d5cb5828920e9037c56e182aad25540e803308df",
+            "d73c72f38f4427338c9fb54b3299a5028d92c7071e44e1868c8962459e71faf0",
+            1235
+          ],
+          "order": [
+            "79220d8de9215921dc92d250272d0003a2634218fa584123e663cee34e3e13fe",
+            "8344be124e1ac8ad2eae989328ca6dae18e5703eae24519bad377fb6dc132478",
+            6239
+          ],
+          "trade": [
+            "67ea58620fc65e2a2b9f765e4b3aa59e62036186d2278fbcdb3a28b458e2f5c5",
+            "9b186f72b37460ea5a135278704c4cf5ef6b1d4cb482ad49ea0b18e52665ffec",
+            3905
+          ]
+        }
+      },
+      "szse344-four-sources-p75-f40-full-r17": {
+        "path": "/tmp/wangly-szse344-cpp-20261120-01a1f4b7/szse344-four-sources-p75-f40-full-r17/comparison.json",
+        "driver": "native-stream",
+        "accepted": true,
+        "signed_order_mismatch": false,
+        "trace": null,
+        "ordered": {
+          "cancel": [
+            "4d6120ea480b18b4d9d6377f65b07d08a76c61bda241b61413666af3f7f9e413",
+            "d73c72f38f4427338c9fb54b3299a5028d92c7071e44e1868c8962459e71faf0",
+            1235
+          ],
+          "order": [
+            "203ac562b175f6b205095ba5fea0b2dfb11ba8205f88001de5e34432369dac1b",
+            "8344be124e1ac8ad2eae989328ca6dae18e5703eae24519bad377fb6dc132478",
+            6239
+          ],
+          "trade": [
+            "1f29ec2972e0dc141d219c2f48dee5af9b6343afaaa646aa9c08e5ba098ab2fb",
+            "9b186f72b37460ea5a135278704c4cf5ef6b1d4cb482ad49ea0b18e52665ffec",
+            3905
+          ]
+        },
+        "multisets": {}
+      },
+      "szse344-four-sources-p75-method-sample-r02": {
+        "path": "/tmp/wangly-szse344-cpp-20261120-01a1f4b7/szse344-four-sources-p75-method-sample-r02/comparison.json",
+        "driver": "native-stream",
+        "accepted": true,
+        "signed_order_mismatch": false,
+        "trace": {
+          "multiset_differences": [],
+          "ordered_differences": []
+        },
+        "ordered": {
+          "cancel": [
+            "4d6120ea480b18b4d9d6377f65b07d08a76c61bda241b61413666af3f7f9e413",
+            "d73c72f38f4427338c9fb54b3299a5028d92c7071e44e1868c8962459e71faf0",
+            1235
+          ],
+          "order": [
+            "203ac562b175f6b205095ba5fea0b2dfb11ba8205f88001de5e34432369dac1b",
+            "8344be124e1ac8ad2eae989328ca6dae18e5703eae24519bad377fb6dc132478",
+            6239
+          ],
+          "trade": [
+            "1f29ec2972e0dc141d219c2f48dee5af9b6343afaaa646aa9c08e5ba098ab2fb",
+            "9b186f72b37460ea5a135278704c4cf5ef6b1d4cb482ad49ea0b18e52665ffec",
+            3905
+          ]
+        },
+        "multisets": {
+          "cancel": [
+            "bdc1232e037d8f9274c2d8a9d5cb5828920e9037c56e182aad25540e803308df",
+            "d73c72f38f4427338c9fb54b3299a5028d92c7071e44e1868c8962459e71faf0",
+            1235
+          ],
+          "order": [
+            "79220d8de9215921dc92d250272d0003a2634218fa584123e663cee34e3e13fe",
+            "8344be124e1ac8ad2eae989328ca6dae18e5703eae24519bad377fb6dc132478",
+            6239
+          ],
+          "trade": [
+            "67ea58620fc65e2a2b9f765e4b3aa59e62036186d2278fbcdb3a28b458e2f5c5",
+            "9b186f72b37460ea5a135278704c4cf5ef6b1d4cb482ad49ea0b18e52665ffec",
+            3905
+          ]
+        }
+      },
+      "szse344-four-sources-p75-native-stream-full-r03": {
+        "path": "/tmp/wangly-szse344-cpp-20261120-01a1f4b7/szse344-four-sources-p75-native-stream-full-r03/comparison.json",
+        "driver": "native-stream",
+        "accepted": true,
+        "signed_order_mismatch": false,
+        "trace": null,
+        "ordered": {
+          "cancel": [
+            "4d6120ea480b18b4d9d6377f65b07d08a76c61bda241b61413666af3f7f9e413",
+            "d73c72f38f4427338c9fb54b3299a5028d92c7071e44e1868c8962459e71faf0",
+            1235
+          ],
+          "order": [
+            "203ac562b175f6b205095ba5fea0b2dfb11ba8205f88001de5e34432369dac1b",
+            "8344be124e1ac8ad2eae989328ca6dae18e5703eae24519bad377fb6dc132478",
+            6239
+          ],
+          "trade": [
+            "1f29ec2972e0dc141d219c2f48dee5af9b6343afaaa646aa9c08e5ba098ab2fb",
+            "9b186f72b37460ea5a135278704c4cf5ef6b1d4cb482ad49ea0b18e52665ffec",
+            3905
+          ]
+        },
+        "multisets": {}
+      },
+      "szse344-four-sources-p75-stream-publish-r02": {
+        "path": "/tmp/wangly-szse344-cpp-20261120-01a1f4b7/szse344-four-sources-p75-stream-publish-r02/comparison.json",
+        "driver": "native-stream",
+        "accepted": true,
+        "signed_order_mismatch": false,
+        "trace": {
+          "multiset_differences": [],
+          "ordered_differences": []
+        },
+        "ordered": {
+          "cancel": [
+            "4d6120ea480b18b4d9d6377f65b07d08a76c61bda241b61413666af3f7f9e413",
+            "d73c72f38f4427338c9fb54b3299a5028d92c7071e44e1868c8962459e71faf0",
+            1235
+          ],
+          "order": [
+            "203ac562b175f6b205095ba5fea0b2dfb11ba8205f88001de5e34432369dac1b",
+            "8344be124e1ac8ad2eae989328ca6dae18e5703eae24519bad377fb6dc132478",
+            6239
+          ],
+          "trade": [
+            "1f29ec2972e0dc141d219c2f48dee5af9b6343afaaa646aa9c08e5ba098ab2fb",
+            "9b186f72b37460ea5a135278704c4cf5ef6b1d4cb482ad49ea0b18e52665ffec",
+            3905
+          ]
+        },
+        "multisets": {
+          "cancel": [
+            "bdc1232e037d8f9274c2d8a9d5cb5828920e9037c56e182aad25540e803308df",
+            "d73c72f38f4427338c9fb54b3299a5028d92c7071e44e1868c8962459e71faf0",
+            1235
+          ],
+          "order": [
+            "79220d8de9215921dc92d250272d0003a2634218fa584123e663cee34e3e13fe",
+            "8344be124e1ac8ad2eae989328ca6dae18e5703eae24519bad377fb6dc132478",
+            6239
+          ],
+          "trade": [
+            "67ea58620fc65e2a2b9f765e4b3aa59e62036186d2278fbcdb3a28b458e2f5c5",
+            "9b186f72b37460ea5a135278704c4cf5ef6b1d4cb482ad49ea0b18e52665ffec",
+            3905
+          ]
+        }
+      },
+      "szse344-four-sources-p75-trace-r01": {
+        "path": "/tmp/wangly-szse344-cpp-20261120-01a1f4b7/szse344-four-sources-p75-trace-r01/comparison.json",
+        "driver": "native-stream",
+        "accepted": false,
+        "signed_order_mismatch": false,
+        "trace": {
+          "multiset_differences": [],
+          "ordered_differences": []
+        },
+        "ordered": {
+          "cancel": [
+            "4d6120ea480b18b4d9d6377f65b07d08a76c61bda241b61413666af3f7f9e413",
+            "d73c72f38f4427338c9fb54b3299a5028d92c7071e44e1868c8962459e71faf0",
+            1235
+          ],
+          "order": [
+            "203ac562b175f6b205095ba5fea0b2dfb11ba8205f88001de5e34432369dac1b",
+            "8344be124e1ac8ad2eae989328ca6dae18e5703eae24519bad377fb6dc132478",
+            6239
+          ],
+          "trade": [
+            "1f29ec2972e0dc141d219c2f48dee5af9b6343afaaa646aa9c08e5ba098ab2fb",
+            "9b186f72b37460ea5a135278704c4cf5ef6b1d4cb482ad49ea0b18e52665ffec",
+            3905
+          ]
+        },
+        "multisets": {
+          "cancel": [
+            "bdc1232e037d8f9274c2d8a9d5cb5828920e9037c56e182aad25540e803308df",
+            "d73c72f38f4427338c9fb54b3299a5028d92c7071e44e1868c8962459e71faf0",
+            1235
+          ],
+          "order": [
+            "79220d8de9215921dc92d250272d0003a2634218fa584123e663cee34e3e13fe",
+            "8344be124e1ac8ad2eae989328ca6dae18e5703eae24519bad377fb6dc132478",
+            6239
+          ],
+          "trade": [
+            "67ea58620fc65e2a2b9f765e4b3aa59e62036186d2278fbcdb3a28b458e2f5c5",
+            "9b186f72b37460ea5a135278704c4cf5ef6b1d4cb482ad49ea0b18e52665ffec",
+            3905
+          ]
+        }
+      }
+    }
   }
 }
