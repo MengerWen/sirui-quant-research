@@ -182,7 +182,10 @@ PurposeColumns reduce_purposes(std::span<const Event> events, const ReplayPlan& 
             joint[side][3].push_back(values[25]);
         }
     }
-    const auto sum = [](std::span<const double> rows) { return opening_math::numpy_pairwise_sum(rows); };
+    const auto sum = [](std::span<const double> rows) {
+        const auto value = opening_math::numpy_pairwise_sum(rows);
+        return value == 0.0 ? 0.0 : value;
+    };
     const auto total = static_cast<double>(orders.size());
     const auto balance = std::min(sum(columns[0][0]), sum(columns[1][0])) / total;
     const std::array pressures{sum(all_pressures[0]), sum(all_pressures[1])};
