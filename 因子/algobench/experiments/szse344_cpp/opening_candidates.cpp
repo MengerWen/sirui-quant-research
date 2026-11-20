@@ -8,6 +8,7 @@
 #include <algorithm>
 #include <array>
 #include <bit>
+#include <chrono>
 #include <cmath>
 #include <cstring>
 #include <limits>
@@ -1182,35 +1183,66 @@ auto bbo_action(OwnedBboGraph& graph, std::int64_t row) {
 }
 
 std::vector<OpeningBboMatch> solve_bbo_graph(OwnedBboGraph& graph,
-    std::span<const OpeningBboMove> moves, double penalty, std::int64_t factor, std::int64_t budget) {
+    std::span<const OpeningBboMove> moves, double penalty, std::int64_t factor, std::int64_t budget,
+    OpeningBboMatches& evidence) {
     if (graph.count > budget / 128 || moves.size() > static_cast<std::uint64_t>(INT32_MAX)) {
         throw std::length_error("BBO matching workspace exceeds the recorded byte budget");
     }
-    std::array<std::vector<std::int64_t>, 2> sides;
-    for (std::int64_t i = 0; i < graph.count; ++i) sides[graph.at(1, i)].push_back(i);
-    std::vector<OpeningBboMatch> output;
-    for (std::size_t side = 0; side < sides.size(); ++side) {
-        auto& rows = sides[side];
-        std::sort(rows.begin(), rows.end(), [&](auto a, auto b) { return bbo_action(graph, a) < bbo_action(graph, b); });
-        std::unordered_map<std::int64_t, std::int32_t> replacement_rank;
-        for (auto row : rows) {
-            if (replacement_rank.size() >= static_cast<std::uint64_t>(INT32_MAX)) {
-                throw std::length_error("BBO replacement axis exceeds native graph ranks");
-            }
-            replacement_rank.try_emplace(graph.at(2, row), static_cast<std::int32_t>(replacement_rank.size()));
+    if (graph.count == 0) return {};
+    using Clock = std::chrono::steady_clock;
+    const auto ordering_started = Clock::now();
+    std::array<std::unordered_map<std::int64_t, std::int64_t>, 2> replacements;
+    std::array<std::vector<std::size_t>, 2> offsets{
+        std::vector<std::size_t>(moves.size() + 1), std::vector<std::size_t>(moves.size() + 1)};
+    for (std::int64_t row = 0; row < graph.count; ++row) {
+        const auto side = graph.at(1, row);
+        ++offsets[side][graph.at(0, row) + 1];
+        auto [first, inserted] = replacements[side].try_emplace(graph.at(2, row), row);
+        if (!inserted && bbo_action(graph, row) < bbo_action(graph, first->second)) first->second = row;
+    }
+    std::array<std::vector<RankedMatchingEdge>, 2> ranked;
+    for (std::size_t side = 0; side < replacements.size(); ++side) {
+        auto& first_by_order = replacements[side];
+        if (first_by_order.size() >= static_cast<std::uint64_t>(INT32_MAX)) {
+            throw std::length_error("BBO replacement axis exceeds native graph ranks");
         }
-        std::vector<RankedMatchingEdge> edges;
-        edges.reserve(rows.size());
-        for (auto row : rows) {
-            edges.push_back({static_cast<std::int32_t>(graph.at(0, row)),
-                replacement_rank.at(graph.at(2, row)), graph.score(row), row});
-        }
-        // The quote axis is already ordered by event time and native sequence.
-        std::sort(edges.begin(), edges.end(), [](const auto& a, const auto& b) {
-            return std::tie(a.left, a.right) < std::tie(b.left, b.right);
+        // 首次出现的动作确定新单的指派轴秩，动作键最后一项是新单号。
+        std::vector<std::int64_t> first_actions;
+        first_actions.reserve(first_by_order.size());
+        for (const auto& [_, row] : first_by_order) first_actions.push_back(row);
+        std::sort(first_actions.begin(), first_actions.end(), [&](auto a, auto b) {
+            return bbo_action(graph, a) < bbo_action(graph, b);
         });
-        const auto selected = match_ranked_positive_graph(edges, static_cast<std::int32_t>(moves.size()),
-            static_cast<std::int32_t>(replacement_rank.size()), penalty);
+        for (std::size_t i = 0; i < first_actions.size(); ++i) {
+            first_by_order.at(graph.at(2, first_actions[i])) = i;
+        }
+        auto& axis = offsets[side];
+        std::partial_sum(axis.begin(), axis.end(), axis.begin());
+        ranked[side].resize(axis.back());
+    }
+    auto next = offsets;
+    for (std::int64_t row = 0; row < graph.count; ++row) {
+        const auto side = graph.at(1, row);
+        const auto event = graph.at(0, row);
+        const auto rank = replacements[side].at(graph.at(2, row));
+        ranked[side][next[side][event]++] = {static_cast<std::int32_t>(event),
+            static_cast<std::int32_t>(rank), graph.score(row), row};
+    }
+    for (std::size_t side = 0; side < ranked.size(); ++side) {
+        auto& edges = ranked[side];
+        const auto& axis = offsets[side];
+        for (std::size_t event = 0; event < moves.size(); ++event) {
+            std::sort(edges.begin() + axis[event], edges.begin() + axis[event + 1],
+                [](const auto& a, const auto& b) { return a.right < b.right; });
+        }
+    }
+    const auto assignment_started = Clock::now();
+    evidence.ordering_nanoseconds += std::chrono::duration_cast<std::chrono::nanoseconds>(
+        assignment_started - ordering_started).count();
+    std::vector<OpeningBboMatch> output;
+    for (std::size_t side = 0; side < ranked.size(); ++side) {
+        const auto selected = match_ranked_positive_graph(ranked[side], static_cast<std::int32_t>(moves.size()),
+            static_cast<std::int32_t>(replacements[side].size()), penalty);
         for (auto row : selected) {
             const auto& move = moves[graph.at(0, row)];
             output.push_back({factor, move.sequence, side == 0 ? 1 : -1,
@@ -1218,6 +1250,8 @@ std::vector<OpeningBboMatch> solve_bbo_graph(OwnedBboGraph& graph,
                 graph.at(6, row), graph.at(7, row), graph.score(row)});
         }
     }
+    evidence.assignment_nanoseconds += std::chrono::duration_cast<std::chrono::nanoseconds>(
+        Clock::now() - assignment_started).count();
     std::sort(output.begin(), output.end(), [](const auto& a, const auto& b) {
         return std::tuple(-a.side, a.event_sequence, a.new_time, a.new_sequence, a.new_id)
             < std::tuple(-b.side, b.event_sequence, b.new_time, b.new_sequence, b.new_id);
@@ -1307,7 +1341,7 @@ OpeningBboMatches opening_bbo_matches(std::span<const Event> events, const Repla
                     const auto factor = first_factor + i;
                     auto& graph = reducer.bbos[i]->graph;
                     result.retained_edges[factor] += graph.count;
-                    auto matched = solve_bbo_graph(graph, moves, penalty, factor, response.memory_limit - budget);
+                    auto matched = solve_bbo_graph(graph, moves, penalty, factor, response.memory_limit - budget, result);
                     result.rows.insert(result.rows.end(), matched.begin(), matched.end());
                 }
             });

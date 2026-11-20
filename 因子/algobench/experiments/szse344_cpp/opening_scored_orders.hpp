@@ -57,6 +57,7 @@ struct OpeningStockMatchingEvidence {
     std::int64_t f40_episodes, f40_candidates, f40_positive_edges, f40_matches, f40_valid_paths, f40_max_component_edges;
     std::int64_t f40_candidate_nanoseconds, f40_graph_nanoseconds, f40_assignment_nanoseconds;
     std::int64_t bbo_transitions, bbo_edges, bbo_matches, bbo_nanoseconds;
+    std::int64_t bbo_ordering_nanoseconds, bbo_assignment_nanoseconds;
     std::int64_t response_template_assignments, response_template_nanoseconds;
     std::int64_t aggressive_nodes, censored_nodes, special_positive_gap_edges;
     double positive_count_numerator, censored_positive_count_numerator;
