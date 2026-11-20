@@ -52,7 +52,8 @@ DEPTH_SVML_FILES = {
 }
 CANCEL_LIFECYCLE_SOURCES = (SOURCE.with_name("opening_cancel_lifecycle.cpp"),
                             SOURCE.with_name("opening_cancel_lifecycle.hpp"))
-PHASE_SOURCES = (SOURCE.with_name("opening_cancel_phase.cpp"), SOURCE.with_name("opening_cancel_phase.hpp"))
+PHASE_SOURCES = (SOURCE.with_name("opening_cancel_phase.cpp"), SOURCE.with_name("opening_cancel_phase.hpp"),
+                 SOURCE.with_name("opening_window_states.cpp"), SOURCE.with_name("opening_window_states.hpp"))
 POCKETFFT_REVISION = "33ae5dc94c9cdc7f1c78346504a85de87cadaa12"
 POCKETFFT_FILES = {
     "pocketfft_hdronly.h": "50f4ddbe60432325f560c706b6f1c49f9e0949fc7f20ae6499f2299e37d9790c",
@@ -107,7 +108,7 @@ def build(output, compiler, *, with_candidates=False, svml_source=None, pocketff
     if svml_source is not None:
         svml_source = svml_source.resolve(strict=True)
         expected_files = dict(DEPTH_SVML_FILES)
-        if with_candidates:
+        if with_candidates or pocketfft_source is not None:
             expected_files.update(SVML_FILES)
         if lsap:
             expected_files.update(F40_SVML_EXPM1)
@@ -124,7 +125,8 @@ def build(output, compiler, *, with_candidates=False, svml_source=None, pocketff
         if np.__version__ != "2.4.6" or len(libraries) != 1:
             raise ValueError("cancel phase must link the frozen NumPy 2.4.6 OpenBLAS")
         blas = libraries[0]
-        argv[1:1] = ["-DSZSE344_OPENING_PHASE", str(PHASE_SOURCES[0]), "-isystem", str(pocketfft_source)]
+        argv[1:1] = ["-DSZSE344_OPENING_PHASE", *(str(path) for path in PHASE_SOURCES if path.suffix == ".cpp"),
+                     "-isystem", str(pocketfft_source)]
         argv.extend((str(blas), f"-Wl,-rpath,{blas.parent}"))
         phase = dict(source=str(pocketfft_source), revision=POCKETFFT_REVISION, files=POCKETFFT_FILES,
                      blas_path=str(blas), blas_sha256=sha256(blas),
@@ -1121,6 +1123,47 @@ def compare_aggressive_factors(exe, day, code, tables, page_rows, *, runtime):
         time.perf_counter()-started, mode_args=mode_args, metadata=counts, cluster_counts=counts)
 
 
+def compare_window_states(exe, day, code, tables, page_rows, *, runtime):
+    from algobench.event_windows import split_event_windows
+    from algobench.formal_event_replay import build_formal_event_replay
+    from algobench.formal_price_units import resolve_quote_tick_metadata
+    from algobench.formal_window_states_v2 import build_window_states_v2
+
+    started = time.perf_counter()
+    factor_specs = load_formal_evaluation_specs(
+        ROOT / "因子/algobench/configs/formal_evaluation_intraday_open5m_2025_2026h1_v1.yaml")
+    options, plan, raw = opening_reference_inputs(tables, day, ())
+    windows = split_event_windows(raw.canonical_block, window_spec=factor_specs.factor_windows["open5m_v1"])
+    replay = build_formal_event_replay(windows, mode="fused", replay_options=options, replay_plan=plan)
+    scope = json.loads((ROOT / "因子/algobench/configs/open5m_corrected_344_scope_v3.json").read_bytes())
+    inventory = scope["dependency_inventory"]["retained_window_states"]
+    tick = resolve_quote_tick_metadata(date=day, code=code).raw_units_per_tick
+    lambda_rv = runtime["structural_calibration"]["parameter_groups"]["lambda_RV"]["values"]["lambda_RV"]
+    expected = build_window_states_v2(replay.event_prestate, lambda_rv=lambda_rv, bid_depth_scale=None,
+        ask_depth_scale=None, raw_units_per_tick=tick, state_ids=inventory)
+    reference_time = time.perf_counter() - started
+    payload, pages, identities = envelope(tables, day, code, page_rows)
+    started = time.perf_counter()
+    result = run_page(exe, payload, ("opening-window-states", str(tick), str(lambda_rv)), timeout=120)
+    native_time = time.perf_counter() - started
+    with pa.ipc.open_stream(result) as stream:
+        actual = stream.read_next_batch()
+    if actual.column_names != ["value", "observed"] or actual.num_rows != len(inventory):
+        raise ValueError("opening window state schema differs from scope v3")
+    metadata = {name.decode(): int(value) for name, value in actual.schema.metadata.items()}
+    for name, count in metadata.items():
+        if count != expected.telemetry.get(name, 0):
+            raise ValueError(f"opening window state {name} differs: native={count}, reference={expected.telemetry.get(name, 0)}")
+    for i, name in enumerate(inventory):
+        compare_numeric(name + " coverage", np.array(expected.coverage[i:i+1]),
+                        np.array(actual["observed"][i:i+1].to_pylist(), dtype=bool))
+        compare_numeric(name, np.array(expected.values[i:i+1]), actual["value"][i:i+1].to_numpy())
+    return dict(rows=len(inventory), values=dict(zip(inventory, expected.values.tolist(), strict=True)),
+        observed=dict(zip(inventory, expected.coverage.tolist(), strict=True)), counts=metadata, pages=pages,
+        input_tables=identities, native_wall_seconds=native_time, python_wall_seconds=reference_time,
+        output_sha256=hashlib.sha256(result).hexdigest())
+
+
 def compare_impact_responses(exe, day, code, tables, page_rows, *, gate, runtime, candidate_build):
     from dataclasses import replace
 
@@ -1480,6 +1523,7 @@ def main():
     run.add_argument("--aggressive-factors", action="store_true")
     run.add_argument("--opening-impacts", action="store_true")
     run.add_argument("--impact-response-factors", action="store_true")
+    run.add_argument("--opening-window-states", action="store_true")
     run.add_argument("--f40-assignment-budget-mib", type=int, default=0)
     run.add_argument("--runtime", type=Path)
     run.add_argument("--full-candidate-audit", action="store_true")
@@ -1496,17 +1540,18 @@ def main():
     exe = NativePageCore(core) if args.shared_binding else executable
     if bool(args.date) != bool(args.code):
         parser.error("--date and --code are required together")
-    factor_comparison = args.opening_depth or args.opening_phase or args.cancel_lifecycle
+    factor_comparison = args.opening_depth or args.opening_phase or args.cancel_lifecycle or args.opening_window_states
     if (factor_comparison or args.opening_fifo) and not args.opening_replay:
         parser.error("factor and FIFO comparisons require opening replay")
     if factor_comparison or args.f40_candidates or args.aggressive_factors or args.opening_impacts or args.impact_response_factors:
-        check_auxiliary_dependencies(manifest, phase=args.opening_phase)
+        check_auxiliary_dependencies(manifest, phase=args.opening_phase or args.opening_window_states)
     if args.candidate_reference_build and (not candidate_sources or not args.opening_replay
             or bool(args.runtime) != bool(args.date)):
         parser.error("candidate comparison needs a candidate-enabled build and opening replay, with a frozen runtime on real inputs")
     if not args.candidate_reference_build and args.full_candidate_audit:
         parser.error("candidate configuration requires a reference build")
-    uses_runtime = args.cancel_lifecycle or args.candidate_reference_build or args.f40_episodes or args.aggressive_factors
+    uses_runtime = (args.cancel_lifecycle or args.candidate_reference_build or args.f40_episodes
+                    or args.aggressive_factors or args.opening_window_states)
     if uses_runtime and bool(args.runtime) != bool(args.date):
         parser.error("real factor comparisons require the frozen runtime")
     if args.runtime and not uses_runtime:
@@ -1531,6 +1576,8 @@ def main():
         parser.error("market impact comparison requires a real stock and candidate-enabled opening replay")
     if args.impact_response_factors and (not args.date or not args.candidate_reference_build):
         parser.error("response factor comparison requires a real stock and an independent pair reference build")
+    if args.opening_window_states and not args.date:
+        parser.error("window state comparison requires a real stock")
     if args.f40_assignment_budget_mib:
         if not args.f40_candidates or not 0 < args.f40_assignment_budget_mib <= 65536:
             parser.error("F40 matching requires a candidate comparison and a positive graph budget up to 64 GiB")
@@ -1544,6 +1591,9 @@ def main():
             cases["opening_fifo"] = compare_fifo(exe, day, code, data, 65536)
         if args.opening_impacts:
             cases["opening_impacts"] = compare_market_impacts(exe, day, code, data, 65536)
+        if args.opening_window_states:
+            cases["opening_window_states"] = compare_window_states(exe, day, code, data, 65536,
+                runtime=json.loads(args.runtime.read_bytes()))
         if args.opening_depth:
             cases["opening_depth"] = compare_depth(exe, day, code, data, 65536)
         if args.opening_phase:

@@ -10,6 +10,7 @@
 #include "opening_cancel_lifecycle.hpp"
 #ifdef SZSE344_OPENING_PHASE
 #include "opening_cancel_phase.hpp"
+#include "opening_window_states.hpp"
 #endif
 #ifdef SZSE344_OPENING_CANDIDATES
 #include "opening_aggressive.hpp"
@@ -323,6 +324,27 @@ std::shared_ptr<arrow::Array> source_rows(const arrow::RecordBatch& batch) {
 #endif
 
 #ifdef SZSE344_OPENING_PHASE
+template<class T>
+T parse_number(std::string_view value);
+
+std::shared_ptr<arrow::RecordBatch> encode_opening_window_states(const std::vector<Event>& events,
+        const szse344::ReplayPlan& plan, std::int64_t day, const char* const* config) {
+    const auto result = szse344::opening_window_states(events, plan, day,
+        parse_number<double>(config[0]), parse_number<double>(config[1]));
+    arrow::DoubleBuilder values;
+    arrow::BooleanBuilder observed;
+    for (std::size_t i = 0; i < result.values.size(); ++i) {
+        checked(values.Append(result.values[i]));
+        checked(observed.Append(result.observed[i]));
+    }
+    const auto metadata = arrow::key_value_metadata({"valid_changes", "trade_count", "valid_trade_pairs", "observable_impact_trades"},
+        {std::to_string(result.changes), std::to_string(result.trades), std::to_string(result.trade_pairs),
+         std::to_string(result.impact_trades)});
+    return arrow::RecordBatch::Make(arrow::schema({arrow::field("value", arrow::float64()),
+        arrow::field("observed", arrow::boolean())}, metadata), result.values.size(),
+        {checked(values.Finish()), checked(observed.Finish())});
+}
+
 std::shared_ptr<arrow::RecordBatch> encode_opening_phase(const std::vector<Event>& events,
                                                        const szse344::ReplayPlan& plan, std::int64_t day) {
     IntegerBatch audit{"factor_index", "direction", "eligible_orders", "cancel_orders", "cancel_events",
@@ -719,6 +741,7 @@ int option_count(std::string_view mode) {
 #endif
 #endif
 #ifdef SZSE344_OPENING_PHASE
+    if (mode == "opening-window-states") return 2;
     if (mode == "opening-phase" || mode == "opening-auxiliary") return 0;
 #endif
     if (mode == "events" || mode == "opening-plan" || mode == "opening-book"
@@ -818,6 +841,8 @@ std::shared_ptr<arrow::Buffer> run(arrow::io::InputStream& source, std::string_v
         } else if (mode == "opening-f40-episodes") {
             batch = encode_f40_episodes(events, plan, day, config);
 #ifdef SZSE344_OPENING_PHASE
+        } else if (mode == "opening-window-states") {
+            batch = encode_opening_window_states(events, plan, day, config);
         } else if (mode == "opening-phase") {
             batch = encode_opening_phase(events, plan, day);
         } else if (mode == "opening-auxiliary") {

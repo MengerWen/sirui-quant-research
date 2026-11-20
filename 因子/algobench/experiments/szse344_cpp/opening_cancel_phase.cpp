@@ -16,9 +16,6 @@
 #endif
 #include "pocketfft_hdronly.h"
 
-extern "C" double scipy_cblas_ddot64_(std::int64_t length, const double* lhs, std::int64_t lx,
-                                      const double* rhs, std::int64_t rx);
-
 namespace szse344 {
 namespace {
 constexpr double missing = std::numeric_limits<double>::quiet_NaN();
@@ -33,10 +30,7 @@ struct PhaseEvents {
     std::vector<std::int64_t> order_counts;
 };
 
-double dot(std::span<const double> lhs, std::span<const double> rhs) {
-    if (lhs.size() != rhs.size()) throw std::logic_error("cancel phase dot dimensions differ");
-    return scipy_cblas_ddot64_(static_cast<std::int64_t>(lhs.size()), lhs.data(), 1, rhs.data(), 1);
-}
+using opening_math::frozen_dot;
 
 std::int64_t squares(std::span<const std::int64_t> counts) {
     return std::inner_product(counts.begin(), counts.end(), counts.begin(), std::int64_t{0});
@@ -86,7 +80,7 @@ double cross_fit(std::span<const double> even, std::span<const double> odd, std:
         sign_a[index] = (a[index] > 0) - (a[index] < 0);
         sign_b[index] = (b[index] > 0) - (b[index] < 0);
     }
-    return 0.5 * (0.5 * dot(sign_a, b) + 0.5 * dot(sign_b, a));
+    return 0.5 * (0.5 * frozen_dot(sign_a, b) + 0.5 * frozen_dot(sign_b, a));
 }
 
 std::vector<double> order_power(const PhaseEvents& events, std::size_t bins) {
@@ -191,11 +185,11 @@ void calculate(const PhaseEvents& input, std::size_t bins, std::size_t period, C
     std::vector<double> weighted(nf);
     for (std::size_t kind = 0; kind < weights.size(); ++kind) {
         const auto heat = weights[kind];
-        const auto normalizer = dot(k.factor_two, heat);
+        const auto normalizer = frozen_dot(k.factor_two, heat);
         for (std::size_t i = 0; i < nf; ++i) weighted[i] = k.factor_two[i] * heat[i];
-        const auto numerator = dot(weighted, event_power);
+        const auto numerator = frozen_dot(weighted, event_power);
         const auto event_energy = ratio(numerator, static_cast<double>(output.event_pairs) * normalizer);
-        const auto order_energy = ratio(dot(weighted, cross_order),
+        const auto order_energy = ratio(frozen_dot(weighted, cross_order),
             static_cast<double>(output.cross_order_pairs) * normalizer);
         if (kind == 2) {
             output.values[20 + period] = event_energy;
@@ -204,7 +198,7 @@ void calculate(const PhaseEvents& input, std::size_t bins, std::size_t period, C
         }
         const auto offset = period * 2 + kind;
         output.values[offset] = event_energy;
-        output.values[4 + offset] = ratio(dot(weighted, cycle_power),
+        output.values[4 + offset] = ratio(frozen_dot(weighted, cycle_power),
             static_cast<double>(diag.cross_cycle_pairs) * normalizer);
         output.values[8 + offset] = cross_fit(even, odd, heat);
         if (output.cancel_events >= 2 && output.eligible_orders > 0) {

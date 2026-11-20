@@ -3,6 +3,7 @@
 #include <algorithm>
 #include <array>
 #include <cmath>
+#include <cstdint>
 #include <initializer_list>
 #include <limits>
 #include <span>
@@ -17,6 +18,12 @@ extern "C" __m512d __svml_log8_ha(__m512d);
 #ifdef SZSE344_F40_MATCHING
 extern "C" __m512d __svml_expm18_ha(__m512d);
 #endif
+#endif
+
+#ifdef SZSE344_OPENING_PHASE
+extern "C" double scipy_cblas_ddot64_(std::int64_t length, const double* lhs, std::int64_t lx,
+                                      const double* rhs, std::int64_t rx);
+extern "C" __m512d __svml_pow8_ha(__m512d x, __m512d exponent);
 #endif
 
 namespace szse344 {
@@ -65,6 +72,25 @@ inline double numpy_pairwise_sum(std::span<const double> values) {
     middle -= middle % 8;
     return numpy_pairwise_sum(values.first(middle)) + numpy_pairwise_sum(values.subspan(middle));
 }
+
+#ifdef SZSE344_OPENING_PHASE
+inline double frozen_dot(std::span<const double> lhs, std::span<const double> rhs) {
+    if (lhs.size() != rhs.size()) throw std::logic_error("opening dot dimensions differ");
+    return scipy_cblas_ddot64_(static_cast<std::int64_t>(lhs.size()), lhs.data(), 1, rhs.data(), 1);
+}
+
+[[gnu::target("avx512f,avx512dq,avx512bw,avx512vl,avx512cd,fma")]]
+inline void fourth_power(std::span<double> values) {
+    const auto exponent = _mm512_set1_pd(4.0);
+    while (!values.empty()) {
+        const auto width = std::min<std::size_t>(8, values.size());
+        const auto mask = static_cast<__mmask8>((1u << width) - 1);
+        const auto input = _mm512_mask_loadu_pd(_mm512_set1_pd(1.0), mask, values.data());
+        _mm512_mask_storeu_pd(values.data(), mask, __svml_pow8_ha(input, exponent));
+        values = values.subspan(width);
+    }
+}
+#endif
 
 inline void require_frozen_svml() {
 #ifdef SZSE344_DEPTH_SVML
