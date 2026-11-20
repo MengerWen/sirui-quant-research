@@ -82,6 +82,10 @@ std::vector<OpeningScoredOrder> opening_scored_orders(std::span<const Event> eve
             evidence->f40_candidate_nanoseconds = matching.candidate_nanoseconds;
             evidence->f40_graph_nanoseconds = matching.graph_nanoseconds;
             evidence->f40_assignment_nanoseconds = matching.assignment_nanoseconds;
+            evidence->f40_edges.reserve(matching.selected.size());
+            for (const auto& edge : matching.selected) {
+                evidence->f40_edges.push_back({edge, episodes[edge.episode_id].order_id});
+            }
         }
     }
     opening_impact_responses(events, plan, day, options.candidate, options.impact_scoring, options.impact_response,

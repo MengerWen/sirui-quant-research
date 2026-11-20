@@ -47,6 +47,11 @@ struct OpeningScoredOrderOptions {
     std::span<const std::byte> scoring, repost, impact_scoring;
 };
 
+struct OpeningF40AuditEdge {
+    F40Candidate match;
+    std::int64_t source_order_id;
+};
+
 struct OpeningStockMatchingEvidence {
     std::int64_t chain_candidates_examined, chain_candidates_retained, chain_matches;
     std::int64_t f40_episodes, f40_candidates, f40_positive_edges, f40_matches, f40_valid_paths, f40_max_component_edges;
@@ -55,6 +60,7 @@ struct OpeningStockMatchingEvidence {
     std::int64_t response_template_assignments, response_template_nanoseconds;
     std::int64_t aggressive_nodes, censored_nodes, special_positive_gap_edges;
     double positive_count_numerator, censored_positive_count_numerator;
+    std::vector<OpeningF40AuditEdge> f40_edges;
 };
 
 std::vector<OpeningScoredOrder> opening_scored_orders(std::span<const Event> events, const ReplayPlan& plan,

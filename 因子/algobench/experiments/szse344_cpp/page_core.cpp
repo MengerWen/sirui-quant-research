@@ -840,6 +840,19 @@ std::shared_ptr<arrow::RecordBatch> encode_scored_orders(const std::vector<Event
                     checked(numerator_builder.Finish())));
             }
             append("matching", source_rows(*batch));
+            IntegerBatch edge_keys{"episode_id", "replacement_order_id", "episode_end_seq",
+                "replacement_submit_seq", "source_order_id"};
+            arrow::DoubleBuilder weights;
+            checked(weights.Reserve(matching.f40_edges.size()));
+            for (const auto& row : matching.f40_edges) {
+                const auto& edge = row.match;
+                edge_keys.append({edge.episode_id, edge.replacement_order_id, edge.episode_end_seq,
+                    edge.replacement_submit_seq, row.source_order_id});
+                weights.UnsafeAppend(edge.weight);
+            }
+            auto edges = edge_keys.finish();
+            edges = checked(edges->AddColumn(2, arrow::field("W", arrow::float64()), checked(weights.Finish())));
+            append("f40_matching_edges", source_rows(*edges));
             const auto auxiliary = encode_opening_auxiliary(events, plan, day);
             append("cancel", auxiliary->GetColumnByName("cancel"));
             append("depth", auxiliary->GetColumnByName("depth"));

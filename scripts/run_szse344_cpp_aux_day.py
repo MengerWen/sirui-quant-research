@@ -22,6 +22,7 @@ from algobench.config import load_config
 from algobench.depth_match_registry import depth_match_columns
 from algobench.depth_match_run import validate_panel
 from algobench.formal_cancel_source import validate_direction
+from algobench.formal_derived_fragments import OwnedRawBankAuditInput, prepare_raw_bank_audit
 from algobench.formal_evaluation_specs import load_formal_evaluation_specs
 from algobench.formal_engine import load_frozen_gate_bundle
 from algobench.formal_exactness import frame_exactness_identity, identities_sha256
@@ -62,7 +63,7 @@ def binding(path):
 def decode_sources(encoded, day, code, *, old=False):
     with pa.ipc.open_stream(encoded) as stream:
         packet = stream.read_all()
-    expected = ["factors", "proxies", "order_maxima", "matching", "cancel", "depth"] if old else ["cancel", "depth"]
+    expected = ["factors", "proxies", "order_maxima", "matching", "f40_matching_edges", "cancel", "depth"] if old else ["cancel", "depth"]
     if packet.num_rows != 1 or packet.column_names != expected:
         raise ValueError("native stock output envelope differs")
     cancel, depth = [pa.RecordBatch.from_struct_array(packet[name][0].values).to_pylist()
@@ -110,6 +111,12 @@ def decode_sources(encoded, day, code, *, old=False):
         results["order_maxima"] = decode_opening_attribution(packet)
         matching, = pa.RecordBatch.from_struct_array(packet["matching"][0].values).to_pylist()
         results["matching"] = matching
+        kind = "f40_matching_edges"
+        edges = pa.Table.from_batches([pa.RecordBatch.from_struct_array(packet[kind][0].values)])
+        if edges.num_rows != matching["f40_matches"]:
+            raise ValueError("native F40 edge audit does not cover the selected matching")
+        prepared, _, _ = prepare_raw_bank_audit(kind, OwnedRawBankAuditInput(kind, edges), date=day, code=code)
+        results["f40_matching_audit"] = dict(row_count=edges.num_rows, logical_fingerprint=prepared.logical_fingerprint)
     return results
 
 
@@ -560,6 +567,9 @@ def main(argv=None):
             comparisons[source]["signed_audit"] = compare_auxiliary_audit(reference_audit, pd.read_parquet(audit_path), source)
             comparisons[source]["signed_audit"]["reference_sha256"] = audit_reference["sha256"]
     if args.include_old:
+        f40_path = root / "old-f40-matching-digests.json"
+        f40_digests = {code: payload["sources"]["f40_matching_audit"] for code, payload in payloads.items()}
+        atomic_write_json(f40_path, f40_digests)
         maxima_path = root / "old-order-maxima.parquet"
         maxima = [dict(date=day, code=code, mechanism_group=group, side=side, **row)
             for code, payload in payloads.items() for (group, side), row in payload["sources"]["order_maxima"].items()]
@@ -585,6 +595,7 @@ def main(argv=None):
     maxima_comparison = None
     matching_comparison = None
     method_comparison = None
+    f40_comparison = None
     if args.verify_signed_inputs:
         a_maxima = {}
         a_matching = {}
@@ -644,6 +655,23 @@ def main(argv=None):
                 stocks_without_signed_counts=len(covered - a_matching.keys()),
                 differing_stocks=len(matching_differences), discrepancies=dict(list(matching_differences.items())[:12]))
             accepted = accepted and not matching_differences
+            manifests = a_evidence["calibration"]["manifests"]
+            inventories = [row["stable"]["entries"]["f40_matching_edges"] for row in manifests
+                if "f40_matching_edges" in row["stable"].get("entries", {})]
+            if len(inventories) > 1:
+                raise ValueError("signed reference repeats the F40 matching-edge inventory")
+            reference_edges = inventories[0] if inventories else {}
+            checked_codes = sorted(set(codes) & reference_edges.keys())
+            edge_differences = {}
+            for code in checked_codes:
+                expected = {name: reference_edges[code][name] for name in ("row_count", "logical_fingerprint")}
+                if expected != f40_digests[code]:
+                    edge_differences[code] = dict(reference=expected, native=f40_digests[code])
+            f40_comparison = dict(compared_stocks=len(checked_codes), differing_stocks=len(edge_differences),
+                stocks_without_signed_edges=len(codes) - len(checked_codes),
+                compared_edges=sum(reference_edges[code]["row_count"] for code in checked_codes),
+                discrepancies=dict(list(edge_differences.items())[:12]), artifact_sha256=sha256(f40_path))
+            accepted = accepted and not edge_differences
             daily_method_audit, method_comparison = compare_production_audit(mirror, day, payloads)
             atomic_write_json(root / "production-audit.json", daily_method_audit)
             accepted = accepted and not method_comparison["differing_stocks"]
@@ -654,6 +682,7 @@ def main(argv=None):
         signed_input_comparison=input_comparison,
         order_maxima_comparison=maxima_comparison,
         matching_counts_comparison=matching_comparison,
+        f40_edge_comparison=f40_comparison,
         production_method_comparison=method_comparison,
         stock_checkpoints=dict(reused=reused, newly_scored=len(missing), identity=checkpoints.identity if checkpoints else None),
         sources=comparisons, revision=manifest["revision"], library_sha256=manifest["library_sha256"],
@@ -669,8 +698,8 @@ def main(argv=None):
         raw_tables_persisted=False)
     atomic_write_json(root / "comparison.json", evidence)
     if args.publish_experiment:
-        if not accepted or maxima_comparison["stocks_without_signed_arrays"]:
-            raise ValueError("experiment publication requires a passing comparator and complete signed order maxima coverage")
+        if not accepted or maxima_comparison["stocks_without_signed_arrays"] or f40_comparison["stocks_without_signed_edges"]:
+            raise ValueError("experiment publication requires passing comparisons, order maxima, and F40 edge coverage")
         from _szse344_cpp_publication import publish_experiment_panels
         def validate_readback(expected, actual):
             if exact_panel_difference(expected, actual, model_columns):
@@ -681,7 +710,7 @@ def main(argv=None):
         published = publish_experiment_panels(args.publish_experiment, root / "publish-stage",
             day=day, manifest=mirror.manifest, scientific_identity=baseline["identity"]["scientific_identity"],
             execution=execution, panels=panels, audits=audits, merged=merged, order_maxima_path=maxima_path,
-            production_audit=daily_method_audit, evidence=evidence, resources=resources,
+            f40_audit_path=f40_path, production_audit=daily_method_audit, evidence=evidence, resources=resources,
             validate_readback=validate_readback, started=active_started)
         atomic_write_json(root / "publication.json", published)
     print(json.dumps(dict(date=day, accepted=accepted, rows=len(codes), comparison=str(root / "comparison.json"),
