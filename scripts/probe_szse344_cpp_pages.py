@@ -1448,7 +1448,35 @@ def native_stock_output_identities(encoded):
     return identities
 
 
-def compare_stock_input_order(exe, day, code, tables, *, peers, runtime_path):
+def find_tied_input_order(tables, target, *, maximum_variants=64):
+    from itertools import combinations, islice
+
+    from algobench.formal_exactness import identities_sha256
+
+    current = {name: frame_exactness_identity(frame) for name, frame in tables.items()}
+    groups = {name: [idx for idx in frame.groupby(["channel_no", "seq"], sort=False, dropna=False).indices.values()
+                    if len(idx) > 1] for name, frame in tables.items()}
+    alternatives = sum(len(idx) * (len(idx) - 1) // 2 for pairs in groups.values() for idx in pairs)
+    receipt = dict(target_sha256=target, original_sha256=identities_sha256(current),
+        tied_key_groups={name: len(pairs) for name, pairs in groups.items()},
+        possible_single_swaps=alternatives, tested=0, matched=False)
+    if receipt["original_sha256"] == target:
+        return dict(receipt, matched=True, swap=None), tables
+    swaps = ((name, int(i), int(j)) for name, pairs in groups.items() for positions in pairs
+             for i, j in combinations(positions, 2))
+    for name, i, j in islice(swaps, maximum_variants):
+        frame = tables[name]
+        positions = np.arange(len(frame))
+        positions[i], positions[j] = j, i
+        reordered = frame.iloc[positions].reset_index(drop=True)
+        candidate = dict(current, **{name: frame_exactness_identity(reordered)})
+        receipt["tested"] += 1
+        if identities_sha256(candidate) == target:
+            return dict(receipt, matched=True, swap=dict(table=name, positions=[i, j])), dict(tables, **{name: reordered})
+    return receipt, None
+
+
+def compare_stock_input_order(exe, day, code, tables, *, peers, runtime_path, order_reference=None):
     from algobench.formal_engine import load_frozen_gate_bundle
     from algobench.formal_exactness import frame_input_identities, identities_sha256
     from algobench.formal_price_units import resolve_quote_tick_metadata
@@ -1468,9 +1496,15 @@ def compare_stock_input_order(exe, day, code, tables, *, peers, runtime_path):
     expected = native_stock_output_identities(run_page(exe, original, options, timeout=240))
     grouped, grouped_queries = stock_day(day, code, peers=peers)
     variants = {}
-    for label, data, page_size in (
+    cases = [
             ("grouped_gateway", grouped, 65536),
-            ("reversed_rows", {name: frame.iloc[::-1].reset_index(drop=True) for name, frame in tables.items()}, 1024)):
+            ("reversed_rows", {name: frame.iloc[::-1].reset_index(drop=True) for name, frame in tables.items()}, 1024)]
+    order_search = None
+    if order_reference:
+        order_search, reordered = find_tied_input_order(tables, order_reference)
+        if order_search["matched"]:
+            cases.append(("reference_tied_order", reordered, 65536))
+    for label, data, page_size in cases:
         identities = {name: frame_input_identities(frame) for name, frame in data.items()}
         delta = {kind: [name for name in TABLES if reference[name][kind] != identities[name][kind]]
                  for kind in ("ordered", "multiset")}
@@ -1485,7 +1519,7 @@ def compare_stock_input_order(exe, day, code, tables, *, peers, runtime_path):
         single_stock_input_ordered_sha256=identities_sha256({name: row["ordered"] for name, row in reference.items()}),
         single_stock_row_profile=row_profile(tables), single_stock_output_sha256=expected,
         single_stock_pages=original_pages, grouped_query_peers=list(peers),
-        grouped_queries=grouped_queries, comparisons=variants, raw_tables_persisted=False)
+        grouped_queries=grouped_queries, comparisons=variants, tied_order_search=order_search, raw_tables_persisted=False)
 
 
 def compare_scored_orders(exe, day, code, tables, page_rows, *, runtime_path, reference, hot_root, proxies=False,
@@ -2201,6 +2235,7 @@ def main():
     run.add_argument("--opening-proxy-orders", action="store_true")
     run.add_argument("--opening-full-orders", action="store_true")
     run.add_argument("--input-order-peers", nargs="+")
+    run.add_argument("--compare-tied-order-to-sha256")
     run.add_argument("--scored-order-reference-config", type=Path)
     run.add_argument("--accepted-reference", type=Path)
     run.add_argument("--reference-hot-root", type=Path)
@@ -2283,6 +2318,10 @@ def main():
             parser.error("input-order comparison needs one stock and up to eight distinct grouped-query peers")
         check_auxiliary_dependencies(manifest, phase=True)
         check_assignment_dependency(manifest)
+    if args.compare_tied_order_to_sha256:
+        target = args.compare_tied_order_to_sha256
+        if not args.input_order_peers or len(target) != 64 or any(ch not in "0123456789abcdef" for ch in target):
+            parser.error("tied-order search requires a lowercase SHA-256 digest and a stock input-order comparison")
     if args.date:
         day, code = args.date, args.code
         data, queries = stock_day(day, code)
@@ -2290,7 +2329,7 @@ def main():
         cases = {"raw_page_batches": compare_stock(exe, day, code, data, 65536)}
         if args.input_order_peers:
             cases["opening_input_order"] = compare_stock_input_order(exe, day, code, data,
-                peers=args.input_order_peers, runtime_path=args.runtime)
+                peers=args.input_order_peers, runtime_path=args.runtime, order_reference=args.compare_tied_order_to_sha256)
         if args.opening_fifo:
             cases["opening_fifo"] = compare_fifo(exe, day, code, data, 65536)
         if args.opening_impacts:

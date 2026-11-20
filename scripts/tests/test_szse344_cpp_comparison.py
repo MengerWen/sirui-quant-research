@@ -8,7 +8,10 @@ import pytest
 
 from algobench.formal_raw_consensus_audit import maximum_audit
 from algobench.formal_production_audit import daily_production_audit
-from probe_szse344_cpp_pages import compare_opening_attribution, native_stock_output_identities, reference_opening_attribution
+from algobench.formal_exactness import frame_exactness_identity, identities_sha256
+from probe_szse344_cpp_pages import (
+    compare_opening_attribution, find_tied_input_order, native_stock_output_identities, reference_opening_attribution,
+)
 import run_szse344_cpp_aux_day as day_run
 from run_szse344_cpp_aux_day import exact_panel_difference
 
@@ -57,6 +60,17 @@ def test_input_order_comparison_checks_edge_weight_independently_of_stage_time()
     assert packet(0.5, 108) == original
     changed = packet(np.nextafter(0.5, 1.0), 108)
     assert [column for column in original if original[column] != changed[column]] == ["f40_matching_edges"]
+
+
+def test_tied_order_search_recovers_the_exact_historical_identity_without_editing_values():
+    order = pd.DataFrame(dict(channel_no=[1, 1, 1], seq=[1, 1, 2],
+                              order_id=[2**53 + 1, 2**53 + 2, 2**53 + 3]))
+    accepted = order.iloc[[1, 0, 2]].reset_index(drop=True)
+    target = identities_sha256({"order": frame_exactness_identity(accepted)})
+    result, variant = find_tied_input_order({"order": order}, target)
+    assert result["swap"] == dict(table="order", positions=[0, 1])
+    pd.testing.assert_frame_equal(variant["order"], accepted)
+    assert order.order_id.iat[0] == 2**53 + 1
 
 
 def test_order_attribution_detects_changed_tied_members_with_the_same_maxima_and_counts():
