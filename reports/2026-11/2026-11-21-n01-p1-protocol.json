@@ -1,0 +1,226 @@
+{
+  "protocol_id": "n01-p1-v1",
+  "frozen_on": "2026-11-21",
+  "timezone": "Asia/Shanghai",
+  "calendar": {
+    "id": "n01-calendar-v1",
+    "path": "2026-11-21-n01-p1-calendar.csv",
+    "sha256_lf": "36c545283ba7a62cf8451643764a5c235dcb1df5d88d9e2c1db6c6c9d5197b08",
+    "key": [
+      "date"
+    ],
+    "date_rows": 566,
+    "source_receipt": "2026-11-13-csi2000-pit-audit/probe.json",
+    "source_receipt_check": "trading-calendar",
+    "source_compressed_sha256": "89b74e717a0feed1548321025aa2cafb22e9b86431186875d9129f26c476ef6c",
+    "source_payload_sha256": "7d1920b9614e673fda88dda1f4d6de142113883dd44a546bd53c91f47210efc1",
+    "segments": [
+      {
+        "id": "development_oof",
+        "r01_id": "oof",
+        "start": "2024-07-01",
+        "end": "2025-09-30",
+        "days": 308
+      },
+      {
+        "id": "historical_176",
+        "r01_id": "test_seen",
+        "start": "2025-10-09",
+        "end": "2026-06-30",
+        "days": 176
+      },
+      {
+        "id": "historical_82",
+        "r01_id": "test_unseen",
+        "start": "2026-07-01",
+        "end": "2026-10-30",
+        "days": 82
+      },
+      {
+        "id": "independent",
+        "start": null,
+        "end": null,
+        "days": 0
+      }
+    ]
+  },
+  "pairing": {
+    "id": "n01-pairs-v1",
+    "markets": [
+      "XSHG",
+      "XSHE"
+    ],
+    "stock_day": [
+      "decision_date",
+      "exchange",
+      "code"
+    ],
+    "opportunity_pair": [
+      "comparison_id",
+      "decision_date",
+      "exchange",
+      "code",
+      "pair_slot_id"
+    ],
+    "score_row": [
+      "run_id",
+      "decision_date",
+      "exchange",
+      "code",
+      "decision_slot_id"
+    ],
+    "label_row": [
+      "label_id",
+      "decision_date",
+      "exchange",
+      "code",
+      "decision_slot_id"
+    ],
+    "account_pair": [
+      "comparison_id",
+      "account_scope",
+      "account_date"
+    ],
+    "account_row": [
+      "run_id",
+      "account_scope",
+      "account_date"
+    ],
+    "market_amount_row": [
+      "run_id",
+      "account_scope",
+      "account_date",
+      "exchange"
+    ],
+    "order_row": [
+      "run_id",
+      "order_id"
+    ],
+    "fill_row": [
+      "run_id",
+      "order_id",
+      "fill_seq"
+    ],
+    "timing_registration_required": [
+      "line_id",
+      "exchange",
+      "decision_slot_id",
+      "feature_window_id",
+      "feature_event_cutoff_ts",
+      "information_cutoff_ts",
+      "decision_ts",
+      "order_release_ts",
+      "earliest_fill_ts",
+      "entry_start_ts",
+      "entry_end_ts",
+      "exit_start_ts",
+      "exit_end_ts",
+      "label_id",
+      "label_start_ts",
+      "label_end_ts",
+      "label_available_ts"
+    ]
+  },
+  "account": {
+    "initial_equity_cny": 100000000,
+    "anchor_stock_weight": 0.5,
+    "anchor_cash_weight": 0.5,
+    "base_position_rule": "B7",
+    "initialization": "from_cash_same_B7_orders",
+    "cash_interest_rate": 0,
+    "financing": false,
+    "external_cash_flows": false,
+    "primary_scope": "combined",
+    "ranking": "within_exchange"
+  },
+  "execution": {
+    "id": "n01-execution-v1",
+    "reference_revision": "982612fd3f8964fe2c794c12c3c53acca71f78fe",
+    "reference_path": "scripts/intraday_execution_scenarios.py",
+    "sessions": "continuous_auction",
+    "window_end_exclusive": true,
+    "order_latency_seconds": 1,
+    "twap_slice_seconds": 3,
+    "max_snapshot_gap_seconds": 9,
+    "participation_rate": 0.1,
+    "buy_fee_rate": 0.00009,
+    "sell_fee_rate": 0.00059,
+    "apply_to_lines": [
+      "intraday",
+      "overnight"
+    ],
+    "apply_to_legs": [
+      "buy",
+      "sell"
+    ],
+    "scenarios": [
+      {
+        "id": "n01-opposite-twap-v1",
+        "role": "primary",
+        "r02_id": "opposite_twap"
+      },
+      {
+        "id": "n01-interval-vwap-v1",
+        "role": "neutral_sensitivity",
+        "r02_id": "interval_vwap"
+      },
+      {
+        "id": "n01-own-queue-twap-v1",
+        "role": "optimistic_queue_sensitivity",
+        "r02_id": "own_queue_twap"
+      }
+    ]
+  },
+  "legacy_anchor": {
+    "qualifier": "historical_only",
+    "feature_event_cutoff": "09:35:00",
+    "scheduled_decision": "09:35:00",
+    "example_release_if_ready": "09:35:00",
+    "earliest_fill_if_released_on_schedule": "09:35:01",
+    "entry_window": [
+      "09:35:00",
+      "09:36:00"
+    ],
+    "morning_exit_window": [
+      "11:00:00",
+      "11:30:00"
+    ],
+    "close_exit_window": [
+      "14:27:00",
+      "14:57:00"
+    ]
+  },
+  "required_upstream": {
+    "intraday_timing": "N07-p1",
+    "overnight_timing": "N08-p1",
+    "intraday_label": "N01-p2",
+    "overnight_label": "N01-p3",
+    "intraday_execution_inputs": "N04-p2",
+    "overnight_execution_inputs": "N04-p3"
+  },
+  "source_identities": {
+    "r01_report": "2026-11-18-intraday-roadmap-r01-inputs-and-evaluation.md",
+    "r01_base_receipt": "2026-11-16-csi2000-baseline-implementation-evidence/run-receipt.json",
+    "r01_legacy_fill_receipt": "2026-11-11-baseline-fill-rules-rerun.json",
+    "r02_report": "2026-11-18-intraday-roadmap-r02-execution-scenarios.md",
+    "r05_report": "2026-11-19-intraday-r05-attribution-followup.md",
+    "r05_strict_close_receipt": "2026-11-19-intraday-r05-attribution-followup-evidence/strict-close-vwap-full.json",
+    "r07_receipt": "2026-11-18-intraday-roadmap-r07-readback.json",
+    "models": {
+      "XSHG": {
+        "id": "sse340-baseline-v1",
+        "registration": "2026-11-09-model-sse340-baseline-registration.json",
+        "registration_git_blob_sha256": "9adb0fe811eb11590ff49e3ed26741ecc09b8e00f4aa6cbf1a654c3e0fcd42be",
+        "preparation_manifest_sha256": "fa64e1089c5b3ca5aa2aabbe7aa65e0bb7c35a64379cbeb98a03aa63f38a35a6",
+        "legacy_label_collection_sha256": "3233be64d5542a4e4e72617aff6fafa771269aa0907055834e927d9f182552c1"
+      },
+      "XSHE": {
+        "id": "szse344-baseline-v1",
+        "registration": "2026-11-08-model-szse344-baseline-registration.json",
+        "registration_git_blob_sha256": "f321b99d03d16b509b833c393ef64957b60da0c6ce78cf9f4ff8726a9c55810c",
+        "preparation_manifest_sha256": "382d21ee31e94cedc61b0f12be12733ce9f0150accff359d9c88c12bf17e21bc",
+        "legacy_label_collection_sha256": "75d55670c8f2feaea7e0a1f9a8b3b3df6deb96c7beb6b200bba9bc58e39941e5"
+      }
+    }
+  }
+}

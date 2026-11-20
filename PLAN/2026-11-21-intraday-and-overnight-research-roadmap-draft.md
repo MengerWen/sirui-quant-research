@@ -34,7 +34,7 @@
 
 ### ① 评价口径与新时点收益标签
 
-[N01 整项与分阶段 Prompt](2026-11-21-intraday-and-overnight-research-roadmap.html#N01-start)
+[N01 整项与分阶段 Prompt](2026-11-21-intraday-and-overnight-research-roadmap.html#N01-start) · [N01-p1 冻结协议、共同日历与成交情景](../reports/2026-11/2026-11-21-n01-p1-comparison-protocol.md)
 
 - **研究问题**　怎样区分模型挑对了股票、交易设置用好了资金，以及底仓本身随市场上涨带来的收益？
 - **依赖**　先独立冻结共同口径；日内与隔日的时序分别由 N07、N08 提供，按市场和窗口交数值标签。
