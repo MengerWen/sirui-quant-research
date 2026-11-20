@@ -58,13 +58,20 @@ struct OpeningPairWinner {
     std::int64_t old_queue_ahead, new_queue_ahead;
 };
 
+struct ChainOrderPrestate {
+    std::int64_t id;
+    double price, best_own, marketability;
+};
+
 struct OpeningPairWinners {
     CandidateCounts counts;
     std::vector<OpeningPairWinner> rows;
+    std::vector<ChainOrderPrestate> order_prestate;
 };
 
 OpeningPairWinners match_opening_candidates(std::span<const Event> events, const ReplayPlan& plan,
-    std::int64_t day, CandidateOptions options, std::span<const std::byte> signature);
+    std::int64_t day, CandidateOptions options, std::span<const std::byte> signature,
+    bool capture_chain_context = false);
 
 struct RepostDirection {
     std::array<double, 13> value, numerator;

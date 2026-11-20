@@ -651,9 +651,10 @@ std::shared_ptr<arrow::RecordBatch> encode_opening_candidates(const std::vector<
     if (mode == "opening-chains") {
         const szse344::ChainOptions scales{parse_number<double>(config[8]), parse_number<double>(config[9]),
             parse_number<double>(config[10]), parse_number<std::int64_t>(config[11]),
-            parse_number<double>(config[12]), parse_number<double>(config[13])};
+            parse_number<double>(config[12]), parse_number<double>(config[13]),
+            parse_number<double>(config[14]), parse_number<double>(config[15])};
         options.capture_fifo = true;
-        const auto winners = szse344::match_opening_candidates(events, plan, day, options, signature);
+        const auto winners = szse344::match_opening_candidates(events, plan, day, options, signature, true);
         const auto factors = szse344::opening_chain_factors(events, plan, day, winners, scales);
         return encode_directional_factors(factors)->ReplaceSchemaMetadata(arrow::key_value_metadata(
             {"components", "valid_paths", "edges"},
@@ -709,7 +710,7 @@ int option_count(std::string_view mode) {
     if (mode == "opening-scored" || mode == "opening-matched") return 8;
     if (mode == "opening-repost") return 14;
     if (mode == "opening-impact-responses") return 13;
-    if (mode == "opening-chains") return 14;
+    if (mode == "opening-chains") return 16;
     if (mode == "opening-f40-candidates") return 12;
     if (mode == "opening-aggressive") return 6;
     if (mode == "opening-impacts") return 0;

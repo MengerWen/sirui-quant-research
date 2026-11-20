@@ -3,6 +3,8 @@
 #include <algorithm>
 #include <array>
 #include <cmath>
+#include <initializer_list>
+#include <limits>
 #include <span>
 #include <stdexcept>
 
@@ -29,6 +31,17 @@ struct CompensatedSum {
     }
     double value() const { return correction != 0.0 && std::isfinite(correction) ? sum+correction : sum; }
 };
+
+inline double geometric_mean(std::initializer_list<double> values) {
+    if (values.size() == 0 || std::any_of(values.begin(), values.end(),
+        [](double value) { return !std::isfinite(value) || value < 0.0; })) {
+        return std::numeric_limits<double>::quiet_NaN();
+    }
+    if (std::find(values.begin(), values.end(), 0.0) != values.end()) return 0.0;
+    CompensatedSum total;
+    for (auto value : values) total.add(std::log(value));
+    return std::exp(total.value() / static_cast<double>(values.size()));
+}
 
 inline double numpy_pairwise_sum(std::span<const double> values) {
     if (values.size() < 8) {

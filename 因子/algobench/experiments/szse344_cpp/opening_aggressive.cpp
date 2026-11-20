@@ -88,14 +88,6 @@ std::vector<OrderState> prepare(std::span<const Event> events, const ReplayPlan&
 
 double sat(double value, double scale) { return 1.0 - std::exp(-value/scale); }
 
-double geometric(std::array<double, 3> values) {
-    if (std::any_of(values.begin(), values.end(), [](double x) { return !std::isfinite(x) || x < 0; })) return missing;
-    if (std::find(values.begin(), values.end(), 0.0) != values.end()) return 0.0;
-    opening_math::CompensatedSum total;
-    for (auto x : values) total.add(std::log(x));
-    return std::exp(total.value()/3.0);
-}
-
 struct Component {
     std::array<double, 2> scores;
     std::int64_t anchor;
@@ -147,8 +139,8 @@ Component score(std::span<const std::size_t> members, std::span<const OrderState
     const auto state = (0.0+opening_math::numpy_pairwise_sum(response))/links;
     const auto volume = alignment_count ? alignment.value()/static_cast<double>(alignment_count) : 0.0;
     const auto length = sat(links, options.length_scale);
-    const auto child = length*geometric({link_quality, stability, completion})*(0.5+0.5*std::max(state, volume));
-    return {{length*geometric({link_quality, stability, depth}), child}, anchor};
+    const auto child = length*opening_math::geometric_mean({link_quality, stability, completion})*(0.5+0.5*std::max(state, volume));
+    return {{length*opening_math::geometric_mean({link_quality, stability, depth}), child}, anchor};
 }
 }  // namespace
 
