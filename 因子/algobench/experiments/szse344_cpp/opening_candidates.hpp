@@ -29,6 +29,7 @@ struct CandidateEdge {
     std::array<double, 3> quantity_log_inputs;
     std::uint32_t flags;
     std::uint8_t mode;
+    double remaining_before, replacement_qty;
 };
 
 // Return false to stop after this row without visiting the remaining windows.
@@ -83,10 +84,16 @@ struct OpeningRepostFactors {
     std::array<RepostDirection, 2> directions;
 };
 
+struct OpeningRetreat {
+    std::int64_t order_id, action_time;
+    double score;
+};
+
 OpeningRepostFactors opening_repost_factors(std::span<const Event> events, const ReplayPlan& plan,
     std::int64_t day, CandidateOptions options, std::span<const std::byte> signatures,
     double refresh_ticks, double price_ticks, double priority_price_ticks, double priority_queue_scale,
-    const OpeningOrderScoreSink& scores = {});
+    const OpeningOrderScoreSink& scores = {}, std::vector<OpeningRetreat>* retreat = nullptr,
+    double retreat_quantity_scale = 1.0);
 
 constexpr std::size_t impact_response_factors = 6;
 

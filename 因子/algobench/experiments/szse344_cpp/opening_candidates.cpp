@@ -326,7 +326,8 @@ CandidateScan scan_stock(StockColumns& stock, const CandidateOptions& options, c
                     options.capture_fifo ? stock.cancel_ahead[row.cancel] : -1,
                     options.capture_fifo ? stock.order_ahead[row.replacement] : -1,
                     row.replacement,
-                    {}, {}, row.flags, row.mode};
+                    {}, {}, row.flags, row.mode, floating[StockColumns::remaining_before][row.cancel],
+                    floating[StockColumns::submit_qty][row.replacement]};
                 std::copy_n(row.values, edge.values.size(), edge.values.begin());
                 if (options.prepare_score_log_inputs) {
                     const auto quantity = floating[StockColumns::submit_qty][row.replacement];
@@ -491,10 +492,11 @@ OpeningPairWinners match_opening_candidates(std::span<const Event> events, const
 OpeningRepostFactors opening_repost_factors(std::span<const Event> events, const ReplayPlan& plan,
     std::int64_t day, CandidateOptions options, std::span<const std::byte> signatures,
     double refresh_ticks, double price_ticks, double priority_price_ticks, double priority_queue_scale,
-    const OpeningOrderScoreSink& scores) {
+    const OpeningOrderScoreSink& scores, std::vector<OpeningRetreat>* retreat, double retreat_quantity_scale) {
     if (signatures.size() != 3 * signature_bytes || !(refresh_ticks > 0) || !std::isfinite(refresh_ticks)
         || !(price_ticks > 0) || !std::isfinite(price_ticks) || !(priority_price_ticks > 0)
-        || !std::isfinite(priority_price_ticks) || !(priority_queue_scale > 0) || !std::isfinite(priority_queue_scale)) {
+        || !std::isfinite(priority_price_ticks) || !(priority_queue_scale > 0) || !std::isfinite(priority_queue_scale)
+        || (retreat && (!(retreat_quantity_scale > 0) || !std::isfinite(retreat_quantity_scale)))) {
         throw std::invalid_argument("invalid opening repost factor parameters");
     }
     std::array<Signature, 3> params;
@@ -509,7 +511,7 @@ OpeningRepostFactors opening_repost_factors(std::span<const Event> events, const
     const auto start = day + opening_time;
     const auto end = start + 300 * 1000000000LL;
     struct RepostOrder {
-        std::int64_t id;
+        std::int64_t id, submitted;
         Side side;
         std::int64_t last_cancel = -1;
         std::array<DirectionalContribution, 13> factors;
@@ -522,7 +524,7 @@ OpeningRepostFactors opening_repost_factors(std::span<const Event> events, const
         const auto& source = plan.orders[plan.slots[i].first];
         if (event.kind == Kind::order && is_observable_opening_event(event, source)) {
             owner.emplace(event.id, orders.size());
-            orders.push_back({event.id, source.side, -1, {}});
+            orders.push_back({event.id, event.timestamp, source.side, -1, {}});
         } else if (event.kind == Kind::cancel && is_observable_opening_event(event, source)) {
             auto match = owner.find(event.id);
             if (match != owner.end()) orders[match->second].last_cancel = event.timestamp;
@@ -538,6 +540,7 @@ OpeningRepostFactors opening_repost_factors(std::span<const Event> events, const
         double delta = 0;
         std::int64_t old_ahead = -1, new_ahead = -1;
         double directed = missing;
+        double remaining = 0.0, replacement_qty = 0.0;
     };
     std::array<Winner, 10> winners{};
     constexpr std::size_t priority_column = 8, execution_column = 9;
@@ -559,6 +562,14 @@ OpeningRepostFactors opening_repost_factors(std::span<const Event> events, const
         if (std::isfinite(execution.value)) {
             credit(cancel_id, 12, execution.value);
             credit(execution.replacement_id, 12, execution.value);
+        }
+        const auto& picked = winners[0];
+        if (retreat && std::isfinite(picked.value)) {
+            const auto reduction = std::max(picked.remaining - picked.replacement_qty, 0.0) / picked.remaining;
+            const auto retreat_ticks = std::isfinite(picked.directed) ? std::max(-picked.directed, 0.0) : 0.0;
+            const auto ts = orders[owner.at(picked.replacement_id)].submitted;
+            retreat->push_back({cancel_id, std::min(ts, cancel_time),
+                std::max(1.0 - std::exp(-retreat_ticks / price_ticks), 1.0 - std::exp(-reduction / retreat_quantity_scale))});
         }
         const auto& priority = winners[priority_column];
         if (std::isfinite(priority.value) && priority.old_ahead >= 0 && priority.new_ahead >= 0
@@ -587,7 +598,7 @@ OpeningRepostFactors opening_repost_factors(std::span<const Event> events, const
             && std::tie(edge.values[5], edge.new_order_sequence, edge.new_order_id)
              < std::tie(current.delta, current.replacement_sequence, current.replacement_id))) {
             current = {score, edge.new_order_id, edge.new_order_sequence, edge.values[5],
-                edge.old_queue_ahead, edge.new_queue_ahead, edge.values[9]};
+                edge.old_queue_ahead, edge.new_queue_ahead, edge.values[9], edge.remaining_before, edge.replacement_qty};
         }
     };
     constexpr std::size_t tile_size = 65536;

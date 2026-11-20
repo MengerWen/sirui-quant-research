@@ -48,7 +48,7 @@ struct OpeningScoredOrderOptions {
 };
 
 std::vector<OpeningScoredOrder> opening_scored_orders(std::span<const Event> events, const ReplayPlan& plan,
-    std::int64_t day, const OpeningScoredOrderOptions& options);
+    std::int64_t day, const OpeningScoredOrderOptions& options, std::vector<OpeningRetreat>* retreat = nullptr);
 
 inline constexpr std::array opening_consensus_columns{
     "f54_algo_union_strength", "f55_algo_family_breadth", "f56_algo_second_strongest_family", "f57_algo_third_strongest_family"};
@@ -66,6 +66,17 @@ inline constexpr std::array opening_window_columns{
     "f90_algo_max_drawdown_strength", "f135_algo_max_runup_strength", "f91_algo_trade_price_concentration",
     "f92_algo_trade_direction_price_change_alignment", "f93_algo_spread_normalized_realized_volatility",
     "f94_algo_detected_jump_path_share", "f95_algo_trade_count_impact_illiquidity", "f96_algo_time_weighted_spread_wide"};
+inline constexpr std::array opening_purpose_columns{
+    "f98_maker_wide_spread", "f99_maker_refresh", "f100_maker_depletion_refill", "f101_maker_against_book",
+    "f103_maker_balanced_sides", "f104_stale_quote_refresh", "f105_queue_competition",
+    "f106_taker_aggressive", "f107_taker_depth_consuming", "f108_taker_multilevel_sweep",
+    "f109_taker_child_execution", "f110_taker_buy_pressure", "f111_taker_sell_pressure",
+    "f112_trend_execution_buy", "f113_trend_execution_sell", "f114_counterflow_buy_liquidity",
+    "f115_counterflow_sell_liquidity", "f118_withdraw_spread_widening", "f119_withdraw_volatility_jump",
+    "f120_withdraw_imbalance_flip", "f121_cancel_impact_signed_250ms", "f122_cancel_impact_abs_250ms",
+    "f123_algo_refill_100ms", "f124_algo_refill_500ms", "f125_algo_refill_1000ms",
+    "f126_algo_shock_withdrawal", "f127_algo_herding_follow", "f128_algo_herding_contrarian",
+    "f131_maker_minus_taker", "f132_refill_minus_withdrawal", "f133_directional_taker_net"};
 
 struct MechanismRow {
     std::array<double, 4> family;
@@ -78,9 +89,11 @@ struct ProxyColumns {
     std::array<std::array<double, opening_consensus_columns.size()>, 2> consensus;
     std::array<std::array<double, opening_context_columns.size()>, 2> contexts;
     std::array<std::array<double, opening_window_columns.size()>, 2> windows;
+    std::array<std::array<double, opening_purpose_columns.size()>, 2> purposes;
 };
 
 ProxyColumns reduce_opening_proxies(std::span<const Event> events, const ReplayPlan& plan, std::int64_t day,
-    std::span<const OpeningScoredOrder> orders, const OpeningContextOptions& context_options, double lambda_rv);
+    std::span<const OpeningScoredOrder> orders, const OpeningContextOptions& context_options, double lambda_rv,
+    std::span<const OpeningRetreat> retreat = {}, double depletion_scale = 0.0);
 
 }  // namespace szse344

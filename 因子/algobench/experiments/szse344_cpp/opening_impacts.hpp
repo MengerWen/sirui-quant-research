@@ -42,6 +42,22 @@ using TemplateEventVisitor = std::function<void(std::size_t factor, Side side, T
 void visit_opening_template_events(std::span<const Event> events, const ReplayPlan& plan,
     std::int64_t day, const TemplateEventVisitor& visitor);
 
+struct PurposeMarketInput {
+    std::int64_t order_id, action_time;
+};
+
+struct PurposeMarketEvidence {
+    std::int64_t order_id;
+    std::array<double, 3> submission_liquidity, withdrawal_strength;
+    double action_liquidity, directional_strength, cancel_impact, refill;
+    int directional_sign;
+    bool recovery_observed, shock_feed_known;
+};
+
+std::vector<PurposeMarketEvidence> build_opening_purpose_market(std::span<const Event> events,
+    const ReplayPlan& plan, std::int64_t day, std::span<const PurposeMarketInput> orders,
+    double tick, double wall, double event_scale, double depletion_scale);
+
 struct OpeningOrderContext {
     std::int64_t order_id;
     std::array<double, 28> values;

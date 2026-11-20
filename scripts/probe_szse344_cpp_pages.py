@@ -1245,7 +1245,7 @@ def compare_order_contexts(exe, day, code, tables, page_rows, *, runtime, candid
         python_wall_seconds=reference_time, output_sha256=hashlib.sha256(result).hexdigest())
 
 
-def compare_scored_orders(exe, day, code, tables, page_rows, *, runtime_path, reference, hot_root, proxies=False):
+def compare_scored_orders(exe, day, code, tables, page_rows, *, runtime_path, reference, hot_root, proxies=False, purposes=False):
     from dataclasses import replace
 
     from algobench.formal_aggregation import HorizonSpec
@@ -1304,19 +1304,22 @@ def compare_scored_orders(exe, day, code, tables, page_rows, *, runtime_path, re
         groups["lambda40"]["values"]["lambda40"], 1024**3, params.same_level_theta_ticks, params.c_price,
         priority["c_priceprio"], priority["c_queue"], groups["lambda42"]["values"]["lambda42"],
         THETA_PRICE_TICKS, THETA_MARKETABILITY_TICKS))]
-    if proxies:
+    if proxies or purposes:
         binding = validate_structural_binding(runtime["structural_calibration"])
         if binding["content_sha256"] != runtime["structural_calibration_content_sha256"]:
             raise ValueError("opening proxy columns require the actual frozen structural binding")
-        depth_scale = resolve_stock_structural_scales(binding, code, date=day)["depth_scale"]
-        options.extend(map(str, (depth_scale, params.c_level_span, groups["lambda_RV"]["values"]["lambda_RV"], params.p)))
+        scales = resolve_stock_structural_scales(binding, code, date=day)
+        options.extend(map(str, (scales["depth_scale"], params.c_level_span, scales["lambda_rv"], params.p)))
+        if purposes:
+            options.append(str(scales["theta_p03"]))
     payload, pages, identities = envelope(tables, day, code, page_rows)
     started = time.perf_counter()
-    result = run_page(exe, payload, ("opening-proxy-orders" if proxies else "opening-scored-orders", *options), timeout=240)
+    mode = "opening-full-orders" if purposes else "opening-proxy-orders" if proxies else "opening-scored-orders"
+    result = run_page(exe, payload, (mode, *options), timeout=240)
     elapsed = time.perf_counter() - started
     with pa.ipc.open_stream(result) as stream:
         packet = stream.read_next_batch()
-    outputs = ["orders", "factors"] + (["proxies"] if proxies else [])
+    outputs = ["orders", "factors"] + (["proxies"] if proxies or purposes else [])
     if packet.num_rows != 1 or packet.column_names != outputs:
         raise ValueError("opening scored order output envelope differs")
     orders, factors = [pa.RecordBatch.from_struct_array(packet[name][0].values) for name in outputs[:2]]
@@ -1357,11 +1360,13 @@ def compare_scored_orders(exe, day, code, tables, page_rows, *, runtime_path, re
         if not 0 <= position < len(aliases):
             raise ValueError("unrecognized native scorer index")
         compare_direction(aliases[position], side, value)
-    if proxies:
+    if proxies or purposes:
         projected = pa.RecordBatch.from_struct_array(packet["proxies"][0].values)
         for alias, side, value in zip(projected["alias"].to_pylist(), projected["side"].to_numpy(),
                                       projected["value"].to_numpy(), strict=True):
             compare_direction(alias, side, value)
+    if purposes and matched != retained:
+        raise ValueError("opening source inventory differs from scope v3: " + repr(sorted(retained - matched)))
     return dict(orders=orders.num_rows, scorers=len(aliases), source_columns=len(matched),
         exact_columns=len(matched) - len(discrepancies), discrepancies=discrepancies,
         input_tables=identities, pages=pages, native_wall_seconds=elapsed,
@@ -1964,6 +1969,7 @@ def main():
     run.add_argument("--opening-order-contexts", action="store_true")
     run.add_argument("--opening-scored-orders", action="store_true")
     run.add_argument("--opening-proxy-orders", action="store_true")
+    run.add_argument("--opening-full-orders", action="store_true")
     run.add_argument("--accepted-reference", type=Path)
     run.add_argument("--reference-hot-root", type=Path)
     run.add_argument("--f40-assignment-budget-mib", type=int, default=0)
@@ -1994,7 +2000,8 @@ def main():
     if not args.candidate_reference_build and args.full_candidate_audit:
         parser.error("candidate configuration requires a reference build")
     uses_runtime = (args.cancel_lifecycle or args.candidate_reference_build or args.f40_episodes
-                    or args.aggressive_factors or args.opening_window_states or args.opening_scored_orders or args.opening_proxy_orders)
+                    or args.aggressive_factors or args.opening_window_states or args.opening_scored_orders
+                    or args.opening_proxy_orders or args.opening_full_orders)
     if uses_runtime and bool(args.runtime) != bool(args.date):
         parser.error("real factor comparisons require the frozen runtime")
     if args.runtime and not uses_runtime:
@@ -2029,7 +2036,7 @@ def main():
         parser.error("window state comparison requires a real stock")
     if args.opening_order_contexts and (not args.date or not args.candidate_reference_build):
         parser.error("order context comparison requires a real stock and an independent pair reference build")
-    if args.opening_scored_orders or args.opening_proxy_orders:
+    if args.opening_scored_orders or args.opening_proxy_orders or args.opening_full_orders:
         if not (args.date and args.opening_replay and args.accepted_reference and args.reference_hot_root):
             parser.error("scored order comparison requires a stock and accepted A source for that date")
         check_assignment_dependency(manifest)
@@ -2049,10 +2056,10 @@ def main():
         if args.opening_window_states:
             cases["opening_window_states"] = compare_window_states(exe, day, code, data, 65536,
                 runtime=json.loads(args.runtime.read_bytes()))
-        if args.opening_scored_orders or args.opening_proxy_orders:
+        if args.opening_scored_orders or args.opening_proxy_orders or args.opening_full_orders:
             cases["opening_scored_orders"] = compare_scored_orders(exe, day, code, data, 65536,
                 runtime_path=args.runtime, reference=args.accepted_reference, hot_root=args.reference_hot_root,
-                proxies=args.opening_proxy_orders)
+                proxies=args.opening_proxy_orders, purposes=args.opening_full_orders)
         if args.opening_bbo_matches or args.opening_response_templates:
             from algobench.formal_engine import load_frozen_gate_bundle
 

@@ -1,4 +1,5 @@
 #include "opening_scored_orders.hpp"
+#include "opening_math.hpp"
 #include "opening_window_states.hpp"
 #include "score_probe.hpp"
 
@@ -16,7 +17,7 @@ constexpr std::int64_t open = (9 * 3600 + 30 * 60) * 1000000000LL;
 }  // namespace
 
 std::vector<OpeningScoredOrder> opening_scored_orders(std::span<const Event> events, const ReplayPlan& plan,
-    std::int64_t day, const OpeningScoredOrderOptions& options) {
+    std::int64_t day, const OpeningScoredOrderOptions& options, std::vector<OpeningRetreat>* retreat) {
     std::vector<OpeningScoredOrder> rows;
     std::unordered_map<std::int64_t, std::size_t> by_id;
     for (const auto& order : plan.orders) {
@@ -43,7 +44,8 @@ std::vector<OpeningScoredOrder> opening_scored_orders(std::span<const Event> eve
 
     opening_cancel_lifecycle_factors(events, plan, day, options.cancellation, sink(cancel_begin, repost_begin - cancel_begin));
     opening_repost_factors(events, plan, day, options.candidate, options.repost, options.refresh_ticks, options.repost_price_ticks,
-        options.priority_price_ticks, options.priority_queue, sink(repost_begin, aggressive_begin - repost_begin));
+        options.priority_price_ticks, options.priority_queue, sink(repost_begin, aggressive_begin - repost_begin),
+        retreat, options.impact_response.quantity_reduction);
     opening_aggressive_factors(events, plan, day, options.aggressive, sink(aggressive_begin, chain_begin - aggressive_begin));
     {
         const auto winners = match_opening_candidates(events, plan, day, options.candidate, options.scoring, &options.impact_response);
@@ -88,8 +90,118 @@ std::vector<MechanismRow> opening_mechanisms(std::span<const OpeningScoredOrder>
 }
 
 #ifdef SZSE344_OPENING_PHASE
+namespace {
+using PurposeColumns = decltype(ProxyColumns::purposes);
+constexpr auto purpose_count = opening_purpose_columns.size();
+constexpr auto nan = std::numeric_limits<double>::quiet_NaN();
+
+PurposeColumns reduce_purposes(std::span<const Event> events, const ReplayPlan& plan, std::int64_t day,
+    std::span<const OpeningScoredOrder> orders, std::span<const OpeningOrderContext> contexts,
+    std::span<const MechanismRow> mechanisms, const OpeningContextOptions& options,
+    std::span<const OpeningRetreat> retreat, double depletion_scale) {
+    PurposeColumns result{};
+    if (orders.empty()) {
+        for (auto& side : result) side.fill(nan);
+        return result;
+    }
+    const auto start = day + open;
+    std::unordered_map<std::int64_t, std::size_t> by_id;
+    std::vector<PurposeMarketInput> requests(orders.size());
+    std::vector<bool> cancelled(orders.size());
+    std::vector<double> retreat_scores(orders.size());
+    std::vector<std::int64_t> retreat_time(orders.size(), std::numeric_limits<std::int64_t>::max());
+    for (std::size_t i = 0; i < orders.size(); ++i) by_id.emplace(orders[i].id, i);
+    for (std::size_t i = 0; i < events.size(); ++i) {
+        const auto& event = events[i];
+        if ((event.kind != Kind::order && event.kind != Kind::cancel) || event.timestamp < start
+                || !is_observable_opening_event(event, plan.orders[plan.slots[i].first])) continue;
+        const auto at = by_id.find(event.id);
+        if (at == by_id.end()) continue;
+        const auto index = at->second;
+        if (event.kind == Kind::order || !cancelled[index]) requests[index] = {event.id, event.timestamp};
+        if (event.kind == Kind::cancel) cancelled[index] = true;
+    }
+    for (const auto& candidate : retreat) {
+        const auto i = by_id.at(candidate.order_id);
+        if (candidate.score > retreat_scores[i]
+                || (candidate.score == retreat_scores[i] && candidate.action_time < retreat_time[i])) {
+            retreat_scores[i] = candidate.score;
+            retreat_time[i] = candidate.action_time;
+        }
+    }
+    for (std::size_t i = 0; i < orders.size(); ++i) {
+        if (retreat_scores[i] > mechanisms[i].family[0]) requests[i].action_time = retreat_time[i];
+    }
+    const auto market = build_opening_purpose_market(events, plan, day, requests, options.tick, options.wall_scale,
+        options.event_scale, depletion_scale);
+    std::array<std::array<std::vector<double>, purpose_count>, 2> columns;
+    std::array<std::array<std::vector<double>, 4>, 2> joint;
+    std::array<std::vector<double>, 2> all_pressures;
+    std::size_t joint_recovery = 0;
+    for (std::size_t i = 0; i < orders.size(); ++i) {
+        const auto& row = orders[i];
+        const auto& context = contexts[i];
+        const auto& m = mechanisms[i];
+        const auto& x = market[i];
+        const auto& k = context.values;
+        const auto& f = row.contributions;
+        const auto side = row.side == Side::buy ? 0 : 1;
+        const auto sign = static_cast<int>(row.side);
+        const auto strength = *std::max_element(m.family.begin(), m.family.end());
+        const auto cancel = m.family[0], refresh = std::max(f[12], f[35]), passive = k[5], aggressive = k[14];
+        const auto child = std::max({f[21], f[25], f[31]});
+        const auto retreat_score = std::max(cancel, retreat_scores[i]);
+        const auto lr = std::max(cancel, m.family[3]) * retreat_score;
+        const double aligned_pressure = strength * aggressive * k[8], trend = child * k[20];
+        const double counterflow = strength * passive * k[9], cancel_amount = strength * cancel;
+        const std::array<double, purpose_count> values{
+            strength * passive * k[0], refresh * passive, refresh * passive * x.refill,
+            strength * passive * std::max(-k[3], 0.0), 0.0,
+            std::max({f[12], f[30], f[42], f[43]}) * k[6], std::max(f[15], f[26]) * k[1],
+            strength * aggressive, strength * k[15], strength * k[16], child * aggressive,
+            side == 0 ? aligned_pressure : 0.0, side == 1 ? aligned_pressure : 0.0,
+            side == 0 ? trend : 0.0, side == 1 ? trend : 0.0,
+            side == 0 ? counterflow : 0.0, side == 1 ? counterflow : 0.0,
+            lr * x.withdrawal_strength[0], lr * x.withdrawal_strength[1], lr * x.withdrawal_strength[2],
+            (cancel_amount * sign) * x.cancel_impact, cancel_amount * std::abs(x.cancel_impact),
+            strength * passive * x.submission_liquidity[0], strength * passive * x.submission_liquidity[1],
+            strength * passive * x.submission_liquidity[2], strength * retreat_score * x.action_liquidity,
+            x.directional_sign == sign ? strength * x.directional_strength : 0.0,
+            x.directional_sign == -sign ? strength * x.directional_strength : 0.0, 0.0, 0.0, 0.0};
+        for (std::size_t j = 0; j < values.size(); ++j) columns[side][j].push_back(values[j]);
+        for (std::size_t j = 0; j < all_pressures.size(); ++j) all_pressures[j].push_back(values[11 + j]);
+        if (m.observed.any() && context.observed[5] && context.observed[14]) {
+            joint[side][0].push_back(strength * passive);
+            joint[side][1].push_back(strength * aggressive);
+        }
+        const bool refill_valid = x.recovery_observed && (row.observed[12] || row.observed[35]) && context.observed[5];
+        const bool withdrawal_valid = m.observed.any() && x.shock_feed_known;
+        if (refill_valid && withdrawal_valid) {
+            ++joint_recovery;
+            joint[side][2].push_back(values[2]);
+            joint[side][3].push_back(values[25]);
+        }
+    }
+    const auto sum = [](std::span<const double> rows) { return opening_math::numpy_pairwise_sum(rows); };
+    const auto total = static_cast<double>(orders.size());
+    const auto balance = std::min(sum(columns[0][0]), sum(columns[1][0])) / total;
+    const std::array pressures{sum(all_pressures[0]), sum(all_pressures[1])};
+    const auto pressure_sum = pressures[0] + pressures[1];
+    const auto contrast = [](double left, double right) { return left + right > 0.0 ? (left - right) / (left + right) : 0.0; };
+    for (std::size_t side = 0; side < result.size(); ++side) {
+        for (std::size_t j = 0; j < result[side].size(); ++j) result[side][j] = sum(columns[side][j]) / total;
+        result[side][4] = balance;
+        result[side][28] = contrast(sum(joint[side][0]), sum(joint[side][1]));
+        result[side][29] = joint_recovery / total >= .8 ? contrast(sum(joint[side][2]), sum(joint[side][3])) : nan;
+        result[side][30] = pressure_sum > 0.0 ? pressures[side] / pressure_sum : 0.0;
+    }
+    return result;
+}
+}  // namespace
+
 ProxyColumns reduce_opening_proxies(std::span<const Event> events, const ReplayPlan& plan, std::int64_t day,
-    std::span<const OpeningScoredOrder> orders, const OpeningContextOptions& context_options, double lambda_rv) {
+    std::span<const OpeningScoredOrder> orders, const OpeningContextOptions& context_options, double lambda_rv,
+    std::span<const OpeningRetreat> retreat, double depletion_scale) {
     const auto mechanisms = opening_mechanisms(orders);
     const auto contexts = build_opening_order_contexts(events, plan, day, context_options);
     const auto windows = opening_window_states(events, plan, day, context_options.tick, lambda_rv);
@@ -121,6 +233,9 @@ ProxyColumns reduce_opening_proxies(std::span<const Event> events, const ReplayP
         for (std::size_t i = 0; i < result.windows[side].size(); ++i) {
             result.windows[side][i] = windows.observed[i] ? result.consensus[side][0] * windows.values[i] : missing;
         }
+    }
+    if (depletion_scale > 0.0) {
+        result.purposes = reduce_purposes(events, plan, day, orders, contexts, mechanisms, context_options, retreat, depletion_scale);
     }
     return result;
 }

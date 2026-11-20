@@ -19,6 +19,17 @@ struct Level {
     std::int64_t price = 0, quantity = 0, top_quantity = 0;
 };
 
+double microprice(const Level& bid, const Level& ask) {
+    if (bid.price <= 0 || ask.price <= 0) return missing;
+    if (bid.quantity > INT64_MAX / ask.price || ask.quantity > INT64_MAX / bid.price
+            || ask.price * bid.quantity > INT64_MAX - bid.price * ask.quantity
+            || bid.quantity > INT64_MAX - ask.quantity) {
+        throw std::overflow_error("impact microprice numerator overflow");
+    }
+    return static_cast<double>(ask.price * bid.quantity + bid.price * ask.quantity)
+        / static_cast<double>(bid.quantity + ask.quantity);
+}
+
 template <class Book>
 Level top_levels(const Book& book) {
     if (book.empty()) return {};
@@ -45,9 +56,10 @@ struct Submission {
 };
 
 using ObservePrestate = std::function<void(std::size_t, std::size_t, const OpeningReplay&, const Snapshot&)>;
+using ObservePoststate = std::function<void(const DepthState&)>;
 
 std::vector<Snapshot> prestate(std::span<const Event> events, const ReplayPlan& plan, std::int64_t day,
-        const ObservePrestate& observe = {}) {
+        const ObservePrestate& observe = {}, const ObservePoststate& after = {}) {
     const auto start = day + (9 * 3600 + 30 * 60) * second;
     OpeningReplay replay(events, plan, day, static_cast<bool>(observe));
     std::vector<Snapshot> result;
@@ -60,6 +72,7 @@ std::vector<Snapshot> prestate(std::span<const Event> events, const ReplayPlan& 
         const auto [first, second_slot] = plan.slots[i];
         const auto& order = plan.orders[first];
         const auto& b = replay.depth();
+        const bool visible = event.timestamp >= start && is_observable_opening_event(event, order);
         if (event.timestamp >= start) {
             while (!recent.empty() && events[recent.front()].timestamp < event.timestamp-second) {
                 recent_quantity -= events[recent.front()].quantity;
@@ -68,19 +81,9 @@ std::vector<Snapshot> prestate(std::span<const Event> events, const ReplayPlan& 
             const auto bid = top_levels(b.bids), ask = top_levels(b.asks);
             const auto bid_size = static_cast<double>(bid.top_quantity), ask_size = static_cast<double>(ask.top_quantity);
             const auto depth = bid_size+ask_size;
-            double microprice = missing;
-            if (bid.price > 0 && ask.price > 0) {
-                if (bid.quantity > INT64_MAX/ask.price || ask.quantity > INT64_MAX/bid.price
-                        || ask.price*bid.quantity > INT64_MAX-bid.price*ask.quantity
-                        || bid.quantity > INT64_MAX-ask.quantity) {
-                    throw std::overflow_error("impact microprice numerator overflow");
-                }
-                microprice = static_cast<double>(ask.price*bid.quantity+bid.price*ask.quantity)
-                    / static_cast<double>(bid.quantity+ask.quantity);
-            }
-            if (is_observable_opening_event(event, order)) {
+            if (visible) {
                 result.push_back({bid, ask, bid.price && ask.price ? static_cast<double>(ask.price-bid.price) : missing,
-                    depth > 0 ? (bid_size-ask_size)/depth : missing, microprice, recent_quantity,
+                    depth > 0 ? (bid_size-ask_size)/depth : missing, microprice(bid, ask), recent_quantity,
                     static_cast<std::int64_t>(recent.size()), direction, i});
                 if (observe) observe(i, result.size() - 1, replay, result.back());
             }
@@ -107,6 +110,7 @@ std::vector<Snapshot> prestate(std::span<const Event> events, const ReplayPlan& 
             submissions[first].last_related = i;
         }
         replay.apply_next();
+        if (visible && after) after(replay.depth());
     }
     return result;
 }
@@ -545,6 +549,202 @@ OpeningOrderContext score_context(const Event& event, const Order& info, const O
     return result;
 }
 }  // namespace
+
+std::vector<PurposeMarketEvidence> build_opening_purpose_market(std::span<const Event> events,
+    const ReplayPlan& plan, std::int64_t day, std::span<const PurposeMarketInput> orders,
+    double tick, double wall, double event_scale, double depletion_scale) {
+    using Strength = std::array<double, 5>;
+    constexpr std::size_t liquidity = 0, widening = 1, volatility = 2, imbalance = 3, directional = 4;
+    constexpr auto absent = std::numeric_limits<std::size_t>::max();
+    for (auto scale : {tick, wall, event_scale, depletion_scale}) {
+        if (!std::isfinite(scale) || scale <= 0.0) throw std::invalid_argument("opening purpose scales must be positive");
+    }
+    opening_math::require_frozen_svml();
+    std::vector<PurposeMarketEvidence> output(orders.size());
+    std::vector<std::size_t> order_offsets, first_cancel(plan.orders.size(), absent);
+    std::vector<double> visible_qty, endpoint;
+    const auto visible = [](const auto& book, const Event& event, const Order& order) {
+        if (order.type == OrderType::market) return 0.0;
+        if (book.empty()) return missing;
+        const auto price = order.type == OrderType::own_best ? book.begin()->first : event.price;
+        if (price <= 0) return missing;
+        if (book.size() >= 5) {
+            const auto boundary = std::next(book.begin(), 4)->first;
+            if (order.side == Side::buy ? price < boundary : price > boundary) return 0.0;
+        }
+        return static_cast<double>(projects_opening_quantity(order) ? order.initial_quantity : event.quantity);
+    };
+    const auto tape = prestate(events, plan, day,
+        [&](auto index, auto offset, const OpeningReplay& replay, const Snapshot&) {
+            const auto& event = events[index];
+            const auto owner = plan.slots[index].first;
+            if (event.kind == Kind::order) {
+                if (order_offsets.size() >= orders.size() || orders[order_offsets.size()].order_id != event.id) {
+                    throw std::logic_error("opening purpose market order identity differs");
+                }
+                const auto& order = plan.orders[owner];
+                order_offsets.push_back(offset);
+                visible_qty.push_back(order.side == Side::buy ? visible(replay.depth().bids, event, order)
+                    : visible(replay.depth().asks, event, order));
+            } else if (event.kind == Kind::cancel && first_cancel[owner] == absent) {
+                first_cancel[owner] = offset;
+            }
+        },
+        [&](const DepthState& depth) {
+            if (depth.bids.empty() || depth.asks.empty()) {
+                endpoint.push_back(missing);
+                return;
+            }
+            const auto [bid, bid_qty] = *depth.bids.begin();
+            const auto [ask, ask_qty] = *depth.asks.begin();
+            endpoint.push_back(microprice({bid, bid_qty, 0}, {ask, ask_qty, 0}));
+        });
+    if (order_offsets.size() != orders.size() || endpoint.size() != tape.size()) {
+        throw std::logic_error("opening purpose scope differs from order or event axis");
+    }
+    if (tape.empty()) return output;
+    std::vector<std::int64_t> timestamps, sequence;
+    timestamps.reserve(tape.size());
+    sequence.reserve(tape.size());
+    for (const auto& state : tape) {
+        timestamps.push_back(events[state.event].timestamp);
+        sequence.push_back(events[state.event].sequence);
+    }
+    if (!std::is_sorted(timestamps.begin(), timestamps.end())) {
+        throw std::invalid_argument("opening purpose recovery requires ordered event times");
+    }
+    std::array<std::vector<Strength>, 2> strengths;
+    for (auto& side : strengths) side.reserve(tape.size());
+    visit_impacts(events, plan, tape, [&](const OpeningImpact& at) {
+        const auto& x = at.values;
+        const auto side = at.response_side == Side::buy ? 0 : 1;
+        strengths[side].push_back({std::max({x[4], x[5], x[1], x[8]}), x[8], x[11], x[10],
+            std::max({x[5], x[9], x[10]})});
+    });
+    const auto count = strengths[0].size();
+    if (count + 1 != tape.size() || count != strengths[1].size()) throw std::logic_error("opening purpose shock axis differs");
+    const auto own_side = [&](auto i) {
+        return plan.orders[plan.slots[tape[order_offsets[i]].event].first].side == Side::buy ? 0 : 1;
+    };
+    std::vector<std::size_t> queries(orders.size()), action_queries(orders.size());
+    std::iota(queries.begin(), queries.end(), 0);
+    std::iota(action_queries.begin(), action_queries.end(), 0);
+    std::stable_sort(action_queries.begin(), action_queries.end(),
+        [&](auto lhs, auto rhs) { return orders[lhs].action_time < orders[rhs].action_time; });
+    const auto strongest = [&](std::size_t side, std::size_t column, std::int64_t width, bool use_action, bool both,
+                                const auto& apply) {
+        const auto& axis = use_action ? action_queries : queries;
+        const auto& values = strengths[side];
+        std::deque<std::size_t> candidates;
+        std::size_t scan = 0;
+        for (auto index : axis) {
+            const auto stamp = use_action ? orders[index].action_time : timestamps[order_offsets[index]];
+            if (!both && own_side(index) != static_cast<int>(side)) continue;
+            while (scan < values.size() && timestamps[scan] < stamp) {
+                const auto strength = values[scan][column];
+                while (!candidates.empty() && values[candidates.back()][column] <= strength) candidates.pop_back();
+                if (strength > 0.0) candidates.push_back(scan);
+                ++scan;
+            }
+            while (!candidates.empty() && timestamps[candidates.front()] < stamp - width) candidates.pop_front();
+            const auto score = candidates.empty() ? 0.0 : values[candidates.front()][column];
+            apply(output[index], score);
+        }
+    };
+    for (std::size_t side = 0; side < strengths.size(); ++side) {
+        constexpr std::array<std::int64_t, 3> widths{100000000, 500000000, 1000000000};
+        for (std::size_t j = 0; j < widths.size(); ++j) {
+            strongest(side, liquidity, widths[j], false, false,
+                [j](auto& row, auto score) { row.submission_liquidity[j] = score; });
+        }
+        for (std::size_t col : {widening, volatility, imbalance}) {
+            strongest(side, col, second, true, false, [col](auto& row, auto score) { row.withdrawal_strength[col - 1] = score; });
+        }
+        strongest(side, liquidity, second, true, false, [](auto& row, auto score) { row.action_liquidity = score; });
+        strongest(side, directional, 250000000, false, true, [side](auto& row, auto score) {
+            if (score > row.directional_strength) {
+                row.directional_strength = score;
+                row.directional_sign = side == 0 ? 1 : -1;
+            }
+        });
+    }
+    std::vector<std::size_t> previous(tape.size(), absent);
+    for (std::size_t i = 0; i < endpoint.size(); ++i) {
+        previous[i] = std::isfinite(endpoint[i]) ? i : i > 0 ? previous[i - 1] : absent;
+    }
+    const auto cutoff = day + (9 * 3600 + 35 * 60) * second;
+    for (std::size_t i = 0; i < orders.size(); ++i) {
+        auto& row = output[i];
+        row.order_id = orders[i].order_id;
+        row.shock_feed_known = count != 0;
+        const auto slot = plan.slots[tape[order_offsets[i]].event].first;
+        const auto cancel = first_cancel[slot];
+        if (cancel == absent || timestamps[cancel] >= cutoff - 250000000) continue;
+        const auto end = std::upper_bound(timestamps.begin(), timestamps.end(), timestamps[cancel] + 250000000) - timestamps.begin();
+        if (!end) continue;
+        const auto stop = previous[end - 1];
+        if (stop == absent || stop < cancel || !std::isfinite(tape[cancel].microprice) || !std::isfinite(tape[cancel].spread)) continue;
+        row.cancel_impact = std::tanh((endpoint[stop] - tape[cancel].microprice) / std::max(tape[cancel].spread, tick));
+    }
+    if (!count) return output;
+    std::size_t width = 1;
+    while (width < tape.size()) width *= 2;
+    for (std::size_t side = 0; side < strengths.size(); ++side) {
+        const auto depth = [&](std::size_t i) { return static_cast<double>(side ? tape[i].ask.top_quantity : tape[i].bid.top_quantity); };
+        std::vector<double> tree(2 * width, std::numeric_limits<double>::infinity());
+        std::vector<double> priority(count, -std::numeric_limits<double>::infinity());
+        for (std::size_t i = 0; i < tape.size(); ++i) tree[width + i] = depth(i);
+        for (std::size_t i = width - 1; i > 0; --i) tree[i] = std::min(tree[2 * i], tree[2 * i + 1]);
+        for (std::size_t i = 0; i < count; ++i) {
+            const auto score = strengths[side][i][liquidity];
+            if (score > 0.0) priority[i] = std::log(score) + .5 *
+                (static_cast<double>(timestamps[i] - timestamps[0]) / 1e9 / wall +
+                    static_cast<double>(sequence[i] - sequence[0]) / event_scale);
+        }
+        std::size_t scan = 0;
+        std::deque<std::size_t> candidates;
+        std::vector<std::tuple<std::size_t, double, double, double>> active;
+        std::vector<double> weights, saturation;
+        for (std::size_t i = 0; i < orders.size(); ++i) {
+            if (own_side(i) != static_cast<int>(side)) continue;
+            const auto position = order_offsets[i];
+            while (scan < std::min(count, position) && timestamps[scan] < timestamps[position] && sequence[scan] < sequence[position]) {
+                if (std::isfinite(priority[scan])) {
+                    while (!candidates.empty() && priority[candidates.back()] <= priority[scan]) candidates.pop_back();
+                    candidates.push_back(scan);
+                }
+                ++scan;
+            }
+            while (!candidates.empty() && timestamps[candidates.front()] < timestamps[position] - 3110000000LL) candidates.pop_front();
+            if (!std::isfinite(visible_qty[i]) || position + 1 >= tape.size()) continue;
+            output[i].recovery_observed = true;
+            if (candidates.empty()) continue;
+            const auto shock = candidates.front();
+            auto low = shock + 1 + width, high = position + 1 + width;
+            double minimum = std::numeric_limits<double>::infinity();
+            while (low < high) {
+                if (low & 1U) minimum = std::min(minimum, tree[low++]);
+                if (high & 1U) minimum = std::min(minimum, tree[--high]);
+                low /= 2;
+                high /= 2;
+            }
+            const auto depletion = std::max(depth(shock) - minimum, 0.0);
+            if (depletion <= 0.0) continue;
+            const auto added = std::min(visible_qty[i], std::max(depth(position + 1) - depth(position), 0.0));
+            active.emplace_back(i, strengths[side][shock][liquidity], depletion, added);
+            weights.push_back(-.5 * (static_cast<double>(timestamps[position] - timestamps[shock]) / 1e9 / wall
+                + static_cast<double>(sequence[position] - sequence[shock]) / event_scale));
+            saturation.push_back(-depletion / depletion_scale);
+        }
+        opening_math::phase_exp(weights);
+        opening_math::numpy_expm1(saturation);
+        for (std::size_t i = 0; i < active.size(); ++i) {
+            const auto [order, strength, depletion, added] = active[i];
+            output[order].refill = (strength * weights[i]) * -saturation[i] * std::clamp(added / depletion, 0.0, 1.0);
+        }
+    }
+    return output;
+}
 
 std::vector<OpeningOrderContext> build_opening_order_contexts(std::span<const Event> events,
     const ReplayPlan& plan, std::int64_t day, const OpeningContextOptions& options) {

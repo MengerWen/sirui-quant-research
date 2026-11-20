@@ -674,7 +674,9 @@ std::shared_ptr<arrow::RecordBatch> encode_bbo_matches(const std::vector<Event>&
 }
 
 std::shared_ptr<arrow::RecordBatch> encode_scored_orders(const std::vector<Event>& events,
-        const szse344::ReplayPlan& plan, std::int64_t day, const char* const* config, bool include_proxies) {
+        const szse344::ReplayPlan& plan, std::int64_t day, const char* const* config, std::string_view mode) {
+    const bool include_proxies = mode != "opening-scored-orders";
+    const bool include_purposes = mode == "opening-full-orders";
     const auto integer = [&] { return parse_number<std::int64_t>(*config++); };
     const auto real = [&] { return parse_number<double>(*config++); };
     const auto candidate_wall = integer(), candidate_event = integer(), tick = integer();
@@ -707,7 +709,8 @@ std::shared_ptr<arrow::RecordBatch> encode_scored_orders(const std::vector<Event
         iceberg_graph_budget, episode_gap, episode_wall, iceberg_length, refresh, repost_price,
         priority_price, priority_queue, bbo_penalty, {wall, event, template_price, template_marketability, horizon, response_budget},
         standard, repost, impact};
-    const auto rows = szse344::opening_scored_orders(events, plan, day, options);
+    std::vector<szse344::OpeningRetreat> retreat;
+    const auto rows = szse344::opening_scored_orders(events, plan, day, options, include_purposes ? &retreat : nullptr);
     static_assert(szse344::opening_scored_order_columns.size() == 65);
     IntegerBatch identity{"order_id", "side"};
     arrow::UInt64Builder observed_low, observed_high;
@@ -758,15 +761,17 @@ std::shared_ptr<arrow::RecordBatch> encode_scored_orders(const std::vector<Event
     if (include_proxies) {
 #ifdef SZSE344_OPENING_PHASE
         const auto scale = real(), sweep = real(), lambda_rv = real(), power = real();
+        const auto depletion = include_purposes ? real() : 0.0;
         const szse344::OpeningContextOptions context{static_cast<double>(tick), scale, marketability,
             bbo, wall, event, power, depth, sweep};
-        const auto reduced = szse344::reduce_opening_proxies(events, plan, day, rows, context, lambda_rv);
+        const auto reduced = szse344::reduce_opening_proxies(events, plan, day, rows, context, lambda_rv, retreat, depletion);
         arrow::StringBuilder aliases;
         arrow::Int64Builder side;
         arrow::DoubleBuilder value;
-        const auto add = [&](const auto& names, const auto& values) {
+        const auto add = [&](const auto& names, const auto& values, bool purposes = false) {
             for (std::size_t i = 0; i < names.size(); ++i) {
                 for (int j = 0; j < 2; ++j) {
+                    if (purposes && i >= 11 && i <= 16 && j != (i - 11) % 2) continue;
                     checked(aliases.Append(names[i]));
                     checked(side.Append(j ? -1 : 1));
                     checked(value.Append(values[j][i]));
@@ -776,6 +781,7 @@ std::shared_ptr<arrow::RecordBatch> encode_scored_orders(const std::vector<Event
         add(szse344::opening_consensus_columns, reduced.consensus);
         add(szse344::opening_context_columns, reduced.contexts);
         add(szse344::opening_window_columns, reduced.windows);
+        if (include_purposes) add(szse344::opening_purpose_columns, reduced.purposes, true);
         const auto length = value.length();
         const auto factors = arrow::RecordBatch::Make(arrow::schema({arrow::field("alias", arrow::utf8()),
             arrow::field("side", arrow::int64()), arrow::field("value", arrow::float64())}), length,
@@ -990,6 +996,7 @@ int option_count(std::string_view mode) {
     if (mode == "opening-scored-orders") return 42;
 #ifdef SZSE344_OPENING_PHASE
     if (mode == "opening-proxy-orders") return 46;
+    if (mode == "opening-full-orders") return 47;
 #endif
 #endif
 #endif
@@ -1105,8 +1112,8 @@ std::shared_ptr<arrow::Buffer> run(arrow::io::InputStream& source, std::string_v
 #ifdef SZSE344_F40_MATCHING
         } else if (mode == "opening-f40-matching") {
             batch = encode_f40_matching(events, plan, day, config);
-        } else if (mode == "opening-scored-orders" || mode == "opening-proxy-orders") {
-            batch = encode_scored_orders(events, plan, day, config, mode == "opening-proxy-orders");
+        } else if (mode == "opening-scored-orders" || mode == "opening-proxy-orders" || mode == "opening-full-orders") {
+            batch = encode_scored_orders(events, plan, day, config, mode);
         } else if (mode == "opening-bbo-matches") {
             batch = encode_bbo_matches(events, plan, day, config);
 #endif
