@@ -35,6 +35,8 @@ from algobench.formal_engine import render_formal_column_for_window  # noqa: E40
 
 
 def scientific_exactness_evidence(telemetry, *, retained=False):
+    if retained is None:
+        retained = "detail_retention" in telemetry
     if not retained:
         return telemetry.get('stock_day_exactness_evidence', [])
     from algobench.formal_accepted_detail_retention import SCHEMA

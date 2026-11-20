@@ -271,7 +271,7 @@ def reference_day(args, staging):
         raise ValueError("native comparison date has no unique accepted bank")
     bank = banks[0]
     sample = accepted_sample(bank, day=args.date, exchange="XSHE", hot_root=staging)
-    if (sample["identity"]["scientific_identity"] != document["scientific_identity"]
+    if (dict(exchange="XSHE", **sample["identity"]["scientific_identity"]) != document["scientific_identity"]
             or sample["columns"] != document["columns"]):
         raise ValueError("native comparison science identity differs from the collection")
     return sample, bank["acceptance"]["sha256"]
@@ -451,8 +451,10 @@ def main(argv=None):
     accepted = not any(row["difference"] for row in comparisons.values())
     input_comparison = None
     if args.verify_signed_inputs:
-        a_evidence = scientific_audits(baseline, audit_frame_identity=frame_exactness_identity, retained_exactness=True)
+        a_evidence = scientific_audits(baseline, audit_frame_identity=frame_exactness_identity, retained_exactness=None)
         a_inputs = {row["code"]: row["input_tables_sha256"] for row in a_evidence["exactness"]}
+        if not a_inputs or len(a_inputs) != len(a_evidence["exactness"]):
+            raise ValueError("signed A input evidence is empty or has repeated stock keys")
         covered = set(codes) & set(a_inputs)
         differences = [code for code in codes if code in covered
             and identities_sha256(payloads[code]["input_tables"]) != a_inputs[code]]
