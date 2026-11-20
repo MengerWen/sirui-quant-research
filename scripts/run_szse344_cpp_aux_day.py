@@ -136,6 +136,7 @@ class AuxiliaryConsumer:
     trace_input_codes: frozenset[str] = frozenset()
     memory_bytes_per_input_row: int = 0
     stock_workspace: dict = field(default_factory=dict)
+    clock_start: float = 0.0
 
     def workspace(self, item):
         quota = item.input_rows * self.memory_bytes_per_input_row
@@ -173,7 +174,9 @@ class AuxiliaryConsumer:
         rows = decode_sources(encoded, item.date, item.code, old=self.old_runtime is not None)
         metrics = dict(pack_seconds=packed-started,
             option_seconds=configured-packed, native_seconds=completed-configured, raw_rows=sum(row["rows"] for row in identities.values()),
-            payload_bytes=len(payload), input_pages=pages, input_tables=identities)
+            payload_bytes=len(payload), input_pages=pages, input_tables=identities,
+            page_available_seconds=started-self.clock_start,
+            factor_packet_received_seconds=completed-self.clock_start)
         if multisets is not None:
             metrics["input_table_multisets"] = multisets
         if self.old_runtime is not None:
@@ -217,7 +220,9 @@ def native_stock_stream(consumer, plan, day, codes, settings, query, *, stop_aft
                     if row["code"] in answers:
                         raise ValueError("native stock stream returned a repeated stock")
                     code = row.pop("code")
-                    row["stream_seconds"] = perf_counter() - row.pop("submitted_at")
+                    received = perf_counter()
+                    row["stream_seconds"] = received - row.pop("submitted_at")
+                    row["factor_packet_received_seconds"] = received - consumer.clock_start
                     row["native_seconds"] = nanoseconds / 1e9
                     sources = decode_sources(payload, day, code, old=True)
                     if consumer.checkpoints:
@@ -244,6 +249,7 @@ def native_stock_stream(consumer, plan, day, codes, settings, query, *, stop_aft
             budget = max(16 * 1024**2, consumer.estimated_stock_bytes(item), len(payload) + len(options))
             submitted[ordinal] = dict(code=item.code, pack_seconds=packed-started, option_seconds=perf_counter()-packed,
                 raw_rows=raw, payload_bytes=len(payload), input_pages=pages, input_tables=identities, submitted_at=perf_counter(),
+                page_available_seconds=started-consumer.clock_start,
                 response_budget_bytes=response, iceberg_budget_bytes=iceberg)
             if multisets is not None:
                 submitted[ordinal]["input_table_multisets"] = multisets
@@ -515,6 +521,7 @@ def main(argv=None):
     mirror.hot_root.mkdir(parents=True)
     started = perf_counter()
     active_started = business_clock()
+    consumer = replace(consumer, clock_start=started)
     payloads = {}
     if checkpoints:
         for code in codes:
@@ -702,6 +709,8 @@ def main(argv=None):
             atomic_write_json(root / "production-audit.json", daily_method_audit)
             accepted = accepted and not method_comparison["differing_stocks"]
     schema = "szse344-native-four-source-panel-probe-v1" if args.include_old else "szse344-native-auxiliary-day-v1"
+    completed_stocks = sorted((payloads[code]["factor_packet_received_seconds"], code) for code in missing)
+    final_two = [dict(code=code, factor_packet_received_seconds=seconds) for seconds, code in completed_stocks[-2:]]
     evidence = dict(schema_version=schema,
         date=day, driver=args.driver, accepted=accepted, coverage="sample" if args.sample_codes else "full_pool",
         scientific_audits_checked=False,
@@ -720,6 +729,8 @@ def main(argv=None):
             **({"matching": row["sources"]["matching"]} if args.include_old else {})}
             for code, row in payloads.items()},
         last_stock_ready_seconds=stocks_ready-started, panel_ready_seconds=ready-started,
+        last_stock_packets=final_two,
+        final_stock_gap_seconds=(completed_stocks[-1][0] - completed_stocks[-2][0]) if len(completed_stocks) > 1 else None,
         comparison_complete_seconds=perf_counter()-started,
         raw_tables_persisted=False)
     atomic_write_json(root / "comparison.json", evidence)
