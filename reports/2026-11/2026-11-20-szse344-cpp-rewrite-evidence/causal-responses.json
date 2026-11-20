@@ -1,0 +1,769 @@
+{
+  "rows": [
+    {
+      "date": "2026-03-19",
+      "code": "002085",
+      "driver": "standalone",
+      "build_sha256": "e73ada1c5c6008dc7753c2bf41bfa6ea539582abc5b02c9aa2ae3b91f817f4a1",
+      "library_sha256": "ac4d3afb984adb91589924a10824ccc68fb30c51e1cccc5085f84b6974faa5a3",
+      "runtime_sha256": "5b608dd623287cce07666741b6d158230c8aa43b7323e48d77181dd6bc0c6aeb",
+      "candidate_reference_build_sha256": null,
+      "cases": {
+        "opening_scored_orders": {
+          "discrepancies": {
+            "f45_spread_nar_c__side_buy__den_all_orders__win_0930_0935": {
+              "native": 0.005642457811693303,
+              "native_bits": "3f771c8bbc5313b4",
+              "reference": 0.005642457811693302,
+              "reference_bits": "3f771c8bbc5313b3"
+            }
+          },
+          "exact_columns": 79,
+          "input_tables": {
+            "cancel": {
+              "columns": [
+                "seq",
+                "channel_no",
+                "code",
+                "qty",
+                "data_time",
+                "side",
+                "order_id"
+              ],
+              "dtypes": {
+                "channel_no": "int32",
+                "code": "string",
+                "data_time": "datetime64[ns]",
+                "order_id": "int64",
+                "qty": "int64",
+                "seq": "int64",
+                "side": "object"
+              },
+              "null_mask_sha256": "8bcb33c590a6d1be882db8c63029d4f938b83a2a0913a4aa25884359c6078d44",
+              "rows": 623,
+              "schema_version": "formal-exactness-identity-v1",
+              "values_sha256": "1d4db709e7b98112b266b9593b938f7b2bf9eda5857e5c8b865382919d77c5b2"
+            },
+            "order": {
+              "columns": [
+                "seq",
+                "channel_no",
+                "code",
+                "qty",
+                "price",
+                "data_time",
+                "side",
+                "order_id",
+                "ord_type"
+              ],
+              "dtypes": {
+                "channel_no": "int32",
+                "code": "string",
+                "data_time": "datetime64[ns]",
+                "ord_type": "object",
+                "order_id": "int64",
+                "price": "float64",
+                "qty": "int64",
+                "seq": "int64",
+                "side": "object"
+              },
+              "null_mask_sha256": "b9a1dbf677dd8ebe932efa1d326b0eec8f2d7fedfa6e534e5a4eb7f5c3819b3c",
+              "rows": 6634,
+              "schema_version": "formal-exactness-identity-v1",
+              "values_sha256": "ca8cd956388432a66215362e534424dfe93ffd99acd94005070daf44730e38a4"
+            },
+            "trade": {
+              "columns": [
+                "seq",
+                "channel_no",
+                "code",
+                "qty",
+                "price",
+                "data_time",
+                "side",
+                "bid_id",
+                "ask_id"
+              ],
+              "dtypes": {
+                "ask_id": "int64",
+                "bid_id": "int64",
+                "channel_no": "int32",
+                "code": "string",
+                "data_time": "datetime64[ns]",
+                "price": "float64",
+                "qty": "int64",
+                "seq": "int64",
+                "side": "object"
+              },
+              "null_mask_sha256": "40621ab8eae6673caa580aca4c1172e428d93171ef0645076ba0442cf83e664c",
+              "rows": 2036,
+              "schema_version": "formal-exactness-identity-v1",
+              "values_sha256": "6b79a4f78afbac8a70fc7be7970f94cbc0a9c13b8ffa7a79cd0b45314016cbd2"
+            }
+          },
+          "native_wall_seconds": 0.058923255652189255,
+          "orders": 4055,
+          "output_sha256": "52c1287f963ae13e3ab5984b071db7287e022bb75a314228d103c87b590b7d8d",
+          "pages": {
+            "cancel": 1,
+            "order": 1,
+            "trade": 1
+          },
+          "reference_panel_sha256": "75b233022ea551932431d6659706b9e2561d126c6740c8cca1aba8f57da594cd",
+          "reference_receipt_sha256": "0c1ed9c620e809d7e5435ecefa75ed3b9e7361019e2f0655d95e5b3e9f1041f9",
+          "scorers": 42,
+          "source_columns": 80
+        }
+      },
+      "receipt_path": "/home/wangly/.local/state/sirui/szse344-cpp-20261120-01a1f4b7/order-scores-2026-03-19-002085-r01.json",
+      "receipt_sha256": "dedd008c1fdb111b62475c46fd4cf2934d96a084d5207d348fcacd86469f42bf",
+      "guard": {
+        "resource_usage": {
+          "average_effective_cores": 0.6627857521352316,
+          "cpu_system_seconds": 0.263212,
+          "cpu_throttled_seconds": 0,
+          "cpu_usage_seconds": 2.330816,
+          "cpu_user_seconds": 2.067604,
+          "io_read_bytes": 811008,
+          "io_read_operations": 9530,
+          "io_write_bytes": 32768,
+          "io_write_operations": 1328,
+          "memory_current_end_bytes": 25264128,
+          "memory_peak_bytes": 398606336,
+          "swap_peak_bytes": 0,
+          "wall_seconds": 3.5166959948837757
+        },
+        "exit_code": 0,
+        "path": "/home/wangly/hdd-store/outputs/sirui/algobench/reports/guard/szse344-order-scores-2026-03-19-002085-r01_20261120T042500Z_8f3745bccd314ce9a0e8727a510cfc46.json",
+        "sha256": "78487dd816b59cc0c4e66d5e11045190fc0dc75754c43d5e9577d5fcb35edc4e"
+      },
+      "source_commit": "2712009c4b57d66e612275c5f481e8b878ad5989"
+    },
+    {
+      "date": "2026-03-19",
+      "code": "002085",
+      "driver": "standalone",
+      "build_sha256": "a568ee06b46fa2b8962d4bd209b0786e44d7cff31a665aa6aa3d45af8febe8c6",
+      "library_sha256": "f1b172418afdc85474179274c1f15ae00588c254be241ef62b64397c79705abb",
+      "runtime_sha256": "5b608dd623287cce07666741b6d158230c8aa43b7323e48d77181dd6bc0c6aeb",
+      "candidate_reference_build_sha256": "a3d3c4b27b122a73976f0919746ddb5a4a36fff95fd5eb41b9ceaf1cc7cd0ef9",
+      "cases": {
+        "opening_bbo_matches": {
+          "input_tables": {
+            "cancel": {
+              "columns": [
+                "seq",
+                "channel_no",
+                "code",
+                "qty",
+                "data_time",
+                "side",
+                "order_id"
+              ],
+              "dtypes": {
+                "channel_no": "int32",
+                "code": "string",
+                "data_time": "datetime64[ns]",
+                "order_id": "int64",
+                "qty": "int64",
+                "seq": "int64",
+                "side": "object"
+              },
+              "null_mask_sha256": "8bcb33c590a6d1be882db8c63029d4f938b83a2a0913a4aa25884359c6078d44",
+              "rows": 623,
+              "schema_version": "formal-exactness-identity-v1",
+              "values_sha256": "1d4db709e7b98112b266b9593b938f7b2bf9eda5857e5c8b865382919d77c5b2"
+            },
+            "order": {
+              "columns": [
+                "seq",
+                "channel_no",
+                "code",
+                "qty",
+                "price",
+                "data_time",
+                "side",
+                "order_id",
+                "ord_type"
+              ],
+              "dtypes": {
+                "channel_no": "int32",
+                "code": "string",
+                "data_time": "datetime64[ns]",
+                "ord_type": "object",
+                "order_id": "int64",
+                "price": "float64",
+                "qty": "int64",
+                "seq": "int64",
+                "side": "object"
+              },
+              "null_mask_sha256": "b9a1dbf677dd8ebe932efa1d326b0eec8f2d7fedfa6e534e5a4eb7f5c3819b3c",
+              "rows": 6634,
+              "schema_version": "formal-exactness-identity-v1",
+              "values_sha256": "ca8cd956388432a66215362e534424dfe93ffd99acd94005070daf44730e38a4"
+            },
+            "trade": {
+              "columns": [
+                "seq",
+                "channel_no",
+                "code",
+                "qty",
+                "price",
+                "data_time",
+                "side",
+                "bid_id",
+                "ask_id"
+              ],
+              "dtypes": {
+                "ask_id": "int64",
+                "bid_id": "int64",
+                "channel_no": "int32",
+                "code": "string",
+                "data_time": "datetime64[ns]",
+                "price": "float64",
+                "qty": "int64",
+                "seq": "int64",
+                "side": "object"
+              },
+              "null_mask_sha256": "40621ab8eae6673caa580aca4c1172e428d93171ef0645076ba0442cf83e664c",
+              "rows": 2036,
+              "schema_version": "formal-exactness-identity-v1",
+              "values_sha256": "6b79a4f78afbac8a70fc7be7970f94cbc0a9c13b8ffa7a79cd0b45314016cbd2"
+            }
+          },
+          "matched": [
+            126,
+            95
+          ],
+          "native_wall_seconds": 0.014125987887382507,
+          "output_sha256": "bbcadab9aab1b1c1cb46b43b5aad8826dcc9e2defb9f1e7f5943f79a7889dd18",
+          "pages": {
+            "cancel": 1,
+            "order": 1,
+            "trade": 1
+          },
+          "python_wall_seconds": 0.15358000062406063,
+          "retained_edges": [
+            823,
+            612
+          ],
+          "scored_orders": 4055,
+          "transitions": 226
+        },
+        "opening_impact_responses": {
+          "counts": [
+            23303,
+            4180,
+            0,
+            0,
+            0,
+            17740,
+            0,
+            0,
+            0,
+            1383,
+            1383,
+            478,
+            164,
+            1379,
+            23303
+          ],
+          "direction_value_bits": [
+            "3f33125279411b7a",
+            "3f9de7b8908a99a5",
+            "3f771c8bbc5313b4",
+            "3f79af65054bc354",
+            "3f4c14acbca18570",
+            "3f8d50379f978094",
+            "3f25f6103b61319e",
+            "3f812ed108659a51",
+            "3f56d0e97ce72ca1",
+            "3f627ed499730c0d",
+            "3f3a906611f10332",
+            "3f74be94051379d6"
+          ],
+          "input_tables": {
+            "cancel": {
+              "columns": [
+                "seq",
+                "channel_no",
+                "code",
+                "qty",
+                "data_time",
+                "side",
+                "order_id"
+              ],
+              "dtypes": {
+                "channel_no": "int32",
+                "code": "string",
+                "data_time": "datetime64[ns]",
+                "order_id": "int64",
+                "qty": "int64",
+                "seq": "int64",
+                "side": "object"
+              },
+              "null_mask_sha256": "8bcb33c590a6d1be882db8c63029d4f938b83a2a0913a4aa25884359c6078d44",
+              "rows": 623,
+              "schema_version": "formal-exactness-identity-v1",
+              "values_sha256": "1d4db709e7b98112b266b9593b938f7b2bf9eda5857e5c8b865382919d77c5b2"
+            },
+            "order": {
+              "columns": [
+                "seq",
+                "channel_no",
+                "code",
+                "qty",
+                "price",
+                "data_time",
+                "side",
+                "order_id",
+                "ord_type"
+              ],
+              "dtypes": {
+                "channel_no": "int32",
+                "code": "string",
+                "data_time": "datetime64[ns]",
+                "ord_type": "object",
+                "order_id": "int64",
+                "price": "float64",
+                "qty": "int64",
+                "seq": "int64",
+                "side": "object"
+              },
+              "null_mask_sha256": "b9a1dbf677dd8ebe932efa1d326b0eec8f2d7fedfa6e534e5a4eb7f5c3819b3c",
+              "rows": 6634,
+              "schema_version": "formal-exactness-identity-v1",
+              "values_sha256": "ca8cd956388432a66215362e534424dfe93ffd99acd94005070daf44730e38a4"
+            },
+            "trade": {
+              "columns": [
+                "seq",
+                "channel_no",
+                "code",
+                "qty",
+                "price",
+                "data_time",
+                "side",
+                "bid_id",
+                "ask_id"
+              ],
+              "dtypes": {
+                "ask_id": "int64",
+                "bid_id": "int64",
+                "channel_no": "int32",
+                "code": "string",
+                "data_time": "datetime64[ns]",
+                "price": "float64",
+                "qty": "int64",
+                "seq": "int64",
+                "side": "object"
+              },
+              "null_mask_sha256": "40621ab8eae6673caa580aca4c1172e428d93171ef0645076ba0442cf83e664c",
+              "rows": 2036,
+              "schema_version": "formal-exactness-identity-v1",
+              "values_sha256": "6b79a4f78afbac8a70fc7be7970f94cbc0a9c13b8ffa7a79cd0b45314016cbd2"
+            }
+          },
+          "native_wall_seconds": 0.02951580286026001,
+          "output_sha256": "e7258398792876c38c67714fccbfa43ab86adc40a57b52157f3190b4a0a68732",
+          "pages": {
+            "cancel": 1,
+            "order": 1,
+            "trade": 1
+          },
+          "positive_winners": 1109,
+          "python_wall_seconds": 0.25992511212825775,
+          "rows": 12,
+          "winners": 1992
+        }
+      },
+      "receipt_path": "/home/wangly/.local/state/sirui/szse344-cpp-20261120-01a1f4b7/bbo-matches-2026-03-19-002085-r02.json",
+      "receipt_sha256": "2b5456a23d40f92f4b36268fd8ca6ea5afab95a1103e552e28094794a4ac9f2f",
+      "guard": {
+        "resource_usage": {
+          "average_effective_cores": 0.9048141409291112,
+          "cpu_system_seconds": 0.266965,
+          "cpu_throttled_seconds": 0,
+          "cpu_usage_seconds": 2.728681,
+          "cpu_user_seconds": 2.461715,
+          "io_read_bytes": 0,
+          "io_read_operations": 10158,
+          "io_write_bytes": 40960,
+          "io_write_operations": 1914,
+          "memory_current_end_bytes": 21508096,
+          "memory_peak_bytes": 383946752,
+          "swap_peak_bytes": 0,
+          "wall_seconds": 3.0157364662736654
+        },
+        "exit_code": 0,
+        "path": "/home/wangly/hdd-store/outputs/sirui/algobench/reports/guard/szse344-bbo-matches-2026-03-19-002085-r02_20261120T043552Z_4859ef652da7449bba90c7f9fe81ba31.json",
+        "sha256": "dd8baba568cbb611efa81ab6471490f570697399daa550e5a0c6a05facc036b5"
+      },
+      "source_commit": "b501ff672602ff3cdff4e3cb67ab2c467d0ee8f4"
+    },
+    {
+      "date": "2026-03-19",
+      "code": "002085",
+      "driver": "standalone",
+      "build_sha256": "787b09303249133140e65b588ac8717547cf5517626da64614e29c5a9e2950a2",
+      "library_sha256": "ef122f67299fae5ed0d0bfa642dd2072e611927292256b4f071378a59998bc11",
+      "runtime_sha256": "5b608dd623287cce07666741b6d158230c8aa43b7323e48d77181dd6bc0c6aeb",
+      "candidate_reference_build_sha256": "a3d3c4b27b122a73976f0919746ddb5a4a36fff95fd5eb41b9ceaf1cc7cd0ef9",
+      "cases": {
+        "opening_response_templates": {
+          "actions": 757,
+          "event_assignments": 50692,
+          "factors": 21,
+          "input_tables": {
+            "cancel": {
+              "columns": [
+                "seq",
+                "channel_no",
+                "code",
+                "qty",
+                "data_time",
+                "side",
+                "order_id"
+              ],
+              "dtypes": {
+                "channel_no": "int32",
+                "code": "string",
+                "data_time": "datetime64[ns]",
+                "order_id": "int64",
+                "qty": "int64",
+                "seq": "int64",
+                "side": "object"
+              },
+              "null_mask_sha256": "8bcb33c590a6d1be882db8c63029d4f938b83a2a0913a4aa25884359c6078d44",
+              "rows": 623,
+              "schema_version": "formal-exactness-identity-v1",
+              "values_sha256": "1d4db709e7b98112b266b9593b938f7b2bf9eda5857e5c8b865382919d77c5b2"
+            },
+            "order": {
+              "columns": [
+                "seq",
+                "channel_no",
+                "code",
+                "qty",
+                "price",
+                "data_time",
+                "side",
+                "order_id",
+                "ord_type"
+              ],
+              "dtypes": {
+                "channel_no": "int32",
+                "code": "string",
+                "data_time": "datetime64[ns]",
+                "ord_type": "object",
+                "order_id": "int64",
+                "price": "float64",
+                "qty": "int64",
+                "seq": "int64",
+                "side": "object"
+              },
+              "null_mask_sha256": "b9a1dbf677dd8ebe932efa1d326b0eec8f2d7fedfa6e534e5a4eb7f5c3819b3c",
+              "rows": 6634,
+              "schema_version": "formal-exactness-identity-v1",
+              "values_sha256": "ca8cd956388432a66215362e534424dfe93ffd99acd94005070daf44730e38a4"
+            },
+            "trade": {
+              "columns": [
+                "seq",
+                "channel_no",
+                "code",
+                "qty",
+                "price",
+                "data_time",
+                "side",
+                "bid_id",
+                "ask_id"
+              ],
+              "dtypes": {
+                "ask_id": "int64",
+                "bid_id": "int64",
+                "channel_no": "int32",
+                "code": "string",
+                "data_time": "datetime64[ns]",
+                "price": "float64",
+                "qty": "int64",
+                "seq": "int64",
+                "side": "object"
+              },
+              "null_mask_sha256": "40621ab8eae6673caa580aca4c1172e428d93171ef0645076ba0442cf83e664c",
+              "rows": 2036,
+              "schema_version": "formal-exactness-identity-v1",
+              "values_sha256": "6b79a4f78afbac8a70fc7be7970f94cbc0a9c13b8ffa7a79cd0b45314016cbd2"
+            }
+          },
+          "native_wall_seconds": 0.020880157127976418,
+          "output_sha256": "e7f303748192b539ab872dd0ce620db2c15161901fd76d1469ced47a104f5c29",
+          "pages": {
+            "cancel": 1,
+            "order": 1,
+            "trade": 1
+          },
+          "python_wall_seconds": 3.1884452924132347,
+          "scored_orders": 4055,
+          "winner_rows": 6366
+        }
+      },
+      "receipt_path": "/home/wangly/.local/state/sirui/szse344-cpp-20261120-01a1f4b7/response-templates-2026-03-19-002085-r01.json",
+      "receipt_sha256": "afcc20e20067dacbc0ead5a184ed18da6be5a4a25ad7400c124ff76f1e31cfb4",
+      "guard": {
+        "resource_usage": {
+          "average_effective_cores": 0.9435407273136339,
+          "cpu_system_seconds": 0.397376,
+          "cpu_throttled_seconds": 0,
+          "cpu_usage_seconds": 5.678037,
+          "cpu_user_seconds": 5.28066,
+          "io_read_bytes": 286720,
+          "io_read_operations": 9988,
+          "io_write_bytes": 32768,
+          "io_write_operations": 1690,
+          "memory_current_end_bytes": 20979712,
+          "memory_peak_bytes": 414941184,
+          "swap_peak_bytes": 0,
+          "wall_seconds": 6.017797468230128
+        },
+        "exit_code": 0,
+        "path": "/home/wangly/hdd-store/outputs/sirui/algobench/reports/guard/szse344-response-templates-2026-03-19-002085-r01_20261120T044242Z_11a97d8ec5234f33bdf9d5da8004399a.json",
+        "sha256": "00b3d557443ecae7b3c80e99df42525681ebbcc1a890f2c6d9fc34fc48dbf289"
+      },
+      "source_commit": "1e545d0d1ebda47f72fc60f5061a3f55f8150bd4"
+    },
+    {
+      "date": "2024-03-20",
+      "code": "002085",
+      "driver": "standalone",
+      "build_sha256": "787b09303249133140e65b588ac8717547cf5517626da64614e29c5a9e2950a2",
+      "library_sha256": "ef122f67299fae5ed0d0bfa642dd2072e611927292256b4f071378a59998bc11",
+      "runtime_sha256": "5b608dd623287cce07666741b6d158230c8aa43b7323e48d77181dd6bc0c6aeb",
+      "candidate_reference_build_sha256": "a3d3c4b27b122a73976f0919746ddb5a4a36fff95fd5eb41b9ceaf1cc7cd0ef9",
+      "cases": {
+        "opening_bbo_matches": {
+          "input_tables": {
+            "cancel": {
+              "columns": [
+                "seq",
+                "channel_no",
+                "code",
+                "qty",
+                "data_time",
+                "side",
+                "order_id"
+              ],
+              "dtypes": {
+                "channel_no": "int32",
+                "code": "string",
+                "data_time": "datetime64[ns]",
+                "order_id": "int64",
+                "qty": "int64",
+                "seq": "int64",
+                "side": "object"
+              },
+              "null_mask_sha256": "5965e585252af2d1f81656c19aa59e42554e4dae8c58a73c3757ca9b9919802a",
+              "rows": 13317,
+              "schema_version": "formal-exactness-identity-v1",
+              "values_sha256": "7ae8f1a021fb28331b38a4039f382983ed42b5133a9aca2e575460b8ad464f11"
+            },
+            "order": {
+              "columns": [
+                "seq",
+                "channel_no",
+                "code",
+                "qty",
+                "price",
+                "data_time",
+                "side",
+                "order_id",
+                "ord_type"
+              ],
+              "dtypes": {
+                "channel_no": "int32",
+                "code": "string",
+                "data_time": "datetime64[ns]",
+                "ord_type": "object",
+                "order_id": "int64",
+                "price": "float64",
+                "qty": "int64",
+                "seq": "int64",
+                "side": "object"
+              },
+              "null_mask_sha256": "c9c023185ab3dddd1b46d9e9b60bd2b74e44e90e4458569d63b7467292543787",
+              "rows": 83963,
+              "schema_version": "formal-exactness-identity-v1",
+              "values_sha256": "8b82283ee932be234dad97c4565cebb658b9b112e55c10485cd1bf6a4b65c068"
+            },
+            "trade": {
+              "columns": [
+                "seq",
+                "channel_no",
+                "code",
+                "qty",
+                "price",
+                "data_time",
+                "side",
+                "bid_id",
+                "ask_id"
+              ],
+              "dtypes": {
+                "ask_id": "int64",
+                "bid_id": "int64",
+                "channel_no": "int32",
+                "code": "string",
+                "data_time": "datetime64[ns]",
+                "price": "float64",
+                "qty": "int64",
+                "seq": "int64",
+                "side": "object"
+              },
+              "null_mask_sha256": "548f2a8f47d864216b40cb8291a2adab57756421a8ef10e57bd653a8c316fc71",
+              "rows": 55340,
+              "schema_version": "formal-exactness-identity-v1",
+              "values_sha256": "2032f5fb9cf3ff7e30f61c2e461a72c3c617ec880129f582f8369d19be63d4a4"
+            }
+          },
+          "matched": [
+            7265,
+            7366
+          ],
+          "native_wall_seconds": 4.0168653931468725,
+          "output_sha256": "38abad3683fa64fb26958e0cd24c57ebeb43868ce550b7436b4c2c2d72e48ebe",
+          "pages": {
+            "cancel": 1,
+            "order": 2,
+            "trade": 1
+          },
+          "python_wall_seconds": 6.641608532518148,
+          "retained_edges": [
+            2630524,
+            2412943
+          ],
+          "scored_orders": 71749,
+          "transitions": 7467
+        },
+        "opening_response_templates": {
+          "actions": 20641,
+          "event_assignments": 1168651,
+          "factors": 21,
+          "input_tables": {
+            "cancel": {
+              "columns": [
+                "seq",
+                "channel_no",
+                "code",
+                "qty",
+                "data_time",
+                "side",
+                "order_id"
+              ],
+              "dtypes": {
+                "channel_no": "int32",
+                "code": "string",
+                "data_time": "datetime64[ns]",
+                "order_id": "int64",
+                "qty": "int64",
+                "seq": "int64",
+                "side": "object"
+              },
+              "null_mask_sha256": "5965e585252af2d1f81656c19aa59e42554e4dae8c58a73c3757ca9b9919802a",
+              "rows": 13317,
+              "schema_version": "formal-exactness-identity-v1",
+              "values_sha256": "7ae8f1a021fb28331b38a4039f382983ed42b5133a9aca2e575460b8ad464f11"
+            },
+            "order": {
+              "columns": [
+                "seq",
+                "channel_no",
+                "code",
+                "qty",
+                "price",
+                "data_time",
+                "side",
+                "order_id",
+                "ord_type"
+              ],
+              "dtypes": {
+                "channel_no": "int32",
+                "code": "string",
+                "data_time": "datetime64[ns]",
+                "ord_type": "object",
+                "order_id": "int64",
+                "price": "float64",
+                "qty": "int64",
+                "seq": "int64",
+                "side": "object"
+              },
+              "null_mask_sha256": "c9c023185ab3dddd1b46d9e9b60bd2b74e44e90e4458569d63b7467292543787",
+              "rows": 83963,
+              "schema_version": "formal-exactness-identity-v1",
+              "values_sha256": "8b82283ee932be234dad97c4565cebb658b9b112e55c10485cd1bf6a4b65c068"
+            },
+            "trade": {
+              "columns": [
+                "seq",
+                "channel_no",
+                "code",
+                "qty",
+                "price",
+                "data_time",
+                "side",
+                "bid_id",
+                "ask_id"
+              ],
+              "dtypes": {
+                "ask_id": "int64",
+                "bid_id": "int64",
+                "channel_no": "int32",
+                "code": "string",
+                "data_time": "datetime64[ns]",
+                "price": "float64",
+                "qty": "int64",
+                "seq": "int64",
+                "side": "object"
+              },
+              "null_mask_sha256": "548f2a8f47d864216b40cb8291a2adab57756421a8ef10e57bd653a8c316fc71",
+              "rows": 55340,
+              "schema_version": "formal-exactness-identity-v1",
+              "values_sha256": "2032f5fb9cf3ff7e30f61c2e461a72c3c617ec880129f582f8369d19be63d4a4"
+            }
+          },
+          "native_wall_seconds": 0.6031610947102308,
+          "output_sha256": "28afc37407d5aed905143041d3ba1801c19eb1f5c5b19d5579cbaed542d94e66",
+          "pages": {
+            "cancel": 1,
+            "order": 2,
+            "trade": 1
+          },
+          "python_wall_seconds": 3.09926918707788,
+          "scored_orders": 71749,
+          "winner_rows": 217474
+        }
+      },
+      "receipt_path": "/home/wangly/.local/state/sirui/szse344-cpp-20261120-01a1f4b7/response-templates-2024-03-20-002085-r01.json",
+      "receipt_sha256": "62023184bd27355314db48f7415e8c7e5a65cc30520b5dceca08f4f779e5d74e",
+      "guard": {
+        "resource_usage": {
+          "average_effective_cores": 0.9851418445725634,
+          "cpu_system_seconds": 1.710832,
+          "cpu_throttled_seconds": 0,
+          "cpu_usage_seconds": 18.758253,
+          "cpu_user_seconds": 17.047422,
+          "io_read_bytes": 0,
+          "io_read_operations": 45418,
+          "io_write_bytes": 40960,
+          "io_write_operations": 29140,
+          "memory_current_end_bytes": 22421504,
+          "memory_peak_bytes": 2453762048,
+          "swap_peak_bytes": 0,
+          "wall_seconds": 19.04116965830326
+        },
+        "exit_code": 0,
+        "path": "/home/wangly/hdd-store/outputs/sirui/algobench/reports/guard/szse344-response-templates-2024-03-20-002085-r01_20261120T044414Z_0f1cc49d60c04a17bdaa4e5d47f420df.json",
+        "sha256": "7f5a032990a447b990982bfd62ea0b8b1ab18ec89d1d22a78ade313313ab3ad0"
+      },
+      "source_commit": "1e545d0d1ebda47f72fc60f5061a3f55f8150bd4"
+    }
+  ]
+}
