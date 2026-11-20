@@ -87,6 +87,8 @@ F19 的买卖两列在 002085 的完整窗口上逐位通过，含分子、分�
 
 F32、F34、F35、F37 的 8 个方向列复用同一订单链和原生 FIFO。002085 样本在相同匹配边上核对改价、队列改善、成本节省、执行完成及其归约审计，连同前 6 列共 14 列逐位通过。C++ 按 CPython 的补偿求和顺序归约正式链统计，再按正式方向矩阵顺序求分子。单股进程实测 0.428 秒。[订单链扩展凭证](2026-11-20-szse344-cpp-rewrite-evidence/opening-source-probes.json) · [CPython 3.14 求和源码](https://raw.githubusercontent.com/python/cpython/v3.14.0/Python/bltinmodule.c)
 
+F28、F33 和 F36 从生成候选时已有的委托前报价、可成交性和同一组订单链计算，在 002085 的完整窗口逐位通过。六个新增方向列和此前的 14 列共同核对因子值、分子分母及可观测性。参考调用 `component_scores`、`_bbo_follow_residual` 和 `score_aggressive_escalation_run`。单股完整探针耗时 0.403 秒。[订单链十组因子凭证](2026-11-20-szse344-cpp-rewrite-evidence/chains.json)
+
 F26、F27 的四个方向列在三只真实股票的完整窗口通过。原生以正式主动腿、同侧顺序、3.11 秒和 10% 整数数量门槛组簇，保留严格右删失。002085、300059、001391 的簇数分别是 25,549、100,500、94,045。四列及分子、分母、可观测性与已注册的相邻版本评分函数逐位一致。[主动成交簇凭证](2026-11-20-szse344-cpp-rewrite-evidence/opening-source-probes.json)
 
 盘口冲击按原生序号回放，再按 `project_observable_frame` 的即时撤余与截点规则投影证据。002085、300059、001391 分别产生 270,596、1,767,588、2,071,366 个买卖侧冲击行。前后态生成的 12 项冲击强度和 4 项辅助量与 `build_market_impacts` 逐位一致，触发订单、序号、时间和事件位置也逐项一致。三只股票的 F26、F27 在同一版本复检通过。C++ 盘口冲击探针分别耗时 0.202、1.182、1.847 秒，包含回放和诊断输出传输。[盘口冲击和 guard 凭证](2026-11-20-szse344-cpp-rewrite-evidence/market-impacts.json)
