@@ -7,21 +7,20 @@ from pathlib import Path
 
 import _bootstrap
 from algobench.formal_exactness import frame_exactness_identity
+from algobench.formal_factor_collection import verify_bank_reference
 from algobench.formal_factor_performance_contract import compare_complete_days
 from algobench.ml.artifacts import atomic_write_json
 from build_factor_result_collection import collection_store
-from build_szse_model328_performance_gate import read_reference,scientific_audits
+from build_szse_model328_performance_gate import scientific_audits
 
 
 def accepted_sample(item, *, day, exchange, hot_root):
-    reference = dict(item['acceptance'])
-    if item.get('object_publication'):
-        reference.setdefault('object_publication', item['object_publication'])
-    acceptance=read_reference(reference)
-    if (acceptance.get('status')!='accepted' or day not in acceptance['canonical_dates']
-            or acceptance['output_root']!=item['root']):
-        raise ValueError('完整日对照需要同一日期的正式签收批次')
     store=collection_store(item,exchange=exchange,hot_root=hot_root)
+    if item.get('identity_sha256', store.identity_hash) != store.identity_hash:
+        raise ValueError('完整日对照的结果集合批次身份不同')
+    acceptance=verify_bank_reference(store,item['acceptance'],[day],exchange)
+    if 'output_root' in acceptance and acceptance['output_root'] != item['root']:
+        raise ValueError('完整日对照的正式签收路径不同')
     receipt=store.load(day,'model328')
     if receipt is None:
         raise ValueError('完整日对照缺少合并签收')
