@@ -33,6 +33,7 @@ SOURCE = ROOT / "因子/algobench/experiments/szse344_cpp/page_core.cpp"
 CLI_SOURCE = SOURCE.with_name("page_cli.cpp")
 ABI_HEADER = SOURCE.with_name("page_core.hpp")
 REPLAY_SOURCES = (SOURCE.with_name("opening_replay.cpp"), SOURCE.with_name("opening_replay.hpp"))
+F40_SOURCES = (SOURCE.with_name("opening_f40.cpp"), SOURCE.with_name("opening_f40.hpp"))
 DEPTH_SOURCES = (SOURCE.with_name("opening_depth.cpp"), SOURCE.with_name("opening_depth.hpp"),
                  SOURCE.with_name("opening_math.hpp"))
 DEPTH_SVML_FILES = {
@@ -73,7 +74,7 @@ def build(output, compiler, *, with_candidates=False, svml_source=None, pocketff
     library = libraries[0]
     exe, core = output / EXE, output / LIBRARY
     argv = [compiler, *FROZEN_FLAGS, str(SOURCE),
-            str(REPLAY_SOURCES[0]), str(DEPTH_SOURCES[0]), str(CANCEL_LIFECYCLE_SOURCES[0]),
+            str(REPLAY_SOURCES[0]), str(F40_SOURCES[0]), str(DEPTH_SOURCES[0]), str(CANCEL_LIFECYCLE_SOURCES[0]),
             "-isystem", pa.get_include(), str(library), f"-Wl,-rpath,{directory}",
             f"-Wl,-soname,{LIBRARY}", "-o", str(core)]
     if with_candidates:
@@ -115,6 +116,7 @@ def build(output, compiler, *, with_candidates=False, svml_source=None, pocketff
         revision=revision(), source_sha256=sha256(SOURCE), executable_sha256=sha256(exe),
         library_sha256=sha256(core), cli_source_sha256=sha256(CLI_SOURCE), abi_sha256=sha256(ABI_HEADER),
         replay_source_sha256={path.name: sha256(path) for path in REPLAY_SOURCES},
+        f40_source_sha256={path.name: sha256(path) for path in F40_SOURCES},
         depth_source_sha256={path.name: sha256(path) for path in DEPTH_SOURCES},
         cancel_lifecycle_source_sha256={path.name: sha256(path) for path in CANCEL_LIFECYCLE_SOURCES},
         depth_svml=svml,
@@ -156,6 +158,7 @@ def page_build(build_root):
             or manifest["cli_source_sha256"] != sha256(CLI_SOURCE)
             or manifest["source_sha256"] != sha256(SOURCE)
             or manifest["replay_source_sha256"] != {path.name: sha256(path) for path in REPLAY_SOURCES}
+            or manifest["f40_source_sha256"] != {path.name: sha256(path) for path in F40_SOURCES}
             or manifest["depth_source_sha256"] != {path.name: sha256(path) for path in DEPTH_SOURCES}
             or manifest["cancel_lifecycle_source_sha256"] != {path.name: sha256(path) for path in CANCEL_LIFECYCLE_SOURCES}
             or candidates and candidates != {path.name: sha256(path) for path in CANDIDATE_SOURCES}
@@ -838,6 +841,45 @@ def compare_full_winners(actual, expected):
         compare_numeric(name, values, actual[name].combine_chunks().to_numpy()[order])
 
 
+def compare_f40_episodes(exe, day, code, tables, page_rows, *, runtime):
+    from algobench.event_windows import split_event_windows
+    from algobench.formal_event_replay import build_formal_event_replay
+    from algobench.formal_structural_calibration import build_f40_trade_episodes
+
+    started = time.perf_counter()
+    specs = load_formal_evaluation_specs(
+        ROOT / "因子/algobench/configs/formal_evaluation_intraday_open5m_2025_2026h1_v1.yaml")
+    window = specs.factor_windows["open5m_v1"]
+    options, plan, raw = opening_reference_inputs(tables, day, ())
+    windows = split_event_windows(raw.canonical_block, window_spec=window)
+    replay = build_formal_event_replay(windows, mode="fused", replay_options=options, replay_plan=plan)
+    gates = runtime["structural_calibration"]["parameter_groups"]["f40_matching_gates"]["values"]
+    wall, event_gap = gates["episode_wall_seconds"], gates["episode_event_gate"]
+    episodes, _, _ = build_f40_trade_episodes(replay.lifecycle, canonical_events=windows.canonical_block.frame,
+        episode_wall_seconds=wall, episode_event_gap=event_gap)
+    reference_seconds = time.perf_counter()-started
+    payload, pages, identities = envelope(tables, day, code, page_rows)
+    started = time.perf_counter()
+    result = run_page(exe, payload, ("opening-f40-episodes", str(wall), str(event_gap)))
+    native_seconds = time.perf_counter()-started
+    with pa.ipc.open_stream(result) as stream:
+        actual = stream.read_all()
+    fields = ("episode_id", "order_id", "side", "price_tick", "end_ts", "end_seq", "consumed_qty")
+    if actual.num_rows != len(episodes) or actual.column_names != list(fields):
+        raise ValueError(f"F40 episodes axes differ: native={actual.num_rows}, reference={len(episodes)}")
+    for name in fields:
+        if name == "side":
+            lhs = episodes[name].map({"B": 1, "S": -1}).to_numpy(np.int64)
+        elif name == "end_ts":
+            lhs = episodes[name].to_numpy("datetime64[ns]").view(np.int64)
+        else:
+            lhs = episodes[name].to_numpy(np.float64 if name == "consumed_qty" else np.int64)
+        compare_numeric("F40 episode "+name, lhs, actual[name].combine_chunks().to_numpy())
+    return dict(rows=actual.num_rows, pages=pages, input_tables=identities,
+        native_wall_seconds=native_seconds, python_wall_seconds=reference_seconds,
+        output_sha256=hashlib.sha256(result).hexdigest(), episode_wall_seconds=wall, episode_event_gate=event_gap)
+
+
 def compare_chain_factors(exe, day, code, tables, page_rows, *, gate, signature, runtime, winners):
     from types import SimpleNamespace
     from algobench.event_windows import split_event_windows
@@ -1056,6 +1098,7 @@ def main():
     run.add_argument("--full-local-match", action="store_true")
     run.add_argument("--repost-factors", action="store_true")
     run.add_argument("--chain-factors", action="store_true")
+    run.add_argument("--f40-episodes", action="store_true")
     run.add_argument("--runtime", type=Path)
     run.add_argument("--full-candidate-audit", action="store_true")
     args = parser.parse_args()
@@ -1081,10 +1124,10 @@ def main():
         parser.error("candidate comparison needs a candidate-enabled build and opening replay, with a frozen runtime on real inputs")
     if not args.candidate_reference_build and args.full_candidate_audit:
         parser.error("candidate configuration requires a reference build")
-    if (args.cancel_lifecycle or args.candidate_reference_build) and bool(args.runtime) != bool(args.date):
+    if (args.cancel_lifecycle or args.candidate_reference_build or args.f40_episodes) and bool(args.runtime) != bool(args.date):
         parser.error("real factor comparisons require the frozen runtime")
-    if args.runtime and not (args.cancel_lifecycle or args.candidate_reference_build):
-        parser.error("the runtime is consumed by candidate and cancellation lifecycle comparisons")
+    if args.runtime and not (args.cancel_lifecycle or args.candidate_reference_build or args.f40_episodes):
+        parser.error("the runtime is consumed by candidate, cancellation lifecycle and F40 comparisons")
     if args.score_candidates and (not args.candidate_reference_build
             or any((manifest.get("depth_svml") or {}).get("files", {}).get(name) != val
                    for name, val in SVML_FILES.items())):
@@ -1095,6 +1138,8 @@ def main():
         parser.error("repost comparison requires a scored real-stock sample")
     if args.chain_factors and (not args.full_local_match or not args.date or args.full_candidate_audit):
         parser.error("chain comparison requires a grouped real-stock full local match")
+    if args.f40_episodes and (not args.date or not args.opening_replay):
+        parser.error("F40 episodes require a real stock and opening replay")
     if args.date:
         day, code = args.date, args.code
         data, queries = stock_day(day, code)
@@ -1109,6 +1154,9 @@ def main():
         if args.cancel_lifecycle:
             scales = json.loads(args.runtime.read_bytes())["parameters"]
             cases["cancel_lifecycle"] = compare_cancel_lifecycle(exe, day, code, data, 65536, scales=scales)
+        if args.f40_episodes:
+            cases["opening_f40_episodes"] = compare_f40_episodes(exe, day, code, data, 65536,
+                runtime=json.loads(args.runtime.read_bytes()))
         if args.candidate_reference_build:
             from algobench.formal_engine import load_frozen_gate_bundle
             specs = load_formal_evaluation_specs(

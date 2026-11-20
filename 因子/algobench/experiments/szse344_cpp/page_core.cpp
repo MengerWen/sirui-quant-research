@@ -6,6 +6,7 @@
 #include "page_core.hpp"
 #include "opening_replay.hpp"
 #include "opening_depth.hpp"
+#include "opening_f40.hpp"
 #include "opening_cancel_lifecycle.hpp"
 #ifdef SZSE344_OPENING_PHASE
 #include "opening_cancel_phase.hpp"
@@ -363,6 +364,23 @@ T parse_number(std::string_view value) {
     return result;
 }
 
+std::shared_ptr<arrow::RecordBatch> encode_f40_episodes(const std::vector<Event>& events,
+        const szse344::ReplayPlan& plan, std::int64_t day, const char* const* config) {
+    const auto episodes = szse344::opening_f40_episodes(events, plan, day,
+        parse_number<double>(config[0]), parse_number<std::int64_t>(config[1]));
+    IntegerBatch keys{"episode_id", "order_id", "side", "price_tick", "end_ts", "end_seq"};
+    arrow::DoubleBuilder consumed;
+    std::int64_t number = 0;
+    for (const auto& row : episodes) {
+        keys.append({number++, row.order_id, static_cast<std::int64_t>(row.side),
+            row.price, row.end_time, row.end_sequence});
+        checked(consumed.Append(row.consumed));
+    }
+    const auto batch = keys.finish();
+    return checked(batch->AddColumn(batch->num_columns(), arrow::field("consumed_qty", arrow::float64()),
+        checked(consumed.Finish())));
+}
+
 std::shared_ptr<arrow::RecordBatch> encode_cancel_lifecycle(const std::vector<Event>& events,
         const szse344::ReplayPlan& plan, std::int64_t day, const char* const* config) {
     const szse344::CancelLifecycleOptions options{parse_number<double>(config[0]),
@@ -539,6 +557,7 @@ std::shared_ptr<arrow::RecordBatch> encode_opening_candidates(const std::vector<
 
 int option_count(std::string_view mode) {
     if (mode == "cancel-lifecycle") return 5;
+    if (mode == "opening-f40-episodes") return 2;
 #ifdef SZSE344_OPENING_CANDIDATES
     if (mode == "opening-candidates") return 7;
     if (mode == "opening-scored" || mode == "opening-matched") return 8;
@@ -642,6 +661,8 @@ std::shared_ptr<arrow::Buffer> run(arrow::io::InputStream& source, std::string_v
             batch = encode_opening_fifo(events, plan, day);
         } else if (mode == "cancel-lifecycle") {
             batch = encode_cancel_lifecycle(events, plan, day, config);
+        } else if (mode == "opening-f40-episodes") {
+            batch = encode_f40_episodes(events, plan, day, config);
 #ifdef SZSE344_OPENING_PHASE
         } else if (mode == "opening-phase") {
             batch = encode_opening_phase(events, plan, day);
