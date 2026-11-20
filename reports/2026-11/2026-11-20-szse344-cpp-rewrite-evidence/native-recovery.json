@@ -252,5 +252,289 @@
     }
   ],
   "checkpoint_path": "/tmp/wangly-szse344-cpp-20261120-01a1f4b7/p75-native-stream-recovery-r01",
-  "corrupt_fixture_path": "/tmp/wangly-szse344-cpp-20261120-01a1f4b7/p75-native-stream-corrupted-r01"
+  "corrupt_fixture_path": "/tmp/wangly-szse344-cpp-20261120-01a1f4b7/p75-native-stream-corrupted-r01",
+  "selected_edge_packet_retest": {
+    "interrupted": {
+      "guard": {
+        "path": "/home/wangly/hdd-store/outputs/sirui/algobench/reports/guard/szse344-four-p75-recovery-interrupted-r19_20261120T084327Z_c9bac0508e264e30bd0a4bb1a7088239.json",
+        "sha256": "3a181a51bf0f1ac6716c3a985d91a3dfa18ab3a1b8f53a2f56c079fd3122e6e7",
+        "revision": "b4ff7d8a59e8cf3cbf930831a021de9d696197e9",
+        "exit_code": 1,
+        "timing": {
+          "active_wall_seconds": 3.0864115860313177,
+          "boundary": "before child process creation through command exit; active clock excludes confirmed trading freezes",
+          "command": [
+            "/tmp/wangly-sirui-server-environment/ca84a8498b019bf0/venv/bin/python",
+            "scripts/run_szse344_cpp_aux_day.py",
+            "--build",
+            "/tmp/wangly-szse344-cpp-20261120-01a1f4b7/opening-four-sources-build-r19",
+            "--reference",
+            "/home/wangly/.local/state/sirui/szse344-cpp-20261120-01a1f4b7/a-fresh-reference.json",
+            "--input-preflight",
+            "/home/wangly/.local/state/sirui/szse-incremental-completion-20261101-01a195fc/compat-inputs-r04/input-preflight.json",
+            "--resource-config",
+            "因子/algobench/configs/szse_model328_resources_incremental_v1.json",
+            "--runtime",
+            "/home/wangly/hdd-store/outputs/sirui/szse-t1-structural-20261026/structural-601-v8/runtime_parameters.json",
+            "--output",
+            "/tmp/wangly-szse344-cpp-20261120-01a1f4b7/szse344-four-p75-recovery-interrupted-r19",
+            "--date",
+            "2026-03-19",
+            "--driver",
+            "native-stream",
+            "--include-old",
+            "--sample-codes",
+            "000001",
+            "002085",
+            "300059",
+            "001391",
+            "--checkpoints",
+            "/tmp/wangly-szse344-cpp-20261120-01a1f4b7/p75-recovery-checkpoints-r19",
+            "--inject-stop-after",
+            "2"
+          ],
+          "end_epoch": 1795164210.4483306,
+          "exit_code": 1,
+          "raw_wall_seconds": 3.0863766241818666,
+          "schema_version": "guard-business-command-timing-v1",
+          "start_epoch": 1795164207.3619518
+        },
+        "resources": {
+          "average_effective_cores": 0.9588438714016668,
+          "cpu_system_seconds": 0.47069,
+          "cpu_throttled_seconds": 0,
+          "cpu_usage_seconds": 3.371055,
+          "cpu_user_seconds": 2.900365,
+          "io_read_bytes": 901120,
+          "io_read_operations": 31713,
+          "io_write_bytes": 8192,
+          "io_write_operations": 37311,
+          "memory_current_end_bytes": 28270592,
+          "memory_peak_bytes": 612315136,
+          "swap_peak_bytes": 0,
+          "wall_seconds": 3.5157496444880962
+        }
+      },
+      "comparison_present": false,
+      "log": {
+        "path": "/home/wangly/.local/state/sirui/szse344-cpp-20261120-01a1f4b7/szse344-four-p75-recovery-interrupted-r19.log",
+        "sha256": "8f9558bd362f5d1237dc876721cc15b2543deadcbd9b73d622e63f4494fd88a6"
+      },
+      "result": "InterruptedError: injected interruption after 2 stock checkpoints"
+    },
+    "resumed": {
+      "guard": {
+        "path": "/home/wangly/hdd-store/outputs/sirui/algobench/reports/guard/szse344-four-p75-recovery-resumed-r19_20261120T084331Z_e2a12a794f7d4eea8a8080be8966db9d.json",
+        "sha256": "31bf8bee84fb17078f82758e11577052e072e891ce382bb5633240b6ff387d37",
+        "revision": "b4ff7d8a59e8cf3cbf930831a021de9d696197e9",
+        "exit_code": 0,
+        "timing": {
+          "active_wall_seconds": 3.7533254455775023,
+          "boundary": "before child process creation through command exit; active clock excludes confirmed trading freezes",
+          "command": [
+            "/tmp/wangly-sirui-server-environment/ca84a8498b019bf0/venv/bin/python",
+            "scripts/run_szse344_cpp_aux_day.py",
+            "--build",
+            "/tmp/wangly-szse344-cpp-20261120-01a1f4b7/opening-four-sources-build-r19",
+            "--reference",
+            "/home/wangly/.local/state/sirui/szse344-cpp-20261120-01a1f4b7/a-fresh-reference.json",
+            "--input-preflight",
+            "/home/wangly/.local/state/sirui/szse-incremental-completion-20261101-01a195fc/compat-inputs-r04/input-preflight.json",
+            "--resource-config",
+            "因子/algobench/configs/szse_model328_resources_incremental_v1.json",
+            "--runtime",
+            "/home/wangly/hdd-store/outputs/sirui/szse-t1-structural-20261026/structural-601-v8/runtime_parameters.json",
+            "--output",
+            "/tmp/wangly-szse344-cpp-20261120-01a1f4b7/szse344-four-p75-recovery-resumed-r19",
+            "--date",
+            "2026-03-19",
+            "--driver",
+            "native-stream",
+            "--include-old",
+            "--sample-codes",
+            "000001",
+            "002085",
+            "300059",
+            "001391",
+            "--checkpoints",
+            "/tmp/wangly-szse344-cpp-20261120-01a1f4b7/p75-recovery-checkpoints-r19"
+          ],
+          "end_epoch": 1795164214.9495723,
+          "exit_code": 0,
+          "raw_wall_seconds": 3.753316894173622,
+          "schema_version": "guard-business-command-timing-v1",
+          "start_epoch": 1795164211.1962547
+        },
+        "resources": {
+          "average_effective_cores": 0.8563770297752994,
+          "cpu_system_seconds": 0.401902,
+          "cpu_throttled_seconds": 0,
+          "cpu_usage_seconds": 3.440222,
+          "cpu_user_seconds": 3.03832,
+          "io_read_bytes": 0,
+          "io_read_operations": 10743,
+          "io_write_bytes": 8192,
+          "io_write_operations": 10098,
+          "memory_current_end_bytes": 26603520,
+          "memory_peak_bytes": 427630592,
+          "swap_peak_bytes": 0,
+          "wall_seconds": 4.017181545495987
+        }
+      },
+      "comparison_present": true,
+      "receipt": {
+        "path": "/tmp/wangly-szse344-cpp-20261120-01a1f4b7/szse344-four-p75-recovery-resumed-r19/comparison.json",
+        "sha256": "5a97dde3f8f3c046671883f40cea24af656ceb3698aadf8ef83a5a381f8df7eb"
+      },
+      "accepted": true,
+      "queries": 6,
+      "checkpoints": {
+        "identity": "b77771d80b94a7708b66b05fa12768508ff32c24c5f0c9da165500d5ec0014a6",
+        "newly_scored": 2,
+        "reused": 2
+      },
+      "panel_sha256": "7e38e716aeff1a778e78e0bc6236e186f9a274e655411290fb8282126ec04d23",
+      "f40_digest_sha256": "c1f4c9ea593a1d35f38e2c7ea49fbe35332b50895d9863bc2c44124924aded80"
+    },
+    "noop": {
+      "guard": {
+        "path": "/home/wangly/hdd-store/outputs/sirui/algobench/reports/guard/szse344-four-p75-recovery-noop-r19_20261120T084335Z_4d1a4333cae94f039198f2c0686e8fbe.json",
+        "sha256": "a27742b0adbfe6486f4aa28e98c787ab1a02dcb4888f85b222c97a16a582ced0",
+        "revision": "b4ff7d8a59e8cf3cbf930831a021de9d696197e9",
+        "exit_code": 0,
+        "timing": {
+          "active_wall_seconds": 3.3876094724982977,
+          "boundary": "before child process creation through command exit; active clock excludes confirmed trading freezes",
+          "command": [
+            "/tmp/wangly-sirui-server-environment/ca84a8498b019bf0/venv/bin/python",
+            "scripts/run_szse344_cpp_aux_day.py",
+            "--build",
+            "/tmp/wangly-szse344-cpp-20261120-01a1f4b7/opening-four-sources-build-r19",
+            "--reference",
+            "/home/wangly/.local/state/sirui/szse344-cpp-20261120-01a1f4b7/a-fresh-reference.json",
+            "--input-preflight",
+            "/home/wangly/.local/state/sirui/szse-incremental-completion-20261101-01a195fc/compat-inputs-r04/input-preflight.json",
+            "--resource-config",
+            "因子/algobench/configs/szse_model328_resources_incremental_v1.json",
+            "--runtime",
+            "/home/wangly/hdd-store/outputs/sirui/szse-t1-structural-20261026/structural-601-v8/runtime_parameters.json",
+            "--output",
+            "/tmp/wangly-szse344-cpp-20261120-01a1f4b7/szse344-four-p75-recovery-noop-r19",
+            "--date",
+            "2026-03-19",
+            "--driver",
+            "native-stream",
+            "--include-old",
+            "--sample-codes",
+            "000001",
+            "002085",
+            "300059",
+            "001391",
+            "--checkpoints",
+            "/tmp/wangly-szse344-cpp-20261120-01a1f4b7/p75-recovery-checkpoints-r19"
+          ],
+          "end_epoch": 1795164218.9367988,
+          "exit_code": 0,
+          "raw_wall_seconds": 3.3875939920544624,
+          "schema_version": "guard-business-command-timing-v1",
+          "start_epoch": 1795164215.5492024
+        },
+        "resources": {
+          "average_effective_cores": 0.804071162657333,
+          "cpu_system_seconds": 0.300984,
+          "cpu_throttled_seconds": 0,
+          "cpu_usage_seconds": 2.826916,
+          "cpu_user_seconds": 2.525933,
+          "io_read_bytes": 0,
+          "io_read_operations": 8719,
+          "io_write_bytes": 8192,
+          "io_write_operations": 8215,
+          "memory_current_end_bytes": 27242496,
+          "memory_peak_bytes": 312664064,
+          "swap_peak_bytes": 0,
+          "wall_seconds": 3.5157534945756197
+        }
+      },
+      "comparison_present": true,
+      "receipt": {
+        "path": "/tmp/wangly-szse344-cpp-20261120-01a1f4b7/szse344-four-p75-recovery-noop-r19/comparison.json",
+        "sha256": "73c7ae8b02b916d0f420e6d6ddcb063cf689123888f0fb7cf611932366d76ad9"
+      },
+      "accepted": true,
+      "queries": 0,
+      "checkpoints": {
+        "identity": "b77771d80b94a7708b66b05fa12768508ff32c24c5f0c9da165500d5ec0014a6",
+        "newly_scored": 0,
+        "reused": 4
+      },
+      "panel_sha256": "7e38e716aeff1a778e78e0bc6236e186f9a274e655411290fb8282126ec04d23",
+      "f40_digest_sha256": "c1f4c9ea593a1d35f38e2c7ea49fbe35332b50895d9863bc2c44124924aded80"
+    },
+    "corrupt": {
+      "guard": {
+        "path": "/home/wangly/hdd-store/outputs/sirui/algobench/reports/guard/szse344-four-p75-recovery-corrupt-r19_20261120T084339Z_f8c2cbc700bd4b30a290e3c87b7823f3.json",
+        "sha256": "26d2597cbdc1dff4f2506ee9e30d00f5f1d4f0d9e7f494752faee2c836239553",
+        "revision": "b4ff7d8a59e8cf3cbf930831a021de9d696197e9",
+        "exit_code": 1,
+        "timing": {
+          "active_wall_seconds": 2.671230759471655,
+          "boundary": "before child process creation through command exit; active clock excludes confirmed trading freezes",
+          "command": [
+            "/tmp/wangly-sirui-server-environment/ca84a8498b019bf0/venv/bin/python",
+            "scripts/run_szse344_cpp_aux_day.py",
+            "--build",
+            "/tmp/wangly-szse344-cpp-20261120-01a1f4b7/opening-four-sources-build-r19",
+            "--reference",
+            "/home/wangly/.local/state/sirui/szse344-cpp-20261120-01a1f4b7/a-fresh-reference.json",
+            "--input-preflight",
+            "/home/wangly/.local/state/sirui/szse-incremental-completion-20261101-01a195fc/compat-inputs-r04/input-preflight.json",
+            "--resource-config",
+            "因子/algobench/configs/szse_model328_resources_incremental_v1.json",
+            "--runtime",
+            "/home/wangly/hdd-store/outputs/sirui/szse-t1-structural-20261026/structural-601-v8/runtime_parameters.json",
+            "--output",
+            "/tmp/wangly-szse344-cpp-20261120-01a1f4b7/szse344-four-p75-recovery-corrupt-r19",
+            "--date",
+            "2026-03-19",
+            "--driver",
+            "native-stream",
+            "--include-old",
+            "--sample-codes",
+            "000001",
+            "002085",
+            "300059",
+            "001391",
+            "--checkpoints",
+            "/tmp/wangly-szse344-cpp-20261120-01a1f4b7/p75-recovery-corrupt-r19"
+          ],
+          "end_epoch": 1795164222.106252,
+          "exit_code": 1,
+          "raw_wall_seconds": 2.6712192688137293,
+          "schema_version": "guard-business-command-timing-v1",
+          "start_epoch": 1795164219.435031
+        },
+        "resources": {
+          "average_effective_cores": 0.7754472878091777,
+          "cpu_system_seconds": 0.186541,
+          "cpu_throttled_seconds": 0,
+          "cpu_usage_seconds": 2.3374,
+          "cpu_user_seconds": 2.150858,
+          "io_read_bytes": 8192,
+          "io_read_operations": 8592,
+          "io_write_bytes": 8192,
+          "io_write_operations": 90,
+          "memory_current_end_bytes": 20434944,
+          "memory_peak_bytes": 261595136,
+          "swap_peak_bytes": 0,
+          "wall_seconds": 3.014260333031416
+        }
+      },
+      "comparison_present": false,
+      "log": {
+        "path": "/home/wangly/.local/state/sirui/szse344-cpp-20261120-01a1f4b7/szse344-four-p75-recovery-corrupt-r19.log",
+        "sha256": "f93e75ae8ed1202f60830fd4343b3144912780b9059cf5b255f7db348a942005"
+      },
+      "result": "ValueError: native checkpoint payload digest differs for 002085"
+    }
+  }
 }

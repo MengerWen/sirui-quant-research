@@ -2227,5 +2227,1653 @@
         "rows": 1800359
       }
     }
-  ]
+  ],
+  "stock_level_reconciliation": {
+    "002826": {
+      "date": "2024-12-30",
+      "run_revision": "b4ff7d8a59e8cf3cbf930831a021de9d696197e9",
+      "probe": {
+        "path": "/home/wangly/.local/state/sirui/szse344-cpp-20261120-01a1f4b7/szse344-native-raw-order-2024-12-30-002826-r01.json",
+        "sha256": "976f3ca09c3a8a29d92539a8f044d5084fa20b3b292c30de3ffe1e0819d06ac8"
+      },
+      "guard": {
+        "path": "/home/wangly/hdd-store/outputs/sirui/algobench/reports/guard/szse344-native-raw-order-2024-12-30-002826-r01_20261120T084306Z_d3de1483147b40ba905b67c420f78d85.json",
+        "sha256": "53eae27dd52ae9ba466a91763328eeb451a129b0daa78a00293d603d41ff5633",
+        "exit_code": 0
+      },
+      "historical_signing_input_sha256": "da653de131a7d72d81be80730ac47d894b1a98ef1dc4fc5f5f05f4b284e744af",
+      "single_stock_input_sha256": "da653de131a7d72d81be80730ac47d894b1a98ef1dc4fc5f5f05f4b284e744af",
+      "single_stock_input_matches_historical": true,
+      "single_stock_typed_input": {
+        "cancel": {
+          "multiset": {
+            "columns": [
+              "seq",
+              "channel_no",
+              "code",
+              "qty",
+              "data_time",
+              "side",
+              "order_id"
+            ],
+            "dtypes": {
+              "channel_no": "int32",
+              "code": "string",
+              "data_time": "datetime64[ns]",
+              "order_id": "int64",
+              "qty": "int64",
+              "seq": "int64",
+              "side": "object"
+            },
+            "null_mask_sha256": "b9659688c32a502c6068e743c81f824327d8808b03edf3e7cd86aec42e2e25a3",
+            "rows": 610,
+            "schema_version": "formal-input-row-multiset-v1",
+            "values_sha256": "8ad5d3436af645695eb72858a68cfed4f1277cf209b9e1f151f738a2a2099d04"
+          },
+          "ordered": {
+            "columns": [
+              "seq",
+              "channel_no",
+              "code",
+              "qty",
+              "data_time",
+              "side",
+              "order_id"
+            ],
+            "dtypes": {
+              "channel_no": "int32",
+              "code": "string",
+              "data_time": "datetime64[ns]",
+              "order_id": "int64",
+              "qty": "int64",
+              "seq": "int64",
+              "side": "object"
+            },
+            "null_mask_sha256": "b9659688c32a502c6068e743c81f824327d8808b03edf3e7cd86aec42e2e25a3",
+            "rows": 610,
+            "schema_version": "formal-exactness-identity-v1",
+            "values_sha256": "4456b9f51d66821c944ef8037c4ca0d229bb52fae0a5ab9f74b7bbf430bd140f"
+          }
+        },
+        "order": {
+          "multiset": {
+            "columns": [
+              "seq",
+              "channel_no",
+              "code",
+              "qty",
+              "price",
+              "data_time",
+              "side",
+              "order_id",
+              "ord_type"
+            ],
+            "dtypes": {
+              "channel_no": "int32",
+              "code": "string",
+              "data_time": "datetime64[ns]",
+              "ord_type": "object",
+              "order_id": "int64",
+              "price": "float64",
+              "qty": "int64",
+              "seq": "int64",
+              "side": "object"
+            },
+            "null_mask_sha256": "e116255f0916b285d359e5ee6cd53f7a3b58a5026181ec910680b7e045cca086",
+            "rows": 1918,
+            "schema_version": "formal-input-row-multiset-v1",
+            "values_sha256": "ccc68d06799ac70f772c52a3d12bea914246fb91843691fab82fff2d12ecbbc2"
+          },
+          "ordered": {
+            "columns": [
+              "seq",
+              "channel_no",
+              "code",
+              "qty",
+              "price",
+              "data_time",
+              "side",
+              "order_id",
+              "ord_type"
+            ],
+            "dtypes": {
+              "channel_no": "int32",
+              "code": "string",
+              "data_time": "datetime64[ns]",
+              "ord_type": "object",
+              "order_id": "int64",
+              "price": "float64",
+              "qty": "int64",
+              "seq": "int64",
+              "side": "object"
+            },
+            "null_mask_sha256": "e116255f0916b285d359e5ee6cd53f7a3b58a5026181ec910680b7e045cca086",
+            "rows": 1918,
+            "schema_version": "formal-exactness-identity-v1",
+            "values_sha256": "785f73c89a34b73d0e0fbe43e0e0424a801f531c0f25af9ff388271e7b52548c"
+          }
+        },
+        "trade": {
+          "multiset": {
+            "columns": [
+              "seq",
+              "channel_no",
+              "code",
+              "qty",
+              "price",
+              "data_time",
+              "side",
+              "bid_id",
+              "ask_id"
+            ],
+            "dtypes": {
+              "ask_id": "int64",
+              "bid_id": "int64",
+              "channel_no": "int32",
+              "code": "string",
+              "data_time": "datetime64[ns]",
+              "price": "float64",
+              "qty": "int64",
+              "seq": "int64",
+              "side": "object"
+            },
+            "null_mask_sha256": "55918c689100358fc633281a4e4b63f098d4d67e109ac5ebf73aba97a8b0b2ff",
+            "rows": 986,
+            "schema_version": "formal-input-row-multiset-v1",
+            "values_sha256": "e03947e2898e2254beb23435ab973473cf7a999d6c4b2138f037f8e0eee99c8d"
+          },
+          "ordered": {
+            "columns": [
+              "seq",
+              "channel_no",
+              "code",
+              "qty",
+              "price",
+              "data_time",
+              "side",
+              "bid_id",
+              "ask_id"
+            ],
+            "dtypes": {
+              "ask_id": "int64",
+              "bid_id": "int64",
+              "channel_no": "int32",
+              "code": "string",
+              "data_time": "datetime64[ns]",
+              "price": "float64",
+              "qty": "int64",
+              "seq": "int64",
+              "side": "object"
+            },
+            "null_mask_sha256": "55918c689100358fc633281a4e4b63f098d4d67e109ac5ebf73aba97a8b0b2ff",
+            "rows": 986,
+            "schema_version": "formal-exactness-identity-v1",
+            "values_sha256": "50956093745a13e04fa90bfbdec3e59f466f424a44c7d51d07db072714020824"
+          }
+        }
+      },
+      "single_stock_row_profile": {
+        "cancel": {
+          "duplicate_rows": 0,
+          "null_counts": {
+            "channel_no": 0,
+            "code": 0,
+            "data_time": 0,
+            "order_id": 0,
+            "qty": 0,
+            "seq": 0,
+            "side": 0
+          }
+        },
+        "order": {
+          "duplicate_rows": 0,
+          "null_counts": {
+            "channel_no": 0,
+            "code": 0,
+            "data_time": 0,
+            "ord_type": 0,
+            "order_id": 0,
+            "price": 0,
+            "qty": 0,
+            "seq": 0,
+            "side": 0
+          }
+        },
+        "trade": {
+          "duplicate_rows": 0,
+          "null_counts": {
+            "ask_id": 0,
+            "bid_id": 0,
+            "channel_no": 0,
+            "code": 0,
+            "data_time": 0,
+            "price": 0,
+            "qty": 0,
+            "seq": 0,
+            "side": 0
+          }
+        }
+      },
+      "variants": {
+        "grouped_gateway": {
+          "ordered_sha256": "da653de131a7d72d81be80730ac47d894b1a98ef1dc4fc5f5f05f4b284e744af",
+          "diffs": {
+            "multiset": [],
+            "ordered": []
+          },
+          "changed_output_modules": [],
+          "reproduces_signed_python_input": true,
+          "ordered_per_table_values_sha256": {
+            "cancel": "4456b9f51d66821c944ef8037c4ca0d229bb52fae0a5ab9f74b7bbf430bd140f",
+            "order": "785f73c89a34b73d0e0fbe43e0e0424a801f531c0f25af9ff388271e7b52548c",
+            "trade": "50956093745a13e04fa90bfbdec3e59f466f424a44c7d51d07db072714020824"
+          },
+          "output_sha256": {
+            "cancel": "09ae226a9fcc81327260e2c32f15498f6b361956f953b86a2f78e62fe4eb8139",
+            "depth": "fe9c49c8e2e6fb334582d9cc7d0439990d86dd15ce0e69e8bbe99ef023d34b7b",
+            "f40_matching_edges": "d1b297ae6eb1f24c847b046067228fdf8958c5a19eff83b1f73f9aeca224fc52",
+            "factors": "57d776e2485988929e2a7b37327d14ae4b7d0c6f6dffc40a3f259ce13e955d2b",
+            "matching": "121bdad28b56f838a371f2bc23bdac712d5e865227315e41310452a9fa61c19b",
+            "order_maxima": "8a493093702f428badcc567e161cc7098138991f1caf163b5eccf7d421979494",
+            "proxies": "9d27a7233814b45acfe6024e3111daa2f313c3ba9108cf6e2f51399049321ff9"
+          },
+          "same_duplicate_and_null_counts": true
+        },
+        "reversed_rows": {
+          "ordered_sha256": "5062c0172b6031ced4c765ec151352b21281e24e60e0d29b02bf56fed6f12427",
+          "diffs": {
+            "multiset": [],
+            "ordered": [
+              "order",
+              "trade",
+              "cancel"
+            ]
+          },
+          "changed_output_modules": [],
+          "reproduces_signed_python_input": false,
+          "ordered_per_table_values_sha256": {
+            "cancel": "3cbdcc1da8dee8a833bc9d459cde29cf66080ff6ef618255bb2954581b8d74e8",
+            "order": "7a0aeb4567e35ce895b092f486de43a90785aae4e0287fd6c664eb1d7b57290b",
+            "trade": "42f1cbc3882325921ee6a49a49f677f6f71e56b4b525bb48aad5baa310fa3c30"
+          },
+          "output_sha256": {
+            "cancel": "09ae226a9fcc81327260e2c32f15498f6b361956f953b86a2f78e62fe4eb8139",
+            "depth": "fe9c49c8e2e6fb334582d9cc7d0439990d86dd15ce0e69e8bbe99ef023d34b7b",
+            "f40_matching_edges": "d1b297ae6eb1f24c847b046067228fdf8958c5a19eff83b1f73f9aeca224fc52",
+            "factors": "57d776e2485988929e2a7b37327d14ae4b7d0c6f6dffc40a3f259ce13e955d2b",
+            "matching": "121bdad28b56f838a371f2bc23bdac712d5e865227315e41310452a9fa61c19b",
+            "order_maxima": "8a493093702f428badcc567e161cc7098138991f1caf163b5eccf7d421979494",
+            "proxies": "9d27a7233814b45acfe6024e3111daa2f313c3ba9108cf6e2f51399049321ff9"
+          },
+          "same_duplicate_and_null_counts": true
+        }
+      },
+      "same_per_table_ordered_values_as_retained_variants": {},
+      "later_tied_key_search": {
+        "receipt": {
+          "path": "/home/wangly/.local/state/sirui/szse344-cpp-20261120-01a1f4b7/szse344-tied-input-2024-12-30-002826-r01.json",
+          "sha256": "7419e002af4a4108141e9f9dfdd30d4311a536c8a2a18bc5a161a0f777b696c5"
+        },
+        "guard": {
+          "path": "/home/wangly/hdd-store/outputs/sirui/algobench/reports/guard/szse344-tied-input-2024-12-30-002826-r01_20261120T084755Z_7749f023fcec45edaf60bbc06fca47ee.json",
+          "sha256": "ab17514f8badfb6ac9055c1be4f6a63876c3efd9bf43c42a88cbc89849568da8",
+          "revision": "8dec5f710f89c36fccf271574424427e13a889e5",
+          "exit_code": 0,
+          "clock": {
+            "active_wall_seconds": 2.333882162347436,
+            "boundary": "before child process creation through command exit; active clock excludes confirmed trading freezes",
+            "command": [
+              "/tmp/wangly-sirui-server-environment/ca84a8498b019bf0/venv/bin/python",
+              "scripts/probe_szse344_cpp_pages.py",
+              "compare",
+              "--build",
+              "/tmp/wangly-szse344-cpp-20261120-01a1f4b7/opening-four-sources-build-r20",
+              "--output",
+              "/home/wangly/.local/state/sirui/szse344-cpp-20261120-01a1f4b7/szse344-tied-input-2024-12-30-002826-r01.json",
+              "--opening-replay",
+              "--runtime",
+              "/home/wangly/hdd-store/outputs/sirui/szse-t1-structural-20261026/structural-601-v8/runtime_parameters.json",
+              "--date",
+              "2024-12-30",
+              "--code",
+              "002826",
+              "--input-order-peers",
+              "002824",
+              "002825",
+              "002827",
+              "002828",
+              "--compare-tied-order-to-sha256",
+              "6fa2665d694e588b80c6165f8bb19558d01cc570101d953974994d4198458223"
+            ],
+            "end_epoch": 1795164477.5952694,
+            "exit_code": 0,
+            "raw_wall_seconds": 2.333870554342866,
+            "schema_version": "guard-business-command-timing-v1",
+            "start_epoch": 1795164475.2613966
+          }
+        },
+        "search": {
+          "matched": false,
+          "original_sha256": "da653de131a7d72d81be80730ac47d894b1a98ef1dc4fc5f5f05f4b284e744af",
+          "possible_single_swaps": 0,
+          "target_sha256": "6fa2665d694e588b80c6165f8bb19558d01cc570101d953974994d4198458223",
+          "tested": 0,
+          "tied_key_groups": {
+            "cancel": 0,
+            "order": 0,
+            "trade": 0
+          }
+        },
+        "single_stock_output_sha256": {
+          "cancel": "09ae226a9fcc81327260e2c32f15498f6b361956f953b86a2f78e62fe4eb8139",
+          "depth": "fe9c49c8e2e6fb334582d9cc7d0439990d86dd15ce0e69e8bbe99ef023d34b7b",
+          "f40_matching_edges": "d1b297ae6eb1f24c847b046067228fdf8958c5a19eff83b1f73f9aeca224fc52",
+          "factors": "57d776e2485988929e2a7b37327d14ae4b7d0c6f6dffc40a3f259ce13e955d2b",
+          "matching": "121bdad28b56f838a371f2bc23bdac712d5e865227315e41310452a9fa61c19b",
+          "order_maxima": "8a493093702f428badcc567e161cc7098138991f1caf163b5eccf7d421979494",
+          "proxies": "9d27a7233814b45acfe6024e3111daa2f313c3ba9108cf6e2f51399049321ff9"
+        },
+        "matching_order_output": null,
+        "initial_order_sha256": "da653de131a7d72d81be80730ac47d894b1a98ef1dc4fc5f5f05f4b284e744af"
+      }
+    },
+    "000048": {
+      "date": "2024-03-20",
+      "run_revision": "b4ff7d8a59e8cf3cbf930831a021de9d696197e9",
+      "probe": {
+        "path": "/home/wangly/.local/state/sirui/szse344-cpp-20261120-01a1f4b7/szse344-native-raw-order-2024-03-20-000048-r01.json",
+        "sha256": "5fb02673a70f16bd93d737ae939a68ee9d105f21f1a6e7f06463f3c6daca084d"
+      },
+      "guard": {
+        "path": "/home/wangly/hdd-store/outputs/sirui/algobench/reports/guard/szse344-native-raw-order-2024-03-20-000048-r01_20261120T084310Z_284b095ee2d54c4caab1fa092649e86b.json",
+        "sha256": "19a1c04db4ff140cb07554be422b1621bd0dab29214eb8cc2d60ab7245735565",
+        "exit_code": 0
+      },
+      "historical_signing_input_sha256": "d92e8c3471752513d56b1f7492f0f555d56418bd7461525ab0332c85a3a30d7a",
+      "single_stock_input_sha256": "d92e8c3471752513d56b1f7492f0f555d56418bd7461525ab0332c85a3a30d7a",
+      "single_stock_input_matches_historical": true,
+      "single_stock_typed_input": {
+        "cancel": {
+          "multiset": {
+            "columns": [
+              "seq",
+              "channel_no",
+              "code",
+              "qty",
+              "data_time",
+              "side",
+              "order_id"
+            ],
+            "dtypes": {
+              "channel_no": "int32",
+              "code": "string",
+              "data_time": "datetime64[ns]",
+              "order_id": "int64",
+              "qty": "int64",
+              "seq": "int64",
+              "side": "object"
+            },
+            "null_mask_sha256": "cc413d733456e7f7b334d1e3c72f77150951f9250e0fa1114ce9df6c6498610c",
+            "rows": 1363,
+            "schema_version": "formal-input-row-multiset-v1",
+            "values_sha256": "baafdaddcf8495f37a89a4d846dcd00949d239e096577d5ff4eb2d6afa3a68c8"
+          },
+          "ordered": {
+            "columns": [
+              "seq",
+              "channel_no",
+              "code",
+              "qty",
+              "data_time",
+              "side",
+              "order_id"
+            ],
+            "dtypes": {
+              "channel_no": "int32",
+              "code": "string",
+              "data_time": "datetime64[ns]",
+              "order_id": "int64",
+              "qty": "int64",
+              "seq": "int64",
+              "side": "object"
+            },
+            "null_mask_sha256": "cc413d733456e7f7b334d1e3c72f77150951f9250e0fa1114ce9df6c6498610c",
+            "rows": 1363,
+            "schema_version": "formal-exactness-identity-v1",
+            "values_sha256": "7d3421ae89c41cd97173dc0ca2171e864ceb77a36e7855529389362981eff307"
+          }
+        },
+        "order": {
+          "multiset": {
+            "columns": [
+              "seq",
+              "channel_no",
+              "code",
+              "qty",
+              "price",
+              "data_time",
+              "side",
+              "order_id",
+              "ord_type"
+            ],
+            "dtypes": {
+              "channel_no": "int32",
+              "code": "string",
+              "data_time": "datetime64[ns]",
+              "ord_type": "object",
+              "order_id": "int64",
+              "price": "float64",
+              "qty": "int64",
+              "seq": "int64",
+              "side": "object"
+            },
+            "null_mask_sha256": "ebc4e70411ce01ca747b4193b1feaba9522dfe4ee088ae99ea74cb91ddb41412",
+            "rows": 6475,
+            "schema_version": "formal-input-row-multiset-v1",
+            "values_sha256": "53413f50f50bbf66f58dc3a9130c853ac54c4ac065c77bcdfb28d6a6d8e88de0"
+          },
+          "ordered": {
+            "columns": [
+              "seq",
+              "channel_no",
+              "code",
+              "qty",
+              "price",
+              "data_time",
+              "side",
+              "order_id",
+              "ord_type"
+            ],
+            "dtypes": {
+              "channel_no": "int32",
+              "code": "string",
+              "data_time": "datetime64[ns]",
+              "ord_type": "object",
+              "order_id": "int64",
+              "price": "float64",
+              "qty": "int64",
+              "seq": "int64",
+              "side": "object"
+            },
+            "null_mask_sha256": "ebc4e70411ce01ca747b4193b1feaba9522dfe4ee088ae99ea74cb91ddb41412",
+            "rows": 6475,
+            "schema_version": "formal-exactness-identity-v1",
+            "values_sha256": "657cd8757df28d548f0f2547ae1512f8d7333f37036b26491eb56a68a7e1bcb8"
+          }
+        },
+        "trade": {
+          "multiset": {
+            "columns": [
+              "seq",
+              "channel_no",
+              "code",
+              "qty",
+              "price",
+              "data_time",
+              "side",
+              "bid_id",
+              "ask_id"
+            ],
+            "dtypes": {
+              "ask_id": "int64",
+              "bid_id": "int64",
+              "channel_no": "int32",
+              "code": "string",
+              "data_time": "datetime64[ns]",
+              "price": "float64",
+              "qty": "int64",
+              "seq": "int64",
+              "side": "object"
+            },
+            "null_mask_sha256": "527ee619a3974df25fbb7d7311dfec67cfaa2929927947428e1dc2e48314fe05",
+            "rows": 4211,
+            "schema_version": "formal-input-row-multiset-v1",
+            "values_sha256": "7ada346406b9666b2725cfd8407b61ec7159cfedd8a95300d31126cbe9fd4c3e"
+          },
+          "ordered": {
+            "columns": [
+              "seq",
+              "channel_no",
+              "code",
+              "qty",
+              "price",
+              "data_time",
+              "side",
+              "bid_id",
+              "ask_id"
+            ],
+            "dtypes": {
+              "ask_id": "int64",
+              "bid_id": "int64",
+              "channel_no": "int32",
+              "code": "string",
+              "data_time": "datetime64[ns]",
+              "price": "float64",
+              "qty": "int64",
+              "seq": "int64",
+              "side": "object"
+            },
+            "null_mask_sha256": "527ee619a3974df25fbb7d7311dfec67cfaa2929927947428e1dc2e48314fe05",
+            "rows": 4211,
+            "schema_version": "formal-exactness-identity-v1",
+            "values_sha256": "aadf5bc7cace1d5696ef700d0a0068982dee8840b0e59739b758f868ab41f23c"
+          }
+        }
+      },
+      "single_stock_row_profile": {
+        "cancel": {
+          "duplicate_rows": 0,
+          "null_counts": {
+            "channel_no": 0,
+            "code": 0,
+            "data_time": 0,
+            "order_id": 0,
+            "qty": 0,
+            "seq": 0,
+            "side": 0
+          }
+        },
+        "order": {
+          "duplicate_rows": 0,
+          "null_counts": {
+            "channel_no": 0,
+            "code": 0,
+            "data_time": 0,
+            "ord_type": 0,
+            "order_id": 0,
+            "price": 0,
+            "qty": 0,
+            "seq": 0,
+            "side": 0
+          }
+        },
+        "trade": {
+          "duplicate_rows": 0,
+          "null_counts": {
+            "ask_id": 0,
+            "bid_id": 0,
+            "channel_no": 0,
+            "code": 0,
+            "data_time": 0,
+            "price": 0,
+            "qty": 0,
+            "seq": 0,
+            "side": 0
+          }
+        }
+      },
+      "variants": {
+        "grouped_gateway": {
+          "ordered_sha256": "e0efd3947fef60249756c03137dc1e52b8034e6bae79e74189dc9e92cd819a64",
+          "diffs": {
+            "multiset": [],
+            "ordered": [
+              "trade"
+            ]
+          },
+          "changed_output_modules": [],
+          "reproduces_signed_python_input": false,
+          "ordered_per_table_values_sha256": {
+            "cancel": "7d3421ae89c41cd97173dc0ca2171e864ceb77a36e7855529389362981eff307",
+            "order": "657cd8757df28d548f0f2547ae1512f8d7333f37036b26491eb56a68a7e1bcb8",
+            "trade": "3288ae34608138f4c9a4a6b1a9222c32635e22717668e9c86ae39c8535466e7c"
+          },
+          "output_sha256": {
+            "cancel": "3daa602de8edadce5a395c2217030cdfbaac6106565d4a224a0a00b325b7656d",
+            "depth": "ff63946613dbbd7f22d89c088a05af50b07df6e8538af0bec593a68c3b1f1469",
+            "f40_matching_edges": "891200fdbe80db5a10175f93b8d538cfe99e4967a5b2c76c062e0adfedc9d4b9",
+            "factors": "0bafec0b1e66f323ba6705553ac681d440441620842983e7e31050fa4a3b8719",
+            "matching": "333dba2a7d5ed8aac8448e1b24a2c08ef3b335ac335d3f3ff425cc30570fa44f",
+            "order_maxima": "3411998a888daf5f00ab4d7e3b8556f4c8456419f94993d1929c89b5df1e2b86",
+            "proxies": "5089faa109c9c8af72032017f7c8fd11614fb6c0bec65b0c7e8a07ad0f26b259"
+          },
+          "same_duplicate_and_null_counts": true
+        },
+        "reversed_rows": {
+          "ordered_sha256": "9dc10834fa05b9f0a3c35b87487ae93f3859f2c36834c911108cbd1a6e34333d",
+          "diffs": {
+            "multiset": [],
+            "ordered": [
+              "order",
+              "trade",
+              "cancel"
+            ]
+          },
+          "changed_output_modules": [],
+          "reproduces_signed_python_input": false,
+          "ordered_per_table_values_sha256": {
+            "cancel": "601391235edda42571d9c15d8a91166ae71208e4680206dc66277a9034eb640e",
+            "order": "6fb66ceee0265030149056729cd5fc4b936ee218835d017893fd40e7376b07d3",
+            "trade": "5596f21834f7a9caf04302843fe4ad73e92b159cbe3964fec019ee4e1b03ee23"
+          },
+          "output_sha256": {
+            "cancel": "3daa602de8edadce5a395c2217030cdfbaac6106565d4a224a0a00b325b7656d",
+            "depth": "ff63946613dbbd7f22d89c088a05af50b07df6e8538af0bec593a68c3b1f1469",
+            "f40_matching_edges": "891200fdbe80db5a10175f93b8d538cfe99e4967a5b2c76c062e0adfedc9d4b9",
+            "factors": "0bafec0b1e66f323ba6705553ac681d440441620842983e7e31050fa4a3b8719",
+            "matching": "333dba2a7d5ed8aac8448e1b24a2c08ef3b335ac335d3f3ff425cc30570fa44f",
+            "order_maxima": "3411998a888daf5f00ab4d7e3b8556f4c8456419f94993d1929c89b5df1e2b86",
+            "proxies": "5089faa109c9c8af72032017f7c8fd11614fb6c0bec65b0c7e8a07ad0f26b259"
+          },
+          "same_duplicate_and_null_counts": true
+        }
+      },
+      "same_per_table_ordered_values_as_retained_variants": {
+        "szse344-four-sources-2024-03-20-b-full-r01": {
+          "singleton": true,
+          "grouped": false
+        },
+        "szse344-four-sources-2024-03-20-c-full-r03": {
+          "singleton": false,
+          "grouped": true
+        }
+      },
+      "f40_exact_matching": {
+        "factor_columns": 2,
+        "graph": {
+          "components": 5,
+          "eligible": 438348,
+          "maximum_component_edges": 75398,
+          "positive": 104455,
+          "valid_paths": 1183
+        },
+        "graph_budget_bytes": 2147483648,
+        "native_wall_seconds": 0.03059869259595871,
+        "output_sha256": "e3eadfeaa79436e2a20d51bbef81d4f94e6f9b4c08542d6e978dd20f994606e2",
+        "python_wall_seconds": 0.06734750047326088,
+        "rows": 1927
+      }
+    },
+    "002340": {
+      "date": "2024-03-20",
+      "run_revision": "b4ff7d8a59e8cf3cbf930831a021de9d696197e9",
+      "probe": {
+        "path": "/home/wangly/.local/state/sirui/szse344-cpp-20261120-01a1f4b7/szse344-native-raw-order-2024-03-20-002340-r01.json",
+        "sha256": "2c79366881fa3775c7ac0803035dd48dcc33e32cb15fc79a5c1f5bb8356f9ca9"
+      },
+      "guard": {
+        "path": "/home/wangly/hdd-store/outputs/sirui/algobench/reports/guard/szse344-native-raw-order-2024-03-20-002340-r01_20261120T084314Z_59e1edb0af524c4fb8da7bf14700423b.json",
+        "sha256": "e8a73b7b452b013217e90ab0fdf76ed87840079da42942189ccf994d7866a5e9",
+        "exit_code": 0
+      },
+      "historical_signing_input_sha256": "dc6f2750bac143be4a104413535b7e1a9385422f93f367af4461a6c51082baea",
+      "single_stock_input_sha256": "dc6f2750bac143be4a104413535b7e1a9385422f93f367af4461a6c51082baea",
+      "single_stock_input_matches_historical": true,
+      "single_stock_typed_input": {
+        "cancel": {
+          "multiset": {
+            "columns": [
+              "seq",
+              "channel_no",
+              "code",
+              "qty",
+              "data_time",
+              "side",
+              "order_id"
+            ],
+            "dtypes": {
+              "channel_no": "int32",
+              "code": "string",
+              "data_time": "datetime64[ns]",
+              "order_id": "int64",
+              "qty": "int64",
+              "seq": "int64",
+              "side": "object"
+            },
+            "null_mask_sha256": "e239e6d8fb1b5bd6092c3cc80122975ca6e97c733bc5e459b13c0471f52e7ee2",
+            "rows": 3904,
+            "schema_version": "formal-input-row-multiset-v1",
+            "values_sha256": "9f24fa9f5a19df0724761f88812d9b397a5eac412cb9cff4cc8ffc369de0f212"
+          },
+          "ordered": {
+            "columns": [
+              "seq",
+              "channel_no",
+              "code",
+              "qty",
+              "data_time",
+              "side",
+              "order_id"
+            ],
+            "dtypes": {
+              "channel_no": "int32",
+              "code": "string",
+              "data_time": "datetime64[ns]",
+              "order_id": "int64",
+              "qty": "int64",
+              "seq": "int64",
+              "side": "object"
+            },
+            "null_mask_sha256": "e239e6d8fb1b5bd6092c3cc80122975ca6e97c733bc5e459b13c0471f52e7ee2",
+            "rows": 3904,
+            "schema_version": "formal-exactness-identity-v1",
+            "values_sha256": "6eb9205a93eca6ec0fb5836ca806d478260c3fec59c3ef9489528e2f04db2147"
+          }
+        },
+        "order": {
+          "multiset": {
+            "columns": [
+              "seq",
+              "channel_no",
+              "code",
+              "qty",
+              "price",
+              "data_time",
+              "side",
+              "order_id",
+              "ord_type"
+            ],
+            "dtypes": {
+              "channel_no": "int32",
+              "code": "string",
+              "data_time": "datetime64[ns]",
+              "ord_type": "object",
+              "order_id": "int64",
+              "price": "float64",
+              "qty": "int64",
+              "seq": "int64",
+              "side": "object"
+            },
+            "null_mask_sha256": "cced30baecc1dbf58e077d83dad5b31da00502bcd1a720959e52687a3553ed06",
+            "rows": 34856,
+            "schema_version": "formal-input-row-multiset-v1",
+            "values_sha256": "f7d805e2b07ac2fd52ae7f947e958c0c170f21a041d423911a748c7ed5ef4239"
+          },
+          "ordered": {
+            "columns": [
+              "seq",
+              "channel_no",
+              "code",
+              "qty",
+              "price",
+              "data_time",
+              "side",
+              "order_id",
+              "ord_type"
+            ],
+            "dtypes": {
+              "channel_no": "int32",
+              "code": "string",
+              "data_time": "datetime64[ns]",
+              "ord_type": "object",
+              "order_id": "int64",
+              "price": "float64",
+              "qty": "int64",
+              "seq": "int64",
+              "side": "object"
+            },
+            "null_mask_sha256": "cced30baecc1dbf58e077d83dad5b31da00502bcd1a720959e52687a3553ed06",
+            "rows": 34856,
+            "schema_version": "formal-exactness-identity-v1",
+            "values_sha256": "2641de5965075d314fcdc1dd1858beccb724a24048a899b099fa8b476b6989ad"
+          }
+        },
+        "trade": {
+          "multiset": {
+            "columns": [
+              "seq",
+              "channel_no",
+              "code",
+              "qty",
+              "price",
+              "data_time",
+              "side",
+              "bid_id",
+              "ask_id"
+            ],
+            "dtypes": {
+              "ask_id": "int64",
+              "bid_id": "int64",
+              "channel_no": "int32",
+              "code": "string",
+              "data_time": "datetime64[ns]",
+              "price": "float64",
+              "qty": "int64",
+              "seq": "int64",
+              "side": "object"
+            },
+            "null_mask_sha256": "1828ef4beeed0c4866aa873556ea86c719bba07284be57b6cdae5500f30b6b23",
+            "rows": 18892,
+            "schema_version": "formal-input-row-multiset-v1",
+            "values_sha256": "6f873932c4eee2569f98c778e5b062ada5cf9fae5ea2c51a06a7f9fdeea3259f"
+          },
+          "ordered": {
+            "columns": [
+              "seq",
+              "channel_no",
+              "code",
+              "qty",
+              "price",
+              "data_time",
+              "side",
+              "bid_id",
+              "ask_id"
+            ],
+            "dtypes": {
+              "ask_id": "int64",
+              "bid_id": "int64",
+              "channel_no": "int32",
+              "code": "string",
+              "data_time": "datetime64[ns]",
+              "price": "float64",
+              "qty": "int64",
+              "seq": "int64",
+              "side": "object"
+            },
+            "null_mask_sha256": "1828ef4beeed0c4866aa873556ea86c719bba07284be57b6cdae5500f30b6b23",
+            "rows": 18892,
+            "schema_version": "formal-exactness-identity-v1",
+            "values_sha256": "ac0ebe72ec9f18eeb7652ec0ba60ffbbe7fd293951b7ad1765f056eb12da6a41"
+          }
+        }
+      },
+      "single_stock_row_profile": {
+        "cancel": {
+          "duplicate_rows": 0,
+          "null_counts": {
+            "channel_no": 0,
+            "code": 0,
+            "data_time": 0,
+            "order_id": 0,
+            "qty": 0,
+            "seq": 0,
+            "side": 0
+          }
+        },
+        "order": {
+          "duplicate_rows": 0,
+          "null_counts": {
+            "channel_no": 0,
+            "code": 0,
+            "data_time": 0,
+            "ord_type": 0,
+            "order_id": 0,
+            "price": 0,
+            "qty": 0,
+            "seq": 0,
+            "side": 0
+          }
+        },
+        "trade": {
+          "duplicate_rows": 0,
+          "null_counts": {
+            "ask_id": 0,
+            "bid_id": 0,
+            "channel_no": 0,
+            "code": 0,
+            "data_time": 0,
+            "price": 0,
+            "qty": 0,
+            "seq": 0,
+            "side": 0
+          }
+        }
+      },
+      "variants": {
+        "grouped_gateway": {
+          "ordered_sha256": "c74e7656aeae903f6f35e36a7a00f3ef19463e40a1c2d0c22bb8ea44139c550f",
+          "diffs": {
+            "multiset": [],
+            "ordered": [
+              "trade"
+            ]
+          },
+          "changed_output_modules": [],
+          "reproduces_signed_python_input": false,
+          "ordered_per_table_values_sha256": {
+            "cancel": "6eb9205a93eca6ec0fb5836ca806d478260c3fec59c3ef9489528e2f04db2147",
+            "order": "2641de5965075d314fcdc1dd1858beccb724a24048a899b099fa8b476b6989ad",
+            "trade": "e4b74ce98386f7ca0c2175022bbf58cdb1849834e9fd65bc9b3f5f3c74b0268c"
+          },
+          "output_sha256": {
+            "cancel": "f680c124d6290fe554e4821ecf46f5ce4994d38f9bfdacd9a287fb11d8814f9d",
+            "depth": "5c1ab60fc46bc64bda3d5d53e6ae8152476a8feae02c0f9e398096e9f3defe20",
+            "f40_matching_edges": "89176be29785c7eb728333ed55bcd9c39fe973edd00284360433ca7576c703b9",
+            "factors": "f8ef97cc47aae68a75e4d42e98c18b869f26a12cc01ebeded8f3b992b65a8803",
+            "matching": "542d6a0e2525d08472fe5ddede0a8ca0cdd4b0187379f43149f35edde2f3404c",
+            "order_maxima": "58a9f4d9a193c3c9e780c9ffd52444cb25010d3e7e8b7d387d78fbdc5ef634f9",
+            "proxies": "5f329af96349a0e483bc48e7b8e80f000a0b55fcc977b879b618fc9d3a81c30e"
+          },
+          "same_duplicate_and_null_counts": true
+        },
+        "reversed_rows": {
+          "ordered_sha256": "0a455059839973e50ae2746206d768b4d1ac67c652599882c06c73d77521c392",
+          "diffs": {
+            "multiset": [],
+            "ordered": [
+              "order",
+              "trade",
+              "cancel"
+            ]
+          },
+          "changed_output_modules": [],
+          "reproduces_signed_python_input": false,
+          "ordered_per_table_values_sha256": {
+            "cancel": "e6335bf2965e0661a142099236473024033d4ff31b5813c62142baec4390f4d9",
+            "order": "e849a6d05e05af7e721e59cd1875b63ed8b9c866c6f4ab1147a7a0416e9ebd35",
+            "trade": "59beccc0dec5bf53e12d03a427fe6f84c338989473bc885a8b98021fc4aad45d"
+          },
+          "output_sha256": {
+            "cancel": "f680c124d6290fe554e4821ecf46f5ce4994d38f9bfdacd9a287fb11d8814f9d",
+            "depth": "5c1ab60fc46bc64bda3d5d53e6ae8152476a8feae02c0f9e398096e9f3defe20",
+            "f40_matching_edges": "89176be29785c7eb728333ed55bcd9c39fe973edd00284360433ca7576c703b9",
+            "factors": "f8ef97cc47aae68a75e4d42e98c18b869f26a12cc01ebeded8f3b992b65a8803",
+            "matching": "542d6a0e2525d08472fe5ddede0a8ca0cdd4b0187379f43149f35edde2f3404c",
+            "order_maxima": "58a9f4d9a193c3c9e780c9ffd52444cb25010d3e7e8b7d387d78fbdc5ef634f9",
+            "proxies": "5f329af96349a0e483bc48e7b8e80f000a0b55fcc977b879b618fc9d3a81c30e"
+          },
+          "same_duplicate_and_null_counts": true
+        }
+      },
+      "same_per_table_ordered_values_as_retained_variants": {
+        "szse344-four-sources-2024-03-20-b-full-r01": {
+          "singleton": false,
+          "grouped": true
+        },
+        "szse344-four-sources-2024-03-20-c-full-r03": {
+          "singleton": false,
+          "grouped": true
+        }
+      },
+      "f40_exact_matching": {
+        "factor_columns": 2,
+        "graph": {
+          "components": 3,
+          "eligible": 8012967,
+          "maximum_component_edges": 1018960,
+          "positive": 1574122,
+          "valid_paths": 5111
+        },
+        "graph_budget_bytes": 2147483648,
+        "native_wall_seconds": 0.2755586598068476,
+        "output_sha256": "12a7c01995aaeb51d6c2861904f9e9044a6b788be9788ec55880771bd69dfe9c",
+        "python_wall_seconds": 0.3045829813927412,
+        "rows": 8759
+      }
+    },
+    "000833": {
+      "date": "2026-06-15",
+      "run_revision": "b4ff7d8a59e8cf3cbf930831a021de9d696197e9",
+      "probe": {
+        "path": "/home/wangly/.local/state/sirui/szse344-cpp-20261120-01a1f4b7/szse344-native-raw-order-2026-06-15-000833-r01.json",
+        "sha256": "fdbd6ec81550af6a4e6946e59da52115a676ac2ed0d2e44c3d27d5bd0ca83bcf"
+      },
+      "guard": {
+        "path": "/home/wangly/hdd-store/outputs/sirui/algobench/reports/guard/szse344-native-raw-order-2026-06-15-000833-r01_20261120T084321Z_4fc7f076f54249da96ff32f4faae5025.json",
+        "sha256": "3ed4279378d710c018de1c1b80ac6ec902034e004ff7c47b92fb2cefbb1136e7",
+        "exit_code": 0
+      },
+      "historical_signing_input_sha256": "a9df20c9287fda9c64ad77a0698391b0643746998f3d1e2dd87d74ef8ecd93ca",
+      "single_stock_input_sha256": "0e2594d8577366ed675e27cee2af088fbc747e7f18cd73fd34fdb19ed4823727",
+      "single_stock_input_matches_historical": false,
+      "single_stock_typed_input": {
+        "cancel": {
+          "multiset": {
+            "columns": [
+              "seq",
+              "channel_no",
+              "code",
+              "qty",
+              "data_time",
+              "side",
+              "order_id"
+            ],
+            "dtypes": {
+              "channel_no": "int32",
+              "code": "string",
+              "data_time": "datetime64[ns]",
+              "order_id": "int64",
+              "qty": "int64",
+              "seq": "int64",
+              "side": "object"
+            },
+            "null_mask_sha256": "79fa8a2336922dea306625efca1a4acf884bf438c7edfcf12ef9d8efe98f4c7c",
+            "rows": 5034,
+            "schema_version": "formal-input-row-multiset-v1",
+            "values_sha256": "b94296aae4bf8a0336538c5b0128119292109990e99de852f8afe99f51d27eca"
+          },
+          "ordered": {
+            "columns": [
+              "seq",
+              "channel_no",
+              "code",
+              "qty",
+              "data_time",
+              "side",
+              "order_id"
+            ],
+            "dtypes": {
+              "channel_no": "int32",
+              "code": "string",
+              "data_time": "datetime64[ns]",
+              "order_id": "int64",
+              "qty": "int64",
+              "seq": "int64",
+              "side": "object"
+            },
+            "null_mask_sha256": "79fa8a2336922dea306625efca1a4acf884bf438c7edfcf12ef9d8efe98f4c7c",
+            "rows": 5034,
+            "schema_version": "formal-exactness-identity-v1",
+            "values_sha256": "68bf052a66777fe3ce58610e93bd5c4940fb9e4d148bd69d8afb759dbbc62c9c"
+          }
+        },
+        "order": {
+          "multiset": {
+            "columns": [
+              "seq",
+              "channel_no",
+              "code",
+              "qty",
+              "price",
+              "data_time",
+              "side",
+              "order_id",
+              "ord_type"
+            ],
+            "dtypes": {
+              "channel_no": "int32",
+              "code": "string",
+              "data_time": "datetime64[ns]",
+              "ord_type": "object",
+              "order_id": "int64",
+              "price": "float64",
+              "qty": "int64",
+              "seq": "int64",
+              "side": "object"
+            },
+            "null_mask_sha256": "a1eaab7b9aed9b04d449d55db4bf530958eb87aaf341d75517a4c448de0ced09",
+            "rows": 23968,
+            "schema_version": "formal-input-row-multiset-v1",
+            "values_sha256": "e52249d919bdc3ad2053196029d90dbc25454e3ca05f682a6bfbfe95f0ffba16"
+          },
+          "ordered": {
+            "columns": [
+              "seq",
+              "channel_no",
+              "code",
+              "qty",
+              "price",
+              "data_time",
+              "side",
+              "order_id",
+              "ord_type"
+            ],
+            "dtypes": {
+              "channel_no": "int32",
+              "code": "string",
+              "data_time": "datetime64[ns]",
+              "ord_type": "object",
+              "order_id": "int64",
+              "price": "float64",
+              "qty": "int64",
+              "seq": "int64",
+              "side": "object"
+            },
+            "null_mask_sha256": "a1eaab7b9aed9b04d449d55db4bf530958eb87aaf341d75517a4c448de0ced09",
+            "rows": 23968,
+            "schema_version": "formal-exactness-identity-v1",
+            "values_sha256": "9aae88eda8b5368998039710b7c97f255d9f47aec9509c59bde80819f1b95d23"
+          }
+        },
+        "trade": {
+          "multiset": {
+            "columns": [
+              "seq",
+              "channel_no",
+              "code",
+              "qty",
+              "price",
+              "data_time",
+              "side",
+              "bid_id",
+              "ask_id"
+            ],
+            "dtypes": {
+              "ask_id": "int64",
+              "bid_id": "int64",
+              "channel_no": "int32",
+              "code": "string",
+              "data_time": "datetime64[ns]",
+              "price": "float64",
+              "qty": "int64",
+              "seq": "int64",
+              "side": "object"
+            },
+            "null_mask_sha256": "deb424a87ff252c6d97c1443c345a456f4cfc976cfc1496cd5ccb1291cd98247",
+            "rows": 13249,
+            "schema_version": "formal-input-row-multiset-v1",
+            "values_sha256": "fa9f3511a5a4ef6a03f0abfa9f1637d12cc8b458ca530e39ea072f1a73ad9436"
+          },
+          "ordered": {
+            "columns": [
+              "seq",
+              "channel_no",
+              "code",
+              "qty",
+              "price",
+              "data_time",
+              "side",
+              "bid_id",
+              "ask_id"
+            ],
+            "dtypes": {
+              "ask_id": "int64",
+              "bid_id": "int64",
+              "channel_no": "int32",
+              "code": "string",
+              "data_time": "datetime64[ns]",
+              "price": "float64",
+              "qty": "int64",
+              "seq": "int64",
+              "side": "object"
+            },
+            "null_mask_sha256": "deb424a87ff252c6d97c1443c345a456f4cfc976cfc1496cd5ccb1291cd98247",
+            "rows": 13249,
+            "schema_version": "formal-exactness-identity-v1",
+            "values_sha256": "ff7edd0879f10140816cc807a9eb01124a9710aae30e145af21dc83a353259ee"
+          }
+        }
+      },
+      "single_stock_row_profile": {
+        "cancel": {
+          "duplicate_rows": 0,
+          "null_counts": {
+            "channel_no": 0,
+            "code": 0,
+            "data_time": 0,
+            "order_id": 0,
+            "qty": 0,
+            "seq": 0,
+            "side": 0
+          }
+        },
+        "order": {
+          "duplicate_rows": 0,
+          "null_counts": {
+            "channel_no": 0,
+            "code": 0,
+            "data_time": 0,
+            "ord_type": 0,
+            "order_id": 0,
+            "price": 0,
+            "qty": 0,
+            "seq": 0,
+            "side": 0
+          }
+        },
+        "trade": {
+          "duplicate_rows": 0,
+          "null_counts": {
+            "ask_id": 0,
+            "bid_id": 0,
+            "channel_no": 0,
+            "code": 0,
+            "data_time": 0,
+            "price": 0,
+            "qty": 0,
+            "seq": 0,
+            "side": 0
+          }
+        }
+      },
+      "variants": {
+        "grouped_gateway": {
+          "ordered_sha256": "0e2594d8577366ed675e27cee2af088fbc747e7f18cd73fd34fdb19ed4823727",
+          "diffs": {
+            "multiset": [],
+            "ordered": []
+          },
+          "changed_output_modules": [],
+          "reproduces_signed_python_input": false,
+          "ordered_per_table_values_sha256": {
+            "cancel": "68bf052a66777fe3ce58610e93bd5c4940fb9e4d148bd69d8afb759dbbc62c9c",
+            "order": "9aae88eda8b5368998039710b7c97f255d9f47aec9509c59bde80819f1b95d23",
+            "trade": "ff7edd0879f10140816cc807a9eb01124a9710aae30e145af21dc83a353259ee"
+          },
+          "output_sha256": {
+            "cancel": "81a0a4688f82bd0e53046ab88f52e0254a79844117c911de422c278c6b9632cf",
+            "depth": "026b448d3909216fa0c4cc73f18169f20436de2bf5646d195f2d642446208c14",
+            "f40_matching_edges": "3d0fb7d372b34ce24723700d957860cecb72d175f2e57785a5633f8550ee273b",
+            "factors": "fff67e8c01af4d22be9d5326baac63ca071a2e9c1b37fdf4a311bfc9c9eb97c3",
+            "matching": "5759c6a753f48d25224e43ccbd2a1d0f68d9ddb2c7f0f0c2850fb8c7345bac8b",
+            "order_maxima": "0c4703825a2980029c5f6c55d234c7a6d72a6e198f9e7080c2f03bfcefdee7ba",
+            "proxies": "66a87df4bcbc508a599c4b7e4985e4bd21a31bc1b90f36ef34863e0ff04b63e5"
+          },
+          "same_duplicate_and_null_counts": true
+        },
+        "reversed_rows": {
+          "ordered_sha256": "4f9f0fd29bb673e1eb9e466f886a40df986dde5754976f20bc40ae8c7f49281a",
+          "diffs": {
+            "multiset": [],
+            "ordered": [
+              "order",
+              "trade",
+              "cancel"
+            ]
+          },
+          "changed_output_modules": [],
+          "reproduces_signed_python_input": false,
+          "ordered_per_table_values_sha256": {
+            "cancel": "c33d5145f3b9af35bcfc6285187fe81887c35863732abce608ac363a8867fcdb",
+            "order": "10d26719be3f2258f21cd1d82c72d5ef217ea29f9079e521332aa4cd8696b712",
+            "trade": "96c7ee2d6b651ee931a9bacbd0b65071d0d336ee09746428868a08b7a6118379"
+          },
+          "output_sha256": {
+            "cancel": "81a0a4688f82bd0e53046ab88f52e0254a79844117c911de422c278c6b9632cf",
+            "depth": "026b448d3909216fa0c4cc73f18169f20436de2bf5646d195f2d642446208c14",
+            "f40_matching_edges": "3d0fb7d372b34ce24723700d957860cecb72d175f2e57785a5633f8550ee273b",
+            "factors": "fff67e8c01af4d22be9d5326baac63ca071a2e9c1b37fdf4a311bfc9c9eb97c3",
+            "matching": "5759c6a753f48d25224e43ccbd2a1d0f68d9ddb2c7f0f0c2850fb8c7345bac8b",
+            "order_maxima": "0c4703825a2980029c5f6c55d234c7a6d72a6e198f9e7080c2f03bfcefdee7ba",
+            "proxies": "66a87df4bcbc508a599c4b7e4985e4bd21a31bc1b90f36ef34863e0ff04b63e5"
+          },
+          "same_duplicate_and_null_counts": true
+        }
+      },
+      "same_per_table_ordered_values_as_retained_variants": {
+        "szse344-four-sources-2026-06-15-b-full-r01": {
+          "singleton": true,
+          "grouped": true
+        },
+        "szse344-four-sources-2026-06-15-c-full-r04": {
+          "singleton": true,
+          "grouped": true
+        }
+      },
+      "f40_exact_matching": {
+        "factor_columns": 2,
+        "graph": {
+          "components": 8,
+          "eligible": 2531065,
+          "maximum_component_edges": 438400,
+          "positive": 564225,
+          "valid_paths": 3515
+        },
+        "graph_budget_bytes": 2147483648,
+        "native_wall_seconds": 0.11087754927575588,
+        "output_sha256": "3ecc1cd99e8b965b8560421c6ba305378ee03a386649993e43c8a4d21f3397a5",
+        "python_wall_seconds": 0.15510227531194687,
+        "rows": 6114
+      },
+      "later_tied_key_search": {
+        "receipt": {
+          "path": "/home/wangly/.local/state/sirui/szse344-cpp-20261120-01a1f4b7/szse344-tied-input-2026-06-15-000833-r01.json",
+          "sha256": "b3d26fac52678964a314fbe8b52974b84367dcf3184f59f7adc73151c1279e68"
+        },
+        "guard": {
+          "path": "/home/wangly/hdd-store/outputs/sirui/algobench/reports/guard/szse344-tied-input-2026-06-15-000833-r01_20261120T084757Z_252f0e014d074c8884f995f314fb5fb3.json",
+          "sha256": "c5eed60f1c0e3f144b17159af82fe62906999c85da60095bb69f7d812bfa7e9c",
+          "revision": "8dec5f710f89c36fccf271574424427e13a889e5",
+          "exit_code": 0,
+          "clock": {
+            "active_wall_seconds": 4.197854559868574,
+            "boundary": "before child process creation through command exit; active clock excludes confirmed trading freezes",
+            "command": [
+              "/tmp/wangly-sirui-server-environment/ca84a8498b019bf0/venv/bin/python",
+              "scripts/probe_szse344_cpp_pages.py",
+              "compare",
+              "--build",
+              "/tmp/wangly-szse344-cpp-20261120-01a1f4b7/opening-four-sources-build-r20",
+              "--output",
+              "/home/wangly/.local/state/sirui/szse344-cpp-20261120-01a1f4b7/szse344-tied-input-2026-06-15-000833-r01.json",
+              "--opening-replay",
+              "--runtime",
+              "/home/wangly/hdd-store/outputs/sirui/szse-t1-structural-20261026/structural-601-v8/runtime_parameters.json",
+              "--date",
+              "2026-06-15",
+              "--code",
+              "000833",
+              "--input-order-peers",
+              "000829",
+              "000830",
+              "000837",
+              "000838",
+              "--compare-tied-order-to-sha256",
+              "a9df20c9287fda9c64ad77a0698391b0643746998f3d1e2dd87d74ef8ecd93ca"
+            ],
+            "end_epoch": 1795164482.2413857,
+            "exit_code": 0,
+            "raw_wall_seconds": 4.197841290384531,
+            "schema_version": "guard-business-command-timing-v1",
+            "start_epoch": 1795164478.0435424
+          }
+        },
+        "search": {
+          "matched": false,
+          "original_sha256": "0e2594d8577366ed675e27cee2af088fbc747e7f18cd73fd34fdb19ed4823727",
+          "possible_single_swaps": 0,
+          "target_sha256": "a9df20c9287fda9c64ad77a0698391b0643746998f3d1e2dd87d74ef8ecd93ca",
+          "tested": 0,
+          "tied_key_groups": {
+            "cancel": 0,
+            "order": 0,
+            "trade": 0
+          }
+        },
+        "single_stock_output_sha256": {
+          "cancel": "81a0a4688f82bd0e53046ab88f52e0254a79844117c911de422c278c6b9632cf",
+          "depth": "026b448d3909216fa0c4cc73f18169f20436de2bf5646d195f2d642446208c14",
+          "f40_matching_edges": "3d0fb7d372b34ce24723700d957860cecb72d175f2e57785a5633f8550ee273b",
+          "factors": "fff67e8c01af4d22be9d5326baac63ca071a2e9c1b37fdf4a311bfc9c9eb97c3",
+          "matching": "5759c6a753f48d25224e43ccbd2a1d0f68d9ddb2c7f0f0c2850fb8c7345bac8b",
+          "order_maxima": "0c4703825a2980029c5f6c55d234c7a6d72a6e198f9e7080c2f03bfcefdee7ba",
+          "proxies": "66a87df4bcbc508a599c4b7e4985e4bd21a31bc1b90f36ef34863e0ff04b63e5"
+        },
+        "matching_order_output": null,
+        "initial_order_sha256": "0e2594d8577366ed675e27cee2af088fbc747e7f18cd73fd34fdb19ed4823727"
+      }
+    }
+  },
+  "extreme_002826_original_input": {
+    "input_tables": {
+      "cancel": {
+        "columns": [
+          "seq",
+          "channel_no",
+          "code",
+          "qty",
+          "data_time",
+          "side",
+          "order_id"
+        ],
+        "dtypes": {
+          "channel_no": "int32",
+          "code": "string",
+          "data_time": "datetime64[ns]",
+          "order_id": "int64",
+          "qty": "int64",
+          "seq": "int64",
+          "side": "object"
+        },
+        "null_mask_sha256": "b9659688c32a502c6068e743c81f824327d8808b03edf3e7cd86aec42e2e25a3",
+        "rows": 610,
+        "schema_version": "formal-exactness-identity-v1",
+        "values_sha256": "4456b9f51d66821c944ef8037c4ca0d229bb52fae0a5ab9f74b7bbf430bd140f"
+      },
+      "order": {
+        "columns": [
+          "seq",
+          "channel_no",
+          "code",
+          "qty",
+          "price",
+          "data_time",
+          "side",
+          "order_id",
+          "ord_type"
+        ],
+        "dtypes": {
+          "channel_no": "int32",
+          "code": "string",
+          "data_time": "datetime64[ns]",
+          "ord_type": "object",
+          "order_id": "int64",
+          "price": "float64",
+          "qty": "int64",
+          "seq": "int64",
+          "side": "object"
+        },
+        "null_mask_sha256": "e116255f0916b285d359e5ee6cd53f7a3b58a5026181ec910680b7e045cca086",
+        "rows": 1918,
+        "schema_version": "formal-exactness-identity-v1",
+        "values_sha256": "b37359f023f72ccc73074860866317c183d794a6b222e89b43730eb36a3340b5"
+      },
+      "trade": {
+        "columns": [
+          "seq",
+          "channel_no",
+          "code",
+          "qty",
+          "price",
+          "data_time",
+          "side",
+          "bid_id",
+          "ask_id"
+        ],
+        "dtypes": {
+          "ask_id": "int64",
+          "bid_id": "int64",
+          "channel_no": "int32",
+          "code": "string",
+          "data_time": "datetime64[ns]",
+          "price": "float64",
+          "qty": "int64",
+          "seq": "int64",
+          "side": "object"
+        },
+        "null_mask_sha256": "55918c689100358fc633281a4e4b63f098d4d67e109ac5ebf73aba97a8b0b2ff",
+        "rows": 986,
+        "schema_version": "formal-exactness-identity-v1",
+        "values_sha256": "50956093745a13e04fa90bfbdec3e59f466f424a44c7d51d07db072714020824"
+      }
+    },
+    "input_tables_sha256": "6fa2665d694e588b80c6165f8bb19558d01cc570101d953974994d4198458223",
+    "comparison": {
+      "path": "/tmp/wangly-szse344-cpp-20261120-01a1f4b7/szse344-four-sources-2024-12-30-c-extreme-r01/comparison.json",
+      "sha256": "affd76398f94b5e7c288746c79efd652c675d694c7fa084c00ac18596eb4ef65"
+    },
+    "source_identity": {
+      "code": "002826",
+      "factor_telemetry_sha256": "ef2604df4a68061583f9308360a0249c433361718a18176e8542735807684fb0",
+      "input_tables_sha256": "da653de131a7d72d81be80730ac47d894b1a98ef1dc4fc5f5f05f4b284e744af",
+      "response_winners_sha256": "45ae625ae455d41693929878c07703e55a6ee919d915b38b499d4ba039f414b5",
+      "stock_day_sha256": "637b0f9d4be63727fbef30400c9359dcb90e77b16947265d895a23e0ec6d5fe4"
+    },
+    "signature": {
+      "path": "/home/wangly/hdd-store/outputs/sirui/published/szse-model328-factor-bank/szse-incremental-completion-20261101/acceptances/bank-00.json",
+      "sha256": "9ecf68a2210de4625ed1776dd4c17e10fc76d0c18c49bbdcbb4e6485ee7070e3"
+    }
+  },
+  "f40_heavy_stock_replay": {
+    "receipt": {
+      "path": "/home/wangly/.local/state/sirui/szse344-cpp-20261120-01a1f4b7/f40-heavy-2024-10-10-300059-r02.json",
+      "sha256": "8c60b1b8fdecc725a00fecf9fcbaeabe6d3b49a618ef91d2025795ce1e2571f1"
+    },
+    "guard": {
+      "path": "/home/wangly/hdd-store/outputs/sirui/algobench/reports/guard/szse344-f40-heavy-300059-r02_20261120T084342Z_105807c6b39d4d9eab9536b1c2e07777.json",
+      "sha256": "8e88e9b4c70f0d437eaab207b8b9765145f82fe354d03a0272b3255183449e93",
+      "revision": "b4ff7d8a59e8cf3cbf930831a021de9d696197e9",
+      "exit_code": 0,
+      "timing": {
+        "active_wall_seconds": 204.8822254035622,
+        "boundary": "before child process creation through command exit; active clock excludes confirmed trading freezes",
+        "command": [
+          "/tmp/wangly-sirui-server-environment/ca84a8498b019bf0/venv/bin/python",
+          "scripts/probe_szse344_cpp_pages.py",
+          "compare",
+          "--build",
+          "/tmp/wangly-szse344-cpp-20261120-01a1f4b7/opening-four-sources-build-r19",
+          "--output",
+          "/home/wangly/.local/state/sirui/szse344-cpp-20261120-01a1f4b7/f40-heavy-2024-10-10-300059-r02.json",
+          "--opening-replay",
+          "--f40-episodes",
+          "--f40-candidates",
+          "--f40-assignment-budget-mib",
+          "16384",
+          "--runtime",
+          "/home/wangly/hdd-store/outputs/sirui/szse-t1-structural-20261026/structural-601-v8/runtime_parameters.json",
+          "--date",
+          "2024-10-10",
+          "--code",
+          "300059"
+        ],
+        "end_epoch": 1795164427.6407943,
+        "exit_code": 0,
+        "raw_wall_seconds": 204.8822089061141,
+        "schema_version": "guard-business-command-timing-v1",
+        "start_epoch": 1795164222.758584
+      },
+      "resources": {
+        "average_effective_cores": 0.9932539979529581,
+        "cpu_system_seconds": 6.64576,
+        "cpu_throttled_seconds": 0,
+        "cpu_usage_seconds": 203.520893,
+        "cpu_user_seconds": 196.875133,
+        "io_read_bytes": 0,
+        "io_read_operations": 264736,
+        "io_write_bytes": 20480,
+        "io_write_operations": 184551,
+        "memory_current_end_bytes": 13979648,
+        "memory_peak_bytes": 11841617920,
+        "swap_peak_bytes": 0,
+        "wall_seconds": 204.9031702056527
+      }
+    },
+    "input_tables_unchanged": true,
+    "library_sha256": "a0e9acf0bc2a20cd9c5a99e5811b4e58fa04b2f39559c571fc1a8723d87bad7d",
+    "evidence": {
+      "candidates": {
+        "counts": {
+          "buy_eligible": 742947298,
+          "buy_positive": 153143885,
+          "sell_eligible": 260689382,
+          "sell_positive": 43778349
+        },
+        "matching": {
+          "factor_columns": 2,
+          "graph": {
+            "components": 4,
+            "eligible": 1003636680,
+            "maximum_component_edges": 153143885,
+            "positive": 196922234,
+            "valid_paths": 58587
+          },
+          "graph_budget_bytes": 17179869184,
+          "native_wall_seconds": 66.91207088902593,
+          "output_sha256": "60efdd99b8287fcdff1d26aee29ff2065d359c12cf57e8048d7408e48f6a0abc",
+          "python_wall_seconds": 78.05750361084938,
+          "rows": 109311
+        },
+        "native_wall_seconds": 15.204372668638825,
+        "output_sha256": "7710c460a0e014eddd1847cec568df01dbbbba1bfc755f7d8791aaedbe928283",
+        "positive_prefix_rows_per_side": 4096,
+        "python_wall_seconds": 21.08048834465444,
+        "rows": 8192
+      },
+      "episode_event_gate": 353703,
+      "episode_wall_seconds": 41.45,
+      "input_tables": {
+        "cancel": {
+          "columns": [
+            "seq",
+            "channel_no",
+            "code",
+            "qty",
+            "data_time",
+            "side",
+            "order_id"
+          ],
+          "dtypes": {
+            "channel_no": "int32",
+            "code": "string",
+            "data_time": "datetime64[ns]",
+            "order_id": "int64",
+            "qty": "int64",
+            "seq": "int64",
+            "side": "object"
+          },
+          "null_mask_sha256": "2688a0e234a99f5d99af9df3ff40baf9a65154f7e47d7fa03aec8a23c27c47cc",
+          "rows": 180158,
+          "schema_version": "formal-exactness-identity-v1",
+          "values_sha256": "06112004386601e5b40750675b633910b28fa464138cd44b25de92ecf63e4f36"
+        },
+        "order": {
+          "columns": [
+            "seq",
+            "channel_no",
+            "code",
+            "qty",
+            "price",
+            "data_time",
+            "side",
+            "order_id",
+            "ord_type"
+          ],
+          "dtypes": {
+            "channel_no": "int32",
+            "code": "string",
+            "data_time": "datetime64[ns]",
+            "ord_type": "object",
+            "order_id": "int64",
+            "price": "float64",
+            "qty": "int64",
+            "seq": "int64",
+            "side": "object"
+          },
+          "null_mask_sha256": "0e3d11607089d54eab68792584445bcea905c9344d0fd484ea1647934a567a53",
+          "rows": 539856,
+          "schema_version": "formal-exactness-identity-v1",
+          "values_sha256": "a7d4f4374e8a9cc3de455ac6c07c5d3087b6bf4f64253665848a847b760b0d29"
+        },
+        "trade": {
+          "columns": [
+            "seq",
+            "channel_no",
+            "code",
+            "qty",
+            "price",
+            "data_time",
+            "side",
+            "bid_id",
+            "ask_id"
+          ],
+          "dtypes": {
+            "ask_id": "int64",
+            "bid_id": "int64",
+            "channel_no": "int32",
+            "code": "string",
+            "data_time": "datetime64[ns]",
+            "price": "float64",
+            "qty": "int64",
+            "seq": "int64",
+            "side": "object"
+          },
+          "null_mask_sha256": "3b56b88ea0a2bac249a01d40259d86dcdaab88371a12ba7b0a165dcf3bc0f80d",
+          "rows": 272716,
+          "schema_version": "formal-exactness-identity-v1",
+          "values_sha256": "b1ef5ff523c049ed603c312f5f24886b3d40ab1db9a9c4895c302d87a7e632a1"
+        }
+      },
+      "native_wall_seconds": 0.596769517287612,
+      "output_sha256": "e5e2cd75a42c715318665f38a7c950c5d4617c3fb1439b925e87fce21b499b41",
+      "pages": {
+        "cancel": 3,
+        "order": 9,
+        "trade": 5
+      },
+      "python_wall_seconds": 12.909288100898266,
+      "rows": 123720
+    }
+  },
+  "closeout_storage": {
+    "observed_at": "2026-11-20T16:49:08.981607",
+    "account_bytes": 305775550616,
+    "quota_bytes": 500000000000,
+    "original_scope_prefixes": {
+      "outputs/sirui/szse344-cpp-20261120-01a1f4b7/": {
+        "bytes": 1890828050,
+        "non_marker_objects": 93
+      },
+      "outputs/sirui/published/szse-model328-factor-bank/szse344-cpp-20261120-01a1f4b7/": {
+        "bytes": 1824656879,
+        "non_marker_objects": 189
+      }
+    },
+    "stopped_high_development_a": {
+      "bytes": 1561821640,
+      "non_marker_objects": 26
+    },
+    "extreme_checkpoint_files": 5697,
+    "extreme_checkpoint_logical_bytes": 243786736,
+    "git_revision": "8dec5f710f89c36fccf271574424427e13a889e5",
+    "retained_raw_l2": false
+  },
+  "local_verification": {
+    "passed": 17,
+    "elapsed_seconds": 5.32,
+    "log_path": "D:/MG/_TaskRuntime/sirui/szse344-cpp-20261120-01a1f4b7/comparison-pytest-r11.log",
+    "log_sha256": "c92b8f9844e6c6f283e9df79313844d77bfbf122001070513e74126b6351b8e7",
+    "expired_synthetic_parquet_files_removed": 8,
+    "logical_bytes_removed": 7268
+  }
 }
