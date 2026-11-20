@@ -749,6 +749,88 @@
       ]
     }
   },
+  "f40_assignment": {
+    "1": {
+      "date": "2024-03-20",
+      "code": "002085",
+      "run_path": "/home/wangly/.local/state/sirui/szse344-cpp-20261120-01a1f4b7/f40-matching-2024-03-20-002085-r01.json",
+      "run_sha256": "c08f0ce85a44b86ed356bb9dd50ae490f3e96b29389290ec6a9bd4a3f7f759cc",
+      "guard_path": "/home/wangly/hdd-store/outputs/sirui/algobench/reports/guard/szse344-f40-matching-2024-03-20-002085-r01_20261120T031658Z_794e5ee78de64493b8e33d3172434a36.json",
+      "guard_sha256": "e536fb79a8b7d7833d56107cea3df3ca3614ed5a2fc4cc25d2914f45cc63866b",
+      "guard_resources": {
+        "average_effective_cores": 0.9830128862586338,
+        "cpu_system_seconds": 1.14366,
+        "cpu_throttled_seconds": 0,
+        "cpu_usage_seconds": 12.316932,
+        "cpu_user_seconds": 11.173271,
+        "io_read_bytes": 237568,
+        "io_read_operations": 43218,
+        "io_write_bytes": 32768,
+        "io_write_operations": 29178,
+        "memory_current_end_bytes": 17043456,
+        "memory_peak_bytes": 1513586688,
+        "swap_peak_bytes": 0,
+        "wall_seconds": 12.529776742681861
+      },
+      "exit_code": 0,
+      "revision": "d92bac5bc55ad297e3d27d63dace808c40cd2fdc",
+      "runtime_sha256": "5b608dd623287cce07666741b6d158230c8aa43b7323e48d77181dd6bc0c6aeb",
+      "build_sha256": "8c8a348c2dba3c3235846b9f3a710be367ca0e646581251ce06b81116b25f94e",
+      "library_sha256": "1774e3f3c487f41e5db3845bcde0118ab4c3c77197c9c6625265e03f9607306f",
+      "graph": {
+        "components": 6,
+        "eligible": 55822468,
+        "maximum_component_edges": 6975754,
+        "positive": 10666392
+      },
+      "graph_budget_bytes": 805306368,
+      "native_wall_seconds": 2.012108590453863,
+      "output_sha256": "9c955cc8dbbdb0ea5e4e0adfb389f629722660fc26683fb4e8a5f59a06de0a1c",
+      "python_wall_seconds": 4.449998250231147,
+      "rows": 24436
+    },
+    "2": {
+      "date": "2024-03-20",
+      "code": "002085",
+      "run_path": "/home/wangly/.local/state/sirui/szse344-cpp-20261120-01a1f4b7/f40-matching-2024-03-20-002085-r02.json",
+      "run_sha256": "be3eca0bc2d9bfb5dbcaa33c1d0ecf7f71df315f064a649e036f069a41bd92d8",
+      "guard_path": "/home/wangly/hdd-store/outputs/sirui/algobench/reports/guard/szse344-f40-matching-2024-03-20-002085-r02_20261120T032004Z_2c192dd617b5467cb4498455dda00731.json",
+      "guard_sha256": "8ff1406aadc8d989d8119aac272d830a27c17f30171fbed0cd1fc00b9dd6f934",
+      "guard_resources": {
+        "average_effective_cores": 0.9860256581502055,
+        "cpu_system_seconds": 0.858646,
+        "cpu_throttled_seconds": 0,
+        "cpu_usage_seconds": 10.879021,
+        "cpu_user_seconds": 10.020375,
+        "io_read_bytes": 0,
+        "io_read_operations": 41059,
+        "io_write_bytes": 32768,
+        "io_write_operations": 29116,
+        "memory_current_end_bytes": 16322560,
+        "memory_peak_bytes": 1474420736,
+        "swap_peak_bytes": 0,
+        "wall_seconds": 11.033202746883035
+      },
+      "exit_code": 0,
+      "revision": "82d4f2e94eafb98d2fe83e6456e73bb09d6f9b53",
+      "runtime_sha256": "5b608dd623287cce07666741b6d158230c8aa43b7323e48d77181dd6bc0c6aeb",
+      "build_sha256": "5fcdcb5d07e1d64dee8e520c07743c9077afe8fda367ef44d2d6fe4ada904b50",
+      "library_sha256": "9dd12f77199c8bf23dbd640dd9d1e6c8b857970b59a1c5a0974604b5afc5e66b",
+      "factor_columns": 2,
+      "graph": {
+        "components": 6,
+        "eligible": 55822468,
+        "maximum_component_edges": 6975754,
+        "positive": 10666392,
+        "valid_paths": 11344
+      },
+      "graph_budget_bytes": 805306368,
+      "native_wall_seconds": 1.9939488116651773,
+      "output_sha256": "881ecac37793083304a086db717098a40bf0ee3f77fdaf09369f70eae07ecc0a",
+      "python_wall_seconds": 2.808544661849737,
+      "rows": 24436
+    }
+  },
   "f40_candidates": {
     "date": "2024-03-20",
     "code": "002085",
