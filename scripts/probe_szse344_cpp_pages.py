@@ -34,9 +34,12 @@ DEPTH_SOURCES = (SOURCE.with_name("opening_depth.cpp"), SOURCE.with_name("openin
                  SOURCE.with_name("opening_math.hpp"))
 DEPTH_SVML_FILES = {
     "LICENSE": SVML_FILES["LICENSE"],
+    "linux/avx512/svml_z0_exp_d_ha.s": SVML_FILES["linux/avx512/svml_z0_exp_d_ha.s"],
     "linux/avx512/svml_z0_exp2_d_ha.s": "c7bee9116061694cc7b85ff6071333b3e36c9e25c6eb64ca9c6b54cbe2902022",
     "linux/avx512/svml_z0_log_d_ha.s": "24708becd6d7676ddc33c4030ed8a3bed86f82614a4eaf017f74017b3a3cc995",
 }
+CANCEL_LIFECYCLE_SOURCES = (SOURCE.with_name("opening_cancel_lifecycle.cpp"),
+                            SOURCE.with_name("opening_cancel_lifecycle.hpp"))
 PHASE_SOURCES = (SOURCE.with_name("opening_cancel_phase.cpp"), SOURCE.with_name("opening_cancel_phase.hpp"))
 POCKETFFT_REVISION = "33ae5dc94c9cdc7f1c78346504a85de87cadaa12"
 POCKETFFT_FILES = {
@@ -65,7 +68,7 @@ def build(output, compiler, *, with_candidates=False, svml_source=None, pocketff
     library = libraries[0]
     exe = output / EXE
     argv = [compiler, *(flag for flag in FROZEN_FLAGS if flag != "-shared"), str(SOURCE),
-            str(REPLAY_SOURCES[0]), str(DEPTH_SOURCES[0]),
+            str(REPLAY_SOURCES[0]), str(DEPTH_SOURCES[0]), str(CANCEL_LIFECYCLE_SOURCES[0]),
             "-isystem", pa.get_include(), str(library), f"-Wl,-rpath,{directory}", "-o", str(exe)]
     if with_candidates:
         argv[1:1] = ["-DSZSE344_OPENING_CANDIDATES", str(CANDIDATE_SOURCES[0])]
@@ -75,9 +78,6 @@ def build(output, compiler, *, with_candidates=False, svml_source=None, pocketff
     if svml_source is not None:
         svml_source = svml_source.resolve(strict=True)
         expected_files = dict(DEPTH_SVML_FILES)
-        if pocketfft_source is not None:
-            exp = "linux/avx512/svml_z0_exp_d_ha.s"
-            expected_files[exp] = SVML_FILES[exp]
         if with_candidates:
             expected_files.update(SVML_FILES)
         files = {name: sha256(svml_source / name) for name in expected_files}
@@ -106,6 +106,7 @@ def build(output, compiler, *, with_candidates=False, svml_source=None, pocketff
         revision=revision(), source_sha256=sha256(SOURCE), executable_sha256=sha256(exe),
         replay_source_sha256={path.name: sha256(path) for path in REPLAY_SOURCES},
         depth_source_sha256={path.name: sha256(path) for path in DEPTH_SOURCES},
+        cancel_lifecycle_source_sha256={path.name: sha256(path) for path in CANCEL_LIFECYCLE_SOURCES},
         depth_svml=svml,
         cancel_phase=phase,
         candidate_source_sha256={path.name: sha256(path) for path in CANDIDATE_SOURCES} if with_candidates else {},
@@ -305,7 +306,8 @@ def compare_opening(exe, day, code, tables, page_rows, *, channel_rows=()):
                 raw_tables_persisted=False, channel_evidence_rows=len(channel_rows))
 
 
-def synthetic_opening(exe, *, candidate_build=None, check_depth=False, check_phase=False, check_score=False):
+def synthetic_opening(exe, *, candidate_build=None, check_depth=False, check_phase=False,
+                      check_score=False, check_lifecycle=False):
     day, code = "2026-03-19", "000001"
 
     def frames(orders, trades=(), cancels=()):
@@ -368,7 +370,7 @@ def synthetic_opening(exe, *, candidate_build=None, check_depth=False, check_pha
                              ("cutoff", unresolved), ("cutoff_closes_by_price", proved_by_price),
                              ("no_visible_orders", own_best)):
             cases["depth_" + name] = compare_depth(exe, day, code, dict(zip(TABLES, source, strict=True)), 2)
-    if check_phase:
+    if check_phase or check_lifecycle:
         varied = frames([
             (1, 11, "B", 600, 9.99, "L", "09:30:00"),
             (2, 21, "S", 600, 10.01, "L", "09:30:00"),
@@ -377,8 +379,18 @@ def synthetic_opening(exe, *, candidate_build=None, check_depth=False, check_pha
             (5, 11, "B", 100, "09:30:01.010"), (6, 21, "S", 100, "09:30:01.500"),
             (7, 12, "B", 100, "09:30:01.650"), (8, 21, "S", 100, "09:30:02.010"),
             (9, 11, "B", 100, "09:30:02.700"), (10, 22, "S", 100, "09:30:03.110")])
-        for name, source in (("varied_cycles", varied), ("empty_age_window", market)):
-            cases["phase_" + name] = compare_phase(exe, day, code, dict(zip(TABLES, source, strict=True)), 2)
+        if check_phase:
+            for name, source in (("varied_cycles", varied), ("empty_age_window", market)):
+                cases["phase_" + name] = compare_phase(exe, day, code, dict(zip(TABLES, source, strict=True)), 2)
+        if check_lifecycle:
+            late = frames([(1, 71, "B", 200, 9.99, "L", "09:34:59.010")],
+                    cancels=[(2, 71, "B", 100, "09:34:59.300")])
+            post_fill = frames([*asks, (3, 10, "B", 300, 10.01, "L", "09:30:00")],
+                          fills, [(6, 10, "B", 100, "09:30:01.010")])
+            for name, source in (("directions", varied), ("right_censored", late), ("post_fill", post_fill)):
+                cases["cancel_lifecycle_" + name] = compare_cancel_lifecycle(exe, day, code,
+                    dict(zip(TABLES, source, strict=True)), 2, scales=dict(theta_wall_seconds=0.3,
+                        theta_events=40.0, theta_marketability_ticks=2.0, theta_bbo_ticks=2.0))
 
     def reject(source, channel_rows=()):
         payload, _, _ = envelope(dict(zip(TABLES, source, strict=True)), day, code, 1,
@@ -469,10 +481,68 @@ def compare_phase(exe, day, code, tables, page_rows):
         reference_seconds, events={side: reference[side][1]["cancel_events"] for side in ("buy", "sell")})
 
 
-def compare_factor_columns(exe, mode, day, code, tables, page_rows, expected, reference_seconds, **receipt):
+def compare_cancel_lifecycle(exe, day, code, tables, page_rows, *, scales):
+    from types import SimpleNamespace
+    from algobench import formal_scorers as scoring
+    from algobench.formal_aggregation import AggregationContext, HorizonSpec, factor_observability, reduce_count_directional_matrix
+    from algobench.formal_engine import ScoreParameters
+    from algobench.formal_event_replay import build_formal_event_replay
+    from algobench.formal_factor_input import DEFAULT_FACTOR_INPUT_OPTIONS
+    from algobench.formal_price_units import resolve_quote_tick_metadata
+    from algobench.event_windows import split_event_windows
+
+    started = time.perf_counter()
+    options, plan, raw_windows = opening_reference_inputs(tables, day, ())
+    specs = load_formal_evaluation_specs(
+        ROOT / "因子/algobench/configs/formal_evaluation_intraday_open5m_2025_2026h1_v1.yaml")
+    window = specs.factor_windows["open5m_v1"]
+    windows = split_event_windows(raw_windows.canonical_block, window_spec=window)
+    replay = build_formal_event_replay(windows, mode="fused", replay_options=options, replay_plan=plan)
+    prestate, lifecycle = replay.event_prestate, replay.lifecycle
+    order_prestate = prestate[prestate.event_leg.eq("order")].set_index("action_order_id")
+    quote = resolve_quote_tick_metadata(date=day, code=code)
+    artifacts = SimpleNamespace(lifecycle=lifecycle, order_prestate=order_prestate, date=day, code=code,
+        input_options=DEFAULT_FACTOR_INPUT_OPTIONS, quote_tick_metadata=quote, pair_stock_context=None)
+    context = AggregationContext.from_lifecycle(lifecycle)
+    wall = scales["theta_wall_seconds"]
+    names = ("cancel_fraction", "cancel_urgency", "subhuman_latency_cancel", "subhuman_latency_cancel",
+             "fleeting_unfilled", "near_touch_fleeting", "partial_fill_exit")
+    contributions, observable = [], []
+    for name, theta in zip(names, (wall, wall, 1., 3., wall, wall, wall), strict=True):
+        params = ScoreParameters(theta_wall_seconds=theta, theta_events=scales["theta_events"],
+            theta_bbo_ticks=scales["theta_bbo_ticks"],
+            theta_marketability_ticks=scales["theta_marketability_ticks"], contract_version=2)
+        score = getattr(scoring, "score_" + name)(artifacts, params).to_numpy(np.float64)
+        observed = factor_observability(lifecycle.submit_ts, HorizonSpec(name, "submit_ts", theta),
+                                         window_spec=window).to_numpy(bool)
+        visible = np.isfinite(score) & observed & context.lifecycle_quality_mask
+        observable.append(visible)
+        contributions.append(np.where(visible, score, 0.0))
+    matrix = np.column_stack(contributions)
+    mask_matrix = np.column_stack(observable)
+    aggregate = reduce_count_directional_matrix(context, matrix, minimum=-1., maximum=1.)
+    expected = {}
+    for direction, side, mask in ((0, "buy", context.buy_side_mask), (1, "sell", context.sell_side_mask)):
+        mask = mask & context.count_base_mask
+        numerator = np.sum(matrix[mask], axis=0, dtype=np.float64)
+        known = np.sum(mask_matrix[mask], axis=0)
+        for i, value in enumerate(getattr(aggregate, side)):
+            row = dict(factor_index=i, direction=direction, denominator=int(context.window_count),
+                       side_orders=int(mask.sum()), observable=int(known[i]), value=value, numerator=numerator[i])
+            for field, number in row.items():
+                expected.setdefault(field, []).append(number)
+    reference_seconds = time.perf_counter() - started
+    args = (wall, scales["theta_events"], scales["theta_bbo_ticks"], scales["theta_marketability_ticks"],
+            quote.raw_units_per_tick)
+    return compare_factor_columns(exe, "cancel-lifecycle", day, code, tables, page_rows, expected, reference_seconds,
+                                  mode_args=tuple(map(str, args)), orders=int(context.window_count))
+
+
+def compare_factor_columns(exe, mode, day, code, tables, page_rows, expected, reference_seconds,
+                           *, mode_args=(), **receipt):
     payload, pages, identities = envelope(tables, day, code, page_rows)
     started = time.perf_counter()
-    run = subprocess.run([str(exe), mode], input=payload, check=True,
+    run = subprocess.run([str(exe), mode, *mode_args], input=payload, check=True,
                          stdout=subprocess.PIPE, timeout=60)
     native_seconds = time.perf_counter() - started
     with pa.ipc.open_stream(run.stdout) as decoded:
@@ -615,6 +685,7 @@ def main():
     run.add_argument("--opening-replay", action="store_true")
     run.add_argument("--opening-depth", action="store_true")
     run.add_argument("--opening-phase", action="store_true")
+    run.add_argument("--cancel-lifecycle", action="store_true")
     run.add_argument("--candidate-reference-build", type=Path)
     run.add_argument("--score-candidates", action="store_true")
     run.add_argument("--runtime", type=Path)
@@ -635,14 +706,16 @@ def main():
             or manifest["source_sha256"] != sha256(SOURCE)
             or manifest["replay_source_sha256"] != {path.name: sha256(path) for path in REPLAY_SOURCES}
             or manifest["depth_source_sha256"] != {path.name: sha256(path) for path in DEPTH_SOURCES}
+            or manifest["cancel_lifecycle_source_sha256"] != {path.name: sha256(path) for path in CANCEL_LIFECYCLE_SOURCES}
             or candidate_sources and candidate_sources != {path.name: sha256(path) for path in CANDIDATE_SOURCES}
             or manifest["arrow"]["sha256"] != sha256(manifest["arrow"]["path"])):
         raise ValueError("page decoder build inputs or executable changed")
     if bool(args.date) != bool(args.code):
         parser.error("--date and --code are required together")
-    if (args.opening_depth or args.opening_phase) and not args.opening_replay:
+    factor_comparison = args.opening_depth or args.opening_phase or args.cancel_lifecycle
+    if factor_comparison and not args.opening_replay:
         parser.error("factor comparison requires opening replay")
-    if args.opening_depth or args.opening_phase:
+    if factor_comparison:
         svml = manifest["depth_svml"]
         if (not svml or svml["revision"] != SVML_REVISION
                 or any(svml["files"].get(name) != val for name, val in DEPTH_SVML_FILES.items())
@@ -658,8 +731,12 @@ def main():
     if args.candidate_reference_build and (not candidate_sources or not args.opening_replay
             or bool(args.runtime) != bool(args.date)):
         parser.error("candidate comparison needs a candidate-enabled build and opening replay, with a frozen runtime on real inputs")
-    if not args.candidate_reference_build and (args.runtime or args.full_candidate_audit):
+    if not args.candidate_reference_build and args.full_candidate_audit:
         parser.error("candidate configuration requires a reference build")
+    if (args.cancel_lifecycle or args.candidate_reference_build) and bool(args.runtime) != bool(args.date):
+        parser.error("real factor comparisons require the frozen runtime")
+    if args.runtime and not (args.cancel_lifecycle or args.candidate_reference_build):
+        parser.error("the runtime is consumed by candidate and cancellation lifecycle comparisons")
     if args.score_candidates and (not args.candidate_reference_build
             or any((manifest.get("depth_svml") or {}).get("files", {}).get(name) != val
                    for name, val in SVML_FILES.items())):
@@ -673,6 +750,9 @@ def main():
             cases["opening_depth"] = compare_depth(exe, day, code, data, 65536)
         if args.opening_phase:
             cases["opening_phase"] = compare_phase(exe, day, code, data, 65536)
+        if args.cancel_lifecycle:
+            scales = json.loads(args.runtime.read_bytes())["parameters"]
+            cases["cancel_lifecycle"] = compare_cancel_lifecycle(exe, day, code, data, 65536, scales=scales)
         if args.candidate_reference_build:
             from algobench.formal_engine import load_frozen_gate_bundle
             specs = load_formal_evaluation_specs(
@@ -692,7 +772,7 @@ def main():
         day, code, queries = None, None, []
         cases = synthetic_opening(exe, candidate_build=args.candidate_reference_build,
                                   check_depth=args.opening_depth, check_phase=args.opening_phase,
-                                  check_score=args.score_candidates)
+                                  check_score=args.score_candidates, check_lifecycle=args.cancel_lifecycle)
     else:
         day, code = "2026-03-19", "000001"
         data = synthetic(day, code)

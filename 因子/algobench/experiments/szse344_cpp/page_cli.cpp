@@ -4,6 +4,7 @@
 
 #include "opening_replay.hpp"
 #include "opening_depth.hpp"
+#include "opening_cancel_lifecycle.hpp"
 #ifdef SZSE344_OPENING_PHASE
 #include "opening_cancel_phase.hpp"
 #endif
@@ -302,7 +303,6 @@ std::shared_ptr<arrow::RecordBatch> encode_opening_phase(const std::vector<Event
 }
 #endif
 
-#ifdef SZSE344_OPENING_CANDIDATES
 template <class T>
 T parse_number(std::string_view value) {
     T result;
@@ -314,6 +314,31 @@ T parse_number(std::string_view value) {
     return result;
 }
 
+std::shared_ptr<arrow::RecordBatch> encode_cancel_lifecycle(const std::vector<Event>& events,
+        const szse344::ReplayPlan& plan, std::int64_t day, char** config) {
+    const szse344::CancelLifecycleOptions options{parse_number<double>(config[0]),
+        parse_number<double>(config[1]), parse_number<double>(config[2]), parse_number<double>(config[3]),
+        parse_number<std::int64_t>(config[4])};
+    const auto factors = szse344::opening_cancel_lifecycle_factors(events, plan, day, options);
+    IntegerBatch audit{"factor_index", "direction", "denominator", "side_orders", "observable"};
+    arrow::DoubleBuilder values, numerator;
+    for (std::size_t direction = 0; direction < factors.directions.size(); ++direction) {
+        const auto& side = factors.directions[direction];
+        for (std::size_t i = 0; i < side.value.size(); ++i) {
+            audit.append({static_cast<std::int64_t>(i), static_cast<std::int64_t>(direction),
+                factors.denominator, side.order_count, side.observable[i]});
+            checked(values.Append(side.value[i]));
+            checked(numerator.Append(side.numerator[i]));
+        }
+    }
+    auto batch = audit.finish();
+    batch = checked(batch->AddColumn(batch->num_columns(), arrow::field("value", arrow::float64()),
+        checked(values.Finish())));
+    return checked(batch->AddColumn(batch->num_columns(), arrow::field("numerator", arrow::float64()),
+        checked(numerator.Finish())));
+}
+
+#ifdef SZSE344_OPENING_CANDIDATES
 std::shared_ptr<arrow::RecordBatch> encode_opening_candidates(const std::vector<Event>& events,
         const szse344::ReplayPlan& plan, std::int64_t day, char** config, bool score) {
     const auto audit = parse_number<int>(config[5]);
@@ -385,7 +410,7 @@ std::shared_ptr<arrow::RecordBatch> encode_opening_candidates(const std::vector<
 }
 #endif
 
-void run(std::string_view mode, [[maybe_unused]] char** config) {
+void run(std::string_view mode, char** config) {
     static_assert(std::endian::native == std::endian::little);
     if (std::fegetround() != FE_TONEAREST) throw std::runtime_error("unsupported rounding mode");
     std::array<char, 8> magic;
@@ -462,6 +487,8 @@ void run(std::string_view mode, [[maybe_unused]] char** config) {
         const auto plan = szse344::make_replay_plan(events, day, evidence);
         if (mode == "opening-depth") {
             batch = encode_opening_depth(events, plan, day);
+        } else if (mode == "cancel-lifecycle") {
+            batch = encode_cancel_lifecycle(events, plan, day, config);
 #ifdef SZSE344_OPENING_PHASE
         } else if (mode == "opening-phase") {
             batch = encode_opening_phase(events, plan, day);
@@ -496,6 +523,10 @@ int main(int argc, char** argv) {
         }
 #endif
         const std::string_view mode = argc > 1 ? argv[1] : "events";
+        if (mode == "cancel-lifecycle" && argc == 7) {
+            run(mode, argv + 2);
+            return 0;
+        }
 #ifdef SZSE344_OPENING_CANDIDATES
         if ((mode == "opening-candidates" && argc == 9) || (mode == "opening-scored" && argc == 10)) {
             run(mode, argv + 2);

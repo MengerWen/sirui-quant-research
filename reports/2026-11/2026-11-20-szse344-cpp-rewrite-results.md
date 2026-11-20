@@ -71,6 +71,8 @@ C++ 开盘回放实现 v7 合同的初始撮合分类、即时撤余、同频道
 
 同一个 C++ 进程从原始页计算盘口、生成候选，再用冻结尺度对三只股票各 4,096 条边评分。四个评分字段逐位相同，三段窗口各有 34、6、1 个逐撤单胜者，身份一致。合成样本另验证非整数幂和权重。选优有效范围为对应候选段。[连续评分收据](2026-11-20-szse344-cpp-rewrite-evidence/opening-source-probes.json)
 
+原行为来源的撤单生命周期计算共用一次原始盘口，按可见量合同建立订单与子事件数量账。原生实现移植 `build_cancel_primitives`、`score_cancel_primitives` 和相应注册评分的右删失规则。Python 对照使用现有 `build_formal_event_replay`、评分函数和 `reduce_count_directional_matrix`，逐字段核对 F02 至 F07 的 14 个方向列及分母和可观测性。1 秒和 3 秒快撤分别保留原有的注册尺度。[原生生命周期入口](../../因子/algobench/experiments/szse344_cpp/opening_cancel_lifecycle.cpp)
+
 | 股票 | Python 规范化（毫秒） | Python 打包页（毫秒） | C++ 子进程（毫秒） | SVML 共享库评分加选优（毫秒） | SVML 独立进程评分加选优（毫秒） |
 | --- | ---: | ---: | ---: | ---: | ---: |
 | 002085 | 81.9 | 126.4 | 68.4 | 3.17 | 20.25 |
