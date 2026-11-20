@@ -202,6 +202,120 @@ std::vector<OpeningBboMove> opening_bbo_moves(std::span<const Event> events,
     return output;
 }
 
+void visit_opening_template_events(std::span<const Event> events, const ReplayPlan& plan,
+    std::int64_t day, const TemplateEventVisitor& visitor) {
+    using Profile = TemplateProfile;
+    const auto tape = prestate(events, plan, day);
+    struct State {
+        std::array<double, 5> response{missing, missing, missing, missing, missing};
+        double ofi = missing;
+        double move = missing;
+        double trade_sign = 0.0;
+    };
+    const auto complete_quote = [](const Snapshot& state) { return state.bid.price > 0 && state.ask.price > 0; };
+    const auto signed_price = [](std::int64_t value) { return value > 0 ? static_cast<double>(value) : missing; };
+    std::vector<State> states(tape.size());
+    for (std::size_t i = 1; i < tape.size(); ++i) {
+        const auto& before = tape[i - 1];
+        const auto& after = tape[i];
+        auto& state = states[i];
+        if (complete_quote(before) && complete_quote(after)) {
+            const double bp = before.bid.quantity, ap = before.ask.quantity;
+            const double bq = after.bid.quantity, aq = after.ask.quantity;
+            state.ofi = (after.bid.price >= before.bid.price ? bq : 0.0)
+                - (after.bid.price <= before.bid.price ? bp : 0.0)
+                - (after.ask.price <= before.ask.price ? aq : 0.0)
+                + (after.ask.price >= before.ask.price ? ap : 0.0);
+            state.move = std::abs(after.microprice - before.microprice) / std::max(before.spread, 1.0);
+        }
+        if (events[before.event].kind == Kind::trade) states[i - 1].trade_sign = after.trade_direction;
+    }
+    for (std::size_t i = 8; i < tape.size(); ++i) {
+        const auto& now = tape[i];
+        auto& values = states[i].response;
+        const auto depth = static_cast<double>(now.bid.top_quantity) + now.ask.top_quantity;
+        for (std::size_t group = 0; group < 2; ++group) {
+            const std::size_t horizon = group == 0 ? 8 : 32;
+            if (i < horizon) continue;
+            std::array<double, 32> inc;
+            for (std::size_t j = 0; j < horizon; ++j) inc[j] = states[i - horizon + 1 + j].ofi;
+            const auto sum = opening_math::numpy_pairwise_sum(std::span(inc).first(horizon));
+            values[group] = sum / (std::abs(sum) + depth + 1e-12);
+            const auto& earlier = tape[i - horizon];
+            if (std::isfinite(now.spread)) {
+                values[3 + group] = std::tanh((now.microprice - earlier.microprice) / std::max(now.spread, 1.0));
+            }
+        }
+        double signed_trade = 0.0, trade_count = 0.0;
+        for (auto j = i - 8; j < i; ++j) {
+            signed_trade += states[j].trade_sign;
+            trade_count += std::abs(states[j].trade_sign);
+        }
+        values[2] = signed_trade / (trade_count + 1e-12);
+    }
+    for (std::size_t i = 0; i + 1 < tape.size(); ++i) {
+        const auto& before = tape[i];
+        const auto& after = tape[i + 1];
+        const auto& event = events[before.event];
+        const auto& order = plan.orders[plan.slots[before.event].first];
+        const auto projected_quantity = event.kind == Kind::order && projects_opening_quantity(order)
+            ? order.initial_quantity : event.quantity;
+        const TemplateEvent evidence{event.timestamp, event.sequence, event.kind == Kind::trade ? event.bid : event.id,
+            event.kind == Kind::trade ? event.ask : 0, signed_price(before.bid.price), signed_price(before.ask.price),
+            signed_price(after.bid.price), signed_price(after.ask.price), static_cast<double>(event.price),
+            static_cast<double>(projected_quantity), order.side};
+        const auto db = evidence.after_bid - evidence.before_bid;
+        const auto da = evidence.after_ask - evidence.before_ask;
+        const bool only_bid = (db < 0.0 || db > 0.0) && da == 0.0;
+        const bool only_ask = (da < 0.0 || da > 0.0) && db == 0.0;
+        const auto spread_delta = after.spread - before.spread;
+        const bool flip = before.imbalance * after.imbalance < 0.0;
+        const auto sign = states[i].trade_sign;
+        const auto consumed = sign > 0 ? before.ask : before.bid;
+        const auto remaining = sign > 0 ? after.ask : after.bid;
+        const auto normal_quantity = before.recent_count && before.recent_quantity > 0
+            ? static_cast<double>(before.recent_quantity) / before.recent_count
+            : std::max<double>(consumed.quantity, 1.0);
+        const bool trade = event.kind == Kind::trade && sign != 0.0
+            && (event.quantity >= normal_quantity || consumed.top_quantity - remaining.top_quantity >= 1);
+        double normal = missing, short_run = missing;
+        if (i >= 32) {
+            normal = short_run = 0.0;
+            for (auto j = i - 31; j <= i; ++j) normal += states[j].move * states[j].move;
+            for (auto j = i - 2; j <= i + 1; ++j) short_run += states[j].move * states[j].move;
+        }
+        const bool sigma_jump = std::sqrt(short_run / 4.0) > std::sqrt(normal / 32.0);
+        for (auto side : {Side::buy, Side::sell}) {
+            const auto direction = static_cast<int>(side);
+            const auto emit = [&](std::size_t factor, Profile profile) { visitor(factor, side, profile, evidence); };
+            if (only_bid || only_ask) {
+                const bool own = (side == Side::buy) == only_bid;
+                const auto delta = only_bid ? db : da;
+                emit(own ? 0 : 1, direction * delta > 0.0 ? Profile::chase : Profile::retreat);
+                emit(own ? 19 : 20, own ? Profile::repair_own : Profile::repair_opposite);
+            }
+            if (event.kind == Kind::order && order.type == OrderType::limit && projected_quantity > 0 && order.side == side) {
+                emit(2, Profile::priority);
+            }
+            if (trade) emit(3, sign == direction ? Profile::active_priority : Profile::retreat);
+            if (spread_delta < 0.0) emit(4, Profile::active_priority);
+            if (spread_delta > 0.0) emit(5, Profile::retreat);
+            if (flip) emit(6, direction * after.imbalance > 0.0 ? Profile::chase : Profile::retreat);
+            if (sigma_jump) emit(7, Profile::retreat);
+            for (std::size_t j = 0; j < states[i].response.size(); ++j) {
+                const auto from = states[i].response[j], to = states[i + 1].response[j];
+                const auto change = to - from;
+                if (std::abs(change) > 1e-12 * std::max(1.0, std::abs(from))) {
+                    const bool aligned = direction * change > 0.0;
+                    emit(8 + 2 * j + !aligned, !aligned ? Profile::retreat : j < 3 ? Profile::active_priority : Profile::chase);
+                }
+            }
+            const auto move = after.microprice - before.microprice;
+            if (std::abs(move) >= 1.0) emit(18, direction * move > 0.0 ? Profile::chase : Profile::retreat);
+        }
+    }
+}
+
 namespace {
 constexpr double epsilon = 1e-12;
 constexpr auto open = (9 * 3600 + 30 * 60) * second;

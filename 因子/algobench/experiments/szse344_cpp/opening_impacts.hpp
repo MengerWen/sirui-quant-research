@@ -27,6 +27,21 @@ struct OpeningBboMove {
 std::vector<OpeningBboMove> opening_bbo_moves(std::span<const Event> events,
     const ReplayPlan& plan, std::int64_t day);
 
+enum class TemplateProfile : std::uint8_t {
+    chase = 1, priority, active_priority, retreat, repair_own, repair_opposite,
+};
+
+struct TemplateEvent {
+    std::int64_t timestamp, sequence, first_trigger, second_trigger;
+    double before_bid, before_ask, after_bid, after_ask, trigger_price, trigger_quantity;
+    Side trigger_side;
+};
+
+using TemplateEventVisitor = std::function<void(std::size_t factor, Side side, TemplateProfile profile, const TemplateEvent&)>;
+
+void visit_opening_template_events(std::span<const Event> events, const ReplayPlan& plan,
+    std::int64_t day, const TemplateEventVisitor& visitor);
+
 struct OpeningOrderContext {
     std::int64_t order_id;
     std::array<double, 28> values;

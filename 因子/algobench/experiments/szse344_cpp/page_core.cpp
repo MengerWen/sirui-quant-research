@@ -17,6 +17,7 @@
 #include "opening_candidates.hpp"
 #include "opening_chains.hpp"
 #include "opening_impacts.hpp"
+#include "opening_response_templates.hpp"
 #include "score_probe.hpp"
 #endif
 #ifdef SZSE344_F40_MATCHING
@@ -581,6 +582,45 @@ std::array<std::byte, szse344::signature_bytes> opening_signature(std::string_vi
     return signature;
 }
 
+std::shared_ptr<arrow::RecordBatch> encode_response_templates(const std::vector<Event>& events,
+        const szse344::ReplayPlan& plan, std::int64_t day, const char* const* config) {
+    const szse344::CandidateOptions candidates{parse_number<std::int64_t>(config[0]),
+        parse_number<std::int64_t>(config[1]), parse_number<std::int64_t>(config[2]), 64 * 1024 * 1024,
+        parse_number<double>(config[3]), parse_number<double>(config[4]), false, true};
+    const auto signature = opening_signature(config[5]);
+    const szse344::TemplateOptions scales{parse_number<double>(config[6]), parse_number<double>(config[7]),
+        parse_number<double>(config[8]), parse_number<double>(config[9]),
+        parse_number<std::int64_t>(config[10]), parse_number<std::int64_t>(config[11])};
+    IntegerBatch keys{"order_id", "factor_index"};
+    arrow::DoubleBuilder value;
+    arrow::BooleanBuilder observed;
+    IntegerBatch trace{"order_id", "factor_index", "event_sequence", "action_sequence", "old_id", "profile"};
+    arrow::DoubleBuilder strength, raw_score;
+    const auto result = szse344::opening_response_templates(events, plan, day, candidates, signature, scales,
+        [&](auto order, auto factor, auto score, auto visible) {
+            keys.append({order, static_cast<std::int64_t>(factor)});
+            checked(value.Append(score));
+            checked(observed.Append(visible));
+        },
+        [&](auto order, auto factor, const auto& winner) {
+            trace.append({order, static_cast<std::int64_t>(factor), winner.event_sequence, winner.action_sequence,
+                winner.old_id, static_cast<std::int64_t>(winner.profile)});
+            checked(strength.Append(winner.strength));
+            checked(raw_score.Append(winner.score));
+        });
+    auto scores = keys.finish();
+    scores = checked(scores->AddColumn(scores->num_columns(), arrow::field("value", arrow::float64()), checked(value.Finish())));
+    scores = checked(scores->AddColumn(scores->num_columns(), arrow::field("observed", arrow::boolean()), checked(observed.Finish())));
+    auto winners = trace.finish();
+    winners = checked(winners->AddColumn(winners->num_columns(), arrow::field("strength", arrow::float64()), checked(strength.Finish())));
+    winners = checked(winners->AddColumn(winners->num_columns(), arrow::field("raw_score", arrow::float64()), checked(raw_score.Finish())));
+    const auto rows = source_rows(*scores), audit = source_rows(*winners);
+    return arrow::RecordBatch::Make(arrow::schema({arrow::field("scores", rows->type(), false),
+        arrow::field("winners", audit->type(), false)}, arrow::key_value_metadata(
+            {"event_assignments", "actions"}, {std::to_string(result.event_assignments), std::to_string(result.actions)})),
+        1, {rows, audit});
+}
+
 #ifdef SZSE344_F40_MATCHING
 std::shared_ptr<arrow::RecordBatch> encode_bbo_matches(const std::vector<Event>& events,
         const szse344::ReplayPlan& plan, std::int64_t day, const char* const* config) {
@@ -895,6 +935,7 @@ int option_count(std::string_view mode) {
     if (mode == "opening-scored" || mode == "opening-matched") return 8;
     if (mode == "opening-repost") return 14;
     if (mode == "opening-impact-responses") return 13;
+    if (mode == "opening-response-templates") return 12;
 #ifdef SZSE344_F40_MATCHING
     if (mode == "opening-bbo-matches") return 11;
 #endif
@@ -1033,6 +1074,8 @@ std::shared_ptr<arrow::Buffer> run(arrow::io::InputStream& source, std::string_v
             batch = encode_opening_impacts(events, plan, day);
         } else if (mode == "opening-order-contexts") {
             batch = encode_opening_contexts(events, plan, day, config);
+        } else if (mode == "opening-response-templates") {
+            batch = encode_response_templates(events, plan, day, config);
         } else if (mode == "opening-candidates" || mode == "opening-scored" || mode == "opening-matched"
                 || mode == "opening-repost" || mode == "opening-chains" || mode == "opening-impact-responses") {
             batch = encode_opening_candidates(events, plan, day, config, mode);

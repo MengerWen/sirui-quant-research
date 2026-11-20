@@ -68,6 +68,7 @@ CANDIDATE_SOURCES = (SOURCE.with_name("opening_candidates.cpp"), SOURCE.with_nam
                      SOURCE.with_name("opening_chains.cpp"), SOURCE.with_name("opening_chains.hpp"),
                      SOURCE.with_name("opening_aggressive.cpp"), SOURCE.with_name("opening_aggressive.hpp"),
                      SOURCE.with_name("opening_impacts.cpp"), SOURCE.with_name("opening_impacts.hpp"),
+                     SOURCE.with_name("opening_response_templates.cpp"), SOURCE.with_name("opening_response_templates.hpp"),
                      SOURCE.with_name("opening_numpy_tanh_coefficients.hpp"), SOURCE.with_name("NUMPY-TANH-LICENSE.txt"))
 EXE = "szse344_page_probe"
 LIBRARY = "libszse344_page_core.so"
@@ -1394,7 +1395,7 @@ def compare_bbo_matches(exe, day, code, tables, page_rows, *, gate, runtime, can
             cancel_segments=np.zeros(len(cancels), np.int64), cancel_spreads=spreads, tick_projection=ticks,
             config=gate, full_enumeration_audit=False)
         bundle = NativeBboBundle(cursor, reduction.signatures, reduction.bbo_specs, collectors)
-        reducer = NativePairReducerPlan(cursor, reduction.signatures, bbos=bundle)
+        reducer = NativePairReducerPlan(cursor, reduction.signatures, bbos=bundle, state_budget=1024**3)
         try:
             while not cursor.finished:
                 reducer.advance(1 << 24)
@@ -1457,6 +1458,109 @@ def compare_bbo_matches(exe, day, code, tables, page_rows, *, gate, runtime, can
         matched=[len(frame) for frame in expected_matches], scored_orders=len(context.order_id),
         native_wall_seconds=native_seconds, python_wall_seconds=reference_seconds,
         pages=pages, input_tables=identities, output_sha256=hashlib.sha256(encoded).hexdigest())
+
+
+def compare_response_templates(exe, day, code, tables, page_rows, *, gate, runtime, candidate_build):
+    from algobench.event_windows import split_event_windows
+    from algobench.formal_aggregation import AggregationContext, HorizonSpec, factor_observability
+    from algobench.formal_engine import ScoreParameters, _prepare_direct_pair_inputs
+    from algobench.formal_event_replay import build_formal_event_replay
+    from algobench.formal_pair_native import PairNativeExecution, _signature_parameter, pair_native_execution
+    from algobench.formal_pair_native_stock import NativeCandidateCursor, NativeLocalReducerPlan
+    from algobench.formal_pair_reducers import PairScoreSignature
+    from algobench.formal_pairing import _prepare_pair_tick_projection, _prepare_spread_lookup, _timedelta_total_seconds_abs
+    from algobench.formal_price_units import resolve_quote_tick_metadata
+    from algobench.formal_response_templates import (
+        RESPONSE_TEMPLATE_SPECS, THETA_MARKETABILITY_TICKS, THETA_PRICE_TICKS, _PROFILE_CODE,
+        build_response_event_table, build_response_action_table, score_response_factor_bank,
+    )
+
+    started = time.perf_counter()
+    window = load_formal_evaluation_specs(
+        ROOT / "因子/algobench/configs/formal_evaluation_intraday_open5m_2025_2026h1_v1.yaml").factor_windows["open5m_v1"]
+    options, plan, raw = opening_reference_inputs(tables, day, ())
+    windows = split_event_windows(raw.canonical_block, window_spec=window)
+    replay = build_formal_event_replay(windows, mode="fused", replay_options=options, replay_plan=plan)
+    prestate = replay.event_prestate
+    quote = resolve_quote_tick_metadata(date=day, code=code)
+    _, prepared = _prepare_direct_pair_inputs(windows, prestate, materialize_lifecycle=False)
+    orders, cancels, csr = prepared.orders, prepared.cancels, prepared.child_csr
+    spreads = _prepare_spread_lookup(prestate).lookup(cancels.cancel_seq, orders.order_id[cancels.cancel_old_position])
+    ticks = _prepare_pair_tick_projection(orders, spreads, quote)
+    params = ScoreParameters.from_mapping(opening_score_parameters(runtime), registered_sequence="seq_both",
+        registered_matching="match_local_best")
+    spec = PairScoreSignature.from_parameters(params, quantity_component="residual", include_price=False)
+    with pair_native_execution(PairNativeExecution(enabled=True, build_manifest=str(candidate_build))):
+        cursor = NativeCandidateCursor(orders, cancels, csr, order_segments=np.zeros(len(orders), np.int64),
+            cancel_segments=np.zeros(len(cancels), np.int64), cancel_spreads=spreads, tick_projection=ticks,
+            config=gate, full_enumeration_audit=False)
+        reducer = NativeLocalReducerPlan(cursor, (spec,))
+        try:
+            while not cursor.finished:
+                reducer.advance(1 << 24)
+            (_, cp, rp), _ = reducer.snapshot()
+        finally:
+            reducer.close()
+            cursor.close()
+        old = cancels.cancel_old_position[cp]
+        side = orders.side_code[rp]
+        new_seq, new_ts = orders.submit_seq[rp], orders.submit_ts_ns[rp]
+        prices = ticks["submit_price_tick"]
+        edges = pd.DataFrame(dict(cancel_order_id=orders.order_id[old], replacement_order_id=orders.order_id[rp],
+            replacement_submit_seq=new_seq, replacement_submit_ts=pd.to_datetime(new_ts),
+            side=np.where(side == 1, "B", "S"),
+            abs_delta_t_seconds=_timedelta_total_seconds_abs(new_ts - cancels.cancel_ts_ns[cp]),
+            abs_delta_event_count=np.maximum(np.abs(new_seq - cancels.cancel_seq[cp]) - 1, 0),
+            replacement_submit_qty=orders.submit_qty[rp], cancel_remaining_before=cancels.remaining_before[cp],
+            directed_price_change_ticks=np.where((orders.ord_type_code[old] == 1) & (orders.ord_type_code[rp] == 1),
+                side * (prices[rp] - prices[old]), np.nan)))
+        events = build_response_event_table(prestate, encoded_only=True)
+        actions = build_response_action_table(replay.lifecycle, prestate[prestate.event_leg.eq("order")], edges,
+            theta_wall_seconds=params.theta_wall_seconds, theta_events=params.theta_events, theta_qty=params.theta_qty,
+            theta_price_ticks=THETA_PRICE_TICKS, theta_marketability_ticks=THETA_MARKETABILITY_TICKS, encoded_only=True)
+        trace = []
+        scores, meta = score_response_factor_bank(replay.lifecycle, events, actions,
+            theta_wall_seconds=params.theta_wall_seconds, theta_events=params.theta_events, evidence_sink=trace.append)
+    context = AggregationContext.from_lifecycle(replay.lifecycle)
+    horizon = HorizonSpec("response_template", "submit_ts", params.theta_wall_seconds, p=params.p)
+    horizon_ns = min(pd.Timedelta(seconds=horizon.horizon_seconds).value, 300_000_000_001)
+    visible = factor_observability(replay.lifecycle.submit_ts, horizon, window_spec=window).to_numpy(bool) & context.lifecycle_quality_mask
+    alias_index = {item.factor_id: i for i, item in enumerate(RESPONSE_TEMPLATE_SPECS)}
+    expected_scores = pd.concat([pd.DataFrame(dict(order_id=context.order_id, factor_index=alias_index[name],
+            value=np.where(visible, column.to_numpy(), 0.0), observed=visible)) for name, column in scores.items()], ignore_index=True)
+    frame = trace[0]
+    expected_winners = pd.DataFrame(dict(order_id=frame.response_order_id, factor_index=frame.factor_id.map(alias_index),
+        event_sequence=frame.event_seq, action_sequence=frame.action_seq, old_id=frame.old_order_id,
+        profile=frame.action_profile.map(_PROFILE_CODE), strength=frame.profile_strength, raw_score=frame.score))
+    reference_seconds = time.perf_counter() - started
+    payload, pages, identities = envelope(tables, day, code, page_rows)
+    args = [*candidate_options(gate, quote, False)[:5], bytes(_signature_parameter(spec)).hex(),
+            str(params.theta_wall_seconds), str(params.theta_events), str(THETA_PRICE_TICKS),
+            str(THETA_MARKETABILITY_TICKS), str(horizon_ns), str(2 * 1024**3)]
+    started = time.perf_counter()
+    encoded = run_page(exe, payload, ("opening-response-templates", *args), timeout=240)
+    native_seconds = time.perf_counter() - started
+    with pa.ipc.open_stream(encoded) as stream:
+        packet = stream.read_next_batch()
+    if packet.num_rows != 1 or packet.column_names != ["scores", "winners"]:
+        raise ValueError("response template output envelope differs")
+    event_assignments = int(packet.schema.metadata[b"event_assignments"])
+    action_count = int(packet.schema.metadata[b"actions"])
+    if event_assignments != np.count_nonzero(events.event_specifications >= 0) or action_count != meta["action_count"]:
+        raise ValueError(f"response template inventory differs: assignments {event_assignments} vs "
+                         f"{np.count_nonzero(events.event_specifications >= 0)}, actions {action_count} vs {meta['action_count']}")
+    for name, expected in (("scores", expected_scores), ("winners", expected_winners)):
+        keys = ["order_id", "factor_index"]
+        got = pa.RecordBatch.from_struct_array(packet[name][0].values).to_pandas().sort_values(keys)
+        expected = expected.sort_values(keys)
+        if list(got) != list(expected) or len(got) != len(expected):
+            raise ValueError(f"response template {name} schema or count differs: {len(got)} vs {len(expected)}")
+        for column in expected:
+            compare_numeric(f"response template {name} {column}", expected[column].to_numpy(), got[column].to_numpy())
+    return dict(event_assignments=event_assignments, actions=action_count, winner_rows=len(expected_winners),
+        scored_orders=len(context.order_id), factors=len(scores), native_wall_seconds=native_seconds,
+        python_wall_seconds=reference_seconds, pages=pages, input_tables=identities,
+        output_sha256=hashlib.sha256(encoded).hexdigest())
 
 
 def compare_impact_responses(exe, day, code, tables, page_rows, *, gate, runtime, candidate_build):
@@ -1832,6 +1936,7 @@ def main():
     run.add_argument("--opening-impacts", action="store_true")
     run.add_argument("--impact-response-factors", action="store_true")
     run.add_argument("--opening-bbo-matches", action="store_true")
+    run.add_argument("--opening-response-templates", action="store_true")
     run.add_argument("--opening-window-states", action="store_true")
     run.add_argument("--opening-order-contexts", action="store_true")
     run.add_argument("--opening-scored-orders", action="store_true")
@@ -1894,6 +1999,8 @@ def main():
         if not (args.date and args.candidate_reference_build):
             parser.error("BBO matching comparison requires a real stock and an independent pair reference build")
         check_assignment_dependency(manifest)
+    if args.opening_response_templates and not (args.date and args.candidate_reference_build):
+        parser.error("response template comparison requires a real stock and an independent pair reference build")
     if args.opening_window_states and not args.date:
         parser.error("window state comparison requires a real stock")
     if args.opening_order_contexts and (not args.date or not args.candidate_reference_build):
@@ -1921,14 +2028,19 @@ def main():
         if args.opening_scored_orders:
             cases["opening_scored_orders"] = compare_scored_orders(exe, day, code, data, 65536,
                 runtime_path=args.runtime, reference=args.accepted_reference, hot_root=args.reference_hot_root)
-        if args.opening_bbo_matches:
+        if args.opening_bbo_matches or args.opening_response_templates:
             from algobench.formal_engine import load_frozen_gate_bundle
 
             specs = load_formal_evaluation_specs(
                 ROOT / "因子/algobench/configs/formal_evaluation_intraday_open5m_2025_2026h1_v1.yaml")
             gate = load_frozen_gate_bundle(args.runtime, window_spec=specs.factor_windows["open5m_v1"]).gate
-            cases["opening_bbo_matches"] = compare_bbo_matches(exe, day, code, data, 65536, gate=gate,
-                runtime=json.loads(args.runtime.read_bytes()), candidate_build=args.candidate_reference_build)
+            runtime = json.loads(args.runtime.read_bytes())
+            if args.opening_bbo_matches:
+                cases["opening_bbo_matches"] = compare_bbo_matches(exe, day, code, data, 65536, gate=gate,
+                    runtime=runtime, candidate_build=args.candidate_reference_build)
+            if args.opening_response_templates:
+                cases["opening_response_templates"] = compare_response_templates(exe, day, code, data, 65536, gate=gate,
+                    runtime=runtime, candidate_build=args.candidate_reference_build)
         if args.opening_depth:
             cases["opening_depth"] = compare_depth(exe, day, code, data, 65536)
         if args.opening_phase:

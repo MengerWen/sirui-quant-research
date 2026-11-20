@@ -2,6 +2,7 @@
 #include "opening_f40_matching.hpp"
 #include "opening_impacts.hpp"
 #include "opening_math.hpp"
+#include "opening_response_templates.hpp"
 #include "score_probe.hpp"
 
 #include <algorithm>
@@ -117,8 +118,7 @@ public:
     std::array<std::vector<double>, 14> floating;
     std::vector<std::int8_t> side, kind;
     std::vector<std::int64_t> order_ahead, cancel_ahead, cancel_best;
-    std::vector<std::int64_t> terminal_time;
-    std::vector<double> terminal_sequence;
+    std::vector<std::int64_t> terminal_time, terminal_sequence;
     std::vector<double> marketability, execution_speed;
 
 private:
@@ -229,7 +229,7 @@ StockColumns prepare(std::span<const Event> events, const ReplayPlan& plan, std:
     }
     if (capture_terminal) {
         stock.terminal_time.resize(counts.size(), end);
-        stock.terminal_sequence.resize(counts.size(), missing);
+        stock.terminal_sequence.resize(counts.size(), -1);
     }
     for (std::size_t owner = 0; owner + 1 < offsets.size(); ++owner) {
         double quantity = 0;
@@ -260,7 +260,7 @@ StockColumns prepare(std::span<const Event> events, const ReplayPlan& plan, std:
         if (capture_terminal && offsets[owner] < offsets[owner + 1] && quantity == stock.floating[StockColumns::submit_qty][owner]) {
             const auto& terminal = events[by_order[offsets[owner + 1] - 1].event];
             stock.terminal_time[owner] = terminal.timestamp;
-            stock.terminal_sequence[owner] = static_cast<double>(terminal.sequence);
+            stock.terminal_sequence[owner] = terminal.sequence;
         }
         if (scoring && compute_execution) {
             const auto submitted = stock.floating[StockColumns::submit_qty][owner];
@@ -1059,6 +1059,9 @@ OpeningBboMatches opening_bbo_matches(std::span<const Event> events, const Repla
         for (auto kind : stock.kind) is_limit.push_back(kind == static_cast<int>(OrderType::limit) + 1);
         const auto& seq = stock.integer[StockColumns::submit_seq];
         const std::vector<double> submit_sequence(seq.begin(), seq.end());
+        std::vector<double> terminal_sequence;
+        terminal_sequence.reserve(stock.terminal_sequence.size());
+        for (auto value : stock.terminal_sequence) terminal_sequence.push_back(value < 0 ? missing : static_cast<double>(value));
         const auto& submit_price = stock.floating[StockColumns::submit_price];
         const ResponseProfile profile{response.price, response.quantity_reduction, response.queue_improvement,
             1., static_cast<double>(options.raw_units_per_tick), 0, nullptr, nullptr,
@@ -1069,7 +1072,7 @@ OpeningBboMatches opening_bbo_matches(std::span<const Event> events, const Repla
             specs[i] = {0, static_cast<std::int64_t>(i), static_cast<std::int64_t>(moves.size()), i == 0, false,
                 budget / 8, spec.wall, spec.events, spec.power, penalty, timestamp.data(), sequence.data(),
                 submit_time.data(), stock.terminal_time.data(), bid.data(), ask.data(), delta.data(), strength.data(),
-                submit_sequence.data(), stock.terminal_sequence.data(), submit_price.data(), changed.data(), is_limit.data(),
+                submit_sequence.data(), terminal_sequence.data(), submit_price.data(), changed.data(), is_limit.data(),
                 &profile};
         }
         with_candidate_cursor(stock, options, [&](CandidateCursor& cursor) {
@@ -1131,5 +1134,78 @@ OpeningBboMatches opening_bbo_matches(std::span<const Event> events, const Repla
     return result;
 }
 #endif
+
+TemplateActions opening_template_actions(std::span<const Event> events, const ReplayPlan& plan,
+    std::int64_t day, CandidateOptions candidates, std::span<const std::byte> signature, const TemplateOptions& options) {
+    if (signature.size() != signature_bytes || options.memory_limit <= 0) {
+        throw std::invalid_argument("invalid opening template action configuration");
+    }
+    Signature spec;
+    std::memcpy(&spec, signature.data(), signature.size());
+    score_opening_edges({}, signature);
+    if (spec.include_price || spec.sequence || spec.quantity_source != 1) {
+        throw std::invalid_argument("opening template actions require the price-free residual link");
+    }
+    candidates.capture_fifo = true;
+    validate_candidate_options(candidates);
+    auto stock = prepare(events, plan, day, candidates, nullptr, false, false, true);
+    const auto& ids = stock.integer[StockColumns::order_id];
+    const auto& submit_time = stock.integer[StockColumns::submit_time];
+    const auto& submit_sequence = stock.integer[StockColumns::submit_seq];
+    const auto& cancel_owner = stock.integer[StockColumns::cancel_owner];
+    const auto& cancel_time = stock.integer[StockColumns::cancel_time];
+    const auto& cancel_sequence = stock.integer[StockColumns::cancel_seq];
+    const auto& cancel_remaining = stock.floating[StockColumns::remaining_before];
+    const auto& cancel_quantity = stock.floating[StockColumns::cancel_qty];
+    const auto& effective = stock.floating[StockColumns::effective_price];
+    TemplateActions output;
+    if (static_cast<__int128>(ids.size()) * sizeof(TemplateOrder)
+            + static_cast<__int128>(cancel_owner.size()) * 2 * sizeof(TemplateAction) > options.memory_limit / 3) {
+        throw std::length_error("opening template actions exceed the recorded byte budget");
+    }
+    output.orders.reserve(ids.size());
+    for (std::size_t i = 0; i < ids.size(); ++i) output.orders.push_back({ids[i], submit_time[i], static_cast<Side>(stock.side[i])});
+    output.actions.reserve(2 * cancel_owner.size());
+    for (std::size_t c = 0; c < cancel_owner.size(); ++c) {
+        const auto old = static_cast<std::size_t>(cancel_owner[c]);
+        output.actions.push_back({old, ids[old], ids[old], cancel_time[c], cancel_sequence[c], submit_sequence[old],
+            stock.terminal_sequence[old], output.orders[old].side, false, false, 1.0, effective[old],
+            missing, missing, missing, missing, std::clamp(cancel_quantity[c] / cancel_remaining[c], 0.0, 1.0)});
+    }
+    if (cancel_owner.empty()) return output;
+    with_candidate_cursor(stock, candidates, [&](CandidateCursor& cursor) {
+        const std::uint8_t display = 0;
+        NativeLocalPlan local(cursor, 1, &spec, &display, nullptr, options.memory_limit / 6);
+        CandidateCounts counts{};
+        cursor.advance(INT64_MAX, counts.data(), [&](const CandidateRow& row, std::int64_t) { local.consume(row); });
+        for (const auto& winner : local.winners) {
+            if (winner.replacement < 0) continue;
+            const auto c = winner.cancel, old = cancel_owner[c], next = winner.replacement;
+            const std::uint8_t buy = stock.side[next] == 1;
+            const std::uint8_t market = stock.kind[next] == static_cast<int>(OrderType::market) + 1;
+            const bool two_limit = stock.kind[old] == static_cast<int>(OrderType::limit) + 1
+                && stock.kind[next] == static_cast<int>(OrderType::limit) + 1;
+            const auto seq_gap = std::abs(submit_sequence[next] - cancel_sequence[c]);
+            const std::array<double, 8> inputs{winner.delta_time, static_cast<double>(std::max<std::int64_t>(seq_gap - 1, 0)),
+                stock.floating[StockColumns::submit_qty][next], cancel_remaining[c],
+                two_limit ? stock.side[old] * (stock.floating[StockColumns::submit_ticks][next] -
+                    stock.floating[StockColumns::submit_ticks][old]) : missing,
+                effective[old], effective[next], stock.floating[buy ? StockColumns::ask_price : StockColumns::bid_price][next]};
+            std::array<const double*, 8> columns;
+            for (std::size_t i = 0; i < columns.size(); ++i) columns[i] = &inputs[i];
+            const std::array scales{options.wall, options.events, spec.quantity, options.price, options.marketability};
+            std::array<double, 5> values;
+            std::array<std::uint8_t, 3> reasons;
+            if (pair_response_features(1, columns.data(), &buy, &market, scales.data(), values.data(), reasons.data())) {
+                throw std::logic_error("opening template replacement features failed");
+            }
+            output.actions.push_back({static_cast<std::size_t>(next), ids[next], ids[old], submit_time[next], submit_sequence[next],
+                submit_sequence[old], stock.terminal_sequence[old], output.orders[next].side, true, static_cast<bool>(market),
+                values[0], effective[old], effective[next], static_cast<double>(stock.order_ahead[next]),
+                values[1], values[3], values[4]});
+        }
+    });
+    return output;
+}
 
 }  // namespace szse344
