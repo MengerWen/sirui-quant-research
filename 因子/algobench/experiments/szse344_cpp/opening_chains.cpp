@@ -147,7 +147,9 @@ std::array<double, 9> chain_statistics(Chain& chain, std::span<const Ledger> led
         const auto& previous = observations[chain.members[i - 1]];
         const auto time = events[plan.orders[chain.members[i]].event].timestamp;
         const auto earlier = events[plan.orders[chain.members[i - 1]].event].timestamp;
-        intervals.push_back(static_cast<double>(std::max<std::int64_t>(time - earlier, 0) / 1000) / 1000000.0);
+        const auto delta = std::max<std::int64_t>(time - earlier, 0);
+        intervals.push_back(static_cast<double>(delta / 1000000000LL)
+            + static_cast<double>((delta % 1000000000LL) / 1000) / 1000000.0);
         marketability_gain.add(std::max(order.marketability - previous.marketability, 0.0));
         finish = std::max(finish, order.marketability);
         bbo_residual.add(std::abs((order.price - previous.price) - (order.best_own - previous.best_own)));
