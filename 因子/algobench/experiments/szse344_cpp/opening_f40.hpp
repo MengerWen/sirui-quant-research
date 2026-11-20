@@ -2,6 +2,8 @@
 
 #include "opening_replay.hpp"
 
+#include <array>
+
 namespace szse344 {
 
 struct F40Episode {
@@ -12,5 +14,27 @@ struct F40Episode {
 
 std::vector<F40Episode> opening_f40_episodes(std::span<const Event> events, const ReplayPlan& plan,
     std::int64_t day, double maximum_seconds, std::int64_t maximum_event_gap);
+
+#ifdef SZSE344_OPENING_CANDIDATES
+struct F40CandidateOptions {
+    std::int64_t wall_ns, maximum_event_gap, raw_units_per_tick;
+    double maximum_price_gap, wall_scale, event_scale, price_scale, quantity_scale, penalty;
+};
+
+struct F40Candidate {
+    std::int64_t episode_id, episode_end_seq, replacement_order_id, replacement_submit_seq;
+    double weight;
+};
+
+struct F40CandidateScan {
+    std::int64_t eligible = 0, positive = 0;
+};
+
+using F40CandidateVisitor = std::function<void(Side, const F40Candidate&)>;
+
+std::array<F40CandidateScan, 2> visit_f40_candidates(std::span<const Event> events, const ReplayPlan& plan,
+    std::int64_t day, std::span<const F40Episode> episodes, const F40CandidateOptions& options,
+    const F40CandidateVisitor& visitor);
+#endif
 
 }  // namespace szse344

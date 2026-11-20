@@ -5,6 +5,15 @@
 #include <stdexcept>
 #include <tuple>
 
+#ifdef SZSE344_OPENING_CANDIDATES
+#include "opening_math.hpp"
+
+extern "C" int pair_f40_linear_features(std::int64_t episode, std::int64_t order, std::int64_t count,
+    const std::int64_t* const* integers, const double* const* values, const double* parameters,
+    std::int64_t best_only, std::int64_t* episodes, std::int64_t* orders, double* bases,
+    double* ratios, std::int64_t* counts) noexcept;
+#endif
+
 namespace szse344 {
 
 std::vector<F40Episode> opening_f40_episodes(std::span<const Event> events, const ReplayPlan& plan,
@@ -81,5 +90,117 @@ std::vector<F40Episode> opening_f40_episodes(std::span<const Event> events, cons
     }
     return result;
 }
+
+#ifdef SZSE344_OPENING_CANDIDATES
+std::array<F40CandidateScan, 2> visit_f40_candidates(std::span<const Event> events, const ReplayPlan& plan,
+    std::int64_t day, std::span<const F40Episode> episodes, const F40CandidateOptions& options,
+    const F40CandidateVisitor& visitor) {
+    opening_math::require_frozen_svml();
+    if (options.wall_ns < 0 || options.wall_ns > 86400000000000LL || options.maximum_event_gap < 0
+            || options.raw_units_per_tick <= 0 || !(options.penalty > 0 && options.penalty < 1)) {
+        throw std::invalid_argument("invalid recorded F40 candidate parameters");
+    }
+    for (double scale : {options.maximum_price_gap, options.wall_scale, options.event_scale, options.price_scale,
+            options.quantity_scale}) {
+        if (!std::isfinite(scale) || scale <= 0) throw std::invalid_argument("invalid recorded F40 scales");
+    }
+    const auto start = day + (9 * 3600 + 30 * 60) * 1000000000LL;
+    std::array<std::vector<std::size_t>, 2> order_axis, episode_axis;
+    for (std::size_t slot = 0; slot < plan.orders.size(); ++slot) {
+        const auto& order = plan.orders[slot];
+        const auto& submit = events[order.event];
+        if (order.type == OrderType::limit && submit.timestamp >= start && submit.price > 0
+                && (!(order.terminal || order.visibility == Visibility::immediate_no_residual)
+                    || order.initial_quantity > 0)) {
+            order_axis[order.side == Side::buy ? 0 : 1].push_back(slot);
+        }
+    }
+    for (std::size_t i = 0; i < episodes.size(); ++i) {
+        episode_axis[episodes[i].side == Side::buy ? 0 : 1].push_back(i);
+    }
+    const auto limit = 3.0 * (1.0 - std::log(options.penalty));
+    const auto log_ratio_limit = limit * options.quantity_scale;
+    const auto bounded_price = limit * options.price_scale;
+    const std::array<double, 11> params{static_cast<double>(options.raw_units_per_tick),
+        static_cast<double>(options.maximum_event_gap), options.maximum_price_gap, bounded_price,
+        log_ratio_limit < 709.0 ? std::exp(log_ratio_limit) : INFINITY,
+        log_ratio_limit < 709.0 ? std::exp(-log_ratio_limit) : 0.0,
+        options.wall_scale, options.event_scale, options.price_scale, options.quantity_scale,
+        -bounded_price / options.price_scale};
+    std::array<F40CandidateScan, 2> result{};
+    constexpr std::int64_t tile = 250000;
+    std::vector<std::int64_t> output_episode(tile), output_order(tile);
+    std::vector<double> base(tile), ratio(tile);
+    for (std::size_t side = 0; side < result.size(); ++side) {
+        auto& selected = order_axis[side];
+        const auto& ids = episode_axis[side];
+        if (selected.empty() || ids.empty()) continue;
+        std::stable_sort(selected.begin(), selected.end(), [&](auto lhs, auto rhs) {
+            const auto& left = events[plan.orders[lhs].event];
+            const auto& right = events[plan.orders[rhs].event];
+            return std::tie(left.timestamp, left.sequence, left.id) < std::tie(right.timestamp, right.sequence, right.id);
+        });
+        std::vector<std::int64_t> order_time, starts, stops, end_sequence, end_time, cumulative;
+        std::array<std::vector<double>, 6> floats;
+        for (auto slot : selected) {
+            const auto& order = plan.orders[slot];
+            const auto& submit = events[order.event];
+            order_time.push_back(submit.timestamp);
+            floats[0].push_back(static_cast<double>(submit.sequence));
+            floats[1].push_back(static_cast<double>(submit.price));
+            const auto quantity = order.terminal || order.visibility == Visibility::immediate_no_residual
+                ? order.initial_quantity : submit.quantity;
+            floats[2].push_back(static_cast<double>(quantity));
+            floats[3].push_back(static_cast<double>(submit.id));
+        }
+        std::int64_t total = 0;
+        for (auto i : ids) {
+            const auto& episode = episodes[i];
+            const auto end = episode.end_time;
+            const auto latest = end > INT64_MAX - options.wall_ns ? INT64_MAX : end + options.wall_ns;
+            const auto first = std::upper_bound(order_time.begin(), order_time.end(), end);
+            const auto last = std::upper_bound(first, order_time.end(), latest);
+            starts.push_back(first-order_time.begin());
+            stops.push_back(last-order_time.begin());
+            end_sequence.push_back(episode.end_sequence);
+            end_time.push_back(end);
+            floats[4].push_back(static_cast<double>(episode.price));
+            floats[5].push_back(episode.consumed);
+            total += last-first;
+            cumulative.push_back(total);
+        }
+        const std::array<const std::int64_t*, 5> integers{
+            starts.data(), stops.data(), end_sequence.data(), order_time.data(), end_time.data()};
+        std::array<const double*, 6> values;
+        for (std::size_t col = 0; col < values.size(); ++col) values[col] = floats[col].data();
+        for (std::int64_t begin = 0; begin < total; begin += tile) {
+            const auto episode = std::upper_bound(cumulative.begin(), cumulative.end(), begin) - cumulative.begin();
+            const auto order = starts[episode] + begin - (episode ? cumulative[episode-1] : 0);
+            const auto count = std::min(tile, total-begin);
+            std::array<std::int64_t, 2> counts;
+            if (pair_f40_linear_features(episode, order, count, integers.data(), values.data(), params.data(), 0,
+                    output_episode.data(), output_order.data(), base.data(), ratio.data(), counts.data())) {
+                throw std::runtime_error("F40 native feature cursor failed");
+            }
+            result[side].eligible += counts[1];
+            const auto size = static_cast<std::size_t>(counts[0]);
+            opening_math::depth_log(std::span(ratio).first(size));
+            for (std::size_t row = 0; row < size; ++row) {
+                base[row] = (base[row] - std::abs(ratio[row]) / options.quantity_scale) / 3.0;
+            }
+            opening_math::phase_exp(std::span(base).first(size));
+            for (std::size_t row = 0; row < size; ++row) {
+                if (!(base[row] > options.penalty)) continue;
+                ++result[side].positive;
+                const auto id = ids[output_episode[row]];
+                const auto& order_event = events[plan.orders[selected[output_order[row]]].event];
+                visitor(side == 0 ? Side::buy : Side::sell, {static_cast<std::int64_t>(id), episodes[id].end_sequence,
+                    order_event.id, order_event.sequence, base[row]});
+            }
+        }
+    }
+    return result;
+}
+#endif
 
 }  // namespace szse344
