@@ -1,0 +1,690 @@
+#include <arrow/api.h>
+#include <arrow/io/api.h>
+#include <arrow/io/stdio.h>
+#include <arrow/ipc/api.h>
+
+#include "page_core.hpp"
+#include "opening_replay.hpp"
+#include "opening_depth.hpp"
+#include "opening_cancel_lifecycle.hpp"
+#ifdef SZSE344_OPENING_PHASE
+#include "opening_cancel_phase.hpp"
+#endif
+#ifdef SZSE344_OPENING_CANDIDATES
+#include "opening_candidates.hpp"
+#include "score_probe.hpp"
+#endif
+
+#include <algorithm>
+#include <array>
+#include <bit>
+#include <cfenv>
+#include <charconv>
+#include <cmath>
+#include <cstdio>
+#include <cstdint>
+#include <iostream>
+#include <optional>
+#include <stdexcept>
+#include <string>
+#include <string_view>
+#include <tuple>
+#include <utility>
+#include <vector>
+
+#ifdef _WIN32
+#include <fcntl.h>
+#include <io.h>
+#endif
+
+namespace {
+using szse344::Event;
+using szse344::Kind;
+
+constexpr std::int64_t max_input_bytes = 256 * 1024 * 1024;
+constexpr std::int64_t max_rows = 3000000;
+constexpr std::int64_t ns_per_day = 86400LL * 1000000000;
+constexpr std::int64_t max_envelope_bytes = max_input_bytes + 64;
+thread_local std::array<char, 512> page_error{};
+
+template <class T>
+T checked(arrow::Result<T> value) {
+    if (!value.ok()) throw std::runtime_error(value.status().ToString());
+    return std::move(value).ValueUnsafe();
+}
+
+void checked(const arrow::Status& status) {
+    if (!status.ok()) throw std::runtime_error(status.ToString());
+}
+
+void read(arrow::io::InputStream& source, void* buffer, std::int64_t size) {
+    if (checked(source.Read(size, buffer)) != size) throw std::runtime_error("truncated raw page stream");
+}
+
+std::shared_ptr<arrow::Schema> raw_schema(Kind kind) {
+    using arrow::field;
+    std::vector<std::shared_ptr<arrow::Field>> fields{
+        field("seq", arrow::int64()), field("channel_no", arrow::int32()),
+        field("code", arrow::utf8()), field("qty", arrow::int64()),
+    };
+    if (kind != Kind::cancel) fields.push_back(field("price", arrow::float64()));
+    fields.push_back(field("data_time", arrow::timestamp(arrow::TimeUnit::NANO)));
+    fields.push_back(field("side", arrow::utf8()));
+    if (kind == Kind::trade) {
+        fields.push_back(field("bid_id", arrow::int64()));
+        fields.push_back(field("ask_id", arrow::int64()));
+    } else {
+        fields.push_back(field("order_id", arrow::int64()));
+    }
+    if (kind == Kind::order) fields.push_back(field("ord_type", arrow::utf8()));
+    return arrow::schema(std::move(fields));
+}
+
+template <class Array>
+const Array& column(const arrow::RecordBatch& batch, std::string_view name) {
+    return static_cast<const Array&>(*batch.GetColumnByName(std::string(name)));
+}
+
+template <class Array>
+auto identity(const Array& data, std::int64_t i) {
+    if (data.IsNull(i)) throw std::runtime_error("unexpected null in event identity or numeric input");
+    return data.Value(i);
+}
+
+std::optional<std::string_view> label(const arrow::StringArray& data, std::int64_t i) {
+    if (data.IsNull(i)) return std::nullopt;
+    return data.GetView(i);
+}
+
+std::int64_t price_ticks(double price) {
+    const auto ticks = std::nearbyint(price * 10000.0);
+    constexpr auto bound = 0x1p63;
+    if (!std::isfinite(ticks) || ticks >= bound || ticks < -bound) {
+        throw std::runtime_error("source price cannot be normalized as int64 ticks");
+    }
+    return static_cast<std::int64_t>(ticks);
+}
+
+void append_events(const arrow::RecordBatch& batch, Kind kind, std::string_view stock,
+                   std::int64_t day, std::vector<Event>& events) {
+    const auto& codes = column<arrow::StringArray>(batch, "code");
+    const auto& sequences = column<arrow::Int64Array>(batch, "seq");
+    const auto& channels = column<arrow::Int32Array>(batch, "channel_no");
+    const auto& timestamps = column<arrow::TimestampArray>(batch, "data_time");
+    const auto& quantities = column<arrow::Int64Array>(batch, "qty");
+    const auto& sides = column<arrow::StringArray>(batch, "side");
+    const auto* prices = kind == Kind::cancel ? nullptr : &column<arrow::DoubleArray>(batch, "price");
+    const auto* ids = kind == Kind::trade ? nullptr : &column<arrow::Int64Array>(batch, "order_id");
+    const auto* bids = kind == Kind::trade ? &column<arrow::Int64Array>(batch, "bid_id") : nullptr;
+    const auto* asks = kind == Kind::trade ? &column<arrow::Int64Array>(batch, "ask_id") : nullptr;
+    const auto* types = kind == Kind::order ? &column<arrow::StringArray>(batch, "ord_type") : nullptr;
+    const auto blank = std::optional<std::string_view>("");
+    for (std::int64_t i = 0; i < batch.num_rows(); ++i) {
+        const auto ts = identity(timestamps, i);
+        if (label(codes, i) != stock || ts < day || ts >= day + ns_per_day) {
+            throw std::runtime_error("event lies outside the requested stock-day");
+        }
+        events.push_back(Event{kind, identity(sequences, i), identity(channels, i), ts,
+            identity(quantities, i), prices ? price_ticks(identity(*prices, i)) : 0,
+            ids ? identity(*ids, i) : 0, bids ? identity(*bids, i) : 0, asks ? identity(*asks, i) : 0,
+            kind == Kind::order ? label(sides, i) : blank,
+            types ? label(*types, i) : blank});
+    }
+}
+
+std::shared_ptr<arrow::RecordBatch> encode(std::string_view stock, const std::vector<Event>& events) {
+    using arrow::field;
+    auto types = arrow::timestamp(arrow::TimeUnit::NANO);
+    auto schema = arrow::schema({field("evtype", arrow::utf8()), field("seq", arrow::int64()),
+        field("channel_no", arrow::int64()), field("code", arrow::utf8()), field("ts", types),
+        field("qty", arrow::int64()), field("price_i", arrow::int64()), field("side", arrow::utf8()),
+        field("order_id", arrow::int64()), field("ord_type", arrow::utf8()),
+        field("bid_id", arrow::int64()), field("ask_id", arrow::int64())});
+    arrow::StringBuilder kind, code, side, order_type;
+    arrow::Int64Builder sequence, channel, quantity, price, id, bid, ask;
+    arrow::TimestampBuilder timestamp(types, arrow::default_memory_pool());
+    constexpr std::array<std::string_view, 3> names{"order", "trade", "cancel"};
+    for (const auto& event : events) {
+        checked(kind.Append(names[static_cast<std::size_t>(event.kind)]));
+        checked(sequence.Append(event.sequence));
+        checked(channel.Append(event.channel));
+        checked(code.Append(stock));
+        checked(timestamp.Append(event.timestamp));
+        checked(quantity.Append(event.quantity));
+        checked(price.Append(event.price));
+        checked(event.side ? side.Append(*event.side) : side.AppendNull());
+        checked(id.Append(event.id));
+        checked(event.order_type ? order_type.Append(*event.order_type) : order_type.AppendNull());
+        checked(bid.Append(event.bid));
+        checked(ask.Append(event.ask));
+    }
+    return arrow::RecordBatch::Make(schema, static_cast<std::int64_t>(events.size()),
+        {checked(kind.Finish()), checked(sequence.Finish()), checked(channel.Finish()),
+         checked(code.Finish()), checked(timestamp.Finish()), checked(quantity.Finish()),
+         checked(price.Finish()), checked(side.Finish()), checked(id.Finish()),
+         checked(order_type.Finish()), checked(bid.Finish()), checked(ask.Finish())});
+}
+
+class IntegerBatch {
+public:
+    explicit IntegerBatch(std::initializer_list<const char*> names) : columns_(names.size()) {
+        for (auto name : names) fields_.push_back(arrow::field(name, arrow::int64()));
+    }
+
+    void append(std::initializer_list<std::optional<std::int64_t>> values) {
+        if (values.size() != columns_.size()) throw std::logic_error("replay batch column count differs");
+        auto column = columns_.begin();
+        for (const auto value : values) {
+            checked(value ? column->Append(*value) : column->AppendNull());
+            ++column;
+        }
+        ++rows_;
+    }
+
+    std::shared_ptr<arrow::RecordBatch> finish() {
+        std::vector<std::shared_ptr<arrow::Array>> arrays;
+        for (auto& column : columns_) arrays.push_back(checked(column.Finish()));
+        return arrow::RecordBatch::Make(arrow::schema(std::move(fields_)), rows_, std::move(arrays));
+    }
+
+private:
+    std::int64_t rows_ = 0;
+    std::vector<std::shared_ptr<arrow::Field>> fields_;
+    std::vector<arrow::Int64Builder> columns_;
+};
+
+std::shared_ptr<arrow::RecordBatch> encode_opening_plan(const std::vector<Event>& events,
+                                                      const szse344::ReplayPlan& plan) {
+    IntegerBatch batch{"order_id", "initial_quantity", "initial_levels", "initial_messages",
+        "initial_end_seq", "initial_end_time_ns", "initial_block_contiguous", "automatic", "uncertain",
+        "terminal_incomplete", "resting_price_tick", "published_remainder", "removed_cancel_seq",
+        "terminal_price_proof", "channel_witness_seq", "market_price"};
+    arrow::StringBuilder classification;
+    for (const auto& order : plan.orders) {
+        const auto& submit = events[order.event];
+        const auto& endpoint = events[order.initial_end];
+        const bool price_proof = order.terminal_proof == szse344::TerminalProof::opposite_empty
+            || order.terminal_proof == szse344::TerminalProof::opposite_outside_limit;
+        batch.append({submit.id, order.initial_quantity, order.initial_levels, order.initial_messages,
+            endpoint.sequence, endpoint.timestamp, order.contiguous, order.automatic, order.uncertain,
+            order.terminal, order.visible_price, order.published_remainder, order.removed_cancel_sequence,
+            price_proof ? static_cast<std::int64_t>(order.terminal_proof) : 0, order.witness_sequence,
+            order.type == szse344::OrderType::market ? order.market_price : 0});
+        checked(classification.Append(szse344::visibility_name(order.visibility)));
+    }
+    auto result = batch.finish();
+    return checked(result->AddColumn(result->num_columns(), arrow::field("label", arrow::utf8()),
+        checked(classification.Finish())));
+}
+
+struct DepthSummary {
+    std::int64_t best = -1, best_quantity = 0, second = -1, top_quantity = 0, count = 0;
+};
+
+template <class Levels>
+DepthSummary summarize_depth(const Levels& levels) {
+    DepthSummary result;
+    for (const auto& [price, quantity] : levels) {
+        if (result.count == 0) {
+            result.best = price;
+            result.best_quantity = quantity;
+        } else if (result.count == 1) {
+            result.second = price;
+        }
+        result.top_quantity += quantity;
+        if (++result.count == 5) break;
+    }
+    return result;
+}
+
+std::shared_ptr<arrow::RecordBatch> encode_opening_book(const std::vector<Event>& events,
+                                                      const szse344::ReplayPlan& plan, std::int64_t day) {
+    IntegerBatch batch{"ts_ns", "seq", "best_bid", "best_bid_qty", "second_bid", "best_ask",
+        "best_ask_qty", "second_ask", "bid_top5_qty", "ask_top5_qty", "bid_top5_count", "ask_top5_count"};
+    szse344::OpeningReplay replay(events, plan, day);
+    for (const auto& event : events) {
+        replay.apply_next();
+        const auto bid = summarize_depth(replay.depth().bids);
+        const auto ask = summarize_depth(replay.depth().asks);
+        batch.append({event.timestamp, event.sequence, bid.best, bid.best_quantity, bid.second,
+            ask.best, ask.best_quantity, ask.second, bid.top_quantity, ask.top_quantity, bid.count, ask.count});
+    }
+    return batch.finish();
+}
+
+std::shared_ptr<arrow::RecordBatch> encode_opening_fifo(const std::vector<Event>& events,
+                                                      const szse344::ReplayPlan& plan, std::int64_t day) {
+    IntegerBatch batch{"seq", "action_order_id", "event_leg", "qty_ahead_pre"};
+    szse344::OpeningReplay replay(events, plan, day, true);
+    const auto start = day + (9 * 3600 + 30 * 60) * 1000000000LL;
+    for (std::size_t i = 0; i < events.size(); ++i) {
+        const auto& event = events[i];
+        if (event.timestamp >= start) {
+            if (event.kind == Kind::trade) {
+                batch.append({event.sequence, event.bid, 1, replay.quantity_ahead_of_next()});
+                batch.append({event.sequence, event.ask, 2, replay.quantity_ahead_of_next(1)});
+            } else {
+                const auto& order = plan.orders[plan.slots[i].first];
+                const bool projected = order.terminal || order.visibility == szse344::Visibility::immediate_no_residual;
+                if (event.kind == Kind::order && (!projected || order.initial_quantity > 0)) {
+                    batch.append({event.sequence, event.id, 0, replay.quantity_ahead_of_next()});
+                }
+                if (event.kind == Kind::cancel && !(projected && order.removed_cancel_sequence == event.sequence)) {
+                    batch.append({event.sequence, event.id, 3, replay.quantity_ahead_of_next()});
+                }
+            }
+        }
+        replay.apply_next();
+    }
+    return batch.finish();
+}
+
+std::shared_ptr<arrow::RecordBatch> encode_opening_depth(const std::vector<Event>& events,
+                                                       const szse344::ReplayPlan& plan, std::int64_t day) {
+    IntegerBatch audit{"factor_index", "orders", "side_orders", "observable", "dependency_unknown",
+        "book_unknown", "lag_state_unknown", "adjacent_order_unknown", "initial_execution_unknown",
+        "remainder_cancel_unknown"};
+    std::array<arrow::DoubleBuilder, 3> numeric;
+    const auto result = szse344::opening_depth_factors(events, plan, day);
+    for (std::size_t factor = 0; factor < result.sides[0].size(); ++factor) {
+        for (std::size_t side = 0; side < result.sides.size(); ++side) {
+            const auto& item = result.sides[side][factor];
+            audit.append({static_cast<std::int64_t>(factor * 2 + side), result.orders,
+                result.side_orders[side], item.observable, item.unknown[0], item.unknown[1],
+                item.unknown[2], item.unknown[3], item.unknown[4], item.unknown[5]});
+            const std::array values{item.value, item.numerator, item.entropy};
+            for (std::size_t i = 0; i < numeric.size(); ++i) checked(numeric[i].Append(values[i]));
+        }
+    }
+    auto batch = audit.finish();
+    constexpr std::array names{"value", "numerator", "entropy"};
+    for (std::size_t i = 0; i < numeric.size(); ++i) {
+        batch = checked(batch->AddColumn(batch->num_columns(), arrow::field(names[i], arrow::float64()),
+            checked(numeric[i].Finish())));
+    }
+    return batch;
+}
+
+#ifdef SZSE344_OPENING_PHASE
+std::shared_ptr<arrow::RecordBatch> encode_opening_phase(const std::vector<Event>& events,
+                                                       const szse344::ReplayPlan& plan, std::int64_t day) {
+    IntegerBatch audit{"factor_index", "direction", "eligible_orders", "cancel_orders", "cancel_events",
+        "event_pair_weight", "cross_order_pair_weight", "nonempty_phase_bins_500ms", "nonempty_cycles_500ms",
+        "cross_cycle_pair_weight_500ms", "nonempty_phase_bins_1000ms", "nonempty_cycles_1000ms",
+        "cross_cycle_pair_weight_1000ms"};
+    arrow::DoubleBuilder values, effective;
+    const auto result = szse344::opening_cancel_phase(events, plan, day);
+    for (std::size_t side = 0; side < result.size(); ++side) {
+        const auto& data = result[side];
+        const auto short_period = data.periods[0], long_period = data.periods[1];
+        for (std::size_t i = 0; i < data.values.size(); ++i) {
+            audit.append({static_cast<std::int64_t>(i), static_cast<std::int64_t>(side),
+                data.eligible_orders, data.cancel_orders, data.cancel_events, data.event_pairs,
+                data.cross_order_pairs, short_period.nonempty_phases, short_period.nonempty_cycles,
+                short_period.cross_cycle_pairs, long_period.nonempty_phases, long_period.nonempty_cycles,
+                long_period.cross_cycle_pairs});
+            checked(values.Append(data.values[i]));
+            checked(effective.Append(data.effective_orders));
+        }
+    }
+    auto batch = audit.finish();
+    batch = checked(batch->AddColumn(batch->num_columns(), arrow::field("value", arrow::float64()),
+        checked(values.Finish())));
+    return checked(batch->AddColumn(batch->num_columns(), arrow::field("n_eff", arrow::float64()),
+        checked(effective.Finish())));
+}
+#endif
+
+template <class T>
+T parse_number(std::string_view value) {
+    T result;
+    const auto* end = value.data() + value.size();
+    const auto parsed = std::from_chars(value.data(), end, result);
+    if (parsed.ec != std::errc{} || parsed.ptr != end) {
+        throw std::invalid_argument("invalid candidate option");
+    }
+    return result;
+}
+
+std::shared_ptr<arrow::RecordBatch> encode_cancel_lifecycle(const std::vector<Event>& events,
+        const szse344::ReplayPlan& plan, std::int64_t day, const char* const* config) {
+    const szse344::CancelLifecycleOptions options{parse_number<double>(config[0]),
+        parse_number<double>(config[1]), parse_number<double>(config[2]), parse_number<double>(config[3]),
+        parse_number<std::int64_t>(config[4])};
+    const auto factors = szse344::opening_cancel_lifecycle_factors(events, plan, day, options);
+    IntegerBatch audit{"factor_index", "direction", "denominator", "side_orders", "observable"};
+    arrow::DoubleBuilder values, numerator;
+    for (std::size_t direction = 0; direction < factors.directions.size(); ++direction) {
+        const auto& side = factors.directions[direction];
+        for (std::size_t i = 0; i < side.value.size(); ++i) {
+            audit.append({static_cast<std::int64_t>(i), static_cast<std::int64_t>(direction),
+                factors.denominator, side.order_count, side.observable[i]});
+            checked(values.Append(side.value[i]));
+            checked(numerator.Append(side.numerator[i]));
+        }
+    }
+    auto batch = audit.finish();
+    batch = checked(batch->AddColumn(batch->num_columns(), arrow::field("value", arrow::float64()),
+        checked(values.Finish())));
+    return checked(batch->AddColumn(batch->num_columns(), arrow::field("numerator", arrow::float64()),
+        checked(numerator.Finish())));
+}
+
+#ifdef SZSE344_OPENING_CANDIDATES
+std::array<std::byte, szse344::signature_bytes> opening_signature(std::string_view encoded) {
+    std::array<std::byte, szse344::signature_bytes> signature{};
+    if (encoded.size() != signature.size() * 2) throw std::invalid_argument("invalid opening signature size");
+    for (std::size_t i = 0; i < signature.size(); ++i) {
+        unsigned number;
+        const auto* first = encoded.data() + i * 2;
+        const auto parsed = std::from_chars(first, first + 2, number, 16);
+        if (parsed.ec != std::errc{} || parsed.ptr != first + 2) {
+            throw std::invalid_argument("opening signature is not hexadecimal");
+        }
+        signature[i] = static_cast<std::byte>(number);
+    }
+    return signature;
+}
+
+std::shared_ptr<arrow::RecordBatch> with_candidate_counts(const std::shared_ptr<arrow::RecordBatch>& result,
+                                            const szse344::CandidateCounts& totals, bool exhausted) {
+    std::string counts;
+    for (auto count : totals) {
+        if (!counts.empty()) counts += ',';
+        counts += std::to_string(count);
+    }
+    return result->ReplaceSchemaMetadata(arrow::key_value_metadata(
+        {"counts", "exhausted"}, {counts, exhausted ? "1" : "0"}));
+}
+
+std::shared_ptr<arrow::RecordBatch> encode_opening_winners(const std::vector<Event>& events,
+        const szse344::ReplayPlan& plan, std::int64_t day, const szse344::CandidateOptions& options,
+        std::span<const std::byte> signature) {
+    const auto winners = szse344::match_opening_candidates(events, plan, day, options, signature);
+    IntegerBatch discrete{"old_order_id", "cancel_seq", "new_order_id", "new_order_seq", "cancel_ts_ns"};
+    std::array<arrow::DoubleBuilder, 5> floats;
+    for (const auto& row : winners.rows) {
+        discrete.append({row.old_order_id, row.cancel_sequence, row.new_order_id, row.new_order_sequence,
+            row.cancel_timestamp});
+        checked(floats[0].Append(row.delta_seconds));
+        for (std::size_t i = 0; i < row.scores.size(); ++i) checked(floats[i+1].Append(row.scores[i]));
+    }
+    auto batch = discrete.finish();
+    constexpr std::array labels{"abs_delta_t_seconds", "time_similarity", "quantity_similarity",
+        "price_similarity", "edge_score"};
+    for (std::size_t i = 0; i < floats.size(); ++i) {
+        batch = checked(batch->AddColumn(batch->num_columns(), arrow::field(labels[i], arrow::float64()),
+            checked(floats[i].Finish())));
+    }
+    return with_candidate_counts(batch, winners.counts, true);
+}
+
+std::shared_ptr<arrow::RecordBatch> encode_repost_factors(const std::vector<Event>& events,
+        const szse344::ReplayPlan& plan, std::int64_t day, const szse344::CandidateOptions& options,
+        const char* const* config) {
+    std::array<std::byte, 3 * szse344::signature_bytes> signatures;
+    for (std::size_t i = 0; i < 3; ++i) {
+        const auto block = opening_signature(config[7 + i]);
+        std::copy(block.begin(), block.end(), signatures.begin() + i * block.size());
+    }
+    const auto result = szse344::opening_repost_factors(events, plan, day, options, signatures,
+        parse_number<double>(config[10]), parse_number<double>(config[11]),
+        parse_number<double>(config[12]), parse_number<double>(config[13]));
+    IntegerBatch audit{"factor_index", "direction", "denominator", "side_orders", "observable"};
+    arrow::DoubleBuilder values, numerator;
+    for (std::size_t direction = 0; direction < result.directions.size(); ++direction) {
+        const auto& side = result.directions[direction];
+        for (std::size_t i = 0; i < side.value.size(); ++i) {
+            audit.append({static_cast<std::int64_t>(i), static_cast<std::int64_t>(direction),
+                result.denominator, side.orders, side.observable[i]});
+            checked(values.Append(side.value[i]));
+            checked(numerator.Append(side.numerator[i]));
+        }
+    }
+    auto batch = audit.finish();
+    batch = checked(batch->AddColumn(batch->num_columns(), arrow::field("value", arrow::float64()),
+        checked(values.Finish())));
+    batch = checked(batch->AddColumn(batch->num_columns(), arrow::field("numerator", arrow::float64()),
+        checked(numerator.Finish())));
+    return with_candidate_counts(batch, result.counts, true);
+}
+
+std::shared_ptr<arrow::RecordBatch> encode_opening_candidates(const std::vector<Event>& events,
+        const szse344::ReplayPlan& plan, std::int64_t day, const char* const* config, std::string_view mode) {
+    const bool score = mode != "opening-candidates";
+    const auto audit = parse_number<int>(config[5]);
+    const auto row_limit = parse_number<std::size_t>(config[6]);
+    if ((audit != 0 && audit != 1) || !row_limit || row_limit > 262144) {
+        throw std::invalid_argument("invalid probe candidate bounds");
+    }
+    const szse344::CandidateOptions options{
+        parse_number<std::int64_t>(config[0]), parse_number<std::int64_t>(config[1]),
+        parse_number<std::int64_t>(config[2]), 64 * 1024 * 1024,
+        parse_number<double>(config[3]), parse_number<double>(config[4]), audit == 1, score};
+    if (mode == "opening-repost") return encode_repost_factors(events, plan, day, options, config);
+    const auto signature = score ? opening_signature(config[7])
+                                 : std::array<std::byte, szse344::signature_bytes>{};
+    if (mode == "opening-matched") return encode_opening_winners(events, plan, day, options, signature);
+    IntegerBatch discrete{"old_order_id", "cancel_seq", "new_order_id", "new_order_seq", "flags", "mode"};
+    std::array<arrow::DoubleBuilder, 13> floating;
+    constexpr std::array<const char*, 13> names{
+        "qty_gate_distance_fraction", "qty_log_distance_best", "price_gate_distance_ticks",
+        "replacement_marketability", "special_marketability_tick_gap", "abs_delta_t_seconds",
+        "abs_delta_event_count", "abs_log_qty_ratio_cancelled", "abs_log_qty_ratio_residual",
+        "directed_price_change_ticks", "old_price_tick", "cancel_spread_ticks_pre", "bbo_distance_ticks"};
+    std::vector<szse344::CandidateEdge> scored_edges;
+    if (score) scored_edges.reserve(row_limit);
+    std::size_t emitted = 0;
+    const auto scan = szse344::visit_opening_candidates(events, plan, day, options, [&](const auto& edge) {
+        if (score) scored_edges.push_back(edge);
+        discrete.append({edge.old_order_id, edge.cancel_sequence, edge.new_order_id, edge.new_order_sequence,
+            edge.flags, edge.mode});
+        for (std::size_t column = 0; column < names.size(); ++column) {
+            checked(floating[column].Append(edge.values[column]));
+        }
+        return ++emitted < row_limit;
+    });
+    auto result = discrete.finish();
+    for (std::size_t column = 0; column < names.size(); ++column) {
+        result = checked(result->AddColumn(result->num_columns(), arrow::field(names[column], arrow::float64()),
+            checked(floating[column].Finish())));
+    }
+    if (score) {
+        const auto scores = szse344::score_opening_edges(scored_edges, signature);
+        constexpr std::array score_names{"time_similarity", "quantity_similarity", "price_similarity", "edge_score"};
+        for (std::size_t i = 0; i < score_names.size(); ++i) {
+            arrow::DoubleBuilder column;
+            for (const auto& row : scores.components) checked(column.Append(row[i]));
+            result = checked(result->AddColumn(result->num_columns(), arrow::field(score_names[i], arrow::float64()),
+                checked(column.Finish())));
+        }
+        arrow::BooleanBuilder winner;
+        for (bool picked : scores.winner) checked(winner.Append(picked));
+        result = checked(result->AddColumn(result->num_columns(), arrow::field("winner", arrow::boolean()),
+            checked(winner.Finish())));
+    }
+    return with_candidate_counts(result, scan.counts, scan.exhausted);
+}
+#endif
+
+int option_count(std::string_view mode) {
+    if (mode == "cancel-lifecycle") return 5;
+#ifdef SZSE344_OPENING_CANDIDATES
+    if (mode == "opening-candidates") return 7;
+    if (mode == "opening-scored" || mode == "opening-matched") return 8;
+    if (mode == "opening-repost") return 14;
+#endif
+#ifdef SZSE344_OPENING_PHASE
+    if (mode == "opening-phase") return 0;
+#endif
+    if (mode == "events" || mode == "opening-plan" || mode == "opening-book"
+            || mode == "opening-depth" || mode == "opening-fifo") return 0;
+    throw std::invalid_argument("invalid SZSE page mode");
+}
+
+std::shared_ptr<arrow::Buffer> run(arrow::io::InputStream& source, std::string_view mode,
+                                  int count, const char* const* config) {
+    static_assert(std::endian::native == std::endian::little);
+    if (std::fegetround() != FE_TONEAREST) throw std::runtime_error("unsupported rounding mode");
+    if (count != option_count(mode) || (count && (!config
+            || std::any_of(config, config + count, [](const char* option) { return !option; })))) {
+        throw std::invalid_argument("invalid SZSE page options");
+    }
+    std::array<char, 8> magic;
+    std::array<char, 6> stock;
+    std::int64_t day;
+    read(source, magic.data(), magic.size());
+    read(source, stock.data(), stock.size());
+    read(source, &day, sizeof(day));
+    const std::string_view code(stock.data(), stock.size());
+    const std::string_view version(magic.data(), magic.size());
+    if ((version != "SZPAGES1" && version != "SZPAGES2")
+        || !std::all_of(stock.begin(), stock.end(), [](char c) { return c >= '0' && c <= '9'; })
+        || code.starts_with("6") || day < 0 || day > INT64_MAX - ns_per_day || day % ns_per_day != 0) {
+        throw std::runtime_error("invalid raw page stream identity");
+    }
+
+    std::vector<Event> events;
+    std::vector<std::shared_ptr<arrow::RecordBatch>> retained_pages;
+    auto ipc_options = arrow::ipc::IpcReadOptions::Defaults();
+    ipc_options.ensure_alignment = arrow::ipc::Alignment::kDataTypeSpecificAlignment;
+    std::int64_t total_bytes = 0;
+    for (const auto kind : {Kind::order, Kind::trade, Kind::cancel}) {
+        std::int64_t size;
+        read(source, &size, sizeof(size));
+        if (size <= 0 || size > max_input_bytes - total_bytes) {
+            throw std::runtime_error("raw input exceeds its byte budget");
+        }
+        total_bytes += size;
+        auto bytes = checked(source.Read(size));
+        if (bytes->size() != size) throw std::runtime_error("truncated raw page stream");
+        auto stream = std::make_shared<arrow::io::BufferReader>(std::move(bytes));
+        auto reader = checked(arrow::ipc::RecordBatchStreamReader::Open(stream, ipc_options));
+        if (!reader->schema()->Equals(*raw_schema(kind))) throw std::runtime_error("raw table schema differs");
+        while (auto batch = checked(reader->Next())) {
+            checked(batch->ValidateFull());
+            if (batch->num_rows() > max_rows - static_cast<std::int64_t>(events.size())) {
+                throw std::runtime_error("raw input exceeds its row budget");
+            }
+            append_events(*batch, kind, code, day, events);
+            retained_pages.push_back(std::move(batch));
+        }
+        if (checked(stream->Tell()) != size) throw std::runtime_error("unexpected bytes after table IPC");
+    }
+    std::vector<szse344::ChannelMessage> evidence;
+    if (version == "SZPAGES2") {
+        const auto opening_cutoff = day + (9 * 3600LL + 35 * 60LL) * 1000000000LL;
+        std::int64_t size;
+        read(source, &size, sizeof(size));
+        if (size < 0 || size > max_rows || size > (max_input_bytes - total_bytes) / 40) {
+            throw std::runtime_error("channel evidence exceeds its budget");
+        }
+        evidence.reserve(size);
+        for (std::int64_t i = 0; i < size; ++i) {
+            std::array<std::int64_t, 5> row;
+            read(source, row.data(), sizeof(row));
+            const auto [channel, sequence, timestamp, bid, ask] = row;
+            if (events.empty() || channel != events.front().channel || timestamp < day
+                || timestamp >= opening_cutoff || sequence <= 0
+                || (!evidence.empty() && sequence <= evidence.back().sequence)
+                || bid < 0 || ask < 0 || ((bid == 0) != (ask == 0))) {
+                throw std::runtime_error("invalid SZSE channel evidence identity");
+            }
+            evidence.push_back({sequence, bid, ask});
+        }
+    }
+    char trailing;
+    if (checked(source.Read(1, &trailing))) throw std::runtime_error("unexpected trailing input");
+
+    std::stable_sort(events.begin(), events.end(), [](const Event& left, const Event& right) {
+        return std::tie(left.channel, left.sequence) < std::tie(right.channel, right.sequence);
+    });
+    std::shared_ptr<arrow::RecordBatch> batch;
+    if (mode == "events") {
+        batch = encode(code, events);
+    } else {
+        szse344::keep_opening_events(events, day);
+        const auto plan = szse344::make_replay_plan(events, day, evidence);
+        if (mode == "opening-depth") {
+            batch = encode_opening_depth(events, plan, day);
+        } else if (mode == "opening-fifo") {
+            batch = encode_opening_fifo(events, plan, day);
+        } else if (mode == "cancel-lifecycle") {
+            batch = encode_cancel_lifecycle(events, plan, day, config);
+#ifdef SZSE344_OPENING_PHASE
+        } else if (mode == "opening-phase") {
+            batch = encode_opening_phase(events, plan, day);
+#endif
+#ifdef SZSE344_OPENING_CANDIDATES
+        } else if (mode == "opening-candidates" || mode == "opening-scored" || mode == "opening-matched"
+                || mode == "opening-repost") {
+            batch = encode_opening_candidates(events, plan, day, config, mode);
+#endif
+        } else {
+            batch = mode == "opening-plan" ? encode_opening_plan(events, plan)
+                                           : encode_opening_book(events, plan, day);
+        }
+    }
+    auto sink = checked(arrow::io::BufferOutputStream::Create());
+    auto writer = checked(arrow::ipc::MakeStreamWriter(sink, batch->schema()));
+    checked(writer->WriteRecordBatch(*batch));
+    checked(writer->Close());
+    return checked(sink->Finish());
+}
+}
+
+int szse344_page_run(const void* input, std::int64_t input_bytes, const char* mode,
+    int count, const char* const* config, const void** output,
+    std::int64_t* output_bytes, void** lease) noexcept {
+    try {
+        if (!output || !output_bytes || !lease) throw std::invalid_argument("missing page output pointers");
+        *output = nullptr;
+        *output_bytes = 0;
+        *lease = nullptr;
+        if (!input || input_bytes <= 0 || input_bytes > max_envelope_bytes || !mode) {
+            throw std::invalid_argument("invalid page input buffer");
+        }
+        arrow::io::BufferReader source(std::make_shared<arrow::Buffer>(
+            static_cast<const std::uint8_t*>(input), input_bytes));
+        auto result = std::make_unique<std::shared_ptr<arrow::Buffer>>(run(source, mode, count, config));
+        *output = (*result)->data();
+        *output_bytes = (*result)->size();
+        *lease = result.release();
+        page_error[0] = '\0';
+        return 0;
+    } catch (const std::exception& error) {
+        std::snprintf(page_error.data(), page_error.size(), "%s", error.what());
+    } catch (...) {
+        std::snprintf(page_error.data(), page_error.size(), "%s", "unknown native page failure");
+    }
+    return 1;
+}
+
+void szse344_page_release(void* lease) noexcept {
+    delete static_cast<std::shared_ptr<arrow::Buffer>*>(lease);
+}
+
+const char* szse344_page_last_error() noexcept {
+    return page_error.data();
+}
+
+int szse344_page_run_cli(int argc, char** argv) {
+    try {
+#ifdef _WIN32
+        if (_setmode(_fileno(stdin), _O_BINARY) == -1 || _setmode(_fileno(stdout), _O_BINARY) == -1) {
+            throw std::runtime_error("the Arrow stream requires binary standard I/O");
+        }
+#endif
+        const std::string_view mode = argc > 1 ? argv[1] : "events";
+        arrow::io::StdinStream source;
+        const int count = std::max(argc - 2, 0);
+        const auto output = run(source, mode, count, count ? argv + 2 : nullptr);
+        if (!std::cout.write(reinterpret_cast<const char*>(output->data()), output->size()).flush()) {
+            throw std::runtime_error("event stream write failed");
+        }
+        return 0;
+    } catch (const std::exception& error) {
+        std::cerr << error.what() << '\n';
+        return 1;
+    }
+}

@@ -12,6 +12,7 @@ import subprocess
 import time
 
 import _bootstrap
+from _szse344_cpp_page_core import NativePageCore, NativePageError
 import numpy as np
 import pandas as pd
 import pyarrow as pa
@@ -28,7 +29,9 @@ from snapshot.page_processing import arrow_column_types
 from snapshot.query_plan import QueryPlan
 
 ROOT = Path(__file__).resolve().parents[1]
-SOURCE = ROOT / "因子/algobench/experiments/szse344_cpp/page_cli.cpp"
+SOURCE = ROOT / "因子/algobench/experiments/szse344_cpp/page_core.cpp"
+CLI_SOURCE = SOURCE.with_name("page_cli.cpp")
+ABI_HEADER = SOURCE.with_name("page_core.hpp")
 REPLAY_SOURCES = (SOURCE.with_name("opening_replay.cpp"), SOURCE.with_name("opening_replay.hpp"))
 DEPTH_SOURCES = (SOURCE.with_name("opening_depth.cpp"), SOURCE.with_name("opening_depth.hpp"),
                  SOURCE.with_name("opening_math.hpp"))
@@ -50,6 +53,7 @@ CANDIDATE_SOURCES = (SOURCE.with_name("opening_candidates.cpp"), SOURCE.with_nam
                      SOURCE.with_name("score_probe.hpp"), SOURCE.with_name("svml_score_math.hpp"),
                      ROOT / "因子/algobench/native/pair_engine.cpp")
 EXE = "szse344_page_probe"
+LIBRARY = "libszse344_page_core.so"
 TABLES = ("order", "trade", "cancel")
 MAX_BYTES = 256 * 1024**2
 EVENT_SCHEMA = pa.schema([
@@ -66,10 +70,11 @@ def build(output, compiler, *, with_candidates=False, svml_source=None, pocketff
     if len(libraries) != 1:
         raise ValueError("the installed Arrow development files must include one versioned libarrow")
     library = libraries[0]
-    exe = output / EXE
-    argv = [compiler, *(flag for flag in FROZEN_FLAGS if flag != "-shared"), str(SOURCE),
+    exe, core = output / EXE, output / LIBRARY
+    argv = [compiler, *FROZEN_FLAGS, str(SOURCE),
             str(REPLAY_SOURCES[0]), str(DEPTH_SOURCES[0]), str(CANCEL_LIFECYCLE_SOURCES[0]),
-            "-isystem", pa.get_include(), str(library), f"-Wl,-rpath,{directory}", "-o", str(exe)]
+            "-isystem", pa.get_include(), str(library), f"-Wl,-rpath,{directory}",
+            f"-Wl,-soname,{LIBRARY}", "-o", str(core)]
     if with_candidates:
         argv[1:1] = ["-DSZSE344_OPENING_CANDIDATES", str(CANDIDATE_SOURCES[0])]
     if pocketfft_source is not None and svml_source is None:
@@ -100,10 +105,14 @@ def build(output, compiler, *, with_candidates=False, svml_source=None, pocketff
                      cpp_sources={path.name: sha256(path) for path in PHASE_SOURCES})
         copyfile(pocketfft_source / "LICENSE.md", output / "POCKETFFT-LICENSE.md")
     started = time.perf_counter()
+    cli_argv = [compiler, *(flag for flag in FROZEN_FLAGS if flag != "-shared"), str(CLI_SOURCE),
+                str(core), "-Wl,-rpath,$ORIGIN", "-o", str(exe)]
     subprocess.run(argv, check=True)
+    subprocess.run(cli_argv, check=True)
     atomic_write_json(output / "BUILD.json", dict(
-        command=argv, compile_wall_seconds=time.perf_counter()-started,
+        commands=[argv, cli_argv], compile_wall_seconds=time.perf_counter()-started,
         revision=revision(), source_sha256=sha256(SOURCE), executable_sha256=sha256(exe),
+        library_sha256=sha256(core), cli_source_sha256=sha256(CLI_SOURCE), abi_sha256=sha256(ABI_HEADER),
         replay_source_sha256={path.name: sha256(path) for path in REPLAY_SOURCES},
         depth_source_sha256={path.name: sha256(path) for path in DEPTH_SOURCES},
         cancel_lifecycle_source_sha256={path.name: sha256(path) for path in CANCEL_LIFECYCLE_SOURCES},
@@ -112,8 +121,27 @@ def build(output, compiler, *, with_candidates=False, svml_source=None, pocketff
         candidate_source_sha256={path.name: sha256(path) for path in CANDIDATE_SOURCES} if with_candidates else {},
         compiler=subprocess.check_output([compiler, "--version"], text=True).splitlines()[0],
         arrow=dict(version=pa.__version__, path=str(library), sha256=sha256(library)),
-        dependencies=dependencies(exe),
+        dependencies=dependencies(exe), library_dependencies=dependencies(core),
     ))
+
+
+def run_page(driver, payload, options=(), *, timeout=60):
+    if isinstance(driver, NativePageCore):
+        return driver.run(payload, options[0], options[1:]) if options else driver.run(payload)
+    return subprocess.run([str(driver), *options], input=payload, check=True,
+                          stdout=subprocess.PIPE, timeout=timeout).stdout
+
+
+def check_page_rejection(driver, payload, options=()):
+    try:
+        run_page(driver, payload, options, timeout=10)
+    except NativePageError:
+        return
+    except subprocess.CalledProcessError as exc:
+        if not exc.stdout:
+            return
+        raise ValueError("native decoder wrote a result before rejecting the page") from exc
+    raise ValueError("native decoder accepted an invalid page")
 
 
 def typed_raw_table(frame, label):
@@ -176,16 +204,16 @@ def compare(exe, day, code, tables, page_rows):
     encode_seconds = time.perf_counter()-started
 
     started = time.perf_counter()
-    process = subprocess.run([str(exe)], input=data, check=True, stdout=subprocess.PIPE, timeout=60)
+    output = run_page(exe, data)
     process_seconds = time.perf_counter()-started
-    with pa.ipc.open_stream(process.stdout) as readback:
+    with pa.ipc.open_stream(output) as readback:
         actual = readback.read_all()
     check_frames(expected, actual)
     return dict(rows=actual.num_rows, pages=pages, ordered_schema_exact=True, input_tables=identities,
                 payload_bytes=len(data), payload_sha256=hashlib.sha256(data).hexdigest(),
-                output_sha256=hashlib.sha256(process.stdout).hexdigest(),
+                output_sha256=hashlib.sha256(output).hexdigest(),
                 reference_wall_seconds=reference_seconds, python_page_packing_seconds=encode_seconds,
-                standalone_wall_seconds=process_seconds, raw_tables_persisted=False)
+                native_wall_seconds=process_seconds, raw_tables_persisted=False)
 
 
 def synthetic(day, code):
@@ -292,14 +320,13 @@ def compare_opening(exe, day, code, tables, page_rows, *, channel_rows=()):
     output = {}
     for name, expected in reference.items():
         started = time.perf_counter()
-        process = subprocess.run([str(exe), name], input=payload, check=True,
-                                 stdout=subprocess.PIPE, timeout=60)
+        encoded = run_page(exe, payload, (name,))
         elapsed = time.perf_counter() - started
-        with pa.ipc.open_stream(process.stdout) as readback:
+        with pa.ipc.open_stream(encoded) as readback:
             actual = readback.read_all()
         check_frames(expected, actual)
         output[name] = dict(rows=actual.num_rows, wall_seconds=elapsed,
-                            sha256=hashlib.sha256(process.stdout).hexdigest())
+                            sha256=hashlib.sha256(encoded).hexdigest())
     return dict(outputs=output, pages=pages, input_tables=identities,
                 payload_bytes=len(payload), payload_sha256=hashlib.sha256(payload).hexdigest(),
                 reference_wall_seconds=reference_seconds, python_page_packing_seconds=encode_seconds,
@@ -399,10 +426,7 @@ def synthetic_opening(exe, *, candidate_build=None, check_depth=False, check_pha
     def reject(source, channel_rows=()):
         payload, _, _ = envelope(dict(zip(TABLES, source, strict=True)), day, code, 1,
                                  channel_rows=channel_rows)
-        run = subprocess.run([str(exe), "opening-book"], input=payload, stdout=subprocess.PIPE,
-                             stderr=subprocess.PIPE, timeout=10)
-        if not run.returncode or run.stdout:
-            raise ValueError("opening replay accepted invalid native input")
+        check_page_rejection(exe, payload, ("opening-book",))
 
     reject(frames([asks[0], (1, 2, "S", 100, 10.01, "L", "09:29:00")]))
     reject(frames([asks[0]], cancels=[(2, 1, "S", 101, "09:30:00")]))
@@ -477,15 +501,14 @@ def compare_fifo(exe, day, code, tables, page_rows):
     reference_seconds = time.perf_counter() - started
     payload, pages, identities = envelope(tables, day, code, page_rows)
     started = time.perf_counter()
-    run = subprocess.run([str(exe), "opening-fifo"], input=payload, check=True,
-                         stdout=subprocess.PIPE, timeout=60)
+    encoded = run_page(exe, payload, ("opening-fifo",))
     native_seconds = time.perf_counter() - started
-    with pa.ipc.open_stream(run.stdout) as stream:
+    with pa.ipc.open_stream(encoded) as stream:
         actual = stream.read_all()
     check_frames(expected, actual)
     return dict(rows=actual.num_rows, pages=pages, input_tables=identities,
-        python_wall_seconds=reference_seconds, standalone_wall_seconds=native_seconds,
-        output_sha256=hashlib.sha256(run.stdout).hexdigest(), raw_tables_persisted=False)
+        python_wall_seconds=reference_seconds, native_wall_seconds=native_seconds,
+        output_sha256=hashlib.sha256(encoded).hexdigest(), raw_tables_persisted=False)
 
 
 def compare_phase(exe, day, code, tables, page_rows):
@@ -582,18 +605,17 @@ def compare_factor_columns(exe, mode, day, code, tables, page_rows, expected, re
                            *, mode_args=(), **receipt):
     payload, pages, identities = envelope(tables, day, code, page_rows)
     started = time.perf_counter()
-    run = subprocess.run([str(exe), mode, *mode_args], input=payload, check=True,
-                         stdout=subprocess.PIPE, timeout=60)
+    encoded = run_page(exe, payload, (mode, *mode_args))
     native_seconds = time.perf_counter() - started
-    with pa.ipc.open_stream(run.stdout) as decoded:
+    with pa.ipc.open_stream(encoded) as decoded:
         actual = decoded.read_all()
     if actual.num_rows != len(expected["value"]) or actual.column_names != list(expected):
         raise ValueError(f"{mode} source schema differs from the frozen contract")
     for name, column in expected.items():
         compare_numeric(f"{mode} {name}", np.asarray(column), actual[name].combine_chunks().to_numpy())
     return dict(rows=actual.num_rows, pages=pages, input_tables=identities,
-                python_wall_seconds=reference_seconds, standalone_wall_seconds=native_seconds,
-                output_sha256=hashlib.sha256(run.stdout).hexdigest(), raw_tables_persisted=False, **receipt)
+                python_wall_seconds=reference_seconds, native_wall_seconds=native_seconds,
+                output_sha256=hashlib.sha256(encoded).hexdigest(), raw_tables_persisted=False, **receipt)
 
 
 def candidate_reference_inputs(tables, day, code):
@@ -682,13 +704,13 @@ def compare_candidates(exe, day, code, tables, page_rows, *, gate, candidate_bui
 
     data, pages, identities = envelope(tables, day, code, page_rows)
     mode = "opening-matched" if full_match else "opening-candidates" if signature is None else "opening-scored"
-    command = [str(exe), mode, *candidate_options(gate, quote, full_audit, limit)]
+    command = [mode, *candidate_options(gate, quote, full_audit, limit)]
     if signature is not None:
         command.append(bytes(_signature_parameter(signature)).hex())
     started = time.perf_counter()
-    run = subprocess.run(command, input=data, check=True, stdout=subprocess.PIPE, timeout=180 if full_match else 90)
+    encoded = run_page(exe, data, command, timeout=180 if full_match else 90)
     native_seconds = time.perf_counter() - started
-    with pa.ipc.open_stream(run.stdout) as stream:
+    with pa.ipc.open_stream(encoded) as stream:
         actual = stream.read_all()
     exhausted = actual.schema.metadata[b"exhausted"] == b"1"
     counts = [int(value) for value in actual.schema.metadata[b"counts"].split(b",")]
@@ -700,8 +722,8 @@ def compare_candidates(exe, day, code, tables, page_rows, *, gate, candidate_bui
         compare_full_winners(actual, full_winners)
         return dict(rows=actual.num_rows, candidates=counts[13], counts=dict(zip(COUNT_NAMES, counts, strict=True)),
                     exhausted=True, score_values_exact=True, input_tables=identities,
-                    full_enumeration_audit=full_audit, output_sha256=hashlib.sha256(run.stdout).hexdigest(),
-                    prepared_reference_wall_seconds=python_seconds, standalone_wall_seconds=native_seconds,
+                    full_enumeration_audit=full_audit, output_sha256=hashlib.sha256(encoded).hexdigest(),
+                    prepared_reference_wall_seconds=python_seconds, native_wall_seconds=native_seconds,
                     raw_tables_persisted=False)
     if (actual.num_rows != reference_rows or exhausted != reference_complete
             or len(counts) != len(COUNT_NAMES) or exhausted and not np.array_equal(counts, reference_counts)):
@@ -716,8 +738,8 @@ def compare_candidates(exe, day, code, tables, page_rows, *, gate, candidate_bui
     return dict(rows=actual.num_rows, exhausted=exhausted, counts=dict(zip(COUNT_NAMES, counts, strict=True)),
                 full_enumeration_audit=full_audit, pages=pages, input_tables=identities,
                 frozen_gate_hash=gate.config_hash, quote_tick_hash=quote.metadata_hash,
-                output_sha256=hashlib.sha256(run.stdout).hexdigest(),
-                prepared_reference_wall_seconds=python_seconds, standalone_wall_seconds=native_seconds,
+                output_sha256=hashlib.sha256(encoded).hexdigest(),
+                prepared_reference_wall_seconds=python_seconds, native_wall_seconds=native_seconds,
                 raw_tables_persisted=False, scores=score_receipt)
 
 
@@ -905,6 +927,7 @@ def main():
     run.add_argument("--date")
     run.add_argument("--code")
     run.add_argument("--opening-replay", action="store_true")
+    run.add_argument("--shared-binding", action="store_true")
     run.add_argument("--opening-depth", action="store_true")
     run.add_argument("--opening-phase", action="store_true")
     run.add_argument("--opening-fifo", action="store_true")
@@ -925,9 +948,11 @@ def main():
         raise FileExistsError("probe receipt already exists")
     manifest_path = args.build / "BUILD.json"
     manifest = json.loads(manifest_path.read_bytes())
-    exe = args.build / EXE
+    executable, core = args.build / EXE, args.build / LIBRARY
     candidate_sources = manifest.get("candidate_source_sha256", {})
-    if (manifest["revision"] != revision() or manifest["executable_sha256"] != sha256(exe)
+    if (manifest["revision"] != revision() or manifest["executable_sha256"] != sha256(executable)
+            or manifest["library_sha256"] != sha256(core) or manifest["abi_sha256"] != sha256(ABI_HEADER)
+            or manifest["cli_source_sha256"] != sha256(CLI_SOURCE)
             or manifest["source_sha256"] != sha256(SOURCE)
             or manifest["replay_source_sha256"] != {path.name: sha256(path) for path in REPLAY_SOURCES}
             or manifest["depth_source_sha256"] != {path.name: sha256(path) for path in DEPTH_SOURCES}
@@ -935,6 +960,10 @@ def main():
             or candidate_sources and candidate_sources != {path.name: sha256(path) for path in CANDIDATE_SOURCES}
             or manifest["arrow"]["sha256"] != sha256(manifest["arrow"]["path"])):
         raise ValueError("page decoder build inputs or executable changed")
+    cli_dependencies = dependencies(executable)
+    if not any(line.strip().startswith(f"{LIBRARY} => {core} ") for line in cli_dependencies):
+        raise ValueError("standalone decoder and Python binding must resolve the same shared core")
+    exe = NativePageCore(core) if args.shared_binding else executable
     if bool(args.date) != bool(args.code):
         parser.error("--date and --code are required together")
     factor_comparison = args.opening_depth or args.opening_phase or args.cancel_lifecycle
@@ -1020,17 +1049,15 @@ def main():
         payload, _, _ = envelope(data, day, code, 1)
         failure_cases = (payload[:-1], b"badmagic" + payload[8:], payload + b"\0")
         for bad in failure_cases:
-            rejected = subprocess.run([str(exe)], input=bad, stdout=subprocess.PIPE,
-                                      stderr=subprocess.PIPE, timeout=10)
-            if rejected.returncode == 0 or rejected.stdout:
-                raise ValueError("native raw page decoder accepted a damaged stream")
+            check_page_rejection(exe, bad)
     atomic_write_json(args.output, dict(
-        schema_version=("szse344-opening-replay-probe-v1" if args.opening_replay
-                        else "szse344-standalone-page-probe-v1"), date=day, code=code,
+        schema_version="szse344-page-core-probe-v1", date=day, code=code,
+        driver="python-binding" if args.shared_binding else "standalone",
+        library_sha256=manifest["library_sha256"],
         real_stock=args.date is not None, cases=cases, queries=queries,
         candidate_reference_build_sha256=sha256(args.candidate_reference_build) if args.candidate_reference_build else None,
         runtime_sha256=sha256(args.runtime) if args.runtime else None,
-        build_sha256=sha256(manifest_path), cpplib_dependencies=dependencies(exe),
+        build_sha256=sha256(manifest_path), cpplib_dependencies=cli_dependencies,
     ))
     return 0
 
