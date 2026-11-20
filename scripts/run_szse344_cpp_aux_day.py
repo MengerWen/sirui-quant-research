@@ -24,6 +24,7 @@ from algobench.depth_match_run import validate_panel
 from algobench.formal_cancel_source import validate_direction
 from algobench.formal_evaluation_specs import load_formal_evaluation_specs
 from algobench.formal_engine import load_frozen_gate_bundle
+from algobench.formal_exactness import frame_exactness_identity, identities_sha256
 from algobench.formal_factor_resources import observe_scope_resources
 from algobench.formal_model328_manifest import content_hash
 from algobench.formal_model328_sources import resource_settings, source_panel_frame, validate_source_keys
@@ -35,7 +36,8 @@ from algobench.formal_structural_binding import validate_structural_binding
 from algobench.ml.artifacts import atomic_write_json
 from algobench.paths import ensure_reuse_paths
 from build_factor_result_collection import collection_store
-from build_szse_model328_performance_gate import read_reference
+from build_szse_model328_performance_gate import read_reference, scientific_audits
+from compare_factor_bank_days import accepted_sample
 from probe_szse344_cpp_pages import (
     ROOT, TABLES, NativePageCore, check_assignment_dependency, check_auxiliary_dependencies, envelope, opening_stock_options,
     page_build, run_page, sha256,
@@ -113,13 +115,16 @@ class AuxiliaryConsumer:
     old_gate: object = None
     old_structural: dict | None = None
     checkpoints: NativeCheckpoints | None = None
+    response_budget: int = 2 * 1024**3
+    iceberg_budget: int = 1024**3
 
     def command(self, item):
         if self.old_runtime is None:
             return ("opening-auxiliary",)
         tick = resolve_quote_tick_metadata(date=item.date, code=item.code)
         return ("opening-four-sources", *opening_stock_options(self.old_runtime, self.old_gate, tick,
-            item.date, item.code, purposes=True, structural_binding=self.old_structural))
+            item.date, item.code, purposes=True, structural_binding=self.old_structural,
+            response_budget=self.response_budget, iceberg_budget=self.iceberg_budget))
 
     def __call__(self, item):
         started = perf_counter()
@@ -219,6 +224,10 @@ def native_stock_stream(consumer, plan, day, codes, settings, query, *, stop_aft
             except BaseException:
                 if proc.poll() is None:
                     proc.terminate()
+                try:
+                    proc.stdin.close()
+                except BrokenPipeError:
+                    pass
                 incoming.result()
                 raise
             incoming.result()
@@ -246,16 +255,45 @@ def exact_panel_difference(expected, actual, columns, *, detailed=False):
     return summary
 
 
+def reference_day(args, staging):
+    if args.reference:
+        item = json.loads(args.reference.read_bytes())
+        sample = read_reference(item)
+        if sample["date"] != args.date or not sample.get("business_correctness_passed"):
+            raise ValueError("native comparison requires the accepted A sample for that day")
+        return sample, item["sha256"]
+    document = json.loads(args.reference_collection.read_bytes())
+    if (document.get("exchange") != "XSHE" or document.get("content_sha256") !=
+            content_hash({k: v for k, v in document.items() if k != "content_sha256"})):
+        raise ValueError("native comparison requires the intact SZSE result collection")
+    banks = [row for row in document["banks"] if args.date in row["dates"]]
+    if len(banks) != 1:
+        raise ValueError("native comparison date has no unique accepted bank")
+    bank = banks[0]
+    sample = accepted_sample(bank, day=args.date, exchange="XSHE", hot_root=staging)
+    if (sample["identity"]["scientific_identity"] != document["scientific_identity"]
+            or sample["columns"] != document["columns"]):
+        raise ValueError("native comparison science identity differs from the collection")
+    return sample, bank["acceptance"]["sha256"]
+
+
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
-    for name in ("build", "reference", "input-preflight", "resource-config", "runtime", "output"):
+    for name in ("build", "input-preflight", "resource-config", "runtime", "output"):
         parser.add_argument("--"+name, type=Path, required=True)
+    reference_input = parser.add_mutually_exclusive_group(required=True)
+    reference_input.add_argument("--reference", type=Path)
+    reference_input.add_argument("--reference-collection", type=Path)
     parser.add_argument("--date", required=True)
     parser.add_argument("--driver", choices=("binding", "standalone", "native-stream"), required=True)
     parser.add_argument("--sample-codes", nargs="+")
     parser.add_argument("--include-old", action="store_true")
     parser.add_argument("--checkpoints", type=Path)
     parser.add_argument("--inject-stop-after", type=int, default=0)
+    parser.add_argument("--native-workers", type=int)
+    parser.add_argument("--response-budget-mib", type=int, default=2048)
+    parser.add_argument("--iceberg-budget-mib", type=int, default=1024)
+    parser.add_argument("--verify-signed-inputs", action="store_true")
     args = parser.parse_args(argv)
     if args.driver == "native-stream" and not args.include_old:
         parser.error("the standalone stock stream produces all four sources")
@@ -264,6 +302,13 @@ def main(argv=None):
     if args.inject_stop_after and not (args.checkpoints and args.driver == "native-stream"
             and args.sample_codes and 0 < args.inject_stop_after < len(args.sample_codes)):
         parser.error("interrupt injection requires a proper synchronized subset of a checkpointed sample")
+    if args.native_workers is not None and args.driver != "native-stream":
+        parser.error("native worker count is used by the independent C++ stream")
+    if not 0 < args.response_budget_mib <= 65536 or not 0 < args.iceberg_budget_mib <= 65536:
+        parser.error("native matching workspaces must fit the guard")
+    if (args.response_budget_mib, args.iceberg_budget_mib) != (2048, 1024) and (
+            not args.include_old or not args.sample_codes or len(args.sample_codes) != 1):
+        parser.error("nondefault workspace diagnostics require one explicitly selected stock")
     root = args.output.resolve()
     day = args.date
     observed = observe_scope_resources()
@@ -281,10 +326,8 @@ def main(argv=None):
     registry = production_source_registry(runtime)
     cfg = load_config(config["path"])
     ensure_reuse_paths(lowlat_src=cfg.lowlat_src, snapshot_src=cfg.snapshot_src)
-    reference = json.loads(args.reference.read_bytes())
-    baseline = read_reference(reference)
-    if baseline["date"] != day or not baseline.get("business_correctness_passed"):
-        raise ValueError("auxiliary comparison requires the accepted fresh A sample")
+    root.mkdir(parents=True, exist_ok=False)
+    baseline, reference_hash = reference_day(args, root / "history-stage")
     codes = tuple(sorted(load_formal_universe(cfg, [day]).code.astype(str).tolist()))
     if len(codes) != len(set(codes)) or content_hash(codes) != baseline["identity"]["stock_keys_sha256"][day]:
         raise ValueError("current day universe differs from the accepted A identity")
@@ -302,18 +345,23 @@ def main(argv=None):
     settings = resource_settings(resources)
     settings = replace(settings, compute_workers=min(settings.compute_workers, 16-settings.parser_threads_per_stream),
                        streaming_next_day_after_extraction=False)
+    if args.native_workers is not None:
+        if not 0 < args.native_workers <= settings.compute_workers:
+            parser.error("native workers must fit the shared gateway and worker budget")
+        settings = replace(settings, compute_workers=args.native_workers)
     use_binding = args.driver == "binding"
     gate = load_frozen_gate_bundle(args.runtime, window_spec=specs.factor_windows["open5m_v1"]).gate if args.include_old else None
     structural = validate_structural_binding(runtime["structural_calibration"]) if args.include_old else None
     checkpoints = NativeCheckpoints.initialize(args.checkpoints, dict(date=day, driver=args.driver,
         runtime_sha256=sha256(args.runtime), library_sha256=manifest["library_sha256"],
         executable_sha256=manifest["executable_sha256"], scope_sha256=baseline["identity"]["scientific_identity"]["feature_manifest_sha256"],
-        reference_sha256=reference["sha256"], stock_keys_sha256=content_hash(codes), input_preflight=sha256(args.input_preflight),
-        resource_config=sha256(args.resource_config))) if args.checkpoints else None
+        reference_sha256=reference_hash, stock_keys_sha256=content_hash(codes), input_preflight=sha256(args.input_preflight),
+        resource_config=sha256(args.resource_config), response_budget_mib=args.response_budget_mib,
+        iceberg_budget_mib=args.iceberg_budget_mib)) if args.checkpoints else None
     consumer = AuxiliaryConsumer(str(core if use_binding else executable), use_binding,
-        runtime if args.include_old else None, gate, structural, checkpoints)
+        runtime if args.include_old else None, gate, structural, checkpoints,
+        args.response_budget_mib * 1024**2, args.iceberg_budget_mib * 1024**2)
     query = []
-    root.mkdir(parents=True, exist_ok=False)
     mirror = collection_store(dict(root=baseline["output_root"], object_publication=baseline.get("object_publication")),
                               exchange="XSHE", hot_root=root / "reference")
     mirror.hot_root.mkdir(parents=True)
@@ -401,13 +449,27 @@ def main(argv=None):
             difference=exact_panel_difference(expected, actual, model_columns, detailed=True), panel_sha256=sha256(merged_path),
             reference_sha256=artifact["sha256"])
     accepted = not any(row["difference"] for row in comparisons.values())
+    input_comparison = None
+    if args.verify_signed_inputs:
+        a_evidence = scientific_audits(baseline, audit_frame_identity=frame_exactness_identity, retained_exactness=True)
+        a_inputs = {row["code"]: row["input_tables_sha256"] for row in a_evidence["exactness"]}
+        covered = set(codes) & set(a_inputs)
+        differences = [code for code in codes if code in covered
+            and identities_sha256(payloads[code]["input_tables"]) != a_inputs[code]]
+        uncovered = [code for code in codes if code not in covered and payloads[code]["raw_rows"]]
+        input_comparison = dict(compared_stocks=len(covered), different_stocks=differences, uncovered_nonempty=uncovered,
+            no_data_stocks=len(set(codes) - covered) - len(uncovered),
+            reference_input_sha256=identities_sha256({code:a_inputs[code] for code in sorted(covered)}))
+        accepted = accepted and not differences and not uncovered
     schema = "szse344-native-four-source-panel-probe-v1" if args.include_old else "szse344-native-auxiliary-day-v1"
     atomic_write_json(root / "comparison.json", dict(schema_version=schema,
         date=day, driver=args.driver, accepted=accepted, coverage="sample" if args.sample_codes else "full_pool",
         scientific_audits_checked=False,
+        signed_input_comparison=input_comparison,
         stock_checkpoints=dict(reused=reused, newly_scored=len(missing), identity=checkpoints.identity if checkpoints else None),
         sources=comparisons, revision=manifest["revision"], library_sha256=manifest["library_sha256"],
-        reference_receipt_sha256=reference["sha256"], input_preflight_sha256=sha256(args.input_preflight),
+        reference_receipt_sha256=reference_hash, input_preflight_sha256=sha256(args.input_preflight),
+        native_workers=settings.compute_workers, response_budget_mib=args.response_budget_mib, iceberg_budget_mib=args.iceberg_budget_mib,
         runtime_sha256=sha256(args.runtime), universe_sha256=content_hash(codes), queries=query,
         stock_metrics={code: {key: value for key, value in row.items() if key != "sources"} for code, row in payloads.items()},
         panel_ready_seconds=ready-started, comparison_complete_seconds=perf_counter()-started,
