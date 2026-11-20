@@ -2,12 +2,17 @@
 
 #include <algorithm>
 #include <array>
+#include <bit>
 #include <cmath>
 #include <cstdint>
 #include <initializer_list>
 #include <limits>
 #include <span>
 #include <stdexcept>
+
+#ifdef SZSE344_OPENING_CANDIDATES
+#include "opening_numpy_tanh_coefficients.hpp"
+#endif
 
 #ifdef SZSE344_DEPTH_SVML
 #include <immintrin.h>
@@ -17,7 +22,6 @@ extern "C" __m512d __svml_exp8_ha(__m512d);
 extern "C" __m512d __svml_log8_ha(__m512d);
 #ifdef SZSE344_OPENING_CANDIDATES
 extern "C" __m512d __svml_expm18_ha(__m512d);
-extern "C" __m512d __svml_tanh8_ha(__m512d);
 #endif
 #endif
 
@@ -149,12 +153,21 @@ inline void numpy_expm1([[maybe_unused]] std::span<double> values) {
 #endif
 }
 
-inline void numpy_tanh([[maybe_unused]] std::span<double> values) {
-#ifdef SZSE344_DEPTH_SVML
-    unary<__svml_tanh8_ha, 0>(values);
-#else
-    require_frozen_svml();
-#endif
+[[gnu::target("fma")]]
+inline double numpy_tanh(double value) {
+    if (std::isnan(value)) return std::numeric_limits<double>::quiet_NaN();
+    if (std::isinf(value)) return std::copysign(1.0, value);
+    const auto bits = std::bit_cast<std::uint64_t>(value);
+    const auto mask = static_cast<std::int32_t>((bits >> 32) & 0x7ff80000U);
+    constexpr std::int32_t origin = 0x3fc00000, last = 15 << 19;
+    const auto index = std::clamp(mask - origin, 0, last) >> 19;
+    const auto& coefficients = numpy_tanh_coefficients[index];
+    const auto delta = std::abs(value) - std::bit_cast<double>(coefficients.front());
+    auto polynomial = std::bit_cast<double>(coefficients.back());
+    for (std::size_t i = coefficients.size() - 1; i > 1; --i) {
+        polynomial = std::fma(polynomial, delta, std::bit_cast<double>(coefficients[i - 1]));
+    }
+    return std::copysign(polynomial, value);
 }
 #endif
 

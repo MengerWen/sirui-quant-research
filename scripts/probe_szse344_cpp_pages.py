@@ -38,7 +38,6 @@ F40_MATCHING_SOURCES = (SOURCE.with_name("opening_f40_matching.cpp"), SOURCE.wit
 SCIPY_LSAP_VERSION = "1.18.0"
 ORDER_CONTEXT_SVML = {
     "linux/avx512/svml_z0_expm1_d_ha.s": "fbe1d10456ca98fd600203802c6eda843baf1d488bccb51378f8eb96399f06f3",
-    "linux/avx512/svml_z0_tanh_d_ha.s": "bbf5b457f1814cc1222db9150acc33506c965d93ed4a0ed8e5adad546b61f8e0",
 }
 SCIPY_LSAP_FILES = {
     "rectangular_lsap.cpp": "73d78155990732311a116bc04f7f64d874c0f3793172e9aab12a476cb3d15c2c",
@@ -67,7 +66,8 @@ CANDIDATE_SOURCES = (SOURCE.with_name("opening_candidates.cpp"), SOURCE.with_nam
                      ROOT / "因子/algobench/native/pair_engine.cpp",
                      SOURCE.with_name("opening_chains.cpp"), SOURCE.with_name("opening_chains.hpp"),
                      SOURCE.with_name("opening_aggressive.cpp"), SOURCE.with_name("opening_aggressive.hpp"),
-                     SOURCE.with_name("opening_impacts.cpp"), SOURCE.with_name("opening_impacts.hpp"))
+                     SOURCE.with_name("opening_impacts.cpp"), SOURCE.with_name("opening_impacts.hpp"),
+                     SOURCE.with_name("opening_numpy_tanh_coefficients.hpp"), SOURCE.with_name("NUMPY-TANH-LICENSE.txt"))
 EXE = "szse344_page_probe"
 LIBRARY = "libszse344_page_core.so"
 TABLES = ("order", "trade", "cancel")
@@ -94,6 +94,7 @@ def build(output, compiler, *, with_candidates=False, svml_source=None, pocketff
     if with_candidates:
         argv[1:1] = ["-DSZSE344_OPENING_CANDIDATES", *(str(path) for path in CANDIDATE_SOURCES
                        if path.suffix == ".cpp" and path.parent == SOURCE.parent)]
+        copyfile(SOURCE.with_name("NUMPY-TANH-LICENSE.txt"), output / "NUMPY-TANH-LICENSE.txt")
     if pocketfft_source is not None and svml_source is None:
         raise ValueError("cancel phase requires the matching NumPy FFT and SVML dependencies")
     phase = svml = lsap = None
@@ -1203,8 +1204,8 @@ def compare_order_contexts(exe, day, code, tables, page_rows, *, runtime, candid
     artifacts = replace(artifacts, pair_stock_context=build_pair_stock_context(artifacts, include_responses=False))
     aggregation = AggregationContext.from_lifecycle(lifecycle)
     horizon = HorizonSpec("order_context_diagnostic", "submit_ts", params.theta_wall_seconds, p=params.p)
-    active = factor_observability(lifecycle.submit_ts, horizon, window_spec=window).to_numpy(bool)
-    active &= aggregation.lifecycle_quality_mask
+    active = (factor_observability(lifecycle.submit_ts, horizon, window_spec=window).to_numpy(bool)
+              & aggregation.lifecycle_quality_mask)
     diagnostics = {}
     with ScoringWorkspace(matrix_scoring=True).activate(), pair_native_execution(
             PairNativeExecution(enabled=True, build_manifest=str(candidate_build))):

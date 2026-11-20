@@ -360,9 +360,8 @@ OpeningOrderContext score_context(const Event& event, const Order& info, const O
             trend_valid[i] = true;
         }
     }
-    opening_math::numpy_tanh(trend);
     for (std::size_t i = 0; i < trend.size(); ++i) {
-        if (trend_valid[i]) directional_context(result, 18 + 2 * i, sign * trend[i]);
+        if (trend_valid[i]) directional_context(result, 18 + 2 * i, sign * opening_math::numpy_tanh(trend[i]));
     }
     if (order.offset >= 8) {
         const auto& before = history[order.offset];
