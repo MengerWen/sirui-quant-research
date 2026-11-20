@@ -60,6 +60,17 @@ struct ReplayPlan {
     std::vector<EventSlots> slots;
 };
 
+inline bool projects_opening_quantity(const Order& order) {
+    return order.terminal || order.visibility == Visibility::immediate_no_residual;
+}
+
+inline bool is_observable_opening_event(const Event& event, const Order& order) {
+    if (!projects_opening_quantity(order)) return true;
+    if (event.kind == Kind::order) return order.initial_quantity > 0;
+    if (event.kind == Kind::cancel) return order.removed_cancel_sequence != event.sequence;
+    return true;
+}
+
 // The input is a single stock-day ordered by native channel sequence.
 // Exclude the right endpoint before any state is derived.
 void keep_opening_events(std::vector<Event>& events, std::int64_t day);

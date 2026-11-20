@@ -1065,8 +1065,12 @@ def compare_market_impacts(exe, day, code, tables, page_rows):
     elapsed = time.perf_counter()-started
     with pa.ipc.open_stream(result) as stream:
         actual = stream.read_all()
-    if actual.column_names != list(arrays) or actual.num_rows != len(reference):
-        raise ValueError("market impact row count or schema differs")
+    if actual.column_names != list(arrays):
+        raise ValueError(f"market impact schema differs: native={actual.column_names}, reference={list(arrays)}")
+    if actual.num_rows != len(reference):
+        compare_numeric("market impact sequence prefix", arrays["shock_seq"][:actual.num_rows],
+                        actual["shock_seq"].combine_chunks().to_numpy()[:len(reference)])
+        raise ValueError(f"market impact rows differ: native={actual.num_rows}, reference={len(reference)}")
     for name, values in arrays.items():
         compare_numeric("market impact " + name, values, actual[name].combine_chunks().to_numpy())
     return dict(rows=actual.num_rows, pages=pages, input_tables=identities,

@@ -70,9 +70,11 @@ std::vector<Snapshot> prestate(std::span<const Event> events, const ReplayPlan& 
                 microprice = static_cast<double>(ask.price*bid.quantity+bid.price*ask.quantity)
                     / static_cast<double>(bid.quantity+ask.quantity);
             }
-            result.push_back({bid, ask, bid.price && ask.price ? static_cast<double>(ask.price-bid.price) : missing,
-                depth > 0 ? (bid_size-ask_size)/depth : missing, microprice, recent_quantity,
-                static_cast<std::int64_t>(recent.size()), direction, i});
+            if (is_observable_opening_event(event, order)) {
+                result.push_back({bid, ask, bid.price && ask.price ? static_cast<double>(ask.price-bid.price) : missing,
+                    depth > 0 ? (bid_size-ask_size)/depth : missing, microprice, recent_quantity,
+                    static_cast<std::int64_t>(recent.size()), direction, i});
+            }
         }
         if (event.kind == Kind::order) {
             const bool buy = order.side == Side::buy;
@@ -144,8 +146,9 @@ void visit_opening_impacts(std::span<const Event> events, const ReplayPlan& plan
         const bool flip = before.imbalance*after.imbalance < 0.0;
         const auto flip_strength = flip ? std::clamp(std::abs(after.imbalance-before.imbalance)/2.0, 0.0, 1.0) : 0.0;
         const auto own = info.side == Side::buy ? before.bid : before.ask;
-        const auto remaining = std::max<std::int64_t>(event.quantity-info.initial_quantity, 0);
-        const bool dilution = event.kind == Kind::order && info.type == OrderType::limit && !info.automatic && info.published_remainder > 0
+        const auto quantity = projects_opening_quantity(info) ? info.initial_quantity : event.quantity;
+        const auto remaining = std::max<std::int64_t>(quantity-info.initial_quantity, 0);
+        const bool dilution = event.kind == Kind::order && info.type == OrderType::limit && info.published_remainder > 0
             && own.price > 0 && remaining > 0 && (info.side == Side::buy ? event.price > own.price : event.price < own.price);
         const auto queue = dilution ? static_cast<double>(remaining)
             / (static_cast<double>(own.top_quantity)+static_cast<double>(remaining)) : 0.0;

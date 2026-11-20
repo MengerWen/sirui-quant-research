@@ -128,10 +128,6 @@ struct ChildEvent {
     std::int64_t ahead;
 };
 
-bool projected(const Order& order) {
-    return order.terminal || order.visibility == Visibility::immediate_no_residual;
-}
-
 std::int64_t execution_sequence(std::int64_t sequence) {
     // The formal execution-speed projection converts these sequences through float64.
     const double value = static_cast<double>(sequence);
@@ -146,13 +142,13 @@ StockColumns prepare(std::span<const Event> events, const ReplayPlan& plan, std:
     std::vector<std::int64_t> counts;
     const auto start = day + opening_time;
     const auto end = start + 300 * 1000000000LL;
-    const bool reordered_views = std::any_of(plan.orders.begin(), plan.orders.end(), projected);
+    const bool reordered_views = std::any_of(plan.orders.begin(), plan.orders.end(), projects_opening_quantity);
     for (std::size_t index = 0; index < events.size(); ++index) {
         const auto& event = events[index];
         if (event.kind != Kind::order || event.timestamp < start) continue;
         const auto slot = plan.slots[index].first;
         const auto& order = plan.orders[slot];
-        if (projected(order) && !order.initial_quantity) continue;
+        if (!is_observable_opening_event(event, order)) continue;
         positions[slot] = counts.size();
         counts.push_back(0);
     }
@@ -162,9 +158,7 @@ StockColumns prepare(std::span<const Event> events, const ReplayPlan& plan, std:
         if (event.kind == Kind::order) return;
         const auto [first, second] = plan.slots[index];
         const auto& order = plan.orders[first];
-        if (event.kind == Kind::cancel && projected(order) && order.removed_cancel_sequence == event.sequence) {
-            return;
-        }
+        if (!is_observable_opening_event(event, order)) return;
         // Observable windows preserve native identity but put all context before evidence.
         const auto child = [&](std::size_t slot) {
             if (positions[slot] >= 0 && (!reordered_views || event.timestamp >= start)
@@ -191,7 +185,7 @@ StockColumns prepare(std::span<const Event> events, const ReplayPlan& plan, std:
             const auto& order = plan.orders[slot];
             if (positions[slot] >= 0) {
                 stock.append_order(event, order, replay.depth(), options.raw_units_per_tick,
-                    projected(order) ? order.initial_quantity : event.quantity);
+                    projects_opening_quantity(order) ? order.initial_quantity : event.quantity);
                 if (options.capture_fifo) stock.order_ahead.push_back(replay.quantity_ahead_of_next().value_or(-1));
             }
         } else {
@@ -465,10 +459,10 @@ OpeningRepostFactors opening_repost_factors(std::span<const Event> events, const
         const auto& event = events[i];
         if (event.timestamp < start) continue;
         const auto& source = plan.orders[plan.slots[i].first];
-        if (event.kind == Kind::order && (!projected(source) || source.initial_quantity > 0)) {
+        if (event.kind == Kind::order && is_observable_opening_event(event, source)) {
             owner.emplace(event.id, orders.size());
             orders.push_back({source.side, -1, {}});
-        } else if (event.kind == Kind::cancel && !(projected(source) && source.removed_cancel_sequence == event.sequence)) {
+        } else if (event.kind == Kind::cancel && is_observable_opening_event(event, source)) {
             auto match = owner.find(event.id);
             if (match != owner.end()) orders[match->second].last_cancel = event.timestamp;
         }
