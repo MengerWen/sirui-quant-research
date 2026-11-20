@@ -4,6 +4,7 @@
 #include "score_probe.hpp"
 
 #include <algorithm>
+#include <chrono>
 #include <cmath>
 #include <limits>
 #include <stdexcept>
@@ -17,7 +18,9 @@ constexpr std::int64_t open = (9 * 3600 + 30 * 60) * 1000000000LL;
 }  // namespace
 
 std::vector<OpeningScoredOrder> opening_scored_orders(std::span<const Event> events, const ReplayPlan& plan,
-    std::int64_t day, const OpeningScoredOrderOptions& options, std::vector<OpeningRetreat>* retreat) {
+    std::int64_t day, const OpeningScoredOrderOptions& options, std::vector<OpeningRetreat>* retreat,
+    OpeningStockMatchingEvidence* evidence) {
+    using Clock = std::chrono::steady_clock;
     std::vector<OpeningScoredOrder> rows;
     std::unordered_map<std::int64_t, std::size_t> by_id;
     for (const auto& order : plan.orders) {
@@ -50,20 +53,51 @@ std::vector<OpeningScoredOrder> opening_scored_orders(std::span<const Event> eve
     {
         const auto winners = match_opening_candidates(events, plan, day, options.candidate, options.scoring, &options.impact_response);
         opening_chain_factors(events, plan, day, winners, options.chain, sink(chain_begin, iceberg_begin - chain_begin));
+        if (evidence) {
+            evidence->chain_candidates_examined = winners.counts[14];
+            evidence->chain_candidates_retained = winners.counts[13];
+            evidence->chain_matches = static_cast<std::int64_t>(winners.rows.size());
+        }
     }
     {
         const auto episodes = opening_f40_episodes(events, plan, day, options.episode_wall, options.episode_event_gate);
         const auto matching = match_f40_opening(events, plan, day, episodes, options.iceberg, options.iceberg_graph_budget);
-        score_f40_opening(events, plan, day, episodes, matching, options.iceberg_length, options.chain.horizon_ns,
+        const auto f40 = score_f40_opening(events, plan, day, episodes, matching, options.iceberg_length, options.chain.horizon_ns,
             sink(iceberg_begin, response_begin - iceberg_begin));
+        if (evidence) {
+            evidence->f40_episodes = static_cast<std::int64_t>(episodes.size());
+            evidence->f40_candidates = matching.scans[0].eligible + matching.scans[1].eligible;
+            evidence->f40_positive_edges = matching.scans[0].positive + matching.scans[1].positive;
+            evidence->f40_matches = static_cast<std::int64_t>(matching.selected.size());
+            evidence->f40_valid_paths = f40.valid_paths;
+            evidence->f40_max_component_edges = matching.maximum_component_edges;
+            evidence->f40_candidate_nanoseconds = matching.candidate_nanoseconds;
+            evidence->f40_graph_nanoseconds = matching.graph_nanoseconds;
+            evidence->f40_assignment_nanoseconds = matching.assignment_nanoseconds;
+        }
     }
     opening_impact_responses(events, plan, day, options.candidate, options.impact_scoring, options.impact_response,
         {}, sink(response_begin, impact_response_factors));
     const auto residual = options.repost.last(signature_bytes);
-    opening_bbo_matches(events, plan, day, options.candidate, residual, options.impact_response,
-        options.bbo_penalty, options.chain.horizon_ns, sink(bbo_begin, templates_begin - bbo_begin));
-    opening_response_templates(events, plan, day, options.candidate, residual, options.templates,
+    const auto bbo_started = Clock::now();
+    {
+        const auto bbo = opening_bbo_matches(events, plan, day, options.candidate, residual, options.impact_response,
+            options.bbo_penalty, options.chain.horizon_ns, sink(bbo_begin, templates_begin - bbo_begin));
+        if (evidence) {
+            evidence->bbo_transitions = bbo.transitions;
+            evidence->bbo_edges = bbo.retained_edges[0] + bbo.retained_edges[1];
+            evidence->bbo_matches = static_cast<std::int64_t>(bbo.rows.size());
+            evidence->bbo_nanoseconds = std::chrono::duration_cast<std::chrono::nanoseconds>(Clock::now() - bbo_started).count();
+        }
+    }
+    const auto template_started = Clock::now();
+    const auto templates = opening_response_templates(events, plan, day, options.candidate, residual, options.templates,
         sink(templates_begin, opening_template_columns.size()));
+    if (evidence) {
+        evidence->response_template_assignments = templates.event_assignments;
+        evidence->response_template_nanoseconds = std::chrono::duration_cast<std::chrono::nanoseconds>(
+            Clock::now() - template_started).count();
+    }
     for (const auto& mask : received) {
         if (!mask.all()) throw std::logic_error("incomplete order scorer contribution");
     }

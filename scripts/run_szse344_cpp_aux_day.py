@@ -39,7 +39,7 @@ from build_factor_result_collection import collection_store
 from build_szse_model328_performance_gate import read_reference, scientific_audits
 from compare_factor_bank_days import accepted_sample
 from probe_szse344_cpp_pages import (
-    ROOT, TABLES, NativePageCore, check_assignment_dependency, check_auxiliary_dependencies,
+    OPENING_MAXIMUM_FIELDS, ROOT, TABLES, NativePageCore, check_assignment_dependency, check_auxiliary_dependencies,
     compare_opening_attribution, decode_opening_attribution, envelope, opening_stock_options,
     page_build, reference_opening_attribution, run_page, sha256,
 )
@@ -60,7 +60,7 @@ def binding(path):
 def decode_sources(encoded, day, code, *, old=False):
     with pa.ipc.open_stream(encoded) as stream:
         packet = stream.read_all()
-    expected = ["factors", "proxies", "order_maxima", "cancel", "depth"] if old else ["cancel", "depth"]
+    expected = ["factors", "proxies", "order_maxima", "matching", "cancel", "depth"] if old else ["cancel", "depth"]
     if packet.num_rows != 1 or packet.column_names != expected:
         raise ValueError("native stock output envelope differs")
     cancel, depth = [pa.RecordBatch.from_struct_array(packet[name][0].values).to_pylist()
@@ -106,6 +106,8 @@ def decode_sources(encoded, day, code, *, old=False):
         audit = dict(date=day, code=code, N=base[0]["denominator"])
         results["old"] = (dict(date=day, code=code, **values), audit)
         results["order_maxima"] = decode_opening_attribution(packet)
+        matching, = pa.RecordBatch.from_struct_array(packet["matching"][0].values).to_pylist()
+        results["matching"] = matching
     return results
 
 
@@ -120,14 +122,22 @@ class AuxiliaryConsumer:
     response_budget: int = 2 * 1024**3
     iceberg_budget: int = 1024**3
     trace_input_codes: frozenset[str] = frozenset()
+    memory_bytes_per_input_row: int = 0
+
+    def workspace(self, item):
+        quota = item.input_rows * self.memory_bytes_per_input_row
+        usable = quota * 3 // 4
+        return (max(self.response_budget, min(usable, 32 * 1024**3)),
+                max(self.iceberg_budget, min(usable, 16 * 1024**3)))
 
     def command(self, item):
         if self.old_runtime is None:
             return ("opening-auxiliary",)
         tick = resolve_quote_tick_metadata(date=item.date, code=item.code)
+        response, iceberg = self.workspace(item)
         return ("opening-four-sources", *opening_stock_options(self.old_runtime, self.old_gate, tick,
             item.date, item.code, purposes=True, structural_binding=self.old_structural,
-            response_budget=self.response_budget, iceberg_budget=self.iceberg_budget))
+            response_budget=response, iceberg_budget=iceberg))
 
     def __call__(self, item):
         started = perf_counter()
@@ -146,6 +156,8 @@ class AuxiliaryConsumer:
             payload_bytes=len(payload), input_pages=pages, input_tables=identities)
         if multisets is not None:
             metrics["input_table_multisets"] = multisets
+        if self.old_runtime is not None:
+            metrics["response_budget_bytes"], metrics["iceberg_budget_bytes"] = self.workspace(item)
         if self.checkpoints:
             self.checkpoints.save(item.code, encoded, metrics)
         return ConsumerOutput(payload=dict(sources=rows, **metrics))
@@ -208,9 +220,14 @@ def native_stock_stream(consumer, plan, day, codes, settings, query, *, stop_aft
             options = ("\0".join(parameters) + "\0").encode("ascii")
             ordinal = len(submitted)
             raw = sum(row["rows"] for row in identities.values())
-            budget = max(16 * 1024**2, raw * settings.streaming_memory_bytes_per_input_row, len(payload) + len(options))
+            response, iceberg = consumer.workspace(item)
+            oversized = max(consumer.response_budget if consumer.response_budget > 2 * 1024**3 else 0,
+                            consumer.iceberg_budget if consumer.iceberg_budget > 1024**3 else 0)
+            budget = max(16 * 1024**2, raw * settings.streaming_memory_bytes_per_input_row,
+                         len(payload) + len(options) + oversized)
             submitted[ordinal] = dict(code=item.code, pack_seconds=packed-started, option_seconds=perf_counter()-packed,
-                raw_rows=raw, payload_bytes=len(payload), input_pages=pages, input_tables=identities, submitted_at=perf_counter())
+                raw_rows=raw, payload_bytes=len(payload), input_pages=pages, input_tables=identities, submitted_at=perf_counter(),
+                response_budget_bytes=response, iceberg_budget_bytes=iceberg)
             if multisets is not None:
                 submitted[ordinal]["input_table_multisets"] = multisets
             proc.stdin.write(request_header.pack(ordinal, budget, len(options), len(payload)))
@@ -398,7 +415,8 @@ def main(argv=None):
         iceberg_budget_mib=args.iceberg_budget_mib)) if args.checkpoints else None
     consumer = AuxiliaryConsumer(str(core if use_binding else executable), use_binding,
         runtime if args.include_old else None, gate, structural, checkpoints,
-        args.response_budget_mib * 1024**2, args.iceberg_budget_mib * 1024**2, frozenset(args.trace_input_codes))
+        args.response_budget_mib * 1024**2, args.iceberg_budget_mib * 1024**2, frozenset(args.trace_input_codes),
+        settings.streaming_memory_bytes_per_input_row)
     query = []
     mirror = collection_store(dict(root=baseline["output_root"], object_publication=baseline.get("object_publication")),
                               exchange="XSHE", hot_root=root / "reference")
@@ -438,9 +456,10 @@ def main(argv=None):
             else:
                 raise ValueError(f"auxiliary stock status differs: {day}/{code}: {row.error}")
     payloads = {code: payloads[code] for code in codes}
-    ready = perf_counter()
+    stocks_ready = perf_counter()
     comparisons = {}
     panels = {}
+    audits = {}
     source_columns = dict(SOURCES)
     if args.include_old:
         source_columns["old"] = tuple(row["original_column"] for row in mirror.manifest["features"] if row["source"] == "old")
@@ -448,8 +467,19 @@ def main(argv=None):
         results = [value["sources"][source] for value in payloads.values()]
         if any(set(row[0]) != {"date", "code", *columns} for row in results):
             raise ValueError(f"native stock panel schema differs for {source}")
-        panel = pd.DataFrame([row[0] for row in results], columns=["date", "code", *columns])
-        audit = pd.DataFrame([row[1] for row in results])
+        panels[source] = pd.DataFrame([row[0] for row in results], columns=["date", "code", *columns])
+        audits[source] = pd.DataFrame([row[1] for row in results])
+    if args.include_old:
+        feature_records = mirror.manifest["features"]
+        model_columns = [row["model_column"] for row in feature_records]
+        pieces = [panels["old"][["date", "code"]]]
+        for source, columns in source_columns.items():
+            rename = {f["original_column"]: f["model_column"] for f in feature_records if f["source"] == source}
+            pieces.append(panels[source][list(columns)].rename(columns=rename))
+        merged = pd.concat(pieces, axis=1)[["date", "code", *model_columns]]
+    ready = perf_counter()
+    for source, columns in source_columns.items():
+        panel, audit = panels[source], audits[source]
         validate_source_keys(panel, day, codes, columns)
         if source == "depth":
             validate_panel(panel, audit, dict(date=day, codes=codes))
@@ -463,7 +493,6 @@ def main(argv=None):
         expected = source_panel_frame(mirror, artifact)
         expected = expected.loc[expected.code.isin(codes)].reset_index(drop=True)
         actual = pd.read_parquet(panel_path)
-        panels[source] = actual
         difference = exact_panel_difference(expected, actual, columns, detailed=args.include_old)
         comparisons[source] = dict(rows=len(actual), columns=len(columns), difference=difference,
             panel_sha256=sha256(panel_path), audit_sha256=sha256(audit_path), reference_sha256=artifact["sha256"])
@@ -480,15 +509,8 @@ def main(argv=None):
         pd.DataFrame(maxima).to_parquet(maxima_path, index=False)
         by_stock = {code: {} for code in codes}
         for row in pd.read_parquet(maxima_path).to_dict("records"):
-            by_stock[row.pop("code")][row.pop("mechanism_group"), row.pop("side")] = {
-                key: value for key, value in row.items() if key != "date"}
-        feature_records = mirror.manifest["features"]
-        model_columns = [row["model_column"] for row in feature_records]
-        pieces = [panels["old"][["date", "code"]]]
-        for source, columns in source_columns.items():
-            rename = {f["original_column"]: f["model_column"] for f in feature_records if f["source"] == source}
-            pieces.append(panels[source][list(columns)].rename(columns=rename))
-        merged = pd.concat(pieces, axis=1)[["date", "code", *model_columns]]
+            by_stock[row["code"]][row["mechanism_group"], row["side"]] = {
+                name: row[name] for name in OPENING_MAXIMUM_FIELDS}
         validate_source_keys(merged, day, codes, model_columns)
         merged_path = root / "model344.parquet"
         merged.to_parquet(merged_path, index=False)
@@ -553,8 +575,11 @@ def main(argv=None):
         reference_receipt_sha256=reference_hash, input_preflight_sha256=sha256(args.input_preflight),
         native_workers=settings.compute_workers, response_budget_mib=args.response_budget_mib, iceberg_budget_mib=args.iceberg_budget_mib,
         runtime_sha256=sha256(args.runtime), universe_sha256=content_hash(codes), queries=query,
-        stock_metrics={code: {key: value for key, value in row.items() if key != "sources"} for code, row in payloads.items()},
-        panel_ready_seconds=ready-started, comparison_complete_seconds=perf_counter()-started,
+        stock_metrics={code: {**{key: value for key, value in row.items() if key != "sources"},
+            **({"matching": row["sources"]["matching"]} if args.include_old else {})}
+            for code, row in payloads.items()},
+        last_stock_ready_seconds=stocks_ready-started, panel_ready_seconds=ready-started,
+        comparison_complete_seconds=perf_counter()-started,
         raw_tables_persisted=False))
     print(json.dumps(dict(date=day, accepted=accepted, rows=len(codes), sources=comparisons)))
     return 0 if accepted else 1

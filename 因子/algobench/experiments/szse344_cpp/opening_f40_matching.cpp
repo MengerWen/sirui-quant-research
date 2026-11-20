@@ -4,6 +4,7 @@
 #include "rectangular_lsap.h"
 
 #include <algorithm>
+#include <chrono>
 #include <cmath>
 #include <limits>
 #include <numeric>
@@ -158,6 +159,11 @@ std::vector<std::int64_t> match_ranked_positive_graph(std::span<const RankedMatc
 
 F40Matching match_f40_opening(std::span<const Event> events, const ReplayPlan& plan, std::int64_t day,
     std::span<const F40Episode> episodes, const F40CandidateOptions& options, std::int64_t graph_budget_bytes) {
+    using Clock = std::chrono::steady_clock;
+    const auto started = Clock::now();
+    const auto duration = [](auto begin, auto finish) {
+        return std::chrono::duration_cast<std::chrono::nanoseconds>(finish - begin).count();
+    };
     if (graph_budget_bytes <= 0) throw std::invalid_argument("F40 graph requires a positive byte budget");
     constexpr std::int64_t edge_bytes = sizeof(Edge) + sizeof(std::int64_t) + sizeof(double);
     constexpr std::int64_t node_bytes = 256;
@@ -198,8 +204,10 @@ F40Matching match_f40_opening(std::span<const Event> events, const ReplayPlan& p
         const auto a = root(parent, i), b = root(parent, j);
         parent[std::max(a,b)] = std::min(a,b);
     });
+    const auto scanned = Clock::now();
     const auto edge_count = scans[0].positive + scans[1].positive;
     F40Matching result{scans, {}, 0, 0};
+    result.candidate_nanoseconds = duration(started, scanned);
     if (!edge_count) return result;
     if (edge_count > (graph_budget_bytes-static_cast<std::int64_t>(parent.size())*node_bytes)/edge_bytes) {
         throw std::runtime_error("F40 graph and assignment workspace exceed the recorded byte budget");
@@ -246,6 +254,8 @@ F40Matching match_f40_opening(std::span<const Event> events, const ReplayPlan& p
     if (!std::equal(cursor.begin(), cursor.end(), offsets.begin()+1)) {
         throw std::logic_error("F40 CSR replay left rows are incomplete");
     }
+    const auto built = Clock::now();
+    result.graph_nanoseconds = duration(scanned, built);
     result.components = components.size();
     for (const auto& [key, component] : components) {
         const auto dense = key < 0 || std::max(component.left.size(), component.right.size()) <= 128;
@@ -269,6 +279,7 @@ F40Matching match_f40_opening(std::span<const Event> events, const ReplayPlan& p
         return std::tie(a.episode_end_seq, a.replacement_submit_seq, a.replacement_order_id)
              < std::tie(b.episode_end_seq, b.replacement_submit_seq, b.replacement_order_id);
     });
+    result.assignment_nanoseconds = duration(built, Clock::now());
     return result;
 }
 

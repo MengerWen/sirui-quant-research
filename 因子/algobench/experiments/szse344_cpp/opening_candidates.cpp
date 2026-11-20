@@ -349,7 +349,7 @@ auto with_candidate_cursor(StockColumns& stock, const CandidateOptions& options,
 
 template<class Consume>
 void scan_opening_pair_components(CandidateCursor& cursor, const Signature& signature,
-    CandidateCounts& counts, const Consume& consume, double bbo_price = 0.0) {
+    CandidateCounts& counts, const Consume& consume, double bbo_price = 0.0, const Side* partition = nullptr) {
 #ifdef SZSE344_DEPTH_SVML
     const auto* loops = matching_math_loops();
     if (!loops) throw std::runtime_error("opening pair scores require the frozen NumPy SVML backend");
@@ -402,6 +402,7 @@ void scan_opening_pair_components(CandidateCursor& cursor, const Signature& sign
         rows.clear();
     };
     cursor.advance(INT64_MAX, counts.data(), [&](const CandidateRow& row, std::int64_t) {
+        if (partition && cursor.p.side[cursor.p.integer[4][row.cancel]] != static_cast<int>(*partition)) return;
         rows.push_back(row);
         if (rows.size() == tile_rows) flush();
     });
@@ -412,6 +413,7 @@ void scan_opening_pair_components(CandidateCursor& cursor, const Signature& sign
     static_cast<void>(counts);
     static_cast<void>(consume);
     static_cast<void>(bbo_price);
+    static_cast<void>(partition);
     throw std::runtime_error("opening pair scores require the frozen NumPy SVML backend");
 #endif
 }
@@ -1263,30 +1265,45 @@ OpeningBboMatches opening_bbo_matches(std::span<const Event> events, const Repla
                 submit_sequence.data(), terminal_sequence.data(), submit_price.data(), changed.data(), is_limit.data(),
                 &profile};
         }
-        with_candidate_cursor(stock, options, [&](CandidateCursor& cursor) {
-            const std::uint8_t display = 0;
-            const TransformSpec empty{};
-            NativePairPlan reducer(cursor, 1, &spec, &display, nullptr, 0, nullptr, 0, nullptr, 0, &empty, budget);
-            reducer.bind_bbo({2, specs.data()}, budget);
-            CandidateCounts counts{};
-            if (response.production_math) {
-                std::array<OpeningBboWindow, 2> kernels;
-                scan_opening_pair_components(cursor, spec, counts, [&](const auto& row, const auto& score, double chase) {
-                    for (std::size_t i = 0; i < kernels.size(); ++i) kernels[i].consume(*reducer.bbos[i], cursor.p, row, score.score, chase);
-                }, response.price);
-            } else {
-                cursor.advance(INT64_MAX, counts.data(), [&](const CandidateRow& row, std::int64_t) {
-                    reducer.local.consume(row);
-                    reducer.consume_bbo(row);
-                });
+        const auto process = [&](std::span<const BboSpec> specifications, std::size_t first_factor, const Side* partition) {
+            with_candidate_cursor(stock, options, [&](CandidateCursor& cursor) {
+                const std::uint8_t display = 0;
+                const TransformSpec empty{};
+                NativePairPlan reducer(cursor, 1, &spec, &display, nullptr, 0, nullptr, 0, nullptr, 0, &empty, budget);
+                reducer.bind_bbo({static_cast<std::int64_t>(specifications.size()), specifications.data()}, budget);
+                CandidateCounts counts{};
+                if (response.production_math) {
+                    std::array<OpeningBboWindow, 2> kernels;
+                    scan_opening_pair_components(cursor, spec, counts, [&](const auto& row, const auto& score, double chase) {
+                        for (std::size_t i = 0; i < specifications.size(); ++i) {
+                            kernels[i].consume(*reducer.bbos[i], cursor.p, row, score.score, chase);
+                        }
+                    }, response.price, partition);
+                } else {
+                    cursor.advance(INT64_MAX, counts.data(), [&](const CandidateRow& row, std::int64_t) {
+                        reducer.local.consume(row);
+                        reducer.consume_bbo(row);
+                    });
+                }
+                for (std::size_t i = 0; i < specifications.size(); ++i) {
+                    const auto factor = first_factor + i;
+                    auto& graph = reducer.bbos[i]->graph;
+                    result.retained_edges[factor] += graph.count;
+                    auto matched = solve_bbo_graph(graph, moves, penalty, factor, response.memory_limit - budget);
+                    result.rows.insert(result.rows.end(), matched.begin(), matched.end());
+                }
+            });
+        };
+        if (response.production_math && response.memory_limit > 2LL * 1024 * 1024 * 1024) {
+            // A graph never matches between buy and sell, or between the two specifications.
+            for (std::size_t factor = 0; factor < specs.size(); ++factor) {
+                auto specification = specs[factor];
+                specification.geometry = 0;
+                for (auto side : {Side::buy, Side::sell}) process({&specification, 1}, factor, &side);
             }
-            for (std::size_t factor = 0; factor < result.retained_edges.size(); ++factor) {
-                auto& graph = reducer.bbos[factor]->graph;
-                result.retained_edges[factor] = graph.count;
-                auto matched = solve_bbo_graph(graph, moves, penalty, factor, response.memory_limit - budget);
-                result.rows.insert(result.rows.end(), matched.begin(), matched.end());
-            }
-        });
+        } else {
+            process(specs, 0, nullptr);
+        }
     }
     if (sink) {
         std::unordered_map<std::int64_t, std::size_t> by_id;

@@ -47,8 +47,17 @@ struct OpeningScoredOrderOptions {
     std::span<const std::byte> scoring, repost, impact_scoring;
 };
 
+struct OpeningStockMatchingEvidence {
+    std::int64_t chain_candidates_examined, chain_candidates_retained, chain_matches;
+    std::int64_t f40_episodes, f40_candidates, f40_positive_edges, f40_matches, f40_valid_paths, f40_max_component_edges;
+    std::int64_t f40_candidate_nanoseconds, f40_graph_nanoseconds, f40_assignment_nanoseconds;
+    std::int64_t bbo_transitions, bbo_edges, bbo_matches, bbo_nanoseconds;
+    std::int64_t response_template_assignments, response_template_nanoseconds;
+};
+
 std::vector<OpeningScoredOrder> opening_scored_orders(std::span<const Event> events, const ReplayPlan& plan,
-    std::int64_t day, const OpeningScoredOrderOptions& options, std::vector<OpeningRetreat>* retreat = nullptr);
+    std::int64_t day, const OpeningScoredOrderOptions& options, std::vector<OpeningRetreat>* retreat = nullptr,
+    OpeningStockMatchingEvidence* evidence = nullptr);
 
 inline constexpr std::array opening_consensus_columns{
     "f54_algo_union_strength", "f55_algo_family_breadth", "f56_algo_second_strongest_family", "f57_algo_third_strongest_family"};

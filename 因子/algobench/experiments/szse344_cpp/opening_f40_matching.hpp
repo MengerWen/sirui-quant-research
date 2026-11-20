@@ -17,6 +17,7 @@ struct F40Matching {
     std::array<F40CandidateScan, 2> scans;
     std::vector<F40Candidate> selected;
     std::int64_t components, maximum_component_edges;
+    std::int64_t candidate_nanoseconds = 0, graph_nanoseconds = 0, assignment_nanoseconds = 0;
 };
 
 F40Matching match_f40_opening(std::span<const Event> events, const ReplayPlan& plan, std::int64_t day,

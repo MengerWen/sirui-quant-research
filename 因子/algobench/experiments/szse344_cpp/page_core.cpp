@@ -712,7 +712,9 @@ std::shared_ptr<arrow::RecordBatch> encode_scored_orders(const std::vector<Event
         priority_price, priority_queue, bbo_penalty, {wall, event, template_price, template_marketability, horizon, response_budget},
         standard, repost, impact};
     std::vector<szse344::OpeningRetreat> retreat;
-    const auto rows = szse344::opening_scored_orders(events, plan, day, options, include_purposes ? &retreat : nullptr);
+    szse344::OpeningStockMatchingEvidence matching{};
+    const auto rows = szse344::opening_scored_orders(events, plan, day, options, include_purposes ? &retreat : nullptr,
+        day_sources ? &matching : nullptr);
     static_assert(szse344::opening_scored_order_columns.size() == 65);
     IntegerBatch identity{"order_id", "side"};
     arrow::UInt64Builder observed_low, observed_high;
@@ -815,6 +817,18 @@ std::shared_ptr<arrow::RecordBatch> encode_scored_orders(const std::vector<Event
             append("order_maxima", source_rows(*attribution));
         }
         if (day_sources) {
+            IntegerBatch matching_audit{"chain_candidates_examined", "chain_candidates_retained", "chain_matches",
+                "f40_episodes", "f40_candidates", "f40_positive_edges", "f40_matches", "f40_valid_paths",
+                "f40_max_component_edges", "f40_candidate_nanoseconds", "f40_graph_nanoseconds", "f40_assignment_nanoseconds",
+                "bbo_transitions", "bbo_edges", "bbo_matches", "bbo_nanoseconds",
+                "response_template_assignments", "response_template_nanoseconds"};
+            matching_audit.append({matching.chain_candidates_examined, matching.chain_candidates_retained, matching.chain_matches,
+                matching.f40_episodes, matching.f40_candidates, matching.f40_positive_edges, matching.f40_matches,
+                matching.f40_valid_paths, matching.f40_max_component_edges, matching.f40_candidate_nanoseconds,
+                matching.f40_graph_nanoseconds, matching.f40_assignment_nanoseconds, matching.bbo_transitions, matching.bbo_edges,
+                matching.bbo_matches, matching.bbo_nanoseconds, matching.response_template_assignments,
+                matching.response_template_nanoseconds});
+            append("matching", source_rows(*matching_audit.finish()));
             const auto auxiliary = encode_opening_auxiliary(events, plan, day);
             append("cancel", auxiliary->GetColumnByName("cancel"));
             append("depth", auxiliary->GetColumnByName("depth"));
