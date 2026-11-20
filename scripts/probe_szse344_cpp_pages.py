@@ -31,6 +31,7 @@ from snapshot.query_plan import QueryPlan
 ROOT = Path(__file__).resolve().parents[1]
 SOURCE = ROOT / "因子/algobench/experiments/szse344_cpp/page_core.cpp"
 CLI_SOURCE = SOURCE.with_name("page_cli.cpp")
+CLI_STREAM = (SOURCE.with_name("page_stock_stream.cpp"), SOURCE.with_name("page_stock_stream.hpp"))
 ABI_HEADER = SOURCE.with_name("page_core.hpp")
 REPLAY_SOURCES = (SOURCE.with_name("opening_replay.cpp"), SOURCE.with_name("opening_replay.hpp"))
 F40_SOURCES = (SOURCE.with_name("opening_f40.cpp"), SOURCE.with_name("opening_f40.hpp"))
@@ -139,7 +140,7 @@ def build(output, compiler, *, with_candidates=False, svml_source=None, pocketff
                      cpp_sources={path.name: sha256(path) for path in PHASE_SOURCES})
         copyfile(pocketfft_source / "LICENSE.md", output / "POCKETFFT-LICENSE.md")
     started = time.perf_counter()
-    cli_argv = [compiler, *(flag for flag in FROZEN_FLAGS if flag != "-shared"), str(CLI_SOURCE),
+    cli_argv = [compiler, *(flag for flag in FROZEN_FLAGS if flag != "-shared"), str(CLI_SOURCE), str(CLI_STREAM[0]),
                 str(core), "-Wl,-rpath,$ORIGIN", "-o", str(exe)]
     subprocess.run(argv, check=True)
     subprocess.run(cli_argv, check=True)
@@ -147,6 +148,7 @@ def build(output, compiler, *, with_candidates=False, svml_source=None, pocketff
         commands=[argv, cli_argv], compile_wall_seconds=time.perf_counter()-started,
         revision=revision(), source_sha256=sha256(SOURCE), executable_sha256=sha256(exe),
         library_sha256=sha256(core), cli_source_sha256=sha256(CLI_SOURCE), abi_sha256=sha256(ABI_HEADER),
+        cli_stream_sha256={path.name: sha256(path) for path in CLI_STREAM},
         replay_source_sha256={path.name: sha256(path) for path in REPLAY_SOURCES},
         f40_source_sha256={path.name: sha256(path) for path in F40_SOURCES},
         depth_source_sha256={path.name: sha256(path) for path in DEPTH_SOURCES},
@@ -189,6 +191,7 @@ def page_build(build_root):
     if (manifest["revision"] != revision() or manifest["executable_sha256"] != sha256(executable)
             or manifest["library_sha256"] != sha256(core) or manifest["abi_sha256"] != sha256(ABI_HEADER)
             or manifest["cli_source_sha256"] != sha256(CLI_SOURCE)
+            or manifest["cli_stream_sha256"] != {path.name: sha256(path) for path in CLI_STREAM}
             or manifest["source_sha256"] != sha256(SOURCE)
             or manifest["replay_source_sha256"] != {path.name: sha256(path) for path in REPLAY_SOURCES}
             or manifest["f40_source_sha256"] != {path.name: sha256(path) for path in F40_SOURCES}

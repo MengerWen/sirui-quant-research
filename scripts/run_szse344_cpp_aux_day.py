@@ -2,10 +2,13 @@
 from __future__ import annotations
 
 import argparse
+from concurrent.futures import ThreadPoolExecutor
 from dataclasses import asdict, dataclass, replace
 from functools import lru_cache
 import json
 from pathlib import Path
+import struct
+import subprocess
 from time import perf_counter
 
 import _bootstrap
@@ -36,7 +39,7 @@ from probe_szse344_cpp_pages import (
     ROOT, TABLES, NativePageCore, check_assignment_dependency, check_auxiliary_dependencies, envelope, opening_stock_options,
     page_build, run_page, sha256,
 )
-from snapshot.query_plan import QueryPlan
+from snapshot.query_plan import QueryPlan, iter_raw_day_by_code
 from snapshot.scheduler import CodeDayInput, ConsumerOutput, DailyScheduler
 
 
@@ -109,18 +112,20 @@ class AuxiliaryConsumer:
     old_gate: object = None
     old_structural: dict | None = None
 
+    def command(self, item):
+        if self.old_runtime is None:
+            return ("opening-auxiliary",)
+        tick = resolve_quote_tick_metadata(date=item.date, code=item.code)
+        return ("opening-four-sources", *opening_stock_options(self.old_runtime, self.old_gate, tick,
+            item.date, item.code, purposes=True, structural_binding=self.old_structural))
+
     def __call__(self, item):
         started = perf_counter()
         payload, pages, identities = envelope({kind: getattr(item, kind) for kind in TABLES},
                                                item.date, item.code, 65536)
         packed = perf_counter()
         driver = binding(self.driver) if self.use_binding else Path(self.driver)
-        if self.old_runtime is None:
-            options = ("opening-auxiliary",)
-        else:
-            tick = resolve_quote_tick_metadata(date=item.date, code=item.code)
-            options = ("opening-four-sources", *opening_stock_options(self.old_runtime, self.old_gate, tick,
-                item.date, item.code, purposes=True, structural_binding=self.old_structural))
+        options = self.command(item)
         configured = perf_counter()
         encoded = run_page(driver, payload, options, timeout=600 if self.old_runtime else 90)
         completed = perf_counter()
@@ -128,6 +133,90 @@ class AuxiliaryConsumer:
         return ConsumerOutput(payload=dict(sources=rows, pack_seconds=packed-started,
             option_seconds=configured-packed, native_seconds=completed-configured, raw_rows=sum(row["rows"] for row in identities.values()),
             payload_bytes=len(payload), input_pages=pages, input_tables=identities))
+
+
+def empty_stock(day, code):
+    tables = {name: pd.DataFrame(columns=columns) for name, columns in FORMAL_L2_COLUMNS_BY_TABLE.items()}
+    return CodeDayInput(date=day, code=code, **tables)
+
+
+def native_stock_stream(consumer, plan, day, codes, settings, query):
+    """Use the common gateway and let the C++ executable schedule all scored stocks."""
+    submitted = {}
+    answers = {}
+    seen = set()
+    request_header = struct.Struct("<4Q")
+    response_header = struct.Struct("<4Q")
+    with subprocess.Popen([consumer.driver, "opening-stock-stream", str(settings.compute_workers),
+            str(settings.streaming_memory_budget_bytes)], stdin=subprocess.PIPE, stdout=subprocess.PIPE) as proc:
+
+        def receive():
+            try:
+                while True:
+                    header = proc.stdout.read(response_header.size)
+                    if not header:
+                        return
+                    ordinal, status, size, nanoseconds = response_header.unpack(header)
+                    if size > 16 * 1024**2:
+                        raise ValueError("native stock stream output exceeds sixteen MiB")
+                    payload = proc.stdout.read(size)
+                    if len(payload) != size:
+                        raise ValueError("truncated native stock stream response")
+                    if status:
+                        code = submitted.get(ordinal, {}).get("code", "stream")
+                        raise ValueError(f"{day}/{code}: {payload.decode('utf-8', errors='replace')}")
+                    row = submitted[ordinal]
+                    if row["code"] in answers:
+                        raise ValueError("native stock stream returned a repeated stock")
+                    code = row.pop("code")
+                    row["stream_seconds"] = perf_counter() - row.pop("submitted_at")
+                    row["native_seconds"] = nanoseconds / 1e9
+                    row["sources"] = decode_sources(payload, day, code, old=True)
+                    answers[code] = row
+            except BaseException:
+                if proc.poll() is None:
+                    proc.terminate()
+                raise
+
+        def send(item):
+            started = perf_counter()
+            payload, pages, identities = envelope({kind: getattr(item, kind) for kind in TABLES}, day, item.code, 65536)
+            packed = perf_counter()
+            _, *parameters = consumer.command(item)
+            options = ("\0".join(parameters) + "\0").encode("ascii")
+            ordinal = len(submitted)
+            raw = sum(row["rows"] for row in identities.values())
+            budget = max(16 * 1024**2, raw * settings.streaming_memory_bytes_per_input_row, len(payload) + len(options))
+            submitted[ordinal] = dict(code=item.code, pack_seconds=packed-started, option_seconds=perf_counter()-packed,
+                raw_rows=raw, payload_bytes=len(payload), input_pages=pages, input_tables=identities, submitted_at=perf_counter())
+            proc.stdin.write(request_header.pack(ordinal, budget, len(options), len(payload)))
+            proc.stdin.write(options)
+            proc.stdin.write(payload)
+            proc.stdin.flush()
+
+        with ThreadPoolExecutor(max_workers=1) as reader:
+            incoming = reader.submit(receive)
+            try:
+                for item in iter_raw_day_by_code(plan, arrow_threads=settings.parser_threads_per_stream,
+                                                 telemetry_sink=lambda row: query.append(asdict(row))):
+                    if item.code in seen or item.code not in codes:
+                        raise ValueError("gateway stock identity differs from the frozen stream pool")
+                    seen.add(item.code)
+                    send(item)
+                for code in sorted(codes):
+                    if code not in seen:
+                        send(empty_stock(day, code))
+                proc.stdin.close()
+            except BaseException:
+                if proc.poll() is None:
+                    proc.terminate()
+                if incoming.done():
+                    incoming.result()
+                raise
+            incoming.result()
+        if proc.wait() or set(answers) != set(codes):
+            raise ValueError("native stock stream did not close the entire frozen stock pool")
+    return {code: answers[code] for code in codes}
 
 
 def exact_panel_difference(expected, actual, columns, *, detailed=False):
@@ -154,10 +243,12 @@ def main(argv=None):
     for name in ("build", "reference", "input-preflight", "resource-config", "runtime", "output"):
         parser.add_argument("--"+name, type=Path, required=True)
     parser.add_argument("--date", required=True)
-    parser.add_argument("--driver", choices=("binding", "standalone"), required=True)
+    parser.add_argument("--driver", choices=("binding", "standalone", "native-stream"), required=True)
     parser.add_argument("--sample-codes", nargs="+")
     parser.add_argument("--include-old", action="store_true")
     args = parser.parse_args(argv)
+    if args.driver == "native-stream" and not args.include_old:
+        parser.error("the standalone stock stream produces all four sources")
     root = args.output.resolve()
     day = args.date
     observed = observe_scope_resources()
@@ -204,30 +295,33 @@ def main(argv=None):
     consumer = AuxiliaryConsumer(str(core if use_binding else executable), use_binding,
         runtime if args.include_old else None, gate, structural)
     query = []
-    scheduler = DailyScheduler(settings, telemetry_sink=lambda row: query.append(asdict(row)),
-                               stop_on_failed_streaming_date=True)
-    scheduler.register("auxiliary", consumer)
     root.mkdir(parents=True, exist_ok=False)
     mirror = collection_store(dict(root=baseline["output_root"], object_publication=baseline.get("object_publication")),
                               exchange="XSHE", hot_root=root / "reference")
     mirror.hot_root.mkdir(parents=True)
     started = perf_counter()
-    run = scheduler.run([plan], manifest_path=root / "scheduler.jsonl", progress_hot_path=root / "progress.jsonl",
-                        failure_path=root / "scheduler-failures.jsonl")
-    records = {row.code: row for row in run.tasks}
-    if (len(run.dates) != 1 or run.dates[0].status not in ("done", "complete")
-            or len(records) != len(run.tasks) or set(records) != set(codes)):
-        raise ValueError(f"auxiliary scheduler did not complete the registered stock pool: {run.dates!r}")
-    payloads = {}
-    for code in codes:
-        row = records[code]
-        if row.status == "skipped_no_data":
-            raw = {name: pd.DataFrame(columns=columns) for name, columns in FORMAL_L2_COLUMNS_BY_TABLE.items()}
-            payloads[code] = consumer(CodeDayInput(date=day, code=code, **raw)).payload
-        elif row.status == "done":
-            payloads[code] = row.payload
-        else:
-            raise ValueError(f"auxiliary stock status differs: {day}/{code}: {row.error}")
+    if args.driver == "native-stream":
+        payloads = native_stock_stream(consumer, plan, day, frozenset(codes), settings, query)
+        payloads = {code: payloads[code] for code in codes}
+    else:
+        scheduler = DailyScheduler(settings, telemetry_sink=lambda row: query.append(asdict(row)),
+                                   stop_on_failed_streaming_date=True)
+        scheduler.register("auxiliary", consumer)
+        run = scheduler.run([plan], manifest_path=root / "scheduler.jsonl", progress_hot_path=root / "progress.jsonl",
+                            failure_path=root / "scheduler-failures.jsonl")
+        records = {row.code: row for row in run.tasks}
+        if (len(run.dates) != 1 or run.dates[0].status not in ("done", "complete")
+                or len(records) != len(run.tasks) or set(records) != set(codes)):
+            raise ValueError(f"auxiliary scheduler did not complete the registered stock pool: {run.dates!r}")
+        payloads = {}
+        for code in codes:
+            row = records[code]
+            if row.status == "skipped_no_data":
+                payloads[code] = consumer(empty_stock(day, code)).payload
+            elif row.status == "done":
+                payloads[code] = row.payload
+            else:
+                raise ValueError(f"auxiliary stock status differs: {day}/{code}: {row.error}")
     ready = perf_counter()
     comparisons = {}
     panels = {}

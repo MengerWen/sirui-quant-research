@@ -1,0 +1,190 @@
+#include "page_stock_stream.hpp"
+#include "page_core.hpp"
+
+#include <array>
+#include <bit>
+#include <charconv>
+#include <chrono>
+#include <condition_variable>
+#include <deque>
+#include <iostream>
+#include <limits>
+#include <memory>
+#include <mutex>
+#include <stdexcept>
+#include <string>
+#include <string_view>
+#include <thread>
+#include <vector>
+
+namespace {
+constexpr std::uint64_t max_payload = 256ULL * 1024 * 1024;
+constexpr std::uint64_t max_options = 16384;
+static_assert(std::endian::native == std::endian::little);
+
+std::uint64_t number(std::string_view arg) {
+    std::uint64_t value;
+    const auto result = std::from_chars(arg.data(), arg.data() + arg.size(), value);
+    if (result.ec != std::errc{} || result.ptr != arg.data() + arg.size()) {
+        throw std::invalid_argument("invalid stock stream resource limit");
+    }
+    return value;
+}
+
+struct Request {
+    std::uint64_t ordinal, bytes;
+    std::string options;
+    std::vector<char> pages;
+};
+
+class StockStream {
+public:
+    explicit StockStream(std::uint64_t limit) : limit_(limit) {}
+
+    void receive() {
+        std::uint64_t expected_ordinal = 0;
+        for (;;) {
+            std::array<std::uint64_t, 4> header{};
+            std::cin.read(reinterpret_cast<char*>(header.data()), sizeof(header));
+            if (std::cin.gcount() == 0 && std::cin.eof()) return;
+            const auto [ordinal, budget, options, pages] = header;
+            if (!std::cin || ordinal != expected_ordinal++ || options == 0 || options > max_options
+                    || pages == 0 || pages > max_payload || budget > limit_ || budget < pages + options) {
+                throw std::invalid_argument("stock stream header or memory admission differs");
+            }
+            {
+                std::unique_lock lock(state_);
+                available_.wait(lock, [&] { return stopped_ || budget <= limit_ - active_; });
+                if (stopped_) return;
+                active_ += budget;
+            }
+            Request request{ordinal, budget, std::string(options, '\0'), std::vector<char>(pages)};
+            if (!std::cin.read(request.options.data(), request.options.size())
+                    || !std::cin.read(request.pages.data(), request.pages.size())) {
+                throw std::runtime_error("truncated stock stream payload");
+            }
+            {
+                std::lock_guard lock(state_);
+                if (stopped_) return;
+                queue_.push_back(std::move(request));
+            }
+            ready_.notify_one();
+        }
+    }
+
+    void worker() {
+        for (;;) {
+            Request request;
+            {
+                std::unique_lock lock(state_);
+                ready_.wait(lock, [&] { return stopped_ || finished_ || !queue_.empty(); });
+                if (stopped_ || queue_.empty()) return;
+                request = std::move(queue_.front());
+                queue_.pop_front();
+            }
+            try {
+                execute(request);
+            } catch (const std::exception& error) {
+                fail(request.ordinal, error.what());
+            } catch (...) {
+                fail(request.ordinal, "native stock worker failed");
+            }
+            {
+                std::lock_guard lock(state_);
+                active_ -= request.bytes;
+            }
+            available_.notify_one();
+        }
+    }
+
+    void finish() {
+        std::lock_guard lock(state_);
+        finished_ = true;
+        ready_.notify_all();
+    }
+
+    bool success() {
+        std::lock_guard lock(state_);
+        return !stopped_;
+    }
+
+    void fail(std::uint64_t ordinal, std::string_view error) {
+        {
+            std::lock_guard lock(state_);
+            if (stopped_) return;
+            stopped_ = true;
+        }
+        ready_.notify_all();
+        available_.notify_all();
+        write(ordinal, 1, error.data(), error.size(), 0);
+    }
+
+private:
+    void execute(const Request& request) {
+        std::vector<const char*> config;
+        for (std::size_t i = 0; i < request.options.size();) {
+            const auto end = request.options.find('\0', i);
+            if (end == std::string::npos || end == i) throw std::invalid_argument("invalid stock stream options");
+            config.push_back(request.options.data() + i);
+            i = end + 1;
+        }
+        const void* output = nullptr;
+        std::int64_t length = 0;
+        void* lease = nullptr;
+        const auto started = std::chrono::steady_clock::now();
+        if (szse344_page_run(request.pages.data(), request.pages.size(), "opening-four-sources",
+                config.size(), config.data(), &output, &length, &lease)) {
+            fail(request.ordinal, szse344_page_last_error());
+            return;
+        }
+        const auto release = [](void* owner) { szse344_page_release(owner); };
+        const std::unique_ptr<void, decltype(release)> held(lease, release);
+        const auto duration = std::chrono::duration_cast<std::chrono::nanoseconds>(std::chrono::steady_clock::now() - started);
+        write(request.ordinal, 0, output, length, duration.count());
+    }
+
+    void write(std::uint64_t ordinal, std::uint64_t status, const void* data, std::uint64_t length, std::uint64_t nanoseconds) {
+        std::lock_guard lock(output_);
+        const std::array header{ordinal, status, length, nanoseconds};
+        std::cout.write(reinterpret_cast<const char*>(header.data()), sizeof(header));
+        std::cout.write(static_cast<const char*>(data), length);
+        std::cout.flush();
+        if (!std::cout) throw std::runtime_error("stock stream output closed");
+    }
+
+    const std::uint64_t limit_;
+    std::uint64_t active_ = 0;
+    bool stopped_ = false, finished_ = false;
+    std::mutex state_, output_;
+    std::condition_variable ready_, available_;
+    std::deque<Request> queue_;
+};
+}  // namespace
+
+int run_opening_stock_stream(int argc, char** argv) {
+    if (argc != 4) {
+        std::cerr << "opening-stock-stream requires worker count and byte budget\n";
+        return 1;
+    }
+    try {
+        const auto workers = number(argv[2]), memory = number(argv[3]);
+        if (workers < 1 || workers > 16 || memory == 0) throw std::invalid_argument("invalid stock stream resource limit");
+        std::cin.tie(nullptr);
+        std::ios::sync_with_stdio(false);
+        StockStream stream(memory);
+        std::vector<std::jthread> tasks;
+        tasks.reserve(workers);
+        try {
+            for (std::uint64_t i = 0; i < workers; ++i) tasks.emplace_back([&] { stream.worker(); });
+            stream.receive();
+        } catch (const std::exception& error) {
+            stream.fail(std::numeric_limits<std::uint64_t>::max(), error.what());
+        }
+        stream.finish();
+        for (auto& task : tasks) task.join();
+        return stream.success() ? 0 : 1;
+    } catch (const std::exception& error) {
+        std::cerr << error.what() << '\n';
+        return 1;
+    }
+}
