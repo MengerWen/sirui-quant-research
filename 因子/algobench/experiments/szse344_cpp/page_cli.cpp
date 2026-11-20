@@ -423,7 +423,8 @@ std::shared_ptr<arrow::RecordBatch> encode_repost_factors(const std::vector<Even
         std::copy(block.begin(), block.end(), signatures.begin() + i * block.size());
     }
     const auto result = szse344::opening_repost_factors(events, plan, day, options, signatures,
-        parse_number<double>(config[10]), parse_number<double>(config[11]));
+        parse_number<double>(config[10]), parse_number<double>(config[11]),
+        parse_number<double>(config[12]), parse_number<double>(config[13]));
     IntegerBatch audit{"factor_index", "direction", "denominator", "side_orders", "observable"};
     arrow::DoubleBuilder values, numerator;
     for (std::size_t direction = 0; direction < result.directions.size(); ++direction) {
@@ -624,7 +625,7 @@ int main(int argc, char** argv) {
 #ifdef SZSE344_OPENING_CANDIDATES
         if ((mode == "opening-candidates" && argc == 9)
             || ((mode == "opening-scored" || mode == "opening-matched") && argc == 10)
-            || (mode == "opening-repost" && argc == 14)) {
+            || (mode == "opening-repost" && argc == 16)) {
             run(mode, argv + 2);
             return 0;
         }

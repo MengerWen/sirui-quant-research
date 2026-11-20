@@ -105,6 +105,7 @@ public:
     std::array<std::vector<std::int64_t>, 15> integer;
     std::array<std::vector<double>, 14> floating;
     std::vector<std::int8_t> side, kind;
+    std::vector<std::int64_t> order_ahead, cancel_ahead;
 
 private:
     static double price_or_missing(std::int64_t value) {
@@ -123,6 +124,7 @@ private:
 struct ChildEvent {
     std::size_t event;
     std::int64_t spread;
+    std::int64_t ahead;
 };
 
 bool projected(const Order& order) {
@@ -132,7 +134,7 @@ bool projected(const Order& order) {
 StockColumns prepare(std::span<const Event> events, const ReplayPlan& plan, std::int64_t day,
                      const CandidateOptions& options) {
     StockColumns stock;
-    OpeningReplay replay(events, plan, day);
+    OpeningReplay replay(events, plan, day, options.capture_fifo);
     std::vector<std::int64_t> positions(plan.orders.size(), -1);
     std::vector<std::int64_t> counts;
     const auto start = day + opening_time;
@@ -179,12 +181,17 @@ StockColumns prepare(std::span<const Event> events, const ReplayPlan& plan, std:
         if (event.kind == Kind::order) {
             const auto slot = plan.slots[index].first;
             const auto& order = plan.orders[slot];
-            if (positions[slot] >= 0) stock.append_order(event, order, replay.depth(), options.raw_units_per_tick,
-                projected(order) ? order.initial_quantity : event.quantity);
+            if (positions[slot] >= 0) {
+                stock.append_order(event, order, replay.depth(), options.raw_units_per_tick,
+                    projected(order) ? order.initial_quantity : event.quantity);
+                if (options.capture_fifo) stock.order_ahead.push_back(replay.quantity_ahead_of_next().value_or(-1));
+            }
         } else {
             const auto bid = replay.depth().best(Side::buy), ask = replay.depth().best(Side::sell);
             const auto spread = event.kind == Kind::cancel && bid > 0 && ask >= bid ? ask - bid : -1;
-            children(index, [&](auto owner) { by_order[counts[owner]++] = {index, spread}; });
+            const auto ahead = options.capture_fifo && event.kind == Kind::cancel
+                ? replay.quantity_ahead_of_next().value_or(-1) : -1;
+            children(index, [&](auto owner) { by_order[counts[owner]++] = {index, spread, ahead}; });
         }
         replay.apply_next();
     }
@@ -209,6 +216,7 @@ StockColumns prepare(std::span<const Event> events, const ReplayPlan& plan, std:
             sequences[child] = event.sequence;
             if (event.kind == Kind::cancel) {
                 stock.append_cancel(owner, event, quantity, item.spread, options.raw_units_per_tick);
+                if (options.capture_fifo) stock.cancel_ahead.push_back(item.ahead);
             }
         }
     }
@@ -248,7 +256,10 @@ CandidateScan visit_opening_candidates(std::span<const Event> events, const Repl
             CandidateEdge edge{integer[StockColumns::order_id][old], integer[StockColumns::cancel_seq][row.cancel],
                 integer[StockColumns::order_id][row.replacement], integer[StockColumns::submit_seq][row.replacement],
                 integer[StockColumns::cancel_time][row.cancel], integer[StockColumns::submit_seq][old],
-                integer[StockColumns::submit_time][old], {}, {}, row.flags, row.mode};
+                integer[StockColumns::submit_time][old],
+                options.capture_fifo ? stock.cancel_ahead[row.cancel] : -1,
+                options.capture_fifo ? stock.order_ahead[row.replacement] : -1,
+                {}, {}, row.flags, row.mode};
             std::copy_n(row.values, edge.values.size(), edge.values.begin());
             if (options.prepare_score_log_inputs) {
                 const auto quantity = floating[StockColumns::submit_qty][row.replacement];
@@ -378,9 +389,10 @@ OpeningPairWinners match_opening_candidates(std::span<const Event> events, const
 
 OpeningRepostFactors opening_repost_factors(std::span<const Event> events, const ReplayPlan& plan,
     std::int64_t day, CandidateOptions options, std::span<const std::byte> signatures,
-    double refresh_ticks, double price_ticks) {
+    double refresh_ticks, double price_ticks, double priority_price_ticks, double priority_queue_scale) {
     if (signatures.size() != 3 * signature_bytes || !(refresh_ticks > 0) || !std::isfinite(refresh_ticks)
-        || !(price_ticks > 0) || !std::isfinite(price_ticks)) {
+        || !(price_ticks > 0) || !std::isfinite(price_ticks) || !(priority_price_ticks > 0)
+        || !std::isfinite(priority_price_ticks) || !(priority_queue_scale > 0) || !std::isfinite(priority_queue_scale)) {
         throw std::invalid_argument("invalid opening repost factor parameters");
     }
     std::array<Signature, 3> params;
@@ -401,7 +413,7 @@ OpeningRepostFactors opening_repost_factors(std::span<const Event> events, const
     struct RepostOrder {
         Side side;
         std::int64_t last_cancel = -1;
-        std::array<Attribution, 8> factors;
+        std::array<Attribution, 12> factors;
     };
     std::vector<RepostOrder> orders;
     std::unordered_map<std::int64_t, std::size_t> owner;
@@ -425,8 +437,10 @@ OpeningRepostFactors opening_repost_factors(std::span<const Event> events, const
         double value = missing;
         std::int64_t replacement_id = 0, replacement_sequence = 0;
         double delta = 0;
+        std::int64_t old_ahead = -1, new_ahead = -1;
+        double directed = missing;
     };
-    std::array<Winner, 8> winners{};
+    std::array<Winner, 9> winners{};
     std::int64_t active_cancel = -1, cancel_id = 0, cancel_time = 0;
     const auto credit = [&](std::int64_t id, std::size_t factor, double value) {
         auto& assigned = orders[owner.at(id)].factors[factor];
@@ -435,11 +449,29 @@ OpeningRepostFactors opening_repost_factors(std::span<const Event> events, const
         }
     };
     const auto close_group = [&] {
-        for (std::size_t column = 0; column < winners.size(); ++column) {
+        for (std::size_t column = 0; column < winners.size() - 1; ++column) {
             const auto& winner = winners[column];
             if (!std::isfinite(winner.value)) continue;
             credit(cancel_id, column, winner.value);
             credit(winner.replacement_id, column, winner.value);
+        }
+        const auto& priority = winners.back();
+        if (std::isfinite(priority.value) && priority.old_ahead >= 0 && priority.new_ahead >= 0
+            && std::isfinite(priority.directed)) {
+            const auto old = static_cast<double>(priority.old_ahead), next = static_cast<double>(priority.new_ahead);
+            const auto change = priority.directed;
+            const auto improvement = change == 0.0 && old > next ? (old - next) / old : 0.0;
+            const auto worse = change == 0.0 && next > old ? (next - old) / next : 0.0;
+            std::array decay{-improvement / priority_queue_scale, -std::max(change, 0.0) / priority_price_ticks,
+                change < 0.0 ? change / priority_price_ticks : -worse / priority_queue_scale};
+            opening_math::phase_exp(decay);
+            const std::array multiplier{1.0 - decay[0], 1.0 - decay[1],
+                static_cast<double>(change == 0.0 && old == 0.0 && next == 0.0), 1.0 - decay[2]};
+            for (std::size_t i = 0; i < multiplier.size(); ++i) {
+                const auto value = std::clamp(priority.value * multiplier[i], 0.0, 1.0);
+                credit(cancel_id, i + 8, value);
+                credit(priority.replacement_id, i + 8, value);
+            }
         }
         winners.fill({});
     };
@@ -449,7 +481,8 @@ OpeningRepostFactors opening_repost_factors(std::span<const Event> events, const
         if (!std::isfinite(current.value) || score > current.value || (score == current.value
             && std::tie(edge.values[5], edge.new_order_sequence, edge.new_order_id)
              < std::tie(current.delta, current.replacement_sequence, current.replacement_id))) {
-            current = {score, edge.new_order_id, edge.new_order_sequence, edge.values[5]};
+            current = {score, edge.new_order_id, edge.new_order_sequence, edge.values[5],
+                edge.old_queue_ahead, edge.new_queue_ahead, edge.values[9]};
         }
     };
     constexpr std::size_t tile_size = 65536;
@@ -483,6 +516,7 @@ OpeningRepostFactors opening_repost_factors(std::span<const Event> events, const
             save(4, edge, residual.components[i][3]);
             const auto directed = edge.values[9];
             const auto pure = residual_no_price.components[i][3];
+            save(8, edge, pure);
             if (std::isfinite(directed) && std::isfinite(pure)) {
                 save(5, edge, pure * std::exp(-std::abs(directed) / refresh_ticks));
                 save(6, edge, pure * (1.0 - std::exp(-std::max(-directed, 0.0) / price_ticks)));
@@ -492,6 +526,7 @@ OpeningRepostFactors opening_repost_factors(std::span<const Event> events, const
         buffer.clear();
     };
     options.prepare_score_log_inputs = true;
+    options.capture_fifo = true;
     const auto scan = visit_opening_candidates(events, plan, day, options, [&](const CandidateEdge& edge) {
         buffer.push_back(edge);
         if (buffer.size() == tile_size) flush();

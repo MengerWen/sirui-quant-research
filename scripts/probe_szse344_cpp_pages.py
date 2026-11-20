@@ -774,7 +774,7 @@ def compare_full_winners(actual, expected):
         compare_numeric(name, values, actual[name].combine_chunks().to_numpy()[order])
 
 
-def compare_repost_factors(exe, day, code, tables, page_rows, *, gate, candidate_build, signature):
+def compare_repost_factors(exe, day, code, tables, page_rows, *, gate, candidate_build, signature, priority):
     from dataclasses import replace
     from types import SimpleNamespace
     from algobench.event_windows import split_event_windows
@@ -786,6 +786,7 @@ def compare_repost_factors(exe, day, code, tables, page_rows, *, gate, candidate
     from algobench.formal_primitives import exponential_array_exact
     from algobench.formal_response_engine import _response_time_kernel_hybrid_batch
     from algobench.formal_scorers import _pair_evidence_output
+    from algobench.formal_structural_calibration import build_f16_priority_primitives
     from probe_szse344_cpp_score import REFERENCE_SCORE
 
     started = time.perf_counter()
@@ -809,7 +810,7 @@ def compare_repost_factors(exe, day, code, tables, page_rows, *, gate, candidate
     urgency = _response_time_kernel_hybrid_batch(
         orders.submit_ts_ns[parents], cancels.cancel_ts_ns, orders.submit_seq[parents],
         cancels.cancel_seq, signature.theta_wall_seconds, signature.theta_events, signature.p, start, end)
-    winners = [{} for _ in range(8)]
+    winners = [{} for _ in range(9)]
     with pair_native_execution(PairNativeExecution(enabled=True, build_manifest=str(candidate_build))):
         cursor = NativeCandidateCursor(orders, cancels, csr,
             order_segments=np.zeros(len(orders), dtype=np.int64),
@@ -832,10 +833,11 @@ def compare_repost_factors(exe, day, code, tables, page_rows, *, gate, candidate
                 variants = (base, np.where(cancel_first, base, np.nan), np.where(cancel_first, np.nan, base),
                     base * urgency[cp], scores[1], scores[2] * exponential_array_exact(-np.abs(directed) / refresh_ticks),
                     scores[2] * (1.0 - exponential_array_exact(-np.maximum(-directed, 0.) / price_ticks)),
-                    scores[2] * (1.0 - exponential_array_exact(-np.maximum(directed, 0.) / price_ticks)))
+                    scores[2] * (1.0 - exponential_array_exact(-np.maximum(directed, 0.) / price_ticks)), scores[2])
                 frame = pd.DataFrame(dict(cancel_order_id=orders.order_id[parents[cp]], cancel_seq=cancels.cancel_seq[cp],
                     replacement_order_id=orders.order_id[rp], replacement_submit_seq=orders.submit_seq[rp],
-                    abs_delta_t_seconds=columns["abs_delta_t_seconds"], cancel_ts=pd.to_datetime(cancels.cancel_ts_ns[cp])))
+                    abs_delta_t_seconds=columns["abs_delta_t_seconds"], cancel_ts=pd.to_datetime(cancels.cancel_ts_ns[cp]),
+                    directed_price_change_ticks=directed))
                 for retained, values in zip(winners, variants, strict=True):
                     frame["edge_score"] = values
                     picked = match_candidate_edges(frame, mode="local_best")
@@ -847,9 +849,31 @@ def compare_repost_factors(exe, day, code, tables, page_rows, *, gate, candidate
         finally:
             cursor.close()
 
+    matched_banks = [pd.DataFrame.from_records([row._asdict() for _, row in bank.values()]) for bank in winners]
+    source = matched_banks.pop()
+    prestate = replay.event_prestate
+    priority_price, priority_queue = priority["c_priceprio"], priority["c_queue"]
+    primitive = build_f16_priority_primitives(source, prestate[prestate.event_leg.eq("cancel")],
+                                               prestate[prestate.event_leg.eq("order")])
+    old, new, directed, valid = primitive.old_ahead, primitive.new_ahead, primitive.directed_price_ticks, primitive.observable
+    improves = valid & (directed == 0.) & (new < old)
+    lower = valid & (directed == 0.) & (new > old)
+    raised = valid & (directed > 0.)
+    reduced = valid & (directed < 0.)
+    multiplier = np.zeros((4, len(source)))
+    multiplier[0, improves] = 1. - np.exp(-((old[improves] - new[improves]) / old[improves]) / priority_queue)
+    multiplier[1, raised] = 1. - np.exp(-directed[raised] / priority_price)
+    multiplier[2, valid & (directed == 0.) & (old <= 0.) & (new <= 0.)] = 1.
+    multiplier[3, reduced] = 1. - np.exp(directed[reduced] / priority_price)
+    multiplier[3, lower] = 1. - np.exp(-((new[lower] - old[lower]) / new[lower]) / priority_queue)
+    for column in multiplier:
+        if source.empty:
+            matched_banks.append(source)
+        else:
+            value = np.where(valid, np.clip(source.edge_score.to_numpy() * column, 0., 1.), np.nan)
+            matched_banks.append(source.assign(edge_score=value))
     contributions, observable = [], []
-    for winner in winners:
-        matched = pd.DataFrame.from_records([row._asdict() for _, row in winner.values()])
+    for matched in matched_banks:
         result = _pair_evidence_output(artifacts, "repost", matched)
         observed = factor_observability(pd.Series(result.horizon_anchors), HorizonSpec("repost", "cancel_ts",
             signature.theta_wall_seconds, p=signature.p), window_spec=window).to_numpy(bool)
@@ -860,10 +884,10 @@ def compare_repost_factors(exe, day, code, tables, page_rows, *, gate, candidate
     expected = directional_reference(context, np.column_stack(contributions), np.column_stack(observable))
     reference_seconds = time.perf_counter() - started
     mode_args = [*candidate_options(gate, quote, False), *(bytes(_signature_parameter(x)).hex() for x in signatures),
-                 str(refresh_ticks), str(price_ticks)]
+                 str(refresh_ticks), str(price_ticks), str(priority_price), str(priority_queue)]
     return compare_factor_columns(exe, "opening-repost", day, code, tables, page_rows, expected,
         reference_seconds, mode_args=mode_args, orders=int(context.window_count),
-        winners_per_factor=[len(value) for value in winners])
+        winners_per_factor=[len(value) for value in matched_banks])
 
 
 def main():
@@ -976,8 +1000,9 @@ def main():
                 gate=gate, candidate_build=args.candidate_reference_build, full_audit=args.full_candidate_audit,
                 signature=signature, full_match=args.full_local_match)
             if args.repost_factors:
+                priority = json.loads(args.runtime.read_bytes())["structural_calibration"]["parameter_groups"]["f16_priority_scales"]["values"]
                 cases["opening_repost"] = compare_repost_factors(exe, day, code, data, 65536,
-                    gate=gate, candidate_build=args.candidate_reference_build, signature=signature)
+                    gate=gate, candidate_build=args.candidate_reference_build, signature=signature, priority=priority)
     elif args.opening_replay:
         day, code, queries = None, None, []
         cases = synthetic_opening(exe, candidate_build=args.candidate_reference_build,

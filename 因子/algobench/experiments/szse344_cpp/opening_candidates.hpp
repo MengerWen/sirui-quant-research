@@ -16,12 +16,14 @@ struct CandidateOptions {
     double price_limit;
     bool full_enumeration_audit;
     bool prepare_score_log_inputs;
+    bool capture_fifo = false;
 };
 
 struct CandidateEdge {
     std::int64_t old_order_id, cancel_sequence, new_order_id, new_order_sequence;
     std::int64_t cancel_timestamp;
     std::int64_t old_order_sequence, old_order_timestamp;
+    std::int64_t old_queue_ahead, new_queue_ahead;
     std::array<double, 13> values;
     std::array<double, 3> quantity_log_inputs;
     std::uint32_t flags;
@@ -62,8 +64,8 @@ OpeningPairWinners match_opening_candidates(std::span<const Event> events, const
     std::int64_t day, CandidateOptions options, std::span<const std::byte> signature);
 
 struct RepostDirection {
-    std::array<double, 8> value, numerator;
-    std::array<std::int64_t, 8> observable;
+    std::array<double, 12> value, numerator;
+    std::array<std::int64_t, 12> observable;
     std::int64_t orders;
 };
 
@@ -75,6 +77,6 @@ struct OpeningRepostFactors {
 
 OpeningRepostFactors opening_repost_factors(std::span<const Event> events, const ReplayPlan& plan,
     std::int64_t day, CandidateOptions options, std::span<const std::byte> signatures,
-    double refresh_ticks, double price_ticks);
+    double refresh_ticks, double price_ticks, double priority_price_ticks, double priority_queue_scale);
 
 }  // namespace szse344
