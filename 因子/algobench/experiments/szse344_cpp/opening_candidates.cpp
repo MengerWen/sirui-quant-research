@@ -106,6 +106,7 @@ public:
     std::array<std::vector<double>, 14> floating;
     std::vector<std::int8_t> side, kind;
     std::vector<std::int64_t> order_ahead, cancel_ahead;
+    std::vector<double> marketability, execution_speed;
 
 private:
     static double price_or_missing(std::int64_t value) {
@@ -131,13 +132,20 @@ bool projected(const Order& order) {
     return order.terminal || order.visibility == Visibility::immediate_no_residual;
 }
 
+std::int64_t execution_sequence(std::int64_t sequence) {
+    // The formal execution-speed projection converts these sequences through float64.
+    const double value = static_cast<double>(sequence);
+    return value < 0x1p63 ? static_cast<std::int64_t>(value) : INT64_MIN;
+}
+
 StockColumns prepare(std::span<const Event> events, const ReplayPlan& plan, std::int64_t day,
-                     const CandidateOptions& options) {
+                     const CandidateOptions& options, const Signature* execution = nullptr) {
     StockColumns stock;
     OpeningReplay replay(events, plan, day, options.capture_fifo);
     std::vector<std::int64_t> positions(plan.orders.size(), -1);
     std::vector<std::int64_t> counts;
     const auto start = day + opening_time;
+    const auto end = start + 300 * 1000000000LL;
     const bool reordered_views = std::any_of(plan.orders.begin(), plan.orders.end(), projected);
     for (std::size_t index = 0; index < events.size(); ++index) {
         const auto& event = events[index];
@@ -203,8 +211,13 @@ StockColumns prepare(std::span<const Event> events, const ReplayPlan& plan, std:
     consumed.resize(by_order.size() + 1);
     count.resize(by_order.size() + 1);
     sequences.resize(by_order.size() + 1);
+    if (execution) {
+        stock.marketability.resize(counts.size(), missing);
+        stock.execution_speed.resize(counts.size(), 0.0);
+    }
     for (std::size_t owner = 0; owner + 1 < offsets.size(); ++owner) {
         double quantity = 0;
+        double filled = 0, fast = 0;
         std::int64_t trades = 0;
         for (auto child = offsets[owner]; child < offsets[owner + 1]; ++child) {
             const auto& item = by_order[child];
@@ -217,21 +230,42 @@ StockColumns prepare(std::span<const Event> events, const ReplayPlan& plan, std:
             if (event.kind == Kind::cancel) {
                 stock.append_cancel(owner, event, quantity, item.spread, options.raw_units_per_tick);
                 if (options.capture_fifo) stock.cancel_ahead.push_back(item.ahead);
+            } else if (execution) {
+                const auto size = static_cast<double>(event.quantity);
+                filled += size;
+                const auto time = stock.integer[StockColumns::submit_time][owner];
+                const auto sequence = stock.integer[StockColumns::submit_seq][owner];
+                fast += size * response_time_value(time, event.timestamp,
+                    execution_sequence(sequence), execution_sequence(event.sequence),
+                    execution->wall, execution->events, execution->power, start, end);
+            }
+        }
+        if (execution) {
+            const auto submitted = stock.floating[StockColumns::submit_qty][owner];
+            stock.execution_speed[owner] = filled <= submitted ? fast / submitted : missing;
+            const bool buy = stock.side[owner] == static_cast<int>(Side::buy);
+            const auto effective = stock.floating[StockColumns::effective_ticks][owner];
+            const auto opponent = stock.floating[buy ? StockColumns::ask_ticks : StockColumns::bid_ticks][owner];
+            if (stock.kind[owner] == static_cast<int>(OrderType::market) + 1) {
+                stock.marketability[owner] = 1.0;
+            } else if (std::isfinite(effective) && std::isfinite(opponent)) {
+                const auto gap = std::max(buy ? opponent - effective : effective - opponent, 0.0);
+                stock.marketability[owner] = std::max(std::exp(-(gap / execution->marketability)),
+                                                     std::numeric_limits<double>::denorm_min());
             }
         }
     }
     return stock;
 }
-}  // namespace
-
-CandidateScan visit_opening_candidates(std::span<const Event> events, const ReplayPlan& plan,
-    std::int64_t day, const CandidateOptions& options, const CandidateVisitor& visitor) {
+void validate_candidate_options(const CandidateOptions& options) {
     if (options.wall_limit_ns < 0 || options.wall_limit_ns > nanoseconds_per_day
         || options.event_limit < -1 || options.raw_units_per_tick <= 0 || options.workspace_limit <= 0
         || !std::isfinite(options.quantity_fraction) || !std::isfinite(options.price_limit)) {
         throw std::invalid_argument("invalid opening candidate configuration");
     }
-    auto stock = prepare(events, plan, day, options);
+}
+
+CandidateScan scan_stock(StockColumns& stock, const CandidateOptions& options, const CandidateVisitor& visitor) {
     const auto canonical = stock.add_windows(options);
     const auto orders = static_cast<std::int64_t>(stock.side.size());
     const auto cancels = static_cast<std::int64_t>(stock.integer[StockColumns::cancel_owner].size());
@@ -259,6 +293,7 @@ CandidateScan visit_opening_candidates(std::span<const Event> events, const Repl
                 integer[StockColumns::submit_time][old],
                 options.capture_fifo ? stock.cancel_ahead[row.cancel] : -1,
                 options.capture_fifo ? stock.order_ahead[row.replacement] : -1,
+                row.replacement,
                 {}, {}, row.flags, row.mode};
             std::copy_n(row.values, edge.values.size(), edge.values.begin());
             if (options.prepare_score_log_inputs) {
@@ -274,6 +309,14 @@ CandidateScan visit_opening_candidates(std::span<const Event> events, const Repl
     }
     result.exhausted = cursor.cancel == cursor.stop;
     return result;
+}
+}  // namespace
+
+CandidateScan visit_opening_candidates(std::span<const Event> events, const ReplayPlan& plan,
+    std::int64_t day, const CandidateOptions& options, const CandidateVisitor& visitor) {
+    validate_candidate_options(options);
+    auto stock = prepare(events, plan, day, options);
+    return scan_stock(stock, options, visitor);
 }
 
 OpeningScores score_opening_edges(std::span<const CandidateEdge> edges, std::span<const std::byte> signature) {
@@ -413,7 +456,7 @@ OpeningRepostFactors opening_repost_factors(std::span<const Event> events, const
     struct RepostOrder {
         Side side;
         std::int64_t last_cancel = -1;
-        std::array<Attribution, 12> factors;
+        std::array<Attribution, 13> factors;
     };
     std::vector<RepostOrder> orders;
     std::unordered_map<std::int64_t, std::size_t> owner;
@@ -440,7 +483,8 @@ OpeningRepostFactors opening_repost_factors(std::span<const Event> events, const
         std::int64_t old_ahead = -1, new_ahead = -1;
         double directed = missing;
     };
-    std::array<Winner, 9> winners{};
+    std::array<Winner, 10> winners{};
+    constexpr std::size_t priority_column = 8, execution_column = 9;
     std::int64_t active_cancel = -1, cancel_id = 0, cancel_time = 0;
     const auto credit = [&](std::int64_t id, std::size_t factor, double value) {
         auto& assigned = orders[owner.at(id)].factors[factor];
@@ -449,13 +493,18 @@ OpeningRepostFactors opening_repost_factors(std::span<const Event> events, const
         }
     };
     const auto close_group = [&] {
-        for (std::size_t column = 0; column < winners.size() - 1; ++column) {
+        for (std::size_t column = 0; column < priority_column; ++column) {
             const auto& winner = winners[column];
             if (!std::isfinite(winner.value)) continue;
             credit(cancel_id, column, winner.value);
             credit(winner.replacement_id, column, winner.value);
         }
-        const auto& priority = winners.back();
+        const auto& execution = winners[execution_column];
+        if (std::isfinite(execution.value)) {
+            credit(cancel_id, 12, execution.value);
+            credit(execution.replacement_id, 12, execution.value);
+        }
+        const auto& priority = winners[priority_column];
         if (std::isfinite(priority.value) && priority.old_ahead >= 0 && priority.new_ahead >= 0
             && std::isfinite(priority.directed)) {
             const auto old = static_cast<double>(priority.old_ahead), next = static_cast<double>(priority.new_ahead);
@@ -488,6 +537,10 @@ OpeningRepostFactors opening_repost_factors(std::span<const Event> events, const
     constexpr std::size_t tile_size = 65536;
     std::vector<CandidateEdge> buffer;
     buffer.reserve(tile_size);
+    options.prepare_score_log_inputs = true;
+    options.capture_fifo = true;
+    validate_candidate_options(options);
+    auto stock = prepare(events, plan, day, options, &params[2]);
     const auto flush = [&] {
         if (buffer.empty()) return;
         const auto cancelled = score_opening_edges(buffer, signatures.first(signature_bytes));
@@ -516,7 +569,11 @@ OpeningRepostFactors opening_repost_factors(std::span<const Event> events, const
             save(4, edge, residual.components[i][3]);
             const auto directed = edge.values[9];
             const auto pure = residual_no_price.components[i][3];
-            save(8, edge, pure);
+            save(priority_column, edge, pure);
+            if (edge.mode & 1) {
+                const auto replacement = edge.replacement_position;
+                save(execution_column, edge, (pure * stock.marketability[replacement]) * stock.execution_speed[replacement]);
+            }
             if (std::isfinite(directed) && std::isfinite(pure)) {
                 save(5, edge, pure * std::exp(-std::abs(directed) / refresh_ticks));
                 save(6, edge, pure * (1.0 - std::exp(-std::max(-directed, 0.0) / price_ticks)));
@@ -525,9 +582,7 @@ OpeningRepostFactors opening_repost_factors(std::span<const Event> events, const
         }
         buffer.clear();
     };
-    options.prepare_score_log_inputs = true;
-    options.capture_fifo = true;
-    const auto scan = visit_opening_candidates(events, plan, day, options, [&](const CandidateEdge& edge) {
+    const auto scan = scan_stock(stock, options, [&](const CandidateEdge& edge) {
         buffer.push_back(edge);
         if (buffer.size() == tile_size) flush();
         return true;

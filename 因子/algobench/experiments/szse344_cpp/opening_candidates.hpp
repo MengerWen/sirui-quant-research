@@ -24,6 +24,7 @@ struct CandidateEdge {
     std::int64_t cancel_timestamp;
     std::int64_t old_order_sequence, old_order_timestamp;
     std::int64_t old_queue_ahead, new_queue_ahead;
+    std::int64_t replacement_position;
     std::array<double, 13> values;
     std::array<double, 3> quantity_log_inputs;
     std::uint32_t flags;
@@ -64,8 +65,8 @@ OpeningPairWinners match_opening_candidates(std::span<const Event> events, const
     std::int64_t day, CandidateOptions options, std::span<const std::byte> signature);
 
 struct RepostDirection {
-    std::array<double, 12> value, numerator;
-    std::array<std::int64_t, 12> observable;
+    std::array<double, 13> value, numerator;
+    std::array<std::int64_t, 13> observable;
     std::int64_t orders;
 };
 

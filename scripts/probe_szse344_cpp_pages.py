@@ -801,13 +801,15 @@ def compare_repost_factors(exe, day, code, tables, page_rows, *, gate, candidate
     from types import SimpleNamespace
     from algobench.event_windows import split_event_windows
     from algobench.formal_aggregation import AggregationContext, HorizonSpec, factor_observability
+    from algobench.formal_engine import ScoreParameters
     from algobench.formal_event_replay import build_formal_event_replay
+    from algobench.formal_factor_input import DEFAULT_FACTOR_INPUT_OPTIONS
     from algobench.formal_pair_native import PairNativeExecution, pair_native_execution, _signature_parameter
     from algobench.formal_pair_native_stock import NativeCandidateCursor
     from algobench.formal_pairing import match_candidate_edges
     from algobench.formal_primitives import exponential_array_exact
-    from algobench.formal_response_engine import _response_time_kernel_hybrid_batch
-    from algobench.formal_scorers import _pair_evidence_output
+    from algobench.formal_response_engine import _response_time_kernel_hybrid_batch, build_pair_stock_context
+    from algobench.formal_scorers import _pair_evidence_output, _marketability_by_order, _execution_speed_by_order
     from algobench.formal_structural_calibration import build_f16_priority_primitives
     from probe_szse344_cpp_score import REFERENCE_SCORE
 
@@ -825,15 +827,25 @@ def compare_repost_factors(exe, day, code, tables, page_rows, *, gate, candidate
     replay = build_formal_event_replay(windows, mode="fused", replay_options=options, replay_plan=plan)
     lifecycle = replay.lifecycle
     context = AggregationContext.from_lifecycle(lifecycle)
-    artifacts = SimpleNamespace(lifecycle=lifecycle, pair_stock_context=None)
+    prestate = replay.event_prestate
+    artifacts = SimpleNamespace(lifecycle=lifecycle, pair_stock_context=None, code=code, date=day,
+        event_prestate=prestate, order_prestate=prestate[prestate.event_leg.eq("order")].set_index("action_order_id"),
+        market_impacts=pd.DataFrame(), factor_window_spec=window, quote_tick_metadata=quote,
+        input_options=DEFAULT_FACTOR_INPUT_OPTIONS)
+    artifacts.pair_stock_context = build_pair_stock_context(artifacts, include_responses=False)
     start, end = (pd.Timestamp(f"{day} {clock}").value
                   for clock in (window.evidence_start, window.evidence_end_exclusive))
     parents = cancels.cancel_old_position
     urgency = _response_time_kernel_hybrid_batch(
         orders.submit_ts_ns[parents], cancels.cancel_ts_ns, orders.submit_seq[parents],
         cancels.cancel_seq, signature.theta_wall_seconds, signature.theta_events, signature.p, start, end)
-    winners = [{} for _ in range(9)]
+    winners = [{} for _ in range(10)]
     with pair_native_execution(PairNativeExecution(enabled=True, build_manifest=str(candidate_build))):
+        execution = ScoreParameters(theta_wall_seconds=signature.theta_wall_seconds, theta_events=signature.theta_events,
+            p=signature.p, theta_marketability_ticks=signature.theta_marketability_ticks, contract_version=2)
+        marketability, speed = (np.fromiter((bank.get(int(order), np.nan) for order in orders.order_id),
+            dtype=np.float64, count=len(orders.order_id)) for bank in
+            (_marketability_by_order(artifacts, execution), _execution_speed_by_order(artifacts, execution)))
         cursor = NativeCandidateCursor(orders, cancels, csr,
             order_segments=np.zeros(len(orders), dtype=np.int64),
             cancel_segments=np.zeros(len(cancels), dtype=np.int64),
@@ -855,7 +867,8 @@ def compare_repost_factors(exe, day, code, tables, page_rows, *, gate, candidate
                 variants = (base, np.where(cancel_first, base, np.nan), np.where(cancel_first, np.nan, base),
                     base * urgency[cp], scores[1], scores[2] * exponential_array_exact(-np.abs(directed) / refresh_ticks),
                     scores[2] * (1.0 - exponential_array_exact(-np.maximum(-directed, 0.) / price_ticks)),
-                    scores[2] * (1.0 - exponential_array_exact(-np.maximum(directed, 0.) / price_ticks)), scores[2])
+                    scores[2] * (1.0 - exponential_array_exact(-np.maximum(directed, 0.) / price_ticks)), scores[2],
+                    np.where(cancel_first, (scores[2] * marketability[rp]) * speed[rp], np.nan))
                 frame = pd.DataFrame(dict(cancel_order_id=orders.order_id[parents[cp]], cancel_seq=cancels.cancel_seq[cp],
                     replacement_order_id=orders.order_id[rp], replacement_submit_seq=orders.submit_seq[rp],
                     abs_delta_t_seconds=columns["abs_delta_t_seconds"], cancel_ts=pd.to_datetime(cancels.cancel_ts_ns[cp]),
@@ -872,8 +885,8 @@ def compare_repost_factors(exe, day, code, tables, page_rows, *, gate, candidate
             cursor.close()
 
     matched_banks = [pd.DataFrame.from_records([row._asdict() for _, row in bank.values()]) for bank in winners]
-    source = matched_banks.pop()
-    prestate = replay.event_prestate
+    source = matched_banks.pop(8)
+    execution_winners = matched_banks.pop()
     priority_price, priority_queue = priority["c_priceprio"], priority["c_queue"]
     primitive = build_f16_priority_primitives(source, prestate[prestate.event_leg.eq("cancel")],
                                                prestate[prestate.event_leg.eq("order")])
@@ -894,6 +907,7 @@ def compare_repost_factors(exe, day, code, tables, page_rows, *, gate, candidate
         else:
             value = np.where(valid, np.clip(source.edge_score.to_numpy() * column, 0., 1.), np.nan)
             matched_banks.append(source.assign(edge_score=value))
+    matched_banks.append(execution_winners)
     contributions, observable = [], []
     for matched in matched_banks:
         result = _pair_evidence_output(artifacts, "repost", matched)
