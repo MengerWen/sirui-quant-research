@@ -57,6 +57,7 @@ struct OpeningPairWinner {
     double directed_price_ticks;
     std::int64_t old_queue_ahead, new_queue_ahead;
     double unified_response = 0.0;
+    double revision_cycle = 0.0;
 };
 
 struct ChainOrderPrestate {
@@ -91,6 +92,7 @@ constexpr std::size_t impact_response_factors = 6;
 struct ImpactResponseOptions {
     double price, quantity_reduction, queue_improvement;
     std::int64_t lookback_ns, memory_limit;
+    double revision_bbo_scale = 0.0;
 };
 
 OpeningPairWinners match_opening_candidates(std::span<const Event> events, const ReplayPlan& plan,

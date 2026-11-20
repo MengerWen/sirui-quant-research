@@ -1421,11 +1421,13 @@ def compare_chain_factors(exe, day, code, tables, page_rows, *, gate, signature,
     cache_key = chain_cache_key(match_key, chain_variant="standard", chain_parameter_signature=("build_order_chains_v1",))
     workspace = ScoringWorkspace(matrix_scoring=True)
     workspace.store("chain", cache_key, chain)
+    workspace.store("matching", match_key, matched)
     with workspace.activate(), pair_native_execution(PairNativeExecution(enabled=True, build_manifest=str(candidate_build))):
         outputs = tuple(getattr(scorers, f"score_{name}")(artifacts, params) for name in (
             "soft_run_membership", "long_run_saturation", "high_confidence_run", "repricing_run",
             "queue_optimizing_run", "cost_saving_run", "execution_completing_run", "liquidity_switching_cycle",
-            "bbo_following_run", "aggressive_escalation_run", "state_adaptive_run", "reactive_nonperiodic_run"))
+            "bbo_following_run", "aggressive_escalation_run", "state_adaptive_run", "reactive_nonperiodic_run",
+            "active_revision_cycle"))
     horizon = HorizonSpec("chain", "chain_end_ts", signature.theta_wall_seconds, p=signature.p)
     contributions, observable = [], []
     for output in outputs:

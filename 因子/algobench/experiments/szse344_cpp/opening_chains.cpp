@@ -200,6 +200,9 @@ OpeningChainFactors opening_chain_factors(std::span<const Event> events, const R
     });
     std::vector<std::size_t> incoming(ledger.size()), outgoing(ledger.size());
     std::vector<double> incident(ledger.size());
+    std::vector<double> revision(ledger.size());
+    std::vector<std::int64_t> revision_anchor(ledger.size());
+    for (std::size_t slot = 0; slot < ledger.size(); ++slot) revision_anchor[slot] = ledger[slot].last_cancel;
     for (auto index : axis) {
         const auto& edge = matched.rows[index];
         const auto left = owner.at(edge.old_order_id), right = owner.at(edge.new_order_id);
@@ -209,6 +212,15 @@ OpeningChainFactors opening_chain_factors(std::span<const Event> events, const R
         ++incoming[right];
         incident[left] += edge.scores[3];
         incident[right] += edge.scores[3];
+        for (auto slot : {left, right}) {
+            if (!std::isfinite(edge.revision_cycle)) {
+                revision[slot] = missing;
+            } else if (edge.revision_cycle > revision[slot]
+                || (edge.revision_cycle == revision[slot] && edge.cancel_timestamp > revision_anchor[slot])) {
+                revision[slot] = edge.revision_cycle;
+                revision_anchor[slot] = edge.cancel_timestamp;
+            }
+        }
     }
     std::unordered_map<std::size_t, Chain> chains;
     for (auto index : axis) {
@@ -275,6 +287,11 @@ OpeningChainFactors opening_chain_factors(std::span<const Event> events, const R
         if (!ledger[slot].eligible) continue;
         auto& side = result.directions[plan.orders[slot].side == Side::buy ? 0 : 1];
         ++side.orders;
+        if (std::isfinite(revision[slot]) && revision_anchor[slot] >= start && revision_anchor[slot] < end
+            && revision_anchor[slot] <= end - options.horizon_ns) {
+            side.numerator.back() += revision[slot];
+            ++side.observable.back();
+        }
         if (anchor[slot] < start || anchor[slot] >= end || anchor[slot] > end - options.horizon_ns) continue;
         const auto& values = path[slot];
         std::array<double, 12> score;

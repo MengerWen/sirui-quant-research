@@ -113,7 +113,7 @@ public:
     std::array<std::vector<std::int64_t>, 15> integer;
     std::array<std::vector<double>, 14> floating;
     std::vector<std::int8_t> side, kind;
-    std::vector<std::int64_t> order_ahead, cancel_ahead;
+    std::vector<std::int64_t> order_ahead, cancel_ahead, cancel_best;
     std::vector<double> marketability, execution_speed;
 
 private:
@@ -132,8 +132,7 @@ private:
 
 struct ChildEvent {
     std::size_t event;
-    std::int64_t spread;
-    std::int64_t ahead;
+    std::int64_t spread, ahead, best;
 };
 
 std::int64_t execution_sequence(std::int64_t sequence) {
@@ -144,7 +143,7 @@ std::int64_t execution_sequence(std::int64_t sequence) {
 
 StockColumns prepare(std::span<const Event> events, const ReplayPlan& plan, std::int64_t day,
                      const CandidateOptions& options, const Signature* scoring = nullptr,
-                     bool compute_execution = true) {
+                     bool compute_execution = true, bool capture_cancel_best = false) {
     StockColumns stock;
     OpeningReplay replay(events, plan, day, options.capture_fifo);
     std::vector<std::int64_t> positions(plan.orders.size(), -1);
@@ -202,7 +201,10 @@ StockColumns prepare(std::span<const Event> events, const ReplayPlan& plan, std:
             const auto spread = event.kind == Kind::cancel && bid > 0 && ask >= bid ? ask - bid : -1;
             const auto ahead = options.capture_fifo && event.kind == Kind::cancel
                 ? replay.quantity_ahead_of_next().value_or(-1) : -1;
-            children(index, [&](auto owner) { by_order[counts[owner]++] = {index, spread, ahead}; });
+            children(index, [&](auto owner) {
+                const auto best = capture_cancel_best && event.kind == Kind::cancel ? (stock.side[owner] == 1 ? bid : ask) : 0;
+                by_order[counts[owner]++] = {index, spread, ahead, best};
+            });
         }
         replay.apply_next();
     }
@@ -235,6 +237,7 @@ StockColumns prepare(std::span<const Event> events, const ReplayPlan& plan, std:
             if (event.kind == Kind::cancel) {
                 stock.append_cancel(owner, event, quantity, item.spread, options.raw_units_per_tick);
                 if (options.capture_fifo) stock.cancel_ahead.push_back(item.ahead);
+                if (capture_cancel_best) stock.cancel_best.push_back(item.best);
             } else if (scoring && compute_execution) {
                 const auto size = static_cast<double>(event.quantity);
                 filled += size;
@@ -446,7 +449,8 @@ OpeningPairWinners match_opening_candidates(std::span<const Event> events, const
     Signature spec;
     std::memcpy(&spec, signature.data(), signature.size());
     options.capture_fifo |= chain_response != nullptr;
-    auto stock = prepare(events, plan, day, options, chain_response ? &spec : nullptr, false);
+    auto stock = prepare(events, plan, day, options, chain_response ? &spec : nullptr, false,
+        chain_response && chain_response->revision_bbo_scale > 0.0);
     if (chain_response) {
         result.order_prestate.reserve(stock.side.size());
         for (std::size_t i = 0; i < stock.side.size(); ++i) {
@@ -787,6 +791,11 @@ void score_winner_responses(std::span<OpeningPairWinner> winners, StockColumns& 
         1., static_cast<double>(options.raw_units_per_tick), 0, old_ahead.data(), new_ahead.data(),
         nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr};
     constexpr std::array profiles{0, 1, 1, 0, 2, 0, 1, 0, 1, 0, 1, 1};
+    std::vector<double> cancelled;
+    if (response.revision_bbo_scale > 0.0) {
+        cancelled.resize(stock.side.size());
+        for (std::size_t i = 0; i < owners.size(); ++i) cancelled[owners[i]] += stock.floating[StockColumns::cancel_qty][i];
+    }
     with_candidate_cursor(stock, options, [&](const CandidateCursor& cursor) {
         for (auto& winner : winners) {
             const auto cancel = cancel_positions.at(winner.cancel_sequence);
@@ -812,6 +821,29 @@ void score_winner_responses(std::span<OpeningPairWinner> winners, StockColumns& 
                 winner.unified_response = std::max(winner.unified_response,
                     std::clamp(hit.second * consistency, 0.0, 1.0));
             }
+            if (cancelled.empty()) continue;
+            const auto old = owners[cancel];
+            const auto own_price = stock.floating[side == 0 ? StockColumns::bid_price : StockColumns::ask_price][replacement];
+            const auto proximity = [&](std::int64_t order, double best) {
+                if (!(best > 0.0) || stock.kind[order] == static_cast<int>(OrderType::market) + 1) return missing;
+                if (stock.kind[order] == static_cast<int>(OrderType::own_best) + 1) return 1.0;
+                const auto distance = std::abs(stock.floating[StockColumns::submit_price][order] - best) / options.raw_units_per_tick;
+                return std::exp(-distance / response.revision_bbo_scale);
+            };
+            const auto quotes = opening_math::geometric_mean({proximity(old, stock.cancel_best[cancel]),
+                proximity(replacement, own_price)});
+            const auto urgency = response_time_value(submit_times[old], winner.cancel_timestamp,
+                submit_sequences[old], winner.cancel_sequence, signature.wall, signature.events, signature.power,
+                day + opening_time, day + opening_time + 300000000000LL);
+            const auto cancel_strength = opening_math::geometric_mean(
+                {cancelled[old] / stock.floating[StockColumns::submit_qty][old], urgency});
+            const auto directed = winner.directed_price_ticks;
+            const bool cost_known = std::isfinite(directed);
+            const bool fifo_known = winner.old_queue_ahead >= 0 && winner.new_queue_ahead >= 0;
+            const auto cost = cost_known ? response_saturation(std::abs(directed), response.price) : 0.0;
+            const auto queue_or_cost = cost_known || fifo_known ? 1.0 - (1.0 - cost) * (1.0 - action.values[2]) : missing;
+            winner.revision_cycle = opening_math::geometric_mean(
+                {quotes, cancel_strength, winner.scores[3], queue_or_cost, winner.unified_response});
         }
     });
 }
