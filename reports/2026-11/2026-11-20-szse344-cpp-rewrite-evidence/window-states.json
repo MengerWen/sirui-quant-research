@@ -1,0 +1,295 @@
+{
+  "rows": [
+    {
+      "date": "2024-03-20",
+      "code": "002085",
+      "driver": "standalone",
+      "library_sha256": "a3e4c6a33e156ac98968f24f1b864d92de4c7de5d79afc41e493a159b495b956",
+      "runtime_sha256": "5b608dd623287cce07666741b6d158230c8aa43b7323e48d77181dd6bc0c6aeb",
+      "receipt_path": "/home/wangly/.local/state/sirui/szse344-cpp-20261120-01a1f4b7/window-2024-03-20-002085-r01.json",
+      "receipt_sha256": "37a5c26119a4938cbb0fcc5d8c41027d0da6dfce95b94bafd32f7e728bf8691b",
+      "guard": {
+        "path": "/home/wangly/hdd-store/outputs/sirui/algobench/reports/guard/szse344-window-2024-03-20-002085-r01_20261120T035959Z_474ec69ed1f841f7bffe59c4e169fa94.json",
+        "sha256": "60b991a0d9cc4c4d595cc2283279348465947ffd64c9f774bf326865ddcda80a",
+        "script_revision": "5a27c402186c13569c05d72e7b943c71f316facd",
+        "timing": {
+          "active_wall_seconds": 4.082569429650903,
+          "boundary": "before child process creation through command exit; active clock excludes confirmed trading freezes",
+          "command": [
+            "/tmp/wangly-sirui-server-environment/ca84a8498b019bf0/venv/bin/python",
+            "scripts/probe_szse344_cpp_pages.py",
+            "compare",
+            "--build",
+            "/tmp/wangly-szse344-cpp-20261120-01a1f4b7/opening-window-build-r01",
+            "--output",
+            "/home/wangly/.local/state/sirui/szse344-cpp-20261120-01a1f4b7/window-2024-03-20-002085-r01.json",
+            "--opening-replay",
+            "--opening-window-states",
+            "--runtime",
+            "/home/wangly/hdd-store/outputs/sirui/szse-t1-structural-20261026/structural-601-v8/runtime_parameters.json",
+            "--date",
+            "2024-03-20",
+            "--code",
+            "002085"
+          ],
+          "end_epoch": 1795147203.7154021,
+          "exit_code": 0,
+          "raw_wall_seconds": 4.082555878907442,
+          "schema_version": "guard-business-command-timing-v1",
+          "start_epoch": 1795147199.6328442
+        },
+        "resources": {
+          "average_effective_cores": 0.9120668410236771,
+          "cpu_system_seconds": 0.566051,
+          "cpu_throttled_seconds": 0,
+          "cpu_usage_seconds": 4.119161,
+          "cpu_user_seconds": 3.553111,
+          "io_read_bytes": 24576,
+          "io_read_operations": 27786,
+          "io_write_bytes": 32768,
+          "io_write_operations": 19586,
+          "memory_current_end_bytes": 15601664,
+          "memory_peak_bytes": 1189027840,
+          "swap_peak_bytes": 0,
+          "wall_seconds": 4.516292901709676
+        }
+      },
+      "status": "exact",
+      "counts": {
+        "observable_impact_trades": 50983,
+        "trade_count": 50983,
+        "valid_changes": 299,
+        "valid_trade_pairs": 50982
+      },
+      "native_wall_seconds": 0.06504863128066063,
+      "observed": {
+        "z02_return_excess_kurtosis": true,
+        "z03_realized_semivariance_balance": true,
+        "z04_contiguous_path_efficiency": true,
+        "z05_max_drawdown_strength": true,
+        "z05b_max_runup_strength": true,
+        "z06_trade_price_concentration": true,
+        "z07_trade_direction_price_change_alignment": true,
+        "z08_spread_normalized_realized_volatility": true,
+        "z09_detected_jump_path_share": true,
+        "z10_trade_count_impact_illiquidity": true,
+        "z11_time_weighted_spread_wide": true
+      },
+      "output_sha256": "1993441453bb3817ba6210a42c27a76f8bddfe2b1de522b6c3fa03afe9f95194",
+      "pages": {
+        "cancel": 1,
+        "order": 2,
+        "trade": 1
+      },
+      "python_wall_seconds": 1.673787223175168,
+      "rows": 11,
+      "values": {
+        "z02_return_excess_kurtosis": 0.7730739459914818,
+        "z03_realized_semivariance_balance": -0.020048434953295852,
+        "z04_contiguous_path_efficiency": 0.03302670928775078,
+        "z05_max_drawdown_strength": 0.9557859911228507,
+        "z05b_max_runup_strength": 0.972007382621193,
+        "z06_trade_price_concentration": 0.09232243870460022,
+        "z07_trade_direction_price_change_alignment": 0.2441253775842454,
+        "z08_spread_normalized_realized_volatility": 0.966150376595241,
+        "z09_detected_jump_path_share": 0.25845673123177315,
+        "z10_trade_count_impact_illiquidity": 0.07773640556341489,
+        "z11_time_weighted_spread_wide": 0.32169499518999384
+      }
+    },
+    {
+      "date": "2024-10-10",
+      "code": "300059",
+      "driver": "standalone",
+      "library_sha256": "a3e4c6a33e156ac98968f24f1b864d92de4c7de5d79afc41e493a159b495b956",
+      "runtime_sha256": "5b608dd623287cce07666741b6d158230c8aa43b7323e48d77181dd6bc0c6aeb",
+      "receipt_path": "/home/wangly/.local/state/sirui/szse344-cpp-20261120-01a1f4b7/window-2024-10-10-300059-r01.json",
+      "receipt_sha256": "f541ff2eacfd53da94ea7c91130da0d4286c858506208c15414defa93aae724c",
+      "guard": {
+        "path": "/home/wangly/hdd-store/outputs/sirui/algobench/reports/guard/szse344-window-2024-10-10-300059-r01_20261120T040004Z_2239d36982bf465fb8f8c801c0dad1e7.json",
+        "sha256": "0e3ade2e7aeecae8301962dfebc1750669f69abb1143d7b9d08c033dd9e38261",
+        "script_revision": "5a27c402186c13569c05d72e7b943c71f316facd",
+        "timing": {
+          "active_wall_seconds": 22.6994670573622,
+          "boundary": "before child process creation through command exit; active clock excludes confirmed trading freezes",
+          "command": [
+            "/tmp/wangly-sirui-server-environment/ca84a8498b019bf0/venv/bin/python",
+            "scripts/probe_szse344_cpp_pages.py",
+            "compare",
+            "--build",
+            "/tmp/wangly-szse344-cpp-20261120-01a1f4b7/opening-window-build-r01",
+            "--output",
+            "/home/wangly/.local/state/sirui/szse344-cpp-20261120-01a1f4b7/window-2024-10-10-300059-r01.json",
+            "--opening-replay",
+            "--opening-window-states",
+            "--runtime",
+            "/home/wangly/hdd-store/outputs/sirui/szse-t1-structural-20261026/structural-601-v8/runtime_parameters.json",
+            "--date",
+            "2024-10-10",
+            "--code",
+            "300059"
+          ],
+          "end_epoch": 1795147227.1808925,
+          "exit_code": 0,
+          "raw_wall_seconds": 22.699455691501498,
+          "schema_version": "guard-business-command-timing-v1",
+          "start_epoch": 1795147204.4814346
+        },
+        "resources": {
+          "average_effective_cores": 1.004761683184112,
+          "cpu_system_seconds": 3.629984,
+          "cpu_throttled_seconds": 0,
+          "cpu_usage_seconds": 23.158346,
+          "cpu_user_seconds": 19.528363,
+          "io_read_bytes": 0,
+          "io_read_operations": 175821,
+          "io_write_bytes": 32768,
+          "io_write_operations": 123950,
+          "memory_current_end_bytes": 16171008,
+          "memory_peak_bytes": 6326566912,
+          "swap_peak_bytes": 0,
+          "wall_seconds": 23.04859588854015
+        }
+      },
+      "status": "exact",
+      "counts": {
+        "observable_impact_trades": 247637,
+        "trade_count": 255145,
+        "valid_changes": 294,
+        "valid_trade_pairs": 255144
+      },
+      "native_wall_seconds": 0.657848946750164,
+      "observed": {
+        "z02_return_excess_kurtosis": true,
+        "z03_realized_semivariance_balance": true,
+        "z04_contiguous_path_efficiency": true,
+        "z05_max_drawdown_strength": true,
+        "z05b_max_runup_strength": true,
+        "z06_trade_price_concentration": true,
+        "z07_trade_direction_price_change_alignment": true,
+        "z08_spread_normalized_realized_volatility": true,
+        "z09_detected_jump_path_share": true,
+        "z10_trade_count_impact_illiquidity": true,
+        "z11_time_weighted_spread_wide": true
+      },
+      "output_sha256": "3194b4adc5354dc839e2bcce219711f5adff5b3372b91f243e107eab49d74630",
+      "pages": {
+        "cancel": 3,
+        "order": 9,
+        "trade": 5
+      },
+      "python_wall_seconds": 13.927814465016127,
+      "rows": 11,
+      "values": {
+        "z02_return_excess_kurtosis": 0.9162256081763782,
+        "z03_realized_semivariance_balance": -0.4858356514536384,
+        "z04_contiguous_path_efficiency": 0.5451591935193139,
+        "z05_max_drawdown_strength": 0.9933160399384137,
+        "z05b_max_runup_strength": 0.9851753797426314,
+        "z06_trade_price_concentration": 0.19898557303709763,
+        "z07_trade_direction_price_change_alignment": 0.20754946226444673,
+        "z08_spread_normalized_realized_volatility": 0.9785822648957968,
+        "z09_detected_jump_path_share": 0.32637264246631975,
+        "z10_trade_count_impact_illiquidity": 0.055881318104012416,
+        "z11_time_weighted_spread_wide": 0.480634529846442
+      }
+    },
+    {
+      "date": "2024-12-30",
+      "code": "001391",
+      "driver": "standalone",
+      "library_sha256": "a3e4c6a33e156ac98968f24f1b864d92de4c7de5d79afc41e493a159b495b956",
+      "runtime_sha256": "5b608dd623287cce07666741b6d158230c8aa43b7323e48d77181dd6bc0c6aeb",
+      "receipt_path": "/home/wangly/.local/state/sirui/szse344-cpp-20261120-01a1f4b7/window-2024-12-30-001391-r01.json",
+      "receipt_sha256": "734afeae085bb421f6f79eeeadfa19384d4a2616c818890e05adcfb68f310272",
+      "guard": {
+        "path": "/home/wangly/hdd-store/outputs/sirui/algobench/reports/guard/szse344-window-2024-12-30-001391-r01_20261120T040027Z_b1a300a39f5e4abdbf40a9b4f338c9c1.json",
+        "sha256": "08939ce630bd197ef6431dc325fa35f2525da4866c6473bc21064c87b7300cae",
+        "script_revision": "5a27c402186c13569c05d72e7b943c71f316facd",
+        "timing": {
+          "active_wall_seconds": 26.45138979703188,
+          "boundary": "before child process creation through command exit; active clock excludes confirmed trading freezes",
+          "command": [
+            "/tmp/wangly-sirui-server-environment/ca84a8498b019bf0/venv/bin/python",
+            "scripts/probe_szse344_cpp_pages.py",
+            "compare",
+            "--build",
+            "/tmp/wangly-szse344-cpp-20261120-01a1f4b7/opening-window-build-r01",
+            "--output",
+            "/home/wangly/.local/state/sirui/szse344-cpp-20261120-01a1f4b7/window-2024-12-30-001391-r01.json",
+            "--opening-replay",
+            "--opening-window-states",
+            "--runtime",
+            "/home/wangly/hdd-store/outputs/sirui/szse-t1-structural-20261026/structural-601-v8/runtime_parameters.json",
+            "--date",
+            "2024-12-30",
+            "--code",
+            "001391"
+          ],
+          "end_epoch": 1795147254.3049357,
+          "exit_code": 0,
+          "raw_wall_seconds": 26.45136871933937,
+          "schema_version": "guard-business-command-timing-v1",
+          "start_epoch": 1795147227.8535652
+        },
+        "resources": {
+          "average_effective_cores": 1.0182732166078816,
+          "cpu_system_seconds": 3.333836,
+          "cpu_throttled_seconds": 0,
+          "cpu_usage_seconds": 27.027602,
+          "cpu_user_seconds": 23.693766,
+          "io_read_bytes": 0,
+          "io_read_operations": 216651,
+          "io_write_bytes": 20480,
+          "io_write_operations": 158150,
+          "memory_current_end_bytes": 17977344,
+          "memory_peak_bytes": 7184584704,
+          "swap_peak_bytes": 0,
+          "wall_seconds": 26.54258362017572
+        }
+      },
+      "status": "exact",
+      "counts": {
+        "observable_impact_trades": 264415,
+        "trade_count": 264415,
+        "valid_changes": 299,
+        "valid_trade_pairs": 264414
+      },
+      "native_wall_seconds": 0.6468893997371197,
+      "observed": {
+        "z02_return_excess_kurtosis": true,
+        "z03_realized_semivariance_balance": true,
+        "z04_contiguous_path_efficiency": true,
+        "z05_max_drawdown_strength": true,
+        "z05b_max_runup_strength": true,
+        "z06_trade_price_concentration": true,
+        "z07_trade_direction_price_change_alignment": true,
+        "z08_spread_normalized_realized_volatility": true,
+        "z09_detected_jump_path_share": true,
+        "z10_trade_count_impact_illiquidity": true,
+        "z11_time_weighted_spread_wide": true
+      },
+      "output_sha256": "aaa541c9ac2ebf7b15a03f6a333c614537e2162ac1ded6508bf47376c90a1abd",
+      "pages": {
+        "cancel": 4,
+        "order": 11,
+        "trade": 6
+      },
+      "python_wall_seconds": 16.10561260767281,
+      "rows": 11,
+      "values": {
+        "z02_return_excess_kurtosis": 0.8698408083414698,
+        "z03_realized_semivariance_balance": -0.19024557892366867,
+        "z04_contiguous_path_efficiency": 0.07718404907575982,
+        "z05_max_drawdown_strength": 0.9919736343762757,
+        "z05b_max_runup_strength": 0.9917398772457482,
+        "z06_trade_price_concentration": 0.15484717247488622,
+        "z07_trade_direction_price_change_alignment": 0.19923680289243384,
+        "z08_spread_normalized_realized_volatility": 0.9821539345886687,
+        "z09_detected_jump_path_share": 0.2918234699517652,
+        "z10_trade_count_impact_illiquidity": 0.06171465332482511,
+        "z11_time_weighted_spread_wide": 0.48522750909364637
+      }
+    }
+  ]
+}
