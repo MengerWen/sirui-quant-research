@@ -2,6 +2,8 @@ from types import SimpleNamespace
 
 import numpy as np
 import pandas as pd
+import pyarrow as pa
+import pyarrow.parquet as pq
 import pytest
 
 from algobench.formal_raw_consensus_audit import maximum_audit
@@ -23,6 +25,20 @@ def test_panel_comparison_identifies_a_changed_bit_or_missing_value(changed):
     assert difference["column"] == "factor"
     assert difference["differing_positions"] == 1
     assert difference["expected_bits"] != difference["actual_bits"]
+
+
+def test_stored_panel_comparison_distinguishes_valid_nan_from_null(tmp_path):
+    reference = tmp_path / "reference.parquet"
+    candidate = tmp_path / "candidate.parquet"
+    keys = {"date": ["2026-03-19"], "code": ["002085"]}
+    pq.write_table(pa.table(dict(keys, factor=pa.array([None], type=pa.float64()))), reference)
+    pq.write_table(pa.table(dict(keys, factor=pa.array([float("nan")], type=pa.float64()))), candidate)
+    artifact = {"path": reference, "sha256": day_run.sha256(reference)}
+    count, difference = day_run.compare_stored_panel(
+        SimpleNamespace(publisher=None), artifact, candidate, ["002085"], ["factor"], detailed=True)
+    assert count == 1
+    assert difference == dict(date="2026-03-19", code="002085", column="factor",
+                              expected_null=True, actual_null=False)
 
 
 def test_order_attribution_detects_changed_tied_members_with_the_same_maxima_and_counts():

@@ -9,12 +9,15 @@ import json
 from pathlib import Path
 import struct
 import subprocess
+from tempfile import TemporaryDirectory
 from time import perf_counter
 
 import _bootstrap
 import numpy as np
 import pandas as pd
 import pyarrow as pa
+import pyarrow.compute as pc
+import pyarrow.parquet as pq
 
 from _szse344_cpp_checkpoints import NativeCheckpoints
 from algobench.cancel_phase_registry import cancel_phase_columns
@@ -296,6 +299,34 @@ def exact_panel_difference(expected, actual, columns, *, detailed=False):
     return summary
 
 
+def compare_stored_panel(store, artifact, native_path, codes, columns, *, detailed):
+    if store.publisher:
+        with TemporaryDirectory(prefix="source-panel-", dir=store.hot_root) as temporary:
+            path = Path(temporary) / "factors.parquet"
+            store.publisher.stage_verified(artifact["path"], path, expected_sha256=artifact["sha256"],
+                                          maximum_bytes=64 * 1024**2)
+            reference = pq.read_table(path)
+    else:
+        path = Path(artifact["path"])
+        if sha256(path) != artifact["sha256"]:
+            raise ValueError("reference Parquet file digest differs")
+        reference = pq.read_table(path)
+    native = pq.read_table(native_path)
+    reference = reference.filter(pc.is_in(reference["code"], value_set=pa.array(codes)))
+    if not reference.schema.equals(native.schema, check_metadata=False):
+        raise ValueError("reference and native Parquet schemas differ")
+    if len(reference) != len(native) or not reference.select(["date", "code"]).equals(native.select(["date", "code"])):
+        raise ValueError("reference and native Parquet keys differ")
+    for column in columns:
+        expected_nulls = reference[column].is_null()
+        actual_nulls = native[column].is_null()
+        if not expected_nulls.equals(actual_nulls):
+            row = int(np.flatnonzero(expected_nulls.to_numpy() != actual_nulls.to_numpy())[0])
+            return len(native), dict(date=native["date"][row].as_py(), code=native["code"][row].as_py(), column=column,
+                                     expected_null=expected_nulls[row].as_py(), actual_null=actual_nulls[row].as_py())
+    return len(native), exact_panel_difference(reference.to_pandas(), native.to_pandas(), columns, detailed=detailed)
+
+
 def compare_auxiliary_audit(reference, native, source):
     if not reference[["date", "code"]].equals(native[["date", "code"]]):
         raise ValueError("signed auxiliary audit keys differ")
@@ -554,11 +585,8 @@ def main(argv=None):
         audit.to_parquet(audit_path, index=False)
         receipt = mirror.load(day, source)
         artifact = next(item for item in receipt["artifacts"] if item["role"] == "panel")
-        expected = source_panel_frame(mirror, artifact)
-        expected = expected.loc[expected.code.isin(codes)].reset_index(drop=True)
-        actual = pd.read_parquet(panel_path)
-        difference = exact_panel_difference(expected, actual, columns, detailed=args.include_old)
-        comparisons[source] = dict(rows=len(actual), columns=len(columns), difference=difference,
+        rows, difference = compare_stored_panel(mirror, artifact, panel_path, codes, columns, detailed=args.include_old)
+        comparisons[source] = dict(rows=rows, columns=len(columns), difference=difference,
             panel_sha256=sha256(panel_path), audit_sha256=sha256(audit_path), reference_sha256=artifact["sha256"])
         if args.verify_signed_inputs and source in SOURCES:
             audit_reference = next(item for item in receipt["artifacts"] if item["role"] == "audit")
@@ -583,11 +611,9 @@ def main(argv=None):
         merged.to_parquet(merged_path, index=False)
         receipt = mirror.load(day, "model328")
         artifact = next(item for item in receipt["artifacts"] if item["role"] == "panel")
-        expected = source_panel_frame(mirror, artifact)
-        expected = expected.loc[expected.code.isin(codes)].reset_index(drop=True)
-        actual = pd.read_parquet(merged_path)
-        comparisons["model344"] = dict(rows=len(actual), columns=len(model_columns),
-            difference=exact_panel_difference(expected, actual, model_columns, detailed=True), panel_sha256=sha256(merged_path),
+        rows, difference = compare_stored_panel(mirror, artifact, merged_path, codes, model_columns, detailed=True)
+        comparisons["model344"] = dict(rows=rows, columns=len(model_columns),
+            difference=difference, panel_sha256=sha256(merged_path),
             reference_sha256=artifact["sha256"])
     accepted = not any(row["difference"] or any(row.get("signed_audit", {}).get(key)
             for key in ("differing_columns", "missing_fields")) for row in comparisons.values())
