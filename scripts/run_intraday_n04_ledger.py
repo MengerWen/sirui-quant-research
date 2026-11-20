@@ -320,11 +320,12 @@ def main():
     require(args.control.is_dir() and not args.control.is_symlink(), 'Control root must already be admitted')
     _, control, output, objects, admission = verify_context(args, run_name='n04-p1', output_limit=OUTPUT_LIMIT)
     final = output / 'manifest.json'
-    old = objects.read_json(final, optional=True)
+    publication = ObjectPublication.for_path(final)
+    old = publication.read_json(final, optional=True)
     if old is not None:
         require(old['revision'] == args.revision and old['stock_pct'] == args.stock_pct, 'Run identity differs')
         for record in old['artifacts'].values():
-            require(objects.readback_sha256(record['path']) == record['sha256'], 'Published payload differs')
+            require(publication.readback_sha256(record['path']) == record['sha256'], 'Published payload differs')
         print(json.dumps({'complete': str(final), 'reused': True}))
         return
     pa.set_cpu_count(2)
