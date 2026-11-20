@@ -11,6 +11,9 @@
 extern "C" __m512d __svml_exp28_ha(__m512d);
 extern "C" __m512d __svml_exp8_ha(__m512d);
 extern "C" __m512d __svml_log8_ha(__m512d);
+#ifdef SZSE344_F40_MATCHING
+extern "C" __m512d __svml_expm18_ha(__m512d);
+#endif
 #endif
 
 namespace szse344 {
@@ -85,6 +88,12 @@ inline void phase_exp([[maybe_unused]] std::span<double> values) {
     require_frozen_svml();
 #endif
 }
+
+#ifdef SZSE344_F40_MATCHING
+inline void numpy_expm1(std::span<double> values) {
+    unary<__svml_expm18_ha, 1>(values);
+}
+#endif
 
 }  // namespace opening_math
 }  // namespace szse344

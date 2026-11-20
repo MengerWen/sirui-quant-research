@@ -36,6 +36,7 @@ REPLAY_SOURCES = (SOURCE.with_name("opening_replay.cpp"), SOURCE.with_name("open
 F40_SOURCES = (SOURCE.with_name("opening_f40.cpp"), SOURCE.with_name("opening_f40.hpp"))
 F40_MATCHING_SOURCES = (SOURCE.with_name("opening_f40_matching.cpp"), SOURCE.with_name("opening_f40_matching.hpp"))
 SCIPY_LSAP_VERSION = "1.18.0"
+F40_SVML_EXPM1 = {"linux/avx512/svml_z0_expm1_d_ha.s": "fbe1d10456ca98fd600203802c6eda843baf1d488bccb51378f8eb96399f06f3"}
 SCIPY_LSAP_FILES = {
     "rectangular_lsap.cpp": "73d78155990732311a116bc04f7f64d874c0f3793172e9aab12a476cb3d15c2c",
     "rectangular_lsap.h": "12127316115bb13a2927e84f532d09428a86a5cbf8f41e9773f0c3e0e1293197",
@@ -105,6 +106,8 @@ def build(output, compiler, *, with_candidates=False, svml_source=None, pocketff
         expected_files = dict(DEPTH_SVML_FILES)
         if with_candidates:
             expected_files.update(SVML_FILES)
+        if lsap:
+            expected_files.update(F40_SVML_EXPM1)
         files = {name: sha256(svml_source / name) for name in expected_files}
         if files != expected_files:
             raise ValueError("math sources differ from the frozen NumPy SVML inputs")
@@ -210,6 +213,7 @@ def check_assignment_dependency(manifest):
     if (not lsap or lsap["version"] != scipy.__version__ or lsap["version"] != SCIPY_LSAP_VERSION
             or lsap["files"] != SCIPY_LSAP_FILES
             or lsap["sources"] != {path.name: sha256(path) for path in F40_MATCHING_SOURCES}
+            or any(manifest["depth_svml"]["files"].get(name) != value for name, value in F40_SVML_EXPM1.items())
             or {name: sha256(Path(lsap["source"]) / name) for name in SCIPY_LSAP_FILES} != SCIPY_LSAP_FILES):
         raise ValueError("F40 assignment comparison requires the verified dense solver")
 
@@ -909,12 +913,12 @@ def compare_f40_episodes(exe, day, code, tables, page_rows, *, runtime, candidat
         native_wall_seconds=native_seconds, python_wall_seconds=reference_seconds,
         output_sha256=hashlib.sha256(result).hexdigest(), episode_wall_seconds=wall, episode_event_gate=event_gap)
     if candidate_comparison:
-        receipt["candidates"] = compare_f40_candidates(exe, day, code, payload, replay.lifecycle, episodes, runtime,
+        receipt["candidates"] = compare_f40_candidates(exe, day, code, payload, replay.lifecycle, episodes, runtime, window,
             assignment_budget=assignment_budget)
     return receipt
 
 
-def compare_f40_candidates(exe, day, code, payload, lifecycle, episodes, runtime, *, assignment_budget):
+def compare_f40_candidates(exe, day, code, payload, lifecycle, episodes, runtime, window, *, assignment_budget):
     from algobench.formal_price_units import resolve_quote_tick_metadata
     from algobench.formal_structural_calibration import StructuralCalibrationParameters, build_f40_candidates
 
@@ -973,30 +977,57 @@ def compare_f40_candidates(exe, day, code, payload, lifecycle, episodes, runtime
         python_wall_seconds=reference_seconds, native_wall_seconds=elapsed, output_sha256=hashlib.sha256(output).hexdigest())
     if assignment_budget:
         receipt["matching"] = compare_f40_matching(exe, payload, episodes, lifecycle, params, units,
-                                                   inputs, assignment_budget)
+            inputs, assignment_budget, window=window, length_scale=gates["theta40_L"])
     return receipt
 
 
-def compare_f40_matching(exe, payload, episodes, lifecycle, parameters, units, inputs, budget):
-    from algobench.formal_f40_stages import match_f40_sources
+def compare_f40_matching(exe, payload, episodes, lifecycle, parameters, units, inputs, budget, *, window, length_scale):
+    from algobench.formal_aggregation import AggregationContext, HorizonSpec, factor_observability
+    from algobench.formal_f40_stages import match_f40_sources, score_f40_paths
 
     started = time.perf_counter()
     expected, telemetry = match_f40_sources(episodes, lifecycle, parameters, raw_units_per_tick=units)
+    scores, evidence = score_f40_paths(expected, episodes, lifecycle.order_id.to_numpy(np.int64), theta_length=length_scale)
+    context = AggregationContext.from_lifecycle(lifecycle)
+    anchors = lifecycle.set_index("order_id").submit_ts.copy()
+    if not evidence.empty:
+        evidence["anchor_ts"] = anchors.reindex(evidence.replacement_order_id).to_numpy()
+        path_ends = evidence.groupby("path_id", sort=False).anchor_ts.max()
+        for name in ("source_order_id", "replacement_order_id"):
+            membership = evidence[["path_id", name]].drop_duplicates(name)
+            anchors.loc[membership[name]] = path_ends.reindex(membership.path_id).to_numpy()
+    horizon = HorizonSpec("f40", "chain_end_ts", parameters.theta_wall_seconds, p=parameters.p)
+    visible = (factor_observability(anchors, horizon, window_spec=window).to_numpy(bool)
+               & context.lifecycle_quality_mask)
+    factors = directional_reference(context, np.where(visible, scores, 0.0)[:, None], visible[:, None])
     reference_seconds = time.perf_counter()-started
+    horizon_ns = min(pd.Timedelta(seconds=horizon.horizon_seconds).value, 300_000_000_001)
     started = time.perf_counter()
-    result = run_page(exe, payload, ("opening-f40-matching", *inputs, str(budget)), timeout=240)
+    result = run_page(exe, payload, ("opening-f40-matching", *inputs, *map(str, (budget, length_scale, horizon_ns))),
+                      timeout=240)
     elapsed = time.perf_counter()-started
     with pa.ipc.open_stream(result) as stream:
-        actual = stream.read_all()
-    metadata = {k.decode(): int(v) for k, v in actual.schema.metadata.items()}
+        packet = stream.read_all()
+    if packet.num_rows != 1 or packet.column_names != ["matched", "f40"]:
+        raise ValueError("F40 native assignment and factor output envelope differs")
+    actual, rows = [pa.RecordBatch.from_struct_array(packet[name][0].values) for name in packet.column_names]
+    metadata = {k.decode(): int(v) for k, v in packet.schema.metadata.items()}
     if metadata["eligible"] != telemetry["candidates"] or metadata["positive"] != telemetry["retained_candidates"]:
         raise ValueError("F40 full assignment graph counts differ")
     if len(expected) != actual.num_rows:
         raise ValueError(f"F40 global assignment cardinality differs: native={actual.num_rows}, reference={len(expected)}")
+    if actual.column_names != ["episode_id", "episode_end_seq", "replacement_order_id", "replacement_submit_seq", "W"]:
+        raise ValueError("F40 matched edge schema differs")
     for name in actual.column_names:
         dtype = np.float64 if name == "W" else np.int64
-        compare_numeric("F40 matched " + name, expected[name].to_numpy(dtype), actual[name].combine_chunks().to_numpy())
-    return dict(rows=actual.num_rows, graph=metadata, graph_budget_bytes=budget, native_wall_seconds=elapsed,
+        compare_numeric("F40 matched " + name, expected[name].to_numpy(dtype), actual[name].to_numpy())
+    if metadata["valid_paths"] != evidence.path_id.nunique():
+        raise ValueError("F40 valid simple path count differs")
+    if rows.num_rows != 2 or rows.column_names != [name for name in factors if name != "factor_index"]:
+        raise ValueError("F40 direction output schema differs")
+    for name in rows.column_names:
+        compare_numeric("F40 direction " + name, np.asarray(factors[name]), rows[name].to_numpy())
+    return dict(rows=actual.num_rows, factor_columns=rows.num_rows, graph=metadata, graph_budget_bytes=budget, native_wall_seconds=elapsed,
         python_wall_seconds=reference_seconds, output_sha256=hashlib.sha256(result).hexdigest())
 
 

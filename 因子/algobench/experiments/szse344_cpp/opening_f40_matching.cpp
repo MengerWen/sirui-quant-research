@@ -1,8 +1,10 @@
 #include "opening_f40_matching.hpp"
+#include "opening_math.hpp"
 
 #include "rectangular_lsap.h"
 
 #include <algorithm>
+#include <cmath>
 #include <limits>
 #include <numeric>
 #include <stdexcept>
@@ -200,6 +202,93 @@ F40Matching match_f40_opening(std::span<const Event> events, const ReplayPlan& p
         return std::tie(a.episode_end_seq, a.replacement_submit_seq, a.replacement_order_id)
              < std::tie(b.episode_end_seq, b.replacement_submit_seq, b.replacement_order_id);
     });
+    return result;
+}
+
+OpeningF40Factors score_f40_opening(std::span<const Event> events, const ReplayPlan& plan, std::int64_t day,
+    std::span<const F40Episode> episodes, const F40Matching& matching, double length_scale, std::int64_t horizon_ns) {
+    if (!std::isfinite(length_scale) || length_scale <= 0 || horizon_ns < 0 || horizon_ns > 300000000001LL) {
+        throw std::invalid_argument("invalid frozen F40 path scale or horizon");
+    }
+    const auto start = day + (9 * 3600 + 30 * 60) * 1000000000LL;
+    const auto end = start + 300000000000LL;
+    std::vector<std::int64_t> anchors(plan.orders.size(), -1);
+    std::unordered_map<std::int64_t, Position> owner;
+    for (std::size_t i = 0; i < plan.orders.size(); ++i) {
+        const auto& order = plan.orders[i];
+        const auto& event = events[order.event];
+        const bool projected = order.terminal || order.visibility == Visibility::immediate_no_residual;
+        if (event.timestamp >= start && (!projected || order.initial_quantity > 0)) {
+            owner.emplace(event.id, static_cast<Position>(i));
+            anchors[i] = event.timestamp;
+        }
+    }
+    struct Path {
+        std::vector<Position> nodes;
+        std::vector<double> strengths;
+        std::int64_t end = -1;
+    };
+    std::vector<Position> parent(plan.orders.size());
+    std::iota(parent.begin(), parent.end(), 0);
+    std::vector<std::size_t> incoming(parent.size()), outgoing(parent.size());
+    for (const auto& edge : matching.selected) {
+        const auto from = owner.at(episodes[edge.episode_id].order_id);
+        const auto to = owner.at(edge.replacement_order_id);
+        const auto a = root(parent, from), b = root(parent, to);
+        parent[std::max(a, b)] = std::min(a, b);
+        ++incoming[to];
+        ++outgoing[from];
+    }
+    std::unordered_map<Position, Path> paths;
+    for (const auto& edge : matching.selected) {
+        const auto from = owner.at(episodes[edge.episode_id].order_id);
+        const auto to = owner.at(edge.replacement_order_id);
+        auto& path = paths[root(parent, from)];
+        path.strengths.push_back(edge.weight);
+        path.end = std::max(path.end, anchors[to]);
+    }
+    for (std::size_t i = 0; i < parent.size(); ++i) {
+        if (incoming[i] || outgoing[i]) {
+            paths.at(root(parent, static_cast<Position>(i))).nodes.push_back(static_cast<Position>(i));
+        }
+    }
+    OpeningF40Factors result{static_cast<std::int64_t>(owner.size()), 0, {}};
+    std::vector<double> scores(parent.size());
+    for (auto& entry : paths) {
+        auto& path = entry.second;
+        if (path.strengths.size()+1 != path.nodes.size()
+                || !std::all_of(path.nodes.begin(), path.nodes.end(), [&](auto slot) {
+                    return incoming[slot] <= 1 && outgoing[slot] <= 1;
+                })) continue;
+        ++result.valid_paths;
+        opening_math::depth_log(path.strengths);
+        const auto n = static_cast<double>(path.strengths.size());
+        double quality = (0.0 + opening_math::numpy_pairwise_sum(path.strengths)) / n;
+        double length = -n / length_scale;
+        opening_math::phase_exp({&quality, 1});
+        opening_math::numpy_expm1({&length, 1});
+        const auto value = quality * -length;
+        for (auto slot : path.nodes) {
+            anchors[slot] = path.end;
+            scores[slot] = value;
+        }
+    }
+    std::array<std::vector<double>, 2> contributions;
+    for (std::size_t slot = 0; slot < parent.size(); ++slot) {
+        const auto anchor = anchors[slot];
+        if (anchor < start) continue;
+        const auto side = plan.orders[slot].side == Side::buy ? 0 : 1;
+        const bool observed = anchor < end && anchor <= end-horizon_ns;
+        ++result.sides[side].orders;
+        result.sides[side].observable += observed;
+        contributions[side].push_back(observed ? scores[slot] : 0.0);
+    }
+    for (std::size_t side = 0; side < result.sides.size(); ++side) {
+        auto& factor = result.sides[side];
+        factor.numerator = 0.0 + opening_math::numpy_pairwise_sum(contributions[side]);
+        factor.value = result.denominator ? factor.numerator / static_cast<double>(result.denominator)
+            : std::numeric_limits<double>::quiet_NaN();
+    }
     return result;
 }
 

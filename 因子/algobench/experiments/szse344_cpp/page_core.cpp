@@ -310,6 +310,16 @@ std::shared_ptr<arrow::RecordBatch> encode_opening_depth(const std::vector<Event
     return batch;
 }
 
+#if defined(SZSE344_OPENING_PHASE) || defined(SZSE344_F40_MATCHING)
+std::shared_ptr<arrow::Array> source_rows(const arrow::RecordBatch& batch) {
+    arrow::Int32Builder offsets;
+    checked(offsets.Append(0));
+    checked(offsets.Append(static_cast<std::int32_t>(batch.num_rows())));
+    const auto values = checked(arrow::StructArray::Make(batch.columns(), batch.schema()->fields()));
+    return checked(arrow::ListArray::FromArrays(*checked(offsets.Finish()), *values));
+}
+#endif
+
 #ifdef SZSE344_OPENING_PHASE
 std::shared_ptr<arrow::RecordBatch> encode_opening_phase(const std::vector<Event>& events,
                                                        const szse344::ReplayPlan& plan, std::int64_t day) {
@@ -337,14 +347,6 @@ std::shared_ptr<arrow::RecordBatch> encode_opening_phase(const std::vector<Event
         checked(values.Finish())));
     return checked(batch->AddColumn(batch->num_columns(), arrow::field("n_eff", arrow::float64()),
         checked(effective.Finish())));
-}
-
-std::shared_ptr<arrow::Array> source_rows(const arrow::RecordBatch& batch) {
-    arrow::Int32Builder offsets;
-    checked(offsets.Append(0));
-    checked(offsets.Append(static_cast<std::int32_t>(batch.num_rows())));
-    const auto values = checked(arrow::StructArray::Make(batch.columns(), batch.schema()->fields()));
-    return checked(arrow::ListArray::FromArrays(*checked(offsets.Finish()), *values));
 }
 
 std::shared_ptr<arrow::RecordBatch> encode_opening_auxiliary(const std::vector<Event>& events,
@@ -451,6 +453,8 @@ std::shared_ptr<arrow::RecordBatch> encode_f40_matching(const std::vector<Event>
         parse_number<double>(config[0]), parse_number<std::int64_t>(config[1]));
     const auto result = szse344::match_f40_opening(events, plan, day, episodes, f40_candidate_options(config),
         parse_number<std::int64_t>(config[11]));
+    const auto factors = szse344::score_f40_opening(events, plan, day, episodes, result,
+        parse_number<double>(config[12]), parse_number<std::int64_t>(config[13]));
     IntegerBatch keys{"episode_id", "episode_end_seq", "replacement_order_id", "replacement_submit_seq"};
     arrow::DoubleBuilder weights;
     for (const auto& row : result.selected) {
@@ -458,13 +462,28 @@ std::shared_ptr<arrow::RecordBatch> encode_f40_matching(const std::vector<Event>
         checked(weights.Append(row.weight));
     }
     const auto batch = keys.finish();
-    const auto values = checked(batch->AddColumn(batch->num_columns(), arrow::field("W", arrow::float64()),
-        checked(weights.Finish())));
-    return values->ReplaceSchemaMetadata(arrow::key_value_metadata(
-        {"eligible", "positive", "components", "maximum_component_edges"},
+    const auto edges = source_rows(*checked(batch->AddColumn(batch->num_columns(), arrow::field("W", arrow::float64()),
+        checked(weights.Finish()))));
+    IntegerBatch audit{"direction", "denominator", "side_orders", "observable"};
+    arrow::DoubleBuilder column, numerator;
+    for (std::int64_t side = 0; side < 2; ++side) {
+        const auto& factor = factors.sides[side];
+        audit.append({side, factors.denominator, factor.orders, factor.observable});
+        checked(column.Append(factor.value));
+        checked(numerator.Append(factor.numerator));
+    }
+    auto rows = audit.finish();
+    rows = checked(rows->AddColumn(rows->num_columns(), arrow::field("value", arrow::float64()), checked(column.Finish())));
+    rows = checked(rows->AddColumn(rows->num_columns(), arrow::field("numerator", arrow::float64()), checked(numerator.Finish())));
+    const auto directions = source_rows(*rows);
+    const auto metadata = arrow::key_value_metadata(
+        {"eligible", "positive", "components", "maximum_component_edges", "valid_paths"},
         {std::to_string(result.scans[0].eligible + result.scans[1].eligible),
          std::to_string(result.scans[0].positive + result.scans[1].positive),
-         std::to_string(result.components), std::to_string(result.maximum_component_edges)}));
+         std::to_string(result.components), std::to_string(result.maximum_component_edges),
+         std::to_string(factors.valid_paths)});
+    return arrow::RecordBatch::Make(arrow::schema({arrow::field("matched", edges->type(), false),
+        arrow::field("f40", directions->type(), false)}, metadata), 1, {edges, directions});
 }
 #endif
 
@@ -627,7 +646,7 @@ int option_count(std::string_view mode) {
     if (mode == "opening-chains") return 12;
     if (mode == "opening-f40-candidates") return 12;
 #ifdef SZSE344_F40_MATCHING
-    if (mode == "opening-f40-matching") return 12;
+    if (mode == "opening-f40-matching") return 14;
 #endif
 #endif
 #ifdef SZSE344_OPENING_PHASE
