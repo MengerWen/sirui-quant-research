@@ -1,0 +1,570 @@
+{
+  "schema_version": "szse344-native-development-evidence-v1",
+  "runs": {
+    "p75-binding-signed-r02": {
+      "guard": {
+        "path": "/home/wangly/hdd-store/outputs/sirui/algobench/reports/guard/szse344-four-sources-p75-binding-signed-r02_20261120T052903Z_ae45cd0e7e24414cafddd9069878ba2f.json",
+        "sha256": "92cf6da061fbfc338baacb8619f7c618a348d1a6d973585c628517c776f66420",
+        "timing": {
+          "active_wall_seconds": 74.68825006857514,
+          "boundary": "before child process creation through command exit; active clock excludes confirmed trading freezes",
+          "command": [
+            "/tmp/wangly-sirui-server-environment/ca84a8498b019bf0/venv/bin/python",
+            "scripts/run_szse344_cpp_aux_day.py",
+            "--build",
+            "/tmp/wangly-szse344-cpp-20261120-01a1f4b7/opening-four-sources-build-r10",
+            "--reference",
+            "/home/wangly/.local/state/sirui/szse344-cpp-20261120-01a1f4b7/a-fresh-reference.json",
+            "--input-preflight",
+            "/home/wangly/.local/state/sirui/szse-incremental-completion-20261101-01a195fc/compat-inputs-r04/input-preflight.json",
+            "--resource-config",
+            "因子/algobench/configs/szse_model328_resources_incremental_v1.json",
+            "--runtime",
+            "/home/wangly/hdd-store/outputs/sirui/szse-t1-structural-20261026/structural-601-v8/runtime_parameters.json",
+            "--output",
+            "/tmp/wangly-szse344-cpp-20261120-01a1f4b7/szse344-four-sources-p75-binding-signed-r02",
+            "--date",
+            "2026-03-19",
+            "--driver",
+            "binding",
+            "--include-old",
+            "--verify-signed-inputs"
+          ],
+          "end_epoch": 1795152618.5020096,
+          "exit_code": 0,
+          "raw_wall_seconds": 74.6882404293865,
+          "schema_version": "guard-business-command-timing-v1",
+          "start_epoch": 1795152543.8137672
+        },
+        "resources": {
+          "average_effective_cores": 8.581735345029664,
+          "cpu_system_seconds": 83.418188,
+          "cpu_throttled_seconds": 0.393884,
+          "cpu_usage_seconds": 645.319063,
+          "cpu_user_seconds": 561.900875,
+          "io_read_bytes": 0,
+          "io_read_operations": 912928,
+          "io_write_bytes": 8192,
+          "io_write_operations": 991910,
+          "memory_current_end_bytes": 56254464,
+          "memory_peak_bytes": 9062117376,
+          "swap_peak_bytes": 0,
+          "wall_seconds": 75.19680310040712
+        }
+      },
+      "date": "2026-03-19",
+      "driver": "binding",
+      "accepted": true,
+      "coverage": "full_pool",
+      "signed_input_comparison": {
+        "compared_stocks": 2878,
+        "different_stocks": [],
+        "no_data_stocks": 6,
+        "reference_input_sha256": "0eb96042a688633d6eb53a7b5961c33fd608238223bd278a40310365b7e5bf41",
+        "uncovered_nonempty": []
+      },
+      "revision": "b4ac9e2fc133a49da9a5b139c8604d4edd6aacef",
+      "library_sha256": "5c4814c61f0d352afc4acca7cb147feb73232b6485d57dc18fb6712bcad157e6",
+      "panel_ready_seconds": 56.56904141232371,
+      "comparison_complete_seconds": 71.61622896231711,
+      "path": "/tmp/wangly-szse344-cpp-20261120-01a1f4b7/szse344-four-sources-p75-binding-signed-r02/comparison.json",
+      "sha256": "71518517393df45cb352ad5308f27b630c54f1b445c300a0cc20a7c4f4bc56f5",
+      "sources": {
+        "cancel_buy": {
+          "rows": 2884,
+          "columns": 24,
+          "difference": null,
+          "panel_sha256": "2bf8e7d5a4320c187a1db75744aa08f096d5fdeee6b2a8ce684c84deb5ec142a",
+          "reference_sha256": "2bf8e7d5a4320c187a1db75744aa08f096d5fdeee6b2a8ce684c84deb5ec142a"
+        },
+        "cancel_sell": {
+          "rows": 2884,
+          "columns": 24,
+          "difference": null,
+          "panel_sha256": "4c3775604880ff8debbde5472dc3a89431f95395ce7db719a5622a07c0d53766",
+          "reference_sha256": "4c3775604880ff8debbde5472dc3a89431f95395ce7db719a5622a07c0d53766"
+        },
+        "depth": {
+          "rows": 2884,
+          "columns": 24,
+          "difference": null,
+          "panel_sha256": "88aba6b87fe58628c63bfecc36da2245b38f100d7d22b740dc4d3648649e9244",
+          "reference_sha256": "88aba6b87fe58628c63bfecc36da2245b38f100d7d22b740dc4d3648649e9244"
+        },
+        "model344": {
+          "rows": 2884,
+          "columns": 344,
+          "difference": null,
+          "panel_sha256": "7381539040f0ea847f95c01e360c6344149151e4e3dcf4e7471114a4155cf0d1",
+          "reference_sha256": "7381539040f0ea847f95c01e360c6344149151e4e3dcf4e7471114a4155cf0d1"
+        },
+        "old": {
+          "rows": 2884,
+          "columns": 272,
+          "difference": null,
+          "panel_sha256": "75b233022ea551932431d6659706b9e2561d126c6740c8cca1aba8f57da594cd",
+          "reference_sha256": "75b233022ea551932431d6659706b9e2561d126c6740c8cca1aba8f57da594cd"
+        }
+      }
+    },
+    "p75-single-worker-r01": {
+      "guard": {
+        "path": "/home/wangly/hdd-store/outputs/sirui/algobench/reports/guard/szse344-four-sources-p75-single-worker-r01_20261120T053019Z_e3220352b32d41c188c6fa4f1448648e.json",
+        "sha256": "26429f3d9073b289fe522fb6b2b4f1608ee87b127e84d58027e4420cc8e0f845",
+        "timing": {
+          "active_wall_seconds": 17.29998538084328,
+          "boundary": "before child process creation through command exit; active clock excludes confirmed trading freezes",
+          "command": [
+            "/tmp/wangly-sirui-server-environment/ca84a8498b019bf0/venv/bin/python",
+            "scripts/run_szse344_cpp_aux_day.py",
+            "--build",
+            "/tmp/wangly-szse344-cpp-20261120-01a1f4b7/opening-four-sources-build-r10",
+            "--reference",
+            "/home/wangly/.local/state/sirui/szse344-cpp-20261120-01a1f4b7/a-fresh-reference.json",
+            "--input-preflight",
+            "/home/wangly/.local/state/sirui/szse-incremental-completion-20261101-01a195fc/compat-inputs-r04/input-preflight.json",
+            "--resource-config",
+            "因子/algobench/configs/szse_model328_resources_incremental_v1.json",
+            "--runtime",
+            "/home/wangly/hdd-store/outputs/sirui/szse-t1-structural-20261026/structural-601-v8/runtime_parameters.json",
+            "--output",
+            "/tmp/wangly-szse344-cpp-20261120-01a1f4b7/szse344-four-sources-p75-single-worker-r01",
+            "--date",
+            "2026-03-19",
+            "--driver",
+            "native-stream",
+            "--include-old",
+            "--native-workers",
+            "1",
+            "--sample-codes",
+            "000001",
+            "002085",
+            "300059",
+            "001391",
+            "--verify-signed-inputs"
+          ],
+          "end_epoch": 1795152636.5708187,
+          "exit_code": 0,
+          "raw_wall_seconds": 17.29997570067644,
+          "schema_version": "guard-business-command-timing-v1",
+          "start_epoch": 1795152619.270841
+        },
+        "resources": {
+          "average_effective_cores": 0.993794232948535,
+          "cpu_system_seconds": 2.334742,
+          "cpu_throttled_seconds": 0,
+          "cpu_usage_seconds": 17.4228,
+          "cpu_user_seconds": 15.088059,
+          "io_read_bytes": 0,
+          "io_read_operations": 34260,
+          "io_write_bytes": 8192,
+          "io_write_operations": 39661,
+          "memory_current_end_bytes": 24748032,
+          "memory_peak_bytes": 5159108608,
+          "swap_peak_bytes": 0,
+          "wall_seconds": 17.53159700706601
+        }
+      },
+      "date": "2026-03-19",
+      "driver": "native-stream",
+      "accepted": true,
+      "coverage": "sample",
+      "signed_input_comparison": {
+        "compared_stocks": 4,
+        "different_stocks": [],
+        "no_data_stocks": 0,
+        "reference_input_sha256": "b2ceb3b3e851cdfd419575d86f7b921898677a1d0b6808587e53d1c0ebba533b",
+        "uncovered_nonempty": []
+      },
+      "revision": "b4ac9e2fc133a49da9a5b139c8604d4edd6aacef",
+      "library_sha256": "5c4814c61f0d352afc4acca7cb147feb73232b6485d57dc18fb6712bcad157e6",
+      "panel_ready_seconds": 0.783185476437211,
+      "comparison_complete_seconds": 14.712865279987454,
+      "path": "/tmp/wangly-szse344-cpp-20261120-01a1f4b7/szse344-four-sources-p75-single-worker-r01/comparison.json",
+      "sha256": "dec66c96ace71cb0f764cbe3348b9ec95a78de52c91599b50cfe55e6e176c835",
+      "sources": {
+        "cancel_buy": {
+          "rows": 4,
+          "columns": 24,
+          "difference": null,
+          "panel_sha256": "63b2b2958e908744c96bbab21aa0ca5c5ccf4e3dd1e324270e05027359651be5",
+          "reference_sha256": "2bf8e7d5a4320c187a1db75744aa08f096d5fdeee6b2a8ce684c84deb5ec142a"
+        },
+        "cancel_sell": {
+          "rows": 4,
+          "columns": 24,
+          "difference": null,
+          "panel_sha256": "cf13d6c7f84c6e4b291fbca9b9bd6522926c7050cf8e7779199154f483e2bdc1",
+          "reference_sha256": "4c3775604880ff8debbde5472dc3a89431f95395ce7db719a5622a07c0d53766"
+        },
+        "depth": {
+          "rows": 4,
+          "columns": 24,
+          "difference": null,
+          "panel_sha256": "aae5bb3562753571777680af6767047e3c99b408e150a51c1ff65f4c84c5377b",
+          "reference_sha256": "88aba6b87fe58628c63bfecc36da2245b38f100d7d22b740dc4d3648649e9244"
+        },
+        "model344": {
+          "rows": 4,
+          "columns": 344,
+          "difference": null,
+          "panel_sha256": "7e38e716aeff1a778e78e0bc6236e186f9a274e655411290fb8282126ec04d23",
+          "reference_sha256": "7381539040f0ea847f95c01e360c6344149151e4e3dcf4e7471114a4155cf0d1"
+        },
+        "old": {
+          "rows": 4,
+          "columns": 272,
+          "difference": null,
+          "panel_sha256": "bf88304c0c6940e8b5997a25ebe44d577b319413fa5a1c6d89e83902acb33587",
+          "reference_sha256": "75b233022ea551932431d6659706b9e2561d126c6740c8cca1aba8f57da594cd"
+        }
+      }
+    },
+    "p75-native-stream-signed-r01": {
+      "guard": {
+        "path": "/home/wangly/hdd-store/outputs/sirui/algobench/reports/guard/szse344-four-sources-p75-native-stream-signed-r01_20261120T053037Z_b1dfe8609be44920a7e990b5b8e8fb52.json",
+        "sha256": "91fea68b1c3f59b86bf43be3e2ae8bcb39688dbdd51a90bec480c317b2297f85",
+        "timing": {
+          "active_wall_seconds": 61.73305985331535,
+          "boundary": "before child process creation through command exit; active clock excludes confirmed trading freezes",
+          "command": [
+            "/tmp/wangly-sirui-server-environment/ca84a8498b019bf0/venv/bin/python",
+            "scripts/run_szse344_cpp_aux_day.py",
+            "--build",
+            "/tmp/wangly-szse344-cpp-20261120-01a1f4b7/opening-four-sources-build-r10",
+            "--reference",
+            "/home/wangly/.local/state/sirui/szse344-cpp-20261120-01a1f4b7/a-fresh-reference.json",
+            "--input-preflight",
+            "/home/wangly/.local/state/sirui/szse-incremental-completion-20261101-01a195fc/compat-inputs-r04/input-preflight.json",
+            "--resource-config",
+            "因子/algobench/configs/szse_model328_resources_incremental_v1.json",
+            "--runtime",
+            "/home/wangly/hdd-store/outputs/sirui/szse-t1-structural-20261026/structural-601-v8/runtime_parameters.json",
+            "--output",
+            "/tmp/wangly-szse344-cpp-20261120-01a1f4b7/szse344-four-sources-p75-native-stream-signed-r01",
+            "--date",
+            "2026-03-19",
+            "--driver",
+            "native-stream",
+            "--include-old",
+            "--verify-signed-inputs"
+          ],
+          "end_epoch": 1795152698.8614492,
+          "exit_code": 1,
+          "raw_wall_seconds": 61.73304280266166,
+          "schema_version": "guard-business-command-timing-v1",
+          "start_epoch": 1795152637.1284037
+        },
+        "resources": {
+          "average_effective_cores": 8.1422827951585,
+          "cpu_system_seconds": 77.035609,
+          "cpu_throttled_seconds": 0,
+          "cpu_usage_seconds": 505.780653,
+          "cpu_user_seconds": 428.745045,
+          "io_read_bytes": 0,
+          "io_read_operations": 379791,
+          "io_write_bytes": 8192,
+          "io_write_operations": 979312,
+          "memory_current_end_bytes": 50024448,
+          "memory_peak_bytes": 5834158080,
+          "swap_peak_bytes": 0,
+          "wall_seconds": 62.11779493838549
+        }
+      },
+      "date": "2026-03-19",
+      "driver": "native-stream",
+      "accepted": false,
+      "coverage": "full_pool",
+      "signed_input_comparison": {
+        "compared_stocks": 2878,
+        "different_stocks": [
+          "300658"
+        ],
+        "no_data_stocks": 6,
+        "reference_input_sha256": "0eb96042a688633d6eb53a7b5961c33fd608238223bd278a40310365b7e5bf41",
+        "uncovered_nonempty": []
+      },
+      "revision": "b4ac9e2fc133a49da9a5b139c8604d4edd6aacef",
+      "library_sha256": "5c4814c61f0d352afc4acca7cb147feb73232b6485d57dc18fb6712bcad157e6",
+      "panel_ready_seconds": 43.92429721169174,
+      "comparison_complete_seconds": 58.768634267151356,
+      "path": "/tmp/wangly-szse344-cpp-20261120-01a1f4b7/szse344-four-sources-p75-native-stream-signed-r01/comparison.json",
+      "sha256": "0855f20f90e0a0f872e9913bbc6d43cb334b45e87284ae48e260a0b173c99b4c",
+      "sources": {
+        "cancel_buy": {
+          "rows": 2884,
+          "columns": 24,
+          "difference": null,
+          "panel_sha256": "2bf8e7d5a4320c187a1db75744aa08f096d5fdeee6b2a8ce684c84deb5ec142a",
+          "reference_sha256": "2bf8e7d5a4320c187a1db75744aa08f096d5fdeee6b2a8ce684c84deb5ec142a"
+        },
+        "cancel_sell": {
+          "rows": 2884,
+          "columns": 24,
+          "difference": null,
+          "panel_sha256": "4c3775604880ff8debbde5472dc3a89431f95395ce7db719a5622a07c0d53766",
+          "reference_sha256": "4c3775604880ff8debbde5472dc3a89431f95395ce7db719a5622a07c0d53766"
+        },
+        "depth": {
+          "rows": 2884,
+          "columns": 24,
+          "difference": null,
+          "panel_sha256": "88aba6b87fe58628c63bfecc36da2245b38f100d7d22b740dc4d3648649e9244",
+          "reference_sha256": "88aba6b87fe58628c63bfecc36da2245b38f100d7d22b740dc4d3648649e9244"
+        },
+        "model344": {
+          "rows": 2884,
+          "columns": 344,
+          "difference": null,
+          "panel_sha256": "7381539040f0ea847f95c01e360c6344149151e4e3dcf4e7471114a4155cf0d1",
+          "reference_sha256": "7381539040f0ea847f95c01e360c6344149151e4e3dcf4e7471114a4155cf0d1"
+        },
+        "old": {
+          "rows": 2884,
+          "columns": 272,
+          "difference": null,
+          "panel_sha256": "75b233022ea551932431d6659706b9e2561d126c6740c8cca1aba8f57da594cd",
+          "reference_sha256": "75b233022ea551932431d6659706b9e2561d126c6740c8cca1aba8f57da594cd"
+        }
+      }
+    },
+    "2024-03-20-c-full-r03": {
+      "guard": {
+        "path": "/home/wangly/hdd-store/outputs/sirui/algobench/reports/guard/szse344-four-sources-2024-03-20-c-full-r03_20261120T054118Z_c7e5d75ea64b44b5a82fd3f0672bec6a.json",
+        "sha256": "f1be641a212be166b934983e22a6202abb5b5b790b6a66a65e24723043433cad",
+        "timing": {
+          "active_wall_seconds": 45.56179640069604,
+          "boundary": "before child process creation through command exit; active clock excludes confirmed trading freezes",
+          "command": [
+            "/tmp/wangly-sirui-server-environment/ca84a8498b019bf0/venv/bin/python",
+            "scripts/run_szse344_cpp_aux_day.py",
+            "--build",
+            "/tmp/wangly-szse344-cpp-20261120-01a1f4b7/opening-four-sources-build-r12",
+            "--reference-collection",
+            "reports/2026-11/2026-11-01-szse-incremental-completion-evidence/result-collection-final.json",
+            "--input-preflight",
+            "/home/wangly/.local/state/sirui/szse-incremental-completion-20261101-01a195fc/compat-inputs-r04/input-preflight.json",
+            "--resource-config",
+            "因子/algobench/configs/szse_model328_resources_incremental_v1.json",
+            "--runtime",
+            "/home/wangly/hdd-store/outputs/sirui/szse-t1-structural-20261026/structural-601-v8/runtime_parameters.json",
+            "--output",
+            "/tmp/wangly-szse344-cpp-20261120-01a1f4b7/szse344-four-sources-2024-03-20-c-full-r03",
+            "--date",
+            "2024-03-20",
+            "--driver",
+            "native-stream",
+            "--include-old",
+            "--verify-signed-inputs"
+          ],
+          "end_epoch": 1795153323.9295237,
+          "exit_code": 1,
+          "raw_wall_seconds": 45.561784479767084,
+          "schema_version": "guard-business-command-timing-v1",
+          "start_epoch": 1795153278.3677378
+        },
+        "resources": {
+          "average_effective_cores": 4.974433714835234,
+          "cpu_system_seconds": 69.991339,
+          "cpu_throttled_seconds": 0,
+          "cpu_usage_seconds": 226.788052,
+          "cpu_user_seconds": 156.796713,
+          "io_read_bytes": 0,
+          "io_read_operations": 267717,
+          "io_write_bytes": 8192,
+          "io_write_operations": 629605,
+          "memory_current_end_bytes": 57036800,
+          "memory_peak_bytes": 2971873280,
+          "swap_peak_bytes": 0,
+          "wall_seconds": 45.590727508068085
+        }
+      },
+      "date": "2024-03-20",
+      "driver": "native-stream",
+      "accepted": false,
+      "coverage": "full_pool",
+      "signed_input_comparison": {
+        "compared_stocks": 2841,
+        "different_stocks": [
+          "000048",
+          "002340"
+        ],
+        "no_data_stocks": 3,
+        "reference_input_sha256": "0e0ce87a628a211aaad3732a85f848767f45a0323a53f6b36360659840815d43",
+        "uncovered_nonempty": []
+      },
+      "revision": "35d2a68d516f131e15e8692f189c93a468dc9fef",
+      "library_sha256": "5c4814c61f0d352afc4acca7cb147feb73232b6485d57dc18fb6712bcad157e6",
+      "panel_ready_seconds": 41.306649912148714,
+      "comparison_complete_seconds": 42.890408135950565,
+      "path": "/tmp/wangly-szse344-cpp-20261120-01a1f4b7/szse344-four-sources-2024-03-20-c-full-r03/comparison.json",
+      "sha256": "15d9e5084dfc97529b1c29d1f5cd06f76ed7c999c8c9d30b6ca5b02ad3a0fcce",
+      "sources": {
+        "cancel_buy": {
+          "rows": 2844,
+          "columns": 24,
+          "difference": null,
+          "panel_sha256": "d7f1fa39f3e4ead40817be8724f72b778cba77d7b35589e824cdfd184e90fd53",
+          "reference_sha256": "d7f1fa39f3e4ead40817be8724f72b778cba77d7b35589e824cdfd184e90fd53"
+        },
+        "cancel_sell": {
+          "rows": 2844,
+          "columns": 24,
+          "difference": null,
+          "panel_sha256": "7f2c82f873dab7f94793814bcb1480a4de1ef8f860ae849f74683cbd488508d5",
+          "reference_sha256": "7f2c82f873dab7f94793814bcb1480a4de1ef8f860ae849f74683cbd488508d5"
+        },
+        "depth": {
+          "rows": 2844,
+          "columns": 24,
+          "difference": null,
+          "panel_sha256": "76d8bc13da20698c66441267f486a1561defbe4c54fda548e17a2d538c92c06f",
+          "reference_sha256": "76d8bc13da20698c66441267f486a1561defbe4c54fda548e17a2d538c92c06f"
+        },
+        "model344": {
+          "rows": 2844,
+          "columns": 344,
+          "difference": null,
+          "panel_sha256": "69aca2fa63a2d96817af77c7469fa6a13154d112391850f6606a0575b0470a77",
+          "reference_sha256": "69aca2fa63a2d96817af77c7469fa6a13154d112391850f6606a0575b0470a77"
+        },
+        "old": {
+          "rows": 2844,
+          "columns": 272,
+          "difference": null,
+          "panel_sha256": "05a780d5f25b578100907b9e55072a788682434ce3da541d1b0e1d2a20eccaf4",
+          "reference_sha256": "05a780d5f25b578100907b9e55072a788682434ce3da541d1b0e1d2a20eccaf4"
+        }
+      }
+    },
+    "order_sample": {
+      "path": "/home/wangly/.local/state/sirui/szse344-cpp-20261120-01a1f4b7/full-orders-2026-03-19-002085-r08.json",
+      "sha256": "7b45e64d626d7b8813d9d760e92d2f526c0eeb78783f3a2c44504e03e17e1fe4",
+      "date": "2026-03-19",
+      "code": "002085",
+      "diagnosis": [
+        {
+          "order_maxima_differences": [],
+          "orders": 4055,
+          "per_order_differences": {},
+          "reference_panel_columns": 272,
+          "reference_panel_differences": [],
+          "registered_scorers": 69
+        }
+      ]
+    },
+    "2024-10-10-300059-r03": {
+      "guard": {
+        "path": "/home/wangly/hdd-store/outputs/sirui/algobench/reports/guard/szse344-four-sources-2024-10-10-300059-r03_20261120T053547Z_4f65c128c5514bc2a92684125f173c32.json",
+        "sha256": "c823aa6459f66f0668eeaa6350ceb3f258df132888bec5fa0820603ee9735978",
+        "timing": {
+          "active_wall_seconds": 316.86565303988755,
+          "boundary": "before child process creation through command exit; active clock excludes confirmed trading freezes",
+          "command": [
+            "/tmp/wangly-sirui-server-environment/ca84a8498b019bf0/venv/bin/python",
+            "scripts/run_szse344_cpp_aux_day.py",
+            "--build",
+            "/tmp/wangly-szse344-cpp-20261120-01a1f4b7/opening-four-sources-build-r12",
+            "--reference-collection",
+            "reports/2026-11/2026-11-01-szse-incremental-completion-evidence/result-collection-final.json",
+            "--input-preflight",
+            "/home/wangly/.local/state/sirui/szse-incremental-completion-20261101-01a195fc/compat-inputs-r04/input-preflight.json",
+            "--resource-config",
+            "因子/algobench/configs/szse_model328_resources_incremental_v1.json",
+            "--runtime",
+            "/home/wangly/hdd-store/outputs/sirui/szse-t1-structural-20261026/structural-601-v8/runtime_parameters.json",
+            "--output",
+            "/tmp/wangly-szse344-cpp-20261120-01a1f4b7/szse344-four-sources-2024-10-10-300059-r03",
+            "--date",
+            "2024-10-10",
+            "--driver",
+            "native-stream",
+            "--include-old",
+            "--sample-codes",
+            "300059",
+            "--response-budget-mib",
+            "16384",
+            "--iceberg-budget-mib",
+            "16384"
+          ],
+          "end_epoch": 1795153264.585554,
+          "exit_code": 1,
+          "raw_wall_seconds": 316.86564146727324,
+          "schema_version": "guard-business-command-timing-v1",
+          "start_epoch": 1795152947.7199116
+        },
+        "resources": {
+          "average_effective_cores": 0.9952042005513918,
+          "cpu_system_seconds": 5.902425,
+          "cpu_throttled_seconds": 0,
+          "cpu_usage_seconds": 315.515112,
+          "cpu_user_seconds": 309.612688,
+          "io_read_bytes": 851968,
+          "io_read_operations": 41472,
+          "io_write_bytes": 8192,
+          "io_write_operations": 34076,
+          "memory_current_end_bytes": 14741504,
+          "memory_peak_bytes": 10110947328,
+          "swap_peak_bytes": 0,
+          "wall_seconds": 317.03555092029274
+        }
+      },
+      "log_path": "/home/wangly/.local/state/sirui/szse344-cpp-20261120-01a1f4b7/szse344-four-sources-2024-10-10-300059-r03.log",
+      "reported_error": "ValueError: 2024-10-10/300059: native BBO growth exceeds configured state budget"
+    },
+    "2026-06-15-c-full-r03": {
+      "guard": {
+        "path": "/home/wangly/hdd-store/outputs/sirui/algobench/reports/guard/szse344-four-sources-2026-06-15-c-full-r03_20261120T054204Z_d8fdf8815fa74fcdb139f8bc2ce94f03.json",
+        "sha256": "f3ea498657a93534d924acf3e77a4e973707d8a013fe6ec555d5f629162bc14d",
+        "timing": {
+          "active_wall_seconds": 22.148911334574223,
+          "boundary": "before child process creation through command exit; active clock excludes confirmed trading freezes",
+          "command": [
+            "/tmp/wangly-sirui-server-environment/ca84a8498b019bf0/venv/bin/python",
+            "scripts/run_szse344_cpp_aux_day.py",
+            "--build",
+            "/tmp/wangly-szse344-cpp-20261120-01a1f4b7/opening-four-sources-build-r12",
+            "--reference-collection",
+            "reports/2026-11/2026-11-01-szse-incremental-completion-evidence/result-collection-final.json",
+            "--input-preflight",
+            "/home/wangly/.local/state/sirui/szse-incremental-completion-20261101-01a195fc/compat-inputs-r04/input-preflight.json",
+            "--resource-config",
+            "因子/algobench/configs/szse_model328_resources_incremental_v1.json",
+            "--runtime",
+            "/home/wangly/hdd-store/outputs/sirui/szse-t1-structural-20261026/structural-601-v8/runtime_parameters.json",
+            "--output",
+            "/tmp/wangly-szse344-cpp-20261120-01a1f4b7/szse344-four-sources-2026-06-15-c-full-r03",
+            "--date",
+            "2026-06-15",
+            "--driver",
+            "native-stream",
+            "--include-old",
+            "--verify-signed-inputs"
+          ],
+          "end_epoch": 1795153346.4716127,
+          "exit_code": 1,
+          "raw_wall_seconds": 22.148900223895907,
+          "schema_version": "guard-business-command-timing-v1",
+          "start_epoch": 1795153324.3227108
+        },
+        "resources": {
+          "average_effective_cores": 9.463517767722559,
+          "cpu_system_seconds": 25.421624,
+          "cpu_throttled_seconds": 0,
+          "cpu_usage_seconds": 213.377074,
+          "cpu_user_seconds": 187.955451,
+          "io_read_bytes": 294912,
+          "io_read_operations": 283901,
+          "io_write_bytes": 8192,
+          "io_write_operations": 642219,
+          "memory_current_end_bytes": 27975680,
+          "memory_peak_bytes": 5212467200,
+          "swap_peak_bytes": 0,
+          "wall_seconds": 22.54733168333769
+        }
+      },
+      "log_path": "/home/wangly/.local/state/sirui/szse344-cpp-20261120-01a1f4b7/szse344-four-sources-2026-06-15-c-full-r03.log",
+      "reported_error": "ValueError: 2026-06-15/000636: native BBO growth exceeds configured state budget"
+    }
+  }
+}
