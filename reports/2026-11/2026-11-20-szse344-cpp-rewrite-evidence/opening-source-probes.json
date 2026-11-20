@@ -749,6 +749,30 @@
       ]
     }
   },
+  "order_chains": {
+    "date": "2024-03-20",
+    "code": "002085",
+    "run_path": "/home/wangly/.local/state/sirui/szse344-cpp-20261120-01a1f4b7/chain-2024-03-20-002085-r02.json",
+    "run_sha256": "98ef2711f159208a9eca50530f95bd6eca0a20685c5aeff08ccf23d85268940b",
+    "guard_path": "/home/wangly/hdd-store/outputs/sirui/algobench/reports/guard/szse344-chain-2024-03-20-002085-r02_20261120T030430Z_45622170ac9a414f83d0fde7e6d89775.json",
+    "guard_sha256": "97d41866f323f9cf2a9032fe353a211424e59fd16d94882191e3fc42064ac149",
+    "scope_memory_peak_bytes": 1321934848,
+    "guard_exit_code": 0,
+    "revision": "24f8c7c1377d718fc10af6f0d3388fc1a3f652ce",
+    "runtime_sha256": "5b608dd623287cce07666741b6d158230c8aa43b7323e48d77181dd6bc0c6aeb",
+    "build_sha256": "c0555b0c78f17136ac9496803e11bbd3d2ab2c3c95c86e6e0e02e29665bc5008",
+    "library_sha256": "9b59328737548c20e026ddf8024e041141af4b4d091f77c07b5077d284183035",
+    "chain_counts": {
+      "components": 7002,
+      "edges": 10285,
+      "valid_paths": 58
+    },
+    "native_wall_seconds": 0.3952864073216915,
+    "output_sha256": "8dc8387a24ea59c07960a936ad382268c710989b62ede2489329428dc9302362",
+    "python_wall_seconds": 2.967110237106681,
+    "raw_tables_persisted": false,
+    "rows": 6
+  },
   "cancel_to_marketable": {
     "revision": "3e4b96d2fad6a97477ed91e9934d1c057b651701",
     "date": "2024-03-20",
