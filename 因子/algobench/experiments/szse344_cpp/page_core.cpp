@@ -770,7 +770,7 @@ std::shared_ptr<arrow::RecordBatch> encode_scored_orders(const std::vector<Event
         arrow::DoubleBuilder value;
         const auto add = [&](const auto& names, const auto& values, bool purposes = false) {
             for (std::size_t i = 0; i < names.size(); ++i) {
-                for (int j = 0; j < 2; ++j) {
+                for (std::size_t j = 0; j < 2; ++j) {
                     if (purposes && i >= 11 && i <= 16 && j != (i - 11) % 2) continue;
                     checked(aliases.Append(names[i]));
                     checked(side.Append(j ? -1 : 1));
