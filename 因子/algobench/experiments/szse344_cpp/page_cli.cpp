@@ -3,6 +3,7 @@
 #include <arrow/ipc/api.h>
 
 #include "opening_replay.hpp"
+#include "opening_depth.hpp"
 #ifdef SZSE344_OPENING_CANDIDATES
 #include "opening_candidates.hpp"
 #endif
@@ -241,6 +242,32 @@ std::shared_ptr<arrow::RecordBatch> encode_opening_book(const std::vector<Event>
     return batch.finish();
 }
 
+std::shared_ptr<arrow::RecordBatch> encode_opening_depth(const std::vector<Event>& events,
+                                                       const szse344::ReplayPlan& plan, std::int64_t day) {
+    IntegerBatch audit{"factor_index", "orders", "side_orders", "observable", "dependency_unknown",
+        "book_unknown", "lag_state_unknown", "adjacent_order_unknown", "initial_execution_unknown",
+        "remainder_cancel_unknown"};
+    std::array<arrow::DoubleBuilder, 3> numeric;
+    const auto result = szse344::opening_depth_factors(events, plan, day);
+    for (std::size_t factor = 0; factor < result.sides[0].size(); ++factor) {
+        for (std::size_t side = 0; side < result.sides.size(); ++side) {
+            const auto& item = result.sides[side][factor];
+            audit.append({static_cast<std::int64_t>(factor * 2 + side), result.orders,
+                result.side_orders[side], item.observable, item.unknown[0], item.unknown[1],
+                item.unknown[2], item.unknown[3], item.unknown[4], item.unknown[5]});
+            const std::array values{item.value, item.numerator, item.entropy};
+            for (std::size_t i = 0; i < numeric.size(); ++i) checked(numeric[i].Append(values[i]));
+        }
+    }
+    auto batch = audit.finish();
+    constexpr std::array names{"value", "numerator", "entropy"};
+    for (std::size_t i = 0; i < numeric.size(); ++i) {
+        batch = checked(batch->AddColumn(batch->num_columns(), arrow::field(names[i], arrow::float64()),
+            checked(numeric[i].Finish())));
+    }
+    return batch;
+}
+
 #ifdef SZSE344_OPENING_CANDIDATES
 template <class T>
 T parse_number(std::string_view value) {
@@ -370,6 +397,8 @@ void run(std::string_view mode, [[maybe_unused]] char** config) {
     } else {
         szse344::keep_opening_events(events, day);
         const auto plan = szse344::make_replay_plan(events, day, evidence);
+        if (mode == "opening-depth") batch = encode_opening_depth(events, plan, day);
+        else
 #ifdef SZSE344_OPENING_CANDIDATES
         if (mode == "opening-candidates") batch = encode_opening_candidates(events, plan, day, config);
         else
@@ -404,7 +433,8 @@ int main(int argc, char** argv) {
             return 0;
         }
 #endif
-        if (argc > 2 || (mode != "events" && mode != "opening-plan" && mode != "opening-book")) {
+        if (argc > 2 || (mode != "events" && mode != "opening-plan" && mode != "opening-book"
+                        && mode != "opening-depth")) {
             throw std::runtime_error("invalid SZSE page executable mode or options");
         }
         run(mode, nullptr);

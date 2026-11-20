@@ -21,7 +21,7 @@ from algobench.formal_pair_native import FROZEN_FLAGS
 from algobench.formal_panel import FORMAL_L2_COLUMNS_BY_TABLE, _dated_query_intervals
 from algobench.ml.artifacts import atomic_write_json
 from benchmark_production_pair_stock import read_matching_stock_input
-from probe_szse344_cpp_score import dependencies, revision, sha256
+from probe_szse344_cpp_score import dependencies, revision, sha256, SVML_FILES, SVML_REVISION
 from snapshot.events import EVENT_COLUMNS, build_event_stream
 from snapshot.page_processing import arrow_column_types
 from snapshot.query_plan import QueryPlan
@@ -29,6 +29,13 @@ from snapshot.query_plan import QueryPlan
 ROOT = Path(__file__).resolve().parents[1]
 SOURCE = ROOT / "因子/algobench/experiments/szse344_cpp/page_cli.cpp"
 REPLAY_SOURCES = (SOURCE.with_name("opening_replay.cpp"), SOURCE.with_name("opening_replay.hpp"))
+DEPTH_SOURCES = (SOURCE.with_name("opening_depth.cpp"), SOURCE.with_name("opening_depth.hpp"),
+                 SOURCE.with_name("opening_math.hpp"))
+DEPTH_SVML_FILES = {
+    "LICENSE": SVML_FILES["LICENSE"],
+    "linux/avx512/svml_z0_exp2_d_ha.s": "c7bee9116061694cc7b85ff6071333b3e36c9e25c6eb64ca9c6b54cbe2902022",
+    "linux/avx512/svml_z0_log_d_ha.s": "24708becd6d7676ddc33c4030ed8a3bed86f82614a4eaf017f74017b3a3cc995",
+}
 CANDIDATE_SOURCES = (SOURCE.with_name("opening_candidates.cpp"), SOURCE.with_name("opening_candidates.hpp"),
                      ROOT / "因子/algobench/native/pair_engine.cpp")
 EXE = "szse344_page_probe"
@@ -41,7 +48,7 @@ EVENT_SCHEMA = pa.schema([
 ])
 
 
-def build(output, compiler, *, with_candidates=False):
+def build(output, compiler, *, with_candidates=False, svml_source=None):
     output.mkdir(parents=True, exist_ok=False)
     directory = Path(pa.get_library_dirs()[0]).resolve()
     libraries = sorted(directory.glob("libarrow.so.*"))
@@ -49,16 +56,27 @@ def build(output, compiler, *, with_candidates=False):
         raise ValueError("the installed Arrow development files must include one versioned libarrow")
     library = libraries[0]
     exe = output / EXE
-    argv = [compiler, *(flag for flag in FROZEN_FLAGS if flag != "-shared"), str(SOURCE), str(REPLAY_SOURCES[0]),
+    argv = [compiler, *(flag for flag in FROZEN_FLAGS if flag != "-shared"), str(SOURCE),
+            str(REPLAY_SOURCES[0]), str(DEPTH_SOURCES[0]),
             "-isystem", pa.get_include(), str(library), f"-Wl,-rpath,{directory}", "-o", str(exe)]
     if with_candidates:
         argv[1:1] = ["-DSZSE344_OPENING_CANDIDATES", str(CANDIDATE_SOURCES[0])]
+    svml = None
+    if svml_source is not None:
+        svml_source = svml_source.resolve(strict=True)
+        files = {name: sha256(svml_source / name) for name in DEPTH_SVML_FILES}
+        if files != DEPTH_SVML_FILES:
+            raise ValueError("depth math sources differ from the frozen NumPy SVML inputs")
+        argv[1:1] = ["-DSZSE344_DEPTH_SVML", *(str(svml_source / name) for name in files if name.endswith(".s"))]
+        svml = dict(revision=SVML_REVISION, source=str(svml_source), files=files)
     started = time.perf_counter()
     subprocess.run(argv, check=True)
     atomic_write_json(output / "BUILD.json", dict(
         command=argv, compile_wall_seconds=time.perf_counter()-started,
         revision=revision(), source_sha256=sha256(SOURCE), executable_sha256=sha256(exe),
         replay_source_sha256={path.name: sha256(path) for path in REPLAY_SOURCES},
+        depth_source_sha256={path.name: sha256(path) for path in DEPTH_SOURCES},
+        depth_svml=svml,
         candidate_source_sha256={path.name: sha256(path) for path in CANDIDATE_SOURCES} if with_candidates else {},
         compiler=subprocess.check_output([compiler, "--version"], text=True).splitlines()[0],
         arrow=dict(version=pa.__version__, path=str(library), sha256=sha256(library)),
@@ -256,7 +274,7 @@ def compare_opening(exe, day, code, tables, page_rows, *, channel_rows=()):
                 raw_tables_persisted=False, channel_evidence_rows=len(channel_rows))
 
 
-def synthetic_opening(exe, *, candidate_build=None):
+def synthetic_opening(exe, *, candidate_build=None, check_depth=False):
     day, code = "2026-03-19", "000001"
 
     def frames(orders, trades=(), cancels=()):
@@ -309,6 +327,16 @@ def synthetic_opening(exe, *, candidate_build=None):
                 table[name] += 2**53
     cases["wide_native_id"] = compare_opening(exe, day, code,
         dict(zip(TABLES, unresolved, strict=True)), 2)
+    if check_depth:
+        match = frames([asks[0], (2, 10, "B", 100, 10., "L", "09:30:00"),
+                        (4, 40, "S", 200, 10., "L", "09:31:00"),
+                        (5, 11, "B", 200, 10., "L", "09:31:01")],
+                       [(3, 10, 1, 100, 10., "N", "09:30:00"),
+                        (6, 11, 40, 200, 10., "N", "09:31:01")])
+        for name, source in (("matched_across_minutes", match), ("market", market),
+                             ("cutoff", unresolved), ("cutoff_closes_by_price", proved_by_price),
+                             ("no_visible_orders", own_best)):
+            cases["depth_" + name] = compare_depth(exe, day, code, dict(zip(TABLES, source, strict=True)), 2)
 
     def reject(source, channel_rows=()):
         payload, _, _ = envelope(dict(zip(TABLES, source, strict=True)), day, code, 1,
@@ -331,6 +359,55 @@ def synthetic_opening(exe, *, candidate_build=None):
                 raise ValueError("candidate fixture did not exercise a complete nonempty cursor")
             cases["candidates_full" if audit else "candidates_grouped"] = result
     return cases
+
+
+def compare_numeric(name, lhs, rhs):
+    if lhs.dtype == np.float64 and rhs.dtype == np.float64:
+        match = (np.isnan(lhs) & np.isnan(rhs)) | (lhs.view(np.uint64) == rhs.view(np.uint64))
+    else:
+        match = lhs == rhs
+    if not match.all():
+        index = int(np.flatnonzero(~match)[0])
+        raise ValueError(f"{name} differs at row {index}: {lhs[index]} != {rhs[index]}")
+
+
+def compare_depth(exe, day, code, tables, page_rows):
+    from algobench.depth_match_factors import aggregate_depth_match
+    from algobench.depth_match_panel import project_depth_match_events
+    from algobench.depth_match_registry import depth_match_columns
+
+    started = time.perf_counter()
+    options, plan, windows = opening_reference_inputs(tables, day, ())
+    classified = project_depth_match_events(windows.canonical_block.frame, replay_options=options,
+        replay_plan=plan, canonical_ordered=True)
+    values, audit = aggregate_depth_match(classified)
+    reference_seconds = time.perf_counter() - started
+    expected = {}
+    count_reasons = ("dependency_unknown", "book_unknown", "lag_state_unknown", "adjacent_order_unknown",
+                     "initial_execution_unknown", "remainder_cancel_unknown")
+    for i, name in enumerate(depth_match_columns()):
+        side = name.rsplit("_", 1)[1]
+        row = {"factor_index": i, "orders": audit["N"], "side_orders": audit[f"{side}_orders"],
+               "observable": audit[f"{name}__observable"],
+               **{reason: audit.get(f"{name}__reason__{reason}", 0) for reason in count_reasons},
+               "value": values[name], "numerator": audit[f"{name}__numerator"],
+               "entropy": audit.get(f"{name}__entropy", np.nan)}
+        for field, value in row.items():
+            expected.setdefault(field, []).append(value)
+    payload, pages, identities = envelope(tables, day, code, page_rows)
+    started = time.perf_counter()
+    run = subprocess.run([str(exe), "opening-depth"], input=payload, check=True,
+                         stdout=subprocess.PIPE, timeout=60)
+    native_seconds = time.perf_counter() - started
+    with pa.ipc.open_stream(run.stdout) as decoded:
+        actual = decoded.read_all()
+    if actual.num_rows != len(values) or actual.column_names != list(expected):
+        raise ValueError("depth source schema differs from the frozen 24-column contract")
+    for name, column in expected.items():
+        compare_numeric("depth " + name, np.asarray(column), actual[name].combine_chunks().to_numpy())
+    return dict(rows=actual.num_rows, orders=audit["N"], pages=pages, input_tables=identities,
+                python_wall_seconds=reference_seconds, standalone_wall_seconds=native_seconds,
+                output_sha256=hashlib.sha256(run.stdout).hexdigest(), raw_tables_persisted=False)
 
 
 def compare_candidates(exe, day, code, tables, page_rows, *, gate, candidate_build, full_audit, limit=4096):
@@ -396,13 +473,7 @@ def compare_candidates(exe, day, code, tables, page_rows, *, gate, candidate_bui
     for name, blocks in reference_columns.items():
         lhs = np.concatenate(blocks) if blocks else np.empty(0)
         rhs = actual[name].combine_chunks().to_numpy()
-        if name in VALUE_NAMES:
-            match = (np.isnan(lhs) & np.isnan(rhs)) | (lhs.view(np.uint64) == rhs.view(np.uint64))
-        else:
-            match = lhs == rhs
-        if not match.all():
-            index = int(np.flatnonzero(~match)[0])
-            raise ValueError(f"candidate field {name} differs at row {index}: {lhs[index]} != {rhs[index]}")
+        compare_numeric("candidate " + name, lhs, rhs)
     return dict(rows=actual.num_rows, exhausted=exhausted, counts=dict(zip(COUNT_NAMES, counts, strict=True)),
                 full_enumeration_audit=full_audit, pages=pages, input_tables=identities,
                 frozen_gate_hash=gate.config_hash, quote_tick_hash=quote.metadata_hash,
@@ -418,19 +489,21 @@ def main():
     compiler.add_argument("--build", type=Path, required=True)
     compiler.add_argument("--compiler", default="g++")
     compiler.add_argument("--with-candidates", action="store_true")
+    compiler.add_argument("--svml-source", type=Path)
     run = modes.add_parser("compare")
     run.add_argument("--build", type=Path, required=True)
     run.add_argument("--output", type=Path, required=True)
     run.add_argument("--date")
     run.add_argument("--code")
     run.add_argument("--opening-replay", action="store_true")
+    run.add_argument("--opening-depth", action="store_true")
     run.add_argument("--candidate-reference-build", type=Path)
     run.add_argument("--runtime", type=Path)
     run.add_argument("--full-candidate-audit", action="store_true")
     args = parser.parse_args()
     args.build = args.build.resolve()
     if args.action == "build":
-        build(args.build, args.compiler, with_candidates=args.with_candidates)
+        build(args.build, args.compiler, with_candidates=args.with_candidates, svml_source=args.svml_source)
         return 0
     if args.output.exists():
         raise FileExistsError("probe receipt already exists")
@@ -441,11 +514,19 @@ def main():
     if (manifest["revision"] != revision() or manifest["executable_sha256"] != sha256(exe)
             or manifest["source_sha256"] != sha256(SOURCE)
             or manifest["replay_source_sha256"] != {path.name: sha256(path) for path in REPLAY_SOURCES}
+            or manifest["depth_source_sha256"] != {path.name: sha256(path) for path in DEPTH_SOURCES}
             or candidate_sources and candidate_sources != {path.name: sha256(path) for path in CANDIDATE_SOURCES}
             or manifest["arrow"]["sha256"] != sha256(manifest["arrow"]["path"])):
         raise ValueError("page decoder build inputs or executable changed")
     if bool(args.date) != bool(args.code):
         parser.error("--date and --code are required together")
+    if args.opening_depth and not args.opening_replay:
+        parser.error("depth comparison requires opening replay")
+    if args.opening_depth:
+        svml = manifest["depth_svml"]
+        if (not svml or svml["revision"] != SVML_REVISION or svml["files"] != DEPTH_SVML_FILES
+                or {name: sha256(Path(svml["source"]) / name) for name in DEPTH_SVML_FILES} != DEPTH_SVML_FILES):
+            raise ValueError("depth comparison requires the verified SVML build")
     if args.candidate_reference_build and (not candidate_sources or not args.opening_replay
             or bool(args.runtime) != bool(args.date)):
         parser.error("candidate comparison needs a candidate-enabled build and opening replay, with a frozen runtime on real inputs")
@@ -456,6 +537,8 @@ def main():
         data, queries = stock_day(day, code)
         compare_stock = compare_opening if args.opening_replay else compare
         cases = {"raw_page_batches": compare_stock(exe, day, code, data, 65536)}
+        if args.opening_depth:
+            cases["opening_depth"] = compare_depth(exe, day, code, data, 65536)
         if args.candidate_reference_build:
             from algobench.formal_engine import load_frozen_gate_bundle
             specs = load_formal_evaluation_specs(
@@ -465,7 +548,7 @@ def main():
                 gate=gate, candidate_build=args.candidate_reference_build, full_audit=args.full_candidate_audit)
     elif args.opening_replay:
         day, code, queries = None, None, []
-        cases = synthetic_opening(exe, candidate_build=args.candidate_reference_build)
+        cases = synthetic_opening(exe, candidate_build=args.candidate_reference_build, check_depth=args.opening_depth)
     else:
         day, code = "2026-03-19", "000001"
         data = synthetic(day, code)
