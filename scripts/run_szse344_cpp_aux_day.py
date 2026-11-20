@@ -265,6 +265,29 @@ def exact_panel_difference(expected, actual, columns, *, detailed=False):
     return summary
 
 
+def compare_auxiliary_audit(reference, native, source):
+    if not reference[["date", "code"]].equals(native[["date", "code"]]):
+        raise ValueError("signed auxiliary audit keys differ")
+    execution_fields = {"replay_options", "lifecycle_clean_integer_reduction"} if source != "depth" else set()
+    missing = set(reference) - set(native) - execution_fields
+    shared = [column for column in reference if column in native and column not in ("date", "code")]
+    if not shared:
+        raise ValueError("signed auxiliary evidence has no comparable fields")
+    differing = {}
+    for column in shared:
+        left, right = reference[column], native[column]
+        if "__reason__" in column and left.dtype.kind == "f" and right.dtype.kind in "iu":
+            converted = right.astype(left.dtype)
+            if not converted.astype(right.dtype).equals(right):
+                raise ValueError("depth reason count exceeds its reference encoding range")
+            right = converted
+        if frame_exactness_identity(left.to_frame()) != frame_exactness_identity(right.to_frame()):
+            differing[column] = str(left.dtype), str(right.dtype)
+    return dict(columns=shared, differing_columns=differing,
+                missing_fields=sorted(missing),
+                reference_only=sorted(set(reference) - set(native)), native_only=sorted(set(native) - set(reference)))
+
+
 def reference_day(args, staging):
     if args.reference:
         item = json.loads(args.reference.read_bytes())
@@ -444,6 +467,12 @@ def main(argv=None):
         difference = exact_panel_difference(expected, actual, columns, detailed=args.include_old)
         comparisons[source] = dict(rows=len(actual), columns=len(columns), difference=difference,
             panel_sha256=sha256(panel_path), audit_sha256=sha256(audit_path), reference_sha256=artifact["sha256"])
+        if args.verify_signed_inputs and source in SOURCES:
+            audit_reference = next(item for item in receipt["artifacts"] if item["role"] == "audit")
+            reference_audit = source_panel_frame(mirror, audit_reference)
+            reference_audit = reference_audit.loc[reference_audit.code.isin(codes)].reset_index(drop=True)
+            comparisons[source]["signed_audit"] = compare_auxiliary_audit(reference_audit, pd.read_parquet(audit_path), source)
+            comparisons[source]["signed_audit"]["reference_sha256"] = audit_reference["sha256"]
     if args.include_old:
         maxima_path = root / "old-order-maxima.parquet"
         maxima = [dict(date=day, code=code, mechanism_group=group, side=side, **row)
@@ -471,7 +500,8 @@ def main(argv=None):
         comparisons["model344"] = dict(rows=len(actual), columns=len(model_columns),
             difference=exact_panel_difference(expected, actual, model_columns, detailed=True), panel_sha256=sha256(merged_path),
             reference_sha256=artifact["sha256"])
-    accepted = not any(row["difference"] for row in comparisons.values())
+    accepted = not any(row["difference"] or any(row.get("signed_audit", {}).get(key)
+            for key in ("differing_columns", "missing_fields")) for row in comparisons.values())
     input_comparison = None
     maxima_comparison = None
     if args.verify_signed_inputs:
