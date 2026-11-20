@@ -34,6 +34,13 @@ CLI_SOURCE = SOURCE.with_name("page_cli.cpp")
 ABI_HEADER = SOURCE.with_name("page_core.hpp")
 REPLAY_SOURCES = (SOURCE.with_name("opening_replay.cpp"), SOURCE.with_name("opening_replay.hpp"))
 F40_SOURCES = (SOURCE.with_name("opening_f40.cpp"), SOURCE.with_name("opening_f40.hpp"))
+F40_MATCHING_SOURCES = (SOURCE.with_name("opening_f40_matching.cpp"), SOURCE.with_name("opening_f40_matching.hpp"))
+SCIPY_LSAP_VERSION = "1.18.0"
+SCIPY_LSAP_FILES = {
+    "rectangular_lsap.cpp": "73d78155990732311a116bc04f7f64d874c0f3793172e9aab12a476cb3d15c2c",
+    "rectangular_lsap.h": "12127316115bb13a2927e84f532d09428a86a5cbf8f41e9773f0c3e0e1293197",
+    "LICENSE.txt": "221e59f5e910fd7f94e44f0dac77436a11338c285c6346232e4a850a50da0e94",
+}
 DEPTH_SOURCES = (SOURCE.with_name("opening_depth.cpp"), SOURCE.with_name("opening_depth.hpp"),
                  SOURCE.with_name("opening_math.hpp"))
 DEPTH_SVML_FILES = {
@@ -65,7 +72,7 @@ EVENT_SCHEMA = pa.schema([
 ])
 
 
-def build(output, compiler, *, with_candidates=False, svml_source=None, pocketfft_source=None):
+def build(output, compiler, *, with_candidates=False, svml_source=None, pocketfft_source=None, scipy_lsap_source=None):
     output.mkdir(parents=True, exist_ok=False)
     directory = Path(pa.get_library_dirs()[0]).resolve()
     libraries = sorted(directory.glob("libarrow.so.*"))
@@ -81,7 +88,18 @@ def build(output, compiler, *, with_candidates=False, svml_source=None, pocketff
         argv[1:1] = ["-DSZSE344_OPENING_CANDIDATES", str(CANDIDATE_SOURCES[0]), str(SOURCE.with_name("opening_chains.cpp"))]
     if pocketfft_source is not None and svml_source is None:
         raise ValueError("cancel phase requires the matching NumPy FFT and SVML dependencies")
-    phase = svml = None
+    phase = svml = lsap = None
+    if scipy_lsap_source is not None:
+        import scipy
+        scipy_lsap_source = scipy_lsap_source.resolve(strict=True)
+        if (not with_candidates or not svml_source or scipy.__version__ != SCIPY_LSAP_VERSION
+                or {name: sha256(scipy_lsap_source / name) for name in SCIPY_LSAP_FILES} != SCIPY_LSAP_FILES):
+            raise ValueError("F40 assignment requires the frozen candidate and SciPy LSAP sources")
+        argv[1:1] = ["-DSZSE344_F40_MATCHING", str(F40_MATCHING_SOURCES[0]),
+            "-isystem", str(scipy_lsap_source), str(scipy_lsap_source / "rectangular_lsap.cpp")]
+        lsap = dict(version=SCIPY_LSAP_VERSION, source=str(scipy_lsap_source), files=SCIPY_LSAP_FILES,
+            sources={path.name: sha256(path) for path in F40_MATCHING_SOURCES})
+        copyfile(scipy_lsap_source / "LICENSE.txt", output / "SCIPY-LSAP-LICENSE.txt")
     if svml_source is not None:
         svml_source = svml_source.resolve(strict=True)
         expected_files = dict(DEPTH_SVML_FILES)
@@ -121,6 +139,7 @@ def build(output, compiler, *, with_candidates=False, svml_source=None, pocketff
         cancel_lifecycle_source_sha256={path.name: sha256(path) for path in CANCEL_LIFECYCLE_SOURCES},
         depth_svml=svml,
         cancel_phase=phase,
+        scipy_lsap=lsap,
         candidate_source_sha256={path.name: sha256(path) for path in CANDIDATE_SOURCES} if with_candidates else {},
         compiler=subprocess.check_output([compiler, "--version"], text=True).splitlines()[0],
         arrow=dict(version=pa.__version__, path=str(library), sha256=sha256(library)),
@@ -183,6 +202,16 @@ def check_auxiliary_dependencies(manifest, *, phase=False):
                 or sha256(fft["blas_path"]) != fft["blas_sha256"]
                 or {name: sha256(Path(fft["source"]) / name) for name in POCKETFFT_FILES} != POCKETFFT_FILES):
             raise ValueError("phase comparison requires the verified PocketFFT and OpenBLAS build")
+
+
+def check_assignment_dependency(manifest):
+    import scipy
+    lsap = manifest.get("scipy_lsap")
+    if (not lsap or lsap["version"] != scipy.__version__ or lsap["version"] != SCIPY_LSAP_VERSION
+            or lsap["files"] != SCIPY_LSAP_FILES
+            or lsap["sources"] != {path.name: sha256(path) for path in F40_MATCHING_SOURCES}
+            or {name: sha256(Path(lsap["source"]) / name) for name in SCIPY_LSAP_FILES} != SCIPY_LSAP_FILES):
+        raise ValueError("F40 assignment comparison requires the verified dense solver")
 
 
 def typed_raw_table(frame, label):
@@ -841,7 +870,8 @@ def compare_full_winners(actual, expected):
         compare_numeric(name, values, actual[name].combine_chunks().to_numpy()[order])
 
 
-def compare_f40_episodes(exe, day, code, tables, page_rows, *, runtime, candidate_comparison=False):
+def compare_f40_episodes(exe, day, code, tables, page_rows, *, runtime, candidate_comparison=False,
+                         assignment_budget=0):
     from algobench.event_windows import split_event_windows
     from algobench.formal_event_replay import build_formal_event_replay
     from algobench.formal_structural_calibration import build_f40_trade_episodes
@@ -879,11 +909,12 @@ def compare_f40_episodes(exe, day, code, tables, page_rows, *, runtime, candidat
         native_wall_seconds=native_seconds, python_wall_seconds=reference_seconds,
         output_sha256=hashlib.sha256(result).hexdigest(), episode_wall_seconds=wall, episode_event_gate=event_gap)
     if candidate_comparison:
-        receipt["candidates"] = compare_f40_candidates(exe, day, code, payload, replay.lifecycle, episodes, runtime)
+        receipt["candidates"] = compare_f40_candidates(exe, day, code, payload, replay.lifecycle, episodes, runtime,
+            assignment_budget=assignment_budget)
     return receipt
 
 
-def compare_f40_candidates(exe, day, code, payload, lifecycle, episodes, runtime):
+def compare_f40_candidates(exe, day, code, payload, lifecycle, episodes, runtime, *, assignment_budget):
     from algobench.formal_price_units import resolve_quote_tick_metadata
     from algobench.formal_structural_calibration import StructuralCalibrationParameters, build_f40_candidates
 
@@ -921,9 +952,10 @@ def compare_f40_candidates(exe, day, code, payload, lifecycle, episodes, runtime
         counts[f"{label}_eligible"] = records.attrs["full_candidate_count"]
         counts[f"{label}_positive"] = records.attrs["streamed_candidate_count"]
     reference_seconds = time.perf_counter()-started
-    options = ("opening-f40-candidates", *map(str, (params.f40_episode_wall_seconds, params.f40_episode_event_gap,
+    inputs = tuple(map(str, (params.f40_episode_wall_seconds, params.f40_episode_event_gap,
         int(params.f40_search_wall_seconds*1e9), params.f40_search_event_gap, units, params.f40_price_upper_ticks,
-        params.theta_wall_seconds, params.theta_events, params.theta_price_ticks, params.theta_qty, params.lambda40, limit)))
+        params.theta_wall_seconds, params.theta_events, params.theta_price_ticks, params.theta_qty, params.lambda40)))
+    options = ("opening-f40-candidates", *inputs, str(limit))
     started = time.perf_counter()
     output = run_page(exe, payload, options, timeout=180)
     elapsed = time.perf_counter()-started
@@ -937,8 +969,35 @@ def compare_f40_candidates(exe, day, code, payload, lifecycle, episodes, runtime
         if len(values) != len(observed):
             raise ValueError(f"F40 candidate sample coverage differs for {name}")
         compare_numeric("F40 candidate " + name, values, observed)
-    return dict(rows=actual.num_rows, counts=counts, positive_prefix_rows_per_side=limit,
+    receipt = dict(rows=actual.num_rows, counts=counts, positive_prefix_rows_per_side=limit,
         python_wall_seconds=reference_seconds, native_wall_seconds=elapsed, output_sha256=hashlib.sha256(output).hexdigest())
+    if assignment_budget:
+        receipt["matching"] = compare_f40_matching(exe, payload, episodes, lifecycle, params, units,
+                                                   inputs, assignment_budget)
+    return receipt
+
+
+def compare_f40_matching(exe, payload, episodes, lifecycle, parameters, units, inputs, budget):
+    from algobench.formal_f40_stages import match_f40_sources
+
+    started = time.perf_counter()
+    expected, telemetry = match_f40_sources(episodes, lifecycle, parameters, raw_units_per_tick=units)
+    reference_seconds = time.perf_counter()-started
+    started = time.perf_counter()
+    result = run_page(exe, payload, ("opening-f40-matching", *inputs, str(budget)), timeout=240)
+    elapsed = time.perf_counter()-started
+    with pa.ipc.open_stream(result) as stream:
+        actual = stream.read_all()
+    metadata = {k.decode(): int(v) for k, v in actual.schema.metadata.items()}
+    if metadata["eligible"] != telemetry["candidates"] or metadata["positive"] != telemetry["retained_candidates"]:
+        raise ValueError("F40 full assignment graph counts differ")
+    if len(expected) != actual.num_rows:
+        raise ValueError(f"F40 global assignment cardinality differs: native={actual.num_rows}, reference={len(expected)}")
+    for name in actual.column_names:
+        dtype = np.float64 if name == "W" else np.int64
+        compare_numeric("F40 matched " + name, expected[name].to_numpy(dtype), actual[name].combine_chunks().to_numpy())
+    return dict(rows=actual.num_rows, graph=metadata, graph_budget_bytes=budget, native_wall_seconds=elapsed,
+        python_wall_seconds=reference_seconds, output_sha256=hashlib.sha256(result).hexdigest())
 
 
 def compare_chain_factors(exe, day, code, tables, page_rows, *, gate, signature, runtime, winners):
@@ -1143,6 +1202,7 @@ def main():
     compiler.add_argument("--with-candidates", action="store_true")
     compiler.add_argument("--svml-source", type=Path)
     compiler.add_argument("--pocketfft-source", type=Path)
+    compiler.add_argument("--scipy-lsap-source", type=Path)
     run = modes.add_parser("compare")
     run.add_argument("--build", type=Path, required=True)
     run.add_argument("--output", type=Path, required=True)
@@ -1161,13 +1221,14 @@ def main():
     run.add_argument("--chain-factors", action="store_true")
     run.add_argument("--f40-episodes", action="store_true")
     run.add_argument("--f40-candidates", action="store_true")
+    run.add_argument("--f40-assignment-budget-mib", type=int, default=0)
     run.add_argument("--runtime", type=Path)
     run.add_argument("--full-candidate-audit", action="store_true")
     args = parser.parse_args()
     args.build = args.build.resolve()
     if args.action == "build":
         build(args.build, args.compiler, with_candidates=args.with_candidates, svml_source=args.svml_source,
-              pocketfft_source=args.pocketfft_source)
+              pocketfft_source=args.pocketfft_source, scipy_lsap_source=args.scipy_lsap_source)
         return 0
     if args.output.exists():
         raise FileExistsError("probe receipt already exists")
@@ -1204,6 +1265,10 @@ def main():
         parser.error("F40 episodes require a real stock and opening replay")
     if args.f40_candidates and (not args.f40_episodes or not candidate_sources):
         parser.error("F40 candidates require the frozen episode comparison and candidate-enabled build")
+    if args.f40_assignment_budget_mib:
+        if not args.f40_candidates or not 0 < args.f40_assignment_budget_mib <= 65536:
+            parser.error("F40 matching requires a candidate comparison and a positive graph budget up to 64 GiB")
+        check_assignment_dependency(manifest)
     if args.date:
         day, code = args.date, args.code
         data, queries = stock_day(day, code)
@@ -1220,7 +1285,8 @@ def main():
             cases["cancel_lifecycle"] = compare_cancel_lifecycle(exe, day, code, data, 65536, scales=scales)
         if args.f40_episodes:
             cases["opening_f40_episodes"] = compare_f40_episodes(exe, day, code, data, 65536,
-                runtime=json.loads(args.runtime.read_bytes()), candidate_comparison=args.f40_candidates)
+                runtime=json.loads(args.runtime.read_bytes()), candidate_comparison=args.f40_candidates,
+                assignment_budget=args.f40_assignment_budget_mib*1024**2)
         if args.candidate_reference_build:
             from algobench.formal_engine import load_frozen_gate_bundle
             specs = load_formal_evaluation_specs(

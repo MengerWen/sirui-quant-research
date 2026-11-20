@@ -16,6 +16,9 @@
 #include "opening_chains.hpp"
 #include "score_probe.hpp"
 #endif
+#ifdef SZSE344_F40_MATCHING
+#include "opening_f40_matching.hpp"
+#endif
 
 #include <algorithm>
 #include <array>
@@ -406,14 +409,18 @@ std::shared_ptr<arrow::RecordBatch> encode_cancel_lifecycle(const std::vector<Ev
 }
 
 #ifdef SZSE344_OPENING_CANDIDATES
+szse344::F40CandidateOptions f40_candidate_options(const char* const* config) {
+    return {parse_number<std::int64_t>(config[2]), parse_number<std::int64_t>(config[3]),
+        parse_number<std::int64_t>(config[4]), parse_number<double>(config[5]), parse_number<double>(config[6]),
+        parse_number<double>(config[7]), parse_number<double>(config[8]), parse_number<double>(config[9]),
+        parse_number<double>(config[10])};
+}
+
 std::shared_ptr<arrow::RecordBatch> encode_f40_candidates(const std::vector<Event>& events,
         const szse344::ReplayPlan& plan, std::int64_t day, const char* const* config) {
     const auto episodes = szse344::opening_f40_episodes(events, plan, day,
         parse_number<double>(config[0]), parse_number<std::int64_t>(config[1]));
-    const szse344::F40CandidateOptions options{parse_number<std::int64_t>(config[2]),
-        parse_number<std::int64_t>(config[3]), parse_number<std::int64_t>(config[4]), parse_number<double>(config[5]),
-        parse_number<double>(config[6]), parse_number<double>(config[7]), parse_number<double>(config[8]),
-        parse_number<double>(config[9]), parse_number<double>(config[10])};
+    const auto options = f40_candidate_options(config);
     const auto limit = parse_number<std::int64_t>(config[11]);
     if (limit < 0 || limit > 65536) throw std::invalid_argument("invalid F40 diagnostic sample size");
     IntegerBatch keys{"side", "episode_id", "episode_end_seq", "replacement_order_id", "replacement_submit_seq"};
@@ -436,6 +443,30 @@ std::shared_ptr<arrow::RecordBatch> encode_f40_candidates(const std::vector<Even
         {std::to_string(result[0].eligible), std::to_string(result[0].positive),
          std::to_string(result[1].eligible), std::to_string(result[1].positive)}));
 }
+
+#ifdef SZSE344_F40_MATCHING
+std::shared_ptr<arrow::RecordBatch> encode_f40_matching(const std::vector<Event>& events,
+        const szse344::ReplayPlan& plan, std::int64_t day, const char* const* config) {
+    const auto episodes = szse344::opening_f40_episodes(events, plan, day,
+        parse_number<double>(config[0]), parse_number<std::int64_t>(config[1]));
+    const auto result = szse344::match_f40_opening(events, plan, day, episodes, f40_candidate_options(config),
+        parse_number<std::int64_t>(config[11]));
+    IntegerBatch keys{"episode_id", "episode_end_seq", "replacement_order_id", "replacement_submit_seq"};
+    arrow::DoubleBuilder weights;
+    for (const auto& row : result.selected) {
+        keys.append({row.episode_id, row.episode_end_seq, row.replacement_order_id, row.replacement_submit_seq});
+        checked(weights.Append(row.weight));
+    }
+    const auto batch = keys.finish();
+    const auto values = checked(batch->AddColumn(batch->num_columns(), arrow::field("W", arrow::float64()),
+        checked(weights.Finish())));
+    return values->ReplaceSchemaMetadata(arrow::key_value_metadata(
+        {"eligible", "positive", "components", "maximum_component_edges"},
+        {std::to_string(result.scans[0].eligible + result.scans[1].eligible),
+         std::to_string(result.scans[0].positive + result.scans[1].positive),
+         std::to_string(result.components), std::to_string(result.maximum_component_edges)}));
+}
+#endif
 
 std::array<std::byte, szse344::signature_bytes> opening_signature(std::string_view encoded) {
     std::array<std::byte, szse344::signature_bytes> signature{};
@@ -595,6 +626,9 @@ int option_count(std::string_view mode) {
     if (mode == "opening-repost") return 14;
     if (mode == "opening-chains") return 12;
     if (mode == "opening-f40-candidates") return 12;
+#ifdef SZSE344_F40_MATCHING
+    if (mode == "opening-f40-matching") return 12;
+#endif
 #endif
 #ifdef SZSE344_OPENING_PHASE
     if (mode == "opening-phase" || mode == "opening-auxiliary") return 0;
@@ -702,6 +736,10 @@ std::shared_ptr<arrow::Buffer> run(arrow::io::InputStream& source, std::string_v
             batch = encode_opening_auxiliary(events, plan, day);
 #endif
 #ifdef SZSE344_OPENING_CANDIDATES
+#ifdef SZSE344_F40_MATCHING
+        } else if (mode == "opening-f40-matching") {
+            batch = encode_f40_matching(events, plan, day, config);
+#endif
         } else if (mode == "opening-f40-candidates") {
             batch = encode_f40_candidates(events, plan, day, config);
         } else if (mode == "opening-candidates" || mode == "opening-scored" || mode == "opening-matched"
