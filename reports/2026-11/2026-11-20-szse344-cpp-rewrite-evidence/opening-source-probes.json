@@ -607,5 +607,261 @@
         }
       }
     }
+  },
+  "fifo_and_repost": {
+    "priority-2024-03-20-002085": {
+      "date": "2024-03-20",
+      "code": "002085",
+      "run_path": "/home/wangly/.local/state/sirui/szse344-cpp-20261120-01a1f4b7/priority-2024-03-20-002085-r01.json",
+      "run_sha256": "da5a31b9d6b30257dd414be358185d92f541a90bd045d1d58c2608b096db8c8c",
+      "build_sha256": "fc76576c22d849684b3e0643a8b67993f80ca855d05974f4327767b871e52062",
+      "guard_path": "/home/wangly/hdd-store/outputs/sirui/algobench/reports/guard/szse344-priority-2024-03-20-002085-r01_20261120T023456Z_60f1e173ed064de18d8900d1a5f80172.json",
+      "guard_sha256": "531df0b60ea5a157ea36f0e08c3670e81d9ae7bc68dfd3a4dade08abea2f9475",
+      "orders": 71749,
+      "output_sha256": "f29d47d4035fa2a80bf9a9a8ea6d0951ca8f6e427c5037cd77eed5ee8e0ba6f9",
+      "python_wall_seconds": 6.7832294050604105,
+      "rows": 24,
+      "standalone_wall_seconds": 0.474224092438817,
+      "winners_per_factor": [
+        10285,
+        10215,
+        10033,
+        10285,
+        10285,
+        10283,
+        10283,
+        10283,
+        10285,
+        10285,
+        10285,
+        10285
+      ],
+      "guard": {
+        "exit_code": 0,
+        "peak_bytes": 1344839680,
+        "oom": 0
+      }
+    },
+    "repost-2024-03-20-002085": {
+      "date": "2024-03-20",
+      "code": "002085",
+      "run_path": "/home/wangly/.local/state/sirui/szse344-cpp-20261120-01a1f4b7/repost-2024-03-20-002085-r01.json",
+      "run_sha256": "c415a3318e1e38848e42789f8fcb816c0d00d908266c24e4e885f9637a39cce5",
+      "build_sha256": "8a25b0f85dbb751f5aaa9cc489ae931c4e52a28d37840ad2b5585e2c1f1d236d",
+      "guard_path": "/home/wangly/hdd-store/outputs/sirui/algobench/reports/guard/szse344-repost-2024-03-20-002085-r01_20261120T023150Z_25d32776fb32494d927811e64c664993.json",
+      "guard_sha256": "e86c94775067d9b4cfad4dd0bbdd0182463d451c488a314f59aced5ffd375d4b",
+      "orders": 71749,
+      "output_sha256": "a7fe3cfd1db7a06dc21629a67f19195a664ba49bcaacc03383ca297e90cab194",
+      "python_wall_seconds": 6.3043270241469145,
+      "rows": 16,
+      "standalone_wall_seconds": 0.4541416186839342,
+      "winners_per_factor": [
+        10285,
+        10215,
+        10033,
+        10285,
+        10285,
+        10283,
+        10283,
+        10283
+      ],
+      "guard": {
+        "exit_code": 0,
+        "peak_bytes": 1317736448,
+        "oom": 0
+      }
+    },
+    "fifo-synthetic": {
+      "date": null,
+      "code": null,
+      "run_path": "/home/wangly/.local/state/sirui/szse344-cpp-20261120-01a1f4b7/fifo-synthetic-r01.json",
+      "run_sha256": "3fe28f89b9c2e188562666c3ee88283cb9b3bf64fc2f7018025aff96af71f17c",
+      "build_sha256": "8a25b0f85dbb751f5aaa9cc489ae931c4e52a28d37840ad2b5585e2c1f1d236d",
+      "guard_path": "/home/wangly/hdd-store/outputs/sirui/algobench/reports/guard/szse344-fifo-synthetic-r01_20261120T023111Z_c1f31d2d58e04da983b693384a967dd6.json",
+      "guard_sha256": "b2bc8f8d20e1f0a84dde981109e621c12ff7f09dee23e7f9d0969fa07f1012a8",
+      "cases": [
+        "fifo_cutoff",
+        "fifo_market_residual",
+        "fifo_same_level_cancels",
+        "fifo_sweeping_limit"
+      ],
+      "guard": {
+        "exit_code": 0,
+        "peak_bytes": 189722624,
+        "oom": 0
+      }
+    },
+    "fifo-2024-03-20-002085": {
+      "date": "2024-03-20",
+      "code": "002085",
+      "run_path": "/home/wangly/.local/state/sirui/szse344-cpp-20261120-01a1f4b7/fifo-2024-03-20-002085-r01.json",
+      "run_sha256": "e44204a9cb0145ed46d310bd1fff55e760e6fb5e4b07375ca9439812202e943d",
+      "build_sha256": "8a25b0f85dbb751f5aaa9cc489ae931c4e52a28d37840ad2b5585e2c1f1d236d",
+      "guard_path": "/home/wangly/hdd-store/outputs/sirui/algobench/reports/guard/szse344-fifo-2024-03-20-002085-r01_20261120T023114Z_bae049256300400891a8f14ad758f247.json",
+      "guard_sha256": "4219c7c709baa42155ea80dd093b1e2af0f3ff65170de13fe596d8ef987b65a9",
+      "output_sha256": "5930a8a47b3a9341fc764b032b4496d40710b8078edc77efd97e1e5b54f2d238",
+      "python_wall_seconds": 0.6869640909135342,
+      "rows": 186282,
+      "standalone_wall_seconds": 0.08706429973244667,
+      "guard": {
+        "exit_code": 0,
+        "peak_bytes": 649465856,
+        "oom": 0
+      }
+    },
+    "fifo-2024-10-10-300059": {
+      "date": "2024-10-10",
+      "code": "300059",
+      "run_path": "/home/wangly/.local/state/sirui/szse344-cpp-20261120-01a1f4b7/fifo-2024-10-10-300059-r01.json",
+      "run_sha256": "360543a602821d3dfc9e0e54b0b256d6481aae54ba148ebe2245b8990e9947d3",
+      "build_sha256": "8a25b0f85dbb751f5aaa9cc489ae931c4e52a28d37840ad2b5585e2c1f1d236d",
+      "guard_path": "/home/wangly/hdd-store/outputs/sirui/algobench/reports/guard/szse344-fifo-2024-10-10-300059-r01_20261120T023117Z_b2889d42b3ae4691951e88b27228b08e.json",
+      "guard_sha256": "c14889e30f437b6eaa39c941785e169f61814c07e7dda573f5fdc7818fec53bc",
+      "output_sha256": "42c1ae08e1606a352ad4f49f9daf12eaf61ae361239b14cd3b7eba5eaee001ee",
+      "python_wall_seconds": 5.338309956714511,
+      "rows": 1138940,
+      "standalone_wall_seconds": 0.6869532912969589,
+      "guard": {
+        "exit_code": 0,
+        "peak_bytes": 2702798848,
+        "oom": 0
+      }
+    },
+    "fifo-2024-12-30-001391": {
+      "date": "2024-12-30",
+      "code": "001391",
+      "run_path": "/home/wangly/.local/state/sirui/szse344-cpp-20261120-01a1f4b7/fifo-2024-12-30-001391-r01.json",
+      "run_sha256": "0645fc191618b7d0b25520686dd0b9b1e409ffa5b3185b784145f08621f4ba41",
+      "build_sha256": "8a25b0f85dbb751f5aaa9cc489ae931c4e52a28d37840ad2b5585e2c1f1d236d",
+      "guard_path": "/home/wangly/hdd-store/outputs/sirui/algobench/reports/guard/szse344-fifo-2024-12-30-001391-r01_20261120T023131Z_8424141880d24c67a52d6d5ab8009c0b.json",
+      "guard_sha256": "50a595e9df0f6f92bc5d34a8b276b3dc4738ec209215bfc322bab0d8e9a245c4",
+      "output_sha256": "1e3d5d5b91a3ff74c1121845a005696c4b0e4276965e584cb113d3f582e0c829",
+      "python_wall_seconds": 8.374239645898342,
+      "rows": 1300099,
+      "standalone_wall_seconds": 0.839955247938633,
+      "guard": {
+        "exit_code": 0,
+        "peak_bytes": 3062325248,
+        "oom": 0
+      }
+    }
+  },
+  "full_local_match": {
+    "build": {
+      "path": "/tmp/wangly-szse344-cpp-20261120-01a1f4b7/opening-full-match-build-r01/BUILD.json",
+      "sha256": "e5c4dc8a053199ca0d64cf33e038528358e24d1dea7e6a3c1d5662f7c4584f0b",
+      "revision": "608dd5b04cbb7b120551eca3ef8511a691dddd10",
+      "executable_sha256": "91175c0297aea2c56939edaef4219cd67da4099149c130810d30ea703588f3f7"
+    },
+    "measurements": {
+      "full-match-2024-03-20-002085-r01": {
+        "path": "/home/wangly/.local/state/sirui/szse344-cpp-20261120-01a1f4b7/full-match-2024-03-20-002085-r01.json",
+        "sha256": "2aa372d91cbf0620eb3944cee967b1061b0243f0e3471c2255321fd5912fb129",
+        "guard": {
+          "path": "/home/wangly/hdd-store/outputs/sirui/algobench/reports/guard/szse344-full-match-2024-03-20-002085-r01_20261120T021435Z_d6a6b6cf2ad7494bbac5a6fce5578acd.json",
+          "sha256": "2d5ecd1db684140b1562457c6d9c962910eeaf2fbee68535c296aa9e13a59b0e",
+          "exit_code": 0,
+          "resource_usage": {
+            "wall_seconds": 5.017119452357292,
+            "cpu_usage_seconds": 4.885207,
+            "memory_peak_bytes": 662810624,
+            "swap_peak_bytes": 0
+          }
+        },
+        "cases": {
+          "opening_candidates": {
+            "rows": 10285,
+            "candidates": 745405,
+            "output_sha256": "3de2ebbe5d63ba7ce58563845add0c83dce638d6cc2f5c5fffa1ef4d74ec60b0",
+            "exhausted": true,
+            "prepared_reference_wall_seconds": 1.5517896376550198,
+            "standalone_wall_seconds": 0.3761157598346472
+          }
+        }
+      },
+      "full-match-2024-10-10-300059-r01": {
+        "path": "/home/wangly/.local/state/sirui/szse344-cpp-20261120-01a1f4b7/full-match-2024-10-10-300059-r01.json",
+        "sha256": "0b5d37ba8cb7153f2f5ddcfc358c1dd61f2e7682fdeeb28eb6e734657d02eec9",
+        "guard": {
+          "path": "/home/wangly/hdd-store/outputs/sirui/algobench/reports/guard/szse344-full-match-2024-10-10-300059-r01_20261120T021554Z_5155ba9b28dd423cb75c27209711467f.json",
+          "sha256": "ece8f7f950232933f56712f267a21bbd13dcb1e276b26f75241d61a8b29b19e9",
+          "exit_code": 0,
+          "resource_usage": {
+            "wall_seconds": 128.17772162146866,
+            "cpu_usage_seconds": 128.301904,
+            "memory_peak_bytes": 2987876352,
+            "swap_peak_bytes": 0
+          }
+        },
+        "cases": {
+          "opening_candidates": {
+            "rows": 157842,
+            "candidates": 62048820,
+            "output_sha256": "771731285668c8533be012f882d410518357329f2a57fcad8694974db3ec0df0",
+            "exhausted": true,
+            "prepared_reference_wall_seconds": 86.56287290714681,
+            "standalone_wall_seconds": 32.44610041938722
+          }
+        }
+      },
+      "full-match-2024-12-30-001391-r01": {
+        "path": "/home/wangly/.local/state/sirui/szse344-cpp-20261120-01a1f4b7/full-match-2024-12-30-001391-r01.json",
+        "sha256": "affcea68a1c76eb11ee671e646ae6f23353e917c11b097587dd7c4106b15ba01",
+        "guard": {
+          "path": "/home/wangly/hdd-store/outputs/sirui/algobench/reports/guard/szse344-full-match-2024-12-30-001391-r01_20261120T021802Z_df3a3329c1ca4924b1111cffce7ff70d.json",
+          "sha256": "b1b60d835b52572a4785e08e916ddd0a5c9833a43b62ea5218560e5c581449bd",
+          "exit_code": 0,
+          "resource_usage": {
+            "wall_seconds": 457.14807953312993,
+            "cpu_usage_seconds": 457.180622,
+            "memory_peak_bytes": 3169488896,
+            "swap_peak_bytes": 0
+          }
+        },
+        "cases": {
+          "opening_candidates": {
+            "rows": 198511,
+            "candidates": 692866228,
+            "output_sha256": "b8b8458bd0d85446f1798565fc267348cdfaa155a306c110e66603f48fde392c",
+            "exhausted": true,
+            "prepared_reference_wall_seconds": 358.14647541195154,
+            "standalone_wall_seconds": 87.86195224151015
+          }
+        }
+      },
+      "full-match-synthetic-r01": {
+        "path": "/home/wangly/.local/state/sirui/szse344-cpp-20261120-01a1f4b7/full-match-synthetic-r01.json",
+        "sha256": "86eaf6df8fc26c9c8b0babaa02a3bfd3fc5142d6ae372f1f20bef8b59a5183fa",
+        "guard": {
+          "path": "/home/wangly/hdd-store/outputs/sirui/algobench/reports/guard/szse344-full-match-synthetic-r01_20261120T021433Z_c72cf1c9b8cb4698905aa7bdecdc6861.json",
+          "sha256": "c7af46fbee5c522f8b06756d62c03551282ba5238b2725629f1e69a53e23c8b5",
+          "exit_code": 0,
+          "resource_usage": {
+            "wall_seconds": 2.0119727682322264,
+            "cpu_usage_seconds": 1.517888,
+            "memory_peak_bytes": 186241024,
+            "swap_peak_bytes": 0
+          }
+        },
+        "cases": {
+          "candidates_full": {
+            "rows": 1,
+            "candidates": 3,
+            "output_sha256": "0fe6b7c104498eb882a5f3884c96d645ee9274f709222d962e936408f8e84d19",
+            "exhausted": true,
+            "prepared_reference_wall_seconds": 0.04518875665962696,
+            "standalone_wall_seconds": 0.0032905619591474533
+          },
+          "candidates_grouped": {
+            "rows": 1,
+            "candidates": 3,
+            "output_sha256": "0fe6b7c104498eb882a5f3884c96d645ee9274f709222d962e936408f8e84d19",
+            "exhausted": true,
+            "prepared_reference_wall_seconds": 0.03103954903781414,
+            "standalone_wall_seconds": 0.006441671401262283
+          }
+        }
+      }
+    }
   }
 }
