@@ -1030,7 +1030,7 @@ OpeningBboMatches opening_bbo_matches(std::span<const Event> events, const Repla
     Signature spec;
     std::memcpy(&spec, signature.data(), signature.size());
     score_opening_edges({}, signature);
-    if (spec.include_price || spec.sequence || spec.quantity_source != 2) {
+    if (spec.include_price || spec.sequence || spec.quantity_source != 1) {
         throw std::invalid_argument("opening BBO requires the formal price-free residual link");
     }
     validate_candidate_options(options);
