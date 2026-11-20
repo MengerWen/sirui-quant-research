@@ -85,7 +85,8 @@ struct OpeningRepostFactors {
 
 OpeningRepostFactors opening_repost_factors(std::span<const Event> events, const ReplayPlan& plan,
     std::int64_t day, CandidateOptions options, std::span<const std::byte> signatures,
-    double refresh_ticks, double price_ticks, double priority_price_ticks, double priority_queue_scale);
+    double refresh_ticks, double price_ticks, double priority_price_ticks, double priority_queue_scale,
+    const OpeningOrderScoreSink& scores = {});
 
 constexpr std::size_t impact_response_factors = 6;
 
@@ -119,6 +120,7 @@ struct OpeningImpactResponses {
 
 OpeningImpactResponses opening_impact_responses(std::span<const Event> events, const ReplayPlan& plan,
     std::int64_t day, CandidateOptions options, std::span<const std::byte> signature,
-    const ImpactResponseOptions& response, const std::function<void(ImpactResponseWinner)>& audit);
+    const ImpactResponseOptions& response, const std::function<void(ImpactResponseWinner)>& audit,
+    const OpeningOrderScoreSink& scores = {});
 
 }  // namespace szse344

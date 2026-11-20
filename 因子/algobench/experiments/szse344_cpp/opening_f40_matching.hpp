@@ -24,6 +24,7 @@ struct OpeningF40Factors {
 };
 
 OpeningF40Factors score_f40_opening(std::span<const Event> events, const ReplayPlan& plan, std::int64_t day,
-    std::span<const F40Episode> episodes, const F40Matching& matching, double length_scale, std::int64_t horizon_ns);
+    std::span<const F40Episode> episodes, const F40Matching& matching, double length_scale, std::int64_t horizon_ns,
+    const OpeningOrderScoreSink& scores = {});
 
 }  // namespace szse344

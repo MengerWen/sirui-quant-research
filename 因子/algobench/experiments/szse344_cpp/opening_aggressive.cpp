@@ -145,7 +145,7 @@ Component score(std::span<const std::size_t> members, std::span<const OrderState
 }  // namespace
 
 OpeningAggressiveFactors opening_aggressive_factors(std::span<const Event> events, const ReplayPlan& plan,
-    std::int64_t day, const AggressiveOptions& options) {
+    std::int64_t day, const AggressiveOptions& options, const OpeningOrderScoreSink& scores) {
     opening_math::require_frozen_svml();
     for (auto scale : {options.wall_scale, options.event_scale, options.quantity_scale,
             options.depth_scale, options.state_scale, options.length_scale}) {
@@ -190,10 +190,12 @@ OpeningAggressiveFactors opening_aggressive_factors(std::span<const Event> event
         ++result.denominator;
         auto& side = result.directions[plan.orders[i].side == Side::buy ? 0 : 1];
         ++side.orders;
-        if (attribution[i].anchor >= end-maximum_gap) continue;
+        const bool timely = attribution[i].anchor < end - maximum_gap;
         for (std::size_t j = 0; j < side.value.size(); ++j) {
             const auto value = attribution[i].scores[j];
-            if (std::isfinite(value)) {
+            const bool observed = timely && std::isfinite(value);
+            if (scores) scores(events[plan.orders[i].event].id, j, observed ? value : 0.0, observed);
+            if (observed) {
                 side.numerator[j] += value;
                 ++side.observable[j];
             }

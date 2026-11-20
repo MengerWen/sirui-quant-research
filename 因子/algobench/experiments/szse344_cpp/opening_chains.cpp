@@ -167,7 +167,8 @@ std::array<double, 9> chain_statistics(Chain& chain, std::span<const Ledger> led
 }  // namespace
 
 OpeningChainFactors opening_chain_factors(std::span<const Event> events, const ReplayPlan& plan,
-    std::int64_t day, const OpeningPairWinners& matched, const ChainOptions& options) {
+    std::int64_t day, const OpeningPairWinners& matched, const ChainOptions& options,
+    const OpeningOrderScoreSink& scores) {
     opening_math::require_frozen_svml();
     if (!std::isfinite(options.incident_scale) || options.incident_scale <= 0
             || !std::isfinite(options.length_scale) || options.length_scale <= 0
@@ -285,20 +286,25 @@ OpeningChainFactors opening_chain_factors(std::span<const Event> events, const R
     }
     for (std::size_t slot = 0; slot < ledger.size(); ++slot) {
         if (!ledger[slot].eligible) continue;
+        const auto id = events[plan.orders[slot].event].id;
         auto& side = result.directions[plan.orders[slot].side == Side::buy ? 0 : 1];
         ++side.orders;
-        if (std::isfinite(revision[slot]) && revision_anchor[slot] >= start && revision_anchor[slot] < end
-            && revision_anchor[slot] <= end - options.horizon_ns) {
+        const bool revision_observed = std::isfinite(revision[slot]) && revision_anchor[slot] >= start
+            && revision_anchor[slot] < end && revision_anchor[slot] <= end - options.horizon_ns;
+        if (scores) scores(id, side.value.size() - 1, revision_observed ? revision[slot] : 0.0, revision_observed);
+        if (revision_observed) {
             side.numerator.back() += revision[slot];
             ++side.observable.back();
         }
-        if (anchor[slot] < start || anchor[slot] >= end || anchor[slot] > end - options.horizon_ns) continue;
+        const bool timely = anchor[slot] >= start && anchor[slot] < end && anchor[slot] <= end - options.horizon_ns;
         const auto& values = path[slot];
         std::array<double, 12> score;
         score[0] = saturation(incident[slot], options.incident_scale);
         std::copy(values.begin(), values.end(), score.begin() + 1);
         for (std::size_t col = 0; col < score.size(); ++col) {
-            if (!std::isfinite(score[col])) continue;
+            const bool observed = timely && std::isfinite(score[col]);
+            if (scores) scores(id, col, observed ? score[col] : 0.0, observed);
+            if (!observed) continue;
             side.numerator[col] += score[col];
             ++side.observable[col];
         }

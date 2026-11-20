@@ -21,6 +21,7 @@
 #endif
 #ifdef SZSE344_F40_MATCHING
 #include "opening_f40_matching.hpp"
+#include "opening_scored_orders.hpp"
 #endif
 
 #include <algorithm>
@@ -580,6 +581,84 @@ std::array<std::byte, szse344::signature_bytes> opening_signature(std::string_vi
     return signature;
 }
 
+#ifdef SZSE344_F40_MATCHING
+std::shared_ptr<arrow::RecordBatch> encode_scored_orders(const std::vector<Event>& events,
+        const szse344::ReplayPlan& plan, std::int64_t day, const char* const* config) {
+    const auto integer = [&] { return parse_number<std::int64_t>(*config++); };
+    const auto real = [&] { return parse_number<double>(*config++); };
+    const auto candidate_wall = integer(), candidate_event = integer(), tick = integer();
+    const auto quantity_gate = real(), price_gate = real();
+    const auto standard = opening_signature(*config++);
+    std::array<std::byte, 3 * szse344::signature_bytes> repost;
+    for (std::size_t i = 0; i < 3; ++i) {
+        const auto signature = opening_signature(*config++);
+        std::copy(signature.begin(), signature.end(), repost.begin() + i * signature.size());
+    }
+    const auto impact = opening_signature(*config++);
+    const auto wall = real(), event = real(), bbo = real(), marketability = real();
+    const auto quantity = real(), depth = real(), state = real(), length = real();
+    const auto incident = real(), threshold = real();
+    const auto horizon = integer();
+    const auto price = real(), queue = real(), gain = real(), quantity_reduction = real();
+    const auto response_lookback = integer(), response_budget = integer();
+    const auto episode_wall = real();
+    const auto episode_gap = integer(), search_wall = integer(), search_gap = integer();
+    const auto search_price = real(), iceberg_length = real(), iceberg_penalty = real();
+    const auto iceberg_graph_budget = integer();
+    const auto refresh = real(), repost_price = real(), priority_price = real(), priority_queue = real();
+    const szse344::OpeningScoredOrderOptions options{
+        {wall, event, bbo, marketability, tick}, {wall, event, quantity, depth, state, length},
+        {candidate_wall, candidate_event, tick, 64 * 1024 * 1024, quantity_gate, price_gate, false, true},
+        {incident, length, threshold, horizon, price, queue, bbo, gain},
+        {price, quantity_reduction, queue, response_lookback, response_budget, bbo},
+        {search_wall, search_gap, tick, search_price, wall, event, repost_price, quantity, iceberg_penalty},
+        iceberg_graph_budget, episode_gap, episode_wall, iceberg_length, refresh, repost_price,
+        priority_price, priority_queue, standard, repost, impact};
+    const auto rows = szse344::opening_scored_orders(events, plan, day, options);
+    IntegerBatch identity{"order_id", "side"};
+    arrow::UInt64Builder observed;
+    checked(observed.Reserve(rows.size()));
+    std::array<std::array<double, szse344::opening_scored_order_columns.size()>, 2> sums{};
+    std::array<std::array<std::int64_t, szse344::opening_scored_order_columns.size()>, 2> known{};
+    for (const auto& row : rows) {
+        identity.append({row.id, static_cast<std::int64_t>(row.side)});
+        observed.UnsafeAppend(row.observed);
+        const auto side = row.side == szse344::Side::buy ? 0 : 1;
+        for (std::size_t i = 0; i < row.contributions.size(); ++i) {
+            sums[side][i] += row.contributions[i];
+            known[side][i] += (row.observed >> i) & 1U;
+        }
+    }
+    const auto keys = identity.finish();
+    auto fields = keys->schema()->fields();
+    auto columns = keys->columns();
+    fields.push_back(arrow::field("observed", arrow::uint64()));
+    columns.push_back(checked(observed.Finish()));
+    IntegerBatch directions{"factor_index", "side", "denominator", "observable"};
+    arrow::DoubleBuilder numerator, factor_value;
+    const auto size = static_cast<std::int64_t>(rows.size());
+    for (std::size_t factor = 0; factor < szse344::opening_scored_order_columns.size(); ++factor) {
+        for (std::int64_t side = 0; side < 2; ++side) {
+            directions.append({static_cast<std::int64_t>(factor), side == 0 ? 1 : -1, size, known[side][factor]});
+            checked(numerator.Append(sums[side][factor]));
+            checked(factor_value.Append(size ? sums[side][factor] / size : std::numeric_limits<double>::quiet_NaN()));
+        }
+        arrow::DoubleBuilder values;
+        checked(values.Reserve(rows.size()));
+        for (const auto& row : rows) values.UnsafeAppend(row.contributions[factor]);
+        fields.push_back(arrow::field(szse344::opening_scored_order_columns[factor], arrow::float64()));
+        columns.push_back(checked(values.Finish()));
+    }
+    auto values = directions.finish();
+    values = checked(values->AddColumn(values->num_columns(), arrow::field("numerator", arrow::float64()), checked(numerator.Finish())));
+    values = checked(values->AddColumn(values->num_columns(), arrow::field("value", arrow::float64()), checked(factor_value.Finish())));
+    const auto aggregates = source_rows(*values);
+    const auto order_scores = source_rows(*arrow::RecordBatch::Make(arrow::schema(fields), size, columns));
+    return arrow::RecordBatch::Make(arrow::schema({arrow::field("orders", order_scores->type(), false),
+        arrow::field("factors", aggregates->type(), false)}), 1, {order_scores, aggregates});
+}
+#endif
+
 std::shared_ptr<arrow::RecordBatch> with_candidate_counts(const std::shared_ptr<arrow::RecordBatch>& result,
                                             const szse344::CandidateCounts& totals, bool exhausted) {
     std::string counts;
@@ -772,6 +851,7 @@ int option_count(std::string_view mode) {
     if (mode == "opening-order-contexts") return 9;
 #ifdef SZSE344_F40_MATCHING
     if (mode == "opening-f40-matching") return 14;
+    if (mode == "opening-scored-orders") return 39;
 #endif
 #endif
 #ifdef SZSE344_OPENING_PHASE
@@ -886,6 +966,8 @@ std::shared_ptr<arrow::Buffer> run(arrow::io::InputStream& source, std::string_v
 #ifdef SZSE344_F40_MATCHING
         } else if (mode == "opening-f40-matching") {
             batch = encode_f40_matching(events, plan, day, config);
+        } else if (mode == "opening-scored-orders") {
+            batch = encode_scored_orders(events, plan, day, config);
 #endif
         } else if (mode == "opening-f40-candidates") {
             batch = encode_f40_candidates(events, plan, day, config);

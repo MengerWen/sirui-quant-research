@@ -34,7 +34,8 @@ CLI_SOURCE = SOURCE.with_name("page_cli.cpp")
 ABI_HEADER = SOURCE.with_name("page_core.hpp")
 REPLAY_SOURCES = (SOURCE.with_name("opening_replay.cpp"), SOURCE.with_name("opening_replay.hpp"))
 F40_SOURCES = (SOURCE.with_name("opening_f40.cpp"), SOURCE.with_name("opening_f40.hpp"))
-F40_MATCHING_SOURCES = (SOURCE.with_name("opening_f40_matching.cpp"), SOURCE.with_name("opening_f40_matching.hpp"))
+F40_MATCHING_SOURCES = (SOURCE.with_name("opening_f40_matching.cpp"), SOURCE.with_name("opening_f40_matching.hpp"),
+                        SOURCE.with_name("opening_scored_orders.cpp"), SOURCE.with_name("opening_scored_orders.hpp"))
 SCIPY_LSAP_VERSION = "1.18.0"
 ORDER_CONTEXT_SVML = {
     "linux/avx512/svml_z0_expm1_d_ha.s": "fbe1d10456ca98fd600203802c6eda843baf1d488bccb51378f8eb96399f06f3",
@@ -104,7 +105,7 @@ def build(output, compiler, *, with_candidates=False, svml_source=None, pocketff
         if (not with_candidates or not svml_source or scipy.__version__ != SCIPY_LSAP_VERSION
                 or {name: sha256(scipy_lsap_source / name) for name in SCIPY_LSAP_FILES} != SCIPY_LSAP_FILES):
             raise ValueError("F40 assignment requires the frozen candidate and SciPy LSAP sources")
-        argv[1:1] = ["-DSZSE344_F40_MATCHING", str(F40_MATCHING_SOURCES[0]),
+        argv[1:1] = ["-DSZSE344_F40_MATCHING", *(str(path) for path in F40_MATCHING_SOURCES if path.suffix == ".cpp"),
             "-isystem", str(scipy_lsap_source), str(scipy_lsap_source / "rectangular_lsap.cpp")]
         lsap = dict(version=SCIPY_LSAP_VERSION, source=str(scipy_lsap_source), files=SCIPY_LSAP_FILES,
             sources={path.name: sha256(path) for path in F40_MATCHING_SOURCES})
@@ -730,6 +731,11 @@ def candidate_options(gate, quote, full_audit, limit=4096):
         str(int(full_audit)), str(limit)]
 
 
+def opening_score_parameters(runtime):
+    scales = runtime["parameters"]
+    return {**scales, "theta_price": scales["theta_price_ticks"], "contract_version": 2}
+
+
 def candidate_quantities(orders, cancels, cp, rp, flags):
     qty, cancelled, residual = orders.submit_qty[rp], cancels.cancel_event_qty[cp], cancels.remaining_before[cp]
     return np.stack(((qty + 1e-12) / (cancelled + 1e-12),
@@ -1104,7 +1110,7 @@ def compare_aggressive_factors(exe, day, code, tables, page_rows, *, runtime):
     lifecycle = replay.lifecycle
     context = AggregationContext.from_lifecycle(lifecycle)
     artifacts = SimpleNamespace(lifecycle=lifecycle, event_prestate=replay.event_prestate, pair_stock_context=None)
-    params = ScoreParameters.from_mapping({**runtime["parameters"], "contract_version": 2})
+    params = ScoreParameters.from_mapping(opening_score_parameters(runtime))
     if params.p != 1.0:
         raise ValueError("the adjacent aggressive cluster factors require frozen p=1")
     contributions, observable = [], []
@@ -1197,7 +1203,7 @@ def compare_order_contexts(exe, day, code, tables, page_rows, *, runtime, candid
     if binding["content_sha256"] != runtime["structural_calibration_content_sha256"]:
         raise ValueError("order contexts require the actual frozen structural binding")
     depth = resolve_stock_structural_scales(binding, code, date=day)["depth_scale"]
-    params = ScoreParameters.from_mapping({**runtime["parameters"], "contract_version": 2})
+    params = ScoreParameters.from_mapping(opening_score_parameters(runtime))
     artifacts = SharedArtifacts(code=code, date=day, lifecycle=lifecycle, event_prestate=prestate,
         order_prestate=prestate[prestate.event_leg.eq("order")].set_index("action_order_id"), pair_candidates=None,
         quote_tick_metadata=quote, market_impacts=build_market_impacts(prestate, replay_plan=plan), factor_window_spec=window)
@@ -1238,6 +1244,107 @@ def compare_order_contexts(exe, day, code, tables, page_rows, *, runtime, candid
         python_wall_seconds=reference_time, output_sha256=hashlib.sha256(result).hexdigest())
 
 
+def compare_scored_orders(exe, day, code, tables, page_rows, *, runtime_path, reference, hot_root):
+    from dataclasses import replace
+
+    from algobench.formal_aggregation import HorizonSpec
+    from algobench.formal_engine import ScoreParameters, load_frozen_gate_bundle
+    from algobench.formal_pair_native import _signature_parameter
+    from algobench.formal_pair_reducers import PairScoreSignature
+    from algobench.formal_price_units import resolve_quote_tick_metadata
+    from algobench.formal_model328_sources import source_panel_frame
+    from build_factor_result_collection import collection_store
+    from build_szse_model328_performance_gate import read_reference
+
+    reference_item = json.loads(reference.read_bytes())
+    baseline = read_reference(reference_item)
+    if baseline["date"] != day or not baseline.get("business_correctness_passed"):
+        raise ValueError("scored orders require an accepted A sample for the same day")
+    mirror = collection_store(dict(root=baseline["output_root"], object_publication=baseline.get("object_publication")),
+                              exchange="XSHE", hot_root=hot_root)
+    mirror.hot_root.mkdir(parents=True, exist_ok=False)
+    accepted = mirror.load(day, "old")
+    artifact = next(item for item in accepted["artifacts"] if item["role"] == "panel")
+    expected = source_panel_frame(mirror, artifact)
+    selected = expected.loc[(expected.date.astype(str) == day) & expected.code.astype(str).eq(code)]
+    if len(selected) != 1:
+        raise ValueError("scored orders require exactly one accepted stock row")
+    stock = selected.iloc[0]
+
+    runtime = json.loads(runtime_path.read_bytes())
+    specs = load_formal_evaluation_specs(
+        ROOT / "因子/algobench/configs/formal_evaluation_intraday_open5m_2025_2026h1_v1.yaml")
+    window = specs.factor_windows["open5m_v1"]
+    gate = load_frozen_gate_bundle(runtime_path, window_spec=window).gate
+    tick = resolve_quote_tick_metadata(date=day, code=code)
+    groups = runtime["structural_calibration"]["parameter_groups"]
+    params = ScoreParameters.from_mapping(opening_score_parameters(runtime),
+        registered_sequence="seq_both", registered_matching="match_local_best")
+    standard = PairScoreSignature.from_parameters(params, include_price=True)
+    unpriced = replace(standard, include_price=False)
+    cancelled = replace(standard, quantity_component="cancelled", quantity_gate_fraction=.1)
+    residual = replace(standard, quantity_component="residual", quantity_gate_fraction=.1)
+    packed = [bytes(_signature_parameter(signature)).hex()
+              for signature in (standard, cancelled, residual, replace(residual, include_price=False), unpriced)]
+    priority = groups["f16_priority_scales"]["values"]
+    iceberg = groups["f40_matching_gates"]["values"]
+    threshold = groups["f31_bottleneck_threshold"]["values"]["tau_hc"]
+    horizon = HorizonSpec("opening", "submit_ts", params.theta_wall_seconds, p=params.p)
+    horizon_ns = min(pd.Timedelta(seconds=horizon.horizon_seconds).value, 300_000_000_001)
+    options = [*candidate_options(gate, tick, False)[:5], *packed, *map(str, (
+        params.theta_wall_seconds, params.theta_events, params.theta_bbo_ticks, params.theta_marketability_ticks,
+        params.theta_qty, params.c_depth_consumption, params.c_state_response_ratio, params.theta_chain_length,
+        params.theta_incident_strength, threshold, horizon_ns, params.c_price, params.c_queue_improvement,
+        params.c_marketability_gain, params.c_quantity_reduction, round(gate.response_lookback_seconds * 1e9), 2 * 1024**3,
+        iceberg["episode_wall_seconds"], iceberg["episode_event_gate"], int(iceberg["search_wall_seconds"] * 1e9),
+        iceberg["search_event_gate"], iceberg["price_upper_ticks"], iceberg["theta40_L"],
+        groups["lambda40"]["values"]["lambda40"], 1024**3, params.same_level_theta_ticks, params.c_price,
+        priority["c_priceprio"], priority["c_queue"]))]
+    payload, pages, identities = envelope(tables, day, code, page_rows)
+    started = time.perf_counter()
+    result = run_page(exe, payload, ("opening-scored-orders", *options), timeout=240)
+    elapsed = time.perf_counter() - started
+    with pa.ipc.open_stream(result) as stream:
+        packet = stream.read_next_batch()
+    if packet.num_rows != 1 or packet.column_names != ["orders", "factors"]:
+        raise ValueError("opening scored order output envelope differs")
+    orders, factors = [pa.RecordBatch.from_struct_array(packet[name][0].values) for name in packet.column_names]
+    aliases = orders.column_names[3:]
+    if orders.column_names[:3] != ["order_id", "side", "observed"] or len(set(aliases)) != len(aliases):
+        raise ValueError("scored order axis schema differs")
+    if factors.num_rows != 2 * len(aliases) or factors.column_names != [
+            "factor_index", "side", "denominator", "observable", "numerator", "value"]:
+        raise ValueError("scored order direction schema differs")
+    if len(np.unique(orders["order_id"].to_numpy())) != orders.num_rows:
+        raise ValueError("native raw score order axis repeated an order")
+    compare_numeric("scored order denominator", np.full(factors.num_rows, orders.num_rows, dtype=np.int64),
+                    factors["denominator"].to_numpy())
+    scope = json.loads((ROOT / "因子/algobench/configs/open5m_corrected_344_scope_v3.json").read_bytes())
+    retained = {item["original_column"] for item in scope["features"] if item["source"] == "old"}
+    suffix = "__den_all_orders__win_0930_0935"
+    expected_names = {alias + "__side_" + side + suffix for alias in aliases for side in ("buy", "sell")}
+    expected_columns = expected_names & retained
+    side = factors["side"].to_numpy()
+    values = factors["value"].to_numpy()
+    discrepancies = {}
+    for i, position in enumerate(factors["factor_index"].to_numpy()):
+        direction = "buy" if side[i] == 1 else "sell" if side[i] == -1 else None
+        if direction is None or not 0 <= position < len(aliases):
+            raise ValueError("unrecognized native score direction or column position")
+        name = aliases[position] + "__side_" + direction + suffix
+        if name in expected_columns:
+            expected_bit = np.float64(stock[name]).view(np.uint64)
+            native_bit = np.float64(values[i]).view(np.uint64)
+            if expected_bit != native_bit and not (np.isnan(stock[name]) and np.isnan(values[i])):
+                discrepancies[name] = dict(reference=float(stock[name]), native=float(values[i]),
+                                           reference_bits=f"{expected_bit:016x}", native_bits=f"{native_bit:016x}")
+    return dict(orders=orders.num_rows, scorers=len(aliases), source_columns=len(expected_columns),
+        exact_columns=len(expected_columns) - len(discrepancies), discrepancies=discrepancies,
+        input_tables=identities, pages=pages, native_wall_seconds=elapsed,
+        output_sha256=hashlib.sha256(result).hexdigest(), reference_panel_sha256=artifact["sha256"],
+        reference_receipt_sha256=reference_item["sha256"])
+
+
 def compare_impact_responses(exe, day, code, tables, page_rows, *, gate, runtime, candidate_build):
     from dataclasses import replace
 
@@ -1273,7 +1380,7 @@ def compare_impact_responses(exe, day, code, tables, page_rows, *, gate, runtime
     orders, cancels, csr = prepared.orders, prepared.cancels, prepared.child_csr
     spreads = _prepare_spread_lookup(prestate).lookup(cancels.cancel_seq, orders.order_id[cancels.cancel_old_position])
     ticks = _prepare_pair_tick_projection(orders, spreads, quote)
-    params = ScoreParameters.from_mapping({**runtime["parameters"], "contract_version": 2,
+    params = ScoreParameters.from_mapping({**opening_score_parameters(runtime),
                                            "matching": "match_local_best", "sequence": "seq_both"})
     factor_logic = (("queue_dilution_response", "queue_dilution_response_formal"),
                     ("depletion_or_large_trade_response", "depletion_or_large_trade_response"),
@@ -1412,9 +1519,8 @@ def compare_chain_factors(exe, day, code, tables, page_rows, *, gate, signature,
     matched = matched.sort_values(["cancel_order_id", "cancel_seq", "replacement_order_id"], kind="stable")
     matched.attrs["formal_matching_mode"] = "match_local_best"
     chain = build_order_chains(lifecycle, replay.event_prestate, matched, matching="match_local_best")
-    scales = runtime["parameters"]
     threshold = runtime["structural_calibration"]["parameter_groups"]["f31_bottleneck_threshold"]["values"]["tau_hc"]
-    params = ScoreParameters.from_mapping({**scales, "contract_version": 2, "tau_hc": threshold},
+    params = ScoreParameters.from_mapping({**opening_score_parameters(runtime), "tau_hc": threshold},
         registered_sequence="seq_both", registered_matching="match_local_best")
     score_key = pair_score_key(params, quantity_component="best_of_cancelled_or_residual", include_price=True)
     match_key = matching_cache_key(score_key, matching=params.matching, transform_identity=("identity",))
@@ -1612,6 +1718,9 @@ def main():
     run.add_argument("--impact-response-factors", action="store_true")
     run.add_argument("--opening-window-states", action="store_true")
     run.add_argument("--opening-order-contexts", action="store_true")
+    run.add_argument("--opening-scored-orders", action="store_true")
+    run.add_argument("--accepted-reference", type=Path)
+    run.add_argument("--reference-hot-root", type=Path)
     run.add_argument("--f40-assignment-budget-mib", type=int, default=0)
     run.add_argument("--runtime", type=Path)
     run.add_argument("--full-candidate-audit", action="store_true")
@@ -1640,7 +1749,7 @@ def main():
     if not args.candidate_reference_build and args.full_candidate_audit:
         parser.error("candidate configuration requires a reference build")
     uses_runtime = (args.cancel_lifecycle or args.candidate_reference_build or args.f40_episodes
-                    or args.aggressive_factors or args.opening_window_states)
+                    or args.aggressive_factors or args.opening_window_states or args.opening_scored_orders)
     if uses_runtime and bool(args.runtime) != bool(args.date):
         parser.error("real factor comparisons require the frozen runtime")
     if args.runtime and not uses_runtime:
@@ -1669,6 +1778,10 @@ def main():
         parser.error("window state comparison requires a real stock")
     if args.opening_order_contexts and (not args.date or not args.candidate_reference_build):
         parser.error("order context comparison requires a real stock and an independent pair reference build")
+    if args.opening_scored_orders:
+        if not (args.date and args.opening_replay and args.accepted_reference and args.reference_hot_root):
+            parser.error("scored order comparison requires a stock and accepted A source for that date")
+        check_assignment_dependency(manifest)
     if args.f40_assignment_budget_mib:
         if not args.f40_candidates or not 0 < args.f40_assignment_budget_mib <= 65536:
             parser.error("F40 matching requires a candidate comparison and a positive graph budget up to 64 GiB")
@@ -1685,6 +1798,9 @@ def main():
         if args.opening_window_states:
             cases["opening_window_states"] = compare_window_states(exe, day, code, data, 65536,
                 runtime=json.loads(args.runtime.read_bytes()))
+        if args.opening_scored_orders:
+            cases["opening_scored_orders"] = compare_scored_orders(exe, day, code, data, 65536,
+                runtime_path=args.runtime, reference=args.accepted_reference, hot_root=args.reference_hot_root)
         if args.opening_depth:
             cases["opening_depth"] = compare_depth(exe, day, code, data, 65536)
         if args.opening_phase:

@@ -22,6 +22,7 @@ struct ChainOptions {
 };
 
 OpeningChainFactors opening_chain_factors(std::span<const Event> events, const ReplayPlan& plan,
-    std::int64_t day, const OpeningPairWinners& winners, const ChainOptions& options);
+    std::int64_t day, const OpeningPairWinners& winners, const ChainOptions& options,
+    const OpeningOrderScoreSink& scores = {});
 
 }  // namespace szse344

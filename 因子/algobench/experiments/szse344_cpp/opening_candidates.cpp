@@ -476,7 +476,8 @@ OpeningPairWinners match_opening_candidates(std::span<const Event> events, const
 
 OpeningRepostFactors opening_repost_factors(std::span<const Event> events, const ReplayPlan& plan,
     std::int64_t day, CandidateOptions options, std::span<const std::byte> signatures,
-    double refresh_ticks, double price_ticks, double priority_price_ticks, double priority_queue_scale) {
+    double refresh_ticks, double price_ticks, double priority_price_ticks, double priority_queue_scale,
+    const OpeningOrderScoreSink& scores) {
     if (signatures.size() != 3 * signature_bytes || !(refresh_ticks > 0) || !std::isfinite(refresh_ticks)
         || !(price_ticks > 0) || !std::isfinite(price_ticks) || !(priority_price_ticks > 0)
         || !std::isfinite(priority_price_ticks) || !(priority_queue_scale > 0) || !std::isfinite(priority_queue_scale)) {
@@ -494,6 +495,7 @@ OpeningRepostFactors opening_repost_factors(std::span<const Event> events, const
     const auto start = day + opening_time;
     const auto end = start + 300 * 1000000000LL;
     struct RepostOrder {
+        std::int64_t id;
         Side side;
         std::int64_t last_cancel = -1;
         std::array<DirectionalContribution, 13> factors;
@@ -506,7 +508,7 @@ OpeningRepostFactors opening_repost_factors(std::span<const Event> events, const
         const auto& source = plan.orders[plan.slots[i].first];
         if (event.kind == Kind::order && is_observable_opening_event(event, source)) {
             owner.emplace(event.id, orders.size());
-            orders.push_back({source.side, -1, {}});
+            orders.push_back({event.id, source.side, -1, {}});
         } else if (event.kind == Kind::cancel && is_observable_opening_event(event, source)) {
             auto match = owner.find(event.id);
             if (match != owner.end()) orders[match->second].last_cancel = event.timestamp;
@@ -642,7 +644,9 @@ OpeningRepostFactors opening_repost_factors(std::span<const Event> events, const
         for (std::size_t col = 0; col < order.factors.size(); ++col) {
             const auto& value = order.factors[col];
             const auto horizon = horizons[col < 4 ? 0 : col == 4 ? 1 : 2];
-            if (value.anchor >= start && value.anchor < end && value.anchor <= end - horizon) {
+            const bool observed = value.anchor >= start && value.anchor < end && value.anchor <= end - horizon;
+            if (scores) scores(order.id, col, observed ? value.value : 0.0, observed);
+            if (observed) {
                 side.numerator[col] += value.value;
                 ++side.observable[col];
             }
@@ -851,7 +855,8 @@ void score_winner_responses(std::span<OpeningPairWinner> winners, StockColumns& 
 
 OpeningImpactResponses opening_impact_responses(std::span<const Event> events, const ReplayPlan& plan,
     std::int64_t day, CandidateOptions options, std::span<const std::byte> signature,
-    const ImpactResponseOptions& response, const std::function<void(ImpactResponseWinner)>& audit) {
+    const ImpactResponseOptions& response, const std::function<void(ImpactResponseWinner)>& audit,
+    const OpeningOrderScoreSink& scores) {
     if (signature.size() != signature_bytes || response.lookback_ns <= 0 || response.memory_limit <= 0) {
         throw std::invalid_argument("invalid opening impact response configuration");
     }
@@ -931,7 +936,9 @@ OpeningImpactResponses opening_impact_responses(std::span<const Event> events, c
         ++direction.orders;
         for (std::size_t factor = 0; factor < impact_response_factors; ++factor) {
             const auto& score = order_scores[order][factor];
-            if (score.anchor >= start && score.anchor < end && score.anchor <= latest) {
+            const bool observed = score.anchor >= start && score.anchor < end && score.anchor <= latest;
+            if (scores) scores(ids[order], factor, observed ? score.value : 0.0, observed);
+            if (observed) {
                 ++direction.observable[factor];
                 direction.numerator[factor] += score.value;
             }

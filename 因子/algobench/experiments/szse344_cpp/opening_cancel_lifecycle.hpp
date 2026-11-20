@@ -26,6 +26,7 @@ struct CancelLifecycleFactors {
 };
 
 CancelLifecycleFactors opening_cancel_lifecycle_factors(std::span<const Event> events,
-    const ReplayPlan& plan, std::int64_t day, const CancelLifecycleOptions& options);
+    const ReplayPlan& plan, std::int64_t day, const CancelLifecycleOptions& options,
+    const OpeningOrderScoreSink& scores = {});
 
 }  // namespace szse344

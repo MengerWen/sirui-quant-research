@@ -60,6 +60,8 @@ struct ReplayPlan {
     std::vector<EventSlots> slots;
 };
 
+using OpeningOrderScoreSink = std::function<void(std::int64_t order_id, std::size_t factor, double value, bool observed)>;
+
 inline bool projects_opening_quantity(const Order& order) {
     return order.terminal || order.visibility == Visibility::immediate_no_residual;
 }

@@ -206,7 +206,8 @@ F40Matching match_f40_opening(std::span<const Event> events, const ReplayPlan& p
 }
 
 OpeningF40Factors score_f40_opening(std::span<const Event> events, const ReplayPlan& plan, std::int64_t day,
-    std::span<const F40Episode> episodes, const F40Matching& matching, double length_scale, std::int64_t horizon_ns) {
+    std::span<const F40Episode> episodes, const F40Matching& matching, double length_scale, std::int64_t horizon_ns,
+    const OpeningOrderScoreSink& score_sink) {
     if (!std::isfinite(length_scale) || length_scale <= 0 || horizon_ns < 0 || horizon_ns > 300000000001LL) {
         throw std::invalid_argument("invalid frozen F40 path scale or horizon");
     }
@@ -279,6 +280,7 @@ OpeningF40Factors score_f40_opening(std::span<const Event> events, const ReplayP
         if (anchor < start) continue;
         const auto side = plan.orders[slot].side == Side::buy ? 0 : 1;
         const bool observed = anchor < end && anchor <= end-horizon_ns;
+        if (score_sink) score_sink(events[plan.orders[slot].event].id, 0, observed ? scores[slot] : 0.0, observed);
         ++result.sides[side].orders;
         result.sides[side].observable += observed;
         contributions[side].push_back(observed ? scores[slot] : 0.0);

@@ -116,7 +116,8 @@ double ticks(std::int64_t difference, std::int64_t units) {
 }  // namespace
 
 CancelLifecycleFactors opening_cancel_lifecycle_factors(std::span<const Event> events,
-    const ReplayPlan& plan, std::int64_t day, const CancelLifecycleOptions& options) {
+    const ReplayPlan& plan, std::int64_t day, const CancelLifecycleOptions& options,
+    const OpeningOrderScoreSink& scores) {
     opening_math::require_frozen_svml();
     if (options.raw_units_per_tick <= 0) throw std::invalid_argument("lifecycle factors require a quote lattice");
     for (auto scale : {options.wall_seconds, options.event_scale, options.book_decay_ticks, options.marketability_ticks}) {
@@ -204,12 +205,15 @@ CancelLifecycleFactors opening_cancel_lifecycle_factors(std::span<const Event> e
     const std::array horizons{ordinary, ordinary, horizon(1.0), horizon(3.0), ordinary, ordinary, ordinary};
     for (auto i : selected) {
         const auto& order = lifecycle.orders[i];
+        const auto& event = events[plan.orders[i].event];
         auto& side = result.directions[plan.orders[i].side == Side::buy ? 0 : 1];
         ++side.order_count;
         const std::array values{static_cast<double>(order.cancelled) / static_cast<double>(order.submitted),
             urgency[i], one_second[i], three_seconds[i], fleet_scores[i], near_touch[i], post_fill[i]};
         for (std::size_t col = 0; col < values.size(); ++col) {
-            if (events[plan.orders[i].event].timestamp <= day + close - horizons[col] && std::isfinite(values[col])) {
+            const bool observed = event.timestamp <= day + close - horizons[col] && std::isfinite(values[col]);
+            if (scores) scores(event.id, col, observed ? values[col] : 0.0, observed);
+            if (observed) {
                 side.numerator[col] += values[col];
                 ++side.observable[col];
             }
