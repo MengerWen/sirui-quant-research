@@ -98,3 +98,25 @@ def test_two_sell_orders_share_volume_and_missing_data_keeps_a_zero_fill_order(s
     assert orders[0].shares > 0
     assert list(book.order_rows())[-1]['unfilled_reason'] == 'missing_snapshots'
     assert book.cash > CAPITAL
+
+
+@pytest.mark.parametrize('scenario', ['opposite_twap', 'interval_vwap'])
+def test_same_fixed_orders_match_r02_when_account_limits_do_not_bind(scenario):
+    from intraday_execution_scenarios import Target, replay
+
+    book = Ledger(['000001'], 'test', .5)
+    book.old[0] = 10_000
+    book.start(session())
+    window = WINDOW_CLOCKS['entry']
+    quotes = snapshots(window)
+    buy = Order(0, 'buy', 1, 60, 10., 60 * 10. * 1.00009)
+    sell = Order(0, 'sell', -1, 60, 10.)
+    execute(book, [buy, sell], {0: quotes}, window, scenario, .1, SECOND)
+    old_orders = [Target(str(order.oid), order.side, *window, order.planned, 10., 10_000)
+                  for order in [buy, sell]]
+    _, expected = replay(quotes, old_orders, participation=.1, delay=SECOND)
+    expected = [(int(row['order_id']), row['clock_ns'], row['shares'], row['price'])
+                for row in expected if row['scenario'] == scenario]
+    actual = [(row['order_id'], row['clock_ns'], row['shares'], row['price'])
+              for row in book.events if row['event'] == 'fill']
+    assert actual == expected

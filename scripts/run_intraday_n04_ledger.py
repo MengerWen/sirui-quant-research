@@ -241,7 +241,7 @@ def run_ledger(control, codes, days, selections, marks, following, stock_pcts, c
         for day in days:
             market = {}
             if day.date in requested:
-                source = pq.read_table(captures[day.date])
+                source = pq.read_table(captures[day.date], filters=[('date', '=', day.date)])
                 if market_file is None:
                     market_file = files.enter_context(pq.ParquetWriter(paths['market'], source.schema, compression='zstd'))
                 market_file.write_table(source)
@@ -306,10 +306,38 @@ def run_ledger(control, codes, days, selections, marks, following, stock_pcts, c
     return paths, reference_audit
 
 
+
+def replay_retained(control, source, expected_sha):
+    """Rebuild the journal from the published snapshot projection without SQL."""
+    manifest = signed_json(source, expected_sha)
+    require(manifest['schema'] == SCHEMA, f'Unexpected replay schema: {source}')
+    record = manifest['artifacts']['market']
+    path = Path(record['path'])
+    require(path == source.parent / 'market.parquet', 'Replay market path differs')
+    local = control / 'source-market.parquet'
+    if not local.exists():
+        ObjectPublication.for_path(path).stage_verified(
+            path, local, expected_sha256=record['sha256'], maximum_bytes=record['bytes'])
+    require(digest(local) == record['sha256'], 'Replay market payload differs')
+    codes, days, selections, marks, following, r02, sources = inputs(control)
+    require(sources == manifest['source_records'] and following == manifest['exit_days'],
+            'Replay reference inputs differ')
+    capture_days = {d: local for d in (*following, *following.values())}
+    paths, reference_audit = run_ledger(control, codes, days, selections, marks, following,
+                                        manifest['stock_pct'], capture_days, r02)
+    rebuilt = {key: digest(path) for key, path in paths.items()}
+    for key, value in rebuilt.items():
+        require(value == manifest['artifacts'][key]['sha256'], f'Replay differs byte-for-byte: {key}')
+    require(reference_audit == manifest['reference_audit'], 'Replay reference audit differs')
+    print(json.dumps(dict(replay_manifest=str(source), replay_manifest_sha256=expected_sha,
+                          matched_sha256=rebuilt, sql_queries=0, scope=scope_sample())), flush=True)
+
 def main():
     parser = ArgumentParser(description=__doc__)
     parser.add_argument('--revision', required=True)
     parser.add_argument('--control', type=Path, required=True)
+    parser.add_argument('--replay-from', type=Path)
+    parser.add_argument('--manifest-sha256')
     parser.add_argument('--stock-pct', nargs='+', type=float, default=[50., 95.])
     args = parser.parse_args()
     require(len(set(args.stock_pct)) == len(args.stock_pct) and all(0 <= p <= 100 for p in args.stock_pct),
@@ -319,6 +347,13 @@ def main():
             'Run from the verified wangly checkout')
     require(args.control.is_dir() and not args.control.is_symlink(), 'Control root must already be admitted')
     _, control, output, objects, admission = verify_context(args, run_name='n04-p1', output_limit=OUTPUT_LIMIT)
+    pa.set_cpu_count(2)
+    pa.set_io_thread_count(1)
+    if args.replay_from is not None:
+        require(args.manifest_sha256 and args.replay_from != output / 'manifest.json',
+                'Replay requires the manifest SHA and a separate control root')
+        replay_retained(control, args.replay_from, args.manifest_sha256)
+        return
     final = output / 'manifest.json'
     publication = ObjectPublication.for_path(final)
     old = publication.read_json(final, optional=True)
@@ -328,8 +363,6 @@ def main():
             require(publication.readback_sha256(record['path']) == record['sha256'], 'Published payload differs')
         print(json.dumps({'complete': str(final), 'reused': True}))
         return
-    pa.set_cpu_count(2)
-    pa.set_io_thread_count(1)
     start = monotonic()
     cpu = process_time()
     codes, days, selections, marks, following, r02, sources = inputs(args.control)
