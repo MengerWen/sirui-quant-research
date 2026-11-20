@@ -6,9 +6,20 @@
 
 ## 一、整体顺序
 
-**首批建议开四个会话。** [N01-p1 冻结共同口径](2026-11-21-intraday-and-overnight-research-roadmap.html#N01-p1)交日历、时序和主成交情景。[N07-p1 定义日内多轮](2026-11-21-intraday-and-overnight-research-roadmap.html#N07-p1)与[N08-p1 定义隔日开仓与留仓](2026-11-21-intraday-and-overnight-research-roadmap.html#N08-p1)各交一份看结果前确定的实验表。[N11-p1 自主构建新因子](2026-11-21-intraday-and-overnight-research-roadmap.html#N11-p1)从已有工作出发自行选题，交第一批可检验的候选。深市工程线可在已有 C++ 会话继续使用[N02-p1 持续提速](2026-11-21-intraday-and-overnight-research-roadmap.html#N02-p1)。
+**可独立启动的阶段**
 
-[N03-p1 旧因子扩窗规格](2026-11-21-intraday-and-overnight-research-roadmap.html#N03-p1)和[N04-p1 逐股账簿](2026-11-21-intraday-and-overnight-research-roadmap.html#N04-p1)适合随后并行。已有冻结分数可直接支持[N05-p1 跨池覆盖基线](2026-11-21-intraday-and-overnight-research-roadmap.html#N05-p1)、[N09-p4 旧分数校准](2026-11-21-intraday-and-overnight-research-roadmap.html#N09-p4)。时点冻结后，N01 会话按线交数值标签，N04 会话按线交买卖价量，N07、N08 各自接续预测和账户回放。
+- [N01-p1 冻结比较口径](2026-11-21-intraday-and-overnight-research-roadmap.html#N01-p1)
+- [N02-p1 按整链证据持续优化](2026-11-21-intraday-and-overnight-research-roadmap.html#N02-p1)
+- [N03-p1 旧逻辑扩窗](2026-11-21-intraday-and-overnight-research-roadmap.html#N03-p1)
+- [N03-p2 整理既有候选及过滤条件](2026-11-21-intraday-and-overnight-research-roadmap.html#N03-p2)
+- [N04-p1 逐股连续记账](2026-11-21-intraday-and-overnight-research-roadmap.html#N04-p1)
+- [N05-p1 同池配对冻结分数](2026-11-21-intraday-and-overnight-research-roadmap.html#N05-p1)
+- [N07-p1 定义日内对照](2026-11-21-intraday-and-overnight-research-roadmap.html#N07-p1)
+- [N08-p1 定义跨日对照](2026-11-21-intraday-and-overnight-research-roadmap.html#N08-p1)
+- [N09-p4 旧 09:35 分数与预期净收益校准](2026-11-21-intraday-and-overnight-research-roadmap.html#N09-p4)
+- [N11-p1 探索与构建新因子](2026-11-21-intraday-and-overnight-research-roadmap.html#N11-p1)
+
+时点冻结后，N01 按线交数值标签，N04 按线交买卖价量，N07、N08 各自接续预测和账户回放。
 
 | 何时 | 可以开展的工作 | 到哪一步需要等 |
 |---|---|---|
