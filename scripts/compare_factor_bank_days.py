@@ -14,7 +14,10 @@ from build_szse_model328_performance_gate import read_reference,scientific_audit
 
 
 def accepted_sample(item, *, day, exchange, hot_root):
-    acceptance=read_reference(item['acceptance'])
+    reference = dict(item['acceptance'])
+    if item.get('object_publication'):
+        reference.setdefault('object_publication', item['object_publication'])
+    acceptance=read_reference(reference)
     if (acceptance.get('status')!='accepted' or day not in acceptance['canonical_dates']
             or acceptance['output_root']!=item['root']):
         raise ValueError('完整日对照需要同一日期的正式签收批次')
