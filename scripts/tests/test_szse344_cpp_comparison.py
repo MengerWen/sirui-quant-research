@@ -3,7 +3,9 @@ import pandas as pd
 import pytest
 
 from algobench.formal_raw_consensus_audit import maximum_audit
+from algobench.formal_production_audit import daily_production_audit
 from probe_szse344_cpp_pages import compare_opening_attribution, reference_opening_attribution
+import run_szse344_cpp_aux_day as day_run
 from run_szse344_cpp_aux_day import exact_panel_difference
 
 
@@ -37,3 +39,23 @@ def test_order_attribution_detects_changed_tied_members_with_the_same_maxima_and
     assert left["observable_count"] == right["observable_count"] == 2
     assert left["positive_count"] == right["positive_count"] == 2
     assert left["order_winner_sha256"] != right["order_winner_sha256"]
+
+
+def test_native_production_method_compares_the_signed_record_and_preserves_its_receipt(monkeypatch):
+    day, code = "2026-03-19", "002085"
+    counts = dict(nodes=12, censored_nodes=1, positive_count_numerator=4.0,
+                  censored_positive_count_numerator=0.25)
+    expected = daily_production_audit(dict(date=day, expected_codes=[code], available_codes=[code],
+        no_evidence_codes=[], stock_proxy_bank_telemetry=[dict(code=code, special_positive_gap_edges=2,
+            aggressive_censoring=dict(**counts, specification_id="f26_adjacent_v2",
+                observation="strict_lt_fixed_3.11_seconds", message_axis="S"))]), market="XSHE")
+    pointer = {"path": "/accepted/acceptance.json", "sha256": "a" * 64}
+    monkeypatch.setattr(day_run, "read_accepted_day_audit", lambda mirror, day: (expected, pointer))
+    payload = {code: dict(raw_rows=50, sources=dict(matching=dict(**counts, special_positive_gap_edges=2)))}
+    native, summary = day_run.compare_production_audit(object(), day, payload)
+    assert native == expected
+    assert summary["differing_stocks"] == 0
+    assert summary["reference_artifact"] == pointer
+    payload[code]["sources"]["matching"]["censored_nodes"] = 2
+    _, summary = day_run.compare_production_audit(object(), day, payload)
+    assert summary["discrepancies"] == {code: {"censored_nodes": [1, 2]}}

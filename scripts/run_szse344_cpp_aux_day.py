@@ -319,7 +319,7 @@ def compare_production_audit(mirror, day, payloads):
                     message_axis="S", **{field: row[field] for field in CENSORING_FIELDS})))
     native = daily_production_audit(dict(date=day, expected_codes=list(codes), available_codes=sorted(available),
         no_evidence_codes=sorted(set(codes) - available), stock_proxy_bank_telemetry=proxy), market="XSHE")
-    reference = read_accepted_day_audit(mirror, day)
+    reference, reference_artifact = read_accepted_day_audit(mirror, day)
     left = [row for row in reference["stocks"] if row["code"] in payloads]
     differences = {}
     for signed, measured in zip(left, native["stocks"], strict=True):
@@ -330,7 +330,7 @@ def compare_production_audit(mirror, day, payloads):
             differences[measured["code"]] = delta
     return native, dict(compared_stocks=len(left), differing_stocks=len(differences),
         discrepancies=dict(list(differences.items())[:12]), native_sha256=native["content_sha256"],
-        reference_sha256=reference["content_sha256"])
+        reference_sha256=reference["content_sha256"], reference_artifact=reference_artifact)
 
 
 def reference_day(args, staging):

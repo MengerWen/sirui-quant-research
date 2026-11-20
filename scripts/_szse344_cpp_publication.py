@@ -50,7 +50,8 @@ def publish_experiment_panels(target, hot, *, day, manifest, scientific_identity
         merged_receipt, started=started, fresh_sources=True)
     restored = FactorCollection([store], exchange="XSHE").read_day(day)
     validate_readback(merged, restored)
-    if read_accepted_day_audit(store, day) != production_audit:
+    restored_audit, _ = read_accepted_day_audit(store, day)
+    if restored_audit != production_audit:
         raise ValueError("the original production auditing reader returned different native evidence")
     return dict(root=str(store.root), run_identity_sha256=store.identity_hash, scope=identity["acceptance_scope"],
         day_receipt_sha256=store.receipt_hash(day, "model328"), source_receipts=merged_receipt["source_receipts"],
