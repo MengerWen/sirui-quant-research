@@ -427,5 +427,89 @@
         "wide_native_id"
       ]
     }
+  },
+  "scored": {
+    "build": {
+      "path": "/tmp/wangly-szse344-cpp-20261120-01a1f4b7/opening-scored-build-r01/BUILD.json",
+      "sha256": "c7408115034eea7dc0b1554b71ed9588e50b50c0b566aa10db088e9828f60a43",
+      "revision": "6d19390b815a0ae46b7359e8b8cd7055396faa4b",
+      "executable_sha256": "4afc4bf35d950947eaa9724a559bd948141c1a3ddfdbbc64e7d658695502b2b1"
+    },
+    "measurements": {
+      "scored-2024-03-20-002085-r01": {
+        "path": "/home/wangly/.local/state/sirui/szse344-cpp-20261120-01a1f4b7/scored-2024-03-20-002085-r01.json",
+        "sha256": "c9735ba96c52177eec17a12735a166d6987e4b8777b3538ee728acb2177f4225",
+        "guard": {
+          "path": "/home/wangly/hdd-store/outputs/sirui/algobench/reports/guard/szse344-scored-2024-03-20-002085-r01_20261120T015934Z_0e17557eaa0d42c1aeee1d777c3b2d55.json",
+          "sha256": "0a9ea05c4954fd6fd795a350350fd2ce4998cb2050a5fb998cf5780fc45459ac",
+          "exit_code": 0
+        },
+        "scores": {
+          "opening_candidates": {
+            "rows": 4096,
+            "score_values_exact": true,
+            "signature": "PairScoreSignature(sequence='seq_both', theta_wall_seconds=1.933211354791211, theta_events=24778.287327267946, theta_qty=0.1069152039165119, theta_price=5.7707801635558535, p=1.0, w_t=1.0, w_q=1.0, w_p=1.0, quantity_component='best_of_cancelled_or_residual', include_price=True, quantity_gate_fraction=-1.0, display_only=False, theta_marketability_ticks=2.8853900817779268)",
+            "winners": 34
+          }
+        }
+      },
+      "scored-2024-10-10-300059-r01": {
+        "path": "/home/wangly/.local/state/sirui/szse344-cpp-20261120-01a1f4b7/scored-2024-10-10-300059-r01.json",
+        "sha256": "d355ab35c81cbe8ef6ec6b26352903f3faf83b1ea5d645841bcebdf74d4503b6",
+        "guard": {
+          "path": "/home/wangly/hdd-store/outputs/sirui/algobench/reports/guard/szse344-scored-2024-10-10-300059-r01_20261120T015941Z_cf2ee91da3684618b1a55c155fd8fb83.json",
+          "sha256": "eb04089dadc4905aae79c867f16a5030c523f5a827b3340537bacbaceb347c8d",
+          "exit_code": 0
+        },
+        "scores": {
+          "opening_candidates": {
+            "rows": 4096,
+            "score_values_exact": true,
+            "signature": "PairScoreSignature(sequence='seq_both', theta_wall_seconds=1.933211354791211, theta_events=24778.287327267946, theta_qty=0.1069152039165119, theta_price=5.7707801635558535, p=1.0, w_t=1.0, w_q=1.0, w_p=1.0, quantity_component='best_of_cancelled_or_residual', include_price=True, quantity_gate_fraction=-1.0, display_only=False, theta_marketability_ticks=2.8853900817779268)",
+            "winners": 6
+          }
+        }
+      },
+      "scored-2024-12-30-001391-r01": {
+        "path": "/home/wangly/.local/state/sirui/szse344-cpp-20261120-01a1f4b7/scored-2024-12-30-001391-r01.json",
+        "sha256": "f9a819a2191d51771e1929936ed5a52072fbb8c080089c0b3fb713f5ea40e9ee",
+        "guard": {
+          "path": "/home/wangly/hdd-store/outputs/sirui/algobench/reports/guard/szse344-scored-2024-12-30-001391-r01_20261120T020006Z_620d61e77656458191b6963cd7dc5d1b.json",
+          "sha256": "3ebc637adb3415dec813d00b5aedb370270d2dbcac6963c196f799639040588d",
+          "exit_code": 0
+        },
+        "scores": {
+          "opening_candidates": {
+            "rows": 4096,
+            "score_values_exact": true,
+            "signature": "PairScoreSignature(sequence='seq_both', theta_wall_seconds=1.933211354791211, theta_events=24778.287327267946, theta_qty=0.1069152039165119, theta_price=5.7707801635558535, p=1.0, w_t=1.0, w_q=1.0, w_p=1.0, quantity_component='best_of_cancelled_or_residual', include_price=True, quantity_gate_fraction=-1.0, display_only=False, theta_marketability_ticks=2.8853900817779268)",
+            "winners": 1
+          }
+        }
+      },
+      "scored-synthetic-r01": {
+        "path": "/home/wangly/.local/state/sirui/szse344-cpp-20261120-01a1f4b7/scored-synthetic-r01.json",
+        "sha256": "6760a7a560e0b6af20f85acb709891c37803df016002d6fb713dda4e3d0a2e6e",
+        "guard": {
+          "path": "/home/wangly/hdd-store/outputs/sirui/algobench/reports/guard/szse344-scored-synthetic-r01_20261120T015932Z_7f01bc3c4c634b208a06e72deb588fc8.json",
+          "sha256": "7f2e3a4ee66e1ffb6fb32bae59df1a5ea3f62b6abfc1f39bfd9caa7efd21effb",
+          "exit_code": 0
+        },
+        "scores": {
+          "candidates_full": {
+            "rows": 3,
+            "score_values_exact": true,
+            "signature": "PairScoreSignature(sequence='seq_both', theta_wall_seconds=0.3, theta_events=40.0, theta_qty=0.2, theta_price=2.0, p=0.7, w_t=0.6, w_q=1.2, w_p=0.8, quantity_component='best_of_cancelled_or_residual', include_price=True, quantity_gate_fraction=-1.0, display_only=False, theta_marketability_ticks=2.0)",
+            "winners": 1
+          },
+          "candidates_grouped": {
+            "rows": 3,
+            "score_values_exact": true,
+            "signature": "PairScoreSignature(sequence='seq_both', theta_wall_seconds=0.3, theta_events=40.0, theta_qty=0.2, theta_price=2.0, p=0.7, w_t=0.6, w_q=1.2, w_p=0.8, quantity_component='best_of_cancelled_or_residual', include_price=True, quantity_gate_fraction=-1.0, display_only=False, theta_marketability_ticks=2.0)",
+            "winners": 1
+          }
+        }
+      }
+    }
   }
 }
