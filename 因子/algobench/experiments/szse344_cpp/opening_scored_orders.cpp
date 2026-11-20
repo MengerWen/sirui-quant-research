@@ -1,15 +1,18 @@
 #include "opening_scored_orders.hpp"
+#include "opening_window_states.hpp"
+#include "score_probe.hpp"
 
+#include <algorithm>
 #include <cmath>
+#include <limits>
 #include <stdexcept>
 #include <unordered_map>
 
 namespace szse344 {
 namespace {
 constexpr std::size_t cancel_begin = 0, repost_begin = 7, aggressive_begin = 20, chain_begin = 22,
-    iceberg_begin = 35, response_begin = 36;
+    iceberg_begin = 35, response_begin = 36, bbo_begin = 42, templates_begin = opening_base_order_columns.size();
 constexpr std::int64_t open = (9 * 3600 + 30 * 60) * 1000000000LL;
-constexpr std::uint64_t all_columns = (1ULL << opening_scored_order_columns.size()) - 1;
 }  // namespace
 
 std::vector<OpeningScoredOrder> opening_scored_orders(std::span<const Event> events, const ReplayPlan& plan,
@@ -23,7 +26,7 @@ std::vector<OpeningScoredOrder> opening_scored_orders(std::span<const Event> eve
             rows.push_back({event.id, order.side, 0, {}});
         }
     }
-    std::vector<std::uint64_t> received(rows.size());
+    std::vector<decltype(OpeningScoredOrder::observed)> received(rows.size());
     const auto sink = [&](std::size_t offset, std::size_t count) -> OpeningOrderScoreSink {
         return [&, offset, count](std::int64_t order, std::size_t factor, double value, bool observed) {
             if (factor >= count || !std::isfinite(value) || value < 0.0 || value > 1.0 || (!observed && value != 0.0)) {
@@ -31,11 +34,10 @@ std::vector<OpeningScoredOrder> opening_scored_orders(std::span<const Event> eve
             }
             const auto position = by_id.at(order);
             const auto column = offset + factor;
-            const auto mask = 1ULL << column;
-            if (received[position] & mask) throw std::logic_error("duplicate order scorer contribution");
-            received[position] |= mask;
+            if (received[position].test(column)) throw std::logic_error("duplicate order scorer contribution");
+            received[position].set(column);
             rows[position].contributions[column] = value;
-            if (observed) rows[position].observed |= mask;
+            if (observed) rows[position].observed.set(column);
         };
     };
 
@@ -55,10 +57,73 @@ std::vector<OpeningScoredOrder> opening_scored_orders(std::span<const Event> eve
     }
     opening_impact_responses(events, plan, day, options.candidate, options.impact_scoring, options.impact_response,
         {}, sink(response_begin, impact_response_factors));
-    for (auto mask : received) {
-        if (mask != all_columns) throw std::logic_error("incomplete order scorer contribution");
+    const auto residual = options.repost.last(signature_bytes);
+    opening_bbo_matches(events, plan, day, options.candidate, residual, options.impact_response,
+        options.bbo_penalty, options.chain.horizon_ns, sink(bbo_begin, templates_begin - bbo_begin));
+    opening_response_templates(events, plan, day, options.candidate, residual, options.templates,
+        sink(templates_begin, opening_template_columns.size()));
+    for (const auto& mask : received) {
+        if (!mask.all()) throw std::logic_error("incomplete order scorer contribution");
     }
     return rows;
 }
+
+std::vector<MechanismRow> opening_mechanisms(std::span<const OpeningScoredOrder> orders) {
+    // F02 and the 3-second F04 are published base columns outside the 63-member union.
+    constexpr int pick_family[] = {-1, 0, 0, -1, 0, 0, 0};
+    std::vector<MechanismRow> output;
+    output.reserve(orders.size());
+    for (const auto& order : orders) {
+        MechanismRow row{};
+        for (std::size_t i = 0; i < order.contributions.size(); ++i) {
+            const int family = i < repost_begin ? pick_family[i] : (i < aggressive_begin || i == 34) ? 1
+                : i < response_begin ? 2 : 3;
+            if (family < 0 || !order.observed.test(i)) continue;
+            row.family[family] = std::max(row.family[family], order.contributions[i]);
+            row.observed.set(family);
+        }
+        output.push_back(row);
+    }
+    return output;
+}
+
+#ifdef SZSE344_OPENING_PHASE
+ProxyColumns reduce_opening_proxies(std::span<const Event> events, const ReplayPlan& plan, std::int64_t day,
+    std::span<const OpeningScoredOrder> orders, const OpeningContextOptions& context_options, double lambda_rv) {
+    const auto mechanisms = opening_mechanisms(orders);
+    const auto contexts = build_opening_order_contexts(events, plan, day, context_options);
+    const auto windows = opening_window_states(events, plan, day, context_options.tick, lambda_rv);
+    if (orders.size() != contexts.size()) throw std::logic_error("opening context axis size differs from scored orders");
+    ProxyColumns result{};
+    for (std::size_t i = 0; i < orders.size(); ++i) {
+        if (orders[i].id != contexts[i].order_id) throw std::logic_error("opening context identity differs from scored order");
+        const auto side = orders[i].side == Side::buy ? 0 : 1;
+        const auto& mechanism = mechanisms[i];
+        auto ranked = mechanism.family;
+        std::sort(ranked.begin(), ranked.end(), std::greater<>());
+        const auto strength = ranked[0];
+        double breadth = 0.0;
+        for (auto value : mechanism.family) breadth += value;
+        result.consensus[side][0] += strength;
+        result.consensus[side][1] += breadth / 4.0;
+        result.consensus[side][2] += ranked[1];
+        result.consensus[side][3] += ranked[2];
+        if (mechanism.observed.none()) continue;
+        for (std::size_t j = 0; j < contexts[i].values.size(); ++j) {
+            if (contexts[i].observed[j]) result.contexts[side][j] += strength * contexts[i].values[j];
+        }
+    }
+    constexpr auto missing = std::numeric_limits<double>::quiet_NaN();
+    const auto count = static_cast<double>(orders.size());
+    for (std::size_t side = 0; side < result.consensus.size(); ++side) {
+        for (auto& value : result.consensus[side]) value = count ? value / count : missing;
+        for (auto& value : result.contexts[side]) value = count ? value / count : missing;
+        for (std::size_t i = 0; i < result.windows[side].size(); ++i) {
+            result.windows[side][i] = windows.observed[i] ? result.consensus[side][0] * windows.values[i] : missing;
+        }
+    }
+    return result;
+}
+#endif
 
 }  // namespace szse344

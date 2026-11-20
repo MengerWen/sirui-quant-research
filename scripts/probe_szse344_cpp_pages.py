@@ -1245,7 +1245,7 @@ def compare_order_contexts(exe, day, code, tables, page_rows, *, runtime, candid
         python_wall_seconds=reference_time, output_sha256=hashlib.sha256(result).hexdigest())
 
 
-def compare_scored_orders(exe, day, code, tables, page_rows, *, runtime_path, reference, hot_root):
+def compare_scored_orders(exe, day, code, tables, page_rows, *, runtime_path, reference, hot_root, proxies=False):
     from dataclasses import replace
 
     from algobench.formal_aggregation import HorizonSpec
@@ -1254,6 +1254,8 @@ def compare_scored_orders(exe, day, code, tables, page_rows, *, runtime_path, re
     from algobench.formal_pair_reducers import PairScoreSignature
     from algobench.formal_price_units import resolve_quote_tick_metadata
     from algobench.formal_model328_sources import source_panel_frame
+    from algobench.formal_response_templates import THETA_MARKETABILITY_TICKS, THETA_PRICE_TICKS
+    from algobench.formal_structural_binding import resolve_stock_structural_scales, validate_structural_binding
     from build_factor_result_collection import collection_store
     from build_szse_model328_performance_gate import read_reference
 
@@ -1300,18 +1302,26 @@ def compare_scored_orders(exe, day, code, tables, page_rows, *, runtime_path, re
         iceberg["episode_wall_seconds"], iceberg["episode_event_gate"], int(iceberg["search_wall_seconds"] * 1e9),
         iceberg["search_event_gate"], iceberg["price_upper_ticks"], iceberg["theta40_L"],
         groups["lambda40"]["values"]["lambda40"], 1024**3, params.same_level_theta_ticks, params.c_price,
-        priority["c_priceprio"], priority["c_queue"]))]
+        priority["c_priceprio"], priority["c_queue"], groups["lambda42"]["values"]["lambda42"],
+        THETA_PRICE_TICKS, THETA_MARKETABILITY_TICKS))]
+    if proxies:
+        binding = validate_structural_binding(runtime["structural_calibration"])
+        if binding["content_sha256"] != runtime["structural_calibration_content_sha256"]:
+            raise ValueError("opening proxy columns require the actual frozen structural binding")
+        depth_scale = resolve_stock_structural_scales(binding, code, date=day)["depth_scale"]
+        options.extend(map(str, (depth_scale, params.c_level_span, groups["lambda_RV"]["values"]["lambda_RV"], params.p)))
     payload, pages, identities = envelope(tables, day, code, page_rows)
     started = time.perf_counter()
-    result = run_page(exe, payload, ("opening-scored-orders", *options), timeout=240)
+    result = run_page(exe, payload, ("opening-proxy-orders" if proxies else "opening-scored-orders", *options), timeout=240)
     elapsed = time.perf_counter() - started
     with pa.ipc.open_stream(result) as stream:
         packet = stream.read_next_batch()
-    if packet.num_rows != 1 or packet.column_names != ["orders", "factors"]:
+    outputs = ["orders", "factors"] + (["proxies"] if proxies else [])
+    if packet.num_rows != 1 or packet.column_names != outputs:
         raise ValueError("opening scored order output envelope differs")
-    orders, factors = [pa.RecordBatch.from_struct_array(packet[name][0].values) for name in packet.column_names]
-    aliases = orders.column_names[3:]
-    if orders.column_names[:3] != ["order_id", "side", "observed"] or len(set(aliases)) != len(aliases):
+    orders, factors = [pa.RecordBatch.from_struct_array(packet[name][0].values) for name in outputs[:2]]
+    aliases = orders.column_names[4:]
+    if orders.column_names[:4] != ["order_id", "side", "observed_low", "observed_high"] or len(set(aliases)) != len(aliases):
         raise ValueError("scored order axis schema differs")
     if factors.num_rows != 2 * len(aliases) or factors.column_names != [
             "factor_index", "side", "denominator", "observable", "numerator", "value"]:
@@ -1323,24 +1333,37 @@ def compare_scored_orders(exe, day, code, tables, page_rows, *, runtime_path, re
     scope = json.loads((ROOT / "因子/algobench/configs/open5m_corrected_344_scope_v3.json").read_bytes())
     retained = {item["original_column"] for item in scope["features"] if item["source"] == "old"}
     suffix = "__den_all_orders__win_0930_0935"
-    expected_names = {alias + "__side_" + side + suffix for alias in aliases for side in ("buy", "sell")}
-    expected_columns = expected_names & retained
-    side = factors["side"].to_numpy()
-    values = factors["value"].to_numpy()
     discrepancies = {}
-    for i, position in enumerate(factors["factor_index"].to_numpy()):
-        direction = "buy" if side[i] == 1 else "sell" if side[i] == -1 else None
-        if direction is None or not 0 <= position < len(aliases):
-            raise ValueError("unrecognized native score direction or column position")
-        name = aliases[position] + "__side_" + direction + suffix
-        if name in expected_columns:
-            expected_bit = np.float64(stock[name]).view(np.uint64)
-            native_bit = np.float64(values[i]).view(np.uint64)
-            if expected_bit != native_bit and not (np.isnan(stock[name]) and np.isnan(values[i])):
-                discrepancies[name] = dict(reference=float(stock[name]), native=float(values[i]),
-                                           reference_bits=f"{expected_bit:016x}", native_bits=f"{native_bit:016x}")
-    return dict(orders=orders.num_rows, scorers=len(aliases), source_columns=len(expected_columns),
-        exact_columns=len(expected_columns) - len(discrepancies), discrepancies=discrepancies,
+    matched = set()
+
+    def compare_direction(alias, side, value):
+        direction = {1: "buy", -1: "sell"}[side]
+        version = "__score_v2" if alias in ("f26_aggburst_c", "f27_childseq_c") else ""
+        name = alias + version + "__side_" + direction + suffix
+        if name not in retained:
+            raise ValueError("unregistered opening source column: " + name)
+        if name in matched:
+            raise ValueError("opening source column repeated: " + name)
+        matched.add(name)
+        expected_bit = np.float64(stock[name]).view(np.uint64)
+        native_bit = np.float64(value).view(np.uint64)
+        if expected_bit != native_bit and not (np.isnan(stock[name]) and np.isnan(value)):
+            discrepancies[name] = dict(reference=None if np.isnan(stock[name]) else float(stock[name]),
+                native=None if np.isnan(value) else float(value),
+                reference_bits=f"{expected_bit:016x}", native_bits=f"{native_bit:016x}")
+
+    for position, side, value in zip(factors["factor_index"].to_numpy(), factors["side"].to_numpy(),
+                                     factors["value"].to_numpy(), strict=True):
+        if not 0 <= position < len(aliases):
+            raise ValueError("unrecognized native scorer index")
+        compare_direction(aliases[position], side, value)
+    if proxies:
+        projected = pa.RecordBatch.from_struct_array(packet["proxies"][0].values)
+        for alias, side, value in zip(projected["alias"].to_pylist(), projected["side"].to_numpy(),
+                                      projected["value"].to_numpy(), strict=True):
+            compare_direction(alias, side, value)
+    return dict(orders=orders.num_rows, scorers=len(aliases), source_columns=len(matched),
+        exact_columns=len(matched) - len(discrepancies), discrepancies=discrepancies,
         input_tables=identities, pages=pages, native_wall_seconds=elapsed,
         output_sha256=hashlib.sha256(result).hexdigest(), reference_panel_sha256=artifact["sha256"],
         reference_receipt_sha256=reference_item["sha256"])
@@ -1940,6 +1963,7 @@ def main():
     run.add_argument("--opening-window-states", action="store_true")
     run.add_argument("--opening-order-contexts", action="store_true")
     run.add_argument("--opening-scored-orders", action="store_true")
+    run.add_argument("--opening-proxy-orders", action="store_true")
     run.add_argument("--accepted-reference", type=Path)
     run.add_argument("--reference-hot-root", type=Path)
     run.add_argument("--f40-assignment-budget-mib", type=int, default=0)
@@ -1970,7 +1994,7 @@ def main():
     if not args.candidate_reference_build and args.full_candidate_audit:
         parser.error("candidate configuration requires a reference build")
     uses_runtime = (args.cancel_lifecycle or args.candidate_reference_build or args.f40_episodes
-                    or args.aggressive_factors or args.opening_window_states or args.opening_scored_orders)
+                    or args.aggressive_factors or args.opening_window_states or args.opening_scored_orders or args.opening_proxy_orders)
     if uses_runtime and bool(args.runtime) != bool(args.date):
         parser.error("real factor comparisons require the frozen runtime")
     if args.runtime and not uses_runtime:
@@ -2005,7 +2029,7 @@ def main():
         parser.error("window state comparison requires a real stock")
     if args.opening_order_contexts and (not args.date or not args.candidate_reference_build):
         parser.error("order context comparison requires a real stock and an independent pair reference build")
-    if args.opening_scored_orders:
+    if args.opening_scored_orders or args.opening_proxy_orders:
         if not (args.date and args.opening_replay and args.accepted_reference and args.reference_hot_root):
             parser.error("scored order comparison requires a stock and accepted A source for that date")
         check_assignment_dependency(manifest)
@@ -2025,9 +2049,10 @@ def main():
         if args.opening_window_states:
             cases["opening_window_states"] = compare_window_states(exe, day, code, data, 65536,
                 runtime=json.loads(args.runtime.read_bytes()))
-        if args.opening_scored_orders:
+        if args.opening_scored_orders or args.opening_proxy_orders:
             cases["opening_scored_orders"] = compare_scored_orders(exe, day, code, data, 65536,
-                runtime_path=args.runtime, reference=args.accepted_reference, hot_root=args.reference_hot_root)
+                runtime_path=args.runtime, reference=args.accepted_reference, hot_root=args.reference_hot_root,
+                proxies=args.opening_proxy_orders)
         if args.opening_bbo_matches or args.opening_response_templates:
             from algobench.formal_engine import load_frozen_gate_bundle
 
