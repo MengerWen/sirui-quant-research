@@ -312,7 +312,7 @@ std::shared_ptr<arrow::RecordBatch> encode_opening_depth(const std::vector<Event
     return batch;
 }
 
-#if defined(SZSE344_OPENING_PHASE) || defined(SZSE344_F40_MATCHING)
+#if defined(SZSE344_OPENING_PHASE) || defined(SZSE344_OPENING_CANDIDATES)
 std::shared_ptr<arrow::Array> source_rows(const arrow::RecordBatch& batch) {
     arrow::Int32Builder offsets;
     checked(offsets.Append(0));
