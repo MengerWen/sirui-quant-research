@@ -608,6 +608,147 @@
       }
     }
   },
+  "shared_page_core": {
+    "revision": "ab2b61518db3daaab0b90881eb1ec0371ebeabde",
+    "library_sha256": "f638b9806880a68e4d44e29328fee2d4067696227afdf2fdcb4a18611c2b638a",
+    "build_sha256": "d8e943c2183bcd3c57cb60a1a0d9f75c18ff9f5c89abfea4501d28245c685eb3",
+    "cli_dependencies": [
+      "linux-vdso.so.1",
+      "libszse344_page_core.so => /tmp/wangly-szse344-cpp-20261120-01a1f4b7/opening-shared-build-r01/libszse344_page_core.so",
+      "libc.so.6 => /usr/lib/x86_64-linux-gnu/libc.so.6",
+      "libarrow.so.2500 => /tmp/wangly-sirui-server-environment/ca84a8498b019bf0/venv/lib/python3.14/site-packages/pyarrow/libarrow.so.2500",
+      "libscipy_openblas64_-32a4b2a6.so => /tmp/wangly-sirui-server-environment/ca84a8498b019bf0/venv/lib/python3.14/site-packages/numpy.libs/libscipy_openblas64_-32a4b2a6.so",
+      "libstdc++.so.6 => /usr/lib/x86_64-linux-gnu/libstdc++.so.6",
+      "libm.so.6 => /usr/lib/x86_64-linux-gnu/libm.so.6",
+      "libgcc_s.so.1 => /usr/lib/x86_64-linux-gnu/libgcc_s.so.1",
+      "/lib64/ld-linux-x86-64.so.2",
+      "librt.so.1 => /usr/lib/x86_64-linux-gnu/librt.so.1",
+      "libpthread.so.0 => /usr/lib/x86_64-linux-gnu/libpthread.so.0",
+      "libdl.so.2 => /usr/lib/x86_64-linux-gnu/libdl.so.2",
+      "libgfortran-040039e1-0352e75f.so.5.0.0 => /tmp/wangly-sirui-server-environment/ca84a8498b019bf0/venv/lib/python3.14/site-packages/numpy.libs/libgfortran-040039e1-0352e75f.so.5.0.0",
+      "libquadmath-96973f99-934c22de.so.0.0.0 => /tmp/wangly-sirui-server-environment/ca84a8498b019bf0/venv/lib/python3.14/site-packages/numpy.libs/libquadmath-96973f99-934c22de.so.0.0.0",
+      "libz.so.1 => /usr/lib/x86_64-linux-gnu/libz.so.1"
+    ],
+    "synthetic": {
+      "standalone": {
+        "run_path": "/home/wangly/.local/state/sirui/szse344-cpp-20261120-01a1f4b7/shared-standalone-synthetic-r01.json",
+        "run_sha256": "efde665b0d681d48490926773fc5bb9558f78c8a3c6581ee209fc4346794ca52",
+        "guard_path": "/home/wangly/hdd-store/outputs/sirui/algobench/reports/guard/szse344-shared-standalone-synthetic-r01_20261120T024200Z_d3d8b4559cbe4e82adf669e25c4c769c.json",
+        "guard_sha256": "a86ad56b9a49c0177d066fb12972a820283261ae746b918bf0dbb774f0f40b9c",
+        "peak_bytes": 197238784,
+        "component_seconds": {
+          "cancel_lifecycle_directions": 0.006231358274817467,
+          "cancel_lifecycle_post_fill": 0.007531300187110901,
+          "cancel_lifecycle_right_censored": 0.007811019197106361,
+          "candidates_full": 0.005623651668429375,
+          "candidates_grouped": 0.006538214161992073,
+          "depth_cutoff": 0.005679411813616753,
+          "depth_cutoff_closes_by_price": 0.005674572661519051,
+          "depth_market": 0.005436526611447334,
+          "depth_matched_across_minutes": 0.005755295976996422,
+          "depth_no_visible_orders": 0.0063904207199811935,
+          "fifo_cutoff": 0.0055052489042282104,
+          "fifo_market_residual": 0.00677143968641758,
+          "fifo_same_level_cancels": 0.005837215110659599,
+          "fifo_sweeping_limit": 0.005836198106408119,
+          "phase_empty_age_window": 0.005744565278291702,
+          "phase_varied_cycles": 0.005637563765048981
+        }
+      },
+      "binding": {
+        "run_path": "/home/wangly/.local/state/sirui/szse344-cpp-20261120-01a1f4b7/shared-binding-synthetic-r01.json",
+        "run_sha256": "865c689798afcdc6b3cf4d3a8238821dfbc4695293e21245cb69b2d2bad04717",
+        "guard_path": "/home/wangly/hdd-store/outputs/sirui/algobench/reports/guard/szse344-shared-binding-synthetic-r01_20261120T024231Z_f57d9add10844d54b6b8df559ac991c3.json",
+        "guard_sha256": "c248370687c31e2bb432fd5ed7d93c82388580dbe626fee398ba64769ea5a8b9",
+        "peak_bytes": 189743104,
+        "component_seconds": {
+          "cancel_lifecycle_directions": 0.00021572411060333252,
+          "cancel_lifecycle_post_fill": 0.00019664503633975983,
+          "cancel_lifecycle_right_censored": 0.00018042512238025665,
+          "candidates_full": 0.0002881977707147598,
+          "candidates_grouped": 0.00022304430603981018,
+          "depth_cutoff": 0.00010944157838821411,
+          "depth_cutoff_closes_by_price": 0.000161612406373024,
+          "depth_market": 0.00011902488768100739,
+          "depth_matched_across_minutes": 0.00013331137597560883,
+          "depth_no_visible_orders": 0.00017172470688819885,
+          "fifo_cutoff": 0.00009062327444553375,
+          "fifo_market_residual": 0.00010582432150840759,
+          "fifo_same_level_cancels": 0.00011035241186618805,
+          "fifo_sweeping_limit": 0.00009595230221748352,
+          "phase_empty_age_window": 0.0001378338783979416,
+          "phase_varied_cycles": 0.0002740249037742615
+        }
+      },
+      "byte_identical_cases": [
+        "cancel_lifecycle_directions",
+        "cancel_lifecycle_post_fill",
+        "cancel_lifecycle_right_censored",
+        "cancelled_market",
+        "cancelled_own_best",
+        "candidates_full",
+        "candidates_grouped",
+        "cutoff_proved_by_channel",
+        "cutoff_proved_by_price",
+        "cutoff_unproved",
+        "depth_cutoff",
+        "depth_cutoff_closes_by_price",
+        "depth_market",
+        "depth_matched_across_minutes",
+        "depth_no_visible_orders",
+        "fifo_cutoff",
+        "fifo_market_residual",
+        "fifo_same_level_cancels",
+        "fifo_sweeping_limit",
+        "market_residual",
+        "phase_empty_age_window",
+        "phase_varied_cycles",
+        "sweeping_limit",
+        "wide_native_id"
+      ]
+    },
+    "real_002085": {
+      "standalone": {
+        "run_path": "/home/wangly/.local/state/sirui/szse344-cpp-20261120-01a1f4b7/shared-standalone-002085-r01.json",
+        "run_sha256": "ed94e18e2153cbf8c3a55ba7ca701a046dce3ce02042bad6ac0254cecf2a3643",
+        "guard_path": "/home/wangly/hdd-store/outputs/sirui/algobench/reports/guard/szse344-shared-standalone-002085-r01_20261120T024202Z_06748ecd459f450ba8c7f3637b767dfd.json",
+        "guard_sha256": "08f730e1c244184f2e17bf0f78f148a45a3dcae77b1b7488ca1a36437da89ac5",
+        "peak_bytes": 1378619392,
+        "component_seconds": {
+          "cancel_lifecycle": 0.06790529936552048,
+          "opening_candidates": 0.3722068276256323,
+          "opening_depth": 0.06748607940971851,
+          "opening_fifo": 0.08280248567461967,
+          "opening_phase": 0.05939614586532116,
+          "opening_repost": 0.47252369672060013
+        }
+      },
+      "binding": {
+        "run_path": "/home/wangly/.local/state/sirui/szse344-cpp-20261120-01a1f4b7/shared-binding-002085-r01.json",
+        "run_sha256": "e41edd0e40cf163c3b5a29c29fce2143a1502bc2762ed412a568d93153aea4b8",
+        "guard_path": "/home/wangly/hdd-store/outputs/sirui/algobench/reports/guard/szse344-shared-binding-002085-r01_20261120T024233Z_786f19a69d554bf48cd700950e9302cb.json",
+        "guard_sha256": "75a63c39777a13616e1c6e0f6ae9426639f12c88ca4e7633abb16d79af1a64c9",
+        "peak_bytes": 1312899072,
+        "component_seconds": {
+          "cancel_lifecycle": 0.08156286552548409,
+          "opening_candidates": 0.5864883475005627,
+          "opening_depth": 0.062227439135313034,
+          "opening_fifo": 0.05480019003152847,
+          "opening_phase": 0.047372713685035706,
+          "opening_repost": 0.7280065026134253
+        }
+      },
+      "byte_identical_cases": [
+        "cancel_lifecycle",
+        "opening_candidates",
+        "opening_depth",
+        "opening_fifo",
+        "opening_phase",
+        "opening_repost",
+        "raw_page_batches"
+      ]
+    }
+  },
   "fifo_and_repost": {
     "priority-2024-03-20-002085": {
       "date": "2024-03-20",
