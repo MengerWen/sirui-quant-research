@@ -111,7 +111,7 @@ OpeningChainFactors opening_chain_factors(std::span<const Event> events, const R
         chain.strengths.push_back(edge.scores[3]);
         chain.strict_time &= static_cast<double>(edge.new_order_sequence) > static_cast<double>(edge.cancel_sequence);
     }
-    const auto terminal = [&](std::size_t slot) {
+    const auto terminal = [&](std::size_t slot) -> std::int64_t {
         const auto& order = ledger[slot];
         return order.remaining > 0 || order.last_child < 0 ? end : order.last_child;
     };
