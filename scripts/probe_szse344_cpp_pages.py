@@ -36,7 +36,10 @@ REPLAY_SOURCES = (SOURCE.with_name("opening_replay.cpp"), SOURCE.with_name("open
 F40_SOURCES = (SOURCE.with_name("opening_f40.cpp"), SOURCE.with_name("opening_f40.hpp"))
 F40_MATCHING_SOURCES = (SOURCE.with_name("opening_f40_matching.cpp"), SOURCE.with_name("opening_f40_matching.hpp"))
 SCIPY_LSAP_VERSION = "1.18.0"
-F40_SVML_EXPM1 = {"linux/avx512/svml_z0_expm1_d_ha.s": "fbe1d10456ca98fd600203802c6eda843baf1d488bccb51378f8eb96399f06f3"}
+ORDER_CONTEXT_SVML = {
+    "linux/avx512/svml_z0_expm1_d_ha.s": "fbe1d10456ca98fd600203802c6eda843baf1d488bccb51378f8eb96399f06f3",
+    "linux/avx512/svml_z0_tanh_d_ha.s": "bbf5b457f1814cc1222db9150acc33506c965d93ed4a0ed8e5adad546b61f8e0",
+}
 SCIPY_LSAP_FILES = {
     "rectangular_lsap.cpp": "73d78155990732311a116bc04f7f64d874c0f3793172e9aab12a476cb3d15c2c",
     "rectangular_lsap.h": "12127316115bb13a2927e84f532d09428a86a5cbf8f41e9773f0c3e0e1293197",
@@ -110,8 +113,8 @@ def build(output, compiler, *, with_candidates=False, svml_source=None, pocketff
         expected_files = dict(DEPTH_SVML_FILES)
         if with_candidates or pocketfft_source is not None:
             expected_files.update(SVML_FILES)
-        if lsap:
-            expected_files.update(F40_SVML_EXPM1)
+        if with_candidates:
+            expected_files.update(ORDER_CONTEXT_SVML)
         files = {name: sha256(svml_source / name) for name in expected_files}
         if files != expected_files:
             raise ValueError("math sources differ from the frozen NumPy SVML inputs")
@@ -218,7 +221,7 @@ def check_assignment_dependency(manifest):
     if (not lsap or lsap["version"] != scipy.__version__ or lsap["version"] != SCIPY_LSAP_VERSION
             or lsap["files"] != SCIPY_LSAP_FILES
             or lsap["sources"] != {path.name: sha256(path) for path in F40_MATCHING_SOURCES}
-            or any(manifest["depth_svml"]["files"].get(name) != value for name, value in F40_SVML_EXPM1.items())
+            or any(manifest["depth_svml"]["files"].get(name) != value for name, value in ORDER_CONTEXT_SVML.items())
             or {name: sha256(Path(lsap["source"]) / name) for name in SCIPY_LSAP_FILES} != SCIPY_LSAP_FILES):
         raise ValueError("F40 assignment comparison requires the verified dense solver")
 
@@ -1164,6 +1167,76 @@ def compare_window_states(exe, day, code, tables, page_rows, *, runtime):
         output_sha256=hashlib.sha256(result).hexdigest())
 
 
+def compare_order_contexts(exe, day, code, tables, page_rows, *, runtime, candidate_build):
+    from dataclasses import replace
+
+    from algobench.event_windows import split_event_windows
+    from algobench.formal_aggregation import AggregationContext, HorizonSpec, factor_observability
+    from algobench.formal_contexts import build_order_context_matrix
+    from algobench.formal_engine import ScoreParameters, SharedArtifacts
+    from algobench.formal_event_replay import build_formal_event_replay
+    from algobench.formal_impacts import build_market_impacts
+    from algobench.formal_pair_native import PairNativeExecution, pair_native_execution
+    from algobench.formal_price_units import resolve_quote_tick_metadata
+    from algobench.formal_response_engine import build_pair_stock_context
+    from algobench.formal_scorers import score_depth_consuming, score_instant_fill_fraction, score_multi_level_sweep
+    from algobench.formal_scoring_workspace import ScoringWorkspace
+    from algobench.formal_structural_binding import resolve_stock_structural_scales, validate_structural_binding
+
+    started = time.perf_counter()
+    factor_specs = load_formal_evaluation_specs(
+        ROOT / "因子/algobench/configs/formal_evaluation_intraday_open5m_2025_2026h1_v1.yaml")
+    window = factor_specs.factor_windows["open5m_v1"]
+    options, plan, raw = opening_reference_inputs(tables, day, ())
+    windows = split_event_windows(raw.canonical_block, window_spec=window)
+    replay = build_formal_event_replay(windows, mode="fused", replay_options=options, replay_plan=plan)
+    lifecycle, prestate = replay.lifecycle, replay.event_prestate
+    quote = resolve_quote_tick_metadata(date=day, code=code)
+    binding = validate_structural_binding(runtime["structural_calibration"])
+    if binding["content_sha256"] != runtime["structural_calibration_content_sha256"]:
+        raise ValueError("order contexts require the actual frozen structural binding")
+    depth = resolve_stock_structural_scales(binding, code, date=day)["depth_scale"]
+    params = ScoreParameters.from_mapping({**runtime["parameters"], "contract_version": 2})
+    artifacts = SharedArtifacts(code=code, date=day, lifecycle=lifecycle, event_prestate=prestate,
+        order_prestate=prestate[prestate.event_leg.eq("order")].set_index("action_order_id"), pair_candidates=None,
+        quote_tick_metadata=quote, market_impacts=build_market_impacts(prestate, replay_plan=plan), factor_window_spec=window)
+    artifacts = replace(artifacts, pair_stock_context=build_pair_stock_context(artifacts, include_responses=False))
+    aggregation = AggregationContext.from_lifecycle(lifecycle)
+    horizon = HorizonSpec("order_context_diagnostic", "submit_ts", params.theta_wall_seconds, p=params.p)
+    active = factor_observability(lifecycle.submit_ts, horizon, window_spec=window).to_numpy(bool)
+    active &= aggregation.lifecycle_quality_mask
+    diagnostics = {}
+    with ScoringWorkspace(matrix_scoring=True).activate(), pair_native_execution(
+            PairNativeExecution(enabled=True, build_manifest=str(candidate_build))):
+        for name, scorer in (("f23_instfill_c", score_instant_fill_fraction), ("f24_depth_c", score_depth_consuming),
+                             ("f25_sweep_c", score_multi_level_sweep)):
+            scores = scorer(artifacts, params).reindex(lifecycle.order_id).to_numpy(np.float64)
+            diagnostics[name] = np.where(active & np.isfinite(scores), scores, 0.0)
+    expected = build_order_context_matrix(lifecycle, artifacts.order_prestate, prestate,
+        market_impacts=artifacts.market_impacts, diagnostic_scores=diagnostics, tick_size=quote.raw_units_per_tick,
+        depth_scale=depth, marketability_scale_ticks=params.theta_marketability_ticks,
+        book_decay_ticks=params.theta_bbo_ticks, window_spec=window)
+    reference_time = time.perf_counter() - started
+    config = (quote.raw_units_per_tick, depth, params.theta_marketability_ticks, params.theta_bbo_ticks,
+              params.theta_wall_seconds, params.theta_events, params.p, params.c_depth_consumption, params.c_level_span)
+    payload, pages, identities = envelope(tables, day, code, page_rows)
+    started = time.perf_counter()
+    result = run_page(exe, payload, ("opening-order-contexts", *map(str, config)), timeout=180)
+    native_time = time.perf_counter() - started
+    with pa.ipc.open_stream(result) as stream:
+        actual = stream.read_next_batch()
+    if actual.num_rows != len(expected.order_ids) or actual.num_columns != 1 + 2 * len(expected.ids):
+        raise ValueError("opening order context dimensions differ from the registered matrix")
+    compare_numeric("order context order id", expected.order_ids, actual["order_id"].to_numpy())
+    for i, name in enumerate(expected.ids):
+        observed = np.asarray(actual[f"observed_{i}"].to_numpy(zero_copy_only=False), dtype=bool)
+        compare_numeric(name + " coverage", expected.coverage[:, i], observed)
+        compare_numeric(name, expected.values[:, i], actual[f"value_{i}"].to_numpy())
+    return dict(orders=actual.num_rows, context_columns=len(expected.ids), pages=pages, input_tables=identities,
+        depth_scale=depth, coverage=expected.telemetry["coverage_by_context"], native_wall_seconds=native_time,
+        python_wall_seconds=reference_time, output_sha256=hashlib.sha256(result).hexdigest())
+
+
 def compare_impact_responses(exe, day, code, tables, page_rows, *, gate, runtime, candidate_build):
     from dataclasses import replace
 
@@ -1535,6 +1608,7 @@ def main():
     run.add_argument("--opening-impacts", action="store_true")
     run.add_argument("--impact-response-factors", action="store_true")
     run.add_argument("--opening-window-states", action="store_true")
+    run.add_argument("--opening-order-contexts", action="store_true")
     run.add_argument("--f40-assignment-budget-mib", type=int, default=0)
     run.add_argument("--runtime", type=Path)
     run.add_argument("--full-candidate-audit", action="store_true")
@@ -1554,7 +1628,8 @@ def main():
     factor_comparison = args.opening_depth or args.opening_phase or args.cancel_lifecycle or args.opening_window_states
     if (factor_comparison or args.opening_fifo) and not args.opening_replay:
         parser.error("factor and FIFO comparisons require opening replay")
-    if factor_comparison or args.f40_candidates or args.aggressive_factors or args.opening_impacts or args.impact_response_factors:
+    if (factor_comparison or args.f40_candidates or args.aggressive_factors or args.opening_impacts
+            or args.impact_response_factors or args.opening_order_contexts):
         check_auxiliary_dependencies(manifest, phase=args.opening_phase or args.opening_window_states)
     if args.candidate_reference_build and (not candidate_sources or not args.opening_replay
             or bool(args.runtime) != bool(args.date)):
@@ -1589,6 +1664,8 @@ def main():
         parser.error("response factor comparison requires a real stock and an independent pair reference build")
     if args.opening_window_states and not args.date:
         parser.error("window state comparison requires a real stock")
+    if args.opening_order_contexts and (not args.date or not args.candidate_reference_build):
+        parser.error("order context comparison requires a real stock and an independent pair reference build")
     if args.f40_assignment_budget_mib:
         if not args.f40_candidates or not 0 < args.f40_assignment_budget_mib <= 65536:
             parser.error("F40 matching requires a candidate comparison and a positive graph budget up to 64 GiB")
@@ -1646,6 +1723,9 @@ def main():
             if args.impact_response_factors:
                 cases["opening_impact_responses"] = compare_impact_responses(exe, day, code, data, 65536,
                     gate=gate, runtime=json.loads(args.runtime.read_bytes()), candidate_build=args.candidate_reference_build)
+            if args.opening_order_contexts:
+                cases["opening_order_contexts"] = compare_order_contexts(exe, day, code, data, 65536,
+                    runtime=json.loads(args.runtime.read_bytes()), candidate_build=args.candidate_reference_build)
     elif args.opening_replay:
         day, code, queries = None, None, []
         cases = synthetic_opening(exe, candidate_build=args.candidate_reference_build,

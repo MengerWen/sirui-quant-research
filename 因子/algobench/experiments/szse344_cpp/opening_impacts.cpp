@@ -3,7 +3,12 @@
 
 #include <deque>
 #include <limits>
+#include <numeric>
 #include <stdexcept>
+
+extern "C" int pair_response_time(std::int64_t rows, const std::int64_t* const* input,
+    double wall_scale, double event_scale, double power, std::int64_t boundary_start,
+    std::int64_t boundary_end, double* output) noexcept;
 
 namespace szse344 {
 namespace {
@@ -39,9 +44,12 @@ struct Submission {
     bool marketable = false;
 };
 
-std::vector<Snapshot> prestate(std::span<const Event> events, const ReplayPlan& plan, std::int64_t day) {
+using ObservePrestate = std::function<void(std::size_t, std::size_t, const OpeningReplay&, const Snapshot&)>;
+
+std::vector<Snapshot> prestate(std::span<const Event> events, const ReplayPlan& plan, std::int64_t day,
+        const ObservePrestate& observe = {}) {
     const auto start = day + (9 * 3600 + 30 * 60) * second;
-    OpeningReplay replay(events, plan, day);
+    OpeningReplay replay(events, plan, day, static_cast<bool>(observe));
     std::vector<Snapshot> result;
     std::vector<Submission> submissions(plan.orders.size());
     std::deque<std::size_t> recent;
@@ -74,6 +82,7 @@ std::vector<Snapshot> prestate(std::span<const Event> events, const ReplayPlan& 
                 result.push_back({bid, ask, bid.price && ask.price ? static_cast<double>(ask.price-bid.price) : missing,
                     depth > 0 ? (bid_size-ask_size)/depth : missing, microprice, recent_quantity,
                     static_cast<std::int64_t>(recent.size()), direction, i});
+                if (observe) observe(i, result.size() - 1, replay, result.back());
             }
         }
         if (event.kind == Kind::order) {
@@ -105,12 +114,8 @@ std::vector<Snapshot> prestate(std::span<const Event> events, const ReplayPlan& 
 double price_difference(std::int64_t after, std::int64_t before) {
     return after > 0 && before > 0 ? static_cast<double>(after)-static_cast<double>(before) : 0.0;
 }
-}  // namespace
-
-void visit_opening_impacts(std::span<const Event> events, const ReplayPlan& plan,
-    std::int64_t day, const ImpactVisitor& visitor) {
-    opening_math::require_frozen_svml();
-    const auto states = prestate(events, plan, day);
+void visit_impacts(std::span<const Event> events, const ReplayPlan& plan,
+    std::span<const Snapshot> states, const ImpactVisitor& visitor) {
     std::vector<double> prefix(states.size());
     for (std::size_t i = 0; i+1 < states.size(); ++i) {
         const auto& before = states[i];
@@ -166,4 +171,294 @@ void visit_opening_impacts(std::span<const Event> events, const ReplayPlan& plan
         }
     }
 }
+}  // namespace
+
+void visit_opening_impacts(std::span<const Event> events, const ReplayPlan& plan,
+    std::int64_t day, const ImpactVisitor& visitor) {
+    opening_math::require_frozen_svml();
+    visit_impacts(events, plan, prestate(events, plan, day), visitor);
+}
+
+namespace {
+constexpr double epsilon = 1e-12;
+constexpr auto open = (9 * 3600 + 30 * 60) * second;
+constexpr std::size_t missing_order = std::numeric_limits<std::size_t>::max();
+
+struct OrderObservation {
+    std::size_t offset, slot;
+    double quantity;
+    double own_front, opposite_front;
+    std::int64_t ahead;
+};
+
+struct TradeObservations {
+    std::array<std::vector<std::int64_t>, 4> keys;
+    std::vector<std::size_t> owners;
+    std::vector<std::int64_t> quantities, prices;
+
+    void add(std::size_t slot, const Event& order, const Event& trade) {
+        const auto exact_projection = [](std::int64_t value) {
+            const auto rounded = static_cast<double>(value);
+            return rounded < 0x1p63 ? static_cast<std::int64_t>(rounded) : INT64_MIN;
+        };
+        keys[0].push_back(order.timestamp);
+        keys[1].push_back(trade.timestamp);
+        keys[2].push_back(exact_projection(order.sequence));
+        keys[3].push_back(exact_projection(trade.sequence));
+        owners.push_back(slot);
+        quantities.push_back(trade.quantity);
+        prices.push_back(trade.price);
+    }
+};
+
+template<class Book>
+double frontload(const Book& book, double tick, double scale) {
+    if (book.empty()) return missing;
+    std::array<double, 5> weights{}, exponents{};
+    const auto best = book.begin()->first;
+    std::size_t size = 0;
+    for (auto quote = book.begin(); quote != book.end() && size < weights.size(); ++quote, ++size) {
+        weights[size] = static_cast<double>(quote->second);
+        exponents[size] = -(static_cast<double>(std::abs(quote->first - best)) / tick) / scale;
+    }
+    opening_math::phase_exp(std::span(exponents).first(size));
+    double total = 0.0, weighted = 0.0;
+    for (std::size_t i = 0; i < size; ++i) {
+        total += weights[i];
+        weighted += weights[i] * exponents[i];
+    }
+    return std::clamp(weighted / total, 0.0, 1.0);
+}
+
+struct EventHistory {
+    double ofi = 0., signed_trade = 0., absolute_trade = 0., squared_move = 0.;
+    std::int64_t observed_moves = 0, bid_change_time = 0, ask_change_time = 0;
+};
+
+std::vector<EventHistory> context_history(std::span<const Event> events, const ReplayPlan& plan,
+    std::span<const Snapshot> states, double tick) {
+    std::vector<EventHistory> history(states.size() + 1);
+    for (std::size_t i = 0; i < states.size(); ++i) {
+        const auto& quote = states[i];
+        const auto& event = events[quote.event];
+        auto& prefix = history[i + 1];
+        prefix = history[i];
+        if (event.kind == Kind::trade) {
+            const auto [bid, ask] = plan.slots[quote.event];
+            prefix.signed_trade += plan.orders[bid].event > plan.orders[ask].event ? 1.0 : -1.0;
+            prefix.absolute_trade += 1.0;
+        }
+        const auto& previous = states[i ? i - 1 : 0];
+        if (i && quote.bid.price && quote.ask.price && previous.bid.price && previous.ask.price) {
+            const auto ofi = ((quote.bid.price >= previous.bid.price ? static_cast<double>(quote.bid.quantity) : 0.0)
+                - (quote.bid.price <= previous.bid.price ? static_cast<double>(previous.bid.quantity) : 0.0))
+                - (quote.ask.price <= previous.ask.price ? static_cast<double>(quote.ask.quantity) : 0.0)
+                + (quote.ask.price >= previous.ask.price ? static_cast<double>(previous.ask.quantity) : 0.0);
+            prefix.ofi += ofi;
+            const auto move = (quote.microprice - previous.microprice) / std::max(quote.spread, tick);
+            if (std::isfinite(move)) {
+                prefix.squared_move += move * move;
+                ++prefix.observed_moves;
+            }
+        }
+        if (!i || !quote.bid.price || quote.bid.price != previous.bid.price) prefix.bid_change_time = event.timestamp;
+        if (!i || !quote.ask.price || quote.ask.price != previous.ask.price) prefix.ask_change_time = event.timestamp;
+    }
+    return history;
+}
+
+void set_context(OpeningOrderContext& result, std::size_t position, double value) {
+    result.values[position] = value;
+    result.observed[position] = true;
+}
+
+void directional_context(OpeningOrderContext& result, std::size_t position, double signed_value) {
+    set_context(result, position, signed_value > 0.0 ? signed_value : 0.0);
+    set_context(result, position + 1, signed_value < 0.0 ? -signed_value : 0.0);
+}
+
+struct ExecutionDiagnostic {
+    double shares = 0.0, weighted = 0.0;
+    std::vector<std::int64_t> prices;
+};
+
+std::vector<ExecutionDiagnostic> execution_diagnostics(const TradeObservations& trades, std::size_t orders,
+    std::int64_t start, const OpeningContextOptions& options) {
+    std::vector<ExecutionDiagnostic> result(orders);
+    std::array<const std::int64_t*, 4> input;
+    for (std::size_t i = 0; i < input.size(); ++i) input[i] = trades.keys[i].data();
+    std::vector<double> weights(trades.owners.size());
+    if (pair_response_time(weights.size(), input.data(), options.wall_scale, options.event_scale,
+        options.power, start, start + 300 * second, weights.data())) {
+        throw std::runtime_error("native order context execution kernel failed");
+    }
+    for (std::size_t i = 0; i < weights.size(); ++i) {
+        auto& order = result[trades.owners[i]];
+        const auto quantity = static_cast<double>(trades.quantities[i]);
+        order.shares += quantity;
+        order.weighted += quantity * weights[i];
+        order.prices.push_back(trades.prices[i]);
+    }
+    return result;
+}
+
+OpeningOrderContext score_context(const Event& event, const Order& info, const OrderObservation& order,
+    std::span<const Snapshot> tape, std::span<const EventHistory> history, std::span<const double> jumps,
+    ExecutionDiagnostic& execution, std::int64_t latest_submit, const OpeningContextOptions& options) {
+    OpeningOrderContext result{event.id, {}, {}};
+    const auto& quote = tape[order.offset];
+    const bool buy = info.side == Side::buy;
+    const auto sign = buy ? 1.0 : -1.0;
+    const auto& own = buy ? quote.bid : quote.ask;
+    const auto& other = buy ? quote.ask : quote.bid;
+    const auto spread = quote.spread / options.tick;
+    if (spread > 0.0) set_context(result, 0, std::max(spread - 1.0, 0.0) / std::max(spread, 1.0));
+    if (order.ahead >= 0) set_context(result, 1, order.ahead / (order.ahead + order.quantity + epsilon));
+    set_context(result, 2, order.quantity / (order.quantity + other.top_quantity + epsilon));
+    const auto bid_depth = static_cast<double>(quote.bid.top_quantity), ask_depth = static_cast<double>(quote.ask.top_quantity);
+    const auto depth = bid_depth + ask_depth;
+    if (depth > 0.0) {
+        const auto signed_book = (sign * (bid_depth - ask_depth)) / depth;
+        set_context(result, 3, signed_book);
+        set_context(result, 4, std::abs(signed_book));
+    }
+
+    const auto effective = info.type == OrderType::own_best ? own.price : event.price;
+    const bool market = info.type == OrderType::market;
+    const bool marketability_known = market || (effective > 0 && other.price > 0);
+    const auto gap = market ? 0.0 : std::max(sign * (static_cast<double>(other.price) - static_cast<double>(effective)), 0.0);
+    const auto& age = history[order.offset + 1];
+    const auto since = std::max(static_cast<double>(event.timestamp - (buy ? age.bid_change_time : age.ask_change_time)) / 1e9, 0.0);
+    const bool execution_known = event.timestamp <= latest_submit && execution.shares <= order.quantity;
+    const auto speed = execution_known ? execution.weighted / order.quantity : 0.0;
+    std::array exp{-gap / (options.tick * options.marketability_scale), -since / 0.25, -since,
+        -(order.quantity * speed / (static_cast<double>(other.top_quantity) + epsilon)) / options.depth_consumption_scale};
+    opening_math::phase_exp(exp);
+    const auto marketability = std::max(exp[0], std::numeric_limits<double>::denorm_min());
+    if (marketability_known) {
+        set_context(result, 14, marketability);
+        if (market || own.price > 0) {
+            const bool near = !market && std::abs(static_cast<double>(effective) - static_cast<double>(own.price)) <= options.tick + epsilon;
+            set_context(result, 5, near ? 1.0 - marketability : 0.0);
+        }
+    }
+    set_context(result, 6, 1.0 - exp[1]);
+    set_context(result, 7, 1.0 - exp[2]);
+
+    std::array<double, 2> trend{};
+    std::array<bool, 2> trend_valid{};
+    for (std::size_t i = 0; i < 2; ++i) {
+        const std::size_t horizon = i ? 32 : 8;
+        if (order.offset < horizon) continue;
+        const auto& before = history[order.offset];
+        const auto& prior = history[order.offset - horizon];
+        const auto raw = before.ofi - prior.ofi;
+        directional_context(result, 8 + 2 * i, sign * (raw / (std::abs(raw) + depth + epsilon)));
+        const auto& old_quote = tape[order.offset - horizon];
+        if (std::isfinite(quote.microprice) && std::isfinite(old_quote.microprice) && std::isfinite(quote.spread)) {
+            trend[i] = (quote.microprice - old_quote.microprice) / std::max(quote.spread, options.tick);
+            trend_valid[i] = true;
+        }
+    }
+    opening_math::numpy_tanh(trend);
+    for (std::size_t i = 0; i < trend.size(); ++i) {
+        if (trend_valid[i]) directional_context(result, 18 + 2 * i, sign * trend[i]);
+    }
+    if (order.offset >= 8) {
+        const auto& before = history[order.offset];
+        const auto& prior = history[order.offset - 8];
+        directional_context(result, 12, sign * ((before.signed_trade - prior.signed_trade)
+            / (before.absolute_trade - prior.absolute_trade + epsilon)));
+        const auto& earlier = history[order.offset - 7];
+        if (age.observed_moves - earlier.observed_moves == 8) {
+            const auto rms = std::sqrt((age.squared_move - earlier.squared_move) / 8.0);
+            set_context(result, 22, rms / (1.0 + rms));
+        }
+        const auto values = jumps.subspan(order.offset - 8, 8);
+        set_context(result, 23, *std::max_element(values.begin(), values.end()));
+    }
+    // Dedicated scorer contributions are masked before the context matrix consumes them.
+    const auto diagnostic_marketability = std::max(std::exp(-(gap / options.tick) / options.marketability_scale),
+        std::numeric_limits<double>::denorm_min());
+    set_context(result, 15, execution_known && marketability_known && other.top_quantity > 0
+        ? diagnostic_marketability * (1.0 - exp[3]) : 0.0);
+    double sweep = 0.0;
+    if (execution_known && marketability_known && execution.prices.size() > 1) {
+        std::sort(execution.prices.begin(), execution.prices.end());
+        const auto levels = std::unique(execution.prices.begin(), execution.prices.end()) - execution.prices.begin();
+        const auto evidence = 1.0 - std::exp(-static_cast<double>(levels - 1) / options.sweep_scale);
+        sweep = diagnostic_marketability * std::min(1.0, speed) * evidence;
+    }
+    set_context(result, 16, sweep);
+    set_context(result, 17, speed);
+    if (std::isfinite(order.own_front) && std::isfinite(order.opposite_front)) {
+        set_context(result, 24, (order.own_front + order.opposite_front) / 2.0);
+        set_context(result, 25, order.own_front - order.opposite_front);
+    }
+    const auto top_sum = static_cast<double>(own.quantity) + static_cast<double>(other.quantity);
+    if (top_sum > 0.0) {
+        set_context(result, 26, (static_cast<double>(own.quantity) - static_cast<double>(other.quantity)) / top_sum);
+        double thickness = -top_sum / options.best_depth_scale;
+        opening_math::numpy_expm1({&thickness, 1});
+        set_context(result, 27, -thickness);
+    }
+    for (std::size_t i = 0; i < result.values.size(); ++i) {
+        const auto lower = i == 3 || i == 25 || i == 26 ? -1.0 : 0.0;
+        result.values[i] = std::clamp(result.values[i], lower, 1.0);
+    }
+    return result;
+}
+}  // namespace
+
+std::vector<OpeningOrderContext> build_opening_order_contexts(std::span<const Event> events,
+    const ReplayPlan& plan, std::int64_t day, const OpeningContextOptions& options) {
+    opening_math::require_frozen_svml();
+    for (const auto value : {options.tick, options.best_depth_scale, options.marketability_scale,
+        options.book_decay_scale, options.wall_scale, options.event_scale, options.power,
+        options.depth_consumption_scale, options.sweep_scale}) {
+        if (!std::isfinite(value) || !(value > 0.0)) throw std::invalid_argument("order context scales must be positive");
+    }
+    std::vector<OrderObservation> orders;
+    std::vector<std::size_t> position(plan.orders.size(), missing_order);
+    TradeObservations trades;
+    const auto tape = prestate(events, plan, day, [&](std::size_t event_no, std::size_t offset,
+            const OpeningReplay& replay, const Snapshot&) {
+        const auto& event = events[event_no];
+        const auto [first, other] = plan.slots[event_no];
+        if (event.kind == Kind::order) {
+            const auto bid = frontload(replay.depth().bids, options.tick, options.book_decay_scale);
+            const auto ask = frontload(replay.depth().asks, options.tick, options.book_decay_scale);
+            const auto& info = plan.orders[first];
+            const auto quantity = projects_opening_quantity(info) ? info.initial_quantity : event.quantity;
+            const bool buy = info.side == Side::buy;
+            position[first] = orders.size();
+            orders.push_back({offset, first, static_cast<double>(quantity), buy ? bid : ask, buy ? ask : bid,
+                replay.quantity_ahead_of_next().value_or(-1)});
+        } else if (event.kind == Kind::trade) {
+            for (auto order : {first, other}) {
+                if (position[order] != missing_order) trades.add(position[order], events[plan.orders[order].event], event);
+            }
+        }
+    });
+    const auto start = day + open;
+    auto execution = execution_diagnostics(trades, orders.size(), start, options);
+    const auto history = context_history(events, plan, tape, options.tick);
+    std::vector<double> jumps(tape.size());
+    std::size_t shock = 0;
+    visit_impacts(events, plan, tape, [&](const auto& row) {
+        if (row.response_side == Side::buy) jumps[shock++] = row.values[11];
+    });
+    if (shock + 1 != tape.size() && !tape.empty()) throw std::logic_error("opening jump history differs from its event axis");
+    const auto horizon = options.wall_scale * std::pow(-std::log(0.01), 1.0 / options.power);
+    const auto latest = start + 300 * second - (horizon > 300.0 ? 300 * second + 1 : static_cast<std::int64_t>(horizon * 1e9));
+    std::vector<OpeningOrderContext> result;
+    result.reserve(orders.size());
+    for (std::size_t i = 0; i < orders.size(); ++i) {
+        const auto& order = orders[i];
+        const auto& info = plan.orders[order.slot];
+        result.push_back(score_context(events[info.event], info, order, tape, history, jumps, execution[i], latest, options));
+    }
+    return result;
+}
+
 }  // namespace szse344

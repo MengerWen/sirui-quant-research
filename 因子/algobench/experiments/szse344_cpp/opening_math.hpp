@@ -15,8 +15,9 @@
 extern "C" __m512d __svml_exp28_ha(__m512d);
 extern "C" __m512d __svml_exp8_ha(__m512d);
 extern "C" __m512d __svml_log8_ha(__m512d);
-#ifdef SZSE344_F40_MATCHING
+#ifdef SZSE344_OPENING_CANDIDATES
 extern "C" __m512d __svml_expm18_ha(__m512d);
+extern "C" __m512d __svml_tanh8_ha(__m512d);
 #endif
 #endif
 
@@ -139,9 +140,21 @@ inline void phase_exp([[maybe_unused]] std::span<double> values) {
 #endif
 }
 
-#ifdef SZSE344_F40_MATCHING
-inline void numpy_expm1(std::span<double> values) {
+#ifdef SZSE344_OPENING_CANDIDATES
+inline void numpy_expm1([[maybe_unused]] std::span<double> values) {
+#ifdef SZSE344_DEPTH_SVML
     unary<__svml_expm18_ha, 1>(values);
+#else
+    require_frozen_svml();
+#endif
+}
+
+inline void numpy_tanh([[maybe_unused]] std::span<double> values) {
+#ifdef SZSE344_DEPTH_SVML
+    unary<__svml_tanh8_ha, 0>(values);
+#else
+    require_frozen_svml();
+#endif
 }
 #endif
 

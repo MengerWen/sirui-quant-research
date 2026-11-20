@@ -435,6 +435,37 @@ std::shared_ptr<arrow::RecordBatch> encode_cancel_lifecycle(const std::vector<Ev
 }
 
 #ifdef SZSE344_OPENING_CANDIDATES
+std::shared_ptr<arrow::RecordBatch> encode_opening_contexts(const std::vector<Event>& events,
+        const szse344::ReplayPlan& plan, std::int64_t day, const char* const* config) {
+    const szse344::OpeningContextOptions options{
+        parse_number<double>(config[0]), parse_number<double>(config[1]), parse_number<double>(config[2]),
+        parse_number<double>(config[3]), parse_number<double>(config[4]), parse_number<double>(config[5]),
+        parse_number<double>(config[6]), parse_number<double>(config[7]), parse_number<double>(config[8])};
+    const auto result = szse344::build_opening_order_contexts(events, plan, day, options);
+    constexpr auto contexts = std::tuple_size_v<decltype(szse344::OpeningOrderContext::values)>;
+    arrow::FieldVector fields{arrow::field("order_id", arrow::int64())};
+    arrow::ArrayVector arrays;
+    arrow::Int64Builder order;
+    checked(order.Reserve(result.size()));
+    for (const auto& row : result) order.UnsafeAppend(row.order_id);
+    arrays.push_back(checked(order.Finish()));
+    for (std::size_t i = 0; i < contexts; ++i) {
+        arrow::DoubleBuilder values;
+        arrow::BooleanBuilder observed;
+        checked(values.Reserve(result.size()));
+        checked(observed.Reserve(result.size()));
+        for (const auto& row : result) {
+            values.UnsafeAppend(row.values[i]);
+            observed.UnsafeAppend(row.observed[i]);
+        }
+        fields.push_back(arrow::field("value_" + std::to_string(i), arrow::float64()));
+        fields.push_back(arrow::field("observed_" + std::to_string(i), arrow::boolean()));
+        arrays.push_back(checked(values.Finish()));
+        arrays.push_back(checked(observed.Finish()));
+    }
+    return arrow::RecordBatch::Make(arrow::schema(fields), result.size(), arrays);
+}
+
 std::shared_ptr<arrow::RecordBatch> encode_opening_impacts(const std::vector<Event>& events,
         const szse344::ReplayPlan& plan, std::int64_t day) {
     IntegerBatch keys{"shock_seq", "shock_ts", "shock_event_pos", "shock_etype", "response_side",
@@ -737,6 +768,7 @@ int option_count(std::string_view mode) {
     if (mode == "opening-f40-candidates") return 12;
     if (mode == "opening-aggressive") return 6;
     if (mode == "opening-impacts") return 0;
+    if (mode == "opening-order-contexts") return 9;
 #ifdef SZSE344_F40_MATCHING
     if (mode == "opening-f40-matching") return 14;
 #endif
@@ -860,6 +892,8 @@ std::shared_ptr<arrow::Buffer> run(arrow::io::InputStream& source, std::string_v
             batch = encode_aggressive_factors(events, plan, day, config);
         } else if (mode == "opening-impacts") {
             batch = encode_opening_impacts(events, plan, day);
+        } else if (mode == "opening-order-contexts") {
+            batch = encode_opening_contexts(events, plan, day, config);
         } else if (mode == "opening-candidates" || mode == "opening-scored" || mode == "opening-matched"
                 || mode == "opening-repost" || mode == "opening-chains" || mode == "opening-impact-responses") {
             batch = encode_opening_candidates(events, plan, day, config, mode);
