@@ -61,7 +61,8 @@ POCKETFFT_FILES = {
 CANDIDATE_SOURCES = (SOURCE.with_name("opening_candidates.cpp"), SOURCE.with_name("opening_candidates.hpp"),
                      SOURCE.with_name("score_probe.hpp"), SOURCE.with_name("svml_score_math.hpp"),
                      ROOT / "因子/algobench/native/pair_engine.cpp",
-                     SOURCE.with_name("opening_chains.cpp"), SOURCE.with_name("opening_chains.hpp"))
+                     SOURCE.with_name("opening_chains.cpp"), SOURCE.with_name("opening_chains.hpp"),
+                     SOURCE.with_name("opening_aggressive.cpp"), SOURCE.with_name("opening_aggressive.hpp"))
 EXE = "szse344_page_probe"
 LIBRARY = "libszse344_page_core.so"
 TABLES = ("order", "trade", "cancel")
@@ -86,7 +87,8 @@ def build(output, compiler, *, with_candidates=False, svml_source=None, pocketff
             "-isystem", pa.get_include(), str(library), f"-Wl,-rpath,{directory}",
             f"-Wl,-soname,{LIBRARY}", "-o", str(core)]
     if with_candidates:
-        argv[1:1] = ["-DSZSE344_OPENING_CANDIDATES", str(CANDIDATE_SOURCES[0]), str(SOURCE.with_name("opening_chains.cpp"))]
+        argv[1:1] = ["-DSZSE344_OPENING_CANDIDATES", *(str(path) for path in CANDIDATE_SOURCES
+                       if path.suffix == ".cpp" and path.parent == SOURCE.parent)]
     if pocketfft_source is not None and svml_source is None:
         raise ValueError("cancel phase requires the matching NumPy FFT and SVML dependencies")
     phase = svml = lsap = None
@@ -1033,6 +1035,49 @@ def compare_f40_matching(exe, payload, episodes, lifecycle, parameters, units, i
         python_wall_seconds=reference_seconds, output_sha256=hashlib.sha256(result).hexdigest())
 
 
+def compare_aggressive_factors(exe, day, code, tables, page_rows, *, runtime):
+    from types import SimpleNamespace
+    from algobench.event_windows import split_event_windows
+    from algobench.formal_aggregation import AggregationContext, factor_observability
+    from algobench.formal_chains import aggressive_observation_spec
+    from algobench.formal_engine import ScoreParameters
+    from algobench.formal_event_replay import build_formal_event_replay
+    from algobench.formal_scorers import _aggressive_cluster_artifact, score_aggressive_burst, score_child_execution_sequence
+    from algobench.formal_scoring_workspace import ScoringWorkspace
+
+    started = time.perf_counter()
+    specs = load_formal_evaluation_specs(
+        ROOT / "因子/algobench/configs/formal_evaluation_intraday_open5m_2025_2026h1_v1.yaml")
+    window = specs.factor_windows["open5m_v1"]
+    options, plan, raw = opening_reference_inputs(tables, day, ())
+    windows = split_event_windows(raw.canonical_block, window_spec=window)
+    replay = build_formal_event_replay(windows, mode="fused", replay_options=options, replay_plan=plan)
+    lifecycle = replay.lifecycle
+    context = AggregationContext.from_lifecycle(lifecycle)
+    artifacts = SimpleNamespace(lifecycle=lifecycle, event_prestate=replay.event_prestate, pair_stock_context=None)
+    params = ScoreParameters.from_mapping({**runtime["parameters"], "contract_version": 2})
+    if params.p != 1.0:
+        raise ValueError("the adjacent aggressive cluster factors require frozen p=1")
+    contributions, observable = [], []
+    with ScoringWorkspace(matrix_scoring=True).activate():
+        cluster = _aggressive_cluster_artifact(artifacts, params, specification_id="f26_adjacent_v2")
+        for name, scorer in (("f26_adjacent_v2", score_aggressive_burst),
+                             ("f27_adjacent_v2", score_child_execution_sequence)):
+            output = scorer(artifacts, params, specification_id=name)
+            values = output.scores.reindex(lifecycle.order_id).to_numpy(np.float64)
+            anchors = output.horizon_anchors.reindex(lifecycle.order_id)
+            observed = factor_observability(anchors, aggressive_observation_spec(name, params), window_spec=window)
+            visible = np.isfinite(values) & observed.to_numpy(bool) & context.lifecycle_quality_mask
+            observable.append(visible)
+            contributions.append(np.where(visible, values, 0.0))
+    expected = directional_reference(context, np.column_stack(contributions), np.column_stack(observable))
+    counts = dict(aggressive_orders=len(cluster.nodes), clusters=len(cluster.clusters))
+    mode_args = tuple(map(str, (params.theta_wall_seconds, params.theta_events, params.theta_qty,
+                                params.c_depth_consumption, params.c_state_response_ratio, params.theta_chain_length)))
+    return compare_factor_columns(exe, "opening-aggressive", day, code, tables, page_rows, expected,
+        time.perf_counter()-started, mode_args=mode_args, metadata=counts, cluster_counts=counts)
+
+
 def compare_chain_factors(exe, day, code, tables, page_rows, *, gate, signature, runtime, winners):
     from types import SimpleNamespace
     from algobench.event_windows import split_event_windows
@@ -1257,6 +1302,7 @@ def main():
     run.add_argument("--chain-factors", action="store_true")
     run.add_argument("--f40-episodes", action="store_true")
     run.add_argument("--f40-candidates", action="store_true")
+    run.add_argument("--aggressive-factors", action="store_true")
     run.add_argument("--f40-assignment-budget-mib", type=int, default=0)
     run.add_argument("--runtime", type=Path)
     run.add_argument("--full-candidate-audit", action="store_true")
@@ -1276,17 +1322,18 @@ def main():
     factor_comparison = args.opening_depth or args.opening_phase or args.cancel_lifecycle
     if (factor_comparison or args.opening_fifo) and not args.opening_replay:
         parser.error("factor and FIFO comparisons require opening replay")
-    if factor_comparison or args.f40_candidates:
+    if factor_comparison or args.f40_candidates or args.aggressive_factors:
         check_auxiliary_dependencies(manifest, phase=args.opening_phase)
     if args.candidate_reference_build and (not candidate_sources or not args.opening_replay
             or bool(args.runtime) != bool(args.date)):
         parser.error("candidate comparison needs a candidate-enabled build and opening replay, with a frozen runtime on real inputs")
     if not args.candidate_reference_build and args.full_candidate_audit:
         parser.error("candidate configuration requires a reference build")
-    if (args.cancel_lifecycle or args.candidate_reference_build or args.f40_episodes) and bool(args.runtime) != bool(args.date):
+    uses_runtime = args.cancel_lifecycle or args.candidate_reference_build or args.f40_episodes or args.aggressive_factors
+    if uses_runtime and bool(args.runtime) != bool(args.date):
         parser.error("real factor comparisons require the frozen runtime")
-    if args.runtime and not (args.cancel_lifecycle or args.candidate_reference_build or args.f40_episodes):
-        parser.error("the runtime is consumed by candidate, cancellation lifecycle and F40 comparisons")
+    if args.runtime and not uses_runtime:
+        parser.error("the runtime is consumed by the frozen factor comparisons")
     if args.score_candidates and (not args.candidate_reference_build
             or any((manifest.get("depth_svml") or {}).get("files", {}).get(name) != val
                    for name, val in SVML_FILES.items())):
@@ -1301,6 +1348,8 @@ def main():
         parser.error("F40 episodes require a real stock and opening replay")
     if args.f40_candidates and (not args.f40_episodes or not candidate_sources):
         parser.error("F40 candidates require the frozen episode comparison and candidate-enabled build")
+    if args.aggressive_factors and (not args.date or not args.opening_replay or not candidate_sources):
+        parser.error("aggressive cluster comparison requires a real stock and candidate-enabled opening replay")
     if args.f40_assignment_budget_mib:
         if not args.f40_candidates or not 0 < args.f40_assignment_budget_mib <= 65536:
             parser.error("F40 matching requires a candidate comparison and a positive graph budget up to 64 GiB")
@@ -1319,6 +1368,9 @@ def main():
         if args.cancel_lifecycle:
             scales = json.loads(args.runtime.read_bytes())["parameters"]
             cases["cancel_lifecycle"] = compare_cancel_lifecycle(exe, day, code, data, 65536, scales=scales)
+        if args.aggressive_factors:
+            cases["opening_aggressive"] = compare_aggressive_factors(exe, day, code, data, 65536,
+                runtime=json.loads(args.runtime.read_bytes()))
         if args.f40_episodes:
             cases["opening_f40_episodes"] = compare_f40_episodes(exe, day, code, data, 65536,
                 runtime=json.loads(args.runtime.read_bytes()), candidate_comparison=args.f40_candidates,

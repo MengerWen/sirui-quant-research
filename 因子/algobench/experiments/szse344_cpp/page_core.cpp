@@ -12,6 +12,7 @@
 #include "opening_cancel_phase.hpp"
 #endif
 #ifdef SZSE344_OPENING_CANDIDATES
+#include "opening_aggressive.hpp"
 #include "opening_candidates.hpp"
 #include "opening_chains.hpp"
 #include "score_probe.hpp"
@@ -555,6 +556,16 @@ std::shared_ptr<arrow::RecordBatch> encode_directional_factors(const Result& res
         checked(numerator.Finish())));
 }
 
+std::shared_ptr<arrow::RecordBatch> encode_aggressive_factors(const std::vector<Event>& events,
+        const szse344::ReplayPlan& plan, std::int64_t day, const char* const* config) {
+    const szse344::AggressiveOptions options{
+        parse_number<double>(config[0]), parse_number<double>(config[1]), parse_number<double>(config[2]),
+        parse_number<double>(config[3]), parse_number<double>(config[4]), parse_number<double>(config[5])};
+    const auto result = szse344::opening_aggressive_factors(events, plan, day, options);
+    return encode_directional_factors(result)->ReplaceSchemaMetadata(arrow::key_value_metadata(
+        {"aggressive_orders", "clusters"}, {std::to_string(result.aggressive_orders), std::to_string(result.clusters)}));
+}
+
 std::shared_ptr<arrow::RecordBatch> encode_repost_factors(const std::vector<Event>& events,
         const szse344::ReplayPlan& plan, std::int64_t day, const szse344::CandidateOptions& options,
         const char* const* config) {
@@ -647,6 +658,7 @@ int option_count(std::string_view mode) {
     if (mode == "opening-repost") return 14;
     if (mode == "opening-chains") return 14;
     if (mode == "opening-f40-candidates") return 12;
+    if (mode == "opening-aggressive") return 6;
 #ifdef SZSE344_F40_MATCHING
     if (mode == "opening-f40-matching") return 14;
 #endif
@@ -763,6 +775,8 @@ std::shared_ptr<arrow::Buffer> run(arrow::io::InputStream& source, std::string_v
 #endif
         } else if (mode == "opening-f40-candidates") {
             batch = encode_f40_candidates(events, plan, day, config);
+        } else if (mode == "opening-aggressive") {
+            batch = encode_aggressive_factors(events, plan, day, config);
         } else if (mode == "opening-candidates" || mode == "opening-scored" || mode == "opening-matched"
                 || mode == "opening-repost" || mode == "opening-chains") {
             batch = encode_opening_candidates(events, plan, day, config, mode);

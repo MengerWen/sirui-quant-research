@@ -2,6 +2,7 @@
 
 #include <algorithm>
 #include <array>
+#include <cmath>
 #include <span>
 #include <stdexcept>
 
@@ -18,6 +19,16 @@ extern "C" __m512d __svml_expm18_ha(__m512d);
 
 namespace szse344 {
 namespace opening_math {
+
+struct CompensatedSum {
+    double sum = 0.0, correction = 0.0;
+    void add(double value) {
+        const auto total = sum + value;
+        correction += std::abs(sum) >= std::abs(value) ? (sum-total)+value : (value-total)+sum;
+        sum = total;
+    }
+    double value() const { return correction != 0.0 && std::isfinite(correction) ? sum+correction : sum; }
+};
 
 inline double numpy_pairwise_sum(std::span<const double> values) {
     if (values.size() < 8) {

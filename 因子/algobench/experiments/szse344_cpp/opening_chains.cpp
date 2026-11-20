@@ -71,21 +71,11 @@ struct Chain {
     std::int64_t latest_tail = -1;
 };
 
-struct CompensatedSum {
-    double sum = 0.0, correction = 0.0;
-    void add(double value) {
-        const auto total = sum + value;
-        correction += std::abs(sum) >= std::abs(value) ? (sum - total) + value : (value - total) + sum;
-        sum = total;
-    }
-    double value() const { return correction != 0.0 && std::isfinite(correction) ? sum + correction : sum; }
-};
-
 double saturation(double value, double scale) { return 1.0 - std::exp(-value / scale); }
 
 std::array<double, 4> chain_statistics(Chain& chain, std::span<const Ledger> ledger,
         std::span<const std::size_t> incoming, const ChainOptions& options) {
-    CompensatedSum quality, log_qty, absolute_change, saving, targets, fills;
+    opening_math::CompensatedSum quality, log_qty, absolute_change, saving, targets, fills;
     std::int64_t positive = 0, negative = 0;
     for (auto strength : chain.strengths) quality.add(strength);
     for (auto strength : chain.quantity_strengths) if (strength > 0.0) log_qty.add(std::log(strength));
