@@ -1289,15 +1289,16 @@ def compare_impact_responses(exe, day, code, tables, page_rows, *, gate, runtime
         python_wall_seconds=reference_time, output_sha256=hashlib.sha256(encoded).hexdigest())
 
 
-def compare_chain_factors(exe, day, code, tables, page_rows, *, gate, signature, runtime, winners):
+def compare_chain_factors(exe, day, code, tables, page_rows, *, gate, signature, runtime, winners, candidate_build):
     from types import SimpleNamespace
     from algobench.event_windows import split_event_windows
     from algobench.formal_aggregation import AggregationContext, HorizonSpec, factor_observability
     from algobench.formal_chains import build_order_chains
-    from algobench.formal_engine import ScoreParameters
+    from algobench.formal_engine import ScoreParameters, _prepare_direct_pair_inputs
     from algobench.formal_event_replay import build_formal_event_replay
     from algobench.formal_factor_input import DEFAULT_FACTOR_INPUT_OPTIONS
-    from algobench.formal_pair_native import _signature_parameter
+    from algobench.formal_impacts import build_market_impacts
+    from algobench.formal_pair_native import PairNativeExecution, _signature_parameter, pair_native_execution
     from algobench.formal_price_units import resolve_quote_tick_metadata
     from algobench.formal_response_engine import build_pair_stock_context
     from algobench import formal_scorers as scorers
@@ -1317,14 +1318,23 @@ def compare_chain_factors(exe, day, code, tables, page_rows, *, gate, signature,
     artifacts = SimpleNamespace(lifecycle=lifecycle, pair_stock_context=None, event_prestate=replay.event_prestate,
         order_prestate=replay.event_prestate[replay.event_prestate.event_leg.eq("order")].set_index("action_order_id"),
         code=code, date=day, input_options=DEFAULT_FACTOR_INPUT_OPTIONS, quote_tick_metadata=quote,
-        market_impacts=pd.DataFrame(), factor_window_spec=window)
-    artifacts.pair_stock_context = build_pair_stock_context(artifacts, include_responses=False)
+        market_impacts=build_market_impacts(replay.event_prestate, replay_plan=plan),
+        factor_window_spec=window, response_lookback_seconds=gate.response_lookback_seconds)
+    artifacts.pair_stock_context = build_pair_stock_context(artifacts)
     by_side = lifecycle.set_index("order_id").side
     matched = pd.DataFrame(winners, columns=("cancel_order_id", "cancel_seq", "replacement_order_id",
         "replacement_submit_seq", "cancel_ts", "abs_delta_t_seconds", "time_similarity",
         "quantity_similarity", "price_similarity", "edge_score", "directed_price_change_ticks"))
     matched["side"] = matched.cancel_order_id.map(by_side)
     matched["cancel_ts"] = pd.to_datetime(matched.cancel_ts, unit="ns")
+    replacement = lifecycle.set_index("order_id").reindex(matched.replacement_order_id)
+    matched["replacement_submit_ts"] = replacement.submit_ts.to_numpy()
+    matched["replacement_submit_qty"] = replacement.submit_qty.to_numpy(np.float64)
+    _, prepared = _prepare_direct_pair_inputs(windows, replay.event_prestate, materialize_lifecycle=False)
+    cancel_position = pd.Index(prepared.cancels.cancel_seq).get_indexer(matched.cancel_seq)
+    if np.any(cancel_position < 0):
+        raise ValueError("chain winner has no formal cancellation input")
+    matched["cancel_remaining_before"] = prepared.cancels.remaining_before[cancel_position]
     matched = matched.sort_values(["cancel_order_id", "cancel_seq", "replacement_order_id"], kind="stable")
     matched.attrs["formal_matching_mode"] = "match_local_best"
     chain = build_order_chains(lifecycle, replay.event_prestate, matched, matching="match_local_best")
@@ -1337,11 +1347,11 @@ def compare_chain_factors(exe, day, code, tables, page_rows, *, gate, signature,
     cache_key = chain_cache_key(match_key, chain_variant="standard", chain_parameter_signature=("build_order_chains_v1",))
     workspace = ScoringWorkspace(matrix_scoring=True)
     workspace.store("chain", cache_key, chain)
-    with workspace.activate():
+    with workspace.activate(), pair_native_execution(PairNativeExecution(enabled=True, build_manifest=str(candidate_build))):
         outputs = tuple(getattr(scorers, f"score_{name}")(artifacts, params) for name in (
             "soft_run_membership", "long_run_saturation", "high_confidence_run", "repricing_run",
             "queue_optimizing_run", "cost_saving_run", "execution_completing_run", "liquidity_switching_cycle",
-            "bbo_following_run", "aggressive_escalation_run"))
+            "bbo_following_run", "aggressive_escalation_run", "state_adaptive_run", "reactive_nonperiodic_run"))
     horizon = HorizonSpec("chain", "chain_end_ts", signature.theta_wall_seconds, p=signature.p)
     contributions, observable = [], []
     for output in outputs:
@@ -1357,7 +1367,8 @@ def compare_chain_factors(exe, day, code, tables, page_rows, *, gate, signature,
     mode_args = [*candidate_options(gate, quote, False), bytes(_signature_parameter(signature)).hex(),
                  *map(str, (params.theta_incident_strength, params.theta_chain_length, threshold, horizon_ns,
                             params.c_price, params.c_queue_improvement, params.theta_bbo_ticks,
-                            params.c_marketability_gain))]
+                            params.c_marketability_gain, params.c_quantity_reduction,
+                            round(gate.response_lookback_seconds * 1e9), 2 * 1024**3))]
     return compare_factor_columns(exe, "opening-chains", day, code, tables, page_rows, expected,
         time.perf_counter()-started, mode_args=mode_args, metadata=counts, chain_counts=counts)
 
@@ -1626,7 +1637,8 @@ def main():
                 signature=signature, full_match=args.full_local_match, winner_reference=winners)
             if args.chain_factors:
                 cases["opening_chains"] = compare_chain_factors(exe, day, code, data, 65536,
-                    gate=gate, signature=signature, winners=winners, runtime=json.loads(args.runtime.read_bytes()))
+                    gate=gate, signature=signature, winners=winners, runtime=json.loads(args.runtime.read_bytes()),
+                    candidate_build=args.candidate_reference_build)
             if args.repost_factors:
                 priority = json.loads(args.runtime.read_bytes())["structural_calibration"]["parameter_groups"]["f16_priority_scales"]["values"]
                 cases["opening_repost"] = compare_repost_factors(exe, day, code, data, 65536,

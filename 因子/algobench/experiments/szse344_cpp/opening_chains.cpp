@@ -65,6 +65,7 @@ struct Chain {
     std::vector<double> strengths;
     std::vector<double> quantity_strengths, directed;
     double improvement_sum = 0.0;
+    double response_sum = 0.0;
     std::size_t improvement_count = 0;
     bool strict_time = true;
     std::int64_t latest_tail = -1;
@@ -72,9 +73,24 @@ struct Chain {
 
 double saturation(double value, double scale) { return 1.0 - std::exp(-value / scale); }
 
-std::array<double, 7> chain_statistics(Chain& chain, std::span<const Ledger> ledger,
+double nonperiodicity(std::span<const double> intervals) {
+    if (intervals.size() < 2) return 0.0;
+    opening_math::CompensatedSum total, squared_deviation;
+    for (auto value : intervals) total.add(value);
+    const auto mean = total.value() / static_cast<double>(intervals.size());
+    if (!(mean > 0.0)) return 0.0;
+    for (auto value : intervals) {
+        const auto delta = value - mean;
+        squared_deviation.add(std::pow(delta, 2.0));
+    }
+    const auto spread = std::sqrt(std::max(squared_deviation.value() / static_cast<double>(intervals.size()), 0.0));
+    const auto cv = spread / mean;
+    return std::clamp(cv / (1.0 + cv), 0.0, 1.0);
+}
+
+std::array<double, 9> chain_statistics(Chain& chain, std::span<const Ledger> ledger,
         std::span<const std::size_t> incoming, std::span<const ChainOrderPrestate> observations,
-        const ChainOptions& options) {
+        std::span<const Event> events, const ReplayPlan& plan, const ChainOptions& options) {
     opening_math::CompensatedSum quality, log_qty, absolute_change, saving, aggressive, targets, fills;
     std::int64_t positive = 0, negative = 0;
     for (auto strength : chain.strengths) quality.add(strength);
@@ -119,6 +135,8 @@ std::array<double, 7> chain_statistics(Chain& chain, std::span<const Ledger> led
     opening_math::CompensatedSum marketability_gain, bbo_residual;
     bool marketability_known = true, bbo_known = true;
     double finish = 0.0;
+    std::vector<double> intervals;
+    intervals.reserve(chain.members.size() - 1);
     const auto& first = observations[chain.members.front()];
     for (std::size_t i = 0; i < chain.members.size(); ++i) {
         const auto& order = observations[chain.members[i]];
@@ -126,6 +144,9 @@ std::array<double, 7> chain_statistics(Chain& chain, std::span<const Ledger> led
         bbo_known &= order.price > 0.0 && order.best_own > 0.0;
         if (!i) continue;
         const auto& previous = observations[chain.members[i - 1]];
+        const auto time = events[plan.orders[chain.members[i]].event].timestamp;
+        const auto earlier = events[plan.orders[chain.members[i - 1]].event].timestamp;
+        intervals.push_back(static_cast<double>(std::max<std::int64_t>(time - earlier, 0) / 1000) / 1000000.0);
         marketability_gain.add(std::max(order.marketability - previous.marketability, 0.0));
         finish = std::max(finish, order.marketability);
         bbo_residual.add(std::abs((order.price - previous.price) - (order.best_own - previous.best_own)));
@@ -139,8 +160,9 @@ std::array<double, 7> chain_statistics(Chain& chain, std::span<const Ledger> led
         : missing;
     const auto urgency = std::max(saturation(aggressive.value(), options.price_scale), gain);
     const auto escalation = common * conservation * consistency * urgency;
+    const auto adaptation = (quality_q20 * length) * (chain.response_sum / chain.strengths.size());
     return {repricing, queue, common * conservation * completion * consistency * saturation(saving.value(), options.price_scale),
-        common * conservation * completion, switching, follows, escalation};
+        common * conservation * completion, switching, follows, escalation, adaptation, adaptation * nonperiodicity(intervals)};
 }
 }  // namespace
 
@@ -194,6 +216,7 @@ OpeningChainFactors opening_chain_factors(std::span<const Event> events, const R
         const auto slot = find_component(parent, owner.at(edge.old_order_id));
         auto& chain = chains[slot];
         chain.strengths.push_back(edge.scores[3]);
+        chain.response_sum += edge.unified_response;
         if (std::isfinite(edge.scores[1])) chain.quantity_strengths.push_back(edge.scores[1]);
         if (std::isfinite(edge.directed_price_ticks)) chain.directed.push_back(edge.directed_price_ticks);
         if (edge.old_queue_ahead >= 0 && edge.new_queue_ahead >= 0) {
@@ -208,7 +231,7 @@ OpeningChainFactors opening_chain_factors(std::span<const Event> events, const R
         return order.remaining > 0 || order.last_child < 0 ? end : order.last_child;
     };
     std::vector<std::int64_t> anchor(ledger.size(), -1);
-    std::vector<std::array<double, 9>> path(ledger.size());
+    std::vector<std::array<double, 11>> path(ledger.size());
     for (std::size_t slot = 0; slot < ledger.size(); ++slot) {
         if (!ledger[slot].eligible) continue;
         anchor[slot] = ledger[slot].last_cancel >= 0 ? ledger[slot].last_cancel : terminal(slot);
@@ -227,8 +250,8 @@ OpeningChainFactors opening_chain_factors(std::span<const Event> events, const R
                 return incoming[slot] <= 1 && outgoing[slot] <= 1;
             });
         if (chain.latest_tail < 0) chain.latest_tail = terminal(chain.members.back());
-        std::array<double, 9> score{};
-        const auto extra = chain_statistics(chain, ledger, incoming, observations, options);
+        std::array<double, 11> score{};
+        const auto extra = chain_statistics(chain, ledger, incoming, observations, events, plan, options);
         std::copy(extra.begin(), extra.end(), score.begin()+2);
         if (valid) {
             ++result.valid_paths;
@@ -254,7 +277,7 @@ OpeningChainFactors opening_chain_factors(std::span<const Event> events, const R
         ++side.orders;
         if (anchor[slot] < start || anchor[slot] >= end || anchor[slot] > end - options.horizon_ns) continue;
         const auto& values = path[slot];
-        std::array<double, 10> score;
+        std::array<double, 12> score;
         score[0] = saturation(incident[slot], options.incident_scale);
         std::copy(values.begin(), values.end(), score.begin() + 1);
         for (std::size_t col = 0; col < score.size(); ++col) {

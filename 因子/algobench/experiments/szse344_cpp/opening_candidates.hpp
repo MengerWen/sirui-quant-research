@@ -56,6 +56,7 @@ struct OpeningPairWinner {
     std::array<double, 4> scores;
     double directed_price_ticks;
     std::int64_t old_queue_ahead, new_queue_ahead;
+    double unified_response = 0.0;
 };
 
 struct ChainOrderPrestate {
@@ -68,10 +69,6 @@ struct OpeningPairWinners {
     std::vector<OpeningPairWinner> rows;
     std::vector<ChainOrderPrestate> order_prestate;
 };
-
-OpeningPairWinners match_opening_candidates(std::span<const Event> events, const ReplayPlan& plan,
-    std::int64_t day, CandidateOptions options, std::span<const std::byte> signature,
-    bool capture_chain_context = false);
 
 struct RepostDirection {
     std::array<double, 13> value, numerator;
@@ -95,6 +92,10 @@ struct ImpactResponseOptions {
     double price, quantity_reduction, queue_improvement;
     std::int64_t lookback_ns, memory_limit;
 };
+
+OpeningPairWinners match_opening_candidates(std::span<const Event> events, const ReplayPlan& plan,
+    std::int64_t day, CandidateOptions options, std::span<const std::byte> signature,
+    const ImpactResponseOptions* chain_response = nullptr);
 
 struct ImpactResponseWinner {
     std::int64_t factor, old_id, cancel_sequence, new_id, new_sequence, action_time, shock_sequence;

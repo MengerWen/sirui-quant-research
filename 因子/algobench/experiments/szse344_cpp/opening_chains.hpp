@@ -5,8 +5,8 @@
 namespace szse344 {
 
 struct ChainDirection {
-    std::array<double, 10> value, numerator;
-    std::array<std::int64_t, 10> observable;
+    std::array<double, 12> value, numerator;
+    std::array<std::int64_t, 12> observable;
     std::int64_t orders;
 };
 

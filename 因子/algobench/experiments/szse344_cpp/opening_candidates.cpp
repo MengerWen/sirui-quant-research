@@ -80,6 +80,7 @@ public:
         const auto& cancel_times = integer[cancel_time];
         auto& lower = integer[window_start];
         auto& upper = integer[window_end];
+        positions.clear();
         lower.resize(cancel_times.size());
         upper.resize(cancel_times.size());
         const std::int64_t order_count = times.size();
@@ -325,6 +326,10 @@ CandidateScan scan_stock(StockColumns& stock, const CandidateOptions& options, c
         return result;
     });
 }
+
+void score_winner_responses(std::span<OpeningPairWinner> winners, StockColumns& stock,
+    std::span<const Event> events, const ReplayPlan& plan, std::int64_t day,
+    const Signature& signature, const ImpactResponseOptions& response, const CandidateOptions& options);
 }  // namespace
 
 CandidateScan visit_opening_candidates(std::span<const Event> events, const ReplayPlan& plan,
@@ -406,7 +411,8 @@ OpeningScores score_opening_edges(std::span<const CandidateEdge> edges, std::spa
 }
 
 OpeningPairWinners match_opening_candidates(std::span<const Event> events, const ReplayPlan& plan,
-    std::int64_t day, CandidateOptions options, std::span<const std::byte> signature, bool capture_chain_context) {
+    std::int64_t day, CandidateOptions options, std::span<const std::byte> signature,
+    const ImpactResponseOptions* chain_response) {
     constexpr std::size_t tile_size = 65536;
     OpeningPairWinners result{};
     std::vector<CandidateEdge> buffer;
@@ -439,8 +445,9 @@ OpeningPairWinners match_opening_candidates(std::span<const Event> events, const
     score_opening_edges({}, signature);
     Signature spec;
     std::memcpy(&spec, signature.data(), signature.size());
-    auto stock = prepare(events, plan, day, options, capture_chain_context ? &spec : nullptr, false);
-    if (capture_chain_context) {
+    options.capture_fifo |= chain_response != nullptr;
+    auto stock = prepare(events, plan, day, options, chain_response ? &spec : nullptr, false);
+    if (chain_response) {
         result.order_prestate.reserve(stock.side.size());
         for (std::size_t i = 0; i < stock.side.size(); ++i) {
             const bool buy = stock.side[i] == 1;
@@ -457,6 +464,9 @@ OpeningPairWinners match_opening_candidates(std::span<const Event> events, const
     if (!scan.exhausted) throw std::logic_error("native candidate cursor did not finish");
     flush();
     result.counts = scan.counts;
+    if (chain_response && !result.rows.empty()) {
+        score_winner_responses(result.rows, stock, events, plan, day, spec, *chain_response, options);
+    }
     return result;
 }
 
@@ -643,14 +653,14 @@ OpeningRepostFactors opening_repost_factors(std::span<const Event> events, const
 }
 
 namespace {
-constexpr auto impact_rules = 8;
+constexpr auto impact_rules = 12;
 constexpr std::int64_t response_block = 32;
 
 constexpr std::array response_sources{"imbalance_flip_aggressive", "imbalance_flip_retreat", "no_shock",
     "queue_dilution", "spread_narrowing", "spread_widening", "trade_pressure_aggressive",
     "trade_pressure_retreat", "volatility_jump"};
 constexpr std::int64_t response_descriptors[6][6] = {
-    {0, 2, 3}, {1, 0, 6, 2, 1, 7}, {3, 0, 4}, {4, 1, 5}, {5, 0, 0, 6, 1, 1}, {7, 1, 8}};
+    {4, 2, 3}, {5, 0, 6, 6, 1, 7}, {7, 0, 4}, {8, 1, 5}, {9, 0, 0, 10, 1, 1}, {11, 1, 8}};
 constexpr std::array<std::int64_t, 6> response_rule_counts{1, 2, 1, 1, 2, 1};
 
 class OpeningResponseIndex {
@@ -691,7 +701,7 @@ public:
             }
             const auto at = (row.response_side == Side::buy ? 0 : count) + time_.size() - 1;
             if (time_.size() > static_cast<std::size_t>(count)) throw std::logic_error("response stream exceeds observable event count");
-            for (std::size_t i = 0; i < strengths_.size(); ++i) strengths_[i][at] = row.values[4 + i];
+            for (std::size_t i = 0; i < strengths_.size(); ++i) strengths_[i][at] = row.values[i];
         });
         if (time_.size() != static_cast<std::size_t>(count) || !std::is_sorted(time_.begin(), time_.end())) {
             throw std::runtime_error("opening response requires a time-ordered shock axis");
@@ -751,6 +761,60 @@ private:
     std::vector<double> weighted_;
     std::vector<std::int32_t> tree_;
 };
+
+void score_winner_responses(std::span<OpeningPairWinner> winners, StockColumns& stock,
+    std::span<const Event> events, const ReplayPlan& plan, std::int64_t day,
+    const Signature& signature, const ImpactResponseOptions& response, const CandidateOptions& options) {
+    if (response.lookback_ns <= 0 || response.memory_limit <= 0 || !std::isfinite(response.price)
+        || response.price <= 0.0 || !std::isfinite(response.quantity_reduction) || response.quantity_reduction <= 0.0
+        || !std::isfinite(response.queue_improvement) || response.queue_improvement <= 0.0) {
+        throw std::invalid_argument("invalid opening unified response configuration");
+    }
+    OpeningResponseIndex index(events, plan, day, signature, response);
+    if (!index.handle) return;
+    const auto& cancel_sequences = stock.integer[StockColumns::cancel_seq];
+    const auto& submit_sequences = stock.integer[StockColumns::submit_seq];
+    const auto& submit_times = stock.integer[StockColumns::submit_time];
+    const auto& owners = stock.integer[StockColumns::cancel_owner];
+    std::unordered_map<std::int64_t, std::int64_t> cancel_positions;
+    cancel_positions.reserve(cancel_sequences.size());
+    for (std::int64_t i = 0; i < static_cast<std::int64_t>(cancel_sequences.size()); ++i) {
+        cancel_positions.emplace(cancel_sequences[i], i);
+    }
+    std::vector<double> old_ahead(stock.cancel_ahead.begin(), stock.cancel_ahead.end());
+    std::vector<double> new_ahead(stock.order_ahead.begin(), stock.order_ahead.end());
+    const ResponseProfile profile{response.price, response.quantity_reduction, response.queue_improvement,
+        1., static_cast<double>(options.raw_units_per_tick), 0, old_ahead.data(), new_ahead.data(),
+        nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr};
+    constexpr std::array profiles{0, 1, 1, 0, 2, 0, 1, 0, 1, 0, 1, 1};
+    with_candidate_cursor(stock, options, [&](const CandidateCursor& cursor) {
+        for (auto& winner : winners) {
+            const auto cancel = cancel_positions.at(winner.cancel_sequence);
+            const auto position = std::lower_bound(submit_sequences.begin(), submit_sequences.end(), winner.new_order_sequence);
+            if (position == submit_sequences.end() || *position != winner.new_order_sequence) {
+                throw std::logic_error("unified response winner has no replacement on the stock axis");
+            }
+            const auto replacement = position - submit_sequences.begin();
+            const auto time = std::min<std::int64_t>(winner.cancel_timestamp, submit_times[replacement]);
+            const auto sequence = std::min<std::int64_t>(winner.cancel_sequence, winner.new_order_sequence);
+            const auto side = stock.side[owners[cancel]] == 1 ? 0 : 1;
+            const auto [left, right] = index.handle->bounds(time, sequence);
+            CandidateRow row{};
+            row.cancel = cancel;
+            row.replacement = replacement;
+            row.values[9] = winner.directed_price_ticks;
+            const auto action = response_profile(profile, row, cursor.p);
+            for (std::size_t rule = 0; rule < profiles.size(); ++rule) {
+                const auto consistency = std::clamp(winner.scores[3] * action.values[profiles[rule]], 0.0, 1.0);
+                if (consistency == 0.0) continue;
+                const auto hit = index.handle->query_rule(left, right, time, sequence, side, rule,
+                    winner.old_order_id, winner.new_order_id);
+                winner.unified_response = std::max(winner.unified_response,
+                    std::clamp(hit.second * consistency, 0.0, 1.0));
+            }
+        }
+    });
+}
 }  // namespace
 
 OpeningImpactResponses opening_impact_responses(std::span<const Event> events, const ReplayPlan& plan,
