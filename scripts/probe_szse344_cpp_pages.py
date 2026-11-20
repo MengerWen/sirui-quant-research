@@ -1499,6 +1499,23 @@ def compare_scored_orders(exe, day, code, tables, page_rows, *, runtime_path, re
         order_maxima = decode_opening_attribution(packet) if purposes else None
         diagnosis = explain_scored_orders(day, code, tables, orders, stock, runtime_path=runtime_path,
             gate=bundle, window=window, hot_root=hot_root, config=diagnostic_config, order_maxima=order_maxima)
+        if purposes:
+            cutoff = pd.Timestamp(day + " 09:35:00")
+            variant = {name: table.iloc[::-1].reset_index(drop=True) for name, table in tables.items()}
+            since_cutoff = {}
+            for name, table in variant.items():
+                later = table.head(1).copy()
+                later["data_time"] = cutoff
+                if not later.empty:
+                    later["qty"] = later["qty"] + 100
+                since_cutoff[name] = len(later)
+                variant[name] = pd.concat([table, later], ignore_index=True)
+            variant_payload, variant_pages, _ = envelope(variant, day, code, min(page_rows, 1024))
+            paired = run_page(exe, variant_payload, (mode, *options), timeout=240)
+            if paired != result:
+                raise ValueError("opening scores changed with input row order, page boundaries or post-cutoff rows")
+            diagnosis["causal_input_probe"] = dict(reversed_tables=list(tables), alternate_pages=variant_pages,
+                cutoff_exclusive=str(cutoff), input_rows_at_cutoff=since_cutoff, encoded_result_exact=True)
     return dict(orders=orders.num_rows, scorers=len(aliases), source_columns=len(matched),
         exact_columns=len(matched) - len(discrepancies), discrepancies=discrepancies,
         input_tables=identities, pages=pages, native_wall_seconds=elapsed,
