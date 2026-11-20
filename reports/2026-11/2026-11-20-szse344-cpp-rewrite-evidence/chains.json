@@ -317,6 +317,165 @@
       "raw_tables_persisted": false,
       "rows": 24,
       "base_responses_recheck": "ca0059e1cfee9c0672a285325c996e8687b53b513984a7ad2acc8b54bc40cb51"
+    },
+    {
+      "date": "2024-03-20",
+      "code": "002085",
+      "driver": "standalone",
+      "candidate_reference_build_sha256": "a3d3c4b27b122a73976f0919746ddb5a4a36fff95fd5eb41b9ceaf1cc7cd0ef9",
+      "library_sha256": "e54f33312762879076c3ea0d2f9f91bc1957fc0c518c2fff54c2bce41a34d52e",
+      "runtime_sha256": "5b608dd623287cce07666741b6d158230c8aa43b7323e48d77181dd6bc0c6aeb",
+      "receipt_path": "/home/wangly/.local/state/sirui/szse344-cpp-20261120-01a1f4b7/chains-2024-03-20-002085-r06.json",
+      "receipt_sha256": "9eb52c0f5bd5a4dd0b829874fa00737a63fc54abfb2924112e63944584694c8d",
+      "guard": {
+        "path": "/home/wangly/hdd-store/outputs/sirui/algobench/reports/guard/szse344-chains-2024-03-20-002085-r06_20261120T041633Z_a5222804bb894390877f2057473b7361.json",
+        "sha256": "0d3029423e6ce6b7f0e54a4adbfcd2f91e28f91f3e670b8ed23b38b95b5fbdf2",
+        "script_revision": "0b66f52eacafc85cdd814b500b9965885c199721",
+        "timing": {
+          "active_wall_seconds": 14.704105410724878,
+          "boundary": "before child process creation through command exit; active clock excludes confirmed trading freezes",
+          "command": [
+            "/tmp/wangly-sirui-server-environment/ca84a8498b019bf0/venv/bin/python",
+            "scripts/probe_szse344_cpp_pages.py",
+            "compare",
+            "--build",
+            "/tmp/wangly-szse344-cpp-20261120-01a1f4b7/opening-chain-build-r06",
+            "--output",
+            "/home/wangly/.local/state/sirui/szse344-cpp-20261120-01a1f4b7/chains-2024-03-20-002085-r06.json",
+            "--opening-replay",
+            "--score-candidates",
+            "--full-local-match",
+            "--chain-factors",
+            "--impact-response-factors",
+            "--candidate-reference-build",
+            "/tmp/wangly-szse344-cpp-20261120-01a1f4b7/opening-candidate-ref-build-r01/BUILD.json",
+            "--runtime",
+            "/home/wangly/hdd-store/outputs/sirui/szse-t1-structural-20261026/structural-601-v8/runtime_parameters.json",
+            "--date",
+            "2024-03-20",
+            "--code",
+            "002085"
+          ],
+          "end_epoch": 1795148208.5718052,
+          "exit_code": 0,
+          "raw_wall_seconds": 14.704091532155871,
+          "schema_version": "guard-business-command-timing-v1",
+          "start_epoch": 1795148193.867712
+        },
+        "resources": {
+          "average_effective_cores": 0.979309949163599,
+          "cpu_system_seconds": 1.294507,
+          "cpu_throttled_seconds": 0,
+          "cpu_usage_seconds": 14.718215,
+          "cpu_user_seconds": 13.423707,
+          "io_read_bytes": 0,
+          "io_read_operations": 44210,
+          "io_write_bytes": 40960,
+          "io_write_operations": 29112,
+          "memory_current_end_bytes": 17207296,
+          "memory_peak_bytes": 1657724928,
+          "swap_peak_bytes": 0,
+          "wall_seconds": 15.029169276356697
+        }
+      },
+      "status": "exact",
+      "chain_counts": {
+        "components": 7002,
+        "edges": 10285,
+        "valid_paths": 58
+      },
+      "input_tables": {
+        "cancel": {
+          "columns": [
+            "seq",
+            "channel_no",
+            "code",
+            "qty",
+            "data_time",
+            "side",
+            "order_id"
+          ],
+          "dtypes": {
+            "channel_no": "int32",
+            "code": "string",
+            "data_time": "datetime64[ns]",
+            "order_id": "int64",
+            "qty": "int64",
+            "seq": "int64",
+            "side": "object"
+          },
+          "null_mask_sha256": "5965e585252af2d1f81656c19aa59e42554e4dae8c58a73c3757ca9b9919802a",
+          "rows": 13317,
+          "schema_version": "formal-exactness-identity-v1",
+          "values_sha256": "7ae8f1a021fb28331b38a4039f382983ed42b5133a9aca2e575460b8ad464f11"
+        },
+        "order": {
+          "columns": [
+            "seq",
+            "channel_no",
+            "code",
+            "qty",
+            "price",
+            "data_time",
+            "side",
+            "order_id",
+            "ord_type"
+          ],
+          "dtypes": {
+            "channel_no": "int32",
+            "code": "string",
+            "data_time": "datetime64[ns]",
+            "ord_type": "object",
+            "order_id": "int64",
+            "price": "float64",
+            "qty": "int64",
+            "seq": "int64",
+            "side": "object"
+          },
+          "null_mask_sha256": "c9c023185ab3dddd1b46d9e9b60bd2b74e44e90e4458569d63b7467292543787",
+          "rows": 83963,
+          "schema_version": "formal-exactness-identity-v1",
+          "values_sha256": "8b82283ee932be234dad97c4565cebb658b9b112e55c10485cd1bf6a4b65c068"
+        },
+        "trade": {
+          "columns": [
+            "seq",
+            "channel_no",
+            "code",
+            "qty",
+            "price",
+            "data_time",
+            "side",
+            "bid_id",
+            "ask_id"
+          ],
+          "dtypes": {
+            "ask_id": "int64",
+            "bid_id": "int64",
+            "channel_no": "int32",
+            "code": "string",
+            "data_time": "datetime64[ns]",
+            "price": "float64",
+            "qty": "int64",
+            "seq": "int64",
+            "side": "object"
+          },
+          "null_mask_sha256": "548f2a8f47d864216b40cb8291a2adab57756421a8ef10e57bd653a8c316fc71",
+          "rows": 55340,
+          "schema_version": "formal-exactness-identity-v1",
+          "values_sha256": "2032f5fb9cf3ff7e30f61c2e461a72c3c617ec880129f582f8369d19be63d4a4"
+        }
+      },
+      "native_wall_seconds": 0.5304132420569658,
+      "output_sha256": "3429deffa08f49d132468a00342ab2920c0483be650f0f3187ba22e0a07d182a",
+      "pages": {
+        "cancel": 1,
+        "order": 2,
+        "trade": 1
+      },
+      "python_wall_seconds": 4.483622059226036,
+      "raw_tables_persisted": false,
+      "rows": 26
     }
   ]
 }
