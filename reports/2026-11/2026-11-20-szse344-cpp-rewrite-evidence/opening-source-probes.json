@@ -749,6 +749,31 @@
       ]
     }
   },
+  "f40_candidates": {
+    "date": "2024-03-20",
+    "code": "002085",
+    "run_path": "/home/wangly/.local/state/sirui/szse344-cpp-20261120-01a1f4b7/f40-candidates-2024-03-20-002085-r01.json",
+    "run_sha256": "2cd319121315ca9696ea73fcba20ae0904d6606ad7e90b56e2eb706679891fd7",
+    "guard_path": "/home/wangly/hdd-store/outputs/sirui/algobench/reports/guard/szse344-f40-candidates-2024-03-20-002085-r01_20261120T031155Z_c2a72344609c4b7180ef66fc6b28e263.json",
+    "guard_sha256": "10cac998d62855805d4d1d1afcdd85f6516e4ae6874dfb433a135bb1b2f643a3",
+    "peak_bytes": 1188417536,
+    "exit_code": 0,
+    "revision": "1c1586793f0435b05a55b09f84fbc427b038c166",
+    "runtime_sha256": "5b608dd623287cce07666741b6d158230c8aa43b7323e48d77181dd6bc0c6aeb",
+    "build_sha256": "23552bf06d2934cad8ba0b5eac408f9ffc0b4c94bd25631a67971254dd752794",
+    "library_sha256": "da40143874d5abed31b93f45534c0ab71d4d69f5a01a27a7c45f476129a362cd",
+    "counts": {
+      "buy_eligible": 35529097,
+      "buy_positive": 6975759,
+      "sell_eligible": 20293371,
+      "sell_positive": 3690633
+    },
+    "native_wall_seconds": 0.6342095043510199,
+    "output_sha256": "10ba0cb9f9baac19710f7034c8ec131e1ed776897983d12b3851697faa0908ac",
+    "positive_prefix_rows_per_side": 4096,
+    "python_wall_seconds": 1.2337628565728664,
+    "rows": 8192
+  },
   "f40_episodes": [
     {
       "date": "2024-03-20",
