@@ -36806,5 +36806,120 @@
         }
       }
     ]
+  },
+  {
+    "stage": "wenjie-native-regression",
+    "build": null,
+    "compiled_pair_builds": [
+      {
+        "path": "/tmp/wenjie-szse344-n02-20261121-01a1fa59-native-check/prior-pair-r01/BUILD.json",
+        "sha256": "dfd95cdf024e21a62fc6b183fe8bcb4225cd502b4cee30ea230ae6c4e5201ef2",
+        "source_sha256": "dc3fbdeb21fe7b8b2e715a5bee5e02e7613978243ad67b67f9c1ca0c699f5804",
+        "library_sha256": "7eae269455535dc3d373c99dad36f673fdf35db4159abf8c2708516ea915b73b",
+        "compiler": "g++ (Ubuntu 15.2.0-16ubuntu1) 15.2.0"
+      },
+      {
+        "path": "/tmp/wenjie-szse344-n02-20261121-01a1fa59-native-check/pair-r01/BUILD.json",
+        "sha256": "49c6e51e0cb343608f59f816212d5d7d84c0f8b3025b0c21120c52177a386412",
+        "source_sha256": "3b43f1239b409b21d6c53eebfac186cce1805e46ab71fe506ffe6601242e2a9d",
+        "library_sha256": "8cb723b8ea5cccdb34dff68fa134158062a548bacfee0e3c132fbff1a5cfcaaf",
+        "compiler": "g++ (Ubuntu 15.2.0-16ubuntu1) 15.2.0"
+      }
+    ],
+    "runs": [
+      {
+        "name": "n02-wenjie-baseline-pair-build-r01",
+        "path": "/home/wenjie/hdd-store/outputs/sirui/algobench/reports/guard/n02-wenjie-baseline-pair-build-r01_20261121T162008Z_c2271c23949a47aea5f44181df299fd3.json",
+        "sha256": "8abd27e64801f6f9782ba69d512435cfa1cba7b09bd47f4abbf153e6f56d5759",
+        "rev": "653a9ec73916de7356f461fe54716dc62a0c2cfd",
+        "exit_code": 0,
+        "wall": 6.257153932005167,
+        "start": 1795278008.6110044,
+        "end": 1795278014.868129,
+        "cpu": 6.258311,
+        "peak": 572297216,
+        "swap": 0,
+        "cpu_throttled": 0,
+        "log": "/home/wenjie/.local/state/sirui/szse344-n02-20261121-01a1fa59-wenjie-native-check/n02-wenjie-baseline-pair-build-r01.log",
+        "stages": []
+      },
+      {
+        "name": "n02-wenjie-native-syntax-r01",
+        "path": "/home/wenjie/hdd-store/outputs/sirui/algobench/reports/guard/n02-wenjie-native-syntax-r01_20261121T161757Z_6ecbd7e603e24292997521aa27ba8142.json",
+        "sha256": "3d5b191d2b7a4aa00d8cc97e74b7ec44cbcdc4776236f2ac5542ba81ca3f0ae1",
+        "rev": "653a9ec73916de7356f461fe54716dc62a0c2cfd",
+        "exit_code": 0,
+        "wall": 3.2230842486023903,
+        "start": 1795277878.251457,
+        "end": 1795277881.4745047,
+        "cpu": 3.100719,
+        "peak": 596623360,
+        "swap": 0,
+        "cpu_throttled": 0,
+        "log": "/home/wenjie/.local/state/sirui/szse344-n02-20261121-01a1fa59-wenjie-native-check/n02-wenjie-native-syntax-r01.log",
+        "stages": []
+      },
+      {
+        "name": "n02-wenjie-native-tests-r01",
+        "path": "/home/wenjie/hdd-store/outputs/sirui/algobench/reports/guard/n02-wenjie-native-tests-r01_20261121T161809Z_89ee37226e8a4581ad57e5128e1c6f4b.json",
+        "sha256": "30604b3430e5810db15db6c4cdecb80a63ef9ca7295c8a100967e93cb8f32408",
+        "rev": "653a9ec73916de7356f461fe54716dc62a0c2cfd",
+        "exit_code": 1,
+        "wall": 0.026163360103964806,
+        "start": 1795277890.1816714,
+        "end": 1795277890.2077959,
+        "cpu": 0.027013,
+        "peak": 18845696,
+        "swap": 0,
+        "cpu_throttled": 0,
+        "log": "/home/wenjie/.local/state/sirui/szse344-n02-20261121-01a1fa59-wenjie-native-check/n02-wenjie-native-tests-r01.log",
+        "stages": [],
+        "environment_issue": "No module named pytest.__main__; 'pytest' is a package and cannot be directly executed"
+      },
+      {
+        "name": "n02-wenjie-pair-build-r01",
+        "path": "/home/wenjie/hdd-store/outputs/sirui/algobench/reports/guard/n02-wenjie-pair-build-r01_20261121T161802Z_e0178318d25445038030d132173ad8f6.json",
+        "sha256": "c520c47a1308319624e959b2d113b9d87c4570d7c917bb55323fad3a3c764470",
+        "rev": "653a9ec73916de7356f461fe54716dc62a0c2cfd",
+        "exit_code": 0,
+        "wall": 6.502886654809117,
+        "start": 1795277882.5782535,
+        "end": 1795277889.0811224,
+        "cpu": 6.467848,
+        "peak": 580108288,
+        "swap": 0,
+        "cpu_throttled": 0,
+        "log": "/home/wenjie/.local/state/sirui/szse344-n02-20261121-01a1fa59-wenjie-native-check/n02-wenjie-pair-build-r01.log",
+        "stages": []
+      },
+      {
+        "name": "n02-wenjie-sparse-kernel-exactness-r01",
+        "path": "/home/wenjie/hdd-store/outputs/sirui/algobench/reports/guard/n02-wenjie-sparse-kernel-exactness-r01_20261121T162015Z_359065fe04f4421c8235fb91996cbf01.json",
+        "sha256": "eb61e3c1000e986862f77caa9284a08dc09761e463f6d06493b8f1331027176f",
+        "rev": "653a9ec73916de7356f461fe54716dc62a0c2cfd",
+        "exit_code": 0,
+        "wall": 2.975347727537155,
+        "start": 1795278015.7547448,
+        "end": 1795278018.7300255,
+        "cpu": 2.977145,
+        "peak": 76390400,
+        "swap": 0,
+        "cpu_throttled": 0,
+        "log": "/home/wenjie/.local/state/sirui/szse344-n02-20261121-01a1fa59-wenjie-native-check/n02-wenjie-sparse-kernel-exactness-r01.log",
+        "stages": [],
+        "synthetic_exactness": {
+          "schema": "szse344-gnu-native-sparse-regression-v1",
+          "baseline_and_candidate": [
+            "7eae269455535dc3d373c99dad36f673fdf35db4159abf8c2708516ea915b73b",
+            "8cb723b8ea5cccdb34dff68fa134158062a548bacfee0e3c132fbff1a5cfcaaf"
+          ],
+          "graphs": 2400,
+          "rows": 62532,
+          "real_edges": 3949805,
+          "exact": true,
+          "runtime_seconds": 2.93918820284307
+        }
+      }
+    ]
   }
 ]
