@@ -36921,5 +36921,271 @@
         }
       }
     ]
+  },
+  {
+    "stage": "wenjie-bbo-quote-synthetic",
+    "build": null,
+    "runs": [
+      {
+        "name": "n02-wenjie-bbo-quote-dense-build-r01",
+        "path": "/home/wenjie/hdd-store/outputs/sirui/algobench/reports/guard/n02-wenjie-bbo-quote-dense-build-r01_20261121T163037Z_c65e411d6c4a4a978e4eda910ffc826d.json",
+        "sha256": "267dfae21f9d49b6f29d696843aac965e7eda622a7c73c7bb6363db0809b7955",
+        "rev": "653a9ec73916de7356f461fe54716dc62a0c2cfd",
+        "exit_code": 0,
+        "wall": 1.7051198035478592,
+        "start": 1795278637.8495352,
+        "end": 1795278639.554575,
+        "cpu": 1.707892,
+        "peak": 348295168,
+        "swap": 0,
+        "cpu_throttled": 0,
+        "log": "/home/wenjie/.local/state/sirui/szse344-n02-20261121-01a1fa59-wenjie-native-check/n02-wenjie-bbo-quote-dense-build-r01.log",
+        "stages": []
+      },
+      {
+        "name": "n02-wenjie-bbo-quote-dense-paired-r01",
+        "path": "/home/wenjie/hdd-store/outputs/sirui/algobench/reports/guard/n02-wenjie-bbo-quote-dense-paired-r01_20261121T163040Z_9c2de3d05c224eb1bb615e4d4f403387.json",
+        "sha256": "c3624aa119ae9e0dcb8eefbf296a95cdc314c34dadd8104d802c91aa0c989a82",
+        "rev": "653a9ec73916de7356f461fe54716dc62a0c2cfd",
+        "exit_code": 0,
+        "wall": 9.675780188292265,
+        "start": 1795278640.6496453,
+        "end": 1795278650.325273,
+        "cpu": 9.675419,
+        "peak": 26009600,
+        "swap": 0,
+        "cpu_throttled": 0,
+        "log": "/home/wenjie/.local/state/sirui/szse344-n02-20261121-01a1fa59-wenjie-native-check/n02-wenjie-bbo-quote-dense-paired-r01.log",
+        "stages": [],
+        "dense_pass_experiment": {
+          "samples": {
+            "original": [
+              [
+                {
+                  "synthetic_positive_rate": 0,
+                  "scalar_seconds": 0.004095,
+                  "avx512_seconds": 0.004425,
+                  "signed_bits_exact": true
+                },
+                {
+                  "synthetic_positive_rate": 0.03125,
+                  "scalar_seconds": 0.15374,
+                  "avx512_seconds": 0.037403,
+                  "signed_bits_exact": true
+                },
+                {
+                  "synthetic_positive_rate": 0.25,
+                  "scalar_seconds": 0.585025,
+                  "avx512_seconds": 0.224066,
+                  "signed_bits_exact": true
+                },
+                {
+                  "synthetic_positive_rate": 0.75,
+                  "scalar_seconds": 0.598496,
+                  "avx512_seconds": 0.26641,
+                  "signed_bits_exact": true
+                },
+                {
+                  "synthetic_positive_rate": 1,
+                  "scalar_seconds": 0.167661,
+                  "avx512_seconds": 0.2193,
+                  "signed_bits_exact": true
+                }
+              ],
+              [
+                {
+                  "synthetic_positive_rate": 0,
+                  "scalar_seconds": 0.004262,
+                  "avx512_seconds": 0.004547,
+                  "signed_bits_exact": true
+                },
+                {
+                  "synthetic_positive_rate": 0.03125,
+                  "scalar_seconds": 0.155619,
+                  "avx512_seconds": 0.039673,
+                  "signed_bits_exact": true
+                },
+                {
+                  "synthetic_positive_rate": 0.25,
+                  "scalar_seconds": 0.609013,
+                  "avx512_seconds": 0.229498,
+                  "signed_bits_exact": true
+                },
+                {
+                  "synthetic_positive_rate": 0.75,
+                  "scalar_seconds": 0.596102,
+                  "avx512_seconds": 0.256482,
+                  "signed_bits_exact": true
+                },
+                {
+                  "synthetic_positive_rate": 1,
+                  "scalar_seconds": 0.166669,
+                  "avx512_seconds": 0.190582,
+                  "signed_bits_exact": true
+                }
+              ]
+            ],
+            "dense-fast-path": [
+              [
+                {
+                  "synthetic_positive_rate": 0,
+                  "scalar_seconds": 0.008305,
+                  "avx512_seconds": 0.007048,
+                  "signed_bits_exact": true
+                },
+                {
+                  "synthetic_positive_rate": 0.03125,
+                  "scalar_seconds": 0.197283,
+                  "avx512_seconds": 0.058071,
+                  "signed_bits_exact": true
+                },
+                {
+                  "synthetic_positive_rate": 0.25,
+                  "scalar_seconds": 0.668066,
+                  "avx512_seconds": 0.267167,
+                  "signed_bits_exact": true
+                },
+                {
+                  "synthetic_positive_rate": 0.75,
+                  "scalar_seconds": 0.711921,
+                  "avx512_seconds": 0.320272,
+                  "signed_bits_exact": true
+                },
+                {
+                  "synthetic_positive_rate": 1,
+                  "scalar_seconds": 0.20201,
+                  "avx512_seconds": 0.159939,
+                  "signed_bits_exact": true
+                }
+              ],
+              [
+                {
+                  "synthetic_positive_rate": 0,
+                  "scalar_seconds": 0.005078,
+                  "avx512_seconds": 0.005968,
+                  "signed_bits_exact": true
+                },
+                {
+                  "synthetic_positive_rate": 0.03125,
+                  "scalar_seconds": 0.192948,
+                  "avx512_seconds": 0.050423,
+                  "signed_bits_exact": true
+                },
+                {
+                  "synthetic_positive_rate": 0.25,
+                  "scalar_seconds": 0.655271,
+                  "avx512_seconds": 0.275866,
+                  "signed_bits_exact": true
+                },
+                {
+                  "synthetic_positive_rate": 0.75,
+                  "scalar_seconds": 0.631685,
+                  "avx512_seconds": 0.288579,
+                  "signed_bits_exact": true
+                },
+                {
+                  "synthetic_positive_rate": 1,
+                  "scalar_seconds": 0.137987,
+                  "avx512_seconds": 0.139198,
+                  "signed_bits_exact": true
+                }
+              ]
+            ]
+          },
+          "comparison": [
+            {
+              "rate": 0,
+              "original": 0.004486,
+              "dense_fast_path": 0.006508
+            },
+            {
+              "rate": 0.03125,
+              "original": 0.038538,
+              "dense_fast_path": 0.054247000000000004
+            },
+            {
+              "rate": 0.25,
+              "original": 0.22678199999999998,
+              "dense_fast_path": 0.2715165
+            },
+            {
+              "rate": 0.75,
+              "original": 0.26144599999999996,
+              "dense_fast_path": 0.3044255
+            },
+            {
+              "rate": 1,
+              "original": 0.20494099999999998,
+              "dense_fast_path": 0.1495685
+            }
+          ],
+          "exact": true
+        }
+      },
+      {
+        "name": "n02-wenjie-bbo-quote-synthetic-build-r01",
+        "path": "/home/wenjie/hdd-store/outputs/sirui/algobench/reports/guard/n02-wenjie-bbo-quote-synthetic-build-r01_20261121T162935Z_16ec0bbf6e6048dbbba42d46c8c43f2e.json",
+        "sha256": "0b206be46a27b85c21140bef361e87a1edc9d2eb5b5f8d2d97294a48f61e4e07",
+        "rev": "653a9ec73916de7356f461fe54716dc62a0c2cfd",
+        "exit_code": 0,
+        "wall": 2.333178808912635,
+        "start": 1795278576.138128,
+        "end": 1795278578.4710984,
+        "cpu": 2.335328,
+        "peak": 348553216,
+        "swap": 0,
+        "cpu_throttled": 0,
+        "log": "/home/wenjie/.local/state/sirui/szse344-n02-20261121-01a1fa59-wenjie-native-check/n02-wenjie-bbo-quote-synthetic-build-r01.log",
+        "stages": []
+      },
+      {
+        "name": "n02-wenjie-bbo-quote-synthetic-run-r01",
+        "path": "/home/wenjie/hdd-store/outputs/sirui/algobench/reports/guard/n02-wenjie-bbo-quote-synthetic-run-r01_20261121T162939Z_c0f8c99b5f87496495ebf27a9a060e57.json",
+        "sha256": "3163a857210b4c0234d02e28c9ebeb2b666949b306eb3badae29dfb0fa50cade",
+        "rev": "653a9ec73916de7356f461fe54716dc62a0c2cfd",
+        "exit_code": 0,
+        "wall": 2.6234049424529076,
+        "start": 1795278579.4725807,
+        "end": 1795278582.0957856,
+        "cpu": 2.62712,
+        "peak": 18223104,
+        "swap": 0,
+        "cpu_throttled": 0,
+        "log": "/home/wenjie/.local/state/sirui/szse344-n02-20261121-01a1fa59-wenjie-native-check/n02-wenjie-bbo-quote-synthetic-run-r01.log",
+        "stages": [],
+        "synthetic_cases": [
+          {
+            "synthetic_positive_rate": 0,
+            "scalar_seconds": 0.008906,
+            "avx512_seconds": 0.008013,
+            "signed_bits_exact": true
+          },
+          {
+            "synthetic_positive_rate": 0.03125,
+            "scalar_seconds": 0.19964,
+            "avx512_seconds": 0.062083,
+            "signed_bits_exact": true
+          },
+          {
+            "synthetic_positive_rate": 0.25,
+            "scalar_seconds": 0.693,
+            "avx512_seconds": 0.275603,
+            "signed_bits_exact": true
+          },
+          {
+            "synthetic_positive_rate": 0.75,
+            "scalar_seconds": 0.658494,
+            "avx512_seconds": 0.290111,
+            "signed_bits_exact": true
+          },
+          {
+            "synthetic_positive_rate": 1,
+            "scalar_seconds": 0.170541,
+            "avx512_seconds": 0.21562,
+            "signed_bits_exact": true
+          }
+        ]
+      }
+    ]
   }
 ]
