@@ -624,14 +624,14 @@ std::shared_ptr<arrow::RecordBatch> encode_response_templates(const std::vector<
 
 #ifdef SZSE344_F40_MATCHING
 std::shared_ptr<arrow::RecordBatch> encode_bbo_matches(const std::vector<Event>& events,
-        const szse344::ReplayPlan& plan, std::int64_t day, const char* const* config) {
+        const szse344::ReplayPlan& plan, std::int64_t day, const char* const* config, bool production_math) {
     const auto tick = parse_number<std::int64_t>(config[2]);
     const szse344::CandidateOptions candidates{parse_number<std::int64_t>(config[0]),
         parse_number<std::int64_t>(config[1]), tick, 64 * 1024 * 1024,
         parse_number<double>(config[3]), parse_number<double>(config[4]), false, true};
     const auto signature = opening_signature(config[5]);
     const szse344::ImpactResponseOptions response{parse_number<double>(config[6]), parse_number<double>(config[7]),
-        1.0, 0, parse_number<std::int64_t>(config[8])};
+        1.0, 0, parse_number<std::int64_t>(config[8]), 0.0, production_math};
     const auto penalty = parse_number<double>(config[9]);
     const auto horizon = parse_number<std::int64_t>(config[10]);
     struct Score {
@@ -1059,7 +1059,7 @@ int option_count(std::string_view mode) {
     if (mode == "opening-impact-responses") return 13;
     if (mode == "opening-response-templates") return 12;
 #ifdef SZSE344_F40_MATCHING
-    if (mode == "opening-bbo-matches") return 11;
+    if (mode == "opening-bbo-matches" || mode == "opening-production-bbo-matches") return 11;
 #endif
     if (mode == "opening-chains") return 19;
     if (mode == "opening-f40-candidates") return 12;
@@ -1191,8 +1191,8 @@ std::shared_ptr<arrow::Buffer> run(arrow::io::InputStream& source, std::string_v
         } else if (mode == "opening-scored-orders" || mode == "opening-proxy-orders" || mode == "opening-full-orders"
                 || mode == "opening-four-sources" || mode == "opening-four-sources-parallel-iceberg") {
             batch = encode_scored_orders(events, plan, day, config, mode);
-        } else if (mode == "opening-bbo-matches") {
-            batch = encode_bbo_matches(events, plan, day, config);
+        } else if (mode == "opening-bbo-matches" || mode == "opening-production-bbo-matches") {
+            batch = encode_bbo_matches(events, plan, day, config, mode == "opening-production-bbo-matches");
 #endif
         } else if (mode == "opening-f40-candidates") {
             batch = encode_f40_candidates(events, plan, day, config);
