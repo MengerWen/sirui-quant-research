@@ -105,7 +105,8 @@ public:
         }
     }
 
-    void finish() {
+    void finish(std::ptrdiff_t additional_workers) {
+        if (additional_workers) slots_.release(additional_workers);
         std::lock_guard lock(state_);
         finished_ = true;
         ready_.notify_all();
@@ -180,27 +181,37 @@ private:
 }  // namespace
 
 int run_opening_stock_stream(int argc, char** argv) {
-    if (argc != 4 && (argc != 5 || std::string_view(argv[4]) != "parallel-iceberg")) {
-        std::cerr << "opening-stock-stream requires worker count and byte budget; optional parallel-iceberg\n";
+    if (argc < 4 || argc > 6) {
+        std::cerr << "opening-stock-stream requires workers and bytes; optional final worker count and parallel-iceberg\n";
         return 1;
     }
     try {
         const auto workers = number(argv[2]), memory = number(argv[3]);
-        const bool parallel_iceberg = argc == 5;
-        if (workers < 1 || workers > 16 || memory == 0)
+        const bool parallel_iceberg = argc > 4 && std::string_view(argv[argc - 1]) == "parallel-iceberg";
+        const auto option_count = argc - static_cast<int>(parallel_iceberg);
+        if (option_count > 5) throw std::invalid_argument("unexpected stock stream option");
+        const auto final_workers = option_count == 5 ? number(argv[4]) : workers;
+        if (workers < 1 || final_workers < workers || final_workers > 16 || memory == 0)
             throw std::invalid_argument("invalid stock stream resource limit");
         std::cin.tie(nullptr);
         std::ios::sync_with_stdio(false);
         StockStream stream(memory, parallel_iceberg, workers);
         std::vector<std::jthread> tasks;
-        tasks.reserve(workers);
+        tasks.reserve(final_workers);
+        std::ptrdiff_t added = 0;
         try {
             for (std::uint64_t i = 0; i < workers; ++i) tasks.emplace_back([&] { stream.worker(); });
             stream.receive();
+            if (stream.success()) {
+                for (auto i = workers; i < final_workers; ++i) {
+                    tasks.emplace_back([&] { stream.worker(); });
+                    ++added;
+                }
+            }
         } catch (const std::exception& error) {
             stream.fail(std::numeric_limits<std::uint64_t>::max(), error.what());
         }
-        stream.finish();
+        stream.finish(added);
         for (auto& task : tasks) task.join();
         return stream.success() ? 0 : 1;
     } catch (const std::exception& error) {

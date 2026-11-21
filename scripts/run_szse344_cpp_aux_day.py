@@ -206,7 +206,7 @@ def native_stock_stream(consumer, plan, day, codes, settings, query, *, stop_aft
     request_header = struct.Struct("<4Q")
     response_header = struct.Struct("<4Q")
     command = [consumer.driver, "opening-stock-stream", str(settings.compute_workers),
-               str(settings.streaming_memory_budget_bytes)]
+               str(settings.streaming_memory_budget_bytes), str(settings.streaming_compute_workers_after_extraction)]
     if consumer.parallel_iceberg:
         command.append("parallel-iceberg")
     with subprocess.Popen(command, stdin=subprocess.PIPE, stdout=subprocess.PIPE) as proc:
@@ -554,12 +554,15 @@ def main(argv=None):
     resources = json.loads(args.resource_config.read_bytes())
     settings = resource_settings(resources)
     worker_budget = 16 - settings.parser_threads_per_stream - int(args.overlap_reference_audits)
+    after_extraction = min(settings.streaming_compute_workers_after_extraction, 16 - int(args.overlap_reference_audits))
     settings = replace(settings, compute_workers=min(settings.compute_workers, worker_budget),
+                       streaming_compute_workers_after_extraction=after_extraction,
                        streaming_next_day_after_extraction=False)
     if args.native_workers is not None:
         if not 0 < args.native_workers <= settings.compute_workers:
             parser.error("native workers must fit the shared gateway and worker budget")
-        settings = replace(settings, compute_workers=args.native_workers)
+        settings = replace(settings, compute_workers=args.native_workers,
+                           streaming_compute_workers_after_extraction=args.native_workers)
     use_binding = args.driver == "binding"
     gate = load_frozen_gate_bundle(args.runtime, window_spec=specs.factor_windows["open5m_v1"]).gate if args.include_old else None
     structural = validate_structural_binding(runtime["structural_calibration"]) if args.include_old else None
@@ -805,6 +808,7 @@ def main(argv=None):
         sources=comparisons, revision=manifest["revision"], library_sha256=manifest["library_sha256"],
         reference_receipt_sha256=reference_hash, input_preflight_sha256=sha256(args.input_preflight),
         native_workers=settings.compute_workers, response_budget_mib=args.response_budget_mib, iceberg_budget_mib=args.iceberg_budget_mib,
+        native_workers_after_extraction=settings.streaming_compute_workers_after_extraction,
         stock_workspace=workspace_identity,
         runtime_sha256=sha256(args.runtime), universe_sha256=content_hash(codes), queries=query,
         stock_metrics={code: {**{key: value for key, value in row.items() if key != "sources"},
@@ -829,7 +833,8 @@ def main(argv=None):
                 raise ValueError("the original result reader returned different native experiment values")
         execution = {key: evidence[key] for key in ("date", "driver", "revision", "library_sha256", "arrow_pages",
             "overlap_reference_audits", "parallel_iceberg",
-            "runtime_sha256", "input_preflight_sha256", "universe_sha256", "panel_ready_seconds")}
+            "runtime_sha256", "input_preflight_sha256", "universe_sha256", "panel_ready_seconds",
+            "native_workers", "native_workers_after_extraction")}
         execution["retry_signed_inputs"] = args.retry_signed_inputs
         execution["executable_sha256"] = manifest["executable_sha256"]
         published = publish_experiment_panels(args.publish_experiment, root / "publish-stage",
