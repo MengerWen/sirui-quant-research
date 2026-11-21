@@ -5,8 +5,10 @@ import argparse
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import asdict, dataclass, field, replace
 from functools import lru_cache
+import gzip
 import json
 from pathlib import Path
+import re
 import struct
 import subprocess
 from tempfile import TemporaryDirectory
@@ -447,6 +449,49 @@ def read_signed_reference(baseline, codes, include_old):
     return evidence, maxima, matching, perf_counter() - started
 
 
+def read_signed_reference_index(receipt_path, baseline, reference_hash, codes, mirror):
+    started = perf_counter()
+    receipt = json.loads(receipt_path.read_bytes())
+    if receipt["date"] != baseline["date"] or receipt["reference_sha256"] != reference_hash:
+        raise ValueError("stock index receipt belongs to another accepted reference")
+    source = Path(receipt["path"])
+    account = mirror.publisher
+    size = receipt["bytes"]
+    digest = receipt["sha256"]
+    if (account is None or not source.is_absolute() or not isinstance(digest, str)
+            or not re.fullmatch(r"[0-9a-f]{64}", digest)):
+        raise ValueError("stock index requires an immutable object with its SHA-256")
+    account.target(source)
+    if type(size) is not int or not 0 < size <= 16 * 1024**2:
+        raise ValueError("stock index compressed byte count is outside its limit")
+    compressed = mirror.hot_root / "reference-stock-index.json.gz"
+    if account.stage_verified(source, compressed, expected_sha256=digest, maximum_bytes=size) != size:
+        raise ValueError("stock index bytes differ from its receipt")
+    limit = 32 * 1024**2
+    with gzip.open(compressed, "rb") as stream:
+        payload = stream.read(limit + 1)
+    if len(payload) > limit:
+        raise ValueError("stock index exceeds its uncompressed byte limit")
+    index = json.loads(payload)
+    if (index["schema"] != "szse344-reference-stock-index-experiment-v1"
+            or index["date"] != baseline["date"] or index["reference_sha256"] != reference_hash
+            or index["merged_receipt_sha256"] != baseline["merged_receipt_sha256"]
+            or index["stock_keys_sha256"] != content_hash(codes)):
+        raise ValueError("stock index identity differs from the accepted panel or stock pool")
+    evidence = index["evidence"]
+    input_keys = {row["code"] for row in evidence["exactness"]}
+    maxima = {code: {(family, side): values for family, side, values in rows}
+              for code, rows in index["maxima"].items()}
+    matching = index["matches"]
+    f40 = [row["stable"]["entries"]["f40_matching_edges"] for row in evidence["calibration"]["manifests"]]
+    if (not input_keys or len(input_keys) != len(evidence["exactness"])
+            or input_keys != maxima.keys() or input_keys != matching.keys()
+            or not input_keys <= set(codes) or len(f40) != 1 or f40[0].keys() != set(codes)):
+        raise ValueError("stock index coverage differs from the accepted stock pool")
+    identity = dict(path=str(source), sha256=digest, bytes=size, reference_sha256=reference_hash)
+    return (evidence, maxima, matching, perf_counter() - started), identity
+
+
 def reference_day(args, staging):
     if args.reference:
         item = json.loads(args.reference.read_bytes())
@@ -499,6 +544,8 @@ def main(argv=None):
     parser.add_argument("--code-range-page-size", type=int, default=80)
     parser.add_argument("--page-density-history", type=Path)
     parser.add_argument("--overlap-reference-audits", action="store_true")
+    parser.add_argument("--reference-stock-index", type=Path,
+                        help="read a verified full-pool stock index bound to the accepted A reference")
     parser.add_argument("--parallel-iceberg", action="store_true")
     parser.add_argument("--response-budget-mib", type=int, default=2048)
     parser.add_argument("--iceberg-budget-mib", type=int, default=1024)
@@ -525,6 +572,10 @@ def main(argv=None):
         parser.error("the initial code range must contain at least one stock")
     if args.overlap_reference_audits and (args.driver != "native-stream" or not args.verify_signed_inputs):
         parser.error("reference overlap requires signed input comparison on the native stream")
+    if args.reference_stock_index and (args.driver != "native-stream" or not args.verify_signed_inputs
+            or not args.include_old or args.sample_codes or args.trace_input_codes):
+        parser.error("the stock index requires a signed full-pool native stream with aggregate input signatures")
+    overlap_reference_audits = args.overlap_reference_audits and args.reference_stock_index is None
     if args.parallel_iceberg and args.driver != "native-stream":
         parser.error("heavy stock phase overlap requires the independent C++ stream")
     if args.retry_signed_inputs < 0 or (args.retry_signed_inputs and
@@ -581,8 +632,8 @@ def main(argv=None):
     intervals = specs.consumer_required_time_intervals(["intraday_open5m_vwap0944_0945_v1"], build_labels=False)
     resources = json.loads(args.resource_config.read_bytes())
     settings = resource_settings(resources)
-    worker_budget = 16 - settings.parser_threads_per_stream - int(args.overlap_reference_audits)
-    after_extraction = min(settings.streaming_compute_workers_after_extraction, 16 - int(args.overlap_reference_audits))
+    worker_budget = 16 - settings.parser_threads_per_stream - int(overlap_reference_audits)
+    after_extraction = min(settings.streaming_compute_workers_after_extraction, 16 - int(overlap_reference_audits))
     settings = replace(settings, compute_workers=min(settings.compute_workers, worker_budget),
                        streaming_compute_workers_after_extraction=after_extraction,
                        streaming_next_day_after_extraction=False)
@@ -626,7 +677,11 @@ def main(argv=None):
     reused = len(payloads)
     missing = tuple(code for code in codes if code not in payloads)
     signed_reference = None
+    reference_stock_index = None
     signed_reference_wait_seconds = None
+    if args.reference_stock_index:
+        signed_reference, reference_stock_index = read_signed_reference_index(
+            args.reference_stock_index, baseline, reference_hash, codes, mirror)
     if missing:
         plan = QueryPlan.for_research(day, missing, tables=TABLES, columns_by_table=FORMAL_L2_COLUMNS_BY_TABLE,
             data_time_intervals_by_table=_dated_query_intervals(day, intervals),
@@ -635,7 +690,7 @@ def main(argv=None):
     if missing and args.driver == "native-stream":
         with ThreadPoolExecutor(max_workers=1) as reference_pool:
             reference_job = None
-            if args.overlap_reference_audits:
+            if overlap_reference_audits:
                 reference_job = reference_pool.submit(read_signed_reference, baseline, codes, args.include_old)
             payloads.update(native_stock_stream(consumer, plan, day, frozenset(missing), settings, query,
                                                stop_after=args.inject_stop_after, arrow_pages=args.arrow_pages,
@@ -855,9 +910,11 @@ def main(argv=None):
         comparison_complete_seconds=perf_counter()-started,
         signed_reference_seconds=signed_reference_seconds,
         signed_reference_wait_seconds=signed_reference_wait_seconds,
-        overlap_reference_audits=args.overlap_reference_audits,
+        overlap_reference_audits=overlap_reference_audits,
         parallel_iceberg=args.parallel_iceberg,
         arrow_pages=args.arrow_pages, compact_stock_pages=args.compact_stock_pages, raw_tables_persisted=False)
+    if reference_stock_index:
+        evidence["reference_stock_index"] = reference_stock_index
     atomic_write_json(root / "comparison.json", evidence)
     if args.publish_experiment:
         if not accepted or maxima_comparison["stocks_without_signed_arrays"] or f40_comparison["stocks_without_signed_edges"]:
@@ -872,6 +929,8 @@ def main(argv=None):
             "native_workers", "native_workers_after_extraction", "code_range_page_size", "page_density_history")}
         execution["retry_signed_inputs"] = args.retry_signed_inputs
         execution["executable_sha256"] = manifest["executable_sha256"]
+        if reference_stock_index:
+            execution["reference_stock_index"] = reference_stock_index
         published = publish_experiment_panels(args.publish_experiment, root / "publish-stage",
             day=day, manifest=mirror.manifest, scientific_identity=baseline["identity"]["scientific_identity"],
             execution=execution, panels=panels, audits=audits, merged=merged, order_maxima_path=maxima_path,

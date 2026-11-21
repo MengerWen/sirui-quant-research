@@ -1,3 +1,5 @@
+import gzip
+import json
 from types import SimpleNamespace
 
 import numpy as np
@@ -14,6 +16,41 @@ from probe_szse344_cpp_pages import (
 )
 import run_szse344_cpp_aux_day as day_run
 from run_szse344_cpp_aux_day import exact_panel_difference
+
+
+@pytest.mark.parametrize("different_stock_pool", [False, True])
+def test_signed_reference_index_checks_pool_and_restores_stock_evidence(tmp_path, different_stock_pool):
+    day = "2026-03-19"
+    codes = ("002085", "300658")
+    reference_hash = "a" * 64
+    baseline = dict(date=day, merged_receipt_sha256="b" * 64)
+    f40_edges = {code: dict(row_count=0, logical_fingerprint="f" * 64) for code in codes}
+    evidence = dict(exactness=[dict(code=codes[0], input_tables_sha256="c" * 64)],
+                    calibration=dict(manifests=[dict(stable=dict(entries=dict(f40_matching_edges=f40_edges)))]))
+    index = dict(schema="szse344-reference-stock-index-experiment-v1", date=day,
+                 reference_sha256=reference_hash, merged_receipt_sha256=baseline["merged_receipt_sha256"],
+                 stock_keys_sha256=day_run.content_hash(codes[:1] if different_stock_pool else codes),
+                 evidence=evidence, maxima={codes[0]: [["f", 1, [0.0]]]}, matches={codes[0]: {"f40_matches": 0}})
+    source = tmp_path / "source.json.gz"
+    source.write_bytes(gzip.compress(json.dumps(index).encode()))
+    receipt = tmp_path / "reference-index.json"
+    digest = day_run.sha256(source)
+    receipt.write_text(json.dumps(dict(path=str(source), date=day, reference_sha256=reference_hash,
+                                       sha256=digest, bytes=source.stat().st_size)), encoding="utf-8")
+
+    def stage_verified(path, destination, *, expected_sha256, maximum_bytes):
+        assert path == source and expected_sha256 == digest and maximum_bytes == source.stat().st_size
+        return destination.write_bytes(path.read_bytes())
+
+    mirror = SimpleNamespace(hot_root=tmp_path, publisher=SimpleNamespace(target=str, stage_verified=stage_verified))
+    args = (receipt, baseline, reference_hash, codes, mirror)
+    if different_stock_pool:
+        with pytest.raises(ValueError, match="accepted panel or stock pool"):
+            day_run.read_signed_reference_index(*args)
+    else:
+        (restored, maxima, matches, _), identity = day_run.read_signed_reference_index(*args)
+        assert restored == evidence and maxima == {codes[0]: {("f", 1): [0.0]}} and matches == index["matches"]
+        assert identity["sha256"] == digest
 
 
 @pytest.mark.parametrize("infer_string", [False, True])
