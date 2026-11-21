@@ -241,15 +241,20 @@ def test_all_four_source_panels_merge_in_frozen_328_order_and_keep_nan(tmp_path,
 
 
 def test_four_source_object_merge_reads_verified_panels_when_mount_files_are_unavailable(tmp_path, monkeypatch):
+    from collections import Counter
     import hashlib
     from algobench.prescreen_runtime import ObjectPublication
     instance, local_store = fixture(tmp_path, monkeypatch)
     objects = {}
+    hashes = Counter()
     publisher = ObjectPublication(str(tmp_path / "mount"), "company/bucket")
     monkeypatch.setattr(ObjectPublication, "upload", lambda self, source, target:
         objects.__setitem__(self.target(target), source.read_bytes()))
-    monkeypatch.setattr(ObjectPublication, "readback_sha256", lambda self, target:
-        hashlib.sha256(objects[self.target(target)]).hexdigest())
+    def readback(self, target):
+        key = self.target(target)
+        hashes[key] += 1
+        return hashlib.sha256(objects[key]).hexdigest()
+    monkeypatch.setattr(ObjectPublication, "readback_sha256", readback)
     def read_json(self, target, *, optional=False):
         raw = objects.get(self.target(target))
         return None if raw is None and optional else json.loads(raw)
@@ -280,7 +285,12 @@ def test_four_source_object_merge_reads_verified_panels_when_mount_files_are_una
         panel = pd.DataFrame([dict(date=DAY, code=code, **dict(zip(columns, values))) for code in instance.codes(DAY)])
         store.accept(module.publish_source(store, DAY, source, "first", panel, panel[["date", "code"]],
             dict(rows=2, columns=len(columns)), {}, resources()))
+    hashes.clear()
     receipt = instance.merge(DAY, "first", store)
+    for source in SOURCES:
+        key = publisher.target(store.root / store._base(DAY, source) / "receipt.json")
+        assert hashes[key] == 1
+        assert receipt["source_receipts"][source] == hashlib.sha256(objects[key]).hexdigest()
     store.accept(receipt)
     assert len(staged) == 4 and all(not path.exists() for path in staged)
     artifact = next(item for item in receipt["artifacts"] if item["role"] == "panel")

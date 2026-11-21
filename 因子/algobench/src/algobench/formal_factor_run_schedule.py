@@ -185,8 +185,12 @@ class ReceiptStore:
         return self.load(receipt["date"], "model328")
 
     def load(self, day, source):
+        accepted = self.load_with_sha256(day, source)
+        return None if accepted is None else accepted[0]
+
+    def load_with_sha256(self, day, source):
+        """Return the validated receipt and the digest bound by its commit marker."""
         base = self.root / self._base(day, source)
-        marker = base / "COMMIT.json"
         document = self.read_json(self._base(day, source) / "COMMIT.json", optional=True)
         if document is None:
             return None
@@ -209,12 +213,13 @@ class ReceiptStore:
         receipt = self.validate_receipt(receipt)
         if (receipt["date"], receipt["source"]) != (day, source):
             raise ValueError("source receipt key differs")
-        return receipt
+        return receipt, document["receipt_sha256"]
 
     def receipt_hash(self, day, source):
-        if self.load(day, source) is None:
+        accepted = self.load_with_sha256(day, source)
+        if accepted is None:
             raise ValueError("source has no accepted commit")
-        return self._hash(self.root / self._base(day, source) / "receipt.json")
+        return accepted[1]
 
 
 def gate_execution_contract(identity):
