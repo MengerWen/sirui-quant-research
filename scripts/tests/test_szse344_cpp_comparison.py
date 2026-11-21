@@ -1,5 +1,6 @@
 import gzip
 import json
+from threading import Event
 from types import SimpleNamespace
 
 import numpy as np
@@ -16,6 +17,39 @@ from probe_szse344_cpp_pages import (
 )
 import run_szse344_cpp_aux_day as day_run
 from run_szse344_cpp_aux_day import exact_panel_difference
+
+
+def test_native_days_overlap_only_after_stock_phase(monkeypatch):
+    first_ready, second_started, first_finished = Event(), Event(), Event()
+
+    def run(command, *, on_stocks_ready):
+        if command == "first":
+            assert not second_started.is_set()
+            first_ready.set()
+            on_stocks_ready()
+            assert second_started.wait(5)
+            first_finished.set()
+            return 0
+        assert first_ready.is_set() and not first_finished.is_set()
+        second_started.set()
+        on_stocks_ready()
+        return 1
+
+    monkeypatch.setattr(day_run, "main", run)
+    assert day_run.run_days(["first", "second"], overlap_after_stocks=True) == [0, 1]
+
+
+def test_native_days_do_not_start_next_day_on_stock_phase_failure(monkeypatch):
+    started = []
+
+    def run(command, *, on_stocks_ready):
+        started.append(command)
+        raise ValueError("stock phase failed")
+
+    monkeypatch.setattr(day_run, "main", run)
+    with pytest.raises(ValueError, match="stock phase failed"):
+        day_run.run_days(["first", "second"], overlap_after_stocks=True)
+    assert started == ["first"]
 
 
 @pytest.mark.parametrize("different_stock_pool", [False, True])

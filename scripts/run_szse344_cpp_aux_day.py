@@ -2,7 +2,7 @@
 from __future__ import annotations
 
 import argparse
-from concurrent.futures import ThreadPoolExecutor
+from concurrent.futures import Future, ThreadPoolExecutor
 from dataclasses import asdict, dataclass, field, replace
 from functools import lru_cache
 import gzip
@@ -525,7 +525,7 @@ def stock_workspace_option(token):
     return code, tuple(value * 1024**2 for value in mib)
 
 
-def main(argv=None):
+def main(argv=None, *, on_stocks_ready=None):
     parser = argparse.ArgumentParser(description=__doc__)
     for name in ("build", "input-preflight", "resource-config", "runtime", "output"):
         parser.add_argument("--"+name, type=Path, required=True)
@@ -746,6 +746,8 @@ def main(argv=None):
                     payloads[code] = replay
     payloads = {code: payloads[code] for code in codes}
     stocks_ready = perf_counter()
+    if on_stocks_ready is not None:
+        on_stocks_ready()
     comparisons = {}
     panels = {}
     audits = {}
@@ -940,6 +942,37 @@ def main(argv=None):
     print(json.dumps(dict(date=day, accepted=accepted, rows=len(codes), comparison=str(root / "comparison.json"),
         source_differences={name: row["difference"] for name, row in comparisons.items() if row["difference"]})))
     return 0 if accepted else 1
+
+
+def run_days(commands, *, overlap_after_stocks=False):
+    if not overlap_after_stocks:
+        return [main(command) for command in commands]
+
+    def execute(command, ready):
+        try:
+            return main(command, on_stocks_ready=lambda: ready.set_result(None))
+        except BaseException as error:
+            if not ready.done():
+                ready.set_exception(error)
+            raise
+        finally:
+            if not ready.done():
+                ready.set_result(None)
+
+    results = []
+    previous = None
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        for command in commands:
+            if previous is not None:
+                previous_ready.result()
+            ready = Future()
+            current = pool.submit(execute, command, ready)
+            if previous is not None:
+                results.append(previous.result())
+            previous, previous_ready = current, ready
+        if previous is not None:
+            results.append(previous.result())
+    return results
 
 
 if __name__ == "__main__":
