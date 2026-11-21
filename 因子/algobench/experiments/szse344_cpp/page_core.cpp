@@ -675,7 +675,8 @@ std::shared_ptr<arrow::RecordBatch> encode_bbo_matches(const std::vector<Event>&
 }
 
 std::shared_ptr<arrow::RecordBatch> encode_scored_orders(const std::vector<Event>& events,
-        const szse344::ReplayPlan& plan, std::int64_t day, const char* const* config, std::string_view mode) {
+        const szse344::ReplayPlan& plan, std::int64_t day, const char* const* config, std::string_view mode,
+        std::counting_semaphore<16>* idle_slots) {
     const bool include_proxies = mode != "opening-scored-orders";
     const bool parallel_iceberg = mode == "opening-four-sources-parallel-iceberg";
     const bool day_sources = mode == "opening-four-sources" || parallel_iceberg;
@@ -711,7 +712,7 @@ std::shared_ptr<arrow::RecordBatch> encode_scored_orders(const std::vector<Event
         {search_wall, search_gap, tick, search_price, wall, event, repost_price, quantity, iceberg_penalty},
         iceberg_graph_budget, episode_gap, episode_wall, iceberg_length, refresh, repost_price,
         priority_price, priority_queue, bbo_penalty, {wall, event, template_price, template_marketability, horizon, response_budget},
-        standard, repost, impact, parallel_iceberg};
+        standard, repost, impact, parallel_iceberg, idle_slots};
     std::vector<szse344::OpeningRetreat> retreat;
     szse344::OpeningStockMatchingEvidence matching{};
     const auto rows = szse344::opening_scored_orders(events, plan, day, options, include_purposes ? &retreat : nullptr,
@@ -1086,7 +1087,8 @@ int option_count(std::string_view mode) {
 }
 
 std::shared_ptr<arrow::Buffer> run(arrow::io::InputStream& source, std::string_view mode,
-                                  int count, const char* const* config) {
+                                  int count, const char* const* config,
+                                  [[maybe_unused]] std::counting_semaphore<16>* idle_slots = nullptr) {
     static_assert(std::endian::native == std::endian::little);
     if (std::fegetround() != FE_TONEAREST) throw std::runtime_error("unsupported rounding mode");
     if (count != option_count(mode) || (count && (!config
@@ -1190,7 +1192,7 @@ std::shared_ptr<arrow::Buffer> run(arrow::io::InputStream& source, std::string_v
             batch = encode_f40_matching(events, plan, day, config);
         } else if (mode == "opening-scored-orders" || mode == "opening-proxy-orders" || mode == "opening-full-orders"
                 || mode == "opening-four-sources" || mode == "opening-four-sources-parallel-iceberg") {
-            batch = encode_scored_orders(events, plan, day, config, mode);
+            batch = encode_scored_orders(events, plan, day, config, mode, idle_slots);
         } else if (mode == "opening-bbo-matches" || mode == "opening-production-bbo-matches") {
             batch = encode_bbo_matches(events, plan, day, config, mode == "opening-production-bbo-matches");
 #endif
@@ -1221,9 +1223,9 @@ std::shared_ptr<arrow::Buffer> run(arrow::io::InputStream& source, std::string_v
 }
 }
 
-int szse344_page_run(const void* input, std::int64_t input_bytes, const char* mode,
-    int count, const char* const* config, const void** output,
-    std::int64_t* output_bytes, void** lease) noexcept {
+int szse344_page_run_with_slots(const void* input, std::int64_t input_bytes, const char* mode,
+    int count, const char* const* config, const void** output, std::int64_t* output_bytes, void** lease,
+    std::counting_semaphore<16>* idle_slots) noexcept {
     try {
         if (!output || !output_bytes || !lease) throw std::invalid_argument("missing page output pointers");
         *output = nullptr;
@@ -1234,7 +1236,7 @@ int szse344_page_run(const void* input, std::int64_t input_bytes, const char* mo
         }
         arrow::io::BufferReader source(std::make_shared<arrow::Buffer>(
             static_cast<const std::uint8_t*>(input), input_bytes));
-        auto result = std::make_unique<std::shared_ptr<arrow::Buffer>>(run(source, mode, count, config));
+        auto result = std::make_unique<std::shared_ptr<arrow::Buffer>>(run(source, mode, count, config, idle_slots));
         *output = (*result)->data();
         *output_bytes = (*result)->size();
         *lease = result.release();
@@ -1246,6 +1248,12 @@ int szse344_page_run(const void* input, std::int64_t input_bytes, const char* mo
         std::snprintf(page_error.data(), page_error.size(), "%s", "unknown native page failure");
     }
     return 1;
+}
+
+int szse344_page_run(const void* input, std::int64_t input_bytes, const char* mode,
+    int count, const char* const* config, const void** output,
+    std::int64_t* output_bytes, void** lease) noexcept {
+    return szse344_page_run_with_slots(input, input_bytes, mode, count, config, output, output_bytes, lease, nullptr);
 }
 
 void szse344_page_release(void* lease) noexcept {

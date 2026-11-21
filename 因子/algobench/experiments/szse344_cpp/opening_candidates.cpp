@@ -12,6 +12,7 @@
 #include <cmath>
 #include <cstdlib>
 #include <cstring>
+#include <future>
 #include <iostream>
 #include <limits>
 #include <memory>
@@ -1046,7 +1047,7 @@ void score_winner_responses(std::span<OpeningPairWinner> winners, StockColumns& 
 OpeningImpactResponses opening_impact_responses(std::span<const Event> events, const ReplayPlan& plan,
     std::int64_t day, CandidateOptions options, std::span<const std::byte> signature,
     const ImpactResponseOptions& response, const std::function<void(ImpactResponseWinner)>& audit,
-    const OpeningOrderScoreSink& scores) {
+    const OpeningOrderScoreSink& scores, std::counting_semaphore<16>* idle_slots) {
     if (signature.size() != signature_bytes || response.lookback_ns <= 0 || response.memory_limit <= 0) {
         throw std::invalid_argument("invalid opening impact response configuration");
     }
@@ -1086,19 +1087,71 @@ OpeningImpactResponses opening_impact_responses(std::span<const Event> events, c
             const std::uint8_t display = 0;
             const TransformSpec empty{};
             const auto budget = response.memory_limit / 2;
-            NativePairPlan reducer(cursor, 1, &spec, &display, nullptr, 0, nullptr, 0, nullptr, 0, &empty, budget);
-            reducer.bind_response({1, static_cast<std::int64_t>(groups.size()), &profile, groups.data()}, budget,
-                response.production_math);
-            if (response.production_math) {
-                scan_opening_pair_components(cursor, spec, result.counts, [&](const auto& row, const auto& score, double) {
-                    reducer.local.components[0] = score;
-                    reducer.consume_responses(row);
-                });
-            } else {
-                cursor.advance(INT64_MAX, result.counts.data(), [&](const CandidateRow& row, std::int64_t) {
-                    reducer.local.consume(row);
-                    reducer.consume_responses(row);
-                });
+            const auto cancels = cursor.p.cancels;
+            std::vector<std::int64_t> bounds{0};
+            std::ptrdiff_t borrowed = 0;
+            const auto return_slots = [&](auto* slots) { if (borrowed) slots->release(borrowed); };
+            std::unique_ptr<std::counting_semaphore<16>, decltype(return_slots)> permits(idle_slots, return_slots);
+            if (idle_slots && response.production_math) {
+                std::vector<std::int64_t> work(cancels + 1);
+                for (std::int64_t c = 0; c < cancels; ++c) {
+                    work[c + 1] = work[c] + cursor.p.integer[12][c] - cursor.p.integer[11][c];
+                }
+                const auto desired = std::min({INT64_C(8), cancels, work.back() / 4000000});
+                while (borrowed + 1 < desired && idle_slots->try_acquire()) ++borrowed;
+                for (std::int64_t part = 1; part <= borrowed; ++part) {
+                    const auto target = (work.back() / (borrowed + 1)) * part;
+                    const auto boundary = std::lower_bound(work.begin() + bounds.back() + 1, work.end(), target) - work.begin();
+                    bounds.push_back(std::min(boundary, cancels - (borrowed + 1 - part)));
+                }
+            }
+            bounds.push_back(cancels);
+            if (idle_slots && std::getenv("SIRUI_SZSE344_TRACE_STAGES")) {
+                std::osyncstream(std::clog) << "SZSE344_STAGE impact_workers " << bounds.size() - 1 << std::endl;
+            }
+            struct Part {
+                CandidateCounts counts{};
+                std::vector<ResponseWinner> winners;
+            };
+            const auto run_part = [&](std::size_t part) {
+                Part output;
+                const auto first = bounds[part], last = bounds[part + 1];
+                const auto bytes_per_cancel = static_cast<std::int64_t>(sizeof(ResponseWinner) * groups.size());
+                const auto per_part = (budget - bytes_per_cancel * cancels) / static_cast<std::int64_t>(bounds.size() - 1)
+                    + bytes_per_cancel * (last - first);
+                CandidateCursor shard(cursor.p);
+                NativePairPlan reducer(shard, 1, &spec, &display, nullptr, 0, nullptr, 0, nullptr, 0, &empty, per_part,
+                    !response.production_math);
+                reducer.bind_response({1, static_cast<std::int64_t>(groups.size()), &profile, groups.data()}, per_part,
+                    response.production_math, first, last);
+                shard.cancel = first;
+                shard.stop = last;
+                if (response.production_math) {
+                    scan_opening_pair_components(shard, spec, output.counts, [&](const auto& row, const auto& score, double) {
+                        reducer.local.components[0] = score;
+                        reducer.consume_responses(row);
+                    });
+                } else {
+                    shard.advance(INT64_MAX, output.counts.data(), [&](const CandidateRow& row, std::int64_t) {
+                        reducer.local.consume(row);
+                        reducer.consume_responses(row);
+                    });
+                }
+                output.winners = std::move(reducer.response_winners);
+                return output;
+            };
+            std::vector<std::future<Part>> jobs;
+            jobs.reserve(borrowed);
+            for (std::ptrdiff_t part = 1; part <= borrowed; ++part) {
+                jobs.push_back(std::async(std::launch::async, run_part, part));
+            }
+            std::vector<Part> parts;
+            parts.reserve(bounds.size() - 1);
+            parts.push_back(run_part(0));
+            for (auto& job : jobs) parts.push_back(job.get());
+            permits.reset();
+            for (const auto& part : parts) {
+                for (std::size_t i = 0; i < result.counts.size(); ++i) result.counts[i] += part.counts[i];
             }
             std::vector<std::size_t> cancel_axis(cancel_owner.size());
             std::iota(cancel_axis.begin(), cancel_axis.end(), 0);
@@ -1107,7 +1160,10 @@ OpeningImpactResponses opening_impact_responses(std::span<const Event> events, c
             });
             for (std::size_t factor = 0; factor < groups.size(); ++factor) {
                 for (auto cancel : cancel_axis) {
-                    const auto& winner = reducer.response_winners[factor * cancel_owner.size() + cancel];
+                    const auto part = std::upper_bound(bounds.begin(), bounds.end(), static_cast<std::int64_t>(cancel))
+                        - bounds.begin() - 1;
+                    const auto size = bounds[part + 1] - bounds[part];
+                    const auto& winner = parts[part].winners[factor * size + cancel - bounds[part]];
                     const auto replacement = winner.local.replacement;
                     if (replacement < 0) continue;
                     const auto old = cancel_owner[cancel];

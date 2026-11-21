@@ -148,8 +148,8 @@ private:
         const std::unique_ptr<ComputeSlots, decltype(&release_slot)> extra(overlap ? &slots_ : nullptr, release_slot);
         if (auxiliary.owns_lock() && !overlap) auxiliary.unlock();
         const auto* mode = overlap ? "opening-four-sources-parallel-iceberg" : "opening-four-sources";
-        if (szse344_page_run(request.pages.data(), request.pages.size(), mode,
-                config.size(), config.data(), &output, &length, &lease)) {
+        if (szse344_page_run_with_slots(request.pages.data(), request.pages.size(), mode,
+                config.size(), config.data(), &output, &length, &lease, overlap ? &slots_ : nullptr)) {
             fail(request.ordinal, szse344_page_last_error());
             return;
         }

@@ -836,9 +836,11 @@ struct NativeLocalPlan {
     std::vector<ScoreComponents> components;
     std::vector<LocalWinner> winners;
     NativeLocalPlan(CandidateCursor& source, std::int64_t count, const Signature* parameters,
-                    const std::uint8_t* displayed, const std::uint8_t* visible, std::int64_t budget)
+                    const std::uint8_t* displayed, const std::uint8_t* visible, std::int64_t budget,
+                    bool retain_winners = true)
         : cursor(source), order_display(visible) {
-        const auto required = static_cast<__int128>(count)*(static_cast<__int128>(source.p.cancels)*sizeof(LocalWinner)
+        const auto cancellations = retain_winners ? source.p.cancels : 0;
+        const auto required = static_cast<__int128>(count)*(static_cast<__int128>(cancellations)*sizeof(LocalWinner)
             +sizeof(Signature)+sizeof(ScoreComponents)+25)+sizeof(NativeLocalPlan);
         if (count < 0 || budget < 0 || required > budget)
             throw std::length_error("native local reducer state exceeds configured budget");
@@ -846,7 +848,7 @@ struct NativeLocalPlan {
         signature_display.assign(displayed, displayed+count);
         reuse = score_reuse(count, parameters);
         components.resize(count);
-        winners.resize(static_cast<std::size_t>(count*source.p.cancels));
+        winners.resize(static_cast<std::size_t>(count*cancellations));
     }
     std::int64_t retained() const {
         return sizeof(NativeLocalPlan)+signatures.capacity()*sizeof(Signature)+signature_display.capacity()
@@ -1334,6 +1336,7 @@ struct NativePairPlan {
     std::vector<ResponseProfile> response_profiles;
     std::vector<ActionProfile> action_profiles;
     std::vector<ResponseWinner> response_winners;
+    std::int64_t response_first_cancel = 0, response_cancel_count = 0;
     std::vector<ResponseRuleHit> response_action_hits;
     std::array<std::int64_t, 3> response_action_key{0, 0, -1};
     std::pair<std::int64_t, std::int64_t> response_action_bounds;
@@ -1347,8 +1350,9 @@ struct NativePairPlan {
                    const std::uint8_t* displayed, const std::uint8_t* visible,
                    std::int64_t group_count, const std::int64_t* group_specs,
                    std::int64_t burst_count, const std::int64_t* burst_specs,
-                   std::int64_t transform_count, const TransformSpec* transform_specs, std::int64_t budget)
-        : local(cursor, signatures, parameters, displayed, visible, budget) {
+                   std::int64_t transform_count, const TransformSpec* transform_specs, std::int64_t budget,
+                   bool retain_local_winners = true)
+        : local(cursor, signatures, parameters, displayed, visible, budget, retain_local_winners) {
         auto required = static_cast<__int128>(local.retained())+sizeof(NativePairPlan)-sizeof(NativeLocalPlan)
             +static_cast<__int128>(signatures)*8+static_cast<__int128>(group_count)*sizeof(GroupState);
         if (group_count < 0 || required > budget) throw std::length_error("native pair reducer state exceeds budget");
@@ -1429,12 +1433,18 @@ struct NativePairPlan {
             bbos.push_back(std::move(state));
         }
     }
-    void bind_response(const ResponsePlanConfig& config, std::int64_t budget, bool reuse_action = false) {
+    void bind_response(const ResponsePlanConfig& config, std::int64_t budget, bool reuse_action = false,
+                       std::int64_t first_cancel = 0, std::int64_t last_cancel = -1) {
         if (!responses.empty() || local.cursor.cancel || local.cursor.offset)
             throw std::invalid_argument("native response binding requires an unconsumed pair plan");
+        if (last_cancel == -1) last_cancel = local.cursor.p.cancels;
+        if (first_cancel < 0 || last_cancel < first_cancel || last_cancel > local.cursor.p.cancels)
+            throw std::invalid_argument("native response winner range is outside the cancel axis");
+        response_first_cancel = first_cancel;
+        response_cancel_count = last_cancel - first_cancel;
         const auto required = static_cast<__int128>(retained())+static_cast<__int128>(config.profiles)
             *(sizeof(ResponseProfile)+sizeof(ActionProfile))+static_cast<__int128>(config.groups)
-            *(sizeof(ResponseSpec)+static_cast<__int128>(local.cursor.p.cancels)*sizeof(ResponseWinner));
+            *(sizeof(ResponseSpec)+static_cast<__int128>(response_cancel_count)*sizeof(ResponseWinner));
         if (config.groups < 0 || config.profiles < 0 || required > budget)
             throw std::length_error("native response reducer state exceeds configured budget");
         for (std::int64_t i = 0; i < config.groups; ++i) {
@@ -1457,7 +1467,7 @@ struct NativePairPlan {
         responses.assign(config.spec, config.spec+config.groups);
         response_profiles.assign(config.profile, config.profile+config.profiles);
         action_profiles.resize(config.profiles);
-        response_winners.resize(config.groups*local.cursor.p.cancels);
+        response_winners.resize(config.groups*response_cancel_count);
         if (reuse_action && !responses.empty()) {
             const auto* index = responses.front().index;
             if (std::any_of(responses.begin(), responses.end(), [&](const auto& spec) { return spec.index != index; })) {
@@ -1496,7 +1506,7 @@ struct NativePairPlan {
                 if (profile_components) ++response_work[1];
                 continue;
             }
-            auto& winner = response_winners[i*stock.cancels+row.cancel];
+            auto& winner = response_winners[i*response_cancel_count+row.cancel-response_first_cancel];
             // 开盘索引的冲击强度和衰减均在 [0,1]。同分仍走原查询和决胜。
             if (reuse_action && winner.local.replacement >= 0 && score.score < winner.local.values[3]) continue;
             const auto& profile = action_profiles[p.profile];

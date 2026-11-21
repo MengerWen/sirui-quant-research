@@ -171,7 +171,7 @@ std::vector<OpeningScoredOrder> opening_scored_orders(std::span<const Event> eve
         });
     }
     opening_impact_responses(events, plan, day, options.candidate, options.impact_scoring, options.impact_response,
-        {}, sink(response_begin, impact_response_factors));
+        {}, sink(response_begin, impact_response_factors), options.idle_slots);
     const auto impact_response_nanoseconds = complete_stage("impact_response");
     const auto bbo_sink = sink(bbo_begin, bbo_count);
     if (bbo_job.valid()) {

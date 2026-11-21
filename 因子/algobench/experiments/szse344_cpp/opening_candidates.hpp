@@ -4,6 +4,7 @@
 
 #include <array>
 #include <functional>
+#include <semaphore>
 
 namespace szse344 {
 
@@ -130,7 +131,7 @@ struct OpeningImpactResponses {
 OpeningImpactResponses opening_impact_responses(std::span<const Event> events, const ReplayPlan& plan,
     std::int64_t day, CandidateOptions options, std::span<const std::byte> signature,
     const ImpactResponseOptions& response, const std::function<void(ImpactResponseWinner)>& audit,
-    const OpeningOrderScoreSink& scores = {});
+    const OpeningOrderScoreSink& scores = {}, std::counting_semaphore<16>* idle_slots = nullptr);
 
 struct OpeningBboMatch {
     std::int64_t factor, event_sequence, side, old_id, new_id, action_time, action_sequence,

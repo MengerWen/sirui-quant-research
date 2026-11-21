@@ -46,6 +46,7 @@ struct OpeningScoredOrderOptions {
     TemplateOptions templates;
     std::span<const std::byte> scoring, repost, impact_scoring;
     bool parallel_iceberg = false;
+    std::counting_semaphore<16>* idle_slots = nullptr;
 };
 
 struct OpeningF40AuditEdge {
