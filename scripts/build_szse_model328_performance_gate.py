@@ -2,6 +2,7 @@
 """Finalize complete-process samples and verify the production performance gate."""
 import argparse
 from collections import defaultdict
+import hashlib
 import json
 from pathlib import Path
 import sys
@@ -18,26 +19,32 @@ from algobench.formal_factor_run_schedule import ReceiptStore, SOURCES, validate
 from algobench.formal_model328_manifest import load_feature_manifest, content_hash
 from algobench.formal_corrected344_manifest import load_corrected344_manifest
 from algobench.formal_raw_bank_startup import object_publication_settings
-from algobench.ml.artifacts import atomic_write_json, sha256_file
+from algobench.ml.artifacts import atomic_write_json
 from algobench.artifact_io import ObjectPublication, publish_file
+
+
+def _read_json_digest(path, publisher):
+    if publisher:
+        return publisher.read_json(path, with_sha256=True)
+    raw = Path(path).read_bytes()
+    return json.loads(raw), hashlib.sha256(raw).hexdigest()
 
 
 def read_reference(item):
     path = Path(item["path"])
     publisher = ObjectPublication(**item["object_publication"]) if item.get("object_publication") else None
-    digest = publisher.readback_sha256(path) if publisher else sha256_file(path)
+    value, digest = _read_json_digest(path, publisher)
     if digest != item["sha256"]: raise ValueError("performance evidence file changed")
-    value = publisher.read_json(path) if publisher else json.loads(path.read_text())
     if publisher is None and value.get("object_publication"):
         publisher = ObjectPublication(**value["object_publication"])
-        if publisher.readback_sha256(path) != item["sha256"]:
+        value, digest = _read_json_digest(path, publisher)
+        if digest != item["sha256"]:
             raise ValueError("performance evidence object changed")
     if value.get("schema_version") == "szse-model328-complete-process-sample-v1":
         guard = value["guard"]
         guard_path = Path(guard["path"])
-        digest = publisher.readback_sha256(guard_path) if publisher else sha256_file(guard_path)
+        document, digest = _read_json_digest(guard_path, publisher)
         if digest != guard["sha256"]: raise ValueError("sample guard evidence changed")
-        document = publisher.read_json(guard_path) if publisher else json.loads(guard_path.read_text())
         if guard_business_acceptance(document, value["identity"]) != value["business_wall_seconds"]:
             raise ValueError("sample complete-process clock differs from guard")
         if len(value['columns']) == 344:
@@ -96,17 +103,17 @@ def scientific_audits(sample, *, audit_frame_identity=None, retained_exactness=F
     old = receipts["old"]["artifacts"]
     source_manifest = next(row for row in old if row["role"] == "manifest")
     source_path = Path(source_manifest["path"])
-    source_digest = publisher.readback_sha256(source_path) if publisher else sha256_file(source_path)
+    source_document, source_digest = _read_json_digest(source_path, publisher)
     if not matches_identity(source_path, source_manifest["sha256"], source_digest):
         raise ValueError("scientific source manifest differs from accepted receipt")
-    accepted = read_json(source_path)["acceptance"]
+    accepted = source_document["acceptance"]
     bound_artifacts = {row["manifest"]["path"]: row["manifest"]["file_sha256"]
         for row in accepted["order_audits"]}
     def read_artifact(path):
-        digest = publisher.readback_sha256(path) if publisher else sha256_file(path)
+        value, digest = _read_json_digest(path, publisher)
         if str(path) not in bound_artifacts or not matches_identity(path, bound_artifacts[str(path)], digest):
             raise ValueError("scientific artifact manifest differs from accepted order-audit receipt")
-        return read_json(path)
+        return value
     # Source root is explicit in the order-audit pointer, independent of panel layout.
     audit = read_frame(next(item for item in old if item["role"] == "audit"))
     old_root = Path(audit.acceptance_path.iloc[0]).parent
