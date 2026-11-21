@@ -577,19 +577,27 @@ struct CandidateCursor {
     std::vector<std::int64_t> canonical_window;
     explicit CandidateCursor(const CandidateStock& stock) : p(stock), stop(stock.cancels) {}
 
+    static std::uint64_t absolute_gap(std::int64_t left, std::int64_t right) {
+        const auto a = static_cast<std::uint64_t>(left), b = static_cast<std::uint64_t>(right);
+        return left >= right ? a - b : b - a;
+    }
     static double seconds_abs(std::int64_t later, std::int64_t earlier) {
-        const auto delta = static_cast<__int128>(later)-earlier;
-        auto days = delta/86400000000000LL, remainder = delta%86400000000000LL;
-        if (remainder < 0) { --days; remainder += 86400000000000LL; }
+        constexpr std::uint64_t day_ns = 86400000000000ULL;
+        const auto delta = absolute_gap(later, earlier);
+        auto days = static_cast<std::int64_t>(delta / day_ns);
+        auto remainder = delta % day_ns;
+        if (later < earlier) {
+            days = -days;
+            if (remainder) { --days; remainder = day_ns - remainder; }
+        }
         const auto seconds = remainder/1000000000, fraction = remainder%1000000000;
         return std::abs(static_cast<double>(days)*86400.0+static_cast<double>(seconds)
             +static_cast<double>(fraction/1000)/1000000.0+static_cast<double>(fraction%1000)/1000000000.0);
     }
     bool event_eligible(std::int64_t replacement) const {
         if (p.event_limit < 0) return true;
-        auto gap = static_cast<__int128>(p.integer[1][replacement])-p.integer[5][cancel];
-        if (gap < 0) gap = -gap;
-        return (gap > 0 ? gap-1 : 0) <= p.event_limit;
+        const auto gap = absolute_gap(p.integer[1][replacement], p.integer[5][cancel]);
+        return (gap > 0 ? gap-1 : 0) <= static_cast<std::uint64_t>(p.event_limit);
     }
     void prepare() {
         const auto begin = p.integer[11][cancel], end = p.integer[12][cancel];
@@ -672,8 +680,7 @@ struct CandidateCursor {
             row.values[4] = market && (gate.flags & (1U << 3)) ? 0
                 : (gate.flags & (1U << 5)) && bbo_observable ? gate.values[4] : missing;
             row.values[5] = seconds_abs(new_ts, cancel_ts);
-            auto gap = static_cast<__int128>(new_seq)-cancel_seq;
-            if (gap < 0) gap = -gap;
+            const auto gap = absolute_gap(new_seq, cancel_seq);
             row.values[6] = static_cast<double>(gap > 0 ? gap-1 : 0);
             if constexpr (ScalarScoreInputs) {
                 row.values[7] = std::abs(std::log((p.floating[0][replacement]+1e-12)/(p.floating[9][cancel]+1e-12)));
