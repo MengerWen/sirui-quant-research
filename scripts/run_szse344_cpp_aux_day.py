@@ -625,6 +625,8 @@ def main(argv=None):
                 payloads[code] = consumer(empty_stock(day, code)).payload
             elif row.status == "done":
                 payloads[code] = row.payload
+            else:
+                raise ValueError(f"auxiliary stock status differs: {day}/{code}: {row.error}")
     input_retries = None
     if args.retry_signed_inputs:
         if signed_reference is None:
@@ -651,8 +653,6 @@ def main(argv=None):
                     expected=expected_inputs[code], first=original_inputs[code], replay=digest, matched=matched)
                 if matched:
                     payloads[code] = replay
-            else:
-                raise ValueError(f"auxiliary stock status differs: {day}/{code}: {row.error}")
     payloads = {code: payloads[code] for code in codes}
     stocks_ready = perf_counter()
     comparisons = {}
