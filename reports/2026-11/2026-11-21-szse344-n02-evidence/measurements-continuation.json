@@ -30287,5 +30287,212 @@
         }
       }
     ]
+  },
+  {
+    "stage": "a-native-reference-resume",
+    "build": null,
+    "runs": [
+      {
+        "name": "n02-a-native-reference-resume-business-r02",
+        "path": "/home/wangly/hdd-store/outputs/sirui/algobench/reports/guard/n02-a-native-reference-resume-business-r02_20261121T124152Z_b05e64ba77a64220926282d4184f27da.json",
+        "sha256": "0990d32a53030a8d02328b3af54aadcbe0df311e8046fddd153de46e5bfa62f1",
+        "rev": "a73e488d5f467ae007233c0be90052a80104b394",
+        "exit_code": 124,
+        "wall": 5400.54501433298,
+        "start": 1795264912.3699644,
+        "end": 1795270312.914941,
+        "cpu": 7188.316658,
+        "peak": 52240785408,
+        "swap": 0,
+        "cpu_throttled": 0.195165,
+        "log": "/home/wangly/.local/state/sirui/szse344-n02-20261121-01a1fa59-a-native-reference-resume/n02-a-native-reference-resume-business-r02.log",
+        "stages": [],
+        "stock_progress_records": 114,
+        "checkpoint_records": [
+          {
+            "cpu_seconds": 0.01714439699998138,
+            "graph_edges": 22754840,
+            "matching_seconds": 0,
+            "response_seconds": 0,
+            "side": "B",
+            "specification": 0,
+            "traversal": {
+              "direct_candidates": 70754135,
+              "event_candidates": 1394806662,
+              "indexed_candidates": 0,
+              "indexed_candidates_evaluated": 0,
+              "indexed_nodes_visited": 0,
+              "low_density_candidates": 0,
+              "nonmonotone_candidates": 0
+            },
+            "wall_seconds": 0.019807638600468636,
+            "checkpoint_reused": true,
+            "checkpoint_key": "fe33e87665bbabf0aad7b52c19b42b6066f09c453a0eb3e70ef618cea050a0ff",
+            "historical_cost": {
+              "wall_seconds": 200.06407811678946,
+              "cpu_seconds": 200.01960840200002,
+              "response_seconds": 167.51919747516513,
+              "matching_seconds": 18.951719032600522
+            }
+          },
+          {
+            "specification": 0,
+            "side": "S",
+            "matching_seconds": 16.59023946709931,
+            "response_seconds": 1649.0890523623675,
+            "graph_edges": 56655286,
+            "traversal": {
+              "indexed_candidates": 0,
+              "event_candidates": 12905749970,
+              "direct_candidates": 780926476,
+              "low_density_candidates": 6185117,
+              "nonmonotone_candidates": 0,
+              "indexed_nodes_visited": 0,
+              "indexed_candidates_evaluated": 0
+            },
+            "wall_seconds": 1831.377992350608,
+            "cpu_seconds": 1831.1246481890003,
+            "checkpoint_reused": false,
+            "checkpoint_key": "173201a93dcb1928a6622b20f738b0ce9b9e0adcf471e9c4633b319e5dad1812"
+          },
+          {
+            "specification": 1,
+            "side": "B",
+            "matching_seconds": 29.267976770177484,
+            "response_seconds": 364.669996464625,
+            "graph_edges": 36242324,
+            "traversal": {
+              "indexed_candidates": 0,
+              "event_candidates": 2732527271,
+              "direct_candidates": 219244538,
+              "low_density_candidates": 0,
+              "nonmonotone_candidates": 0,
+              "indexed_nodes_visited": 0,
+              "indexed_candidates_evaluated": 0
+            },
+            "wall_seconds": 407.51444668509066,
+            "cpu_seconds": 407.427507206,
+            "checkpoint_reused": false,
+            "checkpoint_key": "8fa2ab0d6f1e009a8ffc4f1527f1a51b28e0bdcdfd56e70c8604380e617f2959"
+          }
+        ],
+        "last_side_progress": [
+          {
+            "event": "bbo_side_progress",
+            "pid": 191217,
+            "phase": "matching",
+            "accepted_pairs": 661432751,
+            "graphs": [
+              {
+                "identity": "best_quote_response_opposite_bbo",
+                "accumulator": "NativeBboEdgeAccumulator",
+                "general_range_index": false,
+                "edges": 56655286,
+                "retained_bytes": 6212858924,
+                "response_seconds": 1649.0890523623675,
+                "traversal": {
+                  "indexed_candidates": 0,
+                  "event_candidates": 12905749970,
+                  "direct_candidates": 780926476,
+                  "low_density_candidates": 6185117,
+                  "nonmonotone_candidates": 0,
+                  "indexed_nodes_visited": 0,
+                  "indexed_candidates_evaluated": 0
+                }
+              }
+            ],
+            "resident_bytes": 17764122624
+          },
+          {
+            "event": "bbo_side_progress",
+            "pid": 191216,
+            "phase": "matching",
+            "accepted_pairs": 31433477,
+            "graphs": [
+              {
+                "identity": "best_quote_response_own_bbo",
+                "accumulator": "NativeBboEdgeAccumulator",
+                "general_range_index": false,
+                "edges": 36242324,
+                "retained_bytes": 6193674564,
+                "response_seconds": 364.669996464625,
+                "traversal": {
+                  "indexed_candidates": 0,
+                  "event_candidates": 2732527271,
+                  "direct_candidates": 219244538,
+                  "low_density_candidates": 0,
+                  "nonmonotone_candidates": 0,
+                  "indexed_nodes_visited": 0,
+                  "indexed_candidates_evaluated": 0
+                }
+              }
+            ],
+            "resident_bytes": 15884222464
+          },
+          {
+            "event": "bbo_side_progress",
+            "pid": 191215,
+            "phase": "consume",
+            "accepted_pairs": 370593321,
+            "graphs": [
+              {
+                "identity": "best_quote_response_own_bbo",
+                "accumulator": "NativeBboEdgeAccumulator",
+                "general_range_index": false,
+                "edges": 78024889,
+                "retained_bytes": 11590186028,
+                "response_seconds": 2815.693062618375,
+                "traversal": {
+                  "indexed_candidates": 0,
+                  "event_candidates": 20100658998,
+                  "direct_candidates": 1889684571,
+                  "low_density_candidates": 1987644955,
+                  "nonmonotone_candidates": 0,
+                  "indexed_nodes_visited": 0,
+                  "indexed_candidates_evaluated": 0
+                }
+              }
+            ],
+            "resident_bytes": 20149751808
+          }
+        ],
+        "capacity_admission": {
+          "date": "2024-12-30",
+          "revision": "a73e488d5f467ae007233c0be90052a80104b394",
+          "at": "2026-11-21T20:41:49.525245+08:00",
+          "checkpoint_sha256": "d04dbda124ec149e14e7a05881f24b3399b555c37c7f4ac21b5a07be87bd7aa0",
+          "s3_current_bytes": 309379371031,
+          "s3_quota_bytes": 500000000000,
+          "task_and_failure_bytes": 10737418240,
+          "other_growth_envelope_bytes": 34359738368,
+          "tmp_free_bytes": 263511425024,
+          "system_free_bytes": 3667472384,
+          "cpu_quota": 16,
+          "memory_max_gib": 100,
+          "swap_max_bytes": 0,
+          "reference_attempt_cap_seconds": 5400,
+          "prior_cap_seconds": 2400,
+          "rationale": "the prior attempt consumed 609 million pairs of the opposite side and retained the completed buy graph; allow completion of the remaining opposite and own quote graphs plus the full day signed readback",
+          "purpose": "isolated historic source for reusing the exact bounded BBO side checkpoint"
+        },
+        "persistence_readback": {
+          "0:B": {
+            "receipt_sha256": "d04dbda124ec149e14e7a05881f24b3399b555c37c7f4ac21b5a07be87bd7aa0",
+            "matches_sha256": "0c65a0ce0142a0f8db3fa9b8dbfe81c3264173b40a8f2c19b481bf19b713478f",
+            "support_sha256": "0ee7cd57878d0a3242fba8c00afe0a1c6444a969e1dd0fc838374eb7c76285e0"
+          },
+          "0:S": {
+            "receipt_sha256": "4ed805196dbdb88a49d550c0e25102f815964cd546aa14e826368125a691292c",
+            "matches_sha256": "92c84478e686b18be8fb23f219b69019e007dee0c381f790360c9998637543b4",
+            "support_sha256": "b0607ca4904bdc903ae2fc264214865c90653e41e798381365062e59cbe66c24"
+          },
+          "1:B": {
+            "receipt_sha256": "fc34e5c9778957a1077d41add2e0e0e5537c3ce21791a13365d184c6bebeeadb",
+            "matches_sha256": "38bda3ec48e4c79d2ea2d94113d82a69bc68a157d7f4497b2b9a0f7b30062c6e",
+            "support_sha256": "4dd58f8ea70050212839b525e6e8794c55ccdc325890985540a9bc2fc5df9ed8"
+          }
+        }
+      }
+    ]
   }
 ]
