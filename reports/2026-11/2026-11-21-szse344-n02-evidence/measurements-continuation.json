@@ -37187,5 +37187,98 @@
         ]
       }
     ]
+  },
+  {
+    "stage": "wenjie-shared-bbo-scan-synthetic",
+    "compiler": "GCC 15.2",
+    "frozen_svml_revision": "3a713b13018325451c1b939d3914ceff5ec68e19",
+    "build_files": {
+      "scan": "a0afdabe6d2b0610e5b0ba90cd601d15d5dd5ec6babac7b7cc49d0105a8c669a",
+      "scan.cpp": "b4d55b942d9249c99e4c0814881b6d31710ea37ca4013011bc89802290491452",
+      "dependencies.sha256": "97d330039919b90ecd254f209ec2bd3d2478b8efff888e2e7223cd7b267affd7"
+    },
+    "guards": [
+      {
+        "name": "n02-wenjie-shared-bbo-syntax-r01",
+        "path": "/home/wenjie/hdd-store/outputs/sirui/algobench/reports/guard/n02-wenjie-shared-bbo-syntax-r01_20261121T165954Z_7122bb872f284a9aa4844327451ea642.json",
+        "sha256": "be03b3ef8c0d624e7fa816e820c17bea275d5b5cf1dd1947f6e8c76223362900",
+        "exit_code": 0,
+        "git_revision": "33b30cad89cb28faf2843579e19443b19e11b517",
+        "active_wall_seconds": 3.7731542326509953,
+        "scope_memory_peak_bytes": 561139712,
+        "resource_usage": {
+          "average_effective_cores": 0.9211653510127407,
+          "cpu_system_seconds": 0.2519,
+          "cpu_throttled_seconds": 0,
+          "cpu_usage_seconds": 3.773463,
+          "cpu_user_seconds": 3.521563,
+          "io_read_bytes": 106496,
+          "io_read_operations": 4735,
+          "io_write_bytes": 808,
+          "io_write_operations": 4,
+          "memory_current_end_bytes": 11071488,
+          "memory_peak_bytes": 561139712,
+          "swap_peak_bytes": 0,
+          "wall_seconds": 4.096401363611221
+        }
+      },
+      {
+        "name": "n02-wenjie-shared-bbo-synthetic-build-r03",
+        "path": "/home/wenjie/hdd-store/outputs/sirui/algobench/reports/guard/n02-wenjie-shared-bbo-synthetic-build-r03_20261121T170430Z_da5282d4dc4f40db8e9b81f045d923bb.json",
+        "sha256": "5cf433ad3cafecac99c6a315168d355e47f3df8712d7989166d33116a145c88f",
+        "exit_code": 0,
+        "git_revision": "33b30cad89cb28faf2843579e19443b19e11b517",
+        "active_wall_seconds": 10.293402291834354,
+        "scope_memory_peak_bytes": 783187968,
+        "resource_usage": {
+          "average_effective_cores": 0.9732298111552464,
+          "cpu_system_seconds": 0.335882,
+          "cpu_throttled_seconds": 0,
+          "cpu_usage_seconds": 10.293514,
+          "cpu_user_seconds": 9.957632,
+          "io_read_bytes": 49152,
+          "io_read_operations": 3772,
+          "io_write_bytes": 1233,
+          "io_write_operations": 2759,
+          "memory_current_end_bytes": 11776000,
+          "memory_peak_bytes": 783187968,
+          "swap_peak_bytes": 0,
+          "wall_seconds": 10.576652998104692
+        }
+      },
+      {
+        "name": "n02-wenjie-shared-bbo-synthetic-r03",
+        "path": "/home/wenjie/hdd-store/outputs/sirui/algobench/reports/guard/n02-wenjie-shared-bbo-synthetic-r03_20261121T170441Z_6e11ad3b1044490f9def030f330060ce.json",
+        "sha256": "0a335d367e2a4d706ed955f5252dd33bd6bc2fb1023ef47793e31d733814813d",
+        "exit_code": 0,
+        "git_revision": "33b30cad89cb28faf2843579e19443b19e11b517",
+        "active_wall_seconds": 0.4352912586182356,
+        "scope_memory_peak_bytes": 33738752,
+        "resource_usage": {
+          "average_effective_cores": 0.40897859538409886,
+          "cpu_system_seconds": 0.036072,
+          "cpu_throttled_seconds": 0,
+          "cpu_usage_seconds": 0.436059,
+          "cpu_user_seconds": 0.399988,
+          "io_read_bytes": 0,
+          "io_read_operations": 42,
+          "io_write_bytes": 472,
+          "io_write_operations": 4,
+          "memory_current_end_bytes": 10358784,
+          "memory_peak_bytes": 33738752,
+          "swap_peak_bytes": 0,
+          "wall_seconds": 1.0662147235125303
+        }
+      }
+    ],
+    "sample": {
+      "synthetic_stocks": 12,
+      "bbo_scored_pairs": 1340087,
+      "enumerated_quote_eligible_pairs": 2464040,
+      "repost_pairs": 2799509,
+      "bbo_missing_scores": 607792,
+      "score_chase_identity_and_order_bits_exact": true
+    },
+    "verified_real_historical_inputs": false
   }
 ]
