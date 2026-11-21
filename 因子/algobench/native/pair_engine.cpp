@@ -203,11 +203,14 @@ struct ResponseIndexConfig {
 static_assert(sizeof(ResponseIndexConfig) == 168);
 
 struct ResponseCacheSlot {
-    std::int64_t timestamp, sequence, side, rule, winner;
+    static constexpr std::int64_t vacant = -2, writing = -3;
+    std::int64_t timestamp, sequence;
+    std::uint64_t lane;
     double raw;
-    std::atomic<std::uint8_t> ready{0};
+    // A winner is an event position or -1, so the index can publish the payload.
+    std::atomic<std::int64_t> winner{vacant};
 };
-static_assert(sizeof(ResponseCacheSlot) == 56);
+static_assert(sizeof(ResponseCacheSlot) == 40);
 
 struct ResponseRuleHit {
     std::int64_t winner = -1;
@@ -238,20 +241,21 @@ struct ResponseIndex {
     }
     std::int64_t retained() const { return sizeof(ResponseIndex)+strengths.size()*sizeof(StrengthColumn)
         +capacity*sizeof(ResponseCacheSlot); }
-    std::uint64_t key(std::int64_t ts, std::int64_t seq, std::int64_t side, std::int64_t rule) const {
+    std::uint64_t key(std::int64_t ts, std::int64_t seq, std::uint64_t lane) const {
         return mix_key(static_cast<std::uint64_t>(ts)) ^ mix_key(static_cast<std::uint64_t>(seq)+0x9e3779b97f4a7c15ULL)
-            ^ mix_key(static_cast<std::uint64_t>(side)*p.rules+rule+17);
+            ^ mix_key(lane+17);
     }
     bool cached(std::int64_t ts, std::int64_t seq, std::int64_t side, std::int64_t rule,
                 std::int64_t& winner, double& raw) const {
         if (!capacity) return false;
-        const auto hash = key(ts, seq, side, rule);
+        const auto lane = static_cast<std::uint64_t>(side)*p.rules+rule;
+        const auto hash = key(ts, seq, lane);
         for (std::uint64_t probe = 0; probe < capacity; ++probe) {
             const auto& slot = cache[(hash+probe)&(capacity-1)];
-            const auto ready = slot.ready.load(std::memory_order_acquire);
-            if (!ready) return false;
-            if (ready == 2 && slot.timestamp == ts && slot.sequence == seq && slot.side == side && slot.rule == rule) {
-                winner = slot.winner; raw = slot.raw; return true;
+            const auto selected = slot.winner.load(std::memory_order_acquire);
+            if (selected == ResponseCacheSlot::vacant) return false;
+            if (selected != ResponseCacheSlot::writing && slot.timestamp == ts && slot.sequence == seq && slot.lane == lane) {
+                winner = selected; raw = slot.raw; return true;
             }
         }
         return false;
@@ -262,14 +266,15 @@ struct ResponseIndex {
         auto count = used.load(std::memory_order_relaxed);
         do { if (count >= capacity/2) return; }
         while (!used.compare_exchange_weak(count, count+1, std::memory_order_relaxed));
-        const auto hash = key(ts, seq, side, rule);
+        const auto lane = static_cast<std::uint64_t>(side)*p.rules+rule;
+        const auto hash = key(ts, seq, lane);
         for (std::uint64_t probe = 0; probe < capacity; ++probe) {
             auto& slot = cache[(hash+probe)&(capacity-1)];
-            std::uint8_t empty = 0;
-            if (!slot.ready.compare_exchange_strong(empty, 1, std::memory_order_acquire)) continue;
-            slot.timestamp = ts; slot.sequence = seq; slot.side = side; slot.rule = rule;
-            slot.winner = winner; slot.raw = raw;
-            slot.ready.store(2, std::memory_order_release);
+            auto empty = ResponseCacheSlot::vacant;
+            if (!slot.winner.compare_exchange_strong(empty, ResponseCacheSlot::writing, std::memory_order_acquire)) continue;
+            slot.timestamp = ts; slot.sequence = seq; slot.lane = lane;
+            slot.raw = raw;
+            slot.winner.store(winner, std::memory_order_release);
             return;
         }
         used.fetch_sub(1, std::memory_order_relaxed);
