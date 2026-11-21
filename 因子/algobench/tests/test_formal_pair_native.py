@@ -1,4 +1,5 @@
 """用显式构建的库核对配对原生分量、稳定键、预算和线程确定性。"""
+import ctypes
 from dataclasses import replace
 import json
 import os
@@ -440,6 +441,49 @@ def test_f40_native_bounds_and_nonfinite_eligibility_match_linear_reference(nati
     with pair_native_execution(replace(native_settings, maximum_workspace_bytes=1)):
         with pytest.raises(MemoryError):
             list(native_candidate_blocks(*arguments, max_pairs=997))
+
+
+@pytest.mark.parametrize('bounded', [False, True])
+def test_f40_finite_batches_preserve_scalar_order_counts_and_score_bits(native_settings, bounded):
+    rng = np.random.default_rng(344040)
+    size = 239
+    starts = np.array([9, 17, 3, 80], dtype=np.int64)
+    stops = np.array([228, 98, 154, 111], dtype=np.int64)
+    sequence = np.array([8, 75, 32, 76], dtype=np.int64)
+    timestamps = np.arange(size, dtype=np.int64) * 1000019
+    end_times = np.array([0, 350000, 800000, 1100000], dtype=np.int64)
+    prices = rng.choice([878., 890., 900., 910., 917., 934., 1030.], size)
+    quantities = rng.choice([1., np.nextafter(50., 0.), 50., 100., 200., np.nextafter(200., np.inf)], size)
+    position = np.arange(size, dtype=np.float64)
+    end_prices = np.array([900., 898., 915., 901.])
+    consumed = np.array([100., 100.5, 200., 100.])
+    parameters = np.array([100., 97., 2., 1.2 if bounded else np.inf, 2. if bounded else np.inf,
+                           .5 if bounded else 0., .12, 85., .5, .4, -1.5])
+    pointer = ctypes.c_void_p
+
+    def column_pointers(*columns):
+        return (pointer * len(columns))(*(column.ctypes.data for column in columns))
+
+    integers = column_pointers(starts, stops, sequence, timestamps, end_times)
+    floats = column_pointers(position, prices, quantities, position, end_prices, consumed)
+    library = NativePairLibrary(native_settings.build_manifest).library
+    finite = library.pair_f40_finite_linear_features
+    finite.argtypes = [ctypes.c_int64] * 3 + [pointer] * 8
+    finite.restype = ctypes.c_int
+    count = int(np.sum(stops - starts)) - 11
+
+    def scan(kernel, *options):
+        results = [np.empty(count, dtype) for dtype in (np.int64, np.int64, np.float64, np.float64)]
+        counts = np.zeros(2, dtype=np.int64)
+        assert kernel(0, starts[0] + 3, count, integers, floats, parameters.ctypes.data, *options,
+                      *(column.ctypes.data for column in (*results, counts))) == 0
+        assert 0 < counts[0] <= counts[1] < count
+        return counts, *(column[:counts[0]].view(np.uint64) for column in results)
+
+    expected = scan(library.pair_f40_linear_features, 0)
+    actual = scan(finite)
+    for original, candidate in zip(expected, actual, strict=True):
+        np.testing.assert_array_equal(candidate, original)
 
 
 @pytest.mark.parametrize('maximize', [False, True])
