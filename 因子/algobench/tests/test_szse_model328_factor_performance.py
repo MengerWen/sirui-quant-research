@@ -157,9 +157,12 @@ def test_complete_sample_binds_fresh_four_source_commit_and_guard_exit(setup, tm
                 return str(p)
             def readback_sha256(self, p):
                 return hashlib.sha256(snapshot[str(Path(p).resolve())]).hexdigest()
-            def read_json(self, p, *, optional=False):
+            def read_json(self, p, *, optional=False, with_sha256=False):
                 value = snapshot.get(str(Path(p).resolve()))
-                return None if value is None and optional else json.loads(value)
+                if value is None and optional:
+                    return None
+                document = json.loads(value)
+                return (document, hashlib.sha256(value).hexdigest()) if with_sha256 else document
         settings = dict(mount_root=str(tmp_path), prefix="test/bucket")
         def publisher_factory(**kwargs):
             assert kwargs == settings

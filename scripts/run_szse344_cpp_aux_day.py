@@ -442,7 +442,8 @@ def read_signed_reference(baseline, codes, include_old):
 
     # 三个辅助来源在面板对照时逐字段核对签收对象。
     evidence = scientific_audits(baseline, retained_exactness=None,
-        proxy_maxima_reader=collect_maxima if include_old else None, include_auxiliary_audits=False)
+        proxy_maxima_reader=collect_maxima if include_old else None, include_auxiliary_audits=False,
+        stock_evidence_only=True)
     return evidence, maxima, matching, perf_counter() - started
 
 

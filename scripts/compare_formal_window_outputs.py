@@ -191,6 +191,22 @@ def compare_outputs(
     return report
 
 
+def collect_stock_evidence(root, *, date, window_token, telemetry, artifact_manifest_reader=None,
+                           retained_exactness=False):
+    root = Path(root).expanduser().resolve()
+    calibration = _artifact_evidence(
+        root,
+        date=date,
+        window_token=window_token,
+        directory_names=("calibration_pair_sufficient", "derived_day_buckets"),
+        kind_tokens=("calibration",),
+        manifest_reader=artifact_manifest_reader,
+        explicit_manifests=(telemetry["derived_day_bucket_manifest"],)
+            if telemetry.get("derived_day_bucket_manifest") else (),
+    )
+    return dict(calibration=calibration, exactness=scientific_exactness_evidence(telemetry, retained=retained_exactness))
+
+
 def collect_evidence(
     output_root: str | Path,
     *,
@@ -237,16 +253,9 @@ def collect_evidence(
     panel_values["business_columns"] = list(business_columns)
     panel_values["duplicate_code_date_keys"] = 0
 
-    calibration = _artifact_evidence(
-        root,
-        date=date,
-        window_token=window_token,
-        directory_names=("calibration_pair_sufficient", "derived_day_buckets"),
-        kind_tokens=("calibration",),
-        manifest_reader=artifact_manifest_reader,
-        explicit_manifests=(telemetry["derived_day_bucket_manifest"],)
-            if telemetry.get("derived_day_bucket_manifest") else (),
-    )
+    stocks = collect_stock_evidence(root, date=date, window_token=window_token, telemetry=telemetry,
+        artifact_manifest_reader=artifact_manifest_reader, retained_exactness=retained_exactness)
+    calibration = stocks["calibration"]
     label_manifests = _label_manifest_payloads(root, date)
     return {
         "panel_values": panel_values,
@@ -277,7 +286,7 @@ def collect_evidence(
             telemetry_path=telemetry_path,
         ),
         "label_boundary_counts": _label_boundary_counts(label_manifests),
-        "exactness": scientific_exactness_evidence(telemetry, retained=retained_exactness),
+        "exactness": stocks["exactness"],
         "performance_observations": _select(telemetry, PERFORMANCE_KEYS),
     }
 

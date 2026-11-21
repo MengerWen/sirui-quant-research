@@ -97,6 +97,9 @@ def test_evidence_uses_verified_panel_reader_when_mount_metadata_is_absent(tmp_p
     assert calls == [path]
     for key in ("exactness", "candidate_hash", "replacement_ids", "calibration", "label_boundary_counts"):
         assert actual[key] == expected[key]
+    telemetry = json.loads(formal_panel_telemetry_path(tmp_path, DAY, window_token=WINDOW_TOKEN).read_text())
+    stocks = module.collect_stock_evidence(tmp_path, date=DAY, window_token=WINDOW_TOKEN, telemetry=telemetry)
+    assert stocks == {key: expected[key] for key in ("exactness", "calibration")}
 
 
 def test_evidence_reads_hash_bound_compressed_day_manifest(tmp_path: Path):

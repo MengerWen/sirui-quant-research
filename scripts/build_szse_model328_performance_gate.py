@@ -84,8 +84,10 @@ def finalize(args):
 
 
 def scientific_audits(sample, *, audit_frame_identity=None, retained_exactness=False, proxy_maxima_reader=None,
-                      include_auxiliary_audits=True):
-    from compare_formal_window_outputs import collect_evidence
+                      include_auxiliary_audits=True, stock_evidence_only=False):
+    from compare_formal_window_outputs import collect_evidence, collect_stock_evidence
+    if stock_evidence_only and include_auxiliary_audits:
+        raise ValueError("stock evidence collection is scoped to the old source")
     from algobench.formal_accepted_detail_retention import matches_identity
     publisher = ObjectPublication(**sample["object_publication"]) if sample.get("object_publication") else None
     read_json = publisher.read_json if publisher else lambda path: json.loads(Path(path).read_text())
@@ -130,6 +132,9 @@ def scientific_audits(sample, *, audit_frame_identity=None, retained_exactness=F
             if proxy_maxima_reader is not None:
                 proxy_maxima_reader(telemetry.get("stock_proxy_bank_telemetry", ()))
             return telemetry
+        if stock_evidence_only:
+            return collect_stock_evidence(old_root, date=sample["date"], window_token="win_0930_0935",
+                telemetry=read_manifest(record), artifact_manifest_reader=read_artifact, retained_exactness=retained_exactness)
         evidence = collect_evidence(old_root, date=sample["date"], window_token="win_0930_0935",
             telemetry_record=record, manifest_reader=read_manifest, artifact_manifest_reader=read_artifact,
             retained_exactness=retained_exactness,
