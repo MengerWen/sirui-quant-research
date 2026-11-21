@@ -19,6 +19,18 @@ import run_szse344_cpp_aux_day as day_run
 from run_szse344_cpp_aux_day import exact_panel_difference
 
 
+def test_full_publication_requires_independent_stock_matching_counts():
+    inputs = {"uncovered_nonempty": []}
+    maxima = {"stocks_without_signed_arrays": 0}
+    matching = {"stocks_without_signed_counts": 0}
+    f40 = {"stocks_without_signed_edges": 0}
+    methods = {"differing_stocks": 0}
+    assert day_run.complete_signed_stock_audits(inputs, maxima, matching, f40, methods)
+    assert not day_run.complete_signed_stock_audits(inputs, maxima, None, f40, methods)
+    assert not day_run.complete_signed_stock_audits(
+        inputs, maxima, {"stocks_without_signed_counts": 1}, f40, methods)
+
+
 def test_native_days_overlap_only_after_stock_phase(monkeypatch):
     first_ready, second_started, first_finished = Event(), Event(), Event()
 

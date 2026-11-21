@@ -421,6 +421,12 @@ def compare_production_audit(mirror, day, payloads):
         reference_sha256=reference["content_sha256"], reference_artifact=reference_artifact)
 
 
+def complete_signed_stock_audits(inputs, maxima, matching, f40, methods):
+    return bool(inputs and maxima and matching and f40 and methods
+        and not inputs["uncovered_nonempty"] and not maxima["stocks_without_signed_arrays"]
+        and not matching["stocks_without_signed_counts"] and not f40["stocks_without_signed_edges"])
+
+
 def read_signed_reference(baseline, codes, include_old):
     started = perf_counter()
     stock_keys = frozenset(codes)
@@ -882,12 +888,14 @@ def main(argv=None, *, on_stocks_ready=None):
             daily_method_audit, method_comparison = compare_production_audit(mirror, day, payloads)
             atomic_write_json(root / "production-audit.json", daily_method_audit)
             accepted = accepted and not method_comparison["differing_stocks"]
+    signed_stock_coverage = complete_signed_stock_audits(
+        input_comparison, maxima_comparison, matching_comparison, f40_comparison, method_comparison)
     schema = "szse344-native-four-source-panel-probe-v1" if args.include_old else "szse344-native-auxiliary-day-v1"
     completed_stocks = sorted((payloads[code]["factor_packet_received_seconds"], code) for code in missing)
     final_two = [dict(code=code, factor_packet_received_seconds=seconds) for seconds, code in completed_stocks[-2:]]
     evidence = dict(schema_version=schema,
         date=day, driver=args.driver, accepted=accepted, coverage="sample" if args.sample_codes else "full_pool",
-        scientific_audits_checked=False,
+        scientific_audits_checked=signed_stock_coverage,
         signed_input_comparison=input_comparison,
         signed_input_retries=input_retries,
         order_maxima_comparison=maxima_comparison,
@@ -919,8 +927,9 @@ def main(argv=None, *, on_stocks_ready=None):
         evidence["reference_stock_index"] = reference_stock_index
     atomic_write_json(root / "comparison.json", evidence)
     if args.publish_experiment:
-        if not accepted or maxima_comparison["stocks_without_signed_arrays"] or f40_comparison["stocks_without_signed_edges"]:
-            raise ValueError("experiment publication requires passing comparisons, order maxima, and F40 edge coverage")
+        if not accepted or not signed_stock_coverage:
+            raise ValueError("experiment publication requires passing comparisons and signed input, "
+                             "maxima, matching count and F40 edge coverage")
         from _szse344_cpp_publication import publish_experiment_panels
         def validate_readback(expected, actual):
             if exact_panel_difference(expected, actual, model_columns):
