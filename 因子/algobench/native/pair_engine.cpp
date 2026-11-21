@@ -1,5 +1,6 @@
 // 两市场共用的有界配对数值内核；索引句柄借用的输入由绑定层保持存活。
 #include <algorithm>
+#include <array>
 #include <atomic>
 #include <bit>
 #include <unordered_map>
@@ -453,6 +454,7 @@ struct CandidateRow {
     double values[13];
     std::uint32_t flags;
     std::uint8_t mode;
+    std::int16_t clock_delta = 0;
 };
 
 
@@ -570,14 +572,18 @@ struct CandidateAudit {
 };
 
 struct CandidateCursor {
+    static constexpr std::int64_t clock_tick_ns = 10'000'000;
+    static constexpr std::int64_t max_clock_tick = 1'000;
     CandidateStock p;
+    const double* clock_seconds;
     CandidateAudit* audit = nullptr;
     std::int64_t cancel = 0, offset = 0, stop;
     std::function<bool()> pause_after_row;
     std::function<bool(std::int64_t, std::int64_t, std::int64_t, std::vector<std::int64_t>&)> select_window;
     bool prepared = false, filtered = false;
     std::vector<std::int64_t> canonical_window;
-    explicit CandidateCursor(const CandidateStock& stock) : p(stock), stop(stock.cancels) {}
+    explicit CandidateCursor(const CandidateStock& stock, const double* aligned_seconds = nullptr)
+        : p(stock), clock_seconds(aligned_seconds), stop(stock.cancels) {}
 
     static std::uint64_t absolute_gap(std::int64_t left, std::int64_t right) {
         const auto a = static_cast<std::uint64_t>(left), b = static_cast<std::uint64_t>(right);
@@ -595,6 +601,17 @@ struct CandidateCursor {
         const auto seconds = remainder/1000000000, fraction = remainder%1000000000;
         return std::abs(static_cast<double>(days)*86400.0+static_cast<double>(seconds)
             +static_cast<double>(fraction/1000)/1000000.0+static_cast<double>(fraction%1000)/1000000000.0);
+    }
+    static const double* aligned_clock_seconds() {
+        // The negative timestamp difference follows the original floor-and-remainder calculation.
+        static const auto seconds = [] {
+            std::array<double, 2 * max_clock_tick + 1> result{};
+            for (auto tick = -max_clock_tick; tick <= max_clock_tick; ++tick) {
+                result[tick + max_clock_tick] = seconds_abs(tick * clock_tick_ns, 0);
+            }
+            return result;
+        }();
+        return seconds.data() + max_clock_tick;
     }
     bool event_eligible(std::int64_t replacement) const {
         if (p.event_limit < 0) return true;
@@ -702,7 +719,12 @@ struct CandidateCursor {
                 && std::isfinite(gate_input[6]) && gate_input[6] > 0;
             row.values[4] = market && (gate.flags & (1U << 3)) ? 0
                 : (gate.flags & (1U << 5)) && bbo_observable ? gate.values[4] : missing;
-            row.values[5] = seconds_abs(new_ts, cancel_ts);
+            if (clock_seconds) {
+                row.clock_delta = static_cast<std::int16_t>((new_ts - cancel_ts) / clock_tick_ns);
+                row.values[5] = clock_seconds[row.clock_delta];
+            } else {
+                row.values[5] = seconds_abs(new_ts, cancel_ts);
+            }
             const auto gap = absolute_gap(new_seq, cancel_seq);
             row.values[6] = static_cast<double>(gap > 0 ? gap-1 : 0);
             if constexpr (ScalarScoreInputs) {
@@ -2179,11 +2201,13 @@ public:
                   && (!p.include_price || p.wp == 1.0);
           })) {}
 
+    bool unit_weights() const { return unit_weights_; }
+
     void score(std::int64_t rows, const double* const* inputs, const std::int8_t* lanes,
-        const std::int8_t* sequences, double* output, const NumpyLoop* const* loops) {
+        const std::int8_t* sequences, double* output, const NumpyLoop* const* loops, bool wall_decay_ready = false) {
         if (rows == 0 || count_ == 0) return;
         if (unit_weights_) {
-            score_unit_weights(static_cast<std::size_t>(rows), inputs, lanes, output, loops);
+            score_unit_weights(static_cast<std::size_t>(rows), inputs, lanes, output, loops, wall_decay_ready);
             return;
         }
         const auto count = count_;
@@ -2257,7 +2281,7 @@ public:
 
 private:
     void score_unit_weights(std::size_t rows, const double* const* inputs, const std::int8_t* lanes,
-        double* output, const NumpyLoop* const* loops) {
+        double* output, const NumpyLoop* const* loops, bool wall_decay_ready) {
         a.reserve(rows);
         subset.reserve(rows);
         for (std::int64_t s = 0; s < count_; ++s) {
@@ -2270,11 +2294,12 @@ private:
                 std::copy_n(output + reuse[s * 3] * 4 * rows, rows, time);
             } else {
                 a.resize(rows);
+                if (wall_decay_ready) std::copy_n(inputs[0], rows, time);
                 for (std::size_t row = 0; row < rows; ++row) {
-                    time[row] = -(inputs[0][row] / p.wall);
+                    if (!wall_decay_ready) time[row] = -(inputs[0][row] / p.wall);
                     a[row] = -(inputs[1][row] / p.events);
                 }
-                numpy_unary(*loops[0], std::span(time, rows));
+                if (!wall_decay_ready) numpy_unary(*loops[0], std::span(time, rows));
                 numpy_unary(*loops[0], a);
                 for (std::size_t row = 0; row < rows; ++row) time[row] *= a[row];
                 numpy_unary(*loops[2], std::span(time, rows));

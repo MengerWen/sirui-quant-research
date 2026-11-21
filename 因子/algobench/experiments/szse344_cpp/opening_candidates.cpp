@@ -186,6 +186,7 @@ public:
     std::vector<double> marketability, execution_speed;
     bool off_tick_axis = false;
     bool canonical_axis = false;
+    bool aligned_clock = false;
     QuantityBuckets quantity_buckets;
 
 private:
@@ -396,6 +397,11 @@ void prepare_candidate_windows(StockColumns& stock, const CandidateOptions& opti
     stock.canonical_axis = stock.add_windows(options);
     stock.integer[StockColumns::submit_segment].resize(stock.side.size(), 0);
     stock.integer[StockColumns::cancel_segment].resize(stock.integer[StockColumns::cancel_owner].size(), 0);
+    const auto aligned = [](std::int64_t time) { return time % CandidateCursor::clock_tick_ns == 0; };
+    const auto& submits = stock.integer[StockColumns::submit_time];
+    const auto& cancels = stock.integer[StockColumns::cancel_time];
+    stock.aligned_clock = options.wall_limit_ns <= CandidateCursor::clock_tick_ns * CandidateCursor::max_clock_tick
+        && std::all_of(submits.begin(), submits.end(), aligned) && std::all_of(cancels.begin(), cancels.end(), aligned);
 }
 
 template<class Consumer>
@@ -411,7 +417,7 @@ auto with_prepared_candidate_cursor(const StockColumns& stock, const CandidateOp
         options.quantity_fraction, options.price_limit, integer.data(), floating.data(),
         stock.side.data(), stock.kind.data()};
     if (stock.off_tick_axis) validate_candidate_ticks(input);
-    CandidateCursor cursor(input);
+    CandidateCursor cursor(input, stock.aligned_clock ? CandidateCursor::aligned_clock_seconds() : nullptr);
     if (!stock.quantity_buckets.empty()) {
         cursor.select_window = [&](auto cancel, auto begin, auto end, auto& candidates) {
             return stock.quantity_buckets.select(stock.integer[StockColumns::axis], begin, end,
@@ -482,6 +488,25 @@ void scan_opening_pair_rows(CandidateCursor& cursor, std::span<const Signature> 
     if (!loops) throw std::runtime_error("opening pair scores require the frozen NumPy SVML backend");
     constexpr std::size_t tile_rows = 16384;
     ProductionScoreWorkspace score_workspace(signatures.size(), signatures.data());
+    const double* wall_terms = nullptr;
+    if (cursor.clock_seconds && cursor.p.cancels >= 128 && score_workspace.unit_weights()
+            && std::all_of(signatures.begin(), signatures.end(),
+                [&](const Signature& spec) { return spec.wall == signatures.front().wall; })) {
+        constexpr auto radius = CandidateCursor::max_clock_tick;
+        const auto scale = signatures.front().wall;
+        struct WallDecay {
+            double scale = -1.0;
+            std::array<double, 2 * radius + 1> terms;
+        };
+        thread_local WallDecay wall_decay;
+        if (wall_decay.scale != scale) {
+            std::transform(cursor.clock_seconds - radius, cursor.clock_seconds + radius + 1, wall_decay.terms.begin(),
+                [scale](double seconds) { return -(seconds / scale); });
+            numpy_unary(*loops[0], wall_decay.terms);
+            wall_decay.scale = scale;
+        }
+        wall_terms = wall_decay.terms.data() + radius;
+    }
     std::vector<OpeningScoreCandidate> rows;
     rows.reserve(tile_rows);
     std::array<std::vector<double>, 8> input;
@@ -501,7 +526,7 @@ void scan_opening_pair_rows(CandidateCursor& cursor, std::span<const Signature> 
         }
         const auto n = rows.size();
         scores.resize(score_output_columns * n * signatures.size());
-        score_workspace.score(n, columns.data(), lanes.data(), sequences.data(), scores.data(), loops);
+        score_workspace.score(n, columns.data(), lanes.data(), sequences.data(), scores.data(), loops, wall_terms != nullptr);
         if (!chase.empty()) opening_math::numpy_expm1(chase);
         for (std::size_t i = 0; i < n; ++i) {
             consume(rows[i], scores, n, i, chase.empty() ? missing : -chase[i]);
@@ -533,7 +558,7 @@ void scan_opening_pair_rows(CandidateCursor& cursor, std::span<const Signature> 
                 if (new_qty > bbo_quantity_band * old_qty || old_qty > bbo_quantity_band * new_qty) return;
             }
         }
-        input[0].push_back(row.values[5]);
+        input[0].push_back(wall_terms ? wall_terms[row.clock_delta] : row.values[5]);
         input[1].push_back(row.values[6]);
         if (quantity_sources[0] || quantity_sources[1]) {
             const auto quantity = cursor.p.floating[StockColumns::submit_qty][row.replacement] + 1e-12;
@@ -1212,7 +1237,7 @@ OpeningImpactResponses opening_impact_responses(std::span<const Event> events, c
     return with_prepared_candidate_cursor(stock, options, [&](const CandidateCursor& cursor) {
         const auto run_part = [&](std::int64_t first, std::int64_t last, std::int64_t shards) {
             ImpactPart output;
-            CandidateCursor shard(cursor.p);
+            CandidateCursor shard(cursor.p, cursor.clock_seconds);
             shard.select_window = cursor.select_window;
             auto reducer = inputs.bind(shard, spec, response, first, last, shards);
             shard.cancel = first;
@@ -1323,7 +1348,7 @@ OpeningRepostFactors opening_repost_factors(std::span<const Event> events, const
     const auto score = [&](const CandidateCursor& input, std::int64_t first, std::int64_t last, std::int64_t shards) {
         Part part;
         part.orders = shards == 1 ? std::move(orders) : orders;
-        CandidateCursor cursor(input.p);
+        CandidateCursor cursor(input.p, input.clock_seconds);
         cursor.select_window = input.select_window;
         auto impacts = impact_inputs ? impact_inputs->bind(cursor, impact_signature, impact_links->options,
             first, last, shards) : nullptr;
@@ -2425,7 +2450,7 @@ TemplateActions opening_template_actions(std::span<const Event> events, const Re
         const auto workers = std::min<std::int64_t>(8, overhead / 4096);
         return score_cancel_shards(cursor.p, idle_slots, workers, "template_workers",
             [&](auto first, auto last, auto parts) {
-                CandidateCursor shard(cursor.p);
+                CandidateCursor shard(cursor.p, cursor.clock_seconds);
                 shard.select_window = cursor.select_window;
                 shard.cancel = first;
                 shard.stop = last;
