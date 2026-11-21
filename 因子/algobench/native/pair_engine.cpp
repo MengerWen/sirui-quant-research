@@ -3481,12 +3481,18 @@ int pair_bbo_range_query(std::int64_t rows, std::int64_t groups, std::int64_t le
 }  // extern "C"
 
 namespace {
-template<bool FiniteColumns>
+struct F40QuantityLookup {
+    const std::int32_t* order_rank;
+    const std::int64_t* episode_base;
+    const double* terms;
+};
+
+template<bool FiniteColumns, bool CachedQuantity = false>
 int f40_linear_features(std::int64_t episode, std::int64_t order, std::int64_t count,
                              const std::int64_t* const* integers, const double* const* values,
                              const double* p, std::int64_t best_only, std::int64_t* episodes,
                              std::int64_t* orders, double* bases, double* ratios,
-                             std::int64_t* counts) noexcept {
+                             std::int64_t* counts, const F40QuantityLookup* quantity = nullptr) noexcept {
     return checked([&] {
         std::int64_t retained = 0, full_count = 0;
         const bool bounded = std::isfinite(p[3]) || std::isfinite(p[4]);
@@ -3506,6 +3512,8 @@ int f40_linear_features(std::int64_t episode, std::int64_t order, std::int64_t c
             const auto sequence = static_cast<double>(integers[2][episode]);
             const auto timestamp = integers[4][episode];
             double lower_bound = -std::numeric_limits<double>::infinity();
+            const double* terms = nullptr;
+            if constexpr (CachedQuantity) terms = quantity->terms + quantity->episode_base[episode];
             for (; order < end; ++order) {
                 const auto gap = values[0][order] - sequence;
                 if (!(gap > 0 && gap <= p[1])) continue;
@@ -3516,20 +3524,34 @@ int f40_linear_features(std::int64_t episode, std::int64_t order, std::int64_t c
                 const auto distance = std::abs(values[1][order] - price) / p[0];
                 if (!(distance <= p[2])) continue;
                 ++full_count;
-                const auto ratio = values[2][order] / consumed;
-                if (bounded && !(distance <= p[3] && ratio >= p[5] && ratio <= p[4])) continue;
+                double amount;
+                if constexpr (CachedQuantity) {
+                    if (!(distance <= p[3])) continue;
+                    amount = terms[quantity->order_rank[order]];
+                    if (!std::isfinite(amount)) continue;
+                } else {
+                    amount = values[2][order] / consumed;
+                    if (bounded && !(distance <= p[3] && amount >= p[5] && amount <= p[4])) continue;
+                }
                 const double wall = static_cast<double>(integers[3][order] - timestamp) / 1e9;
-                const double score = -0.5 * (wall / p[6]) - 0.5 * (gap / p[7]) - distance / p[8];
+                double score = -0.5 * (wall / p[6]) - 0.5 * (gap / p[7]) - distance / p[8];
+                if constexpr (CachedQuantity) score -= amount;
                 if (score < p[10] || (best_only && score < lower_bound)) continue;
                 episodes[retained] = episode;
                 orders[retained] = order;
-                bases[retained] = score;
-                ratios[retained] = ratio;
+                if constexpr (CachedQuantity) {
+                    bases[retained] = score / 3.0;
+                } else {
+                    bases[retained] = score;
+                    ratios[retained] = amount;
+                }
                 ++retained;
-                if (best_only && ratio > 0) {
-                    const auto feasible = score - std::abs(std::log(ratio)) / p[9];
-                    if (std::isfinite(feasible)) {
-                        lower_bound = std::max(lower_bound, feasible - 1e-10 * std::max(1., std::abs(feasible)));
+                if constexpr (!CachedQuantity) {
+                    if (best_only && amount > 0) {
+                        const auto feasible = score - std::abs(std::log(amount)) / p[9];
+                        if (std::isfinite(feasible)) {
+                            lower_bound = std::max(lower_bound, feasible - 1e-10 * std::max(1., std::abs(feasible)));
+                        }
                     }
                 }
             }
@@ -3555,6 +3577,15 @@ int pair_f40_finite_linear_features(std::int64_t episode, std::int64_t order, st
     std::int64_t* episodes, std::int64_t* orders, double* bases, double* ratios, std::int64_t* counts) noexcept {
     return f40_linear_features<true>(episode, order, count, integers, values, p, 0,
         episodes, orders, bases, ratios, counts);
+}
+
+int pair_f40_finite_cached_features(std::int64_t episode, std::int64_t order, std::int64_t count,
+    const std::int64_t* const* integers, const double* const* values, const double* p,
+    const std::int32_t* order_rank, const std::int64_t* episode_base, const double* terms,
+    std::int64_t* episodes, std::int64_t* orders, double* bases, std::int64_t* counts) noexcept {
+    const F40QuantityLookup quantity{order_rank, episode_base, terms};
+    return f40_linear_features<true, true>(episode, order, count, integers, values, p, 0,
+        episodes, orders, bases, nullptr, counts, &quantity);
 }
 
 int pair_response_group(std::int64_t rows, std::int64_t rules, std::int64_t kind0,

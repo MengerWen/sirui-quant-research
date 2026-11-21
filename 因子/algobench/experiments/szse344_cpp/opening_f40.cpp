@@ -2,6 +2,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <limits>
 #include <stdexcept>
 #include <tuple>
 
@@ -11,6 +12,10 @@
 extern "C" int pair_f40_finite_linear_features(std::int64_t episode, std::int64_t order, std::int64_t count,
     const std::int64_t* const* integers, const double* const* values, const double* parameters,
     std::int64_t* episodes, std::int64_t* orders, double* bases, double* ratios, std::int64_t* counts) noexcept;
+extern "C" int pair_f40_finite_cached_features(std::int64_t episode, std::int64_t order, std::int64_t count,
+    const std::int64_t* const* integers, const double* const* values, const double* parameters,
+    const std::int32_t* order_rank, const std::int64_t* episode_base, const double* terms,
+    std::int64_t* episodes, std::int64_t* orders, double* bases, std::int64_t* counts) noexcept;
 #endif
 
 namespace szse344 {
@@ -91,6 +96,57 @@ std::vector<F40Episode> opening_f40_episodes(std::span<const Event> events, cons
 }
 
 #ifdef SZSE344_OPENING_CANDIDATES
+namespace {
+struct F40QuantityTable {
+    std::vector<std::int32_t> order_rank;
+    std::vector<std::int64_t> episode_base;
+    std::vector<double> terms;
+};
+
+F40QuantityTable f40_quantity_table(std::span<const double> submitted, std::span<const double> consumed,
+    std::int64_t pairs, double upper, double lower, double scale) {
+    constexpr std::size_t max_terms = 4 * 1024 * 1024 / sizeof(double);
+    if (pairs < 65'536 || !std::isfinite(upper) || !(lower > 0.0)) return {};
+    const auto positive = [](double value) { return value > 0.0 && std::isfinite(value); };
+    if (!std::all_of(submitted.begin(), submitted.end(), positive)
+            || !std::all_of(consumed.begin(), consumed.end(), positive)) return {};
+    const auto distinct = [](std::span<const double> values) {
+        std::vector<double> result(values.begin(), values.end());
+        std::sort(result.begin(), result.end());
+        result.erase(std::unique(result.begin(), result.end()), result.end());
+        return result;
+    };
+    const auto order_values = distinct(submitted);
+    const auto episode_values = distinct(consumed);
+    const auto width = order_values.size();
+    if (!width || episode_values.size() > max_terms / width) return {};
+    const auto cells = width * episode_values.size();
+    if (cells > static_cast<std::uint64_t>(pairs / 4)) return {};
+
+    F40QuantityTable table;
+    table.order_rank.reserve(submitted.size());
+    for (double value : submitted) {
+        table.order_rank.push_back(static_cast<std::int32_t>(
+            std::lower_bound(order_values.begin(), order_values.end(), value) - order_values.begin()));
+    }
+    table.episode_base.reserve(consumed.size());
+    for (double value : consumed) {
+        const auto rank = std::lower_bound(episode_values.begin(), episode_values.end(), value) - episode_values.begin();
+        table.episode_base.push_back(static_cast<std::int64_t>(rank * width));
+    }
+    table.terms.reserve(cells);
+    for (double old_quantity : episode_values) {
+        for (double new_quantity : order_values) {
+            const auto ratio = new_quantity / old_quantity;
+            table.terms.push_back(ratio >= lower && ratio <= upper ? ratio : std::numeric_limits<double>::quiet_NaN());
+        }
+    }
+    opening_math::depth_log(table.terms);
+    for (auto& value : table.terms) value = std::abs(value) / scale;
+    return table;
+}
+}  // namespace
+
 std::array<F40CandidateScan, 2> visit_f40_positions(std::span<const Event> events, const ReplayPlan& plan,
     std::int64_t day, std::span<const F40Episode> episodes, const F40CandidateOptions& options,
     const F40PositionVisitor& visitor) {
@@ -174,21 +230,31 @@ std::array<F40CandidateScan, 2> visit_f40_positions(std::span<const Event> event
             starts.data(), stops.data(), end_sequence.data(), order_time.data(), end_time.data()};
         std::array<const double*, 6> values;
         for (std::size_t col = 0; col < values.size(); ++col) values[col] = floats[col].data();
+        const auto quantity = std::isfinite(params[3])
+            ? f40_quantity_table(floats[2], floats[5], total, params[4], params[5], options.quantity_scale)
+            : F40QuantityTable{};
+        const bool cached = !quantity.terms.empty();
         for (std::int64_t begin = 0; begin < total; begin += tile) {
             const auto episode = std::upper_bound(cumulative.begin(), cumulative.end(), begin) - cumulative.begin();
             const auto order = starts[episode] + begin - (episode ? cumulative[episode-1] : 0);
             const auto count = std::min(tile, total-begin);
             std::array<std::int64_t, 2> counts;
-            // The stock replay derives its numeric columns from bounded integer events.
-            if (pair_f40_finite_linear_features(episode, order, count, integers.data(), values.data(), params.data(),
-                    output_episode.data(), output_order.data(), base.data(), ratio.data(), counts.data())) {
+            const auto status = cached
+                ? pair_f40_finite_cached_features(episode, order, count, integers.data(), values.data(), params.data(),
+                    quantity.order_rank.data(), quantity.episode_base.data(), quantity.terms.data(),
+                    output_episode.data(), output_order.data(), base.data(), counts.data())
+                : pair_f40_finite_linear_features(episode, order, count, integers.data(), values.data(), params.data(),
+                    output_episode.data(), output_order.data(), base.data(), ratio.data(), counts.data());
+            if (status) {
                 throw std::runtime_error("F40 native feature cursor failed");
             }
             result[side].eligible += counts[1];
             const auto size = static_cast<std::size_t>(counts[0]);
-            opening_math::depth_log(std::span(ratio).first(size));
-            for (std::size_t row = 0; row < size; ++row) {
-                base[row] = (base[row] - std::abs(ratio[row]) / options.quantity_scale) / 3.0;
+            if (!cached) {
+                opening_math::depth_log(std::span(ratio).first(size));
+                for (std::size_t row = 0; row < size; ++row) {
+                    base[row] = (base[row] - std::abs(ratio[row]) / options.quantity_scale) / 3.0;
+                }
             }
             opening_math::phase_exp(std::span(base).first(size));
             for (std::size_t row = 0; row < size; ++row) {
