@@ -240,7 +240,9 @@ def test_all_four_source_panels_merge_in_frozen_328_order_and_keep_nan(tmp_path,
     assert store.load(DAY, "model328")["source_receipts"] == {source: store.receipt_hash(DAY, source) for source in SOURCES}
 
 
-def test_four_source_object_merge_reads_verified_panels_when_mount_files_are_unavailable(tmp_path, monkeypatch):
+@pytest.mark.parametrize("source_read_workers", [1, 4])
+def test_four_source_object_merge_reads_verified_panels_when_mount_files_are_unavailable(
+        tmp_path, monkeypatch, source_read_workers):
     from collections import Counter
     import hashlib
     from algobench.prescreen_runtime import ObjectPublication
@@ -277,7 +279,7 @@ def test_four_source_object_merge_reads_verified_panels_when_mount_files_are_una
         return len(raw)
     monkeypatch.setattr(ObjectPublication, "stage_verified", stage)
     store = ReceiptStore(tmp_path / "mount/result", tmp_path / "object-hot", local_store.identity,
-        local_store.manifest, publisher=publisher)
+        local_store.manifest, publisher=publisher, source_read_workers=source_read_workers)
     original = pd.read_parquet
     def read_local(path, *args, **kwargs):
         path = Path(path)

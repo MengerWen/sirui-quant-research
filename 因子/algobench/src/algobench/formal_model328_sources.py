@@ -173,7 +173,7 @@ def merge_factor_sources(store, day, attempt, *, codes, started, source_gap_regi
     source_receipts = {}
     source_gaps = {}
     feature_frames = []
-    for source in DIRECTORIES:
+    def read_source(source):
         accepted = store.load_with_sha256(day, source)
         if accepted is None: raise SourceFailure("328-column merge requires all four accepted sources")
         receipt, receipt_sha256 = accepted
@@ -182,9 +182,11 @@ def merge_factor_sources(store, day, attempt, *, codes, started, source_gap_regi
         columns = list(source_columns(store.manifest, source))
         validate_source_keys(frame, day, codes, columns)
         mapping = {item["original_column"]: item["model_column"] for item in store.manifest["features"] if item["source"] == source}
-        feature_frames.append(frame[columns].rename(columns=mapping))
+        return source, frame[columns].rename(columns=mapping), receipt_sha256, receipt.get("registered_source_gaps", [])
+    for source, features, receipt_sha256, gaps in store.read_sources(read_source, sources=DIRECTORIES):
+        feature_frames.append(features)
         source_receipts[source] = receipt_sha256
-        source_gaps[source] = receipt.get("registered_source_gaps", [])
+        source_gaps[source] = gaps
     model_columns = [item["model_column"] for item in store.manifest["features"]]
     result = pd.concat([result, *feature_frames], axis=1)[["date", "code", *model_columns]]
     from .formal_production_source_gaps import validate_gap_rows

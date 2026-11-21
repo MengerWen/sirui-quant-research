@@ -1,6 +1,7 @@
 """Canonical coverage, priority order and durable per-source factor receipts."""
 from __future__ import annotations
 
+from concurrent.futures import ThreadPoolExecutor
 from datetime import date
 import hashlib
 import json
@@ -60,15 +61,24 @@ def apply_plan_priority(plans, priority, canonical):
 
 class ReceiptStore:
     """Publish data before the commit marker; resume rechecks bytes and scope."""
-    def __init__(self, root, hot_root, identity, manifest, *, publisher=None):
+    def __init__(self, root, hot_root, identity, manifest, *, publisher=None, source_read_workers=1):
         self.root = Path(os.path.abspath(root)) if publisher else Path(root).resolve()
         self.hot_root = Path(hot_root).resolve()
         if publisher:
             publisher.target(self.root / "run_identity.json")
         if self.root == self.hot_root or self.root in self.hot_root.parents or self.hot_root in self.root.parents:
             raise ValueError("hot receipts and durable results must be disjoint")
+        if type(source_read_workers) is not int or not 1 <= source_read_workers <= len(SOURCES):
+            raise ValueError("source read workers outside the four-source budget")
+        self.source_read_workers = source_read_workers
         self.identity, self.manifest, self.publisher = identity, manifest, publisher
         self.identity_hash = content_hash(identity)
+
+    def read_sources(self, read, *, sources=SOURCES):
+        if self.source_read_workers == 1:
+            return [read(source) for source in sources]
+        with ThreadPoolExecutor(max_workers=self.source_read_workers) as workers:
+            return list(workers.map(read, sources))
 
     def _hash(self, path):
         from .formal_accepted_detail_retention import current_hash
@@ -140,7 +150,8 @@ class ReceiptStore:
             seconds = receipt.get("business_wall_seconds")
             if receipt.get("date_class") != ("pressure" if pressure else "ordinary") or not isinstance(seconds, (int, float)) or not 0 < seconds < float("inf"):
                 raise ValueError("merged day timing/classification differs")
-            if receipt.get("source_receipts") != {name: self.receipt_hash(day, name) for name in SOURCES}:
+            source_hashes = self.read_sources(lambda name: (name, self.receipt_hash(day, name)))
+            if receipt.get("source_receipts") != dict(source_hashes):
                 raise ValueError("merged day does not bind all four accepted sources")
             if pressure:
                 if receipt.get("performance_target_kind") != "best_effort":

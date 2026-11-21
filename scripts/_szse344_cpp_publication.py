@@ -14,6 +14,9 @@ class _ExperimentPublication(ObjectPublication):
     native_parquet_uploads = True
 
 
+SOURCE_READ_WORKERS = 4
+
+
 def publish_experiment_panels(target, hot, *, day, manifest, scientific_identity, execution,
                               panels, audits, merged, order_maxima_path, f40_audit_path, production_audit, evidence, resources,
                               validate_readback, started):
@@ -29,7 +32,7 @@ def publish_experiment_panels(target, hot, *, day, manifest, scientific_identity
     identity = dict(schema_version="szse344-native-experiment-panel-run-v1", canonical_dates=[day], priority_dates=[],
         model_columns=list(merged.columns[2:]), stock_keys_sha256={day: content_hash(codes)},
         scientific_identity=scientific_identity, execution=execution, acceptance_scope="experiment_panels_and_retained_diagnostics")
-    store = ReceiptStore(target, hot, identity, manifest, publisher=account)
+    store = ReceiptStore(target, hot, identity, manifest, publisher=account, source_read_workers=SOURCE_READ_WORKERS)
     if store.read_json("run_identity.json", optional=True) is not None:
         raise ValueError("native experimental day has an existing native object identity")
     store.root.mkdir(parents=True, exist_ok=False)
