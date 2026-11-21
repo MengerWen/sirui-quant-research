@@ -251,8 +251,7 @@ def typed_raw_table(frame, label):
     return pa.Table.from_pandas(frame, schema=schema, preserve_index=False, nthreads=1)
 
 
-def envelope(data, day, code, page_rows, *, channel_rows=(), input_multisets=None,
-             numeric_hash=None, separate_buffers=False):
+def envelope(data, day, code, page_rows, *, channel_rows=(), input_multisets=None, numeric_hash=None):
     from algobench.formal_exactness import frame_input_identities
 
     version = b"SZPAGES2" if channel_rows else b"SZPAGES1"
@@ -291,7 +290,8 @@ def envelope(data, day, code, page_rows, *, channel_rows=(), input_multisets=Non
             raise MemoryError("channel evidence exceeds the serialized limit")
         pieces.extend((struct.pack("<q", len(channel_rows)),
                        *(struct.pack("<5q", *row) for row in channel_rows)))
-    return (pieces if separate_buffers else b"".join(pieces)), pages, identities
+    payload = b"".join(pieces)
+    return payload, pages, identities
 
 
 def check_frames(expected, actual):

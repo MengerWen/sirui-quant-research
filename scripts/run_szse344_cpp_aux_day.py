@@ -2,7 +2,6 @@
 from __future__ import annotations
 
 import argparse
-from collections import deque
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import asdict, dataclass, field, replace
 from functools import lru_cache
@@ -214,7 +213,7 @@ def empty_stock(day, code):
 
 
 def native_stock_stream(consumer, plan, day, codes, settings, query, *, stop_after=0, arrow_pages=False,
-                        numeric_hash=None, pack_workers=1):
+                        numeric_hash=None):
     """Use the common gateway and let the C++ executable schedule all scored stocks."""
     submitted = {}
     answers = {}
@@ -262,16 +261,11 @@ def native_stock_stream(consumer, plan, day, codes, settings, query, *, stop_aft
                     proc.terminate()
                 raise
 
-        def pack(item):
+        def send(item):
             started = perf_counter()
             multisets = {} if item.code in consumer.trace_input_codes else None
-            pieces, pages, identities = envelope({kind: getattr(item, kind) for kind in TABLES}, day, item.code, 65536,
-                input_multisets=multisets, numeric_hash=numeric_hash, separate_buffers=True)
-            return pieces, pages, identities, multisets, perf_counter() - started
-
-        def send(item, page_available, prepared):
-            pieces, pages, identities, multisets, pack_seconds = prepared
-            payload_size = sum(len(piece) for piece in pieces)
+            payload, pages, identities = envelope({kind: getattr(item, kind) for kind in TABLES}, day, item.code, 65536,
+                                                  input_multisets=multisets, numeric_hash=numeric_hash)
             packed = perf_counter()
             _, *parameters = consumer.command(item)
             ordinal = len(submitted)
@@ -288,54 +282,31 @@ def native_stock_stream(consumer, plan, day, codes, settings, query, *, stop_aft
                     parameters.append("allow-heavy-overlap")
                     estimate = concurrent
             options = ("\0".join(parameters) + "\0").encode("ascii")
-            budget = max(16 * 1024**2, estimate, payload_size + len(options))
-            submitted[ordinal] = dict(code=item.code, pack_seconds=pack_seconds, option_seconds=perf_counter()-packed,
-                raw_rows=raw, payload_bytes=payload_size, input_pages=pages, input_tables=identities, submitted_at=perf_counter(),
-                page_available_seconds=page_available-consumer.clock_start,
+            budget = max(16 * 1024**2, estimate, len(payload) + len(options))
+            submitted[ordinal] = dict(code=item.code, pack_seconds=packed-started, option_seconds=perf_counter()-packed,
+                raw_rows=raw, payload_bytes=len(payload), input_pages=pages, input_tables=identities, submitted_at=perf_counter(),
+                page_available_seconds=started-consumer.clock_start,
                 response_budget_bytes=response, iceberg_budget_bytes=iceberg)
             if multisets is not None:
                 submitted[ordinal]["input_table_multisets"] = multisets
-            proc.stdin.write(request_header.pack(ordinal, budget, len(options), payload_size))
+            proc.stdin.write(request_header.pack(ordinal, budget, len(options), len(payload)))
             proc.stdin.write(options)
-            proc.stdin.writelines(pieces)
+            proc.stdin.write(payload)
             proc.stdin.flush()
-
-        def raw_items():
-            for item in iter_raw_day_by_code(plan, arrow_threads=settings.parser_threads_per_stream,
-                                             telemetry_sink=lambda row: query.append(asdict(row)),
-                                             arrow_frames=arrow_pages):
-                if item.code in seen or item.code not in codes:
-                    raise ValueError("gateway stock identity differs from the frozen stream pool")
-                seen.add(item.code)
-                yield item
-            for code in sorted(codes):
-                if code not in seen:
-                    yield empty_stock(day, code)
-
-        def send_in_order(items):
-            if pack_workers == 1:
-                for item in items:
-                    page_available = perf_counter()
-                    send(item, page_available, pack(item))
-                return
-
-            pending = deque()
-            with ThreadPoolExecutor(max_workers=pack_workers, thread_name_prefix="szse-stock-pack") as packer:
-                def send_first():
-                    item, page_available, packed = pending.popleft()
-                    send(item, page_available, packed.result())
-
-                for item in items:
-                    pending.append((item, perf_counter(), packer.submit(pack, item)))
-                    if len(pending) == pack_workers + 1:
-                        send_first()
-                while pending:
-                    send_first()
 
         with ThreadPoolExecutor(max_workers=1) as reader:
             incoming = reader.submit(receive)
             try:
-                send_in_order(raw_items())
+                for item in iter_raw_day_by_code(plan, arrow_threads=settings.parser_threads_per_stream,
+                                                 telemetry_sink=lambda row: query.append(asdict(row)),
+                                                 arrow_frames=arrow_pages):
+                    if item.code in seen or item.code not in codes:
+                        raise ValueError("gateway stock identity differs from the frozen stream pool")
+                    seen.add(item.code)
+                    send(item)
+                for code in sorted(codes):
+                    if code not in seen:
+                        send(empty_stock(day, code))
                 proc.stdin.close()
             except BaseException:
                 if proc.poll() is None:
@@ -522,7 +493,6 @@ def main(argv=None):
     parser.add_argument("--checkpoints", type=Path)
     parser.add_argument("--inject-stop-after", type=int, default=0)
     parser.add_argument("--native-workers", type=int)
-    parser.add_argument("--native-pack-workers", type=int, choices=(1, 2), default=1)
     parser.add_argument("--arrow-pages", action="store_true")
     parser.add_argument("--code-range-page-size", type=int, default=80)
     parser.add_argument("--page-density-history", type=Path)
@@ -536,8 +506,6 @@ def main(argv=None):
     parser.add_argument("--trace-input-codes", nargs="+", default=[])
     parser.add_argument("--publish-experiment", type=Path)
     args = parser.parse_args(argv)
-    if args.native_pack_workers > 1 and (args.driver != "native-stream" or not args.arrow_pages):
-        parser.error("parallel input packing requires the native stream with Arrow pages")
     if args.driver == "native-stream" and not args.include_old:
         parser.error("the standalone stock stream produces all four sources")
     if args.checkpoints and not args.include_old:
@@ -609,7 +577,7 @@ def main(argv=None):
     intervals = specs.consumer_required_time_intervals(["intraday_open5m_vwap0944_0945_v1"], build_labels=False)
     resources = json.loads(args.resource_config.read_bytes())
     settings = resource_settings(resources)
-    worker_budget = 16 - settings.parser_threads_per_stream - int(args.overlap_reference_audits) - (args.native_pack_workers - 1)
+    worker_budget = 16 - settings.parser_threads_per_stream - int(args.overlap_reference_audits)
     after_extraction = min(settings.streaming_compute_workers_after_extraction, 16 - int(args.overlap_reference_audits))
     settings = replace(settings, compute_workers=min(settings.compute_workers, worker_budget),
                        streaming_compute_workers_after_extraction=after_extraction,
@@ -630,8 +598,7 @@ def main(argv=None):
         iceberg_budget_mib=args.iceberg_budget_mib, stock_workspace=workspace_identity,
         **({"code_range_page_size": args.code_range_page_size} if args.code_range_page_size != 80 else {}),
         **({"arrow_pages": True} if args.arrow_pages else {}),
-        **({"parallel_iceberg": True} if args.parallel_iceberg else {}),
-        **({"native_pack_workers": args.native_pack_workers} if args.native_pack_workers > 1 else {}))) if args.checkpoints else None
+        **({"parallel_iceberg": True} if args.parallel_iceberg else {}))) if args.checkpoints else None
     numeric_hash = binding(str(core)).numeric_hash if args.driver == "native-stream" else None
     consumer = AuxiliaryConsumer(str(core if use_binding else executable), use_binding,
         runtime if args.include_old else None, gate, structural, checkpoints,
@@ -667,7 +634,7 @@ def main(argv=None):
                 reference_job = reference_pool.submit(read_signed_reference, baseline, codes, args.include_old)
             payloads.update(native_stock_stream(consumer, plan, day, frozenset(missing), settings, query,
                                                stop_after=args.inject_stop_after, arrow_pages=args.arrow_pages,
-                                               numeric_hash=numeric_hash, pack_workers=args.native_pack_workers))
+                                               numeric_hash=numeric_hash))
             if reference_job is not None:
                 wait_started = perf_counter()
                 signed_reference = reference_job.result()
@@ -707,7 +674,7 @@ def main(argv=None):
                 range_priority_codes=differing)
             retry_queries = []
             retried = native_stock_stream(consumer, retry_plan, day, frozenset(differing), settings, retry_queries,
-                                          arrow_pages=args.arrow_pages, numeric_hash=numeric_hash, pack_workers=args.native_pack_workers)
+                                          arrow_pages=args.arrow_pages, numeric_hash=numeric_hash)
             query.extend(retry_queries)
             input_retries["query_count"] = sum(row["query_count"] for row in retry_queries)
             for code, replay in retried.items():
@@ -868,8 +835,7 @@ def main(argv=None):
         stock_checkpoints=dict(reused=reused, newly_scored=len(missing), identity=checkpoints.identity if checkpoints else None),
         sources=comparisons, revision=manifest["revision"], library_sha256=manifest["library_sha256"],
         reference_receipt_sha256=reference_hash, input_preflight_sha256=sha256(args.input_preflight),
-        native_workers=settings.compute_workers, native_pack_workers=args.native_pack_workers,
-        response_budget_mib=args.response_budget_mib, iceberg_budget_mib=args.iceberg_budget_mib,
+        native_workers=settings.compute_workers, response_budget_mib=args.response_budget_mib, iceberg_budget_mib=args.iceberg_budget_mib,
         native_workers_after_extraction=settings.streaming_compute_workers_after_extraction,
         stock_workspace=workspace_identity,
         runtime_sha256=sha256(args.runtime), universe_sha256=content_hash(codes), queries=query,
@@ -898,7 +864,7 @@ def main(argv=None):
         execution = {key: evidence[key] for key in ("date", "driver", "revision", "library_sha256", "arrow_pages",
             "overlap_reference_audits", "parallel_iceberg",
             "runtime_sha256", "input_preflight_sha256", "universe_sha256", "panel_ready_seconds",
-            "native_workers", "native_workers_after_extraction", "native_pack_workers", "code_range_page_size", "page_density_history")}
+            "native_workers", "native_workers_after_extraction", "code_range_page_size", "page_density_history")}
         execution["retry_signed_inputs"] = args.retry_signed_inputs
         execution["executable_sha256"] = manifest["executable_sha256"]
         published = publish_experiment_panels(args.publish_experiment, root / "publish-stage",
