@@ -1977,8 +1977,9 @@ public:
         }
     }
 
-    std::int64_t pending(const std::vector<std::int64_t>& settled, std::int64_t epoch) {
-        while (!heap_.empty() && settled[heap_.front()] == epoch) pop();
+    template<class IsSettled>
+    std::int64_t pending(const IsSettled& is_settled) {
+        while (!heap_.empty() && is_settled(heap_.front())) pop();
         return heap_.empty() ? -1 : heap_.front();
     }
 
@@ -2079,14 +2080,15 @@ struct PackedAssignmentRows {
 
 template<class Rows>
 void solve_sparse_assignment(const Rows& rows, std::int64_t nr, std::int64_t nc, std::int64_t* x) {
+    constexpr std::uint64_t alternate_predecessor = 1, column_settled = 2;
     std::vector<double> v(nc, 0), distance(nc);
     std::vector<std::uint64_t> seen(nc);
-    std::vector<std::int64_t> y(nc, -1), settled(nc, 0), todo(nc), lab(nc), extra_reached(nc);
+    std::vector<std::int64_t> y(nc, -1), todo(nc), lab(nc), extra_reached(nc);
     std::unique_ptr<AssignmentFrontier> frontier;
     std::fill(x, x + nr, -1);
     const auto assign = [&](std::int64_t j, std::int64_t i0) {
         while (true) {
-            const auto i = (seen[j] & 1U) ? lab[j] : i0;
+            const auto i = (seen[j] & alternate_predecessor) ? lab[j] : i0;
             y[j] = i;
             const auto k = j;
             j = x[i];
@@ -2096,8 +2098,11 @@ void solve_sparse_assignment(const Rows& rows, std::int64_t nr, std::int64_t nc,
     };
     for (std::int64_t i0 = 0; i0 < nr; ++i0) {
         if (frontier) frontier->clear();
-        const auto epoch = i0 + 1;
-        const auto initial_visit = static_cast<std::uint64_t>(epoch) << 1;
+        const auto epoch = static_cast<std::uint64_t>(i0) + 1;
+        const auto initial_visit = epoch << 2;
+        const auto settled_visit = initial_visit | column_settled;
+        // The heap can retain an entry settled after its last decrease.
+        const auto is_settled = [&](std::int64_t j) { return (seen[j] & ~alternate_predecessor) == settled_visit; };
         std::int64_t extra_count = 0, head = -1;
         bool indexed = false;
         int wide_scans = 0;
@@ -2121,7 +2126,7 @@ void solve_sparse_assignment(const Rows& rows, std::int64_t nr, std::int64_t nc,
         for (std::int64_t position = 0; position <= head; ++position) {
             const auto j = todo[position];
             if (y[j] == -1) { assign(j, i0); finished = true; break; }
-            settled[j] = epoch;
+            seen[j] |= column_settled;
         }
         if (finished) continue;
         auto tail = nc-1, last = nc;
@@ -2133,13 +2138,14 @@ void solve_sparse_assignment(const Rows& rows, std::int64_t nr, std::int64_t nc,
             const auto offset = reached_row.cost_for_column(j0) - v[j0] - minimum;
             for (std::int64_t t = 0; t < reached_row.size(); ++t) {
                 const auto j = reached_row.column(t);
-                if (settled[j] == epoch) continue;
+                const auto visit = seen[j];
+                if ((visit & ~alternate_predecessor) == settled_visit) continue;
                 const auto value = reached_row.cost(t) - v[j] - offset;
-                const auto known = (seen[j] >> 1) == static_cast<std::uint64_t>(epoch);
+                const auto known = (visit >> 2) == epoch;
                 const auto old = known ? distance[j] : std::numeric_limits<double>::infinity();
                 if (value < old) {
                     if (!known) extra_reached[extra_count++] = j;
-                    distance[j] = value; seen[j] = initial_visit | 1U; lab[j] = i;
+                    distance[j] = value; seen[j] = initial_visit | alternate_predecessor; lab[j] = i;
                     if (indexed) frontier->decrease(j);
                     if (value == minimum) {
                         if (y[j] == -1) {
@@ -2150,7 +2156,7 @@ void solve_sparse_assignment(const Rows& rows, std::int64_t nr, std::int64_t nc,
                             assign(j, i0); finished = true; break;
                         }
                         todo[++head] = j;
-                        settled[j] = epoch;
+                        seen[j] |= column_settled;
                     }
                 }
             }
@@ -2162,18 +2168,18 @@ void solve_sparse_assignment(const Rows& rows, std::int64_t nr, std::int64_t nc,
                     if (!frontier) frontier = std::make_unique<AssignmentFrontier>(distance);
                     for (std::int64_t r = 0; r < reached_count; ++r) {
                         const auto j = reached_column(r);
-                        if (settled[j] != epoch) frontier->decrease(j);
+                        if (!is_settled(j)) frontier->decrease(j);
                     }
                     indexed = true;
                 }
                 if (indexed) {
-                    auto j = frontier->pending(settled, epoch);
+                    auto j = frontier->pending(is_settled);
                     if (j >= 0) {
                         minimum = distance[j];
                         do {
                             todo[++head] = j;
                             frontier->pop();
-                            j = frontier->pending(settled, epoch);
+                            j = frontier->pending(is_settled);
                         } while (j >= 0 && distance[j] == minimum);
                     }
                 } else {
@@ -2181,7 +2187,7 @@ void solve_sparse_assignment(const Rows& rows, std::int64_t nr, std::int64_t nc,
                     for (std::int64_t r = 0; r < reached_count; ++r) {
                         const auto j = reached_column(r);
                         if (distance[j] != std::numeric_limits<double>::infinity() && distance[j] <= minimum
-                            && settled[j] != epoch) {
+                            && !is_settled(j)) {
                             if (distance[j] < minimum) {
                                 head = -1; minimum = distance[j]; first_minimum_column = j;
                             } else if (j < first_minimum_column) {
@@ -2202,7 +2208,7 @@ void solve_sparse_assignment(const Rows& rows, std::int64_t nr, std::int64_t nc,
                         }
                         assign(j, i0); finished = true; break;
                     }
-                    settled[j] = epoch;
+                    seen[j] |= column_settled;
                 }
                 if (finished) break;
             }
