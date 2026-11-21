@@ -215,10 +215,11 @@ def empty_stock(day, code):
 
 
 def native_stock_stream(consumer, plan, day, codes, settings, query, *, stop_after=0, arrow_pages=False,
-                        numeric_hash=None, compact_pages=False):
+                        numeric_hash=None, compact_pages=False, required_input_hashes=None):
     """Use the common gateway and let the C++ executable schedule all scored stocks."""
     submitted = {}
     answers = {}
+    rejected = {}
     seen = set()
     request_header = struct.Struct("<4Q")
     response_header = struct.Struct("<4Q")
@@ -268,6 +269,9 @@ def native_stock_stream(consumer, plan, day, codes, settings, query, *, stop_aft
             multisets = {} if item.code in consumer.trace_input_codes else None
             payload, pages, identities = envelope({kind: getattr(item, kind) for kind in TABLES}, day, item.code, 65536,
                                                   input_multisets=multisets, numeric_hash=numeric_hash, compact=compact_pages)
+            if required_input_hashes is not None and identities_sha256(identities) != required_input_hashes[item.code]:
+                rejected[item.code] = dict(input_tables=identities, native_compute_skipped=True)
+                return
             packed = perf_counter()
             _, *parameters = consumer.command(item)
             ordinal = len(submitted)
@@ -320,9 +324,9 @@ def native_stock_stream(consumer, plan, day, codes, settings, query, *, stop_aft
                 incoming.result()
                 raise
             incoming.result()
-        if proc.wait() or set(answers) != set(codes):
+        if proc.wait() or (answers.keys() | rejected.keys()) != set(codes):
             raise ValueError("native stock stream did not close the entire frozen stock pool")
-    return {code: answers[code] for code in codes}
+    return {code: rejected[code] if code in rejected else answers[code] for code in codes}
 
 
 def exact_panel_difference(expected, actual, columns, *, detailed=False):
@@ -558,6 +562,7 @@ def main(argv=None, *, on_stocks_ready=None):
     parser.add_argument("--stock-workspace", action="append", type=stock_workspace_option, default=[])
     parser.add_argument("--verify-signed-inputs", action="store_true")
     parser.add_argument("--retry-signed-inputs", type=int, default=0)
+    parser.add_argument("--retry-signed-input-rounds", type=int, choices=(1, 2), default=1)
     parser.add_argument("--trace-input-codes", nargs="+", default=[])
     parser.add_argument("--publish-experiment", type=Path)
     args = parser.parse_args(argv)
@@ -587,6 +592,8 @@ def main(argv=None, *, on_stocks_ready=None):
     if args.retry_signed_inputs < 0 or (args.retry_signed_inputs and
             (not args.verify_signed_inputs or args.driver != "native-stream" or args.checkpoints)):
         parser.error("a signed input retry budget requires a fresh signed native stream")
+    if args.retry_signed_input_rounds > 1 and not args.retry_signed_inputs:
+        parser.error("additional signed input rounds require a stock retry budget")
     if args.trace_input_codes and (not args.verify_signed_inputs or args.checkpoints):
         parser.error("raw multiset tracing requires signed input comparison on a fresh run")
     if args.publish_experiment and (not args.include_old or not args.verify_signed_inputs or args.sample_codes or args.checkpoints):
@@ -732,24 +739,36 @@ def main(argv=None, *, on_stocks_ready=None):
         original_inputs = {code: identities_sha256(payloads[code]["input_tables"])
                            for code in codes if code in expected_inputs}
         differing = [code for code, digest in original_inputs.items() if digest != expected_inputs[code]]
-        input_retries = dict(budget=args.retry_signed_inputs, first_pass_differences=differing,
+        input_retries = dict(budget=args.retry_signed_inputs, maximum_rounds=args.retry_signed_input_rounds,
+                             first_pass_differences=differing,
                              retried={}, query_count=0)
         if 0 < len(differing) <= args.retry_signed_inputs:
-            retry_plan = QueryPlan.for_research(day, differing, tables=TABLES,
-                columns_by_table=FORMAL_L2_COLUMNS_BY_TABLE, data_time_intervals_by_table=_dated_query_intervals(day, intervals),
-                range_priority_codes=differing)
-            retry_queries = []
-            retried = native_stock_stream(consumer, retry_plan, day, frozenset(differing), settings, retry_queries,
-                                          arrow_pages=args.arrow_pages, numeric_hash=numeric_hash, compact_pages=args.compact_stock_pages)
-            query.extend(retry_queries)
-            input_retries["query_count"] = sum(row["query_count"] for row in retry_queries)
-            for code, replay in retried.items():
-                digest = identities_sha256(replay["input_tables"])
-                matched = digest == expected_inputs[code]
-                input_retries["retried"][code] = dict(
-                    expected=expected_inputs[code], first=original_inputs[code], replay=digest, matched=matched)
-                if matched:
-                    payloads[code] = replay
+            pending = differing
+            for _ in range(args.retry_signed_input_rounds):
+                retry_plan = QueryPlan.for_research(day, pending, tables=TABLES,
+                    columns_by_table=FORMAL_L2_COLUMNS_BY_TABLE,
+                    data_time_intervals_by_table=_dated_query_intervals(day, intervals), range_priority_codes=pending)
+                retry_queries = []
+                retried = native_stock_stream(consumer, retry_plan, day, frozenset(pending), settings, retry_queries,
+                    arrow_pages=args.arrow_pages, numeric_hash=numeric_hash, compact_pages=args.compact_stock_pages,
+                    required_input_hashes=expected_inputs)
+                query.extend(retry_queries)
+                input_retries["query_count"] += sum(row["query_count"] for row in retry_queries)
+                pending = []
+                for code, replay in retried.items():
+                    digest = identities_sha256(replay["input_tables"])
+                    matched = digest == expected_inputs[code]
+                    record = input_retries["retried"].setdefault(code, dict(
+                        expected=expected_inputs[code], first=original_inputs[code], attempts=[]))
+                    record.update(replay=digest, matched=matched)
+                    record["attempts"].append(dict(digest=digest, native_compute_skipped=replay.get("native_compute_skipped", False)))
+                    if matched:
+                        payloads[code] = replay
+                    else:
+                        pending.append(code)
+                if not pending:
+                    break
+                pending.sort()
     payloads = {code: payloads[code] for code in codes}
     stocks_ready = perf_counter()
     if on_stocks_ready is not None:
@@ -939,6 +958,7 @@ def main(argv=None, *, on_stocks_ready=None):
             "runtime_sha256", "input_preflight_sha256", "universe_sha256", "panel_ready_seconds",
             "native_workers", "native_workers_after_extraction", "code_range_page_size", "page_density_history")}
         execution["retry_signed_inputs"] = args.retry_signed_inputs
+        execution["retry_signed_input_rounds"] = args.retry_signed_input_rounds
         execution["executable_sha256"] = manifest["executable_sha256"]
         if reference_stock_index:
             execution["reference_stock_index"] = reference_stock_index

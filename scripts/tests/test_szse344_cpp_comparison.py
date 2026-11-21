@@ -1,5 +1,7 @@
 import gzip
+import io
 import json
+from contextlib import nullcontext
 from threading import Event
 from types import SimpleNamespace
 
@@ -17,6 +19,27 @@ from probe_szse344_cpp_pages import (
 )
 import run_szse344_cpp_aux_day as day_run
 from run_szse344_cpp_aux_day import exact_panel_difference
+
+
+def test_input_retry_skips_native_scoring_for_wrong_signature(monkeypatch):
+    code = "002195"
+    identities = {"trade": {"rows": 229665}}
+
+    class Input(io.BytesIO):
+        def write(self, data):
+            pytest.fail("input outside the signed retry identity reached the native scorer")
+
+    consumer = SimpleNamespace(driver="native", parallel_iceberg=False, trace_input_codes=set())
+    settings = SimpleNamespace(compute_workers=11, streaming_compute_workers_after_extraction=15,
+        streaming_memory_budget_bytes=1 << 34, parser_threads_per_stream=4)
+    proc = SimpleNamespace(stdin=Input(), stdout=io.BytesIO(), wait=lambda: 0)
+    item = SimpleNamespace(code=code, **dict.fromkeys(day_run.TABLES))
+    monkeypatch.setattr(day_run.subprocess, "Popen", lambda *args, **kwargs: nullcontext(proc))
+    monkeypatch.setattr(day_run, "iter_raw_day_by_code", lambda *args, **kwargs: iter([item]))
+    monkeypatch.setattr(day_run, "envelope", lambda *args, **kwargs: (b"stock", {}, identities))
+    actual = day_run.native_stock_stream(consumer, None, "2026-01-09", {code}, settings, [],
+        required_input_hashes={code: "a" * 64})
+    assert actual == {code: {"input_tables": identities, "native_compute_skipped": True}}
 
 
 def test_full_publication_requires_independent_stock_matching_counts():
