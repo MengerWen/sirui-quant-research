@@ -37280,5 +37280,128 @@
       "score_chase_identity_and_order_bits_exact": true
     },
     "verified_real_historical_inputs": false
+  },
+  {
+    "checkpoint": {
+      "path": "/home/wangly/hdd-store/outputs/sirui/published/szse-model328-factor-bank/szse344-cpp-20261120-01a1f4b7/baseline-a-n02-extreme-native-side-checkpoints-r01/44d4a2c4fa7f05ca55df88f095b3832b46d9bde57b88b5643817e71a2ad50141/receipt.json",
+      "key": "44d4a2c4fa7f05ca55df88f095b3832b46d9bde57b88b5643817e71a2ad50141",
+      "receipt_sha256": "c7cb8c38d2255532c13cc189df34d9cdfe4a07d4e7a7d439f5c54bf628437db4",
+      "source_identity": "43b27db1c15a81c756645c98a3e9ca43f4c551509ddb4be5e2bd7af31fec376b",
+      "record": {
+        "cpu_seconds": 6247.537359455,
+        "graph_edges": 83410904,
+        "matching_seconds": 37.02085798792541,
+        "native_graph_identity": {
+          "abi": 1,
+          "build_manifest_sha256": "a5a412f69564133b978c834e6e60ec0cd6e83f9b436ee4c86a58ef681a352580",
+          "compiler_version": "g++ (Ubuntu 15.2.0-16ubuntu1) 15.2.0\nCopyright (C) 2025 Free Software Foundation, Inc.\nThis is free software; see the source for copying conditions.  There is NO\nwarranty; not even for MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.",
+          "flags": [
+            "-O3",
+            "-std=c++20",
+            "-fPIC",
+            "-shared",
+            "-Wall",
+            "-Wextra",
+            "-Werror",
+            "-fno-fast-math",
+            "-ffp-contract=off",
+            "-march=x86-64",
+            "-mtune=generic",
+            "-pthread"
+          ],
+          "library_sha256": "eac21281da4b5449228fbc3029b4dc4e3c378088e4a258e5b4f8c6a38a6b2c8c",
+          "schema_version": "formal-pair-native-build-v1",
+          "source_sha256": "f022afd0f4d4e2c82a46a18d4cac1a9668c1894bb64c256cafaad835bc49ab56",
+          "third_party_notices": {
+            "THIRD_PARTY_NOTICE.txt": "a071b5423e2bfb001b59fe2edf135e1c843c4dfda6f3a9da202ddc99cdc45c29"
+          }
+        },
+        "pid": 457579,
+        "response_seconds": 6042.212339291349,
+        "side": "S",
+        "specification": 1,
+        "telemetry": {
+          "action_diagnostics": {
+            "batch_action_groups": 0,
+            "cached_window_bytes": 0,
+            "cross_batch_duplicate_actions": 0,
+            "regenerated_window_traversals": 0,
+            "repeated_window_pairs": 0,
+            "repeated_window_traversals": 0,
+            "unique_actions": 0,
+            "window_pairs": 0,
+            "window_traversals": 0
+          },
+          "graph_storage": null,
+          "matched_edges": 14720,
+          "matching_graph_edges": 83410904,
+          "matching_seconds": 37.02085798792541,
+          "observable_transition_candidates": 1035683,
+          "penalty_rejected_candidates": 284279781,
+          "positive_response_candidates": 48790860203,
+          "registered_logic": "best_quote_response_own_bbo",
+          "response_seconds": 6042.212339291349,
+          "single_side_bbo_events": 31445,
+          "traversal_diagnostics": {
+            "direct_candidates": 4077919356,
+            "event_candidates": 44428661066,
+            "indexed_candidates": 0,
+            "indexed_candidates_evaluated": 0,
+            "indexed_nodes_visited": 0,
+            "low_density_candidates": 4955815516,
+            "nonmonotone_candidates": 0
+          }
+        },
+        "transferred_graph_edges": 0,
+        "traversal": {
+          "direct_candidates": 4077919356,
+          "event_candidates": 44428661066,
+          "indexed_candidates": 0,
+          "indexed_candidates_evaluated": 0,
+          "indexed_nodes_visited": 0,
+          "low_density_candidates": 4955815516,
+          "nonmonotone_candidates": 0
+        },
+        "wall_seconds": 6248.444896595553
+      },
+      "members": {
+        "best.npy": {
+          "bytes": 118600,
+          "sha256": "de054207832fba3a19dca9e5a3040d85d7e841e94039129d2af71670074ae996"
+        },
+        "matches.parquet": {
+          "bytes": 669947,
+          "sha256": "5650ef49e2faf84f70896fa6d3b8d14aaca1b7db10b1abf79bd14c492e08bfb2"
+        }
+      }
+    },
+    "guard": {
+      "path": "/home/wangly/hdd-store/outputs/sirui/algobench/reports/guard/n02-a-native-reference-resume-business-r03_20261121T151618Z_8fd84661b0874403b3821a1955d286aa.json",
+      "sha256": "fcadef561689a305458b7f726f6ddac26c3433cb6ca0b73b62d70985da1d2896",
+      "exit_code": 124,
+      "wall": 7200.456890594214,
+      "resources": {
+        "average_effective_cores": 1.2025101829811367,
+        "cpu_system_seconds": 233.693623,
+        "cpu_throttled_seconds": 0.121415,
+        "cpu_usage_seconds": 8659.052838,
+        "cpu_user_seconds": 8425.359215,
+        "io_read_bytes": 14753792,
+        "io_read_operations": 682256,
+        "io_write_bytes": 10719,
+        "io_write_operations": 720350,
+        "memory_current_end_bytes": 15030087680,
+        "memory_peak_bytes": 59557859328,
+        "swap_peak_bytes": 0,
+        "wall_seconds": 7200.81456319429
+      }
+    },
+    "stage": "native-reference-r03-fourth-side",
+    "revision": "a73e488d5f467ae007233c0be90052a80104b394",
+    "date": "2024-12-30",
+    "stock": "001391",
+    "sealed_sides": 4,
+    "accepted_day": false,
+    "arrived_pair_candidates": 661432751
   }
 ]
