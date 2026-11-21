@@ -22,6 +22,7 @@
 #include <stdexcept>
 #include <syncstream>
 #include <tuple>
+#include <type_traits>
 #include <unordered_map>
 
 #pragma GCC diagnostic push
@@ -1877,6 +1878,8 @@ public:
         other.count = 0;
     }
     double score(std::int64_t row) const { return record(row).score; }
+    std::int64_t replacement_position(std::int64_t row) const { return record(row).replacement; }
+    std::int64_t order_axis_size() const { return stock_.orders; }
     std::int64_t at(int column, std::int64_t row) const {
         const auto& edge = record(row);
         switch (column) {
@@ -1968,30 +1971,45 @@ std::vector<OpeningBboMatch> solve_bbo_graph(Graph& graph,
     if (graph.count == 0) return {};
     using Clock = std::chrono::steady_clock;
     const auto ordering_started = Clock::now();
-    std::array<std::unordered_map<std::int64_t, std::int64_t>, 2> replacements;
+    constexpr bool has_order_axis = std::is_same_v<Graph, OpeningBboEdges>;
+    std::vector<std::int64_t> replacement_positions;
+    if constexpr (has_order_axis) {
+        if (graph.order_axis_size() <= graph.count) replacement_positions.assign(graph.order_axis_size(), -1);
+    }
+    std::array<std::unordered_map<std::int64_t, std::int64_t>, 2> sparse_replacements;
+    const auto rank_at = [&](std::size_t side, std::int64_t row) -> std::int64_t& {
+        if constexpr (has_order_axis) {
+            if (!replacement_positions.empty()) return replacement_positions[graph.replacement_position(row)];
+        }
+        return sparse_replacements[side].try_emplace(graph.at(2, row), -1).first->second;
+    };
+    std::array<std::vector<std::int64_t>, 2> first_actions;
     std::array<std::vector<std::size_t>, 2> offsets{
         std::vector<std::size_t>(moves.size() + 1), std::vector<std::size_t>(moves.size() + 1)};
     for (std::int64_t row = 0; row < graph.count; ++row) {
         const auto side = graph.at(1, row);
         ++offsets[side][graph.at(0, row) + 1];
-        auto [first, inserted] = replacements[side].try_emplace(graph.at(2, row), row);
-        if (!inserted && bbo_action(graph, row) < bbo_action(graph, first->second)) first->second = row;
+        auto& first = rank_at(side, row);
+        if (first < 0) {
+            first = row;
+            first_actions[side].push_back(row);
+        } else if (bbo_action(graph, row) < bbo_action(graph, first)) {
+            first = row;
+        }
     }
     std::array<std::vector<RankedMatchingEdge>, 2> ranked;
-    for (std::size_t side = 0; side < replacements.size(); ++side) {
-        auto& first_by_order = replacements[side];
-        if (first_by_order.size() >= static_cast<std::uint64_t>(INT32_MAX)) {
+    for (std::size_t side = 0; side < first_actions.size(); ++side) {
+        auto& actions = first_actions[side];
+        if (actions.size() >= static_cast<std::uint64_t>(INT32_MAX)) {
             throw std::length_error("BBO replacement axis exceeds native graph ranks");
         }
         // 首次出现的动作确定新单的指派轴秩，动作键最后一项是新单号。
-        std::vector<std::int64_t> first_actions;
-        first_actions.reserve(first_by_order.size());
-        for (const auto& [_, row] : first_by_order) first_actions.push_back(row);
-        std::sort(first_actions.begin(), first_actions.end(), [&](auto a, auto b) {
+        for (auto& row : actions) row = rank_at(side, row);
+        std::sort(actions.begin(), actions.end(), [&](auto a, auto b) {
             return bbo_action(graph, a) < bbo_action(graph, b);
         });
-        for (std::size_t i = 0; i < first_actions.size(); ++i) {
-            first_by_order.at(graph.at(2, first_actions[i])) = i;
+        for (std::size_t i = 0; i < actions.size(); ++i) {
+            rank_at(side, actions[i]) = i;
         }
         auto& axis = offsets[side];
         std::partial_sum(axis.begin(), axis.end(), axis.begin());
@@ -2001,7 +2019,7 @@ std::vector<OpeningBboMatch> solve_bbo_graph(Graph& graph,
     for (std::int64_t row = 0; row < graph.count; ++row) {
         const auto side = graph.at(1, row);
         const auto event = graph.at(0, row);
-        const auto rank = replacements[side].at(graph.at(2, row));
+        const auto rank = rank_at(side, row);
         ranked[side][next[side][event]++] = {static_cast<std::int32_t>(event),
             static_cast<std::int32_t>(rank), graph.score(row), row};
     }
@@ -2019,7 +2037,7 @@ std::vector<OpeningBboMatch> solve_bbo_graph(Graph& graph,
     std::vector<OpeningBboMatch> output;
     for (std::size_t side = 0; side < ranked.size(); ++side) {
         const auto selected = match_ranked_positive_graph(ranked[side], static_cast<std::int32_t>(moves.size()),
-            static_cast<std::int32_t>(replacements[side].size()), penalty);
+            static_cast<std::int32_t>(first_actions[side].size()), penalty);
         for (auto row : selected) {
             const auto& move = moves[graph.at(0, row)];
             output.push_back({factor, move.sequence, side == 0 ? 1 : -1,
