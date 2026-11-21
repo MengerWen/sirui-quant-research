@@ -2502,6 +2502,9 @@ TemplateActions opening_template_actions(std::span<const Event> events, const Re
     if (cancel_owner.empty()) return output;
     auto shards = with_prepared_candidate_cursor(stock, candidates, [&](const CandidateCursor& cursor) {
         const std::uint8_t display = 0;
+        const bool time_bounds_score = spec.power == 1.0 && spec.wt == 1.0 && spec.wq == 1.0;
+        const auto maximum_distance = spec.quantity_gate < 0.0
+            ? std::numeric_limits<double>::infinity() : std::log1p(spec.quantity_gate);
         constexpr auto winner_bytes = static_cast<std::int64_t>(sizeof(LocalWinner));
         const auto budget = options.memory_limit / 6;
         const auto overhead = budget - winner_bytes * cursor.p.cancels;
@@ -2514,11 +2517,42 @@ TemplateActions opening_template_actions(std::span<const Event> events, const Re
                 shard.stop = last;
                 const auto part_budget = overhead / parts + winner_bytes * (last - first);
                 NativeLocalPlan local(shard, 1, &spec, &display, nullptr, part_budget, true, first, last);
+                const double* wall_decay = nullptr;
+                if (time_bounds_score && shard.clock_seconds && last - first >= 128) {
+                    constexpr auto radius = CandidateCursor::max_clock_tick;
+                    struct TemplateWallDecay {
+                        double scale = -1.0;
+                        std::array<double, 2 * radius + 1> terms{};
+                    };
+                    thread_local TemplateWallDecay decay;
+                    if (decay.scale != spec.wall) {
+                        std::transform(shard.clock_seconds - radius, shard.clock_seconds + radius + 1,
+                            decay.terms.begin(), [&](double seconds) { return std::exp(-(seconds / spec.wall)); });
+                        decay.scale = spec.wall;
+                    }
+                    wall_decay = decay.terms.data() + radius;
+                }
                 CandidateCounts counts{};
                 shard.advance<false>(INT64_MAX, counts.data(), [&](CandidateRow& row, std::int64_t) {
                     const auto submitted = shard.p.floating[StockColumns::submit_qty][row.replacement];
-                    row.values[8] = std::abs(std::log((submitted + 1e-12) / (cancel_remaining[row.cancel] + 1e-12)));
-                    local.consume(row);
+                    const auto distance = [&] {
+                        return std::abs(std::log((submitted + 1e-12) / (cancel_remaining[row.cancel] + 1e-12)));
+                    };
+                    if (!time_bounds_score) {
+                        row.values[8] = distance();
+                        local.consume(row);
+                        return;
+                    }
+                    const auto wall = wall_decay ? wall_decay[row.clock_delta] : std::exp(-(row.values[5] / spec.wall));
+                    const auto event = std::exp(-(row.values[6] / spec.events));
+                    const auto time = std::sqrt(wall * event);
+                    auto& winner = local.winners[row.cancel - first];
+                    // The quantity term is at most one. Equality can still improve the original tie order.
+                    if (winner.replacement >= 0 && time < winner.values[3]) return;
+                    const auto quantity_distance = distance();
+                    if (!(quantity_distance <= maximum_distance)) return;
+                    const auto quantity = std::exp(-quantity_distance / spec.quantity);
+                    update_local_winner(winner, row, {time, quantity, missing, time * quantity}, shard.p);
                 });
                 return std::move(local.winners);
             });
