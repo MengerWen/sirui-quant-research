@@ -34797,5 +34797,206 @@
         }
       }
     ]
+  },
+  {
+    "stage": "workload-shape",
+    "build": null,
+    "runs": [
+      {
+        "name": "n02-historical-workload-shape-r02",
+        "path": "/home/wangly/hdd-store/outputs/sirui/algobench/reports/guard/n02-historical-workload-shape-r02_20261121T144738Z_dda25720caee48ef919f67b8bdfa4148.json",
+        "sha256": "4671c3c76e7d1f34b5ae85713ea9d42cf30995a292f356409744cb4df78d290c",
+        "rev": "87f7f93674ab3497a0e92a9c05a94efd76582b40",
+        "exit_code": 0,
+        "wall": 517.8470156025141,
+        "start": 1795272459.6566653,
+        "end": 1795272977.5035942,
+        "cpu": 52.621787,
+        "peak": 239366144,
+        "swap": 0,
+        "cpu_throttled": 12.372463,
+        "log": "/home/wangly/.local/state/sirui/szse344-n02-20261121-01a1fa59-workload-shape/n02-historical-workload-shape-r02.log",
+        "stages": [],
+        "historical_shape": {
+          "collection_sha256": "3837fdfe461bf053eeb1f59d6aef8f6e2d550dfe3c11aac2875cd802b11549f6",
+          "date_count": 683,
+          "doris_queries": 0,
+          "input_rows_total": 14062596007,
+          "max_stock_pair_buckets": [
+            {
+              "date_input_rows": 6783380726,
+              "dates": 388,
+              "dates_under_30m_input_rows": 387,
+              "maximum_exclusive": 3000000,
+              "minimum": 0
+            },
+            {
+              "date_input_rows": 5167228688,
+              "dates": 214,
+              "dates_under_30m_input_rows": 198,
+              "maximum_exclusive": 10000000,
+              "minimum": 3000000
+            },
+            {
+              "date_input_rows": 1590445157,
+              "dates": 62,
+              "dates_under_30m_input_rows": 50,
+              "maximum_exclusive": 30000000,
+              "minimum": 10000000
+            },
+            {
+              "date_input_rows": 440830238,
+              "dates": 16,
+              "dates_under_30m_input_rows": 12,
+              "maximum_exclusive": 100000000,
+              "minimum": 30000000
+            },
+            {
+              "date_input_rows": 60605513,
+              "dates": 2,
+              "dates_under_30m_input_rows": 1,
+              "maximum_exclusive": 300000000,
+              "minimum": 100000000
+            },
+            {
+              "date_input_rows": 20105685,
+              "dates": 1,
+              "dates_under_30m_input_rows": 1,
+              "maximum_exclusive": null,
+              "minimum": 300000000
+            }
+          ],
+          "old_factor_computation": false,
+          "schema_version": "szse344-accepted-historical-workload-shape-v1",
+          "workload_sha256": "8dc121159388013ff6472171f0bfd4603d3d6a839bc7b5207053ccc3cd8559d7",
+          "readback_sha256": "cf3b1d96dfc9a811da793876e9def903cf6e7e0bb6f0ff466bd260a2023a159e",
+          "path": "/tmp/wangly-szse344-n02-20261121-01a1fa59-workload-shape/accepted-workload-shape-r02.json",
+          "durable_readback_path": "/home/wangly/hdd-store/outputs/sirui/published/szse-model328-factor-bank/szse344-cpp-20261120-01a1f4b7/native-workload-shape-n02-r02/workload-shape.json",
+          "durable_readback_sha256": "cf3b1d96dfc9a811da793876e9def903cf6e7e0bb6f0ff466bd260a2023a159e",
+          "durable_bytes": 708138,
+          "report_csv_sha256": "0c4541c024fa2b3358038bfed8156dc4e491714446755b0197ed040a0970b917",
+          "candidate_policy_counts": {
+            "a186b24df8c315124d95a4a3f460f2f8c912ed5f8c0cce72f9d8406c591a2ead": 683
+          },
+          "candidate_gate_counts": {
+            "991d2d04d81b5770be31dbae358075191e9764c30f44e6503c94621fa22c9f71": 683
+          },
+          "top_stocks": [
+            {
+              "date": "2024-12-30",
+              "opening_input_rows": 20105685,
+              "max_stock_pairs": 692866228,
+              "most_pairs_stock": "001391"
+            },
+            {
+              "date": "2026-10-13",
+              "opening_input_rows": 23274925,
+              "max_stock_pairs": 194709104,
+              "most_pairs_stock": "301660"
+            },
+            {
+              "date": "2026-07-02",
+              "opening_input_rows": 37330588,
+              "max_stock_pairs": 119422544,
+              "most_pairs_stock": "001248"
+            },
+            {
+              "date": "2026-09-30",
+              "opening_input_rows": 18705718,
+              "max_stock_pairs": 88206870,
+              "most_pairs_stock": "001246"
+            },
+            {
+              "date": "2026-01-23",
+              "opening_input_rows": 28810739,
+              "max_stock_pairs": 84423889,
+              "most_pairs_stock": "002131"
+            },
+            {
+              "date": "2026-01-27",
+              "opening_input_rows": 28272253,
+              "max_stock_pairs": 65217182,
+              "most_pairs_stock": "002716"
+            },
+            {
+              "date": "2024-10-10",
+              "opening_input_rows": 28344211,
+              "max_stock_pairs": 62048820,
+              "most_pairs_stock": "300059"
+            },
+            {
+              "date": "2026-06-26",
+              "opening_input_rows": 31771224,
+              "max_stock_pairs": 61671753,
+              "most_pairs_stock": "001399"
+            },
+            {
+              "date": "2026-01-13",
+              "opening_input_rows": 41372415,
+              "max_stock_pairs": 55761357,
+              "most_pairs_stock": "002202"
+            },
+            {
+              "date": "2026-08-05",
+              "opening_input_rows": 25785362,
+              "max_stock_pairs": 50995610,
+              "most_pairs_stock": "002384"
+            },
+            {
+              "date": "2025-12-30",
+              "opening_input_rows": 24190414,
+              "max_stock_pairs": 50195195,
+              "most_pairs_stock": "001369"
+            },
+            {
+              "date": "2025-08-27",
+              "opening_input_rows": 27809205,
+              "max_stock_pairs": 47223412,
+              "most_pairs_stock": "002261"
+            }
+          ]
+        },
+        "conditional_995_projection": {
+          "row_only_hours": 5.318791081165792,
+          "conditional_shape_hours": 8.362728437054232,
+          "pressure_hours": 10.486942116683142,
+          "pressure_plus_protection_hours": 11.236942116683142,
+          "held_expected": 25.055327930947765,
+          "held_actual": 24.136929616332054,
+          "tail_increments": 10958.17448119838,
+          "anchors": [
+            [
+              3,
+              0
+            ],
+            [
+              7.711133,
+              27.35262958435044
+            ],
+            [
+              20.446956,
+              111.80470932873703
+            ],
+            [
+              31.395734,
+              128.29026921147639
+            ],
+            [
+              692.866228,
+              344.46482932428984
+            ]
+          ],
+          "counts": [
+            388,
+            214,
+            62,
+            16,
+            2,
+            1
+          ],
+          "heavy_under_30m": 14
+        }
+      }
+    ]
   }
 ]
