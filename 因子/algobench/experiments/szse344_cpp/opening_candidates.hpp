@@ -4,6 +4,7 @@
 
 #include <array>
 #include <functional>
+#include <memory>
 #include <semaphore>
 
 namespace szse344 {
@@ -19,6 +20,10 @@ struct CandidateOptions {
     bool prepare_score_log_inputs;
     bool capture_fifo = false;
 };
+
+struct OpeningCandidateStock;
+std::shared_ptr<const OpeningCandidateStock> prepare_opening_candidate_stock(std::span<const Event> events,
+    const ReplayPlan& plan, std::int64_t day, CandidateOptions options, std::span<const std::byte> execution_signature);
 
 struct CandidateEdge {
     std::int64_t old_order_id, cancel_sequence, new_order_id, new_order_sequence;
@@ -95,7 +100,7 @@ OpeningRepostFactors opening_repost_factors(std::span<const Event> events, const
     std::int64_t day, CandidateOptions options, std::span<const std::byte> signatures,
     double refresh_ticks, double price_ticks, double priority_price_ticks, double priority_queue_scale,
     const OpeningOrderScoreSink& scores = {}, std::vector<OpeningRetreat>* retreat = nullptr,
-    double retreat_quantity_scale = 1.0);
+    double retreat_quantity_scale = 1.0, const OpeningCandidateStock* prepared = nullptr);
 
 constexpr std::size_t impact_response_factors = 6;
 
@@ -108,7 +113,7 @@ struct ImpactResponseOptions {
 
 OpeningPairWinners match_opening_candidates(std::span<const Event> events, const ReplayPlan& plan,
     std::int64_t day, CandidateOptions options, std::span<const std::byte> signature,
-    const ImpactResponseOptions* chain_response = nullptr);
+    const ImpactResponseOptions* chain_response = nullptr, const OpeningCandidateStock* prepared = nullptr);
 
 struct ImpactResponseWinner {
     std::int64_t factor, old_id, cancel_sequence, new_id, new_sequence, action_time, shock_sequence;
@@ -131,7 +136,8 @@ struct OpeningImpactResponses {
 OpeningImpactResponses opening_impact_responses(std::span<const Event> events, const ReplayPlan& plan,
     std::int64_t day, CandidateOptions options, std::span<const std::byte> signature,
     const ImpactResponseOptions& response, const std::function<void(ImpactResponseWinner)>& audit,
-    const OpeningOrderScoreSink& scores = {}, std::counting_semaphore<16>* idle_slots = nullptr);
+    const OpeningOrderScoreSink& scores = {}, std::counting_semaphore<16>* idle_slots = nullptr,
+    const OpeningCandidateStock* prepared = nullptr);
 
 struct OpeningBboMatch {
     std::int64_t factor, event_sequence, side, old_id, new_id, action_time, action_sequence,
@@ -152,6 +158,6 @@ struct OpeningBboMatches {
 OpeningBboMatches opening_bbo_matches(std::span<const Event> events, const ReplayPlan& plan,
     std::int64_t day, CandidateOptions options, std::span<const std::byte> signature,
     const ImpactResponseOptions& response, double penalty, std::int64_t horizon_ns,
-    const OpeningOrderScoreSink& scores = {});
+    const OpeningOrderScoreSink& scores = {}, const OpeningCandidateStock* prepared = nullptr);
 
 }  // namespace szse344
