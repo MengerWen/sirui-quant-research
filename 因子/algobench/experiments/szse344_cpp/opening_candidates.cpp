@@ -479,6 +479,35 @@ struct OpeningScoreCandidate {
     bool special_positive_gap, cancel_first;
 };
 
+constexpr std::size_t bbo_price_tick_limit = 1024;
+
+struct BboPriceTerms {
+    double scale = 0.0;
+    std::array<double, bbo_price_tick_limit + 1> chase, retreat;
+};
+
+const BboPriceTerms* bbo_price_terms(double scale) {
+    if (!(scale > 0.0 && std::isfinite(scale))) return nullptr;
+    thread_local BboPriceTerms terms;
+    if (terms.scale != scale) {
+        for (std::size_t tick = 0; tick < terms.chase.size(); ++tick) {
+            const auto decay = -static_cast<double>(tick) / scale;
+            terms.chase[tick] = decay;
+            terms.retreat[tick] = 1.0 - std::exp(decay);
+        }
+        opening_math::numpy_expm1(terms.chase);
+        for (auto& value : terms.chase) value = -value;
+        terms.scale = scale;
+    }
+    return &terms;
+}
+
+std::optional<std::size_t> bbo_price_tick(double ticks) {
+    if (!(ticks >= 0.0 && ticks <= static_cast<double>(bbo_price_tick_limit))) return std::nullopt;
+    const auto index = static_cast<std::size_t>(ticks);
+    return static_cast<double>(index) == ticks ? std::optional(index) : std::nullopt;
+}
+
 template<class Consume>
 void scan_opening_pair_rows(CandidateCursor& cursor, std::span<const Signature> signatures,
     CandidateCounts& counts, const Consume& consume, double bbo_price = 0.0, const Side* partition = nullptr,
@@ -512,7 +541,9 @@ void scan_opening_pair_rows(CandidateCursor& cursor, std::span<const Signature> 
     std::array<std::vector<double>, 8> input;
     std::array<const double*, 8> columns;
     std::vector<std::int8_t> lanes, sequences;
-    std::vector<double> scores, chase;
+    std::vector<double> scores, chase, unmatched_chase;
+    std::vector<std::size_t> unmatched_chase_rows;
+    const auto* bbo_amplitudes = bbo_price_terms(bbo_price);
     std::array<bool, 3> quantity_sources{};
     for (const auto& spec : signatures) quantity_sources[spec.quantity_source] = true;
     const bool needs_price = std::any_of(signatures.begin(), signatures.end(),
@@ -531,15 +562,20 @@ void scan_opening_pair_rows(CandidateCursor& cursor, std::span<const Signature> 
         const auto n = rows.size();
         scores.resize(score_output_columns * n * signatures.size());
         score_workspace.score(n, columns.data(), lanes.data(), sequences.data(), scores.data(), loops, wall_terms != nullptr);
-        if (!chase.empty()) opening_math::numpy_expm1(chase);
+        if (!unmatched_chase.empty()) opening_math::numpy_expm1(unmatched_chase);
+        for (std::size_t i = 0; i < unmatched_chase.size(); ++i) {
+            chase[unmatched_chase_rows[i]] = -unmatched_chase[i];
+        }
         for (std::size_t i = 0; i < n; ++i) {
-            consume(rows[i], scores, n, i, chase.empty() ? missing : -chase[i]);
+            consume(rows[i], scores, n, i, chase.empty() ? missing : chase[i]);
         }
         rows.clear();
         for (auto& column : input) column.clear();
         lanes.clear();
         sequences.clear();
         chase.clear();
+        unmatched_chase.clear();
+        unmatched_chase_rows.clear();
     };
     const auto bbo_quantity_band = bbo_price > 0.0 && signatures.size() == 1 && signatures[0].quantity_source == 1
             && signatures[0].quantity_gate >= 0.0
@@ -580,7 +616,16 @@ void scan_opening_pair_rows(CandidateCursor& cursor, std::span<const Signature> 
             lanes.push_back(row.flags & (1U << 6) ? 1 : 2);
         }
         if (needs_sequence) sequences.push_back(row.mode & 1 ? 1 : 2);
-        if (bbo_price > 0.0) chase.push_back(-std::max(row.values[9], 0.0) / bbo_price);
+        if (bbo_price > 0.0) {
+            const auto change = std::max(row.values[9], 0.0);
+            const auto tick = bbo_amplitudes ? bbo_price_tick(change) : std::nullopt;
+            if (tick) chase.push_back(change == 0.0 ? change : bbo_amplitudes->chase[*tick]);
+            else {
+                unmatched_chase_rows.push_back(rows.size());
+                unmatched_chase.push_back(-change / bbo_price);
+                chase.push_back(0.0);
+            }
+        }
         rows.push_back({response_input(row), (row.flags & (1U << 5)) && row.values[4] > 0.0, bool(row.mode & 1)});
         if (rows.size() == tile_rows) flush();
     };
@@ -2169,6 +2214,7 @@ OpeningBboMatches opening_bbo_matches(std::span<const Event> events, const Repla
                     }
                     const auto& earliest = specifications.size() == 1 ? first_quotes[first_factor] : first_either;
                     const auto& settings = specifications.front();
+                    const auto* price_terms = bbo_price_terms(settings.profile->price);
                     const auto consume = [&](GraphShard& shard, const PairResponseInput& row, double score, double chase) {
                         const auto old = cursor.p.integer[StockColumns::cancel_owner][row.cancel];
                         if (!settings.is_limit[old] || !(settings.old_price[old] > 0.0)
@@ -2179,8 +2225,11 @@ OpeningBboMatches opening_bbo_matches(std::span<const Event> events, const Repla
                         const auto quantity = cursor.p.floating[StockColumns::remaining_before][row.cancel];
                         const auto submitted = cursor.p.floating[StockColumns::submit_qty][row.replacement];
                         const auto reduction = quantity > 0.0 ? std::max(quantity - submitted, 0.0) / quantity : 0.0;
-                        const auto retreat = std::max(1.0 - std::exp(-std::max(-directed, 0.0) / settings.profile->price),
-                            1.0 - std::exp(-reduction / settings.profile->quantity));
+                        const auto retreat_ticks = std::max(-directed, 0.0);
+                        const auto tick = price_terms ? bbo_price_tick(retreat_ticks) : std::nullopt;
+                        const auto price_retreat = tick ? price_terms->retreat[*tick]
+                            : 1.0 - std::exp(-retreat_ticks / settings.profile->price);
+                        const auto retreat = std::max(price_retreat, 1.0 - std::exp(-reduction / settings.profile->quantity));
                         // Both quote sides use the same action and differ only in their quote windows.
                         const std::array amplitude{std::isfinite(chase) ? std::clamp(score * chase, 0.0, 1.0) : 0.0,
                                                    std::clamp(score * retreat, 0.0, 1.0)};
