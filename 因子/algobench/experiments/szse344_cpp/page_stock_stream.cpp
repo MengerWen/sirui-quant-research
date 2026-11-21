@@ -11,6 +11,7 @@
 #include <limits>
 #include <memory>
 #include <mutex>
+#include <semaphore>
 #include <stdexcept>
 #include <string>
 #include <string_view>
@@ -39,8 +40,12 @@ struct Request {
 };
 
 class StockStream {
+    using ComputeSlots = std::counting_semaphore<16>;
+    static void release_slot(ComputeSlots* slots) { slots->release(); }
+
 public:
-    StockStream(std::uint64_t limit, bool parallel_iceberg) : limit_(limit), parallel_iceberg_(parallel_iceberg) {}
+    StockStream(std::uint64_t limit, bool parallel_iceberg, std::uint64_t workers)
+        : limit_(limit), parallel_iceberg_(parallel_iceberg), slots_(workers) {}
 
     void receive() {
         std::uint64_t expected_ordinal = 0;
@@ -83,6 +88,8 @@ public:
                 request = std::move(queue_.front());
                 queue_.pop_front();
             }
+            slots_.acquire();
+            const std::unique_ptr<ComputeSlots, decltype(&release_slot)> slot(&slots_, release_slot);
             try {
                 execute(request);
             } catch (const std::exception& error) {
@@ -134,7 +141,10 @@ private:
         void* lease = nullptr;
         const auto started = std::chrono::steady_clock::now();
         std::unique_lock auxiliary(auxiliary_, std::defer_lock);
-        const bool overlap = parallel_iceberg_ && request.bytes >= parallel_iceberg_bytes && auxiliary.try_lock();
+        const bool overlap = parallel_iceberg_ && request.bytes >= parallel_iceberg_bytes
+            && auxiliary.try_lock() && slots_.try_acquire();
+        const std::unique_ptr<ComputeSlots, decltype(&release_slot)> extra(overlap ? &slots_ : nullptr, release_slot);
+        if (auxiliary.owns_lock() && !overlap) auxiliary.unlock();
         const auto* mode = overlap ? "opening-four-sources-parallel-iceberg" : "opening-four-sources";
         if (szse344_page_run(request.pages.data(), request.pages.size(), mode,
                 config.size(), config.data(), &output, &length, &lease)) {
@@ -158,6 +168,7 @@ private:
 
     const std::uint64_t limit_;
     const bool parallel_iceberg_;
+    ComputeSlots slots_;
     std::uint64_t active_ = 0;
     bool stopped_ = false, finished_ = false;
     std::mutex state_, output_, auxiliary_;
@@ -174,11 +185,11 @@ int run_opening_stock_stream(int argc, char** argv) {
     try {
         const auto workers = number(argv[2]), memory = number(argv[3]);
         const bool parallel_iceberg = argc == 5;
-        if (workers < 1 || workers + parallel_iceberg > 16 || memory == 0)
+        if (workers < 1 || workers > 16 || memory == 0)
             throw std::invalid_argument("invalid stock stream resource limit");
         std::cin.tie(nullptr);
         std::ios::sync_with_stdio(false);
-        StockStream stream(memory, parallel_iceberg);
+        StockStream stream(memory, parallel_iceberg, workers);
         std::vector<std::jthread> tasks;
         tasks.reserve(workers);
         try {

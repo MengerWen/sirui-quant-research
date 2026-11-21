@@ -541,7 +541,7 @@ def main(argv=None):
     intervals = specs.consumer_required_time_intervals(["intraday_open5m_vwap0944_0945_v1"], build_labels=False)
     resources = json.loads(args.resource_config.read_bytes())
     settings = resource_settings(resources)
-    worker_budget = 16 - settings.parser_threads_per_stream - int(args.overlap_reference_audits) - int(args.parallel_iceberg)
+    worker_budget = 16 - settings.parser_threads_per_stream - int(args.overlap_reference_audits)
     settings = replace(settings, compute_workers=min(settings.compute_workers, worker_budget),
                        streaming_next_day_after_extraction=False)
     if args.native_workers is not None:
