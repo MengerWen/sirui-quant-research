@@ -2460,7 +2460,9 @@ TemplateActions opening_template_actions(std::span<const Event> events, const Re
                 const auto part_budget = overhead / parts + winner_bytes * (last - first);
                 NativeLocalPlan local(shard, 1, &spec, &display, nullptr, part_budget, true, first, last);
                 CandidateCounts counts{};
-                shard.advance(INT64_MAX, counts.data(), [&](const CandidateRow& row, std::int64_t) {
+                shard.advance<false>(INT64_MAX, counts.data(), [&](CandidateRow& row, std::int64_t) {
+                    const auto submitted = shard.p.floating[StockColumns::submit_qty][row.replacement];
+                    row.values[8] = std::abs(std::log((submitted + 1e-12) / (cancel_remaining[row.cancel] + 1e-12)));
                     local.consume(row);
                 });
                 return std::move(local.winners);
