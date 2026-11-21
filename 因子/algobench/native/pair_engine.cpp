@@ -609,7 +609,11 @@ struct CandidateCursor {
         }
         prepared = true;
     }
-    template<class Visitor> std::int64_t advance(std::int64_t bound, std::int64_t* counts, Visitor visit) {
+    template<bool ScalarScoreInputs = true, class Visitor>
+    std::int64_t advance(std::int64_t bound, std::int64_t* counts, Visitor visit) {
+        if constexpr (!ScalarScoreInputs) {
+            if (audit) throw std::logic_error("candidate audit requires scalar row evidence");
+        }
         std::fill(counts, counts+15, 0);
         std::int64_t scanned = 0, emitted = 0;
         while (cancel < stop && scanned < bound) {
@@ -633,7 +637,8 @@ struct CandidateCursor {
                 new_kind == 1 ? p.floating[2][replacement] : missing,
                 !market ? p.floating[p.side[old] == 1 ? 6 : 4][replacement] : missing,
                 !market ? p.floating[new_kind == 1 ? 2 : 8][replacement] : missing};
-            const auto gate = gate_one(gate_input, p.side[old], old_kind, new_kind, p.quantity_fraction, p.price_limit);
+            const auto gate = gate_one(gate_input, p.side[old], old_kind, new_kind, p.quantity_fraction, p.price_limit,
+                ScalarScoreInputs);
             if (!(gate.flags & (1U << 1))) ++counts[4];
             else if (!(gate.flags & (1U << 2))) ++counts[5];
             if (gate.flags & (1U << 12)) ++counts[6];
@@ -642,15 +647,18 @@ struct CandidateCursor {
             if (audit) audit->observe_gate(cancel, replacement, gate);
             if (!(gate.flags & (1U << 11))) continue;
             ++counts[9]; ++counts[10];
-            const auto child_begin = p.integer[7][replacement], child_end = p.integer[7][replacement+1];
-            const auto found = std::lower_bound(p.integer[8]+child_begin, p.integer[8]+child_end, p.integer[5][cancel]);
-            const auto child = found-p.integer[8]-1;
-            const double consumed = child >= child_begin ? p.floating[13][child] : 0;
-            const bool live = p.floating[0][replacement]-consumed > 0;
-            const bool traded = child >= child_begin && p.integer[9][child] > 0;
             const auto new_seq = p.integer[1][replacement], cancel_seq = p.integer[5][cancel];
             const auto new_ts = p.integer[2][replacement], cancel_ts = p.integer[6][cancel];
             const bool cancel_first = new_seq > cancel_seq && new_ts >= cancel_ts;
+            bool live = false, traded = false;
+            if (ScalarScoreInputs || !cancel_first) {
+                const auto child_begin = p.integer[7][replacement], child_end = p.integer[7][replacement+1];
+                const auto found = std::lower_bound(p.integer[8]+child_begin, p.integer[8]+child_end, cancel_seq);
+                const auto child = found-p.integer[8]-1;
+                const double consumed = child >= child_begin ? p.floating[13][child] : 0;
+                live = p.floating[0][replacement]-consumed > 0;
+                traded = child >= child_begin && p.integer[9][child] > 0;
+            }
             const bool replace_first = new_seq < cancel_seq && new_ts <= cancel_ts && (live || traded);
             if (!cancel_first && !replace_first) continue;
             counts[11] += replace_first && live; counts[12] += replace_first && traded; ++counts[13];
@@ -667,8 +675,12 @@ struct CandidateCursor {
             auto gap = static_cast<__int128>(new_seq)-cancel_seq;
             if (gap < 0) gap = -gap;
             row.values[6] = static_cast<double>(gap > 0 ? gap-1 : 0);
-            row.values[7] = std::abs(std::log((p.floating[0][replacement]+1e-12)/(p.floating[9][cancel]+1e-12)));
-            row.values[8] = std::abs(std::log((p.floating[0][replacement]+1e-12)/(p.floating[10][cancel]+1e-12)));
+            if constexpr (ScalarScoreInputs) {
+                row.values[7] = std::abs(std::log((p.floating[0][replacement]+1e-12)/(p.floating[9][cancel]+1e-12)));
+                row.values[8] = std::abs(std::log((p.floating[0][replacement]+1e-12)/(p.floating[10][cancel]+1e-12)));
+            } else {
+                row.values[7] = row.values[8] = missing;
+            }
             row.values[9] = old_kind == 1 && new_kind == 1 ? (p.side[old] == 1 ? 1 : -1)
                 *(p.floating[2][replacement]-p.floating[2][old]) : missing;
             row.values[10] = old_kind == 1 ? p.floating[2][old] : missing;

@@ -500,12 +500,12 @@ void scan_opening_pair_rows(CandidateCursor& cursor, std::span<const Signature> 
             cursor.cancel = begin;
             cursor.stop = end;
             CandidateCounts part{};
-            cursor.advance(INT64_MAX, part.data(), collect);
+            cursor.advance<false>(INT64_MAX, part.data(), collect);
             for (std::size_t i = 0; i < counts.size(); ++i) counts[i] += part[i];
             begin = end;
         }
     } else {
-        cursor.advance(INT64_MAX, counts.data(), collect);
+        cursor.advance<false>(INT64_MAX, counts.data(), collect);
     }
     flush();
 #else
