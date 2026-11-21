@@ -530,7 +530,7 @@ struct OpeningScoreCandidate {
 template<class Consume>
 void scan_opening_pair_rows(CandidateCursor& cursor, std::span<const Signature> signatures,
     CandidateCounts& counts, const Consume& consume, double bbo_price = 0.0, const Side* partition = nullptr,
-    std::span<const std::int64_t> earliest_bbo = {}) {
+    std::span<const std::int64_t> earliest_bbo = {}, OpeningBboLinkScan* bbo_links = nullptr) {
 #ifdef SZSE344_DEPTH_SVML
     const auto* loops = matching_math_loops();
     if (!loops) throw std::runtime_error("opening pair scores require the frozen NumPy SVML backend");
@@ -561,6 +561,7 @@ void scan_opening_pair_rows(CandidateCursor& cursor, std::span<const Signature> 
     std::array<const double*, 8> columns;
     std::vector<std::int8_t> lanes, sequences;
     std::vector<double> scores, chase;
+    std::vector<std::int32_t> bbo_rows;
     std::vector<ProductionComponentColumns> score_columns(signatures.size());
     std::array<bool, 3> quantity_sources{};
     for (const auto& spec : signatures) quantity_sources[spec.quantity_source] = true;
@@ -582,35 +583,64 @@ void scan_opening_pair_rows(CandidateCursor& cursor, std::span<const Signature> 
         score_workspace.score(n, columns.data(), lanes.data(), sequences.data(), scores.data(), loops,
             wall_terms != nullptr, score_columns);
         if (!chase.empty()) opening_math::numpy_expm1(chase);
-        for (std::size_t i = 0; i < n; ++i) {
-            consume(rows[i], score_columns, i, chase.empty() ? missing : -chase[i]);
+        if (bbo_links) {
+            for (std::size_t i = 0; i < n; ++i) consume(rows[i], score_columns, i, missing);
+            constexpr std::size_t residual_variant = 2;
+            for (std::size_t j = 0; j < bbo_rows.size(); ++j) {
+                const auto i = bbo_rows[j];
+                const auto& pair = rows[i].response;
+                bbo_links->consume(pair.cancel, pair.replacement, pair.directed_price,
+                    score_columns[residual_variant][3][i], -chase[j]);
+            }
+        } else {
+            for (std::size_t i = 0; i < n; ++i) {
+                consume(rows[i], score_columns, i, chase.empty() ? missing : -chase[i]);
+            }
         }
         rows.clear();
         for (auto& column : input) column.clear();
         lanes.clear();
         sequences.clear();
         chase.clear();
+        bbo_rows.clear();
     };
-    const auto bbo_quantity_band = bbo_price > 0.0 && signatures.size() == 1 && signatures[0].quantity_source == 1
-            && signatures[0].quantity_gate >= 0.0
-        ? 1.000001 + 2.0 * signatures[0].quantity_gate : 0.0;
-    const auto collect = [&](const CandidateRow& row, std::int64_t) {
-        if (!earliest_bbo.empty() && cursor.p.integer[StockColumns::submit_time][row.replacement] < earliest_bbo[row.cancel]) {
-            return;
+    const double quote_price = bbo_links ? bbo_links->price : bbo_price;
+    const auto quote_gate = signatures[bbo_links ? 2 : 0].quantity_gate;
+    const auto bbo_quantity_band = quote_price > 0.0 && (bbo_links || signatures.size() == 1)
+            && signatures[bbo_links ? 2 : 0].quantity_source == 1 && quote_gate >= 0.0
+        ? 1.000001 + 2.0 * quote_gate : 0.0;
+    const auto quote_admissible = [&](const CandidateRow& row, std::span<const std::int64_t> first_quote) {
+        if (!first_quote.empty() && cursor.p.integer[StockColumns::submit_time][row.replacement] < first_quote[row.cancel]) {
+            return false;
         }
-        if (bbo_price > 0.0) {
+        if (quote_price > 0.0) {
             const auto remaining = cursor.p.floating[StockColumns::remaining_before][row.cancel];
             const auto replacement = cursor.p.floating[StockColumns::submit_qty][row.replacement];
             if ((row.values[9] == 0.0 || std::isnan(row.values[9])) && (!(remaining > 0.0) || replacement >= remaining)) {
-                return;
+                return false;
             }
             // The formal log gate still decides every candidate inside the wider ratio band.
             if (bbo_quantity_band > 0.0 && std::isfinite(replacement) && std::isfinite(remaining)
                     && replacement >= 0.0 && remaining >= 0.0) {
                 const auto new_qty = replacement + 1e-12;
                 const auto old_qty = remaining + 1e-12;
-                if (new_qty > bbo_quantity_band * old_qty || old_qty > bbo_quantity_band * new_qty) return;
+                if (new_qty > bbo_quantity_band * old_qty || old_qty > bbo_quantity_band * new_qty) return false;
             }
+        }
+        return true;
+    };
+    const auto collect = [&](const CandidateRow& row, std::int64_t) {
+        if (bbo_links) {
+            const auto first_quote = bbo_links->first_quote;
+            if (first_quote[row.cancel] <= cursor.p.integer[StockColumns::cancel_time][row.cancel]) {
+                ++bbo_links->enumerated;
+                if (quote_admissible(row, first_quote)) {
+                    bbo_rows.push_back(static_cast<std::int32_t>(rows.size()));
+                    chase.push_back(-std::max(row.values[9], 0.0) / quote_price);
+                }
+            }
+        } else if ((bbo_price > 0.0 || !earliest_bbo.empty()) && !quote_admissible(row, earliest_bbo)) {
+            return;
         }
         input[0].push_back(wall_terms ? wall_terms[row.clock_delta] : row.values[5]);
         input[1].push_back(row.values[6]);
@@ -663,6 +693,7 @@ void scan_opening_pair_rows(CandidateCursor& cursor, std::span<const Signature> 
     static_cast<void>(bbo_price);
     static_cast<void>(partition);
     static_cast<void>(earliest_bbo);
+    static_cast<void>(bbo_links);
     throw std::runtime_error("opening pair scores require the frozen NumPy SVML backend");
 #endif
 }
@@ -801,9 +832,16 @@ std::vector<double> score_opening_batch(std::span<const CandidateEdge> edges,
 
 struct OpeningCandidateStock {
     StockColumns columns;
+    std::int64_t window_pairs;
 };
 
 namespace {
+
+std::int64_t count_window_pairs(const StockColumns& stock) {
+    const auto& lower = stock.integer[StockColumns::window_start];
+    const auto& upper = stock.integer[StockColumns::window_end];
+    return std::inner_product(upper.begin(), upper.end(), lower.begin(), INT64_C(0), std::plus{}, std::minus{});
+}
 
 template<class Build>
 const StockColumns& scoring_columns(const OpeningCandidateStock* shared, StockColumns& owned,
@@ -823,18 +861,19 @@ std::shared_ptr<const OpeningCandidateStock> prepare_opening_candidate_stock(std
     options.capture_fifo = true;
     auto stock = prepare(events, plan, day, options, &spec, true, true, true);
     prepare_candidate_windows(stock, options);
+    const auto windows = count_window_pairs(stock);
     if (!options.full_enumeration_audit && options.event_limit < 0 &&
             options.quantity_fraction >= 0.0 && options.quantity_fraction <= .25) {
-        const auto& lower = stock.integer[StockColumns::window_start];
-        const auto& upper = stock.integer[StockColumns::window_end];
-        const auto windows = std::inner_product(upper.begin(), upper.end(), lower.begin(), INT64_C(0),
-            std::plus{}, std::minus{});
         if (windows >= 250000) {
             stock.quantity_buckets.build(stock.integer[StockColumns::axis], stock.floating[StockColumns::submit_qty]);
             if (windows < 8'000'000 && !stock.quantity_buckets.empty()) retain_quantity_windows(stock, options);
         }
     }
-    return std::make_shared<OpeningCandidateStock>(OpeningCandidateStock{std::move(stock)});
+    return std::make_shared<OpeningCandidateStock>(OpeningCandidateStock{std::move(stock), windows});
+}
+
+bool shares_opening_bbo_scan(const OpeningCandidateStock& prepared) {
+    return prepared.window_pairs >= 250'000 && prepared.window_pairs < 8'000'000;
 }
 
 OpeningScores score_opening_edges(std::span<const CandidateEdge> edges, std::span<const std::byte> signature) {
@@ -1332,7 +1371,7 @@ OpeningRepostFactors opening_repost_factors(std::span<const Event> events, const
     double refresh_ticks, double price_ticks, double priority_price_ticks, double priority_queue_scale,
     const OpeningOrderScoreSink& scores, std::vector<OpeningRetreat>* retreat, double retreat_quantity_scale,
     const OpeningCandidateStock* prepared, OpeningChainLinkScan* chain_links, std::counting_semaphore<16>* idle_slots,
-    OpeningImpactLinkScan* impact_links) {
+    OpeningImpactLinkScan* impact_links, OpeningBboLinkScan* bbo_links) {
     if (signatures.size() != 3 * signature_bytes || !(refresh_ticks > 0) || !std::isfinite(refresh_ticks)
         || !(price_ticks > 0) || !std::isfinite(price_ticks) || !(priority_price_ticks > 0)
         || !std::isfinite(priority_price_ticks) || !(priority_queue_scale > 0) || !std::isfinite(priority_queue_scale)
@@ -1383,10 +1422,7 @@ OpeningRepostFactors opening_repost_factors(std::span<const Event> events, const
     const auto& integer = stock.integer;
     const auto& floating = stock.floating;
     const auto& ownership = owner;
-    const auto& lower = integer[StockColumns::window_start];
-    const auto& upper = integer[StockColumns::window_end];
-    const auto window_pairs = std::inner_product(upper.begin(), upper.end(), lower.begin(), INT64_C(0),
-        std::plus{}, std::minus{});
+    const auto window_pairs = prepared ? prepared->window_pairs : count_window_pairs(stock);
     // The shared scan holds both reducers live. Keep the separate scans when either could borrow workers.
     const bool fuse_impact = impact_links && impact_links->options.production_math && window_pairs < 8'000'000;
     Signature impact_signature{};
@@ -1403,6 +1439,13 @@ OpeningRepostFactors opening_repost_factors(std::span<const Event> events, const
             params[signature_count++] = impact_signature;
         }
     }
+    // A single ordered scan can share the time-grid and residual score with the two BBO graphs.
+    const bool fuse_bbo = bbo_links && prepared && shares_opening_bbo_scan(*prepared)
+        && bbo_links->price > 0.0 && bbo_links->first_quote.size() == integer[StockColumns::cancel_owner].size()
+        && std::all_of(params.begin(), params.begin() + signature_count, [&](const Signature& p) {
+            return p.wall == params[2].wall && p.sequence == 0 && p.power == 1.0 && p.wt == 1.0 && p.wq == 1.0
+                && (!p.include_price || p.wp == 1.0);
+        });
     struct Part {
         std::vector<RepostOrder> orders;
         std::vector<OpeningRetreat> retreats;
@@ -1541,7 +1584,7 @@ OpeningRepostFactors opening_repost_factors(std::span<const Event> events, const
                     save(7, row, pure * (1.0 - std::exp(-std::max(directed, 0.0) / price_ticks)));
                 }
             }
-        });
+        }, 0.0, nullptr, {}, fuse_bbo ? bbo_links : nullptr);
         close_group();
         if (impacts) part.impacts = std::move(impacts->response_winners);
         return part;
@@ -1550,9 +1593,10 @@ OpeningRepostFactors opening_repost_factors(std::span<const Event> events, const
     const auto worker_limit = std::min<std::int64_t>(8,
         reserved_rows / std::max<std::int64_t>(orders.size(), 1) - 1);
     auto shards = with_prepared_candidate_cursor(stock, options, [&](const CandidateCursor& cursor) {
-        return score_cancel_shards(cursor.p, idle_slots, worker_limit, "repost_workers",
+        return score_cancel_shards(cursor.p, fuse_bbo ? nullptr : idle_slots, worker_limit, "repost_workers",
             [&](auto first, auto last, auto count) { return score(cursor, first, last, count); });
     });
+    if (fuse_bbo) bbo_links->consumed = true;
     auto& parts = shards.second;
     orders = std::move(parts.front().orders);
     CandidateCounts counts{};
@@ -2160,7 +2204,7 @@ OpeningBboMatches opening_bbo_matches(std::span<const Event> events, const Repla
     std::int64_t day, CandidateOptions options, std::span<const std::byte> signature,
     const ImpactResponseOptions& response, double penalty, std::int64_t horizon_ns,
     const OpeningOrderScoreSink& sink, const OpeningCandidateStock* prepared, std::counting_semaphore<16>* idle_slots,
-    const OpeningPrestate* tape) {
+    const OpeningPrestate* tape, const OpeningBboLinkSource& links) {
     if (signature.size() != signature_bytes || horizon_ns < 0 || horizon_ns > 300000000001LL
             || !(std::isfinite(penalty) && penalty >= 0.0) || response.memory_limit <= 0) {
         throw std::invalid_argument("invalid opening BBO matching configuration");
@@ -2245,7 +2289,7 @@ OpeningBboMatches opening_bbo_matches(std::span<const Event> events, const Repla
             std::array<std::vector<OpeningBboMatch>, 2> matches;
         };
         const auto process = [&](std::span<const BboSpec> specifications, std::size_t first_factor, const Side* partition,
-            std::int64_t memory_limit, bool shard_graphs = false) {
+            std::int64_t memory_limit, bool shard_graphs = false, const OpeningBboLinkSource& source = {}) {
             PartitionResult part;
             const auto graph_budget = memory_limit / 2;
             with_prepared_candidate_cursor(stock, options, [&](CandidateCursor& cursor) {
@@ -2277,6 +2321,8 @@ OpeningBboMatches opening_bbo_matches(std::span<const Event> events, const Repla
                     }
                     const auto shard_count = borrowed + 1;
                     const auto shard_budget = graph_budget / shard_count;
+                    constexpr std::int64_t shared_graph_budget = 64LL * 1024 * 1024;
+                    const bool can_share = source && !partition;
                     constexpr std::size_t batch_size = 262144;
                     std::vector<GraphShard> shards;
                     shards.reserve(shard_count);
@@ -2289,6 +2335,7 @@ OpeningBboMatches opening_bbo_matches(std::span<const Event> events, const Repla
                             auto& graph = shard.graphs.emplace_back(cursor.p, graph_budget / 128);
                             auto index_budget = shard_budget / (4 * static_cast<std::int64_t>(specifications.size()));
                             if (!partition) index_budget = std::min(index_budget, static_cast<std::int64_t>(events.size()) * 1024);
+                            if (can_share) index_budget = std::min(index_budget, shared_graph_budget / 4);
                             graph.index_replacement_windows(quote_axes, quote_positions, specification, partition,
                                 options.wall_limit_ns, index_budget, rank, shard_count);
                         }
@@ -2299,6 +2346,7 @@ OpeningBboMatches opening_bbo_matches(std::span<const Event> events, const Repla
                     }
                     const auto& earliest = specifications.size() == 1 ? first_quotes[first_factor] : first_either;
                     const auto& settings = specifications.front();
+                    auto graph_limit = shard_budget;
                     const auto consume = [&](GraphShard& shard, const PairResponseInput& row, double score, double chase) {
                         const auto old = cursor.p.integer[StockColumns::cancel_owner][row.cancel];
                         if (!settings.is_limit[old] || !(settings.old_price[old] > 0.0)
@@ -2322,7 +2370,7 @@ OpeningBboMatches opening_bbo_matches(std::span<const Event> events, const Repla
                             if (cache_actions) extra += static_cast<std::int64_t>(specifications.size()) * OpeningBboWindow::action_cache_bytes;
                             for (const auto& graph : shard.graphs) extra += graph.retained();
                             extra += shard.pending.capacity() * sizeof(Work);
-                            if (extra > shard_budget) {
+                            if (extra > graph_limit) {
                                 throw OpeningBboGraphBudget("opening BBO compact graphs exceed the recorded byte budget");
                             }
                         };
@@ -2363,7 +2411,33 @@ OpeningBboMatches opening_bbo_matches(std::span<const Event> events, const Repla
                         return info;
                     };
                     std::int64_t scored = 0;
-                    scan_opening_pair_components(cursor, spec, counts, [&](const auto& candidate, const auto& score, double chase) {
+                    bool shared_scan = false;
+                    if (can_share) {
+                        graph_limit = std::min(shard_budget, shared_graph_budget);
+                        bool over_budget = false;
+                        OpeningBboLinkScan shared{response.price, earliest,
+                            [&](auto cancel, auto replacement, double directed, double score, double chase) {
+                                if (over_budget) return;
+                                try {
+                                    ++scored;
+                                    const PairResponseInput row{cancel, replacement, 0.0, directed};
+                                    consume(shards.front(), row, score, chase);
+                                } catch (const OpeningBboGraphBudget&) {
+                                    over_budget = true;
+                                }
+                            }};
+                        source(shared);
+                        graph_limit = shard_budget;
+                        if (over_budget) {
+                            throw OpeningBboGraphBudget("opening shared BBO graphs exceed the recorded byte budget");
+                        }
+                        shared_scan = shared.consumed;
+                        counts[13] = shared.enumerated;
+                        if (trace && shared_scan) {
+                            std::osyncstream(std::clog) << "SZSE344_BBO_SHARED_SCAN " << counts[13] << " " << scored << std::endl;
+                        }
+                    }
+                    const auto consume_scored = [&](const auto& candidate, const auto& score, double chase) {
                         const auto& row = candidate.response;
                         ++scored;
                         if (shard_count == 1) {
@@ -2383,7 +2457,10 @@ OpeningBboMatches opening_bbo_matches(std::span<const Event> events, const Repla
                             for (std::size_t i = 0; i < specifications.size(); ++i) stream << " " << retained(i)[0];
                             stream << std::endl;
                         }
-                    }, response.price, partition, earliest);
+                    };
+                    if (!shared_scan) {
+                        scan_opening_pair_components(cursor, spec, counts, consume_scored, response.price, partition, earliest);
+                    }
                     if (shard_count > 1 && scored % batch_size != 0) flush();
                     permits.reset();
                     if (trace) {
@@ -2504,7 +2581,28 @@ OpeningBboMatches opening_bbo_matches(std::span<const Event> events, const Repla
             }
         } else {
             try {
-                append(process(specs, 0, nullptr, response.memory_limit));
+                auto part = process(specs, 0, nullptr, response.memory_limit, false, links);
+                if (links && std::getenv("SIRUI_SZSE344_VERIFY_SHARED_BBO")) {
+                    const auto reference = process(specs, 0, nullptr, response.memory_limit);
+                    const auto key = [](const OpeningBboMatch& match) {
+                        return std::tuple(match.factor, match.event_sequence, match.side, match.old_id, match.new_id,
+                            match.action_time, match.action_sequence, match.new_time, match.new_sequence,
+                            std::bit_cast<std::uint64_t>(match.score));
+                    };
+                    bool exact = part.evidence.retained_edges == reference.evidence.retained_edges
+                        && part.evidence.scored_candidates == reference.evidence.scored_candidates
+                        && part.evidence.enumerated_candidates == reference.evidence.enumerated_candidates;
+                    for (std::size_t i = 0; i < part.matches.size(); ++i) {
+                        exact = exact && std::equal(part.matches[i].begin(), part.matches[i].end(),
+                            reference.matches[i].begin(), reference.matches[i].end(),
+                            [&](const auto& left, const auto& right) { return key(left) == key(right); });
+                    }
+                    if (!exact) throw std::logic_error("shared BBO scan differs from the separate scan");
+                    std::osyncstream(std::clog) << "SZSE344_BBO_SHARED_CHECK "
+                        << part.evidence.scored_candidates << " " << part.matches[0].size() << " "
+                        << part.matches[1].size() << std::endl;
+                }
+                append(std::move(part));
             } catch (const OpeningBboGraphBudget&) {
                 if (!response.production_math) throw;
                 if (trace) std::osyncstream(std::clog) << "SZSE344_BBO_SPLIT_SIDES" << std::endl;

@@ -124,11 +124,44 @@ std::vector<OpeningScoredOrder> opening_scored_orders(std::span<const Event> eve
     }
     OpeningPairWinners winners{};
     OpeningChainLinkScan chain_links{options.scoring, winners};
-    opening_repost_factors(events, plan, day, options.candidate, options.repost, options.refresh_ticks, options.repost_price_ticks,
-        options.priority_price_ticks, options.priority_queue, sink(repost_begin, aggressive_begin - repost_begin),
-        retreat, options.impact_response.quantity_reduction, candidate_stock.get(), &chain_links, options.idle_slots,
-        linked_impact ? &*linked_impact : nullptr);
-    const auto repost_nanoseconds = candidate_prepare_nanoseconds + complete_stage("repost");
+    std::int64_t repost_elapsed = 0;
+    bool repost_finished = false;
+    const auto score_repost = [&](OpeningBboLinkScan* links) {
+        const auto began = Clock::now();
+        opening_repost_factors(events, plan, day, options.candidate, options.repost, options.refresh_ticks,
+            options.repost_price_ticks, options.priority_price_ticks, options.priority_queue,
+            sink(repost_begin, aggressive_begin - repost_begin), retreat, options.impact_response.quantity_reduction,
+            candidate_stock.get(), &chain_links, options.idle_slots, linked_impact ? &*linked_impact : nullptr, links);
+        repost_elapsed = std::chrono::duration_cast<std::chrono::nanoseconds>(Clock::now() - began).count();
+        repost_finished = true;
+    };
+    const auto score_bbo = [&](const OpeningOrderScoreSink& output, const OpeningBboLinkSource& links = {}) {
+        const auto began = Clock::now();
+        const auto bbo = opening_bbo_matches(events, plan, day, options.candidate, residual, options.impact_response,
+            options.bbo_penalty, options.chain.horizon_ns, output, candidate_stock.get(), options.idle_slots, tape.get(), links);
+        const auto duration = std::chrono::duration_cast<std::chrono::nanoseconds>(Clock::now() - began).count()
+            - (links ? repost_elapsed : 0);
+        if (evidence) {
+            evidence->bbo_transitions = bbo.transitions;
+            evidence->bbo_edges = bbo.retained_edges[0] + bbo.retained_edges[1];
+            evidence->bbo_matches = static_cast<std::int64_t>(bbo.rows.size());
+            evidence->bbo_ordering_nanoseconds = bbo.ordering_nanoseconds;
+            evidence->bbo_assignment_nanoseconds = bbo.assignment_nanoseconds;
+            evidence->bbo_enumerated_candidates = bbo.enumerated_candidates;
+            evidence->bbo_scored_candidates = bbo.scored_candidates;
+            evidence->bbo_nanoseconds = duration;
+        }
+        if (trace && options.parallel_iceberg) std::osyncstream(std::clog) << "SZSE344_STAGE bbo_parallel " << duration << std::endl;
+    };
+    constexpr auto bbo_count = templates_begin - bbo_begin;
+    const auto bbo_sink = sink(bbo_begin, bbo_count);
+    const bool shared_bbo = !options.parallel_iceberg && options.impact_response.production_math
+        && options.impact_response.memory_limit <= 2LL * 1024 * 1024 * 1024
+        && shares_opening_bbo_scan(*candidate_stock);
+    if (shared_bbo) score_bbo(bbo_sink, [&](OpeningBboLinkScan& links) { score_repost(&links); });
+    if (!repost_finished) score_repost(nullptr);
+    complete_stage(shared_bbo ? "repost_bbo" : "repost");
+    const auto repost_nanoseconds = candidate_prepare_nanoseconds + repost_elapsed;
     const auto aggressive = opening_aggressive_factors(events, plan, day, options.aggressive,
         sink(aggressive_begin, chain_begin - aggressive_begin));
     complete_stage("aggressive");
@@ -155,24 +188,6 @@ std::vector<OpeningScoredOrder> opening_scored_orders(std::span<const Event> eve
     }
     winners = {};
     const auto chain_nanoseconds = prestate_nanoseconds + response_index_nanoseconds + complete_stage("chain");
-    const auto score_bbo = [&](const OpeningOrderScoreSink& output) {
-        const auto began = Clock::now();
-        const auto bbo = opening_bbo_matches(events, plan, day, options.candidate, residual, options.impact_response,
-            options.bbo_penalty, options.chain.horizon_ns, output, candidate_stock.get(), options.idle_slots, tape.get());
-        const auto duration = std::chrono::duration_cast<std::chrono::nanoseconds>(Clock::now() - began).count();
-        if (evidence) {
-            evidence->bbo_transitions = bbo.transitions;
-            evidence->bbo_edges = bbo.retained_edges[0] + bbo.retained_edges[1];
-            evidence->bbo_matches = static_cast<std::int64_t>(bbo.rows.size());
-            evidence->bbo_ordering_nanoseconds = bbo.ordering_nanoseconds;
-            evidence->bbo_assignment_nanoseconds = bbo.assignment_nanoseconds;
-            evidence->bbo_enumerated_candidates = bbo.enumerated_candidates;
-            evidence->bbo_scored_candidates = bbo.scored_candidates;
-            evidence->bbo_nanoseconds = duration;
-        }
-        if (trace && options.parallel_iceberg) std::osyncstream(std::clog) << "SZSE344_STAGE bbo_parallel " << duration << std::endl;
-    };
-    constexpr auto bbo_count = templates_begin - bbo_begin;
     std::vector<std::array<ScoredContribution, bbo_count>> bbo_contributions;
     std::future<void> bbo_job;
     const auto start_bbo = [&](std::counting_semaphore<16>* borrowed) {
@@ -216,7 +231,6 @@ std::vector<OpeningScoredOrder> opening_scored_orders(std::span<const Event> eve
             response_index.get());
     }
     const auto impact_response_nanoseconds = complete_stage("impact_response");
-    const auto bbo_sink = sink(bbo_begin, bbo_count);
     if (bbo_job.valid()) {
         bbo_job.get();
         for (std::size_t i = 0; i < rows.size(); ++i) {
@@ -228,7 +242,7 @@ std::vector<OpeningScoredOrder> opening_scored_orders(std::span<const Event> eve
         }
         std::vector<std::array<ScoredContribution, bbo_count>>().swap(bbo_contributions);
         complete_stage("bbo_join");
-    } else {
+    } else if (!shared_bbo) {
         score_bbo(bbo_sink);
         complete_stage("bbo");
     }

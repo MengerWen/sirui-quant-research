@@ -26,6 +26,7 @@ struct OpeningPrestate;
 class OpeningResponseIndex;
 std::shared_ptr<const OpeningCandidateStock> prepare_opening_candidate_stock(std::span<const Event> events,
     const ReplayPlan& plan, std::int64_t day, CandidateOptions options, std::span<const std::byte> execution_signature);
+bool shares_opening_bbo_scan(const OpeningCandidateStock& prepared);
 
 struct CandidateEdge {
     std::int64_t old_order_id, cancel_sequence, new_order_id, new_order_sequence;
@@ -104,6 +105,15 @@ struct OpeningRetreat {
 };
 
 struct OpeningImpactLinkScan;
+struct OpeningBboLinkScan {
+    double price;
+    std::span<const std::int64_t> first_quote;
+    std::function<void(std::int64_t, std::int64_t, double, double, double)> consume;
+    std::int64_t enumerated = 0;
+    bool consumed = false;
+};
+
+using OpeningBboLinkSource = std::function<void(OpeningBboLinkScan&)>;
 
 OpeningRepostFactors opening_repost_factors(std::span<const Event> events, const ReplayPlan& plan,
     std::int64_t day, CandidateOptions options, std::span<const std::byte> signatures,
@@ -111,7 +121,7 @@ OpeningRepostFactors opening_repost_factors(std::span<const Event> events, const
     const OpeningOrderScoreSink& scores = {}, std::vector<OpeningRetreat>* retreat = nullptr,
     double retreat_quantity_scale = 1.0, const OpeningCandidateStock* prepared = nullptr,
     OpeningChainLinkScan* chain_links = nullptr, std::counting_semaphore<16>* idle_slots = nullptr,
-    OpeningImpactLinkScan* impact_links = nullptr);
+    OpeningImpactLinkScan* impact_links = nullptr, OpeningBboLinkScan* bbo_links = nullptr);
 
 constexpr std::size_t impact_response_factors = 6;
 
@@ -188,6 +198,7 @@ OpeningBboMatches opening_bbo_matches(std::span<const Event> events, const Repla
     std::int64_t day, CandidateOptions options, std::span<const std::byte> signature,
     const ImpactResponseOptions& response, double penalty, std::int64_t horizon_ns,
     const OpeningOrderScoreSink& scores = {}, const OpeningCandidateStock* prepared = nullptr,
-    std::counting_semaphore<16>* idle_slots = nullptr, const OpeningPrestate* tape = nullptr);
+    std::counting_semaphore<16>* idle_slots = nullptr, const OpeningPrestate* tape = nullptr,
+    const OpeningBboLinkSource& links = {});
 
 }  // namespace szse344
