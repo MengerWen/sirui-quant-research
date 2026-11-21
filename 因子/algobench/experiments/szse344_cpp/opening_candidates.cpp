@@ -467,6 +467,11 @@ void scan_opening_pair_rows(CandidateCursor& cursor, std::span<const Signature> 
         if (!earliest_bbo.empty() && cursor.p.integer[StockColumns::submit_time][row.replacement] < earliest_bbo[row.cancel]) {
             return;
         }
+        if (bbo_price > 0.0 && (row.values[9] == 0.0 || std::isnan(row.values[9]))) {
+            const auto remaining = cursor.p.floating[StockColumns::remaining_before][row.cancel];
+            const auto replacement = cursor.p.floating[StockColumns::submit_qty][row.replacement];
+            if (!(remaining > 0.0) || replacement >= remaining) return;
+        }
         rows.push_back(row);
         if (rows.size() == tile_rows) flush();
     };
