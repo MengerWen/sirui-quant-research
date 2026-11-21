@@ -3,9 +3,12 @@
 #include <algorithm>
 #include <chrono>
 #include <cmath>
+#include <cstddef>
 #include <cstdlib>
+#include <future>
 #include <iostream>
 #include <limits>
+#include <memory>
 #include <stdexcept>
 #include <syncstream>
 #include <tuple>
@@ -122,8 +125,8 @@ TemplateTelemetry opening_response_templates(std::span<const Event> events, cons
     }
     const auto events_ready = Clock::now();
     std::vector<Scores> output(actions.orders.size());
-    for (const auto& action : actions.actions) {
-        if (!std::isfinite(action.quality) || action.quality <= 0.0 || !std::isfinite(action.old_price)) continue;
+    const auto score_action = [&](const TemplateAction& action) {
+        if (!std::isfinite(action.quality) || action.quality <= 0.0 || !std::isfinite(action.old_price)) return;
         const auto& side = groups[side_index(action.side)];
         auto& scores = output[action.position];
         for (std::size_t factor = 0; factor < side.size(); ++factor) {
@@ -160,11 +163,36 @@ TemplateTelemetry opening_response_templates(std::span<const Event> events, cons
                 }
             }
         }
+    };
+    std::ptrdiff_t borrowed = 0;
+    const auto return_slots = [&](auto* slots) { if (borrowed) slots->release(borrowed); };
+    std::unique_ptr<std::counting_semaphore<16>, decltype(return_slots)> permits(idle_slots, return_slots);
+    if (idle_slots && telemetry.event_assignments >= 1'000'000 && actions.actions.size() >= 8192) {
+        while (borrowed < 7 && idle_slots->try_acquire()) ++borrowed;
+    }
+    const auto workers = static_cast<std::size_t>(borrowed + 1);
+    if (borrowed) {
+        // An order's actions all reach the same worker in their original order.
+        const auto score_orders = [&](std::size_t worker) {
+            for (const auto& action : actions.actions) {
+                if (action.position % workers == worker) score_action(action);
+            }
+        };
+        std::vector<std::future<void>> tasks;
+        tasks.reserve(borrowed);
+        for (std::size_t worker = 1; worker < workers; ++worker) {
+            tasks.push_back(std::async(std::launch::async, score_orders, worker));
+        }
+        score_orders(0);
+        for (auto& task : tasks) task.get();
+        permits.reset();
+    } else {
+        for (const auto& action : actions.actions) score_action(action);
     }
     if (std::getenv("SIRUI_SZSE344_TRACE_STAGES")) {
         const auto ns = [](auto elapsed) { return std::chrono::duration_cast<std::chrono::nanoseconds>(elapsed).count(); };
         std::osyncstream(std::clog) << "SZSE344_TEMPLATE_WORK " << ns(actions_ready - started) << ' '
-            << ns(events_ready - actions_ready) << ' ' << ns(Clock::now() - events_ready) << std::endl;
+            << ns(events_ready - actions_ready) << ' ' << ns(Clock::now() - events_ready) << ' ' << workers << std::endl;
     }
     const auto start = day + opening, end = start + 300 * second;
     for (std::size_t i = 0; i < actions.orders.size(); ++i) {
