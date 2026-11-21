@@ -189,6 +189,26 @@ def test_score_memory_bound_and_special_lane_validation(native_settings):
         assert score_many(columns(0), [signature()])[signature()]['edge_score'].shape == (0,)
 
 
+@pytest.mark.parametrize("rows", [7, 8, 9, 16_385])
+def test_full_sequence_unit_weights_preserve_production_score_bits(native_settings, rows):
+    data = columns(rows)
+    gate = np.log1p(.1)
+    data["abs_log_qty_ratio_residual"][:3] = [np.nextafter(gate, 0.), gate, np.nextafter(gate, 1.)]
+    data["abs_log_qty_ratio_cancelled"][:3] = [-0., np.nextafter(0., 1.), np.nan]
+    data["special_marketability_tick_gap"][1] = 2_000.
+    base = signature()
+    residual = replace(base, quantity_component="residual", quantity_gate_fraction=.1)
+    full_sequence = [base, residual, replace(residual, include_price=False),
+                     replace(base, quantity_component="cancelled", quantity_gate_fraction=.1)]
+    mixed_sequences = [*full_sequence, replace(base, sequence="seq_cancel_first")]
+    with pair_native_execution(replace(native_settings, production_algorithms=True)):
+        dense = score_many(data, full_sequence)
+        generic = score_many(data, mixed_sequences)
+    for spec in full_sequence:
+        for name in dense[spec]:
+            np.testing.assert_array_equal(dense[spec][name].view(np.uint64), generic[spec][name].view(np.uint64))
+
+
 def test_local_best_uses_full_integer_keys_and_stable_ties(native_settings):
     anchors = np.array([9, 3, 9, 3, 9, 3, 9])
     scores = np.array([.5, .8, .5, .9, .5, .9, .5])

@@ -13,6 +13,7 @@
 #include <functional>
 #include <limits>
 #include <memory>
+#include <span>
 #include <string>
 #include <stdexcept>
 #include <thread>
@@ -37,7 +38,7 @@ struct NumpyLoop {
     std::uint8_t requires_pyapi, no_floatingpoint_errors;
 };
 
-void numpy_unary(const NumpyLoop& loop, std::vector<double>& values) {
+void numpy_unary(const NumpyLoop& loop, std::span<double> values) {
     if (values.empty()) return;
     char* data[] = {reinterpret_cast<char*>(values.data()), reinterpret_cast<char*>(values.data())};
     const std::intptr_t dimensions[] = {static_cast<std::intptr_t>(values.size())}, strides[] = {8, 8};
@@ -2138,10 +2139,19 @@ namespace {
 class ProductionScoreWorkspace {
 public:
     ProductionScoreWorkspace(std::int64_t count, const Signature* signatures)
-        : signatures_(signatures), count_(count), reuse(score_reuse(count, signatures)) {}
+        : signatures_(signatures), count_(count), reuse(score_reuse(count, signatures)),
+          unit_weights_(count != 0 && std::all_of(signatures, signatures + count, [](const Signature& p) {
+              return p.sequence == 0 && p.power == 1.0 && p.wt == 1.0 && p.wq == 1.0
+                  && (!p.include_price || p.wp == 1.0);
+          })) {}
 
     void score(std::int64_t rows, const double* const* inputs, const std::int8_t* lanes,
         const std::int8_t* sequences, double* output, const NumpyLoop* const* loops) {
+        if (rows == 0 || count_ == 0) return;
+        if (unit_weights_) {
+            score_unit_weights(static_cast<std::size_t>(rows), inputs, lanes, output, loops);
+            return;
+        }
         const auto count = count_;
         const auto* signatures = signatures_;
         selected.reserve(rows); subset.reserve(rows);
@@ -2212,9 +2222,73 @@ public:
     }
 
 private:
+    void score_unit_weights(std::size_t rows, const double* const* inputs, const std::int8_t* lanes,
+        double* output, const NumpyLoop* const* loops) {
+        a.reserve(rows);
+        subset.reserve(rows);
+        for (std::int64_t s = 0; s < count_; ++s) {
+            const auto& p = signatures_[s];
+            auto* time = output + s * 4 * rows;
+            auto* quantity = time + rows;
+            auto* price = quantity + rows;
+            auto* score = price + rows;
+            if (reuse[s * 3] >= 0) {
+                std::copy_n(output + reuse[s * 3] * 4 * rows, rows, time);
+            } else {
+                a.resize(rows);
+                for (std::size_t row = 0; row < rows; ++row) {
+                    time[row] = -(inputs[0][row] / p.wall);
+                    a[row] = -(inputs[1][row] / p.events);
+                }
+                numpy_unary(*loops[0], std::span(time, rows));
+                numpy_unary(*loops[0], a);
+                for (std::size_t row = 0; row < rows; ++row) time[row] *= a[row];
+                numpy_unary(*loops[2], std::span(time, rows));
+            }
+            const auto* distance = inputs[2 + p.quantity_source];
+            if (reuse[s * 3 + 1] >= 0) {
+                std::copy_n(output + (reuse[s * 3 + 1] * 4 + 1) * rows, rows, quantity);
+            } else {
+                for (std::size_t row = 0; row < rows; ++row) quantity[row] = -distance[row] / p.quantity;
+                numpy_unary(*loops[0], std::span(quantity, rows));
+            }
+            if (p.include_price && reuse[s * 3 + 2] >= 0) {
+                std::copy_n(output + (reuse[s * 3 + 2] * 4 + 2) * rows, rows, price);
+            } else {
+                std::fill_n(price, rows, missing);
+                if (p.include_price) {
+                    a.clear();
+                    subset.clear();
+                    for (std::size_t row = 0; row < rows; ++row) {
+                        if (lanes[row] == 1) {
+                            subset.push_back(row);
+                            a.push_back(-inputs[5][row] / p.price);
+                        } else if (lanes[row] == 2) {
+                            price[row] = std::max(std::exp(-inputs[7][row] / p.marketability),
+                                std::numeric_limits<double>::denorm_min());
+                        }
+                    }
+                    numpy_unary(*loops[0], a);
+                    for (std::size_t i = 0; i < subset.size(); ++i) price[subset[i]] = a[i];
+                }
+            }
+            const auto limit = p.quantity_gate < 0 ? 0.0 : std::log1p(p.quantity_gate);
+            for (std::size_t row = 0; row < rows; ++row) {
+                score[row] = missing;
+                if (std::isfinite(time[row]) && std::isfinite(quantity[row])
+                        && (p.quantity_gate < 0 || distance[row] <= limit)
+                        && (!p.include_price || std::isfinite(price[row]))) {
+                    score[row] = time[row] * quantity[row];
+                    if (p.include_price) score[row] *= price[row];
+                }
+            }
+        }
+    }
+
     const Signature* signatures_;
     std::int64_t count_;
     std::vector<std::int64_t> reuse, selected, subset;
+    bool unit_weights_;
     std::vector<double> a, b, c;
 };
 
