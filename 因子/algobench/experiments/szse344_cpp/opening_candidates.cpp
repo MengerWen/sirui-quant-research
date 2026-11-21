@@ -2187,8 +2187,8 @@ OpeningBboMatches opening_bbo_matches(std::span<const Event> events, const Repla
                         const auto quantity = cursor.p.floating[StockColumns::remaining_before][row.cancel];
                         const auto submitted = cursor.p.floating[StockColumns::submit_qty][row.replacement];
                         const auto reduction = quantity > 0.0 ? std::max(quantity - submitted, 0.0) / quantity : 0.0;
-                        const auto retreat = std::max(1.0 - std::exp(-std::max(-directed, 0.0) / settings.profile->price),
-                            1.0 - std::exp(-reduction / settings.profile->quantity));
+                        const auto retreat = std::max(response_saturation(std::max(-directed, 0.0), settings.profile->price),
+                            response_saturation(reduction, settings.profile->quantity));
                         // Both quote sides use the same action and differ only in their quote windows.
                         const std::array amplitude{std::isfinite(chase) ? std::clamp(score * chase, 0.0, 1.0) : 0.0,
                                                    std::clamp(score * retreat, 0.0, 1.0)};

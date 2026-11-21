@@ -1114,7 +1114,10 @@ double transform_score(const TransformSpec& p, const CandidateRow& row, double s
     throw std::invalid_argument("unknown native pair transform kind");
 }
 
-double response_saturation(double evidence, double scale) { return 1.0-std::exp(-evidence/scale); }
+double response_saturation(double evidence, double scale) {
+    if (evidence == 0.0 && scale > 0.0) return 0.0;
+    return 1.0 - std::exp(-evidence / scale);
+}
 
 struct ResponseProfile {
     double price, quantity, queue, marketability, raw_tick;
