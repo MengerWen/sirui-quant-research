@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 from datetime import date
+import hashlib
 import json
 import os
 from pathlib import Path
@@ -190,18 +191,28 @@ class ReceiptStore:
 
     def load_with_sha256(self, day, source):
         """Return the validated receipt and the digest bound by its commit marker."""
-        base = self.root / self._base(day, source)
-        document = self.read_json(self._base(day, source) / "COMMIT.json", optional=True)
+        base = self._base(day, source)
+        document = self.read_json(base / "COMMIT.json", optional=True)
         if document is None:
             return None
-        path = base / "receipt.json"
-        if document.get("run_identity_sha256") != self.identity_hash or self._hash(path) != document.get("receipt_sha256"):
+        expected_digest = document.get("receipt_sha256")
+        if document.get("run_identity_sha256") != self.identity_hash:
             raise ValueError("source commit marker hash/identity differs")
-        receipt = self.read_json(self._base(day, source) / "receipt.json")
+        path = self.root / base / "receipt.json"
+        publisher = self.publisher
+        if publisher:
+            receipt, digest = publisher.read_json(path, with_sha256=True)
+        else:
+            raw = path.read_bytes()
+            digest = hashlib.sha256(raw).hexdigest()
+        if digest != expected_digest:
+            raise ValueError("source commit marker hash/identity differs")
+        if not publisher:
+            receipt = json.loads(raw.decode("utf-8"))
         if source == "model328" and receipt.get("requires_completion_timing"):
-            timing = self.read_json(self._base(day, source) / "completion_timing.json", optional=True)
+            timing = self.read_json(base / "completion_timing.json", optional=True)
             if timing is None: return None
-            if (timing.get("receipt_sha256") != document["receipt_sha256"] or
+            if (timing.get("receipt_sha256") != digest or
                     timing.get("run_identity_sha256") != self.identity_hash or timing.get("date") != day or
                     timing.get("attempt") != receipt["attempt"] or timing.get("business_wall_seconds") !=
                     timing.get("finish_active_seconds", 0)-timing.get("start_active_seconds", 0)):
@@ -213,7 +224,7 @@ class ReceiptStore:
         receipt = self.validate_receipt(receipt)
         if (receipt["date"], receipt["source"]) != (day, source):
             raise ValueError("source receipt key differs")
-        return receipt, document["receipt_sha256"]
+        return receipt, digest
 
     def receipt_hash(self, day, source):
         accepted = self.load_with_sha256(day, source)

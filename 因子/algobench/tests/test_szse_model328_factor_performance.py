@@ -203,9 +203,12 @@ def test_finalize_reads_committed_metadata_from_object_publication(setup, tmp_pa
     guard_path = tmp_path / "guard.json"
     guard_path.write_text(json.dumps(document))
     snapshot = {str(p.resolve()): p.read_bytes() for p in tmp_path.rglob("*") if p.is_file()}
-    def read_json(self, path, *, optional=False):
+    def read_json(self, path, *, optional=False, with_sha256=False):
         value = snapshot.get(str(Path(path).resolve()))
-        return None if value is None and optional else json.loads(value)
+        if value is None and optional:
+            return None
+        document = json.loads(value)
+        return (document, hashlib.sha256(value).hexdigest()) if with_sha256 else document
     def upload(self, source, target):
         snapshot[str(Path(target).resolve())] = Path(source).read_bytes()
     monkeypatch.setattr(ObjectPublication, "read_json", read_json)

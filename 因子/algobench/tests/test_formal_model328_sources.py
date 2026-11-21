@@ -247,6 +247,7 @@ def test_four_source_object_merge_reads_verified_panels_when_mount_files_are_una
     instance, local_store = fixture(tmp_path, monkeypatch)
     objects = {}
     hashes = Counter()
+    verified_documents = Counter()
     publisher = ObjectPublication(str(tmp_path / "mount"), "company/bucket")
     monkeypatch.setattr(ObjectPublication, "upload", lambda self, source, target:
         objects.__setitem__(self.target(target), source.read_bytes()))
@@ -255,9 +256,16 @@ def test_four_source_object_merge_reads_verified_panels_when_mount_files_are_una
         hashes[key] += 1
         return hashlib.sha256(objects[key]).hexdigest()
     monkeypatch.setattr(ObjectPublication, "readback_sha256", readback)
-    def read_json(self, target, *, optional=False):
-        raw = objects.get(self.target(target))
-        return None if raw is None and optional else json.loads(raw)
+    def read_json(self, target, *, optional=False, with_sha256=False):
+        key = self.target(target)
+        raw = objects.get(key)
+        if raw is None and optional:
+            return None
+        document = json.loads(raw)
+        if with_sha256:
+            verified_documents[key] += 1
+            return document, hashlib.sha256(raw).hexdigest()
+        return document
     monkeypatch.setattr(ObjectPublication, "read_json", read_json)
     staged = []
     def stage(self, target, destination, *, expected_sha256, maximum_bytes):
@@ -289,7 +297,7 @@ def test_four_source_object_merge_reads_verified_panels_when_mount_files_are_una
     receipt = instance.merge(DAY, "first", store)
     for source in SOURCES:
         key = publisher.target(store.root / store._base(DAY, source) / "receipt.json")
-        assert hashes[key] == 1
+        assert hashes[key] == 0 and verified_documents[key] == 1
         assert receipt["source_receipts"][source] == hashlib.sha256(objects[key]).hexdigest()
     store.accept(receipt)
     assert len(staged) == 4 and all(not path.exists() for path in staged)
@@ -299,6 +307,10 @@ def test_four_source_object_merge_reads_verified_panels_when_mount_files_are_una
     frame = original(destination)
     np.testing.assert_array_equal(frame.iloc[0, 2:].to_numpy(float), expected)
     assert len(frame) == 2 and frame.columns.tolist() == ["date", "code", *receipt["columns"]]
+    source_key = publisher.target(store.root / store._base(DAY, "old") / "receipt.json")
+    objects[source_key] += b"\n"
+    with pytest.raises(ValueError, match="source commit marker hash/identity differs"):
+        store.load(DAY, "model328")
 
 
 def test_merge_rejects_missing_or_changed_source(tmp_path, monkeypatch):
