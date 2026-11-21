@@ -468,6 +468,11 @@ auto score_cancel_shards(const CandidateStock& stock, std::counting_semaphore<16
     return std::pair{std::move(bounds), std::move(parts)};
 }
 
+struct OpeningScoreCandidate {
+    PairResponseInput response;
+    bool special_positive_gap, cancel_first;
+};
+
 template<class Consume>
 void scan_opening_pair_rows(CandidateCursor& cursor, std::span<const Signature> signatures,
     CandidateCounts& counts, const Consume& consume, double bbo_price = 0.0, const Side* partition = nullptr,
@@ -477,7 +482,7 @@ void scan_opening_pair_rows(CandidateCursor& cursor, std::span<const Signature> 
     if (!loops) throw std::runtime_error("opening pair scores require the frozen NumPy SVML backend");
     constexpr std::size_t tile_rows = 16384;
     ProductionScoreWorkspace score_workspace(signatures.size(), signatures.data());
-    std::vector<CandidateRow> rows;
+    std::vector<OpeningScoreCandidate> rows;
     rows.reserve(tile_rows);
     std::array<std::vector<double>, 8> input;
     std::array<const double*, 8> columns;
@@ -487,30 +492,7 @@ void scan_opening_pair_rows(CandidateCursor& cursor, std::span<const Signature> 
     for (const auto& spec : signatures) quantity_sources[spec.quantity_source] = true;
     const auto flush = [&] {
         if (rows.empty()) return;
-        for (std::size_t j = 0; j < input.size(); ++j) {
-            input[j].resize(rows.size());
-            columns[j] = input[j].data();
-        }
-        lanes.resize(rows.size());
-        sequences.resize(rows.size());
-        if (bbo_price > 0.0) chase.resize(rows.size());
-        for (std::size_t i = 0; i < rows.size(); ++i) {
-            const auto& row = rows[i];
-            const double qty = cursor.p.floating[StockColumns::submit_qty][row.replacement];
-            const double cancelled = cursor.p.floating[StockColumns::cancel_qty][row.cancel];
-            const double residual = cursor.p.floating[StockColumns::remaining_before][row.cancel];
-            input[0][i] = row.values[5];
-            input[1][i] = row.values[6];
-            if (quantity_sources[0]) input[2][i] = (qty + 1e-12) / (cancelled + 1e-12);
-            if (quantity_sources[1]) input[3][i] = (qty + 1e-12) / (residual + 1e-12);
-            if (quantity_sources[2]) input[4][i] = row.values[1];
-            input[5][i] = row.values[2];
-            input[6][i] = row.values[3];
-            input[7][i] = row.values[4];
-            lanes[i] = row.flags & (1U << 6) ? 1 : 2;
-            sequences[i] = row.mode & 1 ? 1 : 2;
-            if (bbo_price > 0.0) chase[i] = -std::max(row.values[9], 0.0) / bbo_price;
-        }
+        for (std::size_t j = 0; j < input.size(); ++j) columns[j] = input[j].data();
         for (std::size_t lane = 0; lane < quantity_sources.size(); ++lane) {
             if (!quantity_sources[lane]) continue;
             auto& distance = input[2 + lane];
@@ -525,6 +507,10 @@ void scan_opening_pair_rows(CandidateCursor& cursor, std::span<const Signature> 
             consume(rows[i], scores, n, i, chase.empty() ? missing : -chase[i]);
         }
         rows.clear();
+        for (auto& column : input) column.clear();
+        lanes.clear();
+        sequences.clear();
+        chase.clear();
     };
     const auto bbo_quantity_band = bbo_price > 0.0 && signatures.size() == 1 && signatures[0].quantity_source == 1
             && signatures[0].quantity_gate >= 0.0
@@ -547,7 +533,24 @@ void scan_opening_pair_rows(CandidateCursor& cursor, std::span<const Signature> 
                 if (new_qty > bbo_quantity_band * old_qty || old_qty > bbo_quantity_band * new_qty) return;
             }
         }
-        rows.push_back(row);
+        input[0].push_back(row.values[5]);
+        input[1].push_back(row.values[6]);
+        if (quantity_sources[0] || quantity_sources[1]) {
+            const auto quantity = cursor.p.floating[StockColumns::submit_qty][row.replacement] + 1e-12;
+            if (quantity_sources[0]) {
+                input[2].push_back(quantity / (cursor.p.floating[StockColumns::cancel_qty][row.cancel] + 1e-12));
+            }
+            if (quantity_sources[1]) {
+                input[3].push_back(quantity / (cursor.p.floating[StockColumns::remaining_before][row.cancel] + 1e-12));
+            }
+        }
+        if (quantity_sources[2]) input[4].push_back(row.values[1]);
+        input[5].push_back(row.values[2]);
+        input[7].push_back(row.values[4]);
+        lanes.push_back(row.flags & (1U << 6) ? 1 : 2);
+        sequences.push_back(row.mode & 1 ? 1 : 2);
+        if (bbo_price > 0.0) chase.push_back(-std::max(row.values[9], 0.0) / bbo_price);
+        rows.push_back({response_input(row), (row.flags & (1U << 5)) && row.values[4] > 0.0, bool(row.mode & 1)});
         if (rows.size() == tile_rows) flush();
     };
     if (partition || !earliest_bbo.empty()) {
@@ -783,15 +786,16 @@ OpeningScores score_opening_edges(std::span<const CandidateEdge> edges, std::spa
 
 namespace {
 
-void consume_chain_link(OpeningPairWinners& result, const StockColumns& stock, const CandidateRow& row,
+void consume_chain_link(OpeningPairWinners& result, const StockColumns& stock, const OpeningScoreCandidate& candidate,
     const ScoreComponents& score, bool fifo) {
-    if ((row.flags & (1U << 5)) && row.values[4] > 0.0) ++result.special_positive_gap_edges;
+    if (candidate.special_positive_gap) ++result.special_positive_gap_edges;
     if (!std::isfinite(score.score)) return;
+    const auto& row = candidate.response;
     const auto& integer = stock.integer;
     const auto cancel = integer[StockColumns::cancel_seq][row.cancel];
     const auto replacement = integer[StockColumns::order_id][row.replacement];
     const auto sequence = integer[StockColumns::submit_seq][row.replacement];
-    const auto delta = row.values[5];
+    const auto delta = row.delta_time;
     const bool same_cancel = !result.rows.empty() && result.rows.back().cancel_sequence == cancel;
     if (same_cancel) {
         const auto& previous = result.rows.back();
@@ -802,7 +806,7 @@ void consume_chain_link(OpeningPairWinners& result, const StockColumns& stock, c
     const auto old = integer[StockColumns::cancel_owner][row.cancel];
     const OpeningPairWinner winner{integer[StockColumns::order_id][old], cancel, replacement, sequence,
         integer[StockColumns::cancel_time][row.cancel], delta, {score.time, score.quantity, score.price, score.score},
-        row.values[9], fifo ? stock.cancel_ahead[row.cancel] : -1, fifo ? stock.order_ahead[row.replacement] : -1};
+        row.directed_price, fifo ? stock.cancel_ahead[row.cancel] : -1, fifo ? stock.order_ahead[row.replacement] : -1};
     if (same_cancel) result.rows.back() = winner;
     else result.rows.push_back(winner);
 }
@@ -1216,7 +1220,7 @@ OpeningImpactResponses opening_impact_responses(std::span<const Event> events, c
             if (response.production_math) {
                 scan_opening_pair_components(shard, spec, output.counts, [&](const auto& row, const auto& score, double) {
                     reducer->local.components[0] = score;
-                    reducer->consume_responses(row);
+                    reducer->consume_responses(row.response);
                 });
             } else {
                 shard.advance(INT64_MAX, output.counts.data(), [&](const CandidateRow& row, std::int64_t) {
@@ -1382,22 +1386,23 @@ OpeningRepostFactors opening_repost_factors(std::span<const Event> events, const
             }
             winners.fill({});
         };
-        const auto save = [&](std::size_t column, const CandidateRow& row, double score) {
+        const auto save = [&](std::size_t column, const PairResponseInput& row, double score) {
             if (!std::isfinite(score)) return;
             auto& current = winners[column];
             const auto sequence = integer[StockColumns::submit_seq][row.replacement];
             const auto id = integer[StockColumns::order_id][row.replacement];
             if (!std::isfinite(current.value) || score > current.value || (score == current.value
-                && std::tie(row.values[5], sequence, id)
+                && std::tie(row.delta_time, sequence, id)
                  < std::tie(current.delta, current.replacement_sequence, current.replacement_id))) {
-                current = {score, id, sequence, row.values[5], stock.cancel_ahead[row.cancel],
-                    stock.order_ahead[row.replacement], row.values[9], floating[StockColumns::remaining_before][row.cancel],
+                current = {score, id, sequence, row.delta_time, stock.cancel_ahead[row.cancel],
+                    stock.order_ahead[row.replacement], row.directed_price, floating[StockColumns::remaining_before][row.cancel],
                     floating[StockColumns::submit_qty][row.replacement]};
             }
         };
         double urgency = 0.;
         scan_opening_pair_rows(cursor, {params.data(), signature_count}, part.counts,
-            [&](const auto& row, const auto& scored, auto n, auto i, double) {
+            [&](const auto& candidate, const auto& scored, auto n, auto i, double) {
+            const auto& row = candidate.response;
             if (impacts) {
                 const auto* appended = scored.data() + impact_index * score_output_columns * n + i;
                 impacts->local.components[0] = {appended[0], appended[n], appended[2 * n], appended[3 * n]};
@@ -1405,7 +1410,7 @@ OpeningRepostFactors opening_repost_factors(std::span<const Event> events, const
             }
             if (chain_links) {
                 const auto* chain = scored.data() + repost_variants * score_output_columns * n + i;
-                consume_chain_link(part.links, stock, row, {chain[0], chain[n], chain[2 * n], chain[3 * n]}, true);
+                consume_chain_link(part.links, stock, candidate, {chain[0], chain[n], chain[2 * n], chain[3 * n]}, true);
             }
             const auto sequence = integer[StockColumns::cancel_seq][row.cancel];
             if (sequence != active_cancel || i == 0) {
@@ -1426,13 +1431,13 @@ OpeningRepostFactors opening_repost_factors(std::span<const Event> events, const
             };
             const double base = score_at(0);
             save(0, row, base);
-            save(row.mode & 1 ? 1 : 2, row, base);
+            save(candidate.cancel_first ? 1 : 2, row, base);
             save(3, row, base * urgency);
             save(4, row, score_at(1));
-            const auto directed = row.values[9];
+            const auto directed = row.directed_price;
             const auto pure = score_at(2);
             save(priority_column, row, pure);
-            if (row.mode & 1) {
+            if (candidate.cancel_first) {
                 const auto replacement = row.replacement;
                 save(execution_column, row, (pure * stock.marketability[replacement]) * stock.execution_speed[replacement]);
             }
@@ -1576,12 +1581,12 @@ public:
     std::int64_t action_hits() const { return action_hits_; }
 
     template<class Emit>
-    void consume(const BboSpec& p, const CandidateStock& stock, const CandidateRow& row, double score, double chase,
+    void consume(const BboSpec& p, const CandidateStock& stock, const PairResponseInput& row, double score, double chase,
                  const Emit& emit) {
         const auto old = stock.integer[4][row.cancel];
         // 报价强度、时间衰减和追单/退让幅度均至多为 1。
         if (!p.is_limit[old] || !(p.old_price[old] > 0.0) || !std::isfinite(score) || !(score > p.penalty)) return;
-        const auto directed = std::isfinite(row.values[9]) ? row.values[9] : 0.0;
+        const auto directed = std::isfinite(row.directed_price) ? row.directed_price : 0.0;
         const auto qty = stock.floating[10][row.cancel];
         const auto reduction = qty > 0.0 ? std::max(qty - stock.floating[0][row.replacement], 0.0) / qty : 0.0;
         const auto retreat = std::max(1.0 - std::exp(-std::max(-directed, 0.0) / p.profile->price),
@@ -1780,7 +1785,7 @@ public:
     std::size_t direct_slots() const { return direct_.size(); }
 
     template<class Admit>
-    void insert(std::int64_t event, const CandidateRow& row, double score, std::int64_t ts, std::int64_t seq,
+    void insert(std::int64_t event, const PairResponseInput& row, double score, std::int64_t ts, std::int64_t seq,
                 const Admit& admit) {
         const auto replacement = static_cast<std::int32_t>(row.replacement);
         const auto cancel = static_cast<std::int32_t>(row.cancel);
@@ -2145,7 +2150,7 @@ OpeningBboMatches opening_bbo_matches(std::span<const Event> events, const Repla
                         std::osyncstream(std::clog) << "SZSE344_BBO_WORKERS " << static_cast<int>(*partition) << " "
                             << first_factor << " " << shard_count << std::endl;
                     }
-                    const auto consume = [&](GraphShard& shard, const CandidateRow& row, double score, double chase) {
+                    const auto consume = [&](GraphShard& shard, const PairResponseInput& row, double score, double chase) {
                         const auto admit = [&](std::int64_t extra) {
                             if (cache_actions) extra += static_cast<std::int64_t>(specifications.size()) * OpeningBboWindow::action_cache_bytes;
                             for (const auto& graph : shard.graphs) extra += graph.retained();
@@ -2168,10 +2173,7 @@ OpeningBboMatches opening_bbo_matches(std::span<const Event> events, const Repla
                     const auto process_batch = [&](std::size_t rank) {
                         auto& shard = shards[rank];
                         for (const auto& item : shard.pending) {
-                            CandidateRow row{};
-                            row.cancel = item.cancel;
-                            row.replacement = item.replacement;
-                            row.values[9] = item.directed;
+                            const PairResponseInput row{item.cancel, item.replacement, 0.0, item.directed};
                             consume(shard, row, item.score, item.chase);
                         }
                         shard.pending.clear();
@@ -2197,14 +2199,15 @@ OpeningBboMatches opening_bbo_matches(std::span<const Event> events, const Repla
                     };
                     const auto& earliest = specifications.size() == 1 ? first_quotes[first_factor] : first_either;
                     std::int64_t scored = 0;
-                    scan_opening_pair_components(cursor, spec, counts, [&](const auto& row, const auto& score, double chase) {
+                    scan_opening_pair_components(cursor, spec, counts, [&](const auto& candidate, const auto& score, double chase) {
+                        const auto& row = candidate.response;
                         ++scored;
                         if (shard_count == 1) {
                             consume(shards.front(), row, score.score, chase);
                         } else {
                             // Every edge with the same replacement goes through one ordered shard.
                             auto& pending = shards[row.replacement % shard_count].pending;
-                            pending.push_back({row.cancel, row.replacement, row.values[9], score.score, chase});
+                            pending.push_back({row.cancel, row.replacement, row.directed_price, score.score, chase});
                             if (scored % batch_size == 0) flush();
                         }
                         if (trace && scored % 4194304 == 0) {

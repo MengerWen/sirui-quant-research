@@ -854,13 +854,22 @@ struct LocalWinner {
 };
 static_assert(sizeof(LocalWinner) == 56);
 
-bool update_local_winner(LocalWinner& winner, const CandidateRow& row,
+struct PairResponseInput {
+    std::int64_t cancel, replacement;
+    double delta_time, directed_price;
+};
+
+PairResponseInput response_input(const CandidateRow& row) {
+    return {row.cancel, row.replacement, row.values[5], row.values[9]};
+}
+
+bool update_local_winner(LocalWinner& winner, const PairResponseInput& row,
                          const ScoreComponents& score, const CandidateStock& stock) {
     if (!std::isfinite(score.score)) return false;
     if (score.score < 0 || score.score > 1) throw std::invalid_argument("edge score outside [0, 1]");
     bool better = winner.replacement < 0 || score.score > winner.values[3];
     if (!better && score.score == winner.values[3]) {
-        if (row.values[5] != winner.delta_time) better = row.values[5] < winner.delta_time;
+        if (row.delta_time != winner.delta_time) better = row.delta_time < winner.delta_time;
         else {
             const auto next_seq = stock.integer[1][row.replacement], previous_seq = stock.integer[1][winner.replacement];
             better = next_seq < previous_seq || (next_seq == previous_seq
@@ -868,11 +877,16 @@ bool update_local_winner(LocalWinner& winner, const CandidateRow& row,
         }
     }
     if (better) {
-        winner.cancel = row.cancel; winner.replacement = row.replacement; winner.delta_time = row.values[5];
+        winner.cancel = row.cancel; winner.replacement = row.replacement; winner.delta_time = row.delta_time;
         winner.values[0] = score.time; winner.values[1] = score.quantity;
         winner.values[2] = score.price; winner.values[3] = score.score;
     }
     return better;
+}
+
+bool update_local_winner(LocalWinner& winner, const CandidateRow& row,
+                         const ScoreComponents& score, const CandidateStock& stock) {
+    return update_local_winner(winner, response_input(row), score, stock);
 }
 
 struct NativeLocalPlan {
@@ -1081,8 +1095,8 @@ struct ResponseProfile {
 static_assert(sizeof(ResponseProfile) == 128);
 struct ActionProfile { double values[3]; };
 
-ActionProfile response_profile(const ResponseProfile& p, const CandidateRow& row, const CandidateStock& stock, bool bbo = false) {
-    const auto directed = row.values[9], old = stock.floating[10][row.cancel], next = stock.floating[0][row.replacement];
+ActionProfile response_profile(const ResponseProfile& p, const PairResponseInput& row, const CandidateStock& stock, bool bbo = false) {
+    const auto directed = row.directed_price, old = stock.floating[10][row.cancel], next = stock.floating[0][row.replacement];
     const auto quantity_evidence = [](double a, double b) {
         return std::isfinite(a) && a > 0 && std::isfinite(b) && b >= 0 ? std::max(a-b, 0.0)/a : 0.0;
     };
@@ -1103,6 +1117,10 @@ ActionProfile response_profile(const ResponseProfile& p, const CandidateRow& row
         }
     }
     return result;
+}
+
+ActionProfile response_profile(const ResponseProfile& p, const CandidateRow& row, const CandidateStock& stock, bool bbo = false) {
+    return response_profile(p, response_input(row), stock, bbo);
 }
 
 struct ResponseSpec {
@@ -1531,6 +1549,9 @@ struct NativePairPlan {
         }
     }
     void consume_responses(const CandidateRow& row) {
+        consume_responses(response_input(row));
+    }
+    void consume_responses(const PairResponseInput& row) {
         if (profile_components) ++response_work[0];
         const auto& stock = local.cursor.p;
         const bool reuse_action = !response_action_hits.empty();
