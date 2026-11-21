@@ -951,8 +951,12 @@ public:
         if (signature.power == 1.0 && std::all_of(time_.begin(), time_.end(), [](auto stamp) { return stamp % 1000 == 0; })) {
             prepare_weighted(count, blocks, levels, signature);
         }
+        // ResponseIndex stops inserting at half capacity. Size for one action per event and rule.
+        const auto cache_slots = std::bit_ceil(2 * static_cast<std::uint64_t>(observations) * impact_rules);
+        const auto cache_bytes = std::min<std::int64_t>({64 * 1024 * 1024, response.memory_limit / 16,
+            static_cast<std::int64_t>(cache_slots * sizeof(ResponseCacheSlot))});
         const ResponseIndexConfig config{count, impact_rules, blocks, levels, response_block, 4, start, end,
-            start, response.lookback_ns, std::min<std::int64_t>(64 * 1024 * 1024, response.memory_limit / 16),
+            start, response.lookback_ns, cache_bytes,
             signature.wall, signature.events, signature.power, time_.data(), sequence_.data(),
             trigger_offsets_.data(), trigger_ids_.data(), tree_.data(),
             weighted_.empty() ? nullptr : weighted_.data(), columns_.data()};
