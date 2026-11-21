@@ -16,6 +16,7 @@ from _szse344_cpp_page_core import NativePageCore, NativePageError
 import numpy as np
 import pandas as pd
 import pyarrow as pa
+import pyarrow.compute as pc
 
 from algobench.formal_evaluation_specs import load_formal_evaluation_specs
 from algobench.formal_exactness import frame_exactness_identity, raw_stock_arrow_identity
@@ -251,10 +252,13 @@ def typed_raw_table(frame, label):
     return pa.Table.from_pandas(frame, schema=schema, preserve_index=False, nthreads=1)
 
 
-def envelope(data, day, code, page_rows, *, channel_rows=(), input_multisets=None, numeric_hash=None):
+def envelope(data, day, code, page_rows, *, channel_rows=(), input_multisets=None,
+             numeric_hash=None, compact=False):
     from algobench.formal_exactness import frame_input_identities
 
-    version = b"SZPAGES2" if channel_rows else b"SZPAGES1"
+    if compact and channel_rows:
+        raise ValueError("compact stock pages use the stock-local replay contract")
+    version = b"SZPAGES3" if compact else b"SZPAGES2" if channel_rows else b"SZPAGES1"
     header = struct.pack("<8s6sq", version, code.encode("ascii"), pd.Timestamp(day).value)
     pieces = [header]
     payload_bytes = 0
@@ -269,6 +273,11 @@ def envelope(data, day, code, page_rows, *, channel_rows=(), input_multisets=Non
                 arrow_identity = raw_stock_arrow_identity(frame, numeric_hash=numeric_hash)
             if arrow_identity is None:
                 frame = stock_page_to_pandas(frame)
+        if compact:
+            # Verify stock ownership before omitting the grouping key.
+            if len(table) and pc.all(pc.equal(table["code"], code), skip_nulls=False).as_py() is not True:
+                raise ValueError("event lies outside the requested stock")
+            table = table.drop(["code"] if kind == "order" else ["code", "side"])
         batches = table.to_batches(max_chunksize=page_rows)
         sink = pa.BufferOutputStream()
         with pa.ipc.new_stream(sink, table.schema) as writer:

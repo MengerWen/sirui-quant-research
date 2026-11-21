@@ -213,7 +213,7 @@ def empty_stock(day, code):
 
 
 def native_stock_stream(consumer, plan, day, codes, settings, query, *, stop_after=0, arrow_pages=False,
-                        numeric_hash=None):
+                        numeric_hash=None, compact_pages=False):
     """Use the common gateway and let the C++ executable schedule all scored stocks."""
     submitted = {}
     answers = {}
@@ -265,7 +265,7 @@ def native_stock_stream(consumer, plan, day, codes, settings, query, *, stop_aft
             started = perf_counter()
             multisets = {} if item.code in consumer.trace_input_codes else None
             payload, pages, identities = envelope({kind: getattr(item, kind) for kind in TABLES}, day, item.code, 65536,
-                                                  input_multisets=multisets, numeric_hash=numeric_hash)
+                                                  input_multisets=multisets, numeric_hash=numeric_hash, compact=compact_pages)
             packed = perf_counter()
             _, *parameters = consumer.command(item)
             ordinal = len(submitted)
@@ -494,6 +494,7 @@ def main(argv=None):
     parser.add_argument("--inject-stop-after", type=int, default=0)
     parser.add_argument("--native-workers", type=int)
     parser.add_argument("--arrow-pages", action="store_true")
+    parser.add_argument("--compact-stock-pages", action="store_true")
     parser.add_argument("--code-range-page-size", type=int, default=80)
     parser.add_argument("--page-density-history", type=Path)
     parser.add_argument("--overlap-reference-audits", action="store_true")
@@ -506,6 +507,8 @@ def main(argv=None):
     parser.add_argument("--trace-input-codes", nargs="+", default=[])
     parser.add_argument("--publish-experiment", type=Path)
     args = parser.parse_args(argv)
+    if args.compact_stock_pages and (args.driver != "native-stream" or not args.arrow_pages):
+        parser.error("compact stock pages require the native stream with Arrow pages")
     if args.driver == "native-stream" and not args.include_old:
         parser.error("the standalone stock stream produces all four sources")
     if args.checkpoints and not args.include_old:
@@ -598,6 +601,7 @@ def main(argv=None):
         iceberg_budget_mib=args.iceberg_budget_mib, stock_workspace=workspace_identity,
         **({"code_range_page_size": args.code_range_page_size} if args.code_range_page_size != 80 else {}),
         **({"arrow_pages": True} if args.arrow_pages else {}),
+        **({"compact_stock_pages": True} if args.compact_stock_pages else {}),
         **({"parallel_iceberg": True} if args.parallel_iceberg else {}))) if args.checkpoints else None
     numeric_hash = binding(str(core)).numeric_hash if args.driver == "native-stream" else None
     consumer = AuxiliaryConsumer(str(core if use_binding else executable), use_binding,
@@ -634,7 +638,7 @@ def main(argv=None):
                 reference_job = reference_pool.submit(read_signed_reference, baseline, codes, args.include_old)
             payloads.update(native_stock_stream(consumer, plan, day, frozenset(missing), settings, query,
                                                stop_after=args.inject_stop_after, arrow_pages=args.arrow_pages,
-                                               numeric_hash=numeric_hash))
+                                               numeric_hash=numeric_hash, compact_pages=args.compact_stock_pages))
             if reference_job is not None:
                 wait_started = perf_counter()
                 signed_reference = reference_job.result()
@@ -674,7 +678,7 @@ def main(argv=None):
                 range_priority_codes=differing)
             retry_queries = []
             retried = native_stock_stream(consumer, retry_plan, day, frozenset(differing), settings, retry_queries,
-                                          arrow_pages=args.arrow_pages, numeric_hash=numeric_hash)
+                                          arrow_pages=args.arrow_pages, numeric_hash=numeric_hash, compact_pages=args.compact_stock_pages)
             query.extend(retry_queries)
             input_retries["query_count"] = sum(row["query_count"] for row in retry_queries)
             for code, replay in retried.items():
@@ -852,7 +856,7 @@ def main(argv=None):
         signed_reference_wait_seconds=signed_reference_wait_seconds,
         overlap_reference_audits=args.overlap_reference_audits,
         parallel_iceberg=args.parallel_iceberg,
-        arrow_pages=args.arrow_pages, raw_tables_persisted=False)
+        arrow_pages=args.arrow_pages, compact_stock_pages=args.compact_stock_pages, raw_tables_persisted=False)
     atomic_write_json(root / "comparison.json", evidence)
     if args.publish_experiment:
         if not accepted or maxima_comparison["stocks_without_signed_arrays"] or f40_comparison["stocks_without_signed_edges"]:
@@ -861,7 +865,7 @@ def main(argv=None):
         def validate_readback(expected, actual):
             if exact_panel_difference(expected, actual, model_columns):
                 raise ValueError("the original result reader returned different native experiment values")
-        execution = {key: evidence[key] for key in ("date", "driver", "revision", "library_sha256", "arrow_pages",
+        execution = {key: evidence[key] for key in ("date", "driver", "revision", "library_sha256", "arrow_pages", "compact_stock_pages",
             "overlap_reference_audits", "parallel_iceberg",
             "runtime_sha256", "input_preflight_sha256", "universe_sha256", "panel_ready_seconds",
             "native_workers", "native_workers_after_extraction", "code_range_page_size", "page_density_history")}

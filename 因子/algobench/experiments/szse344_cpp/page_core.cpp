@@ -74,15 +74,16 @@ void read(arrow::io::InputStream& source, void* buffer, std::int64_t size) {
     if (checked(source.Read(size, buffer)) != size) throw std::runtime_error("truncated raw page stream");
 }
 
-std::shared_ptr<arrow::Schema> raw_schema(Kind kind) {
+std::shared_ptr<arrow::Schema> raw_schema(Kind kind, bool compact) {
     using arrow::field;
     std::vector<std::shared_ptr<arrow::Field>> fields{
         field("seq", arrow::int64()), field("channel_no", arrow::int32()),
-        field("code", arrow::utf8()), field("qty", arrow::int64()),
     };
+    if (!compact) fields.push_back(field("code", arrow::utf8()));
+    fields.push_back(field("qty", arrow::int64()));
     if (kind != Kind::cancel) fields.push_back(field("price", arrow::float64()));
     fields.push_back(field("data_time", arrow::timestamp(arrow::TimeUnit::NANO)));
-    fields.push_back(field("side", arrow::utf8()));
+    if (!compact || kind == Kind::order) fields.push_back(field("side", arrow::utf8()));
     if (kind == Kind::trade) {
         fields.push_back(field("bid_id", arrow::int64()));
         fields.push_back(field("ask_id", arrow::int64()));
@@ -119,13 +120,13 @@ std::int64_t price_ticks(double price) {
 }
 
 void append_events(const arrow::RecordBatch& batch, Kind kind, std::string_view stock,
-                   std::int64_t day, std::vector<Event>& events) {
-    const auto& codes = column<arrow::StringArray>(batch, "code");
+                   std::int64_t day, std::vector<Event>& events, bool compact) {
+    const auto* codes = compact ? nullptr : &column<arrow::StringArray>(batch, "code");
     const auto& sequences = column<arrow::Int64Array>(batch, "seq");
     const auto& channels = column<arrow::Int32Array>(batch, "channel_no");
     const auto& timestamps = column<arrow::TimestampArray>(batch, "data_time");
     const auto& quantities = column<arrow::Int64Array>(batch, "qty");
-    const auto& sides = column<arrow::StringArray>(batch, "side");
+    const auto* sides = kind == Kind::order ? &column<arrow::StringArray>(batch, "side") : nullptr;
     const auto* prices = kind == Kind::cancel ? nullptr : &column<arrow::DoubleArray>(batch, "price");
     const auto* ids = kind == Kind::trade ? nullptr : &column<arrow::Int64Array>(batch, "order_id");
     const auto* bids = kind == Kind::trade ? &column<arrow::Int64Array>(batch, "bid_id") : nullptr;
@@ -134,13 +135,13 @@ void append_events(const arrow::RecordBatch& batch, Kind kind, std::string_view 
     const auto blank = std::optional<std::string_view>("");
     for (std::int64_t i = 0; i < batch.num_rows(); ++i) {
         const auto ts = identity(timestamps, i);
-        if (label(codes, i) != stock || ts < day || ts >= day + ns_per_day) {
+        if ((codes && label(*codes, i) != stock) || ts < day || ts >= day + ns_per_day) {
             throw std::runtime_error("event lies outside the requested stock-day");
         }
         events.push_back(Event{kind, identity(sequences, i), identity(channels, i), ts,
             identity(quantities, i), prices ? price_ticks(identity(*prices, i)) : 0,
             ids ? identity(*ids, i) : 0, bids ? identity(*bids, i) : 0, asks ? identity(*asks, i) : 0,
-            kind == Kind::order ? label(sides, i) : blank,
+            sides ? label(*sides, i) : blank,
             types ? label(*types, i) : blank});
     }
 }
@@ -1110,7 +1111,8 @@ std::shared_ptr<arrow::Buffer> run(arrow::io::InputStream& source, std::string_v
     read(source, &day, sizeof(day));
     const std::string_view code(stock.data(), stock.size());
     const std::string_view version(magic.data(), magic.size());
-    if ((version != "SZPAGES1" && version != "SZPAGES2")
+    const bool compact = version == "SZPAGES3";
+    if ((version != "SZPAGES1" && version != "SZPAGES2" && !compact)
         || !std::all_of(stock.begin(), stock.end(), [](char c) { return c >= '0' && c <= '9'; })
         || code.starts_with("6") || day < 0 || day > INT64_MAX - ns_per_day || day % ns_per_day != 0) {
         throw std::runtime_error("invalid raw page stream identity");
@@ -1132,13 +1134,13 @@ std::shared_ptr<arrow::Buffer> run(arrow::io::InputStream& source, std::string_v
         if (bytes->size() != size) throw std::runtime_error("truncated raw page stream");
         auto stream = std::make_shared<arrow::io::BufferReader>(std::move(bytes));
         auto reader = checked(arrow::ipc::RecordBatchStreamReader::Open(stream, ipc_options));
-        if (!reader->schema()->Equals(*raw_schema(kind))) throw std::runtime_error("raw table schema differs");
+        if (!reader->schema()->Equals(*raw_schema(kind, compact))) throw std::runtime_error("raw table schema differs");
         while (auto batch = checked(reader->Next())) {
             checked(batch->ValidateFull());
             if (batch->num_rows() > max_rows - static_cast<std::int64_t>(events.size())) {
                 throw std::runtime_error("raw input exceeds its row budget");
             }
-            append_events(*batch, kind, code, day, events);
+            append_events(*batch, kind, code, day, events, compact);
             retained_pages.push_back(std::move(batch));
         }
         if (checked(stream->Tell()) != size) throw std::runtime_error("unexpected bytes after table IPC");
