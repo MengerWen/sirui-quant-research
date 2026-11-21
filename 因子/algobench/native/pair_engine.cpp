@@ -6,6 +6,7 @@
 #include <unordered_map>
 #include <cmath>
 #include <cstddef>
+#include <cstdlib>
 #include <cstring>
 #include <cstdint>
 #include <chrono>
@@ -201,9 +202,13 @@ static_assert(sizeof(ResponseIndexConfig) == 168);
 struct ResponseCacheSlot {
     std::int64_t timestamp, sequence, side, rule, winner;
     double raw;
-    std::atomic<std::uint8_t> ready{0};
+    alignas(std::atomic_ref<std::uint8_t>::required_alignment) std::uint8_t ready;
 };
 static_assert(sizeof(ResponseCacheSlot) == 56);
+
+struct ResponseCacheFree {
+    void operator()(ResponseCacheSlot* slots) const noexcept { std::free(slots); }
+};
 
 struct ResponseRuleHit {
     std::int64_t winner = -1;
@@ -220,7 +225,7 @@ std::uint64_t mix_key(std::uint64_t x) {
 struct ResponseIndex {
     ResponseIndexConfig p;
     std::vector<StrengthColumn> strengths;
-    std::unique_ptr<ResponseCacheSlot[]> cache;
+    std::unique_ptr<ResponseCacheSlot[], ResponseCacheFree> cache;
     std::uint64_t capacity = 0;
     std::atomic<std::uint64_t> used{0};
     explicit ResponseIndex(const ResponseIndexConfig& config) : p(config),
@@ -229,7 +234,9 @@ struct ResponseIndex {
         if (maximum >= 2) {
             capacity = 2;
             while (capacity <= maximum/2) capacity *= 2;
-            cache = std::make_unique<ResponseCacheSlot[]>(capacity);
+            // 空槽只读取发布状态，未使用的页无需逐槽写入。
+            cache.reset(static_cast<ResponseCacheSlot*>(std::calloc(capacity, sizeof(ResponseCacheSlot))));
+            if (!cache) throw std::bad_alloc{};
         }
     }
     std::int64_t retained() const { return sizeof(ResponseIndex)+strengths.size()*sizeof(StrengthColumn)
@@ -243,8 +250,8 @@ struct ResponseIndex {
         if (!capacity) return false;
         const auto hash = key(ts, seq, side, rule);
         for (std::uint64_t probe = 0; probe < capacity; ++probe) {
-            const auto& slot = cache[(hash+probe)&(capacity-1)];
-            const auto ready = slot.ready.load(std::memory_order_acquire);
+            auto& slot = cache[(hash+probe)&(capacity-1)];
+            const auto ready = std::atomic_ref(slot.ready).load(std::memory_order_acquire);
             if (!ready) return false;
             if (ready == 2 && slot.timestamp == ts && slot.sequence == seq && slot.side == side && slot.rule == rule) {
                 winner = slot.winner; raw = slot.raw; return true;
@@ -261,11 +268,12 @@ struct ResponseIndex {
         const auto hash = key(ts, seq, side, rule);
         for (std::uint64_t probe = 0; probe < capacity; ++probe) {
             auto& slot = cache[(hash+probe)&(capacity-1)];
+            std::atomic_ref ready(slot.ready);
             std::uint8_t empty = 0;
-            if (!slot.ready.compare_exchange_strong(empty, 1, std::memory_order_acquire)) continue;
+            if (!ready.compare_exchange_strong(empty, 1, std::memory_order_acquire)) continue;
             slot.timestamp = ts; slot.sequence = seq; slot.side = side; slot.rule = rule;
             slot.winner = winner; slot.raw = raw;
-            slot.ready.store(2, std::memory_order_release);
+            ready.store(2, std::memory_order_release);
             return;
         }
         used.fetch_sub(1, std::memory_order_relaxed);
