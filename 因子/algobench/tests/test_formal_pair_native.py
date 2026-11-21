@@ -2043,7 +2043,7 @@ def test_native_stock_fixed_partitions_preserve_groups_bursts_and_thread_bits(na
             (16,2*1024**3,False),(1,0,True),(16,0,True)):
         with ledger.acquire(1, 2*1024**3, label='stock-parent'):
             with pair_native_execution(replace(native_settings, threads=threads, ledger=ledger, minimum_parallel_rows=1,
-                    partition_state_bytes=partition_bytes,profile_components=profile)):
+                    logical_partitions=16, partition_state_bytes=partition_bytes, profile_components=profile)):
                 cursor = NativeCandidateCursor(orders,cancels,csr,order_segments=os,cancel_segments=cs,
                     cancel_spreads=spread,tick_projection=projection,config=config)
                 audit = NativeCandidateAudit(cursor, {'raw_units_per_tick':quote.raw_units_per_tick})
