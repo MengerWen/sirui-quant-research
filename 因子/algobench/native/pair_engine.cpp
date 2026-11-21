@@ -1821,6 +1821,65 @@ struct PairPartition {
     void run() { advance(INT64_MAX); }
 };
 
+class AssignmentFrontier {
+public:
+    explicit AssignmentFrontier(const std::vector<double>& distance) : distance_(distance), position_(distance.size(), -1) {
+        heap_.reserve(distance.size());
+    }
+
+    void clear() {
+        for (auto column : heap_) position_[column] = -1;
+        heap_.clear();
+    }
+
+    void decrease(std::int64_t column) {
+        if (!(distance_[column] < std::numeric_limits<double>::infinity())) return;
+        auto at = position_[column];
+        if (at < 0) {
+            at = static_cast<std::int64_t>(heap_.size());
+            heap_.push_back(column);
+            position_[column] = at;
+        }
+        while (at > 0) {
+            const auto parent = (at - 1) / 2;
+            if (!earlier(column, heap_[parent])) break;
+            exchange(at, parent);
+            at = parent;
+        }
+    }
+
+    std::int64_t pending(const std::vector<std::int64_t>& settled, std::int64_t epoch) {
+        while (!heap_.empty() && settled[heap_.front()] == epoch) pop();
+        return heap_.empty() ? -1 : heap_.front();
+    }
+
+    void pop() {
+        exchange(0, heap_.size() - 1);
+        position_[heap_.back()] = -1;
+        heap_.pop_back();
+        std::size_t at = 0;
+        for (auto child = 2 * at + 1; child < heap_.size(); child = 2 * at + 1) {
+            if (child + 1 < heap_.size() && earlier(heap_[child + 1], heap_[child])) ++child;
+            if (!earlier(heap_[child], heap_[at])) break;
+            exchange(at, child);
+            at = child;
+        }
+    }
+
+private:
+    bool earlier(std::int64_t a, std::int64_t b) const {
+        return std::tie(distance_[a], a) < std::tie(distance_[b], b);
+    }
+    void exchange(std::size_t a, std::size_t b) {
+        std::swap(heap_[a], heap_[b]);
+        position_[heap_[a]] = a;
+        position_[heap_[b]] = b;
+    }
+
+    const std::vector<double>& distance_;
+    std::vector<std::int64_t> position_, heap_;
+};
+
 extern "C" {
 std::int64_t pair_engine_abi() noexcept { return 1; }
 std::int64_t pair_signature_size() noexcept { return sizeof(Signature); }
@@ -2794,6 +2853,7 @@ int pair_sparse_assignment(std::int64_t nr, std::int64_t nc, std::int64_t edges,
         }
         std::vector<double> v(nc, 0), distance(nc);
         std::vector<std::int64_t> y(nc, -1), seen(nc, 0), settled(nc, 0), todo(nc), lab(nc), reached(nc);
+        std::unique_ptr<AssignmentFrontier> frontier;
         std::fill(x, x + nr, -1);
         const auto assign = [&](std::int64_t j, std::int64_t i0) {
             while (true) {
@@ -2806,8 +2866,11 @@ int pair_sparse_assignment(std::int64_t nr, std::int64_t nc, std::int64_t edges,
             }
         };
         for (std::int64_t i0 = 0; i0 < nr; ++i0) {
+            if (frontier) frontier->clear();
             const auto epoch = i0 + 1;
             std::int64_t reached_count = 0, head = -1;
+            bool indexed = false;
+            int wide_scans = 0;
             double minimum = std::numeric_limits<double>::infinity();
             for (auto t = first[i0]; t < first[i0+1]; ++t) {
                 const auto j = columns[t];
@@ -2831,8 +2894,7 @@ int pair_sparse_assignment(std::int64_t nr, std::int64_t nc, std::int64_t edges,
                 if (head < 0) throw std::invalid_argument("no full matching exists");
                 const auto j0 = todo[head--], i = y[j0];
                 todo[tail--] = j0;
-                auto t0 = first[i];
-                while (columns[t0] != j0) ++t0;
+                const auto t0 = std::lower_bound(columns + first[i], columns + first[i + 1], j0) - columns;
                 const auto offset = costs[t0] - v[j0] - minimum;
                 for (auto t = first[i]; t < first[i+1]; ++t) {
                     const auto j = columns[t];
@@ -2842,6 +2904,7 @@ int pair_sparse_assignment(std::int64_t nr, std::int64_t nc, std::int64_t edges,
                     if (value < old) {
                         if (seen[j] != epoch) reached[reached_count++] = j;
                         distance[j] = value; seen[j] = epoch; lab[j] = i;
+                        if (indexed) frontier->decrease(j);
                         if (value == minimum) {
                             if (y[j] == -1) {
                                 for (auto k = last; k < nc; ++k) {
@@ -2858,21 +2921,41 @@ int pair_sparse_assignment(std::int64_t nr, std::int64_t nc, std::int64_t edges,
                 if (finished) break;
                 if (head == -1) {
                     minimum = std::numeric_limits<double>::infinity(); last = tail + 1;
-                    auto first_minimum_column = nc;
-                    for (std::int64_t r = 0; r < reached_count; ++r) {
-                        const auto j = reached[r];
-                        if (distance[j] != std::numeric_limits<double>::infinity() && distance[j] <= minimum
-                            && settled[j] != epoch) {
-                            if (distance[j] < minimum) {
-                                head = -1; minimum = distance[j]; first_minimum_column = j;
-                            } else if (j < first_minimum_column) {
-                                // 相等的有符号零沿用原升序扫描的最低列。
-                                minimum = distance[j]; first_minimum_column = j;
-                            }
-                            todo[++head] = j;
+                    if (!indexed && reached_count >= 4096 && ++wide_scans == 3) {
+                        if (!frontier) frontier = std::make_unique<AssignmentFrontier>(distance);
+                        for (std::int64_t r = 0; r < reached_count; ++r) {
+                            const auto j = reached[r];
+                            if (settled[j] != epoch) frontier->decrease(j);
                         }
+                        indexed = true;
                     }
-                    if (head > 0) std::sort(todo.begin(), todo.begin()+head+1);
+                    if (indexed) {
+                        auto j = frontier->pending(settled, epoch);
+                        if (j >= 0) {
+                            minimum = distance[j];
+                            do {
+                                todo[++head] = j;
+                                frontier->pop();
+                                j = frontier->pending(settled, epoch);
+                            } while (j >= 0 && distance[j] == minimum);
+                        }
+                    } else {
+                        auto first_minimum_column = nc;
+                        for (std::int64_t r = 0; r < reached_count; ++r) {
+                            const auto j = reached[r];
+                            if (distance[j] != std::numeric_limits<double>::infinity() && distance[j] <= minimum
+                                && settled[j] != epoch) {
+                                if (distance[j] < minimum) {
+                                    head = -1; minimum = distance[j]; first_minimum_column = j;
+                                } else if (j < first_minimum_column) {
+                                    // 相等的有符号零沿用原升序扫描的最低列。
+                                    minimum = distance[j]; first_minimum_column = j;
+                                }
+                                todo[++head] = j;
+                            }
+                        }
+                        if (head > 0) std::sort(todo.begin(), todo.begin()+head+1);
+                    }
                     for (std::int64_t position = 0; position <= head; ++position) {
                         const auto j = todo[position];
                         if (y[j] == -1) {

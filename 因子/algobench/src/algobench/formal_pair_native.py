@@ -540,7 +540,9 @@ def sparse_assignment(first, columns, costs, nr, nc):
     first, columns, costs = _array(first, np.int64, nr+1), _array(columns, np.int64), _array(costs, np.float64)
     if len(costs) != len(columns):
         raise ValueError('assignment edge columns and costs have different lengths')
-    workspace = 64*nc + 8*nr + first.nbytes + columns.nbytes + costs.nbytes
+    # 大图增广可能维护距离堆及列在堆中的位置。
+    column_bytes = 80 if nc >= 4096 else 64
+    workspace = column_bytes*nc + 8*nr + first.nbytes + columns.nbytes + costs.nbytes
     if workspace > current_pair_native_execution().maximum_workspace_bytes:
         raise MemoryError(f'native assignment workspace needs {workspace} bytes; '
             f'configured bound is {current_pair_native_execution().maximum_workspace_bytes} bytes')

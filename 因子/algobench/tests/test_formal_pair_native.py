@@ -453,6 +453,24 @@ def test_native_sparse_matching_preserves_scipy_and_current_python_edges(native_
         np.testing.assert_array_equal(graph.data.view(np.uint64), original.view(np.uint64))
 
 
+def test_native_sparse_matching_preserves_wide_frontier_ties(native_settings):
+    from scipy import sparse
+    from scipy.sparse.csgraph import min_weight_full_bipartite_matching
+    from algobench.formal_sparse_assignment import rectangular_sparse_assignment
+
+    chain, width = 8, 4200
+    rows = np.r_[np.repeat(np.arange(chain), 2), chain - 1, np.full(width + 1, chain)]
+    columns = np.r_[np.column_stack((np.arange(chain), np.arange(1, chain + 1))).ravel(),
+                    32, 0, np.arange(32, width + 32)]
+    costs = np.r_[np.tile([1., 2.], chain), 2., 1., np.full(width, 200.)]
+    graph = sparse.csr_matrix((costs, (rows, columns)), shape=(chain + 1, width + 32))
+    expected = min_weight_full_bipartite_matching(graph)
+    with pair_native_execution(native_settings):
+        actual = rectangular_sparse_assignment(graph)
+    np.testing.assert_array_equal(actual[0], expected[0])
+    np.testing.assert_array_equal(actual[1], expected[1])
+
+
 def test_native_sparse_matching_infeasibility_and_memory_bound(native_settings):
     from scipy import sparse
     from algobench.formal_sparse_assignment import rectangular_sparse_assignment
