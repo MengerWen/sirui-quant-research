@@ -101,6 +101,8 @@ std::vector<OpeningScoredOrder> opening_scored_orders(std::span<const Event> eve
             evidence->bbo_matches = static_cast<std::int64_t>(bbo.rows.size());
             evidence->bbo_ordering_nanoseconds = bbo.ordering_nanoseconds;
             evidence->bbo_assignment_nanoseconds = bbo.assignment_nanoseconds;
+            evidence->bbo_enumerated_candidates = bbo.enumerated_candidates;
+            evidence->bbo_scored_candidates = bbo.scored_candidates;
             evidence->bbo_nanoseconds = std::chrono::duration_cast<std::chrono::nanoseconds>(Clock::now() - bbo_started).count();
         }
     }

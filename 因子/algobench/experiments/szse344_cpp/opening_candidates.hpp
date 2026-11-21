@@ -144,6 +144,8 @@ struct OpeningBboMatches {
     std::int64_t transitions = 0;
     std::int64_t ordering_nanoseconds = 0;
     std::int64_t assignment_nanoseconds = 0;
+    std::int64_t enumerated_candidates = 0;
+    std::int64_t scored_candidates = 0;
 };
 
 OpeningBboMatches opening_bbo_matches(std::span<const Event> events, const ReplayPlan& plan,

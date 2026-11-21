@@ -822,6 +822,7 @@ std::shared_ptr<arrow::RecordBatch> encode_scored_orders(const std::vector<Event
                 "f40_max_component_edges", "f40_candidate_nanoseconds", "f40_graph_nanoseconds", "f40_assignment_nanoseconds",
                 "bbo_transitions", "bbo_edges", "bbo_matches", "bbo_nanoseconds",
                 "bbo_ordering_nanoseconds", "bbo_assignment_nanoseconds",
+                "bbo_enumerated_candidates", "bbo_scored_candidates",
                 "response_template_assignments", "response_template_nanoseconds",
                 "nodes", "censored_nodes", "special_positive_gap_edges"};
             matching_audit.append({matching.chain_candidates_examined, matching.chain_candidates_retained, matching.chain_matches,
@@ -829,7 +830,8 @@ std::shared_ptr<arrow::RecordBatch> encode_scored_orders(const std::vector<Event
                 matching.f40_valid_paths, matching.f40_max_component_edges, matching.f40_candidate_nanoseconds,
                 matching.f40_graph_nanoseconds, matching.f40_assignment_nanoseconds, matching.bbo_transitions, matching.bbo_edges,
                 matching.bbo_matches, matching.bbo_nanoseconds, matching.bbo_ordering_nanoseconds,
-                matching.bbo_assignment_nanoseconds, matching.response_template_assignments,
+                matching.bbo_assignment_nanoseconds, matching.bbo_enumerated_candidates, matching.bbo_scored_candidates,
+                matching.response_template_assignments,
                 matching.response_template_nanoseconds, matching.aggressive_nodes, matching.censored_nodes,
                 matching.special_positive_gap_edges});
             auto batch = matching_audit.finish();

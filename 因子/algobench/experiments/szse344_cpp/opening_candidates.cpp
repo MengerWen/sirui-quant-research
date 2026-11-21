@@ -350,7 +350,8 @@ auto with_candidate_cursor(StockColumns& stock, const CandidateOptions& options,
 
 template<class Consume>
 void scan_opening_pair_components(CandidateCursor& cursor, const Signature& signature,
-    CandidateCounts& counts, const Consume& consume, double bbo_price = 0.0, const Side* partition = nullptr) {
+    CandidateCounts& counts, const Consume& consume, double bbo_price = 0.0, const Side* partition = nullptr,
+    std::span<const std::int64_t> earliest_bbo = {}) {
 #ifdef SZSE344_DEPTH_SVML
     const auto* loops = matching_math_loops();
     if (!loops) throw std::runtime_error("opening pair scores require the frozen NumPy SVML backend");
@@ -403,12 +404,17 @@ void scan_opening_pair_components(CandidateCursor& cursor, const Signature& sign
         rows.clear();
     };
     const auto collect = [&](const CandidateRow& row, std::int64_t) {
+        if (!earliest_bbo.empty() && cursor.p.integer[StockColumns::submit_time][row.replacement] < earliest_bbo[row.cancel]) {
+            return;
+        }
         rows.push_back(row);
         if (rows.size() == tile_rows) flush();
     };
-    if (partition) {
-        const auto side = static_cast<std::int8_t>(*partition);
-        const auto belongs = [&](auto cancel) { return cursor.p.side[cursor.p.integer[4][cancel]] == side; };
+    if (partition || !earliest_bbo.empty()) {
+        const auto belongs = [&](auto cancel) {
+            return (!partition || cursor.p.side[cursor.p.integer[4][cancel]] == static_cast<std::int8_t>(*partition))
+                && (earliest_bbo.empty() || earliest_bbo[cancel] <= cursor.p.integer[StockColumns::cancel_time][cancel]);
+        };
         // Restrict enumeration to whole cancellations so tiles keep their original pair order.
         for (std::int64_t begin = cursor.cancel, limit = cursor.stop; begin < limit;) {
             if (!belongs(begin)) { ++begin; continue; }
@@ -432,6 +438,7 @@ void scan_opening_pair_components(CandidateCursor& cursor, const Signature& sign
     static_cast<void>(consume);
     static_cast<void>(bbo_price);
     static_cast<void>(partition);
+    static_cast<void>(earliest_bbo);
     throw std::runtime_error("opening pair scores require the frozen NumPy SVML backend");
 #endif
 }
@@ -1116,12 +1123,49 @@ OpeningImpactResponses opening_impact_responses(std::span<const Event> events, c
 #ifdef SZSE344_F40_MATCHING
 namespace {
 
+constexpr std::int64_t bbo_lookback_ns = 3'110'000'000;
+
+bool eligible_bbo_quote(const BboSpec& spec, std::int64_t event, std::int64_t old, std::int64_t action_seq, bool buy) {
+    const auto shock = spec.sequences[event];
+    return (spec.changed[event] == buy) == spec.own
+        && (buy ? spec.old_price[old] < spec.ask[event] : spec.old_price[old] > spec.bid[event])
+        && spec.submit_sequences[old] < shock && shock < action_seq
+        && (!std::isfinite(spec.terminal_sequences[old]) || shock <= spec.terminal_sequences[old]);
+}
+
+std::vector<std::int64_t> earliest_bbo_quotes(const BboSpec& spec, const StockColumns& stock,
+    std::int64_t candidate_wall_ns) {
+    const auto& owner = stock.integer[StockColumns::cancel_owner];
+    const auto& time = stock.integer[StockColumns::cancel_time];
+    const auto& sequence = stock.integer[StockColumns::cancel_seq];
+    std::vector<std::int64_t> earliest(owner.size(), INT64_MAX);
+    for (std::size_t cancel = 0; cancel < owner.size(); ++cancel) {
+        const auto old = owner[cancel];
+        if (!spec.is_limit[old] || !(spec.old_price[old] > 0.0)) continue;
+        const bool buy = stock.side[old] == static_cast<int>(Side::buy);
+        // 动作不晚于撤单，最早可提前到候选时间窗的左端。
+        const auto span = candidate_wall_ns + bbo_lookback_ns;
+        const auto lower = time[cancel] < INT64_MIN + span ? INT64_MIN : time[cancel] - span;
+        const auto begin = std::max(std::lower_bound(spec.timestamps, spec.timestamps + spec.events, lower),
+            std::upper_bound(spec.timestamps, spec.timestamps + spec.events, spec.submit_timestamps[old]));
+        const auto end = std::min(time[cancel], spec.terminal_timestamps[old]);
+        for (auto at = begin; at != spec.timestamps + spec.events && *at <= end; ++at) {
+            if (eligible_bbo_quote(spec, at - spec.timestamps, old, sequence[cancel], buy)) {
+                earliest[cancel] = *at;
+                break;
+            }
+        }
+    }
+    return earliest;
+}
+
 class OpeningBboWindow {
 public:
     void consume(BboState& state, const CandidateStock& stock, const CandidateRow& row, double score, double chase) {
         const auto& p = state.p;
         const auto old = stock.integer[4][row.cancel];
-        if (!p.is_limit[old] || !(p.old_price[old] > 0.0) || !std::isfinite(score) || !(score > 0.0)) return;
+        // 报价强度、时间衰减和追单/退让幅度均至多为 1。
+        if (!p.is_limit[old] || !(p.old_price[old] > 0.0) || !std::isfinite(score) || !(score > p.penalty)) return;
         const auto directed = std::isfinite(row.values[9]) ? row.values[9] : 0.0;
         const auto qty = stock.floating[10][row.cancel];
         const auto reduction = qty > 0.0 ? std::max(qty - stock.floating[0][row.replacement], 0.0) / qty : 0.0;
@@ -1129,7 +1173,7 @@ public:
             1.0 - std::exp(-reduction / p.profile->quantity));
         const std::array amplitude{std::isfinite(chase) ? std::clamp(score * chase, 0.0, 1.0) : 0.0,
                                    std::clamp(score * retreat, 0.0, 1.0)};
-        if (amplitude[0] == 0.0 && amplitude[1] == 0.0) return;
+        if (amplitude[0] <= p.penalty && amplitude[1] <= p.penalty) return;
         const bool buy = stock.side[old] == 1;
         const auto ts = std::min(stock.integer[6][row.cancel], stock.integer[2][row.replacement]);
         const auto seq = std::min(stock.integer[5][row.cancel], stock.integer[1][row.replacement]);
@@ -1152,7 +1196,7 @@ private:
         old_ = old;
         time_ = ts;
         sequence_ = seq;
-        const auto first = std::max(std::lower_bound(p.timestamps, p.timestamps + p.events, ts - 3110000000LL),
+        const auto first = std::max(std::lower_bound(p.timestamps, p.timestamps + p.events, ts - bbo_lookback_ns),
             std::upper_bound(p.timestamps, p.timestamps + p.events, p.submit_timestamps[old]));
         const auto last = std::upper_bound(p.timestamps, p.timestamps + p.events, std::min(ts, p.terminal_timestamps[old]));
         if (last > first && static_cast<std::uint64_t>(last - first) > static_cast<std::uint64_t>(p.cache_budget / 32)) {
@@ -1160,10 +1204,8 @@ private:
         }
         for (auto at = first; at < last; ++at) {
             const auto event = at - p.timestamps;
+            if (!eligible_bbo_quote(p, event, old, seq, buy)) continue;
             const auto shock = p.sequences[event];
-            if (((p.changed[event] == buy) != p.own) || !(buy ? p.old_price[old] < p.ask[event] : p.old_price[old] > p.bid[event])
-                || p.submit_sequences[old] >= shock || shock >= seq
-                || (std::isfinite(p.terminal_sequences[old]) && shock > p.terminal_sequences[old])) continue;
             const auto wall = static_cast<double>(ts - *at) / 1e9;
             const auto gap = static_cast<double>(seq - shock - 1);
             events_.push_back(event);
@@ -1317,6 +1359,16 @@ OpeningBboMatches opening_bbo_matches(std::span<const Event> events, const Repla
                 submit_sequence.data(), terminal_sequence.data(), submit_price.data(), changed.data(), is_limit.data(),
                 &profile};
         }
+        std::array<std::vector<std::int64_t>, 2> first_quotes;
+        std::vector<std::int64_t> first_either;
+        if (response.production_math) {
+            for (std::size_t i = 0; i < specs.size(); ++i) {
+                first_quotes[i] = earliest_bbo_quotes(specs[i], stock, options.wall_limit_ns);
+            }
+            first_either.resize(first_quotes[0].size());
+            std::transform(first_quotes[0].begin(), first_quotes[0].end(), first_quotes[1].begin(), first_either.begin(),
+                [](auto own, auto opposite) { return std::min(own, opposite); });
+        }
         const auto process = [&](std::span<const BboSpec> specifications, std::size_t first_factor, const Side* partition) {
             with_candidate_cursor(stock, options, [&](CandidateCursor& cursor) {
                 const std::uint8_t display = 0;
@@ -1326,11 +1378,18 @@ OpeningBboMatches opening_bbo_matches(std::span<const Event> events, const Repla
                 CandidateCounts counts{};
                 if (response.production_math) {
                     std::array<OpeningBboWindow, 2> kernels;
+                    const auto& earliest = specifications.size() == 1 ? first_quotes[first_factor] : first_either;
                     scan_opening_pair_components(cursor, spec, counts, [&](const auto& row, const auto& score, double chase) {
+                        ++result.scored_candidates;
+                        const auto time = std::min(cursor.p.integer[StockColumns::cancel_time][row.cancel],
+                            cursor.p.integer[StockColumns::submit_time][row.replacement]);
                         for (std::size_t i = 0; i < specifications.size(); ++i) {
-                            kernels[i].consume(*reducer.bbos[i], cursor.p, row, score.score, chase);
+                            if (first_quotes[first_factor + i][row.cancel] <= time) {
+                                kernels[i].consume(*reducer.bbos[i], cursor.p, row, score.score, chase);
+                            }
                         }
-                    }, response.price, partition);
+                    }, response.price, partition, earliest);
+                    result.enumerated_candidates += counts[13];
                 } else {
                     cursor.advance(INT64_MAX, counts.data(), [&](const CandidateRow& row, std::int64_t) {
                         reducer.local.consume(row);
