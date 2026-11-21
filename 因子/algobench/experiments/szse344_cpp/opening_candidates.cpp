@@ -185,8 +185,6 @@ public:
     std::vector<std::int64_t> order_ahead, cancel_ahead, cancel_best;
     std::vector<std::int64_t> terminal_time, terminal_sequence;
     std::vector<double> marketability, execution_speed;
-    std::vector<CandidateQuantityLimits> quantity_limits;
-    double quantity_limits_fraction = -1.0;
     bool off_tick_axis = false;
     bool canonical_axis = false;
     bool aligned_clock = false;
@@ -420,9 +418,7 @@ auto with_prepared_candidate_cursor(const StockColumns& stock, const CandidateOp
         options.quantity_fraction, options.price_limit, integer.data(), floating.data(),
         stock.side.data(), stock.kind.data()};
     if (stock.off_tick_axis) validate_candidate_ticks(input);
-    const auto* limits = stock.quantity_limits.empty() || options.quantity_fraction != stock.quantity_limits_fraction
-        ? nullptr : stock.quantity_limits.data();
-    CandidateCursor cursor(input, stock.aligned_clock ? CandidateCursor::aligned_clock_seconds() : nullptr, limits);
+    CandidateCursor cursor(input, stock.aligned_clock ? CandidateCursor::aligned_clock_seconds() : nullptr);
     if (!stock.quantity_buckets.empty()) {
         cursor.select_window = [&](auto cancel, auto begin, auto end, auto& candidates) {
             return stock.quantity_buckets.select(stock.integer[StockColumns::axis], begin, end,
@@ -780,27 +776,13 @@ std::shared_ptr<const OpeningCandidateStock> prepare_opening_candidate_stock(std
     options.capture_fifo = true;
     auto stock = prepare(events, plan, day, options, &spec, true, true, true);
     prepare_candidate_windows(stock, options);
-    if (!options.full_enumeration_audit && options.quantity_fraction >= 0.0) {
+    if (!options.full_enumeration_audit && options.event_limit < 0 &&
+            options.quantity_fraction >= 0.0 && options.quantity_fraction <= .25) {
         const auto& lower = stock.integer[StockColumns::window_start];
         const auto& upper = stock.integer[StockColumns::window_end];
         const auto windows = std::inner_product(upper.begin(), upper.end(), lower.begin(), INT64_C(0),
             std::plus{}, std::minus{});
-        if (windows >= 128000) {
-            const auto& cancelled = stock.floating[StockColumns::cancel_qty];
-            const auto& remaining = stock.floating[StockColumns::remaining_before];
-            const auto multiplier = 1.0 + options.quantity_fraction;
-            stock.quantity_limits.resize(cancelled.size());
-            stock.quantity_limits_fraction = options.quantity_fraction;
-            for (std::size_t i = 0; i < cancelled.size(); ++i) {
-                if (cancelled[i] > 0.0 && remaining[i] > 0.0) {
-                    const auto first = CandidateQuantityInterval::from_reference(cancelled[i], multiplier);
-                    const auto second = remaining[i] == cancelled[i] ? first
-                        : CandidateQuantityInterval::from_reference(remaining[i], multiplier);
-                    stock.quantity_limits[i] = {first, second};
-                }
-            }
-        }
-        if (options.event_limit < 0 && options.quantity_fraction <= .25 && windows >= 250000) {
+        if (windows >= 250000) {
             stock.quantity_buckets.build(stock.integer[StockColumns::axis], stock.floating[StockColumns::submit_qty]);
         }
     }
@@ -1272,7 +1254,7 @@ OpeningImpactResponses opening_impact_responses(std::span<const Event> events, c
     return with_prepared_candidate_cursor(stock, options, [&](const CandidateCursor& cursor) {
         const auto run_part = [&](std::int64_t first, std::int64_t last, std::int64_t shards) {
             ImpactPart output;
-            CandidateCursor shard(cursor.p, cursor.clock_seconds, cursor.quantity_limits);
+            CandidateCursor shard(cursor.p, cursor.clock_seconds);
             shard.select_window = cursor.select_window;
             auto reducer = inputs.bind(shard, spec, response, first, last, shards);
             shard.cancel = first;
@@ -1383,7 +1365,7 @@ OpeningRepostFactors opening_repost_factors(std::span<const Event> events, const
     const auto score = [&](const CandidateCursor& input, std::int64_t first, std::int64_t last, std::int64_t shards) {
         Part part;
         part.orders = shards == 1 ? std::move(orders) : orders;
-        CandidateCursor cursor(input.p, input.clock_seconds, input.quantity_limits);
+        CandidateCursor cursor(input.p, input.clock_seconds);
         cursor.select_window = input.select_window;
         auto impacts = impact_inputs ? impact_inputs->bind(cursor, impact_signature, impact_links->options,
             first, last, shards) : nullptr;
@@ -2515,7 +2497,7 @@ TemplateActions opening_template_actions(std::span<const Event> events, const Re
         const auto workers = std::min<std::int64_t>(8, overhead / 4096);
         return score_cancel_shards(cursor.p, idle_slots, workers, "template_workers",
             [&](auto first, auto last, auto parts) {
-                CandidateCursor shard(cursor.p, cursor.clock_seconds, cursor.quantity_limits);
+                CandidateCursor shard(cursor.p, cursor.clock_seconds);
                 shard.select_window = cursor.select_window;
                 shard.cancel = first;
                 shard.stop = last;
