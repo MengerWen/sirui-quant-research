@@ -10,10 +10,14 @@ from algobench.formal_model328_sources import merge_factor_sources, publish_sour
 from algobench.formal_production_audit import read_accepted_day_audit
 
 
+class _ExperimentPublication(ObjectPublication):
+    native_parquet_uploads = True
+
+
 def publish_experiment_panels(target, hot, *, day, manifest, scientific_identity, execution,
                               panels, audits, merged, order_maxima_path, f40_audit_path, production_audit, evidence, resources,
                               validate_readback, started):
-    account = ObjectPublication("/home/wangly/hdd-store", "sirui-wangly/wangly", native_control_reads=True)
+    account = _ExperimentPublication("/home/wangly/hdd-store", "sirui-wangly/wangly", native_control_reads=True)
     namespace = Path(account.mount_root) / "outputs/sirui/published/szse-model328-factor-bank/szse344-cpp-20261120-01a1f4b7"
     target = Path(target)
     if target.parent != namespace or not target.name.startswith("native-panel-"):

@@ -17,6 +17,7 @@ from concurrent.futures import ThreadPoolExecutor
 from collections import deque, OrderedDict
 from copy import deepcopy
 from threading import Lock
+from typing import ClassVar
 from .object_reference_barrier import publication_operation
 
 
@@ -77,6 +78,7 @@ class ObjectPublication:
     executable: str = "mc"
     single_put_max_bytes: int = 512 * 1024**2
     native_control_reads: bool = False
+    native_parquet_uploads: ClassVar[bool] = False
 
     @classmethod
     def for_path(cls, path):
@@ -95,6 +97,8 @@ class ObjectPublication:
             raise ValueError("single PUT byte limit must be between zero and five GiB")
         if type(self.native_control_reads) is not bool:
             raise ValueError("native object control reads must be a boolean")
+        if self.native_parquet_uploads and not self.native_control_reads:
+            raise ValueError("native Parquet uploads require the native object reader")
 
     @lru_cache(maxsize=8)
     def _native_reader(self):
@@ -297,16 +301,22 @@ class ObjectPublication:
 
     @publication_operation
     def upload(self, source, target):
-        if (self.native_control_reads and Path(source).suffix in {'.json', '.jsonl', '.log'}
-                and Path(target).suffix == Path(source).suffix and Path(source).stat().st_size <= 4 * 1024**2):
-            self._native_reader().upload_control_file(source, target)
-            return
+        source = Path(source)
+        parquet_limit = min(16 * 1024**2, self.single_put_max_bytes)
+        if self.native_control_reads and Path(target).suffix == source.suffix:
+            if source.suffix in {'.json', '.jsonl', '.log'} and source.stat().st_size <= 4 * 1024**2:
+                self._native_reader().upload_control_file(source, target)
+                return
+            if (self.native_parquet_uploads and parquet_limit and source.suffix == '.parquet'
+                    and source.stat().st_size <= parquet_limit):
+                self._native_reader().upload_parquet_file(source, target)
+                return
         attributes = f"uid={os.getuid()};gid={os.getgid()};mode={stat.S_IFREG | 0o600}"
         arguments = [self.executable, "cp", "--quiet", "--attr", attributes]
         # 单日组件已有独立的大小准入及完整 GET/SHA；小对象不需要分片会话。
-        if self.single_put_max_bytes and Path(source).stat().st_size <= self.single_put_max_bytes:
+        if self.single_put_max_bytes and source.stat().st_size <= self.single_put_max_bytes:
             arguments.append("--disable-multipart")
-        result = subprocess.run([*arguments, str(Path(source).absolute()), self.target(target)],
+        result = subprocess.run([*arguments, str(source.absolute()), self.target(target)],
             stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
         if result.returncode:
             raise RuntimeError(f"object publication upload failed: {target}")
@@ -324,17 +334,28 @@ class _ObjectControlReader:
         return self.publication.target(path).split("/", 2)[2]
 
     def upload_control_file(self, source, target):
-        key = self.key(target)
         content_types = {'.json': 'application/json', '.jsonl': 'application/x-ndjson', '.log': 'text/plain'}
         suffix = Path(source).suffix
         if suffix not in content_types or Path(target).suffix != suffix:
             raise ValueError("native control publication requires matching JSON, JSONL or log paths")
+        self._upload_file(source, target, content_types[suffix], 4 * 1024**2,
+                          "native control publication exceeds four MiB")
+
+    def upload_parquet_file(self, source, target):
+        if Path(source).suffix != '.parquet' or Path(target).suffix != '.parquet':
+            raise ValueError("native Parquet publication requires matching Parquet paths")
+        self._upload_file(source, target, "application/vnd.apache.parquet",
+                          min(16 * 1024**2, self.publication.single_put_max_bytes),
+                          "native Parquet publication exceeds the configured single PUT limit")
+
+    def _upload_file(self, source, target, content_type, max_bytes, oversize_message):
+        key = self.key(target)
         with Path(source).open("rb") as handle:
-            data = handle.read(4 * 1024**2 + 1)
-        if len(data) > 4 * 1024**2:
-            raise ValueError("native control publication exceeds four MiB")
+            data = handle.read(max_bytes + 1)
+        if len(data) > max_bytes:
+            raise ValueError(oversize_message)
         with self.objects.request("PUT", "/"+self.bucket+"/" + key, data=data,
-                headers={"Content-Type": content_types[suffix], "x-amz-meta-uid": str(os.getuid()),
+                headers={"Content-Type": content_type, "x-amz-meta-uid": str(os.getuid()),
                     "x-amz-meta-gid": str(os.getgid()), "x-amz-meta-mode": str(stat.S_IFREG | 0o600)}) as response:
             response.read()
 

@@ -105,6 +105,52 @@ def test_native_control_publication_preserves_bytes_and_owned_object_metadata(tm
     assert not calls
 
 
+def test_native_parquet_upload_respects_single_put_limit(tmp_path, monkeypatch):
+    import io
+    import stat
+    from contextlib import contextmanager
+    from types import SimpleNamespace
+    import algobench.artifact_io as module
+
+    monkeypatch.setattr(module.os, "getuid", lambda: 123, raising=False)
+    monkeypatch.setattr(module.os, "getgid", lambda: 456, raising=False)
+    native_calls, cli_calls = [], []
+
+    class Objects:
+        @contextmanager
+        def request(self, method, path, **kwargs):
+            native_calls.append((method, path, kwargs))
+            yield io.BytesIO(b"")
+
+    monkeypatch.setattr(module.ObjectPublication, "_native_reader",
+        lambda self: module._ObjectControlReader(self, Objects()))
+    def cli(argv, **kwargs):
+        cli_calls.append(argv)
+        return SimpleNamespace(returncode=0)
+    monkeypatch.setattr(module.subprocess, "run", cli)
+    source = tmp_path / "local.parquet"
+    target = tmp_path / "accepted/day.parquet"
+    bound = 12
+    source.write_bytes(b"PAR1testPAR1")
+    class NativeParquetPublication(module.ObjectPublication):
+        native_parquet_uploads = True
+
+    default = module.ObjectPublication(str(tmp_path), "alias/wangly", native_control_reads=True)
+    enabled = NativeParquetPublication(str(tmp_path), "alias/wangly", single_put_max_bytes=bound, native_control_reads=True)
+    default.upload(source, target)
+    assert len(cli_calls) == 1 and not native_calls
+    enabled.upload(source, target)
+    method, path, values = native_calls.pop()
+    assert (method, path, values["data"]) == ("PUT", "/wangly/accepted/day.parquet", source.read_bytes())
+    assert values["headers"] == {"Content-Type": "application/vnd.apache.parquet", "x-amz-meta-uid": "123",
+        "x-amz-meta-gid": "456", "x-amz-meta-mode": str(stat.S_IFREG | 0o600)}
+    source.write_bytes(b"x" * (bound + 1))
+    enabled.upload(source, target)
+    assert len(cli_calls) == 2 and "--disable-multipart" not in cli_calls[-1] and not native_calls
+    with pytest.raises(ValueError, match="single PUT limit"):
+        enabled._native_reader().upload_parquet_file(source, target)
+
+
 def test_native_control_reader_uses_publication_mapping_for_all_bound_inputs(tmp_path, monkeypatch):
     import sys
     from types import SimpleNamespace
