@@ -1606,22 +1606,8 @@ public:
     std::int64_t action_hits() const { return action_hits_; }
 
     template<class Emit>
-    void consume(const BboSpec& p, const CandidateStock& stock, const PairResponseInput& row, double score, double chase,
-                 const Emit& emit) {
-        const auto old = stock.integer[4][row.cancel];
-        // 报价强度、时间衰减和追单/退让幅度均至多为 1。
-        if (!p.is_limit[old] || !(p.old_price[old] > 0.0) || !std::isfinite(score) || !(score > p.penalty)) return;
-        const auto directed = std::isfinite(row.directed_price) ? row.directed_price : 0.0;
-        const auto qty = stock.floating[10][row.cancel];
-        const auto reduction = qty > 0.0 ? std::max(qty - stock.floating[0][row.replacement], 0.0) / qty : 0.0;
-        const auto retreat = std::max(1.0 - std::exp(-std::max(-directed, 0.0) / p.profile->price),
-            1.0 - std::exp(-reduction / p.profile->quantity));
-        const std::array amplitude{std::isfinite(chase) ? std::clamp(score * chase, 0.0, 1.0) : 0.0,
-                                   std::clamp(score * retreat, 0.0, 1.0)};
-        if (amplitude[0] <= p.penalty && amplitude[1] <= p.penalty) return;
-        const bool buy = stock.side[old] == 1;
-        const auto ts = std::min(stock.integer[6][row.cancel], stock.integer[2][row.replacement]);
-        const auto seq = std::min(stock.integer[5][row.cancel], stock.integer[1][row.replacement]);
+    void consume(const BboSpec& p, const PairResponseInput& row, std::int64_t old, std::int64_t ts,
+        std::int64_t seq, bool buy, const std::array<double, 2>& amplitude, const Emit& emit) {
         const bool repeated = std::tie(old, ts, seq) == std::tie(old_, time_, sequence_);
         if (!repeated) prepare(p, old, ts, seq, buy);
         const auto kind_at = [&](std::size_t position) {
@@ -2175,7 +2161,27 @@ OpeningBboMatches opening_bbo_matches(std::span<const Event> events, const Repla
                         std::osyncstream(std::clog) << "SZSE344_BBO_WORKERS " << static_cast<int>(*partition) << " "
                             << first_factor << " " << shard_count << std::endl;
                     }
+                    const auto& earliest = specifications.size() == 1 ? first_quotes[first_factor] : first_either;
+                    const auto& settings = specifications.front();
                     const auto consume = [&](GraphShard& shard, const PairResponseInput& row, double score, double chase) {
+                        const auto old = cursor.p.integer[StockColumns::cancel_owner][row.cancel];
+                        if (!settings.is_limit[old] || !(settings.old_price[old] > 0.0)
+                                || !std::isfinite(score) || !(score > settings.penalty)) return;
+                        const auto time = std::min(cursor.p.integer[StockColumns::cancel_time][row.cancel],
+                            cursor.p.integer[StockColumns::submit_time][row.replacement]);
+                        const auto directed = std::isfinite(row.directed_price) ? row.directed_price : 0.0;
+                        const auto quantity = cursor.p.floating[StockColumns::remaining_before][row.cancel];
+                        const auto submitted = cursor.p.floating[StockColumns::submit_qty][row.replacement];
+                        const auto reduction = quantity > 0.0 ? std::max(quantity - submitted, 0.0) / quantity : 0.0;
+                        const auto retreat = std::max(1.0 - std::exp(-std::max(-directed, 0.0) / settings.profile->price),
+                            1.0 - std::exp(-reduction / settings.profile->quantity));
+                        // Both quote sides use the same action and differ only in their quote windows.
+                        const std::array amplitude{std::isfinite(chase) ? std::clamp(score * chase, 0.0, 1.0) : 0.0,
+                                                   std::clamp(score * retreat, 0.0, 1.0)};
+                        if (amplitude[0] <= settings.penalty && amplitude[1] <= settings.penalty) return;
+                        const auto sequence = std::min(cursor.p.integer[StockColumns::cancel_seq][row.cancel],
+                            cursor.p.integer[StockColumns::submit_seq][row.replacement]);
+                        const bool buy = cursor.p.side[old] == 1;
                         const auto admit = [&](std::int64_t extra) {
                             if (cache_actions) extra += static_cast<std::int64_t>(specifications.size()) * OpeningBboWindow::action_cache_bytes;
                             for (const auto& graph : shard.graphs) extra += graph.retained();
@@ -2184,11 +2190,9 @@ OpeningBboMatches opening_bbo_matches(std::span<const Event> events, const Repla
                                 throw OpeningBboGraphBudget("opening BBO compact graphs exceed the recorded byte budget");
                             }
                         };
-                        const auto time = std::min(cursor.p.integer[StockColumns::cancel_time][row.cancel],
-                            cursor.p.integer[StockColumns::submit_time][row.replacement]);
                         for (std::size_t i = 0; i < specifications.size(); ++i) {
                             if (first_quotes[first_factor + i][row.cancel] <= time) {
-                                shard.kernels[i].consume(specifications[i], cursor.p, row, score, chase,
+                                shard.kernels[i].consume(specifications[i], row, old, time, sequence, buy, amplitude,
                                     [&](auto event, const auto& edge, auto value, auto ts, auto seq) {
                                         shard.graphs[i].insert(event, edge, value, ts, seq, admit);
                                     });
@@ -2222,7 +2226,6 @@ OpeningBboMatches opening_bbo_matches(std::span<const Event> events, const Repla
                         }
                         return info;
                     };
-                    const auto& earliest = specifications.size() == 1 ? first_quotes[first_factor] : first_either;
                     std::int64_t scored = 0;
                     scan_opening_pair_components(cursor, spec, counts, [&](const auto& candidate, const auto& score, double chase) {
                         const auto& row = candidate.response;
