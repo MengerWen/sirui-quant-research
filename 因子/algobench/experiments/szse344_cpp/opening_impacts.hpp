@@ -59,10 +59,6 @@ struct PurposeMarketEvidence {
     bool recovery_observed, shock_feed_known;
 };
 
-std::vector<PurposeMarketEvidence> build_opening_purpose_market(std::span<const Event> events,
-    const ReplayPlan& plan, std::int64_t day, std::span<const PurposeMarketInput> orders,
-    double tick, double wall, double event_scale, double depletion_scale);
-
 struct OpeningOrderContext {
     std::int64_t order_id;
     std::array<double, 28> values;
@@ -73,6 +69,15 @@ struct OpeningContextOptions {
     double tick, best_depth_scale, marketability_scale, book_decay_scale,
         wall_scale, event_scale, power, depth_consumption_scale, sweep_scale;
 };
+
+struct OpeningOrderMarket {
+    std::vector<OpeningOrderContext> contexts;
+    std::vector<PurposeMarketEvidence> purposes;
+};
+
+OpeningOrderMarket build_opening_order_market(std::span<const Event> events,
+    const ReplayPlan& plan, std::int64_t day, const OpeningContextOptions& options,
+    std::span<const PurposeMarketInput> purposes, double depletion_scale);
 
 std::vector<OpeningOrderContext> build_opening_order_contexts(std::span<const Event> events,
     const ReplayPlan& plan, std::int64_t day, const OpeningContextOptions& options);

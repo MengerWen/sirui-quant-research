@@ -275,20 +275,19 @@ using PurposeColumns = decltype(ProxyColumns::purposes);
 constexpr auto purpose_count = opening_purpose_columns.size();
 constexpr auto nan = std::numeric_limits<double>::quiet_NaN();
 
-PurposeColumns reduce_purposes(std::span<const Event> events, const ReplayPlan& plan, std::int64_t day,
-    std::span<const OpeningScoredOrder> orders, std::span<const OpeningOrderContext> contexts,
-    std::span<const MechanismRow> mechanisms, const OpeningContextOptions& options,
-    std::span<const OpeningRetreat> retreat, double depletion_scale) {
-    PurposeColumns result{};
-    if (orders.empty()) {
-        for (auto& side : result) side.fill(nan);
-        return result;
-    }
+struct PurposeRequests {
+    std::vector<PurposeMarketInput> requests;
+    std::vector<double> retreat_scores;
+};
+
+PurposeRequests prepare_purpose_requests(std::span<const Event> events, const ReplayPlan& plan, std::int64_t day,
+    std::span<const OpeningScoredOrder> orders, std::span<const MechanismRow> mechanisms,
+    std::span<const OpeningRetreat> retreat) {
     const auto start = day + open;
     std::unordered_map<std::int64_t, std::size_t> by_id;
-    std::vector<PurposeMarketInput> requests(orders.size());
+    PurposeRequests output{std::vector<PurposeMarketInput>(orders.size()), std::vector<double>(orders.size())};
+    auto& [requests, retreat_scores] = output;
     std::vector<bool> cancelled(orders.size());
-    std::vector<double> retreat_scores(orders.size());
     std::vector<std::int64_t> retreat_time(orders.size(), std::numeric_limits<std::int64_t>::max());
     for (std::size_t i = 0; i < orders.size(); ++i) by_id.emplace(orders[i].id, i);
     for (std::size_t i = 0; i < events.size(); ++i) {
@@ -312,8 +311,20 @@ PurposeColumns reduce_purposes(std::span<const Event> events, const ReplayPlan& 
     for (std::size_t i = 0; i < orders.size(); ++i) {
         if (retreat_scores[i] > mechanisms[i].family[0]) requests[i].action_time = retreat_time[i];
     }
-    const auto market = build_opening_purpose_market(events, plan, day, requests, options.tick, options.wall_scale,
-        options.event_scale, depletion_scale);
+    return output;
+}
+
+PurposeColumns reduce_purposes(std::span<const OpeningScoredOrder> orders, std::span<const OpeningOrderContext> contexts,
+    std::span<const MechanismRow> mechanisms, std::span<const PurposeMarketEvidence> market,
+    std::span<const double> retreat_scores) {
+    PurposeColumns result{};
+    if (orders.empty()) {
+        for (auto& side : result) side.fill(nan);
+        return result;
+    }
+    if (market.size() != orders.size() || retreat_scores.size() != orders.size()) {
+        throw std::logic_error("opening purpose market evidence differs from scored orders");
+    }
     std::array<std::array<std::vector<double>, purpose_count>, 2> columns;
     std::array<std::array<std::vector<double>, 4>, 2> joint;
     std::array<std::vector<double>, 2> all_pressures;
@@ -386,7 +397,10 @@ ProxyColumns reduce_opening_proxies(std::span<const Event> events, const ReplayP
     std::span<const OpeningScoredOrder> orders, const OpeningContextOptions& context_options, double lambda_rv,
     std::span<const OpeningRetreat> retreat, double depletion_scale) {
     const auto mechanisms = opening_mechanisms(orders);
-    const auto contexts = build_opening_order_contexts(events, plan, day, context_options);
+    const auto purpose = depletion_scale > 0.0 && !orders.empty()
+        ? prepare_purpose_requests(events, plan, day, orders, mechanisms, retreat) : PurposeRequests{};
+    const auto [contexts, market_purposes] = build_opening_order_market(events, plan, day, context_options,
+        purpose.requests, depletion_scale);
     const auto windows = opening_window_states(events, plan, day, context_options.tick, lambda_rv);
     if (orders.size() != contexts.size()) throw std::logic_error("opening context axis size differs from scored orders");
     ProxyColumns result{};
@@ -418,7 +432,7 @@ ProxyColumns reduce_opening_proxies(std::span<const Event> events, const ReplayP
         }
     }
     if (depletion_scale > 0.0) {
-        result.purposes = reduce_purposes(events, plan, day, orders, contexts, mechanisms, context_options, retreat, depletion_scale);
+        result.purposes = reduce_purposes(orders, contexts, mechanisms, market_purposes, purpose.retreat_scores);
     }
     return result;
 }

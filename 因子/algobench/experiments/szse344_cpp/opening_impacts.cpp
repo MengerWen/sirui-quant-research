@@ -591,20 +591,16 @@ OpeningOrderContext score_context(const Event& event, const Order& info, const O
 }
 }  // namespace
 
-std::vector<PurposeMarketEvidence> build_opening_purpose_market(std::span<const Event> events,
-    const ReplayPlan& plan, std::int64_t day, std::span<const PurposeMarketInput> orders,
-    double tick, double wall, double event_scale, double depletion_scale) {
-    using Strength = std::array<double, 5>;
-    constexpr std::size_t liquidity = 0, widening = 1, volatility = 2, imbalance = 3, directional = 4;
-    constexpr auto absent = std::numeric_limits<std::size_t>::max();
-    for (auto scale : {tick, wall, event_scale, depletion_scale}) {
-        if (!std::isfinite(scale) || scale <= 0.0) throw std::invalid_argument("opening purpose scales must be positive");
-    }
-    opening_math::require_frozen_svml();
-    std::vector<PurposeMarketEvidence> output(orders.size());
-    std::vector<std::size_t> order_offsets, first_cancel(plan.orders.size(), absent);
+namespace {
+struct PurposeObservations {
+    static constexpr auto absent = std::numeric_limits<std::size_t>::max();
+    std::vector<std::size_t> order_offsets, first_cancel;
     std::vector<double> visible_qty, endpoint;
-    const auto visible = [](const auto& book, const Event& event, const Order& order) {
+
+    explicit PurposeObservations(std::size_t order_slots) : first_cancel(order_slots, absent) {}
+
+    template<class Book>
+    static double visible(const Book& book, const Event& event, const Order& order) {
         if (order.type == OrderType::market) return 0.0;
         if (book.empty()) return missing;
         const auto price = order.type == OrderType::own_best ? book.begin()->first : event.price;
@@ -614,32 +610,42 @@ std::vector<PurposeMarketEvidence> build_opening_purpose_market(std::span<const 
             if (order.side == Side::buy ? price < boundary : price > boundary) return 0.0;
         }
         return static_cast<double>(projects_opening_quantity(order) ? order.initial_quantity : event.quantity);
-    };
-    const auto tape = prestate(events, plan, day,
-        [&](auto index, auto offset, const OpeningReplay& replay, const Snapshot&) {
-            const auto& event = events[index];
-            const auto owner = plan.slots[index].first;
-            if (event.kind == Kind::order) {
-                if (order_offsets.size() >= orders.size() || orders[order_offsets.size()].order_id != event.id) {
-                    throw std::logic_error("opening purpose market order identity differs");
-                }
-                const auto& order = plan.orders[owner];
-                order_offsets.push_back(offset);
-                visible_qty.push_back(order.side == Side::buy ? visible(replay.depth().bids, event, order)
-                    : visible(replay.depth().asks, event, order));
-            } else if (event.kind == Kind::cancel && first_cancel[owner] == absent) {
-                first_cancel[owner] = offset;
+    }
+
+    void observe(const Event& event, const Order& order, const DepthState& depth, std::size_t owner,
+        std::size_t offset, std::span<const PurposeMarketInput> requests) {
+        if (event.kind == Kind::order) {
+            if (order_offsets.size() >= requests.size() || requests[order_offsets.size()].order_id != event.id) {
+                throw std::logic_error("opening purpose market order identity differs");
             }
-        },
-        [&](const DepthState& depth) {
-            if (depth.bids.empty() || depth.asks.empty()) {
-                endpoint.push_back(missing);
-                return;
-            }
-            const auto [bid, bid_qty] = *depth.bids.begin();
-            const auto [ask, ask_qty] = *depth.asks.begin();
-            endpoint.push_back(microprice({bid, bid_qty, 0}, {ask, ask_qty, 0}));
-        });
+            order_offsets.push_back(offset);
+            visible_qty.push_back(order.side == Side::buy ? visible(depth.bids, event, order)
+                : visible(depth.asks, event, order));
+        } else if (event.kind == Kind::cancel && first_cancel[owner] == absent) {
+            first_cancel[owner] = offset;
+        }
+    }
+
+    void observe_after(const DepthState& depth) {
+        if (depth.bids.empty() || depth.asks.empty()) {
+            endpoint.push_back(missing);
+            return;
+        }
+        const auto [bid, bid_qty] = *depth.bids.begin();
+        const auto [ask, ask_qty] = *depth.asks.begin();
+        endpoint.push_back(microprice({bid, bid_qty, 0}, {ask, ask_qty, 0}));
+    }
+};
+
+std::vector<PurposeMarketEvidence> reduce_opening_purpose_market(std::span<const Event> events,
+    const ReplayPlan& plan, std::int64_t day, std::span<const Snapshot> tape, const PurposeObservations& observations,
+    std::span<const PurposeMarketInput> orders, double tick, double wall, double event_scale,
+    double depletion_scale, std::span<double> jumps) {
+    using Strength = std::array<double, 5>;
+    constexpr std::size_t liquidity = 0, widening = 1, volatility = 2, imbalance = 3, directional = 4;
+    constexpr auto absent = PurposeObservations::absent;
+    std::vector<PurposeMarketEvidence> output(orders.size());
+    const auto& [order_offsets, first_cancel, visible_qty, endpoint] = observations;
     if (order_offsets.size() != orders.size() || endpoint.size() != tape.size()) {
         throw std::logic_error("opening purpose scope differs from order or event axis");
     }
@@ -659,6 +665,7 @@ std::vector<PurposeMarketEvidence> build_opening_purpose_market(std::span<const 
     visit_impacts(events, plan, tape, [&](const OpeningImpact& at) {
         const auto& x = at.values;
         const auto side = at.response_side == Side::buy ? 0 : 1;
+        if (side == 0) jumps[strengths[side].size()] = x[11];
         strengths[side].push_back({std::max({x[4], x[5], x[1], x[8]}), x[8], x[11], x[10],
             std::max({x[5], x[9], x[10]})});
     });
@@ -786,9 +793,11 @@ std::vector<PurposeMarketEvidence> build_opening_purpose_market(std::span<const 
     }
     return output;
 }
+}  // namespace
 
-std::vector<OpeningOrderContext> build_opening_order_contexts(std::span<const Event> events,
-    const ReplayPlan& plan, std::int64_t day, const OpeningContextOptions& options) {
+OpeningOrderMarket build_opening_order_market(std::span<const Event> events,
+    const ReplayPlan& plan, std::int64_t day, const OpeningContextOptions& options,
+    std::span<const PurposeMarketInput> purposes, double depletion_scale) {
     opening_math::require_frozen_svml();
     for (const auto value : {options.tick, options.best_depth_scale, options.marketability_scale,
         options.book_decay_scale, options.wall_scale, options.event_scale, options.power,
@@ -798,10 +807,18 @@ std::vector<OpeningOrderContext> build_opening_order_contexts(std::span<const Ev
     std::vector<OrderObservation> orders;
     std::vector<std::size_t> position(plan.orders.size(), missing_order);
     TradeObservations trades;
+    const bool observe_purposes = !purposes.empty();
+    if (observe_purposes && (!std::isfinite(depletion_scale) || depletion_scale <= 0.0)) {
+        throw std::invalid_argument("opening purpose depletion scale must be positive");
+    }
+    PurposeObservations purpose_state(observe_purposes ? plan.orders.size() : 0);
+    ObservePoststate observe_after;
+    if (observe_purposes) observe_after = [&](const DepthState& depth) { purpose_state.observe_after(depth); };
     const auto tape = prestate(events, plan, day, [&](std::size_t event_no, std::size_t offset,
             const OpeningReplay& replay, const Snapshot&) {
         const auto& event = events[event_no];
         const auto [first, other] = plan.slots[event_no];
+        if (observe_purposes) purpose_state.observe(event, plan.orders[first], replay.depth(), first, offset, purposes);
         if (event.kind == Kind::order) {
             const auto bid = frontload(replay.depth().bids, options.tick, options.book_decay_scale);
             const auto ask = frontload(replay.depth().asks, options.tick, options.book_decay_scale);
@@ -816,21 +833,33 @@ std::vector<OpeningOrderContext> build_opening_order_contexts(std::span<const Ev
                 if (position[order] != missing_order) trades.add(position[order], events[plan.orders[order].event], event);
             }
         }
-    });
+    }, observe_after);
     const auto start = day + open;
     auto execution = execution_diagnostics(trades, orders.size(), start, options);
     const auto history = context_history(events, plan, tape, options.tick);
-    const auto jumps = opening_volatility_jumps(tape);
+    OpeningOrderMarket result;
+    std::vector<double> jumps;
+    if (observe_purposes) {
+        jumps.resize(tape.size());
+        result.purposes = reduce_opening_purpose_market(events, plan, day, tape, purpose_state, purposes,
+            options.tick, options.wall_scale, options.event_scale, depletion_scale, jumps);
+    } else {
+        jumps = opening_volatility_jumps(tape);
+    }
     const auto horizon = options.wall_scale * std::pow(-std::log(0.01), 1.0 / options.power);
     const auto latest = start + 300 * second - (horizon > 300.0 ? 300 * second + 1 : static_cast<std::int64_t>(horizon * 1e9));
-    std::vector<OpeningOrderContext> result;
-    result.reserve(orders.size());
+    result.contexts.reserve(orders.size());
     for (std::size_t i = 0; i < orders.size(); ++i) {
         const auto& order = orders[i];
         const auto& info = plan.orders[order.slot];
-        result.push_back(score_context(events[info.event], info, order, tape, history, jumps, execution[i], latest, options));
+        result.contexts.push_back(score_context(events[info.event], info, order, tape, history, jumps, execution[i], latest, options));
     }
     return result;
+}
+
+std::vector<OpeningOrderContext> build_opening_order_contexts(std::span<const Event> events,
+    const ReplayPlan& plan, std::int64_t day, const OpeningContextOptions& options) {
+    return build_opening_order_market(events, plan, day, options, {}, 0.0).contexts;
 }
 
 }  // namespace szse344
