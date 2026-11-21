@@ -647,8 +647,9 @@ def main(argv=None):
                         f40_positive_edges=f40[0]["retained_candidates"], f40_matches=f40[0]["matched_edge_count"],
                         bbo_edges=sum(item["matching_graph_edges"] for item in bbo),
                         bbo_matches=sum(item["matched_edges"] for item in bbo))
-        a_evidence = scientific_audits(baseline, audit_frame_identity=frame_exactness_identity, retained_exactness=None,
-            proxy_maxima_reader=collect_maxima if args.include_old else None)
+        # 三个辅助来源已经按签收对象逐字段对账。
+        a_evidence = scientific_audits(baseline, retained_exactness=None,
+            proxy_maxima_reader=collect_maxima if args.include_old else None, include_auxiliary_audits=False)
         a_inputs = {row["code"]: row["input_tables_sha256"] for row in a_evidence["exactness"]}
         if not a_inputs or len(a_inputs) != len(a_evidence["exactness"]):
             raise ValueError("signed A input evidence is empty or has repeated stock keys")

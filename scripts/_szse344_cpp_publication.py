@@ -1,4 +1,5 @@
 """Publish verified experiment panels through the frozen result reader's receipt contract."""
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 from algobench.artifact_io import ObjectPublication, publish_file
@@ -36,18 +37,21 @@ def publish_experiment_panels(target, hot, *, day, manifest, scientific_identity
     f40_target = maxima_target.with_name(f40_audit_path.name)
     f40_sha = publish_file(f40_audit_path, f40_target, object_publication=account,
                            remove_source=False, prepare_parent=False)
-    for source, panel in panels.items():
+    def publish_and_accept(source):
         verified = dict(scope=identity["acceptance_scope"], panels_exact=True,
                         comparison=evidence["sources"][source])
         if source == "old":
             verified["order_maxima"] = dict(path=str(maxima_target), sha256=maxima_sha)
             verified["f40_matching_digests"] = dict(path=str(f40_target), sha256=f40_sha)
             verified["production_audits"] = [production_audit]
-        receipt = publish_source(store, day, source, attempt, panel, audits[source], verified, execution, resources)
+        receipt = publish_source(store, day, source, attempt, panels[source], audits[source], verified, execution, resources)
         if source == "old":
             receipt["artifacts"].append(dict(role="order_maxima", path=str(maxima_target), sha256=maxima_sha))
             receipt["artifacts"].append(dict(role="f40_matching_digests", path=str(f40_target), sha256=f40_sha))
         store.accept(receipt)
+    # 每个来源写入独立目录，其各四个对象共用本日的 16 路上限。
+    with ThreadPoolExecutor(max_workers=4) as writers:
+        list(writers.map(publish_and_accept, panels))
     merged_receipt = merge_factor_sources(store, day, attempt, codes=codes, started=started)
     merged_artifact = next(row for row in merged_receipt["artifacts"] if row["role"] == "panel")
     validate_readback(merged, source_panel_frame(store, merged_artifact))

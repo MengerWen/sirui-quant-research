@@ -76,7 +76,8 @@ def finalize(args):
     return 0
 
 
-def scientific_audits(sample, *, audit_frame_identity=None, retained_exactness=False, proxy_maxima_reader=None):
+def scientific_audits(sample, *, audit_frame_identity=None, retained_exactness=False, proxy_maxima_reader=None,
+                      include_auxiliary_audits=True):
     from compare_formal_window_outputs import collect_evidence
     from algobench.formal_accepted_detail_retention import matches_identity
     publisher = ObjectPublication(**sample["object_publication"]) if sample.get("object_publication") else None
@@ -89,8 +90,9 @@ def scientific_audits(sample, *, audit_frame_identity=None, retained_exactness=F
                     expected_sha256=artifact["sha256"], maximum_bytes=64 * 1024**2)
                 return pd.read_parquet(path)
         return pd.read_parquet(artifact["path"])
+    sources = SOURCES if include_auxiliary_audits else ("old",)
     receipts = {name: read_json(Path(sample["output_root"]) / "day_receipts" / sample["date"] / name / "receipt.json")
-                for name in SOURCES}
+                for name in sources}
     old = receipts["old"]["artifacts"]
     source_manifest = next(row for row in old if row["role"] == "manifest")
     source_path = Path(source_manifest["path"])
@@ -127,7 +129,7 @@ def scientific_audits(sample, *, audit_frame_identity=None, retained_exactness=F
             panel_reader=(lambda path: read_frame(next(item for item in old_result["output_files"]
                 if Path(item["path"]) == path))) if publisher else None)
     result = {key:evidence[key] for key in ("exactness", "candidate_hash", "replacement_ids", "calibration", "label_boundary_counts")}
-    for name in SOURCES[1:]:
+    for name in sources[1:]:
         frame = read_frame(next(item for item in receipts[name]["artifacts"] if item["role"] == "audit"))
         frame = frame.sort_values(["date", "code"], kind="stable").reset_index(drop=True)
         result[name] = (audit_frame_identity(frame) if audit_frame_identity is not None else
