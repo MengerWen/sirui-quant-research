@@ -468,10 +468,15 @@ auto score_cancel_shards(const CandidateStock& stock, std::counting_semaphore<16
     return std::pair{std::move(bounds), std::move(parts)};
 }
 
+struct OpeningCandidateReplay {
+    std::vector<CandidateRow> rows;
+    CandidateCounts counts{};
+};
+
 template<class Consume>
 void scan_opening_pair_rows(CandidateCursor& cursor, std::span<const Signature> signatures,
     CandidateCounts& counts, const Consume& consume, double bbo_price = 0.0, const Side* partition = nullptr,
-    std::span<const std::int64_t> earliest_bbo = {}) {
+    std::span<const std::int64_t> earliest_bbo = {}, const OpeningCandidateReplay* replay = nullptr) {
 #ifdef SZSE344_DEPTH_SVML
     const auto* loops = matching_math_loops();
     if (!loops) throw std::runtime_error("opening pair scores require the frozen NumPy SVML backend");
@@ -550,11 +555,27 @@ void scan_opening_pair_rows(CandidateCursor& cursor, std::span<const Signature> 
         rows.push_back(row);
         if (rows.size() == tile_rows) flush();
     };
-    if (partition || !earliest_bbo.empty()) {
-        const auto belongs = [&](auto cancel) {
-            return (!partition || cursor.p.side[cursor.p.integer[4][cancel]] == static_cast<std::int8_t>(*partition))
-                && (earliest_bbo.empty() || earliest_bbo[cancel] <= cursor.p.integer[StockColumns::cancel_time][cancel]);
-        };
+    const auto belongs = [&](auto cancel) {
+        return (!partition || cursor.p.side[cursor.p.integer[StockColumns::cancel_owner][cancel]]
+                == static_cast<std::int8_t>(*partition))
+            && (earliest_bbo.empty() || earliest_bbo[cancel] <= cursor.p.integer[StockColumns::cancel_time][cancel]);
+    };
+    if (replay && cursor.cancel == 0 && cursor.stop == cursor.p.cancels) {
+        if (!partition && earliest_bbo.empty()) {
+            counts = replay->counts;
+            for (const auto& row : replay->rows) collect(row, 0);
+        } else if (bbo_price > 0.0) {
+            // The BBO telemetry consumes the eligible pair count before its row-level filters.
+            for (const auto& row : replay->rows) {
+                if (!belongs(row.cancel)) continue;
+                ++counts[13];
+                collect(row, 0);
+            }
+        } else {
+            throw std::logic_error("filtered opening candidate reuse requires a BBO consumer");
+        }
+        cursor.cancel = cursor.stop;
+    } else if (partition || !earliest_bbo.empty()) {
         // Restrict enumeration to whole cancellations so tiles keep their original pair order.
         for (std::int64_t begin = cursor.cancel, limit = cursor.stop; begin < limit;) {
             if (!belongs(begin)) { ++begin; continue; }
@@ -579,6 +600,7 @@ void scan_opening_pair_rows(CandidateCursor& cursor, std::span<const Signature> 
     static_cast<void>(bbo_price);
     static_cast<void>(partition);
     static_cast<void>(earliest_bbo);
+    static_cast<void>(replay);
     throw std::runtime_error("opening pair scores require the frozen NumPy SVML backend");
 #endif
 }
@@ -586,11 +608,11 @@ void scan_opening_pair_rows(CandidateCursor& cursor, std::span<const Signature> 
 template<class Consume>
 void scan_opening_pair_components(CandidateCursor& cursor, const Signature& signature,
     CandidateCounts& counts, const Consume& consume, double bbo_price = 0.0, const Side* partition = nullptr,
-    std::span<const std::int64_t> earliest_bbo = {}) {
+    std::span<const std::int64_t> earliest_bbo = {}, const OpeningCandidateReplay* replay = nullptr) {
     scan_opening_pair_rows(cursor, {&signature, 1}, counts,
         [&](const auto& row, const auto& scores, auto n, auto i, double chase) {
             consume(row, ScoreComponents{scores[i], scores[n + i], scores[2 * n + i], scores[3 * n + i]}, chase);
-        }, bbo_price, partition, earliest_bbo);
+        }, bbo_price, partition, earliest_bbo, replay);
 }
 
 CandidateScan scan_stock(StockColumns& stock, const CandidateOptions& options, const CandidateVisitor& visitor) {
@@ -713,9 +735,14 @@ std::vector<double> score_opening_batch(std::span<const CandidateEdge> edges,
 
 struct OpeningCandidateStock {
     StockColumns columns;
+    std::optional<OpeningCandidateReplay> replay;
 };
 
 namespace {
+
+const OpeningCandidateReplay* candidate_replay(const OpeningCandidateStock* stock) {
+    return stock && stock->replay ? &*stock->replay : nullptr;
+}
 
 template<class Build>
 const StockColumns& scoring_columns(const OpeningCandidateStock* shared, StockColumns& owned,
@@ -735,17 +762,34 @@ std::shared_ptr<const OpeningCandidateStock> prepare_opening_candidate_stock(std
     options.capture_fifo = true;
     auto stock = prepare(events, plan, day, options, &spec, true, true, true);
     prepare_candidate_windows(stock, options);
+    const auto& lower = stock.integer[StockColumns::window_start];
+    const auto& upper = stock.integer[StockColumns::window_end];
+    const auto windows = std::inner_product(upper.begin(), upper.end(), lower.begin(), INT64_C(0),
+        std::plus{}, std::minus{});
     if (!options.full_enumeration_audit && options.event_limit < 0 &&
-            options.quantity_fraction >= 0.0 && options.quantity_fraction <= .25) {
-        const auto& lower = stock.integer[StockColumns::window_start];
-        const auto& upper = stock.integer[StockColumns::window_end];
-        const auto windows = std::inner_product(upper.begin(), upper.end(), lower.begin(), INT64_C(0),
-            std::plus{}, std::minus{});
-        if (windows >= 250000) {
-            stock.quantity_buckets.build(stock.integer[StockColumns::axis], stock.floating[StockColumns::submit_qty]);
-        }
+            options.quantity_fraction >= 0.0 && options.quantity_fraction <= .25 && windows >= 250000) {
+        stock.quantity_buckets.build(stock.integer[StockColumns::axis], stock.floating[StockColumns::submit_qty]);
     }
-    return std::make_shared<OpeningCandidateStock>(OpeningCandidateStock{std::move(stock)});
+    std::optional<OpeningCandidateReplay> replay;
+    if (!options.full_enumeration_audit && !stock.off_tick_axis && windows >= 40000 && windows < 8000000) {
+        constexpr auto rows_limit = static_cast<std::int64_t>((16 * 1024 * 1024) / sizeof(CandidateRow));
+        OpeningCandidateReplay gathered;
+        gathered.rows.reserve(std::min(windows, rows_limit));
+        bool over_budget = false;
+        with_prepared_candidate_cursor(stock, options, [&](CandidateCursor& cursor) {
+            cursor.pause_after_row = [&] { return over_budget; };
+            cursor.advance<false>(INT64_MAX, gathered.counts.data(), [&](const CandidateRow& row, std::int64_t) {
+                if (gathered.rows.size() == static_cast<std::size_t>(rows_limit)) over_budget = true;
+                else gathered.rows.push_back(row);
+            });
+        });
+        if (std::getenv("SIRUI_SZSE344_TRACE_STAGES")) {
+            std::osyncstream(std::clog) << "SZSE344_CANDIDATE_REPLAY " << windows << ' '
+                << gathered.rows.size() << ' ' << !over_budget << std::endl;
+        }
+        if (!over_budget) replay.emplace(std::move(gathered));
+    }
+    return std::make_shared<OpeningCandidateStock>(OpeningCandidateStock{std::move(stock), std::move(replay)});
 }
 
 OpeningScores score_opening_edges(std::span<const CandidateEdge> edges, std::span<const std::byte> signature) {
@@ -1032,7 +1076,7 @@ OpeningRepostFactors opening_repost_factors(std::span<const Event> events, const
                     save(7, row, pure * (1.0 - std::exp(-std::max(directed, 0.0) / price_ticks)));
                 }
             }
-        });
+        }, 0.0, nullptr, {}, candidate_replay(prepared));
         close_group();
         return part;
     };
@@ -1384,7 +1428,7 @@ OpeningImpactResponses opening_impact_responses(std::span<const Event> events, c
                     scan_opening_pair_components(shard, spec, output.counts, [&](const auto& row, const auto& score, double) {
                         reducer.local.components[0] = score;
                         reducer.consume_responses(row);
-                    });
+                    }, 0.0, nullptr, {}, candidate_replay(prepared));
                 } else {
                     shard.advance(INT64_MAX, output.counts.data(), [&](const CandidateRow& row, std::int64_t) {
                         reducer.local.consume(row);
@@ -2145,7 +2189,7 @@ OpeningBboMatches opening_bbo_matches(std::span<const Event> events, const Repla
                             for (std::size_t i = 0; i < specifications.size(); ++i) stream << " " << retained(i)[0];
                             stream << std::endl;
                         }
-                    }, response.price, partition, earliest);
+                    }, response.price, partition, earliest, candidate_replay(prepared));
                     if (shard_count > 1 && scored % batch_size != 0) flush();
                     permits.reset();
                     if (trace) {
