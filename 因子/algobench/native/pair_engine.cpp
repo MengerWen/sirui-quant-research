@@ -1497,6 +1497,8 @@ struct NativePairPlan {
                 continue;
             }
             auto& winner = response_winners[i*stock.cancels+row.cancel];
+            // 开盘索引的冲击强度和衰减均在 [0,1]。同分仍走原查询和决胜。
+            if (reuse_action && winner.local.replacement >= 0 && score.score < winner.local.values[3]) continue;
             const auto& profile = action_profiles[p.profile];
             double best = -std::numeric_limits<double>::infinity();
             std::int64_t shock = -1, kind = -1;
@@ -1509,6 +1511,8 @@ struct NativePairPlan {
                     if (profile_components) ++response_work[3];
                     continue;
                 }
+                if (reuse_action && (consistency < best
+                        || (winner.local.replacement >= 0 && consistency < winner.local.values[3]))) continue;
                 if (profile_components) ++response_work[4];
                 auto* action_hit = reuse_action ? &response_action_hits[d[0]] : nullptr;
                 const auto hit = p.index->query_rule(left, right, ts, seq, side, d[0], old_id, new_id,

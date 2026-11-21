@@ -1087,7 +1087,8 @@ OpeningImpactResponses opening_impact_responses(std::span<const Event> events, c
             const TransformSpec empty{};
             const auto budget = response.memory_limit / 2;
             NativePairPlan reducer(cursor, 1, &spec, &display, nullptr, 0, nullptr, 0, nullptr, 0, &empty, budget);
-            reducer.bind_response({1, static_cast<std::int64_t>(groups.size()), &profile, groups.data()}, budget, true);
+            reducer.bind_response({1, static_cast<std::int64_t>(groups.size()), &profile, groups.data()}, budget,
+                response.production_math);
             if (response.production_math) {
                 scan_opening_pair_components(cursor, spec, result.counts, [&](const auto& row, const auto& score, double) {
                     reducer.local.components[0] = score;
