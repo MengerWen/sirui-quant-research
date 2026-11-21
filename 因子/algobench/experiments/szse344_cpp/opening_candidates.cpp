@@ -1190,6 +1190,10 @@ std::vector<std::int64_t> earliest_bbo_quotes(const BboSpec& spec, const StockCo
 
 class OpeningBboWindow {
 public:
+    explicit OpeningBboWindow(bool cache_actions) : actions_(cache_actions ? 1024 : 0) {}
+
+    std::int64_t action_hits() const { return action_hits_; }
+
     template<class Emit>
     void consume(const BboSpec& p, const CandidateStock& stock, const CandidateRow& row, double score, double chase,
                  const Emit& emit) {
@@ -1219,6 +1223,54 @@ public:
     }
 
 private:
+    struct ActionWeights {
+        std::int64_t time = INT64_MIN, sequence = INT64_MIN, first = -1;
+        bool prepared = false;
+        std::vector<double> values;
+    };
+
+    static double decay_argument(const BboSpec& p, std::int64_t time, std::int64_t sequence, std::int64_t event) {
+        const auto wall = static_cast<double>(time - p.timestamps[event]) / 1e9;
+        const auto gap = static_cast<double>(sequence - p.sequences[event] - 1);
+        return -.5 * weighted(wall / p.wall, p.power) - .5 * weighted(gap / p.event_scale, p.power);
+    }
+
+    const ActionWeights* cached_action(const BboSpec& p, std::int64_t ts, std::int64_t seq) {
+        if (actions_.empty()) return nullptr;
+        const auto key = mix_key(static_cast<std::uint64_t>(ts)) ^ mix_key(static_cast<std::uint64_t>(seq));
+        auto& action = actions_[key & (actions_.size() - 1)];
+        if (action.time != ts || action.sequence != seq) {
+            action.time = ts;
+            action.sequence = seq;
+            action.prepared = false;
+            action.values.clear();
+            return nullptr;
+        }
+        if (!action.prepared) {
+            action.prepared = true;
+            const auto first = std::lower_bound(p.timestamps, p.timestamps + p.events, ts - bbo_lookback_ns) - p.timestamps;
+            const auto last = std::upper_bound(p.timestamps, p.timestamps + p.events, ts) - p.timestamps;
+            constexpr std::int64_t maximum_quotes = 4096;
+            if (last == first || last - first > maximum_quotes) return nullptr;
+            action.first = first;
+            if (action.values.capacity() < static_cast<std::size_t>(last - first)) {
+                std::vector<double>(last - first).swap(action.values);
+            } else {
+                action.values.resize(last - first);
+            }
+            for (auto event = first; event < last; ++event) {
+                action.values[event - first] = p.sequences[event] < seq ? decay_argument(p, ts, seq, event) : 0.0;
+            }
+            opening_math::phase_exp(action.values);
+            for (auto event = first; event < last; ++event) {
+                action.values[event - first] = p.strength[event] * action.values[event - first];
+            }
+        }
+        if (action.values.empty()) return nullptr;
+        ++action_hits_;
+        return &action;
+    }
+
     void prepare(const BboSpec& p, std::int64_t old, std::int64_t ts, std::int64_t seq, bool buy) {
         events_.clear();
         weights_.clear();
@@ -1231,22 +1283,24 @@ private:
         if (last > first && static_cast<std::uint64_t>(last - first) > static_cast<std::uint64_t>(p.cache_budget / 32)) {
             throw std::length_error("opening BBO action window exceeds the recorded byte budget");
         }
+        const auto cached = last > first ? cached_action(p, ts, seq) : nullptr;
         for (auto at = first; at < last; ++at) {
             const auto event = at - p.timestamps;
             if (!eligible_bbo_quote(p, event, old, seq, buy)) continue;
-            const auto shock = p.sequences[event];
-            const auto wall = static_cast<double>(ts - *at) / 1e9;
-            const auto gap = static_cast<double>(seq - shock - 1);
             events_.push_back(event);
-            weights_.push_back(-.5 * weighted(wall / p.wall, p.power) - .5 * weighted(gap / p.event_scale, p.power));
+            weights_.push_back(cached ? cached->values[event - cached->first] : decay_argument(p, ts, seq, event));
         }
-        opening_math::phase_exp(weights_);
-        for (std::size_t i = 0; i < events_.size(); ++i) weights_[i] = p.strength[events_[i]] * weights_[i];
+        if (!cached) {
+            opening_math::phase_exp(weights_);
+            for (std::size_t i = 0; i < events_.size(); ++i) weights_[i] = p.strength[events_[i]] * weights_[i];
+        }
     }
 
     std::int64_t old_ = -1, time_ = 0, sequence_ = 0;
+    std::int64_t action_hits_ = 0;
     std::vector<std::int64_t> events_;
     std::vector<double> weights_;
+    std::vector<ActionWeights> actions_;
 };
 
 class OpeningBboEdges {
@@ -1527,7 +1581,8 @@ OpeningBboMatches opening_bbo_matches(std::span<const Event> events, const Repla
                     if (moves.size() > static_cast<std::size_t>(INT32_MAX)) {
                         throw std::length_error("opening BBO moves exceed native ranks");
                     }
-                    std::array<OpeningBboWindow, 2> kernels;
+                    const bool cache_actions = partition != nullptr;
+                    std::array kernels{OpeningBboWindow(cache_actions), OpeningBboWindow(false)};
                     std::vector<OpeningBboEdges> graphs;
                     graphs.reserve(specifications.size());
                     for (std::size_t i = 0; i < specifications.size(); ++i) graphs.emplace_back(cursor.p, budget / 128);
@@ -1556,7 +1611,9 @@ OpeningBboMatches opening_bbo_matches(std::span<const Event> events, const Repla
                         std::osyncstream stream(std::clog);
                         stream << "SZSE344_BBO_GRAPH " << first_factor << " "
                             << (partition ? static_cast<int>(*partition) : 0) << " " << elapsed;
-                        for (const auto& graph : graphs) stream << " " << graph.count << " " << graph.retained();
+                        for (std::size_t i = 0; i < graphs.size(); ++i) {
+                            stream << " " << graphs[i].count << " " << graphs[i].retained() << " " << kernels[i].action_hits();
+                        }
                         stream << std::endl;
                     }
                     for (auto& graph : graphs) graph.finish();
