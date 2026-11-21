@@ -1656,10 +1656,11 @@ def compare_bbo_matches(exe, day, code, tables, page_rows, *, gate, runtime, can
     from algobench.formal_pair_native import PairNativeExecution, _signature_parameter, pair_native_execution
     from algobench.formal_pair_native_bbo import NativeBboBundle
     from algobench.formal_pair_native_stock import NativeCandidateCursor, NativePairReducerPlan
-    from algobench.formal_pair_reducers import PairReductionPlan
+    from algobench.formal_pair_reducers import PairReducerSink, PairReductionPlan
     from algobench.formal_pairing import _prepare_pair_tick_projection, _prepare_spread_lookup
     from algobench.formal_price_units import resolve_quote_tick_metadata
     from algobench.formal_response_engine import build_pair_stock_context
+    from algobench.formal_pair_stream import produce_pair_candidate_stream
 
     started = time.perf_counter()
     specs = load_formal_evaluation_specs(
@@ -1688,22 +1689,32 @@ def compare_bbo_matches(exe, day, code, tables, page_rows, *, gate, runtime, can
     if len(reduction.signatures) != 1 or len(reduction.bbo_specs) != 2:
         raise ValueError("BBO contract must share one link signature across both specifications")
     inputs = BboResponseInputs(artifacts)
-    collectors = [BboResponseCollector(artifacts, spec.params, inputs=inputs) for spec in reduction.bbo_specs]
-    with pair_native_execution(PairNativeExecution(enabled=True, build_manifest=str(candidate_build))):
-        cursor = NativeCandidateCursor(orders, cancels, csr, order_segments=np.zeros(len(orders), np.int64),
-            cancel_segments=np.zeros(len(cancels), np.int64), cancel_spreads=spreads, tick_projection=ticks,
-            config=gate, full_enumeration_audit=False)
-        bundle = NativeBboBundle(cursor, reduction.signatures, reduction.bbo_specs, collectors)
-        reducer = NativePairReducerPlan(cursor, reduction.signatures, bbos=bundle, state_budget=1024**3)
-        try:
-            while not cursor.finished:
-                reducer.advance(1 << 24)
-            references = dict(zip((item.params.registered_logic for item in reduction.bbo_specs),
-                                  reducer.bbo_results(), strict=True))
-        finally:
-            reducer.close()
-            bundle.close()
-            cursor.close()
+    if production_math:
+        sink = PairReducerSink(reduction, response_execution_mode="optimized")
+        sink.bind_context(artifacts)
+        stream = produce_pair_candidate_stream(replay.lifecycle, prestate, sinks=(sink,),
+            candidate_gate_config=gate, max_wall_seconds=gate.pair_horizon_seconds,
+            max_event_count=gate.event_horizon, date=day, code=code, quote_tick_metadata=quote,
+            full_enumeration_audit=False, prepared_inputs=prepared)
+        result, = stream.sink_results
+        references = {spec.params.registered_logic: result.bbo_results[spec.identity] for spec in reduction.bbo_specs}
+    else:
+        collectors = [BboResponseCollector(artifacts, spec.params, inputs=inputs) for spec in reduction.bbo_specs]
+        with pair_native_execution(PairNativeExecution(enabled=True, build_manifest=str(candidate_build))):
+            cursor = NativeCandidateCursor(orders, cancels, csr, order_segments=np.zeros(len(orders), np.int64),
+                cancel_segments=np.zeros(len(cancels), np.int64), cancel_spreads=spreads, tick_projection=ticks,
+                config=gate, full_enumeration_audit=False)
+            bundle = NativeBboBundle(cursor, reduction.signatures, reduction.bbo_specs, collectors)
+            reducer = NativePairReducerPlan(cursor, reduction.signatures, bbos=bundle, state_budget=1024**3)
+            try:
+                while not cursor.finished:
+                    reducer.advance(1 << 24)
+                references = dict(zip((item.params.registered_logic for item in reduction.bbo_specs),
+                                      reducer.bbo_results(), strict=True))
+            finally:
+                reducer.close()
+                bundle.close()
+                cursor.close()
     context = AggregationContext.from_lifecycle(replay.lifecycle)
     horizon = HorizonSpec("bbo_response", "pair_cancel_ts", params.theta_wall_seconds, p=params.p)
     horizon_ns = min(pd.Timedelta(seconds=horizon.horizon_seconds).value, 300_000_000_001)
