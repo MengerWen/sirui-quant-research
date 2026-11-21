@@ -118,7 +118,10 @@ std::array<F40CandidateScan, 2> visit_f40_candidates(std::span<const Event> even
     for (std::size_t i = 0; i < episodes.size(); ++i) {
         episode_axis[episodes[i].side == Side::buy ? 0 : 1].push_back(i);
     }
-    const auto limit = 3.0 * (1.0 - std::log(options.penalty));
+    const auto log_penalty = -3.0 * std::log(options.penalty);
+    // Each retained score adds only nonpositive terms. Allow for rounding in the
+    // independent terms and frozen vector log/exp before rejecting a pair here.
+    const auto limit = log_penalty + 1e-8 * std::max(1.0, log_penalty);
     const auto log_ratio_limit = limit * options.quantity_scale;
     const auto bounded_price = limit * options.price_scale;
     const std::array<double, 11> params{static_cast<double>(options.raw_units_per_tick),

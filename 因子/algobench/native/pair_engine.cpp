@@ -3407,38 +3407,49 @@ int pair_f40_linear_features(std::int64_t episode, std::int64_t order, std::int6
                              std::int64_t* orders, double* bases, double* ratios,
                              std::int64_t* counts) noexcept {
     return checked([&] {
-        std::int64_t retained = 0, full_count = 0, previous_episode = -1;
+        std::int64_t retained = 0, full_count = 0;
         const bool bounded = std::isfinite(p[3]) || std::isfinite(p[4]);
-        double lower_bound = -std::numeric_limits<double>::infinity();
-        for (std::int64_t i = 0; i < count; ++i) {
-            while (order >= integers[1][episode]) { ++episode; order = integers[0][episode]; }
-            if (episode != previous_episode) { lower_bound = -std::numeric_limits<double>::infinity(); previous_episode = episode; }
-            const auto gap = values[0][order]-static_cast<double>(integers[2][episode]);
-            bool eligible = std::isfinite(gap) && gap > 0 && gap <= p[1]
-                && std::isfinite(values[1][order]) && std::isfinite(values[2][order])
-                && std::isfinite(values[3][order]) && std::isfinite(values[4][episode])
-                && std::isfinite(values[5][episode]) && values[5][episode] > 0;
-            double distance = 0;
-            if (eligible) {
-                distance = std::abs(values[1][order]-values[4][episode])/p[0];
-                eligible = distance <= p[2];
+        while (count > 0) {
+            while (order >= integers[1][episode]) {
+                ++episode;
+                order = integers[0][episode];
             }
-            if (eligible) {
+            const auto end = order + std::min(count, integers[1][episode] - order);
+            count -= end - order;
+            const auto price = values[4][episode];
+            const auto consumed = values[5][episode];
+            if (!std::isfinite(price) || !std::isfinite(consumed) || consumed <= 0) {
+                order = end;
+                continue;
+            }
+            const auto sequence = static_cast<double>(integers[2][episode]);
+            const auto timestamp = integers[4][episode];
+            double lower_bound = -std::numeric_limits<double>::infinity();
+            for (; order < end; ++order) {
+                const auto gap = values[0][order] - sequence;
+                if (!std::isfinite(gap) || !(gap > 0 && gap <= p[1])
+                        || !std::isfinite(values[1][order]) || !std::isfinite(values[2][order])
+                        || !std::isfinite(values[3][order])) continue;
+                const auto distance = std::abs(values[1][order] - price) / p[0];
+                if (!(distance <= p[2])) continue;
                 ++full_count;
-                const auto ratio = values[2][order]/values[5][episode];
-                if (!bounded || (distance <= p[3] && ratio >= p[5] && ratio <= p[4])) {
-                    const double wall = static_cast<double>(integers[3][order]-integers[4][episode])/1e9;
-                    const double score = -0.5*(wall/p[6])-0.5*(gap/p[7])-distance/p[8];
-                    if (score < p[10] || (best_only && score < lower_bound)) { ++order; continue; }
-                    episodes[retained] = episode; orders[retained] = order;
-                    bases[retained] = score; ratios[retained] = ratio; ++retained;
-                    if (best_only && ratio > 0) {
-                        const auto feasible = score-std::abs(std::log(ratio))/p[9];
-                        if (std::isfinite(feasible)) lower_bound = std::max(lower_bound, feasible-1e-10*std::max(1.,std::abs(feasible)));
+                const auto ratio = values[2][order] / consumed;
+                if (bounded && !(distance <= p[3] && ratio >= p[5] && ratio <= p[4])) continue;
+                const double wall = static_cast<double>(integers[3][order] - timestamp) / 1e9;
+                const double score = -0.5 * (wall / p[6]) - 0.5 * (gap / p[7]) - distance / p[8];
+                if (score < p[10] || (best_only && score < lower_bound)) continue;
+                episodes[retained] = episode;
+                orders[retained] = order;
+                bases[retained] = score;
+                ratios[retained] = ratio;
+                ++retained;
+                if (best_only && ratio > 0) {
+                    const auto feasible = score - std::abs(std::log(ratio)) / p[9];
+                    if (std::isfinite(feasible)) {
+                        lower_bound = std::max(lower_bound, feasible - 1e-10 * std::max(1., std::abs(feasible)));
                     }
                 }
             }
-            ++order;
         }
         counts[0] = retained; counts[1] = full_count;
     });
