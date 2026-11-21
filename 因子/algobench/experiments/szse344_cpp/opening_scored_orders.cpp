@@ -10,6 +10,7 @@
 #include <future>
 #include <iostream>
 #include <limits>
+#include <optional>
 #include <stdexcept>
 #include <syncstream>
 #include <unordered_map>
@@ -107,11 +108,26 @@ std::vector<OpeningScoredOrder> opening_scored_orders(std::span<const Event> eve
     const auto residual = options.repost.last(signature_bytes);
     auto candidate_stock = prepare_opening_candidate_stock(events, plan, day, options.candidate, residual);
     const auto candidate_prepare_nanoseconds = complete_stage("candidate_prepare");
+    std::shared_ptr<const OpeningPrestate> tape;
+    std::shared_ptr<const OpeningResponseIndex> response_index;
+    std::int64_t prestate_nanoseconds = 0;
+    std::int64_t response_index_nanoseconds = 0;
+    std::optional<OpeningImpactLinkScan> linked_impact;
+    if (!options.parallel_iceberg) {
+        tape = prepare_opening_prestate(events, plan, day);
+        prestate_nanoseconds = complete_stage("prestate");
+        response_index = prepare_opening_response_index(events, plan, day, options.impact_scoring, options.impact_response,
+            tape.get());
+        response_index_nanoseconds = complete_stage("response_index");
+        linked_impact.emplace(OpeningImpactLinkScan{options.impact_scoring, options.impact_response, *response_index,
+            sink(response_begin, impact_response_factors)});
+    }
     OpeningPairWinners winners{};
     OpeningChainLinkScan chain_links{options.scoring, winners};
     opening_repost_factors(events, plan, day, options.candidate, options.repost, options.refresh_ticks, options.repost_price_ticks,
         options.priority_price_ticks, options.priority_queue, sink(repost_begin, aggressive_begin - repost_begin),
-        retreat, options.impact_response.quantity_reduction, candidate_stock.get(), &chain_links, options.idle_slots);
+        retreat, options.impact_response.quantity_reduction, candidate_stock.get(), &chain_links, options.idle_slots,
+        linked_impact ? &*linked_impact : nullptr);
     const auto repost_nanoseconds = candidate_prepare_nanoseconds + complete_stage("repost");
     const auto aggressive = opening_aggressive_factors(events, plan, day, options.aggressive,
         sink(aggressive_begin, chain_begin - aggressive_begin));
@@ -122,11 +138,10 @@ std::vector<OpeningScoredOrder> opening_scored_orders(std::span<const Event> eve
         evidence->positive_count_numerator = aggressive.positive_count_numerator;
         evidence->censored_positive_count_numerator = aggressive.censored_positive_count_numerator;
     }
-    const auto tape = prepare_opening_prestate(events, plan, day);
-    const auto prestate_nanoseconds = complete_stage("prestate");
-    const auto response_index = options.parallel_iceberg ? std::shared_ptr<const OpeningResponseIndex>{}
-        : prepare_opening_response_index(events, plan, day, options.impact_scoring, options.impact_response, tape.get());
-    const auto response_index_nanoseconds = complete_stage("response_index");
+    if (options.parallel_iceberg) {
+        tape = prepare_opening_prestate(events, plan, day);
+        prestate_nanoseconds = complete_stage("prestate");
+    }
     {
         complete_opening_chain_links(chain_links, *candidate_stock, events, plan, day, options.candidate,
             options.impact_response, tape.get(), response_index.get());
@@ -195,9 +210,11 @@ std::vector<OpeningScoredOrder> opening_scored_orders(std::span<const Event> eve
         score_iceberg(iceberg_sink);
         complete_stage("f40");
     }
-    opening_impact_responses(events, plan, day, options.candidate, options.impact_scoring, options.impact_response,
-        {}, sink(response_begin, impact_response_factors), options.idle_slots, candidate_stock.get(), tape.get(),
-        response_index.get());
+    if (!linked_impact || !linked_impact->consumed) {
+        opening_impact_responses(events, plan, day, options.candidate, options.impact_scoring, options.impact_response,
+            {}, sink(response_begin, impact_response_factors), options.idle_slots, candidate_stock.get(), tape.get(),
+            response_index.get());
+    }
     const auto impact_response_nanoseconds = complete_stage("impact_response");
     const auto bbo_sink = sink(bbo_begin, bbo_count);
     if (bbo_job.valid()) {

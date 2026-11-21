@@ -103,12 +103,15 @@ struct OpeningRetreat {
     double score;
 };
 
+struct OpeningImpactLinkScan;
+
 OpeningRepostFactors opening_repost_factors(std::span<const Event> events, const ReplayPlan& plan,
     std::int64_t day, CandidateOptions options, std::span<const std::byte> signatures,
     double refresh_ticks, double price_ticks, double priority_price_ticks, double priority_queue_scale,
     const OpeningOrderScoreSink& scores = {}, std::vector<OpeningRetreat>* retreat = nullptr,
     double retreat_quantity_scale = 1.0, const OpeningCandidateStock* prepared = nullptr,
-    OpeningChainLinkScan* chain_links = nullptr, std::counting_semaphore<16>* idle_slots = nullptr);
+    OpeningChainLinkScan* chain_links = nullptr, std::counting_semaphore<16>* idle_slots = nullptr,
+    OpeningImpactLinkScan* impact_links = nullptr);
 
 constexpr std::size_t impact_response_factors = 6;
 
@@ -117,6 +120,14 @@ struct ImpactResponseOptions {
     std::int64_t lookback_ns, memory_limit;
     double revision_bbo_scale = 0.0;
     bool production_math = false;
+};
+
+struct OpeningImpactLinkScan {
+    std::span<const std::byte> signature;
+    const ImpactResponseOptions& options;
+    const OpeningResponseIndex& index;
+    OpeningOrderScoreSink scores;
+    bool consumed = false;
 };
 
 std::shared_ptr<const OpeningResponseIndex> prepare_opening_response_index(std::span<const Event> events,
