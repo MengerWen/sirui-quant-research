@@ -197,6 +197,12 @@ struct ResponseCacheSlot {
 };
 static_assert(sizeof(ResponseCacheSlot) == 56);
 
+struct ResponseRuleHit {
+    std::int64_t winner = -1;
+    double raw = 0.0;
+    bool known = false;
+};
+
 std::uint64_t mix_key(std::uint64_t x) {
     x ^= x >> 30; x *= 0xbf58476d1ce4e5b9ULL;
     x ^= x >> 27; x *= 0x94d049bb133111ebULL;
@@ -336,18 +342,25 @@ struct ResponseIndex {
     }
     std::pair<std::int64_t, double> query_rule(std::int64_t left, std::int64_t right,
             std::int64_t ts, std::int64_t seq, std::int64_t side, std::int64_t rule,
-            std::int64_t cancel, std::int64_t replacement, std::int64_t* counters = nullptr) {
+            std::int64_t cancel, std::int64_t replacement, std::int64_t* counters = nullptr,
+            ResponseRuleHit* action_hit = nullptr) {
         std::int64_t winner = -1;
         double raw = 0;
         const bool weighted_mode = p.weighted_values && p.power == 1 && ts%1000 == 0;
-        if (cached(ts, seq, side, rule, winner, raw)) { if (counters) ++counters[0]; }
-        else {
+        if (action_hit && action_hit->known) {
+            winner = action_hit->winner;
+            raw = action_hit->raw;
+            if (counters) ++counters[0];
+        } else if (cached(ts, seq, side, rule, winner, raw)) {
+            if (counters) ++counters[0];
+        } else {
             if (counters) ++counters[1];
             winner = weighted_mode ? range(left, right, side, rule)
                 : generic_range(left, right, ts, seq, side, rule, false, cancel, replacement);
             raw = score(winner, ts, seq, side, rule);
             remember(ts, seq, side, rule, winner, raw);
         }
+        if (action_hit && !action_hit->known) *action_hit = {winner, raw, true};
         if (excluded(winner, cancel, replacement)) {
             if (counters) ++counters[2];
             winner = weighted_mode ? excluding_range(left, right, side, rule, cancel, replacement)
@@ -1321,6 +1334,9 @@ struct NativePairPlan {
     std::vector<ResponseProfile> response_profiles;
     std::vector<ActionProfile> action_profiles;
     std::vector<ResponseWinner> response_winners;
+    std::vector<ResponseRuleHit> response_action_hits;
+    std::array<std::int64_t, 3> response_action_key{0, 0, -1};
+    std::pair<std::int64_t, std::int64_t> response_action_bounds;
     std::vector<std::unique_ptr<BboGeometry>> bbo_geometries;
     std::vector<std::unique_ptr<BboState>> bbos;
     std::int64_t bbo_budget = 0;
@@ -1376,6 +1392,7 @@ struct NativePairPlan {
             +transforms.capacity()*sizeof(TransformSpec)+transformed_winners.capacity()*sizeof(LocalWinner);
         result += responses.capacity()*sizeof(ResponseSpec)+response_profiles.capacity()*sizeof(ResponseProfile)
             +action_profiles.capacity()*sizeof(ActionProfile)+response_winners.capacity()*sizeof(ResponseWinner);
+        result += response_action_hits.capacity()*sizeof(ResponseRuleHit);
         result += bbo_geometries.capacity()*sizeof(void*)+bbos.capacity()*sizeof(void*);
         for (const auto& geometry : bbo_geometries) if (geometry) result += geometry->retained();
         for (const auto& state : bbos) result += state->retained();
@@ -1412,7 +1429,7 @@ struct NativePairPlan {
             bbos.push_back(std::move(state));
         }
     }
-    void bind_response(const ResponsePlanConfig& config, std::int64_t budget) {
+    void bind_response(const ResponsePlanConfig& config, std::int64_t budget, bool reuse_action = false) {
         if (!responses.empty() || local.cursor.cancel || local.cursor.offset)
             throw std::invalid_argument("native response binding requires an unconsumed pair plan");
         const auto required = static_cast<__int128>(retained())+static_cast<__int128>(config.profiles)
@@ -1441,6 +1458,16 @@ struct NativePairPlan {
         response_profiles.assign(config.profile, config.profile+config.profiles);
         action_profiles.resize(config.profiles);
         response_winners.resize(config.groups*local.cursor.p.cancels);
+        if (reuse_action && !responses.empty()) {
+            const auto* index = responses.front().index;
+            if (std::any_of(responses.begin(), responses.end(), [&](const auto& spec) { return spec.index != index; })) {
+                throw std::invalid_argument("response action cache requires one shared index");
+            }
+            if (required+static_cast<__int128>(index->p.rules)*sizeof(ResponseRuleHit) > budget) {
+                throw std::length_error("response action cache exceeds configured budget");
+            }
+            response_action_hits.resize(index->p.rules);
+        }
     }
     void consume_responses(const CandidateRow& row) {
         if (profile_components) ++response_work[0];
@@ -1450,6 +1477,15 @@ struct NativePairPlan {
         const auto ts = std::min(stock.integer[6][row.cancel], stock.integer[2][row.replacement]);
         const auto seq = std::min(stock.integer[5][row.cancel], stock.integer[1][row.replacement]);
         const auto old_id = stock.integer[0][old], new_id = stock.integer[0][row.replacement];
+        const bool reuse_action = !response_action_hits.empty();
+        if (reuse_action) {
+            const std::array<std::int64_t, 3> key{ts, seq, side};
+            if (response_action_key != key) {
+                response_action_key = key;
+                response_action_bounds = responses.front().index->bounds(ts, seq);
+                std::fill(response_action_hits.begin(), response_action_hits.end(), ResponseRuleHit{});
+            }
+        }
         for (std::size_t i = 0; i < response_profiles.size(); ++i)
             action_profiles[i] = response_profile(response_profiles[i], row, stock);
         for (std::size_t i = 0; i < responses.size(); ++i) {
@@ -1464,7 +1500,7 @@ struct NativePairPlan {
             const auto& profile = action_profiles[p.profile];
             double best = -std::numeric_limits<double>::infinity();
             std::int64_t shock = -1, kind = -1;
-            const auto [left, right] = p.index->bounds(ts, seq);
+            const auto [left, right] = reuse_action ? response_action_bounds : p.index->bounds(ts, seq);
             if (profile_components) ++response_work[2];
             for (std::int64_t rule = 0; rule < p.rules; ++rule) {
                 const auto* d = p.descriptors+rule*3;
@@ -1474,7 +1510,9 @@ struct NativePairPlan {
                     continue;
                 }
                 if (profile_components) ++response_work[4];
-                const auto hit = p.index->query_rule(left, right, ts, seq, side, d[0], old_id, new_id, response_counters);
+                auto* action_hit = reuse_action ? &response_action_hits[d[0]] : nullptr;
+                const auto hit = p.index->query_rule(left, right, ts, seq, side, d[0], old_id, new_id,
+                    response_counters, action_hit);
                 if (hit.first < 0) continue;
                 const auto value = std::clamp(hit.second*consistency, 0.0, 1.0);
                 const auto shock_seq = p.index->p.sequences[hit.first];

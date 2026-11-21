@@ -30,7 +30,7 @@ std::vector<OpeningScoredOrder> opening_scored_orders(std::span<const Event> eve
         const auto now = Clock::now();
         const auto duration = std::chrono::duration_cast<std::chrono::nanoseconds>(now - started).count();
         started = now;
-        if (trace) std::osyncstream(std::clog) << "SZSE344_STAGE " << name << " " << duration << '\n';
+        if (trace) std::osyncstream(std::clog) << "SZSE344_STAGE " << name << " " << duration << std::endl;
         return duration;
     };
     std::vector<OpeningScoredOrder> rows;
