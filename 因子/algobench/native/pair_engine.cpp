@@ -1507,22 +1507,9 @@ struct NativePairPlan {
     void consume_responses(const CandidateRow& row) {
         if (profile_components) ++response_work[0];
         const auto& stock = local.cursor.p;
-        const auto old = stock.integer[4][row.cancel];
-        const auto side = stock.side[old] == 1 ? 0 : 1;
-        const auto ts = std::min(stock.integer[6][row.cancel], stock.integer[2][row.replacement]);
-        const auto seq = std::min(stock.integer[5][row.cancel], stock.integer[1][row.replacement]);
-        const auto old_id = stock.integer[0][old], new_id = stock.integer[0][row.replacement];
         const bool reuse_action = !response_action_hits.empty();
-        if (reuse_action) {
-            const std::array<std::int64_t, 3> key{ts, seq, side};
-            if (response_action_key != key) {
-                response_action_key = key;
-                response_action_bounds = responses.front().index->bounds(ts, seq);
-                std::fill(response_action_hits.begin(), response_action_hits.end(), ResponseRuleHit{});
-            }
-        }
-        for (std::size_t i = 0; i < response_profiles.size(); ++i)
-            action_profiles[i] = response_profile(response_profiles[i], row, stock);
+        bool prepared_action = false;
+        std::int64_t ts = 0, seq = 0, side = 0, old_id = 0, new_id = 0;
         for (std::size_t i = 0; i < responses.size(); ++i) {
             const auto& p = responses[i];
             auto score = local.components[p.signature];
@@ -1534,6 +1521,25 @@ struct NativePairPlan {
             auto& winner = response_winners[i*response_cancel_count+row.cancel-response_first_cancel];
             // 开盘索引的冲击强度和衰减均在 [0,1]。同分仍走原查询和决胜。
             if (reuse_action && winner.local.replacement >= 0 && score.score < winner.local.values[3]) continue;
+            if (!prepared_action) {
+                const auto old = stock.integer[4][row.cancel];
+                side = stock.side[old] == 1 ? 0 : 1;
+                ts = std::min(stock.integer[6][row.cancel], stock.integer[2][row.replacement]);
+                seq = std::min(stock.integer[5][row.cancel], stock.integer[1][row.replacement]);
+                old_id = stock.integer[0][old];
+                new_id = stock.integer[0][row.replacement];
+                if (reuse_action) {
+                    const std::array<std::int64_t, 3> key{ts, seq, side};
+                    if (response_action_key != key) {
+                        response_action_key = key;
+                        response_action_bounds = responses.front().index->bounds(ts, seq);
+                        std::fill(response_action_hits.begin(), response_action_hits.end(), ResponseRuleHit{});
+                    }
+                }
+                for (std::size_t j = 0; j < response_profiles.size(); ++j)
+                    action_profiles[j] = response_profile(response_profiles[j], row, stock);
+                prepared_action = true;
+            }
             const auto& profile = action_profiles[p.profile];
             double best = -std::numeric_limits<double>::infinity();
             std::int64_t shock = -1, kind = -1;
