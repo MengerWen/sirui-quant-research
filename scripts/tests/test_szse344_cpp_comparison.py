@@ -55,21 +55,26 @@ def test_signed_reference_index_checks_pool_and_restores_stock_evidence(tmp_path
 
 @pytest.mark.parametrize("infer_string", [False, True])
 def test_f40_persisted_only_arrow_digest_matches_complete_audit(infer_string):
-    from algobench.formal_derived_fragments import OwnedRawBankAuditInput, prepare_raw_bank_audit
+    from algobench.formal_derived_fragments import (
+        OwnedRawBankAuditInput, persisted_raw_bank_audit_fingerprint, prepare_raw_bank_audit,
+    )
 
     kind = "f40_matching_edges"
-    order = pa.array([31, 8, 9, 2, 17], type=pa.int64())
-    weights = pa.array([0., -0., np.nextafter(0., 1.), 0.7, np.nextafter(0.7, 1.)])
+    order = pa.array([31, 8, 9, 2, 17, 30], type=pa.int64())
+    weights = pa.array([0., -0., np.nextafter(0., 1.), 0.7, np.nextafter(0.7, 1.), np.nan])
     table = pa.table(dict(episode_id=order, replacement_order_id=order, W=weights,
                           episode_end_seq=order, replacement_submit_seq=order, source_order_id=order))
     table = pa.concat_tables([table.slice(0, 2), table.slice(2)]).slice(1)
+    larger = pa.table({field.name: np.resize(table[field.name].to_numpy(), 32769) for field in table.schema},
+                      schema=table.schema)
     with pd.option_context("future.infer_string", infer_string):
-        for batch in (table, table.slice(0, 0)):
+        for batch in (table, table.slice(0, 0), larger):
             evidence = OwnedRawBankAuditInput(kind, batch)
             kwargs = dict(date="2026-03-19", code="002085")
             original, _, _ = prepare_raw_bank_audit(kind, evidence, **kwargs)
             direct, projection, projection_id = prepare_raw_bank_audit(kind, evidence, persisted_only=True, **kwargs)
             assert direct.logical_fingerprint == original.logical_fingerprint
+            assert persisted_raw_bank_audit_fingerprint(kind, evidence, **kwargs) == original.logical_fingerprint
             assert projection is None and projection_id is None
 
 

@@ -191,14 +191,34 @@ class PreparedRawBankAudit:
     logical_fingerprint: str
 
 
+def _validate_owned_audit(kind, frame, schema):
+    evidence_schema = pa.schema([field for field in schema if field.name not in ("date", "code")])
+    if frame.kind != kind or not frame.table.schema.equals(evidence_schema, check_metadata=False):
+        raise ValueError("owned raw-bank audit kind or schema differs")
+
+
+def persisted_raw_bank_audit_fingerprint(kind, frame: OwnedRawBankAuditInput, *, date, code, numeric_hash=None):
+    """Hash the persisted audit columns without expanding the owned partition strings."""
+    from .formal_exactness import identities_sha256, primitive_arrow_exactness_identity
+
+    schema = RAW_BANK_AUDIT_SCHEMAS[kind]
+    _validate_owned_audit(kind, frame, schema)
+    if not frame.column_hashes and schema.names[:2] == ["date", "code"]:
+        identity = primitive_arrow_exactness_identity(frame.table, numeric_hash=numeric_hash,
+            leading_strings={"date": str(date), "code": str(code).zfill(6)})
+        if identity is not None:
+            return identities_sha256(identity)
+    prepared, _, _ = prepare_raw_bank_audit(kind, frame, date=date, code=code,
+                                           persisted_only=True, numeric_hash=numeric_hash)
+    return prepared.logical_fingerprint
+
+
 def prepare_raw_bank_audit(kind, frame, *, date, code, persisted_only=False, numeric_hash=None):
     from .formal_exactness import (table_exactness_identities, identities_sha256, constant_string_column_hashes,
         primitive_arrow_exactness_identity)
     schema = RAW_BANK_AUDIT_SCHEMAS[kind]
     if isinstance(frame, OwnedRawBankAuditInput):
-        evidence_schema = pa.schema([field for field in schema if field.name not in ("date", "code")])
-        if frame.kind != kind or not frame.table.schema.equals(evidence_schema, check_metadata=False):
-            raise ValueError("owned raw-bank audit kind or schema differs")
+        _validate_owned_audit(kind, frame, schema)
         columns = {name: frame.table[name] for name in frame.table.column_names}
         columns.update(date=pa.repeat(str(date), len(frame.table)), code=pa.repeat(str(code).zfill(6), len(frame.table)))
         table = pa.Table.from_pydict(columns, schema=schema)

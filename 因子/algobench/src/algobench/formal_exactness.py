@@ -35,17 +35,19 @@ def _scalar_cell_hash(value):
     return hash_array(normalized)[0]
 
 
-def primitive_arrow_exactness_identity(table, *, stock_code_string=False, numeric_hash=None) -> dict[str, object] | None:
+def primitive_arrow_exactness_identity(table, *, stock_code_string=False, numeric_hash=None,
+                                     leading_strings: Mapping[str, str] | None = None) -> dict[str, object] | None:
     """Compute the ordered v1 identity for Arrow's primitive audit columns."""
     import pyarrow as pa
     import pyarrow.compute as pc
 
     if numeric_hash is None:
         numeric_hash = hash_array
-    columns = table.column_names
+    table_columns = table.column_names
+    columns = [*leading_strings, *table_columns] if leading_strings else table_columns
     if len(set(columns)) != len(columns) or table.schema.metadata:
         return None
-    if stock_code_string and ("code" not in columns or table["code"].type != pa.string()):
+    if stock_code_string and ("code" not in table_columns or table["code"].type != pa.string()):
         return None
     numeric_types = {pa.int32(): "int32", pa.int64(): "int64", pa.float64(): "float64",
                      pa.timestamp("ns"): "datetime64[ns]"}
@@ -54,7 +56,23 @@ def primitive_arrow_exactness_identity(table, *, stock_code_string=False, numeri
     header = json.dumps(columns, ensure_ascii=False, separators=(",", ":")).encode("utf-8")
     values_digest, null_digest = hashlib.sha256(header), hashlib.sha256(header)
     dtypes = {}
-    for label, array in zip(columns, table.columns, strict=True):
+    if leading_strings:
+        rows = len(table)
+        for label, value in leading_strings.items():
+            if not isinstance(label, str) or not isinstance(value, str):
+                raise TypeError("leading audit columns require string labels and values")
+            key = label.encode("utf-8") + b"\0"
+            dtypes[label] = string_dtype
+            values_digest.update(key + string_dtype.encode("utf-8") + b"\0")
+            if rows:
+                block = np.full(min(rows, _OBJECT_HASH_BLOCK_ROWS), _scalar_cell_hash(value), dtype="<u8")
+                full_bytes = block.tobytes()
+                repeats, remainder = divmod(rows, len(block))
+                for _ in range(repeats):
+                    values_digest.update(full_bytes)
+                values_digest.update(full_bytes[:remainder * 8])
+            null_digest.update(key + bytes((rows + 7) // 8))
+    for label, array in zip(table_columns, table.columns, strict=True):
         kind = array.type
         is_stock_code = stock_code_string and label == "code"
         if kind == pa.string():

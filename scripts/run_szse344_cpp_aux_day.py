@@ -27,7 +27,7 @@ from algobench.config import load_config
 from algobench.depth_match_registry import depth_match_columns
 from algobench.depth_match_run import validate_panel
 from algobench.formal_cancel_source import validate_direction
-from algobench.formal_derived_fragments import OwnedRawBankAuditInput, prepare_raw_bank_audit
+from algobench.formal_derived_fragments import OwnedRawBankAuditInput, persisted_raw_bank_audit_fingerprint
 from algobench.formal_evaluation_specs import load_formal_evaluation_specs
 from algobench.formal_engine import load_frozen_gate_bundle
 from algobench.formal_exactness import frame_exactness_identity, identities_sha256
@@ -132,9 +132,9 @@ def decode_sources(encoded, day, code, *, old=False, numeric_hash=None):
         edges = pa.Table.from_batches([pa.RecordBatch.from_struct_array(packet[kind][0].values)])
         if edges.num_rows != matching["f40_matches"]:
             raise ValueError("native F40 edge audit does not cover the selected matching")
-        prepared, _, _ = prepare_raw_bank_audit(kind, OwnedRawBankAuditInput(kind, edges), date=day, code=code,
-                                               persisted_only=True, numeric_hash=numeric_hash)
-        results["f40_matching_audit"] = dict(row_count=edges.num_rows, logical_fingerprint=prepared.logical_fingerprint)
+        fingerprint = persisted_raw_bank_audit_fingerprint(kind, OwnedRawBankAuditInput(kind, edges),
+            date=day, code=code, numeric_hash=numeric_hash)
+        results["f40_matching_audit"] = dict(row_count=edges.num_rows, logical_fingerprint=fingerprint)
     return results
 
 
