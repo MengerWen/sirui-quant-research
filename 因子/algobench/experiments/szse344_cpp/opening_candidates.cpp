@@ -633,7 +633,7 @@ CandidateScan scan_stock(StockColumns& stock, const CandidateOptions& options, c
 void score_winner_responses(std::span<OpeningPairWinner> winners, const StockColumns& stock,
     std::span<const Event> events, const ReplayPlan& plan, std::int64_t day,
     const Signature& signature, const ImpactResponseOptions& response, const CandidateOptions& options,
-    const OpeningPrestate* tape);
+    const OpeningPrestate* tape, const OpeningResponseIndex* shared);
 }  // namespace
 
 CandidateScan visit_opening_candidates(std::span<const Event> events, const ReplayPlan& plan,
@@ -809,7 +809,7 @@ void consume_chain_link(OpeningPairWinners& result, const StockColumns& stock, c
 
 void complete_chain_links(OpeningPairWinners& links, const StockColumns& stock, std::span<const Event> events,
     const ReplayPlan& plan, std::int64_t day, const CandidateOptions& options, const Signature& spec,
-    const ImpactResponseOptions& response, const OpeningPrestate* tape) {
+    const ImpactResponseOptions& response, const OpeningPrestate* tape, const OpeningResponseIndex* shared) {
     links.order_prestate.reserve(stock.side.size());
     for (std::size_t i = 0; i < stock.side.size(); ++i) {
         const bool buy = stock.side[i] == 1;
@@ -818,7 +818,7 @@ void complete_chain_links(OpeningPairWinners& links, const StockColumns& stock, 
             stock.floating[buy ? StockColumns::bid_price : StockColumns::ask_price][i],
             order_marketability(stock, i, spec.marketability)});
     }
-    if (!links.rows.empty()) score_winner_responses(links.rows, stock, events, plan, day, spec, response, options, tape);
+    if (!links.rows.empty()) score_winner_responses(links.rows, stock, events, plan, day, spec, response, options, tape, shared);
 }
 
 }  // namespace
@@ -836,15 +836,15 @@ OpeningPairWinners match_opening_candidates(std::span<const Event> events, const
             consume_chain_link(result, stock, row, score, options.capture_fifo);
         });
     });
-    if (chain_response) complete_chain_links(result, stock, events, plan, day, options, spec, *chain_response, nullptr);
+    if (chain_response) complete_chain_links(result, stock, events, plan, day, options, spec, *chain_response, nullptr, nullptr);
     return result;
 }
 
 void complete_opening_chain_links(const OpeningChainLinkScan& links, const OpeningCandidateStock& prepared,
     std::span<const Event> events, const ReplayPlan& plan, std::int64_t day, const CandidateOptions& options,
-    const ImpactResponseOptions& response, const OpeningPrestate* tape) {
+    const ImpactResponseOptions& response, const OpeningPrestate* tape, const OpeningResponseIndex* shared) {
     complete_chain_links(links.winners, prepared.columns, events, plan, day, options,
-        opening_score_signature(links.signature), response, tape);
+        opening_score_signature(links.signature), response, tape, shared);
 }
 
 OpeningRepostFactors opening_repost_factors(std::span<const Event> events, const ReplayPlan& plan,
@@ -1108,10 +1108,14 @@ constexpr std::int64_t response_descriptors[6][6] = {
     {4, 2, 3}, {5, 0, 6, 6, 1, 7}, {7, 0, 4}, {8, 1, 5}, {9, 0, 0, 10, 1, 1}, {11, 1, 8}};
 constexpr std::array<std::int64_t, 6> response_rule_counts{1, 2, 1, 1, 2, 1};
 
+}  // namespace
+
 class OpeningResponseIndex {
 public:
     OpeningResponseIndex(std::span<const Event> events, const ReplayPlan& plan, std::int64_t day,
-        const Signature& signature, const ImpactResponseOptions& response, const OpeningPrestate* tape) {
+        const Signature& signature, const ImpactResponseOptions& response, const OpeningPrestate* tape)
+        : events_(events), plan_(&plan), day_(day), lookback_(response.lookback_ns), budget_(response.memory_limit),
+          wall_(signature.wall), event_scale_(signature.events), power_(signature.power) {
         const auto start = day + opening_time;
         const auto end = start + 300000000000LL;
         std::int64_t observations = 0;
@@ -1163,6 +1167,13 @@ public:
         handle = std::make_unique<ResponseIndex>(config);
     }
 
+    bool describes(std::span<const Event> events, const ReplayPlan& plan, std::int64_t day,
+        const Signature& signature, const ImpactResponseOptions& response) const {
+        return events.data() == events_.data() && events.size() == events_.size() && &plan == plan_ && day == day_
+            && response.lookback_ns == lookback_ && response.memory_limit == budget_
+            && signature.wall == wall_ && signature.events == event_scale_ && signature.power == power_;
+    }
+
     std::unique_ptr<ResponseIndex> handle;
 
 private:
@@ -1200,6 +1211,10 @@ private:
         }
     }
 
+    const std::span<const Event> events_;
+    const ReplayPlan* const plan_;
+    const std::int64_t day_, lookback_, budget_;
+    const double wall_, event_scale_, power_;
     std::vector<std::int64_t> time_, sequence_, trigger_offsets_, trigger_ids_;
     std::array<std::vector<double>, impact_rules> strengths_;
     std::array<StrengthColumn, impact_rules> columns_{};
@@ -1207,16 +1222,26 @@ private:
     std::vector<std::int32_t> tree_;
 };
 
+std::shared_ptr<const OpeningResponseIndex> prepare_opening_response_index(std::span<const Event> events,
+    const ReplayPlan& plan, std::int64_t day, std::span<const std::byte> signature,
+    const ImpactResponseOptions& response, const OpeningPrestate* tape) {
+    return std::make_shared<OpeningResponseIndex>(events, plan, day, opening_score_signature(signature), response, tape);
+}
+
+namespace {
+
 void score_winner_responses(std::span<OpeningPairWinner> winners, const StockColumns& stock,
     std::span<const Event> events, const ReplayPlan& plan, std::int64_t day,
     const Signature& signature, const ImpactResponseOptions& response, const CandidateOptions& options,
-    const OpeningPrestate* tape) {
+    const OpeningPrestate* tape, const OpeningResponseIndex* shared) {
     if (response.lookback_ns <= 0 || response.memory_limit <= 0 || !std::isfinite(response.price)
         || response.price <= 0.0 || !std::isfinite(response.quantity_reduction) || response.quantity_reduction <= 0.0
         || !std::isfinite(response.queue_improvement) || response.queue_improvement <= 0.0) {
         throw std::invalid_argument("invalid opening unified response configuration");
     }
-    OpeningResponseIndex index(events, plan, day, signature, response, tape);
+    std::optional<OpeningResponseIndex> owned;
+    const auto& index = shared && shared->describes(events, plan, day, signature, response) ? *shared
+        : owned.emplace(events, plan, day, signature, response, tape);
     if (!index.handle) return;
     const auto& cancel_sequences = stock.integer[StockColumns::cancel_seq];
     const auto& submit_sequences = stock.integer[StockColumns::submit_seq];
@@ -1295,7 +1320,7 @@ OpeningImpactResponses opening_impact_responses(std::span<const Event> events, c
     std::int64_t day, CandidateOptions options, std::span<const std::byte> signature,
     const ImpactResponseOptions& response, const std::function<void(ImpactResponseWinner)>& audit,
     const OpeningOrderScoreSink& scores, std::counting_semaphore<16>* idle_slots, const OpeningCandidateStock* prepared,
-    const OpeningPrestate* tape) {
+    const OpeningPrestate* tape, const OpeningResponseIndex* shared) {
     if (signature.size() != signature_bytes || response.lookback_ns <= 0 || response.memory_limit <= 0) {
         throw std::invalid_argument("invalid opening impact response configuration");
     }
@@ -1320,7 +1345,9 @@ OpeningImpactResponses opening_impact_responses(std::span<const Event> events, c
     for (std::size_t c = 0; c < cancel_owner.size(); ++c) {
         for (auto& score : order_scores[cancel_owner[c]]) score.anchor = cancel_time[c];
     }
-    OpeningResponseIndex index(events, plan, day, spec, response, tape);
+    std::optional<OpeningResponseIndex> owned_index;
+    const auto& index = shared && shared->describes(events, plan, day, spec, response) ? *shared
+        : owned_index.emplace(events, plan, day, spec, response, tape);
     if (index.handle && !cancel_owner.empty()) {
         std::vector<double> old_ahead(stock.cancel_ahead.begin(), stock.cancel_ahead.end());
         std::vector<double> new_ahead(stock.order_ahead.begin(), stock.order_ahead.end());
