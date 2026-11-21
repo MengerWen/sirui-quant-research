@@ -1339,7 +1339,7 @@ private:
     std::int64_t old_id(const Record& edge) const {
         return stock_.integer[StockColumns::order_id][stock_.integer[StockColumns::cancel_owner][edge.cancel]];
     }
-    auto action(const Record& edge) const {
+    std::tuple<std::int64_t, std::int64_t, std::int64_t> action(const Record& edge) const {
         return std::tuple(
             std::min(stock_.integer[StockColumns::cancel_time][edge.cancel], stock_.integer[StockColumns::submit_time][edge.replacement]),
             std::min(stock_.integer[StockColumns::cancel_seq][edge.cancel], stock_.integer[StockColumns::submit_seq][edge.replacement]),
