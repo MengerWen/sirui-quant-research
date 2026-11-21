@@ -8,10 +8,9 @@
 #ifdef SZSE344_OPENING_CANDIDATES
 #include "opening_math.hpp"
 
-extern "C" int pair_f40_linear_features(std::int64_t episode, std::int64_t order, std::int64_t count,
+extern "C" int pair_f40_finite_linear_features(std::int64_t episode, std::int64_t order, std::int64_t count,
     const std::int64_t* const* integers, const double* const* values, const double* parameters,
-    std::int64_t best_only, std::int64_t* episodes, std::int64_t* orders, double* bases,
-    double* ratios, std::int64_t* counts) noexcept;
+    std::int64_t* episodes, std::int64_t* orders, double* bases, double* ratios, std::int64_t* counts) noexcept;
 #endif
 
 namespace szse344 {
@@ -154,7 +153,6 @@ std::array<F40CandidateScan, 2> visit_f40_candidates(std::span<const Event> even
             const auto quantity = order.terminal || order.visibility == Visibility::immediate_no_residual
                 ? order.initial_quantity : submit.quantity;
             floats[2].push_back(static_cast<double>(quantity));
-            floats[3].push_back(static_cast<double>(submit.id));
         }
         std::int64_t total = 0;
         for (auto i : ids) {
@@ -181,7 +179,8 @@ std::array<F40CandidateScan, 2> visit_f40_candidates(std::span<const Event> even
             const auto order = starts[episode] + begin - (episode ? cumulative[episode-1] : 0);
             const auto count = std::min(tile, total-begin);
             std::array<std::int64_t, 2> counts;
-            if (pair_f40_linear_features(episode, order, count, integers.data(), values.data(), params.data(), 0,
+            // The stock replay derives its numeric columns from bounded integer events.
+            if (pair_f40_finite_linear_features(episode, order, count, integers.data(), values.data(), params.data(),
                     output_episode.data(), output_order.data(), base.data(), ratio.data(), counts.data())) {
                 throw std::runtime_error("F40 native feature cursor failed");
             }

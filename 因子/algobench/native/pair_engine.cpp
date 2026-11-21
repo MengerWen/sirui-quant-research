@@ -3404,7 +3404,11 @@ int pair_bbo_range_query(std::int64_t rows, std::int64_t groups, std::int64_t le
     });
 }
 
-int pair_f40_linear_features(std::int64_t episode, std::int64_t order, std::int64_t count,
+}  // extern "C"
+
+namespace {
+template<bool FiniteColumns>
+int f40_linear_features(std::int64_t episode, std::int64_t order, std::int64_t count,
                              const std::int64_t* const* integers, const double* const* values,
                              const double* p, std::int64_t best_only, std::int64_t* episodes,
                              std::int64_t* orders, double* bases, double* ratios,
@@ -3421,7 +3425,7 @@ int pair_f40_linear_features(std::int64_t episode, std::int64_t order, std::int6
             count -= end - order;
             const auto price = values[4][episode];
             const auto consumed = values[5][episode];
-            if (!std::isfinite(price) || !std::isfinite(consumed) || consumed <= 0) {
+            if (!std::isfinite(consumed) || consumed <= 0 || (!FiniteColumns && !std::isfinite(price))) {
                 order = end;
                 continue;
             }
@@ -3430,9 +3434,11 @@ int pair_f40_linear_features(std::int64_t episode, std::int64_t order, std::int6
             double lower_bound = -std::numeric_limits<double>::infinity();
             for (; order < end; ++order) {
                 const auto gap = values[0][order] - sequence;
-                if (!std::isfinite(gap) || !(gap > 0 && gap <= p[1])
-                        || !std::isfinite(values[1][order]) || !std::isfinite(values[2][order])
-                        || !std::isfinite(values[3][order])) continue;
+                if (!(gap > 0 && gap <= p[1])) continue;
+                if constexpr (!FiniteColumns) {
+                    if (!std::isfinite(gap) || !std::isfinite(values[1][order])
+                            || !std::isfinite(values[2][order]) || !std::isfinite(values[3][order])) continue;
+                }
                 const auto distance = std::abs(values[1][order] - price) / p[0];
                 if (!(distance <= p[2])) continue;
                 ++full_count;
@@ -3456,6 +3462,25 @@ int pair_f40_linear_features(std::int64_t episode, std::int64_t order, std::int6
         }
         counts[0] = retained; counts[1] = full_count;
     });
+}
+}  // namespace
+
+extern "C" {
+
+int pair_f40_linear_features(std::int64_t episode, std::int64_t order, std::int64_t count,
+                             const std::int64_t* const* integers, const double* const* values,
+                             const double* p, std::int64_t best_only, std::int64_t* episodes,
+                             std::int64_t* orders, double* bases, double* ratios,
+                             std::int64_t* counts) noexcept {
+    return f40_linear_features<false>(episode, order, count, integers, values, p, best_only,
+        episodes, orders, bases, ratios, counts);
+}
+
+int pair_f40_finite_linear_features(std::int64_t episode, std::int64_t order, std::int64_t count,
+    const std::int64_t* const* integers, const double* const* values, const double* p,
+    std::int64_t* episodes, std::int64_t* orders, double* bases, double* ratios, std::int64_t* counts) noexcept {
+    return f40_linear_features<true>(episode, order, count, integers, values, p, 0,
+        episodes, orders, bases, ratios, counts);
 }
 
 int pair_response_group(std::int64_t rows, std::int64_t rules, std::int64_t kind0,
