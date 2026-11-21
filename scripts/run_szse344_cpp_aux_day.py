@@ -63,53 +63,65 @@ def binding(path):
     return NativePageCore(path)
 
 
+@lru_cache(maxsize=512)
+def native_opening_column(alias, direction):
+    version = "__score_v2" if alias in ("f26_aggburst_c", "f27_childseq_c") else ""
+    side = {1: "buy", -1: "sell"}[direction]
+    return alias + version + "__side_" + side + "__den_all_orders__win_0930_0935"
+
+
 def decode_sources(encoded, day, code, *, old=False):
     with pa.ipc.open_stream(encoded) as stream:
         packet = stream.read_all()
     expected = ["factors", "proxies", "order_maxima", "matching", "f40_matching_edges", "cancel", "depth"] if old else ["cancel", "depth"]
     if packet.num_rows != 1 or packet.column_names != expected:
         raise ValueError("native stock output envelope differs")
-    cancel, depth = [pa.RecordBatch.from_struct_array(packet[name][0].values).to_pylist()
-                     for name in ("cancel", "depth")]
-    if ([(row["direction"], row["factor_index"]) for row in cancel]
-            != [(side, index) for side in range(2) for index in range(24)]
-            or [row["factor_index"] for row in depth] != list(range(24))):
+    cancel, depth = (packet[name][0].values for name in ("cancel", "depth"))
+    if (cancel.null_count or depth.null_count
+            or cancel.field("direction").to_pylist() != [0] * 24 + [1] * 24
+            or cancel.field("factor_index").to_pylist() != list(range(24)) * 2
+            or depth.field("factor_index").to_pylist() != list(range(24))):
         raise ValueError("native auxiliary factor order or count differs")
     results = {}
-    for source, rows in (("cancel_buy", cancel[:24]), ("cancel_sell", cancel[24:])):
-        columns = SOURCES[source]
-        values = {name: row["value"] for name, row in zip(columns, rows, strict=True)}
-        audit = {name: value for name, value in rows[0].items() if name not in ("factor_index", "direction", "value")}
+    cancel_values = cancel.field("value").to_pylist()
+    for side, source in enumerate(("cancel_buy", "cancel_sell")):
+        first = side * 24
+        values = dict(zip(SOURCES[source], cancel_values[first:first + 24], strict=True))
+        audit = {field.name: cancel.field(field.name)[first].as_py()
+                 for field in cancel.type if field.name not in ("factor_index", "direction", "value")}
         results[source] = (dict(date=day, code=code, **values), dict(date=day, code=code, **audit))
-    values = {name: row["value"] for name, row in zip(SOURCES["depth"], depth, strict=True)}
-    audit = dict(date=day, code=code, N=depth[0]["orders"])
-    for name, row in zip(SOURCES["depth"], depth, strict=True):
+    values = dict(zip(SOURCES["depth"], depth.field("value").to_pylist(), strict=True))
+    audit = dict(date=day, code=code, N=depth.field("orders")[0].as_py())
+    evidence = {name: depth.field(name).to_pylist() for name in
+                ("side_orders", "observable", "numerator", "entropy", *DEPTH_REASONS)}
+    for index, name in enumerate(SOURCES["depth"]):
         side = name.rsplit("_", 1)[-1]
-        count, observable = row["side_orders"], row["observable"]
+        count, observable = evidence["side_orders"][index], evidence["observable"][index]
         audit[f"{side}_orders"] = count
-        audit[f"{name}__numerator"] = row["numerator"]
+        audit[f"{name}__numerator"] = evidence["numerator"][index]
         audit[f"{name}__observable"] = observable
         audit[f"{name}__unknown"] = count - observable
         audit[f"{name}__observable_rate"] = observable / count if count else np.nan
-        audit[f"{name}__entropy"] = row["entropy"]
+        audit[f"{name}__entropy"] = evidence["entropy"][index]
         for reason in DEPTH_REASONS:
-            audit[f"{name}__reason__{reason}"] = row[reason]
+            audit[f"{name}__reason__{reason}"] = evidence[reason][index]
     results["depth"] = (dict(date=day, code=code, **values), audit)
     if old:
-        base, proxies = (pa.RecordBatch.from_struct_array(packet[name][0].values).to_pylist()
-                         for name in ("factors", "proxies"))
+        base, proxies = (packet[name][0].values for name in ("factors", "proxies"))
         values = {}
-        for row in (*base, *proxies):
-            alias = row["alias"]
-            version = "__score_v2" if alias in ("f26_aggburst_c", "f27_childseq_c") else ""
-            side = {1: "buy", -1: "sell"}[row["side"]]
-            name = alias + version + "__side_" + side + "__den_all_orders__win_0930_0935"
-            if name in values:
-                raise ValueError("native stock sheet repeated " + name)
-            values[name] = row["value"]
-        if len(values) != 272 or len({row["denominator"] for row in base}) != 1:
+        for group in (base, proxies):
+            if group.null_count:
+                raise ValueError("native original source has a null factor record")
+            columns = (group.field(name).to_pylist() for name in ("alias", "side", "value"))
+            for alias, side, value in zip(*columns, strict=True):
+                name = native_opening_column(alias, side)
+                if name in values:
+                    raise ValueError("native stock sheet repeated " + name)
+                values[name] = value
+        denominators = base.field("denominator").to_pylist()
+        if len(values) != 272 or len(set(denominators)) != 1:
             raise ValueError("native original source inventory or denominator differs")
-        audit = dict(date=day, code=code, N=base[0]["denominator"])
+        audit = dict(date=day, code=code, N=denominators[0])
         results["old"] = (dict(date=day, code=code, **values), audit)
         results["order_maxima"] = decode_opening_attribution(packet)
         matching, = pa.RecordBatch.from_struct_array(packet["matching"][0].values).to_pylist()
