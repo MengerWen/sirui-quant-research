@@ -2250,10 +2250,10 @@ OpeningBboMatches opening_bbo_matches(std::span<const Event> events, const Repla
             const auto graph_budget = memory_limit / 2;
             with_prepared_candidate_cursor(stock, options, [&](CandidateCursor& cursor) {
                 CandidateCounts counts{};
-                const auto assign = [&](auto& graph, std::size_t i) {
+                const auto assign = [&](auto& graph, std::size_t i, std::int64_t workspace) {
                     const auto factor = first_factor + i;
                     part.evidence.retained_edges[factor] += graph.count;
-                    auto matched = solve_bbo_graph(graph, moves, penalty, factor, memory_limit - graph_budget, part.evidence);
+                    auto matched = solve_bbo_graph(graph, moves, penalty, factor, workspace, part.evidence);
                     auto& matches = part.matches[factor];
                     matches.insert(matches.end(), matched.begin(), matched.end());
                 };
@@ -2404,11 +2404,22 @@ OpeningBboMatches opening_bbo_matches(std::span<const Event> events, const Repla
                         direct << std::endl;
                     }
                     for (auto& shard : shards) for (auto& graph : shard.graphs) graph.finish();
-                    auto& combined = shards.front().graphs;
+                    auto combined = std::move(shards.front().graphs);
                     for (std::size_t rank = 1; rank < shards.size(); ++rank) {
                         for (std::size_t i = 0; i < combined.size(); ++i) combined[i].append_disjoint(shards[rank].graphs[i]);
                     }
-                    for (std::size_t i = 0; i < combined.size(); ++i) assign(combined[i], i);
+                    std::vector<GraphShard>().swap(shards);
+                    const auto retained_bytes = std::accumulate(combined.begin(), combined.end(), INT64_C(0),
+                        [](auto bytes, const auto& graph) { return bytes + graph.retained(); });
+                    if (retained_bytes > memory_limit) {
+                        throw OpeningBboGraphBudget("opening BBO combined edges exceed the recorded byte budget");
+                    }
+                    const auto workspace = memory_limit - retained_bytes;
+                    if (trace && partition) {
+                        std::osyncstream(std::clog) << "SZSE344_BBO_ASSIGN_BUDGET " << static_cast<int>(*partition)
+                            << " " << first_factor << " " << retained_bytes << " " << workspace << std::endl;
+                    }
+                    for (std::size_t i = 0; i < combined.size(); ++i) assign(combined[i], i, workspace);
                     part.evidence.scored_candidates += scored;
                     part.evidence.enumerated_candidates += counts[13];
                 } else {
@@ -2420,7 +2431,9 @@ OpeningBboMatches opening_bbo_matches(std::span<const Event> events, const Repla
                         reducer.local.consume(row);
                         reducer.consume_bbo(row);
                     });
-                    for (std::size_t i = 0; i < specifications.size(); ++i) assign(reducer.bbos[i]->graph, i);
+                    for (std::size_t i = 0; i < specifications.size(); ++i) {
+                        assign(reducer.bbos[i]->graph, i, memory_limit - graph_budget);
+                    }
                 }
             });
             return part;
