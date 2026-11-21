@@ -1649,7 +1649,7 @@ def compare_scored_orders(exe, day, code, tables, page_rows, *, runtime_path, re
 
 
 def compare_bbo_matches(exe, day, code, tables, page_rows, *, gate, runtime, candidate_build,
-                        production_math=False, budget_mib=2048):
+                        production_math=False, budget_mib=2048, workers=1):
     from dataclasses import replace
 
     from algobench.event_windows import split_event_windows
@@ -1752,6 +1752,9 @@ def compare_bbo_matches(exe, day, code, tables, page_rows, *, gate, runtime, can
             str(params.lambda42), str(horizon_ns)]
     started = time.perf_counter()
     mode = "opening-production-bbo-matches" if production_math else "opening-bbo-matches"
+    if workers > 1:
+        mode = "opening-production-bbo-matches-parallel"
+        args.append(str(workers))
     encoded = run_page(exe, payload, (mode, *args), timeout=240)
     native_seconds = time.perf_counter() - started
     with pa.ipc.open_stream(encoded) as stream:
@@ -1771,7 +1774,7 @@ def compare_bbo_matches(exe, day, code, tables, page_rows, *, gate, runtime, can
             compare_numeric(f"BBO {label} {column}", expected[column].to_numpy(), got[column].to_numpy())
     return dict(transitions=actual_counts[0], retained_edges=edges,
         matched=[len(frame) for frame in expected_matches], scored_orders=len(context.order_id),
-        production_math=production_math, budget_mib=budget_mib,
+        production_math=production_math, budget_mib=budget_mib, worker_budget=workers,
         native_wall_seconds=native_seconds, python_wall_seconds=reference_seconds,
         pages=pages, input_tables=identities, output_sha256=hashlib.sha256(encoded).hexdigest())
 
@@ -2254,6 +2257,7 @@ def main():
     run.add_argument("--opening-bbo-matches", action="store_true")
     run.add_argument("--production-bbo-matches", action="store_true")
     run.add_argument("--bbo-budget-mib", type=int, default=2048)
+    run.add_argument("--bbo-workers", type=int, default=1)
     run.add_argument("--opening-response-templates", action="store_true")
     run.add_argument("--opening-window-states", action="store_true")
     run.add_argument("--opening-order-contexts", action="store_true")
@@ -2327,6 +2331,9 @@ def main():
             or not 0 < args.bbo_budget_mib <= 65536
             or not args.production_bbo_matches and args.bbo_budget_mib != 2048):
         parser.error("alternate BBO budgets require the production comparison")
+    if not 1 <= args.bbo_workers <= 16 or args.bbo_workers > 1 and (
+            not args.production_bbo_matches or args.bbo_budget_mib <= 2048):
+        parser.error("parallel BBO comparison needs the production path, a partitioned graph, and 1..16 workers")
     if args.opening_response_templates and not (args.date and args.candidate_reference_build):
         parser.error("response template comparison requires a real stock and an independent pair reference build")
     if args.opening_window_states and not args.date:
@@ -2382,7 +2389,7 @@ def main():
             if args.opening_bbo_matches:
                 cases["opening_bbo_matches"] = compare_bbo_matches(exe, day, code, data, 65536, gate=gate,
                     runtime=runtime, candidate_build=args.candidate_reference_build,
-                    production_math=args.production_bbo_matches, budget_mib=args.bbo_budget_mib)
+                    production_math=args.production_bbo_matches, budget_mib=args.bbo_budget_mib, workers=args.bbo_workers)
             if args.opening_response_templates:
                 cases["opening_response_templates"] = compare_response_templates(exe, day, code, data, 65536, gate=gate,
                     runtime=runtime, candidate_build=args.candidate_reference_build)

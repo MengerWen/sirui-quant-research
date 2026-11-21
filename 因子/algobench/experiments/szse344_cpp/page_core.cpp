@@ -624,7 +624,10 @@ std::shared_ptr<arrow::RecordBatch> encode_response_templates(const std::vector<
 
 #ifdef SZSE344_F40_MATCHING
 std::shared_ptr<arrow::RecordBatch> encode_bbo_matches(const std::vector<Event>& events,
-        const szse344::ReplayPlan& plan, std::int64_t day, const char* const* config, bool production_math) {
+        const szse344::ReplayPlan& plan, std::int64_t day, const char* const* config, bool production_math,
+        std::int64_t workers) {
+    if (workers < 1 || workers > 16) throw std::invalid_argument("invalid BBO comparison worker budget");
+    std::counting_semaphore<16> slots(workers - 1);
     const auto tick = parse_number<std::int64_t>(config[2]);
     const szse344::CandidateOptions candidates{parse_number<std::int64_t>(config[0]),
         parse_number<std::int64_t>(config[1]), tick, 64 * 1024 * 1024,
@@ -644,7 +647,7 @@ std::shared_ptr<arrow::RecordBatch> encode_bbo_matches(const std::vector<Event>&
     const auto result = szse344::opening_bbo_matches(events, plan, day, candidates, signature, response,
         penalty, horizon, [&](auto order, auto factor, auto value, auto observed) {
             contributions.push_back({factor, order, value, observed});
-        });
+        }, nullptr, workers > 1 ? &slots : nullptr);
     IntegerBatch matches{"factor_index", "event_sequence", "side", "old_id", "new_id",
         "action_time", "action_sequence", "new_time", "new_sequence"};
     arrow::DoubleBuilder match_scores;
@@ -1061,6 +1064,7 @@ int option_count(std::string_view mode) {
     if (mode == "opening-response-templates") return 12;
 #ifdef SZSE344_F40_MATCHING
     if (mode == "opening-bbo-matches" || mode == "opening-production-bbo-matches") return 11;
+    if (mode == "opening-production-bbo-matches-parallel") return 12;
 #endif
     if (mode == "opening-chains") return 19;
     if (mode == "opening-f40-candidates") return 12;
@@ -1194,8 +1198,10 @@ std::shared_ptr<arrow::Buffer> run(arrow::io::InputStream& source, std::string_v
         } else if (mode == "opening-scored-orders" || mode == "opening-proxy-orders" || mode == "opening-full-orders"
                 || mode == "opening-four-sources" || mode == "opening-four-sources-parallel-iceberg") {
             batch = encode_scored_orders(events, plan, day, config, mode, idle_slots, early_bbo);
-        } else if (mode == "opening-bbo-matches" || mode == "opening-production-bbo-matches") {
-            batch = encode_bbo_matches(events, plan, day, config, mode == "opening-production-bbo-matches");
+        } else if (mode == "opening-bbo-matches" || mode == "opening-production-bbo-matches"
+                || mode == "opening-production-bbo-matches-parallel") {
+            const auto workers = mode == "opening-production-bbo-matches-parallel" ? parse_number<std::int64_t>(config[11]) : 1;
+            batch = encode_bbo_matches(events, plan, day, config, mode != "opening-bbo-matches", workers);
 #endif
         } else if (mode == "opening-f40-candidates") {
             batch = encode_f40_candidates(events, plan, day, config);
