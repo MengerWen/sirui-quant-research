@@ -31,16 +31,19 @@
 #include <bit>
 #include <cfenv>
 #include <charconv>
+#include <chrono>
 #include <cmath>
 #include <cstdio>
 #include <cstddef>
 #include <cstdint>
+#include <cstdlib>
 #include <cstring>
 #include <iostream>
 #include <optional>
 #include <stdexcept>
 #include <string>
 #include <string_view>
+#include <syncstream>
 #include <tuple>
 #include <utility>
 #include <vector>
@@ -53,6 +56,26 @@
 namespace {
 using szse344::Event;
 using szse344::Kind;
+
+class PageStageTrace {
+public:
+    PageStageTrace(std::string_view code, bool trace)
+        : code_(code), trace_(trace), previous_(trace ? Clock::now() : Clock::time_point{}) {}
+
+    void mark(const char* stage) {
+        if (!trace_) return;
+        const auto now = Clock::now();
+        const auto elapsed = std::chrono::duration_cast<std::chrono::nanoseconds>(now - previous_).count();
+        std::osyncstream(std::clog) << "SZSE344_PAGE_COST " << code_ << ' ' << stage << ' ' << elapsed << std::endl;
+        previous_ = now;
+    }
+
+private:
+    using Clock = std::chrono::steady_clock;
+    std::string_view code_;
+    bool trace_;
+    Clock::time_point previous_;
+};
 
 constexpr std::int64_t max_input_bytes = 256 * 1024 * 1024;
 constexpr std::int64_t max_rows = 3000000;
@@ -380,9 +403,11 @@ std::shared_ptr<arrow::RecordBatch> encode_opening_phase(const std::vector<Event
 }
 
 std::shared_ptr<arrow::RecordBatch> encode_opening_auxiliary(const std::vector<Event>& events,
-        const szse344::ReplayPlan& plan, std::int64_t day) {
+        const szse344::ReplayPlan& plan, std::int64_t day, PageStageTrace* trace = nullptr) {
     const auto cancel = source_rows(*encode_opening_phase(events, plan, day));
+    if (trace) trace->mark("cancel_phase");
     const auto depth = source_rows(*encode_opening_depth(events, plan, day));
+    if (trace) trace->mark("depth");
     return arrow::RecordBatch::Make(arrow::schema({arrow::field("cancel", cancel->type(), false),
         arrow::field("depth", depth->type(), false)}), 1, {cancel, depth});
 }
@@ -682,7 +707,7 @@ std::shared_ptr<arrow::RecordBatch> encode_bbo_matches(const std::vector<Event>&
 
 std::shared_ptr<arrow::RecordBatch> encode_scored_orders(const std::vector<Event>& events,
         const szse344::ReplayPlan& plan, std::int64_t day, const char* const* config, std::string_view mode,
-        std::counting_semaphore<16>* idle_slots, bool early_bbo) {
+        std::counting_semaphore<16>* idle_slots, bool early_bbo, PageStageTrace& trace) {
     const bool include_proxies = mode != "opening-scored-orders";
     const bool parallel_iceberg = mode == "opening-four-sources-parallel-iceberg";
     const bool day_sources = mode == "opening-four-sources" || parallel_iceberg;
@@ -721,8 +746,10 @@ std::shared_ptr<arrow::RecordBatch> encode_scored_orders(const std::vector<Event
         standard, repost, impact, parallel_iceberg, idle_slots, early_bbo};
     std::vector<szse344::OpeningRetreat> retreat;
     szse344::OpeningStockMatchingEvidence matching{};
+    trace.mark("score_options");
     const auto rows = szse344::opening_scored_orders(events, plan, day, options, include_purposes ? &retreat : nullptr,
         day_sources ? &matching : nullptr);
+    trace.mark("order_scoring");
     static_assert(szse344::opening_scored_order_columns.size() == 65);
     IntegerBatch identity{"order_id", "side"};
     arrow::UInt64Builder observed_low, observed_high;
@@ -783,6 +810,7 @@ std::shared_ptr<arrow::RecordBatch> encode_scored_orders(const std::vector<Event
     };
     if (!day_sources) append("orders", source_rows(*arrow::RecordBatch::Make(arrow::schema(fields), size, columns)));
     append("factors", source_rows(*values));
+    trace.mark("directional_factors");
     if (include_proxies) {
 #ifdef SZSE344_OPENING_PHASE
         const auto scale = real(), sweep = real(), lambda_rv = real(), power = real();
@@ -812,6 +840,7 @@ std::shared_ptr<arrow::RecordBatch> encode_scored_orders(const std::vector<Event
             arrow::field("side", arrow::int64()), arrow::field("value", arrow::float64())}), length,
             {checked(aliases.Finish()), checked(side.Finish()), checked(value.Finish())});
         append("proxies", source_rows(*factors));
+        trace.mark("proxies");
         if (include_purposes) {
             IntegerBatch counts{"group", "side", "order_count", "observable_count", "positive_count"};
             arrow::StringBuilder digest;
@@ -823,6 +852,7 @@ std::shared_ptr<arrow::RecordBatch> encode_scored_orders(const std::vector<Event
             attribution = checked(attribution->AddColumn(attribution->num_columns(),
                 arrow::field("order_winner_sha256", arrow::utf8()), checked(digest.Finish())));
             append("order_maxima", source_rows(*attribution));
+            trace.mark("order_maxima");
         }
         if (day_sources) {
             IntegerBatch matching_audit{"chain_candidates_examined", "chain_candidates_retained", "chain_matches",
@@ -867,7 +897,8 @@ std::shared_ptr<arrow::RecordBatch> encode_scored_orders(const std::vector<Event
             auto edges = edge_keys.finish();
             edges = checked(edges->AddColumn(2, arrow::field("W", arrow::float64()), checked(weights.Finish())));
             append("f40_matching_edges", source_rows(*edges));
-            const auto auxiliary = encode_opening_auxiliary(events, plan, day);
+            trace.mark("matching_evidence");
+            const auto auxiliary = encode_opening_auxiliary(events, plan, day, &trace);
             append("cancel", auxiliary->GetColumnByName("cancel"));
             append("depth", auxiliary->GetColumnByName("depth"));
         }
@@ -1118,6 +1149,8 @@ std::shared_ptr<arrow::Buffer> run(arrow::io::InputStream& source, std::string_v
         throw std::runtime_error("invalid raw page stream identity");
     }
 
+    PageStageTrace trace(code, (mode == "opening-four-sources" || mode == "opening-four-sources-parallel-iceberg")
+        && std::getenv("SIRUI_SZSE344_TRACE_PAGE_COST"));
     std::vector<Event> events;
     std::vector<std::shared_ptr<arrow::RecordBatch>> retained_pages;
     auto ipc_options = arrow::ipc::IpcReadOptions::Defaults();
@@ -1169,16 +1202,19 @@ std::shared_ptr<arrow::Buffer> run(arrow::io::InputStream& source, std::string_v
     }
     char trailing;
     if (checked(source.Read(1, &trailing))) throw std::runtime_error("unexpected trailing input");
+    trace.mark("raw_pages");
 
     std::stable_sort(events.begin(), events.end(), [](const Event& left, const Event& right) {
         return std::tie(left.channel, left.sequence) < std::tie(right.channel, right.sequence);
     });
+    trace.mark("event_order");
     std::shared_ptr<arrow::RecordBatch> batch;
     if (mode == "events") {
         batch = encode(code, events);
     } else {
         szse344::keep_opening_events(events, day);
         const auto plan = szse344::make_replay_plan(events, day, evidence);
+        trace.mark("replay_plan");
         if (mode == "opening-depth") {
             batch = encode_opening_depth(events, plan, day);
         } else if (mode == "opening-fifo") {
@@ -1201,7 +1237,7 @@ std::shared_ptr<arrow::Buffer> run(arrow::io::InputStream& source, std::string_v
             batch = encode_f40_matching(events, plan, day, config);
         } else if (mode == "opening-scored-orders" || mode == "opening-proxy-orders" || mode == "opening-full-orders"
                 || mode == "opening-four-sources" || mode == "opening-four-sources-parallel-iceberg") {
-            batch = encode_scored_orders(events, plan, day, config, mode, idle_slots, early_bbo);
+            batch = encode_scored_orders(events, plan, day, config, mode, idle_slots, early_bbo, trace);
         } else if (mode == "opening-bbo-matches" || mode == "opening-production-bbo-matches"
                 || mode == "opening-production-bbo-matches-parallel") {
             const auto workers = mode == "opening-production-bbo-matches-parallel" ? parse_number<std::int64_t>(config[11]) : 1;
@@ -1226,11 +1262,14 @@ std::shared_ptr<arrow::Buffer> run(arrow::io::InputStream& source, std::string_v
                                            : encode_opening_book(events, plan, day);
         }
     }
+    trace.mark("assemble_response");
     auto sink = checked(arrow::io::BufferOutputStream::Create());
     auto writer = checked(arrow::ipc::MakeStreamWriter(sink, batch->schema()));
     checked(writer->WriteRecordBatch(*batch));
     checked(writer->Close());
-    return checked(sink->Finish());
+    auto result = checked(sink->Finish());
+    trace.mark("output_ipc");
+    return result;
 }
 }
 
