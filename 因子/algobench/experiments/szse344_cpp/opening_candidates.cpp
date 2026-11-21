@@ -961,7 +961,7 @@ public:
             signature.wall, signature.events, signature.power, time_.data(), sequence_.data(),
             trigger_offsets_.data(), trigger_ids_.data(), tree_.data(),
             weighted_.empty() ? nullptr : weighted_.data(), columns_.data()};
-        handle = std::make_unique<ResponseIndex>(config, true);
+        handle = std::make_unique<ResponseIndex>(config);
     }
 
     bool describes(std::span<const Event> events, const ReplayPlan& plan, std::int64_t day,

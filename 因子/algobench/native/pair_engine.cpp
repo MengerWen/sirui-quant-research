@@ -203,38 +203,11 @@ struct ResponseIndexConfig {
 static_assert(sizeof(ResponseIndexConfig) == 168);
 
 struct ResponseCacheSlot {
-    static constexpr auto no_match = std::numeric_limits<std::uint32_t>::max();
-    static constexpr auto writing = no_match - 1;
-    static constexpr auto generation_mask = ~static_cast<std::uint64_t>(no_match);
-    std::int64_t timestamp, sequence;
-    std::uint64_t lane;
+    std::int64_t timestamp, sequence, side, rule, winner;
     double raw;
-    // The high bits identify this lease. Publishing a winner also publishes the payload.
-    std::atomic<std::uint64_t> state{0};
+    std::atomic<std::uint8_t> ready{0};
 };
-static_assert(sizeof(ResponseCacheSlot) == 40);
-
-struct ResponseCacheWorkspace {
-    // An idle stock worker can retain at most 10 MiB of this workspace.
-    static constexpr std::uint64_t maximum_slots = 1ULL << 18;
-    std::unique_ptr<ResponseCacheSlot[]> slots;
-    std::uint64_t capacity = 0;
-    std::uint32_t generation = 0;
-    bool leased = false;
-
-    void acquire(std::uint64_t requested) {
-        if (requested > capacity || generation == ResponseCacheSlot::no_match) {
-            const auto size = std::max(requested, capacity);
-            slots.reset();
-            capacity = 0;
-            generation = 0;
-            slots = std::make_unique<ResponseCacheSlot[]>(size);
-            capacity = size;
-        }
-        ++generation;
-        leased = true;
-    }
-};
+static_assert(sizeof(ResponseCacheSlot) == 56);
 
 struct ResponseRuleHit {
     std::int64_t winner = -1;
@@ -251,51 +224,34 @@ std::uint64_t mix_key(std::uint64_t x) {
 struct ResponseIndex {
     ResponseIndexConfig p;
     std::vector<StrengthColumn> strengths;
-    std::unique_ptr<ResponseCacheSlot[]> private_cache;
-    ResponseCacheWorkspace* workspace = nullptr;
-    ResponseCacheSlot* cache = nullptr;
+    std::unique_ptr<ResponseCacheSlot[]> cache;
     std::uint64_t capacity = 0;
-    std::uint64_t generation = 1ULL << 32;
     std::atomic<std::uint64_t> used{0};
-    explicit ResponseIndex(const ResponseIndexConfig& config, bool reuse_workspace = false) : p(config),
+    explicit ResponseIndex(const ResponseIndexConfig& config) : p(config),
         strengths(config.strengths, config.strengths+config.rules) {
         const auto maximum = static_cast<std::uint64_t>(p.cache_budget)/sizeof(ResponseCacheSlot);
-        if (maximum < 2 || p.events > ResponseCacheSlot::writing) return;
-        capacity = std::bit_floor(maximum);
-        if (reuse_workspace && capacity <= ResponseCacheWorkspace::maximum_slots) {
-            static thread_local ResponseCacheWorkspace local;
-            if (!local.leased) {
-                local.acquire(capacity);
-                generation = static_cast<std::uint64_t>(local.generation) << 32;
-                workspace = &local;
-                cache = local.slots.get();
-                return;
-            }
+        if (maximum >= 2) {
+            capacity = 2;
+            while (capacity <= maximum/2) capacity *= 2;
+            cache = std::make_unique<ResponseCacheSlot[]>(capacity);
         }
-        private_cache = std::make_unique<ResponseCacheSlot[]>(capacity);
-        cache = private_cache.get();
     }
-    ~ResponseIndex() { if (workspace) workspace->leased = false; }
     std::int64_t retained() const { return sizeof(ResponseIndex)+strengths.size()*sizeof(StrengthColumn)
         +capacity*sizeof(ResponseCacheSlot); }
-    std::uint64_t key(std::int64_t ts, std::int64_t seq, std::uint64_t lane) const {
+    std::uint64_t key(std::int64_t ts, std::int64_t seq, std::int64_t side, std::int64_t rule) const {
         return mix_key(static_cast<std::uint64_t>(ts)) ^ mix_key(static_cast<std::uint64_t>(seq)+0x9e3779b97f4a7c15ULL)
-            ^ mix_key(lane+17);
+            ^ mix_key(static_cast<std::uint64_t>(side)*p.rules+rule+17);
     }
     bool cached(std::int64_t ts, std::int64_t seq, std::int64_t side, std::int64_t rule,
                 std::int64_t& winner, double& raw) const {
         if (!capacity) return false;
-        const auto lane = static_cast<std::uint64_t>(side)*p.rules+rule;
-        const auto hash = key(ts, seq, lane);
+        const auto hash = key(ts, seq, side, rule);
         for (std::uint64_t probe = 0; probe < capacity; ++probe) {
             const auto& slot = cache[(hash+probe)&(capacity-1)];
-            const auto state = slot.state.load(std::memory_order_acquire);
-            if ((state & ResponseCacheSlot::generation_mask) != generation) return false;
-            const auto selected = static_cast<std::uint32_t>(state);
-            if (selected != ResponseCacheSlot::writing && slot.timestamp == ts && slot.sequence == seq && slot.lane == lane) {
-                winner = selected == ResponseCacheSlot::no_match ? -1 : static_cast<std::int64_t>(selected);
-                raw = slot.raw;
-                return true;
+            const auto ready = slot.ready.load(std::memory_order_acquire);
+            if (!ready) return false;
+            if (ready == 2 && slot.timestamp == ts && slot.sequence == seq && slot.side == side && slot.rule == rule) {
+                winner = slot.winner; raw = slot.raw; return true;
             }
         }
         return false;
@@ -306,18 +262,14 @@ struct ResponseIndex {
         auto count = used.load(std::memory_order_relaxed);
         do { if (count >= capacity/2) return; }
         while (!used.compare_exchange_weak(count, count+1, std::memory_order_relaxed));
-        const auto lane = static_cast<std::uint64_t>(side)*p.rules+rule;
-        const auto hash = key(ts, seq, lane);
+        const auto hash = key(ts, seq, side, rule);
         for (std::uint64_t probe = 0; probe < capacity; ++probe) {
             auto& slot = cache[(hash+probe)&(capacity-1)];
-            auto stale = slot.state.load(std::memory_order_relaxed);
-            if ((stale & ResponseCacheSlot::generation_mask) == generation ||
-                !slot.state.compare_exchange_strong(stale, generation | ResponseCacheSlot::writing,
-                    std::memory_order_acquire)) continue;
-            slot.timestamp = ts; slot.sequence = seq; slot.lane = lane;
-            slot.raw = raw;
-            const auto selected = winner < 0 ? ResponseCacheSlot::no_match : static_cast<std::uint32_t>(winner);
-            slot.state.store(generation | selected, std::memory_order_release);
+            std::uint8_t empty = 0;
+            if (!slot.ready.compare_exchange_strong(empty, 1, std::memory_order_acquire)) continue;
+            slot.timestamp = ts; slot.sequence = seq; slot.side = side; slot.rule = rule;
+            slot.winner = winner; slot.raw = raw;
+            slot.ready.store(2, std::memory_order_release);
             return;
         }
         used.fetch_sub(1, std::memory_order_relaxed);
