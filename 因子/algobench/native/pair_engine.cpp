@@ -573,7 +573,8 @@ struct CandidateCursor {
     CandidateAudit* audit = nullptr;
     std::int64_t cancel = 0, offset = 0, stop;
     std::function<bool()> pause_after_row;
-    bool prepared = false;
+    std::function<bool(std::int64_t, std::int64_t, std::int64_t, std::vector<std::int64_t>&)> select_window;
+    bool prepared = false, filtered = false;
     std::vector<std::int64_t> canonical_window;
     explicit CandidateCursor(const CandidateStock& stock) : p(stock), stop(stock.cancels) {}
 
@@ -603,7 +604,10 @@ struct CandidateCursor {
         const auto begin = p.integer[11][cancel], end = p.integer[12][cancel];
         if (begin < 0 || end < begin || end > p.axis_count)
             throw std::invalid_argument("native candidate window is outside order axis");
-        if (p.canonical_axis) offset = begin;
+        filtered = select_window && select_window(cancel, begin, end, canonical_window);
+        if (filtered) {
+            offset = 0;
+        } else if (p.canonical_axis) offset = begin;
         else {
             if ((end-begin)*8 > p.workspace_limit)
                 throw std::length_error("native candidate canonical window exceeds workspace bound");
@@ -623,12 +627,17 @@ struct CandidateCursor {
             if (audit) throw std::logic_error("candidate audit requires scalar row evidence");
         }
         std::fill(counts, counts+15, 0);
-        std::int64_t scanned = 0, emitted = 0;
+        std::int64_t scanned = 0, emitted = 0, skipped = 0;
         while (cancel < stop && scanned < bound) {
-            if (!prepared) prepare();
-            const auto end = p.canonical_axis ? p.integer[12][cancel] : static_cast<std::int64_t>(canonical_window.size());
+            if (!prepared) {
+                prepare();
+                if (filtered) skipped += p.integer[12][cancel] - p.integer[11][cancel]
+                    - static_cast<std::int64_t>(canonical_window.size());
+            }
+            const bool direct = p.canonical_axis && !filtered;
+            const auto end = direct ? p.integer[12][cancel] : static_cast<std::int64_t>(canonical_window.size());
             if (offset >= end) { ++cancel; prepared = false; continue; }
-            const auto replacement = p.canonical_axis ? p.integer[10][offset++] : canonical_window[offset++];
+            const auto replacement = direct ? p.integer[10][offset++] : canonical_window[offset++];
             ++scanned;
             if (!event_eligible(replacement)) continue;
             ++counts[0];
@@ -697,7 +706,7 @@ struct CandidateCursor {
             visit(row, emitted++);
             if (pause_after_row && pause_after_row()) break;
         }
-        counts[14] = scanned;
+        counts[14] = scanned + skipped;
         return emitted;
     }
 };

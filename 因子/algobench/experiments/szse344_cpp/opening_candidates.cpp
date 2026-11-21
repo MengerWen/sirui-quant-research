@@ -15,6 +15,7 @@
 #include <future>
 #include <iostream>
 #include <limits>
+#include <map>
 #include <memory>
 #include <numeric>
 #include <optional>
@@ -39,6 +40,62 @@ constexpr std::int64_t nanoseconds_per_day = 86400 * 1000000000LL;
 struct DirectionalContribution {
     double value = 0;
     std::int64_t anchor = -1;
+};
+
+class QuantityBuckets {
+    using Positions = std::vector<std::int64_t>;
+    using Iterator = Positions::const_iterator;
+
+    static int key(double value) { return static_cast<int>(std::bit_cast<std::uint64_t>(value) >> 49); }
+
+public:
+    bool empty() const { return positions_.empty(); }
+
+    void build(std::span<const std::int64_t> axis, std::span<const double> quantities) {
+        for (std::size_t i = 0; i < axis.size(); ++i) {
+            const auto qty = quantities[axis[i]];
+            if (qty > 0.0 && std::isfinite(qty)) positions_[key(qty)].push_back(i);
+        }
+    }
+
+    bool select(std::span<const std::int64_t> axis, std::int64_t begin, std::int64_t end,
+        double cancelled, double residual, double fraction, std::int64_t workspace, Positions& candidates) const {
+        if (end - begin < 64) return false;
+        const auto band = 1.000001 + fraction;
+        const auto keys = [&](double quantity) -> std::pair<int, int> {
+            if (!(quantity > 0.0) || !std::isfinite(quantity)) return {0, -1};
+            return {key(quantity / band), key(quantity * band)};
+        };
+        auto first = keys(cancelled), second = keys(residual);
+        if (first.first > second.first) std::swap(first, second);
+        second.first = std::max(second.first, first.second + 1);
+        std::array<std::pair<Iterator, Iterator>, 24> ranges{};
+        std::size_t n = 0;
+        std::int64_t count = 0;
+        const auto limit = std::min((end - begin) / 2, workspace / static_cast<std::int64_t>(sizeof(std::int64_t)));
+        for (const auto& bounds : {first, second}) {
+            auto bucket = positions_.lower_bound(bounds.first);
+            while (bucket != positions_.end() && bucket->first <= bounds.second) {
+                const auto& positions = bucket->second;
+                const auto low = std::lower_bound(positions.begin(), positions.end(), begin);
+                const auto high = std::lower_bound(low, positions.end(), end);
+                count += high - low;
+                if (count > limit || n == ranges.size()) return false;
+                ranges[n++] = {low, high};
+                ++bucket;
+            }
+        }
+        candidates.clear();
+        candidates.reserve(count);
+        for (std::size_t i = 0; i < n; ++i) {
+            for (auto at = ranges[i].first; at != ranges[i].second; ++at) candidates.push_back(axis[*at]);
+        }
+        std::sort(candidates.begin(), candidates.end());
+        return true;
+    }
+
+private:
+    std::map<int, Positions> positions_;
 };
 
 class StockColumns {
@@ -129,6 +186,7 @@ public:
     std::vector<double> marketability, execution_speed;
     bool off_tick_axis = false;
     bool canonical_axis = false;
+    QuantityBuckets quantity_buckets;
 
 private:
     static double price_or_missing(std::int64_t value) {
@@ -354,6 +412,13 @@ auto with_prepared_candidate_cursor(const StockColumns& stock, const CandidateOp
         stock.side.data(), stock.kind.data()};
     if (stock.off_tick_axis) validate_candidate_ticks(input);
     CandidateCursor cursor(input);
+    if (!stock.quantity_buckets.empty()) {
+        cursor.select_window = [&](auto cancel, auto begin, auto end, auto& candidates) {
+            return stock.quantity_buckets.select(stock.integer[StockColumns::axis], begin, end,
+                stock.floating[StockColumns::cancel_qty][cancel], stock.floating[StockColumns::remaining_before][cancel],
+                options.quantity_fraction, options.workspace_limit, candidates);
+        };
+    }
     return consume(cursor);
 }
 
@@ -670,6 +735,16 @@ std::shared_ptr<const OpeningCandidateStock> prepare_opening_candidate_stock(std
     options.capture_fifo = true;
     auto stock = prepare(events, plan, day, options, &spec, true, true, true);
     prepare_candidate_windows(stock, options);
+    if (!options.full_enumeration_audit && options.event_limit < 0 &&
+            options.quantity_fraction >= 0.0 && options.quantity_fraction <= .25) {
+        const auto& lower = stock.integer[StockColumns::window_start];
+        const auto& upper = stock.integer[StockColumns::window_end];
+        const auto windows = std::inner_product(upper.begin(), upper.end(), lower.begin(), INT64_C(0),
+            std::plus{}, std::minus{});
+        if (windows >= 250000) {
+            stock.quantity_buckets.build(stock.integer[StockColumns::axis], stock.floating[StockColumns::submit_qty]);
+        }
+    }
     return std::make_shared<OpeningCandidateStock>(OpeningCandidateStock{std::move(stock)});
 }
 
@@ -832,10 +907,11 @@ OpeningRepostFactors opening_repost_factors(std::span<const Event> events, const
         OpeningPairWinners links{};
         CandidateCounts counts{};
     };
-    const auto score = [&](const CandidateStock& input, std::int64_t first, std::int64_t last, std::int64_t shards) {
+    const auto score = [&](const CandidateCursor& input, std::int64_t first, std::int64_t last, std::int64_t shards) {
         Part part;
         part.orders = shards == 1 ? std::move(orders) : orders;
-        CandidateCursor cursor(input);
+        CandidateCursor cursor(input.p);
+        cursor.select_window = input.select_window;
         cursor.cancel = first;
         cursor.stop = last;
         struct Winner {
@@ -965,7 +1041,7 @@ OpeningRepostFactors opening_repost_factors(std::span<const Event> events, const
         reserved_rows / std::max<std::int64_t>(orders.size(), 1) - 1);
     auto shards = with_prepared_candidate_cursor(stock, options, [&](const CandidateCursor& cursor) {
         return score_cancel_shards(cursor.p, idle_slots, worker_limit, "repost_workers",
-            [&](auto first, auto last, auto count) { return score(cursor.p, first, last, count); });
+            [&](auto first, auto last, auto count) { return score(cursor, first, last, count); });
     });
     auto& parts = shards.second;
     orders = std::move(parts.front().orders);
@@ -1270,6 +1346,7 @@ OpeningImpactResponses opening_impact_responses(std::span<const Event> events, c
                 const auto bytes_per_cancel = static_cast<std::int64_t>(sizeof(ResponseWinner) * groups.size());
                 const auto per_part = (budget - bytes_per_cancel * cancels) / shards + bytes_per_cancel * (last - first);
                 CandidateCursor shard(cursor.p);
+                shard.select_window = cursor.select_window;
                 NativePairPlan reducer(shard, 1, &spec, &display, nullptr, 0, nullptr, 0, nullptr, 0, &empty, per_part,
                     !response.production_math);
                 reducer.bind_response({1, static_cast<std::int64_t>(groups.size()), &profile, groups.data()}, per_part,
