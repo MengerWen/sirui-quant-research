@@ -650,77 +650,93 @@ OpeningScores score_opening_edges(std::span<const CandidateEdge> edges, std::spa
     return output;
 }
 
+namespace {
+
+void consume_chain_link(OpeningPairWinners& result, const StockColumns& stock, const CandidateRow& row,
+    const ScoreComponents& score, bool fifo) {
+    if ((row.flags & (1U << 5)) && row.values[4] > 0.0) ++result.special_positive_gap_edges;
+    if (!std::isfinite(score.score)) return;
+    const auto& integer = stock.integer;
+    const auto cancel = integer[StockColumns::cancel_seq][row.cancel];
+    const auto replacement = integer[StockColumns::order_id][row.replacement];
+    const auto sequence = integer[StockColumns::submit_seq][row.replacement];
+    const auto delta = row.values[5];
+    const bool same_cancel = !result.rows.empty() && result.rows.back().cancel_sequence == cancel;
+    if (same_cancel) {
+        const auto& previous = result.rows.back();
+        if (score.score < previous.scores[3] || (score.score == previous.scores[3] &&
+                std::tie(delta, sequence, replacement) >=
+                std::tie(previous.delta_seconds, previous.new_order_sequence, previous.new_order_id))) return;
+    }
+    const auto old = integer[StockColumns::cancel_owner][row.cancel];
+    const OpeningPairWinner winner{integer[StockColumns::order_id][old], cancel, replacement, sequence,
+        integer[StockColumns::cancel_time][row.cancel], delta, {score.time, score.quantity, score.price, score.score},
+        row.values[9], fifo ? stock.cancel_ahead[row.cancel] : -1, fifo ? stock.order_ahead[row.replacement] : -1};
+    if (same_cancel) result.rows.back() = winner;
+    else result.rows.push_back(winner);
+}
+
+void complete_chain_links(OpeningPairWinners& links, const StockColumns& stock, std::span<const Event> events,
+    const ReplayPlan& plan, std::int64_t day, const CandidateOptions& options, const Signature& spec,
+    const ImpactResponseOptions& response) {
+    links.order_prestate.reserve(stock.side.size());
+    for (std::size_t i = 0; i < stock.side.size(); ++i) {
+        const bool buy = stock.side[i] == 1;
+        links.order_prestate.push_back({stock.integer[StockColumns::order_id][i],
+            stock.floating[StockColumns::submit_price][i],
+            stock.floating[buy ? StockColumns::bid_price : StockColumns::ask_price][i],
+            order_marketability(stock, i, spec.marketability)});
+    }
+    if (!links.rows.empty()) score_winner_responses(links.rows, stock, events, plan, day, spec, response, options);
+}
+
+}  // namespace
+
 OpeningPairWinners match_opening_candidates(std::span<const Event> events, const ReplayPlan& plan,
     std::int64_t day, CandidateOptions options, std::span<const std::byte> signature,
-    const ImpactResponseOptions* chain_response, const OpeningCandidateStock* prepared) {
+    const ImpactResponseOptions* chain_response) {
     OpeningPairWinners result{};
     validate_candidate_options(options);
     const auto spec = opening_score_signature(signature);
     options.capture_fifo |= chain_response != nullptr;
-    StockColumns owned;
-    const auto& stock = scoring_columns(prepared, owned, options, [&] {
-        return prepare(events, plan, day, options, nullptr, false, chain_response && chain_response->revision_bbo_scale > 0.0);
-    });
-    if (chain_response) {
-        result.order_prestate.reserve(stock.side.size());
-        for (std::size_t i = 0; i < stock.side.size(); ++i) {
-            const bool buy = stock.side[i] == 1;
-            result.order_prestate.push_back({stock.integer[StockColumns::order_id][i],
-                stock.floating[StockColumns::submit_price][i],
-                stock.floating[buy ? StockColumns::bid_price : StockColumns::ask_price][i],
-                order_marketability(stock, i, spec.marketability)});
-        }
-    }
-    with_prepared_candidate_cursor(stock, options, [&](CandidateCursor& cursor) {
-        const auto& integer = stock.integer;
+    auto stock = prepare(events, plan, day, options, nullptr, false, chain_response && chain_response->revision_bbo_scale > 0.0);
+    with_candidate_cursor(stock, options, [&](CandidateCursor& cursor) {
         scan_opening_pair_components(cursor, spec, result.counts, [&](const auto& row, const auto& score, double) {
-            if ((row.flags & (1U << 5)) && row.values[4] > 0.0) ++result.special_positive_gap_edges;
-            if (!std::isfinite(score.score)) return;
-            const auto cancel = integer[StockColumns::cancel_seq][row.cancel];
-            const auto replacement = integer[StockColumns::order_id][row.replacement];
-            const auto sequence = integer[StockColumns::submit_seq][row.replacement];
-            const auto delta = row.values[5];
-            const bool same_cancel = !result.rows.empty() && result.rows.back().cancel_sequence == cancel;
-            if (same_cancel) {
-                const auto& previous = result.rows.back();
-                if (score.score < previous.scores[3] || (score.score == previous.scores[3] &&
-                        std::tie(delta, sequence, replacement) >=
-                        std::tie(previous.delta_seconds, previous.new_order_sequence, previous.new_order_id))) return;
-            }
-            const auto old = integer[StockColumns::cancel_owner][row.cancel];
-            const OpeningPairWinner winner{integer[StockColumns::order_id][old], cancel, replacement, sequence,
-                integer[StockColumns::cancel_time][row.cancel], delta, {score.time, score.quantity, score.price, score.score},
-                row.values[9], options.capture_fifo ? stock.cancel_ahead[row.cancel] : -1,
-                options.capture_fifo ? stock.order_ahead[row.replacement] : -1};
-            if (same_cancel) result.rows.back() = winner;
-            else result.rows.push_back(winner);
+            consume_chain_link(result, stock, row, score, options.capture_fifo);
         });
     });
-    if (chain_response && !result.rows.empty()) {
-        score_winner_responses(result.rows, stock, events, plan, day, spec, *chain_response, options);
-    }
+    if (chain_response) complete_chain_links(result, stock, events, plan, day, options, spec, *chain_response);
     return result;
+}
+
+void complete_opening_chain_links(const OpeningChainLinkScan& links, const OpeningCandidateStock& prepared,
+    std::span<const Event> events, const ReplayPlan& plan, std::int64_t day, const CandidateOptions& options,
+    const ImpactResponseOptions& response) {
+    complete_chain_links(links.winners, prepared.columns, events, plan, day, options,
+        opening_score_signature(links.signature), response);
 }
 
 OpeningRepostFactors opening_repost_factors(std::span<const Event> events, const ReplayPlan& plan,
     std::int64_t day, CandidateOptions options, std::span<const std::byte> signatures,
     double refresh_ticks, double price_ticks, double priority_price_ticks, double priority_queue_scale,
     const OpeningOrderScoreSink& scores, std::vector<OpeningRetreat>* retreat, double retreat_quantity_scale,
-    const OpeningCandidateStock* prepared) {
+    const OpeningCandidateStock* prepared, OpeningChainLinkScan* chain_links) {
     if (signatures.size() != 3 * signature_bytes || !(refresh_ticks > 0) || !std::isfinite(refresh_ticks)
         || !(price_ticks > 0) || !std::isfinite(price_ticks) || !(priority_price_ticks > 0)
         || !std::isfinite(priority_price_ticks) || !(priority_queue_scale > 0) || !std::isfinite(priority_queue_scale)
         || (retreat && (!(retreat_quantity_scale > 0) || !std::isfinite(retreat_quantity_scale)))) {
         throw std::invalid_argument("invalid opening repost factor parameters");
     }
-    std::array<Signature, 3> params;
-    for (std::size_t i = 0; i < params.size(); ++i) {
+    constexpr std::size_t repost_variants = 3;
+    std::array<Signature, repost_variants + 1> params;
+    for (std::size_t i = 0; i < repost_variants; ++i) {
         params[i] = opening_score_signature(signatures.subspan(i * signature_bytes, signature_bytes));
         if (params[i].sequence || params[i].quantity_source != (i == 0 ? 0 : 1)
             || params[i].include_price != (i != 2)) {
             throw std::invalid_argument("repost scoring selectors differ from the registered variants");
         }
     }
+    if (chain_links) params[repost_variants] = opening_score_signature(chain_links->signature);
     const auto start = day + opening_time;
     const auto end = start + 300 * 1000000000LL;
     struct RepostOrder {
@@ -826,8 +842,12 @@ OpeningRepostFactors opening_repost_factors(std::span<const Event> events, const
     CandidateCounts counts{};
     with_prepared_candidate_cursor(stock, options, [&](CandidateCursor& cursor) {
         double urgency = 0.;
-        scan_opening_pair_rows(cursor, params, counts,
+        scan_opening_pair_rows(cursor, {params.data(), repost_variants + static_cast<std::size_t>(chain_links != nullptr)}, counts,
             [&](const auto& row, const auto& scored, auto n, auto i, double) {
+            if (chain_links) {
+                const auto* chain = scored.data() + repost_variants * score_output_columns * n + i;
+                consume_chain_link(chain_links->winners, stock, row, {chain[0], chain[n], chain[2 * n], chain[3 * n]}, true);
+            }
             const auto sequence = integer[StockColumns::cancel_seq][row.cancel];
             if (sequence != active_cancel || i == 0) {
                 const auto old = integer[StockColumns::cancel_owner][row.cancel];
@@ -864,6 +884,7 @@ OpeningRepostFactors opening_repost_factors(std::span<const Event> events, const
             }
         });
     });
+    if (chain_links) chain_links->winners.counts = counts;
     close_group();
     OpeningRepostFactors result{counts, static_cast<std::int64_t>(orders.size()), {}};
     std::array<std::int64_t, 3> horizons;

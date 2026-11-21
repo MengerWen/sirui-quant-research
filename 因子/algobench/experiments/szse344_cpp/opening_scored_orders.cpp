@@ -103,9 +103,11 @@ std::vector<OpeningScoredOrder> opening_scored_orders(std::span<const Event> eve
     const auto residual = options.repost.last(signature_bytes);
     auto candidate_stock = prepare_opening_candidate_stock(events, plan, day, options.candidate, residual);
     const auto candidate_prepare_nanoseconds = complete_stage("candidate_prepare");
+    OpeningPairWinners winners{};
+    OpeningChainLinkScan chain_links{options.scoring, winners};
     opening_repost_factors(events, plan, day, options.candidate, options.repost, options.refresh_ticks, options.repost_price_ticks,
         options.priority_price_ticks, options.priority_queue, sink(repost_begin, aggressive_begin - repost_begin),
-        retreat, options.impact_response.quantity_reduction, candidate_stock.get());
+        retreat, options.impact_response.quantity_reduction, candidate_stock.get(), &chain_links);
     const auto repost_nanoseconds = candidate_prepare_nanoseconds + complete_stage("repost");
     const auto aggressive = opening_aggressive_factors(events, plan, day, options.aggressive,
         sink(aggressive_begin, chain_begin - aggressive_begin));
@@ -117,8 +119,7 @@ std::vector<OpeningScoredOrder> opening_scored_orders(std::span<const Event> eve
         evidence->censored_positive_count_numerator = aggressive.censored_positive_count_numerator;
     }
     {
-        const auto winners = match_opening_candidates(events, plan, day, options.candidate, options.scoring,
-            &options.impact_response, candidate_stock.get());
+        complete_opening_chain_links(chain_links, *candidate_stock, events, plan, day, options.candidate, options.impact_response);
         opening_chain_factors(events, plan, day, winners, options.chain, sink(chain_begin, iceberg_begin - chain_begin));
         if (evidence) {
             evidence->chain_candidates_examined = winners.counts[14];
@@ -127,6 +128,7 @@ std::vector<OpeningScoredOrder> opening_scored_orders(std::span<const Event> eve
             evidence->special_positive_gap_edges = winners.special_positive_gap_edges;
         }
     }
+    winners = {};
     const auto chain_nanoseconds = complete_stage("chain");
     const auto iceberg_sink = sink(iceberg_begin, response_begin - iceberg_begin);
     if (iceberg_job.valid()) {
