@@ -515,6 +515,10 @@ void scan_opening_pair_rows(CandidateCursor& cursor, std::span<const Signature> 
     std::vector<double> scores, chase;
     std::array<bool, 3> quantity_sources{};
     for (const auto& spec : signatures) quantity_sources[spec.quantity_source] = true;
+    const bool needs_price = std::any_of(signatures.begin(), signatures.end(),
+        [](const Signature& spec) { return spec.include_price != 0; });
+    const bool needs_sequence = std::any_of(signatures.begin(), signatures.end(),
+        [](const Signature& spec) { return spec.sequence != 0; });
     const auto flush = [&] {
         if (rows.empty()) return;
         for (std::size_t j = 0; j < input.size(); ++j) columns[j] = input[j].data();
@@ -570,10 +574,12 @@ void scan_opening_pair_rows(CandidateCursor& cursor, std::span<const Signature> 
             }
         }
         if (quantity_sources[2]) input[4].push_back(row.values[1]);
-        input[5].push_back(row.values[2]);
-        input[7].push_back(row.values[4]);
-        lanes.push_back(row.flags & (1U << 6) ? 1 : 2);
-        sequences.push_back(row.mode & 1 ? 1 : 2);
+        if (needs_price) {
+            input[5].push_back(row.values[2]);
+            input[7].push_back(row.values[4]);
+            lanes.push_back(row.flags & (1U << 6) ? 1 : 2);
+        }
+        if (needs_sequence) sequences.push_back(row.mode & 1 ? 1 : 2);
         if (bbo_price > 0.0) chase.push_back(-std::max(row.values[9], 0.0) / bbo_price);
         rows.push_back({response_input(row), (row.flags & (1U << 5)) && row.values[4] > 0.0, bool(row.mode & 1)});
         if (rows.size() == tile_rows) flush();
