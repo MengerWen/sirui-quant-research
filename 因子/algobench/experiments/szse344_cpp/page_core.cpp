@@ -677,7 +677,8 @@ std::shared_ptr<arrow::RecordBatch> encode_bbo_matches(const std::vector<Event>&
 std::shared_ptr<arrow::RecordBatch> encode_scored_orders(const std::vector<Event>& events,
         const szse344::ReplayPlan& plan, std::int64_t day, const char* const* config, std::string_view mode) {
     const bool include_proxies = mode != "opening-scored-orders";
-    const bool day_sources = mode == "opening-four-sources";
+    const bool parallel_iceberg = mode == "opening-four-sources-parallel-iceberg";
+    const bool day_sources = mode == "opening-four-sources" || parallel_iceberg;
     const bool include_purposes = mode == "opening-full-orders" || day_sources;
     const auto integer = [&] { return parse_number<std::int64_t>(*config++); };
     const auto real = [&] { return parse_number<double>(*config++); };
@@ -710,7 +711,7 @@ std::shared_ptr<arrow::RecordBatch> encode_scored_orders(const std::vector<Event
         {search_wall, search_gap, tick, search_price, wall, event, repost_price, quantity, iceberg_penalty},
         iceberg_graph_budget, episode_gap, episode_wall, iceberg_length, refresh, repost_price,
         priority_price, priority_queue, bbo_penalty, {wall, event, template_price, template_marketability, horizon, response_budget},
-        standard, repost, impact};
+        standard, repost, impact, parallel_iceberg};
     std::vector<szse344::OpeningRetreat> retreat;
     szse344::OpeningStockMatchingEvidence matching{};
     const auto rows = szse344::opening_scored_orders(events, plan, day, options, include_purposes ? &retreat : nullptr,
@@ -1071,7 +1072,7 @@ int option_count(std::string_view mode) {
 #ifdef SZSE344_OPENING_PHASE
     if (mode == "opening-proxy-orders") return 46;
     if (mode == "opening-full-orders") return 47;
-    if (mode == "opening-four-sources") return 47;
+    if (mode == "opening-four-sources" || mode == "opening-four-sources-parallel-iceberg") return 47;
 #endif
 #endif
 #endif
@@ -1188,7 +1189,7 @@ std::shared_ptr<arrow::Buffer> run(arrow::io::InputStream& source, std::string_v
         } else if (mode == "opening-f40-matching") {
             batch = encode_f40_matching(events, plan, day, config);
         } else if (mode == "opening-scored-orders" || mode == "opening-proxy-orders" || mode == "opening-full-orders"
-                || mode == "opening-four-sources") {
+                || mode == "opening-four-sources" || mode == "opening-four-sources-parallel-iceberg") {
             batch = encode_scored_orders(events, plan, day, config, mode);
         } else if (mode == "opening-bbo-matches") {
             batch = encode_bbo_matches(events, plan, day, config);

@@ -45,6 +45,7 @@ struct OpeningScoredOrderOptions {
     double episode_wall, iceberg_length, refresh_ticks, repost_price_ticks, priority_price_ticks, priority_queue, bbo_penalty;
     TemplateOptions templates;
     std::span<const std::byte> scoring, repost, impact_scoring;
+    bool parallel_iceberg = false;
 };
 
 struct OpeningF40AuditEdge {

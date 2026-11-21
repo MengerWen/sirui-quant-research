@@ -7,6 +7,7 @@
 #include <chrono>
 #include <cmath>
 #include <cstdlib>
+#include <future>
 #include <iostream>
 #include <limits>
 #include <stdexcept>
@@ -56,6 +57,46 @@ std::vector<OpeningScoredOrder> opening_scored_orders(std::span<const Event> eve
             if (observed) rows[position].observed.set(column);
         };
     };
+    const auto score_iceberg = [&](const OpeningOrderScoreSink& output) {
+        const auto began = Clock::now();
+        const auto episodes = opening_f40_episodes(events, plan, day, options.episode_wall, options.episode_event_gate);
+        const auto matching = match_f40_opening(events, plan, day, episodes, options.iceberg, options.iceberg_graph_budget);
+        const auto f40 = score_f40_opening(events, plan, day, episodes, matching, options.iceberg_length,
+            options.chain.horizon_ns, output);
+        if (evidence) {
+            evidence->f40_episodes = static_cast<std::int64_t>(episodes.size());
+            evidence->f40_candidates = matching.scans[0].eligible + matching.scans[1].eligible;
+            evidence->f40_positive_edges = matching.scans[0].positive + matching.scans[1].positive;
+            evidence->f40_matches = static_cast<std::int64_t>(matching.selected.size());
+            evidence->f40_valid_paths = f40.valid_paths;
+            evidence->f40_max_component_edges = matching.maximum_component_edges;
+            evidence->f40_candidate_nanoseconds = matching.candidate_nanoseconds;
+            evidence->f40_graph_nanoseconds = matching.graph_nanoseconds;
+            evidence->f40_assignment_nanoseconds = matching.assignment_nanoseconds;
+            evidence->f40_edges.reserve(matching.selected.size());
+            for (const auto& edge : matching.selected) {
+                evidence->f40_edges.push_back({edge, episodes[edge.episode_id].order_id});
+            }
+        }
+        if (trace && options.parallel_iceberg) {
+            const auto elapsed = std::chrono::duration_cast<std::chrono::nanoseconds>(Clock::now() - began).count();
+            std::osyncstream(std::clog) << "SZSE344_STAGE f40_parallel " << elapsed << std::endl;
+        }
+    };
+    struct IcebergContribution { double value = 0.0; bool observed = false, received = false; };
+    std::vector<IcebergContribution> iceberg_contributions;
+    std::future<void> iceberg_job;
+    if (options.parallel_iceberg) {
+        iceberg_contributions.resize(rows.size());
+        const auto& positions = by_id;
+        iceberg_job = std::async(std::launch::async, [&, index = &positions] {
+            score_iceberg([&](std::int64_t id, std::size_t factor, double value, bool observed) {
+                auto& row = iceberg_contributions[index->at(id)];
+                if (factor != 0 || row.received) throw std::logic_error("invalid parallel F40 contribution");
+                row = {value, observed, true};
+            });
+        });
+    }
 
     opening_cancel_lifecycle_factors(events, plan, day, options.cancellation, sink(cancel_begin, repost_begin - cancel_begin));
     complete_stage("cancel_lifecycle");
@@ -83,28 +124,20 @@ std::vector<OpeningScoredOrder> opening_scored_orders(std::span<const Event> eve
         }
     }
     const auto chain_nanoseconds = complete_stage("chain");
-    {
-        const auto episodes = opening_f40_episodes(events, plan, day, options.episode_wall, options.episode_event_gate);
-        const auto matching = match_f40_opening(events, plan, day, episodes, options.iceberg, options.iceberg_graph_budget);
-        const auto f40 = score_f40_opening(events, plan, day, episodes, matching, options.iceberg_length, options.chain.horizon_ns,
-            sink(iceberg_begin, response_begin - iceberg_begin));
-        if (evidence) {
-            evidence->f40_episodes = static_cast<std::int64_t>(episodes.size());
-            evidence->f40_candidates = matching.scans[0].eligible + matching.scans[1].eligible;
-            evidence->f40_positive_edges = matching.scans[0].positive + matching.scans[1].positive;
-            evidence->f40_matches = static_cast<std::int64_t>(matching.selected.size());
-            evidence->f40_valid_paths = f40.valid_paths;
-            evidence->f40_max_component_edges = matching.maximum_component_edges;
-            evidence->f40_candidate_nanoseconds = matching.candidate_nanoseconds;
-            evidence->f40_graph_nanoseconds = matching.graph_nanoseconds;
-            evidence->f40_assignment_nanoseconds = matching.assignment_nanoseconds;
-            evidence->f40_edges.reserve(matching.selected.size());
-            for (const auto& edge : matching.selected) {
-                evidence->f40_edges.push_back({edge, episodes[edge.episode_id].order_id});
-            }
+    const auto iceberg_sink = sink(iceberg_begin, response_begin - iceberg_begin);
+    if (iceberg_job.valid()) {
+        iceberg_job.get();
+        for (std::size_t i = 0; i < rows.size(); ++i) {
+            const auto& contribution = iceberg_contributions[i];
+            if (!contribution.received) throw std::logic_error("parallel F40 contribution is missing");
+            iceberg_sink(rows[i].id, 0, contribution.value, contribution.observed);
         }
+        std::vector<IcebergContribution>().swap(iceberg_contributions);
+        complete_stage("f40_join");
+    } else {
+        score_iceberg(iceberg_sink);
+        complete_stage("f40");
     }
-    complete_stage("f40");
     opening_impact_responses(events, plan, day, options.candidate, options.impact_scoring, options.impact_response,
         {}, sink(response_begin, impact_response_factors));
     const auto impact_response_nanoseconds = complete_stage("impact_response");

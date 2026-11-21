@@ -20,6 +20,7 @@
 namespace {
 constexpr std::uint64_t max_payload = 256ULL * 1024 * 1024;
 constexpr std::uint64_t max_options = 16384;
+constexpr std::uint64_t parallel_iceberg_bytes = 8ULL * 1024 * 1024 * 1024;
 static_assert(std::endian::native == std::endian::little);
 
 std::uint64_t number(std::string_view arg) {
@@ -39,7 +40,7 @@ struct Request {
 
 class StockStream {
 public:
-    explicit StockStream(std::uint64_t limit) : limit_(limit) {}
+    StockStream(std::uint64_t limit, bool parallel_iceberg) : limit_(limit), parallel_iceberg_(parallel_iceberg) {}
 
     void receive() {
         std::uint64_t expected_ordinal = 0;
@@ -132,7 +133,10 @@ private:
         std::int64_t length = 0;
         void* lease = nullptr;
         const auto started = std::chrono::steady_clock::now();
-        if (szse344_page_run(request.pages.data(), request.pages.size(), "opening-four-sources",
+        std::unique_lock auxiliary(auxiliary_, std::defer_lock);
+        const bool overlap = parallel_iceberg_ && request.bytes >= parallel_iceberg_bytes && auxiliary.try_lock();
+        const auto* mode = overlap ? "opening-four-sources-parallel-iceberg" : "opening-four-sources";
+        if (szse344_page_run(request.pages.data(), request.pages.size(), mode,
                 config.size(), config.data(), &output, &length, &lease)) {
             fail(request.ordinal, szse344_page_last_error());
             return;
@@ -153,25 +157,28 @@ private:
     }
 
     const std::uint64_t limit_;
+    const bool parallel_iceberg_;
     std::uint64_t active_ = 0;
     bool stopped_ = false, finished_ = false;
-    std::mutex state_, output_;
+    std::mutex state_, output_, auxiliary_;
     std::condition_variable ready_, available_;
     std::deque<Request> queue_;
 };
 }  // namespace
 
 int run_opening_stock_stream(int argc, char** argv) {
-    if (argc != 4) {
-        std::cerr << "opening-stock-stream requires worker count and byte budget\n";
+    if (argc != 4 && (argc != 5 || std::string_view(argv[4]) != "parallel-iceberg")) {
+        std::cerr << "opening-stock-stream requires worker count and byte budget; optional parallel-iceberg\n";
         return 1;
     }
     try {
         const auto workers = number(argv[2]), memory = number(argv[3]);
-        if (workers < 1 || workers > 16 || memory == 0) throw std::invalid_argument("invalid stock stream resource limit");
+        const bool parallel_iceberg = argc == 5;
+        if (workers < 1 || workers + parallel_iceberg > 16 || memory == 0)
+            throw std::invalid_argument("invalid stock stream resource limit");
         std::cin.tie(nullptr);
         std::ios::sync_with_stdio(false);
-        StockStream stream(memory);
+        StockStream stream(memory, parallel_iceberg);
         std::vector<std::jthread> tasks;
         tasks.reserve(workers);
         try {

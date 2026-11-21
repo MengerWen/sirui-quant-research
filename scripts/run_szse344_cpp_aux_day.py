@@ -137,6 +137,7 @@ class AuxiliaryConsumer:
     memory_bytes_per_input_row: int = 0
     stock_workspace: dict = field(default_factory=dict)
     clock_start: float = 0.0
+    parallel_iceberg: bool = False
 
     def workspace(self, item):
         quota = item.input_rows * self.memory_bytes_per_input_row
@@ -149,7 +150,11 @@ class AuxiliaryConsumer:
         floors = self.stock_workspace.get(item.code)
         if floors is None and (self.response_budget, self.iceberg_budget) != (2 * 1024**3, 1024**3):
             floors = self.response_budget, self.iceberg_budget
-        return max(estimate, max(floors) + 2 * 1024**3) if floors else estimate
+        estimate = max(estimate, max(floors) + 2 * 1024**3) if floors else estimate
+        if self.parallel_iceberg and estimate >= 8 * 1024**3:
+            response, iceberg = self.workspace(item)
+            return max(estimate, max(response, iceberg + response // 2) + 4 * 1024**3)
+        return estimate
 
     def command(self, item):
         if self.old_runtime is None:
@@ -198,8 +203,11 @@ def native_stock_stream(consumer, plan, day, codes, settings, query, *, stop_aft
     seen = set()
     request_header = struct.Struct("<4Q")
     response_header = struct.Struct("<4Q")
-    with subprocess.Popen([consumer.driver, "opening-stock-stream", str(settings.compute_workers),
-            str(settings.streaming_memory_budget_bytes)], stdin=subprocess.PIPE, stdout=subprocess.PIPE) as proc:
+    command = [consumer.driver, "opening-stock-stream", str(settings.compute_workers),
+               str(settings.streaming_memory_budget_bytes)]
+    if consumer.parallel_iceberg:
+        command.append("parallel-iceberg")
+    with subprocess.Popen(command, stdin=subprocess.PIPE, stdout=subprocess.PIPE) as proc:
 
         def receive():
             try:
@@ -459,6 +467,7 @@ def main(argv=None):
     parser.add_argument("--native-workers", type=int)
     parser.add_argument("--arrow-pages", action="store_true")
     parser.add_argument("--overlap-reference-audits", action="store_true")
+    parser.add_argument("--parallel-iceberg", action="store_true")
     parser.add_argument("--response-budget-mib", type=int, default=2048)
     parser.add_argument("--iceberg-budget-mib", type=int, default=1024)
     parser.add_argument("--stock-workspace", action="append", type=stock_workspace_option, default=[])
@@ -479,6 +488,8 @@ def main(argv=None):
         parser.error("Arrow stock pages require the independent C++ stream")
     if args.overlap_reference_audits and (args.driver != "native-stream" or not args.verify_signed_inputs):
         parser.error("reference overlap requires signed input comparison on the native stream")
+    if args.parallel_iceberg and args.driver != "native-stream":
+        parser.error("heavy stock phase overlap requires the independent C++ stream")
     if args.trace_input_codes and (not args.verify_signed_inputs or args.checkpoints):
         parser.error("raw multiset tracing requires signed input comparison on a fresh run")
     if args.publish_experiment and (not args.include_old or not args.verify_signed_inputs or args.sample_codes or args.checkpoints):
@@ -530,7 +541,7 @@ def main(argv=None):
     intervals = specs.consumer_required_time_intervals(["intraday_open5m_vwap0944_0945_v1"], build_labels=False)
     resources = json.loads(args.resource_config.read_bytes())
     settings = resource_settings(resources)
-    worker_budget = 16 - settings.parser_threads_per_stream - int(args.overlap_reference_audits)
+    worker_budget = 16 - settings.parser_threads_per_stream - int(args.overlap_reference_audits) - int(args.parallel_iceberg)
     settings = replace(settings, compute_workers=min(settings.compute_workers, worker_budget),
                        streaming_next_day_after_extraction=False)
     if args.native_workers is not None:
@@ -546,11 +557,12 @@ def main(argv=None):
         reference_sha256=reference_hash, stock_keys_sha256=content_hash(codes), input_preflight=sha256(args.input_preflight),
         resource_config=sha256(args.resource_config), response_budget_mib=args.response_budget_mib,
         iceberg_budget_mib=args.iceberg_budget_mib, stock_workspace=workspace_identity,
-        **({"arrow_pages": True} if args.arrow_pages else {}))) if args.checkpoints else None
+        **({"arrow_pages": True} if args.arrow_pages else {}),
+        **({"parallel_iceberg": True} if args.parallel_iceberg else {}))) if args.checkpoints else None
     consumer = AuxiliaryConsumer(str(core if use_binding else executable), use_binding,
         runtime if args.include_old else None, gate, structural, checkpoints,
         args.response_budget_mib * 1024**2, args.iceberg_budget_mib * 1024**2, frozenset(args.trace_input_codes),
-        settings.streaming_memory_bytes_per_input_row, stock_workspaces)
+        settings.streaming_memory_bytes_per_input_row, stock_workspaces, parallel_iceberg=args.parallel_iceberg)
     query = []
     mirror = collection_store(dict(root=baseline["output_root"], object_publication=baseline.get("object_publication")),
                               exchange="XSHE", hot_root=root / "reference")
@@ -766,6 +778,7 @@ def main(argv=None):
         signed_reference_seconds=signed_reference_seconds,
         signed_reference_wait_seconds=signed_reference_wait_seconds,
         overlap_reference_audits=args.overlap_reference_audits,
+        parallel_iceberg=args.parallel_iceberg,
         arrow_pages=args.arrow_pages, raw_tables_persisted=False)
     atomic_write_json(root / "comparison.json", evidence)
     if args.publish_experiment:
@@ -776,7 +789,7 @@ def main(argv=None):
             if exact_panel_difference(expected, actual, model_columns):
                 raise ValueError("the original result reader returned different native experiment values")
         execution = {key: evidence[key] for key in ("date", "driver", "revision", "library_sha256", "arrow_pages",
-            "overlap_reference_audits",
+            "overlap_reference_audits", "parallel_iceberg",
             "runtime_sha256", "input_preflight_sha256", "universe_sha256", "panel_ready_seconds")}
         execution["executable_sha256"] = manifest["executable_sha256"]
         published = publish_experiment_panels(args.publish_experiment, root / "publish-stage",
