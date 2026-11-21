@@ -2288,8 +2288,9 @@ OpeningBboMatches opening_bbo_matches(std::span<const Event> events, const Repla
             OpeningBboMatches evidence;
             std::array<std::vector<OpeningBboMatch>, 2> matches;
         };
+        constexpr std::ptrdiff_t default_graph_helpers = 3;
         const auto process = [&](std::span<const BboSpec> specifications, std::size_t first_factor, const Side* partition,
-            std::int64_t memory_limit, bool shard_graphs = false, const OpeningBboLinkSource& source = {}) {
+            std::int64_t memory_limit, std::ptrdiff_t graph_helpers = 0, const OpeningBboLinkSource& source = {}) {
             PartitionResult part;
             const auto graph_budget = memory_limit / 2;
             with_prepared_candidate_cursor(stock, options, [&](CandidateCursor& cursor) {
@@ -2316,8 +2317,8 @@ OpeningBboMatches opening_bbo_matches(std::span<const Event> events, const Repla
                     std::ptrdiff_t borrowed = 0;
                     const auto give_back = [&](auto* slots) { if (borrowed) slots->release(borrowed); };
                     std::unique_ptr<std::counting_semaphore<16>, decltype(give_back)> permits(idle_slots, give_back);
-                    if (shard_graphs && partition && idle_slots) {
-                        while (borrowed < 3 && idle_slots->try_acquire()) ++borrowed;
+                    if (partition && idle_slots) {
+                        while (borrowed < graph_helpers && idle_slots->try_acquire()) ++borrowed;
                     }
                     const auto shard_count = borrowed + 1;
                     const auto shard_budget = graph_budget / shard_count;
@@ -2528,16 +2529,20 @@ OpeningBboMatches opening_bbo_matches(std::span<const Event> events, const Repla
             }
         };
         const auto append = [&](PartitionResult&& part) { merge(result, matches_by_factor, std::move(part)); };
-        const auto run_side = [&](Side side, std::int64_t memory_limit, bool allow_shards) {
+        const auto run_side = [&](Side side, std::int64_t memory_limit, std::ptrdiff_t graph_helpers) {
             auto side_specs = specs;
             for (auto& specification : side_specs) specification.cache_budget = memory_limit / 16;
             const auto build = [&](std::span<const BboSpec> selected, std::size_t first) {
-                if (allow_shards && idle_slots) {
+                for (auto helpers = graph_helpers; helpers && idle_slots;) {
                     try {
-                        return process(selected, first, &side, memory_limit, true);
+                        return process(selected, first, &side, memory_limit, helpers);
                     } catch (const OpeningBboGraphBudget&) {
-                        if (trace) std::osyncstream(std::clog) << "SZSE344_BBO_SERIAL " << static_cast<int>(side)
-                            << " " << first << std::endl;
+                        // Fewer shards leave more budget per replacement partition.
+                        helpers = helpers > default_graph_helpers ? default_graph_helpers : 0;
+                        if (trace) {
+                            std::osyncstream(std::clog) << (helpers ? "SZSE344_BBO_RETRY_WORKERS " : "SZSE344_BBO_SERIAL ")
+                                << static_cast<int>(side) << " " << first << std::endl;
+                        }
                     }
                 }
                 return process(selected, first, &side, memory_limit);
@@ -2553,17 +2558,36 @@ OpeningBboMatches opening_bbo_matches(std::span<const Event> events, const Repla
             return part;
         };
         if (response.production_math && response.memory_limit > 2LL * 1024 * 1024 * 1024) {
+            const auto& owner = stock.integer[StockColumns::cancel_owner];
+            const auto& cancel_time = stock.integer[StockColumns::cancel_time];
+            const auto& begin = stock.integer[StockColumns::window_start];
+            const auto& end = stock.integer[StockColumns::window_end];
+            std::array<std::int64_t, 2> side_windows{};
+            for (std::size_t cancel = 0; cancel < owner.size(); ++cancel) {
+                if (first_either[cancel] <= cancel_time[cancel]) {
+                    side_windows[stock.side[owner[cancel]] == static_cast<int>(Side::sell)] += end[cancel] - begin[cancel];
+                }
+            }
+            const auto heavy = side_windows[1] > side_windows[0] ? 1 : 0;
+            std::array<std::ptrdiff_t, 2> graph_helpers{default_graph_helpers, default_graph_helpers};
+            if (side_windows[heavy] >= 100'000'000 && side_windows[heavy] / 4 >= side_windows[1 - heavy]) {
+                graph_helpers[heavy] = 7;
+                graph_helpers[1 - heavy] = 1;
+            }
+            const auto helpers_for = [&](Side side) { return graph_helpers[side == Side::sell]; };
             const auto release = [](auto* slots) { slots->release(); };
             std::unique_ptr<std::counting_semaphore<16>, decltype(release)> slot(
                 idle_slots && idle_slots->try_acquire() ? idle_slots : nullptr, release);
             if (trace && idle_slots) {
                 std::osyncstream(std::clog) << "SZSE344_STAGE bbo_side_workers " << (slot ? 2 : 1) << std::endl;
+                std::osyncstream(std::clog) << "SZSE344_BBO_SIDE_WINDOWS "
+                    << side_windows[0] << " " << side_windows[1] << " " << graph_helpers[0] << " " << graph_helpers[1] << std::endl;
             }
             if (slot) {
                 // The two side graphs have independent vertices and share one workspace budget.
                 const auto try_side = [&](Side side) -> std::optional<PartitionResult> {
                     try {
-                        return run_side(side, response.memory_limit / 2, true);
+                        return run_side(side, response.memory_limit / 2, helpers_for(side));
                     } catch (const OpeningBboGraphBudget&) {
                         if (trace) std::osyncstream(std::clog) << "SZSE344_BBO_RETRY_SIDE " << static_cast<int>(side) << std::endl;
                         return std::nullopt;
@@ -2573,15 +2597,15 @@ OpeningBboMatches opening_bbo_matches(std::span<const Event> events, const Repla
                 auto buy_part = try_side(Side::buy);
                 auto sell_part = sell.get();
                 slot.reset();
-                append(buy_part ? std::move(*buy_part) : run_side(Side::buy, response.memory_limit, true));
-                append(sell_part ? std::move(*sell_part) : run_side(Side::sell, response.memory_limit, true));
+                append(buy_part ? std::move(*buy_part) : run_side(Side::buy, response.memory_limit, helpers_for(Side::buy)));
+                append(sell_part ? std::move(*sell_part) : run_side(Side::sell, response.memory_limit, helpers_for(Side::sell)));
             } else {
-                append(run_side(Side::buy, response.memory_limit, true));
-                append(run_side(Side::sell, response.memory_limit, true));
+                append(run_side(Side::buy, response.memory_limit, helpers_for(Side::buy)));
+                append(run_side(Side::sell, response.memory_limit, helpers_for(Side::sell)));
             }
         } else {
             try {
-                auto part = process(specs, 0, nullptr, response.memory_limit, false, links);
+                auto part = process(specs, 0, nullptr, response.memory_limit, 0, links);
                 if (links && std::getenv("SIRUI_SZSE344_VERIFY_SHARED_BBO")) {
                     const auto reference = process(specs, 0, nullptr, response.memory_limit);
                     const auto key = [](const OpeningBboMatch& match) {
@@ -2606,8 +2630,8 @@ OpeningBboMatches opening_bbo_matches(std::span<const Event> events, const Repla
             } catch (const OpeningBboGraphBudget&) {
                 if (!response.production_math) throw;
                 if (trace) std::osyncstream(std::clog) << "SZSE344_BBO_SPLIT_SIDES" << std::endl;
-                append(run_side(Side::buy, response.memory_limit, false));
-                append(run_side(Side::sell, response.memory_limit, false));
+                append(run_side(Side::buy, response.memory_limit, 0));
+                append(run_side(Side::sell, response.memory_limit, 0));
             }
         }
     }
