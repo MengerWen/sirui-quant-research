@@ -198,10 +198,11 @@ F40Matching match_f40_opening(std::span<const Event> events, const ReplayPlan& p
         }
     }
     std::iota(parent.begin(), parent.end(), 0);
-    std::vector<std::int64_t> degrees(left.size()+right.size());
+    std::vector<std::int64_t> degrees(left.size());
     constexpr std::int64_t block_size = 4096;
     std::vector<std::vector<PendingEdge>> pending;
     std::int64_t pending_count = 0;
+    Position current_left = -1, current_root = -1;
     const auto retain_edge = [&](Side, std::size_t episode, std::size_t order, double weight) {
         const auto i = episodes_to_left[episode];
         const auto rank = order_positions[order];
@@ -216,9 +217,17 @@ F40Matching match_f40_opening(std::span<const Event> events, const ReplayPlan& p
         pending.back().push_back({weight, i, rank});
         ++pending_count;
         ++degrees[i];
-        ++degrees[j];
-        const auto a = root(parent, i), b = root(parent, j);
-        parent[std::max(a,b)] = std::min(a,b);
+        if (current_left != i) {
+            current_left = i;
+            current_root = root(parent, i);
+        }
+        if (parent[j] == current_root) return;
+        const auto other = root(parent, j);
+        if (other != current_root) {
+            const auto merged = std::min(current_root, other);
+            parent[std::max(current_root, other)] = merged;
+            current_root = merged;
+        }
     };
     const auto scans = visit_f40_positions(events, plan, day, episodes, options, retain_edge);
     const auto scanned = Clock::now();
@@ -227,9 +236,13 @@ F40Matching match_f40_opening(std::span<const Event> events, const ReplayPlan& p
     result.candidate_nanoseconds = duration(started, scanned);
     if (!edge_count) return result;
     if (edge_count != pending_count) throw std::logic_error("F40 candidate and positive graph counts differ");
+    const auto active_node = [&](Position i) {
+        // A connected right node always has a smaller left node as an ancestor.
+        return i < left_count ? degrees[i] != 0 : parent[i] != i;
+    };
     std::array<std::array<std::size_t, 2>, 2> active{};
     for (Position i = 0; i < static_cast<Position>(parent.size()); ++i) {
-        if (!degrees[i]) continue;
+        if (!active_node(i)) continue;
         const auto side = (i < left_count ? left[i].side : right[i-left_count].side) == Side::buy ? 0 : 1;
         ++active[side][i < left_count ? 0 : 1];
     }
@@ -238,7 +251,7 @@ F40Matching match_f40_opening(std::span<const Event> events, const ReplayPlan& p
     std::unordered_map<Position, Component> components;
     std::vector<Position> local_right(right.size(), -1);
     for (Position i = 0; i < static_cast<Position>(parent.size()); ++i) {
-        if (!degrees[i]) continue;
+        if (!active_node(i)) continue;
         const bool source = i < left_count;
         const auto side = (source ? left[i].side : right[i-left_count].side) == Side::buy ? 0 : 1;
         auto& component = components[whole_side_dense[side] ? -1-side : root(parent, i)];
@@ -249,7 +262,7 @@ F40Matching match_f40_opening(std::span<const Event> events, const ReplayPlan& p
         }
     }
     std::vector<std::int64_t> offsets(left.size()+1);
-    std::partial_sum(degrees.begin(), degrees.begin()+left.size(), offsets.begin()+1);
+    std::partial_sum(degrees.begin(), degrees.end(), offsets.begin()+1);
     std::vector<std::int64_t> cursor(offsets.begin(), offsets.end()-1);
     std::vector<Edge> graph(edge_count);
     for (auto& block : pending) {
