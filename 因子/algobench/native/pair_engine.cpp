@@ -2120,6 +2120,94 @@ void solve_sparse_assignment(const Rows& rows, std::int64_t nr, std::int64_t nc,
 
 }  // namespace
 
+
+namespace {
+
+class ProductionScoreWorkspace {
+public:
+    ProductionScoreWorkspace(std::int64_t count, const Signature* signatures)
+        : signatures_(signatures), count_(count), reuse(score_reuse(count, signatures)) {}
+
+    void score(std::int64_t rows, const double* const* inputs, const std::int8_t* lanes,
+        const std::int8_t* sequences, double* output, const NumpyLoop* const* loops) {
+        const auto count = count_;
+        const auto* signatures = signatures_;
+        selected.reserve(rows); subset.reserve(rows);
+        a.reserve(rows); b.reserve(rows); c.reserve(rows);
+        std::fill_n(output, count*4*rows, missing);
+        for (std::int64_t s = 0; s < count; ++s) {
+            const auto& p = signatures[s];
+            selected.clear();
+            for (std::int64_t row = 0; row < rows; ++row)
+                if (p.sequence == 0 || p.sequence == sequences[row]) selected.push_back(row);
+            const auto size = selected.size();
+            auto* time = output+(s*4)*rows;
+            auto* quantity = time+rows;
+            auto* price = quantity+rows;
+            auto* score = price+rows;
+            if (reuse[s*3] >= 0) std::copy_n(output+(reuse[s*3]*4)*rows, rows, time);
+            else {
+                a.resize(size); b.resize(size);
+                for (std::size_t i = 0; i < size; ++i) {
+                    a[i] = inputs[0][selected[i]]/p.wall;
+                    b[i] = inputs[1][selected[i]]/p.events;
+                }
+                numpy_power(*loops[3], a, p.power); numpy_power(*loops[3], b, p.power);
+                for (std::size_t i = 0; i < size; ++i) { a[i] = -a[i]; b[i] = -b[i]; }
+                numpy_unary(*loops[0], a); numpy_unary(*loops[0], b);
+                for (std::size_t i = 0; i < size; ++i) a[i] *= b[i];
+                numpy_unary(*loops[2], a);
+                for (std::size_t i = 0; i < size; ++i) time[selected[i]] = a[i];
+            }
+            if (reuse[s*3+1] >= 0) std::copy_n(output+(reuse[s*3+1]*4+1)*rows, rows, quantity);
+            else {
+                a.resize(size);
+                for (std::size_t i = 0; i < size; ++i) a[i] = -inputs[2+p.quantity_source][selected[i]]/p.quantity;
+                numpy_unary(*loops[0], a);
+                for (std::size_t i = 0; i < size; ++i) quantity[selected[i]] = a[i];
+            }
+            if (p.include_price) {
+                if (reuse[s*3+2] >= 0) std::copy_n(output+(reuse[s*3+2]*4+2)*rows, rows, price);
+                else for (std::int8_t lane = 1; lane <= 2; ++lane) {
+                    subset.clear();
+                    for (auto row : selected) if (lanes[row] == lane) subset.push_back(row);
+                    a.resize(subset.size());
+                    for (std::size_t i = 0; i < subset.size(); ++i)
+                        a[i] = -inputs[lane == 1 ? 5 : 7][subset[i]]/(lane == 1 ? p.price : p.marketability);
+                    if (lane == 1) numpy_unary(*loops[0], a);
+                    else for (auto& value : a) value = std::exp(value);
+                    for (std::size_t i = 0; i < subset.size(); ++i)
+                        price[subset[i]] = lane == 1 ? a[i] : std::max(a[i], std::numeric_limits<double>::denorm_min());
+                }
+            }
+            subset.clear();
+            const auto limit = p.quantity_gate < 0 ? 0. : std::log1p(p.quantity_gate);
+            for (auto row : selected)
+                if (std::isfinite(time[row]) && std::isfinite(quantity[row])
+                    && (p.quantity_gate < 0 || inputs[2+p.quantity_source][row] <= limit)
+                    && (!p.include_price || std::isfinite(price[row]))) subset.push_back(row);
+            a.resize(subset.size()); b.resize(subset.size()); c.resize(subset.size());
+            for (std::size_t i = 0; i < subset.size(); ++i) {
+                a[i] = time[subset[i]]; b[i] = quantity[subset[i]]; c[i] = price[subset[i]];
+            }
+            numpy_power(*loops[3], a, p.wt); numpy_power(*loops[3], b, p.wq);
+            if (p.include_price) numpy_power(*loops[3], c, p.wp);
+            for (std::size_t i = 0; i < subset.size(); ++i) {
+                score[subset[i]] = a[i]*b[i];
+                if (p.include_price) score[subset[i]] *= c[i];
+            }
+        }
+    }
+
+private:
+    const Signature* signatures_;
+    std::int64_t count_;
+    std::vector<std::int64_t> reuse, selected, subset;
+    std::vector<double> a, b, c;
+};
+
+}  // namespace
+
 extern "C" {
 std::int64_t pair_engine_abi() noexcept { return 1; }
 std::int64_t pair_signature_size() noexcept { return sizeof(Signature); }
@@ -2705,74 +2793,8 @@ int pair_score_many_production(std::int64_t rows, std::int64_t count, const Sign
                     const std::int8_t* sequences, double* output, const NumpyLoop* const* loops) noexcept {
     return checked([&] {
         if (rows < 0 || count < 0) throw std::invalid_argument("invalid production score shape");
-        const auto reuse = score_reuse(count, signatures);
-        std::vector<std::int64_t> selected, subset;
-        std::vector<double> a, b, c;
-        selected.reserve(rows); subset.reserve(rows);
-        a.reserve(rows); b.reserve(rows); c.reserve(rows);
-        std::fill_n(output, count*4*rows, missing);
-        for (std::int64_t s = 0; s < count; ++s) {
-            const auto& p = signatures[s];
-            selected.clear();
-            for (std::int64_t row = 0; row < rows; ++row)
-                if (p.sequence == 0 || p.sequence == sequences[row]) selected.push_back(row);
-            const auto size = selected.size();
-            auto* time = output+(s*4)*rows;
-            auto* quantity = time+rows;
-            auto* price = quantity+rows;
-            auto* score = price+rows;
-            if (reuse[s*3] >= 0) std::copy_n(output+(reuse[s*3]*4)*rows, rows, time);
-            else {
-                a.resize(size); b.resize(size);
-                for (std::size_t i = 0; i < size; ++i) {
-                    a[i] = inputs[0][selected[i]]/p.wall;
-                    b[i] = inputs[1][selected[i]]/p.events;
-                }
-                numpy_power(*loops[3], a, p.power); numpy_power(*loops[3], b, p.power);
-                for (std::size_t i = 0; i < size; ++i) { a[i] = -a[i]; b[i] = -b[i]; }
-                numpy_unary(*loops[0], a); numpy_unary(*loops[0], b);
-                for (std::size_t i = 0; i < size; ++i) a[i] *= b[i];
-                numpy_unary(*loops[2], a);
-                for (std::size_t i = 0; i < size; ++i) time[selected[i]] = a[i];
-            }
-            if (reuse[s*3+1] >= 0) std::copy_n(output+(reuse[s*3+1]*4+1)*rows, rows, quantity);
-            else {
-                a.resize(size);
-                for (std::size_t i = 0; i < size; ++i) a[i] = -inputs[2+p.quantity_source][selected[i]]/p.quantity;
-                numpy_unary(*loops[0], a);
-                for (std::size_t i = 0; i < size; ++i) quantity[selected[i]] = a[i];
-            }
-            if (p.include_price) {
-                if (reuse[s*3+2] >= 0) std::copy_n(output+(reuse[s*3+2]*4+2)*rows, rows, price);
-                else for (std::int8_t lane = 1; lane <= 2; ++lane) {
-                    subset.clear();
-                    for (auto row : selected) if (lanes[row] == lane) subset.push_back(row);
-                    a.resize(subset.size());
-                    for (std::size_t i = 0; i < subset.size(); ++i)
-                        a[i] = -inputs[lane == 1 ? 5 : 7][subset[i]]/(lane == 1 ? p.price : p.marketability);
-                    if (lane == 1) numpy_unary(*loops[0], a);
-                    else for (auto& value : a) value = std::exp(value);
-                    for (std::size_t i = 0; i < subset.size(); ++i)
-                        price[subset[i]] = lane == 1 ? a[i] : std::max(a[i], std::numeric_limits<double>::denorm_min());
-                }
-            }
-            subset.clear();
-            const auto limit = p.quantity_gate < 0 ? 0. : std::log1p(p.quantity_gate);
-            for (auto row : selected)
-                if (std::isfinite(time[row]) && std::isfinite(quantity[row])
-                    && (p.quantity_gate < 0 || inputs[2+p.quantity_source][row] <= limit)
-                    && (!p.include_price || std::isfinite(price[row]))) subset.push_back(row);
-            a.resize(subset.size()); b.resize(subset.size()); c.resize(subset.size());
-            for (std::size_t i = 0; i < subset.size(); ++i) {
-                a[i] = time[subset[i]]; b[i] = quantity[subset[i]]; c[i] = price[subset[i]];
-            }
-            numpy_power(*loops[3], a, p.wt); numpy_power(*loops[3], b, p.wq);
-            if (p.include_price) numpy_power(*loops[3], c, p.wp);
-            for (std::size_t i = 0; i < subset.size(); ++i) {
-                score[subset[i]] = a[i]*b[i];
-                if (p.include_price) score[subset[i]] *= c[i];
-            }
-        }
+        ProductionScoreWorkspace workspace(count, signatures);
+        workspace.score(rows, inputs, lanes, sequences, output, loops);
     });
 }
 

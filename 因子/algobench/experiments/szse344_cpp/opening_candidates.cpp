@@ -410,7 +410,8 @@ void scan_opening_pair_rows(CandidateCursor& cursor, std::span<const Signature> 
 #ifdef SZSE344_DEPTH_SVML
     const auto* loops = matching_math_loops();
     if (!loops) throw std::runtime_error("opening pair scores require the frozen NumPy SVML backend");
-    constexpr std::size_t tile_rows = 65536;
+    constexpr std::size_t tile_rows = 16384;
+    ProductionScoreWorkspace score_workspace(signatures.size(), signatures.data());
     std::vector<CandidateRow> rows;
     rows.reserve(tile_rows);
     std::array<std::vector<double>, 8> input;
@@ -453,10 +454,7 @@ void scan_opening_pair_rows(CandidateCursor& cursor, std::span<const Signature> 
         }
         const auto n = rows.size();
         scores.resize(score_output_columns * n * signatures.size());
-        if (pair_score_many_production(n, signatures.size(), signatures.data(), columns.data(),
-                lanes.data(), sequences.data(), scores.data(), loops)) {
-            throw std::runtime_error(pair_engine_error());
-        }
+        score_workspace.score(n, columns.data(), lanes.data(), sequences.data(), scores.data(), loops);
         if (!chase.empty()) opening_math::numpy_expm1(chase);
         for (std::size_t i = 0; i < n; ++i) {
             consume(rows[i], scores, n, i, chase.empty() ? missing : -chase[i]);
