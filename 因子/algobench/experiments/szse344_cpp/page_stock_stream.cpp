@@ -141,7 +141,9 @@ private:
         void* lease = nullptr;
         const auto started = std::chrono::steady_clock::now();
         std::unique_lock auxiliary(auxiliary_, std::defer_lock);
-        const bool overlap = parallel_iceberg_ && request.bytes >= parallel_iceberg_bytes
+        const bool overlap_reserved = !config.empty() && std::string_view(config.back()) == "allow-heavy-overlap";
+        if (overlap_reserved) config.pop_back();
+        const bool overlap = parallel_iceberg_ && overlap_reserved && request.bytes >= parallel_iceberg_bytes
             && auxiliary.try_lock() && slots_.try_acquire();
         const std::unique_ptr<ComputeSlots, decltype(&release_slot)> extra(overlap ? &slots_ : nullptr, release_slot);
         if (auxiliary.owns_lock() && !overlap) auxiliary.unlock();

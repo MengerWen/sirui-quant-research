@@ -150,11 +150,13 @@ class AuxiliaryConsumer:
         floors = self.stock_workspace.get(item.code)
         if floors is None and (self.response_budget, self.iceberg_budget) != (2 * 1024**3, 1024**3):
             floors = self.response_budget, self.iceberg_budget
-        estimate = max(estimate, max(floors) + 2 * 1024**3) if floors else estimate
-        if self.parallel_iceberg and estimate >= 8 * 1024**3:
-            response, iceberg = self.workspace(item)
-            return max(estimate, max(response, iceberg + response // 2) + 4 * 1024**3)
-        return estimate
+        return max(estimate, max(floors) + 2 * 1024**3) if floors else estimate
+
+    def overlapping_stock_bytes(self, item, estimate):
+        response, iceberg = self.workspace(item)
+        own_workspace = item.input_rows * self.memory_bytes_per_input_row
+        return max(estimate, iceberg + response // 2 + 4 * 1024**3,
+                   response + own_workspace + 4 * 1024**3)
 
     def command(self, item):
         if self.old_runtime is None:
@@ -250,11 +252,17 @@ def native_stock_stream(consumer, plan, day, codes, settings, query, *, stop_aft
                                                   input_multisets=multisets)
             packed = perf_counter()
             _, *parameters = consumer.command(item)
-            options = ("\0".join(parameters) + "\0").encode("ascii")
             ordinal = len(submitted)
             raw = sum(row["rows"] for row in identities.values())
             response, iceberg = consumer.workspace(item)
-            budget = max(16 * 1024**2, consumer.estimated_stock_bytes(item), len(payload) + len(options))
+            estimate = consumer.estimated_stock_bytes(item)
+            if consumer.parallel_iceberg and estimate >= 8 * 1024**3:
+                concurrent = consumer.overlapping_stock_bytes(item, estimate)
+                if concurrent <= settings.streaming_memory_budget_bytes:
+                    parameters.append("allow-heavy-overlap")
+                    estimate = concurrent
+            options = ("\0".join(parameters) + "\0").encode("ascii")
+            budget = max(16 * 1024**2, estimate, len(payload) + len(options))
             submitted[ordinal] = dict(code=item.code, pack_seconds=packed-started, option_seconds=perf_counter()-packed,
                 raw_rows=raw, payload_bytes=len(payload), input_pages=pages, input_tables=identities, submitted_at=perf_counter(),
                 page_available_seconds=started-consumer.clock_start,

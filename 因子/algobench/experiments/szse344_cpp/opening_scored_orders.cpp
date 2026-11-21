@@ -83,8 +83,8 @@ std::vector<OpeningScoredOrder> opening_scored_orders(std::span<const Event> eve
             std::osyncstream(std::clog) << "SZSE344_STAGE f40_parallel " << elapsed << std::endl;
         }
     };
-    struct IcebergContribution { double value = 0.0; bool observed = false, received = false; };
-    std::vector<IcebergContribution> iceberg_contributions;
+    struct ScoredContribution { double value = 0.0; bool observed = false, received = false; };
+    std::vector<ScoredContribution> iceberg_contributions;
     std::future<void> iceberg_job;
     if (options.parallel_iceberg) {
         iceberg_contributions.resize(rows.size());
@@ -132,20 +132,18 @@ std::vector<OpeningScoredOrder> opening_scored_orders(std::span<const Event> eve
             if (!contribution.received) throw std::logic_error("parallel F40 contribution is missing");
             iceberg_sink(rows[i].id, 0, contribution.value, contribution.observed);
         }
-        std::vector<IcebergContribution>().swap(iceberg_contributions);
+        std::vector<ScoredContribution>().swap(iceberg_contributions);
         complete_stage("f40_join");
     } else {
         score_iceberg(iceberg_sink);
         complete_stage("f40");
     }
-    opening_impact_responses(events, plan, day, options.candidate, options.impact_scoring, options.impact_response,
-        {}, sink(response_begin, impact_response_factors));
-    const auto impact_response_nanoseconds = complete_stage("impact_response");
     const auto residual = options.repost.last(signature_bytes);
-    const auto bbo_started = Clock::now();
-    {
+    const auto score_bbo = [&](const OpeningOrderScoreSink& output) {
+        const auto began = Clock::now();
         const auto bbo = opening_bbo_matches(events, plan, day, options.candidate, residual, options.impact_response,
-            options.bbo_penalty, options.chain.horizon_ns, sink(bbo_begin, templates_begin - bbo_begin));
+            options.bbo_penalty, options.chain.horizon_ns, output);
+        const auto duration = std::chrono::duration_cast<std::chrono::nanoseconds>(Clock::now() - began).count();
         if (evidence) {
             evidence->bbo_transitions = bbo.transitions;
             evidence->bbo_edges = bbo.retained_edges[0] + bbo.retained_edges[1];
@@ -154,10 +152,43 @@ std::vector<OpeningScoredOrder> opening_scored_orders(std::span<const Event> eve
             evidence->bbo_assignment_nanoseconds = bbo.assignment_nanoseconds;
             evidence->bbo_enumerated_candidates = bbo.enumerated_candidates;
             evidence->bbo_scored_candidates = bbo.scored_candidates;
-            evidence->bbo_nanoseconds = std::chrono::duration_cast<std::chrono::nanoseconds>(Clock::now() - bbo_started).count();
+            evidence->bbo_nanoseconds = duration;
         }
+        if (trace && options.parallel_iceberg) std::osyncstream(std::clog) << "SZSE344_STAGE bbo_parallel " << duration << std::endl;
+    };
+    constexpr auto bbo_count = templates_begin - bbo_begin;
+    std::vector<std::array<ScoredContribution, bbo_count>> bbo_contributions;
+    std::future<void> bbo_job;
+    if (options.parallel_iceberg) {
+        bbo_contributions.resize(rows.size());
+        const auto& positions = by_id;
+        bbo_job = std::async(std::launch::async, [&, index = &positions] {
+            score_bbo([&](std::int64_t id, std::size_t factor, double value, bool observed) {
+                auto& fields = bbo_contributions[index->at(id)];
+                if (factor >= fields.size() || fields[factor].received) throw std::logic_error("invalid parallel BBO contribution");
+                fields[factor] = {value, observed, true};
+            });
+        });
     }
-    complete_stage("bbo");
+    opening_impact_responses(events, plan, day, options.candidate, options.impact_scoring, options.impact_response,
+        {}, sink(response_begin, impact_response_factors));
+    const auto impact_response_nanoseconds = complete_stage("impact_response");
+    const auto bbo_sink = sink(bbo_begin, bbo_count);
+    if (bbo_job.valid()) {
+        bbo_job.get();
+        for (std::size_t i = 0; i < rows.size(); ++i) {
+            for (std::size_t factor = 0; factor < bbo_count; ++factor) {
+                const auto& contribution = bbo_contributions[i][factor];
+                if (!contribution.received) throw std::logic_error("parallel BBO contribution is missing");
+                bbo_sink(rows[i].id, factor, contribution.value, contribution.observed);
+            }
+        }
+        std::vector<std::array<ScoredContribution, bbo_count>>().swap(bbo_contributions);
+        complete_stage("bbo_join");
+    } else {
+        score_bbo(bbo_sink);
+        complete_stage("bbo");
+    }
     const auto template_started = Clock::now();
     const auto templates = opening_response_templates(events, plan, day, options.candidate, residual, options.templates,
         sink(templates_begin, opening_template_columns.size()));
