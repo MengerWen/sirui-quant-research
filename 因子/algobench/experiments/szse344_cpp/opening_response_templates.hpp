@@ -40,7 +40,8 @@ struct TemplateActions {
 };
 
 TemplateActions opening_template_actions(std::span<const Event> events, const ReplayPlan& plan,
-    std::int64_t day, CandidateOptions candidates, std::span<const std::byte> signature, const TemplateOptions& options);
+    std::int64_t day, CandidateOptions candidates, std::span<const std::byte> signature, const TemplateOptions& options,
+    const OpeningCandidateStock* prepared = nullptr);
 
 struct TemplateEvidence {
     std::int64_t event_sequence = -1, action_sequence = -1, old_id = -1;
@@ -57,6 +58,7 @@ struct TemplateTelemetry {
 
 TemplateTelemetry opening_response_templates(std::span<const Event> events, const ReplayPlan& plan,
     std::int64_t day, CandidateOptions candidates, std::span<const std::byte> signature, const TemplateOptions& options,
-    const OpeningOrderScoreSink& scores, const TemplateEvidenceSink& evidence = {});
+    const OpeningOrderScoreSink& scores, const TemplateEvidenceSink& evidence = {},
+    const OpeningCandidateStock* prepared = nullptr, const OpeningPrestate* tape = nullptr);
 
 }  // namespace szse344

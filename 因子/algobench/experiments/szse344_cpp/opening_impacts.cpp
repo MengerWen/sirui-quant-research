@@ -177,16 +177,27 @@ void visit_impacts(std::span<const Event> events, const ReplayPlan& plan,
 }
 }  // namespace
 
+struct OpeningPrestate {
+    std::vector<Snapshot> snapshots;
+};
+
+std::shared_ptr<const OpeningPrestate> prepare_opening_prestate(std::span<const Event> events,
+    const ReplayPlan& plan, std::int64_t day) {
+    return std::make_shared<OpeningPrestate>(OpeningPrestate{prestate(events, plan, day)});
+}
+
 void visit_opening_impacts(std::span<const Event> events, const ReplayPlan& plan,
-    std::int64_t day, const ImpactVisitor& visitor) {
+    std::int64_t day, const ImpactVisitor& visitor, const OpeningPrestate* shared) {
     opening_math::require_frozen_svml();
-    visit_impacts(events, plan, prestate(events, plan, day), visitor);
+    if (shared) visit_impacts(events, plan, shared->snapshots, visitor);
+    else visit_impacts(events, plan, prestate(events, plan, day), visitor);
 }
 
 std::vector<OpeningBboMove> opening_bbo_moves(std::span<const Event> events,
-    const ReplayPlan& plan, std::int64_t day) {
+    const ReplayPlan& plan, std::int64_t day, const OpeningPrestate* shared) {
     opening_math::require_frozen_svml();
-    const auto states = prestate(events, plan, day);
+    const auto owned = shared ? std::vector<Snapshot>{} : prestate(events, plan, day);
+    const auto& states = shared ? shared->snapshots : owned;
     std::vector<OpeningBboMove> output;
     std::vector<double> strengths;
     for (std::size_t i = 0; i + 1 < states.size(); ++i) {
@@ -207,9 +218,10 @@ std::vector<OpeningBboMove> opening_bbo_moves(std::span<const Event> events,
 }
 
 void visit_opening_template_events(std::span<const Event> events, const ReplayPlan& plan,
-    std::int64_t day, const TemplateEventVisitor& visitor) {
+    std::int64_t day, const TemplateEventVisitor& visitor, const OpeningPrestate* shared) {
     using Profile = TemplateProfile;
-    const auto tape = prestate(events, plan, day);
+    const auto owned = shared ? std::vector<Snapshot>{} : prestate(events, plan, day);
+    const auto& tape = shared ? shared->snapshots : owned;
     struct State {
         std::array<double, 5> response{missing, missing, missing, missing, missing};
         double ofi = missing;

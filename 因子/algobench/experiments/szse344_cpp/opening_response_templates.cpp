@@ -73,14 +73,15 @@ using Scores = std::array<TemplateEvidence, factor_count>;
 
 TemplateTelemetry opening_response_templates(std::span<const Event> events, const ReplayPlan& plan,
     std::int64_t day, CandidateOptions candidates, std::span<const std::byte> signature, const TemplateOptions& options,
-    const OpeningOrderScoreSink& sink, const TemplateEvidenceSink& evidence) {
+    const OpeningOrderScoreSink& sink, const TemplateEvidenceSink& evidence,
+    const OpeningCandidateStock* prepared, const OpeningPrestate* tape) {
     for (double scale : {options.wall, options.events, options.price, options.marketability}) {
         if (!std::isfinite(scale) || scale <= 0) throw std::invalid_argument("opening response template scales must be positive");
     }
     if (!sink || options.memory_limit <= 0 || options.horizon_ns < 0 || options.horizon_ns > 300 * second + 1) {
         throw std::invalid_argument("invalid opening response template configuration");
     }
-    auto actions = opening_template_actions(events, plan, day, candidates, signature, options);
+    auto actions = opening_template_actions(events, plan, day, candidates, signature, options, prepared);
     TemplateTelemetry telemetry{0, static_cast<std::int64_t>(actions.actions.size()), {}};
     if (static_cast<__int128>(actions.orders.size()) * sizeof(Scores) > options.memory_limit / 3) {
         throw std::length_error("opening response scores exceed the recorded byte budget");
@@ -97,7 +98,7 @@ TemplateTelemetry opening_response_templates(std::span<const Event> events, cons
             }
             auto& group = groups[side_index(side)][factor][static_cast<int>(profile) - 1];
             group.positions.push_back(axis.size() - 1);
-        });
+        }, tape);
     const auto time_order = [&](auto a, auto b) {
         return std::tie(axis[a].timestamp, axis[a].sequence) < std::tie(axis[b].timestamp, axis[b].sequence);
     };

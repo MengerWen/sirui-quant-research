@@ -122,8 +122,11 @@ std::vector<OpeningScoredOrder> opening_scored_orders(std::span<const Event> eve
         evidence->positive_count_numerator = aggressive.positive_count_numerator;
         evidence->censored_positive_count_numerator = aggressive.censored_positive_count_numerator;
     }
+    const auto tape = prepare_opening_prestate(events, plan, day);
+    const auto prestate_nanoseconds = complete_stage("prestate");
     {
-        complete_opening_chain_links(chain_links, *candidate_stock, events, plan, day, options.candidate, options.impact_response);
+        complete_opening_chain_links(chain_links, *candidate_stock, events, plan, day, options.candidate,
+            options.impact_response, tape.get());
         opening_chain_factors(events, plan, day, winners, options.chain, sink(chain_begin, iceberg_begin - chain_begin));
         if (evidence) {
             evidence->chain_candidates_examined = winners.counts[14];
@@ -133,7 +136,7 @@ std::vector<OpeningScoredOrder> opening_scored_orders(std::span<const Event> eve
         }
     }
     winners = {};
-    const auto chain_nanoseconds = complete_stage("chain");
+    const auto chain_nanoseconds = prestate_nanoseconds + complete_stage("chain");
     const auto iceberg_sink = sink(iceberg_begin, response_begin - iceberg_begin);
     if (iceberg_job.valid()) {
         iceberg_job.get();
@@ -151,7 +154,7 @@ std::vector<OpeningScoredOrder> opening_scored_orders(std::span<const Event> eve
     const auto score_bbo = [&](const OpeningOrderScoreSink& output) {
         const auto began = Clock::now();
         const auto bbo = opening_bbo_matches(events, plan, day, options.candidate, residual, options.impact_response,
-            options.bbo_penalty, options.chain.horizon_ns, output, candidate_stock.get(), options.idle_slots);
+            options.bbo_penalty, options.chain.horizon_ns, output, candidate_stock.get(), options.idle_slots, tape.get());
         const auto duration = std::chrono::duration_cast<std::chrono::nanoseconds>(Clock::now() - began).count();
         if (evidence) {
             evidence->bbo_transitions = bbo.transitions;
@@ -180,7 +183,7 @@ std::vector<OpeningScoredOrder> opening_scored_orders(std::span<const Event> eve
         });
     }
     opening_impact_responses(events, plan, day, options.candidate, options.impact_scoring, options.impact_response,
-        {}, sink(response_begin, impact_response_factors), options.idle_slots, candidate_stock.get());
+        {}, sink(response_begin, impact_response_factors), options.idle_slots, candidate_stock.get(), tape.get());
     const auto impact_response_nanoseconds = complete_stage("impact_response");
     const auto bbo_sink = sink(bbo_begin, bbo_count);
     if (bbo_job.valid()) {
@@ -198,10 +201,9 @@ std::vector<OpeningScoredOrder> opening_scored_orders(std::span<const Event> eve
         score_bbo(bbo_sink);
         complete_stage("bbo");
     }
-    candidate_stock.reset();
     const auto template_started = Clock::now();
     const auto templates = opening_response_templates(events, plan, day, options.candidate, residual, options.templates,
-        sink(templates_begin, opening_template_columns.size()));
+        sink(templates_begin, opening_template_columns.size()), {}, candidate_stock.get(), tape.get());
     if (evidence) {
         evidence->repost_nanoseconds = repost_nanoseconds;
         evidence->chain_nanoseconds = chain_nanoseconds;

@@ -22,6 +22,7 @@ struct CandidateOptions {
 };
 
 struct OpeningCandidateStock;
+struct OpeningPrestate;
 std::shared_ptr<const OpeningCandidateStock> prepare_opening_candidate_stock(std::span<const Event> events,
     const ReplayPlan& plan, std::int64_t day, CandidateOptions options, std::span<const std::byte> execution_signature);
 
@@ -123,7 +124,7 @@ OpeningPairWinners match_opening_candidates(std::span<const Event> events, const
 
 void complete_opening_chain_links(const OpeningChainLinkScan& links, const OpeningCandidateStock& prepared,
     std::span<const Event> events, const ReplayPlan& plan, std::int64_t day, const CandidateOptions& options,
-    const ImpactResponseOptions& response);
+    const ImpactResponseOptions& response, const OpeningPrestate* tape = nullptr);
 
 struct ImpactResponseWinner {
     std::int64_t factor, old_id, cancel_sequence, new_id, new_sequence, action_time, shock_sequence;
@@ -147,7 +148,7 @@ OpeningImpactResponses opening_impact_responses(std::span<const Event> events, c
     std::int64_t day, CandidateOptions options, std::span<const std::byte> signature,
     const ImpactResponseOptions& response, const std::function<void(ImpactResponseWinner)>& audit,
     const OpeningOrderScoreSink& scores = {}, std::counting_semaphore<16>* idle_slots = nullptr,
-    const OpeningCandidateStock* prepared = nullptr);
+    const OpeningCandidateStock* prepared = nullptr, const OpeningPrestate* tape = nullptr);
 
 struct OpeningBboMatch {
     std::int64_t factor, event_sequence, side, old_id, new_id, action_time, action_sequence,
@@ -169,6 +170,6 @@ OpeningBboMatches opening_bbo_matches(std::span<const Event> events, const Repla
     std::int64_t day, CandidateOptions options, std::span<const std::byte> signature,
     const ImpactResponseOptions& response, double penalty, std::int64_t horizon_ns,
     const OpeningOrderScoreSink& scores = {}, const OpeningCandidateStock* prepared = nullptr,
-    std::counting_semaphore<16>* idle_slots = nullptr);
+    std::counting_semaphore<16>* idle_slots = nullptr, const OpeningPrestate* tape = nullptr);
 
 }  // namespace szse344

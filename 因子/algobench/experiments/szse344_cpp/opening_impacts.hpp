@@ -3,6 +3,7 @@
 #include "opening_replay.hpp"
 
 #include <array>
+#include <memory>
 
 namespace szse344 {
 
@@ -15,8 +16,12 @@ struct OpeningImpact {
 
 using ImpactVisitor = std::function<void(const OpeningImpact&)>;
 
+struct OpeningPrestate;
+std::shared_ptr<const OpeningPrestate> prepare_opening_prestate(std::span<const Event> events,
+    const ReplayPlan& plan, std::int64_t day);
+
 void visit_opening_impacts(std::span<const Event> events, const ReplayPlan& plan,
-    std::int64_t day, const ImpactVisitor& visitor);
+    std::int64_t day, const ImpactVisitor& visitor, const OpeningPrestate* shared = nullptr);
 
 struct OpeningBboMove {
     std::int64_t timestamp, sequence, bid, ask, delta;
@@ -25,7 +30,7 @@ struct OpeningBboMove {
 };
 
 std::vector<OpeningBboMove> opening_bbo_moves(std::span<const Event> events,
-    const ReplayPlan& plan, std::int64_t day);
+    const ReplayPlan& plan, std::int64_t day, const OpeningPrestate* shared = nullptr);
 
 enum class TemplateProfile : std::uint8_t {
     chase = 1, priority, active_priority, retreat, repair_own, repair_opposite,
@@ -40,7 +45,7 @@ struct TemplateEvent {
 using TemplateEventVisitor = std::function<void(std::size_t factor, Side side, TemplateProfile profile, const TemplateEvent&)>;
 
 void visit_opening_template_events(std::span<const Event> events, const ReplayPlan& plan,
-    std::int64_t day, const TemplateEventVisitor& visitor);
+    std::int64_t day, const TemplateEventVisitor& visitor, const OpeningPrestate* shared = nullptr);
 
 struct PurposeMarketInput {
     std::int64_t order_id, action_time;
