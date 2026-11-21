@@ -542,6 +542,7 @@ void scan_opening_pair_rows(CandidateCursor& cursor, std::span<const Signature> 
     std::array<const double*, 8> columns;
     std::vector<std::int8_t> lanes, sequences;
     std::vector<double> scores, chase, unmatched_chase;
+    std::vector<ProductionComponentColumns> score_columns(signatures.size());
     std::vector<std::size_t> unmatched_chase_rows;
     const auto* bbo_amplitudes = bbo_price_terms(bbo_price);
     std::array<bool, 3> quantity_sources{};
@@ -561,13 +562,14 @@ void scan_opening_pair_rows(CandidateCursor& cursor, std::span<const Signature> 
         }
         const auto n = rows.size();
         scores.resize(score_output_columns * n * signatures.size());
-        score_workspace.score(n, columns.data(), lanes.data(), sequences.data(), scores.data(), loops, wall_terms != nullptr);
+        score_workspace.score(n, columns.data(), lanes.data(), sequences.data(), scores.data(), loops,
+            wall_terms != nullptr, score_columns);
         if (!unmatched_chase.empty()) opening_math::numpy_expm1(unmatched_chase);
         for (std::size_t i = 0; i < unmatched_chase.size(); ++i) {
             chase[unmatched_chase_rows[i]] = -unmatched_chase[i];
         }
         for (std::size_t i = 0; i < n; ++i) {
-            consume(rows[i], scores, n, i, chase.empty() ? missing : chase[i]);
+            consume(rows[i], score_columns, i, chase.empty() ? missing : chase[i]);
         }
         rows.clear();
         for (auto& column : input) column.clear();
@@ -662,13 +664,17 @@ void scan_opening_pair_rows(CandidateCursor& cursor, std::span<const Signature> 
 #endif
 }
 
+ScoreComponents score_at_row(const ProductionComponentColumns& columns, std::size_t row) {
+    return {columns[0][row], columns[1][row], columns[2] ? columns[2][row] : missing, columns[3][row]};
+}
+
 template<class Consume>
 void scan_opening_pair_components(CandidateCursor& cursor, const Signature& signature,
     CandidateCounts& counts, const Consume& consume, double bbo_price = 0.0, const Side* partition = nullptr,
     std::span<const std::int64_t> earliest_bbo = {}) {
     scan_opening_pair_rows(cursor, {&signature, 1}, counts,
-        [&](const auto& row, const auto& scores, auto n, auto i, double chase) {
-            consume(row, ScoreComponents{scores[i], scores[n + i], scores[2 * n + i], scores[3 * n + i]}, chase);
+        [&](const auto& row, const auto& scores, auto i, double chase) {
+            consume(row, score_at_row(scores[0], i), chase);
         }, bbo_price, partition, earliest_bbo);
 }
 
@@ -1477,16 +1483,14 @@ OpeningRepostFactors opening_repost_factors(std::span<const Event> events, const
         };
         double urgency = 0.;
         scan_opening_pair_rows(cursor, {params.data(), signature_count}, part.counts,
-            [&](const auto& candidate, const auto& scored, auto n, auto i, double) {
+            [&](const auto& candidate, const auto& scored, auto i, double) {
             const auto& row = candidate.response;
             if (impacts) {
-                const auto* appended = scored.data() + impact_index * score_output_columns * n + i;
-                impacts->local.components[0] = {appended[0], appended[n], appended[2 * n], appended[3 * n]};
+                impacts->local.components[0] = score_at_row(scored[impact_index], i);
                 impacts->consume_responses(row);
             }
             if (chain_links) {
-                const auto* chain = scored.data() + repost_variants * score_output_columns * n + i;
-                consume_chain_link(part.links, stock, candidate, {chain[0], chain[n], chain[2 * n], chain[3 * n]}, true);
+                consume_chain_link(part.links, stock, candidate, score_at_row(scored[repost_variants], i), true);
             }
             const auto sequence = integer[StockColumns::cancel_seq][row.cancel];
             if (sequence != active_cancel || i == 0) {
@@ -1503,7 +1507,7 @@ OpeningRepostFactors opening_repost_factors(std::span<const Event> events, const
                     params[0].wall, params[0].events, params[0].power, start, end);
             }
             const auto score_at = [&](std::size_t variant) {
-                return scored[(variant * score_output_columns + 3) * n + i];
+                return scored[variant][3][i];
             };
             const double base = score_at(0);
             save(0, row, base);

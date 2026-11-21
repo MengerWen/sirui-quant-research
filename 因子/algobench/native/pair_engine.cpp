@@ -2192,6 +2192,8 @@ void solve_sparse_assignment(const Rows& rows, std::int64_t nr, std::int64_t nc,
 
 namespace {
 
+using ProductionComponentColumns = std::array<const double*, 4>;
+
 class ProductionScoreWorkspace {
 public:
     ProductionScoreWorkspace(std::int64_t count, const Signature* signatures)
@@ -2204,10 +2206,11 @@ public:
     bool unit_weights() const { return unit_weights_; }
 
     void score(std::int64_t rows, const double* const* inputs, const std::int8_t* lanes,
-        const std::int8_t* sequences, double* output, const NumpyLoop* const* loops, bool wall_decay_ready = false) {
+        const std::int8_t* sequences, double* output, const NumpyLoop* const* loops, bool wall_decay_ready = false,
+        std::span<ProductionComponentColumns> columns = {}) {
         if (rows == 0 || count_ == 0) return;
         if (unit_weights_) {
-            score_unit_weights(static_cast<std::size_t>(rows), inputs, lanes, output, loops, wall_decay_ready);
+            score_unit_weights(static_cast<std::size_t>(rows), inputs, lanes, output, loops, wall_decay_ready, columns);
             return;
         }
         const auto count = count_;
@@ -2225,6 +2228,7 @@ public:
             auto* quantity = time+rows;
             auto* price = quantity+rows;
             auto* score = price+rows;
+            if (!columns.empty()) columns[s] = {time, quantity, price, score};
             if (reuse[s*3] >= 0) std::copy_n(output+(reuse[s*3]*4)*rows, rows, time);
             else {
                 a.resize(size); b.resize(size);
@@ -2281,40 +2285,52 @@ public:
 
 private:
     void score_unit_weights(std::size_t rows, const double* const* inputs, const std::int8_t* lanes,
-        double* output, const NumpyLoop* const* loops, bool wall_decay_ready) {
+        double* output, const NumpyLoop* const* loops, bool wall_decay_ready,
+        std::span<ProductionComponentColumns> columns) {
         a.reserve(rows);
         subset.reserve(rows);
         for (std::int64_t s = 0; s < count_; ++s) {
             const auto& p = signatures_[s];
-            auto* time = output + s * 4 * rows;
-            auto* quantity = time + rows;
-            auto* price = quantity + rows;
-            auto* score = price + rows;
+            auto* time_output = output + s * 4 * rows;
+            auto* quantity_output = time_output + rows;
+            auto* price_output = quantity_output + rows;
+            auto* score = price_output + rows;
+            const double* time = time_output;
+            const double* quantity = quantity_output;
+            const double* price = price_output;
+            const auto repeated = [&](std::size_t component, double* target) -> const double* {
+                const auto previous = reuse[s * 3 + component];
+                if (!columns.empty()) return columns[previous][component];
+                std::copy_n(output + (previous * 4 + component) * rows, rows, target);
+                return target;
+            };
             if (reuse[s * 3] >= 0) {
-                std::copy_n(output + reuse[s * 3] * 4 * rows, rows, time);
+                time = repeated(0, time_output);
             } else {
                 a.resize(rows);
-                if (wall_decay_ready) std::copy_n(inputs[0], rows, time);
+                if (wall_decay_ready) std::copy_n(inputs[0], rows, time_output);
                 for (std::size_t row = 0; row < rows; ++row) {
-                    if (!wall_decay_ready) time[row] = -(inputs[0][row] / p.wall);
+                    if (!wall_decay_ready) time_output[row] = -(inputs[0][row] / p.wall);
                     a[row] = -(inputs[1][row] / p.events);
                 }
-                if (!wall_decay_ready) numpy_unary(*loops[0], std::span(time, rows));
+                if (!wall_decay_ready) numpy_unary(*loops[0], std::span(time_output, rows));
                 numpy_unary(*loops[0], a);
-                for (std::size_t row = 0; row < rows; ++row) time[row] *= a[row];
-                numpy_unary(*loops[2], std::span(time, rows));
+                for (std::size_t row = 0; row < rows; ++row) time_output[row] *= a[row];
+                numpy_unary(*loops[2], std::span(time_output, rows));
             }
             const auto* distance = inputs[2 + p.quantity_source];
             if (reuse[s * 3 + 1] >= 0) {
-                std::copy_n(output + (reuse[s * 3 + 1] * 4 + 1) * rows, rows, quantity);
+                quantity = repeated(1, quantity_output);
             } else {
-                for (std::size_t row = 0; row < rows; ++row) quantity[row] = -distance[row] / p.quantity;
-                numpy_unary(*loops[0], std::span(quantity, rows));
+                for (std::size_t row = 0; row < rows; ++row) quantity_output[row] = -distance[row] / p.quantity;
+                numpy_unary(*loops[0], std::span(quantity_output, rows));
             }
-            if (p.include_price && reuse[s * 3 + 2] >= 0) {
-                std::copy_n(output + (reuse[s * 3 + 2] * 4 + 2) * rows, rows, price);
+            if (!p.include_price && !columns.empty()) {
+                price = nullptr;
+            } else if (p.include_price && reuse[s * 3 + 2] >= 0) {
+                price = repeated(2, price_output);
             } else {
-                std::fill_n(price, rows, missing);
+                std::fill_n(price_output, rows, missing);
                 if (p.include_price) {
                     a.clear();
                     subset.clear();
@@ -2323,14 +2339,15 @@ private:
                             subset.push_back(row);
                             a.push_back(-inputs[5][row] / p.price);
                         } else if (lanes[row] == 2) {
-                            price[row] = std::max(std::exp(-inputs[7][row] / p.marketability),
+                            price_output[row] = std::max(std::exp(-inputs[7][row] / p.marketability),
                                 std::numeric_limits<double>::denorm_min());
                         }
                     }
                     numpy_unary(*loops[0], a);
-                    for (std::size_t i = 0; i < subset.size(); ++i) price[subset[i]] = a[i];
+                    for (std::size_t i = 0; i < subset.size(); ++i) price_output[subset[i]] = a[i];
                 }
             }
+            if (!columns.empty()) columns[s] = {time, quantity, price, score};
             const auto limit = p.quantity_gate < 0 ? 0.0 : std::log1p(p.quantity_gate);
             for (std::size_t row = 0; row < rows; ++row) {
                 score[row] = missing;
