@@ -463,14 +463,26 @@ void scan_opening_pair_rows(CandidateCursor& cursor, std::span<const Signature> 
         }
         rows.clear();
     };
+    const auto bbo_quantity_band = bbo_price > 0.0 && signatures.size() == 1 && signatures[0].quantity_source == 1
+            && signatures[0].quantity_gate >= 0.0
+        ? 1.000001 + 2.0 * signatures[0].quantity_gate : 0.0;
     const auto collect = [&](const CandidateRow& row, std::int64_t) {
         if (!earliest_bbo.empty() && cursor.p.integer[StockColumns::submit_time][row.replacement] < earliest_bbo[row.cancel]) {
             return;
         }
-        if (bbo_price > 0.0 && (row.values[9] == 0.0 || std::isnan(row.values[9]))) {
+        if (bbo_price > 0.0) {
             const auto remaining = cursor.p.floating[StockColumns::remaining_before][row.cancel];
             const auto replacement = cursor.p.floating[StockColumns::submit_qty][row.replacement];
-            if (!(remaining > 0.0) || replacement >= remaining) return;
+            if ((row.values[9] == 0.0 || std::isnan(row.values[9])) && (!(remaining > 0.0) || replacement >= remaining)) {
+                return;
+            }
+            // The formal log gate still decides every candidate inside the wider ratio band.
+            if (bbo_quantity_band > 0.0 && std::isfinite(replacement) && std::isfinite(remaining)
+                    && replacement >= 0.0 && remaining >= 0.0) {
+                const auto new_qty = replacement + 1e-12;
+                const auto old_qty = remaining + 1e-12;
+                if (new_qty > bbo_quantity_band * old_qty || old_qty > bbo_quantity_band * new_qty) return;
+            }
         }
         rows.push_back(row);
         if (rows.size() == tile_rows) flush();
