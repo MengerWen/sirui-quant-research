@@ -70,7 +70,7 @@ def native_opening_column(alias, direction):
     return alias + version + "__side_" + side + "__den_all_orders__win_0930_0935"
 
 
-def decode_sources(encoded, day, code, *, old=False):
+def decode_sources(encoded, day, code, *, old=False, numeric_hash=None):
     with pa.ipc.open_stream(encoded) as stream:
         packet = stream.read_all()
     expected = ["factors", "proxies", "order_maxima", "matching", "f40_matching_edges", "cancel", "depth"] if old else ["cancel", "depth"]
@@ -131,7 +131,7 @@ def decode_sources(encoded, day, code, *, old=False):
         if edges.num_rows != matching["f40_matches"]:
             raise ValueError("native F40 edge audit does not cover the selected matching")
         prepared, _, _ = prepare_raw_bank_audit(kind, OwnedRawBankAuditInput(kind, edges), date=day, code=code,
-                                               persisted_only=True)
+                                               persisted_only=True, numeric_hash=numeric_hash)
         results["f40_matching_audit"] = dict(row_count=edges.num_rows, logical_fingerprint=prepared.logical_fingerprint)
     return results
 
@@ -212,7 +212,8 @@ def empty_stock(day, code):
     return CodeDayInput(date=day, code=code, **tables)
 
 
-def native_stock_stream(consumer, plan, day, codes, settings, query, *, stop_after=0, arrow_pages=False):
+def native_stock_stream(consumer, plan, day, codes, settings, query, *, stop_after=0, arrow_pages=False,
+                        numeric_hash=None):
     """Use the common gateway and let the C++ executable schedule all scored stocks."""
     submitted = {}
     answers = {}
@@ -248,7 +249,7 @@ def native_stock_stream(consumer, plan, day, codes, settings, query, *, stop_aft
                     row["stream_seconds"] = received - row.pop("submitted_at")
                     row["factor_packet_received_seconds"] = received - consumer.clock_start
                     row["native_seconds"] = nanoseconds / 1e9
-                    sources = decode_sources(payload, day, code, old=True)
+                    sources = decode_sources(payload, day, code, old=True, numeric_hash=numeric_hash)
                     row["decode_seconds"] = perf_counter() - received
                     if consumer.checkpoints:
                         consumer.checkpoints.save(code, payload, row)
@@ -264,7 +265,7 @@ def native_stock_stream(consumer, plan, day, codes, settings, query, *, stop_aft
             started = perf_counter()
             multisets = {} if item.code in consumer.trace_input_codes else None
             payload, pages, identities = envelope({kind: getattr(item, kind) for kind in TABLES}, day, item.code, 65536,
-                                                  input_multisets=multisets)
+                                                  input_multisets=multisets, numeric_hash=numeric_hash)
             packed = perf_counter()
             _, *parameters = consumer.command(item)
             ordinal = len(submitted)
@@ -598,6 +599,7 @@ def main(argv=None):
         **({"code_range_page_size": args.code_range_page_size} if args.code_range_page_size != 80 else {}),
         **({"arrow_pages": True} if args.arrow_pages else {}),
         **({"parallel_iceberg": True} if args.parallel_iceberg else {}))) if args.checkpoints else None
+    numeric_hash = binding(str(core)).numeric_hash if args.driver == "native-stream" else None
     consumer = AuxiliaryConsumer(str(core if use_binding else executable), use_binding,
         runtime if args.include_old else None, gate, structural, checkpoints,
         args.response_budget_mib * 1024**2, args.iceberg_budget_mib * 1024**2, frozenset(args.trace_input_codes),
@@ -615,7 +617,7 @@ def main(argv=None):
             state = checkpoints.load(code)
             if state is not None:
                 encoded, metrics = state
-                payloads[code] = dict(sources=decode_sources(encoded, day, code, old=True), **metrics)
+                payloads[code] = dict(sources=decode_sources(encoded, day, code, old=True, numeric_hash=numeric_hash), **metrics)
     reused = len(payloads)
     missing = tuple(code for code in codes if code not in payloads)
     signed_reference = None
@@ -631,7 +633,8 @@ def main(argv=None):
             if args.overlap_reference_audits:
                 reference_job = reference_pool.submit(read_signed_reference, baseline, codes, args.include_old)
             payloads.update(native_stock_stream(consumer, plan, day, frozenset(missing), settings, query,
-                                               stop_after=args.inject_stop_after, arrow_pages=args.arrow_pages))
+                                               stop_after=args.inject_stop_after, arrow_pages=args.arrow_pages,
+                                               numeric_hash=numeric_hash))
             if reference_job is not None:
                 wait_started = perf_counter()
                 signed_reference = reference_job.result()
@@ -671,7 +674,7 @@ def main(argv=None):
                 range_priority_codes=differing)
             retry_queries = []
             retried = native_stock_stream(consumer, retry_plan, day, frozenset(differing), settings, retry_queries,
-                                          arrow_pages=args.arrow_pages)
+                                          arrow_pages=args.arrow_pages, numeric_hash=numeric_hash)
             query.extend(retry_queries)
             input_retries["query_count"] = sum(row["query_count"] for row in retry_queries)
             for code, replay in retried.items():

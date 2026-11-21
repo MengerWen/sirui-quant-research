@@ -33,7 +33,9 @@
 #include <charconv>
 #include <cmath>
 #include <cstdio>
+#include <cstddef>
 #include <cstdint>
+#include <cstring>
 #include <iostream>
 #include <optional>
 #include <stdexcept>
@@ -1269,6 +1271,31 @@ void szse344_page_release(void* lease) noexcept {
 
 const char* szse344_page_last_error() noexcept {
     return page_error.data();
+}
+
+namespace {
+template<class Bits>
+void hash_numeric(const void* source, std::int64_t count, std::uint64_t* hashes) noexcept {
+    static_assert(std::endian::native == std::endian::little);
+    const auto* bytes = static_cast<const std::byte*>(source);
+    for (std::int64_t i = 0; i < count; ++i) {
+        Bits bits;
+        std::memcpy(&bits, bytes + i * sizeof(bits), sizeof(bits));
+        std::uint64_t value = bits;
+        value = (value ^ (value >> 30)) * UINT64_C(0xbf58476d1ce4e5b9);
+        value = (value ^ (value >> 27)) * UINT64_C(0x94d049bb133111eb);
+        hashes[i] = value ^ (value >> 31);
+    }
+}
+}
+
+int szse344_page_numeric_hash(const void* values, std::int64_t count, int width, std::uint64_t* hashes) noexcept {
+    if (count < 0 || (count && (!values || !hashes))) return 1;
+    // The v1 Arrow evidence schema uses int32, int64, float64 and nanosecond timestamps.
+    if (width == 4) hash_numeric<std::uint32_t>(values, count, hashes);
+    else if (width == 8) hash_numeric<std::uint64_t>(values, count, hashes);
+    else return 1;
+    return 0;
 }
 
 int szse344_page_run_cli(int argc, char** argv) {

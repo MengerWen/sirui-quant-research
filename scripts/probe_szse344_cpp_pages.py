@@ -251,7 +251,7 @@ def typed_raw_table(frame, label):
     return pa.Table.from_pandas(frame, schema=schema, preserve_index=False, nthreads=1)
 
 
-def envelope(data, day, code, page_rows, *, channel_rows=(), input_multisets=None):
+def envelope(data, day, code, page_rows, *, channel_rows=(), input_multisets=None, numeric_hash=None):
     from algobench.formal_exactness import frame_input_identities
 
     version = b"SZPAGES2" if channel_rows else b"SZPAGES1"
@@ -266,7 +266,7 @@ def envelope(data, day, code, page_rows, *, channel_rows=(), input_multisets=Non
         arrow_identity = None
         if isinstance(frame, pa.Table):
             if input_multisets is None:
-                arrow_identity = raw_stock_arrow_identity(frame)
+                arrow_identity = raw_stock_arrow_identity(frame, numeric_hash=numeric_hash)
             if arrow_identity is None:
                 frame = stock_page_to_pandas(frame)
         batches = table.to_batches(max_chunksize=page_rows)

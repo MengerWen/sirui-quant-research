@@ -191,7 +191,7 @@ class PreparedRawBankAudit:
     logical_fingerprint: str
 
 
-def prepare_raw_bank_audit(kind, frame, *, date, code, persisted_only=False):
+def prepare_raw_bank_audit(kind, frame, *, date, code, persisted_only=False, numeric_hash=None):
     from .formal_exactness import (table_exactness_identities, identities_sha256, constant_string_column_hashes,
         primitive_arrow_exactness_identity)
     schema = RAW_BANK_AUDIT_SCHEMAS[kind]
@@ -209,7 +209,7 @@ def prepare_raw_bank_audit(kind, frame, *, date, code, persisted_only=False):
     evidence_columns = tuple(name for name in schema.names if name not in ("date", "code"))
     column_hashes = dict(frame.column_hashes or {}) if isinstance(frame, OwnedRawBankAuditInput) else {}
     if persisted_only and isinstance(frame, OwnedRawBankAuditInput) and not column_hashes:
-        identity = primitive_arrow_exactness_identity(table)
+        identity = primitive_arrow_exactness_identity(table, numeric_hash=numeric_hash)
         if identity is not None:
             prepared = PreparedRawBankAudit(kind, str(date), str(code).zfill(6), table, identities_sha256(identity))
             return prepared, None, None

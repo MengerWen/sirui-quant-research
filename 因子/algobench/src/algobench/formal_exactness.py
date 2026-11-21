@@ -35,11 +35,13 @@ def _scalar_cell_hash(value):
     return hash_array(normalized)[0]
 
 
-def primitive_arrow_exactness_identity(table, *, stock_code_string=False) -> dict[str, object] | None:
+def primitive_arrow_exactness_identity(table, *, stock_code_string=False, numeric_hash=None) -> dict[str, object] | None:
     """Compute the ordered v1 identity for Arrow's primitive audit columns."""
     import pyarrow as pa
     import pyarrow.compute as pc
 
+    if numeric_hash is None:
+        numeric_hash = hash_array
     columns = table.column_names
     if len(set(columns)) != len(columns) or table.schema.metadata:
         return None
@@ -76,7 +78,7 @@ def primitive_arrow_exactness_identity(table, *, stock_code_string=False) -> dic
                 nulls[positions] = chunk.is_null().to_numpy(zero_copy_only=False)
             else:
                 values = chunk.to_numpy(zero_copy_only=False)
-                hashes = hash_array(values)
+                hashes = numeric_hash(values)
                 if pa.types.is_floating(kind):
                     nulls[positions] = np.isnan(values)
                 elif pa.types.is_timestamp(kind):
@@ -91,9 +93,9 @@ def primitive_arrow_exactness_identity(table, *, stock_code_string=False) -> dic
             "values_sha256": values_digest.hexdigest(), "null_mask_sha256": null_digest.hexdigest()}
 
 
-def raw_stock_arrow_identity(table) -> dict[str, object] | None:
+def raw_stock_arrow_identity(table, *, numeric_hash=None) -> dict[str, object] | None:
     """Hash owned raw stock buffers with the signed stock-page dtype contract."""
-    return primitive_arrow_exactness_identity(table, stock_code_string=True)
+    return primitive_arrow_exactness_identity(table, stock_code_string=True, numeric_hash=numeric_hash)
 
 
 def frame_input_identities(frame: pd.DataFrame) -> dict[str, dict]:
