@@ -503,7 +503,7 @@ void scan_opening_pair_rows(CandidateCursor& cursor, std::span<const Signature> 
             input[1][i] = row.values[6];
             if (quantity_sources[0]) input[2][i] = (qty + 1e-12) / (cancelled + 1e-12);
             if (quantity_sources[1]) input[3][i] = (qty + 1e-12) / (residual + 1e-12);
-            if (quantity_sources[2]) input[4][i] = qty / (row.flags & 1U ? cancelled : residual);
+            if (quantity_sources[2]) input[4][i] = row.values[1];
             input[5][i] = row.values[2];
             input[6][i] = row.values[3];
             input[7][i] = row.values[4];

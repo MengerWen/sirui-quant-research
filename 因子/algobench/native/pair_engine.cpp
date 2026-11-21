@@ -629,6 +629,7 @@ struct CandidateCursor {
         }
         std::fill(counts, counts+15, 0);
         std::int64_t scanned = 0, emitted = 0, skipped = 0;
+        const auto quantity_band = 1.0 + p.quantity_fraction;
         while (cancel < stop && scanned < bound) {
             if (!prepared) {
                 prepare();
@@ -648,9 +649,21 @@ struct CandidateCursor {
                 || p.integer[2][replacement] < p.integer[2][old]) { ++counts[1]; continue; }
             if (p.integer[13][replacement] < 0 || p.integer[14][cancel] < 0) { ++counts[3]; continue; }
             if (p.integer[13][replacement] != p.integer[14][cancel]) { ++counts[2]; continue; }
+            const auto quantity = p.floating[0][replacement];
+            const auto cancelled = p.floating[9][cancel];
+            const auto remaining = p.floating[10][cancel];
+            if constexpr (!ScalarScoreInputs) {
+                // Opening stock quantities come from bounded integer events, so positive ratios are finite.
+                if (p.quantity_fraction >= 0.0 && quantity > 0.0 && cancelled > 0.0 && remaining > 0.0
+                        && std::max(quantity, cancelled) > std::min(quantity, cancelled) * quantity_band
+                        && std::max(quantity, remaining) > std::min(quantity, remaining) * quantity_band) {
+                    ++counts[5];
+                    continue;
+                }
+            }
             const auto new_kind = p.kind[replacement], old_kind = p.kind[old];
             const bool market = new_kind == 2 || new_kind == 4;
-            const double gate_input[7] = {p.floating[0][replacement], p.floating[9][cancel], p.floating[10][cancel],
+            const double gate_input[7] = {quantity, cancelled, remaining,
                 old_kind == 1 && new_kind == 1 ? p.floating[2][old] : missing,
                 new_kind == 1 ? p.floating[2][replacement] : missing,
                 !market ? p.floating[p.side[old] == 1 ? 6 : 4][replacement] : missing,
