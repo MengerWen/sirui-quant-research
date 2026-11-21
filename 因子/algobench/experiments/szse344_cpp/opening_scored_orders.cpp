@@ -6,8 +6,11 @@
 #include <algorithm>
 #include <chrono>
 #include <cmath>
+#include <cstdlib>
+#include <iostream>
 #include <limits>
 #include <stdexcept>
+#include <syncstream>
 #include <unordered_map>
 
 namespace szse344 {
@@ -21,6 +24,15 @@ std::vector<OpeningScoredOrder> opening_scored_orders(std::span<const Event> eve
     std::int64_t day, const OpeningScoredOrderOptions& options, std::vector<OpeningRetreat>* retreat,
     OpeningStockMatchingEvidence* evidence) {
     using Clock = std::chrono::steady_clock;
+    const bool trace = std::getenv("SIRUI_SZSE344_TRACE_STAGES") != nullptr;
+    auto started = Clock::now();
+    const auto complete_stage = [&](const char* name) {
+        const auto now = Clock::now();
+        const auto duration = std::chrono::duration_cast<std::chrono::nanoseconds>(now - started).count();
+        started = now;
+        if (trace) std::osyncstream(std::clog) << "SZSE344_STAGE " << name << " " << duration << '\n';
+        return duration;
+    };
     std::vector<OpeningScoredOrder> rows;
     std::unordered_map<std::int64_t, std::size_t> by_id;
     for (const auto& order : plan.orders) {
@@ -46,11 +58,14 @@ std::vector<OpeningScoredOrder> opening_scored_orders(std::span<const Event> eve
     };
 
     opening_cancel_lifecycle_factors(events, plan, day, options.cancellation, sink(cancel_begin, repost_begin - cancel_begin));
+    complete_stage("cancel_lifecycle");
     opening_repost_factors(events, plan, day, options.candidate, options.repost, options.refresh_ticks, options.repost_price_ticks,
         options.priority_price_ticks, options.priority_queue, sink(repost_begin, aggressive_begin - repost_begin),
         retreat, options.impact_response.quantity_reduction);
+    const auto repost_nanoseconds = complete_stage("repost");
     const auto aggressive = opening_aggressive_factors(events, plan, day, options.aggressive,
         sink(aggressive_begin, chain_begin - aggressive_begin));
+    complete_stage("aggressive");
     if (evidence) {
         evidence->aggressive_nodes = aggressive.aggressive_orders;
         evidence->censored_nodes = aggressive.censored_nodes;
@@ -67,6 +82,7 @@ std::vector<OpeningScoredOrder> opening_scored_orders(std::span<const Event> eve
             evidence->special_positive_gap_edges = winners.special_positive_gap_edges;
         }
     }
+    const auto chain_nanoseconds = complete_stage("chain");
     {
         const auto episodes = opening_f40_episodes(events, plan, day, options.episode_wall, options.episode_event_gate);
         const auto matching = match_f40_opening(events, plan, day, episodes, options.iceberg, options.iceberg_graph_budget);
@@ -88,8 +104,10 @@ std::vector<OpeningScoredOrder> opening_scored_orders(std::span<const Event> eve
             }
         }
     }
+    complete_stage("f40");
     opening_impact_responses(events, plan, day, options.candidate, options.impact_scoring, options.impact_response,
         {}, sink(response_begin, impact_response_factors));
+    const auto impact_response_nanoseconds = complete_stage("impact_response");
     const auto residual = options.repost.last(signature_bytes);
     const auto bbo_started = Clock::now();
     {
@@ -106,14 +124,19 @@ std::vector<OpeningScoredOrder> opening_scored_orders(std::span<const Event> eve
             evidence->bbo_nanoseconds = std::chrono::duration_cast<std::chrono::nanoseconds>(Clock::now() - bbo_started).count();
         }
     }
+    complete_stage("bbo");
     const auto template_started = Clock::now();
     const auto templates = opening_response_templates(events, plan, day, options.candidate, residual, options.templates,
         sink(templates_begin, opening_template_columns.size()));
     if (evidence) {
+        evidence->repost_nanoseconds = repost_nanoseconds;
+        evidence->chain_nanoseconds = chain_nanoseconds;
+        evidence->impact_response_nanoseconds = impact_response_nanoseconds;
         evidence->response_template_assignments = templates.event_assignments;
         evidence->response_template_nanoseconds = std::chrono::duration_cast<std::chrono::nanoseconds>(
             Clock::now() - template_started).count();
     }
+    complete_stage("response_templates");
     for (const auto& mask : received) {
         if (!mask.all()) throw std::logic_error("incomplete order scorer contribution");
     }

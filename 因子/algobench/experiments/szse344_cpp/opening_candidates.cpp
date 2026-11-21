@@ -492,13 +492,12 @@ CandidateScan visit_opening_candidates(std::span<const Event> events, const Repl
     return scan_stock(stock, options, visitor);
 }
 
-OpeningScores score_opening_edges(std::span<const CandidateEdge> edges, std::span<const std::byte> signature) {
-    if (signature.size() != signature_bytes || edges.size() > max_probe_rows) {
-        throw std::invalid_argument("opening scoring requires a bounded batch and a typed signature");
+namespace {
+
+Signature opening_score_signature(std::span<const std::byte> signature) {
+    if (signature.size() != signature_bytes) {
+        throw std::invalid_argument("opening scoring requires a typed signature");
     }
-#ifdef SZSE344_DEPTH_SVML
-    const auto* loops = matching_math_loops();
-    if (!loops) throw std::runtime_error("opening scoring requires the frozen NumPy SVML backend");
     Signature spec;
     std::memcpy(&spec, signature.data(), sizeof(spec));
     for (const auto scale : {spec.wall, spec.events, spec.quantity, spec.price, spec.power, spec.marketability}) {
@@ -511,21 +510,23 @@ OpeningScores score_opening_edges(std::span<const CandidateEdge> edges, std::spa
         || spec.include_price < 0 || spec.include_price > 1) {
         throw std::invalid_argument("opening scoring signature selectors are invalid");
     }
+    return spec;
+}
+
+std::vector<double> score_opening_batch(std::span<const CandidateEdge> edges,
+                                        std::span<const Signature> signatures) {
+    if (edges.size() > max_probe_rows) throw std::invalid_argument("opening scoring requires a bounded batch");
+#ifdef SZSE344_DEPTH_SVML
+    const auto* loops = matching_math_loops();
+    if (!loops) throw std::runtime_error("opening scoring requires the frozen NumPy SVML backend");
     const auto count = static_cast<std::int64_t>(edges.size());
-    OpeningScores output{std::vector<std::array<double, 4>>(count), std::vector<bool>(count)};
-    if (!count) return output;
+    if (!count) return {};
     std::array<std::vector<double>, score_input_columns> input;
     constexpr std::array<std::size_t, score_input_columns> indices{5, 6, 7, 8, 1, 2, 3, 4};
     std::vector<std::int8_t> sequence_lanes(count), price_lanes(count);
-    std::vector<std::int64_t> anchors(count), sequence(count), ids(count);
     for (auto& column : input) column.resize(count);
-    std::int64_t groups = 0;
     for (std::int64_t row = 0; row < count; ++row) {
         const auto& edge = edges[row];
-        if (row == 0 || edges[row - 1].cancel_sequence != edge.cancel_sequence) ++groups;
-        anchors[row] = groups - 1;
-        sequence[row] = edge.new_order_sequence;
-        ids[row] = edge.new_order_id;
         sequence_lanes[row] = edge.mode & 1 ? 1 : 2;
         price_lanes[row] = edge.flags & (1U << 6) ? 1 : 2;
         for (std::size_t column = 0; column < indices.size(); ++column) {
@@ -535,18 +536,50 @@ OpeningScores score_opening_edges(std::span<const CandidateEdge> edges, std::spa
             input[lane + 2][row] = edge.quantity_log_inputs[lane];
         }
     }
-    for (std::size_t column = 2; column < 5; ++column) {
-        opening_math::depth_log(input[column]);
-        for (auto& value : input[column]) value = std::abs(value);
+    std::array<bool, 3> quantity_sources{};
+    for (const auto& spec : signatures) quantity_sources[spec.quantity_source] = true;
+    for (std::size_t lane = 0; lane < quantity_sources.size(); ++lane) {
+        if (!quantity_sources[lane]) continue;
+        auto& distance = input[lane + 2];
+        opening_math::depth_log(distance);
+        for (auto& value : distance) value = std::abs(value);
     }
     std::array<const double*, score_input_columns> columns;
     for (std::size_t column = 0; column < columns.size(); ++column) columns[column] = input[column].data();
-    std::vector<double> result(count * score_output_columns);
+    std::vector<double> result(count * score_output_columns * signatures.size());
+    if (pair_score_many_production(count, signatures.size(), signatures.data(), columns.data(),
+            price_lanes.data(), sequence_lanes.data(), result.data(), loops)) {
+        throw std::runtime_error(pair_engine_error());
+    }
+    return result;
+#else
+    static_cast<void>(signatures);
+    throw std::runtime_error("opening scoring requires the frozen NumPy SVML backend");
+#endif
+}
+
+}  // namespace
+
+OpeningScores score_opening_edges(std::span<const CandidateEdge> edges, std::span<const std::byte> signature) {
+    const auto spec = opening_score_signature(signature);
+    const auto result = score_opening_batch(edges, {&spec, 1});
+    const auto count = static_cast<std::int64_t>(edges.size());
+    OpeningScores output{std::vector<std::array<double, 4>>(count), std::vector<bool>(count)};
+    if (!count) return output;
+    std::vector<std::int64_t> anchors(count), sequence(count), ids(count);
+    std::vector<double> delta(count);
+    std::int64_t groups = 0;
+    for (std::int64_t row = 0; row < count; ++row) {
+        const auto& edge = edges[row];
+        if (row == 0 || edges[row - 1].cancel_sequence != edge.cancel_sequence) ++groups;
+        anchors[row] = groups - 1;
+        sequence[row] = edge.new_order_sequence;
+        ids[row] = edge.new_order_id;
+        delta[row] = edge.values[5];
+    }
     std::vector<std::int64_t> winner(groups);
-    if (pair_score_many_production(count, 1, &spec, columns.data(), price_lanes.data(),
-        sequence_lanes.data(), result.data(), loops)
-        || pair_local_best(count, groups, anchors.data(), result.data() + 3 * count,
-            columns[0], sequence.data(), ids.data(), winner.data(), 0)) {
+    if (pair_local_best(count, groups, anchors.data(), result.data() + 3 * count,
+            delta.data(), sequence.data(), ids.data(), winner.data(), 0)) {
         throw std::runtime_error(pair_engine_error());
     }
     for (std::int64_t row = 0; row < count; ++row) {
@@ -558,9 +591,6 @@ OpeningScores score_opening_edges(std::span<const CandidateEdge> edges, std::spa
         if (row >= 0) output.winner[row] = true;
     }
     return output;
-#else
-    throw std::runtime_error("opening scoring requires the frozen NumPy SVML backend");
-#endif
 }
 
 OpeningPairWinners match_opening_candidates(std::span<const Event> events, const ReplayPlan& plan,
@@ -636,9 +666,8 @@ OpeningRepostFactors opening_repost_factors(std::span<const Event> events, const
         throw std::invalid_argument("invalid opening repost factor parameters");
     }
     std::array<Signature, 3> params;
-    std::memcpy(params.data(), signatures.data(), signatures.size());
     for (std::size_t i = 0; i < params.size(); ++i) {
-        score_opening_edges({}, signatures.subspan(i * signature_bytes, signature_bytes));
+        params[i] = opening_score_signature(signatures.subspan(i * signature_bytes, signature_bytes));
         if (params[i].sequence || params[i].quantity_source != (i == 0 ? 0 : 1)
             || params[i].include_price != (i != 2)) {
             throw std::invalid_argument("repost scoring selectors differ from the registered variants");
@@ -746,9 +775,11 @@ OpeningRepostFactors opening_repost_factors(std::span<const Event> events, const
     auto stock = prepare(events, plan, day, options, &params[2]);
     const auto flush = [&] {
         if (buffer.empty()) return;
-        const auto cancelled = score_opening_edges(buffer, signatures.first(signature_bytes));
-        const auto residual = score_opening_edges(buffer, signatures.subspan(signature_bytes, signature_bytes));
-        const auto residual_no_price = score_opening_edges(buffer, signatures.last(signature_bytes));
+        const auto scored = score_opening_batch(buffer, params);
+        const auto scores_for = [&](std::size_t variant) {
+            return std::span(scored).subspan((variant * score_output_columns + 3) * buffer.size(), buffer.size());
+        };
+        const auto cancelled = scores_for(0), residual = scores_for(1), residual_no_price = scores_for(2);
         double urgency = 0.;
         if (active_cancel >= 0 && active_cancel == buffer.front().cancel_sequence) {
             const auto& edge = buffer.front();
@@ -765,13 +796,13 @@ OpeningRepostFactors opening_repost_factors(std::span<const Event> events, const
                 urgency = response_time_value(edge.old_order_timestamp, edge.cancel_timestamp, edge.old_order_sequence,
                     edge.cancel_sequence, params[0].wall, params[0].events, params[0].power, start, end);
             }
-            const double base = cancelled.components[i][3];
+            const double base = cancelled[i];
             save(0, edge, base);
             save(edge.mode & 1 ? 1 : 2, edge, base);
             save(3, edge, base * urgency);
-            save(4, edge, residual.components[i][3]);
+            save(4, edge, residual[i]);
             const auto directed = edge.values[9];
-            const auto pure = residual_no_price.components[i][3];
+            const auto pure = residual_no_price[i];
             save(priority_column, edge, pure);
             if (edge.mode & 1) {
                 const auto replacement = edge.replacement_position;

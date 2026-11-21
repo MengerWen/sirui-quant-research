@@ -53,6 +53,7 @@ struct OpeningF40AuditEdge {
 };
 
 struct OpeningStockMatchingEvidence {
+    std::int64_t repost_nanoseconds, chain_nanoseconds, impact_response_nanoseconds;
     std::int64_t chain_candidates_examined, chain_candidates_retained, chain_matches;
     std::int64_t f40_episodes, f40_candidates, f40_positive_edges, f40_matches, f40_valid_paths, f40_max_component_edges;
     std::int64_t f40_candidate_nanoseconds, f40_graph_nanoseconds, f40_assignment_nanoseconds;
