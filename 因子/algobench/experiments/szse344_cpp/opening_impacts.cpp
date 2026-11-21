@@ -118,6 +118,40 @@ std::vector<Snapshot> prestate(std::span<const Event> events, const ReplayPlan& 
 double price_difference(std::int64_t after, std::int64_t before) {
     return after > 0 && before > 0 ? static_cast<double>(after)-static_cast<double>(before) : 0.0;
 }
+
+double impact_spread(const Snapshot& state) {
+    return std::isfinite(state.spread) && state.spread > 0.0 ? state.spread : 1.0;
+}
+
+struct ImpactVolatility {
+    double exponent, short_vol, normal_vol;
+};
+
+ImpactVolatility advance_impact_volatility(const Snapshot& before, const Snapshot& after,
+    double spread, std::span<double> prefix, std::size_t i) {
+    const auto move = std::isfinite(before.microprice) && std::isfinite(after.microprice)
+        ? std::abs(after.microprice-before.microprice)/std::max(spread, 1.0) : 0.0;
+    prefix[i+1] = prefix[i]+move*move;
+    const auto normal_count = std::min<std::size_t>(i, 32);
+    const auto short_count = std::min<std::size_t>(i+1, 4);
+    const auto normal_vol = normal_count ? std::sqrt((prefix[i]-prefix[i-normal_count])/normal_count) : 0.0;
+    const auto short_vol = std::sqrt((prefix[i+1]-prefix[i+1-short_count])/short_count);
+    return {-std::max(short_vol-normal_vol, 0.0)/std::max(normal_vol, 1.0/32.0), short_vol, normal_vol};
+}
+
+std::vector<double> opening_volatility_jumps(std::span<const Snapshot> states) {
+    std::vector<double> jumps(states.size());
+    if (states.size() < 2) return jumps;
+    std::vector<double> prefix(states.size());
+    auto interior = std::span(jumps).first(jumps.size() - 1);
+    for (std::size_t i = 0; i < interior.size(); ++i) {
+        interior[i] = advance_impact_volatility(states[i], states[i+1], impact_spread(states[i]), prefix, i).exponent;
+    }
+    opening_math::phase_exp(interior);
+    for (auto& value : interior) value = std::clamp(1.0-value, 0.0, 1.0);
+    return jumps;
+}
+
 void visit_impacts(std::span<const Event> events, const ReplayPlan& plan,
     std::span<const Snapshot> states, const ImpactVisitor& visitor) {
     std::vector<double> prefix(states.size());
@@ -126,17 +160,12 @@ void visit_impacts(std::span<const Event> events, const ReplayPlan& plan,
         const auto& after = states[i+1];
         const auto& event = events[before.event];
         const auto& info = plan.orders[plan.slots[before.event].first];
-        const auto spread = std::isfinite(before.spread) && before.spread > 0 ? before.spread : 1.0;
+        const auto spread = impact_spread(before);
         const auto bid = price_difference(after.bid.price, before.bid.price);
         const auto ask = price_difference(after.ask.price, before.ask.price);
         const auto change = std::isfinite(before.spread) && std::isfinite(after.spread) ? after.spread-before.spread : 0.0;
-        const auto move = std::isfinite(before.microprice) && std::isfinite(after.microprice)
-            ? std::abs(after.microprice-before.microprice)/std::max(spread, 1.0) : 0.0;
-        prefix[i+1] = prefix[i]+move*move;
-        const auto normal_count = std::min<std::size_t>(i, 32);
-        const auto short_count = std::min<std::size_t>(i+1, 4);
-        const auto normal_vol = normal_count ? std::sqrt((prefix[i]-prefix[i-normal_count])/normal_count) : 0.0;
-        const auto short_vol = std::sqrt((prefix[i+1]-prefix[i+1-short_count])/short_count);
+        const auto [volatility_exponent, short_vol, normal_vol] =
+            advance_impact_volatility(before, after, spread, prefix, i);
         const bool valid_trade = event.kind == Kind::trade && after.trade_direction != 0;
         const auto& other = after.trade_direction > 0 ? before.ask : before.bid;
         const auto& later_other = after.trade_direction > 0 ? after.ask : after.bid;
@@ -146,7 +175,7 @@ void visit_impacts(std::span<const Event> events, const ReplayPlan& plan,
             : std::max(static_cast<double>(other.quantity), 1.0);
         std::array<double, 8> exponent{-std::max(bid, 0.0)/spread, -std::max(-bid, 0.0)/spread,
             -std::max(ask, 0.0)/spread, -std::max(-ask, 0.0)/spread, -std::max(-change, 0.0)/spread,
-            -std::max(change, 0.0)/spread, -std::max(short_vol-normal_vol, 0.0)/std::max(normal_vol, 1.0/32.0),
+            -std::max(change, 0.0)/spread, volatility_exponent,
             -static_cast<double>(event.quantity)/std::max(normal_trade, 1.0)};
         opening_math::phase_exp(exponent);
         for (auto& value : exponent) value = std::clamp(1.0-value, 0.0, 1.0);
@@ -791,12 +820,7 @@ std::vector<OpeningOrderContext> build_opening_order_contexts(std::span<const Ev
     const auto start = day + open;
     auto execution = execution_diagnostics(trades, orders.size(), start, options);
     const auto history = context_history(events, plan, tape, options.tick);
-    std::vector<double> jumps(tape.size());
-    std::size_t shock = 0;
-    visit_impacts(events, plan, tape, [&](const auto& row) {
-        if (row.response_side == Side::buy) jumps[shock++] = row.values[11];
-    });
-    if (shock + 1 != tape.size() && !tape.empty()) throw std::logic_error("opening jump history differs from its event axis");
+    const auto jumps = opening_volatility_jumps(tape);
     const auto horizon = options.wall_scale * std::pow(-std::log(0.01), 1.0 / options.power);
     const auto latest = start + 300 * second - (horizon > 300.0 ? 300 * second + 1 : static_cast<std::int64_t>(horizon * 1e9));
     std::vector<OpeningOrderContext> result;
