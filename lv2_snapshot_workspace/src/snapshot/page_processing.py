@@ -5,24 +5,41 @@ from __future__ import annotations
 from dataclasses import dataclass
 import io
 import time
-from typing import Literal, Sequence
+from typing import Literal, Sequence, TYPE_CHECKING
 
 import numpy as np
 import pandas as pd
 
 from . import io as doris_io
 
+if TYPE_CHECKING:
+    import pyarrow as pa
+
 PageParser = Literal["incremental", "buffered"]
 
 
 @dataclass
 class PageProcessing:
-    frames: dict[str, pd.DataFrame]
+    frames: dict[str, pd.DataFrame | pa.Table]
     read_rows: int
     retained_rows: int
     parse_seconds: float
     grouping_seconds: float
     cpu_seconds: float
+
+
+def _group_code_indices(positions, distinct, expected) -> tuple[dict[str, np.ndarray], int]:
+    normalized_codes = pd.Series(distinct, dtype="string").str.zfill(6)
+    keep = normalized_codes.isin(expected).to_numpy()[positions]
+    retained = int(keep.sum())
+    if not retained:
+        return {}, 0
+    canonical_ids, canonical_codes = pd.factorize(normalized_codes, sort=False)
+    retained_positions = np.flatnonzero(keep)
+    keys = pd.Series(canonical_ids[positions[retained_positions]], copy=False)
+    groups = {str(canonical_codes[group]): retained_positions[indices]
+              for group, indices in keys.groupby(keys, sort=False).indices.items()}
+    return {code: groups[code] for code in sorted(groups)}, retained
 
 
 def group_code_page(
@@ -38,21 +55,42 @@ def group_code_page(
     if normalized.isna().any():
         raise doris_io.DorisQueryError("Doris returned NULL in the code column")
     positions, distinct = pd.factorize(normalized, sort=False)
-    normalized_codes = pd.Series(distinct, dtype=normalized.dtype).str.zfill(6)
-    keep = normalized_codes.isin(expected).to_numpy()[positions]
-    retained = int(keep.sum())
-    if not retained:
-        return {}, 0
-    canonical_ids, canonical_codes = pd.factorize(normalized_codes, sort=False)
-    retained_positions = np.flatnonzero(keep)
-    keys = pd.Series(canonical_ids[positions[retained_positions]], copy=False)
-    groups = {}
-    for group, indices in keys.groupby(keys, sort=False).indices.items():
-        code = str(canonical_codes[group])
-        frame = page.iloc[retained_positions[indices]].reset_index(drop=True)
-        frame['code'] = pd.Series(code, index=frame.index, dtype=normalized.dtype)
-        groups[code] = frame
-    return {code: groups[code] for code in sorted(groups)}, retained
+    groups, retained = _group_code_indices(positions, distinct, expected)
+    frames = {}
+    for code, indices in groups.items():
+        frame = page.iloc[indices].reset_index(drop=True)
+        frame["code"] = pd.Series(code, index=frame.index, dtype=normalized.dtype)
+        frames[code] = frame
+    return frames, retained
+
+
+def stock_page_to_pandas(page: pa.Table) -> pd.DataFrame:
+    """复用已有逐股输入身份的列类型与补齐后的代码。"""
+    frame = page.to_pandas(split_blocks=True, use_threads=False)
+    frame["code"] = frame["code"].astype("string")
+    return frame
+
+
+def _group_arrow_page(table: pa.Table, codes: Sequence[str]):
+    import pyarrow as pa
+    import pyarrow.compute as pc
+
+    code_index = table.schema.get_field_index("code")
+    code_column = table.column(code_index)
+    if code_column.null_count:
+        raise doris_io.DorisQueryError("Doris returned NULL in the code column")
+    # Pandas 会对整列可空整数改变 dtype，旧包也会将浮点 NaN 写作 Arrow null。
+    if (any(pa.types.is_integer(col.type) and col.null_count for col in table.columns)
+            or ("price" in table.column_names and pc.any(pc.is_nan(table["price"])).as_py())):
+        return group_code_page(table.to_pandas(split_blocks=True), codes)
+    encoded = pc.dictionary_encode(code_column.combine_chunks())
+    groups, retained = _group_code_indices(encoded.indices.to_numpy(), encoded.dictionary.to_pylist(),
+                                           doris_io.validate_codes(codes))
+    frames = {}
+    for code, indices in groups.items():
+        frame = table.take(indices)
+        frames[code] = frame.set_column(code_index, table.schema.field(code_index), pa.repeat(code, len(indices)))
+    return frames, retained
 
 
 def arrow_column_types(columns: Sequence[str]):
@@ -82,12 +120,15 @@ def process_code_range_payload(
     max_bytes: int = 64 << 20,
     max_rows: int = 1_000_000,
     block_size: int = 32 << 20,
+    arrow_frames: bool = False,
 ) -> PageProcessing:
     """完整页读完后解析；数据库页大小与 parser block 分别受限。"""
     if spec.code_range is None or spec.codes is None or "code" not in spec.columns:
         raise ValueError("payload requires a code-range spec with explicit codes")
     if parser not in {"incremental", "buffered"}:
         raise ValueError("parser must be incremental or buffered")
+    if arrow_frames and parser != "buffered":
+        raise ValueError("Arrow stock pages require the buffered parser")
     if isinstance(threads, bool) or not isinstance(threads, int) or not 1 <= threads <= 16:
         raise ValueError("threads must be within 1..16")
     if min(max_bytes, max_rows, block_size) <= 0:
@@ -125,12 +166,13 @@ def process_code_range_payload(
                 null_values=[r"\N"], strings_can_be_null=True,
             ),
         )
-        page = table.to_pandas(split_blocks=True)
+        page = table if arrow_frames else table.to_pandas(split_blocks=True)
     parse_seconds = time.perf_counter() - started
     if len(page) > max_rows:
         raise doris_io.DorisQueryError("page exceeded row budget")
     grouping_started = time.perf_counter()
-    frames, retained = group_code_page(page, spec.codes)
+    group = _group_arrow_page if arrow_frames else group_code_page
+    frames, retained = group(page, spec.codes)
     grouping_seconds = time.perf_counter() - grouping_started
     return PageProcessing(
         frames, len(page), retained, parse_seconds, grouping_seconds,

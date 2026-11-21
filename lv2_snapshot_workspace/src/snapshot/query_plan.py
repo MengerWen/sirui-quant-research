@@ -13,9 +13,12 @@ from queue import Empty, Full, Queue
 import threading
 import time
 from types import MappingProxyType
-from typing import Callable, Iterator, Mapping, Sequence
+from typing import Callable, Iterator, Mapping, Sequence, TYPE_CHECKING
 
 import pandas as pd
+
+if TYPE_CHECKING:
+    import pyarrow as pa
 
 from .io import (
     DorisQuerySpec,
@@ -458,11 +461,11 @@ class RawCodeFrames:
 
     date: str
     code: str
-    order: pd.DataFrame
-    trade: pd.DataFrame
-    cancel: pd.DataFrame
+    order: pd.DataFrame | pa.Table
+    trade: pd.DataFrame | pa.Table
+    cancel: pd.DataFrame | pa.Table
     channel_closure_evidence: object | None = field(default=None, repr=False, compare=False)
-    snapshot: pd.DataFrame | None = field(default=None, repr=False, compare=False)
+    snapshot: pd.DataFrame | pa.Table | None = field(default=None, repr=False, compare=False)
 
     @property
     def input_rows(self) -> int:
@@ -673,6 +676,7 @@ def iter_raw_day_by_code(
     arrow_threads: int | None = None,
     telemetry_sink: TelemetrySink | None = None,
     peak_rss_reader: Callable[[], int] = process_peak_rss_bytes,
+    arrow_frames: bool = False,
 ) -> Iterator[RawCodeFrames]:
     """Drain ordered table-query shards and release complete codes early.
 
@@ -692,8 +696,11 @@ def iter_raw_day_by_code(
             arrow_threads=arrow_threads,
             telemetry_sink=telemetry_sink,
             peak_rss_reader=peak_rss_reader,
+            arrow_frames=arrow_frames,
         )
         return
+    if arrow_frames:
+        raise ValueError("Arrow stock pages require a bounded code-range plan")
     if set(plan.tables) != set(TABLE_COLUMNS):
         raise ValueError(
             "ordered streaming daily extraction requires order, trade, and cancel"
@@ -968,6 +975,7 @@ def _iter_code_range_pages(
     arrow_threads: int | None,
     telemetry_sink: TelemetrySink | None,
     peak_rss_reader: Callable[[], int],
+    arrow_frames: bool = False,
 ) -> Iterator[RawCodeFrames]:
     """Release stocks in code order with account-limited concurrent SQL.
 
@@ -1003,7 +1011,7 @@ def _iter_code_range_pages(
             except Full:
                 continue
 
-    def load(spec: DorisQuerySpec) -> tuple[dict[str, pd.DataFrame], StreamMetrics]:
+    def load(spec: DorisQuerySpec) -> tuple[dict[str, pd.DataFrame | pa.Table], StreamMetrics]:
         metrics = StreamMetrics()
         kwargs: dict[str, object] = {
             "backend": backend,
@@ -1013,6 +1021,8 @@ def _iter_code_range_pages(
         }
         if popen_factory is not None:
             kwargs["popen_factory"] = popen_factory
+        if arrow_frames:
+            kwargs["arrow_frames"] = True
         return load_table_code_range(spec, **kwargs), metrics
 
     def produce() -> None:
@@ -1117,7 +1127,7 @@ def _iter_code_range_pages(
             if kind == "done":
                 break
             page = first
-            frames_by_table: dict[TableName, tuple[DorisQuerySpec, dict[str, pd.DataFrame]]] = {}
+            frames_by_table: dict[TableName, tuple[DorisQuerySpec, dict[str, pd.DataFrame | pa.Table]]] = {}
             for table, spec, (frames, metrics) in zip(tables, second, third, strict=True):
                 unexpected = sorted(set(frames).difference(page))
                 if unexpected:
@@ -1128,15 +1138,18 @@ def _iter_code_range_pages(
                 per_table[table].append((spec, len(frames), metrics))
             for code in page:
                 selected = {
-                    table: frames.pop(code, pd.DataFrame(columns=spec.columns))
+                    table: frames.pop(code) if code in frames else pd.DataFrame(columns=spec.columns)
                     for table, (spec, frames) in frames_by_table.items()
                 }
+                for table in ("order", "trade", "cancel"):
+                    if table not in selected:
+                        selected[table] = pd.DataFrame(columns=TABLE_COLUMNS[table])
                 yield RawCodeFrames(
                     date=plan.date,
                     code=code,
-                    order=selected.get("order", pd.DataFrame(columns=TABLE_COLUMNS["order"])),
-                    trade=selected.get("trade", pd.DataFrame(columns=TABLE_COLUMNS["trade"])),
-                    cancel=selected.get("cancel", pd.DataFrame(columns=TABLE_COLUMNS["cancel"])),
+                    order=selected["order"],
+                    trade=selected["trade"],
+                    cancel=selected["cancel"],
                     snapshot=selected.get("snapshot"),
                 )
             admission.release()

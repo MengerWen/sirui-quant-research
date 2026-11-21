@@ -25,7 +25,7 @@ from algobench.ml.artifacts import atomic_write_json
 from benchmark_production_pair_stock import read_matching_stock_input
 from probe_szse344_cpp_score import dependencies, revision, sha256, SVML_FILES, SVML_REVISION
 from snapshot.events import EVENT_COLUMNS, build_event_stream
-from snapshot.page_processing import arrow_column_types
+from snapshot.page_processing import arrow_column_types, stock_page_to_pandas
 from snapshot.query_plan import QueryPlan, iter_raw_day_by_code
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -244,6 +244,10 @@ def check_assignment_dependency(manifest):
 
 def typed_raw_table(frame, label):
     schema = pa.schema(arrow_column_types(FORMAL_L2_COLUMNS_BY_TABLE[label]).items())
+    if isinstance(frame, pa.Table):
+        if not frame.schema.equals(schema, check_metadata=False):
+            raise ValueError("raw Arrow stock schema differs from the native page schema")
+        return frame
     return pa.Table.from_pandas(frame, schema=schema, preserve_index=False, nthreads=1)
 
 
@@ -259,6 +263,8 @@ def envelope(data, day, code, page_rows, *, channel_rows=(), input_multisets=Non
     for kind in TABLES:
         frame = data[kind]
         table = typed_raw_table(frame, kind)
+        if isinstance(frame, pa.Table):
+            frame = stock_page_to_pandas(frame)
         batches = table.to_batches(max_chunksize=page_rows)
         sink = pa.BufferOutputStream()
         with pa.ipc.new_stream(sink, table.schema) as writer:

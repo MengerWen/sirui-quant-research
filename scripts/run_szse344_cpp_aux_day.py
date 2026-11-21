@@ -191,7 +191,7 @@ def empty_stock(day, code):
     return CodeDayInput(date=day, code=code, **tables)
 
 
-def native_stock_stream(consumer, plan, day, codes, settings, query, *, stop_after=0):
+def native_stock_stream(consumer, plan, day, codes, settings, query, *, stop_after=0, arrow_pages=False):
     """Use the common gateway and let the C++ executable schedule all scored stocks."""
     submitted = {}
     answers = {}
@@ -262,7 +262,8 @@ def native_stock_stream(consumer, plan, day, codes, settings, query, *, stop_aft
             incoming = reader.submit(receive)
             try:
                 for item in iter_raw_day_by_code(plan, arrow_threads=settings.parser_threads_per_stream,
-                                                 telemetry_sink=lambda row: query.append(asdict(row))):
+                                                 telemetry_sink=lambda row: query.append(asdict(row)),
+                                                 arrow_frames=arrow_pages):
                     if item.code in seen or item.code not in codes:
                         raise ValueError("gateway stock identity differs from the frozen stream pool")
                     seen.add(item.code)
@@ -429,6 +430,7 @@ def main(argv=None):
     parser.add_argument("--checkpoints", type=Path)
     parser.add_argument("--inject-stop-after", type=int, default=0)
     parser.add_argument("--native-workers", type=int)
+    parser.add_argument("--arrow-pages", action="store_true")
     parser.add_argument("--response-budget-mib", type=int, default=2048)
     parser.add_argument("--iceberg-budget-mib", type=int, default=1024)
     parser.add_argument("--stock-workspace", action="append", type=stock_workspace_option, default=[])
@@ -445,6 +447,8 @@ def main(argv=None):
         parser.error("interrupt injection requires a proper synchronized subset of a checkpointed sample")
     if args.native_workers is not None and args.driver != "native-stream":
         parser.error("native worker count is used by the independent C++ stream")
+    if args.arrow_pages and args.driver != "native-stream":
+        parser.error("Arrow stock pages require the independent C++ stream")
     if args.trace_input_codes and (not args.verify_signed_inputs or args.checkpoints):
         parser.error("raw multiset tracing requires signed input comparison on a fresh run")
     if args.publish_experiment and (not args.include_old or not args.verify_signed_inputs or args.sample_codes or args.checkpoints):
@@ -510,7 +514,8 @@ def main(argv=None):
         executable_sha256=manifest["executable_sha256"], scope_sha256=baseline["identity"]["scientific_identity"]["feature_manifest_sha256"],
         reference_sha256=reference_hash, stock_keys_sha256=content_hash(codes), input_preflight=sha256(args.input_preflight),
         resource_config=sha256(args.resource_config), response_budget_mib=args.response_budget_mib,
-        iceberg_budget_mib=args.iceberg_budget_mib, stock_workspace=workspace_identity)) if args.checkpoints else None
+        iceberg_budget_mib=args.iceberg_budget_mib, stock_workspace=workspace_identity,
+        **({"arrow_pages": True} if args.arrow_pages else {}))) if args.checkpoints else None
     consumer = AuxiliaryConsumer(str(core if use_binding else executable), use_binding,
         runtime if args.include_old else None, gate, structural, checkpoints,
         args.response_budget_mib * 1024**2, args.iceberg_budget_mib * 1024**2, frozenset(args.trace_input_codes),
@@ -537,7 +542,7 @@ def main(argv=None):
             range_priority_codes=tuple(code for code in stock_workspaces if code in missing))
     if missing and args.driver == "native-stream":
         payloads.update(native_stock_stream(consumer, plan, day, frozenset(missing), settings, query,
-                                           stop_after=args.inject_stop_after))
+                                           stop_after=args.inject_stop_after, arrow_pages=args.arrow_pages))
     elif missing:
         scheduler = DailyScheduler(settings, telemetry_sink=lambda row: query.append(asdict(row)),
                                    stop_on_failed_streaming_date=True,
@@ -733,7 +738,7 @@ def main(argv=None):
         last_stock_packets=final_two,
         final_stock_gap_seconds=(completed_stocks[-1][0] - completed_stocks[-2][0]) if len(completed_stocks) > 1 else None,
         comparison_complete_seconds=perf_counter()-started,
-        raw_tables_persisted=False)
+        arrow_pages=args.arrow_pages, raw_tables_persisted=False)
     atomic_write_json(root / "comparison.json", evidence)
     if args.publish_experiment:
         if not accepted or maxima_comparison["stocks_without_signed_arrays"] or f40_comparison["stocks_without_signed_edges"]:
@@ -742,7 +747,7 @@ def main(argv=None):
         def validate_readback(expected, actual):
             if exact_panel_difference(expected, actual, model_columns):
                 raise ValueError("the original result reader returned different native experiment values")
-        execution = {key: evidence[key] for key in ("date", "driver", "revision", "library_sha256",
+        execution = {key: evidence[key] for key in ("date", "driver", "revision", "library_sha256", "arrow_pages",
             "runtime_sha256", "input_preflight_sha256", "universe_sha256", "panel_ready_seconds")}
         execution["executable_sha256"] = manifest["executable_sha256"]
         published = publish_experiment_panels(args.publish_experiment, root / "publish-stage",

@@ -3,10 +3,11 @@ from __future__ import annotations
 import io
 
 import pandas as pd
+import pyarrow as pa
 import pytest
 
 from snapshot import io as doris_io
-from snapshot.page_processing import group_code_page, process_code_range_payload
+from snapshot.page_processing import group_code_page, process_code_range_payload, stock_page_to_pandas
 
 
 def spec():
@@ -97,6 +98,28 @@ def test_large_integer_identifier_is_preserved_exactly():
     result = process_code_range_payload(data, spec(), threads=4)
     assert int(result.frames["000002"]["seq"].iloc[0]) == 9007199254740993
     assert str(result.frames["000002"]["seq"].dtype) == "int64"
+
+
+def test_arrow_stock_pages_preserve_canonical_types_order_and_duplicate_rows():
+    data = DATA.replace(b"3\t1\t000002", b"9007199254740993\t1\t2", 1)
+    expected = process_code_range_payload(data, spec())
+    actual = process_code_range_payload(data, spec(), arrow_frames=True)
+    assert list(actual.frames) == list(expected.frames)
+    assert actual.retained_rows == expected.retained_rows
+    for code, page in actual.frames.items():
+        assert isinstance(page, pa.Table)
+        pd.testing.assert_frame_equal(stock_page_to_pandas(page), expected.frames[code], check_exact=True)
+    assert actual.frames["000002"]["seq"][0].as_py() == 9007199254740993
+
+
+@pytest.mark.parametrize("old,new", [(b"3\t1", b"\\N\t1"), (b"2.2500", b"NaN")])
+def test_arrow_stock_pages_keep_legacy_null_normalization(old, new):
+    data = DATA.replace(old, new, 1)
+    expected = process_code_range_payload(data, spec())
+    actual = process_code_range_payload(data, spec(), arrow_frames=True)
+    for code, page in actual.frames.items():
+        assert isinstance(page, pd.DataFrame)
+        pd.testing.assert_frame_equal(page, expected.frames[code], check_exact=True)
 
 
 @pytest.mark.parametrize('dtype', ['object', 'string', 'string[pyarrow]'])

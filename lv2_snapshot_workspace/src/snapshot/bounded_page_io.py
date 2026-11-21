@@ -12,7 +12,7 @@ import pandas as pd
 
 from . import io as gateway
 from .account_sql import query_slot
-from .page_processing import group_code_page, process_code_range_payload
+from .page_processing import group_code_page, process_code_range_payload, stock_page_to_pandas
 from sirui_trading_window import ActiveTimer, seconds_until_allowed
 
 MAX_PAGE_BYTES = 64 << 20
@@ -55,7 +55,7 @@ class _BudgetRaw(gateway._CountingRaw):
 def _read_one(
     spec, *, backend, login_path, database, popen_factory, arrow_threads,
     parser_block_size, metrics, peak_rss_reader, page_parser, max_bytes, max_rows,
-    query_timeout_seconds,
+    query_timeout_seconds, arrow_frames=False,
 ):
     query_started = time.perf_counter()
     parts, data = [], b""
@@ -131,6 +131,7 @@ def _read_one(
         result = process_code_range_payload(
             data, spec, parser="buffered", threads=int(arrow_threads or 1),
             max_bytes=max_bytes, max_rows=max_rows, block_size=parser_block_size,
+            arrow_frames=arrow_frames,
         )
         metrics.parse_seconds += result.parse_seconds
         metrics.grouping_seconds += result.grouping_seconds
@@ -155,12 +156,15 @@ def load_bounded_code_range(
     popen_factory=subprocess.Popen, arrow_threads=None, parser_block_size=4 << 20,
     metrics=None, peak_rss_reader=None, page_parser="buffered",
     max_bytes=MAX_PAGE_BYTES, max_rows=MAX_PAGE_ROWS, query_timeout_seconds=QUERY_TIMEOUT_SECONDS,
+    arrow_frames=False,
 ):
     """超预算页先按股票池二分，单股再按原时间范围分片，完整合并成功页。"""
     if spec.code_range is None or spec.codes is None or "code" not in spec.columns:
         raise ValueError("bounded reader requires a code-range spec with explicit codes")
     if backend not in {"pyarrow", "pandas"} or page_parser not in {"incremental", "buffered"}:
         raise ValueError("unsupported parser backend or page parser")
+    if arrow_frames and (backend != "pyarrow" or page_parser != "buffered"):
+        raise ValueError("Arrow stock pages require the buffered Arrow parser")
     if arrow_threads is not None and (isinstance(arrow_threads, bool) or not isinstance(arrow_threads, int)
                                      or not 1 <= arrow_threads <= 16):
         raise ValueError("arrow_threads must be an integer within 1..16")
@@ -180,6 +184,8 @@ def load_bounded_code_range(
                   peak_rss_reader=peak_rss_reader or gateway.process_peak_rss_bytes,
                   page_parser=page_parser, max_bytes=max_bytes, max_rows=max_rows,
                   query_timeout_seconds=query_timeout_seconds)
+    if arrow_frames:
+        kwargs["arrow_frames"] = True
     started = time.perf_counter()
 
     def load(page):
@@ -213,7 +219,17 @@ def load_bounded_code_range(
                 for intervals in parts:
                     child=replace(page,data_time_upper_bound=None,data_time_intervals=intervals)
                     for code,frame in load(child).items():
-                        frames[code]=(pd.concat([frames[code],frame],ignore_index=True) if code in frames else frame)
+                        if code not in frames:
+                            frames[code] = frame
+                        elif arrow_frames and not isinstance(frames[code], pd.DataFrame) and not isinstance(frame, pd.DataFrame):
+                            import pyarrow as pa
+
+                            frames[code] = pa.concat_tables([frames[code], frame])
+                        else:
+                            parts_to_merge = [frames[code], frame]
+                            frames[code] = pd.concat(
+                                [part if isinstance(part, pd.DataFrame) else stock_page_to_pandas(part)
+                                 for part in parts_to_merge], ignore_index=True)
                 return frames
             codes = tuple(sorted(page.codes))
             midpoint = len(codes) // 2
