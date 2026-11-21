@@ -118,7 +118,8 @@ def decode_sources(encoded, day, code, *, old=False):
         edges = pa.Table.from_batches([pa.RecordBatch.from_struct_array(packet[kind][0].values)])
         if edges.num_rows != matching["f40_matches"]:
             raise ValueError("native F40 edge audit does not cover the selected matching")
-        prepared, _, _ = prepare_raw_bank_audit(kind, OwnedRawBankAuditInput(kind, edges), date=day, code=code)
+        prepared, _, _ = prepare_raw_bank_audit(kind, OwnedRawBankAuditInput(kind, edges), date=day, code=code,
+                                               persisted_only=True)
         results["f40_matching_audit"] = dict(row_count=edges.num_rows, logical_fingerprint=prepared.logical_fingerprint)
     return results
 
@@ -236,6 +237,7 @@ def native_stock_stream(consumer, plan, day, codes, settings, query, *, stop_aft
                     row["factor_packet_received_seconds"] = received - consumer.clock_start
                     row["native_seconds"] = nanoseconds / 1e9
                     sources = decode_sources(payload, day, code, old=True)
+                    row["decode_seconds"] = perf_counter() - received
                     if consumer.checkpoints:
                         consumer.checkpoints.save(code, payload, row)
                     answers[code] = dict(sources=sources, **row)

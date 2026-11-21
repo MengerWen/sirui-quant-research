@@ -16,6 +16,26 @@ import run_szse344_cpp_aux_day as day_run
 from run_szse344_cpp_aux_day import exact_panel_difference
 
 
+@pytest.mark.parametrize("infer_string", [False, True])
+def test_f40_persisted_only_arrow_digest_matches_complete_audit(infer_string):
+    from algobench.formal_derived_fragments import OwnedRawBankAuditInput, prepare_raw_bank_audit
+
+    kind = "f40_matching_edges"
+    order = pa.array([31, 8, 9, 2, 17], type=pa.int64())
+    weights = pa.array([0., -0., np.nextafter(0., 1.), 0.7, np.nextafter(0.7, 1.)])
+    table = pa.table(dict(episode_id=order, replacement_order_id=order, W=weights,
+                          episode_end_seq=order, replacement_submit_seq=order, source_order_id=order))
+    table = pa.concat_tables([table.slice(0, 2), table.slice(2)]).slice(1)
+    with pd.option_context("future.infer_string", infer_string):
+        for batch in (table, table.slice(0, 0)):
+            evidence = OwnedRawBankAuditInput(kind, batch)
+            kwargs = dict(date="2026-03-19", code="002085")
+            original, _, _ = prepare_raw_bank_audit(kind, evidence, **kwargs)
+            direct, projection, projection_id = prepare_raw_bank_audit(kind, evidence, persisted_only=True, **kwargs)
+            assert direct.logical_fingerprint == original.logical_fingerprint
+            assert projection is None and projection_id is None
+
+
 @pytest.mark.parametrize("changed", [np.nextafter(0.5, 1.0), np.nan, -0.0])
 def test_panel_comparison_identifies_a_changed_bit_or_missing_value(changed):
     value = 0.0 if changed == 0.0 else 0.5

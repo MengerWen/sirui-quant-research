@@ -191,8 +191,9 @@ class PreparedRawBankAudit:
     logical_fingerprint: str
 
 
-def prepare_raw_bank_audit(kind, frame, *, date, code):
-    from .formal_exactness import table_exactness_identities, identities_sha256, constant_string_column_hashes
+def prepare_raw_bank_audit(kind, frame, *, date, code, persisted_only=False):
+    from .formal_exactness import (table_exactness_identities, identities_sha256, constant_string_column_hashes,
+        primitive_arrow_exactness_identity)
     schema = RAW_BANK_AUDIT_SCHEMAS[kind]
     if isinstance(frame, OwnedRawBankAuditInput):
         evidence_schema = pa.schema([field for field in schema if field.name not in ("date", "code")])
@@ -207,14 +208,23 @@ def prepare_raw_bank_audit(kind, frame, *, date, code):
         table = pa.Table.from_pandas(owned.loc[:, schema.names], schema=schema, preserve_index=False)
     evidence_columns = tuple(name for name in schema.names if name not in ("date", "code"))
     column_hashes = dict(frame.column_hashes or {}) if isinstance(frame, OwnedRawBankAuditInput) else {}
+    if persisted_only and isinstance(frame, OwnedRawBankAuditInput) and not column_hashes:
+        identity = primitive_arrow_exactness_identity(table)
+        if identity is not None:
+            prepared = PreparedRawBankAudit(kind, str(date), str(code).zfill(6), table, identities_sha256(identity))
+            return prepared, None, None
     column_hashes.update(date=constant_string_column_hashes(str(date), len(table)),
         code=constant_string_column_hashes(str(code).zfill(6), len(table)))
-    canonical, identities = table_exactness_identities(table, dict(
-        persisted=tuple(schema.names), evidence=evidence_columns),
+    projections = {"persisted": tuple(schema.names)}
+    if not persisted_only:
+        projections["evidence"] = evidence_columns
+    canonical, identities = table_exactness_identities(table, projections,
         column_hashes=column_hashes, arrow_int64_lists=kind == "response_template_winners", arrow_strings=True)
-    return (PreparedRawBankAudit(kind, str(date), str(code).zfill(6), table,
-            identities_sha256(identities["persisted"])),
-        canonical.loc[:, evidence_columns], identities["evidence"])
+    prepared = PreparedRawBankAudit(kind, str(date), str(code).zfill(6), table,
+                                    identities_sha256(identities["persisted"]))
+    if persisted_only:
+        return prepared, None, None
+    return prepared, canonical.loc[:, evidence_columns], identities["evidence"]
 
 
 def write_raw_bank_audit_fragments(scratch_root, *, run_id, date, code, tables, metadata):

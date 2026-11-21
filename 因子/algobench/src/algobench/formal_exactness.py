@@ -35,27 +35,28 @@ def _scalar_cell_hash(value):
     return hash_array(normalized)[0]
 
 
-def raw_stock_arrow_identity(table) -> dict[str, object] | None:
-    """Hash typed raw stock buffers with the ordered v1 stock-page contract."""
+def primitive_arrow_exactness_identity(table, *, stock_code_string=False) -> dict[str, object] | None:
+    """Compute the ordered v1 identity for Arrow's primitive audit columns."""
     import pyarrow as pa
     import pyarrow.compute as pc
 
     columns = table.column_names
-    if "code" not in columns or len(set(columns)) != len(columns) or table.schema.metadata:
+    if len(set(columns)) != len(columns) or table.schema.metadata:
         return None
-    if table["code"].type != pa.string():
+    if stock_code_string and ("code" not in columns or table["code"].type != pa.string()):
         return None
     numeric_types = {pa.int32(): "int32", pa.int64(): "int64", pa.float64(): "float64",
                      pa.timestamp("ns"): "datetime64[ns]"}
     string_dtype, string_missing = _arrow_string_contract(pd.options.future.infer_string)
-    code_dtype = pd.StringDtype()
+    code_dtype = pd.StringDtype() if stock_code_string else None
     header = json.dumps(columns, ensure_ascii=False, separators=(",", ":")).encode("utf-8")
     values_digest, null_digest = hashlib.sha256(header), hashlib.sha256(header)
     dtypes = {}
     for label, array in zip(columns, table.columns, strict=True):
         kind = array.type
+        is_stock_code = stock_code_string and label == "code"
         if kind == pa.string():
-            dtype = str(code_dtype) if label == "code" else string_dtype
+            dtype = str(code_dtype) if is_stock_code else string_dtype
         else:
             dtype = numeric_types.get(kind)
             if dtype is None or (pa.types.is_integer(kind) and array.null_count):
@@ -68,7 +69,7 @@ def raw_stock_arrow_identity(table) -> dict[str, object] | None:
             positions = slice(offset, offset + len(chunk))
             if kind == pa.string():
                 encoded = pc.dictionary_encode(chunk, null_encoding="encode")
-                missing_value = code_dtype.na_value if label == "code" else string_missing
+                missing_value = code_dtype.na_value if is_stock_code else string_missing
                 dictionary = np.array([_scalar_cell_hash(missing_value if value is None else value)
                                        for value in encoded.dictionary.to_pylist()], dtype=np.uint64)
                 hashes = dictionary[encoded.indices.to_numpy()]
@@ -88,6 +89,11 @@ def raw_stock_arrow_identity(table) -> dict[str, object] | None:
     return {"schema_version": EXACTNESS_IDENTITY_SCHEMA_VERSION,
             "rows": len(table), "columns": columns, "dtypes": dtypes,
             "values_sha256": values_digest.hexdigest(), "null_mask_sha256": null_digest.hexdigest()}
+
+
+def raw_stock_arrow_identity(table) -> dict[str, object] | None:
+    """Hash owned raw stock buffers with the signed stock-page dtype contract."""
+    return primitive_arrow_exactness_identity(table, stock_code_string=True)
 
 
 def frame_input_identities(frame: pd.DataFrame) -> dict[str, dict]:
