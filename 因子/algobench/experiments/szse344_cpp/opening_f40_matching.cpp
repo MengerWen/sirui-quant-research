@@ -6,14 +6,16 @@
 #include <algorithm>
 #include <chrono>
 #include <cmath>
+#include <cstddef>
 #include <limits>
 #include <numeric>
 #include <stdexcept>
 #include <tuple>
 #include <unordered_map>
 
-extern "C" int pair_sparse_assignment(std::int64_t rows, std::int64_t columns, std::int64_t edges,
-    const std::int64_t* offsets, const std::int64_t* indices, const double* costs, std::int64_t* selected) noexcept;
+extern "C" int pair_sparse_assignment_packed(std::int64_t rows, std::int64_t real_columns,
+    const std::int32_t* left, const std::int64_t* offsets, const void* edges,
+    double penalty, std::int64_t* selected) noexcept;
 
 namespace szse344 {
 namespace {
@@ -32,6 +34,7 @@ struct Edge {
     double weight;
     Position right;
 };
+static_assert(sizeof(Edge) == 16 && offsetof(Edge, weight) == 0 && offsetof(Edge, right) == 8);
 
 struct PendingEdge {
     double weight;
@@ -71,24 +74,8 @@ std::vector<std::int64_t> solve_component(const Component& component, std::span<
         }
         return solution;
     }
-    std::vector<std::int64_t> objective_offsets(rows+1), indices;
-    std::vector<double> costs;
-    std::int64_t edge_count = rows;
-    for (auto left : component.left) edge_count += offsets[left+1]-offsets[left];
-    indices.reserve(edge_count);
-    costs.reserve(edge_count);
-    for (std::int64_t row = 0; row < rows; ++row) {
-        auto left = component.left[row];
-        for (auto edge = offsets[left]; edge < offsets[left+1]; ++edge) {
-            indices.push_back(graph[edge].right);
-            costs.push_back(-(graph[edge].weight-penalty));
-        }
-        indices.push_back(actual_columns+row);
-        costs.push_back(-std::numeric_limits<double>::denorm_min());
-        objective_offsets[row+1] = indices.size();
-    }
-    if (pair_sparse_assignment(rows, columns, edge_count, objective_offsets.data(),
-            indices.data(), costs.data(), solution.data())) {
+    if (pair_sparse_assignment_packed(rows, actual_columns, component.left.data(), offsets.data(),
+            graph.data(), penalty, solution.data())) {
         throw std::runtime_error("sparse assignment failed");
     }
     return solution;

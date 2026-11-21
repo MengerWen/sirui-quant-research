@@ -471,6 +471,45 @@ def test_native_sparse_matching_preserves_wide_frontier_ties(native_settings):
     np.testing.assert_array_equal(actual[1], expected[1])
 
 
+def test_packed_sparse_matching_preserves_noncontiguous_rows_dummy_edges_and_ties(native_settings):
+    import ctypes as ct
+
+    library = NativePairLibrary(native_settings.build_manifest).library
+    solve = library.pair_sparse_assignment_packed
+    solve.argtypes = [ct.c_int64, ct.c_int64, ct.c_void_p, ct.c_void_p, ct.c_void_p, ct.c_double, ct.c_void_p]
+    solve.restype = ct.c_int
+    dtype = np.dtype([("weight", "<f8"), ("right", "<i4")], align=True)
+    rng = np.random.default_rng(10391)
+    penalty = .125
+    for size, real_columns in ((21, 9), (41, 404), (35, 4300)):
+        left = np.arange(0, size, 2, dtype=np.int32)
+        offsets = [0]
+        old_offsets = [0]
+        records, columns, costs = [], [], []
+        for row in range(size):
+            candidates = np.flatnonzero(rng.random(real_columns) < .65)
+            weights = rng.choice([np.nextafter(penalty, 1.), .25, .25, .75, 1.], len(candidates))
+            records.extend(zip(weights, candidates))
+            offsets.append(len(records))
+            if row % 2 == 0:
+                columns.extend(candidates)
+                costs.extend(-(weights - penalty))
+                columns.append(real_columns + row // 2)
+                costs.append(-np.nextafter(0., 1.))
+                old_offsets.append(len(columns))
+        packed = np.asarray(records, dtype=dtype)
+        offsets = np.asarray(offsets, dtype=np.int64)
+        old_offsets = np.asarray(old_offsets, dtype=np.int64)
+        columns = np.asarray(columns, dtype=np.int64)
+        costs = np.asarray(costs, dtype=np.float64)
+        expected, actual = np.empty(len(left), dtype=np.int64), np.empty(len(left), dtype=np.int64)
+        assert library.pair_sparse_assignment(len(left), real_columns + len(left), len(columns),
+            old_offsets.ctypes.data, columns.ctypes.data, costs.ctypes.data, expected.ctypes.data) == 0
+        assert solve(len(left), real_columns, left.ctypes.data, offsets.ctypes.data, packed.ctypes.data,
+            penalty, actual.ctypes.data) == 0
+        np.testing.assert_array_equal(actual, expected)
+
+
 def test_native_sparse_matching_infeasibility_and_memory_bound(native_settings):
     from scipy import sparse
     from algobench.formal_sparse_assignment import rectangular_sparse_assignment
