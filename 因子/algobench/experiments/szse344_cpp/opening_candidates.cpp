@@ -10,10 +10,14 @@
 #include <bit>
 #include <chrono>
 #include <cmath>
+#include <cstdlib>
 #include <cstring>
+#include <iostream>
 #include <limits>
+#include <memory>
 #include <numeric>
 #include <stdexcept>
+#include <syncstream>
 #include <tuple>
 #include <unordered_map>
 
@@ -1192,8 +1196,9 @@ std::vector<std::int64_t> earliest_bbo_quotes(const BboSpec& spec, const StockCo
 
 class OpeningBboWindow {
 public:
-    void consume(BboState& state, const CandidateStock& stock, const CandidateRow& row, double score, double chase) {
-        const auto& p = state.p;
+    template<class Emit>
+    void consume(const BboSpec& p, const CandidateStock& stock, const CandidateRow& row, double score, double chase,
+                 const Emit& emit) {
         const auto old = stock.integer[4][row.cancel];
         // 报价强度、时间衰减和追单/退让幅度均至多为 1。
         if (!p.is_limit[old] || !(p.old_price[old] > 0.0) || !std::isfinite(score) || !(score > p.penalty)) return;
@@ -1214,8 +1219,7 @@ public:
             const auto kind = (buy ? 1 : -1) * p.delta[event] > 0.0 ? 0 : 1;
             const auto value = weights_[i] * amplitude[kind];
             if (value > p.penalty) {
-                put_bbo_edge(state.graph, event, buy ? 0 : 1, stock.integer[0][row.replacement], value, ts, seq,
-                    stock.integer[0][old], stock.integer[2][row.replacement], stock.integer[1][row.replacement], state.sources++);
+                emit(event, row, value, ts, seq);
             }
         }
     }
@@ -1251,11 +1255,125 @@ private:
     std::vector<double> weights_;
 };
 
-auto bbo_action(OwnedBboGraph& graph, std::int64_t row) {
+class OpeningBboEdges {
+    struct Record {
+        double score;
+        std::int32_t event, cancel, replacement;
+    };
+    static constexpr std::int64_t block_size = 4096;
+
+public:
+    OpeningBboEdges(const CandidateStock& stock, std::int64_t limit) : stock_(stock), limit_(limit) {
+        if (stock_.orders > INT32_MAX || stock_.cancels > INT32_MAX) {
+            throw std::length_error("opening BBO axes exceed native ranks");
+        }
+    }
+
+    std::int64_t retained() const {
+        return slots_.capacity() * sizeof(std::int32_t) + blocks_.capacity() * sizeof(void*)
+            + blocks_.size() * block_size * sizeof(Record);
+    }
+
+    template<class Admit>
+    void insert(std::int64_t event, const CandidateRow& row, double score, std::int64_t ts, std::int64_t seq,
+                const Admit& admit) {
+        const auto replacement = static_cast<std::int32_t>(row.replacement);
+        const auto cancel = static_cast<std::int32_t>(row.cancel);
+        const auto event_rank = static_cast<std::int32_t>(event);
+        auto index = find_slot(event_rank, replacement, slots_);
+        const auto stored = slots_[index];
+        const Record edge{score, event_rank, cancel, replacement};
+        if (stored >= 0) {
+            auto& previous = record(stored);
+            // 遍历顺序即原插入序。同分且动作键相同的边保留第一次。
+            if (score > previous.score || (score == previous.score
+                    && std::tuple(ts, seq, old_id(edge)) < action(previous))) {
+                previous = edge;
+            }
+            return;
+        }
+        if (count == limit_ || count == INT32_MAX) {
+            throw std::length_error("opening BBO graph exceeds native edge ranks or workspace");
+        }
+        if ((count + 1) * 2 >= static_cast<std::int64_t>(slots_.size())) {
+            admit(slots_.size() * 2 * sizeof(std::int32_t));
+            std::vector<std::int32_t> next(slots_.size() * 2, -1);
+            for (std::int32_t i = 0; i < count; ++i) {
+                const auto& existing = record(i);
+                next[find_slot(existing.event, existing.replacement, next)] = i;
+            }
+            slots_.swap(next);
+            index = find_slot(event_rank, replacement, slots_);
+        }
+        if (count % block_size == 0) {
+            if (blocks_.size() == blocks_.capacity()) {
+                const auto capacity = std::max<std::size_t>(8, blocks_.size() * 2);
+                admit(capacity * sizeof(void*));
+                blocks_.reserve(capacity);
+            }
+            admit(block_size * sizeof(Record));
+            blocks_.push_back(std::make_unique_for_overwrite<Record[]>(block_size));
+        }
+        slots_[index] = static_cast<std::int32_t>(count);
+        record(count++) = edge;
+    }
+
+    void finish() { std::vector<std::int32_t>().swap(slots_); }
+    double score(std::int64_t row) const { return record(row).score; }
+    std::int64_t at(int column, std::int64_t row) const {
+        const auto& edge = record(row);
+        switch (column) {
+            case 0: return edge.event;
+            case 1: return stock_.side[edge.replacement] == 1 ? 0 : 1;
+            case 2: return stock_.integer[StockColumns::order_id][edge.replacement];
+            case 3: return std::min(stock_.integer[StockColumns::cancel_time][edge.cancel],
+                stock_.integer[StockColumns::submit_time][edge.replacement]);
+            case 4: return std::min(stock_.integer[StockColumns::cancel_seq][edge.cancel],
+                stock_.integer[StockColumns::submit_seq][edge.replacement]);
+            case 5: return old_id(edge);
+            case 6: return stock_.integer[StockColumns::submit_time][edge.replacement];
+            case 7: return stock_.integer[StockColumns::submit_seq][edge.replacement];
+            default: throw std::logic_error("invalid opening BBO edge column");
+        }
+    }
+
+    std::int64_t count = 0;
+
+private:
+    const Record& record(std::int64_t row) const { return blocks_[row / block_size][row % block_size]; }
+    Record& record(std::int64_t row) { return blocks_[row / block_size][row % block_size]; }
+    std::int64_t old_id(const Record& edge) const {
+        return stock_.integer[StockColumns::order_id][stock_.integer[StockColumns::cancel_owner][edge.cancel]];
+    }
+    auto action(const Record& edge) const {
+        return std::tuple(
+            std::min(stock_.integer[StockColumns::cancel_time][edge.cancel], stock_.integer[StockColumns::submit_time][edge.replacement]),
+            std::min(stock_.integer[StockColumns::cancel_seq][edge.cancel], stock_.integer[StockColumns::submit_seq][edge.replacement]),
+            old_id(edge));
+    }
+    std::size_t find_slot(std::int32_t event, std::int32_t replacement, std::span<const std::int32_t> slots) const {
+        auto index = bbo_hash_slot(event, 0, replacement, slots.size());
+        for (auto row = slots[index]; row >= 0; row = slots[index]) {
+            const auto& edge = record(row);
+            if (edge.event == event && edge.replacement == replacement) break;
+            index = (index + 1) & (slots.size() - 1);
+        }
+        return index;
+    }
+
+    const CandidateStock& stock_;
+    std::int64_t limit_;
+    std::vector<std::int32_t> slots_ = std::vector<std::int32_t>(128, -1);
+    std::vector<std::unique_ptr<Record[]>> blocks_;
+};
+
+template<class Graph>
+auto bbo_action(Graph& graph, std::int64_t row) {
     return std::tuple(graph.at(3, row), graph.at(4, row), graph.at(5, row), graph.at(2, row));
 }
 
-std::vector<OpeningBboMatch> solve_bbo_graph(OwnedBboGraph& graph,
+template<class Graph>
+std::vector<OpeningBboMatch> solve_bbo_graph(Graph& graph,
     std::span<const OpeningBboMove> moves, double penalty, std::int64_t factor, std::int64_t budget,
     OpeningBboMatches& evidence) {
     if (graph.count > budget / 128 || moves.size() > static_cast<std::uint64_t>(INT32_MAX)) {
@@ -1355,6 +1473,7 @@ OpeningBboMatches opening_bbo_matches(std::span<const Event> events, const Repla
     const auto moves = opening_bbo_moves(events, plan, day);
     OpeningBboMatches result;
     result.transitions = moves.size();
+    const bool trace = std::getenv("SIRUI_SZSE344_TRACE_STAGES") != nullptr;
     if (!moves.empty() && !stock.integer[StockColumns::cancel_owner].empty()) {
         std::vector<std::int64_t> timestamp, sequence;
         std::vector<double> bid, ask, delta, strength;
@@ -1402,13 +1521,26 @@ OpeningBboMatches opening_bbo_matches(std::span<const Event> events, const Repla
         }
         const auto process = [&](std::span<const BboSpec> specifications, std::size_t first_factor, const Side* partition) {
             with_candidate_cursor(stock, options, [&](CandidateCursor& cursor) {
-                const std::uint8_t display = 0;
-                const TransformSpec empty{};
-                NativePairPlan reducer(cursor, 1, &spec, &display, nullptr, 0, nullptr, 0, nullptr, 0, &empty, budget);
-                reducer.bind_bbo({static_cast<std::int64_t>(specifications.size()), specifications.data()}, budget);
                 CandidateCounts counts{};
+                const auto assign = [&](auto& graph, std::size_t i) {
+                    const auto factor = first_factor + i;
+                    result.retained_edges[factor] += graph.count;
+                    auto matched = solve_bbo_graph(graph, moves, penalty, factor, response.memory_limit - budget, result);
+                    result.rows.insert(result.rows.end(), matched.begin(), matched.end());
+                };
                 if (response.production_math) {
+                    const auto graph_started = std::chrono::steady_clock::now();
+                    if (moves.size() > static_cast<std::size_t>(INT32_MAX)) {
+                        throw std::length_error("opening BBO moves exceed native ranks");
+                    }
                     std::array<OpeningBboWindow, 2> kernels;
+                    std::vector<OpeningBboEdges> graphs;
+                    graphs.reserve(specifications.size());
+                    for (std::size_t i = 0; i < specifications.size(); ++i) graphs.emplace_back(cursor.p, budget / 128);
+                    const auto admit = [&](std::int64_t extra) {
+                        for (const auto& graph : graphs) extra += graph.retained();
+                        if (extra > budget) throw std::length_error("opening BBO compact graphs exceed the recorded byte budget");
+                    };
                     const auto& earliest = specifications.size() == 1 ? first_quotes[first_factor] : first_either;
                     scan_opening_pair_components(cursor, spec, counts, [&](const auto& row, const auto& score, double chase) {
                         ++result.scored_candidates;
@@ -1416,23 +1548,35 @@ OpeningBboMatches opening_bbo_matches(std::span<const Event> events, const Repla
                             cursor.p.integer[StockColumns::submit_time][row.replacement]);
                         for (std::size_t i = 0; i < specifications.size(); ++i) {
                             if (first_quotes[first_factor + i][row.cancel] <= time) {
-                                kernels[i].consume(*reducer.bbos[i], cursor.p, row, score.score, chase);
+                                kernels[i].consume(specifications[i], cursor.p, row, score.score, chase,
+                                    [&](auto event, const auto& edge, auto value, auto ts, auto seq) {
+                                        graphs[i].insert(event, edge, value, ts, seq, admit);
+                                    });
                             }
                         }
                     }, response.price, partition, earliest);
                     result.enumerated_candidates += counts[13];
+                    if (trace) {
+                        const auto elapsed = std::chrono::duration_cast<std::chrono::nanoseconds>(
+                            std::chrono::steady_clock::now() - graph_started).count();
+                        std::osyncstream stream(std::clog);
+                        stream << "SZSE344_BBO_GRAPH " << first_factor << " "
+                            << (partition ? static_cast<int>(*partition) : 0) << " " << elapsed;
+                        for (const auto& graph : graphs) stream << " " << graph.count << " " << graph.retained();
+                        stream << std::endl;
+                    }
+                    for (auto& graph : graphs) graph.finish();
+                    for (std::size_t i = 0; i < graphs.size(); ++i) assign(graphs[i], i);
                 } else {
+                    const std::uint8_t display = 0;
+                    const TransformSpec empty{};
+                    NativePairPlan reducer(cursor, 1, &spec, &display, nullptr, 0, nullptr, 0, nullptr, 0, &empty, budget);
+                    reducer.bind_bbo({static_cast<std::int64_t>(specifications.size()), specifications.data()}, budget);
                     cursor.advance(INT64_MAX, counts.data(), [&](const CandidateRow& row, std::int64_t) {
                         reducer.local.consume(row);
                         reducer.consume_bbo(row);
                     });
-                }
-                for (std::size_t i = 0; i < specifications.size(); ++i) {
-                    const auto factor = first_factor + i;
-                    auto& graph = reducer.bbos[i]->graph;
-                    result.retained_edges[factor] += graph.count;
-                    auto matched = solve_bbo_graph(graph, moves, penalty, factor, response.memory_limit - budget, result);
-                    result.rows.insert(result.rows.end(), matched.begin(), matched.end());
+                    for (std::size_t i = 0; i < specifications.size(); ++i) assign(reducer.bbos[i]->graph, i);
                 }
             });
         };
