@@ -61,14 +61,18 @@ struct Amplitude {
 };
 struct BboVariant { Amplitude aggressive, retreat; double* best; };
 
+std::uint32_t bbo_edge_hash(std::int64_t event, std::int64_t side, std::int64_t replacement) {
+    const auto id = static_cast<std::uint64_t>(replacement);
+    auto hash = static_cast<std::uint32_t>(id ^ (id >> 32)
+        ^ (static_cast<std::uint64_t>(event)*2654435761ULL)
+        ^ (static_cast<std::uint64_t>(side)*2246822519ULL));
+    hash = (hash ^ (hash >> 16))*0x85ebca6bU;
+    hash = (hash ^ (hash >> 13))*0xc2b2ae35U;
+    return hash ^ (hash >> 16);
+}
+
 std::uint64_t bbo_hash_slot(std::int64_t event, std::int64_t side, std::int64_t replacement, std::int64_t slots) {
-        const auto id = static_cast<std::uint64_t>(replacement);
-        auto hash = static_cast<std::uint32_t>(id ^ (id >> 32)
-            ^ (static_cast<std::uint64_t>(event)*2654435761ULL)
-            ^ (static_cast<std::uint64_t>(side)*2246822519ULL));
-        hash = (hash ^ (hash >> 16))*0x85ebca6bU;
-        hash = (hash ^ (hash >> 13))*0xc2b2ae35U;
-        return (hash ^ (hash >> 16)) & static_cast<std::uint64_t>(slots-1);
+    return bbo_edge_hash(event, side, replacement) & static_cast<std::uint64_t>(slots-1);
 }
 
 template<class Graph>

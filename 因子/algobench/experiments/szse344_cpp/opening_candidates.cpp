@@ -1472,14 +1472,16 @@ class OpeningBboEdges {
     static constexpr std::int64_t block_size = 4096;
 
 public:
-    OpeningBboEdges(const CandidateStock& stock, std::int64_t limit) : stock_(stock), limit_(limit) {
+    OpeningBboEdges(const CandidateStock& stock, std::int64_t limit)
+        : stock_(stock), limit_(limit), rank_mask_(std::bit_ceil(static_cast<std::uint32_t>(
+              std::min<std::int64_t>(limit, INT32_MAX)) + 1) - 1) {
         if (stock_.orders > INT32_MAX || stock_.cancels > INT32_MAX) {
             throw std::length_error("opening BBO axes exceed native ranks");
         }
     }
 
     std::int64_t retained() const {
-        return slots_.capacity() * sizeof(std::int32_t) + blocks_.capacity() * sizeof(void*)
+        return slots_.capacity() * sizeof(std::uint32_t) + blocks_.capacity() * sizeof(void*)
             + blocks_.size() * block_size * sizeof(Record);
     }
 
@@ -1489,11 +1491,12 @@ public:
         const auto replacement = static_cast<std::int32_t>(row.replacement);
         const auto cancel = static_cast<std::int32_t>(row.cancel);
         const auto event_rank = static_cast<std::int32_t>(event);
-        auto index = find_slot(event_rank, replacement, slots_);
+        const auto hash = bbo_edge_hash(event_rank, 0, replacement);
+        auto index = find_slot(hash, event_rank, replacement);
         const auto stored = slots_[index];
         const Record edge{score, event_rank, cancel, replacement};
-        if (stored >= 0) {
-            auto& previous = record(stored);
+        if (stored) {
+            auto& previous = record((stored & rank_mask_) - 1);
             // 遍历顺序即原插入序。同分且动作键相同的边保留第一次。
             if (score > previous.score || (score == previous.score
                     && std::tuple(ts, seq, old_id(edge)) < action(previous))) {
@@ -1505,14 +1508,15 @@ public:
             throw OpeningBboGraphBudget("opening BBO graph exceeds native edge ranks or workspace");
         }
         if ((count + 1) * 2 >= static_cast<std::int64_t>(slots_.size())) {
-            admit(slots_.size() * 2 * sizeof(std::int32_t));
-            std::vector<std::int32_t> next(slots_.size() * 2, -1);
-            for (std::int32_t i = 0; i < count; ++i) {
+            admit(slots_.size() * 2 * sizeof(std::uint32_t));
+            std::vector<std::uint32_t> next(slots_.size() * 2);
+            for (std::uint32_t i = 0; i < count; ++i) {
                 const auto& existing = record(i);
-                next[find_slot(existing.event, existing.replacement, next)] = i;
+                const auto key = bbo_edge_hash(existing.event, 0, existing.replacement);
+                next[empty_slot(key, next)] = slot_value(key, i);
             }
             slots_.swap(next);
-            index = find_slot(event_rank, replacement, slots_);
+            index = empty_slot(hash, slots_);
         }
         if (count % block_size == 0) {
             if (blocks_.size() == blocks_.capacity()) {
@@ -1523,11 +1527,11 @@ public:
             admit(block_size * sizeof(Record));
             blocks_.push_back(std::make_unique_for_overwrite<Record[]>(block_size));
         }
-        slots_[index] = static_cast<std::int32_t>(count);
+        slots_[index] = slot_value(hash, static_cast<std::uint32_t>(count));
         record(count++) = edge;
     }
 
-    void finish() { std::vector<std::int32_t>().swap(slots_); }
+    void finish() { std::vector<std::uint32_t>().swap(slots_); }
     double score(std::int64_t row) const { return record(row).score; }
     std::int64_t at(int column, std::int64_t row) const {
         const auto& edge = record(row);
@@ -1560,19 +1564,32 @@ private:
             std::min(stock_.integer[StockColumns::cancel_seq][edge.cancel], stock_.integer[StockColumns::submit_seq][edge.replacement]),
             old_id(edge));
     }
-    std::size_t find_slot(std::int32_t event, std::int32_t replacement, std::span<const std::int32_t> slots) const {
-        auto index = bbo_hash_slot(event, 0, replacement, slots.size());
-        for (auto row = slots[index]; row >= 0; row = slots[index]) {
-            const auto& edge = record(row);
-            if (edge.event == event && edge.replacement == replacement) break;
-            index = (index + 1) & (slots.size() - 1);
+    std::uint32_t slot_value(std::uint32_t hash, std::uint32_t rank) const {
+        return (hash & ~rank_mask_) | (rank + 1);
+    }
+    static std::size_t empty_slot(std::uint32_t hash, std::span<const std::uint32_t> slots) {
+        const auto mask = slots.size() - 1;
+        std::size_t index = hash & mask;
+        while (slots[index]) index = (index + 1) & mask;
+        return index;
+    }
+    std::size_t find_slot(std::uint32_t hash, std::int32_t event, std::int32_t replacement) const {
+        const auto mask = slots_.size() - 1;
+        std::size_t index = hash & mask;
+        for (auto slot = slots_[index]; slot; slot = slots_[index]) {
+            if (((slot ^ hash) & ~rank_mask_) == 0) {
+                const auto& edge = record((slot & rank_mask_) - 1);
+                if (edge.event == event && edge.replacement == replacement) break;
+            }
+            index = (index + 1) & mask;
         }
         return index;
     }
 
     const CandidateStock& stock_;
     std::int64_t limit_;
-    std::vector<std::int32_t> slots_ = std::vector<std::int32_t>(128, -1);
+    const std::uint32_t rank_mask_;
+    std::vector<std::uint32_t> slots_ = std::vector<std::uint32_t>(128);
     std::vector<std::unique_ptr<Record[]>> blocks_;
 };
 
