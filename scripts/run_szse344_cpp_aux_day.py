@@ -152,10 +152,11 @@ class AuxiliaryConsumer:
             floors = self.response_budget, self.iceberg_budget
         return max(estimate, max(floors) + 2 * 1024**3) if floors else estimate
 
-    def overlapping_stock_bytes(self, item, estimate):
+    def overlapping_stock_bytes(self, item, estimate, *, early_bbo=False):
         response, iceberg = self.workspace(item)
         own_workspace = item.input_rows * self.memory_bytes_per_input_row
-        return max(estimate, iceberg + response // 2 + 4 * 1024**3,
+        during_iceberg = response if early_bbo else response // 2
+        return max(estimate, iceberg + during_iceberg + 4 * 1024**3,
                    response + own_workspace + 4 * 1024**3)
 
     def command(self, item):
@@ -257,8 +258,12 @@ def native_stock_stream(consumer, plan, day, codes, settings, query, *, stop_aft
             response, iceberg = consumer.workspace(item)
             estimate = consumer.estimated_stock_bytes(item)
             if consumer.parallel_iceberg and estimate >= 8 * 1024**3:
+                early = consumer.overlapping_stock_bytes(item, estimate, early_bbo=True)
                 concurrent = consumer.overlapping_stock_bytes(item, estimate)
-                if concurrent <= settings.streaming_memory_budget_bytes:
+                if early <= settings.streaming_memory_budget_bytes:
+                    parameters.append("allow-early-bbo")
+                    estimate = early
+                elif concurrent <= settings.streaming_memory_budget_bytes:
                     parameters.append("allow-heavy-overlap")
                     estimate = concurrent
             options = ("\0".join(parameters) + "\0").encode("ascii")

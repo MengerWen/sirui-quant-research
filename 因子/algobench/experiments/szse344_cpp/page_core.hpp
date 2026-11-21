@@ -14,6 +14,6 @@ const char* szse344_page_last_error() noexcept;
 
 int szse344_page_run_with_slots(const void* input, std::int64_t input_bytes, const char* mode,
     int count, const char* const* config, const void** output, std::int64_t* output_bytes, void** lease,
-    std::counting_semaphore<16>* idle_slots) noexcept;
+    std::counting_semaphore<16>* idle_slots, bool early_bbo) noexcept;
 
 int szse344_page_run_cli(int argc, char** argv);

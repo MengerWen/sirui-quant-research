@@ -142,7 +142,8 @@ private:
         void* lease = nullptr;
         const auto started = std::chrono::steady_clock::now();
         std::unique_lock auxiliary(auxiliary_, std::defer_lock);
-        const bool overlap_reserved = !config.empty() && std::string_view(config.back()) == "allow-heavy-overlap";
+        const bool early_bbo = !config.empty() && std::string_view(config.back()) == "allow-early-bbo";
+        const bool overlap_reserved = early_bbo || (!config.empty() && std::string_view(config.back()) == "allow-heavy-overlap");
         if (overlap_reserved) config.pop_back();
         const bool overlap = parallel_iceberg_ && overlap_reserved && request.bytes >= parallel_iceberg_bytes
             && auxiliary.try_lock() && slots_.try_acquire();
@@ -150,7 +151,7 @@ private:
         if (auxiliary.owns_lock() && !overlap) auxiliary.unlock();
         const auto* mode = overlap ? "opening-four-sources-parallel-iceberg" : "opening-four-sources";
         if (szse344_page_run_with_slots(request.pages.data(), request.pages.size(), mode,
-                config.size(), config.data(), &output, &length, &lease, overlap ? &slots_ : nullptr)) {
+                config.size(), config.data(), &output, &length, &lease, overlap ? &slots_ : nullptr, overlap && early_bbo)) {
             fail(request.ordinal, szse344_page_last_error());
             return;
         }

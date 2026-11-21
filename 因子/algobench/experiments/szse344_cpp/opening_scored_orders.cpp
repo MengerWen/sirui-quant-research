@@ -137,20 +137,6 @@ std::vector<OpeningScoredOrder> opening_scored_orders(std::span<const Event> eve
     }
     winners = {};
     const auto chain_nanoseconds = prestate_nanoseconds + complete_stage("chain");
-    const auto iceberg_sink = sink(iceberg_begin, response_begin - iceberg_begin);
-    if (iceberg_job.valid()) {
-        iceberg_job.get();
-        for (std::size_t i = 0; i < rows.size(); ++i) {
-            const auto& contribution = iceberg_contributions[i];
-            if (!contribution.received) throw std::logic_error("parallel F40 contribution is missing");
-            iceberg_sink(rows[i].id, 0, contribution.value, contribution.observed);
-        }
-        std::vector<ScoredContribution>().swap(iceberg_contributions);
-        complete_stage("f40_join");
-    } else {
-        score_iceberg(iceberg_sink);
-        complete_stage("f40");
-    }
     const auto score_bbo = [&](const OpeningOrderScoreSink& output) {
         const auto began = Clock::now();
         const auto bbo = opening_bbo_matches(events, plan, day, options.candidate, residual, options.impact_response,
@@ -171,16 +157,40 @@ std::vector<OpeningScoredOrder> opening_scored_orders(std::span<const Event> eve
     constexpr auto bbo_count = templates_begin - bbo_begin;
     std::vector<std::array<ScoredContribution, bbo_count>> bbo_contributions;
     std::future<void> bbo_job;
-    if (options.parallel_iceberg) {
+    const auto start_bbo = [&](std::counting_semaphore<16>* borrowed) {
+        const auto release = [](auto* slots) { slots->release(); };
+        std::unique_ptr<std::counting_semaphore<16>, decltype(release)> slot(borrowed, release);
         bbo_contributions.resize(rows.size());
         const auto& positions = by_id;
-        bbo_job = std::async(std::launch::async, [&, index = &positions] {
+        bbo_job = std::async(std::launch::async, [&, index = &positions, slot = std::move(slot)]() mutable {
             score_bbo([&](std::int64_t id, std::size_t factor, double value, bool observed) {
                 auto& fields = bbo_contributions[index->at(id)];
                 if (factor >= fields.size() || fields[factor].received) throw std::logic_error("invalid parallel BBO contribution");
                 fields[factor] = {value, observed, true};
             });
+            slot.reset();
         });
+    };
+    const auto iceberg_sink = sink(iceberg_begin, response_begin - iceberg_begin);
+    if (iceberg_job.valid()) {
+        if (options.early_bbo && options.idle_slots
+                && iceberg_job.wait_for(std::chrono::seconds(0)) != std::future_status::ready
+                && options.idle_slots->try_acquire()) {
+            start_bbo(options.idle_slots);
+            if (trace) std::osyncstream(std::clog) << "SZSE344_STAGE bbo_before_f40 1" << std::endl;
+        }
+        iceberg_job.get();
+        for (std::size_t i = 0; i < rows.size(); ++i) {
+            const auto& contribution = iceberg_contributions[i];
+            if (!contribution.received) throw std::logic_error("parallel F40 contribution is missing");
+            iceberg_sink(rows[i].id, 0, contribution.value, contribution.observed);
+        }
+        std::vector<ScoredContribution>().swap(iceberg_contributions);
+        complete_stage("f40_join");
+        if (!bbo_job.valid()) start_bbo(nullptr);
+    } else {
+        score_iceberg(iceberg_sink);
+        complete_stage("f40");
     }
     opening_impact_responses(events, plan, day, options.candidate, options.impact_scoring, options.impact_response,
         {}, sink(response_begin, impact_response_factors), options.idle_slots, candidate_stock.get(), tape.get());
