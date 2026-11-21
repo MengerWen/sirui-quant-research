@@ -1612,6 +1612,13 @@ std::vector<std::int64_t> earliest_bbo_quotes(const BboSpec& spec, const StockCo
 }
 
 class OpeningBboWindow {
+    static constexpr std::size_t quote_block_size = 32;
+
+    struct QuoteBlock {
+        std::array<double, 2> maxima{};
+        std::uint32_t retreat_mask = 0;
+    };
+
 public:
     static constexpr std::int64_t cached_actions = 1024, maximum_quotes = 4096;
     static constexpr std::int64_t action_cache_bytes = cached_actions * (maximum_quotes * sizeof(double) + 64);
@@ -1637,27 +1644,73 @@ public:
             for (std::size_t i = 0; i < events_.size(); ++i) visit(i, kind_at(i));
             return;
         }
-        if (maxima_.empty()) {
-            maxima_.resize((events_.size() + quote_block_size - 1) / quote_block_size);
-            kinds_.resize(events_.size());
+        if (blocks_.empty()) {
+            blocks_.resize((events_.size() + quote_block_size - 1) / quote_block_size);
             for (std::size_t i = 0; i < events_.size(); ++i) {
                 const auto kind = kind_at(i);
-                kinds_[i] = kind;
-                auto& maximum = maxima_[i / quote_block_size][kind];
+                auto& block = blocks_[i / quote_block_size];
+                block.retreat_mask |= static_cast<std::uint32_t>(kind) << (i % quote_block_size);
+                auto& maximum = block.maxima[kind];
                 maximum = std::max(maximum, weights_[i]);
             }
         }
-        for (std::size_t block = 0; block < maxima_.size(); ++block) {
-            const auto& maximum = maxima_[block];
-            if (maximum[0] * amplitude[0] <= p.penalty && maximum[1] * amplitude[1] <= p.penalty) continue;
+#if defined(__x86_64__) && (defined(__GNUC__) || defined(__clang__))
+        if (__builtin_cpu_supports("avx512f")) {
+            consume_blocks_avx512(amplitude, p.penalty, [&](std::size_t i, double value) {
+                emit(events_[i], row, value, ts, seq);
+            });
+            return;
+        }
+#endif
+        for (std::size_t block = 0; block < blocks_.size(); ++block) {
+            const auto& data = blocks_[block];
+            if (!block_passes(data, amplitude, p.penalty)) continue;
             const auto begin = block * quote_block_size;
             const auto end = std::min(begin + quote_block_size, events_.size());
-            for (auto i = begin; i < end; ++i) visit(i, kinds_[i]);
+            for (auto i = begin; i < end; ++i) visit(i, (data.retreat_mask >> (i - begin)) & 1U);
         }
     }
 
 private:
-    static constexpr std::size_t quote_block_size = 32;
+    static bool block_passes(const QuoteBlock& block, const std::array<double, 2>& amplitude, double penalty) {
+        return !(block.maxima[0] * amplitude[0] <= penalty && block.maxima[1] * amplitude[1] <= penalty);
+    }
+
+#if defined(__x86_64__) && (defined(__GNUC__) || defined(__clang__))
+    template<class Emit>
+    __attribute__((target("avx512f")))
+    void consume_blocks_avx512(const std::array<double, 2>& amplitude, double penalty, const Emit& emit) const {
+        const auto chase = _mm512_set1_pd(amplitude[0]);
+        const auto retreat = _mm512_set1_pd(amplitude[1]);
+        const auto threshold = _mm512_set1_pd(penalty);
+        for (std::size_t block = 0; block < blocks_.size(); ++block) {
+            const auto& data = blocks_[block];
+            if (!block_passes(data, amplitude, penalty)) continue;
+            const auto begin = block * quote_block_size;
+            const auto end = std::min(begin + quote_block_size, events_.size());
+            auto i = begin;
+            for (; i + 8 <= end; i += 8) {
+                const auto kinds = static_cast<__mmask8>(data.retreat_mask >> (i - begin));
+                const auto scales = _mm512_mask_blend_pd(kinds, chase, retreat);
+                const auto values = _mm512_mul_pd(_mm512_loadu_pd(weights_.data() + i), scales);
+                auto selected = static_cast<unsigned>(_mm512_cmp_pd_mask(values, threshold, _CMP_GT_OQ));
+                if (!selected) continue;
+                alignas(64) double products[8];
+                _mm512_store_pd(products, values);
+                while (selected) {
+                    const auto lane = std::countr_zero(selected);
+                    emit(i + lane, products[lane]);
+                    selected &= selected - 1;
+                }
+            }
+            for (; i < end; ++i) {
+                const auto kind = (data.retreat_mask >> (i - begin)) & 1U;
+                const auto value = weights_[i] * amplitude[kind];
+                if (value > penalty) emit(i, value);
+            }
+        }
+    }
+#endif
 
     struct ActionWeights {
         std::int64_t time = INT64_MIN, sequence = INT64_MIN, first = -1;
@@ -1714,7 +1767,7 @@ private:
     void prepare(const BboSpec& p, std::int64_t old, std::int64_t ts, std::int64_t seq, bool buy) {
         events_.clear();
         weights_.clear();
-        maxima_.clear();
+        blocks_.clear();
         old_ = old;
         time_ = ts;
         sequence_ = seq;
@@ -1743,8 +1796,7 @@ private:
     std::int64_t old_ = -1, time_ = 0, sequence_ = 0;
     std::int64_t action_hits_ = 0;
     std::vector<std::int64_t> events_;
-    std::vector<std::array<double, 2>> maxima_;
-    std::vector<std::uint8_t> kinds_;
+    std::vector<QuoteBlock> blocks_;
     const std::array<BboQuoteAxis, 2>& axes_;
     std::vector<double> weights_;
     std::vector<ActionWeights> actions_;
