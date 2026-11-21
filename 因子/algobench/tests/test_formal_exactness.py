@@ -134,6 +134,29 @@ def test_native_string_reader_preserves_declared_pandas_string_and_category_meta
 
 
 @pytest.mark.parametrize("infer_string", [False, True])
+def test_raw_stock_arrow_identity_preserves_v1_values_and_nulls_across_chunks(infer_string):
+    import pyarrow as pa
+    from algobench.formal_exactness import raw_stock_arrow_identity
+
+    table = pa.table(dict(
+        code=pa.array(["000001"] * 7 + [None, "000001"], type=pa.string()),
+        side=pa.array(["B", None, "", "S", "B", None, "S", "B", "S"], type=pa.string()),
+        price=pa.array([0., -0., float("nan"), None, 1., 2., 3., None, -2.]),
+        seq=pa.array([0, 1, -2, 3, 4, 5, 6, 7, 2**63 - 1], type=pa.int64()),
+        channel_no=pa.array([0, 1, -2, 3, 4, 5, 6, 7, 8], type=pa.int32()),
+        data_time=pa.array([0, 1, -2, 3, None, 5, 6, 7, 8], type=pa.timestamp("ns")),
+    ))
+    table = pa.concat_tables([table.slice(0, 4), table.slice(4)]).slice(1)
+    with pd.option_context("future.infer_string", infer_string):
+        for page in (table, table.slice(0, 0)):
+            reference = page.to_pandas(split_blocks=True, use_threads=False)
+            reference["code"] = reference["code"].astype("string")
+            assert raw_stock_arrow_identity(page) == frame_exactness_identity(reference)
+    nullable_int = table.set_column(table.schema.get_field_index("seq"), "seq", pa.nulls(len(table), pa.int64()))
+    assert raw_stock_arrow_identity(nullable_int) is None
+
+
+@pytest.mark.parametrize("infer_string", [False, True])
 def test_native_string_identity_uses_the_runtime_reader_missing_scalar(infer_string):
     import pyarrow as pa
     from algobench.formal_exactness import canonical_table_frame

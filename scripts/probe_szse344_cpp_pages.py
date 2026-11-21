@@ -18,7 +18,7 @@ import pandas as pd
 import pyarrow as pa
 
 from algobench.formal_evaluation_specs import load_formal_evaluation_specs
-from algobench.formal_exactness import frame_exactness_identity
+from algobench.formal_exactness import frame_exactness_identity, raw_stock_arrow_identity
 from algobench.formal_pair_native import FROZEN_FLAGS
 from algobench.formal_panel import FORMAL_L2_COLUMNS_BY_TABLE, _dated_query_intervals
 from algobench.ml.artifacts import atomic_write_json
@@ -263,8 +263,12 @@ def envelope(data, day, code, page_rows, *, channel_rows=(), input_multisets=Non
     for kind in TABLES:
         frame = data[kind]
         table = typed_raw_table(frame, kind)
+        arrow_identity = None
         if isinstance(frame, pa.Table):
-            frame = stock_page_to_pandas(frame)
+            if input_multisets is None:
+                arrow_identity = raw_stock_arrow_identity(frame)
+            if arrow_identity is None:
+                frame = stock_page_to_pandas(frame)
         batches = table.to_batches(max_chunksize=page_rows)
         sink = pa.BufferOutputStream()
         with pa.ipc.new_stream(sink, table.schema) as writer:
@@ -277,7 +281,7 @@ def envelope(data, day, code, page_rows, *, channel_rows=(), input_multisets=Non
         pieces.extend((struct.pack("<q", stream.size), stream))
         pages[kind] = len(batches)
         if input_multisets is None:
-            identities[kind] = frame_exactness_identity(frame)
+            identities[kind] = arrow_identity if arrow_identity is not None else frame_exactness_identity(frame)
         else:
             identity = frame_input_identities(frame)
             identities[kind], input_multisets[kind] = identity["ordered"], identity["multiset"]

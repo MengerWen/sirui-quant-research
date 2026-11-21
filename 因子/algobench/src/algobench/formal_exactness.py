@@ -29,6 +29,67 @@ def frame_exactness_identity(frame: pd.DataFrame) -> dict[str, object]:
     return frame_exactness_identities(frame, {"frame": tuple(frame.columns)})["frame"]
 
 
+@lru_cache(maxsize=1024)
+def _scalar_cell_hash(value):
+    normalized = np.array([_canonical_cell(value)], dtype=object)
+    return hash_array(normalized)[0]
+
+
+def raw_stock_arrow_identity(table) -> dict[str, object] | None:
+    """Hash typed raw stock buffers with the ordered v1 stock-page contract."""
+    import pyarrow as pa
+    import pyarrow.compute as pc
+
+    columns = table.column_names
+    if "code" not in columns or len(set(columns)) != len(columns) or table.schema.metadata:
+        return None
+    if table["code"].type != pa.string():
+        return None
+    numeric_types = {pa.int32(): "int32", pa.int64(): "int64", pa.float64(): "float64",
+                     pa.timestamp("ns"): "datetime64[ns]"}
+    string_dtype, string_missing = _arrow_string_contract(pd.options.future.infer_string)
+    code_dtype = pd.StringDtype()
+    header = json.dumps(columns, ensure_ascii=False, separators=(",", ":")).encode("utf-8")
+    values_digest, null_digest = hashlib.sha256(header), hashlib.sha256(header)
+    dtypes = {}
+    for label, array in zip(columns, table.columns, strict=True):
+        kind = array.type
+        if kind == pa.string():
+            dtype = str(code_dtype) if label == "code" else string_dtype
+        else:
+            dtype = numeric_types.get(kind)
+            if dtype is None or (pa.types.is_integer(kind) and array.null_count):
+                return None
+        values_digest.update(label.encode("utf-8") + b"\0" + dtype.encode("utf-8") + b"\0")
+        dtypes[label] = dtype
+        nulls = np.empty(len(array), dtype=np.bool_)
+        offset = 0
+        for chunk in array.chunks:
+            positions = slice(offset, offset + len(chunk))
+            if kind == pa.string():
+                encoded = pc.dictionary_encode(chunk, null_encoding="encode")
+                missing_value = code_dtype.na_value if label == "code" else string_missing
+                dictionary = np.array([_scalar_cell_hash(missing_value if value is None else value)
+                                       for value in encoded.dictionary.to_pylist()], dtype=np.uint64)
+                hashes = dictionary[encoded.indices.to_numpy()]
+                nulls[positions] = chunk.is_null().to_numpy(zero_copy_only=False)
+            else:
+                values = chunk.to_numpy(zero_copy_only=False)
+                hashes = hash_array(values)
+                if pa.types.is_floating(kind):
+                    nulls[positions] = np.isnan(values)
+                elif pa.types.is_timestamp(kind):
+                    nulls[positions] = np.isnat(values)
+                else:
+                    nulls[positions] = False
+            values_digest.update(hashes.astype("<u8", copy=False))
+            offset += len(chunk)
+        null_digest.update(label.encode("utf-8") + b"\0" + np.packbits(nulls, bitorder="little").tobytes())
+    return {"schema_version": EXACTNESS_IDENTITY_SCHEMA_VERSION,
+            "rows": len(table), "columns": columns, "dtypes": dtypes,
+            "values_sha256": values_digest.hexdigest(), "null_mask_sha256": null_digest.hexdigest()}
+
+
 def frame_input_identities(frame: pd.DataFrame) -> dict[str, dict]:
     """Retain ordered diagnostics and a dtype-preserving raw-row multiset identity."""
     if not isinstance(frame, pd.DataFrame) or not frame.columns.is_unique:
