@@ -2072,12 +2072,13 @@ struct PackedAssignmentRows {
 template<class Rows>
 void solve_sparse_assignment(const Rows& rows, std::int64_t nr, std::int64_t nc, std::int64_t* x) {
     std::vector<double> v(nc, 0), distance(nc);
-    std::vector<std::int64_t> y(nc, -1), seen(nc, 0), settled(nc, 0), todo(nc), lab(nc), reached(nc);
+    std::vector<std::uint64_t> seen(nc);
+    std::vector<std::int64_t> y(nc, -1), settled(nc, 0), todo(nc), lab(nc), extra_reached(nc);
     std::unique_ptr<AssignmentFrontier> frontier;
     std::fill(x, x + nr, -1);
     const auto assign = [&](std::int64_t j, std::int64_t i0) {
         while (true) {
-            const auto i = lab[j];
+            const auto i = (seen[j] & 1U) ? lab[j] : i0;
             y[j] = i;
             const auto k = j;
             j = x[i];
@@ -2088,16 +2089,21 @@ void solve_sparse_assignment(const Rows& rows, std::int64_t nr, std::int64_t nc,
     for (std::int64_t i0 = 0; i0 < nr; ++i0) {
         if (frontier) frontier->clear();
         const auto epoch = i0 + 1;
-        std::int64_t reached_count = 0, head = -1;
+        const auto initial_visit = static_cast<std::uint64_t>(epoch) << 1;
+        std::int64_t extra_count = 0, head = -1;
         bool indexed = false;
         int wide_scans = 0;
         double minimum = std::numeric_limits<double>::infinity();
         const auto initial = rows.row(i0);
-        for (std::int64_t t = 0; t < initial.size(); ++t) {
+        const auto initial_count = initial.size();
+        const auto reached_column = [&](std::int64_t rank) {
+            return rank < initial_count ? initial.column(rank) : extra_reached[rank - initial_count];
+        };
+        for (std::int64_t t = 0; t < initial_count; ++t) {
             const auto j = initial.column(t);
             const auto value = initial.cost(t) - v[j];
-            distance[j] = value; seen[j] = epoch; lab[j] = i0;
-            reached[reached_count++] = j;
+            // An initial column already has a known predecessor and position in the CSR row.
+            distance[j] = value; seen[j] = initial_visit;
             if (value <= minimum) {
                 if (value < minimum) { head = -1; minimum = value; }
                 todo[++head] = j;
@@ -2121,10 +2127,11 @@ void solve_sparse_assignment(const Rows& rows, std::int64_t nr, std::int64_t nc,
                 const auto j = reached_row.column(t);
                 if (settled[j] == epoch) continue;
                 const auto value = reached_row.cost(t) - v[j] - offset;
-                const auto old = seen[j] == epoch ? distance[j] : std::numeric_limits<double>::infinity();
+                const auto known = (seen[j] >> 1) == static_cast<std::uint64_t>(epoch);
+                const auto old = known ? distance[j] : std::numeric_limits<double>::infinity();
                 if (value < old) {
-                    if (seen[j] != epoch) reached[reached_count++] = j;
-                    distance[j] = value; seen[j] = epoch; lab[j] = i;
+                    if (!known) extra_reached[extra_count++] = j;
+                    distance[j] = value; seen[j] = initial_visit | 1U; lab[j] = i;
                     if (indexed) frontier->decrease(j);
                     if (value == minimum) {
                         if (y[j] == -1) {
@@ -2142,10 +2149,11 @@ void solve_sparse_assignment(const Rows& rows, std::int64_t nr, std::int64_t nc,
             if (finished) break;
             if (head == -1) {
                 minimum = std::numeric_limits<double>::infinity(); last = tail + 1;
+                const auto reached_count = initial_count + extra_count;
                 if (!indexed && reached_count >= 4096 && ++wide_scans == 3) {
                     if (!frontier) frontier = std::make_unique<AssignmentFrontier>(distance);
                     for (std::int64_t r = 0; r < reached_count; ++r) {
-                        const auto j = reached[r];
+                        const auto j = reached_column(r);
                         if (settled[j] != epoch) frontier->decrease(j);
                     }
                     indexed = true;
@@ -2163,7 +2171,7 @@ void solve_sparse_assignment(const Rows& rows, std::int64_t nr, std::int64_t nc,
                 } else {
                     auto first_minimum_column = nc;
                     for (std::int64_t r = 0; r < reached_count; ++r) {
-                        const auto j = reached[r];
+                        const auto j = reached_column(r);
                         if (distance[j] != std::numeric_limits<double>::infinity() && distance[j] <= minimum
                             && settled[j] != epoch) {
                             if (distance[j] < minimum) {
