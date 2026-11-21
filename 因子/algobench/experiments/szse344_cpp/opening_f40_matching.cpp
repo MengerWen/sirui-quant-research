@@ -33,6 +33,11 @@ struct Edge {
     Position right;
 };
 
+struct PendingEdge {
+    double weight;
+    Position left, right;
+};
+
 Position root(std::span<Position> parent, Position node) {
     while (parent[node] != node) {
         parent[node] = parent[parent[node]];
@@ -165,7 +170,8 @@ F40Matching match_f40_opening(std::span<const Event> events, const ReplayPlan& p
         return std::chrono::duration_cast<std::chrono::nanoseconds>(finish - begin).count();
     };
     if (graph_budget_bytes <= 0) throw std::invalid_argument("F40 graph requires a positive byte budget");
-    constexpr std::int64_t edge_bytes = sizeof(Edge) + sizeof(std::int64_t) + sizeof(double);
+    constexpr std::int64_t edge_bytes = sizeof(Edge) +
+        std::max(sizeof(PendingEdge), sizeof(std::int64_t) + sizeof(double));
     constexpr std::int64_t node_bytes = 256;
     if (episodes.size()+plan.orders.size() > static_cast<std::uint64_t>(graph_budget_bytes/node_bytes)) {
         throw std::runtime_error("F40 node workspace exceeds the recorded byte budget");
@@ -189,6 +195,7 @@ F40Matching match_f40_opening(std::span<const Event> events, const ReplayPlan& p
         throw std::range_error("F40 graph exceeds the native node axis");
     }
     const auto left_count = static_cast<Position>(left.size());
+    const auto edge_limit = (graph_budget_bytes-static_cast<std::int64_t>(left.size()+right.size())*node_bytes)/edge_bytes;
     std::vector<Position> episodes_to_left(left.size()), parent(left.size()+right.size());
     std::unordered_map<std::int64_t, Position> orders_to_right;
     orders_to_right.reserve(right.size());
@@ -196,9 +203,22 @@ F40Matching match_f40_opening(std::span<const Event> events, const ReplayPlan& p
     for (std::size_t i = 0; i < right.size(); ++i) orders_to_right.emplace(right[i].identity, static_cast<Position>(i));
     std::iota(parent.begin(), parent.end(), 0);
     std::vector<std::int64_t> degrees(left.size()+right.size());
+    constexpr std::int64_t block_size = 4096;
+    std::vector<std::vector<PendingEdge>> pending;
+    std::int64_t pending_count = 0;
     auto scans = visit_f40_candidates(events, plan, day, episodes, options, [&](Side, const F40Candidate& row) {
         const auto i = episodes_to_left[row.episode_id];
-        const auto j = left_count+orders_to_right.at(row.replacement_order_id);
+        const auto rank = orders_to_right.at(row.replacement_order_id);
+        const auto j = left_count+rank;
+        if (pending_count == edge_limit) {
+            throw std::runtime_error("F40 graph and assignment workspace exceed the recorded byte budget");
+        }
+        if (pending_count % block_size == 0) {
+            pending.emplace_back();
+            pending.back().reserve(std::min(block_size, edge_limit-pending_count));
+        }
+        pending.back().push_back({row.weight, i, rank});
+        ++pending_count;
         ++degrees[i];
         ++degrees[j];
         const auto a = root(parent, i), b = root(parent, j);
@@ -209,9 +229,7 @@ F40Matching match_f40_opening(std::span<const Event> events, const ReplayPlan& p
     F40Matching result{scans, {}, 0, 0};
     result.candidate_nanoseconds = duration(started, scanned);
     if (!edge_count) return result;
-    if (edge_count > (graph_budget_bytes-static_cast<std::int64_t>(parent.size())*node_bytes)/edge_bytes) {
-        throw std::runtime_error("F40 graph and assignment workspace exceed the recorded byte budget");
-    }
+    if (edge_count != pending_count) throw std::logic_error("F40 candidate and positive graph counts differ");
     std::array<std::array<std::size_t, 2>, 2> active{};
     for (Position i = 0; i < static_cast<Position>(parent.size()); ++i) {
         if (!degrees[i]) continue;
@@ -237,19 +255,17 @@ F40Matching match_f40_opening(std::span<const Event> events, const ReplayPlan& p
     std::partial_sum(degrees.begin(), degrees.begin()+left.size(), offsets.begin()+1);
     std::vector<std::int64_t> cursor(offsets.begin(), offsets.end()-1);
     std::vector<Edge> graph(edge_count);
-    const auto replayed = visit_f40_candidates(events, plan, day, episodes, options, [&](Side, const F40Candidate& row) {
-        const auto i = episodes_to_left[row.episode_id];
-        const auto j = local_right[orders_to_right.at(row.replacement_order_id)];
-        auto& at = cursor[i];
-        if (j < 0 || at >= offsets[i+1] || (at > offsets[i] && graph[at-1].right >= j)) {
-            throw std::logic_error("F40 CSR coverage or edge order differs during replay");
+    for (auto& block : pending) {
+        for (const auto& row : block) {
+            const auto i = row.left;
+            const auto j = local_right[row.right];
+            auto& at = cursor[i];
+            if (j < 0 || at >= offsets[i+1] || (at > offsets[i] && graph[at-1].right >= j)) {
+                throw std::logic_error("F40 CSR coverage or edge order differs from the candidate stream");
+            }
+            graph[at++] = {row.weight, j};
         }
-        graph[at++] = {row.weight, j};
-    });
-    for (std::size_t side = 0; side < scans.size(); ++side) {
-        if (scans[side].eligible != replayed[side].eligible || scans[side].positive != replayed[side].positive) {
-            throw std::logic_error("F40 CSR replay counts differ");
-        }
+        std::vector<PendingEdge>().swap(block);
     }
     if (!std::equal(cursor.begin(), cursor.end(), offsets.begin()+1)) {
         throw std::logic_error("F40 CSR replay left rows are incomplete");
