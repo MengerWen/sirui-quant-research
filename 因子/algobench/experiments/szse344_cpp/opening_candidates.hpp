@@ -106,7 +106,7 @@ OpeningRepostFactors opening_repost_factors(std::span<const Event> events, const
     double refresh_ticks, double price_ticks, double priority_price_ticks, double priority_queue_scale,
     const OpeningOrderScoreSink& scores = {}, std::vector<OpeningRetreat>* retreat = nullptr,
     double retreat_quantity_scale = 1.0, const OpeningCandidateStock* prepared = nullptr,
-    OpeningChainLinkScan* chain_links = nullptr);
+    OpeningChainLinkScan* chain_links = nullptr, std::counting_semaphore<16>* idle_slots = nullptr);
 
 constexpr std::size_t impact_response_factors = 6;
 

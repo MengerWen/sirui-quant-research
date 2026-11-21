@@ -107,7 +107,7 @@ std::vector<OpeningScoredOrder> opening_scored_orders(std::span<const Event> eve
     OpeningChainLinkScan chain_links{options.scoring, winners};
     opening_repost_factors(events, plan, day, options.candidate, options.repost, options.refresh_ticks, options.repost_price_ticks,
         options.priority_price_ticks, options.priority_queue, sink(repost_begin, aggressive_begin - repost_begin),
-        retreat, options.impact_response.quantity_reduction, candidate_stock.get(), &chain_links);
+        retreat, options.impact_response.quantity_reduction, candidate_stock.get(), &chain_links, options.idle_slots);
     const auto repost_nanoseconds = candidate_prepare_nanoseconds + complete_stage("repost");
     const auto aggressive = opening_aggressive_factors(events, plan, day, options.aggressive,
         sink(aggressive_begin, chain_begin - aggressive_begin));
