@@ -158,6 +158,7 @@ struct OpeningBboMatches {
 OpeningBboMatches opening_bbo_matches(std::span<const Event> events, const ReplayPlan& plan,
     std::int64_t day, CandidateOptions options, std::span<const std::byte> signature,
     const ImpactResponseOptions& response, double penalty, std::int64_t horizon_ns,
-    const OpeningOrderScoreSink& scores = {}, const OpeningCandidateStock* prepared = nullptr);
+    const OpeningOrderScoreSink& scores = {}, const OpeningCandidateStock* prepared = nullptr,
+    std::counting_semaphore<16>* idle_slots = nullptr);
 
 }  // namespace szse344

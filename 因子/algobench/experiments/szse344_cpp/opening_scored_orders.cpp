@@ -145,7 +145,7 @@ std::vector<OpeningScoredOrder> opening_scored_orders(std::span<const Event> eve
     const auto score_bbo = [&](const OpeningOrderScoreSink& output) {
         const auto began = Clock::now();
         const auto bbo = opening_bbo_matches(events, plan, day, options.candidate, residual, options.impact_response,
-            options.bbo_penalty, options.chain.horizon_ns, output, candidate_stock.get());
+            options.bbo_penalty, options.chain.horizon_ns, output, candidate_stock.get(), options.idle_slots);
         const auto duration = std::chrono::duration_cast<std::chrono::nanoseconds>(Clock::now() - began).count();
         if (evidence) {
             evidence->bbo_transitions = bbo.transitions;
