@@ -86,10 +86,19 @@ def _group_arrow_page(table: pa.Table, codes: Sequence[str]):
     encoded = pc.dictionary_encode(code_column.combine_chunks())
     groups, retained = _group_code_indices(encoded.indices.to_numpy(), encoded.dictionary.to_pylist(),
                                            doris_io.validate_codes(codes))
+    if not groups:
+        return {}, 0
+    # 同一有界页只聚拢一次。各股切片保留分组前的行序。
+    indices = np.concatenate(tuple(groups.values()))
+    selected = table.take(indices)
+    code_field = table.schema.field(code_index)
     frames = {}
-    for code, indices in groups.items():
-        frame = table.take(indices)
-        frames[code] = frame.set_column(code_index, table.schema.field(code_index), pa.repeat(code, len(indices)))
+    offset = 0
+    for code, rows in groups.items():
+        count = len(rows)
+        frame = selected.slice(offset, count)
+        frames[code] = frame.set_column(code_index, code_field, pa.repeat(code, count))
+        offset += count
     return frames, retained
 
 
