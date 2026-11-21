@@ -878,9 +878,16 @@ OpeningRepostFactors opening_repost_factors(std::span<const Event> events, const
                 save(execution_column, row, (pure * stock.marketability[replacement]) * stock.execution_speed[replacement]);
             }
             if (std::isfinite(directed) && std::isfinite(pure)) {
-                save(5, row, pure * std::exp(-std::abs(directed) / refresh_ticks));
-                save(6, row, pure * (1.0 - std::exp(-std::max(-directed, 0.0) / price_ticks)));
-                save(7, row, pure * (1.0 - std::exp(-std::max(directed, 0.0) / price_ticks)));
+                // These multipliers cannot improve on the unweighted score. Equality retains the original tie test.
+                if (!(pure < winners[5].value)) {
+                    save(5, row, pure * std::exp(-std::abs(directed) / refresh_ticks));
+                }
+                if (!(pure < winners[6].value)) {
+                    save(6, row, pure * (1.0 - std::exp(-std::max(-directed, 0.0) / price_ticks)));
+                }
+                if (!(pure < winners[7].value)) {
+                    save(7, row, pure * (1.0 - std::exp(-std::max(directed, 0.0) / price_ticks)));
+                }
             }
         });
     });
@@ -1334,18 +1341,42 @@ public:
         const bool buy = stock.side[old] == 1;
         const auto ts = std::min(stock.integer[6][row.cancel], stock.integer[2][row.replacement]);
         const auto seq = std::min(stock.integer[5][row.cancel], stock.integer[1][row.replacement]);
-        if (std::tie(old, ts, seq) != std::tie(old_, time_, sequence_)) prepare(p, old, ts, seq, buy);
-        for (std::size_t i = 0; i < events_.size(); ++i) {
+        const bool repeated = std::tie(old, ts, seq) == std::tie(old_, time_, sequence_);
+        if (!repeated) prepare(p, old, ts, seq, buy);
+        const auto kind_at = [&](std::size_t position) {
+            return (buy ? 1 : -1) * p.delta[events_[position]] > 0.0 ? 0 : 1;
+        };
+        const auto visit = [&](std::size_t i, std::size_t kind) {
             const auto event = events_[i];
-            const auto kind = (buy ? 1 : -1) * p.delta[event] > 0.0 ? 0 : 1;
             const auto value = weights_[i] * amplitude[kind];
-            if (value > p.penalty) {
-                emit(event, row, value, ts, seq);
+            if (value > p.penalty) emit(event, row, value, ts, seq);
+        };
+        if (!repeated || events_.size() < 2 * quote_block_size) {
+            for (std::size_t i = 0; i < events_.size(); ++i) visit(i, kind_at(i));
+            return;
+        }
+        if (maxima_.empty()) {
+            maxima_.resize((events_.size() + quote_block_size - 1) / quote_block_size);
+            kinds_.resize(events_.size());
+            for (std::size_t i = 0; i < events_.size(); ++i) {
+                const auto kind = kind_at(i);
+                kinds_[i] = kind;
+                auto& maximum = maxima_[i / quote_block_size][kind];
+                maximum = std::max(maximum, weights_[i]);
             }
+        }
+        for (std::size_t block = 0; block < maxima_.size(); ++block) {
+            const auto& maximum = maxima_[block];
+            if (maximum[0] * amplitude[0] <= p.penalty && maximum[1] * amplitude[1] <= p.penalty) continue;
+            const auto begin = block * quote_block_size;
+            const auto end = std::min(begin + quote_block_size, events_.size());
+            for (auto i = begin; i < end; ++i) visit(i, kinds_[i]);
         }
     }
 
 private:
+    static constexpr std::size_t quote_block_size = 32;
+
     struct ActionWeights {
         std::int64_t time = INT64_MIN, sequence = INT64_MIN, first = -1;
         bool prepared = false;
@@ -1396,6 +1427,7 @@ private:
     void prepare(const BboSpec& p, std::int64_t old, std::int64_t ts, std::int64_t seq, bool buy) {
         events_.clear();
         weights_.clear();
+        maxima_.clear();
         old_ = old;
         time_ = ts;
         sequence_ = seq;
@@ -1421,6 +1453,8 @@ private:
     std::int64_t old_ = -1, time_ = 0, sequence_ = 0;
     std::int64_t action_hits_ = 0;
     std::vector<std::int64_t> events_;
+    std::vector<std::array<double, 2>> maxima_;
+    std::vector<std::uint8_t> kinds_;
     std::vector<double> weights_;
     std::vector<ActionWeights> actions_;
 };
