@@ -1282,16 +1282,19 @@ namespace {
 
 constexpr std::int64_t bbo_lookback_ns = 3'110'000'000;
 
+struct BboQuoteAxis {
+    std::vector<std::int64_t> timestamps, ranks;
+};
+
 bool eligible_bbo_quote(const BboSpec& spec, std::int64_t event, std::int64_t old, std::int64_t action_seq, bool buy) {
     const auto shock = spec.sequences[event];
-    return (spec.changed[event] == buy) == spec.own
-        && (buy ? spec.old_price[old] < spec.ask[event] : spec.old_price[old] > spec.bid[event])
+    return (buy ? spec.old_price[old] < spec.ask[event] : spec.old_price[old] > spec.bid[event])
         && spec.submit_sequences[old] < shock && shock < action_seq
         && (!std::isfinite(spec.terminal_sequences[old]) || shock <= spec.terminal_sequences[old]);
 }
 
 std::vector<std::int64_t> earliest_bbo_quotes(const BboSpec& spec, const StockColumns& stock,
-    std::int64_t candidate_wall_ns) {
+    std::int64_t candidate_wall_ns, const std::array<BboQuoteAxis, 2>& axes) {
     const auto& owner = stock.integer[StockColumns::cancel_owner];
     const auto& time = stock.integer[StockColumns::cancel_time];
     const auto& sequence = stock.integer[StockColumns::cancel_seq];
@@ -1300,14 +1303,15 @@ std::vector<std::int64_t> earliest_bbo_quotes(const BboSpec& spec, const StockCo
         const auto old = owner[cancel];
         if (!spec.is_limit[old] || !(spec.old_price[old] > 0.0)) continue;
         const bool buy = stock.side[old] == static_cast<int>(Side::buy);
+        const auto& axis = axes[buy == spec.own];
         // 动作不晚于撤单，最早可提前到候选时间窗的左端。
         const auto span = candidate_wall_ns + bbo_lookback_ns;
         const auto lower = time[cancel] < INT64_MIN + span ? INT64_MIN : time[cancel] - span;
-        const auto begin = std::max(std::lower_bound(spec.timestamps, spec.timestamps + spec.events, lower),
-            std::upper_bound(spec.timestamps, spec.timestamps + spec.events, spec.submit_timestamps[old]));
+        const auto begin = std::max(std::lower_bound(axis.timestamps.begin(), axis.timestamps.end(), lower),
+            std::upper_bound(axis.timestamps.begin(), axis.timestamps.end(), spec.submit_timestamps[old]));
         const auto end = std::min(time[cancel], spec.terminal_timestamps[old]);
-        for (auto at = begin; at != spec.timestamps + spec.events && *at <= end; ++at) {
-            if (eligible_bbo_quote(spec, at - spec.timestamps, old, sequence[cancel], buy)) {
+        for (auto at = begin; at != axis.timestamps.end() && *at <= end; ++at) {
+            if (eligible_bbo_quote(spec, axis.ranks[at - axis.timestamps.begin()], old, sequence[cancel], buy)) {
                 earliest[cancel] = *at;
                 break;
             }
@@ -1320,7 +1324,8 @@ class OpeningBboWindow {
 public:
     static constexpr std::int64_t cached_actions = 1024, maximum_quotes = 4096;
     static constexpr std::int64_t action_cache_bytes = cached_actions * (maximum_quotes * sizeof(double) + 64);
-    explicit OpeningBboWindow(bool cache_actions) : actions_(cache_actions ? cached_actions : 0) {}
+    OpeningBboWindow(const std::array<BboQuoteAxis, 2>& axes, bool cache_actions)
+        : axes_(axes), actions_(cache_actions ? cached_actions : 0) {}
 
     std::int64_t action_hits() const { return action_hits_; }
 
@@ -1379,7 +1384,7 @@ private:
 
     struct ActionWeights {
         std::int64_t time = INT64_MIN, sequence = INT64_MIN, first = -1;
-        bool prepared = false;
+        bool quote_side = false, prepared = false;
         std::vector<double> values;
     };
 
@@ -1389,21 +1394,25 @@ private:
         return -.5 * weighted(wall / p.wall, p.power) - .5 * weighted(gap / p.event_scale, p.power);
     }
 
-    const ActionWeights* cached_action(const BboSpec& p, std::int64_t ts, std::int64_t seq) {
+    const ActionWeights* cached_action(const BboSpec& p, std::int64_t ts, std::int64_t seq, bool quote_side) {
         if (actions_.empty()) return nullptr;
-        const auto key = mix_key(static_cast<std::uint64_t>(ts)) ^ mix_key(static_cast<std::uint64_t>(seq));
+        const auto key = mix_key(static_cast<std::uint64_t>(ts)) ^ mix_key(static_cast<std::uint64_t>(seq))
+            ^ (quote_side ? 0x9e3779b97f4a7c15ULL : 0);
         auto& action = actions_[key & (actions_.size() - 1)];
-        if (action.time != ts || action.sequence != seq) {
+        if (action.time != ts || action.sequence != seq || action.quote_side != quote_side) {
             action.time = ts;
             action.sequence = seq;
+            action.quote_side = quote_side;
             action.prepared = false;
             action.values.clear();
             return nullptr;
         }
         if (!action.prepared) {
             action.prepared = true;
-            const auto first = std::lower_bound(p.timestamps, p.timestamps + p.events, ts - bbo_lookback_ns) - p.timestamps;
-            const auto last = std::upper_bound(p.timestamps, p.timestamps + p.events, ts) - p.timestamps;
+            const auto& axis = axes_[quote_side];
+            const auto first = std::lower_bound(axis.timestamps.begin(), axis.timestamps.end(), ts - bbo_lookback_ns)
+                - axis.timestamps.begin();
+            const auto last = std::upper_bound(axis.timestamps.begin(), axis.timestamps.end(), ts) - axis.timestamps.begin();
             if (last == first || last - first > maximum_quotes) return nullptr;
             action.first = first;
             if (action.values.capacity() < static_cast<std::size_t>(last - first)) {
@@ -1411,12 +1420,13 @@ private:
             } else {
                 action.values.resize(last - first);
             }
-            for (auto event = first; event < last; ++event) {
-                action.values[event - first] = p.sequences[event] < seq ? decay_argument(p, ts, seq, event) : 0.0;
+            for (auto position = first; position < last; ++position) {
+                const auto event = axis.ranks[position];
+                action.values[position - first] = p.sequences[event] < seq ? decay_argument(p, ts, seq, event) : 0.0;
             }
             opening_math::phase_exp(action.values);
-            for (auto event = first; event < last; ++event) {
-                action.values[event - first] = p.strength[event] * action.values[event - first];
+            for (auto position = first; position < last; ++position) {
+                action.values[position - first] = p.strength[axis.ranks[position]] * action.values[position - first];
             }
         }
         if (action.values.empty()) return nullptr;
@@ -1431,18 +1441,21 @@ private:
         old_ = old;
         time_ = ts;
         sequence_ = seq;
-        const auto first = std::max(std::lower_bound(p.timestamps, p.timestamps + p.events, ts - bbo_lookback_ns),
-            std::upper_bound(p.timestamps, p.timestamps + p.events, p.submit_timestamps[old]));
-        const auto last = std::upper_bound(p.timestamps, p.timestamps + p.events, std::min(ts, p.terminal_timestamps[old]));
-        if (last > first && static_cast<std::uint64_t>(last - first) > static_cast<std::uint64_t>(p.cache_budget / 32)) {
+        const bool quote_side = buy == p.own;
+        const auto& axis = axes_[quote_side];
+        const auto first = std::max(std::lower_bound(axis.timestamps.begin(), axis.timestamps.end(), ts - bbo_lookback_ns),
+            std::upper_bound(axis.timestamps.begin(), axis.timestamps.end(), p.submit_timestamps[old])) - axis.timestamps.begin();
+        const auto last = std::upper_bound(axis.timestamps.begin(), axis.timestamps.end(), std::min(ts, p.terminal_timestamps[old]))
+            - axis.timestamps.begin();
+        if (last > first && last - first > p.cache_budget / 32) {
             throw std::length_error("opening BBO action window exceeds the recorded byte budget");
         }
-        const auto cached = last > first ? cached_action(p, ts, seq) : nullptr;
-        for (auto at = first; at < last; ++at) {
-            const auto event = at - p.timestamps;
+        const auto cached = last > first ? cached_action(p, ts, seq, quote_side) : nullptr;
+        for (auto position = first; position < last; ++position) {
+            const auto event = axis.ranks[position];
             if (!eligible_bbo_quote(p, event, old, seq, buy)) continue;
             events_.push_back(event);
-            weights_.push_back(cached ? cached->values[event - cached->first] : decay_argument(p, ts, seq, event));
+            weights_.push_back(cached ? cached->values[position - cached->first] : decay_argument(p, ts, seq, event));
         }
         if (!cached) {
             opening_math::phase_exp(weights_);
@@ -1455,6 +1468,7 @@ private:
     std::vector<std::int64_t> events_;
     std::vector<std::array<double, 2>> maxima_;
     std::vector<std::uint8_t> kinds_;
+    const std::array<BboQuoteAxis, 2>& axes_;
     std::vector<double> weights_;
     std::vector<ActionWeights> actions_;
 };
@@ -1741,9 +1755,15 @@ OpeningBboMatches opening_bbo_matches(std::span<const Event> events, const Repla
         }
         std::array<std::vector<std::int64_t>, 2> first_quotes;
         std::vector<std::int64_t> first_either;
+        std::array<BboQuoteAxis, 2> quote_axes;
         if (response.production_math) {
+            for (std::size_t rank = 0; rank < moves.size(); ++rank) {
+                auto& axis = quote_axes[changed[rank]];
+                axis.timestamps.push_back(timestamp[rank]);
+                axis.ranks.push_back(rank);
+            }
             for (std::size_t i = 0; i < specs.size(); ++i) {
-                first_quotes[i] = earliest_bbo_quotes(specs[i], stock, options.wall_limit_ns);
+                first_quotes[i] = earliest_bbo_quotes(specs[i], stock, options.wall_limit_ns, quote_axes);
             }
             first_either.resize(first_quotes[0].size());
             std::transform(first_quotes[0].begin(), first_quotes[0].end(), first_quotes[1].begin(), first_either.begin(),
@@ -1771,8 +1791,8 @@ OpeningBboMatches opening_bbo_matches(std::span<const Event> events, const Repla
                         throw std::length_error("opening BBO moves exceed native ranks");
                     }
                     const bool cache_actions = partition != nullptr;
-                    std::array kernels{OpeningBboWindow(cache_actions),
-                        OpeningBboWindow(cache_actions && specifications.size() == 2)};
+                    std::array kernels{OpeningBboWindow(quote_axes, cache_actions),
+                        OpeningBboWindow(quote_axes, cache_actions && specifications.size() == 2)};
                     std::vector<OpeningBboEdges> graphs;
                     graphs.reserve(specifications.size());
                     for (std::size_t i = 0; i < specifications.size(); ++i) graphs.emplace_back(cursor.p, graph_budget / 128);
