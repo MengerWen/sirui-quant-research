@@ -1190,7 +1190,9 @@ std::vector<std::int64_t> earliest_bbo_quotes(const BboSpec& spec, const StockCo
 
 class OpeningBboWindow {
 public:
-    explicit OpeningBboWindow(bool cache_actions) : actions_(cache_actions ? 1024 : 0) {}
+    static constexpr std::int64_t cached_actions = 1024, maximum_quotes = 4096;
+    static constexpr std::int64_t action_cache_bytes = cached_actions * (maximum_quotes * sizeof(double) + 64);
+    explicit OpeningBboWindow(bool cache_actions) : actions_(cache_actions ? cached_actions : 0) {}
 
     std::int64_t action_hits() const { return action_hits_; }
 
@@ -1250,7 +1252,6 @@ private:
             action.prepared = true;
             const auto first = std::lower_bound(p.timestamps, p.timestamps + p.events, ts - bbo_lookback_ns) - p.timestamps;
             const auto last = std::upper_bound(p.timestamps, p.timestamps + p.events, ts) - p.timestamps;
-            constexpr std::int64_t maximum_quotes = 4096;
             if (last == first || last - first > maximum_quotes) return nullptr;
             action.first = first;
             if (action.values.capacity() < static_cast<std::size_t>(last - first)) {
@@ -1303,6 +1304,11 @@ private:
     std::vector<ActionWeights> actions_;
 };
 
+class OpeningBboGraphBudget : public std::length_error {
+public:
+    using std::length_error::length_error;
+};
+
 class OpeningBboEdges {
     struct Record {
         double score;
@@ -1341,7 +1347,7 @@ public:
             return;
         }
         if (count == limit_ || count == INT32_MAX) {
-            throw std::length_error("opening BBO graph exceeds native edge ranks or workspace");
+            throw OpeningBboGraphBudget("opening BBO graph exceeds native edge ranks or workspace");
         }
         if ((count + 1) * 2 >= static_cast<std::int64_t>(slots_.size())) {
             admit(slots_.size() * 2 * sizeof(std::int32_t));
@@ -1520,6 +1526,7 @@ OpeningBboMatches opening_bbo_matches(std::span<const Event> events, const Repla
     const auto& submit_time = stock.integer[StockColumns::submit_time];
     const auto moves = opening_bbo_moves(events, plan, day);
     OpeningBboMatches result;
+    std::array<std::vector<OpeningBboMatch>, 2> matches_by_factor;
     result.transitions = moves.size();
     const bool trace = std::getenv("SIRUI_SZSE344_TRACE_STAGES") != nullptr;
     if (!moves.empty() && !stock.integer[StockColumns::cancel_owner].empty()) {
@@ -1574,7 +1581,8 @@ OpeningBboMatches opening_bbo_matches(std::span<const Event> events, const Repla
                     const auto factor = first_factor + i;
                     result.retained_edges[factor] += graph.count;
                     auto matched = solve_bbo_graph(graph, moves, penalty, factor, response.memory_limit - budget, result);
-                    result.rows.insert(result.rows.end(), matched.begin(), matched.end());
+                    auto& matches = matches_by_factor[factor];
+                    matches.insert(matches.end(), matched.begin(), matched.end());
                 };
                 if (response.production_math) {
                     const auto graph_started = std::chrono::steady_clock::now();
@@ -1582,17 +1590,20 @@ OpeningBboMatches opening_bbo_matches(std::span<const Event> events, const Repla
                         throw std::length_error("opening BBO moves exceed native ranks");
                     }
                     const bool cache_actions = partition != nullptr;
-                    std::array kernels{OpeningBboWindow(cache_actions), OpeningBboWindow(false)};
+                    std::array kernels{OpeningBboWindow(cache_actions),
+                        OpeningBboWindow(cache_actions && specifications.size() == 2)};
                     std::vector<OpeningBboEdges> graphs;
                     graphs.reserve(specifications.size());
                     for (std::size_t i = 0; i < specifications.size(); ++i) graphs.emplace_back(cursor.p, budget / 128);
                     const auto admit = [&](std::int64_t extra) {
+                        if (cache_actions) extra += static_cast<std::int64_t>(specifications.size()) * OpeningBboWindow::action_cache_bytes;
                         for (const auto& graph : graphs) extra += graph.retained();
-                        if (extra > budget) throw std::length_error("opening BBO compact graphs exceed the recorded byte budget");
+                        if (extra > budget) throw OpeningBboGraphBudget("opening BBO compact graphs exceed the recorded byte budget");
                     };
                     const auto& earliest = specifications.size() == 1 ? first_quotes[first_factor] : first_either;
+                    std::int64_t scored = 0;
                     scan_opening_pair_components(cursor, spec, counts, [&](const auto& row, const auto& score, double chase) {
-                        ++result.scored_candidates;
+                        ++scored;
                         const auto time = std::min(cursor.p.integer[StockColumns::cancel_time][row.cancel],
                             cursor.p.integer[StockColumns::submit_time][row.replacement]);
                         for (std::size_t i = 0; i < specifications.size(); ++i) {
@@ -1604,6 +1615,7 @@ OpeningBboMatches opening_bbo_matches(std::span<const Event> events, const Repla
                             }
                         }
                     }, response.price, partition, earliest);
+                    result.scored_candidates += scored;
                     result.enumerated_candidates += counts[13];
                     if (trace) {
                         const auto elapsed = std::chrono::duration_cast<std::chrono::nanoseconds>(
@@ -1633,15 +1645,23 @@ OpeningBboMatches opening_bbo_matches(std::span<const Event> events, const Repla
         };
         if (response.production_math && response.memory_limit > 2LL * 1024 * 1024 * 1024) {
             // A graph never matches between buy and sell, or between the two specifications.
-            for (std::size_t factor = 0; factor < specs.size(); ++factor) {
-                auto specification = specs[factor];
-                specification.geometry = 0;
-                for (auto side : {Side::buy, Side::sell}) process({&specification, 1}, factor, &side);
+            for (auto side : {Side::buy, Side::sell}) {
+                try {
+                    process(specs, 0, &side);
+                } catch (const OpeningBboGraphBudget&) {
+                    if (trace) std::osyncstream(std::clog) << "SZSE344_BBO_SPLIT " << static_cast<int>(side) << std::endl;
+                    for (std::size_t factor = 0; factor < specs.size(); ++factor) {
+                        const auto& specification = specs[factor];
+                        process({&specification, 1}, factor, &side);
+                    }
+                }
             }
         } else {
             process(specs, 0, nullptr);
         }
     }
+    result.rows = std::move(matches_by_factor[0]);
+    result.rows.insert(result.rows.end(), matches_by_factor[1].begin(), matches_by_factor[1].end());
     if (sink) {
         std::unordered_map<std::int64_t, std::size_t> by_id;
         for (std::size_t i = 0; i < ids.size(); ++i) by_id.emplace(ids[i], i);
