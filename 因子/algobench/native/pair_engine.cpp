@@ -3581,6 +3581,15 @@ int f40_linear_features(std::int64_t episode, std::int64_t order, std::int64_t c
             }
             const auto sequence = static_cast<double>(integers[2][episode]);
             const auto timestamp = integers[4][episode];
+            constexpr auto infinity = std::numeric_limits<double>::infinity();
+            double minimum_quantity = -infinity, maximum_quantity = infinity;
+            if constexpr (FiniteColumns) {
+                if (bounded && std::isfinite(p[5]) && p[5] >= 0.0 && p[4] >= p[5]) {
+                    // Expand past both the rounded division boundary and the rounded product.
+                    minimum_quantity = std::nextafter(std::nextafter(p[5], -infinity) * consumed, -infinity);
+                    maximum_quantity = std::nextafter(std::nextafter(p[4], infinity) * consumed, infinity);
+                }
+            }
             double lower_bound = -std::numeric_limits<double>::infinity();
             for (; order < end; ++order) {
                 const auto gap = values[0][order] - sequence;
@@ -3592,7 +3601,13 @@ int f40_linear_features(std::int64_t episode, std::int64_t order, std::int64_t c
                 const auto distance = std::abs(values[1][order] - price) / p[0];
                 if (!(distance <= p[2])) continue;
                 ++full_count;
-                const auto ratio = values[2][order] / consumed;
+                const auto quantity = values[2][order];
+                if constexpr (FiniteColumns) {
+                    if (bounded && (distance > p[3] || quantity < minimum_quantity || quantity > maximum_quantity)) {
+                        continue;
+                    }
+                }
+                const auto ratio = quantity / consumed;
                 if (bounded && !(distance <= p[3] && ratio >= p[5] && ratio <= p[4])) continue;
                 const double wall = static_cast<double>(integers[3][order] - timestamp) / 1e9;
                 const double score = -0.5 * (wall / p[6]) - 0.5 * (gap / p[7]) - distance / p[8];
