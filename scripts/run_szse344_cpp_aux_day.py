@@ -383,6 +383,33 @@ def compare_production_audit(mirror, day, payloads):
         reference_sha256=reference["content_sha256"], reference_artifact=reference_artifact)
 
 
+def read_signed_reference(baseline, codes, include_old):
+    started = perf_counter()
+    stock_keys = frozenset(codes)
+    maxima, matching = {}, {}
+
+    def collect_maxima(rows):
+        for row in rows:
+            code = row["code"]
+            if code not in stock_keys:
+                continue
+            directional = row.get("mechanism_audit", {}).get("directional_maxima")
+            if directional:
+                maxima[code] = reference_opening_attribution(directional)
+            f40 = row.get("f40_matching", [])
+            bbo = row.get("bbo_matching", [])
+            if len(f40) == 1 and len(bbo) == 2:
+                matching[code] = dict(f40_episodes=f40[0]["episode_count"], f40_candidates=f40[0]["candidates"],
+                    f40_positive_edges=f40[0]["retained_candidates"], f40_matches=f40[0]["matched_edge_count"],
+                    bbo_edges=sum(item["matching_graph_edges"] for item in bbo),
+                    bbo_matches=sum(item["matched_edges"] for item in bbo))
+
+    # 三个辅助来源在面板对照时逐字段核对签收对象。
+    evidence = scientific_audits(baseline, retained_exactness=None,
+        proxy_maxima_reader=collect_maxima if include_old else None, include_auxiliary_audits=False)
+    return evidence, maxima, matching, perf_counter() - started
+
+
 def reference_day(args, staging):
     if args.reference:
         item = json.loads(args.reference.read_bytes())
@@ -431,6 +458,7 @@ def main(argv=None):
     parser.add_argument("--inject-stop-after", type=int, default=0)
     parser.add_argument("--native-workers", type=int)
     parser.add_argument("--arrow-pages", action="store_true")
+    parser.add_argument("--overlap-reference-audits", action="store_true")
     parser.add_argument("--response-budget-mib", type=int, default=2048)
     parser.add_argument("--iceberg-budget-mib", type=int, default=1024)
     parser.add_argument("--stock-workspace", action="append", type=stock_workspace_option, default=[])
@@ -449,6 +477,8 @@ def main(argv=None):
         parser.error("native worker count is used by the independent C++ stream")
     if args.arrow_pages and args.driver != "native-stream":
         parser.error("Arrow stock pages require the independent C++ stream")
+    if args.overlap_reference_audits and (args.driver != "native-stream" or not args.verify_signed_inputs):
+        parser.error("reference overlap requires signed input comparison on the native stream")
     if args.trace_input_codes and (not args.verify_signed_inputs or args.checkpoints):
         parser.error("raw multiset tracing requires signed input comparison on a fresh run")
     if args.publish_experiment and (not args.include_old or not args.verify_signed_inputs or args.sample_codes or args.checkpoints):
@@ -500,7 +530,8 @@ def main(argv=None):
     intervals = specs.consumer_required_time_intervals(["intraday_open5m_vwap0944_0945_v1"], build_labels=False)
     resources = json.loads(args.resource_config.read_bytes())
     settings = resource_settings(resources)
-    settings = replace(settings, compute_workers=min(settings.compute_workers, 16-settings.parser_threads_per_stream),
+    worker_budget = 16 - settings.parser_threads_per_stream - int(args.overlap_reference_audits)
+    settings = replace(settings, compute_workers=min(settings.compute_workers, worker_budget),
                        streaming_next_day_after_extraction=False)
     if args.native_workers is not None:
         if not 0 < args.native_workers <= settings.compute_workers:
@@ -536,13 +567,23 @@ def main(argv=None):
                 payloads[code] = dict(sources=decode_sources(encoded, day, code, old=True), **metrics)
     reused = len(payloads)
     missing = tuple(code for code in codes if code not in payloads)
+    signed_reference = None
+    signed_reference_wait_seconds = None
     if missing:
         plan = QueryPlan.for_research(day, missing, tables=TABLES, columns_by_table=FORMAL_L2_COLUMNS_BY_TABLE,
             data_time_intervals_by_table=_dated_query_intervals(day, intervals),
             range_priority_codes=tuple(code for code in stock_workspaces if code in missing))
     if missing and args.driver == "native-stream":
-        payloads.update(native_stock_stream(consumer, plan, day, frozenset(missing), settings, query,
-                                           stop_after=args.inject_stop_after, arrow_pages=args.arrow_pages))
+        with ThreadPoolExecutor(max_workers=1) as reference_pool:
+            reference_job = None
+            if args.overlap_reference_audits:
+                reference_job = reference_pool.submit(read_signed_reference, baseline, codes, args.include_old)
+            payloads.update(native_stock_stream(consumer, plan, day, frozenset(missing), settings, query,
+                                               stop_after=args.inject_stop_after, arrow_pages=args.arrow_pages))
+            if reference_job is not None:
+                wait_started = perf_counter()
+                signed_reference = reference_job.result()
+                signed_reference_wait_seconds = perf_counter() - wait_started
     elif missing:
         scheduler = DailyScheduler(settings, telemetry_sink=lambda row: query.append(asdict(row)),
                                    stop_on_failed_streaming_date=True,
@@ -634,27 +675,11 @@ def main(argv=None):
     matching_comparison = None
     method_comparison = None
     f40_comparison = None
+    signed_reference_seconds = None
     if args.verify_signed_inputs:
-        a_maxima = {}
-        a_matching = {}
-        def collect_maxima(rows):
-            for row in rows:
-                code = row["code"]
-                if code not in payloads:
-                    continue
-                directional = row.get("mechanism_audit", {}).get("directional_maxima")
-                if directional:
-                    a_maxima[code] = reference_opening_attribution(directional)
-                f40 = row.get("f40_matching", [])
-                bbo = row.get("bbo_matching", [])
-                if len(f40) == 1 and len(bbo) == 2:
-                    a_matching[code] = dict(f40_episodes=f40[0]["episode_count"], f40_candidates=f40[0]["candidates"],
-                        f40_positive_edges=f40[0]["retained_candidates"], f40_matches=f40[0]["matched_edge_count"],
-                        bbo_edges=sum(item["matching_graph_edges"] for item in bbo),
-                        bbo_matches=sum(item["matched_edges"] for item in bbo))
-        # 三个辅助来源已经按签收对象逐字段对账。
-        a_evidence = scientific_audits(baseline, retained_exactness=None,
-            proxy_maxima_reader=collect_maxima if args.include_old else None, include_auxiliary_audits=False)
+        if signed_reference is None:
+            signed_reference = read_signed_reference(baseline, codes, args.include_old)
+        a_evidence, a_maxima, a_matching, signed_reference_seconds = signed_reference
         a_inputs = {row["code"]: row["input_tables_sha256"] for row in a_evidence["exactness"]}
         if not a_inputs or len(a_inputs) != len(a_evidence["exactness"]):
             raise ValueError("signed A input evidence is empty or has repeated stock keys")
@@ -738,6 +763,9 @@ def main(argv=None):
         last_stock_packets=final_two,
         final_stock_gap_seconds=(completed_stocks[-1][0] - completed_stocks[-2][0]) if len(completed_stocks) > 1 else None,
         comparison_complete_seconds=perf_counter()-started,
+        signed_reference_seconds=signed_reference_seconds,
+        signed_reference_wait_seconds=signed_reference_wait_seconds,
+        overlap_reference_audits=args.overlap_reference_audits,
         arrow_pages=args.arrow_pages, raw_tables_persisted=False)
     atomic_write_json(root / "comparison.json", evidence)
     if args.publish_experiment:
@@ -748,6 +776,7 @@ def main(argv=None):
             if exact_panel_difference(expected, actual, model_columns):
                 raise ValueError("the original result reader returned different native experiment values")
         execution = {key: evidence[key] for key in ("date", "driver", "revision", "library_sha256", "arrow_pages",
+            "overlap_reference_audits",
             "runtime_sha256", "input_preflight_sha256", "universe_sha256", "panel_ready_seconds")}
         execution["executable_sha256"] = manifest["executable_sha256"]
         published = publish_experiment_panels(args.publish_experiment, root / "publish-stage",
