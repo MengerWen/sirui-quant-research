@@ -479,6 +479,8 @@ def main(argv=None):
     parser.add_argument("--inject-stop-after", type=int, default=0)
     parser.add_argument("--native-workers", type=int)
     parser.add_argument("--arrow-pages", action="store_true")
+    parser.add_argument("--code-range-page-size", type=int, default=80)
+    parser.add_argument("--page-density-history", type=Path)
     parser.add_argument("--overlap-reference-audits", action="store_true")
     parser.add_argument("--parallel-iceberg", action="store_true")
     parser.add_argument("--response-budget-mib", type=int, default=2048)
@@ -500,6 +502,8 @@ def main(argv=None):
         parser.error("native worker count is used by the independent C++ stream")
     if args.arrow_pages and args.driver != "native-stream":
         parser.error("Arrow stock pages require the independent C++ stream")
+    if args.code_range_page_size < 1:
+        parser.error("the initial code range must contain at least one stock")
     if args.overlap_reference_audits and (args.driver != "native-stream" or not args.verify_signed_inputs):
         parser.error("reference overlap requires signed input comparison on the native stream")
     if args.parallel_iceberg and args.driver != "native-stream":
@@ -577,6 +581,7 @@ def main(argv=None):
         reference_sha256=reference_hash, stock_keys_sha256=content_hash(codes), input_preflight=sha256(args.input_preflight),
         resource_config=sha256(args.resource_config), response_budget_mib=args.response_budget_mib,
         iceberg_budget_mib=args.iceberg_budget_mib, stock_workspace=workspace_identity,
+        **({"code_range_page_size": args.code_range_page_size} if args.code_range_page_size != 80 else {}),
         **({"arrow_pages": True} if args.arrow_pages else {}),
         **({"parallel_iceberg": True} if args.parallel_iceberg else {}))) if args.checkpoints else None
     consumer = AuxiliaryConsumer(str(core if use_binding else executable), use_binding,
@@ -604,6 +609,7 @@ def main(argv=None):
     if missing:
         plan = QueryPlan.for_research(day, missing, tables=TABLES, columns_by_table=FORMAL_L2_COLUMNS_BY_TABLE,
             data_time_intervals_by_table=_dated_query_intervals(day, intervals),
+            code_range_page_size=args.code_range_page_size, page_density_history_path=args.page_density_history,
             range_priority_codes=tuple(code for code in stock_workspaces if code in missing))
     if missing and args.driver == "native-stream":
         with ThreadPoolExecutor(max_workers=1) as reference_pool:
@@ -816,6 +822,8 @@ def main(argv=None):
         native_workers_after_extraction=settings.streaming_compute_workers_after_extraction,
         stock_workspace=workspace_identity,
         runtime_sha256=sha256(args.runtime), universe_sha256=content_hash(codes), queries=query,
+        code_range_page_size=args.code_range_page_size,
+        page_density_history=str(args.page_density_history) if args.page_density_history else None,
         stock_metrics={code: {**{key: value for key, value in row.items() if key != "sources"},
             **({"matching": row["sources"]["matching"]} if args.include_old else {})}
             for code, row in payloads.items()},
@@ -839,7 +847,7 @@ def main(argv=None):
         execution = {key: evidence[key] for key in ("date", "driver", "revision", "library_sha256", "arrow_pages",
             "overlap_reference_audits", "parallel_iceberg",
             "runtime_sha256", "input_preflight_sha256", "universe_sha256", "panel_ready_seconds",
-            "native_workers", "native_workers_after_extraction")}
+            "native_workers", "native_workers_after_extraction", "code_range_page_size", "page_density_history")}
         execution["retry_signed_inputs"] = args.retry_signed_inputs
         execution["executable_sha256"] = manifest["executable_sha256"]
         published = publish_experiment_panels(args.publish_experiment, root / "publish-stage",
