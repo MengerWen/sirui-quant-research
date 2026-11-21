@@ -174,8 +174,8 @@ class ReceiptStore:
             finalization_pending=finalize is not None,
             boundary="first source work through verified durable day COMMIT; repair stages are identified separately")
         self.write_json(base / "completion_timing.json", timing)
-        self.load(receipt["date"], "model328")
         if finalize is not None:
+            self.load(receipt["date"], "model328")
             finalize(self, receipt["date"])
             finished = clock()
             timing.update(finish_active_seconds=finished, business_wall_seconds=finished-started,
