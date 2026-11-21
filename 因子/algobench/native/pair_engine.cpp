@@ -571,19 +571,36 @@ struct CandidateAudit {
     }
 };
 
+struct CandidateQuantityInterval {
+    double rejected_lower = 0.0;
+    double accepted_upper = std::numeric_limits<double>::infinity();
+
+    bool rejects(double quantity) const { return quantity <= rejected_lower || quantity > accepted_upper; }
+
+    static CandidateQuantityInterval from_reference(double reference, double multiplier) {
+        auto lower = reference / multiplier;
+        if (lower * multiplier >= reference) lower = std::nextafter(lower, 0.0);
+        // Monotonic multiplication certifies rejection through this lower endpoint.
+        return {lower * multiplier < reference ? lower : 0.0, reference * multiplier};
+    }
+};
+using CandidateQuantityLimits = std::array<CandidateQuantityInterval, 2>;
+
 struct CandidateCursor {
     static constexpr std::int64_t clock_tick_ns = 10'000'000;
     static constexpr std::int64_t max_clock_tick = 1'000;
     CandidateStock p;
     const double* clock_seconds;
+    const CandidateQuantityLimits* quantity_limits;
     CandidateAudit* audit = nullptr;
     std::int64_t cancel = 0, offset = 0, stop;
     std::function<bool()> pause_after_row;
     std::function<bool(std::int64_t, std::int64_t, std::int64_t, std::vector<std::int64_t>&)> select_window;
     bool prepared = false, filtered = false;
     std::vector<std::int64_t> canonical_window;
-    explicit CandidateCursor(const CandidateStock& stock, const double* aligned_seconds = nullptr)
-        : p(stock), clock_seconds(aligned_seconds), stop(stock.cancels) {}
+    explicit CandidateCursor(const CandidateStock& stock, const double* aligned_seconds = nullptr,
+        const CandidateQuantityLimits* prepared_quantities = nullptr)
+        : p(stock), clock_seconds(aligned_seconds), quantity_limits(prepared_quantities), stop(stock.cancels) {}
 
     static std::uint64_t absolute_gap(std::int64_t left, std::int64_t right) {
         const auto a = static_cast<std::uint64_t>(left), b = static_cast<std::uint64_t>(right);
@@ -671,9 +688,12 @@ struct CandidateCursor {
             const auto remaining = p.floating[10][cancel];
             if constexpr (!ScalarScoreInputs) {
                 // Opening stock quantities come from bounded integer events, so positive ratios are finite.
-                if (p.quantity_fraction >= 0.0 && quantity > 0.0 && cancelled > 0.0 && remaining > 0.0
+                const bool outside = quantity > 0.0 && (quantity_limits
+                    ? quantity_limits[cancel][0].rejects(quantity) && quantity_limits[cancel][1].rejects(quantity)
+                    : p.quantity_fraction >= 0.0 && cancelled > 0.0 && remaining > 0.0
                         && std::max(quantity, cancelled) > std::min(quantity, cancelled) * quantity_band
-                        && std::max(quantity, remaining) > std::min(quantity, remaining) * quantity_band) {
+                        && std::max(quantity, remaining) > std::min(quantity, remaining) * quantity_band);
+                if (outside) {
                     ++counts[5];
                     continue;
                 }
