@@ -21162,5 +21162,1804 @@
         }
       }
     ]
+  },
+  {
+    "stage": "market-restore-final",
+    "build": {
+      "path": "/tmp/wangly-szse344-n02-20261121-01a1fa59-market-restore-final/build-r01/BUILD.json",
+      "sha256": "fd109019da8a37fc15a7bdaed4c2b7907ded8021c454627d550dc0dd5d85cc72",
+      "revision": "806acdc2c8e6133c7d4a64b2df26c78162006bdd",
+      "library_sha256": "9a2228ccc235ceec994c4b04b76c28ce86bac9b5640170fd2baa334c0d3ef723",
+      "executable_sha256": "ed7390e87fe96580dd9bb961ea9fcf64c64b213f0959a12b7fc77c324b188c63"
+    },
+    "runs": [
+      {
+        "name": "n02-market-restore-final-build-r01",
+        "path": "/home/wangly/hdd-store/outputs/sirui/algobench/reports/guard/n02-market-restore-final-build-r01_20261121T103801Z_703814676444497a84fb6380cd5a1a3e.json",
+        "sha256": "059d542d5b6c751dfd6e2422b8dbba26f99c5390c4f74121b60238742dccc927",
+        "rev": "806acdc2c8e6133c7d4a64b2df26c78162006bdd",
+        "exit_code": 0,
+        "wall": 45.921286882832646,
+        "start": 1795257482.0712788,
+        "end": 1795257527.9924898,
+        "cpu": 45.916149,
+        "peak": 982073344,
+        "swap": 0,
+        "cpu_throttled": 0,
+        "log": "/home/wangly/.local/state/sirui/szse344-n02-20261121-01a1fa59-market-restore-final/n02-market-restore-final-build-r01.log",
+        "stages": []
+      },
+      {
+        "name": "n02-market-restore-final-extreme-diagnostic-r01",
+        "path": "/home/wangly/hdd-store/outputs/sirui/algobench/reports/guard/n02-market-restore-final-extreme-diagnostic-r01_20261121T103956Z_75d6e4a0c1224ad6a9ff3ee5aa729323.json",
+        "sha256": "7be83ac1571ec51bb33541e4d54dad12969d72042bdce9ec6c9be3465b0e3cc0",
+        "rev": "806acdc2c8e6133c7d4a64b2df26c78162006bdd",
+        "exit_code": 0,
+        "wall": 347.0180225279182,
+        "start": 1795257596.623243,
+        "end": 1795257943.6412513,
+        "cpu": 1823.100287,
+        "peak": 28733161472,
+        "swap": 0,
+        "cpu_throttled": 0,
+        "log": "/home/wangly/.local/state/sirui/szse344-n02-20261121-01a1fa59-market-restore-final/n02-market-restore-final-extreme-diagnostic-r01.log",
+        "stages": [
+          "SZSE344_PAGE_COST 000002 raw_pages 5946971",
+          "SZSE344_PAGE_COST 000002 event_order 717758",
+          "SZSE344_PAGE_COST 000002 replay_plan 2445832",
+          "SZSE344_PAGE_COST 000002 score_options 40591",
+          "SZSE344_STAGE cancel_lifecycle 5496699",
+          "SZSE344_PAGE_COST 000004 raw_pages 14748113",
+          "SZSE344_STAGE aggressive 292388",
+          "SZSE344_STAGE chain 931514",
+          "SZSE344_STAGE f40 2847763",
+          "SZSE344_STAGE impact_response 3130",
+          "SZSE344_BBO_DIRECT 0 0 5072 4645",
+          "SZSE344_BBO_GRAPH 0 0 509863 697 139636 0 478 137928 0",
+          "SZSE344_STAGE bbo 979985",
+          "SZSE344_TEMPLATE_WORK 366599 697828 1176350",
+          "SZSE344_STAGE response_templates 2463783",
+          "SZSE344_PAGE_COST 002826 order_scoring 27472701",
+          "SZSE344_PAGE_COST 002826 directional_factors 220086",
+          "SZSE344_PAGE_COST 002826 proxies 2392781",
+          "SZSE344_PAGE_COST 002826 order_maxima 1190600",
+          "SZSE344_PAGE_COST 002826 matching_evidence 55422",
+          "SZSE344_PAGE_COST 002826 cancel_phase 230966",
+          "SZSE344_PAGE_COST 002826 depth 272357",
+          "SZSE344_PAGE_COST 002826 assemble_response 115683",
+          "SZSE344_PAGE_COST 002826 output_ipc 175194"
+        ],
+        "native_page_cost_ns": {
+          "aggregate": {
+            "raw_pages": 2225922149,
+            "event_order": 825089309,
+            "replay_plan": 2283818609,
+            "score_options": 28969981,
+            "order_scoring": 455933906343,
+            "directional_factors": 597663803,
+            "proxies": 16336081392,
+            "order_maxima": 3256946162,
+            "matching_evidence": 296509868,
+            "cancel_phase": 650794440,
+            "depth": 1622009309,
+            "assemble_response": 112991310,
+            "output_ipc": 589845856
+          },
+          "counts": {
+            "raw_pages": 2849,
+            "event_order": 2849,
+            "replay_plan": 2849,
+            "score_options": 2849,
+            "order_scoring": 2849,
+            "directional_factors": 2849,
+            "proxies": 2849,
+            "order_maxima": 2849,
+            "matching_evidence": 2849,
+            "cancel_phase": 2849,
+            "depth": 2849,
+            "assemble_response": 2849,
+            "output_ipc": 2849
+          },
+          "001391": {
+            "raw_pages": 355549933,
+            "event_order": 175317629,
+            "replay_plan": 343872208,
+            "score_options": 46531,
+            "order_scoring": 337958094880,
+            "directional_factors": 19931929,
+            "proxies": 1488075063,
+            "order_maxima": 288502699,
+            "matching_evidence": 6667161,
+            "cancel_phase": 42014253,
+            "depth": 140842498,
+            "assemble_response": 34953372,
+            "output_ipc": 1625012
+          }
+        },
+        "result": {
+          "path": "/tmp/wangly-szse344-n02-20261121-01a1fa59-market-restore-final/extreme-diagnostic-r01/comparison.json",
+          "sha256": "455ef39120c3aadf590a31cd10b64e26c6335fb45d8f599d5d2ff19ae119434d",
+          "date": "2024-12-30",
+          "scope": "full_pool",
+          "signed_f40_missing": 2848,
+          "signed_maxima_missing": 2837,
+          "decode_sum": 7.337812254205346,
+          "checkpoints": {
+            "identity": null,
+            "newly_scored": 2848,
+            "reused": 0
+          },
+          "last_packets": [
+            {
+              "code": "001391",
+              "factor_packet_received_seconds": 341.8082991875708
+            },
+            {
+              "code": "002826",
+              "factor_packet_received_seconds": 342.00176309235394
+            }
+          ],
+          "comparison_seconds": 344.2672017905861,
+          "accepted": true,
+          "stocks": 2848,
+          "rows": 20105685,
+          "native_sum": 484.91501622500004,
+          "pack_sum": 8.987595323473215,
+          "input_compared": 2837,
+          "source_differences": {
+            "cancel_buy": false,
+            "cancel_sell": false,
+            "depth": false,
+            "model344": false,
+            "old": false
+          },
+          "input_diff": [],
+          "input_retried": 3,
+          "f40_compared": 0,
+          "f40_different_stocks": 0,
+          "method_different_stocks": 0,
+          "match_different_stocks": 0,
+          "order_maxima_different_stocks": 0,
+          "telemetry": null,
+          "orders_read_seconds": 6.797494249418378,
+          "panel_sha256": "5ddeaa5bfa639929389f282e811f88bd9aa44999db6573f8308357ee17af06c3",
+          "signed_reference_seconds": 0.14334607124328613,
+          "signed_reference_wait_seconds": 3.5408884286880493e-06,
+          "reference_stock_index": null,
+          "panel_ready_seconds": 342.25859105214477,
+          "last_stock_ready_seconds": 342.00546617619693,
+          "stage_stock_sum_ns": {
+            "repost_nanoseconds": 44170605473,
+            "chain_nanoseconds": 42785457945,
+            "impact_response_nanoseconds": 53305861895,
+            "bbo_nanoseconds": 300835892255,
+            "response_template_nanoseconds": 32484779397,
+            "f40_candidate_nanoseconds": 39783630597,
+            "f40_graph_nanoseconds": 3968375912,
+            "f40_assignment_nanoseconds": 164324168633
+          }
+        }
+      },
+      {
+        "name": "n02-market-restore-final-interrupt-r01",
+        "path": "/home/wangly/hdd-store/outputs/sirui/algobench/reports/guard/n02-market-restore-final-interrupt-r01_20261121T104544Z_faaaf40f685d42d79f95190c9f188071.json",
+        "sha256": "5e0fb1454b4cccd25a41b767cbe84e69cfd8eabba6871974b61d11665b7c91ef",
+        "rev": "806acdc2c8e6133c7d4a64b2df26c78162006bdd",
+        "exit_code": 1,
+        "wall": 15.981814188882709,
+        "start": 1795257944.5671887,
+        "end": 1795257960.5489693,
+        "cpu": 16.071799,
+        "peak": 5182042112,
+        "swap": 0,
+        "cpu_throttled": 0,
+        "log": "/home/wangly/.local/state/sirui/szse344-n02-20261121-01a1fa59-market-restore-final/n02-market-restore-final-interrupt-r01.log",
+        "stages": []
+      },
+      {
+        "name": "n02-market-restore-final-p75-r01",
+        "path": "/home/wangly/hdd-store/outputs/sirui/algobench/reports/guard/n02-market-restore-final-p75-r01_20261121T103856Z_f38a8b7ce9ec4cd3b0df9d1f90be32a9.json",
+        "sha256": "96e61cfa326eb3d2d6fcc428eb039d61d70c4d0bb710b08f0d12a754773eb968",
+        "rev": "806acdc2c8e6133c7d4a64b2df26c78162006bdd",
+        "exit_code": 0,
+        "wall": 29.150038158521056,
+        "start": 1795257536.854158,
+        "end": 1795257566.0041323,
+        "cpu": 267.885033,
+        "peak": 5595488256,
+        "swap": 0,
+        "cpu_throttled": 0,
+        "log": "/home/wangly/.local/state/sirui/szse344-n02-20261121-01a1fa59-market-restore-final/n02-market-restore-final-p75-r01.log",
+        "stages": [],
+        "result": {
+          "path": "/tmp/wangly-szse344-n02-20261121-01a1fa59-market-restore-final/p75-r01/comparison.json",
+          "sha256": "363df2888f603ef4613deb85351b5f7b0ced53b1a37806619d117fd9cf0666d6",
+          "date": "2026-03-19",
+          "scope": "full_pool",
+          "signed_f40_missing": 0,
+          "signed_maxima_missing": 0,
+          "decode_sum": 6.531330209225416,
+          "checkpoints": {
+            "identity": null,
+            "newly_scored": 2884,
+            "reused": 0
+          },
+          "last_packets": [
+            {
+              "code": "301308",
+              "factor_packet_received_seconds": 20.360695796087384
+            },
+            {
+              "code": "300502",
+              "factor_packet_received_seconds": 20.865621503442526
+            }
+          ],
+          "comparison_seconds": 22.663845397531986,
+          "accepted": true,
+          "stocks": 2884,
+          "rows": 24219485,
+          "native_sum": 242.657370852,
+          "pack_sum": 8.670312816277146,
+          "input_compared": 2878,
+          "source_differences": {
+            "cancel_buy": false,
+            "cancel_sell": false,
+            "depth": false,
+            "model344": false,
+            "old": false
+          },
+          "input_diff": [],
+          "input_retried": 0,
+          "f40_compared": 3527548,
+          "f40_different_stocks": 0,
+          "method_different_stocks": 0,
+          "match_different_stocks": 0,
+          "order_maxima_different_stocks": 0,
+          "telemetry": null,
+          "orders_read_seconds": 8.917108617722988,
+          "panel_sha256": "7381539040f0ea847f95c01e360c6344149151e4e3dcf4e7471114a4155cf0d1",
+          "signed_reference_seconds": 0.05476695857942104,
+          "signed_reference_wait_seconds": null,
+          "reference_stock_index": {
+            "bytes": 1763374,
+            "path": "/home/wangly/hdd-store/outputs/sirui/published/szse-model328-factor-bank/szse344-cpp-20261120-01a1f4b7/native-diagnostic-n02-reference-index-p75-r01.json.gz",
+            "reference_sha256": "0c1ed9c620e809d7e5435ecefa75ed3b9e7361019e2f0655d95e5b3e9f1041f9",
+            "sha256": "24864ac00efa4f4eeec6f7760c023ebe3f5c69e6c6074fbef727bbe717b46495"
+          },
+          "panel_ready_seconds": 21.22735600359738,
+          "last_stock_ready_seconds": 20.983835875988007,
+          "stage_stock_sum_ns": {
+            "repost_nanoseconds": 33848383137,
+            "chain_nanoseconds": 43638244664,
+            "impact_response_nanoseconds": 4998582795,
+            "bbo_nanoseconds": 41688404141,
+            "response_template_nanoseconds": 21052502420,
+            "f40_candidate_nanoseconds": 23502554038,
+            "f40_graph_nanoseconds": 1643662250,
+            "f40_assignment_nanoseconds": 17097831415
+          }
+        },
+        "publication": {
+          "business_wall_seconds": 26.386901130899787,
+          "day_receipt_sha256": "31a9fc02fabf185618b385d9ddee214e4780b0d450dad8709189ee85c998762f",
+          "f40_matching_digests_sha256": "40f3637240d3b949e2c4e6a21c43cd4dd5d00611b86b60b89b8d6ccba9b2e325",
+          "order_maxima_sha256": "c05f24ddbcea64381a71ee3c244b13cb546454ae4b49ee487176dc8c75c1bb3b",
+          "root": "/home/wangly/hdd-store/outputs/sirui/published/szse-model328-factor-bank/szse344-cpp-20261120-01a1f4b7/native-panel-n02-market-restore-final-p75-r01",
+          "run_identity_sha256": "4b87aa730efbb2660cdf63f6a442bb015fa841edb2811826b4ae62afc9c7cb01",
+          "scope": "experiment_panels_and_retained_diagnostics",
+          "local_receipt": "/tmp/wangly-szse344-n02-20261121-01a1fa59-market-restore-final/p75-r01/publication.json"
+        }
+      },
+      {
+        "name": "n02-market-restore-final-p75-r02",
+        "path": "/home/wangly/hdd-store/outputs/sirui/algobench/reports/guard/n02-market-restore-final-p75-r02_20261121T103926Z_ed943fb6bb144d2eb4ca82c56c3930ff.json",
+        "sha256": "3a2e6f06ec8cbc9a3a5a2cd4769a5080b876a5895b868adb45f6a46c6364971a",
+        "rev": "806acdc2c8e6133c7d4a64b2df26c78162006bdd",
+        "exit_code": 0,
+        "wall": 28.492296563461423,
+        "start": 1795257566.9466383,
+        "end": 1795257595.438922,
+        "cpu": 263.434549,
+        "peak": 5253906432,
+        "swap": 0,
+        "cpu_throttled": 0.011126,
+        "log": "/home/wangly/.local/state/sirui/szse344-n02-20261121-01a1fa59-market-restore-final/n02-market-restore-final-p75-r02.log",
+        "stages": [],
+        "result": {
+          "path": "/tmp/wangly-szse344-n02-20261121-01a1fa59-market-restore-final/p75-r02/comparison.json",
+          "sha256": "1260a425b63e77c5c7349b5da4528b3cbc5193853e1666a4766eb7b6c0068564",
+          "date": "2026-03-19",
+          "scope": "full_pool",
+          "signed_f40_missing": 0,
+          "signed_maxima_missing": 0,
+          "decode_sum": 5.7432609517127275,
+          "checkpoints": {
+            "identity": null,
+            "newly_scored": 2884,
+            "reused": 0
+          },
+          "last_packets": [
+            {
+              "code": "301308",
+              "factor_packet_received_seconds": 20.200212072581053
+            },
+            {
+              "code": "300502",
+              "factor_packet_received_seconds": 20.5052753072232
+            }
+          ],
+          "comparison_seconds": 22.267387537285686,
+          "accepted": true,
+          "stocks": 2884,
+          "rows": 24219485,
+          "native_sum": 242.540558665,
+          "pack_sum": 7.751479960978031,
+          "input_compared": 2878,
+          "source_differences": {
+            "cancel_buy": false,
+            "cancel_sell": false,
+            "depth": false,
+            "model344": false,
+            "old": false
+          },
+          "input_diff": [],
+          "input_retried": 0,
+          "f40_compared": 3527548,
+          "f40_different_stocks": 0,
+          "method_different_stocks": 0,
+          "match_different_stocks": 0,
+          "order_maxima_different_stocks": 0,
+          "telemetry": null,
+          "orders_read_seconds": 8.795096488669515,
+          "panel_sha256": "7381539040f0ea847f95c01e360c6344149151e4e3dcf4e7471114a4155cf0d1",
+          "signed_reference_seconds": 0.061102986335754395,
+          "signed_reference_wait_seconds": null,
+          "reference_stock_index": {
+            "bytes": 1763374,
+            "path": "/home/wangly/hdd-store/outputs/sirui/published/szse-model328-factor-bank/szse344-cpp-20261120-01a1f4b7/native-diagnostic-n02-reference-index-p75-r01.json.gz",
+            "reference_sha256": "0c1ed9c620e809d7e5435ecefa75ed3b9e7361019e2f0655d95e5b3e9f1041f9",
+            "sha256": "24864ac00efa4f4eeec6f7760c023ebe3f5c69e6c6074fbef727bbe717b46495"
+          },
+          "panel_ready_seconds": 20.89000852033496,
+          "last_stock_ready_seconds": 20.63784622400999,
+          "stage_stock_sum_ns": {
+            "repost_nanoseconds": 32478519866,
+            "chain_nanoseconds": 46732877987,
+            "impact_response_nanoseconds": 4559345614,
+            "bbo_nanoseconds": 40875225159,
+            "response_template_nanoseconds": 20460016425,
+            "f40_candidate_nanoseconds": 23448902217,
+            "f40_graph_nanoseconds": 1637170195,
+            "f40_assignment_nanoseconds": 16722943443
+          }
+        },
+        "publication": {
+          "business_wall_seconds": 25.81648833863437,
+          "day_receipt_sha256": "4b17072d8718bd6274d7c6fd3039aa0b72d285f2c3f1ad0a467774a14761434d",
+          "f40_matching_digests_sha256": "40f3637240d3b949e2c4e6a21c43cd4dd5d00611b86b60b89b8d6ccba9b2e325",
+          "order_maxima_sha256": "c05f24ddbcea64381a71ee3c244b13cb546454ae4b49ee487176dc8c75c1bb3b",
+          "root": "/home/wangly/hdd-store/outputs/sirui/published/szse-model328-factor-bank/szse344-cpp-20261120-01a1f4b7/native-panel-n02-market-restore-final-p75-r02",
+          "run_identity_sha256": "6b0401520a660015b11c8e19a71f44d8cf22d5ccc8cb6ef65e571ea6c416f94b",
+          "scope": "experiment_panels_and_retained_diagnostics",
+          "local_receipt": "/tmp/wangly-szse344-n02-20261121-01a1fa59-market-restore-final/p75-r02/publication.json"
+        }
+      },
+      {
+        "name": "n02-market-restore-final-resume-r01",
+        "path": "/home/wangly/hdd-store/outputs/sirui/algobench/reports/guard/n02-market-restore-final-resume-r01_20261121T104601Z_f7770014b83b4710a1e98c502590cb7c.json",
+        "sha256": "35f83a2fc468e0904bf710bc56879f83e85e20f5765257ef29f26abba0852ba0",
+        "rev": "806acdc2c8e6133c7d4a64b2df26c78162006bdd",
+        "exit_code": 0,
+        "wall": 17.064944077283144,
+        "start": 1795257961.758147,
+        "end": 1795257978.8230712,
+        "cpu": 21.926566,
+        "peak": 5163720704,
+        "swap": 0,
+        "cpu_throttled": 0,
+        "log": "/home/wangly/.local/state/sirui/szse344-n02-20261121-01a1fa59-market-restore-final/n02-market-restore-final-resume-r01.log",
+        "stages": [],
+        "result": {
+          "path": "/tmp/wangly-szse344-n02-20261121-01a1fa59-market-restore-final/resume-r01/comparison.json",
+          "sha256": "49ce9d33fca6501e8115443cc361046108bdbd1f73f35bec5480e53da7d328ef",
+          "date": "2026-03-19",
+          "scope": "sample",
+          "signed_f40_missing": 0,
+          "signed_maxima_missing": 0,
+          "decode_sum": 0.8920754995197058,
+          "checkpoints": {
+            "identity": "425b3c2fa5ea4e0308d60f255d9826e4a3d2e8b5079220762798230df1a6b0a9",
+            "newly_scored": 2,
+            "reused": 2
+          },
+          "last_packets": [
+            {
+              "code": "002085",
+              "factor_packet_received_seconds": 0.12374432943761349
+            },
+            {
+              "code": "300164",
+              "factor_packet_received_seconds": 5.834261082112789
+            }
+          ],
+          "comparison_seconds": 14.235632160678506,
+          "accepted": true,
+          "stocks": 4,
+          "rows": 209884,
+          "native_sum": 5.214577793,
+          "pack_sum": 0.04968437924981117,
+          "input_compared": 4,
+          "source_differences": {
+            "cancel_buy": false,
+            "cancel_sell": false,
+            "depth": false,
+            "model344": false,
+            "old": false
+          },
+          "input_diff": [],
+          "input_retried": 0,
+          "f40_compared": 29301,
+          "f40_different_stocks": 0,
+          "method_different_stocks": 0,
+          "match_different_stocks": 0,
+          "order_maxima_different_stocks": 0,
+          "telemetry": null,
+          "orders_read_seconds": 0.13067894987761974,
+          "panel_sha256": "cf1c89b2bfda36d980ce6bc1907f323b6cc52b3912cc8c488e7b9a2b1d49f2d7",
+          "signed_reference_seconds": 13.088105536997318,
+          "signed_reference_wait_seconds": 6.278483591973782,
+          "reference_stock_index": null,
+          "panel_ready_seconds": 13.10049013607204,
+          "last_stock_ready_seconds": 13.093681760132313,
+          "stage_stock_sum_ns": {
+            "repost_nanoseconds": 263625273,
+            "chain_nanoseconds": 213748562,
+            "impact_response_nanoseconds": 497242292,
+            "bbo_nanoseconds": 2116687150,
+            "response_template_nanoseconds": 395889973,
+            "f40_candidate_nanoseconds": 700307920,
+            "f40_graph_nanoseconds": 79235004,
+            "f40_assignment_nanoseconds": 209140901
+          }
+        }
+      },
+      {
+        "name": "n02-market-restore-final-vector-002085-r01",
+        "path": "/home/wangly/hdd-store/outputs/sirui/algobench/reports/guard/n02-market-restore-final-vector-002085-r01_20261121T103848Z_31acd487f391424a9c4d3de1d2ff51f2.json",
+        "sha256": "3f4c7cbbd403ec009e0b752f71747e92f45330b84c3d9c80c03114a4a2966a29",
+        "rev": "806acdc2c8e6133c7d4a64b2df26c78162006bdd",
+        "exit_code": 0,
+        "wall": 3.0733732245862484,
+        "start": 1795257528.7234058,
+        "end": 1795257531.7967677,
+        "cpu": 3.030263,
+        "peak": 382115840,
+        "swap": 0,
+        "cpu_throttled": 0,
+        "log": "/home/wangly/.local/state/sirui/szse344-n02-20261121-01a1fa59-market-restore-final/n02-market-restore-final-vector-002085-r01.log",
+        "stages": [],
+        "comparison_report": {
+          "path": "/tmp/wangly-szse344-n02-20261121-01a1fa59-market-restore-final/bbo-context-002085.json",
+          "sha256": "5667f3fe0ad269797a9f0a6c570c420ff6c782be109216a7146f2db50a2afa4a",
+          "cases": {
+            "opening_bbo_matches": {
+              "budget_mib": 2048,
+              "matched": [
+                126,
+                95
+              ],
+              "native_wall_seconds": 0.02849765121936798,
+              "output_sha256": "33eac14af3731981eda6dfad210de71d3f13af86b95100675bebf6b7c1438e1f",
+              "pages": {
+                "cancel": 1,
+                "order": 1,
+                "trade": 1
+              },
+              "production_math": true,
+              "python_wall_seconds": 0.2281840182840824,
+              "retained_edges": [
+                823,
+                612
+              ],
+              "scored_orders": 4055,
+              "transitions": 226,
+              "worker_budget": 1
+            },
+            "opening_candidates": {
+              "counts": {
+                "accepted_pair_count": 1379,
+                "basic_rejected_count": 4180,
+                "gate_accepted_count": 1383,
+                "limit_price_gate_rejected_count": 0,
+                "missing_segment_rejected_count": 0,
+                "ordinary_price_unobservable_rejected_count": 0,
+                "overlap_checked_count": 1383,
+                "quantity_distance_rejected_count": 17740,
+                "quantity_unobservable_rejected_count": 0,
+                "raw_pair_count": 23303,
+                "replace_first_live_count": 478,
+                "replace_first_traded_count": 164,
+                "scanned_window_positions": 23303,
+                "segment_rejected_count": 0,
+                "special_price_unobservable_rejected_count": 0
+              },
+              "exhausted": true,
+              "frozen_gate_hash": "991d2d04d81b5770be31dbae358075191e9764c30f44e6503c94621fa22c9f71",
+              "full_enumeration_audit": false,
+              "native_wall_seconds": 0.026992572471499443,
+              "output_sha256": "0cc7ef619fe7fbf49651aaa873b01502f77469cb6bce1643ad66fce3eebf6cd8",
+              "pages": {
+                "cancel": 1,
+                "order": 1,
+                "trade": 1
+              },
+              "prepared_reference_wall_seconds": 0.07049238309264183,
+              "quote_tick_hash": "6c87f093213f8a0de662649fe057db66659f4867b16dd704a588aa2c9fbf1236",
+              "raw_tables_persisted": false,
+              "rows": 1379,
+              "scores": null
+            },
+            "opening_order_contexts": {
+              "context_columns": 28,
+              "coverage": {
+                "x01_spread_wide": 1,
+                "x02_queue_crowded": 0.9960542540073982,
+                "x03_opponent_thin": 1,
+                "x04_signed_book_imbalance": 1,
+                "x05_absolute_book_imbalance": 1,
+                "x06_passive_neartouch": 1,
+                "x07_stale_quote_250ms": 1,
+                "x08_stale_quote_1000ms": 1,
+                "x09_ofi8_align": 0.9992601726263872,
+                "x10_ofi8_oppose": 0.9992601726263872,
+                "x11_ofi32_align": 0.9992601726263872,
+                "x12_ofi32_oppose": 0.9992601726263872,
+                "x13_tradeflow8_align": 0.9992601726263872,
+                "x14_tradeflow8_oppose": 0.9992601726263872,
+                "x15_aggressive": 1,
+                "x16_depth_consuming": 1,
+                "x17_multilevel_sweep": 1,
+                "x18_instant_fill": 1,
+                "x19_trend8_align": 0.9992601726263872,
+                "x20_trend8_oppose": 0.9992601726263872,
+                "x21_trend32_align": 0.9992601726263872,
+                "x22_trend32_oppose": 0.9992601726263872,
+                "x23_short_volatility": 0.9992601726263872,
+                "x24_recent_jump": 0.9992601726263872,
+                "x25_common_book_frontloaded": 1,
+                "x26_relative_book_frontloaded": 1,
+                "x27_relative_best_depth": 1,
+                "x28_absolute_best_depth": 1
+              },
+              "depth_scale": 19900,
+              "f63_scale_comparison": {
+                "changed_contexts": 904,
+                "current_scale": 2.8853900817779268,
+                "orders": 4055,
+                "reference_scale": 1,
+                "reference_scale_sha256": "0ee6a79119561e35a70cc6d39f7b158157ba586bfb36c495dbd15f1535a36ad4"
+              },
+              "native_wall_seconds": 0.04257714003324509,
+              "orders": 4055,
+              "output_sha256": "75feeac09c94f98de7b77452170da94122f1fac8753bfb1ed5c63f84fb69939c",
+              "pages": {
+                "cancel": 1,
+                "order": 1,
+                "trade": 1
+              },
+              "python_wall_seconds": 0.30218543112277985
+            }
+          }
+        }
+      },
+      {
+        "name": "n02-market-restore-final-vector-300658-r01",
+        "path": "/home/wangly/hdd-store/outputs/sirui/algobench/reports/guard/n02-market-restore-final-vector-300658-r01_20261121T103852Z_b77c6d3303b446b89c452a4d0f8a8070.json",
+        "sha256": "936ef1cd67fef174c5876e68c421b557d19759b5774456e017071e5f4991b5e9",
+        "rev": "806acdc2c8e6133c7d4a64b2df26c78162006bdd",
+        "exit_code": 0,
+        "wall": 3.3128181286156178,
+        "start": 1795257532.8069081,
+        "end": 1795257536.1197114,
+        "cpu": 3.262104,
+        "peak": 425799680,
+        "swap": 0,
+        "cpu_throttled": 0,
+        "log": "/home/wangly/.local/state/sirui/szse344-n02-20261121-01a1fa59-market-restore-final/n02-market-restore-final-vector-300658-r01.log",
+        "stages": [],
+        "comparison_report": {
+          "path": "/tmp/wangly-szse344-n02-20261121-01a1fa59-market-restore-final/bbo-context-300658.json",
+          "sha256": "ef9384fb6043e0f7da96da1d7b371536f55b1a0db2623f4538092a45f70b8bdf",
+          "cases": {
+            "opening_bbo_matches": {
+              "budget_mib": 2048,
+              "matched": [
+                502,
+                510
+              ],
+              "native_wall_seconds": 0.036260396242141724,
+              "output_sha256": "57e62e26a9cfe7b3406c3bd878d8203f95b750855190e9b4ae0d4df64134fea4",
+              "pages": {
+                "cancel": 1,
+                "order": 1,
+                "trade": 1
+              },
+              "production_math": true,
+              "python_wall_seconds": 0.32247834652662277,
+              "retained_edges": [
+                8607,
+                8655
+              ],
+              "scored_orders": 5479,
+              "transitions": 946,
+              "worker_budget": 1
+            },
+            "opening_candidates": {
+              "counts": {
+                "accepted_pair_count": 4096,
+                "basic_rejected_count": 2651,
+                "gate_accepted_count": 4113,
+                "limit_price_gate_rejected_count": 0,
+                "missing_segment_rejected_count": 0,
+                "ordinary_price_unobservable_rejected_count": 0,
+                "overlap_checked_count": 4113,
+                "quantity_distance_rejected_count": 38139,
+                "quantity_unobservable_rejected_count": 0,
+                "raw_pair_count": 44903,
+                "replace_first_live_count": 1289,
+                "replace_first_traded_count": 623,
+                "scanned_window_positions": 44903,
+                "segment_rejected_count": 0,
+                "special_price_unobservable_rejected_count": 0
+              },
+              "exhausted": false,
+              "frozen_gate_hash": "991d2d04d81b5770be31dbae358075191e9764c30f44e6503c94621fa22c9f71",
+              "full_enumeration_audit": false,
+              "native_wall_seconds": 0.03385345637798309,
+              "output_sha256": "41c3614a617dc0cb2e5dec9ab7cee461bc0dad427929855cbeea7bba35a606ba",
+              "pages": {
+                "cancel": 1,
+                "order": 1,
+                "trade": 1
+              },
+              "prepared_reference_wall_seconds": 0.07657882757484913,
+              "quote_tick_hash": "a31731f62043ad2d83310dc53a523adf42ebb7980993e6880aa0e21aa7afca6c",
+              "raw_tables_persisted": false,
+              "rows": 4096,
+              "scores": null
+            },
+            "opening_order_contexts": {
+              "context_columns": 28,
+              "coverage": {
+                "x01_spread_wide": 1,
+                "x02_queue_crowded": 0.9983573644825698,
+                "x03_opponent_thin": 1,
+                "x04_signed_book_imbalance": 1,
+                "x05_absolute_book_imbalance": 1,
+                "x06_passive_neartouch": 1,
+                "x07_stale_quote_250ms": 1,
+                "x08_stale_quote_1000ms": 1,
+                "x09_ofi8_align": 0.9987223945975543,
+                "x10_ofi8_oppose": 0.9987223945975543,
+                "x11_ofi32_align": 0.9961671837926629,
+                "x12_ofi32_oppose": 0.9961671837926629,
+                "x13_tradeflow8_align": 0.9987223945975543,
+                "x14_tradeflow8_oppose": 0.9987223945975543,
+                "x15_aggressive": 1,
+                "x16_depth_consuming": 1,
+                "x17_multilevel_sweep": 1,
+                "x18_instant_fill": 1,
+                "x19_trend8_align": 0.9987223945975543,
+                "x20_trend8_oppose": 0.9987223945975543,
+                "x21_trend32_align": 0.9961671837926629,
+                "x22_trend32_oppose": 0.9961671837926629,
+                "x23_short_volatility": 0.9987223945975543,
+                "x24_recent_jump": 0.9987223945975543,
+                "x25_common_book_frontloaded": 1,
+                "x26_relative_book_frontloaded": 1,
+                "x27_relative_best_depth": 1,
+                "x28_absolute_best_depth": 1
+              },
+              "depth_scale": 5100,
+              "f63_scale_comparison": {
+                "changed_contexts": 1846,
+                "current_scale": 2.8853900817779268,
+                "orders": 5479,
+                "reference_scale": 1,
+                "reference_scale_sha256": "9fd2fd7e7b974bfcdf34082118a29ebbfe57f8b89c4ba392c8260521420e5af6"
+              },
+              "native_wall_seconds": 0.04133770801126957,
+              "orders": 5479,
+              "output_sha256": "596a3a924657d387d1e486fa9dee72a71b2bdca6c7e184cf38067ec5def7995c",
+              "pages": {
+                "cancel": 1,
+                "order": 1,
+                "trade": 1
+              },
+              "python_wall_seconds": 0.3429142441600561
+            }
+          }
+        }
+      },
+      {
+        "name": "n02-market-restore-final-verify-resume-r01",
+        "path": "/home/wangly/hdd-store/outputs/sirui/algobench/reports/guard/n02-market-restore-final-verify-resume-r01_20261121T104619Z_e6693f0e126f42d3921bd165ea59e2c8.json",
+        "sha256": "00f85b759a0fbeb63f02dcc2a7e8f39557f0a6c8f9355f5453e6f9bb75763b51",
+        "rev": "806acdc2c8e6133c7d4a64b2df26c78162006bdd",
+        "exit_code": 0,
+        "wall": 17.565250957384706,
+        "start": 1795257979.78873,
+        "end": 1795257997.3539386,
+        "cpu": 16.919293,
+        "peak": 5054476288,
+        "swap": 0,
+        "cpu_throttled": 0,
+        "log": "/home/wangly/.local/state/sirui/szse344-n02-20261121-01a1fa59-market-restore-final/n02-market-restore-final-verify-resume-r01.log",
+        "stages": [],
+        "result": {
+          "path": "/tmp/wangly-szse344-n02-20261121-01a1fa59-market-restore-final/verify-resume-r01/comparison.json",
+          "sha256": "b6fbfc9daa6a569ddfc76d45f662a792838d54fc947d119de3528d5acbe95c2e",
+          "date": "2026-03-19",
+          "scope": "sample",
+          "signed_f40_missing": 0,
+          "signed_maxima_missing": 0,
+          "decode_sum": 0.8920754995197058,
+          "checkpoints": {
+            "identity": "425b3c2fa5ea4e0308d60f255d9826e4a3d2e8b5079220762798230df1a6b0a9",
+            "newly_scored": 0,
+            "reused": 4
+          },
+          "last_packets": [],
+          "comparison_seconds": 14.536307213827968,
+          "accepted": true,
+          "stocks": 4,
+          "rows": 209884,
+          "native_sum": 5.214577793,
+          "pack_sum": 0.04968437924981117,
+          "input_compared": 4,
+          "source_differences": {
+            "cancel_buy": false,
+            "cancel_sell": false,
+            "depth": false,
+            "model344": false,
+            "old": false
+          },
+          "input_diff": [],
+          "input_retried": 0,
+          "f40_compared": 29301,
+          "f40_different_stocks": 0,
+          "method_different_stocks": 0,
+          "match_different_stocks": 0,
+          "order_maxima_different_stocks": 0,
+          "telemetry": null,
+          "orders_read_seconds": null,
+          "panel_sha256": "cf1c89b2bfda36d980ce6bc1907f323b6cc52b3912cc8c488e7b9a2b1d49f2d7",
+          "signed_reference_seconds": 12.898753084242344,
+          "signed_reference_wait_seconds": null,
+          "reference_stock_index": null,
+          "panel_ready_seconds": 0.0801734272390604,
+          "last_stock_ready_seconds": 0.07450894080102444,
+          "stage_stock_sum_ns": {
+            "repost_nanoseconds": 263625273,
+            "chain_nanoseconds": 213748562,
+            "impact_response_nanoseconds": 497242292,
+            "bbo_nanoseconds": 2116687150,
+            "response_template_nanoseconds": 395889973,
+            "f40_candidate_nanoseconds": 700307920,
+            "f40_graph_nanoseconds": 79235004,
+            "f40_assignment_nanoseconds": 209140901
+          }
+        }
+      },
+      {
+        "name": "n02-score-views-extreme-retained-r01",
+        "path": "/home/wangly/hdd-store/outputs/sirui/algobench/reports/guard/n02-score-views-extreme-retained-r01_20261121T103759Z_9a28fa7655e34dda8316c25cc30bbb4e.json",
+        "sha256": "4aad5bdfcffe036bbdc38c37fd4f0ab7cb9a1db300d69ccb9077c7bb01a3e972",
+        "rev": "806acdc2c8e6133c7d4a64b2df26c78162006bdd",
+        "exit_code": 0,
+        "wall": 1.3005106523633003,
+        "start": 1795257479.8911736,
+        "end": 1795257481.1916614,
+        "cpu": 0.698406,
+        "peak": 210575360,
+        "swap": 0,
+        "cpu_throttled": 0,
+        "log": "/home/wangly/.local/state/sirui/szse344-n02-20261121-01a1fa59-market-restore-final/n02-score-views-extreme-retained-r01.log",
+        "stages": [],
+        "auxiliary_evidence": {
+          "path": "/tmp/wangly-szse344-n02-20261121-01a1fa59-market-restore-final/extreme-diagnostic-receipt.json",
+          "sha256": "20a2376a1eb096134cc8286f133281cb36cc0513e60a588cc9c420d236997ca2",
+          "record": {
+            "schema": "szse344-experiment-diagnostic-storage-v1",
+            "date": "2024-12-30",
+            "candidate_revision": "ab6eb9092de1e429fcb718337a8066ced27ce217",
+            "coverage": "full_pool",
+            "scope": "stored_readable_experiment_diagnostic",
+            "original_computation_receipt": "n02-score-views-extreme-diagnostic-r01",
+            "inputs_exact": true,
+            "panel_exact": true,
+            "signed_f40_stocks": 0,
+            "signed_maxima_stocks": 0,
+            "artifacts": {
+              "model344.parquet": {
+                "path": "/home/wangly/hdd-store/outputs/sirui/published/szse-model328-factor-bank/szse344-cpp-20261120-01a1f4b7/native-diagnostic-n02-extreme-score-views-r01/model344.parquet",
+                "sha256": "5ddeaa5bfa639929389f282e811f88bd9aa44999db6573f8308357ee17af06c3",
+                "bytes": 9227722
+              },
+              "comparison.json": {
+                "path": "/home/wangly/hdd-store/outputs/sirui/published/szse-model328-factor-bank/szse344-cpp-20261120-01a1f4b7/native-diagnostic-n02-extreme-score-views-r01/comparison.json",
+                "sha256": "4c69462099e220d36eb0461daa99cf4874f19c88a3d50720c1c1c6af3e93c508",
+                "bytes": 7993511
+              },
+              "production-audit.json": {
+                "path": "/home/wangly/hdd-store/outputs/sirui/published/szse-model328-factor-bank/szse344-cpp-20261120-01a1f4b7/native-diagnostic-n02-extreme-score-views-r01/production-audit.json",
+                "sha256": "133aa7279ab2268f6011e40c7df28c3a3fe7f096cc6b6a783aeeaf8a702b4856",
+                "bytes": 583922
+              },
+              "old-f40-matching-digests.json": {
+                "path": "/home/wangly/hdd-store/outputs/sirui/published/szse-model328-factor-bank/szse344-cpp-20261120-01a1f4b7/native-diagnostic-n02-extreme-score-views-r01/old-f40-matching-digests.json",
+                "sha256": "8cf9c01358b477390fd847e2d495c7c1fc3a85c89b8b3c6940b02e04bf873d3c",
+                "bytes": 330929
+              },
+              "old-order-maxima.parquet": {
+                "path": "/home/wangly/hdd-store/outputs/sirui/published/szse-model328-factor-bank/szse344-cpp-20261120-01a1f4b7/native-diagnostic-n02-extreme-score-views-r01/old-order-maxima.parquet",
+                "sha256": "7bd7f8966d8566d06a42254d062a70be8937886984a50100df848e299e6cce6a",
+                "bytes": 2149657
+              }
+            },
+            "publication_readback_seconds": 0.9897050186991692
+          }
+        }
+      }
+    ]
+  },
+  {
+    "stage": "f40-ratio-bounds",
+    "build": {
+      "path": "/tmp/wangly-szse344-n02-20261121-01a1fa59-f40-ratio-bounds/build-r01/BUILD.json",
+      "sha256": "7724500a8b486f0a8170deaf0429dfd3b8a38824a4338037f1f47b957a85fe26",
+      "revision": "e0a1c9c6d73b2b4d39c1e2906dffc35a311dc0e7",
+      "library_sha256": "bff52a08d74974af5e2f57f9ac59f529452a7478f598e190cc9835340b42f526",
+      "executable_sha256": "ed7390e87fe96580dd9bb961ea9fcf64c64b213f0959a12b7fc77c324b188c63"
+    },
+    "runs": [
+      {
+        "name": "n02-f40-ratio-bounds-build-r01",
+        "path": "/home/wangly/hdd-store/outputs/sirui/algobench/reports/guard/n02-f40-ratio-bounds-build-r01_20261121T104643Z_11815ff873604bcf869be04a0077dfd7.json",
+        "sha256": "c346f0ea78578b8515c32c0b4bd7e89938151f900d74940c18cded68381fe8a8",
+        "rev": "e0a1c9c6d73b2b4d39c1e2906dffc35a311dc0e7",
+        "exit_code": 0,
+        "wall": 46.21630487591028,
+        "start": 1795258003.8420916,
+        "end": 1795258050.0583785,
+        "cpu": 46.183712,
+        "peak": 986107904,
+        "swap": 0,
+        "cpu_throttled": 0,
+        "log": "/home/wangly/.local/state/sirui/szse344-n02-20261121-01a1fa59-f40-ratio-bounds/n02-f40-ratio-bounds-build-r01.log",
+        "stages": []
+      },
+      {
+        "name": "n02-f40-ratio-bounds-extreme-diagnostic-r01",
+        "path": "/home/wangly/hdd-store/outputs/sirui/algobench/reports/guard/n02-f40-ratio-bounds-extreme-diagnostic-r01_20261121T104846Z_ee78d7e3e2c64b8191b404de65f31345.json",
+        "sha256": "bf393ab19c6d1089a3caf67e750178e1ac61081a407ec9edebdab0a43bfa2f90",
+        "rev": "e0a1c9c6d73b2b4d39c1e2906dffc35a311dc0e7",
+        "exit_code": 0,
+        "wall": 346.1926877349615,
+        "start": 1795258126.605775,
+        "end": 1795258472.7984283,
+        "cpu": 1822.285189,
+        "peak": 28974727168,
+        "swap": 0,
+        "cpu_throttled": 0,
+        "log": "/home/wangly/.local/state/sirui/szse344-n02-20261121-01a1fa59-f40-ratio-bounds/n02-f40-ratio-bounds-extreme-diagnostic-r01.log",
+        "stages": [
+          "SZSE344_PAGE_COST 000007 raw_pages 2963376",
+          "SZSE344_PAGE_COST 000007 event_order 122193",
+          "SZSE344_PAGE_COST 000007 replay_plan 256216",
+          "SZSE344_PAGE_COST 000007 score_options 27401",
+          "SZSE344_PAGE_COST 000002 raw_pages 9917353",
+          "SZSE344_STAGE cancel_lifecycle 592815",
+          "SZSE344_STAGE aggressive 267077",
+          "SZSE344_STAGE chain 888233",
+          "SZSE344_STAGE f40 2842392",
+          "SZSE344_STAGE impact_response 2551",
+          "SZSE344_BBO_DIRECT 0 0 5072 4645",
+          "SZSE344_BBO_GRAPH 0 0 500263 697 139636 0 478 137928 0",
+          "SZSE344_STAGE bbo 961964",
+          "SZSE344_TEMPLATE_WORK 366650 694567 1219711",
+          "SZSE344_STAGE response_templates 2510524",
+          "SZSE344_PAGE_COST 002826 order_scoring 27289897",
+          "SZSE344_PAGE_COST 002826 directional_factors 179335",
+          "SZSE344_PAGE_COST 002826 proxies 2404581",
+          "SZSE344_PAGE_COST 002826 order_maxima 1212291",
+          "SZSE344_PAGE_COST 002826 matching_evidence 54342",
+          "SZSE344_PAGE_COST 002826 cancel_phase 219225",
+          "SZSE344_PAGE_COST 002826 depth 257857",
+          "SZSE344_PAGE_COST 002826 assemble_response 46201",
+          "SZSE344_PAGE_COST 002826 output_ipc 166084"
+        ],
+        "native_page_cost_ns": {
+          "aggregate": {
+            "raw_pages": 2351539768,
+            "event_order": 805440195,
+            "replay_plan": 2230196921,
+            "score_options": 28807963,
+            "order_scoring": 448258501359,
+            "directional_factors": 597714171,
+            "proxies": 16213956131,
+            "order_maxima": 3236653122,
+            "matching_evidence": 314766466,
+            "cancel_phase": 635677411,
+            "depth": 1611394454,
+            "assemble_response": 103986741,
+            "output_ipc": 765211622
+          },
+          "counts": {
+            "raw_pages": 2849,
+            "event_order": 2849,
+            "replay_plan": 2849,
+            "score_options": 2849,
+            "order_scoring": 2849,
+            "directional_factors": 2849,
+            "proxies": 2849,
+            "order_maxima": 2849,
+            "matching_evidence": 2849,
+            "cancel_phase": 2849,
+            "depth": 2849,
+            "assemble_response": 2849,
+            "output_ipc": 2849
+          },
+          "001391": {
+            "raw_pages": 381454814,
+            "event_order": 157754239,
+            "replay_plan": 308527022,
+            "score_options": 29280,
+            "order_scoring": 337739702209,
+            "directional_factors": 20480703,
+            "proxies": 1504627115,
+            "order_maxima": 288199012,
+            "matching_evidence": 5454289,
+            "cancel_phase": 41231944,
+            "depth": 130660937,
+            "assemble_response": 35766214,
+            "output_ipc": 1671513
+          }
+        },
+        "result": {
+          "path": "/tmp/wangly-szse344-n02-20261121-01a1fa59-f40-ratio-bounds/extreme-diagnostic-r01/comparison.json",
+          "sha256": "aca08c45fa44384aaed58253deefd5b328757dda00eb4d8012c595d47b20672e",
+          "date": "2024-12-30",
+          "scope": "full_pool",
+          "signed_f40_missing": 2848,
+          "signed_maxima_missing": 2837,
+          "decode_sum": 6.9242930971086025,
+          "checkpoints": {
+            "identity": null,
+            "newly_scored": 2848,
+            "reused": 0
+          },
+          "last_packets": [
+            {
+              "code": "001391",
+              "factor_packet_received_seconds": 341.4407631717622
+            },
+            {
+              "code": "002826",
+              "factor_packet_received_seconds": 341.6369183193892
+            }
+          ],
+          "comparison_seconds": 343.55527334474027,
+          "accepted": true,
+          "stocks": 2848,
+          "rows": 20105685,
+          "native_sum": 477.34471688499997,
+          "pack_sum": 8.736268699169159,
+          "input_compared": 2837,
+          "source_differences": {
+            "cancel_buy": false,
+            "cancel_sell": false,
+            "depth": false,
+            "model344": false,
+            "old": false
+          },
+          "input_diff": [],
+          "input_retried": 3,
+          "f40_compared": 0,
+          "f40_different_stocks": 0,
+          "method_different_stocks": 0,
+          "match_different_stocks": 0,
+          "order_maxima_different_stocks": 0,
+          "telemetry": null,
+          "orders_read_seconds": 6.796480871737003,
+          "panel_sha256": "5ddeaa5bfa639929389f282e811f88bd9aa44999db6573f8308357ee17af06c3",
+          "signed_reference_seconds": 0.16290523298084736,
+          "signed_reference_wait_seconds": 1.2069940567016602e-05,
+          "reference_stock_index": null,
+          "panel_ready_seconds": 341.9075851365924,
+          "last_stock_ready_seconds": 341.6404709517956,
+          "stage_stock_sum_ns": {
+            "repost_nanoseconds": 43860282150,
+            "chain_nanoseconds": 38877152218,
+            "impact_response_nanoseconds": 51745335215,
+            "bbo_nanoseconds": 300332293803,
+            "response_template_nanoseconds": 32591790591,
+            "f40_candidate_nanoseconds": 35709524438,
+            "f40_graph_nanoseconds": 3795999294,
+            "f40_assignment_nanoseconds": 166856182705
+          }
+        }
+      },
+      {
+        "name": "n02-f40-ratio-bounds-native-tests-r01",
+        "path": "/home/wangly/hdd-store/outputs/sirui/algobench/reports/guard/n02-f40-ratio-bounds-native-tests-r01_20261121T104737Z_81c6439a8ce247ccae601a52e3fb1a3b.json",
+        "sha256": "8f56317b3f45e38a7c44333e8abd857fe1dd282d9714eb06946f2f9fe26cd0e1",
+        "rev": "e0a1c9c6d73b2b4d39c1e2906dffc35a311dc0e7",
+        "exit_code": 0,
+        "wall": 1.4319319762289524,
+        "start": 1795258058.0417626,
+        "end": 1795258059.4736817,
+        "cpu": 1.429191,
+        "peak": 171253760,
+        "swap": 0,
+        "cpu_throttled": 0,
+        "log": "/home/wangly/.local/state/sirui/szse344-n02-20261121-01a1fa59-f40-ratio-bounds/n02-f40-ratio-bounds-native-tests-r01.log",
+        "stages": []
+      },
+      {
+        "name": "n02-f40-ratio-bounds-p75-r01",
+        "path": "/home/wangly/hdd-store/outputs/sirui/algobench/reports/guard/n02-f40-ratio-bounds-p75-r01_20261121T104748Z_204ab78777fb4324ab3bbcd5d8d7669e.json",
+        "sha256": "2d1f4dd7e1ea74f78c582273f19a9d6accf78103b229142b6c58bd18f73e08c9",
+        "rev": "e0a1c9c6d73b2b4d39c1e2906dffc35a311dc0e7",
+        "exit_code": 0,
+        "wall": 29.211455723270774,
+        "start": 1795258068.7969763,
+        "end": 1795258098.0083985,
+        "cpu": 266.140532,
+        "peak": 5277945856,
+        "swap": 0,
+        "cpu_throttled": 0,
+        "log": "/home/wangly/.local/state/sirui/szse344-n02-20261121-01a1fa59-f40-ratio-bounds/n02-f40-ratio-bounds-p75-r01.log",
+        "stages": [],
+        "result": {
+          "path": "/tmp/wangly-szse344-n02-20261121-01a1fa59-f40-ratio-bounds/p75-r01/comparison.json",
+          "sha256": "237292888292bb4f1b85350920c10ed9c0ca73653f69bbc79d2bc3deb211ca90",
+          "date": "2026-03-19",
+          "scope": "full_pool",
+          "signed_f40_missing": 0,
+          "signed_maxima_missing": 0,
+          "decode_sum": 6.601079970598221,
+          "checkpoints": {
+            "identity": null,
+            "newly_scored": 2884,
+            "reused": 0
+          },
+          "last_packets": [
+            {
+              "code": "301308",
+              "factor_packet_received_seconds": 20.15318833105266
+            },
+            {
+              "code": "300502",
+              "factor_packet_received_seconds": 20.96284745633602
+            }
+          ],
+          "comparison_seconds": 22.818336883559823,
+          "accepted": true,
+          "stocks": 2884,
+          "rows": 24219485,
+          "native_sum": 239.98534762,
+          "pack_sum": 8.8010269459337,
+          "input_compared": 2878,
+          "source_differences": {
+            "cancel_buy": false,
+            "cancel_sell": false,
+            "depth": false,
+            "model344": false,
+            "old": false
+          },
+          "input_diff": [],
+          "input_retried": 0,
+          "f40_compared": 3527548,
+          "f40_different_stocks": 0,
+          "method_different_stocks": 0,
+          "match_different_stocks": 0,
+          "order_maxima_different_stocks": 0,
+          "telemetry": null,
+          "orders_read_seconds": 9.213824624195695,
+          "panel_sha256": "7381539040f0ea847f95c01e360c6344149151e4e3dcf4e7471114a4155cf0d1",
+          "signed_reference_seconds": 0.0617867074906826,
+          "signed_reference_wait_seconds": null,
+          "reference_stock_index": {
+            "bytes": 1763374,
+            "path": "/home/wangly/hdd-store/outputs/sirui/published/szse-model328-factor-bank/szse344-cpp-20261120-01a1f4b7/native-diagnostic-n02-reference-index-p75-r01.json.gz",
+            "reference_sha256": "0c1ed9c620e809d7e5435ecefa75ed3b9e7361019e2f0655d95e5b3e9f1041f9",
+            "sha256": "24864ac00efa4f4eeec6f7760c023ebe3f5c69e6c6074fbef727bbe717b46495"
+          },
+          "panel_ready_seconds": 21.401221822947264,
+          "last_stock_ready_seconds": 21.104182615876198,
+          "stage_stock_sum_ns": {
+            "repost_nanoseconds": 33304817877,
+            "chain_nanoseconds": 46108287611,
+            "impact_response_nanoseconds": 4480769078,
+            "bbo_nanoseconds": 40740531099,
+            "response_template_nanoseconds": 20566006242,
+            "f40_candidate_nanoseconds": 20420974691,
+            "f40_graph_nanoseconds": 1591869947,
+            "f40_assignment_nanoseconds": 17291208960
+          }
+        },
+        "publication": {
+          "business_wall_seconds": 26.18774275109172,
+          "day_receipt_sha256": "f33e65073f9894b6e59c995923a92f1f838277ea8337fc06c4a6a7cd6d7d78ea",
+          "f40_matching_digests_sha256": "40f3637240d3b949e2c4e6a21c43cd4dd5d00611b86b60b89b8d6ccba9b2e325",
+          "order_maxima_sha256": "c05f24ddbcea64381a71ee3c244b13cb546454ae4b49ee487176dc8c75c1bb3b",
+          "root": "/home/wangly/hdd-store/outputs/sirui/published/szse-model328-factor-bank/szse344-cpp-20261120-01a1f4b7/native-panel-n02-f40-ratio-bounds-p75-r01",
+          "run_identity_sha256": "1d0fd0fa5bbb53292241258dc6fd94b866d320b6fe7bb84b9b10b902abf4f7b0",
+          "scope": "experiment_panels_and_retained_diagnostics",
+          "local_receipt": "/tmp/wangly-szse344-n02-20261121-01a1fa59-f40-ratio-bounds/p75-r01/publication.json"
+        }
+      },
+      {
+        "name": "n02-f40-ratio-bounds-p75-r02",
+        "path": "/home/wangly/hdd-store/outputs/sirui/algobench/reports/guard/n02-f40-ratio-bounds-p75-r02_20261121T104818Z_8e6f1f6de8f64381ae57ae7930f306d3.json",
+        "sha256": "947e7c137aedc09901c6541f40a8c8069435e686e1ca321d0fd3e25ed3eb0b03",
+        "rev": "e0a1c9c6d73b2b4d39c1e2906dffc35a311dc0e7",
+        "exit_code": 0,
+        "wall": 26.570159904658794,
+        "start": 1795258098.9113767,
+        "end": 1795258125.4815242,
+        "cpu": 245.01446,
+        "peak": 5151014912,
+        "swap": 0,
+        "cpu_throttled": 0.024928,
+        "log": "/home/wangly/.local/state/sirui/szse344-n02-20261121-01a1fa59-f40-ratio-bounds/n02-f40-ratio-bounds-p75-r02.log",
+        "stages": [],
+        "result": {
+          "path": "/tmp/wangly-szse344-n02-20261121-01a1fa59-f40-ratio-bounds/p75-r02/comparison.json",
+          "sha256": "3b95bdcccaba96705074c77c5c7f65d2490fd6a4721628b0f2e13f1489b87d69",
+          "date": "2026-03-19",
+          "scope": "full_pool",
+          "signed_f40_missing": 0,
+          "signed_maxima_missing": 0,
+          "decode_sum": 6.040675695985556,
+          "checkpoints": {
+            "identity": null,
+            "newly_scored": 2884,
+            "reused": 0
+          },
+          "last_packets": [
+            {
+              "code": "301308",
+              "factor_packet_received_seconds": 18.04489106684923
+            },
+            {
+              "code": "300502",
+              "factor_packet_received_seconds": 18.378576701506972
+            }
+          ],
+          "comparison_seconds": 20.12451358139515,
+          "accepted": true,
+          "stocks": 2884,
+          "rows": 24219485,
+          "native_sum": 215.440890198,
+          "pack_sum": 8.507580790668726,
+          "input_compared": 2878,
+          "source_differences": {
+            "cancel_buy": false,
+            "cancel_sell": false,
+            "depth": false,
+            "model344": false,
+            "old": false
+          },
+          "input_diff": [],
+          "input_retried": 0,
+          "f40_compared": 3527548,
+          "f40_different_stocks": 0,
+          "method_different_stocks": 0,
+          "match_different_stocks": 0,
+          "order_maxima_different_stocks": 0,
+          "telemetry": null,
+          "orders_read_seconds": 8.819612585008144,
+          "panel_sha256": "7381539040f0ea847f95c01e360c6344149151e4e3dcf4e7471114a4155cf0d1",
+          "signed_reference_seconds": 0.057871388271450996,
+          "signed_reference_wait_seconds": null,
+          "reference_stock_index": {
+            "bytes": 1763374,
+            "path": "/home/wangly/hdd-store/outputs/sirui/published/szse-model328-factor-bank/szse344-cpp-20261120-01a1f4b7/native-diagnostic-n02-reference-index-p75-r01.json.gz",
+            "reference_sha256": "0c1ed9c620e809d7e5435ecefa75ed3b9e7361019e2f0655d95e5b3e9f1041f9",
+            "sha256": "24864ac00efa4f4eeec6f7760c023ebe3f5c69e6c6074fbef727bbe717b46495"
+          },
+          "panel_ready_seconds": 18.76006029546261,
+          "last_stock_ready_seconds": 18.495829567313194,
+          "stage_stock_sum_ns": {
+            "repost_nanoseconds": 31957426322,
+            "chain_nanoseconds": 33280889905,
+            "impact_response_nanoseconds": 4352162167,
+            "bbo_nanoseconds": 38240515897,
+            "response_template_nanoseconds": 20196475145,
+            "f40_candidate_nanoseconds": 19406574517,
+            "f40_graph_nanoseconds": 1582588695,
+            "f40_assignment_nanoseconds": 16677689763
+          }
+        },
+        "publication": {
+          "business_wall_seconds": 23.976449839770794,
+          "day_receipt_sha256": "93d4d147638602f66aba47db3cd4004314d5e18499b50dbf55424275bf73b9a0",
+          "f40_matching_digests_sha256": "40f3637240d3b949e2c4e6a21c43cd4dd5d00611b86b60b89b8d6ccba9b2e325",
+          "order_maxima_sha256": "c05f24ddbcea64381a71ee3c244b13cb546454ae4b49ee487176dc8c75c1bb3b",
+          "root": "/home/wangly/hdd-store/outputs/sirui/published/szse-model328-factor-bank/szse344-cpp-20261120-01a1f4b7/native-panel-n02-f40-ratio-bounds-p75-r02",
+          "run_identity_sha256": "adbbb12e7eba4ad45eed55f725bfdb275d17d9d4ee9ac46bd8a5250ab33086f7",
+          "scope": "experiment_panels_and_retained_diagnostics",
+          "local_receipt": "/tmp/wangly-szse344-n02-20261121-01a1fa59-f40-ratio-bounds/p75-r02/publication.json"
+        }
+      },
+      {
+        "name": "n02-f40-ratio-bounds-pair-build-r01",
+        "path": "/home/wangly/hdd-store/outputs/sirui/algobench/reports/guard/n02-f40-ratio-bounds-pair-build-r01_20261121T104730Z_b6a3f6b0602d44d3b4afbbb4b4a216d3.json",
+        "sha256": "4535c9f93a9c293202f84cf5fc7c2c62b26c220b50c63500a9e8fc279368da42",
+        "rev": "e0a1c9c6d73b2b4d39c1e2906dffc35a311dc0e7",
+        "exit_code": 0,
+        "wall": 6.255938865244389,
+        "start": 1795258050.9360306,
+        "end": 1795258057.1919463,
+        "cpu": 6.256479,
+        "peak": 465080320,
+        "swap": 0,
+        "cpu_throttled": 0,
+        "log": "/home/wangly/.local/state/sirui/szse344-n02-20261121-01a1fa59-f40-ratio-bounds/n02-f40-ratio-bounds-pair-build-r01.log",
+        "stages": []
+      },
+      {
+        "name": "n02-f40-ratio-bounds-vector-002085-r01",
+        "path": "/home/wangly/hdd-store/outputs/sirui/algobench/reports/guard/n02-f40-ratio-bounds-vector-002085-r01_20261121T104740Z_cdb15b81182c4a14962bb174163b1cfa.json",
+        "sha256": "e4c845ac97652d8f6dfd4bac4981c051ecd2587c71c047b187eaa81f9e956cf0",
+        "rev": "e0a1c9c6d73b2b4d39c1e2906dffc35a311dc0e7",
+        "exit_code": 0,
+        "wall": 2.500589096918702,
+        "start": 1795258060.6087377,
+        "end": 1795258063.1093137,
+        "cpu": 2.463599,
+        "peak": 341123072,
+        "swap": 0,
+        "cpu_throttled": 0,
+        "log": "/home/wangly/.local/state/sirui/szse344-n02-20261121-01a1fa59-f40-ratio-bounds/n02-f40-ratio-bounds-vector-002085-r01.log",
+        "stages": [],
+        "comparison_report": {
+          "path": "/tmp/wangly-szse344-n02-20261121-01a1fa59-f40-ratio-bounds/f40-002085.json",
+          "sha256": "7a7179c5285e7d585b59531451fc7252fa1788e60cba610cb10721b780e70f3c",
+          "cases": {
+            "opening_candidates": {
+              "counts": {
+                "accepted_pair_count": 1379,
+                "basic_rejected_count": 4180,
+                "gate_accepted_count": 1383,
+                "limit_price_gate_rejected_count": 0,
+                "missing_segment_rejected_count": 0,
+                "ordinary_price_unobservable_rejected_count": 0,
+                "overlap_checked_count": 1383,
+                "quantity_distance_rejected_count": 17740,
+                "quantity_unobservable_rejected_count": 0,
+                "raw_pair_count": 23303,
+                "replace_first_live_count": 478,
+                "replace_first_traded_count": 164,
+                "scanned_window_positions": 23303,
+                "segment_rejected_count": 0,
+                "special_price_unobservable_rejected_count": 0
+              },
+              "exhausted": true,
+              "frozen_gate_hash": "991d2d04d81b5770be31dbae358075191e9764c30f44e6503c94621fa22c9f71",
+              "full_enumeration_audit": false,
+              "native_wall_seconds": 0.013697799295186996,
+              "output_sha256": "0cc7ef619fe7fbf49651aaa873b01502f77469cb6bce1643ad66fce3eebf6cd8",
+              "pages": {
+                "cancel": 1,
+                "order": 1,
+                "trade": 1
+              },
+              "prepared_reference_wall_seconds": 0.06726640835404396,
+              "quote_tick_hash": "6c87f093213f8a0de662649fe057db66659f4867b16dd704a588aa2c9fbf1236",
+              "raw_tables_persisted": false,
+              "rows": 1379,
+              "scores": null
+            },
+            "opening_f40_episodes": {
+              "candidates": {
+                "counts": {
+                  "buy_eligible": 69725,
+                  "buy_positive": 15224,
+                  "sell_eligible": 30108,
+                  "sell_positive": 4700
+                },
+                "native_wall_seconds": 0.015304600819945335,
+                "output_sha256": "bb964510d7d441396404c6bbe5aa7e7f9a277efa6d9a4f75b95639a49ce5cce6",
+                "positive_prefix_rows_per_side": 4096,
+                "python_wall_seconds": 0.017710242420434952,
+                "rows": 8192
+              },
+              "episode_event_gate": 353703,
+              "episode_wall_seconds": 41.45,
+              "native_wall_seconds": 0.011468924582004547,
+              "output_sha256": "cfd757aab15f35269b6ad5d3f28378d13dc9af3ba016be799ca36f8191b59312",
+              "pages": {
+                "cancel": 1,
+                "order": 1,
+                "trade": 1
+              },
+              "python_wall_seconds": 0.13005143962800503,
+              "rows": 855
+            }
+          }
+        }
+      },
+      {
+        "name": "n02-f40-ratio-bounds-vector-300658-r01",
+        "path": "/home/wangly/hdd-store/outputs/sirui/algobench/reports/guard/n02-f40-ratio-bounds-vector-300658-r01_20261121T104743Z_e87d1aaf69534cb58ba180596253fb17.json",
+        "sha256": "1a7c58c6f9f03d623f7512d24d419bc79c466784310893e0220ed5f7c6530f0e",
+        "rev": "e0a1c9c6d73b2b4d39c1e2906dffc35a311dc0e7",
+        "exit_code": 0,
+        "wall": 3.649487864226103,
+        "start": 1795258064.247163,
+        "end": 1795258067.8966258,
+        "cpu": 3.631961,
+        "peak": 359694336,
+        "swap": 0,
+        "cpu_throttled": 0,
+        "log": "/home/wangly/.local/state/sirui/szse344-n02-20261121-01a1fa59-f40-ratio-bounds/n02-f40-ratio-bounds-vector-300658-r01.log",
+        "stages": [],
+        "comparison_report": {
+          "path": "/tmp/wangly-szse344-n02-20261121-01a1fa59-f40-ratio-bounds/f40-300658.json",
+          "sha256": "af36ccdfd18a559c6bf78e39091018eaf1300e8442801630efeeab24ae035aca",
+          "cases": {
+            "opening_candidates": {
+              "counts": {
+                "accepted_pair_count": 4096,
+                "basic_rejected_count": 2651,
+                "gate_accepted_count": 4113,
+                "limit_price_gate_rejected_count": 0,
+                "missing_segment_rejected_count": 0,
+                "ordinary_price_unobservable_rejected_count": 0,
+                "overlap_checked_count": 4113,
+                "quantity_distance_rejected_count": 38139,
+                "quantity_unobservable_rejected_count": 0,
+                "raw_pair_count": 44903,
+                "replace_first_live_count": 1289,
+                "replace_first_traded_count": 623,
+                "scanned_window_positions": 44903,
+                "segment_rejected_count": 0,
+                "special_price_unobservable_rejected_count": 0
+              },
+              "exhausted": false,
+              "frozen_gate_hash": "991d2d04d81b5770be31dbae358075191e9764c30f44e6503c94621fa22c9f71",
+              "full_enumeration_audit": false,
+              "native_wall_seconds": 0.3049554005265236,
+              "output_sha256": "41c3614a617dc0cb2e5dec9ab7cee461bc0dad427929855cbeea7bba35a606ba",
+              "pages": {
+                "cancel": 1,
+                "order": 1,
+                "trade": 1
+              },
+              "prepared_reference_wall_seconds": 0.07568918541073799,
+              "quote_tick_hash": "a31731f62043ad2d83310dc53a523adf42ebb7980993e6880aa0e21aa7afca6c",
+              "raw_tables_persisted": false,
+              "rows": 4096,
+              "scores": null
+            },
+            "opening_f40_episodes": {
+              "candidates": {
+                "counts": {
+                  "buy_eligible": 138253,
+                  "buy_positive": 33132,
+                  "sell_eligible": 190737,
+                  "sell_positive": 57205
+                },
+                "native_wall_seconds": 0.01726675219833851,
+                "output_sha256": "6b9d1cbe299e8f5c06f43fab9fce2a5716017e4a1d5da867fdbe65e49514f88e",
+                "positive_prefix_rows_per_side": 4096,
+                "python_wall_seconds": 0.022756122052669525,
+                "rows": 8192
+              },
+              "episode_event_gate": 353703,
+              "episode_wall_seconds": 41.45,
+              "native_wall_seconds": 0.21710273623466492,
+              "output_sha256": "7e97369be5de926bf8e80021d3ddf39a5e23bf7a33bcf4ccd13aa53098c86375",
+              "pages": {
+                "cancel": 1,
+                "order": 1,
+                "trade": 1
+              },
+              "python_wall_seconds": 0.1921042874455452,
+              "rows": 2328
+            }
+          }
+        }
+      }
+    ]
+  },
+  {
+    "stage": "a-bbo-native-batches",
+    "build": null,
+    "runs": [
+      {
+        "name": "n02-a-bbo-native-batches-r01",
+        "path": "/home/wangly/hdd-store/outputs/sirui/algobench/reports/guard/n02-a-bbo-native-batches-r01_20261121T105434Z_6e0d2436f98945ae81e00d13e19036a2.json",
+        "sha256": "4dbae63aa6363cd39aaa73600db8a2c1c52772a86197371d48761e156bb07e1f",
+        "rev": "e0a1c9c6d73b2b4d39c1e2906dffc35a311dc0e7",
+        "exit_code": 0,
+        "wall": 71.52773663587868,
+        "start": 1795258475.1355247,
+        "end": 1795258546.6632376,
+        "cpu": 72.340371,
+        "peak": 12450693120,
+        "swap": 0,
+        "cpu_throttled": 0,
+        "log": "/home/wangly/.local/state/sirui/szse344-n02-20261121-01a1fa59-a-bbo-native-batches/n02-a-bbo-native-batches-r01.log",
+        "stages": [],
+        "auxiliary_evidence": {
+          "path": "/tmp/wangly-szse344-n02-20261121-01a1fa59-a-bbo-native-batches/native-graph-batches-r01.json",
+          "sha256": "cc30d36b451cf8de1885e9ede090e6abb4778fcad8defc50841fac8448d65a82",
+          "record": {
+            "schema": "szse344-a-bbo-native-first-batch-v1",
+            "cases": [
+              {
+                "diagnostic": true,
+                "factor_production_accepted": false,
+                "input_candidate_rows": 482744,
+                "reference_seconds": 2.2213439345359802,
+                "candidate_seconds": 0.6292237844318151,
+                "candidate_backend": "native_graph",
+                "native_identity": {
+                  "schema_version": "formal-pair-native-build-v1",
+                  "abi": 1,
+                  "source_sha256": "ab78d4bf0c8adb62dd1daf8ad53ca111b83d3103041bba3ba2a95101ad60cd5f",
+                  "library_sha256": "695b1314bc623866761241dfe24134b793045a2253224cbfcff9ed2d359f574e",
+                  "build_manifest_sha256": "c0d370748134b7391c0d6ce70af88a2077555f79618d5794c4e1d9322f1828b2",
+                  "compiler_version": "g++ (Ubuntu 15.2.0-16ubuntu1) 15.2.0\nCopyright (C) 2025 Free Software Foundation, Inc.\nThis is free software; see the source for copying conditions.  There is NO\nwarranty; not even for MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.",
+                  "flags": [
+                    "-O3",
+                    "-std=c++20",
+                    "-fPIC",
+                    "-shared",
+                    "-Wall",
+                    "-Wextra",
+                    "-Werror",
+                    "-fno-fast-math",
+                    "-ffp-contract=off",
+                    "-march=x86-64",
+                    "-mtune=generic",
+                    "-pthread"
+                  ],
+                  "third_party_notices": {
+                    "THIRD_PARTY_NOTICE.txt": "a071b5423e2bfb001b59fe2edf135e1c843c4dfda6f3a9da202ddc99cdc45c29"
+                  }
+                },
+                "reference_accumulator": "BboEdgeAccumulator",
+                "reference_traversal": {
+                  "indexed_candidates": 0,
+                  "event_candidates": 5961756,
+                  "direct_candidates": 12828,
+                  "low_density_candidates": 0,
+                  "nonmonotone_candidates": 0,
+                  "indexed_nodes_visited": 0,
+                  "indexed_candidates_evaluated": 0
+                },
+                "candidate_traversal": {
+                  "indexed_candidates": 0,
+                  "event_candidates": 5961756,
+                  "direct_candidates": 12828,
+                  "low_density_candidates": 0,
+                  "nonmonotone_candidates": 0,
+                  "indexed_nodes_visited": 0,
+                  "indexed_candidates_evaluated": 0
+                },
+                "comparison": {
+                  "passed": true,
+                  "compared_graph_edges": 1259878,
+                  "compared_candidate_products": 5974584,
+                  "all_nine_integer_columns": true,
+                  "float_bits_exact": true,
+                  "source_ordinals_exact": true,
+                  "best_support_exact": true
+                },
+                "day": "2024-12-30",
+                "code": "001391",
+                "side": -1,
+                "section": "dense",
+                "seconds": 30,
+                "cancels": 44575,
+                "center_timestamp_seconds": 1735551140,
+                "queries": 3,
+                "elapsed_seconds": 33.70226346887648,
+                "applied_native_graph": true
+              },
+              {
+                "diagnostic": true,
+                "factor_production_accepted": false,
+                "input_candidate_rows": 104283,
+                "reference_seconds": 0.4777970463037491,
+                "candidate_seconds": 0.40019240230321884,
+                "candidate_backend": "native_graph",
+                "native_identity": {
+                  "schema_version": "formal-pair-native-build-v1",
+                  "abi": 1,
+                  "source_sha256": "ab78d4bf0c8adb62dd1daf8ad53ca111b83d3103041bba3ba2a95101ad60cd5f",
+                  "library_sha256": "695b1314bc623866761241dfe24134b793045a2253224cbfcff9ed2d359f574e",
+                  "build_manifest_sha256": "c0d370748134b7391c0d6ce70af88a2077555f79618d5794c4e1d9322f1828b2",
+                  "compiler_version": "g++ (Ubuntu 15.2.0-16ubuntu1) 15.2.0\nCopyright (C) 2025 Free Software Foundation, Inc.\nThis is free software; see the source for copying conditions.  There is NO\nwarranty; not even for MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.",
+                  "flags": [
+                    "-O3",
+                    "-std=c++20",
+                    "-fPIC",
+                    "-shared",
+                    "-Wall",
+                    "-Wextra",
+                    "-Werror",
+                    "-fno-fast-math",
+                    "-ffp-contract=off",
+                    "-march=x86-64",
+                    "-mtune=generic",
+                    "-pthread"
+                  ],
+                  "third_party_notices": {
+                    "THIRD_PARTY_NOTICE.txt": "a071b5423e2bfb001b59fe2edf135e1c843c4dfda6f3a9da202ddc99cdc45c29"
+                  }
+                },
+                "reference_accumulator": "BboEdgeAccumulator",
+                "reference_traversal": {
+                  "indexed_candidates": 0,
+                  "event_candidates": 3738323,
+                  "direct_candidates": 29256,
+                  "low_density_candidates": 0,
+                  "nonmonotone_candidates": 0,
+                  "indexed_nodes_visited": 0,
+                  "indexed_candidates_evaluated": 0
+                },
+                "candidate_traversal": {
+                  "indexed_candidates": 0,
+                  "event_candidates": 3738323,
+                  "direct_candidates": 29256,
+                  "low_density_candidates": 0,
+                  "nonmonotone_candidates": 0,
+                  "indexed_nodes_visited": 0,
+                  "indexed_candidates_evaluated": 0
+                },
+                "comparison": {
+                  "passed": true,
+                  "compared_graph_edges": 1143313,
+                  "compared_candidate_products": 3767579,
+                  "all_nine_integer_columns": true,
+                  "float_bits_exact": true,
+                  "source_ordinals_exact": true,
+                  "best_support_exact": true
+                },
+                "day": "2024-12-30",
+                "code": "001391",
+                "side": 1,
+                "section": "dense",
+                "seconds": 30,
+                "cancels": 18560,
+                "center_timestamp_seconds": 1735551048,
+                "queries": 3,
+                "elapsed_seconds": 35.3362890817225,
+                "applied_native_graph": true
+              },
+              {
+                "diagnostic": true,
+                "factor_production_accepted": false,
+                "input_candidate_rows": 455153,
+                "reference_seconds": 0.8225897811353207,
+                "candidate_seconds": 0.746543399989605,
+                "candidate_backend": "native_graph",
+                "native_identity": {
+                  "schema_version": "formal-pair-native-build-v1",
+                  "abi": 1,
+                  "source_sha256": "ab78d4bf0c8adb62dd1daf8ad53ca111b83d3103041bba3ba2a95101ad60cd5f",
+                  "library_sha256": "695b1314bc623866761241dfe24134b793045a2253224cbfcff9ed2d359f574e",
+                  "build_manifest_sha256": "c0d370748134b7391c0d6ce70af88a2077555f79618d5794c4e1d9322f1828b2",
+                  "compiler_version": "g++ (Ubuntu 15.2.0-16ubuntu1) 15.2.0\nCopyright (C) 2025 Free Software Foundation, Inc.\nThis is free software; see the source for copying conditions.  There is NO\nwarranty; not even for MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.",
+                  "flags": [
+                    "-O3",
+                    "-std=c++20",
+                    "-fPIC",
+                    "-shared",
+                    "-Wall",
+                    "-Wextra",
+                    "-Werror",
+                    "-fno-fast-math",
+                    "-ffp-contract=off",
+                    "-march=x86-64",
+                    "-mtune=generic",
+                    "-pthread"
+                  ],
+                  "third_party_notices": {
+                    "THIRD_PARTY_NOTICE.txt": "a071b5423e2bfb001b59fe2edf135e1c843c4dfda6f3a9da202ddc99cdc45c29"
+                  }
+                },
+                "reference_accumulator": "BboEdgeAccumulator",
+                "reference_traversal": {
+                  "indexed_candidates": 0,
+                  "event_candidates": 6476069,
+                  "direct_candidates": 31293,
+                  "low_density_candidates": 0,
+                  "nonmonotone_candidates": 0,
+                  "indexed_nodes_visited": 0,
+                  "indexed_candidates_evaluated": 0
+                },
+                "candidate_traversal": {
+                  "indexed_candidates": 0,
+                  "event_candidates": 6476069,
+                  "direct_candidates": 31293,
+                  "low_density_candidates": 0,
+                  "nonmonotone_candidates": 0,
+                  "indexed_nodes_visited": 0,
+                  "indexed_candidates_evaluated": 0
+                },
+                "comparison": {
+                  "passed": true,
+                  "compared_graph_edges": 1549888,
+                  "compared_candidate_products": 6507362,
+                  "all_nine_integer_columns": true,
+                  "float_bits_exact": true,
+                  "source_ordinals_exact": true,
+                  "best_support_exact": true
+                },
+                "day": "2024-12-30",
+                "code": "001391",
+                "side": -1,
+                "section": "middle",
+                "seconds": 30,
+                "cancels": 41570,
+                "center_timestamp_seconds": 1735551150,
+                "queries": 3,
+                "elapsed_seconds": 37.79348817653954,
+                "applied_native_graph": true
+              },
+              {
+                "diagnostic": true,
+                "factor_production_accepted": false,
+                "input_candidate_rows": 46407,
+                "reference_seconds": 0.2575262151658535,
+                "candidate_seconds": 0.2167356126010418,
+                "candidate_backend": "native_graph",
+                "native_identity": {
+                  "schema_version": "formal-pair-native-build-v1",
+                  "abi": 1,
+                  "source_sha256": "ab78d4bf0c8adb62dd1daf8ad53ca111b83d3103041bba3ba2a95101ad60cd5f",
+                  "library_sha256": "695b1314bc623866761241dfe24134b793045a2253224cbfcff9ed2d359f574e",
+                  "build_manifest_sha256": "c0d370748134b7391c0d6ce70af88a2077555f79618d5794c4e1d9322f1828b2",
+                  "compiler_version": "g++ (Ubuntu 15.2.0-16ubuntu1) 15.2.0\nCopyright (C) 2025 Free Software Foundation, Inc.\nThis is free software; see the source for copying conditions.  There is NO\nwarranty; not even for MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.",
+                  "flags": [
+                    "-O3",
+                    "-std=c++20",
+                    "-fPIC",
+                    "-shared",
+                    "-Wall",
+                    "-Wextra",
+                    "-Werror",
+                    "-fno-fast-math",
+                    "-ffp-contract=off",
+                    "-march=x86-64",
+                    "-mtune=generic",
+                    "-pthread"
+                  ],
+                  "third_party_notices": {
+                    "THIRD_PARTY_NOTICE.txt": "a071b5423e2bfb001b59fe2edf135e1c843c4dfda6f3a9da202ddc99cdc45c29"
+                  }
+                },
+                "reference_accumulator": "BboEdgeAccumulator",
+                "reference_traversal": {
+                  "indexed_candidates": 0,
+                  "event_candidates": 1889854,
+                  "direct_candidates": 38529,
+                  "low_density_candidates": 0,
+                  "nonmonotone_candidates": 0,
+                  "indexed_nodes_visited": 0,
+                  "indexed_candidates_evaluated": 0
+                },
+                "candidate_traversal": {
+                  "indexed_candidates": 0,
+                  "event_candidates": 1889854,
+                  "direct_candidates": 38529,
+                  "low_density_candidates": 0,
+                  "nonmonotone_candidates": 0,
+                  "indexed_nodes_visited": 0,
+                  "indexed_candidates_evaluated": 0
+                },
+                "comparison": {
+                  "passed": true,
+                  "compared_graph_edges": 1363797,
+                  "compared_candidate_products": 1928383,
+                  "all_nine_integer_columns": true,
+                  "float_bits_exact": true,
+                  "source_ordinals_exact": true,
+                  "best_support_exact": true
+                },
+                "day": "2024-10-10",
+                "code": "300059",
+                "side": -1,
+                "section": "dense",
+                "seconds": 30,
+                "cancels": 29028,
+                "center_timestamp_seconds": 1728552767,
+                "queries": 3,
+                "elapsed_seconds": 28.36012900993228,
+                "applied_native_graph": true
+              },
+              {
+                "diagnostic": true,
+                "factor_production_accepted": false,
+                "input_candidate_rows": 79690,
+                "reference_seconds": 0.31289348006248474,
+                "candidate_seconds": 0.2629277538508177,
+                "candidate_backend": "native_graph",
+                "native_identity": {
+                  "schema_version": "formal-pair-native-build-v1",
+                  "abi": 1,
+                  "source_sha256": "ab78d4bf0c8adb62dd1daf8ad53ca111b83d3103041bba3ba2a95101ad60cd5f",
+                  "library_sha256": "695b1314bc623866761241dfe24134b793045a2253224cbfcff9ed2d359f574e",
+                  "build_manifest_sha256": "c0d370748134b7391c0d6ce70af88a2077555f79618d5794c4e1d9322f1828b2",
+                  "compiler_version": "g++ (Ubuntu 15.2.0-16ubuntu1) 15.2.0\nCopyright (C) 2025 Free Software Foundation, Inc.\nThis is free software; see the source for copying conditions.  There is NO\nwarranty; not even for MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.",
+                  "flags": [
+                    "-O3",
+                    "-std=c++20",
+                    "-fPIC",
+                    "-shared",
+                    "-Wall",
+                    "-Wextra",
+                    "-Werror",
+                    "-fno-fast-math",
+                    "-ffp-contract=off",
+                    "-march=x86-64",
+                    "-mtune=generic",
+                    "-pthread"
+                  ],
+                  "third_party_notices": {
+                    "THIRD_PARTY_NOTICE.txt": "a071b5423e2bfb001b59fe2edf135e1c843c4dfda6f3a9da202ddc99cdc45c29"
+                  }
+                },
+                "reference_accumulator": "BboEdgeAccumulator",
+                "reference_traversal": {
+                  "indexed_candidates": 0,
+                  "event_candidates": 2384565,
+                  "direct_candidates": 13876,
+                  "low_density_candidates": 0,
+                  "nonmonotone_candidates": 0,
+                  "indexed_nodes_visited": 0,
+                  "indexed_candidates_evaluated": 0
+                },
+                "candidate_traversal": {
+                  "indexed_candidates": 0,
+                  "event_candidates": 2384565,
+                  "direct_candidates": 13876,
+                  "low_density_candidates": 0,
+                  "nonmonotone_candidates": 0,
+                  "indexed_nodes_visited": 0,
+                  "indexed_candidates_evaluated": 0
+                },
+                "comparison": {
+                  "passed": true,
+                  "compared_graph_edges": 1266888,
+                  "compared_candidate_products": 2398441,
+                  "all_nine_integer_columns": true,
+                  "float_bits_exact": true,
+                  "source_ordinals_exact": true,
+                  "best_support_exact": true
+                },
+                "day": "2024-10-10",
+                "code": "300059",
+                "side": 1,
+                "section": "dense",
+                "seconds": 30,
+                "cancels": 20590,
+                "center_timestamp_seconds": 1728552873,
+                "queries": 3,
+                "elapsed_seconds": 29.672461664304137,
+                "applied_native_graph": true
+              }
+            ]
+          }
+        }
+      }
+    ]
   }
 ]
