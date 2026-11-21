@@ -1868,6 +1868,15 @@ OpeningBboMatches opening_bbo_matches(std::span<const Event> events, const Repla
                                     });
                             }
                         }
+                        if (trace && scored % 4194304 == 0) {
+                            const auto elapsed = std::chrono::duration_cast<std::chrono::nanoseconds>(
+                                std::chrono::steady_clock::now() - graph_started).count();
+                            std::osyncstream stream(std::clog);
+                            stream << "SZSE344_BBO_PROGRESS " << first_factor << " "
+                                << (partition ? static_cast<int>(*partition) : 0) << " " << scored << " " << elapsed;
+                            for (std::size_t i = 0; i < graphs.size(); ++i) stream << " " << graphs[i].count;
+                            stream << std::endl;
+                        }
                     }, response.price, partition, earliest);
                     part.evidence.scored_candidates += scored;
                     part.evidence.enumerated_candidates += counts[13];

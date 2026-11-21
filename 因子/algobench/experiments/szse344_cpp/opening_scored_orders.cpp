@@ -81,6 +81,10 @@ std::vector<OpeningScoredOrder> opening_scored_orders(std::span<const Event> eve
         if (trace && options.parallel_iceberg) {
             const auto elapsed = std::chrono::duration_cast<std::chrono::nanoseconds>(Clock::now() - began).count();
             std::osyncstream(std::clog) << "SZSE344_STAGE f40_parallel " << elapsed << std::endl;
+            std::osyncstream(std::clog) << "SZSE344_F40_WORK " << matching.candidate_nanoseconds << " "
+                << matching.graph_nanoseconds << " " << matching.assignment_nanoseconds << " "
+                << matching.scans[0].positive + matching.scans[1].positive << " "
+                << matching.maximum_component_edges << std::endl;
         }
     };
     struct ScoredContribution { double value = 0.0; bool observed = false, received = false; };
