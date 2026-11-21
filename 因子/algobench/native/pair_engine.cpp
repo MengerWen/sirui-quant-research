@@ -14,6 +14,7 @@
 #include <functional>
 #include <limits>
 #include <memory>
+#include <optional>
 #include <span>
 #include <string>
 #include <stdexcept>
@@ -583,11 +584,15 @@ struct CandidateCursor {
     CandidateAudit* audit = nullptr;
     std::int64_t cancel = 0, offset = 0, stop;
     std::function<bool()> pause_after_row;
-    std::function<bool(std::int64_t, std::int64_t, std::int64_t, std::vector<std::int64_t>&)> select_window;
+    std::function<std::optional<std::span<const std::int64_t>>(
+        std::int64_t, std::int64_t, std::int64_t, std::vector<std::int64_t>&)> select_window;
     bool prepared = false, filtered = false;
     std::vector<std::int64_t> canonical_window;
+    std::span<const std::int64_t> selected_window;
     explicit CandidateCursor(const CandidateStock& stock, const double* aligned_seconds = nullptr)
         : p(stock), clock_seconds(aligned_seconds), stop(stock.cancels) {}
+    CandidateCursor(const CandidateCursor&) = delete;
+    CandidateCursor& operator=(const CandidateCursor&) = delete;
 
     static std::uint64_t absolute_gap(std::int64_t left, std::int64_t right) {
         const auto a = static_cast<std::uint64_t>(left), b = static_cast<std::uint64_t>(right);
@@ -626,8 +631,10 @@ struct CandidateCursor {
         const auto begin = p.integer[11][cancel], end = p.integer[12][cancel];
         if (begin < 0 || end < begin || end > p.axis_count)
             throw std::invalid_argument("native candidate window is outside order axis");
-        filtered = select_window && select_window(cancel, begin, end, canonical_window);
+        const auto selected = select_window ? select_window(cancel, begin, end, canonical_window) : std::nullopt;
+        filtered = selected.has_value();
         if (filtered) {
+            selected_window = *selected;
             offset = 0;
         } else if (p.canonical_axis) offset = begin;
         else {
@@ -639,6 +646,7 @@ struct CandidateCursor {
                 if (event_eligible(replacement)) canonical_window.push_back(replacement);
             }
             std::sort(canonical_window.begin(), canonical_window.end());
+            selected_window = canonical_window;
             offset = 0;
         }
         prepared = true;
@@ -655,12 +663,12 @@ struct CandidateCursor {
             if (!prepared) {
                 prepare();
                 if (filtered) skipped += p.integer[12][cancel] - p.integer[11][cancel]
-                    - static_cast<std::int64_t>(canonical_window.size());
+                    - static_cast<std::int64_t>(selected_window.size());
             }
             const bool direct = p.canonical_axis && !filtered;
-            const auto end = direct ? p.integer[12][cancel] : static_cast<std::int64_t>(canonical_window.size());
+            const auto end = direct ? p.integer[12][cancel] : static_cast<std::int64_t>(selected_window.size());
             if (offset >= end) { ++cancel; prepared = false; continue; }
-            const auto replacement = direct ? p.integer[10][offset++] : canonical_window[offset++];
+            const auto replacement = direct ? p.integer[10][offset++] : selected_window[offset++];
             ++scanned;
             if (!event_eligible(replacement)) continue;
             ++counts[0];

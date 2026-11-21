@@ -189,6 +189,14 @@ public:
     bool canonical_axis = false;
     bool aligned_clock = false;
     QuantityBuckets quantity_buckets;
+    struct QuantityWindow {
+        static constexpr std::uint32_t unknown = UINT32_MAX, use_full_window = UINT32_MAX - 1;
+        std::uint32_t offset = unknown, size = 0;
+    };
+    std::vector<QuantityWindow> quantity_windows;
+    std::vector<std::int64_t> quantity_window_positions;
+    std::int64_t quantity_window_workspace = 0;
+    double quantity_window_fraction = 0;
 
 private:
     static double price_or_missing(std::int64_t value) {
@@ -405,6 +413,34 @@ void prepare_candidate_windows(StockColumns& stock, const CandidateOptions& opti
         && std::all_of(submits.begin(), submits.end(), aligned) && std::all_of(cancels.begin(), cancels.end(), aligned);
 }
 
+void retain_quantity_windows(StockColumns& stock, const CandidateOptions& options) {
+    const auto budget = static_cast<std::size_t>(std::min<std::int64_t>(4 * 1024 * 1024, options.workspace_limit / 16));
+    const auto& lower = stock.integer[StockColumns::window_start];
+    const auto& upper = stock.integer[StockColumns::window_end];
+    const auto& axis = stock.integer[StockColumns::axis];
+    const auto directory_bytes = lower.size() * sizeof(StockColumns::QuantityWindow);
+    if (directory_bytes >= budget) return;
+    const auto maximum_positions = (budget - directory_bytes) / sizeof(std::int64_t);
+    stock.quantity_windows.resize(lower.size());
+    stock.quantity_window_positions.reserve(maximum_positions);
+    stock.quantity_window_workspace = options.workspace_limit;
+    stock.quantity_window_fraction = options.quantity_fraction;
+    std::vector<std::int64_t> selected;
+    for (std::size_t cancel = 0; cancel < lower.size(); ++cancel) {
+        auto& saved = stock.quantity_windows[cancel];
+        if (!stock.quantity_buckets.select(axis, lower[cancel], upper[cancel],
+                stock.floating[StockColumns::cancel_qty][cancel], stock.floating[StockColumns::remaining_before][cancel],
+                options.quantity_fraction, options.workspace_limit, selected)) {
+            saved.offset = StockColumns::QuantityWindow::use_full_window;
+            continue;
+        }
+        if (selected.size() > maximum_positions - stock.quantity_window_positions.size()) break;
+        saved = {static_cast<std::uint32_t>(stock.quantity_window_positions.size()),
+                 static_cast<std::uint32_t>(selected.size())};
+        stock.quantity_window_positions.insert(stock.quantity_window_positions.end(), selected.begin(), selected.end());
+    }
+}
+
 template<class Consumer>
 auto with_prepared_candidate_cursor(const StockColumns& stock, const CandidateOptions& options, const Consumer& consume) {
     const auto orders = static_cast<std::int64_t>(stock.side.size());
@@ -420,10 +456,21 @@ auto with_prepared_candidate_cursor(const StockColumns& stock, const CandidateOp
     if (stock.off_tick_axis) validate_candidate_ticks(input);
     CandidateCursor cursor(input, stock.aligned_clock ? CandidateCursor::aligned_clock_seconds() : nullptr);
     if (!stock.quantity_buckets.empty()) {
-        cursor.select_window = [&](auto cancel, auto begin, auto end, auto& candidates) {
-            return stock.quantity_buckets.select(stock.integer[StockColumns::axis], begin, end,
+        const bool reuse_windows = !stock.quantity_windows.empty() && options.workspace_limit == stock.quantity_window_workspace
+            && options.quantity_fraction == stock.quantity_window_fraction;
+        cursor.select_window = [&, reuse_windows](auto cancel, auto begin, auto end, auto& candidates)
+                -> std::optional<std::span<const std::int64_t>> {
+            if (reuse_windows) {
+                const auto& saved = stock.quantity_windows[cancel];
+                if (saved.offset == StockColumns::QuantityWindow::use_full_window) return std::nullopt;
+                if (saved.offset != StockColumns::QuantityWindow::unknown) {
+                    return std::span(stock.quantity_window_positions).subspan(saved.offset, saved.size);
+                }
+            }
+            if (!stock.quantity_buckets.select(stock.integer[StockColumns::axis], begin, end,
                 stock.floating[StockColumns::cancel_qty][cancel], stock.floating[StockColumns::remaining_before][cancel],
-                options.quantity_fraction, options.workspace_limit, candidates);
+                options.quantity_fraction, options.workspace_limit, candidates)) return std::nullopt;
+            return std::span<const std::int64_t>(candidates);
         };
     }
     return consume(cursor);
@@ -784,6 +831,7 @@ std::shared_ptr<const OpeningCandidateStock> prepare_opening_candidate_stock(std
             std::plus{}, std::minus{});
         if (windows >= 250000) {
             stock.quantity_buckets.build(stock.integer[StockColumns::axis], stock.floating[StockColumns::submit_qty]);
+            if (windows < 8'000'000 && !stock.quantity_buckets.empty()) retain_quantity_windows(stock, options);
         }
     }
     return std::make_shared<OpeningCandidateStock>(OpeningCandidateStock{std::move(stock)});
