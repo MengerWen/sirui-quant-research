@@ -91,9 +91,9 @@ std::vector<F40Episode> opening_f40_episodes(std::span<const Event> events, cons
 }
 
 #ifdef SZSE344_OPENING_CANDIDATES
-std::array<F40CandidateScan, 2> visit_f40_candidates(std::span<const Event> events, const ReplayPlan& plan,
+std::array<F40CandidateScan, 2> visit_f40_positions(std::span<const Event> events, const ReplayPlan& plan,
     std::int64_t day, std::span<const F40Episode> episodes, const F40CandidateOptions& options,
-    const F40CandidateVisitor& visitor) {
+    const F40PositionVisitor& visitor) {
     opening_math::require_frozen_svml();
     if (options.wall_ns < 0 || options.wall_ns > 86400000000000LL || options.maximum_event_gap < 0
             || options.raw_units_per_tick <= 0 || !(options.penalty > 0 && options.penalty < 1)) {
@@ -194,14 +194,22 @@ std::array<F40CandidateScan, 2> visit_f40_candidates(std::span<const Event> even
             for (std::size_t row = 0; row < size; ++row) {
                 if (!(base[row] > options.penalty)) continue;
                 ++result[side].positive;
-                const auto id = ids[output_episode[row]];
-                const auto& order_event = events[plan.orders[selected[output_order[row]]].event];
-                visitor(side == 0 ? Side::buy : Side::sell, {static_cast<std::int64_t>(id), episodes[id].end_sequence,
-                    order_event.id, order_event.sequence, base[row]});
+                visitor(side == 0 ? Side::buy : Side::sell, ids[output_episode[row]], selected[output_order[row]], base[row]);
             }
         }
     }
     return result;
+}
+
+std::array<F40CandidateScan, 2> visit_f40_candidates(std::span<const Event> events, const ReplayPlan& plan,
+    std::int64_t day, std::span<const F40Episode> episodes, const F40CandidateOptions& options,
+    const F40CandidateVisitor& visitor) {
+    return visit_f40_positions(events, plan, day, episodes, options,
+        [&](Side side, std::size_t episode, std::size_t order, double weight) {
+            const auto& submit = events[plan.orders[order].event];
+            visitor(side, {static_cast<std::int64_t>(episode), episodes[episode].end_sequence,
+                submit.id, submit.sequence, weight});
+        });
 }
 #endif
 

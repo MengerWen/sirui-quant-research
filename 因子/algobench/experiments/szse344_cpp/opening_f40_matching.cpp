@@ -184,18 +184,27 @@ F40Matching match_f40_opening(std::span<const Event> events, const ReplayPlan& p
     const auto left_count = static_cast<Position>(left.size());
     const auto edge_limit = (graph_budget_bytes-static_cast<std::int64_t>(left.size()+right.size())*node_bytes)/edge_bytes;
     std::vector<Position> episodes_to_left(left.size()), parent(left.size()+right.size());
-    std::unordered_map<std::int64_t, Position> orders_to_right;
-    orders_to_right.reserve(right.size());
     for (std::size_t i = 0; i < left.size(); ++i) episodes_to_left[left[i].identity] = static_cast<Position>(i);
-    for (std::size_t i = 0; i < right.size(); ++i) orders_to_right.emplace(right[i].identity, static_cast<Position>(i));
+    std::vector<Position> order_positions(plan.orders.size(), -1);
+    {
+        std::unordered_map<std::int64_t, Position> orders_to_right;
+        orders_to_right.reserve(right.size());
+        // Resolve stock-local order IDs under the graph's frozen rank before scanning any edges.
+        for (std::size_t i = 0; i < right.size(); ++i) orders_to_right.emplace(right[i].identity, static_cast<Position>(i));
+        for (std::size_t slot = 0; slot < plan.orders.size(); ++slot) {
+            if (plan.orders[slot].type == OrderType::limit) {
+                order_positions[slot] = orders_to_right.at(events[plan.orders[slot].event].id);
+            }
+        }
+    }
     std::iota(parent.begin(), parent.end(), 0);
     std::vector<std::int64_t> degrees(left.size()+right.size());
     constexpr std::int64_t block_size = 4096;
     std::vector<std::vector<PendingEdge>> pending;
     std::int64_t pending_count = 0;
-    auto scans = visit_f40_candidates(events, plan, day, episodes, options, [&](Side, const F40Candidate& row) {
-        const auto i = episodes_to_left[row.episode_id];
-        const auto rank = orders_to_right.at(row.replacement_order_id);
+    const auto retain_edge = [&](Side, std::size_t episode, std::size_t order, double weight) {
+        const auto i = episodes_to_left[episode];
+        const auto rank = order_positions[order];
         const auto j = left_count+rank;
         if (pending_count == edge_limit) {
             throw std::runtime_error("F40 graph and assignment workspace exceed the recorded byte budget");
@@ -204,13 +213,14 @@ F40Matching match_f40_opening(std::span<const Event> events, const ReplayPlan& p
             pending.emplace_back();
             pending.back().reserve(std::min(block_size, edge_limit-pending_count));
         }
-        pending.back().push_back({row.weight, i, rank});
+        pending.back().push_back({weight, i, rank});
         ++pending_count;
         ++degrees[i];
         ++degrees[j];
         const auto a = root(parent, i), b = root(parent, j);
         parent[std::max(a,b)] = std::min(a,b);
-    });
+    };
+    const auto scans = visit_f40_positions(events, plan, day, episodes, options, retain_edge);
     const auto scanned = Clock::now();
     const auto edge_count = scans[0].positive + scans[1].positive;
     F40Matching result{scans, {}, 0, 0};
