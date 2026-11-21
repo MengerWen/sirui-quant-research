@@ -1,4 +1,4 @@
-"""选择工作量代表日，执行并验收完整 corrected-344 单日因子计算。"""
+"""准备工作量代表日或指定对照日，执行并验收完整 corrected-344 单日因子计算。"""
 from __future__ import annotations
 
 import argparse
@@ -100,10 +100,20 @@ def prepare(args):
             no_evidence_stock_days=document["no_evidence_stock_days"],
             source_gap_stock_days=document["data_source_gap_stock_days"],
             input_receipt=dict(path=str(path), sha256=digest))
-    with ThreadPoolExecutor(max_workers=4) as pool:
-        rows = list(pool.map(read, collection["files"]))
-    selection = select_p75(rows, dates)
-    selected = selection["selected"]
+    reference_date = getattr(args, "reference_date", None)
+    if reference_date:
+        matches = [row for row in collection["files"] if row["date"] == reference_date]
+        if reference_date not in dates or len(matches) != 1:
+            raise ValueError("explicit reference date requires one receipt in the frozen calendar")
+        selected = read(matches[0])
+        if type(selected["input_rows"]) is not int or selected["input_rows"] <= 0:
+            raise ValueError("explicit reference date requires an exact positive input count")
+        selection = dict(method="explicit_signed_reference_day", selected=selected, date_count=len(dates))
+    else:
+        with ThreadPoolExecutor(max_workers=4) as pool:
+            rows = list(pool.map(read, collection["files"]))
+        selection = select_p75(rows, dates)
+        selected = selection["selected"]
     validate_contrast_dates(scope_mode if scope_mode != "matched" else None, [selected["date"]])
     cfg = load_config(args.config)
     if load_formal_dates(cfg, start_date=dates[0], end_date=dates[-1]) != dates:
@@ -288,6 +298,7 @@ def main():
     for name in ("collection-root", "config", "runtime-parameters", "quote-tick-validation-root", "resource-config", "output-root"):
         prep.add_argument("--" + name, type=Path, required=True)
     prep.add_argument("--expected-runtime-sha256", required=True)
+    prep.add_argument("--reference-date", help="date of a signed reference day in the frozen calendar")
     prep.add_argument("--expected-revision", required=True)
     prep.add_argument("--feature-manifest", type=Path, default=DEFAULT_SCOPE)
     prep.add_argument("--comparison-old-runtime", action="store_true")
