@@ -217,7 +217,7 @@ std::vector<OpeningScoredOrder> opening_scored_orders(std::span<const Event> eve
     }
     const auto template_started = Clock::now();
     const auto templates = opening_response_templates(events, plan, day, options.candidate, residual, options.templates,
-        sink(templates_begin, opening_template_columns.size()), {}, candidate_stock.get(), tape.get());
+        sink(templates_begin, opening_template_columns.size()), {}, candidate_stock.get(), tape.get(), options.idle_slots);
     if (evidence) {
         evidence->repost_nanoseconds = repost_nanoseconds;
         evidence->chain_nanoseconds = chain_nanoseconds;

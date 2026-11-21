@@ -2303,7 +2303,7 @@ OpeningBboMatches opening_bbo_matches(std::span<const Event> events, const Repla
 
 TemplateActions opening_template_actions(std::span<const Event> events, const ReplayPlan& plan,
     std::int64_t day, CandidateOptions candidates, std::span<const std::byte> signature, const TemplateOptions& options,
-    const OpeningCandidateStock* prepared) {
+    const OpeningCandidateStock* prepared, std::counting_semaphore<16>* idle_slots) {
     if (signature.size() != signature_bytes || options.memory_limit <= 0) {
         throw std::invalid_argument("invalid opening template action configuration");
     }
@@ -2343,12 +2343,29 @@ TemplateActions opening_template_actions(std::span<const Event> events, const Re
             missing, missing, missing, missing, std::clamp(cancel_quantity[c] / cancel_remaining[c], 0.0, 1.0)});
     }
     if (cancel_owner.empty()) return output;
-    with_prepared_candidate_cursor(stock, candidates, [&](CandidateCursor& cursor) {
+    auto shards = with_prepared_candidate_cursor(stock, candidates, [&](const CandidateCursor& cursor) {
         const std::uint8_t display = 0;
-        NativeLocalPlan local(cursor, 1, &spec, &display, nullptr, options.memory_limit / 6);
-        CandidateCounts counts{};
-        cursor.advance(INT64_MAX, counts.data(), [&](const CandidateRow& row, std::int64_t) { local.consume(row); });
-        for (const auto& winner : local.winners) {
+        constexpr auto winner_bytes = static_cast<std::int64_t>(sizeof(LocalWinner));
+        const auto budget = options.memory_limit / 6;
+        const auto overhead = budget - winner_bytes * cursor.p.cancels;
+        const auto workers = std::min<std::int64_t>(8, overhead / 4096);
+        return score_cancel_shards(cursor.p, idle_slots, workers, "template_workers",
+            [&](auto first, auto last, auto parts) {
+                CandidateCursor shard(cursor.p);
+                shard.select_window = cursor.select_window;
+                shard.cancel = first;
+                shard.stop = last;
+                const auto part_budget = overhead / parts + winner_bytes * (last - first);
+                NativeLocalPlan local(shard, 1, &spec, &display, nullptr, part_budget, true, first, last);
+                CandidateCounts counts{};
+                shard.advance(INT64_MAX, counts.data(), [&](const CandidateRow& row, std::int64_t) {
+                    local.consume(row);
+                });
+                return std::move(local.winners);
+            });
+    });
+    for (const auto& winners : shards.second) {
+        for (const auto& winner : winners) {
             if (winner.replacement < 0) continue;
             const auto c = winner.cancel, old = cancel_owner[c], next = winner.replacement;
             const std::uint8_t buy = stock.side[next] == 1;
@@ -2374,7 +2391,7 @@ TemplateActions opening_template_actions(std::span<const Event> events, const Re
                 values[0], effective[old], effective[next], static_cast<double>(stock.order_ahead[next]),
                 values[1], values[3], values[4]});
         }
-    });
+    }
     return output;
 }
 

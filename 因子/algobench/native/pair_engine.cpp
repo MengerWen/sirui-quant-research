@@ -869,12 +869,15 @@ struct NativeLocalPlan {
     std::vector<std::int64_t> reuse;
     std::vector<ScoreComponents> components;
     std::vector<LocalWinner> winners;
+    std::int64_t winner_first, winner_count;
     NativeLocalPlan(CandidateCursor& source, std::int64_t count, const Signature* parameters,
                     const std::uint8_t* displayed, const std::uint8_t* visible, std::int64_t budget,
-                    bool retain_winners = true)
-        : cursor(source), order_display(visible) {
-        const auto cancellations = retain_winners ? source.p.cancels : 0;
-        const auto required = static_cast<__int128>(count)*(static_cast<__int128>(cancellations)*sizeof(LocalWinner)
+                    bool retain_winners = true, std::int64_t first = 0, std::int64_t last = -1)
+        : cursor(source), order_display(visible), winner_first(first),
+          winner_count(retain_winners ? (last < 0 ? source.p.cancels : last) - first : 0) {
+        if (first < 0 || winner_count < 0 || winner_count > source.p.cancels - first)
+            throw std::invalid_argument("native local reducer cancellation range is invalid");
+        const auto required = static_cast<__int128>(count)*(static_cast<__int128>(winner_count)*sizeof(LocalWinner)
             +sizeof(Signature)+sizeof(ScoreComponents)+25)+sizeof(NativeLocalPlan);
         if (count < 0 || budget < 0 || required > budget)
             throw std::length_error("native local reducer state exceeds configured budget");
@@ -882,7 +885,7 @@ struct NativeLocalPlan {
         signature_display.assign(displayed, displayed+count);
         reuse = score_reuse(count, parameters);
         components.resize(count);
-        winners.resize(static_cast<std::size_t>(count*cancellations));
+        winners.resize(static_cast<std::size_t>(count*winner_count));
     }
     std::int64_t retained() const {
         return sizeof(NativeLocalPlan)+signatures.capacity()*sizeof(Signature)+signature_display.capacity()
@@ -907,7 +910,7 @@ struct NativeLocalPlan {
                 });
             if (signature_display[s] && !order_display[row.replacement]) score.score = missing;
             components[s] = score;
-            auto& winner = winners[s*stock.cancels+row.cancel];
+            auto& winner = winners[s * winner_count + (row.cancel - winner_first)];
             update_local_winner(winner, row, score, stock);
         }
     }
@@ -2399,8 +2402,8 @@ int pair_local_plan_export(const void* handle, std::int64_t* signatures, std::in
         const auto count = plan.count();
         std::int64_t output = 0;
         for (std::size_t s = 0; s < plan.signatures.size(); ++s)
-            for (std::int64_t cancel = 0; cancel < plan.cursor.p.cancels; ++cancel) {
-                const auto& winner = plan.winners[s*plan.cursor.p.cancels+cancel];
+            for (std::int64_t cancel = 0; cancel < plan.winner_count; ++cancel) {
+                const auto& winner = plan.winners[s * plan.winner_count + cancel];
                 if (winner.cancel < 0) continue;
                 signatures[output] = s; cancels[output] = winner.cancel; replacements[output] = winner.replacement;
                 for (std::int64_t column = 0; column < 4; ++column) values[column*count+output] = winner.values[column];

@@ -1,9 +1,13 @@
 #include "opening_response_templates.hpp"
 
 #include <algorithm>
+#include <chrono>
 #include <cmath>
+#include <cstdlib>
+#include <iostream>
 #include <limits>
 #include <stdexcept>
+#include <syncstream>
 #include <tuple>
 
 namespace szse344 {
@@ -74,14 +78,17 @@ using Scores = std::array<TemplateEvidence, factor_count>;
 TemplateTelemetry opening_response_templates(std::span<const Event> events, const ReplayPlan& plan,
     std::int64_t day, CandidateOptions candidates, std::span<const std::byte> signature, const TemplateOptions& options,
     const OpeningOrderScoreSink& sink, const TemplateEvidenceSink& evidence,
-    const OpeningCandidateStock* prepared, const OpeningPrestate* tape) {
+    const OpeningCandidateStock* prepared, const OpeningPrestate* tape, std::counting_semaphore<16>* idle_slots) {
     for (double scale : {options.wall, options.events, options.price, options.marketability}) {
         if (!std::isfinite(scale) || scale <= 0) throw std::invalid_argument("opening response template scales must be positive");
     }
     if (!sink || options.memory_limit <= 0 || options.horizon_ns < 0 || options.horizon_ns > 300 * second + 1) {
         throw std::invalid_argument("invalid opening response template configuration");
     }
-    auto actions = opening_template_actions(events, plan, day, candidates, signature, options, prepared);
+    using Clock = std::chrono::steady_clock;
+    const auto started = Clock::now();
+    auto actions = opening_template_actions(events, plan, day, candidates, signature, options, prepared, idle_slots);
+    const auto actions_ready = Clock::now();
     TemplateTelemetry telemetry{0, static_cast<std::int64_t>(actions.actions.size()), {}};
     if (static_cast<__int128>(actions.orders.size()) * sizeof(Scores) > options.memory_limit / 3) {
         throw std::length_error("opening response scores exceed the recorded byte budget");
@@ -113,6 +120,7 @@ TemplateTelemetry opening_response_templates(std::span<const Event> events, cons
             }
         }
     }
+    const auto events_ready = Clock::now();
     std::vector<Scores> output(actions.orders.size());
     for (const auto& action : actions.actions) {
         if (!std::isfinite(action.quality) || action.quality <= 0.0 || !std::isfinite(action.old_price)) continue;
@@ -152,6 +160,11 @@ TemplateTelemetry opening_response_templates(std::span<const Event> events, cons
                 }
             }
         }
+    }
+    if (std::getenv("SIRUI_SZSE344_TRACE_STAGES")) {
+        const auto ns = [](auto elapsed) { return std::chrono::duration_cast<std::chrono::nanoseconds>(elapsed).count(); };
+        std::osyncstream(std::clog) << "SZSE344_TEMPLATE_WORK " << ns(actions_ready - started) << ' '
+            << ns(events_ready - actions_ready) << ' ' << ns(Clock::now() - events_ready) << std::endl;
     }
     const auto start = day + opening, end = start + 300 * second;
     for (std::size_t i = 0; i < actions.orders.size(); ++i) {
