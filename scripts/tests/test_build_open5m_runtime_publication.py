@@ -57,7 +57,7 @@ def test_runtime_validation_uses_local_staging_before_native_publication(tmp_pat
         return SimpleNamespace(specifications=[])
     monkeypatch.setattr(engine.PreregisterCatalog,'from_path',catalog)
     monkeypatch.setattr(binding,'validate_structural_binding',lambda *a,**k:{})
-    monkeypatch.setattr(binding,'resolve_stock_structural_scales',lambda *a:None)
+    monkeypatch.setattr(binding,'resolve_stock_scales_batch',lambda *a:None)
     def publish(path,document,staging_root):
         assert calls[0]=='validated' and staging_root.is_dir()
         stored[path]=(deepcopy(document),'published')

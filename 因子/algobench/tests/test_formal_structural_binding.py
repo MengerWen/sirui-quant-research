@@ -45,6 +45,31 @@ def test_benchmark_binding_is_explicit_and_resolves_unseen_stocks():
         validate_structural_binding(changed, benchmark_only=True)
 
 
+def test_batch_stock_scales_preserve_dates_exchange_and_fallback_thresholds():
+    from algobench.formal_structural_binding import (
+        SSEStructuralCalibrationRequired, resolve_stock_scales_batch, validate_stock_scale_days)
+    binding = {"bundle": _bundle()}
+    depth = binding["bundle"]["parameter_groups"]["f85_depth_scale"]
+    info = {"exchange": "XSHE", "board": "Main", "liquidity": "liquid"}
+    depth["sample_quality"] = deepcopy(depth["sample_quality"])
+    depth["values"]["stock_metadata_history"] = {"000001": [dict(date="2024-02-01", **info)]}
+    depth["values"]["group_depth_scales"]["exchange_board"] = {"XSHE|Main": 111.25}
+    depth["sample_quality"]["groups"]["exchange_board"] = {"XSHE|Main": {"eligible_stock_days": 49}}
+    depth["values"]["theta_D_f85_by_exchange_board_liquidity"]["XSHE|Main|liquid"] = {"theta_D_f85": 12.5}
+    binding["additional_stock_metadata"] = {"000002": [dict(date="2024-03-01", **info)]}
+    requests = [(1, "2024-01-31"), (1, "2024-02-01"), (2, "2024-03-01"), ("300000", None)]
+    for n in (49, 50):
+        depth["sample_quality"]["groups"]["exchange_board"]["XSHE|Main"]["eligible_stock_days"] = n
+        expected = [resolve_stock_structural_scales(binding, code, date=day) for code, day in requests]
+        assert resolve_stock_scales_batch(binding, requests) == expected
+        assert validate_stock_scale_days(binding, {"2024-02-01": [1, 2, "300000"]}) == 3
+    with pytest.raises(SSEStructuralCalibrationRequired):
+        resolve_stock_scales_batch(binding, [("600000", "2024-02-01")])
+    binding["additional_stock_metadata"]["000001"] = []
+    with pytest.raises(ValueError):
+        resolve_stock_scales_batch(binding, [(1, "2024-02-01")])
+
+
 def test_runtime_file_binds_both_calibrations_and_execution_gate(tmp_path):
     import json
     import pandas as pd

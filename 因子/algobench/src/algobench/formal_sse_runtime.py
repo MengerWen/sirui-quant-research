@@ -6,8 +6,8 @@ import math
 from .formal_calibration_scope import CORRECTED344_GROUPS, FULL_DATES_SHA256
 from .formal_parameter_contracts import PARAMETER_CONTRACTS, PARAMETER_EXECUTION_CONTRACT
 from .formal_structural_binding import (
-    KERNEL_FIELDS, _validate_structural_group_values, resolve_stock_metadata,
-    resolve_stock_structural_scales, structural_content_hash, validate_kernel_bundle,
+    KERNEL_FIELDS, _validate_structural_group_values, validate_stock_scale_days,
+    structural_content_hash, validate_kernel_bundle,
 )
 from .formal_sse_calibration import scope_manifest
 
@@ -89,12 +89,10 @@ def verify_sse_resolvers(document, members, *, timing_only=False, additional_sto
         from .formal_sse_incremental import scoring_binding
         binding = scoring_binding(binding, additional_stock_metadata)
     metadata = binding['bundle']['parameter_groups']['f85_depth_scale']['values']
-    checked = 0
-    for day, codes in sorted(members.items()):
-        for code in sorted(codes):
+    members = {day: sorted(codes) for day, codes in sorted(members.items())}
+    for codes in members.values():
+        for code in codes:
             if code not in metadata['stock_metadata_history'] and code not in binding.get('additional_stock_metadata', {}):
                 raise ValueError('SSE stock metadata history missing: '+code)
-            resolve_stock_metadata(binding, code, date=day)
-            resolve_stock_structural_scales(binding, code, date=day)
-            checked += 1
+    checked = validate_stock_scale_days(binding, members)
     return dict(passed=True, stock_days=checked, dates=len(members))

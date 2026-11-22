@@ -1451,7 +1451,7 @@ def publish_runtime(args):
         if runtime != restored:
             raise ValueError("bounded runtime persistent readback differs")
         from algobench.formal_engine import PreregisterCatalog, ScoreParameters
-        from algobench.formal_structural_binding import resolve_stock_structural_scales
+        from algobench.formal_structural_binding import resolve_stock_scales_batch
         from algobench.formal_corrected344_manifest import DEFAULT_SCOPE
         catalog = PreregisterCatalog.from_path(REPO_ROOT / "PLAN/factor_preregister_intraday_open5m_raw_bank_v5.yaml",
             frozen_parameters_path=output, feature_manifest_path=DEFAULT_SCOPE, window_spec=window,
@@ -1460,8 +1460,7 @@ def publish_runtime(args):
             ScoreParameters.from_mapping(spec.parameters, registered_scale=spec.scale)
         binding = catalog._document["open5m_structural_parameters"]
         stocks = structural["parameter_groups"]["f85_depth_scale"]["values"]["stock_metadata"]
-        for code in (*stocks, "000000", "300000"):
-            resolve_stock_structural_scales(binding, code)
+        resolve_stock_scales_batch(binding, ((code, None) for code in (*stocks, "000000", "300000")))
         atomic_write_json(args.output_root / "bounded_parameter_conformance.json", dict(
             timing_only=True, passed=True, runtime_file_sha256=runtime_sha,
             registered_specifications=len(catalog.specifications), known_stock_scales_checked=len(stocks),

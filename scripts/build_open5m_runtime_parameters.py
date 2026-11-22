@@ -63,7 +63,7 @@ def main(argv=None):
     from algobench.formal_runtime_v2 import validate_runtime_document
     validate_runtime_document(result, window_spec=window)
     from algobench.formal_engine import PreregisterCatalog, ScoreParameters
-    from algobench.formal_structural_binding import validate_structural_binding, resolve_stock_structural_scales
+    from algobench.formal_structural_binding import validate_structural_binding, resolve_stock_scales_batch
     with tempfile.TemporaryDirectory(prefix="sirui-runtime-parameters-", dir=os.environ.get("SIRUI_F40_TEMP_ROOT")) as local:
         staging = Path(local)/"runtime_parameters.json"
         atomic_write_json(staging, result)
@@ -76,8 +76,7 @@ def main(argv=None):
             ScoreParameters.from_mapping(spec.parameters, registered_scale=spec.scale)
         binding = validate_structural_binding(structural, benchmark_only=args.benchmark_only)
         stocks = sorted(structural["parameter_groups"]["f85_depth_scale"]["values"]["stock_metadata"])
-        for code in (*stocks, "000000", "300000"):
-            resolve_stock_structural_scales(binding, code)
+        resolve_stock_scales_batch(binding, ((code, None) for code in (*stocks, "000000", "300000")))
         publish_document(args.output, result, Path(local))
         publish_document(args.output.with_name("parameter_conformance.json"), {
             "passed": True, "runtime_content_sha256": result["bundle_content_sha256"],

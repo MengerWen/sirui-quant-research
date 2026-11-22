@@ -16,7 +16,7 @@ import pandas as pd
 from algobench.formal_evaluation_specs import load_formal_evaluation_specs
 from algobench.formal_grouped_kernel_parameters import TABLE_SCHEMA, table_from_reference
 from algobench.formal_runtime_v2 import build_runtime_parameters_v2, structural_binding_v2, REESTIMATED_GROUPS
-from algobench.formal_structural_binding import validate_runtime_parameters, resolve_stock_structural_scales, KERNEL_FIELDS
+from algobench.formal_structural_binding import validate_runtime_parameters, resolve_stock_scales_batch, KERNEL_FIELDS
 from algobench.grouped_kernel_calibration import file_sha256
 from algobench.ml.artifacts import atomic_write_json
 
@@ -91,8 +91,7 @@ def run(args):
         ScoreParameters.from_mapping(item.parameters, registered_scale=item.scale)
     binding = structural_binding_v2(document)
     stocks = sorted(document["structural_calibration"]["parameter_groups"]["f85_depth_scale"]["values"]["stock_metadata"])
-    for code in (*stocks, "000000", "300000"):
-        resolve_stock_structural_scales(binding, code)
+    resolve_stock_scales_batch(binding, ((code, None) for code in (*stocks, "000000", "300000")))
     staging.replace(args.output)
     atomic_write_json(args.output.with_name("parameter_conformance.json"), {
         "schema_version": "formal_open5m_parameter_conformance_v2", "passed": True,

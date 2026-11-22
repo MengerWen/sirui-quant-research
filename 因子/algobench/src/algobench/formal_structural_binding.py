@@ -1,6 +1,10 @@
 """将九组冻结参数绑定到目标因子及股票深度尺度。"""
 
 from copy import deepcopy
+from functools import lru_cache
+import os
+from pathlib import Path
+import subprocess
 import hashlib
 import json
 import math
@@ -144,6 +148,79 @@ def resolve_stock_structural_scales(binding, code, date=None):
         "bid_depth_scale": side_scales["bid"], "ask_depth_scale": side_scales["ask"],
         "lambda_rv": groups["lambda_RV"]["values"]["lambda_RV"],
         "theta_p03": groups["p03_depletion_scale"]["values"]["theta_D_p03"]}
+
+
+def resolve_stock_scales_batch(binding, requests):
+    """Resolve one ordered batch using its frozen structural parameters."""
+    rows = [(str(code).zfill(6), str(day) if day is not None else None) for code, day in requests]
+    if not rows:
+        return []
+    binary = _scale_binary()
+    if binary is None:
+        return [resolve_stock_structural_scales(binding, code, date=day) for code, day in rows]
+    result, = _run_scale_batches(binary, binding, [rows])
+    if not isinstance(result, list) or len(result) != len(rows):
+        raise ValueError("native stock scale result count differs")
+    return result
+
+
+def validate_stock_scale_days(binding, members):
+    """Check each stock at its effective date, then return the number checked."""
+    binary = _scale_binary()
+    if binary is None:
+        checked = 0
+        for day, codes in members.items():
+            for code in codes:
+                resolve_stock_structural_scales(binding, code, date=day)
+                checked += 1
+        return checked
+    batches = [{"date": str(day), "codes": [str(code).zfill(6) for code in codes]}
+               for day, codes in members.items()]
+    counts = _run_scale_batches(binary, binding, batches)
+    if counts != [len(batch["codes"]) for batch in batches]:
+        raise ValueError("native stock scale coverage differs")
+    return sum(counts)
+
+
+def _run_scale_batches(binary, binding, batches):
+    groups = binding["bundle"]["parameter_groups"]
+    # Other groups contribute only their exchange coverage to this lookup.
+    lookup = {name: {"calibrated_exchanges": group.get("calibrated_exchanges", [])}
+              for name, group in groups.items()}
+    for name in ("f85_depth_scale", "z12_depth_scales", "lambda_RV", "p03_depletion_scale"):
+        if name in groups:
+            lookup[name]["values"] = groups[name]["values"]
+            if name in ("f85_depth_scale", "z12_depth_scales"):
+                lookup[name]["sample_quality"] = groups[name]["sample_quality"]
+    document = {"parameter_groups": lookup, "additional_stock_metadata": binding.get("additional_stock_metadata", {})}
+    encode = lambda value: json.dumps(value, ensure_ascii=False, separators=(",", ":"), allow_nan=False)
+    payload = "\n".join([encode(document), *(encode(batch) for batch in batches)]) + "\n"
+    completed = subprocess.run([str(binary)], input=payload.encode(), capture_output=True)
+    if completed.returncode:
+        error = SSEStructuralCalibrationRequired if completed.returncode == 3 else ValueError
+        raise error(completed.stderr.decode("utf-8", "replace").strip() or "stock scale lookup failed")
+    return [json.loads(line) for line in completed.stdout.splitlines()]
+
+
+@lru_cache(maxsize=1)
+def _scale_binary():
+    mode = os.environ.get("SIRUI_STOCK_SCALE_ENGINE", "auto")
+    if mode not in ("auto", "native", "python"):
+        raise ValueError("stock scale engine must be auto, native or python")
+    if mode == "python":
+        return None
+    root = Path(__file__).resolve().parents[4]
+    explicit = os.environ.get("SIRUI_STOCK_SCALE_BINARY")
+    name = "stock_structural_scales.exe" if os.name == "nt" else "stock_structural_scales"
+    binary = Path(explicit) if explicit else root / ".local-output/native/bin" / name
+    if not explicit and mode == "auto" and not binary.is_file():
+        return None
+    from .formal_kernel_fit_native import _digest
+    expected = {"abi": 1, "source_sha256": _digest(root / "因子/algobench/native/stock_structural_scales.cpp"),
+                "json_header_sha256": _digest(root / "third_party/nlohmann-json/json.hpp")}
+    if json.loads(subprocess.check_output([str(binary), "--identity"], timeout=15)) != expected:
+        raise ValueError("stock scale executable differs from checked-out source")
+    return binary
 
 
 def _fallback(scales, quality, metadata):
