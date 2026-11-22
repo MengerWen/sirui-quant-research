@@ -1470,6 +1470,10 @@ OpeningRepostFactors opening_repost_factors(std::span<const Event> events, const
             double directed = missing;
             double remaining = 0.0, replacement_qty = 0.0;
         };
+        struct PriceDecay {
+            double magnitude = -1.0, refresh = 0.0, change = 0.0;
+        };
+        std::array<PriceDecay, 128> price_decay{};
         std::array<Winner, 10> winners{};
         constexpr std::size_t priority_column = 8, execution_column = 9;
         std::int64_t active_cancel = -1, cancel_id = 0, cancel_time = 0;
@@ -1574,14 +1578,20 @@ OpeningRepostFactors opening_repost_factors(std::span<const Event> events, const
             }
             if (std::isfinite(directed) && std::isfinite(pure)) {
                 // These multipliers cannot improve on the unweighted score. Equality retains the original tie test.
-                if (!(pure < winners[5].value)) {
-                    save(5, row, pure * std::exp(-std::abs(directed) / refresh_ticks));
-                }
-                if (!(pure < winners[6].value)) {
-                    save(6, row, pure * (1.0 - std::exp(-std::max(-directed, 0.0) / price_ticks)));
-                }
-                if (!(pure < winners[7].value)) {
-                    save(7, row, pure * (1.0 - std::exp(-std::max(directed, 0.0) / price_ticks)));
+                const bool refresh = !(pure < winners[5].value);
+                const bool retreat_price = !(pure < winners[6].value);
+                const bool chase_price = !(pure < winners[7].value);
+                if (refresh || retreat_price || chase_price) {
+                    const auto magnitude = std::abs(directed);
+                    const auto hash = mix_key(std::bit_cast<std::uint64_t>(magnitude));
+                    auto& decay = price_decay[hash & (price_decay.size() - 1)];
+                    if (decay.magnitude != magnitude) {
+                        decay = {magnitude, std::exp(-magnitude / refresh_ticks),
+                            1.0 - std::exp(-magnitude / price_ticks)};
+                    }
+                    if (refresh) save(5, row, pure * decay.refresh);
+                    if (retreat_price) save(6, row, pure * (directed < 0.0 ? decay.change : 0.0));
+                    if (chase_price) save(7, row, pure * (directed > 0.0 ? decay.change : 0.0));
                 }
             }
         }, 0.0, nullptr, {}, fuse_bbo ? bbo_links : nullptr);
