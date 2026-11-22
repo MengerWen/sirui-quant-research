@@ -34,7 +34,7 @@ def test_native_stock_support_matches_frozen_equal_weight_rle(monkeypatch):
 
 
 def test_native_merge_matches_frozen_stable_sort_and_fsum(monkeypatch):
-    from algobench.formal_calibration_quantiles import WeightedSupportRun, merge_equal_stock_days
+    from algobench.formal_calibration_quantiles import WeightedSupportRun, merge_equal_dates, merge_equal_stock_days
 
     library = os.environ.get("SIRUI_TEST_MERGE_SUPPORT_LIBRARY")
     function = native.bind_merge_support(Path(library)) if library else native.merge_support_function()
@@ -53,8 +53,9 @@ def test_native_merge_matches_frozen_stable_sort_and_fsum(monkeypatch):
         expected = _rle(np.concatenate([r.values for r in runs]),
                         np.concatenate([r.weights / (r.total_weight * count) for r in runs]),
                         sum(r.eligible_observations for r in runs))
-        actual = merge_equal_stock_days([WeightedSupportRun.empty(), *runs])
-        assert expected.eligible_observations == actual.eligible_observations
-        for field in ("values", "weights"):
-            np.testing.assert_array_equal(getattr(actual, field).view(np.uint64),
-                                          getattr(expected, field).view(np.uint64))
+        for merge in (merge_equal_stock_days, merge_equal_dates):
+            actual = merge([WeightedSupportRun.empty(), *runs])
+            assert expected.eligible_observations == actual.eligible_observations
+            for field in ("values", "weights"):
+                np.testing.assert_array_equal(getattr(actual, field).view(np.uint64),
+                                              getattr(expected, field).view(np.uint64))

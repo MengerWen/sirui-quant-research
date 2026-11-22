@@ -285,14 +285,16 @@ def _merge_equal(runs: Sequence[WeightedSupportRun], *, sorted_merge: bool = Tru
         if total <= 0.0:
             raise ValueError("support run has no positive total weight")
         return WeightedSupportRun(run.values, run.weights / total, run.eligible_observations)
+    capacity = sum(len(run.values) for run in present)
+    if sorted_merge and capacity * 48 > _REDUCTION_ARRAY_BUDGET:
+        raise MemoryError("exact support reduction exceeds its 72 GiB array admission budget")
+    if not sorted_merge and capacity * 96 > _REDUCTION_ARRAY_BUDGET:
+        raise MemoryError("daily stock support reduction exceeds its 72 GiB array admission budget")
+    from .formal_stock_support_native import merge_support_arrays, merge_support_function
+    native = merge_support_function()
+    if native is not None:
+        return WeightedSupportRun(*merge_support_arrays(native, present, capacity))
     if not sorted_merge:
-        capacity = sum(len(run.values) for run in present)
-        if capacity * 96 > _REDUCTION_ARRAY_BUDGET:
-            raise MemoryError("daily stock support reduction exceeds its 72 GiB array admission budget")
-        from .formal_stock_support_native import merge_support_arrays, merge_support_function
-        native = merge_support_function()
-        if native is not None:
-            return WeightedSupportRun(*merge_support_arrays(native, present, capacity))
         return _rle(np.concatenate([run.values for run in present]),
             np.concatenate([run.weights / (run.total_weight * len(present)) for run in present]),
             sum(run.eligible_observations for run in present))
@@ -306,10 +308,6 @@ def _merge_equal(runs: Sequence[WeightedSupportRun], *, sorted_merge: bool = Tru
         values.append(run.values)
         weights.append(run.weights)
         denominators[position] = total * len(present)
-    capacity = sum(len(run.values) for run in present)
-    # 源支持、归并容量、归一化权重及分位累计数组合计按每项 48 字节准入。
-    if capacity * 48 > _REDUCTION_ARRAY_BUDGET:
-        raise MemoryError("exact support reduction exceeds its 72 GiB array admission budget")
     merged_values = np.empty(capacity, dtype=np.float64)
     merged_weights = np.empty(capacity, dtype=np.float64)
     length = _merge_sorted_runs(values, weights, denominators, merged_values, merged_weights)

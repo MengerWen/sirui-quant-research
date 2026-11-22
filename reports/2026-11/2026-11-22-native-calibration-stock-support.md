@@ -22,7 +22,7 @@ python scripts/build_pair_native.py --calibration-stock-support \
 
 ## 全池逐日归约
 
-`merge_equal_stock_days` 把非空股票赋予相同权重，用各股票的有序分布生成当天全池分布。C++ 入口 `calibration_merge_support_v1` 直接归并这些数组，同值按输入股票顺序取第一个值的位表示。股票内部的权重和与同值的归一化权重和均按 binary64 精确求和后舍入。空分布、单股归一化和原有内存准入继续由公共入口处理。跨交易日归约仍使用独立的 `merge_equal_dates`。
+`merge_equal_stock_days` 把非空股票赋予相同权重，用各股票的有序分布生成当天全池分布。C++ 入口 `calibration_merge_support_v1` 直接归并这些数组，同值按输入股票顺序取第一个值的位表示。股票内部的权重和与同值的归一化权重和均按 binary64 精确求和后舍入。空分布、单股归一化和原有内存准入继续由公共入口处理。跨交易日的 `merge_equal_dates` 复用同一原生归并，单日权重相等。按原先每项 48 字节检查可物化的跨日数组；超过该范围的精确分位仍走三遍流式算法。
 
 在研究仓库运行 `python scripts/build_pair_native.py --calibration-merge-support --output-root .local-output/native/calibration-merge-support` 后，新进程中的日级归约会载入已核对源码及库哈希的构建。Windows 的定向回归共 49 项通过，包括异尺度正权重、带符号的零、空股票和重复值的逐位核对。
 
