@@ -1,0 +1,114 @@
+{
+  "status": "stopped_before_freeze",
+  "error": "weighted file slots require 1..64 slots and a feasible request",
+  "revision": "e58c8c2eadfdbfbff39a2797a5837d8669d02238",
+  "root": "outputs/sirui/sse-cpp-calibration-20261122/cpp-migration-20261122-01a200ec-july-extreme-native/",
+  "stop_sha256": "f8b38542a4d1ec6c6343fa5d36ec1b0013a8269c0129f24889aff7b319d5a3b6",
+  "guard": {
+    "key": "outputs/sirui/algobench/reports/guard/cpp-sse-july-extreme-native_20261122T032152Z_3a98dd6ebafd4f94b49c1bb25d446855.json",
+    "sha256": "6b3573e786f8d674a4cab0ccff2f8dec0bb03fbd01d497a215c4e01af6552089",
+    "exit_code": 1,
+    "limits": [
+      "1600%",
+      "100G",
+      "0"
+    ],
+    "usage": {
+      "average_effective_cores": 4.910265203446938,
+      "cpu_system_seconds": 167.864536,
+      "cpu_throttled_seconds": 6.186189,
+      "cpu_usage_seconds": 3258.463669,
+      "cpu_user_seconds": 3090.599133,
+      "io_read_bytes": 73728,
+      "io_read_operations": 5627011,
+      "io_write_bytes": 86585344,
+      "io_write_operations": 8470883,
+      "memory_current_end_bytes": 22953984,
+      "memory_peak_bytes": 21555310592,
+      "swap_peak_bytes": 0,
+      "wall_seconds": 663.6023786887527
+    }
+  },
+  "days": {
+    "2025-07-15": {
+      "kernel": {
+        "stocks": 2281,
+        "input_digest": "c14bc829a696e050189486f090eb89d8a2e5ae8927c93d0feb34cecd9a267349",
+        "seconds": 67.7355029899627,
+        "key_sha256": "0f54d228c63b1b3956c58aaa39aafe88a077ca3a8d6ee2224587daf10adc6ee5",
+        "rows": 12372987
+      },
+      "structural": {
+        "stocks": 2281,
+        "input_digest": "c14bc829a696e050189486f090eb89d8a2e5ae8927c93d0feb34cecd9a267349",
+        "seconds": 84.54436219483614,
+        "key_sha256": "4de086c9744d7686c1b36e8bab6336504137169707c2cc572955f23988f8f18a",
+        "rows": 12372987
+      }
+    },
+    "2025-07-16": {
+      "kernel": {
+        "stocks": 2282,
+        "input_digest": "31125b527e91c123749c3358de8e04b9971f332f6f71c2a4e5b617ff5263752d",
+        "seconds": 125.60186613351107,
+        "key_sha256": "c3a2e1372393b9f37f85f019addc51489cd157abcb87a1e81fa5cd4b84dd642f",
+        "rows": 12344009
+      },
+      "structural": {
+        "stocks": 2282,
+        "input_digest": "31125b527e91c123749c3358de8e04b9971f332f6f71c2a4e5b617ff5263752d",
+        "seconds": 259.17748663946986,
+        "key_sha256": "19556092d6d636c3f60378734d43008c7d62285b26a5590e2cb3f943b312800a",
+        "rows": 12344009
+      }
+    },
+    "2025-07-17": {
+      "kernel": {
+        "stocks": 2282,
+        "input_digest": "ecd71aa3a0e7a3db32e01fbb1726f21a32191472b656ce9da252233ecd9a86da",
+        "seconds": 44.67798920162022,
+        "key_sha256": "b2db6d171f5d4cbb30fc1ac153ba7213075d4d9b1a04c78935d9da7f55036b33",
+        "rows": 10724399
+      },
+      "structural": {
+        "stocks": 2282,
+        "input_digest": "ecd71aa3a0e7a3db32e01fbb1726f21a32191472b656ce9da252233ecd9a86da",
+        "seconds": 53.076768811792135,
+        "key_sha256": "f8e610e84e52e8a4d763c60b8a89da1ae64f8462e0fa4e000d1a10217497f124",
+        "rows": 10724399
+      }
+    }
+  },
+  "stages": {
+    "kernel": {
+      "active_wall_seconds": 126.89135715551674,
+      "cpu_seconds": 982.657777,
+      "overlap_days": 2,
+      "completed_dates": [
+        "2025-07-15",
+        "2025-07-16",
+        "2025-07-17"
+      ],
+      "per_date_control_seconds": [
+        0.06731782108545303,
+        0.18332280032336712,
+        0.4666272662580013
+      ]
+    },
+    "structural": {
+      "active_wall_seconds": 260.2331285160035,
+      "cpu_seconds": 1651.3688940000002,
+      "overlap_days": 2,
+      "completed_dates": [
+        "2025-07-15",
+        "2025-07-16",
+        "2025-07-17"
+      ],
+      "per_date_control_seconds": [
+        0.2112180646508932,
+        0.1407308466732502,
+        0.5699813328683376
+      ]
+    }
+  }
+}
