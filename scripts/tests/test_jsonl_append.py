@@ -5,6 +5,8 @@ from pathlib import Path
 import subprocess
 import sys
 
+import pytest
+
 from sirui_jsonl import append_jsonl_bytes
 
 
@@ -23,6 +25,7 @@ def test_concurrent_event_records_remain_complete_and_unique(tmp_path):
 
 def test_partial_os_writes_publish_the_complete_record(tmp_path, monkeypatch):
     import sirui_jsonl
+    monkeypatch.setattr(sirui_jsonl, '_native_writer', lambda: None)
     original = sirui_jsonl.os.write
     def partial(descriptor, raw):
         return original(descriptor, raw[:max(1, len(raw) // 2)])
@@ -31,6 +34,32 @@ def test_partial_os_writes_publish_the_complete_record(tmp_path, monkeypatch):
     path = tmp_path / "events.jsonl"
     append_jsonl_bytes(path, raw, error_message="incomplete event")
     assert path.read_bytes() == raw
+
+
+def test_native_cli_shares_scheduler_lock_and_preserves_bytes(tmp_path):
+    from sirui_jsonl import _exclusive_jsonl_lock
+    name = 'append_jsonl.exe' if os.name == 'nt' else 'append_jsonl'
+    cli = Path(__file__).resolve().parents[2] / '.local-output/native/bin' / name
+    if not cli.exists():
+        pytest.skip('build the native scheduler journal to run process interoperability checks')
+    target = tmp_path / '恢复.jsonl'
+    record = b'prefix\x00suffix\r\n' * 100000
+    source = tmp_path / 'record.bin'
+    source.write_bytes(record)
+    with source.open('rb') as input_stream:
+        with _exclusive_jsonl_lock(target):
+            child = subprocess.Popen([str(cli), str(target)], stdin=input_stream,
+                creationflags=subprocess.CREATE_NO_WINDOW if os.name == 'nt' else 0)
+            try:
+                with pytest.raises(subprocess.TimeoutExpired):
+                    child.wait(timeout=0.3)
+                assert not target.exists()
+            except BaseException:
+                child.kill()
+                child.wait()
+                raise
+        assert child.wait(timeout=12) == 0
+    assert target.read_bytes() == record
 
 
 def test_freeze_helper_imports_with_the_standard_library_only():

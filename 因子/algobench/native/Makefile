@@ -4,6 +4,8 @@ SELECTOR := $(BIN_DIR)/select_open5m_calibration_benchmark_day
 FITTER := $(BIN_DIR)/fit_open5m_kernel_scales
 CLOCK := $(BIN_DIR)/libsse_clock_support.so
 PAGE_GROUP := $(BIN_DIR)/libcode_page_groups.so
+JOURNAL := $(BIN_DIR)/append_jsonl
+JOURNAL_LIBRARY := $(BIN_DIR)/libsirui_jsonl.so
 AUCTION := $(BIN_DIR)/indicative_auction
 AUCTION_LIBRARY := $(BIN_DIR)/libindicative_auction.so
 AUCTION_SOURCE := ../../../lv2_snapshot_workspace/native/indicative_auction.cpp
@@ -13,7 +15,16 @@ PARQUET_CFLAGS ?= $(shell pkg-config --cflags arrow parquet openssl)
 PARQUET_LIBS ?= $(shell pkg-config --libs arrow parquet openssl)
 
 .PHONY: all
-all: $(SELECTOR) $(FITTER) $(CLOCK) $(PAGE_GROUP) $(AUCTION) $(AUCTION_LIBRARY)
+all: $(SELECTOR) $(FITTER) $(CLOCK) $(PAGE_GROUP) $(AUCTION) $(AUCTION_LIBRARY) $(JOURNAL) $(JOURNAL_LIBRARY)
+
+$(JOURNAL): CPPFLAGS += -DJSONL_CLI
+$(JOURNAL_LIBRARY): CPPFLAGS += -fPIC -shared
+$(JOURNAL) $(JOURNAL_LIBRARY): ../../../lv2_snapshot_workspace/native/append_jsonl.cpp
+	mkdir -p "$(BIN_DIR)"
+	@set -eu; tmp=$$(mktemp "$@.XXXXXX"); trap 'rm -f "$$tmp"' EXIT; \
+	    $(CXX) $(CPPFLAGS) -O3 -std=c++17 -Wall -Wextra -Werror \
+	    -DJSONL_SOURCE_HASH=$$(sha256sum "$<" | cut -d' ' -f1) "$<" -o "$$tmp"; \
+	    chmod 755 "$$tmp"; mv -f "$$tmp" "$@"
 
 $(AUCTION): CPPFLAGS += -DAUCTION_CLI
 $(AUCTION): ../../../third_party/nlohmann-json/json.hpp
