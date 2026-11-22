@@ -155,7 +155,6 @@ class AuxiliaryConsumer:
     stock_workspace: dict = field(default_factory=dict)
     clock_start: float = 0.0
     parallel_iceberg: bool = False
-    early_bbo: bool = True
 
     def workspace(self, item):
         quota = item.input_rows * self.memory_bytes_per_input_row
@@ -304,7 +303,7 @@ def native_stock_stream(consumer, plan, day, codes, settings, query, *, stop_aft
             if consumer.parallel_iceberg and estimate >= 8 * 1024**3:
                 early = consumer.overlapping_stock_bytes(item, estimate, early_bbo=True)
                 concurrent = consumer.overlapping_stock_bytes(item, estimate)
-                if consumer.early_bbo and early <= settings.streaming_memory_budget_bytes:
+                if early <= settings.streaming_memory_budget_bytes:
                     parameters.append("allow-early-bbo")
                     estimate = early
                 elif concurrent <= settings.streaming_memory_budget_bytes:
@@ -583,8 +582,6 @@ def main(argv=None, *, on_stocks_ready=None):
     parser.add_argument("--reference-stock-index", type=Path,
                         help="read a verified full-pool stock index bound to the accepted A reference")
     parser.add_argument("--parallel-iceberg", action="store_true")
-    parser.add_argument("--disable-early-bbo", action="store_true",
-                        help="launch BBO after parallel F40 has finished")
     parser.add_argument("--response-budget-mib", type=int, default=2048)
     parser.add_argument("--iceberg-budget-mib", type=int, default=1024)
     parser.add_argument("--stock-workspace", action="append", type=stock_workspace_option, default=[])
@@ -699,14 +696,12 @@ def main(argv=None, *, on_stocks_ready=None):
         **({"code_range_page_size": args.code_range_page_size} if args.code_range_page_size != 80 else {}),
         **({"arrow_pages": True} if args.arrow_pages else {}),
         **({"compact_stock_pages": True} if args.compact_stock_pages else {}),
-        **({"parallel_iceberg": True} if args.parallel_iceberg else {}),
-        **({"disable_early_bbo": True} if args.disable_early_bbo else {}))) if args.checkpoints else None
+        **({"parallel_iceberg": True} if args.parallel_iceberg else {}))) if args.checkpoints else None
     numeric_hash = binding(str(core)).numeric_hash if args.driver == "native-stream" else None
     consumer = AuxiliaryConsumer(str(core if use_binding else executable), use_binding,
         runtime if args.include_old else None, gate, structural, checkpoints,
         args.response_budget_mib * 1024**2, args.iceberg_budget_mib * 1024**2, frozenset(args.trace_input_codes),
-        settings.streaming_memory_bytes_per_input_row, stock_workspaces, parallel_iceberg=args.parallel_iceberg,
-        early_bbo=not args.disable_early_bbo)
+        settings.streaming_memory_bytes_per_input_row, stock_workspaces, parallel_iceberg=args.parallel_iceberg)
     query = []
     mirror = collection_store(dict(root=baseline["output_root"], object_publication=baseline.get("object_publication")),
                               exchange="XSHE", hot_root=root / "reference")
@@ -996,7 +991,7 @@ def main(argv=None, *, on_stocks_ready=None):
         signed_reference_seconds=signed_reference_seconds,
         signed_reference_wait_seconds=signed_reference_wait_seconds,
         overlap_reference_audits=overlap_reference_audits,
-        parallel_iceberg=args.parallel_iceberg, early_bbo_requested=args.parallel_iceberg and consumer.early_bbo,
+        parallel_iceberg=args.parallel_iceberg,
         arrow_pages=args.arrow_pages, compact_stock_pages=args.compact_stock_pages, raw_tables_persisted=False)
     if reference_stock_index:
         evidence["reference_stock_index"] = reference_stock_index
@@ -1010,7 +1005,7 @@ def main(argv=None, *, on_stocks_ready=None):
             if exact_panel_difference(expected, actual, model_columns):
                 raise ValueError("the original result reader returned different native experiment values")
         execution = {key: evidence[key] for key in ("date", "driver", "revision", "library_sha256", "arrow_pages", "compact_stock_pages",
-            "overlap_reference_audits", "parallel_iceberg", "early_bbo_requested",
+            "overlap_reference_audits", "parallel_iceberg",
             "runtime_sha256", "input_preflight_sha256", "universe_sha256", "panel_ready_seconds",
             "native_workers", "native_workers_after_extraction", "code_range_page_size", "page_density_history")}
         execution["retry_signed_inputs"] = args.retry_signed_inputs
