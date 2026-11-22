@@ -21,7 +21,9 @@ def scientific_code_identity():
         "run_open5m_selected_date_calibration.py", "build_open5m_selected_date_calibration_result.py",
         "calibrate_open5m_f40_stages.py", "build_open5m_runtime_parameters.py"))
     sources = {path.relative_to(REPO).as_posix(): sha256(path) for path in sorted(set(files))}
-    result = dict(schema_version="open5m-calibration-scientific-code-v1", files=sources)
+    from .formal_stock_support_native import support_execution_identity
+    result = dict(schema_version="open5m-calibration-scientific-code-v1", files=sources,
+                  weighted_support_execution=support_execution_identity())
     return {**result, "content_sha256": content_hash(result)}
 
 

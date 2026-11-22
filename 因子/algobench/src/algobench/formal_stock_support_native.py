@@ -12,15 +12,24 @@ from .formal_pair_native import FROZEN_FLAGS
 
 
 NATIVE = Path(__file__).resolve().parents[2] / "native"
+COMPONENTS = {"calibration-stock-support": "SIRUI_STOCK_SUPPORT_BUILD",
+              "calibration-merge-support": "SIRUI_MERGE_SUPPORT_BUILD"}
 
 
-def verified_library(component, setting):
+@lru_cache(maxsize=2)
+def verified_build(component):
+    engine = os.environ.get("SIRUI_CALIBRATION_SUPPORT_ENGINE", "auto")
+    if engine not in ("auto", "python", "native"):
+        raise ValueError("calibration support engine must be auto, native or python")
+    if engine == "python":
+        return None
+    setting = COMPONENTS[component]
     source = NATIVE / (component.replace("-", "_") + ".cpp")
     library_name = "libalgobench_" + source.stem + ".so"
     configured = os.environ.get(setting)
     default = NATIVE.parents[2] / ".local-output/native" / component / "BUILD.json"
     path = Path(configured) if configured else default
-    if configured is None and not path.exists():
+    if engine == "auto" and configured is None and not path.exists():
         return None
     manifest = json.loads(path.read_bytes())
     library = path.parent / library_name
@@ -29,13 +38,19 @@ def verified_library(component, setting):
             or not manifest.get("compiler_version") or manifest.get("source_sha256") != sha(source)
             or manifest.get("library") != library_name or manifest.get("library_sha256") != sha(library)):
         raise ValueError(f"{component} build identity differs")
-    return library
+    identity = {key: manifest[key] for key in ("schema_version", "abi", "compiler_version", "flags",
+                                               "source_sha256", "library_sha256")}
+    return library, identity
+
+
+def support_execution_identity():
+    return {name: build[1] if (build := verified_build(name)) else "python" for name in COMPONENTS}
 
 
 @lru_cache(maxsize=1)
 def stock_support_function():
-    library = verified_library("calibration-stock-support", "SIRUI_STOCK_SUPPORT_BUILD")
-    return bind_stock_support(library) if library else None
+    build = verified_build("calibration-stock-support")
+    return bind_stock_support(build[0]) if build else None
 
 
 def bind_stock_support(library):
@@ -70,8 +85,8 @@ def bind_merge_support(library):
 
 @lru_cache(maxsize=1)
 def merge_support_function():
-    library = verified_library("calibration-merge-support", "SIRUI_MERGE_SUPPORT_BUILD")
-    return bind_merge_support(library) if library else None
+    build = verified_build("calibration-merge-support")
+    return bind_merge_support(build[0]) if build else None
 
 
 def merge_support_arrays(function, runs, capacity):

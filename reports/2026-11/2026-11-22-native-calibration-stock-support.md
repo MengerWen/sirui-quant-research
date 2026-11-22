@@ -18,6 +18,8 @@ python scripts/build_pair_native.py --calibration-stock-support \
 
 后续新进程的定参入口会使用该库。也可把 `SIRUI_STOCK_SUPPORT_BUILD` 指向单独构建目录的 `BUILD.json`。发现已配置的构建身份与源码或库不符时，调用会报错。没有安装默认构建时，原有调用者仍可使用 Python 路径。
 
+定参收据的科学代码身份同时记录两个支持分布内核的实际后端。使用原生库时记录源码、库、编译器及选项；冻结参考使用 `SIRUI_CALIBRATION_SUPPORT_ENGINE=python`，要求两个库都存在的试算使用 `native`。在新进程启动前设置，换后端会生成不同的恢复身份。
+
 原生入口是 `calibration_stock_support_v1`，允许 C++ 直接传入 binary64 数组及两个容量为 N 的输出缓冲。返回唯一值数，另写有限观测数。该函数只依赖 C++ 标准库。历史 P75 与 601 日计时包含其他阶段，不能直接用于估算该函数带来的整日收益。
 
 ## 全池逐日归约

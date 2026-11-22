@@ -8,6 +8,20 @@ from algobench.formal_calibration_quantiles import _rle, reduce_stock_day
 from algobench import formal_stock_support_native as native
 
 
+def test_oracle_and_required_native_modes_bind_checkpoint_identity(tmp_path, monkeypatch):
+    try:
+        monkeypatch.setenv("SIRUI_CALIBRATION_SUPPORT_ENGINE", "python")
+        native.verified_build.cache_clear()
+        assert set(native.support_execution_identity().values()) == {"python"}
+        monkeypatch.setenv("SIRUI_CALIBRATION_SUPPORT_ENGINE", "native")
+        monkeypatch.setenv("SIRUI_STOCK_SUPPORT_BUILD", str(tmp_path/"missing.json"))
+        native.verified_build.cache_clear()
+        with pytest.raises(FileNotFoundError):
+            native.support_execution_identity()
+    finally:
+        native.verified_build.cache_clear()
+
+
 def test_native_stock_support_matches_frozen_equal_weight_rle(monkeypatch):
     library = os.environ.get("SIRUI_TEST_STOCK_SUPPORT_LIBRARY")
     function = native.bind_stock_support(Path(library)) if library else native.stock_support_function()
