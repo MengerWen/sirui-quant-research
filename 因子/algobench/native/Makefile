@@ -4,6 +4,7 @@ SELECTOR := $(BIN_DIR)/select_open5m_calibration_benchmark_day
 FITTER := $(BIN_DIR)/fit_open5m_kernel_scales
 CLOCK := $(BIN_DIR)/libsse_clock_support.so
 PARQUET_FITTER := $(BIN_DIR)/fit_open5m_kernel_parquet
+PANEL_MERGER := $(BIN_DIR)/merge_factor_panels
 PARQUET_CFLAGS ?= $(shell pkg-config --cflags arrow parquet openssl)
 PARQUET_LIBS ?= $(shell pkg-config --libs arrow parquet openssl)
 
@@ -11,7 +12,17 @@ PARQUET_LIBS ?= $(shell pkg-config --libs arrow parquet openssl)
 all: $(SELECTOR) $(FITTER) $(CLOCK)
 
 .PHONY: parquet
-parquet: $(PARQUET_FITTER)
+parquet: $(PARQUET_FITTER) $(PANEL_MERGER)
+
+$(PANEL_MERGER): merge_factor_panels.cpp kernel_fit_parquet.hpp ../../../third_party/nlohmann-json/json.hpp
+	mkdir -p "$(BIN_DIR)"
+	@set -eu; tmp=$$(mktemp "$@.XXXXXX"); trap 'rm -f "$$tmp"' EXIT; \
+	    $(CXX) $(CPPFLAGS) -O3 -std=c++20 -Wall -Wextra -fno-fast-math -ffp-contract=off \
+	    -DMERGE_SOURCE_HASH=$$(sha256sum "$<" | cut -d' ' -f1) \
+	    -DMERGE_JSON_HASH=$$(sha256sum ../../../third_party/nlohmann-json/json.hpp | cut -d' ' -f1) \
+	    -DMERGE_PARQUET_HASH=$$(sha256sum kernel_fit_parquet.hpp | cut -d' ' -f1) \
+	    $(PARQUET_CFLAGS) "$<" -o "$$tmp" $(PARQUET_LIBS); \
+	    chmod 755 "$$tmp"; mv -f "$$tmp" "$@"
 
 $(PARQUET_FITTER): fit_open5m_kernel_scales.cpp kernel_fit_parquet.hpp ../../../third_party/nlohmann-json/json.hpp
 	mkdir -p "$(BIN_DIR)"

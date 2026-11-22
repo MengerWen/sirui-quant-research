@@ -240,6 +240,44 @@ def test_all_four_source_panels_merge_in_frozen_328_order_and_keep_nan(tmp_path,
     assert store.load(DAY, "model328")["source_receipts"] == {source: store.receipt_hash(DAY, source) for source in SOURCES}
 
 
+def test_standalone_native_merge_authenticates_arrays_column_order_and_gap_rows(tmp_path):
+    import hashlib
+    import subprocess
+    import pyarrow as pa
+    import pyarrow.parquet as pq
+    from algobench.formal_factor_merge_native import panel_merger
+    build = panel_merger()
+    if build is None:
+        pytest.skip('requires the native panel merger')
+    codes = ['000001','000002','000003']
+    spec = dict(date=DAY,codes=codes,gap_codes=[codes[-1]],model_columns=list(reversed(SOURCES)),sources={})
+    for source in SOURCES:
+        frame = pd.DataFrame(dict(date=[DAY]*3,code=codes,value=[0.,0.,np.nan]))
+        table = pa.Table.from_pandas(frame,preserve_index=False)
+        table = table.set_column(2,table.schema.field(2),pa.array([-0.,float('nan'),None],type=pa.float64()))
+        path = tmp_path/(source+'.parquet')
+        pq.write_table(table,path)
+        spec['sources'][source] = dict(path=str(path),sha256=hashlib.sha256(path.read_bytes()).hexdigest(),
+            features=[dict(original_column='value',model_column=source)])
+    def run():
+        return subprocess.run([build[0]],input=json.dumps(spec).encode(),capture_output=True)
+    accepted = run()
+    assert accepted.returncode == 0,accepted.stderr
+    result = pq.read_table(pa.BufferReader(accepted.stdout))
+    assert result.column_names == ['date','code',*spec['model_columns']]
+    for source in SOURCES:
+        assert result[source].is_null().to_pylist() == [False,True,True]
+        assert np.signbit(result[source][0].as_py())
+    with pytest.MonkeyPatch.context() as patch:
+        patch.setitem(spec,'gap_codes',[codes[0]])
+        assert run().returncode == 1
+        patch.setitem(spec,'gap_codes',[])
+        patch.setitem(spec,'codes',list(reversed(codes)))
+        assert run().returncode == 1
+    spec['sources']['old']['sha256']='0'*64
+    assert run().returncode == 1
+
+
 @pytest.mark.parametrize("source_read_workers", [1, 4])
 def test_four_source_object_merge_reads_verified_panels_when_mount_files_are_unavailable(
         tmp_path, monkeypatch, source_read_workers):

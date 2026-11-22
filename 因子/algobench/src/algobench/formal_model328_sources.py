@@ -169,27 +169,19 @@ def _order_audit_result(future):
 
 
 def merge_factor_sources(store, day, attempt, *, codes, started, source_gap_registry=None, prepare_parent=True):
-    result = pd.DataFrame(dict(date=[day] * len(codes), code=codes))
-    source_receipts = {}
-    source_gaps = {}
-    feature_frames = []
-    def read_source(source):
+    from .formal_factor_merge_native import panel_merger, write_native_panel
+    from .formal_production_source_gaps import validate_gap_proofs, validate_gap_rows
+    def read_receipt(source):
         accepted = store.load_with_sha256(day, source)
         if accepted is None: raise SourceFailure("328-column merge requires all four accepted sources")
         receipt, receipt_sha256 = accepted
         artifact = next(item for item in receipt["artifacts"] if item["role"] == "panel")
-        frame = source_panel_frame(store, artifact)
-        columns = list(source_columns(store.manifest, source))
-        validate_source_keys(frame, day, codes, columns)
-        mapping = {item["original_column"]: item["model_column"] for item in store.manifest["features"] if item["source"] == source}
-        return source, frame[columns].rename(columns=mapping), receipt_sha256, receipt.get("registered_source_gaps", [])
-    for source, features, receipt_sha256, gaps in store.read_sources(read_source, sources=DIRECTORIES):
-        feature_frames.append(features)
-        source_receipts[source] = receipt_sha256
-        source_gaps[source] = gaps
+        return source, artifact, receipt_sha256, receipt.get("registered_source_gaps", [])
+    receipts = store.read_sources(read_receipt,sources=DIRECTORIES)
+    artifacts = {source:artifact for source,artifact,_,_ in receipts}
+    source_receipts = {source:digest for source,_,digest,_ in receipts}
+    source_gaps = {source:gaps for source,_,_,gaps in receipts}
     model_columns = [item["model_column"] for item in store.manifest["features"]]
-    result = pd.concat([result, *feature_frames], axis=1)[["date", "code", *model_columns]]
-    from .formal_production_source_gaps import validate_gap_rows
     gaps = source_gaps["old"]
     if any(value != gaps for value in source_gaps.values()):
         raise SourceFailure("four-source registered gap evidence differs", "global_contract")
@@ -198,19 +190,51 @@ def merge_factor_sources(store, day, attempt, *, codes, started, source_gap_regi
         expected_gaps = {row["code"] for row in registry["document"]["entries"] if row["date"] == day}
         if {row.get("code") for row in gaps} != expected_gaps:
             raise SourceFailure("production registered source-gap coverage differs", "global_contract")
-    validate_gap_rows(result, model_columns, gaps, day)
     relative = Path("model328/shards") / ("date=" + day + ".parquet")
     local = store.hot_root / relative
     local.parent.mkdir(parents=True, exist_ok=True)
-    result.to_parquet(local, index=False)
+    features = {source:[{"original_column":item["original_column"],"model_column":item["model_column"]}
+                        for item in store.manifest["features"] if item["source"]==source] for source in DIRECTORIES}
+    native = panel_merger()
+    written = False
+    with TemporaryDirectory(prefix="merge-panel-",dir=store.hot_root) as directory:
+        paths = {}
+        if native is not None:
+            def stage(source):
+                artifact = artifacts[source]
+                path = Path(artifact["path"])
+                if store.publisher:
+                    path = Path(directory)/(source+".parquet")
+                    store.publisher.stage_verified(artifact["path"],path,expected_sha256=artifact["sha256"],
+                                                   maximum_bytes=64*1024**2)
+                return source,path
+            paths = dict(store.read_sources(stage,sources=DIRECTORIES))
+            request = dict(date=day,codes=list(codes),gap_codes=sorted(validate_gap_proofs(gaps,day)),model_columns=model_columns,
+                sources={source:dict(path=str(path),sha256=artifacts[source]["sha256"],features=features[source])
+                         for source,path in paths.items()})
+            written = write_native_panel(native,request,Path(directory)/"merged.parquet",local)
+        if not written:
+            def read_frame(source):
+                if source in paths and not store.publisher and sha256_file(paths[source]) != artifacts[source]["sha256"]:
+                    raise SourceFailure("local source panel digest differs from its accepted receipt")
+                frame = pd.read_parquet(paths[source]) if source in paths else source_panel_frame(store,artifacts[source])
+                columns = list(source_columns(store.manifest,source))
+                validate_source_keys(frame,day,codes,columns)
+                return frame[columns].rename(columns={item["original_column"]:item["model_column"] for item in features[source]})
+            keys = pd.DataFrame(dict(date=[day]*len(codes),code=codes))
+            panels = store.read_sources(read_frame,sources=DIRECTORIES)
+            result = pd.concat([keys,*panels],axis=1)[["date","code",*model_columns]]
+            validate_gap_rows(result,model_columns,gaps,day)
+            result.to_parquet(local,index=False)
     digest = publish_file(local, store.root / relative, object_publication=store.publisher, remove_source=True, prepare_parent=prepare_parent)
     audit_relative = Path("model328/audits") / (day + ".json")
-    audit_hash = store.write_json(audit_relative, dict(date=day, rows=len(result), columns=model_columns,
+    audit_hash = store.write_json(audit_relative, dict(date=day, rows=len(codes), columns=model_columns,
         **({"registered_source_gaps": gaps, "availability_reason": "registered_source_gap"} if gaps else {}),
         source_receipts=source_receipts, stock_keys_sha256=store.identity["stock_keys_sha256"][day]))
     scope = observe_scope_resources()
     manifest_relative = Path("model328/manifests") / (day + ".json")
     manifest_hash = store.write_json(manifest_relative, dict(date=day, source_receipts=source_receipts,
+        **({"native_panel_merge":native[1]} if written else {}),
         parquet_sha256=digest, scope_resource_observation=scope, run_identity_sha256=store.identity_hash))
     seconds = business_clock() - started
     pressure = day in store.identity["priority_dates"]

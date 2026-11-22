@@ -1,0 +1,132 @@
+{
+  "sse": {
+    "day": "2024-10-29",
+    "stocks": 2266,
+    "columns": 340,
+    "sources": {
+      "model328": {
+        "key": "outputs/sirui/sse-cpp-calibration-20261122/factor-days/p75-clock-63dbe0a29/factor-bank/model328/shards/date=2024-10-29.parquet",
+        "file_sha256": "c1648484637d8f89b7cded45e7b971d82e6a5c58f8fc519023f1bbf207d5f299",
+        "receipt_sha256": "696a13e4a17121a01bc0a2359afeafb4653bc328d67dc0daaa52fb943c9b2e77",
+        "stock_keys_sha256": "889fc7267c5585d09511dee10eedf2d8d64a5bfe553309378dca15fca296d250"
+      },
+      "cancel_buy": {
+        "key": "outputs/sirui/sse-cpp-calibration-20261122/factor-days/p75-clock-63dbe0a29/factor-bank/cancel-buy24/days/2024-10-29/clock-native-p75/factors.parquet",
+        "file_sha256": "db47b868531c13df540347a3280ae8eeae2a13905e613e74d246456e56a61f00",
+        "receipt_sha256": "626e43df2c3ed5b2635da5a16f2849e1390b874c5d1991101803bcebff20a1ba",
+        "stock_keys_sha256": "889fc7267c5585d09511dee10eedf2d8d64a5bfe553309378dca15fca296d250"
+      },
+      "cancel_sell": {
+        "key": "outputs/sirui/sse-cpp-calibration-20261122/factor-days/p75-clock-63dbe0a29/factor-bank/cancel-sell24/days/2024-10-29/clock-native-p75/factors.parquet",
+        "file_sha256": "52af12c5ad7f6649d6aedd1886d118a71a3f766427b55efafadc804f3b1c3169",
+        "receipt_sha256": "f7779818942b87a2ae333e90a0de34d3c89e25d10973c225abfa944a39308622",
+        "stock_keys_sha256": "889fc7267c5585d09511dee10eedf2d8d64a5bfe553309378dca15fca296d250"
+      },
+      "depth": {
+        "key": "outputs/sirui/sse-cpp-calibration-20261122/factor-days/p75-clock-63dbe0a29/factor-bank/depth24/days/2024-10-29/clock-native-p75/factors.parquet",
+        "file_sha256": "5fb3005219e9d2311c1d8c2b30d88e4302351b1f2a4da0210f9a9851e99e5a71",
+        "receipt_sha256": "1fa308d7d53c38fbc5abe75f62bffd944f67ecde2a521d3b7f14fafd70b44d91",
+        "stock_keys_sha256": "889fc7267c5585d09511dee10eedf2d8d64a5bfe553309378dca15fca296d250"
+      },
+      "old": {
+        "key": "outputs/sirui/sse-cpp-calibration-20261122/factor-days/p75-clock-63dbe0a29/factor-bank/old256/days/2024-10-29/clock-native-p75/factors.parquet",
+        "file_sha256": "8ef7f2cb7b3ca513fc6e6c0b7f370bd7fe0ea666c20b9c574f4080a50992a0eb",
+        "receipt_sha256": "e50fc37a127ef7e8d0fa6b09f8a294a99e5f5bce34ce793ce883a65a690396d9",
+        "stock_keys_sha256": "889fc7267c5585d09511dee10eedf2d8d64a5bfe553309378dca15fca296d250"
+      }
+    },
+    "execution": {
+      "abi": 1,
+      "arrow_version": "24.0.0",
+      "json_header_sha256": "aaf127c04cb31c406e5b04a63f1ae89369fccde6d8fa7cdda1ed4f32dfc5de63",
+      "parquet_header_sha256": "d60287d0a133d8a20cfc4c8f716154cebfd298e3b287ba5440ea8b484e14eb4b",
+      "source_sha256": "95e8d83570385987cc5951b5ca36c60f993c7cfb7fccf3c600335b0cb595f47c",
+      "binary_sha256": "cf7ce73ea5cdcecfd3f0b1684584e5113edc48e400966942880b0defff14c5cc"
+    },
+    "byte_hashes": {
+      "native": "6cfe05570234497d6d3f572d79ce7aaa73b2a6fa236ac94f703467ef48ae1090",
+      "legacy": "8c02289d45bac03e50a9227363562f42ca7aa9a105a120877067b81a4f070f1b"
+    },
+    "times": {
+      "native": [
+        0.1729514000035124,
+        0.1195852000018931,
+        0.12888879999809433,
+        0.13055790000362322
+      ],
+      "legacy": [
+        0.13520779999817023,
+        0.12548860000242712,
+        0.13573709999764105,
+        0.12875910000002477
+      ]
+    },
+    "reader_dtypes_keys_nulls_float_bits_equal": true,
+    "publications_included": false
+  },
+  "szse": {
+    "day": "2026-03-19",
+    "stocks": 2884,
+    "columns": 344,
+    "sources": {
+      "model328": {
+        "key": "outputs/sirui/published/szse-model328-factor-bank/szse344-cpp-20261120-01a1f4b7/native-panel-n02-throughput-order-certificate-20261122-p75-r01/model328/shards/date=2026-03-19.parquet",
+        "file_sha256": "7381539040f0ea847f95c01e360c6344149151e4e3dcf4e7471114a4155cf0d1",
+        "receipt_sha256": "92468f56b7c8a5761d84b88f253627fdb5f55f296419d055e7ad80b7a6c91095",
+        "stock_keys_sha256": "fe38308e90da219131dcebcdb5d84e7b4d19efcef5944e9776c98e168902452f"
+      },
+      "cancel_buy": {
+        "key": "outputs/sirui/published/szse-model328-factor-bank/szse344-cpp-20261120-01a1f4b7/native-panel-n02-throughput-order-certificate-20261122-p75-r01/cancel-buy24/days/2026-03-19/native-panel-n02-throughput-order-certificate-20261122-p75-r01/factors.parquet",
+        "file_sha256": "2bf8e7d5a4320c187a1db75744aa08f096d5fdeee6b2a8ce684c84deb5ec142a",
+        "receipt_sha256": "09a214c06c6a1ceeee95b75374101dae1d7286c7ee658592b11fee0c4f02a4ec",
+        "stock_keys_sha256": "fe38308e90da219131dcebcdb5d84e7b4d19efcef5944e9776c98e168902452f"
+      },
+      "cancel_sell": {
+        "key": "outputs/sirui/published/szse-model328-factor-bank/szse344-cpp-20261120-01a1f4b7/native-panel-n02-throughput-order-certificate-20261122-p75-r01/cancel-sell24/days/2026-03-19/native-panel-n02-throughput-order-certificate-20261122-p75-r01/factors.parquet",
+        "file_sha256": "4c3775604880ff8debbde5472dc3a89431f95395ce7db719a5622a07c0d53766",
+        "receipt_sha256": "4a5e4e157a2cf3c4c8d61836d3ed6130e72770203365d27038fa0290082df62e",
+        "stock_keys_sha256": "fe38308e90da219131dcebcdb5d84e7b4d19efcef5944e9776c98e168902452f"
+      },
+      "depth": {
+        "key": "outputs/sirui/published/szse-model328-factor-bank/szse344-cpp-20261120-01a1f4b7/native-panel-n02-throughput-order-certificate-20261122-p75-r01/depth24/days/2026-03-19/native-panel-n02-throughput-order-certificate-20261122-p75-r01/factors.parquet",
+        "file_sha256": "88aba6b87fe58628c63bfecc36da2245b38f100d7d22b740dc4d3648649e9244",
+        "receipt_sha256": "ab1854875f019b8a0c9302872ac156faa24b61618779e16ce2753390d440c02e",
+        "stock_keys_sha256": "fe38308e90da219131dcebcdb5d84e7b4d19efcef5944e9776c98e168902452f"
+      },
+      "old": {
+        "key": "outputs/sirui/published/szse-model328-factor-bank/szse344-cpp-20261120-01a1f4b7/native-panel-n02-throughput-order-certificate-20261122-p75-r01/old256/days/2026-03-19/native-panel-n02-throughput-order-certificate-20261122-p75-r01/factors.parquet",
+        "file_sha256": "75b233022ea551932431d6659706b9e2561d126c6740c8cca1aba8f57da594cd",
+        "receipt_sha256": "9a2717f2b1b8d78cbed559e81c5b02368a8e22b820acb3c88980ddfc4364e3f4",
+        "stock_keys_sha256": "fe38308e90da219131dcebcdb5d84e7b4d19efcef5944e9776c98e168902452f"
+      }
+    },
+    "execution": {
+      "abi": 1,
+      "arrow_version": "24.0.0",
+      "json_header_sha256": "aaf127c04cb31c406e5b04a63f1ae89369fccde6d8fa7cdda1ed4f32dfc5de63",
+      "parquet_header_sha256": "d60287d0a133d8a20cfc4c8f716154cebfd298e3b287ba5440ea8b484e14eb4b",
+      "source_sha256": "95e8d83570385987cc5951b5ca36c60f993c7cfb7fccf3c600335b0cb595f47c",
+      "binary_sha256": "cf7ce73ea5cdcecfd3f0b1684584e5113edc48e400966942880b0defff14c5cc"
+    },
+    "byte_hashes": {
+      "native": "a0bd7bdc8b08721727e4b30b286f6a28935db57c030e54d2eee34fce49d161ef",
+      "legacy": "1dbaac4fa4592a2c299fb54bc766940da99e9996b4787f7b04c6e39bf27d7560"
+    },
+    "times": {
+      "native": [
+        0.17641210000147112,
+        0.15499889999773586,
+        0.15790250000281958,
+        0.1427280999996583
+      ],
+      "legacy": [
+        0.14406289999897126,
+        0.1403005000029225,
+        0.1580642999979318,
+        0.14690189999964787
+      ]
+    },
+    "reader_dtypes_keys_nulls_float_bits_equal": true,
+    "publications_included": false
+  }
+}
