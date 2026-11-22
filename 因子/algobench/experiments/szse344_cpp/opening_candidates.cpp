@@ -565,6 +565,11 @@ void scan_opening_pair_rows(CandidateCursor& cursor, std::span<const Signature> 
     std::vector<ProductionComponentColumns> score_columns(signatures.size());
     std::array<bool, 3> quantity_sources{};
     for (const auto& spec : signatures) quantity_sources[spec.quantity_source] = true;
+    const auto* cancelled = cursor.p.floating[StockColumns::cancel_qty];
+    const auto* remaining = cursor.p.floating[StockColumns::remaining_before];
+    const bool one_quantity_column = quantity_sources[0] && quantity_sources[1] && cursor.cancel < cursor.stop
+        && std::equal(cancelled + cursor.cancel, cancelled + cursor.stop, remaining + cursor.cancel,
+            [](double a, double b) { return std::bit_cast<std::uint64_t>(a) == std::bit_cast<std::uint64_t>(b); });
     const bool needs_price = std::any_of(signatures.begin(), signatures.end(),
         [](const Signature& spec) { return spec.include_price != 0; });
     const bool needs_sequence = std::any_of(signatures.begin(), signatures.end(),
@@ -575,8 +580,8 @@ void scan_opening_pair_rows(CandidateCursor& cursor, std::span<const Signature> 
         if (rows.empty()) return;
         for (std::size_t j = 0; j < input.size(); ++j) columns[j] = input[j].data();
         const auto n = rows.size();
-        const bool share_quantity = quantity_sources[0] && quantity_sources[1]
-            && std::memcmp(input[2].data(), input[3].data(), n * sizeof(double)) == 0;
+        const bool share_quantity = one_quantity_column || (quantity_sources[0] && quantity_sources[1]
+            && std::memcmp(input[2].data(), input[3].data(), n * sizeof(double)) == 0);
         if (share_quantity) columns[3] = columns[2];
         if (trace_quantities && quantity_sources[0] && quantity_sources[1]) {
             scored_rows += n;
@@ -655,12 +660,8 @@ void scan_opening_pair_rows(CandidateCursor& cursor, std::span<const Signature> 
         input[1].push_back(row.values[6]);
         if (quantity_sources[0] || quantity_sources[1]) {
             const auto quantity = cursor.p.floating[StockColumns::submit_qty][row.replacement] + 1e-12;
-            if (quantity_sources[0]) {
-                input[2].push_back(quantity / (cursor.p.floating[StockColumns::cancel_qty][row.cancel] + 1e-12));
-            }
-            if (quantity_sources[1]) {
-                input[3].push_back(quantity / (cursor.p.floating[StockColumns::remaining_before][row.cancel] + 1e-12));
-            }
+            if (quantity_sources[0]) input[2].push_back(quantity / (cancelled[row.cancel] + 1e-12));
+            if (quantity_sources[1] && !one_quantity_column) input[3].push_back(quantity / (remaining[row.cancel] + 1e-12));
         }
         if (quantity_sources[2]) input[4].push_back(row.values[1]);
         if (needs_price) {
@@ -672,6 +673,10 @@ void scan_opening_pair_rows(CandidateCursor& cursor, std::span<const Signature> 
         if (bbo_price > 0.0) chase.push_back(-std::max(row.values[9], 0.0) / bbo_price);
         rows.push_back({response_input(row), (row.flags & (1U << 5)) && row.values[4] > 0.0, bool(row.mode & 1)});
         if (rows.size() == tile_rows) flush();
+    };
+    const auto advance = [&](CandidateCounts& totals) {
+        if (quantity_sources[2]) cursor.advance<false>(INT64_MAX, totals.data(), collect);
+        else cursor.advance<false, false>(INT64_MAX, totals.data(), collect);
     };
     if (partition || !earliest_bbo.empty()) {
         const auto belongs = [&](auto cancel) {
@@ -686,16 +691,17 @@ void scan_opening_pair_rows(CandidateCursor& cursor, std::span<const Signature> 
             cursor.cancel = begin;
             cursor.stop = end;
             CandidateCounts part{};
-            cursor.advance<false>(INT64_MAX, part.data(), collect);
+            advance(part);
             for (std::size_t i = 0; i < counts.size(); ++i) counts[i] += part[i];
             begin = end;
         }
     } else {
-        cursor.advance<false>(INT64_MAX, counts.data(), collect);
+        advance(counts);
     }
     flush();
     if (trace_quantities && scored_rows) {
         std::osyncstream(std::clog) << "SZSE344_QUANTITY_REUSE " << shared_quantity_rows << " " << scored_rows << std::endl;
+        if (one_quantity_column) std::osyncstream(std::clog) << "SZSE344_SINGLE_QUANTITY " << scored_rows << std::endl;
     }
 #else
     static_cast<void>(cursor);

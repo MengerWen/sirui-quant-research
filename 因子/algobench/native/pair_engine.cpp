@@ -393,14 +393,20 @@ struct CandidateGates { double values[5]; std::uint32_t flags; };
 
 CandidateGates gate_one(const double* input, std::int8_t side, std::int8_t old_kind,
                         std::int8_t new_kind, double quantity_fraction, double price_limit,
-                        bool scalar_math = true) {
+                        bool scalar_math = true, bool materialize_quantity = true) {
     CandidateGates result;
     const double qty = input[0], cancel = input[1], residual = input[2];
     const auto distance = [&](double reference) {
         return std::isfinite(qty) && qty > 0 && std::isfinite(reference) && reference > 0
             ? std::max(qty, reference) / std::min(qty, reference) - 1 : std::numeric_limits<double>::infinity();
     };
-    const double cancelled = distance(cancel), remaining = distance(residual);
+    const bool same_reference = cancel == residual;
+    // Division by a finite quantity of at least one cannot overflow. With one
+    // reference the production consumer only needs its observable/accepted flags.
+    const bool flags_only = !materialize_quantity && same_reference
+        && qty >= 1.0 && cancel >= 1.0 && std::isfinite(qty) && std::isfinite(cancel);
+    const double cancelled = flags_only ? 0.0 : distance(cancel);
+    const double remaining = same_reference ? cancelled : distance(residual);
     const bool choose_cancelled = cancelled <= remaining;
     const double selected = choose_cancelled ? cancel : residual;
     const double qty_distance = std::min(cancelled, remaining);
@@ -432,8 +438,9 @@ CandidateGates gate_one(const double* input, std::int8_t side, std::int8_t old_k
     const bool ordinary_unobservable = quantity_accepted && limit_lane && !limit_observable;
     const bool limit_rejected = quantity_accepted && limit_lane && limit_observable && !limit_accepted;
     const bool special_unobservable = quantity_accepted && !ordinary_unobservable && !limit_rejected && !price_accepted;
-    result.values[0] = qty_distance;
-    result.values[1] = quantity_observable ? (scalar_math ? std::abs(std::log(qty/selected)) : qty/selected)
+    result.values[0] = materialize_quantity ? qty_distance : missing;
+    result.values[1] = !materialize_quantity ? missing
+        : quantity_observable ? (scalar_math ? std::abs(std::log(qty/selected)) : qty/selected)
         : std::numeric_limits<double>::infinity();
     result.values[2] = limit_distance;
     result.values[3] = marketability;
@@ -656,8 +663,9 @@ struct CandidateCursor {
         }
         prepared = true;
     }
-    template<bool ScalarScoreInputs = true, class Visitor>
+    template<bool ScalarScoreInputs = true, bool MaterializeQuantity = true, class Visitor>
     std::int64_t advance(std::int64_t bound, std::int64_t* counts, Visitor visit) {
+        static_assert(!ScalarScoreInputs || MaterializeQuantity);
         if constexpr (!ScalarScoreInputs) {
             if (audit) throw std::logic_error("candidate audit requires scalar row evidence");
         }
@@ -703,7 +711,7 @@ struct CandidateCursor {
                 !market ? p.floating[p.side[old] == 1 ? 6 : 4][replacement] : missing,
                 !market ? p.floating[new_kind == 1 ? 2 : 8][replacement] : missing};
             const auto gate = gate_one(gate_input, p.side[old], old_kind, new_kind, p.quantity_fraction, p.price_limit,
-                ScalarScoreInputs);
+                ScalarScoreInputs, MaterializeQuantity);
             if (!(gate.flags & (1U << 1))) ++counts[4];
             else if (!(gate.flags & (1U << 2))) ++counts[5];
             if (gate.flags & (1U << 12)) ++counts[6];
