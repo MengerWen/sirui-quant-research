@@ -635,6 +635,42 @@ def compare_depth(exe, day, code, tables, page_rows):
                                   reference_seconds, orders=audit["N"])
 
 
+def compare_formal_depth(build_root, day, code, tables):
+    import os
+    from unittest.mock import patch
+    from algobench.formal_depth_source import DepthConsumer, QUERY_COLUMNS
+    from snapshot.replay.options import ReplayOptions, CUTOFF_REPLAY
+    from snapshot.scheduler import CodeDayInput
+
+    item = CodeDayInput(date=day, code=code, **{name: frame.loc[:, list(QUERY_COLUMNS[name])]
+                                               for name, frame in tables.items()})
+    consumer = DepthConsumer(replay_options=ReplayOptions(CUTOFF_REPLAY, True))
+    with patch("algobench.formal_opening_depth_native.opening_depth", return_value=None):
+        started = time.perf_counter()
+        reference = consumer(item).payload
+        ref_time = time.perf_counter() - started
+    identities = [frame_exactness_identity(pd.DataFrame([row]).sort_index(axis=1)) for row in reference[:2]]
+    seconds = []
+    with patch.dict(os.environ, {"SIRUI_SZSE_OPENING_BUILD": str(build_root.resolve())}):
+        for _ in range(2):
+            started = time.perf_counter()
+            actual = consumer(item).payload
+            seconds.append(time.perf_counter() - started)
+            if actual[2].get("depth_engine") != "szse344_opening_depth":
+                raise ValueError("formal consumer did not select the opening depth core")
+            for expected, observed in zip(reference[:2], actual[:2], strict=True):
+                if set(expected) != set(observed):
+                    raise ValueError(f"formal depth fields differ: {set(expected) ^ set(observed)}")
+                for name in expected.keys() - {"date", "code"}:
+                    compare_numeric(name, np.asarray([expected[name]]), np.asarray([observed[name]]))
+            if (actual[2]["input_hash"] != reference[2]["input_hash"]
+                    or [frame_exactness_identity(pd.DataFrame([row]).sort_index(axis=1)) for row in actual[:2]] != identities):
+                raise ValueError("formal depth input, panel or audit differs")
+    return dict(input_rows=reference[2]["event_rows"], input_hash=reference[2]["input_hash"], orders=reference[1]["N"],
+                panel_identity=identities[0], audit_identity=identities[1], python_seconds=ref_time,
+                native_seconds=seconds, boundary="formal DepthConsumer on one fetched in-memory stock")
+
+
 def compare_fifo(exe, day, code, tables, page_rows):
     from algobench.event_prestate_accel import build_event_prestate_with_depth_accelerated
 
@@ -2270,6 +2306,7 @@ def main():
     run.add_argument("--opening-replay", action="store_true")
     run.add_argument("--shared-binding", action="store_true")
     run.add_argument("--opening-depth", action="store_true")
+    run.add_argument("--formal-depth", action="store_true")
     run.add_argument("--opening-phase", action="store_true")
     run.add_argument("--opening-fifo", action="store_true")
     run.add_argument("--cancel-lifecycle", action="store_true")
@@ -2314,6 +2351,8 @@ def main():
     exe = NativePageCore(core) if args.shared_binding else executable
     if bool(args.date) != bool(args.code):
         parser.error("--date and --code are required together")
+    if args.formal_depth and not (args.date and args.opening_depth):
+        parser.error("formal depth comparison requires a real dated opening depth request")
     factor_comparison = args.opening_depth or args.opening_phase or args.cancel_lifecycle or args.opening_window_states
     if (factor_comparison or args.opening_fifo) and not args.opening_replay:
         parser.error("factor and FIFO comparisons require opening replay")
@@ -2424,6 +2463,8 @@ def main():
                     runtime=runtime, candidate_build=args.candidate_reference_build)
         if args.opening_depth:
             cases["opening_depth"] = compare_depth(exe, day, code, data, 65536)
+        if args.formal_depth:
+            cases["formal_depth"] = compare_formal_depth(args.build, day, code, data)
         if args.opening_phase:
             cases["opening_phase"] = compare_phase(exe, day, code, data, 65536)
         if args.cancel_lifecycle:
