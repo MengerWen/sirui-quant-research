@@ -13,10 +13,10 @@
 | 业务 | 已查到的实际入口与消费者 | 迁移状态 |
 | --- | --- | --- |
 | 取数与调度 | 两市使用 `snapshot.query_plan.QueryPlan.for_research`、`snapshot.io` 和按账户共享的 SQL 工位。正式运行还用 `scripts/run_guarded.py` 及交易窗口 helper。 | 两市有界页已使用 C++ 生成稳定分组索引。取数、解析、分组交付、guard 启停和恢复仍依赖 Python。 |
-| 沪市定参 | `run_sse_public340_calibration.py` 依次采集六核、冻结、采集结构支持、运行四阶段 F40、生成参数并校验 resolver。正式 D8 凭证按 601 个首遍收据的三表留存行数选出第 451 位，日期为 2024-10-29，共 15,196,719 行。 | 逐股统计、逐日和跨日分布归并、六核估计、频道时钟及稀疏 F40 指派已接入 C++。取行情、F40 调度、运行包交付与恢复仍依赖 Python。固定全部上游后，P75 阶段合计 202.795 秒，对照为 205.270 秒。历史 11 轮 guard 合计 79,489.567 秒，自然墙钟 98,475.339 秒，包含全期恢复，不作新旧对照分母。 |
-| 深市定参 | 六核入口 `run_open5m_kernel_calibration_szse_history.py`、结构入口 `run_open5m_real_data_calibration.py`、分阶段 `calibrate_open5m_f40_stages.py`。六核 601 日五指标 P75 为 2026-04-22。Z2 单独重估 f31 和 λ42，使用其他冻结参数。 | 六核能直接用 C++ 校验并读取逐日 Parquet。含 P75 的三个连续日期共 8,666 条股日摘要，六核及各日中位数与原件一致。全流程、八组结构参数及两组重估都尚缺本次整链实测。 |
+| 沪市定参 | `run_sse_public340_calibration.py` 依次采集六核、冻结、采集结构支持、运行四阶段 F40、生成参数并校验 resolver。正式 D8 凭证按 601 个首遍收据的三表留存行数选出第 451 位，日期为 2024-10-29，共 15,196,719 行。 | 逐股统计、逐日和跨日分布归并、六核估计、频道时钟及稀疏 F40 指派已接入 C++。取行情、F40 调度、运行包交付与恢复仍依赖 Python。固定全部上游后，P75 阶段合计 202.795 秒，对照为 205.270 秒。含 600930 极端股的七月三日全池首次交付用时 3,381.965 秒，6,845 个股日均通过 resolver，平均 1,127.322 秒／日。历史 11 轮 guard 合计 79,489.567 秒，自然墙钟 98,475.339 秒，包含全期恢复，不作新旧对照分母。 |
+| 深市定参 | 六核入口 `run_open5m_kernel_calibration_szse_history.py`、结构入口 `run_open5m_real_data_calibration.py`、分阶段 `calibrate_open5m_f40_stages.py`。六核 601 日五指标 P75 为 2026-04-22。Z2 单独重估 f31 和 λ42，使用其他冻结参数。 | 六核能直接用 C++ 校验并读取逐日 Parquet。含 P75 的三个连续日期共 8,666 条股日摘要，六核及各日中位数与原件一致。P75 日重新取数、计算并冻结六核为 30.189 秒，外层 guard 为 43.102 秒。C++ 配对内核已接入六核入口。有界八组结构冻结已通过本地检查，全流程及两组重估仍待完整实测。 |
 | 沪市因子生产 | `run_sse_public340_factor_production.py` 绑定沪市 340 源列、沪市行情时钟、已签参数和日级恢复。 | 正式 P75 全池已签收，2,266 股 × 340 列及四来源文件均与历史对照相同，`63dbe0a29` 的 guard 为 327.770 秒。新接入的原生稀疏 F40 和四来源合并另有版本，其整日性能须重测。 |
-| 深市因子生产 | 正式 `run_corrected344_factor_production.sh` 调用 Python。N02-p1 的 `run_szse344_cpp_aux_day.py` 用原生 stock stream 计算，仍负责取数、拼接、对账和调用 `publish_experiment_panels`。 | `483dba941` 同版 P75 为 25.151、26.150 秒，极端日 149.412 秒。开盘五分钟合并结果及持久读取按原凭证核对。公共四来源合并已接入 C++，取数、调度、日签收仍有 Python。683 日为外推。 |
+| 深市因子生产 | 正式 `run_corrected344_factor_production.sh` 调用 Python。N02-p1 的 `run_szse344_cpp_aux_day.py` 用原生 stock stream 计算，仍负责取数、拼接、对账和调用 `publish_experiment_panels`。 | `136d7b93f` 同版 P75 为 24.165、24.172 秒，极端日 142.876 秒。该候选的 683 日保守外推为 5.71 小时。开盘五分钟合并结果及持久读取按原凭证核对。公共四来源合并已接入 C++，取数、调度、日签收仍有 Python。683 日为外推。 |
 | 研究、训练、回测 | 根仓库的 algobench、clusterlob、factor_lab、lowlat，以及研究仓库的 `algobench.ml`、日内研究与台账脚本均保留独立路径。 | 待按各自数据、模型及账户合同迁移，历史源码和冻结结果保留。 |
 | dashboard 发布与维护 | `npm run deploy` 经 `publish-site.ps1` 运行 `build.py --release`。`npm run workspace:audit` 运行已安装的 C++ 盘点程序。 | 文件盘点和导航后处理可单独用 C++ 运行。12 份已登记页面的 24 种渲染输入与旧版字节相同。旧版的覆盖测试另报 5 份页面未登记，迁移保留原清单。发布构建仍需 Python。新闻日志与证据工具逐项见 CSV。 |
 
@@ -24,7 +24,7 @@
 
 原始记录见[沪市 601 日累计收据](../2026-10/2026-10-29-sse-17e9a303-formal-calibration-evidence/cumulative-run-timing.json)、[深市六核 P75](../2026-10/2026-10-21-kernel-p75-60s.md)、[沪市正式因子三日](../2026-10/2026-10-31-sse-factor-production.md)、[深市 344 列五日对账](2026-11-20-szse344-cpp-rewrite-results.md)、[深市 N02-p1 接续证据](2026-11-22-szse344-n02-p1-continuation-evidence.json)。
 
-本轮逐阶段收据见[沪市固定上游 P75](2026-11-22-sse-fixed-stage-calibration.md)、[沪市连续定参与下游](2026-11-22-sse-interval-calibration-and-factor-readback.md)、[沪深原生四来源合并](2026-11-22-native-factor-panel-merge.md)和[深市 N02-p1 同版压力验收](2026-11-22-szse344-n02-p1-optimization-validation.md)。
+本轮逐阶段收据见[沪市固定上游 P75](2026-11-22-sse-fixed-stage-calibration.md)、[沪市连续定参与下游](2026-11-22-sse-interval-calibration-and-factor-readback.md)、[沪深原生四来源合并](2026-11-22-native-factor-panel-merge.md)、[沪市含极端日的定参与深市 P75 六核](2026-11-22-sse-july-extreme-and-xshe-p75-calibration.md)和[深市 N02-p1 候选的实测与连续吞吐](2026-11-22-szse344-n02-p1-candidate-reduction.md)。
 
 深市试算入口在 `cd66e84c3` 支持连续一至五个正式交易日，逐日核验全池收据后独立冻结六核。结构采集只能对指定试算目录中 SHA-256 相符的包使用这些参数，且计算日期须在包内。新入口通过 97 项回归。两地 F40 共用的求解器在 `b3fac2a8a` 支持沪市原有的分离索引和权重数组，也保留深市 packed 接口。Windows 上的 200 张随机图与 SciPy 及两个原生实现的匹配列完全一致，另有 4 张 209.7 万至 3,276.8 万条边的压力图与两个原生实现一致。[匹配证据](2026-11-22-native-calibration-stock-support-evidence/sse-shared-f40-assignment-synthetic.json)。
 
