@@ -970,9 +970,9 @@ def run(args: argparse.Namespace) -> int:
     if getattr(args, "bounded_kernel_sha256", None):
         from algobench.formal_runtime_corrected344 import validate_trial_cohort
         validate_bounded_destination(args)
-        if (collection_date is not None or getattr(args, "stop_after_collection", False)
-                or immutable_source is not None or getattr(args, "accepted_resume_proof", None)):
-            raise ValueError("bounded structural calibration requires a complete interval from its own daily receipts")
+        if (getattr(args, "stop_after_collection", False) or immutable_source is not None
+                or getattr(args, "accepted_resume_proof", None)):
+            raise ValueError("bounded parameter freezing requires its own verified interval support files")
         bounded_kernel = _load_mapping(args.kernel_bundle, "bounded kernel")
         validate_trial_cohort(bounded_kernel, dates, args.expected_dates_sha256)
     else:
@@ -987,7 +987,9 @@ def run(args: argparse.Namespace) -> int:
     accepted_rows = _accepted_resume(args, dates, output_root)
     if collection_date is not None:
         for path in (output_root / "daily_supports", output_root / ".day_runs", scratch_root):
-            if path.exists() and any(path.iterdir()):
+            publisher = day_runner._object_publication_for(path / 'manifest.json')
+            occupied = publisher.directory_has_entries(path) if publisher else path.exists() and any(path.iterdir())
+            if occupied:
                 raise ValueError("single-day collection requires fresh output and scratch")
     raw_config = day_runner._load_raw_config(config_path)
     from algobench.formal_calibration_scope import T1_STRUCTURAL_GROUPS, configured_parameter_groups
@@ -1533,7 +1535,8 @@ def main(argv: Sequence[str] | None = None) -> int:
         durable_json(args.progress_path.absolute().parent / 'bounded-structural-storage.json', storage)
         if not storage['admitted'] or storage['hot_available_bytes'] < storage['hot_limit_bytes']:
             raise ValueError('bounded structural collection exceeds its storage budget')
-        result.update(schema_version="open5m-xshe-bounded-delivery-v1", timing_only=True)
+        result.update(schema_version=("open5m-xshe-bounded-collection-v1" if collection_only
+                                      else "open5m-xshe-bounded-delivery-v1"), timing_only=True)
     try:
         code = run(args)
         if args.kernel_bundle is not None and not collection_only:
