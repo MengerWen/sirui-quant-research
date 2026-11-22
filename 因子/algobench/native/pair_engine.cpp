@@ -2381,6 +2381,7 @@ private:
         std::span<ProductionComponentColumns> columns) {
         a.reserve(rows);
         subset.reserve(rows);
+        const bool shared_quantity = !columns.empty() && inputs[2] == inputs[3];
         for (std::int64_t s = 0; s < count_; ++s) {
             const auto& p = signatures_[s];
             auto* time_output = output + s * 4 * rows;
@@ -2414,8 +2415,19 @@ private:
             if (reuse[s * 3 + 1] >= 0) {
                 quantity = repeated(1, quantity_output);
             } else {
-                for (std::size_t row = 0; row < rows; ++row) quantity_output[row] = -distance[row] / p.quantity;
-                numpy_unary(*loops[0], std::span(quantity_output, rows));
+                if (shared_quantity && p.quantity_source < 2) {
+                    for (std::int64_t previous = 0; previous < s; ++previous) {
+                        const auto& other = signatures_[previous];
+                        if (other.quantity_source < 2 && other.quantity == p.quantity) {
+                            quantity = columns[previous][1];
+                            break;
+                        }
+                    }
+                }
+                if (quantity == quantity_output) {
+                    for (std::size_t row = 0; row < rows; ++row) quantity_output[row] = -distance[row] / p.quantity;
+                    numpy_unary(*loops[0], std::span(quantity_output, rows));
+                }
             }
             if (!p.include_price && !columns.empty()) {
                 price = nullptr;

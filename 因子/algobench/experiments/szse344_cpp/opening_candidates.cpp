@@ -569,16 +569,25 @@ void scan_opening_pair_rows(CandidateCursor& cursor, std::span<const Signature> 
         [](const Signature& spec) { return spec.include_price != 0; });
     const bool needs_sequence = std::any_of(signatures.begin(), signatures.end(),
         [](const Signature& spec) { return spec.sequence != 0; });
+    const bool trace_quantities = std::getenv("SIRUI_SZSE344_TRACE_QUANTITY_REUSE") != nullptr;
+    std::int64_t shared_quantity_rows = 0, scored_rows = 0;
     const auto flush = [&] {
         if (rows.empty()) return;
         for (std::size_t j = 0; j < input.size(); ++j) columns[j] = input[j].data();
+        const auto n = rows.size();
+        const bool share_quantity = quantity_sources[0] && quantity_sources[1]
+            && std::memcmp(input[2].data(), input[3].data(), n * sizeof(double)) == 0;
+        if (share_quantity) columns[3] = columns[2];
+        if (trace_quantities && quantity_sources[0] && quantity_sources[1]) {
+            scored_rows += n;
+            if (share_quantity) shared_quantity_rows += n;
+        }
         for (std::size_t lane = 0; lane < quantity_sources.size(); ++lane) {
-            if (!quantity_sources[lane]) continue;
+            if (!quantity_sources[lane] || (lane == 1 && share_quantity)) continue;
             auto& distance = input[2 + lane];
             opening_math::depth_log(distance);
             for (auto& value : distance) value = std::abs(value);
         }
-        const auto n = rows.size();
         scores.resize(score_output_columns * n * signatures.size());
         score_workspace.score(n, columns.data(), lanes.data(), sequences.data(), scores.data(), loops,
             wall_terms != nullptr, score_columns);
@@ -685,6 +694,9 @@ void scan_opening_pair_rows(CandidateCursor& cursor, std::span<const Signature> 
         cursor.advance<false>(INT64_MAX, counts.data(), collect);
     }
     flush();
+    if (trace_quantities && scored_rows) {
+        std::osyncstream(std::clog) << "SZSE344_QUANTITY_REUSE " << shared_quantity_rows << " " << scored_rows << std::endl;
+    }
 #else
     static_cast<void>(cursor);
     static_cast<void>(signatures);
