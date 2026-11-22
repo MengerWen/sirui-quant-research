@@ -491,7 +491,22 @@ def stage_workers(stage, workers, date_concurrency=1):
     return min(workers,16-date_concurrency) if stage == 'anchor' else workers
 
 
-def _calibrate_f40_stages(*, output_root: Path, dates, revision: str, dates_sha256: str, workers: int = 2, progress_path: Path | None = None, source_root: Path | None = None, source_revision: str | None = None, initial_parameters=None, day_concurrency: int = 1, reuse_root: Path | None = None, reuse_roots=(), component_workers: int = 1, stage_day_concurrency=None, input_cache=None, stage_admission=None, process_context=None, stage_measurements=None, resource_sample=None, borrow_sides=False,prepared_use_dictionary=True):
+def fixed_day_stage_inputs(stages, day):
+    body = {k:v for k,v in stages.items() if k != "content_sha256"}
+    if (stages.get("schema_version") != STAGE_SCHEMA
+            or hashlib.sha256(_canonical(body)).hexdigest() != stages.get("content_sha256")
+            or day not in stages["dates"]
+            or [s["stage"] for s in stages["stages"]] != ["episode","anchor","cost","match_1"]):
+        raise ValueError("invalid fixed F40 stage reference")
+    result = {}
+    for row in stages["stages"]:
+        if day not in row["daily_receipt_hashes"] or not (0 < row["theta40_L_input"] < math.inf):
+            raise ValueError("fixed F40 stage lacks its day receipt or length scale")
+        result[row["stage"]] = (StructuralCalibrationParameters(**row["input_parameters"]), row["theta40_L_input"])
+    return result
+
+
+def _calibrate_f40_stages(*, output_root: Path, dates, revision: str, dates_sha256: str, workers: int = 2, progress_path: Path | None = None, source_root: Path | None = None, source_revision: str | None = None, initial_parameters=None, day_concurrency: int = 1, reuse_root: Path | None = None, reuse_roots=(), component_workers: int = 1, stage_day_concurrency=None, input_cache=None, stage_admission=None, process_context=None, stage_measurements=None, resource_sample=None, borrow_sides=False,prepared_use_dictionary=True, fixed_stages=None):
     if workers < 1 or day_concurrency < 1:
         raise ValueError("F40 workers and day concurrency must be positive")
     if component_workers < 1 or workers * component_workers > 16:
@@ -509,6 +524,9 @@ def _calibrate_f40_stages(*, output_root: Path, dates, revision: str, dates_sha2
     source_revision = source_revision or revision
     manifests = _load_sources(source_root, dates, source_revision)
     parameters = initial_parameters or StructuralCalibrationParameters()
+    if fixed_stages is not None and len(dates) != 1:
+        raise ValueError("fixed F40 inputs require one benchmark date")
+    fixed = fixed_day_stage_inputs(fixed_stages, dates[0]) if fixed_stages is not None else {}
     rounds = []
     stages = []
     stage_timings = {}
@@ -517,8 +535,9 @@ def _calibrate_f40_stages(*, output_root: Path, dates, revision: str, dates_sha2
     timing_path = root / "f40_stage_timings" / f"run-{time.monotonic_ns()}.json"
     theta_length = 1/math.log(2)
     for stage, probability in (("episode", .99), ("anchor", .999), ("cost", .05), ("match_1", .5)):
+        stage_parameters, stage_theta = fixed.get(stage, (parameters, theta_length))
         if stage_admission is not None:
-            admitted_root = stage_admission(stage, parameters, theta_length, manifests)
+            admitted_root = stage_admission(stage, stage_parameters, stage_theta, manifests)
             if admitted_root is not None:
                 immutable_roots = tuple(dict.fromkeys((*immutable_roots, Path(admitted_root))))
         stage_started = time.perf_counter()
@@ -535,7 +554,7 @@ def _calibrate_f40_stages(*, output_root: Path, dates, revision: str, dates_sha2
                 path, source = inputs
                 started=active_monotonic()
                 result=_day_stage(root=root, day=day, source_path=path, source=source, stage=stage,
-                    parameters=parameters, theta_length=theta_length, pool=pool, progress_path=progress, reuse_roots=immutable_roots, input_cache=input_cache,prepared_use_dictionary=prepared_use_dictionary)
+                    parameters=stage_parameters, theta_length=stage_theta, pool=pool, progress_path=progress, reuse_roots=immutable_roots, input_cache=input_cache,prepared_use_dictionary=prepared_use_dictionary)
                 measurement.setdefault('days',{})[day]=dict(compute_started_active_seconds=started,
                     ended_active_seconds=active_monotonic())
                 return result
@@ -563,7 +582,7 @@ def _calibrate_f40_stages(*, output_root: Path, dates, revision: str, dates_sha2
             del selected_runs
         # 下一阶段只依赖标量参数；不让循环局部变量继续持有上一阶段支持数组。
         del runs, combined, by_name
-        stages.append({"stage": stage, "input_parameters": asdict(parameters), "theta40_L_input": theta_length, "quantiles": quantiles, "daily_receipt_hashes": receipts})
+        stages.append({"stage": stage, "input_parameters": asdict(stage_parameters), "theta40_L_input": stage_theta, "quantiles": quantiles, "daily_receipt_hashes": receipts})
         stage_timings[stage] = time.perf_counter() - stage_started
         if stage_measurements is not None:
             measurement.update(wall_seconds=stage_timings[stage],
@@ -585,7 +604,7 @@ def _calibrate_f40_stages(*, output_root: Path, dates, revision: str, dates_sha2
         elif stage == "cost":
             parameters = replace(parameters, lambda40=quantiles["lambda40"])
         else:
-            rounds.append({"round": len(rounds)+1, "theta40_L_input": theta_length, "theta40_L_output": quantiles["theta40_L"], "parameters": asdict(parameters), "daily_receipt_hashes": receipts})
+            rounds.append({"round": len(rounds)+1, "theta40_L_input": stage_theta, "theta40_L_output": quantiles["theta40_L"], "parameters": asdict(stage_parameters), "daily_receipt_hashes": receipts})
             theta_length = quantiles["theta40_L"]
     result = {"schema_version": STAGE_SCHEMA, "business_revision": revision, "dates": list(dates), "selected_dates_sha256": dates_sha256,
               "source_root": str(source_root), "immutable_reuse_roots": [str(path) for path in immutable_roots],
@@ -605,6 +624,8 @@ def _calibrate_f40_stages(*, output_root: Path, dates, revision: str, dates_sha2
         audit_registries = {source['source_gap_registry']['sha256'] for _, source in manifests.values() if source.get('source_gap_registry')}
         if registries or len(audit_registries) == 1:
             result['source_gap_registry_sha256'] = next(iter(registries or audit_registries))
+    if fixed_stages is not None:
+        result["fixed_stage_inputs_sha256"] = fixed_stages["content_sha256"]
     result["content_sha256"] = hashlib.sha256(_canonical(result)).hexdigest()
     atomic_write_json(root / "f40_stages.json", result)
     return result

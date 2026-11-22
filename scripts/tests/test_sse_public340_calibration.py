@@ -63,6 +63,55 @@ def test_bounded_capacity_accounts_for_all_runs_in_the_registered_campaign():
         job.capacity_roots(args)
 
 
+def test_fixed_day_uses_each_formal_stage_input(tmp_path, monkeypatch):
+    import hashlib
+    import json
+    from contextlib import nullcontext
+    from dataclasses import asdict
+    import calibrate_open5m_f40_stages as stages
+    from algobench.formal_calibration_quantiles import WeightedSupportRun
+
+    day = '2024-10-29'
+    archive = ROOT/'reports/2026-10/2026-10-29-sse-17e9a303-formal-calibration-evidence/runtime_parameters.json'
+    original = json.loads(archive.read_bytes())['structural_calibration']['f40_stages']
+    expected = {row['stage']: (row['input_parameters'], row['theta40_L_input']) for row in original['stages']}
+    source_path = tmp_path/'source.json'
+    source_path.write_text('{}')
+    seen = {}
+    def collect(*, stage, parameters, theta_length, **kwargs):
+        seen[stage] = asdict(parameters), theta_length
+        names = next(row['quantiles'] for row in original['stages'] if row['stage'] == stage)
+        support = WeightedSupportRun(np.array([2.]), np.array([1.]), 1)
+        return {name: support for name in names}, {'date': day, 'stage': stage}
+
+    monkeypatch.setattr(stages, '_load_sources', lambda *args: {day: (source_path, {'business_revision': 'source'})})
+    monkeypatch.setattr(stages, '_matching_pool', lambda *args, **kwargs: nullcontext())
+    monkeypatch.setattr(stages, '_day_stage', collect)
+    result = stages.calibrate_f40_stages(output_root=tmp_path, dates=[day], revision='test',
+        dates_sha256='dates', workers=1, fixed_stages=original, input_cache_bytes=0)
+    assert seen == expected
+    assert result['fixed_stage_inputs_sha256'] == original['content_sha256']
+    assert {row['stage']: (row['input_parameters'], row['theta40_L_input']) for row in result['stages']} == expected
+    edited = dict(original, dates=[day])
+    with pytest.raises(ValueError):
+        stages.fixed_day_stage_inputs(edited, day)
+    edited['stages'] = list(reversed(original['stages']))
+    edited['content_sha256'] = hashlib.sha256(stages._canonical({k:v for k,v in edited.items() if k != 'content_sha256'})).hexdigest()
+    with pytest.raises(ValueError):
+        stages.fixed_day_stage_inputs(edited, day)
+
+
+def test_fixed_stage_benchmark_requires_one_day_and_full_source():
+    base = ['--output','output','--hot','hot','--control','control','--expected-revision','revision',
+            '--fixed-stage-inputs']
+    source = ['--engineering-kernel','runtime.json','--engineering-kernel-sha256','a'*64]
+    assert job.parse_args(base + source + ['--timing-only','--dates','2024-10-29']).fixed_stage_inputs
+    for incomplete in (['--timing-only','--dates','2024-10-29'], source + ['--dates','2024-10-29'],
+                       source + ['--timing-only','--dates','2024-10-28','2024-10-29']):
+        with pytest.raises(SystemExit):
+            job.parse_args(base + incomplete)
+
+
 def test_six_f40_dates_use_the_existing_shared_cpu_budget():
     from calibrate_open5m_f40_stages import stage_workers
     args=job.parse_args(['--output','output','--control','control','--hot','hot',

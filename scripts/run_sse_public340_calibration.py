@@ -710,6 +710,7 @@ class Calibration:
             phase_catalog_sha256=catalog_sha, dates=dates, timing_only=self.a.timing_only,
             stock_keys={day: content_hash(codes) for day, codes in members.items()},
             scientific_code=self.scientific_code(), engineering_kernel=self.a.engineering_kernel_sha256,
+            **({"fixed_f40_inputs": self.a.engineering_kernel_sha256} if getattr(self.a,"fixed_stage_inputs",False) else {}),
             coordinator_scientific_sha256=coordinator_scientific_sha()))
         self.identity=signed({k:v for k,v in self.identity.items() if k!='content_sha256'} |
             dict(pair_native_execution=self.native_identity(),f40_assignment_native=self.assignment_identity(),
@@ -1326,6 +1327,7 @@ class Calibration:
         prepare_event_prestate_kernel(); prepare_lifecycle_kernel(); _prepare_structural_numeric_kernels()
         kernel_receipts,structural_receipts = [],[]
         values = None
+        fixed_stages = None
         for phase,receipts in (('kernel',kernel_receipts),('structural',structural_receipts)):
             phase_before,phase_start=adapter.scope_sample(),active_monotonic()
             control_seconds=[]
@@ -1336,6 +1338,15 @@ class Calibration:
                 values = engineering.get('pilot_scales',engineering.get('parameters'))
                 if values is None or set(values)!=set(self.config.scale_names):
                     raise ValueError('engineering kernel has no exact six-scale inventory')
+                if getattr(self.a, "fixed_stage_inputs", False):
+                    from algobench.formal_sse_runtime import validate_sse_runtime
+                    validate_sse_runtime(engineering, verify_sources=False)
+                    for name in ("kernel", "structural"):
+                        ref = engineering["source_files"][name]
+                        original, checksum = self.pub.read_json(Path(ref["path"]), with_sha256=True)
+                        if checksum != ref["sha256"] or original != engineering[name+"_calibration"]:
+                            raise ValueError("formal stage reference component differs")
+                    fixed_stages = engineering["structural_calibration"]["f40_stages"]
             iterator=self.iter_days(phase,dates,members,catalog,values)
             try:
                 for receipt in iterator:
@@ -1395,7 +1406,8 @@ class Calibration:
                 stage_day_concurrency=dict(anchor=self.a.f40_anchor_concurrency),
                 prepared_use_dictionary=not getattr(self.a,'f40_prepared_plain',False),
                 process_context='fork',stage_measurements=stage_measurements,resource_sample=adapter.scope_sample,
-                initial_parameters=StructuralCalibrationParameters(**values),input_cache_bytes=8*1024**3)
+                initial_parameters=StructuralCalibrationParameters(**values),input_cache_bytes=8*1024**3,
+                **({"fixed_stages": fixed_stages} if fixed_stages is not None else {}))
         stage_after=adapter.scope_sample()
         endpoints=[dict(active_seconds=row['wall'],cpu_seconds=row['cpu_seconds'],memory_bytes=row['memory_bytes'])
             for row in (stage_before,stage_after)]
@@ -1504,6 +1516,8 @@ def parse_args(argv=None):
     parser.add_argument('--profile-daily-only',action='store_true')
     parser.add_argument('--engineering-kernel', type=Path)
     parser.add_argument('--engineering-kernel-sha256')
+    parser.add_argument('--fixed-stage-inputs', action='store_true',
+                        help='单日定参测速逐阶段采用完整正式冻结包的六核和 F40 上游输入')
     parser.add_argument('--workers', type=int, choices=(1,4,8,16), default=16)
     parser.add_argument('--day-timeout-seconds', type=int, default=1800)
     parser.add_argument('--f40-borrow-sides',action='store_true')
@@ -1530,6 +1544,8 @@ def parse_args(argv=None):
     args=parser.parse_args(argv)
     if (args.engineering_kernel is None) != (args.engineering_kernel_sha256 is None):
         parser.error('engineering kernel requires both its path and SHA-256')
+    if args.fixed_stage_inputs and (not args.timing_only or len(args.dates or ()) != 1 or not args.engineering_kernel):
+        parser.error("fixed stage inputs require one timing-only date and an authenticated full-period runtime")
     if bool(args.pair_dispatch_policy)!=bool(args.pair_dispatch_build):
         parser.error('SSE selective pairing requires both policy and native build')
     if args.pair_dispatch_policy is not None and (args.pair_native_build is not None or args.overlap_days<2):
