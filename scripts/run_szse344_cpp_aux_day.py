@@ -215,8 +215,11 @@ def empty_stock(day, code):
 
 
 def native_stock_stream(consumer, plan, day, codes, settings, query, *, stop_after=0, arrow_pages=False,
-                        numeric_hash=None, compact_pages=False, required_input_hashes=None):
+                        numeric_hash=None, compact_pages=False, required_input_hashes=None, context_codes=()):
     """Use the common gateway and let the C++ executable schedule all scored stocks."""
+    if context_codes and required_input_hashes is None:
+        raise ValueError("unscored extraction context requires an ordered input signature")
+    extraction_codes = frozenset(codes).union(context_codes)
     submitted = {}
     answers = {}
     rejected = {}
@@ -306,10 +309,11 @@ def native_stock_stream(consumer, plan, day, codes, settings, query, *, stop_aft
                 for item in iter_raw_day_by_code(plan, arrow_threads=settings.parser_threads_per_stream,
                                                  telemetry_sink=lambda row: query.append(asdict(row)),
                                                  arrow_frames=arrow_pages):
-                    if item.code in seen or item.code not in codes:
+                    if item.code in seen or item.code not in extraction_codes:
                         raise ValueError("gateway stock identity differs from the frozen stream pool")
                     seen.add(item.code)
-                    send(item)
+                    if item.code in codes:
+                        send(item)
                 for code in sorted(codes):
                     if code not in seen:
                         send(empty_stock(day, code))
@@ -744,28 +748,38 @@ def main(argv=None, *, on_stocks_ready=None):
                              retried={}, query_count=0)
         if 0 < len(differing) <= args.retry_signed_inputs:
             pending = differing
-            for _ in range(args.retry_signed_input_rounds):
-                retry_plan = QueryPlan.for_research(day, pending, tables=TABLES,
-                    columns_by_table=FORMAL_L2_COLUMNS_BY_TABLE,
-                    data_time_intervals_by_table=_dated_query_intervals(day, intervals), range_priority_codes=pending)
-                retry_queries = []
-                retried = native_stock_stream(consumer, retry_plan, day, frozenset(pending), settings, retry_queries,
-                    arrow_pages=args.arrow_pages, numeric_hash=numeric_hash, compact_pages=args.compact_stock_pages,
-                    required_input_hashes=expected_inputs)
-                query.extend(retry_queries)
-                input_retries["query_count"] += sum(row["query_count"] for row in retry_queries)
+            for attempt in range(args.retry_signed_input_rounds):
+                groups = [(code,) for code in pending] if attempt else [tuple(pending)]
                 pending = []
-                for code, replay in retried.items():
-                    digest = identities_sha256(replay["input_tables"])
-                    matched = digest == expected_inputs[code]
-                    record = input_retries["retried"].setdefault(code, dict(
-                        expected=expected_inputs[code], first=original_inputs[code], attempts=[]))
-                    record.update(replay=digest, matched=matched)
-                    record["attempts"].append(dict(digest=digest, native_compute_skipped=replay.get("native_compute_skipped", False)))
-                    if matched:
-                        payloads[code] = replay
-                    else:
-                        pending.append(code)
+                for requested in groups:
+                    # Doris can return a different input order for singleton and range scans.
+                    # Nearby stocks supply query context only. The signed stock keeps its original input gate.
+                    extraction, priority = requested, requested
+                    if attempt:
+                        position = codes.index(requested[0])
+                        extraction, priority = codes[max(0, position - 2):position + 3], ()
+                    retry_plan = QueryPlan.for_research(day, extraction, tables=TABLES,
+                        columns_by_table=FORMAL_L2_COLUMNS_BY_TABLE,
+                        data_time_intervals_by_table=_dated_query_intervals(day, intervals), range_priority_codes=priority)
+                    retry_queries = []
+                    retried = native_stock_stream(consumer, retry_plan, day, frozenset(requested), settings, retry_queries,
+                        arrow_pages=args.arrow_pages, numeric_hash=numeric_hash, compact_pages=args.compact_stock_pages,
+                        required_input_hashes=expected_inputs, context_codes=extraction if attempt else ())
+                    query.extend(retry_queries)
+                    input_retries["query_count"] += sum(row["query_count"] for row in retry_queries)
+                    for code, replay in retried.items():
+                        digest = identities_sha256(replay["input_tables"])
+                        matched = digest == expected_inputs[code]
+                        record = input_retries["retried"].setdefault(code, dict(
+                            expected=expected_inputs[code], first=original_inputs[code], attempts=[]))
+                        record.update(replay=digest, matched=matched)
+                        record["attempts"].append(dict(digest=digest,
+                            native_compute_skipped=replay.get("native_compute_skipped", False),
+                            query_context=list(extraction) if attempt else [code]))
+                        if matched:
+                            payloads[code] = replay
+                        else:
+                            pending.append(code)
                 if not pending:
                     break
                 pending.sort()

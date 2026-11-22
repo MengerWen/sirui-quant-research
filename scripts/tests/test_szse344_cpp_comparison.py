@@ -21,7 +21,8 @@ import run_szse344_cpp_aux_day as day_run
 from run_szse344_cpp_aux_day import exact_panel_difference
 
 
-def test_input_retry_skips_native_scoring_for_wrong_signature(monkeypatch):
+@pytest.mark.parametrize("context_codes", [(), ("002194", "002196")])
+def test_input_retry_skips_native_scoring_for_wrong_signature(monkeypatch, context_codes):
     code = "002195"
     identities = {"trade": {"rows": 229665}}
 
@@ -33,12 +34,17 @@ def test_input_retry_skips_native_scoring_for_wrong_signature(monkeypatch):
     settings = SimpleNamespace(compute_workers=11, streaming_compute_workers_after_extraction=15,
         streaming_memory_budget_bytes=1 << 34, parser_threads_per_stream=4)
     proc = SimpleNamespace(stdin=Input(), stdout=io.BytesIO(), wait=lambda: 0)
-    item = SimpleNamespace(code=code, **dict.fromkeys(day_run.TABLES))
+    items = [SimpleNamespace(code=value, **dict.fromkeys(day_run.TABLES)) for value in sorted((*context_codes, code))]
     monkeypatch.setattr(day_run.subprocess, "Popen", lambda *args, **kwargs: nullcontext(proc))
-    monkeypatch.setattr(day_run, "iter_raw_day_by_code", lambda *args, **kwargs: iter([item]))
-    monkeypatch.setattr(day_run, "envelope", lambda *args, **kwargs: (b"stock", {}, identities))
+    monkeypatch.setattr(day_run, "iter_raw_day_by_code", lambda *args, **kwargs: iter(items))
+
+    def digest(tables, day, observed, page_rows, **kwargs):
+        assert observed == code
+        return b"stock", {}, identities
+
+    monkeypatch.setattr(day_run, "envelope", digest)
     actual = day_run.native_stock_stream(consumer, None, "2026-01-09", {code}, settings, [],
-        required_input_hashes={code: "a" * 64})
+        required_input_hashes={code: "a" * 64}, context_codes=context_codes)
     assert actual == {code: {"input_tables": identities, "native_compute_skipped": True}}
 
 
