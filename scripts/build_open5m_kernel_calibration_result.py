@@ -8,12 +8,14 @@ from datetime import datetime, timezone
 import json
 from pathlib import Path
 import re
+import subprocess
 import sys
 import tempfile
 import os
 from typing import Mapping, Sequence
 
 import pandas as pd
+import pyarrow as pa
 import pyarrow.parquet as pq
 
 
@@ -25,6 +27,7 @@ if str(SCRIPTS) not in sys.path:
 from calibrate_kernel_scales import (  # noqa: E402
     bundle_content_sha256,
     calibrate_hierarchical_kernel_scales,
+    hierarchical_result_from_native,
     load_full_period_calibration_config,
 )
 from run_open5m_kernel_calibration_szse_history import (  # noqa: E402
@@ -40,6 +43,7 @@ from run_open5m_kernel_calibration_szse_history import (  # noqa: E402
     sha256_file,
     read_committed_json,
     read_committed_parquet,
+    _object_publication_for,
 )
 
 
@@ -96,6 +100,7 @@ def collect_committed_stock_days(
     revision: str,
     candidate_retention_policy: str = CANDIDATE_RETENTION_ALL,
     audit_dates: Sequence[str] = (),
+    date_reader=None,
 ) -> list[dict[str, object]]:
     root = Path(output_root).expanduser().resolve()
     expected = set(_canonical_universe(expected_universe))
@@ -148,7 +153,7 @@ def collect_committed_stock_days(
                 raise ValueError(
                     f"forbidden label/return columns in fragment: {forbidden}"
                 )
-            compacted.extend(compacted_date_markers(receipt))
+            compacted.extend((date_reader or compacted_date_markers)(receipt))
         if len(observed_receipt_dates) != len(set(observed_receipt_dates)):
             raise ValueError("duplicate completed-date receipts")
         if set(observed_receipt_dates) != set(expected_by_date):
@@ -214,6 +219,56 @@ def _atomic_write_parquet(frame: pd.DataFrame, path: Path) -> None:
     publish_parquet(frame, path)
 
 
+class KernelSummaryReader:
+    """Stage committed numeric summaries once and retain only the coverage needed by the publisher."""
+
+    def __init__(self, scratch, config):
+        self.scratch = scratch
+        self.files = []
+        self.supported = True
+        self.types = {"date": pa.string(), "code": pa.string()}
+        for name in config.scale_names:
+            self.types[name + "__median"] = pa.float64()
+            for suffix in ("__positive_count", "__zero_count", "__missing_count"):
+                self.types[name + suffix] = pa.int64()
+
+    def read(self, receipt):
+        if not self.supported:
+            return compacted_date_markers(receipt)
+        source = Path(receipt["summary_path"])
+        expected = receipt["summary_sha256"]
+        publication = _object_publication_for(source)
+        if publication is None:
+            local = source
+            if sha256_file(local) != expected:
+                raise ValueError("stock-day summary checksum differs")
+        else:
+            local = self.scratch / (receipt["date"] + ".parquet")
+            publication.stage_verified(source, local, expected_sha256=expected, maximum_bytes=64*1024**2)
+        schema = pq.read_schema(local)
+        if (any(name not in schema.names or not (schema.field(name).type == dtype or
+                dtype == pa.string() and schema.field(name).type == pa.large_string()) for name, dtype in self.types.items())
+                or any(field.type.num_fields for field in schema)):
+            self.supported = False
+            return compacted_date_markers(receipt)
+        columns = ["date", "code", "input_identity", "fragment_sha256"]
+        if "metrics_json" in schema.names:
+            columns.append("metrics_json")
+        frame = pd.read_parquet(local, columns=columns)
+        if not frame["code"].str.fullmatch(r"[0-9]{6}").fillna(False).all():
+            self.supported = False
+            return compacted_date_markers(receipt)
+        self.files.append(dict(date=receipt["date"], path=str(local), bytes=receipt["summary_bytes"],
+                               stock_days=receipt["stock_day_count"], sha256=expected))
+        markers = []
+        for row in frame.itertuples(index=False):
+            raw = getattr(row, "metrics_json", None)
+            edges = int(json.loads(str(raw)).get("candidate_edge_count", 0)) if raw else 0
+            markers.append(dict(date=str(row.date), code=str(row.code), input_identity=str(row.input_identity),
+                                metrics={"candidate_edge_count": edges}))
+        return markers
+
+
 def build_calibration_result(
     *,
     output_root: str | Path,
@@ -237,30 +292,32 @@ def build_calibration_result(
             f"missing dates or unexpected dates in source universe: "
             f"missing={missing_dates} unexpected={unexpected_dates}"
         )
-    markers = collect_committed_stock_days(
-        root,
-        expected_universe=expected_universe,
-        config_hash=config.config_hash,
-        revision=revision,
-        candidate_retention_policy=candidate_retention_policy,
-        audit_dates=audit_dates,
-    )
-    summaries = [
-        dict(marker["_summary"])
-        if "_summary" in marker
-        else pd.read_parquet(str(marker["summary_path"])).iloc[0].to_dict()
-        for marker in markers
-    ]
+    from algobench.formal_kernel_fit_native import parquet_fit_build
+    build = parquet_fit_build()
+    options = dict(expected_universe=expected_universe, config_hash=config.config_hash, revision=revision,
+                   candidate_retention_policy=candidate_retention_policy, audit_dates=audit_dates)
+    calibrated = None
+    if build and (root / "completed_dates").is_dir():
+        with tempfile.TemporaryDirectory(prefix="kernel-fit-summaries-") as scratch:
+            reader = KernelSummaryReader(Path(scratch), config)
+            markers = collect_committed_stock_days(root, date_reader=reader.read, **options)
+            if reader.files and reader.supported:
+                manifest = dict(dates=dates, scale_contract=dict(config.scale_contract), summaries=reader.files)
+                output = subprocess.run([str(build[0]), "--parquet-manifest", "-"],
+                    input=json.dumps(manifest, ensure_ascii=False), capture_output=True, encoding="utf-8")
+                if output.returncode:
+                    raise ValueError(output.stderr.strip() or "native Parquet kernel fit failed")
+                calibrated = hierarchical_result_from_native(json.loads(output.stdout), dates, config)
+    if calibrated is None:
+        markers = collect_committed_stock_days(root, **options)
+        summaries = (marker["_summary"] if "_summary" in marker else
+                     pd.read_parquet(str(marker["summary_path"])).iloc[0].to_dict() for marker in markers)
+        calibrated = calibrate_hierarchical_kernel_scales(summaries, config=config, expected_dates=dates)
     input_rows = sorted(
         f"{marker['date']}|{marker['code']}|{marker['input_identity']}"
         for marker in markers
     )
     input_manifest_hash = sequence_hash(input_rows)
-    calibrated = calibrate_hierarchical_kernel_scales(
-        summaries,
-        config=config,
-        expected_dates=dates,
-    )
     date_medians_path = root / "date_medians.parquet"
     _atomic_write_parquet(calibrated.date_medians_frame(), date_medians_path)
     bundle = calibrated.as_bundle(

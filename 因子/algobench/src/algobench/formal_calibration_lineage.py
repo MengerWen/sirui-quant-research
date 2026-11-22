@@ -22,10 +22,13 @@ def scientific_code_identity():
         "calibrate_open5m_f40_stages.py", "build_open5m_runtime_parameters.py"))
     sources = {path.relative_to(REPO).as_posix(): sha256(path) for path in sorted(set(files))}
     from .formal_stock_support_native import support_execution_identity
-    from .formal_kernel_fit_native import kernel_fit_build
+    from .formal_kernel_fit_native import kernel_fit_build, parquet_fit_build
     fit = kernel_fit_build()
     result = dict(schema_version="open5m-calibration-scientific-code-v1", files=sources,
                   weighted_support_execution=support_execution_identity(), kernel_fit=fit[1] if fit else "python")
+    parquet = parquet_fit_build()
+    if parquet:
+        result["kernel_parquet_fit"] = parquet[1]
     return {**result, "content_sha256": content_hash(result)}
 
 

@@ -11,6 +11,9 @@
 #include <vector>
 
 using Json = nlohmann::json;
+#ifdef FIT_WITH_PARQUET
+#include "kernel_fit_parquet.hpp"
+#endif
 #define FIT_STRINGIFY_(value) #value
 #define FIT_STRINGIFY(value) FIT_STRINGIFY_(value)
 
@@ -42,10 +45,8 @@ void accumulate(std::int64_t& total, const Json& item) {
     total += value;
 }
 
-Json fit(std::istream& input) {
-    std::string line;
-    if (!std::getline(input,line)) throw std::invalid_argument("missing kernel fit header");
-    const auto header = Json::parse(line);
+template <typename Feed>
+Json fit(const Json& header, Feed feed) {
     auto dates = header.at("dates").get<std::vector<std::string>>();
     const auto& contract = header.at("scale_contract");
     if (dates.empty() || !std::is_sorted(dates.begin(),dates.end()) ||
@@ -62,8 +63,7 @@ Json fit(std::istream& input) {
     std::vector<Day> days(dates.size());
     for (auto& day : days) day.medians.resize(names.size());
     std::size_t stocks = 0;
-    while (std::getline(input,line)) {
-        const auto row = Json::parse(line);
+    auto accept = [&](const Json& row) {
         if (!row.is_array() || row.size()!=2+names.size())
             throw std::invalid_argument("incomplete stock-day summary");
         const auto& date = row.at(0).get_ref<const std::string&>();
@@ -82,8 +82,8 @@ Json fit(std::istream& input) {
             double value=item[0].get<double>();
             if (std::isfinite(value) && value>0) day.medians[i].push_back(value);
         }
-    }
-    if (!input.eof()) throw std::runtime_error("incomplete stock-day input");
+    };
+    feed(names, accept);
     if (!stocks) throw std::invalid_argument("stock-day summaries must not be empty");
     Json daily=Json::array(), scales=Json::object();
     for (std::size_t d=0;d<days.size();++d) {
@@ -119,17 +119,39 @@ Json fit(std::istream& input) {
     return {{"expected_dates",dates},{"stock_day_count",stocks},{"date_medians",daily},{"scales",scales}};
 }
 }
-int main(int argc,char** argv) {
+static int kernel_main(int argc,char** argv) {
     try {
         if (argc==2 && std::string(argv[1])=="--identity") {
-            std::cout << Json({{"abi",1},{"source_sha256",FIT_STRINGIFY(FIT_SOURCE_HASH)},
-                                {"json_header_sha256",FIT_STRINGIFY(FIT_HEADER_HASH)}}).dump() << '\n';
+            Json identity = {{"abi",1},{"source_sha256",FIT_STRINGIFY(FIT_SOURCE_HASH)},
+                             {"json_header_sha256",FIT_STRINGIFY(FIT_HEADER_HASH)}};
+#ifdef FIT_WITH_PARQUET
+            identity["parquet_source_sha256"] = FIT_STRINGIFY(FIT_PARQUET_HASH);
+            identity["arrow_version"] = arrow::GetBuildInfo().version_string;
+#endif
+            std::cout << identity.dump() << '\n';
             return 0;
         }
-        if (argc!=1) throw std::invalid_argument("fit_open5m_kernel_scales reads JSON lines on stdin");
         std::ios::sync_with_stdio(false);
         std::cin.tie(nullptr);
-        auto result=fit(std::cin);
+        Json result;
+#ifdef FIT_WITH_PARQUET
+        if (argc == 3 && std::string(argv[1]) == "--parquet-manifest") {
+            const auto header = kernel_parquet::manifest(argv[2]);
+            result = fit(header, [&](const auto& names, const auto& accept) {
+                kernel_parquet::feed(header, names, accept);
+            });
+        } else
+#endif
+        {
+            if (argc!=1) throw std::invalid_argument("kernel fitter requires JSON lines on stdin");
+            std::string line;
+            if (!std::getline(std::cin,line)) throw std::invalid_argument("missing kernel fit header");
+            auto header = Json::parse(line);
+            result = fit(header, [&](const auto&, const auto& accept) {
+                while (std::getline(std::cin,line)) accept(Json::parse(line));
+                if (!std::cin.eof()) throw std::runtime_error("incomplete stock-day input");
+            });
+        }
         std::cout << result.dump() << '\n';
         return std::cout ? 0 : 1;
     } catch (const std::exception& error) {
@@ -137,3 +159,20 @@ int main(int argc,char** argv) {
         return 1;
     }
 }
+
+#if defined(_WIN32) && defined(FIT_WITH_PARQUET)
+int wmain(int argc, wchar_t** argv) {
+    std::vector<std::string> args;
+    for (int i = 0; i < argc; ++i) {
+        const auto utf8 = std::filesystem::path(argv[i]).u8string();
+        args.emplace_back(reinterpret_cast<const char*>(utf8.data()), utf8.size());
+    }
+    std::vector<char*> pointers;
+    for (auto& arg : args) pointers.push_back(arg.data());
+    return kernel_main(argc, pointers.data());
+}
+#else
+int main(int argc, char** argv) {
+    return kernel_main(argc, argv);
+}
+#endif

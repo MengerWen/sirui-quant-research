@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import importlib.util
 import json
+import subprocess
 from pathlib import Path
 from types import SimpleNamespace
 import sys
@@ -12,6 +13,36 @@ import pandas as pd
 import pytest
 
 from algobench.event_windows import canonicalize_event_block
+
+
+def test_parquet_fitter_checks_exact_bytes_and_consumes_canonical_stock_dates(tmp_path):
+    from algobench.formal_kernel_fit_native import parquet_fit_build
+    from pyarrow import table, string, large_string, array
+    import pyarrow.parquet as pq
+    import hashlib
+
+    build = parquet_fit_build()
+    if not build:
+        pytest.skip("native Parquet fitter is not installed")
+    day = "2026-04-22"
+    path = tmp_path / "深市摘要.parquet"
+    pq.write_table(table({"date": array([day]*3, large_string()),
+        "code": array(["000003","000001","000002"], string()),
+        "k__median": [2.0,6.0,None], "k__positive_count": [2,3,0],
+        "k__zero_count": [1,0,0], "k__missing_count": [0,0,1]}),path)
+    file = dict(date=day,path=str(path),bytes=path.stat().st_size,stock_days=3,
+                sha256=hashlib.sha256(path.read_bytes()).hexdigest())
+    manifest = dict(dates=[day],scale_contract={"k":["gap","all"]},summaries=[file])
+    def execute():
+        return subprocess.run([str(build[0]),"--parquet-manifest","-"],input=json.dumps(manifest),
+                              encoding="utf-8",capture_output=True)
+    result = execute()
+    assert result.returncode == 0, result.stderr
+    scale = json.loads(result.stdout)["scales"]["k"]
+    assert (scale["m"], scale["finite_positive_count"], scale["defined_stock_day_count"]) == (4.0,5,2)
+    file["sha256"] = "0"*64
+    rejected = execute()
+    assert rejected.returncode != 0 and "checksum" in rejected.stderr
 
 
 REPO_ROOT = Path(__file__).resolve().parents[3]

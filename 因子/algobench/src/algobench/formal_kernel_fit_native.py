@@ -17,6 +17,28 @@ def _digest(path):
 
 
 @lru_cache(maxsize=1)
+def parquet_fit_build():
+    mode = os.environ.get("SIRUI_KERNEL_FIT_ENGINE", "auto")
+    if mode == "python" or os.environ.get("SIRUI_KERNEL_FIT_BINARY"):
+        return None
+    if mode not in ("auto", "native"):
+        raise ValueError("kernel fit engine must be auto, native or python")
+    name = "fit_open5m_kernel_parquet" + (".exe" if os.name == "nt" else "")
+    explicit = os.environ.get("SIRUI_KERNEL_PARQUET_BINARY")
+    path = Path(explicit) if explicit else ROOT / ".local-output/native/bin" / name
+    if not explicit and not path.exists():
+        return None
+    identity = json.loads(subprocess.check_output([str(path), "--identity"], timeout=15))
+    native = ROOT / "因子/algobench/native"
+    expected = {"abi": 1, "source_sha256": _digest(native / "fit_open5m_kernel_scales.cpp"),
+                "parquet_source_sha256": _digest(native / "kernel_fit_parquet.hpp"),
+                "json_header_sha256": _digest(ROOT / "third_party/nlohmann-json/json.hpp")}
+    if not identity.get("arrow_version") or any(identity.get(k) != v for k, v in expected.items()):
+        raise ValueError("Parquet kernel fitter differs from its registered sources")
+    return path, {**identity, "binary_sha256": _digest(path)}
+
+
+@lru_cache(maxsize=1)
 def kernel_fit_build():
     mode = os.environ.get("SIRUI_KERNEL_FIT_ENGINE", "auto")
     if mode not in ("auto", "python", "native"):
