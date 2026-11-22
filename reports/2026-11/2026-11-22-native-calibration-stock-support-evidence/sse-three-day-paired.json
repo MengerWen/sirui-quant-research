@@ -1,0 +1,838 @@
+{
+  "may-pair-python": {
+    "root": "outputs/sirui/sse-cpp-calibration-20261122/cpp-migration-20261122-01a200ec-may-pair-python/",
+    "run_revision": "321ee185a3ca00aa6859c6bb277d5638c99dc29c",
+    "complete_sha256": "409adab2b50df834c9b7f3cce64ad5a5a9974e49298444a549f736d6352aff7e",
+    "guard": {
+      "source": "outputs/sirui/algobench/reports/guard/cpp-sse-may-pair-python_20261122T023839Z_b0a8ed0713b042ee94bc90c4c1a0d9db.json",
+      "source_sha256": "04e05904c9475b643fa7df1930c98fd571850f6e4232d82dee98bee9bcfada67",
+      "resources": {
+        "average_effective_cores": 11.883873168189615,
+        "cpu_system_seconds": 208.855228,
+        "cpu_throttled_seconds": 7.410059,
+        "cpu_usage_seconds": 3790.801115,
+        "cpu_user_seconds": 3581.945888,
+        "io_read_bytes": 614400,
+        "io_read_operations": 9910478,
+        "io_write_bytes": 94666752,
+        "io_write_operations": 12461334,
+        "memory_current_end_bytes": 35250176,
+        "memory_peak_bytes": 34772783104,
+        "swap_peak_bytes": 0,
+        "wall_seconds": 318.98700544424355
+      },
+      "cpu_quota": "1600%",
+      "memory_max": "100G",
+      "memory_swap_max": "0",
+      "start": "2026-11-22T02:38:39.991414Z",
+      "end": "2026-11-22T02:43:59.190213Z"
+    },
+    "runtime_sha256": "d84292700d2f6ecd0e2a7f200be73cbdfcf6f66f393541b9c64baca11dc451c9",
+    "runtime_bytes": 855567,
+    "resolver_acceptance": {
+      "passed": true,
+      "stock_days": 6933,
+      "dates": 3
+    },
+    "coordinator_seconds": 316.3726189248264,
+    "calendar": [
+      "2026-04-30",
+      "2026-05-06",
+      "2026-05-07"
+    ],
+    "parameter_array_sha256": "9b64c914abc23b900135d17f0c8cc5b6c683de05f1dee58777fedf1f1cbcc009",
+    "eight_group_values_sha256": {
+      "f16_priority_scales": "1fc1da6cd879eeec34f7c240de3fc5ed6f5e9526ede9f5d4b7ceea2a2b9830df",
+      "f31_bottleneck_threshold": "d506395781de81d71447547379b101e0c47b60161265eb1679603b14fc125af5",
+      "f40_matching_gates": "b523933dad4a4a179d43900db998870b448c86b980da54d5c408e4f04b18198f",
+      "f85_depth_scale": "31ea65db8d646d943535b9195c7e881037b9880ca2765a97bfdcd9b83927224d",
+      "lambda40": "731bbed3b568c6e241cafd659b76819cd802bdf2ba98b83eebb98aebf237d676",
+      "lambda42": "746e55a9a5816ae5cc6c5bff6a0eb3f20f36f3c0336f1a78bb4cbc08106c8ccf",
+      "lambda_RV": "bea327d36564e69e5d16e6972e408803d101478c5b8356af16dd0ac6eda137b6",
+      "p03_depletion_scale": "eba1d74c03de3a9e8876a6ab16c057eebcbe0cbb4c00abe2322ce3586fcd2a26"
+    },
+    "support_execution": {
+      "calibration-stock-support": "python",
+      "calibration-merge-support": "python"
+    },
+    "stages": {
+      "kernel": {
+        "wall_seconds": 100.52319704927504,
+        "cpu_seconds": 1222.348124,
+        "days": [
+          {
+            "date": "2026-04-30",
+            "stock_days": 2311,
+            "passed": 2284,
+            "status": {
+              "passed": 2284,
+              "excluded": 27,
+              "no_evidence": 0,
+              "error": 0
+            },
+            "input_sha256": "2cc49090f021c76392eebf837638fea227ac1ea2a1a30ecb2b06b7acedd12ffd",
+            "receipt_sha256": "85170bd0154e157da3af1536604c73c2c2501a17b08e0bce6f1eee680d453c09",
+            "persistent_modified": "2026-11-22T10:40:21+08:00",
+            "rows": 19796359,
+            "started_active": 11123701.948480656,
+            "ended_active": 11123799.535314469,
+            "extraction_seconds": 17.671093890443444,
+            "cache_state": "previously_read_task_date",
+            "raw_bytes": 1681482404,
+            "day_seconds": 97.63071068562567,
+            "clock": {
+              "wall_seconds": 5.926963176578283,
+              "cpu_seconds": 19.989274987,
+              "average_effective_cores": 3.3725998275123557,
+              "memory_peak_bytes": 18725122048,
+              "tasks": 6,
+              "memory_admission_wait_seconds": 0.0
+            },
+            "compute": {
+              "wall_seconds": 62.94875260069966,
+              "cpu_seconds": 333.947034735,
+              "average_effective_cores": 15.85338941234092,
+              "memory_peak_bytes": 27783983104,
+              "tasks": 2311,
+              "memory_admission_wait_seconds": 0.0
+            }
+          },
+          {
+            "date": "2026-05-06",
+            "stock_days": 2311,
+            "passed": 2299,
+            "status": {
+              "passed": 2299,
+              "excluded": 12,
+              "no_evidence": 0,
+              "error": 0
+            },
+            "input_sha256": "cd9429f2d9afdb323caa59fb1bb013a6cb1853899d8b5a08bab04c883432d07b",
+            "receipt_sha256": "acbd8615c2e0c242ff9d7c7f0b518c1dd0e23b980dc910f0e04a4cc71097ab0c",
+            "persistent_modified": "2026-11-22T10:40:21+08:00",
+            "rows": 20196842,
+            "started_active": 11123701.948480517,
+            "ended_active": 11123797.258830648,
+            "extraction_seconds": 17.46633812226355,
+            "cache_state": "previously_read_task_date",
+            "raw_bytes": 1643693418,
+            "day_seconds": 95.3562927339226,
+            "clock": {
+              "wall_seconds": 5.41106135211885,
+              "cpu_seconds": 20.811914565000006,
+              "average_effective_cores": 3.8461797438039635,
+              "memory_peak_bytes": 18725122048,
+              "tasks": 6,
+              "memory_admission_wait_seconds": 0.0
+            },
+            "compute": {
+              "wall_seconds": 61.53066739812493,
+              "cpu_seconds": 347.63383923299995,
+              "average_effective_cores": 15.6684124968451,
+              "memory_peak_bytes": 27782676480,
+              "tasks": 2311,
+              "memory_admission_wait_seconds": 0.0
+            },
+            "persistent_interval_seconds": 0.0
+          },
+          {
+            "date": "2026-05-07",
+            "stock_days": 2311,
+            "passed": 2300,
+            "status": {
+              "passed": 2300,
+              "excluded": 11,
+              "no_evidence": 0,
+              "error": 0
+            },
+            "input_sha256": "97874decdfdbd6d8532e3e079dc9ddd4783f78e06e40c09858a22074f8fc3154",
+            "receipt_sha256": "84eefa632429d46a7b05c7db79989c78a7208bbd4032ce306d1435ec04c5375c",
+            "persistent_modified": "2026-11-22T10:40:23+08:00",
+            "rows": 18841628,
+            "started_active": 11123701.948480245,
+            "ended_active": 11123801.594458718,
+            "extraction_seconds": 16.563323820009828,
+            "cache_state": "previously_read_task_date",
+            "raw_bytes": 1486755911,
+            "day_seconds": 99.68909392878413,
+            "clock": {
+              "wall_seconds": 6.428880792111158,
+              "cpu_seconds": 21.817098129000005,
+              "average_effective_cores": 3.3936075087551223,
+              "memory_peak_bytes": 18725122048,
+              "tasks": 6,
+              "memory_admission_wait_seconds": 0.0
+            },
+            "compute": {
+              "wall_seconds": 65.7780031580478,
+              "cpu_seconds": 326.2622047159999,
+              "average_effective_cores": 15.737279870183313,
+              "memory_peak_bytes": 27783983104,
+              "tasks": 2311,
+              "memory_admission_wait_seconds": 0.0
+            },
+            "persistent_interval_seconds": 2.0
+          }
+        ]
+      },
+      "structural": {
+        "wall_seconds": 149.8683642782271,
+        "cpu_seconds": 1886.926176,
+        "days": [
+          {
+            "date": "2026-04-30",
+            "stock_days": 2311,
+            "passed": 2284,
+            "status": {
+              "passed": 2284,
+              "excluded": 27,
+              "no_evidence": 0,
+              "error": 0
+            },
+            "input_sha256": "2cc49090f021c76392eebf837638fea227ac1ea2a1a30ecb2b06b7acedd12ffd",
+            "receipt_sha256": "f3ba2825e1f743f6308955a34f3bafaa999ee2f7743f5b6c9ca30128858f93b5",
+            "persistent_modified": "2026-11-22T10:42:53+08:00",
+            "rows": 19796359,
+            "started_active": 11123802.939912785,
+            "ended_active": 11123951.43476202,
+            "extraction_seconds": 18.734372394159436,
+            "cache_state": "previously_read_task_date",
+            "raw_bytes": 1681482404,
+            "day_seconds": 148.53827534802258,
+            "clock": {
+              "wall_seconds": 6.867929166182876,
+              "cpu_seconds": 31.053300512,
+              "average_effective_cores": 4.521493999225258,
+              "memory_peak_bytes": 27783983104,
+              "tasks": 6,
+              "memory_admission_wait_seconds": 0.0
+            },
+            "compute": {
+              "wall_seconds": 101.92222958803177,
+              "cpu_seconds": 551.0036739920001,
+              "average_effective_cores": 15.961952300060718,
+              "memory_peak_bytes": 34772783104,
+              "tasks": 2311,
+              "memory_admission_wait_seconds": 0.0
+            }
+          },
+          {
+            "date": "2026-05-06",
+            "stock_days": 2311,
+            "passed": 2299,
+            "status": {
+              "passed": 2299,
+              "excluded": 12,
+              "no_evidence": 0,
+              "error": 0
+            },
+            "input_sha256": "cd9429f2d9afdb323caa59fb1bb013a6cb1853899d8b5a08bab04c883432d07b",
+            "receipt_sha256": "74d20fe2a61e525e178c1f22f9e9de9d8c5684594bc2c1daba9adfce7c8cecde",
+            "persistent_modified": "2026-11-22T10:42:53+08:00",
+            "rows": 20196842,
+            "started_active": 11123802.939911645,
+            "ended_active": 11123949.889447782,
+            "extraction_seconds": 18.14888201840222,
+            "cache_state": "previously_read_task_date",
+            "raw_bytes": 2240130418,
+            "day_seconds": 147.00078580714762,
+            "clock": {
+              "wall_seconds": 5.941039880737662,
+              "cpu_seconds": 19.413593995999996,
+              "average_effective_cores": 3.2677097588494104,
+              "memory_peak_bytes": 27783983104,
+              "tasks": 6,
+              "memory_admission_wait_seconds": 0.0
+            },
+            "compute": {
+              "wall_seconds": 101.79512353427708,
+              "cpu_seconds": 543.6589468399999,
+              "average_effective_cores": 15.833424392449176,
+              "memory_peak_bytes": 34771234816,
+              "tasks": 2311,
+              "memory_admission_wait_seconds": 0.0
+            },
+            "persistent_interval_seconds": 0.0
+          },
+          {
+            "date": "2026-05-07",
+            "stock_days": 2311,
+            "passed": 2300,
+            "status": {
+              "passed": 2300,
+              "excluded": 11,
+              "no_evidence": 0,
+              "error": 0
+            },
+            "input_sha256": "97874decdfdbd6d8532e3e079dc9ddd4783f78e06e40c09858a22074f8fc3154",
+            "receipt_sha256": "363286059a586d8961d64b417427fa214b58f17996f99dd0b9f3491b81a8cf72",
+            "persistent_modified": "2026-11-22T10:42:53+08:00",
+            "rows": 18841628,
+            "started_active": 11123802.939911723,
+            "ended_active": 11123951.422220701,
+            "extraction_seconds": 17.13118246011436,
+            "cache_state": "previously_read_task_date",
+            "raw_bytes": 1816082505,
+            "day_seconds": 148.53311181627214,
+            "clock": {
+              "wall_seconds": 5.392465300858021,
+              "cpu_seconds": 24.162031720999998,
+              "average_effective_cores": 4.480702308303303,
+              "memory_peak_bytes": 27783983104,
+              "tasks": 6,
+              "memory_admission_wait_seconds": 0.0
+            },
+            "compute": {
+              "wall_seconds": 101.42881395108998,
+              "cpu_seconds": 542.454480408,
+              "average_effective_cores": 15.974692248509605,
+              "memory_peak_bytes": 34772783104,
+              "tasks": 2311,
+              "memory_admission_wait_seconds": 0.0
+            },
+            "persistent_interval_seconds": 0.0
+          }
+        ]
+      },
+      "kernel_freeze": {
+        "seconds": 0.3700923025608063,
+        "cpu_seconds": 0.3101799999999457
+      },
+      "f40": {
+        "seconds": 57.27061676234007,
+        "cpu_seconds": 656.4572080000003,
+        "stages": {
+          "episode": {
+            "startup_wall_seconds": 0.0561058446764946,
+            "startup_cpu_seconds": 0.07807400000001508,
+            "days": {
+              "2026-05-07": {
+                "compute_started_active_seconds": 11123953.270156289,
+                "ended_active_seconds": 11123958.599099398
+              },
+              "2026-05-06": {
+                "compute_started_active_seconds": 11123953.264598075,
+                "ended_active_seconds": 11123958.653079191
+              },
+              "2026-04-30": {
+                "compute_started_active_seconds": 11123953.26014566,
+                "ended_active_seconds": 11123958.703466792
+              }
+            },
+            "wall_seconds": 6.999243028461933,
+            "cpu_seconds": 56.05396800000017
+          },
+          "anchor": {
+            "startup_wall_seconds": 0.06698121689260006,
+            "startup_cpu_seconds": 0.08484700000008161,
+            "days": {
+              "2026-05-07": {
+                "compute_started_active_seconds": 11123960.398969412,
+                "ended_active_seconds": 11123971.768038116
+              },
+              "2026-05-06": {
+                "compute_started_active_seconds": 11123960.39433106,
+                "ended_active_seconds": 11123972.997534312
+              },
+              "2026-04-30": {
+                "compute_started_active_seconds": 11123960.389582679,
+                "ended_active_seconds": 11123973.020717014
+              }
+            },
+            "wall_seconds": 12.798428947106004,
+            "cpu_seconds": 131.27104999999983
+          },
+          "cost": {
+            "startup_wall_seconds": 0.08431435562670231,
+            "startup_cpu_seconds": 0.11166400000001886,
+            "days": {
+              "2026-04-30": {
+                "compute_started_active_seconds": 11123973.329827916,
+                "ended_active_seconds": 11123983.143653817
+              },
+              "2026-05-06": {
+                "compute_started_active_seconds": 11123973.334835066,
+                "ended_active_seconds": 11123983.524481297
+              },
+              "2026-05-07": {
+                "compute_started_active_seconds": 11123973.339346845,
+                "ended_active_seconds": 11123983.594126113
+              }
+            },
+            "wall_seconds": 12.143359003588557,
+            "cpu_seconds": 107.26368300000013
+          },
+          "match_1": {
+            "startup_wall_seconds": 0.08665738068521023,
+            "startup_cpu_seconds": 0.11387599999989106,
+            "days": {
+              "2026-04-30": {
+                "compute_started_active_seconds": 11123985.609574724,
+                "ended_active_seconds": 11124009.503612012
+              },
+              "2026-05-06": {
+                "compute_started_active_seconds": 11123985.6148468,
+                "ended_active_seconds": 11124009.657792049
+              },
+              "2026-05-07": {
+                "compute_started_active_seconds": 11123985.619730877,
+                "ended_active_seconds": 11124009.728196071
+              }
+            },
+            "wall_seconds": 24.266688108444214,
+            "cpu_seconds": 361.3055439999998
+          }
+        }
+      },
+      "structural_freeze": {
+        "seconds": 6.191904636099935,
+        "cpu_seconds": 20.879123000000163
+      },
+      "runtime": {
+        "seconds": 0.1902649663388729,
+        "cpu_seconds": 0.11224100000026738
+      }
+    },
+    "runtime_modified": "2026-11-22T10:43:58+08:00",
+    "tail_from_last_match_day_to_end_f40_seconds": 0.3646220751106739,
+    "tail_from_last_structural_receipt_to_runtime_seconds": 65.0
+  },
+  "may-pair-native": {
+    "root": "outputs/sirui/sse-cpp-calibration-20261122/cpp-migration-20261122-01a200ec-may-pair-native/",
+    "run_revision": "321ee185a3ca00aa6859c6bb277d5638c99dc29c",
+    "complete_sha256": "885c1acc8d5625c49a00a2f1468fe380fa002af196fda18c0e27abe07ff23326",
+    "guard": {
+      "source": "outputs/sirui/algobench/reports/guard/cpp-sse-may-pair-native_20261122T024359Z_48276ac9d03f489eb8359cfe58b38ca8.json",
+      "source_sha256": "1bf310a55c52960b75303b06349bab47a3f29ef5562d103367725b2bab2c5a05",
+      "resources": {
+        "average_effective_cores": 12.295928353143426,
+        "cpu_system_seconds": 183.948062,
+        "cpu_throttled_seconds": 6.871701,
+        "cpu_usage_seconds": 3733.303523,
+        "cpu_user_seconds": 3549.355461,
+        "io_read_bytes": 737280,
+        "io_read_operations": 9556058,
+        "io_write_bytes": 94691328,
+        "io_write_operations": 11921636,
+        "memory_current_end_bytes": 35794944,
+        "memory_peak_bytes": 34121715712,
+        "swap_peak_bytes": 0,
+        "wall_seconds": 303.62111877836287
+      },
+      "cpu_quota": "1600%",
+      "memory_max": "100G",
+      "memory_swap_max": "0",
+      "start": "2026-11-22T02:43:59.329145Z",
+      "end": "2026-11-22T02:49:03.157695Z"
+    },
+    "runtime_sha256": "f6ee31555dbc53d75d5707b13ff1312d8cc45c19ebcf30338089255c42b9fdf7",
+    "runtime_bytes": 855567,
+    "resolver_acceptance": {
+      "passed": true,
+      "stock_days": 6933,
+      "dates": 3
+    },
+    "coordinator_seconds": 301.1360609680414,
+    "calendar": [
+      "2026-04-30",
+      "2026-05-06",
+      "2026-05-07"
+    ],
+    "parameter_array_sha256": "9b64c914abc23b900135d17f0c8cc5b6c683de05f1dee58777fedf1f1cbcc009",
+    "eight_group_values_sha256": {
+      "f16_priority_scales": "1fc1da6cd879eeec34f7c240de3fc5ed6f5e9526ede9f5d4b7ceea2a2b9830df",
+      "f31_bottleneck_threshold": "d506395781de81d71447547379b101e0c47b60161265eb1679603b14fc125af5",
+      "f40_matching_gates": "b523933dad4a4a179d43900db998870b448c86b980da54d5c408e4f04b18198f",
+      "f85_depth_scale": "31ea65db8d646d943535b9195c7e881037b9880ca2765a97bfdcd9b83927224d",
+      "lambda40": "731bbed3b568c6e241cafd659b76819cd802bdf2ba98b83eebb98aebf237d676",
+      "lambda42": "746e55a9a5816ae5cc6c5bff6a0eb3f20f36f3c0336f1a78bb4cbc08106c8ccf",
+      "lambda_RV": "bea327d36564e69e5d16e6972e408803d101478c5b8356af16dd0ac6eda137b6",
+      "p03_depletion_scale": "eba1d74c03de3a9e8876a6ab16c057eebcbe0cbb4c00abe2322ce3586fcd2a26"
+    },
+    "support_execution": {
+      "calibration-stock-support": {
+        "schema_version": "calibration-stock-support-native-v1",
+        "abi": 1,
+        "compiler_version": "g++ (Ubuntu 15.2.0-16ubuntu1) 15.2.0\nCopyright (C) 2025 Free Software Foundation, Inc.\nThis is free software; see the source for copying conditions.  There is NO\nwarranty; not even for MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.",
+        "flags": [
+          "-O3",
+          "-std=c++20",
+          "-fPIC",
+          "-shared",
+          "-Wall",
+          "-Wextra",
+          "-Werror",
+          "-fno-fast-math",
+          "-ffp-contract=off",
+          "-march=x86-64",
+          "-mtune=generic",
+          "-pthread"
+        ],
+        "source_sha256": "ccd24a733d14f3a7437412e5f84095582e5f54becd82e5eeb1e2d7b6806c1341",
+        "library_sha256": "cbcc5684bc3dcbacbc42cffb95400b0e7436bc51589b75e4ded2de3a0584126d"
+      },
+      "calibration-merge-support": {
+        "schema_version": "calibration-merge-support-native-v1",
+        "abi": 1,
+        "compiler_version": "g++ (Ubuntu 15.2.0-16ubuntu1) 15.2.0\nCopyright (C) 2025 Free Software Foundation, Inc.\nThis is free software; see the source for copying conditions.  There is NO\nwarranty; not even for MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.",
+        "flags": [
+          "-O3",
+          "-std=c++20",
+          "-fPIC",
+          "-shared",
+          "-Wall",
+          "-Wextra",
+          "-Werror",
+          "-fno-fast-math",
+          "-ffp-contract=off",
+          "-march=x86-64",
+          "-mtune=generic",
+          "-pthread"
+        ],
+        "source_sha256": "88e5a4d98cc6c5d229a63deb94ed395284d1820d7a39dd7b521fc2e1cdb2ce0b",
+        "library_sha256": "380193e9e57ceceb2cd7ad93f4f1f2355279436ce0293b6d2830fdd3d30628f8"
+      }
+    },
+    "stages": {
+      "kernel": {
+        "wall_seconds": 98.21762146055698,
+        "cpu_seconds": 1206.562448,
+        "days": [
+          {
+            "date": "2026-04-30",
+            "stock_days": 2311,
+            "passed": 2284,
+            "status": {
+              "passed": 2284,
+              "excluded": 27,
+              "no_evidence": 0,
+              "error": 0
+            },
+            "input_sha256": "2cc49090f021c76392eebf837638fea227ac1ea2a1a30ecb2b06b7acedd12ffd",
+            "receipt_sha256": "2202863e64d1ddc63a5c56b05c21f4b4b4fe989efdba78182c903b295ec1d82b",
+            "persistent_modified": "2026-11-22T10:45:33+08:00",
+            "rows": 19796359,
+            "started_active": 11124021.08468464,
+            "ended_active": 11124110.906617427,
+            "extraction_seconds": 17.45671416260302,
+            "cache_state": "previously_read_task_date",
+            "raw_bytes": 1681482404,
+            "day_seconds": 89.87285988032818,
+            "clock": {
+              "wall_seconds": 4.00030486471951,
+              "cpu_seconds": 18.122617928999993,
+              "average_effective_cores": 4.530309199389157,
+              "memory_peak_bytes": 17999200256,
+              "tasks": 6,
+              "memory_admission_wait_seconds": 0.0
+            },
+            "compute": {
+              "wall_seconds": 57.40251104161143,
+              "cpu_seconds": 335.535475232,
+              "average_effective_cores": 15.710923453265764,
+              "memory_peak_bytes": 27341283328,
+              "tasks": 2311,
+              "memory_admission_wait_seconds": 0.0
+            }
+          },
+          {
+            "date": "2026-05-06",
+            "stock_days": 2311,
+            "passed": 2299,
+            "status": {
+              "passed": 2299,
+              "excluded": 12,
+              "no_evidence": 0,
+              "error": 0
+            },
+            "input_sha256": "cd9429f2d9afdb323caa59fb1bb013a6cb1853899d8b5a08bab04c883432d07b",
+            "receipt_sha256": "d186f79527cb4e2846d2f970e52d6f833405e38b9a67d60a4bf17eabbebad587",
+            "persistent_modified": "2026-11-22T10:45:38+08:00",
+            "rows": 20196842,
+            "started_active": 11124021.084191635,
+            "ended_active": 11124116.622951863,
+            "extraction_seconds": 18.313269877806306,
+            "cache_state": "previously_read_task_date",
+            "raw_bytes": 1643693418,
+            "day_seconds": 95.58383298106492,
+            "clock": {
+              "wall_seconds": 4.261556312441826,
+              "cpu_seconds": 20.396930425999997,
+              "average_effective_cores": 4.786263264068609,
+              "memory_peak_bytes": 17999200256,
+              "tasks": 6,
+              "memory_admission_wait_seconds": 0.0
+            },
+            "compute": {
+              "wall_seconds": 62.25634874776006,
+              "cpu_seconds": 330.26047256199996,
+              "average_effective_cores": 15.900852425683201,
+              "memory_peak_bytes": 27341508608,
+              "tasks": 2311,
+              "memory_admission_wait_seconds": 0.0
+            },
+            "persistent_interval_seconds": 5.0
+          },
+          {
+            "date": "2026-05-07",
+            "stock_days": 2311,
+            "passed": 2300,
+            "status": {
+              "passed": 2300,
+              "excluded": 11,
+              "no_evidence": 0,
+              "error": 0
+            },
+            "input_sha256": "97874decdfdbd6d8532e3e079dc9ddd4783f78e06e40c09858a22074f8fc3154",
+            "receipt_sha256": "ced7e561ff0bfd07c133b3572321ecc0f650adcb542c5f3ca2fa947207bf2f40",
+            "persistent_modified": "2026-11-22T10:45:40+08:00",
+            "rows": 18841628,
+            "started_active": 11124021.086750267,
+            "ended_active": 11124118.360355273,
+            "extraction_seconds": 17.487071791663766,
+            "cache_state": "previously_read_task_date",
+            "raw_bytes": 1486817351,
+            "day_seconds": 97.3140950165689,
+            "clock": {
+              "wall_seconds": 6.0117516703903675,
+              "cpu_seconds": 26.213013728,
+              "average_effective_cores": 4.360295495422199,
+              "memory_peak_bytes": 17999200256,
+              "tasks": 6,
+              "memory_admission_wait_seconds": 0.0
+            },
+            "compute": {
+              "wall_seconds": 60.675085915252566,
+              "cpu_seconds": 322.382270323,
+              "average_effective_cores": 15.952391058035325,
+              "memory_peak_bytes": 27341508608,
+              "tasks": 2311,
+              "memory_admission_wait_seconds": 0.0
+            },
+            "persistent_interval_seconds": 2.0
+          }
+        ]
+      },
+      "structural": {
+        "wall_seconds": 148.42634086869657,
+        "cpu_seconds": 1910.641798,
+        "days": [
+          {
+            "date": "2026-04-30",
+            "stock_days": 2311,
+            "passed": 2284,
+            "status": {
+              "passed": 2284,
+              "excluded": 27,
+              "no_evidence": 0,
+              "error": 0
+            },
+            "input_sha256": "2cc49090f021c76392eebf837638fea227ac1ea2a1a30ecb2b06b7acedd12ffd",
+            "receipt_sha256": "7e9271bdd83b2c47391e6b0f960bf1a6441ea81b4df96cb5d3b19ceb092d763b",
+            "persistent_modified": "2026-11-22T10:48:03+08:00",
+            "rows": 19796359,
+            "started_active": 11124119.744594196,
+            "ended_active": 11124261.48358623,
+            "extraction_seconds": 17.138708647340536,
+            "cache_state": "previously_read_task_date",
+            "raw_bytes": 1876529828,
+            "day_seconds": 141.78638133220375,
+            "clock": {
+              "wall_seconds": 4.181080328300595,
+              "cpu_seconds": 18.413422144,
+              "average_effective_cores": 4.4039866967789525,
+              "memory_peak_bytes": 27341508608,
+              "tasks": 6,
+              "memory_admission_wait_seconds": 0.0
+            },
+            "compute": {
+              "wall_seconds": 102.40330651588738,
+              "cpu_seconds": 561.3113465579999,
+              "average_effective_cores": 15.847964574739754,
+              "memory_peak_bytes": 34120949760,
+              "tasks": 2311,
+              "memory_admission_wait_seconds": 0.0
+            }
+          },
+          {
+            "date": "2026-05-06",
+            "stock_days": 2311,
+            "passed": 2299,
+            "status": {
+              "passed": 2299,
+              "excluded": 12,
+              "no_evidence": 0,
+              "error": 0
+            },
+            "input_sha256": "cd9429f2d9afdb323caa59fb1bb013a6cb1853899d8b5a08bab04c883432d07b",
+            "receipt_sha256": "d303e99efeff01bf8237f99c876e0df5d059c4d3f730be3af414af40ec517236",
+            "persistent_modified": "2026-11-22T10:48:08+08:00",
+            "rows": 20196842,
+            "started_active": 11124119.744593408,
+            "ended_active": 11124267.027033046,
+            "extraction_seconds": 18.355585891753435,
+            "cache_state": "previously_read_task_date",
+            "raw_bytes": 1643693418,
+            "day_seconds": 147.31988273188472,
+            "clock": {
+              "wall_seconds": 5.462176701053977,
+              "cpu_seconds": 22.160823767,
+              "average_effective_cores": 4.057141498685655,
+              "memory_peak_bytes": 27341508608,
+              "tasks": 6,
+              "memory_admission_wait_seconds": 0.0
+            },
+            "compute": {
+              "wall_seconds": 105.61295924335718,
+              "cpu_seconds": 560.175318389,
+              "average_effective_cores": 15.962369098241464,
+              "memory_peak_bytes": 34121715712,
+              "tasks": 2311,
+              "memory_admission_wait_seconds": 0.0
+            },
+            "persistent_interval_seconds": 5.0
+          },
+          {
+            "date": "2026-05-07",
+            "stock_days": 2311,
+            "passed": 2300,
+            "status": {
+              "passed": 2300,
+              "excluded": 11,
+              "no_evidence": 0,
+              "error": 0
+            },
+            "input_sha256": "97874decdfdbd6d8532e3e079dc9ddd4783f78e06e40c09858a22074f8fc3154",
+            "receipt_sha256": "a936e743cbc4055a7fad84f0ed62233d9e48cac9831db2cb1088c47200322806",
+            "persistent_modified": "2026-11-22T10:48:09+08:00",
+            "rows": 18841628,
+            "started_active": 11124119.744593788,
+            "ended_active": 11124264.214621369,
+            "extraction_seconds": 16.801020501181483,
+            "cache_state": "previously_read_task_date",
+            "raw_bytes": 1683896392,
+            "day_seconds": 144.5187715422362,
+            "clock": {
+              "wall_seconds": 7.6197325065732,
+              "cpu_seconds": 30.370225637999994,
+              "average_effective_cores": 3.9857338314436848,
+              "memory_peak_bytes": 27341508608,
+              "tasks": 6,
+              "memory_admission_wait_seconds": 0.0
+            },
+            "compute": {
+              "wall_seconds": 98.20985947363079,
+              "cpu_seconds": 547.1675729560001,
+              "average_effective_cores": 15.990349180996974,
+              "memory_peak_bytes": 34121715712,
+              "tasks": 2311,
+              "memory_admission_wait_seconds": 0.0
+            },
+            "persistent_interval_seconds": 1.0
+          }
+        ]
+      },
+      "kernel_freeze": {
+        "seconds": 0.41176542453467846,
+        "cpu_seconds": 0.3312620000001516
+      },
+      "f40": {
+        "seconds": 48.095031501725316,
+        "cpu_seconds": 594.6945390000001,
+        "stages": {
+          "episode": {
+            "startup_wall_seconds": 0.053453775122761726,
+            "startup_cpu_seconds": 0.07525900000018737,
+            "days": {
+              "2026-05-07": {
+                "compute_started_active_seconds": 11124268.564811856,
+                "ended_active_seconds": 11124272.809576312
+              },
+              "2026-04-30": {
+                "compute_started_active_seconds": 11124268.555871375,
+                "ended_active_seconds": 11124272.912857903
+              },
+              "2026-05-06": {
+                "compute_started_active_seconds": 11124268.55607274,
+                "ended_active_seconds": 11124272.942275995
+              }
+            },
+            "wall_seconds": 4.508040722459555,
+            "cpu_seconds": 47.489689
+          },
+          "anchor": {
+            "startup_wall_seconds": 0.05425884388387203,
+            "startup_cpu_seconds": 0.07117500000003929,
+            "days": {
+              "2026-05-07": {
+                "compute_started_active_seconds": 11124273.15464506,
+                "ended_active_seconds": 11124283.058285791
+              },
+              "2026-04-30": {
+                "compute_started_active_seconds": 11124273.146167517,
+                "ended_active_seconds": 11124283.696627593
+              },
+              "2026-05-06": {
+                "compute_started_active_seconds": 11124273.14631098,
+                "ended_active_seconds": 11124283.977910217
+              }
+            },
+            "wall_seconds": 10.941567791625857,
+            "cpu_seconds": 115.72664899999972
+          },
+          "cost": {
+            "startup_wall_seconds": 0.07396167144179344,
+            "startup_cpu_seconds": 0.09583900000006906,
+            "days": {
+              "2026-05-07": {
+                "compute_started_active_seconds": 11124284.244139114,
+                "ended_active_seconds": 11124292.259223154
+              },
+              "2026-05-06": {
+                "compute_started_active_seconds": 11124284.239914373,
+                "ended_active_seconds": 11124292.28129041
+              },
+              "2026-04-30": {
+                "compute_started_active_seconds": 11124284.235384116,
+                "ended_active_seconds": 11124292.34674666
+              }
+            },
+            "wall_seconds": 8.879052506759763,
+            "cpu_seconds": 95.27232099999992
+          },
+          "match_1": {
+            "startup_wall_seconds": 0.09320815093815327,
+            "startup_cpu_seconds": 0.11929699999973309,
+            "days": {
+              "2026-05-06": {
+                "compute_started_active_seconds": 11124293.27874017,
+                "ended_active_seconds": 11124315.541787704
+              },
+              "2026-04-30": {
+                "compute_started_active_seconds": 11124293.274195852,
+                "ended_active_seconds": 11124315.838845177
+              },
+              "2026-05-07": {
+                "compute_started_active_seconds": 11124293.283349,
+                "ended_active_seconds": 11124315.933775138
+              }
+            },
+            "wall_seconds": 22.82716211117804,
+            "cpu_seconds": 335.7384149999998
+          }
+        }
+      },
+      "structural_freeze": {
+        "seconds": 4.1438561193645,
+        "cpu_seconds": 17.339624000000185
+      },
+      "runtime": {
+        "seconds": 0.19163030944764614,
+        "cpu_seconds": 0.10919100000000981
+      }
+    },
+    "runtime_modified": "2026-11-22T10:49:02+08:00",
+    "tail_from_last_match_day_to_end_f40_seconds": 0.34702245332300663,
+    "tail_from_last_structural_receipt_to_runtime_seconds": 53.0
+  }
+}
