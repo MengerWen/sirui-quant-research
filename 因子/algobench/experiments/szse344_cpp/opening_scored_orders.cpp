@@ -164,39 +164,6 @@ std::vector<OpeningScoredOrder> opening_scored_orders(std::span<const Event> eve
     };
     constexpr auto bbo_count = templates_begin - bbo_begin;
     const auto bbo_sink = sink(bbo_begin, bbo_count);
-    const bool shared_bbo = !options.parallel_iceberg && options.impact_response.production_math
-        && options.impact_response.memory_limit <= 2LL * 1024 * 1024 * 1024
-        && shares_opening_bbo_scan(*candidate_stock);
-    if (shared_bbo) score_bbo(bbo_sink, [&](OpeningBboLinkScan& links) { score_repost(&links); });
-    if (!repost_finished) score_repost(nullptr);
-    complete_stage(shared_bbo ? "repost_bbo" : "repost");
-    const auto repost_nanoseconds = candidate_prepare_nanoseconds + repost_elapsed;
-    const auto aggressive = opening_aggressive_factors(events, plan, day, options.aggressive,
-        sink(aggressive_begin, chain_begin - aggressive_begin));
-    complete_stage("aggressive");
-    if (evidence) {
-        evidence->aggressive_nodes = aggressive.aggressive_orders;
-        evidence->censored_nodes = aggressive.censored_nodes;
-        evidence->positive_count_numerator = aggressive.positive_count_numerator;
-        evidence->censored_positive_count_numerator = aggressive.censored_positive_count_numerator;
-    }
-    if (options.parallel_iceberg) {
-        tape = prepare_opening_prestate(events, plan, day);
-        prestate_nanoseconds = complete_stage("prestate");
-    }
-    {
-        complete_opening_chain_links(chain_links, *candidate_stock, events, plan, day, options.candidate,
-            options.impact_response, tape.get(), response_index.get());
-        opening_chain_factors(events, plan, day, winners, options.chain, sink(chain_begin, iceberg_begin - chain_begin));
-        if (evidence) {
-            evidence->chain_candidates_examined = winners.counts[14];
-            evidence->chain_candidates_retained = winners.counts[13];
-            evidence->chain_matches = static_cast<std::int64_t>(winners.rows.size());
-            evidence->special_positive_gap_edges = winners.special_positive_gap_edges;
-        }
-    }
-    winners = {};
-    const auto chain_nanoseconds = prestate_nanoseconds + response_index_nanoseconds + complete_stage("chain");
     std::vector<std::array<ScoredContribution, bbo_count>> bbo_contributions;
     std::future<void> bbo_job;
     const auto start_bbo = [&](std::counting_semaphore<16>* borrowed) {
@@ -213,13 +180,59 @@ std::vector<OpeningScoredOrder> opening_scored_orders(std::span<const Event> eve
             slot.reset();
         });
     };
-    const auto iceberg_sink = sink(iceberg_begin, response_begin - iceberg_begin);
-    if (iceberg_job.valid()) {
-        if (options.early_bbo && options.idle_slots
+    const auto start_bbo_before_iceberg = [&] {
+        if (!bbo_job.valid() && options.early_bbo && options.idle_slots
                 && iceberg_job.wait_for(std::chrono::seconds(0)) != std::future_status::ready
                 && options.idle_slots->try_acquire()) {
             start_bbo(options.idle_slots);
-            if (trace) std::osyncstream(std::clog) << "SZSE344_STAGE bbo_before_f40 1" << std::endl;
+            return true;
+        }
+        return false;
+    };
+    if (options.early_bbo && iceberg_job.valid()) {
+        tape = prepare_opening_prestate(events, plan, day);
+        prestate_nanoseconds = complete_stage("prestate");
+        if (start_bbo_before_iceberg() && trace) {
+            std::osyncstream(std::clog) << "SZSE344_STAGE bbo_before_repost 1" << std::endl;
+        }
+    }
+    const bool shared_bbo = !options.parallel_iceberg && options.impact_response.production_math
+        && options.impact_response.memory_limit <= 2LL * 1024 * 1024 * 1024
+        && shares_opening_bbo_scan(*candidate_stock);
+    if (shared_bbo) score_bbo(bbo_sink, [&](OpeningBboLinkScan& links) { score_repost(&links); });
+    if (!repost_finished) score_repost(nullptr);
+    complete_stage(shared_bbo ? "repost_bbo" : "repost");
+    const auto repost_nanoseconds = candidate_prepare_nanoseconds + repost_elapsed;
+    const auto aggressive = opening_aggressive_factors(events, plan, day, options.aggressive,
+        sink(aggressive_begin, chain_begin - aggressive_begin));
+    complete_stage("aggressive");
+    if (evidence) {
+        evidence->aggressive_nodes = aggressive.aggressive_orders;
+        evidence->censored_nodes = aggressive.censored_nodes;
+        evidence->positive_count_numerator = aggressive.positive_count_numerator;
+        evidence->censored_positive_count_numerator = aggressive.censored_positive_count_numerator;
+    }
+    if (options.parallel_iceberg && !tape) {
+        tape = prepare_opening_prestate(events, plan, day);
+        prestate_nanoseconds = complete_stage("prestate");
+    }
+    {
+        complete_opening_chain_links(chain_links, *candidate_stock, events, plan, day, options.candidate,
+            options.impact_response, tape.get(), response_index.get());
+        opening_chain_factors(events, plan, day, winners, options.chain, sink(chain_begin, iceberg_begin - chain_begin));
+        if (evidence) {
+            evidence->chain_candidates_examined = winners.counts[14];
+            evidence->chain_candidates_retained = winners.counts[13];
+            evidence->chain_matches = static_cast<std::int64_t>(winners.rows.size());
+            evidence->special_positive_gap_edges = winners.special_positive_gap_edges;
+        }
+    }
+    winners = {};
+    const auto chain_nanoseconds = prestate_nanoseconds + response_index_nanoseconds + complete_stage("chain");
+    const auto iceberg_sink = sink(iceberg_begin, response_begin - iceberg_begin);
+    if (iceberg_job.valid()) {
+        if (start_bbo_before_iceberg() && trace) {
+            std::osyncstream(std::clog) << "SZSE344_STAGE bbo_before_f40 1" << std::endl;
         }
         iceberg_job.get();
         for (std::size_t i = 0; i < rows.size(); ++i) {
