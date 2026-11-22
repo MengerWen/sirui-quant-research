@@ -631,6 +631,27 @@ def calibrate_hierarchical_kernel_scales(
     dates = tuple(_iso_date(value, "expected_dates") for value in expected_dates)
     if not dates or dates != tuple(sorted(set(dates))):
         raise ValueError("expected_dates must be non-empty, sorted, and unique")
+    from algobench.formal_kernel_fit_native import kernel_fit_build, fit_rows
+    build = kernel_fit_build()
+    if build:
+        result = fit_rows(build[0], stock_day_summaries, dates, config.scale_contract, _iso_date)
+        date_rows = []
+        for raw in result["date_medians"]:
+            row = {"date": raw["date"], "stock_day_count": raw["stock_day_count"]}
+            for name in config.scale_names:
+                key = name+"__median"
+                row[key] = math.nan if raw[key] is None else float(raw[key])
+                count = name+"__defined_stock_day_count"
+                row[count] = raw[count]
+            date_rows.append(row)
+        estimates = {}
+        for name in config.scale_contract:
+            fields = result["scales"][name]
+            fields["full_period_median"] = fields.pop("m")
+            fields["theta"] = float(fields["theta"])
+            estimates[name] = HierarchicalScaleEstimate(**fields)
+        return HierarchicalKernelScaleResult(dates, result["stock_day_count"],
+                                            tuple(date_rows), estimates)
     summaries = [dict(value) for value in stock_day_summaries]
     if not summaries:
         raise ValueError("stock-day summaries must not be empty")

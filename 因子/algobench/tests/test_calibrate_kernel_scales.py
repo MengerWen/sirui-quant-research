@@ -664,3 +664,28 @@ def test_full_period_bundle_contains_one_shared_scale_set_and_content_hash():
     assert "stability" not in json.dumps(bundle).lower()
     assert bundle["candidate_policy"]["sequence_pooling"] == "shared"
     assert bundle["bundle_sha256"] == calibration.bundle_content_sha256(bundle)
+
+
+@pytest.mark.parametrize("path", [CONFIG_PATH, CONFIG_PATH.with_name("formal_kernel_calibration_sse_public_entry_340_v2.yaml")])
+def test_native_kernel_fit_matches_both_markets_frozen_bundle(path, monkeypatch):
+    from algobench import formal_kernel_fit_native as native
+    build = native.kernel_fit_build()
+    if build is None:
+        pytest.skip("requires the compiled standalone kernel fitter")
+    config = calibration.load_full_period_calibration_config(path)
+    dates = ["2024-01-02", "2024-01-03", "2024-01-04"]
+    rows = []
+    for i,day in enumerate(dates):
+        for code in range(2+i):
+            row = dict(date=pd.Timestamp(day),code=code)
+            for j,name in enumerate(config.scale_names):
+                value = math.nan if i==1 and j==0 else (code+1.5)*(j+.5)
+                row.update({name+"__median":value, name+"__zero_count":7,
+                            name+"__positive_count":10+code, name+"__missing_count":1})
+            rows.append(row)
+    candidate = calibration.calibrate_hierarchical_kernel_scales(reversed(rows),config=config,expected_dates=dates)
+    monkeypatch.setattr(native,"kernel_fit_build",lambda:None)
+    frozen = calibration.calibrate_hierarchical_kernel_scales(rows,config=config,expected_dates=dates)
+    options=dict(config=config,input_manifest_hash="a"*64,run_revision="b"*40)
+    assert candidate.as_bundle(**options)==frozen.as_bundle(**options)
+    pd.testing.assert_frame_equal(candidate.date_medians_frame(), frozen.date_medians_frame(),check_exact=True)
