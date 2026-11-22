@@ -1720,6 +1720,8 @@ constexpr std::int64_t bbo_lookback_ns = 3'110'000'000;
 
 struct BboQuoteAxis {
     std::vector<std::int64_t> timestamps, ranks;
+    std::vector<std::int64_t> sequences;
+    std::vector<double> sequence_values, bids, asks;
 };
 
 bool eligible_bbo_quote(const BboSpec& spec, std::int64_t event, std::int64_t old, std::int64_t action_seq, bool buy) {
@@ -1895,14 +1897,71 @@ private:
         std::vector<QuoteBlock> blocks;
     };
 
+#if defined(__x86_64__) && (defined(__GNUC__) || defined(__clang__))
+    template<class Emit>
+    __attribute__((target("avx512f")))
+    void consume_cached_avx512(const BboSpec& p, const BboQuoteAxis& axis, const ActionWeights& action,
+        std::int64_t old, std::int64_t seq, bool buy, const std::array<double, 2>& amplitude,
+        std::size_t first, std::size_t last, const Emit& emit) const {
+        const auto chase = _mm512_set1_pd(amplitude[0]);
+        const auto retreat = _mm512_set1_pd(amplitude[1]);
+        const auto cutoff = _mm512_set1_pd(p.penalty);
+        const auto open_sequence = _mm512_set1_pd(p.submit_sequences[old]);
+        const auto terminal = p.terminal_sequences[old];
+        const auto last_sequence = _mm512_set1_pd(std::isfinite(terminal) ? terminal : std::numeric_limits<double>::infinity());
+        const auto action_sequence = _mm512_set1_epi64(seq);
+        const auto limit = _mm512_set1_pd(p.old_price[old]);
+        const auto* prices = (buy ? axis.asks : axis.bids).data() + action.first;
+        for (auto block = first / quote_block_size; block * quote_block_size < last; ++block) {
+            const auto& data = action.blocks[block];
+            if (!block_passes(data, amplitude, p.penalty)) continue;
+            const auto begin = block * quote_block_size;
+            const auto end = std::min(begin + quote_block_size, last);
+            auto i = std::max(begin, first);
+            for (; i + 8 <= end; i += 8) {
+                const auto quote = _mm512_loadu_pd(prices + i);
+                auto visible = buy ? _mm512_cmp_pd_mask(quote, limit, _CMP_GT_OQ)
+                                   : _mm512_cmp_pd_mask(quote, limit, _CMP_LT_OQ);
+                if (!visible) continue;
+                const auto pos = action.first + i;
+                const auto sequences = _mm512_loadu_pd(axis.sequence_values.data() + pos);
+                visible &= _mm512_cmp_pd_mask(sequences, open_sequence, _CMP_GT_OQ)
+                    & _mm512_cmp_pd_mask(sequences, last_sequence, _CMP_LE_OQ)
+                    & _mm512_cmp_epi64_mask(_mm512_loadu_si512(axis.sequences.data() + pos), action_sequence, _MM_CMPINT_LT);
+                if (!visible) continue;
+                const auto kinds = static_cast<__mmask8>(data.retreat_mask >> (i - begin));
+                const auto scales = _mm512_mask_blend_pd(kinds, chase, retreat);
+                const auto scores = _mm512_mul_pd(_mm512_loadu_pd(action.values.data() + i), scales);
+                auto selected = static_cast<unsigned>(visible & _mm512_cmp_pd_mask(scores, cutoff, _CMP_GT_OQ));
+                if (!selected) continue;
+                alignas(64) double output[8];
+                _mm512_store_pd(output, scores);
+                while (selected) {
+                    const auto lane = std::countr_zero(selected);
+                    emit(axis.ranks[pos + lane], output[lane]);
+                    selected &= selected - 1;
+                }
+            }
+            for (; i < end; ++i) {
+                const auto kind = (data.retreat_mask >> (i - begin)) & 1U;
+                const auto value = action.values[i] * amplitude[kind];
+                const auto event = axis.ranks[action.first + i];
+                if (value > p.penalty && eligible_bbo_quote(p, event, old, seq, buy)) emit(event, value);
+            }
+        }
+    }
+#endif
+
     template<class Emit>
     void consume_cached(const BboSpec& p, const PairResponseInput& row, std::int64_t old, std::int64_t ts,
         std::int64_t seq, bool buy, const std::array<double, 2>& amplitude, ActionWeights& action, const Emit& emit) {
         const auto& axis = axes_[buy == p.own];
         const auto base = axis.timestamps.begin() + action.first;
         const auto end = base + action.values.size();
-        const auto first = std::upper_bound(base, end, p.submit_timestamps[old]) - base;
-        const auto last = std::upper_bound(base, end, std::min(ts, p.terminal_timestamps[old])) - base;
+        const auto first = p.submit_timestamps[old] < *base
+            ? 0 : std::upper_bound(base, end, p.submit_timestamps[old]) - base;
+        const auto last = p.terminal_timestamps[old] >= *(end - 1)
+            ? end - base : std::upper_bound(base, end, p.terminal_timestamps[old]) - base;
         if (first >= last) return;
         if (last - first > p.cache_budget / 32)
             throw std::length_error("opening BBO action window exceeds the recorded byte budget");
@@ -1918,6 +1977,13 @@ private:
                 block.maxima[kind] = std::max(block.maxima[kind], action.values[i]);
             }
         }
+#if defined(__x86_64__) && (defined(__GNUC__) || defined(__clang__))
+        if (last - first >= 16 && !axis.sequences.empty() && __builtin_cpu_supports("avx512f")) {
+            consume_cached_avx512(p, axis, action, old, seq, buy, amplitude, first, last,
+                [&](std::int64_t event, double score) { emit(event, row, score, ts, seq); });
+            return;
+        }
+#endif
         for (auto block = static_cast<std::size_t>(first) / quote_block_size;
                 block * quote_block_size < static_cast<std::size_t>(last); ++block) {
             const auto& data = action.blocks[block];
@@ -2391,6 +2457,8 @@ OpeningBboMatches opening_bbo_matches(std::span<const Event> events, const Repla
         std::vector<std::int64_t> first_either;
         std::array<BboQuoteAxis, 2> quote_axes;
         std::vector<std::int32_t> quote_positions;
+        const bool large_graph = response.memory_limit > 2LL * 1024 * 1024 * 1024
+            && (prepared ? prepared->window_pairs : count_window_pairs(stock)) >= 100'000'000;
         if (response.production_math) {
             if (moves.size() > static_cast<std::size_t>(INT32_MAX)) {
                 throw std::length_error("opening BBO moves exceed native ranks");
@@ -2401,6 +2469,12 @@ OpeningBboMatches opening_bbo_matches(std::span<const Event> events, const Repla
                 quote_positions.push_back(static_cast<std::int32_t>(axis.ranks.size()));
                 axis.timestamps.push_back(timestamp[rank]);
                 axis.ranks.push_back(rank);
+                if (large_graph) {
+                    axis.sequences.push_back(sequence[rank]);
+                    axis.sequence_values.push_back(static_cast<double>(sequence[rank]));
+                    axis.bids.push_back(bid[rank]);
+                    axis.asks.push_back(ask[rank]);
+                }
             }
             for (std::size_t i = 0; i < specs.size(); ++i) {
                 first_quotes[i] = earliest_bbo_quotes(specs[i], stock, options.wall_limit_ns, quote_axes);
@@ -2413,8 +2487,6 @@ OpeningBboMatches opening_bbo_matches(std::span<const Event> events, const Repla
             OpeningBboMatches evidence;
             std::array<std::vector<OpeningBboMatch>, 2> matches;
         };
-        const bool large_graph = response.memory_limit > 2LL * 1024 * 1024 * 1024
-            && (prepared ? prepared->window_pairs : count_window_pairs(stock)) >= 100'000'000;
         constexpr std::ptrdiff_t default_graph_helpers = 3;
         const auto process = [&](std::span<const BboSpec> specifications, std::size_t first_factor, const Side* partition,
             std::int64_t memory_limit, std::ptrdiff_t graph_helpers = 0, const OpeningBboLinkSource& source = {}) {
