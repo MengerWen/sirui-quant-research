@@ -41,10 +41,14 @@ def read_matching_stock_input(plan, *, code, expected=None, maximum_attempts=1,
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    for name in ('repo', 'runtime', 'parameter-sources', 'output', 'hot'):
+    for name in ('repo', 'runtime', 'output', 'hot'):
         parser.add_argument('--' + name, type=Path, required=True)
     for name in ('expected-revision', 'date', 'code'):
         parser.add_argument('--' + name, required=True)
+    source = parser.add_mutually_exclusive_group(required=True)
+    source.add_argument('--parameter-sources', type=Path)
+    source.add_argument('--bounded-runtime-sha256')
+    parser.add_argument('--stock-scoring-mode', choices=('reference', 'matrix'), default='reference')
     parser.add_argument('--resource-config', type=Path)
     parser.add_argument('--expected-input-reference', type=Path)
     parser.add_argument('--input-match-attempts', type=int, choices=range(1, 5), default=1)
@@ -86,9 +90,19 @@ def main():
     allocation = native_allocation_environment(require_no_thp=True)
     args.output.mkdir(parents=True, exist_ok=False)
     args.hot.mkdir(parents=True, exist_ok=False)
-    runtime = json.loads(args.runtime.read_bytes())
-    sources = {value['sha256']: args.parameter_sources / (name + '.json')
-               for name, value in runtime['source_files'].items()}
+    from build_open5m_runtime_parameters import read_document
+    runtime, runtime_sha = read_document(args.runtime)
+    if args.bounded_runtime_sha256:
+        from _factor_speed_storage import SZSE_TRIAL
+        campaign = Path('/home/wenjie/hdd-store/outputs/sirui') / SZSE_TRIAL
+        if (runtime_sha != args.bounded_runtime_sha256 or campaign not in args.runtime.resolve().parents
+                or args.date not in runtime['kernel_calibration']['dates']):
+            raise ValueError('bounded stock probe requires its own signed interval and date')
+        sources = {}
+    else:
+        campaign = Path('/home/wenjie/hdd-store/outputs/sirui/pair-shards-20261026')
+        sources = {value['sha256']: args.parameter_sources / (name + '.json')
+                   for name, value in runtime['source_files'].items()}
     publication = ObjectPublication('/home/wenjie/hdd-store', 'quota/wenjie')
     cfg = load_config(repo / '因子/algobench/configs/formal_real_data_calibration_open5m_corrected_344_v8.yaml')
     universe = load_formal_universe(cfg, [args.date])
@@ -136,11 +150,12 @@ def main():
         raise ValueError('stock benchmark input exceeds its compute memory envelope')
     replay = ReplayOptions(runtime['structural_calibration']['replay_options']['version'], True)
     with base_lease, local_parameter_sources(sources):
-        gate = load_frozen_gate_bundle(args.runtime, window_spec=window)
+        gate = load_frozen_gate_bundle(args.runtime, window_spec=window, bounded_runtime_sha256=args.bounded_runtime_sha256)
         consumer = FormalPanelConsumer(cfg=cfg, output_root=args.hot/'engine',
             preregister_path=repo/'PLAN/factor_preregister_intraday_open5m_raw_bank_v5.yaml',
             feature_manifest_path=DEFAULT_SCOPE, frozen_parameters_path=args.runtime,
             phase='evaluation', emit_progress=True, train_artifact_mode='sufficient',
+            bounded_runtime_sha256=args.bounded_runtime_sha256, stock_scoring_mode=args.stock_scoring_mode,
             pair_scoring_mode='stream', event_replay_mode='fused', response_execution_mode='optimized',
             capture_exactness_evidence=True, derived_scratch_root=args.hot/'derived', derived_run_id='stock-benchmark',
             window_spec=window, candidate_gate_config=gate.gate, frozen_gate_bundle_hash=gate.bundle_sha256,
@@ -172,11 +187,11 @@ def main():
         return dict(wall_seconds=wall, cpu_seconds=cpu, effective_cores=cpu/wall, memory_peak_bytes=end['memory_peak_bytes'])
     result = dict(schema_version='production-pair-stock-benchmark-v1', revision=revision,
         harness_sha256=hashlib.sha256(Path(__file__).read_bytes()).hexdigest(), date=args.date, code=args.code,
-        scientific_identity=dict(runtime_sha256=hashlib.sha256(args.runtime.read_bytes()).hexdigest(),
+        scientific_identity=dict(runtime_sha256=runtime_sha,
             runtime_content_sha256=runtime['bundle_content_sha256'], feature_scope_sha256=manifest['content_sha256']),
         allocation=allocation, resources=resources, queries=queries, old=old, cancel=cancel, depth=depth,
         burst_evidence=burst_evidence,
-        execution=dict(pair_sharding=shards.metadata(), actual_shards=actual_shards,
+        execution=dict(pair_sharding=shards.metadata(), actual_shards=actual_shards, stock_scoring_mode=args.stock_scoring_mode,
             pair_batch_workers=args.pair_batch_workers, ledger=shards.ledger.snapshot(),
             input_reference_sha256=reference_sha256, input_match_attempts=input_attempts),
         measurements=dict(read=measure(before, read_done), old=measure(stock_start, stock_done),
@@ -194,7 +209,7 @@ def main():
         for path in sorted(root.rglob('*')):
             if path.is_file():
                 relative = Path(label)/path.relative_to(root)
-                target = Path('/home/wenjie/hdd-store/outputs/sirui/pair-shards-20261026')/args.output.name/relative
+                target = campaign/args.output.name/relative
                 digest = hashlib.sha256(path.read_bytes()).hexdigest()
                 if sum(row['bytes'] for row in retained)+path.stat().st_size > 2*1024**3:
                     raise ValueError('股票基线产物超过 2 GiB 包络')
