@@ -52,7 +52,9 @@ def test_shared_row_identities_match_each_independent_artifact(canonical_input, 
         assert identities[key] == frame_exactness_identity(getattr(artifacts, key))
     from algobench.event_windows import split_event_windows
     windows = split_event_windows(canonicalize_event_block(events))
-    assert identities["evidence_events"] == frame_exactness_identity(windows.evidence_events)
+    from snapshot.replay.visible import project_observable_frame
+    observable = project_observable_frame(windows.evidence_events, artifacts.event_prestate.attrs["szse_observable_projection"])
+    assert identities["evidence_events"] == frame_exactness_identity(observable)
     canonical = dict(identities["canonical_events"])
     for key in ("context_rows", "evidence_rows", "future_rows"):
         canonical.pop(key)
@@ -508,8 +510,20 @@ def test_shared_artifacts_build_lifecycle_and_prestate_once(monkeypatch):
     assert artifacts.pair_candidates.stats.candidate_row_count > 0
     assert set(artifacts.phase_seconds) == set(SHARED_ARTIFACT_PHASES)
     assert all(value >= 0 for value in artifacts.phase_seconds.values())
-    assert artifacts.lifecycle["order_id"].tolist() == [1, 2, 3, 4]
+    # Order 3 and its immediate full residual cancel have no public add.
+    assert artifacts.lifecycle["order_id"].tolist() == [1, 2, 4]
     artifacts.pair_candidates.close()
+
+
+def test_impact_replay_uses_hour_boundary_and_excludes_future_events():
+    events = _synthetic_events()
+    future = _event(91, "10:30:00.000", "order", order_id=99, qty=30, price_tick=101, side="S", ord_type="L")
+    required = {Artifact.LIFECYCLE, Artifact.PRESTATE, Artifact.IMPACTS}
+    expected = build_shared_artifacts(events, required_artifacts=required)
+    extended = build_shared_artifacts(pd.concat([events, pd.DataFrame([future])], ignore_index=True),
+                                      required_artifacts=required)
+    pd.testing.assert_frame_equal(extended.market_impacts, expected.market_impacts, check_exact=True)
+    assert 99 not in extended.lifecycle.order_id.values
 
 
 def test_pair_lifecycle_projection_preserves_exact_candidates():
@@ -1189,8 +1203,7 @@ def test_one_synthetic_stock_day_runs_all_supported_stock_scorer_specs_and_uses_
     assert result.row.iloc[0]["config_hash"] == engine.config.config_hash
     assert result.row.iloc[0]["registry_hash"] == catalog.registry_hash
 
-    # Limit orders without a trustworthy BBO remain excluded; market orders
-    # are causally observable without BBO and contribute coverage.
+    # The observable order axis contains orders 1, 2 and 4; the last lacks a usable opponent BBO.
     marketable = next(spec for spec in supported if spec.base_logic == "marketable_fill")
     item = next(item for item in result.telemetry if item.specification_id == marketable.specification_id)
     assert item.score_na_count >= 1
@@ -1198,7 +1211,7 @@ def test_one_synthetic_stock_day_runs_all_supported_stock_scorer_specs_and_uses_
     assert item.right_censored_count >= 1
     assert result.row.iloc[0][
         diagnostic_column(marketable.specification_id, "coverage_count")
-    ] == pytest.approx(0.75)
+    ] == pytest.approx(2 / 3)
 
     historical = {
         item.reason
@@ -1593,7 +1606,9 @@ def test_pair_scoring_stream_does_not_reopen_candidate_parquet(
     canonical = result.exactness_evidence["artifacts"][
         "canonical_events"
     ]
-    assert canonical["rows"] == len(_synthetic_events())
+    raw = _synthetic_events()
+    assert result.exactness_evidence["artifacts"]["input_events"]["rows"] == len(raw)
+    assert canonical["rows"] == len(raw.loc[~raw.seq.isin([32, 33])])
     assert canonical["context_rows"] + canonical["evidence_rows"] + canonical[
         "future_rows"
     ] == canonical["rows"]

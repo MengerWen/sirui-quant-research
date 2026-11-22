@@ -3620,7 +3620,10 @@ class _SharedArtifactBuild:
                     from .formal_impacts import reusable_queue_plan
                     plan = reusable_queue_plan(self.market_impact_replay_plan, self.canonical_events.frame)
                 if plan is None:
-                    plan = ReplayPlan.from_events(self.canonical_events.frame)
+                    from .replay_options import evidence_cutoff
+                    block = self.canonical_events
+                    events = block.frame.iloc[block.replay_positions] if len(block.future_positions) else block.frame
+                    plan = ReplayPlan.from_events(events, cutoff=evidence_cutoff(self.windows, events))
                 options['replay_plan'] = plan
             value = build_market_impacts(graph.get(Artifact.PRESTATE), **options)
             self.phase_seconds["market_impacts_build"] = time.perf_counter() - started
