@@ -598,7 +598,8 @@ struct CandidateCursor {
     std::function<bool()> pause_after_row;
     std::function<std::optional<std::span<const std::int64_t>>(
         std::int64_t, std::int64_t, std::int64_t, std::vector<std::int64_t>&)> select_window;
-    bool prepared = false, filtered = false;
+    bool prepared = false, filtered = false, monotone_identity = false;
+    std::int64_t identity_prefix_skips = 0;
     std::vector<std::int64_t> canonical_window;
     std::span<const std::int64_t> selected_window;
     explicit CandidateCursor(const CandidateStock& stock, const double* aligned_seconds = nullptr)
@@ -663,6 +664,19 @@ struct CandidateCursor {
         }
         prepared = true;
     }
+    std::int64_t rejected_identity_prefix(std::int64_t remaining) const {
+        const bool direct = p.canonical_axis && !filtered;
+        const auto end = direct ? p.integer[12][cancel] : static_cast<std::int64_t>(selected_window.size());
+        if (end - offset < 32) return 0;
+        const auto* axis = direct ? p.integer[10] : selected_window.data();
+        const auto old_sequence = p.integer[1][p.integer[4][cancel]];
+        if (p.integer[1][axis[offset]] > old_sequence) return 0;
+        const auto limit = offset + std::min(remaining, end - offset);
+        const auto next = std::upper_bound(axis + offset, axis + limit, old_sequence,
+            [&](auto seq, auto order) { return seq < p.integer[1][order]; });
+        return next - (axis + offset);
+    }
+
     template<bool ScalarScoreInputs = true, bool MaterializeQuantity = true, class Visitor>
     std::int64_t advance(std::int64_t bound, std::int64_t* counts, Visitor visit) {
         static_assert(!ScalarScoreInputs || MaterializeQuantity);
@@ -677,6 +691,17 @@ struct CandidateCursor {
                 prepare();
                 if (filtered) skipped += p.integer[12][cancel] - p.integer[11][cancel]
                     - static_cast<std::int64_t>(selected_window.size());
+                if constexpr (!ScalarScoreInputs) {
+                    if (monotone_identity && p.event_limit < 0) {
+                        const auto rejected = rejected_identity_prefix(bound - scanned);
+                        counts[0] += rejected;
+                        counts[1] += rejected;
+                        offset += rejected;
+                        scanned += rejected;
+                        identity_prefix_skips += rejected;
+                        if (scanned == bound) break;
+                    }
+                }
             }
             const bool direct = p.canonical_axis && !filtered;
             const auto end = direct ? p.integer[12][cancel] : static_cast<std::int64_t>(selected_window.size());

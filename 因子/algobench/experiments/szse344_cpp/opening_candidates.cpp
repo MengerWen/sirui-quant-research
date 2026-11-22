@@ -189,6 +189,7 @@ public:
     std::vector<double> marketability, execution_speed;
     bool off_tick_axis = false;
     bool canonical_axis = false;
+    bool monotone_identity = false;
     bool aligned_clock = false;
     QuantityBuckets quantity_buckets;
     struct QuantityWindow {
@@ -406,6 +407,13 @@ void validate_candidate_ticks(const CandidateStock& stock) {
 
 void prepare_candidate_windows(StockColumns& stock, const CandidateOptions& options) {
     stock.canonical_axis = stock.add_windows(options);
+    const auto& axis = stock.integer[StockColumns::axis];
+    const auto& sequences = stock.integer[StockColumns::submit_seq];
+    stock.monotone_identity = stock.canonical_axis && !options.full_enumeration_audit && options.event_limit < 0
+        && std::is_sorted(axis.begin(), axis.end(), [&](auto a, auto b) {
+            if (stock.side[a] != stock.side[b]) return stock.side[a] > stock.side[b];
+            return sequences[a] < sequences[b];
+        });
     stock.integer[StockColumns::submit_segment].resize(stock.side.size(), 0);
     stock.integer[StockColumns::cancel_segment].resize(stock.integer[StockColumns::cancel_owner].size(), 0);
     const auto aligned = [](std::int64_t time) { return time % CandidateCursor::clock_tick_ns == 0; };
@@ -457,6 +465,7 @@ auto with_prepared_candidate_cursor(const StockColumns& stock, const CandidateOp
         stock.side.data(), stock.kind.data()};
     if (stock.off_tick_axis) validate_candidate_ticks(input);
     CandidateCursor cursor(input, stock.aligned_clock ? CandidateCursor::aligned_clock_seconds() : nullptr);
+    cursor.monotone_identity = stock.monotone_identity;
     if (!stock.quantity_buckets.empty()) {
         const bool reuse_windows = !stock.quantity_windows.empty() && options.workspace_limit == stock.quantity_window_workspace
             && options.quantity_fraction == stock.quantity_window_fraction;
@@ -704,6 +713,9 @@ void scan_opening_pair_rows(CandidateCursor& cursor, std::span<const Signature> 
     if (trace_quantities && scored_rows) {
         std::osyncstream(std::clog) << "SZSE344_QUANTITY_REUSE " << shared_quantity_rows << " " << scored_rows << std::endl;
         if (one_quantity_column) std::osyncstream(std::clog) << "SZSE344_SINGLE_QUANTITY " << scored_rows << std::endl;
+    }
+    if (trace_quantities && cursor.identity_prefix_skips) {
+        std::osyncstream(std::clog) << "SZSE344_IDENTITY_PREFIX " << cursor.identity_prefix_skips << std::endl;
     }
 #else
     static_cast<void>(cursor);
@@ -1363,6 +1375,7 @@ OpeningImpactResponses opening_impact_responses(std::span<const Event> events, c
             ImpactPart output;
             CandidateCursor shard(cursor.p, cursor.clock_seconds);
             shard.select_window = cursor.select_window;
+            shard.monotone_identity = cursor.monotone_identity;
             auto reducer = inputs.bind(shard, spec, response, first, last, shards);
             shard.cancel = first;
             shard.stop = last;
@@ -1478,6 +1491,7 @@ OpeningRepostFactors opening_repost_factors(std::span<const Event> events, const
         part.orders = shards == 1 ? std::move(orders) : orders;
         CandidateCursor cursor(input.p, input.clock_seconds);
         cursor.select_window = input.select_window;
+        cursor.monotone_identity = input.monotone_identity;
         auto impacts = impact_inputs ? impact_inputs->bind(cursor, impact_signature, impact_links->options,
             first, last, shards) : nullptr;
         cursor.cancel = first;
@@ -2930,6 +2944,7 @@ TemplateActions opening_template_actions(std::span<const Event> events, const Re
             [&](auto first, auto last, auto parts) {
                 CandidateCursor shard(cursor.p, cursor.clock_seconds);
                 shard.select_window = cursor.select_window;
+                shard.monotone_identity = cursor.monotone_identity;
                 shard.cancel = first;
                 shard.stop = last;
                 const auto part_budget = overhead / parts + winner_bytes * (last - first);
