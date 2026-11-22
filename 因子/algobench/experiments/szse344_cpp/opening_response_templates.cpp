@@ -76,6 +76,42 @@ struct EventGroup {
 
 using Groups = std::array<std::array<std::array<EventGroup, 6>, factor_count>, 2>;
 using Scores = std::array<TemplateEvidence, factor_count>;
+
+struct TemplateDecay {
+    static constexpr std::int64_t clock_tick = 10'000'000;
+    std::array<double, event_wall / clock_tick + 1> wall{};
+    std::array<double, 8192> events{};
+    double wall_scale = 0.0, event_scale = 0.0;
+
+    static double by_wall(std::int64_t elapsed, double scale) {
+        return std::exp(-(static_cast<double>(elapsed) / 1e9) / scale);
+    }
+
+    static double by_event(std::int64_t gap, double scale) {
+        return std::exp(-static_cast<double>(gap) / scale);
+    }
+
+    void prepare(double wall_seconds, double event_count) {
+        if (wall_scale != wall_seconds) {
+            wall_scale = wall_seconds;
+            for (std::size_t i = 0; i < wall.size(); ++i) wall[i] = by_wall(i * clock_tick, wall_scale);
+        }
+        if (event_scale != event_count) {
+            event_scale = event_count;
+            for (std::size_t i = 0; i < events.size(); ++i) events[i] = by_event(i, event_scale);
+        }
+    }
+
+    double wall_at(std::int64_t elapsed) const {
+        if (0 <= elapsed && elapsed <= event_wall && elapsed % clock_tick == 0) return wall[elapsed / clock_tick];
+        return by_wall(elapsed, wall_scale);
+    }
+
+    double event_at(std::int64_t gap) const {
+        if (0 <= gap && gap < static_cast<std::int64_t>(events.size())) return events[gap];
+        return by_event(gap, event_scale);
+    }
+};
 }  // namespace
 
 TemplateTelemetry opening_response_templates(std::span<const Event> events, const ReplayPlan& plan,
@@ -124,6 +160,9 @@ TemplateTelemetry opening_response_templates(std::span<const Event> events, cons
         }
     }
     const auto events_ready = Clock::now();
+    thread_local TemplateDecay local_decay;
+    local_decay.prepare(options.wall, options.events);
+    const auto& decay = local_decay;
     std::vector<Scores> output(actions.orders.size());
     const auto score_action = [&](const TemplateAction& action) {
         if (!std::isfinite(action.quality) || action.quality <= 0.0 || !std::isfinite(action.old_price)) return;
@@ -154,8 +193,8 @@ TemplateTelemetry opening_response_templates(std::span<const Event> events, cons
                     if (!passive_match(action, event)) continue;
                     const auto strength = action_strength(action, event, profile);
                     if (!(strength > 0.0) || !std::isfinite(strength)) continue;
-                    const auto wall = std::exp(-(static_cast<double>(action.timestamp - event.timestamp) / 1e9) / options.wall);
-                    const auto event_decay = std::exp(-static_cast<double>(action.sequence - event.sequence) / options.events);
+                    const auto wall = decay.wall_at(action.timestamp - event.timestamp);
+                    const auto event_decay = decay.event_at(action.sequence - event.sequence);
                     const auto value = std::clamp(std::sqrt(wall * event_decay) * action.quality * strength, 0.0, 1.0);
                     const TemplateEvidence current{event.sequence, action.sequence, action.old_id, strength, value, profile};
                     if (better(current, scores[factor])) scores[factor] = current;
