@@ -504,9 +504,11 @@ def _match_streamed_f40(episodes, orders, parameters, *, raw_units_per_tick, bui
         weights = np.empty(edge_count, dtype=np.float64)
         cursors = indptr[:-1].copy()
 
+        scatter = native.fill_edges if native is not None else _fill_edges
+
         def fill(batch):
             rows, columns = endpoints(batch)
-            _fill_edges(rows, columns, batch["W"], left_map, right_map, cursors, indptr[1:], indices, weights)
+            scatter(rows, columns, batch["W"], left_map, right_map, cursors, indptr[1:], indices, weights)
 
         replay, _ = builder(episodes, orders, parameters, raw_units_per_tick=raw_units_per_tick,
             minimum_weight=parameters.lambda40, candidate_sink=fill)

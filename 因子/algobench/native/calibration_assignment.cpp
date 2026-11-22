@@ -5,6 +5,7 @@
 #include <limits>
 #include <stdexcept>
 #include <string>
+#include <type_traits>
 #include <vector>
 
 namespace {
@@ -182,6 +183,41 @@ int assignment(std::int64_t nr, std::int64_t nc, std::int64_t edges,
 
 }
 namespace {
+struct EdgeScatter {
+    std::int64_t edges, left, right, active_rows, capacity;
+    const std::int64_t *row_map, *column_map;
+    const double* values;
+    double* weights;
+
+    template<class Index, class Offset, class Column>
+    void fill(const Index* rows, const Index* columns, Offset* cursors, const Offset* ends, Column* indices) const {
+        for (std::int64_t begin = 0; begin < edges;) {
+            const auto source = rows[begin];
+            if (source < 0 || source >= left) throw std::invalid_argument("F40 episode index outside its axis");
+            const auto row = row_map[source];
+            if (row < 0 || row >= active_rows) throw std::invalid_argument("F40 replay introduced a new episode");
+            auto stop = begin + 1;
+            while (stop < edges && rows[stop] == source) ++stop;
+            const std::int64_t pos = cursors[row], end = ends[row], count = stop - begin;
+            if (pos < 0 || end > capacity || end < pos || count > end - pos)
+                throw std::invalid_argument("F40 replay exceeds counted row capacity");
+            for (std::int64_t k = 0; k < count; ++k) {
+                const auto source_column = columns[begin + k];
+                if (source_column < 0 || source_column >= right)
+                    throw std::invalid_argument("F40 replacement index outside its axis");
+                const auto column = column_map[source_column];
+                if (column < 0 || column >= right || column > std::numeric_limits<Column>::max())
+                    throw std::invalid_argument("F40 replay introduced a new replacement");
+                indices[pos + k] = static_cast<Column>(column);
+            }
+            if (count == 1) weights[pos] = values[begin];
+            else std::copy_n(values + begin, count, weights + pos);
+            cursors[row] = static_cast<Offset>(pos + count);
+            begin = stop;
+        }
+    }
+};
+
 std::int64_t component_root(std::int64_t node, std::int64_t* parent) {
     while (parent[node] != node) {
         parent[node] = parent[parent[node]];
@@ -234,6 +270,34 @@ void observe_candidate_edges(std::int64_t edges, std::int64_t left, std::int64_t
 }  // namespace
 
 extern "C" {
+int calibration_fill_edges(std::int64_t edges, std::int64_t left, std::int64_t right,
+        std::int64_t active_rows, std::int64_t capacity, int input_width, int offset_width, int column_width,
+        const void* rows, const void* columns, const double* values, const std::int64_t* row_map,
+        const std::int64_t* column_map, void* cursors, const void* ends, void* indices, double* weights) noexcept {
+    return checked([&] {
+        if (edges < 0 || left < 0 || right < 0 || active_rows < 0 || capacity < 0)
+            throw std::invalid_argument("invalid F40 replay dimensions");
+        const EdgeScatter scatter{edges, left, right, active_rows, capacity, row_map, column_map, values, weights};
+        const auto dispatch = [&](const auto* in_rows) {
+            using Index = std::remove_cv_t<std::remove_pointer_t<decltype(in_rows)>>;
+            const auto* in_columns = static_cast<const Index*>(columns);
+            const auto write = [&](auto* offsets, auto* out_columns) {
+                using Offset = std::remove_pointer_t<decltype(offsets)>;
+                scatter.fill(in_rows, in_columns, offsets, static_cast<const Offset*>(ends), out_columns);
+            };
+            if (offset_width == 4 && column_width == 4)
+                write(static_cast<std::int32_t*>(cursors), static_cast<std::int32_t*>(indices));
+            else if (offset_width == 8 && column_width == 4)
+                write(static_cast<std::int64_t*>(cursors), static_cast<std::int32_t*>(indices));
+            else if (offset_width == 8 && column_width == 8)
+                write(static_cast<std::int64_t*>(cursors), static_cast<std::int64_t*>(indices));
+            else throw std::invalid_argument("invalid CSR offset or column width");
+        };
+        if (input_width == 4) dispatch(static_cast<const std::int32_t*>(rows));
+        else if (input_width == 8) dispatch(static_cast<const std::int64_t*>(rows));
+        else throw std::invalid_argument("F40 candidate indices require int32 or int64");
+    });
+}
 int calibration_observe_edges(std::int64_t edges, std::int64_t left, std::int64_t right, int width,
         const void* rows, const void* columns, const double* weights,
         std::int64_t* counts, std::int64_t* degrees, std::int64_t* parent,

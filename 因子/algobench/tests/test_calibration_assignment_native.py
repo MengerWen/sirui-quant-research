@@ -15,6 +15,31 @@ def native():
     return load_calibration_assignment(path)
 
 
+@pytest.mark.parametrize("source", [np.int32, np.int64])
+@pytest.mark.parametrize("offset,column", [(np.int32, np.int32), (np.int64, np.int32), (np.int64, np.int64)])
+def test_scatter_replays_row_runs_across_batches_and_index_widths(native, source, offset, column):
+    from algobench.formal_f40_streaming import _fill_edges
+
+    rows = np.array([2, 2, 2, 2, 0, 0, 3, 2, 0], dtype=source)
+    cols = np.array([1, 3, 0, 5, 1, 3, 5, 1, 0], dtype=source)
+    values = np.array([0., -0., np.nextafter(1., 0.), 1., 1.5, 4., 16., .5, 3.])
+    row_map = np.array([0, -1, 2, 1], np.int64)
+    column_map = np.array([2, 0, -1, 1, -1, 3], np.int64)
+    ends = np.array([3, 4, 9], offset)
+    def state():
+        return np.array([0, 3, 4], offset), np.empty(9, column), np.empty(9, np.float64)
+    expected, actual = state(), state()
+    for batch in (slice(0, 0), slice(0, 1), slice(1, 7), slice(7, 9)):
+        args = (rows[batch], cols[batch], values[batch], row_map, column_map)
+        for scatter, (cursors, indices, weights) in ((_fill_edges, expected), (native.fill_edges, actual)):
+            scatter(*args, cursors, ends, indices, weights)
+    np.testing.assert_array_equal(actual[0], ends)
+    np.testing.assert_array_equal(actual[1], expected[1])
+    np.testing.assert_array_equal(actual[2].view(np.uint64), expected[2].view(np.uint64))
+    with pytest.raises(ValueError, match="row capacity"):
+        native.fill_edges(rows, cols, values, row_map, column_map, actual[0], ends, *actual[1:])
+
+
 @pytest.mark.parametrize("dtype", [np.int32, np.int64])
 def test_counted_components_and_second_best_include_ties_across_batches(native, dtype):
     from algobench.formal_f40_streaming import _count_edges, _top_two_edges, _roots, candidate_margin_arrays

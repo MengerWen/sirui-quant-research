@@ -69,6 +69,28 @@ class CalibrationAssignmentLibrary:
         self.library.calibration_observe_edges.argtypes = [
             ct.c_int64, ct.c_int64, ct.c_int64, ct.c_int, *([ct.c_void_p] * 10)]
         self.library.calibration_observe_edges.restype = ct.c_int
+        self.library.calibration_fill_edges.argtypes = [ct.c_int64] * 5 + [ct.c_int] * 3 + [ct.c_void_p] * 9
+        self.library.calibration_fill_edges.restype = ct.c_int
+
+    def fill_edges(self, rows, columns, values, row_map, column_map, cursors, ends, indices, weights):
+        integer_types = (np.int32, np.int64)
+        if rows.dtype not in integer_types or columns.dtype not in integer_types:
+            raise ValueError("F40 replay source indices must be signed int32 or int64")
+        common = np.result_type(rows.dtype, columns.dtype)
+        rows, columns = (np.ascontiguousarray(array, dtype=common) for array in (rows, columns))
+        arrays = (rows, columns, values, row_map, column_map, cursors, ends, indices, weights)
+        if (any(a.ndim != 1 or not a.flags.c_contiguous or not a.flags.aligned for a in arrays)
+                or values.dtype != np.float64 or weights.dtype != np.float64
+                or row_map.dtype != np.int64 or column_map.dtype != np.int64
+                or cursors.dtype not in integer_types or ends.dtype != cursors.dtype or indices.dtype not in integer_types
+                or any(not a.flags.writeable for a in (indices, weights, cursors))
+                or rows.shape != columns.shape or values.shape != rows.shape
+                or cursors.shape != ends.shape or indices.shape != weights.shape):
+            raise ValueError("F40 replay requires aligned input, row capacities and CSR arrays")
+        code = self.library.calibration_fill_edges(len(rows), len(row_map), len(column_map), len(cursors), len(weights),
+            rows.itemsize, cursors.itemsize, indices.itemsize, *(ct.c_void_p(a.ctypes.data) for a in arrays))
+        if code:
+            raise ValueError(self.library.calibration_assignment_error().decode("utf-8"))
 
     def observe_edges(self, rows, columns, weights, counts, degrees, parent, margins):
         if rows.dtype not in (np.int32, np.int64) or columns.dtype not in (np.int32, np.int64):
