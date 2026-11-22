@@ -4,6 +4,8 @@ SELECTOR := $(BIN_DIR)/select_open5m_calibration_benchmark_day
 INTERVAL := $(BIN_DIR)/calibrate_szse_interval
 FITTER := $(BIN_DIR)/fit_open5m_kernel_scales
 CLOCK := $(BIN_DIR)/libsse_clock_support.so
+DORIS_SQL := $(BIN_DIR)/doris_select
+DORIS_SQL_LIBRARY := $(BIN_DIR)/libdoris_select.so
 PAGE_GROUP := $(BIN_DIR)/libcode_page_groups.so
 JOURNAL := $(BIN_DIR)/append_jsonl
 JOURNAL_LIBRARY := $(BIN_DIR)/libsirui_jsonl.so
@@ -16,7 +18,7 @@ PARQUET_CFLAGS ?= $(shell pkg-config --cflags arrow parquet openssl)
 PARQUET_LIBS ?= $(shell pkg-config --libs arrow parquet openssl)
 
 .PHONY: all
-all: $(SELECTOR) $(INTERVAL) $(FITTER) $(CLOCK) $(PAGE_GROUP) $(AUCTION) $(AUCTION_LIBRARY) $(JOURNAL) $(JOURNAL_LIBRARY)
+all: $(SELECTOR) $(INTERVAL) $(FITTER) $(CLOCK) $(PAGE_GROUP) $(AUCTION) $(AUCTION_LIBRARY) $(JOURNAL) $(JOURNAL_LIBRARY) $(DORIS_SQL) $(DORIS_SQL_LIBRARY)
 
 $(JOURNAL): CPPFLAGS += -DJSONL_CLI
 $(JOURNAL_LIBRARY): CPPFLAGS += -fPIC -shared
@@ -35,6 +37,16 @@ $(AUCTION) $(AUCTION_LIBRARY): $(AUCTION_SOURCE)
 	@set -eu; tmp=$$(mktemp "$@.XXXXXX"); trap 'rm -f "$$tmp"' EXIT; \
 	    $(CXX) $(CPPFLAGS) -O3 -std=c++17 -Wall -Wextra -Werror \
 	    -DAUCTION_SOURCE_HASH=$$(sha256sum "$(AUCTION_SOURCE)" | cut -d' ' -f1) "$(AUCTION_SOURCE)" -o "$$tmp"; \
+	    chmod 755 "$$tmp"; mv -f "$$tmp" "$@"
+
+$(DORIS_SQL): CPPFLAGS += -DDORIS_SQL_CLI
+$(DORIS_SQL_LIBRARY): CPPFLAGS += -fPIC -shared
+$(DORIS_SQL) $(DORIS_SQL_LIBRARY): ../../../lv2_snapshot_workspace/native/doris_select.cpp ../../../third_party/nlohmann-json/json.hpp
+	mkdir -p "$(BIN_DIR)"
+	@set -eu; tmp=$$(mktemp "$@.XXXXXX"); trap 'rm -f "$$tmp"' EXIT; \
+	    $(CXX) $(CPPFLAGS) -O3 -std=c++17 -Wall -Wextra -Werror \
+	    -DDORIS_SQL_SOURCE_HASH=$$(sha256sum "$<" | cut -d' ' -f1) \
+	    -DDORIS_SQL_JSON_HASH=$$(sha256sum ../../../third_party/nlohmann-json/json.hpp | cut -d' ' -f1) "$<" -o "$$tmp"; \
 	    chmod 755 "$$tmp"; mv -f "$$tmp" "$@"
 
 $(PAGE_GROUP): ../../../lv2_snapshot_workspace/native/code_page_groups.cpp

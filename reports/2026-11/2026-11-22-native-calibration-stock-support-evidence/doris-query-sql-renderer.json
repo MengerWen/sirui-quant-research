@@ -1,0 +1,50 @@
+{
+  "cases": 1500,
+  "seed": 453219,
+  "native_seconds": [
+    0.03954179999709595,
+    0.03920030000153929,
+    0.03828090000024531,
+    0.038447099999757484,
+    0.03790590000426164,
+    0.041316599999845494
+  ],
+  "python_seconds": [
+    0.04677399999491172,
+    0.0440770000059274,
+    0.0459227999963332,
+    0.043999499997880775,
+    0.044643399996857625,
+    0.04467270000168355
+  ],
+  "same_sql": true,
+  "sql_sha256": "7eec47e997d091920779f7221ac404dfe30fb2337b625b56ee918874460f5b98",
+  "source_sha256": "d8ae1c7c89166c0cf69ea78f07332830b3cd3dfdbff582fc5dc76ae7e9626b2a",
+  "platform": "Windows-11-10.0.26200-SP0",
+  "synthetic": true,
+  "real_queries": 0,
+  "synthetic_axes": {
+    "dates": [
+      "2024-10-29",
+      "2024-12-30",
+      "2026-04-22"
+    ],
+    "tables": [
+      "order",
+      "trade",
+      "cancel"
+    ],
+    "code_counts": [
+      1,
+      8,
+      80
+    ],
+    "iterations": 6,
+    "order": "alternate native/reference",
+    "scope": "validated query specification to complete SQL text; excludes database execution"
+  },
+  "windows_artifacts": {
+    "dll": "a69ecbafa37e4b754f3d6f82d5319e434651b8ac0cde91eb30329b447e0796da",
+    "exe": "dbd8797d480637508f53a95bb0c74c096857662861f3551aa9a160bbcc375273"
+  }
+}

@@ -388,6 +388,14 @@ def build_select_sql(spec: DorisQuerySpec) -> str:
 
     if not isinstance(spec, DorisQuerySpec):
         raise TypeError("build_select_sql requires a DorisQuerySpec")
+    from .native_query_sql import query_library, render
+    library = query_library()
+    if library is not None:
+        return render(library, spec)
+    return _reference_select_sql(spec)
+
+
+def _reference_select_sql(spec: DorisQuerySpec) -> str:
     table_sql = "`order`" if spec.table == "order" else spec.table
     clauses = [f"date = '{spec.date}'"]
     if spec.data_time_intervals:
