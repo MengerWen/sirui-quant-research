@@ -12,6 +12,8 @@
 #include <cmath>
 #include <cstdlib>
 #include <cstring>
+#include <deque>
+#include <functional>
 #include <future>
 #include <iostream>
 #include <limits>
@@ -1704,26 +1706,83 @@ bool eligible_bbo_quote(const BboSpec& spec, std::int64_t event, std::int64_t ol
         && (!std::isfinite(spec.terminal_sequences[old]) || shock <= spec.terminal_sequences[old]);
 }
 
+struct BboActionRange {
+    std::int64_t first_time = INT64_MAX, last_time = INT64_MIN;
+    std::int64_t first_sequence = INT64_MAX, last_sequence = INT64_MIN;
+    double lowest_ask = std::numeric_limits<double>::infinity();
+    double highest_bid = -std::numeric_limits<double>::infinity();
+};
+
+std::vector<BboActionRange> bbo_action_ranges(const BboSpec& quotes, std::span<const std::int64_t> submissions) {
+    std::vector<BboActionRange> ranges(submissions.size());
+    std::vector<std::size_t> ranks(submissions.size());
+    std::iota(ranks.begin(), ranks.end(), 0);
+    if (!std::is_sorted(submissions.begin(), submissions.end())) {
+        std::sort(ranks.begin(), ranks.end(), [&](auto a, auto b) { return submissions[a] < submissions[b]; });
+    }
+    std::deque<std::int64_t> first_sequence, last_sequence, lowest_ask, highest_bid;
+    std::int64_t first = 0, last = 0;
+    const auto append = [](auto& extrema, const auto* values, auto position, auto better) {
+        while (!extrema.empty() && better(values[position], values[extrema.back()])) extrema.pop_back();
+        extrema.push_back(position);
+    };
+    const auto prune = [](auto& extrema, auto first) {
+        while (!extrema.empty() && extrema.front() < first) extrema.pop_front();
+    };
+    for (const auto rank : ranks) {
+        const auto time = submissions[rank];
+        const auto lower = time < INT64_MIN + bbo_lookback_ns ? INT64_MIN : time - bbo_lookback_ns;
+        while (last < quotes.events && quotes.timestamps[last] <= time) {
+            append(first_sequence, quotes.sequences, last, std::less<>{});
+            append(last_sequence, quotes.sequences, last, std::greater<>{});
+            append(lowest_ask, quotes.ask, last, std::less<>{});
+            append(highest_bid, quotes.bid, last, std::greater<>{});
+            ++last;
+        }
+        while (first < last && quotes.timestamps[first] < lower) ++first;
+        if (first == last) continue;
+        prune(first_sequence, first);
+        prune(last_sequence, first);
+        prune(lowest_ask, first);
+        prune(highest_bid, first);
+        ranges[rank] = {quotes.timestamps[first], quotes.timestamps[last - 1],
+            quotes.sequences[first_sequence.front()], quotes.sequences[last_sequence.front()],
+            quotes.ask[lowest_ask.front()], quotes.bid[highest_bid.front()]};
+    }
+    return ranges;
+}
+
 struct BboActionCandidate {
     std::int64_t old = -1;
     std::array<double, 2> amplitude{};
     unsigned quote_sides = 0;
 
     unsigned covered_amplitudes(const BboActionCandidate& other, const BboSpec& spec,
-                const std::int64_t* ids, std::int64_t time, double sequence, bool buy) const {
-        const auto covered = static_cast<unsigned>(amplitude[0] >= other.amplitude[0])
-            | (static_cast<unsigned>(amplitude[1] >= other.amplitude[1]) << 1);
-        if (old < 0 || !covered
-                || (quote_sides & other.quote_sides) != other.quote_sides || ids[old] > ids[other.old]) {
-            return 0;
-        }
+                const std::int64_t* ids, std::int64_t time, double sequence, bool buy,
+                const BboActionRange* quotes) const {
+        if (old < 0 || (quote_sides & other.quote_sides) != other.quote_sides) return 0;
+        const bool earlier = ids[old] <= ids[other.old];
+        const auto covers = [&](std::size_t kind) {
+            if (earlier) return amplitude[kind] >= other.amplitude[kind];
+            // A gap of eight unit roundoffs survives both product roundings.
+            // The penalty excludes subnormal products and quote weights are finite.
+            return spec.penalty >= std::numeric_limits<double>::min()
+                && amplitude[kind] - other.amplitude[kind] > amplitude[kind] * 0x1p-50;
+        };
+        const auto covered = static_cast<unsigned>(covers(0)) | (static_cast<unsigned>(covers(1)) << 1);
+        if (!covered) return 0;
         const auto last = spec.terminal_sequences[old], other_last = spec.terminal_sequences[other.old];
-        const bool same_or_wider_window = spec.submit_timestamps[old] <= spec.submit_timestamps[other.old]
-            && spec.submit_sequences[old] <= spec.submit_sequences[other.old]
-            && spec.terminal_timestamps[old] >= std::min(time, spec.terminal_timestamps[other.old])
-            && (!std::isfinite(last) || last >= (std::isfinite(other_last) ? std::min(sequence, other_last) : sequence))
-            && (buy ? spec.old_price[old] <= spec.old_price[other.old]
-                    : spec.old_price[old] >= spec.old_price[other.old]);
+        const bool same_or_wider_window =
+            (spec.submit_timestamps[old] <= spec.submit_timestamps[other.old]
+                || (quotes && spec.submit_timestamps[old] < quotes->first_time))
+            && (spec.submit_sequences[old] <= spec.submit_sequences[other.old]
+                || (quotes && spec.submit_sequences[old] < quotes->first_sequence))
+            && (spec.terminal_timestamps[old] >= std::min(time, spec.terminal_timestamps[other.old])
+                || (quotes && spec.terminal_timestamps[old] >= quotes->last_time))
+            && (!std::isfinite(last) || last >= (std::isfinite(other_last) ? std::min(sequence, other_last) : sequence)
+                || (quotes && last >= quotes->last_sequence))
+            && (buy ? (spec.old_price[old] <= spec.old_price[other.old] || (quotes && spec.old_price[old] < quotes->lowest_ask))
+                    : (spec.old_price[old] >= spec.old_price[other.old] || (quotes && spec.old_price[old] > quotes->highest_bid)));
         return same_or_wider_window ? covered : 0;
     }
 };
@@ -2342,10 +2401,16 @@ OpeningBboMatches opening_bbo_matches(std::span<const Event> events, const Repla
         };
         const bool large_graph = response.memory_limit > 2LL * 1024 * 1024 * 1024
             && (prepared ? prepared->window_pairs : count_window_pairs(stock)) >= 100'000'000;
+        const auto range_workspace = submit_time.size() * (sizeof(BboActionRange) + sizeof(std::size_t))
+            + moves.size() * 8 * sizeof(std::int64_t);
+        const auto action_ranges = large_graph && response.production_math
+                && range_workspace <= static_cast<std::uint64_t>(budget / 32)
+            ? bbo_action_ranges(specs.front(), submit_time) : std::vector<BboActionRange>{};
         constexpr std::ptrdiff_t default_graph_helpers = 3;
         const auto process = [&](std::span<const BboSpec> specifications, std::size_t first_factor, const Side* partition,
             std::int64_t memory_limit, std::ptrdiff_t graph_helpers = 0, const OpeningBboLinkSource& source = {}) {
             PartitionResult part;
+            if (!action_ranges.empty()) memory_limit -= action_ranges.capacity() * sizeof(BboActionRange);
             const auto graph_budget = memory_limit / 2;
             with_prepared_candidate_cursor(stock, options, [&](CandidateCursor& cursor) {
                 CandidateCounts counts{};
@@ -2443,13 +2508,14 @@ OpeningBboMatches opening_bbo_matches(std::span<const Event> events, const Repla
                         if (compare_actions && replacement_action) {
                             auto& prior = shard.prior[row.replacement / shard_count];
                             const BboActionCandidate candidate{old, amplitude, quote_sides};
+                            const auto* range = action_ranges.empty() ? nullptr : &action_ranges[row.replacement];
                             // For this replacement the two action keys are equal. A covered quote can only
                             // offer a lower score or a later tie key to the same graph slot.
                             auto covered = active
-                                & prior[0].covered_amplitudes(candidate, settings, ids.data(), time, sequence, buy);
+                                & prior[0].covered_amplitudes(candidate, settings, ids.data(), time, sequence, buy, range);
                             if (covered != active) {
                                 covered |= active
-                                    & prior[1].covered_amplitudes(candidate, settings, ids.data(), time, sequence, buy);
+                                    & prior[1].covered_amplitudes(candidate, settings, ids.data(), time, sequence, buy, range);
                             }
                             if (covered == active) {
                                 ++shard.dominated;
