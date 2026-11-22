@@ -11,25 +11,31 @@ from .formal_calibration_assignment_native import sha
 from .formal_pair_native import FROZEN_FLAGS
 
 
-SOURCE = Path(__file__).resolve().parents[2] / "native/calibration_stock_support.cpp"
-DEFAULT_MANIFEST = SOURCE.parents[3] / ".local-output/native/calibration-stock-support/BUILD.json"
-LIBRARY = "libalgobench_calibration_stock_support.so"
+NATIVE = Path(__file__).resolve().parents[2] / "native"
+
+
+def verified_library(component, setting):
+    source = NATIVE / (component.replace("-", "_") + ".cpp")
+    library_name = "libalgobench_" + source.stem + ".so"
+    configured = os.environ.get(setting)
+    default = NATIVE.parents[2] / ".local-output/native" / component / "BUILD.json"
+    path = Path(configured) if configured else default
+    if configured is None and not path.exists():
+        return None
+    manifest = json.loads(path.read_bytes())
+    library = path.parent / library_name
+    if (manifest.get("schema_version") != component + "-native-v1"
+            or manifest.get("abi") != 1 or manifest.get("flags") != list(FROZEN_FLAGS)
+            or not manifest.get("compiler_version") or manifest.get("source_sha256") != sha(source)
+            or manifest.get("library") != library_name or manifest.get("library_sha256") != sha(library)):
+        raise ValueError(f"{component} build identity differs")
+    return library
 
 
 @lru_cache(maxsize=1)
 def stock_support_function():
-    configured = os.environ.get("SIRUI_STOCK_SUPPORT_BUILD")
-    path = Path(configured) if configured else DEFAULT_MANIFEST
-    if configured is None and not path.exists():
-        return None
-    manifest = json.loads(path.read_bytes())
-    library = path.parent / LIBRARY
-    if (manifest.get("schema_version") != "calibration-stock-support-native-v1"
-            or manifest.get("abi") != 1 or manifest.get("flags") != list(FROZEN_FLAGS)
-            or not manifest.get("compiler_version") or manifest.get("source_sha256") != sha(SOURCE)
-            or manifest.get("library") != LIBRARY or manifest.get("library_sha256") != sha(library)):
-        raise ValueError("calibration stock support build identity differs")
-    return bind_stock_support(library)
+    library = verified_library("calibration-stock-support", "SIRUI_STOCK_SUPPORT_BUILD")
+    return bind_stock_support(library) if library else None
 
 
 def bind_stock_support(library):
@@ -52,3 +58,34 @@ def stock_support_arrays(function, sample):
     if 2 * size < sample.size:
         values, weights = values.copy(), weights.copy()
     return values, weights, eligible.value
+
+
+def bind_merge_support(library):
+    function = ct.CDLL(str(library.resolve())).calibration_merge_support_v1
+    function.argtypes = [ct.c_int64, ct.c_void_p, ct.POINTER(ct.c_void_p),
+                         ct.POINTER(ct.c_void_p), ct.c_void_p, ct.c_void_p, ct.c_int64]
+    function.restype = ct.c_int64
+    return function
+
+
+@lru_cache(maxsize=1)
+def merge_support_function():
+    library = verified_library("calibration-merge-support", "SIRUI_MERGE_SUPPORT_BUILD")
+    return bind_merge_support(library) if library else None
+
+
+def merge_support_arrays(function, runs, capacity):
+    lengths = np.fromiter((len(run.values) for run in runs), np.int64, count=len(runs))
+    pointers = ct.c_void_p * len(runs)
+    values, weights = np.empty(capacity), np.empty(capacity)
+    size = function(len(runs), lengths.ctypes.data, pointers(*(r.values.ctypes.data for r in runs)),
+                    pointers(*(r.weights.ctypes.data for r in runs)), values.ctypes.data, weights.ctypes.data,
+                    capacity)
+    if size == -2:
+        raise MemoryError("native weighted support merge could not allocate workspace")
+    if not 0 < size <= capacity:
+        raise ValueError("invalid native weighted support merge")
+    values, weights = values[:size], weights[:size]
+    if 2 * size < capacity:
+        values, weights = values.copy(), weights.copy()
+    return values, weights, sum(run.eligible_observations for run in runs)

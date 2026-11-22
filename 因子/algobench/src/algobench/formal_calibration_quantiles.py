@@ -289,6 +289,10 @@ def _merge_equal(runs: Sequence[WeightedSupportRun], *, sorted_merge: bool = Tru
         capacity = sum(len(run.values) for run in present)
         if capacity * 96 > _REDUCTION_ARRAY_BUDGET:
             raise MemoryError("daily stock support reduction exceeds its 72 GiB array admission budget")
+        from .formal_stock_support_native import merge_support_arrays, merge_support_function
+        native = merge_support_function()
+        if native is not None:
+            return WeightedSupportRun(*merge_support_arrays(native, present, capacity))
         return _rle(np.concatenate([run.values for run in present]),
             np.concatenate([run.weights / (run.total_weight * len(present)) for run in present]),
             sum(run.eligible_observations for run in present))

@@ -56,14 +56,16 @@ def main():
     sources = parser.add_mutually_exclusive_group()
     sources.add_argument('--source', type=Path)
     sources.add_argument('--calibration-stock-support', action='store_true')
+    sources.add_argument('--calibration-merge-support', action='store_true')
     parser.add_argument('--output-root', type=Path, required=True)
     parser.add_argument('--compiler', default='g++')
     args = parser.parse_args()
     native = Path(__file__).resolve().parents[1] / '因子/algobench/native'
-    if args.calibration_stock_support:
-        print(build(native / 'calibration_stock_support.cpp', args.output_root, args.compiler,
-                    library_name='libalgobench_calibration_stock_support.so',
-                    schema_version='calibration-stock-support-native-v1'))
+    if args.calibration_stock_support or args.calibration_merge_support:
+        component = 'calibration-stock-support' if args.calibration_stock_support else 'calibration-merge-support'
+        stem = component.replace('-', '_')
+        print(build(native / (stem + '.cpp'), args.output_root, args.compiler,
+                    library_name=f'libalgobench_{stem}.so', schema_version=component + '-native-v1'))
     else:
         print(build(args.source or native / 'pair_engine.cpp', args.output_root, args.compiler))
 

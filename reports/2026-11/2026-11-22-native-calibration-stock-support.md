@@ -19,3 +19,9 @@ python scripts/build_pair_native.py --calibration-stock-support \
 后续新进程的定参入口会使用该库。也可把 `SIRUI_STOCK_SUPPORT_BUILD` 指向单独构建目录的 `BUILD.json`。发现已配置的构建身份与源码或库不符时，调用会报错。没有安装默认构建时，原有调用者仍可使用 Python 路径。
 
 原生入口是 `calibration_stock_support_v1`，允许 C++ 直接传入 binary64 数组及两个容量为 N 的输出缓冲。返回唯一值数，另写有限观测数。该函数只依赖 C++ 标准库。历史 P75 与 601 日计时包含其他阶段，不能直接用于估算该函数带来的整日收益。
+
+## 全池逐日归约
+
+`merge_equal_stock_days` 把非空股票赋予相同权重，用各股票的有序分布生成当天全池分布。C++ 入口 `calibration_merge_support_v1` 直接归并这些数组，同值按输入股票顺序取第一个值的位表示。股票内部的权重和与同值的归一化权重和均按 binary64 精确求和后舍入。空分布、单股归一化和原有内存准入继续由公共入口处理。跨交易日归约仍使用独立的 `merge_equal_dates`。
+
+在研究仓库运行 `python scripts/build_pair_native.py --calibration-merge-support --output-root .local-output/native/calibration-merge-support` 后，新进程中的日级归约会载入已核对源码及库哈希的构建。Windows 的定向回归共 49 项通过，包括异尺度正权重、带符号的零、空股票和重复值的逐位核对。
