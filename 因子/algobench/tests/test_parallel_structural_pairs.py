@@ -97,6 +97,21 @@ def test_pair_workers_follow_active_extraction_budget_and_long_stock_threshold(t
         structural_cpu_capacity(tmp_path)
 
 
+def test_large_stock_can_use_the_remaining_parser_slots(tmp_path, monkeypatch):
+    set_structural_cpu_capacity(tmp_path, 12)
+    monkeypatch.setenv('SIRUI_STRUCTURAL_LARGE_STOCK_OVERLAP_WORKERS', '16')
+    options = dict(workers=16, min_rows=1_000_000, overlap_min_rows=100_000, cpu_slots=tmp_path)
+    assert structural_pair_workers(1_252_879, **options) == 12
+    assert structural_pair_workers(100_000, **options) == 4
+    monkeypatch.setenv('SIRUI_STRUCTURAL_STREAM_F40', '1')
+    assert structural_pair_workers(1_252_879, **options) == 11
+    monkeypatch.setenv('SIRUI_STRUCTURAL_LARGE_STOCK_OVERLAP_WORKERS', '6')
+    assert structural_pair_workers(1_252_879, **options) == 6
+    monkeypatch.setenv('SIRUI_STRUCTURAL_LARGE_STOCK_OVERLAP_WORKERS', '17')
+    with pytest.raises(ValueError, match='sixteen-core'):
+        structural_pair_workers(1_252_879, **options)
+
+
 def test_streaming_archive_has_a_reserved_slot_inside_the_long_stock_budget(tmp_path, monkeypatch):
     monkeypatch.setenv('SIRUI_STRUCTURAL_STREAM_F40','1')
     monkeypatch.setenv('SIRUI_STRUCTURAL_CPU_SLOT_CAPACITY','16')

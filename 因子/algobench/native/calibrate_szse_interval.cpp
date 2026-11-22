@@ -156,7 +156,10 @@ Json execute(const Interval& job) {
     if (fit.at("bundle_path")!=frozen.string()) throw std::runtime_error("kernel delivery path differs");
     const double kernel_end=seconds();
     fs::create_directories(hot/"tmp");fs::create_directories(hot/"slots");
-    if (!job.stock_pair_workers.empty()) set("SIRUI_STRUCTURAL_PAIR_WORKERS",job.stock_pair_workers);
+    if (!job.stock_pair_workers.empty()) {
+        set("SIRUI_STRUCTURAL_PAIR_WORKERS",job.stock_pair_workers);
+        set("SIRUI_STRUCTURAL_LARGE_STOCK_OVERLAP_WORKERS",job.stock_pair_workers);
+    }
     set("TMPDIR",(hot/"tmp").string());set("SIRUI_F40_TEMP_ROOT",(hot/"tmp").string());
     set("SIRUI_STRUCTURAL_CHILD_RUNS_IN_SCRATCH","1");set("SIRUI_STRUCTURAL_CPU_SLOT_ROOT",(hot/"slots").string());
     set("SIRUI_STRUCTURAL_CPU_SLOT_CAPACITY","16");set("SIRUI_STRUCTURAL_DAY_MEMORY_BUDGET_BYTES","34359738368");

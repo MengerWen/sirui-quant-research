@@ -41,7 +41,14 @@ def structural_pair_workers(rows, *, workers, min_rows, overlap_min_rows, cpu_sl
     if rows >= min_rows:
         reserved = 1 if os.environ.get('SIRUI_STRUCTURAL_STREAM_F40') == '1' else 0
         available = min(workers, int(os.environ.get('SIRUI_STRUCTURAL_CPU_SLOT_CAPACITY', '16')) - reserved)
-        return min(available, 4) if cpu_slots is not None and structural_cpu_capacity(cpu_slots) < 16 else available
+        active = structural_cpu_capacity(cpu_slots) if cpu_slots is not None else 16
+        if active < 16:
+            # The parser owns the remaining slots until extraction finishes.
+            overlap = int(os.environ.get('SIRUI_STRUCTURAL_LARGE_STOCK_OVERLAP_WORKERS', '4'))
+            if not 1 <= overlap <= 16:
+                raise ValueError('large-stock overlap workers must be inside the sixteen-core budget')
+            return min(available, max(1, active - reserved), overlap)
+        return available
     if (workers > 1 and overlap_min_rows > 0 and rows >= overlap_min_rows
             and cpu_slots is not None and structural_cpu_capacity(cpu_slots) < 16):
         return min(4, workers)
