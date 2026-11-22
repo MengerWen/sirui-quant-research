@@ -4,13 +4,26 @@ SELECTOR := $(BIN_DIR)/select_open5m_calibration_benchmark_day
 FITTER := $(BIN_DIR)/fit_open5m_kernel_scales
 CLOCK := $(BIN_DIR)/libsse_clock_support.so
 PAGE_GROUP := $(BIN_DIR)/libcode_page_groups.so
+AUCTION := $(BIN_DIR)/indicative_auction
+AUCTION_LIBRARY := $(BIN_DIR)/libindicative_auction.so
+AUCTION_SOURCE := ../../../lv2_snapshot_workspace/native/indicative_auction.cpp
 PARQUET_FITTER := $(BIN_DIR)/fit_open5m_kernel_parquet
 PANEL_MERGER := $(BIN_DIR)/merge_factor_panels
 PARQUET_CFLAGS ?= $(shell pkg-config --cflags arrow parquet openssl)
 PARQUET_LIBS ?= $(shell pkg-config --libs arrow parquet openssl)
 
 .PHONY: all
-all: $(SELECTOR) $(FITTER) $(CLOCK) $(PAGE_GROUP)
+all: $(SELECTOR) $(FITTER) $(CLOCK) $(PAGE_GROUP) $(AUCTION) $(AUCTION_LIBRARY)
+
+$(AUCTION): CPPFLAGS += -DAUCTION_CLI
+$(AUCTION): ../../../third_party/nlohmann-json/json.hpp
+$(AUCTION_LIBRARY): CPPFLAGS += -fPIC -shared
+$(AUCTION) $(AUCTION_LIBRARY): $(AUCTION_SOURCE)
+	mkdir -p "$(BIN_DIR)"
+	@set -eu; tmp=$$(mktemp "$@.XXXXXX"); trap 'rm -f "$$tmp"' EXIT; \
+	    $(CXX) $(CPPFLAGS) -O3 -std=c++17 -Wall -Wextra -Werror \
+	    -DAUCTION_SOURCE_HASH=$$(sha256sum "$(AUCTION_SOURCE)" | cut -d' ' -f1) "$(AUCTION_SOURCE)" -o "$$tmp"; \
+	    chmod 755 "$$tmp"; mv -f "$$tmp" "$@"
 
 $(PAGE_GROUP): ../../../lv2_snapshot_workspace/native/code_page_groups.cpp
 	mkdir -p "$(BIN_DIR)"

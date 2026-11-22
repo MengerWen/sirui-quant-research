@@ -121,15 +121,16 @@ def build_snapshots(
 
 
 def snapshot_code_identity():
-    source_root = Path(__file__).resolve().parent
+    repo = Path(__file__).resolve().parents[3]
     paths = ['lv2_snapshot_workspace/src/snapshot/'+name for name in
-        ('snapshot.py', 'sessions.py', 'auction.py', 'events.py', 'orderbook.py', 'sse_orderbook.py')]
+        ('snapshot.py', 'sessions.py', 'auction.py', 'native_auction.py', 'events.py', 'orderbook.py', 'sse_orderbook.py')]
     paths += ['lv2_snapshot_workspace/src/snapshot/'+name for name in
         ('order_semantics.py', 'replay/__init__.py', 'replay/options.py', 'replay/szse.py', 'replay/visible.py')]
+    paths.append('lv2_snapshot_workspace/native/indicative_auction.cpp')
     digest = hashlib.sha256()
     for name in paths:
         digest.update(name.encode('utf-8'))
-        digest.update((source_root / name.removeprefix('lv2_snapshot_workspace/src/snapshot/')).read_bytes())
+        digest.update((repo / name).read_bytes())
     return digest.hexdigest()
 
 

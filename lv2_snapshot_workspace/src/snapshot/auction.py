@@ -4,6 +4,7 @@ from bisect import bisect_left, bisect_right
 from dataclasses import dataclass
 from itertools import accumulate
 
+from .native_auction import clear_book
 from .orderbook import OrderBook
 
 
@@ -19,6 +20,9 @@ def indicative_auction(book: OrderBook, *, reference_price_i: int = 0,
     """按交易所规则计算已发布限价簿的虚拟撮合，股票价格单位为 1/10000 元。"""
     if market not in ('XSHE','XSHG') or tick_size_i <= 0:
         raise ValueError('auction market and positive price tick are required')
+    native = clear_book(book, 1 if market == "XSHE" else 2, reference_price_i, tick_size_i)
+    if native is not None:
+        return IndicativeAuction(*native)
     prices = sorted(set(book.bid_book) | set(book.ask_book))
     if not prices:
         return IndicativeAuction(0,0,0)

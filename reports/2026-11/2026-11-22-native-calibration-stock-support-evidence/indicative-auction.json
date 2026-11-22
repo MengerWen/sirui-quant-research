@@ -1,0 +1,108 @@
+{
+  "baselines": {
+    "research": "dc588b2be98fd489685932b17099d63f6f3c5cdf",
+    "legacy": "0a7a622f437637125335af21cce101cbc5c789e8"
+  },
+  "checks": 3393,
+  "random_seed": 722344,
+  "derived_files": [
+    {
+      "day": "2024-01-02",
+      "file": "lv2_snapshot_workspace\\outputs\\snapshots\\code=000001\\date=2024-01-02\\snapshots.parquet",
+      "bytes": 9342914
+    },
+    {
+      "day": "2024-02-06",
+      "file": "lv2_snapshot_workspace\\outputs\\snapshots\\code=000001\\date=2024-02-06\\snapshots.parquet",
+      "bytes": 10414985
+    }
+  ],
+  "checks_by_policy": [
+    {
+      "source": "2024-01-02",
+      "policy": "XSHE",
+      "status": 0,
+      "rows": 33
+    },
+    {
+      "source": "2024-01-02",
+      "policy": "XSHG",
+      "status": 0,
+      "rows": 33
+    },
+    {
+      "source": "2024-01-02",
+      "policy": "legacy",
+      "status": 0,
+      "rows": 33
+    },
+    {
+      "source": "2024-02-06",
+      "policy": "XSHE",
+      "status": 0,
+      "rows": 33
+    },
+    {
+      "source": "2024-02-06",
+      "policy": "XSHG",
+      "status": 0,
+      "rows": 33
+    },
+    {
+      "source": "2024-02-06",
+      "policy": "legacy",
+      "status": 0,
+      "rows": 33
+    },
+    {
+      "source": "fixture",
+      "policy": "XSHE",
+      "status": 0,
+      "rows": 1049
+    },
+    {
+      "source": "fixture",
+      "policy": "XSHE",
+      "status": 2,
+      "rows": 15
+    },
+    {
+      "source": "fixture",
+      "policy": "XSHE",
+      "status": 3,
+      "rows": 1
+    },
+    {
+      "source": "fixture",
+      "policy": "XSHG",
+      "status": 0,
+      "rows": 1065
+    },
+    {
+      "source": "fixture",
+      "policy": "legacy",
+      "status": 0,
+      "rows": 1065
+    }
+  ],
+  "wall_all_cli_seconds": [
+    0.09237950000533601,
+    0.08499420000589453,
+    0.09445730000152253
+  ],
+  "derived_book_call_total_seconds": {
+    "XSHE_frozen_python": 0.01048650002485374,
+    "XSHE_native_binding": 0.0030964999677962624,
+    "legacy_frozen_python": 0.10065670004405547,
+    "legacy_native_binding": 0.003162899985909462,
+    "XSHG_frozen_python": 0.014157600009639282,
+    "XSHG_native_binding": 0.003211999974155333
+  },
+  "wire_bytes": 1476319,
+  "wire_sha256": "d100a2246ca962a0f0dcecc63afaa3978907c3c5717dcaf28ea8580b34703afa",
+  "output_sha256": "8ddb55e1eb5dcf26be9b537706f86d5ccc4e52b48b6a7f3e377aae18c518f26c",
+  "cpp_sha256": "e67302ce839b11e252ee182d99491f3db78e18cb66e9417efaccda8591b2aef7",
+  "dll_sha256": "f141dc079ef24ff1bb8ed2cfe6016fbed094c3a4d85fd05fc86d7a9940678c2d",
+  "exe_sha256": "461736119525bd4b597bb76ac82833a74af9f98b40686add07e885f64a058c83",
+  "scope": "Windows MSVC x64 /O2, one process, System32-only child PATH. Fixed 33 full-depth rows per date of 000001 under each policy, fixed reference 94000, zero supplemental market quantities. No exchange replay certification or full-day timing."
+}
