@@ -21,6 +21,40 @@ SELECTED_RUNNER_PATH = REPO_ROOT / "scripts/run_open5m_selected_date_calibration
 BUILDER_PATH = REPO_ROOT / "scripts/build_open5m_selected_date_calibration_result.py"
 
 
+def test_object_child_log_preserves_each_attempt_after_failure(tmp_path, monkeypatch):
+    selected = _load(SELECTED_RUNNER_PATH, "selected_child_log_runner")
+    import calibrate_open5m_f40_stages as stages
+    target = tmp_path / "object-prefix" / "attempt.log"
+    stored = {}
+
+    class LogObject:
+        def upload(self, source, path):
+            stored[path] = source.read_bytes()
+
+        def readback_sha256(self, path):
+            return hashlib.sha256(stored[path]).hexdigest()
+
+        def object_size(self, path):
+            return len(stored[path])
+
+        def stage_verified(self, path, destination, *, expected_sha256, maximum_bytes):
+            assert len(stored[path]) <= maximum_bytes
+            assert self.readback_sha256(path) == expected_sha256
+            destination.write_bytes(stored[path])
+
+    monkeypatch.setenv("SIRUI_F40_TEMP_ROOT", str(tmp_path))
+    monkeypatch.setattr(selected.day_runner, "_object_publication_for", lambda path: LogObject())
+    monkeypatch.setattr(stages, "_artifact_exists", lambda path: path in stored)
+    with pytest.raises(RuntimeError, match="child exit"):
+        with selected._child_log(target) as log:
+            log.write("first\n")
+            raise RuntimeError("child exit")
+    with selected._child_log(target) as log:
+        log.write("second\n")
+    assert stored[target].splitlines() == [b"first", b"second"]
+    assert list(tmp_path.iterdir()) == []
+
+
 def test_f85_reuses_equal_group_membership_reductions(monkeypatch):
     builder = _load(BUILDER_PATH, "selected_f85_shared_groups")
     original_stock_merge, original_date_merge = builder.merge_equal_stock_days, builder.merge_equal_dates

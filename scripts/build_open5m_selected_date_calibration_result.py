@@ -68,8 +68,7 @@ def canonical_bytes(value: object) -> bytes:
 
 
 def sha256_file(path: Path) -> str:
-    from algobench.formal_f40_stages import file_sha256
-    return file_sha256(path, release_cache=path.stat().st_size >= 8 * 1024**2)
+    return day_runner._sha256_file(path)
 
 
 def _load_mapping(path: Path, label: str) -> dict[str, object]:
@@ -196,7 +195,7 @@ def validate_daily_manifest(
             artifact_root, Path(str(raw_row.get("input_receipt_path", "")))
         )
         for path in (pack_path, receipt_path, input_receipt_path):
-            if not path.is_file():
+            if day_runner._object_publication_for(path) is None and not path.is_file():
                 raise ValueError(f"selected-date artifact is missing: {path}")
         if sha256_file(receipt_path) != raw_row.get("receipt_sha256"):
             raise ValueError(f"day receipt hash mismatch: {expected_date}")
@@ -581,7 +580,7 @@ def build_selected_date_bundle(
     staged_path = root / "f40_stages.json"
     staged = None
     stage_hash = None
-    if staged_path.exists():
+    if _mapping_exists(staged_path):
         from algobench.formal_f40_stages import STAGE_SCHEMA
         staged = _load_mapping(staged_path, "F40 staged calibration")
         stage_hash = staged.pop("content_sha256", None)

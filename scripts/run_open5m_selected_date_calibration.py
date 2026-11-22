@@ -4,6 +4,7 @@
 from __future__ import annotations
 
 import argparse
+from contextlib import contextmanager
 from collections import Counter
 from concurrent.futures import ThreadPoolExecutor, wait, FIRST_COMPLETED
 from datetime import date, datetime, timezone
@@ -17,6 +18,7 @@ import signal
 import threading
 import subprocess
 import sys
+import tempfile
 import time
 from typing import Mapping, Sequence
 
@@ -533,11 +535,12 @@ def _publish_child_day(
     ) is None:
         raise ValueError(f"published child receipt failed final verification: {day}")
     final_root = output_root / "daily_supports" / f"date={day}"
-    if final_root != source_root and final_root.exists():
-        raise FileExistsError(f"selected day target already exists: {final_root}")
     if source_root != final_root:
         from algobench.artifact_io import publish_file, ObjectPublication
         publication = ObjectPublication.for_path(final_root / 'day_pack.arrow')
+        occupied = publication.directory_has_entries(final_root) if publication else final_root.exists()
+        if occupied:
+            raise FileExistsError(f"selected day target already exists: {final_root}")
         if publication is None:
             final_root.parent.mkdir(parents=True, exist_ok=True)
             os.replace(source_root, final_root)
@@ -545,13 +548,17 @@ def _publish_child_day(
             for name in ('day_pack.arrow', 'input_receipt.json', 'day_summary.json', 'receipt.json'):
                 target = final_root / name
                 publish_file(source_root / name, target,
-                    object_publication=ObjectPublication.for_path(target))
+                    object_publication=publication, prepare_parent=False)
             if day_runner.load_reusable_day_pack(final_root / 'day_pack.arrow',
                     final_root / 'receipt.json', expected_identity=expected_identity,
                     materialize=False) is None:
                 raise ValueError(f'promoted daily pack failed complete readback: {day}')
     evidence_root = output_root / "daily_evidence" / f"date={day}"
-    evidence_root.mkdir(parents=True, exist_ok=False)
+    evidence_publication = day_runner._object_publication_for(evidence_root / 'scheduler_manifest.jsonl')
+    if evidence_publication is None:
+        evidence_root.mkdir(parents=True, exist_ok=False)
+    elif evidence_publication.directory_has_entries(evidence_root):
+        raise FileExistsError(f"day evidence already exists: {evidence_root}")
     evidence_sources = [source for source in sorted(scratch_day.glob('scheduler*')) if source.is_file()]
     if compress_progress:
         from _structural_progress_archive import publish_progress_archive
@@ -572,14 +579,17 @@ def _publish_child_day(
 
 
 def _priority_codes_from_completed(output_root, day, completed_dates):
+    from algobench.formal_f40_stages import _archive_reader
+    from calibrate_open5m_f40_stages import _artifact_exists
     costs = {}
     for prior in sorted({value for value in completed_dates if value < day})[-3:]:
         manifest = output_root / 'daily_evidence' / f'date={prior}' / 'scheduler_manifest.jsonl'
         receipt = output_root / 'daily_supports' / f'date={prior}' / 'input_receipt.json'
-        if not manifest.is_file() or not receipt.is_file():
+        if not _artifact_exists(manifest) or not result_builder._mapping_exists(receipt):
             continue
-        data = manifest.read_bytes()
         expected = _load_mapping(receipt, 'priority source input receipt')['scheduler_manifest_sha256']
+        with _archive_reader(manifest, expected_sha256=expected) as stream:
+            data = stream.read()
         if hashlib.sha256(data).hexdigest() != expected:
             raise ValueError(f'priority source scheduler identity differs: {prior}')
         for line in data.splitlines():
@@ -594,6 +604,30 @@ def _priority_codes_from_completed(output_root, day, completed_dates):
     measured = sorted(costs, key=lambda code: (-costs[code], code))[:4]
     fallback = [code for code in os.environ.get('SIRUI_STRUCTURAL_RANGE_PRIORITY_CODES', '').split(',') if code]
     return tuple(dict.fromkeys([*measured, *fallback]))
+
+
+@contextmanager
+def _child_log(target):
+    from algobench.artifact_io import publish_file
+    from calibrate_open5m_f40_stages import _artifact_exists
+    publication = day_runner._object_publication_for(target)
+    if publication is None:
+        target.parent.mkdir(parents=True, exist_ok=True)
+        with target.open("a", encoding="utf-8") as stream:
+            yield stream
+        return
+    owned = Path(tempfile.mkdtemp(prefix="structural-child-log-", dir=os.environ.get("SIRUI_F40_TEMP_ROOT")))
+    path = owned / target.name
+    if _artifact_exists(target):
+        publication.stage_verified(target, path, expected_sha256=publication.readback_sha256(target),
+                                   maximum_bytes=max(1, publication.object_size(target)))
+    try:
+        with path.open("a", encoding="utf-8") as stream:
+            yield stream
+    finally:
+        if path.is_file():
+            publish_file(path, target, object_publication=publication, prepare_parent=False, remove_source=True)
+            owned.rmdir()
 
 
 def _run_child(
@@ -635,9 +669,8 @@ def _run_child(
         child_env = os.environ.copy()
         child_env['SIRUI_STRUCTURAL_RANGE_PRIORITY_CODES'] = ','.join(priority_codes)
         execution['env'] = child_env
-    log_path.parent.mkdir(parents=True, exist_ok=True)
     started = time.perf_counter()
-    with log_path.open("a", encoding="utf-8") as log:
+    with _child_log(log_path) as log:
         log.write(f"[{datetime.now(timezone.utc).isoformat()}] start attempt\n")
         log.flush()
         if cancel_event is None:
@@ -1012,7 +1045,9 @@ def run(args: argparse.Namespace) -> int:
     cfg, calendar = _load_context(config_path, dates)
     if not set(dates).issubset(calendar):
         raise AssertionError("selected date calendar validation drifted")
-    output_root.mkdir(parents=True, exist_ok=True)
+    publication = day_runner._object_publication_for(output_root / 'run_identity.json')
+    if publication is None:
+        output_root.mkdir(parents=True, exist_ok=True)
     scratch_root.mkdir(parents=True, exist_ok=True)
     atomic_write_json(
         output_root / "run_identity.json",
@@ -1082,7 +1117,8 @@ def run(args: argparse.Namespace) -> int:
                     active_date=day, reused_dates=reused_dates)
         else:
             date_root = output_root / "daily_supports" / f"date={day}"
-            if date_root.exists():
+            occupied = publication.directory_has_entries(date_root) if publication else date_root.exists()
+            if occupied:
                 if raw_config['structural_calibration'].get('preserve_failed_day', False):
                     raise ValueError(f'published date identity differs; retained for inspection: {day}')
                 _invalid_published_day_record(
@@ -1199,7 +1235,9 @@ def run(args: argparse.Namespace) -> int:
                 identity, metadata = expected_by_date[day]
                 with structural_cpu_slot(os.environ['SIRUI_STRUCTURAL_CPU_SLOT_ROOT'], capacity=16):
                     target = output_root / 'daily_logs' / row['log_path'].name
-                    publish_file(row['log_path'], target, object_publication=ObjectPublication.for_path(target))
+                    log_publication = ObjectPublication.for_path(target)
+                    publish_file(row['log_path'], target, object_publication=log_publication,
+                                 prepare_parent=log_publication is None)
                     row = _publish_child_day(output_root=output_root, scratch_root=scratch_root,
                         child_root=row['child_root'], scratch_day=row['scratch_day'], day=day,
                         expected_identity=identity, expected_metadata=metadata,

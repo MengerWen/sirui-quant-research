@@ -166,6 +166,15 @@ class ObjectPublication:
             raise RuntimeError(f'object metadata read failed: {path}')
         return int(json.loads(result.stdout)['size'])
 
+    def directory_has_entries(self, directory):
+        directory = Path(directory)
+        if not self.native_control_reads:
+            return directory.is_dir() and next(directory.iterdir(), None) is not None
+        reader = self._native_reader()
+        prefix = reader.key(directory / '__listing__').rsplit('/', 1)[0] + '/'
+        page = reader.objects.page(prefix, token=None, limit=1)
+        return bool(page['rows'] or page.get('children') or not page['complete'])
+
     def json_paths(self, directory):
         directory = Path(directory)
         if not self.native_control_reads:

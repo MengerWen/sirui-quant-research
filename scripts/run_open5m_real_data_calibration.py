@@ -434,7 +434,8 @@ def commit_day_pack(
     day = str(pack["date"])
     paths = daily_artifact_paths(output_root, day)
     publication = _object_publication_for(paths.pack_path)
-    paths.pack_path.parent.mkdir(parents=True, exist_ok=True)
+    if publication is None:
+        paths.pack_path.parent.mkdir(parents=True, exist_ok=True)
     pending_root = scratch_root / "pending"
     pending_root.mkdir(parents=True, exist_ok=True)
     temporary = pending_root / f"{day}-{os.getpid()}-{time.monotonic_ns()}.arrow"
@@ -603,7 +604,8 @@ def commit_day_artifacts(pack_factory, *, output_root: Path, scratch_root: Path,
         future = None
         if f40_source_root is not None:
             manifest_path = daily_artifact_paths(output_root, str(f40_manifest["date"])).pack_path.with_name("f40_sources.json")
-            manifest_path.parent.mkdir(parents=True, exist_ok=True)
+            if _object_publication_for(manifest_path) is None:
+                manifest_path.parent.mkdir(parents=True, exist_ok=True)
             local_manifest = f40_source_root.parent / "f40_publication" / "f40_sources.json"
             if (streaming_archive is not None and streaming_archive.publication is not None
                     and Path(streaming_archive.target) != manifest_path.with_name('f40_sources.tar')):
@@ -1238,7 +1240,6 @@ def _run(args: argparse.Namespace, raw_config: Mapping[str, object], started: fl
         if (not section.get('f40_staged_calibration') or publication is None or consumer.pair_cpu_slot_root is None
                 or int(os.environ.get('SIRUI_STRUCTURAL_CPU_SLOT_CAPACITY','12')) < 2):
             raise ValueError('streaming F40 requires compact facts, object publication and shared CPU slots')
-        target.parent.mkdir(parents=True, exist_ok=True)
         streaming_archive = StreamingF40Archive(consumer.f40_source_root,
             hot_root / 'f40_publication' / 'f40_sources.tar', publication=publication,
             target=target, cpu_slots=consumer.pair_cpu_slot_root)
