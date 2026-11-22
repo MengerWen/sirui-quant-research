@@ -126,3 +126,44 @@ extern "C" MERGE_EXPORT std::int64_t calibration_merge_support_v1(
         return -2;
     }
 }
+
+// Keep the frozen equal-run normalization, compensated prefix sum and exact final endpoint.
+extern "C" MERGE_EXPORT int calibration_support_quantiles_v1(
+        std::int64_t count, const double* weights, std::int64_t requests,
+        const double* probabilities, std::int64_t* positions, int normalize) noexcept {
+    if (count <= 0 || requests <= 0 || !weights || !probabilities || !positions ||
+            (normalize != 0 && normalize != 1)) return -1;
+    try {
+        ExactSum sum;
+        double divisor = 1.;
+        if (normalize) {
+            for (std::int64_t i = 0; i < count; ++i) sum.add(weights[i]);
+            divisor = sum.total();
+            if (!std::isfinite(divisor)) return -3;
+            if (!(divisor > 0.)) return -1;
+            sum.clear();
+        }
+        std::vector<double> cumulative(count);
+        double running = 0., compensation = 0.;
+        for (std::int64_t i = 0; i < count; ++i) {
+            const double weight = normalize ? weights[i] / divisor : weights[i];
+            if (!std::isfinite(weight) || !(weight > 0.)) return -1;
+            sum.add(weight);
+            const double corrected = weight - compensation;
+            const double updated = running + corrected;
+            compensation = (updated - running) - corrected;
+            cumulative[i] = running = updated;
+        }
+        const double total = sum.total();
+        if (!std::isfinite(total)) return -3;
+        cumulative.back() = total;
+        for (std::int64_t i = 0; i < requests; ++i) {
+            if (!(probabilities[i] >= 0. && probabilities[i] <= 1.)) return -1;
+            positions[i] = std::lower_bound(cumulative.begin(), cumulative.end(),
+                probabilities[i] * total) - cumulative.begin();
+        }
+        return 0;
+    } catch (...) {
+        return -2;
+    }
+}

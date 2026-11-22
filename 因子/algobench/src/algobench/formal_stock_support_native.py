@@ -27,7 +27,10 @@ def verified_build(component):
     source = NATIVE / (component.replace("-", "_") + ".cpp")
     library_name = "libalgobench_" + source.stem + ".so"
     configured = os.environ.get(setting)
-    default = NATIVE.parents[2] / ".local-output/native" / component / "BUILD.json"
+    builds = NATIVE.parents[2] / ".local-output/native"
+    source_hash = sha(source)
+    pinned = builds / (component + "-" + source_hash[:16]) / "BUILD.json"
+    default = pinned if pinned.is_file() else builds / component / "BUILD.json"
     path = Path(configured) if configured else default
     if engine == "auto" and configured is None and not path.exists():
         return None
@@ -35,7 +38,7 @@ def verified_build(component):
     library = path.parent / library_name
     if (manifest.get("schema_version") != component + "-native-v1"
             or manifest.get("abi") != 1 or manifest.get("flags") != list(FROZEN_FLAGS)
-            or not manifest.get("compiler_version") or manifest.get("source_sha256") != sha(source)
+            or not manifest.get("compiler_version") or manifest.get("source_sha256") != source_hash
             or manifest.get("library") != library_name or manifest.get("library_sha256") != sha(library)):
         raise ValueError(f"{component} build identity differs")
     identity = {key: manifest[key] for key in ("schema_version", "abi", "compiler_version", "flags",
@@ -87,6 +90,33 @@ def bind_merge_support(library):
 def merge_support_function():
     build = verified_build("calibration-merge-support")
     return bind_merge_support(build[0]) if build else None
+
+
+def bind_support_quantiles(library):
+    function = ct.CDLL(str(library.resolve())).calibration_support_quantiles_v1
+    function.argtypes = [ct.c_int64, ct.c_void_p, ct.c_int64, ct.c_void_p, ct.c_void_p, ct.c_int]
+    function.restype = ct.c_int
+    return function
+
+
+@lru_cache(maxsize=1)
+def support_quantile_function():
+    build = verified_build("calibration-merge-support")
+    return bind_support_quantiles(build[0]) if build else None
+
+
+def support_quantile_positions(function, weights, probabilities, *, normalize):
+    probabilities = np.ascontiguousarray(probabilities, dtype=np.float64)
+    positions = np.empty(len(probabilities), dtype=np.int64)
+    status = function(len(weights), weights.ctypes.data, len(probabilities),
+                      probabilities.ctypes.data, positions.ctypes.data, int(normalize))
+    if status == -2:
+        raise MemoryError("native weighted quantiles could not allocate the cumulative support")
+    if status == -3:
+        raise OverflowError("weighted support sum overflow")
+    if status:
+        raise ValueError("weighted quantiles require positive finite normalized weights")
+    return positions
 
 
 def merge_support_arrays(function, runs, capacity):
