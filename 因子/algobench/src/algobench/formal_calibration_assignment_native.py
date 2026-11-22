@@ -48,9 +48,23 @@ class CalibrationAssignmentLibrary:
             function=getattr(self.library,'calibration_assignment'+suffix)
             function.argtypes=[ct.c_int64]*3+[ct.c_void_p]*4
             function.restype=ct.c_int
+            padded=getattr(self.library,'calibration_f40_assignment'+suffix)
+            padded.argtypes=function.argtypes+[ct.c_int64,ct.c_double]
+            padded.restype=ct.c_int
 
     def solve(self,first,columns,costs,nr,nc):
         """Borrow int32 CSR storage; preserve the reference solver's float operations."""
+        return self._solve('calibration_assignment', first, columns, costs, nr, nc)
+
+    def solve_f40(self, graph, penalty, column_offset, right_count):
+        if (not graph.has_canonical_format or not np.isfinite(penalty) or column_offset < 0
+                or right_count <= 0 or column_offset + right_count > graph.shape[1]):
+            raise ValueError('invalid F40 component bounds or penalty')
+        rows = graph.shape[0]
+        return self._solve('calibration_f40_assignment', graph.indptr, graph.indices,
+                           graph.data, rows, rows + right_count, column_offset, penalty)
+
+    def _solve(self, function_name, first, columns, costs, nr, nc, *options):
         dtype=np.int32 if first.dtype==columns.dtype==np.dtype('int32') else np.int64
         first,columns=np.ascontiguousarray(first,dtype=dtype),np.ascontiguousarray(columns,dtype=dtype)
         costs=np.ascontiguousarray(costs,dtype=np.float64)
@@ -58,8 +72,8 @@ class CalibrationAssignmentLibrary:
                 or len(columns)!=len(costs) or nr<0 or nc<=nr):
             raise ValueError('calibration assignment columns are not aligned')
         result=np.empty(nr,np.int64)
-        function=getattr(self.library,'calibration_assignment'+('32' if dtype==np.int32 else '64'))
-        code=function(nr,nc,len(costs),*(ct.c_void_p(a.ctypes.data) for a in (first,columns,costs,result)))
+        function=getattr(self.library,function_name+('32' if dtype==np.int32 else '64'))
+        code=function(nr,nc,len(costs),*(ct.c_void_p(a.ctypes.data) for a in (first,columns,costs,result)),*options)
         if code:
             raise ValueError(self.library.calibration_assignment_error().decode('utf-8'))
         return result

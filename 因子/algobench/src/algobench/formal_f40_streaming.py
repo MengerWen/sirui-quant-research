@@ -181,8 +181,9 @@ def _observe(phase, **details):
 
 
 @contextmanager
-def _memory_slot(edges):
+def _memory_slot(edges, *, nodes=0, largest_row=0):
     from .formal_f40_execution import current_f40_execution, exclusive_file_lock, weighted_file_slots
+    from .formal_calibration_assignment_native import current_calibration_assignment
     settings = current_f40_execution()
     path = settings.matching_lock
     if not path or edges < 5_000_000:
@@ -190,10 +191,17 @@ def _memory_slot(edges):
         return
     started = time.perf_counter()
     if settings.matching_memory_bytes:
-        # CSR、目标矩阵、取负成本和临时数组统一预留；小图另留账户余量。
         quantum = 1024**3
-        required = (edges * 64 + 256 * 1024**2 + quantum - 1) // quantum
-        admission = weighted_file_slots(path, required=required, capacity=settings.matching_memory_bytes // quantum)
+        reserved = edges * 64
+        if current_calibration_assignment() is not None and nodes:
+            # Original CSR, worst-case int32 component reindexing, row-sort scratch and solver axes.
+            width = 8 if max(edges,nodes) > np.iinfo(np.int32).max else 4
+            reserved = edges * (8 + width + 4) + nodes * 256 + largest_row * 32
+        required = (reserved + 256 * 1024**2 + quantum - 1) // quantum
+        capacity = settings.matching_memory_bytes // quantum
+        if required > capacity:
+            _observe("graph_admission", retained_edges=edges, required_gib=required, capacity_gib=capacity)
+        admission = weighted_file_slots(path, required=required, capacity=capacity)
     else:
         admission = exclusive_file_lock(path)
     with admission:
@@ -294,6 +302,16 @@ def _solve_component(graph, penalty, allow_dense, column_offset=0, column_count=
     left_count, right_count = graph.shape
     if column_count is not None:
         right_count = column_count
+    if not allow_dense:
+        from .formal_calibration_assignment_native import current_calibration_assignment
+        native = current_calibration_assignment()
+        if native is not None:
+            matched = native.solve_f40(graph, penalty, column_offset, right_count)
+            if graph.nnz >= _OBSERVATION_MIN_EDGES:
+                _observe("component_solver", edges=graph.nnz, left_nodes=left_count, right_nodes=right_count,
+                         dense=False, objective_build_seconds=0., solver_seconds=time.perf_counter()-started,
+                         objective_storage="borrowed_csr")
+            return np.arange(left_count), matched
     if allow_dense:
         objective = np.full((left_count, right_count + left_count), -np.inf)
         for row in range(left_count):
@@ -390,7 +408,7 @@ def _match_streamed_f40(episodes, orders, parameters, *, raw_units_per_tick, bui
         candidates, _ = builder(episodes, orders, parameters, raw_units_per_tick=raw_units_per_tick,
             minimum_weight=parameters.lambda40)
         return match_f40_candidates(candidates, episodes, orders, penalty=parameters.lambda40), telemetry
-    with _memory_slot(edge_count) as lock_wait_seconds:
+    with _memory_slot(edge_count, nodes=left_count+right_count, largest_row=int(counts.max())) as lock_wait_seconds:
         graph_started = time.perf_counter()
         if observed:
             _observe("lock_acquired", edges=edge_count, lock_wait_seconds=lock_wait_seconds)

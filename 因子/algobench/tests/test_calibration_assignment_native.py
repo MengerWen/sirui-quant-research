@@ -38,6 +38,30 @@ def test_native_assignment_reports_infeasible_graph(native):
         native.solve(np.array([0,1,2],np.int32),np.array([0,0],np.int32),np.ones(2),2,3)
 
 
+@pytest.mark.parametrize("dtype", [np.int32, np.int64])
+def test_f40_borrowed_csr_matches_materialized_objective_and_ties(native, dtype):
+    from algobench import formal_f40_streaming as stream
+    rng = np.random.default_rng(4358)
+    for size in (1, 2, 7, 35, 67):
+        weights = rng.choice([0., .2, np.nextafter(.2, 1.), .9], size=(size, size+3))
+        weights[0] = 0.
+        local = sparse.csr_matrix(weights)
+        graph = sparse.csr_matrix((local.data.copy(), local.indices+6, local.indptr),
+                                  shape=(size, size+9))
+        graph.indices = graph.indices.astype(dtype)
+        graph.indptr = graph.indptr.astype(dtype)
+        before = graph.data.view(np.uint64).copy()
+        expected = stream._solve_component(graph, .1, False, 6, size+3)[1]
+        np.testing.assert_array_equal(native.solve_f40(graph,.1,6,size+3), expected)
+        np.testing.assert_array_equal(graph.data.view(np.uint64), before)
+
+
+def test_f40_borrowed_csr_preserves_zero_cost_rejection(native):
+    graph = sparse.csr_matrix([[.2, .8], [0., .6]])
+    with pytest.raises(ValueError, match="nonzero"):
+        native.solve_f40(graph, .2, 0, 2)
+
+
 def test_shared_wrapper_uses_typed_assignment_and_restores_python_context(native,monkeypatch):
     from algobench import formal_sparse_assignment as assignment
     from algobench.formal_pair_native import current_pair_native_execution

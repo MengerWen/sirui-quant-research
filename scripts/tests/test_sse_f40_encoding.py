@@ -12,6 +12,23 @@ def test_admission_probe_uses_the_existing_memory_estimator(edges,expected,tmp_p
     assert not list(tmp_path.iterdir())
 
 
+def test_borrowed_csr_reserves_graph_component_indices_sort_and_node_scratch(tmp_path,monkeypatch):
+    from contextlib import nullcontext
+    from algobench import formal_calibration_assignment_native as assignment, formal_f40_execution as policy
+    from algobench.formal_f40_streaming import _memory_slot
+    requests = []
+    def record(path, *, required, capacity):
+        requests.append((required,capacity))
+        return nullcontext()
+    monkeypatch.setattr(policy, 'weighted_file_slots', record)
+    with policy.f40_execution(policy.F40Execution(matching_lock=str(tmp_path/'graph.lock'),matching_memory_bytes=48*1024**3)):
+        for active in (None, object()):
+            monkeypatch.setattr(assignment, 'current_calibration_assignment', lambda: active)
+            with _memory_slot(2_524_000_000,nodes=250_000,largest_row=100_000):
+                pass
+    assert requests == [(151,48),(48,48)]
+
+
 @pytest.mark.parametrize('dictionary',[True,False,['kind']])
 def test_f40_encoding_retains_large_ids_nulls_float_bits_and_source_metadata(dictionary):
     table=pa.table(dict(kind=['order','trade',None,'order'],order_id=[2**53+1,2**63-1,None,17],

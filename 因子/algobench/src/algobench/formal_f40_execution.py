@@ -106,7 +106,7 @@ def exclusive_file_lock(path, *, blocking=True):
 def weighted_file_slots(path, *, required, capacity):
     """同一次准入取得全部名额；等待时不占有部分名额，进程退出即释放。"""
     if type(required) is not int or type(capacity) is not int or not 1 <= required <= capacity <= 64:
-        raise ValueError("weighted file slots require 1..64 slots and a feasible request")
+        raise ValueError(f"weighted file slots require 1..64 slots and a feasible request (required={required}, capacity={capacity})")
     path = Path(path)
     while True:
         with ExitStack() as reservation:
