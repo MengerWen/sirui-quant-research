@@ -1,0 +1,117 @@
+{
+  "exe_sha256": "c9163b1664553b85b895d25912f78d81154786a087076b76ef6f29f5e337a4d9",
+  "dates": {
+    "2024-01-02": {
+      "source_sha256": "b0e3b2028c451ec27410bee93fe0a39841aa34786f524f1536f4e01a5b5ee91d",
+      "raw_rows": 150003,
+      "normalized_rows": 142201,
+      "observations": [
+        {
+          "delta_s": 1,
+          "W_s": 3,
+          "output_rows": 14221,
+          "raw_missing": 2,
+          "native_seconds_all": 0.10427329999947688,
+          "reference_seconds_all": 1.046433600000455,
+          "panel_sha256": "3d8dec8af52396fe45ddbb6c684eefd3e9d29d22136992ebbee1ea4be7f12321"
+        },
+        {
+          "delta_s": 3,
+          "W_s": 10,
+          "output_rows": 4741,
+          "raw_missing": 2,
+          "native_seconds_all": 0.1297472000005655,
+          "reference_seconds_all": 1.2331599000026472,
+          "panel_sha256": "a461581064fa6b81cc85de93d3c5b643d7dcedbdb21d40ec79156854495ea352"
+        },
+        {
+          "delta_s": 1,
+          "W_s": 30,
+          "output_rows": 14221,
+          "raw_missing": 2,
+          "native_seconds_all": 0.09597480000229552,
+          "reference_seconds_all": 1.248520200002531,
+          "panel_sha256": "eedf92aa26f4b044a4c1b62ec1aa527ba718e49e1b0ab1d866deabaf5869e41e"
+        }
+      ]
+    },
+    "2024-01-16": {
+      "source_sha256": "df8c4f8f5c2c20fbac359e1258b06731f18dac26cf7fdf3880b5cea6cffac5e8",
+      "raw_rows": 150003,
+      "normalized_rows": 142201,
+      "observations": [
+        {
+          "delta_s": 1,
+          "W_s": 3,
+          "output_rows": 14221,
+          "raw_missing": 2,
+          "native_seconds_all": 0.09570430000167107,
+          "reference_seconds_all": 1.0755848000044352,
+          "panel_sha256": "0b2c560367cae9ea027db9880b75948ea711fac250ec3f3ffe0c8963d687421e"
+        },
+        {
+          "delta_s": 3,
+          "W_s": 10,
+          "output_rows": 4741,
+          "raw_missing": 2,
+          "native_seconds_all": 0.11189349999767728,
+          "reference_seconds_all": 1.1848661999974865,
+          "panel_sha256": "c0c805da1a8c0e38db41b023f0b2b6a6d86793a30bfbbc3f11280205d6cd6638"
+        },
+        {
+          "delta_s": 1,
+          "W_s": 30,
+          "output_rows": 14221,
+          "raw_missing": 2,
+          "native_seconds_all": 0.09205660000588978,
+          "reference_seconds_all": 1.1575064999997267,
+          "panel_sha256": "8429f67daf38967974ebdc991873ef39fb405c0fa9c00b6264d455bee8e34ab6"
+        }
+      ]
+    },
+    "2024-02-06": {
+      "source_sha256": "f77e44624ddf56b9a22a1fd505f9527fc6568e48e7b1a8e25a4195de546c4ead",
+      "raw_rows": 150003,
+      "normalized_rows": 142201,
+      "observations": [
+        {
+          "delta_s": 1,
+          "W_s": 3,
+          "output_rows": 14221,
+          "raw_missing": 2,
+          "native_seconds_all": 0.09940210000058869,
+          "reference_seconds_all": 1.0852645999984816,
+          "panel_sha256": "d03895f9b5e1f2d7eb05f0d536b80c2b661ea557e2405d5a77342afff4dfa28b"
+        },
+        {
+          "delta_s": 3,
+          "W_s": 10,
+          "output_rows": 4741,
+          "raw_missing": 2,
+          "native_seconds_all": 0.08956210000178544,
+          "reference_seconds_all": 1.182343899999978,
+          "panel_sha256": "4f4eaa075e0ad7f26eb8d6318b45371d39b1b55e8d1e30d037143f9289ea4f52"
+        },
+        {
+          "delta_s": 1,
+          "W_s": 30,
+          "output_rows": 14221,
+          "raw_missing": 2,
+          "native_seconds_all": 0.1033153999960632,
+          "reference_seconds_all": 1.1498833000005106,
+          "panel_sha256": "3a9a7f6e2cbe267307601173392d0dfebcc43175be0b5ae87c4949e1f60cca1e"
+        }
+      ]
+    }
+  },
+  "research_revision": "84e22a1f68abc0f7b47b2b266449b269e5a4e47c",
+  "platform": "Windows x64 MSVC 2019, Arrow 25",
+  "scope": "historical Windows stock snapshots, each input read to independently reopened Parquet; shared uncontrolled filesystem cache",
+  "native_entry": "factor_lab_ofi",
+  "reference": "normalize_snapshot + OFIBestLevel with native_kernel disabled, to_parquet(index=False)",
+  "checks": [
+    "equal date/code/time/grid/segment/order/missingness",
+    "uint64 identity for valid raw_factor, mid_price and micro_price",
+    "existing destination preserved on retry for each date"
+  ]
+}

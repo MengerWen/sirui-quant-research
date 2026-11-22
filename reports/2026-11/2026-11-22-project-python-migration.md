@@ -57,3 +57,9 @@
 `2aa47a382` 的 C++ 结构计算按生产批次使用冻结的 float64 数学运算，在 P75 日重算后，F31、λ42 全部观测值、权重和各自合格数均与 Python 参考相同。六核、八组参数、逐股 F40 科学审计和四阶段匹配也已核对。业务墙钟 132.666 秒，超过默认结构路径的 113.475 秒。[定参收据](2026-11-22-native-calibration-stock-support-evidence/szse-production-score-p75.json)、[与 Python 参考逐项对照](2026-11-22-native-calibration-stock-support-evidence/szse-production-score-parity.json)
 
 `2a7e589ea` 新增 `stock_structural_scales --binding FILE`。在标准输入按行传入 `[["600000","2025-07-16"]]` 等请求，程序从冻结包读取该交易日适用的股票信息、深度参数及回退层级。传入 `{"date":"2025-07-16","codes":["600000"]}` 可批量检查覆盖。深市参数冻结及沪市正式入口的全池验收调用此程序。Windows 上对沪市 6,931 个、深市 5,782 个股票日期请求与旧实现逐值核对，通过 50 项合同检查。该样本批量取值墙钟含 JSON 边界，沪市 86–108 毫秒，深市 56–99 毫秒；相同样本的旧函数分别为 19、10 毫秒。
+
+## 历史快照的一档委托流失衡（OFI_L1）
+
+研究仓库 `84e22a1f6` 的 `.local-output/native/bin/factor_lab_ofi 000001 1 3 panel.parquet snapshots.parquet` 从原始 Parquet 读取连续竞价快照，按交易时段、股票和报价有效性筛选，计算一档 OFI、中间价和微观价格，写出十列面板并回读核对。最后以硬链接发布到新路径，重复运行保留原文件。运行需要 Arrow、Arrow Compute、Parquet 的 C++ 动态库。编译入口为 `make -C 因子/algobench/native parquet`。可以一次传入多个输入文件。旧的 `factor_lab run` 综合研究入口仍使用 Python。
+
+在 Windows 已存的 000001 三个股日（2024-01-02、01-16、02-06）上逐日从 150,003 行原始快照开始，约束筛选各保留 142,201 行。三日分别验证 1 秒采样／3 秒窗、3 秒采样／10 秒窗、1 秒采样／30 秒窗。C++ 进程启动到独立持久回读的九次墙钟范围为 0.090–0.130 秒，冻结 pandas 路径读取完整快照、归一化、计算、写出及回读为 1.046–1.249 秒。两者在同一台 Windows 机器先后运行，共享文件缓存。日期、股票、时序、分段、缺失位置和三个浮点字段的有效位型全部一致。单股结果单独计量，不计入沪深正式全池测速。[原始快照哈希、逐窗结果与墙钟](2026-11-22-native-calibration-stock-support-evidence/factor-lab-ofi-parquet.json)
