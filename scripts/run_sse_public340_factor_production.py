@@ -485,6 +485,8 @@ def prepare(args):
             raise ValueError('增量新上市证券元数据与股票池不一致')
         value.update(incremental_inputs=dict(path=str(incremental),sha256=incremental_sha),
             phase_root=incremental_value['phase_root'],additional_stock_metadata=additional_stock_metadata)
+    if getattr(args,'daily_method_audit',False):
+        value['daily_method_audit']=True
     admission=getattr(args,'admission_inventory',None)
     if admission is not None:
         from build_sse_admission_inventory import validate_inventory
@@ -518,6 +520,8 @@ def load_preflight(args):
             raise ValueError('成交方向恢复政策与预检不一致')
     if bool(value.get('formal_production'))!=bool(getattr(args,'formal_production',False)):
         raise ValueError('正式生产用途与 preflight 不一致')
+    if bool(value.get('daily_method_audit')) != bool(getattr(args,'daily_method_audit',False)):
+        raise ValueError('逐日方法审计要求与预检不一致')
     requested_clock=getattr(args,'clock_root',None)
     admission=value.get('admission_inventory')
     if str(getattr(args,'admission_inventory',None))!=str((admission or {}).get('path')):
@@ -1011,7 +1015,8 @@ def collect_day(args, preflight, store, shared, day, tail):
     frame.insert(0,'code',codes); frame.insert(0,'date',day)
     audits = pd.DataFrame(dict(date=day,code=codes,status=[row['status'] for row in rows],
         verification_sha256=[row['audit']['content_sha256'] if row['audit'] else None for row in rows]))
-    scientific=method_audit(day,codes,rows) if getattr(args,'formal_production',False) else None
+    audit_day = preflight.get('daily_method_audit') or getattr(args,'formal_production',False)
+    scientific=method_audit(day,codes,rows) if audit_day else None
     measured = dict(queries=queries,worker_cpu_seconds=sum(row['cpu_seconds'] for row in rows),
         worker_wall_seconds=sum(row['wall_seconds'] for row in rows),resources=shared.snapshot(),
         clock=clock['measurement'],clock_cpu_seconds=clock.get('coordinator_cpu_seconds'),
@@ -1102,6 +1107,8 @@ def run(args,preflight):
         identity['additional_stock_metadata_sha256']=content_hash(preflight['additional_stock_metadata'])
     if preflight.get('trade_side_recovery'):
         identity['trade_side_recovery']=preflight['trade_side_recovery']
+    if preflight.get('daily_method_audit'):
+        identity['daily_method_audit']=True
     prior=publication().read_json(args.output/'factor-bank/run_identity.json',optional=True)
     if prior is not None:
         stable=lambda value:{key:value[key] for key in value if key not in ('revision','preflight_sha256','resources')}
@@ -1119,7 +1126,7 @@ def run(args,preflight):
     failures=[]
     failure_lock=threading.Lock()
     journal=None
-    if getattr(args,'formal_production',False):
+    if preflight.get('daily_method_audit') or getattr(args,'formal_production',False):
         journal=resumed_production_journal(store,preflight,selected)
     pool_days=resources.get('bounded_pool_days',2)
     if type(pool_days) is not int or not 2 <= pool_days <= 8:
@@ -1227,6 +1234,8 @@ def parser(*, commands=('prepare','stock','run','interval-stock')):
     result.add_argument('--admission-inventory',type=Path,help='完整候选描述符及尾部清单')
     result.add_argument('--formal-production',action='store_true')
     result.add_argument('--batch',choices=('A','B','assessment'),default='assessment')
+    result.add_argument('--daily-method-audit',action='store_true',
+        help='将全池逐日生产方法审计及月内累计发布计入有界验收')
     result.add_argument('--skip-date',action='append',help='已按失败规则登记的日缺口；日历身份仍完整保留')
     result.add_argument('--code',action='append')
     result.add_argument('--expected-revision',required=True)
