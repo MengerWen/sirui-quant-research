@@ -92,7 +92,12 @@ def _read_one(
             process.stdin.close()
             submitted_at = time.perf_counter()
             if page_parser == "buffered" and backend == "pyarrow":
-                data = io.BufferedReader(raw, buffer_size=1 << 20).read(max_bytes + 1)
+                from .native_page_groups import page_group_build, read_pipe_page
+                native = page_group_build() if isinstance(process.stdout, io.FileIO) else None
+                if native is None:
+                    data = io.BufferedReader(raw, buffer_size=1 << 20).read(max_bytes + 1)
+                else:
+                    data = read_pipe_page(native[0], process.stdout.fileno(), max_bytes, max_rows, raw)
             else:
                 frames = (
                     gateway._iter_pyarrow_frames(raw, spec.columns, arrow_threads=arrow_threads,

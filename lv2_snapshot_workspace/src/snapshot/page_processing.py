@@ -147,14 +147,18 @@ def process_code_range_payload(
         raise ValueError("threads must be within 1..16")
     if min(max_bytes, max_rows, block_size) <= 0:
         raise ValueError("page limits must be positive")
+    from .native_page_groups import PipePage
+    packet = data if isinstance(data, PipePage) else None
+    if packet is not None:
+        data = packet.data
     if len(data) > max_bytes:
         raise doris_io.DorisQueryError("page exceeded byte budget")
-    lines = data.count(b"\n") + int(bool(data) and not data.endswith(b"\n"))
+    lines = packet.rows if packet is not None else data.count(b"\n") + int(bool(data) and not data.endswith(b"\n"))
     if lines > max_rows:
         raise doris_io.DorisQueryError("page exceeded row budget")
     started = time.perf_counter()
     cpu_started = time.process_time()
-    if not data:
+    if not len(data):
         return PageProcessing({}, 0, 0, 0.0, 0.0, 0.0)
     if parser == "incremental":
         raw = doris_io._CountingRaw(io.BytesIO(data), started=started)

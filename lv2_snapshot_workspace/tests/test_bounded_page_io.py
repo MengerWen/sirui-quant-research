@@ -21,6 +21,32 @@ from snapshot.bounded_page_io import (
 DATA = b"2\t1\t000002\t20\n1\t1\t000001\t10\n3\t1\t000002\t30\n4\t1\t000001\t40\n"
 
 
+@pytest.mark.parametrize("payload,limit,rows,exceeds", [
+    (b"", 1, 1, False), (b"a\nb", 3, 2, False), (b"a\nb\n", 4, 2, False),
+    (b"a\nb", 3, 1, True), (b"abcd", 3, 1, True), (b"a\nb\n", 4, 1, True),
+])
+def test_native_pipe_tracks_budget_including_partial_last_line(payload, limit, rows, exceeds):
+    from snapshot.bounded_page_io import _BudgetRaw
+    from snapshot.native_page_groups import page_group_build, read_pipe_page
+    build = page_group_build()
+    if build is None:
+        pytest.skip("compiled page library required")
+    source, target = os.pipe()
+    with os.fdopen(source, "rb", buffering=0) as stream:
+        with os.fdopen(target, "wb", buffering=0) as writer:
+            writer.write(payload)
+        raw = _BudgetRaw(stream, started=time.perf_counter(), max_bytes=limit, max_rows=rows)
+        if exceeds:
+            with pytest.raises(PageBudgetExceeded):
+                read_pipe_page(build[0], stream.fileno(), limit, rows, raw)
+        else:
+            packet = read_pipe_page(build[0], stream.fileno(), limit, rows, raw)
+            assert packet.data.tobytes() == payload
+            assert packet.rows == len(payload.splitlines())
+        assert 0 <= raw.first_byte_seconds <= raw.last_byte_seconds
+        assert raw.bytes_read == min(len(payload), limit + 1)
+
+
 def spec():
     return gateway.make_query_spec(
         "2026-06-30", "order", ("000001", "000002"),

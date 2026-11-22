@@ -1,4 +1,5 @@
 """Stable stock grouping for bounded in-memory gateway pages."""
+from dataclasses import dataclass
 import ctypes as ct
 from functools import lru_cache
 import hashlib
@@ -26,7 +27,45 @@ def page_group_build():
     for fn in (lib.code_page_group32,lib.code_page_group64):
         fn.argtypes = [ct.c_void_p,ct.c_size_t,ct.c_void_p,ct.c_size_t,ct.c_size_t,ct.c_void_p,ct.c_void_p]
         fn.restype=ct.c_int
+    lib.bounded_page_read.argtypes = [ct.c_ssize_t, ct.c_void_p, ct.c_size_t, ct.c_size_t, ct.POINTER(_PageRead)]
+    lib.bounded_page_read.restype = ct.c_int
     return lib,dict(source_sha256=source,library_sha256=hashlib.sha256(path.read_bytes()).hexdigest())
+
+
+class _PageRead(ct.Structure):
+    _fields_ = [("bytes", ct.c_uint64), ("newlines", ct.c_uint64), ("first_seconds", ct.c_double),
+                ("last_seconds", ct.c_double), ("partial_line", ct.c_int), ("system_error", ct.c_int)]
+
+
+@dataclass(frozen=True)
+class PipePage:
+    data: np.ndarray
+    rows: int
+
+
+def read_pipe_page(library, fd, max_bytes, max_rows, raw):
+    from time import perf_counter
+    from .bounded_page_io import PageBudgetExceeded
+
+    if os.name == "nt":
+        import msvcrt
+        fd = msvcrt.get_osfhandle(fd)
+    data = np.empty(max_bytes + 1, dtype=np.uint8)
+    observed = _PageRead()
+    before = perf_counter() - raw.started
+    status = library.bounded_page_read(fd, data.ctypes.data, max_bytes, max_rows, ct.byref(observed))
+    raw.bytes_read, raw.lines = observed.bytes, observed.newlines
+    if observed.bytes:
+        raw.first_byte_seconds = before + observed.first_seconds
+        raw.last_byte_seconds = before + observed.last_seconds
+        raw.last_byte = bytes(data[observed.bytes-1:observed.bytes])
+    if status == 2:
+        raise PageBudgetExceeded("Doris page exceeded row or byte budget")
+    if status == 3:
+        raise OSError(observed.system_error, "Doris stdout pipe read failed")
+    if status:
+        raise ValueError("invalid bounded pipe read")
+    return PipePage(data[:observed.bytes], observed.newlines + observed.partial_line)
 
 
 def group_indices(library,positions,normalized,expected):
