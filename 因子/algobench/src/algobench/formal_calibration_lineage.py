@@ -27,6 +27,10 @@ def scientific_code_identity():
     result = dict(schema_version="open5m-calibration-scientific-code-v1", files=sources,
                   weighted_support_execution=support_execution_identity(), kernel_fit=fit[1] if fit else "python")
     parquet = parquet_fit_build()
+    from snapshot.native_page_groups import page_group_build
+    grouping = page_group_build()
+    if grouping:
+        result["gateway_page_group"] = grouping[1]
     if parquet:
         result["kernel_parquet_fit"] = parquet[1]
     return {**result, "content_sha256": content_hash(result)}

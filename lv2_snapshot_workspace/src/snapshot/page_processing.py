@@ -28,18 +28,22 @@ class PageProcessing:
     cpu_seconds: float
 
 
-def _group_code_indices(positions, distinct, expected) -> tuple[dict[str, np.ndarray], int]:
+def _group_code_indices(positions, distinct, expected):
     normalized_codes = pd.Series(distinct, dtype="string").str.zfill(6)
+    from .native_page_groups import group_indices, page_group_build
+    native = page_group_build()
+    if native is not None:
+        return group_indices(native[0], positions, normalized_codes, expected)
     keep = normalized_codes.isin(expected).to_numpy()[positions]
     retained = int(keep.sum())
     if not retained:
-        return {}, 0
+        return {}, 0, None
     canonical_ids, canonical_codes = pd.factorize(normalized_codes, sort=False)
     retained_positions = np.flatnonzero(keep)
     keys = pd.Series(canonical_ids[positions[retained_positions]], copy=False)
     groups = {str(canonical_codes[group]): retained_positions[indices]
               for group, indices in keys.groupby(keys, sort=False).indices.items()}
-    return {code: groups[code] for code in sorted(groups)}, retained
+    return {code: groups[code] for code in sorted(groups)}, retained, None
 
 
 def group_code_page(
@@ -55,7 +59,7 @@ def group_code_page(
     if normalized.isna().any():
         raise doris_io.DorisQueryError("Doris returned NULL in the code column")
     positions, distinct = pd.factorize(normalized, sort=False)
-    groups, retained = _group_code_indices(positions, distinct, expected)
+    groups, retained, _ = _group_code_indices(positions, distinct, expected)
     frames = {}
     for code, indices in groups.items():
         frame = page.iloc[indices].reset_index(drop=True)
@@ -84,12 +88,13 @@ def _group_arrow_page(table: pa.Table, codes: Sequence[str]):
             or ("price" in table.column_names and pc.any(pc.is_nan(table["price"])).as_py())):
         return group_code_page(table.to_pandas(split_blocks=True), codes)
     encoded = pc.dictionary_encode(code_column.combine_chunks())
-    groups, retained = _group_code_indices(encoded.indices.to_numpy(), encoded.dictionary.to_pylist(),
+    groups, retained, indices = _group_code_indices(encoded.indices.to_numpy(), encoded.dictionary.to_pylist(),
                                            doris_io.validate_codes(codes))
     if not groups:
         return {}, 0
     # 同一有界页只聚拢一次。各股切片保留分组前的行序。
-    indices = np.concatenate(tuple(groups.values()))
+    if indices is None:
+        indices = np.concatenate(tuple(groups.values()))
     selected = table.take(indices)
     code_field = table.schema.field(code_index)
     frames = {}

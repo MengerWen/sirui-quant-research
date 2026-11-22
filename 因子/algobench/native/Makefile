@@ -3,13 +3,21 @@ BIN_DIR ?= ../../../.local-output/native/bin
 SELECTOR := $(BIN_DIR)/select_open5m_calibration_benchmark_day
 FITTER := $(BIN_DIR)/fit_open5m_kernel_scales
 CLOCK := $(BIN_DIR)/libsse_clock_support.so
+PAGE_GROUP := $(BIN_DIR)/libcode_page_groups.so
 PARQUET_FITTER := $(BIN_DIR)/fit_open5m_kernel_parquet
 PANEL_MERGER := $(BIN_DIR)/merge_factor_panels
 PARQUET_CFLAGS ?= $(shell pkg-config --cflags arrow parquet openssl)
 PARQUET_LIBS ?= $(shell pkg-config --libs arrow parquet openssl)
 
 .PHONY: all
-all: $(SELECTOR) $(FITTER) $(CLOCK)
+all: $(SELECTOR) $(FITTER) $(CLOCK) $(PAGE_GROUP)
+
+$(PAGE_GROUP): ../../../lv2_snapshot_workspace/native/code_page_groups.cpp
+	mkdir -p "$(BIN_DIR)"
+	@set -eu; tmp=$$(mktemp "$@.XXXXXX"); trap 'rm -f "$$tmp"' EXIT; \
+	    $(CXX) $(CPPFLAGS) -O3 -std=c++17 -Wall -Wextra -Werror -fPIC -shared \
+	    -DPAGE_GROUP_HASH=$$(sha256sum "$<" | cut -d' ' -f1) "$<" -o "$$tmp"; \
+	    chmod 755 "$$tmp"; mv -f "$$tmp" "$@"
 
 .PHONY: parquet
 parquet: $(PARQUET_FITTER) $(PANEL_MERGER)
