@@ -1,0 +1,194 @@
+{
+  "reference": {
+    "case": "sse-factor-production-20261101-01a192e5/A",
+    "sources": {
+      "old": {
+        "receipt": "outputs/sirui/sse-factor-production-20261101-01a192e5/A/factor-bank/day_receipts/2024-10-29/old/receipt.json",
+        "receipt_sha256": "81935e5d248f0117ed9e5aff49affe827389fa4a3d3f84c4242076af1168a517",
+        "panel": "outputs/sirui/sse-factor-production-20261101-01a192e5/A/factor-bank/old256/days/2024-10-29/A-r01/factors.parquet",
+        "panel_sha256": "8ef7f2cb7b3ca513fc6e6c0b7f370bd7fe0ea666c20b9c574f4080a50992a0eb",
+        "bytes": 5850293
+      },
+      "depth": {
+        "receipt": "outputs/sirui/sse-factor-production-20261101-01a192e5/A/factor-bank/day_receipts/2024-10-29/depth/receipt.json",
+        "receipt_sha256": "a7df33c8e6687d232c8228009bcd2e886f03e7b43c751318ad75bad920819fcd",
+        "panel": "outputs/sirui/sse-factor-production-20261101-01a192e5/A/factor-bank/depth24/days/2024-10-29/A-r01/factors.parquet",
+        "panel_sha256": "5fb3005219e9d2311c1d8c2b30d88e4302351b1f2a4da0210f9a9851e99e5a71",
+        "bytes": 33118
+      },
+      "cancel_buy": {
+        "receipt": "outputs/sirui/sse-factor-production-20261101-01a192e5/A/factor-bank/day_receipts/2024-10-29/cancel_buy/receipt.json",
+        "receipt_sha256": "b1d2c331cc89f94956b81f37ea0b02643c29c372dff92d9b602d5b42830e77a0",
+        "panel": "outputs/sirui/sse-factor-production-20261101-01a192e5/A/factor-bank/cancel-buy24/days/2024-10-29/A-r01/factors.parquet",
+        "panel_sha256": "db47b868531c13df540347a3280ae8eeae2a13905e613e74d246456e56a61f00",
+        "bytes": 565451
+      },
+      "cancel_sell": {
+        "receipt": "outputs/sirui/sse-factor-production-20261101-01a192e5/A/factor-bank/day_receipts/2024-10-29/cancel_sell/receipt.json",
+        "receipt_sha256": "767978d205227dcf2a71afa6f42ed1de52be1b81c3f3a8cce1447431e2ce3853",
+        "panel": "outputs/sirui/sse-factor-production-20261101-01a192e5/A/factor-bank/cancel-sell24/days/2024-10-29/A-r01/factors.parquet",
+        "panel_sha256": "52af12c5ad7f6649d6aedd1886d118a71a3f766427b55efafadc804f3b1c3169",
+        "bytes": 563999
+      },
+      "model328": {
+        "receipt": "outputs/sirui/sse-factor-production-20261101-01a192e5/A/factor-bank/day_receipts/2024-10-29/model328/receipt.json",
+        "receipt_sha256": "ec4d240b6d21b0f0217da7eaa12ebb2c2b146574e7e984c6ca714d58a1431f89",
+        "panel": "outputs/sirui/sse-factor-production-20261101-01a192e5/A/factor-bank/model328/shards/date=2024-10-29.parquet",
+        "panel_sha256": "c1648484637d8f89b7cded45e7b971d82e6a5c58f8fc519023f1bbf207d5f299",
+        "bytes": 6972221
+      }
+    },
+    "diagnostics": "outputs/sirui/sse-factor-production-20261101-01a192e5/A/factor-bank/stock_diagnostics/2024-10-29.json.gz",
+    "diagnostics_sha256": "77353d1a72b432cd5c61a3ffb8f9bbb044d8b1cbe9387cbf1e4d132924900034"
+  },
+  "candidate": {
+    "case": "sse-cpp-calibration-20261122/factor-days/p75-pipe-5565e4869",
+    "sources": {
+      "old": {
+        "receipt": "outputs/sirui/sse-cpp-calibration-20261122/factor-days/p75-pipe-5565e4869/factor-bank/day_receipts/2024-10-29/old/receipt.json",
+        "receipt_sha256": "70e9dfb270bfc567d1b843dc79b411653bacb7adcec08e0c787135e28e0f3cd1",
+        "panel": "outputs/sirui/sse-cpp-calibration-20261122/factor-days/p75-pipe-5565e4869/factor-bank/old256/days/2024-10-29/pipe-native-p75/factors.parquet",
+        "panel_sha256": "8ef7f2cb7b3ca513fc6e6c0b7f370bd7fe0ea666c20b9c574f4080a50992a0eb",
+        "bytes": 5850293
+      },
+      "depth": {
+        "receipt": "outputs/sirui/sse-cpp-calibration-20261122/factor-days/p75-pipe-5565e4869/factor-bank/day_receipts/2024-10-29/depth/receipt.json",
+        "receipt_sha256": "cac2512362a4fb38f39473c925000a8f71f3d5eff6c9ac97bf10ab31af89c2b6",
+        "panel": "outputs/sirui/sse-cpp-calibration-20261122/factor-days/p75-pipe-5565e4869/factor-bank/depth24/days/2024-10-29/pipe-native-p75/factors.parquet",
+        "panel_sha256": "5fb3005219e9d2311c1d8c2b30d88e4302351b1f2a4da0210f9a9851e99e5a71",
+        "bytes": 33118
+      },
+      "cancel_buy": {
+        "receipt": "outputs/sirui/sse-cpp-calibration-20261122/factor-days/p75-pipe-5565e4869/factor-bank/day_receipts/2024-10-29/cancel_buy/receipt.json",
+        "receipt_sha256": "19df78f55b62a27c8fc055f9079e568aa5913fff38567c5eab3727a22c778a17",
+        "panel": "outputs/sirui/sse-cpp-calibration-20261122/factor-days/p75-pipe-5565e4869/factor-bank/cancel-buy24/days/2024-10-29/pipe-native-p75/factors.parquet",
+        "panel_sha256": "db47b868531c13df540347a3280ae8eeae2a13905e613e74d246456e56a61f00",
+        "bytes": 565451
+      },
+      "cancel_sell": {
+        "receipt": "outputs/sirui/sse-cpp-calibration-20261122/factor-days/p75-pipe-5565e4869/factor-bank/day_receipts/2024-10-29/cancel_sell/receipt.json",
+        "receipt_sha256": "59e3e13996d706790d80a70cda7302f992a2a21738b382330762607dc03188e8",
+        "panel": "outputs/sirui/sse-cpp-calibration-20261122/factor-days/p75-pipe-5565e4869/factor-bank/cancel-sell24/days/2024-10-29/pipe-native-p75/factors.parquet",
+        "panel_sha256": "52af12c5ad7f6649d6aedd1886d118a71a3f766427b55efafadc804f3b1c3169",
+        "bytes": 563999
+      },
+      "model328": {
+        "receipt": "outputs/sirui/sse-cpp-calibration-20261122/factor-days/p75-pipe-5565e4869/factor-bank/day_receipts/2024-10-29/model328/receipt.json",
+        "receipt_sha256": "3e18d1274592015cd7185e48f674fe6f35641fca25c49d7ed26e8f03a64ace7e",
+        "panel": "outputs/sirui/sse-cpp-calibration-20261122/factor-days/p75-pipe-5565e4869/factor-bank/model328/shards/date=2024-10-29.parquet",
+        "panel_sha256": "f7f4e38779a10b14ef4f48631467321b0a79b087ad91592f69c1504a999775fd",
+        "bytes": 6970395
+      }
+    },
+    "diagnostics": "outputs/sirui/sse-cpp-calibration-20261122/factor-days/p75-pipe-5565e4869/factor-bank/stock_diagnostics/2024-10-29.json",
+    "diagnostics_sha256": "0a598763c70bec5c03215f9496a6b0ec531390a9cca7745c8a6889aa4cc647c5",
+    "runtime_sha256": "36a3f59383eaabe00e088cc4eca9d50b7bc30ca1c1cbe1a29ff34d873b1dffb9"
+  },
+  "comparison": {
+    "status": "accepted",
+    "values_exact": true,
+    "nan_positions_exact": true,
+    "compared_columns": 340,
+    "stock_days": 2266,
+    "old_scientific_evidence_sha256": "400337c941dc9a1ef9556836808a1c4f9cc5ea6ef62180de50b46095e1228276",
+    "target_scientific_evidence_sha256": "400337c941dc9a1ef9556836808a1c4f9cc5ea6ef62180de50b46095e1228276",
+    "all_source_frames_exact": true
+  },
+  "identical_panel_file_by_source": {
+    "old": true,
+    "depth": true,
+    "cancel_buy": true,
+    "cancel_sell": true,
+    "model328": false
+  },
+  "prepare_guard": {
+    "key": "outputs/sirui/algobench/reports/guard/cpp-sse-p75-pipe-factor-prepare_20261122T053929Z_9da790e8756f4a2f83bbefbc35406246.json",
+    "sha256": "675f17b7a7056a7777c53c34af3a42b6667bbeb986f8b2f3497d4fd35f599ada",
+    "resources": {
+      "average_effective_cores": 0.9876070390128714,
+      "cpu_system_seconds": 0.314132,
+      "cpu_throttled_seconds": 0.0,
+      "cpu_usage_seconds": 2.483312,
+      "cpu_user_seconds": 2.16918,
+      "io_read_bytes": 196608,
+      "io_read_operations": 8499,
+      "io_write_bytes": 6643712,
+      "io_write_operations": 280,
+      "memory_current_end_bytes": 24387584,
+      "memory_peak_bytes": 294711296,
+      "swap_peak_bytes": 0,
+      "wall_seconds": 2.5144737754017115
+    },
+    "memory_max": "100G",
+    "cpu_quota": "1600%",
+    "memory_swap_max": "0"
+  },
+  "run_guard": {
+    "key": "outputs/sirui/algobench/reports/guard/cpp-sse-p75-pipe-factor-run_20261122T053932Z_1318e597f1f7474fa60c93d98ad485a1.json",
+    "sha256": "025989019ee4bfe1d62897125a3f1494ca7b72d7c21080b2c9259e0b9d2cda08",
+    "resources": {
+      "average_effective_cores": 9.25346872832591,
+      "cpu_system_seconds": 131.874373,
+      "cpu_throttled_seconds": 0.302854,
+      "cpu_usage_seconds": 3028.833618,
+      "cpu_user_seconds": 2896.959245,
+      "io_read_bytes": 7389184,
+      "io_read_operations": 1505502,
+      "io_write_bytes": 74301440,
+      "io_write_operations": 1075662,
+      "memory_current_end_bytes": 69742592,
+      "memory_peak_bytes": 47219134464,
+      "swap_peak_bytes": 0,
+      "wall_seconds": 327.31872845999897
+    },
+    "memory_max": "100G",
+    "cpu_quota": "1600%",
+    "memory_swap_max": "0"
+  },
+  "day": {
+    "date": "2024-10-29",
+    "receipt_sha256": "3e18d1274592015cd7185e48f674fe6f35641fca25c49d7ed26e8f03a64ace7e",
+    "execution_revision": "5565e486966ec19e76137f9e789fd1efb968a1a7",
+    "completion_timing": {
+      "attempt": "pipe-native-p75",
+      "boundary": "first source work through verified durable day COMMIT; repair stages are identified separately",
+      "business_wall_seconds": 323.73489195108414,
+      "complete_business_timing": true,
+      "date": "2024-10-29",
+      "finalization_pending": false,
+      "finish_active_seconds": 11134876.0859636,
+      "receipt_sha256": "3e18d1274592015cd7185e48f674fe6f35641fca25c49d7ed26e8f03a64ace7e",
+      "run_identity_sha256": "ca2d406d69e057c66a76536a47eda30973dff10e7f402dfe1b8bc1360785ac0d",
+      "start_active_seconds": 11134552.351071648
+    },
+    "measurement": {
+      "wall_seconds": 324.4767917897552,
+      "cpu_seconds": 3023.8962909999996,
+      "effective_cores": 9.319299153325375,
+      "memory_peak_bytes": 47219134464
+    },
+    "reused": false
+  },
+  "independent_readback_guard": {
+    "key": "outputs/sirui/algobench/reports/guard/cpp-sse-pipe-factor-recheck_20261122T055544Z_84b224c3132948939009c32c98c278aa.json",
+    "sha256": "8c85d7101164def66944dd18ff2fa7c95648eb3afa9255d4e5ad3632ef6deffd",
+    "resources": {
+      "average_effective_cores": 1.162938615710571,
+      "cpu_system_seconds": 0.603222,
+      "cpu_throttled_seconds": 0.0,
+      "cpu_usage_seconds": 3.507723,
+      "cpu_user_seconds": 2.904502,
+      "io_read_bytes": 0,
+      "io_read_operations": 26594,
+      "io_write_bytes": 20480,
+      "io_write_operations": 3285,
+      "memory_current_end_bytes": 33996800,
+      "memory_peak_bytes": 346112000,
+      "swap_peak_bytes": 0,
+      "wall_seconds": 3.016258083283901
+    },
+    "cpu_quota": "1600%",
+    "memory_max": "100G",
+    "memory_swap_max": "0"
+  }
+}

@@ -1,0 +1,450 @@
+{
+  "reference": {
+    "case": "sse-factor-production-20261101-01a192e5/A",
+    "sources": {
+      "old": {
+        "receipt": "outputs/sirui/sse-factor-production-20261101-01a192e5/A/factor-bank/day_receipts/2024-10-29/old/receipt.json",
+        "receipt_sha256": "81935e5d248f0117ed9e5aff49affe827389fa4a3d3f84c4242076af1168a517",
+        "panel": "outputs/sirui/sse-factor-production-20261101-01a192e5/A/factor-bank/old256/days/2024-10-29/A-r01/factors.parquet",
+        "panel_sha256": "8ef7f2cb7b3ca513fc6e6c0b7f370bd7fe0ea666c20b9c574f4080a50992a0eb",
+        "bytes": 5850293
+      },
+      "depth": {
+        "receipt": "outputs/sirui/sse-factor-production-20261101-01a192e5/A/factor-bank/day_receipts/2024-10-29/depth/receipt.json",
+        "receipt_sha256": "a7df33c8e6687d232c8228009bcd2e886f03e7b43c751318ad75bad920819fcd",
+        "panel": "outputs/sirui/sse-factor-production-20261101-01a192e5/A/factor-bank/depth24/days/2024-10-29/A-r01/factors.parquet",
+        "panel_sha256": "5fb3005219e9d2311c1d8c2b30d88e4302351b1f2a4da0210f9a9851e99e5a71",
+        "bytes": 33118
+      },
+      "cancel_buy": {
+        "receipt": "outputs/sirui/sse-factor-production-20261101-01a192e5/A/factor-bank/day_receipts/2024-10-29/cancel_buy/receipt.json",
+        "receipt_sha256": "b1d2c331cc89f94956b81f37ea0b02643c29c372dff92d9b602d5b42830e77a0",
+        "panel": "outputs/sirui/sse-factor-production-20261101-01a192e5/A/factor-bank/cancel-buy24/days/2024-10-29/A-r01/factors.parquet",
+        "panel_sha256": "db47b868531c13df540347a3280ae8eeae2a13905e613e74d246456e56a61f00",
+        "bytes": 565451
+      },
+      "cancel_sell": {
+        "receipt": "outputs/sirui/sse-factor-production-20261101-01a192e5/A/factor-bank/day_receipts/2024-10-29/cancel_sell/receipt.json",
+        "receipt_sha256": "767978d205227dcf2a71afa6f42ed1de52be1b81c3f3a8cce1447431e2ce3853",
+        "panel": "outputs/sirui/sse-factor-production-20261101-01a192e5/A/factor-bank/cancel-sell24/days/2024-10-29/A-r01/factors.parquet",
+        "panel_sha256": "52af12c5ad7f6649d6aedd1886d118a71a3f766427b55efafadc804f3b1c3169",
+        "bytes": 563999
+      },
+      "model328": {
+        "receipt": "outputs/sirui/sse-factor-production-20261101-01a192e5/A/factor-bank/day_receipts/2024-10-29/model328/receipt.json",
+        "receipt_sha256": "ec4d240b6d21b0f0217da7eaa12ebb2c2b146574e7e984c6ca714d58a1431f89",
+        "panel": "outputs/sirui/sse-factor-production-20261101-01a192e5/A/factor-bank/model328/shards/date=2024-10-29.parquet",
+        "panel_sha256": "c1648484637d8f89b7cded45e7b971d82e6a5c58f8fc519023f1bbf207d5f299",
+        "bytes": 6972221
+      }
+    },
+    "diagnostics": "outputs/sirui/sse-factor-production-20261101-01a192e5/A/factor-bank/stock_diagnostics/2024-10-29.json.gz",
+    "diagnostics_sha256": "77353d1a72b432cd5c61a3ffb8f9bbb044d8b1cbe9387cbf1e4d132924900034"
+  },
+  "candidate": {
+    "case": "sse-cpp-calibration-20261122/factor-days/p75-audited-e1d8c7340",
+    "sources": {
+      "old": {
+        "receipt": "outputs/sirui/sse-cpp-calibration-20261122/factor-days/p75-audited-e1d8c7340/factor-bank/day_receipts/2024-10-29/old/receipt.json",
+        "receipt_sha256": "ba0603a2cc167712425939cba1b767be624e60fee89695c0d2980400f5007de9",
+        "panel": "outputs/sirui/sse-cpp-calibration-20261122/factor-days/p75-audited-e1d8c7340/factor-bank/old256/days/2024-10-29/audited-native-p75/factors.parquet",
+        "panel_sha256": "8ef7f2cb7b3ca513fc6e6c0b7f370bd7fe0ea666c20b9c574f4080a50992a0eb",
+        "bytes": 5850293
+      },
+      "depth": {
+        "receipt": "outputs/sirui/sse-cpp-calibration-20261122/factor-days/p75-audited-e1d8c7340/factor-bank/day_receipts/2024-10-29/depth/receipt.json",
+        "receipt_sha256": "e80c5927ecd9501cb7d413bfa58283c0fbe06c37f82a50ca07db892a9390d1bd",
+        "panel": "outputs/sirui/sse-cpp-calibration-20261122/factor-days/p75-audited-e1d8c7340/factor-bank/depth24/days/2024-10-29/audited-native-p75/factors.parquet",
+        "panel_sha256": "5fb3005219e9d2311c1d8c2b30d88e4302351b1f2a4da0210f9a9851e99e5a71",
+        "bytes": 33118
+      },
+      "cancel_buy": {
+        "receipt": "outputs/sirui/sse-cpp-calibration-20261122/factor-days/p75-audited-e1d8c7340/factor-bank/day_receipts/2024-10-29/cancel_buy/receipt.json",
+        "receipt_sha256": "7aa25434bc89aa4a535ee274e332a7f8943563e9aebc8f9d4cb91ce56d7ef76f",
+        "panel": "outputs/sirui/sse-cpp-calibration-20261122/factor-days/p75-audited-e1d8c7340/factor-bank/cancel-buy24/days/2024-10-29/audited-native-p75/factors.parquet",
+        "panel_sha256": "db47b868531c13df540347a3280ae8eeae2a13905e613e74d246456e56a61f00",
+        "bytes": 565451
+      },
+      "cancel_sell": {
+        "receipt": "outputs/sirui/sse-cpp-calibration-20261122/factor-days/p75-audited-e1d8c7340/factor-bank/day_receipts/2024-10-29/cancel_sell/receipt.json",
+        "receipt_sha256": "94eb9427824e0cb22ed24beaa6d22d64c9de624054033636684e4eb9f3767b76",
+        "panel": "outputs/sirui/sse-cpp-calibration-20261122/factor-days/p75-audited-e1d8c7340/factor-bank/cancel-sell24/days/2024-10-29/audited-native-p75/factors.parquet",
+        "panel_sha256": "52af12c5ad7f6649d6aedd1886d118a71a3f766427b55efafadc804f3b1c3169",
+        "bytes": 563999
+      },
+      "model328": {
+        "receipt": "outputs/sirui/sse-cpp-calibration-20261122/factor-days/p75-audited-e1d8c7340/factor-bank/day_receipts/2024-10-29/model328/receipt.json",
+        "receipt_sha256": "a24dd9cb42f73bdeaf62b95845d43f74746e6f3a7495ae8973b3c80ec0eb8244",
+        "panel": "outputs/sirui/sse-cpp-calibration-20261122/factor-days/p75-audited-e1d8c7340/factor-bank/model328/shards/date=2024-10-29.parquet",
+        "panel_sha256": "f7f4e38779a10b14ef4f48631467321b0a79b087ad91592f69c1504a999775fd",
+        "bytes": 6970395
+      }
+    },
+    "diagnostics": "outputs/sirui/sse-cpp-calibration-20261122/factor-days/p75-audited-e1d8c7340/factor-bank/stock_diagnostics/2024-10-29.json",
+    "diagnostics_sha256": "a637d51167ae470fbb327969e188772cda5af7a70a1bfc0d64931fb8c85df31a",
+    "runtime_sha256": "36a3f59383eaabe00e088cc4eca9d50b7bc30ca1c1cbe1a29ff34d873b1dffb9"
+  },
+  "comparison": {
+    "status": "accepted",
+    "values_exact": true,
+    "nan_positions_exact": true,
+    "compared_columns": 340,
+    "stock_days": 2266,
+    "old_scientific_evidence_sha256": "400337c941dc9a1ef9556836808a1c4f9cc5ea6ef62180de50b46095e1228276",
+    "target_scientific_evidence_sha256": "400337c941dc9a1ef9556836808a1c4f9cc5ea6ef62180de50b46095e1228276",
+    "all_source_frames_exact": true
+  },
+  "identical_panel_file_by_source": {
+    "old": true,
+    "depth": true,
+    "cancel_buy": true,
+    "cancel_sell": true,
+    "model328": false
+  },
+  "prepare_guard": {
+    "key": "outputs/sirui/algobench/reports/guard/cpp-sse-p75-audited-factor-prepare_20261122T061220Z_8256b61eac6b465487e4c30c2bb15474.json",
+    "sha256": "8869c6f6f972ecfb342b445aa3e671ca1a19765ff9020f9309b9e5c664e0b751",
+    "resources": {
+      "average_effective_cores": 0.9568411248278683,
+      "cpu_system_seconds": 0.278867,
+      "cpu_throttled_seconds": 0.0,
+      "cpu_usage_seconds": 2.406236,
+      "cpu_user_seconds": 2.127368,
+      "io_read_bytes": 0,
+      "io_read_operations": 8441,
+      "io_write_bytes": 6643712,
+      "io_write_operations": 282,
+      "memory_current_end_bytes": 25268224,
+      "memory_peak_bytes": 294449152,
+      "swap_peak_bytes": 0,
+      "wall_seconds": 2.5147706735879183
+    },
+    "memory_max": "100G",
+    "cpu_quota": "1600%",
+    "memory_swap_max": "0"
+  },
+  "run_guard": {
+    "key": "outputs/sirui/algobench/reports/guard/cpp-sse-p75-audited-factor-run_20261122T061223Z_609dd661356c4896846b1ea1318de8dd.json",
+    "sha256": "88f99ac2dbdd6df6d2bbf5d367e3d649bc5311feb091ee19b9e39dcb15a34f95",
+    "resources": {
+      "average_effective_cores": 9.882925835676776,
+      "cpu_system_seconds": 119.730172,
+      "cpu_throttled_seconds": 0.150109,
+      "cpu_usage_seconds": 2977.003172,
+      "cpu_user_seconds": 2857.273,
+      "io_read_bytes": 6414336,
+      "io_read_operations": 1507303,
+      "io_write_bytes": 74301440,
+      "io_write_operations": 1107737,
+      "memory_current_end_bytes": 71757824,
+      "memory_peak_bytes": 46972661760,
+      "swap_peak_bytes": 0,
+      "wall_seconds": 301.2269060295075
+    },
+    "memory_max": "100G",
+    "cpu_quota": "1600%",
+    "memory_swap_max": "0"
+  },
+  "day": {
+    "date": "2024-10-29",
+    "receipt_sha256": "a24dd9cb42f73bdeaf62b95845d43f74746e6f3a7495ae8973b3c80ec0eb8244",
+    "execution_revision": "e1d8c73406632f1f82eb92f046dedb66ba94eb67",
+    "completion_timing": {
+      "attempt": "audited-native-p75",
+      "boundary": "first source work through verified durable day COMMIT; repair stages are identified separately",
+      "business_wall_seconds": 297.49646859802306,
+      "complete_business_timing": true,
+      "date": "2024-10-29",
+      "finalization_pending": false,
+      "finish_active_seconds": 11136821.093314309,
+      "receipt_sha256": "a24dd9cb42f73bdeaf62b95845d43f74746e6f3a7495ae8973b3c80ec0eb8244",
+      "run_identity_sha256": "4a6af4ad987874115a984adc5ddeac6d48c07fc71eb638b2ba4f1199af6479a6",
+      "start_active_seconds": 11136523.59684571
+    },
+    "measurement": {
+      "wall_seconds": 298.4202252868563,
+      "cpu_seconds": 2972.127101,
+      "effective_cores": 9.959536415948499,
+      "memory_peak_bytes": 46972661760
+    },
+    "reused": false
+  },
+  "monthly_method_audit": {
+    "path": "outputs/sirui/sse-cpp-calibration-20261122/factor-days/p75-audited-e1d8c7340/factor-bank/production_audits/2024-10.json",
+    "sha256": "e8fa946446fdb91a0c0e49a2e467ff220fa24ac34af7260d878db81f9f1f27fb",
+    "document": {
+      "censoring": {
+        "censored_node_fraction": 0.006580182618128538,
+        "censored_nodes": 17488,
+        "censored_positive_count_numerator": 652.1743441202112,
+        "censored_positive_numerator_fraction": 0.00628431492740324,
+        "nodes": 2657677,
+        "passed": true,
+        "positive_count_numerator": 103778.11291352613
+      },
+      "days": [
+        {
+          "acceptance": {
+            "path": "/home/wenjie/hdd-store/outputs/sirui/sse-cpp-calibration-20261122/factor-days/p75-audited-e1d8c7340/factor-bank/old256/days/2024-10-29/audited-native-p75/acceptance.json",
+            "sha256": "6bd1f84505865ab026c73544eafd4cdba37a3be8f81d695ccc8d1bad221d3474"
+          },
+          "censoring": {
+            "censored_node_fraction": 0.006580182618128538,
+            "censored_nodes": 17488,
+            "censored_positive_count_numerator": 652.1743441202112,
+            "censored_positive_numerator_fraction": 0.00628431492740324,
+            "nodes": 2657677,
+            "passed": true,
+            "positive_count_numerator": 103778.11291352613
+          },
+          "daily_audit_sha256": "68f04df789e1de72b8b7a163b15217a22856c87159cf820d8eb69b5646fc70bd",
+          "date": "2024-10-29",
+          "observed_stock_days": 2257,
+          "special_positive_gap_edges": 0,
+          "unavailable_stock_days": {
+            "no_evidence": 9,
+            "registered_source_gap": 0
+          }
+        }
+      ],
+      "market": "XSHG",
+      "message_axis": "Q_equity",
+      "month": "2024-10",
+      "observation": "strict_lt_fixed_3.11_seconds",
+      "passed": true,
+      "run_identity_sha256": "4a6af4ad987874115a984adc5ddeac6d48c07fc71eb638b2ba4f1199af6479a6",
+      "schema_version": "formal-production-monthly-method-audit-v1",
+      "special_positive_gap_edges": 0,
+      "through_date": "2024-10-29"
+    }
+  },
+  "independent_readback_guard": {
+    "path": "/home/wenjie/hdd-store/outputs/sirui/algobench/reports/guard/cpp-sse-method-audit-recheck_20261122T061920Z_61ef1bc42efd48e7af373f99b69c9025.json",
+    "file_sha256": "545ceba9c98b8e419cf0541913e6c30fadb4460aee8279ed19edb0a92e922072",
+    "document": {
+      "argv": [
+        "/tmp/wenjie-sirui-server-environment/ca84a8498b019bf0/venv/bin/python",
+        "-SB",
+        "-"
+      ],
+      "business_command_timing": {
+        "active_wall_seconds": 3.0830821339040995,
+        "boundary": "before child process creation through command exit; active clock excludes confirmed trading freezes",
+        "command": [
+          "/tmp/wenjie-sirui-server-environment/ca84a8498b019bf0/venv/bin/python",
+          "-SB",
+          "-"
+        ],
+        "end_epoch": 1795328363.2544754,
+        "exit_code": 0,
+        "raw_wall_seconds": 3.083061769604683,
+        "schema_version": "guard-business-command-timing-v1",
+        "start_epoch": 1795328360.1714122
+      },
+      "cleanup_elapsed_seconds": 0.0,
+      "cpu_quota": "1600%",
+      "end_ts": "2026-11-22T06:19:23.802531Z",
+      "exit_code": 0,
+      "git_revision": "e1d8c73406632f1f82eb92f046dedb66ba94eb67",
+      "guard_error": null,
+      "hostname": "dataserver-1",
+      "killed_by_guard": false,
+      "lock_name": "heavy_task",
+      "memory_high": null,
+      "memory_max": "100G",
+      "memory_swap_max": "0",
+      "mode": "systemd",
+      "name": "cpp-sse-method-audit-recheck",
+      "parent_slice": {
+        "events_delta": {
+          "high": 0,
+          "low": 0,
+          "max": 0,
+          "oom": 0,
+          "oom_group_kill": 0,
+          "oom_kill": 0,
+          "sock_throttled": 0
+        },
+        "events_end": {
+          "high": 23015259,
+          "low": 0,
+          "max": 0,
+          "oom": 0,
+          "oom_group_kill": 0,
+          "oom_kill": 0,
+          "sock_throttled": 0
+        },
+        "events_source": "memory.events.local",
+        "events_start": {
+          "high": 23015259,
+          "low": 0,
+          "max": 0,
+          "oom": 0,
+          "oom_group_kill": 0,
+          "oom_kill": 0,
+          "sock_throttled": 0
+        },
+        "high": 128849018880,
+        "max": 137438953472,
+        "path": "/sys/fs/cgroup/user.slice/user-1005.slice",
+        "peak_bytes": 3517972480
+      },
+      "peak_source": "memory.peak",
+      "psi_memory": {
+        "end": "some avg10=0.00 avg60=0.00 avg300=0.15 total=27487055658\nfull avg10=0.00 avg60=0.00 avg300=0.15 total=27275195099",
+        "start": "some avg10=0.00 avg60=0.00 avg300=0.16 total=27487055658\nfull avg10=0.00 avg60=0.00 avg300=0.16 total=27275195099"
+      },
+      "resource_evidence": {
+        "average_effective_cores": {
+          "source": "cgroup_v2",
+          "status": "observed"
+        },
+        "cpu_system_seconds": {
+          "source": "cgroup_v2",
+          "status": "observed"
+        },
+        "cpu_throttled_seconds": {
+          "source": "cgroup_v2",
+          "status": "observed"
+        },
+        "cpu_usage_seconds": {
+          "source": "cgroup_v2",
+          "status": "observed"
+        },
+        "cpu_user_seconds": {
+          "source": "cgroup_v2",
+          "status": "observed"
+        },
+        "io_read_bytes": {
+          "source": "procfs_cgroup_processes",
+          "status": "observed"
+        },
+        "io_read_operations": {
+          "source": "procfs_cgroup_processes",
+          "status": "observed"
+        },
+        "io_write_bytes": {
+          "source": "procfs_cgroup_processes",
+          "status": "observed"
+        },
+        "io_write_operations": {
+          "source": "procfs_cgroup_processes",
+          "status": "observed"
+        },
+        "memory_current_end_bytes": {
+          "source": "cgroup_v2",
+          "status": "observed"
+        },
+        "memory_peak_bytes": {
+          "source": "cgroup_v2",
+          "status": "observed"
+        },
+        "swap_peak_bytes": {
+          "source": "cgroup_v2",
+          "status": "observed"
+        },
+        "wall_seconds": {
+          "source": "guard_monotonic_clock",
+          "status": "observed"
+        }
+      },
+      "resource_usage": {
+        "average_effective_cores": 1.0330314170002868,
+        "cpu_system_seconds": 0.676966,
+        "cpu_throttled_seconds": 0.0,
+        "cpu_usage_seconds": 3.63587,
+        "cpu_user_seconds": 2.958904,
+        "io_read_bytes": 262144,
+        "io_read_operations": 28929,
+        "io_write_bytes": 32768,
+        "io_write_operations": 3232,
+        "memory_current_end_bytes": 30711808,
+        "memory_peak_bytes": 338468864,
+        "swap_peak_bytes": 0,
+        "wall_seconds": 3.519612221047282
+      },
+      "scope": {
+        "events_delta": {
+          "high": 0,
+          "low": 0,
+          "max": 0,
+          "oom": 0,
+          "oom_group_kill": 0,
+          "oom_kill": 0,
+          "sock_throttled": 0
+        },
+        "events_end": {
+          "high": 0,
+          "low": 0,
+          "max": 0,
+          "oom": 0,
+          "oom_group_kill": 0,
+          "oom_kill": 0,
+          "sock_throttled": 0
+        },
+        "events_source": "memory.events",
+        "events_start": {
+          "high": 0,
+          "low": 0,
+          "max": 0,
+          "oom": 0,
+          "oom_group_kill": 0,
+          "oom_kill": 0,
+          "sock_throttled": 0
+        }
+      },
+      "scope_cleanup_by_guard": false,
+      "scope_empty_after_cleanup": null,
+      "scope_kill_escalated": false,
+      "scope_memory_peak_bytes": 338468864,
+      "scope_unit": "guard-cpp-sse-method-audit-recheck-dce42b27.scope",
+      "sentinel_exit_code": 0,
+      "start_ts": "2026-11-22T06:19:20.087757Z",
+      "termination_reason": null,
+      "trading_window": {
+        "active_wall_seconds": 3.519612221047282,
+        "backup": {
+          "attempts": [],
+          "check_failures": 0,
+          "checkpoints": {
+            "missing_requested": "2026-11-22T08:57:00+08:00",
+            "missing_started": "2026-11-22T08:52:00+08:00",
+            "thaw": "2026-11-22T09:36:00+08:00"
+          },
+          "errors": [],
+          "last_check_error": null,
+          "retry_seconds": 30
+        },
+        "freeze_intervals": [],
+        "frozen_seconds": 0,
+        "helper_event_log": "/home/wenjie/.local/state/sirui/cpp-migration-20261122-01a200ec/guard/trading-events/guard-cpp-sse-method-audit-recheck-dce42b27.scope.jsonl",
+        "helper_events": [],
+        "helper_python": "/usr/bin/python3.14",
+        "policy": "freeze",
+        "start_wait_seconds": 4.7000000000000004e-05,
+        "test_override": null,
+        "test_pause_grace_seconds": null,
+        "test_skipped_timers": []
+      },
+      "watchdog": {
+        "check_interval_seconds": 60.0,
+        "cpu_progress": {
+          "enabled": false,
+          "last_observed_delta_usec": null,
+          "marks": 0,
+          "min_delta_usec": null,
+          "usage_baseline_usec": null
+        },
+        "enabled": true,
+        "idle_seconds": 0.9964763447642326,
+        "last_progress_source": "guard_log",
+        "last_progress_ts": "2026-11-22T06:19:22.789601Z",
+        "paths": [],
+        "termination_reason": null,
+        "timeout_seconds": 7200.0,
+        "trigger_ts": null,
+        "triggered": false
+      }
+    }
+  }
+}
