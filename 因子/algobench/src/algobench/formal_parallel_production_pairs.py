@@ -12,6 +12,7 @@ from pathlib import Path
 import numpy as np
 
 from .formal_pair_reducers import PairReducerSink
+from .formal_pair_workload_routing import slice_prepared_cancels
 from .formal_parallel_structural_pairs import _freeze_input, _initialize_structural_shard
 
 
@@ -78,9 +79,7 @@ def _run_shard(index):
     if 'shard_cuts' in source:
         prepared = kwargs['prepared_inputs']
         start, stop = source['shard_cuts'][index:index+2]
-        cancels = replace(prepared.cancels,
-            **{field.name:getattr(prepared.cancels, field.name)[start:stop] for field in fields(prepared.cancels)})
-        kwargs = dict(kwargs, prepared_inputs=replace(prepared, cancels=cancels))
+        kwargs = dict(kwargs, prepared_inputs=slice_prepared_cancels(prepared, start, stop))
         shard_index, shard_count = 0, 1
     started, cpu = time.perf_counter(), time.process_time()
     sink = _GraphShardSink(source['plan'], response_execution_mode='optimized',

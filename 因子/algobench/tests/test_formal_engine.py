@@ -716,7 +716,12 @@ def test_direct_pair_preparation_preserves_structural_supports(whole_day_actions
 
     parameters = StructuralCalibrationParameters()
     from algobench.formal_pair_reducers import PAIR_REDUCER_STREAM_COLUMNS
+    from snapshot.replay.options import DEFAULT_REPLAY_OPTIONS
+    from snapshot.replay.szse import ReplayPlan
     block = canonicalize_event_block(_synthetic_events())
+    plan = ReplayPlan.from_events(block.frame, cutoff=pd.Timestamp(f"{DAY} 10:30:00"),
+                                  cancel_classification=DEFAULT_REPLAY_OPTIONS.cancel_classification,
+                                  terminal_closure=DEFAULT_REPLAY_OPTIONS.terminal_closure)
 
     def collect(*, direct: bool, skip_r19_only_supports: bool = False):
         sink = _structural_pair_reducer_sink(parameters, whole_day_actions=whole_day_actions)
@@ -739,14 +744,13 @@ def test_direct_pair_preparation_preserves_structural_supports(whole_day_actions
             pair_direct_preparation=direct,
             pair_candidate_projected_columns=PAIR_REDUCER_STREAM_COLUMNS if direct else None,
             pair_cancel_workers=pair_workers if direct else 1,
+            replay_plan=plan,
             compute_pair_logical_fingerprint=False,
             collect_pair_replacement_order_ids=False,
         )
         artifacts = replace(
             artifacts,
-            market_impacts=build_market_impacts(
-                artifacts.event_prestate
-            ),
+            market_impacts=build_market_impacts(artifacts.event_prestate, replay_plan=plan),
         )
         try:
             return collect_structural_calibration_observations(

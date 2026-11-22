@@ -2,7 +2,7 @@
 from __future__ import annotations
 
 from contextlib import contextmanager
-from dataclasses import fields, is_dataclass
+from dataclasses import fields, is_dataclass, replace
 import os
 from pathlib import Path
 import time
@@ -185,9 +185,16 @@ def _run_shard(index):
         admitted = time.perf_counter()
         sink = PairReducerSink(source["plan"], response_execution_mode="optimized")
         sink.bind_context(source["context"])
+        kwargs = source["kwargs"]
+        shard_index, shard_count = index, source["shards"]
+        if "cancel_ranges" in source:
+            from .formal_pair_workload_routing import slice_prepared_cancels
+            start, stop = source["cancel_ranges"][index]
+            kwargs = dict(kwargs, prepared_inputs=slice_prepared_cancels(kwargs["prepared_inputs"], start, stop))
+            shard_index, shard_count = 0, 1
         result = _produce_pair_candidate_source(source["lifecycle"], source["prestate"],
-            pair_candidate_sinks=(sink,), cancel_shard_index=index,
-            cancel_shard_count=source["shards"], cancel_shard_mode="contiguous", **source["kwargs"])
+            pair_candidate_sinks=(sink,), cancel_shard_index=shard_index,
+            cancel_shard_count=shard_count, cancel_shard_mode="contiguous", **kwargs)
         reduced = result._pair_reduction_result
         if reduced.split_groups or reduced.merge_groups or reduced.burst_evidence or reduced.transformed_local_best or reduced.transform_errors:
             raise ValueError("structural parallel pairs require only local best and BBO supports")
@@ -273,20 +280,34 @@ def produce_parallel_structural_pairs(*, lifecycle, prestate, context, plan, wor
         raise RuntimeError("structural pair fork input is already active")
     shared = {"lifecycle": lifecycle, "prestate": prestate, "context": context, "plan": plan,
         "shards": workers, "kwargs": kwargs, "cpu_slots": cpu_slots}
+    prepared = kwargs.get("prepared_inputs")
+    if prepared is not None and kwargs.get("pair_candidate_replay") is None:
+        from .formal_parallel_production_pairs import candidate_pair_workload, contiguous_workload_cuts
+        weights = candidate_pair_workload(prepared, kwargs["max_wall_seconds"])
+        cuts = contiguous_workload_cuts(weights, workers)
+        ranges = [(start, stop) for start, stop in zip(cuts, cuts[1:]) if start < stop] or [(0, 0)]
+        shared["cancel_ranges"] = ranges
+        shared["shards"] = len(ranges)
     _freeze_input(shared)
     _FORK_INPUT = shared
     started = time.perf_counter()
     try:
         with suspended_structural_cpu_slot():
-            with ProcessPoolExecutor(max_workers=workers, mp_context=mp.get_context("fork"),
+            with ProcessPoolExecutor(max_workers=shared["shards"], mp_context=mp.get_context("fork"),
                     initializer=_initialize_structural_shard) as pool:
-                shards = list(pool.map(_run_shard, range(workers)))
+                shards = list(pool.map(_run_shard, range(shared["shards"])))
     finally:
         _FORK_INPUT = None
     stats, result = merge_shards(shards)
+    layout = {}
+    if "cancel_ranges" in shared:
+        if sum(row["stats"].valid_cancel_count for row in shards) != len(prepared.cancels):
+            raise ValueError("structural shards must cover the full cancel axis")
+        stats = replace(stats, valid_cancel_count=len(prepared.cancels))
+        layout = {"cancel_ranges": ranges, "estimated_candidates": [int(weights[a:b].sum()) for a, b in ranges]}
     phases = {name: sum(row["stream_telemetry"].get("phase_seconds", {}).get(name, 0.) for row in shards)
         for name in shards[0]["stream_telemetry"].get("phase_seconds", {})}
     return ReducedPairCandidateSource(PairStreamSummary(stats, np.empty(0, dtype=np.int64), None),
         "stream", result, {"phase_seconds": phases, "parallel_wall_seconds": time.perf_counter()-started,
-            "parallel_workers": workers, "shards": [{key: row[key] for key in ("index", "pid", "slot_wait_seconds", "compute_seconds")} for row in shards]},
+            "parallel_workers": shared["shards"], **layout, "shards": [{key: row[key] for key in ("index", "pid", "slot_wait_seconds", "compute_seconds")} for row in shards]},
         date=context.date, code=context.code)

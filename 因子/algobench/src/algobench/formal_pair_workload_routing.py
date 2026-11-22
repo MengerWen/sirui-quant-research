@@ -1,7 +1,7 @@
 """在单股作用域内按正式配对工作量选择单流后端。"""
 from contextlib import contextmanager, ExitStack
 from contextvars import ContextVar
-from dataclasses import replace
+from dataclasses import fields, replace
 
 from .formal_pair_native import current_pair_native_execution, pair_native_execution
 
@@ -22,6 +22,14 @@ def pair_stock_native_scope():
             yield
         finally:
             _STOCK.reset(token)
+
+
+def slice_prepared_cancels(prepared, start, stop):
+    """Keep the global order and child axes and select a consecutive range of cancel anchors."""
+    cancels = replace(prepared.cancels, **{
+        field.name: getattr(prepared.cancels, field.name)[start:stop] for field in fields(prepared.cancels)
+    })
+    return replace(prepared, cancels=cancels)
 
 
 def route_stock_pairs(lifecycle, prepared, horizon_seconds):
