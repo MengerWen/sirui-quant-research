@@ -2673,7 +2673,7 @@ OpeningBboMatches opening_bbo_matches(std::span<const Event> events, const Repla
             const auto heavy = side_windows[1] > side_windows[0] ? 1 : 0;
             std::array<std::ptrdiff_t, 2> graph_helpers{default_graph_helpers, default_graph_helpers};
             if (side_windows[heavy] >= 100'000'000 && side_windows[heavy] / 4 >= side_windows[1 - heavy]) {
-                graph_helpers[heavy] = 11;
+                graph_helpers[heavy] = 7;
                 graph_helpers[1 - heavy] = 1;
             }
             const auto helpers_for = [&](Side side) { return graph_helpers[side == Side::sell]; };
