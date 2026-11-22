@@ -1,0 +1,2559 @@
+{
+  "schema": "szse344-n02-p1-optimization-evidence-v1",
+  "task": "N02-p1",
+  "acceptance": {
+    "p75_seconds": 10,
+    "extreme_seconds": 60,
+    "all_days_hours": 2,
+    "all_gates_met": false,
+    "full_683_day_run_authorized": false,
+    "full_683_day_run_performed": false,
+    "n06_handoff": false
+  },
+  "scope": {
+    "market": "SZSE",
+    "window": "open5m_v1",
+    "freeze": "structural-601-v8",
+    "columns": 344,
+    "cpu_cores": 16,
+    "memory_limit_gib": 100,
+    "swap_limit_bytes": 0
+  },
+  "workload": {
+    "path": "reports/2026-11/2026-11-21-szse344-n02-evidence/workload-shape.csv",
+    "sha256": "0c4541c024fa2b3358038bfed8156dc4e491714446755b0197ed040a0970b917",
+    "days": 683,
+    "opening_rows": 14062596007,
+    "first": "2024-01-02",
+    "last": "2026-10-30"
+  },
+  "candidate": {
+    "revision": "483dba941b81876236e7c507a3c0ab70b9a63f65",
+    "p75": [
+      {
+        "date": "2026-03-19",
+        "revision": "483dba941b81876236e7c507a3c0ab70b9a63f65",
+        "accepted": true,
+        "resources": {
+          "average_effective_cores": 8.335697422404326,
+          "cpu_system_seconds": 16.185077,
+          "cpu_throttled_seconds": 0.112741,
+          "cpu_usage_seconds": 217.977201,
+          "cpu_user_seconds": 201.792123,
+          "io_read_bytes": 16384,
+          "io_read_operations": 647777,
+          "io_write_bytes": 1685,
+          "io_write_operations": 1022207,
+          "memory_current_end_bytes": 60145664,
+          "memory_peak_bytes": 5367033856,
+          "swap_peak_bytes": 0,
+          "wall_seconds": 26.149845652282238
+        },
+        "guard": "/home/wangly/hdd-store/outputs/sirui/algobench/reports/guard/n02-throughput-order-certificate-p75-r01_20261122T023822Z_c9e0678f1e5142d3a506bbcda2102c6f.json",
+        "comparison": {
+          "path": "/tmp/wangly-szse344-n02-20261121-01a1fa59-throughput-20261122-order-certificate/p75-r01/comparison.json",
+          "sha256": "61ae896e5a9d23522d154179c842a07753af7dcf04ae054b16e07e111ced1b37",
+          "complete_seconds": 20.20032792724669,
+          "last_stock_ready_seconds": 18.29864589124918,
+          "full_scientific_audits": true,
+          "different_inputs": [],
+          "input_retries": {
+            "budget": 4,
+            "first_pass_differences": [],
+            "maximum_rounds": 2,
+            "query_count": 0,
+            "retried": {}
+          },
+          "f40_edge_comparison": {
+            "artifact_sha256": "40f3637240d3b949e2c4e6a21c43cd4dd5d00611b86b60b89b8d6ccba9b2e325",
+            "compared_edges": 3527548,
+            "compared_stocks": 2884,
+            "differing_stocks": 0,
+            "discrepancies": {},
+            "stocks_without_signed_edges": 0
+          },
+          "matching_counts_comparison": {
+            "compared_stocks": 2878,
+            "differing_stocks": 0,
+            "discrepancies": {},
+            "stocks_without_signed_counts": 0
+          },
+          "production_method_comparison": {
+            "compared_stocks": 2884,
+            "differing_stocks": 0,
+            "discrepancies": {},
+            "native_sha256": "9fadc2a709211a90b8d774bfaa6e770801f2f14f583c40f6c3be46e920c1bbd1",
+            "reference_artifact": {
+              "path": "/home/wangly/hdd-store/outputs/sirui/published/szse-model328-factor-bank/szse344-cpp-20261120-01a1f4b7/baseline-a-r02/old256/days/2026-03-19/szse344-cpp-baseline-a-r02/acceptance.json",
+              "sha256": "d74806f80958dfb55446b0df52b65ce74999458a32c56f7feda3d0db0397b764"
+            },
+            "reference_sha256": "9fadc2a709211a90b8d774bfaa6e770801f2f14f583c40f6c3be46e920c1bbd1"
+          },
+          "order_maxima_comparison": {
+            "artifact_sha256": "c05f24ddbcea64381a71ee3c244b13cb546454ae4b49ee487176dc8c75c1bb3b",
+            "compared_stocks": 2878,
+            "different_stocks": 0,
+            "discrepancies": {},
+            "stocks_without_signed_arrays": 0
+          },
+          "panel_differences": {
+            "cancel_buy": null,
+            "cancel_sell": null,
+            "depth": null,
+            "model344": null,
+            "old": null
+          }
+        },
+        "publication": {
+          "root": "/home/wangly/hdd-store/outputs/sirui/published/szse-model328-factor-bank/szse344-cpp-20261120-01a1f4b7/native-panel-n02-throughput-order-certificate-20261122-p75-r01",
+          "scope": "experiment_panels_and_retained_diagnostics",
+          "day_receipt_sha256": "92468f56b7c8a5761d84b88f253627fdb5f55f296419d055e7ad80b7a6c91095",
+          "independent_readback_sha256": "92468f56b7c8a5761d84b88f253627fdb5f55f296419d055e7ad80b7a6c91095",
+          "business_wall_seconds": 22.625621249899268,
+          "phase_seconds": {
+            "accepted_reader": 0.2911367528140545,
+            "day_commit": 0.3493555709719658,
+            "merge_and_readback": 0.5501322317868471,
+            "run_identity": 0.07651573233306408,
+            "sources": 0.9444529395550489
+          }
+        },
+        "stage_totals_ns": {
+          "bbo_nanoseconds": 28214249496,
+          "impact_response_nanoseconds": 4386032750,
+          "f40_assignment_nanoseconds": 14057563611,
+          "f40_candidate_nanoseconds": 11054296033,
+          "f40_graph_nanoseconds": 1575307829,
+          "repost_nanoseconds": 41236831811,
+          "chain_nanoseconds": 15418966256,
+          "response_template_nanoseconds": 19469383268
+        },
+        "heavy_stock_001391": {
+          "bbo_nanoseconds": 217656,
+          "bbo_edges": 2,
+          "bbo_matches": 2,
+          "impact_response_nanoseconds": 540,
+          "f40_assignment_nanoseconds": 306558,
+          "f40_candidate_nanoseconds": 793140,
+          "f40_graph_nanoseconds": 36231,
+          "f40_positive_edges": 2980,
+          "f40_matches": 236,
+          "f40_max_component_edges": 1365,
+          "repost_nanoseconds": 1577701,
+          "chain_nanoseconds": 1667563,
+          "response_template_nanoseconds": 1039146
+        }
+      },
+      {
+        "date": "2026-03-19",
+        "revision": "483dba941b81876236e7c507a3c0ab70b9a63f65",
+        "accepted": true,
+        "resources": {
+          "average_effective_cores": 8.775417906888745,
+          "cpu_system_seconds": 12.286179,
+          "cpu_throttled_seconds": 0.15375,
+          "cpu_usage_seconds": 220.709852,
+          "cpu_user_seconds": 208.423672,
+          "io_read_bytes": 16384,
+          "io_read_operations": 666955,
+          "io_write_bytes": 1685,
+          "io_write_operations": 1043295,
+          "memory_current_end_bytes": 63315968,
+          "memory_peak_bytes": 5603184640,
+          "swap_peak_bytes": 0,
+          "wall_seconds": 25.150922080501914
+        },
+        "guard": "/home/wangly/hdd-store/outputs/sirui/algobench/reports/guard/n02-throughput-order-certificate-p75-r02_20261122T023849Z_62a6f1ec00ae4ed29dc9390d75ea4790.json",
+        "comparison": {
+          "path": "/tmp/wangly-szse344-n02-20261121-01a1fa59-throughput-20261122-order-certificate/p75-r02/comparison.json",
+          "sha256": "c8f5a4060869edc0f382e60bddd81a278e5a528135a105c777fe3c8d2021fe54",
+          "complete_seconds": 19.44828892312944,
+          "last_stock_ready_seconds": 17.76799301058054,
+          "full_scientific_audits": true,
+          "different_inputs": [],
+          "input_retries": {
+            "budget": 4,
+            "first_pass_differences": [],
+            "maximum_rounds": 2,
+            "query_count": 0,
+            "retried": {}
+          },
+          "f40_edge_comparison": {
+            "artifact_sha256": "40f3637240d3b949e2c4e6a21c43cd4dd5d00611b86b60b89b8d6ccba9b2e325",
+            "compared_edges": 3527548,
+            "compared_stocks": 2884,
+            "differing_stocks": 0,
+            "discrepancies": {},
+            "stocks_without_signed_edges": 0
+          },
+          "matching_counts_comparison": {
+            "compared_stocks": 2878,
+            "differing_stocks": 0,
+            "discrepancies": {},
+            "stocks_without_signed_counts": 0
+          },
+          "production_method_comparison": {
+            "compared_stocks": 2884,
+            "differing_stocks": 0,
+            "discrepancies": {},
+            "native_sha256": "9fadc2a709211a90b8d774bfaa6e770801f2f14f583c40f6c3be46e920c1bbd1",
+            "reference_artifact": {
+              "path": "/home/wangly/hdd-store/outputs/sirui/published/szse-model328-factor-bank/szse344-cpp-20261120-01a1f4b7/baseline-a-r02/old256/days/2026-03-19/szse344-cpp-baseline-a-r02/acceptance.json",
+              "sha256": "d74806f80958dfb55446b0df52b65ce74999458a32c56f7feda3d0db0397b764"
+            },
+            "reference_sha256": "9fadc2a709211a90b8d774bfaa6e770801f2f14f583c40f6c3be46e920c1bbd1"
+          },
+          "order_maxima_comparison": {
+            "artifact_sha256": "c05f24ddbcea64381a71ee3c244b13cb546454ae4b49ee487176dc8c75c1bb3b",
+            "compared_stocks": 2878,
+            "different_stocks": 0,
+            "discrepancies": {},
+            "stocks_without_signed_arrays": 0
+          },
+          "panel_differences": {
+            "cancel_buy": null,
+            "cancel_sell": null,
+            "depth": null,
+            "model344": null,
+            "old": null
+          }
+        },
+        "publication": {
+          "root": "/home/wangly/hdd-store/outputs/sirui/published/szse-model328-factor-bank/szse344-cpp-20261120-01a1f4b7/native-panel-n02-throughput-order-certificate-20261122-p75-r02",
+          "scope": "experiment_panels_and_retained_diagnostics",
+          "day_receipt_sha256": "63ecf0202da9254dfa102cd50f781a60001bcf14fde91ad0e4a9fac781a5860d",
+          "independent_readback_sha256": "63ecf0202da9254dfa102cd50f781a60001bcf14fde91ad0e4a9fac781a5860d",
+          "business_wall_seconds": 21.803269684314728,
+          "phase_seconds": {
+            "accepted_reader": 0.24682318046689034,
+            "day_commit": 0.2938833236694336,
+            "merge_and_readback": 0.5142710395157337,
+            "run_identity": 0.08765212260186672,
+            "sources": 1.0227423291653395
+          }
+        },
+        "stage_totals_ns": {
+          "bbo_nanoseconds": 29561824551,
+          "impact_response_nanoseconds": 4963372494,
+          "f40_assignment_nanoseconds": 14559385439,
+          "f40_candidate_nanoseconds": 11187188796,
+          "f40_graph_nanoseconds": 1523091410,
+          "repost_nanoseconds": 42262588934,
+          "chain_nanoseconds": 15599516809,
+          "response_template_nanoseconds": 19934028068
+        },
+        "heavy_stock_001391": {
+          "bbo_nanoseconds": 204926,
+          "bbo_edges": 2,
+          "bbo_matches": 2,
+          "impact_response_nanoseconds": 470,
+          "f40_assignment_nanoseconds": 293187,
+          "f40_candidate_nanoseconds": 628426,
+          "f40_graph_nanoseconds": 34991,
+          "f40_positive_edges": 2980,
+          "f40_matches": 236,
+          "f40_max_component_edges": 1365,
+          "repost_nanoseconds": 1140719,
+          "chain_nanoseconds": 1196500,
+          "response_template_nanoseconds": 968444
+        }
+      }
+    ],
+    "p75_trace": {
+      "date": "2026-03-19",
+      "revision": "483dba941b81876236e7c507a3c0ab70b9a63f65",
+      "accepted": true,
+      "resources": {
+        "average_effective_cores": 7.898573626780024,
+        "cpu_system_seconds": 22.386412,
+        "cpu_throttled_seconds": 0.065943,
+        "cpu_usage_seconds": 218.541003,
+        "cpu_user_seconds": 196.154591,
+        "io_read_bytes": 0,
+        "io_read_operations": 679134,
+        "io_write_bytes": 1768,
+        "io_write_operations": 1157042,
+        "memory_current_end_bytes": 63094784,
+        "memory_peak_bytes": 5439787008,
+        "swap_peak_bytes": 0,
+        "wall_seconds": 27.66841373220086
+      },
+      "guard": "/home/wangly/hdd-store/outputs/sirui/algobench/reports/guard/n02-throughput-order-certificate-p75-trace_20261122T023915Z_2b9876d029b14645857ecfca7d08ef1d.json",
+      "comparison": {
+        "path": "/tmp/wangly-szse344-n02-20261121-01a1fa59-throughput-20261122-order-certificate/p75-trace/comparison.json",
+        "sha256": "6147acdfd68527f507a393a28abec9a6da7e5b40e597bbc99ac79052e214cb6e",
+        "complete_seconds": 22.138302152976394,
+        "last_stock_ready_seconds": 19.556265853345394,
+        "full_scientific_audits": true,
+        "different_inputs": [],
+        "input_retries": {
+          "budget": 4,
+          "first_pass_differences": [],
+          "maximum_rounds": 2,
+          "query_count": 0,
+          "retried": {}
+        },
+        "f40_edge_comparison": {
+          "artifact_sha256": "40f3637240d3b949e2c4e6a21c43cd4dd5d00611b86b60b89b8d6ccba9b2e325",
+          "compared_edges": 3527548,
+          "compared_stocks": 2884,
+          "differing_stocks": 0,
+          "discrepancies": {},
+          "stocks_without_signed_edges": 0
+        },
+        "matching_counts_comparison": {
+          "compared_stocks": 2878,
+          "differing_stocks": 0,
+          "discrepancies": {},
+          "stocks_without_signed_counts": 0
+        },
+        "production_method_comparison": {
+          "compared_stocks": 2884,
+          "differing_stocks": 0,
+          "discrepancies": {},
+          "native_sha256": "9fadc2a709211a90b8d774bfaa6e770801f2f14f583c40f6c3be46e920c1bbd1",
+          "reference_artifact": {
+            "path": "/home/wangly/hdd-store/outputs/sirui/published/szse-model328-factor-bank/szse344-cpp-20261120-01a1f4b7/baseline-a-r02/old256/days/2026-03-19/szse344-cpp-baseline-a-r02/acceptance.json",
+            "sha256": "d74806f80958dfb55446b0df52b65ce74999458a32c56f7feda3d0db0397b764"
+          },
+          "reference_sha256": "9fadc2a709211a90b8d774bfaa6e770801f2f14f583c40f6c3be46e920c1bbd1"
+        },
+        "order_maxima_comparison": {
+          "artifact_sha256": "c05f24ddbcea64381a71ee3c244b13cb546454ae4b49ee487176dc8c75c1bb3b",
+          "compared_stocks": 2878,
+          "different_stocks": 0,
+          "discrepancies": {},
+          "stocks_without_signed_arrays": 0
+        },
+        "panel_differences": {
+          "cancel_buy": null,
+          "cancel_sell": null,
+          "depth": null,
+          "model344": null,
+          "old": null
+        }
+      },
+      "publication": {
+        "root": "/home/wangly/hdd-store/outputs/sirui/published/szse-model328-factor-bank/szse344-cpp-20261120-01a1f4b7/native-panel-n02-throughput-order-certificate-20261122-p75-trace",
+        "scope": "experiment_panels_and_retained_diagnostics",
+        "day_receipt_sha256": "ec7141e19797f71a2d00fbb6122b57c55e67e4571008b7da762d37bbd91cdb38",
+        "independent_readback_sha256": "ec7141e19797f71a2d00fbb6122b57c55e67e4571008b7da762d37bbd91cdb38",
+        "business_wall_seconds": 24.695340264588594,
+        "phase_seconds": {
+          "accepted_reader": 0.30144232511520386,
+          "day_commit": 0.29282756336033344,
+          "merge_and_readback": 0.5953937098383904,
+          "run_identity": 0.09734608978033066,
+          "sources": 1.0917112566530704
+        }
+      },
+      "stage_totals_ns": {
+        "bbo_nanoseconds": 28149621731,
+        "impact_response_nanoseconds": 4517846665,
+        "f40_assignment_nanoseconds": 13676404933,
+        "f40_candidate_nanoseconds": 10786602062,
+        "f40_graph_nanoseconds": 1463372703,
+        "repost_nanoseconds": 39550195364,
+        "chain_nanoseconds": 14668978577,
+        "response_template_nanoseconds": 19021660240
+      },
+      "heavy_stock_001391": {
+        "bbo_nanoseconds": 193155,
+        "bbo_edges": 2,
+        "bbo_matches": 2,
+        "impact_response_nanoseconds": 110,
+        "f40_assignment_nanoseconds": 282957,
+        "f40_candidate_nanoseconds": 635086,
+        "f40_graph_nanoseconds": 35721,
+        "f40_positive_edges": 2980,
+        "f40_matches": 236,
+        "f40_max_component_edges": 1365,
+        "repost_nanoseconds": 1129299,
+        "chain_nanoseconds": 1212760,
+        "response_template_nanoseconds": 973535
+      }
+    },
+    "extreme": {
+      "date": "2024-12-30",
+      "revision": "483dba941b81876236e7c507a3c0ab70b9a63f65",
+      "accepted": true,
+      "resources": {
+        "average_effective_cores": 8.354260800116075,
+        "cpu_system_seconds": 28.674693,
+        "cpu_throttled_seconds": 0,
+        "cpu_usage_seconds": 1248.229756,
+        "cpu_user_seconds": 1219.555063,
+        "io_read_bytes": 114688,
+        "io_read_operations": 537928,
+        "io_write_bytes": 2019,
+        "io_write_operations": 1043227,
+        "memory_current_end_bytes": 65744896,
+        "memory_peak_bytes": 29006004224,
+        "swap_peak_bytes": 0,
+        "wall_seconds": 149.4123520758003
+      },
+      "guard": "/home/wangly/hdd-store/outputs/sirui/algobench/reports/guard/n02-throughput-order-certificate-extreme_20261122T023943Z_58942aa785884b3086788f9ccfc630c9.json",
+      "comparison": {
+        "path": "/tmp/wangly-szse344-n02-20261121-01a1fa59-throughput-20261122-order-certificate/extreme/comparison.json",
+        "sha256": "a04244c10990a90523708976d51497009ddcec1797f328654efd05e558357634",
+        "complete_seconds": 143.90882663801312,
+        "last_stock_ready_seconds": 142.46010488830507,
+        "full_scientific_audits": true,
+        "different_inputs": [],
+        "input_retries": {
+          "budget": 4,
+          "first_pass_differences": [
+            "000721",
+            "002055",
+            "002826"
+          ],
+          "maximum_rounds": 2,
+          "query_count": 12,
+          "retried": {
+            "000721": {
+              "attempts": [
+                {
+                  "digest": "c2af4da64556a532490853e0b89b38a46249077436db2258b195f5cd36d3a289",
+                  "native_compute_skipped": true,
+                  "query_context": [
+                    "000721"
+                  ]
+                },
+                {
+                  "digest": "d334db07f1f623a90d0660fa4edc8588a50792e1fd612277aedf5cf5e55a2eff",
+                  "native_compute_skipped": false,
+                  "query_context": [
+                    "000719",
+                    "000720",
+                    "000721",
+                    "000722",
+                    "000723"
+                  ]
+                }
+              ],
+              "expected": "d334db07f1f623a90d0660fa4edc8588a50792e1fd612277aedf5cf5e55a2eff",
+              "first": "c2af4da64556a532490853e0b89b38a46249077436db2258b195f5cd36d3a289",
+              "matched": true,
+              "replay": "d334db07f1f623a90d0660fa4edc8588a50792e1fd612277aedf5cf5e55a2eff"
+            },
+            "002055": {
+              "attempts": [
+                {
+                  "digest": "3921dffe0ea1ab7e8a0d264d066113636297ddcd88f0c576ec835bfe6aaa4618",
+                  "native_compute_skipped": false,
+                  "query_context": [
+                    "002055"
+                  ]
+                }
+              ],
+              "expected": "3921dffe0ea1ab7e8a0d264d066113636297ddcd88f0c576ec835bfe6aaa4618",
+              "first": "679419a6f238563a9f4e538f9b3783c3550429b55ce7f45cf0a33febabbf8d20",
+              "matched": true,
+              "replay": "3921dffe0ea1ab7e8a0d264d066113636297ddcd88f0c576ec835bfe6aaa4618"
+            },
+            "002826": {
+              "attempts": [
+                {
+                  "digest": "da653de131a7d72d81be80730ac47d894b1a98ef1dc4fc5f5f05f4b284e744af",
+                  "native_compute_skipped": false,
+                  "query_context": [
+                    "002826"
+                  ]
+                }
+              ],
+              "expected": "da653de131a7d72d81be80730ac47d894b1a98ef1dc4fc5f5f05f4b284e744af",
+              "first": "6fa2665d694e588b80c6165f8bb19558d01cc570101d953974994d4198458223",
+              "matched": true,
+              "replay": "da653de131a7d72d81be80730ac47d894b1a98ef1dc4fc5f5f05f4b284e744af"
+            }
+          },
+          "signed_order_permutation": {
+            "certificate_sha256": "95c9e0e814bf43b467c887d9f342cc63f2c961ca693d33f00b14f569130eafef",
+            "code": "000721",
+            "expected_input_sha256": "d334db07f1f623a90d0660fa4edc8588a50792e1fd612277aedf5cf5e55a2eff",
+            "reference_sha256": "dcb8bba686d3517c123800ac44b8e172f6d2a521fd92b434977a8957a44d5767"
+          }
+        },
+        "f40_edge_comparison": {
+          "artifact_sha256": "8cf9c01358b477390fd847e2d495c7c1fc3a85c89b8b3c6940b02e04bf873d3c",
+          "compared_edges": 2856614,
+          "compared_stocks": 2848,
+          "differing_stocks": 0,
+          "discrepancies": {},
+          "stocks_without_signed_edges": 0
+        },
+        "matching_counts_comparison": {
+          "compared_stocks": 2837,
+          "differing_stocks": 0,
+          "discrepancies": {},
+          "stocks_without_signed_counts": 0
+        },
+        "production_method_comparison": {
+          "compared_stocks": 2848,
+          "differing_stocks": 0,
+          "discrepancies": {},
+          "native_sha256": "2554888a94add39bc8933b847b70bb1af5ba0ed38d7e59c425df7f107373a51b",
+          "reference_artifact": {
+            "path": "/home/wangly/hdd-store/outputs/sirui/published/szse-model328-factor-bank/szse344-cpp-20261120-01a1f4b7/baseline-a-n02-extreme-native-r04/old256/days/2024-12-30/n02-extreme-reference-native-a-r04/acceptance.json",
+            "sha256": "737e3a88190d657516a27aba6b555cb66edc4e5a1d01561f9949dab0960b5c56"
+          },
+          "reference_sha256": "2554888a94add39bc8933b847b70bb1af5ba0ed38d7e59c425df7f107373a51b"
+        },
+        "order_maxima_comparison": {
+          "artifact_sha256": "7bd7f8966d8566d06a42254d062a70be8937886984a50100df848e299e6cce6a",
+          "compared_stocks": 2837,
+          "different_stocks": 0,
+          "discrepancies": {},
+          "stocks_without_signed_arrays": 0
+        },
+        "panel_differences": {
+          "cancel_buy": null,
+          "cancel_sell": null,
+          "depth": null,
+          "model344": null,
+          "old": null
+        }
+      },
+      "publication": {
+        "root": "/home/wangly/hdd-store/outputs/sirui/published/szse-model328-factor-bank/szse344-cpp-20261120-01a1f4b7/native-panel-n02-throughput-order-certificate-20261122-extreme",
+        "scope": "experiment_panels_and_retained_diagnostics",
+        "day_receipt_sha256": "24f1e49f909163e8f36533fb1ecf53eb8b63cda8e8229e57b4bf20f1431cc266",
+        "independent_readback_sha256": "24f1e49f909163e8f36533fb1ecf53eb8b63cda8e8229e57b4bf20f1431cc266",
+        "business_wall_seconds": 146.37012228742242,
+        "phase_seconds": {
+          "accepted_reader": 0.2578338384628296,
+          "day_commit": 0.3037523739039898,
+          "merge_and_readback": 0.572240961715579,
+          "run_identity": 0.10320309549570084,
+          "sources": 1.0292947851121426
+        }
+      },
+      "stage_totals_ns": {
+        "bbo_nanoseconds": 111093263969,
+        "impact_response_nanoseconds": 60696611340,
+        "f40_assignment_nanoseconds": 55768068802,
+        "f40_candidate_nanoseconds": 17920970636,
+        "f40_graph_nanoseconds": 4830109681,
+        "repost_nanoseconds": 43835835897,
+        "chain_nanoseconds": 12379340939,
+        "response_template_nanoseconds": 18578676773
+      },
+      "heavy_stock_001391": {
+        "bbo_nanoseconds": 103078312026,
+        "bbo_edges": 199063354,
+        "bbo_matches": 61733,
+        "impact_response_nanoseconds": 60354018490,
+        "f40_assignment_nanoseconds": 49901107177,
+        "f40_candidate_nanoseconds": 11759157039,
+        "f40_graph_nanoseconds": 4100880218,
+        "f40_positive_edges": 570171361,
+        "f40_matches": 115843,
+        "f40_max_component_edges": 503270910,
+        "repost_nanoseconds": 24417989444,
+        "chain_nanoseconds": 1410282455,
+        "response_template_nanoseconds": 6831134346
+      }
+    },
+    "cohort": {
+      "business_wall_seconds": 368.9048079084605,
+      "guard": "/home/wangly/hdd-store/outputs/sirui/algobench/reports/guard/n02-throughput-order-certificate-cohort_20261122T024213Z_7a6cd8881b6149058de916ccf0655969.json",
+      "resources": {
+        "average_effective_cores": 7.623555674944864,
+        "cpu_system_seconds": 185.930985,
+        "cpu_throttled_seconds": 0.113856,
+        "cpu_usage_seconds": 2824.443317,
+        "cpu_user_seconds": 2638.512332,
+        "io_read_bytes": 18538496,
+        "io_read_operations": 6348964,
+        "io_write_bytes": 202589,
+        "io_write_operations": 9856018,
+        "memory_current_end_bytes": 350285824,
+        "memory_peak_bytes": 15241232384,
+        "swap_peak_bytes": 0,
+        "wall_seconds": 370.4889735747129
+      },
+      "days": [
+        {
+          "accepted": true,
+          "begin_seconds": 0.0001748502254486084,
+          "build_revision": "483dba941b81876236e7c507a3c0ab70b9a63f65",
+          "case": "low",
+          "comparison": "/tmp/wangly-szse344-n02-20261121-01a1fa59-throughput-20261122-order-certificate/cohort/day-2024-01-23/comparison.json",
+          "comparison_complete_seconds": 12.611291227862239,
+          "comparison_sha256": "a7d7143debc7484b4f9652f39410fca54c0b95b082073d9b77a51a1b803ae62a",
+          "complete_seconds": 14.328286353498697,
+          "cpu_seconds": 88.610062,
+          "date": "2024-01-23",
+          "different_inputs": [],
+          "error": null,
+          "last_stock_ready_seconds": 10.187246574088931,
+          "memory_current_bytes": 1115918336,
+          "memory_peak_bytes": 2473295872,
+          "missing_f40": 2842,
+          "missing_maxima": 2836,
+          "opening_rows": 13506735,
+          "status": 0,
+          "stocks": 2842,
+          "swap_current_bytes": 0,
+          "full_publication_sha256": null
+        },
+        {
+          "accepted": true,
+          "begin_seconds": 14.373366691172123,
+          "build_revision": "483dba941b81876236e7c507a3c0ab70b9a63f65",
+          "case": "consecutive",
+          "comparison": "/tmp/wangly-szse344-n02-20261121-01a1fa59-throughput-20261122-order-certificate/cohort/day-2026-03-18/comparison.json",
+          "comparison_complete_seconds": 19.592859160155058,
+          "comparison_sha256": "eb26bbb89f9004a181cadd1977dc08df8388197abb52c5309ecb472128c73e86",
+          "complete_seconds": 20.596447080373764,
+          "cpu_seconds": 206.29193999999998,
+          "date": "2026-03-18",
+          "different_inputs": [],
+          "error": null,
+          "last_stock_ready_seconds": 18.177692491561174,
+          "memory_current_bytes": 1270026240,
+          "memory_peak_bytes": 5276065792,
+          "missing_f40": 2884,
+          "missing_maxima": 2877,
+          "opening_rows": 22964312,
+          "status": 0,
+          "stocks": 2884,
+          "swap_current_bytes": 0,
+          "full_publication_sha256": null
+        },
+        {
+          "accepted": true,
+          "begin_seconds": 35.02950635552406,
+          "build_revision": "483dba941b81876236e7c507a3c0ab70b9a63f65",
+          "case": "consecutive",
+          "comparison": "/tmp/wangly-szse344-n02-20261121-01a1fa59-throughput-20261122-order-certificate/cohort/day-2026-03-19/comparison.json",
+          "comparison_complete_seconds": 19.281275667250156,
+          "comparison_sha256": "c17f8c06e08d716e8b8091338254d5db91323d666cbfc6348aa5b64639f0410b",
+          "complete_seconds": 23.609183244407177,
+          "cpu_seconds": 219.01621999999998,
+          "date": "2026-03-19",
+          "different_inputs": [],
+          "error": null,
+          "last_stock_ready_seconds": 17.779872411862016,
+          "memory_current_bytes": 1401741312,
+          "memory_peak_bytes": 5603393536,
+          "missing_f40": 0,
+          "missing_maxima": 0,
+          "opening_rows": 24219485,
+          "status": 0,
+          "stocks": 2884,
+          "swap_current_bytes": 0,
+          "full_publication_sha256": "2722076ffa66e94606ccfc2573b149434596b5382fd95d8c7cbb9a911a289130"
+        },
+        {
+          "accepted": true,
+          "begin_seconds": 58.69149297662079,
+          "build_revision": "483dba941b81876236e7c507a3c0ab70b9a63f65",
+          "case": "consecutive",
+          "comparison": "/tmp/wangly-szse344-n02-20261121-01a1fa59-throughput-20261122-order-certificate/cohort/day-2026-03-20/comparison.json",
+          "comparison_complete_seconds": 20.57502747513354,
+          "comparison_sha256": "10f1d0239bf775d7c28e32c45a81ffd84d3f9eabb0ae59aca1999de7b7dc9098",
+          "complete_seconds": 21.520908445119858,
+          "cpu_seconds": 217.67478200000005,
+          "date": "2026-03-20",
+          "different_inputs": [],
+          "error": null,
+          "last_stock_ready_seconds": 19.206179240718484,
+          "memory_current_bytes": 1550446592,
+          "memory_peak_bytes": 5933109248,
+          "missing_f40": 2884,
+          "missing_maxima": 2880,
+          "opening_rows": 23073187,
+          "status": 0,
+          "stocks": 2884,
+          "swap_current_bytes": 0,
+          "full_publication_sha256": null
+        },
+        {
+          "accepted": false,
+          "begin_seconds": 80.26627736724913,
+          "build_revision": "483dba941b81876236e7c507a3c0ab70b9a63f65",
+          "case": "consecutive",
+          "comparison": "/tmp/wangly-szse344-n02-20261121-01a1fa59-throughput-20261122-order-certificate/cohort/day-2026-03-23/comparison.json",
+          "comparison_complete_seconds": 22.541470285505056,
+          "comparison_sha256": "5c55e44979c4573ba28b69a7402ab7c1f666cb5ddfb01694fe9d730593907ce1",
+          "complete_seconds": 23.617102211341262,
+          "cpu_seconds": 263.82734200000004,
+          "date": "2026-03-23",
+          "different_inputs": [
+            "002916"
+          ],
+          "error": null,
+          "last_stock_ready_seconds": 21.114454535767436,
+          "memory_current_bytes": 1449406464,
+          "memory_peak_bytes": 5933109248,
+          "missing_f40": 2884,
+          "missing_maxima": 2882,
+          "opening_rows": 30976512,
+          "status": 1,
+          "stocks": 2884,
+          "swap_current_bytes": 0,
+          "full_publication_sha256": null
+        },
+        {
+          "accepted": true,
+          "begin_seconds": 103.93732407875359,
+          "build_revision": "483dba941b81876236e7c507a3c0ab70b9a63f65",
+          "case": "high-rows",
+          "comparison": "/tmp/wangly-szse344-n02-20261121-01a1fa59-throughput-20261122-order-certificate/cohort/day-2026-04-08/comparison.json",
+          "comparison_complete_seconds": 30.76717246696353,
+          "comparison_sha256": "7a6171d92ce0d5b5b710798beb20f334dd4ea31adb039baf2ebaedbd450006f6",
+          "complete_seconds": 31.745889568701386,
+          "cpu_seconds": 286.399758,
+          "date": "2026-04-08",
+          "different_inputs": [],
+          "error": null,
+          "last_stock_ready_seconds": 29.278393052518368,
+          "memory_current_bytes": 1707544576,
+          "memory_peak_bytes": 5933109248,
+          "missing_f40": 2886,
+          "missing_maxima": 2882,
+          "opening_rows": 30431189,
+          "status": 0,
+          "stocks": 2886,
+          "swap_current_bytes": 0,
+          "full_publication_sha256": null
+        },
+        {
+          "accepted": true,
+          "begin_seconds": 135.74638735875487,
+          "build_revision": "483dba941b81876236e7c507a3c0ab70b9a63f65",
+          "case": "medium-tail",
+          "comparison": "/tmp/wangly-szse344-n02-20261121-01a1fa59-throughput-20261122-order-certificate/cohort/day-2026-03-10/comparison.json",
+          "comparison_complete_seconds": 61.658017948269844,
+          "comparison_sha256": "6f95dbe04fe4807fb1af089ebbd86eb1fd51f6383fb56c881fb75725aabce288",
+          "complete_seconds": 62.7742069568485,
+          "cpu_seconds": 311.54683,
+          "date": "2026-03-10",
+          "different_inputs": [],
+          "error": null,
+          "last_stock_ready_seconds": 59.734969299286604,
+          "memory_current_bytes": 1699401728,
+          "memory_peak_bytes": 7004409856,
+          "missing_f40": 2884,
+          "missing_maxima": 2879,
+          "opening_rows": 29321860,
+          "status": 0,
+          "stocks": 2884,
+          "swap_current_bytes": 0,
+          "full_publication_sha256": null
+        },
+        {
+          "accepted": true,
+          "begin_seconds": 198.58282156288624,
+          "build_revision": "483dba941b81876236e7c507a3c0ab70b9a63f65",
+          "case": "regular-holdout",
+          "comparison": "/tmp/wangly-szse344-n02-20261121-01a1fa59-throughput-20261122-order-certificate/cohort/day-2026-09-07/comparison.json",
+          "comparison_complete_seconds": 20.567385172471404,
+          "comparison_sha256": "6faabf599aaa350a3d1c9a7fbbbdbdb18d550066912b38d6dc9600fdec2c7c81",
+          "complete_seconds": 21.81285216845572,
+          "cpu_seconds": 224.22512600000005,
+          "date": "2026-09-07",
+          "different_inputs": [],
+          "error": null,
+          "last_stock_ready_seconds": 18.781052831560373,
+          "memory_current_bytes": 1787260928,
+          "memory_peak_bytes": 7004409856,
+          "missing_f40": 2900,
+          "missing_maxima": 2893,
+          "opening_rows": 23911898,
+          "status": 0,
+          "stocks": 2900,
+          "swap_current_bytes": 0,
+          "full_publication_sha256": null
+        },
+        {
+          "accepted": true,
+          "begin_seconds": 220.46217679604888,
+          "build_revision": "483dba941b81876236e7c507a3c0ab70b9a63f65",
+          "case": "high-tail",
+          "comparison": "/tmp/wangly-szse344-n02-20261121-01a1fa59-throughput-20261122-order-certificate/cohort/day-2026-01-23/comparison.json",
+          "comparison_complete_seconds": 55.315800193697214,
+          "comparison_sha256": "3d6e8dae037b40b6077b8e6d779021fdf2ef6db1b21f3e7dd8d2e085a7b80d83",
+          "complete_seconds": 56.35166823118925,
+          "cpu_seconds": 483.05966999999987,
+          "date": "2026-01-23",
+          "different_inputs": [],
+          "error": null,
+          "last_stock_ready_seconds": 53.775427889078856,
+          "memory_current_bytes": 1872310272,
+          "memory_peak_bytes": 15241232384,
+          "missing_f40": 2882,
+          "missing_maxima": 2879,
+          "opening_rows": 28810739,
+          "status": 0,
+          "stocks": 2882,
+          "swap_current_bytes": 0,
+          "full_publication_sha256": null
+        },
+        {
+          "accepted": true,
+          "begin_seconds": 276.87584153190255,
+          "build_revision": "483dba941b81876236e7c507a3c0ab70b9a63f65",
+          "case": "heavy-holdout",
+          "comparison": "/tmp/wangly-szse344-n02-20261121-01a1fa59-throughput-20261122-order-certificate/cohort/day-2026-10-13/comparison.json",
+          "comparison_complete_seconds": 90.77722623571754,
+          "comparison_sha256": "dcc3da073ae23cb098d50828f063f71728708bedc219251907a1b2b733ae9a64",
+          "complete_seconds": 91.96492582373321,
+          "cpu_seconds": 522.0290140000002,
+          "date": "2026-10-13",
+          "different_inputs": [],
+          "error": null,
+          "last_stock_ready_seconds": 89.10058402642608,
+          "memory_current_bytes": 1962082304,
+          "memory_peak_bytes": 15241232384,
+          "missing_f40": 2906,
+          "missing_maxima": 2897,
+          "opening_rows": 23274925,
+          "status": 0,
+          "stocks": 2906,
+          "swap_current_bytes": 0,
+          "full_publication_sha256": null
+        }
+      ]
+    },
+    "recovery_four_stock": {
+      "revision": "483dba941b81876236e7c507a3c0ab70b9a63f65",
+      "inject": {
+        "guard": "/home/wangly/hdd-store/outputs/sirui/algobench/reports/guard/n02-throughput-order-certificate-recovery-inject-r01_20261122T025046Z_6996bcf9cda84690b72aa03798b5e839.json",
+        "exit_code": 1,
+        "resources": {
+          "average_effective_cores": 1.0128203827230375,
+          "cpu_system_seconds": 2.83622,
+          "cpu_throttled_seconds": 0,
+          "cpu_usage_seconds": 16.84111,
+          "cpu_user_seconds": 14.00489,
+          "io_read_bytes": 73728,
+          "io_read_operations": 16077,
+          "io_write_bytes": 1533,
+          "io_write_operations": 7396,
+          "memory_current_end_bytes": 24821760,
+          "memory_peak_bytes": 5178159104,
+          "swap_peak_bytes": 0,
+          "wall_seconds": 16.627933528274298
+        }
+      },
+      "resume": {
+        "guard": "/home/wangly/hdd-store/outputs/sirui/algobench/reports/guard/n02-throughput-order-certificate-recovery-resume-r01_20261122T025103Z_64742fca53734256bd320f39987958c9.json",
+        "exit_code": 0,
+        "resources": {
+          "average_effective_cores": 1.219369410531295,
+          "cpu_system_seconds": 2.843184,
+          "cpu_throttled_seconds": 0,
+          "cpu_usage_seconds": 20.89235,
+          "cpu_user_seconds": 18.049167,
+          "io_read_bytes": 0,
+          "io_read_operations": 15218,
+          "io_write_bytes": 1506,
+          "io_write_operations": 14482,
+          "memory_current_end_bytes": 30097408,
+          "memory_peak_bytes": 5169356800,
+          "swap_peak_bytes": 0,
+          "wall_seconds": 17.133733075112104
+        }
+      },
+      "readback": {
+        "guard": "/home/wangly/hdd-store/outputs/sirui/algobench/reports/guard/n02-throughput-order-certificate-recovery-readback-r01_20261122T025121Z_c761902b22a745ee9d4c51bd10685a04.json",
+        "exit_code": 0,
+        "resources": {
+          "average_effective_cores": 0.9271797603926178,
+          "cpu_system_seconds": 2.095925,
+          "cpu_throttled_seconds": 0,
+          "cpu_usage_seconds": 15.946708,
+          "cpu_user_seconds": 13.850783,
+          "io_read_bytes": 0,
+          "io_read_operations": 8872,
+          "io_write_bytes": 1509,
+          "io_write_operations": 8255,
+          "memory_current_end_bytes": 22335488,
+          "memory_peak_bytes": 5061652480,
+          "swap_peak_bytes": 0,
+          "wall_seconds": 17.199154555797577
+        }
+      },
+      "resume_wall_seconds": 17.133733075112104,
+      "comparison": {
+        "path": "/tmp/wangly-szse344-n02-20261121-01a1fa59-throughput-20261122-order-certificate/cohort/recovery-summary.json",
+        "sha256": "5d60c73e60d2dd55af19bab8052c47e93e3f52efafc344cff5a66cc10ac73cd6"
+      },
+      "panel_sha256": "cf1c89b2bfda36d980ce6bc1907f323b6cc52b3912cc8c488e7b9a2b1d49f2d7",
+      "readback_checkpoints": {
+        "identity": "6893321bfddf45af0859aad3c959d0092595e37daeb11a1182036df3051b4341",
+        "newly_scored": 0,
+        "reused": 4
+      },
+      "readback_queries": 0,
+      "resume_checkpoints": {
+        "identity": "6893321bfddf45af0859aad3c959d0092595e37daeb11a1182036df3051b4341",
+        "newly_scored": 2,
+        "reused": 2
+      }
+    }
+  },
+  "candidate_forecast": {
+    "revision": "483dba941b81876236e7c507a3c0ab70b9a63f65",
+    "days": 683,
+    "reference_day_count": 10,
+    "historic_all_days_signed": false,
+    "assumptions": {
+      "publication_same_version_median_s": 2.4252933226525784,
+      "publication_same_version_maximum_s": 3.260340292006731,
+      "observed_publication_seconds": [
+        2.4252933226525784,
+        2.3549807611852884,
+        3.260340292006731
+      ],
+      "independent_full_extreme_readback": 149.4123520758003,
+      "extreme_diagnostic_used": false,
+      "protection_pause_s": 2700,
+      "recovery_four_stock_source": "483dba941b81876236e7c507a3c0ab70b9a63f65",
+      "recovery_four_stock_extra_s": 17.133733075112104
+    },
+    "batch_observed": 368.9048079084605,
+    "batch_published": 1,
+    "diagnostic_acceptance_count": 9,
+    "point_h": 4.924328279254327,
+    "conservative_h": 5.683736593775019,
+    "conservative_excluding_unmatched_cohort_tail_anchors_h": 5.683736593775019,
+    "one_protection_pause_h": 6.433736593775019,
+    "one_additional_storage_stall_h": 5.693942054805017,
+    "with_protection_and_four_stock_recovery_h": 6.438495964073661,
+    "upper_gap_hours": 3.683736593775019,
+    "ideal_16_core_ordinary_h": 2.100261926835133,
+    "tail_bins": {
+      "3": {
+        "days": 388,
+        "base_point_seconds": 7361.021216514199,
+        "tail_point_seconds": 0,
+        "tail_upper_seconds": 0
+      },
+      "10": {
+        "days": 214,
+        "base_point_seconds": 5449.968532621737,
+        "tail_point_seconds": 0,
+        "tail_upper_seconds": 0
+      },
+      "30": {
+        "days": 62,
+        "base_point_seconds": 1670.0118293358892,
+        "tail_point_seconds": 1900.7502467258796,
+        "tail_upper_seconds": 2154.2690182697265
+      },
+      "100": {
+        "days": 16,
+        "base_point_seconds": 460.5993049749779,
+        "tail_point_seconds": 557.1438907660229,
+        "tail_upper_seconds": 591.0259872578753
+      },
+      "300": {
+        "days": 2,
+        "base_point_seconds": 62.93829779225429,
+        "tail_point_seconds": 115.71244425159487,
+        "tail_upper_seconds": 139.66373986910872
+      },
+      "10000": {
+        "days": 1,
+        "base_point_seconds": 21.52849665423779,
+        "tail_point_seconds": 124.4716072794989,
+        "tail_upper_seconds": 124.4716072794989
+      }
+    },
+    "tail_anchors": [
+      [
+        10,
+        0
+      ],
+      [
+        13.285719,
+        34.7462744882214
+      ],
+      [
+        84.423889,
+        34.7462744882214
+      ],
+      [
+        194.709104,
+        69.83186993455436
+      ],
+      [
+        692.866228,
+        124.4716072794989
+      ]
+    ],
+    "ordinary_residuals": {
+      "2024-01-23": 1.7177860159506437,
+      "2026-03-18": -1.2338065959530944,
+      "2026-03-19": -2.7050206884548516,
+      "2026-03-20": -0.4154824209713084,
+      "2026-04-08": 2.636523689428607,
+      "2026-09-07": -0.941159166654149
+    },
+    "holdouts": [
+      {
+        "accepted": true,
+        "begin_seconds": 198.58282156288624,
+        "build_revision": "483dba941b81876236e7c507a3c0ab70b9a63f65",
+        "case": "regular-holdout",
+        "comparison": "/tmp/wangly-szse344-n02-20261121-01a1fa59-throughput-20261122-order-certificate/cohort/day-2026-09-07/comparison.json",
+        "comparison_complete_seconds": 20.567385172471404,
+        "comparison_sha256": "6faabf599aaa350a3d1c9a7fbbbdbdb18d550066912b38d6dc9600fdec2c7c81",
+        "complete_seconds": 21.81285216845572,
+        "cpu_seconds": 224.22512600000005,
+        "date": "2026-09-07",
+        "different_inputs": [],
+        "error": null,
+        "last_stock_ready_seconds": 18.781052831560373,
+        "memory_current_bytes": 1787260928,
+        "memory_peak_bytes": 7004409856,
+        "missing_f40": 2900,
+        "missing_maxima": 2893,
+        "opening_rows": 23911898,
+        "publication": null,
+        "status": 0,
+        "stocks": 2900,
+        "swap_current_bytes": 0,
+        "historical_row_delta": 0
+      },
+      {
+        "accepted": true,
+        "begin_seconds": 276.87584153190255,
+        "build_revision": "483dba941b81876236e7c507a3c0ab70b9a63f65",
+        "case": "heavy-holdout",
+        "comparison": "/tmp/wangly-szse344-n02-20261121-01a1fa59-throughput-20261122-order-certificate/cohort/day-2026-10-13/comparison.json",
+        "comparison_complete_seconds": 90.77722623571754,
+        "comparison_sha256": "dcc3da073ae23cb098d50828f063f71728708bedc219251907a1b2b733ae9a64",
+        "complete_seconds": 91.96492582373321,
+        "cpu_seconds": 522.0290140000002,
+        "date": "2026-10-13",
+        "different_inputs": [],
+        "error": null,
+        "last_stock_ready_seconds": 89.10058402642608,
+        "memory_current_bytes": 1962082304,
+        "memory_peak_bytes": 15241232384,
+        "missing_f40": 2906,
+        "missing_maxima": 2897,
+        "opening_rows": 23274925,
+        "publication": null,
+        "status": 0,
+        "stocks": 2906,
+        "swap_current_bytes": 0,
+        "historical_row_delta": 0
+      }
+    ],
+    "holdout_checks": [
+      {
+        "date": "2026-09-07",
+        "opening_rows": 23911898,
+        "historical_agreement": true,
+        "complete_publication": false,
+        "observed_prepublication_seconds": 21.81285216845572,
+        "predicted_prepublication_seconds": 22.75401133510987,
+        "residual_seconds": -0.941159166654149
+      },
+      {
+        "date": "2026-10-13",
+        "opening_rows": 23274925,
+        "historical_agreement": true,
+        "complete_publication": false,
+        "observed_prepublication_seconds": 91.96492582373321,
+        "predicted_prepublication_seconds": 73.14279033663985,
+        "residual_seconds": 18.822135487093362
+      }
+    ],
+    "ordinary_model": {
+      "wall_seconds_intercept": -0.55658940565473,
+      "wall_seconds_per_million_rows": 0.9748536373300271,
+      "cpu_seconds_intercept": -65.20082719386954,
+      "cpu_seconds_per_million_rows": 11.769324232647463,
+      "maximum_absolute_residual_seconds": 2.7050206884548516,
+      "gap_median_seconds": 0.05969258397817612,
+      "gap_maximum_seconds": 0.06650306470692158
+    }
+  },
+  "candidate_independent_bbo": {
+    "guard": "/home/wangly/hdd-store/outputs/sirui/algobench/reports/guard/n02-throughput-order-certificate-independent-001391_20261122T024833Z_0280f51b386f439c8a1f7cdc569067d8.json",
+    "exit_code": 0,
+    "resources": {
+      "average_effective_cores": 5.473492154291156,
+      "cpu_system_seconds": 19.631834,
+      "cpu_throttled_seconds": 0,
+      "cpu_usage_seconds": 626.30529,
+      "cpu_user_seconds": 606.673456,
+      "io_read_bytes": 3719168,
+      "io_read_operations": 85724,
+      "io_write_bytes": 8970,
+      "io_write_operations": 79800,
+      "memory_current_end_bytes": 26497024,
+      "memory_peak_bytes": 12642791424,
+      "swap_peak_bytes": 0,
+      "wall_seconds": 114.42517360858619
+    },
+    "path": "/tmp/wangly-szse344-n02-20261121-01a1fa59-throughput-20261122-order-certificate/independent-001391-r01/comparison.json",
+    "sha256": "025e03103197726f6337aed09a1265f9edd0dbedd25371b8cb9d7ce6f7744fc5",
+    "code": "001391",
+    "comparison_input_sha256": "5bf3fe9cd516a56336227808113fb780c96b26600358dde0fad30747061cee83",
+    "day": "2024-12-30",
+    "edges": {
+      "0": 119653228,
+      "1": 79410126
+    },
+    "expected_input": {
+      "cancel": {
+        "columns": [
+          "seq",
+          "channel_no",
+          "code",
+          "qty",
+          "data_time",
+          "side",
+          "order_id"
+        ],
+        "dtypes": {
+          "channel_no": "int32",
+          "code": "string",
+          "data_time": "datetime64[ns]",
+          "order_id": "int64",
+          "qty": "int64",
+          "seq": "int64",
+          "side": "object"
+        },
+        "null_mask_sha256": "1ef94110522fc88da3d752db71e557518c05120780a6dcbafc11b445d8a6e1a6",
+        "rows": 237188,
+        "schema_version": "formal-exactness-identity-v1",
+        "values_sha256": "49c89eebc794f0e23d31197c333b7afc741821c2e40f1872d0cb0e4ca37c6d37"
+      },
+      "order": {
+        "columns": [
+          "seq",
+          "channel_no",
+          "code",
+          "qty",
+          "price",
+          "data_time",
+          "side",
+          "order_id",
+          "ord_type"
+        ],
+        "dtypes": {
+          "channel_no": "int32",
+          "code": "string",
+          "data_time": "datetime64[ns]",
+          "ord_type": "object",
+          "order_id": "int64",
+          "price": "float64",
+          "qty": "int64",
+          "seq": "int64",
+          "side": "object"
+        },
+        "null_mask_sha256": "bc9aca7e26bce16937d3833668b355f503e4d41e632533a704d86ada6b18649f",
+        "rows": 683615,
+        "schema_version": "formal-exactness-identity-v1",
+        "values_sha256": "b1aa8aa2361b2679485c5a6eb2d85a7c331f4847bc090cb93e8cc0a5647c6c3f"
+      },
+      "trade": {
+        "columns": [
+          "seq",
+          "channel_no",
+          "code",
+          "qty",
+          "price",
+          "data_time",
+          "side",
+          "bid_id",
+          "ask_id"
+        ],
+        "dtypes": {
+          "ask_id": "int64",
+          "bid_id": "int64",
+          "channel_no": "int32",
+          "code": "string",
+          "data_time": "datetime64[ns]",
+          "price": "float64",
+          "qty": "int64",
+          "seq": "int64",
+          "side": "object"
+        },
+        "null_mask_sha256": "9eff209a75faab577196d67ec01b271e9f989f82e164a193037af410e9b0f2dc",
+        "rows": 332076,
+        "schema_version": "formal-exactness-identity-v1",
+        "values_sha256": "7a35f981d617362e3d30a877f6e66ab4334f2241364f532fe84866e66114ddf3"
+      }
+    },
+    "input_retries": 0,
+    "matches": 61733,
+    "native_output_sha256": "a83e1ee9bbef6b259eae1b16daf92a7a35b2c80c5a25dea32e86a71c34bfcae2",
+    "native_seconds": 105.36776490695775,
+    "passed": true,
+    "query_count": 3,
+    "revision": "483dba941b81876236e7c507a3c0ab70b9a63f65",
+    "schema_version": "szse344-independent-bbo-side-exactness-v1",
+    "scope": "complete_selected_bbo_edges",
+    "side_receipts": [
+      {
+        "factor": 1,
+        "key": "fe33e87665bbabf0aad7b52c19b42b6066f09c453a0eb3e70ef618cea050a0ff",
+        "matches": 14121,
+        "parquet_sha256": "0c65a0ce0142a0f8db3fa9b8dbfe81c3264173b40a8f2c19b481bf19b713478f",
+        "receipt_sha256": "d04dbda124ec149e14e7a05881f24b3399b555c37c7f4ac21b5a07be87bd7aa0",
+        "side": "B",
+        "source_identity": "43b27db1c15a81c756645c98a3e9ca43f4c551509ddb4be5e2bd7af31fec376b"
+      },
+      {
+        "factor": 1,
+        "key": "173201a93dcb1928a6622b20f738b0ce9b9e0adcf471e9c4633b319e5dad1812",
+        "matches": 16482,
+        "parquet_sha256": "92c84478e686b18be8fb23f219b69019e007dee0c381f790360c9998637543b4",
+        "receipt_sha256": "4ed805196dbdb88a49d550c0e25102f815964cd546aa14e826368125a691292c",
+        "side": "S",
+        "source_identity": "43b27db1c15a81c756645c98a3e9ca43f4c551509ddb4be5e2bd7af31fec376b"
+      },
+      {
+        "factor": 0,
+        "key": "8fa2ab0d6f1e009a8ffc4f1527f1a51b28e0bdcdfd56e70c8604380e617f2959",
+        "matches": 16410,
+        "parquet_sha256": "38bda3ec48e4c79d2ea2d94113d82a69bc68a157d7f4497b2b9a0f7b30062c6e",
+        "receipt_sha256": "fc34e5c9778957a1077d41add2e0e0e5537c3ce21791a13365d184c6bebeeadb",
+        "side": "B",
+        "source_identity": "43b27db1c15a81c756645c98a3e9ca43f4c551509ddb4be5e2bd7af31fec376b"
+      },
+      {
+        "factor": 0,
+        "key": "44d4a2c4fa7f05ca55df88f095b3832b46d9bde57b88b5643817e71a2ad50141",
+        "matches": 14720,
+        "parquet_sha256": "5650ef49e2faf84f70896fa6d3b8d14aaca1b7db10b1abf79bd14c492e08bfb2",
+        "receipt_sha256": "c7cb8c38d2255532c13cc189df34d9cdfe4a07d4e7a7d439f5c54bf628437db4",
+        "side": "S",
+        "source_identity": "43b27db1c15a81c756645c98a3e9ca43f4c551509ddb4be5e2bd7af31fec376b"
+      }
+    ],
+    "wall_seconds": 112.67031193710864
+  },
+  "candidate_order_permutation_replay": {
+    "guard": "/home/wangly/hdd-store/outputs/sirui/algobench/reports/guard/n02-throughput-order-certificate-000721-replay_20261122T025028Z_b97d364dfb1e4cd3b14c88d4b4c0d11a.json",
+    "exit_code": 0,
+    "resources": {
+      "average_effective_cores": 0.9638010487337954,
+      "cpu_system_seconds": 3.141411,
+      "cpu_throttled_seconds": 0,
+      "cpu_usage_seconds": 16.522395,
+      "cpu_user_seconds": 13.380984,
+      "io_read_bytes": 278528,
+      "io_read_operations": 11453,
+      "io_write_bytes": 1516,
+      "io_write_operations": 9760,
+      "memory_current_end_bytes": 28594176,
+      "memory_peak_bytes": 4911976448,
+      "swap_peak_bytes": 0,
+      "wall_seconds": 17.142951879650354
+    },
+    "path": "/tmp/wangly-szse344-n02-20261121-01a1fa59-throughput-20261122-order-certificate/000721-replay/comparison.json",
+    "sha256": "d86f7ad8341a7b502a7d3c60e112194a6a69b9aaea4d01081b630e1e012b78ac",
+    "accepted": true,
+    "scope": "sample",
+    "revision": "483dba941b81876236e7c507a3c0ab70b9a63f65",
+    "input_retries": {
+      "budget": 1,
+      "first_pass_differences": [
+        "000721"
+      ],
+      "maximum_rounds": 2,
+      "query_count": 6,
+      "retried": {
+        "000721": {
+          "attempts": [
+            {
+              "digest": "c2af4da64556a532490853e0b89b38a46249077436db2258b195f5cd36d3a289",
+              "native_compute_skipped": true,
+              "query_context": [
+                "000721"
+              ]
+            },
+            {
+              "digest": "d334db07f1f623a90d0660fa4edc8588a50792e1fd612277aedf5cf5e55a2eff",
+              "input_order_recovery": {
+                "certificate_sha256": "95c9e0e814bf43b467c887d9f342cc63f2c961ca693d33f00b14f569130eafef",
+                "original_sha256": "c2af4da64556a532490853e0b89b38a46249077436db2258b195f5cd36d3a289"
+              },
+              "native_compute_skipped": false,
+              "query_context": [
+                "000721"
+              ]
+            }
+          ],
+          "expected": "d334db07f1f623a90d0660fa4edc8588a50792e1fd612277aedf5cf5e55a2eff",
+          "first": "c2af4da64556a532490853e0b89b38a46249077436db2258b195f5cd36d3a289",
+          "matched": true,
+          "replay": "d334db07f1f623a90d0660fa4edc8588a50792e1fd612277aedf5cf5e55a2eff"
+        }
+      },
+      "signed_order_permutation": {
+        "certificate_sha256": "95c9e0e814bf43b467c887d9f342cc63f2c961ca693d33f00b14f569130eafef",
+        "code": "000721",
+        "expected_input_sha256": "d334db07f1f623a90d0660fa4edc8588a50792e1fd612277aedf5cf5e55a2eff",
+        "reference_sha256": "dcb8bba686d3517c123800ac44b8e172f6d2a521fd92b434977a8957a44d5767"
+      }
+    },
+    "recovery": {
+      "certificate_sha256": "95c9e0e814bf43b467c887d9f342cc63f2c961ca693d33f00b14f569130eafef",
+      "original_sha256": "c2af4da64556a532490853e0b89b38a46249077436db2258b195f5cd36d3a289"
+    }
+  },
+  "signed_order_permutation": {
+    "expected_input_sha256": "d334db07f1f623a90d0660fa4edc8588a50792e1fd612277aedf5cf5e55a2eff",
+    "path": "/home/wangly/hdd-store/outputs/sirui/published/szse-model328-factor-bank/szse344-cpp-20261120-01a1f4b7/native-diagnostic-n02-000721-signed-order-permutation-20261122.json",
+    "reference_sha256": "dcb8bba686d3517c123800ac44b8e172f6d2a521fd92b434977a8957a44d5767",
+    "sha256": "95c9e0e814bf43b467c887d9f342cc63f2c961ca693d33f00b14f569130eafef"
+  },
+  "comparison_candidate": {
+    "revision": "8355b764c344ff82523686fb73f861af16475624",
+    "p75": [
+      {
+        "date": "2026-03-19",
+        "revision": "8355b764c344ff82523686fb73f861af16475624",
+        "accepted": true,
+        "resources": {
+          "average_effective_cores": 8.718283106884083,
+          "cpu_system_seconds": 17.99659,
+          "cpu_throttled_seconds": 0.059807,
+          "cpu_usage_seconds": 219.337285,
+          "cpu_user_seconds": 201.340695,
+          "io_read_bytes": 1966080,
+          "io_read_operations": 631422,
+          "io_write_bytes": 83577,
+          "io_write_operations": 1052370,
+          "memory_current_end_bytes": 66781184,
+          "memory_peak_bytes": 5068443648,
+          "swap_peak_bytes": 0,
+          "wall_seconds": 25.158311827108264
+        },
+        "guard": "/home/wangly/hdd-store/outputs/sirui/algobench/reports/guard/n02-throughput-balanced-p75-r01_20261122T022657Z_cbc8f8aa54c24332bff1b80de4a4f319.json",
+        "comparison": {
+          "path": "/tmp/wangly-szse344-n02-20261121-01a1fa59-throughput-20261122-balanced/p75-r01/comparison.json",
+          "sha256": "796bb73cb769b6f5b2263679c183abcc0bae236b3fbc4470ef90eaaea77b819e",
+          "complete_seconds": 19.493861040100455,
+          "last_stock_ready_seconds": 17.810380317270756,
+          "full_scientific_audits": true,
+          "different_inputs": [],
+          "input_retries": {
+            "budget": 4,
+            "first_pass_differences": [],
+            "maximum_rounds": 2,
+            "query_count": 0,
+            "retried": {}
+          },
+          "f40_edge_comparison": {
+            "artifact_sha256": "40f3637240d3b949e2c4e6a21c43cd4dd5d00611b86b60b89b8d6ccba9b2e325",
+            "compared_edges": 3527548,
+            "compared_stocks": 2884,
+            "differing_stocks": 0,
+            "discrepancies": {},
+            "stocks_without_signed_edges": 0
+          },
+          "matching_counts_comparison": {
+            "compared_stocks": 2878,
+            "differing_stocks": 0,
+            "discrepancies": {},
+            "stocks_without_signed_counts": 0
+          },
+          "production_method_comparison": {
+            "compared_stocks": 2884,
+            "differing_stocks": 0,
+            "discrepancies": {},
+            "native_sha256": "9fadc2a709211a90b8d774bfaa6e770801f2f14f583c40f6c3be46e920c1bbd1",
+            "reference_artifact": {
+              "path": "/home/wangly/hdd-store/outputs/sirui/published/szse-model328-factor-bank/szse344-cpp-20261120-01a1f4b7/baseline-a-r02/old256/days/2026-03-19/szse344-cpp-baseline-a-r02/acceptance.json",
+              "sha256": "d74806f80958dfb55446b0df52b65ce74999458a32c56f7feda3d0db0397b764"
+            },
+            "reference_sha256": "9fadc2a709211a90b8d774bfaa6e770801f2f14f583c40f6c3be46e920c1bbd1"
+          },
+          "order_maxima_comparison": {
+            "artifact_sha256": "c05f24ddbcea64381a71ee3c244b13cb546454ae4b49ee487176dc8c75c1bb3b",
+            "compared_stocks": 2878,
+            "different_stocks": 0,
+            "discrepancies": {},
+            "stocks_without_signed_arrays": 0
+          },
+          "panel_differences": {
+            "cancel_buy": null,
+            "cancel_sell": null,
+            "depth": null,
+            "model344": null,
+            "old": null
+          }
+        },
+        "publication": {
+          "root": "/home/wangly/hdd-store/outputs/sirui/published/szse-model328-factor-bank/szse344-cpp-20261120-01a1f4b7/native-panel-n02-throughput-balanced-20261122-p75-r01",
+          "scope": "experiment_panels_and_retained_diagnostics",
+          "day_receipt_sha256": "eb3e79710f476bea5dc16f85f6adda27b1a3ca158a9cd5440650067ca9f28db4",
+          "independent_readback_sha256": "eb3e79710f476bea5dc16f85f6adda27b1a3ca158a9cd5440650067ca9f28db4",
+          "business_wall_seconds": 21.919309724122286,
+          "phase_seconds": {
+            "accepted_reader": 0.26359569653868675,
+            "day_commit": 0.31886272318661213,
+            "merge_and_readback": 0.502193383872509,
+            "run_identity": 0.10292261652648449,
+            "sources": 1.0509542562067509
+          }
+        },
+        "stage_totals_ns": {
+          "bbo_nanoseconds": 28031235440,
+          "impact_response_nanoseconds": 4649713089,
+          "f40_assignment_nanoseconds": 14013181348,
+          "f40_candidate_nanoseconds": 10913589558,
+          "f40_graph_nanoseconds": 1485528327,
+          "repost_nanoseconds": 40519156416,
+          "chain_nanoseconds": 15048877770,
+          "response_template_nanoseconds": 19227883109
+        },
+        "heavy_stock_001391": {
+          "bbo_nanoseconds": 231876,
+          "bbo_edges": 2,
+          "bbo_matches": 2,
+          "impact_response_nanoseconds": 290,
+          "f40_assignment_nanoseconds": 382420,
+          "f40_candidate_nanoseconds": 739169,
+          "f40_graph_nanoseconds": 47821,
+          "f40_positive_edges": 2980,
+          "f40_matches": 236,
+          "f40_max_component_edges": 1365,
+          "repost_nanoseconds": 1052657,
+          "chain_nanoseconds": 1094769,
+          "response_template_nanoseconds": 1179950
+        }
+      },
+      {
+        "date": "2026-03-19",
+        "revision": "8355b764c344ff82523686fb73f861af16475624",
+        "accepted": true,
+        "resources": {
+          "average_effective_cores": 8.253420679920092,
+          "cpu_system_seconds": 19.781284,
+          "cpu_throttled_seconds": 0.35248,
+          "cpu_usage_seconds": 224.221372,
+          "cpu_user_seconds": 204.440089,
+          "io_read_bytes": 0,
+          "io_read_operations": 638244,
+          "io_write_bytes": 1656,
+          "io_write_operations": 1045158,
+          "memory_current_end_bytes": 64565248,
+          "memory_peak_bytes": 5361332224,
+          "swap_peak_bytes": 0,
+          "wall_seconds": 27.167083891108632
+        },
+        "guard": "/home/wangly/hdd-store/outputs/sirui/algobench/reports/guard/n02-throughput-balanced-p75-r02_20261122T022723Z_8991f050af694fe880e38dfe6342fc9b.json",
+        "comparison": {
+          "path": "/tmp/wangly-szse344-n02-20261121-01a1fa59-throughput-20261122-balanced/p75-r02/comparison.json",
+          "sha256": "6549fa6afc84307722b235c26577168dab88bb690ac82c5e34fe2c7b67abcdd4",
+          "complete_seconds": 21.47521088644862,
+          "last_stock_ready_seconds": 19.082174997776747,
+          "full_scientific_audits": true,
+          "different_inputs": [],
+          "input_retries": {
+            "budget": 4,
+            "first_pass_differences": [],
+            "maximum_rounds": 2,
+            "query_count": 0,
+            "retried": {}
+          },
+          "f40_edge_comparison": {
+            "artifact_sha256": "40f3637240d3b949e2c4e6a21c43cd4dd5d00611b86b60b89b8d6ccba9b2e325",
+            "compared_edges": 3527548,
+            "compared_stocks": 2884,
+            "differing_stocks": 0,
+            "discrepancies": {},
+            "stocks_without_signed_edges": 0
+          },
+          "matching_counts_comparison": {
+            "compared_stocks": 2878,
+            "differing_stocks": 0,
+            "discrepancies": {},
+            "stocks_without_signed_counts": 0
+          },
+          "production_method_comparison": {
+            "compared_stocks": 2884,
+            "differing_stocks": 0,
+            "discrepancies": {},
+            "native_sha256": "9fadc2a709211a90b8d774bfaa6e770801f2f14f583c40f6c3be46e920c1bbd1",
+            "reference_artifact": {
+              "path": "/home/wangly/hdd-store/outputs/sirui/published/szse-model328-factor-bank/szse344-cpp-20261120-01a1f4b7/baseline-a-r02/old256/days/2026-03-19/szse344-cpp-baseline-a-r02/acceptance.json",
+              "sha256": "d74806f80958dfb55446b0df52b65ce74999458a32c56f7feda3d0db0397b764"
+            },
+            "reference_sha256": "9fadc2a709211a90b8d774bfaa6e770801f2f14f583c40f6c3be46e920c1bbd1"
+          },
+          "order_maxima_comparison": {
+            "artifact_sha256": "c05f24ddbcea64381a71ee3c244b13cb546454ae4b49ee487176dc8c75c1bb3b",
+            "compared_stocks": 2878,
+            "different_stocks": 0,
+            "discrepancies": {},
+            "stocks_without_signed_arrays": 0
+          },
+          "panel_differences": {
+            "cancel_buy": null,
+            "cancel_sell": null,
+            "depth": null,
+            "model344": null,
+            "old": null
+          }
+        },
+        "publication": {
+          "root": "/home/wangly/hdd-store/outputs/sirui/published/szse-model328-factor-bank/szse344-cpp-20261120-01a1f4b7/native-panel-n02-throughput-balanced-20261122-p75-r02",
+          "scope": "experiment_panels_and_retained_diagnostics",
+          "day_receipt_sha256": "408af31093c7b382d7008578384e438e23d3ebecab90bed47e98b63e6b9b52f1",
+          "independent_readback_sha256": "408af31093c7b382d7008578384e438e23d3ebecab90bed47e98b63e6b9b52f1",
+          "business_wall_seconds": 23.692289592698216,
+          "phase_seconds": {
+            "accepted_reader": 0.27332918532192707,
+            "day_commit": 0.27554106898605824,
+            "merge_and_readback": 0.41627360321581364,
+            "run_identity": 0.1424537245184183,
+            "sources": 0.9168843533843756
+          }
+        },
+        "stage_totals_ns": {
+          "bbo_nanoseconds": 28663312690,
+          "impact_response_nanoseconds": 4954717943,
+          "f40_assignment_nanoseconds": 13937972957,
+          "f40_candidate_nanoseconds": 11090900349,
+          "f40_graph_nanoseconds": 1547491061,
+          "repost_nanoseconds": 41355940141,
+          "chain_nanoseconds": 15849838404,
+          "response_template_nanoseconds": 19644579343
+        },
+        "heavy_stock_001391": {
+          "bbo_nanoseconds": 205725,
+          "bbo_edges": 2,
+          "bbo_matches": 2,
+          "impact_response_nanoseconds": 210,
+          "f40_assignment_nanoseconds": 311128,
+          "f40_candidate_nanoseconds": 685178,
+          "f40_graph_nanoseconds": 35881,
+          "f40_positive_edges": 2980,
+          "f40_matches": 236,
+          "f40_max_component_edges": 1365,
+          "repost_nanoseconds": 1105139,
+          "chain_nanoseconds": 1169789,
+          "response_template_nanoseconds": 985136
+        }
+      }
+    ],
+    "p75_trace": {
+      "date": "2026-03-19",
+      "revision": "8355b764c344ff82523686fb73f861af16475624",
+      "accepted": true,
+      "resources": {
+        "average_effective_cores": 8.80707688610237,
+        "cpu_system_seconds": 15.550374,
+        "cpu_throttled_seconds": 0,
+        "cpu_usage_seconds": 213.12189,
+        "cpu_user_seconds": 197.571516,
+        "io_read_bytes": 0,
+        "io_read_operations": 691008,
+        "io_write_bytes": 1743,
+        "io_write_operations": 1150596,
+        "memory_current_end_bytes": 62377984,
+        "memory_peak_bytes": 5675171840,
+        "swap_peak_bytes": 0,
+        "wall_seconds": 24.198936009779572
+      },
+      "guard": "/home/wangly/hdd-store/outputs/sirui/algobench/reports/guard/n02-throughput-balanced-p75-trace_20261122T022750Z_3e130b0d8809439aaecdf552e73be2bf.json",
+      "comparison": {
+        "path": "/tmp/wangly-szse344-n02-20261121-01a1fa59-throughput-20261122-balanced/p75-trace/comparison.json",
+        "sha256": "3fd9e929205f347175e47f09e10aee45586696b9c3330c4746bcd5696533b261",
+        "complete_seconds": 18.5939672999084,
+        "last_stock_ready_seconds": 16.991103421896696,
+        "full_scientific_audits": true,
+        "different_inputs": [],
+        "input_retries": {
+          "budget": 4,
+          "first_pass_differences": [],
+          "maximum_rounds": 2,
+          "query_count": 0,
+          "retried": {}
+        },
+        "f40_edge_comparison": {
+          "artifact_sha256": "40f3637240d3b949e2c4e6a21c43cd4dd5d00611b86b60b89b8d6ccba9b2e325",
+          "compared_edges": 3527548,
+          "compared_stocks": 2884,
+          "differing_stocks": 0,
+          "discrepancies": {},
+          "stocks_without_signed_edges": 0
+        },
+        "matching_counts_comparison": {
+          "compared_stocks": 2878,
+          "differing_stocks": 0,
+          "discrepancies": {},
+          "stocks_without_signed_counts": 0
+        },
+        "production_method_comparison": {
+          "compared_stocks": 2884,
+          "differing_stocks": 0,
+          "discrepancies": {},
+          "native_sha256": "9fadc2a709211a90b8d774bfaa6e770801f2f14f583c40f6c3be46e920c1bbd1",
+          "reference_artifact": {
+            "path": "/home/wangly/hdd-store/outputs/sirui/published/szse-model328-factor-bank/szse344-cpp-20261120-01a1f4b7/baseline-a-r02/old256/days/2026-03-19/szse344-cpp-baseline-a-r02/acceptance.json",
+            "sha256": "d74806f80958dfb55446b0df52b65ce74999458a32c56f7feda3d0db0397b764"
+          },
+          "reference_sha256": "9fadc2a709211a90b8d774bfaa6e770801f2f14f583c40f6c3be46e920c1bbd1"
+        },
+        "order_maxima_comparison": {
+          "artifact_sha256": "c05f24ddbcea64381a71ee3c244b13cb546454ae4b49ee487176dc8c75c1bb3b",
+          "compared_stocks": 2878,
+          "different_stocks": 0,
+          "discrepancies": {},
+          "stocks_without_signed_arrays": 0
+        },
+        "panel_differences": {
+          "cancel_buy": null,
+          "cancel_sell": null,
+          "depth": null,
+          "model344": null,
+          "old": null
+        }
+      },
+      "publication": {
+        "root": "/home/wangly/hdd-store/outputs/sirui/published/szse-model328-factor-bank/szse344-cpp-20261120-01a1f4b7/native-panel-n02-throughput-balanced-20261122-p75-trace",
+        "scope": "experiment_panels_and_retained_diagnostics",
+        "day_receipt_sha256": "74f8a312cfdf9222e55d10fd7b0aee09de7bfe32c60c7f87d15a69f61640f1f0",
+        "independent_readback_sha256": "74f8a312cfdf9222e55d10fd7b0aee09de7bfe32c60c7f87d15a69f61640f1f0",
+        "business_wall_seconds": 20.841145077720284,
+        "phase_seconds": {
+          "accepted_reader": 0.2586627881973982,
+          "day_commit": 0.3013844098895788,
+          "merge_and_readback": 0.43369431607425213,
+          "run_identity": 0.10195865109562874,
+          "sources": 0.9667854271829128
+        }
+      },
+      "stage_totals_ns": {
+        "bbo_nanoseconds": 27791746243,
+        "impact_response_nanoseconds": 4558361242,
+        "f40_assignment_nanoseconds": 13930524060,
+        "f40_candidate_nanoseconds": 10974589692,
+        "f40_graph_nanoseconds": 1560141308,
+        "repost_nanoseconds": 40310275612,
+        "chain_nanoseconds": 15337915708,
+        "response_template_nanoseconds": 19154874793
+      },
+      "heavy_stock_001391": {
+        "bbo_nanoseconds": 162655,
+        "bbo_edges": 2,
+        "bbo_matches": 2,
+        "impact_response_nanoseconds": 60,
+        "f40_assignment_nanoseconds": 283457,
+        "f40_candidate_nanoseconds": 587825,
+        "f40_graph_nanoseconds": 30471,
+        "f40_positive_edges": 2980,
+        "f40_matches": 236,
+        "f40_max_component_edges": 1365,
+        "repost_nanoseconds": 1066708,
+        "chain_nanoseconds": 1092127,
+        "response_template_nanoseconds": 911403
+      }
+    },
+    "extreme": {
+      "date": "2024-12-30",
+      "revision": "8355b764c344ff82523686fb73f861af16475624",
+      "accepted": true,
+      "resources": {
+        "average_effective_cores": 8.401246514012424,
+        "cpu_system_seconds": 25.540007,
+        "cpu_throttled_seconds": 0,
+        "cpu_usage_seconds": 1255.048123,
+        "cpu_user_seconds": 1229.508117,
+        "io_read_bytes": 0,
+        "io_read_operations": 526130,
+        "io_write_bytes": 1843,
+        "io_write_operations": 1066365,
+        "memory_current_end_bytes": 61612032,
+        "memory_peak_bytes": 28853280768,
+        "swap_peak_bytes": 0,
+        "wall_seconds": 149.38832242414355
+      },
+      "guard": "/home/wangly/hdd-store/outputs/sirui/algobench/reports/guard/n02-throughput-balanced-extreme_20261122T022815Z_d0c872c8a9744e96b5c3aa72dd75f6e3.json",
+      "comparison": {
+        "path": "/tmp/wangly-szse344-n02-20261121-01a1fa59-throughput-20261122-balanced/extreme/comparison.json",
+        "sha256": "538aed447bfcfae98f9356501648f8fdf0d8abf6272c97b4f42038c23b780abf",
+        "complete_seconds": 143.82648656517267,
+        "last_stock_ready_seconds": 142.36293317377567,
+        "full_scientific_audits": true,
+        "different_inputs": [],
+        "input_retries": {
+          "budget": 4,
+          "first_pass_differences": [
+            "002055",
+            "002826"
+          ],
+          "maximum_rounds": 2,
+          "query_count": 6,
+          "retried": {
+            "002055": {
+              "attempts": [
+                {
+                  "digest": "3921dffe0ea1ab7e8a0d264d066113636297ddcd88f0c576ec835bfe6aaa4618",
+                  "native_compute_skipped": false,
+                  "query_context": [
+                    "002055"
+                  ]
+                }
+              ],
+              "expected": "3921dffe0ea1ab7e8a0d264d066113636297ddcd88f0c576ec835bfe6aaa4618",
+              "first": "679419a6f238563a9f4e538f9b3783c3550429b55ce7f45cf0a33febabbf8d20",
+              "matched": true,
+              "replay": "3921dffe0ea1ab7e8a0d264d066113636297ddcd88f0c576ec835bfe6aaa4618"
+            },
+            "002826": {
+              "attempts": [
+                {
+                  "digest": "da653de131a7d72d81be80730ac47d894b1a98ef1dc4fc5f5f05f4b284e744af",
+                  "native_compute_skipped": false,
+                  "query_context": [
+                    "002826"
+                  ]
+                }
+              ],
+              "expected": "da653de131a7d72d81be80730ac47d894b1a98ef1dc4fc5f5f05f4b284e744af",
+              "first": "6fa2665d694e588b80c6165f8bb19558d01cc570101d953974994d4198458223",
+              "matched": true,
+              "replay": "da653de131a7d72d81be80730ac47d894b1a98ef1dc4fc5f5f05f4b284e744af"
+            }
+          }
+        },
+        "f40_edge_comparison": {
+          "artifact_sha256": "8cf9c01358b477390fd847e2d495c7c1fc3a85c89b8b3c6940b02e04bf873d3c",
+          "compared_edges": 2856614,
+          "compared_stocks": 2848,
+          "differing_stocks": 0,
+          "discrepancies": {},
+          "stocks_without_signed_edges": 0
+        },
+        "matching_counts_comparison": {
+          "compared_stocks": 2837,
+          "differing_stocks": 0,
+          "discrepancies": {},
+          "stocks_without_signed_counts": 0
+        },
+        "production_method_comparison": {
+          "compared_stocks": 2848,
+          "differing_stocks": 0,
+          "discrepancies": {},
+          "native_sha256": "2554888a94add39bc8933b847b70bb1af5ba0ed38d7e59c425df7f107373a51b",
+          "reference_artifact": {
+            "path": "/home/wangly/hdd-store/outputs/sirui/published/szse-model328-factor-bank/szse344-cpp-20261120-01a1f4b7/baseline-a-n02-extreme-native-r04/old256/days/2024-12-30/n02-extreme-reference-native-a-r04/acceptance.json",
+            "sha256": "737e3a88190d657516a27aba6b555cb66edc4e5a1d01561f9949dab0960b5c56"
+          },
+          "reference_sha256": "2554888a94add39bc8933b847b70bb1af5ba0ed38d7e59c425df7f107373a51b"
+        },
+        "order_maxima_comparison": {
+          "artifact_sha256": "7bd7f8966d8566d06a42254d062a70be8937886984a50100df848e299e6cce6a",
+          "compared_stocks": 2837,
+          "different_stocks": 0,
+          "discrepancies": {},
+          "stocks_without_signed_arrays": 0
+        },
+        "panel_differences": {
+          "cancel_buy": null,
+          "cancel_sell": null,
+          "depth": null,
+          "model344": null,
+          "old": null
+        }
+      },
+      "publication": {
+        "root": "/home/wangly/hdd-store/outputs/sirui/published/szse-model328-factor-bank/szse344-cpp-20261120-01a1f4b7/native-panel-n02-throughput-balanced-20261122-extreme",
+        "scope": "experiment_panels_and_retained_diagnostics",
+        "day_receipt_sha256": "e0fea3919ffa5ca2fc5be659570955e72fd0e31fb14fbe626ffd5569e8bafd72",
+        "independent_readback_sha256": "e0fea3919ffa5ca2fc5be659570955e72fd0e31fb14fbe626ffd5569e8bafd72",
+        "business_wall_seconds": 146.2235831581056,
+        "phase_seconds": {
+          "accepted_reader": 0.345537256449461,
+          "day_commit": 0.2785351052880287,
+          "merge_and_readback": 0.5304692946374416,
+          "run_identity": 0.12021460570394993,
+          "sources": 0.9387066420167685
+        }
+      },
+      "stage_totals_ns": {
+        "bbo_nanoseconds": 112092236725,
+        "impact_response_nanoseconds": 61022520063,
+        "f40_assignment_nanoseconds": 59970067515,
+        "f40_candidate_nanoseconds": 17326527320,
+        "f40_graph_nanoseconds": 3039673542,
+        "repost_nanoseconds": 44871541169,
+        "chain_nanoseconds": 12281572710,
+        "response_template_nanoseconds": 18739563993
+      },
+      "heavy_stock_001391": {
+        "bbo_nanoseconds": 104024633223,
+        "bbo_edges": 199063354,
+        "bbo_matches": 61733,
+        "impact_response_nanoseconds": 60677865941,
+        "f40_assignment_nanoseconds": 54038480129,
+        "f40_candidate_nanoseconds": 11169063115,
+        "f40_graph_nanoseconds": 2347658930,
+        "f40_positive_edges": 570171361,
+        "f40_matches": 115843,
+        "f40_max_component_edges": 503270910,
+        "repost_nanoseconds": 25223035289,
+        "chain_nanoseconds": 1310378794,
+        "response_template_nanoseconds": 6846262010
+      }
+    },
+    "cohort": {
+      "business_wall_seconds": 340.7963931336999,
+      "guard": "/home/wangly/hdd-store/outputs/sirui/algobench/reports/guard/n02-throughput-balanced-cohort_20261122T023045Z_00e755bffdb445ab8ad057817ee2eaff.json",
+      "resources": {
+        "average_effective_cores": 8.231204010374373,
+        "cpu_system_seconds": 187.851662,
+        "cpu_throttled_seconds": 0.056615,
+        "cpu_usage_seconds": 2819.00288,
+        "cpu_user_seconds": 2631.151218,
+        "io_read_bytes": 5922816,
+        "io_read_operations": 6556582,
+        "io_write_bytes": 5955,
+        "io_write_operations": 9761085,
+        "memory_current_end_bytes": 345808896,
+        "memory_peak_bytes": 16071528448,
+        "swap_peak_bytes": 0,
+        "wall_seconds": 342.47758607938886
+      },
+      "days": [
+        {
+          "accepted": true,
+          "begin_seconds": 0.00019876472651958466,
+          "build_revision": "8355b764c344ff82523686fb73f861af16475624",
+          "case": "low",
+          "comparison": "/tmp/wangly-szse344-n02-20261121-01a1fa59-throughput-20261122-balanced/cohort/day-2024-01-23/comparison.json",
+          "comparison_complete_seconds": 12.642825348302722,
+          "comparison_sha256": "72097b0d5600d03e083279f2a6c06363fa5bc3330162c05070e4df63473a047e",
+          "complete_seconds": 14.489163907244802,
+          "cpu_seconds": 90.30955700000001,
+          "date": "2024-01-23",
+          "different_inputs": [],
+          "error": null,
+          "last_stock_ready_seconds": 10.942201808094978,
+          "memory_current_bytes": 1076506624,
+          "memory_peak_bytes": 2440888320,
+          "missing_f40": 2842,
+          "missing_maxima": 2836,
+          "opening_rows": 13506735,
+          "status": 0,
+          "stocks": 2842,
+          "swap_current_bytes": 0,
+          "full_publication_sha256": null
+        },
+        {
+          "accepted": true,
+          "begin_seconds": 14.534222535789013,
+          "build_revision": "8355b764c344ff82523686fb73f861af16475624",
+          "case": "consecutive",
+          "comparison": "/tmp/wangly-szse344-n02-20261121-01a1fa59-throughput-20261122-balanced/cohort/day-2026-03-18/comparison.json",
+          "comparison_complete_seconds": 19.120078183710575,
+          "comparison_sha256": "4969862d4ed5b9b80ac7e03874ee3223484176f8dda1e7ce8c65ec0b04ad07dd",
+          "complete_seconds": 20.201371824368834,
+          "cpu_seconds": 201.39712200000002,
+          "date": "2026-03-18",
+          "different_inputs": [],
+          "error": null,
+          "last_stock_ready_seconds": 17.593627095222473,
+          "memory_current_bytes": 1237729280,
+          "memory_peak_bytes": 5086683136,
+          "missing_f40": 2884,
+          "missing_maxima": 2877,
+          "opening_rows": 22964312,
+          "status": 0,
+          "stocks": 2884,
+          "swap_current_bytes": 0,
+          "full_publication_sha256": null
+        },
+        {
+          "accepted": true,
+          "begin_seconds": 34.797682194039226,
+          "build_revision": "8355b764c344ff82523686fb73f861af16475624",
+          "case": "consecutive",
+          "comparison": "/tmp/wangly-szse344-n02-20261121-01a1fa59-throughput-20261122-balanced/cohort/day-2026-03-19/comparison.json",
+          "comparison_complete_seconds": 20.87073627114296,
+          "comparison_sha256": "54b84d8f4527cdde77a05943810c891e70c4cc8f21fe92e6823d722febf1dbe5",
+          "complete_seconds": 24.525967724621296,
+          "cpu_seconds": 229.39017300000006,
+          "date": "2026-03-19",
+          "different_inputs": [],
+          "error": null,
+          "last_stock_ready_seconds": 18.678286358714104,
+          "memory_current_bytes": 1400324096,
+          "memory_peak_bytes": 5977743360,
+          "missing_f40": 0,
+          "missing_maxima": 0,
+          "opening_rows": 24219485,
+          "status": 0,
+          "stocks": 2884,
+          "swap_current_bytes": 0,
+          "full_publication_sha256": "11dbf7f553721f3e6bc200f79910782a98f71ba8a0ed3b8019504968a7f3aa36"
+        },
+        {
+          "accepted": true,
+          "begin_seconds": 59.388982156291604,
+          "build_revision": "8355b764c344ff82523686fb73f861af16475624",
+          "case": "consecutive",
+          "comparison": "/tmp/wangly-szse344-n02-20261121-01a1fa59-throughput-20261122-balanced/cohort/day-2026-03-20/comparison.json",
+          "comparison_complete_seconds": 21.517042553052306,
+          "comparison_sha256": "f5cd4d7190f9f438cc0fb57584e83a385d3a1d4e576719678e554c4f03d9f9e4",
+          "complete_seconds": 22.63037822768092,
+          "cpu_seconds": 218.568442,
+          "date": "2026-03-20",
+          "different_inputs": [],
+          "error": null,
+          "last_stock_ready_seconds": 19.20323619619012,
+          "memory_current_bytes": 1558556672,
+          "memory_peak_bytes": 5977743360,
+          "missing_f40": 2884,
+          "missing_maxima": 2880,
+          "opening_rows": 23073187,
+          "status": 0,
+          "stocks": 2884,
+          "swap_current_bytes": 0,
+          "full_publication_sha256": null
+        },
+        {
+          "accepted": true,
+          "begin_seconds": 82.08067731559277,
+          "build_revision": "8355b764c344ff82523686fb73f861af16475624",
+          "case": "consecutive",
+          "comparison": "/tmp/wangly-szse344-n02-20261121-01a1fa59-throughput-20261122-balanced/cohort/day-2026-03-23/comparison.json",
+          "comparison_complete_seconds": 22.80130253173411,
+          "comparison_sha256": "68ce0e7bdce24548595f511ffac84687162e22b2d3d06570742a3ef2adbef0a7",
+          "complete_seconds": 23.948376329615712,
+          "cpu_seconds": 258.01837,
+          "date": "2026-03-23",
+          "different_inputs": [],
+          "error": null,
+          "last_stock_ready_seconds": 21.053461495786905,
+          "memory_current_bytes": 1601650688,
+          "memory_peak_bytes": 6015053824,
+          "missing_f40": 2884,
+          "missing_maxima": 2882,
+          "opening_rows": 30976512,
+          "status": 0,
+          "stocks": 2884,
+          "swap_current_bytes": 0,
+          "full_publication_sha256": null
+        },
+        {
+          "accepted": true,
+          "begin_seconds": 106.09860561974347,
+          "build_revision": "8355b764c344ff82523686fb73f861af16475624",
+          "case": "high-rows",
+          "comparison": "/tmp/wangly-szse344-n02-20261121-01a1fa59-throughput-20261122-balanced/cohort/day-2026-04-08/comparison.json",
+          "comparison_complete_seconds": 30.219449922442436,
+          "comparison_sha256": "89a3c985ae9053cf28c30ec30d89b1dfc28e4d4c79f067462160b1a10e3bfa43",
+          "complete_seconds": 31.358491064980626,
+          "cpu_seconds": 273.8328579999999,
+          "date": "2026-04-08",
+          "different_inputs": [],
+          "error": null,
+          "last_stock_ready_seconds": 28.554579893127084,
+          "memory_current_bytes": 1710956544,
+          "memory_peak_bytes": 6015053824,
+          "missing_f40": 2886,
+          "missing_maxima": 2882,
+          "opening_rows": 30431189,
+          "status": 0,
+          "stocks": 2886,
+          "swap_current_bytes": 0,
+          "full_publication_sha256": null
+        },
+        {
+          "accepted": true,
+          "begin_seconds": 137.5283115003258,
+          "build_revision": "8355b764c344ff82523686fb73f861af16475624",
+          "case": "medium-tail",
+          "comparison": "/tmp/wangly-szse344-n02-20261121-01a1fa59-throughput-20261122-balanced/cohort/day-2026-03-10/comparison.json",
+          "comparison_complete_seconds": 60.87590656429529,
+          "comparison_sha256": "02db2fa91c09d0ea7cb3de93742d74d92ee57a59d99b191275cd18f4dbb2a9a0",
+          "complete_seconds": 62.05383790843189,
+          "cpu_seconds": 307.549767,
+          "date": "2026-03-10",
+          "different_inputs": [],
+          "error": null,
+          "last_stock_ready_seconds": 59.14529937878251,
+          "memory_current_bytes": 1741340672,
+          "memory_peak_bytes": 6997094400,
+          "missing_f40": 2884,
+          "missing_maxima": 2879,
+          "opening_rows": 29321860,
+          "status": 0,
+          "stocks": 2884,
+          "swap_current_bytes": 0,
+          "full_publication_sha256": null
+        },
+        {
+          "accepted": true,
+          "begin_seconds": 199.64716876856983,
+          "build_revision": "8355b764c344ff82523686fb73f861af16475624",
+          "case": "regular-holdout",
+          "comparison": "/tmp/wangly-szse344-n02-20261121-01a1fa59-throughput-20261122-balanced/cohort/day-2026-09-07/comparison.json",
+          "comparison_complete_seconds": 19.236943796277046,
+          "comparison_sha256": "2c98f43f6b94f8d63102527fc2990bf349e491ee543765bf6894bdb16f404b38",
+          "complete_seconds": 20.52986591309309,
+          "cpu_seconds": 214.30037300000004,
+          "date": "2026-09-07",
+          "different_inputs": [],
+          "error": null,
+          "last_stock_ready_seconds": 17.49237474426627,
+          "memory_current_bytes": 1726832640,
+          "memory_peak_bytes": 6997094400,
+          "missing_f40": 2900,
+          "missing_maxima": 2893,
+          "opening_rows": 23911898,
+          "status": 0,
+          "stocks": 2900,
+          "swap_current_bytes": 0,
+          "full_publication_sha256": null
+        },
+        {
+          "accepted": true,
+          "begin_seconds": 220.24420172721148,
+          "build_revision": "8355b764c344ff82523686fb73f861af16475624",
+          "case": "high-tail",
+          "comparison": "/tmp/wangly-szse344-n02-20261121-01a1fa59-throughput-20261122-balanced/cohort/day-2026-01-23/comparison.json",
+          "comparison_complete_seconds": 57.463093496859074,
+          "comparison_sha256": "f38785cbdb6b8e24528e83cc33b870ca62e8a384fceebc6e65864b56c4aee927",
+          "complete_seconds": 58.55057635344565,
+          "cpu_seconds": 485.1006530000002,
+          "date": "2026-01-23",
+          "different_inputs": [],
+          "error": null,
+          "last_stock_ready_seconds": 55.90898080356419,
+          "memory_current_bytes": 1727795200,
+          "memory_peak_bytes": 16071528448,
+          "missing_f40": 2882,
+          "missing_maxima": 2879,
+          "opening_rows": 28810739,
+          "status": 0,
+          "stocks": 2882,
+          "swap_current_bytes": 0,
+          "full_publication_sha256": null
+        },
+        {
+          "accepted": false,
+          "begin_seconds": 278.8605555091053,
+          "build_revision": "8355b764c344ff82523686fb73f861af16475624",
+          "case": "heavy-holdout",
+          "comparison": "/tmp/wangly-szse344-n02-20261121-01a1fa59-throughput-20261122-balanced/cohort/day-2026-10-13/comparison.json",
+          "comparison_complete_seconds": 60.67490050382912,
+          "comparison_sha256": "1a26f32f6183fd139534dbab5a57b532469c270561cc8de38ccc2803f24cd452",
+          "complete_seconds": 61.86704454012215,
+          "cpu_seconds": 538.638794,
+          "date": "2026-10-13",
+          "different_inputs": [
+            "002027"
+          ],
+          "error": null,
+          "last_stock_ready_seconds": 59.00678631477058,
+          "memory_current_bytes": 1878196224,
+          "memory_peak_bytes": 16071528448,
+          "missing_f40": 2906,
+          "missing_maxima": 2897,
+          "opening_rows": 23274925,
+          "status": 1,
+          "stocks": 2906,
+          "swap_current_bytes": 0,
+          "full_publication_sha256": null
+        }
+      ]
+    },
+    "recovery_four_stock": {
+      "revision": "8355b764c344ff82523686fb73f861af16475624",
+      "inject": {
+        "guard": "/home/wangly/hdd-store/outputs/sirui/algobench/reports/guard/n02-throughput-balanced-recovery-inject-r01_20261122T023628Z_b9a4166b8c23403098a247d52267bd68.json",
+        "exit_code": 1,
+        "resources": {
+          "average_effective_cores": 0.9358085993397693,
+          "cpu_system_seconds": 2.063463,
+          "cpu_throttled_seconds": 0,
+          "cpu_usage_seconds": 16.017659,
+          "cpu_user_seconds": 13.954196,
+          "io_read_bytes": 12779520,
+          "io_read_operations": 15683,
+          "io_write_bytes": 1508,
+          "io_write_operations": 8203,
+          "memory_current_end_bytes": 29949952,
+          "memory_peak_bytes": 5137416192,
+          "swap_peak_bytes": 0,
+          "wall_seconds": 17.11638364009559
+        }
+      },
+      "resume": {
+        "guard": "/home/wangly/hdd-store/outputs/sirui/algobench/reports/guard/n02-throughput-balanced-recovery-resume-r01_20261122T023645Z_39e6859df02f455aab7f2a2ca9829717.json",
+        "exit_code": 0,
+        "resources": {
+          "average_effective_cores": 1.2171205420493951,
+          "cpu_system_seconds": 3.059669,
+          "cpu_throttled_seconds": 0,
+          "cpu_usage_seconds": 21.443879,
+          "cpu_user_seconds": 18.384209,
+          "io_read_bytes": 98304,
+          "io_read_operations": 14899,
+          "io_write_bytes": 1479,
+          "io_write_operations": 14485,
+          "memory_current_end_bytes": 26783744,
+          "memory_peak_bytes": 5148581888,
+          "swap_peak_bytes": 0,
+          "wall_seconds": 17.61853346414864
+        }
+      },
+      "readback": {
+        "guard": "/home/wangly/hdd-store/outputs/sirui/algobench/reports/guard/n02-throughput-balanced-recovery-readback-r01_20261122T023704Z_a04ddf3c4b2142599b450a451e2d4c0a.json",
+        "exit_code": 0,
+        "resources": {
+          "average_effective_cores": 0.9296113176253776,
+          "cpu_system_seconds": 1.996517,
+          "cpu_throttled_seconds": 0,
+          "cpu_usage_seconds": 15.920998,
+          "cpu_user_seconds": 13.92448,
+          "io_read_bytes": 466944,
+          "io_read_operations": 8870,
+          "io_write_bytes": 1480,
+          "io_write_operations": 8255,
+          "memory_current_end_bytes": 21086208,
+          "memory_peak_bytes": 5057888256,
+          "swap_peak_bytes": 0,
+          "wall_seconds": 17.12651050835848
+        }
+      },
+      "resume_wall_seconds": 17.61853346414864,
+      "comparison_path": "/tmp/wangly-szse344-n02-20261121-01a1fa59-throughput-20261122-balanced/cohort/recovery-summary.json",
+      "comparison_sha256": "5d60c73e60d2dd55af19bab8052c47e93e3f52efafc344cff5a66cc10ac73cd6",
+      "panel_sha256": "cf1c89b2bfda36d980ce6bc1907f323b6cc52b3912cc8c488e7b9a2b1d49f2d7",
+      "readback_checkpoints": {
+        "identity": "6893321bfddf45af0859aad3c959d0092595e37daeb11a1182036df3051b4341",
+        "newly_scored": 0,
+        "reused": 4
+      },
+      "readback_queries": 0,
+      "resume_checkpoints": {
+        "identity": "6893321bfddf45af0859aad3c959d0092595e37daeb11a1182036df3051b4341",
+        "newly_scored": 2,
+        "reused": 2
+      }
+    }
+  },
+  "comparison_forecast": {
+    "revision": "8355b764c344ff82523686fb73f861af16475624",
+    "days": 683,
+    "reference_day_count": 10,
+    "historic_all_days_signed": false,
+    "assumptions": {
+      "publication_same_version_median_s": 2.3838507030159235,
+      "publication_same_version_maximum_s": 2.4254486840218306,
+      "observed_publication_seconds": [
+        2.4254486840218306,
+        2.2170787062495947,
+        2.3838507030159235
+      ],
+      "independent_full_extreme_readback": 149.38832242414355,
+      "extreme_diagnostic_used": false,
+      "protection_pause_s": 2700,
+      "recovery_four_stock_source": "8355b764c344ff82523686fb73f861af16475624",
+      "recovery_four_stock_extra_s": 17.61853346414864
+    },
+    "batch_observed": 340.7963931336999,
+    "batch_published": 1,
+    "diagnostic_acceptance_count": 9,
+    "point_h": 4.964528169500859,
+    "conservative_h": 5.837125490530388,
+    "conservative_excluding_unmatched_cohort_tail_anchors_h": 5.907271079500734,
+    "one_protection_pause_h": 6.587125490530388,
+    "one_additional_storage_stall_h": 5.847562865895938,
+    "with_protection_and_four_stock_recovery_h": 6.592019527603763,
+    "upper_gap_hours": 3.8371254905303886,
+    "ideal_16_core_ordinary_h": 2.0883685278911095,
+    "tail_bins": {
+      "3": {
+        "days": 388,
+        "base_point_seconds": 7687.0661106893285,
+        "tail_point_seconds": 0,
+        "tail_upper_seconds": 0
+      },
+      "10": {
+        "days": 214,
+        "base_point_seconds": 5322.902693919495,
+        "tail_point_seconds": 0,
+        "tail_upper_seconds": 0
+      },
+      "30": {
+        "days": 62,
+        "base_point_seconds": 1613.096222945525,
+        "tail_point_seconds": 1952.8073420892847,
+        "tail_upper_seconds": 2213.2693987330044
+      },
+      "100": {
+        "days": 16,
+        "base_point_seconds": 439.36991192826173,
+        "tail_point_seconds": 571.3174504024098,
+        "tail_upper_seconds": 575.5728865002674
+      },
+      "300": {
+        "days": 2,
+        "base_point_seconds": 59.10047529822656,
+        "tail_point_seconds": 77.200794158707,
+        "tail_upper_seconds": 80.20896716198432
+      },
+      "10000": {
+        "days": 1,
+        "base_point_seconds": 21.80432022575372,
+        "tail_point_seconds": 124.27919034540571,
+        "tail_upper_seconds": 124.27919034540571
+      }
+    },
+    "tail_anchors": [
+      [
+        10,
+        0
+      ],
+      [
+        13.285719,
+        35.69789352795168
+      ],
+      [
+        84.423889,
+        35.69789352795168
+      ],
+      [
+        194.709104,
+        40.10448358099216
+      ],
+      [
+        692.866228,
+        124.27919034540571
+      ]
+    ],
+    "ordinary_residuals": {
+      "2024-01-23": 0.14673265061681207,
+      "2026-03-18": -1.325240740300849,
+      "2026-03-19": -0.3379522693440542,
+      "2026-03-20": 1.021061843638364,
+      "2026-03-23": -3.6644777191351103,
+      "2026-04-08": 4.159876234524852,
+      "2026-09-07": -1.7165535988488188
+    },
+    "holdouts": [
+      {
+        "accepted": true,
+        "begin_seconds": 199.64716876856983,
+        "build_revision": "8355b764c344ff82523686fb73f861af16475624",
+        "case": "regular-holdout",
+        "comparison": "/tmp/wangly-szse344-n02-20261121-01a1fa59-throughput-20261122-balanced/cohort/day-2026-09-07/comparison.json",
+        "comparison_complete_seconds": 19.236943796277046,
+        "comparison_sha256": "2c98f43f6b94f8d63102527fc2990bf349e491ee543765bf6894bdb16f404b38",
+        "complete_seconds": 20.52986591309309,
+        "cpu_seconds": 214.30037300000004,
+        "date": "2026-09-07",
+        "different_inputs": [],
+        "error": null,
+        "last_stock_ready_seconds": 17.49237474426627,
+        "memory_current_bytes": 1726832640,
+        "memory_peak_bytes": 6997094400,
+        "missing_f40": 2900,
+        "missing_maxima": 2893,
+        "opening_rows": 23911898,
+        "publication": null,
+        "status": 0,
+        "stocks": 2900,
+        "swap_current_bytes": 0,
+        "historical_row_delta": 0
+      },
+      {
+        "accepted": false,
+        "begin_seconds": 278.8605555091053,
+        "build_revision": "8355b764c344ff82523686fb73f861af16475624",
+        "case": "heavy-holdout",
+        "comparison": "/tmp/wangly-szse344-n02-20261121-01a1fa59-throughput-20261122-balanced/cohort/day-2026-10-13/comparison.json",
+        "comparison_complete_seconds": 60.67490050382912,
+        "comparison_sha256": "1a26f32f6183fd139534dbab5a57b532469c270561cc8de38ccc2803f24cd452",
+        "complete_seconds": 61.86704454012215,
+        "cpu_seconds": 538.638794,
+        "date": "2026-10-13",
+        "different_inputs": [
+          "002027"
+        ],
+        "error": null,
+        "last_stock_ready_seconds": 59.00678631477058,
+        "memory_current_bytes": 1878196224,
+        "memory_peak_bytes": 16071528448,
+        "missing_f40": 2906,
+        "missing_maxima": 2897,
+        "opening_rows": 23274925,
+        "publication": null,
+        "status": 1,
+        "stocks": 2906,
+        "swap_current_bytes": 0,
+        "historical_row_delta": 0
+      }
+    ],
+    "holdout_checks": [
+      {
+        "date": "2026-09-07",
+        "opening_rows": 23911898,
+        "historical_agreement": true,
+        "complete_publication": false,
+        "observed_prepublication_seconds": 20.52986591309309,
+        "predicted_prepublication_seconds": 22.24641951194191,
+        "residual_seconds": -1.7165535988488188
+      },
+      {
+        "date": "2026-10-13",
+        "opening_rows": 23274925,
+        "historical_agreement": false,
+        "complete_publication": false,
+        "observed_prepublication_seconds": 61.86704454012215,
+        "predicted_prepublication_seconds": 73.51654844751812,
+        "residual_seconds": -11.649503907395967
+      }
+    ],
+    "ordinary_model": {
+      "wall_seconds_intercept": 4.0824214127036385,
+      "wall_seconds_per_million_rows": 0.7596217623226006,
+      "cpu_seconds_intercept": -28.29824353931852,
+      "cpu_seconds_per_million_rows": 9.928303954290113,
+      "maximum_absolute_residual_seconds": 4.159876234524852,
+      "gap_median_seconds": 0.06533223763108253,
+      "gap_maximum_seconds": 0.0712148156017065
+    }
+  },
+  "consecutive_overlap_control": {
+    "comparison": {
+      "days": [
+        "2026-03-18",
+        "2026-03-19",
+        "2026-03-20",
+        "2026-03-23"
+      ],
+      "event_boundaries": {
+        "2026-03-18": {
+          "finish": 21.45432254113257,
+          "start": 0.00031842850148677826,
+          "status": 0,
+          "stocks_ready": 18.62253930605948
+        },
+        "2026-03-19": {
+          "finish": 42.49332619830966,
+          "start": 18.63026887178421,
+          "status": 0,
+          "stocks_ready": 37.72026834078133
+        },
+        "2026-03-20": {
+          "finish": 60.66679000481963,
+          "start": 37.733316043391824,
+          "status": 0,
+          "stocks_ready": 58.278843035921454
+        },
+        "2026-03-23": {
+          "finish": 83.59824569709599,
+          "start": 58.284677654504776,
+          "status": 0,
+          "stocks_ready": 81.47561015747488
+        }
+      },
+      "schema_version": "szse344-four-consecutive-overlap-v1",
+      "statuses": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "wall_seconds": 83.59951071999967
+    },
+    "path": "/tmp/wangly-szse344-n02-20261121-01a1fa59-throughput-20261122-order-scorer/overlap/comparison.json",
+    "sha256": "2fba4c41751521cdda75b0e375c08586b9d43cf19ab23a6c9eb392bed6414495",
+    "scope_resources": {
+      "average_effective_cores": 10.347626990119332,
+      "cpu_system_seconds": 60.850998,
+      "cpu_throttled_seconds": 0.20349,
+      "cpu_usage_seconds": 882.437477,
+      "cpu_user_seconds": 821.586479,
+      "io_read_bytes": 32768,
+      "io_read_operations": 2482953,
+      "io_write_bytes": 3453,
+      "io_write_operations": 3996160,
+      "memory_current_end_bytes": 157503488,
+      "memory_peak_bytes": 5953990656,
+      "swap_peak_bytes": 0,
+      "wall_seconds": 85.27921211719513
+    },
+    "guard": "/home/wangly/hdd-store/outputs/sirui/algobench/reports/guard/n02-throughput-order-scorer-consecutive-overlap_20261122T021216Z_a669e467cc6e47fa8a7d7a98396d2d51.json"
+  },
+  "previous_independent_bbo_control": {
+    "comparison": {
+      "code": "001391",
+      "comparison_input_sha256": "5bf3fe9cd516a56336227808113fb780c96b26600358dde0fad30747061cee83",
+      "day": "2024-12-30",
+      "edges": {
+        "0": 119653228,
+        "1": 79410126
+      },
+      "expected_input": {
+        "cancel": {
+          "columns": [
+            "seq",
+            "channel_no",
+            "code",
+            "qty",
+            "data_time",
+            "side",
+            "order_id"
+          ],
+          "dtypes": {
+            "channel_no": "int32",
+            "code": "string",
+            "data_time": "datetime64[ns]",
+            "order_id": "int64",
+            "qty": "int64",
+            "seq": "int64",
+            "side": "object"
+          },
+          "null_mask_sha256": "1ef94110522fc88da3d752db71e557518c05120780a6dcbafc11b445d8a6e1a6",
+          "rows": 237188,
+          "schema_version": "formal-exactness-identity-v1",
+          "values_sha256": "49c89eebc794f0e23d31197c333b7afc741821c2e40f1872d0cb0e4ca37c6d37"
+        },
+        "order": {
+          "columns": [
+            "seq",
+            "channel_no",
+            "code",
+            "qty",
+            "price",
+            "data_time",
+            "side",
+            "order_id",
+            "ord_type"
+          ],
+          "dtypes": {
+            "channel_no": "int32",
+            "code": "string",
+            "data_time": "datetime64[ns]",
+            "ord_type": "object",
+            "order_id": "int64",
+            "price": "float64",
+            "qty": "int64",
+            "seq": "int64",
+            "side": "object"
+          },
+          "null_mask_sha256": "bc9aca7e26bce16937d3833668b355f503e4d41e632533a704d86ada6b18649f",
+          "rows": 683615,
+          "schema_version": "formal-exactness-identity-v1",
+          "values_sha256": "b1aa8aa2361b2679485c5a6eb2d85a7c331f4847bc090cb93e8cc0a5647c6c3f"
+        },
+        "trade": {
+          "columns": [
+            "seq",
+            "channel_no",
+            "code",
+            "qty",
+            "price",
+            "data_time",
+            "side",
+            "bid_id",
+            "ask_id"
+          ],
+          "dtypes": {
+            "ask_id": "int64",
+            "bid_id": "int64",
+            "channel_no": "int32",
+            "code": "string",
+            "data_time": "datetime64[ns]",
+            "price": "float64",
+            "qty": "int64",
+            "seq": "int64",
+            "side": "object"
+          },
+          "null_mask_sha256": "9eff209a75faab577196d67ec01b271e9f989f82e164a193037af410e9b0f2dc",
+          "rows": 332076,
+          "schema_version": "formal-exactness-identity-v1",
+          "values_sha256": "7a35f981d617362e3d30a877f6e66ab4334f2241364f532fe84866e66114ddf3"
+        }
+      },
+      "input_retries": 0,
+      "matches": 61733,
+      "native_output_sha256": "a83e1ee9bbef6b259eae1b16daf92a7a35b2c80c5a25dea32e86a71c34bfcae2",
+      "native_seconds": 88.89976952411234,
+      "passed": true,
+      "query_count": 3,
+      "revision": "739131e0ccadb6440522f02f188e39ec2c09367f",
+      "schema_version": "szse344-independent-bbo-side-exactness-v1",
+      "scope": "complete_selected_bbo_edges",
+      "side_receipts": [
+        {
+          "factor": 1,
+          "key": "fe33e87665bbabf0aad7b52c19b42b6066f09c453a0eb3e70ef618cea050a0ff",
+          "matches": 14121,
+          "parquet_sha256": "0c65a0ce0142a0f8db3fa9b8dbfe81c3264173b40a8f2c19b481bf19b713478f",
+          "receipt_sha256": "d04dbda124ec149e14e7a05881f24b3399b555c37c7f4ac21b5a07be87bd7aa0",
+          "side": "B",
+          "source_identity": "43b27db1c15a81c756645c98a3e9ca43f4c551509ddb4be5e2bd7af31fec376b"
+        },
+        {
+          "factor": 1,
+          "key": "173201a93dcb1928a6622b20f738b0ce9b9e0adcf471e9c4633b319e5dad1812",
+          "matches": 16482,
+          "parquet_sha256": "92c84478e686b18be8fb23f219b69019e007dee0c381f790360c9998637543b4",
+          "receipt_sha256": "4ed805196dbdb88a49d550c0e25102f815964cd546aa14e826368125a691292c",
+          "side": "S",
+          "source_identity": "43b27db1c15a81c756645c98a3e9ca43f4c551509ddb4be5e2bd7af31fec376b"
+        },
+        {
+          "factor": 0,
+          "key": "8fa2ab0d6f1e009a8ffc4f1527f1a51b28e0bdcdfd56e70c8604380e617f2959",
+          "matches": 16410,
+          "parquet_sha256": "38bda3ec48e4c79d2ea2d94113d82a69bc68a157d7f4497b2b9a0f7b30062c6e",
+          "receipt_sha256": "fc34e5c9778957a1077d41add2e0e0e5537c3ce21791a13365d184c6bebeeadb",
+          "side": "B",
+          "source_identity": "43b27db1c15a81c756645c98a3e9ca43f4c551509ddb4be5e2bd7af31fec376b"
+        },
+        {
+          "factor": 0,
+          "key": "44d4a2c4fa7f05ca55df88f095b3832b46d9bde57b88b5643817e71a2ad50141",
+          "matches": 14720,
+          "parquet_sha256": "5650ef49e2faf84f70896fa6d3b8d14aaca1b7db10b1abf79bd14c492e08bfb2",
+          "receipt_sha256": "c7cb8c38d2255532c13cc189df34d9cdfe4a07d4e7a7d439f5c54bf628437db4",
+          "side": "S",
+          "source_identity": "43b27db1c15a81c756645c98a3e9ca43f4c551509ddb4be5e2bd7af31fec376b"
+        }
+      ],
+      "wall_seconds": 96.2732642069459
+    },
+    "path": "/tmp/wangly-szse344-n02-20261121-01a1fa59-throughput-20261122-template-decay/independent-001391-r01/comparison.json",
+    "sha256": "1f2b2b3232a8858eb384c330ae6fa615a75add9a978601056b44ab1bf2f5fc32",
+    "scope_resources": {
+      "average_effective_cores": 6.5198944065125675,
+      "cpu_system_seconds": 17.764688,
+      "cpu_throttled_seconds": 0,
+      "cpu_usage_seconds": 637.670188,
+      "cpu_user_seconds": 619.905501,
+      "io_read_bytes": 15671296,
+      "io_read_operations": 102466,
+      "io_write_bytes": 8964,
+      "io_write_operations": 79975,
+      "memory_current_end_bytes": 30519296,
+      "memory_peak_bytes": 13171400704,
+      "swap_peak_bytes": 0,
+      "wall_seconds": 97.80376003682613
+    },
+    "guard": "/home/wangly/hdd-store/outputs/sirui/algobench/reports/guard/n02-throughput-template-decay-independent-001391_20261122T022417Z_8e31219453a144c08240a9a064b7298d.json"
+  },
+  "prior_signed_result_report": "reports/2026-11/2026-11-22-szse344-n02-p1-continuation-results.md",
+  "local_artifacts": {
+    "root": "D:/MG/_TaskRuntime/sirui/n02-01a1fa59-convergence/throughput-20261122",
+    "released_files": 521,
+    "released_logical_bytes": 86532933,
+    "last_cleanup_denial": "blocked by policy",
+    "remaining_files": 40,
+    "remaining_logical_bytes": 1843635,
+    "retained_for_verification": true
+  }
+}
