@@ -1,0 +1,289 @@
+{
+  "study": "stock-day support reconstructed from signed histograms, deterministic shuffle",
+  "baseline_git": "739131e0c",
+  "candidate": "e6e403380822e9fefce3dbece609fb55d1879af4",
+  "days": [
+    {
+      "date": "2024-10-28",
+      "receipt": "53f8c77154ac441ede80157dd1519a35b19f6eb172e8aa60e693aa71f8cbee1d",
+      "source_sha256": "733c27300b52fc8a972479be7363d83e0a8c204c21e270b281aa500e7640acad",
+      "source_bytes": 69125362,
+      "prepare_seconds": 0.616354925557971,
+      "source_rows": [
+        [
+          "600839",
+          "f85.two_sided_best_depth",
+          242622,
+          "7e95ea0f7d66484b2963b0c5f47cbc9715a2d65541d0e7e0cd7b143c2711d4a8"
+        ],
+        [
+          "600839",
+          "p03.depletion",
+          200770,
+          "6d6f523b88ecd2ddb88794c734031831d4c7a169f4ad473569ec1b4b53e6279e"
+        ],
+        [
+          "601162",
+          "f85.two_sided_best_depth",
+          97999,
+          "2a1a0e0dee85d470da23206a55f3b57d00a20add00b7ea31659b6daae2bc4cb8"
+        ],
+        [
+          "601727",
+          "f85.two_sided_best_depth",
+          93122,
+          "4b29a3a9a66c1968a9761dea09de1a3b3d376559dd9fd152ae8f06d5e859020b"
+        ],
+        [
+          "600171",
+          "f85.two_sided_best_depth",
+          92238,
+          "99268108f79901a3c6c658d1a237e3b7b816a53229ba8fc92ca4dccc6b46b780"
+        ],
+        [
+          "601012",
+          "f85.two_sided_best_depth",
+          89537,
+          "3d55c9fd3baa4dcdd462c0fc1945b79df7d6ceca516d41bea4209cbf752109a0"
+        ],
+        [
+          "601162",
+          "p03.depletion",
+          81196,
+          "892e467c58d1e12f483fb77a9bdf514480bda232059c1b44f115823319a4f4f6"
+        ],
+        [
+          "600171",
+          "p03.depletion",
+          74774,
+          "80c71b4864530398f860eab98e86b410da4543542ae2b2c9a612014f377b6a9b"
+        ],
+        [
+          "601012",
+          "p03.depletion",
+          68808,
+          "f40a3f998a26cd4363c12443923b5c320b9e32fbcd1b6f714184e3c0e70fa77c"
+        ],
+        [
+          "601727",
+          "p03.depletion",
+          59757,
+          "4f1f0c6fafe672af6719a5706cdd3559438c7f0f177bda0671f021f01f4938f5"
+        ],
+        [
+          "600438",
+          "f85.two_sided_best_depth",
+          51808,
+          "4cd8a406862e3007296b095eba629fb276512fc8639c0684f9ea735234b03994"
+        ],
+        [
+          "603038",
+          "f85.two_sided_best_depth",
+          48808,
+          "b4735d5e6c5ca4324a20d7d8791be39189cbdc3b937bb9f2466167097533f096"
+        ]
+      ],
+      "observations": 1201439,
+      "times": {
+        "python": [
+          0.23132428154349327,
+          0.23238294944167137,
+          0.22767113894224167
+        ],
+        "cpp": [
+          0.0613392498344183,
+          0.06344305351376534,
+          0.06018924154341221
+        ]
+      }
+    },
+    {
+      "date": "2024-10-29",
+      "receipt": "2e5f1a6cf6aa3ced25856e2aa1d4b6e55196934159b01a110c444909cc4c5de6",
+      "source_sha256": "0a9cf18e85e37106a487db14c1358e382cd99e49039258eb3e1ada871149646e",
+      "source_bytes": 73322994,
+      "prepare_seconds": 0.5842055827379227,
+      "source_rows": [
+        [
+          "600839",
+          "f85.two_sided_best_depth",
+          268905,
+          "bd3c4656f8d5e97ccf4cda645f359d56784a286729ebd75c51e0939177641234"
+        ],
+        [
+          "601162",
+          "f85.two_sided_best_depth",
+          147222,
+          "9cb6ddc72a50276fb9f7837ea95d20c44b4bb9f94f76d4bb878bb0aa59cf0ea8"
+        ],
+        [
+          "600839",
+          "p03.depletion",
+          141917,
+          "b74dc9b6e03f8cf2cb8b727fef8979844a5cc513204542bdbf4cbf4efaccd2e7"
+        ],
+        [
+          "601162",
+          "p03.depletion",
+          125095,
+          "79da00612f7877298ee41b741fa72544ba6bd133f5488ff058c1a0e3699a6d97"
+        ],
+        [
+          "601727",
+          "f85.two_sided_best_depth",
+          114232,
+          "cb4427883c43b523377aca664df0b597bddd584983eec1abce33f8cc58529082"
+        ],
+        [
+          "600171",
+          "f85.two_sided_best_depth",
+          103418,
+          "c5252fe9a0190ea3d4c1a228d96695eade32bd0b06e548c2f4b4ac3f29e2c782"
+        ],
+        [
+          "601012",
+          "f85.two_sided_best_depth",
+          96915,
+          "8b0fd2d0d1f27f2c90c6c690f1ba05677bf6b074463087a593cd456949a9f152"
+        ],
+        [
+          "600171",
+          "p03.depletion",
+          78721,
+          "eaaab72e13ac5423a033674c5ae56b89482f289a5def50bd73ce545c543449dd"
+        ],
+        [
+          "601012",
+          "p03.depletion",
+          76257,
+          "c632fcb954b50d06dea2603b6085ab9bacd48891b21c95062097727def9336fe"
+        ],
+        [
+          "600198",
+          "f85.two_sided_best_depth",
+          72469,
+          "1e574721bede54c04b938fad1840b4fc2a0343f41939665246538b7a0497c279"
+        ],
+        [
+          "600611",
+          "f85.two_sided_best_depth",
+          71978,
+          "952853f09bb8efc0e1fdf9e08acba791bcbef8c2ac2e269886a364d2a9e718b4"
+        ],
+        [
+          "600811",
+          "f85.two_sided_best_depth",
+          68721,
+          "32aa31db724921784b87881d31feb3215ab69636a38eef668a28b0e14bb79c6d"
+        ]
+      ],
+      "observations": 1365850,
+      "times": {
+        "python": [
+          0.29667611606419086,
+          0.294399980455637,
+          0.30941023491322994
+        ],
+        "cpp": [
+          0.07362398318946362,
+          0.07367472909390926,
+          0.07428431138396263
+        ]
+      }
+    },
+    {
+      "date": "2024-10-30",
+      "receipt": "5728872fb8601f443451121ea3f6f9690464123ed67c50906fad152d38a492ad",
+      "source_sha256": "5a9e65c789fadc6baa277e335b845f392ec01c083684e07d9f22ca225661c36d",
+      "source_bytes": 73537514,
+      "prepare_seconds": 0.540967782959342,
+      "source_rows": [
+        [
+          "600839",
+          "f85.two_sided_best_depth",
+          369261,
+          "42197b87d137a3094786462021b2a216d1bc9a10d22fba7e9ecaf52d5962f7b9"
+        ],
+        [
+          "600839",
+          "p03.depletion",
+          283740,
+          "b0a9b67bc5e7a9a06bb44150cde4eef6829dbb1875de7033e53c6278919506b0"
+        ],
+        [
+          "601727",
+          "f85.two_sided_best_depth",
+          215853,
+          "604df400ebf051bece3250e3a5830d1deecbaea58f96964e2f1d8b3327d99ba3"
+        ],
+        [
+          "601727",
+          "p03.depletion",
+          168195,
+          "b2523cd39077d50a907bf730439cf65623c5214172b1e88f20c98cd1dd12de6f"
+        ],
+        [
+          "601162",
+          "f85.two_sided_best_depth",
+          93684,
+          "d3a1178324c0b9cc861540c98f6ca3bdda60df8c8bdfbd89bd1c6792f7640679"
+        ],
+        [
+          "600171",
+          "f85.two_sided_best_depth",
+          93055,
+          "42c88a30b3bbb2f32fa28dc43076c0382a9322212936d2bedb140f5d850cea99"
+        ],
+        [
+          "600839",
+          "f16.price_priority_ticks",
+          78669,
+          "faf7367fab66cbdaa894e7ba8a2bf2ff74acf6ce33189cb9e3873f0871fe79e1"
+        ],
+        [
+          "601162",
+          "p03.depletion",
+          77781,
+          "bd361b97ae36280fd59128004ccfe06b2844a1be8aeddb30ab5290cfcea99513"
+        ],
+        [
+          "600198",
+          "f85.two_sided_best_depth",
+          75468,
+          "12227b6b41ee9f07be611c524b765824b617e8c27abc28c9ed35f04341554128"
+        ],
+        [
+          "600843",
+          "f85.two_sided_best_depth",
+          70004,
+          "00bfa39c07dd9d645d1bb66dfc8cba479fdbde083ef638ec9f632415e84b7d18"
+        ],
+        [
+          "600171",
+          "p03.depletion",
+          69341,
+          "d31f3cdb245a987094dab873a3006ed2b1faf87314558122fa30e2efa65941a4"
+        ],
+        [
+          "603038",
+          "f85.two_sided_best_depth",
+          67002,
+          "3c21484f9339db95b71ede450e4b932ee18c871f16b3903b176b0eb4c6ee4c54"
+        ]
+      ],
+      "observations": 1662053,
+      "times": {
+        "python": [
+          0.31182117387652397,
+          0.32036870531737804,
+          0.3231914285570383
+        ],
+        "cpp": [
+          0.08766290545463562,
+          0.08644423447549343,
+          0.09028403647243977
+        ]
+      }
+    }
+  ]
+}

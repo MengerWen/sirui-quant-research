@@ -1,0 +1,29 @@
+{
+  "git_revision": "e6e403380822e9fefce3dbece609fb55d1879af4",
+  "resource_usage": {
+    "average_effective_cores": 0.8333508538405532,
+    "cpu_system_seconds": 0.248212,
+    "cpu_throttled_seconds": 0.0,
+    "cpu_usage_seconds": 4.601371,
+    "cpu_user_seconds": 4.353159,
+    "io_read_bytes": 679936,
+    "io_read_operations": 1202,
+    "io_write_bytes": 20480,
+    "io_write_operations": 10,
+    "memory_current_end_bytes": 16539648,
+    "memory_peak_bytes": 349995008,
+    "swap_peak_bytes": 0,
+    "wall_seconds": 5.521529112011194
+  },
+  "scope_memory_peak_bytes": 349995008,
+  "cpu_quota": "1600%",
+  "memory_max": "100G",
+  "memory_swap_max": "0",
+  "start_ts": "2026-11-22T02:00:39.089863Z",
+  "end_ts": "2026-11-22T02:00:44.772593Z",
+  "exit_code": 0,
+  "source": "outputs/sirui/algobench/reports/guard/cpp-support-archive-parity_20261122T020039Z_fc47a7ea0ad5408490d373944e8111da.json",
+  "source_file_sha256": "8d0d84e4c5fea22bd908cbb181ca308b83838723e3efb62f56bc74e18833ebc2",
+  "result_file_sha256": "57e919471e60ddf2cbc944c626a09fda217826d591752d1a578b2ff884de33bf",
+  "wall_seconds": 5.240458484739065
+}

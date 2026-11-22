@@ -1,0 +1,232 @@
+{
+  "study": "full-pool daily equal-stock support reduction from signed histograms; excludes source market queries and durable publication",
+  "baseline_git": "d5fd55d31",
+  "candidate": "1076d37972d4132338ee9166fb3aefdc2a179d05",
+  "days": [
+    {
+      "date": "2024-10-28",
+      "receipt": "53f8c77154ac441ede80157dd1519a35b19f6eb172e8aa60e693aa71f8cbee1d",
+      "source_sha256": "733c27300b52fc8a972479be7363d83e0a8c204c21e270b281aa500e7640acad",
+      "source_bytes": 69125362,
+      "prepare_seconds": 0.5029526427388191,
+      "groups": {
+        "f16.price_priority_ticks": {
+          "stocks": 2257,
+          "nonempty": 2240,
+          "sha256": "c4127a5a7e3208d3fc925e66d63b0b88ec4a33dd1d2835599a88f235900f3057",
+          "observations": 834080
+        },
+        "f16.queue_improvement_ratio": {
+          "stocks": 2257,
+          "nonempty": 1873,
+          "sha256": "dc9daeff0cceb63f5dab7db7b7d547b5fdbfbb77ef9c35be003dab5aef743784",
+          "observations": 12133
+        },
+        "f31.bottleneck_quality": {
+          "stocks": 2257,
+          "nonempty": 2009,
+          "sha256": "1bdbc1ad6c56240c336f34115aa0816e2f2bf4b8c8f6821ae09fd642b429a7e9",
+          "observations": 11448
+        },
+        "f85.two_sided_best_depth": {
+          "stocks": 2257,
+          "nonempty": 2257,
+          "sha256": "84f728357d2fe89be045d96fa6cbdf0aa7a0eefaf29fca331a1b4a34ce83dbe8",
+          "observations": 7030908
+        },
+        "lambda42.best_R": {
+          "stocks": 2257,
+          "nonempty": 2202,
+          "sha256": "ebe8dd413015e852e84db1d91c6ce739afc433f4ae7e1cf55b6d69c8bef5d53d",
+          "observations": 769361
+        },
+        "lambda42_act": {
+          "stocks": 2257,
+          "nonempty": 2202,
+          "sha256": "08cc7f6fae8ec0c169ab84a6b6d0c346dca520e74c362cab1039be5ae5112799",
+          "observations": 769315
+        },
+        "lambda42_px": {
+          "stocks": 2257,
+          "nonempty": 2202,
+          "sha256": "ebe8dd413015e852e84db1d91c6ce739afc433f4ae7e1cf55b6d69c8bef5d53d",
+          "observations": 769361
+        },
+        "lambda_RV.v32": {
+          "stocks": 2257,
+          "nonempty": 1945,
+          "sha256": "370b1975103f3e217b1e4a56d004d889daa8018b2da8ab8783923973b6aa2d0f",
+          "observations": 262764
+        },
+        "p03.depletion": {
+          "stocks": 2257,
+          "nonempty": 2241,
+          "sha256": "a9bffaf50c07b476f9e163aa361dab3d0c83a2563bb256a6beaed09ea6879e47",
+          "observations": 4091253
+        }
+      },
+      "times": {
+        "python": [
+          0.8198283668607473,
+          0.8390342574566603,
+          0.7473024781793356
+        ],
+        "cpp": [
+          0.5338946096599102,
+          0.5539831779897213,
+          0.5201763473451138
+        ]
+      }
+    },
+    {
+      "date": "2024-10-29",
+      "receipt": "2e5f1a6cf6aa3ced25856e2aa1d4b6e55196934159b01a110c444909cc4c5de6",
+      "source_sha256": "0a9cf18e85e37106a487db14c1358e382cd99e49039258eb3e1ada871149646e",
+      "source_bytes": 73322994,
+      "prepare_seconds": 0.5292516052722931,
+      "groups": {
+        "f16.price_priority_ticks": {
+          "stocks": 2257,
+          "nonempty": 2238,
+          "sha256": "b5f43bbea4bc66cc34b40e05a303488ef658be1a77e3a5f07fd27c2fdeeecd7a",
+          "observations": 955682
+        },
+        "f16.queue_improvement_ratio": {
+          "stocks": 2257,
+          "nonempty": 1895,
+          "sha256": "2106a88e64dff3353fd3f7367895c1010d41436f9be1397f0477f255a55cad9b",
+          "observations": 12351
+        },
+        "f31.bottleneck_quality": {
+          "stocks": 2257,
+          "nonempty": 2025,
+          "sha256": "341520b91b084c41706eef6ebf9762625d7e72a9d3d0d528186a0fe6e3a3c0ce",
+          "observations": 12995
+        },
+        "f85.two_sided_best_depth": {
+          "stocks": 2257,
+          "nonempty": 2257,
+          "sha256": "f93fa8d361426c6d08e90283abe73b1eff7ea8d627f43b774a163540d358e917",
+          "observations": 7969816
+        },
+        "lambda42.best_R": {
+          "stocks": 2257,
+          "nonempty": 2212,
+          "sha256": "55219494317fe0ca3a4557ee3cb45570ffdbcc2c872d0ac1e14d2be475eb75e7",
+          "observations": 814732
+        },
+        "lambda42_act": {
+          "stocks": 2257,
+          "nonempty": 2212,
+          "sha256": "a047efb19ae3f35e18661935167d2ca25d1beddae9dcbd6d5722d59908b70afe",
+          "observations": 814681
+        },
+        "lambda42_px": {
+          "stocks": 2257,
+          "nonempty": 2212,
+          "sha256": "55219494317fe0ca3a4557ee3cb45570ffdbcc2c872d0ac1e14d2be475eb75e7",
+          "observations": 814732
+        },
+        "lambda_RV.v32": {
+          "stocks": 2257,
+          "nonempty": 2021,
+          "sha256": "adba581dab52a79b08d068e8c1d57d5306d88bc5cb274f5df4cc22da8e6e8fdf",
+          "observations": 288693
+        },
+        "p03.depletion": {
+          "stocks": 2257,
+          "nonempty": 2241,
+          "sha256": "f241d42e3a7e77e210b542f6d427cde75c06dd990d60dc9108f1624ef521f100",
+          "observations": 4642582
+        }
+      },
+      "times": {
+        "python": [
+          0.8243578709661961,
+          0.8232211098074913,
+          0.8058031667023897
+        ],
+        "cpp": [
+          0.5600538235157728,
+          0.5635354965925217,
+          0.5718546751886606
+        ]
+      }
+    },
+    {
+      "date": "2024-10-30",
+      "receipt": "5728872fb8601f443451121ea3f6f9690464123ed67c50906fad152d38a492ad",
+      "source_sha256": "5a9e65c789fadc6baa277e335b845f392ec01c083684e07d9f22ca225661c36d",
+      "source_bytes": 73537514,
+      "prepare_seconds": 0.5168955288827419,
+      "groups": {
+        "f16.price_priority_ticks": {
+          "stocks": 2256,
+          "nonempty": 2247,
+          "sha256": "8a2987c13ee1a74449cbb0f8c44447703295e015adc8e1bdc097884d1eb28b65",
+          "observations": 1015242
+        },
+        "f16.queue_improvement_ratio": {
+          "stocks": 2256,
+          "nonempty": 1883,
+          "sha256": "9562e0643a1d32442ea7ef3a9b55ba1f428a62682275e1d8b640f5d5a1308c10",
+          "observations": 11451
+        },
+        "f31.bottleneck_quality": {
+          "stocks": 2256,
+          "nonempty": 2025,
+          "sha256": "46ff11eed985a8ac5a0468c5f29f2df9b15b0c3fbdac1ffb9d8213795c60528f",
+          "observations": 12415
+        },
+        "f85.two_sided_best_depth": {
+          "stocks": 2256,
+          "nonempty": 2256,
+          "sha256": "0e713eb51fc4d9f3e0f2be523fa8acf319bdc82b92a0451a2b972ef500720cc9",
+          "observations": 7680489
+        },
+        "lambda42.best_R": {
+          "stocks": 2256,
+          "nonempty": 2211,
+          "sha256": "19c9b3d1e7af16ef76d3a96b5c6a35ce7401e95867beea143d4fa67dd0ad9e42",
+          "observations": 859550
+        },
+        "lambda42_act": {
+          "stocks": 2256,
+          "nonempty": 2211,
+          "sha256": "d36826bb294a7e501832c443c76fff5b2257d8d178f1916411ad0e2514ffcd8b",
+          "observations": 859503
+        },
+        "lambda42_px": {
+          "stocks": 2256,
+          "nonempty": 2211,
+          "sha256": "19c9b3d1e7af16ef76d3a96b5c6a35ce7401e95867beea143d4fa67dd0ad9e42",
+          "observations": 859550
+        },
+        "lambda_RV.v32": {
+          "stocks": 2256,
+          "nonempty": 1984,
+          "sha256": "beaddc52064bc3aa4f5f0bbc6065de86169eb1159f33d02bc1b3780c364edf3e",
+          "observations": 257009
+        },
+        "p03.depletion": {
+          "stocks": 2256,
+          "nonempty": 2249,
+          "sha256": "f900e3d9da85e08b0363d74a4a7ffa4ab4b6f9a65db1de933b2a988e8164a133",
+          "observations": 4575223
+        }
+      },
+      "times": {
+        "python": [
+          0.7720595933496952,
+          0.7723002675920725,
+          0.7646034825593233
+        ],
+        "cpp": [
+          0.5335772894322872,
+          0.5335476044565439,
+          0.5356867238879204
+        ]
+      }
+    }
+  ]
+}

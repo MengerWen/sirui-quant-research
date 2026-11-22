@@ -1,0 +1,29 @@
+{
+  "git_revision": "1076d37972d4132338ee9166fb3aefdc2a179d05",
+  "resource_usage": {
+    "average_effective_cores": 0.9903864796593771,
+    "cpu_system_seconds": 0.582055,
+    "cpu_throttled_seconds": 0.0,
+    "cpu_usage_seconds": 14.393349,
+    "cpu_user_seconds": 13.811294,
+    "io_read_bytes": 811008,
+    "io_read_operations": 1174,
+    "io_write_bytes": 20480,
+    "io_write_operations": 10,
+    "memory_current_end_bytes": 12947456,
+    "memory_peak_bytes": 703262720,
+    "swap_peak_bytes": 0,
+    "wall_seconds": 14.53306289575994
+  },
+  "scope_memory_peak_bytes": 703262720,
+  "cpu_quota": "1600%",
+  "memory_max": "100G",
+  "memory_swap_max": "0",
+  "start_ts": "2026-11-22T02:14:05.978036Z",
+  "end_ts": "2026-11-22T02:14:20.642902Z",
+  "exit_code": 0,
+  "source": "outputs/sirui/algobench/reports/guard/cpp-merge-daypack-parity_20261122T021405Z_6fea8cdb4a3c43c4b74f4935d30fa2e2.json",
+  "source_file_sha256": "95ae0e1f904120634fb27dd94120fa989b0e937b22253b045e699946088fd3ea",
+  "result_file_sha256": "8d4298e5833de5a6c3bc2f63295ea1146769a3ab65514b2d965bcfafe4112cca",
+  "wall_seconds": 14.435181934386492
+}
