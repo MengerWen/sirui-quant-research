@@ -84,6 +84,9 @@ def test_collection_uses_authorized_full_list(tmp_path):
         module.collection_dates(dates, "2026-04-23")
     with pytest.raises(ValueError, match="complete authorized"):
         module.collection_dates(("2026-04-22",), "2026-04-22")
+    assert module.collection_dates(("2026-04-22",), "2026-04-22", bounded=True) == ("2026-04-22",)
+    with pytest.raises(ValueError, match="complete authorized"):
+        module.collection_dates(("2026-04-22",), "2026-04-23", bounded=True)
 
 
 def test_overlapping_dates_publish_each_result_once_with_bounded_active_workers():

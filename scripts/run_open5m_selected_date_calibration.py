@@ -981,7 +981,7 @@ def run(args: argparse.Namespace) -> int:
     scope_kwargs = {"interval_scope": BOUNDED_EVALUATION} if bounded_kernel is not None else {}
     if collection_date is not None and (immutable_source is not None or f40_reuse_roots):
         raise ValueError("collection benchmark cannot reuse completed dates")
-    run_dates = collection_dates(dates, collection_date)
+    run_dates = collection_dates(dates, collection_date, bounded=bounded_kernel is not None)
     if getattr(args, 'accepted_resume_proof', None) and (collection_date is not None or immutable_source is not None):
         raise ValueError('accepted resume requires the original full-period output root')
     accepted_rows = _accepted_resume(args, dates, output_root)
@@ -1396,11 +1396,12 @@ def run(args: argparse.Namespace) -> int:
     return 0
 
 
-def collection_dates(dates: Sequence[str], selected: str | Sequence[str] | None) -> tuple[str, ...]:
+def collection_dates(dates: Sequence[str], selected: str | Sequence[str] | None, *, bounded: bool = False) -> tuple[str, ...]:
     if selected is None:
         return tuple(dates)
     requested = (selected,) if isinstance(selected, str) else tuple(selected)
-    if (len(dates) not in (200, 601) or not 1 <= len(requested) <= 2
+    authorized_size = 1 <= len(dates) <= 5 if bounded else len(dates) in (200, 601)
+    if (not authorized_size or not 1 <= len(requested) <= 2
             or len(set(requested)) != len(requested) or not set(requested).issubset(dates)):
         raise ValueError("collection date must belong to the complete authorized date list")
     return tuple(day for day in dates if day in requested)
