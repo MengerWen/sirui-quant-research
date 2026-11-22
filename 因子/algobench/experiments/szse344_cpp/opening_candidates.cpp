@@ -527,6 +527,75 @@ struct OpeningScoreCandidate {
     bool special_positive_gap, cancel_first;
 };
 
+#ifdef SZSE344_DEPTH_SVML
+class OpeningLotDistances {
+    static constexpr std::size_t lot = 100, ranks = 64;
+
+    static std::vector<std::uint8_t> rank(std::span<const double> quantities) {
+        std::vector<std::uint8_t> result(quantities.size());
+        std::transform(quantities.begin(), quantities.end(), result.begin(), [](double qty) -> std::uint8_t {
+            if (!(qty >= lot && qty <= lot * ranks)) return 0;
+            const auto whole = static_cast<std::size_t>(qty);
+            return whole % lot == 0 && whole == qty ? whole / lot : 0;
+        });
+        return result;
+    }
+
+    static const std::array<double, ranks * ranks>& distances() {
+        static const auto values = [] {
+            std::array<double, ranks * ranks> result;
+            for (std::size_t submitted = 0; submitted < ranks; ++submitted) {
+                for (std::size_t before = 0; before < ranks; ++before) {
+                    result[submitted * ranks + before] = ((submitted + 1) * lot + 1e-12)
+                        / ((before + 1) * lot + 1e-12);
+                }
+            }
+            opening_math::depth_log(result);
+            for (auto& value : result) value = std::abs(value);
+            return result;
+        }();
+        return values;
+    }
+
+public:
+    struct Tile {
+        std::vector<std::size_t> positions;
+        std::vector<double> ratios;
+
+        void append(std::vector<double>& output, std::uint8_t submitted, std::uint8_t before,
+                    double numerator, double denominator) {
+            if (submitted && before) {
+                output.push_back(distances()[(submitted - 1) * ranks + before - 1]);
+            } else {
+                positions.push_back(output.size());
+                ratios.push_back(numerator / denominator);
+                output.push_back(0.0);
+            }
+        }
+
+        void finish(std::vector<double>& output) {
+            opening_math::depth_log(ratios);
+            for (std::size_t i = 0; i < ratios.size(); ++i) output[positions[i]] = std::abs(ratios[i]);
+            positions.clear();
+            ratios.clear();
+        }
+    };
+
+    OpeningLotDistances(const CandidateStock& stock, const std::array<bool, 3>& sources) {
+        // Initialize the immutable table before entering the per-candidate loop.
+        static_cast<void>(distances());
+        submitted = rank({stock.floating[StockColumns::submit_qty], static_cast<std::size_t>(stock.orders)});
+        const auto cancels = static_cast<std::size_t>(stock.cancels);
+        if (sources[0]) cancelled[0] = rank({stock.floating[StockColumns::cancel_qty], cancels});
+        if (sources[1]) cancelled[1] = rank({stock.floating[StockColumns::remaining_before], cancels});
+    }
+
+    std::vector<std::uint8_t> submitted;
+    std::array<std::vector<std::uint8_t>, 2> cancelled;
+    std::array<Tile, 2> tiles;
+};
+#endif
+
 template<class Consume>
 void scan_opening_pair_rows(CandidateCursor& cursor, std::span<const Signature> signatures,
     CandidateCounts& counts, const Consume& consume, double bbo_price = 0.0, const Side* partition = nullptr,
@@ -565,16 +634,35 @@ void scan_opening_pair_rows(CandidateCursor& cursor, std::span<const Signature> 
     std::vector<ProductionComponentColumns> score_columns(signatures.size());
     std::array<bool, 3> quantity_sources{};
     for (const auto& spec : signatures) quantity_sources[spec.quantity_source] = true;
+    std::optional<OpeningLotDistances> lot_distances;
+    if (quantity_sources[0] || quantity_sources[1]) {
+        std::int64_t window_pairs = 0;
+        for (auto i = cursor.cancel; i < cursor.stop && window_pairs < 250'000; ++i) {
+            window_pairs += cursor.p.integer[StockColumns::window_end][i] - cursor.p.integer[StockColumns::window_start][i];
+        }
+        if (window_pairs >= 250'000) lot_distances.emplace(cursor.p, quantity_sources);
+    }
     const bool needs_price = std::any_of(signatures.begin(), signatures.end(),
         [](const Signature& spec) { return spec.include_price != 0; });
     const bool needs_sequence = std::any_of(signatures.begin(), signatures.end(),
         [](const Signature& spec) { return spec.sequence != 0; });
     const bool trace_quantities = std::getenv("SIRUI_SZSE344_TRACE_QUANTITY_REUSE") != nullptr;
-    std::int64_t shared_quantity_rows = 0, scored_rows = 0;
+    std::int64_t shared_quantity_rows = 0, scored_rows = 0, cached_quantities = 0, cacheable_quantities = 0;
     const auto flush = [&] {
         if (rows.empty()) return;
         for (std::size_t j = 0; j < input.size(); ++j) columns[j] = input[j].data();
         const auto n = rows.size();
+        if (lot_distances) {
+            for (std::size_t lane = 0; lane < lot_distances->tiles.size(); ++lane) {
+                if (!quantity_sources[lane]) continue;
+                auto& tile = lot_distances->tiles[lane];
+                if (trace_quantities) {
+                    cacheable_quantities += n;
+                    cached_quantities += n - tile.positions.size();
+                }
+                tile.finish(input[2 + lane]);
+            }
+        }
         const bool share_quantity = quantity_sources[0] && quantity_sources[1]
             && std::memcmp(input[2].data(), input[3].data(), n * sizeof(double)) == 0;
         if (share_quantity) columns[3] = columns[2];
@@ -583,7 +671,7 @@ void scan_opening_pair_rows(CandidateCursor& cursor, std::span<const Signature> 
             if (share_quantity) shared_quantity_rows += n;
         }
         for (std::size_t lane = 0; lane < quantity_sources.size(); ++lane) {
-            if (!quantity_sources[lane] || (lane == 1 && share_quantity)) continue;
+            if (!quantity_sources[lane] || (lane == 1 && share_quantity) || (lot_distances && lane < 2)) continue;
             auto& distance = input[2 + lane];
             opening_math::depth_log(distance);
             for (auto& value : distance) value = std::abs(value);
@@ -655,11 +743,17 @@ void scan_opening_pair_rows(CandidateCursor& cursor, std::span<const Signature> 
         input[1].push_back(row.values[6]);
         if (quantity_sources[0] || quantity_sources[1]) {
             const auto quantity = cursor.p.floating[StockColumns::submit_qty][row.replacement] + 1e-12;
-            if (quantity_sources[0]) {
-                input[2].push_back(quantity / (cursor.p.floating[StockColumns::cancel_qty][row.cancel] + 1e-12));
-            }
-            if (quantity_sources[1]) {
-                input[3].push_back(quantity / (cursor.p.floating[StockColumns::remaining_before][row.cancel] + 1e-12));
+            for (std::size_t lane = 0; lane < 2; ++lane) {
+                if (!quantity_sources[lane]) continue;
+                const auto field = lane == 0 ? StockColumns::cancel_qty : StockColumns::remaining_before;
+                const auto denominator = cursor.p.floating[field][row.cancel] + 1e-12;
+                auto& output = input[2 + lane];
+                if (lot_distances) {
+                    lot_distances->tiles[lane].append(output, lot_distances->submitted[row.replacement],
+                        lot_distances->cancelled[lane][row.cancel], quantity, denominator);
+                } else {
+                    output.push_back(quantity / denominator);
+                }
             }
         }
         if (quantity_sources[2]) input[4].push_back(row.values[1]);
@@ -696,6 +790,10 @@ void scan_opening_pair_rows(CandidateCursor& cursor, std::span<const Signature> 
     flush();
     if (trace_quantities && scored_rows) {
         std::osyncstream(std::clog) << "SZSE344_QUANTITY_REUSE " << shared_quantity_rows << " " << scored_rows << std::endl;
+    }
+    if (trace_quantities && cacheable_quantities) {
+        std::osyncstream(std::clog) << "SZSE344_LOT_DISTANCES " << cached_quantities << " "
+            << cacheable_quantities << std::endl;
     }
 #else
     static_cast<void>(cursor);
