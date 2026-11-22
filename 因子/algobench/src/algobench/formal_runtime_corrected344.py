@@ -192,6 +192,32 @@ def corrected344_structural_binding(bundle):
                                "corrected_replay_full_period_estimate")
 
 
+# Signed 601-day inputs for the Shenzhen corrected-344 v7 fixed-stage timing contract.
+FIXED_V7_KERNEL_SHA = "3a34afb0fc9303580e6b1a915539552093c316925e202f90b533b0ebe508dbac"
+FIXED_V7_STAGES_SHA = "554196d6adb0ca63ea75ec69aaa73d391ae2a71cb8c77b24d692200985b6c26f"
+FIXED_V7_STAGE_CONTENT = "69c8d4fb76e8e45f1a82adb697f933a40346366a7a6ab87713b7067eb1193e98"
+
+
+def fixed_v7_stage_sources(root):
+    root = Path(root).resolve()
+    return {"kernel": {"path": str(root / "FROZEN_KERNEL_SCALE_BUNDLE.json"), "sha256": FIXED_V7_KERNEL_SHA},
+            "stages": {"path": str(root / "f40_stages.json"), "sha256": FIXED_V7_STAGES_SHA}}
+
+
+def read_fixed_v7_stages(sources, dates):
+    if (len(dates) != 1 or set(sources) != {"kernel", "stages"}
+            or sources["kernel"].get("sha256") != FIXED_V7_KERNEL_SHA
+            or sources["stages"].get("sha256") != FIXED_V7_STAGES_SHA):
+        raise ValueError("fixed-stage timing requires one day and the signed v7 inputs")
+    kernel = read_verified_parameter_source(sources["kernel"])
+    stages = read_verified_parameter_source(sources["stages"])
+    validate_kernel_bundle(kernel)
+    if (stages.get("content_sha256") != FIXED_V7_STAGE_CONTENT or stages["dates"] != kernel["dates"]
+            or len(stages["dates"]) != 601 or dates[0] not in stages["dates"]):
+        raise ValueError("fixed-stage upstream dates or F40 identity differ")
+    return stages
+
+
 def bounded_structural_binding(bundle, kernel):
     if bundle.get("schema_version") != BOUNDED_STRUCTURAL_SCHEMA or bundle.get("timing_only") is not True:
         raise ValueError("bounded structural calibration requires its trial schema")
@@ -201,7 +227,12 @@ def bounded_structural_binding(bundle, kernel):
     validate_trial_cohort(kernel, dates, digest)
     _validate_replay_receipts(bundle, dates, None, BOUNDED_EVALUATION)
     source = bundle.get("kernel_source") or {}
-    if source.get("timing_only") is not True or read_verified_parameter_source(source) != kernel:
+    fixed = bundle.get("fixed_stage_sources")
+    if fixed is not None:
+        read_fixed_v7_stages(fixed, dates)
+        if source != fixed["kernel"] or bundle.get("fixed_stage_inputs_sha256") != FIXED_V7_STAGE_CONTENT:
+            raise ValueError("structural calibration fixed-stage inputs differ")
+    elif source.get("timing_only") is not True or read_verified_parameter_source(source) != kernel:
         raise ValueError("structural calibration used a different bounded kernel")
     return _eight_group_binding(bundle, len(dates), digest, BOUNDED_EVALUATION, "corrected_replay_interval_estimate")
 
@@ -357,8 +388,10 @@ def _validate_runtime_parameters_corrected344(document, *, window_spec=None, bou
             raise ValueError('corrected 344 runtime T1 contract differs')
     if binding['bundle']['replay_options'] != kernel['replay_options']:
         raise ValueError('corrected 344 kernel and structural replay versions differ')
+    observed_kernel_sha = (FIXED_V7_KERNEL_SHA if bounded and "fixed_stage_sources" in structural
+                           else document["source_files"]["kernel"]["sha256"])
     if (binding["content_sha256"] != document.get("structural_calibration_content_sha256")
-            or binding["bundle"]["kernel_source"].get("sha256") != document["source_files"]["kernel"]["sha256"]):
+            or binding["bundle"]["kernel_source"].get("sha256") != observed_kernel_sha):
         raise ValueError("corrected 344 structural or upstream kernel identity differs")
     calibration = document.get("calibration", {})
     count = len(kernel["dates"]) if bounded else 601

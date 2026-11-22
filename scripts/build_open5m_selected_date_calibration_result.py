@@ -522,6 +522,7 @@ def build_selected_date_bundle(
     active_groups: Sequence[str] | None = None,
     structural_only: bool = False,
     bounded_kernel=None,
+    fixed_stage_sources=None,
     compatibility_declaration=None,
     target_calculation_contract_hash=None,
 ) -> tuple[dict[str, object], dict[str, object]]:
@@ -536,6 +537,8 @@ def build_selected_date_bundle(
         if not corrected:
             raise ValueError('core structural freeze requires corrected 344 provenance')
         support_ids = tuple(name for name in support_ids if not name.startswith(('f40.', 'lambda40.')))
+    if fixed_stage_sources is not None and (bounded_kernel is None or len(expected_dates) != 1):
+        raise ValueError("fixed-stage measurement requires a single-day estimate")
     if bounded_kernel is not None:
         from algobench.formal_runtime_corrected344 import validate_trial_cohort
         if group_ids != CORRECTED344_GROUPS or benchmark_only or structural_only or not corrected:
@@ -1013,6 +1016,8 @@ def build_selected_date_bundle(
                           source_period=[expected_dates[0], expected_dates[-1]])
             for source in bundle["group_sources"].values():
                 source["source"] = "corrected_replay_interval_estimate"
+            if fixed_stage_sources is not None:
+                bundle.update(fixed_stage_sources=fixed_stage_sources, fixed_stage_inputs_sha256=staged["fixed_stage_inputs_sha256"])
             bounded_structural_binding(bundle, bounded_kernel)
         if structural_only:
             bundle.update(schema_version='open5m-structural-calibration-corrected-344-core-bundle-v1',

@@ -932,6 +932,8 @@ def validate_bounded_destination(args):
         expected = dict(timing_only=True, bounded_kernel_sha256=args.bounded_kernel_sha256,
                         business_revision=args.expected_revision, config_sha256=_sha256_file(args.config),
                         selected_dates_sha256=args.expected_dates_sha256)
+        fixed_root = getattr(args, "fixed_v7_stage_root", None)
+        expected["fixed_v7_stage_root"] = str(fixed_root.resolve()) if fixed_root else None
         if any(previous.get(k) != v for k, v in expected.items()):
             raise ValueError("bounded resume requires the original dates, configuration, kernel and revision")
 
@@ -1012,10 +1014,17 @@ def run(args: argparse.Namespace) -> int:
     validate_collection_resources(raw_config, getattr(args, "collection_day_concurrency", 1))
     if getattr(args, "reuse_depth_root", None) is not None:
         day_runner.validate_depth_reuse_source(args.reuse_depth_root)
+    stage_kernel = getattr(args, "kernel_bundle", None)
+    fixed_sources = fixed_stages = None
+    fixed_root = getattr(args, "fixed_v7_stage_root", None)
+    if fixed_root is not None:
+        from algobench.formal_runtime_corrected344 import fixed_v7_stage_sources, read_fixed_v7_stages
+        fixed_sources = fixed_v7_stage_sources(fixed_root)
+        fixed_stages = read_fixed_v7_stages(fixed_sources, dates)
+        stage_kernel = Path(fixed_sources["kernel"]["path"])
     bounded_args = (dict(bounded_sha256=args.bounded_kernel_sha256, day=dates[0])
-                    if bounded_kernel is not None else {})
-    initial_parameters, kernel_identity = day_runner.load_calibration_kernels(
-        getattr(args, "kernel_bundle", None), **bounded_args)
+                    if bounded_kernel is not None and fixed_sources is None else {})
+    initial_parameters, kernel_identity = day_runner.load_calibration_kernels(stage_kernel, **bounded_args)
     if kernel_identity and kernel_identity.get("parameter_table") and collection_date is None:
         if getattr(args, "r19_runtime", None) is None:
             raise ValueError("grouped full-period calibration requires the frozen R19 runtime")
@@ -1064,6 +1073,7 @@ def run(args: argparse.Namespace) -> int:
             "selected_dates_sha256": args.expected_dates_sha256,
             "selected_dates": list(dates),
             "collection_only_date": collection_date,
+            **({"fixed_v7_stage_root": str(fixed_root.resolve())} if fixed_root else {}),
             "execution_dates": list(run_dates),
             **({"bounded_kernel_sha256": args.bounded_kernel_sha256, "timing_only": True} if bounded_kernel is not None else {}),
             "immutable_source_root": str(immutable_source) if immutable_source is not None else None,
@@ -1090,7 +1100,7 @@ def run(args: argparse.Namespace) -> int:
             day=day,
             revision=args.expected_revision,
         )
-        day_runner.bind_calibration_dependencies(identity, getattr(args, "kernel_bundle", None), getattr(args, "reuse_depth_root", None))
+        day_runner.bind_calibration_dependencies(identity, stage_kernel, getattr(args, "reuse_depth_root", None))
         expected_by_date[day] = (identity, metadata)
         if accepted_rows is not None and day in accepted_rows:
             row = _accepted_day(*accepted_rows[day], identity, compatibility_declaration)
@@ -1176,11 +1186,11 @@ def run(args: argparse.Namespace) -> int:
                     scratch_day=scratch_day,
                     revision=args.expected_revision,
                     log_path=log_path,
-                    kernel_bundle=getattr(args, "kernel_bundle", None),
+                    kernel_bundle=stage_kernel,
                     reuse_depth_root=getattr(args, "reuse_depth_root", None),
                     daily_output_root=None if staged_t1 else output_root,
                     priority_codes=priority_codes,
-                    **({"bounded_kernel_sha256": args.bounded_kernel_sha256} if bounded_kernel is not None else {}),
+                    **({"bounded_kernel_sha256": args.bounded_kernel_sha256} if bounded_args else {}),
                     **({"cancel_event": cancel_event} if cancel_event is not None else {}),
                     **({'source_complete': source_complete} if source_complete is not None else {}),
                 )
@@ -1342,7 +1352,7 @@ def run(args: argparse.Namespace) -> int:
             component_workers=getattr(args, "f40_component_workers", 1),
             initial_parameters=initial_parameters,
             source_root=immutable_source, reuse_root=immutable_source, reuse_roots=f40_reuse_roots,
-            stage_admission=stage_admission)
+            stage_admission=stage_admission, **({"fixed_stages": fixed_stages} if fixed_stages is not None else {}))
     f40_seconds = time.perf_counter() - f40_started
     merge_started = time.perf_counter()
     first_bundle, first_correctness = result_builder.build_selected_date_bundle(
@@ -1353,6 +1363,7 @@ def run(args: argparse.Namespace) -> int:
         compatibility_declaration=compatibility_declaration,
         target_calculation_contract_hash=next(iter(expected_by_date.values()))[0]['calculation_contract_hash'],
         **({"bounded_kernel": bounded_kernel} if bounded_kernel is not None else {}),
+        **({"fixed_stage_sources": fixed_sources} if fixed_sources is not None else {}),
         r19_runtime=(args.r19_runtime if kernel_identity and kernel_identity.get("parameter_table") else None),
         active_groups=(tuple(raw_config["structural_calibration"]["parameter_groups"])
                        if raw_config["structural_calibration"].get("feature_scope_identity") else None),
@@ -1478,6 +1489,7 @@ def parse_args(argv: Sequence[str] | None = None) -> argparse.Namespace:
     parser.add_argument("--reuse-f40-root", type=Path, action="append", default=[], help="Additional immutable F40 stages and episode caches, searched before the completed day source")
     parser.add_argument('--compatibility-declaration', type=Path)
     parser.add_argument('--expected-compatibility-sha256')
+    parser.add_argument("--fixed-v7-stage-root", type=Path, help="signed 601-day six-kernel and F40 inputs for a single-day trial")
     parser.add_argument("--dates-file", type=Path, required=True)
     parser.add_argument("--expected-dates-sha256", required=True)
     parser.add_argument("--expected-date-count", type=int, required=True)
@@ -1507,6 +1519,8 @@ def parse_args(argv: Sequence[str] | None = None) -> argparse.Namespace:
         parser.error("F40 workers times component workers must be between 1 and 16")
     if args.max_day_attempts < 1:
         parser.error("--max-day-attempts must be positive")
+    if args.fixed_v7_stage_root and (not args.bounded_kernel_sha256 or args.expected_date_count != 1):
+        parser.error("fixed v7 stages require a single-day bounded calibration")
     if args.bounded_kernel_sha256 is None:
         try:
             validate_date_inventory(args.expected_date_count, args.expected_dates_sha256)

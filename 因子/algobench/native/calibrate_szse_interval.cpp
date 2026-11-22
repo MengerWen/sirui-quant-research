@@ -24,10 +24,10 @@ using Args = std::vector<std::string>;
 namespace fs = std::filesystem;
 using Clock = std::chrono::steady_clock;
 namespace {
-const char* usage = "calibrate_szse_interval [--resume] [--pair-native-build BUILD.json] REVISION RUN_ID SQL_LIMIT DATE [DATE ...]\n";
+const char* usage = "calibrate_szse_interval [--resume] [--pair-native-build BUILD.json] [--fixed-v7-stage-root DIR] REVISION RUN_ID SQL_LIMIT DATE [DATE ...]\n";
 struct Interval {
     bool resume = false;
-    std::string pair_build, revision, id, sql_limit;
+    std::string pair_build, fixed_root, revision, id, sql_limit;
     Args dates;
 };
 Interval parse(const Args& argv) {
@@ -37,6 +37,8 @@ Interval parse(const Args& argv) {
         if (argv[i]=="--resume" && !job.resume) job.resume=true;
         else if (argv[i]=="--pair-native-build" && job.pair_build.empty() && i+1<argv.size())
             job.pair_build=fs::absolute(argv[++i]).string();
+        else if (argv[i]=="--fixed-v7-stage-root" && job.fixed_root.empty() && i+1<argv.size())
+            job.fixed_root=fs::absolute(argv[++i]).string();
         else throw std::invalid_argument(usage);
         ++i;
     }
@@ -46,6 +48,7 @@ Interval parse(const Args& argv) {
         !std::regex_match(job.id,std::regex("[a-z0-9][a-z0-9-]{0,70}")) ||
         !std::regex_match(job.sql_limit,std::regex("([1-9]|1[0-6])"))) throw std::invalid_argument(usage);
     job.dates.assign(argv.begin()+i,argv.end());
+    if (!job.fixed_root.empty() && job.dates.size()!=1) throw std::invalid_argument(usage);
     for (const auto& day:job.dates)
         if (!std::regex_match(day,std::regex("[0-9]{4}-[0-9]{2}-[0-9]{2}"))) throw std::invalid_argument(usage);
     if (!std::is_sorted(job.dates.begin(),job.dates.end()) ||
@@ -115,6 +118,7 @@ Json execute(const Interval& job) {
     std::string date_bytes;
     for (const auto& date:job.dates) date_bytes+=date+"\n";
     Json identity={{"revision",job.revision},{"id",job.id},{"dates",job.dates},{"sql_limit",job.sql_limit},{"pair_build",job.pair_build}};
+    if (!job.fixed_root.empty()) identity["fixed_v7_stage_root"]=job.fixed_root;
     const auto identity_path=local/"identity.json";
     if (job.resume) {
         if (Json::parse(std::ifstream(identity_path))!=identity) throw std::runtime_error("resume identity differs");
@@ -147,13 +151,15 @@ Json execute(const Interval& job) {
     set("SIRUI_STRUCTURAL_CHILD_RUNS_IN_SCRATCH","1");set("SIRUI_STRUCTURAL_CPU_SLOT_ROOT",(hot/"slots").string());
     set("SIRUI_STRUCTURAL_CPU_SLOT_CAPACITY","16");set("SIRUI_STRUCTURAL_DAY_MEMORY_BUDGET_BYTES","34359738368");
     const std::string dates_hash=capture({"sha256sum",dayfile.string()}).substr(0,64);
-    run({python.string(),"-SB","scripts/run_open5m_selected_date_calibration.py","--config",
+    Args structural={python.string(),"-SB","scripts/run_open5m_selected_date_calibration.py","--config",
         "因子/algobench/configs/formal_real_data_calibration_open5m_corrected_344_v7.yaml","--kernel-bundle",frozen.string(),
         "--bounded-kernel-sha256",fit.at("bundle_file_sha256").get<std::string>(),"--dates-file",dayfile.string(),
         "--expected-dates-sha256",dates_hash,"--expected-date-count",std::to_string(job.dates.size()),
         "--output-root",out.string(),"--scratch-root",(hot/"run").string(),"--expected-revision",job.revision,
         "--progress-path",(local/"structural-progress.json").string(),"--collection-day-concurrency","1",
-        "--f40-workers","16","--f40-component-workers","1","--f40-day-concurrency","1","--mode","selected-date-calibration"});
+        "--f40-workers","16","--f40-component-workers","1","--f40-day-concurrency","1","--mode","selected-date-calibration"};
+    if (!job.fixed_root.empty()) structural.insert(structural.end(),{"--fixed-v7-stage-root",job.fixed_root});
+    run(structural);
     auto delivery=Json::parse(capture({"mc","cat",key+"-structural/result.json"}));
     auto check=Json::parse(capture({"mc","cat",key+"-structural/bounded_parameter_conformance.json"}));
     if (delivery.at("passed")!=true || delivery.at("business_revision")!=job.revision ||
@@ -170,7 +176,7 @@ Json execute(const Interval& job) {
         throw std::runtime_error("final parameter bytes differ from conformance receipt");
     const double wall=seconds();
     return {{"revision",job.revision},{"dates",job.dates},{"resumed",job.resume},{"kernel_reused",reuse_kernel},
-        {"kernel_delivery_seconds",kernel_end},{"wall_seconds",wall},{"seconds_per_day",wall/job.dates.size()},
+        {"fixed_v7_stage_root",job.fixed_root},{"kernel_delivery_seconds",kernel_end},{"wall_seconds",wall},{"seconds_per_day",wall/job.dates.size()},
         {"kernel_sha256",fit.at("bundle_file_sha256")},{"runtime_path",delivery.at("runtime_parameters")},
         {"runtime_sha256",check.at("runtime_file_sha256")}};
 }

@@ -13,6 +13,25 @@ from algobench.formal_calibration_scope import CORRECTED344_GROUPS, PARAMETER_SU
 from algobench import formal_structural_calibration as collector
 
 
+def test_fixed_day_references_bind_the_601_day_kernel_and_each_f40_stage(tmp_path, monkeypatch):
+    from algobench import formal_runtime_corrected344 as runtime
+    refs = runtime.fixed_v7_stage_sources(tmp_path)
+    dates = pd.bdate_range("2023-01-02", periods=601).strftime("%Y-%m-%d").tolist()
+    documents = {runtime.FIXED_V7_KERNEL_SHA: {"dates": dates}, runtime.FIXED_V7_STAGES_SHA:
+                 {"dates": dates, "content_sha256": runtime.FIXED_V7_STAGE_CONTENT}}
+    monkeypatch.setattr(runtime, "validate_kernel_bundle", lambda _: None)
+    monkeypatch.setattr(runtime, "read_verified_parameter_source", lambda ref: documents[ref["sha256"]])
+    assert runtime.read_fixed_v7_stages(refs, dates[:1]) is documents[runtime.FIXED_V7_STAGES_SHA]
+    for invalid in ([], dates[:2], ["2099-01-01"]):
+        with pytest.raises(ValueError, match="fixed-stage"):
+            runtime.read_fixed_v7_stages(refs, invalid)
+    with pytest.raises(ValueError, match="signed v7"):
+        runtime.read_fixed_v7_stages({**refs, "stages": refs["kernel"]}, dates[:1])
+    documents[runtime.FIXED_V7_STAGES_SHA]["content_sha256"] = "0" * 64
+    with pytest.raises(ValueError, match="F40 identity"):
+        runtime.read_fixed_v7_stages(refs, dates[:1])
+
+
 def test_eight_group_collection_retains_rv_without_calling_z12(monkeypatch):
     replay = SimpleNamespace(lifecycle=pd.DataFrame(),
         event_prestate=pd.DataFrame({"event_leg": ["cancel"]}), order_prestate=pd.DataFrame(),
