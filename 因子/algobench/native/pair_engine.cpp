@@ -2453,11 +2453,10 @@ public:
 
     void score(std::int64_t rows, const double* const* inputs, const std::int8_t* lanes,
         const std::int8_t* sequences, double* output, const NumpyLoop* const* loops, bool wall_decay_ready = false,
-        std::span<ProductionComponentColumns> columns = {}, std::span<const double> event_decay = {}) {
+        std::span<ProductionComponentColumns> columns = {}) {
         if (rows == 0 || count_ == 0) return;
         if (unit_weights_) {
-            score_unit_weights(static_cast<std::size_t>(rows), inputs, lanes, output, loops, wall_decay_ready, columns,
-                event_decay);
+            score_unit_weights(static_cast<std::size_t>(rows), inputs, lanes, output, loops, wall_decay_ready, columns);
             return;
         }
         const auto count = count_;
@@ -2531,33 +2530,9 @@ public:
     }
 
 private:
-    void event_factors(std::span<const double> gaps, double scale, const NumpyLoop& exp_loop,
-        std::span<const double> event_decay) {
-        a.resize(gaps.size());
-        if (event_decay.empty()) {
-            std::transform(gaps.begin(), gaps.end(), a.begin(), [scale](double gap) { return -(gap / scale); });
-            numpy_unary(exp_loop, a);
-            return;
-        }
-        subset.clear();
-        b.clear();
-        for (std::size_t row = 0; row < gaps.size(); ++row) {
-            const auto gap = gaps[row];
-            // The opening cursor supplies nonnegative integer gaps. Wider gaps keep the same ufunc.
-            if (gap >= 0.0 && gap < static_cast<double>(event_decay.size())) {
-                a[row] = event_decay[static_cast<std::size_t>(gap)];
-            } else {
-                subset.push_back(row);
-                b.push_back(-(gap / scale));
-            }
-        }
-        numpy_unary(exp_loop, b);
-        for (std::size_t i = 0; i < subset.size(); ++i) a[subset[i]] = b[i];
-    }
-
     void score_unit_weights(std::size_t rows, const double* const* inputs, const std::int8_t* lanes,
         double* output, const NumpyLoop* const* loops, bool wall_decay_ready,
-        std::span<ProductionComponentColumns> columns, std::span<const double> event_decay) {
+        std::span<ProductionComponentColumns> columns) {
         a.reserve(rows);
         subset.reserve(rows);
         const bool shared_quantity = !columns.empty() && inputs[2] == inputs[3];
@@ -2579,14 +2554,15 @@ private:
             if (reuse[s * 3] >= 0) {
                 time = repeated(0, time_output);
             } else {
-                event_factors({inputs[1], rows}, p.events, *loops[0], event_decay);
-                const auto* wall = inputs[0];
-                if (!wall_decay_ready) {
-                    std::transform(wall, wall + rows, time_output, [&](double seconds) { return -(seconds / p.wall); });
-                    numpy_unary(*loops[0], std::span(time_output, rows));
-                    wall = time_output;
+                a.resize(rows);
+                if (wall_decay_ready) std::copy_n(inputs[0], rows, time_output);
+                for (std::size_t row = 0; row < rows; ++row) {
+                    if (!wall_decay_ready) time_output[row] = -(inputs[0][row] / p.wall);
+                    a[row] = -(inputs[1][row] / p.events);
                 }
-                for (std::size_t row = 0; row < rows; ++row) time_output[row] = wall[row] * a[row];
+                if (!wall_decay_ready) numpy_unary(*loops[0], std::span(time_output, rows));
+                numpy_unary(*loops[0], a);
+                for (std::size_t row = 0; row < rows; ++row) time_output[row] *= a[row];
                 numpy_unary(*loops[2], std::span(time_output, rows));
             }
             const auto* distance = inputs[2 + p.quantity_source];
