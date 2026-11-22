@@ -158,6 +158,13 @@ def _selected_runs_mapped(
     return pack, result
 
 
+def _freeze_metadata(pack):
+    fields = ("kernel_source", "registered_source_gap_strict_validations", "calibration_lineage",
+              "active_parameter_groups", "evidence_stock_day_count", "stock_day_count",
+              "no_evidence_codes", "reused_supports")
+    return {key: pack[key] for key in fields if key in pack}
+
+
 def validate_daily_manifest(
     output_root: Path,
     *,
@@ -216,18 +223,16 @@ def validate_daily_manifest(
             raise ValueError(f"day pack input receipt identity mismatch: {expected_date}")
         if any(input_receipt.get(key) != value for key, value in identity.items()):
             raise ValueError(f"input receipt identity mismatch: {expected_date}")
-        if day_runner.load_reusable_day_pack(
-            pack_path,
-            receipt_path,
-            expected_identity=identity,
-            materialize=False,
-        ) is None:
+        pack = day_runner.load_reusable_day_pack(pack_path, receipt_path, expected_identity=identity,
+                                                 materialize=False)
+        if pack is None:
             raise ValueError(f"day pack failed receipt and content validation: {expected_date}")
         rows.append(
             {
                 **dict(raw_row),
                 "pack_path": pack_path,
                 "receipt_path_resolved": receipt_path,
+                "freeze_metadata": _freeze_metadata(pack),
                 "input_receipt": input_receipt,
                 "receipt": receipt,
             }
@@ -565,13 +570,15 @@ def build_selected_date_bundle(
         identity = {key: receipt[key] for key in day_runner.RESUME_IDENTITY_FIELDS}
         if identity["business_revision"] != expected_revision or sha256_file(pack_path) != row["sha256"]:
             raise ValueError("benchmark revision or pack hash mismatch")
-        if day_runner.load_reusable_day_pack(pack_path, receipt_path, expected_identity=identity, materialize=False) is None:
+        pack = day_runner.load_reusable_day_pack(pack_path, receipt_path, expected_identity=identity, materialize=False)
+        if pack is None:
             raise ValueError("benchmark pack verification failed")
         summary_path = root / "run_summary.json"
         summary = _load_mapping(summary_path, "benchmark summary")
         if summary.get("business_revision") != expected_revision or _load_mapping(root / "business_correctness.json", "benchmark correctness").get("passed") is not True:
             raise ValueError("benchmark source correctness failed")
         rows = [{**row, "pack_path": pack_path, "receipt": receipt, "input_receipt": summary,
+            "freeze_metadata": _freeze_metadata(pack),
             "input_receipt_sha256": sha256_file(summary_path)}]
     else:
         manifest, rows = validate_daily_manifest(root, expected_dates=expected_dates,
@@ -835,8 +842,7 @@ def build_selected_date_bundle(
     scope_identity = None
     strict_source_validations = []
     for row in rows:
-        with pa.memory_map(str(row["pack_path"]), "r") as source:
-            metadata = json.loads(pa_ipc.open_file(source).schema.metadata[b"day_pack_metadata"])
+        metadata = row["freeze_metadata"]
         kernel_sources.append(metadata.get("kernel_source"))
         strict_source_validations.extend(metadata.get('registered_source_gap_strict_validations', []))
         if corrected:
