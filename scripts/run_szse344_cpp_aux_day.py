@@ -22,6 +22,7 @@ import pyarrow.compute as pc
 import pyarrow.parquet as pq
 
 from _szse344_cpp_checkpoints import NativeCheckpoints
+from _szse344_cpp_order_recovery import read_order_permutation, restore_order_permutation
 from algobench.cancel_phase_registry import cancel_phase_columns
 from algobench.config import load_config
 from algobench.depth_match_registry import depth_match_columns
@@ -52,6 +53,7 @@ from probe_szse344_cpp_pages import (
     page_build, reference_opening_attribution, run_page, sha256,
 )
 from snapshot.query_plan import QueryPlan, iter_raw_day_by_code
+from snapshot.page_processing import stock_page_to_pandas
 from snapshot.scheduler import CodeDayInput, ConsumerOutput, DailyScheduler
 
 
@@ -215,7 +217,8 @@ def empty_stock(day, code):
 
 
 def native_stock_stream(consumer, plan, day, codes, settings, query, *, stop_after=0, arrow_pages=False,
-                        numeric_hash=None, compact_pages=False, required_input_hashes=None, context_codes=()):
+                        numeric_hash=None, compact_pages=False, required_input_hashes=None, context_codes=(),
+                        order_permutation=None):
     """Use the common gateway and let the C++ executable schedule all scored stocks."""
     if context_codes and required_input_hashes is None:
         raise ValueError("unscored extraction context requires an ordered input signature")
@@ -270,11 +273,27 @@ def native_stock_stream(consumer, plan, day, codes, settings, query, *, stop_aft
         def send(item):
             started = perf_counter()
             multisets = {} if item.code in consumer.trace_input_codes else None
-            payload, pages, identities = envelope({kind: getattr(item, kind) for kind in TABLES}, day, item.code, 65536,
-                                                  input_multisets=multisets, numeric_hash=numeric_hash, compact=compact_pages)
-            if required_input_hashes is not None and identities_sha256(identities) != required_input_hashes[item.code]:
-                rejected[item.code] = dict(input_tables=identities, native_compute_skipped=True)
-                return
+            tables = {kind: getattr(item, kind) for kind in TABLES}
+            payload, pages, identities = envelope(tables, day, item.code, 65536,
+                input_multisets=multisets, numeric_hash=numeric_hash, compact=compact_pages)
+            restored_input = None
+            if required_input_hashes is not None:
+                expected = required_input_hashes[item.code]
+                measured = identities_sha256(identities)
+                if measured != expected and order_permutation and order_permutation["code"] == item.code:
+                    order = tables["order"]
+                    frame = stock_page_to_pandas(order) if isinstance(order, pa.Table) else order
+                    restored = restore_order_permutation(frame, order_permutation)
+                    if restored is not None:
+                        payload, pages, identities = envelope({**tables, "order": restored}, day, item.code, 65536,
+                            input_multisets=multisets, numeric_hash=numeric_hash, compact=compact_pages)
+                        restored_input = dict(original_sha256=measured, certificate_sha256=order_permutation["certificate_sha256"])
+                        measured = identities_sha256(identities)
+                if measured != expected:
+                    rejected[item.code] = dict(input_tables=identities, native_compute_skipped=True)
+                    if restored_input is not None:
+                        rejected[item.code]["input_order_recovery"] = restored_input
+                    return
             packed = perf_counter()
             _, *parameters = consumer.command(item)
             ordinal = len(submitted)
@@ -298,6 +317,8 @@ def native_stock_stream(consumer, plan, day, codes, settings, query, *, stop_aft
                 response_budget_bytes=response, iceberg_budget_bytes=iceberg)
             if multisets is not None:
                 submitted[ordinal]["input_table_multisets"] = multisets
+            if restored_input is not None:
+                submitted[ordinal]["input_order_recovery"] = restored_input
             proc.stdin.write(request_header.pack(ordinal, budget, len(options), len(payload)))
             proc.stdin.write(options)
             proc.stdin.write(payload)
@@ -567,6 +588,8 @@ def main(argv=None, *, on_stocks_ready=None):
     parser.add_argument("--verify-signed-inputs", action="store_true")
     parser.add_argument("--retry-signed-inputs", type=int, default=0)
     parser.add_argument("--retry-signed-input-rounds", type=int, choices=(1, 2), default=1)
+    parser.add_argument("--signed-order-permutation", type=Path,
+                        help="allow a verified order permutation during the final signed retry")
     parser.add_argument("--trace-input-codes", nargs="+", default=[])
     parser.add_argument("--publish-experiment", type=Path)
     args = parser.parse_args(argv)
@@ -598,6 +621,8 @@ def main(argv=None, *, on_stocks_ready=None):
         parser.error("a signed input retry budget requires a fresh signed native stream")
     if args.retry_signed_input_rounds > 1 and not args.retry_signed_inputs:
         parser.error("additional signed input rounds require a stock retry budget")
+    if args.signed_order_permutation and (args.retry_signed_input_rounds != 2 or args.trace_input_codes):
+        parser.error("order permutation requires two signed input rounds without raw tracing")
     if args.trace_input_codes and (not args.verify_signed_inputs or args.checkpoints):
         parser.error("raw multiset tracing requires signed input comparison on a fresh run")
     if args.publish_experiment and (not args.include_old or not args.verify_signed_inputs or args.sample_codes or args.checkpoints):
@@ -740,12 +765,21 @@ def main(argv=None, *, on_stocks_ready=None):
         if signed_reference is None:
             signed_reference = read_signed_reference(baseline, codes, args.include_old)
         expected_inputs = {row["code"]: row["input_tables_sha256"] for row in signed_reference[0]["exactness"]}
+        permutation = None
+        if args.signed_order_permutation:
+            permutation = read_order_permutation(args.signed_order_permutation,
+                date=day, reference_sha256=reference_hash, codes=expected_inputs)
+            if permutation["expected_input_sha256"] != expected_inputs[permutation["code"]]:
+                raise ValueError("order permutation does not bind the accepted ordered input hash")
         original_inputs = {code: identities_sha256(payloads[code]["input_tables"])
                            for code in codes if code in expected_inputs}
         differing = [code for code, digest in original_inputs.items() if digest != expected_inputs[code]]
         input_retries = dict(budget=args.retry_signed_inputs, maximum_rounds=args.retry_signed_input_rounds,
                              first_pass_differences=differing,
                              retried={}, query_count=0)
+        if permutation:
+            input_retries["signed_order_permutation"] = {key: permutation[key] for key in
+                ("code", "certificate_sha256", "expected_input_sha256", "reference_sha256")}
         if 0 < len(differing) <= args.retry_signed_inputs:
             pending = differing
             for attempt in range(args.retry_signed_input_rounds):
@@ -764,7 +798,8 @@ def main(argv=None, *, on_stocks_ready=None):
                     retry_queries = []
                     retried = native_stock_stream(consumer, retry_plan, day, frozenset(requested), settings, retry_queries,
                         arrow_pages=args.arrow_pages, numeric_hash=numeric_hash, compact_pages=args.compact_stock_pages,
-                        required_input_hashes=expected_inputs, context_codes=extraction if attempt else ())
+                        required_input_hashes=expected_inputs, context_codes=extraction if attempt else (),
+                        order_permutation=permutation if attempt else None)
                     query.extend(retry_queries)
                     input_retries["query_count"] += sum(row["query_count"] for row in retry_queries)
                     for code, replay in retried.items():
@@ -776,6 +811,8 @@ def main(argv=None, *, on_stocks_ready=None):
                         record["attempts"].append(dict(digest=digest,
                             native_compute_skipped=replay.get("native_compute_skipped", False),
                             query_context=list(extraction) if attempt else [code]))
+                        if "input_order_recovery" in replay:
+                            record["attempts"][-1]["input_order_recovery"] = replay["input_order_recovery"]
                         if matched:
                             payloads[code] = replay
                         else:
@@ -973,6 +1010,8 @@ def main(argv=None, *, on_stocks_ready=None):
             "native_workers", "native_workers_after_extraction", "code_range_page_size", "page_density_history")}
         execution["retry_signed_inputs"] = args.retry_signed_inputs
         execution["retry_signed_input_rounds"] = args.retry_signed_input_rounds
+        if input_retries and "signed_order_permutation" in input_retries:
+            execution["signed_order_permutation"] = input_retries["signed_order_permutation"]
         execution["executable_sha256"] = manifest["executable_sha256"]
         if reference_stock_index:
             execution["reference_stock_index"] = reference_stock_index

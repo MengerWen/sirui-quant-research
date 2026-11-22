@@ -14,6 +14,7 @@ import pytest
 from algobench.formal_raw_consensus_audit import maximum_audit
 from algobench.formal_production_audit import daily_production_audit
 from algobench.formal_exactness import frame_exactness_identity, identities_sha256
+from _szse344_cpp_order_recovery import make_order_permutation, read_order_permutation, restore_order_permutation
 from probe_szse344_cpp_pages import (
     compare_opening_attribution, find_tied_input_order, native_stock_output_identities, reference_opening_attribution,
 )
@@ -58,6 +59,27 @@ def test_full_publication_requires_independent_stock_matching_counts():
     assert not day_run.complete_signed_stock_audits(inputs, maxima, None, f40, methods)
     assert not day_run.complete_signed_stock_audits(
         inputs, maxima, {"stocks_without_signed_counts": 1}, f40, methods)
+
+
+def test_signed_order_permutation_reproduces_the_ordered_rows(tmp_path):
+    frame = pd.DataFrame({"channel_no": [2, 1, 2], "seq": [13, 9, 6], "qty": [2, 4, 7]})
+    expected = frame_exactness_identity(frame)
+    signature = identities_sha256({"order": expected})
+    chosen = dict(date="2024-12-30", code="000721", reference_sha256="a" * 64)
+    document = make_order_permutation(frame, **chosen, expected_input_sha256=signature, expected_order=expected)
+    path = tmp_path / "order-permutation.json"
+    path.write_text(json.dumps(document), encoding="utf-8")
+    readback = read_order_permutation(path, date=chosen["date"], reference_sha256=chosen["reference_sha256"],
+                                     codes={chosen["code"]})
+    other = frame.iloc[[1, 2, 0]].reset_index(drop=True)
+    assert frame_exactness_identity(other) != expected
+    pd.testing.assert_frame_equal(restore_order_permutation(other, readback), frame)
+    other.loc[0, "qty"] += 1
+    assert restore_order_permutation(other, readback) is None
+    document["canonical_ranks"][0] = document["canonical_ranks"][1]
+    path.write_text(json.dumps(document), encoding="utf-8")
+    with pytest.raises(ValueError, match="cover each signed row"):
+        read_order_permutation(path, date=chosen["date"], reference_sha256=chosen["reference_sha256"], codes={chosen["code"]})
 
 
 def test_native_days_overlap_only_after_stock_phase(monkeypatch):
