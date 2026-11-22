@@ -1697,15 +1697,11 @@ struct BboQuoteAxis {
     std::vector<std::int64_t> timestamps, ranks;
 };
 
-bool eligible_bbo_lifetime(const BboSpec& spec, std::int64_t event, std::int64_t old, bool buy) {
+bool eligible_bbo_quote(const BboSpec& spec, std::int64_t event, std::int64_t old, std::int64_t action_seq, bool buy) {
     const auto shock = spec.sequences[event];
     return (buy ? spec.old_price[old] < spec.ask[event] : spec.old_price[old] > spec.bid[event])
-        && spec.submit_sequences[old] < shock
+        && spec.submit_sequences[old] < shock && shock < action_seq
         && (!std::isfinite(spec.terminal_sequences[old]) || shock <= spec.terminal_sequences[old]);
-}
-
-bool eligible_bbo_quote(const BboSpec& spec, std::int64_t event, std::int64_t old, std::int64_t action_seq, bool buy) {
-    return spec.sequences[event] < action_seq && eligible_bbo_lifetime(spec, event, old, buy);
 }
 
 struct BboActionCandidate {
@@ -1768,20 +1764,18 @@ class OpeningBboWindow {
     };
 
 public:
-    static constexpr std::int64_t cached_actions = 1024, maximum_quotes = 4096, maximum_lifetime_quotes = 32768;
-    static constexpr std::int64_t action_cache_bytes = cached_actions * (maximum_quotes * sizeof(double) + 64)
-        + maximum_lifetime_quotes * sizeof(std::int32_t);
-    OpeningBboWindow(const std::array<BboQuoteAxis, 2>& axes, bool cache_actions, std::int64_t wall_ns, bool trace)
-        : axes_(axes), actions_(cache_actions ? cached_actions : 0), wall_ns_(wall_ns), trace_(trace) {}
+    static constexpr std::int64_t cached_actions = 1024, maximum_quotes = 4096;
+    static constexpr std::int64_t action_cache_bytes = cached_actions * (maximum_quotes * sizeof(double) + 64);
+    OpeningBboWindow(const std::array<BboQuoteAxis, 2>& axes, bool cache_actions)
+        : axes_(axes), actions_(cache_actions ? cached_actions : 0) {}
 
     std::int64_t action_hits() const { return action_hits_; }
-    const auto& lifetime_quotes() const { return lifetime_quotes_; }
 
     template<class Emit>
     void consume(const BboSpec& p, const PairResponseInput& row, std::int64_t old, std::int64_t ts,
-        std::int64_t seq, std::int64_t cancel_time, bool buy, const std::array<double, 2>& amplitude, const Emit& emit) {
+        std::int64_t seq, bool buy, const std::array<double, 2>& amplitude, const Emit& emit) {
         const bool repeated = std::tie(old, ts, seq) == std::tie(old_, time_, sequence_);
-        if (!repeated) prepare(p, old, ts, seq, cancel_time, buy);
+        if (!repeated) prepare(p, old, ts, seq, buy);
         const auto kind_at = [&](std::size_t position) {
             return (buy ? 1 : -1) * p.delta[events_[position]] > 0.0 ? 0 : 1;
         };
@@ -1914,42 +1908,7 @@ private:
         return &action;
     }
 
-    const std::vector<std::int32_t>* lifetime_positions(const BboSpec& p, const BboQuoteAxis& axis,
-            std::int64_t old, std::int64_t ts, std::int64_t cancel_time, bool buy) {
-        const auto earliest_action = cancel_time < INT64_MIN + wall_ns_ ? INT64_MIN : cancel_time - wall_ns_;
-        if (actions_.empty() || ts < earliest_action || ts > cancel_time) return nullptr;
-        if (lifetime_old_ != old || lifetime_cancel_ != cancel_time) {
-            lifetime_old_ = old;
-            lifetime_cancel_ = cancel_time;
-            lifetime_ready_ = false;
-            lifetime_usable_ = false;
-            return nullptr;
-        }
-        if (!lifetime_ready_) {
-            lifetime_ready_ = true;
-            const auto lower = earliest_action < INT64_MIN + bbo_lookback_ns
-                ? INT64_MIN : earliest_action - bbo_lookback_ns;
-            const auto first = std::max(std::lower_bound(axis.timestamps.begin(), axis.timestamps.end(), lower),
-                std::upper_bound(axis.timestamps.begin(), axis.timestamps.end(), p.submit_timestamps[old]))
-                - axis.timestamps.begin();
-            const auto last = std::upper_bound(axis.timestamps.begin(), axis.timestamps.end(),
-                std::min(cancel_time, p.terminal_timestamps[old])) - axis.timestamps.begin();
-            if (last - first > maximum_lifetime_quotes) return nullptr;
-            lifetime_usable_ = true;
-            lifetime_positions_.clear();
-            if (last > first) lifetime_positions_.reserve(maximum_lifetime_quotes);
-            for (auto position = first; position < last; ++position) {
-                if (eligible_bbo_lifetime(p, axis.ranks[position], old, buy)) {
-                    lifetime_positions_.push_back(static_cast<std::int32_t>(position));
-                }
-            }
-            if (trace_) lifetime_quotes_[0] += std::max<std::int64_t>(last - first, 0);
-        }
-        return lifetime_usable_ ? &lifetime_positions_ : nullptr;
-    }
-
-    void prepare(const BboSpec& p, std::int64_t old, std::int64_t ts, std::int64_t seq,
-                 std::int64_t cancel_time, bool buy) {
+    void prepare(const BboSpec& p, std::int64_t old, std::int64_t ts, std::int64_t seq, bool buy) {
         events_.clear();
         weights_.clear();
         blocks_.clear();
@@ -1966,27 +1925,11 @@ private:
             throw std::length_error("opening BBO action window exceeds the recorded byte budget");
         }
         const auto cached = last > first ? cached_action(p, ts, seq, quote_side) : nullptr;
-        const auto append = [&](auto position, auto event) {
+        for (auto position = first; position < last; ++position) {
+            const auto event = axis.ranks[position];
+            if (!eligible_bbo_quote(p, event, old, seq, buy)) continue;
             events_.push_back(event);
             weights_.push_back(cached ? cached->values[position - cached->first] : decay_argument(p, ts, seq, event));
-        };
-        const auto* eligible = last > first ? lifetime_positions(p, axis, old, ts, cancel_time, buy) : nullptr;
-        if (eligible) {
-            const auto from = std::lower_bound(eligible->begin(), eligible->end(), first);
-            const auto to = std::lower_bound(from, eligible->end(), last);
-            for (auto it = from; it != to; ++it) {
-                const auto event = axis.ranks[*it];
-                if (p.sequences[event] < seq) append(*it, event);
-            }
-            if (trace_) {
-                lifetime_quotes_[1] += last - first;
-                lifetime_quotes_[2] += to - from;
-            }
-        } else {
-            for (auto position = first; position < last; ++position) {
-                const auto event = axis.ranks[position];
-                if (eligible_bbo_quote(p, event, old, seq, buy)) append(position, event);
-            }
         }
         if (!cached) {
             opening_math::phase_exp(weights_);
@@ -2001,10 +1944,6 @@ private:
     const std::array<BboQuoteAxis, 2>& axes_;
     std::vector<double> weights_;
     std::vector<ActionWeights> actions_;
-    std::int64_t wall_ns_, lifetime_old_ = -1, lifetime_cancel_ = 0;
-    bool trace_, lifetime_ready_ = false, lifetime_usable_ = false;
-    std::vector<std::int32_t> lifetime_positions_;
-    std::array<std::int64_t, 3> lifetime_quotes_{};
 };
 
 class OpeningBboGraphBudget : public std::length_error {
@@ -2451,9 +2390,8 @@ OpeningBboMatches opening_bbo_matches(std::span<const Event> events, const Repla
                     const bool compare_actions = partition && large_graph
                         && per_shard_orders <= shard_budget / 32 / static_cast<std::int64_t>(sizeof(PriorActions));
                     for (std::int64_t rank = 0; rank < shard_count; ++rank) {
-                        auto& shard = shards.emplace_back(GraphShard{{OpeningBboWindow(quote_axes, cache_actions,
-                            options.wall_limit_ns, trace), OpeningBboWindow(quote_axes,
-                            cache_actions && specifications.size() == 2, options.wall_limit_ns, trace)}, {}, {}, {}, {}});
+                        auto& shard = shards.emplace_back(GraphShard{{OpeningBboWindow(quote_axes, cache_actions),
+                            OpeningBboWindow(quote_axes, cache_actions && specifications.size() == 2)}, {}, {}, {}, {}});
                         if (compare_actions) shard.prior.resize(per_shard_orders);
                         shard.graphs.reserve(specifications.size());
                         if (shard_count > 1) shard.pending.reserve(batch_size / shard_count);
@@ -2479,8 +2417,7 @@ OpeningBboMatches opening_bbo_matches(std::span<const Event> events, const Repla
                         if (!settings.is_limit[old] || !(settings.old_price[old] > 0.0)
                                 || !std::isfinite(score) || !(score > settings.penalty)) return;
                         const auto submit = cursor.p.integer[StockColumns::submit_time][row.replacement];
-                        const auto cancel_time = cursor.p.integer[StockColumns::cancel_time][row.cancel];
-                        const auto time = std::min(cancel_time, submit);
+                        const auto time = std::min(cursor.p.integer[StockColumns::cancel_time][row.cancel], submit);
                         const auto directed = std::isfinite(row.directed_price) ? row.directed_price : 0.0;
                         const auto quantity = cursor.p.floating[StockColumns::remaining_before][row.cancel];
                         const auto submitted = cursor.p.floating[StockColumns::submit_qty][row.replacement];
@@ -2544,7 +2481,7 @@ OpeningBboMatches opening_bbo_matches(std::span<const Event> events, const Repla
                         };
                         for (std::size_t i = 0; i < specifications.size(); ++i) {
                             if (quote_sides & (1U << i)) {
-                                shard.kernels[i].consume(specifications[i], row, old, time, sequence, cancel_time, buy, amplitude,
+                                shard.kernels[i].consume(specifications[i], row, old, time, sequence, buy, amplitude,
                                     [&](auto event, const auto& edge, auto value, auto ts, auto seq) {
                                         shard.graphs[i].insert(event, edge, value, ts, seq, admit);
                                     });
@@ -2665,17 +2602,6 @@ OpeningBboMatches opening_bbo_matches(std::span<const Event> events, const Repla
                             << (partition ? static_cast<int>(*partition) : 0);
                         for (std::size_t i = 0; i < specifications.size(); ++i) direct << " " << retained(i)[3];
                         direct << std::endl;
-                        if (cache_actions) {
-                            std::array<std::int64_t, 3> work{};
-                            for (const auto& shard : shards) {
-                                for (const auto& kernel : shard.kernels) {
-                                    const auto& counts = kernel.lifetime_quotes();
-                                    for (std::size_t i = 0; i < work.size(); ++i) work[i] += counts[i];
-                                }
-                            }
-                            std::osyncstream(std::clog) << "SZSE344_BBO_LIFETIME " << first_factor << " "
-                                << static_cast<int>(*partition) << " " << work[0] << " " << work[1] << " " << work[2] << std::endl;
-                        }
                         if (compare_actions) {
                             const auto skipped = std::accumulate(shards.begin(), shards.end(), INT64_C(0),
                                 [](auto total, const auto& shard) { return total + shard.dominated; });
