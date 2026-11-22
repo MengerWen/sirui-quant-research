@@ -1676,6 +1676,27 @@ bool eligible_bbo_quote(const BboSpec& spec, std::int64_t event, std::int64_t ol
         && (!std::isfinite(spec.terminal_sequences[old]) || shock <= spec.terminal_sequences[old]);
 }
 
+struct BboActionCandidate {
+    std::int64_t old = -1;
+    std::array<double, 2> amplitude{};
+    unsigned quote_sides = 0;
+
+    bool covers(const BboActionCandidate& other, const BboSpec& spec,
+                const std::int64_t* ids, std::int64_t time, double sequence, bool buy) const {
+        if (old < 0 || !(amplitude[0] >= other.amplitude[0] && amplitude[1] >= other.amplitude[1])
+                || (quote_sides & other.quote_sides) != other.quote_sides || ids[old] > ids[other.old]) {
+            return false;
+        }
+        const auto last = spec.terminal_sequences[old], other_last = spec.terminal_sequences[other.old];
+        return spec.submit_timestamps[old] <= spec.submit_timestamps[other.old]
+            && spec.submit_sequences[old] <= spec.submit_sequences[other.old]
+            && spec.terminal_timestamps[old] >= std::min(time, spec.terminal_timestamps[other.old])
+            && (!std::isfinite(last) || last >= (std::isfinite(other_last) ? std::min(sequence, other_last) : sequence))
+            && (buy ? spec.old_price[old] <= spec.old_price[other.old]
+                    : spec.old_price[old] >= spec.old_price[other.old]);
+    }
+};
+
 std::vector<std::int64_t> earliest_bbo_quotes(const BboSpec& spec, const StockColumns& stock,
     std::int64_t candidate_wall_ns, const std::array<BboQuoteAxis, 2>& axes) {
     const auto& owner = stock.integer[StockColumns::cancel_owner];
@@ -2288,6 +2309,8 @@ OpeningBboMatches opening_bbo_matches(std::span<const Event> events, const Repla
             OpeningBboMatches evidence;
             std::array<std::vector<OpeningBboMatch>, 2> matches;
         };
+        const bool large_graph = response.memory_limit > 2LL * 1024 * 1024 * 1024
+            && (prepared ? prepared->window_pairs : count_window_pairs(stock)) >= 100'000'000;
         constexpr std::ptrdiff_t default_graph_helpers = 3;
         const auto process = [&](std::span<const BboSpec> specifications, std::size_t first_factor, const Side* partition,
             std::int64_t memory_limit, std::ptrdiff_t graph_helpers = 0, const OpeningBboLinkSource& source = {}) {
@@ -2309,10 +2332,13 @@ OpeningBboMatches opening_bbo_matches(std::span<const Event> events, const Repla
                         std::int64_t cancel, replacement;
                         double directed, score, chase;
                     };
+                    using PriorActions = std::array<BboActionCandidate, 2>;
                     struct GraphShard {
                         std::array<OpeningBboWindow, 2> kernels;
                         std::vector<OpeningBboEdges> graphs;
                         std::vector<Work> pending;
+                        std::vector<PriorActions> prior;
+                        std::int64_t dominated = 0;
                     };
                     std::ptrdiff_t borrowed = 0;
                     const auto give_back = [&](auto* slots) { if (borrowed) slots->release(borrowed); };
@@ -2327,9 +2353,13 @@ OpeningBboMatches opening_bbo_matches(std::span<const Event> events, const Repla
                     constexpr std::size_t batch_size = 262144;
                     std::vector<GraphShard> shards;
                     shards.reserve(shard_count);
+                    const auto per_shard_orders = (cursor.p.orders + shard_count - 1) / shard_count;
+                    const bool compare_actions = partition && large_graph
+                        && per_shard_orders <= shard_budget / 32 / static_cast<std::int64_t>(sizeof(PriorActions));
                     for (std::int64_t rank = 0; rank < shard_count; ++rank) {
                         auto& shard = shards.emplace_back(GraphShard{{OpeningBboWindow(quote_axes, cache_actions),
-                            OpeningBboWindow(quote_axes, cache_actions && specifications.size() == 2)}, {}, {}});
+                            OpeningBboWindow(quote_axes, cache_actions && specifications.size() == 2)}, {}, {}, {}});
+                        if (compare_actions) shard.prior.resize(per_shard_orders);
                         shard.graphs.reserve(specifications.size());
                         if (shard_count > 1) shard.pending.reserve(batch_size / shard_count);
                         for (const auto& specification : specifications) {
@@ -2352,8 +2382,8 @@ OpeningBboMatches opening_bbo_matches(std::span<const Event> events, const Repla
                         const auto old = cursor.p.integer[StockColumns::cancel_owner][row.cancel];
                         if (!settings.is_limit[old] || !(settings.old_price[old] > 0.0)
                                 || !std::isfinite(score) || !(score > settings.penalty)) return;
-                        const auto time = std::min(cursor.p.integer[StockColumns::cancel_time][row.cancel],
-                            cursor.p.integer[StockColumns::submit_time][row.replacement]);
+                        const auto submit = cursor.p.integer[StockColumns::submit_time][row.replacement];
+                        const auto time = std::min(cursor.p.integer[StockColumns::cancel_time][row.cancel], submit);
                         const auto directed = std::isfinite(row.directed_price) ? row.directed_price : 0.0;
                         const auto quantity = cursor.p.floating[StockColumns::remaining_before][row.cancel];
                         const auto submitted = cursor.p.floating[StockColumns::submit_qty][row.replacement];
@@ -2364,25 +2394,50 @@ OpeningBboMatches opening_bbo_matches(std::span<const Event> events, const Repla
                         const std::array amplitude{std::isfinite(chase) ? std::clamp(score * chase, 0.0, 1.0) : 0.0,
                                                    std::clamp(score * retreat, 0.0, 1.0)};
                         if (amplitude[0] <= settings.penalty && amplitude[1] <= settings.penalty) return;
-                        const auto sequence = std::min(cursor.p.integer[StockColumns::cancel_seq][row.cancel],
-                            cursor.p.integer[StockColumns::submit_seq][row.replacement]);
+                        const auto submit_sequence = cursor.p.integer[StockColumns::submit_seq][row.replacement];
+                        const auto sequence = std::min(cursor.p.integer[StockColumns::cancel_seq][row.cancel], submit_sequence);
                         const bool buy = cursor.p.side[old] == 1;
+                        unsigned quote_sides = 0;
+                        for (std::size_t i = 0; i < specifications.size(); ++i) {
+                            quote_sides |= static_cast<unsigned>(first_quotes[first_factor + i][row.cancel] <= time) << i;
+                        }
+                        if (!quote_sides) return;
+                        BboActionCandidate* remember = nullptr;
+                        const BboActionCandidate candidate{old, amplitude, quote_sides};
+                        if (compare_actions && time == submit && sequence == submit_sequence) {
+                            auto& prior = shard.prior[row.replacement / shard_count];
+                            // For this replacement the two action keys are equal. A covered quote can only
+                            // offer a lower score or a later tie key to the same graph slot.
+                            if (prior[0].covers(candidate, settings, ids.data(), time, sequence, buy)
+                                    || prior[1].covers(candidate, settings, ids.data(), time, sequence, buy)) {
+                                ++shard.dominated;
+                                return;
+                            }
+                            const auto kind = amplitude[0] > 0.0 ? 0 : 1;
+                            auto& previous = prior[kind];
+                            if (previous.old < 0 || amplitude[kind] > previous.amplitude[kind]
+                                    || (amplitude[kind] == previous.amplitude[kind] && ids[old] < ids[previous.old])) {
+                                remember = &previous;
+                            }
+                        }
                         const auto admit = [&](std::int64_t extra) {
                             if (cache_actions) extra += static_cast<std::int64_t>(specifications.size()) * OpeningBboWindow::action_cache_bytes;
                             for (const auto& graph : shard.graphs) extra += graph.retained();
                             extra += shard.pending.capacity() * sizeof(Work);
+                            extra += shard.prior.capacity() * sizeof(PriorActions);
                             if (extra > graph_limit) {
                                 throw OpeningBboGraphBudget("opening BBO compact graphs exceed the recorded byte budget");
                             }
                         };
                         for (std::size_t i = 0; i < specifications.size(); ++i) {
-                            if (first_quotes[first_factor + i][row.cancel] <= time) {
+                            if (quote_sides & (1U << i)) {
                                 shard.kernels[i].consume(specifications[i], row, old, time, sequence, buy, amplitude,
                                     [&](auto event, const auto& edge, auto value, auto ts, auto seq) {
                                         shard.graphs[i].insert(event, edge, value, ts, seq, admit);
                                     });
                             }
                         }
+                        if (remember) *remember = candidate;
                     };
                     const auto process_batch = [&](std::size_t rank) {
                         auto& shard = shards[rank];
@@ -2480,6 +2535,12 @@ OpeningBboMatches opening_bbo_matches(std::span<const Event> events, const Repla
                             << (partition ? static_cast<int>(*partition) : 0);
                         for (std::size_t i = 0; i < specifications.size(); ++i) direct << " " << retained(i)[3];
                         direct << std::endl;
+                        if (compare_actions) {
+                            const auto skipped = std::accumulate(shards.begin(), shards.end(), INT64_C(0),
+                                [](auto total, const auto& shard) { return total + shard.dominated; });
+                            std::osyncstream(std::clog) << "SZSE344_BBO_DOMINATED " << first_factor
+                                << " " << static_cast<int>(*partition) << " " << skipped << " " << scored << std::endl;
+                        }
                     }
                     for (auto& shard : shards) for (auto& graph : shard.graphs) graph.finish();
                     auto combined = std::move(shards.front().graphs);
