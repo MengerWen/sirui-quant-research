@@ -42,6 +42,16 @@ def test_native_three_day_schedule_keeps_explicit_shared_configuration():
         job.parse_args([*base,'--overlap-days','1'])
 
 
+def test_bounded_two_pass_kernel_override_requires_both_source_fields():
+    base=['--output','output','--control','control','--hot','hot','--expected-revision','revision',
+          '--dates','2024-10-29','--timing-only']
+    assert job.parse_args(base).engineering_kernel is None
+    for partial in (['--engineering-kernel','pilot.json'], ['--engineering-kernel-sha256','a'*64]):
+        with pytest.raises(SystemExit):
+            job.parse_args(base + partial)
+    assert job.parse_args(base + ['--engineering-kernel','pilot.json','--engineering-kernel-sha256','a'*64]).engineering_kernel == Path('pilot.json')
+
+
 def test_six_f40_dates_use_the_existing_shared_cpu_budget():
     from calibrate_open5m_f40_stages import stage_workers
     args=job.parse_args(['--output','output','--control','control','--hot','hot',

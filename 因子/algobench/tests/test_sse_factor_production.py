@@ -157,6 +157,28 @@ def test_timing_only_runtime_cannot_enter_factor_production(runtime, tmp_path):
         build_production_engine(runtime, tmp_path)
 
 
+def test_bounded_two_pass_runtime_requires_its_own_frozen_kernel(runtime):
+    from hashlib import sha256
+    from algobench.formal_sse_runtime import validate_sse_runtime
+    kernel, structural = runtime['kernel_calibration'], runtime['structural_calibration']
+    dates = ['2024-10-28', '2024-10-29', '2024-10-30']
+    kernel.update(dates=dates, timing_only=True)
+    kernel['bundle_sha256'] = structural_content_hash({k:v for k,v in kernel.items() if k!='bundle_sha256'})
+    structural.update(dates=dates, selected_dates_sha256=sha256(('\n'.join(dates)+'\n').encode()).hexdigest(),
+        kernel_source=runtime['source_files']['kernel'], kernel_estimation_scope='selected_dates',
+        engineering_kernel_source_sha256=None)
+    runtime['timing_only'] = True
+    def validate():
+        runtime['content_sha256'] = structural_content_hash({k:v for k,v in runtime.items() if k!='content_sha256'})
+        return validate_sse_runtime(runtime,timing_only=True,verify_sources=False)
+    assert validate()['timing_only']
+    name = next(iter(structural['kernel_values_used']))
+    structural['kernel_values_used'][name] *= 2
+    runtime['parameters'][name] = structural['kernel_values_used'][name]
+    with pytest.raises(ValueError,match='frozen interval kernel'):
+        validate()
+
+
 def test_window_is_the_frozen_exclusive_opening_window():
     from datetime import time
     window = production_window()

@@ -25,3 +25,7 @@ python scripts/build_pair_native.py --calibration-stock-support \
 `merge_equal_stock_days` 把非空股票赋予相同权重，用各股票的有序分布生成当天全池分布。C++ 入口 `calibration_merge_support_v1` 直接归并这些数组，同值按输入股票顺序取第一个值的位表示。股票内部的权重和与同值的归一化权重和均按 binary64 精确求和后舍入。空分布、单股归一化和原有内存准入继续由公共入口处理。跨交易日归约仍使用独立的 `merge_equal_dates`。
 
 在研究仓库运行 `python scripts/build_pair_native.py --calibration-merge-support --output-root .local-output/native/calibration-merge-support` 后，新进程中的日级归约会载入已核对源码及库哈希的构建。Windows 的定向回归共 49 项通过，包括异尺度正权重、带符号的零、空股票和重复值的逐位核对。
+
+## 沪市连续区间定参
+
+`run_sse_public340_calibration.py --timing-only --dates …` 支持 1 至 5 个交易日。在登记的试算目录给出独立的 output、control、hot 和代码版本，省略工程核参数时，第一遍使用整个区间估计六项参数，再用冻结值开始第二遍。区间参数包记录 `kernel_estimation_scope=selected_dates`，运行时校验输入包引用、六项实用值和内容哈希。需要重放某一阶段时，`--engineering-kernel` 与 `--engineering-kernel-sha256` 可配对指定独立的上游包。两种试算参数包都标记为 `timing_only`，601 日正式参数保持独立签收。

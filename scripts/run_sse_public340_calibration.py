@@ -1288,6 +1288,8 @@ class Calibration:
             kernel_values_used=values, engineering_kernel_source_sha256=self.a.engineering_kernel_sha256,
             response_variant_quantiles={name:quantiles['lambda42_'+name] for name in ('px','act')},
             daily_receipts={row['date']:row['content_sha256'] for row in receipts})
+        if self.a.timing_only and self.a.engineering_kernel_sha256 is None:
+            result['kernel_estimation_scope'] = 'selected_dates'
         result = json.loads(canonical(result))
         reference = self.publish('FROZEN_STRUCTURAL_BUNDLE.json', result)
         self.publish('structural_freeze_timing.json',dict(seconds=active_monotonic()-mark,
@@ -1314,10 +1316,10 @@ class Calibration:
         for phase,receipts in (('kernel',kernel_receipts),('structural',structural_receipts)):
             phase_before,phase_start=adapter.scope_sample(),active_monotonic()
             control_seconds=[]
-            if phase=='structural' and self.a.timing_only:
-                if self.a.engineering_kernel is None or sha(self.a.engineering_kernel)!=self.a.engineering_kernel_sha256:
-                    raise ValueError('timing requires a signed engineering kernel source')
-                engineering = self.pub.read_json(self.a.engineering_kernel)
+            if phase=='structural' and self.a.engineering_kernel is not None:
+                engineering, digest = self.pub.read_json(self.a.engineering_kernel, with_sha256=True)
+                if digest != self.a.engineering_kernel_sha256:
+                    raise ValueError('engineering kernel source hash differs')
                 values = engineering.get('pilot_scales',engineering.get('parameters'))
                 if values is None or set(values)!=set(self.config.scale_names):
                     raise ValueError('engineering kernel has no exact six-scale inventory')
@@ -1513,6 +1515,8 @@ def parse_args(argv=None):
     parser.add_argument('--structural-config', type=Path,
         default=REPO/'因子/algobench/configs/formal_real_data_calibration_sse_public_340_v1.yaml')
     args=parser.parse_args(argv)
+    if (args.engineering_kernel is None) != (args.engineering_kernel_sha256 is None):
+        parser.error('engineering kernel requires both its path and SHA-256')
     if bool(args.pair_dispatch_policy)!=bool(args.pair_dispatch_build):
         parser.error('SSE selective pairing requires both policy and native build')
     if args.pair_dispatch_policy is not None and (args.pair_native_build is not None or args.overlap_days<2):

@@ -1,6 +1,7 @@
 """Source-verified XSHG public-340 calibration and runtime binding."""
 from copy import deepcopy
 import hashlib
+import math
 
 from .formal_calibration_scope import CORRECTED344_GROUPS, FULL_DATES_SHA256
 from .formal_parameter_contracts import PARAMETER_CONTRACTS, PARAMETER_EXECUTION_CONTRACT
@@ -35,7 +36,19 @@ def validate_sse_runtime(document, *, timing_only=False, verify_sources=True):
         parameters = validate_kernel_bundle(kernel)
     else:
         parameters = structural['kernel_values_used']
-        if not structural.get('engineering_kernel_source_sha256'):
+        if structural.get('kernel_estimation_scope') == 'selected_dates':
+            scales = kernel.get('scales', {})
+            if (structural.get('engineering_kernel_source_sha256') is not None
+                    or not 1 <= len(dates) <= 5 or kernel.get('timing_only') is not True
+                    or kernel.get('bundle_sha256') != structural_content_hash(
+                        {k: v for k, v in kernel.items() if k != 'bundle_sha256'})
+                    or structural.get('kernel_source') != document['source_files']['kernel']
+                    or set(scales) != set(KERNEL_FIELDS)
+                    or set(parameters) != set(KERNEL_FIELDS)
+                    or any(not math.isfinite(parameters[k]) or parameters[k] <= 0
+                           or parameters[k] != scales[k]['theta'] for k in KERNEL_FIELDS)):
+                raise ValueError('bounded two-pass calibration differs from its frozen interval kernel')
+        elif not structural.get('engineering_kernel_source_sha256'):
             raise ValueError('timing runtime requires its engineering kernel identity')
     if (not dates or dates != sorted(set(dates)) or kernel['dates'] != dates
             or structural.get('schema_version') != STRUCTURAL_SCHEMA
