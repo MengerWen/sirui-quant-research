@@ -77,7 +77,6 @@ EXE = "szse344_page_probe"
 LIBRARY = "libszse344_page_core.so"
 TABLES = ("order", "trade", "cancel")
 MAX_BYTES = 256 * 1024**2
-CPU_TARGETS = ("x86-64", "x86-64-v3")
 EVENT_SCHEMA = pa.schema([
     (name, pa.timestamp("ns") if name == "ts"
      else pa.string() if name in ("evtype", "code", "side", "ord_type") else pa.int64())
@@ -85,11 +84,7 @@ EVENT_SCHEMA = pa.schema([
 ])
 
 
-def build(output, compiler, *, with_candidates=False, svml_source=None, pocketfft_source=None,
-          scipy_lsap_source=None, cpu_target=CPU_TARGETS[0]):
-    if cpu_target not in CPU_TARGETS:
-        raise ValueError("unsupported page probe CPU target")
-    flags = tuple(f"-march={cpu_target}" if flag == "-march=x86-64" else flag for flag in FROZEN_FLAGS)
+def build(output, compiler, *, with_candidates=False, svml_source=None, pocketfft_source=None, scipy_lsap_source=None):
     output.mkdir(parents=True, exist_ok=False)
     directory = Path(pa.get_library_dirs()[0]).resolve()
     libraries = sorted(directory.glob("libarrow.so.*"))
@@ -97,7 +92,7 @@ def build(output, compiler, *, with_candidates=False, svml_source=None, pocketff
         raise ValueError("the installed Arrow development files must include one versioned libarrow")
     library = libraries[0]
     exe, core = output / EXE, output / LIBRARY
-    argv = [compiler, *flags, str(SOURCE),
+    argv = [compiler, *FROZEN_FLAGS, str(SOURCE),
             str(REPLAY_SOURCES[0]), str(F40_SOURCES[0]), str(DEPTH_SOURCES[0]), str(CANCEL_LIFECYCLE_SOURCES[0]),
             "-isystem", pa.get_include(), str(library), f"-Wl,-rpath,{directory}",
             f"-Wl,-soname,{LIBRARY}", "-o", str(core)]
@@ -149,12 +144,12 @@ def build(output, compiler, *, with_candidates=False, svml_source=None, pocketff
                      cpp_sources={path.name: sha256(path) for path in PHASE_SOURCES})
         copyfile(pocketfft_source / "LICENSE.md", output / "POCKETFFT-LICENSE.md")
     started = time.perf_counter()
-    cli_argv = [compiler, *(flag for flag in flags if flag != "-shared"), str(CLI_SOURCE), str(CLI_STREAM[0]),
+    cli_argv = [compiler, *(flag for flag in FROZEN_FLAGS if flag != "-shared"), str(CLI_SOURCE), str(CLI_STREAM[0]),
                 str(core), "-Wl,-rpath,$ORIGIN", "-o", str(exe)]
     subprocess.run(argv, check=True)
     subprocess.run(cli_argv, check=True)
     atomic_write_json(output / "BUILD.json", dict(
-        commands=[argv, cli_argv], cpu_target=cpu_target, compile_wall_seconds=time.perf_counter()-started,
+        commands=[argv, cli_argv], compile_wall_seconds=time.perf_counter()-started,
         revision=revision(), source_sha256=sha256(SOURCE), executable_sha256=sha256(exe),
         library_sha256=sha256(core), cli_source_sha256=sha256(CLI_SOURCE), abi_sha256=sha256(ABI_HEADER),
         cli_stream_sha256={path.name: sha256(path) for path in CLI_STREAM},
@@ -197,10 +192,6 @@ def page_build(build_root):
     manifest_path = build_root / "BUILD.json"
     manifest = json.loads(manifest_path.read_bytes())
     executable, core = build_root / EXE, build_root / LIBRARY
-    cpu_target = manifest.get("cpu_target", CPU_TARGETS[0])
-    if cpu_target not in CPU_TARGETS or any([flag for flag in command if flag.startswith("-march=")]
-            != [f"-march={cpu_target}"] for command in manifest["commands"]):
-        raise ValueError("page probe build commands do not match the recorded CPU target")
     candidates = manifest.get("candidate_source_sha256", {})
     if (manifest["revision"] != revision() or manifest["executable_sha256"] != sha256(executable)
             or manifest["library_sha256"] != sha256(core) or manifest["abi_sha256"] != sha256(ABI_HEADER)
@@ -2247,7 +2238,6 @@ def main():
     compiler = modes.add_parser("build")
     compiler.add_argument("--build", type=Path, required=True)
     compiler.add_argument("--compiler", default="g++")
-    compiler.add_argument("--cpu-target", choices=CPU_TARGETS, default=CPU_TARGETS[0])
     compiler.add_argument("--with-candidates", action="store_true")
     compiler.add_argument("--svml-source", type=Path)
     compiler.add_argument("--pocketfft-source", type=Path)
@@ -2295,8 +2285,7 @@ def main():
     args.build = args.build.resolve()
     if args.action == "build":
         build(args.build, args.compiler, with_candidates=args.with_candidates, svml_source=args.svml_source,
-              pocketfft_source=args.pocketfft_source, scipy_lsap_source=args.scipy_lsap_source,
-              cpu_target=args.cpu_target)
+              pocketfft_source=args.pocketfft_source, scipy_lsap_source=args.scipy_lsap_source)
         return 0
     if args.output.exists():
         raise FileExistsError("probe receipt already exists")
