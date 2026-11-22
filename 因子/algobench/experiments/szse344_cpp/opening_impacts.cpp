@@ -59,7 +59,8 @@ using ObservePrestate = std::function<void(std::size_t, std::size_t, const Openi
 using ObservePoststate = std::function<void(const DepthState&)>;
 
 std::vector<Snapshot> prestate(std::span<const Event> events, const ReplayPlan& plan, std::int64_t day,
-        const ObservePrestate& observe = {}, const ObservePoststate& after = {}) {
+        const ObservePrestate& observe = {}, const ObservePoststate& after = {},
+        std::span<std::uint8_t> marketable_orders = {}) {
     const auto start = day + (9 * 3600 + 30 * 60) * second;
     OpeningReplay replay(events, plan, day, static_cast<bool>(observe));
     std::vector<Snapshot> result;
@@ -94,6 +95,7 @@ std::vector<Snapshot> prestate(std::span<const Event> events, const ReplayPlan& 
             const auto crosses = buy ? event.price >= opposite : event.price <= opposite;
             submissions[first] = {i, opposite > 0 && (order.type == OrderType::market
                 || (order.type == OrderType::limit && event.price > 0 && crosses))};
+            if (!marketable_orders.empty()) marketable_orders[first] = submissions[first].marketable;
         } else if (event.kind == Kind::trade) {
             if (event.timestamp >= start) {
                 const auto selected = plan.orders[first].event > plan.orders[second_slot].event ? first : second_slot;
@@ -208,11 +210,18 @@ void visit_impacts(std::span<const Event> events, const ReplayPlan& plan,
 
 struct OpeningPrestate {
     std::vector<Snapshot> snapshots;
+    std::vector<std::uint8_t> marketable_orders;
 };
 
 std::shared_ptr<const OpeningPrestate> prepare_opening_prestate(std::span<const Event> events,
     const ReplayPlan& plan, std::int64_t day) {
-    return std::make_shared<OpeningPrestate>(OpeningPrestate{prestate(events, plan, day)});
+    std::vector<std::uint8_t> marketable_orders(plan.orders.size());
+    auto snapshots = prestate(events, plan, day, {}, {}, marketable_orders);
+    return std::make_shared<OpeningPrestate>(OpeningPrestate{std::move(snapshots), std::move(marketable_orders)});
+}
+
+std::span<const std::uint8_t> opening_marketable_orders(const OpeningPrestate& state) {
+    return state.marketable_orders;
 }
 
 void visit_opening_impacts(std::span<const Event> events, const ReplayPlan& plan,

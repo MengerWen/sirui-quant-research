@@ -19,6 +19,7 @@ using ImpactVisitor = std::function<void(const OpeningImpact&)>;
 struct OpeningPrestate;
 std::shared_ptr<const OpeningPrestate> prepare_opening_prestate(std::span<const Event> events,
     const ReplayPlan& plan, std::int64_t day);
+std::span<const std::uint8_t> opening_marketable_orders(const OpeningPrestate& state);
 
 void visit_opening_impacts(std::span<const Event> events, const ReplayPlan& plan,
     std::int64_t day, const ImpactVisitor& visitor, const OpeningPrestate* shared = nullptr);

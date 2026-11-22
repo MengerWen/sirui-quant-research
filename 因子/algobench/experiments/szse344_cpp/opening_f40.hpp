@@ -13,7 +13,8 @@ struct F40Episode {
 };
 
 std::vector<F40Episode> opening_f40_episodes(std::span<const Event> events, const ReplayPlan& plan,
-    std::int64_t day, double maximum_seconds, std::int64_t maximum_event_gap);
+    std::int64_t day, double maximum_seconds, std::int64_t maximum_event_gap,
+    std::span<const std::uint8_t> marketable_orders = {});
 
 #ifdef SZSE344_OPENING_CANDIDATES
 struct F40CandidateOptions {

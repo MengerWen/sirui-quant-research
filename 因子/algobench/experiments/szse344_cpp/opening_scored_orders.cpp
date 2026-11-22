@@ -66,9 +66,10 @@ std::vector<OpeningScoredOrder> opening_scored_orders(std::span<const Event> eve
             if (observed) rows[position].observed[column] = true;
         };
     };
-    const auto score_iceberg = [&](const OpeningOrderScoreSink& output) {
+    const auto score_iceberg = [&](const OpeningOrderScoreSink& output, std::span<const std::uint8_t> marketable) {
         const auto began = Clock::now();
-        const auto episodes = opening_f40_episodes(events, plan, day, options.episode_wall, options.episode_event_gate);
+        const auto episodes = opening_f40_episodes(events, plan, day, options.episode_wall, options.episode_event_gate,
+            marketable);
         const auto matching = match_f40_opening(events, plan, day, episodes, options.iceberg, options.iceberg_graph_budget);
         const auto f40 = score_f40_opening(events, plan, day, episodes, matching, options.iceberg_length,
             options.chain.horizon_ns, output);
@@ -107,7 +108,7 @@ std::vector<OpeningScoredOrder> opening_scored_orders(std::span<const Event> eve
                 auto& row = iceberg_contributions[index->at(id)];
                 if (factor != 0 || row.received) throw std::logic_error("invalid parallel F40 contribution");
                 row = {value, observed, true};
-            });
+            }, {});
         });
     }
 
@@ -230,7 +231,7 @@ std::vector<OpeningScoredOrder> opening_scored_orders(std::span<const Event> eve
         complete_stage("f40_join");
         if (!bbo_job.valid()) start_bbo(nullptr);
     } else {
-        score_iceberg(iceberg_sink);
+        score_iceberg(iceberg_sink, opening_marketable_orders(*tape));
         complete_stage("f40");
     }
     if (!linked_impact || !linked_impact->consumed) {

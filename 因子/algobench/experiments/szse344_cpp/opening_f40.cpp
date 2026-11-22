@@ -2,6 +2,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <optional>
 #include <stdexcept>
 #include <tuple>
 
@@ -16,7 +17,8 @@ extern "C" int pair_f40_finite_linear_features(std::int64_t episode, std::int64_
 namespace szse344 {
 
 std::vector<F40Episode> opening_f40_episodes(std::span<const Event> events, const ReplayPlan& plan,
-    std::int64_t day, double maximum_seconds, std::int64_t maximum_event_gap) {
+    std::int64_t day, double maximum_seconds, std::int64_t maximum_event_gap,
+    std::span<const std::uint8_t> marketable_orders) {
     if (!std::isfinite(maximum_seconds) || maximum_seconds < 0 || maximum_event_gap < 0) {
         throw std::invalid_argument("invalid F40 episode gates");
     }
@@ -30,7 +32,11 @@ std::vector<F40Episode> opening_f40_episodes(std::span<const Event> events, cons
     };
     std::vector<LimitOrder> orders(plan.orders.size(), {events.size()});
     std::vector<Leg> passive;
-    OpeningReplay replay(events, plan, day);
+    std::optional<OpeningReplay> replay;
+    if (marketable_orders.empty()) replay.emplace(events, plan, day);
+    else if (marketable_orders.size() != plan.orders.size()) {
+        throw std::invalid_argument("F40 marketability differs from the opening order axis");
+    }
     for (std::size_t index = 0; index < events.size(); ++index) {
         const auto& event = events[index];
         const auto [left, right] = plan.slots[index];
@@ -38,9 +44,15 @@ std::vector<F40Episode> opening_f40_episodes(std::span<const Event> events, cons
             const auto& order = plan.orders[left];
             const bool projected = order.terminal || order.visibility == Visibility::immediate_no_residual;
             if (order.type == OrderType::limit && event.timestamp >= start && (!projected || order.initial_quantity > 0)) {
-                const auto opponent = replay.depth().best(order.side == Side::buy ? Side::sell : Side::buy);
-                const bool crosses = order.side == Side::buy ? event.price >= opponent : event.price <= opponent;
-                orders[left] = {index, true, crosses && opponent > 0 && event.price > 0};
+                bool marketable;
+                if (replay) {
+                    const auto opponent = replay->depth().best(order.side == Side::buy ? Side::sell : Side::buy);
+                    const bool crosses = order.side == Side::buy ? event.price >= opponent : event.price <= opponent;
+                    marketable = crosses && opponent > 0 && event.price > 0;
+                } else {
+                    marketable = marketable_orders[left] != 0;
+                }
+                orders[left] = {index, true, marketable};
             }
         } else if (event.kind == Kind::trade) {
             const auto classify = [&](std::size_t own, std::size_t other, Side expected) {
@@ -60,7 +72,7 @@ std::vector<F40Episode> opening_f40_episodes(std::span<const Event> events, cons
         } else {
             orders[left].previous = index;
         }
-        replay.apply_next();
+        if (replay) replay->apply_next();
     }
     std::sort(passive.begin(), passive.end(), [&](const Leg& left, const Leg& right) {
         const auto& lhs = events[left.trade];
