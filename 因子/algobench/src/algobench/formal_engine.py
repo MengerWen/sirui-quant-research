@@ -715,17 +715,8 @@ class PreregisterCatalog:
                 if bounded_runtime_sha256 is None:
                     frozen_document = load_yaml_document(frozen_path)
                 else:
-                    from .formal_runtime_corrected344 import validate_bounded_runtime, bounded_structural_binding
-                    from .artifact_io import ObjectPublication
-                    publication = ObjectPublication.for_path(frozen_path)
-                    if publication is None:
-                        raw = frozen_path.read_bytes()
-                        digest, frozen_document = hashlib.sha256(raw).hexdigest(), json.loads(raw)
-                    else:
-                        frozen_document, digest = publication.read_json(frozen_path, with_sha256=True)
-                    if digest != bounded_runtime_sha256:
-                        raise ValueError("bounded factor runtime file SHA-256 differs")
-                    validate_bounded_runtime(frozen_document, window_spec=window_spec)
+                    from .formal_runtime_corrected344 import bounded_structural_binding
+                    frozen_document, _ = _read_bounded_factor_runtime(frozen_path, bounded_runtime_sha256, window_spec)
                     if manifest["content_sha256"] != frozen_document["feature_scope_identity"]["content_sha256"]:
                         raise ValueError("bounded runtime requires its exact corrected feature manifest")
                 if scope_runtime_contrast is not None:
@@ -880,14 +871,34 @@ class FrozenGateBundle:
     gate: CandidateGateConfig
 
 
+def _read_bounded_factor_runtime(path, expected_sha256, window_spec):
+    from .artifact_io import ObjectPublication
+    from .formal_runtime_corrected344 import validate_bounded_runtime
+    publication = ObjectPublication.for_path(path)
+    if publication is None:
+        raw = path.read_bytes()
+        digest, document = hashlib.sha256(raw).hexdigest(), json.loads(raw)
+    else:
+        document, digest = publication.read_json(path, with_sha256=True)
+    if digest != expected_sha256:
+        raise ValueError("bounded factor runtime file SHA-256 differs")
+    return document, validate_bounded_runtime(document, window_spec=window_spec)
+
+
 def load_frozen_gate_bundle(
     path: str | Path,
     *,
     window_spec: FactorWindowSpec,
+    bounded_runtime_sha256: str | None = None,
 ) -> FrozenGateBundle:
     """Load the formal fixed-policy bundle without runtime gate defaults."""
 
     source = Path(path).expanduser().resolve()
+    if bounded_runtime_sha256 is not None:
+        document, gate = _read_bounded_factor_runtime(source, bounded_runtime_sha256, window_spec)
+        return FrozenGateBundle(path=source, schema_version=document["schema_version"],
+            bundle_sha256=document["bundle_content_sha256"], candidate_hash=document["kernel_calibration"]["input_manifest_hash"],
+            price_unit_semantics="normalized_quote_tick_v1", quote_metadata_hashes=(), gate=gate)
     if not source.is_file():
         raise FileNotFoundError(source)
     document = load_yaml_document(source)

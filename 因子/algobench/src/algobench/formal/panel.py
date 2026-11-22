@@ -1426,6 +1426,7 @@ class FormalPanelConsumer:
     sse_clock_profiles_by_date: Mapping[str, Mapping[int, object]] = field(default_factory=dict)
     sse_phase_statuses_by_date: Mapping[str, Mapping[str, object]] = field(default_factory=dict)
     replay_options: ReplayOptions = DEFAULT_REPLAY_OPTIONS
+    bounded_runtime_sha256: str | None = None
 
     def __post_init__(self) -> None:
         if not isinstance(self.array_native_resources, ArrayNativeExecution):
@@ -1558,6 +1559,7 @@ class FormalPanelConsumer:
             self.frozen_calibration_replay_through_date,
             feature_manifest_path=str(self.feature_manifest_path.resolve()) if self.feature_manifest_path else None,
             scope_runtime_contrast=self.scope_runtime_contrast,
+            bounded_runtime_sha256=self.bounded_runtime_sha256,
             stock_scoring_mode=self.stock_scoring_mode,
             order_audit_storage=self.order_audit_storage,
             replay_options=self.replay_options,
@@ -2044,6 +2046,7 @@ def _cached_engine(
     scope_runtime_contrast: str | None = None,
     stock_scoring_mode: str = "reference",
     order_audit_storage: str = "full",
+    bounded_runtime_sha256: str | None = None,
 ) -> FormalFactorEngine:
     from ..formal_scorers import build_formal_scorer_registry
 
@@ -2054,6 +2057,7 @@ def _cached_engine(
             window_spec=window_spec,
             feature_manifest_path=feature_manifest_path,
             scope_runtime_contrast=scope_runtime_contrast,
+            bounded_runtime_sha256=bounded_runtime_sha256,
         ),
         scorer_registry=build_formal_scorer_registry(),
         config=EngineConfig(

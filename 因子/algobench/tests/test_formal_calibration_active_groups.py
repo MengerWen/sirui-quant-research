@@ -182,6 +182,19 @@ def test_bounded_eight_group_delivery_verifies_sources_and_full_runtime_rejects_
                                 event_replay_mode="fused", response_execution_mode="optimized",
                                 pair_candidate_window_seconds=3.11, response_lookback_seconds=3.11))
 
+    from algobench.config import load_config
+    from algobench.formal_engine import load_frozen_gate_bundle
+    from algobench.formal_panel import FormalPanelConsumer
+    gate = load_frozen_gate_bundle(trial["path"], window_spec=window, bounded_runtime_sha256=trial["sha256"])
+    assert gate.gate.config_hash == result["candidate_gate_config_hash"]
+    stock_consumer = FormalPanelConsumer(cfg=load_config(), output_root=tmp_path / 'factor',
+        phase='evaluation', derived_scratch_root=tmp_path / 'scratch', derived_run_id='bounded-factor',
+        preregister_path=preregister, feature_manifest_path=DEFAULT_SCOPE,
+        frozen_parameters_path=Path(trial["path"]), window_spec=window, candidate_gate_config=gate.gate,
+        bounded_runtime_sha256=trial["sha256"], frozen_gate_bundle_hash=gate.bundle_sha256)
+    assert stock_consumer._load_engine().catalog._document["bounded_runtime_sha256"] == trial["sha256"]
+    with pytest.raises(ValueError, match="file SHA-256 differs"):
+        load_frozen_gate_bundle(trial["path"], window_spec=window, bounded_runtime_sha256="0"*64)
     bounded_engine = score(trial, bounded_runtime_sha256=trial["sha256"])
     with pytest.raises(ValueError, match="outside the frozen"):
         bounded_engine.run_stock_day(_synthetic_events(), date=calendar[10], historical_baselines={})
