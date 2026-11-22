@@ -219,9 +219,6 @@ struct ResponseRuleHit {
     std::int64_t winner = -1;
     double raw = 0.0;
     bool known = false;
-    std::int64_t without_order = -1, without_winner = -1;
-    double without_raw = 0.0;
-    bool without_known = false;
 };
 
 std::uint64_t mix_key(std::uint64_t x) {
@@ -333,36 +330,6 @@ struct ResponseIndex {
         }
         return best;
     }
-    std::int64_t excluding_ranked(std::int64_t left, std::int64_t right, std::int64_t side,
-            std::int64_t rule, std::int64_t cancel, std::int64_t replacement, std::int64_t first_excluded) const {
-        if (right - left <= 3 * p.block_size) return excluding_range(left, right, side, rule, cancel, replacement);
-        struct Segment { std::int64_t left, right, best; };
-        constexpr std::size_t maximum_pivots = 4;
-        std::array<Segment, maximum_pivots + 2> active;
-        std::size_t count = 0;
-        const auto append = [&](std::int64_t low, std::int64_t high) {
-            const auto best = range(low, high, side, rule);
-            if (best >= 0) active[count++] = {low, high, best};
-        };
-        append(left, first_excluded);
-        append(first_excluded + 1, right);
-        for (std::size_t visited = 0; visited < maximum_pivots; ++visited) {
-            if (count == 0) return -1;
-            std::size_t peak = 0;
-            for (std::size_t i = 1; i < count; ++i) {
-                const auto a = active[i].best, b = active[peak].best;
-                const auto x = value(side, rule, a), y = value(side, rule, b);
-                if (x > y || (x == y && a > b)) peak = i;
-            }
-            const auto segment = active[peak];
-            if (!excluded(segment.best, cancel, replacement)) return segment.best;
-            active[peak] = active[--count];
-            append(segment.left, segment.best);
-            append(segment.best + 1, segment.right);
-        }
-        return excluding_range(left, right, side, rule, cancel, replacement);
-    }
-
     double score(std::int64_t event, std::int64_t ts, std::int64_t seq, std::int64_t side, std::int64_t rule) const {
         return event < 0 ? 0 : strengths[rule].at(side*p.events+event)
             *response_time_value(p.timestamps[event], ts, p.sequences[event], seq,
@@ -414,22 +381,8 @@ struct ResponseIndex {
         if (action_hit && !action_hit->known) *action_hit = {winner, raw, true};
         if (excluded(winner, cancel, replacement)) {
             if (counters) ++counters[2];
-            const auto search = [&](std::int64_t old, std::int64_t next) {
-                return weighted_mode ? excluding_ranked(left, right, side, rule, old, next, winner)
-                    : generic_range(left, right, ts, seq, side, rule, true, old, next);
-            };
-            if (action_hit && excluded(winner, cancel, cancel)) {
-                if (!action_hit->without_known || action_hit->without_order != cancel) {
-                    action_hit->without_order = cancel;
-                    action_hit->without_winner = search(cancel, cancel);
-                    action_hit->without_raw = score(action_hit->without_winner, ts, seq, side, rule);
-                    action_hit->without_known = true;
-                }
-                if (!excluded(action_hit->without_winner, replacement, replacement)) {
-                    return {action_hit->without_winner, action_hit->without_raw};
-                }
-            }
-            winner = search(cancel, replacement);
+            winner = weighted_mode ? excluding_range(left, right, side, rule, cancel, replacement)
+                : generic_range(left, right, ts, seq, side, rule, true, cancel, replacement);
             raw = score(winner, ts, seq, side, rule);
         }
         return {winner, raw};
