@@ -631,7 +631,7 @@ def _child_log(target):
 
 
 def _run_child(
-    *, config_path: Path, day: str, child_root: Path, scratch_day: Path, revision: str, log_path: Path, kernel_bundle=None, reuse_depth_root=None, daily_output_root=None, cancel_event=None, priority_codes=None, source_complete=None, bounded_kernel_sha256=None
+    *, config_path: Path, day: str, child_root: Path, scratch_day: Path, revision: str, log_path: Path, kernel_bundle=None, reuse_depth_root=None, daily_output_root=None, cancel_event=None, priority_codes=None, source_complete=None, bounded_kernel_sha256=None, structural_native_build=None
 ) -> float:
     command = [
         sys.executable,
@@ -653,6 +653,8 @@ def _run_child(
     ]
     if kernel_bundle is not None:
         command.extend(["--kernel-bundle", str(kernel_bundle)])
+    if structural_native_build is not None:
+        command.extend(["--structural-native-build", str(structural_native_build)])
     if bounded_kernel_sha256 is not None:
         command.extend(["--bounded-kernel-sha256", bounded_kernel_sha256])
     if reuse_depth_root is not None:
@@ -934,6 +936,8 @@ def validate_bounded_destination(args):
                         selected_dates_sha256=args.expected_dates_sha256)
         fixed_root = getattr(args, "fixed_v7_stage_root", None)
         expected["fixed_v7_stage_root"] = str(fixed_root.resolve()) if fixed_root else None
+        native_build = getattr(args, "structural_native_build", None)
+        expected["structural_native_build_sha256"] = _sha256_file(native_build) if native_build else None
         if any(previous.get(k) != v for k, v in expected.items()):
             raise ValueError("bounded resume requires the original dates, configuration, kernel and revision")
 
@@ -1073,6 +1077,8 @@ def run(args: argparse.Namespace) -> int:
             "selected_dates_sha256": args.expected_dates_sha256,
             "selected_dates": list(dates),
             "collection_only_date": collection_date,
+            **({"structural_native_build_sha256": _sha256_file(args.structural_native_build)}
+               if getattr(args, "structural_native_build", None) else {}),
             **({"fixed_v7_stage_root": str(fixed_root.resolve())} if fixed_root else {}),
             "execution_dates": list(run_dates),
             **({"bounded_kernel_sha256": args.bounded_kernel_sha256, "timing_only": True} if bounded_kernel is not None else {}),
@@ -1187,6 +1193,7 @@ def run(args: argparse.Namespace) -> int:
                     revision=args.expected_revision,
                     log_path=log_path,
                     kernel_bundle=stage_kernel,
+                    **({"structural_native_build": args.structural_native_build} if getattr(args,"structural_native_build",None) else {}),
                     reuse_depth_root=getattr(args, "reuse_depth_root", None),
                     daily_output_root=None if staged_t1 else output_root,
                     priority_codes=priority_codes,
@@ -1489,6 +1496,7 @@ def parse_args(argv: Sequence[str] | None = None) -> argparse.Namespace:
     parser.add_argument("--reuse-f40-root", type=Path, action="append", default=[], help="Additional immutable F40 stages and episode caches, searched before the completed day source")
     parser.add_argument('--compatibility-declaration', type=Path)
     parser.add_argument('--expected-compatibility-sha256')
+    parser.add_argument("--structural-native-build", type=Path)
     parser.add_argument("--fixed-v7-stage-root", type=Path, help="signed 601-day six-kernel and F40 inputs for a single-day trial")
     parser.add_argument("--dates-file", type=Path, required=True)
     parser.add_argument("--expected-dates-sha256", required=True)

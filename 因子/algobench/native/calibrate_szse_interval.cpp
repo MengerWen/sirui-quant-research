@@ -24,10 +24,10 @@ using Args = std::vector<std::string>;
 namespace fs = std::filesystem;
 using Clock = std::chrono::steady_clock;
 namespace {
-const char* usage = "calibrate_szse_interval [--resume] [--pair-native-build BUILD.json] [--fixed-v7-stage-root DIR] REVISION RUN_ID SQL_LIMIT DATE [DATE ...]\n";
+const char* usage = "calibrate_szse_interval [--resume] [--pair-native-build BUILD.json] [--fixed-v7-stage-root DIR] [--structural-native-build BUILD.json] REVISION RUN_ID SQL_LIMIT DATE [DATE ...]\n";
 struct Interval {
     bool resume = false;
-    std::string pair_build, fixed_root, revision, id, sql_limit;
+    std::string pair_build, fixed_root, structural_build, revision, id, sql_limit;
     Args dates;
 };
 Interval parse(const Args& argv) {
@@ -37,6 +37,8 @@ Interval parse(const Args& argv) {
         if (argv[i]=="--resume" && !job.resume) job.resume=true;
         else if (argv[i]=="--pair-native-build" && job.pair_build.empty() && i+1<argv.size())
             job.pair_build=fs::absolute(argv[++i]).string();
+        else if (argv[i]=="--structural-native-build" && job.structural_build.empty() && i+1<argv.size())
+            job.structural_build=fs::absolute(argv[++i]).string();
         else if (argv[i]=="--fixed-v7-stage-root" && job.fixed_root.empty() && i+1<argv.size())
             job.fixed_root=fs::absolute(argv[++i]).string();
         else throw std::invalid_argument(usage);
@@ -119,6 +121,7 @@ Json execute(const Interval& job) {
     for (const auto& date:job.dates) date_bytes+=date+"\n";
     Json identity={{"revision",job.revision},{"id",job.id},{"dates",job.dates},{"sql_limit",job.sql_limit},{"pair_build",job.pair_build}};
     if (!job.fixed_root.empty()) identity["fixed_v7_stage_root"]=job.fixed_root;
+    if (!job.structural_build.empty()) identity["structural_native_build"]=job.structural_build;
     const auto identity_path=local/"identity.json";
     if (job.resume) {
         if (Json::parse(std::ifstream(identity_path))!=identity) throw std::runtime_error("resume identity differs");
@@ -159,6 +162,7 @@ Json execute(const Interval& job) {
         "--progress-path",(local/"structural-progress.json").string(),"--collection-day-concurrency","1",
         "--f40-workers","16","--f40-component-workers","1","--f40-day-concurrency","1","--mode","selected-date-calibration"};
     if (!job.fixed_root.empty()) structural.insert(structural.end(),{"--fixed-v7-stage-root",job.fixed_root});
+    if (!job.structural_build.empty()) structural.insert(structural.end(),{"--structural-native-build",job.structural_build});
     run(structural);
     auto delivery=Json::parse(capture({"mc","cat",key+"-structural/result.json"}));
     auto check=Json::parse(capture({"mc","cat",key+"-structural/bounded_parameter_conformance.json"}));

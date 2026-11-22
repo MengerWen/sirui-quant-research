@@ -169,6 +169,20 @@ def test_structural_pair_reducer_uses_the_exact_f40_score_signature() -> None:
     assert signature.include_price is True
 
 
+def test_structural_consumer_binds_the_pair_build_only_for_its_own_stock():
+    from types import SimpleNamespace
+    from algobench.formal_pair_native import current_pair_native_execution
+    from algobench.formal_real_data_calibration import StructuralCalibrationConsumer
+
+    consumer = SimpleNamespace(pair_cpu_slot_root=None, pair_native_build="BUILD.json",
+                               _consume=lambda item: current_pair_native_execution())
+    bound = StructuralCalibrationConsumer.__call__(consumer, object())
+    assert bound.build_manifest == "BUILD.json" and bound.fused_stock and bound.threads == 1
+    assert not current_pair_native_execution().enabled
+    consumer.pair_native_build = None
+    assert not StructuralCalibrationConsumer.__call__(consumer, object()).enabled
+
+
 def test_structural_pair_execution_never_materializes_candidate_parquet() -> None:
     execution = _structural_pair_execution_plan()
 

@@ -1185,7 +1185,17 @@ def _run(args: argparse.Namespace, raw_config: Mapping[str, object], started: fl
     overlap_min_rows = int(os.environ.get('SIRUI_STRUCTURAL_OVERLAP_MIN_ROWS', '0'))
     if pair_workers > 1 and not os.environ.get("SIRUI_STRUCTURAL_CPU_SLOT_ROOT"):
         raise ValueError("parallel structural pairs require one shared CPU slot root across date runners")
+    pair_build = getattr(args, "structural_native_build", None)
+    if pair_build is not None:
+        if not section.get("feature_scope_identity"):
+            raise ValueError("native structural scoring requires a corrected 344 configuration")
+        from algobench.formal_pair_native import current_native_library
+        from run_open5m_kernel_calibration_szse_history import kernel_pair_execution
+        pair_build = str(pair_build.resolve(strict=True))
+        with kernel_pair_execution(pair_build):
+            current_native_library()
     consumer = StructuralCalibrationConsumer(
+        pair_native_build=pair_build,
         cfg=cfg,
         window_spec=window_spec,
         metadata_by_code=metadata_by_code,
@@ -1399,6 +1409,7 @@ def parse_args(argv: Sequence[str] | None = None) -> argparse.Namespace:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--config", type=Path, required=True)
     parser.add_argument("--kernel-bundle", type=Path)
+    parser.add_argument("--structural-native-build", type=Path)
     parser.add_argument("--bounded-kernel-sha256", help="read a verified interval kernel for this trial date")
     parser.add_argument("--reuse-depth-root", type=Path)
     parser.add_argument("--date", required=True)
