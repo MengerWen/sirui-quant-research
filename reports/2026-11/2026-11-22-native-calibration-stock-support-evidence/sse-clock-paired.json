@@ -1,0 +1,436 @@
+{
+  "native": {
+    "prefix": "outputs/sirui/sse-cpp-calibration-20261122/factor-probes/may-clock-native/",
+    "guard_key": "outputs/sirui/algobench/reports/guard/cpp-sse-clock-probe-native_20261122T030205Z_df44e68f8d9b4a89b7f74f7c81e94ba0.json",
+    "guard_sha256": "d7c9371d034574a615c954a19599cdcdc2d0a11a7f5e89d32fb5020a385cf575",
+    "resources": {
+      "average_effective_cores": 1.1208197189184368,
+      "cpu_system_seconds": 4.707613,
+      "cpu_throttled_seconds": 0.0,
+      "cpu_usage_seconds": 80.80438,
+      "cpu_user_seconds": 76.096768,
+      "io_read_bytes": 0,
+      "io_read_operations": 203886,
+      "io_write_bytes": 3948544,
+      "io_write_operations": 652280,
+      "memory_current_end_bytes": 60514304,
+      "memory_peak_bytes": 1430335488,
+      "swap_peak_bytes": 0,
+      "wall_seconds": 72.09400284104049
+    },
+    "clock_sha256": "30c417147cc733c611065556143cb33be3a220fbfdc909ff44b801c38d6998b4",
+    "stock_probe_sha256": "3233c0bc1bcfbc31a90b81d6e79b5504595c5b44de50523b9b8efe602ef05728",
+    "clock_measurement": {
+      "wall_seconds": 61.80304603278637,
+      "cpu_seconds": 70.95258,
+      "effective_cores": 1.1480434145973941,
+      "memory_peak_bytes": 1324974080
+    },
+    "channels": {
+      "1": {
+        "clock": "sse-reconstructed-seq-equity-v1",
+        "arrays": {
+          "births": "921c661d2e1949683e51a9fd58190267df9cb921cd2d5bee96e21f1689d1b721",
+          "residuals": "a72228b2fc3ea4339a7aeab611775272c84b9ea5db27d77f87d167b474f5bbcb",
+          "observed": "3cd86d0c92ee9799c7891c8a03afd40b401fc47ed4d30717940ba77a22be1c9a"
+        },
+        "completeness": {
+          "native_window_messages": 3036362,
+          "births_window": 642885,
+          "residuals_window": 33925,
+          "reconstructed_window_messages": 3645322,
+          "securities": 416,
+          "observed_messages": 3542795,
+          "native_min": 663,
+          "native_max": 3846300,
+          "native_span": 3845638,
+          "missing_positions": 302843,
+          "births": 642885,
+          "residuals": 33925,
+          "cancel_window_known": true,
+          "cutoff_exclusive": "2026-05-06 09:35:00",
+          "completeness_applicable": false,
+          "securities_basis": "all observed equity prefixes",
+          "stock_messages": 3542795,
+          "birth_ratio": 0.1814626587200219
+        },
+        "input_sha256": "faccdaed9a280bbfe838a1633b8743fc2d8e4eea8acde9dc1e05c934411021f0",
+        "code_version": "25cf2c0ece3270ec68349c8fc8a9832d548f03aa16bd17e884dbcad1bc8e6145"
+      },
+      "2": {
+        "clock": "sse-reconstructed-seq-equity-v1",
+        "arrays": {
+          "births": "8269a20d068201be75248760e97bb2bcc79974d4c17484d3c2726131d3225750",
+          "residuals": "10f4534be64bba7d8320b55268baa258a1e34616d526365b477b997dfef2f73c",
+          "observed": "3cf8d0c2e220ce0587efbaf3fa4ee670a359f1758175ed194c3bdd36f751903b"
+        },
+        "completeness": {
+          "native_window_messages": 3077308,
+          "births_window": 662431,
+          "residuals_window": 32100,
+          "reconstructed_window_messages": 3707639,
+          "securities": 401,
+          "observed_messages": 3583769,
+          "native_min": 656,
+          "native_max": 3882010,
+          "native_span": 3881355,
+          "missing_positions": 297586,
+          "births": 662431,
+          "residuals": 32100,
+          "cancel_window_known": true,
+          "cutoff_exclusive": "2026-05-06 09:35:00",
+          "completeness_applicable": false,
+          "securities_basis": "all observed equity prefixes",
+          "stock_messages": 3583769,
+          "birth_ratio": 0.18484199176900074
+        },
+        "input_sha256": "faccdaed9a280bbfe838a1633b8743fc2d8e4eea8acde9dc1e05c934411021f0",
+        "code_version": "25cf2c0ece3270ec68349c8fc8a9832d548f03aa16bd17e884dbcad1bc8e6145"
+      },
+      "3": {
+        "clock": "sse-reconstructed-seq-equity-v1",
+        "arrays": {
+          "births": "4b632afc8f9fc6912a986865560240f560f0106113357118a8d328966af004a6",
+          "residuals": "9e1be8c9963b729ccad9cf410db336a393a841a20bac8edd0aab45216782fb60",
+          "observed": "59cba27d0e2c6fc0e4df77b69bbfe6d6b1b4c45d1103b6c0a890ccc4266cbdcc"
+        },
+        "completeness": {
+          "native_window_messages": 3193133,
+          "births_window": 678123,
+          "residuals_window": 33301,
+          "reconstructed_window_messages": 3837955,
+          "securities": 418,
+          "observed_messages": 3705920,
+          "native_min": 663,
+          "native_max": 3974899,
+          "native_span": 3974237,
+          "missing_positions": 268317,
+          "births": 678123,
+          "residuals": 33301,
+          "cancel_window_known": true,
+          "cutoff_exclusive": "2026-05-06 09:35:00",
+          "completeness_applicable": false,
+          "securities_basis": "all observed equity prefixes",
+          "stock_messages": 3705920,
+          "birth_ratio": 0.1829837125464122
+        },
+        "input_sha256": "faccdaed9a280bbfe838a1633b8743fc2d8e4eea8acde9dc1e05c934411021f0",
+        "code_version": "25cf2c0ece3270ec68349c8fc8a9832d548f03aa16bd17e884dbcad1bc8e6145"
+      },
+      "4": {
+        "clock": "sse-reconstructed-seq-equity-v1",
+        "arrays": {
+          "births": "b5b04fac6030ac82799078896631ff7cd5b14842f4af86b0695c47b5aef580e3",
+          "residuals": "8cfd97df3bc1760a1e6400af69f2c8dfeabca0eb89dcc5019a1fbd4d35206e12",
+          "observed": "7867cf94211c64df0cd6623d3e36360f1e0d8169deaedc44132d7c27473c5d64"
+        },
+        "completeness": {
+          "native_window_messages": 1583962,
+          "births_window": 347956,
+          "residuals_window": 18883,
+          "reconstructed_window_messages": 1913035,
+          "securities": 220,
+          "observed_messages": 1909975,
+          "native_min": 512,
+          "native_max": 2333742,
+          "native_span": 2333231,
+          "missing_positions": 423256,
+          "births": 347956,
+          "residuals": 18883,
+          "cancel_window_known": true,
+          "cutoff_exclusive": "2026-05-06 09:35:00",
+          "completeness_applicable": false,
+          "securities_basis": "all observed equity prefixes",
+          "stock_messages": 1909975,
+          "birth_ratio": 0.182178300763099
+        },
+        "input_sha256": "faccdaed9a280bbfe838a1633b8743fc2d8e4eea8acde9dc1e05c934411021f0",
+        "code_version": "25cf2c0ece3270ec68349c8fc8a9832d548f03aa16bd17e884dbcad1bc8e6145"
+      },
+      "5": {
+        "clock": "sse-reconstructed-seq-equity-v1",
+        "arrays": {
+          "births": "241b2f78274fd77ecc46ba32d3405ede6dabb50f949feba5e0e0195a70177701",
+          "residuals": "81bbba686f8b22210c8a3c94678dedb3437e51a0d60f90ebbcc019605531e4dd",
+          "observed": "db963fb0cf4ca9e7b06677313ef0f0206a78e1c9dab100d74d88fb53538f203e"
+        },
+        "completeness": {
+          "native_window_messages": 3298122,
+          "births_window": 710389,
+          "residuals_window": 34629,
+          "reconstructed_window_messages": 3973882,
+          "securities": 426,
+          "observed_messages": 3845185,
+          "native_min": 655,
+          "native_max": 4248986,
+          "native_span": 4248332,
+          "missing_positions": 403147,
+          "births": 710389,
+          "residuals": 34629,
+          "cancel_window_known": true,
+          "cutoff_exclusive": "2026-05-06 09:35:00",
+          "completeness_applicable": false,
+          "securities_basis": "all observed equity prefixes",
+          "stock_messages": 3845185,
+          "birth_ratio": 0.1847476779400731
+        },
+        "input_sha256": "faccdaed9a280bbfe838a1633b8743fc2d8e4eea8acde9dc1e05c934411021f0",
+        "code_version": "25cf2c0ece3270ec68349c8fc8a9832d548f03aa16bd17e884dbcad1bc8e6145"
+      },
+      "6": {
+        "clock": "sse-reconstructed-seq-equity-v1",
+        "arrays": {
+          "births": "f8ff1b2351316d2bf72a59a10cfd3c462c3e226ca52a80b397631f0b648272a2",
+          "residuals": "6caa91b63a44ba19e409e673a14e48a88834dc06843aafa764973c929e628d3c",
+          "observed": "6d0ea1d5cc73d4ad14eb786ea24674ecb861be17f066064c7b62a8ac077bc625"
+        },
+        "completeness": {
+          "native_window_messages": 3090570,
+          "births_window": 671846,
+          "residuals_window": 35409,
+          "reconstructed_window_messages": 3727007,
+          "securities": 419,
+          "observed_messages": 3609198,
+          "native_min": 655,
+          "native_max": 3905315,
+          "native_span": 3904661,
+          "missing_positions": 295463,
+          "births": 671846,
+          "residuals": 35409,
+          "cancel_window_known": true,
+          "cutoff_exclusive": "2026-05-06 09:35:00",
+          "completeness_applicable": false,
+          "securities_basis": "all observed equity prefixes",
+          "stock_messages": 3609198,
+          "birth_ratio": 0.18614828003340353
+        },
+        "input_sha256": "faccdaed9a280bbfe838a1633b8743fc2d8e4eea8acde9dc1e05c934411021f0",
+        "code_version": "25cf2c0ece3270ec68349c8fc8a9832d548f03aa16bd17e884dbcad1bc8e6145"
+      }
+    },
+    "stocks": {
+      "600000": "499ea798e5f5b4d398873942e74f924a576621fb03a71999e3d506bd71aa3d37",
+      "688001": "406c9086e878406a7f49ff91e3e401d898e0af206a99f9a041a9fcdd3be95c08"
+    },
+    "stocks_in_clock": 2300,
+    "clock_sources_sha256": "faccdaed9a280bbfe838a1633b8743fc2d8e4eea8acde9dc1e05c934411021f0",
+    "parameter_sha256": "f6ee31555dbc53d75d5707b13ff1312d8cc45c19ebcf30338089255c42b9fdf7"
+  },
+  "python": {
+    "prefix": "outputs/sirui/sse-cpp-calibration-20261122/factor-probes/may-clock-python/",
+    "guard_key": "outputs/sirui/algobench/reports/guard/cpp-sse-clock-probe-python_20261122T030317Z_0251bbf4b6f84a4abc5f14784fa46215.json",
+    "guard_sha256": "62f759dd4c719d7859b7158541c7ab21bd581a2c615f5b442c0b23a406cd23f0",
+    "resources": {
+      "average_effective_cores": 1.1033865508090024,
+      "cpu_system_seconds": 3.688749,
+      "cpu_throttled_seconds": 0.0,
+      "cpu_usage_seconds": 88.94629,
+      "cpu_user_seconds": 85.257541,
+      "io_read_bytes": 0,
+      "io_read_operations": 216794,
+      "io_write_bytes": 3907584,
+      "io_write_operations": 634280,
+      "memory_current_end_bytes": 57896960,
+      "memory_peak_bytes": 1470296064,
+      "swap_peak_bytes": 0,
+      "wall_seconds": 80.61208461783826
+    },
+    "clock_sha256": "55d5dd433ca617da2fcecf00d511722e16a62c176f82f5767199befb0e588aec",
+    "stock_probe_sha256": "9b045a291bd9031c7c3604cb0d0328ec7606c281f4e7269dc0c36c1200e9f51f",
+    "clock_measurement": {
+      "wall_seconds": 70.55053896084428,
+      "cpu_seconds": 79.07876900000001,
+      "effective_cores": 1.1208811465478516,
+      "memory_peak_bytes": 1370337280
+    },
+    "channels": {
+      "1": {
+        "clock": "sse-reconstructed-seq-equity-v1",
+        "arrays": {
+          "births": "921c661d2e1949683e51a9fd58190267df9cb921cd2d5bee96e21f1689d1b721",
+          "residuals": "a72228b2fc3ea4339a7aeab611775272c84b9ea5db27d77f87d167b474f5bbcb",
+          "observed": "3cd86d0c92ee9799c7891c8a03afd40b401fc47ed4d30717940ba77a22be1c9a"
+        },
+        "completeness": {
+          "native_window_messages": 3036362,
+          "births_window": 642885,
+          "residuals_window": 33925,
+          "reconstructed_window_messages": 3645322,
+          "securities": 416,
+          "observed_messages": 3542795,
+          "native_min": 663,
+          "native_max": 3846300,
+          "native_span": 3845638,
+          "missing_positions": 302843,
+          "births": 642885,
+          "residuals": 33925,
+          "cancel_window_known": true,
+          "cutoff_exclusive": "2026-05-06 09:35:00",
+          "completeness_applicable": false,
+          "securities_basis": "all observed equity prefixes",
+          "stock_messages": 3542795,
+          "birth_ratio": 0.1814626587200219
+        },
+        "input_sha256": "faccdaed9a280bbfe838a1633b8743fc2d8e4eea8acde9dc1e05c934411021f0",
+        "code_version": "be0401f6a83c5e2b77f17c79a37d1d618d2466be6490f041123479cd2585395d"
+      },
+      "2": {
+        "clock": "sse-reconstructed-seq-equity-v1",
+        "arrays": {
+          "births": "8269a20d068201be75248760e97bb2bcc79974d4c17484d3c2726131d3225750",
+          "residuals": "10f4534be64bba7d8320b55268baa258a1e34616d526365b477b997dfef2f73c",
+          "observed": "3cf8d0c2e220ce0587efbaf3fa4ee670a359f1758175ed194c3bdd36f751903b"
+        },
+        "completeness": {
+          "native_window_messages": 3077308,
+          "births_window": 662431,
+          "residuals_window": 32100,
+          "reconstructed_window_messages": 3707639,
+          "securities": 401,
+          "observed_messages": 3583769,
+          "native_min": 656,
+          "native_max": 3882010,
+          "native_span": 3881355,
+          "missing_positions": 297586,
+          "births": 662431,
+          "residuals": 32100,
+          "cancel_window_known": true,
+          "cutoff_exclusive": "2026-05-06 09:35:00",
+          "completeness_applicable": false,
+          "securities_basis": "all observed equity prefixes",
+          "stock_messages": 3583769,
+          "birth_ratio": 0.18484199176900074
+        },
+        "input_sha256": "faccdaed9a280bbfe838a1633b8743fc2d8e4eea8acde9dc1e05c934411021f0",
+        "code_version": "be0401f6a83c5e2b77f17c79a37d1d618d2466be6490f041123479cd2585395d"
+      },
+      "3": {
+        "clock": "sse-reconstructed-seq-equity-v1",
+        "arrays": {
+          "births": "4b632afc8f9fc6912a986865560240f560f0106113357118a8d328966af004a6",
+          "residuals": "9e1be8c9963b729ccad9cf410db336a393a841a20bac8edd0aab45216782fb60",
+          "observed": "59cba27d0e2c6fc0e4df77b69bbfe6d6b1b4c45d1103b6c0a890ccc4266cbdcc"
+        },
+        "completeness": {
+          "native_window_messages": 3193133,
+          "births_window": 678123,
+          "residuals_window": 33301,
+          "reconstructed_window_messages": 3837955,
+          "securities": 418,
+          "observed_messages": 3705920,
+          "native_min": 663,
+          "native_max": 3974899,
+          "native_span": 3974237,
+          "missing_positions": 268317,
+          "births": 678123,
+          "residuals": 33301,
+          "cancel_window_known": true,
+          "cutoff_exclusive": "2026-05-06 09:35:00",
+          "completeness_applicable": false,
+          "securities_basis": "all observed equity prefixes",
+          "stock_messages": 3705920,
+          "birth_ratio": 0.1829837125464122
+        },
+        "input_sha256": "faccdaed9a280bbfe838a1633b8743fc2d8e4eea8acde9dc1e05c934411021f0",
+        "code_version": "be0401f6a83c5e2b77f17c79a37d1d618d2466be6490f041123479cd2585395d"
+      },
+      "4": {
+        "clock": "sse-reconstructed-seq-equity-v1",
+        "arrays": {
+          "births": "b5b04fac6030ac82799078896631ff7cd5b14842f4af86b0695c47b5aef580e3",
+          "residuals": "8cfd97df3bc1760a1e6400af69f2c8dfeabca0eb89dcc5019a1fbd4d35206e12",
+          "observed": "7867cf94211c64df0cd6623d3e36360f1e0d8169deaedc44132d7c27473c5d64"
+        },
+        "completeness": {
+          "native_window_messages": 1583962,
+          "births_window": 347956,
+          "residuals_window": 18883,
+          "reconstructed_window_messages": 1913035,
+          "securities": 220,
+          "observed_messages": 1909975,
+          "native_min": 512,
+          "native_max": 2333742,
+          "native_span": 2333231,
+          "missing_positions": 423256,
+          "births": 347956,
+          "residuals": 18883,
+          "cancel_window_known": true,
+          "cutoff_exclusive": "2026-05-06 09:35:00",
+          "completeness_applicable": false,
+          "securities_basis": "all observed equity prefixes",
+          "stock_messages": 1909975,
+          "birth_ratio": 0.182178300763099
+        },
+        "input_sha256": "faccdaed9a280bbfe838a1633b8743fc2d8e4eea8acde9dc1e05c934411021f0",
+        "code_version": "be0401f6a83c5e2b77f17c79a37d1d618d2466be6490f041123479cd2585395d"
+      },
+      "5": {
+        "clock": "sse-reconstructed-seq-equity-v1",
+        "arrays": {
+          "births": "241b2f78274fd77ecc46ba32d3405ede6dabb50f949feba5e0e0195a70177701",
+          "residuals": "81bbba686f8b22210c8a3c94678dedb3437e51a0d60f90ebbcc019605531e4dd",
+          "observed": "db963fb0cf4ca9e7b06677313ef0f0206a78e1c9dab100d74d88fb53538f203e"
+        },
+        "completeness": {
+          "native_window_messages": 3298122,
+          "births_window": 710389,
+          "residuals_window": 34629,
+          "reconstructed_window_messages": 3973882,
+          "securities": 426,
+          "observed_messages": 3845185,
+          "native_min": 655,
+          "native_max": 4248986,
+          "native_span": 4248332,
+          "missing_positions": 403147,
+          "births": 710389,
+          "residuals": 34629,
+          "cancel_window_known": true,
+          "cutoff_exclusive": "2026-05-06 09:35:00",
+          "completeness_applicable": false,
+          "securities_basis": "all observed equity prefixes",
+          "stock_messages": 3845185,
+          "birth_ratio": 0.1847476779400731
+        },
+        "input_sha256": "faccdaed9a280bbfe838a1633b8743fc2d8e4eea8acde9dc1e05c934411021f0",
+        "code_version": "be0401f6a83c5e2b77f17c79a37d1d618d2466be6490f041123479cd2585395d"
+      },
+      "6": {
+        "clock": "sse-reconstructed-seq-equity-v1",
+        "arrays": {
+          "births": "f8ff1b2351316d2bf72a59a10cfd3c462c3e226ca52a80b397631f0b648272a2",
+          "residuals": "6caa91b63a44ba19e409e673a14e48a88834dc06843aafa764973c929e628d3c",
+          "observed": "6d0ea1d5cc73d4ad14eb786ea24674ecb861be17f066064c7b62a8ac077bc625"
+        },
+        "completeness": {
+          "native_window_messages": 3090570,
+          "births_window": 671846,
+          "residuals_window": 35409,
+          "reconstructed_window_messages": 3727007,
+          "securities": 419,
+          "observed_messages": 3609198,
+          "native_min": 655,
+          "native_max": 3905315,
+          "native_span": 3904661,
+          "missing_positions": 295463,
+          "births": 671846,
+          "residuals": 35409,
+          "cancel_window_known": true,
+          "cutoff_exclusive": "2026-05-06 09:35:00",
+          "completeness_applicable": false,
+          "securities_basis": "all observed equity prefixes",
+          "stock_messages": 3609198,
+          "birth_ratio": 0.18614828003340353
+        },
+        "input_sha256": "faccdaed9a280bbfe838a1633b8743fc2d8e4eea8acde9dc1e05c934411021f0",
+        "code_version": "be0401f6a83c5e2b77f17c79a37d1d618d2466be6490f041123479cd2585395d"
+      }
+    },
+    "stocks": {
+      "600000": "499ea798e5f5b4d398873942e74f924a576621fb03a71999e3d506bd71aa3d37",
+      "688001": "406c9086e878406a7f49ff91e3e401d898e0af206a99f9a041a9fcdd3be95c08"
+    },
+    "stocks_in_clock": 2300,
+    "clock_sources_sha256": "faccdaed9a280bbfe838a1633b8743fc2d8e4eea8acde9dc1e05c934411021f0",
+    "parameter_sha256": "f6ee31555dbc53d75d5707b13ff1312d8cc45c19ebcf30338089255c42b9fdf7"
+  }
+}
