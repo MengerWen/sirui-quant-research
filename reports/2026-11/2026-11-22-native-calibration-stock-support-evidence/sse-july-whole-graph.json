@@ -1,0 +1,1104 @@
+{
+  "root": "outputs/sirui/sse-cpp-calibration-20261122/cpp-migration-20261122-01a200ec-july-whole-graph/",
+  "run_revision": "3f0ba2621bfaed27483bc479a84dcfd658306265",
+  "complete_sha256": "bad7d5e11fd63c09cf5b2c29e23d3e0ef495608cc27364a9462b71d6d366b0ff",
+  "guard": {
+    "source": "outputs/sirui/algobench/reports/guard/cpp-sse-july-whole-graph_20261122T081806Z_e1cd130d2b034ff6befa8516304d0de3.json",
+    "source_sha256": "92b5eee476e9cb2743b2fb59a10ab78f33d7f3a002cbd54446c04da5a8abec06",
+    "resources": {
+      "average_effective_cores": 2.296061116571024,
+      "cpu_system_seconds": 186.552054,
+      "cpu_throttled_seconds": 3.963544,
+      "cpu_usage_seconds": 4546.226634,
+      "cpu_user_seconds": 4359.674581,
+      "io_read_bytes": 6475776,
+      "io_read_operations": 8150821,
+      "io_write_bytes": 92614656,
+      "io_write_operations": 8688666,
+      "memory_current_end_bytes": 39354368,
+      "memory_peak_bytes": 43943075840,
+      "swap_peak_bytes": 0,
+      "wall_seconds": 1980.0111596286297
+    },
+    "cpu_quota": "1600%",
+    "memory_max": "100G",
+    "memory_swap_max": "0",
+    "start": "2026-11-22T08:18:06.087235Z",
+    "end": "2026-11-22T08:51:06.236736Z"
+  },
+  "runtime_sha256": "5b9e515e131ce9562841ad051e162b076c329603344ddc2f5610c4e7f8c72821",
+  "runtime_bytes": 845198,
+  "resolver_acceptance": {
+    "passed": true,
+    "stock_days": 6845,
+    "dates": 3
+  },
+  "coordinator_seconds": 1977.5146195292473,
+  "calendar": [
+    "2025-07-15",
+    "2025-07-16",
+    "2025-07-17"
+  ],
+  "parameter_array_sha256": "766fc09f71c940a1bea05a771c7d2c81ef18a4c848d59034404cfbccf202262a",
+  "eight_group_values_sha256": {
+    "f16_priority_scales": "0ef3add13a4b25b675a7c835f0de629d346d789fe81e990e52a71e45da9db88d",
+    "f31_bottleneck_threshold": "084f5e639f0989db1929f16bd9f7807f595a9cfd19b872f03d0f89e6f4b57cfa",
+    "f40_matching_gates": "1a337e20a76d933998330fa0023f91550adcaa7b09e38ece2addaa8ead5921a3",
+    "f85_depth_scale": "ba44304b24356ff60dc17170da6480677a822d71b772970cb8a0c6776b5647e8",
+    "lambda40": "278079d010f2158097f66ed569451d06f88217d308cec202e1b4511d04df87c8",
+    "lambda42": "f7ab27947a898d18a2fd2fae0dfd6e3f17cf9fd7cb9e1461ecbc8f2ea98af8c2",
+    "lambda_RV": "b468e35a7d8d6b3a0fe1ca94e9ab231bd5f68e8aa153859f1f2fe5ec73ca2e2c",
+    "p03_depletion_scale": "dfade6f1b0e957b62ac64d8753bbf726d909380734e93c1b2bcfd877050edc57"
+  },
+  "support_execution": null,
+  "stages": {
+    "kernel": {
+      "wall_seconds": 113.5886013135314,
+      "cpu_seconds": 960.520983,
+      "days": [
+        {
+          "date": "2025-07-15",
+          "stock_days": 2281,
+          "passed": 2275,
+          "status": {
+            "passed": 2275,
+            "excluded": 0,
+            "no_evidence": 6,
+            "error": 0
+          },
+          "input_sha256": "c14bc829a696e050189486f090eb89d8a2e5ae8927c93d0feb34cecd9a267349",
+          "receipt_sha256": "8774fe0331ea9bbdd3d4be7c3b3460a84e91984c7af370201de367f3816145b0",
+          "persistent_modified": "2026-11-22T16:19:05+08:00",
+          "rows": 12372987,
+          "started_active": 11144068.343073713,
+          "ended_active": 11144123.824093444,
+          "extraction_seconds": 12.577540231868625,
+          "cache_state": "previously_read_task_date",
+          "raw_bytes": 1126576249,
+          "day_seconds": 55.52475115470588,
+          "clock": {
+            "wall_seconds": 2.900820903480053,
+            "cpu_seconds": 8.848321413,
+            "average_effective_cores": 3.050281871033423,
+            "memory_peak_bytes": 8246575104,
+            "tasks": 6,
+            "memory_admission_wait_seconds": 0.0
+          },
+          "compute": {
+            "wall_seconds": 31.905068580061197,
+            "cpu_seconds": 246.00721472799998,
+            "average_effective_cores": 15.870130344005322,
+            "memory_peak_bytes": 17217482752,
+            "tasks": 2281,
+            "memory_admission_wait_seconds": 0.0
+          }
+        },
+        {
+          "date": "2025-07-16",
+          "stock_days": 2282,
+          "passed": 2275,
+          "status": {
+            "passed": 2275,
+            "excluded": 0,
+            "no_evidence": 7,
+            "error": 0
+          },
+          "input_sha256": "31125b527e91c123749c3358de8e04b9971f332f6f71c2a4e5b617ff5263752d",
+          "receipt_sha256": "5c77994369f7feb521ee98a60f815db0e01ca51d9beaa9889cfabee4a513e2ec",
+          "persistent_modified": "2026-11-22T16:20:02+08:00",
+          "rows": 12344009,
+          "started_active": 11144068.34307538,
+          "ended_active": 11144180.61066848,
+          "extraction_seconds": 11.805774601176381,
+          "cache_state": "previously_read_task_date",
+          "raw_bytes": 1121479344,
+          "day_seconds": 112.30721577629447,
+          "clock": {
+            "wall_seconds": 1.9439248573035002,
+            "cpu_seconds": 7.822936630000001,
+            "average_effective_cores": 4.024299910877998,
+            "memory_peak_bytes": 8246575104,
+            "tasks": 6,
+            "memory_admission_wait_seconds": 0.0
+          },
+          "compute": {
+            "wall_seconds": 91.26959289610386,
+            "cpu_seconds": 328.07591335800004,
+            "average_effective_cores": 9.684783496363478,
+            "memory_peak_bytes": 17415274496,
+            "tasks": 2282,
+            "memory_admission_wait_seconds": 0.0
+          },
+          "persistent_interval_seconds": 57.0
+        },
+        {
+          "date": "2025-07-17",
+          "stock_days": 2282,
+          "passed": 2275,
+          "status": {
+            "passed": 2275,
+            "excluded": 0,
+            "no_evidence": 7,
+            "error": 0
+          },
+          "input_sha256": "ecd71aa3a0e7a3db32e01fbb1726f21a32191472b656ce9da252233ecd9a86da",
+          "receipt_sha256": "049d07db3e9bb2054b5e4aabb09235ba819b420ebca608e78ac84fe4154098ed",
+          "persistent_modified": "2026-11-22T16:20:02+08:00",
+          "rows": 10724399,
+          "started_active": 11144124.210460844,
+          "ended_active": 11144165.299819337,
+          "extraction_seconds": 10.563974738121033,
+          "cache_state": "previously_read_task_date",
+          "raw_bytes": 1075663522,
+          "day_seconds": 41.13773261010647,
+          "clock": {
+            "wall_seconds": 3.0945669934153557,
+            "cpu_seconds": 11.165716982000049,
+            "average_effective_cores": 3.60816780045756,
+            "memory_peak_bytes": 17218686976,
+            "tasks": 6,
+            "memory_admission_wait_seconds": 0.0
+          },
+          "compute": {
+            "wall_seconds": 17.934625264257193,
+            "cpu_seconds": 242.93013418899997,
+            "average_effective_cores": 14.859734233261548,
+            "memory_peak_bytes": 17413738496,
+            "tasks": 2282,
+            "memory_admission_wait_seconds": 0.0
+          },
+          "persistent_interval_seconds": 0.0
+        }
+      ]
+    },
+    "structural": {
+      "wall_seconds": 253.88038842007518,
+      "cpu_seconds": 1566.306226,
+      "days": [
+        {
+          "date": "2025-07-15",
+          "stock_days": 2281,
+          "passed": 2275,
+          "status": {
+            "passed": 2275,
+            "excluded": 0,
+            "no_evidence": 6,
+            "error": 0
+          },
+          "input_sha256": "c14bc829a696e050189486f090eb89d8a2e5ae8927c93d0feb34cecd9a267349",
+          "receipt_sha256": "7efd3ce88b70cd73bfeb63021e91b1b910f561a0d69e97bd6b605cfb6826b456",
+          "persistent_modified": "2026-11-22T16:21:25+08:00",
+          "rows": 12372987,
+          "started_active": 11144182.3792082,
+          "ended_active": 11144263.09042871,
+          "extraction_seconds": 11.9115039575845,
+          "cache_state": "previously_read_task_date",
+          "raw_bytes": 1321308282,
+          "day_seconds": 80.75500847585499,
+          "clock": {
+            "wall_seconds": 2.191797500476241,
+            "cpu_seconds": 7.992761194999996,
+            "average_effective_cores": 3.6466695455503086,
+            "memory_peak_bytes": 17415274496,
+            "tasks": 6,
+            "memory_admission_wait_seconds": 0.0
+          },
+          "compute": {
+            "wall_seconds": 52.962042232975364,
+            "cpu_seconds": 400.15408261500005,
+            "average_effective_cores": 15.932879349478853,
+            "memory_peak_bytes": 21447876608,
+            "tasks": 2281,
+            "memory_admission_wait_seconds": 0.0
+          }
+        },
+        {
+          "date": "2025-07-16",
+          "stock_days": 2282,
+          "passed": 2275,
+          "status": {
+            "passed": 2275,
+            "excluded": 0,
+            "no_evidence": 7,
+            "error": 0
+          },
+          "input_sha256": "31125b527e91c123749c3358de8e04b9971f332f6f71c2a4e5b617ff5263752d",
+          "receipt_sha256": "fa5f91c2462ff6a95ea607046267fa36244de5449e9afca74de5e5576814c499",
+          "persistent_modified": "2026-11-22T16:24:17+08:00",
+          "rows": 12344009,
+          "started_active": 11144182.379208388,
+          "ended_active": 11144435.054976644,
+          "extraction_seconds": 12.121194668114185,
+          "cache_state": "previously_read_task_date",
+          "raw_bytes": 1118456495,
+          "day_seconds": 252.71638100780547,
+          "clock": {
+            "wall_seconds": 1.8714745175093412,
+            "cpu_seconds": 7.815873777,
+            "average_effective_cores": 4.176318567992999,
+            "memory_peak_bytes": 17415274496,
+            "tasks": 6,
+            "memory_admission_wait_seconds": 0.0
+          },
+          "compute": {
+            "wall_seconds": 227.4233278296888,
+            "cpu_seconds": 616.528554956,
+            "average_effective_cores": 6.520287923631467,
+            "memory_peak_bytes": 21448597504,
+            "tasks": 2282,
+            "memory_admission_wait_seconds": 0.0
+          },
+          "persistent_interval_seconds": 172.0
+        },
+        {
+          "date": "2025-07-17",
+          "stock_days": 2282,
+          "passed": 2275,
+          "status": {
+            "passed": 2275,
+            "excluded": 0,
+            "no_evidence": 7,
+            "error": 0
+          },
+          "input_sha256": "ecd71aa3a0e7a3db32e01fbb1726f21a32191472b656ce9da252233ecd9a86da",
+          "receipt_sha256": "2c263d9e97ce5c916e6bb18b893546f07950b8ba7e40b312b105e11695e02323",
+          "persistent_modified": "2026-11-22T16:24:17+08:00",
+          "rows": 10724399,
+          "started_active": 11144263.377190802,
+          "ended_active": 11144316.652115261,
+          "extraction_seconds": 10.577662399038672,
+          "cache_state": "previously_read_task_date",
+          "raw_bytes": 880824993,
+          "day_seconds": 53.31976811029017,
+          "clock": {
+            "wall_seconds": 2.6999183129519224,
+            "cpu_seconds": 11.243350502999988,
+            "average_effective_cores": 4.164329879561137,
+            "memory_peak_bytes": 21448597504,
+            "tasks": 6,
+            "memory_admission_wait_seconds": 0.0
+          },
+          "compute": {
+            "wall_seconds": 27.782145265489817,
+            "cpu_seconds": 392.53689543199994,
+            "average_effective_cores": 15.36315510991821,
+            "memory_peak_bytes": 21448597504,
+            "tasks": 2282,
+            "memory_admission_wait_seconds": 0.0
+          },
+          "persistent_interval_seconds": 0.0
+        }
+      ]
+    },
+    "kernel_freeze": {
+      "seconds": 0.33910607546567917,
+      "cpu_seconds": 0.29000200000007226
+    },
+    "f40": {
+      "seconds": 1603.5166686605662,
+      "cpu_seconds": 2002.5709039999997,
+      "stages": {
+        "episode": {
+          "startup_wall_seconds": 0.05230097658932209,
+          "startup_cpu_seconds": 0.07252900000003137,
+          "days": {
+            "2025-07-15": {
+              "compute_started_active_seconds": 11144436.60160518,
+              "ended_active_seconds": 11144438.078331916
+            },
+            "2025-07-16": {
+              "compute_started_active_seconds": 11144438.078611583,
+              "ended_active_seconds": 11144439.769595023
+            },
+            "2025-07-17": {
+              "compute_started_active_seconds": 11144439.76990863,
+              "ended_active_seconds": 11144441.101839572
+            }
+          },
+          "wall_seconds": 4.602935750037432,
+          "cpu_seconds": 35.363920000000235
+        },
+        "anchor": {
+          "startup_wall_seconds": 0.06062940135598183,
+          "startup_cpu_seconds": 0.08145600000034392,
+          "days": {
+            "2025-07-15": {
+              "compute_started_active_seconds": 11144441.26807262,
+              "ended_active_seconds": 11144444.493987262
+            },
+            "2025-07-16": {
+              "compute_started_active_seconds": 11144444.494229488,
+              "ended_active_seconds": 11144447.817591764
+            },
+            "2025-07-17": {
+              "compute_started_active_seconds": 11144447.81780894,
+              "ended_active_seconds": 11144450.79711127
+            }
+          },
+          "wall_seconds": 9.640414403751493,
+          "cpu_seconds": 92.65241900000001
+        },
+        "cost": {
+          "startup_wall_seconds": 0.061965592205524445,
+          "startup_cpu_seconds": 0.08255999999983032,
+          "days": {
+            "2025-07-15": {
+              "compute_started_active_seconds": 11144450.969167523,
+              "ended_active_seconds": 11144453.781206733
+            },
+            "2025-07-16": {
+              "compute_started_active_seconds": 11144453.781466039,
+              "ended_active_seconds": 11144495.337618493
+            },
+            "2025-07-17": {
+              "compute_started_active_seconds": 11144495.338013813,
+              "ended_active_seconds": 11144501.217412025
+            }
+          },
+          "wall_seconds": 50.73065139167011,
+          "cpu_seconds": 117.16487400000005
+        },
+        "match_1": {
+          "startup_wall_seconds": 0.08266431652009487,
+          "startup_cpu_seconds": 0.1091879999999037,
+          "days": {
+            "2025-07-15": {
+              "compute_started_active_seconds": 11144501.827742167,
+              "ended_active_seconds": 11144510.473050203
+            },
+            "2025-07-16": {
+              "compute_started_active_seconds": 11144510.473431624,
+              "ended_active_seconds": 11145966.772936076
+            },
+            "2025-07-17": {
+              "compute_started_active_seconds": 11145966.773471817,
+              "ended_active_seconds": 11146039.401130108
+            }
+          },
+          "wall_seconds": 1537.7843501605093,
+          "cpu_seconds": 1756.9739799999998
+        }
+      }
+    },
+    "structural_freeze": {
+      "seconds": 3.2511648908257484,
+      "cpu_seconds": 11.667481999999836
+    },
+    "runtime": {
+      "seconds": 0.23680704273283482,
+      "cpu_seconds": 0.13444600000002538
+    }
+  },
+  "runtime_modified": "2026-11-22T16:51:05+08:00",
+  "tail_from_last_match_day_to_end_f40_seconds": 0.3845762051641941,
+  "tail_from_last_structural_receipt_to_runtime_seconds": 1608.0,
+  "durable_delivery_times": {
+    "f40/f40_stages/match_1/date=2025-07-15/receipt.json": "2026-11-22T16:25:32+08:00",
+    "f40/f40_stages/match_1/date=2025-07-16/receipt.json": "2026-11-22T16:49:48+08:00",
+    "f40/f40_stages/match_1/date=2025-07-17/receipt.json": "2026-11-22T16:51:01+08:00",
+    "runtime_parameters.json": "2026-11-22T16:51:05+08:00",
+    "COMPLETE.json": "2026-11-22T16:51:05+08:00"
+  },
+  "comparison": {
+    "compared_runs": [
+      "july-shared-graph",
+      "july-whole-graph"
+    ],
+    "stages": [
+      {
+        "date": "2025-07-15",
+        "stage": "episode",
+        "equal": true,
+        "old": {
+          "receipt": {
+            "schema_version": "open5m-f40-staged-single-match-v2",
+            "stage": "episode",
+            "completed_stocks": 2275,
+            "counts": {
+              "candidates": 0,
+              "episodes": 2214817,
+              "matches": 0,
+              "nonzero_orders": 0,
+              "simple_path_edges": 0
+            },
+            "eligible": {
+              "episode_event_gate": 1627724,
+              "episode_wall_seconds": 1029890
+            },
+            "support_sha256": "373c99cd0d5a407a9012ef26f76b710ca80e4a36e8723f52e4f31652737560b7",
+            "parameters": {}
+          },
+          "stock_sha256": "dbd44528184b17d90c5562c305d0cec0ea0bb4a71ba002165a716417add34f98",
+          "stock_fields": [
+            "code",
+            "date",
+            "episodes"
+          ],
+          "extreme_stock": null
+        },
+        "new": null
+      },
+      {
+        "date": "2025-07-15",
+        "stage": "anchor",
+        "equal": true,
+        "old": {
+          "receipt": {
+            "schema_version": "open5m-f40-staged-single-match-v2",
+            "stage": "anchor",
+            "completed_stocks": 2275,
+            "counts": {
+              "candidates": 0,
+              "episodes": 2156741,
+              "matches": 0,
+              "nonzero_orders": 0,
+              "simple_path_edges": 0
+            },
+            "eligible": {
+              "price_upper_ticks": 1534908,
+              "search_event_gate": 2154334,
+              "search_wall_seconds": 2154334
+            },
+            "support_sha256": "3057beecb225365ead5ce01ded588554abbdf3d757eea8dccbc51e69d1650ceb",
+            "parameters": {
+              "f40_episode_event_gap": 226777,
+              "f40_episode_wall_seconds": 47.24
+            }
+          },
+          "stock_sha256": "57ddd7134e44183885c51869b1764422b619cbfad8d8f0dca4430f314f9d2736",
+          "stock_fields": [
+            "candidates",
+            "code",
+            "date",
+            "episodes",
+            "retained_candidates"
+          ],
+          "extreme_stock": null
+        },
+        "new": null
+      },
+      {
+        "date": "2025-07-15",
+        "stage": "cost",
+        "equal": true,
+        "old": {
+          "receipt": {
+            "schema_version": "open5m-f40-staged-single-match-v2",
+            "stage": "cost",
+            "completed_stocks": 2275,
+            "counts": {
+              "candidates": 953367478,
+              "episodes": 2156741,
+              "matches": 0,
+              "nonzero_orders": 0,
+              "simple_path_edges": 0
+            },
+            "eligible": {
+              "lambda40": 2154121
+            },
+            "support_sha256": "09590816f13becb6cd9833aeb2ce5309575f5784df458633b65ee89a889e1149",
+            "parameters": {
+              "f40_episode_event_gap": 226777,
+              "f40_episode_wall_seconds": 47.24,
+              "f40_price_upper_ticks": 1040,
+              "f40_search_event_gap": 147588,
+              "f40_search_wall_seconds": 26.19,
+              "p": 1.0,
+              "theta_events": 15650.355803563476,
+              "theta_price_ticks": 4.328085122666891,
+              "theta_qty": 0.09953567355091437,
+              "theta_wall_seconds": 2.135188660515666
+            }
+          },
+          "stock_sha256": "b0f742d62a6365204d340c139e0165bd01a13175f3d8535f32c5446616a8a814",
+          "stock_fields": [
+            "candidates",
+            "code",
+            "date",
+            "episodes",
+            "retained_candidates"
+          ],
+          "extreme_stock": null
+        },
+        "new": null
+      },
+      {
+        "date": "2025-07-15",
+        "stage": "match_1",
+        "equal": true,
+        "old": {
+          "receipt": {
+            "schema_version": "open5m-f40-staged-single-match-v2",
+            "stage": "match_1",
+            "completed_stocks": 2275,
+            "counts": {
+              "candidates": 953367478,
+              "episodes": 2156741,
+              "matches": 1965062,
+              "nonzero_orders": 3141068,
+              "simple_path_edges": 1953049
+            },
+            "eligible": {
+              "theta40_L": 1188019
+            },
+            "support_sha256": "565e186367a86d081e303349d29c1489cbbbb40faaa85fad477bef26f00db1c7",
+            "parameters": {
+              "f40_episode_event_gap": 226777,
+              "f40_episode_wall_seconds": 47.24,
+              "f40_price_upper_ticks": 1040,
+              "f40_search_event_gap": 147588,
+              "f40_search_wall_seconds": 26.19,
+              "lambda40": 0.02265843244995447,
+              "p": 1.0,
+              "theta_events": 15650.355803563476,
+              "theta_price_ticks": 4.328085122666891,
+              "theta_qty": 0.09953567355091437,
+              "theta_wall_seconds": 2.135188660515666
+            }
+          },
+          "stock_sha256": "5f329b1860f67d0e8be818490b139f92cdac58bced801d2ad761ae7bb91f98a3",
+          "stock_fields": [
+            "candidates",
+            "code",
+            "date",
+            "episodes",
+            "matches",
+            "matching_sha256",
+            "nonzero_orders",
+            "path_count",
+            "positive_candidate_degree_by_side",
+            "positive_candidate_margin_by_side",
+            "retained_candidates",
+            "simple_path_edges",
+            "single_edge_paths"
+          ],
+          "extreme_stock": null
+        },
+        "new": null
+      },
+      {
+        "date": "2025-07-16",
+        "stage": "episode",
+        "equal": true,
+        "old": {
+          "receipt": {
+            "schema_version": "open5m-f40-staged-single-match-v2",
+            "stage": "episode",
+            "completed_stocks": 2275,
+            "counts": {
+              "candidates": 0,
+              "episodes": 2137100,
+              "matches": 0,
+              "nonzero_orders": 0,
+              "simple_path_edges": 0
+            },
+            "eligible": {
+              "episode_event_gate": 1595012,
+              "episode_wall_seconds": 890335
+            },
+            "support_sha256": "95a1417969b4c2e8f9654baee862c69170b93d997043f9194b110f2b6bc11357",
+            "parameters": {}
+          },
+          "stock_sha256": "ef7d2e884afd673da0e2bac4e0620b1aba7840abb4c5aca85f1d99e326f31c53",
+          "stock_fields": [
+            "code",
+            "date",
+            "episodes"
+          ],
+          "extreme_stock": {
+            "code": "600930",
+            "date": "2025-07-16"
+          }
+        },
+        "new": null
+      },
+      {
+        "date": "2025-07-16",
+        "stage": "anchor",
+        "equal": true,
+        "old": {
+          "receipt": {
+            "schema_version": "open5m-f40-staged-single-match-v2",
+            "stage": "anchor",
+            "completed_stocks": 2275,
+            "counts": {
+              "candidates": 0,
+              "episodes": 2077282,
+              "matches": 0,
+              "nonzero_orders": 0,
+              "simple_path_edges": 0
+            },
+            "eligible": {
+              "price_upper_ticks": 1524407,
+              "search_event_gate": 2074616,
+              "search_wall_seconds": 2074616
+            },
+            "support_sha256": "fbba3b5e46e4633c0735035b18cfd7a6679143202db2a76a8231002c74309114",
+            "parameters": {
+              "f40_episode_event_gap": 226777,
+              "f40_episode_wall_seconds": 47.24
+            }
+          },
+          "stock_sha256": "7e7b8360ee8a3ecba66aaf8f066399484dac1cc7e4dffadb316b0d3a756c8e82",
+          "stock_fields": [
+            "candidates",
+            "code",
+            "date",
+            "episodes",
+            "retained_candidates"
+          ],
+          "extreme_stock": {
+            "candidates": 0,
+            "code": "600930",
+            "date": "2025-07-16",
+            "retained_candidates": 0
+          }
+        },
+        "new": null
+      },
+      {
+        "date": "2025-07-16",
+        "stage": "cost",
+        "equal": true,
+        "old": {
+          "receipt": {
+            "schema_version": "open5m-f40-staged-single-match-v2",
+            "stage": "cost",
+            "completed_stocks": 2275,
+            "counts": {
+              "candidates": 6770392626,
+              "episodes": 2077282,
+              "matches": 0,
+              "nonzero_orders": 0,
+              "simple_path_edges": 0
+            },
+            "eligible": {
+              "lambda40": 2074490
+            },
+            "support_sha256": "f4896a36720f734f6aee894eddc66e22d24334eeb0ad28269cebcf47eed487f2",
+            "parameters": {
+              "f40_episode_event_gap": 226777,
+              "f40_episode_wall_seconds": 47.24,
+              "f40_price_upper_ticks": 1040,
+              "f40_search_event_gap": 147588,
+              "f40_search_wall_seconds": 26.19,
+              "p": 1.0,
+              "theta_events": 15650.355803563476,
+              "theta_price_ticks": 4.328085122666891,
+              "theta_qty": 0.09953567355091437,
+              "theta_wall_seconds": 2.135188660515666
+            }
+          },
+          "stock_sha256": "210e068c534a752c37fd45e03169fc505c273a8cab03a4da2f38c42f539740f6",
+          "stock_fields": [
+            "candidates",
+            "code",
+            "date",
+            "episodes",
+            "retained_candidates"
+          ],
+          "extreme_stock": {
+            "candidates": 6124450735,
+            "code": "600930",
+            "date": "2025-07-16",
+            "retained_candidates": 243602
+          }
+        },
+        "new": null
+      },
+      {
+        "date": "2025-07-16",
+        "stage": "match_1",
+        "equal": true,
+        "old": {
+          "receipt": {
+            "schema_version": "open5m-f40-staged-single-match-v2",
+            "stage": "match_1",
+            "completed_stocks": 2275,
+            "counts": {
+              "candidates": 6770392626,
+              "episodes": 2077282,
+              "matches": 1899739,
+              "nonzero_orders": 3038808,
+              "simple_path_edges": 1888899
+            },
+            "eligible": {
+              "theta40_L": 1149909
+            },
+            "support_sha256": "ff104c8328096fed6cc6a23bf3ea059c985d4440999907c8147ed19effc092ef",
+            "parameters": {
+              "f40_episode_event_gap": 226777,
+              "f40_episode_wall_seconds": 47.24,
+              "f40_price_upper_ticks": 1040,
+              "f40_search_event_gap": 147588,
+              "f40_search_wall_seconds": 26.19,
+              "lambda40": 0.02265843244995447,
+              "p": 1.0,
+              "theta_events": 15650.355803563476,
+              "theta_price_ticks": 4.328085122666891,
+              "theta_qty": 0.09953567355091437,
+              "theta_wall_seconds": 2.135188660515666
+            }
+          },
+          "stock_sha256": "2a2a2686697007d6a778f62dcc00173b5e7d047602c818bde9dedfdbcdbf1310",
+          "stock_fields": [
+            "candidates",
+            "code",
+            "date",
+            "episodes",
+            "matches",
+            "matching_sha256",
+            "nonzero_orders",
+            "path_count",
+            "positive_candidate_degree_by_side",
+            "positive_candidate_margin_by_side",
+            "retained_candidates",
+            "simple_path_edges",
+            "single_edge_paths"
+          ],
+          "extreme_stock": {
+            "candidates": 6124450735,
+            "code": "600930",
+            "date": "2025-07-16",
+            "matches": 240169,
+            "matching_sha256": "930b5f1b0f6cf79d97f7a75f8070cefe2fd55ba4644b1fb6b524ab99d6a6236e",
+            "retained_candidates": 2502015331
+          }
+        },
+        "new": null
+      },
+      {
+        "date": "2025-07-17",
+        "stage": "episode",
+        "equal": true,
+        "old": {
+          "receipt": {
+            "schema_version": "open5m-f40-staged-single-match-v2",
+            "stage": "episode",
+            "completed_stocks": 2275,
+            "counts": {
+              "candidates": 0,
+              "episodes": 1814651,
+              "matches": 0,
+              "nonzero_orders": 0,
+              "simple_path_edges": 0
+            },
+            "eligible": {
+              "episode_event_gate": 1286473,
+              "episode_wall_seconds": 832441
+            },
+            "support_sha256": "a41607a38b9f57dad6a69756e7c8caa98fc2841f3d46f135d8df88778946c9b8",
+            "parameters": {}
+          },
+          "stock_sha256": "b36b0291e39c5e206c8bcac8f7d70d3be6b26025b75b19ef321c0a4efaad0f9b",
+          "stock_fields": [
+            "code",
+            "date",
+            "episodes"
+          ],
+          "extreme_stock": {
+            "code": "600930",
+            "date": "2025-07-17"
+          }
+        },
+        "new": null
+      },
+      {
+        "date": "2025-07-17",
+        "stage": "anchor",
+        "equal": true,
+        "old": {
+          "receipt": {
+            "schema_version": "open5m-f40-staged-single-match-v2",
+            "stage": "anchor",
+            "completed_stocks": 2275,
+            "counts": {
+              "candidates": 0,
+              "episodes": 1757064,
+              "matches": 0,
+              "nonzero_orders": 0,
+              "simple_path_edges": 0
+            },
+            "eligible": {
+              "price_upper_ticks": 1277136,
+              "search_event_gate": 1754709,
+              "search_wall_seconds": 1754709
+            },
+            "support_sha256": "57bc581d6ad8ed9478d5562fbd0023fff95c40502eb70a25932108cf6282fdef",
+            "parameters": {
+              "f40_episode_event_gap": 226777,
+              "f40_episode_wall_seconds": 47.24
+            }
+          },
+          "stock_sha256": "297ecfc8ade3d26dd5ddec9c176448f9cbb71bfb65be030eee0bad0af6c8943a",
+          "stock_fields": [
+            "candidates",
+            "code",
+            "date",
+            "episodes",
+            "retained_candidates"
+          ],
+          "extreme_stock": {
+            "candidates": 0,
+            "code": "600930",
+            "date": "2025-07-17",
+            "retained_candidates": 0
+          }
+        },
+        "new": null
+      },
+      {
+        "date": "2025-07-17",
+        "stage": "cost",
+        "equal": true,
+        "old": {
+          "receipt": {
+            "schema_version": "open5m-f40-staged-single-match-v2",
+            "stage": "cost",
+            "completed_stocks": 2275,
+            "counts": {
+              "candidates": 1377608354,
+              "episodes": 1757064,
+              "matches": 0,
+              "nonzero_orders": 0,
+              "simple_path_edges": 0
+            },
+            "eligible": {
+              "lambda40": 1754540
+            },
+            "support_sha256": "c30119e53dd8a95c00c83c67b1ac623a55b1fbda8f2758c9d391db76fec6eb37",
+            "parameters": {
+              "f40_episode_event_gap": 226777,
+              "f40_episode_wall_seconds": 47.24,
+              "f40_price_upper_ticks": 1040,
+              "f40_search_event_gap": 147588,
+              "f40_search_wall_seconds": 26.19,
+              "p": 1.0,
+              "theta_events": 15650.355803563476,
+              "theta_price_ticks": 4.328085122666891,
+              "theta_qty": 0.09953567355091437,
+              "theta_wall_seconds": 2.135188660515666
+            }
+          },
+          "stock_sha256": "1c1c750c636c7b9e6e9c8900ce49eaefaa9b9238c6ff933f30bc7c4a8948c69d",
+          "stock_fields": [
+            "candidates",
+            "code",
+            "date",
+            "episodes",
+            "retained_candidates"
+          ],
+          "extreme_stock": {
+            "candidates": 792714569,
+            "code": "600930",
+            "date": "2025-07-17",
+            "retained_candidates": 70591
+          }
+        },
+        "new": null
+      },
+      {
+        "date": "2025-07-17",
+        "stage": "match_1",
+        "equal": true,
+        "old": {
+          "receipt": {
+            "schema_version": "open5m-f40-staged-single-match-v2",
+            "stage": "match_1",
+            "completed_stocks": 2275,
+            "counts": {
+              "candidates": 1377608354,
+              "episodes": 1757064,
+              "matches": 1605086,
+              "nonzero_orders": 2572635,
+              "simple_path_edges": 1595194
+            },
+            "eligible": {
+              "theta40_L": 977441
+            },
+            "support_sha256": "3903612a48082c2f2841a0b44ac6c138a6283ccee0cbb1e56e05791dbe3ddafc",
+            "parameters": {
+              "f40_episode_event_gap": 226777,
+              "f40_episode_wall_seconds": 47.24,
+              "f40_price_upper_ticks": 1040,
+              "f40_search_event_gap": 147588,
+              "f40_search_wall_seconds": 26.19,
+              "lambda40": 0.02265843244995447,
+              "p": 1.0,
+              "theta_events": 15650.355803563476,
+              "theta_price_ticks": 4.328085122666891,
+              "theta_qty": 0.09953567355091437,
+              "theta_wall_seconds": 2.135188660515666
+            }
+          },
+          "stock_sha256": "28a821fafaea44c3a4aca08419b9a7bcbc43004f629646b3ee1f539accdde866",
+          "stock_fields": [
+            "candidates",
+            "code",
+            "date",
+            "episodes",
+            "matches",
+            "matching_sha256",
+            "nonzero_orders",
+            "path_count",
+            "positive_candidate_degree_by_side",
+            "positive_candidate_margin_by_side",
+            "retained_candidates",
+            "simple_path_edges",
+            "single_edge_paths"
+          ],
+          "extreme_stock": {
+            "candidates": 792714569,
+            "code": "600930",
+            "date": "2025-07-17",
+            "matches": 70564,
+            "matching_sha256": "1a0791d361d4f0a24fe354c3adfe3616080759deeb227f1728d551da624aa0d0",
+            "retained_candidates": 166151896
+          }
+        },
+        "new": null
+      }
+    ],
+    "passed": true,
+    "native_assignment": {
+      "build_manifest": "/home/wenjie/src/sirui-quant-research/.local-output/native/calibration-assignment-v2/BUILD.json",
+      "library": {
+        "schema_version": "calibration-assignment-native-build-v2",
+        "abi": 1,
+        "source_sha256": "8729da9b669cc9ba6dea027451828649f544dbfe75cbddb2a6cf2162a2d585c3",
+        "source": "/home/wenjie/src/sirui-quant-research/因子/algobench/native/calibration_assignment.cpp",
+        "library": "libalgobench_calibration_assignment.so",
+        "library_sha256": "8bea22dce7eab5065ee2ae6b11882f40b2c7462079d1785e393870588857d783",
+        "compiler": "g++",
+        "compiler_version": "g++ (Ubuntu 15.2.0-16ubuntu1) 15.2.0\nCopyright (C) 2025 Free Software Foundation, Inc.\nThis is free software; see the source for copying conditions.  There is NO\nwarranty; not even for MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.",
+        "flags": [
+          "-O3",
+          "-std=c++20",
+          "-fPIC",
+          "-shared",
+          "-Wall",
+          "-Wextra",
+          "-Werror",
+          "-fno-fast-math",
+          "-ffp-contract=off",
+          "-march=x86-64",
+          "-mtune=generic",
+          "-pthread"
+        ],
+        "linked_libraries": [
+          "\tlinux-vdso.so.1 (0x0000721d6d9d6000)",
+          "\tlibstdc++.so.6 => /usr/lib/x86_64-linux-gnu/libstdc++.so.6 (0x0000721d6d600000)",
+          "\tlibm.so.6 => /usr/lib/x86_64-linux-gnu/libm.so.6 (0x0000721d6d4da000)",
+          "\tlibgcc_s.so.1 => /usr/lib/x86_64-linux-gnu/libgcc_s.so.1 (0x0000721d6d927000)",
+          "\tlibc.so.6 => /usr/lib/x86_64-linux-gnu/libc.so.6 (0x0000721d6d200000)",
+          "\t/lib64/ld-linux-x86-64.so.2 (0x0000721d6d9d8000)"
+        ],
+        "platform": "Linux-7.0.0-27-generic-x86_64-with-glibc2.43",
+        "build_log_sha256": "afbc922ae1b9af4565d9e05b8ad58eb2118a91f97865778e0a11cd2d5446d5ea",
+        "third_party_notices": {
+          "THIRD_PARTY_NOTICE.txt": "a071b5423e2bfb001b59fe2edf135e1c843c4dfda6f3a9da202ddc99cdc45c29",
+          "pair_engine-NOTICE.txt": "a071b5423e2bfb001b59fe2edf135e1c843c4dfda6f3a9da202ddc99cdc45c29"
+        },
+        "additional_sources": {
+          "pair_engine.cpp": "c0db245bdc0c8c69cff262fe70c57981db2b18a2a636e12a0d54431ab230b272"
+        },
+        "build_manifest_sha256": "95a333a154f54ca5e04fd68be72952c7fcee676723a8dfbb8c9060dd83903d7c"
+      }
+    },
+    "extreme_events": [
+      {
+        "count_seconds": 147.59841011464596,
+        "edges": 2333614712,
+        "left_nodes": 187015,
+        "peak_rss_bytes": 3581403136,
+        "phase": "counted",
+        "pid": 2494799,
+        "right_nodes": 488167,
+        "stock": "2025-07-16/600930",
+        "time": 1795336117.1292183
+      },
+      {
+        "edges": 2333614712,
+        "lock_wait_seconds": 0.01029902696609497,
+        "peak_rss_bytes": 3581403136,
+        "phase": "lock_acquired",
+        "pid": 2494799,
+        "stock": "2025-07-16/600930",
+        "time": 1795336117.1400156
+      },
+      {
+        "csr_bytes": 37339331432,
+        "edges": 2333614712,
+        "graph_build_seconds": 156.93580337055027,
+        "peak_rss_bytes": 39020158976,
+        "phase": "csr_ready",
+        "pid": 2494799,
+        "stock": "2025-07-16/600930",
+        "time": 1795336274.0758617
+      },
+      {
+        "component_edges": [
+          2333614707,
+          2,
+          2,
+          1
+        ],
+        "components": 4,
+        "edges": 2333614712,
+        "largest_component": 0,
+        "largest_component_edges": 2333614707,
+        "largest_component_left_nodes": 187000,
+        "largest_component_right_nodes": 433685,
+        "peak_rss_bytes": 39020158976,
+        "phase": "components_ready",
+        "pid": 2494799,
+        "stock": "2025-07-16/600930",
+        "time": 1795336274.0786774
+      },
+      {
+        "dense": false,
+        "edges": 2333614707,
+        "left_nodes": 187000,
+        "objective_build_seconds": 0.0,
+        "objective_storage": "borrowed_csr",
+        "peak_rss_bytes": 39169056768,
+        "phase": "component_solver",
+        "pid": 2494799,
+        "right_nodes": 433685,
+        "solver_seconds": 1110.8319276776165,
+        "stock": "2025-07-16/600930",
+        "time": 1795337385.6830337
+      },
+      {
+        "component": 0,
+        "component_build_seconds": 0.7721341550350189,
+        "edges": 2333614707,
+        "left_nodes": 187000,
+        "objective_and_solve_seconds": 1110.8326536752284,
+        "peak_rss_bytes": 39169056768,
+        "phase": "component_complete",
+        "pid": 2494799,
+        "right_nodes": 433685,
+        "stock": "2025-07-16/600930",
+        "time": 1795337385.6836948
+      },
+      {
+        "component_setup_and_solve_wall_seconds": 1112.3849647734314,
+        "components": 4,
+        "edges": 2333614712,
+        "matches": 183592,
+        "peak_rss_bytes": 39169056768,
+        "phase": "solved",
+        "pid": 2494799,
+        "stock": "2025-07-16/600930",
+        "time": 1795337386.4607882
+      }
+    ]
+  },
+  "matched_fields": [
+    "both pass daily date, stock population, status, input hash and raw row counts",
+    "all six kernel values",
+    "all eight calibrated group values",
+    "all 12 F40 persistent numeric support files and every stock audit scientific field"
+  ]
+}
