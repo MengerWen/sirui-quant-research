@@ -1522,6 +1522,17 @@ def main(argv: Sequence[str] | None = None) -> int:
         "passed": False, "selected_date_count": args.expected_date_count}
     if args.bounded_kernel_sha256:
         validate_bounded_destination(args)
+        from _factor_speed_storage import benchmark_storage, SZSE_TRIAL
+        from algobench.durable_control import durable_json
+        storage = benchmark_storage(args.scratch_root.absolute(), campaign=SZSE_TRIAL,
+                                    structural_days=args.expected_date_count)
+        scratch = args.scratch_root.absolute()
+        while not scratch.exists():
+            scratch = scratch.parent
+        storage['hot_available_bytes'] = shutil.disk_usage(scratch).free
+        durable_json(args.progress_path.absolute().parent / 'bounded-structural-storage.json', storage)
+        if not storage['admitted'] or storage['hot_available_bytes'] < storage['hot_limit_bytes']:
+            raise ValueError('bounded structural collection exceeds its storage budget')
         result.update(schema_version="open5m-xshe-bounded-delivery-v1", timing_only=True)
     try:
         code = run(args)

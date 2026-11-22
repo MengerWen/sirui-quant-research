@@ -25,6 +25,22 @@ def test_bounded_task_reserves_its_own_control_and_keeps_the_system_and_failure_
         storage.benchmark_storage('/unregistered')
 
 
+def test_structural_admission_counts_retained_packs_and_next_day(monkeypatch):
+    base = dict(conservative_peak_bytes=300_000_000_000, admitted=True,
+        account={'details': {'quota': {'quota': 500_000_000_000}}},
+        system_quota={'available_bytes': 5 * 1024**3}, hot_bytes=0)
+    held = {'bytes': 587706639}
+    objects = SimpleNamespace(page=lambda *a, **k: dict(rows=[dict(key='prior/supports', **held)], complete=True))
+    monkeypatch.setattr(storage, 'client', lambda _: objects)
+    monkeypatch.setattr(storage, 'storage_inventory', lambda *a, **k: base)
+    monkeypatch.setattr(storage, 'local_bytes', lambda path: 0)
+    hot = storage.HOT_ROOT.with_name('wenjie-' + storage.SZSE_TRIAL) / 'interval'
+    one = storage.benchmark_storage(hot, campaign=storage.SZSE_TRIAL, structural_days=1)
+    assert one['admitted'] and one['projected_campaign_bytes'] == held['bytes'] + storage.STRUCTURAL_DAY_BYTES
+    held['bytes'] = one['persistent_limit_bytes'] - storage.STRUCTURAL_DAY_BYTES + 1
+    assert not storage.benchmark_storage(hot, campaign=storage.SZSE_TRIAL, structural_days=1)['admitted']
+
+
 def test_transient_inventory_read_retries_without_changing_the_accounting(monkeypatch):
     from cleanup_wangly_s3 import StorageError
     import _storage_reads

@@ -15,19 +15,27 @@ HOT_ROOT = Path('/tmp/wenjie-factor-speed-20261026')
 
 
 SZSE_TRIAL = 'szse-cpp-calibration-20261122'
+STRUCTURAL_DAY_BYTES = 2 * 1024**3
+STRUCTURAL_HOT_BYTES = 8 * 1024**3
 
 
-def benchmark_storage(hot, *, campaign='factor-speed-20261026'):
+def benchmark_storage(hot, *, campaign='factor-speed-20261026', structural_days=0):
     if campaign not in ('factor-speed-20261026', SZSE_TRIAL):
         raise ValueError('unregistered kernel benchmark namespace')
+    if type(structural_days) is not int or not 0 <= structural_days <= 5 or (structural_days and campaign != SZSE_TRIAL):
+        raise ValueError('structural budget requires one to five registered Shenzhen trial days')
+    # The same Shenzhen prefix retains both scalar kernel summaries and the F40 day supports.
+    persistent_limit = PERSISTENT_LIMIT + (5 * STRUCTURAL_DAY_BYTES if campaign == SZSE_TRIAL else 0)
+    planned = structural_days * STRUCTURAL_DAY_BYTES if structural_days else PERSISTENT_LIMIT
+    hot_limit = STRUCTURAL_HOT_BYTES if structural_days else HOT_LIMIT
     hot_root = HOT_ROOT.with_name('wenjie-'+campaign)
     control_root = CONTROL.with_name(campaign)
     prefix = f'outputs/sirui/{campaign}/'
     if '..' in Path(hot).parts or not Path(hot).is_relative_to(hot_root):
         raise ValueError('benchmark hot root lies outside its registered namespace')
     objects=client('wenjie')
-    base=storage_read(storage_inventory,objects,task_budget=PERSISTENT_LIMIT,hot_path=hot_root,
-        hot_budget=HOT_LIMIT,control_budget=100*1024**2,control_within_h2=True)
+    base=storage_read(storage_inventory,objects,task_budget=planned,hot_path=hot_root,
+        hot_budget=hot_limit,control_budget=100*1024**2,control_within_h2=True)
     token=None;tokens=set();seen=set();total=0
     for _ in range(8):
         page=storage_read(objects.page,prefix,token=token)
@@ -43,11 +51,13 @@ def benchmark_storage(hot, *, campaign='factor-speed-20261026'):
     control=local_bytes(control_root)
     required=SYSTEM_FREE_RESERVE_BYTES+max(0,CONTROL_LIMIT-control)
     peak=base['conservative_peak_bytes']+total
+    projected = total + planned if campaign == SZSE_TRIAL else total
     return dict(schema_version='factor-speed-storage-v1',source_inventory=base,
-        persistent_bytes=total,persistent_limit_bytes=PERSISTENT_LIMIT,
+        persistent_bytes=total,persistent_limit_bytes=persistent_limit,
+        planned_persistent_bytes=planned,projected_campaign_bytes=projected,
         control_bytes=control,control_limit_bytes=CONTROL_LIMIT,
-        hot_bytes=base['hot_bytes'],hot_limit_bytes=HOT_LIMIT,
+        hot_bytes=base['hot_bytes'],hot_limit_bytes=hot_limit,
         required_system_free_bytes=required,conservative_peak_bytes=peak,
-        admitted=(total<=PERSISTENT_LIMIT and control<=CONTROL_LIMIT and base['hot_bytes']<=HOT_LIMIT
+        admitted=(projected<=persistent_limit and control<=CONTROL_LIMIT and base['hot_bytes']<=hot_limit
             and base['system_quota']['available_bytes']>=required
             and peak<=base['account']['details']['quota']['quota']))
