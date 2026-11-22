@@ -2086,23 +2086,28 @@ struct PackedAssignmentRows {
 class PackedAssignmentBounds {
     static constexpr std::int64_t group_width = 128;
     static constexpr std::int64_t minimum_block_edges = 16;
-    struct FreeHint {
-        std::int64_t column = -1;
-        double cost = std::numeric_limits<double>::infinity();
+    using ColumnMask = std::array<std::uint64_t, group_width / 64>;
+    struct SettledGroup {
+        std::uint64_t epoch = 0;
+        ColumnMask columns{};
     };
-    using FreeHints = std::array<FreeHint, 4>;
+    static void include(ColumnMask& mask, std::int64_t column) {
+        const auto position = column % group_width;
+        mask[position / 64] |= std::uint64_t{1} << (position % 64);
+    }
 
 public:
     struct Block {
         std::int32_t first, last, group;
         double minimum_cost;
+        ColumnMask columns;
     };
 
     PackedAssignmentBounds(const PackedAssignmentRows& rows, std::int64_t nr, std::int64_t nc)
         : offsets_(nr + 1), maximum_((nc + group_width - 1) / group_width), equal_(maximum_.size(), group_width),
-          free_hints_(nr) {
+          settled_(maximum_.size()) {
         // This index is built after the graph builder releases its staging edges.
-        constexpr std::int64_t block_budget = (144 * 1024 * 1024) / sizeof(Block);
+        constexpr std::int64_t block_budget = (240 * 1024 * 1024) / sizeof(Block);
         std::int64_t edges = 0;
         for (std::int64_t i = 0; i < nr && edges / minimum_block_edges < block_budget; ++i) {
             edges += rows.row(i).count;
@@ -2112,32 +2117,26 @@ public:
         equal_.back() = (nc - 1) % group_width + 1;
         for (std::int64_t i = 0; i < nr; ++i) {
             const auto row = rows.row(i);
-            auto& hints = free_hints_[i];
             if (row.count > INT32_MAX) {
                 offsets_[i + 1] = blocks_.size();
                 continue;
             }
             for (std::int64_t first = 0, last = 0; first < row.count && blocks_.size() < maximum_blocks; first = last) {
-                const auto group = row.column(first) / group_width;
+                const auto first_column = row.column(first);
+                const auto group = first_column / group_width;
+                ColumnMask columns{};
+                include(columns, first_column);
                 last = first + 1;
                 double least_cost = row.cost(first);
-                auto least_position = first;
-                for (; last < row.count && row.column(last) / group_width == group; ++last) {
-                    const auto cost = row.cost(last);
-                    if (cost < least_cost) {
-                        least_cost = cost;
-                        least_position = last;
-                    }
+                for (; last < row.count; ++last) {
+                    const auto column = row.column(last);
+                    if (column / group_width != group) break;
+                    include(columns, column);
+                    least_cost = std::min(least_cost, row.cost(last));
                 }
                 if (last - first >= minimum_block_edges) {
                     blocks_.push_back({static_cast<std::int32_t>(first), static_cast<std::int32_t>(last),
-                        static_cast<std::int32_t>(group), least_cost});
-                    if (least_cost < hints.back().cost) {
-                        const auto at = std::upper_bound(hints.begin(), hints.end(), least_cost,
-                            [](double cost, const FreeHint& hint) { return cost < hint.cost; });
-                        std::move_backward(at, hints.end() - 1, hints.end());
-                        *at = {row.column(least_position), least_cost};
-                    }
+                        static_cast<std::int32_t>(group), least_cost, columns});
                 }
             }
             offsets_[i + 1] = blocks_.size();
@@ -2152,15 +2151,32 @@ public:
         return block.minimum_cost - maximum_[block.group] - offset;
     }
 
-    double known_free_distance(std::int64_t row, std::span<const std::int64_t> owners,
-        std::span<const double> dual, double offset, double distance) const {
-        // These are ordinary edges. A still-free column supplies an endpoint without changing relaxation order.
-        for (const auto& hint : free_hints_[row]) {
-            if (hint.column >= 0 && owners[hint.column] == -1) {
-                distance = std::min(distance, hint.cost - dual[hint.column] - offset);
+    void mark_settled(std::int64_t column, std::uint64_t epoch) {
+        auto& group = settled_[column / group_width];
+        if (group.epoch != epoch) group = {epoch, {}};
+        include(group.columns, column);
+    }
+
+    template<bool Trace, class Relax>
+    bool relax_block(const Block& block, std::uint64_t epoch, const Relax& relax, std::int64_t& skipped) const {
+        const auto& group = settled_[block.group];
+        if (group.epoch != epoch) return relax(block.first, block.last);
+        const ColumnMask remaining{block.columns[0] & ~group.columns[0], block.columns[1] & ~group.columns[1]};
+        const auto count = std::popcount(remaining[0]) + std::popcount(remaining[1]);
+        if (4 * count >= block.last - block.first) return relax(block.first, block.last);
+        if constexpr (Trace) skipped += block.last - block.first - count;
+        // The packed CSR has unique ascending real columns. Membership rank is the original edge position.
+        auto base = block.first;
+        for (std::size_t word = 0; word < remaining.size(); ++word) {
+            const auto membership = block.columns[word];
+            for (auto mask = remaining[word]; mask; mask &= mask - 1) {
+                const auto bit = mask & (0 - mask);
+                const auto edge = base + std::popcount(membership & (bit - 1));
+                if (relax(edge, edge + 1)) return true;
             }
+            base += std::popcount(membership);
         }
-        return distance;
+        return false;
     }
 
     void update(std::span<double> dual, std::int64_t j, double value) {
@@ -2187,7 +2203,7 @@ private:
     std::vector<Block> blocks_;
     std::vector<double> maximum_;
     std::vector<std::int16_t> equal_;
-    std::vector<FreeHints> free_hints_;
+    std::vector<SettledGroup> settled_;
 };
 
 template<bool Trace = false, bool Bound = false, bool Blocks = false, class Rows>
@@ -2197,7 +2213,7 @@ void solve_sparse_assignment(const Rows& rows, std::int64_t nr, std::int64_t nc,
     constexpr std::uint64_t alternate_predecessor = 1, column_settled = 2;
     std::int64_t initial_edges = 0, relaxed_rows = 0, relaxed_edges = 0, settled_edges = 0;
     std::int64_t improvements = 0, new_columns = 0, scanned_frontier = 0, indexed_searches = 0, above_bound = 0;
-    std::int64_t skipped_block_edges = 0, early_endpoint_bounds = 0;
+    std::int64_t skipped_block_edges = 0, settled_block_edges = 0;
     std::chrono::steady_clock::time_point started;
     if constexpr (Trace) started = std::chrono::steady_clock::now();
     std::vector<double> v(nc, 0), distance(nc);
@@ -2224,6 +2240,10 @@ void solve_sparse_assignment(const Rows& rows, std::int64_t nr, std::int64_t nc,
         const auto settled_visit = initial_visit | column_settled;
         // The heap can retain an entry settled after its last decrease.
         const auto is_settled = [&](std::int64_t j) { return (seen[j] & ~alternate_predecessor) == settled_visit; };
+        const auto settle = [&](std::int64_t j) {
+            seen[j] |= column_settled;
+            if constexpr (Blocks) block_bounds->mark_settled(j, epoch);
+        };
         std::int64_t extra_count = 0, head = -1;
         bool indexed = false;
         int wide_scans = 0;
@@ -2242,11 +2262,6 @@ void solve_sparse_assignment(const Rows& rows, std::int64_t nr, std::int64_t nc,
         if constexpr (Bound) {
             const auto dummy = initial.column(initial_count - 1);
             free_distance = initial.cost(initial_count - 1) - v[dummy];
-        }
-        if constexpr (Blocks) {
-            const auto known = block_bounds->known_free_distance(i0, y, v, 0.0, free_distance);
-            if constexpr (Trace) early_endpoint_bounds += known < free_distance;
-            free_distance = known;
         }
         if constexpr (Trace) initial_edges += initial_count;
         const auto reached_column = [&](std::int64_t rank) {
@@ -2275,7 +2290,7 @@ void solve_sparse_assignment(const Rows& rows, std::int64_t nr, std::int64_t nc,
         for (std::int64_t position = 0; position <= head; ++position) {
             const auto j = todo[position];
             if (y[j] == -1) { assign(j, i0); finished = true; break; }
-            seen[j] |= column_settled;
+            settle(j);
         }
         if (finished) continue;
         auto tail = nc-1, last = nc;
@@ -2291,11 +2306,6 @@ void solve_sparse_assignment(const Rows& rows, std::int64_t nr, std::int64_t nc,
                 if (y[dummy] == -1) {
                     free_distance = std::min(free_distance, reached_row.cost(last_edge) - v[dummy] - offset);
                 }
-            }
-            if constexpr (Blocks) {
-                const auto known = block_bounds->known_free_distance(i, y, v, offset, free_distance);
-                if constexpr (Trace) early_endpoint_bounds += known < free_distance;
-                free_distance = known;
             }
             // A free endpoint remains available until augmentation. Keep the current layer as
             // well, since floating-point relaxation can produce a value below its minimum.
@@ -2337,7 +2347,7 @@ void solve_sparse_assignment(const Rows& rows, std::int64_t nr, std::int64_t nc,
                                 return true;
                             }
                             todo[++head] = j;
-                            seen[j] |= column_settled;
+                            settle(j);
                         }
                     }
                 }
@@ -2349,7 +2359,7 @@ void solve_sparse_assignment(const Rows& rows, std::int64_t nr, std::int64_t nc,
                     if (first < block.first && relax(first, block.first)) { finished = true; break; }
                     if (block_bounds->lower_bound(block, offset) > bound) {
                         if constexpr (Trace) skipped_block_edges += block.last - block.first;
-                    } else if (relax(block.first, block.last)) {
+                    } else if (block_bounds->relax_block<Trace>(block, epoch, relax, settled_block_edges)) {
                         finished = true;
                         break;
                     }
@@ -2404,7 +2414,7 @@ void solve_sparse_assignment(const Rows& rows, std::int64_t nr, std::int64_t nc,
                         update_dual(last);
                         assign(j, i0); finished = true; break;
                     }
-                    seen[j] |= column_settled;
+                    settle(j);
                 }
                 if (finished) break;
             }
@@ -2416,10 +2426,10 @@ void solve_sparse_assignment(const Rows& rows, std::int64_t nr, std::int64_t nc,
             " initial_edges=%" PRId64 " relaxed_rows=%" PRId64 " relaxed_edges=%" PRId64
             " settled_edges=%" PRId64 " improvements=%" PRId64 " new_columns=%" PRId64
             " scanned_frontier=%" PRId64 " indexed_searches=%" PRId64 " above_bound=%" PRId64
-            " skipped_block_edges=%" PRId64 " early_endpoint_bounds=%" PRId64 "\n",
+            " skipped_block_edges=%" PRId64 " settled_block_edges=%" PRId64 "\n",
             nr, nc, elapsed, initial_edges, relaxed_rows, relaxed_edges, settled_edges,
             improvements, new_columns, scanned_frontier, indexed_searches, above_bound, skipped_block_edges,
-            early_endpoint_bounds);
+            settled_block_edges);
     }
 }
 
