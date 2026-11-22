@@ -34,7 +34,7 @@ std::shared_ptr<arrow::Table> read_source(const Json& spec) {
     if (size > 64 * 1024 * 1024) throw Unsupported("source panel exceeds the native 64 MiB staging limit");
     require(size > 0, "empty source panel file");
     auto bytes = checked(handle->ReadAt(0, size));
-    require(bytes->size() == size && kernel_parquet::sha256(*bytes) == spec.at("sha256"), "source panel checksum differs");
+    require(bytes->size() == size && kernel_parquet::sha256(*bytes) == spec.at("sha256").get<std::string>(), "source panel checksum differs");
     auto reader = checked(parquet::arrow::OpenFile(std::make_shared<arrow::io::BufferReader>(bytes),
                                                    arrow::default_memory_pool()));
     reader->set_use_threads(true);
