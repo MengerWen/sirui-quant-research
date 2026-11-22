@@ -3345,6 +3345,50 @@ int pair_local_best(std::int64_t rows, std::int64_t anchors,
 }
 
 // 有界窗口过滤与现行 grouped-time 路径共用 cursor/offset 协议。
+int pair_time_window_workload(std::int64_t order_count, const std::int64_t* submitted,
+        std::int64_t cancel_count, const std::int64_t* cancelled, std::int64_t radius,
+        std::int64_t* counts) noexcept {
+    return checked([&] {
+        if (order_count < 0 || cancel_count < 0 || radius < 0 ||
+                (order_count && !submitted) || (cancel_count && (!cancelled || !counts)))
+            throw std::invalid_argument("invalid pair workload clock axes");
+        if (!cancel_count) return;
+        if (!order_count) {
+            std::fill_n(counts, cancel_count, 0);
+            return;
+        }
+        const auto [first, last] = std::minmax_element(cancelled, cancelled + cancel_count);
+        if (*first < INT64_MIN + radius || *last > INT64_MAX - radius) {
+            std::fill_n(counts, cancel_count, order_count);
+            return;
+        }
+        std::vector<std::int64_t> sorted;
+        if (!std::is_sorted(submitted, submitted + order_count)) {
+            sorted.assign(submitted, submitted + order_count);
+            std::sort(sorted.begin(), sorted.end());
+            submitted = sorted.data();
+        }
+        const auto end = submitted + order_count;
+        const bool increasing = std::is_sorted(cancelled, cancelled + cancel_count);
+        const bool decreasing = !increasing &&
+            std::is_sorted(cancelled, cancelled + cancel_count, std::greater<std::int64_t>{});
+        auto left = submitted, right = submitted;
+        for (std::int64_t step = 0; step < cancel_count; ++step) {
+            const auto i = decreasing ? cancel_count - 1 - step : step;
+            const auto lower = cancelled[i] - radius, upper = cancelled[i] + radius;
+            if (increasing || decreasing) {
+                while (left != end && *left < lower) ++left;
+                right = std::max(left, right);
+                while (right != end && *right <= upper) ++right;
+            } else {
+                left = std::lower_bound(submitted, end, lower);
+                right = std::upper_bound(left, end, upper);
+            }
+            counts[i] = right - left;
+        }
+    });
+}
+
 int pair_filter_window(std::int64_t groups, const std::int64_t* starts,
                        const std::int64_t* stops, const std::int64_t* axis,
                        const std::int64_t* positions, const std::int64_t* old_positions,

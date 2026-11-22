@@ -47,9 +47,12 @@ def candidate_pair_workload(prepared, horizon_seconds):
     """A time-window upper bound; it changes execution only, never candidate gates."""
     if not len(prepared.orders) or not len(prepared.cancels):
         return np.zeros(len(prepared.cancels), dtype=np.int64)
-    times = np.sort(prepared.orders.submit_ts_ns, kind='stable')
     centers = prepared.cancels.cancel_ts_ns
     radius = int(round(horizon_seconds*1_000_000_000))
+    from .formal_pair_native import current_pair_native_execution, time_window_workload
+    if current_pair_native_execution().enabled and 0 <= radius <= np.iinfo(np.int64).max:
+        return time_window_workload(prepared.orders.submit_ts_ns, centers, radius)
+    times = np.sort(prepared.orders.submit_ts_ns, kind='stable')
     if centers.min() < np.iinfo(np.int64).min+radius or centers.max() > np.iinfo(np.int64).max-radius:
         return np.full(len(centers), len(times), dtype=np.int64)
     return (np.searchsorted(times, centers+radius, side='right')

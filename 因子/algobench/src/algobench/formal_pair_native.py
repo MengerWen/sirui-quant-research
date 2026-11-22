@@ -169,6 +169,7 @@ class NativePairLibrary:
         self.library.pair_score_many.argtypes = [_I, _I, ct.POINTER(_Signature), ct.POINTER(_P), _P, _P, _P, _I]
         self.library.pair_score_many_production.argtypes = [_I, _I, ct.POINTER(_Signature), ct.POINTER(_P), _P, _P, _P, _P]
         self.library.pair_local_best.argtypes = [_I, _I, _P, _P, _P, _P, _P, _P, _I]
+        self.library.pair_time_window_workload.argtypes = [_I, _P, _I, _P, _I, _P]
         self.library.pair_filter_window.argtypes = [_I] + [_P]*11 + [_I, _I, ct.c_double, _I, _P, _P, _P]
         self.library.pair_bbo_support.argtypes = [_I]*4 + [_P]*8 + [_I] + [ct.c_double]*3 + [_P]*3
         self.library.pair_gate_many.argtypes = [_I, _P, _P, _P, _P, ct.c_double, ct.c_double, _P, _P]
@@ -332,6 +333,16 @@ def _thread_slots(settings, rows, workspace):
     finally:
         if lease is not None:
             lease.release()
+
+
+def time_window_workload(submitted, cancelled, radius):
+    lib = current_native_library()
+    submitted = _array(submitted, np.int64)
+    cancelled = _array(cancelled, np.int64)
+    result = np.empty(len(cancelled), dtype=np.int64)
+    lib.check(lib.library.pair_time_window_workload(len(submitted), _pointer(submitted),
+        len(cancelled), _pointer(cancelled), radius, _pointer(result)))
+    return result
 
 
 def _signature_parameter(signature):

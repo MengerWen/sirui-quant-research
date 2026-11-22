@@ -28,6 +28,26 @@ def native_settings():
     return PairNativeExecution(enabled=True, build_manifest=manifest)
 
 
+@pytest.mark.parametrize("orders,cancels,radius", [
+    ([1, 1, 3, 5, 8, 8], [0, 1, 1, 3, 5, 8, 10], 2),
+    ([8, 3, 8, 1, 5, 1], [10, 5, 0, 8, 3, 3, 1], 2),
+    ([2, 2, 3], [3, 2, 2], 0),
+    ([3, 5, 7], [np.iinfo(np.int64).max, 1], 3),
+    ([3, 5, 7], [np.iinfo(np.int64).min, 1], 1),
+    ([], [1, 2], 1), ([1, 2], [], 1),
+])
+def test_native_shard_workload_preserves_each_inclusive_clock_window(native_settings, orders, cancels, radius):
+    from algobench.formal_parallel_production_pairs import candidate_pair_workload
+    prepared = SimpleNamespace(
+        orders=np.rec.fromarrays([np.array(orders, dtype=np.int64)], names="submit_ts_ns"),
+        cancels=np.rec.fromarrays([np.array(cancels, dtype=np.int64)], names="cancel_ts_ns"))
+    horizon = radius / 1_000_000_000
+    expected = candidate_pair_workload(prepared, horizon)
+    with pair_native_execution(native_settings):
+        actual = candidate_pair_workload(prepared, horizon)
+    np.testing.assert_array_equal(actual, expected)
+
+
 class Ledger:
     def __init__(self, grant):
         self.grant, self.active, self.calls = grant, False, []
