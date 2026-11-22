@@ -213,54 +213,6 @@ std::vector<OpeningScoredOrder> opening_scored_orders(std::span<const Event> eve
             slot.reset();
         });
     };
-    std::int64_t impact_response_nanoseconds = 0;
-    bool impact_finished = linked_impact && linked_impact->consumed;
-    const auto score_impact = [&](const ImpactResponseOptions& budget, std::counting_semaphore<16>* slots,
-                                  const OpeningOrderScoreSink& output) {
-        opening_impact_responses(events, plan, day, options.candidate, options.impact_scoring, budget,
-            {}, output, slots, candidate_stock.get(), tape.get(), response_index.get());
-    };
-    const auto try_early_impact = [&] {
-        auto* slots = options.idle_slots;
-        if (impact_finished || !bbo_job.valid() || !slots) return;
-        constexpr std::ptrdiff_t needed = 3;
-        std::ptrdiff_t borrowed = 0;
-        const auto release = [&](auto* owner) { if (borrowed) owner->release(borrowed); };
-        const std::unique_ptr<std::counting_semaphore<16>, decltype(release)> permits(slots, release);
-        while (borrowed < needed && slots->try_acquire()) ++borrowed;
-        if (borrowed < needed) return;
-        std::counting_semaphore<16> impact_slots(borrowed);
-        auto budget = options.impact_response;
-        budget.memory_limit = std::min<std::int64_t>(budget.memory_limit, 2LL * 1024 * 1024 * 1024);
-        using ImpactContributions = std::array<ScoredContribution, impact_response_factors>;
-        if (rows.size() >= static_cast<std::uint64_t>(budget.memory_limit) / sizeof(ImpactContributions)) return;
-        budget.memory_limit -= rows.size() * sizeof(ImpactContributions);
-        std::vector<ImpactContributions> contributions(rows.size());
-        if (trace) std::osyncstream(std::clog) << "SZSE344_STAGE impact_before_f40 1" << std::endl;
-        try {
-            score_impact(budget, &impact_slots, [&](auto order, auto factor, auto value, auto observed) {
-                auto& fields = contributions[by_id.at(order)];
-                if (factor >= fields.size() || fields[factor].received) {
-                    throw std::logic_error("invalid parallel impact response contribution");
-                }
-                fields[factor] = {value, observed, true};
-            });
-        } catch (const std::length_error&) {
-            // Bounded work publishes contributions only after a complete result.
-            impact_response_nanoseconds += complete_stage("impact_early_fallback");
-            return;
-        }
-        auto output = sink(response_begin, impact_response_factors);
-        for (std::size_t i = 0; i < contributions.size(); ++i) {
-            for (std::size_t factor = 0; factor < contributions[i].size(); ++factor) {
-                const auto& value = contributions[i][factor];
-                if (!value.received) throw std::logic_error("parallel impact response contribution is missing");
-                output(rows[i].id, factor, value.value, value.observed);
-            }
-        }
-        impact_finished = true;
-        impact_response_nanoseconds += complete_stage("impact_response");
-    };
     const auto iceberg_sink = sink(iceberg_begin, response_begin - iceberg_begin);
     if (iceberg_job.valid()) {
         if (options.early_bbo && options.idle_slots
@@ -269,7 +221,6 @@ std::vector<OpeningScoredOrder> opening_scored_orders(std::span<const Event> eve
             start_bbo(options.idle_slots);
             if (trace) std::osyncstream(std::clog) << "SZSE344_STAGE bbo_before_f40 1" << std::endl;
         }
-        try_early_impact();
         iceberg_job.get();
         for (std::size_t i = 0; i < rows.size(); ++i) {
             const auto& contribution = iceberg_contributions[i];
@@ -283,12 +234,12 @@ std::vector<OpeningScoredOrder> opening_scored_orders(std::span<const Event> eve
         score_iceberg(iceberg_sink, opening_marketable_orders(*tape));
         complete_stage("f40");
     }
-    if (!impact_finished) {
-        score_impact(options.impact_response, options.idle_slots, sink(response_begin, impact_response_factors));
-        impact_response_nanoseconds += complete_stage("impact_response");
-    } else if (linked_impact && linked_impact->consumed) {
-        impact_response_nanoseconds += complete_stage("impact_response");
+    if (!linked_impact || !linked_impact->consumed) {
+        opening_impact_responses(events, plan, day, options.candidate, options.impact_scoring, options.impact_response,
+            {}, sink(response_begin, impact_response_factors), options.idle_slots, candidate_stock.get(), tape.get(),
+            response_index.get());
     }
+    const auto impact_response_nanoseconds = complete_stage("impact_response");
     if (bbo_job.valid()) {
         bbo_job.get();
         for (std::size_t i = 0; i < rows.size(); ++i) {

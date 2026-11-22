@@ -172,8 +172,7 @@ class AuxiliaryConsumer:
     def overlapping_stock_bytes(self, item, estimate, *, early_bbo=False):
         response, iceberg = self.workspace(item)
         own_workspace = item.input_rows * self.memory_bytes_per_input_row
-        # The early path can also host a separately bounded impact response.
-        during_iceberg = response + 2 * 1024**3 if early_bbo else response // 2
+        during_iceberg = response if early_bbo else response // 2
         return max(estimate, iceberg + during_iceberg + 4 * 1024**3,
                    response + own_workspace + 4 * 1024**3)
 
