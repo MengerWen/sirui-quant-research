@@ -538,49 +538,6 @@ struct OpeningScoreCandidate {
     bool special_positive_gap, cancel_first;
 };
 
-#ifdef SZSE344_DEPTH_SVML
-class OpeningChaseDecay {
-public:
-    explicit OpeningChaseDecay(double price) : price_(price) {
-        for (std::size_t i = 0; i < values_.size(); ++i) values_[i] = -static_cast<double>(i) / price;
-        opening_math::numpy_expm1(values_);
-    }
-
-    void append(std::vector<double>& chase, double directed) {
-        const auto distance = std::max(directed, 0.0);
-        if (distance == 0.0) {
-            chase.push_back(-distance);
-            return;
-        }
-        if (distance >= 0.0 && distance < values_.size()) {
-            const auto ticks = static_cast<std::size_t>(distance);
-            if (static_cast<double>(ticks) == distance) {
-                chase.push_back(values_[ticks]);
-                return;
-            }
-        }
-        positions_.push_back(chase.size());
-        arguments_.push_back(-distance / price_);
-        chase.push_back(0.0);
-    }
-
-    void finish(std::vector<double>& chase) {
-        opening_math::numpy_expm1(arguments_);
-        for (std::size_t i = 0; i < arguments_.size(); ++i) chase[positions_[i]] = arguments_[i];
-        positions_.clear();
-        arguments_.clear();
-    }
-
-    std::size_t fallback() const { return positions_.size(); }
-
-private:
-    double price_;
-    std::array<double, 128> values_;
-    std::vector<double> arguments_;
-    std::vector<std::size_t> positions_;
-};
-#endif
-
 template<class Consume>
 void scan_opening_pair_rows(CandidateCursor& cursor, std::span<const Signature> signatures,
     CandidateCounts& counts, const Consume& consume, double bbo_price = 0.0, const Side* partition = nullptr,
@@ -629,14 +586,7 @@ void scan_opening_pair_rows(CandidateCursor& cursor, std::span<const Signature> 
     const bool needs_sequence = std::any_of(signatures.begin(), signatures.end(),
         [](const Signature& spec) { return spec.sequence != 0; });
     const bool trace_quantities = std::getenv("SIRUI_SZSE344_TRACE_QUANTITY_REUSE") != nullptr;
-    const double quote_price = bbo_links ? bbo_links->price : bbo_price;
-    std::optional<OpeningChaseDecay> chase_decay;
-    if (quote_price > 0.0 && cursor.stop - cursor.cancel >= 128) chase_decay.emplace(quote_price);
-    std::int64_t shared_quantity_rows = 0, scored_rows = 0, cached_chase = 0, computed_chase = 0;
-    const auto append_chase = [&](double directed) {
-        if (chase_decay) chase_decay->append(chase, directed);
-        else chase.push_back(-std::max(directed, 0.0) / quote_price);
-    };
+    std::int64_t shared_quantity_rows = 0, scored_rows = 0;
     const auto flush = [&] {
         if (rows.empty()) return;
         for (std::size_t j = 0; j < input.size(); ++j) columns[j] = input[j].data();
@@ -657,13 +607,7 @@ void scan_opening_pair_rows(CandidateCursor& cursor, std::span<const Signature> 
         scores.resize(score_output_columns * n * signatures.size());
         score_workspace.score(n, columns.data(), lanes.data(), sequences.data(), scores.data(), loops,
             wall_terms != nullptr, score_columns);
-        if (chase_decay) {
-            if (trace_quantities) {
-                cached_chase += chase.size() - chase_decay->fallback();
-                computed_chase += chase_decay->fallback();
-            }
-            chase_decay->finish(chase);
-        } else if (!chase.empty()) opening_math::numpy_expm1(chase);
+        if (!chase.empty()) opening_math::numpy_expm1(chase);
         if (bbo_links) {
             for (std::size_t i = 0; i < n; ++i) consume(rows[i], score_columns, i, missing);
             constexpr std::size_t residual_variant = 2;
@@ -685,6 +629,7 @@ void scan_opening_pair_rows(CandidateCursor& cursor, std::span<const Signature> 
         chase.clear();
         bbo_rows.clear();
     };
+    const double quote_price = bbo_links ? bbo_links->price : bbo_price;
     const auto quote_gate = signatures[bbo_links ? 2 : 0].quantity_gate;
     const auto bbo_quantity_band = quote_price > 0.0 && (bbo_links || signatures.size() == 1)
             && signatures[bbo_links ? 2 : 0].quantity_source == 1 && quote_gate >= 0.0
@@ -716,7 +661,7 @@ void scan_opening_pair_rows(CandidateCursor& cursor, std::span<const Signature> 
                 ++bbo_links->enumerated;
                 if (quote_admissible(row, first_quote)) {
                     bbo_rows.push_back(static_cast<std::int32_t>(rows.size()));
-                    append_chase(row.values[9]);
+                    chase.push_back(-std::max(row.values[9], 0.0) / quote_price);
                 }
             }
         } else if ((bbo_price > 0.0 || !earliest_bbo.empty()) && !quote_admissible(row, earliest_bbo)) {
@@ -736,7 +681,7 @@ void scan_opening_pair_rows(CandidateCursor& cursor, std::span<const Signature> 
             lanes.push_back(row.flags & (1U << 6) ? 1 : 2);
         }
         if (needs_sequence) sequences.push_back(row.mode & 1 ? 1 : 2);
-        if (bbo_price > 0.0) append_chase(row.values[9]);
+        if (bbo_price > 0.0) chase.push_back(-std::max(row.values[9], 0.0) / bbo_price);
         rows.push_back({response_input(row), (row.flags & (1U << 5)) && row.values[4] > 0.0, bool(row.mode & 1)});
         if (rows.size() == tile_rows) flush();
     };
@@ -771,9 +716,6 @@ void scan_opening_pair_rows(CandidateCursor& cursor, std::span<const Signature> 
     }
     if (trace_quantities && cursor.identity_prefix_skips) {
         std::osyncstream(std::clog) << "SZSE344_IDENTITY_PREFIX " << cursor.identity_prefix_skips << std::endl;
-    }
-    if (trace_quantities && (cached_chase || computed_chase)) {
-        std::osyncstream(std::clog) << "SZSE344_CHASE_DECAY " << cached_chase << " " << computed_chase << std::endl;
     }
 #else
     static_cast<void>(cursor);
