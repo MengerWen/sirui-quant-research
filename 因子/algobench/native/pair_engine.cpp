@@ -3495,7 +3495,7 @@ int pair_sparse_assignment_packed(std::int64_t nr, std::int64_t real_columns, co
             throw std::invalid_argument("invalid packed assignment axes");
         }
         const PackedAssignmentRows rows{left, offsets, static_cast<const std::byte*>(edges), real_columns, penalty};
-        constexpr std::int64_t bound_edge_threshold = 32'000'000, block_edge_threshold = 128'000'000;
+        constexpr std::int64_t bound_edge_threshold = 2'000'000, block_edge_threshold = 32'000'000;
         std::int64_t inspected_edges = 0;
         if (nr >= 4096) {
             for (std::int64_t row = 0; row < nr && inspected_edges < block_edge_threshold; ++row) {
