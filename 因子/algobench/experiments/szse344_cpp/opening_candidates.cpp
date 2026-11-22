@@ -2358,7 +2358,7 @@ OpeningBboMatches opening_bbo_matches(std::span<const Event> events, const Repla
                     struct GraphShard {
                         std::array<OpeningBboWindow, 2> kernels;
                         std::vector<OpeningBboEdges> graphs;
-                        std::vector<Work> pending;
+                        std::vector<Work> pending, queued;
                         std::vector<PriorActions> prior;
                         std::int64_t dominated = 0;
                     };
@@ -2368,7 +2368,8 @@ OpeningBboMatches opening_bbo_matches(std::span<const Event> events, const Repla
                     if (partition && idle_slots) {
                         while (borrowed < graph_helpers && idle_slots->try_acquire()) ++borrowed;
                     }
-                    const auto shard_count = borrowed + 1;
+                    const bool overlap_scoring = partition && large_graph && borrowed >= 4;
+                    const auto shard_count = overlap_scoring ? borrowed : borrowed + 1;
                     const auto shard_budget = graph_budget / shard_count;
                     constexpr std::int64_t shared_graph_budget = 64LL * 1024 * 1024;
                     const bool can_share = source && !partition;
@@ -2380,10 +2381,11 @@ OpeningBboMatches opening_bbo_matches(std::span<const Event> events, const Repla
                         && per_shard_orders <= shard_budget / 32 / static_cast<std::int64_t>(sizeof(PriorActions));
                     for (std::int64_t rank = 0; rank < shard_count; ++rank) {
                         auto& shard = shards.emplace_back(GraphShard{{OpeningBboWindow(quote_axes, cache_actions),
-                            OpeningBboWindow(quote_axes, cache_actions && specifications.size() == 2)}, {}, {}, {}});
+                            OpeningBboWindow(quote_axes, cache_actions && specifications.size() == 2)}, {}, {}, {}, {}});
                         if (compare_actions) shard.prior.resize(per_shard_orders);
                         shard.graphs.reserve(specifications.size());
                         if (shard_count > 1) shard.pending.reserve(batch_size / shard_count);
+                        if (overlap_scoring) shard.queued.reserve(batch_size / shard_count);
                         for (const auto& specification : specifications) {
                             auto& graph = shard.graphs.emplace_back(cursor.p, graph_budget / 128);
                             auto index_budget = shard_budget / (4 * static_cast<std::int64_t>(specifications.size()));
@@ -2445,7 +2447,7 @@ OpeningBboMatches opening_bbo_matches(std::span<const Event> events, const Repla
                         const auto admit = [&](std::int64_t extra) {
                             if (cache_actions) extra += static_cast<std::int64_t>(specifications.size()) * OpeningBboWindow::action_cache_bytes;
                             for (const auto& graph : shard.graphs) extra += graph.retained();
-                            extra += shard.pending.capacity() * sizeof(Work);
+                            extra += (overlap_scoring ? 4 * batch_size : shard.pending.capacity()) * sizeof(Work);
                             extra += shard.prior.capacity() * sizeof(PriorActions);
                             if (extra > graph_limit) {
                                 throw OpeningBboGraphBudget("opening BBO compact graphs exceed the recorded byte budget");
@@ -2461,22 +2463,37 @@ OpeningBboMatches opening_bbo_matches(std::span<const Event> events, const Repla
                         }
                         if (remember) *remember = candidate;
                     };
-                    const auto process_batch = [&](std::size_t rank) {
+                    const auto process_batch = [&](std::size_t rank, bool background) {
                         auto& shard = shards[rank];
-                        for (const auto& item : shard.pending) {
+                        auto& batch = background ? shard.queued : shard.pending;
+                        for (const auto& item : batch) {
                             const PairResponseInput row{item.cancel, item.replacement, 0.0, item.directed};
                             consume(shard, row, item.score, item.chase);
                         }
-                        shard.pending.clear();
+                        batch.clear();
+                    };
+                    const auto build_batch = [&](bool background) {
+                        std::vector<std::future<void>> jobs;
+                        jobs.reserve(shard_count - 1);
+                        for (std::int64_t rank = 1; rank < shard_count; ++rank) {
+                            jobs.push_back(std::async(std::launch::async, process_batch, rank, background));
+                        }
+                        process_batch(0, background);
+                        for (auto& job : jobs) job.get();
+                    };
+                    std::future<void> graph_batch;
+                    const auto wait_for_graph = [&] {
+                        if (graph_batch.valid()) graph_batch.get();
                     };
                     const auto flush = [&] {
-                        std::vector<std::future<void>> jobs;
-                        jobs.reserve(borrowed);
-                        for (std::int64_t rank = 1; rank < shard_count; ++rank) {
-                            jobs.push_back(std::async(std::launch::async, process_batch, rank));
+                        if (!overlap_scoring) {
+                            build_batch(false);
+                            return;
                         }
-                        process_batch(0);
-                        for (auto& job : jobs) job.get();
+                        // Borrowed slots consume the queued batch while this thread scores the next batch.
+                        wait_for_graph();
+                        for (auto& shard : shards) shard.pending.swap(shard.queued);
+                        graph_batch = std::async(std::launch::async, build_batch, true);
                     };
                     const auto retained = [&](std::size_t factor) {
                         std::array<std::int64_t, 4> info{};
@@ -2527,6 +2544,7 @@ OpeningBboMatches opening_bbo_matches(std::span<const Event> events, const Repla
                             if (scored % batch_size == 0) flush();
                         }
                         if (trace && scored % 4194304 == 0) {
+                            wait_for_graph();
                             const auto elapsed = std::chrono::duration_cast<std::chrono::nanoseconds>(
                                 std::chrono::steady_clock::now() - graph_started).count();
                             std::osyncstream stream(std::clog);
@@ -2540,6 +2558,7 @@ OpeningBboMatches opening_bbo_matches(std::span<const Event> events, const Repla
                         scan_opening_pair_components(cursor, spec, counts, consume_scored, response.price, partition, earliest);
                     }
                     if (shard_count > 1 && scored % batch_size != 0) flush();
+                    wait_for_graph();
                     permits.reset();
                     if (trace) {
                         const auto elapsed = std::chrono::duration_cast<std::chrono::nanoseconds>(
@@ -2654,7 +2673,7 @@ OpeningBboMatches opening_bbo_matches(std::span<const Event> events, const Repla
             const auto heavy = side_windows[1] > side_windows[0] ? 1 : 0;
             std::array<std::ptrdiff_t, 2> graph_helpers{default_graph_helpers, default_graph_helpers};
             if (side_windows[heavy] >= 100'000'000 && side_windows[heavy] / 4 >= side_windows[1 - heavy]) {
-                graph_helpers[heavy] = 7;
+                graph_helpers[heavy] = 11;
                 graph_helpers[1 - heavy] = 1;
             }
             const auto helpers_for = [&](Side side) { return graph_helpers[side == Side::sell]; };
