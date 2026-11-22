@@ -1,14 +1,12 @@
 """逐股归约 Q_equity 支持，原始行情在每个有界页结束后释放。"""
 from collections import defaultdict
-import hashlib
-from pathlib import Path
 
 import numpy as np
 import pandas as pd
 
 from .formal_model328_manifest import content_hash
 from .formal_exactness import frame_exactness_identity
-from .sse_channel_sequence import build_channel_index, ChannelSequenceIndex, EQUITY_CLOCK, FIELDS
+from .sse_channel_sequence import build_channel_index, ChannelSequenceIndex, clock_code_version, EQUITY_CLOCK, FIELDS
 
 
 def clock_columns():
@@ -77,7 +75,7 @@ class StreamingEquityClock:
             stock_rows=dict(sorted(self.stock_rows.items())),
             raw_rows_persisted=False,cutoff_exclusive=self.day+' 09:35:00')
         source = content_hash(proof)
-        code_version = hashlib.sha256(Path(__file__).read_bytes()).hexdigest()
+        code_version = clock_code_version(__file__)
         result = {}
         additive = ('native_window_messages','births_window','residuals_window','reconstructed_window_messages','securities')
         for channel,parts in sorted(self.parts.items()):

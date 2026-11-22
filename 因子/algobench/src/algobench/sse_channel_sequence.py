@@ -11,6 +11,7 @@ import numpy as np
 import pandas as pd
 from .formal_datetime import to_datetime
 from .formal_text import normalized_text
+from .formal_sse_clock_native import clock_build, order_support
 
 CLOCK = "sse-reconstructed-seq-v1"
 EQUITY_CLOCK = "sse-reconstructed-seq-equity-v1"
@@ -32,6 +33,12 @@ def load_equity_indices(root, days):
 def _digest(value):
     return hashlib.sha256(json.dumps(value, sort_keys=True, separators=(",", ":"),
                                      allow_nan=False).encode()).hexdigest()
+
+
+def clock_code_version(source_file):
+    source = hashlib.sha256(Path(source_file).read_bytes()).hexdigest()
+    build = clock_build()
+    return _digest({"source": source, "order_support": build[1]}) if build else source
 
 
 def validate_equity_table_identity(frames, *, day, cutoff):
@@ -237,6 +244,35 @@ def build_channel_index(trade, order, cancel, *, day, channel_no,
     observed = np.sort(np.concatenate([f.seq.to_numpy(np.int64) for f in frames.values()]))
     if not len(observed) or np.any(np.diff(observed) <= 0):
         raise ValueError("empty or conflicting channel message positions")
+    start = pd.Timestamp(f"{day} 09:30:00")
+    build = clock_build()
+    # The archived left merge promotes missing add positions to binary64.
+    # Preserve its comparison at positions outside the exact integer range.
+    if build and observed[0] > 0 and observed[-1] <= 2**53:
+        births, residuals, birth_window, residual_window = order_support(build[0], t, o, start)
+    else:
+        births, residuals, birth_window, residual_window = _pandas_order_support(t, o, start)
+    codes = set().union(*(set(f.code) for f in frames.values()))
+    window_native = sum(int(f.data_time.ge(start).sum()) for f in frames.values() if "data_time" in f)
+    span = int(observed[-1] - observed[0] + 1)
+    completeness = dict(observed_messages=len(observed), native_min=int(observed[0]),
+                        native_max=int(observed[-1]), native_span=span,
+                        observed_fraction=len(observed)/span, missing_positions=span-len(observed),
+                        securities=len(codes), births=len(births), residuals=len(residuals),
+                        native_window_messages=window_native, births_window=birth_window,
+                        residuals_window=residual_window,
+                        reconstructed_window_messages=window_native+birth_window-residual_window,
+                        cancel_window_known="data_time" in c, cutoff_exclusive=str(end))
+    if clock == EQUITY_CLOCK:
+        completeness.pop("observed_fraction")
+        completeness.update(completeness_applicable=False, securities_basis="all observed equity prefixes",
+                            stock_messages=len(observed), birth_ratio=len(births)/len(observed))
+    return ChannelSequenceIndex(day, int(channel_no), births, residuals, observed, completeness,
+                                input_sha256 or hasher.hexdigest(), code_version or clock_code_version(__file__),
+                                clock=clock)
+
+
+def _pandas_order_support(t, o, start):
     active = t.loc[t.side.isin(["B", "S"])].copy()
     active["order_id"] = np.where(active.side.eq("B"), active.bid_id, active.ask_id)
     active = active.loc[active.order_id.gt(0)]
@@ -252,27 +288,9 @@ def build_channel_index(trade, order, cancel, *, day, channel_no,
     residual = residual.loc[residual.seq.gt(residual.birth_seq)]
     births = np.sort(first.seq.to_numpy(np.int64))
     residuals = np.sort(residual.seq.to_numpy(np.int64))
-    codes = set().union(*(set(f.code) for f in frames.values()))
-    start = pd.Timestamp(f"{day} 09:30:00")
-    window_native = sum(int(f.data_time.ge(start).sum()) for f in frames.values() if "data_time" in f)
     birth_window = int(first.data_time.ge(start).sum())
     residual_window = int(residual.data_time.ge(start).sum())
-    span = int(observed[-1] - observed[0] + 1)
-    completeness = dict(observed_messages=len(observed), native_min=int(observed[0]),
-                        native_max=int(observed[-1]), native_span=span,
-                        observed_fraction=len(observed)/span, missing_positions=span-len(observed),
-                        securities=len(codes), births=len(births), residuals=len(residuals),
-                        native_window_messages=window_native, births_window=birth_window,
-                        residuals_window=residual_window,
-                        reconstructed_window_messages=window_native+birth_window-residual_window,
-                        cancel_window_known="data_time" in c, cutoff_exclusive=str(end))
-    if clock == EQUITY_CLOCK:
-        completeness.pop("observed_fraction")
-        completeness.update(completeness_applicable=False, securities_basis="all observed equity prefixes",
-                            stock_messages=len(observed), birth_ratio=len(births)/len(observed))
-    return ChannelSequenceIndex(day, int(channel_no), births, residuals, observed, completeness,
-                                input_sha256 or hasher.hexdigest(), code_version or
-                                hashlib.sha256(Path(__file__).read_bytes()).hexdigest(), clock=clock)
+    return births, residuals, birth_window, residual_window
 
 
 def descriptive_kappas(indices):

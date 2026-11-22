@@ -12,6 +12,31 @@ from test_sse_order_flow import tables, book
 DAY = "2026-06-30"
 
 
+def test_native_active_orders_match_stock_scoped_pandas_reference():
+    from algobench.formal_sse_clock_native import clock_build, order_support
+    from algobench.sse_channel_sequence import _pandas_order_support
+    build = clock_build()
+    if not build:
+        pytest.skip("native SSE clock library is not installed")
+    rng = np.random.default_rng(603)
+    start = pd.Timestamp(DAY + " 09:30:00")
+    size = 480
+    trade = pd.DataFrame(dict(code=rng.choice(["600000","688001",None],size),
+        seq=np.arange(size)*2+1, side=rng.choice(["B","S",""],size),
+        bid_id=rng.integers(-1,55,size), ask_id=rng.integers(-1,55,size),
+        data_time=start+pd.to_timedelta(np.arange(size)-150,unit="s")))
+    order = pd.DataFrame(dict(code=np.repeat(["600000","688001",None],38),
+        order_id=np.tile(np.arange(-1,37),3), seq=np.arange(114)*8+2,
+        data_time=start+pd.to_timedelta(np.arange(114)-40,unit="s")))
+    for t,o in ((trade,order),(trade.iloc[:0],order),(trade,order.iloc[:0])):
+        expected = _pandas_order_support(t,o,start)
+        actual = order_support(build[0],t,o,start)
+        for left,right in zip(actual,expected,strict=True):
+            np.testing.assert_array_equal(left,right)
+    with pytest.raises(ValueError,match="duplicate published order"):
+        order_support(build[0],trade,pd.concat([order,order.iloc[:1]]),start)
+
+
 @pytest.mark.parametrize('dtype',['object','string','string[pyarrow]'])
 @pytest.mark.parametrize('missing',[False,True])
 def test_channel_dictionary_projection_keeps_original_string_and_equity_semantics(dtype,missing):
