@@ -32,6 +32,12 @@
 
 深市连续区间在 `9d7ce6d3f` 从头重估 2024-12-27、12-30、12-31。三日共 8,543 个股日，分两遍取数，冻结六核后重算八组结构参数，最终参数包经对象存储回读。业务墙钟 1,692.929 秒，平均 **564.310 秒／日**。相邻日期最终匹配收据间隔 217、8 秒，末日收据到参数可用 6 秒。外层 guard 为 1,693.265 秒，平均 2.63 核，峰值 22.69 GiB，零 swap。结构观测单日最长 1,228.883 秒，F40 四阶段合计 271.219 秒。结果覆盖已知极端日，未达到 8 秒／日，旧实现同条件整链加速比待测。服务端缓存未清空。[逐日输入、对象哈希与 guard](2026-11-22-native-calibration-stock-support-evidence/szse-dec-interval-complete.json)
 
+## 深市含极端日的同版计算对照
+
+`2aa47a382` 在 2024-12-27、12-30、12-31 从头重估并持久回读。两轮使用同一 C++ 区间入口、同一 16 核配额和分片参数、独立空输出目录。共享 Doris 服务缓存未清空。分片版 C++ 计算路径为 981.306 秒，平均 327.102 秒／日，Python 计算路径为 1,008.108 秒，平均 336.036 秒／日，观测比 1.027 倍。两轮外层 guard 分别为 981.350 和 1,008.318 秒，平均 4.60 和 4.41 核，峰值内存 22.53 和 22.56 GiB，零 swap。C++ 路径相邻交易日最终匹配交付间隔为 218、9 秒，末日至参数可用为 6 秒。此前单分片路径用时 1,692.929 秒。
+
+三轮均覆盖 8,543 个股日。独立回读核对了每日股票池、行数、输入合同、六核日中位数、观测数组及权重的哈希与合格数，另核对 12 份 F40 支持文件、每股匹配审计、最终六核与八组参数。三轮科学字段一致。极端股 001391 在 C++ 分片运行时实际使用 4 个工位，归一化和回放用时 490.745 秒。该股票在单分片运行时同项为 1,215.258 秒。[C++ 三日收据](2026-11-22-native-calibration-stock-support-evidence/szse-dec-partitioned-interval.json)、[Python 计算收据](2026-11-22-native-calibration-stock-support-evidence/szse-dec-partitioned-reference.json)、[逐日逐阶段对照](2026-11-22-native-calibration-stock-support-evidence/szse-dec-partitioned-parity.json)
+
 ## 深市固定正式上游的 P75 与恢复
 
 2026-04-22 全池试算采用 601 日正式六核文件 `3a34afb0…` 和 F40 阶段文件 `554196d6…` 作为各遍的上游。试算同时从该日行情估计六核，单日新估值与正式上游独立保存。三轮代码均为 `ed1b11860`，各用全新输出目录和 16 核、100 GiB、零 swap，Doris 服务缓存未清空。默认结构路径从取数到持久回读 **113.475 秒**，Python 计算路径 117.093 秒，同轮观测比为 1.032 倍。默认路径 guard 113.773 秒，平均 10.87 核，峰值 14.05 GiB。六核、八组参数、全部日级观测数组及权重、四阶段 F40 支持文件、匹配与逐股审计的科学字段均一致。两轮均由同一个 C++ 入口调度；基于这次对照，15 倍对应 7.806 秒。[默认路径](2026-11-22-native-calibration-stock-support-evidence/szse-fixed-p75.json)、[Python 计算对照](2026-11-22-native-calibration-stock-support-evidence/szse-fixed-p75-reference.json)、[逐项校验](2026-11-22-native-calibration-stock-support-evidence/szse-fixed-p75-parity.json)
