@@ -39,3 +39,7 @@
 启用逐股融合的诊断轮为 113.096 秒，F31 与 λ42 归并观测的位级哈希不同。λ42 的合格观测数均为 2,108,841，参考与诊断分别得到 2,107,887 与 2,107,879 个归并值，这轮未通过正确性验收。[融合诊断](2026-11-22-native-calibration-stock-support-evidence/szse-fixed-p75-fused.json)
 
 `9d7ce6d3f` 在同一日完成结构日包后退出，第一段 guard 52.138 秒。重新启动后，程序验证并复用了 2026-04-22 的已签日包，用 34.094 秒完成剩余阶段和运行包回读。六核及八组参数和收齐日包后连续执行的结果一致。[断点、复用日期和两段 guard](2026-11-22-native-calibration-stock-support-evidence/szse-april-structural-resume.json)
+
+`2aa47a382` 的 C++ 结构计算按生产批次使用冻结的 float64 数学运算，在 P75 日重算后，F31、λ42 全部观测值、权重和各自合格数均与 Python 参考相同。六核、八组参数、逐股 F40 科学审计和四阶段匹配也已核对。业务墙钟 132.666 秒，超过默认结构路径的 113.475 秒。[定参收据](2026-11-22-native-calibration-stock-support-evidence/szse-production-score-p75.json)、[与 Python 参考逐项对照](2026-11-22-native-calibration-stock-support-evidence/szse-production-score-parity.json)
+
+`2a7e589ea` 新增 `stock_structural_scales --binding FILE`。在标准输入按行传入 `[["600000","2025-07-16"]]` 等请求，程序从冻结包读取该交易日适用的股票信息、深度参数及回退层级。传入 `{"date":"2025-07-16","codes":["600000"]}` 可批量检查覆盖。深市参数冻结及沪市正式入口的全池验收调用此程序。Windows 上对沪市 6,931 个、深市 5,782 个股票日期请求与旧实现逐值核对，通过 50 项合同检查。该样本批量取值墙钟含 JSON 边界，沪市 86–108 毫秒，深市 56–99 毫秒；相同样本的旧函数分别为 19、10 毫秒。
