@@ -680,6 +680,7 @@ class PreregisterCatalog:
         window_spec: FactorWindowSpec | None = None,
         feature_manifest_path: str | Path | None = None,
         scope_runtime_contrast: str | None = None,
+        bounded_runtime_sha256: str | None = None,
     ) -> "PreregisterCatalog":
         document = load_preregister_document(path)
         count_proxy_registry = (
@@ -698,9 +699,12 @@ class PreregisterCatalog:
                 count_proxy_registry = load_count_proxy_registry(path, historical_registration=True)
             document["feature_scope"] = dependency_inventory(count_proxy_registry, manifest)
             count_proxy_registry = scoped_registry(count_proxy_registry, manifest)
+        if bounded_runtime_sha256 is not None and (window_spec is None or manifest is None
+                or scope_runtime_contrast is not None or not frozen_parameters_path):
+            raise ValueError("bounded factor readback requires its runtime, window and feature manifest")
         if frozen_parameters_path is not None:
             frozen_path = Path(frozen_parameters_path)
-            if frozen_path.exists():
+            if bounded_runtime_sha256 is not None or frozen_path.exists():
                 if (
                     window_spec is not None
                     and frozen_path.name == "params_frozen.yaml"
@@ -708,7 +712,22 @@ class PreregisterCatalog:
                     _validate_frozen_parameter_artifact(
                         frozen_path, window_spec
                     )
-                frozen_document = load_yaml_document(frozen_path)
+                if bounded_runtime_sha256 is None:
+                    frozen_document = load_yaml_document(frozen_path)
+                else:
+                    from .formal_runtime_corrected344 import validate_bounded_runtime, bounded_structural_binding
+                    from .artifact_io import ObjectPublication
+                    publication = ObjectPublication.for_path(frozen_path)
+                    if publication is None:
+                        raw = frozen_path.read_bytes()
+                        digest, frozen_document = hashlib.sha256(raw).hexdigest(), json.loads(raw)
+                    else:
+                        frozen_document, digest = publication.read_json(frozen_path, with_sha256=True)
+                    if digest != bounded_runtime_sha256:
+                        raise ValueError("bounded factor runtime file SHA-256 differs")
+                    validate_bounded_runtime(frozen_document, window_spec=window_spec)
+                    if manifest["content_sha256"] != frozen_document["feature_scope_identity"]["content_sha256"]:
+                        raise ValueError("bounded runtime requires its exact corrected feature manifest")
                 if scope_runtime_contrast is not None:
                     from .formal_scope_runtime import Z3_CONTRAST, validate_scope_binding
                     from .formal_runtime_v2 import current_replay_parameter_binding
@@ -721,9 +740,16 @@ class PreregisterCatalog:
                 elif frozen_document.get("schema_version") in ("formal_open5m_runtime_parameters_corrected_344_v1", "formal_open5m_runtime_parameters_corrected_344_v2"):
                     if manifest is None or manifest["content_sha256"] != frozen_document.get("feature_scope_identity", {}).get("content_sha256"):
                         raise ValueError("corrected 344 runtime requires its exact feature manifest before replay")
-                if window_spec is not None:
-                    _validate_frozen_window(frozen_document, window_spec)
-                document = _merge_frozen_parameters(document, frozen_document)
+                if bounded_runtime_sha256 is None:
+                    if window_spec is not None:
+                        _validate_frozen_window(frozen_document, window_spec)
+                    document = _merge_frozen_parameters(document, frozen_document)
+                else:
+                    binding = bounded_structural_binding(frozen_document["structural_calibration"],
+                                                         frozen_document["kernel_calibration"])
+                    document = _merge_corrected_structural_scales(document, frozen_document, binding)
+                    document["bounded_runtime_sha256"] = bounded_runtime_sha256
+                    document["bounded_runtime_dates"] = tuple(frozen_document["kernel_calibration"]["dates"])
         if scope_runtime_contrast is not None and "scope_runtime_contrast" not in document:
             raise ValueError("scope/runtime contrast requires a verified frozen runtime")
         catalog = cls.from_document(
@@ -2102,6 +2128,10 @@ class FormalFactorEngine:
         factor_input: FactorInput | None = None,
         event_prestate_observer: Callable | None = None,
     ) -> FormalStockDayResult:
+        if "bounded_runtime_dates" in self.catalog._document:
+            _, trade_date = _stock_day_identity(events, code=code, date=date)
+            if trade_date not in self.catalog._document["bounded_runtime_dates"]:
+                raise ValueError("stock date lies outside the frozen calibration interval")
         if self.catalog._document.get("scope_runtime_contrast"):
             from .formal_scope_runtime import validate_contrast_dates
             _, contrast_date = _stock_day_identity(events, code=code, date=date)
@@ -2814,6 +2844,19 @@ def _validate_frozen_parameter_artifact(
         raise ValueError("evaluation requires read-only frozen parameters")
 
 
+def _merge_corrected_structural_scales(preregister, frozen, binding):
+    from .formal_structural_binding import overlay_structural_scales
+    from .formal_production_source_gaps import production_source_registry
+    template = dict(frozen)
+    template.pop("structural_calibration")
+    effective = overlay_structural_scales(_merge_intraday_gate_parameters(preregister, template), binding)
+    effective["frozen_replay_options"] = deepcopy(frozen["structural_calibration"]["replay_options"])
+    registry = production_source_registry(frozen)
+    if registry is not None:
+        effective["production_source_gap_registry"] = registry
+    return effective
+
+
 def _merge_frozen_parameters(
     preregister: Mapping[str, object], frozen: object
 ) -> Mapping[str, object]:
@@ -2822,18 +2865,9 @@ def _merge_frozen_parameters(
     schema_version = frozen.get("schema_version")
     if schema_version in ("formal_open5m_runtime_parameters_corrected_344_v1", "formal_open5m_runtime_parameters_corrected_344_v2"):
         from .formal_runtime_corrected344 import validate_runtime_parameters_corrected344, corrected344_structural_binding
-        from .formal_structural_binding import overlay_structural_scales
         validate_runtime_parameters_corrected344(frozen)
-        template = dict(frozen)
-        template.pop("structural_calibration")
-        effective = _merge_intraday_gate_parameters(preregister, template)
-        effective = overlay_structural_scales(effective, corrected344_structural_binding(frozen["structural_calibration"]))
-        effective["frozen_replay_options"] = deepcopy(frozen["structural_calibration"]["replay_options"])
-        from .formal_production_source_gaps import production_source_registry
-        registry = production_source_registry(frozen)
-        if registry is not None:
-            effective["production_source_gap_registry"] = registry
-        return effective
+        return _merge_corrected_structural_scales(preregister, frozen,
+                                                  corrected344_structural_binding(frozen["structural_calibration"]))
     if schema_version == "formal_open5m_runtime_parameters_v2":
         from .formal_runtime_v2 import validate_runtime_parameters_v2, structural_binding_v2
         from .formal_structural_binding import KERNEL_FIELDS, overlay_structural_scales

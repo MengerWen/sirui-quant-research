@@ -1369,7 +1369,7 @@ def collection_dates(dates: Sequence[str], selected: str | Sequence[str] | None)
 def publish_runtime(args):
     if getattr(args, "bounded_kernel_sha256", None):
         from algobench.formal_evaluation_specs import load_formal_evaluation_specs
-        from algobench.formal_runtime_corrected344 import build_runtime_parameters_corrected344, validate_bounded_runtime
+        from algobench.formal_runtime_corrected344 import build_runtime_parameters_corrected344
         from build_open5m_runtime_parameters import read_document
         kernel, digest = read_document(args.kernel_bundle)
         if digest != args.bounded_kernel_sha256:
@@ -1388,10 +1388,25 @@ def publish_runtime(args):
             atomic_write_json(output, runtime)
         elif existing[0] != runtime:
             raise ValueError("completed bounded runtime differs from the same run's frozen inputs")
-        restored, _ = read_document(output)
+        restored, runtime_sha = read_document(output)
         if runtime != restored:
             raise ValueError("bounded runtime persistent readback differs")
-        validate_bounded_runtime(restored, window_spec=window)
+        from algobench.formal_engine import PreregisterCatalog, ScoreParameters
+        from algobench.formal_structural_binding import resolve_stock_structural_scales
+        from algobench.formal_corrected344_manifest import DEFAULT_SCOPE
+        catalog = PreregisterCatalog.from_path(REPO_ROOT / "PLAN/factor_preregister_intraday_open5m_raw_bank_v5.yaml",
+            frozen_parameters_path=output, feature_manifest_path=DEFAULT_SCOPE, window_spec=window,
+            bounded_runtime_sha256=runtime_sha)
+        for spec in catalog.specifications:
+            ScoreParameters.from_mapping(spec.parameters, registered_scale=spec.scale)
+        binding = catalog._document["open5m_structural_parameters"]
+        stocks = structural["parameter_groups"]["f85_depth_scale"]["values"]["stock_metadata"]
+        for code in (*stocks, "000000", "300000"):
+            resolve_stock_structural_scales(binding, code)
+        atomic_write_json(args.output_root / "bounded_parameter_conformance.json", dict(
+            timing_only=True, passed=True, runtime_file_sha256=runtime_sha,
+            registered_specifications=len(catalog.specifications), known_stock_scales_checked=len(stocks),
+            unseen_stock_fallback_checked=True, dates=kernel["dates"]))
         return output
     _, identity = day_runner.load_calibration_kernels(args.kernel_bundle)
     reference = identity.get("parameter_table") if identity else None

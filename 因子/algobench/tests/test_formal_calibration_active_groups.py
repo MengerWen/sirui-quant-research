@@ -131,7 +131,7 @@ def test_bounded_eight_group_delivery_verifies_sources_and_full_runtime_rejects_
     full, window = corrected_runtime
     kernel = deepcopy(full["kernel_calibration"])
     calendar = kernel["dates"]
-    dates = calendar[4:7]
+    dates = calendar[:3]
     digest = hashlib.sha256(("\n".join(dates) + "\n").encode()).hexdigest()
     def source(name, value):
         path = tmp_path / name
@@ -164,6 +164,36 @@ def test_bounded_eight_group_delivery_verifies_sources_and_full_runtime_rejects_
         runtime.bounded_structural_binding(full["structural_calibration"], kernel)
     with pytest.raises(ValueError):
         runtime.validate_trial_cohort(kernel, dates[::-1], digest)
+    from algobench.formal_corrected344_manifest import DEFAULT_SCOPE
+    from algobench.formal_engine import EngineConfig, FormalFactorEngine, PreregisterCatalog
+    from algobench.formal_scorers import build_formal_scorer_registry
+    from test_formal_structural_binding import ROOT
+    from test_formal_engine import _synthetic_events
+
+    trial = source("trial_runtime.json", result)
+    reference = source("full_runtime.json", full)
+    preregister = ROOT / "PLAN/factor_preregister_intraday_open5m_raw_bank_v5.yaml"
+    catalog_options = dict(window_spec=window, feature_manifest_path=DEFAULT_SCOPE)
+    def score(runtime_source, **options):
+        catalog = PreregisterCatalog.from_path(preregister, frozen_parameters_path=runtime_source["path"],
+                                               **catalog_options, **options)
+        return FormalFactorEngine(catalog=catalog, scorer_registry=build_formal_scorer_registry(),
+            config=EngineConfig(phase="score", window_spec=window, pair_scoring_mode="stream",
+                                event_replay_mode="fused", response_execution_mode="optimized",
+                                pair_candidate_window_seconds=3.11, response_lookback_seconds=3.11))
+
+    bounded_engine = score(trial, bounded_runtime_sha256=trial["sha256"])
+    with pytest.raises(ValueError, match="outside the frozen"):
+        bounded_engine.run_stock_day(_synthetic_events(), date=calendar[10], historical_baselines={})
+    with pytest.raises(ValueError):
+        score(trial)
+    with pytest.raises(ValueError, match="file SHA-256 differs"):
+        score(trial, bounded_runtime_sha256="0" * 64)
+    left = score(reference).run_stock_day(_synthetic_events(), historical_baselines={})
+    right = bounded_engine.run_stock_day(_synthetic_events(), historical_baselines={})
+    assert len(left.formal_columns) == len(right.formal_columns) == 272
+    pd.testing.assert_frame_equal(left.row[list(left.formal_columns)], right.row[list(left.formal_columns)],
+                                  check_exact=True)
     Path(kernel_source["path"]).write_text("{}", encoding="utf-8")
     with pytest.raises(ValueError, match="source file content differs"):
         runtime.validate_bounded_runtime(result, window_spec=window)
