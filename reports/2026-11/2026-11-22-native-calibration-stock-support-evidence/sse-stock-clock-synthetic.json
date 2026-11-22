@@ -1,0 +1,59 @@
+{
+  "kind": "synthetic frozen-input comparison",
+  "seed": 344340,
+  "stocks": 48,
+  "rows": 179984,
+  "boundary": "stock_clock_part including input serialization, index, and code identity; excludes raw acquisition and cross-stock merge",
+  "library": {
+    "abi": 1,
+    "source_sha256": "0663f853c9d231489a66c10890a622ed69d419c657bb5d205011a108aef1d576",
+    "library_sha256": "34297b234146e5ba863453ede23bc671376dfdea668c6d00263298c4d6c83763"
+  },
+  "runs": [
+    {
+      "engine": "python",
+      "seconds": 1.915685799998755,
+      "scientific_sha256": "5c5784b271aca22c5b508d746c9494938c3981c2bcbf4b82a5efaf106ecfdd7c"
+    },
+    {
+      "engine": "sorted_native",
+      "seconds": 1.169139499994344,
+      "scientific_sha256": "5c5784b271aca22c5b508d746c9494938c3981c2bcbf4b82a5efaf106ecfdd7c"
+    },
+    {
+      "engine": "native",
+      "seconds": 0.7491083999993862,
+      "scientific_sha256": "5c5784b271aca22c5b508d746c9494938c3981c2bcbf4b82a5efaf106ecfdd7c"
+    },
+    {
+      "engine": "native",
+      "seconds": 0.7891833000030601,
+      "scientific_sha256": "5c5784b271aca22c5b508d746c9494938c3981c2bcbf4b82a5efaf106ecfdd7c"
+    },
+    {
+      "engine": "python",
+      "seconds": 1.5588323999982094,
+      "scientific_sha256": "5c5784b271aca22c5b508d746c9494938c3981c2bcbf4b82a5efaf106ecfdd7c"
+    },
+    {
+      "engine": "sorted_native",
+      "seconds": 1.1485000000029686,
+      "scientific_sha256": "5c5784b271aca22c5b508d746c9494938c3981c2bcbf4b82a5efaf106ecfdd7c"
+    },
+    {
+      "engine": "sorted_native",
+      "seconds": 1.2144163000048138,
+      "scientific_sha256": "5c5784b271aca22c5b508d746c9494938c3981c2bcbf4b82a5efaf106ecfdd7c"
+    },
+    {
+      "engine": "native",
+      "seconds": 0.775521800002025,
+      "scientific_sha256": "5c5784b271aca22c5b508d746c9494938c3981c2bcbf4b82a5efaf106ecfdd7c"
+    },
+    {
+      "engine": "python",
+      "seconds": 1.5540629000024637,
+      "scientific_sha256": "5c5784b271aca22c5b508d746c9494938c3981c2bcbf4b82a5efaf106ecfdd7c"
+    }
+  ]
+}

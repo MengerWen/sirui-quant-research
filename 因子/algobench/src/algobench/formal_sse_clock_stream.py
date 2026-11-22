@@ -39,7 +39,7 @@ def stock_clock_part(item):
     channel = channels.pop()
     source = clock_source_identity(item)
     index = build_channel_index(frames['trade'],frames['order'],frames['cancel'],
-        day=item.date,channel_no=channel,clock=EQUITY_CLOCK,input_sha256=source)
+        day=item.date,channel_no=channel,clock=EQUITY_CLOCK,input_sha256=source,stock_code=item.code)
     return dict(date=item.date,code=item.code,channel=channel,source=source,index=index,
         input_rows=sum(len(frame) for frame in frames.values()))
 

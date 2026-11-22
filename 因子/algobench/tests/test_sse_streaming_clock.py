@@ -38,6 +38,38 @@ def test_streaming_stocks_match_complete_channel_arrays_and_completeness():
     assert proof['stocks'] == 2 and proof['raw_rows_persisted'] is False
 
 
+def test_native_stock_clock_preserves_sequence_ties_cutoff_and_unknown_side(monkeypatch):
+    import algobench.sse_channel_sequence as clock
+    from algobench.formal_sse_clock_native import clock_build
+    build = clock_build()
+    if not build:
+        pytest.skip("native SSE clock is not installed")
+    rng = np.random.default_rng(601)
+    item = stock("600001", 1, 0)
+    day = pd.Timestamp(DAY)
+    for table, size in (("trade", 450), ("order", 190), ("cancel", 66)):
+        seq = np.arange(size, dtype=np.int64)*3 + {"trade":1, "order":2, "cancel":3}[table]
+        frame = pd.DataFrame(dict(code=item.code, channel_no=1, seq=seq,
+            data_time=day+pd.Timedelta(hours=9, minutes=29)+pd.to_timedelta(rng.integers(0,380,size),unit="s")))
+        if table == "trade":
+            frame = frame.assign(side=rng.choice(["b","S","b ","N"],size),
+                                 bid_id=rng.integers(-2,220,size), ask_id=rng.integers(-2,220,size))
+        if table == "order":
+            frame["order_id"] = rng.permutation(size)
+        setattr(item, table, frame.sample(frac=1,random_state=12))
+    frames = item.trade, item.order, item.cancel
+    options = dict(day=DAY, channel_no=1, clock=EQUITY_CLOCK, input_sha256="x", code_version="fixed")
+    with monkeypatch.context() as ctx:
+        ctx.setattr(clock,"clock_build",lambda: None)
+        expected = build_channel_index(*frames, **options)
+    with monkeypatch.context() as ctx:
+        ctx.setattr(clock,"_channel_code_projection",lambda *_: pytest.fail("canonical rows used generic normalization"))
+        actual = build_channel_index(*frames, stock_code=item.code, **options)
+    assert actual.identity == expected.identity
+    duplicate = pd.concat([item.trade, item.trade])
+    assert build_channel_index(duplicate, *frames[1:], stock_code=item.code, **options).identity == expected.identity
+
+
 def test_conflicting_cross_stock_channel_sequence_is_rejected():
     streamed = StreamingEquityClock(DAY)
     streamed.consume(stock('600000',1,0))

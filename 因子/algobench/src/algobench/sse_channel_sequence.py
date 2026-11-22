@@ -11,7 +11,7 @@ import numpy as np
 import pandas as pd
 from .formal_datetime import to_datetime
 from .formal_text import normalized_text
-from .formal_sse_clock_native import clock_build, order_support
+from .formal_sse_clock_native import clock_build, order_support, stock_support
 
 CLOCK = "sse-reconstructed-seq-v1"
 EQUITY_CLOCK = "sse-reconstructed-seq-equity-v1"
@@ -187,7 +187,7 @@ def _channel_code_projection(values):
 
 
 def build_channel_index(trade, order, cancel, *, day, channel_no,
-                        input_sha256=None, code_version=None, cutoff="09:35:00", clock=CLOCK):
+                        input_sha256=None, code_version=None, cutoff="09:35:00", clock=CLOCK, stock_code=None):
     """Build once from all securities of one channel, including pre-open context.
 
     Source timestamps establish the exclusive cutoff in every nonempty table.
@@ -200,6 +200,14 @@ def build_channel_index(trade, order, cancel, *, day, channel_no,
     if clock not in (CLOCK, EQUITY_CLOCK):
         raise ValueError("unsupported reconstructed channel clock")
     end = pd.Timestamp(f"{day} {cutoff}")
+    start = pd.Timestamp(f"{day} 09:30:00")
+    build = clock_build()
+    if (build and input_sha256 and clock == EQUITY_CLOCK and isinstance(stock_code, str)
+            and len(stock_code) == 6 and stock_code.isascii() and stock_code.isdecimal() and stock_code.startswith(EQUITY_PREFIXES)
+            and all("channel_no" in frame and frame.channel_no.eq(channel_no).fillna(False).all() for frame in (trade,order,cancel))):
+        stock = stock_support(build[0].stock_clock, (trade, order, cancel), stock_code, end.normalize(), start, end)
+        if stock is not None:
+            return _channel_result(day, channel_no, *stock, 1, True, end, input_sha256, code_version, clock)
     frames = {}
     hasher = hashlib.sha256()
     for name, source in (("trade", trade), ("order", order), ("cancel", cancel)):
@@ -244,8 +252,6 @@ def build_channel_index(trade, order, cancel, *, day, channel_no,
     observed = np.sort(np.concatenate([f.seq.to_numpy(np.int64) for f in frames.values()]))
     if not len(observed) or np.any(np.diff(observed) <= 0):
         raise ValueError("empty or conflicting channel message positions")
-    start = pd.Timestamp(f"{day} 09:30:00")
-    build = clock_build()
     # The archived left merge promotes missing add positions to binary64.
     # Preserve its comparison at positions outside the exact integer range.
     if build and observed[0] > 0 and observed[-1] <= 2**53:
@@ -254,21 +260,27 @@ def build_channel_index(trade, order, cancel, *, day, channel_no,
         births, residuals, birth_window, residual_window = _pandas_order_support(t, o, start)
     codes = set().union(*(set(f.code) for f in frames.values()))
     window_native = sum(int(f.data_time.ge(start).sum()) for f in frames.values() if "data_time" in f)
+    return _channel_result(day, channel_no, births, residuals, observed, window_native, birth_window,
+                           residual_window, len(codes), "data_time" in c, end, input_sha256 or hasher.hexdigest(), code_version, clock)
+
+
+def _channel_result(day, channel_no, births, residuals, observed, window_native, birth_window,
+                    residual_window, security_count, cancel_window_known, end, input_sha256, code_version, clock):
     span = int(observed[-1] - observed[0] + 1)
     completeness = dict(observed_messages=len(observed), native_min=int(observed[0]),
                         native_max=int(observed[-1]), native_span=span,
                         observed_fraction=len(observed)/span, missing_positions=span-len(observed),
-                        securities=len(codes), births=len(births), residuals=len(residuals),
+                        securities=security_count, births=len(births), residuals=len(residuals),
                         native_window_messages=window_native, births_window=birth_window,
                         residuals_window=residual_window,
                         reconstructed_window_messages=window_native+birth_window-residual_window,
-                        cancel_window_known="data_time" in c, cutoff_exclusive=str(end))
+                        cancel_window_known=cancel_window_known, cutoff_exclusive=str(end))
     if clock == EQUITY_CLOCK:
         completeness.pop("observed_fraction")
         completeness.update(completeness_applicable=False, securities_basis="all observed equity prefixes",
                             stock_messages=len(observed), birth_ratio=len(births)/len(observed))
     return ChannelSequenceIndex(day, int(channel_no), births, residuals, observed, completeness,
-                                input_sha256 or hasher.hexdigest(), code_version or clock_code_version(__file__),
+                                input_sha256, code_version or clock_code_version(__file__),
                                 clock=clock)
 
 

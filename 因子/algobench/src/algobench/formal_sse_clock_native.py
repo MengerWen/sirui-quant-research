@@ -35,8 +35,46 @@ def clock_build():
     function.argtypes = [ct.c_size_t, ct.c_size_t, pointer, pointer, pointer,
                          ct.c_size_t, pointer, pointer, pointer, pointer, pointer]
     function.restype = ct.c_int
+    stock = library.sse_stock_clock_v1
+    stock.argtypes = ([ct.c_size_t, pointer, pointer, pointer] * 2 + [ct.c_size_t, pointer, pointer]
+                      + [ct.c_int64] * 3 + [pointer] * 4)
+    stock.restype = ct.c_int
+    function.stock_clock = stock
     return function, {"abi": 1, "source_sha256": source_sha,
                       "library_sha256": hashlib.sha256(path.read_bytes()).hexdigest()}
+
+
+def stock_support(function, frames, stock_code, midnight, start, end):
+    from .formal_text import normalized_text
+    trade, order, cancel = frames
+    if any(not {"code", "data_time", "seq"}.issubset(frame) for frame in frames):
+        return None
+    # Historical object, nullable integer and timezone-aware columns use the full dtype conversion.
+    required = ((trade, ("seq", "bid_id", "ask_id")), (order, ("seq", "order_id")), (cancel, ("seq",)))
+    if any(key not in frame or frame[key].dtype != np.dtype("int64") for frame, keys in required for key in keys):
+        return None
+    if "side" not in trade or any(not isinstance(frame.data_time.dtype, np.dtype) or frame.data_time.dtype.kind != "M"
+            or not frame.code.eq(stock_code).fillna(False).all() for frame in frames):
+        return None
+    side = normalized_text(trade.side.fillna("").astype(str))
+    active = np.where(side.eq("B"), trade.bid_id, np.where(side.eq("S"), trade.ask_id, 0))
+    buffers = []
+    for frame, extra in ((trade, active), (order, order.order_id), (cancel, None)):
+        timestamps = frame.data_time.to_numpy(dtype="datetime64[ns]").view(np.int64)
+        columns = [frame.seq, timestamps] if extra is None else [frame.seq, timestamps, extra]
+        buffers.append([np.ascontiguousarray(column, dtype=np.int64) for column in columns])
+    observed, births, residuals, counts = (np.empty(n, dtype=np.int64) for n in
+        (sum(map(len, frames)), len(trade), len(order), 6))
+    args = []
+    for arrays in buffers:
+        args.extend((len(arrays[0]), *(array.ctypes.data for array in arrays)))
+    status = function(*args, midnight.value, start.value, end.value,
+                      *(v.ctypes.data for v in (observed, births, residuals, counts)))
+    if status == 1:
+        return None
+    if status:
+        raise ValueError(f"native stock clock failed with status {status}")
+    return births[:counts[1]], residuals[:counts[2]], observed[:counts[0]], *(int(v) for v in counts[3:])
 
 
 def order_support(function, trade, order, start):
