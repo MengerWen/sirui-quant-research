@@ -47,6 +47,10 @@ def test_default_assignment_discovery_and_reference_override(tmp_path, monkeypat
     installed.parent.mkdir(parents=True)
     installed.touch()
     assert module.preferred_assignment_build()==installed
+    shared = installed.parent.with_name('calibration-assignment-v2')/'BUILD.json'
+    shared.parent.mkdir()
+    shared.touch()
+    assert module.preferred_assignment_build()==shared
     monkeypatch.setenv('SIRUI_F40_ASSIGNMENT_ENGINE','python')
     assert module.preferred_assignment_build() is None
     with pytest.raises(ValueError):
@@ -69,6 +73,23 @@ def test_f40_borrowed_csr_matches_materialized_objective_and_ties(native, dtype)
         expected = stream._solve_component(graph, .1, False, 6, size+3)[1]
         np.testing.assert_array_equal(native.solve_f40(graph,.1,6,size+3), expected)
         np.testing.assert_array_equal(graph.data.view(np.uint64), before)
+
+
+def test_free_endpoint_bound_preserves_large_tied_component(native):
+    if not native.shared_f40:
+        pytest.skip("requires the shared F40 assignment build")
+    size, degree, origin = 4096, 512, 9
+    first = np.arange(size+1, dtype=np.int32)*degree
+    centers = np.minimum(np.arange(size), size-degree)
+    columns = (centers[:,None]+np.arange(degree, dtype=np.int32)+origin).astype(np.int32)
+    weights = np.full((size,degree), .25)
+    idx = np.arange(size)
+    weights[idx,idx-centers] = 1.
+    weights[::2,1] = 1.
+    graph = sparse.csr_matrix((weights.ravel(),columns.ravel(),first),shape=(size,size+origin))
+    reference = native._solve('calibration_f40_assignment', graph.indptr, graph.indices, graph.data,
+                              size, size*2, origin, .1)
+    np.testing.assert_array_equal(native.solve_f40(graph,.1,origin,size), reference)
 
 
 def test_f40_borrowed_csr_preserves_zero_cost_rejection(native):

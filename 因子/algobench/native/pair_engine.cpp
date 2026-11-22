@@ -2083,6 +2083,35 @@ struct PackedAssignmentRows {
     }
 };
 
+template<class Index>
+struct BorrowedWeightRows {
+    struct Row {
+        const Index* columns;
+        const double* weights;
+        std::int64_t count, origin, dummy;
+        double penalty;
+        std::int64_t size() const { return count + 1; }
+        std::int64_t column(std::int64_t at) const { return at == count ? dummy : columns[at] - origin; }
+        double cost(std::int64_t at) const {
+            return at == count ? -std::numeric_limits<double>::denorm_min() : -(weights[at] - penalty);
+        }
+        double cost_for_column(std::int64_t key) const {
+            if (key == dummy) return cost(count);
+            return cost(std::lower_bound(columns, columns + count, key + origin) - columns);
+        }
+    };
+
+    const Index* offsets;
+    const Index* columns;
+    const double* weights;
+    std::int64_t origin, real_columns;
+    double penalty;
+    Row row(std::int64_t i) const {
+        const auto first = offsets[i];
+        return {columns + first, weights + first, offsets[i + 1] - first, origin, real_columns + i, penalty};
+    }
+};
+
 class PackedAssignmentBounds {
     static constexpr std::int64_t group_width = 128;
     static constexpr std::int64_t minimum_block_edges = 16;
@@ -2093,7 +2122,8 @@ public:
         double minimum_cost;
     };
 
-    PackedAssignmentBounds(const PackedAssignmentRows& rows, std::int64_t nr, std::int64_t nc)
+    template<class Rows>
+    PackedAssignmentBounds(const Rows& rows, std::int64_t nr, std::int64_t nc)
         : offsets_(nr + 1), maximum_((nc + group_width - 1) / group_width), equal_(maximum_.size(), group_width) {
         // This index is built after the graph builder releases its staging edges.
         constexpr std::int64_t block_budget = (144 * 1024 * 1024) / sizeof(Block);
@@ -2162,7 +2192,7 @@ private:
 
 template<bool Trace = false, bool Bound = false, bool Blocks = false, class Rows>
 void solve_sparse_assignment(const Rows& rows, std::int64_t nr, std::int64_t nc, std::int64_t* x) {
-    static_assert(!Bound || std::is_same_v<Rows, PackedAssignmentRows>);
+    static_assert(!Bound || !std::is_same_v<Rows, CsrAssignmentRows>);
     static_assert(!Blocks || Bound);
     constexpr std::uint64_t alternate_predecessor = 1, column_settled = 2;
     std::int64_t initial_edges = 0, relaxed_rows = 0, relaxed_edges = 0, settled_edges = 0;
@@ -2380,6 +2410,49 @@ void solve_sparse_assignment(const Rows& rows, std::int64_t nr, std::int64_t nc,
             nr, nc, elapsed, initial_edges, relaxed_rows, relaxed_edges, settled_edges,
             improvements, new_columns, scanned_frontier, indexed_searches, above_bound, skipped_block_edges);
     }
+}
+
+constexpr std::int64_t bound_edge_threshold = 2'000'000, block_edge_threshold = 32'000'000;
+
+template<class Rows>
+void solve_weight_assignment(const Rows& rows, std::int64_t nr, std::int64_t real_columns,
+                             std::int64_t edges, std::int64_t* x) {
+    const auto columns = real_columns + nr;
+    const bool trace = nr >= 4096 && std::getenv("SIRUI_SZSE344_TRACE_ASSIGNMENT");
+    if (nr >= 4096 && edges >= block_edge_threshold) {
+        if (trace) solve_sparse_assignment<true, true, true>(rows, nr, columns, x);
+        else solve_sparse_assignment<false, true, true>(rows, nr, columns, x);
+    } else if (nr >= 4096 && edges >= bound_edge_threshold) {
+        if (trace) solve_sparse_assignment<true, true>(rows, nr, columns, x);
+        else solve_sparse_assignment<false, true>(rows, nr, columns, x);
+    } else if (trace) {
+        solve_sparse_assignment<true>(rows, nr, columns, x);
+    } else {
+        solve_sparse_assignment(rows, nr, columns, x);
+    }
+}
+
+template<class Index>
+int borrowed_weight_assignment(std::int64_t nr, std::int64_t nc, std::int64_t edges, const Index* first,
+        const Index* columns, const double* weights, std::int64_t* x, std::int64_t origin, double penalty) noexcept {
+    return checked([&] {
+        if (nr < 0 || nc <= nr || edges < 0 || !first || !columns || !weights || !x || origin < 0
+                || origin > INT64_MAX - (nc - nr) || !std::isfinite(penalty) || first[0] || first[nr] != edges)
+            throw std::invalid_argument("invalid borrowed assignment axes");
+        for (std::int64_t i = 0; i < nr; ++i) {
+            if (first[i] < 0 || first[i] > first[i + 1] || first[i + 1] > edges)
+                throw std::invalid_argument("invalid borrowed row offsets");
+            auto previous = origin - 1;
+            for (std::int64_t k = first[i]; k < first[i + 1]; ++k) {
+                const double cost = weights[k] - penalty;
+                if (columns[k] <= previous || columns[k] >= origin + (nc - nr) || !std::isfinite(cost) || cost == 0.)
+                    throw std::invalid_argument("borrowed assignment needs sorted unique finite nonzero edges");
+                previous = columns[k];
+            }
+        }
+        solve_weight_assignment(BorrowedWeightRows<Index>{first, columns, weights, origin, nc - nr, penalty},
+                                nr, nc - nr, edges, x);
+    });
 }
 
 }  // namespace
@@ -3486,6 +3559,18 @@ int pair_sparse_assignment(std::int64_t nr, std::int64_t nc, std::int64_t edges,
     });
 }
 
+int pair_sparse_assignment_borrowed32(std::int64_t nr, std::int64_t nc, std::int64_t edges,
+        const std::int32_t* first, const std::int32_t* columns, const double* weights,
+        std::int64_t* x, std::int64_t origin, double penalty) noexcept {
+    return borrowed_weight_assignment(nr, nc, edges, first, columns, weights, x, origin, penalty);
+}
+
+int pair_sparse_assignment_borrowed64(std::int64_t nr, std::int64_t nc, std::int64_t edges,
+        const std::int64_t* first, const std::int64_t* columns, const double* weights,
+        std::int64_t* x, std::int64_t origin, double penalty) noexcept {
+    return borrowed_weight_assignment(nr, nc, edges, first, columns, weights, x, origin, penalty);
+}
+
 // The opening graph has already validated distinct, sorted real edges in each row.
 int pair_sparse_assignment_packed(std::int64_t nr, std::int64_t real_columns, const std::int32_t* left,
     const std::int64_t* offsets, const void* edges, double penalty, std::int64_t* x) noexcept {
@@ -3495,26 +3580,12 @@ int pair_sparse_assignment_packed(std::int64_t nr, std::int64_t real_columns, co
             throw std::invalid_argument("invalid packed assignment axes");
         }
         const PackedAssignmentRows rows{left, offsets, static_cast<const std::byte*>(edges), real_columns, penalty};
-        constexpr std::int64_t bound_edge_threshold = 2'000'000, block_edge_threshold = 32'000'000;
         std::int64_t inspected_edges = 0;
         if (nr >= 4096) {
-            for (std::int64_t row = 0; row < nr && inspected_edges < block_edge_threshold; ++row) {
+            for (std::int64_t row = 0; row < nr && inspected_edges < block_edge_threshold; ++row)
                 inspected_edges += offsets[left[row] + 1] - offsets[left[row]];
-            }
         }
-        const auto columns = real_columns + nr;
-        const bool trace = nr >= 4096 && std::getenv("SIRUI_SZSE344_TRACE_ASSIGNMENT");
-        if (inspected_edges >= block_edge_threshold) {
-            if (trace) solve_sparse_assignment<true, true, true>(rows, nr, columns, x);
-            else solve_sparse_assignment<false, true, true>(rows, nr, columns, x);
-        } else if (inspected_edges >= bound_edge_threshold) {
-            if (trace) solve_sparse_assignment<true, true>(rows, nr, columns, x);
-            else solve_sparse_assignment<false, true>(rows, nr, columns, x);
-        } else if (trace) {
-            solve_sparse_assignment<true>(rows, nr, columns, x);
-        } else {
-            solve_sparse_assignment(rows, nr, columns, x);
-        }
+        solve_weight_assignment(rows, nr, real_columns, inspected_edges, x);
     });
 }
 

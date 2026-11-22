@@ -21,31 +21,36 @@ def sha256(path):
 
 
 def build(source: Path, output_root: Path, compiler='g++', *,
-          library_name='libalgobench_pair.so', schema_version='formal-pair-native-build-v1'):
+          library_name='libalgobench_pair.so', schema_version='formal-pair-native-build-v1', additional_sources=()):
     source = source.resolve(strict=True)
+    dependencies = tuple(path.resolve(strict=True) for path in additional_sources)
     output_root = output_root.resolve()
     output_root.mkdir(parents=True, exist_ok=False)
     library = output_root / library_name
     compiler_version = subprocess.check_output([compiler, '--version'], text=True).strip()
-    command = [compiler, *FROZEN_FLAGS, '-o', str(library), str(source)]
+    command = [compiler, *FROZEN_FLAGS, '-o', str(library), str(source), *(str(path) for path in dependencies)]
     process = subprocess.run(command, text=True, stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
     log = output_root / 'BUILD.log'
     log.write_text(shlex.join(command) + '\n' + compiler_version + '\n' + process.stdout, encoding='utf-8')
     if process.returncode:
         raise RuntimeError(f'native pair build failed: {log}')
     linked = subprocess.check_output(['ldd', str(library)], text=True).splitlines()
-    source_text = source.read_text(encoding='utf-8')
-    notice_start = source_text.find('/* Rectangular LAPJVsp')
     notices = {}
-    if notice_start >= 0:
-        notice = output_root / 'THIRD_PARTY_NOTICE.txt'
-        notice.write_text(source_text[notice_start+3:source_text.index('*/', notice_start)].strip()+'\n', encoding='utf-8')
-        notices[notice.name] = sha256(notice)
+    for unit in (source, *dependencies):
+        source_text = unit.read_text(encoding='utf-8')
+        notice_start = source_text.find('/* Rectangular LAPJVsp')
+        if notice_start >= 0:
+            name = 'THIRD_PARTY_NOTICE.txt' if unit == source else unit.stem + '-NOTICE.txt'
+            notice = output_root / name
+            notice.write_text(source_text[notice_start+3:source_text.index('*/', notice_start)].strip()+'\n', encoding='utf-8')
+            notices[notice.name] = sha256(notice)
     manifest = dict(schema_version=schema_version, abi=1,
         source_sha256=sha256(source), source=str(source), library=library.name,
         library_sha256=sha256(library), compiler=compiler, compiler_version=compiler_version,
         flags=list(FROZEN_FLAGS), linked_libraries=linked, platform=platform.platform(),
         build_log_sha256=sha256(log), third_party_notices=notices)
+    if dependencies:
+        manifest['additional_sources'] = {unit.name: sha256(unit) for unit in dependencies}
     path = output_root / 'BUILD.json'
     path.write_text(json.dumps(manifest, ensure_ascii=False, indent=2) + '\n', encoding='utf-8')
     return path

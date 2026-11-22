@@ -24,10 +24,14 @@ class CalibrationAssignmentLibrary:
     def __init__(self,path):
         path=Path(path).resolve(strict=True)
         manifest=json.loads(path.read_text(encoding='utf-8'))
-        if (manifest.get('schema_version')!='calibration-assignment-native-build-v1'
+        schema = manifest.get('schema_version')
+        if (schema not in ('calibration-assignment-native-build-v1','calibration-assignment-native-build-v2')
                 or manifest.get('abi')!=1 or manifest.get('flags')!=list(FROZEN_FLAGS)
                 or not manifest.get('compiler_version') or manifest['source_sha256']!=sha(SOURCE)):
             raise ValueError('calibration assignment build identity differs')
+        self.shared_f40 = schema == 'calibration-assignment-native-build-v2'
+        if self.shared_f40 and manifest.get('additional_sources') != {'pair_engine.cpp': sha(SOURCE.with_name('pair_engine.cpp'))}:
+            raise ValueError('shared F40 assignment source identity differs')
         library=path.parent/manifest['library']
         if (library.parent!=path.parent or library.name!='libalgobench_calibration_assignment.so'
                 or sha(library)!=manifest['library_sha256']):
@@ -52,6 +56,12 @@ class CalibrationAssignmentLibrary:
             padded=getattr(self.library,'calibration_f40_assignment'+suffix)
             padded.argtypes=function.argtypes+[ct.c_int64,ct.c_double]
             padded.restype=ct.c_int
+            if self.shared_f40:
+                shared = getattr(self.library, 'pair_sparse_assignment_borrowed'+suffix)
+                shared.argtypes = padded.argtypes
+                shared.restype = ct.c_int
+        if self.shared_f40:
+            self.library.pair_engine_error.restype = ct.c_char_p
 
     def solve(self,first,columns,costs,nr,nc):
         """Borrow int32 CSR storage; preserve the reference solver's float operations."""
@@ -62,7 +72,8 @@ class CalibrationAssignmentLibrary:
                 or right_count <= 0 or column_offset + right_count > graph.shape[1]):
             raise ValueError('invalid F40 component bounds or penalty')
         rows = graph.shape[0]
-        return self._solve('calibration_f40_assignment', graph.indptr, graph.indices,
+        function = 'pair_sparse_assignment_borrowed' if self.shared_f40 else 'calibration_f40_assignment'
+        return self._solve(function, graph.indptr, graph.indices,
                            graph.data, rows, rows + right_count, column_offset, penalty)
 
     def _solve(self, function_name, first, columns, costs, nr, nc, *options):
@@ -76,7 +87,8 @@ class CalibrationAssignmentLibrary:
         function=getattr(self.library,function_name+('32' if dtype==np.int32 else '64'))
         code=function(nr,nc,len(costs),*(ct.c_void_p(a.ctypes.data) for a in (first,columns,costs,result)),*options)
         if code:
-            raise ValueError(self.library.calibration_assignment_error().decode('utf-8'))
+            error = self.library.pair_engine_error if function_name == 'pair_sparse_assignment_borrowed' else self.library.calibration_assignment_error
+            raise ValueError(error().decode('utf-8'))
         return result
 
 
@@ -91,9 +103,12 @@ def preferred_assignment_build(explicit=None):
         raise ValueError('F40 assignment requires auto, native, or python with no explicit native build')
     if explicit is not None:
         return Path(explicit)
-    installed = SOURCE.parents[3]/'.local-output/native/calibration-assignment/BUILD.json'
-    if mode != 'python' and installed.is_file():
-        return installed
+    if mode != 'python':
+        root = SOURCE.parents[3]/'.local-output/native'
+        for name in ('calibration-assignment-v2','calibration-assignment'):
+            installed = root/name/'BUILD.json'
+            if installed.is_file():
+                return installed
     if mode == 'native':
         raise ValueError('F40 native assignment requires its registered build manifest')
     return None

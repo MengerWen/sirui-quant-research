@@ -1,0 +1,48 @@
+{
+  "scope": "Windows synthetic assignment API comparison; shared source compiled with Zig/Clang 0.14.1; unrelated SIMD finite-feature dispatch forced to scalar",
+  "seed": 340344,
+  "dll_sha256": "6eeeb39eef755c693b7c6532a89ace079f25c02100e14415b22ed31969d60556",
+  "random_cases_compared_to_scipy_and_two_native_engines": 200,
+  "large_cases": [
+    {
+      "rows": 4096,
+      "columns": 8192,
+      "edges": 2097152,
+      "dtype": "32",
+      "assignment_sha256": "b83e23eb1db808bf694ae4894d62b50c9840bcd869ba7ac2456f40ddf0530bf3",
+      "borrowed_seconds": 0.0041262000013375655,
+      "previous_seconds": 0.006519700000353623,
+      "packed_seconds": 0.0015684999962104484
+    },
+    {
+      "rows": 4096,
+      "columns": 8192,
+      "edges": 2097152,
+      "dtype": "64",
+      "assignment_sha256": "b83e23eb1db808bf694ae4894d62b50c9840bcd869ba7ac2456f40ddf0530bf3",
+      "borrowed_seconds": 0.003921000003174413,
+      "previous_seconds": 0.005842099999426864,
+      "packed_seconds": 0.0015523999973083846
+    },
+    {
+      "rows": 4096,
+      "columns": 8192,
+      "edges": 32768000,
+      "dtype": "32",
+      "assignment_sha256": "b83e23eb1db808bf694ae4894d62b50c9840bcd869ba7ac2456f40ddf0530bf3",
+      "borrowed_seconds": 0.10106590000214055,
+      "previous_seconds": 0.11016050000034738,
+      "packed_seconds": 0.06356780000351137
+    },
+    {
+      "rows": 4096,
+      "columns": 8192,
+      "edges": 32768000,
+      "dtype": "64",
+      "assignment_sha256": "b83e23eb1db808bf694ae4894d62b50c9840bcd869ba7ac2456f40ddf0530bf3",
+      "borrowed_seconds": 0.0989664000007906,
+      "previous_seconds": 0.1043569999965257,
+      "packed_seconds": 0.06494340000062948
+    }
+  ]
+}

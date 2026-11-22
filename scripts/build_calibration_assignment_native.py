@@ -8,7 +8,7 @@ def build(root, compiler='g++'):
     source=Path(__file__).resolve().parents[1]/'因子/algobench/native/calibration_assignment.cpp'
     return build_native(source,root,compiler,
         library_name='libalgobench_calibration_assignment.so',
-        schema_version='calibration-assignment-native-build-v1')
+        schema_version='calibration-assignment-native-build-v2', additional_sources=(source.with_name('pair_engine.cpp'),))
 
 
 if __name__=='__main__':
