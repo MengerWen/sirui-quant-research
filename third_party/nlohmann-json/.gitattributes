@@ -1,0 +1,2 @@
+json.hpp -text -diff whitespace=-trailing-space
+LICENSE.MIT -text whitespace=-trailing-space

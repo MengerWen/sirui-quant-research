@@ -7,17 +7,17 @@ import argparse
 import json
 import os
 from pathlib import Path
+import subprocess
 import tempfile
 from typing import Mapping, Sequence
-
-import numpy as np
-from scipy.stats import rankdata
-
 
 METADATA_FIELDS = ("stock_count", "l1_events", "orders", "trades", "raw_bytes")
 
 
 def select_benchmark_day(rows: Sequence[Mapping[str, object]]) -> dict[str, object]:
+    import numpy as np
+    from scipy.stats import rankdata
+
     if not rows:
         raise ValueError("benchmark metadata must not be empty")
     dates = tuple(str(row.get("date", "")) for row in rows)
@@ -105,6 +105,11 @@ def parse_args(argv: Sequence[str] | None = None) -> argparse.Namespace:
 
 def main(argv: Sequence[str] | None = None) -> int:
     args = parse_args(argv)
+    binary = Path(__file__).resolve().parents[1] / ".local-output/native/bin/select_open5m_calibration_benchmark_day"
+    if os.name == "nt":
+        binary = binary.with_suffix(".exe")
+    if binary.is_file():
+        return subprocess.run([binary, "--metadata", args.metadata, "--output", args.output]).returncode
     payload = json.loads(args.metadata.read_text(encoding="utf-8"))
     rows = payload.get("dates") if isinstance(payload, Mapping) else payload
     if not isinstance(rows, list):
