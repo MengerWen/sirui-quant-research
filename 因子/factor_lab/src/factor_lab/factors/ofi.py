@@ -13,9 +13,14 @@ class OFIBestLevel(Factor):
 
     def compute(self, snap: pd.DataFrame, *, delta_s: int, W_s: int, ctx: object) -> pd.DataFrame:
         rows: list[pd.DataFrame] = []
+        from ..native_ofi import compute_group, native_kernel
+        kernel = native_kernel()
         for (_, _), grp in snap.groupby(["code", "date"], sort=True):
-            g = _with_ofi_increment(grp)
-            g["raw_factor"] = _rolling_same_segment_sum(g, W_s=W_s)
+            if kernel is None:
+                g = _with_ofi_increment(grp)
+                g["raw_factor"] = _rolling_same_segment_sum(g, W_s=W_s)
+            else:
+                g = compute_group(grp, W_s, kernel)
             sample = _sample_delta_grid(g, delta_s=delta_s)
             rows.append(sample)
         if not rows:

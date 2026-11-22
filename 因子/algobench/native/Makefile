@@ -4,6 +4,7 @@ SELECTOR := $(BIN_DIR)/select_open5m_calibration_benchmark_day
 INTERVAL := $(BIN_DIR)/calibrate_szse_interval
 FITTER := $(BIN_DIR)/fit_open5m_kernel_scales
 CLOCK := $(BIN_DIR)/libsse_clock_support.so
+FACTOR_LAB_OFI := $(BIN_DIR)/libfactor_lab_ofi_l1.so
 STOCK_SCALES := $(BIN_DIR)/stock_structural_scales
 DORIS_SQL := $(BIN_DIR)/doris_select
 DORIS_SQL_LIBRARY := $(BIN_DIR)/libdoris_select.so
@@ -19,7 +20,13 @@ PARQUET_CFLAGS ?= $(shell pkg-config --cflags arrow parquet openssl)
 PARQUET_LIBS ?= $(shell pkg-config --libs arrow parquet openssl)
 
 .PHONY: all check-assignment-bounds
-all: $(SELECTOR) $(INTERVAL) $(FITTER) $(CLOCK) $(PAGE_GROUP) $(AUCTION) $(AUCTION_LIBRARY) $(JOURNAL) $(JOURNAL_LIBRARY) $(DORIS_SQL) $(DORIS_SQL_LIBRARY) $(STOCK_SCALES)
+all: $(SELECTOR) $(INTERVAL) $(FITTER) $(CLOCK) $(PAGE_GROUP) $(AUCTION) $(AUCTION_LIBRARY) $(JOURNAL) $(JOURNAL_LIBRARY) $(DORIS_SQL) $(DORIS_SQL_LIBRARY) $(STOCK_SCALES) $(FACTOR_LAB_OFI)
+
+$(FACTOR_LAB_OFI): ../../factor_lab/native/ofi_l1.cpp ../../factor_lab/native/ofi_l1.hpp
+	mkdir -p "$(BIN_DIR)"
+	@set -eu; tmp=$$(mktemp "$@.XXXXXX"); trap 'rm -f "$$tmp"' EXIT; \
+	    $(CXX) $(CPPFLAGS) -O3 -std=c++17 -Wall -Wextra -Werror -ffp-contract=off -fno-fast-math -fPIC -shared "$<" -o "$$tmp"; \
+	    chmod 755 "$$tmp"; mv -f "$$tmp" "$@"
 
 check-assignment-bounds:
 	@set -eu; bin=$$(mktemp); trap 'rm -f "$$bin"' EXIT; \
