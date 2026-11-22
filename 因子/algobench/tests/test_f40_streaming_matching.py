@@ -127,6 +127,8 @@ def test_parallel_independent_components_preserve_exact_matching(monkeypatch, ti
     threads = set()
 
     def concurrent_solve(*args):
+        from algobench.formal_f40_execution import current_f40_execution
+        assert current_f40_execution().matching_component_workers == 3
         threads.add(current_thread().name)
         barrier.wait(timeout=10)
         return solve(*args)

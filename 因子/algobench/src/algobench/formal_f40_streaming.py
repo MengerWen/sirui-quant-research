@@ -495,7 +495,12 @@ def _match_streamed_f40(episodes, orders, parameters, *, raw_units_per_tick, bui
         bounds = zip(row_starts, row_counts, column_starts, column_counts, strict=True)
         # 分量没有共用节点；map 保留原分量次序，求解器内的节点次序也保持不变。
         with ThreadPoolExecutor(max_workers=component_workers) as executor:
-            results = executor.map(solve_component, bounds) if component_workers > 1 else map(solve_component, bounds)
+            if component_workers > 1:
+                from .formal_pair_native import submit_pair_task
+                futures = [submit_pair_task(executor, solve_component, bound) for bound in bounds]
+                results = (future.result() for future in futures)
+            else:
+                results = map(solve_component, bounds)
             for part_rows, part_columns, part_weights in results:
                 selected_rows.append(part_rows)
                 selected_columns.append(part_columns)
