@@ -181,7 +181,77 @@ int assignment(std::int64_t nr, std::int64_t nc, std::int64_t edges,
 }
 
 }
+namespace {
+std::int64_t component_root(std::int64_t node, std::int64_t* parent) {
+    while (parent[node] != node) {
+        parent[node] = parent[parent[node]];
+        node = parent[node];
+    }
+    return node;
+}
+
+void update_margin(double value, double& best, double& second) {
+    if (value > best) {
+        second = best;
+        best = value;
+    } else if (value > second) {
+        second = value;
+    }
+}
+
+template<class Index>
+void observe_candidate_edges(std::int64_t edges, std::int64_t left, std::int64_t right,
+        const Index* rows, const Index* columns, const double* weights,
+        std::int64_t* counts, std::int64_t* degrees, std::int64_t* parent,
+        double* left_best, double* left_second, double* right_best, double* right_second) {
+    for (std::int64_t pos = 0; pos < edges;) {
+        const auto row = static_cast<std::int64_t>(rows[pos]);
+        if (row < 0 || row >= left) throw std::invalid_argument("F40 episode index outside its axis");
+        auto root = component_root(row, parent);
+        auto best = left_best[row], second = left_second[row];
+        const auto begin = pos;
+        do {
+            const auto column = static_cast<std::int64_t>(columns[pos]);
+            if (column < 0 || column >= right) throw std::invalid_argument("F40 replacement index outside its axis");
+            const auto node = left + column;
+            if (parent[node] != root) {
+                const auto other = component_root(node, parent);
+                if (root != other) {
+                    parent[std::max(root, other)] = std::min(root, other);
+                    root = std::min(root, other);
+                }
+            }
+            ++degrees[column];
+            update_margin(weights[pos], best, second);
+            update_margin(weights[pos], right_best[column], right_second[column]);
+            ++pos;
+        } while (pos < edges && rows[pos] == row);
+        counts[row] += pos - begin;
+        left_best[row] = best;
+        left_second[row] = second;
+    }
+}
+}  // namespace
+
 extern "C" {
+int calibration_observe_edges(std::int64_t edges, std::int64_t left, std::int64_t right, int width,
+        const void* rows, const void* columns, const double* weights,
+        std::int64_t* counts, std::int64_t* degrees, std::int64_t* parent,
+        double* left_best, double* left_second, double* right_best, double* right_second) noexcept {
+    return checked([&] {
+        if (edges < 0 || left < 0 || right < 0 || left > std::numeric_limits<std::int64_t>::max() - right)
+            throw std::invalid_argument("invalid F40 degree dimensions");
+        if (width == 4)
+            observe_candidate_edges(edges, left, right, static_cast<const std::int32_t*>(rows),
+                static_cast<const std::int32_t*>(columns), weights, counts, degrees, parent,
+                left_best, left_second, right_best, right_second);
+        else if (width == 8)
+            observe_candidate_edges(edges, left, right, static_cast<const std::int64_t*>(rows),
+                static_cast<const std::int64_t*>(columns), weights, counts, degrees, parent,
+                left_best, left_second, right_best, right_second);
+        else throw std::invalid_argument("F40 candidate indices require int32 or int64");
+    });
+}
 const char* calibration_assignment_error() noexcept { return error.c_str(); }
 int calibration_assignment_abi() noexcept { return 1; }
 int calibration_assignment32(std::int64_t nr, std::int64_t nc, std::int64_t edges,

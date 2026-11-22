@@ -380,10 +380,16 @@ def _match_streamed_f40(episodes, orders, parameters, *, raw_units_per_tick, bui
             raise ValueError("F40 candidate references an absent node")
         return rows, columns
 
+    from .formal_calibration_assignment_native import current_calibration_assignment
+    native = current_calibration_assignment()
+
     def count(batch):
         rows, columns = endpoints(batch)
-        _count_edges(rows, columns, counts, right_degrees, parent, left_count)
-        _top_two_edges(rows, columns, batch["W"], *margins)
+        if native is not None:
+            native.observe_edges(rows, columns, batch["W"], counts, right_degrees, parent, margins)
+        else:
+            _count_edges(rows, columns, counts, right_degrees, parent, left_count)
+            _top_two_edges(rows, columns, batch["W"], *margins)
 
     empty, _ = builder(episodes, orders, parameters, raw_units_per_tick=raw_units_per_tick,
         minimum_weight=parameters.lambda40, candidate_sink=count)

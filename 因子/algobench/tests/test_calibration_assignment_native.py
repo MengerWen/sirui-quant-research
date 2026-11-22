@@ -15,6 +15,29 @@ def native():
     return load_calibration_assignment(path)
 
 
+@pytest.mark.parametrize("dtype", [np.int32, np.int64])
+def test_counted_components_and_second_best_include_ties_across_batches(native, dtype):
+    from algobench.formal_f40_streaming import _count_edges, _top_two_edges, _roots, candidate_margin_arrays
+    rows = np.array([1, 1, 1, 0, 2, 0, 1, 3], dtype=dtype)
+    cols = np.array([3, 2, 0, 0, 3, 4, 4, 1], dtype=dtype)
+    values = np.array([.5, .5, .25, .75, .875, .75, 1., .25])
+
+    def state():
+        return np.zeros(5, np.int64), np.zeros(6, np.int64), np.arange(11), candidate_margin_arrays(5, 6)
+
+    expected, actual = state(), state()
+    for part in (slice(0, 2), slice(2, 2), slice(2, 5), slice(5, None)):
+        r, c, w = rows[part], cols[part], values[part]
+        _count_edges(r, c, *expected[:3], 5)
+        _top_two_edges(r, c, w, *expected[3])
+        native.observe_edges(r, c, w, *actual)
+    for a, b in zip((*actual[:2], _roots(actual[2]), *actual[3]),
+                    (*expected[:2], _roots(expected[2]), *expected[3]), strict=True):
+        np.testing.assert_array_equal(a.view(np.uint64), b.view(np.uint64))
+    with pytest.raises(ValueError, match="outside its axis"):
+        native.observe_edges(rows[:1], np.array([6], dtype=dtype), values[:1], *actual)
+
+
 @pytest.mark.parametrize('dtype',[np.int32,np.int64])
 def test_typed_csr_preserves_assignments_with_ties_sparse_axes_and_empty_rows(native,dtype):
     rng=np.random.default_rng(41239)

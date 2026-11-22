@@ -63,6 +63,31 @@ class CalibrationAssignmentLibrary:
         if self.shared_f40:
             self.library.pair_engine_error.restype = ct.c_char_p
 
+        self.library.calibration_observe_edges.argtypes = [
+            ct.c_int64, ct.c_int64, ct.c_int64, ct.c_int, *([ct.c_void_p] * 10)]
+        self.library.calibration_observe_edges.restype = ct.c_int
+
+    def observe_edges(self, rows, columns, weights, counts, degrees, parent, margins):
+        if rows.dtype not in (np.int32, np.int64) or columns.dtype not in (np.int32, np.int64):
+            raise ValueError("F40 candidate axes require signed int32 or int64 indices")
+        dtype = np.int32 if rows.dtype == columns.dtype == np.int32 else np.int64
+        rows, columns = (np.ascontiguousarray(a, dtype=dtype) for a in (rows, columns))
+        weights = np.ascontiguousarray(weights, dtype=np.float64)
+        left, right = len(counts), len(degrees)
+        if not (rows.ndim == 1 and rows.shape == columns.shape == weights.shape):
+            raise ValueError("F40 edge arrays must be aligned")
+        destinations = (counts, degrees, parent, *margins)
+        sizes = (left, right, left + right, left, left, right, right)
+        types = (np.int64,) * 3 + (np.float64,) * 4
+        if len(destinations) != len(sizes) or any(
+                a.shape != (size,) or a.dtype != kind or not a.flags.c_contiguous or not a.flags.writeable
+                for a, size, kind in zip(destinations, sizes, types)):
+            raise ValueError("F40 degree, component and margin arrays must be aligned and writable")
+        code = self.library.calibration_observe_edges(len(rows), left, right, rows.itemsize,
+            *(ct.c_void_p(a.ctypes.data) for a in (rows, columns, weights, *destinations)))
+        if code:
+            raise ValueError(self.library.calibration_assignment_error().decode("utf-8"))
+
     def solve(self,first,columns,costs,nr,nc):
         """Borrow int32 CSR storage; preserve the reference solver's float operations."""
         return self._solve('calibration_assignment', first, columns, costs, nr, nc)
