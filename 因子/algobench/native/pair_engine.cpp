@@ -24,6 +24,7 @@
 #include <thread>
 #include <tuple>
 #include <type_traits>
+#include <utility>
 #include <vector>
 
 #if defined(__x86_64__) && (defined(__GNUC__) || defined(__clang__))
@@ -2082,15 +2083,96 @@ struct PackedAssignmentRows {
     }
 };
 
-template<bool Trace = false, bool Bound = false, class Rows>
+class PackedAssignmentBounds {
+    static constexpr std::int64_t group_width = 128;
+    static constexpr std::int64_t minimum_block_edges = 16;
+
+public:
+    struct Block {
+        std::int32_t first, last, group;
+        double minimum_cost;
+    };
+
+    PackedAssignmentBounds(const PackedAssignmentRows& rows, std::int64_t nr, std::int64_t nc)
+        : offsets_(nr + 1), maximum_((nc + group_width - 1) / group_width), equal_(maximum_.size(), group_width) {
+        // This index is built after the graph builder releases its staging edges.
+        constexpr std::int64_t block_budget = (144 * 1024 * 1024) / sizeof(Block);
+        std::int64_t edges = 0;
+        for (std::int64_t i = 0; i < nr && edges / minimum_block_edges < block_budget; ++i) {
+            edges += rows.row(i).count;
+        }
+        const auto maximum_blocks = static_cast<std::size_t>(std::min(block_budget, edges / minimum_block_edges));
+        blocks_.reserve(maximum_blocks);
+        equal_.back() = (nc - 1) % group_width + 1;
+        for (std::int64_t i = 0; i < nr; ++i) {
+            const auto row = rows.row(i);
+            if (row.count > INT32_MAX) {
+                offsets_[i + 1] = blocks_.size();
+                continue;
+            }
+            for (std::int64_t first = 0, last = 0; first < row.count && blocks_.size() < maximum_blocks; first = last) {
+                const auto group = row.column(first) / group_width;
+                last = first + 1;
+                double least_cost = row.cost(first);
+                for (; last < row.count && row.column(last) / group_width == group; ++last) {
+                    least_cost = std::min(least_cost, row.cost(last));
+                }
+                if (last - first >= minimum_block_edges) {
+                    blocks_.push_back({static_cast<std::int32_t>(first), static_cast<std::int32_t>(last),
+                        static_cast<std::int32_t>(group), least_cost});
+                }
+            }
+            offsets_[i + 1] = blocks_.size();
+        }
+    }
+
+    std::span<const Block> row(std::int64_t i) const {
+        return std::span(blocks_).subspan(offsets_[i], offsets_[i + 1] - offsets_[i]);
+    }
+
+    double lower_bound(const Block& block, double offset) const {
+        return block.minimum_cost - maximum_[block.group] - offset;
+    }
+
+    void update(std::span<double> dual, std::int64_t j, double value) {
+        const auto group = j / group_width;
+        auto& maximum = maximum_[group];
+        auto& equal = equal_[group];
+        const auto previous = std::exchange(dual[j], value);
+        if (value > maximum) {
+            maximum = value;
+            equal = 1;
+        } else if (value == maximum && previous != maximum) {
+            ++equal;
+        } else if (value < maximum && previous == maximum && --equal == 0) {
+            const auto begin = group * group_width;
+            const auto end = std::min(begin + group_width, static_cast<std::int64_t>(dual.size()));
+            const auto entries = dual.subspan(begin, end - begin);
+            maximum = *std::max_element(entries.begin(), entries.end());
+            equal = std::count(entries.begin(), entries.end(), maximum);
+        }
+    }
+
+private:
+    std::vector<std::int64_t> offsets_;
+    std::vector<Block> blocks_;
+    std::vector<double> maximum_;
+    std::vector<std::int16_t> equal_;
+};
+
+template<bool Trace = false, bool Bound = false, bool Blocks = false, class Rows>
 void solve_sparse_assignment(const Rows& rows, std::int64_t nr, std::int64_t nc, std::int64_t* x) {
     static_assert(!Bound || std::is_same_v<Rows, PackedAssignmentRows>);
+    static_assert(!Blocks || Bound);
     constexpr std::uint64_t alternate_predecessor = 1, column_settled = 2;
     std::int64_t initial_edges = 0, relaxed_rows = 0, relaxed_edges = 0, settled_edges = 0;
     std::int64_t improvements = 0, new_columns = 0, scanned_frontier = 0, indexed_searches = 0, above_bound = 0;
+    std::int64_t skipped_block_edges = 0;
     std::chrono::steady_clock::time_point started;
     if constexpr (Trace) started = std::chrono::steady_clock::now();
     std::vector<double> v(nc, 0), distance(nc);
+    std::unique_ptr<PackedAssignmentBounds> block_bounds;
+    if constexpr (Blocks) block_bounds = std::make_unique<PackedAssignmentBounds>(rows, nr, nc);
     std::vector<std::uint64_t> seen(nc);
     std::vector<std::int64_t> y(nc, -1), todo(nc), lab(nc), extra_reached(nc);
     std::unique_ptr<AssignmentFrontier> frontier;
@@ -2117,6 +2199,14 @@ void solve_sparse_assignment(const Rows& rows, std::int64_t nr, std::int64_t nc,
         int wide_scans = 0;
         double minimum = std::numeric_limits<double>::infinity();
         double free_distance = std::numeric_limits<double>::infinity();
+        const auto update_dual = [&](std::int64_t last) {
+            for (auto k = last; k < nc; ++k) {
+                const auto column = todo[k];
+                const auto change = distance[column] - minimum;
+                if constexpr (Blocks) block_bounds->update(v, column, v[column] + change);
+                else v[column] += change;
+            }
+        };
         const auto initial = rows.row(i0);
         const auto initial_count = initial.size();
         if constexpr (Bound) {
@@ -2171,47 +2261,62 @@ void solve_sparse_assignment(const Rows& rows, std::int64_t nr, std::int64_t nc,
             // well, since floating-point relaxation can produce a value below its minimum.
             double bound = std::max(free_distance, minimum);
             if constexpr (Trace) ++relaxed_rows;
-            for (std::int64_t t = 0; t < reached_row.size(); ++t) {
-                if constexpr (Trace) ++relaxed_edges;
-                const auto j = reached_row.column(t);
-                const auto visit = seen[j];
-                if ((visit & ~alternate_predecessor) == settled_visit) {
-                    if constexpr (Trace) ++settled_edges;
-                    continue;
-                }
-                const auto value = reached_row.cost(t) - v[j] - offset;
-                if constexpr (Bound) {
-                    if (value > bound) {
-                        if constexpr (Trace) ++above_bound;
+            const auto relax = [&](std::int64_t first, std::int64_t end) {
+                for (auto t = first; t < end; ++t) {
+                    if constexpr (Trace) ++relaxed_edges;
+                    const auto j = reached_row.column(t);
+                    const auto visit = seen[j];
+                    if ((visit & ~alternate_predecessor) == settled_visit) {
+                        if constexpr (Trace) ++settled_edges;
                         continue;
                     }
-                }
-                const auto known = (visit >> 2) == epoch;
-                const auto old = known ? distance[j] : std::numeric_limits<double>::infinity();
-                if (value < old) {
-                    if constexpr (Trace) { ++improvements; new_columns += !known; }
+                    const auto value = reached_row.cost(t) - v[j] - offset;
                     if constexpr (Bound) {
-                        if (value < free_distance && y[j] == -1) {
-                            free_distance = value;
-                            bound = std::max(free_distance, minimum);
+                        if (value > bound) {
+                            if constexpr (Trace) ++above_bound;
+                            continue;
                         }
                     }
-                    if (!known) extra_reached[extra_count++] = j;
-                    distance[j] = value; seen[j] = initial_visit | alternate_predecessor; lab[j] = i;
-                    if (indexed) frontier->decrease(j);
-                    if (value == minimum) {
-                        if (y[j] == -1) {
-                            for (auto k = last; k < nc; ++k) {
-                                const auto column = todo[k];
-                                v[column] += distance[column] - minimum;
+                    const auto known = (visit >> 2) == epoch;
+                    const auto old = known ? distance[j] : std::numeric_limits<double>::infinity();
+                    if (value < old) {
+                        if constexpr (Trace) { ++improvements; new_columns += !known; }
+                        if constexpr (Bound) {
+                            if (value < free_distance && y[j] == -1) {
+                                free_distance = value;
+                                bound = std::max(free_distance, minimum);
                             }
-                            assign(j, i0); finished = true; break;
                         }
-                        todo[++head] = j;
-                        seen[j] |= column_settled;
+                        if (!known) extra_reached[extra_count++] = j;
+                        distance[j] = value; seen[j] = initial_visit | alternate_predecessor; lab[j] = i;
+                        if (indexed) frontier->decrease(j);
+                        if (value == minimum) {
+                            if (y[j] == -1) {
+                                update_dual(last);
+                                assign(j, i0);
+                                return true;
+                            }
+                            todo[++head] = j;
+                            seen[j] |= column_settled;
+                        }
                     }
+                }
+                return false;
+            };
+            std::int64_t first = 0;
+            if constexpr (Blocks) {
+                for (const auto& block : block_bounds->row(i)) {
+                    if (first < block.first && relax(first, block.first)) { finished = true; break; }
+                    if (block_bounds->lower_bound(block, offset) > bound) {
+                        if constexpr (Trace) skipped_block_edges += block.last - block.first;
+                    } else if (relax(block.first, block.last)) {
+                        finished = true;
+                        break;
+                    }
+                    first = block.last;
                 }
             }
+            if (!finished) finished = relax(first, reached_row.size());
             if (finished) break;
             if (head == -1) {
                 minimum = std::numeric_limits<double>::infinity(); last = tail + 1;
@@ -2256,10 +2361,7 @@ void solve_sparse_assignment(const Rows& rows, std::int64_t nr, std::int64_t nc,
                 for (std::int64_t position = 0; position <= head; ++position) {
                     const auto j = todo[position];
                     if (y[j] == -1) {
-                        for (auto k = last; k < nc; ++k) {
-                            const auto column = todo[k];
-                            v[column] += distance[column] - minimum;
-                        }
+                        update_dual(last);
                         assign(j, i0); finished = true; break;
                     }
                     seen[j] |= column_settled;
@@ -2273,9 +2375,10 @@ void solve_sparse_assignment(const Rows& rows, std::int64_t nr, std::int64_t nc,
         std::fprintf(stderr, "SZSE344_PACKED_ASSIGNMENT rows=%" PRId64 " cols=%" PRId64 " seconds=%.6f"
             " initial_edges=%" PRId64 " relaxed_rows=%" PRId64 " relaxed_edges=%" PRId64
             " settled_edges=%" PRId64 " improvements=%" PRId64 " new_columns=%" PRId64
-            " scanned_frontier=%" PRId64 " indexed_searches=%" PRId64 " above_bound=%" PRId64 "\n",
+            " scanned_frontier=%" PRId64 " indexed_searches=%" PRId64 " above_bound=%" PRId64
+            " skipped_block_edges=%" PRId64 "\n",
             nr, nc, elapsed, initial_edges, relaxed_rows, relaxed_edges, settled_edges,
-            improvements, new_columns, scanned_frontier, indexed_searches, above_bound);
+            improvements, new_columns, scanned_frontier, indexed_searches, above_bound, skipped_block_edges);
     }
 }
 
@@ -3392,16 +3495,19 @@ int pair_sparse_assignment_packed(std::int64_t nr, std::int64_t real_columns, co
             throw std::invalid_argument("invalid packed assignment axes");
         }
         const PackedAssignmentRows rows{left, offsets, static_cast<const std::byte*>(edges), real_columns, penalty};
-        constexpr std::int64_t bound_edge_threshold = 32'000'000;
+        constexpr std::int64_t bound_edge_threshold = 32'000'000, block_edge_threshold = 128'000'000;
         std::int64_t inspected_edges = 0;
         if (nr >= 4096) {
-            for (std::int64_t row = 0; row < nr && inspected_edges < bound_edge_threshold; ++row) {
+            for (std::int64_t row = 0; row < nr && inspected_edges < block_edge_threshold; ++row) {
                 inspected_edges += offsets[left[row] + 1] - offsets[left[row]];
             }
         }
         const auto columns = real_columns + nr;
         const bool trace = nr >= 4096 && std::getenv("SIRUI_SZSE344_TRACE_ASSIGNMENT");
-        if (inspected_edges >= bound_edge_threshold) {
+        if (inspected_edges >= block_edge_threshold) {
+            if (trace) solve_sparse_assignment<true, true, true>(rows, nr, columns, x);
+            else solve_sparse_assignment<false, true, true>(rows, nr, columns, x);
+        } else if (inspected_edges >= bound_edge_threshold) {
             if (trace) solve_sparse_assignment<true, true>(rows, nr, columns, x);
             else solve_sparse_assignment<false, true>(rows, nr, columns, x);
         } else if (trace) {
