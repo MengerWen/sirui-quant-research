@@ -2,8 +2,11 @@
 
 #include <algorithm>
 #include <cmath>
+#include <cstdlib>
+#include <iostream>
 #include <optional>
 #include <stdexcept>
+#include <syncstream>
 #include <tuple>
 
 #ifdef SZSE344_OPENING_CANDIDATES
@@ -103,6 +106,17 @@ std::vector<F40Episode> opening_f40_episodes(std::span<const Event> events, cons
 }
 
 #ifdef SZSE344_OPENING_CANDIDATES
+namespace {
+std::pair<std::int64_t, std::int64_t> clip_f40_sequence_range(std::span<const double> sequences,
+    std::int64_t begin, std::int64_t end, double episode_sequence, double maximum_gap) {
+    const auto stop = sequences.begin() + end;
+    const auto first = std::upper_bound(sequences.begin() + begin, stop, episode_sequence);
+    const auto last = std::partition_point(first, stop,
+        [&](double sequence) { return sequence - episode_sequence <= maximum_gap; });
+    return {first - sequences.begin(), last - sequences.begin()};
+}
+}  // namespace
+
 std::array<F40CandidateScan, 2> visit_f40_positions(std::span<const Event> events, const ReplayPlan& plan,
     std::int64_t day, std::span<const F40Episode> episodes, const F40CandidateOptions& options,
     const F40PositionVisitor& visitor) {
@@ -142,6 +156,8 @@ std::array<F40CandidateScan, 2> visit_f40_positions(std::span<const Event> event
         options.wall_scale, options.event_scale, options.price_scale, options.quantity_scale,
         -bounded_price / options.price_scale};
     std::array<F40CandidateScan, 2> result{};
+    const bool trace = std::getenv("SIRUI_SZSE344_TRACE_STAGES") != nullptr;
+    std::int64_t untrimmed_count = 0, trimmed_count = 0;
     constexpr std::int64_t tile = 250000;
     std::vector<std::int64_t> output_episode(tile), output_order(tile);
     std::vector<double> base(tile), ratio(tile);
@@ -166,6 +182,7 @@ std::array<F40CandidateScan, 2> visit_f40_positions(std::span<const Event> event
                 ? order.initial_quantity : submit.quantity;
             floats[2].push_back(static_cast<double>(quantity));
         }
+        const bool monotone_sequences = std::is_sorted(floats[0].begin(), floats[0].end());
         std::int64_t total = 0;
         for (auto i : ids) {
             const auto& episode = episodes[i];
@@ -173,15 +190,24 @@ std::array<F40CandidateScan, 2> visit_f40_positions(std::span<const Event> event
             const auto latest = end > INT64_MAX - options.wall_ns ? INT64_MAX : end + options.wall_ns;
             const auto first = std::upper_bound(order_time.begin(), order_time.end(), end);
             const auto last = std::upper_bound(first, order_time.end(), latest);
-            starts.push_back(first-order_time.begin());
-            stops.push_back(last-order_time.begin());
+            auto begin_index = first - order_time.begin();
+            auto end_index = last - order_time.begin();
+            if (trace) untrimmed_count += end_index - begin_index;
+            if (monotone_sequences && end_index - begin_index >= 64) {
+                const auto episode_sequence = static_cast<double>(episode.end_sequence);
+                std::tie(begin_index, end_index) = clip_f40_sequence_range(floats[0], begin_index, end_index,
+                    episode_sequence, params[1]);
+            }
+            starts.push_back(begin_index);
+            stops.push_back(end_index);
             end_sequence.push_back(episode.end_sequence);
             end_time.push_back(end);
             floats[4].push_back(static_cast<double>(episode.price));
             floats[5].push_back(episode.consumed);
-            total += last-first;
+            total += end_index - begin_index;
             cumulative.push_back(total);
         }
+        if (trace) trimmed_count += total;
         const std::array<const std::int64_t*, 5> integers{
             starts.data(), stops.data(), end_sequence.data(), order_time.data(), end_time.data()};
         std::array<const double*, 6> values;
@@ -209,6 +235,9 @@ std::array<F40CandidateScan, 2> visit_f40_positions(std::span<const Event> event
                 visitor(side == 0 ? Side::buy : Side::sell, ids[output_episode[row]], selected[output_order[row]], base[row]);
             }
         }
+    }
+    if (trace) {
+        std::osyncstream(std::clog) << "SZSE344_F40_SEQUENCE_WINDOW " << untrimmed_count << ' ' << trimmed_count << std::endl;
     }
     return result;
 }
