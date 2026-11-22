@@ -400,12 +400,12 @@ def _accepted_day(row, receipt, inputs, identity, compatibility_declaration):
 
 
 def _write_manifest(
-    *, output_root: Path, dates: Sequence[str], selected_dates_sha256: str, rows_by_date: Mapping[str, Mapping[str, object]]
+    *, output_root: Path, dates: Sequence[str], selected_dates_sha256: str, rows_by_date: Mapping[str, Mapping[str, object]], interval_scope=None
 ) -> dict[str, object]:
     completed = [day for day in dates if day in rows_by_date]
     manifest = {
         "schema_version": SELECTED_MANIFEST_SCHEMA_VERSION,
-        "calibration_scope": calibration_scope(len(dates)),
+        "calibration_scope": interval_scope or calibration_scope(len(dates)),
         "selected_dates_sha256": selected_dates_sha256,
         "selected_date_count": len(dates),
         "completed_date_count": len(completed),
@@ -597,7 +597,7 @@ def _priority_codes_from_completed(output_root, day, completed_dates):
 
 
 def _run_child(
-    *, config_path: Path, day: str, child_root: Path, scratch_day: Path, revision: str, log_path: Path, kernel_bundle=None, reuse_depth_root=None, daily_output_root=None, cancel_event=None, priority_codes=None, source_complete=None
+    *, config_path: Path, day: str, child_root: Path, scratch_day: Path, revision: str, log_path: Path, kernel_bundle=None, reuse_depth_root=None, daily_output_root=None, cancel_event=None, priority_codes=None, source_complete=None, bounded_kernel_sha256=None
 ) -> float:
     command = [
         sys.executable,
@@ -619,6 +619,8 @@ def _run_child(
     ]
     if kernel_bundle is not None:
         command.extend(["--kernel-bundle", str(kernel_bundle)])
+    if bounded_kernel_sha256 is not None:
+        command.extend(["--bounded-kernel-sha256", bounded_kernel_sha256])
     if reuse_depth_root is not None:
         command.extend(["--reuse-depth-root", str(reuse_depth_root)])
     if daily_output_root is not None:
@@ -814,6 +816,7 @@ def _summarize_run(
     wall_seconds: float,
     reused_dates: Sequence[str],
     daily_source_root: Path | None = None,
+    interval_scope=None,
 ) -> dict[str, object]:
     summaries = [
         _load_mapping(
@@ -837,7 +840,7 @@ def _summarize_run(
         "status": "complete",
         "business_exit_code": 0,
         "business_revision": revision,
-        "calibration_scope": calibration_scope(len(dates)),
+        "calibration_scope": interval_scope or calibration_scope(len(dates)),
         "selected_dates_sha256": selected_dates_sha256,
         "completed_date_count": len(dates),
         "completed_dates": list(dates),
@@ -881,6 +884,25 @@ def _summarize_run(
     return summary
 
 
+def validate_bounded_destination(args):
+    from _factor_speed_storage import SZSE_TRIAL
+    root = Path("/home/wenjie/hdd-store/outputs/sirui") / SZSE_TRIAL
+    output = args.output_root.resolve()
+    kernel = args.kernel_bundle.resolve() if args.kernel_bundle else None
+    if (kernel is None or root not in kernel.parents or root not in output.parents
+            or kernel.parent == output or kernel.parent in output.parents or output in kernel.parents):
+        raise ValueError("bounded structural collection needs its interval kernel and a separate trial output")
+    from build_open5m_runtime_parameters import read_document
+    stored = read_document(output / "run_identity.json", optional=True)
+    previous = stored[0] if stored else None
+    if previous is not None:
+        expected = dict(timing_only=True, bounded_kernel_sha256=args.bounded_kernel_sha256,
+                        business_revision=args.expected_revision, config_sha256=_sha256_file(args.config),
+                        selected_dates_sha256=args.expected_dates_sha256)
+        if any(previous.get(k) != v for k, v in expected.items()):
+            raise ValueError("bounded resume requires the original dates, configuration, kernel and revision")
+
+
 def run(args: argparse.Namespace) -> int:
     started = time.perf_counter()
     output_root = args.output_root.resolve()
@@ -909,9 +931,21 @@ def run(args: argparse.Namespace) -> int:
         expected_sha256=args.expected_dates_sha256,
         expected_count=args.expected_date_count,
     )
-    validate_date_inventory(args.expected_date_count, args.expected_dates_sha256)
+    bounded_kernel = None
     collection_date = getattr(args, "collection_only_date", None) or (
         tuple(args.collection_only_dates) if getattr(args, "collection_only_dates", None) else None)
+    if getattr(args, "bounded_kernel_sha256", None):
+        from algobench.formal_runtime_corrected344 import validate_trial_cohort
+        validate_bounded_destination(args)
+        if (collection_date is not None or getattr(args, "stop_after_collection", False)
+                or immutable_source is not None or getattr(args, "accepted_resume_proof", None)):
+            raise ValueError("bounded structural calibration requires a complete interval from its own daily receipts")
+        bounded_kernel = _load_mapping(args.kernel_bundle, "bounded kernel")
+        validate_trial_cohort(bounded_kernel, dates, args.expected_dates_sha256)
+    else:
+        validate_date_inventory(args.expected_date_count, args.expected_dates_sha256)
+    from algobench.formal_runtime_corrected344 import BOUNDED_EVALUATION
+    scope_kwargs = {"interval_scope": BOUNDED_EVALUATION} if bounded_kernel is not None else {}
     if collection_date is not None and (immutable_source is not None or f40_reuse_roots):
         raise ValueError("collection benchmark cannot reuse completed dates")
     run_dates = collection_dates(dates, collection_date)
@@ -943,7 +977,10 @@ def run(args: argparse.Namespace) -> int:
     validate_collection_resources(raw_config, getattr(args, "collection_day_concurrency", 1))
     if getattr(args, "reuse_depth_root", None) is not None:
         day_runner.validate_depth_reuse_source(args.reuse_depth_root)
-    _, kernel_identity = day_runner.load_calibration_kernels(getattr(args, "kernel_bundle", None))
+    bounded_args = (dict(bounded_sha256=args.bounded_kernel_sha256, day=dates[0])
+                    if bounded_kernel is not None else {})
+    initial_parameters, kernel_identity = day_runner.load_calibration_kernels(
+        getattr(args, "kernel_bundle", None), **bounded_args)
     if kernel_identity and kernel_identity.get("parameter_table") and collection_date is None:
         if getattr(args, "r19_runtime", None) is None:
             raise ValueError("grouped full-period calibration requires the frozen R19 runtime")
@@ -970,7 +1007,7 @@ def run(args: argparse.Namespace) -> int:
             if kernel_identity is None:
                 raise ValueError("corrected 344 requires its current frozen six kernels")
             from algobench.formal_runtime_corrected344 import validate_replay_receipts
-            if accepted_rows is None:
+            if accepted_rows is None and bounded_kernel is None:
                 validate_replay_receipts(_load_mapping(Path(args.kernel_bundle), "kernel calibration"))
     cfg, calendar = _load_context(config_path, dates)
     if not set(dates).issubset(calendar):
@@ -991,6 +1028,7 @@ def run(args: argparse.Namespace) -> int:
             "selected_dates": list(dates),
             "collection_only_date": collection_date,
             "execution_dates": list(run_dates),
+            **({"bounded_kernel_sha256": args.bounded_kernel_sha256, "timing_only": True} if bounded_kernel is not None else {}),
             "immutable_source_root": str(immutable_source) if immutable_source is not None else None,
             "immutable_f40_reuse_roots": [str(path) for path in f40_reuse_roots],
             "formal_calendar_date_count_between_bounds": len(calendar),
@@ -1056,7 +1094,7 @@ def run(args: argparse.Namespace) -> int:
                 _safe_remove_tree(date_root, allowed_root=output_root)
     if rows_by_date:
         _write_manifest(output_root=output_root, dates=dates,
-            selected_dates_sha256=args.expected_dates_sha256, rows_by_date=rows_by_date)
+            selected_dates_sha256=args.expected_dates_sha256, rows_by_date=rows_by_date, **scope_kwargs)
         _write_progress(path=args.progress_path.absolute(), dates=dates,
             rows_by_date=rows_by_date, phase="resume_validation_complete", reused_dates=reused_dates)
 
@@ -1104,6 +1142,7 @@ def run(args: argparse.Namespace) -> int:
                     reuse_depth_root=getattr(args, "reuse_depth_root", None),
                     daily_output_root=None if staged_t1 else output_root,
                     priority_codes=priority_codes,
+                    **({"bounded_kernel_sha256": args.bounded_kernel_sha256} if bounded_kernel is not None else {}),
                     **({"cancel_event": cancel_event} if cancel_event is not None else {}),
                     **({'source_complete': source_complete} if source_complete is not None else {}),
                 )
@@ -1170,7 +1209,7 @@ def run(args: argparse.Namespace) -> int:
             rows_by_date[day] = row
             scratch_peak = max(scratch_peak, scratch_bytes)
             _write_manifest(output_root=output_root, dates=dates,
-                selected_dates_sha256=args.expected_dates_sha256, rows_by_date=rows_by_date)
+                selected_dates_sha256=args.expected_dates_sha256, rows_by_date=rows_by_date, **scope_kwargs)
             atomic_write_json(output_root / "daily_evidence" / f"date={day}" / "collection_timing.json", {
                 "date": day, "child_command_wall_seconds": child_command_seconds,
                 "collection_and_publication_wall_seconds": time.perf_counter() - collection_started,
@@ -1233,7 +1272,7 @@ def run(args: argparse.Namespace) -> int:
         output_root=output_root,
         dates=dates,
         selected_dates_sha256=args.expected_dates_sha256,
-        rows_by_date=rows_by_date,
+        rows_by_date=rows_by_date, **scope_kwargs,
     )
     if int(manifest["completed_date_count"]) != len(dates):
         raise RuntimeError("selected-date cumulative manifest is incomplete")
@@ -1261,7 +1300,7 @@ def run(args: argparse.Namespace) -> int:
             dates_sha256=args.expected_dates_sha256, workers=getattr(args, "f40_workers", 2),
             day_concurrency=getattr(args, "f40_day_concurrency", 1), progress_path=args.progress_path.absolute(),
             component_workers=getattr(args, "f40_component_workers", 1),
-            initial_parameters=day_runner.load_calibration_kernels(getattr(args, "kernel_bundle", None))[0],
+            initial_parameters=initial_parameters,
             source_root=immutable_source, reuse_root=immutable_source, reuse_roots=f40_reuse_roots,
             stage_admission=stage_admission)
     f40_seconds = time.perf_counter() - f40_started
@@ -1273,6 +1312,7 @@ def run(args: argparse.Namespace) -> int:
         expected_dates_sha256=args.expected_dates_sha256,
         compatibility_declaration=compatibility_declaration,
         target_calculation_contract_hash=next(iter(expected_by_date.values()))[0]['calculation_contract_hash'],
+        **({"bounded_kernel": bounded_kernel} if bounded_kernel is not None else {}),
         r19_runtime=(args.r19_runtime if kernel_identity and kernel_identity.get("parameter_table") else None),
         active_groups=(tuple(raw_config["structural_calibration"]["parameter_groups"])
                        if raw_config["structural_calibration"].get("feature_scope_identity") else None),
@@ -1297,7 +1337,7 @@ def run(args: argparse.Namespace) -> int:
         selected_dates_sha256=args.expected_dates_sha256,
         wall_seconds=wall_seconds,
         reused_dates=reused_dates,
-        daily_source_root=immutable_source,
+        daily_source_root=immutable_source, **scope_kwargs,
     )
     summary["scratch_peak_bytes"] = scratch_peak
     summary["f40_stages_wall_seconds"] = f40_seconds
@@ -1327,6 +1367,32 @@ def collection_dates(dates: Sequence[str], selected: str | Sequence[str] | None)
 
 
 def publish_runtime(args):
+    if getattr(args, "bounded_kernel_sha256", None):
+        from algobench.formal_evaluation_specs import load_formal_evaluation_specs
+        from algobench.formal_runtime_corrected344 import build_runtime_parameters_corrected344, validate_bounded_runtime
+        from build_open5m_runtime_parameters import read_document
+        kernel, digest = read_document(args.kernel_bundle)
+        if digest != args.bounded_kernel_sha256:
+            raise ValueError("frozen interval kernel changed after structural collection")
+        path = args.output_root / "calibration_bundle.json"
+        structural, structural_digest = read_document(path)
+        sources = dict(kernel=dict(path=str(args.kernel_bundle.resolve()), sha256=digest),
+                       structural=dict(path=str(path.resolve()), sha256=structural_digest))
+        specs = load_formal_evaluation_specs(REPO_ROOT / "因子/algobench/configs/formal_evaluation_intraday_open5m_2025_2026h1_v1.yaml")
+        window = specs.factor_windows["open5m_v1"]
+        runtime = build_runtime_parameters_corrected344(kernel, structural, source_files=sources,
+                                                        window_spec=window, bounded=True)
+        output = args.output_root / "BOUNDED_RUNTIME_PARAMETERS.json"
+        existing = read_document(output, optional=True)
+        if existing is None:
+            atomic_write_json(output, runtime)
+        elif existing[0] != runtime:
+            raise ValueError("completed bounded runtime differs from the same run's frozen inputs")
+        restored, _ = read_document(output)
+        if runtime != restored:
+            raise ValueError("bounded runtime persistent readback differs")
+        validate_bounded_runtime(restored, window_spec=window)
+        return output
     _, identity = day_runner.load_calibration_kernels(args.kernel_bundle)
     reference = identity.get("parameter_table") if identity else None
     if reference:
@@ -1349,6 +1415,7 @@ def parse_args(argv: Sequence[str] | None = None) -> argparse.Namespace:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--config", type=Path, required=True)
     parser.add_argument("--kernel-bundle", type=Path)
+    parser.add_argument("--bounded-kernel-sha256", help="run all eight structural groups for the exact signed kernel interval")
     parser.add_argument("--r19-runtime", type=Path, help="Hash-checked R19 source for grouped v2 parameter delivery")
     parser.add_argument("--reuse-depth-root", type=Path)
     parser.add_argument("--reuse-completed-root", type=Path, help="Read complete day packs and compatible F40 stages from an immutable source")
@@ -1384,10 +1451,13 @@ def parse_args(argv: Sequence[str] | None = None) -> argparse.Namespace:
         parser.error("F40 workers times component workers must be between 1 and 16")
     if args.max_day_attempts < 1:
         parser.error("--max-day-attempts must be positive")
-    try:
-        validate_date_inventory(args.expected_date_count, args.expected_dates_sha256)
-    except ValueError as exc:
-        parser.error(str(exc))
+    if args.bounded_kernel_sha256 is None:
+        try:
+            validate_date_inventory(args.expected_date_count, args.expected_dates_sha256)
+        except ValueError as exc:
+            parser.error(str(exc))
+    elif args.kernel_bundle is None or not 1 <= args.expected_date_count <= 5:
+        parser.error("bounded structural calibration requires its kernel file and one to five dates")
     return args
 
 
@@ -1397,6 +1467,9 @@ def main(argv: Sequence[str] | None = None) -> int:
     collection_only = args.collection_only_date is not None or args.collection_only_dates is not None or args.stop_after_collection
     result = {"schema_version": "open5m-selected-collection-result-v1" if collection_only else "open5m-frozen-parameter-delivery-v1", "business_revision": args.expected_revision,
         "passed": False, "selected_date_count": args.expected_date_count}
+    if args.bounded_kernel_sha256:
+        validate_bounded_destination(args)
+        result.update(schema_version="open5m-xshe-bounded-delivery-v1", timing_only=True)
     try:
         code = run(args)
         if args.kernel_bundle is not None and not collection_only:

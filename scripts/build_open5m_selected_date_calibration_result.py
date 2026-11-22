@@ -517,6 +517,7 @@ def build_selected_date_bundle(
     r19_runtime: Path | None = None,
     active_groups: Sequence[str] | None = None,
     structural_only: bool = False,
+    bounded_kernel=None,
     compatibility_declaration=None,
     target_calculation_contract_hash=None,
 ) -> tuple[dict[str, object], dict[str, object]]:
@@ -531,6 +532,11 @@ def build_selected_date_bundle(
         if not corrected:
             raise ValueError('core structural freeze requires corrected 344 provenance')
         support_ids = tuple(name for name in support_ids if not name.startswith(('f40.', 'lambda40.')))
+    if bounded_kernel is not None:
+        from algobench.formal_runtime_corrected344 import validate_trial_cohort
+        if group_ids != CORRECTED344_GROUPS or benchmark_only or structural_only or not corrected:
+            raise ValueError("bounded structural calibration requires all eight groups and four F40 stages")
+        validate_trial_cohort(bounded_kernel, expected_dates, expected_dates_sha256)
     expected_scope = None
     if corrected:
         from algobench.formal_corrected344_manifest import load_corrected344_manifest, CURRENT_METHOD_SCOPE
@@ -538,7 +544,7 @@ def build_selected_date_bundle(
         expected_scope = {key: scope[key] for key in ("content_sha256", "feature_manifest_sha256", "dependency_inventory_sha256")}
         if r19_runtime is not None:
             raise ValueError("corrected 344 active groups cannot reuse R19")
-        if not benchmark_only and (len(expected_dates) != 601 or expected_dates_sha256 != FULL_DATES_SHA256):
+        if bounded_kernel is None and not benchmark_only and (len(expected_dates) != 601 or expected_dates_sha256 != FULL_DATES_SHA256):
             raise ValueError("corrected 344 requires all active groups over the exact 601 dates")
     root = output_root.resolve()
     reused_groups, reused_source = {}, None
@@ -994,6 +1000,15 @@ def build_selected_date_bundle(
             raise ValueError('structural dates used different source gap registries')
         if registries:
             bundle['source_gap_registry_sha256'] = registries.pop()
+        if bounded_kernel is not None:
+            from algobench.formal_runtime_corrected344 import (
+                BOUNDED_STRUCTURAL_SCHEMA, BOUNDED_EVALUATION, bounded_structural_binding)
+            bundle.update(schema_version=BOUNDED_STRUCTURAL_SCHEMA, timing_only=True,
+                          evaluation_kind=BOUNDED_EVALUATION, calibration_scope=BOUNDED_EVALUATION,
+                          source_period=[expected_dates[0], expected_dates[-1]])
+            for source in bundle["group_sources"].values():
+                source["source"] = "corrected_replay_interval_estimate"
+            bounded_structural_binding(bundle, bounded_kernel)
         if structural_only:
             bundle.update(schema_version='open5m-structural-calibration-corrected-344-core-bundle-v1',
                 parameter_validation_scope='six_core_structural_groups_f40_pending')

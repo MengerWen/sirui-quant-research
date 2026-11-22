@@ -123,6 +123,52 @@ def test_interval_kernel_binds_only_its_verified_days(corrected_runtime, tmp_pat
         validate_trial_dates([days[0], days[2]], calendar)
 
 
+def test_bounded_eight_group_delivery_verifies_sources_and_full_runtime_rejects_it(corrected_runtime, tmp_path):
+    from algobench import formal_runtime_corrected344 as runtime
+    from algobench.formal_structural_binding import structural_content_hash
+    from algobench.formal_runtime_v2 import validate_runtime_document
+
+    full, window = corrected_runtime
+    kernel = deepcopy(full["kernel_calibration"])
+    calendar = kernel["dates"]
+    dates = calendar[4:7]
+    digest = hashlib.sha256(("\n".join(dates) + "\n").encode()).hexdigest()
+    def source(name, value):
+        path = tmp_path / name
+        data = json.dumps(value).encode()
+        path.write_bytes(data)
+        return dict(path=str(path), sha256=hashlib.sha256(data).hexdigest())
+    def subset(bundle):
+        return {day: bundle["daily_replay_receipts"][day] for day in dates}
+
+    kernel.update(schema_version=runtime.BOUNDED_KERNEL_SCHEMA, timing_only=True, dates=dates,
+                  full_calendar=calendar, evaluation_kind=runtime.BOUNDED_EVALUATION,
+                  daily_replay_receipts=subset(kernel))
+    kernel["bundle_sha256"] = structural_content_hash({k:v for k,v in kernel.items() if k != "bundle_sha256"})
+    kernel_source = source("trial_kernel.json", kernel)
+    structural = deepcopy(full["structural_calibration"])
+    structural.update(schema_version=runtime.BOUNDED_STRUCTURAL_SCHEMA, timing_only=True, dates=dates,
+                      selected_dates_sha256=digest, selected_date_count=len(dates),
+                      evaluation_kind=runtime.BOUNDED_EVALUATION, daily_replay_receipts=subset(structural),
+                      kernel_source={**kernel_source, "timing_only": True})
+    for group in structural["group_sources"].values():
+        group.update(source="corrected_replay_interval_estimate", dates=dates, dates_sha256=digest)
+    sources = dict(kernel=kernel_source, structural=source("trial_structural.json", structural))
+    result = runtime.build_runtime_parameters_corrected344(kernel, structural, window_spec=window,
+                                                          source_files=sources, bounded=True)
+    assert result["calibration"]["structural_date_count"] == len(dates)
+    assert runtime.validate_bounded_runtime(result, window_spec=window).config_hash == result["candidate_gate_config_hash"]
+    with pytest.raises(ValueError):
+        validate_runtime_document(result)
+    with pytest.raises(ValueError):
+        runtime.bounded_structural_binding(full["structural_calibration"], kernel)
+    with pytest.raises(ValueError):
+        runtime.validate_trial_cohort(kernel, dates[::-1], digest)
+    Path(kernel_source["path"]).write_text("{}", encoding="utf-8")
+    with pytest.raises(ValueError, match="source file content differs"):
+        runtime.validate_bounded_runtime(result, window_spec=window)
+
+
 def test_current_eight_group_runtime_resolves_only_consumed_scales(corrected_runtime, tmp_path):
     from algobench.formal_runtime_v2 import validate_runtime_document, current_replay_parameter_binding
     from algobench.formal_structural_binding import validate_structural_binding, resolve_stock_structural_scales, validate_runtime_parameters

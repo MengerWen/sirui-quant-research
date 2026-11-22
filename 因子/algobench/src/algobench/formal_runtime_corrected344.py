@@ -26,6 +26,9 @@ T1_RUNTIME_SCHEMA = "formal_open5m_runtime_parameters_corrected_344_v2"
 T1_STRUCTURAL_SCHEMA = "open5m-structural-calibration-corrected-344-bundle-v2"
 RUNTIME_SCHEMAS = (RUNTIME_SCHEMA, T1_RUNTIME_SCHEMA)
 BOUNDED_KERNEL_SCHEMA = "open5m-xshe-bounded-kernel-v1"
+BOUNDED_STRUCTURAL_SCHEMA = "open5m-xshe-bounded-structural-v1"
+BOUNDED_RUNTIME_SCHEMA = "open5m-xshe-bounded-runtime-v1"
+BOUNDED_EVALUATION = "bounded_interval_observational"
 _VALIDATED_RUNTIME = OrderedDict()
 _VALIDATION_LOCK = RLock()
 _SOURCE_TRACE = ContextVar('corrected344_validation_source_trace', default=None)
@@ -61,8 +64,15 @@ def validate_bounded_kernel(bundle):
         raise ValueError("invalid bounded kernel identity")
     dates = bundle.get("dates")
     validate_trial_dates(dates, bundle.get("full_calendar"))
-    _validate_replay_receipts(bundle, dates, None, "bounded_interval_observational")
+    _validate_replay_receipts(bundle, dates, None, BOUNDED_EVALUATION)
     return kernel_scale_values(bundle)
+
+
+def validate_trial_cohort(kernel, dates, date_file_sha256):
+    validate_bounded_kernel(kernel)
+    expected = hashlib.sha256(("\n".join(dates) + "\n").encode()).hexdigest()
+    if kernel["dates"] != list(dates) or date_file_sha256 != expected:
+        raise ValueError("structural interval must match the exact dates of its frozen kernel")
 
 
 def validate_replay_receipts(bundle, *, expected_scope=None):
@@ -175,17 +185,38 @@ def corrected344_structural_binding(bundle):
         from .formal_t1_structural_binding import validate_t1_composite
         validate_t1_composite(bundle)
         return dict(bundle=deepcopy(bundle), content_sha256=structural_content_hash(bundle), benchmark_only=False)
-    groups = bundle.get("parameter_groups", {})
-    if (bundle.get("schema_version") != STRUCTURAL_SCHEMA or set(groups) != set(CORRECTED344_GROUPS)
-            or bundle.get("active_parameter_groups") != list(CORRECTED344_GROUPS)):
+    if bundle.get("schema_version") != STRUCTURAL_SCHEMA:
         raise ValueError("corrected 344 requires exactly eight active structural groups")
     validate_replay_receipts(bundle)
-    if (bundle.get("selected_date_count") != 601 or bundle.get("selected_dates_sha256") != FULL_DATES_SHA256
+    return _eight_group_binding(bundle, 601, FULL_DATES_SHA256, "full_period_observational",
+                               "corrected_replay_full_period_estimate")
+
+
+def bounded_structural_binding(bundle, kernel):
+    if bundle.get("schema_version") != BOUNDED_STRUCTURAL_SCHEMA or bundle.get("timing_only") is not True:
+        raise ValueError("bounded structural calibration requires its trial schema")
+    dates, digest = bundle.get("dates"), bundle.get("selected_dates_sha256")
+    if dates != kernel.get("dates"):
+        raise ValueError("bounded structural and kernel dates differ")
+    validate_trial_cohort(kernel, dates, digest)
+    _validate_replay_receipts(bundle, dates, None, BOUNDED_EVALUATION)
+    source = bundle.get("kernel_source") or {}
+    if source.get("timing_only") is not True or read_verified_parameter_source(source) != kernel:
+        raise ValueError("structural calibration used a different bounded kernel")
+    return _eight_group_binding(bundle, len(dates), digest, BOUNDED_EVALUATION, "corrected_replay_interval_estimate")
+
+
+def _eight_group_binding(bundle, count, digest, evaluation, group_source):
+    groups = bundle.get("parameter_groups", {})
+    if (set(groups) != set(CORRECTED344_GROUPS)
+            or bundle.get("active_parameter_groups") != list(CORRECTED344_GROUPS)):
+        raise ValueError("corrected 344 requires exactly eight active structural groups")
+    if (bundle.get("selected_date_count") != count or bundle.get("selected_dates_sha256") != digest
             or bundle.get("calibration_status") != "complete" or not bundle.get("f40_staged_content_sha256")
             or bundle.get("factor_bank_parameter_conformance") is not True or not bundle.get("kernel_source")
             or bundle.get("input_policy", {}).get("labels_or_returns_read") is not False
             or groups["f40_matching_gates"]["values"].get("merge_rounds") != 1
-            or bundle.get("evaluation_kind") != "full_period_observational"):
+            or bundle.get("evaluation_kind") != evaluation):
         raise ValueError("corrected 344 structural calibration is incomplete")
     if (bundle.get("parameter_contracts") != {name: PARAMETER_CONTRACTS[name] for name in CORRECTED344_GROUPS}
             or bundle.get("execution_contract") != PARAMETER_EXECUTION_CONTRACT):
@@ -194,12 +225,12 @@ def corrected344_structural_binding(bundle):
     if set(sources) != set(CORRECTED344_GROUPS):
         raise ValueError("corrected 344 active group sources are incomplete")
     for name, source in sources.items():
-        if (source.get("source") != "corrected_replay_full_period_estimate"
-                or source.get("dates") != bundle["dates"] or source.get("dates_sha256") != FULL_DATES_SHA256
+        if (source.get("source") != group_source
+                or source.get("dates") != bundle["dates"] or source.get("dates_sha256") != digest
                 or not groups[name].get("sample_quality")):
             raise ValueError(f"corrected 344 active group source or support is invalid: {name}")
     _validate_structural_group_values(groups)
-    return dict(bundle=deepcopy(bundle), content_sha256=structural_content_hash(bundle), benchmark_only=False)
+    return dict(bundle=deepcopy(bundle), content_sha256=structural_content_hash(bundle), benchmark_only=evaluation == BOUNDED_EVALUATION)
 
 
 _LOCAL_PARAMETER_SOURCES = ContextVar('corrected344_local_parameter_sources',default=None)
@@ -279,10 +310,17 @@ def validate_runtime_parameters_corrected344(document, *, window_spec=None):
     return gate
 
 
-def _validate_runtime_parameters_corrected344(document, *, window_spec=None):
+def validate_bounded_runtime(document, *, window_spec=None):
+    return _validate_runtime_parameters_corrected344(document, window_spec=window_spec, bounded=True)
+
+
+def _validate_runtime_parameters_corrected344(document, *, window_spec=None, bounded=False):
     from .formal_candidate_gates import CandidateGateConfig
     t1 = document.get('schema_version') == T1_RUNTIME_SCHEMA
-    if (document.get("schema_version") not in RUNTIME_SCHEMAS
+    admitted_schemas = (BOUNDED_RUNTIME_SCHEMA,) if bounded else RUNTIME_SCHEMAS
+    if bounded and document.get("timing_only") is not True:
+        raise ValueError("bounded runtime requires its trial identity")
+    if (document.get("schema_version") not in admitted_schemas
             or document.get("bundle_content_sha256") != structural_content_hash({k: v for k, v in document.items() if k != "bundle_content_sha256"})):
         raise ValueError("corrected 344 runtime schema or content hash differs")
     if "kernel_parameter_table" in document or document.get("feature_scope_identity") != scope_identity(method_version=3 if t1 else 1):
@@ -297,12 +335,20 @@ def _validate_runtime_parameters_corrected344(document, *, window_spec=None):
     if (kernel.get("candidate_policy") != policy or kernel.get("estimator") != estimator
             or any(key in kernel for key in ("kernel_parameter_table", "parameter_table", "stock_day_kernel_table"))):
         raise ValueError("corrected 344 global kernel scientific contract differs")
-    parameters = validate_kernel_bundle(kernel)
-    validate_replay_receipts(kernel)
+    if bounded:
+        parameters = validate_bounded_kernel(kernel)
+    else:
+        parameters = validate_kernel_bundle(kernel)
+        validate_replay_receipts(kernel)
     if parameters != document.get("parameters"):
         raise ValueError("corrected 344 global kernels differ from their source")
-    binding = corrected344_structural_binding(document["structural_calibration"])
-    expected_schema = T1_STRUCTURAL_SCHEMA if t1 else STRUCTURAL_SCHEMA
+    structural = document["structural_calibration"]
+    if bounded:
+        binding = bounded_structural_binding(structural, kernel)
+        expected_schema = BOUNDED_STRUCTURAL_SCHEMA
+    else:
+        binding = corrected344_structural_binding(structural)
+        expected_schema = T1_STRUCTURAL_SCHEMA if t1 else STRUCTURAL_SCHEMA
     if binding['bundle'].get('schema_version') != expected_schema:
         raise ValueError('corrected 344 runtime and structural schemas differ')
     if t1:
@@ -315,9 +361,11 @@ def _validate_runtime_parameters_corrected344(document, *, window_spec=None):
             or binding["bundle"]["kernel_source"].get("sha256") != document["source_files"]["kernel"]["sha256"]):
         raise ValueError("corrected 344 structural or upstream kernel identity differs")
     calibration = document.get("calibration", {})
-    if (calibration.get("return_labels_read") is not False or calibration.get("kernel_date_count") != 601
-            or calibration.get("structural_date_count") != 601
-            or calibration.get("evaluation_kind") != "full_period_observational"
+    count = len(kernel["dates"]) if bounded else 601
+    evaluation = BOUNDED_EVALUATION if bounded else "full_period_observational"
+    if (calibration.get("return_labels_read") is not False or calibration.get("kernel_date_count") != count
+            or calibration.get("structural_date_count") != count
+            or calibration.get("evaluation_kind") != evaluation
             or document.get("execution_policy") != "score_only_frozen_parameters_no_calibration"):
         raise ValueError("corrected 344 runtime calibration scope differs")
     if window_spec is not None:
@@ -331,21 +379,26 @@ def _validate_runtime_parameters_corrected344(document, *, window_spec=None):
     return gate
 
 
-def build_runtime_parameters_corrected344(kernel, structural, *, window_spec, source_files):
+def build_runtime_parameters_corrected344(kernel, structural, *, window_spec, source_files, bounded=False):
     from .formal_candidate_gates import CandidateGateConfig
     gate = CandidateGateConfig(pair_horizon_seconds=3.11, quantity_gate_fraction=.1, response_lookback_seconds=3.11)
     t1 = structural.get('schema_version') == T1_STRUCTURAL_SCHEMA
-    result = dict(schema_version=T1_RUNTIME_SCHEMA if t1 else RUNTIME_SCHEMA, parameters=validate_kernel_bundle(kernel),
+    schema = BOUNDED_RUNTIME_SCHEMA if bounded else (T1_RUNTIME_SCHEMA if t1 else RUNTIME_SCHEMA)
+    parameters = validate_bounded_kernel(kernel) if bounded else validate_kernel_bundle(kernel)
+    result = dict(schema_version=schema, parameters=parameters,
         kernel_calibration=deepcopy(kernel), structural_calibration=deepcopy(structural),
         structural_calibration_content_sha256=structural_content_hash(structural),
         feature_scope_identity=scope_identity(method_version=3 if t1 else 1), source_files=deepcopy(source_files),
         candidate_gate_config_hash=gate.config_hash, execution_policy="score_only_frozen_parameters_no_calibration",
         calibration=dict(factor_window_id=window_spec.window_id, factor_window_token=window_spec.output_token,
-            factor_window_spec_hash=window_spec.spec_hash, return_labels_read=False, kernel_date_count=601,
-            structural_date_count=601, evaluation_kind="full_period_observational"))
+            factor_window_spec_hash=window_spec.spec_hash, return_labels_read=False, kernel_date_count=len(kernel["dates"]),
+            structural_date_count=len(structural["dates"]), evaluation_kind=BOUNDED_EVALUATION if bounded else "full_period_observational"))
+    if bounded:
+        result["timing_only"] = True
     if t1:
         from .formal_pairing import SPECIAL_LANE_SIMILARITY_CONTRACT
         result['special_lane_similarity_contract'] = SPECIAL_LANE_SIMILARITY_CONTRACT
     result["bundle_content_sha256"] = structural_content_hash(result)
-    validate_runtime_parameters_corrected344(result, window_spec=window_spec)
+    validate = validate_bounded_runtime if bounded else validate_runtime_parameters_corrected344
+    validate(result, window_spec=window_spec)
     return result
