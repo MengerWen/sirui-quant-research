@@ -157,7 +157,7 @@ def test_timing_only_runtime_cannot_enter_factor_production(runtime, tmp_path):
         build_production_engine(runtime, tmp_path)
 
 
-def test_bounded_two_pass_runtime_requires_its_own_frozen_kernel(runtime):
+def test_bounded_two_pass_runtime_requires_its_own_frozen_kernel(runtime,tmp_path):
     from hashlib import sha256
     from algobench.formal_sse_runtime import validate_sse_runtime
     kernel, structural = runtime['kernel_calibration'], runtime['structural_calibration']
@@ -171,7 +171,18 @@ def test_bounded_two_pass_runtime_requires_its_own_frozen_kernel(runtime):
     def validate():
         runtime['content_sha256'] = structural_content_hash({k:v for k,v in runtime.items() if k!='content_sha256'})
         return validate_sse_runtime(runtime,timing_only=True,verify_sources=False)
+    for name in ('kernel','structural'):
+        if name=='structural':
+            structural['kernel_source']=runtime['source_files']['kernel']
+        raw=json.dumps(runtime[name+'_calibration']).encode()
+        path=tmp_path/(name+'-interval.json')
+        path.write_bytes(raw)
+        runtime['source_files'][name]=dict(path=str(path),sha256=sha256(raw).hexdigest(),bytes=len(raw))
     assert validate()['timing_only']
+    probe=build_production_engine(runtime,tmp_path,interval_probe=True)
+    assert probe.structural_parameters['benchmark_only'] and len(probe.formal_columns)==272
+    with pytest.raises(ValueError):
+        build_production_engine(runtime,tmp_path)
     name = next(iter(structural['kernel_values_used']))
     structural['kernel_values_used'][name] *= 2
     runtime['parameters'][name] = structural['kernel_values_used'][name]

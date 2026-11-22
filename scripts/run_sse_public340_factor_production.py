@@ -394,7 +394,21 @@ def prepare(args):
     source_dir = args.control/'parameters'
     source_dir.mkdir(exist_ok=True)
     local = source_dir/'runtime_parameters.json'
-    stage_parameter(pub,RUNTIME_ROOT/local.name,local,RUNTIME_SHA)
+    interval_probe = getattr(args,'command',None)=='interval-stock'
+    runtime_source, runtime_sha = RUNTIME_ROOT/local.name, RUNTIME_SHA
+    if interval_probe:
+        frozen, digest = pub.read_json(args.interval_complete,with_sha256=True)
+        if (digest != args.interval_complete_sha256
+                or frozen.get('schema_version')!='sse-public340-calibration-complete-v1'
+                or frozen.get('content_sha256')!=content_hash({k:v for k,v in frozen.items() if k!='content_sha256'})
+                or frozen.get('timing_only') is not True or frozen.get('acceptance',{}).get('passed') is not True
+                or frozen.get('engineering_kernel_used_for_second_pass') is not None
+                or not set(selected)<=set(frozen['dates'])):
+            raise ValueError('区间定参完成凭证、样本日期或用途不符')
+        runtime_source, runtime_sha = Path(frozen['runtime']['path']), frozen['runtime']['sha256']
+        if runtime_source != args.interval_complete.parent/local.name:
+            raise ValueError('区间参数包与完成凭证目录不一致')
+    stage_parameter(pub,runtime_source,local,runtime_sha)
     runtime = json.loads(local.read_text(encoding='utf-8'))
     sources = {}
     for name,reference in runtime['source_files'].items():
@@ -402,8 +416,8 @@ def prepare(args):
         stage_parameter(pub,reference['path'],target,reference['sha256'])
         sources[reference['sha256']] = str(target)
     with local_parameter_sources(sources):
-        validate_sse_runtime(runtime)
-        acceptance = verify_sse_resolvers(runtime,members,
+        validate_sse_runtime(runtime,timing_only=interval_probe)
+        acceptance = verify_sse_resolvers(runtime,members,timing_only=interval_probe,
             additional_stock_metadata=additional_stock_metadata)
     resources = json.loads(args.resource_config.read_text(encoding='utf-8'))
     resource_profile=deepcopy(resources)
@@ -433,7 +447,7 @@ def prepare(args):
             raise ValueError('BBO 完整侧断点要求本账户已声明的持久结果目录')
         resources['production_pair_sharding'].update(bbo_checkpoint_root=str(checkpoint_root),
             bbo_checkpoint_scratch=str(args.hot/'bbo-side-checkpoints'),
-            bbo_checkpoint_contract=content_hash(dict(runtime=RUNTIME_SHA,scope=production_manifest()['scope_sha256'])))
+            bbo_checkpoint_contract=content_hash(dict(runtime=runtime_sha,scope=production_manifest()['scope_sha256'])))
     if getattr(args,'bbo_native_build',None) is not None:
         resources['production_pair_sharding']['bbo_native_build_manifest'] = str(args.bbo_native_build)
     from algobench.formal_model328_sources import resource_settings
@@ -446,7 +460,7 @@ def prepare(args):
     workload = pub.read_json(MOUNT/'outputs/sirui/sse-h2-h3-speed-20261027/workload.json')
     value = dict(schema_version='sse-public340-preflight-v1',revision=args.expected_revision,
         dates=list(selected),members=members,phases={day:catalog['days'][day] for day in selected},
-        phase_catalog_sha256=catalog_sha,runtime_path=str(local),runtime_sha256=RUNTIME_SHA,sources=sources,
+        phase_catalog_sha256=catalog_sha,runtime_path=str(local),runtime_sha256=runtime_sha,sources=sources,
         resources=resources,resource_config_sha256=sha(args.resource_config),resolver_acceptance=acceptance,native_bbo=native_bbo,
         resource_profile=resource_profile,
         manifest=production_manifest(),stock_results=stock_results,tail_inventory=tail_inventory,
@@ -456,6 +470,8 @@ def prepare(args):
             campaign_capacity=capacity,
             system=system,retained_limit=output_limit(args),hot_limit=HOT_LIMIT),raw_three_tables_persisted=False)
     if recovery is not None:value['trade_side_recovery']=recovery
+    if interval_probe:
+        value['interval_calibration']=dict(path=str(args.interval_complete),sha256=args.interval_complete_sha256)
     if getattr(args,'clock_root',None) is not None:
         value['shared_clock_root']=str(clock_root(args))
     if incremental_value is not None:
@@ -480,12 +496,14 @@ def prepare(args):
     value['content_sha256'] = content_hash(value)
     save(args,Path('preflight.json'),value)
     print(json.dumps(dict(event='sse_prepared',dates=selected,stock_days=sum(map(len,members.values())),
-        runtime_sha256=RUNTIME_SHA,resources_sha256=sha(args.resource_config))),flush=True)
+        runtime_sha256=runtime_sha,resources_sha256=sha(args.resource_config))),flush=True)
     return value
 
 
 def load_preflight(args):
     value = json.loads((args.control/'preflight.json').read_text(encoding='utf-8'))
+    if value.get('interval_calibration'):
+        raise ValueError('区间参数的单股核对须通过 interval-stock 重新核验完成凭证')
     if (value['content_sha256'] != content_hash({k:v for k,v in value.items() if k != 'content_sha256'})
             or value['revision'] != args.expected_revision or sha(value['runtime_path']) != value['runtime_sha256']
             or sha(args.resource_config) != value['resource_config_sha256']):
@@ -752,7 +770,7 @@ def stock_probe(args, preflight):
     initialize_worker(preflight['runtime_path'],preflight['sources'],clock_root(args),ledger,shard_config,
         preflight['resources']['f40_candidate_memory_mib']*1024**2,preflight['resources'].get('f40_cache_roots',()),
         preflight['resources'].get('worker_reclaim_threshold_mib',1536)*1024**2,
-        preflight.get('additional_stock_metadata'))
+        preflight.get('additional_stock_metadata'),interval_probe=bool(preflight.get('interval_calibration')))
     records,queries = [],[]
     diagnostic = None
     items = recovered_inputs(read_stocks(day,sorted(args.code),queries),preflight)
@@ -813,7 +831,11 @@ def stock_probe(args, preflight):
             raise ValueError('单股首批诊断存在额外股票输入：'+unexpected.code)
         return save(args,Path('bbo_diagnostics')/(args.attempt+'.json'),
             dict(diagnostic,queries=queries,query_telemetry_complete=True))
-    return save(args,Path('probes')/(args.attempt+'.json'),dict(records=records,queries=queries,ledger=ledger.snapshot()))
+    result=dict(records=records,queries=queries,ledger=ledger.snapshot())
+    if preflight.get('interval_calibration'):
+        result.update(interval_calibration=preflight['interval_calibration'],runtime_sha256=preflight['runtime_sha256'],
+                      formal_production=False)
+    return save(args,Path('probes')/(args.attempt+'.json'),result)
 
 
 def stock_input_identity(item,phase):
@@ -1180,11 +1202,13 @@ def run(args,preflight):
         formal_calendar_dates=len(canonical),worker_pools=worker_pools))
 
 
-def parser(*, commands=('prepare','stock','run')):
+def parser(*, commands=('prepare','stock','run','interval-stock')):
     result = argparse.ArgumentParser(description=__doc__)
     result.add_argument('command',choices=commands)
     result.add_argument('--date',action='append')
     result.add_argument('--date-file',type=Path,help='已签收输入日历内的显式 ISO 日期 JSON 列表')
+    result.add_argument('--interval-complete',type=Path,help='区间定参 COMPLETE.json 的已发布路径')
+    result.add_argument('--interval-complete-sha256',help='完整回读该文件的 SHA-256')
     result.add_argument('--incremental-inputs',type=Path,help='独立增量输入的INPUTS_COMPLETE.json')
     result.add_argument('--trade-side-recovery',type=Path,help='两个指定日期的正常日逐笔等价恢复凭证')
     result.add_argument('--admission-inventory',type=Path,help='完整候选描述符及尾部清单')
@@ -1223,6 +1247,20 @@ def main(argv=None):
     args.date=list(selected_dates(args))
     args.date_file=None
     revision(args.expected_revision)
+    if args.command=='interval-stock':
+        if (args.formal_production or args.incremental_inputs or args.save_stock_result
+                or not args.interval_complete or not args.interval_complete_sha256
+                or len(args.date)!=1 or not args.code or len(args.code)>32
+                or args.stock_mode not in ('candidate','compare')):
+            raise ValueError('区间核对要求定参凭证及哈希、一个日期和一至 32 只股票')
+        probe_roots=((args.output,MOUNT/'outputs/sirui/sse-cpp-calibration-20261122/factor-probes'),
+                     (args.control,Path('/home/wenjie/.local/state/sirui/sse-cpp-calibration-20261122/factor-probes')),
+                     (args.hot,Path('/tmp/wenjie-sse-cpp-calibration-20261122/factor-probes')))
+        if not all(root in path.parents and '..' not in path.parts for path,root in probe_roots):
+            raise ValueError('区间核对须使用独立的因子试算目录')
+        return stock_probe(args,prepare(args))
+    if args.interval_complete or args.interval_complete_sha256:
+        raise ValueError('interval-stock 接受区间参数凭证')
     if args.command == 'prepare':
         return prepare(args)
     preflight = load_preflight(args)

@@ -45,3 +45,5 @@ python scripts/build_pair_native.py --calibration-stock-support \
 `run_sse_public340_calibration.py --timing-only --dates …` 支持 1 至 5 个交易日。在登记的试算目录给出独立的 output、control、hot 和代码版本，省略工程核参数时，第一遍使用整个区间估计六项参数，再用冻结值开始第二遍。区间参数包记录 `kernel_estimation_scope=selected_dates`，运行时校验输入包引用、六项实用值和内容哈希。需要重放某一阶段时，`--engineering-kernel` 与 `--engineering-kernel-sha256` 可配对指定独立的上游包。两种试算参数包都标记为 `timing_only`，601 日正式参数保持独立签收。
 
 本次有界试算登记在 wenjie 的 `outputs/sirui/sse-cpp-calibration-20261122`，控制目录为 `~/.local/state/sirui/sse-cpp-calibration-20261122`，本地工作区为 `/tmp/wenjie-sse-cpp-calibration-20261122`。各次试算使用独立子目录，同一项目所有子目录合计占用持久载荷 20 GB、控制文件 64 MiB、本地工作区 16 GiB 的预算；每次准入还核对账户总占用、预留容量及系统盘余量。
+
+因子入口 `scripts/run_sse_public340_factor_production.py interval-stock` 可在该区间内选一日、1 至 32 只股票，以 `--interval-complete` 和 `--interval-complete-sha256` 指定完成凭证。它复用正式取数、频道时钟、参数绑定和评分函数，将单股结果写到本次任务的 `factor-probes` 子目录。整日生产入口仍要求正式冻结包。
