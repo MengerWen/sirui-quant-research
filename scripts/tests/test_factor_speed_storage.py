@@ -37,6 +37,9 @@ def test_structural_admission_counts_retained_packs_and_next_day(monkeypatch):
     hot = storage.HOT_ROOT.with_name('wenjie-' + storage.SZSE_TRIAL) / 'interval'
     one = storage.benchmark_storage(hot, campaign=storage.SZSE_TRIAL, structural_days=1)
     assert one['admitted'] and one['projected_campaign_bytes'] == held['bytes'] + storage.STRUCTURAL_DAY_BYTES
+    held['bytes'] = 5 * storage.STRUCTURAL_DAY_BYTES
+    counterpart = storage.benchmark_storage(hot, campaign=storage.SZSE_TRIAL, structural_days=5)
+    assert counterpart['admitted'] and counterpart['projected_campaign_bytes'] == 10 * storage.STRUCTURAL_DAY_BYTES
     held['bytes'] = one['persistent_limit_bytes'] - storage.STRUCTURAL_DAY_BYTES + 1
     assert not storage.benchmark_storage(hot, campaign=storage.SZSE_TRIAL, structural_days=1)['admitted']
 

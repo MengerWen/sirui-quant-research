@@ -17,6 +17,8 @@ HOT_ROOT = Path('/tmp/wenjie-factor-speed-20261026')
 SZSE_TRIAL = 'szse-cpp-calibration-20261122'
 STRUCTURAL_DAY_BYTES = 2 * 1024**3
 STRUCTURAL_HOT_BYTES = 8 * 1024**3
+# The campaign retains independent candidate and control intervals of up to five days each.
+STRUCTURAL_COMPARISON_BYTES = 2 * 5 * STRUCTURAL_DAY_BYTES
 
 
 def benchmark_storage(hot, *, campaign='factor-speed-20261026', structural_days=0):
@@ -25,7 +27,7 @@ def benchmark_storage(hot, *, campaign='factor-speed-20261026', structural_days=
     if type(structural_days) is not int or not 0 <= structural_days <= 5 or (structural_days and campaign != SZSE_TRIAL):
         raise ValueError('structural budget requires one to five registered Shenzhen trial days')
     # The same Shenzhen prefix retains both scalar kernel summaries and the F40 day supports.
-    persistent_limit = PERSISTENT_LIMIT + (5 * STRUCTURAL_DAY_BYTES if campaign == SZSE_TRIAL else 0)
+    persistent_limit = PERSISTENT_LIMIT + (STRUCTURAL_COMPARISON_BYTES if campaign == SZSE_TRIAL else 0)
     planned = structural_days * STRUCTURAL_DAY_BYTES if structural_days else PERSISTENT_LIMIT
     hot_limit = STRUCTURAL_HOT_BYTES if structural_days else HOT_LIMIT
     hot_root = HOT_ROOT.with_name('wenjie-'+campaign)
