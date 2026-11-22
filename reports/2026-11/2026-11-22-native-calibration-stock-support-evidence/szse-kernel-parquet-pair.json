@@ -1,0 +1,146 @@
+{
+  "active_config_sha256": "fea7d69a6b1a38709cb18ee2f29034e4a917dc3c9287667f02580551a8e0a7ba",
+  "archived_daily_medians_equal": true,
+  "binary": {
+    "abi": 1,
+    "binary_sha256": "d953389f3a01ed995253160b0c59ca4e8743e8117dab7d7c043b3c387aa89e9d",
+    "json_header_sha256": "aaf127c04cb31c406e5b04a63f1ae89369fccde6d8fa7cdda1ed4f32dfc5de63",
+    "source_sha256": "43246cab36f6b1134aa49805eeb3225b6752c003879c02a350f031ce7124bf71"
+  },
+  "components": [
+    {
+      "date": "2026-04-21",
+      "date_median_sha256": "b3b8f8b51e415903430c6c4c6f9e22ef6423a1720b077cf8d159c06ace455e63",
+      "receipt_sha256": "af67e9daf40eed019f706f5f3101670ad28a12f281cf60be2950b46da2dcee90",
+      "root": "/home/wangly/hdd-store/outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-601-v7-r01/stock_day_medians/date=2026-04-21.parquet",
+      "stock_days": 2889,
+      "summary_sha256": "ab6e7de64c1e47b9ecb5f040f67d506edcbb0f619e18d7ead092c967b4ff19fc"
+    },
+    {
+      "date": "2026-04-22",
+      "date_median_sha256": "86d28ea42dd0af01fb5dfc67a2869f4033cc339d298fd47feaa386b80f9b3c2c",
+      "receipt_sha256": "b4712b410246e0ef0a2d98718a8c5345b20128baaceebfa37d8d0281c3028a2f",
+      "root": "/home/wangly/hdd-store/outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-601-v7-r01/stock_day_medians/date=2026-04-22.parquet",
+      "stock_days": 2889,
+      "summary_sha256": "330f7fa29aa693dba485851e106749efc7ced4cb0c81b455eaccbf8c97787281"
+    },
+    {
+      "date": "2026-04-23",
+      "date_median_sha256": "cf8f7cd500c4d6fbb691c98721629a79cbb89f82754d4aad08d79ff03d9bbc72",
+      "receipt_sha256": "7e221cb838360a55b3c82c9fe785d4cacbea08fbd134d1d3ad0946ac77478c8a",
+      "root": "/home/wangly/hdd-store/outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-601-v7-r01/stock_day_medians/date=2026-04-23.parquet",
+      "stock_days": 2888,
+      "summary_sha256": "afefebd49fae83be7d7dd8e03e71232f10f9f0b78f7e2d9f1c820fa35a9c6b6c"
+    }
+  ],
+  "dates": [
+    "2026-04-21",
+    "2026-04-22",
+    "2026-04-23"
+  ],
+  "historical_config_sha256": "84527b84a765b03aedb902c30823fa49e3a6cd6a0b283c928d4c1605787f9581",
+  "market": "XSHE",
+  "parquet_binary_sha256": "1a48989615e471132ca3dc8634d97c5d81cd3d5ffe5ef619972b08bd65acc869",
+  "parquet_identity": {
+    "abi": 1,
+    "arrow_version": "25.0.0",
+    "json_header_sha256": "aaf127c04cb31c406e5b04a63f1ae89369fccde6d8fa7cdda1ed4f32dfc5de63",
+    "parquet_source_sha256": "d60287d0a133d8a20cfc4c8f716154cebfd298e3b287ba5440ea8b484e14eb4b",
+    "source_sha256": "43246cab36f6b1134aa49805eeb3225b6752c003879c02a350f031ce7124bf71"
+  },
+  "parquet_read_and_fit_seconds": {
+    "parquet_cpp": [
+      0.021494021639227867,
+      0.021602194756269455,
+      0.022067243233323097
+    ],
+    "parquet_python": [
+      0.0962438303977251,
+      0.09212295152246952,
+      0.11358114331960678
+    ]
+  },
+  "parquet_result_sha256": "80697a6bc51200c9aa5382c0a6cc27ce2c5baf6d3017232c88d2e03cd284b6a2",
+  "result_sha256": "80697a6bc51200c9aa5382c0a6cc27ce2c5baf6d3017232c88d2e03cd284b6a2",
+  "revision": "e58c8c2eadfdbfbff39a2797a5837d8669d02238",
+  "seconds": {
+    "native": [
+      0.051710452884435654,
+      0.049118438735604286,
+      0.04856368340551853
+    ],
+    "python": [
+      0.036063509061932564,
+      0.033948399126529694,
+      0.0339188389480114
+    ]
+  },
+  "stock_days": 8666,
+  "summary_source_revision": "862530c1824f3c07d2b42f8ff4711c6ebb0e0ec8",
+  "guard": {
+    "key": "outputs/sirui/algobench/reports/guard/cpp-szse-three-day-parquet-fit_20261122T031946Z_20a075bfc8ae43c896c073024ec5495c.json",
+    "sha256": "feabc23a04ccd4985c9684cd610b776d11532d627f5b4bd09e2a7c408267e23b",
+    "resources": {
+      "average_effective_cores": 1.001522183508788,
+      "cpu_system_seconds": 0.105233,
+      "cpu_throttled_seconds": 0.0,
+      "cpu_usage_seconds": 2.518857,
+      "cpu_user_seconds": 2.413625,
+      "io_read_bytes": 0,
+      "io_read_operations": 6091,
+      "io_write_bytes": 8192,
+      "io_write_operations": 221,
+      "memory_current_end_bytes": 12541952,
+      "memory_peak_bytes": 189595648,
+      "swap_peak_bytes": 0,
+      "wall_seconds": 2.515028664842248
+    },
+    "cpu_quota": "1600%",
+    "memory_max": "100G",
+    "memory_swap_max": "0"
+  },
+  "linux_tests": {
+    "key": "outputs/sirui/algobench/reports/guard/cpp-linux-parquet-fit-contract_20261122T032016Z_352c548ae50d4143b84aff7b6b341396.json",
+    "sha256": "108bbf856797aa38396775ca3714f569ee50288a0924d71130010dafbd0d4f54",
+    "resources": {
+      "average_effective_cores": 0.8778506435217462,
+      "cpu_system_seconds": 0.158055,
+      "cpu_throttled_seconds": 0.0,
+      "cpu_usage_seconds": 3.52689,
+      "cpu_user_seconds": 3.368835,
+      "io_read_bytes": 3784704,
+      "io_read_operations": 9868,
+      "io_write_bytes": 8192,
+      "io_write_operations": 6992,
+      "memory_current_end_bytes": 18227200,
+      "memory_peak_bytes": 200761344,
+      "swap_peak_bytes": 0,
+      "wall_seconds": 4.017642438411713
+    },
+    "cpu_quota": "1600%",
+    "memory_max": "100G",
+    "memory_swap_max": "0"
+  },
+  "build_guard": {
+    "key": "outputs/sirui/algobench/reports/guard/cpp-szse-arrow-fit-build_20261122T031939Z_fbde63b0cfd049b1bc93927f39ce1c06.json",
+    "sha256": "023078d4291991d0ef8017fa364588df6eaf333f688a655923df6ca5029c98ea",
+    "resources": {
+      "average_effective_cores": 1.4022846468420656,
+      "cpu_system_seconds": 0.334769,
+      "cpu_throttled_seconds": 0.0,
+      "cpu_usage_seconds": 9.149392,
+      "cpu_user_seconds": 8.814624,
+      "io_read_bytes": 2641920,
+      "io_read_operations": 12775,
+      "io_write_bytes": 847872,
+      "io_write_operations": 3915,
+      "memory_current_end_bytes": 14594048,
+      "memory_peak_bytes": 870920192,
+      "swap_peak_bytes": 0,
+      "wall_seconds": 6.524632513523102
+    },
+    "cpu_quota": "1600%",
+    "memory_max": "100G",
+    "memory_swap_max": "0"
+  }
+}

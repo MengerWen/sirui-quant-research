@@ -1,0 +1,212 @@
+{
+  "p75-engineering-clock": {
+    "engineering_kernel": "36a3f59383eaabe00e088cc4eca9d50b7bc30ca1c1cbe1a29ff34d873b1dffb9",
+    "root": "outputs/sirui/sse-cpp-calibration-20261122/cpp-migration-20261122-01a200ec-p75-engineering-clock/",
+    "run_revision": "63dbe0a29bbff30cb7bac79f08262c4cac5a08b1",
+    "complete_sha256": "f25fdc499c659b0adac3c6c8bfd197e5a0fcbf4ee806bf6ea25a44e96ec144fa",
+    "guard": {
+      "source": "outputs/sirui/algobench/reports/guard/cpp-sse-p75-engineering-clock_20261122T031351Z_236efc1c5c2545698c768b32e01b6781.json",
+      "source_sha256": "e977d36f8ca939ffbf720bad1dc8734d2d122d76a54c986edff2d50579549944",
+      "resources": {
+        "average_effective_cores": 6.267078011513319,
+        "cpu_system_seconds": 104.474848,
+        "cpu_throttled_seconds": 1.265126,
+        "cpu_usage_seconds": 1243.704085,
+        "cpu_user_seconds": 1139.229237,
+        "io_read_bytes": 8192,
+        "io_read_operations": 1768225,
+        "io_write_bytes": 25321472,
+        "io_write_operations": 2401475,
+        "memory_current_end_bytes": 34689024,
+        "memory_peak_bytes": 13339070464,
+        "swap_peak_bytes": 0,
+        "wall_seconds": 198.45039150863886
+      },
+      "cpu_quota": "1600%",
+      "memory_max": "100G",
+      "memory_swap_max": "0",
+      "start": "2026-11-22T03:13:51.987194Z",
+      "end": "2026-11-22T03:17:10.593577Z"
+    },
+    "runtime_sha256": "a8e5040f34fe02682dab5eddddf23617d354f749357a74f0e789fdd53064b3a5",
+    "runtime_bytes": 836999,
+    "resolver_acceptance": {
+      "passed": true,
+      "stock_days": 2266,
+      "dates": 1
+    },
+    "coordinator_seconds": 196.0946128796786,
+    "calendar": [
+      "2024-10-29"
+    ],
+    "parameter_array_sha256": "f2e245aedf294150c98ffca319b1ee9cc112e47e7ea439fafc3851cd7410b30a",
+    "eight_group_values_sha256": {
+      "f16_priority_scales": "06d07019393331f59c6fc134b43670b32d4743320c2bd4dd76d68a4ef65b2cb9",
+      "f31_bottleneck_threshold": "275d18877b4343588b12922ae49a59f33b875d712c093c7afe553d5895816642",
+      "f40_matching_gates": "115d14b9e1f3aeb599a433c3e92f8317b4516e3b9acf98d85c1088686d312960",
+      "f85_depth_scale": "6213e5754a2f089e76ed84adea122f8895b1e61026b3ba90a39b4506ccbe88fa",
+      "lambda40": "0536bb9b8a4bc85ca558b85b984b2f0b098c78b6ee6bede069536b20f4985df0",
+      "lambda42": "d8ae9cb445b5c4deb0f37569fb82675f3168354d35f40b59314015580a37f5e4",
+      "lambda_RV": "c091191ccd1dc65f847ccdd6af333a7dc805489b7a432412bae921c6325e08b2",
+      "p03_depletion_scale": "15dbaadb5d6aabd3919cd5c6f641137897f9e2f0747868f6d749685784d4e74f"
+    },
+    "support_execution": null,
+    "stages": {
+      "kernel": {
+        "wall_seconds": 54.10053435713053,
+        "cpu_seconds": 380.27479600000004,
+        "days": [
+          {
+            "date": "2024-10-29",
+            "stock_days": 2266,
+            "passed": 2257,
+            "status": {
+              "passed": 2257,
+              "excluded": 0,
+              "no_evidence": 9,
+              "error": 0
+            },
+            "input_sha256": "492a47ef276cb035012249da1a3ae9b3f54437b694c546d86b2c87c8084020a5",
+            "receipt_sha256": "881bf21d9936c87554adb87ab1c6900b5255bd54f17ef241e8d24cac0f4f3954",
+            "persistent_modified": "2026-11-22T11:14:49+08:00",
+            "rows": 15196719,
+            "started_active": 11125813.693489568,
+            "ended_active": 11125867.238871029,
+            "extraction_seconds": 17.415030110627413,
+            "cache_state": "first_recorded_task_read",
+            "raw_bytes": 1250451061,
+            "day_seconds": 53.57948737964034,
+            "clock": {
+              "wall_seconds": 6.276231694966555,
+              "cpu_seconds": 17.373308827000002,
+              "average_effective_cores": 2.768111451483402,
+              "memory_peak_bytes": 5945872384,
+              "tasks": 6,
+              "memory_admission_wait_seconds": 0.0
+            },
+            "compute": {
+              "wall_seconds": 21.241003699600697,
+              "cpu_seconds": 321.184117,
+              "average_effective_cores": 15.120948216116448,
+              "memory_peak_bytes": 10419118080,
+              "tasks": 2266,
+              "memory_admission_wait_seconds": 0.0
+            }
+          }
+        ]
+      },
+      "structural": {
+        "wall_seconds": 62.609099224209785,
+        "cpu_seconds": 558.6039189999999,
+        "days": [
+          {
+            "date": "2024-10-29",
+            "stock_days": 2266,
+            "passed": 2257,
+            "status": {
+              "passed": 2257,
+              "excluded": 0,
+              "no_evidence": 9,
+              "error": 0
+            },
+            "input_sha256": "492a47ef276cb035012249da1a3ae9b3f54437b694c546d86b2c87c8084020a5",
+            "receipt_sha256": "6e22fce4a93d2753db2e8f3a3521d9c1e41cc4337d834e1d44f2df2501ea9649",
+            "persistent_modified": "2026-11-22T11:15:51+08:00",
+            "rows": 15196719,
+            "started_active": 11125868.046034068,
+            "ended_active": 11125930.016170751,
+            "extraction_seconds": 14.06283400952816,
+            "cache_state": "previously_read_task_date",
+            "raw_bytes": 1250446965,
+            "day_seconds": 62.01210456341505,
+            "clock": {
+              "wall_seconds": 2.8354907874017954,
+              "cpu_seconds": 10.940262338000025,
+              "average_effective_cores": 3.858331117352971,
+              "memory_peak_bytes": 10419118080,
+              "tasks": 6,
+              "memory_admission_wait_seconds": 0.0
+            },
+            "compute": {
+              "wall_seconds": 32.98760905303061,
+              "cpu_seconds": 510.30768699999993,
+              "average_effective_cores": 15.469677907836045,
+              "memory_peak_bytes": 13339070464,
+              "tasks": 2266,
+              "memory_admission_wait_seconds": 0.0
+            }
+          }
+        ]
+      },
+      "kernel_freeze": {
+        "seconds": 0.17924589477479458,
+        "cpu_seconds": 0.11469900000003008
+      },
+      "f40": {
+        "seconds": 75.28162195160985,
+        "cpu_seconds": 295.97669999999994,
+        "stages": {
+          "episode": {
+            "startup_wall_seconds": 0.1290129292756319,
+            "startup_cpu_seconds": 0.15049499999997806,
+            "days": {
+              "2024-10-29": {
+                "compute_started_active_seconds": 11125931.180621782,
+                "ended_active_seconds": 11125933.541501911
+              }
+            },
+            "wall_seconds": 2.5463604610413313,
+            "cpu_seconds": 16.26078099999995
+          },
+          "anchor": {
+            "startup_wall_seconds": 0.11839495785534382,
+            "startup_cpu_seconds": 0.13862600000004477,
+            "days": {
+              "2024-10-29": {
+                "compute_started_active_seconds": 11125933.79911436,
+                "ended_active_seconds": 11125937.58680098
+              }
+            },
+            "wall_seconds": 3.9605275709182024,
+            "cpu_seconds": 37.334632000000056
+          },
+          "cost": {
+            "startup_wall_seconds": 0.16025617346167564,
+            "startup_cpu_seconds": 0.18889799999999468,
+            "days": {
+              "2024-10-29": {
+                "compute_started_active_seconds": 11125937.912039284,
+                "ended_active_seconds": 11125944.835325904
+              }
+            },
+            "wall_seconds": 7.329354789108038,
+            "cpu_seconds": 38.77498800000001
+          },
+          "match_1": {
+            "startup_wall_seconds": 0.20182816684246063,
+            "startup_cpu_seconds": 0.22888800000009724,
+            "days": {
+              "2024-10-29": {
+                "compute_started_active_seconds": 11125945.422231264,
+                "ended_active_seconds": 11126005.707613543
+              }
+            },
+            "wall_seconds": 60.61628732085228,
+            "cpu_seconds": 203.185201
+          }
+        }
+      },
+      "structural_freeze": {
+        "seconds": 1.8363782819360495,
+        "cpu_seconds": 4.993816000000152
+      },
+      "runtime": {
+        "seconds": 0.21136595495045185,
+        "cpu_seconds": 0.10620799999992414
+      }
+    },
+    "runtime_modified": "2026-11-22T11:17:09+08:00",
+    "tail_from_last_match_day_to_end_f40_seconds": 0.26370807364583015,
+    "tail_from_last_structural_receipt_to_runtime_seconds": 78.0
+  }
+}
