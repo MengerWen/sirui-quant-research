@@ -1,4 +1,6 @@
 import copy
+import hashlib
+import json
 from pathlib import Path
 import sys
 
@@ -27,6 +29,32 @@ def test_kernel_publication_selects_the_connected_account_without_mount_writes()
     second=benchmark.kernel._object_publication_for('/home/wangly/hdd-store/outputs/sirui/result.json')
     assert first.prefix=='quota/wenjie' and second.prefix=='sirui-wangly/wangly'
     assert benchmark.kernel._object_publication_for('/tmp/local-result.json') is None
+
+
+def test_resumed_kernel_verifies_published_parameters_before_reusing_its_comparison(tmp_path):
+    output = tmp_path / 'objects'
+    output.mkdir()
+    frozen = output / 'BOUNDED_KERNEL_SCALE_BUNDLE.json'
+    frozen.write_bytes(b'{}')
+    digest = lambda path: hashlib.sha256(path.read_bytes()).hexdigest()
+    dates = ['2026-04-22']
+    data = dict(revision='a'*40, dates=dates, sql_limit=3,
+                frozen_kernel=dict(bundle_file_sha256=digest(frozen)))
+    comparison = tmp_path / 'kernel-comparison.json'
+    comparison.write_text(json.dumps(data))
+    class Publication:
+        readback_sha256 = staticmethod(digest)
+        def read_json(self, path, optional):
+            return json.loads(path.read_bytes()) if path.exists() else None
+        def upload(self, local, target):
+            target.write_bytes(local.read_bytes())
+    def recover():
+        return benchmark._recover_comparison(comparison, output, data['revision'], dates, 3, Publication())
+    assert recover() == data
+    assert (output / comparison.name).read_bytes() == comparison.read_bytes()
+    frozen.write_bytes(b'changed')
+    with pytest.raises(ValueError, match='parameter bundle differs'):
+        recover()
 
 
 def test_kernel_comparison_keeps_every_support_and_numeric_field_but_excludes_timing(monkeypatch):
