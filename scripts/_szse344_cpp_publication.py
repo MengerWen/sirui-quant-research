@@ -21,6 +21,15 @@ SOURCE_READ_WORKERS = 4
 def publish_experiment_panels(target, hot, *, day, manifest, scientific_identity, execution,
                               panels, audits, merged, order_maxima_path, f40_audit_path, production_audit, evidence, resources,
                               validate_readback, started):
+    phase_seconds = {}
+    phase_started = business_clock()
+
+    def complete_phase(name):
+        nonlocal phase_started
+        now = business_clock()
+        phase_seconds[name] = now - phase_started
+        phase_started = now
+
     account = _ExperimentPublication("/home/wangly/hdd-store", "sirui-wangly/wangly", native_control_reads=True)
     namespace = Path(account.mount_root) / "outputs/sirui/published/szse-model328-factor-bank/szse344-cpp-20261120-01a1f4b7"
     target = Path(target)
@@ -38,39 +47,49 @@ def publish_experiment_panels(target, hot, *, day, manifest, scientific_identity
         raise ValueError("native experimental day has an existing native object identity")
     store.root.mkdir(parents=True, exist_ok=False)
     store.write_json("run_identity.json", identity)
+    complete_phase("run_identity")
     maxima_target = store.root / "native_diagnostics" / day / "old-order-maxima.parquet"
-    maxima_target.parent.mkdir(parents=True, exist_ok=True)
-    maxima_sha = publish_file(order_maxima_path, maxima_target, object_publication=account,
-                              remove_source=False, prepare_parent=False)
     f40_target = maxima_target.with_name(f40_audit_path.name)
-    f40_sha = publish_file(f40_audit_path, f40_target, object_publication=account,
-                           remove_source=False, prepare_parent=False)
+
     def publish_and_accept(source):
         verified = dict(scope=identity["acceptance_scope"], panels_exact=True,
                         comparison=evidence["sources"][source])
         if source == "old":
+            maxima_sha = publish_file(order_maxima_path, maxima_target, object_publication=account,
+                                      remove_source=False, prepare_parent=False)
+            f40_sha = publish_file(f40_audit_path, f40_target, object_publication=account,
+                                   remove_source=False, prepare_parent=False)
             verified["order_maxima"] = dict(path=str(maxima_target), sha256=maxima_sha)
             verified["f40_matching_digests"] = dict(path=str(f40_target), sha256=f40_sha)
             verified["production_audits"] = [production_audit]
-        receipt = publish_source(store, day, source, attempt, panels[source], audits[source], verified, execution, resources)
+        receipt = publish_source(store, day, source, attempt, panels[source], audits[source], verified, execution, resources,
+                                 prepare_mounted_parent=False)
         if source == "old":
             receipt["artifacts"].append(dict(role="order_maxima", path=str(maxima_target), sha256=maxima_sha))
             receipt["artifacts"].append(dict(role="f40_matching_digests", path=str(f40_target), sha256=f40_sha))
         store.accept(receipt)
+        return source, verified
+
     # 每个来源写入独立目录，其各四个对象共用本日的 16 路上限。
     with ThreadPoolExecutor(max_workers=4) as writers:
-        list(writers.map(publish_and_accept, panels))
-    merged_receipt = merge_factor_sources(store, day, attempt, codes=codes, started=started)
+        source_evidence = dict(writers.map(publish_and_accept, panels))
+    complete_phase("sources")
+    merged_receipt = merge_factor_sources(store, day, attempt, codes=codes, started=started, prepare_parent=False)
     merged_artifact = next(row for row in merged_receipt["artifacts"] if row["role"] == "panel")
     validate_readback(merged, source_panel_frame(store, merged_artifact))
+    complete_phase("merge_and_readback")
     merged_receipt = store.accept_completed_day(
         merged_receipt, started=started, fresh_sources=True)
+    complete_phase("day_commit")
     restored = FactorCollection([store], exchange="XSHE").read_day(day)
     validate_readback(merged, restored)
     restored_audit, _ = read_accepted_day_audit(store, day)
     if restored_audit != production_audit:
         raise ValueError("the original production auditing reader returned different native evidence")
+    receipt_sha256 = store.receipt_hash(day, "model328")
+    complete_phase("accepted_reader")
     return dict(root=str(store.root), run_identity_sha256=store.identity_hash, scope=identity["acceptance_scope"],
-        day_receipt_sha256=store.receipt_hash(day, "model328"), source_receipts=merged_receipt["source_receipts"],
-        order_maxima_sha256=maxima_sha, f40_matching_digests_sha256=f40_sha,
-        business_wall_seconds=business_clock()-started)
+        day_receipt_sha256=receipt_sha256, source_receipts=merged_receipt["source_receipts"],
+        order_maxima_sha256=source_evidence["old"]["order_maxima"]["sha256"],
+        f40_matching_digests_sha256=source_evidence["old"]["f40_matching_digests"]["sha256"],
+        phase_seconds=phase_seconds, business_wall_seconds=phase_started-started)
