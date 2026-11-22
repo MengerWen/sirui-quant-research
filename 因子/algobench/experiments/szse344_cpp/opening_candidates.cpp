@@ -537,6 +537,7 @@ void scan_opening_pair_rows(CandidateCursor& cursor, std::span<const Signature> 
     constexpr std::size_t tile_rows = 16384;
     ProductionScoreWorkspace score_workspace(signatures.size(), signatures.data());
     const double* wall_terms = nullptr;
+    std::span<const double> event_terms;
     if (cursor.clock_seconds && cursor.p.cancels >= 128 && score_workspace.unit_weights()
             && std::all_of(signatures.begin(), signatures.end(),
                 [&](const Signature& spec) { return spec.wall == signatures.front().wall; })) {
@@ -555,6 +556,26 @@ void scan_opening_pair_rows(CandidateCursor& cursor, std::span<const Signature> 
         }
         wall_terms = wall_decay.terms.data() + radius;
     }
+    if (cursor.p.cancels >= 128 && score_workspace.unit_weights() &&
+            std::all_of(signatures.begin(), signatures.end(),
+                [&](const Signature& spec) { return spec.events == signatures.front().events; })) {
+        constexpr std::size_t maximum_cached_gaps = 65'536;
+        const auto scale = signatures.front().events;
+        struct EventDecay {
+            double scale = -1.0;
+            std::vector<double> terms;
+        };
+        thread_local EventDecay event_decay;
+        if (event_decay.scale != scale) {
+            event_decay.terms.resize(maximum_cached_gaps);
+            for (std::size_t gap = 0; gap < event_decay.terms.size(); ++gap) {
+                event_decay.terms[gap] = -(static_cast<double>(gap) / scale);
+            }
+            numpy_unary(*loops[0], event_decay.terms);
+            event_decay.scale = scale;
+        }
+        event_terms = event_decay.terms;
+    }
     std::vector<OpeningScoreCandidate> rows;
     rows.reserve(tile_rows);
     std::array<std::vector<double>, 8> input;
@@ -570,7 +591,9 @@ void scan_opening_pair_rows(CandidateCursor& cursor, std::span<const Signature> 
     const bool needs_sequence = std::any_of(signatures.begin(), signatures.end(),
         [](const Signature& spec) { return spec.sequence != 0; });
     const bool trace_quantities = std::getenv("SIRUI_SZSE344_TRACE_QUANTITY_REUSE") != nullptr;
+    const bool trace_events = std::getenv("SIRUI_SZSE344_TRACE_EVENT_DECAY") != nullptr;
     std::int64_t shared_quantity_rows = 0, scored_rows = 0;
+    std::int64_t cached_event_rows = 0, event_rows = 0;
     const auto flush = [&] {
         if (rows.empty()) return;
         for (std::size_t j = 0; j < input.size(); ++j) columns[j] = input[j].data();
@@ -590,7 +613,12 @@ void scan_opening_pair_rows(CandidateCursor& cursor, std::span<const Signature> 
         }
         scores.resize(score_output_columns * n * signatures.size());
         score_workspace.score(n, columns.data(), lanes.data(), sequences.data(), scores.data(), loops,
-            wall_terms != nullptr, score_columns);
+            wall_terms != nullptr, score_columns, event_terms);
+        if (trace_events) {
+            cached_event_rows += std::count_if(input[1].begin(), input[1].end(),
+                [&](double gap) { return gap < static_cast<double>(event_terms.size()); });
+            event_rows += n;
+        }
         if (!chase.empty()) opening_math::numpy_expm1(chase);
         if (bbo_links) {
             for (std::size_t i = 0; i < n; ++i) consume(rows[i], score_columns, i, missing);
@@ -696,6 +724,9 @@ void scan_opening_pair_rows(CandidateCursor& cursor, std::span<const Signature> 
     flush();
     if (trace_quantities && scored_rows) {
         std::osyncstream(std::clog) << "SZSE344_QUANTITY_REUSE " << shared_quantity_rows << " " << scored_rows << std::endl;
+    }
+    if (trace_events && event_rows) {
+        std::osyncstream(std::clog) << "SZSE344_EVENT_DECAY " << cached_event_rows << " " << event_rows << std::endl;
     }
 #else
     static_cast<void>(cursor);
