@@ -395,6 +395,8 @@ def build_calibration_result(
                       scientific_code=science, daily_replay_receipts=replay_receipts,
                       evaluation_kind="bounded_interval_observational" if bounded_interval else "full_period_observational",
                       input_policy=dict(labels_or_returns_read=False))
+        if manifest.get("pair_native_build") is not None:
+            bundle["pair_native_build"] = manifest["pair_native_build"]
         if bounded_interval:
             bundle.update(schema_version=BOUNDED_KERNEL_SCHEMA, timing_only=True, full_calendar=calendar,
                           period=[dates[0], dates[-1]])

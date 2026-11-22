@@ -158,6 +158,32 @@ class _CalibrationView:
         ).to_numpy(dtype="<u8", copy=False).tobytes()
 
 
+def test_stock_cursor_six_kernel_histograms_match_projected_stream(tmp_path):
+    import os
+    from algobench.formal_pair_stream import produce_pair_candidate_stream
+    from test_formal_pair_reducers import _store, DAY
+
+    build = os.environ.get("PAIR_NATIVE_TEST_BUILD")
+    if not build:
+        pytest.skip("requires an explicitly compiled pair engine")
+    lifecycle, prestate, _, _ = _store(tmp_path, replacements=9)
+    config = scales.load_full_period_calibration_config(CONFIG)
+    results = []
+    for manifest in (None, build):
+        sink = runner._StreamingCalibrationSummarySink(tmp_path, run_id="cursor", date=DAY,
+                                                      code="000001", config=config)
+        with runner.kernel_pair_execution(manifest):
+            produce_pair_candidate_stream(lifecycle, prestate, sinks=(sink,), date=DAY, code="000001",
+                                          projected_columns=runner.CALIBRATION_SUMMARY_STREAM_COLUMNS,
+                                          full_enumeration_audit=False)
+        results.append(sink.result)
+    expected, actual = results
+    assert expected.summary["candidate_edge_count"] > 0
+    assert actual.logical_fingerprint == expected.logical_fingerprint
+    assert actual.logical_fingerprint_kind == expected.logical_fingerprint_kind
+    pd.testing.assert_series_equal(pd.Series(actual.summary), pd.Series(expected.summary), check_exact=True)
+
+
 def test_streaming_stock_day_summary_is_exact_and_batch_invariant(tmp_path):
     config = scales.load_full_period_calibration_config(CONFIG)
     frame = pd.concat(

@@ -83,6 +83,9 @@ def run(args):
         '--materialized-day-limit','1','--candidate-retention','none','--large-stock-shards','16',
         '--compute-memory-bytes-per-input-row','26000','--replay-version',kernel.CUTOFF_REPLAY,
         '--overlap-days',str(args.overlap_days)]
+    native_build = getattr(args, "pair_native_build", None)
+    if native_build:
+        argv.extend(["--pair-native-build", str(native_build)])
     before=scope_sample()
     started=time.perf_counter()
     code=kernel.run(kernel.build_parser().parse_args(argv))
@@ -128,5 +131,6 @@ if __name__=='__main__':
     parser.add_argument('--overlap-days',type=int,choices=(1,2),required=True)
     parser.add_argument('--baseline-run-id')
     parser.add_argument('--dates',nargs='+',help='one to five contiguous formal dates for an isolated trial with final kernel fit')
+    parser.add_argument('--pair-native-build', type=Path, help='verified C++ pair engine build manifest')
     parser.add_argument('--expected-sql-limit',type=int,choices=range(1,17),default=2)
     run(parser.parse_args())

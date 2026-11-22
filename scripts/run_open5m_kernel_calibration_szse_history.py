@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import argparse
 from collections import deque
+from contextlib import nullcontext
 from concurrent.futures import Future, ProcessPoolExecutor, ThreadPoolExecutor
 from dataclasses import dataclass, replace
 from datetime import datetime, timezone
@@ -293,6 +294,7 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--compute-workers-after-extraction", type=int, choices=(12, 16), default=None)
     parser.add_argument("--compute-memory-budget-gib", type=int, default=32)
     parser.add_argument("--compute-memory-bytes-per-input-row", type=int, default=20000)
+    parser.add_argument("--pair-native-build", type=Path, help="Use the verified C++ stock cursor and six calibration histograms")
     parser.add_argument("--large-stock-shards", type=int, choices=(1, 4, 8, 16), default=1)
     parser.add_argument('--overlap-days', type=int, choices=(1, 2), default=1)
     parser.add_argument(
@@ -1580,6 +1582,17 @@ def _load_open5m_window_cached() -> object:
     ]
 
 
+def kernel_pair_execution(build_manifest):
+    if build_manifest is None:
+        return nullcontext()
+    from algobench.formal_pair_native import PairNativeExecution, pair_native_execution
+    return pair_native_execution(PairNativeExecution(
+        enabled=True, fused_stock=True, build_manifest=str(build_manifest), threads=1,
+        maximum_workspace_bytes=256 * 1024**2, maximum_state_bytes=512 * 1024**2,
+        root_state_bytes=128 * 1024**2, partition_state_bytes=64 * 1024**2,
+        finalization_state_bytes=128 * 1024**2))
+
+
 @dataclass
 class CalibrationStockDayConsumer:
     config_path: str
@@ -1594,6 +1607,7 @@ class CalibrationStockDayConsumer:
     replay_version: str = DEFAULT_REPLAY_OPTIONS.version
     source_gap_registry_path: str | None = None
     source_gap_registry_sha256: str | None = None
+    pair_native_build: str | None = None
 
     def __post_init__(self):
         if self.large_stock_shards not in (1, 4, 8, 16) or (self.large_stock_shards > 1 and self.cpu_slot_root is None):
@@ -1603,7 +1617,8 @@ class CalibrationStockDayConsumer:
         from algobench.formal_parallel_structural_pairs import structural_cpu_slot
         with structural_cpu_slot(self.cpu_slot_root, capacity=16):
             try:
-                return self._consume(item)
+                with kernel_pair_execution(self.pair_native_build):
+                    return self._consume(item)
             except ValueError as exc:
                 from algobench.formal_calibration_source_gaps import registered_source_candidate
                 registry = self._source_gap_registry()
@@ -1715,7 +1730,7 @@ class CalibrationStockDayConsumer:
         )
         large_stock = len(events.frame) >= LARGE_STOCK_EVENT_THRESHOLD
         use_process_shards = (
-            large_stock and not retain_candidates and os.name == "posix"
+            large_stock and not self.pair_native_build and not retain_candidates and os.name == "posix"
             and (not corrected or self.large_stock_shards > 1)
         )
         process_shards = self.large_stock_shards if corrected else LARGE_STOCK_PROCESS_SHARDS
@@ -1859,7 +1874,7 @@ class CalibrationStockDayConsumer:
                     pair_candidate_window_events=None,
                     quantity_gate_fraction=config.quantity_gate_fraction,
                     limit_price_gate_ticks=None,
-                    pair_candidate_sinks=(sink,),
+                    pair_candidate_sinks=(downstream_sink if self.pair_native_build else sink,),
                     pair_execution_plan=PAIR_EXECUTION,
                     pair_scoring_mode="stream",
                     required_artifacts={Artifact.PAIRS},
@@ -2608,6 +2623,15 @@ def _run(args: argparse.Namespace, *, date_complete_observer=None) -> int:
         validate_corrected_calibration_resources(args)
     elif args.large_stock_shards != 1:
         raise ValueError('显式大股票分片只用于本次修正合同')
+    native_build = getattr(args, "pair_native_build", None)
+    native_identity = None
+    if native_build is not None:
+        if config.provenance is None or args.candidate_retention != CANDIDATE_RETENTION_NONE:
+            raise ValueError("the native kernel cursor requires corrected sufficient-statistic calibration")
+        from algobench.formal_pair_native import current_native_library
+        native_build = Path(native_build).resolve(strict=True)
+        with kernel_pair_execution(native_build):
+            native_identity = dict(current_native_library().identity)
     full_dates = load_history_dates(args.reference_root)
     if config.provenance is not None and sequence_hash(full_dates) != config.provenance["dates_sha256"]:
         raise ValueError("corrected kernel calibration requires the exact frozen full-period calendar")
@@ -2667,6 +2691,8 @@ def _run(args: argparse.Namespace, *, date_complete_observer=None) -> int:
         revision=revision,
         config_hash=config.config_hash,
     )
+    if native_identity is not None:
+        hot_root = hot_root / ("pair-native-" + native_identity["library_sha256"])
     hot_output_root = hot_root / "stock-days"
     hot_scratch_root = hot_root / "candidate-fragments"
     hot_output_root.mkdir(parents=True, exist_ok=True)
@@ -2755,7 +2781,16 @@ def _run(args: argparse.Namespace, *, date_complete_observer=None) -> int:
             manifest['compatibility_declaration'] = dict(path=compatibility_declaration['path'], sha256=compatibility_declaration['sha256'])
         manifest["query_contract"].update(start_inclusive=None, context="same-day preopen context only",
                                           evidence_start_inclusive="09:30:00")
-    atomic_write_json(output_root / "RESEARCH_MANIFEST.json", manifest)
+    manifest_path = output_root / "RESEARCH_MANIFEST.json"
+    for prior_root in (output_root, *reuse_roots):
+        prior = read_committed_json(prior_root / "RESEARCH_MANIFEST.json", optional=True)
+        if prior is None and prior_root == output_root:
+            continue
+        if (prior or {}).get("pair_native_build") != native_identity:
+            raise ValueError("resume requires the same kernel candidate engine and binary")
+    if native_identity is not None:
+        manifest["pair_native_build"] = native_identity
+    atomic_write_json(manifest_path, manifest)
     if args.manifest_only:
         return 0
 
@@ -2876,6 +2911,7 @@ def _run(args: argparse.Namespace, *, date_complete_observer=None) -> int:
         replay_version=replay_options.version,
         source_gap_registry_path=str(gap_path.resolve()) if gap_path else None,
         source_gap_registry_sha256=gap_sha,
+        pair_native_build=str(native_build) if native_build is not None else None,
     )
     scheduler.register("open5m_kernel_calibration", consumer)
 
