@@ -1,0 +1,21 @@
+# 沪深定参的逐股等权支持数组
+
+沪市公开订单可成交性、沪深结构参数和深市 F40 阶段都调用 `reduce_stock_day`。输入是一只股票一天的一维观测，输出为升序唯一值、每个值的权重和有限观测总数。日期间的权重归约另由 `merge_equal_dates` 和 `equal_date_quantiles` 完成。
+
+| 原函数或调用方 | C++ 迁移决定 |
+| --- | --- |
+| `reduce_stock_day`、`_rle` | 逐股输入的每项权重都是 1/N。C++ 对有限值排序一次，按重复次数乘以已舍入的 1/N，得到与等权项精确求和相同的 binary64 值。保留第一次出现的零的符号。非等权的旧 `_rle` 继续供多股归约使用。 |
+| `stock_support_tolerance_comparison` | 原校验已经要求权重逐位等于上述乘积。本次回归直接比较每个值和权重的 64 位表示。 |
+| `collect_public_marketability`、`formal_sse_calibration.collect_structural`、`formal_structural_calibration`、`formal_f40_stages` | 直接沿用逐股入口和 `WeightedSupportRun`，各市场的行情回放、样本选择和缺失语义由原调用方决定。 |
+| `build_pair_native.build` | 复用冻结编译选项、源码和库的 SHA-256、编译日志与依赖记录。逐股调用在现有进程池中运行，每次只用一个工作线程。 |
+
+在 Linux 研究仓库根目录、对应的研究环境中构建一次：
+
+```sh
+python scripts/build_pair_native.py --calibration-stock-support \
+  --output-root .local-output/native/calibration-stock-support
+```
+
+后续新进程的定参入口会使用该库。也可把 `SIRUI_STOCK_SUPPORT_BUILD` 指向单独构建目录的 `BUILD.json`。发现已配置的构建身份与源码或库不符时，调用会报错。没有安装默认构建时，原有调用者仍可使用 Python 路径。
+
+原生入口是 `calibration_stock_support_v1`，允许 C++ 直接传入 binary64 数组及两个容量为 N 的输出缓冲。返回唯一值数，另写有限观测数。该函数只依赖 C++ 标准库。历史 P75 与 601 日计时包含其他阶段，不能直接用于估算该函数带来的整日收益。

@@ -132,9 +132,14 @@ def _rle(values: np.ndarray, weights: np.ndarray, eligible: int) -> WeightedSupp
 
 
 def reduce_stock_day(values: np.ndarray) -> WeightedSupportRun:
+    from .formal_stock_support_native import stock_support_arrays, stock_support_function
+
     sample = np.asarray(values, dtype=np.float64)
     if sample.ndim != 1:
         raise ValueError("stock-day values must be one-dimensional")
+    native = stock_support_function()
+    if native is not None:
+        return WeightedSupportRun(*stock_support_arrays(native, sample))
     sample = sample[np.isfinite(sample)]
     if len(sample) == 0:
         return WeightedSupportRun.empty()

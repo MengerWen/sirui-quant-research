@@ -53,11 +53,19 @@ def build(source: Path, output_root: Path, compiler='g++', *,
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('--source', type=Path, default=Path(__file__).resolve().parents[1] / '因子/algobench/native/pair_engine.cpp')
+    sources = parser.add_mutually_exclusive_group()
+    sources.add_argument('--source', type=Path)
+    sources.add_argument('--calibration-stock-support', action='store_true')
     parser.add_argument('--output-root', type=Path, required=True)
     parser.add_argument('--compiler', default='g++')
     args = parser.parse_args()
-    print(build(args.source, args.output_root, args.compiler))
+    native = Path(__file__).resolve().parents[1] / '因子/algobench/native'
+    if args.calibration_stock_support:
+        print(build(native / 'calibration_stock_support.cpp', args.output_root, args.compiler,
+                    library_name='libalgobench_calibration_stock_support.so',
+                    schema_version='calibration-stock-support-native-v1'))
+    else:
+        print(build(args.source or native / 'pair_engine.cpp', args.output_root, args.compiler))
 
 
 if __name__ == '__main__':
