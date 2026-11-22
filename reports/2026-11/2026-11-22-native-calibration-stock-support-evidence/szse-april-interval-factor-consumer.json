@@ -1,0 +1,365 @@
+{
+  "date": "2026-04-22",
+  "revision": "8e694b895cf9a904964c224c6875ae883b7d6ef9",
+  "runtime_object": "quota/wenjie/outputs/sirui/szse-cpp-calibration-20261122/cpp-migration-20261122-apr22-structure-r04/BOUNDED_RUNTIME_PARAMETERS.json",
+  "runtime_sha256": "cc9d31ad3601b949156bfd3ae7f72a231ccec6cd82d8aa40833c63c1c5cc44ae",
+  "column_count": 344,
+  "stocks": {
+    "000001": {
+      "modes": {
+        "reference": {
+          "panel": "quota/wenjie/outputs/sirui/szse-cpp-calibration-20261122/cpp-migration-apr22-000001-reference-r01/factors.parquet",
+          "panel_sha256": "6bee4db185a8a15f6d94f77edaacbcb4ea2fc32225a4feff812c166baabdeac1",
+          "result": "quota/wenjie/outputs/sirui/szse-cpp-calibration-20261122/cpp-migration-apr22-000001-reference-r01/result.json",
+          "result_sha256": "ec1d2409b5a7fc200a6e3aaf380d54d0a28476eab663ff4f7a781fad1a000675",
+          "measurements": {
+            "read": {
+              "wall_seconds": 0.035495324060320854,
+              "cpu_seconds": 0.054643,
+              "effective_cores": 1.5394422067295266,
+              "memory_peak_bytes": 198873088
+            },
+            "old": {
+              "wall_seconds": 1.763797888532281,
+              "cpu_seconds": 1.756716,
+              "effective_cores": 0.9959848639244182,
+              "memory_peak_bytes": 342138880
+            },
+            "auxiliary": {
+              "wall_seconds": 1.14526735432446,
+              "cpu_seconds": 1.1456879999999998,
+              "effective_cores": 1.0003672903745588,
+              "memory_peak_bytes": 342138880
+            },
+            "through_scores": {
+              "wall_seconds": 3.05529448390007,
+              "cpu_seconds": 3.058998,
+              "effective_cores": 1.001212163383741,
+              "memory_peak_bytes": 342138880
+            }
+          },
+          "nans": 0,
+          "valid": 344
+        },
+        "matrix": {
+          "panel": "quota/wenjie/outputs/sirui/szse-cpp-calibration-20261122/cpp-migration-apr22-000001-matrix-r01/factors.parquet",
+          "panel_sha256": "6bee4db185a8a15f6d94f77edaacbcb4ea2fc32225a4feff812c166baabdeac1",
+          "result": "quota/wenjie/outputs/sirui/szse-cpp-calibration-20261122/cpp-migration-apr22-000001-matrix-r01/result.json",
+          "result_sha256": "011b7cc52d32d1795d88f756ac0c316375b3706d173a709ed8e44ff8a9ced689",
+          "measurements": {
+            "read": {
+              "wall_seconds": 0.034315284341573715,
+              "cpu_seconds": 0.04967100000000002,
+              "effective_cores": 1.447489098606201,
+              "memory_peak_bytes": 368173056
+            },
+            "old": {
+              "wall_seconds": 1.3082585502415895,
+              "cpu_seconds": 1.302639000000001,
+              "effective_cores": 0.9957045568396623,
+              "memory_peak_bytes": 368173056
+            },
+            "auxiliary": {
+              "wall_seconds": 0.14575708843767643,
+              "cpu_seconds": 0.14599299999999893,
+              "effective_cores": 1.0016185254854577,
+              "memory_peak_bytes": 368173056
+            },
+            "through_scores": {
+              "wall_seconds": 1.6010438464581966,
+              "cpu_seconds": 1.6032209999999996,
+              "effective_cores": 1.0013598338025653,
+              "memory_peak_bytes": 368173056
+            }
+          },
+          "nans": 0,
+          "valid": 344
+        }
+      },
+      "input_tables": {
+        "order": {
+          "schema_version": "formal-exactness-identity-v1",
+          "rows": 10161,
+          "columns": [
+            "seq",
+            "channel_no",
+            "code",
+            "qty",
+            "price",
+            "data_time",
+            "side",
+            "order_id",
+            "ord_type"
+          ],
+          "dtypes": {
+            "seq": "int64",
+            "channel_no": "int32",
+            "code": "string",
+            "qty": "int64",
+            "price": "float64",
+            "data_time": "datetime64[ns]",
+            "side": "object",
+            "order_id": "int64",
+            "ord_type": "object"
+          },
+          "values_sha256": "c0390ff127c1fc474606a5fb3b3edb774b2738f818bf4918fc5cd8c35ce6b7e1",
+          "null_mask_sha256": "a63d69d733fbcaa1ac001a3f167c895680b05d687d0ec088767e9fcd00ed14e6"
+        },
+        "trade": {
+          "schema_version": "formal-exactness-identity-v1",
+          "rows": 2351,
+          "columns": [
+            "seq",
+            "channel_no",
+            "code",
+            "qty",
+            "price",
+            "data_time",
+            "side",
+            "bid_id",
+            "ask_id"
+          ],
+          "dtypes": {
+            "seq": "int64",
+            "channel_no": "int32",
+            "code": "string",
+            "qty": "int64",
+            "price": "float64",
+            "data_time": "datetime64[ns]",
+            "side": "object",
+            "bid_id": "int64",
+            "ask_id": "int64"
+          },
+          "values_sha256": "bfac30dad7af6ee79ba50aca8dc86a57b4e381137e1b4139e38754d02ee3fb85",
+          "null_mask_sha256": "302f1c0c4dec194b6eeb57b9fb2188e0013ad6ab63f678bc33ffe277ecf5e992"
+        },
+        "cancel": {
+          "schema_version": "formal-exactness-identity-v1",
+          "rows": 1594,
+          "columns": [
+            "seq",
+            "channel_no",
+            "code",
+            "qty",
+            "data_time",
+            "side",
+            "order_id"
+          ],
+          "dtypes": {
+            "seq": "int64",
+            "channel_no": "int32",
+            "code": "string",
+            "qty": "int64",
+            "data_time": "datetime64[ns]",
+            "side": "object",
+            "order_id": "int64"
+          },
+          "values_sha256": "5bb8aed06873ca16ca85de655a7c9187acfbbf18f6170c32ed426c242e86474d",
+          "null_mask_sha256": "bd3b1d0ced2d82b9956842e6c7fc8a6ef3458bbbc1922c367a5a3c3526fac338"
+        }
+      },
+      "all_344_bit_equal": true,
+      "raw_data_persisted": false
+    },
+    "000002": {
+      "modes": {
+        "reference": {
+          "panel": "quota/wenjie/outputs/sirui/szse-cpp-calibration-20261122/cpp-migration-apr22-000002-reference-r01/factors.parquet",
+          "panel_sha256": "97164fe47a0e33492e15e1e770e1839264a9a693f9ea7347171839fa3c1c117f",
+          "result": "quota/wenjie/outputs/sirui/szse-cpp-calibration-20261122/cpp-migration-apr22-000002-reference-r01/result.json",
+          "result_sha256": "9ff613c9ad8d7f5d58fe7aecd7594fef4dccde0fa18821b9760772e8c023ecb3",
+          "measurements": {
+            "read": {
+              "wall_seconds": 0.036126935854554176,
+              "cpu_seconds": 0.04993900000000018,
+              "effective_cores": 1.3823203883399606,
+              "memory_peak_bytes": 374124544
+            },
+            "old": {
+              "wall_seconds": 1.1720407102257013,
+              "cpu_seconds": 1.1658399999999993,
+              "effective_cores": 0.9947094753863047,
+              "memory_peak_bytes": 374124544
+            },
+            "auxiliary": {
+              "wall_seconds": 0.12830458395183086,
+              "cpu_seconds": 0.1289890000000007,
+              "effective_cores": 1.0053343070612877,
+              "memory_peak_bytes": 374124544
+            },
+            "through_scores": {
+              "wall_seconds": 1.4480775278061628,
+              "cpu_seconds": 1.4467730000000003,
+              "effective_cores": 0.9990991312404807,
+              "memory_peak_bytes": 374124544
+            }
+          },
+          "nans": 0,
+          "valid": 344
+        },
+        "matrix": {
+          "panel": "quota/wenjie/outputs/sirui/szse-cpp-calibration-20261122/cpp-migration-apr22-000002-matrix-r01/factors.parquet",
+          "panel_sha256": "97164fe47a0e33492e15e1e770e1839264a9a693f9ea7347171839fa3c1c117f",
+          "result": "quota/wenjie/outputs/sirui/szse-cpp-calibration-20261122/cpp-migration-apr22-000002-matrix-r01/result.json",
+          "result_sha256": "520a7a02a3715d4d9039b63469513ddfec0cc881be95e721ceaf4c2231925813",
+          "measurements": {
+            "read": {
+              "wall_seconds": 0.0334788653999567,
+              "cpu_seconds": 0.05368800000000107,
+              "effective_cores": 1.6036385749222701,
+              "memory_peak_bytes": 374124544
+            },
+            "old": {
+              "wall_seconds": 1.1852190010249615,
+              "cpu_seconds": 1.1769479999999994,
+              "effective_cores": 0.9930215419953533,
+              "memory_peak_bytes": 374124544
+            },
+            "auxiliary": {
+              "wall_seconds": 0.12246603704988956,
+              "cpu_seconds": 0.12270300000000134,
+              "effective_cores": 1.0019349278854777,
+              "memory_peak_bytes": 374124544
+            },
+            "through_scores": {
+              "wall_seconds": 1.4585517197847366,
+              "cpu_seconds": 1.4610110000000027,
+              "effective_cores": 1.0016861110798518,
+              "memory_peak_bytes": 374124544
+            }
+          },
+          "nans": 0,
+          "valid": 344
+        }
+      },
+      "input_tables": {
+        "order": {
+          "schema_version": "formal-exactness-identity-v1",
+          "rows": 7527,
+          "columns": [
+            "seq",
+            "channel_no",
+            "code",
+            "qty",
+            "price",
+            "data_time",
+            "side",
+            "order_id",
+            "ord_type"
+          ],
+          "dtypes": {
+            "seq": "int64",
+            "channel_no": "int32",
+            "code": "string",
+            "qty": "int64",
+            "price": "float64",
+            "data_time": "datetime64[ns]",
+            "side": "object",
+            "order_id": "int64",
+            "ord_type": "object"
+          },
+          "values_sha256": "330d1870fd6d9174c74b3194f66d2bd80ab731ff74314cb259c36157e69baf87",
+          "null_mask_sha256": "3a99b291b2686080f2fcb0a233143dd50d9bcb43626f3292ea7534feea8acddd"
+        },
+        "trade": {
+          "schema_version": "formal-exactness-identity-v1",
+          "rows": 1448,
+          "columns": [
+            "seq",
+            "channel_no",
+            "code",
+            "qty",
+            "price",
+            "data_time",
+            "side",
+            "bid_id",
+            "ask_id"
+          ],
+          "dtypes": {
+            "seq": "int64",
+            "channel_no": "int32",
+            "code": "string",
+            "qty": "int64",
+            "price": "float64",
+            "data_time": "datetime64[ns]",
+            "side": "object",
+            "bid_id": "int64",
+            "ask_id": "int64"
+          },
+          "values_sha256": "ca0944e29b96697238d2dcf7db0ffe11b36f78739059a17e845985da2e037dd9",
+          "null_mask_sha256": "abb4f5249f0ff060d31c09862b4be379e43f66a9aaf6e6f02d96bb1fb53f48bc"
+        },
+        "cancel": {
+          "schema_version": "formal-exactness-identity-v1",
+          "rows": 514,
+          "columns": [
+            "seq",
+            "channel_no",
+            "code",
+            "qty",
+            "data_time",
+            "side",
+            "order_id"
+          ],
+          "dtypes": {
+            "seq": "int64",
+            "channel_no": "int32",
+            "code": "string",
+            "qty": "int64",
+            "data_time": "datetime64[ns]",
+            "side": "object",
+            "order_id": "int64"
+          },
+          "values_sha256": "e3098ee3dbfba4b331346cbc25afb8a510601711d1f037b6326c9a5d67e6d3f4",
+          "null_mask_sha256": "f2ae2acec9da4b230dcf08a9d61a590c21cc18a878828cb94ff17276f98b8d03"
+        }
+      },
+      "all_344_bit_equal": true,
+      "raw_data_persisted": false
+    }
+  },
+  "compute_guard": {
+    "path": "/home/wenjie/hdd-store/outputs/sirui/algobench/reports/guard/cpp-xshe-apr22-stock-readback_20261122T062824Z_e779da2ceff643c88f18d8dbe2a70d9c.json",
+    "sha256": "8b6bf1a4374f862797900e3adefa37e6e06e03896138fc9a868fb17aef87ec9a",
+    "resources": {
+      "average_effective_cores": 0.9834335632515347,
+      "cpu_system_seconds": 2.074106,
+      "cpu_throttled_seconds": 0.0,
+      "cpu_usage_seconds": 21.678263,
+      "cpu_user_seconds": 19.604158,
+      "io_read_bytes": 307200,
+      "io_read_operations": 106259,
+      "io_write_bytes": 8192,
+      "io_write_operations": 36118,
+      "memory_current_end_bytes": 36589568,
+      "memory_peak_bytes": 374124544,
+      "swap_peak_bytes": 0,
+      "wall_seconds": 22.043444326147437
+    },
+    "memory_swap_max": "0",
+    "cpu_quota": "1600%",
+    "memory_max": "100G"
+  },
+  "verify_guard": {
+    "path": "/home/wenjie/hdd-store/outputs/sirui/algobench/reports/guard/cpp-xshe-apr22-verify_20261122T062948Z_7eed48d5b059412c9e26248bad9b6b0b.json",
+    "sha256": "f00d85eb940efa3f09c7f123d4bccd0e8fdb7cd0fde23d77818c097a2cfadb77",
+    "resources": {
+      "average_effective_cores": 0.9589835283006765,
+      "cpu_system_seconds": 0.268473,
+      "cpu_throttled_seconds": 0.0,
+      "cpu_usage_seconds": 2.412332,
+      "cpu_user_seconds": 2.143859,
+      "io_read_bytes": 0,
+      "io_read_operations": 11808,
+      "io_write_bytes": 20480,
+      "io_write_operations": 430,
+      "memory_current_end_bytes": 24080384,
+      "memory_peak_bytes": 182837248,
+      "swap_peak_bytes": 0,
+      "wall_seconds": 2.5155093166977167
+    },
+    "memory_swap_max": "0",
+    "cpu_quota": "1600%",
+    "memory_max": "100G"
+  }
+}
