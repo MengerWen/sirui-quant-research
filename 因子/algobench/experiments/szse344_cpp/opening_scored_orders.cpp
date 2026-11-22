@@ -46,16 +46,24 @@ std::vector<OpeningScoredOrder> opening_scored_orders(std::span<const Event> eve
     }
     std::vector<decltype(OpeningScoredOrder::observed)> received(rows.size());
     const auto sink = [&](std::size_t offset, std::size_t count) -> OpeningOrderScoreSink {
-        return [&, offset, count](std::int64_t order, std::size_t factor, double value, bool observed) {
+        if (offset + count > opening_scored_order_columns.size()) {
+            throw std::logic_error("order scorer column range exceeds the frozen inventory");
+        }
+        return [&, offset, count, previous = std::int64_t{}, position = rows.size()](
+                std::int64_t order, std::size_t factor, double value, bool observed) mutable {
             if (factor >= count || !std::isfinite(value) || value < 0.0 || value > 1.0 || (!observed && value != 0.0)) {
                 throw std::logic_error("invalid order scorer contribution");
             }
-            const auto position = by_id.at(order);
+            // Mechanism workers combine their results before emitting each order's contributions.
+            if (position == rows.size() || previous != order) {
+                position = by_id.at(order);
+                previous = order;
+            }
             const auto column = offset + factor;
-            if (received[position].test(column)) throw std::logic_error("duplicate order scorer contribution");
-            received[position].set(column);
+            if (received[position][column]) throw std::logic_error("duplicate order scorer contribution");
+            received[position][column] = true;
             rows[position].contributions[column] = value;
-            if (observed) rows[position].observed.set(column);
+            if (observed) rows[position].observed[column] = true;
         };
     };
     const auto score_iceberg = [&](const OpeningOrderScoreSink& output) {
