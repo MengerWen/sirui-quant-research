@@ -25,6 +25,7 @@ STRUCTURAL_SCHEMA = "open5m-structural-calibration-corrected-344-bundle-v1"
 T1_RUNTIME_SCHEMA = "formal_open5m_runtime_parameters_corrected_344_v2"
 T1_STRUCTURAL_SCHEMA = "open5m-structural-calibration-corrected-344-bundle-v2"
 RUNTIME_SCHEMAS = (RUNTIME_SCHEMA, T1_RUNTIME_SCHEMA)
+BOUNDED_KERNEL_SCHEMA = "open5m-xshe-bounded-kernel-v1"
 _VALIDATED_RUNTIME = OrderedDict()
 _VALIDATION_LOCK = RLock()
 _SOURCE_TRACE = ContextVar('corrected344_validation_source_trace', default=None)
@@ -44,9 +45,33 @@ def validate_full_dates(dates):
         raise ValueError("corrected 344 requires the exact full 601-date inventory")
 
 
+def validate_trial_dates(dates, calendar):
+    validate_full_dates(calendar)
+    if not isinstance(dates, list) or not 1 <= len(dates) <= 5 or dates[0] not in calendar:
+        raise ValueError("bounded kernel fit requires one to five consecutive formal dates")
+    index = calendar.index(dates[0])
+    if dates != calendar[index:index + len(dates)]:
+        raise ValueError("bounded kernel fit requires consecutive formal dates")
+
+
+def validate_bounded_kernel(bundle):
+    from .formal_structural_binding import kernel_scale_values
+    if (bundle.get("schema_version") != BOUNDED_KERNEL_SCHEMA or bundle.get("timing_only") is not True
+            or bundle.get("bundle_sha256") != structural_content_hash({k:v for k,v in bundle.items() if k != "bundle_sha256"})):
+        raise ValueError("invalid bounded kernel identity")
+    dates = bundle.get("dates")
+    validate_trial_dates(dates, bundle.get("full_calendar"))
+    _validate_replay_receipts(bundle, dates, None, "bounded_interval_observational")
+    return kernel_scale_values(bundle)
+
+
 def validate_replay_receipts(bundle, *, expected_scope=None):
     dates = bundle.get("dates")
     validate_full_dates(dates)
+    _validate_replay_receipts(bundle, dates, expected_scope, "full_period_observational")
+
+
+def _validate_replay_receipts(bundle, dates, expected_scope, evaluation_kind):
     receipts = bundle.get("daily_replay_receipts", {})
     science = bundle.get("scientific_code", {})
     if (science.get("schema_version") != "open5m-calibration-scientific-code-v1"
@@ -83,7 +108,7 @@ def validate_replay_receipts(bundle, *, expected_scope=None):
     if (bundle.get("replay_options") != options.metadata()
             or bundle.get("feature_scope_identity") != frozen_scope
             or bundle.get("input_policy", {}).get("labels_or_returns_read") is not False
-            or bundle.get("evaluation_kind") != "full_period_observational"
+            or bundle.get("evaluation_kind") != evaluation_kind
             or set(receipts) != set(dates)):
         raise ValueError("corrected 344 requires current replay worker provenance and feature scope")
     for day, receipt in receipts.items():

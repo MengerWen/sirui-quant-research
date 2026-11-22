@@ -56,6 +56,8 @@ def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--config", type=Path, required=True)
     parser.add_argument("--output-root", type=Path, required=True)
+    parser.add_argument("--bounded-interval", action="store_true",
+                        help="freeze the selected contiguous trial dates under separate benchmark artifact names")
     parser.add_argument("--revision", required=True)
     return parser
 
@@ -92,6 +94,14 @@ def _validate_fragment_schema(path: Path) -> None:
         raise ValueError(f"forbidden label/return columns in fragment: {forbidden}")
 
 
+def _completed_date_paths(root):
+    directory = root / "completed_dates"
+    publisher = _object_publication_for(directory)
+    if publisher is not None:
+        return [path for path in publisher.json_paths(directory) if path.name.startswith("date=")]
+    return sorted(directory.glob("date=*.json"))
+
+
 def collect_committed_stock_days(
     output_root: str | Path,
     *,
@@ -101,10 +111,12 @@ def collect_committed_stock_days(
     candidate_retention_policy: str = CANDIDATE_RETENTION_ALL,
     audit_dates: Sequence[str] = (),
     date_reader=None,
+    receipt_paths=None,
 ) -> list[dict[str, object]]:
     root = Path(output_root).expanduser().resolve()
     expected = set(_canonical_universe(expected_universe))
-    receipt_paths = sorted((root / "completed_dates").glob("date=*.json"))
+    if receipt_paths is None:
+        receipt_paths = _completed_date_paths(root)
     if receipt_paths:
         audit_date_set = {
             pd.Timestamp(day).date().isoformat() for day in audit_dates
@@ -278,12 +290,23 @@ def build_calibration_result(
     revision: str,
     candidate_retention_policy: str = CANDIDATE_RETENTION_ALL,
     audit_dates: Sequence[str] = (),
+    bounded_interval: bool = False,
 ) -> dict[str, object]:
     root = Path(output_root).expanduser().resolve()
     config = load_full_period_calibration_config(config_path)
     dates = tuple(pd.Timestamp(day).date().isoformat() for day in expected_dates)
     if not dates or dates != tuple(sorted(set(dates))):
         raise ValueError("expected dates must be sorted and unique")
+    if bounded_interval:
+        from algobench.formal_runtime_corrected344 import BOUNDED_KERNEL_SCHEMA, validate_bounded_kernel, validate_trial_dates
+        manifest = read_committed_json(root/'RESEARCH_MANIFEST.json')
+        calendar = manifest["full_period_dates"]
+        validate_trial_dates(list(dates), calendar)
+        if (config.provenance is None or list(dates) != manifest["selected_dates"]
+                or manifest["selected_dates_sha256"] != sequence_hash(dates)
+                or manifest["full_period_dates_sha256"] != sequence_hash(calendar)
+                or manifest["revision"] != revision or manifest["config_hash"] != config.config_hash):
+            raise ValueError("bounded kernel fit differs from its run manifest")
     universe_dates = set(expected_universe["date"].astype(str))
     missing_dates = sorted(set(dates) - universe_dates)
     unexpected_dates = sorted(universe_dates - set(dates))
@@ -294,10 +317,11 @@ def build_calibration_result(
         )
     from algobench.formal_kernel_fit_native import parquet_fit_build
     build = parquet_fit_build()
+    receipt_paths = _completed_date_paths(root)
     options = dict(expected_universe=expected_universe, config_hash=config.config_hash, revision=revision,
-                   candidate_retention_policy=candidate_retention_policy, audit_dates=audit_dates)
+                   candidate_retention_policy=candidate_retention_policy, audit_dates=audit_dates, receipt_paths=receipt_paths)
     calibrated = None
-    if build and (root / "completed_dates").is_dir():
+    if build and receipt_paths:
         with tempfile.TemporaryDirectory(prefix="kernel-fit-summaries-") as scratch:
             reader = KernelSummaryReader(Path(scratch), config)
             markers = collect_committed_stock_days(root, date_reader=reader.read, **options)
@@ -318,7 +342,7 @@ def build_calibration_result(
         for marker in markers
     )
     input_manifest_hash = sequence_hash(input_rows)
-    date_medians_path = root / "date_medians.parquet"
+    date_medians_path = root / ("bounded_date_medians.parquet" if bounded_interval else "date_medians.parquet")
     _atomic_write_parquet(calibrated.date_medians_frame(), date_medians_path)
     bundle = calibrated.as_bundle(
         config=config,
@@ -329,7 +353,8 @@ def build_calibration_result(
         from algobench.formal_calibration_lineage import scientific_code_identity, validate_date_replay_lineage
         from snapshot.replay.options import ReplayOptions, DEFAULT_REPLAY_OPTIONS
         from algobench.formal_runtime_corrected344 import validate_full_dates
-        validate_full_dates(list(dates))
+        if not bounded_interval:
+            validate_full_dates(list(dates))
         manifest_path = root / 'RESEARCH_MANIFEST.json'
         manifest = read_committed_json(manifest_path, optional=True) or {}
         replay_options = ReplayOptions(manifest.get('replay_options', DEFAULT_REPLAY_OPTIONS.metadata())['version'], True)
@@ -368,7 +393,11 @@ def build_calibration_result(
         bundle.update(replay_options=replay_options.metadata(),
                       feature_scope_identity=config.provenance["feature_scope_identity"],
                       scientific_code=science, daily_replay_receipts=replay_receipts,
-                      evaluation_kind="full_period_observational", input_policy=dict(labels_or_returns_read=False))
+                      evaluation_kind="bounded_interval_observational" if bounded_interval else "full_period_observational",
+                      input_policy=dict(labels_or_returns_read=False))
+        if bounded_interval:
+            bundle.update(schema_version=BOUNDED_KERNEL_SCHEMA, timing_only=True, full_calendar=calendar,
+                          period=[dates[0], dates[-1]])
         if replay_options.cutoff_truncation is not None:
             bundle.update(cutoff_truncation_contract=replay_options.cutoff_truncation,
                 cutoff_truncated_blocks=sum(row['cutoff_truncated_blocks'] for row in replay_receipts.values()),
@@ -384,10 +413,12 @@ def build_calibration_result(
                                            ordinary_price_hard_gate=config.ordinary_price_hard_gate)
         bundle["bundle_sha256"] = bundle_content_sha256(bundle)
     validate_bundle_hash(bundle)
-    bundle_path = root / "FROZEN_KERNEL_SCALE_BUNDLE.json"
+    bundle_path = root / ("BOUNDED_KERNEL_SCALE_BUNDLE.json" if bounded_interval else "FROZEN_KERNEL_SCALE_BUNDLE.json")
     atomic_write_json(bundle_path, bundle)
     persisted_bundle = read_committed_json(bundle_path)
     validate_bundle_hash(persisted_bundle)
+    if bounded_interval:
+        validate_bounded_kernel(persisted_bundle)
     result: dict[str, object] = {
         "schema_version": "open5m-kernel-calibration-result-v1",
         "status": "complete",
@@ -417,7 +448,12 @@ def build_calibration_result(
         "labels_or_returns_read": False,
         "prior_calibration_read": False,
     }
-    atomic_write_json(root / "OPEN5M_KERNEL_CALIBRATION_RESULT.json", result)
+    if bounded_interval:
+        result.update(timing_only=True, evaluation_kind="bounded_interval_observational")
+    result_path = root / ("BOUNDED_KERNEL_CALIBRATION_RESULT.json" if bounded_interval else "OPEN5M_KERNEL_CALIBRATION_RESULT.json")
+    atomic_write_json(result_path, result)
+    if bounded_interval and read_committed_json(result_path) != result:
+        raise ValueError("bounded kernel receipt differs after persistent readback")
     return result
 
 
@@ -431,13 +467,14 @@ def run(args: argparse.Namespace) -> int:
     build_calibration_result(
         output_root=root,
         config_path=args.config,
-        expected_dates=tuple(str(day) for day in manifest["full_period_dates"]),
+        expected_dates=tuple(str(day) for day in manifest["selected_dates" if getattr(args,"bounded_interval",False) else "full_period_dates"]),
         expected_universe=universe,
         revision=args.revision,
         candidate_retention_policy=str(
             retention.get("policy", CANDIDATE_RETENTION_ALL)
         ),
         audit_dates=tuple(str(day) for day in retention.get("audit_dates", ())),
+        bounded_interval=getattr(args,"bounded_interval",False),
     )
     return 0
 

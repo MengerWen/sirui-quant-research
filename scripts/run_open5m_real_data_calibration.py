@@ -964,20 +964,34 @@ def _metadata(universe) -> dict[str, StockMetadata]:
     return result
 
 
-def load_calibration_kernels(path):
-    from algobench.formal_structural_calibration import StructuralCalibrationParameters
+def load_calibration_kernels(path, *, bounded_sha256=None, day=None):
+    from algobench.formal_grouped_kernel_parameters import TABLE_REFERENCE_SCHEMA, table_from_reference
     from algobench.formal_structural_binding import validate_kernel_bundle
+    from algobench.formal_structural_calibration import StructuralCalibrationParameters
     if path is None:
+        if bounded_sha256 is not None:
+            raise ValueError("bounded kernel requires its file")
         return StructuralCalibrationParameters(), None
     path = Path(path).resolve()
-    document = json.loads(path.read_text(encoding="utf-8"))
-    from algobench.formal_grouped_kernel_parameters import TABLE_REFERENCE_SCHEMA, table_from_reference
-    if document.get("schema_version") == TABLE_REFERENCE_SCHEMA:
+    publication = _object_publication_for(path)
+    if publication is None:
+        raw = path.read_bytes()
+        document, digest = json.loads(raw), hashlib.sha256(raw).hexdigest()
+    else:
+        document, digest = publication.read_json(path, with_sha256=True)
+    identity = {"path": str(path), "sha256": digest}
+    if bounded_sha256 is not None:
+        from algobench.formal_runtime_corrected344 import validate_bounded_kernel
+        if bounded_sha256 != digest or day not in document.get("dates", []):
+            raise ValueError("bounded kernel file hash or requested date differs")
+        scales = validate_bounded_kernel(document)
+        identity["timing_only"] = True
+    elif document.get("schema_version") == TABLE_REFERENCE_SCHEMA:
         table_from_reference(document)
-        return StructuralCalibrationParameters(), {"path": str(path), "sha256": _sha256_file(path), "parameter_table": document}
-    scales = validate_kernel_bundle(document)
-    names = ("theta_wall_seconds", "theta_events", "theta_qty", "theta_price_ticks", "theta_bbo_ticks", "theta_marketability_ticks")
-    return StructuralCalibrationParameters(**{name: scales[name] for name in names}), {"path": str(path), "sha256": _sha256_file(path)}
+        return StructuralCalibrationParameters(), {**identity, "parameter_table": document}
+    else:
+        scales = validate_kernel_bundle(document)
+    return StructuralCalibrationParameters(**scales), identity
 
 
 def bind_calibration_dependencies(identity, kernel_path=None, reuse_root=None):
@@ -1158,7 +1172,8 @@ def _run(args: argparse.Namespace, raw_config: Mapping[str, object], started: fl
     spec_path = REPO_ROOT / "因子/algobench/configs/formal_evaluation_intraday_open5m_2025_2026h1_v1.yaml"
     window_spec = load_formal_evaluation_specs(spec_path).factor_windows["open5m_v1"]
     metadata_by_code = _metadata(universe)
-    parameters, kernel_identity = load_calibration_kernels(getattr(args, "kernel_bundle", None))
+    parameters, kernel_identity = load_calibration_kernels(getattr(args, "kernel_bundle", None),
+        bounded_sha256=getattr(args, "bounded_kernel_sha256", None), day=args.date)
     reuse_root = getattr(args, "reuse_depth_root", None)
     if reuse_root is not None:
         validate_depth_reuse_source(reuse_root)
@@ -1383,6 +1398,7 @@ def parse_args(argv: Sequence[str] | None = None) -> argparse.Namespace:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--config", type=Path, required=True)
     parser.add_argument("--kernel-bundle", type=Path)
+    parser.add_argument("--bounded-kernel-sha256", help="read a verified interval kernel for this trial date")
     parser.add_argument("--reuse-depth-root", type=Path)
     parser.add_argument("--date", required=True)
     parser.add_argument("--output-root", type=Path, required=True)
@@ -1436,6 +1452,12 @@ def main(argv: Sequence[str] | None = None) -> int:
                 or args.source_ready_path != args.output_root / 'source_ready.json'
                 or 'hdd-store' in args.output_root.parts or args.source_ready_path.exists()):
             raise ValueError('T1 source-ready handoff requires a fresh marker in its local child root')
+    if args.bounded_kernel_sha256 is not None:
+        from _factor_speed_storage import SZSE_TRIAL
+        trial_root = Path("/home/wenjie/hdd-store/outputs/sirui") / SZSE_TRIAL
+        destination = args.daily_output_root or args.output_root
+        if not destination.is_relative_to(trial_root) or not args.kernel_bundle or not args.kernel_bundle.resolve().is_relative_to(trial_root):
+            raise ValueError("bounded structural collection requires its registered trial inputs and output")
     validate_daily_output_owner(args, raw)
     validate_run_contract(
         start_date=args.date,

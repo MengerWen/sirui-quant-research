@@ -171,6 +171,10 @@ def validate_kernel_bundle(bundle):
     dates = bundle.get("dates", [])
     if len(dates) != 601 or dates != sorted(set(dates)) or dates[0] != "2024-01-02" or dates[-1] != "2026-06-30":
         raise ValueError("kernel calibration requires the complete 601-date inventory")
+    return kernel_scale_values(bundle)
+
+
+def kernel_scale_values(bundle):
     if set(bundle.get("scales", {})) != set(KERNEL_FIELDS) or bundle.get("estimator", {}).get("p") != 1:
         raise ValueError("kernel scale inventory or exponent differs from the contract")
     if bundle.get("candidate_policy", {}).get("pair_candidate_window_nanoseconds") != 3_110_000_000:

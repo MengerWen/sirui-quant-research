@@ -8,22 +8,29 @@ from _storage_reads import storage_read
 from _system_storage_policy import SYSTEM_FREE_RESERVE_BYTES
 
 CONTROL = Path('/home/wenjie/.local/state/sirui/factor-speed-20261026')
-PREFIX = 'outputs/sirui/factor-speed-20261026/'
 PERSISTENT_LIMIT = 256*1024**2
 CONTROL_LIMIT = 32*1024**2
 HOT_LIMIT = 4*1024**3
 HOT_ROOT = Path('/tmp/wenjie-factor-speed-20261026')
 
 
-def benchmark_storage(hot):
-    if not Path(hot).is_relative_to(HOT_ROOT):
+SZSE_TRIAL = 'szse-cpp-calibration-20261122'
+
+
+def benchmark_storage(hot, *, campaign='factor-speed-20261026'):
+    if campaign not in ('factor-speed-20261026', SZSE_TRIAL):
+        raise ValueError('unregistered kernel benchmark namespace')
+    hot_root = HOT_ROOT.with_name('wenjie-'+campaign)
+    control_root = CONTROL.with_name(campaign)
+    prefix = f'outputs/sirui/{campaign}/'
+    if '..' in Path(hot).parts or not Path(hot).is_relative_to(hot_root):
         raise ValueError('benchmark hot root lies outside its registered namespace')
     objects=client('wenjie')
-    base=storage_read(storage_inventory,objects,task_budget=PERSISTENT_LIMIT,hot_path=HOT_ROOT,
+    base=storage_read(storage_inventory,objects,task_budget=PERSISTENT_LIMIT,hot_path=hot_root,
         hot_budget=HOT_LIMIT,control_budget=100*1024**2,control_within_h2=True)
     token=None;tokens=set();seen=set();total=0
     for _ in range(8):
-        page=storage_read(objects.page,PREFIX,token=token)
+        page=storage_read(objects.page,prefix,token=token)
         for row in page['rows']:
             if row['key'] in seen or row['bytes']<0:
                 raise ValueError('benchmark inventory contains duplicate or invalid objects')
@@ -33,7 +40,7 @@ def benchmark_storage(hot):
         if not token or token in tokens:raise ValueError('benchmark inventory did not advance')
         tokens.add(token)
     else:raise ValueError('benchmark inventory exceeds bounded pages')
-    control=local_bytes(CONTROL)
+    control=local_bytes(control_root)
     required=SYSTEM_FREE_RESERVE_BYTES+max(0,CONTROL_LIMIT-control)
     peak=base['conservative_peak_bytes']+total
     return dict(schema_version='factor-speed-storage-v1',source_inventory=base,

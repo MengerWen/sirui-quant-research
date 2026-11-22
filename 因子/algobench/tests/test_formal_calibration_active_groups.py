@@ -98,6 +98,31 @@ def corrected_runtime(tmp_path):
     return build_runtime_parameters_corrected344(kernel, structural, window_spec=window, source_files=sources), window
 
 
+def test_interval_kernel_binds_only_its_verified_days(corrected_runtime, tmp_path):
+    import run_open5m_real_data_calibration as daily
+    from algobench.formal_runtime_corrected344 import BOUNDED_KERNEL_SCHEMA, validate_trial_dates
+    from algobench.formal_structural_binding import structural_content_hash, validate_kernel_bundle
+
+    kernel = deepcopy(corrected_runtime[0]["kernel_calibration"])
+    calendar = kernel["dates"]
+    days = calendar[4:7]
+    kernel.update(schema_version=BOUNDED_KERNEL_SCHEMA, timing_only=True, evaluation_kind="bounded_interval_observational",
+                  dates=days, full_calendar=calendar, daily_replay_receipts={day:kernel["daily_replay_receipts"][day] for day in days})
+    kernel["bundle_sha256"] = structural_content_hash({key:value for key,value in kernel.items() if key != "bundle_sha256"})
+    with pytest.raises(ValueError, match="full-period"):
+        validate_kernel_bundle(kernel)
+    path = tmp_path / "bounded.json"
+    path.write_text(json.dumps(kernel), encoding="utf-8")
+    digest = hashlib.sha256(path.read_bytes()).hexdigest()
+    params, identity = daily.load_calibration_kernels(path, bounded_sha256=digest, day=days[1])
+    assert params.theta_events == kernel["scales"]["theta_events"]["theta"] and identity["timing_only"]
+    for sha, day in ((digest, calendar[0]), ("0"*64, days[0])):
+        with pytest.raises(ValueError, match="file hash or requested date"):
+            daily.load_calibration_kernels(path, bounded_sha256=sha, day=day)
+    with pytest.raises(ValueError, match="consecutive"):
+        validate_trial_dates([days[0], days[2]], calendar)
+
+
 def test_current_eight_group_runtime_resolves_only_consumed_scales(corrected_runtime, tmp_path):
     from algobench.formal_runtime_v2 import validate_runtime_document, current_replay_parameter_binding
     from algobench.formal_structural_binding import validate_structural_binding, resolve_stock_structural_scales, validate_runtime_parameters
