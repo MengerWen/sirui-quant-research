@@ -71,11 +71,26 @@ class _CompactF40Graph:
         return result
 
 
+
+def _bind_candidate_axes(builder, axes):
+    from .formal_structural_calibration import build_f40_candidates
+    if builder is build_f40_candidates:
+        from functools import partial
+        return partial(builder, candidate_axes=axes)
+    return builder
+
+
+def _node_axes(episode_axis, order_axis):
+    return (pd.Index(episode_axis.episode_id), pd.Index(order_axis.order_id),
+            episode_axis.end_seq.to_numpy(dtype=np.int64, copy=True),
+            order_axis.submit_seq.to_numpy(dtype=np.float64).astype(np.int64))
+
 class _CandidateReplay:
     """只暂存已过冻结门的候选，回读前核对完整文件身份。"""
 
     def __init__(self, builder, path):
         self.builder, self.path = builder, path
+        self.generate = builder
         self.result = None
         self.digest = None
         self.bound_call = None
@@ -84,16 +99,13 @@ class _CandidateReplay:
     def bind_node_axes(self, episode_axis, order_axis):
         if self.result is not None:
             raise ValueError("F40 replay node axes must be bound before candidate construction")
-        self.node_axes = (
-            pd.Index(episode_axis.episode_id), pd.Index(order_axis.order_id),
-            episode_axis.end_seq.to_numpy(dtype=np.int64, copy=True),
-            order_axis.submit_seq.to_numpy(dtype=np.float64, copy=True).astype(np.int64),
-        )
+        self.node_axes = _node_axes(episode_axis, order_axis)
+        self.generate = _bind_candidate_axes(self.builder, self.node_axes)
         if not self.node_axes[0].is_unique or not self.node_axes[1].is_unique:
             raise ValueError("F40 replay node axes must be unique")
 
     def _encode(self, batch):
-        if self.node_axes is None:
+        if self.node_axes is None or (self.generate is not self.builder and "_left" in batch):
             return batch
         left, right, end_seq, submit_seq = self.node_axes
         rows, columns = left.get_indexer(batch["episode_id"]), right.get_indexer(batch["replacement_order_id"])
@@ -131,7 +143,7 @@ class _CandidateReplay:
                     if sink is not None:
                         sink(batch)
                 try:
-                    self.result = self.builder(episodes, orders, parameters, candidate_sink=collect, **kwargs)
+                    self.result = self.generate(episodes, orders, parameters, candidate_sink=collect, **kwargs)
                 finally:
                     if writer is not None:
                         writer.close()
@@ -199,12 +211,12 @@ class _CandidateMemoryReplay(_CandidateReplay):
                 if sink is not None:
                     sink(batch)
 
-            self.result = self.builder(episodes, orders, parameters, candidate_sink=collect, **kwargs)
+            self.result = self.generate(episodes, orders, parameters, candidate_sink=collect, **kwargs)
             return self.result
         if identity != self.bound_call:
             raise ValueError("F40 candidate replay input identity changed")
         if not self.available:
-            return self.builder(episodes, orders, parameters, candidate_sink=sink, **kwargs)
+            return self.generate(episodes, orders, parameters, candidate_sink=sink, **kwargs)
         count = sum(len(batch["W"]) for batch in self.batches)
         if count != self.result[0].attrs["streamed_candidate_count"]:
             raise ValueError("F40 candidate replay row count changed")
@@ -417,6 +429,8 @@ def _match_streamed_f40(episodes, orders, parameters, *, raw_units_per_tick, bui
     right_ids = pd.Index(order_axis.order_id)
     if isinstance(builder, _CandidateReplay):
         builder.bind_node_axes(episode_axis, order_axis)
+    else:
+        builder = _bind_candidate_axes(builder, _node_axes(episode_axis, order_axis))
     left_count, right_count = len(left_ids), len(right_ids)
     counts = np.zeros(left_count, dtype=np.int64)
     right_degrees = np.zeros(right_count, dtype=np.int64)

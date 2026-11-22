@@ -765,6 +765,7 @@ def build_f40_candidates(
     minimum_weight: float = 0.0,
     best_only: bool = False,
     candidate_sink=None,
+    candidate_axes=None,
 ) -> tuple[pd.DataFrame, Mapping[str, np.ndarray]]:
     if not math.isfinite(raw_units_per_tick) or raw_units_per_tick <= 0:
         raise ValueError("raw_units_per_tick must be positive and finite")
@@ -886,18 +887,21 @@ def build_f40_candidates(
             anchors["wall"][output_positions] = (order_timestamp_ns[found] - end_timestamp_ns[existing]) / 1e9
             anchors["event"][output_positions] = side_index["sequence"][found] - episode_end_seq[existing]
             anchors["price"][output_positions] = np.abs(side_index["price"][found] - episode_price[existing]) / raw_units_per_tick
+        encoded = candidate_sink is not None and candidate_axes is not None
+        if encoded:
+            from .formal_f40_candidates import candidate_axis_positions
+            left, right, end_seq, submit_seq = candidate_axes
+            left_positions = candidate_axis_positions(left, end_seq, episode_id, episode_end_seq)
+            right_positions = candidate_axis_positions(right, submit_seq, side_index["order_id"], side_index["sequence"])
         score_floor = -weight_envelope[0] / parameters.theta_price_ticks if minimum_weight > 0 and math.isfinite(weight_envelope[0]) else -math.inf
         for episode_positions, order_positions, weight, full_count in _f40_weighted_blocks(
                 starts, stops, side_index, episode_end_seq, episode_price, consumed_qty,
                 end_timestamp_ns, raw_units_per_tick, parameters, weight_envelope,
                 best_only=best_only, score_floor=score_floor):
             full_candidate_count += full_count
-            submit_sequence = side_index["sequence"][order_positions]
-            replacement_order_id = side_index["order_id"][order_positions]
             if minimum_weight > 0:
                 retained = weight > minimum_weight
                 episode_positions, order_positions = episode_positions[retained], order_positions[retained]
-                submit_sequence, replacement_order_id = submit_sequence[retained], replacement_order_id[retained]
                 weight = weight[retained]
             if not len(weight):
                 continue
@@ -905,7 +909,16 @@ def build_f40_candidates(
                 from .formal_f40_candidates import best_candidate_positions
                 selected = best_candidate_positions(episode_positions, weight, len(episode_id))
                 episode_positions, order_positions = episode_positions[selected], order_positions[selected]
-                submit_sequence, replacement_order_id, weight = submit_sequence[selected], replacement_order_id[selected], weight[selected]
+                weight = weight[selected]
+            if encoded:
+                rows, columns_in_axis = left_positions[episode_positions], right_positions[order_positions]
+                if rows.min() < 0 or columns_in_axis.min() < 0:
+                    raise ValueError("F40 replay candidates differ from the bound node axes")
+                candidate_sink({"_left": rows, "_right": columns_in_axis, "W": weight})
+                candidate_count += len(weight)
+                continue
+            replacement_order_id = side_index["order_id"][order_positions]
+            submit_sequence = side_index["sequence"][order_positions]
             batch = {"episode_id": episode_id[episode_positions],
                 "episode_end_seq": episode_end_seq[episode_positions],
                 "replacement_order_id": replacement_order_id.astype(np.int64),

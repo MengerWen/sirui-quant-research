@@ -97,6 +97,18 @@ def _numpy_best_candidate_positions(episode_positions, weights, episode_count):
 best_candidate_positions = njit(cache=True, nogil=True)(_best_candidate_positions) if njit else _numpy_best_candidate_positions
 
 
+
+def candidate_axis_positions(index, sequences, ids, source_sequences):
+    """Resolve each source node once; filtered-out rows may have no valid endpoint."""
+    with np.errstate(invalid="ignore"):
+        positions = index.get_indexer(ids.astype(np.int64, copy=False))
+        valid = positions >= 0
+        if len(index):
+            valid &= sequences[positions] == source_sequences.astype(np.int64, copy=False)
+    dtype = np.int32 if len(index) <= np.iinfo(np.int32).max else np.int64
+    return np.where(valid, positions, -1).astype(dtype, copy=False)
+
+
 def linear_candidate_blocks(starts, stops, index, end_sequence, episode_price, consumed,
         end_timestamp, raw_units, parameters, envelope, *, max_pairs, best_only=False, score_floor=-np.inf):
     from .formal_pair_native import current_pair_native_execution
