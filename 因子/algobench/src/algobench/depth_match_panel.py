@@ -218,16 +218,6 @@ def project_depth_match_events(events: pd.DataFrame, *, compact=True, canonical_
     if order_domain not in ('v6_economic', 'historical_all_submissions'):
         raise ValueError('unknown DM order domain')
     plan_builds = 0
-    if order_domain == 'v6_economic' and replay_plan is None:
-        if shared_replay is not None:
-            replay_plan = shared_replay.plan_for(events, replay_options)
-    if order_domain == 'v6_economic' and replay_plan is None:
-        from .szse_replay import ReplayPlan
-        from snapshot.replay.visible import OBSERVABLE_IMMEDIATE_RESIDUAL, LIMIT_TERMINAL_CLOSURE
-        replay_plan = ReplayPlan.from_events(events, cutoff=pd.Timestamp(end, unit='ns'),
-            cancel_classification=OBSERVABLE_IMMEDIATE_RESIDUAL,
-            terminal_closure=LIMIT_TERMINAL_CLOSURE)
-        plan_builds += 1
     if events.duplicated(['channel_no','seq']).any():
         events=events.drop_duplicates()
     if canonical_ordered:
@@ -251,7 +241,20 @@ def project_depth_match_events(events: pd.DataFrame, *, compact=True, canonical_
     parts = []
     replay_calls, shared_reuses = 0, 0
     multiple_channels = events.channel_no.nunique() > 1
+    if multiple_channels and replay_plan is not None:
+        raise ValueError('a stock replay plan belongs to one channel')
     for channel, frame in events.groupby('channel_no', sort=False):
+        channel_plan = replay_plan
+        if order_domain == 'v6_economic' and channel_plan is None:
+            if shared_replay is not None and not multiple_channels:
+                channel_plan = shared_replay.plan_for(frame, replay_options)
+            if channel_plan is None:
+                from .szse_replay import ReplayPlan
+                from snapshot.replay.visible import OBSERVABLE_IMMEDIATE_RESIDUAL, LIMIT_TERMINAL_CLOSURE
+                channel_plan = ReplayPlan.from_events(frame, cutoff=pd.Timestamp(end, unit='ns'),
+                    cancel_classification=OBSERVABLE_IMMEDIATE_RESIDUAL,
+                    terminal_closure=LIMIT_TERMINAL_CLOSURE)
+                plan_builds += 1
         block = _canonical(frame, window)
         a = block.event_arrays
         if np.any(a.ts_ns[1:] < a.ts_ns[:-1]):
@@ -260,13 +263,13 @@ def project_depth_match_events(events: pd.DataFrame, *, compact=True, canonical_
             continue
         windows = split_event_windows(block)
         replay = (shared_replay.replay_for(block, replay_options)
-            if compact and shared_replay is not None and replay_plan is shared_replay.plan else None)
+            if compact and shared_replay is not None and channel_plan is shared_replay.plan else None)
         if replay is None:
             replay_calls += 1
             replay = build_event_prestate_with_depth_accelerated(windows, top_n=2,
                 event_prestate_columns=PRE_COLUMNS, emitted_event_legs=('order',), include_future=False,
                 numeric_order_prestate=compact,
-                replay_options=replay_options, replay_plan=replay_plan)
+                replay_options=replay_options, replay_plan=channel_plan)
         else:
             shared_reuses += 1
         if replay is None:
@@ -336,13 +339,12 @@ def project_depth_match_events(events: pd.DataFrame, *, compact=True, canonical_
             state_reason=np.where(multiple_channels, 'cross_channel_order_unknown',
                          np.where(~valid, 'book_unknown', np.where(types < 0, 'order_type_unknown',
                          np.where((types==0)&(prices<=0),'invalid_limit_price','observed'))))))
+        if order_domain == 'v6_economic' and len(result):
+            eligible = {oid for oid, row in channel_plan.classifications.items()
+                        if row.initial_quantity > 0 or row.has_visible_add}
+            result = result.loc[pd.Index(action_ids).isin(eligible)]
         parts.append(result)
     result = pd.concat(parts, ignore_index=True) if parts else pd.DataFrame(columns=PROJECT_COLUMNS)
-    if order_domain == 'v6_economic' and len(result):
-        eligible = {oid for oid, row in replay_plan.classifications.items()
-                    if row.initial_quantity > 0 or row.has_visible_add}
-        ids = result.order_key.str.rsplit(':', n=1).str[-1].astype('int64')
-        result = result.loc[ids.isin(eligible)].reset_index(drop=True)
     result.attrs['order_domain'] = order_domain
     if replay_options.enabled:
         result.attrs["replay_options"] = replay_options.metadata()
