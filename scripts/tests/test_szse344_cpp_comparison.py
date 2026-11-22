@@ -22,6 +22,32 @@ import run_szse344_cpp_aux_day as day_run
 from run_szse344_cpp_aux_day import exact_panel_difference
 
 
+def test_bundled_depth_keeps_math_sources_and_arrow_notices_after_relocation(tmp_path, monkeypatch):
+    import probe_szse344_cpp_pages as pages
+    wheel = tmp_path / "site-packages"
+    library = wheel / "pyarrow" / "libarrow.so.2500"
+    library.parent.mkdir(parents=True)
+    library.write_bytes(b"arrow")
+    notices = wheel / f"pyarrow-{pa.__version__}.dist-info" / "licenses"
+    notices.mkdir(parents=True)
+    for name in ("LICENSE.txt", "NOTICE.txt"):
+        (notices / name).write_text(name, encoding="utf-8")
+    math = tmp_path / "source"
+    assembly = math / "linux" / "avx512" / "exp.s"
+    assembly.parent.mkdir(parents=True)
+    assembly.write_bytes(b"math")
+    (math / "LICENSE").write_bytes(b"license")
+    expected = {name: pages.sha256(math / name) for name in ("LICENSE", "linux/avx512/exp.s")}
+    monkeypatch.setattr(pages, "DEPTH_SVML_FILES", expected)
+    output = tmp_path / "build"
+    output.mkdir()
+    local, source, licenses = pages.bundle_depth_dependencies(output, library, math)
+    moved = output.rename(tmp_path / "installed")
+    assert pages.sha256(moved / local.name) == pages.sha256(library)
+    assert {name: pages.sha256(moved / source.name / name) for name in expected} == expected
+    assert licenses == {name: pages.sha256(moved / name) for name in ("ARROW-LICENSE.txt", "ARROW-NOTICE.txt")}
+
+
 @pytest.mark.parametrize("context_codes", [(), ("002194", "002196")])
 def test_input_retry_skips_native_scoring_for_wrong_signature(monkeypatch, context_codes):
     code = "002195"

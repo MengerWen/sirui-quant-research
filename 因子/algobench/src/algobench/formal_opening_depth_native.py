@@ -51,6 +51,12 @@ def checked_core(build):
     from probe_szse344_cpp_pages import NativePageCore, check_auxiliary_dependencies, page_build
     manifest, _, core, _ = page_build(build, allow_ancestor=True)
     check_auxiliary_dependencies(manifest)
+    if "bundled_depth_notices" in manifest:
+        from probe_szse344_cpp_pages import sha256
+        arrow = manifest["arrow"]
+        loaded_file = Path(pa.get_library_dirs()[0]) / Path(arrow["path"]).name
+        if pa.__version__ != arrow["version"] or not loaded_file.is_file() or sha256(loaded_file) != arrow["sha256"]:
+            raise ValueError("formal depth consumer requires the matching Arrow runtime")
     return NativePageCore(core)
 
 

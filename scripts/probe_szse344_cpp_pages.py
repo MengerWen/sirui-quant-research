@@ -85,17 +85,44 @@ EVENT_SCHEMA = pa.schema([
 ])
 
 
-def build(output, compiler, *, with_candidates=False, svml_source=None, pocketfft_source=None, scipy_lsap_source=None):
+def bundle_depth_dependencies(output, library, svml_source):
+    """Keep the Arrow runtime, notices and frozen math inputs with the depth executable."""
+    notices = library.parent.parent / f"pyarrow-{pa.__version__}.dist-info" / "licenses"
+    identities = {}
+    for name in ("LICENSE.txt", "NOTICE.txt"):
+        target = output / ("ARROW-" + name)
+        copyfile(notices / name, target)
+        identities[target.name] = sha256(target)
+    local_library = output / library.name
+    copyfile(library, local_library)
+    source = output / "numpy-svml"
+    for name, digest in DEPTH_SVML_FILES.items():
+        target = source / name
+        target.parent.mkdir(exist_ok=True, parents=True)
+        copyfile(svml_source / name, target)
+        if sha256(target) != digest:
+            raise ValueError("bundled depth math source identity differs")
+    return local_library, source, identities
+
+
+def build(output, compiler, *, with_candidates=False, svml_source=None, pocketfft_source=None,
+          scipy_lsap_source=None, bundle_depth=False):
+    if bundle_depth and (svml_source is None or with_candidates or pocketfft_source or scipy_lsap_source):
+        raise ValueError("bundled depth requires only the frozen depth math sources")
     output.mkdir(parents=True, exist_ok=False)
     directory = Path(pa.get_library_dirs()[0]).resolve()
     libraries = sorted(directory.glob("libarrow.so.*"))
     if len(libraries) != 1:
         raise ValueError("the installed Arrow development files must include one versioned libarrow")
     library = libraries[0]
+    bundled_notices = None
+    if bundle_depth:
+        library, svml_source, bundled_notices = bundle_depth_dependencies(output, library, svml_source)
+    arrow_rpath = "$ORIGIN" if bundle_depth else str(directory)
     exe, core = output / EXE, output / LIBRARY
     argv = [compiler, *FROZEN_FLAGS, str(SOURCE),
             str(REPLAY_SOURCES[0]), str(F40_SOURCES[0]), str(DEPTH_SOURCES[0]), str(CANCEL_LIFECYCLE_SOURCES[0]),
-            "-isystem", pa.get_include(), str(library), f"-Wl,-rpath,{directory}",
+            "-isystem", pa.get_include(), str(library), f"-Wl,-rpath,{arrow_rpath}",
             f"-Wl,-soname,{LIBRARY}", "-o", str(core)]
     if with_candidates:
         argv[1:1] = ["-DSZSE344_OPENING_CANDIDATES", *(str(path) for path in CANDIDATE_SOURCES
@@ -128,7 +155,7 @@ def build(output, compiler, *, with_candidates=False, svml_source=None, pocketff
         if files != expected_files:
             raise ValueError("math sources differ from the frozen NumPy SVML inputs")
         argv[1:1] = ["-DSZSE344_DEPTH_SVML", *(str(svml_source / name) for name in files if name.endswith(".s"))]
-        svml = dict(revision=SVML_REVISION, source=str(svml_source), files=files)
+        svml = dict(revision=SVML_REVISION, source="numpy-svml" if bundle_depth else str(svml_source), files=files)
     if pocketfft_source is not None:
         pocketfft_source = pocketfft_source.resolve(strict=True)
         if {name: sha256(pocketfft_source / name) for name in POCKETFFT_FILES} != POCKETFFT_FILES:
@@ -164,7 +191,8 @@ def build(output, compiler, *, with_candidates=False, svml_source=None, pocketff
         attribution_crypto=dict(path=str(crypto), sha256=sha256(crypto)) if crypto else None,
         candidate_source_sha256={path.name: sha256(path) for path in CANDIDATE_SOURCES} if with_candidates else {},
         compiler=subprocess.check_output([compiler, "--version"], text=True).splitlines()[0],
-        arrow=dict(version=pa.__version__, path=str(library), sha256=sha256(library)),
+        arrow=dict(version=pa.__version__, path=library.name if bundle_depth else str(library), sha256=sha256(library)),
+        **({"bundled_depth_notices": bundled_notices} if bundle_depth else {}),
         dependencies=dependencies(exe), library_dependencies=dependencies(core),
     ))
 
@@ -194,6 +222,18 @@ def page_build(build_root, *, allow_ancestor=False):
     manifest = json.loads(manifest_path.read_bytes())
     executable, core = build_root / EXE, build_root / LIBRARY
     candidates = manifest.get("candidate_source_sha256", {})
+    if "bundled_depth_notices" in manifest:
+        arrow = manifest["arrow"]
+        if not re.fullmatch(r"libarrow\.so\.\d+(?:\.\d+)*", arrow["path"]) or manifest["depth_svml"]["source"] != "numpy-svml":
+            raise ValueError("bundled depth dependency path differs")
+        notices = {name: sha256(build_root / name) for name in ("ARROW-LICENSE.txt", "ARROW-NOTICE.txt")}
+        if notices != manifest["bundled_depth_notices"]:
+            raise ValueError("bundled Arrow license identity differs")
+        arrow["path"] = str(build_root / arrow["path"])
+        manifest["depth_svml"]["source"] = str(build_root / "numpy-svml")
+        if not any(line.strip().startswith(f"{Path(arrow['path']).name} => {arrow['path']} ")
+                   for line in dependencies(core)):
+            raise ValueError("depth core must resolve its bundled Arrow runtime")
     current = revision()
     built = manifest["revision"]
     if built != current:
@@ -2296,6 +2336,7 @@ def main():
     compiler.add_argument("--compiler", default="g++")
     compiler.add_argument("--with-candidates", action="store_true")
     compiler.add_argument("--svml-source", type=Path)
+    compiler.add_argument("--bundle-depth", action="store_true", help="retain Arrow and frozen depth math with the executable")
     compiler.add_argument("--pocketfft-source", type=Path)
     compiler.add_argument("--scipy-lsap-source", type=Path)
     run = modes.add_parser("compare")
@@ -2342,7 +2383,8 @@ def main():
     args.build = args.build.resolve()
     if args.action == "build":
         build(args.build, args.compiler, with_candidates=args.with_candidates, svml_source=args.svml_source,
-              pocketfft_source=args.pocketfft_source, scipy_lsap_source=args.scipy_lsap_source)
+              pocketfft_source=args.pocketfft_source, scipy_lsap_source=args.scipy_lsap_source,
+              bundle_depth=args.bundle_depth)
         return 0
     if args.output.exists():
         raise FileExistsError("probe receipt already exists")
