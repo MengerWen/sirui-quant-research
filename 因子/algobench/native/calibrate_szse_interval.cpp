@@ -70,8 +70,13 @@ void run(const Args& args, FILE* output=nullptr) {
         throw std::runtime_error(args.front()+" failed, child status "+std::to_string(status));
 }
 
+struct CloseFile {
+    void operator()(FILE* handle) const noexcept { fclose(handle); }
+};
+using File = std::unique_ptr<FILE,CloseFile>;
+
 std::string capture(const Args& args) {
-    std::unique_ptr<FILE,decltype(&fclose)> file(tmpfile(),&fclose);
+    File file(tmpfile());
     if (!file) throw std::runtime_error("cannot open receipt staging file");
     run(args,file.get());
     if (fseek(file.get(),0,SEEK_END)) throw std::runtime_error("cannot locate receipt end");
@@ -157,7 +162,7 @@ Json execute(const Interval& job) {
         throw std::runtime_error("parameter delivery or durable readback differs");
     const auto readback=local/"runtime-readback.json";
     {
-        std::unique_ptr<FILE,decltype(&fclose)> copy(fopen(readback.c_str(),"wb"),&fclose);
+        File copy(fopen(readback.c_str(),"wb"));
         if (!copy) throw std::runtime_error("cannot stage final parameter readback");
         run({"mc","cat",key+"-structural/BOUNDED_RUNTIME_PARAMETERS.json"},copy.get());
     }
