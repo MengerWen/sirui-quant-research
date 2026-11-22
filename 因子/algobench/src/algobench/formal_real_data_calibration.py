@@ -826,8 +826,11 @@ class StructuralCalibrationConsumer:
         with structural_cpu_slot(self.pair_cpu_slot_root):
             try:
                 if self.pair_native_build is not None:
-                    from run_open5m_kernel_calibration_szse_history import kernel_pair_execution
-                    with kernel_pair_execution(self.pair_native_build):
+                    from .formal_pair_native import PairNativeExecution, pair_native_execution
+                    # Equal-valued supports are coalesced by their float64 representation.
+                    execution = PairNativeExecution(enabled=True, production_algorithms=True,
+                        build_manifest=self.pair_native_build, maximum_state_bytes=512 * 1024**2)
+                    with pair_native_execution(execution):
                         return self._consume(item)
                 return self._consume(item)
             except ValueError as error:

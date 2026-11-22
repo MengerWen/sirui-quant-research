@@ -13,6 +13,19 @@ from algobench.formal_calibration_scope import CORRECTED344_GROUPS, PARAMETER_SU
 from algobench import formal_structural_calibration as collector
 
 
+def test_structural_support_collection_uses_production_float64_scoring(monkeypatch):
+    from algobench.formal_pair_native import current_pair_native_execution
+    from algobench.formal_real_data_calibration import StructuralCalibrationConsumer
+    consumer = StructuralCalibrationConsumer(cfg=None, window_spec=None, metadata_by_code={},
+                                              pair_native_build="manifest.json")
+    monkeypatch.setattr(StructuralCalibrationConsumer, "_consume", lambda self, item: current_pair_native_execution())
+    before = current_pair_native_execution()
+    active = consumer(object())
+    assert active.production_algorithms and active.enabled
+    assert not active.fused_stock and active.build_manifest == "manifest.json"
+    assert current_pair_native_execution() == before
+
+
 def test_fixed_day_references_bind_the_601_day_kernel_and_each_f40_stage(tmp_path, monkeypatch):
     from algobench import formal_runtime_corrected344 as runtime
     refs = runtime.fixed_v7_stage_sources(tmp_path)
