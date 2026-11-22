@@ -24,10 +24,10 @@ using Args = std::vector<std::string>;
 namespace fs = std::filesystem;
 using Clock = std::chrono::steady_clock;
 namespace {
-const char* usage = "calibrate_szse_interval [--resume] [--pair-native-build BUILD.json] [--fixed-v7-stage-root DIR] [--structural-native-build BUILD.json] REVISION RUN_ID SQL_LIMIT DATE [DATE ...]\n";
+const char* usage = "calibrate_szse_interval [--resume] [--pair-native-build BUILD.json] [--fixed-v7-stage-root DIR] [--structural-native-build BUILD.json] [--stock-pair-workers N] REVISION RUN_ID SQL_LIMIT DATE [DATE ...]\n";
 struct Interval {
     bool resume = false;
-    std::string pair_build, fixed_root, structural_build, revision, id, sql_limit;
+    std::string pair_build, fixed_root, structural_build, stock_pair_workers, revision, id, sql_limit;
     Args dates;
 };
 Interval parse(const Args& argv) {
@@ -39,6 +39,11 @@ Interval parse(const Args& argv) {
             job.pair_build=fs::absolute(argv[++i]).string();
         else if (argv[i]=="--structural-native-build" && job.structural_build.empty() && i+1<argv.size())
             job.structural_build=fs::absolute(argv[++i]).string();
+        else if (argv[i]=="--stock-pair-workers" && job.stock_pair_workers.empty() && i+1<argv.size()) {
+            job.stock_pair_workers=argv[++i];
+            if (!std::regex_match(job.stock_pair_workers,std::regex("([1-9]|1[0-6])")))
+                throw std::invalid_argument(usage);
+        }
         else if (argv[i]=="--fixed-v7-stage-root" && job.fixed_root.empty() && i+1<argv.size())
             job.fixed_root=fs::absolute(argv[++i]).string();
         else throw std::invalid_argument(usage);
@@ -122,6 +127,7 @@ Json execute(const Interval& job) {
     Json identity={{"revision",job.revision},{"id",job.id},{"dates",job.dates},{"sql_limit",job.sql_limit},{"pair_build",job.pair_build}};
     if (!job.fixed_root.empty()) identity["fixed_v7_stage_root"]=job.fixed_root;
     if (!job.structural_build.empty()) identity["structural_native_build"]=job.structural_build;
+    if (!job.stock_pair_workers.empty()) identity["stock_pair_workers"]=std::stoi(job.stock_pair_workers);
     const auto identity_path=local/"identity.json";
     if (job.resume) {
         if (Json::parse(std::ifstream(identity_path))!=identity) throw std::runtime_error("resume identity differs");
@@ -150,6 +156,7 @@ Json execute(const Interval& job) {
     if (fit.at("bundle_path")!=frozen.string()) throw std::runtime_error("kernel delivery path differs");
     const double kernel_end=seconds();
     fs::create_directories(hot/"tmp");fs::create_directories(hot/"slots");
+    if (!job.stock_pair_workers.empty()) set("SIRUI_STRUCTURAL_PAIR_WORKERS",job.stock_pair_workers);
     set("TMPDIR",(hot/"tmp").string());set("SIRUI_F40_TEMP_ROOT",(hot/"tmp").string());
     set("SIRUI_STRUCTURAL_CHILD_RUNS_IN_SCRATCH","1");set("SIRUI_STRUCTURAL_CPU_SLOT_ROOT",(hot/"slots").string());
     set("SIRUI_STRUCTURAL_CPU_SLOT_CAPACITY","16");set("SIRUI_STRUCTURAL_DAY_MEMORY_BUDGET_BYTES","34359738368");

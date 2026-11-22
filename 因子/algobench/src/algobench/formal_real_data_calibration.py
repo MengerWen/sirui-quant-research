@@ -898,7 +898,7 @@ class StructuralCalibrationConsumer:
                 project_source_tables=self.active_groups is not None)
         replay_plan_seconds = time.perf_counter() - replay_plan_started
         from .formal_parallel_structural_pairs import structural_pair_workers
-        pair_workers = 1 if self.pair_native_build is not None else structural_pair_workers(sum(len(frame) for frame in (item.order, item.trade, item.cancel)),
+        pair_workers = structural_pair_workers(sum(len(frame) for frame in (item.order, item.trade, item.cancel)),
             workers=self.pair_cancel_workers, min_rows=self.pair_parallel_min_rows,
             overlap_min_rows=self.pair_overlap_min_rows, cpu_slots=self.pair_cpu_slot_root)
         artifacts = build_shared_artifacts(
