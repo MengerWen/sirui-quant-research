@@ -16,6 +16,8 @@ AUCTION_LIBRARY := $(BIN_DIR)/libindicative_auction.so
 AUCTION_SOURCE := ../../../lv2_snapshot_workspace/native/indicative_auction.cpp
 PARQUET_FITTER := $(BIN_DIR)/fit_open5m_kernel_parquet
 PANEL_MERGER := $(BIN_DIR)/merge_factor_panels
+FACTOR_LAB_PANEL := $(BIN_DIR)/factor_lab_ofi
+ARROW_COMPUTE_LIBS ?= -larrow_compute
 PARQUET_CFLAGS ?= $(shell pkg-config --cflags arrow parquet openssl)
 PARQUET_LIBS ?= $(shell pkg-config --libs arrow parquet openssl)
 
@@ -78,7 +80,14 @@ $(PAGE_GROUP): ../../../lv2_snapshot_workspace/native/code_page_groups.cpp
 	    chmod 755 "$$tmp"; mv -f "$$tmp" "$@"
 
 .PHONY: parquet
-parquet: $(PARQUET_FITTER) $(PANEL_MERGER)
+parquet: $(PARQUET_FITTER) $(PANEL_MERGER) $(FACTOR_LAB_PANEL)
+
+$(FACTOR_LAB_PANEL): ../../factor_lab/native/ofi_snapshot_parquet.cpp ../../factor_lab/native/ofi_l1.cpp ../../factor_lab/native/ofi_l1.hpp
+	mkdir -p "$(BIN_DIR)"
+	@set -eu; tmp=$$(mktemp "$@.XXXXXX"); trap 'rm -f "$$tmp"' EXIT; \
+	    $(CXX) $(CPPFLAGS) -O3 -std=c++20 -Wall -Wextra -ffp-contract=off -fno-fast-math \
+	    $(PARQUET_CFLAGS) $(filter %.cpp,$^) -o "$$tmp" $(ARROW_COMPUTE_LIBS) $(PARQUET_LIBS); \
+	    chmod 755 "$$tmp"; mv -f "$$tmp" "$@"
 
 $(PANEL_MERGER): merge_factor_panels.cpp kernel_fit_parquet.hpp ../../../third_party/nlohmann-json/json.hpp
 	mkdir -p "$(BIN_DIR)"
