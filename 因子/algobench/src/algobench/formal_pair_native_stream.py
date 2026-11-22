@@ -163,11 +163,20 @@ def produce_native_pair_stream(orders, cancels, csr, *, child_lookup, order_segm
         full_enumeration_audit=metadata['pair_enumeration_audit_scope'] == 'full_window_v1')
     cursor._child_lookup = child_lookup
     root_budget = settings.root_state_bytes or settings.maximum_state_bytes//4
+    direct_calibration = (bool(calibration) and not scores and settings.threads == 1
+                          and settings.logical_partitions in (0, 1) and not settings.profile_components
+                          and not any(s._compute_logical_fingerprint for s in summaries))
+    if direct_calibration:
+        # One cursor owns all six histograms. There is no partition or merge copy.
+        plan_budget = min(root_budget, settings.maximum_state_bytes // 4)
+        audit_budget = settings.maximum_state_bytes - plan_budget
+    else:
+        audit_budget = root_budget // 4
     audit = plan = responses = bbos = None
     try:
         dispatcher.begin(schema=schema, metadata=metadata)
         audit = NativeCandidateAudit(cursor, metadata, fingerprint=any(s._compute_logical_fingerprint for s in summaries),
-            scale_contract=contract, state_budget=root_budget//4)
+            scale_contract=contract, state_budget=audit_budget)
         sink = scores[0] if scores else None
         signatures = () if sink is None else sink.plan.signatures
         transforms, visible = (), None
@@ -185,16 +194,28 @@ def produce_native_pair_stream(orders, cancels, csr, *, child_lookup, order_segm
             context = sink._pair_stock_context
             visible = lookup_column(context.order_prestate, 'visible_has_add',
                 context.order_prestate.positions(orders.order_id), default=0.) > 0
+        if not direct_calibration:
+            plan_budget = root_budget * 3 // 4 - audit.retained_bytes()
         plan = NativePairReducerPlan(cursor, signatures, group_specs=() if sink is None else sink.plan.group_specs,
             burst_specs=() if sink is None else sink.plan.burst_specs, transforms=transforms,
             responses=responses, bbos=bbos, order_displayed=visible,
-            state_budget=root_budget*3//4-audit.retained_bytes())
+            state_budget=plan_budget)
         prepare_seconds = time.perf_counter()-started
         native_clocks['prepare_cpu_seconds'] = time.process_time()-entered_cpu
         compute_started = time.perf_counter()
         compute_cpu = time.process_time()
-        from .formal_pair_native_parallel import run_native_partitions
-        counts, calls, maximum_scanned, maximum_emitted, parallel = run_native_partitions(plan, audit, summaries)
+        if direct_calibration:
+            counts, maximum_emitted = plan.advance(np.iinfo(np.int64).max)
+            if not cursor.finished:
+                raise RuntimeError("single-stock calibration cursor did not finish")
+            maximum_scanned = int(counts[-1])
+            calls = 1
+            parallel = dict(actual_workers=1, requested_workers=1, logical_partitions=1,
+                            direct_calibration=True, histogram_state_budget=audit_budget,
+                            retained_audit_bytes=audit.retained_bytes(), peak_partition_bytes=0)
+        else:
+            from .formal_pair_native_parallel import run_native_partitions
+            counts, calls, maximum_scanned, maximum_emitted, parallel = run_native_partitions(plan, audit, summaries)
         elapsed = time.perf_counter()-compute_started
         native_clocks['scan_merge_cpu_seconds'] = time.process_time()-compute_cpu
         finalize_cpu = time.process_time()
