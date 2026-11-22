@@ -453,6 +453,10 @@ def prepare(args):
     from algobench.formal_model328_sources import resource_settings
     resource_settings(resources)
     native_bbo = None
+    from algobench.formal_calibration_assignment_native import load_calibration_assignment, preferred_assignment_build
+    assignment = preferred_assignment_build(getattr(args,'f40_assignment_build',None))
+    native_f40 = None if assignment is None else dict(path=str(assignment.resolve()),
+        identity=load_calibration_assignment(str(assignment.resolve())).identity)
     if resources['production_pair_sharding'].get('bbo_native_build_manifest'):
         from algobench.formal_pair_native import NativePairLibrary
         path = resources['production_pair_sharding']['bbo_native_build_manifest']
@@ -462,7 +466,7 @@ def prepare(args):
         dates=list(selected),members=members,phases={day:catalog['days'][day] for day in selected},
         phase_catalog_sha256=catalog_sha,runtime_path=str(local),runtime_sha256=runtime_sha,sources=sources,
         resources=resources,resource_config_sha256=sha(args.resource_config),resolver_acceptance=acceptance,native_bbo=native_bbo,
-        resource_profile=resource_profile,
+        resource_profile=resource_profile, **({'native_f40_assignment':native_f40} if native_f40 else {}),
         manifest=production_manifest(),stock_results=stock_results,tail_inventory=tail_inventory,
         formal_production=getattr(args,'formal_production',False),
         workload={k:v for k,v in workload.items() if k in ('proxy','days','full_proxy_total')},
@@ -523,6 +527,14 @@ def load_preflight(args):
     if ((str(clock_root(args)) if requested_clock is not None else None)!=value.get('shared_clock_root')):
         raise ValueError('共享频道时钟目录与预检不一致')
     requested_native=getattr(args,'bbo_native_build',None)
+    frozen_assignment = value.get('native_f40_assignment')
+    explicit_assignment = getattr(args,'f40_assignment_build',None)
+    if explicit_assignment and str(explicit_assignment.resolve()) != (frozen_assignment or {}).get('path'):
+        raise ValueError('F40 assignment differs from the signed production preflight')
+    if frozen_assignment:
+        from algobench.formal_calibration_assignment_native import load_calibration_assignment
+        if load_calibration_assignment(frozen_assignment['path']).identity != frozen_assignment['identity']:
+            raise ValueError('F40 assignment build differs from the signed production preflight')
     if requested_native is not None and str(requested_native)!=((value.get('native_bbo') or {}).get('path')):
         raise ValueError('BBO 原生构建与已冻结 preflight 不一致')
     requested_f40=getattr(args,'f40_cache_root',None)
@@ -770,7 +782,8 @@ def stock_probe(args, preflight):
     initialize_worker(preflight['runtime_path'],preflight['sources'],clock_root(args),ledger,shard_config,
         preflight['resources']['f40_candidate_memory_mib']*1024**2,preflight['resources'].get('f40_cache_roots',()),
         preflight['resources'].get('worker_reclaim_threshold_mib',1536)*1024**2,
-        preflight.get('additional_stock_metadata'),interval_probe=bool(preflight.get('interval_calibration')))
+        preflight.get('additional_stock_metadata'),(preflight.get('native_f40_assignment') or {}).get('path'),
+        interval_probe=bool(preflight.get('interval_calibration')))
     records,queries = [],[]
     diagnostic = None
     items = recovered_inputs(read_stocks(day,sorted(args.code),queries),preflight)
@@ -1123,7 +1136,7 @@ def run(args,preflight):
                     resources['production_pair_sharding'],resources['f40_candidate_memory_mib']*1024**2,
                     resources.get('f40_cache_roots',()),
                     resources.get('worker_reclaim_threshold_mib',1536)*1024**2,
-                    preflight.get('additional_stock_metadata'))) as executor:
+                    preflight.get('additional_stock_metadata'),(preflight.get('native_f40_assignment') or {}).get('path'))) as executor:
             shards=resources['production_pair_sharding']
             large_bytes=(shards['minimum_input_rows']*resources['scheduler']['streaming_memory_bytes_per_input_row']
                 if shards.get('enabled') and shards.get('serialize_heavy_stocks') else 0)
@@ -1229,6 +1242,7 @@ def parser(*, commands=('prepare','stock','run','interval-stock')):
         help='单股对照时强制验证完整买卖侧 BBO 匹配路径')
     result.add_argument('--stock-baseline-output',type=Path,help='复用已签收的同参数完整日基准')
     result.add_argument('--bbo-native-build',type=Path,help='冻结并使用已核验的 BBO 原生图构建')
+    result.add_argument('--f40-assignment-build',type=Path,help='冻结并使用已核验的 F40 原生稀疏指派构建')
     result.add_argument('--f40-cache-root',type=Path,action='append',help='复用完整依赖身份一致的 F40 已选匹配边')
     result.add_argument('--bbo-side-checkpoints',action='store_true',help='为完整 BBO 买卖侧匹配保存有身份校验的断点')
     result.add_argument('--bbo-checkpoint-root',type=Path,help='复用同一数学身份的完整侧断点目录，保留各次运行的独立 preflight')

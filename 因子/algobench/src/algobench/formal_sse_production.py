@@ -111,7 +111,7 @@ def f40_cache_entries_by_stock(roots):
 
 def initialize_worker(runtime_path, sources, clock_root, ledger, shard_settings, candidate_memory_bytes=1024**3,
                       f40_cache_roots=(), worker_reclaim_threshold_bytes=1536*1024**2,
-                      additional_stock_metadata=None, *, interval_probe=False):
+                      additional_stock_metadata=None, assignment_build=None, *, interval_probe=False):
     from .formal_runtime_corrected344 import local_parameter_sources
     from .formal_worker_memory import freeze_shared_runtime
     if type(worker_reclaim_threshold_bytes) is not int or worker_reclaim_threshold_bytes < 0:
@@ -127,6 +127,7 @@ def initialize_worker(runtime_path, sources, clock_root, ledger, shard_settings,
     _WORKER['worker_reclaim_threshold_bytes']=worker_reclaim_threshold_bytes
     _WORKER['additional_stock_metadata']=additional_stock_metadata
     _WORKER['interval_probe']=interval_probe
+    _WORKER['assignment_build']=assignment_build
     _WORKER['startup']=freeze_shared_runtime()
 
 
@@ -238,7 +239,9 @@ def _score_stock(item, phase, *, reference=False, shards=None, audit_root=None,
             require_matching_cache=bool(f40_cache_entries),
             matching_cache_telemetry=f40_cache_telemetry)
         if on_phase: on_phase('main_engine_begin')
-        with pair_shard_execution(settings), f40_execution(f40):
+        from .formal_calibration_assignment_native import calibration_assignment_execution
+        assignment = None if reference else state.get('assignment_build')
+        with pair_shard_execution(settings), f40_execution(f40), calibration_assignment_execution(assignment):
             result = engine.run_stock_day(events,date=item.date,code=item.code,factor_input=public)
         if f40.require_matching_cache and (not f40_cache_telemetry.get('reused_keys')
                 or f40_cache_telemetry.get('requested_keys')!=f40_cache_telemetry.get('reused_keys')):

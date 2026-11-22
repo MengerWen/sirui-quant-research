@@ -1542,14 +1542,11 @@ def parse_args(argv=None):
     parser.add_argument('--structural-config', type=Path,
         default=REPO/'因子/algobench/configs/formal_real_data_calibration_sse_public_340_v1.yaml')
     args=parser.parse_args(argv)
-    assignment_mode = os.environ.get('SIRUI_F40_ASSIGNMENT_ENGINE','auto')
-    if assignment_mode not in ('auto','native','python') or (assignment_mode == 'python' and args.f40_assignment_build):
-        parser.error('F40 assignment requires auto, native, or python with no explicit native build')
-    installed_assignment = REPO/'.local-output/native/calibration-assignment/BUILD.json'
-    if args.f40_assignment_build is None and assignment_mode != 'python' and installed_assignment.is_file():
-        args.f40_assignment_build = installed_assignment
-    if assignment_mode == 'native' and args.f40_assignment_build is None:
-        parser.error('F40 native assignment requires its registered build manifest')
+    from algobench.formal_calibration_assignment_native import preferred_assignment_build
+    try:
+        args.f40_assignment_build = preferred_assignment_build(args.f40_assignment_build)
+    except ValueError as error:
+        parser.error(str(error))
     if (args.engineering_kernel is None) != (args.engineering_kernel_sha256 is None):
         parser.error('engineering kernel requires both its path and SHA-256')
     if args.fixed_stage_inputs and (not args.timing_only or len(args.dates or ()) != 1 or not args.engineering_kernel):

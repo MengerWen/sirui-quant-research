@@ -38,6 +38,21 @@ def test_native_assignment_reports_infeasible_graph(native):
         native.solve(np.array([0,1,2],np.int32),np.array([0,0],np.int32),np.ones(2),2,3)
 
 
+def test_default_assignment_discovery_and_reference_override(tmp_path, monkeypatch):
+    from algobench import formal_calibration_assignment_native as module
+    monkeypatch.setattr(module,'SOURCE',tmp_path/'因子/algobench/native/calibration_assignment.cpp')
+    monkeypatch.delenv('SIRUI_F40_ASSIGNMENT_ENGINE',raising=False)
+    assert module.preferred_assignment_build() is None
+    installed=tmp_path/'.local-output/native/calibration-assignment/BUILD.json'
+    installed.parent.mkdir(parents=True)
+    installed.touch()
+    assert module.preferred_assignment_build()==installed
+    monkeypatch.setenv('SIRUI_F40_ASSIGNMENT_ENGINE','python')
+    assert module.preferred_assignment_build() is None
+    with pytest.raises(ValueError):
+        module.preferred_assignment_build(installed)
+
+
 @pytest.mark.parametrize("dtype", [np.int32, np.int64])
 def test_f40_borrowed_csr_matches_materialized_objective_and_ties(native, dtype):
     from algobench import formal_f40_streaming as stream

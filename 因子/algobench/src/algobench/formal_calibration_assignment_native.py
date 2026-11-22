@@ -6,6 +6,7 @@ from contextvars import ContextVar
 from functools import lru_cache
 import hashlib
 import json
+import os
 from pathlib import Path
 import numpy as np
 from .formal_pair_native import FROZEN_FLAGS
@@ -82,6 +83,20 @@ class CalibrationAssignmentLibrary:
 @lru_cache(maxsize=2)
 def load_calibration_assignment(path):
     return CalibrationAssignmentLibrary(path)
+
+
+def preferred_assignment_build(explicit=None):
+    mode = os.environ.get('SIRUI_F40_ASSIGNMENT_ENGINE', 'auto')
+    if mode not in ('auto','native','python') or (mode == 'python' and explicit is not None):
+        raise ValueError('F40 assignment requires auto, native, or python with no explicit native build')
+    if explicit is not None:
+        return Path(explicit)
+    installed = SOURCE.parents[3]/'.local-output/native/calibration-assignment/BUILD.json'
+    if mode != 'python' and installed.is_file():
+        return installed
+    if mode == 'native':
+        raise ValueError('F40 native assignment requires its registered build manifest')
+    return None
 
 
 def current_calibration_assignment():
