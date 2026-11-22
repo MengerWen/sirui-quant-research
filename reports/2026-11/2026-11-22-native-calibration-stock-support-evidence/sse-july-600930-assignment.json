@@ -1,0 +1,216 @@
+{
+  "telemetry_sha256": "ea6ee4e75208b2a1a4a48af8ce23840fbc11e4c75964ce385a407cc33e9e59fc",
+  "source": "/tmp/wenjie-cpp-migration-20261122-01a200ec/july-borrowed-telemetry/matching-4013486.jsonl",
+  "stock_events": [
+    {
+      "count_seconds": 19.304215360432863,
+      "edges": 168400619,
+      "left_nodes": 56591,
+      "peak_rss_bytes": 1599111168,
+      "phase": "counted",
+      "pid": 4013486,
+      "right_nodes": 246937,
+      "stock": "2025-07-16/600930",
+      "time": 1795319568.475348
+    },
+    {
+      "edges": 168400619,
+      "lock_wait_seconds": 0.0001797359436750412,
+      "peak_rss_bytes": 1599111168,
+      "phase": "lock_acquired",
+      "pid": 4013486,
+      "stock": "2025-07-16/600930",
+      "time": 1795319568.475914
+    },
+    {
+      "csr_bytes": 2021033752,
+      "edges": 168400619,
+      "graph_build_seconds": 17.83176726475358,
+      "peak_rss_bytes": 3619299328,
+      "phase": "csr_ready",
+      "pid": 4013486,
+      "stock": "2025-07-16/600930",
+      "time": 1795319586.3079915
+    },
+    {
+      "component_edges": [
+        168400619
+      ],
+      "components": 1,
+      "edges": 168400619,
+      "largest_component": 0,
+      "largest_component_edges": 168400619,
+      "largest_component_left_nodes": 56580,
+      "largest_component_right_nodes": 241711,
+      "peak_rss_bytes": 3619299328,
+      "phase": "components_ready",
+      "pid": 4013486,
+      "stock": "2025-07-16/600930",
+      "time": 1795319586.309689
+    },
+    {
+      "dense": false,
+      "edges": 168400619,
+      "left_nodes": 56580,
+      "objective_build_seconds": 0.0,
+      "objective_storage": "borrowed_csr",
+      "peak_rss_bytes": 3619299328,
+      "phase": "component_solver",
+      "pid": 4013486,
+      "right_nodes": 241711,
+      "solver_seconds": 1.1740435399115086,
+      "stock": "2025-07-16/600930",
+      "time": 1795319587.4840784
+    },
+    {
+      "component": 0,
+      "component_build_seconds": 8.699111640453339e-05,
+      "edges": 168400619,
+      "left_nodes": 56580,
+      "objective_and_solve_seconds": 1.1742310840636492,
+      "peak_rss_bytes": 3619299328,
+      "phase": "component_complete",
+      "pid": 4013486,
+      "right_nodes": 241711,
+      "stock": "2025-07-16/600930",
+      "time": 1795319587.4842486
+    },
+    {
+      "component_setup_and_solve_wall_seconds": 1.2252353858202696,
+      "components": 1,
+      "edges": 168400619,
+      "matches": 56577,
+      "peak_rss_bytes": 3619299328,
+      "phase": "solved",
+      "pid": 4013486,
+      "stock": "2025-07-16/600930",
+      "time": 1795319587.5329287
+    },
+    {
+      "count_seconds": 151.52155492827296,
+      "edges": 2333614712,
+      "left_nodes": 187015,
+      "peak_rss_bytes": 3619299328,
+      "phase": "counted",
+      "pid": 4013486,
+      "right_nodes": 488167,
+      "stock": "2025-07-16/600930",
+      "time": 1795319739.1201293
+    },
+    {
+      "edges": 2333614712,
+      "lock_wait_seconds": 0.012526663020253181,
+      "peak_rss_bytes": 3619299328,
+      "phase": "lock_acquired",
+      "pid": 4013486,
+      "stock": "2025-07-16/600930",
+      "time": 1795319739.1331363
+    },
+    {
+      "csr_bytes": 37339331432,
+      "edges": 2333614712,
+      "graph_build_seconds": 145.52944704145193,
+      "peak_rss_bytes": 39072145408,
+      "phase": "csr_ready",
+      "pid": 4013486,
+      "stock": "2025-07-16/600930",
+      "time": 1795319884.662624
+    },
+    {
+      "component_edges": [
+        2333614707,
+        2,
+        2,
+        1
+      ],
+      "components": 4,
+      "edges": 2333614712,
+      "largest_component": 0,
+      "largest_component_edges": 2333614707,
+      "largest_component_left_nodes": 187000,
+      "largest_component_right_nodes": 433685,
+      "peak_rss_bytes": 39072145408,
+      "phase": "components_ready",
+      "pid": 4013486,
+      "stock": "2025-07-16/600930",
+      "time": 1795319884.6656322
+    },
+    {
+      "dense": false,
+      "edges": 2333614707,
+      "left_nodes": 187000,
+      "objective_build_seconds": 0.0,
+      "objective_storage": "borrowed_csr",
+      "peak_rss_bytes": 39072145408,
+      "phase": "component_solver",
+      "pid": 4013486,
+      "right_nodes": 433685,
+      "solver_seconds": 2503.0804754048586,
+      "stock": "2025-07-16/600930",
+      "time": 1795322388.5157297
+    },
+    {
+      "component": 0,
+      "component_build_seconds": 0.7693894244730473,
+      "edges": 2333614707,
+      "left_nodes": 187000,
+      "objective_and_solve_seconds": 2503.0810912176967,
+      "peak_rss_bytes": 39072145408,
+      "phase": "component_complete",
+      "pid": 4013486,
+      "right_nodes": 433685,
+      "stock": "2025-07-16/600930",
+      "time": 1795322388.516298
+    },
+    {
+      "component": 87125,
+      "component_build_seconds": 0.0002777464687824249,
+      "edges": 2,
+      "left_nodes": 1,
+      "objective_and_solve_seconds": 0.00012660399079322815,
+      "peak_rss_bytes": 39072145408,
+      "phase": "component_complete",
+      "pid": 4013486,
+      "right_nodes": 2,
+      "stock": "2025-07-16/600930",
+      "time": 1795322389.2326252
+    },
+    {
+      "component": 98011,
+      "component_build_seconds": 3.635138273239136e-05,
+      "edges": 2,
+      "left_nodes": 2,
+      "objective_and_solve_seconds": 3.5259872674942017e-05,
+      "peak_rss_bytes": 39072145408,
+      "phase": "component_complete",
+      "pid": 4013486,
+      "right_nodes": 1,
+      "stock": "2025-07-16/600930",
+      "time": 1795322389.2330334
+    },
+    {
+      "component": 141152,
+      "component_build_seconds": 2.4510547518730164e-05,
+      "edges": 1,
+      "left_nodes": 1,
+      "objective_and_solve_seconds": 2.0351260900497437e-05,
+      "peak_rss_bytes": 39072145408,
+      "phase": "component_complete",
+      "pid": 4013486,
+      "right_nodes": 1,
+      "stock": "2025-07-16/600930",
+      "time": 1795322389.2331579
+    },
+    {
+      "component_setup_and_solve_wall_seconds": 2504.570790084079,
+      "components": 4,
+      "edges": 2333614712,
+      "matches": 183592,
+      "peak_rss_bytes": 39072145408,
+      "phase": "solved",
+      "pid": 4013486,
+      "stock": "2025-07-16/600930",
+      "time": 1795322389.2333732
+    }
+  ]
+}

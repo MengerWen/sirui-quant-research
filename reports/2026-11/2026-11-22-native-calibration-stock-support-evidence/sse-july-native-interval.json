@@ -1,0 +1,397 @@
+{
+  "july-borrowed-graph": {
+    "root": "outputs/sirui/sse-cpp-calibration-20261122/cpp-migration-20261122-01a200ec-july-borrowed-graph/",
+    "run_revision": "8862444cfcb60b9e7601b563a3792887111c3c15",
+    "complete_sha256": "2fbfa44b9742e5af0d5656dd6d614db61ba761edb668ff0b0740c29c68893c86",
+    "guard": {
+      "source": "outputs/sirui/algobench/reports/guard/cpp-sse-july-borrowed-graph_20261122T034449Z_db8dec05fdb64a1490e43b21f65bf010.json",
+      "source_sha256": "5da3a117f541d2d85354d9e5f2f5a69a37fe3452fed5519790ea17ea7cc39298",
+      "resources": {
+        "average_effective_cores": 1.791070932094153,
+        "cpu_system_seconds": 147.590758,
+        "cpu_throttled_seconds": 6.956458,
+        "cpu_usage_seconds": 6057.33876,
+        "cpu_user_seconds": 5909.748002,
+        "io_read_bytes": 245760,
+        "io_read_operations": 6599183,
+        "io_write_bytes": 94052352,
+        "io_write_operations": 8757740,
+        "memory_current_end_bytes": 34906112,
+        "memory_peak_bytes": 43989614592,
+        "swap_peak_bytes": 0,
+        "wall_seconds": 3381.964751623571
+      },
+      "cpu_quota": "1600%",
+      "memory_max": "100G",
+      "memory_swap_max": "0",
+      "start": "2026-11-22T03:44:49.222213Z",
+      "end": "2026-11-22T04:41:11.349965Z"
+    },
+    "runtime_sha256": "9ff4736e6a4e802dbb078f4b1b7a7f483eb9abcb8c9695e760c382e006ab0e8a",
+    "runtime_bytes": 845210,
+    "resolver_acceptance": {
+      "passed": true,
+      "stock_days": 6845,
+      "dates": 3
+    },
+    "coordinator_seconds": 3379.2507646325976,
+    "calendar": [
+      "2025-07-15",
+      "2025-07-16",
+      "2025-07-17"
+    ],
+    "parameter_array_sha256": "766fc09f71c940a1bea05a771c7d2c81ef18a4c848d59034404cfbccf202262a",
+    "eight_group_values_sha256": {
+      "f16_priority_scales": "0ef3add13a4b25b675a7c835f0de629d346d789fe81e990e52a71e45da9db88d",
+      "f31_bottleneck_threshold": "084f5e639f0989db1929f16bd9f7807f595a9cfd19b872f03d0f89e6f4b57cfa",
+      "f40_matching_gates": "1a337e20a76d933998330fa0023f91550adcaa7b09e38ece2addaa8ead5921a3",
+      "f85_depth_scale": "ba44304b24356ff60dc17170da6480677a822d71b772970cb8a0c6776b5647e8",
+      "lambda40": "278079d010f2158097f66ed569451d06f88217d308cec202e1b4511d04df87c8",
+      "lambda42": "f7ab27947a898d18a2fd2fae0dfd6e3f17cf9fd7cb9e1461ecbc8f2ea98af8c2",
+      "lambda_RV": "b468e35a7d8d6b3a0fe1ca94e9ab231bd5f68e8aa153859f1f2fe5ec73ca2e2c",
+      "p03_depletion_scale": "dfade6f1b0e957b62ac64d8753bbf726d909380734e93c1b2bcfd877050edc57"
+    },
+    "support_execution": null,
+    "stages": {
+      "kernel": {
+        "wall_seconds": 114.90538299642503,
+        "cpu_seconds": 986.050745,
+        "days": [
+          {
+            "date": "2025-07-15",
+            "stock_days": 2281,
+            "passed": 2275,
+            "status": {
+              "passed": 2275,
+              "excluded": 0,
+              "no_evidence": 6,
+              "error": 0
+            },
+            "input_sha256": "c14bc829a696e050189486f090eb89d8a2e5ae8927c93d0feb34cecd9a267349",
+            "receipt_sha256": "66b62a8ad4b12a7e796a2bcdc923fd2bb5cdeda5bf8cc5283c6290acd060d97f",
+            "persistent_modified": "2026-11-22T11:45:51+08:00",
+            "rows": 12372987,
+            "started_active": 11127671.175634002,
+            "ended_active": 11127729.295613248,
+            "extraction_seconds": 12.44710398092866,
+            "cache_state": "previously_read_task_date",
+            "raw_bytes": 1126830201,
+            "day_seconds": 58.15880485624075,
+            "clock": {
+              "wall_seconds": 6.548866344615817,
+              "cpu_seconds": 13.522570129000005,
+              "average_effective_cores": 2.064871905672293,
+              "memory_peak_bytes": 8519532544,
+              "tasks": 6,
+              "memory_admission_wait_seconds": 0.0
+            },
+            "compute": {
+              "wall_seconds": 30.639056963846087,
+              "cpu_seconds": 257.70991417299996,
+              "average_effective_cores": 15.946380287634963,
+              "memory_peak_bytes": 17380499456,
+              "tasks": 2281,
+              "memory_admission_wait_seconds": 0.0
+            }
+          },
+          {
+            "date": "2025-07-16",
+            "stock_days": 2282,
+            "passed": 2275,
+            "status": {
+              "passed": 2275,
+              "excluded": 0,
+              "no_evidence": 7,
+              "error": 0
+            },
+            "input_sha256": "31125b527e91c123749c3358de8e04b9971f332f6f71c2a4e5b617ff5263752d",
+            "receipt_sha256": "394fdfef953b80d50608a428e7a788729c78791120a55b90ac1599b24c86d375",
+            "persistent_modified": "2026-11-22T11:46:47+08:00",
+            "rows": 12344009,
+            "started_active": 11127671.175634071,
+            "ended_active": 11127784.866430456,
+            "extraction_seconds": 12.312436230480671,
+            "cache_state": "previously_read_task_date",
+            "raw_bytes": 1122511536,
+            "day_seconds": 113.73505941592157,
+            "clock": {
+              "wall_seconds": 2.220457047224045,
+              "cpu_seconds": 8.157493014,
+              "average_effective_cores": 3.673790053357833,
+              "memory_peak_bytes": 8519532544,
+              "tasks": 6,
+              "memory_admission_wait_seconds": 0.0
+            },
+            "compute": {
+              "wall_seconds": 91.14294605329633,
+              "cpu_seconds": 332.68065573100006,
+              "average_effective_cores": 9.992617042106914,
+              "memory_peak_bytes": 17416867840,
+              "tasks": 2282,
+              "memory_admission_wait_seconds": 0.0
+            },
+            "persistent_interval_seconds": 56.0
+          },
+          {
+            "date": "2025-07-17",
+            "stock_days": 2282,
+            "passed": 2275,
+            "status": {
+              "passed": 2275,
+              "excluded": 0,
+              "no_evidence": 7,
+              "error": 0
+            },
+            "input_sha256": "ecd71aa3a0e7a3db32e01fbb1726f21a32191472b656ce9da252233ecd9a86da",
+            "receipt_sha256": "fbb3a43794c455c4cfa621145c1b0bee227a41ba4443f5a30fb85deeb4f9bbe8",
+            "persistent_modified": "2026-11-22T11:46:47+08:00",
+            "rows": 10724399,
+            "started_active": 11127729.678962007,
+            "ended_active": 11127767.867462415,
+            "extraction_seconds": 10.41774900816381,
+            "cache_state": "previously_read_task_date",
+            "raw_bytes": 1077080738,
+            "day_seconds": 38.227122409269214,
+            "clock": {
+              "wall_seconds": 1.9529646281152964,
+              "cpu_seconds": 7.029844687999969,
+              "average_effective_cores": 3.599576042902581,
+              "memory_peak_bytes": 17382318080,
+              "tasks": 6,
+              "memory_admission_wait_seconds": 0.0
+            },
+            "compute": {
+              "wall_seconds": 18.379137352108955,
+              "cpu_seconds": 256.330765774,
+              "average_effective_cores": 15.232974792904212,
+              "memory_peak_bytes": 17415057408,
+              "tasks": 2282,
+              "memory_admission_wait_seconds": 0.0
+            },
+            "persistent_interval_seconds": 0.0
+          }
+        ]
+      },
+      "structural": {
+        "wall_seconds": 262.01137373037636,
+        "cpu_seconds": 1632.853618,
+        "days": [
+          {
+            "date": "2025-07-15",
+            "stock_days": 2281,
+            "passed": 2275,
+            "status": {
+              "passed": 2275,
+              "excluded": 0,
+              "no_evidence": 6,
+              "error": 0
+            },
+            "input_sha256": "c14bc829a696e050189486f090eb89d8a2e5ae8927c93d0feb34cecd9a267349",
+            "receipt_sha256": "d5ec72bc96a31c6325deef4cb4366031230d85844d1d249a2dec4e7950719cf6",
+            "persistent_modified": "2026-11-22T11:48:09+08:00",
+            "rows": 12372987,
+            "started_active": 11127786.46978184,
+            "ended_active": 11127867.128245316,
+            "extraction_seconds": 12.026006016880274,
+            "cache_state": "previously_read_task_date",
+            "raw_bytes": 1323970682,
+            "day_seconds": 80.71105755493045,
+            "clock": {
+              "wall_seconds": 3.2163993306457996,
+              "cpu_seconds": 10.164301345000002,
+              "average_effective_cores": 3.1601490673607304,
+              "memory_peak_bytes": 17416867840,
+              "tasks": 6,
+              "memory_admission_wait_seconds": 0.0
+            },
+            "compute": {
+              "wall_seconds": 53.90359524451196,
+              "cpu_seconds": 426.055278409,
+              "average_effective_cores": 15.732253723583295,
+              "memory_peak_bytes": 21260251136,
+              "tasks": 2281,
+              "memory_admission_wait_seconds": 0.0
+            }
+          },
+          {
+            "date": "2025-07-16",
+            "stock_days": 2282,
+            "passed": 2275,
+            "status": {
+              "passed": 2275,
+              "excluded": 0,
+              "no_evidence": 7,
+              "error": 0
+            },
+            "input_sha256": "31125b527e91c123749c3358de8e04b9971f332f6f71c2a4e5b617ff5263752d",
+            "receipt_sha256": "61febf48cc67ed6320813b0230a921e18c43140a9849313fccc2a2f55042212c",
+            "persistent_modified": "2026-11-22T11:51:09+08:00",
+            "rows": 12344009,
+            "started_active": 11127786.46978057,
+            "ended_active": 11128047.170356808,
+            "extraction_seconds": 13.384426029399037,
+            "cache_state": "previously_read_task_date",
+            "raw_bytes": 1119369903,
+            "day_seconds": 260.7396366856992,
+            "clock": {
+              "wall_seconds": 2.018999956548214,
+              "cpu_seconds": 7.7178680769999986,
+              "average_effective_cores": 3.822619238781393,
+              "memory_peak_bytes": 17416867840,
+              "tasks": 6,
+              "memory_admission_wait_seconds": 0.0
+            },
+            "compute": {
+              "wall_seconds": 233.41184035502374,
+              "cpu_seconds": 631.72514732,
+              "average_effective_cores": 6.638338940489189,
+              "memory_peak_bytes": 21325352960,
+              "tasks": 2282,
+              "memory_admission_wait_seconds": 0.0
+            },
+            "persistent_interval_seconds": 180.0
+          },
+          {
+            "date": "2025-07-17",
+            "stock_days": 2282,
+            "passed": 2275,
+            "status": {
+              "passed": 2275,
+              "excluded": 0,
+              "no_evidence": 7,
+              "error": 0
+            },
+            "input_sha256": "ecd71aa3a0e7a3db32e01fbb1726f21a32191472b656ce9da252233ecd9a86da",
+            "receipt_sha256": "d8d37aa1ad2ce15c2c7e3c80538c962536720afa1fe60afa9de9dcc763f6dded",
+            "persistent_modified": "2026-11-22T11:51:09+08:00",
+            "rows": 10724399,
+            "started_active": 11127867.608038072,
+            "ended_active": 11127921.312316235,
+            "extraction_seconds": 9.999459713697433,
+            "cache_state": "previously_read_task_date",
+            "raw_bytes": 882033313,
+            "day_seconds": 53.74730274826288,
+            "clock": {
+              "wall_seconds": 2.367443459108472,
+              "cpu_seconds": 7.855540545999986,
+              "average_effective_cores": 3.318153392756511,
+              "memory_peak_bytes": 21261025280,
+              "tasks": 6,
+              "memory_admission_wait_seconds": 0.0
+            },
+            "compute": {
+              "wall_seconds": 30.112288665026426,
+              "cpu_seconds": 427.072896722,
+              "average_effective_cores": 15.398849624424354,
+              "memory_peak_bytes": 21324603392,
+              "tasks": 2282,
+              "memory_admission_wait_seconds": 0.0
+            },
+            "persistent_interval_seconds": 0.0
+          }
+        ]
+      },
+      "kernel_freeze": {
+        "seconds": 0.30629685148596764,
+        "cpu_seconds": 0.252063000000021
+      },
+      "f40": {
+        "seconds": 2996.169510025531,
+        "cpu_seconds": 3422.469701,
+        "stages": {
+          "episode": {
+            "startup_wall_seconds": 0.053365688771009445,
+            "startup_cpu_seconds": 0.07265700000016295,
+            "days": {
+              "2025-07-15": {
+                "compute_started_active_seconds": 11128048.840060571,
+                "ended_active_seconds": 11128050.43507586
+              },
+              "2025-07-16": {
+                "compute_started_active_seconds": 11128050.435359105,
+                "ended_active_seconds": 11128052.08747738
+              },
+              "2025-07-17": {
+                "compute_started_active_seconds": 11128052.0878139,
+                "ended_active_seconds": 11128053.446308205
+              }
+            },
+            "wall_seconds": 4.7112937197089195,
+            "cpu_seconds": 36.353415999999925
+          },
+          "anchor": {
+            "startup_wall_seconds": 0.055974770337343216,
+            "startup_cpu_seconds": 0.074771999999939,
+            "days": {
+              "2025-07-15": {
+                "compute_started_active_seconds": 11128053.615417615,
+                "ended_active_seconds": 11128057.444231045
+              },
+              "2025-07-16": {
+                "compute_started_active_seconds": 11128057.44447732,
+                "ended_active_seconds": 11128060.761824513
+              },
+              "2025-07-17": {
+                "compute_started_active_seconds": 11128060.762015188,
+                "ended_active_seconds": 11128063.859578704
+              }
+            },
+            "wall_seconds": 10.347407914698124,
+            "cpu_seconds": 98.05094400000007
+          },
+          "cost": {
+            "startup_wall_seconds": 0.06797182559967041,
+            "startup_cpu_seconds": 0.08997999999974127,
+            "days": {
+              "2025-07-15": {
+                "compute_started_active_seconds": 11128064.105157332,
+                "ended_active_seconds": 11128066.938422587
+              },
+              "2025-07-16": {
+                "compute_started_active_seconds": 11128066.938905507,
+                "ended_active_seconds": 11128109.095982336
+              },
+              "2025-07-17": {
+                "compute_started_active_seconds": 11128109.096351655,
+                "ended_active_seconds": 11128115.19685472
+              }
+            },
+            "wall_seconds": 51.58603962883353,
+            "cpu_seconds": 119.76241200000004
+          },
+          "match_1": {
+            "startup_wall_seconds": 0.07802794501185417,
+            "startup_cpu_seconds": 0.10195500000008906,
+            "days": {
+              "2025-07-15": {
+                "compute_started_active_seconds": 11128115.789254451,
+                "ended_active_seconds": 11128126.498948788
+              },
+              "2025-07-16": {
+                "compute_started_active_seconds": 11128126.499555472,
+                "ended_active_seconds": 11130969.501082707
+              },
+              "2025-07-17": {
+                "compute_started_active_seconds": 11130969.501451949,
+                "ended_active_seconds": 11131044.223143773
+              }
+            },
+            "wall_seconds": 2928.698377776891,
+            "cpu_seconds": 3167.906051
+          }
+        }
+      },
+      "structural_freeze": {
+        "seconds": 3.317846128717065,
+        "cpu_seconds": 11.423850999999559
+      },
+      "runtime": {
+        "seconds": 0.21615201979875565,
+        "cpu_seconds": 0.12465599999995902
+      }
+    },
+    "runtime_modified": "2026-11-22T12:41:10+08:00",
+    "tail_from_last_match_day_to_end_f40_seconds": 0.4570035021752119,
+    "tail_from_last_structural_receipt_to_runtime_seconds": 3001.0
+  }
+}
