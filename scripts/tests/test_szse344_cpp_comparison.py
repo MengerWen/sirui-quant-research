@@ -279,3 +279,52 @@ def test_heavy_workspaces_reserve_bounded_memory_for_both_stock_drivers():
     assert consumer.workspace(heavy) == (32 * 1024**3, 16 * 1024**3)
     assert consumer.estimated_stock_bytes(heavy) == 34 * 1024**3
     assert consumer.estimated_stock_bytes(ordinary) == 200_000_000
+
+
+def test_compact_depth_payload_matches_formal_source_columns():
+    from probe_szse344_cpp_pages import envelope, synthetic
+    from algobench.formal_depth_source import QUERY_COLUMNS
+    day, code = "2024-12-30", "001391"
+    tables = synthetic(day, code)
+    narrow = {kind: table.loc[:, list(QUERY_COLUMNS[kind])] for kind, table in tables.items()}
+    raw = envelope(tables, day, code, 1, compact=True)
+    projected = envelope(narrow, day, code, 1, compact=True)
+    import struct
+    def read_tables(payload):
+        source = io.BytesIO(payload)
+        assert len(source.read(struct.calcsize("<8s6sq"))) == struct.calcsize("<8s6sq")
+        result = []
+        for _ in tables:
+            length, = struct.unpack("<q", source.read(8))
+            result.append(pa.ipc.open_stream(source.read(length)).read_all())
+        assert source.read() == b""
+        return result
+    assert raw[1] == projected[1]
+    assert all(a.equals(b, check_metadata=False) for a, b in zip(read_tables(raw[0]), read_tables(projected[0]), strict=True))
+    assert envelope(narrow, day, code, 1, compact=True, record_identities=False) == (*projected[:2], {})
+    assert all(raw[2][kind]["rows"] == projected[2][kind]["rows"] for kind in tables)
+    with pytest.raises((ValueError, KeyError)):
+        envelope(narrow, day, code, 1)
+    with pytest.raises(ValueError, match="ownership|stock"):
+        envelope(narrow, day, "000001", 1, compact=True)
+
+
+def test_formal_depth_packet_keeps_native_order_counts_and_sparse_reasons():
+    from algobench.formal_opening_depth_native import REASONS, depth_rows
+    from algobench.depth_match_registry import depth_match_columns
+    table = dict(factor_index=list(range(24)), orders=[3] * 24, side_orders=[2, 1] * 12,
+                 observable=[2, 1] * 12, numerator=[1.] * 24, entropy=[np.nan] * 23 + [-0.],
+                 value=[1/3] * 24, **{reason: [0] * 24 for reason in REASONS})
+    table["book_unknown"][0] = 2
+    table["observable"][0] = 0
+    table["value"][0] = np.nan
+    panel, audit = depth_rows(table.__getitem__, "2024-12-30", "001391", include_empty_fields=False)
+    assert list(panel) == ["date", "code", *depth_match_columns()] and np.isnan(panel["dm01_exact_buy"])
+    assert audit["N"] == 3 and audit["dm01_exact_buy__reason__book_unknown"] == 2
+    assert "dm01_exact_sell__reason__book_unknown" not in audit
+    assert "dm01_exact_buy__entropy" not in audit and np.signbit(audit["dm12_persistent_sell__entropy"])
+    _, wide = depth_rows(table.__getitem__, "2024-12-30", "001391", include_empty_fields=True)
+    assert wide["dm01_exact_sell__reason__book_unknown"] == 0 and np.isnan(wide["dm01_exact_buy__entropy"])
+    table["observable"][0] = 1
+    with pytest.raises(ValueError, match="missing counts"):
+        depth_rows(table.__getitem__, "2024-12-30", "001391", include_empty_fields=False)

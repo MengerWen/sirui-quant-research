@@ -6,6 +6,7 @@ from dataclasses import asdict
 import hashlib
 import json
 from pathlib import Path
+import re
 from shutil import copyfile
 import struct
 import subprocess
@@ -187,13 +188,19 @@ def check_page_rejection(driver, payload, options=()):
     raise ValueError("native decoder accepted an invalid page")
 
 
-def page_build(build_root):
+def page_build(build_root, *, allow_ancestor=False):
     build_root = build_root.resolve(strict=True)
     manifest_path = build_root / "BUILD.json"
     manifest = json.loads(manifest_path.read_bytes())
     executable, core = build_root / EXE, build_root / LIBRARY
     candidates = manifest.get("candidate_source_sha256", {})
-    if (manifest["revision"] != revision() or manifest["executable_sha256"] != sha256(executable)
+    current = revision()
+    built = manifest["revision"]
+    if built != current:
+        if (not allow_ancestor or not re.fullmatch("[0-9a-f]{40}", built)
+                or subprocess.run(["git", "merge-base", "--is-ancestor", built, current], cwd=ROOT).returncode != 0):
+            raise ValueError("page decoder build revision differs")
+    if (manifest["executable_sha256"] != sha256(executable)
             or manifest["library_sha256"] != sha256(core) or manifest["abi_sha256"] != sha256(ABI_HEADER)
             or manifest["cli_source_sha256"] != sha256(CLI_SOURCE)
             or manifest["cli_stream_sha256"] != {path.name: sha256(path) for path in CLI_STREAM}
@@ -243,8 +250,16 @@ def check_assignment_dependency(manifest):
         raise ValueError("F40 assignment comparison requires the verified dense solver")
 
 
-def typed_raw_table(frame, label):
-    schema = pa.schema(arrow_column_types(FORMAL_L2_COLUMNS_BY_TABLE[label]).items())
+class PageEnvelopeLimit(MemoryError):
+    """The serialized stock exceeds one native page envelope."""
+
+
+def typed_raw_table(frame, label, *, compact=False):
+    names = FORMAL_L2_COLUMNS_BY_TABLE[label]
+    fields = frame.column_names if isinstance(frame, pa.Table) else frame.columns
+    if compact and label != "order" and "side" not in fields:
+        names = tuple(name for name in names if name != "side")
+    schema = pa.schema(arrow_column_types(names).items())
     if isinstance(frame, pa.Table):
         if not frame.schema.equals(schema, check_metadata=False):
             raise ValueError("raw Arrow stock schema differs from the native page schema")
@@ -253,9 +268,11 @@ def typed_raw_table(frame, label):
 
 
 def envelope(data, day, code, page_rows, *, channel_rows=(), input_multisets=None,
-             numeric_hash=None, compact=False):
+             numeric_hash=None, compact=False, record_identities=True):
     from algobench.formal_exactness import frame_input_identities
 
+    if not record_identities and input_multisets is not None:
+        raise ValueError("multiset evidence needs stock input identities")
     if compact and channel_rows:
         raise ValueError("compact stock pages use the stock-local replay contract")
     version = b"SZPAGES3" if compact else b"SZPAGES2" if channel_rows else b"SZPAGES1"
@@ -266,9 +283,9 @@ def envelope(data, day, code, page_rows, *, channel_rows=(), input_multisets=Non
     identities = {}
     for kind in TABLES:
         frame = data[kind]
-        table = typed_raw_table(frame, kind)
+        table = typed_raw_table(frame, kind, compact=compact)
         arrow_identity = None
-        if isinstance(frame, pa.Table):
+        if record_identities and isinstance(frame, pa.Table):
             if input_multisets is None:
                 arrow_identity = raw_stock_arrow_identity(frame, numeric_hash=numeric_hash)
             if arrow_identity is None:
@@ -277,7 +294,8 @@ def envelope(data, day, code, page_rows, *, channel_rows=(), input_multisets=Non
             # Verify stock ownership before omitting the grouping key.
             if len(table) and pc.all(pc.equal(table["code"], code), skip_nulls=False).as_py() is not True:
                 raise ValueError("event lies outside the requested stock")
-            table = table.drop(["code"] if kind == "order" else ["code", "side"])
+            drop = ["code", "side"] if kind != "order" and "side" in table.column_names else ["code"]
+            table = table.drop(drop)
         batches = table.to_batches(max_chunksize=page_rows)
         sink = pa.BufferOutputStream()
         with pa.ipc.new_stream(sink, table.schema) as writer:
@@ -286,9 +304,11 @@ def envelope(data, day, code, page_rows, *, channel_rows=(), input_multisets=Non
         stream = sink.getvalue()
         payload_bytes += stream.size
         if payload_bytes > MAX_BYTES:
-            raise MemoryError("raw page probe exceeds the 256 MiB serialized limit")
+            raise PageEnvelopeLimit("raw page probe exceeds the 256 MiB serialized limit")
         pieces.extend((struct.pack("<q", stream.size), stream))
         pages[kind] = len(batches)
+        if not record_identities:
+            continue
         if input_multisets is None:
             identities[kind] = arrow_identity if arrow_identity is not None else frame_exactness_identity(frame)
         else:

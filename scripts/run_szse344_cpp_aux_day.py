@@ -58,8 +58,6 @@ from snapshot.scheduler import CodeDayInput, ConsumerOutput, DailyScheduler
 
 
 SOURCES = {"cancel_buy": cancel_phase_columns(), "cancel_sell": cancel_phase_columns(), "depth": depth_match_columns()}
-DEPTH_REASONS = ("dependency_unknown", "book_unknown", "lag_state_unknown", "adjacent_order_unknown",
-                 "initial_execution_unknown", "remainder_cancel_unknown")
 
 
 @lru_cache(maxsize=1)
@@ -94,22 +92,9 @@ def decode_sources(encoded, day, code, *, old=False, numeric_hash=None):
         audit = {field.name: cancel.field(field.name)[first].as_py()
                  for field in cancel.type if field.name not in ("factor_index", "direction", "value")}
         results[source] = (dict(date=day, code=code, **values), dict(date=day, code=code, **audit))
-    values = dict(zip(SOURCES["depth"], depth.field("value").to_pylist(), strict=True))
-    audit = dict(date=day, code=code, N=depth.field("orders")[0].as_py())
-    evidence = {name: depth.field(name).to_pylist() for name in
-                ("side_orders", "observable", "numerator", "entropy", *DEPTH_REASONS)}
-    for index, name in enumerate(SOURCES["depth"]):
-        side = name.rsplit("_", 1)[-1]
-        count, observable = evidence["side_orders"][index], evidence["observable"][index]
-        audit[f"{side}_orders"] = count
-        audit[f"{name}__numerator"] = evidence["numerator"][index]
-        audit[f"{name}__observable"] = observable
-        audit[f"{name}__unknown"] = count - observable
-        audit[f"{name}__observable_rate"] = observable / count if count else np.nan
-        audit[f"{name}__entropy"] = evidence["entropy"][index]
-        for reason in DEPTH_REASONS:
-            audit[f"{name}__reason__{reason}"] = evidence[reason][index]
-    results["depth"] = (dict(date=day, code=code, **values), audit)
+    from algobench.formal_opening_depth_native import depth_rows
+    results["depth"] = depth_rows(lambda field: depth.field(field).to_pylist(), day, code,
+                                  include_empty_fields=True)
     if old:
         base, proxies = (packet[name][0].values for name in ("factors", "proxies"))
         values = {}

@@ -56,7 +56,7 @@ def compute_batch(batch, *, replay_options=None, shared_replay=None):
     from snapshot.events import build_event_stream
     from algobench.depth_match_panel import project_depth_match_events
     from algobench.depth_match_factors import aggregate_depth_match
-    prepare_seconds,prepare_cpu=ensure_worker_kernels()
+    from algobench.formal_opening_depth_native import opening_depth
     if shared_replay is not None and len(batch) != 1:
         raise ValueError('shared depth replay belongs to one stock input')
     results=[]
@@ -64,16 +64,27 @@ def compute_batch(batch, *, replay_options=None, shared_replay=None):
         started=time.perf_counter(); cpu=time.process_time()
         events=build_event_stream(raw.order,raw.trade,raw.cancel)
         normalized=time.perf_counter()
-        projected=project_depth_match_events(events,canonical_ordered=True,
-            shared_replay=shared_replay,
-            **({"replay_options": replay_options} if replay_options is not None else {}))
-        replayed=time.perf_counter()
-        values,diagnostics=aggregate_depth_match(projected)
-        if len(projected) and not (projected.A>=0).any():
-            detail=dict(reasons=projected.state_reason.value_counts().to_dict(),
-                channels=events.channel_no.unique().tolist(),order_types=events.loc[events.evtype.eq('order'),'ord_type'].value_counts().to_dict(),
-                zero_opponent_orders=int(projected.D1.eq(0).sum()),orders=len(projected))
-            raise ValueError(f'{raw.date}/{raw.code}: no legal observable submission book; {json.dumps(detail,sort_keys=True)}')
+        native = opening_depth(raw, events, replay_options) if shared_replay is None else None
+        prepare_seconds = prepare_cpu = 0.
+        if native is None:
+            prepare_seconds,prepare_cpu=ensure_worker_kernels()
+            projected=project_depth_match_events(events,canonical_ordered=True,
+                shared_replay=shared_replay,
+                **({"replay_options": replay_options} if replay_options is not None else {}))
+            replayed=time.perf_counter()
+            values,diagnostics=aggregate_depth_match(projected)
+            if len(projected) and not (projected.A>=0).any():
+                detail=dict(reasons=projected.state_reason.value_counts().to_dict(),
+                    channels=events.channel_no.unique().tolist(),order_types=events.loc[events.evtype.eq('order'),'ord_type'].value_counts().to_dict(),
+                    zero_opponent_orders=int(projected.D1.eq(0).sum()),orders=len(projected))
+                raise ValueError(f'{raw.date}/{raw.code}: no legal observable submission book; {json.dumps(detail,sort_keys=True)}')
+            panel = dict(date=raw.date, code=raw.code, **values)
+            audit = dict(date=raw.date, code=raw.code, **diagnostics)
+            replay_stats = projected.attrs
+        else:
+            replayed = time.perf_counter()
+            panel, audit = native
+            replay_stats = {"native_book_replays": 1, "replay_plan_builds": 1}
         h=hashlib.sha256()
         for c in ('seq','channel_no','qty','price_i','order_id','bid_id','ask_id'):
             h.update(events[c].to_numpy(np.int64).tobytes())
@@ -81,16 +92,17 @@ def compute_batch(batch, *, replay_options=None, shared_replay=None):
         for c in ('side','ord_type','evtype'):
             h.update('\0'.join(events[c].astype(str)).encode())
         metrics=dict(code=raw.code,event_rows=len(events),input_hash=h.hexdigest(),
-            shared_replay_reused=bool(projected.attrs.get('shared_replay_reuses', 0)),
-            native_book_replays=projected.attrs.get('native_book_replays'),
-            replay_plan_builds=projected.attrs.get('replay_plan_builds'),
+            shared_replay_reused=bool(replay_stats.get('shared_replay_reuses', 0)),
+            native_book_replays=replay_stats.get('native_book_replays'),
+            replay_plan_builds=replay_stats.get('replay_plan_builds'),
             shared_replay_array_bytes=shared_replay.retained_array_bytes if shared_replay is not None else 0,
             parse_normalize_seconds=normalized-started,sort_replay_seconds=replayed-normalized,
             score_reduce_hash_seconds=time.perf_counter()-replayed,wall_seconds=time.perf_counter()-started,
             cpu_seconds=time.process_time()-cpu,worker_pid=os.getpid(),
-            kernel_prepare_seconds=prepare_seconds if not results else 0.,
-            kernel_prepare_cpu_seconds=prepare_cpu if not results else 0.)
-        results.append((dict(date=raw.date,code=raw.code,**values),dict(date=raw.date,code=raw.code,**diagnostics),metrics))
+            kernel_prepare_seconds=prepare_seconds, kernel_prepare_cpu_seconds=prepare_cpu)
+        if native is not None:
+            metrics["depth_engine"] = "szse344_opening_depth"
+        results.append((panel, audit, metrics))
     return results
 
 
