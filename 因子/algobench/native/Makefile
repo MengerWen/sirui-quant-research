@@ -18,8 +18,13 @@ PANEL_MERGER := $(BIN_DIR)/merge_factor_panels
 PARQUET_CFLAGS ?= $(shell pkg-config --cflags arrow parquet openssl)
 PARQUET_LIBS ?= $(shell pkg-config --libs arrow parquet openssl)
 
-.PHONY: all
+.PHONY: all check-assignment-bounds
 all: $(SELECTOR) $(INTERVAL) $(FITTER) $(CLOCK) $(PAGE_GROUP) $(AUCTION) $(AUCTION_LIBRARY) $(JOURNAL) $(JOURNAL_LIBRARY) $(DORIS_SQL) $(DORIS_SQL_LIBRARY) $(STOCK_SCALES)
+
+check-assignment-bounds:
+	@set -eu; bin=$$(mktemp); trap 'rm -f "$$bin"' EXIT; \
+	    $(CXX) $(CPPFLAGS) -O2 -std=c++20 -ffp-contract=off -pthread ../tests/native_assignment_bounds.cpp -o "$$bin"; \
+	    "$$bin"
 
 $(STOCK_SCALES): stock_structural_scales.cpp ../../../third_party/nlohmann-json/json.hpp
 	mkdir -p "$(BIN_DIR)"

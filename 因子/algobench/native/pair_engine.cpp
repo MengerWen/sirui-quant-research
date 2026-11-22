@@ -2151,25 +2151,43 @@ class PackedAssignmentBounds {
 
 public:
     struct Block {
-        std::int32_t first, last, group;
+        std::int32_t first, last;
+        std::size_t group;
         double minimum_cost;
     };
 
+    static constexpr std::int64_t default_block_budget = (144 * 1024 * 1024) / sizeof(Block);
+
     template<class Rows>
-    PackedAssignmentBounds(const Rows& rows, std::int64_t nr, std::int64_t nc)
-        : offsets_(nr + 1), maximum_((nc + group_width - 1) / group_width), equal_(maximum_.size(), group_width) {
-        // This index is built after the graph builder releases its staging edges.
-        constexpr std::int64_t block_budget = (144 * 1024 * 1024) / sizeof(Block);
+    PackedAssignmentBounds(const Rows& rows, std::int64_t nr, std::int64_t nc, std::int64_t block_budget)
+        : offsets_(nr + 1), equal_((nc - 1) / group_width + 1, group_width) {
         std::int64_t edges = 0;
-        for (std::int64_t i = 0; i < nr && edges / minimum_block_edges < block_budget; ++i) {
-            edges += rows.row(i).count;
-        }
+        for (std::int64_t i = 0; i < nr; ++i) edges += rows.row(i).count;
+        // If even dense column groups exhaust the budget, partition by edge rank instead.
+        const auto chunk = edges > block_budget * group_width ? 1 + (edges - 1) / block_budget : 0;
+        if (chunk) leaf_base_ = std::bit_ceil(equal_.size());
+        maximum_.resize(chunk ? 2 * leaf_base_ : equal_.size());
         const auto maximum_blocks = static_cast<std::size_t>(std::min(block_budget, edges / minimum_block_edges));
         blocks_.reserve(maximum_blocks);
         equal_.back() = (nc - 1) % group_width + 1;
         for (std::int64_t i = 0; i < nr; ++i) {
             const auto row = rows.row(i);
             if (row.count > INT32_MAX) {
+                offsets_[i + 1] = blocks_.size();
+                continue;
+            }
+            if (chunk) {
+                for (std::int64_t first = 0; row.count - first >= chunk; first += chunk) {
+                    const auto end = first + chunk;
+                    const auto left = leaf_base_ + row.column(first) / group_width;
+                    const auto right = leaf_base_ + row.column(end - 1) / group_width;
+                    // Sorted columns put every dual in the subtree common to both endpoints.
+                    const auto group = left >> std::bit_width(left ^ right);
+                    auto least_cost = row.cost(first);
+                    for (auto k = first + 1; k < end; ++k) least_cost = std::min(least_cost, row.cost(k));
+                    blocks_.push_back({static_cast<std::int32_t>(first), static_cast<std::int32_t>(end),
+                                       group, least_cost});
+                }
                 offsets_[i + 1] = blocks_.size();
                 continue;
             }
@@ -2182,7 +2200,7 @@ public:
                 }
                 if (last - first >= minimum_block_edges) {
                     blocks_.push_back({static_cast<std::int32_t>(first), static_cast<std::int32_t>(last),
-                        static_cast<std::int32_t>(group), least_cost});
+                        static_cast<std::size_t>(group), least_cost});
                 }
             }
             offsets_[i + 1] = blocks_.size();
@@ -2199,8 +2217,10 @@ public:
 
     void update(std::span<double> dual, std::int64_t j, double value) {
         const auto group = j / group_width;
-        auto& maximum = maximum_[group];
+        auto node = leaf_base_ + group;
+        auto& maximum = maximum_[node];
         auto& equal = equal_[group];
+        const auto old_maximum = maximum;
         const auto previous = std::exchange(dual[j], value);
         if (value > maximum) {
             maximum = value;
@@ -2214,9 +2234,18 @@ public:
             maximum = *std::max_element(entries.begin(), entries.end());
             equal = std::count(entries.begin(), entries.end(), maximum);
         }
+        if (leaf_base_ && maximum != old_maximum) {
+            while (node > 1) {
+                node /= 2;
+                const auto next = std::max(maximum_[2 * node], maximum_[2 * node + 1]);
+                if (next == maximum_[node]) break;
+                maximum_[node] = next;
+            }
+        }
     }
 
 private:
+    std::size_t leaf_base_ = 0;
     std::vector<std::int64_t> offsets_;
     std::vector<Block> blocks_;
     std::vector<double> maximum_;
@@ -2224,7 +2253,8 @@ private:
 };
 
 template<bool Trace = false, bool Bound = false, bool Blocks = false, class Rows>
-void solve_sparse_assignment(const Rows& rows, std::int64_t nr, std::int64_t nc, std::int64_t* x) {
+void solve_sparse_assignment(const Rows& rows, std::int64_t nr, std::int64_t nc, std::int64_t* x,
+                             std::int64_t block_budget = PackedAssignmentBounds::default_block_budget) {
     static_assert(!Bound || !std::is_same_v<Rows, CsrAssignmentRows>);
     static_assert(!Blocks || Bound);
     constexpr std::uint64_t alternate_predecessor = 1, column_settled = 2;
@@ -2235,7 +2265,7 @@ void solve_sparse_assignment(const Rows& rows, std::int64_t nr, std::int64_t nc,
     if constexpr (Trace) started = std::chrono::steady_clock::now();
     std::vector<double> v(nc, 0), distance(nc);
     std::unique_ptr<PackedAssignmentBounds> block_bounds;
-    if constexpr (Blocks) block_bounds = std::make_unique<PackedAssignmentBounds>(rows, nr, nc);
+    if constexpr (Blocks) block_bounds = std::make_unique<PackedAssignmentBounds>(rows, nr, nc, block_budget);
     std::vector<std::uint64_t> seen(nc);
     std::vector<std::int64_t> y(nc, -1), todo(nc), lab(nc), extra_reached(nc);
     std::unique_ptr<AssignmentFrontier> frontier;
