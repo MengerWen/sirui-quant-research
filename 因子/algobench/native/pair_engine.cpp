@@ -2086,6 +2086,11 @@ struct PackedAssignmentRows {
 class PackedAssignmentBounds {
     static constexpr std::int64_t group_width = 128;
     static constexpr std::int64_t minimum_block_edges = 16;
+    struct FreeHint {
+        std::int64_t column = -1;
+        double cost = std::numeric_limits<double>::infinity();
+    };
+    using FreeHints = std::array<FreeHint, 4>;
 
 public:
     struct Block {
@@ -2094,7 +2099,8 @@ public:
     };
 
     PackedAssignmentBounds(const PackedAssignmentRows& rows, std::int64_t nr, std::int64_t nc)
-        : offsets_(nr + 1), maximum_((nc + group_width - 1) / group_width), equal_(maximum_.size(), group_width) {
+        : offsets_(nr + 1), maximum_((nc + group_width - 1) / group_width), equal_(maximum_.size(), group_width),
+          free_hints_(nr) {
         // This index is built after the graph builder releases its staging edges.
         constexpr std::int64_t block_budget = (144 * 1024 * 1024) / sizeof(Block);
         std::int64_t edges = 0;
@@ -2106,6 +2112,7 @@ public:
         equal_.back() = (nc - 1) % group_width + 1;
         for (std::int64_t i = 0; i < nr; ++i) {
             const auto row = rows.row(i);
+            auto& hints = free_hints_[i];
             if (row.count > INT32_MAX) {
                 offsets_[i + 1] = blocks_.size();
                 continue;
@@ -2114,12 +2121,23 @@ public:
                 const auto group = row.column(first) / group_width;
                 last = first + 1;
                 double least_cost = row.cost(first);
+                auto least_position = first;
                 for (; last < row.count && row.column(last) / group_width == group; ++last) {
-                    least_cost = std::min(least_cost, row.cost(last));
+                    const auto cost = row.cost(last);
+                    if (cost < least_cost) {
+                        least_cost = cost;
+                        least_position = last;
+                    }
                 }
                 if (last - first >= minimum_block_edges) {
                     blocks_.push_back({static_cast<std::int32_t>(first), static_cast<std::int32_t>(last),
                         static_cast<std::int32_t>(group), least_cost});
+                    if (least_cost < hints.back().cost) {
+                        const auto at = std::upper_bound(hints.begin(), hints.end(), least_cost,
+                            [](double cost, const FreeHint& hint) { return cost < hint.cost; });
+                        std::move_backward(at, hints.end() - 1, hints.end());
+                        *at = {row.column(least_position), least_cost};
+                    }
                 }
             }
             offsets_[i + 1] = blocks_.size();
@@ -2132,6 +2150,17 @@ public:
 
     double lower_bound(const Block& block, double offset) const {
         return block.minimum_cost - maximum_[block.group] - offset;
+    }
+
+    double known_free_distance(std::int64_t row, std::span<const std::int64_t> owners,
+        std::span<const double> dual, double offset, double distance) const {
+        // These are ordinary edges. A still-free column supplies an endpoint without changing relaxation order.
+        for (const auto& hint : free_hints_[row]) {
+            if (hint.column >= 0 && owners[hint.column] == -1) {
+                distance = std::min(distance, hint.cost - dual[hint.column] - offset);
+            }
+        }
+        return distance;
     }
 
     void update(std::span<double> dual, std::int64_t j, double value) {
@@ -2158,6 +2187,7 @@ private:
     std::vector<Block> blocks_;
     std::vector<double> maximum_;
     std::vector<std::int16_t> equal_;
+    std::vector<FreeHints> free_hints_;
 };
 
 template<bool Trace = false, bool Bound = false, bool Blocks = false, class Rows>
@@ -2167,7 +2197,7 @@ void solve_sparse_assignment(const Rows& rows, std::int64_t nr, std::int64_t nc,
     constexpr std::uint64_t alternate_predecessor = 1, column_settled = 2;
     std::int64_t initial_edges = 0, relaxed_rows = 0, relaxed_edges = 0, settled_edges = 0;
     std::int64_t improvements = 0, new_columns = 0, scanned_frontier = 0, indexed_searches = 0, above_bound = 0;
-    std::int64_t skipped_block_edges = 0;
+    std::int64_t skipped_block_edges = 0, early_endpoint_bounds = 0;
     std::chrono::steady_clock::time_point started;
     if constexpr (Trace) started = std::chrono::steady_clock::now();
     std::vector<double> v(nc, 0), distance(nc);
@@ -2213,6 +2243,11 @@ void solve_sparse_assignment(const Rows& rows, std::int64_t nr, std::int64_t nc,
             const auto dummy = initial.column(initial_count - 1);
             free_distance = initial.cost(initial_count - 1) - v[dummy];
         }
+        if constexpr (Blocks) {
+            const auto known = block_bounds->known_free_distance(i0, y, v, 0.0, free_distance);
+            if constexpr (Trace) early_endpoint_bounds += known < free_distance;
+            free_distance = known;
+        }
         if constexpr (Trace) initial_edges += initial_count;
         const auto reached_column = [&](std::int64_t rank) {
             if constexpr (Bound) return extra_reached[rank];
@@ -2256,6 +2291,11 @@ void solve_sparse_assignment(const Rows& rows, std::int64_t nr, std::int64_t nc,
                 if (y[dummy] == -1) {
                     free_distance = std::min(free_distance, reached_row.cost(last_edge) - v[dummy] - offset);
                 }
+            }
+            if constexpr (Blocks) {
+                const auto known = block_bounds->known_free_distance(i, y, v, offset, free_distance);
+                if constexpr (Trace) early_endpoint_bounds += known < free_distance;
+                free_distance = known;
             }
             // A free endpoint remains available until augmentation. Keep the current layer as
             // well, since floating-point relaxation can produce a value below its minimum.
@@ -2376,9 +2416,10 @@ void solve_sparse_assignment(const Rows& rows, std::int64_t nr, std::int64_t nc,
             " initial_edges=%" PRId64 " relaxed_rows=%" PRId64 " relaxed_edges=%" PRId64
             " settled_edges=%" PRId64 " improvements=%" PRId64 " new_columns=%" PRId64
             " scanned_frontier=%" PRId64 " indexed_searches=%" PRId64 " above_bound=%" PRId64
-            " skipped_block_edges=%" PRId64 "\n",
+            " skipped_block_edges=%" PRId64 " early_endpoint_bounds=%" PRId64 "\n",
             nr, nc, elapsed, initial_edges, relaxed_rows, relaxed_edges, settled_edges,
-            improvements, new_columns, scanned_frontier, indexed_searches, above_bound, skipped_block_edges);
+            improvements, new_columns, scanned_frontier, indexed_searches, above_bound, skipped_block_edges,
+            early_endpoint_bounds);
     }
 }
 
