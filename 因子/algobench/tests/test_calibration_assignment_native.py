@@ -115,6 +115,25 @@ def test_free_endpoint_bound_preserves_large_tied_component(native):
     np.testing.assert_array_equal(native.solve_f40(graph,.1,origin,size), reference)
 
 
+def test_mixed_offsets_preserve_matching_weights_and_ties_across_components(native, monkeypatch):
+    if not native.shared_f40:
+        pytest.skip("requires the shared borrowed CSR solver")
+    import algobench.formal_f40_streaming as streaming
+    from algobench import formal_f40_stages
+    from algobench.formal_calibration_assignment_native import calibration_assignment_execution
+    from test_f40_streaming_matching import graph_case
+    import pandas as pd
+    episodes, orders, params = graph_case(900, tied=True)
+    for frame, column in ((episodes, "end_ts"), (orders, "submit_ts")):
+        frame[column] += pd.to_timedelta(np.repeat([0, 10, 20], 300), unit="s")
+    expected, science = formal_f40_stages.match_f40_sources(episodes, orders, params, raw_units_per_tick=1.)
+    monkeypatch.setattr(streaming, "_INT32_MAX", 2048)
+    with calibration_assignment_execution(os.environ["SIRUI_TEST_CALIBRATION_ASSIGNMENT_BUILD"]):
+        actual, compared = formal_f40_stages.match_f40_sources(episodes, orders, params, raw_units_per_tick=1.)
+    pd.testing.assert_frame_equal(actual, expected, check_exact=True)
+    assert compared == science
+
+
 def test_f40_borrowed_csr_preserves_zero_cost_rejection(native):
     graph = sparse.csr_matrix([[.2, .8], [0., .6]])
     with pytest.raises(ValueError, match="nonzero"):

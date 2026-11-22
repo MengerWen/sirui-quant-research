@@ -19,6 +19,58 @@ _CANDIDATE_REPLAY_MIN_ORDERS = 20_000
 _OBSERVATION_MIN_EDGES = 1_000_000
 
 
+_INT32_MAX = int(np.iinfo(np.int32).max)
+
+
+class _CompactF40Graph:
+    """Use int64 row offsets and int32 stock-local columns for graphs above two billion edges."""
+
+    def __init__(self, data, indices, indptr, shape):
+        self.data, self.indices, self.indptr, self.shape = data, indices, indptr, shape
+        self.nnz = len(data)
+        self.has_canonical_format = False
+
+    def _scipy_blocks(self):
+        start = 0
+        while start < self.shape[0]:
+            offset = int(self.indptr[start])
+            stop = int(np.searchsorted(self.indptr, offset + _INT32_MAX, side="right")) - 1
+            if stop <= start:
+                raise ValueError("F40 row exceeds the int32 column population")
+            end = int(self.indptr[stop])
+            local = (self.indptr[start:stop + 1] - offset).astype(np.int32)
+            # A buffer restricted to this stripe lets SciPy retain short slices of a much larger allocation.
+            columns = np.frombuffer(memoryview(self.indices)[offset:end], dtype=self.indices.dtype)
+            weights = np.frombuffer(memoryview(self.data)[offset:end], dtype=self.data.dtype)
+            part = sparse.csr_matrix((weights, columns, local), shape=(stop - start, self.shape[1]), copy=False)
+            if len(columns) and not (np.shares_memory(columns, part.indices) and np.shares_memory(weights, part.data)):
+                raise ValueError("F40 CSR block must borrow its edge arrays")
+            yield start, stop, part
+            start = stop
+
+    def canonicalize(self):
+        for _, _, block in self._scipy_blocks():
+            block.sort_indices()
+            if not block.has_canonical_format:
+                raise ValueError("F40 streaming requires unique candidate pairs")
+        self.has_canonical_format = True
+
+    def row_slice(self, start, stop):
+        begin, end = self.indptr[start], self.indptr[stop]
+        part = _CompactF40Graph(self.data[begin:end], self.indices[begin:end],
+                                self.indptr[start:stop + 1] - begin, (stop - start, self.shape[1]))
+        part.has_canonical_format = self.has_canonical_format
+        return part
+
+    def weights_at(self, rows, columns):
+        result = np.empty(len(rows), dtype=self.data.dtype)
+        for start, stop, block in self._scipy_blocks():
+            positions = np.flatnonzero((rows >= start) & (rows < stop))
+            if len(positions):
+                result[positions] = np.asarray(block[rows[positions] - start, columns[positions]]).reshape(-1)
+        return result
+
+
 class _CandidateReplay:
     """只暂存已过冻结门的候选，回读前核对完整文件身份。"""
 
@@ -428,11 +480,13 @@ def _match_streamed_f40(episodes, orders, parameters, *, raw_units_per_tick, bui
         right_map = np.full(right_count, -1, dtype=np.int64)
         left_map[active_left] = np.arange(len(active_left))
         right_map[active_right] = np.arange(len(active_right))
-        dtype = np.int32 if max(edge_count, left_count+right_count) <= np.iinfo(np.int32).max else np.int64
+        compact = (native is not None and native.shared_f40 and edge_count > _INT32_MAX
+                   and max(len(active_left), len(active_right)) <= _INT32_MAX)
+        dtype = np.int32 if max(edge_count, left_count + right_count) <= _INT32_MAX else np.int64
         indptr = np.empty(len(active_left)+1, dtype=dtype)
         indptr[0] = 0
         np.cumsum(counts[active_left], out=indptr[1:])
-        indices = np.empty(edge_count, dtype=dtype)
+        indices = np.empty(edge_count, dtype=np.int32 if compact else dtype)
         weights = np.empty(edge_count, dtype=np.float64)
         cursors = indptr[:-1].copy()
 
@@ -444,10 +498,15 @@ def _match_streamed_f40(episodes, orders, parameters, *, raw_units_per_tick, bui
             minimum_weight=parameters.lambda40, candidate_sink=fill)
         if replay.attrs["streamed_candidate_count"] != edge_count or replay.attrs["full_candidate_count"] != telemetry["candidates"] or not np.array_equal(cursors, indptr[1:]):
             raise ValueError("F40 candidate replay differs from counting pass")
-        graph = sparse.csr_matrix((weights, indices, indptr), shape=(len(active_left), len(active_right)), copy=False)
-        graph.sort_indices()
-        if not graph.has_canonical_format:
-            raise ValueError("F40 streaming requires unique candidate pairs")
+        shape = (len(active_left), len(active_right))
+        if compact:
+            graph = _CompactF40Graph(weights, indices, indptr, shape)
+            graph.canonicalize()
+        else:
+            graph = sparse.csr_matrix((weights, indices, indptr), shape=shape, copy=False)
+            graph.sort_indices()
+            if not graph.has_canonical_format:
+                raise ValueError("F40 streaming requires unique candidate pairs")
         csr_ready_at = time.perf_counter()
         if observed:
             _observe("csr_ready", edges=edge_count, csr_bytes=graph.data.nbytes+graph.indices.nbytes+graph.indptr.nbytes,
@@ -472,6 +531,8 @@ def _match_streamed_f40(episodes, orders, parameters, *, raw_units_per_tick, bui
             columns = np.arange(column_start, column_start + column_count)
             if len(components) == 1:
                 part = graph
+            elif compact:
+                part = graph.row_slice(row_start, row_start + row_count)
             else:
                 # 连续边段共用原列编码；构造求解目标时再平移，避免复制大分量索引。
                 start, stop = graph.indptr[rows[0]], graph.indptr[rows[-1]+1]
@@ -487,8 +548,10 @@ def _match_streamed_f40(episodes, orders, parameters, *, raw_units_per_tick, bui
                     objective_and_solve_seconds=time.perf_counter()-component_ready_at)
             actual = matched_columns < len(columns)
             matched_rows, matched_columns = matched_rows[actual], matched_columns[actual]
-            return (active_left[rows[matched_rows]], active_right[columns[matched_columns]],
-                    np.asarray(part[matched_rows, matched_columns + column_start]).reshape(-1))
+            global_columns = matched_columns + column_start
+            matched_weights = (part.weights_at(matched_rows, global_columns) if compact
+                               else np.asarray(part[matched_rows, global_columns]).reshape(-1))
+            return active_left[rows[matched_rows]], active_right[columns[matched_columns]], matched_weights
 
         from .formal_f40_execution import current_f40_execution
         component_workers = min(current_f40_execution().matching_component_workers, len(components))

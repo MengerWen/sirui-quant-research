@@ -62,6 +62,9 @@ class CalibrationAssignmentLibrary:
                 shared.restype = ct.c_int
         if self.shared_f40:
             self.library.pair_engine_error.restype = ct.c_char_p
+            mixed = self.library.pair_sparse_assignment_borrowed64_32
+            mixed.argtypes = self.library.pair_sparse_assignment_borrowed64.argtypes
+            mixed.restype = ct.c_int
 
         self.library.calibration_observe_edges.argtypes = [
             ct.c_int64, ct.c_int64, ct.c_int64, ct.c_int, *([ct.c_void_p] * 10)]
@@ -102,14 +105,18 @@ class CalibrationAssignmentLibrary:
                            graph.data, rows, rows + right_count, column_offset, penalty)
 
     def _solve(self, function_name, first, columns, costs, nr, nc, *options):
-        dtype=np.int32 if first.dtype==columns.dtype==np.dtype('int32') else np.int64
-        first,columns=np.ascontiguousarray(first,dtype=dtype),np.ascontiguousarray(columns,dtype=dtype)
+        mixed = (function_name == 'pair_sparse_assignment_borrowed' and first.dtype == np.int64
+                 and columns.dtype == np.int32)
+        dtype = np.int32 if first.dtype == columns.dtype == np.int32 else np.int64
+        suffix = '64_32' if mixed else '32' if dtype == np.int32 else '64'
+        first = np.ascontiguousarray(first, dtype=dtype)
+        columns = np.ascontiguousarray(columns, dtype=np.int32 if mixed else dtype)
         costs=np.ascontiguousarray(costs,dtype=np.float64)
         if (first.ndim!=1 or columns.ndim!=1 or costs.ndim!=1 or len(first)!=nr+1
                 or len(columns)!=len(costs) or nr<0 or nc<=nr):
             raise ValueError('calibration assignment columns are not aligned')
         result=np.empty(nr,np.int64)
-        function=getattr(self.library,function_name+('32' if dtype==np.int32 else '64'))
+        function=getattr(self.library,function_name+suffix)
         code=function(nr,nc,len(costs),*(ct.c_void_p(a.ctypes.data) for a in (first,columns,costs,result)),*options)
         if code:
             error = self.library.pair_engine_error if function_name == 'pair_sparse_assignment_borrowed' else self.library.calibration_assignment_error

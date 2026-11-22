@@ -161,6 +161,24 @@ def test_source_matching_preserves_small_active_graph_in_large_node_axes(penalty
     pd.testing.assert_frame_equal(actual, expected, check_exact=True)
 
 
+def test_compact_csr_shares_large_edge_storage_across_sorted_blocks_and_components(monkeypatch):
+    from algobench import formal_f40_streaming as streaming
+    monkeypatch.setattr(streaming, "_INT32_MAX", 4)
+    cols = np.array([2, 0, 1, 2, 0, 1, 2], dtype=np.int32)
+    values = np.array([.2, .5, .75, .5, .25, .375, 1.])
+    offsets = np.array([0, 3, 3, 5, 7], dtype=np.int64)
+    graph = streaming._CompactF40Graph(values.copy(), cols.copy(), offsets, (4, 3))
+    graph.canonicalize()
+    np.testing.assert_array_equal(graph.indices, [0, 1, 2, 0, 2, 1, 2])
+    np.testing.assert_array_equal(graph.weights_at(np.array([3, 0, 2]), np.array([2, 0, 2])), [1., .5, .5])
+    part = graph.row_slice(2, 4)
+    assert np.shares_memory(part.data, graph.data) and np.shares_memory(part.indices, graph.indices)
+    np.testing.assert_array_equal(part.weights_at(np.array([0, 1]), np.array([0, 1])), [.25, .375])
+    graph.indices[0] = graph.indices[1]
+    with pytest.raises(ValueError, match="unique candidate"):
+        graph.canonicalize()
+
+
 def test_streaming_fill_rejects_inconsistent_replay_capacity():
     from algobench.formal_f40_streaming import _fill_edges
     indices, values = np.empty(1, dtype=np.int32), np.empty(1)

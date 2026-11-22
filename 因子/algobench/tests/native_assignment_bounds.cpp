@@ -21,6 +21,10 @@ int main() {
         solve_sparse_assignment(rows, 12, axis, expected.data());
         solve_sparse_assignment<false, true, true>(rows, 12, axis, actual.data(), budget);
         assert(actual == expected);
+        const std::vector<std::int64_t> wide_offsets(offsets.begin(), offsets.end());
+        assert(pair_sparse_assignment_borrowed64_32(12, axis, indices.size(), wide_offsets.data(),
+            indices.data(), weights.data(), actual.data(), 0, 0.25) == 0);
+        assert(actual == expected);
         PackedAssignmentBounds index(rows, 12, axis, budget);
         std::vector<double> dual(axis, 0.);
         assert(index.row(0).empty());

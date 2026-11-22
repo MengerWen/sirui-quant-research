@@ -2116,10 +2116,10 @@ struct PackedAssignmentRows {
     }
 };
 
-template<class Index>
+template<class Offset, class Column = Offset>
 struct BorrowedWeightRows {
     struct Row {
-        const Index* columns;
+        const Column* columns;
         const double* weights;
         std::int64_t count, origin, dummy;
         double penalty;
@@ -2134,8 +2134,8 @@ struct BorrowedWeightRows {
         }
     };
 
-    const Index* offsets;
-    const Index* columns;
+    const Offset* offsets;
+    const Column* columns;
     const double* weights;
     std::int64_t origin, real_columns;
     double penalty;
@@ -2495,9 +2495,9 @@ void solve_weight_assignment(const Rows& rows, std::int64_t nr, std::int64_t rea
     }
 }
 
-template<class Index>
-int borrowed_weight_assignment(std::int64_t nr, std::int64_t nc, std::int64_t edges, const Index* first,
-        const Index* columns, const double* weights, std::int64_t* x, std::int64_t origin, double penalty) noexcept {
+template<class Offset, class Column>
+int borrowed_weight_assignment(std::int64_t nr, std::int64_t nc, std::int64_t edges, const Offset* first,
+        const Column* columns, const double* weights, std::int64_t* x, std::int64_t origin, double penalty) noexcept {
     return checked([&] {
         if (nr < 0 || nc <= nr || edges < 0 || !first || !columns || !weights || !x || origin < 0
                 || origin > INT64_MAX - (nc - nr) || !std::isfinite(penalty) || first[0] || first[nr] != edges)
@@ -2513,7 +2513,7 @@ int borrowed_weight_assignment(std::int64_t nr, std::int64_t nc, std::int64_t ed
                 previous = columns[k];
             }
         }
-        solve_weight_assignment(BorrowedWeightRows<Index>{first, columns, weights, origin, nc - nr, penalty},
+        solve_weight_assignment(BorrowedWeightRows<Offset, Column>{first, columns, weights, origin, nc - nr, penalty},
                                 nr, nc - nr, edges, x);
     });
 }
@@ -3630,6 +3630,12 @@ int pair_sparse_assignment_borrowed32(std::int64_t nr, std::int64_t nc, std::int
 
 int pair_sparse_assignment_borrowed64(std::int64_t nr, std::int64_t nc, std::int64_t edges,
         const std::int64_t* first, const std::int64_t* columns, const double* weights,
+        std::int64_t* x, std::int64_t origin, double penalty) noexcept {
+    return borrowed_weight_assignment(nr, nc, edges, first, columns, weights, x, origin, penalty);
+}
+
+int pair_sparse_assignment_borrowed64_32(std::int64_t nr, std::int64_t nc, std::int64_t edges,
+        const std::int64_t* first, const std::int32_t* columns, const double* weights,
         std::int64_t* x, std::int64_t origin, double penalty) noexcept {
     return borrowed_weight_assignment(nr, nc, edges, first, columns, weights, x, origin, penalty);
 }
