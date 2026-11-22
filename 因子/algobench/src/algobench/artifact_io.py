@@ -79,6 +79,7 @@ class ObjectPublication:
     single_put_max_bytes: int = 512 * 1024**2
     native_control_reads: bool = False
     native_parquet_uploads: ClassVar[bool] = False
+    native_readback_max_bytes: ClassVar[int] = 0
 
     @classmethod
     def for_path(cls, path):
@@ -360,12 +361,37 @@ class _ObjectControlReader:
             response.read()
 
     def readback_sha256(self, path):
+        limit = self.publication.native_readback_max_bytes
+        if limit:
+            digest = self._bounded_readback(path, limit)
+            if digest is not None:
+                return digest
         identity = self.objects.head(self.key(path))
         if Path(path).suffix == '.json':
             return self._verified_document(identity, refresh=True)[1]
         if identity['bytes'] < 64 * 1024**2:
             return self.objects.hash(identity)
         return _parallel_object_sha256(self.objects, identity,bucket=self.bucket)
+
+    def _bounded_readback(self, path, limit):
+        """Validate the entire GET against the current identity of the same key."""
+        key = self.key(path)
+        with self.objects.request("GET", f"/{self.bucket}/{key}") as response:
+            headers = response.headers
+            size = int(headers["Content-Length"])
+            if response.status != 200 or headers.get("Content-Range") is not None or size < 0 or not headers["ETag"]:
+                raise ValueError("readback requires a complete object response")
+            if size > limit:
+                return None
+            identity = dict(key=key, bytes=size, etag=headers["ETag"], modified=headers.get("Last-Modified"),
+                            uid=headers.get("x-amz-meta-uid"), mode=headers.get("x-amz-meta-mode"))
+            raw = response.read(size + 1)
+        if len(raw) != size or self.objects.head(key) != identity:
+            raise ValueError("complete readback size or object identity changed")
+        digest = hashlib.sha256(raw).hexdigest()
+        if Path(path).suffix == ".json":
+            self._remember_document(identity, (json.loads(raw), digest))
+        return digest
 
     def read_json(self, path, *, optional=False, with_sha256=False):
         from cleanup_precheck_prediction_exports import read_document
@@ -395,13 +421,17 @@ class _ObjectControlReader:
                     return self._verified_documents[key]
         value = read_document(self.objects, identity,bucket=self.bucket,
             compressed=Path(identity['key']).suffix=='.gz')
+        self._remember_document(identity, value)
+        return value
+
+    def _remember_document(self, identity, value):
         if identity['bytes'] <= 256 * 1024:
+            key = tuple(sorted(identity.items()))
             with self._documents_lock:
                 self._verified_documents[key] = value
                 self._verified_documents.move_to_end(key)
                 while len(self._verified_documents) > 64:
                     self._verified_documents.popitem(last=False)
-        return value
 
 
 def _parallel_object_sha256(objects, identity, *, range_bytes=8 * 1024**2, workers=8, output=None,bucket='wangly'):

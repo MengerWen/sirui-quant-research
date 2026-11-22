@@ -12,6 +12,7 @@ from algobench.formal_production_audit import read_accepted_day_audit
 
 class _ExperimentPublication(ObjectPublication):
     native_parquet_uploads = True
+    native_readback_max_bytes = 16 * 1024**2
 
 
 SOURCE_READ_WORKERS = 4

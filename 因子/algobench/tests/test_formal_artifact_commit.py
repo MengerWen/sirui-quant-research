@@ -151,6 +151,47 @@ def test_native_parquet_upload_respects_single_put_limit(tmp_path, monkeypatch):
         enabled._native_reader().upload_parquet_file(source, target)
 
 
+@pytest.mark.parametrize("failure", [None, "partial", "truncated", "changed"])
+def test_bounded_native_readback_checks_content_and_current_object(tmp_path, failure):
+    import hashlib
+    import io
+    from contextlib import contextmanager
+    from algobench.artifact_io import ObjectPublication, _ObjectControlReader
+
+    key = "accepted/receipt.json"
+    raw = b'{"ready":true}'
+    calls = []
+
+    class Objects:
+        @contextmanager
+        def request(self, method, path):
+            calls.append((method, path))
+            response = io.BytesIO(raw[:-1] if failure == "truncated" else raw)
+            response.headers = {"Content-Length": str(len(raw)), "ETag": '"first"', "Last-Modified": "today"}
+            response.status = 206 if failure == "partial" else 200
+            yield response
+
+        def head(self, object_key):
+            calls.append(("HEAD", object_key))
+            etag = '"changed"' if failure == "changed" else '"first"'
+            return dict(key=object_key, bytes=len(raw), etag=etag, modified="today", uid=None, mode=None)
+
+    class ExperimentalPublication(ObjectPublication):
+        native_readback_max_bytes = 64
+
+    publication = ExperimentalPublication(str(tmp_path), "alias/wangly")
+    reader = _ObjectControlReader(publication, Objects())
+    target = tmp_path / key
+    if failure:
+        with pytest.raises(ValueError, match="complete object response|size or object identity"):
+            reader.readback_sha256(target)
+        return
+    digest = hashlib.sha256(raw).hexdigest()
+    assert reader.readback_sha256(target) == digest
+    assert reader.read_json(target, with_sha256=True) == ({"ready": True}, digest)
+    assert calls == [("GET", "/wangly/" + key), ("HEAD", key), ("HEAD", key)]
+
+
 def test_native_control_reader_uses_publication_mapping_for_all_bound_inputs(tmp_path, monkeypatch):
     import sys
     from types import SimpleNamespace
