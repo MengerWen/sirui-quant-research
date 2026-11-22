@@ -9,6 +9,7 @@ import os
 from pathlib import Path
 import runpy
 import subprocess
+import tempfile
 import time
 
 runpy.run_path(str(Path(__file__).with_name('_bootstrap.py')))
@@ -84,13 +85,14 @@ def read_day(publication, entry, *, scratch, root=None):
     expected_root = OUTPUT if root is None else Path(root)
     if target != expected_root / entry['date'] / 'phases.parquet' or entry['schema_version'] != SCHEMA:
         raise ValueError('phase day immutable identity differs')
-    local = scratch / ('read-'+entry['date']+'.parquet')
-    publication.stage_verified(target, local, expected_sha256=entry['sha256'], maximum_bytes=DAY_LIMIT)
-    frame = canonical_phase(pd.read_parquet(local))
+    scratch.mkdir(parents=True, exist_ok=True)
+    with tempfile.TemporaryDirectory(dir=scratch, prefix='phase-read-') as directory:
+        local = Path(directory)/'phases.parquet'
+        publication.stage_verified(target, local, expected_sha256=entry['sha256'], maximum_bytes=DAY_LIMIT)
+        frame = canonical_phase(pd.read_parquet(local))
     actual = projection_summary(frame, entry['requested_codes'])
     if any(actual[k] != entry[k] for k in actual):
         raise ValueError('phase day coverage or row identity differs')
-    local.unlink()
     return frame
 
 

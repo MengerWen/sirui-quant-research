@@ -73,9 +73,13 @@ def test_read_day_rechecks_accepted_bytes_and_stock_coverage(tmp_path, monkeypat
         assert expected_sha256 == phases.sha(source) and source.stat().st_size <= maximum_bytes
         shutil.copyfile(source,target)
     publication = SimpleNamespace(stage_verified=stage)
+    prior = tmp_path/('read-'+entry['date']+'.parquet')
+    prior.write_bytes(b'earlier interrupted attempt')
     assert phases.read_day(publication,entry,scratch=tmp_path).equals(canonical)
     with pytest.raises(ValueError, match='coverage'):
         phases.read_day(publication,dict(entry,missing_codes=[]),scratch=tmp_path)
+    assert prior.read_bytes()==b'earlier interrupted attempt'
+    assert not list(tmp_path.glob('phase-read-*'))
 
 
 def test_interrupted_publish_never_overwrites_a_different_object(tmp_path):
