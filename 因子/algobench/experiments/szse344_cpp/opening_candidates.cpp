@@ -1787,7 +1787,9 @@ class OpeningBboWindow {
 
 public:
     static constexpr std::int64_t cached_actions = 1024, maximum_quotes = 4096;
-    static constexpr std::int64_t action_cache_bytes = cached_actions * (maximum_quotes * sizeof(double) + 64);
+    static constexpr std::int64_t action_cache_bytes = cached_actions * (maximum_quotes * sizeof(double) + 96);
+    static constexpr std::int64_t quote_block_cache_bytes =
+        cached_actions * (maximum_quotes / quote_block_size) * sizeof(QuoteBlock);
     OpeningBboWindow(const std::array<BboQuoteAxis, 2>& axes, bool cache_actions)
         : axes_(axes), actions_(cache_actions ? cached_actions : 0) {}
 
@@ -1795,9 +1797,17 @@ public:
 
     template<class Emit>
     void consume(const BboSpec& p, const PairResponseInput& row, std::int64_t old, std::int64_t ts,
-        std::int64_t seq, bool buy, const std::array<double, 2>& amplitude, const Emit& emit) {
+        std::int64_t seq, bool buy, const std::array<double, 2>& amplitude, bool replacement_action, const Emit& emit) {
         const bool repeated = std::tie(old, ts, seq) == std::tie(old_, time_, sequence_);
-        if (!repeated) prepare(p, old, ts, seq, buy);
+        if (!repeated) {
+            if (replacement_action) {
+                if (auto* action = cached_action(p, ts, seq, buy == p.own)) {
+                    consume_cached(p, row, old, ts, seq, buy, amplitude, *action, emit);
+                    return;
+                }
+            }
+            prepare(p, old, ts, seq, buy, !replacement_action);
+        }
         const auto kind_at = [&](std::size_t position) {
             return (buy ? 1 : -1) * p.delta[events_[position]] > 0.0 ? 0 : 1;
         };
@@ -1882,7 +1892,47 @@ private:
         std::int64_t time = INT64_MIN, sequence = INT64_MIN, first = -1;
         bool quote_side = false, prepared = false;
         std::vector<double> values;
+        std::vector<QuoteBlock> blocks;
     };
+
+    template<class Emit>
+    void consume_cached(const BboSpec& p, const PairResponseInput& row, std::int64_t old, std::int64_t ts,
+        std::int64_t seq, bool buy, const std::array<double, 2>& amplitude, ActionWeights& action, const Emit& emit) {
+        const auto& axis = axes_[buy == p.own];
+        const auto base = axis.timestamps.begin() + action.first;
+        const auto end = base + action.values.size();
+        const auto first = std::upper_bound(base, end, p.submit_timestamps[old]) - base;
+        const auto last = std::upper_bound(base, end, std::min(ts, p.terminal_timestamps[old])) - base;
+        if (first >= last) return;
+        if (last - first > p.cache_budget / 32)
+            throw std::length_error("opening BBO action window exceeds the recorded byte budget");
+        if (action.blocks.empty()) {
+            const auto size = (action.values.size() + quote_block_size - 1) / quote_block_size;
+            if (action.blocks.capacity() < size) std::vector<QuoteBlock>(size).swap(action.blocks);
+            else action.blocks.resize(size);
+            for (std::size_t i = 0; i < action.values.size(); ++i) {
+                const auto event = axis.ranks[action.first + i];
+                const auto kind = (buy ? 1 : -1) * p.delta[event] > 0.0 ? 0 : 1;
+                auto& block = action.blocks[i / quote_block_size];
+                block.retreat_mask |= static_cast<std::uint32_t>(kind) << (i % quote_block_size);
+                block.maxima[kind] = std::max(block.maxima[kind], action.values[i]);
+            }
+        }
+        for (auto block = static_cast<std::size_t>(first) / quote_block_size;
+                block * quote_block_size < static_cast<std::size_t>(last); ++block) {
+            const auto& data = action.blocks[block];
+            if (!block_passes(data, amplitude, p.penalty)) continue;
+            const auto start = block * quote_block_size;
+            const auto low = std::max(start, static_cast<std::size_t>(first));
+            const auto high = std::min(start + quote_block_size, static_cast<std::size_t>(last));
+            for (auto i = low; i < high; ++i) {
+                const auto kind = (data.retreat_mask >> (i - start)) & 1U;
+                const auto score = action.values[i] * amplitude[kind];
+                const auto event = axis.ranks[action.first + i];
+                if (score > p.penalty && eligible_bbo_quote(p, event, old, seq, buy)) emit(event, row, score, ts, seq);
+            }
+        }
+    }
 
     static double decay_argument(const BboSpec& p, std::int64_t time, std::int64_t sequence, std::int64_t event) {
         const auto wall = static_cast<double>(time - p.timestamps[event]) / 1e9;
@@ -1890,7 +1940,7 @@ private:
         return -.5 * weighted(wall / p.wall, p.power) - .5 * weighted(gap / p.event_scale, p.power);
     }
 
-    const ActionWeights* cached_action(const BboSpec& p, std::int64_t ts, std::int64_t seq, bool quote_side) {
+    ActionWeights* cached_action(const BboSpec& p, std::int64_t ts, std::int64_t seq, bool quote_side) {
         if (actions_.empty()) return nullptr;
         const auto key = mix_key(static_cast<std::uint64_t>(ts)) ^ mix_key(static_cast<std::uint64_t>(seq))
             ^ (quote_side ? 0x9e3779b97f4a7c15ULL : 0);
@@ -1901,6 +1951,7 @@ private:
             action.quote_side = quote_side;
             action.prepared = false;
             action.values.clear();
+            action.blocks.clear();
             return nullptr;
         }
         if (!action.prepared) {
@@ -1930,7 +1981,7 @@ private:
         return &action;
     }
 
-    void prepare(const BboSpec& p, std::int64_t old, std::int64_t ts, std::int64_t seq, bool buy) {
+    void prepare(const BboSpec& p, std::int64_t old, std::int64_t ts, std::int64_t seq, bool buy, bool reuse_action) {
         events_.clear();
         weights_.clear();
         blocks_.clear();
@@ -1946,7 +1997,7 @@ private:
         if (last > first && last - first > p.cache_budget / 32) {
             throw std::length_error("opening BBO action window exceeds the recorded byte budget");
         }
-        const auto cached = last > first ? cached_action(p, ts, seq, quote_side) : nullptr;
+        const auto cached = reuse_action && last > first ? cached_action(p, ts, seq, quote_side) : nullptr;
         for (auto position = first; position < last; ++position) {
             const auto event = axis.ranks[position];
             if (!eligible_bbo_quote(p, event, old, seq, buy)) continue;
@@ -2459,7 +2510,8 @@ OpeningBboMatches opening_bbo_matches(std::span<const Event> events, const Repla
                         if (!quote_sides) return;
                         BboActionCandidate* remember = nullptr;
                         const BboActionCandidate candidate{old, amplitude, quote_sides};
-                        if (compare_actions && time == submit && sequence == submit_sequence) {
+                        const bool replacement_action = cache_actions && large_graph && time == submit && sequence == submit_sequence;
+                        if (compare_actions && replacement_action) {
                             auto& prior = shard.prior[row.replacement / shard_count];
                             // For this replacement the two action keys are equal. A covered quote can only
                             // offer a lower score or a later tie key to the same graph slot.
@@ -2476,7 +2528,11 @@ OpeningBboMatches opening_bbo_matches(std::span<const Event> events, const Repla
                             }
                         }
                         const auto admit = [&](std::int64_t extra) {
-                            if (cache_actions) extra += static_cast<std::int64_t>(specifications.size()) * OpeningBboWindow::action_cache_bytes;
+                            if (cache_actions) {
+                                const auto action_budget = OpeningBboWindow::action_cache_bytes
+                                    + (large_graph ? OpeningBboWindow::quote_block_cache_bytes : 0);
+                                extra += static_cast<std::int64_t>(specifications.size()) * action_budget;
+                            }
                             for (const auto& graph : shard.graphs) extra += graph.retained();
                             extra += (overlap_scoring ? 4 * batch_size : shard.pending.capacity()) * sizeof(Work);
                             extra += shard.prior.capacity() * sizeof(PriorActions);
@@ -2486,7 +2542,7 @@ OpeningBboMatches opening_bbo_matches(std::span<const Event> events, const Repla
                         };
                         for (std::size_t i = 0; i < specifications.size(); ++i) {
                             if (quote_sides & (1U << i)) {
-                                shard.kernels[i].consume(specifications[i], row, old, time, sequence, buy, amplitude,
+                                shard.kernels[i].consume(specifications[i], row, old, time, sequence, buy, amplitude, replacement_action,
                                     [&](auto event, const auto& edge, auto value, auto ts, auto seq) {
                                         shard.graphs[i].insert(event, edge, value, ts, seq, admit);
                                     });
