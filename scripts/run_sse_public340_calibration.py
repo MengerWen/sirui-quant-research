@@ -60,6 +60,18 @@ ORIGINAL_CHANNEL_WORKER = adapter.channel_worker
 WORKER_PROFILES = {}
 
 
+def capacity_roots(args):
+    paths = (args.output, args.control, args.hot)
+    if not args.timing_only:
+        return paths
+    for name in ('sse-h2-h3-speed-20261027', 'sse-cpp-calibration-20261122'):
+        roots = (MOUNT/'outputs/sirui'/name, Path('/home/wenjie/.local/state/sirui')/name,
+                 Path('/tmp')/('wenjie-'+name))
+        if all('..' not in path.parts and path.is_relative_to(root) for path,root in zip(paths,roots)):
+            return roots
+    raise ValueError('bounded calibration paths must remain in one registered namespace')
+
+
 def profile_worker_call(kind, function, *args):
     root=STATE.get('function_profile_root')
     if root is None:
@@ -1017,8 +1029,7 @@ class Calibration:
         from _open5m_t1_storage import local_bytes
         from _system_storage_policy import SYSTEM_FREE_RESERVE_BYTES
         system=quota()
-        hot_root=Path('/tmp/wenjie-sse-h2-h3-speed-20261027') if self.a.timing_only else self.a.hot
-        control_root=Path('/home/wenjie/.local/state/sirui/sse-h2-h3-speed-20261027') if self.a.timing_only else self.a.control
+        _,control_root,hot_root=capacity_roots(self.a)
         hot,control=local_bytes(hot_root),local_bytes(control_root)
         if system['available_bytes']<SYSTEM_FREE_RESERVE_BYTES or hot>16*1024**3 or control>64*1024**2:
             raise ValueError('SSE daily system/control/hot storage boundary failed: '+str(dict(
@@ -1105,11 +1116,9 @@ class Calibration:
         objects = client('wenjie')
         account = objects.account()
         system = quota()
-        control_root=Path('/home/wenjie/.local/state/sirui/sse-h2-h3-speed-20261027') if self.a.timing_only else self.a.control
-        hot_root=Path('/tmp/wenjie-sse-h2-h3-speed-20261027') if self.a.timing_only else self.a.hot
+        retained_root,control_root,hot_root=capacity_roots(self.a)
         control_bytes, hot_bytes = local_bytes(control_root), local_bytes(hot_root)
         envelope = 20_000_000_000 if self.a.timing_only else 325_000_000_000
-        retained_root=MOUNT/'outputs/sirui/sse-h2-h3-speed-20261027' if self.a.timing_only else self.a.output
         baseline,baseline_reference=self.account_capacity_baseline(account,retained_root)
         prefix = retained_root.relative_to(MOUNT).as_posix()+'/'
         current_prefix=self.a.output.relative_to(MOUNT).as_posix()+'/'
@@ -1544,10 +1553,7 @@ def main(argv=None):
         raise ValueError('601-day formal run has not been authorized')
     if args.timing_only and (not args.dates or not 1<=len(args.dates)<=5):
         raise ValueError('bounded calibration requires one through five dates')
-    if args.timing_only and (not args.output.is_relative_to(MOUNT/'outputs/sirui/sse-h2-h3-speed-20261027')
-            or not args.control.is_relative_to('/home/wenjie/.local/state/sirui/sse-h2-h3-speed-20261027')
-            or not args.hot.is_relative_to('/tmp/wenjie-sse-h2-h3-speed-20261027')):
-        raise ValueError('bounded calibration paths must remain in the registered namespace')
+    capacity_roots(args)
     if args.formal_run and (args.timing_only or args.engineering_kernel is not None
             or not args.output.is_relative_to(MOUNT/'outputs/sirui')
             or not args.output.name.startswith('sse-public340-calibration-')):

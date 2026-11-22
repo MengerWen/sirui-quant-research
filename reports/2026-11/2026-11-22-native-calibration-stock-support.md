@@ -41,3 +41,5 @@ python scripts/build_pair_native.py --calibration-stock-support \
 逐股和全池的原始三次计时、逐组哈希及 guard 记录位于[实测证据目录](2026-11-22-native-calibration-stock-support-evidence/)。
 
 `run_sse_public340_calibration.py --timing-only --dates …` 支持 1 至 5 个交易日。在登记的试算目录给出独立的 output、control、hot 和代码版本，省略工程核参数时，第一遍使用整个区间估计六项参数，再用冻结值开始第二遍。区间参数包记录 `kernel_estimation_scope=selected_dates`，运行时校验输入包引用、六项实用值和内容哈希。需要重放某一阶段时，`--engineering-kernel` 与 `--engineering-kernel-sha256` 可配对指定独立的上游包。两种试算参数包都标记为 `timing_only`，601 日正式参数保持独立签收。
+
+本次有界试算登记在 wenjie 的 `outputs/sirui/sse-cpp-calibration-20261122`，控制目录为 `~/.local/state/sirui/sse-cpp-calibration-20261122`，本地工作区为 `/tmp/wenjie-sse-cpp-calibration-20261122`。各次试算使用独立子目录，同一项目所有子目录合计占用持久载荷 20 GB、控制文件 64 MiB、本地工作区 16 GiB 的预算；每次准入还核对账户总占用、预留容量及系统盘余量。

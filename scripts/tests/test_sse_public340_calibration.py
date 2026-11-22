@@ -52,6 +52,17 @@ def test_bounded_two_pass_kernel_override_requires_both_source_fields():
     assert job.parse_args(base + ['--engineering-kernel','pilot.json','--engineering-kernel-sha256','a'*64]).engineering_kernel == Path('pilot.json')
 
 
+def test_bounded_capacity_accounts_for_all_runs_in_the_registered_campaign():
+    name='sse-cpp-calibration-20261122'
+    roots=(job.MOUNT/'outputs/sirui'/name, Path('/home/wenjie/.local/state/sirui')/name,
+           Path('/tmp')/('wenjie-'+name))
+    args=SimpleNamespace(timing_only=True,output=roots[0]/'may',control=roots[1]/'may',hot=roots[2]/'may')
+    assert job.capacity_roots(args)==roots
+    args.control=roots[1].with_name('sse-h2-h3-speed-20261027')/'may'
+    with pytest.raises(ValueError,match='one registered namespace'):
+        job.capacity_roots(args)
+
+
 def test_six_f40_dates_use_the_existing_shared_cpu_budget():
     from calibrate_open5m_f40_stages import stage_workers
     args=job.parse_args(['--output','output','--control','control','--hot','hot',
