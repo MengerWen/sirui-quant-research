@@ -164,38 +164,6 @@ std::vector<OpeningScoredOrder> opening_scored_orders(std::span<const Event> eve
     };
     constexpr auto bbo_count = templates_begin - bbo_begin;
     const auto bbo_sink = sink(bbo_begin, bbo_count);
-    std::vector<std::array<ScoredContribution, bbo_count>> bbo_contributions;
-    std::future<void> bbo_job;
-    const auto start_bbo = [&](std::counting_semaphore<16>* borrowed) {
-        const auto release = [](auto* slots) { slots->release(); };
-        std::unique_ptr<std::counting_semaphore<16>, decltype(release)> slot(borrowed, release);
-        bbo_contributions.resize(rows.size());
-        const auto& positions = by_id;
-        bbo_job = std::async(std::launch::async, [&, index = &positions, slot = std::move(slot)]() mutable {
-            score_bbo([&](std::int64_t id, std::size_t factor, double value, bool observed) {
-                auto& fields = bbo_contributions[index->at(id)];
-                if (factor >= fields.size() || fields[factor].received) throw std::logic_error("invalid parallel BBO contribution");
-                fields[factor] = {value, observed, true};
-            });
-            slot.reset();
-        });
-    };
-    const auto start_bbo_before_iceberg = [&] {
-        if (!bbo_job.valid() && options.early_bbo && options.idle_slots
-                && iceberg_job.wait_for(std::chrono::seconds(0)) != std::future_status::ready
-                && options.idle_slots->try_acquire()) {
-            start_bbo(options.idle_slots);
-            return true;
-        }
-        return false;
-    };
-    if (options.early_bbo && iceberg_job.valid()) {
-        tape = prepare_opening_prestate(events, plan, day);
-        prestate_nanoseconds = complete_stage("prestate");
-        if (start_bbo_before_iceberg() && trace) {
-            std::osyncstream(std::clog) << "SZSE344_STAGE bbo_before_repost 1" << std::endl;
-        }
-    }
     const bool shared_bbo = !options.parallel_iceberg && options.impact_response.production_math
         && options.impact_response.memory_limit <= 2LL * 1024 * 1024 * 1024
         && shares_opening_bbo_scan(*candidate_stock);
@@ -212,7 +180,7 @@ std::vector<OpeningScoredOrder> opening_scored_orders(std::span<const Event> eve
         evidence->positive_count_numerator = aggressive.positive_count_numerator;
         evidence->censored_positive_count_numerator = aggressive.censored_positive_count_numerator;
     }
-    if (options.parallel_iceberg && !tape) {
+    if (options.parallel_iceberg) {
         tape = prepare_opening_prestate(events, plan, day);
         prestate_nanoseconds = complete_stage("prestate");
     }
@@ -229,10 +197,29 @@ std::vector<OpeningScoredOrder> opening_scored_orders(std::span<const Event> eve
     }
     winners = {};
     const auto chain_nanoseconds = prestate_nanoseconds + response_index_nanoseconds + complete_stage("chain");
+    std::vector<std::array<ScoredContribution, bbo_count>> bbo_contributions;
+    std::future<void> bbo_job;
+    const auto start_bbo = [&](std::counting_semaphore<16>* borrowed) {
+        const auto release = [](auto* slots) { slots->release(); };
+        std::unique_ptr<std::counting_semaphore<16>, decltype(release)> slot(borrowed, release);
+        bbo_contributions.resize(rows.size());
+        const auto& positions = by_id;
+        bbo_job = std::async(std::launch::async, [&, index = &positions, slot = std::move(slot)]() mutable {
+            score_bbo([&](std::int64_t id, std::size_t factor, double value, bool observed) {
+                auto& fields = bbo_contributions[index->at(id)];
+                if (factor >= fields.size() || fields[factor].received) throw std::logic_error("invalid parallel BBO contribution");
+                fields[factor] = {value, observed, true};
+            });
+            slot.reset();
+        });
+    };
     const auto iceberg_sink = sink(iceberg_begin, response_begin - iceberg_begin);
     if (iceberg_job.valid()) {
-        if (start_bbo_before_iceberg() && trace) {
-            std::osyncstream(std::clog) << "SZSE344_STAGE bbo_before_f40 1" << std::endl;
+        if (options.early_bbo && options.idle_slots
+                && iceberg_job.wait_for(std::chrono::seconds(0)) != std::future_status::ready
+                && options.idle_slots->try_acquire()) {
+            start_bbo(options.idle_slots);
+            if (trace) std::osyncstream(std::clog) << "SZSE344_STAGE bbo_before_f40 1" << std::endl;
         }
         iceberg_job.get();
         for (std::size_t i = 0; i < rows.size(); ++i) {

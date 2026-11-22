@@ -173,8 +173,7 @@ class AuxiliaryConsumer:
         response, iceberg = self.workspace(item)
         own_workspace = item.input_rows * self.memory_bytes_per_input_row
         during_iceberg = response if early_bbo else response // 2
-        repost_shards = 512 * 1024**2 if early_bbo else 0
-        return max(estimate, iceberg + during_iceberg + repost_shards + 4 * 1024**3,
+        return max(estimate, iceberg + during_iceberg + 4 * 1024**3,
                    response + own_workspace + 4 * 1024**3)
 
     def command(self, item):
