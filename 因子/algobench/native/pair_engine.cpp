@@ -9,6 +9,9 @@
 #include <cstring>
 #include <cstdint>
 #include <chrono>
+#include <cinttypes>
+#include <cstdio>
+#include <cstdlib>
 #include <ctime>
 #include <exception>
 #include <functional>
@@ -2078,9 +2081,13 @@ struct PackedAssignmentRows {
     }
 };
 
-template<class Rows>
+template<bool Trace = false, class Rows>
 void solve_sparse_assignment(const Rows& rows, std::int64_t nr, std::int64_t nc, std::int64_t* x) {
     constexpr std::uint64_t alternate_predecessor = 1, column_settled = 2;
+    std::int64_t initial_edges = 0, relaxed_rows = 0, relaxed_edges = 0, settled_edges = 0;
+    std::int64_t improvements = 0, new_columns = 0, scanned_frontier = 0, indexed_searches = 0;
+    std::chrono::steady_clock::time_point started;
+    if constexpr (Trace) started = std::chrono::steady_clock::now();
     std::vector<double> v(nc, 0), distance(nc);
     std::vector<std::uint64_t> seen(nc);
     std::vector<std::int64_t> y(nc, -1), todo(nc), lab(nc), extra_reached(nc);
@@ -2109,6 +2116,7 @@ void solve_sparse_assignment(const Rows& rows, std::int64_t nr, std::int64_t nc,
         double minimum = std::numeric_limits<double>::infinity();
         const auto initial = rows.row(i0);
         const auto initial_count = initial.size();
+        if constexpr (Trace) initial_edges += initial_count;
         const auto reached_column = [&](std::int64_t rank) {
             return rank < initial_count ? initial.column(rank) : extra_reached[rank - initial_count];
         };
@@ -2136,14 +2144,20 @@ void solve_sparse_assignment(const Rows& rows, std::int64_t nr, std::int64_t nc,
             todo[tail--] = j0;
             const auto reached_row = rows.row(i);
             const auto offset = reached_row.cost_for_column(j0) - v[j0] - minimum;
+            if constexpr (Trace) ++relaxed_rows;
             for (std::int64_t t = 0; t < reached_row.size(); ++t) {
+                if constexpr (Trace) ++relaxed_edges;
                 const auto j = reached_row.column(t);
                 const auto visit = seen[j];
-                if ((visit & ~alternate_predecessor) == settled_visit) continue;
+                if ((visit & ~alternate_predecessor) == settled_visit) {
+                    if constexpr (Trace) ++settled_edges;
+                    continue;
+                }
                 const auto value = reached_row.cost(t) - v[j] - offset;
                 const auto known = (visit >> 2) == epoch;
                 const auto old = known ? distance[j] : std::numeric_limits<double>::infinity();
                 if (value < old) {
+                    if constexpr (Trace) { ++improvements; new_columns += !known; }
                     if (!known) extra_reached[extra_count++] = j;
                     distance[j] = value; seen[j] = initial_visit | alternate_predecessor; lab[j] = i;
                     if (indexed) frontier->decrease(j);
@@ -2165,6 +2179,7 @@ void solve_sparse_assignment(const Rows& rows, std::int64_t nr, std::int64_t nc,
                 minimum = std::numeric_limits<double>::infinity(); last = tail + 1;
                 const auto reached_count = initial_count + extra_count;
                 if (!indexed && reached_count >= 4096 && ++wide_scans == 3) {
+                    if constexpr (Trace) ++indexed_searches;
                     if (!frontier) frontier = std::make_unique<AssignmentFrontier>(distance);
                     for (std::int64_t r = 0; r < reached_count; ++r) {
                         const auto j = reached_column(r);
@@ -2183,6 +2198,7 @@ void solve_sparse_assignment(const Rows& rows, std::int64_t nr, std::int64_t nc,
                         } while (j >= 0 && distance[j] == minimum);
                     }
                 } else {
+                    if constexpr (Trace) scanned_frontier += reached_count;
                     auto first_minimum_column = nc;
                     for (std::int64_t r = 0; r < reached_count; ++r) {
                         const auto j = reached_column(r);
@@ -2213,6 +2229,15 @@ void solve_sparse_assignment(const Rows& rows, std::int64_t nr, std::int64_t nc,
                 if (finished) break;
             }
         }
+    }
+    if constexpr (Trace) {
+        const auto elapsed = std::chrono::duration<double>(std::chrono::steady_clock::now() - started).count();
+        std::fprintf(stderr, "SZSE344_PACKED_ASSIGNMENT rows=%" PRId64 " cols=%" PRId64 " seconds=%.6f"
+            " initial_edges=%" PRId64 " relaxed_rows=%" PRId64 " relaxed_edges=%" PRId64
+            " settled_edges=%" PRId64 " improvements=%" PRId64 " new_columns=%" PRId64
+            " scanned_frontier=%" PRId64 " indexed_searches=%" PRId64 "\n",
+            nr, nc, elapsed, initial_edges, relaxed_rows, relaxed_edges, settled_edges,
+            improvements, new_columns, scanned_frontier, indexed_searches);
     }
 }
 
@@ -3316,8 +3341,12 @@ int pair_sparse_assignment_packed(std::int64_t nr, std::int64_t real_columns, co
                 || !left || !offsets || !edges || !x) {
             throw std::invalid_argument("invalid packed assignment axes");
         }
-        solve_sparse_assignment(PackedAssignmentRows{left, offsets, static_cast<const std::byte*>(edges), real_columns,
-            penalty}, nr, real_columns + nr, x);
+        const PackedAssignmentRows rows{left, offsets, static_cast<const std::byte*>(edges), real_columns, penalty};
+        if (nr >= 4096 && std::getenv("SIRUI_SZSE344_TRACE_ASSIGNMENT")) {
+            solve_sparse_assignment<true>(rows, nr, real_columns + nr, x);
+        } else {
+            solve_sparse_assignment(rows, nr, real_columns + nr, x);
+        }
     });
 }
 
