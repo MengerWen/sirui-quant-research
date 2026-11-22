@@ -6,6 +6,7 @@
 #include <iostream>
 #include <stdexcept>
 #include <string>
+#include <string_view>
 #include <vector>
 
 using Json = nlohmann::json;
@@ -15,7 +16,7 @@ using Json = nlohmann::json;
 namespace {
 const Json empty = Json::object();
 
-const Json& lookup(const Json& object, const std::string& key) {
+const Json& lookup(const Json& object, std::string_view key) {
     auto it = object.find(key);
     return it == object.end() ? empty : *it;
 }
