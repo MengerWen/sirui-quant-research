@@ -125,9 +125,10 @@ class ObjectPublication:
 
     @publication_operation
     def readback_sha256(self, path):
-        from .formal_large_artifact_retention import require_full, record, summary_payload, archived_record, original_stream
+        from .formal_large_artifact_retention import (ORIGINAL_BYTE_STATES, archived_record, original_stream,
+            record, require_full, summary_payload)
         migrated = record(path)
-        if migrated is not None and migrated['status'] == 'compressed':
+        if migrated is not None and migrated['status'] in ORIGINAL_BYTE_STATES:
             self.target(path)
             archived = archived_record(path)
             if archived is not None:
@@ -264,9 +265,10 @@ class ObjectPublication:
     def read_json(self, path, *, optional=False, with_sha256=False):
         """Read small control records directly, independent of mount caching."""
         from .formal_trial_retention import summary_payload
-        from .formal_large_artifact_retention import record as large_record, summary_payload as large_summary, require_full, archived_record, original_stream
+        from .formal_large_artifact_retention import (ORIGINAL_BYTE_STATES, archived_record, original_stream,
+            record as large_record, require_full, summary_payload as large_summary)
         migrated = large_record(path)
-        if migrated is not None and migrated['status'] == 'compressed':
+        if migrated is not None and migrated['status'] in ORIGINAL_BYTE_STATES:
             self.target(path)
             archived = archived_record(path)
             if archived is not None:

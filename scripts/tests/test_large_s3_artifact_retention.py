@@ -443,3 +443,50 @@ def test_process_disappearance_probe_does_not_treat_permission_denial_as_exit(mo
     def denied(*args,**kwargs):raise PermissionError('process inaccessible')
     monkeypatch.setattr(Path,'stat',denied)
     with pytest.raises(PermissionError):operation._process_present('42')
+
+
+
+def test_n02_relocation_preserves_accepted_reads(registry, monkeypatch, tmp_path):
+    from algobench.artifact_io import ObjectPublication
+    from algobench.formal_object_inventory import measure_registered_artifacts
+    import cleanup_s3_retired_trials
+
+    day = '2026-03-19'
+    run = 'native-panel-n02-arrow-quotes-p75-r01'
+    suffix = f'model328/shards/date={day}.parquet'
+    key = f'{policy.N02}{run}/{suffix}'
+    retained = f'{policy.N02}{policy.N02_RETAINED_RUN[day]}/{suffix}'
+    raw = b'accepted N02 panel bytes'
+    objects = FakeObjects({key: raw, retained: raw}, account='wangly')
+    value = certificate(key, 'relocated', raw, objects, replacement=retained, account='wangly')
+    value['original_identity'] = objects.head(key)
+    wrong_day = f'{policy.N02}{policy.N02_RETAINED_RUN["2024-12-30"]}/model328/shards/date=2024-12-30.parquet'
+    objects.body[wrong_day] = raw
+    other = {**value, 'replacement': {**value['replacement'], 'identity': objects.head(wrong_day)}}
+    with pytest.raises(ValueError, match='替代来源'):
+        policy.publish_record(other)
+
+    policy.publish_record(value)
+    mount = Path('/home/wangly/hdd-store')
+    path = mount / key
+    assert policy.archived_record(path, objects=objects) is None
+    objects.delete(value['original_identity'])
+    monkeypatch.setattr(cleanup_s3_retired_trials, 'client', lambda account: objects)
+    publication = ObjectPublication(str(tmp_path), 'sirui-wangly/wangly')
+    monkeypatch.setattr(ObjectPublication, 'target', lambda self, candidate: key if candidate == path else None)
+    assert publication.readback_sha256(path) == value['original_sha256']
+    assert publication.object_size(path) == len(raw)
+    destination = tmp_path / 'panel.parquet'
+    assert publication.stage_verified(path, destination, expected_sha256=value['original_sha256'],
+                                      maximum_bytes=len(raw)) == len(raw)
+    assert destination.read_bytes() == raw
+    portable_path = tmp_path / key
+    record = policy.record
+    monkeypatch.setattr(policy, 'record', lambda candidate: record(path if candidate == portable_path else candidate))
+    assert measure_registered_artifacts(
+        objects, tmp_path / policy.N02 / run, [portable_path], set(), {portable_path: len(raw)}, mount=tmp_path,
+        uid=1007, read=lambda f, *args: f(*args), include_identity=True,
+    ) == [value['original_identity']]
+    objects.body[retained] = raw + b'changed'
+    with pytest.raises(ValueError, match='替代来源身份改变'):
+        publication.readback_sha256(path)

@@ -27,6 +27,34 @@ PRODUCTION = 'outputs/sirui/published/szse-model328-factor-bank/corrected344-v3-
 R05 = 'outputs/sirui/published/szse-model328-factor-bank/corrected344-production-20261024T1547Z/factor-bank/'
 PRODUCTION_CERTIFICATE = 'outputs/sirui/storage-cleanup/2026-11-03-production-storage/'
 ATTEMPT = r'[A-Za-z0-9][A-Za-z0-9._-]*'
+N02 = ('outputs/sirui/published/szse-model328-factor-bank/'
+       'szse344-cpp-20261120-01a1f4b7/')
+N02_RETAINED_RUN = {
+    '2024-12-30': 'native-panel-n02-throughput-hot-baseline-20261122-extreme',
+    '2026-03-19': 'native-panel-n02-throughput-hot-baseline-20261122-p75-trace',
+}
+ORIGINAL_BYTE_STATES = frozenset({'compressed', 'relocated'})
+
+
+def n02_retained_key(key):
+    match = re.fullmatch(
+        re.escape(N02) + r'(?P<run>native-panel-n02-[a-z0-9-]+)/(?P<payload>.+)', key
+    )
+    if match is None:
+        return None
+    run = match['run']
+    payload = match['payload']
+    for day, retained in N02_RETAINED_RUN.items():
+        if payload in {
+            f'model328/shards/date={day}.parquet',
+            f'native_diagnostics/{day}/old-order-maxima.parquet',
+            f'native_diagnostics/{day}/old-f40-matching-digests.json',
+        }:
+            return f'{N02}{retained}/{payload}'
+        for source in ('old256', 'cancel-buy24', 'cancel-sell24', 'depth24'):
+            if payload == f'{source}/days/{day}/{run}/factors.parquet':
+                return f'{N02}{retained}/{source}/days/{day}/{retained}/factors.parquet'
+    return None
 
 
 def content_hash(value):
@@ -48,6 +76,9 @@ def category(account, key):
             ('duplicate', r'outputs/sirui/sse-calibration-speed-20261025/p75-r20/(?:f40-facts\.tar\.zst|supports\.npz)'),
         )
     else:
+        retained = n02_retained_key(key)
+        if retained is not None and retained != key:
+            return 'n02-duplicate'
         patterns = (
             ('production-log', re.escape(PRODUCTION)+r'(?:old256|cancel-buy24|cancel-sell24|depth24)/days/'+DAY+'/'+ATTEMPT+r'/telemetry\.json'),
             ('production-log', re.escape(PRODUCTION)+r'old256/runs/'+DAY+'/'+ATTEMPT+r'/formal_multiwindow/formal_multiwindow_runner_v2/scheduler/scheduler_'+DAY+'_'+DAY+r'(?:\.progress|\.failures)?\.jsonl'),
@@ -93,7 +124,7 @@ def control_path(path):
 def validate_record(value):
     kind = category(value.get('account'), value.get('key'))
     if (value.get('schema') != SCHEMA or value.get('category') != kind
-            or value.get('status') not in ('retired', 'summarized', 'compressed')
+            or value.get('status') not in ('retired', 'summarized', 'compressed', 'relocated')
             or value.get('content_sha256') != content_hash({k:v for k,v in value.items() if k != 'content_sha256'})
             or not re.fullmatch('[0-9a-f]{64}', value.get('plan_sha256', ''))
             or not re.fullmatch('[0-9a-f]{64}', value.get('original_sha256', ''))
@@ -104,7 +135,9 @@ def validate_record(value):
         raise ValueError('该类材料没有获准使用此处置状态')
     if status == 'compressed' and kind not in ('supports','production-log') or status == 'summarized' and kind not in ('stocks', 'audit', 'telemetry'):
         raise ValueError('大型材料状态与类型不符')
-    if kind in ('production-log','r05-panel'):
+    if (kind == 'n02-duplicate') != (status == 'relocated'):
+        raise ValueError('N02 重复正文必须转移到同日期和来源的保留键')
+    if kind in ('production-log', 'r05-panel', 'n02-duplicate'):
         source = value.get('original_identity', {})
         if (source.get('key') != value['key'] or source.get('bytes') != value['original_bytes']
                 or source.get('uid') != str(UIDS[value['account']])
@@ -120,11 +153,17 @@ def validate_record(value):
     if status != 'retired':
         reference = value.get('replacement', {})
         identity = reference.get('identity', {})
-        expected_key = value['key']+'.gz' if status == 'compressed' else CERTIFICATE+'summaries/'+hashlib.sha256(value['key'].encode()).hexdigest()+'.json.gz'
+        if status == 'relocated':
+            expected_key = n02_retained_key(value['key'])
+            size_ok = identity.get('bytes') == value['original_bytes']
+            sha_ok = reference.get('sha256') == value['original_sha256']
+        else:
+            expected_key = (value['key'] + '.gz' if status == 'compressed' else
+                CERTIFICATE + 'summaries/' + hashlib.sha256(value['key'].encode()).hexdigest() + '.json.gz')
+            size_ok = 0 < identity.get('bytes', 0) < value['original_bytes']
+            sha_ok = re.fullmatch('[0-9a-f]{64}', reference.get('sha256', ''))
         if (identity.get('key') != expected_key or identity.get('uid') != str(UIDS[value['account']])
-                or not stat.S_ISREG(int(identity.get('mode') or '0'))
-                or not re.fullmatch('[0-9a-f]{64}', reference.get('sha256', ''))
-                or not 0 < identity.get('bytes', 0) < value['original_bytes']):
+                or not stat.S_ISREG(int(identity.get('mode') or '0')) or not size_ok or not sha_ok):
             raise ValueError('替代来源越界、归属或大小不符')
     return value
 
@@ -223,7 +262,7 @@ def audit_matches(path, expected):
 
 def require_full(path):
     value = record(path)
-    if value is not None and value['status'] != 'compressed':
+    if value is not None and value['status'] not in ORIGINAL_BYTE_STATES:
         from .formal_artifact_retirement import HistoricalArtifactRetiredError
         raise HistoricalArtifactRetiredError(f"历史完整正文已退役：{value['category']} {path}; 原SHA={value['original_sha256']}")
 
@@ -231,7 +270,7 @@ def require_full(path):
 def archived_record(path, *, objects=None):
     """原键缺失时才解析无损来源；仍在的原件必须继续通过正常身份检查。"""
     value = record(path)
-    if value is None or value['status'] != 'compressed':
+    if value is None or value['status'] not in ORIGINAL_BYTE_STATES:
         return None
     if objects is None:
         from cleanup_s3_retired_trials import client
@@ -254,7 +293,7 @@ def archived_record(path, *, objects=None):
 def accepted_inventory_identity(path, *, objects):
     """返回有无损凭证的原签收身份；物理占用须另读替代键，不宣称原键存在。"""
     value = archived_record(path, objects=objects)
-    if value is None or value['category'] != 'production-log':
+    if value is None or value['category'] not in ('production-log', 'n02-duplicate'):
         return None
     return dict(value['original_identity'])
 
@@ -289,10 +328,10 @@ def require_legacy_scope(root):
 
 @contextmanager
 def original_stream(path, *, maximum_bytes=512*1024**2, expected_sha256=None, objects=None, record_value=None):
-    """完整验证压缩正文并恢复原文件字节，保留原 SHA 和大小边界。"""
+    """从已验证的压缩件或同内容保留键恢复原字节。"""
     value = validate_record(record_value) if record_value is not None else record(path)
-    if value is None or value['status'] != 'compressed':
-        raise ValueError('对象没有原字节压缩凭证')
+    if value is None or value['status'] not in ORIGINAL_BYTE_STATES:
+        raise ValueError('对象没有原字节恢复凭证')
     account, key, _ = split_path(path)
     if value['account'] != account or value['key'] != key:
         raise ValueError('原字节恢复路径与凭证不符')
@@ -304,7 +343,7 @@ def original_stream(path, *, maximum_bytes=512*1024**2, expected_sha256=None, ob
     reference = value['replacement']
     identity = reference['identity']
     if objects.head(identity['key']) != identity:
-        raise ValueError('压缩来源身份改变')
+        raise ValueError('无损来源身份改变')
     with tempfile.TemporaryDirectory(prefix='sirui-artifact-restore-', dir=os.environ.get('SIRUI_F40_TEMP_ROOT')) as directory:
         encoded, restored = Path(directory)/'encoded.gz', Path(directory)/'original.bin'
         checksum, size = hashlib.sha256(), 0
@@ -312,11 +351,15 @@ def original_stream(path, *, maximum_bytes=512*1024**2, expected_sha256=None, ob
             for block in iter(lambda:source.read(1024**2), b''):
                 size += len(block)
                 if size > identity['bytes']:
-                    raise ValueError('压缩来源超过登记大小')
+                    raise ValueError('无损来源超过登记大小')
                 checksum.update(block)
                 output.write(block)
         if size != identity['bytes'] or checksum.hexdigest() != reference['sha256'] or objects.head(identity['key']) != identity:
-            raise ValueError('压缩来源完整 SHA 不符')
+            raise ValueError('无损来源完整 SHA 不符')
+        if value['status'] == 'relocated':
+            with encoded.open('rb') as source:
+                yield source
+            return
         checksum, size = hashlib.sha256(), 0
         with gzip.open(encoded, 'rb') as source, restored.open('xb') as output:
             for block in iter(lambda:source.read(1024**2), b''):
