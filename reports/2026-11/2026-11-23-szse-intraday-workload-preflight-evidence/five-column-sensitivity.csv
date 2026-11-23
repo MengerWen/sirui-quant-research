@@ -1,0 +1,25 @@
+﻿time,days,output_columns,version,retained_other_cost_share,point_h,o5_denominator_h,multiple,unit,status
+09:35,683,5,1e202ef4a unit-work proxy,0.1,2.9154093912616057,2.9154093912616057,1.0,hours,sensitivity; no full-pool five-column O5 measurement
+09:35,683,5,1e202ef4a unit-work proxy,0.25,3.2235805372423574,3.2235805372423574,1.0,hours,sensitivity; no full-pool five-column O5 measurement
+09:35,683,5,1e202ef4a unit-work proxy,0.5,3.737199113876943,3.7371991138769434,0.9999999999999999,hours,sensitivity; no full-pool five-column O5 measurement
+10:00,683,5,1e202ef4a unit-work proxy,0.1,6.6731370169682425,2.9154093912616057,2.288919366511517,hours,sensitivity; no full-pool five-column O5 measurement
+10:00,683,5,1e202ef4a unit-work proxy,0.25,7.664414719275985,3.2235805372423574,2.377609192861234,hours,sensitivity; no full-pool five-column O5 measurement
+10:00,683,5,1e202ef4a unit-work proxy,0.5,9.316544223122222,3.7371991138769434,2.492921554146818,hours,sensitivity; no full-pool five-column O5 measurement
+10:30,683,5,1e202ef4a unit-work proxy,0.1,9.34760108334192,2.9154093912616057,3.2062739152036777,hours,sensitivity; no full-pool five-column O5 measurement
+10:30,683,5,1e202ef4a unit-work proxy,0.25,10.678471810512999,3.2235805372423574,3.3126120744133787,hours,sensitivity; no full-pool five-column O5 measurement
+10:30,683,5,1e202ef4a unit-work proxy,0.5,12.896589689131464,3.7371991138769434,3.450870370070444,hours,sensitivity; no full-pool five-column O5 measurement
+11:30,683,5,1e202ef4a unit-work proxy,0.1,13.513600894932553,2.9154093912616057,4.635232683079448,hours,sensitivity; no full-pool five-column O5 measurement
+11:30,683,5,1e202ef4a unit-work proxy,0.25,16.3684580467166,3.2235805372423574,5.077725795155456,hours,sensitivity; no full-pool five-column O5 measurement
+11:30,683,5,1e202ef4a unit-work proxy,0.5,21.126553299690013,3.7371991138769434,5.65304460799079,hours,sensitivity; no full-pool five-column O5 measurement
+13:00,683,5,1e202ef4a unit-work proxy,0.1,13.513600894932553,2.9154093912616057,4.635232683079448,hours,sensitivity; no full-pool five-column O5 measurement
+13:00,683,5,1e202ef4a unit-work proxy,0.25,16.3684580467166,3.2235805372423574,5.077725795155456,hours,sensitivity; no full-pool five-column O5 measurement
+13:00,683,5,1e202ef4a unit-work proxy,0.5,21.126553299690013,3.7371991138769434,5.65304460799079,hours,sensitivity; no full-pool five-column O5 measurement
+14:00,683,5,1e202ef4a unit-work proxy,0.1,16.791016571695174,2.9154093912616057,5.75940264925506,hours,sensitivity; no full-pool five-column O5 measurement
+14:00,683,5,1e202ef4a unit-work proxy,0.25,20.13125984073081,3.2235805372423574,6.244999809420703,hours,sensitivity; no full-pool five-column O5 measurement
+14:00,683,5,1e202ef4a unit-work proxy,0.5,25.698331955790202,3.7371991138769434,6.876361460208883,hours,sensitivity; no full-pool five-column O5 measurement
+14:25,683,5,1e202ef4a unit-work proxy,0.1,18.658766010561113,2.9154093912616057,6.400050046654605,hours,sensitivity; no full-pool five-column O5 measurement
+14:25,683,5,1e202ef4a unit-work proxy,0.25,22.803280104982843,3.2235805372423574,7.07389805886163,hours,sensitivity; no full-pool five-column O5 measurement
+14:25,683,5,1e202ef4a unit-work proxy,0.5,29.710803595685725,3.7371991138769434,7.950018901953541,hours,sensitivity; no full-pool five-column O5 measurement
+14:57,683,5,1e202ef4a unit-work proxy,0.1,21.058381888935187,2.9154093912616057,7.223130292456952,hours,sensitivity; no full-pool five-column O5 measurement
+14:57,683,5,1e202ef4a unit-work proxy,0.25,25.447446942763307,3.2235805372423574,7.894155783845428,hours,sensitivity; no full-pool five-column O5 measurement
+14:57,683,5,1e202ef4a unit-work proxy,0.5,32.76255536581018,3.7371991138769434,8.766606853821749,hours,sensitivity; no full-pool five-column O5 measurement

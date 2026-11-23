@@ -1,0 +1,3861 @@
+{
+  "publication_read": {
+    "date": "2026-03-19",
+    "sections": {
+      "model328": {
+        "receipt_sha256": "b6e45418b12ac57f27349634dd311e214c454bed12d20465b6051c2ffa724ab8",
+        "columns": 344,
+        "artifacts": [
+          {
+            "path": "/home/wangly/hdd-store/outputs/sirui/published/szse-model328-factor-bank/szse344-cpp-20261120-01a1f4b7/native-panel-n02-throughput-identity-prefix-20261122-p75-r01/model328/shards/date=2026-03-19.parquet",
+            "role": "panel",
+            "bytes": 9320236,
+            "sha256": "7381539040f0ea847f95c01e360c6344149151e4e3dcf4e7471114a4155cf0d1"
+          },
+          {
+            "path": "/home/wangly/hdd-store/outputs/sirui/published/szse-model328-factor-bank/szse344-cpp-20261120-01a1f4b7/native-panel-n02-throughput-identity-prefix-20261122-p75-r01/model328/audits/2026-03-19.json",
+            "role": "audit",
+            "bytes": 27857,
+            "sha256": "6450ce9bfa15a87b2531a7231262d87fd9b1fcce7356ad7962c7be5deead1811"
+          },
+          {
+            "path": "/home/wangly/hdd-store/outputs/sirui/published/szse-model328-factor-bank/szse344-cpp-20261120-01a1f4b7/native-panel-n02-throughput-identity-prefix-20261122-p75-r01/model328/manifests/2026-03-19.json",
+            "role": "manifest",
+            "bytes": 893,
+            "sha256": "b7feecaa075d8e8fdb4f8551e8165ade4dbd33d7256fe90401730fca4f713848"
+          }
+        ]
+      },
+      "old": {
+        "receipt_sha256": "e354d4c7217a4313e07363d9717ca006aa47c99b50f5f3a46a0682e7c5c9dafc",
+        "columns": 272,
+        "artifacts": [
+          {
+            "path": "/home/wangly/hdd-store/outputs/sirui/published/szse-model328-factor-bank/szse344-cpp-20261120-01a1f4b7/native-panel-n02-throughput-identity-prefix-20261122-p75-r01/old256/days/2026-03-19/native-panel-n02-throughput-identity-prefix-20261122-p75-r01/factors.parquet",
+            "role": "panel",
+            "bytes": 7380762,
+            "sha256": "75b233022ea551932431d6659706b9e2561d126c6740c8cca1aba8f57da594cd"
+          },
+          {
+            "path": "/home/wangly/hdd-store/outputs/sirui/published/szse-model328-factor-bank/szse344-cpp-20261120-01a1f4b7/native-panel-n02-throughput-identity-prefix-20261122-p75-r01/old256/days/2026-03-19/native-panel-n02-throughput-identity-prefix-20261122-p75-r01/audit.parquet",
+            "role": "audit",
+            "bytes": 31668,
+            "sha256": "df9a6b5cc165e5c37e42619994144a15aa0306a02d014b117326172f674e7bb1"
+          },
+          {
+            "path": "/home/wangly/hdd-store/outputs/sirui/published/szse-model328-factor-bank/szse344-cpp-20261120-01a1f4b7/native-panel-n02-throughput-identity-prefix-20261122-p75-r01/old256/days/2026-03-19/native-panel-n02-throughput-identity-prefix-20261122-p75-r01/telemetry.json",
+            "role": "evidence",
+            "bytes": 1213,
+            "sha256": "76222ce2091481ce9ae3be85c1fdafc6c2eb153b0d092f95abae1efc728186d4"
+          },
+          {
+            "path": "/home/wangly/hdd-store/outputs/sirui/published/szse-model328-factor-bank/szse344-cpp-20261120-01a1f4b7/native-panel-n02-throughput-identity-prefix-20261122-p75-r01/old256/days/2026-03-19/native-panel-n02-throughput-identity-prefix-20261122-p75-r01/acceptance.json",
+            "role": "evidence",
+            "bytes": 592728,
+            "sha256": "9518d574ddd511d4a3857f42885f9a1fd76573bf640cfbe7c43b312db837202b"
+          },
+          {
+            "path": "/home/wangly/hdd-store/outputs/sirui/published/szse-model328-factor-bank/szse344-cpp-20261120-01a1f4b7/native-panel-n02-throughput-identity-prefix-20261122-p75-r01/old256/days/2026-03-19/native-panel-n02-throughput-identity-prefix-20261122-p75-r01/manifest.json",
+            "role": "manifest",
+            "bytes": 613263,
+            "sha256": "9168696528257cef9acf66fe0ccbf30154a48cb9cad1d3e48090aed67a206271"
+          },
+          {
+            "path": "/home/wangly/hdd-store/outputs/sirui/published/szse-model328-factor-bank/szse344-cpp-20261120-01a1f4b7/native-panel-n02-throughput-identity-prefix-20261122-p75-r01/native_diagnostics/2026-03-19/old-order-maxima.parquet",
+            "role": "order_maxima",
+            "bytes": 2182500,
+            "sha256": "c05f24ddbcea64381a71ee3c244b13cb546454ae4b49ee487176dc8c75c1bb3b"
+          },
+          {
+            "path": "/home/wangly/hdd-store/outputs/sirui/published/szse-model328-factor-bank/szse344-cpp-20261120-01a1f4b7/native-panel-n02-throughput-identity-prefix-20261122-p75-r01/native_diagnostics/2026-03-19/old-f40-matching-digests.json",
+            "role": "f40_matching_digests",
+            "bytes": 335210,
+            "sha256": "40f3637240d3b949e2c4e6a21c43cd4dd5d00611b86b60b89b8d6ccba9b2e325"
+          }
+        ]
+      },
+      "depth": {
+        "receipt_sha256": "8b8c32482eb682bf5393262ed707e58f85a35684937d43b3cb8e3b3f93893b26",
+        "columns": 24,
+        "artifacts": [
+          {
+            "path": "/home/wangly/hdd-store/outputs/sirui/published/szse-model328-factor-bank/szse344-cpp-20261120-01a1f4b7/native-panel-n02-throughput-identity-prefix-20261122-p75-r01/depth24/days/2026-03-19/native-panel-n02-throughput-identity-prefix-20261122-p75-r01/factors.parquet",
+            "role": "panel",
+            "bytes": 559340,
+            "sha256": "88aba6b87fe58628c63bfecc36da2245b38f100d7d22b740dc4d3648649e9244"
+          },
+          {
+            "path": "/home/wangly/hdd-store/outputs/sirui/published/szse-model328-factor-bank/szse344-cpp-20261120-01a1f4b7/native-panel-n02-throughput-identity-prefix-20261122-p75-r01/depth24/days/2026-03-19/native-panel-n02-throughput-identity-prefix-20261122-p75-r01/audit.parquet",
+            "role": "audit",
+            "bytes": 772575,
+            "sha256": "756e97c148cc0baedcbe9ac7e773fa47782eba83759937053ab96a5614707104"
+          },
+          {
+            "path": "/home/wangly/hdd-store/outputs/sirui/published/szse-model328-factor-bank/szse344-cpp-20261120-01a1f4b7/native-panel-n02-throughput-identity-prefix-20261122-p75-r01/depth24/days/2026-03-19/native-panel-n02-throughput-identity-prefix-20261122-p75-r01/telemetry.json",
+            "role": "evidence",
+            "bytes": 1213,
+            "sha256": "76222ce2091481ce9ae3be85c1fdafc6c2eb153b0d092f95abae1efc728186d4"
+          },
+          {
+            "path": "/home/wangly/hdd-store/outputs/sirui/published/szse-model328-factor-bank/szse344-cpp-20261120-01a1f4b7/native-panel-n02-throughput-identity-prefix-20261122-p75-r01/depth24/days/2026-03-19/native-panel-n02-throughput-identity-prefix-20261122-p75-r01/acceptance.json",
+            "role": "evidence",
+            "bytes": 12124,
+            "sha256": "67720a9d66c7e93c2b3191263c9effd16903eba93d94f6d8f3addcd334aa5ec8"
+          },
+          {
+            "path": "/home/wangly/hdd-store/outputs/sirui/published/szse-model328-factor-bank/szse344-cpp-20261120-01a1f4b7/native-panel-n02-throughput-identity-prefix-20261122-p75-r01/depth24/days/2026-03-19/native-panel-n02-throughput-identity-prefix-20261122-p75-r01/manifest.json",
+            "role": "manifest",
+            "bytes": 14805,
+            "sha256": "563fb2f620677fbb8ba95d2e23eea62f2d408d68f52db050b5880f22868fa867"
+          }
+        ]
+      },
+      "cancel_buy": {
+        "receipt_sha256": "3a139a5ebe3e73f80362d2de3fe46d28969f1c5dff22b23e2a8f4218ec75fa09",
+        "columns": 24,
+        "artifacts": [
+          {
+            "path": "/home/wangly/hdd-store/outputs/sirui/published/szse-model328-factor-bank/szse344-cpp-20261120-01a1f4b7/native-panel-n02-throughput-identity-prefix-20261122-p75-r01/cancel-buy24/days/2026-03-19/native-panel-n02-throughput-identity-prefix-20261122-p75-r01/factors.parquet",
+            "role": "panel",
+            "bytes": 707664,
+            "sha256": "2bf8e7d5a4320c187a1db75744aa08f096d5fdeee6b2a8ce684c84deb5ec142a"
+          },
+          {
+            "path": "/home/wangly/hdd-store/outputs/sirui/published/szse-model328-factor-bank/szse344-cpp-20261120-01a1f4b7/native-panel-n02-throughput-identity-prefix-20261122-p75-r01/cancel-buy24/days/2026-03-19/native-panel-n02-throughput-identity-prefix-20261122-p75-r01/audit.parquet",
+            "role": "audit",
+            "bytes": 109146,
+            "sha256": "256e8567a268a76fda5ea898aed654c8b1276741ed4367eea3a449397bd0976e"
+          },
+          {
+            "path": "/home/wangly/hdd-store/outputs/sirui/published/szse-model328-factor-bank/szse344-cpp-20261120-01a1f4b7/native-panel-n02-throughput-identity-prefix-20261122-p75-r01/cancel-buy24/days/2026-03-19/native-panel-n02-throughput-identity-prefix-20261122-p75-r01/telemetry.json",
+            "role": "evidence",
+            "bytes": 1213,
+            "sha256": "76222ce2091481ce9ae3be85c1fdafc6c2eb153b0d092f95abae1efc728186d4"
+          },
+          {
+            "path": "/home/wangly/hdd-store/outputs/sirui/published/szse-model328-factor-bank/szse344-cpp-20261120-01a1f4b7/native-panel-n02-throughput-identity-prefix-20261122-p75-r01/cancel-buy24/days/2026-03-19/native-panel-n02-throughput-identity-prefix-20261122-p75-r01/acceptance.json",
+            "role": "evidence",
+            "bytes": 905,
+            "sha256": "1e0540962699c7d871e667fb16959ed2e2515421773686d4611ec935878d05ff"
+          },
+          {
+            "path": "/home/wangly/hdd-store/outputs/sirui/published/szse-model328-factor-bank/szse344-cpp-20261120-01a1f4b7/native-panel-n02-throughput-identity-prefix-20261122-p75-r01/cancel-buy24/days/2026-03-19/native-panel-n02-throughput-identity-prefix-20261122-p75-r01/manifest.json",
+            "role": "manifest",
+            "bytes": 6249,
+            "sha256": "32df835274a49ab93226a8cb4dd0b8a522b9c58185496e180c0c085ecc8d4e5a"
+          }
+        ]
+      },
+      "cancel_sell": {
+        "receipt_sha256": "6a4392ccf2c53bccb85581ea88e2ded386044996f9b0dcc2422a6b32f426704a",
+        "columns": 24,
+        "artifacts": [
+          {
+            "path": "/home/wangly/hdd-store/outputs/sirui/published/szse-model328-factor-bank/szse344-cpp-20261120-01a1f4b7/native-panel-n02-throughput-identity-prefix-20261122-p75-r01/cancel-sell24/days/2026-03-19/native-panel-n02-throughput-identity-prefix-20261122-p75-r01/factors.parquet",
+            "role": "panel",
+            "bytes": 708269,
+            "sha256": "4c3775604880ff8debbde5472dc3a89431f95395ce7db719a5622a07c0d53766"
+          },
+          {
+            "path": "/home/wangly/hdd-store/outputs/sirui/published/szse-model328-factor-bank/szse344-cpp-20261120-01a1f4b7/native-panel-n02-throughput-identity-prefix-20261122-p75-r01/cancel-sell24/days/2026-03-19/native-panel-n02-throughput-identity-prefix-20261122-p75-r01/audit.parquet",
+            "role": "audit",
+            "bytes": 108059,
+            "sha256": "f852a6cef01ac7bffb68a0783e2ff8f1d4cae14549e5018346ad392590325315"
+          },
+          {
+            "path": "/home/wangly/hdd-store/outputs/sirui/published/szse-model328-factor-bank/szse344-cpp-20261120-01a1f4b7/native-panel-n02-throughput-identity-prefix-20261122-p75-r01/cancel-sell24/days/2026-03-19/native-panel-n02-throughput-identity-prefix-20261122-p75-r01/telemetry.json",
+            "role": "evidence",
+            "bytes": 1213,
+            "sha256": "76222ce2091481ce9ae3be85c1fdafc6c2eb153b0d092f95abae1efc728186d4"
+          },
+          {
+            "path": "/home/wangly/hdd-store/outputs/sirui/published/szse-model328-factor-bank/szse344-cpp-20261120-01a1f4b7/native-panel-n02-throughput-identity-prefix-20261122-p75-r01/cancel-sell24/days/2026-03-19/native-panel-n02-throughput-identity-prefix-20261122-p75-r01/acceptance.json",
+            "role": "evidence",
+            "bytes": 905,
+            "sha256": "da1b875c3fe35af2047c9df97c854da86b761726358c3b0fb6a4da367efe815c"
+          },
+          {
+            "path": "/home/wangly/hdd-store/outputs/sirui/published/szse-model328-factor-bank/szse344-cpp-20261120-01a1f4b7/native-panel-n02-throughput-identity-prefix-20261122-p75-r01/cancel-sell24/days/2026-03-19/native-panel-n02-throughput-identity-prefix-20261122-p75-r01/manifest.json",
+            "role": "manifest",
+            "bytes": 6254,
+            "sha256": "fb89f7c612f45ea95ba37adc0683228e0870b4812bda6e39036adc196a37598b"
+          }
+        ]
+      }
+    }
+  },
+  "snapshot_read": {
+    "revision": "1b3437fc6217d91788978a98ff2ac6e0d47ff7ea",
+    "host": "dataserver-2",
+    "account": "wangly",
+    "dates": [
+      {
+        "date": "2026-09-22",
+        "l1_universe": 2902,
+        "l1_missing": 0,
+        "l1_traded": 2896,
+        "l1_trades": 80735390,
+        "sorted_universe_sha256": "7978ba14cee08b9bdcc07e7c67d0ea548b26bf5b87600853a29e8720881c9cbf",
+        "manifests": [
+          {
+            "market": "sz",
+            "table": "order",
+            "source_rows": "125640308",
+            "target_rows": "125640308",
+            "status": "loaded"
+          },
+          {
+            "market": "sz",
+            "table": "cancel",
+            "source_rows": "31618533",
+            "target_rows": "31618533",
+            "status": "loaded"
+          },
+          {
+            "market": "sz",
+            "table": "trade",
+            "source_rows": "80740099",
+            "target_rows": "80740099",
+            "status": "loaded"
+          }
+        ],
+        "invalid": {},
+        "endpoints": {
+          "09:25": {
+            "available": 2896,
+            "common": 1818,
+            "auction": 405515,
+            "before": 405515,
+            "after": 405515,
+            "close": 71064128,
+            "l1_common": 71064128,
+            "close_equal_l1": 1818,
+            "max_common_continuous": 0,
+            "all_available_l1": 80735390,
+            "max_increment": 0
+          },
+          "09:35": {
+            "available": 2868,
+            "common": 1818,
+            "auction": 405515,
+            "before": 7118665,
+            "after": 7263106,
+            "close": 71064128,
+            "l1_common": 71064128,
+            "close_equal_l1": 1818,
+            "max_common_continuous": 86936,
+            "all_available_l1": 80664856,
+            "max_increment": 88263
+          },
+          "10:00": {
+            "available": 2799,
+            "common": 1818,
+            "auction": 405515,
+            "before": 22049774,
+            "after": 22116226,
+            "close": 71064128,
+            "l1_common": 71064128,
+            "close_equal_l1": 1818,
+            "max_common_continuous": 226498,
+            "all_available_l1": 80300337,
+            "max_increment": 227684
+          },
+          "10:30": {
+            "available": 2600,
+            "common": 1818,
+            "auction": 405515,
+            "before": 32084230,
+            "after": 32133436,
+            "close": 71064128,
+            "l1_common": 71064128,
+            "close_equal_l1": 1818,
+            "max_common_continuous": 312887,
+            "all_available_l1": 78844424,
+            "max_increment": 313636
+          },
+          "11:30": {
+            "available": 2684,
+            "common": 1818,
+            "auction": 405515,
+            "before": 44339722,
+            "after": 44481384,
+            "close": 71064128,
+            "l1_common": 71064128,
+            "close_equal_l1": 1818,
+            "max_common_continuous": 402441,
+            "all_available_l1": 79342156,
+            "max_increment": 404782
+          },
+          "14:00": {
+            "available": 2370,
+            "common": 1818,
+            "auction": 405515,
+            "before": 56446571,
+            "after": 56476776,
+            "close": 71064128,
+            "l1_common": 71064128,
+            "close_equal_l1": 1818,
+            "max_common_continuous": 491608,
+            "all_available_l1": 76636754,
+            "max_increment": 491671
+          },
+          "14:25": {
+            "available": 2267,
+            "common": 1818,
+            "auction": 405515,
+            "before": 60965637,
+            "after": 60990140,
+            "close": 71064128,
+            "l1_common": 71064128,
+            "close_equal_l1": 1818,
+            "max_common_continuous": 530029,
+            "all_available_l1": 75450751,
+            "max_increment": 532162
+          },
+          "14:57": {
+            "available": 2794,
+            "common": 1818,
+            "auction": 405515,
+            "before": 70545416,
+            "after": 71064128,
+            "close": 71064128,
+            "l1_common": 71064128,
+            "close_equal_l1": 1818,
+            "max_common_continuous": 649333,
+            "all_available_l1": 80039920,
+            "max_increment": 652285
+          },
+          "15:00": {
+            "available": 2896,
+            "common": 1818,
+            "auction": 405515,
+            "before": 71064128,
+            "after": 71064128,
+            "close": 71064128,
+            "l1_common": 71064128,
+            "close_equal_l1": 1818,
+            "max_common_continuous": 652285,
+            "all_available_l1": 80735390,
+            "max_increment": 652285
+          }
+        },
+        "snapshot_queries": {
+          "sql": 6,
+          "rows": 108708,
+          "bytes": 3950971,
+          "sql_work_seconds": 23.885233476758003
+        },
+        "metadata_queries": [
+          {
+            "query_count": 1,
+            "bytes_read": 61514,
+            "read_rows": 2902,
+            "retained_rows": 2902,
+            "stage": "preflight-universe",
+            "date": "2026-09-22",
+            "table": "snapshot",
+            "sql_sha256": "c2a9e0cc0b9392bc485d919c9d5420859dc2151bac34dd01dea3076fa74ce903",
+            "sql_lock_wait_seconds": 0.00010175257921218872,
+            "call_seconds": 0.02594239078462124
+          },
+          {
+            "query_count": 1,
+            "bytes_read": 208,
+            "read_rows": 6,
+            "retained_rows": 6,
+            "stage": "preflight-ingest-manifest",
+            "date": "2026-09-22",
+            "table": "snapshot",
+            "sql_sha256": "d82f6f4e6296783d4bd5db4a81b5ddb5931480352df8b104775a22c97ce9444f",
+            "sql_lock_wait_seconds": 0.00010662339627742767,
+            "call_seconds": 0.01658499427139759
+          }
+        ],
+        "seconds": 19.27381898649037
+      },
+      {
+        "date": "2026-09-23",
+        "l1_universe": 2902,
+        "l1_missing": 0,
+        "l1_traded": 2896,
+        "l1_trades": 72290266,
+        "sorted_universe_sha256": "7978ba14cee08b9bdcc07e7c67d0ea548b26bf5b87600853a29e8720881c9cbf",
+        "manifests": [
+          {
+            "market": "sz",
+            "table": "trade",
+            "source_rows": "72295135",
+            "target_rows": "72295135",
+            "status": "loaded"
+          },
+          {
+            "market": "sz",
+            "table": "order",
+            "source_rows": "112862910",
+            "target_rows": "112862910",
+            "status": "loaded"
+          },
+          {
+            "market": "sz",
+            "table": "cancel",
+            "source_rows": "28470249",
+            "target_rows": "28470249",
+            "status": "loaded"
+          }
+        ],
+        "invalid": {},
+        "endpoints": {
+          "09:25": {
+            "available": 2896,
+            "common": 1781,
+            "auction": 304072,
+            "before": 304072,
+            "after": 304072,
+            "close": 62618958,
+            "l1_common": 62618958,
+            "close_equal_l1": 1781,
+            "max_common_continuous": 0,
+            "all_available_l1": 72290266,
+            "max_increment": 0
+          },
+          "09:35": {
+            "available": 2867,
+            "common": 1781,
+            "auction": 304072,
+            "before": 5794028,
+            "after": 5914073,
+            "close": 62618958,
+            "l1_common": 62618958,
+            "close_equal_l1": 1781,
+            "max_common_continuous": 120455,
+            "all_available_l1": 72188656,
+            "max_increment": 122466
+          },
+          "10:00": {
+            "available": 2692,
+            "common": 1781,
+            "auction": 304072,
+            "before": 19536014,
+            "after": 19583878,
+            "close": 62618958,
+            "l1_common": 62618958,
+            "close_equal_l1": 1781,
+            "max_common_continuous": 332924,
+            "all_available_l1": 71173801,
+            "max_increment": 333650
+          },
+          "10:30": {
+            "available": 2485,
+            "common": 1781,
+            "auction": 304072,
+            "before": 28774581,
+            "after": 28805526,
+            "close": 62618958,
+            "l1_common": 62618958,
+            "close_equal_l1": 1781,
+            "max_common_continuous": 456467,
+            "all_available_l1": 69680301,
+            "max_increment": 456945
+          },
+          "11:30": {
+            "available": 2616,
+            "common": 1781,
+            "auction": 304072,
+            "before": 39404636,
+            "after": 39495233,
+            "close": 62618958,
+            "l1_common": 62618958,
+            "close_equal_l1": 1781,
+            "max_common_continuous": 559522,
+            "all_available_l1": 70303783,
+            "max_increment": 560411
+          },
+          "14:00": {
+            "available": 2378,
+            "common": 1781,
+            "auction": 304072,
+            "before": 49175851,
+            "after": 49204329,
+            "close": 62618958,
+            "l1_common": 62618958,
+            "close_equal_l1": 1781,
+            "max_common_continuous": 641285,
+            "all_available_l1": 68399893,
+            "max_increment": 641411
+          },
+          "14:25": {
+            "available": 2342,
+            "common": 1781,
+            "auction": 304072,
+            "before": 53345128,
+            "after": 53368615,
+            "close": 62618958,
+            "l1_common": 62618958,
+            "close_equal_l1": 1781,
+            "max_common_continuous": 683460,
+            "all_available_l1": 67852082,
+            "max_increment": 683539
+          },
+          "14:57": {
+            "available": 2797,
+            "common": 1781,
+            "auction": 304072,
+            "before": 62130414,
+            "after": 62618958,
+            "close": 62618958,
+            "l1_common": 62618958,
+            "close_equal_l1": 1781,
+            "max_common_continuous": 776861,
+            "all_available_l1": 71689480,
+            "max_increment": 780646
+          },
+          "15:00": {
+            "available": 2896,
+            "common": 1781,
+            "auction": 304072,
+            "before": 62618958,
+            "after": 62618958,
+            "close": 62618958,
+            "l1_common": 62618958,
+            "close_equal_l1": 1781,
+            "max_common_continuous": 780646,
+            "all_available_l1": 72290266,
+            "max_increment": 780646
+          }
+        },
+        "snapshot_queries": {
+          "sql": 6,
+          "rows": 106979,
+          "bytes": 3883467,
+          "sql_work_seconds": 10.977989435195923
+        },
+        "metadata_queries": [
+          {
+            "query_count": 1,
+            "bytes_read": 61194,
+            "read_rows": 2902,
+            "retained_rows": 2902,
+            "stage": "preflight-universe",
+            "date": "2026-09-23",
+            "table": "snapshot",
+            "sql_sha256": "7f6578473afafcdb35704c510c77752024042b002be43dfc2ba1900037963123",
+            "sql_lock_wait_seconds": 0.0002189353108406067,
+            "call_seconds": 0.025755567476153374
+          },
+          {
+            "query_count": 1,
+            "bytes_read": 208,
+            "read_rows": 6,
+            "retained_rows": 6,
+            "stage": "preflight-ingest-manifest",
+            "date": "2026-09-23",
+            "table": "snapshot",
+            "sql_sha256": "11d7a9d9bb73574f067cda7e4549c50a59372b0194974ae7c493fe412788f6d9",
+            "sql_lock_wait_seconds": 0.00011171214282512665,
+            "call_seconds": 0.01942494511604309
+          }
+        ],
+        "seconds": 13.879020504653454
+      },
+      {
+        "date": "2024-06-21",
+        "l1_universe": 2849,
+        "l1_missing": 0,
+        "l1_traded": 2833,
+        "l1_trades": 37631470,
+        "sorted_universe_sha256": "e2642200fc8bef235dde4c78ce40fc55696edd924da76149c11fbe4ddcda578d",
+        "manifests": [
+          {
+            "market": "sz",
+            "table": "trade",
+            "source_rows": "37634813",
+            "target_rows": "37634813",
+            "status": "loaded"
+          },
+          {
+            "market": "sz",
+            "table": "order",
+            "source_rows": "59354485",
+            "target_rows": "59354485",
+            "status": "loaded"
+          },
+          {
+            "market": "sz",
+            "table": "cancel",
+            "source_rows": "15756691",
+            "target_rows": "15756691",
+            "status": "loaded"
+          }
+        ],
+        "invalid": {},
+        "endpoints": {
+          "09:25": {
+            "available": 2832,
+            "common": 1229,
+            "auction": 166613,
+            "before": 166613,
+            "after": 166613,
+            "close": 27480515,
+            "l1_common": 27480515,
+            "close_equal_l1": 1229,
+            "max_common_continuous": 0,
+            "all_available_l1": 37622399,
+            "max_increment": 0
+          },
+          "09:35": {
+            "available": 2774,
+            "common": 1229,
+            "auction": 166613,
+            "before": 2766137,
+            "after": 2819491,
+            "close": 27480515,
+            "l1_common": 27480515,
+            "close_equal_l1": 1229,
+            "max_common_continuous": 25013,
+            "all_available_l1": 37462986,
+            "max_increment": 25242
+          },
+          "10:00": {
+            "available": 2402,
+            "common": 1229,
+            "auction": 166613,
+            "before": 8240283,
+            "after": 8271637,
+            "close": 27480515,
+            "l1_common": 27480515,
+            "close_equal_l1": 1229,
+            "max_common_continuous": 68728,
+            "all_available_l1": 35752590,
+            "max_increment": 68845
+          },
+          "10:30": {
+            "available": 2092,
+            "common": 1229,
+            "auction": 166613,
+            "before": 12081870,
+            "after": 12095085,
+            "close": 27480515,
+            "l1_common": 27480515,
+            "close_equal_l1": 1229,
+            "max_common_continuous": 88272,
+            "all_available_l1": 33724502,
+            "max_increment": 88311
+          },
+          "11:30": {
+            "available": 2339,
+            "common": 1229,
+            "auction": 166613,
+            "before": 16611326,
+            "after": 16649611,
+            "close": 27480515,
+            "l1_common": 27480515,
+            "close_equal_l1": 1229,
+            "max_common_continuous": 104010,
+            "all_available_l1": 35126952,
+            "max_increment": 104085
+          },
+          "14:00": {
+            "available": 1907,
+            "common": 1229,
+            "auction": 166613,
+            "before": 21694297,
+            "after": 21705787,
+            "close": 27480515,
+            "l1_common": 27480515,
+            "close_equal_l1": 1229,
+            "max_common_continuous": 114768,
+            "all_available_l1": 32644728,
+            "max_increment": 114827
+          },
+          "14:25": {
+            "available": 2019,
+            "common": 1229,
+            "auction": 166613,
+            "before": 23621263,
+            "after": 23636743,
+            "close": 27480515,
+            "l1_common": 27480515,
+            "close_equal_l1": 1229,
+            "max_common_continuous": 120993,
+            "all_available_l1": 33465952,
+            "max_increment": 121011
+          },
+          "14:57": {
+            "available": 2672,
+            "common": 1229,
+            "auction": 166613,
+            "before": 27240235,
+            "after": 27480515,
+            "close": 27480515,
+            "l1_common": 27480515,
+            "close_equal_l1": 1229,
+            "max_common_continuous": 134923,
+            "all_available_l1": 36937282,
+            "max_increment": 136795
+          },
+          "15:00": {
+            "available": 2832,
+            "common": 1229,
+            "auction": 166613,
+            "before": 27480515,
+            "after": 27480515,
+            "close": 27480515,
+            "l1_common": 27480515,
+            "close_equal_l1": 1229,
+            "max_common_continuous": 136795,
+            "all_available_l1": 37622399,
+            "max_increment": 136795
+          }
+        },
+        "snapshot_queries": {
+          "sql": 6,
+          "rows": 96132,
+          "bytes": 3467455,
+          "sql_work_seconds": 9.709974680095911
+        },
+        "metadata_queries": [
+          {
+            "query_count": 1,
+            "bytes_read": 58643,
+            "read_rows": 2849,
+            "retained_rows": 2849,
+            "stage": "preflight-universe",
+            "date": "2024-06-21",
+            "table": "snapshot",
+            "sql_sha256": "f29c672d19f1de6d92b93d97b654fd864be97026ee307e3811d2b67874199412",
+            "sql_lock_wait_seconds": 0.00015991181135177612,
+            "call_seconds": 1.7478298526257277
+          },
+          {
+            "query_count": 1,
+            "bytes_read": 206,
+            "read_rows": 6,
+            "retained_rows": 6,
+            "stage": "preflight-ingest-manifest",
+            "date": "2024-06-21",
+            "table": "snapshot",
+            "sql_sha256": "2de962b87cf844968fc136e4e7ec6c8aa5658e5552713d71e18d0cf916376884",
+            "sql_lock_wait_seconds": 0.000100674107670784,
+            "call_seconds": 0.015382392331957817
+          }
+        ],
+        "seconds": 14.413797568529844
+      },
+      {
+        "date": "2024-05-13",
+        "l1_universe": 2848,
+        "l1_missing": 0,
+        "l1_traded": 2829,
+        "l1_trades": 47997737,
+        "sorted_universe_sha256": "0ed22cd95d51bcf1392dc225f1aae69029d1841f2a00c1b9e00da7681d269da7",
+        "manifests": [
+          {
+            "market": "sz",
+            "table": "trade",
+            "source_rows": "47997457",
+            "target_rows": "47997457",
+            "status": "loaded"
+          },
+          {
+            "market": "sz",
+            "table": "order",
+            "source_rows": "73269800",
+            "target_rows": "73269800",
+            "status": "loaded"
+          },
+          {
+            "market": "sz",
+            "table": "cancel",
+            "source_rows": "18190320",
+            "target_rows": "18190320",
+            "status": "loaded"
+          }
+        ],
+        "invalid": {},
+        "endpoints": {
+          "09:25": {
+            "available": 2828,
+            "common": 1617,
+            "auction": 246020,
+            "before": 246020,
+            "after": 246020,
+            "close": 38530626,
+            "l1_common": 38530626,
+            "close_equal_l1": 1617,
+            "max_common_continuous": 0,
+            "all_available_l1": 47988284,
+            "max_increment": 0
+          },
+          "09:35": {
+            "available": 2803,
+            "common": 1617,
+            "auction": 246020,
+            "before": 3908006,
+            "after": 3991382,
+            "close": 38530626,
+            "l1_common": 38530626,
+            "close_equal_l1": 1617,
+            "max_common_continuous": 32710,
+            "all_available_l1": 47929978,
+            "max_increment": 34000
+          },
+          "10:00": {
+            "available": 2654,
+            "common": 1617,
+            "auction": 246020,
+            "before": 12188431,
+            "after": 12217195,
+            "close": 38530626,
+            "l1_common": 38530626,
+            "close_equal_l1": 1617,
+            "max_common_continuous": 69926,
+            "all_available_l1": 47178200,
+            "max_increment": 70018
+          },
+          "10:30": {
+            "available": 2360,
+            "common": 1617,
+            "auction": 246020,
+            "before": 17434350,
+            "after": 17450786,
+            "close": 38530626,
+            "l1_common": 38530626,
+            "close_equal_l1": 1617,
+            "max_common_continuous": 94212,
+            "all_available_l1": 45017238,
+            "max_increment": 94281
+          },
+          "11:30": {
+            "available": 2533,
+            "common": 1617,
+            "auction": 246020,
+            "before": 23701596,
+            "after": 23761790,
+            "close": 38530626,
+            "l1_common": 38530626,
+            "close_equal_l1": 1617,
+            "max_common_continuous": 120458,
+            "all_available_l1": 46126867,
+            "max_increment": 120682
+          },
+          "14:00": {
+            "available": 2232,
+            "common": 1617,
+            "auction": 246020,
+            "before": 30505662,
+            "after": 30521659,
+            "close": 38530626,
+            "l1_common": 38530626,
+            "close_equal_l1": 1617,
+            "max_common_continuous": 139852,
+            "all_available_l1": 43632444,
+            "max_increment": 139904
+          },
+          "14:25": {
+            "available": 2289,
+            "common": 1617,
+            "auction": 246020,
+            "before": 33458855,
+            "after": 33476382,
+            "close": 38530626,
+            "l1_common": 38530626,
+            "close_equal_l1": 1617,
+            "max_common_continuous": 151068,
+            "all_available_l1": 44299697,
+            "max_increment": 151210
+          },
+          "14:57": {
+            "available": 2731,
+            "common": 1617,
+            "auction": 246020,
+            "before": 38253560,
+            "after": 38530626,
+            "close": 38530626,
+            "l1_common": 38530626,
+            "close_equal_l1": 1617,
+            "max_common_continuous": 168398,
+            "all_available_l1": 47483893,
+            "max_increment": 170272
+          },
+          "15:00": {
+            "available": 2828,
+            "common": 1617,
+            "auction": 246020,
+            "before": 38530626,
+            "after": 38530626,
+            "close": 38530626,
+            "l1_common": 38530626,
+            "close_equal_l1": 1617,
+            "max_common_continuous": 170272,
+            "all_available_l1": 47988284,
+            "max_increment": 170272
+          }
+        },
+        "snapshot_queries": {
+          "sql": 6,
+          "rows": 103533,
+          "bytes": 3748572,
+          "sql_work_seconds": 10.366754965856671
+        },
+        "metadata_queries": [
+          {
+            "query_count": 1,
+            "bytes_read": 59571,
+            "read_rows": 2848,
+            "retained_rows": 2848,
+            "stage": "preflight-universe",
+            "date": "2024-05-13",
+            "table": "snapshot",
+            "sql_sha256": "4ad019d3344605419639d68693c70671307d3c4ed4ddd2802e810d60464e79d5",
+            "sql_lock_wait_seconds": 0.00022224709391593933,
+            "call_seconds": 3.2892963998019695
+          },
+          {
+            "query_count": 1,
+            "bytes_read": 206,
+            "read_rows": 6,
+            "retained_rows": 6,
+            "stage": "preflight-ingest-manifest",
+            "date": "2024-05-13",
+            "table": "snapshot",
+            "sql_sha256": "9571eb892cfded3a17f5e6510bc5f29a8b2d8e410c0f797805ce85fd1f71e7d3",
+            "sql_lock_wait_seconds": 0.00010122358798980713,
+            "call_seconds": 0.019781483337283134
+          }
+        ],
+        "seconds": 16.889334311708808
+      },
+      {
+        "date": "2024-10-28",
+        "l1_universe": 2840,
+        "l1_missing": 0,
+        "l1_traded": 2834,
+        "l1_trades": 78419675,
+        "sorted_universe_sha256": "2a5c00322da87101ed068d0018fb5b42459e7e4d0a40275e690a8f75087c0135",
+        "manifests": [
+          {
+            "market": "sz",
+            "table": "order",
+            "source_rows": "117168220",
+            "target_rows": "117168220",
+            "status": "loaded"
+          },
+          {
+            "market": "sz",
+            "table": "trade",
+            "source_rows": "78363390",
+            "target_rows": "78363390",
+            "status": "loaded"
+          },
+          {
+            "market": "sz",
+            "table": "cancel",
+            "source_rows": "28023591",
+            "target_rows": "28023591",
+            "status": "loaded"
+          }
+        ],
+        "invalid": {},
+        "endpoints": {
+          "09:25": {
+            "available": 2833,
+            "common": 2119,
+            "auction": 607120,
+            "before": 607120,
+            "after": 607120,
+            "close": 72310905,
+            "l1_common": 72310905,
+            "close_equal_l1": 2119,
+            "max_common_continuous": 0,
+            "all_available_l1": 78343373,
+            "max_increment": 0
+          },
+          "09:35": {
+            "available": 2812,
+            "common": 2119,
+            "auction": 607120,
+            "before": 7365534,
+            "after": 7510384,
+            "close": 72310905,
+            "l1_common": 72310905,
+            "close_equal_l1": 2119,
+            "max_common_continuous": 119924,
+            "all_available_l1": 78279375,
+            "max_increment": 121084
+          },
+          "10:00": {
+            "available": 2743,
+            "common": 2119,
+            "auction": 607120,
+            "before": 22884348,
+            "after": 22947648,
+            "close": 72310905,
+            "l1_common": 72310905,
+            "close_equal_l1": 2119,
+            "max_common_continuous": 264897,
+            "all_available_l1": 77904100,
+            "max_increment": 265335
+          },
+          "10:30": {
+            "available": 2587,
+            "common": 2119,
+            "auction": 607120,
+            "before": 33163053,
+            "after": 33203530,
+            "close": 72310905,
+            "l1_common": 72310905,
+            "close_equal_l1": 2119,
+            "max_common_continuous": 379766,
+            "all_available_l1": 76805540,
+            "max_increment": 380083
+          },
+          "11:30": {
+            "available": 2672,
+            "common": 2119,
+            "auction": 607120,
+            "before": 45764418,
+            "after": 45869369,
+            "close": 72310905,
+            "l1_common": 72310905,
+            "close_equal_l1": 2119,
+            "max_common_continuous": 462616,
+            "all_available_l1": 77241210,
+            "max_increment": 462987
+          },
+          "14:00": {
+            "available": 2483,
+            "common": 2119,
+            "auction": 607120,
+            "before": 58429526,
+            "after": 58457854,
+            "close": 72310905,
+            "l1_common": 72310905,
+            "close_equal_l1": 2119,
+            "max_common_continuous": 653705,
+            "all_available_l1": 75515993,
+            "max_increment": 653731
+          },
+          "14:25": {
+            "available": 2510,
+            "common": 2119,
+            "auction": 607120,
+            "before": 62832467,
+            "after": 62864924,
+            "close": 72310905,
+            "l1_common": 72310905,
+            "close_equal_l1": 2119,
+            "max_common_continuous": 658694,
+            "all_available_l1": 75991221,
+            "max_increment": 658720
+          },
+          "14:57": {
+            "available": 2803,
+            "common": 2119,
+            "auction": 607120,
+            "before": 71664127,
+            "after": 72310905,
+            "close": 72310905,
+            "l1_common": 72310905,
+            "close_equal_l1": 2119,
+            "max_common_continuous": 663679,
+            "all_available_l1": 78252931,
+            "max_increment": 664075
+          },
+          "15:00": {
+            "available": 2833,
+            "common": 2119,
+            "auction": 607120,
+            "before": 72310905,
+            "after": 72310905,
+            "close": 72310905,
+            "l1_common": 72310905,
+            "close_equal_l1": 2119,
+            "max_common_continuous": 664075,
+            "all_available_l1": 78343373,
+            "max_increment": 664075
+          }
+        },
+        "snapshot_queries": {
+          "sql": 6,
+          "rows": 110333,
+          "bytes": 4014869,
+          "sql_work_seconds": 7.902419123798609
+        },
+        "metadata_queries": [
+          {
+            "query_count": 1,
+            "bytes_read": 60925,
+            "read_rows": 2840,
+            "retained_rows": 2840,
+            "stage": "preflight-universe",
+            "date": "2024-10-28",
+            "table": "snapshot",
+            "sql_sha256": "f5df31dc838c060a990ae878f408fef6a28bd86323cdc69bc36e1c6ed3da1c9f",
+            "sql_lock_wait_seconds": 0.0001547243446111679,
+            "call_seconds": 0.022662976756691933
+          },
+          {
+            "query_count": 1,
+            "bytes_read": 208,
+            "read_rows": 6,
+            "retained_rows": 6,
+            "stage": "preflight-ingest-manifest",
+            "date": "2024-10-28",
+            "table": "snapshot",
+            "sql_sha256": "aaf4aab8dada97d22d587432c7cdc8aa41fd9a62001751b35a21c059d377b1d6",
+            "sql_lock_wait_seconds": 0.00008985213935375214,
+            "call_seconds": 0.012721024453639984
+          }
+        ],
+        "seconds": 12.676551524549723
+      },
+      {
+        "date": "2024-12-30",
+        "l1_universe": 2848,
+        "l1_missing": 0,
+        "l1_traded": 2838,
+        "l1_trades": 60354223,
+        "sorted_universe_sha256": "f18b312927245da96df96953c37de826b3a808e3f94af0fe65cb999c25c1a472",
+        "manifests": [
+          {
+            "market": "sz",
+            "table": "order",
+            "source_rows": "92395677",
+            "target_rows": "92395677",
+            "status": "loaded"
+          },
+          {
+            "market": "sz",
+            "table": "trade",
+            "source_rows": "60298218",
+            "target_rows": "60298218",
+            "status": "loaded"
+          },
+          {
+            "market": "sz",
+            "table": "cancel",
+            "source_rows": "22605220",
+            "target_rows": "22605220",
+            "status": "loaded"
+          }
+        ],
+        "invalid": {},
+        "endpoints": {
+          "09:25": {
+            "available": 2837,
+            "common": 1754,
+            "auction": 379829,
+            "before": 379829,
+            "after": 379829,
+            "close": 52311844,
+            "l1_common": 52311844,
+            "close_equal_l1": 1754,
+            "max_common_continuous": 0,
+            "all_available_l1": 60293949,
+            "max_increment": 0
+          },
+          "09:35": {
+            "available": 2821,
+            "common": 1754,
+            "auction": 379829,
+            "before": 5452984,
+            "after": 5575078,
+            "close": 52311844,
+            "l1_common": 52311844,
+            "close_equal_l1": 1754,
+            "max_common_continuous": 262823,
+            "all_available_l1": 60248693,
+            "max_increment": 265685
+          },
+          "10:00": {
+            "available": 2656,
+            "common": 1754,
+            "auction": 379829,
+            "before": 17612876,
+            "after": 17679685,
+            "close": 52311844,
+            "l1_common": 52311844,
+            "close_equal_l1": 1754,
+            "max_common_continuous": 639339,
+            "all_available_l1": 59502571,
+            "max_increment": 640379
+          },
+          "10:30": {
+            "available": 2415,
+            "common": 1754,
+            "auction": 379829,
+            "before": 25011416,
+            "after": 25041097,
+            "close": 52311844,
+            "l1_common": 52311844,
+            "close_equal_l1": 1754,
+            "max_common_continuous": 840318,
+            "all_available_l1": 57864769,
+            "max_increment": 840809
+          },
+          "11:30": {
+            "available": 2626,
+            "common": 1754,
+            "auction": 379829,
+            "before": 33725551,
+            "after": 33797449,
+            "close": 52311844,
+            "l1_common": 52311844,
+            "close_equal_l1": 1754,
+            "max_common_continuous": 1002202,
+            "all_available_l1": 59086588,
+            "max_increment": 1004620
+          },
+          "14:00": {
+            "available": 2166,
+            "common": 1754,
+            "auction": 379829,
+            "before": 41550861,
+            "after": 41570993,
+            "close": 52311844,
+            "l1_common": 52311844,
+            "close_equal_l1": 1754,
+            "max_common_continuous": 1125030,
+            "all_available_l1": 55434848,
+            "max_increment": 1125452
+          },
+          "14:25": {
+            "available": 2389,
+            "common": 1754,
+            "auction": 379829,
+            "before": 44848954,
+            "after": 44870065,
+            "close": 52311844,
+            "l1_common": 52311844,
+            "close_equal_l1": 1754,
+            "max_common_continuous": 1168999,
+            "all_available_l1": 57622720,
+            "max_increment": 1169321
+          },
+          "14:57": {
+            "available": 2770,
+            "common": 1754,
+            "auction": 379829,
+            "before": 51853475,
+            "after": 52311844,
+            "close": 52311844,
+            "l1_common": 52311844,
+            "close_equal_l1": 1754,
+            "max_common_continuous": 1326833,
+            "all_available_l1": 60004267,
+            "max_increment": 1341176
+          },
+          "15:00": {
+            "available": 2837,
+            "common": 1754,
+            "auction": 379829,
+            "before": 52311844,
+            "after": 52311844,
+            "close": 52311844,
+            "l1_common": 52311844,
+            "close_equal_l1": 1754,
+            "max_common_continuous": 1341176,
+            "all_available_l1": 60293949,
+            "max_increment": 1341176
+          }
+        },
+        "snapshot_queries": {
+          "sql": 6,
+          "rows": 105543,
+          "bytes": 3828606,
+          "sql_work_seconds": 11.731635708361864
+        },
+        "metadata_queries": [
+          {
+            "query_count": 1,
+            "bytes_read": 59990,
+            "read_rows": 2848,
+            "retained_rows": 2848,
+            "stage": "preflight-universe",
+            "date": "2024-12-30",
+            "table": "snapshot",
+            "sql_sha256": "f07dd5d7ed08d48e9c5f13e231ebde0b99d4b6b2068f5cf6c67e586eec6f0cde",
+            "sql_lock_wait_seconds": 0.00011336430907249451,
+            "call_seconds": 0.02375728450715542
+          },
+          {
+            "query_count": 1,
+            "bytes_read": 206,
+            "read_rows": 6,
+            "retained_rows": 6,
+            "stage": "preflight-ingest-manifest",
+            "date": "2024-12-30",
+            "table": "snapshot",
+            "sql_sha256": "030a731528dedd0c5087dd46fee87cf238208727f8b4d97f217adb3a373e28ec",
+            "sql_lock_wait_seconds": 0.00008770078420639038,
+            "call_seconds": 0.013909265398979187
+          }
+        ],
+        "seconds": 13.770394956693053
+      },
+      {
+        "date": "2025-06-16",
+        "l1_universe": 2868,
+        "l1_missing": 0,
+        "l1_traded": 2858,
+        "l1_trades": 57566084,
+        "sorted_universe_sha256": "60f99fc990acff25bfbbc7c806eae19df72d41cb3c2482e5d4fcb9844bdfa251",
+        "manifests": [
+          {
+            "market": "sz",
+            "table": "cancel",
+            "source_rows": "20939635",
+            "target_rows": "20939635",
+            "status": "loaded"
+          },
+          {
+            "market": "sz",
+            "table": "order",
+            "source_rows": "87977988",
+            "target_rows": "87977988",
+            "status": "loaded"
+          },
+          {
+            "market": "sz",
+            "table": "trade",
+            "source_rows": "57573799",
+            "target_rows": "57573799",
+            "status": "loaded"
+          }
+        ],
+        "invalid": {},
+        "endpoints": {
+          "09:25": {
+            "available": 2858,
+            "common": 1818,
+            "auction": 339030,
+            "before": 339030,
+            "after": 339030,
+            "close": 49866647,
+            "l1_common": 49866647,
+            "close_equal_l1": 1818,
+            "max_common_continuous": 0,
+            "all_available_l1": 57566084,
+            "max_increment": 0
+          },
+          "09:35": {
+            "available": 2817,
+            "common": 1818,
+            "auction": 339030,
+            "before": 5429779,
+            "after": 5538857,
+            "close": 49866647,
+            "l1_common": 49866647,
+            "close_equal_l1": 1818,
+            "max_common_continuous": 61969,
+            "all_available_l1": 57426534,
+            "max_increment": 62219
+          },
+          "10:00": {
+            "available": 2703,
+            "common": 1818,
+            "auction": 339030,
+            "before": 15977242,
+            "after": 16026184,
+            "close": 49866647,
+            "l1_common": 49866647,
+            "close_equal_l1": 1818,
+            "max_common_continuous": 109051,
+            "all_available_l1": 56754874,
+            "max_increment": 109482
+          },
+          "10:30": {
+            "available": 2529,
+            "common": 1818,
+            "auction": 339030,
+            "before": 23127209,
+            "after": 23165971,
+            "close": 49866647,
+            "l1_common": 49866647,
+            "close_equal_l1": 1818,
+            "max_common_continuous": 164154,
+            "all_available_l1": 55578482,
+            "max_increment": 164194
+          },
+          "11:30": {
+            "available": 2642,
+            "common": 1818,
+            "auction": 339030,
+            "before": 31512204,
+            "after": 31586183,
+            "close": 49866647,
+            "l1_common": 49866647,
+            "close_equal_l1": 1818,
+            "max_common_continuous": 236514,
+            "all_available_l1": 56256380,
+            "max_increment": 237246
+          },
+          "14:00": {
+            "available": 2399,
+            "common": 1818,
+            "auction": 339030,
+            "before": 39725667,
+            "after": 39763056,
+            "close": 49866647,
+            "l1_common": 49866647,
+            "close_equal_l1": 1818,
+            "max_common_continuous": 242455,
+            "all_available_l1": 54599792,
+            "max_increment": 242465
+          },
+          "14:25": {
+            "available": 2277,
+            "common": 1818,
+            "auction": 339030,
+            "before": 42772664,
+            "after": 42793360,
+            "close": 49866647,
+            "l1_common": 49866647,
+            "close_equal_l1": 1818,
+            "max_common_continuous": 243723,
+            "all_available_l1": 53475025,
+            "max_increment": 243731
+          },
+          "14:57": {
+            "available": 2807,
+            "common": 1818,
+            "auction": 339030,
+            "before": 49421543,
+            "after": 49866647,
+            "close": 49866647,
+            "l1_common": 49866647,
+            "close_equal_l1": 1818,
+            "max_common_continuous": 246716,
+            "all_available_l1": 57307337,
+            "max_increment": 247273
+          },
+          "15:00": {
+            "available": 2858,
+            "common": 1818,
+            "auction": 339030,
+            "before": 49866647,
+            "after": 49866647,
+            "close": 49866647,
+            "l1_common": 49866647,
+            "close_equal_l1": 1818,
+            "max_common_continuous": 247273,
+            "all_available_l1": 57566084,
+            "max_increment": 247273
+          }
+        },
+        "snapshot_queries": {
+          "sql": 6,
+          "rows": 107098,
+          "bytes": 3880542,
+          "sql_work_seconds": 13.418216342106462
+        },
+        "metadata_queries": [
+          {
+            "query_count": 1,
+            "bytes_read": 60340,
+            "read_rows": 2868,
+            "retained_rows": 2868,
+            "stage": "preflight-universe",
+            "date": "2025-06-16",
+            "table": "snapshot",
+            "sql_sha256": "206e9c5b7750fcc29ab43d5722d5a80797c1984ba370092686aed30b75a9df56",
+            "sql_lock_wait_seconds": 0.00015189498662948608,
+            "call_seconds": 0.022311730310320854
+          },
+          {
+            "query_count": 1,
+            "bytes_read": 206,
+            "read_rows": 6,
+            "retained_rows": 6,
+            "stage": "preflight-ingest-manifest",
+            "date": "2025-06-16",
+            "table": "snapshot",
+            "sql_sha256": "e0c11b9bcf7940c53b0ae19570b30836f2470324cca595c9cd3043296f46d307",
+            "sql_lock_wait_seconds": 0.00009679235517978668,
+            "call_seconds": 0.013699108734726906
+          }
+        ],
+        "seconds": 15.011336293071508
+      },
+      {
+        "date": "2025-08-08",
+        "l1_universe": 2869,
+        "l1_missing": 0,
+        "l1_traded": 2864,
+        "l1_trades": 70985348,
+        "sorted_universe_sha256": "98e10aa47726b21ec95afa31e1a2007bdaf0d59c029e6edccee8119441788105",
+        "manifests": [
+          {
+            "market": "sz",
+            "table": "cancel",
+            "source_rows": "26192540",
+            "target_rows": "26192540",
+            "status": "loaded"
+          },
+          {
+            "market": "sz",
+            "table": "order",
+            "source_rows": "108166075",
+            "target_rows": "108166075",
+            "status": "loaded"
+          },
+          {
+            "market": "sz",
+            "table": "trade",
+            "source_rows": "70992170",
+            "target_rows": "70992170",
+            "status": "loaded"
+          }
+        ],
+        "invalid": {},
+        "endpoints": {
+          "09:25": {
+            "available": 2864,
+            "common": 1941,
+            "auction": 386438,
+            "before": 386438,
+            "after": 386438,
+            "close": 62972612,
+            "l1_common": 62972612,
+            "close_equal_l1": 1941,
+            "max_common_continuous": 0,
+            "all_available_l1": 70985348,
+            "max_increment": 0
+          },
+          "09:35": {
+            "available": 2829,
+            "common": 1941,
+            "auction": 386438,
+            "before": 5992048,
+            "after": 6114405,
+            "close": 62972612,
+            "l1_common": 62972612,
+            "close_equal_l1": 1941,
+            "max_common_continuous": 72905,
+            "all_available_l1": 70842211,
+            "max_increment": 73998
+          },
+          "10:00": {
+            "available": 2708,
+            "common": 1941,
+            "auction": 386438,
+            "before": 18992688,
+            "after": 19046188,
+            "close": 62972612,
+            "l1_common": 62972612,
+            "close_equal_l1": 1941,
+            "max_common_continuous": 206305,
+            "all_available_l1": 70095750,
+            "max_increment": 206606
+          },
+          "10:30": {
+            "available": 2543,
+            "common": 1941,
+            "auction": 386438,
+            "before": 28143647,
+            "after": 28182223,
+            "close": 62972612,
+            "l1_common": 62972612,
+            "close_equal_l1": 1941,
+            "max_common_continuous": 254509,
+            "all_available_l1": 68732010,
+            "max_increment": 254617
+          },
+          "11:30": {
+            "available": 2687,
+            "common": 1941,
+            "auction": 386438,
+            "before": 38912877,
+            "after": 39018026,
+            "close": 62972612,
+            "l1_common": 62972612,
+            "close_equal_l1": 1941,
+            "max_common_continuous": 334231,
+            "all_available_l1": 69780497,
+            "max_increment": 334821
+          },
+          "14:00": {
+            "available": 2461,
+            "common": 1941,
+            "auction": 386438,
+            "before": 50388947,
+            "after": 50412701,
+            "close": 62972612,
+            "l1_common": 62972612,
+            "close_equal_l1": 1941,
+            "max_common_continuous": 343926,
+            "all_available_l1": 67882026,
+            "max_increment": 343933
+          },
+          "14:25": {
+            "available": 2430,
+            "common": 1941,
+            "auction": 386438,
+            "before": 54313261,
+            "after": 54335960,
+            "close": 62972612,
+            "l1_common": 62972612,
+            "close_equal_l1": 1941,
+            "max_common_continuous": 345361,
+            "all_available_l1": 67392575,
+            "max_increment": 345371
+          },
+          "14:57": {
+            "available": 2835,
+            "common": 1941,
+            "auction": 386438,
+            "before": 62443496,
+            "after": 62972612,
+            "close": 62972612,
+            "l1_common": 62972612,
+            "close_equal_l1": 1941,
+            "max_common_continuous": 369855,
+            "all_available_l1": 70873583,
+            "max_increment": 373047
+          },
+          "15:00": {
+            "available": 2864,
+            "common": 1941,
+            "auction": 386438,
+            "before": 62972612,
+            "after": 62972612,
+            "close": 62972612,
+            "l1_common": 62972612,
+            "close_equal_l1": 1941,
+            "max_common_continuous": 373047,
+            "all_available_l1": 70985348,
+            "max_increment": 373047
+          }
+        },
+        "snapshot_queries": {
+          "sql": 6,
+          "rows": 109242,
+          "bytes": 3965749,
+          "sql_work_seconds": 13.967736542224884
+        },
+        "metadata_queries": [
+          {
+            "query_count": 1,
+            "bytes_read": 61029,
+            "read_rows": 2869,
+            "retained_rows": 2869,
+            "stage": "preflight-universe",
+            "date": "2025-08-08",
+            "table": "snapshot",
+            "sql_sha256": "3b74aadbf2d0dfd9f1e5f74e0b7ba4a60c4a44973edb5c87cdde7387cf448af0",
+            "sql_lock_wait_seconds": 0.00014671683311462402,
+            "call_seconds": 0.025078291073441505
+          },
+          {
+            "query_count": 1,
+            "bytes_read": 208,
+            "read_rows": 6,
+            "retained_rows": 6,
+            "stage": "preflight-ingest-manifest",
+            "date": "2025-08-08",
+            "table": "snapshot",
+            "sql_sha256": "fec34585d650e1ff10e102573edfabdb5f6139c91b308b63fefdef9e0b925d34",
+            "sql_lock_wait_seconds": 0.00011901184916496277,
+            "call_seconds": 0.013457244262099266
+          }
+        ],
+        "seconds": 14.148701002821326
+      },
+      {
+        "date": "2025-10-13",
+        "l1_universe": 2875,
+        "l1_missing": 0,
+        "l1_traded": 2868,
+        "l1_trades": 84765664,
+        "sorted_universe_sha256": "2debd3419b51a349f2474449ef0ffc7fde79cc700fcdab9c370dd2614afe535b",
+        "manifests": [
+          {
+            "market": "sz",
+            "table": "order",
+            "source_rows": "128430203",
+            "target_rows": "128430203",
+            "status": "loaded"
+          },
+          {
+            "market": "sz",
+            "table": "trade",
+            "source_rows": "84775721",
+            "target_rows": "84775721",
+            "status": "loaded"
+          },
+          {
+            "market": "sz",
+            "table": "cancel",
+            "source_rows": "31531368",
+            "target_rows": "31531368",
+            "status": "loaded"
+          }
+        ],
+        "invalid": {},
+        "endpoints": {
+          "09:25": {
+            "available": 2868,
+            "common": 1878,
+            "auction": 667055,
+            "before": 667055,
+            "after": 667055,
+            "close": 75313634,
+            "l1_common": 75313634,
+            "close_equal_l1": 1878,
+            "max_common_continuous": 0,
+            "all_available_l1": 84765664,
+            "max_increment": 0
+          },
+          "09:35": {
+            "available": 2862,
+            "common": 1878,
+            "auction": 667055,
+            "before": 9125401,
+            "after": 9282440,
+            "close": 75313634,
+            "l1_common": 75313634,
+            "close_equal_l1": 1878,
+            "max_common_continuous": 110093,
+            "all_available_l1": 84753394,
+            "max_increment": 115099
+          },
+          "10:00": {
+            "available": 2740,
+            "common": 1878,
+            "auction": 667055,
+            "before": 25397565,
+            "after": 25476513,
+            "close": 75313634,
+            "l1_common": 75313634,
+            "close_equal_l1": 1878,
+            "max_common_continuous": 283703,
+            "all_available_l1": 84004966,
+            "max_increment": 284522
+          },
+          "10:30": {
+            "available": 2507,
+            "common": 1878,
+            "auction": 667055,
+            "before": 35235316,
+            "after": 35274646,
+            "close": 75313634,
+            "l1_common": 75313634,
+            "close_equal_l1": 1878,
+            "max_common_continuous": 385287,
+            "all_available_l1": 82070491,
+            "max_increment": 385510
+          },
+          "11:30": {
+            "available": 2734,
+            "common": 1878,
+            "auction": 667055,
+            "before": 47707911,
+            "after": 47819593,
+            "close": 75313634,
+            "l1_common": 75313634,
+            "close_equal_l1": 1878,
+            "max_common_continuous": 492782,
+            "all_available_l1": 83906033,
+            "max_increment": 493963
+          },
+          "14:00": {
+            "available": 2340,
+            "common": 1878,
+            "auction": 667055,
+            "before": 59926440,
+            "after": 59958532,
+            "close": 75313634,
+            "l1_common": 75313634,
+            "close_equal_l1": 1878,
+            "max_common_continuous": 632732,
+            "all_available_l1": 80089514,
+            "max_increment": 632850
+          },
+          "14:25": {
+            "available": 2347,
+            "common": 1878,
+            "auction": 667055,
+            "before": 64993699,
+            "after": 65022716,
+            "close": 75313634,
+            "l1_common": 75313634,
+            "close_equal_l1": 1878,
+            "max_common_continuous": 664889,
+            "all_available_l1": 80229073,
+            "max_increment": 665171
+          },
+          "14:57": {
+            "available": 2814,
+            "common": 1878,
+            "auction": 667055,
+            "before": 74793098,
+            "after": 75313634,
+            "close": 75313634,
+            "l1_common": 75313634,
+            "close_equal_l1": 1878,
+            "max_common_continuous": 757008,
+            "all_available_l1": 84457630,
+            "max_increment": 763875
+          },
+          "15:00": {
+            "available": 2868,
+            "common": 1878,
+            "auction": 667055,
+            "before": 75313634,
+            "after": 75313634,
+            "close": 75313634,
+            "l1_common": 75313634,
+            "close_equal_l1": 1878,
+            "max_common_continuous": 763875,
+            "all_available_l1": 84765664,
+            "max_increment": 763875
+          }
+        },
+        "snapshot_queries": {
+          "sql": 6,
+          "rows": 108882,
+          "bytes": 3967923,
+          "sql_work_seconds": 14.739946769550443
+        },
+        "metadata_queries": [
+          {
+            "query_count": 1,
+            "bytes_read": 61242,
+            "read_rows": 2875,
+            "retained_rows": 2875,
+            "stage": "preflight-universe",
+            "date": "2025-10-13",
+            "table": "snapshot",
+            "sql_sha256": "b10ade619dc336aee4c3ee1390e8bb7b25db1ba089cd01b2cf4cbef62dddc4f6",
+            "sql_lock_wait_seconds": 0.000107521191239357,
+            "call_seconds": 0.022740470245480537
+          },
+          {
+            "query_count": 1,
+            "bytes_read": 208,
+            "read_rows": 6,
+            "retained_rows": 6,
+            "stage": "preflight-ingest-manifest",
+            "date": "2025-10-13",
+            "table": "snapshot",
+            "sql_sha256": "19928229e26000172ea8de6197299769fee6def06f13a48fff2221fed8259e34",
+            "sql_lock_wait_seconds": 0.00007778219878673553,
+            "call_seconds": 0.013818072155117989
+          }
+        ],
+        "seconds": 15.53221038915217
+      },
+      {
+        "date": "2025-02-07",
+        "l1_universe": 2854,
+        "l1_missing": 0,
+        "l1_traded": 2850,
+        "l1_trades": 83434832,
+        "sorted_universe_sha256": "321ccb14c534ed7317de24558f8d72008e618ea9680a23d01dc26bebd320fe86",
+        "manifests": [
+          {
+            "market": "sz",
+            "table": "cancel",
+            "source_rows": "27331834",
+            "target_rows": "27331834",
+            "status": "loaded"
+          },
+          {
+            "market": "sz",
+            "table": "trade",
+            "source_rows": "83395597",
+            "target_rows": "83395597",
+            "status": "loaded"
+          },
+          {
+            "market": "sz",
+            "table": "order",
+            "source_rows": "120625265",
+            "target_rows": "120625265",
+            "status": "loaded"
+          }
+        ],
+        "invalid": {},
+        "endpoints": {
+          "09:25": {
+            "available": 2849,
+            "common": 2163,
+            "auction": 383098,
+            "before": 383098,
+            "after": 383098,
+            "close": 79088096,
+            "l1_common": 79088096,
+            "close_equal_l1": 2163,
+            "max_common_continuous": 0,
+            "all_available_l1": 83385931,
+            "max_increment": 0
+          },
+          "09:35": {
+            "available": 2811,
+            "common": 2163,
+            "auction": 383098,
+            "before": 5965536,
+            "after": 6083814,
+            "close": 79088096,
+            "l1_common": 79088096,
+            "close_equal_l1": 2163,
+            "max_common_continuous": 104712,
+            "all_available_l1": 83284887,
+            "max_increment": 106068
+          },
+          "10:00": {
+            "available": 2655,
+            "common": 2163,
+            "auction": 383098,
+            "before": 19307019,
+            "after": 19379496,
+            "close": 79088096,
+            "l1_common": 79088096,
+            "close_equal_l1": 2163,
+            "max_common_continuous": 227021,
+            "all_available_l1": 82476235,
+            "max_increment": 227369
+          },
+          "10:30": {
+            "available": 2533,
+            "common": 2163,
+            "auction": 383098,
+            "before": 30213239,
+            "after": 30260229,
+            "close": 79088096,
+            "l1_common": 79088096,
+            "close_equal_l1": 2163,
+            "max_common_continuous": 261934,
+            "all_available_l1": 81576039,
+            "max_increment": 261948
+          },
+          "11:30": {
+            "available": 2692,
+            "common": 2163,
+            "auction": 383098,
+            "before": 44879077,
+            "after": 45028979,
+            "close": 79088096,
+            "l1_common": 79088096,
+            "close_equal_l1": 2163,
+            "max_common_continuous": 383175,
+            "all_available_l1": 82510917,
+            "max_increment": 387547
+          },
+          "14:00": {
+            "available": 2523,
+            "common": 2163,
+            "auction": 383098,
+            "before": 61049585,
+            "after": 61085750,
+            "close": 79088096,
+            "l1_common": 79088096,
+            "close_equal_l1": 2163,
+            "max_common_continuous": 573175,
+            "all_available_l1": 81632030,
+            "max_increment": 573394
+          },
+          "14:25": {
+            "available": 2717,
+            "common": 2163,
+            "auction": 383098,
+            "before": 69349081,
+            "after": 69410232,
+            "close": 79088096,
+            "l1_common": 79088096,
+            "close_equal_l1": 2163,
+            "max_common_continuous": 657218,
+            "all_available_l1": 82817971,
+            "max_increment": 657581
+          },
+          "14:57": {
+            "available": 2790,
+            "common": 2163,
+            "auction": 383098,
+            "before": 78510926,
+            "after": 79088096,
+            "close": 79088096,
+            "l1_common": 79088096,
+            "close_equal_l1": 2163,
+            "max_common_continuous": 734376,
+            "all_available_l1": 83133518,
+            "max_increment": 738903
+          },
+          "15:00": {
+            "available": 2849,
+            "common": 2163,
+            "auction": 383098,
+            "before": 79088096,
+            "after": 79088096,
+            "close": 79088096,
+            "l1_common": 79088096,
+            "close_equal_l1": 2163,
+            "max_common_continuous": 738903,
+            "all_available_l1": 83385931,
+            "max_increment": 738903
+          }
+        },
+        "snapshot_queries": {
+          "sql": 6,
+          "rows": 111017,
+          "bytes": 4029810,
+          "sql_work_seconds": 9.933670772239566
+        },
+        "metadata_queries": [
+          {
+            "query_count": 1,
+            "bytes_read": 60889,
+            "read_rows": 2854,
+            "retained_rows": 2854,
+            "stage": "preflight-universe",
+            "date": "2025-02-07",
+            "table": "snapshot",
+            "sql_sha256": "29876530c4abf4b67075f9126ebe797b0060371b7a7cb3aa0237084153f9862a",
+            "sql_lock_wait_seconds": 0.00010196305811405182,
+            "call_seconds": 0.02151263691484928
+          },
+          {
+            "query_count": 1,
+            "bytes_read": 208,
+            "read_rows": 6,
+            "retained_rows": 6,
+            "stage": "preflight-ingest-manifest",
+            "date": "2025-02-07",
+            "table": "snapshot",
+            "sql_sha256": "605e6cac886ebde450fe040120c18ad740afb3cfb074c42bc02c2c4daafd5d96",
+            "sql_lock_wait_seconds": 0.00008000247180461884,
+            "call_seconds": 0.012959020212292671
+          }
+        ],
+        "seconds": 12.245387671515346
+      },
+      {
+        "date": "2026-02-13",
+        "l1_universe": 2883,
+        "l1_missing": 0,
+        "l1_traded": 2876,
+        "l1_trades": 76225828,
+        "sorted_universe_sha256": "12a67c0f9e7083b1609b3af4c0aa65da1bf114e874ae203c2301f195606dac93",
+        "manifests": [
+          {
+            "market": "sz",
+            "table": "order",
+            "source_rows": "115607536",
+            "target_rows": "115607536",
+            "status": "loaded"
+          },
+          {
+            "market": "sz",
+            "table": "trade",
+            "source_rows": "76232996",
+            "target_rows": "76232996",
+            "status": "loaded"
+          },
+          {
+            "market": "sz",
+            "table": "cancel",
+            "source_rows": "27592273",
+            "target_rows": "27592273",
+            "status": "loaded"
+          }
+        ],
+        "invalid": {},
+        "endpoints": {
+          "09:25": {
+            "available": 2876,
+            "common": 1885,
+            "auction": 402247,
+            "before": 402247,
+            "after": 402247,
+            "close": 68557903,
+            "l1_common": 68557903,
+            "close_equal_l1": 1885,
+            "max_common_continuous": 0,
+            "all_available_l1": 76225828,
+            "max_increment": 0
+          },
+          "09:35": {
+            "available": 2845,
+            "common": 1885,
+            "auction": 402247,
+            "before": 6254092,
+            "after": 6397132,
+            "close": 68557903,
+            "l1_common": 68557903,
+            "close_equal_l1": 1885,
+            "max_common_continuous": 112617,
+            "all_available_l1": 76128983,
+            "max_increment": 114502
+          },
+          "10:00": {
+            "available": 2699,
+            "common": 1885,
+            "auction": 402247,
+            "before": 19908021,
+            "after": 19963748,
+            "close": 68557903,
+            "l1_common": 68557903,
+            "close_equal_l1": 1885,
+            "max_common_continuous": 339323,
+            "all_available_l1": 75275118,
+            "max_increment": 339674
+          },
+          "10:30": {
+            "available": 2571,
+            "common": 1885,
+            "auction": 402247,
+            "before": 29310914,
+            "after": 29358708,
+            "close": 68557903,
+            "l1_common": 68557903,
+            "close_equal_l1": 1885,
+            "max_common_continuous": 420328,
+            "all_available_l1": 74440840,
+            "max_increment": 420685
+          },
+          "11:30": {
+            "available": 2700,
+            "common": 1885,
+            "auction": 402247,
+            "before": 40593468,
+            "after": 40687997,
+            "close": 68557903,
+            "l1_common": 68557903,
+            "close_equal_l1": 1885,
+            "max_common_continuous": 514555,
+            "all_available_l1": 75189464,
+            "max_increment": 515734
+          },
+          "14:00": {
+            "available": 2324,
+            "common": 1885,
+            "auction": 402247,
+            "before": 51483644,
+            "after": 51506936,
+            "close": 68557903,
+            "l1_common": 68557903,
+            "close_equal_l1": 1885,
+            "max_common_continuous": 618130,
+            "all_available_l1": 72195027,
+            "max_increment": 618200
+          },
+          "14:25": {
+            "available": 2496,
+            "common": 1885,
+            "auction": 402247,
+            "before": 56425513,
+            "after": 56461579,
+            "close": 68557903,
+            "l1_common": 68557903,
+            "close_equal_l1": 1885,
+            "max_common_continuous": 656994,
+            "all_available_l1": 73638100,
+            "max_increment": 657176
+          },
+          "14:57": {
+            "available": 2838,
+            "common": 1885,
+            "auction": 402247,
+            "before": 67944753,
+            "after": 68557903,
+            "close": 68557903,
+            "l1_common": 68557903,
+            "close_equal_l1": 1885,
+            "max_common_continuous": 762448,
+            "all_available_l1": 76022149,
+            "max_increment": 769202
+          },
+          "15:00": {
+            "available": 2876,
+            "common": 1885,
+            "auction": 402247,
+            "before": 68557903,
+            "after": 68557903,
+            "close": 68557903,
+            "l1_common": 68557903,
+            "close_equal_l1": 1885,
+            "max_common_continuous": 769202,
+            "all_available_l1": 76225828,
+            "max_increment": 769202
+          }
+        },
+        "snapshot_queries": {
+          "sql": 6,
+          "rows": 108798,
+          "bytes": 3944489,
+          "sql_work_seconds": 76.93454584479332
+        },
+        "metadata_queries": [
+          {
+            "query_count": 1,
+            "bytes_read": 60888,
+            "read_rows": 2883,
+            "retained_rows": 2883,
+            "stage": "preflight-universe",
+            "date": "2026-02-13",
+            "table": "snapshot",
+            "sql_sha256": "35d2feb0f00cdb892fce78a6b5cc5abbe9b8934ef2874181440d2a68744a8719",
+            "sql_lock_wait_seconds": 0.00009358301758766174,
+            "call_seconds": 0.02273699827492237
+          },
+          {
+            "query_count": 1,
+            "bytes_read": 208,
+            "read_rows": 6,
+            "retained_rows": 6,
+            "stage": "preflight-ingest-manifest",
+            "date": "2026-02-13",
+            "table": "snapshot",
+            "sql_sha256": "f219475b45d02177e144b8cd3376a03a6875490b6cbfe0ae66d5a25c09d04639",
+            "sql_lock_wait_seconds": 0.00008964352309703827,
+            "call_seconds": 0.01239035651087761
+          }
+        ],
+        "seconds": 50.88528701849282
+      },
+      {
+        "date": "2026-04-20",
+        "l1_universe": 2888,
+        "l1_missing": 0,
+        "l1_traded": 2882,
+        "l1_trades": 88020419,
+        "sorted_universe_sha256": "9dca8e27e6e1fc9c18de1c88094bbbd0c9d4ab88eff3b2de953779dd596b9d3a",
+        "manifests": [
+          {
+            "market": "sz",
+            "table": "trade",
+            "source_rows": "88026968",
+            "target_rows": "88026968",
+            "status": "loaded"
+          },
+          {
+            "market": "sz",
+            "table": "cancel",
+            "source_rows": "32673076",
+            "target_rows": "32673076",
+            "status": "loaded"
+          },
+          {
+            "market": "sz",
+            "table": "order",
+            "source_rows": "134627164",
+            "target_rows": "134627164",
+            "status": "loaded"
+          }
+        ],
+        "invalid": {},
+        "endpoints": {
+          "09:25": {
+            "available": 2882,
+            "common": 1939,
+            "auction": 467834,
+            "before": 467834,
+            "after": 467834,
+            "close": 80299109,
+            "l1_common": 80299109,
+            "close_equal_l1": 1939,
+            "max_common_continuous": 0,
+            "all_available_l1": 88020419,
+            "max_increment": 0
+          },
+          "09:35": {
+            "available": 2858,
+            "common": 1939,
+            "auction": 467834,
+            "before": 7751690,
+            "after": 7896952,
+            "close": 80299109,
+            "l1_common": 80299109,
+            "close_equal_l1": 1939,
+            "max_common_continuous": 63136,
+            "all_available_l1": 87933039,
+            "max_increment": 64459
+          },
+          "10:00": {
+            "available": 2733,
+            "common": 1939,
+            "auction": 467834,
+            "before": 23486861,
+            "after": 23557268,
+            "close": 80299109,
+            "l1_common": 80299109,
+            "close_equal_l1": 1939,
+            "max_common_continuous": 218297,
+            "all_available_l1": 87346671,
+            "max_increment": 218644
+          },
+          "10:30": {
+            "available": 2563,
+            "common": 1939,
+            "auction": 467834,
+            "before": 35450364,
+            "after": 35490217,
+            "close": 80299109,
+            "l1_common": 80299109,
+            "close_equal_l1": 1939,
+            "max_common_continuous": 430677,
+            "all_available_l1": 86017321,
+            "max_increment": 431349
+          },
+          "11:30": {
+            "available": 2699,
+            "common": 1939,
+            "auction": 467834,
+            "before": 49839812,
+            "after": 49952796,
+            "close": 80299109,
+            "l1_common": 80299109,
+            "close_equal_l1": 1939,
+            "max_common_continuous": 547474,
+            "all_available_l1": 86932744,
+            "max_increment": 548163
+          },
+          "14:00": {
+            "available": 2343,
+            "common": 1939,
+            "auction": 467834,
+            "before": 63993416,
+            "after": 64018794,
+            "close": 80299109,
+            "l1_common": 80299109,
+            "close_equal_l1": 1939,
+            "max_common_continuous": 613512,
+            "all_available_l1": 83769668,
+            "max_increment": 613611
+          },
+          "14:25": {
+            "available": 2453,
+            "common": 1939,
+            "auction": 467834,
+            "before": 68894333,
+            "after": 68923614,
+            "close": 80299109,
+            "l1_common": 80299109,
+            "close_equal_l1": 1939,
+            "max_common_continuous": 634506,
+            "all_available_l1": 85022300,
+            "max_increment": 634609
+          },
+          "14:57": {
+            "available": 2830,
+            "common": 1939,
+            "auction": 467834,
+            "before": 79586121,
+            "after": 80299109,
+            "close": 80299109,
+            "l1_common": 80299109,
+            "close_equal_l1": 1939,
+            "max_common_continuous": 705650,
+            "all_available_l1": 87759860,
+            "max_increment": 713961
+          },
+          "15:00": {
+            "available": 2882,
+            "common": 1939,
+            "auction": 467834,
+            "before": 80299109,
+            "after": 80299109,
+            "close": 80299109,
+            "l1_common": 80299109,
+            "close_equal_l1": 1939,
+            "max_common_continuous": 713961,
+            "all_available_l1": 88020419,
+            "max_increment": 713961
+          }
+        },
+        "snapshot_queries": {
+          "sql": 6,
+          "rows": 109644,
+          "bytes": 3983873,
+          "sql_work_seconds": 16.50082573853433
+        },
+        "metadata_queries": [
+          {
+            "query_count": 1,
+            "bytes_read": 61293,
+            "read_rows": 2888,
+            "retained_rows": 2888,
+            "stage": "preflight-universe",
+            "date": "2026-04-20",
+            "table": "snapshot",
+            "sql_sha256": "b59a4f7e720660c09fa772e160da25e9fc15304d49bc2f7d7a70b3ab064a2605",
+            "sql_lock_wait_seconds": 0.3343313131481409,
+            "call_seconds": 0.3669658452272415
+          },
+          {
+            "query_count": 1,
+            "bytes_read": 208,
+            "read_rows": 6,
+            "retained_rows": 6,
+            "stage": "preflight-ingest-manifest",
+            "date": "2026-04-20",
+            "table": "snapshot",
+            "sql_sha256": "f642eee83744b38a63b9ce96008d9066130a63afb2ec14f7ee802aeb0bede40c",
+            "sql_lock_wait_seconds": 0.00009646452963352203,
+            "call_seconds": 0.012603478506207466
+          }
+        ],
+        "seconds": 16.479063106700778
+      },
+      {
+        "date": "2026-05-14",
+        "l1_universe": 2890,
+        "l1_missing": 0,
+        "l1_traded": 2881,
+        "l1_trades": 105868756,
+        "sorted_universe_sha256": "14ba54492d0e8161d1d1589ea240df48f3b685715dbd9c85f9bb55bf72930a16",
+        "manifests": [
+          {
+            "market": "sz",
+            "table": "cancel",
+            "source_rows": "38657027",
+            "target_rows": "38657027",
+            "status": "loaded"
+          },
+          {
+            "market": "sz",
+            "table": "trade",
+            "source_rows": "105880866",
+            "target_rows": "105880866",
+            "status": "loaded"
+          },
+          {
+            "market": "sz",
+            "table": "order",
+            "source_rows": "159201188",
+            "target_rows": "159201188",
+            "status": "loaded"
+          }
+        ],
+        "invalid": {},
+        "endpoints": {
+          "09:25": {
+            "available": 2881,
+            "common": 2001,
+            "auction": 569824,
+            "before": 569824,
+            "after": 569824,
+            "close": 97458987,
+            "l1_common": 97458987,
+            "close_equal_l1": 2001,
+            "max_common_continuous": 0,
+            "all_available_l1": 105868756,
+            "max_increment": 0
+          },
+          "09:35": {
+            "available": 2865,
+            "common": 2001,
+            "auction": 569824,
+            "before": 9463435,
+            "after": 9643667,
+            "close": 97458987,
+            "l1_common": 97458987,
+            "close_equal_l1": 2001,
+            "max_common_continuous": 96054,
+            "all_available_l1": 105791194,
+            "max_increment": 97108
+          },
+          "10:00": {
+            "available": 2810,
+            "common": 2001,
+            "auction": 569824,
+            "before": 31503348,
+            "after": 31614099,
+            "close": 97458987,
+            "l1_common": 97458987,
+            "close_equal_l1": 2001,
+            "max_common_continuous": 337510,
+            "all_available_l1": 105544502,
+            "max_increment": 339477
+          },
+          "10:30": {
+            "available": 2661,
+            "common": 2001,
+            "auction": 569824,
+            "before": 45389360,
+            "after": 45458045,
+            "close": 97458987,
+            "l1_common": 97458987,
+            "close_equal_l1": 2001,
+            "max_common_continuous": 476679,
+            "all_available_l1": 104349300,
+            "max_increment": 477428
+          },
+          "11:30": {
+            "available": 2767,
+            "common": 2001,
+            "auction": 569824,
+            "before": 62711265,
+            "after": 62838314,
+            "close": 97458987,
+            "l1_common": 97458987,
+            "close_equal_l1": 2001,
+            "max_common_continuous": 614848,
+            "all_available_l1": 105037897,
+            "max_increment": 616548
+          },
+          "14:00": {
+            "available": 2358,
+            "common": 2001,
+            "auction": 569824,
+            "before": 77636584,
+            "after": 77663220,
+            "close": 97458987,
+            "l1_common": 97458987,
+            "close_equal_l1": 2001,
+            "max_common_continuous": 678945,
+            "all_available_l1": 101041090,
+            "max_increment": 678962
+          },
+          "14:25": {
+            "available": 2452,
+            "common": 2001,
+            "auction": 569824,
+            "before": 83522631,
+            "after": 83552823,
+            "close": 97458987,
+            "l1_common": 97458987,
+            "close_equal_l1": 2001,
+            "max_common_continuous": 683410,
+            "all_available_l1": 102187015,
+            "max_increment": 683431
+          },
+          "14:57": {
+            "available": 2837,
+            "common": 2001,
+            "auction": 569824,
+            "before": 96685820,
+            "after": 97458987,
+            "close": 97458987,
+            "l1_common": 97458987,
+            "close_equal_l1": 2001,
+            "max_common_continuous": 690409,
+            "all_available_l1": 105588080,
+            "max_increment": 691343
+          },
+          "15:00": {
+            "available": 2881,
+            "common": 2001,
+            "auction": 569824,
+            "before": 97458987,
+            "after": 97458987,
+            "close": 97458987,
+            "l1_common": 97458987,
+            "close_equal_l1": 2001,
+            "max_common_continuous": 691343,
+            "all_available_l1": 105868756,
+            "max_increment": 691343
+          }
+        },
+        "snapshot_queries": {
+          "sql": 6,
+          "rows": 111105,
+          "bytes": 4047316,
+          "sql_work_seconds": 14.345593797042966
+        },
+        "metadata_queries": [
+          {
+            "query_count": 1,
+            "bytes_read": 61871,
+            "read_rows": 2890,
+            "retained_rows": 2890,
+            "stage": "preflight-universe",
+            "date": "2026-05-14",
+            "table": "snapshot",
+            "sql_sha256": "01a96f1c769c64c36c6f5b28a2750b2df0f8972f204e64530a51a46efdfbf816",
+            "sql_lock_wait_seconds": 0.00009474530816078186,
+            "call_seconds": 0.023000696673989296
+          },
+          {
+            "query_count": 1,
+            "bytes_read": 210,
+            "read_rows": 6,
+            "retained_rows": 6,
+            "stage": "preflight-ingest-manifest",
+            "date": "2026-05-14",
+            "table": "snapshot",
+            "sql_sha256": "675516d17405ceac87115deb9c5fbda38f0e0319a55f807f98b33a365d9bb584",
+            "sql_lock_wait_seconds": 0.00009745173156261444,
+            "call_seconds": 0.01514066569507122
+          }
+        ],
+        "seconds": 15.219602387398481
+      },
+      {
+        "date": "2026-06-30",
+        "l1_universe": 2894,
+        "l1_missing": 0,
+        "l1_traded": 2889,
+        "l1_trades": 98108777,
+        "sorted_universe_sha256": "f0e3c51842d8ddd8bcc08a3eb57f2d435037795751fc55c23cd3b9ab375a452b",
+        "manifests": [
+          {
+            "market": "sz",
+            "table": "trade",
+            "source_rows": "98104626",
+            "target_rows": "98104626",
+            "status": "loaded"
+          },
+          {
+            "market": "sz",
+            "table": "cancel",
+            "source_rows": "40008028",
+            "target_rows": "40008028",
+            "status": "loaded"
+          },
+          {
+            "market": "sz",
+            "table": "order",
+            "source_rows": "153247052",
+            "target_rows": "153247052",
+            "status": "loaded"
+          }
+        ],
+        "invalid": {},
+        "endpoints": {
+          "09:25": {
+            "available": 2889,
+            "common": 2009,
+            "auction": 427913,
+            "before": 427913,
+            "after": 427913,
+            "close": 90617556,
+            "l1_common": 90617556,
+            "close_equal_l1": 2009,
+            "max_common_continuous": 0,
+            "all_available_l1": 98108777,
+            "max_increment": 0
+          },
+          "09:35": {
+            "available": 2860,
+            "common": 2009,
+            "auction": 427913,
+            "before": 8302542,
+            "after": 8469846,
+            "close": 90617556,
+            "l1_common": 90617556,
+            "close_equal_l1": 2009,
+            "max_common_continuous": 254002,
+            "all_available_l1": 97985471,
+            "max_increment": 257098
+          },
+          "10:00": {
+            "available": 2717,
+            "common": 2009,
+            "auction": 427913,
+            "before": 28160280,
+            "after": 28239940,
+            "close": 90617556,
+            "l1_common": 90617556,
+            "close_equal_l1": 2009,
+            "max_common_continuous": 811171,
+            "all_available_l1": 97151368,
+            "max_increment": 812559
+          },
+          "10:30": {
+            "available": 2650,
+            "common": 2009,
+            "auction": 427913,
+            "before": 40762072,
+            "after": 40835465,
+            "close": 90617556,
+            "l1_common": 90617556,
+            "close_equal_l1": 2009,
+            "max_common_continuous": 1041436,
+            "all_available_l1": 96510424,
+            "max_increment": 1041971
+          },
+          "11:30": {
+            "available": 2720,
+            "common": 2009,
+            "auction": 427913,
+            "before": 56170465,
+            "after": 56312469,
+            "close": 90617556,
+            "l1_common": 90617556,
+            "close_equal_l1": 2009,
+            "max_common_continuous": 1301116,
+            "all_available_l1": 96969055,
+            "max_increment": 1303243
+          },
+          "14:00": {
+            "available": 2435,
+            "common": 2009,
+            "auction": 427913,
+            "before": 72565988,
+            "after": 72596671,
+            "close": 90617556,
+            "l1_common": 90617556,
+            "close_equal_l1": 2009,
+            "max_common_continuous": 1619491,
+            "all_available_l1": 94620400,
+            "max_increment": 1620209
+          },
+          "14:25": {
+            "available": 2571,
+            "common": 2009,
+            "auction": 427913,
+            "before": 78295786,
+            "after": 78333709,
+            "close": 90617556,
+            "l1_common": 90617556,
+            "close_equal_l1": 2009,
+            "max_common_continuous": 1688696,
+            "all_available_l1": 95777909,
+            "max_increment": 1689242
+          },
+          "14:57": {
+            "available": 2783,
+            "common": 2009,
+            "auction": 427913,
+            "before": 89969302,
+            "after": 90617556,
+            "close": 90617556,
+            "l1_common": 90617556,
+            "close_equal_l1": 2009,
+            "max_common_continuous": 1887493,
+            "all_available_l1": 97499352,
+            "max_increment": 1904361
+          },
+          "15:00": {
+            "available": 2889,
+            "common": 2009,
+            "auction": 427913,
+            "before": 90617556,
+            "after": 90617556,
+            "close": 90617556,
+            "l1_common": 90617556,
+            "close_equal_l1": 2009,
+            "max_common_continuous": 1904361,
+            "all_available_l1": 98108777,
+            "max_increment": 1904361
+          }
+        },
+        "snapshot_queries": {
+          "sql": 6,
+          "rows": 111024,
+          "bytes": 4037419,
+          "sql_work_seconds": 4.401754913851619
+        },
+        "metadata_queries": [
+          {
+            "query_count": 1,
+            "bytes_read": 61637,
+            "read_rows": 2894,
+            "retained_rows": 2894,
+            "stage": "preflight-universe",
+            "date": "2026-06-30",
+            "table": "snapshot",
+            "sql_sha256": "e77087f50e2e40cf1e456df88ad71e53ae7df040823bae25f088822c3924d918",
+            "sql_lock_wait_seconds": 0.00011017546057701111,
+            "call_seconds": 0.01414458081126213
+          },
+          {
+            "query_count": 1,
+            "bytes_read": 208,
+            "read_rows": 6,
+            "retained_rows": 6,
+            "stage": "preflight-ingest-manifest",
+            "date": "2026-06-30",
+            "table": "snapshot",
+            "sql_sha256": "ae1fe0a83074dfa18f53042d851bee454b23fe4796f262a28415dee2ce71b219",
+            "sql_lock_wait_seconds": 0.00009797140955924988,
+            "call_seconds": 0.00925404578447342
+          }
+        ],
+        "seconds": 10.505483439192176
+      },
+      {
+        "date": "2026-07-17",
+        "l1_universe": 2892,
+        "l1_missing": 0,
+        "l1_traded": 2889,
+        "l1_trades": 99808318,
+        "sorted_universe_sha256": "229641c3b4ff8e33ac28d18d7a9627f8a6f56ff92c9b40c89c0f0b93c317567e",
+        "manifests": [
+          {
+            "market": "sz",
+            "table": "trade",
+            "source_rows": "99816692",
+            "target_rows": "99816692",
+            "status": "loaded"
+          },
+          {
+            "market": "sz",
+            "table": "order",
+            "source_rows": "154842991",
+            "target_rows": "154842991",
+            "status": "loaded"
+          },
+          {
+            "market": "sz",
+            "table": "cancel",
+            "source_rows": "40125914",
+            "target_rows": "40125914",
+            "status": "loaded"
+          }
+        ],
+        "invalid": {},
+        "endpoints": {
+          "09:25": {
+            "available": 2889,
+            "common": 2082,
+            "auction": 342988,
+            "before": 342988,
+            "after": 342988,
+            "close": 91871858,
+            "l1_common": 91871858,
+            "close_equal_l1": 2082,
+            "max_common_continuous": 0,
+            "all_available_l1": 99808318,
+            "max_increment": 0
+          },
+          "09:35": {
+            "available": 2859,
+            "common": 2082,
+            "auction": 342988,
+            "before": 7442241,
+            "after": 7618573,
+            "close": 91871858,
+            "l1_common": 91871858,
+            "close_equal_l1": 2082,
+            "max_common_continuous": 109849,
+            "all_available_l1": 99698515,
+            "max_increment": 112376
+          },
+          "10:00": {
+            "available": 2714,
+            "common": 2082,
+            "auction": 342988,
+            "before": 26102734,
+            "after": 26175234,
+            "close": 91871858,
+            "l1_common": 91871858,
+            "close_equal_l1": 2082,
+            "max_common_continuous": 342633,
+            "all_available_l1": 98623632,
+            "max_increment": 343683
+          },
+          "10:30": {
+            "available": 2631,
+            "common": 2082,
+            "auction": 342988,
+            "before": 37039143,
+            "after": 37078259,
+            "close": 91871858,
+            "l1_common": 91871858,
+            "close_equal_l1": 2082,
+            "max_common_continuous": 567357,
+            "all_available_l1": 97620230,
+            "max_increment": 567817
+          },
+          "11:30": {
+            "available": 2726,
+            "common": 2082,
+            "auction": 342988,
+            "before": 53761861,
+            "after": 53888950,
+            "close": 91871858,
+            "l1_common": 91871858,
+            "close_equal_l1": 2082,
+            "max_common_continuous": 740774,
+            "all_available_l1": 98374849,
+            "max_increment": 742591
+          },
+          "14:00": {
+            "available": 2639,
+            "common": 2082,
+            "auction": 342988,
+            "before": 73103739,
+            "after": 73143065,
+            "close": 91871858,
+            "l1_common": 91871858,
+            "close_equal_l1": 2082,
+            "max_common_continuous": 954496,
+            "all_available_l1": 97646152,
+            "max_increment": 954624
+          },
+          "14:25": {
+            "available": 2492,
+            "common": 2082,
+            "auction": 342988,
+            "before": 80765962,
+            "after": 80792992,
+            "close": 91871858,
+            "l1_common": 91871858,
+            "close_equal_l1": 2082,
+            "max_common_continuous": 1088299,
+            "all_available_l1": 96324329,
+            "max_increment": 1088711
+          },
+          "14:57": {
+            "available": 2820,
+            "common": 2082,
+            "auction": 342988,
+            "before": 91400886,
+            "after": 91871858,
+            "close": 91871858,
+            "l1_common": 91871858,
+            "close_equal_l1": 2082,
+            "max_common_continuous": 1295073,
+            "all_available_l1": 99306989,
+            "max_increment": 1302541
+          },
+          "15:00": {
+            "available": 2889,
+            "common": 2082,
+            "auction": 342988,
+            "before": 91871858,
+            "after": 91871858,
+            "close": 91871858,
+            "l1_common": 91871858,
+            "close_equal_l1": 2082,
+            "max_common_continuous": 1302541,
+            "all_available_l1": 99808318,
+            "max_increment": 1302541
+          }
+        },
+        "snapshot_queries": {
+          "sql": 6,
+          "rows": 111645,
+          "bytes": 4064793,
+          "sql_work_seconds": 14.199146019294858
+        },
+        "metadata_queries": [
+          {
+            "query_count": 1,
+            "bytes_read": 61972,
+            "read_rows": 2892,
+            "retained_rows": 2892,
+            "stage": "preflight-universe",
+            "date": "2026-07-17",
+            "table": "snapshot",
+            "sql_sha256": "523e85a68ae570b37e3bf4237b88f7abfc0a443c428855c1cc89ab404ff9b97b",
+            "sql_lock_wait_seconds": 0.00012945570051670074,
+            "call_seconds": 0.024161046370863914
+          },
+          {
+            "query_count": 1,
+            "bytes_read": 210,
+            "read_rows": 6,
+            "retained_rows": 6,
+            "stage": "preflight-ingest-manifest",
+            "date": "2026-07-17",
+            "table": "snapshot",
+            "sql_sha256": "7cb60eb20919f4a843086dd04dc8b7d743082aa7ad343898db5ea71ab30345e4",
+            "sql_lock_wait_seconds": 0.00009975209832191467,
+            "call_seconds": 0.014717873185873032
+          }
+        ],
+        "seconds": 15.36000462807715
+      },
+      {
+        "date": "2026-07-02",
+        "l1_universe": 2895,
+        "l1_missing": 0,
+        "l1_traded": 2890,
+        "l1_trades": 109999605,
+        "sorted_universe_sha256": "49f4b0cf2fa7f4ad4f55445846e88ea326d5dca8a239817d974eb05af867866a",
+        "manifests": [
+          {
+            "market": "sz",
+            "table": "trade",
+            "source_rows": "110010772",
+            "target_rows": "110010772",
+            "status": "loaded"
+          },
+          {
+            "market": "sz",
+            "table": "cancel",
+            "source_rows": "43955603",
+            "target_rows": "43955603",
+            "status": "loaded"
+          },
+          {
+            "market": "sz",
+            "table": "order",
+            "source_rows": "169979352",
+            "target_rows": "169979352",
+            "status": "loaded"
+          }
+        ],
+        "invalid": {},
+        "endpoints": {
+          "09:25": {
+            "available": 2890,
+            "common": 2001,
+            "auction": 620162,
+            "before": 620162,
+            "after": 620162,
+            "close": 99592428,
+            "l1_common": 99592428,
+            "close_equal_l1": 2001,
+            "max_common_continuous": 0,
+            "all_available_l1": 109999605,
+            "max_increment": 0
+          },
+          "09:35": {
+            "available": 2874,
+            "common": 2001,
+            "auction": 620162,
+            "before": 11016224,
+            "after": 11210815,
+            "close": 99592428,
+            "l1_common": 99592428,
+            "close_equal_l1": 2001,
+            "max_common_continuous": 307118,
+            "all_available_l1": 107758724,
+            "max_increment": 312378
+          },
+          "10:00": {
+            "available": 2779,
+            "common": 2001,
+            "auction": 620162,
+            "before": 31724338,
+            "after": 31798655,
+            "close": 99592428,
+            "l1_common": 99592428,
+            "close_equal_l1": 2001,
+            "max_common_continuous": 659113,
+            "all_available_l1": 109337507,
+            "max_increment": 660638
+          },
+          "10:30": {
+            "available": 2637,
+            "common": 2001,
+            "auction": 620162,
+            "before": 45130395,
+            "after": 45209377,
+            "close": 99592428,
+            "l1_common": 99592428,
+            "close_equal_l1": 2001,
+            "max_common_continuous": 832041,
+            "all_available_l1": 108291732,
+            "max_increment": 832416
+          },
+          "11:30": {
+            "available": 2655,
+            "common": 2001,
+            "auction": 620162,
+            "before": 61874605,
+            "after": 61996386,
+            "close": 99592428,
+            "l1_common": 99592428,
+            "close_equal_l1": 2001,
+            "max_common_continuous": 1337171,
+            "all_available_l1": 108141806,
+            "max_increment": 1344973
+          },
+          "14:00": {
+            "available": 2501,
+            "common": 2001,
+            "auction": 620162,
+            "before": 78788464,
+            "after": 78833734,
+            "close": 99592428,
+            "l1_common": 99592428,
+            "close_equal_l1": 2001,
+            "max_common_continuous": 1921383,
+            "all_available_l1": 106814577,
+            "max_increment": 1922087
+          },
+          "14:25": {
+            "available": 2483,
+            "common": 2001,
+            "auction": 620162,
+            "before": 85285485,
+            "after": 85330451,
+            "close": 99592428,
+            "l1_common": 99592428,
+            "close_equal_l1": 2001,
+            "max_common_continuous": 2013976,
+            "all_available_l1": 106558777,
+            "max_increment": 2014585
+          },
+          "14:57": {
+            "available": 2820,
+            "common": 2001,
+            "auction": 620162,
+            "before": 99015259,
+            "after": 99592428,
+            "close": 99592428,
+            "l1_common": 99592428,
+            "close_equal_l1": 2001,
+            "max_common_continuous": 2222279,
+            "all_available_l1": 109501465,
+            "max_increment": 2243982
+          },
+          "15:00": {
+            "available": 2890,
+            "common": 2001,
+            "auction": 620162,
+            "before": 99592428,
+            "after": 99592428,
+            "close": 99592428,
+            "l1_common": 99592428,
+            "close_equal_l1": 2001,
+            "max_common_continuous": 2243982,
+            "all_available_l1": 109999605,
+            "max_increment": 2243982
+          }
+        },
+        "snapshot_queries": {
+          "sql": 6,
+          "rows": 111104,
+          "bytes": 4048588,
+          "sql_work_seconds": 21.07561667636037
+        },
+        "metadata_queries": [
+          {
+            "query_count": 1,
+            "bytes_read": 61982,
+            "read_rows": 2895,
+            "retained_rows": 2895,
+            "stage": "preflight-universe",
+            "date": "2026-07-02",
+            "table": "snapshot",
+            "sql_sha256": "54c46e61f0d3dbb54b637f14d9e6ad87368870dfb95ebdc247e88ec6c46e05b7",
+            "sql_lock_wait_seconds": 0.00009476207196712494,
+            "call_seconds": 0.01896071434020996
+          },
+          {
+            "query_count": 1,
+            "bytes_read": 212,
+            "read_rows": 6,
+            "retained_rows": 6,
+            "stage": "preflight-ingest-manifest",
+            "date": "2026-07-02",
+            "table": "snapshot",
+            "sql_sha256": "8f6307e1641474fc153fe67eb4b445beeab82ea1b695a80769427b6f4c0123e2",
+            "sql_lock_wait_seconds": 0.00006243214011192322,
+            "call_seconds": 0.011029832065105438
+          }
+        ],
+        "seconds": 18.465891743078828
+      }
+    ]
+  },
+  "event_read": {
+    "revision": "1b3437fc6217d91788978a98ff2ac6e0d47ff7ea",
+    "host": "dataserver-2",
+    "account": "wangly",
+    "dates": [
+      {
+        "date": "2024-07-02",
+        "seconds": 47.809561502188444,
+        "stocks": [
+          {
+            "code": "000001",
+            "status": "observed",
+            "rows": [
+              {
+                "end": "09:35",
+                "counts": {
+                  "order": 6375,
+                  "trade": 3231,
+                  "cancel": 1187
+                },
+                "cancel_submit_1s": 33677
+              },
+              {
+                "end": "10:00",
+                "counts": {
+                  "order": 25838,
+                  "trade": 15826,
+                  "cancel": 5202
+                },
+                "cancel_submit_1s": 78699
+              },
+              {
+                "end": "10:30",
+                "counts": {
+                  "order": 41001,
+                  "trade": 26074,
+                  "cancel": 8426
+                },
+                "cancel_submit_1s": 114760
+              },
+              {
+                "end": "11:30",
+                "counts": {
+                  "order": 56019,
+                  "trade": 36058,
+                  "cancel": 12510
+                },
+                "cancel_submit_1s": 143677
+              },
+              {
+                "end": "13:00",
+                "counts": {
+                  "order": 56019,
+                  "trade": 36058,
+                  "cancel": 12510
+                },
+                "cancel_submit_1s": 143677
+              },
+              {
+                "end": "14:00",
+                "counts": {
+                  "order": 70653,
+                  "trade": 45330,
+                  "cancel": 16729
+                },
+                "cancel_submit_1s": 197434
+              },
+              {
+                "end": "14:25",
+                "counts": {
+                  "order": 75969,
+                  "trade": 49166,
+                  "cancel": 18259
+                },
+                "cancel_submit_1s": 201851
+              },
+              {
+                "end": "14:57",
+                "counts": {
+                  "order": 86295,
+                  "trade": 56861,
+                  "cancel": 21866
+                },
+                "cancel_submit_1s": 216402
+              },
+              {
+                "end": "15:00",
+                "counts": {
+                  "order": 86295,
+                  "trade": 56861,
+                  "cancel": 21866
+                },
+                "cancel_submit_1s": 216402
+              }
+            ],
+            "phases": {
+              "before_open": {
+                "order": 5581,
+                "cancel": 646,
+                "trade": 500
+              },
+              "lunch": {},
+              "closing": {
+                "order": 489,
+                "trade": 314
+              }
+            },
+            "duplicates": 0,
+            "unknown_cancel_origin": 0
+          },
+          {
+            "code": "300941",
+            "status": "observed",
+            "rows": [
+              {
+                "end": "09:35",
+                "counts": {
+                  "order": 5622,
+                  "trade": 3610,
+                  "cancel": 919
+                },
+                "cancel_submit_1s": 12331
+              },
+              {
+                "end": "10:00",
+                "counts": {
+                  "order": 21444,
+                  "trade": 14562,
+                  "cancel": 4488
+                },
+                "cancel_submit_1s": 43141
+              },
+              {
+                "end": "10:30",
+                "counts": {
+                  "order": 31768,
+                  "trade": 21309,
+                  "cancel": 7591
+                },
+                "cancel_submit_1s": 62004
+              },
+              {
+                "end": "11:30",
+                "counts": {
+                  "order": 36562,
+                  "trade": 24165,
+                  "cancel": 9199
+                },
+                "cancel_submit_1s": 63599
+              },
+              {
+                "end": "13:00",
+                "counts": {
+                  "order": 36562,
+                  "trade": 24165,
+                  "cancel": 9199
+                },
+                "cancel_submit_1s": 63599
+              },
+              {
+                "end": "14:00",
+                "counts": {
+                  "order": 40411,
+                  "trade": 26715,
+                  "cancel": 10442
+                },
+                "cancel_submit_1s": 66721
+              },
+              {
+                "end": "14:25",
+                "counts": {
+                  "order": 41675,
+                  "trade": 27583,
+                  "cancel": 10897
+                },
+                "cancel_submit_1s": 66980
+              },
+              {
+                "end": "14:57",
+                "counts": {
+                  "order": 45090,
+                  "trade": 30026,
+                  "cancel": 11991
+                },
+                "cancel_submit_1s": 68207
+              },
+              {
+                "end": "15:00",
+                "counts": {
+                  "order": 45090,
+                  "trade": 30026,
+                  "cancel": 11991
+                },
+                "cancel_submit_1s": 68207
+              }
+            ],
+            "phases": {
+              "before_open": {
+                "order": 473,
+                "trade": 78,
+                "cancel": 9
+              },
+              "lunch": {},
+              "closing": {
+                "order": 348,
+                "trade": 272
+              }
+            },
+            "duplicates": 0,
+            "unknown_cancel_origin": 0
+          }
+        ],
+        "queries": {
+          "query_count": 6,
+          "read_rows": 260839,
+          "bytes_read": 13354028
+        }
+      },
+      {
+        "date": "2026-06-30",
+        "seconds": 1.3989333100616932,
+        "stocks": [
+          {
+            "code": "000001",
+            "status": "observed",
+            "rows": [
+              {
+                "end": "09:35",
+                "counts": {
+                  "order": 5828,
+                  "trade": 3005,
+                  "cancel": 1211
+                },
+                "cancel_submit_1s": 34448
+              },
+              {
+                "end": "10:00",
+                "counts": {
+                  "order": 28126,
+                  "trade": 17853,
+                  "cancel": 5547
+                },
+                "cancel_submit_1s": 120012
+              },
+              {
+                "end": "10:30",
+                "counts": {
+                  "order": 49440,
+                  "trade": 33276,
+                  "cancel": 9607
+                },
+                "cancel_submit_1s": 169409
+              },
+              {
+                "end": "11:30",
+                "counts": {
+                  "order": 83061,
+                  "trade": 57983,
+                  "cancel": 16441
+                },
+                "cancel_submit_1s": 301293
+              },
+              {
+                "end": "13:00",
+                "counts": {
+                  "order": 83061,
+                  "trade": 57983,
+                  "cancel": 16441
+                },
+                "cancel_submit_1s": 301293
+              },
+              {
+                "end": "14:00",
+                "counts": {
+                  "order": 106419,
+                  "trade": 76300,
+                  "cancel": 20722
+                },
+                "cancel_submit_1s": 381868
+              },
+              {
+                "end": "14:25",
+                "counts": {
+                  "order": 117712,
+                  "trade": 86029,
+                  "cancel": 22475
+                },
+                "cancel_submit_1s": 390305
+              },
+              {
+                "end": "14:57",
+                "counts": {
+                  "order": 134473,
+                  "trade": 99197,
+                  "cancel": 26786
+                },
+                "cancel_submit_1s": 421230
+              },
+              {
+                "end": "15:00",
+                "counts": {
+                  "order": 134473,
+                  "trade": 99197,
+                  "cancel": 26786
+                },
+                "cancel_submit_1s": 421230
+              }
+            ],
+            "phases": {
+              "before_open": {
+                "order": 5474,
+                "cancel": 1184,
+                "trade": 235
+              },
+              "lunch": {},
+              "closing": {
+                "trade": 872,
+                "order": 680
+              }
+            },
+            "duplicates": 0,
+            "unknown_cancel_origin": 0
+          },
+          {
+            "code": "300941",
+            "status": "observed",
+            "rows": [
+              {
+                "end": "09:35",
+                "counts": {
+                  "order": 1156,
+                  "trade": 615,
+                  "cancel": 342
+                },
+                "cancel_submit_1s": 715
+              },
+              {
+                "end": "10:00",
+                "counts": {
+                  "order": 4031,
+                  "trade": 1932,
+                  "cancel": 1591
+                },
+                "cancel_submit_1s": 3585
+              },
+              {
+                "end": "10:30",
+                "counts": {
+                  "order": 6060,
+                  "trade": 2714,
+                  "cancel": 2664
+                },
+                "cancel_submit_1s": 6847
+              },
+              {
+                "end": "11:30",
+                "counts": {
+                  "order": 8525,
+                  "trade": 3849,
+                  "cancel": 3770
+                },
+                "cancel_submit_1s": 8111
+              },
+              {
+                "end": "13:00",
+                "counts": {
+                  "order": 8525,
+                  "trade": 3849,
+                  "cancel": 3770
+                },
+                "cancel_submit_1s": 8111
+              },
+              {
+                "end": "14:00",
+                "counts": {
+                  "order": 11376,
+                  "cancel": 5147,
+                  "trade": 5094
+                },
+                "cancel_submit_1s": 9830
+              },
+              {
+                "end": "14:25",
+                "counts": {
+                  "order": 12193,
+                  "cancel": 5482,
+                  "trade": 5474
+                },
+                "cancel_submit_1s": 9998
+              },
+              {
+                "end": "14:57",
+                "counts": {
+                  "order": 13920,
+                  "trade": 6607,
+                  "cancel": 5974
+                },
+                "cancel_submit_1s": 10901
+              },
+              {
+                "end": "15:00",
+                "counts": {
+                  "order": 13920,
+                  "trade": 6607,
+                  "cancel": 5974
+                },
+                "cancel_submit_1s": 10901
+              }
+            ],
+            "phases": {
+              "before_open": {
+                "order": 146,
+                "trade": 15,
+                "cancel": 1
+              },
+              "lunch": {},
+              "closing": {
+                "order": 49,
+                "trade": 38
+              }
+            },
+            "duplicates": 0,
+            "unknown_cancel_origin": 0
+          }
+        ],
+        "queries": {
+          "query_count": 6,
+          "read_rows": 295651,
+          "bytes_read": 15231180
+        }
+      },
+      {
+        "date": "2026-07-17",
+        "seconds": 5.412979036569595,
+        "stocks": [
+          {
+            "code": "000001",
+            "status": "observed",
+            "rows": [
+              {
+                "end": "09:35",
+                "counts": {
+                  "order": 8261,
+                  "trade": 4813,
+                  "cancel": 1501
+                },
+                "cancel_submit_1s": 35476
+              },
+              {
+                "end": "10:00",
+                "counts": {
+                  "order": 27686,
+                  "trade": 17571,
+                  "cancel": 5004
+                },
+                "cancel_submit_1s": 135104
+              },
+              {
+                "end": "10:30",
+                "counts": {
+                  "order": 41124,
+                  "trade": 27203,
+                  "cancel": 7959
+                },
+                "cancel_submit_1s": 156436
+              },
+              {
+                "end": "11:30",
+                "counts": {
+                  "order": 66277,
+                  "trade": 43533,
+                  "cancel": 15439
+                },
+                "cancel_submit_1s": 598985
+              },
+              {
+                "end": "13:00",
+                "counts": {
+                  "order": 66277,
+                  "trade": 43533,
+                  "cancel": 15439
+                },
+                "cancel_submit_1s": 598985
+              },
+              {
+                "end": "14:00",
+                "counts": {
+                  "order": 95343,
+                  "trade": 65598,
+                  "cancel": 21158
+                },
+                "cancel_submit_1s": 646155
+              },
+              {
+                "end": "14:25",
+                "counts": {
+                  "order": 110815,
+                  "trade": 76386,
+                  "cancel": 25974
+                },
+                "cancel_submit_1s": 953090
+              },
+              {
+                "end": "14:57",
+                "counts": {
+                  "order": 132661,
+                  "trade": 94112,
+                  "cancel": 30603
+                },
+                "cancel_submit_1s": 996523
+              },
+              {
+                "end": "15:00",
+                "counts": {
+                  "order": 132661,
+                  "trade": 94112,
+                  "cancel": 30603
+                },
+                "cancel_submit_1s": 996523
+              }
+            ],
+            "phases": {
+              "before_open": {
+                "order": 5834,
+                "cancel": 1292,
+                "trade": 173
+              },
+              "lunch": {},
+              "closing": {
+                "order": 389,
+                "trade": 281
+              }
+            },
+            "duplicates": 0,
+            "unknown_cancel_origin": 0
+          },
+          {
+            "code": "300941",
+            "status": "observed",
+            "rows": [
+              {
+                "end": "09:35",
+                "counts": {
+                  "order": 1818,
+                  "trade": 927,
+                  "cancel": 579
+                },
+                "cancel_submit_1s": 2885
+              },
+              {
+                "end": "10:00",
+                "counts": {
+                  "order": 6045,
+                  "trade": 3498,
+                  "cancel": 1624
+                },
+                "cancel_submit_1s": 5574
+              },
+              {
+                "end": "10:30",
+                "counts": {
+                  "order": 8251,
+                  "trade": 4694,
+                  "cancel": 2472
+                },
+                "cancel_submit_1s": 6884
+              },
+              {
+                "end": "11:30",
+                "counts": {
+                  "order": 10658,
+                  "trade": 6120,
+                  "cancel": 3189
+                },
+                "cancel_submit_1s": 7449
+              },
+              {
+                "end": "13:00",
+                "counts": {
+                  "order": 10658,
+                  "trade": 6120,
+                  "cancel": 3189
+                },
+                "cancel_submit_1s": 7449
+              },
+              {
+                "end": "14:00",
+                "counts": {
+                  "order": 14004,
+                  "trade": 8066,
+                  "cancel": 4255
+                },
+                "cancel_submit_1s": 8795
+              },
+              {
+                "end": "14:25",
+                "counts": {
+                  "order": 15864,
+                  "trade": 9145,
+                  "cancel": 4879
+                },
+                "cancel_submit_1s": 9743
+              },
+              {
+                "end": "14:57",
+                "counts": {
+                  "order": 18494,
+                  "trade": 10782,
+                  "cancel": 5681
+                },
+                "cancel_submit_1s": 11131
+              },
+              {
+                "end": "15:00",
+                "counts": {
+                  "order": 18494,
+                  "trade": 10782,
+                  "cancel": 5681
+                },
+                "cancel_submit_1s": 11131
+              }
+            ],
+            "phases": {
+              "before_open": {
+                "order": 135,
+                "trade": 17
+              },
+              "lunch": {},
+              "closing": {
+                "order": 47,
+                "trade": 36
+              }
+            },
+            "duplicates": 0,
+            "unknown_cancel_origin": 0
+          }
+        ],
+        "queries": {
+          "query_count": 6,
+          "read_rows": 300537,
+          "bytes_read": 15494638
+        }
+      }
+    ]
+  },
+  "structural_native_reads": [
+    {
+      "path": "/home/wangly/hdd-store/outputs/sirui/corrected-replay-344-recalibration-20261020/structural-601-v7-r01/run_summary.json",
+      "sha256": "d25849c657c51a88283d61692bd685d5468f4a32d5acb363f7abcdc54a19aa04",
+      "fields": {
+        "daily_wall_seconds": {
+          "count": 601,
+          "max": 2925.2234279178083,
+          "mean": 75.854111907108,
+          "min": 38.08431785181165,
+          "p50": 62.69060569629073,
+          "p90": 93.60294542834163,
+          "p95": 116.40604876540601
+        },
+        "stock_days": 1719612,
+        "rows": {
+          "cancel": 1209609065,
+          "events": 12060104372,
+          "order": 7098567863,
+          "trade": 3751927444
+        },
+        "status": "complete",
+        "reused_dates": [],
+        "completed_date_count": 601,
+        "schema_version": "open5m-structural-calibration-selected-run-summary-v1"
+      },
+      "keys": [
+        "authorized_date_count",
+        "business_command_wall_seconds",
+        "business_exit_code",
+        "business_revision",
+        "calibration_scope",
+        "completed_date_count",
+        "completed_dates",
+        "cutoff_truncated_blocks",
+        "cutoff_unpublished_quantity",
+        "daily_wall_seconds",
+        "data_source_gap_stock_days",
+        "evidence_stock_days",
+        "excluded_stages",
+        "future_information_read",
+        "month_counts",
+        "no_evidence_stock_days",
+        "peak_day_rss_bytes",
+        "peak_parent_rss_bytes",
+        "published_pack_bytes",
+        "retry_dates",
+        "retry_records",
+        "return_labels_read",
+        "reused_dates",
+        "rows",
+        "schema_version",
+        "scratch_inventory",
+        "scratch_orphan_files",
+        "scratch_peak_bytes",
+        "selected_dates_sha256",
+        "status",
+        "stock_days",
+        "synthetic_data_used",
+        "year_counts"
+      ]
+    },
+    {
+      "path": "/home/wangly/hdd-store/outputs/sirui/corrected-replay-344-recalibration-20261020/structural-601-v7-r01/STRUCTURAL_COLLECTION_COMPLETE.json",
+      "sha256": "44e7b5389846fbcfd00e5b3f7038c02eceff1c54257346eb2d75002bfb9ee601",
+      "fields": {
+        "date_count": 601,
+        "status": "complete"
+      },
+      "keys": [
+        "acceptance",
+        "bundle_sha256",
+        "date_count",
+        "revision",
+        "status"
+      ]
+    }
+  ]
+}

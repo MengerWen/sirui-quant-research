@@ -1,0 +1,126 @@
+{
+  "sources": {
+    "opening": {
+      "path": "reports/2026-11/2026-11-21-szse344-n02-evidence/workload-shape.csv",
+      "sha256": "0c4541c024fa2b3358038bfed8156dc4e491714446755b0197ed040a0970b917"
+    },
+    "calendar": {
+      "path": "reports/2026-11/2026-11-01-szse-incremental-completion-evidence/result-collection-final.json",
+      "sha256": "3837fdfe461bf053eeb1f59d6aef8f6e2d550dfe3c11aac2875cd802b11549f6"
+    },
+    "early_l1": {
+      "path": "reports/2026-10/2026-10-08-market-layer-precheck-evidence/szse_market_daily.tsv",
+      "sha256": "0a6ddecd67abfde5cb17fa0d557ef8da2f68628a2cd18af5c701b4156a2c36b0"
+    },
+    "late_l1": {
+      "path": "reports/2026-11/2026-11-01-szse-incremental-production-evidence/workload-capacity-r01.json",
+      "sha256": "3267be08e49250e52e3cc9cc89c1fb98a7a46c691e5fec38b1c20e68e0be166a"
+    },
+    "new": {
+      "path": "reports/2026-11/2026-11-22-szse344-n02-p1-quote-sweep-evidence.json",
+      "sha256": "336e4b83899594a18acfe1d3fed7650431d60f8819ae51fa33bcb4c6382ff6c2"
+    },
+    "old": {
+      "path": "reports/2026-11/2026-11-22-szse344-n02-p1-candidate-reduction-evidence.json",
+      "sha256": "efce2f403e972adc3288ddbf663682bf462f2bfff1a165c260c60956b27c2106"
+    },
+    "structure_v8": {
+      "path": "reports/2026-10/2026-10-26-factor-computation-evidence/z2-final-delivery-audit.json",
+      "sha256": "e6b88456f7e9b81bd9e0cce1c6cc7d611f621cb8977598a5ef064b9947e65fe1"
+    },
+    "v8_overlap": {
+      "path": "reports/2026-10/2026-10-26-factor-computation-evidence/z2-pipeline-benchmark-r01-result.json",
+      "sha256": "e9340ac790cd22f5825a0e2fb77299460359117ff9f5c70c18444e88ada7b8e2"
+    },
+    "f40_finalize": {
+      "path": "reports/2026-10/2026-10-24-f40-full-period-evidence/finalization-guard.json",
+      "sha256": "fe16e61248504f6f9ec7554dd1797795022b8d4b1daaddb4c6e358105d8dc556"
+    },
+    "kernel_finish": {
+      "path": "reports/2026-10/2026-10-22-kernel-601-v7-complete-evidence/formal-r01/business-complete.json",
+      "sha256": "688a3f09007d2df1c5579a9a6845cfc77f617a90e0e65ee9d7094bcdbeb882d2"
+    },
+    "receipts": {
+      "path": "reports/2026-11/2026-11-23-szse-intraday-workload-preflight-evidence/read-receipts.json",
+      "sha256": "498736fb0bab775ad0a46277f18d52a77616257d17fdb4d1de06760bb596f133"
+    },
+    "manifest": {
+      "path": "reports/2026-11/2026-11-23-szse-intraday-workload-preflight-evidence/manifest-counts.csv",
+      "sha256": "8768ebaf0b685318014157ffc95b1ba1c472d333d4a22062d5b1278ff727f739"
+    }
+  },
+  "source_hash_line_endings": "LF",
+  "calibration_stage_o5_hours": {
+    "kernel_observe": 10.192621207222222,
+    "kernel_reduce": 0.07047734916666666,
+    "structure_v7": 12.663422571158865,
+    "structure_reduce": 0.4595122222222222,
+    "structure_v8_extra": 7.662848980456792,
+    "structural_delivery": 0.0033983333333333335,
+    "f40_episode": 0.3439055555555555,
+    "f40_anchor": 2.4574222222222226,
+    "f40_cost": 2.717855555555556,
+    "f40_match": 4.567880555555555,
+    "f40_finalize": 0.8498159760867969
+  },
+  "timing_parameters": {
+    "40ce5c029": {
+      "point": 4.670745501258702,
+      "conservative": 5.558221389803338,
+      "fixed": 0.8343086725679117,
+      "tail": 0.7467568390665175,
+      "publish": 0.39590664024102606
+    },
+    "1e202ef4a": {
+      "point": 4.764436267146115,
+      "conservative": 5.769393780527423,
+      "fixed": 0.9636749857582052,
+      "tail": 0.7532230091644188,
+      "publish": 0.388084556177362
+    }
+  },
+  "io_o5_parameters": {
+    "io_point_h": 1.7462869748495662,
+    "io_slower_h": 2.2676732699989257,
+    "shared_state_proxy_h": 0.11351223880528472,
+    "historical_f40_extra_clock_h": 3.8095090240243135
+  },
+  "prediction_parameters": {
+    "forecast_sha256": "7931973b5283c70493e7c3c40a7930f36d9093da1611128d41ab36b956931b20",
+    "uniform_factor": 1.0217582973972676,
+    "ordinary_ready_factor": 1.0114323888050931,
+    "extreme_bbo_factor": 0.7741764087925658,
+    "diagnostics": {
+      "row": {
+        "represented_days": 682,
+        "conditional_signed_error_hours": -0.09133897833526135,
+        "conditional_absolute_error_hours": 0.10714546028472897,
+        "pooled_mae_seconds": 4.085110717763504,
+        "pooled_mape": 0.05678970402266795,
+        "predicted_guard_seconds": 326.82719683647156
+      },
+      "uniform": {
+        "represented_days": 682,
+        "conditional_signed_error_hours": 0.007353115930395037,
+        "conditional_absolute_error_hours": 0.12348603664701298,
+        "pooled_mae_seconds": 3.9985184109737855,
+        "pooled_mape": 0.056272182940969834,
+        "predicted_guard_seconds": 333.89487056186
+      },
+      "stage": {
+        "represented_days": 682,
+        "conditional_signed_error_hours": -0.21795945546238238,
+        "conditional_absolute_error_hours": 0.26222225772677565,
+        "pooled_mae_seconds": 6.37939419026692,
+        "pooled_mape": 0.09049622788669844,
+        "predicted_guard_seconds": 307.2291013743875
+      }
+    }
+  },
+  "continuous_and_preopen_share": {
+    "order": 0.995556818131378,
+    "trade": 0.9939650351512569,
+    "cancel": 1.0
+  },
+  "calibration_v8_o5_overlap_credit_hours": 0.49860819086536523
+}
