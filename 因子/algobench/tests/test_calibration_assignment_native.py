@@ -73,7 +73,8 @@ def test_large_ordered_f40_batch_preserves_candidate_output(native, monkeypatch)
         np.testing.assert_array_equal(new, old)
 
 
-def test_ordered_f40_features_preserve_every_tile_and_rounded_boundary(native, monkeypatch):
+@pytest.mark.parametrize('finite_columns', [True, False])
+def test_ordered_f40_features_preserve_every_tile_and_rounded_boundary(native, monkeypatch, finite_columns):
     from algobench import formal_calibration_assignment_native as assignment
     from algobench import formal_f40_candidates as candidates
     from algobench.formal_structural_calibration import StructuralCalibrationParameters
@@ -87,7 +88,8 @@ def test_ordered_f40_features_preserve_every_tile_and_rounded_boundary(native, m
     index = dict(sequence=sequences, price=rng.uniform(90., 110., size),
                  quantity=rng.uniform(1., 200., size), order_id=np.arange(size, dtype=float),
                  timestamp_ns=np.arange(size, dtype=np.int64) * 10_043)
-    index["quantity"][70] = np.inf
+    if not finite_columns:
+        index["quantity"][70] = np.inf
     starts = np.array([0, 2, 1, 38, 140, 301, 402], np.int64)
     stops = np.array([250, 24, 390, 296, 310, 402, 476], np.int64)
     end_sequences = offset + np.array([133, 1, 256, 297, 80, 380, 480], np.int64)
@@ -98,6 +100,9 @@ def test_ordered_f40_features_preserve_every_tile_and_rounded_boundary(native, m
     assert len(expected) > 2 and any(batch[3] for batch in expected)
     monkeypatch.setattr(assignment, "load_calibration_assignment", lambda _: native)
     monkeypatch.setattr(candidates, "_linear_features", lambda *args: pytest.fail("ordered native cursor bypassed"))
+    alternate = ('pair_f40_ordered_linear_features' if finite_columns
+                 else 'pair_f40_finite_ordered_linear_features')
+    monkeypatch.setattr(native.library, alternate, lambda *args: pytest.fail("wrong ordered cursor"))
     with assignment.calibration_assignment_execution("ordered-native-fixture"):
         actual = list(candidates.linear_candidate_blocks(*args, max_pairs=157))
     for candidate, reference in zip(actual, expected, strict=True):

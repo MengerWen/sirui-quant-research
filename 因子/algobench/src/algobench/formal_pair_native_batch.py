@@ -208,13 +208,15 @@ def bbo_range_query(roots, lower, upper, left, right, first_group, last_group, m
 def f40_linear_features(starts, stops, episode, order, count, sequence, price, quantity, order_id,
         end_sequence, episode_price, consumed, timestamp, end_timestamp, raw_units,
         event_limit, price_limit, envelope_price, ratio_upper, ratio_lower,
-        theta_wall, theta_event, theta_price, theta_qty, best_only, score_floor, *, ordered_assignment=None):
+        theta_wall, theta_event, theta_price, theta_qty, best_only, score_floor, *,
+        ordered_assignment=None, finite_columns=False):
     if ordered_assignment is None:
         native = current_native_library()
         kernel = native.library.pair_f40_linear_features
     else:
         native = ordered_assignment
-        kernel = native.library.pair_f40_ordered_linear_features
+        kernel = (native.library.pair_f40_finite_ordered_linear_features if finite_columns
+                  else native.library.pair_f40_ordered_linear_features)
     integers = [_array(value, np.int64) for value in (starts, stops, end_sequence, timestamp, end_timestamp)]
     floating = [_array(value, np.float64) for value in (sequence, price, quantity, order_id, episode_price, consumed)]
     parameters = np.asarray((raw_units, event_limit, price_limit, envelope_price, ratio_upper, ratio_lower,

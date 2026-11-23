@@ -4665,6 +4665,13 @@ int pair_f40_ordered_linear_features(std::int64_t episode, std::int64_t order, s
         episodes, orders, bases, ratios, counts);
 }
 
+int pair_f40_finite_ordered_linear_features(std::int64_t episode, std::int64_t order, std::int64_t count,
+    const std::int64_t* const* integers, const double* const* values, const double* p, std::int64_t best_only,
+    std::int64_t* episodes, std::int64_t* orders, double* bases, double* ratios, std::int64_t* counts) noexcept {
+    return f40_linear_features<true, true>(episode, order, count, integers, values, p, best_only,
+        episodes, orders, bases, ratios, counts);
+}
+
 int pair_f40_finite_linear_features(std::int64_t episode, std::int64_t order, std::int64_t count,
     const std::int64_t* const* integers, const double* const* values, const double* p,
     std::int64_t* episodes, std::int64_t* orders, double* bases, double* ratios, std::int64_t* counts) noexcept {

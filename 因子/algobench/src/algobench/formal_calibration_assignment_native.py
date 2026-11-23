@@ -65,9 +65,10 @@ class CalibrationAssignmentLibrary:
             mixed = self.library.pair_sparse_assignment_borrowed64_32
             mixed.argtypes = self.library.pair_sparse_assignment_borrowed64.argtypes
             mixed.restype = ct.c_int
-            ordered = self.library.pair_f40_ordered_linear_features
-            ordered.argtypes = [ct.c_int64] * 3 + [ct.c_void_p] * 3 + [ct.c_int64] + [ct.c_void_p] * 5
-            ordered.restype = ct.c_int
+            for name in ('pair_f40_ordered_linear_features', 'pair_f40_finite_ordered_linear_features'):
+                ordered = getattr(self.library, name)
+                ordered.argtypes = [ct.c_int64] * 3 + [ct.c_void_p] * 3 + [ct.c_int64] + [ct.c_void_p] * 5
+                ordered.restype = ct.c_int
             weights = self.library.pair_f40_ordered_weights
             weights.argtypes = [ct.c_int64, ct.c_void_p, ct.c_void_p, ct.c_double, ct.c_void_p, ct.c_void_p]
             weights.restype = ct.c_int

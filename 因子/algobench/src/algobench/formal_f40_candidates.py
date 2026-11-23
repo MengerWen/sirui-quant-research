@@ -129,7 +129,9 @@ def linear_candidate_blocks(starts, stops, index, end_sequence, episode_price, c
             if (workspace <= settings.maximum_workspace_bytes and np.isfinite(sequence).all()
                     and np.all(sequence[:-1] <= sequence[1:])):
                 from .formal_pair_native_batch import VERIFIED_NUMPY_MATH_VERSION, f40_linear_features
-                features = partial(f40_linear_features, ordered_assignment=native)
+                finite_columns = all(np.isfinite(column).all() for column in
+                    (index["price"], index["quantity"], index["order_id"], episode_price))
+                features = partial(f40_linear_features, ordered_assignment=native, finite_columns=finite_columns)
                 if np.__version__ == VERIFIED_NUMPY_MATH_VERSION:
                     ordered_assignment = native
     cumulative = np.cumsum(counts, dtype=np.int64)
