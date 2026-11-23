@@ -1,0 +1,185 @@
+{
+  "runs": {
+    "1024": {
+      "root": "outputs/sirui/sse-cpp-calibration-20261122/factor-days/sse-p75-600839-f40-1024mib-01a2090a-r01/",
+      "preflight_sha256": "14181d061260a84f21864584bdaaddaa20f28805ecdb9e32bf7a9e7fb6908e1c",
+      "runtime_sha256": "36a3f59383eaabe00e088cc4eca9d50b7bc30ca1c1cbe1a29ff34d873b1dffb9",
+      "probe_sha256": "58e7dd065658d6270f25afaf3117f46e4b7a07d2f9641415094e92d0a61f66df",
+      "guard_key": "outputs/sirui/algobench/reports/guard/sse-p75-600839-f40-1024mib-01a2090a-r01-stock_20261123T180652Z_1deb2011b26d45b09bb5968cc7c3ea86.json",
+      "guard_sha256": "560ba5c5f1ef8989054a0c54a3b9b1b300630ab71a33cf15d1b5870d30dc4cfb",
+      "resources": {
+        "average_effective_cores": 1.58749789914538,
+        "cpu_system_seconds": 85.161539,
+        "cpu_throttled_seconds": 0.0,
+        "cpu_usage_seconds": 228.202859,
+        "cpu_user_seconds": 143.041319,
+        "io_read_bytes": 122880,
+        "io_read_operations": 65226,
+        "io_write_bytes": 114688,
+        "io_write_operations": 21156,
+        "memory_current_end_bytes": 14524416,
+        "memory_peak_bytes": 15298834432,
+        "swap_peak_bytes": 0,
+        "wall_seconds": 143.75002267584205
+      },
+      "business_seconds": 143.52383399754763,
+      "worker_seconds": 134.4494315162301,
+      "worker_cpu_seconds": 223.08110592600002,
+      "ordered_rows": 576444,
+      "columns": 340,
+      "f40_candidate_workload": {
+        "candidate_edges": 1171788838,
+        "positive_edges": 189011911,
+        "maximum_side_edges": 145375342
+      },
+      "f40_cache": {
+        "candidate_memory_replays": [
+          {
+            "retained_bytes": 0,
+            "replayed_rows": 0
+          },
+          {
+            "retained_bytes": 698185104,
+            "replayed_rows": 43636569
+          }
+        ]
+      },
+      "f40_time": [
+        {
+          "episodes": 0.4506967179477215,
+          "matching_and_cache": 29.40161590464413,
+          "paths_and_edge_audit": 0.4803032726049423,
+          "horizon_anchors": 0.11408218741416931
+        }
+      ],
+      "base_panel_sha256": "f7f4e38779a10b14ef4f48631467321b0a79b087ad91592f69c1504a999775fd",
+      "factor_values_sha256": "993947c72439d62531fba770e55d7ccb9080c0b2b7cacd5a6a06d652f0d9c98b",
+      "bbo_reused_keys": [
+        "7c607e8ffd23517ad04c029713ecf7087ebd25ea6764d52cfe21233151741ef1",
+        "66a4378b5ba759aaff64fc59ebf8ef70171133cdb024fad7de354a11d9dca983",
+        "ded630208584d2eb5ed7f47eb5ba855b21ecc17da93b70e717ec6724da720567",
+        "76e74f4356715d17d97c0944be72efc6752cbe09f99fc034fe9589a7ab439525"
+      ],
+      "pair_counts": {
+        "pair_reduction_signature_count": 8,
+        "pair_reduction_group_count": 0,
+        "pair_reduction_burst_count": 0,
+        "pair_reduction_transform_count": 11,
+        "bbo_global_matching_spec_count": 2,
+        "response_output_count": 6,
+        "response_kernel_signature_count": 1,
+        "response_rule_count": 8,
+        "response_compute_group_count": 6,
+        "pair_reduction_accepted_batch_count": 35,
+        "pair_reduction_accepted_pair_rows": 14043290,
+        "pair_reduction_arrow_to_pandas_count": 0,
+        "pair_reduction_pandas_dataframe_build_count": 0,
+        "pair_reduction_pandas_dataframe_copy_count": 0,
+        "pair_reduction_pandas_dataframe_copy_estimated_bytes": 0
+      },
+      "input_breakdown": {
+        "source_identity_seconds": 0.3809082992374897,
+        "event_normalization_seconds": 0.20135479792952538,
+        "order_replay_seconds": 1.647247178480029,
+        "public_input_seconds": 15.768187254667282
+      },
+      "auxiliary_seconds": 4.2507376577705145
+    },
+    "3072": {
+      "root": "outputs/sirui/sse-cpp-calibration-20261122/factor-days/sse-p75-600839-f40-3072mib-01a2090a-r01/",
+      "preflight_sha256": "16faac4977ef0087efdedcee3d6cf7bf829221a1cd7e73fd6b0e59984b8524d3",
+      "runtime_sha256": "36a3f59383eaabe00e088cc4eca9d50b7bc30ca1c1cbe1a29ff34d873b1dffb9",
+      "probe_sha256": "55739b0f9a112cbdd686d41c311fa0cea03932e92553302e9387e2b125e958a7",
+      "guard_key": "outputs/sirui/algobench/reports/guard/sse-p75-600839-f40-3072mib-01a2090a-r01-stock_20261123T180929Z_b4845e946b1447cea55b750afaee4405.json",
+      "guard_sha256": "8486b3cd40391c234610b3ec8cc0767a5703dcefd55f92c578cdaf7cbbf42419",
+      "resources": {
+        "average_effective_cores": 1.4931028273944402,
+        "cpu_system_seconds": 47.193344,
+        "cpu_throttled_seconds": 0.0,
+        "cpu_usage_seconds": 186.946358,
+        "cpu_user_seconds": 139.753014,
+        "io_read_bytes": 0,
+        "io_read_operations": 65300,
+        "io_write_bytes": 114688,
+        "io_write_operations": 21168,
+        "memory_current_end_bytes": 14290944,
+        "memory_peak_bytes": 15050862592,
+        "swap_peak_bytes": 0,
+        "wall_seconds": 125.20661977864802
+      },
+      "business_seconds": 124.71761459484696,
+      "worker_seconds": 118.03426904603839,
+      "worker_cpu_seconds": 181.532280921,
+      "ordered_rows": 576444,
+      "columns": 340,
+      "f40_candidate_workload": {
+        "candidate_edges": 1171788838,
+        "positive_edges": 189011911,
+        "maximum_side_edges": 145375342
+      },
+      "f40_cache": {
+        "candidate_memory_replays": [
+          {
+            "retained_bytes": 2326005472,
+            "replayed_rows": 145375342
+          },
+          {
+            "retained_bytes": 698185104,
+            "replayed_rows": 43636569
+          }
+        ]
+      },
+      "f40_time": [
+        {
+          "episodes": 0.46924089454114437,
+          "matching_and_cache": 23.29905885271728,
+          "paths_and_edge_audit": 0.5342721175402403,
+          "horizon_anchors": 0.13826747424900532
+        }
+      ],
+      "base_panel_sha256": "f7f4e38779a10b14ef4f48631467321b0a79b087ad91592f69c1504a999775fd",
+      "factor_values_sha256": "993947c72439d62531fba770e55d7ccb9080c0b2b7cacd5a6a06d652f0d9c98b",
+      "bbo_reused_keys": [
+        "7c607e8ffd23517ad04c029713ecf7087ebd25ea6764d52cfe21233151741ef1",
+        "66a4378b5ba759aaff64fc59ebf8ef70171133cdb024fad7de354a11d9dca983",
+        "ded630208584d2eb5ed7f47eb5ba855b21ecc17da93b70e717ec6724da720567",
+        "76e74f4356715d17d97c0944be72efc6752cbe09f99fc034fe9589a7ab439525"
+      ],
+      "pair_counts": {
+        "pair_reduction_signature_count": 8,
+        "pair_reduction_group_count": 0,
+        "pair_reduction_burst_count": 0,
+        "pair_reduction_transform_count": 11,
+        "bbo_global_matching_spec_count": 2,
+        "response_output_count": 6,
+        "response_kernel_signature_count": 1,
+        "response_rule_count": 8,
+        "response_compute_group_count": 6,
+        "pair_reduction_accepted_batch_count": 35,
+        "pair_reduction_accepted_pair_rows": 14043290,
+        "pair_reduction_arrow_to_pandas_count": 0,
+        "pair_reduction_pandas_dataframe_build_count": 0,
+        "pair_reduction_pandas_dataframe_copy_count": 0,
+        "pair_reduction_pandas_dataframe_copy_estimated_bytes": 0
+      },
+      "input_breakdown": {
+        "source_identity_seconds": 0.3807236459106207,
+        "event_normalization_seconds": 0.20229041017591953,
+        "order_replay_seconds": 1.610533619299531,
+        "public_input_seconds": 15.413629164919257
+      },
+      "auxiliary_seconds": 4.391609163954854
+    }
+  },
+  "checks": {
+    "runtime_sha256": true,
+    "ordered_rows": true,
+    "columns": true,
+    "f40_candidate_workload": true,
+    "base_panel_sha256": true,
+    "factor_values_sha256": true,
+    "bbo_reused_keys": true,
+    "pair_counts": true
+  },
+  "revision": "bfbd8b73c5e2ed6754c71cd4111f303313a19c92"
+}
