@@ -611,6 +611,11 @@ class Calibration:
         self.capacity_objects = None
         self.capacity_registered = {}
         self.f40_inventory_pending = False
+        driver = getattr(args, 'prepared_mysql', None)
+        self.prepared_mysql = None
+        if driver is not None:
+            from snapshot.native_doris_prepared import prepared_mysql_identity
+            self.prepared_mysql = prepared_mysql_identity(driver)
 
     def native_options(self, *, f40=False):
         manifest=getattr(self.a,'pair_native_build',None)
@@ -746,6 +751,7 @@ class Calibration:
                 exact_object_native=self.exact_object_identity(),
                 event_order_native=self.event_order_identity(),
                 pair_dispatch=self.dispatch_identity(),
+                **({'prepared_mysql': self.prepared_mysql} if self.prepared_mysql else {}),
                 f40_date_schedule=dict(days=self.a.f40_day_concurrency,anchor_days=self.a.f40_anchor_concurrency,borrow_sides=getattr(self.a,'f40_borrow_sides',False),
                     prepared_use_dictionary=not getattr(self.a,'f40_prepared_plain',False)),
                 structural_reduction_workers=self.a.structural_reduction_workers,
@@ -849,11 +855,19 @@ class Calibration:
         ledger = self.a.control.parent/'cold-read-ledger.json'
         cold = record_day_read(ledger,day)
         parser_threads=getattr(self.a,'parser_threads',4)
+        transport = {}
+        prepared = (getattr(self, 'identity', None) or {}).get('prepared_mysql')
+        if prepared != getattr(self, 'prepared_mysql', None):
+            raise ValueError('Doris 预处理客户端与沪市定参签收身份不同')
+        if prepared:
+            from snapshot.native_doris_prepared import prepared_mysql_factory
+            transport['popen_factory'] = prepared_mysql_factory(prepared['path'],expected_sha256=prepared['sha256'])
         with resource_lease(resource_ledger,parser_threads):
             raw, telemetry = load_memory_day(day, maximum_bytes=raw_day_limit(self.a.overlap_days) if resource_ledger else 16*1024**3,
                 arrow_threads=parser_threads,
                 page_density_history_path=self.a.control/'paging-density.json',
-                workload_by_code=getattr(self.a,'page_workloads',{}).get(day),workload_target=getattr(self.a,'page_workload_target',.8))
+                workload_by_code=getattr(self.a,'page_workloads',{}).get(day),workload_target=getattr(self.a,'page_workload_target',.8),
+                **transport)
         resize=getattr(self.a,'raw_day_resize',None)
         if resize is not None:resize(telemetry['raw_retained_bytes'])
         telemetry['cache_state'] = 'first_recorded_task_read' if cold else 'previously_read_task_date'
@@ -1619,6 +1633,7 @@ def parse_args(argv=None):
     parser.add_argument('--f40-prepared-plain',action='store_true')
     parser.add_argument('--parser-threads',type=int,choices=(1,2,4),default=4)
     parser.add_argument('--sql-limit', type=int, default=2)
+    parser.add_argument('--prepared-mysql', type=Path, help='绑定有界定参取数使用的 Doris 预处理客户端')
     parser.add_argument('--pair-native-build',type=Path)
     parser.add_argument('--f40-assignment-build',type=Path)
     parser.add_argument('--priority-build',type=Path)

@@ -507,8 +507,8 @@ def prepare(args):
             system=system,retained_limit=output_limit(args),hot_limit=HOT_LIMIT),raw_three_tables_persisted=False)
     prepared_mysql = getattr(args,'prepared_mysql',None)
     if prepared_mysql is not None:
-        driver = prepared_mysql.resolve(strict=True)
-        resources['prepared_mysql'] = dict(path=str(driver),sha256=sha(driver))
+        from snapshot.native_doris_prepared import prepared_mysql_identity
+        resources['prepared_mysql'] = prepared_mysql_identity(prepared_mysql)
     cancel_phase_library = getattr(args,'cancel_phase_library',None)
     if cancel_phase_library is not None:
         from algobench.formal_cancel_phase_native import load_cancel_phase_reducer
@@ -750,11 +750,8 @@ def stock_transport(preflight):
     prepared = preflight.get('resources',{}).get('prepared_mysql')
     if prepared is None:
         return {}
-    driver = Path(prepared['path'])
-    if sha(driver) != prepared['sha256']:
-        raise ValueError('Doris 预处理客户端构建与预检不一致')
     from snapshot.native_doris_prepared import prepared_mysql_factory
-    return dict(popen_factory=prepared_mysql_factory(driver))
+    return dict(popen_factory=prepared_mysql_factory(prepared['path'],expected_sha256=prepared['sha256']))
 
 
 def stock_plan(day, codes, *, priority_codes=()):

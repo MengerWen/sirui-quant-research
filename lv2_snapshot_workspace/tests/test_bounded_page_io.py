@@ -352,6 +352,9 @@ def test_prepared_mysql_factory_uses_only_masked_login_metadata(tmp_path, monkey
 
     driver = tmp_path / 'doris_prepared_mysql'
     driver.touch()
+    identity = prepared.prepared_mysql_identity(driver)
+    with pytest.raises(ValueError, match='recorded build'):
+        prepared.prepared_mysql_factory(driver, login_path='profile', expected_sha256='0' * 64)
 
     def metadata(command, **kwargs):
         assert command == ['mysql_config_editor', 'print', '--login-path=profile']
@@ -359,7 +362,7 @@ def test_prepared_mysql_factory_uses_only_masked_login_metadata(tmp_path, monkey
 
     monkeypatch.setattr(prepared.subprocess, 'check_output', metadata)
     monkeypatch.setattr(prepared.subprocess, 'Popen', lambda argv, **kwargs: (argv, kwargs))
-    launch = prepared.prepared_mysql_factory(driver, login_path='profile')
+    launch = prepared.prepared_mysql_factory(identity['path'], login_path='profile', expected_sha256=identity['sha256'])
     argv, binding = launch(['mysql', '--login-path=profile', '--batch'], stdin=-1)
     assert argv == [str(driver.resolve()), '--login-path=profile', '--batch']
     assert binding['stdin'] == -1 and binding['env']['SIRUI_DORIS_PREPARED_PORT'] == '9030'
