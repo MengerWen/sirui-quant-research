@@ -79,7 +79,10 @@ def observed_score_stock(item, phase):
         durable_json(_WORKER_TRACE,dict(context,stage=stage,epoch=time.time(),details=details))
     record('running')
     try:
-        value=score_stock(item,phase,**({'on_phase':record} if _WORKER_PHASE_TRACE else {}))
+        options={'on_phase':record} if _WORKER_PHASE_TRACE else {}
+        if getattr(item,'post_quote_projection',False):
+            options['post_quote_projection']=True
+        value=score_stock(item,phase,**options)
     except BaseException as error:
         record('failed',error_type=type(error).__name__,message=str(error))
         raise
@@ -435,6 +438,8 @@ def prepare(args):
         acceptance = verify_sse_resolvers(runtime,members,timing_only=interval_probe,
             additional_stock_metadata=additional_stock_metadata)
     resources = json.loads(args.resource_config.read_text(encoding='utf-8'))
+    if getattr(args,'production_post_quote_projection',False):
+        resources['post_quote_projection']=True
     resource_profile=deepcopy(resources)
     if getattr(args,'bbo_checkpoint_root',None) is not None and not getattr(args,'bbo_side_checkpoints',False):
         raise ValueError('指定 BBO 断点来源时须启用 --bbo-side-checkpoints')
@@ -556,6 +561,8 @@ def load_preflight(args):
         raise ValueError('正式生产用途与 preflight 不一致')
     if bool(value.get('daily_method_audit')) != bool(getattr(args,'daily_method_audit',False)):
         raise ValueError('逐日方法审计要求与预检不一致')
+    if bool(value['resources'].get('post_quote_projection')) != bool(getattr(args,'production_post_quote_projection',False)):
+        raise ValueError('盘口后态列投影与预检不一致')
     requested_clock=getattr(args,'clock_root',None)
     admission=value.get('admission_inventory')
     if str(getattr(args,'admission_inventory',None))!=str((admission or {}).get('path')):
@@ -727,6 +734,7 @@ def stock_plan(day, codes, *, priority_codes=()):
 class ProductionStockInput(CodeDayInput):
     phase: object = None
     compute_bytes: int = 0
+    post_quote_projection: bool = False
 
 
 def consume_production_stock(item):
@@ -766,7 +774,7 @@ def collect_stock_rows(preflight, shared, day, codes, phases, clock, queries, ta
                 40*known.get('f40_maximum_side_edges',0)+4*1024**3)
         return ProductionStockInput(date=item.date,code=item.code,order=item.order,trade=item.trade,
             cancel=item.cancel,channel_closure_evidence=getattr(item,'channel_closure_evidence',None),
-            phase=phases[item.code],compute_bytes=size)
+            phase=phases[item.code],compute_bytes=size,post_quote_projection=resources.get('post_quote_projection',False))
     scheduler=DailyScheduler(settings,streaming_loader=loader,shared_compute=shared,
         streaming_input_factory=prepare,streaming_memory_estimator=lambda item:item.compute_bytes,
         streaming_buffer_limit_bytes=resources.get('raw_parent_buffer_limit_bytes',256*1024**2))
@@ -1319,6 +1327,8 @@ def parser(*, commands=('prepare','stock','run','interval-stock')):
         help='为单股 F40 一次构图和逐边复用预留内存')
     result.add_argument('--stock-post-quote-projection',action='store_true',
         help='单股验收只物化正式因子读取的盘口后态列')
+    result.add_argument('--production-post-quote-projection',action='store_true',
+        help='全池入口只物化正式因子读取的盘口后态列')
     result.add_argument('--stock-baseline-output',type=Path,help='复用已签收的同参数完整日基准')
     result.add_argument('--bbo-native-build',type=Path,help='冻结并使用已核验的 BBO 原生图构建')
     result.add_argument('--bbo-shared-assignment',action='store_true',help='完整侧稀疏组件复用已核验的 F40 指派构建')
@@ -1348,6 +1358,8 @@ def main(argv=None):
     if args.stock_post_quote_projection and (args.command!='stock' or args.stock_mode not in ('candidate','compare')
             or args.formal_production):
         raise ValueError('盘口后态列投影须通过有界单股评分入口验收')
+    if args.production_post_quote_projection and args.command not in ('prepare','run'):
+        raise ValueError('全池后态列投影须在准备和运行时同时登记')
     args.date=list(selected_dates(args))
     args.date_file=None
     revision(args.expected_revision)
