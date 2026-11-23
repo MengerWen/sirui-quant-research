@@ -177,7 +177,8 @@ def test_structural_consumer_binds_the_pair_build_only_for_its_own_stock():
     consumer = SimpleNamespace(pair_cpu_slot_root=None, pair_native_build="BUILD.json",
                                _consume=lambda item: current_pair_native_execution())
     bound = StructuralCalibrationConsumer.__call__(consumer, object())
-    assert bound.build_manifest == "BUILD.json" and bound.fused_stock and bound.threads == 1
+    assert bound.build_manifest == "BUILD.json" and bound.production_algorithms and bound.threads == 1
+    assert bound.fused_stock is False and bound.maximum_state_bytes == 512 * 1024**2
     assert not current_pair_native_execution().enabled
     consumer.pair_native_build = None
     assert not StructuralCalibrationConsumer.__call__(consumer, object()).enabled
