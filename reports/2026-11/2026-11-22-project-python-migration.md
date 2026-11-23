@@ -1,6 +1,6 @@
 # 项目 Python 入口与调用关系
 
-清单按所属仓库列出 3,659 个文件。根仓库只计思瑞投资子目录。清单直接读取研究仓库 `1ea7a8f45`、根仓库 `0158b52f` 和 dashboard `74122915` 的 Git 对象。27,743 个函数、异步函数和类记录了限定名称、源码行号及 notebook 代码单元序号，其中根仓库 1,414 个、研究仓库 25,602 个、dashboard 727 个。[逐文件迁移清单](2026-11-22-project-python-migration-inventory.csv) · [逐符号索引（CSV，gzip）](2026-11-22-project-python-symbols.csv.gz)
+清单按所属仓库列出 3,659 个文件。根仓库只计思瑞投资子目录。清单直接读取研究仓库 `6badbd7b0`、根仓库 `7cc995998` 和 dashboard `74122915` 的 Git 对象。27,747 个函数、异步函数和类记录了限定名称、源码行号及 notebook 代码单元序号，其中根仓库 1,414 个、研究仓库 25,606 个、dashboard 727 个。[逐文件迁移清单](2026-11-22-project-python-migration-inventory.csv) · [逐符号索引（CSV，gzip）](2026-11-22-project-python-symbols.csv.gz)
 
 | 仓库 | 跟踪的 Python 文件 | 有代码单元的 notebook |
 | --- | ---: | ---: |
@@ -8,7 +8,7 @@
 | sirui-quant-research | 2,531 | 761 |
 | dashboard | 117 | 48 |
 
-清单记录了 886 个带 `__main__` 的入口、1,036 个测试文件、851 个 notebook 和 886 个其余 Python 文件。源码解析得到 11,374 条仓库内导入关系和 1,591 条无歧义的 Python 文件名引用。CSV 给出计数和最多四个调用方示例。文件名引用也可能来自注释或说明。41 份文件、40 个符号已有明确迁移状态，其余条目仍需查看运行调用或核实来源。10 份米筐示例保留来源待定，历史报告中的程序和 notebook 也保留在清单中。研究仓库未跟踪的 `reports/2026-11/2026-11-09-tradingagents-research-evidence/probe_overseas.py` 归属待核。
+清单记录了 886 个带 `__main__` 的入口、1,036 个测试文件、851 个 notebook 和 886 个其余 Python 文件。源码解析得到 11,375 条仓库内导入关系和 1,591 条无歧义的 Python 文件名引用。CSV 给出计数和最多四个调用方示例。文件名引用也可能来自注释或说明。56 份文件、63 个符号已有明确迁移状态，其余条目仍需查看运行调用或核实来源。10 份米筐示例保留来源待定，历史报告中的程序和 notebook 也保留在清单中。研究仓库未跟踪的 `reports/2026-11/2026-11-09-tradingagents-research-evidence/probe_overseas.py` 归属待核。
 
 ## 已核对的运行调用
 
@@ -39,7 +39,7 @@
 | 深市定参 | 六核入口 `run_open5m_kernel_calibration_szse_history.py`、结构入口 `run_open5m_real_data_calibration.py`、分阶段 `calibrate_open5m_f40_stages.py`。六核 601 日五指标 P75 为 2026-04-22。Z2 单独重估 f31 和 λ42，使用其他冻结参数。 | 六核能直接用 C++ 校验并读取逐日 Parquet。含 P75 的三个连续日期共 8,666 条股日摘要，六核及各日中位数与原件一致。P75 日重新取数、计算并冻结六核为 30.189 秒，外层 guard 为 43.102 秒。`232636f83` 同提交、同资源对照的六核业务墙钟为 27.947 秒，启用 C++ 配对后为 28.971 秒。2,889 个股日的科学收据、逐股摘要和日中位数完全一致。对应 guard 为 31.58、32.59 秒。`e1d8c7340` 用上述六核包重新计算并冻结八组结构参数，业务墙钟 83.306 秒，guard 85.713 秒，平均使用 10.32 核，峰值 13.63 GiB，零 swap。校验器持久回读运行包 `cc9d31ad…`，覆盖 2,889 只已知股票、未见股票的回退值和 69 项评分规范。六核与结构分两次运行。两组单独重估仍待同口径实测。`9d7ce6d3f` 的 C++ 区间入口另在同日从头估计六核和结构参数，直到再次下载并校验完整运行包，实测 127.484 秒，guard 为 127.825 秒，平均使用 10.19 核，峰值 13.29 GiB，零 swap。该次结构阶段采用当天估计的六核，最后一份 F40 日期收据至运行包可读相隔 3 秒。`8e694b895` 的正式因子消费者另用 `cc9d31ad…` 对 000001、000002 重算，参考与矩阵评分输入行序一致，各自 344 列全部有效，持久面板逐位相等。[整链定参](2026-11-22-native-calibration-stock-support-evidence/szse-april-interval-complete.json)、[正式消费者两股回读](2026-11-22-native-calibration-stock-support-evidence/szse-april-interval-factor-consumer.json)。[结构交付凭证](2026-11-22-native-calibration-stock-support-evidence/szse-p75-structural-delivery.json)、[六核运行凭证](2026-11-22-native-calibration-stock-support-evidence/szse-p75-kernel-native-pair.json) |
 | 沪市因子生产 | `run_sse_public340_factor_production.py` 绑定沪市 340 源列、沪市行情时钟、已签参数和日级恢复。 | P75 日 `5565e4869` 从首项来源工作至持久 COMMIT 为 323.735 秒，含日收尾为 324.477 秒，guard 为 327.319 秒，峰值 43.98 GiB，零 swap。独立回读 2,266 股 × 340 列，四个来源 Parquet 原字节一致，合并 Parquet 的编码不同，逐值、符号零、缺失位置及逐股科学审计均一致。该轮单日墙钟未含月内方法审计。`e1d8c7340` 在同日从行情重算，计入规定的月内方法审计和持久回读，日级总墙钟为 298.420 秒，平均使用 9.96 核，峰值 43.75 GiB，零 swap。另一次独立读取核对四来源、340 列面板、逐股诊断和月内审计。[含月内审计的完整日凭证](2026-11-22-native-calibration-stock-support-evidence/sse-p75-production-audited.json)。前一 `63dbe0a29` 的 guard 为 327.770 秒。[沪市日收据及独立对账](2026-11-22-native-calibration-stock-support-evidence/sse-p75-native-pipe.json) |
 | 深市因子生产 | 正式 `run_corrected344_factor_production.sh` 调用 Python。N02-p1 的 `run_szse344_cpp_aux_day.py` 用原生 stock stream 计算，仍负责取数、拼接、对账和调用 `publish_experiment_panels`。 | `1e202ef4a` 同版 P75 为 23.100、23.122 秒，极端日 140.895 秒。十日样本中重负载留出日为 92.20 秒，683 日点估计 4.76 小时，保守外推 5.77 小时。[同版验收与外推依据](2026-11-22-szse344-n02-p1-quote-sweep.md)。开盘五分钟合并结果及持久读取按原凭证核对。公共四来源合并已接入 C++，取数、调度、日签收仍有 Python。683 日为外推。 |
-| 研究、训练、回测 | 根仓库的 algobench、clusterlob、factor_lab、lowlat，以及研究仓库的 `algobench.ml`、日内研究与台账脚本均保留独立路径。 | 待按各自数据、模型及账户合同迁移，历史源码和冻结结果保留。 |
+| 研究、训练、回测 | `run_intraday_ml_open5m_330_study.py` 调用 Python 开发、排序训练、月度重拟合、选择和审计。正式日内全流程另由 `run_intraday_ml_full_lifecycle_controller.py` 调度。N04 的 `run_intraday_n04_ledger.py` 可重新取数或从签收的行情对象离线回放，经 `intraday_n04_ledger.Ledger` 结算，交由 `verify_intraday_n04_ledger.verify` 审计。 | 已核对 AdaBoost 弱树拟合与训练预测的 C++ 路径。330 列 LightGBM 的数据构造及 Python 拟合适配器、训练并发调度、检查点管理、N04 台账和独立审计仍使用 Python。 |
 | dashboard 发布与维护 | `npm run deploy` 经 `publish-site.ps1` 运行 `build.py --release`。`npm run workspace:audit` 运行已安装的 C++ 盘点程序。 | 文件盘点、导航后处理、搜索页和下载页均有独立 C++ 入口。dashboard `74122915` 的 `page_renderer daily TITLE` 与 `page_renderer index TITLE REDIRECT [KEY VALUE ...]` 从标准输入读正文。178 份现有搜索页、47 份下载页及两份边界输入与冻结 Python 相同。Windows 上五轮渲染合计 227 份时，原函数每轮 2.15–2.34 毫秒，Python 调 C++ 每轮 8.12–14.18 毫秒。12 份已登记页面的 24 种渲染输入与旧版字节相同。旧版的覆盖测试另报 5 份页面未登记，迁移保留原清单。发布构建仍需 Python。新闻日志与证据工具逐项见 CSV。 |
 
 两市定参分别需要 P75、连续区间平均同时满足 8 秒和 15 倍。正式因子分别需要同版 P75 ≤10 秒、极端日 ≤60 秒。逐股票、日级归约、已签对象回放及旧版本外推只用于定位耗时。当前清单未将这些结果计为整链达标。
