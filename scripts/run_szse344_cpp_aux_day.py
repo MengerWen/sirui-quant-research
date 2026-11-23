@@ -140,6 +140,7 @@ class AuxiliaryConsumer:
     stock_workspace: dict = field(default_factory=dict)
     clock_start: float = 0.0
     parallel_iceberg: bool = False
+    reserve_heavy_helpers: int = 0
 
     def workspace(self, item):
         quota = item.input_rows * self.memory_bytes_per_input_row
@@ -298,6 +299,8 @@ def native_stock_stream(consumer, plan, day, codes, settings, query, *, stop_aft
                 elif concurrent <= settings.streaming_memory_budget_bytes:
                     parameters.append("allow-heavy-overlap")
                     estimate = concurrent
+                if consumer.reserve_heavy_helpers and parameters[-1] in ("allow-early-bbo", "allow-heavy-overlap"):
+                    parameters.insert(-1, f"reserve-heavy-helpers={consumer.reserve_heavy_helpers}")
             options = ("\0".join(parameters) + "\0").encode("ascii")
             budget = max(16 * 1024**2, estimate, len(payload) + len(options))
             submitted[ordinal] = dict(code=item.code, pack_seconds=packed-started, option_seconds=perf_counter()-packed,
@@ -565,6 +568,7 @@ def main(argv=None, *, on_stocks_ready=None, before_first_stock=None, on_input_c
     parser.add_argument("--checkpoints", type=Path)
     parser.add_argument("--inject-stop-after", type=int, default=0)
     parser.add_argument("--native-workers", type=int)
+    parser.add_argument("--reserve-heavy-helpers", type=int, choices=range(9), default=0)
     parser.add_argument("--arrow-pages", action="store_true")
     parser.add_argument("--compact-stock-pages", action="store_true")
     parser.add_argument("--code-range-page-size", type=int, default=80)
@@ -607,6 +611,8 @@ def main(argv=None, *, on_stocks_ready=None, before_first_stock=None, on_input_c
     overlap_reference_audits = args.overlap_reference_audits and args.reference_stock_index is None
     if args.parallel_iceberg and args.driver != "native-stream":
         parser.error("heavy stock phase overlap requires the independent C++ stream")
+    if args.reserve_heavy_helpers and not args.parallel_iceberg:
+        parser.error("reserved heavy helpers require parallel iceberg")
     if args.retry_signed_inputs < 0 or (args.retry_signed_inputs and
             (not args.verify_signed_inputs or args.driver != "native-stream" or args.checkpoints)):
         parser.error("a signed input retry budget requires a fresh signed native stream")
@@ -693,12 +699,14 @@ def main(argv=None, *, on_stocks_ready=None, before_first_stock=None, on_input_c
         **({"code_range_page_size": args.code_range_page_size} if args.code_range_page_size != 80 else {}),
         **({"arrow_pages": True} if args.arrow_pages else {}),
         **({"compact_stock_pages": True} if args.compact_stock_pages else {}),
+        **({"reserve_heavy_helpers": args.reserve_heavy_helpers} if args.reserve_heavy_helpers else {}),
         **({"parallel_iceberg": True} if args.parallel_iceberg else {}))) if args.checkpoints else None
     numeric_hash = binding(str(core)).numeric_hash if args.driver == "native-stream" else None
     consumer = AuxiliaryConsumer(str(core if use_binding else executable), use_binding,
         runtime if args.include_old else None, gate, structural, checkpoints,
         args.response_budget_mib * 1024**2, args.iceberg_budget_mib * 1024**2, frozenset(args.trace_input_codes),
-        settings.streaming_memory_bytes_per_input_row, stock_workspaces, parallel_iceberg=args.parallel_iceberg)
+        settings.streaming_memory_bytes_per_input_row, stock_workspaces, parallel_iceberg=args.parallel_iceberg,
+        reserve_heavy_helpers=args.reserve_heavy_helpers)
     query = []
     mirror = collection_store(dict(root=baseline["output_root"], object_publication=baseline.get("object_publication")),
                               exchange="XSHE", hot_root=root / "reference")
@@ -993,6 +1001,8 @@ def main(argv=None, *, on_stocks_ready=None, before_first_stock=None, on_input_c
         arrow_pages=args.arrow_pages, compact_stock_pages=args.compact_stock_pages, raw_tables_persisted=False)
     if reference_stock_index:
         evidence["reference_stock_index"] = reference_stock_index
+    if args.reserve_heavy_helpers:
+        evidence["reserve_heavy_helpers"] = args.reserve_heavy_helpers
     if before_first_stock is not None or on_input_closed is not None:
         evidence["cross_day_input_prefetch"] = {
             "fetch_ahead_of_stock_scoring": before_first_stock is not None,
@@ -1013,6 +1023,8 @@ def main(argv=None, *, on_stocks_ready=None, before_first_stock=None, on_input_c
             "native_workers", "native_workers_after_extraction", "code_range_page_size", "page_density_history")}
         execution["retry_signed_inputs"] = args.retry_signed_inputs
         execution["retry_signed_input_rounds"] = args.retry_signed_input_rounds
+        if "reserve_heavy_helpers" in evidence:
+            execution["reserve_heavy_helpers"] = evidence["reserve_heavy_helpers"]
         if "cross_day_input_prefetch" in evidence:
             execution["cross_day_input_prefetch"] = evidence["cross_day_input_prefetch"]
         if input_retries and "signed_order_permutation" in input_retries:
