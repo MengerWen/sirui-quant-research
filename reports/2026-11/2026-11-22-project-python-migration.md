@@ -18,6 +18,8 @@
 
 固定正式上游的沪市 P75 在 `11894d4b4` 从取数到持久回读的 guard 为 178.896 秒，四阶段与历史正式上游对照逐项一致，保护墙钟较历史原生路径缩短 13.75%。[P75 从头重算及回读凭证](2026-11-23-sse-p75-calibration-cpp.md)
 
+同一提交的沪市 P75 正式生产完成 2,266 股 × 340 列，完整日墙钟 293.264 秒。独立回读核对五个面板、逐股科学审计和月内方法审计。[正式 P75 生产凭证](2026-11-23-sse-p75-cpp-factor-production.md)
+
 在 Windows 清除子进程 PATH 上的 Python 路径后，直接运行六个 C++ 入口。Doris SQL 生成覆盖 36 份条件组合，集合竞价覆盖沪深各一例，并发日志完整写入 12 条记录，P75 选日在五日样本中与旧规则逐字节相同。三只沪市股票的冻结结构参数与原解析器相同，OFI 的十列和浮点位型与已归档样本相同。OFI 加载独立的 Arrow、Arrow Compute 和 Parquet 动态库。六个程序及三个 Arrow 库均无 Python DLL 导入。完整业务仍需验证取数连接、调度、账户资源保护、发布和恢复各自的运行入口。[可执行文件与结果哈希](2026-11-23-sse-july-calibration-evidence/native-entries-windows.json)
 
 - 根项目和研究仓库分别声明 `lowlat → lowlat.cli:main`、`clusterlob → clusterlob.cli:main` 和 `factor-lab → factor_lab.cli:main`。wenjie 持久环境下的三个命令脚本均调用对应 Python 模块。研究仓库的默认环境构建会从本仓库安装这三个包，并按包入口元数据生成命令。三个入口的导入目标取决于安装的仓库版本。七月试算使用任务专用环境和显式脚本路径。[环境构建入口](../../scripts/prepare_server_environment.py)
