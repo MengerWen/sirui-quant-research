@@ -1,0 +1,43 @@
+{
+  "additional_reference_clocks": [
+    {
+      "branch": "A",
+      "date": "2025-02-10",
+      "ordered_stock_sources_sha256": "d6ad5faf5d13f9a5f06aa330909182448c1f7f823bd0210487fa42093ef514a0",
+      "reference_manifest_sha256": "b7367b843e337962189cb7cd70b871ce21e1aaf38e43f9896f8504025e091f8d",
+      "reference_object": "usage/wenjie/outputs/sirui/sse-factor-production-20261101-01a192e5/A/clocks/2025-02-10/clock.json",
+      "stock_count": 2274
+    },
+    {
+      "branch": "A",
+      "date": "2025-02-11",
+      "ordered_stock_sources_sha256": "99c8b1d1f60cf19abdbefa521e136d9ffc4d3ab278bc382a2776b48215680570",
+      "reference_manifest_sha256": "649bdd1c6247e511e1b29347826dc3fd2b02e57a8c8e8a64de80e6cc33e9b230",
+      "reference_object": "usage/wenjie/outputs/sirui/sse-factor-production-20261101-01a192e5/A/clocks/2025-02-11/clock.json",
+      "stock_count": 2272
+    },
+    {
+      "branch": "B",
+      "date": "2024-10-31",
+      "ordered_stock_sources_sha256": "af2cfa0930472b198abdae35c2016365a2deaec758d2e44b40f66c74035829b3",
+      "reference_manifest_sha256": "c48b15df15aa7e8720f04e88c5cf192baf89a9ccb3bed70cb81775397300eea0",
+      "reference_object": "usage/wenjie/outputs/sirui/sse-factor-production-20261101-01a192e5/B/clocks/2024-10-31/clock.json",
+      "stock_count": 2257
+    }
+  ],
+  "candidate_revision": "11894d4b44190a07c4a5264e4fed6a929ca34026",
+  "compared_clock": {
+    "branch": "A",
+    "candidate_file_sha256": "9e79ec593a8ed0bdb28357b5d0e4bdb89a6542da8c5df51f96792365a68c17e5",
+    "date": "2025-07-16",
+    "ordered_source_and_rows_exact": true,
+    "ordered_stock_sources_sha256": "7946574909d168c241d7e8ed0462f2e61884a3415291a8689ade3fddd8a6a8e4",
+    "reference_manifest_sha256": "e0dc0f5c218009f4e2757f5108ec65739abbb29a67cd84da2dcd70cc64e66edf",
+    "reference_object": "usage/wenjie/outputs/sirui/sse-factor-production-20261101-01a192e5/A/clocks/2025-07-16/clock.json",
+    "stock_600930": {
+      "input_rows": 1501909,
+      "ordered_sha256": "784de88283ddf1bf1420f3a6e9b6ce454756777b79df965f4a6f0fc41bbe6264"
+    },
+    "stock_count": 2276
+  }
+}
