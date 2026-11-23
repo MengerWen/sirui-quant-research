@@ -203,7 +203,7 @@ def empty_stock(day, code):
 
 def native_stock_stream(consumer, plan, day, codes, settings, query, *, stop_after=0, arrow_pages=False,
                         numeric_hash=None, compact_pages=False, required_input_hashes=None, context_codes=(),
-                        order_permutation=None):
+                        order_permutation=None, before_first_stock=None, on_input_closed=None):
     """Use the common gateway and let the C++ executable schedule all scored stocks."""
     if context_codes and required_input_hashes is None:
         raise ValueError("unscored extraction context requires an ordered input signature")
@@ -256,6 +256,10 @@ def native_stock_stream(consumer, plan, day, codes, settings, query, *, stop_aft
                 raise
 
         def send(item):
+            nonlocal before_first_stock
+            if before_first_stock is not None:
+                before_first_stock()
+                before_first_stock = None
             started = perf_counter()
             multisets = {} if item.code in consumer.trace_input_codes else None
             tables = {kind: getattr(item, kind) for kind in TABLES}
@@ -324,6 +328,8 @@ def native_stock_stream(consumer, plan, day, codes, settings, query, *, stop_aft
                     if code not in seen:
                         send(empty_stock(day, code))
                 proc.stdin.close()
+                if on_input_closed is not None:
+                    on_input_closed()
             except BaseException:
                 if proc.poll() is None:
                     proc.terminate()
@@ -545,7 +551,7 @@ def stock_workspace_option(token):
     return code, tuple(value * 1024**2 for value in mib)
 
 
-def main(argv=None, *, on_stocks_ready=None):
+def main(argv=None, *, on_stocks_ready=None, before_first_stock=None, on_input_closed=None):
     parser = argparse.ArgumentParser(description=__doc__)
     for name in ("build", "input-preflight", "resource-config", "runtime", "output"):
         parser.add_argument("--"+name, type=Path, required=True)
@@ -659,8 +665,14 @@ def main(argv=None, *, on_stocks_ready=None):
     intervals = specs.consumer_required_time_intervals(["intraday_open5m_vwap0944_0945_v1"], build_labels=False)
     resources = json.loads(args.resource_config.read_bytes())
     settings = resource_settings(resources)
+    if (before_first_stock is not None or on_input_closed is not None) and args.driver != "native-stream":
+        parser.error("cross-day input prefetch requires the native stock stream")
     worker_budget = 16 - settings.parser_threads_per_stream - int(overlap_reference_audits)
     after_extraction = min(settings.streaming_compute_workers_after_extraction, 16 - int(overlap_reference_audits))
+    if on_input_closed is not None:
+        # Leave room for the next day's parser and reference reader until this stock pool closes.
+        after_extraction = min(after_extraction, 15 - settings.parser_threads_per_stream)
+        worker_budget = min(worker_budget, after_extraction)
     settings = replace(settings, compute_workers=min(settings.compute_workers, worker_budget),
                        streaming_compute_workers_after_extraction=after_extraction,
                        streaming_next_day_after_extraction=False)
@@ -721,7 +733,8 @@ def main(argv=None, *, on_stocks_ready=None):
                 reference_job = reference_pool.submit(read_signed_reference, baseline, codes, args.include_old)
             payloads.update(native_stock_stream(consumer, plan, day, frozenset(missing), settings, query,
                                                stop_after=args.inject_stop_after, arrow_pages=args.arrow_pages,
-                                               numeric_hash=numeric_hash, compact_pages=args.compact_stock_pages))
+                                               numeric_hash=numeric_hash, compact_pages=args.compact_stock_pages,
+                                               before_first_stock=before_first_stock, on_input_closed=on_input_closed))
             if reference_job is not None:
                 wait_started = perf_counter()
                 signed_reference = reference_job.result()
@@ -980,6 +993,11 @@ def main(argv=None, *, on_stocks_ready=None):
         arrow_pages=args.arrow_pages, compact_stock_pages=args.compact_stock_pages, raw_tables_persisted=False)
     if reference_stock_index:
         evidence["reference_stock_index"] = reference_stock_index
+    if before_first_stock is not None or on_input_closed is not None:
+        evidence["cross_day_input_prefetch"] = {
+            "fetch_ahead_of_stock_scoring": before_first_stock is not None,
+            "reserve_next_day_parser": on_input_closed is not None,
+        }
     atomic_write_json(root / "comparison.json", evidence)
     if args.publish_experiment:
         if not accepted or not signed_stock_coverage:
@@ -995,6 +1013,8 @@ def main(argv=None, *, on_stocks_ready=None):
             "native_workers", "native_workers_after_extraction", "code_range_page_size", "page_density_history")}
         execution["retry_signed_inputs"] = args.retry_signed_inputs
         execution["retry_signed_input_rounds"] = args.retry_signed_input_rounds
+        if "cross_day_input_prefetch" in evidence:
+            execution["cross_day_input_prefetch"] = evidence["cross_day_input_prefetch"]
         if input_retries and "signed_order_permutation" in input_retries:
             execution["signed_order_permutation"] = input_retries["signed_order_permutation"]
         execution["executable_sha256"] = manifest["executable_sha256"]
@@ -1011,32 +1031,46 @@ def main(argv=None, *, on_stocks_ready=None):
     return 0 if accepted else 1
 
 
-def run_days(commands, *, overlap_after_stocks=False):
+def run_days(commands, *, overlap_after_stocks=False, prefetch_next_inputs=False):
+    if prefetch_next_inputs and not overlap_after_stocks:
+        raise ValueError("cross-day input prefetch requires overlapping days")
     if not overlap_after_stocks:
         return [main(command) for command in commands]
 
-    def execute(command, ready):
+    def execute(command, ready, input_closed, previous_ready):
+        signals = {"on_stocks_ready": lambda: ready.set_result(None)}
+        if input_closed is not None:
+            signals["on_input_closed"] = lambda: input_closed.set_result(None)
+        if previous_ready is not None:
+            signals["before_first_stock"] = previous_ready.result
         try:
-            return main(command, on_stocks_ready=lambda: ready.set_result(None))
+            return main(command, **signals)
         except BaseException as error:
-            if not ready.done():
-                ready.set_exception(error)
+            for signal in (ready, input_closed):
+                if signal is not None and not signal.done():
+                    signal.set_exception(error)
             raise
         finally:
-            if not ready.done():
-                ready.set_result(None)
+            for signal in (ready, input_closed):
+                if signal is not None and not signal.done():
+                    signal.set_result(None)
 
     results = []
     previous = None
+    previous_ready = None
+    previous_input = None
+    if prefetch_next_inputs:
+        commands = list(commands)
     with ThreadPoolExecutor(max_workers=2) as pool:
-        for command in commands:
+        for index, command in enumerate(commands):
             if previous is not None:
-                previous_ready.result()
+                (previous_input or previous_ready).result()
             ready = Future()
-            current = pool.submit(execute, command, ready)
+            input_closed = Future() if prefetch_next_inputs and index + 1 < len(commands) else None
+            current = pool.submit(execute, command, ready, input_closed, previous_ready if prefetch_next_inputs else None)
             if previous is not None:
                 results.append(previous.result())
-            previous, previous_ready = current, ready
+            previous, previous_ready, previous_input = current, ready, input_closed
         if previous is not None:
             results.append(previous.result())
     return results
