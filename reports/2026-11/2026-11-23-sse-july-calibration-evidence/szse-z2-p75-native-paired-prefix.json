@@ -1,0 +1,349 @@
+{
+  "runs": {
+    "d8c4fd242": {
+      "result": {
+        "bundle_path": "/home/wenjie/hdd-store/outputs/sirui/szse-cpp-calibration-20261122/z2-p75-20260422-native-d8c4fd242-r01/partial_benchmark_parameters.json",
+        "bundle_sha256": "a4137694eb7252a97f166bb2eafc735fd69aeea978ba2c223659740cda0e6081",
+        "business_wall_seconds": 40.56965968199074,
+        "date": "2026-04-22",
+        "day_seconds": 39.63997317664325,
+        "native_pair_build": {
+          "abi": 1,
+          "build_log_sha256": "b86addc6b417e879188e072ff3d7c44d4ba584c382ca7416e2b48edf693c91c5",
+          "compiler": "g++",
+          "compiler_version": "g++ (Ubuntu 15.2.0-16ubuntu1) 15.2.0\nCopyright (C) 2025 Free Software Foundation, Inc.\nThis is free software; see the source for copying conditions.  There is NO\nwarranty; not even for MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.",
+          "flags": [
+            "-O3",
+            "-std=c++20",
+            "-fPIC",
+            "-shared",
+            "-Wall",
+            "-Wextra",
+            "-Werror",
+            "-fno-fast-math",
+            "-ffp-contract=off",
+            "-march=x86-64",
+            "-mtune=generic",
+            "-pthread"
+          ],
+          "library": "libalgobench_pair.so",
+          "library_sha256": "d17d068550493a6f382a8bd2fe8ad347d113362c02d633c6dac26be6fee4c3d7",
+          "linked_libraries": [
+            "\tlinux-vdso.so.1 (0x00007e04058ab000)",
+            "\tlibstdc++.so.6 => /usr/lib/x86_64-linux-gnu/libstdc++.so.6 (0x00007e0405400000)",
+            "\tlibm.so.6 => /usr/lib/x86_64-linux-gnu/libm.so.6 (0x00007e04056f7000)",
+            "\tlibgcc_s.so.1 => /usr/lib/x86_64-linux-gnu/libgcc_s.so.1 (0x00007e04056c9000)",
+            "\tlibc.so.6 => /usr/lib/x86_64-linux-gnu/libc.so.6 (0x00007e0405000000)",
+            "\t/lib64/ld-linux-x86-64.so.2 (0x00007e04058ad000)"
+          ],
+          "platform": "Linux-7.0.0-27-generic-x86_64-with-glibc2.43",
+          "schema_version": "formal-pair-native-build-v1",
+          "source": "/tmp/wenjie-cpp-migration-20261122-01a200ec/pair-bbo-node-d8c4fd242-worktree/因子/algobench/native/pair_engine.cpp",
+          "source_sha256": "0e245c20f7108375ae2341c2b4d5404c3b8e60ed928e4c3d0ae91fd89ca8b95e",
+          "third_party_notices": {
+            "THIRD_PARTY_NOTICE.txt": "a071b5423e2bfb001b59fe2edf135e1c843c4dfda6f3a9da202ddc99cdc45c29"
+          }
+        },
+        "pack_sha256": "2d314ac0bb79d8ddeb0c2ddaa082f5fd2a7658997f228090cf461841a5f573ee",
+        "parameter_values": {
+          "f31_bottleneck_threshold": {
+            "tau_hc": 0.5883097859408325,
+            "telemetry_quantiles": {
+              "p50": 0.32528108726529803,
+              "p90": 0.7940248574622467
+            }
+          },
+          "lambda42": {
+            "lambda42": 0.0031240898555653525,
+            "telemetry_quantiles": {
+              "p01": 0.00039544877700141185,
+              "p10": 0.007460301994946094
+            }
+          }
+        },
+        "revision": "d8c4fd24234aabccf88e7571b35851b0bfa71782",
+        "rows": {
+          "cancel": 2631192,
+          "events": 25851605,
+          "order": 15211764,
+          "trade": 8008649
+        },
+        "scope": "P75 partial two-group benchmark with official frozen six-kernel source",
+        "stage_telemetry": {
+          "all_worker_seconds": 422.99156149476767,
+          "date_merge_and_write_seconds": 5.417893445119262,
+          "normalize_and_replay_worker_seconds": 415.1532436683774,
+          "replay_kernel_compile_seconds": 0.0,
+          "setup_and_metadata_seconds": 0.40228073112666607,
+          "source_read_and_scheduler_seconds": 33.4120895601809,
+          "structural_collection_worker_seconds": 5.918942596763372
+        },
+        "stock_days": 2889,
+        "supports": {
+          "f31.bottleneck_quality": {
+            "array_sha256": "bfeff1e8872b9ef05afa12fd6272692199a980d865903c574def9b1ed6e79040",
+            "coverage": {
+              "collector_status": "complete",
+              "eligible_observations": 15314,
+              "eligible_stock_days": 2527,
+              "empty_fail_closed": false,
+              "missing_stock_days": 362
+            },
+            "eligible_observations": 15314
+          },
+          "lambda42.best_R": {
+            "array_sha256": "b2d97a7ca0f21900e13b994a73a3dc400887f937775f134d7752189815fd49d8",
+            "coverage": {
+              "collector_status": "complete",
+              "eligible_observations": 2108841,
+              "eligible_stock_days": 2803,
+              "empty_fail_closed": false,
+              "missing_stock_days": 86
+            },
+            "eligible_observations": 2108841
+          }
+        },
+        "universe_hash": "a5d59104dea6b1a72d62674bb39a6348f3d10b3ddf13f2240dd1bbf279e63960"
+      },
+      "result_path": "outputs/sirui/szse-cpp-calibration-20261122/z2-p75-20260422-native-d8c4fd242-r01/partial_benchmark_receipt.json",
+      "result_sha256": "8fac416cd810a01c6c7412725c35ab91ba78da86b6f5e3ef25677a410f0556b0",
+      "day_receipt_sha256": "395aa77acfeb41477004e097becac31ab1aa22e01c9e99512259a1831dd96cc6",
+      "input_fingerprint": "7f90aebeeae54b115c0b6f149cabafd95b221ee205f345984aa9e957155bd257",
+      "guard": {
+        "revision": "d8c4fd24234aabccf88e7571b35851b0bfa71782",
+        "exit_code": 0,
+        "resource_usage": {
+          "average_effective_cores": 10.180671224803984,
+          "cpu_system_seconds": 18.720538,
+          "cpu_throttled_seconds": 1.329887,
+          "cpu_usage_seconds": 484.943269,
+          "cpu_user_seconds": 466.222732,
+          "io_read_bytes": 16670720,
+          "io_read_operations": 1098659,
+          "io_write_bytes": 28672,
+          "io_write_operations": 1031140,
+          "memory_current_end_bytes": 55214080,
+          "memory_peak_bytes": 13374500864,
+          "swap_peak_bytes": 0,
+          "wall_seconds": 47.633722599595785
+        },
+        "guard_sha256": "8a381762dab3671f615dec9b599228c9bf0f2ac3f14f3c19f0273bc045a9e054",
+        "key": "outputs/sirui/algobench/reports/guard/cpp-szse-z2-p75-native-d8c4fd242_20261123T082552Z_25e55de143dd4c46b5aff7219186d648.json",
+        "cpu_quota": "1600%",
+        "swap_max": "0",
+        "memory": "100G"
+      }
+    },
+    "10630d9fa": {
+      "result": {
+        "bundle_path": "/home/wenjie/hdd-store/outputs/sirui/szse-cpp-calibration-20261122/z2-p75-20260422-native-10630d9fa-r01/partial_benchmark_parameters.json",
+        "bundle_sha256": "bfb987e1a6579cf3bbae091463b959c9555473b9eee081402bcb10031247bf24",
+        "business_wall_seconds": 39.54690766520798,
+        "date": "2026-04-22",
+        "day_seconds": 36.31544085405767,
+        "native_pair_build": {
+          "abi": 1,
+          "build_log_sha256": "bacbc7466d4d542df710c623608bd8ee6707fe9e95494bce591a0c0bfc536286",
+          "compiler": "g++",
+          "compiler_version": "g++ (Ubuntu 15.2.0-16ubuntu1) 15.2.0\nCopyright (C) 2025 Free Software Foundation, Inc.\nThis is free software; see the source for copying conditions.  There is NO\nwarranty; not even for MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.",
+          "flags": [
+            "-O3",
+            "-std=c++20",
+            "-fPIC",
+            "-shared",
+            "-Wall",
+            "-Wextra",
+            "-Werror",
+            "-fno-fast-math",
+            "-ffp-contract=off",
+            "-march=x86-64",
+            "-mtune=generic",
+            "-pthread"
+          ],
+          "library": "libalgobench_pair.so",
+          "library_sha256": "41523608adbc8505755da9f3a1c71e8772c90589ed4495fabe818d1d1a79cd43",
+          "linked_libraries": [
+            "\tlinux-vdso.so.1 (0x0000762a4966c000)",
+            "\tlibstdc++.so.6 => /usr/lib/x86_64-linux-gnu/libstdc++.so.6 (0x0000762a49200000)",
+            "\tlibm.so.6 => /usr/lib/x86_64-linux-gnu/libm.so.6 (0x0000762a494b6000)",
+            "\tlibgcc_s.so.1 => /usr/lib/x86_64-linux-gnu/libgcc_s.so.1 (0x0000762a491d2000)",
+            "\tlibc.so.6 => /usr/lib/x86_64-linux-gnu/libc.so.6 (0x0000762a48e00000)",
+            "\t/lib64/ld-linux-x86-64.so.2 (0x0000762a4966e000)"
+          ],
+          "platform": "Linux-7.0.0-27-generic-x86_64-with-glibc2.43",
+          "schema_version": "formal-pair-native-build-v1",
+          "source": "/tmp/wenjie-cpp-migration-20261122-01a200ec/candidate-prefix-10630d9fa-worktree/因子/algobench/native/pair_engine.cpp",
+          "source_sha256": "284cf0443751156f9279cdaf46d201948e46b6c1de6a54991f56b84a451a1cc0",
+          "third_party_notices": {
+            "THIRD_PARTY_NOTICE.txt": "a071b5423e2bfb001b59fe2edf135e1c843c4dfda6f3a9da202ddc99cdc45c29"
+          }
+        },
+        "pack_sha256": "22bf623f7d40fd885c9f0a367ba4ea1d261c4e53adead7cb8834c5af3ef85436",
+        "parameter_values": {
+          "f31_bottleneck_threshold": {
+            "tau_hc": 0.5883097859408325,
+            "telemetry_quantiles": {
+              "p50": 0.32528108726529803,
+              "p90": 0.7940248574622467
+            }
+          },
+          "lambda42": {
+            "lambda42": 0.0031240898555653525,
+            "telemetry_quantiles": {
+              "p01": 0.00039544877700141185,
+              "p10": 0.007460301994946094
+            }
+          }
+        },
+        "revision": "10630d9fa6cecf74fe4e10df7a512653c77c1e4a",
+        "rows": {
+          "cancel": 2631192,
+          "events": 25851605,
+          "order": 15211764,
+          "trade": 8008649
+        },
+        "scope": "P75 partial two-group benchmark with official frozen six-kernel source",
+        "stage_telemetry": {
+          "all_worker_seconds": 428.6458997223526,
+          "date_merge_and_write_seconds": 1.4399240277707577,
+          "normalize_and_replay_worker_seconds": 420.4970832262188,
+          "replay_kernel_compile_seconds": 0.0,
+          "setup_and_metadata_seconds": 0.3309942651540041,
+          "source_read_and_scheduler_seconds": 34.11831838451326,
+          "structural_collection_worker_seconds": 6.164761526510119
+        },
+        "stock_days": 2889,
+        "supports": {
+          "f31.bottleneck_quality": {
+            "array_sha256": "bfeff1e8872b9ef05afa12fd6272692199a980d865903c574def9b1ed6e79040",
+            "coverage": {
+              "collector_status": "complete",
+              "eligible_observations": 15314,
+              "eligible_stock_days": 2527,
+              "empty_fail_closed": false,
+              "missing_stock_days": 362
+            },
+            "eligible_observations": 15314
+          },
+          "lambda42.best_R": {
+            "array_sha256": "b2d97a7ca0f21900e13b994a73a3dc400887f937775f134d7752189815fd49d8",
+            "coverage": {
+              "collector_status": "complete",
+              "eligible_observations": 2108841,
+              "eligible_stock_days": 2803,
+              "empty_fail_closed": false,
+              "missing_stock_days": 86
+            },
+            "eligible_observations": 2108841
+          }
+        },
+        "universe_hash": "a5d59104dea6b1a72d62674bb39a6348f3d10b3ddf13f2240dd1bbf279e63960"
+      },
+      "result_path": "outputs/sirui/szse-cpp-calibration-20261122/z2-p75-20260422-native-10630d9fa-r01/partial_benchmark_receipt.json",
+      "result_sha256": "48247038b67bb1e9159e8f726be6cf0bfba261b7e998ad12ccc33aac267227bc",
+      "day_receipt_sha256": "5628de95059b2e011303ff9e81fb62a01747d9874c2f75b0b39bcf04aa29f469",
+      "input_fingerprint": "7f90aebeeae54b115c0b6f149cabafd95b221ee205f345984aa9e957155bd257",
+      "guard": {
+        "revision": "10630d9fa6cecf74fe4e10df7a512653c77c1e4a",
+        "exit_code": 0,
+        "resource_usage": {
+          "average_effective_cores": 10.491296284486644,
+          "cpu_system_seconds": 24.128262,
+          "cpu_throttled_seconds": 2.890639,
+          "cpu_usage_seconds": 494.542079,
+          "cpu_user_seconds": 470.413817,
+          "io_read_bytes": 0,
+          "io_read_operations": 1102247,
+          "io_write_bytes": 28672,
+          "io_write_operations": 1013940,
+          "memory_current_end_bytes": 49831936,
+          "memory_peak_bytes": 13282988032,
+          "swap_peak_bytes": 0,
+          "wall_seconds": 47.13831976428628
+        },
+        "guard_sha256": "e46c6d6e9c370d88376c0d404248a7f9c642bc8a561c0d07fe6b0145c38b4d9e",
+        "key": "outputs/sirui/algobench/reports/guard/cpp-szse-z2-p75-native-10630d9fa_20261123T082644Z_33c5eafe601b459bba412be080257056.json",
+        "cpu_quota": "1600%",
+        "swap_max": "0",
+        "memory": "100G"
+      }
+    }
+  },
+  "daily_parameters_and_supports_bitwise_equal": true,
+  "linux_tests": {
+    "passed": 290,
+    "guard": {
+      "revision": "10630d9fa6cecf74fe4e10df7a512653c77c1e4a",
+      "exit_code": 0,
+      "resource_usage": {
+        "average_effective_cores": 0.9904826729837981,
+        "cpu_system_seconds": 1.066008,
+        "cpu_throttled_seconds": 0.0,
+        "cpu_usage_seconds": 45.643658,
+        "cpu_user_seconds": 44.577651,
+        "io_read_bytes": 202534912,
+        "io_read_operations": 19891,
+        "io_write_bytes": 8192,
+        "io_write_operations": 12915,
+        "memory_current_end_bytes": 70885376,
+        "memory_peak_bytes": 666157056,
+        "swap_peak_bytes": 0,
+        "wall_seconds": 46.08223772607744
+      },
+      "guard_sha256": "4538118b5b9f54c81ce47c5608c085f1efd87f33fd4717321f79684aa85cce61",
+      "key": "outputs/sirui/algobench/reports/guard/cpp-candidate-prefix-10630d9fa_20261123T081929Z_2dc5483fe9d04137a6e0ce5a7cd90bb7.json",
+      "cpu_quota": "400%",
+      "swap_max": "0",
+      "memory": "8G"
+    }
+  },
+  "reference": {
+    "business_wall_seconds": 54.85507497563958,
+    "evidence_stock_days": 2883,
+    "input_fingerprint": "7f90aebeeae54b115c0b6f149cabafd95b221ee205f345984aa9e957155bd257",
+    "no_evidence_codes": [
+      "000609",
+      "000638",
+      "002931",
+      "003041",
+      "300344",
+      "300807"
+    ],
+    "receipt_sha256": "cbcdf2853500ed2e70ee29dde64ed9ef6daf06b96f89035d8df2801895742538",
+    "reference_collection_account": "wangly",
+    "revision": "6d7d5078ae034fe38c42c6a498bab8c121517f57",
+    "rows": {
+      "cancel": 2631192,
+      "events": 25851605,
+      "order": 15211764,
+      "trade": 8008649
+    },
+    "stock_days": 2889,
+    "support_pack_sha256": "646e5f574b856a5266113a747c0b7d7139cadbe35cd5c89645b5853f6701c8df",
+    "supports": {
+      "f31.bottleneck_quality": {
+        "array_sha256": "bfeff1e8872b9ef05afa12fd6272692199a980d865903c574def9b1ed6e79040",
+        "coverage": {
+          "collector_status": "complete",
+          "eligible_observations": 15314,
+          "eligible_stock_days": 2527,
+          "empty_fail_closed": false,
+          "missing_stock_days": 362
+        },
+        "eligible_observations": 15314
+      },
+      "lambda42.best_R": {
+        "array_sha256": "b2d97a7ca0f21900e13b994a73a3dc400887f937775f134d7752189815fd49d8",
+        "coverage": {
+          "collector_status": "complete",
+          "eligible_observations": 2108841,
+          "eligible_stock_days": 2803,
+          "empty_fail_closed": false,
+          "missing_stock_days": 86
+        },
+        "eligible_observations": 2108841
+      }
+    },
+    "universe_hash": "a5d59104dea6b1a72d62674bb39a6348f3d10b3ddf13f2240dd1bbf279e63960"
+  }
+}
