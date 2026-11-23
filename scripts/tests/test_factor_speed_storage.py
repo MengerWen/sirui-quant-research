@@ -77,12 +77,25 @@ def test_transient_inventory_read_retries_without_changing_the_accounting(monkey
     assert calls==['inventory','inventory','page','page']
 
 
-def test_shenzhen_admission_counts_all_601_legacy_shanghai_directories(tmp_path):
+@pytest.mark.parametrize('flat_available', (True, False))
+def test_shenzhen_admission_counts_all_601_legacy_shanghai_directories(tmp_path, flat_available):
+    from cleanup_wangly_s3 import StorageError
     prefix = storage.LEGACY_SSE_CALIBRATION_PREFIX
     phases = prefix + 'phases/'
     dates = [f'{phases}{day:03}/' for day in range(601)]
+    calls = {'flat': 0, 'directories': 0}
 
-    def page(current, *, delimiter, token, **kwargs):
+    def page(current, *, token, limit, delimiter=None):
+        if delimiter is None:
+            calls['flat'] += 1
+            assert limit == 64 and current == prefix
+            if not flat_available and token is not None:
+                raise StorageError(0, 'TimeoutError')
+            start = int(token or 0)
+            stop = start + limit
+            rows = [dict(key=date + 'receipt.json', bytes=13) for date in dates[start:stop]]
+            return dict(rows=rows, complete=stop >= len(dates), next_token=str(stop))
+        calls['directories'] += 1
         assert delimiter == '/'
         if current == prefix:
             return dict(rows=[], children=[phases], complete=True)
@@ -96,3 +109,5 @@ def test_shenzhen_admission_counts_all_601_legacy_shanghai_directories(tmp_path)
 
     objects = SimpleNamespace(page=page)
     assert storage.bounded_directory_inventory(objects, prefix, tmp_path) == dict(bytes=7813, objects=601)
+    assert calls['flat'] == (10 if flat_available else 2)
+    assert bool(calls['directories']) == (not flat_available)
