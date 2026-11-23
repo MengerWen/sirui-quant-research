@@ -509,6 +509,9 @@ def prepare(args):
     if prepared_mysql is not None:
         from snapshot.native_doris_prepared import prepared_mysql_identity
         resources['prepared_mysql'] = prepared_mysql_identity(prepared_mysql)
+    clock_workers = getattr(args,'clock_finalize_workers',1)
+    if clock_workers != 1:
+        resources['clock_finalize_workers'] = clock_workers
     cancel_phase_library = getattr(args,'cancel_phase_library',None)
     if cancel_phase_library is not None:
         from algobench.formal_cancel_phase_native import load_cancel_phase_reducer
@@ -573,6 +576,8 @@ def load_preflight(args):
         raise ValueError('逐日方法审计要求与预检不一致')
     if bool(value['resources'].get('post_quote_projection')) != bool(getattr(args,'production_post_quote_projection',False)):
         raise ValueError('盘口后态列投影与预检不一致')
+    if value['resources'].get('clock_finalize_workers',1) != getattr(args,'clock_finalize_workers',1):
+        raise ValueError('频道时钟发布工位数与预检不一致')
     requested_driver = getattr(args,'prepared_mysql',None)
     if requested_driver is not None and str(requested_driver.resolve(strict=True)) != value['resources'].get('prepared_mysql',{}).get('path'):
         raise ValueError('Doris 预处理客户端与预检不一致')
@@ -699,6 +704,7 @@ def ensure_clock(args, preflight, day, shared=None):
     telemetry = []
     sample = counter()
     own_cpu = time.process_time()
+    started = time.perf_counter()
     base = context_plan(day)
     columns=FIELDS if preflight.get('trade_side_recovery') else clock_columns()
     plan = QueryPlan.for_research(day,base.codes,tables=tuple(FIELDS),columns_by_table=columns,
@@ -721,17 +727,39 @@ def ensure_clock(args, preflight, day, shared=None):
                 shared.wait_change()
         for part in parts:
             stream.merge(part.result())
+    collected = time.perf_counter()
     clocks,proof = stream.finish()
+    merged = time.perf_counter()
     validate_equity_channels(day,clocks)
-    entries = {}
-    for channel,clock in clocks.items():
+    workers = preflight.get('resources',{}).get('clock_finalize_workers',1)
+
+    def publish_clock(item):
+        channel, clock = item
         target = directory/f'equity-{day}-channel-{channel}.npz'
+        serialize_started = time.perf_counter()
         clock.save(target)
+        serialized = time.perf_counter()
+        pub = publication()
         for file in (target,target.with_suffix('.npz.json')):
-            publish_file(file,args.output/'clocks'/day/file.name,object_publication=publication(),prepare_parent=False)
-        entries[str(channel)] = dict(name=target.name,sha256=sha(target),identity=clock.identity)
+            publish_file(file,args.output/'clocks'/day/file.name,object_publication=pub,prepare_parent=False)
+        entry = dict(name=target.name,sha256=sha(target),identity=clock.identity)
+        timing = dict(serialize_seconds=serialized-serialize_started,publish_seconds=time.perf_counter()-serialized)
+        return str(channel), entry, timing
+
+    if workers == 1:
+        published = list(map(publish_clock,clocks.items()))
+    else:
+        from concurrent.futures import ThreadPoolExecutor
+        with shared.publication(workers) if shared else nullcontext():
+            with ThreadPoolExecutor(max_workers=workers) as executor:
+                published = list(executor.map(publish_clock,clocks.items()))
+    finished = time.perf_counter()
+    entries = {channel:entry for channel,entry,_ in published}
     proof.update(indices=entries,measurement=delta(sample),queries=telemetry,
-        coordinator_cpu_seconds=time.process_time()-own_cpu)
+        coordinator_cpu_seconds=time.process_time()-own_cpu,
+        phases=dict(collect_seconds=collected-started,merge_seconds=merged-collected,
+            serialize_publish_seconds=finished-merged,workers=workers,
+            channels={channel:timing for channel,_,timing in published}))
     if preflight.get('trade_side_recovery'):
         proof['trade_side_recovery']=preflight['trade_side_recovery']
     durable_json(path,proof)
@@ -1372,6 +1400,8 @@ def parser(*, commands=('prepare','stock','run','interval-stock')):
     result.add_argument('--f40-assignment-build',type=Path,help='冻结并使用已核验的 F40 原生稀疏指派构建')
     result.add_argument('--exact-object-build',type=Path,help='冻结并使用已核验的对象规范化与哈希构建')
     result.add_argument('--prepared-mysql',type=Path,help='用已核验的 Doris 预处理客户端读取股票页')
+    result.add_argument('--clock-finalize-workers',type=int,choices=(1,2,4),default=1,
+                        help='频道时钟压缩和发布使用的有界工位数')
     result.add_argument('--cancel-phase-library',type=Path,help='冻结并使用已核验的撤单相位原生归约库')
     result.add_argument('--f40-cache-root',type=Path,action='append',help='复用完整依赖身份一致的 F40 已选匹配边')
     result.add_argument('--bbo-side-checkpoints',action='store_true',help='为完整 BBO 买卖侧匹配保存有身份校验的断点')
