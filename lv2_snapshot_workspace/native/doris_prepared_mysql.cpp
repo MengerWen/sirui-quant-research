@@ -12,8 +12,9 @@
 #include <string_view>
 
 namespace {
-constexpr std::size_t max_fields = 6;
+constexpr std::size_t max_fields = 10;
 constexpr std::size_t max_cell_bytes = 64;
+constexpr std::size_t max_sql_bytes = 4096;
 
 void check(bool ok, const char* stage, unsigned code = 0) {
     if (!ok) throw std::runtime_error(std::string(stage) + " " + std::to_string(code));
@@ -39,6 +40,21 @@ const char* option(const char* argument, std::string_view prefix) {
     if (!value.starts_with(prefix) || value.size() == prefix.size())
         throw std::runtime_error("invalid prepared Doris option");
     return argument + prefix.size();
+}
+
+std::string query(int argc, char** argv) {
+    if (argc == 10) {
+        check(std::string_view(argv[8]) == "-e", "invalid prepared Doris argument");
+        return argv[9];
+    }
+    std::array<char, max_sql_bytes + 2> line{};
+    std::cin.getline(line.data(), line.size());
+    check(!std::cin.fail(), "invalid prepared Doris input length");
+    const auto size = std::cin.gcount() - static_cast<int>(!std::cin.eof());
+    check(std::cin.peek() == std::char_traits<char>::eof(), "invalid prepared Doris input length");
+    std::string sql(line.data(), static_cast<std::size_t>(size));
+    if (!sql.empty() && sql.back() == '\r') sql.pop_back();
+    return sql;
 }
 
 using Values = std::array<std::array<char, max_cell_bytes>, max_fields>;
@@ -108,15 +124,15 @@ int main(int argc, char** argv) {
     try {
         constexpr std::array switches{
             std::string_view("--batch"), std::string_view("--raw"), std::string_view("--quick"),
-            std::string_view("--skip-column-names"), std::string_view("--default-character-set=utf8mb4"),
-            std::string_view("-e")};
-        check(argc == 10, "invalid prepared Doris argument count");
+            std::string_view("--skip-column-names"), std::string_view("--default-character-set=utf8mb4")};
+        check(argc == 8 || argc == 10, "invalid prepared Doris argument count");
         const auto* login = option(argv[1], "--login-path=");
         const auto* database = option(argv[2], "--database=");
         for (std::size_t i = 0; i < switches.size(); ++i)
             check(argv[3 + i] == switches[i], "invalid prepared Doris argument");
-        const std::string_view sql(argv[9]);
-        check(sql.starts_with("SELECT ") && sql.size() <= 4096 && sql.find(';') == sql.size() - 1,
+        const auto sql = query(argc, argv);
+        check(sql.starts_with("SELECT ") && sql.size() <= max_sql_bytes && sql.find('\0') == sql.npos
+              && sql.find(';') == sql.size() - 1,
               "invalid prepared Doris SELECT");
 
         const std::unique_ptr<MYSQL, decltype(&mysql_close)> connection(mysql_init(nullptr), mysql_close);
