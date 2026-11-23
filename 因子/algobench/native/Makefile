@@ -9,6 +9,7 @@ STOCK_SCALES := $(BIN_DIR)/stock_structural_scales
 DORIS_SQL := $(BIN_DIR)/doris_select
 DORIS_SQL_LIBRARY := $(BIN_DIR)/libdoris_select.so
 PAGE_GROUP := $(BIN_DIR)/libcode_page_groups.so
+INTRADAY_COUNTS := $(BIN_DIR)/libszse_intraday_counts.so
 JOURNAL := $(BIN_DIR)/append_jsonl
 JOURNAL_LIBRARY := $(BIN_DIR)/libsirui_jsonl.so
 AUCTION := $(BIN_DIR)/indicative_auction
@@ -77,6 +78,15 @@ $(PAGE_GROUP): ../../../lv2_snapshot_workspace/native/code_page_groups.cpp
 	@set -eu; tmp=$$(mktemp "$@.XXXXXX"); trap 'rm -f "$$tmp"' EXIT; \
 	    $(CXX) $(CPPFLAGS) -O3 -std=c++17 -Wall -Wextra -Werror -fPIC -shared \
 	    -DPAGE_GROUP_HASH=$$(sha256sum "$<" | cut -d' ' -f1) "$<" -o "$$tmp"; \
+	    chmod 755 "$$tmp"; mv -f "$$tmp" "$@"
+
+.PHONY: szse-intraday-counts
+szse-intraday-counts: $(INTRADAY_COUNTS)
+
+$(INTRADAY_COUNTS): ../../../lv2_snapshot_workspace/native/szse_intraday_counts.cpp
+	mkdir -p "$(BIN_DIR)"
+	@set -eu; tmp=$$(mktemp "$@.XXXXXX"); trap 'rm -f "$$tmp"' EXIT; \
+	    $(CXX) $(CPPFLAGS) -O3 -std=c++20 -Wall -Wextra -Werror -fPIC -shared "$<" -o "$$tmp"; \
 	    chmod 755 "$$tmp"; mv -f "$$tmp" "$@"
 
 .PHONY: parquet
