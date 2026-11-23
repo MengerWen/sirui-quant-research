@@ -217,6 +217,13 @@ Page ResearchGateway::read(const Json& spec, QueryMetrics& metrics) const {
     if (render_status || !rendered) throw std::runtime_error("Doris rejected the research SQL specification");
     const std::string sql(rendered);
 
+    const auto dispatch_start = Clock::now();
+    dispatch_.acquire();
+    struct ReleaseDispatch {
+        std::counting_semaphore<2>& semaphore;
+        ~ReleaseDispatch() { semaphore.release(); }
+    } dispatch{dispatch_};
+    metrics.dispatch_wait_seconds += elapsed(dispatch_start);
     const auto slot_start = Clock::now();
     const auto slot = acquire();
     metrics.sql_lock_wait_seconds += elapsed(slot_start);

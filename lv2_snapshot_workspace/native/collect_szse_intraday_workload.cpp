@@ -290,6 +290,7 @@ Json collect(const doris::ResearchGateway& gateway, const std::string& day,
             sql.sql_first_byte_seconds += q.sql_first_byte_seconds;
             sql.transfer_after_first_byte_seconds += q.transfer_after_first_byte_seconds;
             sql.sql_lock_wait_seconds += q.sql_lock_wait_seconds;
+            sql.dispatch_wait_seconds += q.dispatch_wait_seconds;
             sql.trading_window_wait_seconds += q.trading_window_wait_seconds;
             sql.max_completed_query_rows = std::max(sql.max_completed_query_rows, q.max_completed_query_rows);
             sql.max_completed_query_bytes = std::max(sql.max_completed_query_bytes, q.max_completed_query_bytes);
@@ -312,6 +313,7 @@ Json collect(const doris::ResearchGateway& gateway, const std::string& day,
                          {"retained_rows", retained}, {"discarded_rows", sql.read_rows - retained},
                          {"parse_seconds", parse_seconds}, {"grouping_seconds", 0.0},
                          {"drain_seconds", sql.drain_seconds}, {"sql_lock_wait_seconds", sql.sql_lock_wait_seconds},
+                         {"dispatch_wait_seconds", sql.dispatch_wait_seconds},
                          {"trading_window_wait_seconds", sql.trading_window_wait_seconds},
                          {"sql_first_byte_seconds", sql.sql_first_byte_seconds},
                          {"transfer_after_first_byte_seconds", sql.transfer_after_first_byte_seconds},

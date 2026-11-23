@@ -5,6 +5,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <memory>
+#include <semaphore>
 #include <string>
 #include <string_view>
 #include <vector>
@@ -21,6 +22,7 @@ struct QueryMetrics {
     std::uint64_t max_completed_query_rows = 0, max_completed_query_bytes = 0;
     double drain_seconds = 0, sql_first_byte_seconds = 0, transfer_after_first_byte_seconds = 0;
     double sql_lock_wait_seconds = 0, trading_window_wait_seconds = 0;
+    double dispatch_wait_seconds = 0;
 };
 
 struct Page {
@@ -38,6 +40,7 @@ public:
 private:
     Json calendar_;
     std::string login_, database_;
+    mutable std::counting_semaphore<2> dispatch_{2};
 };
 
 std::string capture(const std::vector<std::string>& arguments);
