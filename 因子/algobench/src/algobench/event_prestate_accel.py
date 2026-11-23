@@ -201,20 +201,25 @@ def scan_sse_order_ledger(events,*,window_start,close_initial,capture_book_state
         return None
     seconds=events.ts.dt.hour*3600+events.ts.dt.minute*60+events.ts.dt.second
     continuous=(((seconds>=34200)&(seconds<=41400))|((seconds>=46800)&(seconds<53820))).to_numpy(bool)
+    sequence = events.seq.to_numpy(np.int64)
     arguments = (kind,
-        events.seq.to_numpy(np.int64),events.ts.to_numpy('datetime64[ns]').view(np.int64),qty,price,
+        sequence,events.ts.to_numpy('datetime64[ns]').view(np.int64),qty,price,
         _slots(ids,owner),_slots(ids,bid),_slots(ids,ask),sides,ids,prices,continuous,
         int(pd.Timestamp(window_start).value),bool(close_initial))
     checkpoints = np.empty((len(kind), 8), dtype=np.int64) if capture_book_state else None
+    # Mixed missing and present episode endpoints in the public facts may use float64.
+    excess = np.empty(len(ids), dtype=np.int8) if capture_book_state and sequence.max() <= 2**53 else None
     if native is None:
         data,order_sides,initial_legs,pending,valid=_compiled_sse_order_ledger(*arguments)
     else:
-        data,order_sides,initial_legs,pending,valid=scan_order_ledger(native[0],*arguments,checkpoints=checkpoints)
+        data,order_sides,initial_legs,pending,valid=scan_order_ledger(native[0],*arguments,
+            checkpoints=checkpoints,public_excess_cancel=excess)
     if not valid:
         return None
     born=np.flatnonzero(data[:,0]>=0)
     born=born[np.argsort(data[born,0],kind='stable')]
-    return ids[born],order_sides[born],data[born],initial_legs,(int(ids[pending]) if pending>=0 else None),checkpoints
+    return (ids[born],order_sides[born],data[born],initial_legs,
+            int(ids[pending]) if pending>=0 else None,checkpoints,None if excess is None else excess[born])
 
 
 def _sse_order_ledger(kind,seq,ts,quantity,event_price,owner,bid,ask,side,ids,prices,continuous,

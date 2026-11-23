@@ -124,6 +124,31 @@ def test_numeric_native_ledger_preserves_every_logical_field_and_public_fact(bac
             key: asdict(value) for key, value in frozen.orders.items()}
 
 
+@pytest.mark.parametrize('delay, expected', [(100, 1), (101, 0)])
+def test_native_public_depth_counts_residual_cancels_through_the_certified_timeout(delay, expected):
+    from algobench.formal_sse_depth import public_depth_projection
+    from algobench.formal_sse_order_ledger_native import order_ledger_build
+    from algobench.sse_public_adapter import public_order_facts
+    from algobench.sse_reconstruction import depth_projection
+
+    if order_ledger_build() is None:
+        pytest.skip('requires the native SSE order ledger build')
+    frame = residual()
+    frame.loc[frame.seq.eq(7), 'ts'] = pd.Timestamp('2026-06-30 09:30:00.050')
+    last = event(8, 'cancel', order_id=10, side='B', qty=300)
+    last['ts'] += pd.Timedelta(milliseconds=delay)
+    frame = pd.concat([frame, pd.DataFrame([last])], ignore_index=True)
+    replay = reconstruct_sse_orders(frame, window_spec=WINDOW)
+    assert replay.public_excess_cancel.loc[10] == expected
+    projection = depth_projection(replay)
+    facts = public_order_facts(replay)
+    reference, ref_audit = public_depth_projection(projection, replay.events, facts)
+    values, audit = public_depth_projection(projection, replay.events, facts,
+        public_excess_cancel=replay.public_excess_cancel)
+    pd.testing.assert_series_equal(pd.Series(values), pd.Series(reference), check_exact=True)
+    assert audit == ref_audit
+
+
 @pytest.mark.parametrize('fault',['quantity','price','fifo','side','duplicate','direction','cancel','residual'])
 def test_numeric_native_ledger_retains_source_rejections(fault,monkeypatch):
     from algobench import event_prestate_accel as accel

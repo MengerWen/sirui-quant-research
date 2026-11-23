@@ -269,7 +269,8 @@ def _score_stock(item, phase, *, reference=False, shards=None, audit_root=None,
             values.update({name+'__side_'+side:value for name,value in part.items()})
             if on_phase: on_phase('cancel_phase_complete',side=side)
         if on_phase: on_phase('depth_begin')
-        depth,_ = public_depth_projection(depth_projection(replay),replay.events,public_order_facts(replay))
+        depth,_ = public_depth_projection(depth_projection(replay),replay.events,public_order_facts(replay),
+                                          public_excess_cancel=replay.public_excess_cancel)
         if on_phase: on_phase('depth_complete')
         values.update(depth)
         missing = set(names)-set(values)

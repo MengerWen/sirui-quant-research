@@ -3,6 +3,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <exception>
+#include <limits>
 #include <set>
 #include <vector>
 
@@ -16,6 +17,7 @@
 
 namespace {
 using Index = std::int64_t;
+constexpr Index missing_timestamp = std::numeric_limits<Index>::min();
 enum Field {
     first, added, observed, remaining, closed, exhausted, initial_quantity,
     last_initial, extreme, first_in_window, window_extreme, last_in_window, fields
@@ -23,6 +25,7 @@ enum Field {
 
 struct Order {
     Index traded = 0, cancelled = 0, price = -1, next = -1;
+    Index last_trade_seq = 0, latest_cancel_ts = missing_timestamp;
 };
 
 struct Level {
@@ -74,7 +77,8 @@ void extend_extreme(Index& extreme_price, Index price, std::int8_t side) {
 bool scan(Index count, Index order_count, Index price_count,
           const std::int8_t* kind, const std::int8_t* side, const std::uint8_t* continuous,
           const Index* const* columns, const Index* prices, Index window_start, bool close_initial,
-          Index* data, std::int8_t* order_side, std::int8_t* initial_legs, Index& proof, Index* checkpoints) {
+          Index* data, std::int8_t* order_side, std::int8_t* initial_legs, Index& proof,
+          Index* checkpoints, std::int8_t* public_excess_cancel) {
     const auto seq = columns[0], ts = columns[1], quantity = columns[2], event_price = columns[3];
     const auto owner = columns[4], bid = columns[5], ask = columns[6];
     const auto row = [&](Index slot) { return data + slot * fields; };
@@ -181,6 +185,7 @@ bool scan(Index count, Index order_count, Index price_count,
                     book.change(leg, orders[slot].price, -qty);
                 }
                 orders[slot].traded += qty;
+                if (public_excess_cancel) orders[slot].last_trade_seq = std::max(orders[slot].last_trade_seq, seq[pos]);
             }
             if (active >= 0) {
                 const auto coordinate = price_slot(price);
@@ -196,6 +201,7 @@ bool scan(Index count, Index order_count, Index price_count,
             order[remaining] -= qty;
             book.change(lane(order_side[slot]), orders[slot].price, -qty);
             orders[slot].cancelled += qty;
+            if (public_excess_cancel) orders[slot].latest_cancel_ts = std::max(orders[slot].latest_cancel_ts, ts[pos]);
         }
         while (book.best[0] >= 0 && !book.levels[0][book.best[0]].depth) --book.best[0];
         while (book.best[1] < price_count && !book.levels[1][book.best[1]].depth) ++book.best[1];
@@ -203,23 +209,38 @@ bool scan(Index count, Index order_count, Index price_count,
     }
     proof = close_initial ? pending : -1;
     if (proof >= 0) row(proof)[closed] = seq[count - 1];
-    for (Index slot = 0; slot < order_count; ++slot)
-        if (row(slot)[observed] != orders[slot].traded + orders[slot].cancelled + row(slot)[remaining])
+    for (Index slot = 0; slot < order_count; ++slot) {
+        const auto& order = orders[slot];
+        const auto* facts = row(slot);
+        if (facts[observed] != order.traded + order.cancelled + facts[remaining])
             return false;
+        if (!public_excess_cancel) continue;
+        public_excess_cancel[slot] = 0;
+        if (facts[added] < 0 || order.latest_cancel_ts == missing_timestamp
+                || order.cancelled != facts[observed] - facts[initial_quantity]
+                || (facts[closed] >= 0 && order.last_trade_seq > facts[closed])) continue;
+        const auto last_initial_ts = ts[facts[last_in_window] >= 0 ? facts[last_in_window] : facts[first]];
+        if (order.latest_cancel_ts >= last_initial_ts) {
+            const auto delay = static_cast<std::uint64_t>(order.latest_cancel_ts) - static_cast<std::uint64_t>(last_initial_ts);
+            public_excess_cancel[slot] = delay <= 100'000'000;
+        }
+    }
     return true;
 }
 } // namespace
 
 LEDGER_API const char* sse_order_ledger_source() { return LEDGER_HASH(SSE_ORDER_LEDGER_HASH); }
 
-LEDGER_API int sse_order_ledger_v2(Index count, Index orders, Index prices,
+LEDGER_API int sse_order_ledger_v3(Index count, Index orders, Index prices,
         const std::int8_t* kind, const std::int8_t* side, const std::uint8_t* continuous,
         const Index* const* columns, const Index* price_axis, Index window_start, int close_initial,
-        Index* data, std::int8_t* order_side, std::int8_t* initial_legs, Index* proof, Index* checkpoints) noexcept {
+        Index* data, std::int8_t* order_side, std::int8_t* initial_legs, Index* proof,
+        Index* checkpoints, std::int8_t* public_excess_cancel) noexcept {
     try {
         if (count <= 0 || orders <= 0 || prices <= 0) return 1;
         return scan(count, orders, prices, kind, side, continuous, columns, price_axis,
-                    window_start, close_initial != 0, data, order_side, initial_legs, *proof, checkpoints) ? 0 : 1;
+                    window_start, close_initial != 0, data, order_side, initial_legs, *proof,
+                    checkpoints, public_excess_cancel) ? 0 : 1;
     } catch (const std::exception&) {
         return 2;
     }

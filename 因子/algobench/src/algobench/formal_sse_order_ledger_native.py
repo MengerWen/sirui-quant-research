@@ -29,15 +29,16 @@ def order_ledger_build():
     library.sse_order_ledger_source.restype = ct.c_char_p
     if library.sse_order_ledger_source() != source_hash.encode("ascii"):
         raise ValueError("SSE order ledger library differs from its registered source")
-    kernel = library.sse_order_ledger_v2
-    kernel.argtypes = [ct.c_int64] * 3 + [ct.c_void_p] * 5 + [ct.c_int64, ct.c_int] + [ct.c_void_p] * 5
+    kernel = library.sse_order_ledger_v3
+    kernel.argtypes = [ct.c_int64] * 3 + [ct.c_void_p] * 5 + [ct.c_int64, ct.c_int] + [ct.c_void_p] * 6
     kernel.restype = ct.c_int
-    return kernel, {"abi": 2, "source_sha256": source_hash,
+    return kernel, {"abi": 3, "source_sha256": source_hash,
                     "library_sha256": hashlib.sha256(path.read_bytes()).hexdigest()}
 
 
 def scan_order_ledger(kernel, kind, seq, ts, quantity, event_price, owner, bid, ask,
-                      side, ids, prices, continuous, window_start, close_initial, checkpoints=None):
+                      side, ids, prices, continuous, window_start, close_initial, checkpoints=None,
+                      public_excess_cancel=None):
     columns = tuple(np.ascontiguousarray(a, dtype=np.int64)
                     for a in (seq, ts, quantity, event_price, owner, bid, ask))
     ptrs = (ct.c_void_p * len(columns))(*(a.ctypes.data for a in columns))
@@ -52,7 +53,8 @@ def scan_order_ledger(kernel, kind, seq, ts, quantity, event_price, owner, bid, 
     status = kernel(len(kind), len(ids), len(prices), kind.ctypes.data, side.ctypes.data,
         continuous.ctypes.data, ptrs, prices.ctypes.data, window_start, int(close_initial),
         rows.ctypes.data, order_side.ctypes.data, initial_legs.ctypes.data, ct.byref(proof),
-        checkpoints.ctypes.data if checkpoints is not None else None)
+        checkpoints.ctypes.data if checkpoints is not None else None,
+        public_excess_cancel.ctypes.data if public_excess_cancel is not None else None)
     if status not in (0, 1):
         raise RuntimeError(f"native SSE order ledger failed with status {status}")
     return rows, order_side, initial_legs, proof.value, status == 0

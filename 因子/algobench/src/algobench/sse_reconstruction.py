@@ -132,6 +132,7 @@ class SSEReconstruction:
     book_state_captured: bool = True
     _numeric_order_projection: tuple | None = field(default=None,repr=False)
     _legal_unrested_trade_legs: int | None = field(default=None,repr=False)
+    public_excess_cancel: pd.Series | None = field(default=None, repr=False)
 
     def evidence_orders(self) -> list[LogicalOrder]:
         if self.orders is None:
@@ -370,7 +371,7 @@ def _numeric_reconstruction(frame,window_spec,day,cutoff,replay_options,*,materi
         close_initial=replay_options.sse_cutoff_closure is not None,capture_book_state=capture_book_state)
     if projection is None:
         return None
-    ids,sides,data,initial_legs,proof,checkpoints=projection
+    ids,sides,data,initial_legs,proof,checkpoints,excess_cancel=projection
     orders=_materialize_numeric_orders(frame,ids,sides,data,initial_legs,checkpoints) if materialize_orders else None
     for values in (ids,sides,data):
         values.setflags(write=False)
@@ -379,7 +380,8 @@ def _numeric_reconstruction(frame,window_spec,day,cutoff,replay_options,*,materi
         dict(contract=replay_options.sse_cutoff_closure,blocks=int(proof is not None),
             observed_quantity=int(data[ids==proof,6][0]) if proof is not None else 0),
         book_state_captured=capture_book_state,_numeric_order_projection=None if capture_book_state else (ids,sides,data),
-        _legal_unrested_trade_legs=int(np.count_nonzero(initial_legs)))
+        _legal_unrested_trade_legs=int(np.count_nonzero(initial_legs)),
+        public_excess_cancel=None if excess_cancel is None else pd.Series(excess_cancel,index=ids))
 
 
 def _materialize_numeric_orders(frame,ids,sides,data,initial_legs,checkpoints):
