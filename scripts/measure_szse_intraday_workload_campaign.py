@@ -272,8 +272,10 @@ def campaign(args):
         with ThreadPoolExecutor(max_workers=args.lanes) as readers:
             for receipt in readers.map(lambda day: restore(day, run_sha, publication, root), sorted(accepted)):
                 completed[receipt['date']] = receipt
+    require(account_sql_limit() == args.account_slots, 'account SQL slots changed during campaign preparation')
     emit('start', restored=len(completed), elapsed=time.monotonic() - start, output=str(root), run_sha256=run_sha)
 
+    changed_slots = None
     with ThreadPoolExecutor(max_workers=args.lanes) as collection, \
             ThreadPoolExecutor(max_workers=2) as publishing:
         pending = iter(day for day in dates if day not in completed)
@@ -286,7 +288,13 @@ def campaign(args):
                 reads[collection.submit(collect, day, picks[day], counts[day], hot, binary_dir, run)] = day
         fill()
         while reads or writes:
-            ready, _ = wait((*reads, *writes), return_when=FIRST_COMPLETED)
+            ready, _ = wait((*reads, *writes), timeout=5, return_when=FIRST_COMPLETED)
+            if changed_slots is None:
+                observed = account_sql_limit()
+                if observed != args.account_slots:
+                    changed_slots = observed
+                    emit('account_slots_changed', expected=args.account_slots, observed=observed,
+                         completed=len(completed), elapsed=time.monotonic() - start)
             for future in ready:
                 if future in reads:
                     day = reads.pop(future)
@@ -302,8 +310,10 @@ def campaign(args):
                          rows=receipt['rows'], queries=receipt['queries']['query_count'],
                          collect_wall=receipt['collect_wall'], publication_wall=receipt['publication_wall'],
                          l1_trades=weights[day], result_bytes=receipt['result_bytes'])
-            fill()
+            if changed_slots is None:
+                fill()
 
+    require(changed_slots is None, 'account SQL slot count changed during timed collection')
     require(completed.keys() == set(dates), 'complete receipt set differs')
     rows, size, stock_days = (sum(r[key] for r in completed.values()) for key in ('rows', 'result_bytes', 'stocks'))
     curve = [[sum(r['curve'][t][m] for r in completed.values()) for m in range(len(METRICS))]
