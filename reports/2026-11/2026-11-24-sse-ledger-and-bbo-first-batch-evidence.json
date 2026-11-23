@@ -1,0 +1,249 @@
+{
+  "replay": {
+    "receipt": {
+      "revision": "c90a9d9fae76d915bff884c2c9f03dfd00c2e7f5",
+      "date": "2024-10-29",
+      "clock_sha256": "cdd0b48de0a6584a30be756d5f2db000ea801eee24608f5dde3ce5e11bf8fc60",
+      "ledger_source_sha256": "788e55ead07849978ea4fe501f8caeb6d51e2a46b3d40f2e76b99e412a9229e5",
+      "ledger_library_sha256": "e92deb1bf2e6f5172be39656fca5be1b6ce546300d63c2b1f3edcdda3236615d",
+      "rows": [
+        {
+          "code": "600000",
+          "input_rows": 7180,
+          "events": 7180,
+          "passed": true,
+          "native_capture_confirmed": true,
+          "identity": "dd514f5f36b051f2642bb35cd8de54ee94affd2f732fa6160356f1a97fb2e398",
+          "records": {
+            "cpp": [
+              {
+                "wall": 0.06492428854107857,
+                "cpu": 0.06449270700000032
+              },
+              {
+                "wall": 0.05132609233260155,
+                "cpu": 0.05132708399999997
+              },
+              {
+                "wall": 0.02218715287744999,
+                "cpu": 0.022182125000000052
+              },
+              {
+                "wall": 0.02092353254556656,
+                "cpu": 0.020924087000000036
+              }
+            ],
+            "reference": [
+              {
+                "wall": 0.05526563711464405,
+                "cpu": 0.05526727599999992
+              },
+              {
+                "wall": 0.057171283289790154,
+                "cpu": 0.05717041700000003
+              },
+              {
+                "wall": 0.051550937816500664,
+                "cpu": 0.05155078200000007
+              },
+              {
+                "wall": 0.05072874762117863,
+                "cpu": 0.05072751999999969
+              }
+            ]
+          },
+          "median_wall": {
+            "cpp": 0.03675662260502577,
+            "reference": 0.05340828746557236
+          }
+        },
+        {
+          "code": "600839",
+          "input_rows": 576444,
+          "events": 576444,
+          "passed": true,
+          "native_capture_confirmed": true,
+          "identity": "b0ad503f88adecd2d61f09c9052d646ef31bcdbf2284173c188f85236fcc32fa",
+          "records": {
+            "cpp": [
+              {
+                "wall": 2.120712099596858,
+                "cpu": 2.1205880599999998
+              },
+              {
+                "wall": 2.255983017385006,
+                "cpu": 2.2557458230000016
+              }
+            ],
+            "reference": [
+              {
+                "wall": 5.410729320719838,
+                "cpu": 5.410340178999999
+              },
+              {
+                "wall": 4.696774449199438,
+                "cpu": 4.696444321000001
+              }
+            ]
+          },
+          "median_wall": {
+            "cpp": 2.188347558490932,
+            "reference": 5.053751884959638
+          }
+        },
+        {
+          "code": "601318",
+          "input_rows": 18954,
+          "events": 18954,
+          "passed": true,
+          "native_capture_confirmed": true,
+          "identity": "b39b06629f76eb577484db2244bc3e5155915c11f07f14d2bc916ac87a37d189",
+          "records": {
+            "cpp": [
+              {
+                "wall": 0.08843316324055195,
+                "cpu": 0.08841246599999764
+              },
+              {
+                "wall": 0.07151050865650177,
+                "cpu": 0.0715123790000014
+              },
+              {
+                "wall": 0.06763855740427971,
+                "cpu": 0.06763660600000065
+              },
+              {
+                "wall": 0.06340197287499905,
+                "cpu": 0.06340357799999907
+              }
+            ],
+            "reference": [
+              {
+                "wall": 0.16858726739883423,
+                "cpu": 0.16857148000000066
+              },
+              {
+                "wall": 0.17118270136415958,
+                "cpu": 0.17091100700000084
+              },
+              {
+                "wall": 0.15407418087124825,
+                "cpu": 0.15403541099999885
+              },
+              {
+                "wall": 0.15046650357544422,
+                "cpu": 0.15046087500000027
+              }
+            ]
+          },
+          "median_wall": {
+            "cpp": 0.06957453303039074,
+            "reference": 0.16133072413504124
+          }
+        }
+      ],
+      "active_seconds": 20.859259070828557,
+      "query_table_count": 3,
+      "path": "usage/wenjie/outputs/sirui/sse-cpp-calibration-20261122/factor-days/sse-ledger-paired-01a2090a-r02/ledger-paired.json",
+      "sha256": "1f70cb9e3d2269dddae90224d6f151441219329dc84130318f5b895420a961a9"
+    },
+    "guard": {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/algobench/reports/guard/sse-ledger-paired-01a2090a-r02_20261123T162855Z_6d3bbe0c7d2a47428619e5cba1d589dd.json",
+      "sha256": "6319303d5ad4f3d5fccb333dc43093fd88ec4e8374bd0c5c0b92498a78218d60",
+      "revision": "c90a9d9fae76d915bff884c2c9f03dfd00c2e7f5",
+      "resources": {
+        "average_effective_cores": 1.0386835502990517,
+        "cpu_system_seconds": 1.332667,
+        "cpu_throttled_seconds": 0,
+        "cpu_usage_seconds": 24.461349,
+        "cpu_user_seconds": 23.128683,
+        "io_read_bytes": 1662976,
+        "io_read_operations": 177868,
+        "io_write_bytes": 28672,
+        "io_write_operations": 203809,
+        "memory_current_end_bytes": 13496320,
+        "memory_peak_bytes": 2288685056,
+        "swap_peak_bytes": 0,
+        "wall_seconds": 23.550338303670287
+      },
+      "active_seconds": 23.232728706672788,
+      "memory_max": "100G",
+      "cpu_quota": "1600%",
+      "memory_swap_max": "0"
+    }
+  },
+  "own_sell_range": {
+    "receipt": {
+      "key": "usage/wenjie/outputs/sirui/sse-cpp-calibration-20261122/factor-days/sse-600930-own-sell-range-01a2090a-r01/bbo_diagnostics/sse-600930-own-sell-range-01a2090a-r01.json",
+      "sha256": "e0647ca938ba18efab184d69af98407a309b1e51a3c0de5f682d7985f87a6e52",
+      "input_rows": 1501909,
+      "comparison": {
+        "partitions": [
+          {
+            "diagnostic": true,
+            "factor_production_accepted": false,
+            "input_candidate_rows": 998642,
+            "reference_seconds": 293.68103954568505,
+            "candidate_seconds": 247.26813098415732,
+            "candidate_backend": "range_index",
+            "native_identity": null,
+            "reference_accumulator": "BboEdgeAccumulator",
+            "reference_traversal": {
+              "indexed_candidates": 0,
+              "event_candidates": 265279574,
+              "direct_candidates": 27052067,
+              "low_density_candidates": 113995178,
+              "nonmonotone_candidates": 0,
+              "indexed_nodes_visited": 0,
+              "indexed_candidates_evaluated": 0
+            },
+            "candidate_traversal": {
+              "indexed_candidates": 113995178,
+              "event_candidates": 151284396,
+              "direct_candidates": 27052067,
+              "low_density_candidates": 0,
+              "nonmonotone_candidates": 0,
+              "indexed_nodes_visited": 135180149,
+              "indexed_candidates_evaluated": 121820259
+            },
+            "comparison": {
+              "passed": true,
+              "compared_graph_edges": 113982626,
+              "compared_candidate_products": 292331641,
+              "all_nine_integer_columns": true,
+              "float_bits_exact": true,
+              "source_ordinals_exact": true,
+              "best_support_exact": true
+            },
+            "specification": 1,
+            "side": "S",
+            "pid": 2106858
+          }
+        ],
+        "factor_production_accepted": false
+      },
+      "queries": 3
+    },
+    "guard": {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/algobench/reports/guard/sse-600930-own-sell-range-01a2090a-r01-stock_20261123T161623Z_3fa294f6961b45cfb0a337283859d617.json",
+      "sha256": "aa29b92fd2e57e2a80e9f8c81348a7d521ddff0e629549b189c530d6e3d47916",
+      "revision": "fa3a7b8a2a1e007c91962a61f5b2b43654981c02",
+      "resources": {
+        "average_effective_cores": 0.9115271519881399,
+        "cpu_system_seconds": 394.440723,
+        "cpu_throttled_seconds": 0,
+        "cpu_usage_seconds": 633.205046,
+        "cpu_user_seconds": 238.764324,
+        "io_read_bytes": 286720,
+        "io_read_operations": 104668,
+        "io_write_bytes": 24576,
+        "io_write_operations": 52134,
+        "memory_current_end_bytes": 13721600,
+        "memory_peak_bytes": 48978984960,
+        "swap_peak_bytes": 0,
+        "wall_seconds": 694.6639434918761
+      },
+      "active_seconds": 694.5166627559811
+    }
+  }
+}
