@@ -870,5 +870,494 @@
         }
       }
     }
+  },
+  "downstream": {
+    "root": "outputs/sirui/sse-cpp-calibration-20261122/factor-probes/sse-read-new-p75-01a2090a-r05/",
+    "preflight_sha256": "9c50cb0f8e968e01df0c77b049f9e0e95f96a40bcbcd89659fac06810bb34c9d",
+    "stock_receipt_sha256": "25cef260bf67f296f9e9b66d93190e4be164d0fc7bf3e7f56cbe4be95a45c7a5",
+    "runtime_sha256": "589d1697417639b856be4e187e759c75f530fe6530564dafda9acb4501263c5b",
+    "interval": {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse-cpp-calibration-20261124/cpp-migration-20261122-01a200ec-p75-fixed-order-ledger-01a2090a-r02/COMPLETE.json",
+      "sha256": "452f55a3ac92bffe9f08e9eda4f97558eb92ccb3a69c980448bb14b63f1eb4d2",
+      "fixed_upstream_sha256": "36a3f59383eaabe00e088cc4eca9d50b7bc30ca1c1cbe1a29ff34d873b1dffb9"
+    },
+    "order_ledger": {
+      "abi": 3,
+      "source_sha256": "10b33b1e02fd774dce9cab5053f633b7a712ded1c198aa19b2254bb4db6b78a8",
+      "library_sha256": "b491b40c67ce1c81e7afd937d37eed210d74b6ff8de32c2528f73b05d4f3b8b9"
+    },
+    "guard": {
+      "key": "outputs/sirui/algobench/reports/guard/sse-read-new-p75-01a2090a-r05_20261123T171252Z_847da83ccbfd482688aa0f7c186966b2.json",
+      "sha256": "56340fb7581508e8818981e57e7043d32c9703d95e4a164b2b9a4f7a99014d06",
+      "resources": {
+        "average_effective_cores": 0.8102106765639767,
+        "cpu_system_seconds": 0.971084,
+        "cpu_throttled_seconds": 0.0,
+        "cpu_usage_seconds": 22.734873,
+        "cpu_user_seconds": 21.763789,
+        "io_read_bytes": 2514944,
+        "io_read_operations": 13563,
+        "io_write_bytes": 3854336,
+        "io_write_operations": 1136,
+        "memory_current_end_bytes": 18374656,
+        "memory_peak_bytes": 898404352,
+        "swap_peak_bytes": 0,
+        "wall_seconds": 28.060446076095104
+      },
+      "business": {
+        "active_wall_seconds": 27.820350414142013,
+        "boundary": "before child process creation through command exit; active clock excludes confirmed trading freezes",
+        "command": [
+          "/tmp/wenjie-sirui-server-environment/ca84a8498b019bf0/venv/bin/python",
+          "-SB",
+          "scripts/run_sse_public340_factor_production.py",
+          "interval-stock",
+          "--expected-revision",
+          "05b2053b316bfeb90a3cb29b0b07dcf779d29b6f",
+          "--interval-complete",
+          "/home/wenjie/hdd-store/outputs/sirui/sse-cpp-calibration-20261124/cpp-migration-20261122-01a200ec-p75-fixed-order-ledger-01a2090a-r02/COMPLETE.json",
+          "--interval-complete-sha256",
+          "452f55a3ac92bffe9f08e9eda4f97558eb92ccb3a69c980448bb14b63f1eb4d2",
+          "--date",
+          "2024-10-29",
+          "--code",
+          "600000",
+          "--code",
+          "601318",
+          "--stock-mode",
+          "compare",
+          "--control",
+          "/home/wenjie/.local/state/sirui/sse-cpp-calibration-20261122/factor-probes/sse-read-new-p75-01a2090a-r05",
+          "--hot",
+          "/tmp/wenjie-sse-cpp-calibration-20261122/factor-probes/sse-read-new-p75-01a2090a-r04",
+          "--output",
+          "/home/wenjie/hdd-store/outputs/sirui/sse-cpp-calibration-20261122/factor-probes/sse-read-new-p75-01a2090a-r05",
+          "--attempt",
+          "sse-read-new-p75-01a2090a-r05",
+          "--workers",
+          "16",
+          "--f40-assignment-build",
+          "/tmp/wenjie-cpp-migration-20261122-01a200ec/sse-p75-stock-profiles-01a2090a-r02-assignment-build/BUILD.json",
+          "--exact-object-build",
+          "/home/wenjie/src/sirui-quant-research/.local-output/native/exact-object-fb7f74ae8/BUILD.json"
+        ],
+        "end_epoch": 1795453999.9349535,
+        "exit_code": 0,
+        "raw_wall_seconds": 27.820328572764993,
+        "schema_version": "guard-business-command-timing-v1",
+        "start_epoch": 1795453972.1146233
+      }
+    },
+    "stocks": [
+      {
+        "code": "600000",
+        "source_rows": 7180,
+        "compared_bitwise": true,
+        "values_sha256": "04923cb132d931aa2eebb9efcfa02d1a90a36dcd987c4cde1f61e757ac80ceb6",
+        "all_columns": 340,
+        "missing_columns": 20,
+        "input_breakdown": {
+          "source_identity_seconds": 0.009147413074970245,
+          "event_normalization_seconds": 0.006171517074108124,
+          "order_replay_seconds": 0.024548102170228958,
+          "public_input_seconds": 0.16043444350361824
+        }
+      },
+      {
+        "code": "601318",
+        "source_rows": 18954,
+        "compared_bitwise": true,
+        "values_sha256": "00974fa37e2dabd9157a64a248f9d3258b7eaa66ec1df25193e11cdfa40ad151",
+        "all_columns": 340,
+        "missing_columns": 20,
+        "input_breakdown": {
+          "source_identity_seconds": 0.014801526442170143,
+          "event_normalization_seconds": 0.009680654853582382,
+          "order_replay_seconds": 0.07600041851401329,
+          "public_input_seconds": 0.33830866031348705
+        }
+      }
+    ]
+  },
+  "same_stock_preparation": {
+    "key": "outputs/sirui/sse-cpp-calibration-20261124/factor-probes/sse-same-stock-kernel-structure-01a2090a-r01/stock-preparation-comparison.json",
+    "sha256": "d0f7725d89a9d6564694145855d441897ff3a0d5d35039bc794b80b8197e6a64",
+    "guard": {
+      "key": "outputs/sirui/algobench/reports/guard/sse-same-stock-kernel-structure-01a2090a-r01_20261123T171433Z_d2e625e1e8d44d91a53ea31f4cacdbc3.json",
+      "sha256": "8e3ac79330c1be860bc4462f4668e96f21bf34e1c10b58bb342fa78f5f9a4bee",
+      "resources": {
+        "average_effective_cores": 0.9145558430869629,
+        "cpu_system_seconds": 0.437373,
+        "cpu_throttled_seconds": 0.0,
+        "cpu_usage_seconds": 11.009069,
+        "cpu_user_seconds": 10.571695,
+        "io_read_bytes": 106496,
+        "io_read_operations": 11700,
+        "io_write_bytes": 28672,
+        "io_write_operations": 2073,
+        "memory_current_end_bytes": 14626816,
+        "memory_peak_bytes": 429367296,
+        "swap_peak_bytes": 0,
+        "wall_seconds": 12.037612665444613
+      },
+      "business": {
+        "active_wall_seconds": 11.687080461531878,
+        "boundary": "before child process creation through command exit; active clock excludes confirmed trading freezes",
+        "command": [
+          "/tmp/wenjie-sirui-server-environment/ca84a8498b019bf0/venv/bin/python",
+          "-SB",
+          "-c",
+          "import hashlib,json,multiprocessing,sys,time\nfrom pathlib import Path\nfrom tempfile import TemporaryDirectory\nimport _bootstrap\nfrom algobench.artifact_io import publish_file\nfrom algobench.formal_memory_pairs import CurrentRunPairReplay\nfrom algobench.formal_pair_reducers import PAIR_REDUCER_STREAM_COLUMNS\nfrom algobench.formal_sse_calibration_records import support_identity\nfrom algobench.formal_sse_clock_stream import clock_source_identity\nfrom algobench.formal_sse_inputs import stock_event_stream\nfrom algobench.formal_worker_memory import SharedByteBudget\nfrom algobench.sse_channel_sequence import ChannelSequenceIndex,EQUITY_CLOCK\nfrom algobench.sse_phase import PhaseStatus\nfrom algobench.sse_public_adapter import build_public_input\nimport run_sse_public340_calibration as cal\nimport run_sse_public340_factor_production as formal\n\nclock,frozen,out,control=map(Path,sys.argv[1:5])\nday='2024-10-29'; codes=('600000','601318')\nproof=json.loads(clock.read_bytes())\npub=formal.publication()\nengineering,digest=pub.read_json(frozen,with_sha256=True)\nassert digest=='36a3f59383eaabe00e088cc4eca9d50b7bc30ca1c1cbe1a29ff34d873b1dffb9'\ncalibration=cal.kernel_config(method_version=3)\nscales=engineering['parameters']\nbudget=SharedByteBudget(256*1024**2,multiprocessing.get_context('fork'))\nrows=[]; queries=[]\nwith TemporaryDirectory(prefix='sse-same-stock-probe-',dir='/tmp') as workspace:\n for item in formal.read_stocks(day,codes,queries):\n    identities=clock_source_identity(item)\n    assert identities==proof['stock_sources'][item.code]\n    events=stock_event_stream(item.order,item.trade,item.cancel,day=day)\n    clock_entry=proof['indices'][str(int(events.channel_no.iloc[0]))]\n    index=ChannelSequenceIndex.load(clock.parent/clock_entry['name'],expected_identity=clock_entry['identity'],expected_clock=EQUITY_CLOCK)\n    quote=cal.resolve_quote_tick_metadata(date=day,code=item.code,exchange='XSHG')\n    def adapter(structural):\n        return build_public_input(events,window_spec=cal.SPEC,channel_index=index,phase=PhaseStatus(True),\n            kernel_projection=not structural,calibration_projection=structural)[0]\n    def kernel(value, replay=None):\n        marketability={}\n        gap=cal.SpecialGapSink()\n        summary=cal.collect_kernels(value,window_spec=cal.SPEC,quote=quote,config=calibration,\n            marketability_out=marketability,diagnostic_sinks=(gap,),candidate_replay=replay)\n        return cal.content_hash(dict(summary=cal.cleaned(summary),marketability=support_identity(marketability['sample'].support),gap=gap.count))\n    def structural(value, replay=None):\n        telemetry={}\n        result,facts,lineage,variants=cal.collect_structural(value,window_spec=cal.SPEC,quote=quote,scales=scales,\n            telemetry_out=telemetry, f40_source_path=Path(workspace)/f\"{item.code}-{'reuse' if replay else 'reference'}.parquet\",\n            method_version=3,candidate_replay=replay)\n        scientific={k:telemetry[k] for k in ('special_positive_gap_edges','special_gap_audited_rows','accepted_pair_rows','bbo_positive_candidate_counts')}\n        return cal.content_hash(dict(supports={k:support_identity(v) for k,v in result.supports.items()},\n            variants={k:support_identity(v) for k,v in variants.items()},lineage=lineage,\n            facts_sha256=facts['sha256'],scientific=scientific)),telemetry.get('candidate_replay')\n    measurements={}\n    for repeat in range(4):\n        modes=('reference','reused') if repeat%2==0 else ('reused','reference')\n        expected={}\n        for mode in modes:\n            start=time.perf_counter()\n            if mode=='reference':\n                observed=kernel(adapter(False)),structural(adapter(True))[0]\n                state=None\n            else:\n                public=adapter(True)\n                replay=CurrentRunPairReplay(public,window=cal.SPEC,quote=quote,columns=PAIR_REDUCER_STREAM_COLUMNS,budget=budget)\n                try:\n                    fit=kernel(public,replay)\n                    results,state=structural(public,replay)\n                    observed=fit,results\n                finally:\n                    replay.close()\n            expected[mode]=observed\n            measurements.setdefault(mode,[]).append(dict(seconds=time.perf_counter()-start,identity=observed,replay=state))\n        assert expected['reused']==expected['reference'],(item.code,expected)\n        assert budget.used.value==0\n    rows.append(dict(code=item.code,input_rows=item.input_rows,identity=identities,timings=measurements))\n    print(json.dumps(dict(code=item.code,elapsed={k:[r['seconds'] for r in v] for k,v in measurements.items()})),flush=True)\nassert {row['code'] for row in rows}==set(codes)\ncontrol.mkdir(parents=True,exist_ok=False)\nsource=control/'stock-preparation-comparison.json'\nsource.write_text(json.dumps(dict(revision=sys.argv[5],dates=[day],fixed_upstream=digest,\n    budget_peak=budget.peak.value,passed=True,rows=rows,queries=queries)),encoding='utf-8')\ntarget=out/source.name\nreceipt=publish_file(source,target,object_publication=pub,prepare_parent=False)\nassert pub.readback_sha256(target)==receipt\nprint(json.dumps(dict(path=str(target),sha256=receipt)),flush=True)",
+          "/tmp/wenjie-sse-cpp-calibration-20261122/factor-days/p75-audited-11894d4b4/clocks/2024-10-29/clock.json",
+          "/home/wenjie/hdd-store/outputs/sirui/sse-public340-calibration-20261029-17e9a303-01a1885a/runtime_parameters.json",
+          "/home/wenjie/hdd-store/outputs/sirui/sse-cpp-calibration-20261124/factor-probes/sse-same-stock-kernel-structure-01a2090a-r01/",
+          "/home/wenjie/.local/state/sirui/sse-cpp-calibration-20261124/factor-probes/sse-same-stock-kernel-structure-01a2090a-r01",
+          "05b2053b316bfeb90a3cb29b0b07dcf779d29b6f"
+        ],
+        "end_epoch": 1795454085.4401817,
+        "exit_code": 0,
+        "raw_wall_seconds": 11.686990480870008,
+        "schema_version": "guard-business-command-timing-v1",
+        "start_epoch": 1795454073.7531893
+      }
+    },
+    "receipt": {
+      "revision": "05b2053b316bfeb90a3cb29b0b07dcf779d29b6f",
+      "dates": [
+        "2024-10-29"
+      ],
+      "fixed_upstream": "36a3f59383eaabe00e088cc4eca9d50b7bc30ca1c1cbe1a29ff34d873b1dffb9",
+      "budget_peak": 6755892,
+      "passed": true,
+      "rows": [
+        {
+          "code": "600000",
+          "input_rows": 7180,
+          "identity": "dd514f5f36b051f2642bb35cd8de54ee94affd2f732fa6160356f1a97fb2e398",
+          "timings": {
+            "reference": [
+              {
+                "seconds": 2.0290794670581818,
+                "identity": [
+                  "c7c48a32ea4e9420ae32d6d5b5d440927a2c1b6de34d31fccfe11bf9cb52f815",
+                  "68cc2dbfcc9cdd22c7c29ed093766a4829f3097b887e4e7fcff3444935ed4bb6"
+                ],
+                "replay": null
+              },
+              {
+                "seconds": 0.24564127810299397,
+                "identity": [
+                  "c7c48a32ea4e9420ae32d6d5b5d440927a2c1b6de34d31fccfe11bf9cb52f815",
+                  "68cc2dbfcc9cdd22c7c29ed093766a4829f3097b887e4e7fcff3444935ed4bb6"
+                ],
+                "replay": null
+              },
+              {
+                "seconds": 0.27963583543896675,
+                "identity": [
+                  "c7c48a32ea4e9420ae32d6d5b5d440927a2c1b6de34d31fccfe11bf9cb52f815",
+                  "68cc2dbfcc9cdd22c7c29ed093766a4829f3097b887e4e7fcff3444935ed4bb6"
+                ],
+                "replay": null
+              },
+              {
+                "seconds": 0.2196979932487011,
+                "identity": [
+                  "c7c48a32ea4e9420ae32d6d5b5d440927a2c1b6de34d31fccfe11bf9cb52f815",
+                  "68cc2dbfcc9cdd22c7c29ed093766a4829f3097b887e4e7fcff3444935ed4bb6"
+                ],
+                "replay": null
+              }
+            ],
+            "reused": [
+              {
+                "seconds": 0.23550302349030972,
+                "identity": [
+                  "c7c48a32ea4e9420ae32d6d5b5d440927a2c1b6de34d31fccfe11bf9cb52f815",
+                  "68cc2dbfcc9cdd22c7c29ed093766a4829f3097b887e4e7fcff3444935ed4bb6"
+                ],
+                "replay": {
+                  "used": true,
+                  "retained_bytes": 632268,
+                  "overflowed": false,
+                  "rows": 4053
+                }
+              },
+              {
+                "seconds": 0.17488226480782032,
+                "identity": [
+                  "c7c48a32ea4e9420ae32d6d5b5d440927a2c1b6de34d31fccfe11bf9cb52f815",
+                  "68cc2dbfcc9cdd22c7c29ed093766a4829f3097b887e4e7fcff3444935ed4bb6"
+                ],
+                "replay": {
+                  "used": true,
+                  "retained_bytes": 632268,
+                  "overflowed": false,
+                  "rows": 4053
+                }
+              },
+              {
+                "seconds": 0.1674856971949339,
+                "identity": [
+                  "c7c48a32ea4e9420ae32d6d5b5d440927a2c1b6de34d31fccfe11bf9cb52f815",
+                  "68cc2dbfcc9cdd22c7c29ed093766a4829f3097b887e4e7fcff3444935ed4bb6"
+                ],
+                "replay": {
+                  "used": true,
+                  "retained_bytes": 632268,
+                  "overflowed": false,
+                  "rows": 4053
+                }
+              },
+              {
+                "seconds": 0.15473590791225433,
+                "identity": [
+                  "c7c48a32ea4e9420ae32d6d5b5d440927a2c1b6de34d31fccfe11bf9cb52f815",
+                  "68cc2dbfcc9cdd22c7c29ed093766a4829f3097b887e4e7fcff3444935ed4bb6"
+                ],
+                "replay": {
+                  "used": true,
+                  "retained_bytes": 632268,
+                  "overflowed": false,
+                  "rows": 4053
+                }
+              }
+            ]
+          }
+        },
+        {
+          "code": "601318",
+          "input_rows": 18954,
+          "identity": "b39b06629f76eb577484db2244bc3e5155915c11f07f14d2bc916ac87a37d189",
+          "timings": {
+            "reference": [
+              {
+                "seconds": 0.4233592487871647,
+                "identity": [
+                  "f53ad75c63a32082fee0a73de6e41abd04f97b35e3e9c60b026d21134b6a6ab7",
+                  "b0cde15ca5916867d80f879c8b947b47bbece54d7055a2ff1f7c17a86f1117ee"
+                ],
+                "replay": null
+              },
+              {
+                "seconds": 0.4790124576538801,
+                "identity": [
+                  "f53ad75c63a32082fee0a73de6e41abd04f97b35e3e9c60b026d21134b6a6ab7",
+                  "b0cde15ca5916867d80f879c8b947b47bbece54d7055a2ff1f7c17a86f1117ee"
+                ],
+                "replay": null
+              },
+              {
+                "seconds": 0.40953598357737064,
+                "identity": [
+                  "f53ad75c63a32082fee0a73de6e41abd04f97b35e3e9c60b026d21134b6a6ab7",
+                  "b0cde15ca5916867d80f879c8b947b47bbece54d7055a2ff1f7c17a86f1117ee"
+                ],
+                "replay": null
+              },
+              {
+                "seconds": 0.45400871708989143,
+                "identity": [
+                  "f53ad75c63a32082fee0a73de6e41abd04f97b35e3e9c60b026d21134b6a6ab7",
+                  "b0cde15ca5916867d80f879c8b947b47bbece54d7055a2ff1f7c17a86f1117ee"
+                ],
+                "replay": null
+              }
+            ],
+            "reused": [
+              {
+                "seconds": 0.30248394794762135,
+                "identity": [
+                  "f53ad75c63a32082fee0a73de6e41abd04f97b35e3e9c60b026d21134b6a6ab7",
+                  "b0cde15ca5916867d80f879c8b947b47bbece54d7055a2ff1f7c17a86f1117ee"
+                ],
+                "replay": {
+                  "used": true,
+                  "retained_bytes": 6755892,
+                  "overflowed": false,
+                  "rows": 43307
+                }
+              },
+              {
+                "seconds": 0.333375321701169,
+                "identity": [
+                  "f53ad75c63a32082fee0a73de6e41abd04f97b35e3e9c60b026d21134b6a6ab7",
+                  "b0cde15ca5916867d80f879c8b947b47bbece54d7055a2ff1f7c17a86f1117ee"
+                ],
+                "replay": {
+                  "used": true,
+                  "retained_bytes": 6755892,
+                  "overflowed": false,
+                  "rows": 43307
+                }
+              },
+              {
+                "seconds": 0.27448831126093864,
+                "identity": [
+                  "f53ad75c63a32082fee0a73de6e41abd04f97b35e3e9c60b026d21134b6a6ab7",
+                  "b0cde15ca5916867d80f879c8b947b47bbece54d7055a2ff1f7c17a86f1117ee"
+                ],
+                "replay": {
+                  "used": true,
+                  "retained_bytes": 6755892,
+                  "overflowed": false,
+                  "rows": 43307
+                }
+              },
+              {
+                "seconds": 0.2839732691645622,
+                "identity": [
+                  "f53ad75c63a32082fee0a73de6e41abd04f97b35e3e9c60b026d21134b6a6ab7",
+                  "b0cde15ca5916867d80f879c8b947b47bbece54d7055a2ff1f7c17a86f1117ee"
+                ],
+                "replay": {
+                  "used": true,
+                  "retained_bytes": 6755892,
+                  "overflowed": false,
+                  "rows": 43307
+                }
+              }
+            ]
+          }
+        }
+      ],
+      "queries": [
+        {
+          "date": "2024-10-29",
+          "table": "order",
+          "code_count": 2,
+          "rows": 16924,
+          "bytes_read": 1079187,
+          "first_row_seconds": 0.019326233869019507,
+          "elapsed_seconds": 0.07028812356293201,
+          "peak_rss_bytes": 369295360,
+          "planned_tables": [
+            "order",
+            "trade",
+            "cancel"
+          ],
+          "data_time_upper_bound": "2024-10-29 09:35:00",
+          "data_time_intervals": [
+            {
+              "start_inclusive": null,
+              "end_exclusive": "2024-10-29 09:35:00"
+            }
+          ],
+          "data_time_intervals_fingerprint": "dabedfadd252be5c9e9f643bdc01c685518f30ac8b4db0ebb85a0e5ac557ddc5",
+          "query_pushdown_fallback": false,
+          "read_rows": 16924,
+          "retained_rows": 16924,
+          "discarded_rows": 0,
+          "table_parallelism": 1,
+          "query_count": 2,
+          "parser_threads_per_query": 4,
+          "drain_seconds": 0.04884009435772896,
+          "sql_lock_wait_seconds": 0.0011353101581335068,
+          "trading_window_wait_seconds": 0.0007778182625770569,
+          "sql_first_byte_seconds": 0.031153628000994683,
+          "transfer_after_first_byte_seconds": 0.0049234790000000014,
+          "sql_timing_boundary": "client submission to first returned chunk; remaining transfer may overlap Doris execution",
+          "parse_seconds": 0.0069862473756074905,
+          "grouping_seconds": 0.01206631027162075,
+          "max_completed_query_rows": 12946,
+          "max_completed_query_bytes": 825613,
+          "initial_page_widths": [
+            80,
+            80
+          ],
+          "density_seed_date": null
+        },
+        {
+          "date": "2024-10-29",
+          "table": "trade",
+          "code_count": 2,
+          "rows": 6314,
+          "bytes_read": 442239,
+          "first_row_seconds": 0.01167056869742775,
+          "elapsed_seconds": 0.06461470387876034,
+          "peak_rss_bytes": 368840704,
+          "planned_tables": [
+            "order",
+            "trade",
+            "cancel"
+          ],
+          "data_time_upper_bound": "2024-10-29 09:35:00",
+          "data_time_intervals": [
+            {
+              "start_inclusive": null,
+              "end_exclusive": "2024-10-29 09:35:00"
+            }
+          ],
+          "data_time_intervals_fingerprint": "dabedfadd252be5c9e9f643bdc01c685518f30ac8b4db0ebb85a0e5ac557ddc5",
+          "query_pushdown_fallback": false,
+          "read_rows": 6314,
+          "retained_rows": 6314,
+          "discarded_rows": 0,
+          "table_parallelism": 1,
+          "query_count": 2,
+          "parser_threads_per_query": 4,
+          "drain_seconds": 0.03834764286875725,
+          "sql_lock_wait_seconds": 0.0016915090382099152,
+          "trading_window_wait_seconds": 6.638281047344208e-05,
+          "sql_first_byte_seconds": 0.013612254036735535,
+          "transfer_after_first_byte_seconds": 0.0027051850000000006,
+          "sql_timing_boundary": "client submission to first returned chunk; remaining transfer may overlap Doris execution",
+          "parse_seconds": 0.014681251719594002,
+          "grouping_seconds": 0.008594436571002007,
+          "max_completed_query_rows": 4353,
+          "max_completed_query_bytes": 304730,
+          "initial_page_widths": [
+            80,
+            80
+          ],
+          "density_seed_date": null
+        },
+        {
+          "date": "2024-10-29",
+          "table": "cancel",
+          "code_count": 2,
+          "rows": 2896,
+          "bytes_read": 157469,
+          "first_row_seconds": 0.010414711163549424,
+          "elapsed_seconds": 0.054573653265833855,
+          "peak_rss_bytes": 350945280,
+          "planned_tables": [
+            "order",
+            "trade",
+            "cancel"
+          ],
+          "data_time_upper_bound": "2024-10-29 09:35:00",
+          "data_time_intervals": [
+            {
+              "start_inclusive": null,
+              "end_exclusive": "2024-10-29 09:35:00"
+            }
+          ],
+          "data_time_intervals_fingerprint": "dabedfadd252be5c9e9f643bdc01c685518f30ac8b4db0ebb85a0e5ac557ddc5",
+          "query_pushdown_fallback": false,
+          "read_rows": 2896,
+          "retained_rows": 2896,
+          "discarded_rows": 0,
+          "table_parallelism": 1,
+          "query_count": 2,
+          "parser_threads_per_query": 4,
+          "drain_seconds": 0.024170003831386566,
+          "sql_lock_wait_seconds": 0.007684323936700821,
+          "trading_window_wait_seconds": 7.029063999652863e-05,
+          "sql_first_byte_seconds": 0.010996985221589088,
+          "transfer_after_first_byte_seconds": 0.0019511670000000002,
+          "sql_timing_boundary": "client submission to first returned chunk; remaining transfer may overlap Doris execution",
+          "parse_seconds": 0.013637946918606758,
+          "grouping_seconds": 0.008256448432803154,
+          "max_completed_query_rows": 1655,
+          "max_completed_query_bytes": 90653,
+          "initial_page_widths": [
+            80,
+            80
+          ],
+          "density_seed_date": null
+        }
+      ]
+    }
   }
 }
