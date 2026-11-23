@@ -111,7 +111,7 @@ void put_bbo_edge(Graph& graph, std::int64_t event, std::int64_t side, std::int6
             index = graph.slot(event, side, replacement);
             while (graph.slot_value(index) >= 0) index = (index+1)&(graph.slot_count-1);
         }
-        row = graph.count++; graph.slot_value(index) = row;
+        row = graph.count++; graph.set_slot(index, row);
         graph.at(0, row) = event; graph.at(1, row) = side; graph.at(2, row) = replacement;
     } else {
         if (score < graph.score(row)) return;
@@ -133,21 +133,36 @@ void put_bbo_edge(Graph& graph, std::int64_t event, std::int64_t side, std::int6
 }
 
 struct BboGraph {
-    std::int64_t *slots, *data;
+    void* slots;
+    std::int64_t* data;
     double* scores;
-    std::int64_t count, capacity, slot_count;
+    std::int64_t count, capacity, slot_count, slot_width;
     std::int64_t& at(std::int64_t column, std::int64_t row) { return data[column*capacity+row]; }
     void validate() const {
         if (count < 0 || capacity < count || slot_count < 2 || count >= slot_count || (slot_count & (slot_count-1)))
             throw std::invalid_argument("invalid native BBO graph dimensions");
+        if ((slot_width != 4 && slot_width != 8) || (slot_width == 4 && count > compact_capacity))
+            throw std::invalid_argument("invalid native BBO graph index width");
     }
     std::uint64_t slot(std::int64_t event, std::int64_t side, std::int64_t replacement) const {
         return bbo_hash_slot(event, side, replacement, slot_count);
     }
-    std::int64_t& slot_value(std::int64_t index) { return slots[index]; }
+    std::int64_t slot_value(std::int64_t index) const {
+        if (slot_width == 4) return static_cast<const std::int32_t*>(slots)[index];
+        return static_cast<const std::int64_t*>(slots)[index];
+    }
+    void set_slot(std::int64_t index, std::int64_t row) {
+        if (slot_width == 4) static_cast<std::int32_t*>(slots)[index] = static_cast<std::int32_t>(row);
+        else static_cast<std::int64_t*>(slots)[index] = row;
+    }
+    void clear_slots() {
+        if (slot_width == 4) std::fill_n(static_cast<std::int32_t*>(slots), slot_count, -1);
+        else std::fill_n(static_cast<std::int64_t*>(slots), slot_count, -1);
+    }
     double& score(std::int64_t row) { return scores[row]; }
     bool prepare_insert() {
-        if (count >= capacity) throw std::invalid_argument("native BBO graph capacity exhausted");
+        if (count >= capacity || (slot_width == 4 && count == compact_capacity))
+            throw std::invalid_argument("native BBO graph capacity exhausted");
         return false;
     }
     void put(std::int64_t event, std::int64_t side, std::int64_t replacement, double value,
@@ -155,8 +170,11 @@ struct BboGraph {
              std::int64_t new_ts, std::int64_t new_seq, std::int64_t ordinal) {
         put_bbo_edge(*this, event, side, replacement, value, action_ts, action_seq, cancel, new_ts, new_seq, ordinal);
     }
+
+private:
+    static constexpr auto compact_capacity = std::int64_t{1} + std::numeric_limits<std::int32_t>::max();
 };
-static_assert(sizeof(BboGraph) == 48);
+static_assert(sizeof(BboGraph) == 56);
 
 double weighted(double value, double power) {
     return power == 1.0 ? value : std::pow(value, power);
@@ -1257,6 +1275,7 @@ struct OwnedBboGraph {
     double& score(std::int64_t row) { return blocks[row/block_size][row%block_size].value; }
     std::int64_t& origin(std::int64_t row) { return blocks[row/block_size][row%block_size].origin; }
     std::int64_t& slot_value(std::int64_t index) { return slots[index]; }
+    void set_slot(std::int64_t index, std::int64_t row) { slots[index] = row; }
     std::uint64_t slot(std::int64_t event, std::int64_t side, std::int64_t replacement) const {
         return bbo_hash_slot(event, side, replacement, slot_count);
     }
@@ -3153,11 +3172,11 @@ std::int64_t pair_bbo_graph_size() noexcept { return sizeof(BboGraph); }
 int pair_bbo_graph_rehash(BboGraph* graph) noexcept {
     return checked([&] {
         graph->validate();
-        std::fill(graph->slots, graph->slots+graph->slot_count, -1);
+        graph->clear_slots();
         for (std::int64_t row = 0; row < graph->count; ++row) {
             auto slot = graph->slot(graph->at(0, row), graph->at(1, row), graph->at(2, row));
-            while (graph->slots[slot] >= 0) slot = (slot+1)&(graph->slot_count-1);
-            graph->slots[slot] = row;
+            while (graph->slot_value(slot) >= 0) slot = (slot+1)&(graph->slot_count-1);
+            graph->set_slot(slot, row);
         }
     });
 }

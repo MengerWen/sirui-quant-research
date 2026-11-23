@@ -834,7 +834,7 @@ def test_native_response_rule_selection_preserves_nan_zero_and_full_integer_ties
             np.testing.assert_array_equal(a, b)
 
 
-def prepare_bbo_graph_fixture(method, rows=3017, block_size=17):
+def prepare_bbo_graph_fixture(method, rows=3017, block_size=17, *, graph_factory=None):
     from algobench.formal_bbo_matching import BboEdgeAccumulator
     from algobench.formal_bbo_interval import BboIntervalAccumulator
     rng = np.random.default_rng(3135)
@@ -843,7 +843,8 @@ def prepare_bbo_graph_fixture(method, rows=3017, block_size=17):
     starts = rng.integers(0, 128, len(ids), dtype=np.int64)
     stops = starts+rng.integers(1, 129, len(ids), dtype=np.int64)
     sides = rng.integers(0, 2, event_count, dtype=np.int8)
-    accumulator = BboIntervalAccumulator(ids, starts, stops, sides) if method == 'interval' else BboEdgeAccumulator()
+    accumulator = (BboIntervalAccumulator(ids, starts, stops, sides) if method == 'interval'
+        else (graph_factory or BboEdgeAccumulator)())
     windows = (rows+31)//32
     lower = rng.integers(0, amplitude_count-32, windows, dtype=np.int64)
     upper = lower+32
@@ -895,6 +896,26 @@ def test_native_indexed_and_interval_bbo_batches_keep_complete_graph(native_sett
     from test_formal_bbo_interval import test_indexed_and_interval_batches_share_exact_graph_winners_and_source_counts
     with pair_native_execution(native_settings):
         test_indexed_and_interval_batches_share_exact_graph_winners_and_source_counts(own, monkeypatch)
+
+
+@pytest.mark.parametrize('method', ['ranges', 'event'])
+def test_compact_native_bbo_slots_preserve_rows_and_source_order(native_settings, method):
+    from algobench.formal_bbo_side_execution import NativeBboEdgeAccumulator
+
+    reference, ts, seq = bbo_graph_fixture(method)
+    compact, _, _, consume = prepare_bbo_graph_fixture(method,
+        graph_factory=lambda: NativeBboEdgeAccumulator(native_settings.build_manifest))
+    consume()
+    assert compact.slots.dtype == np.int32
+    assert compact.slots.nbytes * 2 == reference.slots.nbytes
+    assert compact.count == reference.count and compact.source_count == reference.source_count
+    np.testing.assert_array_equal(compact.slots, reference.slots)
+    np.testing.assert_array_equal(compact.data[:, :compact.count], reference.data[:, :reference.count])
+    np.testing.assert_array_equal(compact.scores[:compact.count].view(np.uint64),
+        reference.scores[:reference.count].view(np.uint64))
+    pd.testing.assert_frame_equal(compact.match(ts, seq, .001), reference.match(ts, seq, .001), check_exact=True)
+    assert compact._slot_dtype(2**31) == np.int32
+    assert compact._slot_dtype(2**31 + 1) == np.int64
 
 
 def native_stock_fixture(code='000001', scrambled=False, count=173, two_cancels=False):

@@ -201,7 +201,7 @@ class NativePairLibrary:
             single_side_nodes.argtypes = [_I] * 3 + [_P] * 6
         self.library.pair_f40_linear_features.argtypes = [_I]*3 + [_P]*3 + [_I] + [_P]*5
         self.library.pair_bbo_graph_size.restype = _I
-        if self.library.pair_bbo_graph_size() != 48:
+        if self.library.pair_bbo_graph_size() != 56:
             raise ValueError('native BBO graph ABI mismatch')
         self.library.pair_bbo_graph_rehash.argtypes = [_P]
         self.library.pair_bbo_graph_edges.argtypes = [_P, _I, _I, _P, _P, _P]

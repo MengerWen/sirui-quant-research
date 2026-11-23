@@ -249,6 +249,7 @@ _edge_slot = njit(cache=True, inline="always")(_edge_slot) if njit else _edge_sl
 
 
 def _rehash_edges_impl(slots, data, count):
+    slots.fill(-1)
     mask = len(slots) - 1
     for row in range(count):
         slot = _edge_slot(data[0, row], data[1, row], data[2, row], mask)
@@ -426,13 +427,14 @@ class BboEdgeAccumulator:
     component_finder = None
     positive_axes = None
     single_side_node_codes = None
+    compact_slot_indices = False
 
     def __init__(self):
         self.count = 0
         self.source_count = 0
         self.data = np.empty((9, 0), dtype=np.int64)
         self.scores = np.empty(0, dtype=np.float64)
-        self.slots = np.full(16, -1, dtype=np.int64)
+        self.slots = np.full(16, -1, dtype=self._slot_dtype(0))
         self._event_workspace = None
         self.indexed_candidates_evaluated = 0
         self.indexed_nodes_visited = 0
@@ -453,6 +455,11 @@ class BboEdgeAccumulator:
             data, scores, self.source_count)
         self.source_count += source_count
 
+    def _slot_dtype(self, count):
+        if self.compact_slot_indices and count <= 2**31:
+            return np.int32
+        return np.int64
+
     def _reserve(self, incoming):
         needed = self.count + incoming
         if needed > len(self.scores):
@@ -463,8 +470,9 @@ class BboEdgeAccumulator:
             self.data, self.scores = data, scores
         if needed * 2 > len(self.slots):
             capacity = 1 << (max(16, needed * 2) - 1).bit_length()
-            self.slots = np.full(capacity, -1, dtype=np.int64)
-            _graph_function('rehash_edges', _rehash_edges)(self.slots, self.data, self.count)
+            slots = np.empty(capacity, dtype=self._slot_dtype(needed))
+            _graph_function('rehash_edges', _rehash_edges)(slots, self.data, self.count)
+            self.slots = slots
 
     def append_ranges(self, starts, stops, events, kernels, values, sources, prepared, *, block_size=250000):
         """Traverse every ragged candidate directly into the complete unique graph."""

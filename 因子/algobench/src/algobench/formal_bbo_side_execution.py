@@ -62,6 +62,8 @@ def configure_range_index_comparison(collector):
 
 class NativeBboEdgeAccumulator(BboEdgeAccumulator):
     """原生调用计算候选边界并更新既有图数组，完整匹配沿用共用实现。"""
+    compact_slot_indices = True
+
     def __init__(self,manifest):
         from .formal_pair_native import PairNativeExecution,pair_native_execution,current_native_library
         super().__init__()
