@@ -209,7 +209,66 @@ void calculate(const PhaseEvents& input, std::size_t bins, std::size_t period, C
     }
 }
 
+CancelPhaseSide reduce_phase_events(const PhaseEvents& input, std::int64_t eligible_orders) {
+    CancelPhaseSide side{};
+    side.values.fill(missing);
+    side.eligible_orders = eligible_orders;
+    side.cancel_events = static_cast<std::int64_t>(input.lag_ticks.size());
+    side.cancel_orders = static_cast<std::int64_t>(input.order_counts.size());
+    side.event_pairs = side.cancel_events * (side.cancel_events - 1);
+    const auto total_pairs = side.cancel_events * side.cancel_events;
+    const auto same_order = squares(input.order_counts);
+    side.cross_order_pairs = total_pairs - same_order;
+    side.effective_orders = same_order > 0 ? static_cast<double>(total_pairs) / static_cast<double>(same_order) : 0;
+    if (side.cancel_events > 0) {
+        calculate(input, 50, 0, side);
+        calculate(input, 100, 1, side);
+    }
+    return side;
+}
+
 }  // namespace
+
+extern "C" int opening_cancel_phase_reduce_v1(std::size_t count, const std::int64_t* lag_ns,
+    const std::int64_t* owner, std::int64_t eligible_orders, double* values, std::int64_t* audit) noexcept {
+    try {
+        constexpr std::int64_t maximum_square_root = 3037000499LL;
+        if (eligible_orders < 0 || eligible_orders > maximum_square_root || count > maximum_square_root
+            || !values || !audit || (count && (!lag_ns || !owner))) return 1;
+        opening_math::require_frozen_svml();
+
+        PhaseEvents input;
+        input.lag_ticks.reserve(count);
+        input.owner.reserve(count);
+        const auto owner_limit = std::min<std::size_t>(count, eligible_orders);
+        for (std::size_t row = 0; row < count; ++row) {
+            const auto lag = lag_ns[row];
+            const auto tick = lag / lag_tick_ns;
+            const auto code = owner[row];
+            if (tick < age_min_tick || tick >= age_max_tick || lag % lag_tick_ns
+                || code < 0 || static_cast<std::size_t>(code) >= owner_limit) return 1;
+            if (static_cast<std::size_t>(code) >= input.order_counts.size()) input.order_counts.resize(code + 1);
+            ++input.order_counts[code];
+            input.lag_ticks.push_back(tick);
+            input.owner.push_back(code);
+        }
+        if (std::find(input.order_counts.begin(), input.order_counts.end(), 0) != input.order_counts.end()) return 1;
+
+        const auto side = reduce_phase_events(input, eligible_orders);
+        std::copy(side.values.begin(), side.values.end(), values);
+        values[side.values.size()] = side.effective_orders;
+        const auto& short_period = side.periods[0];
+        const auto& long_period = side.periods[1];
+        const std::array counts{side.cancel_events, side.eligible_orders, side.cancel_orders, side.event_pairs,
+            side.cross_order_pairs, short_period.nonempty_phases, short_period.nonempty_cycles,
+            short_period.cross_cycle_pairs, long_period.nonempty_phases, long_period.nonempty_cycles,
+            long_period.cross_cycle_pairs};
+        std::copy(counts.begin(), counts.end(), audit);
+        return 0;
+    } catch (...) {
+        return 2;
+    }
+}
 
 std::array<CancelPhaseSide, 2> opening_cancel_phase(std::span<const Event> events,
     const ReplayPlan& plan, std::int64_t day) {
@@ -243,21 +302,7 @@ std::array<CancelPhaseSide, 2> opening_cancel_phase(std::span<const Event> event
         side.lag_ticks.push_back(tick);
         ++side.order_counts[owner[slot]];
     }
-    for (std::size_t i = 0; i < input.size(); ++i) {
-        auto& side = result[i];
-        side.values.fill(missing);
-        side.cancel_events = static_cast<std::int64_t>(input[i].lag_ticks.size());
-        side.cancel_orders = static_cast<std::int64_t>(input[i].order_counts.size());
-        side.event_pairs = side.cancel_events * (side.cancel_events - 1);
-        const auto self = squares(input[i].order_counts);
-        side.cross_order_pairs = side.cancel_events * side.cancel_events - self;
-        side.effective_orders = self > 0 ? static_cast<double>(side.cancel_events * side.cancel_events)
-            / static_cast<double>(self) : 0;
-        if (side.cancel_events > 0) {
-            calculate(input[i], 50, 0, side);
-            calculate(input[i], 100, 1, side);
-        }
-    }
+    for (std::size_t i = 0; i < input.size(); ++i) result[i] = reduce_phase_events(input[i], result[i].eligible_orders);
     return result;
 }
 
