@@ -1,0 +1,472 @@
+{
+  "object": "usage/wenjie/outputs/sirui/sse-cpp-calibration-20261122/factor-days/sse-p75-formal-fused-pair-ordinary-01a2090a-r02/probes/sse-p75-formal-fused-pair-ordinary-01a2090a-r02.json",
+  "object_sha256": "641a0ee61900dd22efd51e0d696408c4fc21e76f179a1a092d7bb5ef84e9a197",
+  "records": [
+    {
+      "code": "600000",
+      "input_rows": 7180,
+      "factor_sha256": "6ec245cbb046f067614cc625f3c1e0cc97ec898acd6d142915408c5669438f89",
+      "audit_sha256": "e3e0de864256df4f04b3e25c121ebc13de4beae83899ded6f35047a93ff14979",
+      "report": {
+        "pair_build": {
+          "schema_version": "formal-pair-native-build-v1",
+          "abi": 1,
+          "source_sha256": "f1a69ac21e05a8358d5865cda4b5a85fd480a95bf85981c508faf5d30e55c10d",
+          "library_sha256": "277c70606da4b87ee12832b90a340f81f74969784e229be4f1cc39ad406911b6",
+          "build_manifest_sha256": "6da3223c16b8b7f711ad6f70719b7a74cf6f0396ce75521099476f8bac86dcd1",
+          "compiler_version": "g++ (Ubuntu 15.2.0-16ubuntu1) 15.2.0\nCopyright (C) 2025 Free Software Foundation, Inc.\nThis is free software; see the source for copying conditions.  There is NO\nwarranty; not even for MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.",
+          "flags": [
+            "-O3",
+            "-std=c++20",
+            "-fPIC",
+            "-shared",
+            "-Wall",
+            "-Wextra",
+            "-Werror",
+            "-fno-fast-math",
+            "-ffp-contract=off",
+            "-march=x86-64",
+            "-mtune=generic",
+            "-pthread"
+          ],
+          "third_party_notices": {
+            "THIRD_PARTY_NOTICE.txt": "a071b5423e2bfb001b59fe2edf135e1c843c4dfda6f3a9da202ddc99cdc45c29",
+            "SVML-LICENSE.txt": "c17011467b4fe6e20fbfbeda4df09e58c2bca5480a063e55735a4000a379aad9"
+          },
+          "frozen_math": {
+            "backend": "numpy_svml_avx512",
+            "revision": "3a713b13018325451c1b939d3914ceff5ec68e19",
+            "files": {
+              "LICENSE": "c17011467b4fe6e20fbfbeda4df09e58c2bca5480a063e55735a4000a379aad9",
+              "linux/avx512/svml_z0_exp_d_ha.s": "fd6538e25d5f689e34e35b136d3bda0d09b78142e468e15e6b895a889f5b0b60",
+              "linux/avx512/svml_z0_pow_d_ha.s": "24282a2d15f708249486a519a47e11a8d2696c14c6437115b0613e21cbf71e01",
+              "linux/avx512/svml_z0_log_d_ha.s": "24708becd6d7676ddc33c4030ed8a3bed86f82614a4eaf017f74017b3a3cc995",
+              "linux/avx512/svml_z0_expm1_d_ha.s": "fbe1d10456ca98fd600203802c6eda843baf1d488bccb51378f8eb96399f06f3"
+            }
+          },
+          "source_headers": {
+            "pair_frozen_loop.hpp": "9fa8815e66421e5b8f12b3c8d9938738c78f8dcf4fc8b70bcd4eb2942859ed13",
+            "pair_svml_math.hpp": "5eabce209009bbc2587e36eada5d4c3e8a21a7f9005ee3c1a33c7a797f9903ed"
+          }
+        },
+        "checked": true,
+        "source_stages": [
+          {
+            "elapsed_seconds": 0.10751535929739475,
+            "cpu_seconds": 0.10752386099999978,
+            "accepted_pair_rows": 4053
+          }
+        ],
+        "identical": false,
+        "revised_factor_sha256": "6ec245cbb046f067614cc625f3c1e0cc97ec898acd6d142915408c5669438f89",
+        "different_factors": {},
+        "different_fields": [
+          "pair_counts"
+        ],
+        "audit_differences": {},
+        "counts_different": {
+          "pair_reduction_accepted_batch_count": [
+            1,
+            0
+          ]
+        },
+        "reference_seconds": 1.5037556309252977,
+        "native_seconds": 0.8576515149325132,
+        "reference_cpu_seconds": 1.5021595190000003,
+        "native_cpu_seconds": 0.8596015149999998
+      }
+    },
+    {
+      "code": "600506",
+      "input_rows": 3962,
+      "factor_sha256": "e8ec1360d7747636dbde15504938c79a818a32223862e02371504b4432b73f1a",
+      "audit_sha256": "42fccaf133a8f33026a3e69e38e63109538b778c62b1f7f051402a6cd0f34bb4",
+      "report": {
+        "pair_build": {
+          "schema_version": "formal-pair-native-build-v1",
+          "abi": 1,
+          "source_sha256": "f1a69ac21e05a8358d5865cda4b5a85fd480a95bf85981c508faf5d30e55c10d",
+          "library_sha256": "277c70606da4b87ee12832b90a340f81f74969784e229be4f1cc39ad406911b6",
+          "build_manifest_sha256": "6da3223c16b8b7f711ad6f70719b7a74cf6f0396ce75521099476f8bac86dcd1",
+          "compiler_version": "g++ (Ubuntu 15.2.0-16ubuntu1) 15.2.0\nCopyright (C) 2025 Free Software Foundation, Inc.\nThis is free software; see the source for copying conditions.  There is NO\nwarranty; not even for MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.",
+          "flags": [
+            "-O3",
+            "-std=c++20",
+            "-fPIC",
+            "-shared",
+            "-Wall",
+            "-Wextra",
+            "-Werror",
+            "-fno-fast-math",
+            "-ffp-contract=off",
+            "-march=x86-64",
+            "-mtune=generic",
+            "-pthread"
+          ],
+          "third_party_notices": {
+            "THIRD_PARTY_NOTICE.txt": "a071b5423e2bfb001b59fe2edf135e1c843c4dfda6f3a9da202ddc99cdc45c29",
+            "SVML-LICENSE.txt": "c17011467b4fe6e20fbfbeda4df09e58c2bca5480a063e55735a4000a379aad9"
+          },
+          "frozen_math": {
+            "backend": "numpy_svml_avx512",
+            "revision": "3a713b13018325451c1b939d3914ceff5ec68e19",
+            "files": {
+              "LICENSE": "c17011467b4fe6e20fbfbeda4df09e58c2bca5480a063e55735a4000a379aad9",
+              "linux/avx512/svml_z0_exp_d_ha.s": "fd6538e25d5f689e34e35b136d3bda0d09b78142e468e15e6b895a889f5b0b60",
+              "linux/avx512/svml_z0_pow_d_ha.s": "24282a2d15f708249486a519a47e11a8d2696c14c6437115b0613e21cbf71e01",
+              "linux/avx512/svml_z0_log_d_ha.s": "24708becd6d7676ddc33c4030ed8a3bed86f82614a4eaf017f74017b3a3cc995",
+              "linux/avx512/svml_z0_expm1_d_ha.s": "fbe1d10456ca98fd600203802c6eda843baf1d488bccb51378f8eb96399f06f3"
+            }
+          },
+          "source_headers": {
+            "pair_frozen_loop.hpp": "9fa8815e66421e5b8f12b3c8d9938738c78f8dcf4fc8b70bcd4eb2942859ed13",
+            "pair_svml_math.hpp": "5eabce209009bbc2587e36eada5d4c3e8a21a7f9005ee3c1a33c7a797f9903ed"
+          }
+        },
+        "checked": true,
+        "source_stages": [
+          {
+            "elapsed_seconds": 0.09810860641300678,
+            "cpu_seconds": 0.09812378099999997,
+            "accepted_pair_rows": 1108
+          }
+        ],
+        "identical": false,
+        "revised_factor_sha256": "e8ec1360d7747636dbde15504938c79a818a32223862e02371504b4432b73f1a",
+        "different_factors": {},
+        "different_fields": [
+          "pair_counts"
+        ],
+        "audit_differences": {},
+        "counts_different": {
+          "pair_reduction_accepted_batch_count": [
+            1,
+            0
+          ]
+        },
+        "reference_seconds": 0.7282822523266077,
+        "native_seconds": 0.7418433260172606,
+        "reference_cpu_seconds": 0.7301100909999985,
+        "native_cpu_seconds": 0.7436532590000002
+      }
+    },
+    {
+      "code": "600865",
+      "input_rows": 6249,
+      "factor_sha256": "ba5dae15e6007f6235a93b563229b8bf11d58839bdc45cef177a1e7937761b21",
+      "audit_sha256": "fe007ef7ab46607270fe9bce7f58a4e8f4d1de4be9d1e1989fbf84f5cfddca69",
+      "report": {
+        "pair_build": {
+          "schema_version": "formal-pair-native-build-v1",
+          "abi": 1,
+          "source_sha256": "f1a69ac21e05a8358d5865cda4b5a85fd480a95bf85981c508faf5d30e55c10d",
+          "library_sha256": "277c70606da4b87ee12832b90a340f81f74969784e229be4f1cc39ad406911b6",
+          "build_manifest_sha256": "6da3223c16b8b7f711ad6f70719b7a74cf6f0396ce75521099476f8bac86dcd1",
+          "compiler_version": "g++ (Ubuntu 15.2.0-16ubuntu1) 15.2.0\nCopyright (C) 2025 Free Software Foundation, Inc.\nThis is free software; see the source for copying conditions.  There is NO\nwarranty; not even for MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.",
+          "flags": [
+            "-O3",
+            "-std=c++20",
+            "-fPIC",
+            "-shared",
+            "-Wall",
+            "-Wextra",
+            "-Werror",
+            "-fno-fast-math",
+            "-ffp-contract=off",
+            "-march=x86-64",
+            "-mtune=generic",
+            "-pthread"
+          ],
+          "third_party_notices": {
+            "THIRD_PARTY_NOTICE.txt": "a071b5423e2bfb001b59fe2edf135e1c843c4dfda6f3a9da202ddc99cdc45c29",
+            "SVML-LICENSE.txt": "c17011467b4fe6e20fbfbeda4df09e58c2bca5480a063e55735a4000a379aad9"
+          },
+          "frozen_math": {
+            "backend": "numpy_svml_avx512",
+            "revision": "3a713b13018325451c1b939d3914ceff5ec68e19",
+            "files": {
+              "LICENSE": "c17011467b4fe6e20fbfbeda4df09e58c2bca5480a063e55735a4000a379aad9",
+              "linux/avx512/svml_z0_exp_d_ha.s": "fd6538e25d5f689e34e35b136d3bda0d09b78142e468e15e6b895a889f5b0b60",
+              "linux/avx512/svml_z0_pow_d_ha.s": "24282a2d15f708249486a519a47e11a8d2696c14c6437115b0613e21cbf71e01",
+              "linux/avx512/svml_z0_log_d_ha.s": "24708becd6d7676ddc33c4030ed8a3bed86f82614a4eaf017f74017b3a3cc995",
+              "linux/avx512/svml_z0_expm1_d_ha.s": "fbe1d10456ca98fd600203802c6eda843baf1d488bccb51378f8eb96399f06f3"
+            }
+          },
+          "source_headers": {
+            "pair_frozen_loop.hpp": "9fa8815e66421e5b8f12b3c8d9938738c78f8dcf4fc8b70bcd4eb2942859ed13",
+            "pair_svml_math.hpp": "5eabce209009bbc2587e36eada5d4c3e8a21a7f9005ee3c1a33c7a797f9903ed"
+          }
+        },
+        "checked": true,
+        "source_stages": [
+          {
+            "elapsed_seconds": 0.1099364310503006,
+            "cpu_seconds": 0.10982871799999927,
+            "accepted_pair_rows": 1518
+          }
+        ],
+        "identical": false,
+        "revised_factor_sha256": "ba5dae15e6007f6235a93b563229b8bf11d58839bdc45cef177a1e7937761b21",
+        "different_factors": {},
+        "different_fields": [
+          "pair_counts"
+        ],
+        "audit_differences": {},
+        "counts_different": {
+          "pair_reduction_accepted_batch_count": [
+            1,
+            0
+          ]
+        },
+        "reference_seconds": 0.8923278264701366,
+        "native_seconds": 0.8713733647018671,
+        "reference_cpu_seconds": 0.8953712960000004,
+        "native_cpu_seconds": 0.8736282769999999
+      }
+    },
+    {
+      "code": "601318",
+      "input_rows": 18954,
+      "factor_sha256": "ea918370511d831a23fb7a55d4ed312a1b7d2a1eb9ce1f7e354de9e93053c40b",
+      "audit_sha256": "632ce15b2c82f2c173c2215aea3c5e26d8bc94e5043228cc00dd2025bd59af7c",
+      "report": {
+        "pair_build": {
+          "schema_version": "formal-pair-native-build-v1",
+          "abi": 1,
+          "source_sha256": "f1a69ac21e05a8358d5865cda4b5a85fd480a95bf85981c508faf5d30e55c10d",
+          "library_sha256": "277c70606da4b87ee12832b90a340f81f74969784e229be4f1cc39ad406911b6",
+          "build_manifest_sha256": "6da3223c16b8b7f711ad6f70719b7a74cf6f0396ce75521099476f8bac86dcd1",
+          "compiler_version": "g++ (Ubuntu 15.2.0-16ubuntu1) 15.2.0\nCopyright (C) 2025 Free Software Foundation, Inc.\nThis is free software; see the source for copying conditions.  There is NO\nwarranty; not even for MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.",
+          "flags": [
+            "-O3",
+            "-std=c++20",
+            "-fPIC",
+            "-shared",
+            "-Wall",
+            "-Wextra",
+            "-Werror",
+            "-fno-fast-math",
+            "-ffp-contract=off",
+            "-march=x86-64",
+            "-mtune=generic",
+            "-pthread"
+          ],
+          "third_party_notices": {
+            "THIRD_PARTY_NOTICE.txt": "a071b5423e2bfb001b59fe2edf135e1c843c4dfda6f3a9da202ddc99cdc45c29",
+            "SVML-LICENSE.txt": "c17011467b4fe6e20fbfbeda4df09e58c2bca5480a063e55735a4000a379aad9"
+          },
+          "frozen_math": {
+            "backend": "numpy_svml_avx512",
+            "revision": "3a713b13018325451c1b939d3914ceff5ec68e19",
+            "files": {
+              "LICENSE": "c17011467b4fe6e20fbfbeda4df09e58c2bca5480a063e55735a4000a379aad9",
+              "linux/avx512/svml_z0_exp_d_ha.s": "fd6538e25d5f689e34e35b136d3bda0d09b78142e468e15e6b895a889f5b0b60",
+              "linux/avx512/svml_z0_pow_d_ha.s": "24282a2d15f708249486a519a47e11a8d2696c14c6437115b0613e21cbf71e01",
+              "linux/avx512/svml_z0_log_d_ha.s": "24708becd6d7676ddc33c4030ed8a3bed86f82614a4eaf017f74017b3a3cc995",
+              "linux/avx512/svml_z0_expm1_d_ha.s": "fbe1d10456ca98fd600203802c6eda843baf1d488bccb51378f8eb96399f06f3"
+            }
+          },
+          "source_headers": {
+            "pair_frozen_loop.hpp": "9fa8815e66421e5b8f12b3c8d9938738c78f8dcf4fc8b70bcd4eb2942859ed13",
+            "pair_svml_math.hpp": "5eabce209009bbc2587e36eada5d4c3e8a21a7f9005ee3c1a33c7a797f9903ed"
+          }
+        },
+        "checked": true,
+        "source_stages": [
+          {
+            "elapsed_seconds": 0.18951740860939026,
+            "cpu_seconds": 0.18958634800000063,
+            "accepted_pair_rows": 43307
+          }
+        ],
+        "identical": false,
+        "revised_factor_sha256": "ea918370511d831a23fb7a55d4ed312a1b7d2a1eb9ce1f7e354de9e93053c40b",
+        "different_factors": {},
+        "different_fields": [
+          "pair_counts"
+        ],
+        "audit_differences": {},
+        "counts_different": {
+          "pair_reduction_accepted_batch_count": [
+            1,
+            0
+          ]
+        },
+        "reference_seconds": 1.8302620314061642,
+        "native_seconds": 1.7261044923216105,
+        "reference_cpu_seconds": 1.839889931,
+        "native_cpu_seconds": 1.7366055019999997
+      }
+    },
+    {
+      "code": "601728",
+      "input_rows": 10467,
+      "factor_sha256": "a85e8ffcf77c86ffd620223548c4abed75dbcda49b1ae3f558c54d06e10b7251",
+      "audit_sha256": "2539ba2662488e673bbb46c9d290c08d110738c0dd69aeb896c28db1d29ee8e7",
+      "report": {
+        "pair_build": {
+          "schema_version": "formal-pair-native-build-v1",
+          "abi": 1,
+          "source_sha256": "f1a69ac21e05a8358d5865cda4b5a85fd480a95bf85981c508faf5d30e55c10d",
+          "library_sha256": "277c70606da4b87ee12832b90a340f81f74969784e229be4f1cc39ad406911b6",
+          "build_manifest_sha256": "6da3223c16b8b7f711ad6f70719b7a74cf6f0396ce75521099476f8bac86dcd1",
+          "compiler_version": "g++ (Ubuntu 15.2.0-16ubuntu1) 15.2.0\nCopyright (C) 2025 Free Software Foundation, Inc.\nThis is free software; see the source for copying conditions.  There is NO\nwarranty; not even for MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.",
+          "flags": [
+            "-O3",
+            "-std=c++20",
+            "-fPIC",
+            "-shared",
+            "-Wall",
+            "-Wextra",
+            "-Werror",
+            "-fno-fast-math",
+            "-ffp-contract=off",
+            "-march=x86-64",
+            "-mtune=generic",
+            "-pthread"
+          ],
+          "third_party_notices": {
+            "THIRD_PARTY_NOTICE.txt": "a071b5423e2bfb001b59fe2edf135e1c843c4dfda6f3a9da202ddc99cdc45c29",
+            "SVML-LICENSE.txt": "c17011467b4fe6e20fbfbeda4df09e58c2bca5480a063e55735a4000a379aad9"
+          },
+          "frozen_math": {
+            "backend": "numpy_svml_avx512",
+            "revision": "3a713b13018325451c1b939d3914ceff5ec68e19",
+            "files": {
+              "LICENSE": "c17011467b4fe6e20fbfbeda4df09e58c2bca5480a063e55735a4000a379aad9",
+              "linux/avx512/svml_z0_exp_d_ha.s": "fd6538e25d5f689e34e35b136d3bda0d09b78142e468e15e6b895a889f5b0b60",
+              "linux/avx512/svml_z0_pow_d_ha.s": "24282a2d15f708249486a519a47e11a8d2696c14c6437115b0613e21cbf71e01",
+              "linux/avx512/svml_z0_log_d_ha.s": "24708becd6d7676ddc33c4030ed8a3bed86f82614a4eaf017f74017b3a3cc995",
+              "linux/avx512/svml_z0_expm1_d_ha.s": "fbe1d10456ca98fd600203802c6eda843baf1d488bccb51378f8eb96399f06f3"
+            }
+          },
+          "source_headers": {
+            "pair_frozen_loop.hpp": "9fa8815e66421e5b8f12b3c8d9938738c78f8dcf4fc8b70bcd4eb2942859ed13",
+            "pair_svml_math.hpp": "5eabce209009bbc2587e36eada5d4c3e8a21a7f9005ee3c1a33c7a797f9903ed"
+          }
+        },
+        "checked": true,
+        "source_stages": [
+          {
+            "elapsed_seconds": 0.09531684778630733,
+            "cpu_seconds": 0.095363858999999,
+            "accepted_pair_rows": 981
+          }
+        ],
+        "identical": false,
+        "revised_factor_sha256": "a85e8ffcf77c86ffd620223548c4abed75dbcda49b1ae3f558c54d06e10b7251",
+        "different_factors": {},
+        "different_fields": [
+          "pair_counts"
+        ],
+        "audit_differences": {},
+        "counts_different": {
+          "pair_reduction_accepted_batch_count": [
+            1,
+            0
+          ]
+        },
+        "reference_seconds": 0.9629469718784094,
+        "native_seconds": 0.9699560385197401,
+        "reference_cpu_seconds": 0.964926596999998,
+        "native_cpu_seconds": 0.978871023
+      }
+    },
+    {
+      "code": "688322",
+      "input_rows": 2725,
+      "factor_sha256": "fa00ecf6a10594324c04ef0a34777f0ebea1395bd11f09c8e73cc7647c17b50f",
+      "audit_sha256": "5575f9d698943b5513f6af3b31f8d687cdb2e11e4a26f25b956697c9cbccf484",
+      "report": {
+        "pair_build": {
+          "schema_version": "formal-pair-native-build-v1",
+          "abi": 1,
+          "source_sha256": "f1a69ac21e05a8358d5865cda4b5a85fd480a95bf85981c508faf5d30e55c10d",
+          "library_sha256": "277c70606da4b87ee12832b90a340f81f74969784e229be4f1cc39ad406911b6",
+          "build_manifest_sha256": "6da3223c16b8b7f711ad6f70719b7a74cf6f0396ce75521099476f8bac86dcd1",
+          "compiler_version": "g++ (Ubuntu 15.2.0-16ubuntu1) 15.2.0\nCopyright (C) 2025 Free Software Foundation, Inc.\nThis is free software; see the source for copying conditions.  There is NO\nwarranty; not even for MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.",
+          "flags": [
+            "-O3",
+            "-std=c++20",
+            "-fPIC",
+            "-shared",
+            "-Wall",
+            "-Wextra",
+            "-Werror",
+            "-fno-fast-math",
+            "-ffp-contract=off",
+            "-march=x86-64",
+            "-mtune=generic",
+            "-pthread"
+          ],
+          "third_party_notices": {
+            "THIRD_PARTY_NOTICE.txt": "a071b5423e2bfb001b59fe2edf135e1c843c4dfda6f3a9da202ddc99cdc45c29",
+            "SVML-LICENSE.txt": "c17011467b4fe6e20fbfbeda4df09e58c2bca5480a063e55735a4000a379aad9"
+          },
+          "frozen_math": {
+            "backend": "numpy_svml_avx512",
+            "revision": "3a713b13018325451c1b939d3914ceff5ec68e19",
+            "files": {
+              "LICENSE": "c17011467b4fe6e20fbfbeda4df09e58c2bca5480a063e55735a4000a379aad9",
+              "linux/avx512/svml_z0_exp_d_ha.s": "fd6538e25d5f689e34e35b136d3bda0d09b78142e468e15e6b895a889f5b0b60",
+              "linux/avx512/svml_z0_pow_d_ha.s": "24282a2d15f708249486a519a47e11a8d2696c14c6437115b0613e21cbf71e01",
+              "linux/avx512/svml_z0_log_d_ha.s": "24708becd6d7676ddc33c4030ed8a3bed86f82614a4eaf017f74017b3a3cc995",
+              "linux/avx512/svml_z0_expm1_d_ha.s": "fbe1d10456ca98fd600203802c6eda843baf1d488bccb51378f8eb96399f06f3"
+            }
+          },
+          "source_headers": {
+            "pair_frozen_loop.hpp": "9fa8815e66421e5b8f12b3c8d9938738c78f8dcf4fc8b70bcd4eb2942859ed13",
+            "pair_svml_math.hpp": "5eabce209009bbc2587e36eada5d4c3e8a21a7f9005ee3c1a33c7a797f9903ed"
+          }
+        },
+        "checked": true,
+        "source_stages": [
+          {
+            "elapsed_seconds": 0.09562085568904877,
+            "cpu_seconds": 0.09561641600000215,
+            "accepted_pair_rows": 3831
+          }
+        ],
+        "identical": false,
+        "revised_factor_sha256": "fa00ecf6a10594324c04ef0a34777f0ebea1395bd11f09c8e73cc7647c17b50f",
+        "different_factors": {},
+        "different_fields": [
+          "pair_counts"
+        ],
+        "audit_differences": {},
+        "counts_different": {
+          "pair_reduction_accepted_batch_count": [
+            1,
+            0
+          ]
+        },
+        "reference_seconds": 0.6161420792341232,
+        "native_seconds": 0.6224548909813166,
+        "reference_cpu_seconds": 0.6141820660000015,
+        "native_cpu_seconds": 0.6221768370000014
+      }
+    }
+  ],
+  "guard": {
+    "path": "/home/wenjie/hdd-store/outputs/sirui/algobench/reports/guard/sse-p75-formal-fused-pair-ordinary-01a2090a-r02_20261123T215800Z_38aa04110d874bdab5e7db674a48e9de.json",
+    "sha256": "5844334649898014c0cef2591041f6748a36bc391ea1084ada42b49568fbc4a3",
+    "resources": {
+      "average_effective_cores": 1.0510391637376746,
+      "cpu_system_seconds": 4.573416,
+      "cpu_throttled_seconds": 0,
+      "cpu_usage_seconds": 27.389468,
+      "cpu_user_seconds": 22.816052,
+      "io_read_bytes": 3526656,
+      "io_read_operations": 139730,
+      "io_write_bytes": 10670080,
+      "io_write_operations": 24389,
+      "memory_current_end_bytes": 31371264,
+      "memory_peak_bytes": 1014460416,
+      "swap_peak_bytes": 0,
+      "wall_seconds": 26.059417141601443
+    }
+  },
+  "case": "paired same-input six-stock diagnostics",
+  "whole_day_accepted": false,
+  "performance_target_passed": false
+}
