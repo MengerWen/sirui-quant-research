@@ -3406,7 +3406,7 @@ static int bbo_graph_ranges(BboGraph* graph, std::int64_t windows, std::int64_t 
                           const std::int64_t* const* input, const double* const* values,
                           const std::uint8_t* buy, std::int64_t* const* work,
                           double* local_scores, std::uint8_t* present, std::int64_t* state,
-                          const std::int64_t* next_live, const std::int64_t* next_covered) noexcept {
+                          const std::int64_t* live_ranks, const std::int64_t* live_positions) noexcept {
     return checked([&] {
         graph->validate();
         auto candidate = state[0], amplitude = state[1], event = state[3], used = state[4];
@@ -3430,10 +3430,11 @@ static int bbo_graph_ranges(BboGraph* graph, std::int64_t windows, std::int64_t 
             const auto ordinal_offset = source_offset+(event_mode ? input[13][window]-input[0][window] : consumed-amplitude);
             consumed += stop-amplitude;
             auto visit = [&](std::int64_t amplitude) {
-                const auto original = input[3][amplitude];
                 const auto score = kernel*values[1][amplitude];
                 if (event_mode) {
                     const auto row = input[11][amplitude];
+                    if (present[row] && !(score >= local_scores[row])) return;
+                    const auto original = input[3][amplitude];
                     bool wins = !present[row] || score > local_scores[row];
                     if (!wins && score == local_scores[row]) {
                         const auto previous = work[0][row];
@@ -3445,28 +3446,27 @@ static int bbo_graph_ranges(BboGraph* graph, std::int64_t windows, std::int64_t 
                         local_scores[row] = score; work[0][row] = original; work[1][row] = ordinal_offset+amplitude;
                     }
                 } else {
+                    const auto original = input[3][amplitude];
                     const auto source = input[4][original];
                     graph->put(next_event, buy[original] ? 0 : 1, input[5][source], score,
                         input[6][original], input[7][original], input[8][source],
                         input[9][original], input[10][original], ordinal_offset+amplitude);
                 }
             };
-            if (next_live) {
-                // The cursor and all source ordinals still count the covered products.
-                auto live = next_live[amplitude];
-                while (live < stop) {
-                    const auto live_end = std::min(stop, next_covered[live]);
-                    evaluated += live_end-live;
-                    for (auto index = live; index < live_end; ++index) visit(index);
-                    live = next_live[live_end];
+            if (live_ranks) {
+                const auto first = live_ranks[amplitude], last = live_ranks[stop];
+                evaluated += last-first;
+                if (last-first != stop-amplitude) {
+                    // Original positions preserve score-tie ordinals across covered gaps.
+                    for (auto i = first; i < last; ++i) visit(live_positions[i]);
+                    amplitude = stop;
+                    continue;
                 }
-                amplitude = stop;
-            } else {
-                for (; amplitude < stop; ++amplitude) visit(amplitude);
             }
+            for (; amplitude < stop; ++amplitude) visit(amplitude);
         }
         state[0] = candidate; state[1] = amplitude; state[2] = consumed; state[3] = event; state[4] = used;
-        if (next_live) state[5] = consumed-evaluated;
+        if (live_ranks) state[5] = consumed-evaluated;
     });
 }
 
@@ -3479,14 +3479,14 @@ int pair_bbo_graph_ranges(BboGraph* graph, std::int64_t windows, std::int64_t li
                             buy, work, local_scores, present, state, nullptr, nullptr);
 }
 
-int pair_bbo_graph_covered_ranges_v2(BboGraph* graph, std::int64_t windows, std::int64_t limit,
+int pair_bbo_graph_covered_ranges_v3(BboGraph* graph, std::int64_t windows, std::int64_t limit,
                           std::int64_t source_offset, std::int64_t event_mode,
                           const std::int64_t* const* input, const double* const* values,
                           const std::uint8_t* buy, std::int64_t* const* work,
                           double* local_scores, std::uint8_t* present, std::int64_t* state,
-                          const std::int64_t* next_live, const std::int64_t* next_covered) noexcept {
+                          const std::int64_t* live_ranks, const std::int64_t* live_positions) noexcept {
     return bbo_graph_ranges(graph, windows, limit, source_offset, event_mode, input, values,
-                            buy, work, local_scores, present, state, next_live, next_covered);
+                            buy, work, local_scores, present, state, live_ranks, live_positions);
 }
 
 static std::int64_t bbo_first_product_over(const double* values, double kernel, double cutoff,

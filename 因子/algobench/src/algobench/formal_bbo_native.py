@@ -103,11 +103,11 @@ def _advance_ranges(native, graph, windows, limit, source_offset, event_mode, in
     if coverage is None:
         native.check(native.library.pair_bbo_graph_ranges(*args))
         return
-    live, covered, counters = coverage
-    live = _array(live, np.int64, len(floating[1])+1)
-    covered = _array(covered, np.int64, len(floating[1])+1)
-    _workspace([*integers, *floating, buy, live, covered])
-    native.check(native.library.pair_bbo_graph_covered_ranges_v2(*args, _pointer(live), _pointer(covered)))
+    ranks, positions, counters = coverage
+    ranks = _array(ranks, np.int64, len(floating[1])+1)
+    positions = _array(positions, np.int64, int(ranks[-1]))
+    _workspace([*integers, *floating, buy, ranks, positions])
+    native.check(native.library.pair_bbo_graph_covered_ranges_v3(*args, _pointer(ranks), _pointer(positions)))
     counters[0] += int(state[5])
 
 

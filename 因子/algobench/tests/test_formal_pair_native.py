@@ -898,6 +898,38 @@ def test_native_indexed_and_interval_bbo_batches_keep_complete_graph(native_sett
         test_indexed_and_interval_batches_share_exact_graph_winners_and_source_counts(own, monkeypatch)
 
 
+@pytest.mark.parametrize('method', ['append_ranges', 'append_event_ranges'])
+@pytest.mark.parametrize('block_size', [1, 5, 32])
+def test_native_bbo_covered_ranges_preserve_original_winner_positions(native_settings, method, block_size):
+    from algobench.formal_bbo_matching import BboEdgeAccumulator
+
+    lower = np.array([6, 0, 2, 3], np.int64)
+    upper = np.array([8, 3, 3, 6], np.int64)
+    events = np.array([2, 0, 0, 1], np.int64)
+    kernels = np.ones(4)
+    values = np.array([.75, .5, .75, .5, .75, .2, .3, .4])
+    sources = np.array([0, 0, 0, 1, 1, 1, 2, 2], np.int64)
+    ids = np.arange(3, dtype=np.int64)
+    order_fields = ('positions', 'new_id', 'old_id', 'action_ts', 'action_seq', 'new_ts', 'new_seq')
+    prepared = dict.fromkeys(order_fields, ids)
+    prepared['buy'] = np.array([True, False, True])
+    live = np.array([True, False, False, False, True, False, True, True])
+    ranks = np.r_[0, live.cumsum()]
+    skipped = [0]
+    args = (lower, upper, events, kernels, values, sources, prepared)
+    reference, tested = BboEdgeAccumulator(), BboEdgeAccumulator()
+    with pair_native_execution(native_settings):
+        for _ in range(2):
+            getattr(reference, method)(*args, block_size=block_size)
+            getattr(tested, method)(*args, block_size=block_size,
+                graph_coverage=(ranks, np.flatnonzero(live), skipped))
+    assert reference.source_count == tested.source_count == 18
+    assert reference.count == tested.count == 3 and skipped[0] == 10
+    np.testing.assert_array_equal(reference.data[:, :reference.count], tested.data[:, :tested.count])
+    np.testing.assert_array_equal(reference.scores[:reference.count].view(np.uint64),
+                                  tested.scores[:tested.count].view(np.uint64))
+
+
 @pytest.mark.parametrize('method', ['ranges', 'event'])
 def test_compact_native_bbo_slots_preserve_rows_and_source_order(native_settings, method):
     from algobench.formal_bbo_side_execution import NativeBboEdgeAccumulator

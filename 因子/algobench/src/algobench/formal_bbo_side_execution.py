@@ -262,14 +262,12 @@ class BboActionCoverage:
             for lane, (_, _, _, sources) in enumerate(amplitudes):
                 covered = (candidate_masks[sources] & (1 << lane)) != 0
                 if covered.any():
-                    positions = np.arange(len(sources) + 1, dtype=np.int64)
-                    live_successors = positions.copy()
-                    covered_successors = positions
-                    live_successors[:-1][covered] = len(sources)
-                    covered_successors[:-1][~covered] = len(sources)
-                    for successors in (live_successors, covered_successors):
-                        np.minimum.accumulate(successors[::-1], out=successors[::-1])
-                    options.append(dict(graph_coverage=(live_successors, covered_successors, skipped_products)))
+                    live = ~covered
+                    ranks = np.empty(len(sources) + 1, dtype=np.int64)
+                    ranks[0] = 0
+                    np.cumsum(live, out=ranks[1:])
+                    positions = np.flatnonzero(live).astype(np.int64, copy=False)
+                    options.append(dict(graph_coverage=(ranks, positions, skipped_products)))
                 else:
                     options.append({})
             coverage_evidence['coverage_and_index_seconds'] = time.perf_counter() - started
