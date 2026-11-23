@@ -54,6 +54,7 @@ from certify_sse_native_replay_r2 import SPEC
 REPO = Path(__file__).resolve().parents[1]
 MOUNT = Path('/home/wenjie/hdd-store')
 SCOPE = '4137a50de897f42939892ad814bd4417e8791823d0fea34eb19db5f1221a6666'
+FIXED_STOCK_REPLAY_BYTES = 512 * 1024**2
 STATE = {}
 DAY_CONTEXT = {}
 ORIGINAL_CHANNEL_WORKER = adapter.channel_worker
@@ -318,7 +319,7 @@ def calibration_scorer_ast(source,ignored_functions=('score_response_template',)
 
 
 def coordinator_scientific_ast(source):
-    selected={'stock_worker','monitor_censoring','make_pack','freeze_kernels','freeze_structural',
+    selected={'stock_worker','collect_stock_support','monitor_censoring','make_pack','freeze_kernels','freeze_structural',
         'SpecialGapSink','prepare_day','select_full_period_p75','check_day_determinism'}
     tree=ast.parse(source)
     nodes=[node for node in ast.walk(tree) if isinstance(node,(ast.FunctionDef,ast.ClassDef)) and node.name in selected]
@@ -421,6 +422,36 @@ class SpecialGapSink:
         return 0
 
 
+def collect_stock_support(row, value, quote, phase, *, hot, scales, replay=None):
+    if phase == 'kernel':
+        entry = {}
+        gap = SpecialGapSink()
+        mark = active_monotonic()
+        row['kernel'] = collect_kernels(value, window_spec=SPEC, quote=quote,
+            config=STATE['config'], marketability_out=entry, diagnostic_sinks=(gap,), candidate_replay=replay)
+        row['kernel_collect_seconds'] = active_monotonic()-mark
+        row['special_positive_gap_edges'] = gap.count
+        row['supports'] = {'theta_marketability_ticks': entry['sample'].support}
+    else:
+        telemetry = {}
+        mark = active_monotonic()
+        result, facts, lineage, variants = collect_structural(value, window_spec=SPEC, quote=quote,
+            scales=scales, f40_source_path=hot/'f40_sources'/f'{quote.code}.parquet',
+            telemetry_out=telemetry, method_version=3, candidate_replay=replay)
+        row['structural_collect_seconds'] = active_monotonic()-mark
+        row.update(supports=dict(result.supports), variants=variants, f40_source=facts,
+            lineage=lineage, collector_seconds=dict(result.telemetry.collector_seconds), execution=telemetry)
+        row['special_positive_gap_edges'] = telemetry['special_positive_gap_edges']
+        mark = active_monotonic()
+        row['censoring'] = monitor_censoring(value, scales)
+        row['d9_seconds'] = active_monotonic()-mark
+    if row['special_positive_gap_edges']:
+        raise ValueError('SSE special lane has positive-gap edges')
+    row['support_identity'] = {name: support_identity(run) for name, run in row['supports'].items()}
+    row['variant_identity'] = {name: support_identity(run) for name, run in row.get('variants', {}).items()}
+    row['status'] = 'passed'
+
+
 def stock_worker(code):
     start, cpu = active_monotonic(), time.process_time()
     enabled = gc.isenabled()
@@ -454,39 +485,31 @@ def stock_worker(code):
         events = stock_event_stream(*frames, day=day)
         row['normalize_seconds'] = active_monotonic()-mark
         mark = active_monotonic()
+        shared = STATE.get('fixed_stock_preparation')
         value, diagnostics = adapter.build_public_input(events, window_spec=SPEC,
             channel_index=STATE['clocks'][int(events.channel_no.iloc[0])], phase=status,
-            kernel_projection=phase == 'kernel', calibration_projection=phase == 'structural')
+            kernel_projection=phase == 'kernel' and shared is None,
+            calibration_projection=phase == 'structural' or shared is not None)
         row.update(events=len(events), orders=len(value.lifecycle), public_input_seconds=active_monotonic()-mark,
             adapter_phases=diagnostics['phases'])
         quote = resolve_quote_tick_metadata(date=day, code=code, exchange='XSHG')
-        if phase == 'kernel':
-            entry = {}
-            gap = SpecialGapSink()
-            mark=active_monotonic()
-            row['kernel'] = collect_kernels(value, window_spec=SPEC, quote=quote,
-                config=STATE['config'], marketability_out=entry, diagnostic_sinks=(gap,))
-            row['kernel_collect_seconds']=active_monotonic()-mark
-            row['special_positive_gap_edges'] = gap.count
-            row['supports'] = {'theta_marketability_ticks': entry['sample'].support}
-        else:
-            telemetry = {}
-            mark=active_monotonic()
-            result, facts, lineage, variants = collect_structural(value, window_spec=SPEC, quote=quote,
-                scales=STATE['scales'], f40_source_path=STATE['hot']/'f40_sources'/f'{code}.parquet',
-                telemetry_out=telemetry, method_version=3)
-            row['structural_collect_seconds']=active_monotonic()-mark
-            row.update(supports=dict(result.supports), variants=variants, f40_source=facts,
-                lineage=lineage, collector_seconds=dict(result.telemetry.collector_seconds), execution=telemetry)
-            row['special_positive_gap_edges'] = telemetry['special_positive_gap_edges']
-            mark=active_monotonic()
-            row['censoring'] = monitor_censoring(value, STATE['scales'])
-            row['d9_seconds']=active_monotonic()-mark
-        if row['special_positive_gap_edges']:
-            raise ValueError('SSE special lane has positive-gap edges')
-        row['support_identity'] = {name: support_identity(run) for name, run in row['supports'].items()}
-        row['variant_identity'] = {name: support_identity(run) for name, run in row.get('variants', {}).items()}
-        row['status'] = 'passed'
+        if shared is None:
+            collect_stock_support(row, value, quote, phase, hot=STATE['hot'], scales=STATE['scales'])
+            return row
+        from algobench.formal_memory_pairs import CurrentRunPairReplay
+        from algobench.formal_pair_reducers import PAIR_REDUCER_STREAM_COLUMNS
+        replay = CurrentRunPairReplay(value, window=SPEC, quote=quote,
+            columns=PAIR_REDUCER_STREAM_COLUMNS, budget=shared['budget'])
+        second = dict(row)
+        try:
+            collect_stock_support(row, value, quote, 'kernel', hot=STATE['hot'], scales=None, replay=replay)
+            started, cpu_mark = active_monotonic(), time.process_time()
+            collect_stock_support(second, value, quote, 'structural', hot=shared['hot'], scales=shared['scales'], replay=replay)
+            second.update(worker_seconds=active_monotonic()-started, cpu_seconds=time.process_time()-cpu_mark,
+                worker_pid=os.getpid(), shared_stock_preparation=True)
+            row['shared_structural_result'] = second
+        finally:
+            replay.close()
         return row
     except SSEDayExcluded as error:
         return dict(code=code, status='excluded', reason=error.reason)
@@ -583,6 +606,8 @@ class Calibration:
         self.config = kernel_config(method_version=3)
         self.identity = None
         self.fixed_day_input = None
+        self.fixed_stock_scales = None
+        self.fixed_stock_results = None
         self.capacity_objects = None
         self.capacity_registered = {}
         self.f40_inventory_pending = False
@@ -728,7 +753,8 @@ class Calibration:
                     parser_threads=getattr(self.a,'parser_threads',4),
                     clock_gc='disabled_during_channel_task',raw_admission='shared_actual_bytes_v1',
                     maximum_raw_day_bytes=raw_day_limit(self.a.overlap_days),
-                    **({'fixed_day_inputs':'shared_memory'} if getattr(self.a,'reuse_fixed_day_inputs',False) else {})),
+                    **({'fixed_day_inputs':'shared_memory'} if getattr(self.a,'reuse_fixed_day_inputs',False) else {}),
+                    **({'fixed_stock_replay_bytes': FIXED_STOCK_REPLAY_BYTES} if getattr(self.a,'share_fixed_stock_preparation',False) else {})),
                 batch_input_identities=getattr(self.a,'batch_input_identities',False)))
         self.identity=signed({k:v for k,v in self.identity.items() if k!='content_sha256'} |
             dict(page_workload=dict(model_sha256=page_model,target=getattr(self.a,'page_workload_target',.8))))
@@ -896,27 +922,54 @@ class Calibration:
         before, start = adapter.scope_sample(), active_monotonic()
         tree_cpu_before=time.process_time()+sum(resource.getrusage(resource.RUSAGE_CHILDREN)[:2])
         resource_ledger=getattr(self.a,'resource_ledger',None)
-        telemetry,clock_timing,extraction=self.prepare_day(phase,day,codes,catalog,scales)
-        raw,clocks,hot=STATE['raw'],STATE['clocks'],STATE['hot']
-        weights = {code: sum(len(raw.table_frames[name].get(code, ())) for name in FIELDS) for code in codes}
-        ordered = sorted(codes, key=lambda code: (-weights[code], code))
-        compute_started=active_monotonic()
-        if resource_ledger is None:
-            rows, compute = adapter.pool_run(measured_stock_worker, ordered,
-                budget=self.a.day_timeout_seconds, max_workers=self.a.workers)
+        paired = getattr(self, 'fixed_stock_results', None) if phase == 'structural' else None
+        shared = None
+        if paired is not None:
+            accepted_day, rows, telemetry, clock_timing, ordered = paired
+            if accepted_day != day or set(ordered) != set(codes) or scales != self.fixed_stock_scales:
+                raise ValueError('precomputed stock supports differ from structural day or upstream')
+            self.fixed_stock_results = None
+            hot = self.a.hot/phase/day
+            telemetry = dict(telemetry, cache_state='shared_stock_preparation', elapsed_seconds=0., cpu_seconds=0.)
+            clock_timing = dict(wall_seconds=0., cpu_seconds=0., reused_from_phase='kernel', source_measurement=clock_timing)
+            compute_started = active_monotonic()
+            compute = dict(reused_from_phase='kernel', cpu_seconds=0.)
         else:
-            with ProcessPoolExecutor(max_workers=self.a.workers,mp_context=multiprocessing.get_context('fork')) as pool:
-                executor=StockExecutor(pool,resource_ledger)
+            telemetry,clock_timing,_=self.prepare_day(phase,day,codes,catalog,scales)
+            raw,hot=STATE['raw'],STATE['hot']
+            weights = {code: sum(len(raw.table_frames[name].get(code, ())) for name in FIELDS) for code in codes}
+            ordered = sorted(codes, key=lambda code: (-weights[code], code))
+            del raw
+            if phase == 'kernel' and getattr(self, 'fixed_stock_scales', None) is not None:
+                from algobench.formal_worker_memory import SharedByteBudget
+                shared = dict(budget=SharedByteBudget(FIXED_STOCK_REPLAY_BYTES,multiprocessing.get_context('fork')),
+                    scales=self.fixed_stock_scales, hot=self.a.hot/'structural'/day)
+                STATE['fixed_stock_preparation'] = shared
+            compute_started=active_monotonic()
+            if resource_ledger is None:
                 rows, compute = adapter.pool_run(measured_stock_worker, ordered,
-                    budget=self.a.day_timeout_seconds,max_workers=self.a.workers,executor=executor)
-            compute.update(cpu_seconds=sum(row.get('cpu_seconds',0) for row in rows),
-                cpu_boundary='sum_stock_process_cpu',resource_ledger=resource_ledger.snapshot())
+                    budget=self.a.day_timeout_seconds, max_workers=self.a.workers)
+            else:
+                with ProcessPoolExecutor(max_workers=self.a.workers,mp_context=multiprocessing.get_context('fork')) as pool:
+                    executor=StockExecutor(pool,resource_ledger)
+                    rows, compute = adapter.pool_run(measured_stock_worker, ordered,
+                        budget=self.a.day_timeout_seconds,max_workers=self.a.workers,executor=executor)
+                compute.update(cpu_seconds=sum(row.get('cpu_seconds',0) for row in rows),
+                    cpu_boundary='sum_stock_process_cpu',resource_ledger=resource_ledger.snapshot())
         try:
             validate_stock_rows(rows, codes)
         except Exception:
             self.publish(Path(phase)/day/'failure.json', dict(rows=[{k:v for k,v in row.items()
-                if k not in ('supports','variants')} for row in rows], telemetry=telemetry))
+                if k not in ('supports','variants','shared_structural_result')} for row in rows], telemetry=telemetry))
             raise
+        if shared is not None:
+            if shared['budget'].used.value:
+                raise ValueError('paired stock workers left candidate replay memory reserved')
+            second = [row.pop('shared_structural_result') if row['status'] == 'passed' else dict(row) for row in rows]
+            validate_stock_rows(second, codes)
+            self.fixed_stock_results = day, second, telemetry, clock_timing, ordered
+            compute.update(shared_candidate_peak_bytes=shared['budget'].peak.value,
+                shared_candidate_replays=sum(item.get('execution',{}).get('candidate_replay',{}).get('used',False) for item in second))
         if phase=='structural' and getattr(self.a,'p75_date',None)==day:
             heavy=ordered[:7]
             proof=check_day_determinism(heavy,[row for row in rows if row['code'] in heavy],resource_ledger)
@@ -928,7 +981,6 @@ class Calibration:
             STATE = {}
         elif not self.a.timing_only:
             raise ValueError('raw day retention is restricted to the bounded correctness anchor')
-        del raw, clocks
         gc.collect()
         resize=getattr(self.a,'raw_day_resize',None)
         if resize is not None and not retained:resize(0)
@@ -1337,6 +1389,24 @@ class Calibration:
             cpu_seconds=adapter.scope_sample()['cpu_seconds']-cpu_mark))
         return result, reference
 
+    def engineering_inputs(self):
+        engineering, digest = self.pub.read_json(self.a.engineering_kernel, with_sha256=True)
+        if digest != self.a.engineering_kernel_sha256:
+            raise ValueError('engineering kernel source hash differs')
+        values = engineering.get('pilot_scales', engineering.get('parameters'))
+        if values is None or set(values) != set(self.config.scale_names):
+            raise ValueError('engineering kernel has no exact six-scale inventory')
+        if not getattr(self.a, 'fixed_stage_inputs', False):
+            return values, None
+        from algobench.formal_sse_runtime import validate_sse_runtime
+        validate_sse_runtime(engineering, verify_sources=False)
+        for name in ('kernel', 'structural'):
+            ref = engineering['source_files'][name]
+            original, checksum = self.pub.read_json(Path(ref['path']), with_sha256=True)
+            if checksum != ref['sha256'] or original != engineering[name+'_calibration']:
+                raise ValueError('formal stage reference component differs')
+        return values, engineering['structural_calibration']['f40_stages']
+
     def run(self):
         before, started = adapter.scope_sample(), active_monotonic()
         dates,members,catalog = self.references()
@@ -1355,25 +1425,16 @@ class Calibration:
         kernel_receipts,structural_receipts = [],[]
         values = None
         fixed_stages = None
+        engineering = None
+        if getattr(self.a, 'share_fixed_stock_preparation', False):
+            engineering = self.engineering_inputs()
+            if self.accepted('structural', dates[0]) is None:
+                self.fixed_stock_scales = engineering[0]
         for phase,receipts in (('kernel',kernel_receipts),('structural',structural_receipts)):
             phase_before,phase_start=adapter.scope_sample(),active_monotonic()
             control_seconds=[]
             if phase=='structural' and self.a.engineering_kernel is not None:
-                engineering, digest = self.pub.read_json(self.a.engineering_kernel, with_sha256=True)
-                if digest != self.a.engineering_kernel_sha256:
-                    raise ValueError('engineering kernel source hash differs')
-                values = engineering.get('pilot_scales',engineering.get('parameters'))
-                if values is None or set(values)!=set(self.config.scale_names):
-                    raise ValueError('engineering kernel has no exact six-scale inventory')
-                if getattr(self.a, "fixed_stage_inputs", False):
-                    from algobench.formal_sse_runtime import validate_sse_runtime
-                    validate_sse_runtime(engineering, verify_sources=False)
-                    for name in ("kernel", "structural"):
-                        ref = engineering["source_files"][name]
-                        original, checksum = self.pub.read_json(Path(ref["path"]), with_sha256=True)
-                        if checksum != ref["sha256"] or original != engineering[name+"_calibration"]:
-                            raise ValueError("formal stage reference component differs")
-                    fixed_stages = engineering["structural_calibration"]["f40_stages"]
+                values,fixed_stages = engineering if engineering is not None else self.engineering_inputs()
             iterator=self.iter_days(phase,dates,members,catalog,values)
             try:
                 for receipt in iterator:
@@ -1547,6 +1608,8 @@ def parse_args(argv=None):
                         help='单日定参测速逐阶段采用完整正式冻结包的六核和 F40 上游输入')
     parser.add_argument('--reuse-fixed-day-inputs', action='store_true',
                         help='固定上游的单日试算在两遍计算间共用已核验的内存行情和时钟')
+    parser.add_argument('--share-fixed-stock-preparation', action='store_true',
+                        help='固定上游单日试算中，在同一股票工位复用盘口制备和候选流')
     parser.add_argument('--workers', type=int, choices=(1,4,8,16), default=16)
     parser.add_argument('--day-timeout-seconds', type=int, default=1800)
     parser.add_argument('--f40-borrow-sides',action='store_true')
@@ -1582,6 +1645,9 @@ def parse_args(argv=None):
         parser.error("fixed stage inputs require one timing-only date and an authenticated full-period runtime")
     if args.reuse_fixed_day_inputs and (not args.fixed_stage_inputs or args.overlap_days != 1 or args.profile_daily_only):
         parser.error('fixed-day input reuse requires the single-date fixed-stage timing entry')
+    if args.share_fixed_stock_preparation and (not args.fixed_stage_inputs or args.overlap_days != 1
+            or args.profile_daily_only or args.reuse_fixed_day_inputs):
+        parser.error('shared stock preparation requires one fixed-stage date and its own timing scope')
     if bool(args.pair_dispatch_policy)!=bool(args.pair_dispatch_build):
         parser.error('SSE selective pairing requires both policy and native build')
     if args.pair_dispatch_policy is not None and (args.pair_native_build is not None or args.overlap_days<2):
@@ -1624,6 +1690,7 @@ def main(argv=None):
             stopped_new_dates=True,revision=revision))
         raise
     finally:
+        campaign.fixed_stock_results = None
         if campaign.fixed_day_input is not None:
             campaign.fixed_day_input = None
             STATE.clear()

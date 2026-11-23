@@ -108,8 +108,12 @@ def test_fixed_stage_benchmark_requires_one_day_and_full_source():
     bounded = base + source + ['--timing-only','--dates','2024-10-29']
     assert job.parse_args(bounded).fixed_stage_inputs
     assert job.parse_args(bounded + ['--reuse-fixed-day-inputs']).reuse_fixed_day_inputs
+    assert job.parse_args(bounded + ['--share-fixed-stock-preparation']).share_fixed_stock_preparation
     with pytest.raises(SystemExit):
         job.parse_args(bounded + ['--reuse-fixed-day-inputs','--overlap-days','2'])
+    for incompatible in (['--reuse-fixed-day-inputs'], ['--overlap-days','2'], ['--profile-daily-only']):
+        with pytest.raises(SystemExit):
+            job.parse_args(bounded + ['--share-fixed-stock-preparation', *incompatible])
     for incomplete in (['--timing-only','--dates','2024-10-29'], source + ['--dates','2024-10-29'],
                        source + ['--timing-only','--dates','2024-10-28','2024-10-29']):
         with pytest.raises(SystemExit):
