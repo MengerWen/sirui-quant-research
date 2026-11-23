@@ -1063,8 +1063,21 @@ struct NativeLocalPlan {
     }
     void consume(const CandidateRow& row) {
         const auto& stock = cursor.p;
-        const double input[8] = {row.values[5], row.values[6], row.values[7], row.values[8], row.values[1],
+        double input[8] = {row.values[5], row.values[6], row.values[7], row.values[8], row.values[1],
             row.values[2], row.values[3], row.values[4]};
+        if (exact_score_math) {
+            const auto quantity = stock.floating[0][row.replacement];
+            const auto cancelled = stock.floating[9][row.cancel];
+            const auto residual = stock.floating[10][row.cancel];
+            const auto reference = (row.flags & 1U) ? cancelled : residual;
+            const auto padded_quantity = quantity + 1e-12;
+            auto ratios = std::span(input).subspan<2, 3>();
+            ratios[0] = padded_quantity / (cancelled + 1e-12);
+            ratios[1] = padded_quantity / (residual + 1e-12);
+            ratios[2] = quantity / reference;
+            numpy_unary(*exact_score_math[1], ratios);
+            for (auto& value : ratios) value = std::abs(value);
+        }
         const auto lane = static_cast<std::int8_t>(row.flags & (1U << 6) ? 1 : 2);
         const auto sequence = static_cast<std::int8_t>(row.mode & 1 ? 1 : 2);
         for (std::size_t s = 0; s < signatures.size(); ++s) {
@@ -3185,7 +3198,7 @@ int pair_plan_bind_exact_score_math(void* handle, const NumpyLoop* const* loops)
         auto& plan = static_cast<NativePairPlan*>(handle)->local;
         if (plan.cursor.cancel || plan.cursor.offset || !loops)
             throw std::invalid_argument("exact score arithmetic requires an unconsumed pair plan");
-        for (const auto index : {0, 2, 3})
+        for (const auto index : {0, 1, 2, 3})
             if (!loops[index] || !loops[index]->loop || loops[index]->requires_pyapi)
                 throw std::invalid_argument("exact score arithmetic requires GIL-free float64 loops");
         plan.exact_score_math = loops;

@@ -1833,6 +1833,47 @@ def test_fused_native_local_plan_retains_current_winners_without_candidate_array
         first = indices, scores
 
 
+def test_frozen_fused_pair_quantity_scores_match_reference_bits(native_settings):
+    from algobench.formal_pair_native_batch import VERIFIED_NUMPY_MATH_VERSION
+    from algobench.formal_pair_native_stock import NativeCandidateCursor, NativePairReducerPlan, frozen_score_math
+    from algobench.formal_pairing import CandidateGateConfig
+
+    if np.__version__ != VERIFIED_NUMPY_MATH_VERSION:
+        pytest.skip('requires the frozen NumPy math ABI')
+    fixture = native_stock_fixture('600584', count=300)
+    orders, cancels, csr, quote, spread, projection = fixture
+    quantities = np.random.default_rng(64142).integers(15, 450, len(orders))
+    orders = replace(orders, submit_qty=np.where(orders.submit_qty > 0, quantities, 0).astype(np.float64))
+    fixture = orders, cancels, csr, quote, spread, projection
+    config = CandidateGateConfig(pair_horizon_seconds=.003)
+    segments = np.zeros(len(orders), np.int64), np.zeros(len(cancels), np.int64)
+    specs = tuple(replace(signature(), include_price=False, quantity_component=component)
+                  for component in ('cancelled', 'residual', 'best_of_cancelled_or_residual'))
+    expected, expected_counts = reference_local_stock(
+        fixture, config, *segments, specs, np.ones(len(orders), dtype=bool))
+    with pair_native_execution(native_settings), frozen_score_math(True):
+        cursor = NativeCandidateCursor(orders, cancels, csr, order_segments=segments[0],
+            cancel_segments=segments[1], cancel_spreads=spread, tick_projection=projection, config=config)
+        plan = NativePairReducerPlan(cursor, specs)
+        counts = np.zeros(15, np.int64)
+        try:
+            while not cursor.finished:
+                current, _ = plan.advance(127)
+                counts += current
+            indices, scores = plan.snapshot()
+        finally:
+            plan.close()
+            cursor.close()
+    np.testing.assert_array_equal(counts[:14], expected_counts[:14])
+    keys = ['cancel_order_id', 'cancel_seq', 'replacement_order_id']
+    for frame, result in zip(expected, native_local_frames(fixture, specs, indices, scores), strict=True):
+        assert len(frame) > 10
+        frame = frame.sort_values(keys, kind='stable').reset_index(drop=True)
+        pd.testing.assert_frame_equal(frame[keys], result[keys], check_exact=True)
+        np.testing.assert_array_equal(frame.quantity_similarity.to_numpy().view(np.uint64),
+                                      result.quantity_similarity.to_numpy().view(np.uint64))
+
+
 @pytest.mark.parametrize('scrambled', [False, True])
 def test_fused_native_groups_preserve_selected_sequence_ordinals_and_compact_frames(native_settings, scrambled):
     from algobench.formal_pairing import CandidateGateConfig
