@@ -1,0 +1,64 @@
+{
+  "day": "2026-10-22",
+  "interval": [
+    "2026-10-22 08:45:00",
+    "2026-10-22 08:45:30"
+  ],
+  "codes": [
+    "600007",
+    "600008"
+  ],
+  "clock_map_object": "sirui-wangly/wangly/outputs/sirui/factor-candidates/batch1a/fc-batch1a-20261102-r02/coverage/clock-map.json",
+  "clock_map_sha256": "c3a6769982316c6ea8b5326acf013beb2080de96712174a875afa6f5fe4258c7",
+  "clocks": {
+    "SSE_VENDOR_RECEIVE_DATE_PLUS_HHMMSS|793dee9c3a4f41df925b50d660894a97": 8
+  },
+  "exact_rows": true,
+  "current_rows": 0,
+  "historical_rows": 198,
+  "sha256": {
+    "native": "6555adcb684cd0923402d449a0852700eeea023a0a03759b0141c0eb653c212c",
+    "native_history": "3866203cfd6b44f129282bac7ef92ef66133ac46705774777d5ee8905432677b"
+  },
+  "arms": {
+    "python": {
+      "seconds": 5.215923497453332,
+      "rows_read": 0,
+      "query_count": 1,
+      "returned_codes": [],
+      "checkpoint_covered": false,
+      "historical_rows": 198
+    },
+    "native": {
+      "seconds": 0.025305544957518578,
+      "rows_read": 0,
+      "query_count": 1,
+      "returned_codes": [],
+      "checkpoint_covered": false,
+      "historical_rows": 198
+    }
+  },
+  "guard": {
+    "object": "sirui-wangly/wangly/outputs/sirui/algobench/reports/guard/clocked-doris-live-f47f99ff3-r03_20261123T105312Z_22953bf156cd4524bb6e3cf64124bc10.json",
+    "sha256": "ffaa783a57fc0600ebc24603c222fe72abbf071bf24d38e2d3cd9076c88c2ab8",
+    "revision": "f47f99ff34b031ac4ab84268b4a50fce6c3d921c",
+    "exit_code": 0,
+    "resource_usage": {
+      "average_effective_cores": 0.07181936632555051,
+      "cpu_system_seconds": 0.100325,
+      "cpu_throttled_seconds": 0.0,
+      "cpu_usage_seconds": 0.432732,
+      "cpu_user_seconds": 0.332406,
+      "io_read_bytes": 0,
+      "io_read_operations": 4109,
+      "io_write_bytes": 16384,
+      "io_write_operations": 266,
+      "memory_current_end_bytes": 14512128,
+      "memory_peak_bytes": 107290624,
+      "swap_peak_bytes": 0,
+      "wall_seconds": 6.0252829026430845
+    }
+  },
+  "historical_session": "2025-07-16 09:30:00–09:35:00",
+  "interpretation": "Historical rows were present and compared exactly. Both engines returned zero rows from the sampled current archive interval, so a nonempty event-clock projection was not validated. Session wall times are not a performance baseline."
+}
