@@ -16,7 +16,7 @@ def test_native_graph_context_is_confined_to_graph_mutation(monkeypatch):
     import algobench.formal_bbo_matching as matching
     source=_graph_rows();reference=BboEdgeAccumulator();_append(reference,source)
     monkeypatch.setattr('algobench.formal_pair_native.current_native_library',
-        lambda:SimpleNamespace(identity={'frozen':'identity'}))
+        lambda:SimpleNamespace(identity={'frozen':'identity'}, library=SimpleNamespace()))
     seen=[]
     def selected(name,function):
         settings=current_pair_native_execution()
@@ -54,3 +54,25 @@ def test_native_backend_preserves_selected_interval_layout():
     original=storage.slots
     assert native_graph_accumulator(storage,'unused-manifest') is storage
     assert storage.slots is original
+
+
+def test_native_product_ranges_preserve_underflow_and_penalty_boundaries():
+    from algobench.formal_bbo_matching import _product_ranges
+
+    manifest = os.environ.get('PAIR_NATIVE_TEST_BUILD')
+    if not manifest:
+        pytest.skip('requires an explicitly frozen PAIR_NATIVE_TEST_BUILD')
+    accumulator = NativeBboEdgeAccumulator(manifest)
+    if not accumulator._native_product_ranges:
+        pytest.skip('requires native BBO product ranges')
+    smallest = np.nextafter(0., 1.)
+    values = np.array([smallest, 1e-300, .25, np.nextafter(.25, 1.), 1., .5, 1.])
+    offsets = np.array([0, 5, 5, 7], dtype=np.int64)
+    groups = np.tile(np.arange(3, dtype=np.int64), 8)
+    kernels = np.repeat([0., -0., smallest, 1e-30, .5, 1., np.inf, np.nan], 3)
+    for penalty in (0., .125, np.nextafter(.125, 0.), 1.):
+        expected = _product_ranges(values, offsets, groups, kernels, penalty)
+        actual = accumulator.product_ranges(values, offsets, groups, kernels, penalty)
+        assert expected[:2] == actual[:2]
+        for native, reference in zip(actual[2:], expected[2:]):
+            np.testing.assert_array_equal(native, reference)

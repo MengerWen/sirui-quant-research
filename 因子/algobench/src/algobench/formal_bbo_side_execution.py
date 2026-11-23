@@ -8,7 +8,7 @@ import numpy as np
 import pandas as pd
 
 from .formal_pair_reducers import PairReducerSink, PairReductionPlan
-from .formal_bbo_matching import BboEdgeAccumulator, _edge_slot, njit
+from .formal_bbo_matching import BboEdgeAccumulator, _edge_slot, _product_ranges, njit
 
 
 class BboBatchDiagnostic(RuntimeError):
@@ -61,14 +61,24 @@ def configure_range_index_comparison(collector):
 
 
 class NativeBboEdgeAccumulator(BboEdgeAccumulator):
-    """原生调用只更新既有图数组，响应核与完整匹配沿用共用实现。"""
+    """原生调用计算候选边界并更新既有图数组，完整匹配沿用共用实现。"""
     def __init__(self,manifest):
         from .formal_pair_native import PairNativeExecution,pair_native_execution,current_native_library
         super().__init__()
         self.execution = PairNativeExecution(enabled=True,build_manifest=str(manifest),
             threads=1,maximum_workspace_bytes=1024**3)
         with pair_native_execution(self.execution):
-            self.native_identity = dict(current_native_library().identity)
+            native = current_native_library()
+            self.native_identity = dict(native.identity)
+            self._native_product_ranges = hasattr(native.library, 'pair_bbo_product_ranges')
+
+    def product_ranges(self, values, offsets, groups, kernels, penalty):
+        if not self._native_product_ranges:
+            return _product_ranges(values, offsets, groups, kernels, penalty)
+        from .formal_pair_native import pair_native_execution
+        from .formal_pair_native_batch import bbo_product_ranges
+        with pair_native_execution(self.execution):
+            return bbo_product_ranges(values, offsets, groups, kernels, penalty)
 
     def _native_call(self,name,*args,**kwargs):
         from .formal_pair_native import pair_native_execution

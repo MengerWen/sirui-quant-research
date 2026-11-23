@@ -1539,6 +1539,7 @@ class BboResponseCollector:
     def _consume_actions(self, p, amplitudes, *, zero_penalty_support, prepared=None):
         viable = p["is_limit"] & (p["old_price"] > 0) & (p["submit_ts"] != np.iinfo(np.int64).min)
         viable &= (amplitudes[0][2] > 0) | (amplitudes[1][2] > 0)
+        product_ranges = getattr(self._accumulator, "product_ranges", _product_ranges)
         settings = current_pair_native_execution()
         if zero_penalty_support and settings.enabled and not settings.production_algorithms:
             for edge,event in self.inputs.support_windows(p,viable,own=self.own):
@@ -1564,7 +1565,7 @@ class BboResponseCollector:
                         edge[use], weighted[use]))
                     continue
                 values, offsets, _, sources = amplitudes[kind]
-                positive_count, rejected_count, starts, stops = _product_ranges(values, offsets, edge[use], weighted[use], self.penalty)
+                positive_count, rejected_count, starts, stops = product_ranges(values, offsets, edge[use], weighted[use], self.penalty)
                 self.positive_count += int(positive_count)
                 self.rejected_count += int(rejected_count)
                 if self.support_only:

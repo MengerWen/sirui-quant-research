@@ -3216,6 +3216,48 @@ int pair_bbo_graph_ranges(BboGraph* graph, std::int64_t windows, std::int64_t li
     });
 }
 
+static std::int64_t bbo_first_product_over(const double* values, double kernel, double cutoff,
+                                          std::int64_t first, std::int64_t last) {
+    if (first == last || !(kernel * values[first] <= cutoff)) return first;
+    if (kernel * values[last - 1] <= cutoff) return last;
+    ++first;
+    --last;
+    while (first < last) {
+        const auto middle = first + (last - first) / 2;
+        if (kernel * values[middle] <= cutoff) first = middle + 1;
+        else last = middle;
+    }
+    return first;
+}
+
+int pair_bbo_product_ranges(std::int64_t value_count, std::int64_t offset_count, std::int64_t query_count,
+                            double penalty, const double* values, const std::int64_t* offsets,
+                            const std::int64_t* groups, const double* kernels,
+                            std::int64_t* starts, std::int64_t* stops, std::int64_t* counts) noexcept {
+    return checked([&] {
+        std::int64_t positive = 0, rejected = 0;
+        for (std::int64_t i = 0; i < query_count; ++i) {
+            const auto group = groups[i];
+            if (group < 0 || group >= offset_count - 1)
+                throw std::invalid_argument("BBO product group is outside the amplitude axis");
+            const auto first = offsets[group], last = offsets[group + 1];
+            if (first < 0 || first > last || last > value_count)
+                throw std::invalid_argument("BBO product offsets are outside the amplitude array");
+            starts[i] = stops[i] = last;
+            const auto kernel = kernels[i];
+            if (!std::isfinite(kernel) || kernel <= 0.0) continue;
+            const auto begin = bbo_first_product_over(values, kernel, 0.0, first, last);
+            const auto accepted = penalty == 0.0 ? begin :
+                bbo_first_product_over(values, kernel, penalty, begin, last);
+            positive += last - begin;
+            rejected += accepted - begin;
+            starts[i] = accepted;
+        }
+        counts[0] = positive;
+        counts[1] = rejected;
+    });
+}
+
 int pair_bbo_graph_indexed(BboGraph* graph, std::int64_t rows, std::int64_t event,
                            const std::int64_t* winners, const double* scores, const std::int64_t* ordinals,
                            const std::int64_t* const* input, const std::uint8_t* buy) noexcept {

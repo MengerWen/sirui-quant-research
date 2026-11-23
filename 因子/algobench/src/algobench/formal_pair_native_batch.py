@@ -113,6 +113,19 @@ def reduce_weighted_bbo_support(best, buy, edge, event, chase, weighted, aggress
     return int(positive[0])
 
 
+def bbo_product_ranges(values, offsets, groups, kernels, penalty):
+    native = current_native_library()
+    values, offsets = _array(values, np.float64), _array(offsets, np.int64)
+    groups = _array(groups, np.int64)
+    kernels = _array(kernels, np.float64, len(groups))
+    starts, stops, counts = np.empty(len(groups), np.int64), np.empty(len(groups), np.int64), np.empty(2, np.int64)
+    arrays = values, offsets, groups, kernels, starts, stops, counts
+    _workspace(arrays)
+    native.check(native.library.pair_bbo_product_ranges(len(values), len(offsets), len(groups), float(penalty),
+        *(_pointer(value) for value in arrays)))
+    return int(counts[0]), int(counts[1]), starts, stops
+
+
 def bbo_range_query(roots, lower, upper, left, right, first_group, last_group, maximum,
         first_priority, order, groups, values, priority, kernels, bases, maxima, logs, penalty, rows, successors):
     native = current_native_library()

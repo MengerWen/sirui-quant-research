@@ -187,6 +187,9 @@ class NativePairLibrary:
         self.library.pair_response_excluding.argtypes = [_I]*4 + [_P]*9
         self.library.pair_bbo_weighted_support.argtypes = [_I]*2 + [_P]*7
         self.library.pair_bbo_range_query.argtypes = [_I]*4 + [ct.c_double] + [_P]*6
+        product_ranges = getattr(self.library, 'pair_bbo_product_ranges', None)
+        if product_ranges is not None:
+            product_ranges.argtypes = [_I] * 3 + [ct.c_double] + [_P] * 7
         self.library.pair_f40_linear_features.argtypes = [_I]*3 + [_P]*3 + [_I] + [_P]*5
         self.library.pair_bbo_graph_size.restype = _I
         if self.library.pair_bbo_graph_size() != 48:
