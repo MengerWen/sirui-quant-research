@@ -39,6 +39,21 @@ def test_value_identities_preserve_the_source_and_ignore_unrelated_metadata():
     assert frame.attrs == metadata
 
 
+def test_contiguous_projections_keep_ordered_values_and_null_bits_across_blocks(monkeypatch):
+    from algobench import formal_exactness as exactness
+
+    monkeypatch.setattr(exactness, '_OBJECT_HASH_BLOCK_ROWS', 7)
+    frame = pd.DataFrame(dict(side=pd.Series(['B', None, 'S', 'B', pd.NA] * 6, dtype=object),
+        quantity=[0., -0., np.nan, 3., float('inf')] * 6))
+    positions = {'full': slice(0, len(frame)), 'across': slice(3, 20), 'empty': slice(20, 20)}
+    projections = dict.fromkeys(positions, tuple(frame.columns))
+    actual = exactness.frame_exactness_identities(frame, projections, row_positions=positions)
+    assert actual == {name: exactness.frame_exactness_identity(frame.iloc[selection])
+        for name, selection in positions.items()}
+    indexed = {name: np.arange(selection.start, selection.stop) for name, selection in positions.items()}
+    assert actual == exactness.frame_exactness_identities(frame, projections, row_positions=indexed)
+
+
 @pytest.mark.parametrize('dtype', ['int64', 'float64'])
 @pytest.mark.parametrize('width', [0, 1, 5, 20])
 def test_plain_numeric_sequences_use_the_same_v1_cell_hashes(dtype, width):

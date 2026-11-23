@@ -175,7 +175,7 @@ def _batch_identity_group(frames,fields):
             stop = start + len(frame)
             if not np.all(codes[start:stop] == code) or not has_strict_sequence(sequences[start:stop]):
                 break
-            positions[code] = np.arange(start, stop, dtype=np.int64)
+            positions[code] = slice(start, stop)
             start = stop
         if len(positions) == len(frames):
             return frame_exactness_identities(normalized, {code:fields for code in frames}, row_positions=positions)

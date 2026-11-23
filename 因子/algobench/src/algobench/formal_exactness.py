@@ -142,7 +142,7 @@ def frame_input_identities(frame: pd.DataFrame) -> dict[str, dict]:
 
 def frame_exactness_identities(frame: pd.DataFrame, projections: Mapping, *, row_positions: Mapping | None = None,
         _column_hashes=None) -> dict:
-    """Compute ordered column projections in one bounded v1 normalization pass."""
+    """Compute ordered column projections, optionally over bounded contiguous row slices."""
     if not isinstance(frame, pd.DataFrame) or not frame.columns.is_unique:
         raise ValueError("exactness projections require a dataframe with unique columns")
     # 身份只读取列值；内部视图不传播可能很大的回放属性，源表保持原样。
@@ -160,13 +160,21 @@ def frame_exactness_identities(frame: pd.DataFrame, projections: Mapping, *, row
         columns = [str(column) for column in selected]
         header = json.dumps(columns, ensure_ascii=False, separators=(",", ":")).encode("utf-8")
         positions = positions_by_name.get(name)
-        if positions is not None:
+        rows = len(frame)
+        if isinstance(positions, slice):
+            lower, upper = positions.start, positions.stop
+            if (type(lower) is not int or type(upper) is not int or not 0 <= lower <= upper <= rows
+                    or positions.step not in (None, 1)):
+                raise ValueError("exactness row slice must contain explicit increasing bounds and a unit step")
+            rows = upper - lower
+        elif positions is not None:
             positions = np.asarray(positions)
             if (positions.ndim != 1 or positions.dtype.kind not in "iu"
                 or (len(positions) and (positions[0] < 0 or positions[-1] >= len(frame)
                     or np.any(positions[1:] <= positions[:-1])))):
                 raise ValueError("exactness row positions must be strictly increasing valid integers")
-        state = (hashlib.sha256(header), hashlib.sha256(header), columns, {}, positions)
+            rows = len(positions)
+        state = (hashlib.sha256(header), hashlib.sha256(header), columns, {}, positions, rows)
         states[name] = state
         for column in selected:
             consumers[column].append(state)
@@ -182,7 +190,7 @@ def frame_exactness_identities(frame: pd.DataFrame, projections: Mapping, *, row
         elif _arrow_string(series):
             dtype = _arrow_string_contract(pd.options.future.infer_string)[0]
         header = label.encode("utf-8") + b"\0" + dtype.encode("utf-8") + b"\0"
-        for values_digest, _, _, dtypes, _ in targets:
+        for values_digest, _, _, dtypes, _, _ in targets:
             dtypes[label] = dtype
             values_digest.update(header)
         object_values = _arrow_string(series) or dtype == "object" or pd.api.types.is_string_dtype(series.dtype)
@@ -209,27 +217,34 @@ def frame_exactness_identities(frame: pd.DataFrame, projections: Mapping, *, row
             hashes = hashes.astype("<u8", copy=False)
             # Per-cell hashes are independent of block boundaries; only the
             # bounded canonical strings remain live while updating the v1 digest.
-            payload = hashes.tobytes()
-            for values_digest, _, _, _, positions in targets:
+            payload = hashes if hashes.flags.c_contiguous else hashes.tobytes()
+            for values_digest, _, _, _, positions, _ in targets:
                 if positions is None:
                     values_digest.update(payload)
+                elif isinstance(positions, slice):
+                    lower = max(positions.start - start, 0)
+                    upper = min(positions.stop - start, len(hashes))
+                    if lower < upper:
+                        selected = hashes[lower:upper]
+                        values_digest.update(selected if selected.flags.c_contiguous else selected.tobytes())
+                        del selected
                 else:
                     left, right = np.searchsorted(positions, (start, start + len(hashes)))
                     values_digest.update(hashes[positions[left:right] - start].tobytes())
-            del hashes
+            del hashes, payload
         nulls = _column_null_mask(series)
-        for _, null_digest, _, _, positions in targets:
+        for _, null_digest, _, _, positions, _ in targets:
             selected_nulls = nulls if positions is None else nulls[positions]
             null_digest.update(label.encode("utf-8") + b"\0"
                 + np.packbits(selected_nulls, bitorder="little").tobytes())
     return {name: {
         "schema_version": EXACTNESS_IDENTITY_SCHEMA_VERSION,
-        "rows": int(len(frame) if positions is None else len(positions)),
+        "rows": rows,
         "columns": columns,
         "dtypes": dtypes,
         "values_sha256": values_digest.hexdigest(),
         "null_mask_sha256": null_digest.hexdigest(),
-    } for name, (values_digest, null_digest, columns, dtypes, positions) in states.items()}
+    } for name, (values_digest, null_digest, columns, dtypes, _, rows) in states.items()}
 
 
 def _column_null_mask(series: pd.Series) -> np.ndarray:
