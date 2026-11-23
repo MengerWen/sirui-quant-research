@@ -3294,6 +3294,47 @@ int pair_bbo_connected_components(std::int64_t edges, std::int64_t left_count, s
     });
 }
 
+int pair_bbo_positive_axes(std::int64_t edges, std::int64_t left_count, std::int64_t right_count,
+                           double penalty, const std::int64_t* left, const std::int64_t* right,
+                           const double* scores, std::int64_t* left_ids, std::int64_t* right_ids,
+                           std::int64_t* rows, std::int64_t* columns, double* weights,
+                           std::int64_t* counts) noexcept {
+    return checked([&] {
+        if (edges < 0 || left_count < 0 || right_count < 0)
+            throw std::invalid_argument("invalid BBO matching axes");
+        std::vector<std::int64_t> left_rank(left_count, -1), right_rank(right_count, -1);
+        std::int64_t kept = 0;
+        for (std::int64_t edge = 0; edge < edges; ++edge) {
+            const auto weight = scores[edge] - penalty;
+            if (!std::isfinite(weight) || weight <= 0.0) continue;
+            const auto row = left[edge], column = right[edge];
+            if (row < 0 || row >= left_count || column < 0 || column >= right_count)
+                throw std::invalid_argument("BBO matching edge is outside its axes");
+            left_rank[row] = right_rank[column] = 0;
+            rows[kept] = row;
+            columns[kept] = column;
+            weights[kept++] = weight;
+        }
+        // The solver expects the surviving axis ranks in ascending order and edges in source order.
+        const auto number_axis = [](auto& rank, auto* ids) {
+            std::int64_t count = 0;
+            for (std::int64_t node = 0; node < std::ssize(rank); ++node) {
+                if (rank[node] < 0) continue;
+                ids[count] = node;
+                rank[node] = count++;
+            }
+            return count;
+        };
+        counts[0] = number_axis(left_rank, left_ids);
+        counts[1] = number_axis(right_rank, right_ids);
+        counts[2] = kept;
+        for (std::int64_t edge = 0; edge < kept; ++edge) {
+            rows[edge] = left_rank[rows[edge]];
+            columns[edge] = right_rank[columns[edge]];
+        }
+    });
+}
+
 int pair_bbo_graph_indexed(BboGraph* graph, std::int64_t rows, std::int64_t event,
                            const std::int64_t* winners, const double* scores, const std::int64_t* ordinals,
                            const std::int64_t* const* input, const std::uint8_t* buy) noexcept {

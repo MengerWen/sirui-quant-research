@@ -71,20 +71,24 @@ def _complete_graph_node_codes(data, positions, ts, seq):
     return event_rank[event_codes], order_rank[order_codes]
 
 
-def _positive_numeric_pairs(left, right, values, penalty, *, component_finder=None):
-    adjusted = values - float(penalty)
-    valid = np.isfinite(adjusted) & (adjusted > 0.)
-    if not valid.any():
+def _positive_numeric_pairs(left, right, values, penalty, *, component_finder=None, positive_axes=None):
+    if positive_axes is None:
+        adjusted = values - float(penalty)
+        valid = np.isfinite(adjusted) & (adjusted > 0.)
+        left_ids, rows = np.unique(left[valid], return_inverse=True)
+        right_ids, columns = np.unique(right[valid], return_inverse=True)
+        weights = adjusted[valid]
+    else:
+        left_ids, right_ids, rows, columns, weights = positive_axes(left, right, values, penalty)
+    if not len(rows):
         return np.empty(0, dtype=np.int64), np.empty(0, dtype=np.int64)
-    left_ids, rows = np.unique(left[valid], return_inverse=True)
-    right_ids, columns = np.unique(right[valid], return_inverse=True)
     if max(len(left_ids), len(right_ids)) <= _DENSE_MATCHING_MAX_NODES:
         # Small graphs keep the existing dense objective and tie handling.
         graph = pd.DataFrame(dict(_left=left, _right=right, edge_score=values))
         graph.attrs["unique_pairs"] = True
         matched = _global_positive_matching_pairs(graph, left="_left", right="_right", value="edge_score", penalty=penalty)
         return matched["_left"].to_numpy(dtype=np.int64), matched["_right"].to_numpy(dtype=np.int64)
-    selected_rows, selected_columns = _solve_matching_codes(rows, columns, adjusted[valid],
+    selected_rows, selected_columns = _solve_matching_codes(rows, columns, weights,
         left_count=len(left_ids), right_count=len(right_ids), component_finder=component_finder)
     actual = (selected_rows < len(left_ids)) & (selected_columns < len(right_ids))
     return left_ids[selected_rows[actual]], right_ids[selected_columns[actual]]
@@ -420,6 +424,7 @@ class BboEdgeAccumulator:
     """逐批保留完整图的唯一边，使用原始整数键核对哈希碰撞。"""
 
     component_finder = None
+    positive_axes = None
 
     def __init__(self):
         self.count = 0
@@ -598,7 +603,8 @@ class BboEdgeAccumulator:
             else:
                 left, right = codes
                 matched_left, matched_right = _positive_numeric_pairs(
-                    left, right, scores[positions], penalty, component_finder=self.component_finder
+                    left, right, scores[positions], penalty,
+                    component_finder=self.component_finder, positive_axes=self.positive_axes
                 )
             selected = unique_matching_edge_positions(left, right, matched_left,
                 matched_right, left_count=int(left.max())+1)

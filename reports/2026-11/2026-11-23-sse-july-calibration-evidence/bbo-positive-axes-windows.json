@@ -1,0 +1,142 @@
+{
+  "seed": 180913,
+  "synthetic": true,
+  "paired_runs_each": 4,
+  "exact_bytes": true,
+  "build": {
+    "schema_version": "formal-pair-native-build-v1",
+    "abi": 1,
+    "flags": [
+      "-target",
+      "x86_64-windows-gnu",
+      "-O3",
+      "-std=c++20",
+      "-D_LIBCPP_ENABLE_EXPERIMENTAL",
+      "-fPIC",
+      "-shared",
+      "-Wall",
+      "-Wextra",
+      "-Werror",
+      "-fno-fast-math",
+      "-ffp-contract=off",
+      "-pthread",
+      "-mavx512f",
+      "-mavx512dq",
+      "-mevex512",
+      "-D__builtin_cpu_supports(x)=0",
+      "-Wl,--export-all-symbols"
+    ],
+    "compiler_version": "Zig 0.14.1",
+    "source_sha256": "ef8116c583512307ab41d3a20f986ebd64ead2826ebbba58d19156f94f65f5bd",
+    "library": "libalgobench_pair.so",
+    "library_sha256": "64f8a74759528e97f2e9cc8c9e6b59b07cc85b9993dbd86a304af47cf61e8c1e",
+    "third_party_notices": {
+      "THIRD_PARTY_NOTICE.txt": "cc77eae0cf3823fae3df1d74289b8eed5b5da57b27eb182fb0a9fe3afc42d765"
+    }
+  },
+  "build_manifest_sha256": "0af88f587ab0bf8cefded501917a58719795f3833d23365ce7367e3c3430fd9b",
+  "results": [
+    {
+      "layout": "dense_surviving",
+      "input_edges": 1000000,
+      "positive_edges": 984251,
+      "left_count": 16384,
+      "right_count": 32768,
+      "penalty": 0.01,
+      "times": {
+        "native": [
+          0.009191000001010252,
+          0.009150000001682201,
+          0.0076603000015893485,
+          0.009087600003113039
+        ],
+        "numpy": [
+          0.09448569999949541,
+          0.08867649999956484,
+          0.09707390000039595,
+          0.10060370000064722
+        ]
+      },
+      "relative_speed": 10.503553096324314,
+      "compared_array_sha256": [
+        "08063881d584e95e1734c94e92def2197295bb9d20f96d44852ce6fe37aa3687",
+        "7c2e81a844e02bccdb0717307eb3597e460c028a5bba84ffc3ba464e9a249a4f",
+        "3fbbb030a753495443e4cbd2b74819534cd869e7d4a2848187525b0e888ecdab",
+        "e002c5c0dca0a9e027b05842c57932558fe56534b15da07288668e48dc5438d2",
+        "67977343e0446a4d104f6c2544b46e7b38f3a54c2f20bcc4c6410073d132a211"
+      ]
+    },
+    {
+      "layout": "mixed_surviving",
+      "input_edges": 6500000,
+      "positive_edges": 4198223,
+      "left_count": 32768,
+      "right_count": 65536,
+      "penalty": 0.35,
+      "times": {
+        "native": [
+          0.06448119999913615,
+          0.061934800000017276,
+          0.06039740000051097,
+          0.06009429999903659
+        ],
+        "numpy": [
+          0.9197918999998365,
+          0.8838072999969881,
+          0.7399856000010914,
+          0.7119982999975036
+        ]
+      },
+      "relative_speed": 13.273634415068704,
+      "compared_array_sha256": [
+        "7c2e81a844e02bccdb0717307eb3597e460c028a5bba84ffc3ba464e9a249a4f",
+        "197f7a314b356f70296099420b30d0beddb9fe80e95054af72e1c382cdf1eb9b",
+        "32298bde54d2af68aee812b4b9286a49b7be684f486bbd95f562e5467304745b",
+        "82d684cfb1babb845d954d75f3ff6ab3f73f8d9cf4ae8127737068340294b6f1",
+        "a657690bfe11cc2cdfd2a8fbc5a70b8b9f89beea19b78d6653a277ca9ab7188e"
+      ]
+    },
+    {
+      "layout": "sparse_surviving",
+      "input_edges": 6500000,
+      "positive_edges": 194509,
+      "left_count": 32768,
+      "right_count": 65536,
+      "penalty": 0.97,
+      "times": {
+        "native": [
+          0.03435890000037034,
+          0.03228719999970053,
+          0.03468490000159363,
+          0.037338999998610234
+        ],
+        "numpy": [
+          0.07093770000210498,
+          0.07141989999945508,
+          0.07504340000014054,
+          0.06445789999997942
+        ]
+      },
+      "relative_speed": 2.061844799931502,
+      "compared_array_sha256": [
+        "61e243e1adc77ce2b02f39f30751ee8a6875fad2c566f0581f56d1acae2542c9",
+        "b4c50e8c744a93f7d12be43b9f1ba81ba12d1d0450eb81cda3bf41a734afafc0",
+        "d067ca653697249f62610f984e79f8939037f35e04eb7696c5338868fe8b81b0",
+        "d2919dbba63ecd4e50a7d496693e1dabd14530e81ea723c6b2dc7f627d620435",
+        "85acdb2450b198b69621082f448429e31cb8042c5d78b463b41f381ca477ce08"
+      ]
+    }
+  ],
+  "regression": {
+    "passed": 378,
+    "skipped": 9,
+    "elapsed_seconds": 43.71,
+    "platform": "Windows",
+    "python": "3.13",
+    "numpy": "2.5.2",
+    "scipy": "1.18.1",
+    "numba": "0.67.0",
+    "test_suite": "ten BBO and production pair sharding modules, with the frozen candidate library explicitly loaded"
+  },
+  "scope": "Matching-axis filtering and renumbering only. Synthetic inputs, identical effective weights and ordering. The exact solver is shared."
+}

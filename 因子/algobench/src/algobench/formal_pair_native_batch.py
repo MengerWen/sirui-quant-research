@@ -143,6 +143,26 @@ def bbo_connected_components(rows, columns, left_count, right_count):
     return int(count[0]), labels.astype(np.int32) if nodes <= np.iinfo(np.int32).max else labels
 
 
+def bbo_positive_axes(left, right, scores, penalty):
+    native = current_native_library()
+    for array, dtype in ((left, np.int64), (right, np.int64), (scores, np.float64)):
+        if array.ndim != 1 or array.dtype != dtype or not array.flags.c_contiguous or len(array) != len(left):
+            raise ValueError('native BBO matching requires aligned contiguous edge axes')
+    if not len(left):
+        return left, right, left, right, scores
+    left_count, right_count = int(left.max()) + 1, int(right.max()) + 1
+    # Only the rank maps and IDs are additional scratch. The three borrowed output edge arrays feed the solver.
+    if (left_count + right_count) * 16 + 24 > current_pair_native_execution().maximum_workspace_bytes:
+        raise MemoryError('native BBO axis ranks exceed the configured workspace')
+    left_ids, right_ids = np.empty(left_count, np.int64), np.empty(right_count, np.int64)
+    rows, columns, weights = np.empty_like(left), np.empty_like(right), np.empty_like(scores)
+    counts = np.empty(3, np.int64)
+    native.check(native.library.pair_bbo_positive_axes(len(left), left_count, right_count, float(penalty),
+        *(_pointer(value) for value in (left, right, scores, left_ids, right_ids, rows, columns, weights, counts))))
+    left_size, right_size, edge_size = counts
+    return left_ids[:left_size], right_ids[:right_size], rows[:edge_size], columns[:edge_size], weights[:edge_size]
+
+
 def bbo_range_query(roots, lower, upper, left, right, first_group, last_group, maximum,
         first_priority, order, groups, values, priority, kernels, bases, maxima, logs, penalty, rows, successors):
     native = current_native_library()

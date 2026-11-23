@@ -113,3 +113,39 @@ def test_native_bbo_components_preserve_labels_and_complete_matching():
     actual = _positive_numeric_pairs(left, right, scores, .2, component_finder=accumulator.component_finder)
     for first, second in zip(actual, expected):
         np.testing.assert_array_equal(first, second)
+
+
+def test_native_bbo_compacts_positive_matching_axes_in_source_order():
+    from algobench.formal_bbo_matching import _positive_numeric_pairs
+
+    manifest = os.environ.get('PAIR_NATIVE_TEST_BUILD')
+    if not manifest:
+        pytest.skip('requires an explicitly frozen PAIR_NATIVE_TEST_BUILD')
+    accumulator = NativeBboEdgeAccumulator(manifest)
+    if accumulator.positive_axes is None:
+        pytest.skip('requires native BBO positive matching axes')
+    left = np.array([8, 1, 9, 1, 6, 8, 3, 11])
+    right = np.array([4, 7, 1, 5, 0, 3, 2, 0])
+    lo, hi = np.nextafter(.2, 0.), np.nextafter(.2, 1.)
+    scores = np.array([1., hi, .2, lo, np.nan, 1., np.inf, -0.])
+    positive_axes = accumulator.positive_axes
+    for penalty in (0., .2, 2.):
+        weights = scores - penalty
+        valid = np.isfinite(weights) & (weights > 0)
+        left_ids, rows = np.unique(left[valid], return_inverse=True)
+        right_ids, columns = np.unique(right[valid], return_inverse=True)
+        expected = left_ids, right_ids, rows, columns, weights[valid].view(np.uint64)
+        result = positive_axes(left, right, scores, penalty)
+        actual = (*result[:4], result[4].view(np.uint64))
+        for first, second in zip(actual, expected, strict=True):
+            np.testing.assert_array_equal(first, second)
+
+    nodes = np.arange(512, dtype=np.int64)
+    left = np.repeat(nodes, 2)
+    right = np.stack([nodes, np.roll(nodes, 1)], axis=1).ravel()
+    scores = np.where(right % 7 == 0, .2, .5)
+    expected = _positive_numeric_pairs(left, right, scores, .2)
+    actual = _positive_numeric_pairs(left, right, scores, .2,
+        component_finder=accumulator.component_finder, positive_axes=positive_axes)
+    for first, second in zip(actual, expected, strict=True):
+        np.testing.assert_array_equal(first, second)
