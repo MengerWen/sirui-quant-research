@@ -111,6 +111,7 @@ def test_fixed_stage_benchmark_requires_one_day_and_full_source():
     assert job.parse_args(bounded + ['--share-fixed-stock-preparation']).share_fixed_stock_preparation
     native = ['--pair-native-build','BUILD.json','--frozen-structural-pair-math']
     assert job.parse_args(bounded + ['--reuse-fixed-day-inputs', *native]).frozen_structural_pair_math
+    assert job.parse_args(bounded + ['--share-fixed-stock-preparation', *native]).frozen_structural_pair_math
     with pytest.raises(SystemExit):
         job.parse_args(bounded + native)
     with pytest.raises(SystemExit):

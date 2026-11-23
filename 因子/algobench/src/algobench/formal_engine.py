@@ -1379,7 +1379,7 @@ def _produce_pair_candidate_source(
     # A complete logical fingerprint consumes the full canonical candidate row.
     if compute_logical_fingerprint or execution.create_parquet_sink:
         projected_columns = None
-    if pair_candidate_replay is not None:
+    if pair_candidate_replay is not None and pair_candidate_replay.ready:
         if execution.create_parquet_sink or compute_logical_fingerprint or collect_replacement_order_ids:
             raise ValueError('current-run candidate replay requires reduced array consumers')
         outcome = pair_candidate_replay.replay(sinks=sinks, lifecycle=lifecycle,
@@ -3591,7 +3591,7 @@ class _SharedArtifactBuild:
                     cancel_shard_mode=self.pair_cancel_shard_mode, **producer_arguments)
             from .formal_memory_pairs import CurrentRunPairReplay
             for sink in self.pair_candidate_sinks:
-                if isinstance(sink, CurrentRunPairReplay) and sink.ready:
+                if isinstance(sink, CurrentRunPairReplay) and not sink.overflowed:
                     sink.canonical_events=self.canonical_events
             stats = value.stats
             stream_telemetry = dict(value.stream_telemetry)

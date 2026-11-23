@@ -17,9 +17,10 @@ class CurrentRunPairReplay:
 
     _pair_sink_kind = 'candidate_memory_replay'
 
-    def __init__(self, owner, *, window, quote, columns, budget):
+    def __init__(self, owner, *, window, quote, columns, budget, capture_candidates=True):
         self.owner, self.window_hash, self.quote_hash = owner, window.spec_hash, quote.metadata_hash
         self.columns, self.budget = tuple(columns), budget
+        self.capture_candidates = capture_candidates
         self.views, self.byte_count = [], 0
         self.ready, self.overflowed = False, False
         self.canonical_events = self.prepared_inputs = None
@@ -40,7 +41,7 @@ class CurrentRunPairReplay:
         self.metadata = dict(metadata)
 
     def consume_view(self, view):
-        if self.overflowed:
+        if self.overflowed or not self.capture_candidates:
             return
         arrays = {name: view.array(name) for name in self.columns}
         size = int(sum(array.nbytes for array in arrays.values()))
@@ -56,7 +57,7 @@ class CurrentRunPairReplay:
 
     def finish(self, *, stats):
         self.stats = stats
-        self.ready = not self.overflowed
+        self.ready = self.capture_candidates and not self.overflowed
         if self.ready and sum(view.num_rows for view in self.views) != stats.candidate_row_count:
             raise ValueError('candidate replay inventory differs from accepted stream')
 

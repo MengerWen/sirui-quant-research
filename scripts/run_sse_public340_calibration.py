@@ -498,13 +498,17 @@ def stock_worker(code):
             return row
         from algobench.formal_memory_pairs import CurrentRunPairReplay
         from algobench.formal_pair_reducers import PAIR_REDUCER_STREAM_COLUMNS
+        native = shared['structural_native_options']
         replay = CurrentRunPairReplay(value, window=SPEC, quote=quote,
-            columns=PAIR_REDUCER_STREAM_COLUMNS, budget=shared['budget'])
+            columns=() if native else PAIR_REDUCER_STREAM_COLUMNS, budget=shared['budget'],
+            capture_candidates=not native)
         second = dict(row)
         try:
             collect_stock_support(row, value, quote, 'kernel', hot=STATE['hot'], scales=None, replay=replay)
             started, cpu_mark = active_monotonic(), time.process_time()
-            collect_stock_support(second, value, quote, 'structural', hot=shared['hot'], scales=shared['scales'], replay=replay)
+            with stock_pair_math(native, frozen=bool(native)) if native else nullcontext():
+                collect_stock_support(second, value, quote, 'structural', hot=shared['hot'],
+                    scales=shared['scales'], replay=replay)
             second.update(worker_seconds=active_monotonic()-started, cpu_seconds=time.process_time()-cpu_mark,
                 worker_pid=os.getpid(), shared_stock_preparation=True)
             row['shared_structural_result'] = second
@@ -522,23 +526,28 @@ def stock_worker(code):
         # Timings are attached by the wrapper so early returns remain measured.
 
 
+@contextmanager
+def stock_pair_math(options, *, frozen):
+    from algobench.formal_pair_native import PairNativeExecution,pair_native_execution
+    from algobench.formal_pair_native_bbo import frozen_bbo_math
+    from algobench.formal_pair_native_stock import frozen_score_math
+    settings = PairNativeExecution(**options, ledger=STATE.get('resource_ledger')) if options else PairNativeExecution()
+    with pair_native_execution(settings), frozen_score_math(frozen), \
+            frozen_bbo_math(window_exp=frozen, action_amplitudes=frozen):
+        yield
+
+
 def measured_stock_worker(code):
     stop=STATE.get('stop_event')
     if stop is not None and stop.is_set():
         return dict(code=code,status='error',error='earlier stock-day failure stopped this in-flight day')
     start, cpu = active_monotonic(), time.process_time()
-    from algobench.formal_pair_native import PairNativeExecution,pair_native_execution
-    from algobench.formal_pair_native_bbo import frozen_bbo_math
-    from algobench.formal_pair_native_stock import frozen_score_math
     from algobench.formal_calibration_priority_native import calibration_priority_execution
     from algobench.formal_sse_pair_dispatch import sse_pair_dispatch_execution
     from algobench.formal_exactness_native import exact_object_execution
     from algobench.formal_sse_event_order_native import sse_event_order_execution
-    options=STATE.get('pair_native_options')
-    settings=PairNativeExecution(**options,ledger=STATE.get('resource_ledger')) if options else PairNativeExecution()
     frozen_math = STATE.get('frozen_structural_pair_math', False)
-    with pair_native_execution(settings), frozen_score_math(frozen_math), \
-            frozen_bbo_math(window_exp=frozen_math, action_amplitudes=frozen_math), \
+    with stock_pair_math(STATE.get('pair_native_options'), frozen=frozen_math), \
             calibration_priority_execution(STATE.get('priority_build')), exact_object_execution(STATE.get('exact_object_build')), \
             sse_event_order_execution(STATE.get('event_order_build')), \
             sse_pair_dispatch_execution(STATE.get('pair_dispatch'),ledger=STATE.get('resource_ledger')) as routes:
@@ -971,7 +980,8 @@ class Calibration:
             if phase == 'kernel' and getattr(self, 'fixed_stock_scales', None) is not None:
                 from algobench.formal_worker_memory import SharedByteBudget
                 shared = dict(budget=SharedByteBudget(FIXED_STOCK_REPLAY_BYTES,multiprocessing.get_context('fork')),
-                    scales=self.fixed_stock_scales, hot=self.a.hot/'structural'/day)
+                    scales=self.fixed_stock_scales, hot=self.a.hot/'structural'/day,
+                    structural_native_options=self.native_options() if getattr(self.a,'frozen_structural_pair_math',False) else None)
                 STATE['fixed_stock_preparation'] = shared
             compute_started=active_monotonic()
             if resource_ledger is None:
@@ -997,7 +1007,9 @@ class Calibration:
             validate_stock_rows(second, codes)
             self.fixed_stock_results = day, second, telemetry, clock_timing, ordered
             compute.update(shared_candidate_peak_bytes=shared['budget'].peak.value,
-                shared_candidate_replays=sum(item.get('execution',{}).get('candidate_replay',{}).get('used',False) for item in second))
+                shared_candidate_replays=sum(item.get('execution',{}).get('candidate_replay',{}).get('used',False) for item in second),
+                shared_pair_input_preparations=sum(item.get('execution',{}).get('candidate_replay',{}).get(
+                    'prepared_inputs_reused',False) for item in second))
         if phase=='structural' and getattr(self.a,'p75_date',None)==day:
             heavy=ordered[:7]
             proof=check_day_determinism(heavy,[row for row in rows if row['code'] in heavy],resource_ledger)
@@ -1687,8 +1699,9 @@ def parse_args(argv=None):
         parser.error('F40 side borrowing requires the Python pairing path')
     if args.f40_anchor_concurrency>args.f40_day_concurrency:
         parser.error('F40 anchor concurrency must fit the date budget')
-    if args.pair_native_build is not None and args.overlap_days < 2 and not args.reuse_fixed_day_inputs:
-        parser.error('single-day native calibration requires fixed-day input reuse')
+    if args.pair_native_build is not None and args.overlap_days < 2:
+        if not (args.reuse_fixed_day_inputs or args.share_fixed_stock_preparation and args.frozen_structural_pair_math):
+            parser.error('single-day native calibration requires fixed-day inputs or frozen shared stock preparation')
     if args.frozen_structural_pair_math and (args.pair_native_build is None or not args.timing_only):
         parser.error('frozen structural math requires a bounded calibration and a native pair build')
     if args.profile_daily_only and (not args.timing_only or len(args.dates or [])!=1):
@@ -1715,7 +1728,7 @@ def main(argv=None):
         raise ValueError('formal calibration requires its own root and full-period kernels')
     os.environ['SIRUI_F40_TEMP_ROOT'] = str(args.hot/'f40-temp')
     Path(os.environ['SIRUI_F40_TEMP_ROOT']).mkdir(parents=True,exist_ok=True)
-    if args.reuse_fixed_day_inputs and args.pair_native_build is not None:
+    if args.overlap_days == 1 and args.pair_native_build is not None:
         from snapshot.resource_ledger import ResourceLedger
         ledger = args.hot / 'resource-ledgers' / 'fixed-day' / str(time.monotonic_ns())
         args.resource_ledger = ResourceLedger(str(ledger), 16, 64*1024**3)

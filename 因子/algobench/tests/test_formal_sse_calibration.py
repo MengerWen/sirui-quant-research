@@ -136,8 +136,8 @@ def test_structural_build_accepts_the_default_candidate_producer(monkeypatch):
     assert received['pair_candidate_replay'] is None
 
 
-@pytest.mark.parametrize('budget_bytes',[1,1024**2])
-def test_current_run_candidates_preserve_fresh_kernels_and_supports(monkeypatch,budget_bytes):
+@pytest.mark.parametrize('budget_bytes,capture_candidates', [(1, True), (1024**2, True), (1, False)])
+def test_current_run_candidates_preserve_fresh_kernels_and_supports(monkeypatch,budget_bytes,capture_candidates):
     pytest.importorskip('numba')
     import multiprocessing
     import numpy as np
@@ -163,14 +163,17 @@ def test_current_run_candidates_preserve_fresh_kernels_and_supports(monkeypatch,
     quote=resolve_quote_tick_metadata(date='2026-06-30',code='600000',exchange='XSHG')
     budget=SharedByteBudget(budget_bytes,multiprocessing.get_context())
     replay=CurrentRunPairReplay(value,window=window,quote=quote,
-        columns=PAIR_REDUCER_STREAM_COLUMNS,budget=budget)
+        columns=PAIR_REDUCER_STREAM_COLUMNS if capture_candidates else (),budget=budget,
+        capture_candidates=capture_candidates)
     original=collect_kernels(value,window_spec=window,quote=quote,config=kernel_config())
     captured=collect_kernels(value,window_spec=window,quote=quote,config=kernel_config(),candidate_replay=replay)
     assert original==captured and original['candidate_edge_count']>0
-    assert replay.ready==(budget_bytes>1)
-    assert replay.overflowed==(budget_bytes==1)
+    assert replay.ready==(capture_candidates and budget_bytes>1)
+    assert replay.overflowed==(capture_candidates and budget_bytes==1)
     assert budget.used.value==replay.byte_count<=budget_bytes
-    if replay.ready:
+    if not capture_candidates:
+        assert replay.byte_count == 0 and not replay.views
+    if not replay.overflowed:
         from algobench.event_windows import CanonicalEventBlock
         assert isinstance(replay.canonical_events,CanonicalEventBlock) and replay.prepared_inputs is not None
     for theta in (1.,3.):
@@ -179,7 +182,7 @@ def test_current_run_candidates_preserve_fresh_kernels_and_supports(monkeypatch,
         results=[]
         for out,source in zip(diagnostics,(None,replay)):
             with monkeypatch.context() as scoped:
-                if source is not None and source.ready:
+                if source is not None and not source.overflowed:
                     def repeated(*args,**kwargs):
                         raise AssertionError('prepared current-run inputs were recomputed')
                     scoped.setattr(formal_engine,'canonicalize_event_block',repeated)
@@ -187,6 +190,7 @@ def test_current_run_candidates_preserve_fresh_kernels_and_supports(monkeypatch,
                 results.append(collect_structural(value,window_spec=window,quote=quote,scales=scales,
                     telemetry_out=out,candidate_replay=source))
         assert diagnostics[0]['bbo_positive_candidate_counts']==diagnostics[1]['bbo_positive_candidate_counts']
+        assert diagnostics[1]['candidate_replay']['prepared_inputs_reused'] is not replay.overflowed
         for lane in (0,3):
             a,b=(r[0].supports if lane==0 else r[3] for r in results)
             for name in a:
