@@ -1,6 +1,8 @@
 """公开订单事实替换层；输出不携带原始委托或回放计划。"""
 from __future__ import annotations
 
+from time import perf_counter
+
 import numpy as np
 import pandas as pd
 from .formal_datetime import to_datetime
@@ -16,14 +18,18 @@ PUBLIC_PRESTATE_ATTRIBUTES=frozenset(('szse_post_event_hold','szse_post_state_fr
     'original_submissions_established','legal_unrested_trade_legs'))
 
 
-def public_price_level_quantities(events, facts, rows):
+def public_price_level_quantities(events, facts, rows, *, observation=None):
     """仅用公开挂出、成交和撤单的整数增量，查询动作前的同侧价位量。"""
     from .formal_array_native import current_array_native_execution
     execution = current_array_native_execution()
+    if observation is not None:
+        observation['backend'] = 'reference'
     if execution.enabled and execution.public_level_manifest:
         from .sse_public_levels_native import load_public_levels
         result = load_public_levels(execution.public_level_manifest).before(events, facts, rows)
         if result is not None:
+            if observation is not None:
+                observation['backend'] = 'native'
             return result
     resting = facts.loc[facts.has_add].copy()
     additions = resting[['side','display_price','initial_end_seq']].rename(
@@ -63,7 +69,8 @@ def public_price_level_quantities(events, facts, rows):
     return result
 
 
-def substitute_public_input(events, replay, facts, *, variant, public_definition='v5', take_ownership=False):
+def substitute_public_input(events, replay, facts, *, variant, public_definition='v5', take_ownership=False,
+                            level_observation=None):
     """投影公开定义；take_ownership 仅用于调用方独占且不再复用的表。"""
     def select(frame, mask):
         return frame if take_ownership and mask.all() else frame.loc[mask].copy()
@@ -137,7 +144,11 @@ def substitute_public_input(events, replay, facts, *, variant, public_definition
     prestate = select(prestate, (~order | known)
         & ~(prestate.event_leg.eq('cancel') & prestate.seq.isin(removed)))
     if 'price_level_qty_pre' in prestate:
-        prestate['price_level_qty_pre'] = public_price_level_quantities(canonical,facts,prestate)
+        level_started = perf_counter() if level_observation is not None else None
+        prestate['price_level_qty_pre'] = public_price_level_quantities(canonical,facts,prestate,
+            observation=level_observation)
+        if level_observation is not None:
+            level_observation['wall_seconds'] = perf_counter()-level_started
     for frame in (canonical, lifecycle, prestate):
         for name in tuple(frame.columns):
             if name.startswith(('original_','raw_','native_','source_ord_type','source_price')):

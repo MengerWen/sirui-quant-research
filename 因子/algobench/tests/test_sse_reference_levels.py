@@ -31,7 +31,11 @@ def test_price_level_uses_public_price_and_defers_initial_execution_remainder(na
         assert library.before(events,facts,rows).tolist()==expected
         assert library.before(events,facts,rows.iloc[::-1]) is None
         with array_native_execution(ArrayNativeExecution(True, manifest, public_level_manifest=manifest)):
-            assert public_price_level_quantities(events,facts,rows).tolist()==expected
+            observation = {}
+            assert public_price_level_quantities(events,facts,rows,observation=observation).tolist()==expected
+            assert observation['backend']=='native'
+            assert public_price_level_quantities(events,facts,rows.iloc[::-1],observation=observation).tolist()==expected[::-1]
+            assert observation['backend']=='reference'
             events.loc[len(events)] = [10,'cancel',3,0,0,100]
             assert library.before(events,facts,rows) is None
             with pytest.raises(ValueError,match='became negative'):

@@ -378,6 +378,7 @@ def build_public_input(events, *, window_spec, channel_index, variant='px', top_
         lifecycle = ledger.finish()
     component('lifecycle')
     public_events.drop(columns='formal_view', errors='ignore', inplace=True)
+    level_observation = {}
     if kernel_projection or calibration_projection:
         from .formal_factor_input import FactorInput, FactorInputOptions
         from .sse_visible_input import assert_public_input,PUBLIC_PRESTATE_ATTRIBUTES
@@ -453,7 +454,7 @@ def build_public_input(events, *, window_spec, channel_index, variant='px', top_
             public_pre.attrs.pop('szse_post_state_frame',None)
         result = substitute_public_input(public_events,
             SimpleNamespace(lifecycle=lifecycle, event_prestate=public_pre), mapped_facts,
-            variant=variant, take_ownership=True)
+            variant=variant, take_ownership=True,level_observation=level_observation)
     component('public_fields')
     if calibration_projection:
         public_post['ts']=result.events.ts.to_numpy('datetime64[ns]')[state_positions]
@@ -463,6 +464,8 @@ def build_public_input(events, *, window_spec, channel_index, variant='px', top_
     component('qualification')
     finish('input_construction', start)
     phases['input_construction']['components']=construction_components
+    if level_observation:
+        phases['input_construction']['public_price_level'] = level_observation
     return result, dict(contract='sse-native-v2-public-v5', replay=replay.diagnostics(),
         clock=channel_index.identity, phases=phases, synthetic_births=len(births),
         merged_residuals=len(residual_ids), input_handoff=handoff, numeric_prestate=numeric_prestate,
