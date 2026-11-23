@@ -89,13 +89,17 @@ def _window_plan(orders, cancels, order_segments, cancel_segments, wall_limit, *
     return axis, starts, stops, canonical
 
 
+class NativeTickProjectionUnavailable(ValueError):
+    """The fused stock cursor requires a valid projection for every priced input row."""
+
+
 class NativeCandidateCursor:
     def __init__(self, orders, cancels, csr, *, order_segments, cancel_segments,
             cancel_spreads, tick_projection, config, full_enumeration_audit=True, selected_pairs=None):
         settings = current_pair_native_execution()
         self.native = current_native_library()
         if tick_projection is None:
-            raise ValueError('native stock candidates require a validated tick projection')
+            raise NativeTickProjectionUnavailable('native stock candidates require a validated tick projection')
         if settings.maximum_workspace_bytes < 512:
             raise MemoryError('native candidate cursor cannot fit its bounded workspace')
         self._keep = []

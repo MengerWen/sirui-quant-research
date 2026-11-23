@@ -1619,14 +1619,27 @@ class CalibrationStockDayConsumer:
         from algobench.formal_parallel_structural_pairs import structural_cpu_slot
         with structural_cpu_slot(self.cpu_slot_root, capacity=16):
             try:
-                with kernel_pair_execution(self.pair_native_build):
-                    return self._consume(item)
+                return self._consume_with_pair_backend(item)
             except ValueError as exc:
                 from algobench.formal_calibration_source_gaps import registered_source_candidate
                 registry = self._source_gap_registry()
                 if not registered_source_candidate(registry, item.date, item.code):
                     raise
                 return self._record_source_gap(item, exc, registry)
+
+    def _consume_with_pair_backend(self, item):
+        if self.pair_native_build is None:
+            return self._consume(item)
+        from algobench.formal_pair_native_stock import NativeTickProjectionUnavailable
+        started, cpu = time.perf_counter(), time.process_time()
+        try:
+            with kernel_pair_execution(self.pair_native_build):
+                return self._consume(item)
+        except NativeTickProjectionUnavailable:
+            # The reference validates prices on the actually visited candidate rows.
+            fallback = dict(reason="stock_tick_projection_unavailable",
+                            wall_seconds=time.perf_counter()-started, cpu_seconds=time.process_time()-cpu)
+        return replace(self, pair_native_build=None)._consume(item, native_tick_fallback=fallback)
 
     def _source_gap_registry(self):
         if self.source_gap_registry_path is None:
@@ -1666,7 +1679,7 @@ class CalibrationStockDayConsumer:
         atomic_write_json(marker_path, marker)
         return ConsumerOutput(artifact_paths=(str(marker_path), str(fragment), str(summary_path)), payload=metrics)
 
-    def _consume(self, item: CodeDayInput) -> ConsumerOutput:
+    def _consume(self, item: CodeDayInput, *, native_tick_fallback=None) -> ConsumerOutput:
         kernel_startup = _wait_calibration_kernels()
         config = _load_calibration_config_cached(self.config_path)
         corrected = config.provenance is not None
@@ -1711,6 +1724,9 @@ class CalibrationStockDayConsumer:
             "kernel_startup": kernel_startup['wall_seconds']}
         stage_cpu: dict[str, float] = {"input_identity": identity_cpu,
             "kernel_startup": kernel_startup['cpu_seconds']}
+        if native_tick_fallback is not None:
+            stage_wall["native_tick_retry"] = native_tick_fallback["wall_seconds"]
+            stage_cpu["native_tick_retry"] = native_tick_fallback["cpu_seconds"]
         wall = time.perf_counter()
         cpu = time.process_time()
         events = build_calibration_event_block(
@@ -1968,6 +1984,8 @@ class CalibrationStockDayConsumer:
             "compute_process_shards": process_shards if use_process_shards else 1,
             "child_cpu_seconds": child_cpu_seconds,
         }
+        if native_tick_fallback is not None:
+            metrics["native_tick_fallback"] = native_tick_fallback
         if corrected:
             from algobench.formal_calibration_lineage import observed_replay_lineage, scientific_code_identity
             if observed_frame is None:
@@ -2106,6 +2124,10 @@ def build_progress_payload(
         "output_bytes": sum(int(item.get("output_bytes", 0)) for item in metrics),
         "peak_rss_bytes": max((int(item.get("peak_rss_bytes", 0)) for item in metrics), default=0),
     }
+    fallback_stock_days = [f"{marker['date']}/{marker['code']}" for marker in markers
+                           if marker.get("metrics", {}).get("native_tick_fallback")]
+    if fallback_stock_days:
+        workload["native_tick_fallback_stock_days"] = sorted(fallback_stock_days)
     return {
         "schema_version": "open5m-kernel-calibration-progress-v1",
         "updated_at": datetime.now(timezone.utc).isoformat(),

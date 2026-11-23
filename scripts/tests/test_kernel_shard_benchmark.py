@@ -98,3 +98,33 @@ def test_large_stock_cpu_budget_is_explicit():
     with pytest.raises(ValueError, match='共享CPU'):
         benchmark.kernel.CalibrationStockDayConsumer('config', 'output', 'scratch', 'run', 'revision',
             large_stock_shards=16)
+
+
+def test_kernel_consumer_retries_only_unavailable_native_tick_projection(monkeypatch):
+    from algobench.formal_pair_native import current_pair_native_execution
+    from algobench.formal_pair_native_stock import NativeTickProjectionUnavailable
+    runner = benchmark.kernel
+    consumer = runner.CalibrationStockDayConsumer('config', 'output', 'scratch', 'run', 'revision',
+        pair_native_build='native/BUILD.json')
+    observed = []
+
+    def consume(worker, item, *, native_tick_fallback=None):
+        native = current_pair_native_execution().enabled
+        observed.append((item, native))
+        if native:
+            raise NativeTickProjectionUnavailable('unavailable tick projection')
+        assert worker.pair_native_build is None
+        assert native_tick_fallback['reason']=='stock_tick_projection_unavailable'
+        return item
+
+    item = SimpleNamespace(date='2024-12-27',code='000938')
+    monkeypatch.setattr(runner.CalibrationStockDayConsumer, '_consume', consume)
+    assert consumer(item) is item
+    assert observed==[(item,True),(item,False)]
+
+    def fail(worker, item):
+        raise ValueError('invalid replay')
+
+    monkeypatch.setattr(runner.CalibrationStockDayConsumer, '_consume', fail)
+    with pytest.raises(ValueError,match='invalid replay'):
+        consumer(item)
