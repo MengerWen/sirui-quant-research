@@ -27,8 +27,9 @@ STRUCTURAL_COMPARISON_BYTES = 2 * 5 * STRUCTURAL_DAY_BYTES
 
 
 def bounded_directory_inventory(objects, prefix, hot_root, *, publication=None):
-    # The retained SSE calibration has 601 daily directories in addition to its control objects.
-    max_pages = 1024 if prefix == LEGACY_SSE_CALIBRATION_PREFIX else 512
+    # The trial campaign retains derived stock receipts and a directory for each F40 stage.
+    flat_pages = {LEGACY_SSE_CALIBRATION_PREFIX: 16, f'outputs/sirui/{SZSE_TRIAL}/':128}.get(prefix)
+    max_pages = 1024 if flat_pages is not None else 512
     hot_root.mkdir(parents=True, exist_ok=True)
     with TemporaryDirectory(prefix='capacity-inventory-', dir=hot_root) as out:
         directory = Path(out)
@@ -37,9 +38,9 @@ def bounded_directory_inventory(objects, prefix, hot_root, *, publication=None):
             directory = directory / 'native'
             summary = mc_inventory(objects, prefix, directory, max_pages=8, seconds=8, page_size=1000,
                                    publication=publication)
-        if (summary is None or not summary['complete']) and prefix == LEGACY_SSE_CALIBRATION_PREFIX:
+        if (summary is None or not summary['complete']) and flat_pages is not None:
             directory = Path(out) / 'flat'
-            summary = inventory(objects, prefix, directory, max_pages=16, seconds=90, page_size=64)
+            summary = inventory(objects, prefix, directory, max_pages=flat_pages, seconds=90, page_size=64)
         if summary is None or not summary['complete']:
             directory = Path(out) / 'tree'
             with ThreadPoolExecutor(max_workers=4) as executor:

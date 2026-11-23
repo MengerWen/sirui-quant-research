@@ -26,6 +26,7 @@ def test_bounded_task_reserves_its_own_control_and_keeps_the_system_and_failure_
 
 
 def test_structural_admission_counts_retained_packs_and_next_day(tmp_path, monkeypatch):
+    from cleanup_wangly_s3 import StorageError
     base = dict(conservative_peak_bytes=300_000_000_000, admitted=True,
         account={'details': {'quota': {'quota': 500_000_000_000}}},
         system_quota={'available_bytes': 5 * 1024**3}, hot_bytes=0)
@@ -35,7 +36,9 @@ def test_structural_admission_counts_retained_packs_and_next_day(tmp_path, monke
     monkeypatch.setattr(storage, 'ObjectPublication', lambda *a, **k: publication)
     monkeypatch.setattr(storage, 'mc_inventory', lambda *a, **k: dict(complete=False))
     prefix = f'outputs/sirui/{storage.SZSE_TRIAL}/'
-    def page(current, *, delimiter, **kwargs):
+    def page(current, *, delimiter=None, **kwargs):
+        if delimiter is None:
+            raise StorageError(0,'TimeoutError')
         assert delimiter == '/'
         if current == prefix:
             return dict(rows=[], children=[prefix+'prior/'], complete=True)
@@ -132,3 +135,25 @@ def test_shenzhen_inventory_accepts_complete_native_listing(tmp_path, monkeypatc
     monkeypatch.setattr(storage, 'inventory', lambda *a, **k: pytest.fail('native list already complete'))
     assert storage.bounded_directory_inventory(object(), prefix, tmp_path, publication=publication) == {
         'objects': 601, 'bytes': 601*17}
+
+
+def test_shenzhen_campaign_flat_inventory_continues_past_one_thousand_objects(tmp_path, monkeypatch):
+    prefix = f'outputs/sirui/{storage.SZSE_TRIAL}/'
+    publication = storage.ObjectPublication(str(tmp_path / 'mount'), 'quota/wenjie')
+    keys = [f'{prefix}trial-{i:04}/receipt.json' for i in range(1140)]
+    calls = []
+
+    def page(current, *, token, limit):
+        assert current==prefix and limit==64
+        start = int(token or 0)
+        calls.append(start)
+        stop = start+limit
+        return dict(rows=[dict(key=key,bytes=17) for key in keys[start:stop]],
+                    complete=stop>=len(keys),next_token=str(stop))
+
+    monkeypatch.setattr(storage,'mc_inventory',lambda *a,**kw:dict(complete=False,error='TimeoutExpired'))
+    monkeypatch.setattr(storage,'tree_inventory',lambda *a,**kw:pytest.fail('flat inventory already complete'))
+    objects=SimpleNamespace(page=page)
+    assert storage.bounded_directory_inventory(objects,prefix,tmp_path,publication=publication)=={
+        'objects':1140,'bytes':1140*17}
+    assert calls==list(range(0,1140,64))
