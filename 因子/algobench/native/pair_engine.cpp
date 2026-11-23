@@ -4016,8 +4016,9 @@ int pair_bbo_range_query(std::int64_t rows, std::int64_t groups, std::int64_t le
 
 namespace {
 #if defined(__x86_64__) && (defined(__GNUC__) || defined(__clang__))
+template<bool FiniteColumns>
 __attribute__((target("avx512f,avx512dq")))
-void scan_f40_finite_vectors(std::int64_t episode, std::int64_t& order, std::int64_t end,
+void scan_f40_vectors(std::int64_t episode, std::int64_t& order, std::int64_t end,
     std::int64_t timestamp, double sequence, double price, double consumed,
     double minimum_quantity, double maximum_quantity, bool bounded,
     const std::int64_t* order_time, const double* const* values, const double* p,
@@ -4031,17 +4032,30 @@ void scan_f40_finite_vectors(std::int64_t episode, std::int64_t& order, std::int
     const auto end_quantity = _mm512_set1_pd(consumed);
     const auto half = _mm512_set1_pd(0.5);
     const auto negative_half = _mm512_set1_pd(-0.5);
+    constexpr int nonfinite = 0x99;  // Both infinities and both NaN classes.
     for (; order <= end - 8; order += 8) {
         const auto gap = _mm512_sub_pd(_mm512_loadu_pd(values[0] + order), end_sequence);
         auto selected = _mm512_cmp_pd_mask(gap, _mm512_setzero_pd(), _CMP_GT_OQ)
             & _mm512_cmp_pd_mask(gap, _mm512_set1_pd(p[1]), _CMP_LE_OQ);
         if (!selected) continue;
-        const auto price_delta = _mm512_sub_pd(_mm512_loadu_pd(values[1] + order), end_price);
+        const auto order_price = _mm512_loadu_pd(values[1] + order);
+        __m512d quantity;
+        if constexpr (!FiniteColumns) {
+            quantity = _mm512_loadu_pd(values[2] + order);
+            const auto order_id = _mm512_loadu_pd(values[3] + order);
+            selected &= ~(_mm512_fpclass_pd_mask(gap, nonfinite) |
+                          _mm512_fpclass_pd_mask(order_price, nonfinite) |
+                          _mm512_fpclass_pd_mask(quantity, nonfinite) |
+                          _mm512_fpclass_pd_mask(order_id, nonfinite));
+            if (!selected) continue;
+        }
+        const auto price_delta = FiniteColumns ? _mm512_sub_pd(order_price, end_price)
+            : _mm512_maskz_sub_pd(selected, order_price, end_price);
         const auto distance = _mm512_maskz_div_pd(selected, _mm512_abs_pd(price_delta), _mm512_set1_pd(p[0]));
         selected &= _mm512_cmp_pd_mask(distance, _mm512_set1_pd(p[2]), _CMP_LE_OQ);
         full_count += std::popcount(static_cast<unsigned int>(selected));
         if (!selected) continue;
-        const auto quantity = _mm512_loadu_pd(values[2] + order);
+        if constexpr (FiniteColumns) quantity = _mm512_loadu_pd(values[2] + order);
         if (bounded) {
             selected &= _mm512_cmp_pd_mask(distance, _mm512_set1_pd(p[3]), _CMP_LE_OQ)
                 & _mm512_cmp_pd_mask(quantity, _mm512_set1_pd(minimum_quantity), _CMP_GE_OQ)
@@ -4062,11 +4076,21 @@ void scan_f40_finite_vectors(std::int64_t episode, std::int64_t& order, std::int
         const auto distance_term = _mm512_maskz_div_pd(selected, distance, _mm512_set1_pd(p[8]));
         const auto score = _mm512_sub_pd(_mm512_sub_pd(wall_term, gap_term), distance_term);
         selected &= _mm512_cmp_pd_mask(score, _mm512_set1_pd(p[10]), _CMP_NLT_UQ);
-        _mm512_mask_compressstoreu_epi64(episodes + retained, selected, episode_index);
-        _mm512_mask_compressstoreu_epi64(orders + retained, selected, _mm512_add_epi64(_mm512_set1_epi64(order), lanes));
-        _mm512_mask_compressstoreu_pd(bases + retained, selected, score);
-        _mm512_mask_compressstoreu_pd(ratios + retained, selected, ratio);
-        retained += std::popcount(static_cast<unsigned int>(selected));
+        const auto order_index = _mm512_add_epi64(_mm512_set1_epi64(order), lanes);
+        // Dense ordered windows usually retain every lane. Store them in order without compaction.
+        if (!FiniteColumns && selected == 0xff) {
+            _mm512_storeu_si512(episodes + retained, episode_index);
+            _mm512_storeu_si512(orders + retained, order_index);
+            _mm512_storeu_pd(bases + retained, score);
+            _mm512_storeu_pd(ratios + retained, ratio);
+            retained += 8;
+        } else {
+            _mm512_mask_compressstoreu_epi64(episodes + retained, selected, episode_index);
+            _mm512_mask_compressstoreu_epi64(orders + retained, selected, order_index);
+            _mm512_mask_compressstoreu_pd(bases + retained, selected, score);
+            _mm512_mask_compressstoreu_pd(ratios + retained, selected, ratio);
+            retained += std::popcount(static_cast<unsigned int>(selected));
+        }
     }
 }
 #endif
@@ -4081,7 +4105,7 @@ int f40_linear_features(std::int64_t episode, std::int64_t order, std::int64_t c
         std::int64_t retained = 0, full_count = 0;
         const bool bounded = std::isfinite(p[3]) || std::isfinite(p[4]);
 #if defined(__x86_64__) && (defined(__GNUC__) || defined(__clang__))
-        const bool use_vectors = FiniteColumns && !best_only
+        const bool use_vectors = (FiniteColumns || OrderedSequence) && !best_only
             && __builtin_cpu_supports("avx512f") && __builtin_cpu_supports("avx512dq");
 #endif
         while (count > 0) {
@@ -4125,7 +4149,7 @@ int f40_linear_features(std::int64_t episode, std::int64_t order, std::int64_t c
 #if defined(__x86_64__) && (defined(__GNUC__) || defined(__clang__))
             if (use_vectors && end - order >= 64) {
                 // Compress the accepted lanes in order and leave the partial tail to the scalar cursor.
-                scan_f40_finite_vectors(episode, order, end, timestamp, sequence, price, consumed,
+                scan_f40_vectors<FiniteColumns>(episode, order, end, timestamp, sequence, price, consumed,
                     minimum_quantity, maximum_quantity, bounded, integers[3], values, p,
                     episodes, orders, bases, ratios, retained, full_count);
             }
