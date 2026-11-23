@@ -2,7 +2,9 @@
 from __future__ import annotations
 
 import argparse
-from collections import Counter
+from collections import Counter, deque
+from concurrent.futures import ThreadPoolExecutor
+from itertools import islice
 import ctypes as c
 import hashlib
 import json
@@ -105,6 +107,7 @@ def collect_day(day, codes, count, cutoffs):
         telemetry.update({key: getattr(row, key) for key in (
             "query_count", "read_rows", "bytes_read", "discarded_rows",
             "drain_seconds", "parse_seconds", "grouping_seconds", "sql_lock_wait_seconds",
+            "sql_first_byte_seconds", "transfer_after_first_byte_seconds",
         )})
 
     started, cpu_started = time.perf_counter(), time.process_time()
@@ -121,11 +124,33 @@ def collect_day(day, codes, count, cutoffs):
                 cpu_seconds=time.process_time()-cpu_started, stock_seconds=stock_seconds)
 
 
+def collect_days(picks, count, cutoffs, workers):
+    dates = iter(picks.items())
+    if workers == 1:
+        for day, codes in dates:
+            yield collect_day(day, codes, count, cutoffs)
+        return
+    with ThreadPoolExecutor(max_workers=workers, thread_name_prefix="szse-preflight-day") as pool:
+        pending = deque(pool.submit(collect_day, day, codes, count, cutoffs)
+                        for day, codes in islice(dates, workers))
+        try:
+            while pending:
+                result = pending.popleft().result()
+                next_day = next(dates, None)
+                if next_day is not None:
+                    pending.append(pool.submit(collect_day, *next_day, count, cutoffs))
+                yield result
+        finally:
+            for future in pending:
+                future.cancel()
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--library", type=Path, required=True)
     parser.add_argument("--picks", type=Path, required=True,
                         help="JSON object mapping YYYY-MM-DD to unique six-digit security codes")
+    parser.add_argument("--day-workers", type=int, choices=(1, 2), default=1)
     args = parser.parse_args()
     picks = json.loads(args.picks.read_bytes())
     if not isinstance(picks, dict) or not picks:
@@ -139,9 +164,9 @@ def main():
     revision = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=_bootstrap.CHECKOUT_ROOT, text=True).strip()
     print(json.dumps(dict(revision=revision, cutoffs=[clock(value) for value in CUTOFFS],
                           library_sha256=hashlib.sha256(library.read_bytes()).hexdigest(),
-                          metrics=METRICS, phases=PHASES)), flush=True)
-    for day, codes in picks.items():
-        print(json.dumps(collect_day(day, codes, count, cutoffs), separators=(",", ":")), flush=True)
+                          metrics=METRICS, phases=PHASES, day_workers=args.day_workers)), flush=True)
+    for result in collect_days(picks, count, cutoffs, args.day_workers):
+        print(json.dumps(result, separators=(",", ":")), flush=True)
 
 
 if __name__ == "__main__":
