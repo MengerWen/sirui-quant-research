@@ -1,0 +1,1810 @@
+{
+  "scope": "Cold consecutive-day throughput and independent holdout on SSE full-pool opening five-minute 340-column route",
+  "acceptance": {
+    "four_source_panels_and_merged": "bitwise exact",
+    "stock_and_method_audits": "exact scientific columns",
+    "native_channel_clock": "complete and exact scientific columns",
+    "full_extreme_day_on_this_revision": false,
+    "speed_pass": false
+  },
+  "pair": {
+    "dates": [
+      "2025-02-10",
+      "2025-02-11"
+    ],
+    "reference_business_wall_seconds": 413.62238559126854,
+    "candidate_business_wall_seconds": 346.19280615635216,
+    "boundary": "first source work through the latest verified durable day commit across both overlapping dates"
+  },
+  "comparisons": [
+    {
+      "date": "2025-02-10",
+      "revision": "58d934e60ad44162921e26044b2d2da35669698f",
+      "stock_days": 2277,
+      "compared_columns": 340,
+      "panels": {
+        "old": {
+          "panel": {
+            "reference": {
+              "bytes": 5811469,
+              "path": "/home/wenjie/hdd-store/outputs/sirui/sse-cpp-calibration-20261122/factor-days/continuous-20250210-11-audited-d8c4fd242/factor-bank/old256/days/2025-02-10/continuous-20250210-11-audited-d8c4fd242/factors.parquet",
+              "role": "panel",
+              "sha256": "daa212ca53456f790f856097cf262ccf44c17134cc29ddbb5cae6d0e549ba58d"
+            },
+            "candidate": {
+              "bytes": 5811469,
+              "path": "/home/wenjie/hdd-store/outputs/sirui/sse-cpp-calibration-20261122/factor-days/sse-feb2-native-levels-01a2090a-r01/factor-bank/old256/days/2025-02-10/sse-feb2-native-levels-01a2090a-r01/factors.parquet",
+              "role": "panel",
+              "sha256": "daa212ca53456f790f856097cf262ccf44c17134cc29ddbb5cae6d0e549ba58d"
+            },
+            "hash_identical": true,
+            "bitwise_compared_columns": 272
+          },
+          "audit": {
+            "reference": {
+              "bytes": 174393,
+              "path": "/home/wenjie/hdd-store/outputs/sirui/sse-cpp-calibration-20261122/factor-days/continuous-20250210-11-audited-d8c4fd242/factor-bank/old256/days/2025-02-10/continuous-20250210-11-audited-d8c4fd242/audit.parquet",
+              "role": "audit",
+              "sha256": "9e55238f5126b6c3004d311a25fc24d91c2f7f3fa28f236b41cb75852bb8afef"
+            },
+            "candidate": {
+              "bytes": 174393,
+              "path": "/home/wenjie/hdd-store/outputs/sirui/sse-cpp-calibration-20261122/factor-days/sse-feb2-native-levels-01a2090a-r01/factor-bank/old256/days/2025-02-10/sse-feb2-native-levels-01a2090a-r01/audit.parquet",
+              "role": "audit",
+              "sha256": "9e55238f5126b6c3004d311a25fc24d91c2f7f3fa28f236b41cb75852bb8afef"
+            },
+            "hash_identical": true
+          }
+        },
+        "depth": {
+          "panel": {
+            "reference": {
+              "bytes": 33068,
+              "path": "/home/wenjie/hdd-store/outputs/sirui/sse-cpp-calibration-20261122/factor-days/continuous-20250210-11-audited-d8c4fd242/factor-bank/depth24/days/2025-02-10/continuous-20250210-11-audited-d8c4fd242/factors.parquet",
+              "role": "panel",
+              "sha256": "25bd79a8ee601f8c16f00504cebc0c5150e41e4d243f04d20dc9810d1b81a34d"
+            },
+            "candidate": {
+              "bytes": 33068,
+              "path": "/home/wenjie/hdd-store/outputs/sirui/sse-cpp-calibration-20261122/factor-days/sse-feb2-native-levels-01a2090a-r01/factor-bank/depth24/days/2025-02-10/sse-feb2-native-levels-01a2090a-r01/factors.parquet",
+              "role": "panel",
+              "sha256": "25bd79a8ee601f8c16f00504cebc0c5150e41e4d243f04d20dc9810d1b81a34d"
+            },
+            "hash_identical": true,
+            "bitwise_compared_columns": 20
+          },
+          "audit": {
+            "reference": {
+              "bytes": 174393,
+              "path": "/home/wenjie/hdd-store/outputs/sirui/sse-cpp-calibration-20261122/factor-days/continuous-20250210-11-audited-d8c4fd242/factor-bank/depth24/days/2025-02-10/continuous-20250210-11-audited-d8c4fd242/audit.parquet",
+              "role": "audit",
+              "sha256": "9e55238f5126b6c3004d311a25fc24d91c2f7f3fa28f236b41cb75852bb8afef"
+            },
+            "candidate": {
+              "bytes": 174393,
+              "path": "/home/wenjie/hdd-store/outputs/sirui/sse-cpp-calibration-20261122/factor-days/sse-feb2-native-levels-01a2090a-r01/factor-bank/depth24/days/2025-02-10/sse-feb2-native-levels-01a2090a-r01/audit.parquet",
+              "role": "audit",
+              "sha256": "9e55238f5126b6c3004d311a25fc24d91c2f7f3fa28f236b41cb75852bb8afef"
+            },
+            "hash_identical": true
+          }
+        },
+        "cancel_buy": {
+          "panel": {
+            "reference": {
+              "bytes": 567521,
+              "path": "/home/wenjie/hdd-store/outputs/sirui/sse-cpp-calibration-20261122/factor-days/continuous-20250210-11-audited-d8c4fd242/factor-bank/cancel-buy24/days/2025-02-10/continuous-20250210-11-audited-d8c4fd242/factors.parquet",
+              "role": "panel",
+              "sha256": "c0b46a46b686b2bbbebe5ece4b2c748e05bc4c07b3674ae78a7149678bcc3439"
+            },
+            "candidate": {
+              "bytes": 567521,
+              "path": "/home/wenjie/hdd-store/outputs/sirui/sse-cpp-calibration-20261122/factor-days/sse-feb2-native-levels-01a2090a-r01/factor-bank/cancel-buy24/days/2025-02-10/sse-feb2-native-levels-01a2090a-r01/factors.parquet",
+              "role": "panel",
+              "sha256": "c0b46a46b686b2bbbebe5ece4b2c748e05bc4c07b3674ae78a7149678bcc3439"
+            },
+            "hash_identical": true,
+            "bitwise_compared_columns": 24
+          },
+          "audit": {
+            "reference": {
+              "bytes": 174393,
+              "path": "/home/wenjie/hdd-store/outputs/sirui/sse-cpp-calibration-20261122/factor-days/continuous-20250210-11-audited-d8c4fd242/factor-bank/cancel-buy24/days/2025-02-10/continuous-20250210-11-audited-d8c4fd242/audit.parquet",
+              "role": "audit",
+              "sha256": "9e55238f5126b6c3004d311a25fc24d91c2f7f3fa28f236b41cb75852bb8afef"
+            },
+            "candidate": {
+              "bytes": 174393,
+              "path": "/home/wenjie/hdd-store/outputs/sirui/sse-cpp-calibration-20261122/factor-days/sse-feb2-native-levels-01a2090a-r01/factor-bank/cancel-buy24/days/2025-02-10/sse-feb2-native-levels-01a2090a-r01/audit.parquet",
+              "role": "audit",
+              "sha256": "9e55238f5126b6c3004d311a25fc24d91c2f7f3fa28f236b41cb75852bb8afef"
+            },
+            "hash_identical": true
+          }
+        },
+        "cancel_sell": {
+          "panel": {
+            "reference": {
+              "bytes": 562337,
+              "path": "/home/wenjie/hdd-store/outputs/sirui/sse-cpp-calibration-20261122/factor-days/continuous-20250210-11-audited-d8c4fd242/factor-bank/cancel-sell24/days/2025-02-10/continuous-20250210-11-audited-d8c4fd242/factors.parquet",
+              "role": "panel",
+              "sha256": "a2b646425b60183005a0fa87a9b5531c9542ce735cd06f0649ad82ad54181225"
+            },
+            "candidate": {
+              "bytes": 562337,
+              "path": "/home/wenjie/hdd-store/outputs/sirui/sse-cpp-calibration-20261122/factor-days/sse-feb2-native-levels-01a2090a-r01/factor-bank/cancel-sell24/days/2025-02-10/sse-feb2-native-levels-01a2090a-r01/factors.parquet",
+              "role": "panel",
+              "sha256": "a2b646425b60183005a0fa87a9b5531c9542ce735cd06f0649ad82ad54181225"
+            },
+            "hash_identical": true,
+            "bitwise_compared_columns": 24
+          },
+          "audit": {
+            "reference": {
+              "bytes": 174393,
+              "path": "/home/wenjie/hdd-store/outputs/sirui/sse-cpp-calibration-20261122/factor-days/continuous-20250210-11-audited-d8c4fd242/factor-bank/cancel-sell24/days/2025-02-10/continuous-20250210-11-audited-d8c4fd242/audit.parquet",
+              "role": "audit",
+              "sha256": "9e55238f5126b6c3004d311a25fc24d91c2f7f3fa28f236b41cb75852bb8afef"
+            },
+            "candidate": {
+              "bytes": 174393,
+              "path": "/home/wenjie/hdd-store/outputs/sirui/sse-cpp-calibration-20261122/factor-days/sse-feb2-native-levels-01a2090a-r01/factor-bank/cancel-sell24/days/2025-02-10/sse-feb2-native-levels-01a2090a-r01/audit.parquet",
+              "role": "audit",
+              "sha256": "9e55238f5126b6c3004d311a25fc24d91c2f7f3fa28f236b41cb75852bb8afef"
+            },
+            "hash_identical": true
+          }
+        },
+        "model328": {
+          "panel": {
+            "reference": {
+              "path": "/home/wenjie/hdd-store/outputs/sirui/sse-cpp-calibration-20261122/factor-days/continuous-20250210-11-audited-d8c4fd242/factor-bank/model328/shards/date=2025-02-10.parquet",
+              "role": "panel",
+              "sha256": "7798f6c9afcfa8d538ee75b1779d3755d3b4c8e699235ed1286ac6712ce06459"
+            },
+            "candidate": {
+              "path": "/home/wenjie/hdd-store/outputs/sirui/sse-cpp-calibration-20261122/factor-days/sse-feb2-native-levels-01a2090a-r01/factor-bank/model328/shards/date=2025-02-10.parquet",
+              "role": "panel",
+              "sha256": "83fc6e2c979e8ee5594d74bb568ccf95886133f5ac0cd191633af9bdca3097e3"
+            },
+            "hash_identical": false,
+            "bitwise_compared_columns": 340
+          },
+          "audit": {
+            "reference": {
+              "path": "/home/wenjie/hdd-store/outputs/sirui/sse-cpp-calibration-20261122/factor-days/continuous-20250210-11-audited-d8c4fd242/factor-bank/model328/audits/2025-02-10.json",
+              "role": "audit",
+              "sha256": "89277a22f7768a439855ef55cb9d92a3fd6f727abac83c2c79dfe2b2187a7621"
+            },
+            "candidate": {
+              "path": "/home/wenjie/hdd-store/outputs/sirui/sse-cpp-calibration-20261122/factor-days/sse-feb2-native-levels-01a2090a-r01/factor-bank/model328/audits/2025-02-10.json",
+              "role": "audit",
+              "sha256": "16b98eb36e61f0c8347c6097c96469c66b3447323d88427e0cbe7a1dcbdecc6d"
+            },
+            "hash_identical": false
+          }
+        }
+      },
+      "diagnostics": {
+        "continuous-20250210-11-audited-d8c4fd242": {
+          "stock_diagnostics_key": "usage/wenjie/outputs/sirui/sse-cpp-calibration-20261122/factor-days/continuous-20250210-11-audited-d8c4fd242/factor-bank/stock_diagnostics/2025-02-10.json",
+          "stock_diagnostics_sha256": "0d0d044c3661ae41ba51a5ef367285209f073ba666590be20016737981ceef09",
+          "stock_identity_digest": "ffc9696e3f78f0a6014fbe3938747c1f23fc51cce3a48f29ed55da47b644812c",
+          "method_audit_key": "usage/wenjie/outputs/sirui/sse-cpp-calibration-20261122/factor-days/continuous-20250210-11-audited-d8c4fd242/factor-bank/production_audits/2025-02.json",
+          "method_audit_sha256": "57353be31a67e04c20a40063c0bd958af347b79b6b3023a954f3c8ca900fa062",
+          "method_audit_science": {
+            "market": "XSHG",
+            "month": "2025-02",
+            "through_date": "2025-02-11",
+            "message_axis": "Q_equity",
+            "censoring": {
+              "censored_node_fraction": 0.005935603112977642,
+              "censored_nodes": 25255,
+              "censored_positive_count_numerator": 1061.3114441546154,
+              "censored_positive_numerator_fraction": 0.005425572996544171,
+              "nodes": 4254833,
+              "passed": true,
+              "positive_count_numerator": 195612.78501471083
+            },
+            "special_positive_gap_edges": 0,
+            "days": [
+              {
+                "censoring": {
+                  "censored_node_fraction": 0.006024704189650335,
+                  "censored_nodes": 13077,
+                  "censored_positive_count_numerator": 526.6132581772939,
+                  "censored_positive_numerator_fraction": 0.005295267804242449,
+                  "nodes": 2170563,
+                  "passed": true,
+                  "positive_count_numerator": 99449.78755472637
+                },
+                "daily_audit_sha256": "9006d8dcf1b0e9c499a25ff13ab6b449c51337d27f3f254cbcccd3ca026092b6",
+                "date": "2025-02-10",
+                "observed_stock_days": 2273,
+                "special_positive_gap_edges": 0,
+                "unavailable_stock_days": {
+                  "no_evidence": 4,
+                  "registered_source_gap": 0
+                }
+              },
+              {
+                "censoring": {
+                  "censored_node_fraction": 0.005842813071243169,
+                  "censored_nodes": 12178,
+                  "censored_positive_count_numerator": 534.6981859773216,
+                  "censored_positive_numerator_fraction": 0.005560331937446327,
+                  "nodes": 2084270,
+                  "passed": true,
+                  "positive_count_numerator": 96162.99745998446
+                },
+                "daily_audit_sha256": "bd7a2a649bae0a87c61a23937aa155a8cc47c61909f8b3e8e139758146b7a9f8",
+                "date": "2025-02-11",
+                "observed_stock_days": 2271,
+                "special_positive_gap_edges": 0,
+                "unavailable_stock_days": {
+                  "no_evidence": 6,
+                  "registered_source_gap": 0
+                }
+              }
+            ]
+          },
+          "clock_sha256": "f0e2e917aabc8f3235433165635b9bb7df0d31694594776ff0963664a5ea159d",
+          "clock_key": "usage/wenjie/outputs/sirui/sse-cpp-calibration-20261122/factor-days/continuous-20250210-11-audited-d8c4fd242/clocks/2025-02-10/clock.json",
+          "clock_science": "62af636fc5e53951788f58ded7275392a8a9c2f0283cc6b7c076737d7adca8d8",
+          "clock_files": [
+            {
+              "channel": "1",
+              "npz_sha256": "30130ac76a66dfe810d7cb33dc12263e17f0b584a5eb3615d7b0f8e9a2b16e6e",
+              "sidecar_sha256": "5a46fc22c7a3f43d24f6b82df36f9bf7bea9d139fa5177a074a1664e827eee89",
+              "arrays": {
+                "births": "9d7571338d6d9885865a9cc186e57b4f224c619d48bb630250293fd0aec739d9",
+                "observed": "4b73114ada6519fece168b18755362c1c7566a83159eb48ff396f31a06c480c7",
+                "residuals": "476602a9e94115599364ae1d9a08e182e0e3fd5416b7dcd0c9063a19732277b8"
+              }
+            },
+            {
+              "channel": "2",
+              "npz_sha256": "0521ec26ce71d816302bddb61fdc9963a5cf173a659b57e8fb992e7048526714",
+              "sidecar_sha256": "6e365dc54e85c843b0318435c4e24721d19fb039ef3638d9a7b90e0ceac887f9",
+              "arrays": {
+                "births": "cd33c7a912241fa8c03dc8213a04e5a7af731805fd27199eaed7992de7fd16c1",
+                "observed": "c66fd053f9caed8ecf45f067281ebc1aa78b54a1256f7cfc192eacd70ad2415a",
+                "residuals": "fa1aacb207f9cf8d23412c3128ce43d539c53d73eb724c3618a3795d52742a8d"
+              }
+            },
+            {
+              "channel": "3",
+              "npz_sha256": "3ab147c5ab715588c6aaf956c4efcce5f0c485c3689c5e2193c62928640aa00a",
+              "sidecar_sha256": "cb44d2a740cab75de4cda97ef5e447270ba752edc902bdbfb358afa2d0e79780",
+              "arrays": {
+                "births": "50c2b1cecd06099c91b4b219386f72e194f1818bc63a78e80c8f7964e5d1cc73",
+                "observed": "c8c7bf24f1bd9ec3cae1deda0c0db33c181e451900806250d1dd4e4f98b8039b",
+                "residuals": "6f28ee272136649d74a83905217f42cd98936b93983b7d2c897e53124988c6bf"
+              }
+            },
+            {
+              "channel": "4",
+              "npz_sha256": "5438daea80d61ce90a7c29947e15d204073349d2e5665a3a77f413dedb984776",
+              "sidecar_sha256": "39700748df7de40fa35f8ebf4371ed9658054c3a92e1a3760959fb0771fbc4b5",
+              "arrays": {
+                "births": "e7f0b21397b01eb66a1c58958f35736f3d89b231186f8e606265c1b397eb3f48",
+                "observed": "0187fb0d720152760c16189870bab29e69b3b1a001fd3bd0a11cfae36d57e8a0",
+                "residuals": "25621270a5c18c179e8d66187d146a719c55fd5fd5478b49ada2da0601bad76a"
+              }
+            },
+            {
+              "channel": "5",
+              "npz_sha256": "862a07e43be02878dd8e88794b28372eb75ef2d376ca58d3c5f5f2676d36c69c",
+              "sidecar_sha256": "79bcb22a18753454626c76a1de5b6ecc9cec90bde4e7a759f08ec9d839320a56",
+              "arrays": {
+                "births": "fe3b48947e108501899f43b24fe4436ac762a6a72f8cf55aaa60a2d0d10667a7",
+                "observed": "099d5ae916a2409ad6805c7bcee030c3abbc2ec33ddb5ff41c6fd0f9a62752fb",
+                "residuals": "cf59bd70ff0483184ce577cd55613514ac78083c7c3db696dfdf4ff3fbfd4d8f"
+              }
+            },
+            {
+              "channel": "6",
+              "npz_sha256": "e69ad05025fb9d9f39bd890a44638fbd3f0dc6a7ad2aa4902a34b91dd840411c",
+              "sidecar_sha256": "65cbb0a3b6b88eaba0351271f9658c66ec6e646f5d6ac923baac6b8d05b59fd5",
+              "arrays": {
+                "births": "a391a9d73934932135c7a144e105d5ecf6e180d1e4039199ab9f6c8dce0124ec",
+                "observed": "24b78b1f659149ea153e7c187b0b0e9f80f9bdee90b3ce8ef90ec3a94dcdd458",
+                "residuals": "553aa8597cb9bd0b8bef74f54981189ecbc8ff65924facdd46c32f21a4954271"
+              }
+            }
+          ],
+          "completion_timing_sha256": "9ca4b38a732d250b28f135088e50af51179019edacc1a7379baddfe03ab824be",
+          "completion_timing": {
+            "attempt": "continuous-20250210-11-audited-d8c4fd242",
+            "boundary": "first source work through verified durable day COMMIT; repair stages are identified separately",
+            "business_wall_seconds": 411.0108074210584,
+            "complete_business_timing": true,
+            "date": "2025-02-10",
+            "finalization_pending": false,
+            "finish_active_seconds": 11229714.248817114,
+            "receipt_sha256": "620a1779a24eae0dc4a29114de099cc7d483fd32dadd646159235622f4361498",
+            "run_identity_sha256": "96263327156ceed0e364591cbf65ec41bdc1f0451a42d6ac5c3c70c49e9ccb94",
+            "start_active_seconds": 11229303.238009693
+          },
+          "measurement": {
+            "resources": {
+              "active_large_tasks": 0,
+              "active_tasks": 0,
+              "child_ledger": {
+                "active_slots": 1,
+                "leases": {
+                  "4e225840223945e4be7ba50a8f019da2": {
+                    "label": "external",
+                    "memory_bytes": 0,
+                    "pid": 1363374,
+                    "slots": 1
+                  }
+                },
+                "memory_budget_bytes": 85899345920,
+                "peak_reserved_bytes": 31718310000,
+                "peak_slots": 16,
+                "reserved_bytes": 0,
+                "workers": 16
+              },
+              "dispatch_memory_budget_bytes": 85899345920,
+              "failure": null,
+              "large_task_limit": 1,
+              "large_task_threshold_bytes": 5000000000,
+              "memory_budget_bytes": 85899345920,
+              "peak_large_tasks": 1,
+              "peak_reserved_bytes": 26121880000,
+              "peak_tasks": 16,
+              "reserved_bytes": 0,
+              "stopped": false,
+              "workers": 16
+            },
+            "worker_cpu_seconds": 2345.1986040520005
+          },
+          "native_stream_stocks": 0,
+          "heavy_stock": 60.130979159,
+          "other_stock_cpu": 2285.0676248930004
+        },
+        "sse-feb2-native-levels-01a2090a-r01": {
+          "stock_diagnostics_key": "usage/wenjie/outputs/sirui/sse-cpp-calibration-20261122/factor-days/sse-feb2-native-levels-01a2090a-r01/factor-bank/stock_diagnostics/2025-02-10.json",
+          "stock_diagnostics_sha256": "9e4a9472f55299b51e2c143b8ffaa0c8dc19a45ab3002acb8615603881c07810",
+          "stock_identity_digest": "ffc9696e3f78f0a6014fbe3938747c1f23fc51cce3a48f29ed55da47b644812c",
+          "method_audit_key": "usage/wenjie/outputs/sirui/sse-cpp-calibration-20261122/factor-days/sse-feb2-native-levels-01a2090a-r01/factor-bank/production_audits/2025-02.json",
+          "method_audit_sha256": "6930fd256d9e4ed1c5dceea517fd8ce19d2c9df4133904d320cfa1c6fcc1a59d",
+          "method_audit_science": {
+            "market": "XSHG",
+            "month": "2025-02",
+            "through_date": "2025-02-11",
+            "message_axis": "Q_equity",
+            "censoring": {
+              "censored_node_fraction": 0.005935603112977642,
+              "censored_nodes": 25255,
+              "censored_positive_count_numerator": 1061.3114441546154,
+              "censored_positive_numerator_fraction": 0.005425572996544171,
+              "nodes": 4254833,
+              "passed": true,
+              "positive_count_numerator": 195612.78501471083
+            },
+            "special_positive_gap_edges": 0,
+            "days": [
+              {
+                "censoring": {
+                  "censored_node_fraction": 0.006024704189650335,
+                  "censored_nodes": 13077,
+                  "censored_positive_count_numerator": 526.6132581772939,
+                  "censored_positive_numerator_fraction": 0.005295267804242449,
+                  "nodes": 2170563,
+                  "passed": true,
+                  "positive_count_numerator": 99449.78755472637
+                },
+                "daily_audit_sha256": "9006d8dcf1b0e9c499a25ff13ab6b449c51337d27f3f254cbcccd3ca026092b6",
+                "date": "2025-02-10",
+                "observed_stock_days": 2273,
+                "special_positive_gap_edges": 0,
+                "unavailable_stock_days": {
+                  "no_evidence": 4,
+                  "registered_source_gap": 0
+                }
+              },
+              {
+                "censoring": {
+                  "censored_node_fraction": 0.005842813071243169,
+                  "censored_nodes": 12178,
+                  "censored_positive_count_numerator": 534.6981859773216,
+                  "censored_positive_numerator_fraction": 0.005560331937446327,
+                  "nodes": 2084270,
+                  "passed": true,
+                  "positive_count_numerator": 96162.99745998446
+                },
+                "daily_audit_sha256": "bd7a2a649bae0a87c61a23937aa155a8cc47c61909f8b3e8e139758146b7a9f8",
+                "date": "2025-02-11",
+                "observed_stock_days": 2271,
+                "special_positive_gap_edges": 0,
+                "unavailable_stock_days": {
+                  "no_evidence": 6,
+                  "registered_source_gap": 0
+                }
+              }
+            ]
+          },
+          "clock_sha256": "6171e5430184ec3b05155dada189ed75acd62d5bdd80d331c3c1914b89a03e9d",
+          "clock_key": "usage/wenjie/outputs/sirui/sse-cpp-calibration-20261122/factor-days/sse-feb2-native-levels-01a2090a-r01/clocks/2025-02-10/clock.json",
+          "clock_science": "62af636fc5e53951788f58ded7275392a8a9c2f0283cc6b7c076737d7adca8d8",
+          "clock_files": [
+            {
+              "channel": "1",
+              "npz_sha256": "30130ac76a66dfe810d7cb33dc12263e17f0b584a5eb3615d7b0f8e9a2b16e6e",
+              "sidecar_sha256": "4ef3e1b97e75670b2eb74224cf3813cf5cc108da5837bd58eb08c342a3868ae7",
+              "arrays": {
+                "births": "9d7571338d6d9885865a9cc186e57b4f224c619d48bb630250293fd0aec739d9",
+                "observed": "4b73114ada6519fece168b18755362c1c7566a83159eb48ff396f31a06c480c7",
+                "residuals": "476602a9e94115599364ae1d9a08e182e0e3fd5416b7dcd0c9063a19732277b8"
+              }
+            },
+            {
+              "channel": "2",
+              "npz_sha256": "0521ec26ce71d816302bddb61fdc9963a5cf173a659b57e8fb992e7048526714",
+              "sidecar_sha256": "1b103095d436c64c2bf671da3534f03cd87fd8c2bbf9b201a2f3168b3f6cb620",
+              "arrays": {
+                "births": "cd33c7a912241fa8c03dc8213a04e5a7af731805fd27199eaed7992de7fd16c1",
+                "observed": "c66fd053f9caed8ecf45f067281ebc1aa78b54a1256f7cfc192eacd70ad2415a",
+                "residuals": "fa1aacb207f9cf8d23412c3128ce43d539c53d73eb724c3618a3795d52742a8d"
+              }
+            },
+            {
+              "channel": "3",
+              "npz_sha256": "3ab147c5ab715588c6aaf956c4efcce5f0c485c3689c5e2193c62928640aa00a",
+              "sidecar_sha256": "75c49d8bf8ecd361bc29bd2cb1bd5b1f84cd9f4bc0d2b14c95e603f3ab5b2f19",
+              "arrays": {
+                "births": "50c2b1cecd06099c91b4b219386f72e194f1818bc63a78e80c8f7964e5d1cc73",
+                "observed": "c8c7bf24f1bd9ec3cae1deda0c0db33c181e451900806250d1dd4e4f98b8039b",
+                "residuals": "6f28ee272136649d74a83905217f42cd98936b93983b7d2c897e53124988c6bf"
+              }
+            },
+            {
+              "channel": "4",
+              "npz_sha256": "5438daea80d61ce90a7c29947e15d204073349d2e5665a3a77f413dedb984776",
+              "sidecar_sha256": "170764b065a8f673d607014097471eb3ef3fc883bccf1cc8e4a66a68ae3213b9",
+              "arrays": {
+                "births": "e7f0b21397b01eb66a1c58958f35736f3d89b231186f8e606265c1b397eb3f48",
+                "observed": "0187fb0d720152760c16189870bab29e69b3b1a001fd3bd0a11cfae36d57e8a0",
+                "residuals": "25621270a5c18c179e8d66187d146a719c55fd5fd5478b49ada2da0601bad76a"
+              }
+            },
+            {
+              "channel": "5",
+              "npz_sha256": "862a07e43be02878dd8e88794b28372eb75ef2d376ca58d3c5f5f2676d36c69c",
+              "sidecar_sha256": "a9b2918a1112493eaeef54a6ef8343090dd4667323bb268f37d718437f505a73",
+              "arrays": {
+                "births": "fe3b48947e108501899f43b24fe4436ac762a6a72f8cf55aaa60a2d0d10667a7",
+                "observed": "099d5ae916a2409ad6805c7bcee030c3abbc2ec33ddb5ff41c6fd0f9a62752fb",
+                "residuals": "cf59bd70ff0483184ce577cd55613514ac78083c7c3db696dfdf4ff3fbfd4d8f"
+              }
+            },
+            {
+              "channel": "6",
+              "npz_sha256": "e69ad05025fb9d9f39bd890a44638fbd3f0dc6a7ad2aa4902a34b91dd840411c",
+              "sidecar_sha256": "a6f71f9bef43d89b202a62daa1242aab801ff9858872a2f5bf6b75bfa915a1b1",
+              "arrays": {
+                "births": "a391a9d73934932135c7a144e105d5ecf6e180d1e4039199ab9f6c8dce0124ec",
+                "observed": "24b78b1f659149ea153e7c187b0b0e9f80f9bdee90b3ce8ef90ec3a94dcdd458",
+                "residuals": "553aa8597cb9bd0b8bef74f54981189ecbc8ff65924facdd46c32f21a4954271"
+              }
+            }
+          ],
+          "completion_timing_sha256": "b824eea9138df19bc153321101f4d48ac7e2fd2825eaef0710e47c2d05dbfd25",
+          "completion_timing": {
+            "attempt": "sse-feb2-native-levels-01a2090a-r01",
+            "boundary": "first source work through verified durable day COMMIT; repair stages are identified separately",
+            "business_wall_seconds": 342.681772172451,
+            "complete_business_timing": true,
+            "date": "2025-02-10",
+            "finalization_pending": false,
+            "finish_active_seconds": 11284262.814424984,
+            "receipt_sha256": "29e31361605a133d80fdf392703c293ec3c43341a6b7c7f27fe8ae7aa2979e36",
+            "run_identity_sha256": "30f56a963eb7897b55617fbab509b150788f55bd8d8d58207e2a3ef0543a666d",
+            "start_active_seconds": 11283920.132652812
+          },
+          "measurement": {
+            "resources": {
+              "active_tasks": 0,
+              "child_ledger": {
+                "active_slots": 0,
+                "leases": {},
+                "memory_budget_bytes": 85899345920,
+                "peak_reserved_bytes": 34135739152,
+                "peak_slots": 16,
+                "reserved_bytes": 0,
+                "workers": 16
+              },
+              "dispatch_memory_budget_bytes": 85899345920,
+              "failure": null,
+              "memory_budget_bytes": 85899345920,
+              "peak_reserved_bytes": 31058041888,
+              "peak_tasks": 16,
+              "reserved_bytes": 0,
+              "stopped": false,
+              "workers": 16
+            },
+            "worker_cpu_seconds": 2058.546437979999
+          },
+          "native_stream_stocks": 2204,
+          "heavy_stock": 50.879617617,
+          "other_stock_cpu": 2007.6668203629993
+        }
+      },
+      "guards": {
+        "continuous-20250210-11-audited-d8c4fd242": {
+          "key": "usage/wenjie/outputs/sirui/algobench/reports/guard/cpp-sse-continuous-20250210-11-audited-d8c4fd242-run_20261123T075841Z_61f1db0873a94312946ccf47117d1d27.json",
+          "sha256": "0a107427c51a95a03e87a4c4dc653fd7abf0b7813347d15ddf4f88760a58c51e",
+          "revision": "d8c4fd24234aabccf88e7571b35851b0bfa71782",
+          "measurement": {
+            "average_effective_cores": 11.549623107087498,
+            "cpu_system_seconds": 143.323938,
+            "cpu_throttled_seconds": 3.937905,
+            "cpu_usage_seconds": 4847.146635,
+            "cpu_user_seconds": 4703.822696,
+            "io_read_bytes": 36945920,
+            "io_read_operations": 2224573,
+            "io_write_bytes": 149331968,
+            "io_write_operations": 1758310,
+            "memory_current_end_bytes": 228687872,
+            "memory_peak_bytes": 35824967680,
+            "swap_peak_bytes": 0,
+            "wall_seconds": 419.6800700817257
+          }
+        },
+        "sse-feb2-native-levels-01a2090a-r01": {
+          "key": "usage/wenjie/outputs/sirui/algobench/reports/guard/sse-feb2-native-levels-01a2090a-r01-run_20261123T230859Z_2a5af9ed49d4424dbcee5f52b09e0679.json",
+          "sha256": "e05f3e5f6a74aab78a1cbb789acc4e1b428ae94a98cadbf4120d1f872c272929",
+          "revision": "58d934e60ad44162921e26044b2d2da35669698f",
+          "measurement": {
+            "average_effective_cores": 12.111124399046613,
+            "cpu_system_seconds": 230.135738,
+            "cpu_throttled_seconds": 1.285514,
+            "cpu_usage_seconds": 4262.2089,
+            "cpu_user_seconds": 4032.073163,
+            "io_read_bytes": 253952,
+            "io_read_operations": 1548040,
+            "io_write_bytes": 149311488,
+            "io_write_operations": 1062867,
+            "memory_current_end_bytes": 98443264,
+            "memory_peak_bytes": 36074643456,
+            "swap_peak_bytes": 0,
+            "wall_seconds": 351.9251193832606
+          }
+        }
+      },
+      "passed": true
+    },
+    {
+      "date": "2025-02-11",
+      "revision": "58d934e60ad44162921e26044b2d2da35669698f",
+      "stock_days": 2277,
+      "compared_columns": 340,
+      "panels": {
+        "old": {
+          "panel": {
+            "reference": {
+              "bytes": 5791507,
+              "path": "/home/wenjie/hdd-store/outputs/sirui/sse-cpp-calibration-20261122/factor-days/continuous-20250210-11-audited-d8c4fd242/factor-bank/old256/days/2025-02-11/continuous-20250210-11-audited-d8c4fd242/factors.parquet",
+              "role": "panel",
+              "sha256": "28ccdc8d5c736ff235a0ecd42699928395eba74b87020267440564cb5f0d3242"
+            },
+            "candidate": {
+              "bytes": 5791507,
+              "path": "/home/wenjie/hdd-store/outputs/sirui/sse-cpp-calibration-20261122/factor-days/sse-feb2-native-levels-01a2090a-r01/factor-bank/old256/days/2025-02-11/sse-feb2-native-levels-01a2090a-r01/factors.parquet",
+              "role": "panel",
+              "sha256": "28ccdc8d5c736ff235a0ecd42699928395eba74b87020267440564cb5f0d3242"
+            },
+            "hash_identical": true,
+            "bitwise_compared_columns": 272
+          },
+          "audit": {
+            "reference": {
+              "bytes": 169532,
+              "path": "/home/wenjie/hdd-store/outputs/sirui/sse-cpp-calibration-20261122/factor-days/continuous-20250210-11-audited-d8c4fd242/factor-bank/old256/days/2025-02-11/continuous-20250210-11-audited-d8c4fd242/audit.parquet",
+              "role": "audit",
+              "sha256": "edce395bd032fcf96893d986fdda81419426f4e72084a85a62433f77d58e713b"
+            },
+            "candidate": {
+              "bytes": 169532,
+              "path": "/home/wenjie/hdd-store/outputs/sirui/sse-cpp-calibration-20261122/factor-days/sse-feb2-native-levels-01a2090a-r01/factor-bank/old256/days/2025-02-11/sse-feb2-native-levels-01a2090a-r01/audit.parquet",
+              "role": "audit",
+              "sha256": "edce395bd032fcf96893d986fdda81419426f4e72084a85a62433f77d58e713b"
+            },
+            "hash_identical": true
+          }
+        },
+        "depth": {
+          "panel": {
+            "reference": {
+              "bytes": 33371,
+              "path": "/home/wenjie/hdd-store/outputs/sirui/sse-cpp-calibration-20261122/factor-days/continuous-20250210-11-audited-d8c4fd242/factor-bank/depth24/days/2025-02-11/continuous-20250210-11-audited-d8c4fd242/factors.parquet",
+              "role": "panel",
+              "sha256": "79d51040dbae03512c773b2b4f12499f273d818c6a7b948ec07a9e97965b284a"
+            },
+            "candidate": {
+              "bytes": 33371,
+              "path": "/home/wenjie/hdd-store/outputs/sirui/sse-cpp-calibration-20261122/factor-days/sse-feb2-native-levels-01a2090a-r01/factor-bank/depth24/days/2025-02-11/sse-feb2-native-levels-01a2090a-r01/factors.parquet",
+              "role": "panel",
+              "sha256": "79d51040dbae03512c773b2b4f12499f273d818c6a7b948ec07a9e97965b284a"
+            },
+            "hash_identical": true,
+            "bitwise_compared_columns": 20
+          },
+          "audit": {
+            "reference": {
+              "bytes": 169532,
+              "path": "/home/wenjie/hdd-store/outputs/sirui/sse-cpp-calibration-20261122/factor-days/continuous-20250210-11-audited-d8c4fd242/factor-bank/depth24/days/2025-02-11/continuous-20250210-11-audited-d8c4fd242/audit.parquet",
+              "role": "audit",
+              "sha256": "edce395bd032fcf96893d986fdda81419426f4e72084a85a62433f77d58e713b"
+            },
+            "candidate": {
+              "bytes": 169532,
+              "path": "/home/wenjie/hdd-store/outputs/sirui/sse-cpp-calibration-20261122/factor-days/sse-feb2-native-levels-01a2090a-r01/factor-bank/depth24/days/2025-02-11/sse-feb2-native-levels-01a2090a-r01/audit.parquet",
+              "role": "audit",
+              "sha256": "edce395bd032fcf96893d986fdda81419426f4e72084a85a62433f77d58e713b"
+            },
+            "hash_identical": true
+          }
+        },
+        "cancel_buy": {
+          "panel": {
+            "reference": {
+              "bytes": 561184,
+              "path": "/home/wenjie/hdd-store/outputs/sirui/sse-cpp-calibration-20261122/factor-days/continuous-20250210-11-audited-d8c4fd242/factor-bank/cancel-buy24/days/2025-02-11/continuous-20250210-11-audited-d8c4fd242/factors.parquet",
+              "role": "panel",
+              "sha256": "d0243a92177dcd8d3b9f2e8ab8fbd6a60115570022795f0502c278556f2b2944"
+            },
+            "candidate": {
+              "bytes": 561184,
+              "path": "/home/wenjie/hdd-store/outputs/sirui/sse-cpp-calibration-20261122/factor-days/sse-feb2-native-levels-01a2090a-r01/factor-bank/cancel-buy24/days/2025-02-11/sse-feb2-native-levels-01a2090a-r01/factors.parquet",
+              "role": "panel",
+              "sha256": "d0243a92177dcd8d3b9f2e8ab8fbd6a60115570022795f0502c278556f2b2944"
+            },
+            "hash_identical": true,
+            "bitwise_compared_columns": 24
+          },
+          "audit": {
+            "reference": {
+              "bytes": 169532,
+              "path": "/home/wenjie/hdd-store/outputs/sirui/sse-cpp-calibration-20261122/factor-days/continuous-20250210-11-audited-d8c4fd242/factor-bank/cancel-buy24/days/2025-02-11/continuous-20250210-11-audited-d8c4fd242/audit.parquet",
+              "role": "audit",
+              "sha256": "edce395bd032fcf96893d986fdda81419426f4e72084a85a62433f77d58e713b"
+            },
+            "candidate": {
+              "bytes": 169532,
+              "path": "/home/wenjie/hdd-store/outputs/sirui/sse-cpp-calibration-20261122/factor-days/sse-feb2-native-levels-01a2090a-r01/factor-bank/cancel-buy24/days/2025-02-11/sse-feb2-native-levels-01a2090a-r01/audit.parquet",
+              "role": "audit",
+              "sha256": "edce395bd032fcf96893d986fdda81419426f4e72084a85a62433f77d58e713b"
+            },
+            "hash_identical": true
+          }
+        },
+        "cancel_sell": {
+          "panel": {
+            "reference": {
+              "bytes": 565695,
+              "path": "/home/wenjie/hdd-store/outputs/sirui/sse-cpp-calibration-20261122/factor-days/continuous-20250210-11-audited-d8c4fd242/factor-bank/cancel-sell24/days/2025-02-11/continuous-20250210-11-audited-d8c4fd242/factors.parquet",
+              "role": "panel",
+              "sha256": "5c0eb36bc0493bb667d2c9ce80b581cecf4ddbb7aed76259acd9b78f46b4a57c"
+            },
+            "candidate": {
+              "bytes": 565695,
+              "path": "/home/wenjie/hdd-store/outputs/sirui/sse-cpp-calibration-20261122/factor-days/sse-feb2-native-levels-01a2090a-r01/factor-bank/cancel-sell24/days/2025-02-11/sse-feb2-native-levels-01a2090a-r01/factors.parquet",
+              "role": "panel",
+              "sha256": "5c0eb36bc0493bb667d2c9ce80b581cecf4ddbb7aed76259acd9b78f46b4a57c"
+            },
+            "hash_identical": true,
+            "bitwise_compared_columns": 24
+          },
+          "audit": {
+            "reference": {
+              "bytes": 169532,
+              "path": "/home/wenjie/hdd-store/outputs/sirui/sse-cpp-calibration-20261122/factor-days/continuous-20250210-11-audited-d8c4fd242/factor-bank/cancel-sell24/days/2025-02-11/continuous-20250210-11-audited-d8c4fd242/audit.parquet",
+              "role": "audit",
+              "sha256": "edce395bd032fcf96893d986fdda81419426f4e72084a85a62433f77d58e713b"
+            },
+            "candidate": {
+              "bytes": 169532,
+              "path": "/home/wenjie/hdd-store/outputs/sirui/sse-cpp-calibration-20261122/factor-days/sse-feb2-native-levels-01a2090a-r01/factor-bank/cancel-sell24/days/2025-02-11/sse-feb2-native-levels-01a2090a-r01/audit.parquet",
+              "role": "audit",
+              "sha256": "edce395bd032fcf96893d986fdda81419426f4e72084a85a62433f77d58e713b"
+            },
+            "hash_identical": true
+          }
+        },
+        "model328": {
+          "panel": {
+            "reference": {
+              "path": "/home/wenjie/hdd-store/outputs/sirui/sse-cpp-calibration-20261122/factor-days/continuous-20250210-11-audited-d8c4fd242/factor-bank/model328/shards/date=2025-02-11.parquet",
+              "role": "panel",
+              "sha256": "05345689e153db98821ed485c57fe288a131adeff3bc91d2aec3464dedd68398"
+            },
+            "candidate": {
+              "path": "/home/wenjie/hdd-store/outputs/sirui/sse-cpp-calibration-20261122/factor-days/sse-feb2-native-levels-01a2090a-r01/factor-bank/model328/shards/date=2025-02-11.parquet",
+              "role": "panel",
+              "sha256": "29d1d69167e95c76a6655027a6701d705c70b609f5aedbc312bcabe28ece10a7"
+            },
+            "hash_identical": false,
+            "bitwise_compared_columns": 340
+          },
+          "audit": {
+            "reference": {
+              "path": "/home/wenjie/hdd-store/outputs/sirui/sse-cpp-calibration-20261122/factor-days/continuous-20250210-11-audited-d8c4fd242/factor-bank/model328/audits/2025-02-11.json",
+              "role": "audit",
+              "sha256": "b4fd3f1ad3ee21ad1c8bd09af17d68dc622a014313bbe56775a2c65ee1e4afc5"
+            },
+            "candidate": {
+              "path": "/home/wenjie/hdd-store/outputs/sirui/sse-cpp-calibration-20261122/factor-days/sse-feb2-native-levels-01a2090a-r01/factor-bank/model328/audits/2025-02-11.json",
+              "role": "audit",
+              "sha256": "1dc987955a8edd8f5b1a9a0dd00bd8d1cc6ca8e63226c4eb7088cb3f803d890c"
+            },
+            "hash_identical": false
+          }
+        }
+      },
+      "diagnostics": {
+        "continuous-20250210-11-audited-d8c4fd242": {
+          "stock_diagnostics_key": "usage/wenjie/outputs/sirui/sse-cpp-calibration-20261122/factor-days/continuous-20250210-11-audited-d8c4fd242/factor-bank/stock_diagnostics/2025-02-11.json",
+          "stock_diagnostics_sha256": "dd3b6e713fa0e0607ab912ad7495617549847a72e71ff8a949de6bdd7f0454f7",
+          "stock_identity_digest": "cd9c4d33a8bbf5e6b89c13a2b85b222a044d2c855ca8e1b05101b19248268196",
+          "method_audit_key": "usage/wenjie/outputs/sirui/sse-cpp-calibration-20261122/factor-days/continuous-20250210-11-audited-d8c4fd242/factor-bank/production_audits/2025-02.json",
+          "method_audit_sha256": "57353be31a67e04c20a40063c0bd958af347b79b6b3023a954f3c8ca900fa062",
+          "method_audit_science": {
+            "market": "XSHG",
+            "month": "2025-02",
+            "through_date": "2025-02-11",
+            "message_axis": "Q_equity",
+            "censoring": {
+              "censored_node_fraction": 0.005935603112977642,
+              "censored_nodes": 25255,
+              "censored_positive_count_numerator": 1061.3114441546154,
+              "censored_positive_numerator_fraction": 0.005425572996544171,
+              "nodes": 4254833,
+              "passed": true,
+              "positive_count_numerator": 195612.78501471083
+            },
+            "special_positive_gap_edges": 0,
+            "days": [
+              {
+                "censoring": {
+                  "censored_node_fraction": 0.006024704189650335,
+                  "censored_nodes": 13077,
+                  "censored_positive_count_numerator": 526.6132581772939,
+                  "censored_positive_numerator_fraction": 0.005295267804242449,
+                  "nodes": 2170563,
+                  "passed": true,
+                  "positive_count_numerator": 99449.78755472637
+                },
+                "daily_audit_sha256": "9006d8dcf1b0e9c499a25ff13ab6b449c51337d27f3f254cbcccd3ca026092b6",
+                "date": "2025-02-10",
+                "observed_stock_days": 2273,
+                "special_positive_gap_edges": 0,
+                "unavailable_stock_days": {
+                  "no_evidence": 4,
+                  "registered_source_gap": 0
+                }
+              },
+              {
+                "censoring": {
+                  "censored_node_fraction": 0.005842813071243169,
+                  "censored_nodes": 12178,
+                  "censored_positive_count_numerator": 534.6981859773216,
+                  "censored_positive_numerator_fraction": 0.005560331937446327,
+                  "nodes": 2084270,
+                  "passed": true,
+                  "positive_count_numerator": 96162.99745998446
+                },
+                "daily_audit_sha256": "bd7a2a649bae0a87c61a23937aa155a8cc47c61909f8b3e8e139758146b7a9f8",
+                "date": "2025-02-11",
+                "observed_stock_days": 2271,
+                "special_positive_gap_edges": 0,
+                "unavailable_stock_days": {
+                  "no_evidence": 6,
+                  "registered_source_gap": 0
+                }
+              }
+            ]
+          },
+          "clock_sha256": "adab7970f29e6cab357dad5aaf64ec28b2f0e1b8d098a9b8e5ba1b300d3b565d",
+          "clock_key": "usage/wenjie/outputs/sirui/sse-cpp-calibration-20261122/factor-days/continuous-20250210-11-audited-d8c4fd242/clocks/2025-02-11/clock.json",
+          "clock_science": "1452fb935d824dd46f0d3bc887f7d9744796d60a330c063c072ff83273b93339",
+          "clock_files": [
+            {
+              "channel": "1",
+              "npz_sha256": "aeaf2f81db0ef7eea6df1696d5a41d372ac752e8fb047f12f006744a02815263",
+              "sidecar_sha256": "a75a5831963157c36b116281c0355e82190e650f05a233f23ec5c240239e4571",
+              "arrays": {
+                "births": "63a85d5306a7bc326102c5ef40aad1bcb78a5470dee6c45e6b979fa48c456ff5",
+                "observed": "23735179e0cbbf9170be90da2f9327b3cfd756a08daed94183c2d134c01860df",
+                "residuals": "f352531e343f16a213f86c448f895a5a5623eaa69a66dfd5c32d04e136fec05e"
+              }
+            },
+            {
+              "channel": "2",
+              "npz_sha256": "61b780b337d25b9061e0054ec175469b8c4fb3752fd17ba43e3a4ace8c10e4aa",
+              "sidecar_sha256": "73d80b6b3f91c5646cfd090c52803997fc91f21e648f60137d5a80b8661d118d",
+              "arrays": {
+                "births": "87133d79f8aa8c77954fb4d0da67dda5d9a048aa55f3b7612e29835027ec93e4",
+                "observed": "5e431466e9e022073533494b1858df963b0475f1a17d79c16a7437cee5a04255",
+                "residuals": "6cbe39f81092d4f4a4616abb64b611d73d3ceee949feda1940a8e26a4a070412"
+              }
+            },
+            {
+              "channel": "3",
+              "npz_sha256": "2156d59ccf3d5f087b07dee81bf0a77df3c48ab87c5156eab4cd9e9f2c403645",
+              "sidecar_sha256": "82a32256cc60f3e121d1adaa48c261aa43a86a9981085bc5ff4fac2aec534f37",
+              "arrays": {
+                "births": "76573a2e8d62f4e5d596f52989e6dfa91835d42b398364ab8b74b391841569e6",
+                "observed": "483f252517c37e8ff3d8aa619e3a25183a1cc7f39f74d55a61c0fdb7beef29f7",
+                "residuals": "eae9f51b916a9a2ac12343ae4b2b5046c44aa83ea2905979752132c80da63ace"
+              }
+            },
+            {
+              "channel": "4",
+              "npz_sha256": "89adc6eec924eabe7487d44476bf132b03b14e027ad4f61f000b8b31d9b62397",
+              "sidecar_sha256": "bdd1a7702d36856f67a1ba29c0efe649cdc1a54e4517b9c8d4158a1655c1c8ae",
+              "arrays": {
+                "births": "926898bf5e0a464f41279cc0f749b5d65c69332e0891f41aab6b342407c529cf",
+                "observed": "1816248ee4e9f73c182317fc2904e40daa5de319d4a8a21f329354c395bcea9d",
+                "residuals": "bf1888f9408ce1a84caf07e2016d6baf0547a8973d3742e093ea1bcb72db68f4"
+              }
+            },
+            {
+              "channel": "5",
+              "npz_sha256": "32b841b1ba1cd6261a6f7d38b477aa1f617878afe2a604a0ee4d373c0eff9626",
+              "sidecar_sha256": "915abea712660a1c6525a829b7cfbfccfa89ef6b28f9ed36977732562bce83d7",
+              "arrays": {
+                "births": "014a2815e6c38631269c9b5cdef12d0ff899b5ac841dca50b8df996b75704dfc",
+                "observed": "d694ee1ae8e6ed58c7bb2a381361d9ec7d912ad3da12f7aede04158c6584b616",
+                "residuals": "7c9b2d1178cc95b1e3867007f362b416deb162d6f53d6382c4f40b632f737de8"
+              }
+            },
+            {
+              "channel": "6",
+              "npz_sha256": "4bf153793f6f8ecca9e9380bb8c024245e24ae85f7ffd45bdbe7f697edff4488",
+              "sidecar_sha256": "045ee021ff4b807b1b5a54e9014ecfd48d6422df7661d9dfaf98983bba4c33d6",
+              "arrays": {
+                "births": "18e37cb9d3d31758973b1102079c24a255c552bc980f56c541fb583a26886b19",
+                "observed": "7d9b4553893d5f0bc303ec020b781f833f0ddb424b58ecd5ec7090827cc3e6ce",
+                "residuals": "4a9143d539448a4b6d6a2c3fc954f0f7c05f26e4e1c0b016dbea9a26f76f2d2e"
+              }
+            }
+          ],
+          "completion_timing_sha256": "91fa28793dbb673220044d6d768e45ce549a01f839f43fd647fcd33b71c0c51e",
+          "completion_timing": {
+            "attempt": "continuous-20250210-11-audited-d8c4fd242",
+            "boundary": "first source work through verified durable day COMMIT; repair stages are identified separately",
+            "business_wall_seconds": 269.6146036516875,
+            "complete_business_timing": true,
+            "date": "2025-02-11",
+            "finalization_pending": false,
+            "finish_active_seconds": 11229716.860395284,
+            "receipt_sha256": "9d79fcd9ff2dafcec661373d86b47aeb1d5da1497dfb39308944211f388dce90",
+            "run_identity_sha256": "96263327156ceed0e364591cbf65ec41bdc1f0451a42d6ac5c3c70c49e9ccb94",
+            "start_active_seconds": 11229447.245791633
+          },
+          "measurement": {
+            "resources": {
+              "active_large_tasks": 0,
+              "active_tasks": 13,
+              "child_ledger": {
+                "active_slots": 13,
+                "leases": {
+                  "0108f47405e54104931194742dee9a3c": {
+                    "label": "stock",
+                    "memory_bytes": 67108864,
+                    "pid": 1363374,
+                    "slots": 1
+                  },
+                  "1347a779cf9f48f1a818c97f5558e213": {
+                    "label": "stock",
+                    "memory_bytes": 67108864,
+                    "pid": 1363374,
+                    "slots": 1
+                  },
+                  "3e0ce9a6324345e098096b2ef2032b86": {
+                    "label": "stock",
+                    "memory_bytes": 67108864,
+                    "pid": 1363374,
+                    "slots": 1
+                  },
+                  "4fe842d5428846d4b43091d112d31027": {
+                    "label": "stock",
+                    "memory_bytes": 67108864,
+                    "pid": 1363374,
+                    "slots": 1
+                  },
+                  "58130a0151e94a609f24e7620c293875": {
+                    "label": "stock",
+                    "memory_bytes": 67108864,
+                    "pid": 1363374,
+                    "slots": 1
+                  },
+                  "6d89e542ebb14c398db75f413f8d5f0c": {
+                    "label": "stock",
+                    "memory_bytes": 67108864,
+                    "pid": 1363374,
+                    "slots": 1
+                  },
+                  "74b06f5181144f7eb43ec518806c6301": {
+                    "label": "stock",
+                    "memory_bytes": 67108864,
+                    "pid": 1363374,
+                    "slots": 1
+                  },
+                  "7be4d948a0704c6c96f9e7dd7141838d": {
+                    "label": "stock",
+                    "memory_bytes": 67108864,
+                    "pid": 1363374,
+                    "slots": 1
+                  },
+                  "9411127bda1d4128b851777c9b44fbc0": {
+                    "label": "stock",
+                    "memory_bytes": 67108864,
+                    "pid": 1363374,
+                    "slots": 1
+                  },
+                  "94f7fa40b0254fc39c022ab8c14ac520": {
+                    "label": "stock",
+                    "memory_bytes": 67108864,
+                    "pid": 1363374,
+                    "slots": 1
+                  },
+                  "b19417e8c9254213b92817613bf7b41a": {
+                    "label": "stock",
+                    "memory_bytes": 67108864,
+                    "pid": 1363374,
+                    "slots": 1
+                  },
+                  "bbfd19f95d35432a9c923bcff73da08c": {
+                    "label": "stock",
+                    "memory_bytes": 67108864,
+                    "pid": 1363374,
+                    "slots": 1
+                  },
+                  "d691cd70b80f41fc828bf730c4353768": {
+                    "label": "stock",
+                    "memory_bytes": 67108864,
+                    "pid": 1363374,
+                    "slots": 1
+                  }
+                },
+                "memory_budget_bytes": 85899345920,
+                "peak_reserved_bytes": 31718310000,
+                "peak_slots": 16,
+                "reserved_bytes": 872415232,
+                "workers": 16
+              },
+              "dispatch_memory_budget_bytes": 85899345920,
+              "failure": null,
+              "large_task_limit": 1,
+              "large_task_threshold_bytes": 5000000000,
+              "memory_budget_bytes": 85899345920,
+              "peak_large_tasks": 1,
+              "peak_reserved_bytes": 26121880000,
+              "peak_tasks": 16,
+              "reserved_bytes": 872415232,
+              "stopped": false,
+              "workers": 16
+            },
+            "worker_cpu_seconds": 2291.080729972
+          },
+          "native_stream_stocks": 0,
+          "heavy_stock": 86.263206898,
+          "other_stock_cpu": 2204.8175230740003
+        },
+        "sse-feb2-native-levels-01a2090a-r01": {
+          "stock_diagnostics_key": "usage/wenjie/outputs/sirui/sse-cpp-calibration-20261122/factor-days/sse-feb2-native-levels-01a2090a-r01/factor-bank/stock_diagnostics/2025-02-11.json",
+          "stock_diagnostics_sha256": "6870aa902994f624b0b237bb3aed5cffc79367cd5a7fc2d63d74b7988af9493c",
+          "stock_identity_digest": "cd9c4d33a8bbf5e6b89c13a2b85b222a044d2c855ca8e1b05101b19248268196",
+          "method_audit_key": "usage/wenjie/outputs/sirui/sse-cpp-calibration-20261122/factor-days/sse-feb2-native-levels-01a2090a-r01/factor-bank/production_audits/2025-02.json",
+          "method_audit_sha256": "6930fd256d9e4ed1c5dceea517fd8ce19d2c9df4133904d320cfa1c6fcc1a59d",
+          "method_audit_science": {
+            "market": "XSHG",
+            "month": "2025-02",
+            "through_date": "2025-02-11",
+            "message_axis": "Q_equity",
+            "censoring": {
+              "censored_node_fraction": 0.005935603112977642,
+              "censored_nodes": 25255,
+              "censored_positive_count_numerator": 1061.3114441546154,
+              "censored_positive_numerator_fraction": 0.005425572996544171,
+              "nodes": 4254833,
+              "passed": true,
+              "positive_count_numerator": 195612.78501471083
+            },
+            "special_positive_gap_edges": 0,
+            "days": [
+              {
+                "censoring": {
+                  "censored_node_fraction": 0.006024704189650335,
+                  "censored_nodes": 13077,
+                  "censored_positive_count_numerator": 526.6132581772939,
+                  "censored_positive_numerator_fraction": 0.005295267804242449,
+                  "nodes": 2170563,
+                  "passed": true,
+                  "positive_count_numerator": 99449.78755472637
+                },
+                "daily_audit_sha256": "9006d8dcf1b0e9c499a25ff13ab6b449c51337d27f3f254cbcccd3ca026092b6",
+                "date": "2025-02-10",
+                "observed_stock_days": 2273,
+                "special_positive_gap_edges": 0,
+                "unavailable_stock_days": {
+                  "no_evidence": 4,
+                  "registered_source_gap": 0
+                }
+              },
+              {
+                "censoring": {
+                  "censored_node_fraction": 0.005842813071243169,
+                  "censored_nodes": 12178,
+                  "censored_positive_count_numerator": 534.6981859773216,
+                  "censored_positive_numerator_fraction": 0.005560331937446327,
+                  "nodes": 2084270,
+                  "passed": true,
+                  "positive_count_numerator": 96162.99745998446
+                },
+                "daily_audit_sha256": "bd7a2a649bae0a87c61a23937aa155a8cc47c61909f8b3e8e139758146b7a9f8",
+                "date": "2025-02-11",
+                "observed_stock_days": 2271,
+                "special_positive_gap_edges": 0,
+                "unavailable_stock_days": {
+                  "no_evidence": 6,
+                  "registered_source_gap": 0
+                }
+              }
+            ]
+          },
+          "clock_sha256": "966344beec7772afb1af2f1da523792d435286302019e8874649f16ea87dfef9",
+          "clock_key": "usage/wenjie/outputs/sirui/sse-cpp-calibration-20261122/factor-days/sse-feb2-native-levels-01a2090a-r01/clocks/2025-02-11/clock.json",
+          "clock_science": "1452fb935d824dd46f0d3bc887f7d9744796d60a330c063c072ff83273b93339",
+          "clock_files": [
+            {
+              "channel": "1",
+              "npz_sha256": "aeaf2f81db0ef7eea6df1696d5a41d372ac752e8fb047f12f006744a02815263",
+              "sidecar_sha256": "8cfd1dfcbe28fa0ce1fe5bd869ef2017a6c42fa81465d08322666bd961689aa5",
+              "arrays": {
+                "births": "63a85d5306a7bc326102c5ef40aad1bcb78a5470dee6c45e6b979fa48c456ff5",
+                "observed": "23735179e0cbbf9170be90da2f9327b3cfd756a08daed94183c2d134c01860df",
+                "residuals": "f352531e343f16a213f86c448f895a5a5623eaa69a66dfd5c32d04e136fec05e"
+              }
+            },
+            {
+              "channel": "2",
+              "npz_sha256": "61b780b337d25b9061e0054ec175469b8c4fb3752fd17ba43e3a4ace8c10e4aa",
+              "sidecar_sha256": "0fc54a70d78c4198dcba6a55561c93968dd3f9908b843636e07ad8dac40cce4b",
+              "arrays": {
+                "births": "87133d79f8aa8c77954fb4d0da67dda5d9a048aa55f3b7612e29835027ec93e4",
+                "observed": "5e431466e9e022073533494b1858df963b0475f1a17d79c16a7437cee5a04255",
+                "residuals": "6cbe39f81092d4f4a4616abb64b611d73d3ceee949feda1940a8e26a4a070412"
+              }
+            },
+            {
+              "channel": "3",
+              "npz_sha256": "2156d59ccf3d5f087b07dee81bf0a77df3c48ab87c5156eab4cd9e9f2c403645",
+              "sidecar_sha256": "d4d1f3b276f81fa1561b11b5b63cc11d2586d68043ff16847b2cec87040d9646",
+              "arrays": {
+                "births": "76573a2e8d62f4e5d596f52989e6dfa91835d42b398364ab8b74b391841569e6",
+                "observed": "483f252517c37e8ff3d8aa619e3a25183a1cc7f39f74d55a61c0fdb7beef29f7",
+                "residuals": "eae9f51b916a9a2ac12343ae4b2b5046c44aa83ea2905979752132c80da63ace"
+              }
+            },
+            {
+              "channel": "4",
+              "npz_sha256": "89adc6eec924eabe7487d44476bf132b03b14e027ad4f61f000b8b31d9b62397",
+              "sidecar_sha256": "33eb28232b3b0ca08a9ea9c99e61d2331cbd51f23441ea8017b6d80778662578",
+              "arrays": {
+                "births": "926898bf5e0a464f41279cc0f749b5d65c69332e0891f41aab6b342407c529cf",
+                "observed": "1816248ee4e9f73c182317fc2904e40daa5de319d4a8a21f329354c395bcea9d",
+                "residuals": "bf1888f9408ce1a84caf07e2016d6baf0547a8973d3742e093ea1bcb72db68f4"
+              }
+            },
+            {
+              "channel": "5",
+              "npz_sha256": "32b841b1ba1cd6261a6f7d38b477aa1f617878afe2a604a0ee4d373c0eff9626",
+              "sidecar_sha256": "f2b31464d8a8a30aca79f8ec39e8ef309e50dbdac0b70cd0a6ba5a3ac17f796f",
+              "arrays": {
+                "births": "014a2815e6c38631269c9b5cdef12d0ff899b5ac841dca50b8df996b75704dfc",
+                "observed": "d694ee1ae8e6ed58c7bb2a381361d9ec7d912ad3da12f7aede04158c6584b616",
+                "residuals": "7c9b2d1178cc95b1e3867007f362b416deb162d6f53d6382c4f40b632f737de8"
+              }
+            },
+            {
+              "channel": "6",
+              "npz_sha256": "4bf153793f6f8ecca9e9380bb8c024245e24ae85f7ffd45bdbe7f697edff4488",
+              "sidecar_sha256": "6655b334ff8b00faebd622f389f7f8b92da4ae3bb208927f8cb0ccf6b3a71aa4",
+              "arrays": {
+                "births": "18e37cb9d3d31758973b1102079c24a255c552bc980f56c541fb583a26886b19",
+                "observed": "7d9b4553893d5f0bc303ec020b781f833f0ddb424b58ecd5ec7090827cc3e6ce",
+                "residuals": "4a9143d539448a4b6d6a2c3fc954f0f7c05f26e4e1c0b016dbea9a26f76f2d2e"
+              }
+            }
+          ],
+          "completion_timing_sha256": "59b077dac6d7729e89c5c85968c034f8d7da12f812e48323f11fdd75925ff342",
+          "completion_timing": {
+            "attempt": "sse-feb2-native-levels-01a2090a-r01",
+            "boundary": "first source work through verified durable day COMMIT; repair stages are identified separately",
+            "business_wall_seconds": 230.51060485467315,
+            "complete_business_timing": true,
+            "date": "2025-02-11",
+            "finalization_pending": false,
+            "finish_active_seconds": 11284266.325458968,
+            "receipt_sha256": "550cea25ce7b5639c13aeeb62fe8fb1c0eef77a91ffec3f6e77328e59ff53b8d",
+            "run_identity_sha256": "30f56a963eb7897b55617fbab509b150788f55bd8d8d58207e2a3ef0543a666d",
+            "start_active_seconds": 11284035.814854113
+          },
+          "measurement": {
+            "resources": {
+              "active_tasks": 14,
+              "child_ledger": {
+                "active_slots": 14,
+                "leases": {
+                  "0f46be39d344482cb2fc329c1a1b7e1c": {
+                    "label": "stock",
+                    "memory_bytes": 1677721600,
+                    "pid": 3005658,
+                    "slots": 1
+                  },
+                  "285854c8bbf244bba561919740f691f1": {
+                    "label": "stock",
+                    "memory_bytes": 1677721600,
+                    "pid": 3005658,
+                    "slots": 1
+                  },
+                  "37740de482354e98a74fbedfc1ce0523": {
+                    "label": "stock",
+                    "memory_bytes": 1677721600,
+                    "pid": 3005658,
+                    "slots": 1
+                  },
+                  "4a98059c2f7c44d998d3db48643aceaf": {
+                    "label": "stock",
+                    "memory_bytes": 1677721600,
+                    "pid": 3005658,
+                    "slots": 1
+                  },
+                  "4ecf47bf6e474f72a24371074abbb30c": {
+                    "label": "stock",
+                    "memory_bytes": 1677721600,
+                    "pid": 3005658,
+                    "slots": 1
+                  },
+                  "50f05959cecd46d08f2a0cb8ee155ba9": {
+                    "label": "stock",
+                    "memory_bytes": 1677721600,
+                    "pid": 3005658,
+                    "slots": 1
+                  },
+                  "56d913553c4044e99dcdd54470eee19d": {
+                    "label": "stock",
+                    "memory_bytes": 1677721600,
+                    "pid": 3005658,
+                    "slots": 1
+                  },
+                  "58bcd802d3fc4501938f365a9b8cf03f": {
+                    "label": "stock",
+                    "memory_bytes": 1677721600,
+                    "pid": 3005658,
+                    "slots": 1
+                  },
+                  "79c07aae0cf9440dbfd23d8102d047c7": {
+                    "label": "stock",
+                    "memory_bytes": 1677721600,
+                    "pid": 3005658,
+                    "slots": 1
+                  },
+                  "7b4e19964bf14549a1e676f19676eb0b": {
+                    "label": "stock",
+                    "memory_bytes": 1677721600,
+                    "pid": 3005658,
+                    "slots": 1
+                  },
+                  "9128bc379e8e42a7bc92606d14f300ca": {
+                    "label": "stock",
+                    "memory_bytes": 1677721600,
+                    "pid": 3005658,
+                    "slots": 1
+                  },
+                  "ba686f5722a7490ab65a791799bc2db3": {
+                    "label": "stock",
+                    "memory_bytes": 1677721600,
+                    "pid": 3005658,
+                    "slots": 1
+                  },
+                  "e339c0102d48471e9d616f1655b8a94c": {
+                    "label": "stock",
+                    "memory_bytes": 1677721600,
+                    "pid": 3005658,
+                    "slots": 1
+                  },
+                  "fe2fc8d90cd94544a01ad887f9bb517a": {
+                    "label": "stock",
+                    "memory_bytes": 1677721600,
+                    "pid": 3005658,
+                    "slots": 1
+                  }
+                },
+                "memory_budget_bytes": 85899345920,
+                "peak_reserved_bytes": 34135739152,
+                "peak_slots": 16,
+                "reserved_bytes": 23488102400,
+                "workers": 16
+              },
+              "dispatch_memory_budget_bytes": 85899345920,
+              "failure": null,
+              "memory_budget_bytes": 85899345920,
+              "peak_reserved_bytes": 31058041888,
+              "peak_tasks": 16,
+              "reserved_bytes": 23488102400,
+              "stopped": false,
+              "workers": 16
+            },
+            "worker_cpu_seconds": 2011.327219909
+          },
+          "native_stream_stocks": 2213,
+          "heavy_stock": 80.952218391,
+          "other_stock_cpu": 1930.3750015179999
+        }
+      },
+      "guards": {
+        "continuous-20250210-11-audited-d8c4fd242": {
+          "key": "usage/wenjie/outputs/sirui/algobench/reports/guard/cpp-sse-continuous-20250210-11-audited-d8c4fd242-run_20261123T075841Z_61f1db0873a94312946ccf47117d1d27.json",
+          "sha256": "0a107427c51a95a03e87a4c4dc653fd7abf0b7813347d15ddf4f88760a58c51e",
+          "revision": "d8c4fd24234aabccf88e7571b35851b0bfa71782",
+          "measurement": {
+            "average_effective_cores": 11.549623107087498,
+            "cpu_system_seconds": 143.323938,
+            "cpu_throttled_seconds": 3.937905,
+            "cpu_usage_seconds": 4847.146635,
+            "cpu_user_seconds": 4703.822696,
+            "io_read_bytes": 36945920,
+            "io_read_operations": 2224573,
+            "io_write_bytes": 149331968,
+            "io_write_operations": 1758310,
+            "memory_current_end_bytes": 228687872,
+            "memory_peak_bytes": 35824967680,
+            "swap_peak_bytes": 0,
+            "wall_seconds": 419.6800700817257
+          }
+        },
+        "sse-feb2-native-levels-01a2090a-r01": {
+          "key": "usage/wenjie/outputs/sirui/algobench/reports/guard/sse-feb2-native-levels-01a2090a-r01-run_20261123T230859Z_2a5af9ed49d4424dbcee5f52b09e0679.json",
+          "sha256": "e05f3e5f6a74aab78a1cbb789acc4e1b428ae94a98cadbf4120d1f872c272929",
+          "revision": "58d934e60ad44162921e26044b2d2da35669698f",
+          "measurement": {
+            "average_effective_cores": 12.111124399046613,
+            "cpu_system_seconds": 230.135738,
+            "cpu_throttled_seconds": 1.285514,
+            "cpu_usage_seconds": 4262.2089,
+            "cpu_user_seconds": 4032.073163,
+            "io_read_bytes": 253952,
+            "io_read_operations": 1548040,
+            "io_write_bytes": 149311488,
+            "io_write_operations": 1062867,
+            "memory_current_end_bytes": 98443264,
+            "memory_peak_bytes": 36074643456,
+            "swap_peak_bytes": 0,
+            "wall_seconds": 351.9251193832606
+          }
+        }
+      },
+      "passed": true
+    },
+    {
+      "date": "2024-10-31",
+      "revision": "58d934e60ad44162921e26044b2d2da35669698f",
+      "stock_days": 2266,
+      "compared_columns": 340,
+      "panels": {
+        "old": {
+          "panel": {
+            "reference": {
+              "bytes": 5816285,
+              "path": "/home/wenjie/hdd-store/outputs/sirui/sse-cpp-calibration-20261122/factor-days/held-out-20241031-audited-d8c4fd242/factor-bank/old256/days/2024-10-31/held-out-20241031-audited-d8c4fd242/factors.parquet",
+              "role": "panel",
+              "sha256": "b9e5f888f17f76d6c8b34b823084b265d1cf2fe79873d8cd22410026bd4d5fc1"
+            },
+            "candidate": {
+              "bytes": 5816285,
+              "path": "/home/wenjie/hdd-store/outputs/sirui/sse-cpp-calibration-20261122/factor-days/sse-holdout-native-levels-01a2090a-r01/factor-bank/old256/days/2024-10-31/sse-holdout-native-levels-01a2090a-r01/factors.parquet",
+              "role": "panel",
+              "sha256": "b9e5f888f17f76d6c8b34b823084b265d1cf2fe79873d8cd22410026bd4d5fc1"
+            },
+            "hash_identical": true,
+            "bitwise_compared_columns": 272
+          },
+          "audit": {
+            "reference": {
+              "bytes": 171679,
+              "path": "/home/wenjie/hdd-store/outputs/sirui/sse-cpp-calibration-20261122/factor-days/held-out-20241031-audited-d8c4fd242/factor-bank/old256/days/2024-10-31/held-out-20241031-audited-d8c4fd242/audit.parquet",
+              "role": "audit",
+              "sha256": "b29667108caf6cb5d5302c0211306d76655abb50701f5f6a8196c08fb90aca3e"
+            },
+            "candidate": {
+              "bytes": 171679,
+              "path": "/home/wenjie/hdd-store/outputs/sirui/sse-cpp-calibration-20261122/factor-days/sse-holdout-native-levels-01a2090a-r01/factor-bank/old256/days/2024-10-31/sse-holdout-native-levels-01a2090a-r01/audit.parquet",
+              "role": "audit",
+              "sha256": "b29667108caf6cb5d5302c0211306d76655abb50701f5f6a8196c08fb90aca3e"
+            },
+            "hash_identical": true
+          }
+        },
+        "depth": {
+          "panel": {
+            "reference": {
+              "bytes": 32479,
+              "path": "/home/wenjie/hdd-store/outputs/sirui/sse-cpp-calibration-20261122/factor-days/held-out-20241031-audited-d8c4fd242/factor-bank/depth24/days/2024-10-31/held-out-20241031-audited-d8c4fd242/factors.parquet",
+              "role": "panel",
+              "sha256": "3e7aa7c352d07205ec05f380f5c923b1c0f8c893ca438a3ba9fae0dbce99c68c"
+            },
+            "candidate": {
+              "bytes": 32479,
+              "path": "/home/wenjie/hdd-store/outputs/sirui/sse-cpp-calibration-20261122/factor-days/sse-holdout-native-levels-01a2090a-r01/factor-bank/depth24/days/2024-10-31/sse-holdout-native-levels-01a2090a-r01/factors.parquet",
+              "role": "panel",
+              "sha256": "3e7aa7c352d07205ec05f380f5c923b1c0f8c893ca438a3ba9fae0dbce99c68c"
+            },
+            "hash_identical": true,
+            "bitwise_compared_columns": 20
+          },
+          "audit": {
+            "reference": {
+              "bytes": 171679,
+              "path": "/home/wenjie/hdd-store/outputs/sirui/sse-cpp-calibration-20261122/factor-days/held-out-20241031-audited-d8c4fd242/factor-bank/depth24/days/2024-10-31/held-out-20241031-audited-d8c4fd242/audit.parquet",
+              "role": "audit",
+              "sha256": "b29667108caf6cb5d5302c0211306d76655abb50701f5f6a8196c08fb90aca3e"
+            },
+            "candidate": {
+              "bytes": 171679,
+              "path": "/home/wenjie/hdd-store/outputs/sirui/sse-cpp-calibration-20261122/factor-days/sse-holdout-native-levels-01a2090a-r01/factor-bank/depth24/days/2024-10-31/sse-holdout-native-levels-01a2090a-r01/audit.parquet",
+              "role": "audit",
+              "sha256": "b29667108caf6cb5d5302c0211306d76655abb50701f5f6a8196c08fb90aca3e"
+            },
+            "hash_identical": true
+          }
+        },
+        "cancel_buy": {
+          "panel": {
+            "reference": {
+              "bytes": 565929,
+              "path": "/home/wenjie/hdd-store/outputs/sirui/sse-cpp-calibration-20261122/factor-days/held-out-20241031-audited-d8c4fd242/factor-bank/cancel-buy24/days/2024-10-31/held-out-20241031-audited-d8c4fd242/factors.parquet",
+              "role": "panel",
+              "sha256": "79f74a77c33261748f2587dbd752bbe6635f35b9583e3bcb4594d35f9bbb0ec6"
+            },
+            "candidate": {
+              "bytes": 565929,
+              "path": "/home/wenjie/hdd-store/outputs/sirui/sse-cpp-calibration-20261122/factor-days/sse-holdout-native-levels-01a2090a-r01/factor-bank/cancel-buy24/days/2024-10-31/sse-holdout-native-levels-01a2090a-r01/factors.parquet",
+              "role": "panel",
+              "sha256": "79f74a77c33261748f2587dbd752bbe6635f35b9583e3bcb4594d35f9bbb0ec6"
+            },
+            "hash_identical": true,
+            "bitwise_compared_columns": 24
+          },
+          "audit": {
+            "reference": {
+              "bytes": 171679,
+              "path": "/home/wenjie/hdd-store/outputs/sirui/sse-cpp-calibration-20261122/factor-days/held-out-20241031-audited-d8c4fd242/factor-bank/cancel-buy24/days/2024-10-31/held-out-20241031-audited-d8c4fd242/audit.parquet",
+              "role": "audit",
+              "sha256": "b29667108caf6cb5d5302c0211306d76655abb50701f5f6a8196c08fb90aca3e"
+            },
+            "candidate": {
+              "bytes": 171679,
+              "path": "/home/wenjie/hdd-store/outputs/sirui/sse-cpp-calibration-20261122/factor-days/sse-holdout-native-levels-01a2090a-r01/factor-bank/cancel-buy24/days/2024-10-31/sse-holdout-native-levels-01a2090a-r01/audit.parquet",
+              "role": "audit",
+              "sha256": "b29667108caf6cb5d5302c0211306d76655abb50701f5f6a8196c08fb90aca3e"
+            },
+            "hash_identical": true
+          }
+        },
+        "cancel_sell": {
+          "panel": {
+            "reference": {
+              "bytes": 561495,
+              "path": "/home/wenjie/hdd-store/outputs/sirui/sse-cpp-calibration-20261122/factor-days/held-out-20241031-audited-d8c4fd242/factor-bank/cancel-sell24/days/2024-10-31/held-out-20241031-audited-d8c4fd242/factors.parquet",
+              "role": "panel",
+              "sha256": "c4bc750442c8e16ab24d1320de32e09e86b68b9bc2af165e9eea6759fb8577f9"
+            },
+            "candidate": {
+              "bytes": 561495,
+              "path": "/home/wenjie/hdd-store/outputs/sirui/sse-cpp-calibration-20261122/factor-days/sse-holdout-native-levels-01a2090a-r01/factor-bank/cancel-sell24/days/2024-10-31/sse-holdout-native-levels-01a2090a-r01/factors.parquet",
+              "role": "panel",
+              "sha256": "c4bc750442c8e16ab24d1320de32e09e86b68b9bc2af165e9eea6759fb8577f9"
+            },
+            "hash_identical": true,
+            "bitwise_compared_columns": 24
+          },
+          "audit": {
+            "reference": {
+              "bytes": 171679,
+              "path": "/home/wenjie/hdd-store/outputs/sirui/sse-cpp-calibration-20261122/factor-days/held-out-20241031-audited-d8c4fd242/factor-bank/cancel-sell24/days/2024-10-31/held-out-20241031-audited-d8c4fd242/audit.parquet",
+              "role": "audit",
+              "sha256": "b29667108caf6cb5d5302c0211306d76655abb50701f5f6a8196c08fb90aca3e"
+            },
+            "candidate": {
+              "bytes": 171679,
+              "path": "/home/wenjie/hdd-store/outputs/sirui/sse-cpp-calibration-20261122/factor-days/sse-holdout-native-levels-01a2090a-r01/factor-bank/cancel-sell24/days/2024-10-31/sse-holdout-native-levels-01a2090a-r01/audit.parquet",
+              "role": "audit",
+              "sha256": "b29667108caf6cb5d5302c0211306d76655abb50701f5f6a8196c08fb90aca3e"
+            },
+            "hash_identical": true
+          }
+        },
+        "model328": {
+          "panel": {
+            "reference": {
+              "path": "/home/wenjie/hdd-store/outputs/sirui/sse-cpp-calibration-20261122/factor-days/held-out-20241031-audited-d8c4fd242/factor-bank/model328/shards/date=2024-10-31.parquet",
+              "role": "panel",
+              "sha256": "c1d972d1195a084e31d8979836c4fe0d0364f7424c89ef9269ef8df504c375e2"
+            },
+            "candidate": {
+              "path": "/home/wenjie/hdd-store/outputs/sirui/sse-cpp-calibration-20261122/factor-days/sse-holdout-native-levels-01a2090a-r01/factor-bank/model328/shards/date=2024-10-31.parquet",
+              "role": "panel",
+              "sha256": "81d9bc7462be07b2c51874aaa66ed6061f8f42421c92765d3701d4d723ac074b"
+            },
+            "hash_identical": false,
+            "bitwise_compared_columns": 340
+          },
+          "audit": {
+            "reference": {
+              "path": "/home/wenjie/hdd-store/outputs/sirui/sse-cpp-calibration-20261122/factor-days/held-out-20241031-audited-d8c4fd242/factor-bank/model328/audits/2024-10-31.json",
+              "role": "audit",
+              "sha256": "ea69eb25b1ecd38d3633df6d2056bacab4cae25feb7534ea7a55385d06e7e22a"
+            },
+            "candidate": {
+              "path": "/home/wenjie/hdd-store/outputs/sirui/sse-cpp-calibration-20261122/factor-days/sse-holdout-native-levels-01a2090a-r01/factor-bank/model328/audits/2024-10-31.json",
+              "role": "audit",
+              "sha256": "761f72f91c743b1f24abe45fcb38b963814b45526a58bdc70b99598cc6ced783"
+            },
+            "hash_identical": false
+          }
+        }
+      },
+      "diagnostics": {
+        "held-out-20241031-audited-d8c4fd242": {
+          "stock_diagnostics_key": "usage/wenjie/outputs/sirui/sse-cpp-calibration-20261122/factor-days/held-out-20241031-audited-d8c4fd242/factor-bank/stock_diagnostics/2024-10-31.json",
+          "stock_diagnostics_sha256": "65d140bb0249fe586cad467ab0822ba2f35346e700783662f4fb6a58a4b49aed",
+          "stock_identity_digest": "c7fcda0fbaf0c8592ec14a52276f21422533972223643c983b8f0621f143cca0",
+          "method_audit_key": "usage/wenjie/outputs/sirui/sse-cpp-calibration-20261122/factor-days/held-out-20241031-audited-d8c4fd242/factor-bank/production_audits/2024-10.json",
+          "method_audit_sha256": "5a48b5c4d686a744013658b53e9e6ef706bfa678d74b3612606aa6167a2ba108",
+          "method_audit_science": {
+            "market": "XSHG",
+            "month": "2024-10",
+            "through_date": "2024-10-31",
+            "message_axis": "Q_equity",
+            "censoring": {
+              "censored_node_fraction": 0.006671113545042951,
+              "censored_nodes": 16762,
+              "censored_positive_count_numerator": 553.934774760869,
+              "censored_positive_numerator_fraction": 0.005384036868236966,
+              "nodes": 2512624,
+              "passed": true,
+              "positive_count_numerator": 102884.65482634374
+            },
+            "special_positive_gap_edges": 0,
+            "days": [
+              {
+                "censoring": {
+                  "censored_node_fraction": 0.006671113545042951,
+                  "censored_nodes": 16762,
+                  "censored_positive_count_numerator": 553.934774760869,
+                  "censored_positive_numerator_fraction": 0.005384036868236966,
+                  "nodes": 2512624,
+                  "passed": true,
+                  "positive_count_numerator": 102884.65482634374
+                },
+                "daily_audit_sha256": "7e00bda0e8532c5c77a991419ba454a77ede41eccb4b707a347df64abc250b19",
+                "date": "2024-10-31",
+                "observed_stock_days": 2256,
+                "special_positive_gap_edges": 0,
+                "unavailable_stock_days": {
+                  "no_evidence": 10,
+                  "registered_source_gap": 0
+                }
+              }
+            ]
+          },
+          "clock_sha256": "e7642b0abdb742c093bcedeb95c0d87dd145f9722a8aba7168e03378593ca85d",
+          "clock_key": "usage/wenjie/outputs/sirui/sse-cpp-calibration-20261122/factor-days/held-out-20241031-audited-d8c4fd242/clocks/2024-10-31/clock.json",
+          "clock_science": "7bac5403aa3332fb8805f2a080aff1ee50c7582f1a130d4b833a78aef9b541a3",
+          "clock_files": [
+            {
+              "channel": "1",
+              "npz_sha256": "568af7372143769863ae4b5b76cf7f3236a1f7c1ae26d28f10ca5de660528cfb",
+              "sidecar_sha256": "7f59e54dcf2cb9e4252b1431fd44978be49bba8de0af3ce6d4a03f8bf1e0f608",
+              "arrays": {
+                "births": "ca675b971cef510017f82b061af96eb2cb2ff51c63897459125d026a090ede39",
+                "observed": "4212bf4884da83064f78501b04213518e5b8e7875c0e0b630899fd01c2daac44",
+                "residuals": "309ead93ce325b4cb57861554abf3e13f762b998000dbd4568aacdd6f770bcb6"
+              }
+            },
+            {
+              "channel": "2",
+              "npz_sha256": "d74964deab2901ad4847580308f59fe92e52c12694f00dcf9f1677898755a09f",
+              "sidecar_sha256": "33877910a05968ef77722428cd7b8dcae2ccb2645680a52c860674c551793047",
+              "arrays": {
+                "births": "9c2352b2d1283f1750673768b4daf88d246fa5cac097b1eb43b2321bfa741785",
+                "observed": "6ce56512bfdd2c176caf6429d8d0d81375b705b26e28ad35ec8eb42a16cd58b8",
+                "residuals": "dddf6a9a4267ef6c97f292088cec1b54c5fcccc850b9fa4d6eca4824e2fc69c6"
+              }
+            },
+            {
+              "channel": "3",
+              "npz_sha256": "f4d53dfd6e6dcfa459da9be1ac97e638980467faf46c4dde8e7f70b819197821",
+              "sidecar_sha256": "917fea24d2523d25f4e1ac0e847fd140de3e49723c6e3b9f201338d6bd5dbba9",
+              "arrays": {
+                "births": "f4d1a3aebf9e113ced4d0d587a8a9028e8bfd97f5d3b327afcabb928d71de170",
+                "observed": "cb95a8b85991692858219c9faf568271c2cb9549d9f0376c27dcb4999f01f726",
+                "residuals": "2fd8f98ef7ef8209f3dc1056b15f2853fb46cbf32be09d4ecd494b20b7cb63fd"
+              }
+            },
+            {
+              "channel": "4",
+              "npz_sha256": "667621f1e2b3594dbb00a1de4f45a86f6547acfed20f68438f65b8f84b22a6c3",
+              "sidecar_sha256": "c4c62e422b85ceee70f04fe18f3bd3369b9d70723527683d559508b28e083f18",
+              "arrays": {
+                "births": "1c02fb51caf048c82fca038351102a9c3eced84e0623a6642214a336271ead33",
+                "observed": "0150692b87e6b8182051cf24ac5a23df6ac57934a25ddc06f897a33111b8e71f",
+                "residuals": "f8adaf922963d9ba5d04bd197f4c43d902e780ba9aa6834905c8891af06f0f46"
+              }
+            },
+            {
+              "channel": "5",
+              "npz_sha256": "3dbf0e3a927002c3e96056fbcb0e70929e71907996e11f54c0b4e2f92a3ce90e",
+              "sidecar_sha256": "71a061c46cb5633fc155c095782a0a187bba80536a198471c7b05f9bc6d9f36c",
+              "arrays": {
+                "births": "7b83f4709521ce25194a3916c2f8f59d8463b24e0faa7b91e021ff16a2ec4b9c",
+                "observed": "6728d6e4a43d28403aa404df60aded2bdde872ebbf0e1c8110f85ec701853781",
+                "residuals": "53422c3cf34b54071538552856ccfeb598200e22e42fd7bee388c7e0cc5ec7cb"
+              }
+            },
+            {
+              "channel": "6",
+              "npz_sha256": "9307cba46f913fab904353e8a2c2c5f8a5ab8b20519b10700ffa84ca5a104c33",
+              "sidecar_sha256": "1e24b7688a2fb1bdacf529d2ff551fb06c5251c2ca78fd8c8337756f3804baab",
+              "arrays": {
+                "births": "dc76b5667eff0dc9ef67b3bacdeb60be5ef95bbd1961bf3bf7a997baf494864d",
+                "observed": "46f2a0371143a3c5c3e3c9de1e14ab35ecf10b6874fcdcfcd6743ce5a2b7c210",
+                "residuals": "af633495259f38b693108e959e45ea68fe89f732e3b8b22b98c000b56013b93b"
+              }
+            }
+          ],
+          "completion_timing_sha256": "3a01bcf4ba2e7121081054beeb14de3454e1635658158cf48faaf5f9c8a9ccfb",
+          "completion_timing": {
+            "attempt": "held-out-20241031-audited-d8c4fd242",
+            "boundary": "first source work through verified durable day COMMIT; repair stages are identified separately",
+            "business_wall_seconds": 247.1863411385566,
+            "complete_business_timing": true,
+            "date": "2024-10-31",
+            "finalization_pending": false,
+            "finish_active_seconds": 11230319.98491484,
+            "receipt_sha256": "a4b1aec2634be2d229bc6974e0836990a6a212eb5078b7a744637cb125d0517e",
+            "run_identity_sha256": "3e716cb42c5aac7e5854d9213a1b1935d2b92fe546a93b4017901496d21fc6c1",
+            "start_active_seconds": 11230072.7985737
+          },
+          "measurement": {
+            "resources": {
+              "active_large_tasks": 0,
+              "active_tasks": 0,
+              "child_ledger": {
+                "active_slots": 0,
+                "leases": {},
+                "memory_budget_bytes": 85899345920,
+                "peak_reserved_bytes": 42766730000,
+                "peak_slots": 16,
+                "reserved_bytes": 0,
+                "workers": 16
+              },
+              "dispatch_memory_budget_bytes": 85899345920,
+              "failure": null,
+              "large_task_limit": 1,
+              "large_task_threshold_bytes": 5000000000,
+              "memory_budget_bytes": 85899345920,
+              "peak_large_tasks": 1,
+              "peak_reserved_bytes": 38654640000,
+              "peak_tasks": 16,
+              "reserved_bytes": 0,
+              "stopped": false,
+              "workers": 16
+            },
+            "worker_cpu_seconds": 2623.89598631
+          },
+          "native_stream_stocks": 0,
+          "heavy_stock": 16.727593575,
+          "other_stock_cpu": 2607.168392735
+        },
+        "sse-holdout-native-levels-01a2090a-r01": {
+          "stock_diagnostics_key": "usage/wenjie/outputs/sirui/sse-cpp-calibration-20261122/factor-days/sse-holdout-native-levels-01a2090a-r01/factor-bank/stock_diagnostics/2024-10-31.json",
+          "stock_diagnostics_sha256": "8451615f8f24dfac77108e584a35226d7ab4a3df16044c108e832b0b5054f5bf",
+          "stock_identity_digest": "c7fcda0fbaf0c8592ec14a52276f21422533972223643c983b8f0621f143cca0",
+          "method_audit_key": "usage/wenjie/outputs/sirui/sse-cpp-calibration-20261122/factor-days/sse-holdout-native-levels-01a2090a-r01/factor-bank/production_audits/2024-10.json",
+          "method_audit_sha256": "8858253579678202b966ac55e2f739da2f99b632ef2bc24df24e8e290a8baa7d",
+          "method_audit_science": {
+            "market": "XSHG",
+            "month": "2024-10",
+            "through_date": "2024-10-31",
+            "message_axis": "Q_equity",
+            "censoring": {
+              "censored_node_fraction": 0.006671113545042951,
+              "censored_nodes": 16762,
+              "censored_positive_count_numerator": 553.934774760869,
+              "censored_positive_numerator_fraction": 0.005384036868236966,
+              "nodes": 2512624,
+              "passed": true,
+              "positive_count_numerator": 102884.65482634374
+            },
+            "special_positive_gap_edges": 0,
+            "days": [
+              {
+                "censoring": {
+                  "censored_node_fraction": 0.006671113545042951,
+                  "censored_nodes": 16762,
+                  "censored_positive_count_numerator": 553.934774760869,
+                  "censored_positive_numerator_fraction": 0.005384036868236966,
+                  "nodes": 2512624,
+                  "passed": true,
+                  "positive_count_numerator": 102884.65482634374
+                },
+                "daily_audit_sha256": "7e00bda0e8532c5c77a991419ba454a77ede41eccb4b707a347df64abc250b19",
+                "date": "2024-10-31",
+                "observed_stock_days": 2256,
+                "special_positive_gap_edges": 0,
+                "unavailable_stock_days": {
+                  "no_evidence": 10,
+                  "registered_source_gap": 0
+                }
+              }
+            ]
+          },
+          "clock_sha256": "ea5d76bd700410c953f9342c83248a42688cb268244f62b4abcf038d062c2556",
+          "clock_key": "usage/wenjie/outputs/sirui/sse-cpp-calibration-20261122/factor-days/sse-holdout-native-levels-01a2090a-r01/clocks/2024-10-31/clock.json",
+          "clock_science": "7bac5403aa3332fb8805f2a080aff1ee50c7582f1a130d4b833a78aef9b541a3",
+          "clock_files": [
+            {
+              "channel": "1",
+              "npz_sha256": "568af7372143769863ae4b5b76cf7f3236a1f7c1ae26d28f10ca5de660528cfb",
+              "sidecar_sha256": "c5fc41a6fd14919d968e9b204299495ba0a75c59e132c8b24bbb7cf80a143e0b",
+              "arrays": {
+                "births": "ca675b971cef510017f82b061af96eb2cb2ff51c63897459125d026a090ede39",
+                "observed": "4212bf4884da83064f78501b04213518e5b8e7875c0e0b630899fd01c2daac44",
+                "residuals": "309ead93ce325b4cb57861554abf3e13f762b998000dbd4568aacdd6f770bcb6"
+              }
+            },
+            {
+              "channel": "2",
+              "npz_sha256": "d74964deab2901ad4847580308f59fe92e52c12694f00dcf9f1677898755a09f",
+              "sidecar_sha256": "36937945468fcef5db04def6cdb791f8b2750c21e85749ba4d399054eed0f381",
+              "arrays": {
+                "births": "9c2352b2d1283f1750673768b4daf88d246fa5cac097b1eb43b2321bfa741785",
+                "observed": "6ce56512bfdd2c176caf6429d8d0d81375b705b26e28ad35ec8eb42a16cd58b8",
+                "residuals": "dddf6a9a4267ef6c97f292088cec1b54c5fcccc850b9fa4d6eca4824e2fc69c6"
+              }
+            },
+            {
+              "channel": "3",
+              "npz_sha256": "f4d53dfd6e6dcfa459da9be1ac97e638980467faf46c4dde8e7f70b819197821",
+              "sidecar_sha256": "2f800f83ed5b02b50588939e77cfe578f98635aa2e0d7fee0943725c9393b4ee",
+              "arrays": {
+                "births": "f4d1a3aebf9e113ced4d0d587a8a9028e8bfd97f5d3b327afcabb928d71de170",
+                "observed": "cb95a8b85991692858219c9faf568271c2cb9549d9f0376c27dcb4999f01f726",
+                "residuals": "2fd8f98ef7ef8209f3dc1056b15f2853fb46cbf32be09d4ecd494b20b7cb63fd"
+              }
+            },
+            {
+              "channel": "4",
+              "npz_sha256": "667621f1e2b3594dbb00a1de4f45a86f6547acfed20f68438f65b8f84b22a6c3",
+              "sidecar_sha256": "b9a9053199e2ea22f2a6fa62886c83b918aa4c0a54a63eaf283bff753ef77a1b",
+              "arrays": {
+                "births": "1c02fb51caf048c82fca038351102a9c3eced84e0623a6642214a336271ead33",
+                "observed": "0150692b87e6b8182051cf24ac5a23df6ac57934a25ddc06f897a33111b8e71f",
+                "residuals": "f8adaf922963d9ba5d04bd197f4c43d902e780ba9aa6834905c8891af06f0f46"
+              }
+            },
+            {
+              "channel": "5",
+              "npz_sha256": "3dbf0e3a927002c3e96056fbcb0e70929e71907996e11f54c0b4e2f92a3ce90e",
+              "sidecar_sha256": "29aa2fa16e6c9f87985a0164f8214ed6f2d6d969d9625b1d9571061e6157cdce",
+              "arrays": {
+                "births": "7b83f4709521ce25194a3916c2f8f59d8463b24e0faa7b91e021ff16a2ec4b9c",
+                "observed": "6728d6e4a43d28403aa404df60aded2bdde872ebbf0e1c8110f85ec701853781",
+                "residuals": "53422c3cf34b54071538552856ccfeb598200e22e42fd7bee388c7e0cc5ec7cb"
+              }
+            },
+            {
+              "channel": "6",
+              "npz_sha256": "9307cba46f913fab904353e8a2c2c5f8a5ab8b20519b10700ffa84ca5a104c33",
+              "sidecar_sha256": "8cfb637c093b626621667440e91425dc619666aa111b0ee340bdf1578a877967",
+              "arrays": {
+                "births": "dc76b5667eff0dc9ef67b3bacdeb60be5ef95bbd1961bf3bf7a997baf494864d",
+                "observed": "46f2a0371143a3c5c3e3c9de1e14ab35ecf10b6874fcdcfcd6743ce5a2b7c210",
+                "residuals": "af633495259f38b693108e959e45ea68fe89f732e3b8b22b98c000b56013b93b"
+              }
+            }
+          ],
+          "completion_timing_sha256": "47070eee506a4377a966a5cf5839f2d8ef14268b0e6dc19c88409cb6d344da2d",
+          "completion_timing": {
+            "attempt": "sse-holdout-native-levels-01a2090a-r01",
+            "boundary": "first source work through verified durable day COMMIT; repair stages are identified separately",
+            "business_wall_seconds": 215.6146812606603,
+            "complete_business_timing": true,
+            "date": "2024-10-31",
+            "finalization_pending": false,
+            "finish_active_seconds": 11284491.442311127,
+            "receipt_sha256": "9f85c6e4e03c69db5ed7be91198027bdb82388c066944eb7d6d4373ac3ecc22d",
+            "run_identity_sha256": "9c1932e6a06ffa50f61a4639dbb3b550538093ffdd8a03498f9bf2b95bec66c9",
+            "start_active_seconds": 11284275.827629866
+          },
+          "measurement": {
+            "resources": {
+              "active_tasks": 0,
+              "child_ledger": {
+                "active_slots": 0,
+                "leases": {},
+                "memory_budget_bytes": 85899345920,
+                "peak_reserved_bytes": 44056610000,
+                "peak_slots": 16,
+                "reserved_bytes": 0,
+                "workers": 16
+              },
+              "dispatch_memory_budget_bytes": 85899345920,
+              "failure": null,
+              "memory_budget_bytes": 85899345920,
+              "peak_reserved_bytes": 38654640000,
+              "peak_tasks": 16,
+              "reserved_bytes": 0,
+              "stopped": false,
+              "workers": 16
+            },
+            "worker_cpu_seconds": 2383.0442572429997
+          },
+          "native_stream_stocks": 2164,
+          "heavy_stock": 10.971229095000002,
+          "other_stock_cpu": 2372.0730281479996
+        }
+      },
+      "guards": {
+        "held-out-20241031-audited-d8c4fd242": {
+          "key": "usage/wenjie/outputs/sirui/algobench/reports/guard/cpp-sse-held-out-20241031-audited-d8c4fd242-run_20261123T081132Z_c80039bd3bf54f49a7c635837623668a.json",
+          "sha256": "34c497e7484220dd95241fc63a7f885a51be62c05f085b70a59d4823a3f731c2",
+          "revision": "d8c4fd24234aabccf88e7571b35851b0bfa71782",
+          "measurement": {
+            "average_effective_cores": 10.865226474013326,
+            "cpu_system_seconds": 92.383692,
+            "cpu_throttled_seconds": 0.369286,
+            "cpu_usage_seconds": 2740.229316,
+            "cpu_user_seconds": 2647.845625,
+            "io_read_bytes": 5554176,
+            "io_read_operations": 1409251,
+            "io_write_bytes": 74285056,
+            "io_write_operations": 1053778,
+            "memory_current_end_bytes": 62611456,
+            "memory_peak_bytes": 38201622528,
+            "swap_peak_bytes": 0,
+            "wall_seconds": 252.2017670366913
+          }
+        },
+        "sse-holdout-native-levels-01a2090a-r01": {
+          "key": "usage/wenjie/outputs/sirui/algobench/reports/guard/sse-holdout-native-levels-01a2090a-r01-run_20261123T231455Z_dcb110bce9124241ba04917ac0351420.json",
+          "sha256": "45b32ab45f3f2b29845da339826180bc3e5469a69954bfa2fd45805e1b9b2679",
+          "revision": "58d934e60ad44162921e26044b2d2da35669698f",
+          "measurement": {
+            "average_effective_cores": 11.376138535488089,
+            "cpu_system_seconds": 137.772748,
+            "cpu_throttled_seconds": 0.239212,
+            "cpu_usage_seconds": 2503.214261,
+            "cpu_user_seconds": 2365.441513,
+            "io_read_bytes": 0,
+            "io_read_operations": 988604,
+            "io_write_bytes": 74268672,
+            "io_write_operations": 584714,
+            "memory_current_end_bytes": 70070272,
+            "memory_peak_bytes": 37420982272,
+            "swap_peak_bytes": 0,
+            "wall_seconds": 220.0407680682838
+          }
+        }
+      },
+      "passed": true
+    }
+  ]
+}
