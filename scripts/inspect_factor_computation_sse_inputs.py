@@ -27,12 +27,13 @@ from _open5m_t1_storage import local_bytes
 REPO = Path(__file__).resolve().parents[1]
 CONTROL = Path('/home/wenjie/.local/state/sirui/sse-public340-calibration-20261026/h1-inventory')
 OUTPUT = Path('/home/wenjie/hdd-store/outputs/sirui/sse-public340-calibration-20261026/h1-inventory')
+LEGACY_SSE_CALIBRATION_PREFIX = 'outputs/sirui/sse-public340-calibration-20261026/'
 
 
 def storage_inventory(objects, *, task_budget=16*1024**2, hot_path=None, hot_budget=64*1024**2,
                       control_budget=8*1024**2, control_within_h2=False, inventory_prefix=None):
     prefixes = ('outputs/sirui/system-disk-archive/2026-10-26/h0-ide-rollback-r01/',
-                'outputs/sirui/sse-public340-calibration-20261026/')
+                LEGACY_SSE_CALIBRATION_PREFIX)
     measured = {}
     for prefix in prefixes:
         if inventory_prefix is not None:

@@ -7,7 +7,7 @@ from tempfile import TemporaryDirectory
 from _open5m_t1_storage import local_bytes
 from cleanup_s3_retired_trials import client
 from cleanup_wangly_s3 import tree_inventory
-from inspect_factor_computation_sse_inputs import storage_inventory
+from inspect_factor_computation_sse_inputs import LEGACY_SSE_CALIBRATION_PREFIX, storage_inventory
 from _storage_reads import storage_read
 from _system_storage_policy import SYSTEM_FREE_RESERVE_BYTES
 
@@ -26,13 +26,16 @@ STRUCTURAL_COMPARISON_BYTES = 2 * 5 * STRUCTURAL_DAY_BYTES
 
 
 def bounded_directory_inventory(objects, prefix, hot_root):
+    # The retained SSE calibration has 601 daily directories in addition to its control objects.
+    max_pages = 1024 if prefix == LEGACY_SSE_CALIBRATION_PREFIX else 512
     hot_root.mkdir(parents=True, exist_ok=True)
     with TemporaryDirectory(prefix='capacity-inventory-', dir=hot_root) as out:
         with ThreadPoolExecutor(max_workers=4) as executor:
-            summary = tree_inventory(objects, prefix, out, max_pages=512, seconds=180,
+            summary = tree_inventory(objects, prefix, out, max_pages=max_pages, seconds=180,
                 page_size=100, page_executor=executor)
         if not summary['complete'] or summary['objects'] > 8000:
-            status = {name: summary.get(name) for name in ('pages', 'objects', 'pending', 'error')}
+            status = {name: summary.get(name) for name in ('pages', 'objects', 'error')}
+            status['pending_directories'] = len(summary.get('pending', ()))
             raise ValueError(f'Benchmark directory inventory incomplete or outside its budget: {prefix} {status}')
         sizes = [row['bytes'] for page in Path(out).glob('page-*.json')
                  for row in json.loads(page.read_bytes())['rows']]

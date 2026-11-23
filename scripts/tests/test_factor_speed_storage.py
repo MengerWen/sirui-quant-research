@@ -75,3 +75,24 @@ def test_transient_inventory_read_retries_without_changing_the_accounting(monkey
     result=storage.benchmark_storage(storage.HOT_ROOT/'case')
     assert result['admitted'] and result['persistent_bytes']==100
     assert calls==['inventory','inventory','page','page']
+
+
+def test_shenzhen_admission_counts_all_601_legacy_shanghai_directories(tmp_path):
+    prefix = storage.LEGACY_SSE_CALIBRATION_PREFIX
+    phases = prefix + 'phases/'
+    dates = [f'{phases}{day:03}/' for day in range(601)]
+
+    def page(current, *, delimiter, token, **kwargs):
+        assert delimiter == '/'
+        if current == prefix:
+            return dict(rows=[], children=[phases], complete=True)
+        if current == phases:
+            start = int(token or 0)
+            stop = start + 100
+            return dict(rows=[], children=dates[start:stop], complete=stop >= len(dates),
+                        next_token=str(stop))
+        assert current in dates
+        return dict(rows=[dict(key=current + 'receipt.json', bytes=13)], children=[], complete=True)
+
+    objects = SimpleNamespace(page=page)
+    assert storage.bounded_directory_inventory(objects, prefix, tmp_path) == dict(bytes=7813, objects=601)
