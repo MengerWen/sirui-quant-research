@@ -127,8 +127,13 @@ def bbo_range_query(roots, lower, upper, left, right, first_group, last_group, m
 def f40_linear_features(starts, stops, episode, order, count, sequence, price, quantity, order_id,
         end_sequence, episode_price, consumed, timestamp, end_timestamp, raw_units,
         event_limit, price_limit, envelope_price, ratio_upper, ratio_lower,
-        theta_wall, theta_event, theta_price, theta_qty, best_only, score_floor):
-    native = current_native_library()
+        theta_wall, theta_event, theta_price, theta_qty, best_only, score_floor, *, ordered_assignment=None):
+    if ordered_assignment is None:
+        native = current_native_library()
+        kernel = native.library.pair_f40_linear_features
+    else:
+        native = ordered_assignment
+        kernel = native.library.pair_f40_ordered_linear_features
     integers = [_array(value, np.int64) for value in (starts, stops, end_sequence, timestamp, end_timestamp)]
     floating = [_array(value, np.float64) for value in (sequence, price, quantity, order_id, episode_price, consumed)]
     parameters = np.asarray((raw_units, event_limit, price_limit, envelope_price, ratio_upper, ratio_lower,
@@ -136,7 +141,7 @@ def f40_linear_features(starts, stops, episode, order, count, sequence, price, q
     ep, op, base, ratios, counts = (np.empty(count, np.int64), np.empty(count, np.int64),
         np.empty(count), np.empty(count), np.empty(2, np.int64))
     _workspace((*integers, *floating, parameters, ep, op, base, ratios))
-    native.check(native.library.pair_f40_linear_features(episode, order, count,
+    native.check(kernel(episode, order, count,
         _pointers(integers), _pointers(floating), _pointer(parameters), int(best_only),
         *(_pointer(value) for value in (ep, op, base, ratios, counts))))
     retained, full = map(int, counts)

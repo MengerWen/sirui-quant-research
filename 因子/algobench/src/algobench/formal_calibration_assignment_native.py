@@ -65,12 +65,19 @@ class CalibrationAssignmentLibrary:
             mixed = self.library.pair_sparse_assignment_borrowed64_32
             mixed.argtypes = self.library.pair_sparse_assignment_borrowed64.argtypes
             mixed.restype = ct.c_int
+            ordered = self.library.pair_f40_ordered_linear_features
+            ordered.argtypes = [ct.c_int64] * 3 + [ct.c_void_p] * 3 + [ct.c_int64] + [ct.c_void_p] * 5
+            ordered.restype = ct.c_int
 
         self.library.calibration_observe_edges.argtypes = [
             ct.c_int64, ct.c_int64, ct.c_int64, ct.c_int, *([ct.c_void_p] * 10)]
         self.library.calibration_observe_edges.restype = ct.c_int
         self.library.calibration_fill_edges.argtypes = [ct.c_int64] * 5 + [ct.c_int] * 3 + [ct.c_void_p] * 9
         self.library.calibration_fill_edges.restype = ct.c_int
+
+    def check(self, code):
+        if code:
+            raise RuntimeError(self.library.pair_engine_error().decode("utf-8"))
 
     def fill_edges(self, rows, columns, values, row_map, column_map, cursors, ends, indices, weights):
         integer_types = (np.int32, np.int64)

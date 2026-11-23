@@ -1,6 +1,6 @@
 """按原顺序分块准备完整 F40 候选，保留 NumPy 的最终权重运算。"""
 import numpy as np
-from functools import lru_cache
+from functools import lru_cache, partial
 
 try:
     from numba import njit
@@ -113,11 +113,21 @@ def linear_candidate_blocks(starts, stops, index, end_sequence, episode_price, c
         end_timestamp, raw_units, parameters, envelope, *, max_pairs, best_only=False, score_floor=-np.inf):
     from .formal_pair_native import current_pair_native_execution
     settings = current_pair_native_execution()
+    counts = stops - starts
     features = _linear_features
     if settings.enabled and settings.production_algorithms:
         from .formal_pair_native_batch import f40_linear_features
         features = f40_linear_features
-    counts = stops - starts
+    elif not best_only:
+        from .formal_calibration_assignment_native import current_calibration_assignment
+        native = current_calibration_assignment()
+        if native is not None and native.shared_f40 and np.any(counts >= 64):
+            sequence = index["sequence"]
+            workspace = 8 * (6 * len(starts) + 5 * len(sequence) + 11 + 4 * max_pairs)
+            if (workspace <= settings.maximum_workspace_bytes and np.isfinite(sequence).all()
+                    and np.all(sequence[:-1] <= sequence[1:])):
+                from .formal_pair_native_batch import f40_linear_features
+                features = partial(f40_linear_features, ordered_assignment=native)
     cumulative = np.cumsum(counts, dtype=np.int64)
     total = int(cumulative[-1]) if len(cumulative) else 0
     for begin in range(0, total, max_pairs):

@@ -15,6 +15,39 @@ def native():
     return load_calibration_assignment(path)
 
 
+def test_ordered_f40_features_preserve_every_tile_and_rounded_boundary(native, monkeypatch):
+    from algobench import formal_calibration_assignment_native as assignment
+    from algobench import formal_f40_candidates as candidates
+    from algobench.formal_structural_calibration import StructuralCalibrationParameters
+
+    if not native.shared_f40:
+        pytest.skip("requires the shared F40 assignment build")
+    rng = np.random.default_rng(4300)
+    size = 503
+    offset = 2**53
+    sequences = offset + 2. * (np.arange(size) // 2)
+    index = dict(sequence=sequences, price=rng.uniform(90., 110., size),
+                 quantity=rng.uniform(1., 200., size), order_id=np.arange(size, dtype=float),
+                 timestamp_ns=np.arange(size, dtype=np.int64) * 10_043)
+    index["quantity"][70] = np.inf
+    starts = np.array([0, 2, 1, 38, 140, 301, 402], np.int64)
+    stops = np.array([250, 24, 390, 296, 310, 402, 476], np.int64)
+    end_sequences = offset + np.array([133, 1, 256, 297, 80, 380, 480], np.int64)
+    parameters = StructuralCalibrationParameters(f40_search_event_gap=24, f40_price_upper_ticks=30.)
+    args = (starts, stops, index, end_sequences, np.full(len(starts), 100.), np.full(len(starts), 100.),
+            np.zeros(len(starts), np.int64), 1., parameters, (np.inf, np.inf, 0.))
+    expected = list(candidates.linear_candidate_blocks(*args, max_pairs=157))
+    assert len(expected) > 2 and any(batch[3] for batch in expected)
+    monkeypatch.setattr(assignment, "load_calibration_assignment", lambda _: native)
+    monkeypatch.setattr(candidates, "_linear_features", lambda *args: pytest.fail("ordered native cursor bypassed"))
+    with assignment.calibration_assignment_execution("ordered-native-fixture"):
+        actual = list(candidates.linear_candidate_blocks(*args, max_pairs=157))
+    for candidate, reference in zip(actual, expected, strict=True):
+        assert candidate[3] == reference[3]
+        for left, right in zip(candidate[:3], reference[:3], strict=True):
+            np.testing.assert_array_equal(left.view(np.uint64), right.view(np.uint64))
+
+
 @pytest.mark.parametrize("source", [np.int32, np.int64])
 @pytest.mark.parametrize("offset,column", [(np.int32, np.int32), (np.int64, np.int32), (np.int64, np.int64)])
 def test_scatter_replays_row_runs_across_batches_and_index_widths(native, source, offset, column):

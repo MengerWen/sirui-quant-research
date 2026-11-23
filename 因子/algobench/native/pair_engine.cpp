@@ -4066,7 +4066,7 @@ void scan_f40_finite_vectors(std::int64_t episode, std::int64_t& order, std::int
 }
 #endif
 
-template<bool FiniteColumns>
+template<bool FiniteColumns, bool OrderedSequence = false>
 int f40_linear_features(std::int64_t episode, std::int64_t order, std::int64_t count,
                              const std::int64_t* const* integers, const double* const* values,
                              const double* p, std::int64_t best_only, std::int64_t* episodes,
@@ -4084,8 +4084,9 @@ int f40_linear_features(std::int64_t episode, std::int64_t order, std::int64_t c
                 ++episode;
                 order = integers[0][episode];
             }
-            const auto end = order + std::min(count, integers[1][episode] - order);
-            count -= end - order;
+            const auto tile_end = order + std::min(count, integers[1][episode] - order);
+            count -= tile_end - order;
+            auto end = tile_end;
             const auto price = values[4][episode];
             const auto consumed = values[5][episode];
             if (!std::isfinite(consumed) || consumed <= 0 || (!FiniteColumns && !std::isfinite(price))) {
@@ -4094,6 +4095,18 @@ int f40_linear_features(std::int64_t episode, std::int64_t order, std::int64_t c
             }
             const auto sequence = static_cast<double>(integers[2][episode]);
             const auto timestamp = integers[4][episode];
+            if constexpr (OrderedSequence) {
+                // Keep the original tile budget so the accepted features reach
+                // NumPy in exactly the same batches after clipping the window.
+                const auto* axis = values[0];
+                if (end - order >= 64) {
+                    const auto* first = std::upper_bound(axis + order, axis + end, sequence);
+                    const auto* last = std::partition_point(first, axis + end,
+                        [&](double candidate) { return candidate - sequence <= p[1]; });
+                    order = first - axis;
+                    end = last - axis;
+                }
+            }
             constexpr auto infinity = std::numeric_limits<double>::infinity();
             double minimum_quantity = -infinity, maximum_quantity = infinity;
             if constexpr (FiniteColumns) {
@@ -4145,6 +4158,7 @@ int f40_linear_features(std::int64_t episode, std::int64_t order, std::int64_t c
                     }
                 }
             }
+            if constexpr (OrderedSequence) order = tile_end;
         }
         counts[0] = retained; counts[1] = full_count;
     });
@@ -4159,6 +4173,13 @@ int pair_f40_linear_features(std::int64_t episode, std::int64_t order, std::int6
                              std::int64_t* orders, double* bases, double* ratios,
                              std::int64_t* counts) noexcept {
     return f40_linear_features<false>(episode, order, count, integers, values, p, best_only,
+        episodes, orders, bases, ratios, counts);
+}
+
+int pair_f40_ordered_linear_features(std::int64_t episode, std::int64_t order, std::int64_t count,
+    const std::int64_t* const* integers, const double* const* values, const double* p, std::int64_t best_only,
+    std::int64_t* episodes, std::int64_t* orders, double* bases, double* ratios, std::int64_t* counts) noexcept {
+    return f40_linear_features<false, true>(episode, order, count, integers, values, p, best_only,
         episodes, orders, bases, ratios, counts);
 }
 
