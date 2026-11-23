@@ -1228,9 +1228,19 @@ double transform_score(const TransformSpec& p, const CandidateRow& row, double s
     throw std::invalid_argument("unknown native pair transform kind");
 }
 
-double response_saturation(double evidence, double scale) {
+double response_saturation(double evidence, double scale, const NumpyLoop* exp = nullptr) {
     if (evidence == 0.0 && scale > 0.0) return 0.0;
-    return 1.0 - std::exp(-evidence / scale);
+    double kernel = -evidence / scale;
+    if (exp) numpy_unary(*exp, std::span(&kernel, 1));
+    else kernel = std::exp(kernel);
+    return 1.0 - kernel;
+}
+
+double bbo_price_amplitude(double directed, double scale, const NumpyLoop* expm1) {
+    double kernel = -std::max(directed, 0.0)/scale;
+    if (expm1) numpy_unary(*expm1, std::span(&kernel, 1));
+    else kernel = std::expm1(kernel);
+    return -kernel;
 }
 
 struct ResponseProfile {
@@ -1242,14 +1252,15 @@ struct ResponseProfile {
 static_assert(sizeof(ResponseProfile) == 128);
 struct ActionProfile { double values[3]; };
 
-ActionProfile response_profile(const ResponseProfile& p, const PairResponseInput& row, const CandidateStock& stock, bool bbo = false) {
+ActionProfile response_profile(const ResponseProfile& p, const PairResponseInput& row, const CandidateStock& stock,
+                               bool bbo = false, const NumpyLoop* expm1 = nullptr, const NumpyLoop* action_exp = nullptr) {
     const auto directed = row.directed_price, old = stock.floating[10][row.cancel], next = stock.floating[0][row.replacement];
     const auto quantity_evidence = [](double a, double b) {
         return std::isfinite(a) && a > 0 && std::isfinite(b) && b >= 0 ? std::max(a-b, 0.0)/a : 0.0;
     };
     const auto aggressive = std::isfinite(directed) ? std::max(directed, 0.0) : 0.0;
     const auto retreat = std::isfinite(directed) ? std::max(-directed, 0.0) : 0.0;
-    ActionProfile result{{bbo ? -std::expm1(-std::max(directed, 0.0)/p.price) : response_saturation(aggressive, p.price),
+    ActionProfile result{{bbo ? bbo_price_amplitude(directed, p.price, expm1) : response_saturation(aggressive, p.price),
         std::max(response_saturation(retreat, p.price), response_saturation(quantity_evidence(old, next), p.quantity)),
         bbo ? 0.0 : response_saturation(quantity_evidence(p.cancel_ahead[row.cancel], p.new_ahead[row.replacement]), p.queue)}};
     if (p.public_mode && p.pure[row.replacement]) {
@@ -1260,14 +1271,10 @@ ActionProfile response_profile(const ResponseProfile& p, const PairResponseInput
         if (p.public_mode == 2 || p.public_mode == 4) {
             const auto directed_gap = p.side_sign[row.replacement]*(p.opponent[row.replacement]-p.old_price[row.cancel]);
             const auto gap = std::isnan(directed_gap) ? missing : std::max(directed_gap, 0.0);
-            result.values[0] = std::clamp(response_saturation(gap, p.raw_tick*p.marketability), 0.0, 1.0);
+            result.values[0] = std::clamp(response_saturation(gap, p.raw_tick*p.marketability, action_exp), 0.0, 1.0);
         }
     }
     return result;
-}
-
-ActionProfile response_profile(const ResponseProfile& p, const CandidateRow& row, const CandidateStock& stock, bool bbo = false) {
-    return response_profile(p, response_input(row), stock, bbo);
 }
 
 struct ResponseSpec {
@@ -1370,18 +1377,23 @@ struct BboSpec {
 };
 static_assert(sizeof(BboSpec) == 192);
 struct BboPlanConfig { std::int64_t count; const BboSpec* specs; };
+struct BboMath {
+    const NumpyLoop* window_exp = nullptr;
+    const NumpyLoop* action_exp = nullptr;
+    const NumpyLoop* action_expm1 = nullptr;
+};
 struct BboWindowRow { std::int64_t event; double weight; std::int64_t kind; };
 static_assert(sizeof(BboWindowRow) == 24);
 
 struct BboGeometry {
     BboSpec p;
-    const NumpyLoop* exact_exp;
+    BboMath math;
     std::int64_t old = -1, timestamp = 0, sequence = 0, generation = 0, left = 0, right = 0;
     std::vector<BboWindowRow> window;
     std::int64_t positive[2] = {0, 0}, traversals = 0, hits = 0;
     double minimum[2] = {0, 0};
     bool cached = false;
-    BboGeometry(const BboSpec& spec, const NumpyLoop* exp) : p(spec), exact_exp(exp) {}
+    BboGeometry(const BboSpec& spec, BboMath loops) : p(spec), math(loops) {}
     std::int64_t retained() const { return sizeof(BboGeometry)+window.capacity()*sizeof(BboWindowRow); }
     std::pair<bool, double> exponent(std::int64_t event, bool buy) const {
         return bbo_response_exponent(buy, p.own, p.old_price[old], p.submit_sequences[old],
@@ -1392,7 +1404,7 @@ struct BboGeometry {
     std::pair<bool, double> weight(std::int64_t event, bool buy) const {
         auto [eligible, value] = exponent(event, buy);
         if (!eligible) return {false, 0.};
-        if (exact_exp) numpy_unary(*exact_exp, std::span(&value, 1));
+        if (math.window_exp) numpy_unary(*math.window_exp, std::span(&value, 1));
         else value = std::exp(value);
         return {true, p.strength[event]*value};
     }
@@ -1415,11 +1427,11 @@ struct BboGeometry {
         }
         std::fill_n(positive, 2, 0);
         std::fill_n(minimum, 2, std::numeric_limits<double>::infinity());
-        if (exact_exp) {
+        if (math.window_exp) {
             std::array<double, 256> inputs;
             std::size_t count = 0;
             auto flush = [&] {
-                numpy_unary(*exact_exp, std::span(inputs).first(count));
+                numpy_unary(*math.window_exp, std::span(inputs).first(count));
                 auto first = window.size()-count;
                 for (std::size_t i = 0; i < count; ++i) {
                     auto& row = window[first+i];
@@ -1488,7 +1500,8 @@ struct BboState {
         const auto old = stock.integer[4][row.cancel];
         if (!(std::isfinite(components.score) && components.score > 0 && p.is_limit[old] && p.old_price[old] > 0)
             || p.submit_timestamps[old] == std::numeric_limits<std::int64_t>::min()) return;
-        const auto profile = response_profile(*p.profile, row, stock, true);
+        const auto profile = response_profile(*p.profile, response_input(row), stock, true,
+            geometry.math.action_expm1, geometry.math.action_exp);
         const double amplitude[2] = {std::clamp(components.score*profile.values[0], 0.0, 1.0),
             std::clamp(components.score*profile.values[1], 0.0, 1.0)};
         if (!(amplitude[0] > 0 || amplitude[1] > 0)) return;
@@ -1656,7 +1669,7 @@ struct NativePairPlan {
         for (const auto& burst : bursts) result += burst.retained();
         return result;
     }
-    void bind_bbo(const BboPlanConfig& config, std::int64_t budget, const NumpyLoop* exact_exp = nullptr) {
+    void bind_bbo(const BboPlanConfig& config, std::int64_t budget, BboMath math = {}) {
         if (!bbos.empty() || local.cursor.cancel || local.cursor.offset || config.count < 0)
             throw std::invalid_argument("native BBO binding requires an unconsumed pair plan");
         auto required = static_cast<__int128>(retained())+static_cast<__int128>(config.count)
@@ -1668,7 +1681,7 @@ struct NativePairPlan {
                 || !(std::isfinite(p.wall) && p.wall > 0 && std::isfinite(p.event_scale) && p.event_scale > 0
                     && std::isfinite(p.power) && p.power > 0 && std::isfinite(p.penalty) && p.penalty >= 0))
                 throw std::invalid_argument("invalid native BBO specification");
-            if (exact_exp && (p.power != 1. || !exact_exp->loop || exact_exp->requires_pyapi))
+            if (math.window_exp && p.power != 1.)
                 throw std::invalid_argument("exact native BBO exponential requires a linear kernel and a GIL-free loop");
             required += static_cast<__int128>(p.events)*16;
         }
@@ -1678,7 +1691,7 @@ struct NativePairPlan {
         bbos.reserve(config.count);
         for (std::int64_t i = 0; i < config.count; ++i) {
             const auto& p = config.specs[i];
-            if (!bbo_geometries[p.geometry]) bbo_geometries[p.geometry] = std::make_unique<BboGeometry>(p, exact_exp);
+            if (!bbo_geometries[p.geometry]) bbo_geometries[p.geometry] = std::make_unique<BboGeometry>(p, math);
             auto state = std::make_unique<BboState>(p, *bbo_geometries[p.geometry]);
             state->graph.admit = [this](std::int64_t extra) {
                 if (extra < 0 || static_cast<__int128>(retained())+extra > bbo_budget)
@@ -2003,7 +2016,7 @@ struct PairPartition {
             std::vector<BboSpec> specs;
             for (const auto& state : source.bbos) specs.push_back(state->p);
             const BboPlanConfig config{static_cast<std::int64_t>(specs.size()),specs.data()};
-            plan->bind_bbo(config,budget,source.bbos.front()->geometry.exact_exp);
+            plan->bind_bbo(config,budget,source.bbos.front()->geometry.math);
         }
         if (source.local.cursor.audit) {
             const auto& original = *source.local.cursor.audit;
@@ -3156,11 +3169,14 @@ int pair_plan_bind_bbo(void* handle, const BboPlanConfig* config, std::int64_t b
     return checked([&] { static_cast<NativePairPlan*>(handle)->bind_bbo(*config, budget); });
 }
 
-int pair_plan_bind_bbo_exact_exp(void* handle, const BboPlanConfig* config, std::int64_t budget,
-                               const NumpyLoop* exp) noexcept {
+int pair_plan_bind_bbo_frozen_math(void* handle, const BboPlanConfig* config, std::int64_t budget,
+                                 const NumpyLoop* window_exp, const NumpyLoop* action_exp,
+                                 const NumpyLoop* action_expm1) noexcept {
     return checked([&] {
-        if (!exp) throw std::invalid_argument("exact BBO exponential loop is missing");
-        static_cast<NativePairPlan*>(handle)->bind_bbo(*config, budget, exp);
+        for (const auto* loop : {window_exp, action_exp, action_expm1})
+            if (loop && (!loop->loop || loop->requires_pyapi))
+                throw std::invalid_argument("exact BBO arithmetic requires GIL-free float64 loops");
+        static_cast<NativePairPlan*>(handle)->bind_bbo(*config, budget, {window_exp, action_exp, action_expm1});
     });
 }
 

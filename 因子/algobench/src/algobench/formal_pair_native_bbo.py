@@ -9,16 +9,16 @@ from .formal_pair_native import _I, _P, _pointer, current_pair_native_execution
 from .formal_pair_native_response import prepare_native_response_profiles
 
 
-_EXACT_EXP = ContextVar('frozen_bbo_exponential', default=False)
+_FROZEN_MATH = ContextVar('frozen_bbo_math', default=(False, False))
 
 
 @contextmanager
-def frozen_bbo_exponential(enabled):
-    token = _EXACT_EXP.set(enabled)
+def frozen_bbo_math(*, window_exp=False, action_amplitudes=False):
+    token = _FROZEN_MATH.set((window_exp, action_amplitudes))
     try:
         yield
     finally:
-        _EXACT_EXP.reset(token)
+        _FROZEN_MATH.reset(token)
 
 
 class _Spec(ct.Structure):
@@ -42,11 +42,14 @@ class NativeBboBundle:
         if len(self.specs) != len(self.collectors):
             raise ValueError('native BBO specs and collectors differ in length')
         self._keep, self._profiles = [], []
-        self.exact_exp, self._math_capsules = None, ()
-        if _EXACT_EXP.get():
+        self.math_loops, self._math_capsules = None, ()
+        window_exp, action_amplitudes = _FROZEN_MATH.get()
+        if window_exp or action_amplitudes:
             from .formal_pair_native_batch import numpy_math_loops
-            loops, self._math_capsules = numpy_math_loops()
-            self.exact_exp = loops[0]
+            loops, self._math_capsules = numpy_math_loops(include_expm1=action_amplitudes)
+            self.math_loops = (loops[0] if window_exp else None,
+                               loops[0] if action_amplitudes else None,
+                               loops[4] if action_amplitudes else None)
         geometry_keys = [(id(c.inputs._lifecycle_source), id(c.inputs._action_prestate), c.own,
             c.params.theta_wall_seconds, c.params.theta_events, c.params.p) for c in self.collectors]
         geometries = tuple(dict.fromkeys(geometry_keys))
@@ -112,5 +115,5 @@ class NativeBboBundle:
             raise RuntimeError('native BBO bundle is leased to a reducer')
         self._keep.clear()
         self._profiles.clear()
-        self.exact_exp, self._math_capsules = None, ()
+        self.math_loops, self._math_capsules = None, ()
         self._closed = True

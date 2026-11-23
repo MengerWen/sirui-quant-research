@@ -360,9 +360,9 @@ class NativePairReducerPlan(NativeLocalReducerPlan):
             for bundle, name in ((self._response_bundle, 'response'), (self._bbo_bundle, 'bbo')):
                 if bundle is None:
                     continue
-                if name == 'bbo' and bundle.exact_exp is not None:
-                    self.native.check(self.native.library.pair_plan_bind_bbo_exact_exp(
-                        self._handle, ct.byref(bundle.config), budget, bundle.exact_exp))
+                if name == 'bbo' and bundle.math_loops is not None:
+                    self.native.check(self.native.library.pair_plan_bind_bbo_frozen_math(
+                        self._handle, ct.byref(bundle.config), budget, *bundle.math_loops))
                 else:
                     self.native.check(getattr(self.native.library, 'pair_plan_bind_'+name)(self._handle,
                         ct.byref(bundle.config), budget))

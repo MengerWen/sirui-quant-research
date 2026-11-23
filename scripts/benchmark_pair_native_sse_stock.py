@@ -104,7 +104,7 @@ def run(args,settings,*,context_consumer=None):
     from algobench.artifact_io import ObjectPublication
     from algobench.formal_sse_calibration import collect_kernels,collect_structural,kernel_config
     from algobench.formal_sse_inputs import FIELDS
-    from algobench.formal_pair_native_bbo import frozen_bbo_exponential
+    from algobench.formal_pair_native_bbo import frozen_bbo_math
     from algobench.formal_pair_native_stock import frozen_score_math
     from algobench.formal_price_units import resolve_quote_tick_metadata
     from algobench.sse_channel_sequence import ChannelSequenceIndex,EQUITY_CLOCK
@@ -193,6 +193,10 @@ def run(args,settings,*,context_consumer=None):
             modes = (*modes, 'native_exact_bbo')
         if stage == 'structural' and getattr(args, 'exact_fused_scores', False):
             modes = (*modes, 'native_exact_scores')
+        if stage == 'structural' and getattr(args, 'exact_bbo_amplitudes', False):
+            modes = (*modes, 'native_exact_action')
+            if getattr(args, 'exact_fused_scores', False) and getattr(args, 'exact_bbo_exponential', False):
+                modes = (*modes, 'native_frozen_math')
         for mode in modes:
             print(json.dumps(dict(phase=stage,mode=mode,date=args.date,code=args.code)),flush=True)
             if mode == 'native_batch':
@@ -215,7 +219,9 @@ def run(args,settings,*,context_consumer=None):
                 traces[mode] = dict(candidates={}, events={})
                 scope = capture_structural_scores(traces[mode])
             with pair_native_execution(active),capture_pair_stream(capture_graphs=False) as calls,scope, \
-                    frozen_bbo_exponential(mode == 'native_exact_bbo'),frozen_score_math(mode == 'native_exact_scores'):
+                    frozen_bbo_math(window_exp=mode in ('native_exact_bbo', 'native_frozen_math'),
+                        action_amplitudes=mode in ('native_exact_action', 'native_frozen_math')), \
+                    frozen_score_math(mode in ('native_exact_scores', 'native_frozen_math')):
                 output,timing = measured(collect)
             if len(calls) != 1: raise ValueError('SSE acceptance requires one complete pair stream')
             rows[mode] = dict(timing=timing,pair_timing=calls[0]['timing'],stats=asdict(calls[0]['result'].stats),
@@ -267,10 +273,11 @@ def main():
     parser.add_argument('--trace-structural-scores',action='store_true')
     parser.add_argument('--exact-bbo-exponential',action='store_true')
     parser.add_argument('--exact-fused-scores',action='store_true')
+    parser.add_argument('--exact-bbo-amplitudes',action='store_true')
     args = parser.parse_args()
     if (args.engineering_source is None) != (args.engineering_sha256 is None):
         parser.error('engineering source and signed hash are required together')
-    if (args.exact_bbo_exponential or args.exact_fused_scores) and not args.trace_structural_scores:
+    if (args.exact_bbo_exponential or args.exact_fused_scores or args.exact_bbo_amplitudes) and not args.trace_structural_scores:
         parser.error('frozen arithmetic comparison requires the structural score trace')
     revision = subprocess.check_output(['git','rev-parse','HEAD'],cwd=ROOT,text=True).strip()
     if revision != args.expected_revision: raise ValueError('SSE acceptance revision differs')

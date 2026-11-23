@@ -21,7 +21,7 @@ class _NumpyLoop(ct.Structure):
 VERIFIED_NUMPY_MATH_VERSION = '2.4.6'
 
 
-def numpy_math_loops():
+def numpy_math_loops(*, include_expm1=False):
     """借用冻结环境的 float64 ufunc，capsule 存活期覆盖整个 C++ 调用。"""
     if np.__version__ != VERIFIED_NUMPY_MATH_VERSION:
         raise RuntimeError('production native math requires the verified NumPy 2.4.6 capsule ABI')
@@ -29,7 +29,10 @@ def numpy_math_loops():
     get_pointer.argtypes = [ct.py_object, ct.c_char_p]
     get_pointer.restype = _P
     capsules, pointers = [], []
-    for operation in (np.exp, np.log, np.sqrt, np.power):
+    operations = (np.exp, np.log, np.sqrt, np.power)
+    if include_expm1:
+        operations = (*operations, np.expm1)
+    for operation in operations:
         dtypes = (np.dtype('float64'),) * (operation.nin + 1)
         resolved, capsule = operation._resolve_dtypes_and_context(dtypes)
         strides = (8, 0, 8) if operation.nin == 2 else (8, 8)

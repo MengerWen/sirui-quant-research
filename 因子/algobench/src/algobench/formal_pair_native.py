@@ -283,9 +283,9 @@ class NativePairLibrary:
         self.library.pair_plan_response_count.restype = _I
         self.library.pair_plan_response_export.argtypes = [_P, _P, _P, _P]
         self.library.pair_plan_bind_bbo.argtypes = [_P, _P, _I]
-        exact_bbo = getattr(self.library, 'pair_plan_bind_bbo_exact_exp', None)
+        exact_bbo = getattr(self.library, 'pair_plan_bind_bbo_frozen_math', None)
         if exact_bbo is not None:
-            exact_bbo.argtypes = [_P, _P, _I, _P]
+            exact_bbo.argtypes = [_P, _P, _I, _P, _P, _P]
             exact_bbo.restype = ct.c_int
         exact_scoring = getattr(self.library, 'pair_plan_bind_exact_score_math', None)
         if exact_scoring is not None:
