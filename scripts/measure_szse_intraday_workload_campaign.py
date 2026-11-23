@@ -38,6 +38,15 @@ def require(condition, message):
         raise ValueError(message)
 
 
+def load_references(path):
+    references = json.loads(path.read_bytes()) if path else {}
+    require(isinstance(references, dict), 'reference manifest must map dates to science SHA-256 digests')
+    for day, digest in references.items():
+        require(date.fromisoformat(day).isoformat() == day and isinstance(digest, str)
+                and re.fullmatch(r'[0-9a-f]{64}', digest), f'{day} invalid reference date or science SHA-256')
+    return references
+
+
 def emit(event, **fields):
     print(json.dumps(dict(event=event, **fields), separators=(',', ':')), flush=True)
 
@@ -228,6 +237,7 @@ def restore(day, run_sha, publication, root):
 def campaign(args):
     start = time.monotonic()
     root, hot, binary_dir = args.output, args.hot, args.binary_dir.resolve()
+    references = load_references(args.references)
     publication = ObjectPublication.for_path(root)
     require(publication is not None, 'campaign requires canonical object storage')
     require(account_sql_limit() == args.account_slots, 'account SQL slot count differs')
@@ -248,7 +258,7 @@ def campaign(args):
     weights = {day: sum(values.values()) for day, values in counts.items()}
     dates = args.days or sorted(picks, key=lambda day: (-weights[day], day))
     require(len(set(dates)) == len(dates) and set(dates) <= picks.keys(), 'requested dates differ')
-    references = json.loads(args.references.read_bytes()) if args.references else {}
+    require(references.keys() <= picks.keys(), 'reference dates outside the frozen calendar')
     run = dict(revision=subprocess.check_output(['git', 'rev-parse', 'HEAD'], text=True).strip(),
                library_sha256=sha256((binary_dir / 'libszse_intraday_counts.so').read_bytes()),
                prepared_mysql_sha256=sha256((binary_dir / 'doris_prepared_mysql').read_bytes()),
@@ -300,7 +310,9 @@ def campaign(args):
                     day = reads.pop(future)
                     raw, receipt = future.result()
                     if day in references:
-                        require(receipt['science_sha256'] == references[day], f'{day} reference science SHA differs')
+                        current = receipt['science_sha256']
+                        expected = references[day]
+                        require(current == expected, f'{day} science SHA {current} differs from reference {expected}')
                     writes[publishing.submit(publish, raw, receipt, publication, root, hot, run_sha)] = day
                     del raw
                 else:
