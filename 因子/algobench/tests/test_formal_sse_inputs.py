@@ -57,6 +57,24 @@ def test_batch_input_identity_preserves_boundary_groups_and_stock_order():
     assert batch_stock_row_identities(dict(reversed(list(frames.items()))),fields)==expected
 
 
+def test_ordered_stock_blocks_keep_each_stocks_identity_without_global_sort(monkeypatch):
+    from algobench import formal_sse_inputs as inputs
+    from algobench.formal_sse_clock_native import clock_build
+
+    if clock_build() is None:
+        pytest.skip('native SSE clock is not installed')
+    a = pd.DataFrame({'seq': [2, 5, 9], 'channel_no': [1, 1, 1],
+                      'code': ['600000.SH'] * 3, 'price': [11., 12., 10.]})
+    b = a.assign(channel_no=2, code='600001.SH')
+    frames = {'600001': b, '600000': a}
+    fields = tuple(a.columns)
+    expected = {code: inputs.stock_row_identity(frame, fields, frame.dtypes.to_dict())
+                for code, frame in frames.items()}
+    monkeypatch.setattr(inputs, '_order_stock_rows',
+                        lambda *_: pytest.fail('ordered stock blocks used global sorting'))
+    assert inputs.batch_stock_row_identities(frames, fields) == expected
+
+
 def test_context_plan_keeps_full_certified_ranges_and_exclusive_cutoff():
     plan=context_plan('2024-10-08')
     assert len(plan.codes)==8000

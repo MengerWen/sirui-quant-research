@@ -11,6 +11,7 @@ ensure_reuse_paths(prefer=True)
 from snapshot.io import TABLE_COLUMNS
 from snapshot.query_plan import QueryPlan, load_raw_day
 from .formal_exactness import frame_exactness_identity,frame_exactness_identities
+from .formal_sse_clock_native import has_strict_sequence
 
 TABLES = ('order', 'trade', 'cancel')
 COMPONENTS = ((600000,605999), (688000,689999))
@@ -110,7 +111,7 @@ def normalized_native_codes(values):
     return pd.Series(codes[positions],index=values.index)
 
 
-def normalized_stock_rows(frame, fields, dtypes):
+def _normalized_stock_fields(frame, fields, dtypes):
     if not set(fields).issubset(frame.columns):
         raise ValueError('SSE raw source is missing certified fields')
     result = frame.loc[:,list(fields)].copy()
@@ -127,8 +128,16 @@ def normalized_stock_rows(frame, fields, dtypes):
             if not (numeric.eq(converted) | (numeric.isna() & converted.isna())).all():
                 raise ValueError('SSE dtype normalization changed a numeric value')
         result[name] = converted
-    keys=[fields[0]] if fields and result[fields[0]].is_unique else list(fields)
-    return result.sort_values(keys, kind='stable', na_position='last').reset_index(drop=True)
+    return result
+
+
+def _order_stock_rows(frame, fields):
+    keys = [fields[0]] if fields and frame[fields[0]].is_unique else list(fields)
+    return frame.sort_values(keys, kind='stable', na_position='last').reset_index(drop=True)
+
+
+def normalized_stock_rows(frame, fields, dtypes):
+    return _order_stock_rows(_normalized_stock_fields(frame, fields, dtypes), fields)
 
 
 def stock_row_identity(frame, fields, dtypes):
@@ -156,7 +165,21 @@ def _batch_identity_group(frames,fields):
     if len(schemas)!=1:
         return {code:stock_row_identity(frame,fields,frame.dtypes.to_dict()) for code,frame in frames.items()}
     source=pd.concat(list(frames.values()),ignore_index=True)
-    normalized=normalized_stock_rows(source,fields,source.dtypes.to_dict())
+    normalized = _normalized_stock_fields(source, fields, source.dtypes.to_dict())
+    if fields and fields[0] == 'seq' and normalized.seq.dtype == np.dtype('int64'):
+        sequences = normalized.seq.to_numpy()
+        codes = normalized.code.to_numpy()
+        positions = {}
+        start = 0
+        for code, frame in frames.items():
+            stop = start + len(frame)
+            if not np.all(codes[start:stop] == code) or not has_strict_sequence(sequences[start:stop]):
+                break
+            positions[code] = np.arange(start, stop, dtype=np.int64)
+            start = stop
+        if len(positions) == len(frames):
+            return frame_exactness_identities(normalized, {code:fields for code in frames}, row_positions=positions)
+    normalized = _order_stock_rows(normalized, fields)
     positions={str(code):indices for code,indices in normalized.groupby('code',sort=False,dropna=False).indices.items()}
     if set(positions)!=set(frames) or any(len(positions[code])!=len(frame) for code,frame in frames.items()):
         return {code:stock_row_identity(frame,fields,frame.dtypes.to_dict()) for code,frame in frames.items()}
