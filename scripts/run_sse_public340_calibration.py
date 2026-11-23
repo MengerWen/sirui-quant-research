@@ -528,13 +528,20 @@ def measured_stock_worker(code):
         return dict(code=code,status='error',error='earlier stock-day failure stopped this in-flight day')
     start, cpu = active_monotonic(), time.process_time()
     from algobench.formal_pair_native import PairNativeExecution,pair_native_execution
+    from algobench.formal_pair_native_bbo import frozen_bbo_math
+    from algobench.formal_pair_native_stock import frozen_score_math
     from algobench.formal_calibration_priority_native import calibration_priority_execution
     from algobench.formal_sse_pair_dispatch import sse_pair_dispatch_execution
     from algobench.formal_exactness_native import exact_object_execution
     from algobench.formal_sse_event_order_native import sse_event_order_execution
     options=STATE.get('pair_native_options')
     settings=PairNativeExecution(**options,ledger=STATE.get('resource_ledger')) if options else PairNativeExecution()
-    with pair_native_execution(settings), calibration_priority_execution(STATE.get('priority_build')), exact_object_execution(STATE.get('exact_object_build')), sse_event_order_execution(STATE.get('event_order_build')), sse_pair_dispatch_execution(STATE.get('pair_dispatch'),ledger=STATE.get('resource_ledger')) as routes:
+    frozen_math = STATE.get('frozen_structural_pair_math', False)
+    with pair_native_execution(settings), frozen_score_math(frozen_math), \
+            frozen_bbo_math(window_exp=frozen_math, action_amplitudes=frozen_math), \
+            calibration_priority_execution(STATE.get('priority_build')), exact_object_execution(STATE.get('exact_object_build')), \
+            sse_event_order_execution(STATE.get('event_order_build')), \
+            sse_pair_dispatch_execution(STATE.get('pair_dispatch'),ledger=STATE.get('resource_ledger')) as routes:
         row = profile_worker_call('stock',stock_worker,code)
     if STATE.get('pair_dispatch') is not None:
         row['pair_dispatch']=routes
@@ -619,7 +626,8 @@ class Calibration:
 
     def native_options(self, *, f40=False):
         manifest=getattr(self.a,'pair_native_build',None)
-        if manifest is None:
+        structural_only = getattr(self.a, 'frozen_structural_pair_math', False)
+        if manifest is None or structural_only and f40:
             return None
         return dict(enabled=True,fused_stock=True,build_manifest=str(manifest),
             threads=1 if f40 else self.a.pair_native_threads,
@@ -634,7 +642,9 @@ class Calibration:
         from algobench.formal_pair_native import PairNativeExecution,pair_native_execution,current_native_library
         with pair_native_execution(PairNativeExecution(**options)):
             library=dict(current_native_library().identity)
-        return dict(library=library,stock_execution=options,f40_execution=self.native_options(f40=True),
+        arithmetic = (dict(structural_math='frozen_float64_ufuncs_v1', kernel_execution=None)
+            if getattr(self.a, 'frozen_structural_pair_math', False) else {})
+        return dict(library=library,stock_execution=options,f40_execution=self.native_options(f40=True), **arithmetic,
             parent_stock_reservation_bytes=4*1024**3,
             reservation_contract='parent_covers_input_root_all_partition_states_workspace_and_finalization')
 
@@ -916,9 +926,12 @@ class Calibration:
             clock_timing['batch_input_identity_cpu_seconds']=(time.process_time()
                 +sum(resource.getrusage(resource.RUSAGE_CHILDREN)[:2])-cpu_mark)
             clock_timing['batch_input_identity_workers']=identity_timing
+        structural_only = getattr(self.a, 'frozen_structural_pair_math', False)
+        native_options = self.native_options() if not structural_only or phase == 'structural' else None
         STATE = dict(raw=raw, templates=templates, phases=statuses, clocks=clocks,
             day=day, phase=phase, scales=scales, config=self.config, hot=hot,
-            resource_ledger=resource_ledger,pair_native_options=self.native_options(),
+            resource_ledger=resource_ledger,pair_native_options=native_options,
+            frozen_structural_pair_math=structural_only and phase=='structural',
             priority_build=str(self.a.priority_build) if getattr(self.a,'priority_build',None) else None,
             exact_object_build=str(self.a.exact_object_build) if getattr(self.a,'exact_object_build',None) else None,
             event_order_build=str(self.a.event_order_build) if getattr(self.a,'event_order_build',None) else None,
@@ -1635,6 +1648,8 @@ def parse_args(argv=None):
     parser.add_argument('--sql-limit', type=int, default=2)
     parser.add_argument('--prepared-mysql', type=Path, help='绑定有界定参取数使用的 Doris 预处理客户端')
     parser.add_argument('--pair-native-build',type=Path)
+    parser.add_argument('--frozen-structural-pair-math', action='store_true',
+                        help='结构阶段使用原生融合和冻结浮点运算，六核与 F40 各自保留签收执行契约')
     parser.add_argument('--f40-assignment-build',type=Path)
     parser.add_argument('--priority-build',type=Path)
     parser.add_argument('--exact-object-build',type=Path)
@@ -1673,6 +1688,8 @@ def parse_args(argv=None):
         parser.error('F40 anchor concurrency must fit the date budget')
     if args.pair_native_build is not None and args.overlap_days<2:
         parser.error('native calibration requires the shared multi-day resource ledger')
+    if args.frozen_structural_pair_math and (args.pair_native_build is None or not args.timing_only):
+        parser.error('frozen structural math requires a bounded calibration and a native pair build')
     if args.profile_daily_only and (not args.timing_only or len(args.dates or [])!=1):
         parser.error('daily profiling requires timing-only and exactly one date')
     return args
