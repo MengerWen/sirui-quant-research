@@ -1,0 +1,356 @@
+{
+  "revision": "d8c4fd24234aabccf88e7571b35851b0bfa71782",
+  "date": "2025-07-16",
+  "scope": "real first candidate batch of own BBO on each side; no full-day acceptance",
+  "diagnostic_path": "outputs/sirui/sse-cpp-calibration-20261122/factor-days/bbo-first-batch-20250716-d8c4fd242/bbo_diagnostics/bbo-first-batch-20250716-d8c4fd242.json",
+  "diagnostic_sha256": "8e18728ddaa8e987b37217c908aab17b34b2db1eeb524209325ca17da5ad84d3",
+  "report": {
+    "code": "600930",
+    "input_rows": 1501909,
+    "diagnostic": {
+      "partitions": [
+        {
+          "diagnostic": true,
+          "factor_production_accepted": false,
+          "input_candidate_rows": 961276,
+          "reference_seconds": 70.54618298448622,
+          "candidate_seconds": 44.03522177785635,
+          "candidate_backend": "native_graph",
+          "native_identity": {
+            "schema_version": "formal-pair-native-build-v1",
+            "abi": 1,
+            "source_sha256": "0e245c20f7108375ae2341c2b4d5404c3b8e60ed928e4c3d0ae91fd89ca8b95e",
+            "library_sha256": "d17d068550493a6f382a8bd2fe8ad347d113362c02d633c6dac26be6fee4c3d7",
+            "build_manifest_sha256": "814885b900ed354638773f00af44cbea5f7c52c3c060c66b9bc6583e51198510",
+            "compiler_version": "g++ (Ubuntu 15.2.0-16ubuntu1) 15.2.0\nCopyright (C) 2025 Free Software Foundation, Inc.\nThis is free software; see the source for copying conditions.  There is NO\nwarranty; not even for MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.",
+            "flags": [
+              "-O3",
+              "-std=c++20",
+              "-fPIC",
+              "-shared",
+              "-Wall",
+              "-Wextra",
+              "-Werror",
+              "-fno-fast-math",
+              "-ffp-contract=off",
+              "-march=x86-64",
+              "-mtune=generic",
+              "-pthread"
+            ],
+            "third_party_notices": {
+              "THIRD_PARTY_NOTICE.txt": "a071b5423e2bfb001b59fe2edf135e1c843c4dfda6f3a9da202ddc99cdc45c29"
+            }
+          },
+          "reference_accumulator": "BboEdgeAccumulator",
+          "reference_traversal": {
+            "indexed_candidates": 0,
+            "event_candidates": 244105405,
+            "direct_candidates": 26146278,
+            "low_density_candidates": 0,
+            "nonmonotone_candidates": 0,
+            "indexed_nodes_visited": 0,
+            "indexed_candidates_evaluated": 0
+          },
+          "candidate_traversal": {
+            "indexed_candidates": 0,
+            "event_candidates": 244105405,
+            "direct_candidates": 26146278,
+            "low_density_candidates": 0,
+            "nonmonotone_candidates": 0,
+            "indexed_nodes_visited": 0,
+            "indexed_candidates_evaluated": 0
+          },
+          "comparison": {
+            "passed": true,
+            "compared_graph_edges": 60662117,
+            "compared_candidate_products": 270251683,
+            "all_nine_integer_columns": true,
+            "float_bits_exact": true,
+            "source_ordinals_exact": true,
+            "best_support_exact": true,
+            "matched_edges": 19324,
+            "matching_exact": true,
+            "reference_matching_seconds": 107.74640899524093,
+            "candidate_matching_seconds": 39.6092090010643
+          },
+          "specification": 0,
+          "side": "B",
+          "pid": 1250380
+        },
+        {
+          "diagnostic": true,
+          "factor_production_accepted": false,
+          "input_candidate_rows": 998642,
+          "reference_seconds": 35.86374956741929,
+          "candidate_seconds": 32.30082818493247,
+          "candidate_backend": "native_graph",
+          "native_identity": {
+            "schema_version": "formal-pair-native-build-v1",
+            "abi": 1,
+            "source_sha256": "0e245c20f7108375ae2341c2b4d5404c3b8e60ed928e4c3d0ae91fd89ca8b95e",
+            "library_sha256": "d17d068550493a6f382a8bd2fe8ad347d113362c02d633c6dac26be6fee4c3d7",
+            "build_manifest_sha256": "814885b900ed354638773f00af44cbea5f7c52c3c060c66b9bc6583e51198510",
+            "compiler_version": "g++ (Ubuntu 15.2.0-16ubuntu1) 15.2.0\nCopyright (C) 2025 Free Software Foundation, Inc.\nThis is free software; see the source for copying conditions.  There is NO\nwarranty; not even for MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.",
+            "flags": [
+              "-O3",
+              "-std=c++20",
+              "-fPIC",
+              "-shared",
+              "-Wall",
+              "-Wextra",
+              "-Werror",
+              "-fno-fast-math",
+              "-ffp-contract=off",
+              "-march=x86-64",
+              "-mtune=generic",
+              "-pthread"
+            ],
+            "third_party_notices": {
+              "THIRD_PARTY_NOTICE.txt": "a071b5423e2bfb001b59fe2edf135e1c843c4dfda6f3a9da202ddc99cdc45c29"
+            }
+          },
+          "reference_accumulator": "BboEdgeAccumulator",
+          "reference_traversal": {
+            "indexed_candidates": 0,
+            "event_candidates": 189303142,
+            "direct_candidates": 12491318,
+            "low_density_candidates": 73213001,
+            "nonmonotone_candidates": 0,
+            "indexed_nodes_visited": 0,
+            "indexed_candidates_evaluated": 0
+          },
+          "candidate_traversal": {
+            "indexed_candidates": 0,
+            "event_candidates": 189303142,
+            "direct_candidates": 12491318,
+            "low_density_candidates": 73213001,
+            "nonmonotone_candidates": 0,
+            "indexed_nodes_visited": 0,
+            "indexed_candidates_evaluated": 0
+          },
+          "comparison": {
+            "passed": true,
+            "compared_graph_edges": 80403051,
+            "compared_candidate_products": 201794460,
+            "all_nine_integer_columns": true,
+            "float_bits_exact": true,
+            "source_ordinals_exact": true,
+            "best_support_exact": true,
+            "matched_edges": 13663,
+            "matching_exact": true,
+            "reference_matching_seconds": 46.74896383844316,
+            "candidate_matching_seconds": 17.580013087019324
+          },
+          "specification": 0,
+          "side": "S",
+          "pid": 1250391
+        }
+      ],
+      "factor_production_accepted": false
+    },
+    "factor_production_accepted": false,
+    "queries": [
+      {
+        "date": "2025-07-16",
+        "table": "order",
+        "code_count": 1,
+        "rows": 666697,
+        "bytes_read": 42018902,
+        "first_row_seconds": 0.045026603352288246,
+        "elapsed_seconds": 0.517169551923871,
+        "peak_rss_bytes": 972087296,
+        "planned_tables": [
+          "order",
+          "trade",
+          "cancel"
+        ],
+        "data_time_upper_bound": "2025-07-16 09:35:00",
+        "data_time_intervals": [
+          {
+            "start_inclusive": null,
+            "end_exclusive": "2025-07-16 09:35:00"
+          }
+        ],
+        "data_time_intervals_fingerprint": "41ed15826ad22d805337cdd2b1253e38ed700783b7823a2c87dc0ed22f322d82",
+        "query_pushdown_fallback": false,
+        "read_rows": 666697,
+        "retained_rows": 666697,
+        "discarded_rows": 0,
+        "table_parallelism": 1,
+        "query_count": 1,
+        "parser_threads_per_query": 4,
+        "drain_seconds": 0.255458015948534,
+        "sql_lock_wait_seconds": 0.0012164004147052765,
+        "trading_window_wait_seconds": 0.00014606304466724396,
+        "sql_first_byte_seconds": 0.03935763725266838,
+        "transfer_after_first_byte_seconds": 0.20859229699999998,
+        "sql_timing_boundary": "client submission to first returned chunk; remaining transfer may overlap Doris execution",
+        "parse_seconds": 0.1655980609357357,
+        "grouping_seconds": 0.09352259151637554,
+        "max_completed_query_rows": 666697,
+        "max_completed_query_bytes": 42018902,
+        "initial_page_widths": [
+          80
+        ],
+        "density_seed_date": null
+      },
+      {
+        "date": "2025-07-16",
+        "table": "trade",
+        "code_count": 1,
+        "rows": 636211,
+        "bytes_read": 43730130,
+        "first_row_seconds": 0.04716929515220547,
+        "elapsed_seconds": 0.5480535682290792,
+        "peak_rss_bytes": 1016508416,
+        "planned_tables": [
+          "order",
+          "trade",
+          "cancel"
+        ],
+        "data_time_upper_bound": "2025-07-16 09:35:00",
+        "data_time_intervals": [
+          {
+            "start_inclusive": null,
+            "end_exclusive": "2025-07-16 09:35:00"
+          }
+        ],
+        "data_time_intervals_fingerprint": "41ed15826ad22d805337cdd2b1253e38ed700783b7823a2c87dc0ed22f322d82",
+        "query_pushdown_fallback": false,
+        "read_rows": 636211,
+        "retained_rows": 636211,
+        "discarded_rows": 0,
+        "table_parallelism": 1,
+        "query_count": 1,
+        "parser_threads_per_query": 4,
+        "drain_seconds": 0.25281210243701935,
+        "sql_lock_wait_seconds": 0.00038185156881809235,
+        "trading_window_wait_seconds": 0.0007279664278030396,
+        "sql_first_byte_seconds": 0.04150171672322178,
+        "transfer_after_first_byte_seconds": 0.204315823,
+        "sql_timing_boundary": "client submission to first returned chunk; remaining transfer may overlap Doris execution",
+        "parse_seconds": 0.08296246081590652,
+        "grouping_seconds": 0.20965581201016903,
+        "max_completed_query_rows": 636211,
+        "max_completed_query_bytes": 43730130,
+        "initial_page_widths": [
+          80
+        ],
+        "density_seed_date": null
+      },
+      {
+        "date": "2025-07-16",
+        "table": "cancel",
+        "code_count": 1,
+        "rows": 199001,
+        "bytes_read": 10863635,
+        "first_row_seconds": 0.04095699723585415,
+        "elapsed_seconds": 0.1281773503869772,
+        "peak_rss_bytes": 485187584,
+        "planned_tables": [
+          "order",
+          "trade",
+          "cancel"
+        ],
+        "data_time_upper_bound": "2025-07-16 09:35:00",
+        "data_time_intervals": [
+          {
+            "start_inclusive": null,
+            "end_exclusive": "2025-07-16 09:35:00"
+          }
+        ],
+        "data_time_intervals_fingerprint": "41ed15826ad22d805337cdd2b1253e38ed700783b7823a2c87dc0ed22f322d82",
+        "query_pushdown_fallback": false,
+        "read_rows": 199001,
+        "retained_rows": 199001,
+        "discarded_rows": 0,
+        "table_parallelism": 1,
+        "query_count": 1,
+        "parser_threads_per_query": 4,
+        "drain_seconds": 0.08636097237467766,
+        "sql_lock_wait_seconds": 0.0009495019912719727,
+        "trading_window_wait_seconds": 5.6043267250061035e-05,
+        "sql_first_byte_seconds": 0.035742620860774996,
+        "transfer_after_first_byte_seconds": 0.044099633,
+        "sql_timing_boundary": "client submission to first returned chunk; remaining transfer may overlap Doris execution",
+        "parse_seconds": 0.011984739452600479,
+        "grouping_seconds": 0.02799622341990471,
+        "max_completed_query_rows": 199001,
+        "max_completed_query_bytes": 10863635,
+        "initial_page_widths": [
+          80
+        ],
+        "density_seed_date": null
+      }
+    ],
+    "query_telemetry_complete": true
+  },
+  "guards": {
+    "bbo-first-batch-20250716-d8c4fd242-prepare": {
+      "path": "outputs/sirui/algobench/reports/guard/cpp-sse-bbo-first-batch-20250716-d8c4fd242-prepare_20261123T074447Z_220a02c897c547c68680636222f43e64.json",
+      "sha256": "9729f86e69b5bc9e76e956ad197a47795f5735832127b6a0f2541c1269b64255",
+      "resource_usage": {
+        "average_effective_cores": 0.7146643512704862,
+        "cpu_system_seconds": 0.401955,
+        "cpu_throttled_seconds": 0.0,
+        "cpu_usage_seconds": 2.873125,
+        "cpu_user_seconds": 2.471169,
+        "io_read_bytes": 12828672,
+        "io_read_operations": 9299,
+        "io_write_bytes": 6930432,
+        "io_write_operations": 511,
+        "memory_current_end_bytes": 28475392,
+        "memory_peak_bytes": 299335680,
+        "swap_peak_bytes": 0,
+        "wall_seconds": 4.020243901759386
+      },
+      "memory_max": "100G",
+      "cpu_quota": "1600%",
+      "memory_swap_max": "0"
+    },
+    "bbo-first-batch-20250716-d8c4fd242-stock": {
+      "path": "outputs/sirui/algobench/reports/guard/cpp-sse-bbo-first-batch-20250716-d8c4fd242-stock_20261123T074453Z_a8f0d08db40f469cad1a0886adeb6398.json",
+      "sha256": "eaf411bd4e35baacdb508e9ff6b6fb59fc095766ec6bf9433d71b40b7a14f1fb",
+      "resource_usage": {
+        "average_effective_cores": 0.8891465154418262,
+        "cpu_system_seconds": 141.124175,
+        "cpu_throttled_seconds": 0.0,
+        "cpu_usage_seconds": 497.821933,
+        "cpu_user_seconds": 356.697758,
+        "io_read_bytes": 9396224,
+        "io_read_operations": 105129,
+        "io_write_bytes": 32768,
+        "io_write_operations": 52124,
+        "memory_current_end_bytes": 16752640,
+        "memory_peak_bytes": 49208680448,
+        "swap_peak_bytes": 0,
+        "wall_seconds": 559.8874025307596
+      },
+      "memory_max": "100G",
+      "cpu_quota": "1600%",
+      "memory_swap_max": "0"
+    },
+    "pair-bbo-node-d8c4fd242-linux": {
+      "path": "outputs/sirui/algobench/reports/guard/cpp-sse-bbo-node-linux_20261123T074218Z_db16b2204a6a4acabed5795b926df7a6.json",
+      "sha256": "82074cdb226c849a987bb6b006c0f4e007d7f54152e817427643e04e9df7848a",
+      "resource_usage": {
+        "average_effective_cores": 0.9822826955209399,
+        "cpu_system_seconds": 2.384066,
+        "cpu_throttled_seconds": 0.0,
+        "cpu_usage_seconds": 60.522624,
+        "cpu_user_seconds": 58.138559,
+        "io_read_bytes": 162037760,
+        "io_read_operations": 75730,
+        "io_write_bytes": 8192,
+        "io_write_operations": 111389,
+        "memory_current_end_bytes": 78839808,
+        "memory_peak_bytes": 944816128,
+        "swap_peak_bytes": 0,
+        "wall_seconds": 61.6142626516521
+      },
+      "memory_max": "8G",
+      "cpu_quota": "400%",
+      "memory_swap_max": "0"
+    }
+  }
+}
