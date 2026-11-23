@@ -12,6 +12,8 @@
 
 ## 已核对的运行调用
 
+沪市 2025-07-15 至 17 的原版续跑已完成。三日 6,845 个股日、六核和八组结构值、12 份 F40 支撑与逐股科学审计均已回读，与历史从头结果一致。[独立恢复与回读记录](2026-11-23-sse-july-calibration-resume.md)
+
 - 根项目和研究仓库分别声明 `lowlat → lowlat.cli:main`、`clusterlob → clusterlob.cli:main` 和 `factor-lab → factor_lab.cli:main`。wenjie 持久环境下的三个命令脚本均调用对应 Python 模块。研究仓库的默认环境构建会从本仓库安装这三个包，并按包入口元数据生成命令。三个入口的导入目标取决于安装的仓库版本。七月试算使用任务专用环境和显式脚本路径。[环境构建入口](../../scripts/prepare_server_environment.py)
 - 根项目的 factor_lab 计算 OFI 时，经 `_research_adapter` 动态加载研究子模块的 Python 绑定。根仓库 `0158b52f` 固定研究子模块为 `879e76a29`。独立 Parquet 入口自研究仓库 `84e22a1f6` 提供，使用该能力需要对应版本的研究仓库与原生构建。根项目的综合研究入口当前仍使用 Python。[根项目绑定](../../../因子/factor_lab/src/factor_lab/native_ofi.py) · [研究仓库绑定](../../因子/factor_lab/src/factor_lab/native_ofi.py)
 - `snapshot.io.build_select_sql`、`bounded_page_io` 和 `page_processing` 分别接入原生 SQL 生成、读管道和按股票分组。Doris 客户端启动、账户共享 SQL 工位、页预算、失败二分和调度仍沿用 Python。沪市 `sse_channel_sequence` 和两个正式入口共同使用同一原生时钟。深市正式 `DepthConsumer` 及 N02 试算共用开盘深度的 C++ 计算，调用入口仍负责 Python 的数据整理。[SQL 入口](../../lv2_snapshot_workspace/src/snapshot/io.py) · [沪市时钟](../../因子/algobench/src/algobench/sse_channel_sequence.py) · [深市深度入口](../../scripts/run_open5m_depth_match_panel.py)
