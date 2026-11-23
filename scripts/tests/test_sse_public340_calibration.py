@@ -52,8 +52,8 @@ def test_bounded_two_pass_kernel_override_requires_both_source_fields():
     assert job.parse_args(base + ['--engineering-kernel','pilot.json','--engineering-kernel-sha256','a'*64]).engineering_kernel == Path('pilot.json')
 
 
-def test_bounded_capacity_accounts_for_all_runs_in_the_registered_campaign():
-    name='sse-cpp-calibration-20261122'
+@pytest.mark.parametrize('name', ['sse-cpp-calibration-20261122', 'sse-cpp-calibration-20261124'])
+def test_bounded_capacity_accounts_for_all_runs_in_the_registered_campaign(name):
     roots=(job.MOUNT/'outputs/sirui'/name, Path('/home/wenjie/.local/state/sirui')/name,
            Path('/tmp')/('wenjie-'+name))
     args=SimpleNamespace(timing_only=True,output=roots[0]/'may',control=roots[1]/'may',hot=roots[2]/'may')

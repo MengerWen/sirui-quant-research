@@ -64,7 +64,9 @@ def capacity_roots(args):
     paths = (args.output, args.control, args.hot)
     if not args.timing_only:
         return paths
-    for name in ('sse-h2-h3-speed-20261027', 'sse-cpp-calibration-20261122'):
+    campaigns = ('sse-h2-h3-speed-20261027', 'sse-cpp-calibration-20261122',
+                 'sse-cpp-calibration-20261124')
+    for name in campaigns:
         roots = (MOUNT/'outputs/sirui'/name, Path('/home/wenjie/.local/state/sirui')/name,
                  Path('/tmp')/('wenjie-'+name))
         if all('..' not in path.parts and path.is_relative_to(root) for path,root in zip(paths,roots)):
