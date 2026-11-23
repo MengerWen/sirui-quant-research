@@ -122,6 +122,20 @@ def test_arrow_stock_pages_keep_legacy_null_normalization(old, new):
         pd.testing.assert_frame_equal(page, expected.frames[code], check_exact=True)
 
 
+def test_canonical_single_stock_page_keeps_existing_arrow_buffers():
+    from snapshot.page_processing import _group_arrow_page
+
+    page = pa.table({"code": ["000001", "000001"], "seq": [2**54 + 1, 1]})
+    frames, retained = _group_arrow_page(page, ("000001",))
+    assert retained == 2
+    assert frames["000001"] is page
+
+    mixed_page = page.set_column(0, "code", pa.array(["1", "000002"]))
+    frames, retained = _group_arrow_page(mixed_page, ("000001",))
+    assert retained == 1
+    assert frames["000001"].to_pydict() == {"code": ["000001"], "seq": [2**54 + 1]}
+
+
 @pytest.mark.parametrize('dtype', ['object', 'string', 'string[pyarrow]'])
 @pytest.mark.parametrize('pool', [('000001', '000002'), ('000002',), ('999999',)])
 def test_code_dictionary_normalization_keeps_collisions_types_order_and_input(dtype, pool):

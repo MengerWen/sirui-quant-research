@@ -87,9 +87,12 @@ def _group_arrow_page(table: pa.Table, codes: Sequence[str]):
     if (any(pa.types.is_integer(col.type) and col.null_count for col in table.columns)
             or ("price" in table.column_names and pc.any(pc.is_nan(table["price"])).as_py())):
         return group_code_page(table.to_pandas(split_blocks=True), codes)
+    expected = doris_io.validate_codes(codes)
+    if len(expected) == 1 and pc.all(pc.equal(code_column, expected[0])).as_py():
+        return {expected[0]: table}, len(table)
     encoded = pc.dictionary_encode(code_column.combine_chunks())
     groups, retained, indices = _group_code_indices(encoded.indices.to_numpy(), encoded.dictionary.to_pylist(),
-                                           doris_io.validate_codes(codes))
+                                           expected)
     if not groups:
         return {}, 0
     # 同一有界页只聚拢一次。各股切片保留分组前的行序。
