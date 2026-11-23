@@ -26,7 +26,8 @@ class _CompactF40Graph:
     """Use int64 row offsets and int32 stock-local columns for graphs above two billion edges."""
 
     def __init__(self, data, indices, indptr, shape):
-        self.data, self.indices, self.indptr, self.shape = data, indices, indptr, shape
+        self.data, self.indices, self.indptr = data, indices, indptr
+        self.shape = (int(shape[0]), int(shape[1]))
         self.nnz = len(data)
         self.has_canonical_format = False
 

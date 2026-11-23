@@ -179,6 +179,30 @@ def test_compact_csr_shares_large_edge_storage_across_sorted_blocks_and_componen
         graph.canonicalize()
 
 
+def test_compact_component_solver_records_numpy_row_bounds_as_json(tmp_path, monkeypatch):
+    import json
+    import sys
+    from types import SimpleNamespace
+    from algobench import formal_calibration_assignment_native as assignment
+    from algobench import formal_f40_streaming as streaming
+
+    graph = streaming._CompactF40Graph(np.array([.7, .9]), np.array([0, 1], np.int32),
+                                      np.array([0, 1, 2], np.int64), (2, 2))
+    component = graph.row_slice(np.int64(0), np.int64(2))
+    monkeypatch.setattr(streaming, "_OBSERVATION_MIN_EDGES", 1)
+    monkeypatch.setenv("SIRUI_F40_TELEMETRY_DIR", str(tmp_path))
+    monkeypatch.setitem(sys.modules, "resource", SimpleNamespace(RUSAGE_SELF=0,
+        getrusage=lambda _: SimpleNamespace(ru_maxrss=4)))
+    native = SimpleNamespace(solve_f40=lambda *args: np.array([0, 1], np.int64))
+    monkeypatch.setattr(assignment, "current_calibration_assignment", lambda: native)
+
+    rows, columns = streaming._solve_component(component, .1, False, 0, 2)
+    np.testing.assert_array_equal(rows, [0, 1])
+    np.testing.assert_array_equal(columns, [0, 1])
+    trace = json.loads(next(tmp_path.glob("matching-*.jsonl")).read_text(encoding="utf-8"))
+    assert trace["phase"] == "component_solver" and trace["left_nodes"] == trace["right_nodes"] == 2
+
+
 def test_streaming_fill_rejects_inconsistent_replay_capacity():
     from algobench.formal_f40_streaming import _fill_edges
     indices, values = np.empty(1, dtype=np.int32), np.empty(1)
