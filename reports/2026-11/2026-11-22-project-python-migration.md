@@ -1,14 +1,21 @@
 # 项目 Python 入口与调用关系
 
-清单按实际所属仓库列出 3,649 个文件。根仓库只计思瑞投资子目录。研究仓库采用 `197f946a0`，根仓库采用 `616e99e13`，dashboard 采用 `f41d7018`。文件和符号数按该快照计算。迁移状态随已核验的后续提交更新。按上述版本的 Git 对象读取源码。27,586 个函数、异步函数和类另列出限定名称、源码行号及 notebook 代码单元序号，其中根仓库 1,411 个、研究仓库 25,454 个、dashboard 721 个。[逐符号索引（CSV，gzip）](2026-11-22-project-python-symbols.csv.gz)。逐文件路径和 Git blob 见[迁移清单](2026-11-22-project-python-migration-inventory.csv)。
+清单按所属仓库列出 3,659 个文件。根仓库只计思瑞投资子目录。清单直接读取研究仓库 `0bf18cd0d`、根仓库 `0158b52f` 和 dashboard `74122915` 的 Git 对象。27,733 个函数、异步函数和类记录了限定名称、源码行号及 notebook 代码单元序号，其中根仓库 1,414 个、研究仓库 25,592 个、dashboard 727 个。[逐文件迁移清单](2026-11-22-project-python-migration-inventory.csv) · [逐符号索引（CSV，gzip）](2026-11-22-project-python-symbols.csv.gz)
 
 | 仓库 | 跟踪的 Python 文件 | 有代码单元的 notebook |
 | --- | ---: | ---: |
-| 根仓库的思瑞项目目录 | 159 | 42 |
-| sirui-quant-research | 2,523 | 761 |
-| dashboard | 116 | 48 |
+| 根仓库的思瑞项目目录 | 160 | 42 |
+| sirui-quant-research | 2,531 | 761 |
+| dashboard | 117 | 48 |
 
-清单记录了 886 个带 `__main__` 的入口、1,035 个测试文件、851 个 notebook 和 877 个其余 Python 文件。Python 和 notebook 源码解析得到 11,292 条仓库内的文件间导入关系。脚本、shell、PowerShell、配置和 JS 等文件中还找到 1,590 条无歧义的 Python 文件名引用。CSV 分别给出数量和最多四个调用方示例。文件名引用也可能出现在注释或说明里。动态导入、跨仓库的运行时路径、顶层执行和外部调度仍需沿入口核实。10 份米筐示例保留来源待定，历史报告中的程序和 notebook 也保留在清单中。研究仓库还有一份未跟踪的 `reports/2026-11/2026-11-09-tradingagents-research-evidence/probe_overseas.py`，归属待核。
+清单记录了 886 个带 `__main__` 的入口、1,036 个测试文件、851 个 notebook 和 886 个其余 Python 文件。源码解析得到 11,366 条仓库内导入关系和 1,591 条无歧义的 Python 文件名引用。CSV 给出计数和最多四个调用方示例。文件名引用也可能来自注释或说明。35 份文件、28 个符号已有明确迁移状态，其余条目仍需查看运行调用或核实来源。10 份米筐示例保留来源待定，历史报告中的程序和 notebook 也保留在清单中。研究仓库未跟踪的 `reports/2026-11/2026-11-09-tradingagents-research-evidence/probe_overseas.py` 归属待核。
+
+## 已核对的运行调用
+
+- 根项目的 factor_lab 计算 OFI 时，经 `_research_adapter` 动态加载研究子模块的 Python 绑定。根仓库 `0158b52f` 固定研究子模块为 `879e76a29`。独立 Parquet 入口自研究仓库 `84e22a1f6` 提供，使用该能力需要对应版本的研究仓库与原生构建。根项目的综合研究入口当前仍使用 Python。[根项目绑定](../../../因子/factor_lab/src/factor_lab/native_ofi.py) · [研究仓库绑定](../../因子/factor_lab/src/factor_lab/native_ofi.py)
+- `snapshot.io.build_select_sql`、`bounded_page_io` 和 `page_processing` 分别接入原生 SQL 生成、读管道和按股票分组。Doris 客户端启动、账户共享 SQL 工位、页预算、失败二分和调度仍沿用 Python。沪市 `sse_channel_sequence` 和两个正式入口共同使用同一原生时钟。深市正式 `DepthConsumer` 及 N02 试算共用开盘深度的 C++ 计算，调用入口仍负责 Python 的数据整理。[SQL 入口](../../lv2_snapshot_workspace/src/snapshot/io.py) · [沪市时钟](../../因子/algobench/src/algobench/sse_channel_sequence.py) · [深市深度入口](../../scripts/run_open5m_depth_match_panel.py)
+- 沪市定参的 F40 路径在装有原生库时，按已有候选顺序执行 CSR 计数、填充和精确稀疏求解。日级阶段编排、NumPy 权重、Numba 候选枚举及稠密图的 SciPy 路径仍会使用 Python 环境。`0bf18cd0d` 的首行分块剪枝已有 Windows 编译及同分测试，真实行情结论以 Linux 试算收据为准。[F40 调用](../../因子/algobench/src/algobench/formal_f40_streaming.py) · [同分测试](../../因子/algobench/tests/native_assignment_bounds.cpp)
+- dashboard 的 `build.py` 从两处调用 `scripts.page_renderer.render_page`，分别生成 Pagefind 索引页和日报下载页。独立 C++ renderer 可以直接执行这两个操作，`npm run deploy` 的发布入口仍以 Python 加载内容、构造清单和发布目录。
 
 | 业务 | 已查到的实际入口与消费者 | 迁移状态 |
 | --- | --- | --- |
@@ -21,6 +28,8 @@
 | dashboard 发布与维护 | `npm run deploy` 经 `publish-site.ps1` 运行 `build.py --release`。`npm run workspace:audit` 运行已安装的 C++ 盘点程序。 | 文件盘点、导航后处理、搜索页和下载页均有独立 C++ 入口。dashboard `74122915` 的 `page_renderer daily TITLE` 与 `page_renderer index TITLE REDIRECT [KEY VALUE ...]` 从标准输入读正文。178 份现有搜索页、47 份下载页及两份边界输入与冻结 Python 相同。Windows 上五轮渲染合计 227 份时，原函数每轮 2.15–2.34 毫秒，Python 调 C++ 每轮 8.12–14.18 毫秒。12 份已登记页面的 24 种渲染输入与旧版字节相同。旧版的覆盖测试另报 5 份页面未登记，迁移保留原清单。发布构建仍需 Python。新闻日志与证据工具逐项见 CSV。 |
 
 两市定参分别需要 P75、连续区间平均同时满足 8 秒和 15 倍。正式因子分别需要同版 P75 ≤10 秒、极端日 ≤60 秒。逐股票、日级归约、已签对象回放及旧版本外推只用于定位耗时。当前清单未将这些结果计为整链达标。
+
+N02-p1 后续候选 `136d7b93f` 的 P75 两轮为 24.165、24.172 秒，极端日为 142.876 秒。三份持久日收据的 SHA-256 已在 wangly 重新读取核对。同版排除有序输入未签收的尾部样本后，683 日保守外推为 5.75 小时。`40ce5c029` 的十日批次用 326.827 秒，10 日通过适用历史对照，独立持久发布覆盖 P75，683 日保守外推为 5.56 小时。[N02-p1 同版比较](2026-11-22-szse344-n02-p1-candidate-reduction.md) · [收据及外推](2026-11-22-szse344-n02-p1-candidate-reduction-evidence.json)
 
 原始记录见[沪市 601 日累计收据](../2026-10/2026-10-29-sse-17e9a303-formal-calibration-evidence/cumulative-run-timing.json)、[深市六核 P75](../2026-10/2026-10-21-kernel-p75-60s.md)、[沪市正式因子三日](../2026-10/2026-10-31-sse-factor-production.md)、[深市 344 列五日对账](2026-11-20-szse344-cpp-rewrite-results.md)、[深市 N02-p1 接续证据](2026-11-22-szse344-n02-p1-continuation-evidence.json)。
 
