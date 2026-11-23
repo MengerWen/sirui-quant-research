@@ -9,23 +9,41 @@ import pytest
 from algobench.formal_pair_native import PairNativeExecution, pair_native_execution
 
 
-def test_numpy_math_capsules_preserve_vector_results_and_scalar_power_stride():
+@pytest.mark.parametrize('backend', ['capsule', 'svml'])
+def test_frozen_math_loops_preserve_vector_results_and_scalar_power_stride(backend):
+    from algobench.formal_pair_native import current_native_library
     from algobench.formal_pair_native_batch import numpy_math_loops, _NumpyLoop
-    loops, capsules = numpy_math_loops()
+
+    if backend == 'svml':
+        path = os.environ.get('PAIR_NATIVE_TEST_BUILD')
+        if not path:
+            pytest.skip('requires a pair build linked to the frozen SVML sources')
+        with pair_native_execution(PairNativeExecution(enabled=True, build_manifest=path)):
+            native = current_native_library()
+            if native.frozen_math_loops is None:
+                pytest.skip('requires a pair build linked to the frozen SVML sources')
+            loops, keepalive = numpy_math_loops(include_expm1=True)
+        assert keepalive == (native,)
+    else:
+        loops, keepalive = numpy_math_loops(include_expm1=True)
+        assert len(keepalive) == 5
     prototype = ct.CFUNCTYPE(ct.c_int, ct.c_void_p, ct.POINTER(ct.c_void_p),
         ct.POINTER(ct.c_ssize_t), ct.POINTER(ct.c_ssize_t), ct.c_void_p)
     values = np.linspace(.001, .999, 65537)
-    for index, operation in enumerate((np.exp, np.log, np.sqrt, np.power)):
-        actual = values.copy()
-        power = ct.c_double(.7)
-        addresses = [actual.ctypes.data, ct.addressof(power), actual.ctypes.data] if operation.nin == 2 else [actual.ctypes.data]*2
-        strides = (ct.c_ssize_t*len(addresses))(*((8, 0, 8) if operation.nin == 2 else (8, 8)))
-        info = _NumpyLoop.from_address(loops[index])
-        assert prototype(info.loop)(info.context, (ct.c_void_p*len(addresses))(*addresses),
-            (ct.c_ssize_t*1)(len(values)), strides, info.auxdata) == 0
-        expected = operation(values, .7) if operation.nin == 2 else operation(values)
-        np.testing.assert_array_equal(actual.view(np.uint64), expected.view(np.uint64))
-    assert len(capsules) == 4
+    operations = ((np.exp, -730. * values), (np.log, 200. * values), (np.sqrt, values),
+                  (np.power, values), (np.expm1, -100. * values))
+    for index, (operation, source) in enumerate(operations):
+        for size in (1, 3, 65537):
+            batch = source[-size:]
+            actual = batch.copy()
+            power = ct.c_double(.7)
+            addresses = [actual.ctypes.data, ct.addressof(power), actual.ctypes.data] if operation.nin == 2 else [actual.ctypes.data] * 2
+            strides = (ct.c_ssize_t * len(addresses))(*((8, 0, 8) if operation.nin == 2 else (8, 8)))
+            info = _NumpyLoop.from_address(loops[index])
+            assert prototype(info.loop)(info.context, (ct.c_void_p * len(addresses))(*addresses),
+                (ct.c_ssize_t * 1)(size), strides, info.auxdata) == 0
+            expected = operation(batch, .7) if operation.nin == 2 else operation(batch)
+            np.testing.assert_array_equal(actual.view(np.uint64), expected.view(np.uint64))
 
 
 @pytest.mark.parametrize('rows', [0, 1, 17, 1007, 65537])

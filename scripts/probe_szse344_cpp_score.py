@@ -14,6 +14,7 @@ import time
 from unittest.mock import patch
 
 import _bootstrap
+from _numpy_svml_sources import SVML_FILES, SVML_REVISION
 import numpy as np
 import pandas as pd
 
@@ -36,12 +37,6 @@ KEYS = ("cancel_order_id", "cancel_seq", "replacement_order_id", "replacement_su
 MAX_ROWS = 262144
 REFERENCE_SCORE = PairReducerSink._score_view_signature_arrays
 MATH_BACKENDS = {"scalar": 0, "numpy_svml": 1}
-SVML_REVISION = "3a713b13018325451c1b939d3914ceff5ec68e19"
-SVML_FILES = {
-    "LICENSE": "c17011467b4fe6e20fbfbeda4df09e58c2bca5480a063e55735a4000a379aad9",
-    "linux/avx512/svml_z0_exp_d_ha.s": "fd6538e25d5f689e34e35b136d3bda0d09b78142e468e15e6b895a889f5b0b60",
-    "linux/avx512/svml_z0_pow_d_ha.s": "24282a2d15f708249486a519a47e11a8d2696c14c6437115b0613e21cbf71e01",
-}
 
 
 def sha256(path):
@@ -87,7 +82,7 @@ def build(root, compiler, svml_source):
         compiler=subprocess.check_output([compiler, "--version"], text=True).splitlines()[0],
         source_files={str(path.relative_to(ROOT)): sha256(path) for path in (
             NATIVE_SOURCE, NATIVE / "score_probe.hpp", NATIVE / "score_probe.cpp", NATIVE / "score_cli.cpp",
-            NATIVE / "svml_score_math.hpp",
+            NATIVE_SOURCE.with_name("pair_svml_math.hpp"), NATIVE_SOURCE.with_name("pair_frozen_loop.hpp"),
         )},
         svml=dict(revision=SVML_REVISION, files=SVML_FILES),
         commands=commands, linked_libraries=linked, library_dependencies=dependencies(lib),

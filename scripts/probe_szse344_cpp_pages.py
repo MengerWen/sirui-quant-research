@@ -13,6 +13,7 @@ import subprocess
 import time
 
 import _bootstrap
+from _numpy_svml_sources import SVML_EXPM1, SVML_FILES, SVML_LOG, SVML_REVISION
 from _szse344_cpp_page_core import NativePageCore, NativePageError
 import numpy as np
 import pandas as pd
@@ -25,7 +26,7 @@ from algobench.formal_pair_native import FROZEN_FLAGS
 from algobench.formal_panel import FORMAL_L2_COLUMNS_BY_TABLE, _dated_query_intervals
 from algobench.ml.artifacts import atomic_write_json
 from benchmark_production_pair_stock import read_matching_stock_input
-from probe_szse344_cpp_score import dependencies, revision, sha256, SVML_FILES, SVML_REVISION
+from probe_szse344_cpp_score import dependencies, revision, sha256
 from snapshot.events import EVENT_COLUMNS, build_event_stream
 from snapshot.page_processing import arrow_column_types, stock_page_to_pandas
 from snapshot.query_plan import QueryPlan, iter_raw_day_by_code
@@ -41,9 +42,7 @@ F40_MATCHING_SOURCES = (SOURCE.with_name("opening_f40_matching.cpp"), SOURCE.wit
                         SOURCE.with_name("opening_scored_orders.cpp"), SOURCE.with_name("opening_scored_orders.hpp"),
                         SOURCE.with_name("opening_attribution.cpp"), SOURCE.with_name("opening_attribution.hpp"))
 SCIPY_LSAP_VERSION = "1.18.0"
-ORDER_CONTEXT_SVML = {
-    "linux/avx512/svml_z0_expm1_d_ha.s": "fbe1d10456ca98fd600203802c6eda843baf1d488bccb51378f8eb96399f06f3",
-}
+ORDER_CONTEXT_SVML = SVML_EXPM1
 SCIPY_LSAP_FILES = {
     "rectangular_lsap.cpp": "73d78155990732311a116bc04f7f64d874c0f3793172e9aab12a476cb3d15c2c",
     "rectangular_lsap.h": "12127316115bb13a2927e84f532d09428a86a5cbf8f41e9773f0c3e0e1293197",
@@ -55,7 +54,7 @@ DEPTH_SVML_FILES = {
     "LICENSE": SVML_FILES["LICENSE"],
     "linux/avx512/svml_z0_exp_d_ha.s": SVML_FILES["linux/avx512/svml_z0_exp_d_ha.s"],
     "linux/avx512/svml_z0_exp2_d_ha.s": "c7bee9116061694cc7b85ff6071333b3e36c9e25c6eb64ca9c6b54cbe2902022",
-    "linux/avx512/svml_z0_log_d_ha.s": "24708becd6d7676ddc33c4030ed8a3bed86f82614a4eaf017f74017b3a3cc995",
+    **SVML_LOG,
 }
 CANCEL_LIFECYCLE_SOURCES = (SOURCE.with_name("opening_cancel_lifecycle.cpp"),
                             SOURCE.with_name("opening_cancel_lifecycle.hpp"))
@@ -67,7 +66,8 @@ POCKETFFT_FILES = {
     "LICENSE.md": "a85ca13fdf90160b64a0698215868c13b74d835ad0a4e2ba44713b8c5058a056",
 }
 CANDIDATE_SOURCES = (SOURCE.with_name("opening_candidates.cpp"), SOURCE.with_name("opening_candidates.hpp"),
-                     SOURCE.with_name("score_probe.hpp"), SOURCE.with_name("svml_score_math.hpp"),
+                     SOURCE.with_name("score_probe.hpp"),
+                     ROOT / "因子/algobench/native/pair_svml_math.hpp", ROOT / "因子/algobench/native/pair_frozen_loop.hpp",
                      ROOT / "因子/algobench/native/pair_engine.cpp",
                      SOURCE.with_name("opening_chains.cpp"), SOURCE.with_name("opening_chains.hpp"),
                      SOURCE.with_name("opening_aggressive.cpp"), SOURCE.with_name("opening_aggressive.hpp"),

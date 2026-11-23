@@ -7,7 +7,7 @@
 #pragma GCC diagnostic ignored "-Wsubobject-linkage"
 #include "../../native/pair_engine.cpp"
 #pragma GCC diagnostic pop
-#include "svml_score_math.hpp"
+#include "../../native/pair_svml_math.hpp"
 
 namespace szse344 {
 extern "C" int szse344_score_probe(
@@ -28,7 +28,7 @@ extern "C" int szse344_score_probe(
     for (auto column = 0; column < score_input_columns; ++column) {
         columns[column] = input + rows * column;
     }
-    const NumpyLoop* const* loops = math_backend == 1 ? matching_math_loops() : nullptr;
+    const NumpyLoop* const* loops = math_backend == 1 ? algobench::svml::matching_math_loops() : nullptr;
     if (math_backend == 1 && !loops) {
         return -2;
     }

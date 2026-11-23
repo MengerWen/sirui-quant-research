@@ -22,7 +22,12 @@ VERIFIED_NUMPY_MATH_VERSION = '2.4.6'
 
 
 def numpy_math_loops(*, include_expm1=False):
-    """借用冻结环境的 float64 ufunc，capsule 存活期覆盖整个 C++ 调用。"""
+    """为配对内核提供冻结 float64 数学实现，并保留其运行依赖。"""
+    if current_pair_native_execution().enabled:
+        native = current_native_library()
+        if native.frozen_math_loops is not None:
+            count = 5 if include_expm1 else 4
+            return (_P * count)(*native.frozen_math_loops[:count]), (native,)
     if np.__version__ != VERIFIED_NUMPY_MATH_VERSION:
         raise RuntimeError('production native math requires the verified NumPy 2.4.6 capsule ABI')
     get_pointer = ct.pythonapi.PyCapsule_GetPointer

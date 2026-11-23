@@ -1,4 +1,6 @@
 // 两市场共用的有界配对数值内核；索引句柄借用的输入由绑定层保持存活。
+#include "pair_frozen_loop.hpp"
+
 #include <algorithm>
 #include <array>
 #include <atomic>
@@ -42,14 +44,6 @@ struct Signature {
     std::int64_t sequence, quantity_source, include_price;
 };
 static_assert(sizeof(Signature) == 104);
-
-// NumPy 2.4.6 的 numpy_1.24_ufunc_call_info；绑定层验证 ABI 并持有 capsule。
-struct NumpyLoop {
-    int (*loop)(void*, char* const*, const std::intptr_t*, const std::intptr_t*, void*);
-    void* context;
-    void* auxdata;
-    std::uint8_t requires_pyapi, no_floatingpoint_errors;
-};
 
 void numpy_unary(const NumpyLoop& loop, const double* input, std::span<double> output) {
     if (output.empty()) return;

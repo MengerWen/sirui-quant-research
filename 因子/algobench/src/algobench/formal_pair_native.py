@@ -156,11 +156,34 @@ class NativePairLibrary:
             notice = manifest.parent / filename
             if notice.parent != manifest.parent or _sha256(notice) != expected:
                 raise ValueError('native pair third-party notice identity mismatch')
+        frozen_math = payload.get('frozen_math')
+        headers = payload.get('source_headers', {})
+        expected_headers = {'pair_frozen_loop.hpp'}
+        if frozen_math:
+            expected_headers.add('pair_svml_math.hpp')
+            if (frozen_math.get('backend') != 'numpy_svml_avx512' or 'SVML-LICENSE.txt' not in notices
+                    or _sha256(NATIVE_SOURCE.with_name('pair_svml_math.cpp')) !=
+                    payload.get('additional_sources', {}).get('pair_svml_math.cpp')):
+                raise ValueError('native pair frozen math sources or license identity mismatch')
+        if (headers or frozen_math) and headers != {
+                name: _sha256(NATIVE_SOURCE.with_name(name)) for name in expected_headers}:
+            raise ValueError('native pair source header identity mismatch')
         self.identity = dict(schema_version=payload['schema_version'], abi=1,
             source_sha256=payload['source_sha256'], library_sha256=payload['library_sha256'],
             build_manifest_sha256=_sha256(manifest), compiler_version=payload['compiler_version'],
             flags=payload['flags'], third_party_notices=notices)
         self.library = ct.CDLL(str(library))
+        self.frozen_math_loops = None
+        if frozen_math:
+            self.identity['frozen_math'] = frozen_math
+            loops = self.library.pair_frozen_svml_loops
+            loops.argtypes = []
+            loops.restype = ct.POINTER(_P)
+            self.frozen_math_loops = loops()
+            if not self.frozen_math_loops:
+                raise RuntimeError('native pair frozen math requires AVX512_SKX and FMA')
+        if headers:
+            self.identity['source_headers'] = headers
         self.library.pair_engine_abi.restype = _I
         self.library.pair_signature_size.restype = _I
         if self.library.pair_engine_abi() != 1 or self.library.pair_signature_size() != ct.sizeof(_Signature):

@@ -32,7 +32,7 @@
 #include "../../native/pair_engine.cpp"
 #pragma GCC diagnostic pop
 #ifdef SZSE344_DEPTH_SVML
-#include "svml_score_math.hpp"
+#include "../../native/pair_svml_math.hpp"
 #endif
 
 namespace szse344 {
@@ -543,7 +543,7 @@ void scan_opening_pair_rows(CandidateCursor& cursor, std::span<const Signature> 
     CandidateCounts& counts, const Consume& consume, double bbo_price = 0.0, const Side* partition = nullptr,
     std::span<const std::int64_t> earliest_bbo = {}, OpeningBboLinkScan* bbo_links = nullptr) {
 #ifdef SZSE344_DEPTH_SVML
-    const auto* loops = matching_math_loops();
+    const auto* loops = algobench::svml::matching_math_loops();
     if (!loops) throw std::runtime_error("opening pair scores require the frozen NumPy SVML backend");
     constexpr std::size_t tile_rows = 16384;
     ProductionScoreWorkspace score_workspace(signatures.size(), signatures.data());
@@ -819,7 +819,7 @@ std::vector<double> score_opening_batch(std::span<const CandidateEdge> edges,
                                         std::span<const Signature> signatures) {
     if (edges.size() > max_probe_rows) throw std::invalid_argument("opening scoring requires a bounded batch");
 #ifdef SZSE344_DEPTH_SVML
-    const auto* loops = matching_math_loops();
+    const auto* loops = algobench::svml::matching_math_loops();
     if (!loops) throw std::runtime_error("opening scoring requires the frozen NumPy SVML backend");
     const auto count = static_cast<std::int64_t>(edges.size());
     if (!count) return {};
